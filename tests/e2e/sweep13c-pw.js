@@ -308,6 +308,9 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("T-01 10: the actions are a glass of water and Följ mig hem, plus the taxi row", !!c && c.acts.includes("Ett glas vatten") && c.acts.includes("Följ mig hem") && c.taxi >= 1, c);
       ok("T-14 the card is on screen within 1 s of the answer (no wait for the strip): " + tCard + " ms", !!c && tCard < 2500, tCard);
       await wait(page, 600); await page.screenshot({ path: SP + (WK ? "wk-" : "") + "t01-care10-app.png" });
+      const vis = await page.evaluate(() => { const tk = document.querySelector(".takeover"); if (!tk) return null; const o = (s) => { const e = tk.querySelector(s); return e ? +getComputedStyle(e).opacity : -1; };
+        return { sub: o(".to-sub"), acts: o(".to-acts"), extra: o(".to-extra"), run: tk.getAnimations({ subtree: true }).map((a) => a.animationName + ":" + a.playState + ":" + Math.round(a.currentTime || 0)) }; });
+      console.log("INFO care card 1.2 s after it came:", JSON.stringify(vis));
       await page.evaluate(() => { const b = [...document.querySelectorAll(".takeover .to-act")].find((x) => /vatten/i.test(x.textContent)); if (b) b.click(); });
       await wait(page, 2500);
       const after = await page.evaluate(() => ({ tk: !!document.querySelector(".takeover"), strip: !!document.querySelector(".bp-strip:not([hidden])") }));
