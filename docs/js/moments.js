@@ -137,6 +137,7 @@
       if (r.error) { if (missing(r.error)) off = true; return false; }
       var d = A.parseData(r.data) || {}, f = d.flags || {};
       on = !!f.moments; pushEv = !!f.push_ev;
+      if (on) { try { localStorage.setItem(LS_ON, String(Date.now())); } catch (e) {} }   // telem3: the morning report may ask
       return on;
     }, function () { return false; });
   }
@@ -300,11 +301,14 @@
 
   /* ---------- the morning report (after2.js) ---------- */
   // telem3 (logs2 item 12, coordinator default 13 Dec): with after_flags moments off (0 rounds ever on live) the morning
-  // report does not ask moments_report. flagsCheck(false) = the known answer (after_flags_get, 10 min cache), no extra call.
+  // report does not ask moments_report. It asks when the flag is on now, or when this phone saw it on in the last 36 h
+  // (last night's moments still show the morning after the owner turns the flag off). flagsCheck(false) = the known answer.
+  var LS_ON = "olnu.momOnAt", ON_KEEP_MS = 36 * 3600e3;
+  function seenOn() { var t = 0; try { t = +localStorage.getItem(LS_ON) || 0; } catch (e) {} return Date.now() - t < ON_KEEP_MS; }
   function reportData(gid, night) {
     if (off || !A || !gid) return Promise.resolve(null);
     var args = { p_group_id: gid }; if (night) args.p_night = night;
-    return flagsCheck(false).then(function (o) { return o ? A.rpc("moments_report", args) : { data: null, error: null, flagOff: true }; }).then(function (r) {
+    return flagsCheck(false).then(function (o) { return o || seenOn() ? A.rpc("moments_report", args) : { data: null, error: null, flagOff: true }; }).then(function (r) {
       if (r.flagOff) return [];
       if (r.error) { if (missing(r.error)) off = true; return null; }
       var d = A.parseData(r.data) || {}; return Array.isArray(d.rounds) ? d.rounds : [];
