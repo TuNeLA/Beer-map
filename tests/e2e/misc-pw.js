@@ -131,6 +131,7 @@ const tap = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...documen
       page.on("pageerror", (e) => errs.push("f4:" + e.message));
       const st = {}, calls = [];
       await server(page, st, calls);
+      await page.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { founder: true }); });   // telem3: my_founder runs only with the Founder switch on (dark feature, logs2 item 12)
       await boot(page);
       const f = await page.evaluate(() => new Promise((res) => {
         if (!window.MISC) return res(null);
@@ -145,6 +146,7 @@ const tap = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...documen
       await ctx.close();
       const c2 = await ctxFor(browser, { width: 390, height: 844 });
       await server(c2.page, { founder: { final: false } }, []);
+      await c2.page.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { founder: true }); });   // telem3: the switch on
       await boot(c2.page);
       const g = await c2.page.evaluate(() => new Promise((res) => {
         if (!window.MISC) return res(null);

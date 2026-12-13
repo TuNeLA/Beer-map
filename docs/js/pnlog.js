@@ -121,9 +121,23 @@
       }).then(function (k) { if (k) BUILD = k; return BUILD; }, function () { return ""; });
     } catch (e) { return Promise.resolve(""); }
   }
-  var buildDone = false, buildP = Promise.race([findBuild(), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { buildDone = true; }, function () { buildDone = true; });
+  // telem3 (logs2 gap 8): the git commit of this build. The deploy (scripts/build-site.mjs) writes ./build.json { commit } next to
+  // index.html. ver = "<sha7>/<stamp hash>" (pnlog_ingest keeps 24 chars). No build.json (dev server, beta copy): as before.
+  var SHA = "";
+  function findSha() {
+    try {
+      if (!window.fetch || devHost()) return Promise.resolve("");
+      return fetch("./build.json", { credentials: "omit", cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { var c = j && String(j.commit || ""); if (/^[0-9a-f]{7,40}$/.test(c)) SHA = c.slice(0, 7); return SHA; }, function () { return ""; });
+    } catch (e) { return Promise.resolve(""); }
+  }
+  var buildDone = false, buildP = Promise.race([Promise.all([findBuild(), findSha()]), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () { buildDone = true; }, function () { buildDone = true; });
+  function verOf(build, sha) {   // "olnu-x-1234567890-store" + "21a058f" → "21a058f/1234567890"
+    var h = (String(build).match(/[0-9a-f]{10}/) || [])[0];
+    return sha && h ? sha + "/" + h : sha && !build ? sha : build;
+  }
   function ver() {
-    if (BUILD) return BUILD;
+    if (BUILD || SHA) return verOf(BUILD, SHA);
     try { var s =([].slice.call(document.querySelectorAll('script[src*="app.bundle"]')).pop() || document.querySelector('script[src*="app.js"]')); /* left-T25 */ var v = s && (s.getAttribute("src").match(/v=([\w]+)/) || [])[1]; return (window.PN_BETA ? String(window.PN_BETA).slice(0, 8) : v) || "?"; } catch (e) { return "?"; }
   }
 
@@ -159,7 +173,8 @@
     if (dead) return;
     var c = evCls(name);
     if (!allowed(c) && !force) {
-      if (c === "keep" && waitCons()) { HOLD.push({ at: Date.now(), n: name, p: clean(p) }); if (HOLD.length > 200) HOLD.shift(); }
+      // telem3 (logs2 item 2): the onboarding steps (ob.*) of the real app wait for the answer too: "Ja" sends them, "Nej" drops them
+      if ((c === "keep" || /^ob\./.test(name)) && waitCons()) { HOLD.push({ at: Date.now(), n: name, p: clean(p) }); if (HOLD.length > 200) HOLD.shift(); }
       return;
     }
     var t = pnow(), cp = clean(p);
@@ -195,6 +210,9 @@
   function myCi() { try { var c = A && A.myCheckin ? A.myCheckin() : null; return c ? String(c.id) : null; } catch (e) { return null; } }
 
   /* ---------- sending ---------- */
+  function hasAcct() {   // telem3: an account on this phone at all (also when its token has expired: a returning person)
+    try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"), s = a && (a.currentSession || a); return !!(s && (s.access_token || s.refresh_token)); } catch (e) { return false; }
+  }
   function token() {
     try {
       var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"), s = a && (a.currentSession || a);
@@ -294,11 +312,21 @@
     return el.tagName ? el.tagName.toLowerCase() : "?";
   }
   document.addEventListener("pointerdown", function () { lastDown = pnow(); }, { capture: true, passive: true });
+  // telem3 (logs2 item 9): a click made by code is not a tap (the iPhone haptic helper fx.js iosTick clicks a hidden
+  // label + switch: 30 % of all taps were "label" / "input"). The ÖL! / ANNAT switch overlay (input[data-haptic]) = its button.
+  var TAP_SEL = "button, a, [role=button], [role=switch], [role=tab], .pill, input, select, label, [data-pn], [data-act], [data-hx]";
+  function tapEl(e) {
+    if (!e || !e.isTrusted || !e.target || !e.target.closest) return null;
+    var el = e.target.closest(TAP_SEL);
+    if (el && el.hasAttribute("data-haptic")) el = el.parentElement && el.parentElement.closest(TAP_SEL);
+    if (el && /^(INPUT|LABEL)$/.test(el.tagName) && el.closest("[aria-hidden=true]")) return null;   // a hidden helper, never a person
+    return el;
+  }
   document.addEventListener("click", function (e) {
     if (!fullOn()) return;
     var t = pnow();
     try {
-      var el = e.target && e.target.closest ? e.target.closest("button, a, [role=button], [role=switch], [role=tab], .pill, input, select, label, [data-pn], [data-act], [data-hx]") : null;
+      var el = tapEl(e);
       if (el) { var tk = keyOf(el); push("tap", { s: screen, k: tk }); crumb(screen + ":" + tk); }
     } catch (x) {}
     selfMs += pnow() - t;
@@ -306,17 +334,35 @@
 
   /* ---------- sheets (screens) ---------- */
   var EMO = null; try { EMO = new RegExp("^(\\p{Extended_Pictographic}|\\p{Emoji_Presentation})\\uFE0F?", "u"); } catch (e) {}
-  function titleKey(t) {
-    t = String(t || "").replace(/\s+/g, " ").trim();
-    if (!t) return "?";
+  function knownTitle(t) {
     for (var i = 0; i < TITLES.length; i++) {
       var w = TITLES[i];
       if (w.slice(-1) === "…") { var pre = w.slice(0, -1); if (pre.length >= 2 && t.indexOf(pre) === 0) return w; }
       else if (t === w) return w;
     }
+    return "";
+  }
+  function titleKey(t) {
+    t = String(t || "").replace(/\s+/g, " ").trim();
+    if (!t) return "?";
+    var k = knownTitle(t); if (k) return k;
     var em = EMO ? t.match(EMO) : null;
     return (em ? em[0] : "") + "…";
   }
+  // telem3 (logs2 gap 6): half of the sheet opens had no known title ("…": English, dialect, new sheets, a name in the title).
+  // A stable key: "#" + the first own class in the BUILT body (document order, max 60 elements; never the skeleton, never
+  // a design-system class). The same sheet = the same key in every language. Never text.
+  var DSCLS = /^(ds|pn|pnds|wm|sm|ic|pni|mn-vis|btn|row|sheet)(-|$)/;
+  function sheetKey() {
+    var b = document.getElementById("sheet-body"); if (!b) return "";
+    var all = b.getElementsByTagName("*");
+    for (var i = 0; i < all.length && i < 60; i++) {
+      var c = all[i].classList; if (!c) continue;
+      for (var j = 0; j < c.length; j++) { var x = c[j]; if (!GENERIC.test(x) && !DSCLS.test(x) && /^[a-z][a-z0-9_-]{1,30}$/i.test(x)) return safeKey(x); }
+    }
+    return "";
+  }
+  function bodyBuilt() { var b = document.getElementById("sheet-body"); return !!(b && b.firstElementChild && !b.querySelector(":scope > .wm-shell")); }
   function bodyKey() {
     var b = document.getElementById("sheet-body"); if (!b) return "";
     for (var c = b.firstElementChild, i = 0; c && i < 4; c = c.nextElementSibling, i++) {
@@ -328,7 +374,7 @@
   function watchSheet() {
     var sh = document.getElementById("sheet"), ti = document.getElementById("sheet-title");
     if (!sh || sh._pnlog) return; sh._pnlog = 1;
-    var open = false, cur = "", scrAt = Date.now();
+    var open = false, cur = "", scrAt = Date.now(), openSeq = 0, raw = "";   // raw = the title key at open (cur may become "#" + sk)
     var closeP = function (s) {
       var p = { s: s, sec: Math.round((Date.now() - sheetAt) / 1000) }, x = H("closeInfo", Date.now() - sheetAt);
       if (x) for (var k in x) p[k] = x[k];
@@ -337,20 +383,25 @@
     var check = function () {
       var isOpen = !sh.hidden;
       var key = isOpen ? titleKey(ti && ti.textContent) : "";
-      if (isOpen && (!open || key !== cur)) {
+      if (isOpen && (!open || key !== raw)) {
         if (open) push("sheet.close", closeP(cur));
         var fr = screen, dw = Math.round((Date.now() - scrAt) / 1000);
-        open = true; cur = key; sheetAt = Date.now(); screen = key; scrAt = Date.now();
-        crumb(">" + key);
-        var ms = lastDown && pnow() - lastDown < 3000 ? Math.round(pnow() - lastDown) : null;
-        var bk = bodyKey(), p = { s: key, fr: fr, dw: dw }; if (bk) p.k = bk; if (ms != null) { p.ms = ms; }
-        push("sheet.open", p);
-        H("onSheet", true, key);
-        if (ms != null) push("perf.sheet", { s: key, v: ms });
+        open = true; cur = raw = key; sheetAt = Date.now(); screen = key; scrAt = Date.now();
+        var ms = lastDown && pnow() - lastDown < 3000 ? Math.round(pnow() - lastDown) : null, seq = ++openSeq, tt = String(ti && ti.textContent || "").replace(/\s+/g, " ").trim();
+        var send = function () {   // telem3: after the build (a skeleton first = up to 400 ms later), with the stable key sk
+          var sk = seq === openSeq ? sheetKey() : "", unk = !knownTitle(tt);
+          if (unk && sk && open && cur === key) { cur = key = "#" + sk; screen = key; }
+          crumb(">" + key);
+          var bk = bodyKey(), p = { s: key, fr: fr, dw: dw }; if (bk) p.k = bk; if (sk) p.sk = sk; if (ms != null) { p.ms = ms; }
+          push("sheet.open", p);
+          H("onSheet", true, key);
+          if (ms != null) push("perf.sheet", { s: key, v: ms });
+        };
+        if (bodyBuilt()) send(); else { var tries = 0, wt = setInterval(function () { if (bodyBuilt() || ++tries >= 8 || seq !== openSeq) { clearInterval(wt); send(); } }, 50); }
         if (/Integritet/.test(ti && ti.textContent || "")) setTimeout(privBlock, 0);
       } else if (!isOpen && open) {
         push("sheet.close", closeP(cur));
-        open = false; cur = ""; screen = "map"; scrAt = Date.now();
+        open = false; cur = raw = ""; screen = "map"; scrAt = Date.now();
         H("onSheet", false, "");
       }
     };
@@ -384,7 +435,7 @@
 
   /* ---------- errors ---------- */
   function errOnce(name, p) {
-    var k = name + (p.m || "") + (p.f || "");
+    var k = name + (p.m || "") + (p.f || "") + "|" + (p.fn || "") + "|" + (p.c || "");   // telem3: err.rpc has no m / f: 3 per function + code (was 3 err.rpc per page life in all)
     errSeen[k] = (errSeen[k] || 0) + 1;
     if (errSeen[k] <= 3) {
       p.s = screen; p.age = Math.round(pnow() / 1000);
@@ -392,10 +443,23 @@
       push(name, p); H("onErr", name);
     }
   }
+  // telem3 (logs2 gap 7): "Script error." had no file and no line. Now: the file name + line + col when the browser gives
+  // them, the host when the file is from another site (no path, no query), else the first frame of the stack; xo = a muted
+  // cross-origin error (the browser hides everything; every external script has crossorigin="anonymous": unit test).
+  function errWhere(e) {
+    var u = String(e.filename || ""), p = {};
+    if (!u && e.error && e.error.stack) { var m = String(e.error.stack).match(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/); if (m) { u = m[1]; p.col = +m[3]; e = { lineno: +m[2] }; } }
+    var f = u.split("?")[0].split("#")[0].split("/").pop();
+    p.f = f ? f + ":" + (e.lineno || 0) : "";
+    if (e.colno) p.col = e.colno;
+    try { var h = u ? new URL(u, location.href).host : ""; if (h && h !== location.host) p.h = h.slice(0, 40); } catch (x) {}
+    return p;
+  }
   window.addEventListener("error", function (e) {
     if (!e || e.target && e.target !== window && e.target.tagName) return;   // a broken image etc. is not an app error
-    var f = String(e.filename || "").split("?")[0].split("/").pop();
-    errOnce("err.js", { m: String(e.message || "error"), f: f ? f + ":" + (e.lineno || 0) : "" });
+    var p = errWhere(e); p.m = String(e.message || "error");
+    if (!p.f && /^Script error\.?$/i.test(p.m)) p.xo = true;
+    errOnce("err.js", p);
   }, true);
   window.addEventListener("unhandledrejection", function (e) {
     var r = e && e.reason; errOnce("err.rej", { m: String((r && (r.message || r)) || "rejection") });
@@ -405,6 +469,17 @@
   // LX: every RPC that is NOT a read / poll / ping is an action → "rpc" event (previews stay: invite funnel)
   var READ = /^(live_|my_|poll|heat_|zone_|near_|ghost_points|friend_suggest$|rnd_me$|gang_paper|kebab_place|user_places|avatars_|beer_reactions|beer_type_stats|beer_lib_pins|friend_totals|friend_list|friend_code_info|member_medals|group_(msgs|now|status|status_v2|status_v3|league|photos|voices|friend_states|night_story)$|events_(near|going)$|city_league|kebab_top|top_wishes|bars_gone|bar_(areas_in|extra|kings|norm|photos|prices_in|regulars|sport_near|status)$|safety_state|report_queue|award_medals|medevac_checks|meriter_board|msg_reacts|home_status|request_status|suggest_club_info|user_places|voice_audio|drivers_for|ikvall_(status|prompt_get)$|knuff_inbox|invite_get|duel_(poll|nearby|token_info)$|(game|gang|spel|party|crew|rnd|squad|event|ceremony)_group$|.*_(poll|state|mine|ping|tick)$|mark_seen|dm_seen|record_bar|report_vitals|note_takeover|pnlog_)/;
   var RL = [];
+  // telem3 (logs2 gap 5): a P0001 (raise exception) gets a short reason class from a FIXED list, never the message text.
+  // A word that is not on the list = "other".
+  var RC_LIST = ["not_authenticated", "not_member", "not_found", "not_allowed", "not_owner", "not_yours", "feature_off", "slow_down",
+    "too_soon", "too_late", "too_many", "need_age", "no_consent", "blocked", "paused", "limit", "expired", "closed", "full", "ended",
+    "drinking", "no_checkin", "not_exact", "outside_sweden", "wrong_state", "already_member", "already_done", "bad_version", "busy"];
+  var RC_RE = new RegExp("\\b(" + RC_LIST.join("|") + "|invalid_[a-z]{1,16})\\b");
+  function reasonOf(err) {
+    if (!err || String(err.code || "") !== "P0001") return "";
+    var m = RC_RE.exec(String(err.message || "") + " " + String(err.details || "") + " " + String(err.hint || ""));
+    return m ? m[1].slice(0, 24) : "other";
+  }
   function actArg(p) {   // a short enum argument of the call (act / reason / answer …), never free text
     if (!p) return "";
     var ks = ["p_act", "p_reason", "p_kind", "p_answer", "p_ans", "p_mode", "p_status", "p_game", "p_event", "p_type", "p_on"];
@@ -435,12 +510,13 @@
     a.n++; if (a.ms.length < 200) a.ms.push(Math.round(ms)); if (err) a.e++;
     var d = null; try { d = !err && A && A.parseData ? A.parseData(r.data) : null; } catch (e) {}
     var ok = !err && !(d && d.ok === false);
-    if (err) errOnce("err.rpc", { fn: fn, c: String(err.code || err.message || "error").slice(0, 40) });
+    var rc = err ? reasonOf(err) : "";
+    if (err) { var ep = { fn: fn, c: String(err.code || err.message || "error").slice(0, 40) }; if (rc) ep.r = rc; errOnce("err.rpc", ep); }
     if (!READ.test(fn)) {
       var rp = { fn: fn, ok: ok, ms: Math.round(ms) }, aa = actArg(params);
       if (aa) rp.a = aa;
       if (fn === "check_in") rp.src = acSrc && Date.now() - acSrc.at < 8000 ? acSrc.s : "hand";
-      if (!ok) rp.r = String(err ? err.code || "error" : d && (d.reason || d.error || d.code) || "no").slice(0, 24);
+      if (!ok) rp.r = String(err ? rc || err.code || "error" : d && (d.reason || d.error || d.code) || "no").slice(0, 24);
       push("rpc", rp); crumb("rpc:" + fn + (ok ? "" : "!"));
     }
     for (var li = 0; li < RL.length; li++) { try { RL[li](fn, params || {}, d, ok, ms); } catch (x) {} }
@@ -705,13 +781,14 @@
     event: event,
     loc: function (kind, x) { try { if (/^(fix|eval|ask|answer|auto_in|auto_out|ci|co|beer|notice)$/.test(kind)) locRow(kind, x); } catch (e) {} },
     flush: function () { return flush(false); },
-    state: function () { return { q: Q.length, l: L.length, sent: sent, selfMs: Math.round(selfMs * 10) / 10, mode: mode(), full: fullOn(), loc: locOn(), keep: keepOn(), hold: HOLD.length, real: real(), heavy: heavyOn(), authed: !!token(), sess: sess, screen: screen, dead: dead }; },
+    state: function () { return { q: Q.length, l: L.length, sent: sent, selfMs: Math.round(selfMs * 10) / 10, mode: mode(), full: fullOn(), loc: locOn(), keep: keepOn(), hold: HOLD.length, real: real(), heavy: heavyOn(), authed: !!token(), acct: hasAcct(), sess: sess, screen: screen, dead: dead }; },
     cls: evCls, allowed: function (c) { try { return allowed(c); } catch (e) { return false; } },
     onRpc: function (fn) { if (typeof fn === "function" && RL.indexOf(fn) < 0) RL.push(fn); },
     screen: function () { return screen; }, crumbs: function () { return crumbStr(); },
     _key: keyOf, _bodyKey: bodyKey, _hide: hidePos, _privInto: function (b) { try { privBlock(b); } catch (e) {} }, _locAllowed: function () { return locAllowed(); }, _seen: function (fn, params, r, ms) { try { seen(fn, params, r, ms || 1); } catch (e) {} },
     _self: function (ms) { if (ms > 0 && ms < 1000) selfMs += ms; },
     _lsDirty: function (k) { delete LSC[k]; },
+    _ver: function (b, h) { return verOf(b, h); }, _reason: function (e) { return reasonOf(e); }, _tapEl: function (e) { return tapEl(e); },
     _cfg: function (o) { if (o && o.fixMs != null) FIX_MS = o.fixMs; if (o && o.titles) TITLES = o.titles; return { FIX_MS: FIX_MS }; },
     _ask: function () { showAsk(); },
     _askOnce: function () { askOnce(); },   // uifix test: the 20 s ask timer, one tick

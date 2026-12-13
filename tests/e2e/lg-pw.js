@@ -2,6 +2,13 @@
 // "main" = run against the live-app copy (no autoci): the autoci part is replaced by the own 1/min sampler check.
 const { chromium } = require("playwright");
 const H = require("./ds-helpers.js");
+// telem3 (logs2 item 9): the tap log skips clicks made by code (el.click(): the iPhone haptic helper, forwarded taps). A tap that
+// the test wants in the log is a real pointer click at the element's centre; when something covers it: the old script click.
+H.realTap = async (page, sel) => {
+  const p = await page.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return { x, y, ok: !!h && (h === e || e.contains(h)) }; }, sel).catch(() => null);
+  if (p && p.ok) { await page.mouse.click(p.x, p.y); return true; }
+  return H.clickJS(page, sel);
+};
 const SP = require("./env.js").OUT;
 const PORT = process.argv[2] || 8920, MAIN = process.argv[3] === "main", BASE = `http://127.0.0.1:${PORT}/`;
 const SHOTS = SP + (MAIN ? "lg-shots/main-" : "lg-shots/");
@@ -57,12 +64,15 @@ async function read(t, ll, acc, advMin, dm = [0, 0]) {
     const s0 = await st(t);
     ok(s0.full === true && s0.loc === true && s0.mode === "on", "default (beta, mode on): usage + position log ON (" + JSON.stringify(s0) + ")");
     ok(t.srv.reqs.length === 0, "no request at boot (events wait in memory)");
-    await H.clickJS(t.page, "#btn-groups"); await wait(t.page, 1200);
+    await H.realTap(t.page, "#btn-groups"); await wait(t.page, 1200);
     await H.clickJS(t.page, ".gmain.gtap"); await wait(t.page, 1500);
     await t.page.evaluate((gid) => window.SOCIAL && window.SOCIAL.openChat({ id: gid, name: "Ludvika Lager" }), H.GID); await wait(t.page, 1200);
     await H.closeSheet(t.page); await wait(t.page, 400);
-    await H.clickJS(t.page, "#btn-settings"); await wait(t.page, 1200); await H.closeSheet(t.page); await wait(t.page, 300);
-    for (let i = 0; i < 5; i++) await H.clickJS(t.page, "#btn-heat");
+    await H.realTap(t.page, "#btn-settings"); await wait(t.page, 1200); await H.closeSheet(t.page); await wait(t.page, 300);
+    // telem3: #btn-heat is display:none in today's HUD (only a script click reaches it, and the tap log skips script clicks):
+    // 5 real taps on a visible button with a stable id
+    await t.page.evaluate(() => { const b = document.createElement("button"); b.type = "button"; b.id = "lg-tap"; b.textContent = "lg"; b.style.cssText = "position:fixed;left:20px;top:300px;width:100px;height:48px;z-index:99999"; document.body.appendChild(b); });
+    for (let i = 0; i < 5; i++) { await H.realTap(t.page, "#lg-tap"); await wait(t.page, 120); }
     await t.page.evaluate(() => { window.PNLOG.event("pf.test", { n: 2, name: "Kalle", lat: 60.1, note: "kalle@x.se", id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" }); });
     ok(t.srv.reqs.length === 0, "taps and sheets do not send one request each (" + t.srv.reqs.length + " requests before flush)");
     await flush(t);
@@ -73,7 +83,7 @@ async function read(t, ll, acc, advMin, dm = [0, 0]) {
     ok(/^Bearer /.test(b.hdr.authorization || "") && !!b.hdr.apikey, "request carries the user session (Bearer) + apikey");
     ok(b.p.sess && b.p.ver && b.p.ch && b.p.t0 > 1e12 && b.p.sq === 1, "batch header: sess, ver, ch, t0, sq");
     const taps = (b.p.ev || []).filter((e) => e.n === "tap").map((e) => e.p.k);
-    ok(taps.includes("btn-groups") && taps.includes("btn-settings") && taps.filter((k) => k === "btn-heat").length === 5, "tap keys are stable ids (" + [...new Set(taps)].slice(0, 12).join(",") + ")");
+    ok(taps.includes("btn-groups") && taps.includes("btn-settings") && taps.filter((k) => k === "lg-tap").length === 5, "tap keys are stable ids (" + [...new Set(taps)].slice(0, 12).join(",") + ")");
     const screens = (b.p.ev || []).filter((e) => e.n === "sheet.open").map((e) => e.p.s);
     console.log("   screens:", screens.join(" | "));
     ok(!PII.test(b.raw), "no names / group names / chat text / user id / e-mail anywhere in the payload" + (PII.test(b.raw) ? " → " + b.raw.match(PII)[0] : ""));
@@ -85,7 +95,9 @@ async function read(t, ll, acc, advMin, dm = [0, 0]) {
     const perf = await t.page.evaluate(async () => {
       const lt = []; const po = new PerformanceObserver((l) => l.getEntries().forEach((e) => lt.push(e.duration))); po.observe({ type: "longtask" });
       const s0 = window.PNLOG.state().selfMs, t0 = performance.now();
-      for (let i = 0; i < 300; i++) document.getElementById("btn-heat").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      // telem3: the tap log skips script clicks (dispatchEvent = untrusted), so the 300 taps go in through the public event() path
+      // (the same queue, clean() and batch cap as a real tap)
+      for (let i = 0; i < 300; i++) window.PNLOG.event("tap", { s: "map", k: "btn-heat" });
       const tTap = performance.now() - t0;
       // the heat toggle itself costs time: measure our part only
       const s1 = window.PNLOG.state().selfMs - s0;   // lx: only the 300 taps (boot-time hook cost is measured in the lx part)

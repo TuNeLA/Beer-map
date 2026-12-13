@@ -164,6 +164,7 @@
     b.querySelector(".sp-gt").textContent = lv ? lv.t : T("tile");
     b.querySelector(".sp-gs").textContent = lv ? lv.s : T("tileSub", N_GAMES);
   }
+  var IDLE_MS = 120000;   // telem3: the card's poll with no live room (tests may lower it: SPEL._idle(ms))
   function refresh(row, g) {
     if (!A || !A.rpc || A.LIVE === false) return;
     if (!off) A.rpc("spel_group", { p_group_id: g.id }).then(function (r) {
@@ -192,10 +193,18 @@
     row.appendChild(b);
     wrap.appendChild(row);
     refresh(row, g);
+    // telem3 (logs2 item 6): 0 Spel rooms since the 24 Nov release, but this card asked 2 RPCs every 20 s while the group page
+    // was open. Now: 20 s only while a room or a party is live (the "pågår" line must stay true); else every 2 min, and once
+    // when the app comes back to the front.
+    var last = Date.now();
     var tm = setInterval(function () {
-      if (!document.body.contains(row)) { clearInterval(tm); return; }
-      if (document.visibilityState === "visible" && row.offsetParent) refresh(row, g);
+      if (!document.body.contains(row)) { clearInterval(tm); document.removeEventListener("visibilitychange", vis); return; }
+      if (document.visibilityState !== "visible" || !row.offsetParent) return;
+      if (Date.now() - last < (row._room || row._party ? 19000 : IDLE_MS)) return;
+      last = Date.now(); refresh(row, g);
     }, 20000);
+    var vis = function () { if (document.visibilityState === "visible" && row.offsetParent && document.body.contains(row) && Date.now() - last > 20000) { last = Date.now(); refresh(row, g); } };
+    document.addEventListener("visibilitychange", vis);
   }
   function lekButton(g) {
     var b = el("button", { type: "button", class: "btn btn-small btn-block sp-lek", style: "margin-top:10px", text: T("lek") });
@@ -279,6 +288,7 @@
     lekButton: lekButton,
     chatOpen: function (g, ctx) { try { chatOpen(g, ctx); } catch (e) {} },
     init: function (api) { A = api; },
+    _idle: function (ms) { if (ms > 0) IDLE_MS = ms; return IDLE_MS; },
     onAuthed: function () { onAuthed(); },
     groupItem: function (g, wrap) { try { groupItem(g, wrap); } catch (e) { try { console.warn("olnu spel", e); } catch (x) {} } },
     // fixD P-09: ONE way in = the Spel card on the group page (gpage.js shows .sp-gi on home). No second Spel row in Ikväll (+).
