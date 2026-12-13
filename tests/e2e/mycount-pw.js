@@ -22,9 +22,13 @@ async function open(browser, o = {}) {
   try {
     // B: the rail button
     let { ctx, page, errs } = await open(browser);
-    const b = await page.evaluate(() => {
+    const b = await page.evaluate(async () => {
       const r = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height }; };
-      MYCOUNT.set(0); const m = document.getElementById("pn-mine"); const hid0 = !m || m.hidden;
+      // sweepC T-14: a 0 hides the button only when it holds 1.2 s (a short 0 while the counts are read again never hides it);
+      // the app's own count updates (the seeded night) stay out of this check while it waits
+      const set = MYCOUNT.set; MYCOUNT.set = () => {};
+      set(0); await new Promise((res) => setTimeout(res, 1400)); MYCOUNT.set = set;
+      const m = document.getElementById("pn-mine"); const hid0 = !m || m.hidden;
       MYCOUNT.set(3); const x = document.getElementById("pn-mine"), more = document.getElementById("btn-more");
       const out = { hid0, vis: !x.hidden && getComputedStyle(x).display !== "none", n: x.querySelector(".pm-n").textContent, aria: x.getAttribute("aria-label"), me: r(x), more: r(more) };
       MYCOUNT.set(12); out.w12 = r(x); out.n12 = x.querySelector(".pm-n").textContent;
@@ -33,7 +37,7 @@ async function open(browser, o = {}) {
       x.click(); out.opened = opened; window.NIGHTLOG = keep;
       return out;
     });
-    ok("B hidden at 0", b.hid0, b);
+    ok("B hidden at 0 (after 1.2 s, T-14)", b.hid0, b);
     ok("B shows 3", b.vis && b.n === "3" && /3/.test(b.aria), b);
     ok("B sits under ⋯ Mer, right aligned, no overlap", b.me.t >= b.more.b && Math.abs(b.me.r - b.more.r) < 2, b);
     ok("B is a 44 px target", b.me.h >= 44 && b.me.w >= 44, b);
