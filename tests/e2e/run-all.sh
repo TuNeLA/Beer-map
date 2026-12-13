@@ -149,6 +149,7 @@ run mapfix5   $A mapfix5-pw.js    # lane mapfix5 (19 Nov): B11 rough fix = no ex
 run maplight  $A maplight-pw.js   # lane maplight (owner 15 Nov, I-115): crowd steps -> lantern + halo + street light, < 3 people = nothing, same poll sends nothing, check-in ring, my marker always on top, friends faces, no foam, amber heat, town lantern, kill switch (stub Mapbox without a token)
 run mapcrowd  $A mapcrowd-pw.js   # lane mapcrowd (24 Nov): I-137 busy bar = people first + one extra mark (Pitchers case, GL stub + raster), A4b saved view dims GL pills, A12 group label rule
 run fixA     $B fixA-pw.js       # lane fixA (24 Nov polish sweep A): P-03 one pill per bar + crowd word last, P-04 KAOS amber + no greet card next to the care chip, P-23 'ute' stays, P-05 eye + Alla/Vänner/Spöke, P-27 check toast, P-28 one header active look
+run fixE     $B fixE-pw.js       # lane fixE (24 Nov polish sweep E): P-13 no Dalarna words with no region + Dalarna ticker one form, P-15 Sök round ✕ + scanner title, P-18 Levande karta row on Karta, Kontakt on Om, Konto sub, usage opt-in for new installs, P-24 light = dark, P-30 hemskärmen, P-31 intro makes the app inert
 run townfix   $A townfix-pw.js   # lane townfix (owner A19, 16 Nov): a people cluster never covers a town lantern or my marker (moved aside); a re-added cluster under a friends chip is hidden before its first paint (stub Mapbox without a token)
 run seasons   $A seasons-pw.js    # lane seasons (owner 15 Nov, I-117): season calendar, ÖL! dress + colours + GLÖGG (one drink), Ångra / timer / Annat while dressed, tap effects (families, behind the number, no repeat, calm, reduced, store), map decorations never on a pin, snow holes, 3D tree tilt only, Levande karta off, every motion ends (stub Mapbox without a token)
 run btndress  $B btndress-pw.js   # lane btndress (owner 19 Nov, I-134): every season hat sits CENTRED on the ÖL! button like on a head (brim on the rim, tip away from Annat), snow look of the day (olbtn I-144: frost rim, knit beanie, flakes), never on the label / mug / timer / Ångra / Annat, inside a 360 px screen, taps unchanged, reduced = still (pixel mask)
@@ -219,11 +220,14 @@ run fixB       $B fixB-pw.js       # lane fixB (polish sweep 24 Nov): P-01 no dr
 run beerlist   $B beerlist-pw.js   # lane beerlist (I-141): Öl tab = favourites (3 slots, "+ Lägg till" pick mode) + one sideways row per beer family (A1 cards: glow, family line, tags with words, one height); chips, search, camera, I-139 back + sideways place; "A ship full of IPA" says Alkoholfri 0,0 %; empty + error states
 run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A, A34 defaults): unique bar card band (9 themes, crest, seeded picture, Ölhall, chain/photo only with brand data), 56 px name bar, old parts kept, map tap closes, store, reduced, desktop
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
+run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
+run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
 run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
+run nights2   $B nights2-pw.js    # lane nights2 (logs2 1 + 4, 13 Dec): "Vem är du ute med?" card after the 1st drink without a group (one answer per tap, 7 days quiet, max 2), Inkorg "Missade notiser" (held pushes)
 run main       $B main-pw.js       # lane main: S5 install guide first, R1-03 beta note caption, S2 Synlighet quick rows + R1-12, rail labels (first nights)
 run eggs       $B eggs-pw.js       # lane s3eggs: 7 hidden Easter eggs (once a day, off in ride / Folj mig hem, reduced motion)
 run d1settings  $B d1settings-pw.js  # lane d1settings: Inställningar = 8 rows -> pages with back, one Hem row, Konto page
@@ -267,6 +271,7 @@ run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk
 run ds-layout-wk $B ds-layout-pw.js wk
+run nights2-wk $B nights2-pw.js wk   # the same in WebKit (iPhone engine)
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform

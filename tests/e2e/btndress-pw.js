@@ -135,11 +135,12 @@ async function states(b, vp) {
   g = await geo(page);
   const w = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent }));
   m = await mask(page, ".ss-dress", g);
-  ok(/cooldown/.test(w.cls) && /^\d+:\d\d$/.test(w.label) && m.n > 300 && m.inRect(g.label) === 0, `${tag} wait: the timer (${w.label}) is free, the dress stays`, { w, onLabel: m.inRect(g.label) });
+  // sweepC T-19 (review 13 Dec, FX-10): in Ångra and the wait the hat lifts away (opacity 0) so the ring is free (was A37: it stayed)
+  ok(/cooldown/.test(w.cls) && /^\d+:\d\d$/.test(w.label) && m.n === 0, `${tag} wait: the timer (${w.label}) is free, the dress has lifted away`, { w, n: m.n, onLabel: m.inRect(g.label) });
   // the timer is the widest text on the button: every dress (with snow flakes) stays off it; the beanie too
   for (const [season, look] of DRESS.map((d) => [d[0], "frost+flakes"]).concat([["winter", "frost+beanie"]])) {
     await force(page, season, "snow", look); g = await geo(page); m = await mask(page, ".ss-dress", g);
-    ok(m.n > 300 && m.inRect(g.label) === 0, `${tag} wait + ${season} + ${look}: the timer is free`, m.inRect(g.label));
+    ok(m.n === 0, `${tag} wait + ${season} + ${look}: the timer is free (the dress has lifted away, T-19)`, { n: m.n, on: m.inRect(g.label) });
   }
   ok(errs.length === 0, `${tag} states: no page error`, errs);
   await ctx.close();

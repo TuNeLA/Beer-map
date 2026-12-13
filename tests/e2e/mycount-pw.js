@@ -22,9 +22,13 @@ async function open(browser, o = {}) {
   try {
     // B: the rail button
     let { ctx, page, errs } = await open(browser);
-    const b = await page.evaluate(() => {
+    const b = await page.evaluate(async () => {
       const r = (e) => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, h: q.height }; };
-      MYCOUNT.set(0); const m = document.getElementById("pn-mine"); const hid0 = !m || m.hidden;
+      // sweepC T-14: a 0 hides the button only when it holds 1.2 s (a short 0 while the counts are read again never hides it);
+      // the app's own count updates (the seeded night) stay out of this check while it waits
+      const set = MYCOUNT.set; MYCOUNT.set = () => {};
+      set(0); await new Promise((res) => setTimeout(res, 1400)); MYCOUNT.set = set;
+      const m = document.getElementById("pn-mine"); const hid0 = !m || m.hidden;
       MYCOUNT.set(3); const x = document.getElementById("pn-mine"), more = document.getElementById("btn-more");
       const out = { hid0, vis: !x.hidden && getComputedStyle(x).display !== "none", n: x.querySelector(".pm-n").textContent, aria: x.getAttribute("aria-label"), me: r(x), more: r(more) };
       MYCOUNT.set(12); out.w12 = r(x); out.n12 = x.querySelector(".pm-n").textContent;
@@ -33,7 +37,7 @@ async function open(browser, o = {}) {
       x.click(); out.opened = opened; window.NIGHTLOG = keep;
       return out;
     });
-    ok("B hidden at 0", b.hid0, b);
+    ok("B hidden at 0 (after 1.2 s, T-14)", b.hid0, b);
     ok("B shows 3", b.vis && b.n === "3" && /3/.test(b.aria), b);
     ok("B sits under ⋯ Mer, right aligned, no overlap", b.me.t >= b.more.b && Math.abs(b.me.r - b.more.r) < 2, b);
     ok("B is a 44 px target", b.me.h >= 44 && b.me.w >= 44, b);
@@ -50,8 +54,8 @@ async function open(browser, o = {}) {
         pe: h && getComputedStyle(h).pointerEvents, hold: MYCOUNT._state().hold };
     });
     ok("D burst shows the new number, old rolls away", d.host && d.num === "4" && d.old === "3", d);
-    // lane seasons (I-117): the season tap effect canvas (js/seasontap.js) takes the place of the 22 emoji bits
-    ok("D burst has the edge flash + the season tap effect (no old bits), aria-hidden, no taps", d.edge && d.fx && d.parts === 0 && d.aria === "true" && d.pe === "none", d);
+    // sweepC T-01 (13 Dec, owner O-1): ONE calm answer for every drink: the number roll only (was: edge flash + season effect up to 7)
+    ok("D burst is calm at 4: the number roll only (no edge flash, no season effect, no bits), aria-hidden, no taps", !d.edge && !d.fx && d.parts === 0 && d.aria === "true" && d.pe === "none", d);
     ok("D holds the button until the number lands", d.hold === true, d);
     await page.evaluate(() => MYCOUNT.set(4));
     await wait(page, 2000);
@@ -65,7 +69,7 @@ async function open(browser, o = {}) {
       return { t5, q, calm: !!calm, cp };
     });
     ok("D skips the 5 takeover and outbox beers", d3.t5 === 0 && d3.q === 0, d3);
-    ok("D is calm at 8+ (no bits)", d3.calm && d3.cp === 0, d3);
+    ok("D is calm at 8+ (no bits), the same as at 4 (T-01)", d3.calm && d3.cp === 0, d3);
     await wait(page, 2000);
     // I-104: the count + burst at the TAP; the server answer only confirms (no 2nd burst); no answer → back quietly
     const e1 = await page.evaluate(() => {

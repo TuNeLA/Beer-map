@@ -173,7 +173,7 @@
   function toastUp() { var b = document.getElementById("toasts"); return !!(b && Array.prototype.some.call(b.children, function (x) { return !x.hasAttribute("data-keep"); })); }
   function idleMap() {
     return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !toastUp() && now() - lastUser >= NEWS_IDLE &&
-      !document.querySelector(".takeover, .mx-pop, .leaflet-popup, .mapboxgl-popup") && medalsCalm();
+      !document.querySelector(".takeover, .mx-pop, .leaflet-popup, .mapboxgl-popup, .fn2") && medalsCalm();   // nights2: + the first-night card
   }
   // medals.js calm window (60 s after a beer, the "Befordrad!" card, the strip): the news line waits for it too
   function medalsCalm() { try { var M = window.MEDALS; return !(M && M.calm) || M.calm(); } catch (e) { return true; } }

@@ -488,10 +488,19 @@
     }
     // One answer per tap. 5 / 10 / 15: the card (I-105). Web build: the count burst (I-114, owner 15 Nov: "the number that comes
     // up on the screen with some effects is better" than a pop-up). Store build / no mycount.js: ONE plain fact toast.
-    uiTry("say", function () {
+    var say = function () {
       if (big) beerSayClear();
       else if (burstOn()) { beerSayClear(); srSay(fact); }
       else beerSay(fact, { ms: 5000 });
+    };
+    // nights2 (logs2 item 1): the 1st drink of the night without a group → "Vem är du ute med?" (js/firstnight.js) is the ONE
+    // answer of this tap (screen readers still get the fact). It falls back to say() when the person has a group after all.
+    var FN = window.FIRSTNIGHT, fn2 = false;
+    try { fn2 = !!(FN && FN.want(total, { big: big, ghost: ghost })); } catch (e) { fn2 = false; }
+    uiTry("say", function () {
+      if (!fn2) { say(); return; }
+      beerSayClear(); srSay(fact);
+      FN.show({ fallback: function () { if (!burstOn()) beerSay(fact, { ms: 5000 }); } });
     });
     uiTry("undo", function () { if (res.v2 && d.undo_until) { if (big) cardClosed = undoAfterCard(d); else showUndo(d); } });
     uiTry("juice", function () { if (window.FX.juice) window.FX.juice.accepted(l, big); else { if (!big) window.FX.vibrate(l ? [40, 60, 40] : [30, 40, 60]); window.FX.sound.beer(); } });

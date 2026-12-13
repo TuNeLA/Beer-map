@@ -285,15 +285,9 @@ const timer = (page) => page.evaluate(() => {
       ok("A5 a 5/10/15 beer: no burst at the tap, none when the card came", late.atTap === 0 && late.card === 0, late);
       ok("A5 a beer with no burst at the tap and no card gets its burst with the answer", late.noCard === 1 && late.num === "6", late);
       ok("A5 a normal beer still gets ONE burst (at the tap)", late.e === 1 && late.once === 1, late);
-      // the level emoji (3, 7, …) does not sit on the number
-      const pop = await page.evaluate(() => {
-        window.MYCOUNT.set(6); window.MYCOUNT._burst(7, 6); window.FX.levelPop({ emoji: "x", intensity: 2 });
-        const e = document.querySelector(".fx-pop .fp-emo"), nm = document.querySelector(".pm-burst .pm-num");
-        e.getAnimations().forEach((a) => a.finish()); nm.querySelector(".pm-new").getAnimations().forEach((a) => a.finish());
-        const top = parseFloat(getComputedStyle(e).top), q = nm.getBoundingClientRect();
-        return { top, numTop: q.top, mid: innerHeight * 0.42 };
-      });
-      ok("A5 the level emoji sits above the number while the burst shows", pop.top < pop.mid - 80, pop);
+      // sweepC T-01 (13 Dec, O-1): no level pop any more (was: the level emoji at 3, 7 ... had to sit above the number)
+      const pop = await page.evaluate(() => { window.MYCOUNT.set(6); window.MYCOUNT._burst(7, 6); window.FX.levelPop({ emoji: "x", intensity: 2 }); return { pop: !!document.querySelector(".fx-pop"), burst: !!document.querySelector(".pm-burst .pm-num") }; });
+      ok("A5 the count roll is the one answer: FX.levelPop draws nothing (T-01)", !pop.pop && pop.burst, pop);
       ok("burst: no page errors", errs.length === 0, errs);
       await ctx.close();
     }
