@@ -61,8 +61,18 @@
     stats.ramped += n;
     return n;
   }
-  var hooked = null, raf = 0;
-  function soon() { if (raf) return; raf = (W.requestAnimationFrame || setTimeout)(function () { raf = 0; apply(hooked); }); }
+  // getStyle() copies the WHOLE style (the real Mapbox style is big) and "styledata" can come often (paint changes of
+  // other modules): so at most one pass per GAP ms, never while the map moves (no work in a gesture), after it idles.
+  var hooked = null, tmr = 0, last = 0, GAP = 1200;
+  function soon() {
+    if (tmr) return;
+    tmr = setTimeout(function () {
+      tmr = 0; var m = hooked; if (!m) return;
+      if (m.isMoving && m.isMoving()) { m.once("idle", soon); return; }
+      var wait = last + GAP - Date.now(); if (wait > 0) { tmr = setTimeout(function () { tmr = 0; soon(); }, wait); return; }
+      last = Date.now(); apply(m);
+    }, 60);
+  }
   function hook() {
     var m = gm(); if (!m || m === hooked || !m.on) return !!m;
     hooked = m; m.on("styledata", soon); soon(); return true;

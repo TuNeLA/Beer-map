@@ -52,7 +52,7 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
 
     /* ---------- fade: no one-frame cut at a layer's zoom edge ---------- */
     if (ONLY.test("fade")) {
-      await page.waitForTimeout(600);   // (the ramps are set one frame after the layers come)
+      await page.waitForTimeout(1600);   // (mapfade.js sets the ramps at most once per 1.2 s, when the map is still)
       const r = await page.evaluate(() => {
         const g = __ml.gm(), RE = /^(olnu-(bar|place|zl|zc|zk)|pn-sb-pin$)/, out = [];
         // a zoom-only icon-opacity at zoom z: evaluate the interpolate stops (the ramps use plain numbers or one data value)
