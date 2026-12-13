@@ -90,7 +90,6 @@
     "candle": ["r 9.5 10.5 5 10.5 1", "M12 3c1.6 1.9 2 3.1 2 4a2 2 0 0 1-4 0c0-.9.4-2.1 2-4z", "M7 21h10"],   // Lucia (holiday badge, replaces an emoji)
     // ---- talk / media ----
     "chat": ["M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"],
-    "send": ["M21 3L10 14", "M21 3l-7 18-4-7-7-4z"],
     "send-r": ["M4 4l17 8-17 8 3-8z", "M7 12h8"],   // b1people I-13: the paper plane points right (one send icon for the DM and the group composer)
     "inbox": ["M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 13h5l1.5 2.5h5L16 13h5"],
     "bell": ["M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 21h4"],
@@ -120,6 +119,13 @@
     "trash": ["M4 7h16", "M9.5 7V4.5h5V7", "M6 7l1 13h10l1-13", "M10 11v6", "M14 11v6"],
     "sos": ["c 12 12 8.5", "c 12 12 3.5", "M6 6l3.5 3.5", "M14.5 14.5L18 18", "M18 6l-3.5 3.5", "M9.5 14.5L6 18"],
     "heart": ["M12 20s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.2-8 11-8 11z"],
+    // sweepD T-51 (review13 IC-10, owner O-12): glyphs for the drawn medal badges (medals.js GLYPH)
+    "barrel": ["M7.5 3h9c2.2 3.2 2.2 14.8 0 18h-9c-2.2-3.2-2.2-14.8 0-18z", "M5.6 8.2h12.8", "M5.6 15.8h12.8"],
+    "columns": ["M3 8.5L12 3.5l9 5z", "M3.5 20.5h17", "M6.5 11v6.5", "M10.2 11v6.5", "M13.8 11v6.5", "M17.5 11v6.5"],
+    "chair": ["M7 3.5v17", "M7 12h10", "M17 12v8.5", "M7 3.5h4"],
+    "owl": ["M6 8.5L7 3.5l3.2 2.8h3.6L17 3.5l1 5v6.5a6 6 0 0 1-12 0z", "c 9.6 10.6 1.9", "c 14.4 10.6 1.9", "M12 13.8v1.6"],
+    "helmet": ["M4.5 15.5a7.5 7.5 0 0 1 15 0", "M2.5 15.5h19", "M7.2 11.5h9.6"],
+    "flower": ["c 12 8.5 2", "c 12 4.3 2.2", "c 16.2 8 2.2", "c 14.6 12.8 2.2", "c 9.4 12.8 2.2", "c 7.8 8 2.2", "M12 15v6", "M12 18.5c1.5-1.6 3-2 4.5-2"],
     // social-a (10 Nov): Profil edit badge (G5) + Gängkamp (crossed swords)
     "edit": ["M5 19l1-4.2L15.8 5a2.1 2.1 0 0 1 3 3L9 17.8z", "M14 6.8l3.2 3.2"],
     "swords": ["M5 5l11 11", "M13.5 18.5l5-5", "M17 17l3 3", "M19 5L8 16", "M10.5 18.5l-5-5", "M7 17l-3 3"],
@@ -202,14 +208,31 @@
     }
     return "";
   }
+  // sweepD T-59 (IC-18): one send icon. "send" is a name for "send-r" (the paper plane that points right, I-13), not a 2nd drawing.
+  var ALIAS = { send: "send-r" };
   var cache = {};
   function svg(name, cls, label) {
+    name = ALIAS[name] || name;
+    if (name.slice(0, 2) === "s-") return solid(name.slice(2), cls, label);
     var p = I[name]; if (!p) return "";
     var inner = cache[name] || (cache[name] = p.map(part).join(""));
     return '<svg class="pi pi-' + name + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" width="24" height="24" ' +
       (label ? 'role="img" aria-label="' + String(label).replace(/"/g, "&quot;") + '"' : 'aria-hidden="true" focusable="false"') +
       '><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
   }
+  // sweepD T-52 (review13 IC-06): the SECOND (and last) family = PNI-solid, "s-<name>". Its path data is the mapart glyph set
+  // (window.PNGLYPHS.G, js/mapart.js: 24 grid, solid, "f" = fill, "b" = cut-out), so a bar looks the same on the DOM path and on
+  // the GL sprites. Cut-outs are a mask (they show what is under the icon). Phosphor (js/icons.js) is gone.
+  var sn = 0;
+  function solid(name, cls, label) {
+    var G = window.PNGLYPHS && window.PNGLYPHS.G, ps = G && G[name]; if (!ps) return "";
+    var f = "", b = "", id = "pnis" + (++sn);
+    ps.forEach(function (x) { if (x.k === "b") b += '<path d="' + x.d + '"/>'; else f += '<path d="' + x.d + '"/>'; });
+    return '<svg class="pi pis pis-' + name + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" width="24" height="24" ' +
+      (label ? 'role="img" aria-label="' + String(label).replace(/"/g, "&quot;") + '"' : 'aria-hidden="true" focusable="false"') + ">" +
+      (b ? '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><g fill="#000">' + b + "</g></mask>" : "") +
+      '<g fill="currentColor"' + (b ? ' mask="url(#' + id + ')"' : "") + ">" + f + "</g></svg>";
+  }
   function kind(k, cls, label) { return svg(KIND[k] || KIND.annat, cls, label); }
-  window.PNI = { kind: kind, KIND: KIND, svg: svg, has: function (n) { return !!I[n]; }, names: function () { return Object.keys(I); }, EMOJI: EMOJI, DOT: DOT, emoji: emojiIcon, _I: I };
+  window.PNI = { kind: kind, KIND: KIND, svg: svg, has: function (n) { n = ALIAS[n] || n; return n.slice(0, 2) === "s-" ? !!(window.PNGLYPHS && window.PNGLYPHS.G[n.slice(2)]) : !!I[n]; }, solid: solid, names: function () { return Object.keys(I); }, EMOJI: EMOJI, DOT: DOT, emoji: emojiIcon, _I: I };
 })();

@@ -130,14 +130,18 @@
     return t;
   }
 
-  function glyph(k) {
+  function glyph(k, cls) {
     var P = window.PNPINS, G = window.PNGLYPHS, g = P && P.cat ? P.cat(k) : k, ps = G && G.G && G.G[g];
     if (!ps) return "";
-    return '<svg class="pn-bc-gl" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' + ps.map(function (p) {
+    return '<svg class="' + (cls || "pn-bc-gl") + '" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">' + ps.map(function (p) {
       return '<path d="' + esc(p.d) + '"' + (p.k === "b" ? ' style="fill:var(--bc-band)"' : ' fill="currentColor"') + "/>";
     }).join("") + "</svg>";
   }
 
+  // sweepD IC-12 (review13): a lone letter in a crest reads as a sign ("P" in a shield = parking in Sweden). The owner chose initials
+  // (A34 q2): two letters stay; ONE letter becomes the bar-type glyph. The type glyph shows once per header (crest or chip).
+  function oneLetter(ini) { return Array.from(String(ini)).length < 2; }
+  function crestMark(t, ini, cls) { var g = oneLetter(ini) ? glyph(t.k, cls) : ""; return g || "<b>" + esc(ini) + "</b>"; }
   function bandHTML(t, bar, name) {
     var look = LOOK[t.look] || LOOK.bar, ch = t.chain, s = ch ? { slot: 50, flip: 1, dx: 0, dy: 0, rot: 0, po: 0 } : seed(bar.id != null ? bar.id : name, t.theme);
     var st = "--bc-r:" + (s.slot - 72) + "px;--bc-dx:" + s.dx + "px;--bc-dy:" + s.dy + "px;--bc-rot:" + s.rot + "deg;--bc-flip:" + s.flip + ";--bc-po:" + s.po + "px";
@@ -145,12 +149,13 @@
     var e = edge(look[1]), crest;
     if (ch) crest = ch.mark ? '<img class="pn-bc-mark" alt="" src="' + esc(ch.mark) + '">' :
       '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR.chain + "</svg><b>" + esc(initials(ch.name)) + "</b>";
-    else crest = '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR[look[0]] + "</svg><b>" + esc(initials(name)) + "</b>";
+    else crest = '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR[look[0]] + "</svg>" + crestMark(t, initials(name), "pn-bc-cg");
+    var crestGl = !ch && oneLetter(initials(name)) && !!glyph(t.k);
     var art = t.photo ? '<img class="pn-bc-photo" alt="" src="' + esc(t.photo.u) + '"><span class="pn-bc-cred">' + esc(L("Foto: krogen", "Photo: the bar")) + "</span>" : '<div class="pn-bc-pat"></div>';
     var mot = t.photo ? "" : '<span class="pn-bc-motw" aria-hidden="true"><svg class="pn-bc-mot" viewBox="0 0 180 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (M[t.look] || M.bar) + "</svg></span>";
     return '<div class="pn-bc pn-bc--' + t.look + (t.photo ? " pn-bc-ph" : "") + '" data-bc="' + esc(t.look) + '" data-kind="' + esc(t.k) + '" style="' + st + '">' + art +
       '<div class="pn-bc-scrim"></div><div class="pn-bc-in"><div class="pn-bc-crest" aria-hidden="true">' + crest + "</div>" +
-      '<div class="pn-bc-top"><span class="pn-bc-chip">' + glyph(t.k) + "<span>" + esc(t.label) + "</span></span>" +
+      '<div class="pn-bc-top"><span class="pn-bc-chip">' + (crestGl ? "" : glyph(t.k)) + "<span>" + esc(t.label) + "</span></span>" +
       (ch ? '<span class="pn-bc-chip pn-bc-chain">' + esc(ch.name) + "</span>" : "") + mot + "</div></div>" +
       (t.photo ? "" : '<svg class="pn-bc-edge" viewBox="0 0 390 24" preserveAspectRatio="none" aria-hidden="true"><path class="pn-bc-ef" d="' + e + ' V24 H0Z"/><path class="pn-bc-el" d="' + e + '"/></svg>') + "</div>";
   }
@@ -185,7 +190,8 @@
       // the compact name bar: sticky, shows when the band has scrolled away (a scroll listener sets .pn-bc-stuck on .bs)
       var mini = document.createElement("div"); mini.className = "pn-bc-mini pn-bc--" + t.look; mini.setAttribute("aria-hidden", "true");
       mini.setAttribute("style", band.getAttribute("style"));
-      mini.innerHTML = '<b class="pn-bc-mi">' + esc(t.chain ? initials(t.chain.name) : initials(name)) + '</b><span class="pn-bc-mn">' + esc(name) + "</span>";
+      var mi = t.chain ? initials(t.chain.name) : initials(name), mg = !t.chain && oneLetter(mi) ? glyph(t.k, "pn-bc-cg") : "";
+      mini.innerHTML = (mg ? '<span class="pn-bc-mi">' + mg + "</span>" : '<b class="pn-bc-mi">' + esc(mi) + "</b>") + '<span class="pn-bc-mn">' + esc(name) + "</span>";
       bs.insertBefore(mini, head);
       bs.classList.add("pn-bc-bs");
       return bs.outerHTML;
@@ -211,7 +217,7 @@
   if (!hook()) { var n = 0, iv = setInterval(function () { if (hook() || ++n > 50) clearInterval(iv); }, 100); }
 
   (window.PN = window.PN || {}).barcard = {
-    theme: theme, kind: kind, initials: initials, seed: seed, decorate: decorate, setBrands: setBrands, brandOf: brandOf,
+    theme: theme, kind: kind, initials: initials, oneLetter: oneLetter, seed: seed, decorate: decorate, setBrands: setBrands, brandOf: brandOf,
     THEME: THEME
   };
   if (window.PN && window.PN.mod) window.PN.mod("barcard");

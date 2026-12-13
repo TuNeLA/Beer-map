@@ -185,8 +185,9 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
         for (let i = 0; i < 72; i++) {
           const s = R.svg(i, 20); set72.add(strip(s)); if (i < n) set.add(strip(s));
           if (!/^<svg[^>]* class="rk-ico"/.test(s) || /<image|<img|href=/.test(s) || /[\u{1F000}-\u{1FAFF}☀-➿]/u.test(s)) noEmoji.push(i);
+          // sweepD T-56 (13 Dec): under 28 px RANKICO draws crest + count badge in a 38 x 24 viewBox (class rk-s): bounds 38 wide
           if (i < n) { box.innerHTML = s; const e = box.firstChild, r = e.getBoundingClientRect(), bb = e.getBBox();
-            if (r.width < 20 || r.height < 20 || bb.width < 6 || bb.height < 16 || bb.x < -0.5 || bb.y < -0.5 || bb.x + bb.width > 24.5 || bb.y + bb.height > 24.5) small.push([i, r.width, r.height, bb.x, bb.y, bb.width, bb.height].map((v) => Math.round(v * 10) / 10)); }
+            if (r.width < 20 || r.height < 20 || bb.width < 6 || bb.height < 16 || bb.x < -0.5 || bb.y < -0.5 || bb.x + bb.width > (/rk-s/.test(s) ? 38.5 : 24.5) || bb.y + bb.height > 24.5) small.push([i, r.width, r.height, bb.x, bb.y, bb.width, bb.height].map((v) => Math.round(v * 10) / 10)); }
         }
         box.innerHTML = R.svg(11, 48); const r48 = box.firstChild.getBoundingClientRect(); const col = getComputedStyle(box.firstChild).color; box.remove();
         return { n, distinct: set.size, distinct72: set72.size, small, noEmoji, w48: r48.width, col, titles: window.SOCIAL.TITLES.length,

@@ -150,6 +150,7 @@
   function meterHTML(n, nm, size, barId, still, word) {
     var L = level(n, nm);
     if (word) L.word = word;   // fixM T-24: the held crowd word (PNCROWD hysteresis)
+    if (!L.usual) { var w = L.word, lo = w === crowdWord(8) ? 0.8 : w === crowdWord(3) ? 0.42 : 0.14; L.fill = Math.min(lo + 0.22, lo + Math.max(0, n - (lo > 0.7 ? 8 : lo > 0.3 ? 3 : 0)) * 0.04); }   // sweepD T-55: no "usual" = the glass level follows the WORD
     var label = L.word + ", " + n + I18N.L(" här", " here") + (L.cmp ? ", " + L.cmp.toLowerCase() : "");
     return '<div class="pn-meter" role="img" aria-label="' + esc(label) + '"' + (barId ? ' data-bar="' + esc(barId) + '" data-n="' + n + '"' + (word ? ' data-w="' + esc(word) + '"' : "") : "") + ">" +
       glassSVG(L, size || 64, still) +
