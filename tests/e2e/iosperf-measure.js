@@ -7,7 +7,7 @@
 //   [runs] default 5 · [nosw] = no service worker. <docs dir> may be git:<ref> (that commit's docs/).
 // One install visit (the service worker fills its cache), then <runs> warm starts. Each start = a NEW browser process on the
 // same profile (like iOS after the app was closed): the worker is stopped, the cache is kept.
-// Supabase is a local emulator (fixtures/rpc.js answers + pins) behind a fixed delay: env IOS_SRV_MS (server, default 200) +
+// Supabase is a local emulator SERVER (fixtures/rpc.js answers + pins; config.js of the copy points at it) behind a fixed delay: env IOS_SRV_MS (server, default 200) +
 // IOS_RTT_MS (network, default 120). Mapbox / tiles / other hosts: aborted (no token here; the map falls back, same for all).
 // Output: one JSON line per run + a median line, also appended to $TEST_OUT/logs/iosperf-<tag>.json.
 const pw = require("playwright");
@@ -15,6 +15,7 @@ const fs = require("fs"), path = require("path"), os = require("os"), http = req
 const RPCF = require("./fixtures/rpc.js");
 const ENV = require("./env.js");
 const [PORT = "8845", DOCS0, TAG = "x", ENG = "wk", RUNS0 = "5", MODE = ""] = process.argv.slice(2);   // MODE nosw = no service worker (every start from the network)
+const MODES = String(MODE || "").split(","), HAS = (m) => MODES.indexOf(m) >= 0;
 const RUNS = +RUNS0, SRV_MS = +(process.env.IOS_SRV_MS || 200), RTT_MS = +(process.env.IOS_RTT_MS || 120), SETTLE = +(process.env.IOS_SETTLE_MS || 25000);
 const REPO = path.join(__dirname, "..", "..");
 if (!DOCS0) { console.log("usage: node iosperf-measure.js <port> <docs dir> <tag> [wk|cr] [runs]"); process.exit(2); }
@@ -31,9 +32,16 @@ async function site() {
     fs.renameSync(path.join(tmp, "docs"), dir);
   } else fs.cpSync(path.resolve(DOCS0), dir, { recursive: true });
   const cfg = await new Promise((res, rej) => http.get("http://127.0.0.1:" + PORT + "/config.js", (r) => { let b = ""; r.on("data", (c) => (b += c)); r.on("end", () => res(b)); }).on("error", rej));
-  fs.writeFileSync(path.join(dir, "config.js"), cfg);
+  // Supabase = the local emulator below (a real server: WebKit sends a request that passed the service worker past
+  // Playwright's routes, so routes cannot mock it there). The staging anon key stays (public); nothing reaches staging.
+  fs.writeFileSync(path.join(dir, "config.js"), cfg.replace(/SUPABASE_URL:\s*"[^"]*"/, 'SUPABASE_URL: "' + EMU.base + '"'));
   if (process.env.IOS_MARKS) marks(dir);
-  if (!/\?v=[0-9a-f]{10}/.test(fs.readFileSync(path.join(dir, "index.html"), "utf8"))) execFileSync("node", [path.join(REPO, "scripts", "stamp.mjs"), dir], { stdio: "pipe" });
+  patch(dir);
+  const stamped = /\?v=[0-9a-f]{10}/.test(fs.readFileSync(path.join(dir, "index.html"), "utf8"));
+  if (HAS("packed")) {   // the packed site (A5 / OWNER-INPUTS C4): bundle groups + minify + stamp, like the live build with PAGES_BUNDLE on
+    if (stamped) execFileSync("node", [path.join(REPO, "scripts", "stamp.mjs"), dir, "--strip"], { stdio: "pipe" });
+    execFileSync("node", [path.join(REPO, "scripts", "bundle.mjs"), dir, "--stamp"], { stdio: "pipe" });
+  } else if (!stamped) execFileSync("node", [path.join(REPO, "scripts", "stamp.mjs"), dir], { stdio: "pipe" });
   const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", png: "image/png",
     ico: "image/x-icon", svg: "image/svg+xml", woff2: "font/woff2", webmanifest: "application/manifest+json", jpg: "image/jpeg", webp: "image/webp", txt: "text/plain", geojson: "application/json" };
   const s = http.createServer((req, rs) => {
@@ -66,6 +74,18 @@ function marks(dir) {
   put("js/pnds.js", [["function hide() {", "splash", true]]);
 }
 
+// IOS_PATCH=early: experiment = the Supabase client (and its session restore) is made right after safety.js, long before app.js
+function patch(dir) {
+  const P = String(process.env.IOS_PATCH || "").split(",").concat(MODES);
+  if (P.indexOf("early") >= 0) {
+    const f = path.join(dir, "js", "safety.js");
+    fs.appendFileSync(f, '\n;(function(){try{var a=JSON.parse(localStorage.getItem("olnu.auth")||"null");if(!a||!a.refresh_token||localStorage.getItem("olnu.flyttPending")||window.__pnEarly||!window.supabase||!window.OLNU_CONFIG)return;var CONFIG=window.OLNU_CONFIG;' +
+      'window.__pnEarly=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"olnu.auth"}});performance.mark("pn:early")}catch(e){}})();\n');
+    const g = path.join(dir, "js", "app-account.js");
+    fs.writeFileSync(g, fs.readFileSync(g, "utf8").replace("  function makeClient() {\n    if (PN.s.client) return;", "  function makeClient() {\n    if (!PN.s.client && window.__pnEarly) PN.s.client = window.__pnEarly;\n    if (PN.s.client) return;"));
+  }
+}
+
 /* ---------- Supabase emulator ---------- */
 function fakeJwt(now) {
   const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -96,21 +116,28 @@ function rpcAnswer(fn, body) {
   }
   return one(fn, body);
 }
-async function routes(ctx, log) {
-  const SB = /\.supabase\.co\//;
-  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, async (r) => {
-    const u = r.request().url();
-    if (!SB.test(u)) return r.abort();   // Mapbox, tiles, CDN misses, fonts: nothing from the internet (same for every build)
-    const t0 = Date.now();
-    await sleep(RTT_MS + (/\/rest\/v1\/rpc\//.test(u) ? SRV_MS : 40));
-    const J = (b) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(b) });
-    if (/\/auth\/v1\//.test(u)) return J(/\/user/.test(u) ? SESSION.user : SESSION);
-    const m = u.match(/rest\/v1\/rpc\/(\w+)/);
-    if (!m) return J([]);
-    let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
-    log.push({ fn: m[1], n: m[1] === "pn_sync" || m[1] === "rpc_bundle2" ? ((body.p_calls || []).length) : 0, ms: Date.now() - t0 });
-    return J(rpcAnswer(m[1], body));
+const EMU = { base: "", log: [] };
+function emulator() {
+  const s = http.createServer((req, rs) => {
+    const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, authorization, apikey, content-type, x-client-info, prefer, accept-profile, content-profile",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS", "Access-Control-Max-Age": "600" };
+    if (req.method === "OPTIONS") { setTimeout(() => { rs.writeHead(204, cors); rs.end(); }, RTT_MS); return; }
+    let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
+      const u = req.url, t0 = Date.now(), m = u.match(/rest\/v1\/rpc\/(\w+)/);
+      let body = {}; try { body = JSON.parse(b || "{}"); } catch (e) {}
+      const out = /\/auth\/v1\//.test(u) ? (/\/user/.test(u) ? SESSION.user : SESSION) : m ? rpcAnswer(m[1], body) : [];
+      setTimeout(() => {
+        if (m) EMU.log.push({ fn: m[1], n: (body.p_calls || []).length, ms: Date.now() - t0 });
+        rs.writeHead(200, Object.assign({ "Content-Type": "application/json" }, cors)); rs.end(JSON.stringify(out));
+      }, RTT_MS + (m ? SRV_MS : 40));
+    });
   });
+  return new Promise((r) => s.listen(0, "127.0.0.1", () => { EMU.base = "http://127.0.0.1:" + s.address().port; EMU.server = s; r(); }));
+}
+async function routes(ctx, log) {
+  EMU.log = log;
+  // Mapbox, tiles, CDN misses, fonts: nothing from the internet (same for every build)
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
 }
 
 /* ---------- what the page records (init script: before any app code) ---------- */
@@ -129,6 +156,8 @@ function probe() {
     }
     return p;
   };
+  T.lcpAll = [];
+  try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { const el = e.element; T.lcpAll.push(Math.round(e.startTime) + ":" + (el ? el.tagName + (el.id ? "#" + el.id : "") + (typeof el.className === "string" && el.className ? "." + el.className.split(" ")[0] : "") : "?") + ":" + e.size); })).observe({ type: "largest-contentful-paint", buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => { const x = l.getEntries(); const e = x[x.length - 1]; T.lcp = Math.round(e.startTime); const el = e.element; T.lcpEl = el ? (el.tagName + (el.id ? "#" + el.id : "") + (el.className && typeof el.className === "string" ? "." + el.className.split(" ").slice(0, 2).join(".") : "")) : (e.url || "?"); T.lcpSize = e.size; }).observe({ type: "largest-contentful-paint", buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => l.getEntries().forEach((e) => T.long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: "longtask", buffered: true }); } catch (e) {}
   try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (e.name === "first-contentful-paint") T.fcp = Math.round(e.startTime); })).observe({ type: "paint", buffered: true }); } catch (e) {}
@@ -172,23 +201,24 @@ async function collect(page) {
       firstRpc: T.fetch.length ? T.fetch[0].at : null, firstRpcFn: T.fetch.length ? T.fetch[0].fn : "", sync1At: s0.at, sync1Head: s0.head, sync1Ms: s0.head && s0.at ? s0.head - s0.at : null,
       sync1Res: syncRes ? { start: Math.round(syncRes.startTime), reqStart: Math.round(syncRes.requestStart), respStart: Math.round(syncRes.responseStart), end: Math.round(syncRes.responseEnd), wk: Math.round(syncRes.workerStart) } : null,
       nSync: sync.length, nRpc: T.fetch.length, rpcs: T.fetch.slice(0, 12).map((f) => f.fn + "@" + f.at + (f.head ? "+" + (f.head - f.at) : "")), marks: T.marks, longN: (T.long || []).length, longSum,
-      scripts: document.scripts.length, swWait, dur, slow,
+      scripts: document.scripts.length, swWait, dur, slow, lcpAll: (T.lcpAll || []).join(" "),
       pm: performance.getEntriesByType("mark").filter((e) => /^pn:/.test(e.name)).map((e) => e.name.slice(3) + "@" + Math.round(e.startTime)).join(" ") };
   });
 }
 
 (async () => {
+  await emulator();
   const S = await site();
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), "pn-iosperf-prof-"));
   const dev = pw.devices["iPhone 13 Pro Max"];
   const opts = ENG === "wk"
-    ? Object.assign({}, dev, { serviceWorkers: MODE === "nosw" ? "block" : "allow", locale: "sv-SE", geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"] })
-    : { viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, userAgent: dev.userAgent, isMobile: true, hasTouch: true, serviceWorkers: MODE === "nosw" ? "block" : "allow", locale: "sv-SE",
+    ? Object.assign({}, dev, { serviceWorkers: HAS("nosw") ? "block" : "allow", locale: "sv-SE", geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"] })
+    : { viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, userAgent: dev.userAgent, isMobile: true, hasTouch: true, serviceWorkers: HAS("nosw") ? "block" : "allow", locale: "sv-SE",
       geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"], executablePath: ENV.CHROME, args: ["--ignore-certificate-errors"] };
   const launch = () => (ENG === "wk" ? pw.webkit : pw.chromium).launchPersistentContext(prof, opts);
   const out = [], log0 = [];
   // install visit (none without a service worker)
-  if (MODE !== "nosw") {
+  if (!HAS("nosw")) {
     const ctx = await launch(); await ctx.addInitScript(seed, { SESSION }); await ctx.addInitScript(probe); await routes(ctx, log0);
     const page = ctx.pages()[0] || await ctx.newPage();
     await page.goto(S.base); await sleep(12000);
@@ -214,6 +244,7 @@ async function collect(page) {
     await sleep(2500);
     const c = await collect(page).catch((e) => ({ err: String(e) }));
     c.srv = log.slice(0, 6);
+    if (process.env.IOS_DEBUG) c.dbg = await page.evaluate(() => ({ v2: window.PN && PN.s.pollV2, beers: window.PN && PN.s.beers && PN.s.beers.length, fl: window.PN && PN.s.firstLoadDone })).catch((e) => String(e));
     out.push(c);
     console.log("run", i + 1, TAG, JSON.stringify(c));
     await ctx.close();
@@ -225,5 +256,5 @@ async function collect(page) {
   m.lcpEl = out.map((o) => o.lcpEl).join(" | ");
   console.log("MEDIAN", JSON.stringify(m));
   fs.appendFileSync(path.join(ENV.OUT, "logs", "iosperf-" + TAG + ".json"), JSON.stringify({ at: new Date().toISOString(), median: m, runs: out }) + "\n");
-  S.server.close(); fs.rmSync(S.tmp, { recursive: true, force: true }); fs.rmSync(prof, { recursive: true, force: true });
+  S.server.close(); EMU.server.close(); fs.rmSync(S.tmp, { recursive: true, force: true }); fs.rmSync(prof, { recursive: true, force: true });
 })().catch((e) => { console.log("ERROR", e && e.stack || e); process.exit(1); });
