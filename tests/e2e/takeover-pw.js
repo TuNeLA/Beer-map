@@ -223,14 +223,15 @@ const fitAll = async () => {
     ok("5 store: no page errors", errs.length === 0, errs);
     await ctx.close();
 
-    // the same calls in a normal web build DO show (the store check is not a kill switch)
+    // the same calls in a normal web build: the press effects DO show (the store check is not a kill switch)
     ({ ctx, page, errs } = await open(browser));
     const web = await page.evaluate(() => {
       const b = document.getElementById("btn-beer"); window.FX.juice.press(b); window.FX.levelPop({ emoji: "x", intensity: 3 }); window.FX.ambient(2, 20000);
       const out = { store: window.FX.store(), cv: !!document.querySelector(".jc-cv"), sq: !!document.querySelector(".beer-wrap.jc-pop"), pop: !!document.querySelector(".fx-pop"), amb: !!document.querySelector(".fx-amb") };
       window.FX.ambientStop(true); return out;
     });
-    ok("web build: foam, squash, level pop and edge glow still run", web.store === false && web.cv && web.sq && web.pop && web.amb, web);
+    // sweepC T-01 (13 Dec, O-1): the level pop and the edge glow are gone in every build; the press foam + squash stay on the web
+    ok("web build: the press foam + squash still run; no level pop, no edge glow (T-01)", web.store === false && web.cv && web.sq && !web.pop && !web.amb, web);
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL crash", e.stack || e.message); }
   await browser.close();
