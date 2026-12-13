@@ -9,6 +9,7 @@
 //   T-23  loop budget (O-2): every endless loop plays 3 cycles then stands still, except the LIVE dot, one event pulse and the
 //         ticker; no weekend dusk blobs.
 //   T-63  snow 12 s (max 120 flakes, once a day), 7 bubbles inside ÖL! on a press; IC-11 a glögg glass on the GLÖGG button.
+//   T-42  surprise map events: 1 in 10 hour slots, the 4 drawn events only, no caption card (O-11).
 // Usage: node sweep13c-pw.js <port> [wk]      wk = WebKit with the iPhone 13 Pro Max device (the owner's phone), else Chromium 390 px.
 // Mocked Supabase (d2-helpers). Pictures: $TEST_OUT/logs/sweep13c-shots/.
 const fs = require("fs");
@@ -228,6 +229,24 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("IC-11 the GLÖGG sign is a glögg glass (not a coffee cup)", r.glass, r);
       await crop(page, (WK ? "wk-" : "") + "ic11-glass");
       ok("T-63 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-42 (O-11): surprise map events in 1 of 10 hour slots, only the 4 drawn events, no caption card with the event
+      const { ctx, page, errs } = await open(browser, F13);
+      const r = await page.evaluate(async () => {
+        if (!window.DELIGHT || !DELIGHT.slot) return { err: "no DELIGHT" };
+        let n = 0, hit = 0; const keys = {};
+        for (let i = 0; i < 3000; i++) { const sl = DELIGHT.slot(undefined, "town-" + i); n++; if (sl.key) { hit++; keys[sl.key] = 1; } }
+        document.querySelectorAll("#dl-cap").forEach((x) => x.remove());
+        const ran = DELIGHT.run("malmtag");
+        await new Promise((res) => setTimeout(res, 600));
+        const cap = document.getElementById("dl-cap"), shown = !!cap && !cap.hidden && getComputedStyle(cap).display !== "none";
+        return { rate: +(hit / n).toFixed(3), keys: Object.keys(keys), ran, cap: shown, fig: !!document.querySelector("#dl-stage .dl-hit, #dl-stage > *") };
+      });
+      ok("T-42 an event in about 1 of 10 hour slots (was 1 of 2)", r.rate > 0.05 && r.rate < 0.15, r);
+      ok("T-42 only the 4 drawn events (Dala horse, Ölguden, northern lights, ore train)", r.keys.length > 0 && r.keys.every((k) => ["dalahast", "olguden", "norrsken", "malmtag"].includes(k)), r);
+      ok("T-42 an event comes without a caption card (a tap on the figure gives its line)", r.ran && !r.cap, r);
+      ok("T-42 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
   } catch (e) { fail++; console.log("FAIL exception", e.stack); }
