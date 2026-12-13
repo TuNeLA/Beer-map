@@ -524,7 +524,7 @@
     var calmT = setInterval(function () {
       if (document.hidden || (A.sheetOpen && A.sheetOpen()) || pnow() - lastDown < 20000) return;
       var tb = document.getElementById("toasts"); if (tb && tb.children.length) return;
-      if (document.querySelector(".takeover:not([hidden]), .mx-pop, .bt-strip:not([hidden]), #intro:not([hidden]), #ux-inst")) return;
+      if (document.querySelector(".takeover:not([hidden]), .mx-pop, .bt-strip:not([hidden]), #intro:not([hidden]), #ux-inst, .fn2")) return;   // nights2: + the first-night card
       clearInterval(calmT); showNote(locOn() ? "loc" : "use");   // R1-03: the kind that applies NOW (after the location answer), one note per phone
     }, 5000);
   }
