@@ -51,14 +51,15 @@ async function run(eng) {
     await page.waitForFunction(() => performance.now() > 9300, null, { timeout: 15000 });
     let p = await pops(page);
     console.log("INFO [" + eng + "] pop-ups up to 9.3 s: " + JSON.stringify(p.map((x) => x.t + "ms " + x.txt.slice(0, 40))));
-    const early = unasked(p).filter((x) => x.t < 9300 && !/pnlog-note/.test(x.k));   // #pnlog-note: pnlog.js = lane step 4, after telem3 + fixE
+    // not counted yet: #pnlog-note (pnlog.js = lane step 4, after fixE) and plain toasts (app-ui.js toast() = step 8, after lane A)
+    const early = unasked(p).filter((x) => x.t < 9300 && !/pnlog-note/.test(x.k) && !/^toast\b/.test(x.cls));
     ok(eng, "T-13 start: 0 pop-ups nobody tapped for in the first 10 s (POPUP-RULES 5; toasts join in step 8)", tCall < 8500 && early.length === 0, { tCall, early });
     if (eng === "webkit") ok(eng, "T-13 iPhone: the install hint is not up in the first 10 s", !p.some((x) => /install-banner/.test(x.k) && x.t < 9300), p);
     await page.waitForFunction(() => performance.now() > 12500, null, { timeout: 15000 });
     p = await pops(page);
     // the tip is not lost silently: it showed after 10 s, or it still waits for an idle map, or the manager logged why it was dropped
     // (max 1 tip per session: another tip, e.g. the install hint, may have had the slot)
-    const held = await page.evaluate(() => PN.popq ? { wait: PN.popq.waiting("cap:TEST"), log: PN.popq._log.filter((x) => /TEST/.test(x.key) || /TEST/.test(x.what)).map((x) => x.t + " " + x.what) } : null);
+    const held = await page.evaluate(() => PN.popq ? { wait: PN.popq.waiting("cap:TEST"), log: PN.popq._log.filter((x) => /TEST/.test(x.key) || /TEST/.test(x.what)).map((x) => x.t + " " + x.what), all: PN.popq._log.map((x) => x.t + " " + x.key + " " + x.what), st: PN.popq._state() } : null);
     ok(eng, "T-13 a held tip shows after the quiet start, or waits, or is dropped by the 1-tip budget (never before 10 s)", !!held && !p.some((x) => /Testrad/.test(x.txt) && x.t < 9800) &&
       (p.some((x) => /Testrad/.test(x.txt) && x.t >= 9800) || held.wait || held.log.some((l) => /1 tip per session/.test(l))),
       { held, pops: p.map((x) => x.t + "ms " + x.txt.slice(0, 30)), q: await page.evaluate(() => PN.popq && { st: PN.popq._state(), log: PN.popq._log.slice(-6) }) });
