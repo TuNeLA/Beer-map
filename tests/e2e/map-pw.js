@@ -375,6 +375,60 @@ async function closeAll(page) {
     }
 
     /* ---------- M1: no all-kommun border lines zoomed out; zone counts + soft fill stay ---------- */
+    /* ---------- B8c (relfix 13 Dec): the caption card (#dl-cap, delight.js / calm.js) floats over the map. On CI it came up
+       right after a bar sheet closed, over the bar that the sheet had panned to y ≈ 217, and took the tap: "-7,0→nothing".
+       A bar icon UNDER the card keeps its 44 px tap area; a tap on the card away from any bar is still the card's. ---------- */
+    if (ONLY.test("b8c")) b8c: {
+      const { ctx, page, errs } = await open(b, { width: 390, height: 844 });
+      const P0 = await page.evaluate(() => {
+        for (const c of [[60.1660, 15.2290], [60.1395, 15.1580], [60.1720, 15.1500], [60.1300, 15.2400]]) {
+          const a = BARS.around(c[0], c[1], 300); if (!a.bars.length && !a.places.length) return c;
+        }
+        return [60.1660, 15.2290];
+      });
+      const NB = "Kajutan", idB = "x-mpw-c";
+      await page.evaluate(([p, id, nb]) => { BARS.addUser({ id, name: nb, lat: p[0], lng: p[1], type: "bar" }); }, [P0, idB, NB]);
+      await view(page, P0, 17, 1200);
+      const cap = async () => {   // a long caption (no TAP action), as the calm "VISSTE DU?" card on CI
+        await page.evaluate(() => DELIGHT.caption({ head: "VISSTE DU?", text: "Ett test av kortet som ligger över kartan.", cls: "dl-cap-secret dl-cap-fact", now: true, calm: 1, ms: 60000 }));   // calm: 1 = past the CALM slot queue (js/calm.js), as its own fact cards
+        await page.waitForFunction(() => { const c = document.getElementById("dl-cap"); if (!c || c.hidden || !c.classList.contains("dl-in")) return false;
+          const r = c.getBoundingClientRect(), st = getComputedStyle(c); return r.height > 20 && st.visibility !== "hidden" && +st.opacity > 0.9; }, null, { timeout: 15000 }).catch(() => {});
+        return page.evaluate(() => { const r = document.getElementById("dl-cap").getBoundingClientRect(), c = __mpw.gm().getCanvas().getBoundingClientRect();
+          return { l: r.left, t: r.top, r: r.right, b: r.bottom, cl: c.left, ct: c.top }; });
+      };
+      let r = await cap();
+      console.log("B8c caption " + JSON.stringify(r));
+      if (!(r.b - r.t > 20)) { ok(false, "B8c: the caption card did not come up " + JSON.stringify(r)); await closeCounted(ctx, page, "map-" + TAG + "-b8c"); break b8c; }
+      // B's icon right under the card, 80 px in from its right edge (the left part of the card stays free of bars)
+      await barTo(page, idB, r.r - 80 - r.cl, (r.t + r.b) / 2 - r.ct);
+      await page.waitForFunction((idB) => { try { const g = __mpw.gm(), mk = GLBARS._marker(idB), ll = mk.getLatLng(), p = g.project([ll.lng, ll.lat]);
+        return g.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: GLBARS._layers().filter((l) => /bar-(full|dot|dote|cdot|cdote|cdotf)$/.test(l)) }).some((f) => String(f.properties.id) === idB); } catch (e) { return false; } }, idB, { timeout: 10000, polling: 100 }).catch(() => {});
+      await page.screenshot({ path: shotDir + "map-" + TAG + "-b8c.png" });
+      const got = []; let good = 0, under = 0;
+      for (const [dx, dy] of [[0, 0], [-7, 0], [0, 7], [6, -4]]) {
+        await closeAll(page); r = await cap();
+        const pt = await page.evaluate(([idB, dx, dy]) => { const g = __mpw.gm(), c = g.getCanvas().getBoundingClientRect(), ll = GLBARS._marker(idB).getLatLng(), q = g.project([ll.lng, ll.lat]);
+          return { x: Math.round(c.left + q.x + dx), y: Math.round(c.top + q.y + dy) }; }, [idB, dx, dy]);
+        const onCard = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest("#dl-cap")); }, [pt.x, pt.y]);
+        if (onCard) under++;
+        await page.touchscreen.tap(pt.x, pt.y);
+        await page.waitForFunction(() => !!__mpw.title(), null, { timeout: 4000 }).catch(() => {});
+        const t = await page.evaluate(() => __mpw.title()); got.push(dx + "," + dy + (onCard ? "(card)" : "") + "→" + (t || "nothing")); if (t === NB) good++;
+      }
+      ok(under === 4, "B8c: the caption card lies over B's icon at all 4 tap points (" + under + "/4; the setup of the CI case)");
+      ok(good === 4, "B8c: a tap on / next to B's icon UNDER the caption card opens B (44 px rule): " + got.join(" | "));
+      // the card's own tap: far left on the card, no bar there → no sheet, the card goes (capNext)
+      await closeAll(page); r = await cap();
+      const far = { x: Math.round(r.l + 24), y: Math.round((r.t + r.b) / 2) };
+      await page.touchscreen.tap(far.x, far.y);
+      await wait(page, 900);
+      const fr = await page.evaluate(() => { const c = document.getElementById("dl-cap"), t = c && c.querySelector(".dl-cap-t");
+        return { title: __mpw.title(), capIn: !!(c && !c.hidden && c.classList.contains("dl-in")), same: !!(t && /Ett test av kortet/.test(t.textContent)) }; });
+      ok(!fr.title && !(fr.capIn && fr.same), "B8c: a tap on the card away from any bar is the card's own tap (no sheet; the card closes or shows its next line) " + JSON.stringify(fr));
+      ok(errs.length === 0, "B8c no page errors " + JSON.stringify(errs.slice(0, 3)));
+      await closeCounted(ctx, page, "map-" + TAG + "-b8c");
+    }
+
     if (ONLY.test("m1")) for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
       const { ctx, page, errs } = await open(b, vp);
       await view(page, [60.15, 15.19], 8, 600);

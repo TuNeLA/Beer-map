@@ -17,12 +17,6 @@
     "cause": "real: duel.js asked 30000 ms since last load, map poll is every 30 s, age 29.97 s = skip, ran alone 3.6 s later as 1 extra request (3.5/min)",
     "status": "fixed (duel.js POLL_MS 25000)"
   },
-  "map: B8 z17": {
-    "first": "2026-11-11",
-    "count": 2,
-    "cause": "first tap on B's icon opened nothing in CI (real Mapbox, 2 tries in a row at 9021022); not reproducible without MAPBOX_TEST_TOKEN, 5/5 pass in stub mode",
-    "status": "open (barrier + diagnostics added, waits for CI)"
-  },
   "moments: GM7 push link": {
     "first": "2026-11-11",
     "count": 2,

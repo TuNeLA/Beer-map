@@ -342,7 +342,9 @@
     var box = $("dl-cap");
     if (!box) {
       box = mk("div", "dl-cap"); box.id = "dl-cap"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
-      box.addEventListener("click", function () {
+      box.addEventListener("click", function (ev) {
+        // relfix: the card floats over the map: a finger on a bar icon under it (its 44 px area) opens that bar (js/glmap.js)
+        if (window.GLBARS && window.GLBARS.tapThrough && window.GLBARS.tapThrough(ev)) return;
         var c = capCur; if (!c) return;
         if (c.onTap) { var f = c.onTap; c.onTap = null; f(); return; }
         capNext();
