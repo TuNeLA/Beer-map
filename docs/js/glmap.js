@@ -1012,7 +1012,7 @@
       // on the same marker) must skip it, else Leaflet toggles the just-opened popup closed again
       // d4map: _pnTap = a finger tap (app-pins.js paints the tap ring first and builds the sheet after that frame)
       try { var ev = new MouseEvent("click", { bubbles: true, cancelable: true, view: window }); ev._olnuGl = 1; if (e.originalEvent && e.originalEvent.isTrusted) ev._pnTap = 1; tgt.dispatchEvent(ev); } finally { synth = false; }
-    } catch (x) {}
+    } catch (x) { window.__glTapErr = String(x && x.stack || x).slice(0, 400); }
   }
 
   /* ---------- on / off ---------- */

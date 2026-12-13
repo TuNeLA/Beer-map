@@ -361,9 +361,21 @@ async function closeAll(page) {
           const pt = await page.evaluate(([idB, dx, dy]) => { const mk = GLBARS._marker(idB) || null, g = __mpw.gm(), c = g.getCanvas().getBoundingClientRect();
             const ll = mk ? mk.getLatLng() : null, q = ll ? g.project([ll.lng, ll.lat]) : null; return q ? { x: c.left + q.x + dx, y: c.top + q.y + dy } : null; }, [idB, dx, dy]);
           if (!pt) { tries++; got.push("no B marker"); continue; }
+          await page.evaluate(([x, y]) => { window.__dbg = []; window.__glTapErr = "";
+            if (!window.__dbgOn) { window.__dbgOn = 1; const d = (e) => { const t = e.target; window.__dbg.push(e.type + "@" + (t && (t.tagName + "." + String(t.className && t.className.baseVal != null ? t.className.baseVal : t.className).slice(0, 60))) + (e.defaultPrevented ? "!dp" : "")); };
+              ["touchstart", "touchend", "mousedown", "mouseup", "click", "pointerup"].forEach((k) => document.addEventListener(k, d, true));
+              __map.on("preclick", (e) => window.__dbg.push("preclick " + Math.round(e.containerPoint.x) + "," + Math.round(e.containerPoint.y)));
+              __mpw.gm().on("click", (e) => window.__dbg.push("glclick " + Math.round(e.point.x) + "," + Math.round(e.point.y))); }
+            const chain = []; for (let el = document.elementFromPoint(x, y); el && chain.length < 6; el = el.parentElement) chain.push(el.tagName + "." + String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className).slice(0, 50) + (el.id ? "#" + el.id : ""));
+            window.__dbg.push("EFP " + chain.join(" < ")); }, [Math.round(pt.x), Math.round(pt.y)]);
           await page.touchscreen.tap(Math.round(pt.x), Math.round(pt.y));
           await page.waitForFunction(() => !!__mpw.title(), null, { timeout: 4000 }).catch(() => {});
           const t = await page.evaluate(() => __mpw.title()); tries++; got.push(dx + "," + dy + "→" + (t || "nothing"));
+          console.log("DBG z" + z + " " + dx + "," + dy + " " + JSON.stringify(await page.evaluate(([idB, x, y]) => { const g = __mpw.gm(), c = g.getCanvas().getBoundingClientRect(), px = x - c.left, py = y - c.top;
+            const lays = GLBARS._layers().filter((l) => g.getLayer(l));
+            return { dbg: window.__dbg, err: window.__glTapErr, last: GLBARS.stats.lastTap, how: GLBARS.stats.tapHow, taps: GLBARS.stats.taps, z: __map.getZoom(), pt: [px, py],
+              feats: g.queryRenderedFeatures([[px - 34, py - 34], [px + 34, py + 34]], { layers: lays }).map((f) => f.layer.id.replace("olnu-", "") + ":" + f.properties.id + (f.geometry && f.geometry.coordinates ? "@" + g.project(f.geometry.coordinates).x.toFixed(0) + "," + g.project(f.geometry.coordinates).y.toFixed(0) : "")),
+              view: (GLBARS._view() || []).filter((v) => /x-mpw/.test(v.id)).map((v) => ({ id: v.id, lbl: v.lbl, k: v.kind || v.k })) }; }, [idB, Math.round(pt.x), Math.round(pt.y)])));
           if (t === NB) good++;
         }
         ok(st.b.kind !== "none", "B8 z" + z + ": B's icon is drawn although A's long name runs into it (" + st.b.kind + ")");
