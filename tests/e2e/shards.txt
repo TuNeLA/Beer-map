@@ -45,3 +45,5 @@ ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layo
 #     hemzon -> timing-2 (runs alone there, the timing tests are not disturbed), dprofile -> ui-12, barsearch + bold-bump -> ui-04,
 #     dsocial -> ui-05, eggs -> ui-07. A NEW test goes in the SHORTEST shard (plan.mjs --times), not here. ---
 ui-design  ^(d-beer|bold-hem|maplight|townfix|folkhar|avwiz-ios|seasons|followups)$
+iosm       ^(iosm-.*)$   chromium webkit par=1   # THROW-AWAY iosperf measuring
+iosn       ^(iosn-.*)$   chromium par=1   # THROW-AWAY iosperf measuring
