@@ -25,11 +25,14 @@ const med = (a) => { const b = a.filter((x) => x != null && isFinite(x)).sort((x
 async function site() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pn-iosperf-")), dir = path.join(tmp, "site");
   if (/^git:/.test(DOCS0)) {   // git:<ref> = that commit's docs/ (CI has the full history)
-    execFileSync("sh", ["-c", 'git -C "$1" archive "$2" docs | tar -x -C "$3"', "_", REPO, DOCS0.slice(4), tmp]);
+    const ref = DOCS0.slice(4);
+    try { execFileSync("git", ["-C", REPO, "cat-file", "-e", ref + "^{commit}"], { stdio: "pipe" }); } catch (e) { execFileSync("git", ["-C", REPO, "fetch", "-q", "--depth", "1", "origin", ref], { stdio: "pipe" }); }   // CI: a shallow clone
+    execFileSync("sh", ["-c", 'git -C "$1" archive "$2" docs | tar -x -C "$3"', "_", REPO, ref, tmp]);
     fs.renameSync(path.join(tmp, "docs"), dir);
   } else fs.cpSync(path.resolve(DOCS0), dir, { recursive: true });
   const cfg = await new Promise((res, rej) => http.get("http://127.0.0.1:" + PORT + "/config.js", (r) => { let b = ""; r.on("data", (c) => (b += c)); r.on("end", () => res(b)); }).on("error", rej));
   fs.writeFileSync(path.join(dir, "config.js"), cfg);
+  if (process.env.IOS_MARKS) marks(dir);
   if (!/\?v=[0-9a-f]{10}/.test(fs.readFileSync(path.join(dir, "index.html"), "utf8"))) execFileSync("node", [path.join(REPO, "scripts", "stamp.mjs"), dir], { stdio: "pipe" });
   const TYPES = { html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", json: "application/json", png: "image/png",
     ico: "image/x-icon", svg: "image/svg+xml", woff2: "font/woff2", webmanifest: "application/manifest+json", jpg: "image/jpeg", webp: "image/webp", txt: "text/plain", geojson: "application/json" };
@@ -46,6 +49,21 @@ async function site() {
   });
   await new Promise((r) => s.listen(0, "127.0.0.1", r));
   return { dir, tmp, server: s, base: "http://127.0.0.1:" + s.address().port + "/" };
+}
+
+// IOS_MARKS=1: performance.mark("pn:<step>") at the start-up steps (a copy only; the stamp runs after, so hashes match)
+function marks(dir) {
+  const put = (f, pairs) => {
+    const p = path.join(dir, f); if (!fs.existsSync(p)) return;
+    let s = fs.readFileSync(p, "utf8");
+    for (const [a, k, after] of pairs) { if (s.indexOf(a) < 0) { console.log("marks: not found in " + f + ": " + a.slice(0, 40)); continue; } const m = 'try{performance.mark("pn:' + k + '")}catch(e){};'; s = s.replace(a, after ? a + m : m + a); }
+    fs.writeFileSync(p, s);
+  };
+  put("app.js", [["function start() {", "start", true], ['mods("init", appApi());', "init0", false], ['mods("init", appApi());', "init1", true],
+    ["function startRest() {", "rest", true], ["if (window.SMOOTH && window.SMOOTH.afterPaint) window.SMOOTH.afterPaint(start)", "appjs", false]]);
+  put("js/app-account.js", [["function trySignInOnce() {", "sess0", true], ["      if (res && res.data && res.data.session) return res;", "sess1", false],
+    ["      PN.s.authed = true; PN.s.authedAt = Date.now();", "authed", false], ["  function flyttBoot() {", "flytt0", true]]);
+  put("js/pnds.js", [["function hide() {", "splash", true]]);
 }
 
 /* ---------- Supabase emulator ---------- */
@@ -154,7 +172,8 @@ async function collect(page) {
       firstRpc: T.fetch.length ? T.fetch[0].at : null, firstRpcFn: T.fetch.length ? T.fetch[0].fn : "", sync1At: s0.at, sync1Head: s0.head, sync1Ms: s0.head && s0.at ? s0.head - s0.at : null,
       sync1Res: syncRes ? { start: Math.round(syncRes.startTime), reqStart: Math.round(syncRes.requestStart), respStart: Math.round(syncRes.responseStart), end: Math.round(syncRes.responseEnd), wk: Math.round(syncRes.workerStart) } : null,
       nSync: sync.length, nRpc: T.fetch.length, rpcs: T.fetch.slice(0, 12).map((f) => f.fn + "@" + f.at + (f.head ? "+" + (f.head - f.at) : "")), marks: T.marks, longN: (T.long || []).length, longSum,
-      scripts: document.scripts.length, swWait, dur, slow };
+      scripts: document.scripts.length, swWait, dur, slow,
+      pm: performance.getEntriesByType("mark").filter((e) => /^pn:/.test(e.name)).map((e) => e.name.slice(3) + "@" + Math.round(e.startTime)).join(" ") };
   });
 }
 
@@ -168,8 +187,8 @@ async function collect(page) {
       geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"], executablePath: ENV.CHROME, args: ["--ignore-certificate-errors"] };
   const launch = () => (ENG === "wk" ? pw.webkit : pw.chromium).launchPersistentContext(prof, opts);
   const out = [], log0 = [];
-  // install visit
-  {
+  // install visit (none without a service worker)
+  if (MODE !== "nosw") {
     const ctx = await launch(); await ctx.addInitScript(seed, { SESSION }); await ctx.addInitScript(probe); await routes(ctx, log0);
     const page = ctx.pages()[0] || await ctx.newPage();
     await page.goto(S.base); await sleep(12000);
