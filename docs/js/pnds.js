@@ -679,12 +679,12 @@
     order.slice(0, 3).forEach(function (n) {
       var b = by[n], k = b.beer_count | 0, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0);
       if (b._ci) {   // fixMo N-09: checked in, no pin: no Chatta / Skål (both need the pin)
-        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>" +
-          '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + I18N.L("Incheckad här", "Checked in here") + '">' + ico("pin") + "<span>" + I18N.L("Incheckad", "Checked in") + "</span></small></span>"));
+        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", favAv(n, true) +
+          '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + I18N.L("Incheckad här", "Checked in here") + '">' + ico("pin-check") + "<span>" + I18N.L("Incheckad", "Checked in") + "</span></small></span>"));
         return;
       }
       var sub = k > 0 ? '<span class="pn-bs-fn">' + k + "</span>" + ico("beer") + "<span>" + I18N.L("ikväll", "tonight") + "</span>" : "<span>" + I18N.L("Här nu", "Here now") + "</span>";
-      box.appendChild(mk("div", "pn-bs-fr2", '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>" +
+      box.appendChild(mk("div", "pn-bs-fr2", favAv(n, true) +
         '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + esc(k > 0 ? k + I18N.L(" öl ikväll", " beers tonight") : I18N.L("Här nu", "Here now")) + '">' + sub + "</small></span>" +
         '<button type="button" class="pn-bs-fb pn-bs-chat" data-dmpin="' + id + '" data-dmname="' + esc(n) + '" aria-label="' + I18N.L("Chatta med ", "Chat with ") + esc(n) + '" title="' + I18N.L("Chatta", "Chat") + '">' + ico("chat") + "</button>" +
         '<button type="button" class="skal-btn pn-bs-fb pn-bs-skal' + (done ? " on" : "") + '" data-skal="' + id + '"' + (done ? " disabled" : "") +
@@ -692,6 +692,13 @@
     });
     if (order.length > 3) box.appendChild(mk("p", "pn-bs-more", esc("+ " + (order.length - 3) + I18N.L(" till här", " more here"))));
     return box;
+  }
+  // sweepD T-33: a friend face in the bar sheet = the ONE person token (PN.pnav: initial on the chat colour + ring); paintFav below
+  // still puts the character in when the person saved one.
+  function favAv(n, out) {
+    var P = window.PN && window.PN.pnav;
+    if (P) return P.html({ name: n, out: out }, 40, { cls: "pn-bs-fav", data: { pnav: n } });
+    return '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>";
   }
   // ds51: paint the friends' own characters (no saved character = the initial stays, as everywhere)
   function paintFav(root) {

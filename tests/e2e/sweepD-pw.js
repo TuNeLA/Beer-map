@@ -3,7 +3,8 @@
 //   T-50  one emoji map: a leading 🚑 / 🚗 / 🚪 in chrome becomes check-on / car / door; the my-pin chip has PNI icons, no emoji
 //   IC-08 checked in = pin-check (HUD chip, my-pin chip)
 //   IC-12 a one-letter bar name: the crest shows the bar-type glyph (no lone "P" in a shield = parking); the type glyph shows once
-//   T-55  bar card: crowd glass level follows the crowd word; the ✕ on the band is solid
+//   T-55  bar card: crowd glass level follows the crowd word; the ✕ on the band is solid (WebKit); one Info text column
+//   T-33  one person token (PN.pnav) on the bar sheet friend rows · T-51 drawn medal badges · T-56 small rank icon · IC-04 Ute
 // Chromium (default) and WebKit (arg wk or WK=1, Playwright iPhone engine). Pictures: SHOTS=<dir>. Usage: node sweepD-pw.js <port> [wk]
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const pw = require("playwright");
@@ -69,6 +70,11 @@ const head = (page) => page.evaluate(() => {
     });
     ok("T-55: Info rows share one icon column and one text column (±1 px), Kö och erbjudanden included",
       cols && cols.length >= 2 && cols.some((c) => /pp-sec-bp|pp-fold/.test(c.c)) && cols.every((c) => Math.abs(c.icon - cols[0].icon) <= 1 && Math.abs(c.text - cols[0].text) <= 1), cols);
+    // T-33: a friend face in the bar sheet = the ONE person token (PN.pnav): chat colour + green "out" ring, 40 px, initial
+    const fav = await page.evaluate(() => { const e = document.querySelector(".leaflet-popup .pn-bs-fav"); if (!e) return null;
+      const cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      return { pnav: e.classList.contains("pnav"), col: [...e.classList].some((c) => /^pnav-c\d+$/.test(c)), ring: /rgb\(61, 220, 132\)/.test(cs.boxShadow), w: Math.round(r.width), bg: cs.backgroundColor, t: e.textContent.trim().slice(0, 2) }; });
+    ok("T-33: bar sheet friend face = PN.pnav (chat colour, green out ring, 40 px)", fav && fav.pnav && fav.col && fav.ring && fav.w === 40, fav);
     s = await barSheet(page, { name: "La Parma Pub & Restaurang", vt: "pub" }); h = await head(page);
     ok("IC-12 (owner A34 q2 kept): two initials stay in the crest ('LP'), the chip keeps its glyph", h && h.letters === "LP" && !h.crestGl && h.chipGl, h);
     // T-55: the crowd glass level follows the word (no 'usual' known): Livligt 3 and 7 are in the same band, Packat above both

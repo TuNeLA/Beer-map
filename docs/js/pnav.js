@@ -6,6 +6,7 @@
    - a 2 px status ring: green = out now, grey = not out, amber = me, none = not known.
    Sizes: 22 (map stack), 32 (chat), 40 (rows), 72 (profile). A smaller size never drops the ring or the initial.
    person = { name, me, out, key (friend_list key) | g (group id) + k (member key) | g + name }
+   opts = { cls: "x y" } adds classes; { data: {name: value} } adds data-* attributes (pnds.js paintFav finds data-pnav).
    opts = { noLoad: true } paints from the loaded avatar caches only (no avatars_for call: lists with many groups).
    opts = { tap: true } makes the token a 44 px button that opens the person's profile (js/profilecard.js PROFCARD.open, or a
    PN.openProfile hook when that exists). Without opts.tap the token is decoration (aria-hidden) and the row around it owns the tap.
@@ -54,7 +55,9 @@
     p = p || {}; o = o || {};
     var s = size(sz), k = avk(p), nm = p.me ? window.I18N && I18N.L ? I18N.L("Du", "You") : "Du" : p.name || "", ini = initial(p.me && p.myName ? p.myName : p.name || nm);
     var cls = [AV, "pnav", "pnav-" + s, "pnav-c" + col(p.me && p.myName ? p.myName : p.name || nm), AV + "-ph"].concat(s <= 40 ? [AV + "-pic"] : [], ring(p) ? [ring(p)] : []).join(" ");
+    if (o.cls) cls += " " + o.cls;
     var data = (k ? ' data-avk="' + esc(k) + '"' : "") + ' data-avi="' + esc(ini) + '"';
+    Object.keys(o.data || {}).forEach(function (n) { data += " data-" + n + '="' + esc(o.data[n]) + '"'; });
     if (k && !o.noLoad) want(p); else if (k) setTimeout(function () { try { if (window.AVATAR && window.AVATAR.repaint) window.AVATAR.repaint(); } catch (e) {} }, 0);
     if (!o.tap) return '<span class="' + cls + '"' + data + ' aria-hidden="true">' + esc(ini) + "</span>";
     var who = ' data-pnav-name="' + esc(p.name || "") + '"' + (p.me ? ' data-pnav-me="1"' : "") + (p.key != null ? ' data-pnav-key="' + esc(p.key) + '"' : "") +
