@@ -529,20 +529,23 @@
     var early = null;
     try { early = window.AUTHEARLY && window.AUTHEARLY.take ? window.AUTHEARLY.take() : null; } catch (e) { early = null; }
     try {
-      PN.s.client = early ? early.client : window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      PN.s.client = early || window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY }
       });
     } catch (e) { PN.s.client = null; }
     // start1 (audit F7): the session ended on this phone (logout in account.js, account deletion in v14.js, "new account" after
     // a lost session) → other people's data leaves the phone (x8.js wipe: the list is there). signOut() waits for it (max 2.5 s),
     // so the reload after a deletion finds the stores empty. An account move does no signOut: not wiped here.
-    var onOut = function (ev) {
-      if (ev !== "SIGNED_OUT") return;
+    var outDone = false, onOut = function (ev) {
+      if (ev === "SIGNED_IN") { outDone = false; return; }
+      if (ev !== "SIGNED_OUT" || outDone) return;
+      outDone = true;   // iosperf: once (the replay below and the event itself can both come)
       forgetPlace();
       if (window.X8 && window.X8.wipe) return window.X8.wipe("signout");
     };
     try { if (PN.s.client) PN.s.client.auth.onAuthStateChange(onOut); } catch (e) {}
-    if (early && early.sawOut) { try { onOut("SIGNED_OUT"); } catch (e) {} }   // iosperf: it came before this listener
+    // iosperf: the early client dropped the saved session (refresh refused) before this listener: the same wipe now
+    if (early && !storedAuth()) { try { onOut("SIGNED_OUT"); } catch (e) {} }
   }
 
   // mapfix5 B11: the session ended (logout, account deletion, a new account): the saved camera (olnu.cam) and the last own fix

@@ -8,10 +8,11 @@
    Only the plain case: a saved session (olnu.auth with a refresh token) and NOTHING of the account-move flows
    (flyttkod export pending, a moved account, ?flytt= / #flytt= in the address, a #pn= or pn_ho handover). Those keep the old
    order in app-account.js flyttBoot (a move must never use or refresh a session it is about to hand away).
-   app-account.js makeClient() takes this client (AUTHEARLY.take) and replays a SIGNED_OUT that came before its own listener. */
+   app-account.js makeClient() takes this client (AUTHEARLY.take); a session that supabase-js dropped before makeClient listened
+   (refresh refused → olnu.auth removed → SIGNED_OUT) is replayed there. */
 (function () {
   "use strict";
-  var W = window, made = null, out = false, why = "";
+  var W = window, made = null, why = "";
   // the same options as app-account.js makeClient (tests/unit/authearly.test.mjs checks that they stay the same)
   function opts() { return { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "olnu.auth" } }; }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return "x"; } }   // no storage = not the plain case
@@ -32,13 +33,14 @@
     if (!why) {
       var CFG = W.OLNU_CONFIG;
       made = W.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, opts());
-      made.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") out = true; });
+      // no onAuthStateChange here: each listener adds an INITIAL_SESSION step under the auth lock (measured: +200 ms to the
+      // first poll in WebKit). makeClient sees a SIGNED_OUT that came before it from the removed olnu.auth instead.
     }
   } catch (e) { made = null; why = "error"; }
   W.AUTHEARLY = {
     opts: opts,
-    // makeClient(): the early client (once) or null. sawOut = a SIGNED_OUT came before makeClient listened.
-    take: function () { var c = made; made = null; return c ? { client: c, sawOut: out } : null; },
+    // makeClient(): the early client (once) or null
+    take: function () { var c = made; made = null; return c; },
     why: function () { return why; }   // "" = made early; else why not (tests)
   };
   if (W.PN) PN.mod("AUTHEARLY");

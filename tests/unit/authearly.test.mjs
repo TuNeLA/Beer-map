@@ -27,15 +27,9 @@ test("authearly: a plain start with a saved session makes the client once", () =
   const { A, made } = run();
   assert.equal(A.why(), "");
   assert.equal(made.length, 1);
-  const t = A.take();
-  assert.equal(t.client, made[0]); assert.equal(t.sawOut, false);
+  assert.equal(A.take(), made[0]);
   assert.equal(A.take(), null, "taken once");
-});
-
-test("authearly: a SIGNED_OUT before makeClient is kept for the replay", () => {
-  const { A, made } = run();
-  made[0].cb("SIGNED_IN"); made[0].cb("SIGNED_OUT");
-  assert.equal(A.take().sawOut, true);
+  assert.equal(made[0].cb, undefined, "no onAuthStateChange in authearly (each one = one more step under the auth lock)");
 });
 
 test("authearly: no client early in the account-move flows or without a session", () => {
