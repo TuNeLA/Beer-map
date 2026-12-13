@@ -29,9 +29,14 @@
     more.parentNode.insertBefore(b, more.nextSibling);
     return b;
   }
+  // T-14 (review 13 Dec, UX-06): the count changes IN PLACE. A 0 that lasts less than 1.2 s (the counts are being read again
+  // after a tap) never hides the button: it only hides when 0 holds (Ångra of the 1st drink, a new night).
+  var hideT = 0, HIDE_MS = 1200;
   function paint(n) {
     var b = btn(); if (!b) return;
+    if (n) { clearTimeout(hideT); hideT = 0; }
     if (n === shown) return;
+    if (!n && shown > 0 && !b.hidden) { if (!hideT) hideT = setTimeout(function () { hideT = 0; if (!want && !hold) { shown = -1; paint(0); } }, HIDE_MS); return; }
     shown = n;
     b.hidden = !n;
     var t = n > 99 ? "99+" : String(n);
