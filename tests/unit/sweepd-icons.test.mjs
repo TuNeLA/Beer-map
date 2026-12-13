@@ -35,11 +35,14 @@ test("T-03: the SOS lifebuoy is SOS only (never Hämta mig, Kolla till or a drin
   const sosKeys = Object.keys(P.EMOJI).filter((k) => P.EMOJI[k] === "sos").map(strip);
   assert.deepEqual([...new Set(sosKeys)], ["\u{1F198}"], "only 🆘 maps to sos");
   assert.equal(P.emoji("\u{1F691}"), "check-on", "🚑 (Kolla till) = check-on");
+  assert.equal(P.emoji("\u{1F698}"), "pickup", "🚘 (Hämta mig) = pickup");
   const bad = [];
   for (const f of jsFiles) {
     src(f).split("\n").forEach((line, i) => {
-      if (!/"sos"/.test(line)) return;
-      if (/Hämta mig|Pick me up|Kolla till|Check on|\b(med|chaos-toast)\b/.test(line)) bad.push(f + ":" + (i + 1));
+      if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;   // comments
+      const pick = /Hämta mig|hämta mig|Pick me up|pick me up|vill bli hämtad/.test(line);
+      if (/"sos"/.test(line) && (pick || /Kolla till|Check on|\b(med|chaos-toast)\b/.test(line))) bad.push(f + ":" + (i + 1));
+      if (pick && /\u{1F198}(?!\s*SOS)/u.test(line) && f !== "pnicons.js") bad.push(f + ":" + (i + 1) + " (🆘 = SOS; a pick-up line uses 🚘)");
     });
   }
   assert.deepEqual(bad, [], "a pick-up / check-on / drink-level line uses the SOS icon");

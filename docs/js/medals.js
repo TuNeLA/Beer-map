@@ -78,7 +78,7 @@
     DIALEKT.list({3: "medal.hemmarsch.line"}, ["hemmarsch", "🚶", "Hemmarschen", "Följ mig hem hela vägen till dörren. Eskorten avlöst, uppdraget slutfört.", "Gå hem med 🏠 Följ mig hem tills appen säger Hemma.", 1]),
     DIALEKT.list({3: "medal.eskort.line"}, ["eskort", "👀", "Eskorten", "Du höll koll tills kompisen var hemma. Så gör en riktig vän.", "Följ en kompis hem med Följ mig hem tills hen ä hemma.", 1]),
     DIALEKT.list({3: "medal.chauffor.line"}, ["chauffor", "🚗", "Kvällens chaufför", "Du körde gänget. Kvällens viktigaste jobb, och du tog det.", "Slå på 🚗 Jag kör ikväll.", 1]),
-    DIALEKT.list({3: "medal.raddare.line"}, ["raddare", "🆘", "Räddaren i natten", "Nån behövde skjuts och du sa: Jag kommer. Hjälte.", "Svara Jag kommer när en kompis ber om Hämta mig.", 1]),
+    DIALEKT.list({3: "medal.raddare.line"}, ["raddare", "🚘", "Räddaren i natten", "Nån behövde skjuts och du sa: Jag kommer. Hjälte.", "Svara Jag kommer när en kompis ber om Hämta mig.", 1]),
     DIALEKT.list({3: "medal.samman.line"}, ["samman", "🤝", "Sammanhållningen", "Fem kvällar ute med truppen. Ni är ett gäng nu.", "Var ute med truppen 5 kvällar (en kompis inom 150 m).", 1]),
     DIALEKT.list({3: "medal.krigsfoto.line"}, ["krigsfoto", "📸", "Krigsfotografen", "25 bilder i gruppchatten. Historien är dokumenterad.", "Skicka 25 bilder i gruppchatten."]),
     DIALEKT.list({3: "medal.faltskar.line"}, ["faltskar", "🩺", "Fältskären", "Fem gånger har du kollat läget med en kompis. Truppen är trygg med dig.", "Kolla läget med en kompis 5 gånger."]),

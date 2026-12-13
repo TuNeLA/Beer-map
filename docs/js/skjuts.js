@@ -1,9 +1,9 @@
-/* PintsNow — 🆘 HÄMTA MIG · 🚗 JAG KÖR IKVÄLL · 🚗 SKJUTS? (owner-approved 2026-11-07; migration 0250; push = notify-group
+/* PintsNow — 🚘 HÄMTA MIG · 🚗 JAG KÖR IKVÄLL · 🚗 SKJUTS? (owner-approved 2026-11-07; migration 0250; push = notify-group
    {event:"pickup"|"pickup_yes", req_id}, owner deploys). window.SKJUTS, in app.js mods(): init, onAuthed, onPoll, groupItem,
    hudChipsHTML, hudClick (Hämta mig + Jag kör ikväll: personal menu pnikv.js, polishA), statusRow (social.js Medlemmar), ikvNode (pnui.js Ikväll? sheet).
    Research (Life360 / Snap Map live location / Watcher / Circle of 6): one tap, pick who gets it, live position for a fixed
    time with a clear stop, a visible answer ("Jag kommer"), and the emergency number always on screen.
-   - 🆘 Hämta mig: picks friends / whole groups (friend_list), position for 30 / 60 / 90 min (default 60) or until ⏹ Stoppa.
+   - 🚘 Hämta mig: picks friends / whole groups (friend_list), position for 30 / 60 / 90 min (default 60) or until ⏹ Stoppa.
      (owner 11 Nov: no big 112 here; "Akut fara? Ring 112" is a small link at the very bottom.) Rate-limited by the server (60 s between, max 6 per 12 h). While it is live
      and the app is open, the position is updated every 30 s (no history: one position, cleared at the end).
    - Receivers: one calm alarm toast per new request, a HUD chip, a sheet with 🗺️ Visa på kartan, 🧭 Vägbeskrivning and
@@ -142,7 +142,7 @@
     incomingLive().forEach(function (x) {
       if (seen["i" + x.id]) return; seen["i" + x.id] = now; ch = true;
       if (x.my_ans) return;
-      var txt = x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🆘 " + x.name + ": Kan nån hämta mig?";
+      var txt = x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🚘 " + x.name + ": Kan nån hämta mig?";
       A.toast(txt, { id: "pk-in-" + x.id, ms: 12000, urgent: true, cls: "pk-toast", action: { label: "Visa", fn: function () { incomingSheet(x); } } });
       try { if (window.FX && window.FX.vibrate) window.FX.vibrate([30, 60, 30]); } catch (e) {}
     });
@@ -155,13 +155,13 @@
     if (ch) lsSet("olnu.pkSeen", seen);
   }
 
-  /* ---------- 🆘 Hämta mig: start ---------- */
+  /* ---------- 🚘 Hämta mig: start ---------- */
   function openPickup(opts) {
     opts = opts || {};
     if (off || !A || !A.LIVE) return;
     if (RD() && RD().open(opts)) return;   // lane ride: ride v2 request sheet
     if (mineLive() && mineLive().kind === "hamta") { liveSheet(); return; }
-    A.openSheet("🆘 Hämta mig", function (body) {
+    A.openSheet("🚘 Hämta mig", function (body) {
       var box = h("div", { class: "pk" });
       body.appendChild(box); foot112(body);
       box.appendChild(h("p", { class: "pk-lead", text: "Skickar \"Kan nån hämta mig?\" och var du ä till dem du väljer. De kan svara \"Jag kommer\"." }));
@@ -176,7 +176,7 @@
         seg.appendChild(b);
       });
       box.appendChild(seg);
-      var go = h("button", { type: "button", class: "btn btn-amber btn-block pk-go", text: "🆘 Välj minst en", disabled: true });
+      var go = h("button", { type: "button", class: "btn btn-amber btn-block pk-go", text: "🚘 Välj minst en", disabled: true });
       box.appendChild(go);
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Bara de du väljer ser var du ä. Positionen raderas när du stoppar eller när tiden ä slut." }));
       var sel = {}, people = [], groups = [];
@@ -189,7 +189,7 @@
       }
       function refresh() {
         var k = n() || groups.filter(function (g) { return sel["g:" + g.id]; }).length; go.disabled = !k;   // ds60: a picked group counts even before its people load
-        go.textContent = k ? "🆘 Skicka – " + k + (k === 1 ? " får" : " får") + " frågan" : "🆘 Välj minst en";
+        go.textContent = k ? "🚘 Skicka – " + k + (k === 1 ? " får" : " får") + " frågan" : "🚘 Välj minst en";
         pick.querySelectorAll("[data-sel]").forEach(function (b) { b.setAttribute("aria-pressed", String(!!sel[b.getAttribute("data-sel")])); });
       }
       call("friend_list", { p_name: myName() }).then(function (r) {
@@ -224,7 +224,7 @@
           var m = data(r); P = P || { incoming: [] }; P.mine = m;
           push({ event: "pickup", req_id: m.id });
           pingAt = Date.now();
-          A.toast("🆘 Skickat till " + (m.n | 0) + ". Håll appen öppen så ser du svaren.", { ms: 5000 });
+          A.toast("🚘 Skickat till " + (m.n | 0) + ". Håll appen öppen så ser du svaren.", { ms: 5000 });
           liveSheet(); fastLoop();
         });
       });
@@ -240,7 +240,7 @@
   var openBox = null;
   function liveSheet() {
     var m = P && P.mine; if (!m) return;
-    A.openSheet(m.kind === "skjuts" ? "🚗 Skjuts?" : "🆘 Hämta mig", function (body) {
+    A.openSheet(m.kind === "skjuts" ? "🚗 Skjuts?" : "🚘 Hämta mig", function (body) {
       openBox = { kind: "mine", el: h("div", { class: "pk" }) };
       body.appendChild(openBox.el); foot112(body); paintLive();
     });
@@ -250,7 +250,7 @@
     var m = P && P.mine; box.innerHTML = "";
     if (!m) return;
     if (m.live) {
-      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🆘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
+      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
@@ -273,7 +273,7 @@
 
   /* ---------- receiver ---------- */
   function incomingSheet(x) {
-    A.openSheet(x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🆘 " + x.name + " vill bli hämtad", function (body) {
+    A.openSheet(x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🚘 " + x.name + " vill bli hämtad", function (body) {
       openBox = { kind: "in", id: x.id, el: h("div", { class: "pk" }) };
       body.appendChild(openBox.el); foot112(body); paintIncoming();
     });
@@ -443,10 +443,10 @@
     var rc = RD() && RD().chip(); if (rc) return rc;   // lane ride
     if (off || !P) return "";
     var inc = incomingLive().filter(function (x) { return x.my_ans !== "kan_inte"; })[0];
-    if (inc) return '<button type="button" class="hx-chip pk-chip-hud" data-hx="pk-in:' + esc(String(inc.id)) + '">' + esc((inc.kind === "skjuts" ? "🚗 " + inc.name + ": Skjuts?" : "🆘 " + inc.name + " vill bli hämtad") + (inc.my_ans === "kommer" ? " · du kommer" : "")) + "</button>";
+    if (inc) return '<button type="button" class="hx-chip pk-chip-hud" data-hx="pk-in:' + esc(String(inc.id)) + '">' + esc((inc.kind === "skjuts" ? "🚗 " + inc.name + ": Skjuts?" : "🚘 " + inc.name + " vill bli hämtad") + (inc.my_ans === "kommer" ? " · du kommer" : "")) + "</button>";
     var m = mineLive();
     if (m) { var y = (m.answers || []).filter(function (a) { return a.ans === "kommer"; }).length;
-      return '<button type="button" class="hx-chip pk-chip-hud" data-hx="pk-mine">' + esc((m.kind === "skjuts" ? "🚗 Skjuts? · " : "🆘 Hämta mig · ") + (y ? y + " kommer" : (window.I18N && I18N.L ? I18N.L("väntar på svar", "waiting for answers") : "väntar på svar"))) + "</button>"; }
+      return '<button type="button" class="hx-chip pk-chip-hud" data-hx="pk-mine">' + esc((m.kind === "skjuts" ? "🚗 Skjuts? · " : "🚘 Hämta mig · ") + (y ? y + " kommer" : (window.I18N && I18N.L ? I18N.L("väntar på svar", "waiting for answers") : "väntar på svar"))) + "</button>"; }
     return "";
   }
 

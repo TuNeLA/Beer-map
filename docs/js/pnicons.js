@@ -122,7 +122,7 @@
     // sweepD T-51 (review13 IC-10, owner O-12): glyphs for the drawn medal badges (medals.js GLYPH)
     "barrel": ["M7.5 3h9c2.2 3.2 2.2 14.8 0 18h-9c-2.2-3.2-2.2-14.8 0-18z", "M5.6 8.2h12.8", "M5.6 15.8h12.8"],
     "columns": ["M3 8.5L12 3.5l9 5z", "M3.5 20.5h17", "M6.5 11v6.5", "M10.2 11v6.5", "M13.8 11v6.5", "M17.5 11v6.5"],
-    "chair": ["M7 3.5v17", "M7 12h10", "M17 12v8.5", "M7 3.5h4"],
+    "chair": ["M7 3.5v17", "M7 12h10.5", "M17.5 12v8.5", "M7 3.5h4v8.5", "M7 16.5h10.5"],
     "owl": ["M6 8.5L7 3.5l3.2 2.8h3.6L17 3.5l1 5v6.5a6 6 0 0 1-12 0z", "c 9.6 10.6 1.9", "c 14.4 10.6 1.9", "M12 13.8v1.6"],
     "helmet": ["M4.5 15.5a7.5 7.5 0 0 1 15 0", "M2.5 15.5h19", "M7.2 11.5h9.6"],
     "flower": ["c 12 8.5 2", "c 12 4.3 2.2", "c 16.2 8 2.2", "c 14.6 12.8 2.2", "c 9.4 12.8 2.2", "c 7.8 8 2.2", "M12 15v6", "M12 18.5c1.5-1.6 3-2 4.5-2"],
@@ -174,7 +174,7 @@
   // sweepD T-50 (review13 IC-07): this is the ONE emoji → icon map. pnicons-more.js and the four side maps in pnds.js / pnui.js
   // are merged here (tests/unit/sweepd-icons.test.mjs fails on a new side map). Keys added after 13 Dec are code points
   // (the quality gate counts emoji literals per file). "-" = no icon: the emoji is dropped in UI chrome (the word says it).
-  // Conflicts decided 13 Dec: 🚑 = check-on (was sos: SOS is only 🆘), 🚗 = car (was taxi), 🎤 = mic, 🥳 = party, 📡 = locate.
+  // Conflicts decided 13 Dec: 🚑 = check-on (was sos: SOS is only 🆘), 🚘 = pickup (Hämta mig), 🚗 = car (was taxi), 🎤 = mic, 🥳 = party, 📡 = locate.
   var MORE = "26A0 warn,1F6A8 siren,1F6D1 stop,23F3 hourglass,231B hourglass,21A9 undo,1F4BE save,1F51E age18,1F4F6 signal,1F507 speaker-off," +
     "1F575 spy,1F973 party,1F38A party,1F915 bandage,1FA79 bandage,1F3A8 palette,1F5F3 vote,1F4F0 news,1F4FB radio,2696 scales,1F69A truck," +
     "1F305 sunrise,1F307 sunrise,2601 cloud,1F325 cloud,26C5 cloud,1F324 cloud,1F326 cloud,1F327 cloud,1F32B cloud," +
@@ -184,7 +184,7 @@
     "1F519 chev-left,1F449 chev-right,23E9 chev-right,25B6 play,1F64B hand,1FAE1 hand,270B hand,1F446 hand,1F64C hand,1F3C1 flag," +
     "1F3A4 mic,1F4DE phone,260E phone,23F9 x,1F691 check-on,1F5A8 qr,1F5E3 megaphone,1F354 food,1F35F food,1F959 food,1F35C food," +
     "1F363 food,1F957 food,1F9C1 food,1F366 food,1F4CA clock,1F4C8 clock,1F9D1-200D-1F3A8 user,1F60E user,1F4FC history,1F3DF trophy," +
-    "1F440 eye,1F506 sun,1F4A4 moon,1F5C4 inbox,1F3D9 map,2197 link,2194 swap,2713 check,1F382 -,1F4CF -,1F97E -,1F607 -,1F7E8 -";
+    "1F698 pickup,1F440 eye,1F506 sun,1F4A4 moon,1F5C4 inbox,1F3D9 map,2197 link,2194 swap,2713 check,1F382 -,1F4CF -,1F97E -,1F607 -,1F7E8 -";
   // status dots (not icons): the emoji becomes a .pn-dot of this kind
   var DOT = {};
   function cp(h) { return h.split("-").map(function (x) { return String.fromCodePoint(parseInt(x, 16)); }).join(""); }

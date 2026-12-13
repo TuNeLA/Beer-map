@@ -90,15 +90,18 @@ const head = (page) => page.evaluate(() => {
       const b = document.createElement("button"); b.className = "hx-chip sd-t1"; b.textContent = "\u{1F691} Oskar"; hud.appendChild(b);
       const b2 = document.createElement("button"); b2.className = "hx-chip sd-t2"; b2.textContent = "\u{1F697} Jag kör"; hud.appendChild(b2);
       const b3 = document.createElement("button"); b3.className = "hx-chip sd-t3"; b3.textContent = "\u{1F6AA} Logga ut"; hud.appendChild(b3);
+      // the real chip (skjuts.js hudChipsHTML) needs a live request; its text starts the same: "🚘 Hämta mig · …"
+      const b4 = document.createElement("button"); b4.className = "hx-chip sd-t4"; b4.textContent = "\u{1F698} Hämta mig · 1 kommer"; hud.appendChild(b4);
       if (window.PNDS && PNDS.iconize) PNDS.iconize(hud);
     });
     await wait(page, 600);
     const c = await page.evaluate(() => {
       const ico = (s) => { const e = document.querySelector(s + " svg.pi"); return e ? [...e.classList].find((x) => /^pi-/.test(x) && x !== "pi-lead") : null; };
-      return { t1: ico(".sd-t1"), t2: ico(".sd-t2"), t3: ico(".sd-t3") };
+      return { t1: ico(".sd-t1"), t2: ico(".sd-t2"), t3: ico(".sd-t3"), t4: ico(".sd-t4") };
     });
     ok("T-03/T-50: 🚑 'Kolla till' chip = check-on (not the SOS lifebuoy)", c.t1 === "pi-check-on", c);
     ok("IC-13: 🚗 'Jag kör' = car (not the taxi)", c.t2 === "pi-car", c);
+    ok("T-03: the 'Hämta mig' HUD chip = pickup (not the SOS lifebuoy)", c.t4 === "pi-pickup", c);
     ok("IC-08: 🚪 = door only for leaving / log out", c.t3 === "pi-door", c);
     const sos = await page.evaluate(() => {
       const box = document.createElement("div"); box.innerHTML = '<button class="btn" style="font-size:12px">' + PNI.svg("sos", "pi-lead") + "SOS</button>";
@@ -108,6 +111,18 @@ const head = (page) => page.evaluate(() => {
       return { w: r.width, h: r.height, col, want: red ? hex(red) : null };
     });
     ok("T-03: an SOS icon is red (--ds-red-t) and >= 20 px even in a 12 px button", sos.col === sos.want && sos.w >= 19.5 && sos.h >= 19.5, sos);
+    // the Ikväll menu (pnikv.js): status "Ute" = night-out (not the beer mug, IC-04); "Hämta mig" = pickup (T-03)
+    await page.evaluate(() => { try { window.PNIKV && PNIKV.open(); } catch (e) {} }); await wait(page, 900);
+    const ik = await page.evaluate(() => {
+      const m = document.getElementById("pn-ikm"); if (!m) return null;
+      const st = [...m.querySelectorAll(".pn-ikm-s")].find((b) => /^\s*Ute\s*$/.test(b.textContent));
+      const pk = [...m.querySelectorAll(".pn-ikm-row")].find((r) => /Hämta mig/.test(r.textContent));
+      const nm = (e) => { const sv = e && e.querySelector("svg.pi"); return sv ? [...sv.classList].find((x) => /^pi-/.test(x) && x !== "pi-lead") : null; };
+      return { ute: nm(st), pick: pk ? nm(pk) : "no row" };
+    });
+    if (ik) await shot(page, "ikvall-menu", { x: 0, y: 0, width: 390, height: 600 });
+    ok("IC-04: the Ikväll menu status 'Ute' = night-out (not the beer mug)", ik && ik.ute === "pi-night-out", ik);
+    ok("T-03: the Ikväll menu 'Hämta mig' row = pickup (not the SOS lifebuoy)", ik && (ik.pick === "pi-pickup" || ik.pick === "no row"), ik);
     ok("no page errors (iconizer)", errs.length === 0, errs);
     await ctx.close();
   }

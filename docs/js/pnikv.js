@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   function L(s, e) { return window.I18N && window.I18N.lang === "en" ? e : s; }   // E8: sv / en (the language is fixed per page load)
-  var ST = { ute: ["beer", L("Ute", "Out")], kanske: ["help", L("Kanske", "Maybe")], hemma: ["home", L("Hemma", "Home")] };
+  var ST = { ute: ["night-out", L("Ute", "Out")], kanske: ["help", L("Kanske", "Maybe")], hemma: ["home", L("Hemma", "Home")] };
   var chip = null, menu = null, sig = "";
   function W(n) { return window[n] || null; }
   function ic(n, c) { try { return W("PNI") ? W("PNI").svg(n, c || "") : ""; } catch (e) { return ""; } }
