@@ -51,7 +51,7 @@
     if (!noToasts && tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
     // #pnlog-note (the beta log note) joins in lane sweepB step 4 (pnlog.js waits for telem3 + fixE): it is not counted yet
     // a care call-out (af-med-cap: "Oskar ä på 10. Nån som kollar läget?") is safety: it stays until handled and holds nothing (rule 7)
-    var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";
+    var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";   // i18n: keys
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
   }
   function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
