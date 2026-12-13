@@ -254,6 +254,7 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
       ok("T-22 a beer row answers the tap at once (pressed + aria-busy)", r.look === true, r);
       ok("T-22 three fast taps open ONE page", r.n === 1, r);
       ok("T-65 no '?' guess chip on the list rows, no note", r.chips === 0 && r.note === false, r);
+      await page.evaluate(() => { const l = document.querySelector("#bs-beer .bl-list"); if (l) l.scrollIntoView({ block: "start" }); }); await wait(page, 1400);
       await shot(page, "beer-list");
       const names = await page.evaluate(async () => { const d = await window.BEERLIB.load(); return d.beers.filter((b) => /ship full of ipa/i.test(b.name) && b.af).map((b) => b.name); });
       ok("T-65 the alcohol-free 'A Ship Full of IPA' is ONE row", names.length === 1, names);
