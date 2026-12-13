@@ -57,7 +57,9 @@ function render(code, off) {
   const out = [];
   for (let night = 0; night < 3; night++) {
     D._setNow(Date.UTC(2026, 10, 2 + night, 20));
-    TPL.forEach((x) => { let tx = ""; try { const d = sample(x.f); tx = String(x.f(d)); if (NEWS._formFix) tx = NEWS._formFix(tx, d); } catch (e) { tx = ""; } if (tx) out.push(tx); });
+    // the ticker builds inside DIALEKT.within (news.js wraps NEWS.build), as in the app
+    const one = () => TPL.forEach((x) => { let tx = ""; try { const d = sample(x.f); tx = String(x.f(d)); if (NEWS._formFix) tx = NEWS._formFix(tx, d); } catch (e) { tx = ""; } if (tx) out.push(tx); });
+    if (D.within) D.within(null, one); else one();
   }
   D._setNow(null); D.preview(null); D.setMode("auto");
   return out;
@@ -91,13 +93,23 @@ test("P-13: names and group names are never changed; words in quotes stay", () =
   D.preview(null);
   assert.equal(D.v("test.form.name", 0, { name: "Vi ä bäst" }, "{name} ä här"), "Vi ä bäst är här");
   D.preview("sv-dalarna");
-  assert.equal(D.v("test.form.name", 0, { name: "Vi är bäst" }, "{name} är här"), "Vi är bäst ä här");
+  assert.equal(D.within(null, () => D.v("test.form.name", 0, { name: "Vi är bäst" }, "{name} är här")), "Vi är bäst ä här");
   const d = { group: "Hä ä vi", n: 3 };
   assert.equal(NEWS._formFix("Gruppen " + d.group + " är på " + d.n + ".", d), "Gruppen Hä ä vi ä på 3.");
   D.preview(null);
   assert.equal(NEWS._formFix("Gruppen " + d.group + " ä på 3.", d), "Gruppen Hä ä vi är på 3.");
   assert.equal(D.form("I Ludvika säger man ”int'” och ”ä”. Dä ä int' mä hä."), "I Ludvika säger man ”int'” och ”ä”. Det är inte med här.");
   assert.equal(D.form("e-post, 13:e, e.d."), "e-post, 13:e, e.d.");
+});
+test("P-13 (13 Dec): outside the ticker a Dalarna user's buttons and status lines stay as written", () => {
+  D.preview("sv-dalarna");
+  try {
+    assert.equal(D.v("test.form.btn", 0, null, "Jag är här"), "Jag är här");
+    assert.equal(D.t("test.form.busy", null, "Det är mycket nu"), "Det är mycket nu");
+    assert.equal(D.form("Jag är här"), "Jag är här");
+    assert.equal(D.form("Jag är här", true), "Jag ä här");
+  } finally { D.preview(null); }
+  assert.equal(D.v("test.form.btn2", 0, null, "Du ä med mä oss"), "Du är med med oss");   // no region: always standard
 });
 test("P-13: English texts are never changed", () => {
   const was = sb.I18N; sb.I18N = { lang: "en" };

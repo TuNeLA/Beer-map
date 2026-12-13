@@ -355,8 +355,9 @@
       if (sf.showRules) list.appendChild(setRow("rules", I18N.L("Regler", "Rules"), I18N.L("Så funkar PintsNow", "How PintsNow works"), function () { sf.showRules(); }, "set-rules set-end"));
       if (sf.blocked && LIVE && PN.s.authed) list.appendChild(setRow("block", I18N.L("Blockerade", "Blocked"), I18N.L("Avblockera personer", "Unblock people"), function () { sf.blocked(); }, "set-blocked set-end"));
     }
-    // P-18 (fixE): Kontakt is not a privacy setting: it sits on Om appen
-    if (key === "om" && sf && sf.contact) list.appendChild(setRow("mail", I18N.L("Kontakt", "Contact"), I18N.L("Mejla oss", "E-mail us"), function () { sf.contact(); }, "set-contact set-end"));
+    // P-18 (fixE): Kontakt is not a privacy setting: it sits on Hjälp oss (with "Något knas?" / "Önska"; Om appen was too
+    // tall at 360 px: d1settings, CI 45478719429)
+    if (key === "hjalp" && sf && sf.contact) list.appendChild(setRow("mail", I18N.L("Kontakt", "Contact"), I18N.L("Mejla oss", "E-mail us"), function () { sf.contact(); }, "set-contact set-end"));
     if (key === "bjud") list.appendChild(setRow("heart", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-invite"));
     if (key !== "om") return;
     list.appendChild(setRow("info", I18N.L("Visa introduktionen", "Show the intro"), "", function () { closeSheet(); showIntro(true); }, "set-intro"));

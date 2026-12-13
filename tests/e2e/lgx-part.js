@@ -168,6 +168,9 @@ module.exports = async function ({ browser, setup, ok, st, flush, evs, wait, H, 
   // 8. before an account: intro steps + invite link → anonymous pings only (no user, no code)
   {
     const { ctx, page } = await H.ctxFor(browser, { width: 390, height: 844 }, { clean: true });
+    // fixE P-18 (owner default 24 Nov): usage is opt-in for a NEW install also in the beta, and the anonymous pings follow the
+    // usage switch (pnlog-hooks can("use")). This case = a new phone whose user said yes. The "no yes = off" case: fixE-pw.js.
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("olnu.logEv")) localStorage.setItem("olnu.logEv", "1"); } catch (e) {} });
     page.setDefaultNavigationTimeout(300000);
     const pings = [];
     await page.route(/rest\/v1\/rpc\/pnlog_(ping|ingest)/, (r) => { if (/ping/.test(r.request().url())) pings.push({ body: r.request().postData(), auth: r.request().headers().authorization || "" }); r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"mode":"on"}' }); });

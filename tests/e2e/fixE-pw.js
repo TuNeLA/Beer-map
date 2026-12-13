@@ -3,7 +3,7 @@
 //      the ticker of a Dalarna map never shows "är" next to "ä" (the rest: tests/unit/dialekt-form.test.mjs).
 // P-15 Sök: the close button is the round sheet ✕ (44 px, --ds-raised), not the amber word "Stäng"; the scanner title has
 //      the sheet title face and its ✕ the sheet ✕ colour.
-// P-18 Levande karta = a row with an icon + one line, on Karta & dialekt (not Integritet); Kontakt on Om appen; the Konto
+// P-18 Levande karta = a row with an icon + one line, on Karta & dialekt (not Integritet); Kontakt on Hjälp oss; the Konto
 //      sub line names "Spara konto" only when the Konto page has it; "Hjälp till att förbättra appen" is OFF for a NEW install
 //      in the beta (opt-in), an existing user keeps it on.
 // P-24 dark only: light and dark system mode draw the same app (form fields too); no prefers-color-scheme rule.
@@ -11,11 +11,12 @@
 // P-31 while the intro (role=dialog aria-modal) shows, the app behind it is inert (ÖL! cannot be reached); after it, nothing is.
 // Mocked Supabase (d2-helpers). Usage: node fixE-pw.js <port> [shotsDir]
 const { ctxFor, boot, wait, clickJS } = require("./d2-helpers.js");
-const { chromium } = require("playwright");
-const SHOTS = process.argv[3] || "";
+const { chromium, webkit } = require("playwright");
+const WK = process.argv[3] === "wk";   // node fixE-pw.js <port> wk [shotsDir] = the same checks in WebKit (iPhone engine)
+const SHOTS = (WK ? process.argv[4] : process.argv[3]) || "";
 let pass = 0, fail = 0;
-const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 500)); };
-const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SHOTS + "/fixE-" + name + ".png" }); };
+const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 500)); };
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SHOTS + "/fixE-" + (WK ? "wk-" : "") + name + ".png" }); };
 const VP = { width: 390, height: 844 };
 const DAL = "(^|[^A-Za-zÅÄÖåäö'’”\"“])(ä|mä|dä|hä|int'|int)(?=$|[^A-Za-zÅÄÖåäö'’”\"“-])";
 
@@ -35,7 +36,7 @@ async function settingsPage(page, key) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--use-fake-ui-for-media-stream"] });
+  const browser = WK ? await webkit.launch() : await chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--use-fake-ui-for-media-stream"] });
   try {
     // ---------- P-31 + P-13 + P-18 (new install): the intro ----------
     let { ctx, page, errs } = await open(browser, { clean: true, acct: true });
@@ -97,10 +98,10 @@ async function settingsPage(page, key) {
     const tog = await page.evaluate(() => { const sw = document.querySelector('.set-page[data-pg="karta"] .al-row [role=switch]'); if (!sw) return []; sw.click(); const a = [sw.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]; sw.click(); return a.concat([sw.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]); });
     ok("P-18 the Levande karta switch still turns the effects off and on", tog[0] === "false" && tog[1] === "1" && tog[2] === "true" && tog[3] === null, tog);
     await page.click("#pn-back").catch(() => {}); await wait(page, 400);
-    await page.evaluate(() => { const b = document.querySelector(".set-r-om"); if (b) b.click(); }); await wait(page, 600);
-    const om = await page.evaluate(() => { const p = document.querySelector('.set-page[data-pg="om"]'); return { contact: !!(p && p.querySelector(".set-contact")) }; });
-    await shot(page, "settings-om");
-    ok("P-18 Om appen has the Kontakt row", om.contact, om);
+    await page.evaluate(() => { const b = document.querySelector(".set-r-hjalp"); if (b) b.click(); }); await wait(page, 600);
+    const om = await page.evaluate(() => { const p = document.querySelector('.set-page[data-pg="hjalp"]'); const r = p && p.getBoundingClientRect(); return { contact: !!(p && p.querySelector(".set-contact")), h: r ? Math.round(r.height) : 0 }; });
+    await shot(page, "settings-hjalp");
+    ok("P-18 Hjälp oss has the Kontakt row (and still fits one screen)", om.contact && om.h > 0 && om.h <= 844, om);
     await page.click("#pn-back").catch(() => {}); await wait(page, 400);
     const ko = await page.evaluate(() => { const r = document.querySelector(".set-r-konto"), p = document.querySelector('.set-page[data-pg="konto"]');
       return { sub: r ? r.textContent.replace(/\s+/g, " ") : "", save: !!(p && p.querySelector(".set-acc-save, .set-acc-change")) }; });

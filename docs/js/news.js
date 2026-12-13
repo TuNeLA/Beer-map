@@ -184,10 +184,10 @@
   // same form as the pack of the ticker area (DIALEKT.form inside NEWS.build's scope). Names and group names in d stay as typed.
   function formFix(tx, d) {
     var D = window.DIALEKT; if (!tx || !D || !D.form) return tx;
-    var out = D.form(tx);
+    var out = D.form(tx, true);   // full: the ticker takes the pack's own form
     if (out !== tx && d) Object.keys(d).forEach(function (k) {
       var x = d[k]; if (typeof x !== "string" || !x) return;
-      var fx = D.form(x); if (fx !== x) out = out.split(fx).join(x);
+      var fx = D.form(x, true); if (fx !== x) out = out.split(fx).join(x);
     });
     return out;
   }
