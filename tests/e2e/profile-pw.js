@@ -108,7 +108,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     const avTap = await page.evaluate(() => { const r = [...document.querySelectorAll("#sheet-body .nr-frow")].find((x) => /Lisa/.test(x.textContent)); const a = r && r.querySelector(":scope > .av"); if (a) a.click(); return !!a; });
     await waitPage(page); p = await prof(page);
     ok(P + " Vänner: a tap on the avatar opens the profile too", avTap && p.page && /Lisa/.test(p.name), { avTap, p });
-    if (vp.width === 390 || WK) await shot(page, "profile-friend-" + vp.width);
+    await shot(page, "profile-friend-" + vp.width);
     // friend ⋯ → Ta bort vän → confirm → friend_remove with the friendship id
     await clickJS(page, "#sheet-body .pc-more-b"); await wait(page, 200);
     const menu = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .pc-menu .pc-act")].map((b) => b.className.replace("pc-act ", "")));
@@ -136,7 +136,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await clickJS(page, "#sheet-body .pc-add"); await wait(page, 700);
     const fr = calls("friend_request").pop(); p = await prof(page);
     ok(P + " Lägg till vän: friend_request with the shared group + member key, then 'Väntar på svar'", !!fr && fr[1].p_group_id === GID && fr[1].p_k === "bbbbbbbbbbbb" && p.wait && !p.add, { fr, p });
-    if (vp.width === 390 || WK) await shot(page, "profile-groupmate-" + vp.width);
+    await shot(page, "profile-groupmate-" + vp.width);
     await closeAll(page); await wait(page, 500);
 
     // ---------- 3. A chat: the DM header name (owner: "Same in a chat: I click on my friend ... I cannot see his profile") ----------
@@ -154,7 +154,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     ok(P + " DM stranger: name + avatar + rank only (no groups, medals, Bjud in, Hitta, no Skriv inside the DM)", p.state === "stranger" && p.avSvg && p.rank && !p.groups && !p.medals && !p.inv && !p.find && !p.dm, p);
     ok(P + " I-91 kept: the DM's own 'Lägg till vän' is on the page", await page.evaluate(() => !!document.querySelector("#sheet-body .pc-page .pc-friend .f2-add")));
     ok(P + " stranger: no favourite-beer read, no count, no town", calls("beerlib_favs_for").length === 0 && !/\d+ (öl|drycker|drinks)/.test(p.text) && !/Ludvika/.test(p.text), { favs: calls("beerlib_favs_for"), t: p.text });
-    if (vp.width === 390 || WK) await shot(page, "profile-stranger-" + vp.width);
+    await shot(page, "profile-stranger-" + vp.width);
     await clickJS(page, "#pn-back"); await wait(page, 1000);
     ok(P + " chat: ‹ goes back to the chat", await page.evaluate(() => !!document.querySelector("#sheet-body .dm-chead") && !document.querySelector("#sheet-body .pc-page")));
     await closeAll(page); await wait(page, 500);
@@ -163,7 +163,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Nisse", k: "dddddddddddd" }), GID);
     await waitPage(page); p = await prof(page);
     ok(P + " blocked: 'Häv blockering' only (no avatar, rank, medals, actions)", p.state === "blocked" && p.unblock && !p.avSvg && !p.rank && !p.medals && !p.dm && !p.add && !p.more, p);
-    if (vp.width === 390 || WK) await shot(page, "profile-blocked-" + vp.width);
+    await shot(page, "profile-blocked-" + vp.width);
     await clickJS(page, "#sheet-body .pc-unblock"); await wait(page, 600);
     ok(P + " Häv blockering: unblock_user with the my_blocks id", calls("unblock_user").some((c) => c[1].p_id === "ab51222894134663"), calls("unblock_user"));
     await closeAll(page); await wait(page, 500);
@@ -172,9 +172,10 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Anton", k: "aaaaaaaaaaaa", is_me: true }), GID);
     await waitPage(page); p = await prof(page);
     ok(P + " me: the same page with Redigera, no friend button, no ⋯", p.state === "me" && p.edit && !p.add && !p.more && p.rank, p);
-    if (vp.width === 390 || WK) await shot(page, "profile-me-" + vp.width);
+    await shot(page, "profile-me-" + vp.width);
     await closeAll(page); await wait(page, 500);
 
+    if (!WK) {   // the WebKit run is for the iPhone pictures: the map and re-boot steps run in Chromium (CI)
     // ---------- 7. A named map pin: "Visa profil" in its popup ----------
     // a single named pin (the mock's named pins stand in bar / party stacks): give pin 1020 a name, as a friend at home
     const rob = await page.evaluate(() => { const b = window.SAFETY._beers().find((x) => !x.friend_name && !x.is_mine && x.id >= 1020); if (!b) return null; b.friend_name = "Robban"; return String(b.id); });
@@ -229,6 +230,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await waitPage(page); p = await prof(page);
     ok(P + " top list: my own row opens my profile", (meRow && p.page && p.state === "me") || !(await page.evaluate(() => !!document.querySelector("#sheet-body .bd-row.mine"))), { meRow, p });
 
+    }
     // ---------- 12. Tap targets + no page errors ----------
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Lisa", k: "cccccccccccc" }), GID);
     await waitPage(page);

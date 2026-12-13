@@ -70,10 +70,10 @@
     // Back = the header ‹ (js/pnui.js syncBack, one back per screen, DESIGN ds14): it shows when SHEETNAV has a level to go back to.
     var av = h("span", { class: "av av-face pc-av" + (o.live ? " on" : ""), "aria-hidden": "true", "data-avk": avKey(o), "data-avi": o.name.charAt(0).toUpperCase(), text: o.name.charAt(0).toUpperCase() });
     v.more = h("button", { type: "button", class: "pc-more-b", hidden: true, "aria-expanded": "false", "aria-label": L("Mer för ", "More for ") + o.name, html: ic("dots", "") });
-    v.hero = h("div", { class: "pc-hero" }, [av, h("h2", { class: "pc-name", text: o.is_me ? o.name + " (" + L("du", "you") + ")" : o.name }), v.more]);
-    v.av = av;
     v.rank = h("p", { class: "pc-rank", hidden: true });
-    page.appendChild(v.hero); page.appendChild(v.rank);
+    v.hero = h("div", { class: "pc-hero" }, [av, h("h2", { class: "pc-name", text: o.is_me ? o.name + " (" + L("du", "you") + ")" : o.name }), v.rank, v.more]);
+    v.av = av;
+    page.appendChild(v.hero);
     if (o.live != null || o.n != null) {
       var n = Math.max(0, o.n | 0), parts = [o.live ? L("Ute nu", "Out now") : L("Inte ute nu", "Not out now")];
       if (o.n != null) parts.push(n ? n + " " + L(n === 1 ? "dryck ikväll" : "drycker ikväll", n === 1 ? "drink tonight" : "drinks tonight") : L("Inga drycker ikväll", "No drinks tonight"));
@@ -84,7 +84,7 @@
     v.friend = h("div", { class: "pc-friend" });
     v.acts = h("div", { class: "pc-acts" });
     v.info = h("div", { class: "pc-info" });
-    [v.medals, v.menu, v.friend, v.acts, v.info].forEach(function (x) { page.appendChild(x); });
+    [v.menu, v.friend, v.acts, v.medals, v.info].forEach(function (x) { page.appendChild(x); });   // the friend state first, then what to do
     v.more.addEventListener("click", function () { toggleMenu(v); });
     body.appendChild(page);
     try { if (window.AVATAR && window.AVATAR.repaint) window.AVATAR.repaint(); if (o.key && window.AVATAR && window.AVATAR.forFriends) window.AVATAR.forFriends(); else if (o.g && o.g.id && window.AVATAR && window.AVATAR.forGroup) window.AVATAR.forGroup(o.g.id); } catch (e) {}
@@ -132,7 +132,7 @@
   function rankLine(v, r) {
     r = r | 0; if (r < 1) return;
     var title = ""; try { title = window.AVATAR && window.AVATAR.rankTitle ? window.AVATAR.rankTitle(r) : ""; } catch (e) {}
-    var plate = ""; try { plate = window.RANKICO ? window.RANKICO.plate(r - 1, 28) : ""; } catch (e) {}
+    var plate = ""; try { plate = window.RANKICO ? window.RANKICO.svg(r - 1, 28) : ""; } catch (e) {}
     v.rank.innerHTML = "";
     if (plate) v.rank.appendChild(h("span", { class: "pc-rank-i", "aria-hidden": "true", html: plate }));
     v.rank.appendChild(h("span", { text: (title || L("Grad ", "Rank ") + r) }));
@@ -319,7 +319,7 @@
   function drawBlocked(v, d) {
     var o = v.o, nm = d.name || o.name;
     v.av.removeAttribute("data-avk"); v.av.innerHTML = ""; v.av.classList.add("av-ph"); v.av.appendChild(h("span", { html: ic("block", "") }));
-    v.info.appendChild(h("p", { class: "pc-note pc-blk-t", text: L("Du har blockerat " + nm + ". Ni ser inte varandra i appen.", "You blocked " + nm + ". You do not see each other in the app.") }));
+    v.friend.appendChild(h("p", { class: "pc-note pc-blk-t", text: L("Du har blockerat " + nm + ". Ni ser inte varandra i appen.", "You blocked " + nm + ". You do not see each other in the app.") }));
     if (d.bid) {
       var un = h("button", { type: "button", class: "btn btn-block pc-unblock", html: ic("block", "") + "<span>" + L("Häv blockering", "Unblock") + "</span>" });
       un.addEventListener("click", function () {
