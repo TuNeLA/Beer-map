@@ -88,6 +88,8 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       const { ctx, page, S } = await setup(browser, 390, [r1]);
       await page.addInitScript(toastSpy);
       await boot(page); await wait(page, 4000);
+      // sweepB (review 13 Dec, POPUP-RULES 5 in js/popq.js): a line nobody tapped for waits until 10 s after the start
+      await page.waitForFunction(() => performance.now() > 10500, null, { timeout: 15000 }).catch(() => {});
       S.rounds = [Object.assign(view(r1), { phase: "settled", answer: { v: LI }, picks: [{ k: ME, pick: LI, right: true }, { k: OS, pick: OS, right: false }] })];
       await page.evaluate(() => window.MOMENTS.poll()); await wait(page, 800);
       const t = await page.evaluate(() => (window.__t || []).join(" | "));

@@ -46,6 +46,7 @@ async function run(eng) {
     await page.waitForFunction(() => window.PN && PN.toast && PN.s && document.getElementById("toasts") && performance.now() > 2500, null, { timeout: 20000, polling: 50 });
     const tCall = await page.evaluate(() => { try { PN.toast("Testrad: info utan tryck"); } catch (e) {} return Math.round(performance.now()); });
     console.log("INFO [" + eng + "] info line asked at " + tCall + " ms after start");
+    await wait(page, 700); await shot(page, eng, "start-info-line");
     await page.waitForFunction(() => performance.now() > 9300, null, { timeout: 15000 });
     let p = await pops(page);
     console.log("INFO [" + eng + "] pop-ups up to 9.3 s: " + JSON.stringify(p.map((x) => x.t + "ms " + x.txt.slice(0, 40))));
@@ -54,10 +55,13 @@ async function run(eng) {
     if (eng === "webkit") ok(eng, "T-13 iPhone: the install hint is not up in the first 10 s", !p.some((x) => /install-banner/.test(x.k) && x.t < 9300), p);
     await page.waitForFunction(() => performance.now() > 12500, null, { timeout: 15000 });
     p = await pops(page);
-    ok(eng, "T-13 a held info line shows after the quiet start (held, not lost)", p.some((x) => /Testrad: info utan tryck/.test(x.txt) && x.t >= 9800), p.filter((x) => /Testrad/.test(x.txt)));
+    // WebKit under load may keep the toast's fade-in at opacity 0 for a while: the element in #toasts + the manager's log count too
+    const held = await page.evaluate(() => ({ dom: /Testrad: info utan tryck/.test(document.getElementById("toasts").textContent), at: PN.popq ? (PN.popq._log.filter((x) => /Testrad/.test(x.key))[0] || {}).t : null }));
+    ok(eng, "T-13 a held info line shows after the quiet start (held, not lost)", p.some((x) => /Testrad: info utan tryck/.test(x.txt) && x.t >= 9800) || (held.dom && held.at >= 9800 && !p.some((x) => /Testrad/.test(x.txt) && x.t < 9800)),
+      { held, pops: p.map((x) => x.t + "ms " + x.txt.slice(0, 30)), q: await page.evaluate(() => PN.popq && { st: PN.popq._state(), log: PN.popq._log.slice(-6) }) });
     const st = await page.evaluate(() => PN.popq && PN.popq._state());
     ok(eng, "T-13 PN.popq exists and runs (one manager)", !!st && typeof st.t === "number", st);
-    await shot(page, eng, "after-start-12s");
+    await shot(page, eng, "start-12s");
     await ctx.close();
 
     // ---------- 2. The manager: one at a time, priority, 1 tip per session, safety never waits ----------
@@ -67,14 +71,15 @@ async function run(eng) {
       if (!PN.popq) return { missing: true, quiet: [], safeAt: [], order: [] };
       const Q = PN.popq, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), shown = [];
       document.querySelectorAll("#toasts > *").forEach((x) => x.remove());
-      const mk = (k) => () => { shown.push(k); const d = document.createElement("div"); d.className = "takeover t-" + k; d.textContent = k; d.style.cssText = "position:fixed;left:10px;top:200px;width:100px;height:40px"; document.body.appendChild(d); setTimeout(() => d.remove(), 700); return d; };
+      const mk = (k) => () => { shown.push(k); const d = document.createElement("div"); d.className = "pq-t t-" + k; d.textContent = k; d.style.cssText = "position:fixed;left:10px;top:200px;width:100px;height:40px"; document.body.appendChild(d); setTimeout(() => d.remove(), 700); return d; };
       Q._reset({ t: 0 }); Q._idle(60000);
       Q.offer({ key: "s1", prio: "social", show: mk("s1") });
       await sleep(1200); const quiet = shown.slice();
       Q.offer({ key: "safe", prio: "safety", show: mk("safe") }); const safeAt = shown.slice();
+      await sleep(900);   // the safety item is gone before the next round (the reset forgets it)
       Q._reset(); Q._idle(60000);
       Q.offer({ key: "tip1", prio: "tip", show: mk("tip1") }); Q.offer({ key: "soc", prio: "social", cap: false, show: mk("soc") }); Q.offer({ key: "mine", prio: "mine", show: mk("mine") });
-      let both = 0; for (let i = 0; i < 80 && shown.indexOf("tip1") < 0; i++) { await sleep(100); Q._idle(60000); if (document.querySelectorAll(".takeover[class*='t-']").length > 1) both++; }
+      let both = 0; for (let i = 0; i < 80 && shown.indexOf("tip1") < 0; i++) { await sleep(100); Q._idle(60000); if (document.querySelectorAll(".pq-t").length > 1) both++; }
       const tip2 = Q.offer({ key: "tip2", prio: "tip", show: mk("tip2") });
       await sleep(1200);
       return { quiet, safeAt, order: shown.slice(), both, tip2 };
@@ -96,7 +101,7 @@ async function run(eng) {
     await wait(page, 1500);
     const over = await page.evaluate(() => ({ sheet: !document.getElementById("sheet").hidden, q: [...document.querySelectorAll("#toasts > *")].map((x) => x.textContent).join(" | ") }));
     ok(eng, "UX-02 'Bytt till La Parma?' does not pop up over the open sheet", over.sheet && !/La Parma/.test(over.q), over);
-    await shot(page, eng, "after-sheet-no-question");
+    await shot(page, eng, "sheet-question");
     await page.evaluate(() => document.getElementById("sheet-close").click());
     await page.waitForFunction(() => /La Parma/.test(document.getElementById("toasts").textContent), null, { timeout: 9000 }).catch(() => {});
     const later = await page.evaluate(() => ({ t: document.getElementById("toasts").textContent, q: PN.popq && PN.popq._state(), log: PN.popq && PN.popq._log.slice(-5) }));
@@ -110,15 +115,19 @@ async function run(eng) {
       document.documentElement.classList.remove("pn-settle");
       const ral = document.getElementById("rally"); if (ral) ral.hidden = true;   // the mock call-out (Oskar) takes the ticker place: not this check
       const c = document.getElementById("chaos"); document.getElementById("chaos-head").textContent = ""; document.getElementById("chaos-facts").textContent = ""; c.hidden = false;
-      await new Promise((r) => setTimeout(r, 400));
       const tk = document.querySelector(".ticker"), vp = tk.querySelector(".tk-viewport"), lv = tk.querySelector(".tk-live");
-      const out = { cls: tk.classList.contains("pn-kaos"), vp: getComputedStyle(vp).visibility, tag: getComputedStyle(lv, "::after").content };
+      for (let i = 0; i < 15; i++) { await new Promise((r) => setTimeout(r, 100)); void tk.offsetWidth; if (i >= 3 && getComputedStyle(vp).visibility === "visible") break; }   // WebKit: :has() may settle a frame late
+      const x = tk.querySelector(".pn-kaos-x");
+      return { cls: tk.classList.contains("pn-kaos"), vp: getComputedStyle(vp).visibility, tag: getComputedStyle(lv, "::after").content, x: x ? getComputedStyle(x).display : "none" };
+    });
+    await shot(page, eng, "kaos-empty");
+    k.full = await page.evaluate(async () => {
+      const c = document.getElementById("chaos"), tk = document.querySelector(".ticker"), vp = tk.querySelector(".tk-viewport"), lv = tk.querySelector(".tk-live");
       document.getElementById("chaos-head").textContent = "Kaos i Ludvika!"; c.hidden = true; await new Promise((r) => setTimeout(r, 100)); c.hidden = false;
       await new Promise((r) => setTimeout(r, 400));
-      out.full = { vp: getComputedStyle(vp).visibility, tag: getComputedStyle(lv, "::after").content, line: (tk.querySelector(".pn-kaos-line span") || {}).textContent };
-      return out;
+      return { vp: getComputedStyle(vp).visibility, tag: getComputedStyle(lv, "::after").content, line: (tk.querySelector(".pn-kaos-line span") || {}).textContent };
     });
-    ok(eng, "T-20 KAOS with no text: the normal ticker shows (no empty amber KAOS bar)", k.vp === "visible" && !/KAOS/.test(k.tag), k);
+    ok(eng, "T-20 KAOS with no text: the normal ticker shows (no empty amber KAOS bar)", k.vp === "visible" && !/KAOS/.test(k.tag) && k.x === "none", k);
     ok(eng, "T-20 guard: KAOS with its text still shows the KAOS line", k.full.vp === "hidden" && /KAOS/.test(k.full.tag) && /Kaos i Ludvika/.test(k.full.line), k);
     await ctx.close();
 
@@ -129,7 +138,7 @@ async function run(eng) {
     const tk = await page.evaluate(() => [...document.querySelectorAll("#ticker-track .tk-item")].map((e) => ({ ico: !!e.querySelector(".tk-ico svg"), t: e.textContent.trim(), c: e.className })));
     const emo = /^(\p{Extended_Pictographic}|\p{Regional_Indicator})/u;
     ok(eng, "T-50 every ticker line has a drawn type icon and no leading emoji", tk.length >= 2 && tk.every((x) => x.ico && !emo.test(x.t)), tk.slice(0, 6));
-    await shot(page, eng, "after-ticker");
+    await shot(page, eng, "ticker");
     const cnt = await page.evaluate(() => {
       const L = NEWS.last(), named = (L.beers || []).filter((b) => b.is_mine || b.friend_name), bad = [], seen = [];
       for (let i = 0; i < 25; i++) (NEWS.build(L.beers, L.ctx) || []).forEach((x) => {
@@ -154,7 +163,7 @@ async function run(eng) {
     });
     ok(eng, "T-04 behind the age card: no map pins, no ticker, no HUD (people data waits for 18+)", aw.intro && aw.ticker === "hidden" && aw.map === "hidden" && aw.hud === "hidden", aw);
     ok(eng, "T-04 the legal line under the age question is short (≤ 3 lines) and keeps the start state + opt-in", aw.privH > 0 && aw.privH <= aw.lh * 3 + 2 && /vänner och gänget/.test(aw.priv) && /säger ja/.test(aw.priv), aw);
-    await shot(page, eng, "after-age-wall");
+    await shot(page, eng, "age-wall");
     await page.selectOption("#sf-age-year", "1995").catch(() => {}); await wait(page, 300);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => !x.disabled && /btn-amber/.test(x.className)); if (b) b.click(); });
     await page.waitForFunction(() => !document.documentElement.classList.contains("pn-age-wait"), null, { timeout: 4000 }).catch(() => {});

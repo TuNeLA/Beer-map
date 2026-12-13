@@ -22,13 +22,16 @@
   var QUIET_MS = 10000, IDLE_MS = 4000, GAP_MS = 120000, WIN_MS = 600000, WIN_MAX = 3, TIP_MAX = 1, PUMP_MS = 500;
   var PRIO = { tip: 0, social: 1, mine: 2, safety: 3 }, TIP_KEY = "olnu.popq.tips";
   var t0 = Date.now() - ((window.performance && performance.now) ? performance.now() : 0);   // the page start, not this file
-  var lastUser = 0, q = [], cur = null, autoAt = [], pumpIv = null, log = [];
+  var lastUser = 0, lastAct = 0, q = [], cur = null, autoAt = [], pumpIv = null, log = [];
   var SAFE_RX = /Följ mig hem|går hem|är hemma|hemma!|medevac|hämtning|hämtar dig|SOS|larm|walking home|is home|pick ?up|Follow me home/i;
 
   function now() { return Date.now(); }
   ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) {
     document.addEventListener(ev, function (e) { if (!e || e.isTrusted !== false) lastUser = now(); }, { capture: true, passive: true });
   });
+  // any click or key (a script click too): a toast within ACT_MS after it is a (late) answer to that act, not a pop-up by itself
+  ["click", "keydown"].forEach(function (ev) { document.addEventListener(ev, function () { lastAct = now(); }, true); });
+  var ACT_MS = 8000;
   function $(id) { return document.getElementById(id); }
   function shown(e) {
     if (!e || !e.isConnected || e.hidden) return false;
@@ -38,14 +41,14 @@
   function tipsUsed() { try { return +sessionStorage.getItem(TIP_KEY) || 0; } catch (e) { return 0; } }
   function tipSpend() { try { sessionStorage.setItem(TIP_KEY, String(tipsUsed() + 1)); } catch (e) {} }
   // Is a transient pop-up on screen now (ours or one shown outside POPQ)? Kept items (data-keep: alarms that stay) do not count.
-  function busy() {
+  function busy(noToasts) {
     if (cur) {
-      var live = cur.el ? shown(cur.el) : true;
+      var live = cur.el ? (now() - cur.at < 1000 ? cur.el.isConnected : shown(cur.el)) : true;   // the first second: it may still fade in
       if (live && now() - cur.at < cur.ms) return true;
       cur = null;
     }
     var tb = $("toasts");
-    if (tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
+    if (!noToasts && tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
     var sel = "#dl-cap.dl-in, .dl-empty.dl-in, #pnlog-note, .takeover, .mx-pop";
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
   }
@@ -65,14 +68,14 @@
   function norm(o) {
     var p = typeof o.prio === "number" ? o.prio : PRIO[o.prio] == null ? PRIO.social : PRIO[o.prio];
     return { key: String(o.key || o.what || "item"), p: p, show: o.show, at: now(), until: now() + (o.wait == null ? 60000 : o.wait),
-      ms: o.ms || 0, what: String(o.what || o.key || "").slice(0, 60),
+      ms: o.ms || 0, what: String(o.what || o.key || "").slice(0, 60), toasts: o.toasts !== false,
       idle: o.idle == null ? p <= PRIO.social : !!o.idle, cap: o.cap == null ? p <= PRIO.social : !!o.cap };
   }
   // May item x show now? (does not take the slot)
   function allowed(x) {
     if (x.p >= PRIO.safety) return true;
     if (now() - t0 < QUIET_MS) return false;                // rule 5: nothing in the first 10 s but safety
-    if (busy()) return false;                               // rule 1: one at a time
+    if (busy(!x.toasts)) return false;                      // rule 1: one at a time (toasts: false = app-ui.js orders toast vs toast)
     if (x.p === PRIO.tip && tipsUsed() >= TIP_MAX) return false;
     if (x.idle && !idle()) return false;                    // rule 3: only when idle on the map
     if (x.cap && !capOk()) return false;
@@ -134,6 +137,7 @@
   var PN = window.PN = window.PN || {};
   PN.popq = {
     offer: offer, take: take, busy: busy, idle: idle, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
+    acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
     allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },
     drop: function (key) { q = q.filter(function (x) { return x.key !== key; }); },
     waiting: function (key) { return q.some(function (x) { return x.key === key; }); },

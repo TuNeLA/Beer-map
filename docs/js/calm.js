@@ -111,10 +111,12 @@
     hold("toast", 2, 3 * 60000, function () { A.toast(msg, Object.assign({}, opts, { calm: 1 })); }, msg);
     return true;
   }
-  // sweepB T-13: a rank-0 line (nobody tapped for it in the last 2.5 s) = calm info: not in the first 10 s, one at a time,
-  // no 2-minute budget. A promo (👑) = social: idle map + the budget. Held lines wait max 1 min (info) / 3 min (promo).
+  // sweepB T-13: a rank-0 line (nobody tapped for it in the last 2.5 s) = calm info: not in the first 10 s, not over a caption /
+  // tip / takeover (app-ui.js orders toast vs toast as before), no 2-minute budget. A promo (👑) = social: idle map + the budget. Held lines wait max 1 min (info) / 3 min (promo).
   function popToast(P, msg, opts) {
-    var promo = /\bpromo\b/.test(opts.cls || ""), o = promo ? { prio: "social" } : { prio: "social", idle: false, cap: false };
+    var promo = /\bpromo\b/.test(opts.cls || ""), o = promo ? { prio: "social" } : { prio: "social", idle: false, cap: false, toasts: false };
+    // a later state of the same answer (opts.upd) or a line within 8 s of a click = the (late) answer to an act: not held
+    if (!promo && (opts.upd || P.acted())) return false;
     o.key = (promo ? "promo:" : "info:") + String(msg).slice(0, 40); o.what = msg;
     if (P.take(o)) { if (!isUser()) take("toast", msg); return false; }
     o.wait = promo ? 3 * 60000 : 60000;
