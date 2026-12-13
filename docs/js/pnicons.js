@@ -3,7 +3,8 @@
    Colour = currentColor (the text colour of the button / row), so every icon follows the theme tokens.
    Each icon is a list of parts: "M…" = a path, "c x y r" = a circle, "C x y r" = a filled dot, "r x y w h rx" = a rect,
    "d x y r" = a dashed circle.
-   Public: window.PNI = { svg(name, cls, label), has(name), names(), EMOJI (emoji → icon name, for UI chrome) }. */
+   Public: window.PNI = { svg(name, cls, label), has(name), names(), EMOJI (THE emoji → icon name map, for UI chrome; "" = drop),
+   DOT (status-dot emoji → .pn-dot kind), emoji(e) (icon name, "" = drop, null = not in the map) }. */
 (function () {
   "use strict";
   var I = {
@@ -80,13 +81,12 @@
     "door": ["M14 4H6.5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1H14", "M10 12h10", "M17 9l3 3-3 3"],   // leave / check out / log out ONLY (IC-08)
     // sweepD (13 Dec, review13 IC-02/04/08/13/14): one meaning per icon
     "car": ["M5 16v-3.5l1.8-4.6A2 2 0 0 1 8.7 6.6h6.6a2 2 0 0 1 1.9 1.3L19 12.5V16", "M3.5 16h17v2.5a1 1 0 0 1-1 1H18a1 1 0 0 1-1-1V17H7v1.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z", "M5 12.5h14"],   // "Jag kör" (taxi without the roof sign)
-    "pickup": ["M4.5 18H3a.5.5 0 0 1-.5-.5v-3l2-1 2-3.5h5.5l3 3.5h.5a1.5 1.5 0 0 1 1.5 1.5v3a.5.5 0 0 1-.5.5H15", "M8.5 18h4", "c 6.5 18 2", "c 14.5 18 2",
-      "M19 11s-3-2.7-3-5a3 3 0 0 1 6 0c0 2.3-3 5-3 5z", "C19 6 1"],   // "Hämta mig": a car + my pin (never the SOS lifebuoy)
+    "pickup": ["M4.5 19H3a.5.5 0 0 1-.5-.5v-3l2-1 2-3.5h5l3 3.5h.5a1.5 1.5 0 0 1 1.5 1.5v3a.5.5 0 0 1-.5.5H14.5", "M8.5 19h3", "c 6.5 19 2", "c 13 19 2", "M18.5 12.5s-3.8-3.2-3.8-6.3a3.8 3.8 0 0 1 7.6 0c0 3.1-3.8 6.3-3.8 6.3z", "C18.5 6.3 1.2"],   // "Hämta mig": a car + my pin (never the SOS lifebuoy)
     "check-on": ["M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z",
       "M12 14.5s-3.3-2-3.3-4.3A1.8 1.8 0 0 1 12 9.2a1.8 1.8 0 0 1 3.3 1c0 2.3-3.3 4.3-3.3 4.3z"],   // "Kolla till X": chat bubble + a small heart
-    "night-out": ["c 9.5 4.8 1.8", "M5.5 21l2.5-6 2.5 2.5V21", "M8 15l1-5.5-3 1.5-1.5 3", "M9 9.5l2.5 2.5 3 .5", "M21.5 8.5A3.8 3.8 0 0 1 16.5 3.5a3.8 3.8 0 1 0 5 5z"],   // status "Ute": a walker under a moon (not a beer mug)
+    "night-out": ["c 8.5 5 1.8", "M4.5 21l2.5-6 2.5 2.5V21", "M7 15l1-5.5-3 1.5-1.5 3", "M8 9.5l2.5 2.5 3 .5", "M21 7.6A3.6 3.6 0 0 1 16.4 3a3.6 3.6 0 1 0 4.6 4.6z"],   // status "Ute": a walker under a moon (not a beer mug)
     "pin-check": ["M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z", "M9 9.6l2.1 2.1 4-4"],   // checked in here (door = out only)
-    "route-home": ["C5 19 1.8", "C9 18.6 .9", "C12.4 17 .9", "C14.6 14.4 .9", "C16.6 12.2 .9", "M14 8l4-3.5L22 8", "M15.3 7v4h5.4V7"],   // "Följ mig hem": a dotted path to a small house
+    "route-home": ["C4.5 19.5 2", "C9 19 1.1", "C12.6 17 1.1", "C14.6 14 1.1", "M12.5 8.5L17 4l4.5 4.5", "M14 7.2V12h6V7.2"],   // "Följ mig hem": a dotted path to a small house
     "candle": ["r 9.5 10.5 5 10.5 1", "M12 3c1.6 1.9 2 3.1 2 4a2 2 0 0 1-4 0c0-.9.4-2.1 2-4z", "M7 21h10"],   // Lucia (holiday badge, replaces an emoji)
     // ---- talk / media ----
     "chat": ["M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"],
@@ -151,20 +151,46 @@
     lager: "k-lager", pilsner: "k-pilsner", ipa: "k-ipa", apa: "k-apa", stout: "k-stout", vete: "k-vete", ale: "k-ale", sour: "k-sour", alkfri: "k-alkfri", annan: "k-annan", beer: "beer" };
   // Emoji that the older code puts in front of UI labels → our icon (UI chrome only; chat text and fun copy keep emoji).
   var EMOJI = {
-    "🍺": "beer", "🍻": "cheers", "🥃": "drink", "🍷": "drink", "🥂": "cheers", "🍹": "drink", "🍸": "drink", "🍾": "drink",
+    "🍺": "beer", "🍻": "cheers", "🥃": "k-whisky", "🍷": "k-vin", "🥂": "cheers", "🍹": "k-grogg", "🍸": "k-drink", "🍾": "k-bubbel",
     "👥": "users", "👤": "user", "🫂": "users", "🤝": "user-plus", "➕": "plus", "＋": "plus", "👋": "hand",
     "⚙️": "gear", "⚙": "gear", "🔔": "bell", "🔕": "bell-off", "📣": "megaphone", "📢": "megaphone", "📨": "mail", "✉️": "mail", "📧": "mail", "📬": "inbox", "📥": "inbox", "📪": "inbox", "📭": "inbox",
     "💬": "chat", "🗨️": "chat", "📸": "camera", "📷": "camera", "🖼️": "image", "🎙️": "mic", "🎙": "mic", "🚌": "bus", "🔊": "speaker", "🔈": "speaker", "📳": "vibrate", "📲": "phone", "📱": "phone",
-    "🏆": "trophy", "🎖️": "medal", "🎖": "medal", "🏅": "medal", "🥇": "medal", "⭐": "star", "🌟": "star", "👑": "crown", "🧢": "cap", "🎉": "sparkle", "✨": "sparkle", "🎁": "sparkle",
-    "🎲": "game", "🃏": "game", "🎮": "game", "🎟️": "ticket", "🎫": "ticket", "📅": "calendar", "🗓️": "calendar", "📆": "calendar", "📺": "tv", "⚽": "tv", "🏒": "tv",
-    "🗺️": "map", "🗺": "map", "📍": "pin", "📌": "pin", "🧭": "compass", "🌍": "globe", "🌎": "globe", "🌐": "globe", "🚕": "taxi", "🚖": "taxi", "🚗": "taxi", "🏃": "walk", "🚶": "walk", "🚪": "door",
-    "🔥": "fire", "👻": "history", "⏰": "clock", "🕐": "clock", "⏱️": "clock", "🌙": "moon", "🌜": "moon", "☀️": "sun", "🌞": "sun",
+    "🏆": "trophy", "🎖️": "medal", "🎖": "medal", "🏅": "medal", "🥇": "medal", "⭐": "star", "🌟": "star", "👑": "crown", "🧢": "cap", "🎉": "party", "✨": "sparkle", "🎁": "gift",
+    "🎲": "game", "🃏": "cards", "🎮": "game", "🎟️": "ticket", "🎫": "ticket", "📅": "calendar", "🗓️": "calendar", "📆": "calendar", "📺": "tv", "⚽": "ball", "🏒": "tv",
+    "🗺️": "map", "🗺": "map", "📍": "pin", "📌": "pin", "🧭": "compass", "🌍": "globe", "🌎": "globe", "🌐": "globe", "🚕": "taxi", "🚖": "taxi", "🚗": "car", "🏃": "walk", "🚶": "walk", "🚪": "door",
+    "🔥": "fire", "👻": "ghost", "⏰": "clock", "🕐": "clock", "⏱️": "clock", "🌙": "moon", "🌜": "moon", "☀️": "sun", "🌞": "sun",
     "🍽️": "food", "🍴": "food", "🌭": "food", "🍕": "food", "🌯": "food", "💰": "tag", "🏷️": "tag", "💸": "coins", "💵": "coins", "🧾": "receipt", "🛂": "passport", "📖": "passport",
     "🛡️": "shield", "🛡": "shield", "🔒": "lock", "🔐": "lock", "🔑": "key", "📜": "rules", "📃": "rules", "📄": "rules", "🚫": "block", "⛔": "block", "🚩": "flag", "🗑️": "trash", "🗑": "trash", "🆘": "sos", "❤️": "heart",
     "🏠": "home", "🏡": "home", "⬇️": "download", "📤": "share", "🔗": "link", "📋": "copy", "🔍": "search", "🔎": "search", "ℹ️": "info", "❓": "help", "💡": "bulb", "🐞": "bug", "🐛": "bug",
     "🔄": "refresh", "🔁": "refresh", "✅": "check", "✔️": "check", "❌": "x", "✕": "x", "⇆": "swap", "🏰": "crown", "🏘️": "home", "⬆️": "chev-up",
     "👍": "thumb-up", "👎": "thumb-down", "🪖": "medal", "🎗️": "medal", "🎗": "medal", "🕑": "clock", "🕒": "clock", "🕓": "clock", "🕔": "clock", "🕕": "clock", "🕖": "clock", "🕗": "clock", "🕘": "clock", "🕙": "clock", "🕚": "clock", "🕛": "clock", "⏲️": "clock"   // ds50
   };
+  // sweepD T-50 (review13 IC-07): this is the ONE emoji → icon map. pnicons-more.js and the four side maps in pnds.js / pnui.js
+  // are merged here (tests/unit/sweepd-icons.test.mjs fails on a new side map). Keys added after 13 Dec are code points
+  // (the quality gate counts emoji literals per file). "-" = no icon: the emoji is dropped in UI chrome (the word says it).
+  // Conflicts decided 13 Dec: 🚑 = check-on (was sos: SOS is only 🆘), 🚗 = car (was taxi), 🎤 = mic, 🥳 = party, 📡 = locate.
+  var MORE = "26A0 warn,1F6A8 siren,1F6D1 stop,23F3 hourglass,231B hourglass,21A9 undo,1F4BE save,1F51E age18,1F4F6 signal,1F507 speaker-off," +
+    "1F575 spy,1F973 party,1F38A party,1F915 bandage,1FA79 bandage,1F3A8 palette,1F5F3 vote,1F4F0 news,1F4FB radio,2696 scales,1F69A truck," +
+    "1F305 sunrise,1F307 sunrise,2601 cloud,1F325 cloud,26C5 cloud,1F324 cloud,1F326 cloud,1F327 cloud,1F32B cloud," +
+    "1F3B5 music,1F3B6 music,1F3B8 music,1F3BA music,1F941 music,1F3BB music,1F3C0 ball," +
+    "2694 swords,270F edit,1F39E film,26A1 flash,23F8 pause,2716 x,1F49A heart,1F49B heart,1F499 heart,1F496 heart," +
+    "1F914 help,1F937 help,1F6CB home,1F4A7 drink,2615 drink,1F3AF locate,1F4E1 locate,1F9EA sparkle,1FAA9 sparkle,1F680 sparkle," +
+    "1F519 chev-left,1F449 chev-right,23E9 chev-right,25B6 play,1F64B hand,1FAE1 hand,270B hand,1F446 hand,1F64C hand,1F3C1 flag," +
+    "1F3A4 mic,1F4DE phone,260E phone,23F9 x,1F691 check-on,1F5A8 qr,1F5E3 megaphone,1F354 food,1F35F food,1F959 food,1F35C food," +
+    "1F363 food,1F957 food,1F9C1 food,1F366 food,1F4CA clock,1F4C8 clock,1F9D1-200D-1F3A8 user,1F60E user,1F4FC history,1F3DF trophy," +
+    "1F440 eye,1F506 sun,1F4A4 moon,1F5C4 inbox,1F3D9 map,2197 link,2194 swap,2713 check,1F382 -,1F4CF -,1F97E -,1F607 -,1F7E8 -";
+  // status dots (not icons): the emoji becomes a .pn-dot of this kind
+  var DOT = {};
+  function cp(h) { return h.split("-").map(function (x) { return String.fromCodePoint(parseInt(x, 16)); }).join(""); }
+  "1F7E2 on,1F534 red,1F7E1 amber,26AA off,26AB off".split(",").forEach(function (x) { var a = x.split(" "); DOT[cp(a[0])] = a[1]; });
+  MORE.split(",").forEach(function (x) { var a = x.split(" "); EMOJI[cp(a[0])] = a[1] === "-" ? "" : a[1]; });
+  // every key with AND without the variation selector U+FE0F
+  Object.keys(EMOJI).forEach(function (k) {
+    var b = k.replace(/\uFE0F/g, ""), v = EMOJI[k];
+    if (!(b in EMOJI)) EMOJI[b] = v;
+    if (b.indexOf("\u200D") < 0 && !((b + "\uFE0F") in EMOJI)) EMOJI[b + "\uFE0F"] = v;
+  });
+  function emojiIcon(e) { var k = String(e || "").replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ""); return k in EMOJI ? EMOJI[k] : null; }
   function part(p) {
     var a = p.split(" ");
     switch (p.charAt(0)) {
@@ -185,5 +211,5 @@
       '><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
   }
   function kind(k, cls, label) { return svg(KIND[k] || KIND.annat, cls, label); }
-  window.PNI = { kind: kind, KIND: KIND, svg: svg, has: function (n) { return !!I[n]; }, names: function () { return Object.keys(I); }, EMOJI: EMOJI, _I: I };
+  window.PNI = { kind: kind, KIND: KIND, svg: svg, has: function (n) { return !!I[n]; }, names: function () { return Object.keys(I); }, EMOJI: EMOJI, DOT: DOT, emoji: emojiIcon, _I: I };
 })();

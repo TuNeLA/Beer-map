@@ -136,6 +136,9 @@
       b("M10 21.5V16.8A2 2 0 0 1 14 16.8V21.5Z")],
     helmet: [f("M3 15.4A9 9 0 0 1 21 15.4Z"), f(R(1.5, 15, 21, 3.4, 1.7)), b(R(5.5, 11.4, 13, 1.6, 0.8))],
     door: [f(R(6, 2.5, 12, 18.5, 1.6)), b(C(14.6, 12.4, 1.5)), f(R(3.5, 20, 17, 2.2, 1.1))],
+    // sweepD IC-08: "checked in here" = a pin with a check (the door meant in AND out); twin of PNI line "pin-check"
+    pincheck: [f("M12 2A7.6 7.6 0 0 1 19.6 9.6C19.6 14.6 12 22 12 22C12 22 4.4 14.6 4.4 9.6A7.6 7.6 0 0 1 12 2Z"),
+      b(P([[7.9, 9.7], [9.6, 8], [11.1, 9.5], [14.5, 6.1], [16.2, 7.8], [11.1, 12.9]]))],
     calendar: [f(R(3, 5, 18, 16.5, 2.6)), b(R(5.2, 10.2, 13.6, 9.1, 1)), f(R(6.8, 2.5, 2.4, 5, 1.2)), f(R(14.8, 2.5, 2.4, 5, 1.2)),
       f(R(7, 12.2, 3.6, 3.2, 0.6)), f(R(13.4, 12.2, 3.6, 3.2, 0.6))],
     tumbler: [f("M4.5 4.5H19.5L17.8 19.8A1.8 1.8 0 0 1 16 21.4H8A1.8 1.8 0 0 1 6.2 19.8Z"), b(R(6.4, 6.4, 11.2, 4.2, 0.6))],
@@ -408,7 +411,7 @@
       if (king) crown(ops, 0, -r + 2, 12);
       var bd = S.dotBadge;   // map B9 (was 10 on the 18 px dot)
       if (s.p && s.p.f) badge(ops, bo, bo, bd, K.green, "person", K.greenInk);
-      if (lit) badge(ops, -bo, bo, bd, K.ink, "door", K.green);
+      if (lit) badge(ops, -bo, bo, bd, K.ink, "pincheck", K.green);
       if (extra.stammis) badge(ops, -bo, bo, bd, K.foam, "house", K.ink, { ring: K.amber });
       return { ops: ops, parts: parts };
     }
@@ -424,7 +427,7 @@
     if (s.rl) chip(ops, parts, ".cm-rally", r + 4, s.p ? 6 : 0, "helmet", s.rl[0], s.rl[1] ? K.green : "#FF8A1F", { gcol: s.rl[1] ? K.green : "#FFB36B" });
     var cf = s.cf || (s.fl ? (s.fl[1] ? 2 : 1) : 0);
     if (cf) chip(ops, parts, ".cm-flag", r - 2, r + 2, "castle", null, cf === 2 ? K.green : K.amber, { gcol: cf === 2 ? K.green : K.amberHi });
-    if (s.ci) chip(ops, parts, ".cm-ci", 0, 0, "door", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
+    if (s.ci) chip(ops, parts, ".cm-ci", 0, 0, "pincheck", s.ci, "rgba(61,220,132,0.9)", { right: -r - 4, gcol: K.green });
     if (s.tg && hi) {
       var tW = Math.ceil(tw(s.tg, 10, 700)) + 10, tx = Math.round(-tW / 2), ty = Math.round(r + 3);
       rrect(ops, tx - 1, ty - 1, tW + 2, S.tagH + 2, S.tagR + 1, { fill: K.edge, sh: true });
@@ -548,7 +551,7 @@
     return { ops: ops };
   }
   function strangerOps(n, o) { var ops = []; pill(ops, null, 0, -S.pillH / 2, { n: String(n), l: (o && o.lvl) || 0, a: o && o.approx }, null); return { ops: ops }; }
-  var WHY = { run: ["chevrons", K.amber], rally: ["helmet", K.amber], checkin: ["door", K.green], friends: ["people", K.green], event: ["calendar", K.amber], sel: ["pin", K.amber] };
+  var WHY = { run: ["chevrons", K.amber], rally: ["helmet", K.amber], checkin: ["pincheck", K.green], friends: ["people", K.green], event: ["calendar", K.amber], sel: ["pin", K.amber] };
   function mypinOps(why, name) {   // 📍 Mina ställen: foam callout, reason disc, tail. Anchor = tail tip.
     var ops = [], wy = WHY[why] || WHY.sel, t = name || "", w0 = Math.min(110, Math.ceil(tw(t, 12, 700)));
     while (tw(t, 12, 700) > 110 && t.length > 3) t = t.slice(0, -2) + "…";
@@ -615,7 +618,7 @@
     else if (kind === "friend-l") badge(ops, 0, 0, 14, K.green, "person", K.greenInk);
     else if (kind === "stammis") badge(ops, 0, 0, 10, K.foam, "house", K.ink, { ring: K.amber });
     else if (kind === "stammis-l") badge(ops, 0, 0, 14, K.foam, "house", K.ink, { ring: K.amber });
-    else if (kind === "lit") badge(ops, 0, 0, 10, K.ink, "door", K.green);
+    else if (kind === "lit") badge(ops, 0, 0, 10, K.ink, "pincheck", K.green);
     else if (kind === "event") badge(ops, 0, 0, 16, K.ink, "calendar", K.foam);
     else if (kind === "queue") badge(ops, 0, 0, 14, K.ink, "hourglass", K.foam);
     else if (kind === "king") crown(ops, 0, 4, 12);

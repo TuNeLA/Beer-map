@@ -80,7 +80,7 @@
     var st = $("my-streak"), head = "";
     var hx = $("hud-x"), chips = LIVE ? mods("hudChipsHTML", { mine: mine, n: n }) : "";
     var ci = LIVE ? myCheckin() : null;
-    if (ci) chips += '<button type="button" class="hx-chip hx-ci" data-hx="checkin" aria-label="' + U.esc(t("ciChip", ci.name)) + '">🚪 ' + U.esc(ci.name) + "</button>";
+    if (ci) chips += '<button type="button" class="hx-chip hx-ci" data-hx="checkin" aria-label="' + U.esc(t("ciChip", ci.name)) + '">' + (window.PNI ? window.PNI.svg("pin-check", "pi-lead") : "") + U.esc(ci.name) + "</button>";   // sweepD IC-08: checked in = pin-check (the door meant in AND out)
     // Owner: "I came home and had no idea where to tap." A clear chip while your pin is on the map.
     if (LIVE && myBeer()) chips += '<button type="button" class="hx-chip hx-home" data-hx="home">🏠 ' + U.esc(t("stopHome")) + "</button>";
     if (n > 0) {
