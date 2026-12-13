@@ -29,9 +29,10 @@ test("A ship full of IPA (the owner's case): it IS the alcohol-free bottle and t
   assert.equal(r.af, 1);
   assert.equal(can.af, 0);
   assert.equal(can.abv, null);
-  const af = byId["7310402049013"];   // "A Ship Full of IPA Alcohol Free" (can) keeps its mark
-  assert.equal(af.af, 1);
-  assert.equal(af.style, "alkoholfri");
+  // sweepF (review13 T-65 / UX-18, 13 Dec): "A Ship Full of IPA Alcohol Free" (can) is the SAME alcohol-free beer: it is now an
+  // alias of the kept row, and the kept row's name says alcohol-free (was: two rows of one beer in the list)
+  assert.equal(beers.alias["7310402049013"], "7310401034799");
+  assert.equal(r.name, "A Ship Full of IPA Alcohol Free");
 });
 
 test("alcohol-free needs evidence and no contradiction", () => {

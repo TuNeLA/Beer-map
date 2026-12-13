@@ -374,7 +374,7 @@ const timer = (page) => page.evaluate(() => {
       await ctx.close();
     }
 
-    // ---------- N · Min kväll: "Ångra" on the newest beer row (the server's 2 minutes) ----------
+    // ---------- N · Min kväll: "Ångra" in the top "Senaste ölen" row (the server's 2 minutes; sweepF T-15) ----------
     if (PARTS.includes("night")) {
       const iso = (m) => new Date(Date.now() - m * 60e3).toISOString();
       const log = (kinds) => ({ v: 1, night: iso(0), evening: iso(0).slice(0, 10), tonight: true, source: "log", nights: [],
@@ -383,7 +383,7 @@ const timer = (page) => page.evaluate(() => {
       let items = ["beer", "beer", "beer"];
       ({ ctx, page, errs, calls } = await open(browser, { route: (page) => page.route(/rest\/v1\/rpc\/my_night_log\b/, (r) => J(r, log(items))) }));
       const rowState = () => page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .nl-it")], u = [...document.querySelectorAll("#sheet-body .nl-undo")]; const r = u[0] && u[0].getBoundingClientRect();
-        return { rows: rows.length, undo: u.length, inLast: !!(u[0] && rows[rows.length - 1].contains(u[0])), h: r ? r.height : 0, w: r ? r.width : 0, text: u[0] ? u[0].textContent : "", aria: u[0] ? u[0].getAttribute("aria-label") : "", right: r ? r.right <= innerWidth : false }; });
+        return { rows: rows.length, undo: u.length, inLast: !!(u[0] && rows[rows.length - 1].contains(u[0])), top: !!(u[0] && u[0].closest(".nl-last")), h: r ? r.height : 0, w: r ? r.width : 0, text: u[0] ? u[0].textContent : "", aria: u[0] ? u[0].getAttribute("aria-label") : "", right: r ? r.right <= innerWidth : false }; });
       const openLog = async (night) => { await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); }); await wait(page, 500);
         await page.evaluate((night) => window.NIGHTLOG.open(night), night);   // a new night key = a fresh read (the log is cached 30 s)
         await page.waitForFunction(() => document.querySelectorAll("#sheet-body .nl-it").length >= 2, null, { timeout: 8000 }).catch(() => {}); await wait(page, 300); };
@@ -402,7 +402,9 @@ const timer = (page) => page.evaluate(() => {
       items = ["beer", "beer", "beer"];
       await openLog("n3");
       s = await rowState();
-      ok("Min kväll: 'Ångra' on the newest beer row only, a 44 px target with an aria-label", s.undo === 1 && s.inLast && s.h >= 44 && s.w >= 44 && s.text === "Ångra" && s.aria === "Ångra senaste ölen" && s.right, s);
+      // sweepF T-15 (review13 UX-03, 13 Dec): the one "Ångra" moved from the newest timeline row to a "Senaste ölen HH:MM" row
+      // on TOP of Min kväll (people did not find it far down); still one button, 44 px, the same aria-label
+      ok("Min kväll: ONE 'Ångra' (in the top 'Senaste ölen' row), a 44 px target with an aria-label", s.undo === 1 && s.top && s.h >= 44 && s.w >= 44 && s.text === "Ångra" && s.aria === "Ångra senaste ölen" && s.right, s);
       items = ["beer", "beer"];
       await page.evaluate(() => document.querySelector("#sheet-body .nl-undo").click());
       await wait(page, 1500);

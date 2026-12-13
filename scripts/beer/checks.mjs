@@ -89,8 +89,17 @@ export function coreKey(s) {
   return [...new Set(w)].sort().join(" ");
 }
 export const nameKey = (s) => coreKey(s);
+// lane sweepF (review13 T-65 / UX-18): two ALCOHOL-FREE rows of one beer: "A ship full of IPA" (af) and "A Ship Full of IPA
+// Alcohol Free" (af) were two rows. Between two alcohol-free rows the alcohol-free words and a "0" / "0,0" do not tell beers
+// apart: afKey() leaves them out. Never used across the alcohol-free mark (an af row and a normal row stay apart).
+const AFWORDS = new Set(("alcohol alcoholfree alcoholic non nonalcoholic free alkoholfri alkoholfritt alkoholfrei alkoholiton alkoholton " +
+  "alkoholfrit alcoolfree sans alcool sin alcohol senza alcol zero cero af 0").split(" "));
+export function afKey(s) { return coreKey(s).split(" ").filter((w) => w && !AFWORDS.has(w)).join(" "); }
+// the name itself says alcohol-free (a word, not only a "0": "Uten IPA 6stk x 0,33" says nothing)
+export function afSays(s) { return coreKey(s).split(" ").some((w) => AFWORDS.has(w) && !/^\d+$/.test(w)); }
 export function sameBeer(a, b) {
-  const n = nameKey(a.name); if (!n || n !== nameKey(b.name)) return false;
+  const both = !!(a.af && b.af), key = both ? afKey : nameKey;
+  const n = key(a.name); if (!n || n !== key(b.name)) return false;
   if (a.af != null && b.af != null && !a.af !== !b.af) return false;
   if (fold(a.brewery) === fold(b.brewery)) return true;
   const words = " " + fold(a.name) + " " + fold(b.name) + " ";

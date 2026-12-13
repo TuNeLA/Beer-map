@@ -118,6 +118,10 @@
         setTimeout(function () { var x = row.querySelector(".on"); if (x && x.scrollIntoView) try { x.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {} }, 30);
       }
       var n = s.drinks | 0;
+      // review13 T-15 (UX-03): the undo for a mis-tap sits at the TOP while the server's window is open (2 min after the tap,
+      // the same rule as the ÖL! button and the driver sheet). Before: a small "Ångra" on the newest timeline row, far down.
+      var lastI = undoRowAt(d, items);
+      if (lastI >= 0) root.appendChild(undoRow(root, night, items[lastI]));
       root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "";
@@ -149,10 +153,6 @@
       if (items.length) {
         root.appendChild(el("h3", { class: "nl-h", text: L("Tidslinje", "Timeline") }));
         var ul = el("ul", { class: "nl-list" }), ghost = false;
-        // d-beer (I-114): the newest drink is my beer and the server's undo window (2 min, app-beer.js PN.beerUndo) is open →
-        // that row has "Ångra". (The ÖL! button itself is "Ångra" only for the first 10 s.)
-        var newest = -1; items.forEach(function (it, i) { if (it.kind !== "checkin" && (newest < 0 || Date.parse(it.at) >= Date.parse(items[newest].at))) newest = i; });
-        var BU = window.PN && window.PN.beerUndo, undoAt = d.tonight && newest >= 0 && items[newest].kind === "beer" && BU && BU.open && BU.open() ? newest : -1;
         items.forEach(function (it, i) {
           var place = it.bar || it.area || "";
           if (it.ghost) ghost = true;
@@ -163,7 +163,7 @@
             el("span", Object.assign({ class: "nl-e", "aria-hidden": "true" }, kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) })),
             el("span", { class: "nl-x" }, [el("b", { text: label + (it.ghost ? " 👻" : "") }),
               it.kind !== "checkin" && place ? el("small", { text: "📍 " + place }) : null]),
-            it.kind !== "checkin" ? (i === undoAt ? el("span", { class: "nl-n nl-n-u" }, ["#" + nth, undoBtn(root, night)]) : el("span", { class: "nl-n", text: "#" + nth })) : null
+            it.kind !== "checkin" ? el("span", { class: "nl-n", text: "#" + nth }) : null
           ]));
         });
         root.appendChild(ul);
@@ -175,13 +175,20 @@
   }
 
   // fixB P-17: water and soda tonight (extras.js post_soft → my_soft_tonight, migration 0538). Its own quiet line under the
-  // numbers, never inside "drycker" (they are not drinks). Information only. Old server (PGRST202) or 0 of both = no line.
+  // numbers, never inside "drycker" (they are not drinks). Information only. Old server (PGRST202) or 0 of all = no line.
+  // review13 T-41 (UX-17): the driver's LÄSK! taps (ride_lask, lask.js) count here too: my_soft_tonight.lask_drv (0545);
+  // a server without 0545 → the phone's own count of tonight (LASK.tonightN). An old server without 0538 → that count only.
   var softOff = false;
+  function drvLocal() { try { return window.LASK && window.LASK.tonightN ? window.LASK.tonightN() | 0 : 0; } catch (e) { return 0; } }
   function softLine(root, after) {
-    if (softOff || !A || !A.LIVE) return;
-    A.rpc("my_soft_tonight", {}).then(function (r) {
-      if (r.error) { if (missing(r.error)) softOff = true; return; }
-      var s = A.parseData(r.data) || {}, v = s.vatten | 0, l = s.lask | 0;
+    if (!A || !A.LIVE) return;
+    var q = softOff ? Promise.resolve({}) : A.rpc("my_soft_tonight", {}).then(function (r) {
+      if (r.error) { if (missing(r.error)) softOff = true; return softOff ? {} : null; }
+      return A.parseData(r.data) || {};
+    });
+    q.then(function (s) {
+      if (!s) return;
+      var v = s.vatten | 0, drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), l = (s.lask | 0) + drv;
       if ((!v && !l) || !document.body.contains(after)) return;
       var parts = [];
       if (v) parts.push(v + " " + L("vatten", "water"));
@@ -190,7 +197,27 @@
       after.parentNode.insertBefore(p, after.nextSibling);
     }, function () {});
   }
-  // "Ångra" on the newest beer row: the same undo as the ÖL! button (undo_beer). Done → the log is read again.
+  // T-15: the newest drink is my beer and the server's undo window (PN.beerUndo, app-beer.js) is open → its index, else -1.
+  function undoRowAt(d, items) {
+    var newest = -1;
+    items.forEach(function (it, i) { if (it.kind !== "checkin" && (newest < 0 || Date.parse(it.at) >= Date.parse(items[newest].at))) newest = i; });
+    var BU = window.PN && window.PN.beerUndo;
+    return d.tonight && newest >= 0 && items[newest].kind === "beer" && BU && BU.open && BU.open() ? newest : -1;
+  }
+  // "Senaste ölen 20:31 · Ångra": one row on top. It goes away by itself when the window closes (checked every 2 s).
+  function undoRow(root, night, it) {
+    var r = el("div", { class: "nl-last", role: "group", "aria-label": L("Senaste ölen", "Last beer") }, [
+      el("span", { class: "nl-last-t" }, [el("b", { text: L("Senaste ölen ", "Last beer ") + hm(it.at) }),
+        el("small", { text: L("Tryckte du fel? Ångra går de första 2 minuterna efter trycket.", "Wrong tap? Undo works for the first 2 minutes after the tap.") })]),
+      undoBtn(root, night)]);
+    var iv = setInterval(function () {
+      var BU = window.PN && window.PN.beerUndo;
+      if (!document.body.contains(r)) { clearInterval(iv); return; }
+      if (!(BU && BU.open && BU.open()) && !r.querySelector(".nl-undo[disabled]")) { clearInterval(iv); r.remove(); }
+    }, 2000);
+    return r;
+  }
+  // "Ångra": the same undo as the ÖL! button (undo_beer). Done → the log is read again.
   function undoBtn(root, night) {
     var P = window.PNI, b = el("button", { type: "button", class: "nl-undo", "aria-label": L("Ångra senaste ölen", "Undo the last beer") });
     b.innerHTML = (P && P.svg && (!P.has || P.has("undo")) ? P.svg("undo", "undo-ic") : "") + "<span>" + U.esc(L("Ångra", "Undo")) + "</span>";

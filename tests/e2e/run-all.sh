@@ -216,6 +216,7 @@ run fixB       $B fixB-pw.js       # lane fixB (polish sweep 24 Nov): P-01 no dr
 run beerlist   $B beerlist-pw.js   # lane beerlist (I-141): Öl tab = favourites (3 slots, "+ Lägg till" pick mode) + one sideways row per beer family (A1 cards: glow, family line, tags with words, one height); chips, search, camera, I-139 back + sideways place; "A ship full of IPA" says Alkoholfri 0,0 %; empty + error states
 run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A, A34 defaults): unique bar card band (9 themes, crest, seeded picture, Ölhall, chain/photo only with brand data), 56 px name bar, old parts kept, map tap closes, store, reduced, desktop
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
+run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
@@ -264,6 +265,7 @@ run ds-motion-wk $B ds-motion-pw.js wk
 run ds-layout-wk $B ds-layout-pw.js wk
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)
+run sweepf-wk  $B sweepF-pw.js wk  # lane sweepF: the same in WebKit (iPhone engine)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform
 run tickerfix2 $A tickerfix2-pw.js # lane tickerfix2 (owner 13 Nov): I-70 no '///' between ticker items, I-71 max one quiet/empty-map line per 30 min + fun lines + Systembolaget countdown, I-72 event lines only near the real position
 run evsearch   $B evsearch-pw.js   # lane evsearch: I-73 event search (town / name, Går from a result), I-74/I-76 På plats + Köp biljett in the TV match window, I-75a one row per game

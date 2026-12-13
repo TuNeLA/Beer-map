@@ -470,9 +470,11 @@
       b.classList.toggle("live", !!h);
       if (h) { sub.innerHTML = '<span class="sk-dot"></span>LIVE <b data-skcd="' + esc(String(Date.parse(h.ends_at))) + '">' + U.mmss(msLeft(h)) + "</b>" + (h.mine ? " ✓" : ""); startTick(); return; }
       if (!d) { sub.textContent = spick(g.id, T.tileIdle); return; }
+      // review13 T-02 / T-40 (UX-16): "0/4 ikväll" read like a drinking quota. The tile shows no counter: the last hour's
+      // time, else the idle line. The limit is said as a rule inside the sheet.
       var parts = [];
       if (d.hour) parts.push("📋 " + U.timeHM(d.hour.created_at));
-      parts.push((d.used | 0) + "/" + (d.max | 0 || 4) + L(" ikväll", " tonight"));
+      else parts.push(spick(g.id, T.tileIdle));
       if (d.random_on) parts.push("🎲");
       sub.textContent = parts.join(" · ");
     }
@@ -514,7 +516,7 @@
       var go = A.btn(label, "btn-block sk-start" + (used >= max || wait > 1000 ? "" : " ready"), function () { start(g, go, root); });
       go.disabled = used >= max || wait > 1000;
       root.appendChild(go);
-      root.appendChild(el("p", { class: "sk-help muted", text: used + "/" + max + L(" ikväll · max en per 30 min", " tonight · max one per 30 min") }));
+      root.appendChild(el("p", { class: "sk-help muted", text: L("Max " + max + " per kväll, en per 30 min.", "Max " + max + " a night, one per 30 min.") }));
     } else {
       root.appendChild(el("p", { class: "sk-help", text: spick(g.id, T.who) }));
     }

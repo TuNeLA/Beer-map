@@ -1,5 +1,5 @@
 // lane x8 (11 Nov 2026): weak-signal mode. ÖL! instant feedback + outbox (offline / slow 3G / lost answer), stale caption
-// "Senast uppdaterad HH:MM" + poll back-off, no double log after a reload, LÄSK! and spökläge rules.
+// "Data från HH:MM · uppdaterar…" (was "Senast uppdaterad", sweepF T-40) + poll back-off, no double log after a reload, LÄSK! and spökläge rules.
 // usage: node x8-pw.js <port> [part,part…]   parts: offline, slow, neterr, reload, reload2, stale, cold, lask, ghost, pace, limits, shots
 // Mocked Supabase (ds-helpers). This test answers poll_v2 (the new path) and post_beer_v2 itself, with the server's
 // 10-min cooldown, so a re-sent beer is answered like the real server would.
@@ -184,11 +184,12 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     await wait(page, 500);
     const goodAt = await page.evaluate(() => Date.now());
     srv.pollDown = true; const n0 = srv.polls, t0 = Date.now();
-    await page.evaluate(() => window.PNDS._A().refresh());
+    // sweepF T-40 (13 Dec): the line waits until the data is 2 min old (a short blip says nothing); X8._staleAfter = 0 = at once
+    await page.evaluate(() => { window.X8._staleAfter = 0; window.PNDS._A().refresh(); });
     for (let i = 0; i < 60 && !(await cap(page)).on; i++) await wait(page, 250);
     const c = await cap(page);
-    ok(c.on && /Senast uppdaterad \d\d:\d\d/.test(c.txt) && (c.txt.indexOf(hhmm(goodAt)) >= 0 || c.txt.indexOf(hhmm(goodAt - 60e3)) >= 0) && !c.red && (await redToasts(page)) === 0,
-      "stale: polls fail → 'Senast uppdaterad HH:MM' (last good poll), no red error", { c, red: await redToasts(page) });
+    ok(c.on && /Data från \d\d:\d\d · uppdaterar…/.test(c.txt) && (c.txt.indexOf(hhmm(goodAt)) >= 0 || c.txt.indexOf(hhmm(goodAt - 60e3)) >= 0) && !c.red && (await redToasts(page)) === 0,
+      "stale: polls fail → 'Data från HH:MM · uppdaterar…' (last good poll; sweepF T-40 words), no red error", { c, red: await redToasts(page) });
     ok(c.below && c.inside, "stale: the caption sits under the HUD row, inside the screen", c);
     ok((await page.evaluate(() => window.PNDS._A().beers().length)) === 8 && (await page.evaluate(() => document.querySelectorAll(".pill").length)) > 0, "stale: the last pins stay on the map");
     await shot(page, "stale-390");
@@ -210,7 +211,7 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     await page.reload(); await wait(page, 7000);
     const s = await page.evaluate(() => ({ pins: window.PNDS._A().beers().length, pills: document.querySelectorAll(".pill").length, red: document.querySelectorAll("#toasts .toast.err").length }));
     const c = await cap(page);
-    ok(has && s.pins === 8 && s.pills > 0 && c.on && /Senast uppdaterad/.test(c.txt) && s.red === 0, "cold start offline: the last map (pins) + 'Senast uppdaterad', no red error", { has, s, c });
+    ok(has && s.pins === 8 && s.pills > 0 && c.on && /Data från/.test(c.txt) && s.red === 0, "cold start offline: the last map (pins) + 'Data från …', no red error", { has, s, c });
     await shot(page, "cold-offline-390");
     srv.down = false; await page.evaluate(() => window.dispatchEvent(new Event("online"))); await wait(page, 4000);
     ok(!(await cap(page)).on && srv.pollOk >= 2, "cold start: net back → a good poll, caption gone", { pollOk: srv.pollOk });
