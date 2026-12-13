@@ -943,6 +943,20 @@
     var x = parts[String(id)], b = x && x.im && x.im.parts.filter(function (q) { return q.sel === ".bar-ico"; })[0];
     return (b ? (b.bb[2] - b.bb[0]) / 2 : 14) * (x && x.sz || 1) * zk(map.getZoom());   // map M2
   }
+  function strictHit(m, p, z, pop) {   // relfix: tap rules 1-2 + the 44 px areas (not with a pop-up open); onPreclick + tapThrough. p = GL px
+    var hit = null, how = "", g44 = null, B = TAP_NEAR + 6, near = {}; var lays = [L_FULL].concat(z >= DOT_Z || cl.on ? (cl.on ? [L_DOT, L_DOTE, L_CDOT, L_CDOTE, L_CDOTF] : [L_DOT, L_DOTE]) : []).filter(function (l) { return m.getLayer(l); });   // near: bar id -> { f, d (px from its icon centre), r (disc radius) }; a full pill beats its own dot
+    m.queryRenderedFeatures([[p.x - B, p.y - B], [p.x + B, p.y + B]], { layers: lays }).forEach(function (f) {
+      if (f.layer.id !== L_FULL && z < DOT_Z && f.source !== SRC_CL) return; var id = String(f.properties.id); if (!byId[id]) return;   // hidden by the zoom rule
+      var q = m.project(f.geometry.coordinates), d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)), o = near[id];
+      if (!o || (f.layer.id === L_FULL && o.f.layer.id !== L_FULL)) near[id] = { f: f, d: d, r: icoR(id) };
+    });
+    var list = Object.keys(near).map(function (k) { return near[k]; }).sort(function (a, b) { return a.d - b.d; }), onDisc = list.filter(function (o) { return o.d <= o.r + TAP_DISC; })[0];
+    if (onDisc) { hit = onDisc.f; how = "disc"; } if (!hit) list.forEach(function (o) {   // 2: a full pill's count badge / chip
+      var pi0 = o.f.layer.id === L_FULL && parts[String(o.f.properties.id)]; if (!pi0) return;
+      var k0 = pi0.sz * zk(z), bp0 = m.project(o.f.geometry.coordinates), dx0 = (p.x - bp0.x) / k0, dy0 = (p.y - bp0.y) / k0;   // map M2
+      if (!pi0.im.parts.some(function (x) { return x.sel !== ".bar-ico" && dx0 >= x.bb[0] - 2 && dx0 <= x.bb[2] + 2 && dy0 >= x.bb[1] - 2 && dy0 <= x.bb[3] + 2; })) return;
+      if (!hit || o.f.properties.sk > hit.properties.sk) { hit = o.f; how = "part"; }
+    }); g44 = !hit && !pop && window.PN && PN.glhit ? PN.glhit.bar(m, p, list, function (i) { return parts[i]; }, zk(z), L_FULL, L_PLACE) : null; if (g44) { hit = g44.f; how = "44"; } return { list: list, hit: hit, how: how, g44: g44 }; }   // mapfix5 B9: the 44 px hit areas (js/glhit.js; not while a pop-up is open: that tap only closes, I-110)
   function onPreclick(e) {
     if (!on || synth || !gm || !layersReady || !e || !e.latlng) return;
     var m = gm, z = map.getZoom();
@@ -953,7 +967,7 @@
     var pop = e._pnPop !== undefined ? e._pnPop : (map._popup && map._popup._map ? map._popup : null);
     var popKey = pop && pop._source && pop._source.options ? String(pop._source.options.olnuKey || "") : "", popId = /^[hp]./.test(popKey) ? popKey.slice(1) : null;
     try {
-      var p = m.project([e.latlng.lng, e.latlng.lat]), hit = null, how = "", B = TAP_NEAR + 6;
+      var p = m.project([e.latlng.lng, e.latlng.lat]), hit = null, how = "", sh, list, g44;
       // maplight: a tap on a town-crowd lantern = zoom in to where its bars stand apart (never while a pop-up is open: that tap only closes)
       if (!pop && m.getLayer(L_CROWD)) {
         var cf = null, cd = 1e9;
@@ -967,24 +981,7 @@
           return;
         }
       }
-      var lays = [L_FULL].concat(z >= DOT_Z || cl.on ? (cl.on ? [L_DOT, L_DOTE, L_CDOT, L_CDOTE, L_CDOTF] : [L_DOT, L_DOTE]) : []).filter(function (l) { return m.getLayer(l); });
-      var near = {};   // bar id -> { f, d (px from its icon centre), r (disc radius) }; the full pill feature wins over its own dot
-      m.queryRenderedFeatures([[p.x - B, p.y - B], [p.x + B, p.y + B]], { layers: lays }).forEach(function (f) {
-        if (f.layer.id !== L_FULL && z < DOT_Z && f.source !== SRC_CL) return;   // hidden by the zoom rule
-        var id = String(f.properties.id); if (!byId[id]) return;
-        var q = m.project(f.geometry.coordinates), d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)), o = near[id];
-        if (!o || (f.layer.id === L_FULL && o.f.layer.id !== L_FULL)) near[id] = { f: f, d: d, r: icoR(id) };
-      });
-      var list = Object.keys(near).map(function (k) { return near[k]; }).sort(function (a, b) { return a.d - b.d; });
-      var onDisc = list.filter(function (o) { return o.d <= o.r + TAP_DISC; })[0];
-      if (onDisc) { hit = onDisc.f; how = "disc"; }
-      if (!hit) list.forEach(function (o) {   // 2: a full pill's count badge / chip
-        if (o.f.layer.id !== L_FULL) return;
-        var pi0 = parts[String(o.f.properties.id)]; if (!pi0) return;
-        var k0 = pi0.sz * zk(z), bp0 = m.project(o.f.geometry.coordinates), dx0 = (p.x - bp0.x) / k0, dy0 = (p.y - bp0.y) / k0;   // map M2
-        if (!pi0.im.parts.some(function (x) { return x.sel !== ".bar-ico" && dx0 >= x.bb[0] - 2 && dx0 <= x.bb[2] + 2 && dy0 >= x.bb[1] - 2 && dy0 <= x.bb[3] + 2; })) return;
-        if (!hit || o.f.properties.sk > hit.properties.sk) { hit = o.f; how = "part"; }
-      }); var g44 = !hit && !pop && window.PN && PN.glhit ? PN.glhit.bar(m, p, list, function (i) { return parts[i]; }, zk(z), L_FULL, L_PLACE) : null; if (g44) { hit = g44.f; how = "44"; }   // mapfix5 B9: the 44 px hit areas (js/glhit.js; not while a pop-up is open: that tap only closes, I-110)
+      sh = strictHit(m, p, z, pop); list = sh.list; g44 = sh.g44; hit = sh.hit; how = sh.how;   // rules 1-2 + the 44 px areas (relfix: shared with tapThrough)
       var own = !!(pop && hit && String(hit.properties.id) === popId);   // mapfix I-110: the open bar itself = close only
       if (own) hit = null;
       if (!pop && !hit && cl.on && clTap(m, p, e)) return;   // ds30 (!pop: the loose rules 3-5 are off while a pop-up is open)
@@ -1182,6 +1179,9 @@
       var z = map.getZoom(); if (!x.t && (x.pin ? z < DOT_Z : !clShown(id))) return false;
       var p = map.latLngToContainerPoint(x.ll), s = map.getSize(); return p.x >= -20 && p.y >= -20 && p.x <= s.x + 20 && p.y <= s.y + 20;
     },
+    // relfix (CI B8 red, 13 Dec): a card over the map (caption, js/delight.js) took the tap of the bar icon UNDER it (DESIGN rule 9: 44 px). Now the bar gets it when the finger is on its disc / part / 44 px area (exact rules only). true = a bar took it
+    tapThrough: function (oe) { try { var c = gm.getCanvas().getBoundingClientRect(), p = { x: oe.clientX - c.left, y: oe.clientY - c.top }; if (!on || !layersReady || !oe.detail || (map._popup && map._popup._map) || p.x < 0 || p.y < 0 || p.x > c.width || p.y > c.height || !strictHit(gm, p, map.getZoom(), null).hit) return false;   // detail 0 = keyboard
+      map._click(map._mouseEvent("click", oe)); return !!oe._olnuGl; } catch (e) { return false; } },   // the same router as a map tap: onPreclick picks the same bar
     // mbx: open a bar's sheet the way a tap on it does (mypins / barlit used to click the DOM marker, which is virtual now)
     _pkSync: function () { pkSig = "-"; pkSync(); return stats.pickups || 0; },
     open: function (id, sel) {
