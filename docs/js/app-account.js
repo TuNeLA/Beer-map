@@ -585,6 +585,12 @@
       root.hidden = false;
     });
   }
+  // sweepB T-04 / DR-11 (review 13 Dec): the legal line under the age question = 2 short lines; the full text stays behind
+  // the Integritet link (stepPriv). It keeps the start state (friends + groups, area) and the opt-in of usage data.
+  function introPrivShort() {
+    return I18N.L("Ingen reklam. Ett nytt konto syns bara för vänner och gänget, som ett område. Hur du använder appen sparar vi bara om du säger ja.",
+      "No ads. A new account is seen only by friends and your groups, as an area. How you use the app is kept only if you say yes.");
+  }
   function showIntro(again) {
     return new Promise(function (resolve) {
       var root = $("intro"), body = $("intro-body");
@@ -613,7 +619,7 @@
         if (ageOk()) { cb.checked = true; go.disabled = false; }   // fixJ T-03: 18+ already answered (join card) → no 2nd year question
         else body.appendChild(window.SAFETY && window.SAFETY.ageWidget ? window.SAFETY.ageWidget(cb) : el("label", { class: "age-row", for: "age-cb" }, [cb, el("span", { text: t("age18") })]));   // SAFE 🔞
         body.appendChild(go);
-        body.appendChild(el("p", { class: "intro-priv", text: t("introPrivacy") }));
+        body.appendChild(el("p", { class: "intro-priv", text: introPrivShort() }));   // sweepB T-04: 2 lines + the Integritet link (was 6–7 lines)
         if (window.PRIVACY) body.appendChild(el("button", { type: "button", class: "intro-privlink", text: t("privBtn"), onclick: stepPriv }));
         if (!again && window.ACCOUNT) window.ACCOUNT.entry(body, "intro");   // 🔐 account.js
       }
@@ -643,4 +649,27 @@
       root.hidden = false;
     });
   }
+  /* sweepB T-04 / DR-11 (review 13 Dec, SAFETY): no people data on screen before 18+ is confirmed. Before, the live map, its
+     pins and the ticker with real names ran behind the dimmed age card. Now html.pn-age-wait hides the map content, the ticker,
+     the KAOS line, the call-out and the HUD chips until olnu.age18 = "1" (any path: intro, age card, invite card, flytt).
+     The map background (navy) stays, so the start does not flash. app-ticker.js also builds no ticker line while it is on. */
+  function ageWall() {   // at load U is not linked yet: read the key directly
+    var ok = false; try { ok = localStorage.getItem(AGE_KEY) === "1" || localStorage.getItem(AGE_KEY) === '"1"'; } catch (e) { ok = true; }
+    var on = !ok, R = document.documentElement;
+    if (R.classList.contains("pn-age-wait") !== on) R.classList.toggle("pn-age-wait", on);
+    return on;
+  }
+  (function () {
+    try {
+      var css = document.createElement("style"); css.id = "pn-age-wall-css";
+      css.textContent = "html.pn-age-wait #map>*,html.pn-age-wait .ticker,html.pn-age-wait #chaos,html.pn-age-wait #rally," +
+        "html.pn-age-wait .hud-left,html.pn-age-wait .pn-rail,html.pn-age-wait #live-count,html.pn-age-wait #dl-cap{visibility:hidden !important}";
+      document.head.appendChild(css);
+    } catch (e) {}
+    if (!ageWall()) return;
+    // the answer can come from several modules (intro, join card, flytt import): check once a second while the wall is up
+    var iv = setInterval(function () { if (!ageWall()) clearInterval(iv); }, 1000);
+    var root = document.getElementById("intro");
+    if (root && window.MutationObserver) new MutationObserver(ageWall).observe(root, { attributes: true, attributeFilter: ["hidden"] });
+  })();
 })();

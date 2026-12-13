@@ -34,7 +34,7 @@ async function read(t, ll, acc, advMin, dm = [0, 0]) {
   await t.page.evaluate((m) => window.AUTOCI._skew(m * 60e3), advMin);
   await t.ctx.setGeolocation({ latitude: ll[0] + dm[0] / 111320, longitude: ll[1] + dm[1] / 55600, accuracy: acc });
   await wait(t.page, 500);
-  await t.page.evaluate(() => window.AUTOCI._tick());
+  await t.page.evaluate(() => { if (window.PN && PN.popq) { PN.popq._reset(); PN.popq._idle(60000); } window.AUTOCI._tick(); });   // sweepB: PN.popq (10 s start, idle, 2-min budget) is tested in sweepB-pw.js; here only the autoci logic
   await wait(t.page, 2200);
 }
 const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).join(" | "));
@@ -165,7 +165,7 @@ const shot = (page, n) => page.screenshot({ path: SP + "ac-shots/ac-" + n + ".pn
     ok(await t.page.evaluate(() => !window.AUTOCI.state().watching), "hidden: sampling stopped");
     const r0 = await t.page.evaluate(() => window.AUTOCI.state().readings), g0 = await t.page.evaluate(() => window.__gc);
     await t.page.evaluate(() => window.AUTOCI._skew(6 * 60e3));
-    await t.page.evaluate(() => window.AUTOCI._tick()); await wait(t.page, 800);
+    await t.page.evaluate(() => { if (window.PN && PN.popq) { PN.popq._reset(); PN.popq._idle(60000); } window.AUTOCI._tick(); });   // sweepB: PN.popq (10 s start, idle, 2-min budget) is tested in sweepB-pw.js; here only the autoci logic await wait(t.page, 800);
     ok(await t.page.evaluate(([r0, g0]) => window.AUTOCI.state().readings === r0 && window.__gc === g0, [r0, g0]), "hidden: no GPS call, no readings");
     await t.page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => false }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
     await wait(t.page, 2000);

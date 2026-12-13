@@ -125,7 +125,10 @@
   document.addEventListener("olnu:lazy", function () { PN.s.newsDirty = true; });
   // dialekt (phase 2): a new region pack / Dialekt Auto<->Av: rebuild the queued headlines with the new lines
   window.addEventListener("dialekt:change", function () { PN.s.tickerKey = ""; PN.s.newsDirty = true; try { renderTicker(); } catch (e) {} });
+  // sweepB T-04 (SAFETY): before 18+ is confirmed (html.pn-age-wait, app-account.js) no line with people is built or shown
+  function ageWait() { return document.documentElement.classList.contains("pn-age-wait"); }
   function renderTicker() {
+    if (ageWait()) { PN.s.newsDirty = true; return; }
     if (LIVE && !PN.s.firstLoadDone && !PN.s.x8Snapped) { PN.s.newsDirty = true; return; }   // perf T-08: no "sover" lines before the first load
     if (!PN.s.newsDirty && PN.s.tickerKey) return;
     PN.s.newsDirty = false;
@@ -150,8 +153,43 @@
       frag.appendChild(el("span", { class: "tk-kick", text: t("newsKick") }));
     } else if (!(track.lastElementChild && track.lastElementChild.classList.contains("tk-sep"))) { var sp = el("span", { class: "tk-sep" }); sp.setAttribute("aria-hidden", "true"); frag.appendChild(sp); }   // tickerfix 3: never two in a row · tickerfix2 I-70: an empty spacer, no "///" (the green dot marks a new item)
     var x = nextItem();
-    frag.appendChild(el("span", { class: "tk-item" + (x.cls ? " " + x.cls : ""), text: x.text }));
+    frag.appendChild(tkItem(x, "tk-item" + (x.cls ? " " + x.cls : "")));
     track.appendChild(frag);
+  }
+  /* sweepB T-50 (review 13 Dec, DR-17 / IC-07): a headline began with a random OS emoji (🚑 📺 🌭 🍺 🫡 🚁). Now ONE drawn
+     icon per TYPE of line (PNI, same look on every phone): safety (care, SOS) = heart · people (friends, me, groups,
+     check-ins) = users / user · bar = pin · town and everything else = map. The emoji at the start of the text is cut;
+     the text itself (x.text) is not changed, so the filters and tests that read it see the same words. */
+  var TK_EMOJI_RX = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u200D\uFE0F\u20E3\u{1F3FB}-\u{1F3FF}])+\s*/u;
+  var TK_SAFE_RX = /^(?:\u{1F691}|\u{1F681}|\u{1F49A}|\u{1FAC2}|\u{1F198})/u;   // 🚑 🚁 💚 🫂 🆘: the care lines (also from other modules)
+  function tkType(x) {
+    var k = String(x.k || ""), c = String(x.cls || ""), tx = String(x.text || "");
+    if (k === "med" || /\btk-med\b/.test(c) || TK_SAFE_RX.test(tx)) return "safe";
+    if (/^(bar|checkinCrowd|townBarRanking)/.test(k)) return "bar";
+    if (/\btk-me\b/.test(c) || /^me[A-Z]/.test(k)) return "me";
+    if (/\btk-friend\b/.test(c) || /^(group|friend|checkin|skal|sidetrack|fTitle|hot)/.test(k)) return "friend";
+    return "town";
+  }
+  var TK_ICON = { safe: "heart", me: "user", friend: "users", bar: "pin", town: "map" };
+  function tkItem(x, cls) {
+    var n = document.createElement("span"), ty = tkType(x), P = window.PNI, ic = TK_ICON[ty];
+    n.className = cls + " tk-ty-" + ty;
+    var tx = String(x.text || ""), cut = tx.replace(TK_EMOJI_RX, "");
+    if (P && P.has && P.has(ic)) {
+      var i = document.createElement("span"); i.className = "tk-ico"; i.setAttribute("aria-hidden", "true"); i.innerHTML = P.svg(ic);
+      n.appendChild(i); tx = cut || tx;
+    }
+    n.appendChild(document.createTextNode(tx));
+    if (x.title) n.title = x.title;
+    tkIcoCss();
+    return n;
+  }
+  function tkIcoCss() {
+    if (document.getElementById("tk-ico-css") || !document.head) return;
+    var st = document.createElement("style"); st.id = "tk-ico-css";
+    st.textContent = ".tk-item>.tk-ico{display:inline-flex;width:14px;height:14px;margin-right:6px;vertical-align:-2px;flex:0 0 auto;color:var(--ds-text-2)}" +
+      ".tk-item>.tk-ico>svg{width:100%;height:100%}.tk-item.tk-ty-safe>.tk-ico{color:var(--ds-red-t)}.tk-item.tk-ty-me>.tk-ico,.tk-item.tk-ty-friend>.tk-ico{color:var(--ds-amber)}";
+    document.head.appendChild(st);
   }
   // speed1 (audit speed #4): the belt math uses STORED numbers. Layout is read (one pass: every piece width, the belt
   // width, the viewport width) only after the belt changed: a piece added here, a ResizeObserver says the track or its
@@ -226,7 +264,7 @@
   var tickOneT = 0, TICK_ONE_MS = 6000;
   function tickOneItem() { return nextItem(); }   // tickerfix: the same filter as the belt
   function tickOneShow(track, fade) {
-    var x = tickOneItem(), n = el("span", { class: "tk-item tk-one-i" + (x.cls ? " " + x.cls : "") + (fade ? " tk-one-out" : ""), text: x.text, title: x.text });
+    var x = tickOneItem(), n = tkItem({ k: x.k, cls: x.cls, text: x.text, title: x.text }, "tk-item tk-one-i" + (x.cls ? " " + x.cls : "") + (fade ? " tk-one-out" : ""));   // sweepB T-50: type icon
     track.innerHTML = ""; track.appendChild(n);
     if (fade) requestAnimationFrame(function () { requestAnimationFrame(function () { n.classList.remove("tk-one-out"); }); });
   }
@@ -261,6 +299,7 @@
   }
   // Build a fresh set of headlines for the queue without touching what is on screen.
   function renderTickerItemsOnly() {
+    if (ageWait()) { PN.s.newsDirty = true; return; }
     if (LIVE && !PN.s.firstLoadDone && !PN.s.x8Snapped) { PN.s.newsDirty = true; return; }   // perf T-08
     PN.s.newsDirty = false;
     var titles = null;
@@ -284,6 +323,15 @@
     });
     return c;
   }
+  // sweepB T-13 / T-04: a friend's level line is a pop-up nobody tapped for. Level 2 ("med", care: Kolla till) is safety and
+  // shows at once; level 1 ("hot") is social: POPQ shows it only when idle on the map, else it is dropped after 1 min.
+  // Before 18+ is confirmed: nothing.
+  function streakPop(text, l) {
+    if (ageWait()) return;
+    var o = { ms: 5000, cls: l === 2 ? "med" : "hot" }, P = window.PN && window.PN.popq;
+    if (!P || P.safe(text, o)) { toast(text, o); return; }
+    P.offer({ key: "streak", prio: "social", wait: 60000, what: "streak", show: function () { return toast(text, o); } });
+  }
   function streakAlerts(box) {
     var now = {};
     PN.s.beers.forEach(function (b) { if (b.is_mine || b.friend_name || b.is_friend) now[b.id] = U.level(U.drinks(b)); });
@@ -293,7 +341,7 @@
         var before = prevLevels[b.id] | 0, l = now[b.id];
         if (l > before) {
           var who = whoOf(b), where = whereOf(b);
-          toast(streakToastText(b, l, who, where), { ms: 5000, cls: l === 2 ? "med" : "hot" });
+          streakPop(streakToastText(b, l, who, where), l);
         }
       });
     }
@@ -311,7 +359,7 @@
       [2, 1].some(function (l) {
         if (cur[l].length <= before[l]) return false;
         var b = cur[l][cur[l].length - 1], who = whoOf(b), where = whereOf(b);
-        toast(streakToastText(b, l, who, where), { ms: 5000, cls: l === 2 ? "med" : "hot" });
+        streakPop(streakToastText(b, l, who, where), l);
         return true;
       });
     }
@@ -386,16 +434,24 @@
     // Keep popups clear of the banner too.
     L.Popup.prototype.options.autoPanPaddingTopLeft = L.point(10, 150 + h);
   }
+  var chaosRetry = 0;
   function renderChaos() {
     var box = $("chaos"), r = PN.s.chaosRes;
     var show = !!(LIVE && r && r.on && !chaosSuppressed(r));
     if (show && !chaosShown) pickChaosLine(r);   // new headline each time it starts or comes back
+    // sweepB T-20 / DR-10 (iPhone start: an amber KAOS tag over an EMPTY bar): the texts come from the lazy text file, so in the
+    // first seconds the headline can be "". KAOS shows only with its text; it tries again a few times (1.5 s apart).
+    var head = show ? chaosHeadline(r) : "", facts = show ? chaosFacts(r) : "";
+    if (show && !String(head).trim()) {
+      show = false;
+      if (chaosRetry < 8) { chaosRetry++; clearTimeout(renderChaos._rt); renderChaos._rt = setTimeout(renderChaos, 1500); }
+    } else chaosRetry = 0;
     var started = show && !chaosShown;
     chaosShown = show;
     box.hidden = !show;
     if (show) {
-      $("chaos-head").textContent = chaosHeadline(r);
-      $("chaos-facts").textContent = chaosFacts(r);
+      $("chaos-head").textContent = head;
+      $("chaos-facts").textContent = facts;
       box.setAttribute("aria-label", t("chaosAria", r.city || t("chaosTown")));
       $("chaos-show").textContent = t("chaosShow");
       $("chaos-show").hidden = !r.target;
@@ -417,8 +473,14 @@
     var started = renderChaos();
     if (!fromPoll) return;
     if (chaosPrevOn === false && PN.s.chaosRes.on && started) {
-      toast($("chaos-head").textContent, { cls: "chaos-toast", ms: 5000, id: "chaos" });
-      if (!window.FX.muted()) window.FX.vibrate([30, 50, 30]);
+      // sweepB T-13: the KAOS toast is a pop-up nobody tapped for (the ticker line already says it): POPQ shows it only when
+      // idle on the map and nothing else is up, else it is dropped after 30 s (the ticker line stays).
+      var head = $("chaos-head").textContent, kshow = function () {
+        if (!chaosShown) return false;
+        if (!window.FX.muted()) window.FX.vibrate([30, 50, 30]);
+        return toast(head, { cls: "chaos-toast", ms: 5000, id: "chaos" });
+      };
+      if (window.PN && window.PN.popq) window.PN.popq.offer({ key: "chaos", prio: "social", wait: 30000, what: "kaos", show: kshow }); else kshow();
     }
     chaosPrevOn = PN.s.chaosRes.on;
   }

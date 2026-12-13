@@ -489,9 +489,11 @@
     deferredPrompt.prompt();
     Promise.resolve(deferredPrompt.userChoice).catch(function () {}).then(function () { deferredPrompt = null; hideInstallBanner(); });
   });
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; showInstallBanner("android"); });
+  // sweepB (review 13 Dec, T-13): the install hint is a tip nobody tapped for: js/popq.js shows it (idle map, not in the first 10 s, max 1 tip per session)
+  function offerInstallBanner(kind) { if (!(window.PN && window.PN.popq)) return showInstallBanner(kind); window.PN.popq.offer({ key: "install", prio: "tip", wait: 10 * 60000, ms: 8000, what: "install " + kind, show: function () { showInstallBanner(kind); return $("install-banner").hidden ? false : $("install-banner"); } }); }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; offerInstallBanner("android"); });
   window.addEventListener("appinstalled", hideInstallBanner);
-  if (iosNeedsInstall()) setTimeout(function () { showInstallBanner("ios"); }, 1500);
+  if (iosNeedsInstall()) setTimeout(function () { offerInstallBanner("ios"); }, 1500);
   function startNotifAsk() {
     if (!PUSH_ON || !PN.s.authed || !window.PUSH.supported()) return;
     if (Notification.permission !== "default") return;          // already yes or no

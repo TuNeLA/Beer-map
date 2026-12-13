@@ -42,7 +42,7 @@ async function read(t, ll, acc, advMin, dm = [0, 0]) {
   await t.page.evaluate((m) => window.AUTOCI._skew(m * 60e3), advMin);
   await t.ctx.setGeolocation({ latitude: ll[0] + dm[0] / 111320, longitude: ll[1] + dm[1] / 55600, accuracy: acc });
   await wait(t.page, 400);
-  await t.page.evaluate(() => window.AUTOCI._tick());
+  await t.page.evaluate(() => { if (window.PN && PN.popq) { PN.popq._reset(); PN.popq._idle(60000); } window.AUTOCI._tick(); });   // sweepB: PN.popq (10 s start, idle, 2-min budget) is tested in sweepB-pw.js; here only the autoci logic
   await wait(t.page, 2200);
 }
 

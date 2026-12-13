@@ -14,7 +14,11 @@
    📜 Town cards: zooming in on a town may show ONE card per day: the 🕯️ MINNESPLATS (Solo, Ludvika: max once per week)
    or a "📜 VISSTE DU?" fact from js/town-facts.js (window.TOWN_FACTS, keyed by town). Same card as delight.js captions.
    Storage (this phone only): olnu.calm = { night, radar, day, town, mem: {place: ms}, seen: {town: [i]} }.
-   Debug: CALM._state(), CALM._reset(), CALM.fact(true) shows a fact now. */
+   Debug: CALM._state(), CALM._reset(), CALM.fact(true) shows a fact now.
+   sweepB (review 13 Dec, T-13): js/popq.js (PN.popq) is now the ONE budget. Captions, town cards, the radar card, calm news
+   toasts, the 👑 promo and the medal news line all go through it: one item on screen, nothing but safety in the first 10 s,
+   max 1 tip per session, social + tips only when idle on the map. Without POPQ (old cached file) the old rules below still hold.
+   UX-05: a sheet that a real finger asked for (trusted tap / user activation) is never held, not even in the first 4 s. */
 (function () {
   "use strict";
   var QUIET_MS = 4000, START_MS = 60000, GAP_MS = 45000, USER_MS = 8000, IDLE_MS = 2500;
@@ -37,9 +41,12 @@
     return o;
   }
   ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (ev) {
-    document.addEventListener(ev, function () { lastUser = now(); }, { capture: true, passive: true });
+    document.addEventListener(ev, function (e) { if (!e || e.isTrusted !== false) lastUser = now(); }, { capture: true, passive: true });   // UX-05: a script event is not a finger
   });
-  function isUser() { return now() - lastUser < USER_MS; }
+  // UX-05 (review 13 Dec): a real tap also counts when the browser says so (user activation), even if our listener missed it
+  // (a tap that lands while the page still loads). A script click has no activation: it is held as before.
+  function activated() { try { var u = navigator.userActivation; return !!(u && u.isActive); } catch (e) { return false; } }
+  function isUser() { return now() - lastUser < USER_MS || activated(); }
   function sheetUp() { var s = document.getElementById("sheet"); return !!(s && !s.hidden); }
   function stripUp() { try { return !!(window.OLNU_STRIP && window.OLNU_STRIP.up()); } catch (e) { return false; } }
   function introUp() { var i = document.getElementById("intro"); return !!(i && !i.hidden); }
@@ -97,14 +104,35 @@
   function toast(msg, opts) {
     opts = opts || {};
     if (opts.calm || opts.err || opts.action || opts.urgent || opts.keep || !A) return false;
+    var P = window.PN && window.PN.popq;
+    if (P && !P.safe(msg, opts)) return popToast(P, msg, opts);
     if (!/\bpromo\b/.test(opts.cls || "")) { if (!isUser()) take("toast", msg); return false; }
     if (slot("toast", { what: msg })) return false;
     hold("toast", 2, 3 * 60000, function () { A.toast(msg, Object.assign({}, opts, { calm: 1 })); }, msg);
     return true;
   }
+  // sweepB T-13: a rank-0 line (nobody tapped for it in the last 2.5 s) = calm info: not in the first 10 s, one at a time,
+  // no 2-minute budget. A promo (👑) = social: idle map + the budget. Held lines wait max 1 min (info) / 3 min (promo).
+  function popToast(P, msg, opts) {
+    var promo = /\bpromo\b/.test(opts.cls || ""), o = promo ? { prio: "social" } : { prio: "social", idle: false, cap: false };
+    o.key = (promo ? "promo:" : "info:") + String(msg).slice(0, 40); o.what = msg;
+    if (P.take(o)) { if (!isUser()) take("toast", msg); return false; }
+    o.wait = promo ? 3 * 60000 : 60000;
+    o.show = function () { return A.toast(msg, Object.assign({}, opts, { calm: 1 })); };
+    P.offer(o);
+    return true;
+  }
   // delight.js caption(o): true = held. Map events are fresh only for a short while.
   function caption(o, show) {
     if (!o || o.calm) return false;
+    var P = window.PN && window.PN.popq;
+    if (P) {   // sweepB T-13: a caption is a tip (fun), unless it is the direct answer to a tap right now
+      if (o.now && now() - lastUser < 2500) return false;
+      var c0 = Object.assign({}, o, { calm: 1 });
+      P.offer({ key: o.ev ? "cap:ev" : "cap:" + String(o.head || o.text).slice(0, 30), prio: "tip", wait: o.ev ? 90000 : 5 * 60000, what: o.head || o.text,
+        ms: o.ms || 9000, show: function () { show(c0); return document.getElementById("dl-cap"); } });
+      return true;
+    }
     if (slot("caption", { what: o.head, auto: !o.now })) return false;
     var c = Object.assign({}, o, { calm: 1 });
     hold("caption", o.ev ? 0 : 1, o.ev ? 90000 : 5 * 60000, function () { show(c); }, o.head);
@@ -117,6 +145,7 @@
     if (s.radar >= 1) return false;
     if (t - t0 < RADAR_AFTER_MS || t - lastUser < RADAR_IDLE_MS || t - lastMove < RADAR_IDLE_MS) return false;
     if (sheetUp() || stripUp() || document.hidden) return false;
+    if (window.PN && window.PN.popq && !window.PN.popq.take({ key: "radar", prio: "tip", what: "radar", ms: 5000 })) return false;   // sweepB T-13
     if (!slot("radar", { auto: true })) return false;
     s.radar = 1; lsSet(s);
     return true;
@@ -144,12 +173,16 @@
   // medals.js calm window (60 s after a beer, the "Befordrad!" card, the strip): the news line waits for it too
   function medalsCalm() { try { var M = window.MEDALS; return !(M && M.calm) || M.calm(); } catch (e) { return true; } }
   function budget() {   // may one not requested pop-up show now? (does not take it)
+    if (window.PN && window.PN.popq) return idleMap() && window.PN.popq.allowed("social");   // sweepB T-13: POPQ owns the budget
     var t = now(); autoAt = autoAt.filter(function (x) { return t - x < AUTO_WIN; });
     if (t - t0 < AUTO_QUIET) return false;
     if (autoAt.length >= AUTO_MAX || (autoAt.length && t - autoAt[autoAt.length - 1] < AUTO_GAP)) return false;
     return idleMap();
   }
-  function spend(what) { autoAt.push(now()); take("auto", what); }
+  function spend(what) {
+    if (window.PN && window.PN.popq) window.PN.popq.take({ key: "news", prio: "social", what: what });
+    autoAt.push(now()); take("auto", what);
+  }
   function headerQuiet() {
     var lc = document.getElementById("live-count"); if (!lc) return false;
     var o = lc.getAttribute("data-out");
@@ -234,6 +267,11 @@
   function en() { return !!(window.I18N && window.I18N.lang === "en"); }
   function dlOff() { try { return localStorage.getItem("olnu.dl.off") === "1"; } catch (e) { return false; } }
   function card(head, text, cls) {
+    var P = window.PN && window.PN.popq;   // sweepB T-13: a town card is a tip: idle map (not right after the zoom tap), max 1 tip per session
+    if (P) return P.offer({ key: "town", prio: "tip", wait: 2 * 60000, what: head, ms: 8000, show: function () { cardNow(head, text, cls); return document.getElementById("dl-cap"); } });
+    return cardNow(head, text, cls);
+  }
+  function cardNow(head, text, cls) {
     var d = window.DELIGHT;
     if (d && d.caption) d.caption({ head: head, text: text, cls: cls || "dl-cap-secret", now: true, ms: 7500, calm: 1 });
     else if (A) A.toast(head + " · " + text, { ms: 7000, calm: 1 });
@@ -310,7 +348,7 @@
     },
     // tests
     _state: function () { return { t: now() - t0, autoN: autoN, held: q.map(function (x) { return x.kind + ":" + String(x.what || "").slice(0, 30); }), log: log.slice(), ls: st() }; },
-    _reset: function () { t0 = now() - START_MS - GAP_MS; lastAuto = 0; autoN = 0; q = []; lsSet({}); autoAt = []; news = []; newsFirst = 0; unl = { shown: 0, run: null, extra: 0 }; },
+    _reset: function () { if (window.PN && window.PN.popq) window.PN.popq._reset(); t0 = now() - START_MS - GAP_MS; lastAuto = 0; autoN = 0; q = []; lsSet({}); autoAt = []; news = []; newsFirst = 0; unl = { shown: 0, run: null, extra: 0 }; },
     _idle: function (ms) { lastUser = now() - ms; lastMove = now() - ms; }
   };
 })();
