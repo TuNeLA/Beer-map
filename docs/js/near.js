@@ -270,6 +270,7 @@
     ]);
     li.querySelector(".nr-find-b") && li.querySelector(".nr-find-b").setAttribute("aria-label", L("Hitta ", "Find ") + (f.name || ""));
     li.querySelector(".nr-rm-b").setAttribute("aria-label", (window.FRIENDS2 ? L("Mer för ", "More for ") : L("Ta bort vän ", "Remove friend ")) + (f.name || ""));
+    profTap(li, f);   // lane profile (owner 13 Dec): a tap on the name or the avatar = the person's profile
     try { if (window.FRIENDS2) window.FRIENDS2.decorate(li, f, onChange); } catch (e) {}   // friends2: long-press
     try { if (window.AVATAR && window.AVATAR.friendRow) window.AVATAR.friendRow(f, li); } catch (e) {}   // ds55: own character (initial when none)
     function askRemove() {
@@ -288,6 +289,22 @@
       li.parentNode.insertBefore(c, li.nextSibling);
     }
     return li;
+  }
+  // lane profile: name + avatar of a Vänner row open PROFCARD (the friend_list key when invite.js set data-pkey, else the
+  // friendship id). A long-press (the "⋯" menu, js/friends2.js) is not a tap. Buttons in the row keep their own action.
+  function profTap(li, f) {
+    var main = li.querySelector(".nr-fmain"), down = 0;
+    if (!main || f.id == null) return;
+    main.setAttribute("role", "button"); main.setAttribute("tabindex", "0");
+    main.setAttribute("aria-label", L("Visa profil: ", "Show profile: ") + (f.name || ""));
+    var go = function () { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ key: li.getAttribute("data-pkey") || null, fid: f.id, name: f.name || "" }); };
+    li.addEventListener("pointerdown", function () { down = Date.now(); });
+    li.addEventListener("click", function (e) {
+      var t = e.target; if (!t || !t.closest || t.closest("button, .f2-menu, .nr-xacts") || !t.closest(".nr-fmain, .av")) return;
+      if (down && Date.now() - down > 500) return;   // the end of a long-press
+      go();
+    });
+    main.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   }
   function sendRequest(params, done) {
     params.p_name = name();

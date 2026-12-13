@@ -269,24 +269,64 @@
 #sheet-body:has(> .chat-list)>[hidden]{display:none}
 #sheet-body:has(> .chat-list)>.chat-list{flex:1 1 auto;min-height:96px;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
-/* lane:b1people profile card START — I-12: a small card above the sheet: big avatar, name, tonight, friend / message / mute / block */
-.pc-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:var(--sp-4,16px);background:rgba(4,8,18,.6);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.pc-card{position:relative;width:100%;max-width:340px;max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:var(--sp-5,24px) var(--sp-4,16px) var(--sp-4,16px);border-radius:var(--r-lg,16px);background:var(--ds-sheet,var(--night-2,var(--ds-sheet)));border:1px solid var(--ds-border-2,rgba(255,255,255,.14));text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-.pc-x{position:absolute;top:var(--sp-2,8px);right:var(--sp-2,8px);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ds-muted,var(--ds-muted));cursor:pointer}
-.pc-x .pi{width:20px;height:20px}
-.pc-av{display:grid;place-items:center;width:96px;height:96px;margin:0 auto var(--sp-3,12px);border-radius:50%;background:var(--ds-raised,var(--ds-raised));font:700 40px/1 var(--ds-sans,inherit);color:var(--ds-text,var(--ds-text));overflow:hidden}
+/* lane:profile START — ONE person profile (owner 13 Dec 2026), a sheet page (js/profilecard.js). Hero: big avatar (the
+   character in its uniform), name, rank; then medals, ONE friend control (the only amber), Skriv / Bjud in / Hitta rows,
+   shared groups, favourite beers. "⋯" = Ta bort vän / Notiser / Anmäl / Blockera. Tokens only (DESIGN.md ds06). */
+.pc-page{display:flex;flex-direction:column;gap:var(--sp-5,24px);padding:0 0 var(--sp-4,16px);text-align:center}
+.pc-page[aria-busy] .pc-acts:empty,.pc-page [hidden]{display:none}
+.pc-hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2,8px);padding-top:var(--sp-2,8px)}
+.pc-av{display:grid;place-items:center;width:128px;height:128px;margin:0 auto;border-radius:50%;background:var(--ds-raised);border:2px solid var(--ds-border-2,var(--ds-border));
+  font:700 var(--fs-44,44px)/1 var(--ds-sans,inherit);color:var(--ds-text);overflow:hidden}
+.pc-av.on{border-color:var(--ds-green)}
 .pc-av svg{width:100%;height:100%}
-.pc-name{margin:0 0 var(--sp-1,4px);font:700 var(--fs-20,20px)/26px var(--ds-sans,inherit);color:var(--ds-text,var(--ds-text));overflow-wrap:anywhere}
-.pc-status{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);margin:0 0 var(--sp-4,16px);font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted,var(--ds-muted))}
-.pc-dot{width:8px;height:8px;border-radius:50%;background:var(--ds-muted,var(--ds-muted))}
-.pc-status.on .pc-dot{background:var(--green,var(--ds-green))}
-.pc-acts{display:flex;flex-direction:column;gap:var(--sp-2,8px);margin-top:var(--sp-3,12px)}
+.pc-av .pi{width:44px;height:44px;color:var(--ds-muted)}
+.pc-name{margin:0;font:700 var(--fs-22,22px)/28px var(--ds-sans,inherit);color:var(--ds-text);overflow-wrap:anywhere}
+.pc-more-b{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--ds-border-2,var(--ds-border));border-radius:50%;
+  background:var(--ds-raised);color:var(--ds-text);cursor:pointer}
+.pc-more-b .pi{width:20px;height:20px}
+.pc-more-b[aria-expanded="true"]{color:var(--ds-amber-t);border-color:var(--ds-amber-t)}
+.pc-more-b:focus-visible,.pc-act:focus-visible,.pc-page .btn:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.pc-rank{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);margin:calc(-1 * var(--sp-4,16px)) 0 0;font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);color:var(--ds-amber-t)}
+.pc-rank-i{display:inline-flex;color:var(--ds-amber-t)}.pc-rank-i svg{width:28px;height:28px}
+.pc-rank-n{font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+.pc-rank-n::before{content:"·";margin-right:var(--sp-2,8px)}
+.pc-status{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);margin:calc(-1 * var(--sp-4,16px)) 0 0;font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+.pc-dot{width:8px;height:8px;border-radius:50%;background:var(--ds-muted)}
+.pc-status.on .pc-dot{background:var(--ds-green)}
+.pc-h{margin:0 0 var(--sp-2,8px);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted);text-align:left}
+.pc-medals .uni-ribbon{margin:0 auto var(--sp-2,8px)}
 .pc-friend:empty{display:none}
+.pc-friend .btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px)}
+.pc-friend .btn .pi{width:20px;height:20px}
 .pc-friend .f2-slot{display:flex;justify-content:center}
 .pc-friend .f2-add,.pc-friend .f2-chip{min-height:44px;width:100%}
-.pc-act{display:flex;align-items:center;gap:var(--sp-3,12px);width:100%;min-height:44px;padding:0 var(--sp-4,16px);border:1px solid var(--ds-border-2,rgba(255,255,255,.14));border-radius:var(--r-pill,999px);background:var(--ds-card,var(--ds-card));color:var(--ds-text,var(--ds-text));font:600 var(--fs-16,16px)/1 var(--ds-sans,inherit);cursor:pointer;text-align:left}
+.pc-chip{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);min-height:48px;box-sizing:border-box;padding:0 var(--sp-4,16px);border-radius:var(--r-md,12px);
+  background:var(--ds-card);border:1px solid var(--ds-border-2,var(--ds-border));font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);color:var(--ds-text)}
+.pc-chip .pi{width:20px;height:20px}
+.pc-chip.ok{color:var(--ds-green);border-color:var(--ds-green)}
+.pc-chip.wait{color:var(--ds-text-2)}
+.pc-acts,.pc-menu,.pc-medals{display:flex;flex-direction:column;gap:var(--sp-2,8px)}
+.pc-act{display:flex;align-items:center;gap:var(--sp-3,12px);width:100%;min-height:48px;padding:0 var(--sp-4,16px);border:1px solid var(--ds-border-2,var(--ds-border));border-radius:var(--r-md,12px);
+  background:var(--ds-card);color:var(--ds-text);font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);cursor:pointer;text-align:left}
 .pc-act:disabled{opacity:.5}
-.pc-act-i{display:inline-flex}.pc-act-i .pi{width:20px;height:20px}
-.pc-act.on{border-color:rgba(255,194,77,.45);color:var(--ds-amber-t,var(--amber))}
-.pc-block{color:var(--ds-danger-t,var(--pn-acc-safe))}
-/* lane:b1people profile card END */
+.pc-act-i{display:inline-flex;color:var(--ds-amber-t)}.pc-act-i .pi{width:20px;height:20px}
+.pc-act.on{border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
+.pc-menu{padding:var(--sp-3,12px);border-radius:var(--r-lg,16px);background:var(--ds-card);border:1px solid var(--ds-border-2,var(--ds-border));text-align:left}
+.pc-menu .pc-act{background:var(--ds-raised)}
+.pc-block,.pc-rm,.pc-block .pc-act-i,.pc-rm .pc-act-i{color:var(--ds-red-t)}
+.pc-q,.pc-note{margin:0;font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);overflow-wrap:anywhere}
+.pc-q{font-size:var(--fs-16,16px);color:var(--ds-text)}
+.pc-qrow{display:flex;gap:var(--sp-2,8px)}.pc-qrow .btn{flex:1 1 0;min-height:44px}
+.pc-blk-t{color:var(--ds-text-2)}
+.pc-groups{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px);margin:0;padding:0;list-style:none}
+.pc-grp{display:inline-flex;align-items:center;gap:var(--sp-2,8px);min-height:32px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);
+  background:var(--acc-bg,var(--ds-raised));color:var(--ds-text);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit)}
+.pc-grp i{width:8px;height:8px;border-radius:50%;background:var(--acc,var(--ds-muted))}
+.pc-grp.more{background:var(--ds-raised);color:var(--ds-muted)}
+.pc-pinbtn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);min-height:44px;margin-top:var(--sp-2,8px)}
+.pc-pinbtn .pi{width:20px;height:20px}
+.pc-adminl{margin:0;padding:0;list-style:none;text-align:left}
+.pc-adminl .row{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px)}.pc-adminl .btn{min-height:44px}
+/* 48 px rows (DESIGN ds06 rule 8); beats pnds.css "#sheet-body button {min-height:44px}" */
+#sheet-body .pc-page.pc-card button.pc-act,#sheet-body .pc-page.pc-card .pc-friend button.btn{min-height:48px}
+/* lane:profile END */
