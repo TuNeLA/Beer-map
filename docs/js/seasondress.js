@@ -137,9 +137,13 @@
       '<g transform="translate(-13 -57) rotate(-30) scale(.95)"><use href="#ss-ml" fill="url(#ss-lo)"/><path d="M0 13V-17M0-2 14-6M0-2-14-6M0 3 8 9M0 3-8 9" stroke="#7a2a06" stroke-width="1" fill="none" opacity=".55"/></g>' +
       '<g transform="translate(13 -61) rotate(22) scale(1.05)"><use href="#ss-ml" fill="url(#ss-lr)"/><path d="M0 13V-17M0-2 14-6M0-2-14-6" stroke="#5a1004" stroke-width="1" fill="none" opacity=".55"/></g>' +
       '<g transform="translate(34 -50) rotate(28)"><ellipse cy="3" rx="6.5" ry="8" fill="url(#ss-ac)"/><path d="M-8-1a8 6 0 0 1 16 0c-4 2-12 2-16 0Z" fill="#6b4520"/><path d="M0-6v-4" stroke="#4a2e12" stroke-width="2.2" stroke-linecap="round"/></g></g></svg>',
-    mug: '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M13 6c-2-2 2-3 0-5M20 6c-2-2 2-3 0-5M27 6c-2-2 2-3 0-5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".75"/>' +
-      '<path d="M8 9h24v12a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7Z" fill="currentColor"/><path d="M32 12h2a5 5 0 0 1 0 10h-2" stroke="currentColor" stroke-width="3" fill="none"/>' +
-      '<path d="M11 15h18" stroke="var(--ss-glogg-deep)" stroke-width="2" opacity=".55"/></svg>'
+    // IC-11 (review 13 Dec): a Swedish glögg glass, not a coffee cup: a small straight glass with a handle, the glögg in it
+    // (ink at .55 = a filled glass on the red button), a cinnamon stick and 2 short steam lines. Ink = the label colour.
+    mug: '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M13.5 5.5c-1.6-1.6 1.6-2.4 0-4M18.5 5.5c-1.6-1.6 1.6-2.4 0-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".7"/>' +
+      '<path d="M24.5 3.5 21 15" stroke="var(--ss-glogg-top)" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M11.6 13.5h15.8l-1.1 12.3a2 2 0 0 1-2 1.8h-9.6a2 2 0 0 1-2-1.8Z" fill="currentColor" opacity=".55"/>' +
+      '<path d="M11 8h17l-1.6 17.8a2.3 2.3 0 0 1-2.3 2.1h-9.2a2.3 2.3 0 0 1-2.3-2.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M27.6 12.5h1.9a3.6 3.6 0 0 1 0 7.2h-2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
   };
   SVG.crown = crownSvg(); SVG.frost = frostSvg(); SVG.beanie = beanieSvg();
   // one piece: <i class="ss-p ..."> placed in button units (CSS .ss-p); box = BOX key, svg = its drawing (default SVG[box])

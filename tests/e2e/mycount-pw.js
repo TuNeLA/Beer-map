@@ -50,8 +50,8 @@ async function open(browser, o = {}) {
         pe: h && getComputedStyle(h).pointerEvents, hold: MYCOUNT._state().hold };
     });
     ok("D burst shows the new number, old rolls away", d.host && d.num === "4" && d.old === "3", d);
-    // lane seasons (I-117): the season tap effect canvas (js/seasontap.js) takes the place of the 22 emoji bits
-    ok("D burst has the edge flash + the season tap effect (no old bits), aria-hidden, no taps", d.edge && d.fx && d.parts === 0 && d.aria === "true" && d.pe === "none", d);
+    // sweepC T-01 (13 Dec, owner O-1): ONE calm answer for every drink: the number roll only (was: edge flash + season effect up to 7)
+    ok("D burst is calm at 4: the number roll only (no edge flash, no season effect, no bits), aria-hidden, no taps", !d.edge && !d.fx && d.parts === 0 && d.aria === "true" && d.pe === "none", d);
     ok("D holds the button until the number lands", d.hold === true, d);
     await page.evaluate(() => MYCOUNT.set(4));
     await wait(page, 2000);
@@ -65,7 +65,7 @@ async function open(browser, o = {}) {
       return { t5, q, calm: !!calm, cp };
     });
     ok("D skips the 5 takeover and outbox beers", d3.t5 === 0 && d3.q === 0, d3);
-    ok("D is calm at 8+ (no bits)", d3.calm && d3.cp === 0, d3);
+    ok("D is calm at 8+ (no bits), the same as at 4 (T-01)", d3.calm && d3.cp === 0, d3);
     await wait(page, 2000);
     // I-104: the count + burst at the TAP; the server answer only confirms (no 2nd burst); no answer → back quietly
     const e1 = await page.evaluate(() => {

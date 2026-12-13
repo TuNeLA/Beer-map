@@ -4,6 +4,11 @@
 //   T-19  the label says ÖL! in every dress (GLÖGG = a small sub-line, O-4); a tap on the word reaches the button / iPhone haptic
 //         switch; the hat lifts away in Ångra and the wait (the ring is free) and comes back when ÖL! is ready.
 //   T-14  the rail count (#pn-mine) changes in place: a short 0 after a tap never hides it.
+//   T-01  one calm answer per drink (the same at 4 and 12), no level pop, a calm care card at 5/10/15 (no fire / siren / glow),
+//         sound and the skål voice off at first run, no foam at my pin (O-1).
+//   T-23  loop budget (O-2): every endless loop plays 3 cycles then stands still, except the LIVE dot, one event pulse and the
+//         ticker; no weekend dusk blobs.
+//   T-63  snow 12 s (max 120 flakes, once a day), 7 bubbles inside ÖL! on a press; IC-11 a glögg glass on the GLÖGG button.
 // Usage: node sweep13c-pw.js <port> [wk]      wk = WebKit with the iPhone 13 Pro Max device (the owner's phone), else Chromium 390 px.
 // Mocked Supabase (d2-helpers). Pictures: $TEST_OUT/logs/sweep13c-shots/.
 const fs = require("fs");
@@ -143,6 +148,86 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the rail button never hides, it shows 7", !b.hid && b.vis && b.n === "7", b);
       ok("T-14 a 0 that holds (Ångra of the 1st drink): the button hides after 1.2 s", b.gone, b);
       ok("T-14 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-01 (O-1): the drink count never makes the show bigger. One calm answer per drink; 5 / 10 / 15 = a calm care card.
+      const { ctx, page, errs } = await open(browser, F13);
+      const t = await page.evaluate(async () => {
+        const W = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+        out.muted = FX.muted(); out.voice = FX.juice ? FX.juice.voiceOn() : null; out.foamFlag = window.PN_ALIVE2 && PN_ALIVE2.myFoam;
+        // the count roll at 4 and at 12: the same calm structure (no edge flash, no bits, no moving season effect)
+        const look = (n) => { document.querySelectorAll(".pm-burst").forEach((x) => x.remove()); MYCOUNT._burst(n, n - 1); const h = document.querySelector(".pm-burst");
+          return { cls: h.className, edge: !!h.querySelector(".pm-edge"), bits: h.querySelectorAll(".pm-p").length, tap: !!document.querySelector(".ss-tap") }; };
+        out.b4 = look(4); out.b12 = look(12);
+        document.querySelectorAll(".pm-burst").forEach((x) => x.remove());
+        // level pop: nothing
+        FX.levelPop({ emoji: "x", intensity: 5 }); out.pop = !!document.querySelector(".fx-pop");
+        // the 10 card
+        FX.setMuted(false); const p0 = JSON.stringify(FX.juice ? FX.juice.stats.played : {});
+        FX.takeover(2, { title: "Öl nr 10 ikväll", sub: "Ett glas vatten nu?", hint: "Tryck för att stänga", extraHTML: '<div class="taxi-row"><a class="to-taxi" href="tel:0">Taxi</a></div>' });
+        await W(300);
+        const tk = document.querySelector(".takeover"), cs = tk && getComputedStyle(tk.querySelector(".to-core"));
+        out.card = tk && { cls: tk.className, layer: !!tk.querySelector(".fx-layer,.fx-cv,canvas"), icon: !!tk.querySelector(".to-icon"), gag: !!tk.querySelector(".to-gag"),
+          title: tk.querySelector(".to-title").textContent, bg: cs.backgroundColor, shadow: getComputedStyle(tk.querySelector(".to-title")).textShadow,
+          endless: tk.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === Infinity).length };
+        out.sound = JSON.stringify(FX.juice ? FX.juice.stats.played : {}) === p0;
+        // the page clock is fixed (the tap guard reads Date.now), so the card closes by its own timer (7 s at 10)
+        for (let i = 0; i < 60 && document.querySelector(".takeover"); i++) await W(200);
+        await W(600);
+        out.after = { tk: !!document.querySelector(".takeover"), amb: !!document.querySelector(".fx-amb") };
+        FX.setMuted(true);
+        return out;
+      });
+      ok("T-01 first run: sound off, the skål voice off, no foam at my pin", t.muted === true && t.voice === false && t.foamFlag === false, t);
+      ok("T-01 the count roll is calm at 4 (no edge flash, no bits, no moving season effect)", !t.b4.edge && t.b4.bits === 0 && !t.b4.tap && /pm-calm/.test(t.b4.cls), t.b4);
+      ok("T-01 the answer at 12 is the same as at 4 (no escalation)", t.b12.cls === t.b4.cls && t.b12.edge === t.b4.edge && t.b12.bits === t.b4.bits, t);
+      ok("T-01 no level pop", !t.pop, t);
+      ok("T-01 10: a calm care card (solid card, no fire / police layer, no emoji, no gag, no endless motion)", !!t.card && /tk-care/.test(t.card.cls) && !/tk-hot|tk-medevac|fxv-/.test(t.card.cls) &&
+        !t.card.layer && !t.card.icon && !t.card.gag && t.card.endless === 0 && t.card.bg !== "rgba(0, 0, 0, 0)" && t.card.shadow === "none", t.card);
+      ok("T-01 10: no siren / whoosh sound with the card", t.sound, t);
+      ok("T-01 after the card: no edge glow over the map", !t.after.tk && !t.after.amb, t.after);
+      // the picture: the care card at 10 (the texts the app gives today; the fact + care actions come with the app-beer.js step)
+      await page.evaluate(() => { const lv = (window.LEVELS_SV || []).find((l) => l.at === 10); FX.takeover(2, { title: lv ? lv.names[0] : "Öl nr 10 ikväll", sub: lv ? lv.lines[0] : "", hint: "Tryck för att stänga",
+        extraHTML: (window.PN && PN.mods && PN.mods("medevacExtraHTML")) || "" }); });
+      await wait(page, 900);
+      await page.screenshot({ path: SP + (WK ? "wk-" : "") + "t01-card10.png" });
+      await page.evaluate(() => { const t = document.querySelector(".takeover"); if (t) t.click(); }); await wait(page, 400);
+      ok("T-01 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-23 (O-2): loop budget. Fri 13 Nov 20:00 = holiday ring + Fredag 13 scene + weekend dusk; the ÖL! wait runs (cooldown bubbles)
+      const { ctx, page, errs } = await open(browser, F13);
+      await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = Date.now() - 60e3; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); if (window.ALIVE2) ALIVE2.refresh(); });
+      await wait(page, 2500);
+      const L = await page.evaluate(() => {
+        const inf = document.getAnimations().filter((a) => a.animationName && a.playState === "running" && a.effect && a.effect.getComputedTiming().iterations === Infinity);
+        const names = inf.map((a) => a.animationName), ring = document.getElementById("a2-holring"), ra = ring && ring.getAnimations()[0];
+        return { names, n: names.length, ring: !!ring, ringIt: ra ? ra.effect.getComputedTiming().iterations : null, dusk: !!document.getElementById("a2-dusk"), cd: document.getElementById("btn-beer").className };
+      });
+      const KEEP = ["livePulse", "alPu", "tick", "oi-spin"];
+      ok("T-23 idle map: max 3 endless loops, only the kept ones (LIVE dot, event pulse, ticker)", L.n <= 3 && L.names.every((x) => KEEP.includes(x)), L);
+      ok("T-23 the holiday ring plays 3 cycles, then stands still", L.ring && L.ringIt === 3, L);
+      ok("T-23 no weekend dusk blobs over the map (Fri 20:00)", !L.dusk, L);
+      ok("T-23 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-63 / IC-11: calmer snow (12 s, max 120 flakes, once a day), 7 bubbles inside ÖL! on a press (400 ms), a glögg glass
+      const { ctx, page, errs } = await open(browser, LUCIA);
+      const r = await page.evaluate(async () => {
+        const out = {};
+        try { const sc = PNSky._sc.snow(3, false); out.snowDur = sc.dur; } catch (e) { out.snowErr = String(e); }
+        const b = document.getElementById("btn-beer"), br = b.getBoundingClientRect();
+        FX.juice.press(b); out.parts = FX.juice.stats.particles;
+        const cv = document.querySelector(".jc-cv"); out.cv = !!cv;
+        await new Promise((res) => setTimeout(res, 700)); out.gone = !document.querySelector(".jc-cv");
+        const m = b.querySelector(".ss-mug svg"); out.glass = !!m && /M11 8h17/.test(m.innerHTML) && !/M8 9h24/.test(m.innerHTML);
+        return out;
+      });
+      ok("T-63 heavy snow lasts 12 s (was 30 s)", r.snowDur === 12, r);
+      ok("T-63 ÖL! press: 7 bubbles (was up to 40 foam bits), gone after 400 ms", r.parts === 7 && r.cv && r.gone, r);
+      ok("IC-11 the GLÖGG sign is a glögg glass (not a coffee cup)", r.glass, r);
+      await crop(page, (WK ? "wk-" : "") + "ic11-glass");
+      ok("T-63 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
   } catch (e) { fail++; console.log("FAIL exception", e.stack); }

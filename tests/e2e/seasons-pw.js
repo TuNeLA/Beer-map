@@ -8,7 +8,7 @@
 //  map    GL: Christmas decorations are there and NOTHING covers a pin (bounding boxes of every drawn piece vs every bar icon,
 //         bar name, my marker and DOM pin); the snow canvas has a hole at every pin; the 3D tree only in the tilted view;
 //         store build keeps the map decorations; "Levande karta: av" = none
-//  ends   every motion ends: snow 30 s, map twinkle 40 s, fireworks ~46 s (page clock)
+//  ends   every motion ends: snow 12 s (sweepC T-63, was 30), map twinkle 40 s, fireworks ~46 s (page clock)
 // GL path: MAPBOX_TEST_TOKEN = the real Standard style; else a STUB Mapbox (like maplight-pw.js) + the __PN_SEASON_TILES hook
 // (streets, a church, a park near the test bars). usage: node seasons-pw.js <port> [sections regex]
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
@@ -152,9 +152,9 @@ async function runUI(b) {
     for (const [season, fam] of [["xmas", "xmas"], ["newyear", "newyear"], ["midsummer", "midsummer"], ["valborg", "valborg"], ["autumn", "autumn"], ["normal", "normal"], ["spring", "spring"]]) {
       await force(page, { season, wx: "none" }); await wait(page, 100);
       const r = await page.evaluate(() => { document.querySelectorAll(".pm-burst,.ss-tap").forEach((x) => x.remove()); MYCOUNT._burst(3, 2); const h = document.querySelector(".pm-burst"), c = h && h.querySelector(".ss-tap"), kids = h ? [...h.children].map((x) => x.className) : [];
-        return { fam: h && h.getAttribute("data-fam"), fx: PNTapFx.stats.last, canvas: !!c, order: kids, bits: h ? h.querySelectorAll(".pm-p").length : -1 }; });
-      const ci = r.order.indexOf("ss-tap"), ni = r.order.findIndex((x) => /pm-num/.test(x));
-      ok(r.fam === fam && r.canvas && ci >= 0 && ci < ni && r.bits === 0 && PNfams(fam).includes(r.fx), season + ": a " + fam + " tap effect (" + r.fx + "), its canvas BEHIND the number, no old emoji bits", r);
+        return { fam: h && h.getAttribute("data-fam"), canvas: !!c, mark: !!(h && h.querySelector(".ss-mark")), order: kids, bits: h ? h.querySelectorAll(".pm-p").length : -1 }; });
+      // sweepC T-01 (13 Dec, owner O-1): every drink gets the same calm answer: the count roll + ONE still season mark (no moving effect)
+      ok(r.fam === fam && !r.canvas && r.mark && r.bits === 0, season + ": the calm " + fam + " season mark by the number, no moving tap effect, no bits (T-01)", r);
     }
     const rep = await page.evaluate(() => { let p = "", same = 0; for (let i = 0; i < 40; i++) { const x = PNTapFx._choose({ f: "xmas" }); if (x === p) same++; p = x; } return same; });
     ok(rep === 0, "never the same effect twice in a row (40 picks)", rep);
@@ -163,9 +163,9 @@ async function runUI(b) {
     ok(new Set(bagR).size === 8 && ["c1", "c2", "c3"].every((x) => bagR.includes(x)), "normal day: 8 taps = 8 different effects, c1/c2/c3 included", bagR);
     await page.evaluate(() => { document.querySelectorAll(".pm-burst,.ss-tap").forEach((x) => x.remove()); MYCOUNT._burst(3, 2); });
     await wait(page, 2900);   // tapmix: c1-c3 run 2.0-2.2 s (+ one frame)
-    ok(await page.evaluate(() => !document.querySelector(".ss-tap") && PNTapFx.running() === 0), "the tap effect is gone after its time (every motion ends)");
+    ok(await page.evaluate(() => !document.querySelector(".ss-tap") && PNTapFx.running() === 0), "no moving tap effect runs (T-01)");
     const calm = await page.evaluate(() => { document.querySelectorAll(".pm-burst").forEach((x) => x.remove()); MYCOUNT._burst(9, 8); const h = document.querySelector(".pm-burst"); return { tap: !!h.querySelector(".ss-tap"), mark: !!h.querySelector(".ss-mark") }; });
-    ok(!calm.tap && calm.mark, "from 8 drinks: no effect, one still season mark (calm)", calm);
+    ok(!calm.tap && calm.mark, "at 9 drinks: the same calm answer as at 3 (one still season mark)", calm);
     ok(errs.length === 0, "tap: no page error", errs);
     await ctx.close();
     const rm = await open(b, "fb", { reduced: true });
@@ -317,7 +317,7 @@ async function runGL(b) {
     const a2 = await page.evaluate(() => PNSeasonMap.stats.anim);
     await page.clock.fastForward(6000); await page.clock.runFor(100); await wait(page, 300);
     const a3 = await page.evaluate(() => PNSeasonMap.stats.anim);
-    ok(a0.sky.includes("snow") && a1.sky.length === 0 && a1.sum === 0, "snow ends by 30 s (+ fade): no scene, an empty canvas", { a0, a1 });
+    ok(a0.sky.includes("snow") && a1.sky.length === 0 && a1.sum === 0, "snow ends by 30 s (12 s since sweepC T-63; + fade): no scene, an empty canvas", { a0, a1 });
     ok(a1.anim > a0.anim && a2 - a1.anim <= 1 && a3 === a2, "the twinkle on the map stops by 40 s (no more steps)", { a0: a0.anim, a1: a1.anim, a2, a3 });
     await page.evaluate(() => { PNSeason._force({ season: "fireworks", wx: "none" }); PNSky.add(PNSkyFx.fireworks()); });
     await page.clock.runFor(1000); const f0 = await page.evaluate(() => PNSky.active());

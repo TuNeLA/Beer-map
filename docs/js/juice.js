@@ -6,14 +6,14 @@
      played through Web Audio (so the silent switch and the master volume apply). No clips (offline) -> the best sv-SE phone voice
      with calm rate/pitch, but never on iPhone (its speech ignores the silent switch). Switch "Röst" (olnu.voice).
    - Haptics per action on Android only (navigator.vibrate); iPhone keeps fx.js's switch tick. Switch "Vibration" (olnu.vib).
-   - ÖL! press: squash-and-stretch on the button + a foam/bubble burst on a small canvas (max 40 particles, 600 ms).
+   - ÖL! press: squash-and-stretch on the button + 7 bubbles inside the button on a small canvas (400 ms; T-63).
      No canvas -> fx.js CSS splash (transform only). Reduced motion -> no motion at all.
    API: FX.juice.press(btn) / accepted(level, big) / error() / play(name) / haptic(name) / say() / stats. */
 (function () {
   "use strict";
   var FX = window.FX, U = window.U;
   if (!FX || FX.juice) return;
-  var VOICE_KEY = "olnu.voice", VIB_KEY = "olnu.vib", MASTER = 0.5, MAXP = 40, BURST_MS = 600;
+  var VOICE_KEY = "olnu.voice", VIB_KEY = "olnu.vib", MASTER = 0.5, MAXP = 7, BURST_MS = 400;
   var stats = { played: {}, skipped: 0, voice: { clip: 0, tts: 0 }, haptics: [], particles: 0, frames: 0, maxFrameMs: 0, sumFrameMs: 0, presses: 0 };
 
   function lsGet(k, d) { try { return U.ls.get(k, d); } catch (e) { return d; } }
@@ -22,7 +22,7 @@
   function isAndroid() { return /Android/i.test(navigator.userAgent || ""); }
   function muted() { try { return FX.muted(); } catch (e) { return false; } }
   function reduced() { try { return FX.reduced(); } catch (e) { return false; } }
-  function voiceOn() { return lsGet(VOICE_KEY, "1") !== "0"; }
+  function voiceOn() { return lsGet(VOICE_KEY, "0") === "1"; }   // T-01 (O-1, FX-13): the "skål" voice is OFF unless the user turns it on
   function vibOn() { return lsGet(VIB_KEY, "1") !== "0"; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function sv() { return !window.I18N || window.I18N.lang !== "en"; }
@@ -100,26 +100,8 @@
       var d = new Float32Array(Math.floor(sr * 0.2)), ph = 0;
       for (var i = 0; i < d.length; i++) { var t = i / sr; ph += 2 * Math.PI * (210 - 70 * t / 0.2) / sr; d[i] = (Math.sin(ph) + 0.25 * Math.sin(2 * ph)) * env(t, 0.004, 0.055); }
       return norm(d, 0.45);
-    },
-    hot: function (sr) {   // fire whoosh: noise through a sweeping resonant filter + crackles (1 s)
-      var d = new Float32Array(Math.floor(sr * 1.0)), lo = 0, bp = 0;
-      for (var i = 0; i < d.length; i++) {
-        var t = i / sr, fc = t < 0.5 ? 300 * Math.pow(9, t / 0.5) : 2700 * Math.pow(0.15, (t - 0.5) / 0.5), F = 2 * Math.sin(Math.PI * Math.min(fc, sr / 6) / sr);
-        var hi = (Math.random() * 2 - 1) - lo - 0.5 * bp; bp += F * hi; lo += F * bp;
-        d[i] = bp * Math.min(1, t / 0.25) * Math.min(1, (1 - t) / 0.4);
-        if (Math.random() < 30 / sr) for (var k = 0; k < sr * 0.004 && i + k < d.length; k++) d[i + k] += (Math.random() * 2 - 1) * 0.6 * Math.exp(-k / (sr * 0.0008));
-      }
-      return norm(d, 0.45);
-    },
-    medevac: function (sr) {   // a soft hi-lo, not a real siren (1.6 s)
-      var d = new Float32Array(Math.floor(sr * 1.6)), ph = 0;
-      for (var i = 0; i < d.length; i++) {
-        var t = i / sr, s = Math.floor(t / 0.4) % 2, u = (t % 0.4) / 0.02, f = s ? 660 : 880; if (u < 1) f = s ? 880 - 220 * u : 660 + 220 * u;
-        ph += 2 * Math.PI * f / sr;
-        d[i] = (Math.sin(ph) + 0.3 * Math.sin(3 * ph) + 0.12 * Math.sin(5 * ph)) * Math.min(1, t / 0.05) * Math.min(1, (1.6 - t) / 0.2);
-      }
-      return norm(d, 0.3);
     }
+    // T-01: no "hot" (fire whoosh) and no "medevac" (hi-lo) sounds any more
   };
   function buf(name) {
     if (bufs[name] || !ctx || !RECIPES[name]) return bufs[name] || null;
@@ -261,12 +243,10 @@
     c.style.left = Math.round(r.left + r.width / 2 - 160) + "px"; c.style.top = Math.round(r.top + r.height / 2 - 260) + "px";
     if (!c.parentNode) document.body.appendChild(c);
     ps = []; ring = R;
-    for (var i = 0; i < 26; i++) {   // foam: thrown up and out, falls back
-      var a = rnd(-160, -20) * Math.PI / 180, v = rnd(260, 560);
-      ps.push({ k: 0, x: 160 + Math.cos(a) * R * 0.6, y: 260 + Math.sin(a) * R * 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ay: 1300, size: rnd(7, 17), life: rnd(0.38, 0.58), age: 0, ph: 0 });
-    }
-    for (var j = 0; j < 14; j++) {   // bubbles: rise and wobble
-      ps.push({ k: 1, x: 160 + rnd(-R * 0.7, R * 0.7), y: 260 + rnd(-R * 0.4, R * 0.2), vx: 0, vy: rnd(-300, -150), ay: -120, size: rnd(6, 13), life: rnd(0.42, 0.58), age: 0, ph: rnd(0, 6) });
+    // T-63 (review 13 Dec, FX-15; DESIGN rule 4 "foam: 7 bubbles, 400 ms"): 7 small bubbles rise INSIDE the button circle.
+    // Was 26 foam bits thrown up and out + 14 bubbles for 600 ms, over Annat and the side cards.
+    for (var j = 0; j < 7; j++) {
+      ps.push({ k: 1, x: 160 + rnd(-R * 0.5, R * 0.5), y: 260 + rnd(R * 0.05, R * 0.45), vx: 0, vy: rnd(-110, -70), ay: -40, size: rnd(5, 9), life: rnd(0.3, 0.4), age: 0, ph: rnd(0, 6) });
     }
     if (ps.length > MAXP) ps.length = MAXP;
     stats.particles = ps.length;
@@ -287,10 +267,12 @@
     squash(btn);
     burst(btn);
   }
+  // T-01 (review 13 Dec, O-1): ONE calm answer per drink, the same for drink 1 and drink 12: one haptic tick, one soft fizz
+  // (only when "Ljud" is on), the "skål" voice only when the user turned it on. No clink, no level buzz.
   function accepted(level, big) {
-    if (FX.store && FX.store()) { haptic("accepted"); return; }   // store build: one plain tick; no fizz, clink, "skål" voice or level buzz
-    play("fizz"); play("clink", { delay: 0.12 });
-    if (!big) haptic(level ? "level" : "accepted");
+    haptic("accepted");
+    if (FX.store && FX.store()) return;   // store build: one plain tick; no fizz or voice
+    play("fizz");
     say(650);
   }
   function error() { play("error"); haptic("error"); }
@@ -301,10 +283,10 @@
   FX.say = function () { return say(0); };
   // Same object as fx.js's own "sound": its takeover / levelPop calls get the new sounds too.
   var S = FX.sound || (FX.sound = {});
-  S.beer = function () { play("fizz"); play("clink", { delay: 0.12 }); say(650); };
+  S.beer = function () { play("fizz"); say(650); };
   S.clink = function () { play("skal"); };
-  S.hot = function () { play("hot"); };
-  S.medevac = function () { play("medevac"); };
+  S.hot = function () {};       // T-01: no sound at 5 / 10 / 15
+  S.medevac = function () {};   // T-01: no siren
   FX.vibrate = function (p) { if (!vibOn()) return; return oldVibrate.apply(FX, arguments); };
 
   /* Settings: "Röst" and "Vibration" right under the "Ljud" switch (hook settingsSheet). */

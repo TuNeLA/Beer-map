@@ -2,7 +2,7 @@
 //   5  tap areas: hot-streak pills (p1/p2) take taps in a 44 px box; toast button is 44 px; the bottom dock hit boxes do not overlap
 //   7  takeover: 100 ms dim (--m-2, D1), then the card; a 2nd tap in the first 400 ms is ignored; exit 200 ms; store = no card
 //   6  "Hemma" card (nightlog.js homeCard): one card, 450 ms in, no confetti, "Godnatt" closes, "Min kväll" opens the log, store = no count
-//   9  tab marker slides with --e-spring; 10 switch knob + ambient shrink use transform (not left / width / height); badge settles once
+//   9  tab marker slides with --e-spring; 10 switch knob uses transform (not left); no ambient glow (sweepC T-01); badge settles once
 // Mocked Supabase. Usage: node motion19b-pw.js <port>
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { chromium } = require("playwright");
@@ -59,15 +59,15 @@ async function open(browser, o = {}) {
       const mk = getComputedStyle(m); const seg = { f: mk.transitionTimingFunction, d: mk.transitionDuration, p: mk.transitionProperty }; m.remove();
       const sw = document.createElement("button"); sw.className = "switch"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", "true"); document.body.appendChild(sw);
       const sa = getComputedStyle(sw, "::after"); const knob = { p: sa.transitionProperty, tf: sa.transform }; sw.remove();
-      const amb = document.createElement("div"); amb.className = "fx-amb amb-hot amb-calm"; amb.innerHTML = '<i class="a-l"></i><i class="a-b"></i><i class="a-t"></i><i class="a-r"></i>'; document.body.appendChild(amb);
-      const ambP = [".a-l", ".a-b", ".a-t", ".a-r"].map((s) => getComputedStyle(amb.querySelector(s)).transitionProperty); amb.remove();
+      // sweepC T-01 (13 Dec, O-1): the ambient edge glow is gone; FX.ambient() draws nothing
+      try { window.FX.ambient(1, 20000); } catch (e) {} const ambP = document.querySelectorAll(".fx-amb").length;
       const cm = document.createElement("div"); cm.className = "cer-card-m"; document.body.appendChild(cm);
       const badge = { n: getComputedStyle(cm).animationName, c: getComputedStyle(cm).animationIterationCount }; cm.remove();
       return { spring, seg, knob, ambP, badge };
     });
     ok("9 tab marker slides with --e-spring at 200 ms (transform + width)", c.seg.f.split("), ")[0].replace(/[ ,)]/g, "") === c.spring.split("), ")[0].replace(/[ ,)]/g, "") && /0\.2s/.test(c.seg.d) && /transform/.test(c.seg.p), c);
     ok("10 switch knob moves by transform, not left", /transform/.test(c.knob.p) && !/left/.test(c.knob.p), c.knob);
-    ok("10 ambient calm shrink uses transform only (no width / height)", c.ambP.every((p) => p === "transform"), c.ambP);
+    ok("10 no ambient edge glow any more (sweepC T-01)", c.ambP === 0, c.ambP);
     ok("10 rank / medal badge settles once (no repeated shine)", c.badge.n === "cerSettle" && c.badge.c === "1", c.badge);
     await ctx.close();
 

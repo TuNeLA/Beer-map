@@ -369,7 +369,7 @@
       body.appendChild(A.el("p", { class: "af-lead", text: med10(fill(pick(medAsk()), { name: m.friend_name })) }));
       body.appendChild(A.el("p", { class: "muted", text: L("Gå dit, ta ett snack, bjud på vatten. Den som trycker först har koll. Gruppen får veta.", "Go there, talk, bring water. First to tap owns it.") }));
       body.appendChild(A.el("div", { class: "row", style: "margin-top:10px" }, [
-        A.btn(L("🚑 Jag kollar", "🚑 I'll check"), "btn-green btn-block", function () { A.closeSheet(); claim(m); })]));
+        A.btn(L("🚑 Jag kollar", "🚑 I'll check"), "btn-amber btn-block", function () { A.closeSheet(); claim(m); })]));
       body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
         A.btn(L("📍 Visa på kartan", "📍 Show on map"), "btn-block", function () { A.closeSheet(); A.flyTo(m.lat, m.lng, 17, m.id); })]));
       // P-19: ONE filled button ("Jag kollar"); the taxi row is outline here (.af-med-taxi, barsplus.css)

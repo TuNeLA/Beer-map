@@ -58,6 +58,7 @@ const HIDLOOPS = MAPLOOPS.concat(["knas.js", "pnui.js", "unlocks.js"]);
   try {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
     await ctx.addInitScript(instrument);
+    await ctx.addInitScript(() => { window.PN_LOOPS_FREE = true; });   // sweepC T-23: this file tests pausing endless loops; the 3-cycle loop budget is off here (checked in sweep13c-pw.js)
     const errs = []; page.on("pageerror", (e) => errs.push(e.message));
     await boot(page);
     await page.waitForFunction(() => document.getElementById("btn-more"), null, { timeout: 15000 });

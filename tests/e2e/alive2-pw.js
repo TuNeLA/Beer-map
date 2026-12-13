@@ -15,6 +15,10 @@ async function open(browser, date, o = {}) {
   const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, { reduced: !!o.reduced });
   await ctx.clock.setFixedTime(date);
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
+  // sweepC (13 Dec): the weekend dusk is OFF by default (T-23, FX-14) and every endless loop stops after 3 cycles (T-23 loop
+  // budget, O-2). This file tests the effect MECHANICS, so it turns the dusk on and the budget off (page flags);
+  // the defaults and the budget are checked in sweep13c-pw.js.
+  await ctx.addInitScript(() => { window.PN_ALIVE2 = { weekendDusk: true }; window.PN_LOOPS_FREE = true; });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
   await page.waitForFunction(() => window.ALIVE2 && window.AFTER && document.querySelector(".beer-wrap"), null, { timeout: 15000 }).catch(() => console.log("no ALIVE2"));
@@ -76,8 +80,11 @@ const skalOn = (page) => page.evaluate(() => { window.SKAL = window.SKAL || {}; 
       ok("friend ÖL!: the ripple is gone after it ran (one-shot)", r2.n === 0, r2);
       const again = await page.evaluate(() => { ALIVE2.onPoll(PN.s.beers.slice()); return document.querySelectorAll(".a2-ripple").length; });
       ok("friend ÖL!: an old / known pin gives no ripple", again === 0, again);
-      // 4. my ÖL! foam
+      // 4. my ÖL! foam. sweepC T-01 (13 Dec, O-1): OFF by default (one calm answer per drink = the count roll); a page flag can turn it on
       const c = await centre(page);
+      const f0 = await page.evaluate((c) => { const d = window.PN_ALIVE2.myFoam; ALIVE2.onBeerAccepted({ lat: c[0], lng: c[1] }, { ghost: false, total: 1 }); return { d, n: document.querySelectorAll(".a2-foam").length }; }, c);
+      ok("my ÖL!: no foam at my pin by default (T-01)", f0.d === false && f0.n === 0, f0);
+      await page.evaluate(() => { window.PN_ALIVE2.myFoam = true; });
       await page.evaluate((c) => ALIVE2.onBeerAccepted({ lat: c[0], lng: c[1] }, { ghost: true }), c);
       const fg = await anim(page, ".a2-foam");
       await page.evaluate((c) => ALIVE2.onBeerAccepted({ lat: c[0], lng: c[1] }, { ghost: false, total: 1 }), c); await wait(page, 150);
@@ -112,7 +119,7 @@ const skalOn = (page) => page.evaluate(() => { window.SKAL = window.SKAL || {}; 
         ALIVE2.foam(c.lat, c.lng); const u = ALIVE2._budget();
         return { made: n, ripples: document.querySelectorAll(".a2-ripple").length, used: u.used, max: u.max, nodes: document.getAnimations().filter((a) => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".a2-fx:not(#af-hol-e)")).length }; });
       ok("budget: 10 ripple calls = max 3 ripples, the effects use <= 12 animated elements", bud.ripples <= 3 && bud.used <= 12 && bud.max === 12 && bud.nodes <= 12, bud);
-      // still endless after 8 s (no 3-cycle stop on our loops)
+      // still endless after 8 s with the loop budget off (PN_LOOPS_FREE; the budget itself: sweep13c-pw.js T-23)
       await wait(page, 8000);
       const late = await anim(page, "#a2-holring,#a2-dusk,#a2-skal,#af-hol-e[data-a2bob]");
       ok("after 8 s (3 cycles of the pulse): the loops still run", late.run >= 5, late);

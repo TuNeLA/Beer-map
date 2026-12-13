@@ -17,6 +17,7 @@ const VP = { width: 390, height: 844 };
 
 async function setup(browser, o = {}) {
   const { ctx, page } = await H.ctxFor(browser, VP, o);
+  await ctx.addInitScript(() => { window.PN_LOOPS_FREE = true; });   // sweepC T-23: this file tests pausing endless loops; the 3-cycle loop budget is off here (checked in sweep13c-pw.js)
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   const cdp = await ctx.newCDPSession(page);
   await H.boot(page);
