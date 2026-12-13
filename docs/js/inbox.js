@@ -97,14 +97,19 @@
   function loadFeed(force) {
     if (feedOff || !A || !A.LIVE || !A.authed || !A.authed()) return Promise.resolve();
     if (!force && Date.now() - feedAt < POLL_MS) return Promise.resolve();
+    try { if (!force && window.X8 && window.X8.busy && window.X8.busy()) return Promise.resolve(); } catch (e) {}   // the server back-off: no background read
     if (feedBusy) return feedBusy;
     feedAt = Date.now();
     feedBusy = A.rpc("my_ntf_feed").then(function (r) {
       feedBusy = null;
       if (r.error) { if (U.missing && U.missing(r.error)) feedOff = true; return; }
       var d = A.parseData(r.data) || {};
-      feed = (Array.isArray(d.items) ? d.items : []).filter(function (x) { return x && x.title; }).slice(0, 20);
+      var nf = (Array.isArray(d.items) ? d.items : []).filter(function (x) { return x && x.title; }).slice(0, 20);
+      var sig = function (a) { return a.map(function (x) { return x.id + (x.seen ? "s" : ""); }).join(","); };
+      if (sig(nf) === sig(feed)) return false;   // same list: the open tab is not drawn again (nothing pops in)
+      feed = nf;
       paintBadge();
+      return true;
     }, function () { feedBusy = null; });
     return feedBusy;
   }
@@ -372,7 +377,7 @@
       lsSet(TAB, "1");
       render(pane, true);
       load(true).then(function () { if (!pane.hidden) render(pane, true); });
-      loadFeed(true).then(function () { if (!pane.hidden) { render(pane, true); feedSeen(); } });   // nights2
+      loadFeed(true).then(function (changed) { if (!pane.hidden) { if (changed) render(pane, true); feedSeen(); } });   // nights2
     }
     tab.addEventListener("click", show);
     bar.addEventListener("click", function (e) {
