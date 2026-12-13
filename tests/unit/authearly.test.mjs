@@ -53,15 +53,30 @@ test("authearly: no client early in the account-move flows or without a session"
   }
 });
 
-test("authearly: the same createClient options as app-account.js makeClient", () => {
+test("authearly: the same createClient options as app-account.js makeClient (its fallback literal = these minus the lock)", () => {
   const { made } = run();
+  assert.equal(typeof made[0].opts.auth.lock, "function", "the in-tab lock");
   const src = fs.readFileSync(path.join(DOCS, "js/app-account.js"), "utf8");
-  const m = src.match(/function makeClient\(\) \{[\s\S]*?createClient\(CFG\.SUPABASE_URL, CFG\.SUPABASE_ANON_KEY, \{\s*auth: \{([^}]*)\}/);
+  const m = src.match(/function makeClient\(\) \{[\s\S]*?createClient\(CFG\.SUPABASE_URL, CFG\.SUPABASE_ANON_KEY, [^{]*\{\s*auth: \{([^}]*)\}/);
   assert.ok(m, "makeClient options found");
   const opts = {};
   m[1].split(",").forEach((p) => { const [k, v] = p.split(":").map((x) => x.trim()); opts[k] = v === "AUTH_KEY" ? "olnu.auth" : JSON.parse(v); });
   assert.match(src, /var AUTH_KEY = "olnu\.auth";/);
-  assert.deepEqual(JSON.parse(JSON.stringify(made[0].opts.auth)), opts);
+  assert.deepEqual(JSON.parse(JSON.stringify(made[0].opts.auth)), opts);   // JSON drops the lock function
+  assert.match(src, /window\.AUTHEARLY && window\.AUTHEARLY\.opts \? window\.AUTHEARLY\.opts\(\)/, "makeClient uses AUTHEARLY.opts()");
+});
+
+test("authearly lock: one step at a time in call order, an error does not block the next, 'only if free' (0) rejects when busy", async () => {
+  const { A } = run();
+  const L = A.lock, log = [];
+  const step = (n, ms, fail) => L("lock:olnu.auth", -1, () => new Promise((ok, no) => { log.push("in" + n); setTimeout(() => { log.push("out" + n); fail ? no(new Error("x" + n)) : ok(n); }, ms); }));
+  const p1 = step(1, 30), p2 = step(2, 5, true), p3 = step(3, 1);
+  let busy = null; try { await L("lock:olnu.auth", 0, async () => "never"); } catch (e) { busy = e; }
+  assert.equal(await p1, 1); await assert.rejects(p2, /x2/); assert.equal(await p3, 3);
+  assert.deepEqual(log, ["in1", "out1", "in2", "out2", "in3", "out3"]);
+  assert.ok(busy && busy.isAcquireTimeout, "busy + acquireTimeout 0 → isAcquireTimeout");
+  assert.equal(await L("lock:olnu.auth", 0, async () => "free"), "free", "free again after the chain");
+  // nested calls do not come here: auth-js queues them itself while it holds the lock (pendingInLock)
 });
 
 test("authearly: loaded right after safety.js (its POST gate wraps createClient) and before app-account.js", () => {

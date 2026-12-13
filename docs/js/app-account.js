@@ -529,7 +529,8 @@
     var early = null;
     try { early = window.AUTHEARLY && window.AUTHEARLY.take ? window.AUTHEARLY.take() : null; } catch (e) { early = null; }
     try {
-      PN.s.client = early || window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+      // iosperf: the same options as the early client (js/authearly.js: + the in-tab auth lock); the old literal if it is missing
+      PN.s.client = early || window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, window.AUTHEARLY && window.AUTHEARLY.opts ? window.AUTHEARLY.opts() : {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY }
       });
     } catch (e) { PN.s.client = null; }
