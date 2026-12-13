@@ -320,6 +320,10 @@
   }
 
   /* ---------- Poll ---------- */
+  // telem3 (logs2 item 6): game_poll was the 2nd biggest database load (7474 calls) while almost nobody opens a game. It polled
+  // every 45 s with the map poll and 3 s after ANY button tap. Now the timed poll runs only while one of our sheets is open
+  // and on screen (viewOn); else game_poll is asked only on an event: sign-in, 3.5 s after an ÖL!, "home", a game action.
+  function viewOn() { try { return !!openView && A.sheetOpen() && document.visibilityState !== "hidden"; } catch (e) { return false; } }
   function load(force) {
     if (!A || !A.LIVE || !A.authed() || state === "missing") return Promise.resolve();
     if (!window.GAMES_CONTENT && window.OLNU_LAZY) {   // review2: texts not loaded yet: poll when they are (no empty toasts)
@@ -1013,7 +1017,7 @@
     openVemFixar: vemFixar, menuRows: menuRows, openGangkamp: gangkamp,
     state: function () { return state; },
     data: function () { return poll; },
-    openMe: openMe, openGroup: openGroup,
+    openMe: openMe, openGroup: openGroup, _viewOn: function () { return viewOn(); },
     init: function (api) {
       A = api;
       A.map.on("zoomend", function () { drawFlags(); });
@@ -1028,7 +1032,7 @@
       } catch (e) {}
       // Skål, rally answers, check-ins, queue reports, tips, chat: refresh mission progress a bit later.
       document.addEventListener("click", function (e) {
-        if (!on() || !poll) return;
+        if (!on() || !poll || !viewOn()) return;   // telem3: not after every tap in the app; only while a game sheet is open
         var b = e.target && e.target.closest && e.target.closest("button");
         if (!b || (b.closest && b.closest(".gm"))) return;
         soon(3000);
@@ -1040,7 +1044,7 @@
     },
     applyText: function () { flagKey = ""; drawFlags(); },
     onAuthed: function () { guessCheck(); load(true); },
-    onPoll: function () { load(false); },
+    onPoll: function () { if (viewOn()) load(false); },   // telem3: no background game_poll while no game sheet is open
     onBeerAccepted: function () { setTimeout(function () { load(true); }, 3500); },
     onStopped: function (kind) {
       if (kind !== "home" || !on()) return;

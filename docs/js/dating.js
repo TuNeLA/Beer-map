@@ -28,9 +28,15 @@
   }
   // the ONE gate: beta code, not a store build, and the server has not said "missing" in this session
   function allowed() {
-    if (!beta() || store()) return false;
+    if (!beta() || store() || flagOff()) return false;
     try { if (W.sessionStorage.getItem("olnu.oi.gone") === "1") return false; } catch (e) {}
     return true;
+  }
+  // telem3 (logs2 item 10): oi_state was asked after every check-in while bold_flags oi_dating = off (6 feature_off errors).
+  // The flags come with bold_flags_get (bold.js, at sign-in, 10 min cache). Known and off = no oi_* call at all.
+  // Not known yet (no answer, old server) = as before: the first feature_off hides it for the session (dating-core.js gone()).
+  function flagOff() {
+    try { var B = W.BOLD; if (!B || !B.flags) return false; var f = B.flags(); return Object.keys(f).length > 0 && !B.on("oi_dating"); } catch (e) { return false; }
   }
   function sha() { try { return String(W.PN_BETA || (W.KANAL && W.KANAL.sha && W.KANAL.sha()) || "").replace(/[^\w]/g, "").slice(0, 12); } catch (e) { return ""; } }
   function src(name) { var s = sha(); return "./" + name + (s ? "?b=" + s : ""); }
@@ -57,7 +63,7 @@
   // the bar sheets that show my check-in here and have no section yet
   function scan() {
     pend = false;
-    if (!on || ls("olnu.oi.hide") === "1") return;
+    if (!on || ls("olnu.oi.hide") === "1" || !allowed()) return;
     var outs = D.querySelectorAll(".bs .ci-out[data-ciout]");
     for (var i = 0; i < outs.length; i++) {
       var bs = outs[i].closest(".bs");

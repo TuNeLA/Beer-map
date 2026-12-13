@@ -169,9 +169,13 @@
   }
 
   /* ---------- ⭐ Grundare (0401) ---------- */
+  // telem3 (logs2 item 12, coordinator default 13 Dec: dark features = no client calls while they are off). founder_cutoff is
+  // empty on live, so my_founder can only say "not yet". The call runs only when the switch is on: OLNU_CONFIG.founder = true
+  // (config.js, set it when the owner sets the launch cutoff) or PN_CFG.founder = true (tests).
+  function founderOn() { try { return (window.OLNU_CONFIG || {}).founder === true || (window.PN_CFG || {}).founder === true; } catch (e) { return false; } }
   function loadFounder() {
     if (founderP) return founderP;
-    if (off.founder || !authed()) return Promise.resolve(founder);
+    if (off.founder || !authed() || !founderOn()) return Promise.resolve(founder);
     founderP = rpc("my_founder").then(function (r) {
       founderP = null;
       if (r.error) { if (missing(r.error)) off.founder = true; return founder; }

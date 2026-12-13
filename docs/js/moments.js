@@ -299,10 +299,13 @@
   }
 
   /* ---------- the morning report (after2.js) ---------- */
+  // telem3 (logs2 item 12, coordinator default 13 Dec): with after_flags moments off (0 rounds ever on live) the morning
+  // report does not ask moments_report. flagsCheck(false) = the known answer (after_flags_get, 10 min cache), no extra call.
   function reportData(gid, night) {
     if (off || !A || !gid) return Promise.resolve(null);
     var args = { p_group_id: gid }; if (night) args.p_night = night;
-    return A.rpc("moments_report", args).then(function (r) {
+    return flagsCheck(false).then(function (o) { return o ? A.rpc("moments_report", args) : { data: null, error: null, flagOff: true }; }).then(function (r) {
+      if (r.flagOff) return [];
       if (r.error) { if (missing(r.error)) off = true; return null; }
       var d = A.parseData(r.data) || {}; return Array.isArray(d.rounds) ? d.rounds : [];
     }, function () { return null; });
