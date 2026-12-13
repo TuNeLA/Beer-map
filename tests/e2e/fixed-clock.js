@@ -27,9 +27,16 @@ if (!global.__pnFixedClock) {
       }
       Object.setPrototypeOf(PD, R);
       PD.prototype = R.prototype;
-      PD.now = () => R.now() + off;
-      PD.__pnOff = off;
+      // not enumerable (like the real Date.now): page.clock copies the enumerable statics of Date onto its fake Date and
+      // would keep our now() in place of its own (alive2 Fri 20:00 went to Thu, CI ci/relgreen-1)
+      Object.defineProperty(PD, "now", { value: () => R.now() + off, writable: true, configurable: true, enumerable: false });
+      Object.defineProperty(PD, "__pnOff", { value: off, configurable: true, enumerable: false });
       g.Date = PD;
+      // performance.timeOrigin moves with it, so Date.now() = timeOrigin + performance.now() still holds (start1 U7 compares them)
+      try {
+        const P = g.performance && Object.getPrototypeOf(g.performance), d = P && Object.getOwnPropertyDescriptor(P, "timeOrigin");
+        if (d && d.get) Object.defineProperty(P, "timeOrigin", { get() { return d.get.call(this) + off; }, configurable: true, enumerable: d.enumerable });
+      } catch (e) { /* keep the real one */ }
     };
     install(global, off);
     global.__pnFixedClock = { off, now: at, real: () => RD.now() };
