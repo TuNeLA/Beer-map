@@ -349,6 +349,6 @@
     // tests
     _state: function () { return { t: now() - t0, autoN: autoN, held: q.map(function (x) { return x.kind + ":" + String(x.what || "").slice(0, 30); }), log: log.slice(), ls: st() }; },
     _reset: function () { if (window.PN && window.PN.popq) window.PN.popq._reset(); t0 = now() - START_MS - GAP_MS; lastAuto = 0; autoN = 0; q = []; lsSet({}); autoAt = []; news = []; newsFirst = 0; unl = { shown: 0, run: null, extra: 0 }; },
-    _idle: function (ms) { lastUser = now() - ms; lastMove = now() - ms; }
+    _idle: function (ms) { lastUser = now() - ms; lastMove = now() - ms; if (window.PN && window.PN.popq) window.PN.popq._idle(ms); }
   };
 })();

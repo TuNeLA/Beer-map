@@ -353,6 +353,7 @@
     state: function () { return { watching: st.watching, perm: st.perm, run: st.run ? { id: st.run.id, n: st.run.n, clear: st.run.clear, asked: st.run.asked } : null,
       far: st.far, sw: st.sw ? { id: st.sw.id, n: st.sw.n, asked: !!st.sw.askedAt } : null, readings: st.readings, last: st.last }; },
     _tick: tick,
+    _suggest: function (bar, swap) { return suggest(bar, !!swap); },   // sweepB tests: the check-in question path (through PN.popq)
     _skew: function (ms) { skew += ms; return skew; }
   };
 })();

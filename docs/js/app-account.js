@@ -588,8 +588,8 @@
   // sweepB T-04 / DR-11 (review 13 Dec): the legal line under the age question = 2 short lines; the full text stays behind
   // the Integritet link (stepPriv). It keeps the start state (friends + groups, area) and the opt-in of usage data.
   function introPrivShort() {
-    return I18N.L("Ingen reklam. Ett nytt konto syns bara för vänner och gänget, som ett område. Hur du använder appen sparar vi bara om du säger ja.",
-      "No ads. A new account is seen only by friends and your groups, as an area. How you use the app is kept only if you say yes.");
+    return I18N.L("Ingen reklam. Nya konton syns bara för vänner och gänget, som ett område. Användning sparas bara om du säger ja.",
+      "No ads. New accounts are seen only by friends and groups, as an area. Usage is kept only if you say yes.");
   }
   function showIntro(again) {
     return new Promise(function (resolve) {
