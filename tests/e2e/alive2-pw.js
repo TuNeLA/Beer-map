@@ -51,8 +51,10 @@ const skalOn = (page) => page.evaluate(() => { window.SKAL = window.SKAL || {}; 
     {
       const { ctx, page, errs } = await open(b, D13);
       const st = await page.evaluate(() => ({ s: ALIVE2._state(), hook: PN.hookNames().includes("ALIVE2"), css: [...document.styleSheets].some((x) => /alive2\.css/.test(x.href || "")) }));
-      ok("web: every PN_ALIVE2 flag is ON, not a store build, the module is a PN hook, alive2.css loaded",
-        Object.values(st.s.flags).every((v) => v === true) && Object.keys(st.s.flags).length === 6 && !st.s.store && st.hook && st.css, st);
+      // sweepC T-01 / T-23: myFoam is OFF by default (weekendDusk too; this file turns the dusk on as a page flag), the rest ON
+      const fl = st.s.flags;
+      ok("web: the flags are ON except myFoam (off by default, T-01), not a store build, the module is a PN hook, alive2.css loaded",
+        Object.keys(fl).length === 6 && fl.myFoam === false && ["friendRipple", "holPulse", "holBob", "skalGlow", "weekendDusk"].every((k) => fl[k] === true) && !st.s.store && st.hook && st.css, st);
       // 2. holiday ÖL! pulse + bob
       const hr = await anim(page, "#a2-holring"), hb = await anim(page, "#af-hol-e[data-a2bob]");
       const geo = await page.evaluate(() => { const r = document.getElementById("a2-holring").getBoundingClientRect(), q = document.getElementById("btn-beer").getBoundingClientRect();
