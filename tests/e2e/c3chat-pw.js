@@ -71,13 +71,15 @@ async function openDm(page) {
     // I-40: avatar tap = profile card, no reactions menu; bubble tap = reactions
     await page.evaluate(() => { const list = document.querySelector("#sheet-body .chat-list"); list.scrollTop = list.scrollHeight; });
     await page.click(".chat-list .av-pic"); await wait(page, 600);
-    const t1 = await page.evaluate(() => ({ picker: !!document.querySelector(".cm-picker"), card: !!document.querySelector(".pc-ov .pc-card"), name: (document.querySelector(".pc-name") || {}).textContent }));
+    // lane profile (13 Dec): the card is now the profile PAGE (a sheet level: #sheet-body .pc-page); ‹ back returns to the chat
+    await page.waitForSelector("#sheet-body .pc-page", { timeout: 6000 }).catch(() => {});
+    const t1 = await page.evaluate(() => ({ picker: !!document.querySelector(".cm-picker"), card: !!document.querySelector("#sheet-body .pc-page"), name: (document.querySelector(".pc-name") || {}).textContent }));
     ok(vp.width + " I-40 avatar tap opens the profile card, no reactions menu", t1.card && !t1.picker && t1.name === "Ida", t1);
     await shot(page, "card-" + vp.width);
-    await page.evaluate(() => window.PROFCARD && window.PROFCARD.close()); await wait(page, 200);
+    await page.evaluate(() => window.SHEETNAV && window.SHEETNAV.back()); await page.waitForSelector("#sheet-body .chat-list li.chat-msg[data-mid='501']", { timeout: 8000 }).catch(() => {}); await wait(page, 400);
     await page.evaluate(() => { const c = document.querySelector(".cm-picker"); if (c) c.remove(); });
     await page.evaluate(() => document.querySelector(".chat-list li.chat-msg[data-mid='501'] .cm-body").click()); await wait(page, 500);
-    const t2 = await page.evaluate(() => ({ picker: !!document.querySelector(".cm-picker"), card: !!document.querySelector(".pc-ov .pc-card") }));
+    const t2 = await page.evaluate(() => ({ picker: !!document.querySelector(".cm-picker"), card: !!document.querySelector("#sheet-body .pc-page") }));
     ok(vp.width + " I-40 bubble tap opens the reactions menu, no card", t2.picker && !t2.card, t2);
     await shot(page, "dm-" + vp.width);
     if (process.env.DBG) console.log(JSON.stringify(await page.evaluate(() => ({

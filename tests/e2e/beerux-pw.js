@@ -47,7 +47,7 @@ async function open(browser, o = {}) {
 const st = (page) => page.evaluate(() => {
   const b = document.getElementById("pn-back"), s = document.getElementById("sheet");
   return { open: !!s && !s.hidden, title: (document.getElementById("sheet-title") || {}).textContent || "", back: !!b && !b.hidden && getComputedStyle(b).display !== "none",
-    panel: !!document.querySelector(".bs-beer-on"), q: (document.getElementById("bs-q") || {}).value || "", card: !!document.querySelector(".pc-x"), lv: window.SHEETNAV ? SHEETNAV._levels() : [] };
+    panel: !!document.querySelector(".bs-beer-on"), q: (document.getElementById("bs-q") || {}).value || "", card: !!document.querySelector("#sheet-body .pc-page"), lv: window.SHEETNAV ? SHEETNAV._levels() : [] };
 });
 const waitTitle = (page, re) => page.waitForFunction((r) => { const s = document.getElementById("sheet"); return s && !s.hidden && new RegExp(r).test(document.getElementById("sheet-title").textContent); }, re.source, { timeout: 10000 }).catch(() => {});
 const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(".bs-beer-on #bs-beer [data-bl-beer]"), null, { timeout: 10000 }).catch(() => {});
@@ -132,9 +132,10 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     s = await st(page);
     ok("I-139 beer page from the person card: a back (‹)", s.open && s.back && !s.card, s);
     await tapBack(page);
-    await page.waitForSelector(".pc-x", { timeout: 8000 }).catch(() => {});
+    await page.waitForSelector("#sheet-body .pc-page", { timeout: 8000 }).catch(() => {});
     s = await st(page);
-    ok("I-139 ‹ = the person card again", !s.open && s.card, s);
+    // lane profile (13 Dec): the person card is the profile PAGE now (a sheet level), so ‹ lands on that sheet again
+    ok("I-139 ‹ = the person card again", s.open && s.card, s);
     ok("I-139 card: no page errors", errs.length === 0, errs);
     await ctx.close();
 

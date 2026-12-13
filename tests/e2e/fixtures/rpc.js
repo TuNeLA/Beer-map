@@ -147,6 +147,16 @@ function build(now) {
     beerlib_privacy: (b) => ({ mode: (b && b.p_mode) || "alla" }),                              // beerlib.js syncPrivacy()
     beerlib_beer_get: () => ({ my_stars: null, fav_slot: null, n: 0, avg: null, reviews: [] }),     // beerlib-pages.js beer page
     beerlib_favs_for: () => [],                                                                      // profilecard.js (beer2): a friend's favourites (none)
+    // lane profile (0539): the person page. A member key / friend key of the group → that member (Lisa, Oskar = friends);
+    // my own key → me; a pin or friendship id → Lisa; anything else → a stranger. profile-pw.js routes its own privacy cases (stranger, blocked).
+    person_profile: (b) => {
+      const k = (b && (b.p_k || b.p_key)) || "", m = members.find((x) => x.k === k) || (b && (b.p_pin || b.p_fid != null) ? members[2] : null);
+      if (!m) return { v: 1, known: false, name: "Någon", seed: "1", a: null, r: 1, dm: false };   // a stranger (no key, no groups)
+      if (m.is_me) return { v: 1, me: true, name: m.name, seed: "5e3a91c2", a: null, r: 8, md: [] };
+      const fr = friends.find((f) => f.k === m.k);
+      return { v: 1, known: true, name: m.name, key: "ik-" + m.k, fr: fr ? "friend" : "none", fid: fr ? 7 : null, add: fr ? null : { g: GID, k: m.k },
+        groups: [{ id: GID, name: "Ludvika Lager" }], dm: true, find_key: fr ? "f7" : "g" + GID + ":" + m.k, seed: "0b77aa10", a: null, r: 3, md: [] };
+    },
     beer_lib_pins: () => [],                                                                         // mybeer.js pollPins() (0533): no group mate has picked a beer
     set_beer_lib: (b) => ({ ok: true, beer: (b && b.p_beer) || null }),                             // mybeer.js push() (0533)
     zone_counts: () => ({ kommun: [{ c: "2085", n: 12, bar: "La Parma Pub & Restaurang" }, { c: "2080", n: 4 }, { c: "2061", n: null }], lan: [{ c: "20", n: 17, top: "2085" }], total: 31, k: 3, at: new Date(now).toISOString() }),
