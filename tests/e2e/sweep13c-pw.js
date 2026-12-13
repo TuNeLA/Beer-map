@@ -27,7 +27,7 @@ async function open(browser, date, o = {}) {
     } catch (e) {}
   });
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
-  const errs = [], posts = []; page.on("pageerror", (e) => errs.push(e.message));
+  const errs = [], posts = []; page.on("pageerror", (e) => { if (!/access control checks/.test(e.message)) errs.push(e.message); });   // WebKit: a blocked map-data fetch (not an app error)
   page.on("request", (r) => { if (/\/rpc\/post_beer/.test(r.url())) posts.push(Date.now()); });
   // post_beer_v2 answer (d2-helpers mocks only the old post_beer; in WebKit the v2 call then got a 401 from the server)
   await page.route(/rest\/v1\/rpc\/post_beer_v2/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accepted: true, beer_count: 3, drinks: 3,
