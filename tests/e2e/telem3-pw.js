@@ -315,7 +315,11 @@ async function partGL() {
     // the bar itself, then a ring of taps at 12, 24, 36 px around it (each tap: close what opened, then the next)
     const ring = [[0, 0]]; for (const r of [12, 24, 36]) for (let a = 0; a < 8; a++) ring.push([Math.round(r * Math.cos(a * Math.PI / 4)), Math.round(r * Math.sin(a * Math.PI / 4))]);
     for (const [dx, dy] of ring) {
-      await page.evaluate(() => { try { window.__map.closePopup(); } catch (e) {} if (window.PN && PN.closeSheet) PN.closeSheet(); }); await page.waitForTimeout(450);
+      // an open bar pans the map: close it, put the same view back, and find the bar's screen point again before each tap
+      await page.evaluate((ll) => { try { window.__map.closePopup(); } catch (e) {} if (window.PN && PN.closeSheet) PN.closeSheet(); window.__map.setView(ll, 17, { animate: false }); }, LL);
+      await page.waitForFunction(() => { try { const m = BASEMAP.mapbox().getMapboxMap(); return m.loaded() && !m.isMoving(); } catch (e) { return true; } }, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      Object.assign(pt, await page.evaluate((ll) => { const p = window.__map.latLngToContainerPoint(ll), c = window.__map.getContainer().getBoundingClientRect(); return { x: c.left + p.x, y: c.top + p.y }; }, LL));
       const n0 = B.length; await page.mouse.click(pt.x + dx, pt.y + dy); await page.waitForTimeout(1800);
       await page.evaluate(() => window.PNLOG.flush()); await page.waitForTimeout(300);
       const h = [].concat(...B.slice(n0).map((q) => q.ev || [])).filter((e) => e.n === "map.hit").map((e) => e.p);
