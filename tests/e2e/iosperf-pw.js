@@ -3,6 +3,7 @@
 //   1. plain start with a saved session: the Supabase client is made BEFORE DOMContentLoaded (js/authearly.js, right after
 //      safety.js), app.js takes that same client (no 2nd client). (The order after safety.js: tests/unit/authearly.test.mjs.)
 //      Old code: the client is made in app.js start(), after DOMContentLoaded → FAIL.
+//      The auth steps take the in-tab lock (no navigator.locks request). Old code: one browser lock per getSession → FAIL.
 //   2. the account-move flows keep the old order (no early client): a pending flyttkod export, a #pn= handover in the address.
 //   3. a saved session that the server refuses (refresh 400): SIGNED_OUT still wipes the phone (x8 wipe "signout"), also when
 //      it came before app.js listened (the replay in app-account.js makeClient).
@@ -16,7 +17,8 @@ const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
 
 // before any app code: when is createClient called (and how often), when does DOMContentLoaded fire, X8.wipe calls
 function spy() {
-  const T = (window.__ios = { made: [], dcl: null, wipes: [], fetch: [] });
+  const T = (window.__ios = { made: [], dcl: null, wipes: [], fetch: [], locks: 0 });
+  try { const rq = navigator.locks.request.bind(navigator.locks); navigator.locks.request = function () { T.locks++; return rq.apply(null, arguments); }; } catch (e) {}
   document.addEventListener("DOMContentLoaded", () => { T.dcl = performance.now(); });
   let sb;
   Object.defineProperty(window, "supabase", { configurable: true, get() { return sb; }, set(v) {
@@ -36,7 +38,7 @@ function spy() {
   const of = window.fetch;
   window.fetch = function (input) { const u = typeof input === "string" ? input : (input && input.url) || ""; const m = u.match(/rpc\/(\w+)/); if (m) T.fetch.push(m[1]); return of.apply(this, arguments); };
 }
-const state = (page) => page.evaluate(() => ({ made: window.__ios.made, dcl: window.__ios.dcl, wipes: window.__ios.wipes, fetch: window.__ios.fetch.slice(0, 30),
+const state = (page) => page.evaluate(() => ({ locks: window.__ios.locks, made: window.__ios.made, dcl: window.__ios.dcl, wipes: window.__ios.wipes, fetch: window.__ios.fetch.slice(0, 30),
   why: window.AUTHEARLY ? window.AUTHEARLY.why() : "none", hasClient: !!(window.PN && PN.s && PN.s.client),
   pins: document.querySelectorAll(".pill").length, first: !!(window.PN && PN.s && PN.s.firstLoadDone === true) }));
 
@@ -61,6 +63,7 @@ async function start(browser, o = {}) {
     const { ctx, s, errs } = await start(browser);
     ok("1 plain start: the Supabase client is made before DOMContentLoaded (js/authearly.js)", s.made.length >= 1 && s.dcl != null && s.made[0] < s.dcl, { made: s.made, dcl: Math.round(s.dcl), why: s.why });
     ok("1 plain start: ONE client (app.js takes the early one)", s.made.length === 1 && s.hasClient, s.made);
+    ok("1 plain start: the auth steps use the in-tab lock, not the browser lock (navigator.locks: each grant waited for a free main thread)", s.locks === 0, { locks: s.locks });
     ok("4 plain start: the first poll went out and the pins are drawn", s.first && s.fetch.length > 0 && s.pins > 0, { first: s.first, pins: s.pins, fetch: s.fetch.slice(0, 6) });
     ok("4 plain start: no page error", errs.length === 0, errs.slice(0, 3));
     await ctx.close();
