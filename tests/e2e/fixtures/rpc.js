@@ -115,7 +115,7 @@ function build(now) {
     public_config: () => ({ v: 3, support: "support@pintsnow.com", visning: "off", terms_ver: 1, store_mode: "off", mapbox_token: null }),
     account_config: () => ({ v: 1 }),
     my_visibility: () => ({ v: 1, friends_only: false }),
-    bold_flags_get: () => ({ bold_skal_v2: false, bold_bump: false, bold_replay: false, bold_krog: false, bold_hemlage: false }),   // bold.js (all flags OFF until release)
+    bold_flags_get: () => ({ bold_skal_v2: false, bold_bump: false, bold_replay: false, bold_krog: false, bold_hemlage: false, oi_dating: true }),   // bold.js (all flags OFF until release); oi_dating on = dating.js as before telem3 (telem3-pw sets it off)
     // dm B1: a 1:1 chat (dm.js chatOpen sync / 🔕). The shared my_dms stays empty; dm-pw.js routes its own thread list.
     dm_seen: (b) => dmThread(b && b.p_group_id, now),                                         // dm.js sync(), openById()
     dm_mute: (b) => Object.assign(dmThread(b && b.p_group_id, now), { muted: !!(b && b.p_on) }),   // dm.js toggleMute()

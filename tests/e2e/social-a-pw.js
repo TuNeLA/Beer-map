@@ -23,6 +23,8 @@ const EVENTS = [{ id: 901, kind: "quiz", title: "Pubquiz på Pitchers", place: "
   km: 0.2, going: 1, source: "user", is_mine: false, pending: false, town: "Ludvika", url: null, tv: false, sport: null, league: null, home: null, away: null, ticket_url: null }];
 
 async function server(page, rec) {
+  // telem3 (logs2 item 12): my_founder runs only with the Founder switch on (dark feature while the cutoff is not set)
+  await page.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { founder: true }); });
   await page.route(/rest\/v1\/rpc\/(my_friends|my_friend_code|friend_request|my_inbox|my_past_events|my_dms|my_founder|friend_suggest|after_flags_get|moments_poll|party_group|group_keep_history|set_group_keep_history|group_now|group_msgs|events_near2|events_near3|events_near)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1];
     let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}

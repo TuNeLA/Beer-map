@@ -37,7 +37,7 @@
   var pings = 0;
   function ping(k) {
     if (pings >= 12 || !can("use") || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
-    try { if (P.state().authed) return; } catch (e) {}
+    try { if (P.state().acct) return; } catch (e) {}
     pings++;
     try {
       OF(CFG.SUPABASE_URL + "/rest/v1/rpc/pnlog_ping", { method: "POST", keepalive: true, credentials: "omit",
@@ -134,7 +134,7 @@
     if (bad) {
       if (st) a.f++; else a.x++;
       lastFail[path] = Date.now();
-      var fk = k + ":" + (st || xn || "x");
+      var fk = k + ":" + (st || xn || "x") + (k === "rpc" ? ":" + ((path.match(/rpc\/(\w+)/) || [])[1] || "") : "");   // telem3 (gap 4): 2 per function, not 2 per status
       if ((failN[fk] = (failN[fk] || 0) + 1) <= 2) {
         var p = { k: k, st: st || 0, on: navigator.onLine !== false, ms: Math.round(ms) };
         if (!st && xn) p.x = String(xn).slice(0, 20);
@@ -294,6 +294,7 @@
   } catch (e) {}
   document.addEventListener("change", function (e) {
     var el = e.target; if (!el || el.tagName !== "INPUT") return;
+    if (!e.isTrusted || el.hasAttribute("data-haptic") || el.closest("[aria-hidden=true]")) return;   // telem3 (logs2 item 9): the haptic switch is not a setting
     var t = pnow();
     if (el.type === "file") {
       var fs = el.files || [], kb = 0, ty = "";
@@ -515,7 +516,8 @@
     try {
       var ks = []; location.search.replace(/[?&]([a-z_]{2,12})=/g, function (m, k) { ks.push(k); });
       var ik = ks.filter(function (k) { return INV.test(k); })[0], lk = ks.filter(function (k) { return !/^(v|api|key|t|by|app)$/.test(k); })[0];
-      var authed = false; try { authed = !!P.state().authed; } catch (e) {}
+      // telem3 (logs2 item 2): "no account" = no session on this phone at all. An expired token is a returning person, not new.
+      var authed = false; try { authed = !!P.state().acct; } catch (e) {}
       if (ik) { inv = { k: ik, at: Date.now(), acct: authed }; ev("inv.open", { k: ik, acct: authed }); ping("inv.open." + ik); }
       else if (lk) ev("link.open", { k: lk, acct: authed });
       if (!authed) ping("pub.open");
@@ -548,11 +550,51 @@
         c.addEventListener("click", function (e) {
           var el = e.target, k = !el || !el.closest ? "bg" : el.closest(".marker-cluster, .olnu-cl") ? "cl" : el.closest(".olnu-bar, .leaflet-bars-pane, .leaflet-hotbars-pane") ? "bar"
             : el.closest(".pl-mk, .ap-mk") ? "place" : el.closest(".pill, .leaflet-marker-icon, .leaflet-interactive") ? "pin" : el.closest(".leaflet-popup") ? "popup" : el.closest(".leaflet-control") ? "ctrl" : "bg";
-          inc(MS.tap, k);
+          if (!e.isTrusted || e._olnuGl) return;   // our own forwarded click (glmap.js) is not a 2nd tap
+          mapHit(map, e, k);
         }, { capture: true, passive: true });
       }
     } catch (e) {}
     setInterval(function () { if (!document.hidden) idle(function () { cam(map); }); }, 60000);
+  }
+  /* telem3 (logs2 item 3): ONE map.hit per map tap (USE). map.sum counted GL bars as "bg" (bar = 0 ever): GL draws them on the
+     canvas, so a DOM class cannot see them. Now: h = what the tap did (gl-bar, gl-place, gl-cluster, gl-crowd, cluster, bar,
+     pin, place, popup, ctrl, close, empty), l = the top PintsNow GL layer under the finger ("base" = only the map style),
+     how = glmap's rule (disc, part, 44, near, name), z = zoom rounded, ms = tap → a sheet / pop-up open (none in 1.5 s = no ms).
+     No position, no ids. */
+  var HIT_MAP = { "gl-bar": "bar", "gl-cluster": "cl", "gl-crowd": "cl", "gl-place": "place", cluster: "cl", bar: "bar", pin: "pin", place: "place", popup: "pop", ctrl: "ctrl", close: "bg", empty: "bg" };
+  function glOf() { try { var b = window.BASEMAP; return b && b.isMapbox && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
+  function layerAt(e) {
+    var m = glOf(); if (!m || !m.queryRenderedFeatures) return "";
+    try {
+      var r = m.getCanvasContainer().getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = m.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]), base = false;
+      for (var i = 0; i < f.length; i++) { var id = String(f[i].layer && f[i].layer.id || ""); if (/^olnu-[a-z0-9-]{1,24}$/.test(id)) return id; base = true; }
+      return base ? "base" : "";
+    } catch (x) { return ""; }
+  }
+  function shown() {   // what is open now: the sheet title + every pop-up node (a new node = a new open)
+    var sh = $("sheet"), ti = $("sheet-title");
+    return { sh: !!(sh && !sh.hidden), t: ti ? ti.textContent : "", pops: [].slice.call(document.querySelectorAll(".leaflet-popup")) };
+  }
+  function mapHit(map, e, k) {
+    var t0 = pnow(), use = can("use"), G = window.GLBARS && window.GLBARS.stats, n0 = G ? G.taps : 0, s0 = shown();
+    var l = use ? layerAt(e) : "", z = null; try { z = Math.round(map.getZoom()); } catch (x) {}
+    setTimeout(function () {   // after the map's own click handlers (glmap.js preclick, Leaflet markers) ran
+      var h = { cl: "cluster", bar: "bar", place: "place", pin: "pin", popup: "popup", ctrl: "ctrl" }[k] || "", how = "";
+      if (!h && G && G.taps > n0) { var lt = String(G.lastTap || ""); h = /^cluster:/.test(lt) ? "gl-cluster" : /^crowd:/.test(lt) ? "gl-crowd" : /^place:/.test(lt) ? "gl-place" : "gl-bar"; how = String(G.tapHow || "").slice(0, 8); }
+      var s1 = shown(), closed = s0.pops.some(function (p) { return !p.isConnected; }) || (s0.sh && !s1.sh);
+      if (!h) h = closed ? "close" : "empty";
+      inc(MS.tap, HIT_MAP[h] || "bg");
+      if (!use) return;
+      var p = { h: h, s: scr() }; if (l) p.l = l; if (how && h === "gl-bar") p.how = how; if (z != null) p.z = z;
+      var done = function (ms) { if (ms != null) p.ms = Math.round(ms); ev("map.hit", p); };
+      (function look() {
+        var s = shown(), opened = (s.sh && (!s0.sh || s.t !== s0.t)) || s.pops.some(function (q) { return s0.pops.indexOf(q) < 0; });
+        if (opened) return done(pnow() - t0);
+        if (pnow() - t0 > 1500 || h === "close" || h === "ctrl") return done(null);
+        setTimeout(look, 50);
+      })();
+    }, 0);
   }
   function cam(map) {
     if (!can("heavy")) return;
