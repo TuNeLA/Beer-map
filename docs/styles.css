@@ -61,9 +61,12 @@ button{font:inherit;color:inherit}
 /* Ticker */
 .ticker{position:fixed;z-index:999;top:calc(var(--sat) + 64px);left:calc(var(--sal) + 10px);right:calc(var(--sar) + 10px);
   display:flex;align-items:center;height:30px;background:rgba(10,15,28,.88);border:1px solid var(--line-soft);overflow:hidden}
-.tk-live{flex:0 0 auto;font-family:var(--hud);font-size:11px;letter-spacing:.15em;color:#fff;background:var(--red-d);height:100%;
-  display:flex;align-items:center;gap:4px;padding:0 8px}
-.tk-live::before{content:"●";color:#fff;animation:blink 1.2s steps(2) infinite}
+/* T-12 (review 13 Dec): the ONE base rule of the LIVE label (it was in 5 files; polish.css and after.css changed its colour).
+   LIVE is always red with a white dot, on every holiday (state rules: pnui.css .pn-held, pnds.css KAOS, reduced motion). */
+.tk-live{flex:0 0 auto;font-family:var(--body);font-weight:700;font-size:var(--fs-xs);letter-spacing:.12em;color:var(--ds-on-red);background:var(--ds-red);height:100%;
+  display:flex;align-items:center;gap:4px;padding:0 10px}
+.tk-live::before{content:"●";color:var(--ds-on-red);animation:livePulse 2s var(--e-std) infinite}
+@keyframes livePulse{50%{opacity:.35}}
 @keyframes blink{50%{opacity:0}}
 .tk-viewport{flex:1;overflow:hidden;height:100%;position:relative;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 .tk-track{display:flex;white-space:nowrap;height:100%;align-items:center;font-family:var(--hud);font-size:13px;width:max-content;will-change:transform}

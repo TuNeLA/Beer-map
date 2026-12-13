@@ -81,17 +81,19 @@
     var force = null;
     try { force = new URLSearchParams(location.search).get("hol") || sessionStorage.getItem("olnu.hol"); } catch (e) {}
     if (force && C().holidays && C().holidays[force]) { try { sessionStorage.setItem("olnu.hol", force); } catch (e) {} return force; }
-    return holidayOf(evening());
+    var t = null; try { if (window.PNSeason && window.PNSeason.clock) t = new Date(window.PNSeason.clock()); } catch (e) {}   // one clock with the dress
+    return holidayOf(evening(t));
   }
+  function dressHat() { try { return !!(window.PNDress && window.PNDress.hat && window.PNDress.hat()); } catch (e) { return false; } }   // T-12 (O-3 "the dress wins"): a season hat on = no badge; the holiday keeps its ring colour
   function applyHoliday() {
     var k = holidayNow(), h = k && C().holidays ? C().holidays[k] : null;
     holKey = h ? k : null;
     var root = document.documentElement;
     document.body.classList.toggle("af-hol", !!h);
     var wrap = document.querySelector(".beer-wrap"), badge = $("af-hol-e");
-    if (badge && badge.getAttribute("data-hol") !== k) { badge.remove(); badge = null; }   // f13: a new holiday key = a fresh badge
+    if (badge && (badge.getAttribute("data-hol") !== k || dressHat())) { badge.remove(); badge = null; }   // f13: a new holiday key = a fresh badge
     if (!h) { root.style.removeProperty("--af-hol"); return; }
-    root.style.setProperty("--af-hol", h.theme && h.theme.color || "#f5a623");
+    root.style.setProperty("--af-hol", h.theme && h.theme.color || "#f5a623"); if (dressHat()) return;
     if (wrap && !badge && k === "fredag13") { f13Scene(wrap, h); return; }
     if (wrap && !badge) { badge = document.createElement("span"); badge.id = "af-hol-e"; badge.className = "af-hol-e"; badge.setAttribute("data-hol", k); wrap.appendChild(badge); }
     if (badge && k !== "fredag13") {
@@ -1100,7 +1102,7 @@
 
   /* ---------- Public hooks (called from app.js through mods()) ---------- */
   window.AFTER = {
-    holidayOf: holidayOf, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
+    holidayOf: holidayOf, holiday: function () { applyHoliday(); }, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
     chatOpen: chatOpen, statusRow: statusRow,
     openBakis: function () { openBakis(); },
     init: function (api) {

@@ -188,6 +188,8 @@
       el.hidden = !el.children.length;
       el.setAttribute("data-dress", want);
       place();
+      // T-12 (O-3): the dress owns the ÖL! art; the holiday badge of js/after.js goes away while a hat is on (and comes back after)
+      try { if (W.AFTER && W.AFTER.holiday) W.AFTER.holiday(); } catch (e) {}
     }
     if (col !== curC) { if (curC) D.body.classList.remove("ss-c-" + curC); curC = col; if (col) D.body.classList.add("ss-c-" + col); }
     glogg(!off && !!s.glogg);
@@ -225,6 +227,8 @@
     state: function () { return { dress: cur, snow: curS, color: curC, glogg: !!curG, shown: !!(el && !el.hidden), label: (D.getElementById("beer-label") || {}).textContent || "" }; },
     // the drawn part of each piece, in paint order (frost, hat or beanie, flakes): screen rects of the .ss-g groups
     rects: function () { var out = []; if (el && !el.hidden) el.querySelectorAll(".ss-p .ss-g").forEach(function (g) { out.push(g.getBoundingClientRect().toJSON()); }); return out; },
+    // T-12: true while a hat sits on the button (a season hat, or the snow beanie); js/after.js then shows no holiday badge
+    hat: function () { return !!(el && !el.hidden && el.querySelector(".ss-d")); },
     hop: hop, place: place, stripFix: stripFix
   };
 })();
