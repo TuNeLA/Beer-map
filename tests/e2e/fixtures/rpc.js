@@ -83,6 +83,8 @@ function build(now) {
       { name: "Lisa", i: "L", place: null, bar_id: null, drinks: 2, at: iso(35), me: false }],
       last: { name: "Oskar", kind: "beer", place: "La Parma Pub & Restaurang", at: iso(4), me: false } }),
     my_inbox: () => ({ v: 1, now: new Date(now).toISOString(), items: [] }),                    // inbox.js
+    my_ntf_feed: () => ({ v: 1, items: [] }),                                                 // inbox.js (nights2: Missade notiser), push.js feed
+    ntf_feed_seen: () => ({ ok: true, n: 0 }),                                                // inbox.js (nights2)
     my_dms: () => ({ v: 1, threads: [] }),                                                    // dm.js
     my_event_chats: () => ({ v: 1, chats: [] }),                                              // evchat.js
     my_invites: () => ({ v: 1, invites: [] }),                                                // invite.js

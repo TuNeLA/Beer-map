@@ -691,3 +691,4 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - 2026-11-07 — One radius / spacing / type scale (this file) — owner: "radiuses … padding … designs inconsistent".
 - 2026-11-07 — Own icon set, no emoji as icons — owner: "Stop using actual emojis as our icons".
 - 2026-11-07 — Shorter Inställningar + one text-size scale — owner approved.
+- 2026-12-13 — "Vem är du ute med?" card after the 1st drink of a night without a group (js/firstnight.js): top of the map, opaque `--ds-sheet`, one primary, it is the ONE answer of that tap (no strip, no fact toast, no other prompt); 7 days quiet, max 2 per phone — logs2 item 1 (0 of 56 people without a group came back), coordinator brief.
