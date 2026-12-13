@@ -2043,7 +2043,7 @@
   ],
   "evsheet.noGroup": "Du ä int' med i nån grupp än.",
   "evsheet.whoNone": [
-    "Ingen i gänget har sagt Går än – bli först!",
+    "Ingen i gänget har sagt Jag går än – bli först!",
     "Int' en kotte från gänget än. Visa vägen!"
   ],
   "evsheet.mapOn": [

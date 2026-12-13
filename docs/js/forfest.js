@@ -221,11 +221,13 @@
   }
   function pen(key) {
     // ⚖️ the central penalty table (spel.js OLNU_PEN); Utmaning keeps the varied no-drink tasks of forfest-content.js
-    var P = window.OLNU_PEN, pk = P ? P.ok(st.pack || "utm") : (st.nodrink ? "utm" : "klunk");
+    // review13 T-02 (PR-11): the fallback is never "klunk". Without OLNU_PEN the no-drink tasks, unless the user unticked
+    // "Utan dricka" (an act of the user; the box is ticked from the start). The last fallback is a no-drink task too.
+    var P = window.OLNU_PEN, pk = P ? P.ok(st.pack || "utm") : (st.nodrink === false ? "klunk" : "utm");
     if (pk === "utm" && C.nodrink && C.nodrink[key]) return rnd(C.nodrink[key]);
     if (P) return P.pick(pk, key, Math.floor(Math.random() * 1000));
-    var set = st.nodrink ? C.nodrink : C.drink;
-    return rnd((set && set[key]) || [["tar en klunk", "ta en klunk"]]);
+    var set = pk === "klunk" ? C.drink : C.nodrink;
+    return rnd((set && set[key]) || [["tar straffet", "ta straffet"]]);   // the same neutral word as spel-ui.js PEN()
   }
   // Text with tokens -> parts [{t}|{name}|{pen}] (built as DOM later, never as HTML).
   function fill(text, a, b, n) {
@@ -337,7 +339,7 @@
     ensureCss();
     var pref = lsGet(LS_KEY, {});
     var gid = (g && g.id) || pref.gid || null, gname = (g && g.name) || "";
-    st = { gid: gid, gname: gname, members: namesFor(gid), players: [], nodrink: !!pref.nodrink, pack: (window.OLNU_PEN ? window.OLNU_PEN.ok(pref.pack || window.OLNU_PEN.pref()) : "utm"), mode: null, playing: false,
+    st = { gid: gid, gname: gname, members: namesFor(gid), players: [], nodrink: pref.nodrink !== false, pack: (window.OLNU_PEN ? window.OLNU_PEN.ok(pref.pack || window.OLNU_PEN.pref()) : "utm"), mode: null, playing: false,
       deck: [], hist: [], pos: -1, viruses: [], count: 0, lastTypes: [], named: {}, lastVirus: -99, lastKapten: -99, waterAt: {} };
     buildPlayers();
     try { if (A && A.sheetOpen && A.sheetOpen()) A.closeSheet("forfest"); } catch (e) {}
@@ -595,7 +597,7 @@
 
   window.FORFEST = {
     open: open, close: close, lekButton: lekButton,
-    _state: function () { return st; },
+    _state: function () { return st; }, _pen: function (k) { return pen(k); },   // _pen: test hook (sweepF T-02)
     init: function (api) { A = api; },
     groupItem: function (g, wrap) { groupItem(g, wrap); }
   };
