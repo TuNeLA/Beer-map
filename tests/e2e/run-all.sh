@@ -273,6 +273,15 @@ run uifix4     $B uifix4-pw.js   # lane uifix4: A18 rank cap, D2 shorter count b
 if [ -n "${PLAIN_PORT:-}" ]; then run bundle-smoke $B bundle-smoke-pw.js $PLAIN_PORT   # bundled site = plain site: modules, styles, lazy files, part errors, unbundle fallback, service worker offline
 else skip bundle-smoke 'needs PLAIN_PORT (a plain docs/ server) and the built site on port B'; fi
 run ci1        $B ci1-pw.js        # lane ci1: the live build (scripts/build-site.mjs): <= 20 start requests, one changed file = one bundle group downloaded again, PN_BUILD, plain mode = the old stamp, dotfiles in the artifact
+# THROW-AWAY (iosperf measuring run, never merged)
+export IOS_MARKS=1
+run iosm-old-wk   $B iosperf-measure.js git:3bae594027f718bdbccbd73a8704ac2d53038f66 old-wk wk 5
+run iosm-live-wk  $B iosperf-measure.js git:1dc46eb038e15b5aa0cf10c17222386fdf63fd32 live-wk wk 5
+run iosm-beta-wk  $B iosperf-measure.js git:HEAD beta-wk wk 5
+run iosm-betans-wk $B iosperf-measure.js git:HEAD betans-wk wk 3 nosw
+run iosn-old-cr   $B iosperf-measure.js git:3bae594027f718bdbccbd73a8704ac2d53038f66 old-cr cr 5
+run iosn-live-cr  $B iosperf-measure.js git:1dc46eb038e15b5aa0cf10c17222386fdf63fd32 live-cr cr 5
+run iosn-beta-cr  $B iosperf-measure.js git:HEAD beta-cr cr 5
 run pack       $B pack-pw.js       # lane pack (A5): packed site vs today's single files: start js/css, bytes, 2nd + 3rd visit from the worker cache, data-demand files stay lazy, same modules (numbers in the log)
 collect
 # --- unit (no browser) ---
