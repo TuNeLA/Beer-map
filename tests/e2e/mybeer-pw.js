@@ -36,7 +36,7 @@ async function open(browser, o = {}) {
     if (fn === "beer_lib_pins") return J(r, o.spoke ? [] : [{ id: 9002, beer: GUIN }, { id: 9010, beer: NORR }, { id: 9003, beer: KRON }]);
     if (fn === "set_beer_type") return J(r, { ok: true });
     if (fn === "post_beer_v2") return J(r, { accepted: true, beer_count: 4, drinks: 4, lat: b.p_lat, lng: b.p_lng, precise: true, expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(),
-      wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() });
+      wait_seconds: 0, undo_until: new Date(Date.now() + 10000).toISOString() /* sweepC2 T-15: Ångra lasts the server window; a 10 s window keeps this look test short */ });
     if (fn === "beerlib_favs_mine") return J(r, o.favs || []);
     if (fn === "beerlib_beer_get") return J(r, { my_stars: null, fav_slot: null, n: 0, avg: null, reviews: [] });
     return J(r, []);

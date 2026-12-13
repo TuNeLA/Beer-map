@@ -31,7 +31,12 @@
 #btn-beer.undo:disabled{opacity:.75}
 .beer-wrap.ud .cd-svg{z-index:3}
 .beer-wrap.ud .cd-track{stroke:var(--bu-edge)}
-.beer-wrap.cd.ud .cd-ring{opacity:1;stroke:var(--ds-amber-t);transition:none;animation:buRing 10s var(--e-lin) both}
+.beer-wrap.cd.ud .cd-ring{opacity:1;stroke:var(--ds-amber-t);transition:none;animation:buRing var(--bu-ring-ms,10s) var(--e-lin) both}   /* T-15: the whole undo window (js/app-beer.js sets --bu-ring-ms) */
+/* T-15: the time left of the undo window under "Ångra" (small, calm) */
+#btn-beer.undo #beer-label .bu-w[data-left]::after{content:attr(data-left);display:block;text-align:center;font:600 var(--fs-12)/14px var(--ds-sans);font-variant-numeric:tabular-nums;color:var(--ds-text-2)}
+/* T-19 (UX-04): "Skickar…" while a slow answer is on its way (the button never shows an empty disc) */
+html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-label{font:700 var(--fs-18)/1 var(--ds-sans) !important;letter-spacing:0 !important;padding-top:0 !important}
+#btn-beer.sending>.ss-sub{display:none}
 @keyframes buRing{from{stroke-dashoffset:0}to{stroke-dashoffset:var(--bu-ring-len)}}
 @keyframes buIn{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){

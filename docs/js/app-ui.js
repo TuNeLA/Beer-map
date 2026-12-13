@@ -7,8 +7,8 @@
   PN.link(function () { U = PN.U; t = PN.t; $ = PN.$; });
   function reauth() { return PN.reauth.apply(null, arguments); }
   PN.put({
-    toast: toast, toastClear: toastClear, errMsg: errMsg, stripAfter: stripAfter, openSheet: openSheet,
-    closeSheet: closeSheet, drainSheets: drainSheets, el: el, btn: btn, copyText: copyText, fallbackCopy: fallbackCopy
+    toast: toast, toastClear: toastClear, errMsg: errMsg, openSheet: openSheet, closeSheet: closeSheet,
+    drainSheets: drainSheets, el: el, btn: btn, copyText: copyText, fallbackCopy: fallbackCopy
   });
   // </split:imports>
 

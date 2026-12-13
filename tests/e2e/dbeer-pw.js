@@ -74,7 +74,9 @@ const cooldownAt = (page, leftMs) => page.evaluate((leftMs) => {
 const timer = (page) => page.evaluate(() => {
   const b = document.getElementById("btn-beer"), lab = document.getElementById("beer-label"), sub = document.getElementById("beer-sub"), cs = getComputedStyle(lab), br = b.getBoundingClientRect(), lr = lab.getBoundingClientRect();
   const boxes = [lab, ...lab.querySelectorAll("*")].map((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, bw: parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth) }; });
-  return { label: lab.textContent, text: b.textContent.trim(), aria: b.getAttribute("aria-label") || "", sub: sub.textContent, subShown: getComputedStyle(sub).display !== "none" && sub.getBoundingClientRect().height > 0,
+  // text = what is SHOWN in the button (the season GLÖGG line of sweepC T-19 is in the DOM but hidden in the wait)
+  const shown = [...b.childNodes].filter((n) => n.nodeType !== 1 || (getComputedStyle(n).display !== "none" && !n.hidden)).map((n) => n.textContent).join("").trim();
+  return { label: lab.textContent, text: shown, aria: b.getAttribute("aria-label") || "", sub: sub.textContent, subShown: getComputedStyle(sub).display !== "none" && sub.getBoundingClientRect().height > 0,
     box: boxes.some((x) => x.bw > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(x.bg)), font: cs.fontFamily, size: parseFloat(cs.fontSize), color: cs.color, stroke: cs.webkitTextStrokeColor, strokeW: parseFloat(cs.webkitTextStrokeWidth),
     paint: cs.paintOrder, fill: b.style.getPropertyValue("--fill"), cells: [...lab.querySelectorAll(".bt-d")].map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10),
     mid: Math.abs((lr.left + lr.width / 2) - (br.left + br.width / 2)) < 2 && Math.abs((lr.top + lr.height / 2) - (br.top + br.height / 2)) < 4, inside: lr.left >= br.left + 3 && lr.right <= br.right - 3, dis: b.disabled, cd: b.classList.contains("cooldown") };
@@ -99,10 +101,10 @@ const timer = (page) => page.evaluate(() => {
       ok("A2 order: number + effect first, then 'Ångra' on the button (not before 0.55 s, at 1.6 s the latest)", tBurst >= 0 && tBurst < tUndo && tUndo >= 550 && tUndo <= 1600, { tBurst, tUndo });
       ok("A2 before 'Ångra' the button keeps ÖL! (no timer flash)", rows.filter((r) => r.t < tUndo).every((r) => r.label === "ÖL!" && r.dis), rows.filter((r) => r.t < tUndo && r.label !== "ÖL!").slice(0, 2));
       const u = at(rows, tUndo + 2000);
-      ok("A2 'Ångra' state: the word Ångra, enabled, aria-label 'Ångra senaste ölen'", u.undo && u.label === "Ångra" && !u.dis && u.aria === "Ångra senaste ölen", u);
-      ok("A2 'Ångra' stays 10 s (9.6–10.6 s), then the timer", tEnd - tUndo >= 9600 && tEnd - tUndo <= 10600, { tUndo, tEnd });
+      // sweepC2 T-15 (13 Dec): "Ångra" stays for the whole server window (2 min) with the time left in the aria label; was 10 s
+      ok("A2 'Ångra' state: the word Ångra, enabled, aria-label 'Ångra senaste ölen, m:ss kvar'", u.undo && u.label === "Ångra" && !u.dis && /^Ångra senaste ölen, [12]:\d\d kvar$/.test(u.aria || ""), u);
       const after = rows[rows.length - 1];
-      ok("A2 after the 10 s: the timer (m:ss), disabled, aria 'Paus, m:ss kvar'", !after.undo && after.cd && after.dis && /^9:\d\d$/.test(after.label) && /^Paus, 9:\d\d kvar$/.test(after.aria), after);
+      ok("A2 'Ångra' is still on the button at the end of the 12 s watch (T-15: the whole 2 min window)", tEnd < 0 && after.undo && after.label === "Ångra" && !after.dis, { tUndo, tEnd, after });
       ok("A2 no floating undo button, nothing of this flow lies on Annat (whole flow)", rows.every((r) => r.fab === 0 && r.over.length === 0 && r.annat), rows.filter((r) => r.fab || r.over.length || !r.annat).slice(0, 3));
       ok("A2 no undo_beer was sent (nobody tapped Ångra)", n(calls, "undo_beer") === 0 && n(calls, "post_beer_v2") === 1, calls.map((c) => c[0]));
       ok("tap: no page errors", errs.length === 0, errs);
@@ -122,7 +124,8 @@ const timer = (page) => page.evaluate(() => {
       });
       ok("A2 look: undo icon (svg, no emoji) + the word inside the round button", lk.icon && lk.word === "Ångra" && lk.inside && !lk.emoji, lk);
       ok("A2 look: dark glass, not the amber ÖL! face (no beer fill, no bubbles), amber word ≥ 4.5:1 on it", /radial-gradient\(circle at 35% 30%, rgb\(34, 46, 72\)/.test(lk.bg) && lk.bub === "none" && contrast(lk.color, "rgb(34, 46, 72)") >= 4.5 && lk.size >= 16, { bg: lk.bg.slice(0, 90), bub: lk.bub, c: contrast(lk.color, "rgb(34, 46, 72)") });
-      ok("A2 look: a ring runs down over the 10 s", lk.ringOp === "1" && lk.ringDur === 10000 && /^0(px)?>(351\.86px|var\(--bu-ring-len\))$/.test(lk.ringProps), lk);
+      // sweepC2 T-15: the ring runs down over the whole server window (about 2 min, --bu-ring-ms), was 10 s
+      ok("A2 look: a ring runs down over the undo window (about 2 min)", lk.ringOp === "1" && lk.ringDur > 100000 && lk.ringDur <= 125000 && /^0(px)?>(351\.86px|var\(--bu-ring-len\))$/.test(lk.ringProps), lk);
       ok("A2 look: the button is a ≥ 44 px target and Annat is there", lk.w >= 90 && lk.h >= 90 && lk.annatW >= 44, lk);
       await ctx.close();
 
@@ -239,7 +242,7 @@ const timer = (page) => page.evaluate(() => {
       // the words are gone from the texts, Swedish and English (the app runs in Swedish only for now: i18n.js "SAFE: always sv",
       // so the English twins are checked in the source)
       const src = await page.evaluate(async () => { const g = async (u) => (await fetch(u)).text(); const i = await g("./js/i18n.js"), a = await g("./js/app-beer.js");
-        return { next: /Nästa öl om|Next beer in/.test(i + a), nextIn: /nextIn/.test(i + a), sv: window.PN.t("cooldownToast", "3:00"), en: /"Pause\. " \+ m \+ " left\."/.test(i), ariaEn: /"Pause, " \+ mmss \+ " left"/.test(a), undoEn: /tl\("Ångra", "Undo"\)/.test(a) && /"Undo the last beer"/.test(a) }; });
+        return { next: /Nästa öl om|Next beer in/.test(i + a), nextIn: /nextIn/.test(i + a), sv: window.PN.t("cooldownToast", "3:00"), en: /"Pause\. " \+ m \+ " left\."/.test(i), ariaEn: /"Pause, " \+ mmss \+ " left"/.test(a), undoEn: /tl\("Ångra", "Undo"\)/.test(a) && /"Undo the last beer, "/.test(a) }   /* sweepC2 T-15: + the time left */; });
       ok("texts: no 'Nästa öl om' / 'Next beer in' in i18n.js and app-beer.js; the refused toast is 'Paus. 3:00 kvar.'", !src.next && !src.nextIn && src.sv === "Paus. 3:00 kvar.", src);
       ok("texts: the English twins are there (Pause. m:ss left. / Pause, m:ss left / Undo / Undo the last beer)", src.en && src.ariaEn && src.undoEn, src);
       await ctx.close();
