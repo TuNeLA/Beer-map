@@ -27,14 +27,14 @@
 -- Needs: pnlog_day (0330), olnu_wd_owner_ok (0031), olnu_strip_cr (0436); tables user_seen, user_safety, user_names, drink_log,
 --   group_members, share_cards, push_subscriptions.
 -- Old client / new client: no client change is needed. The client lane telem3 only holds the ob.* events until "Ja".
--- Post-checks (staging, then live; expect t, t, t, t, 11, t):
+-- Check after the run (expect t, t, t, t, t, t):
 --   select to_regclass('public.pn_funnel_daily') is not null,
 --     not has_function_privilege('authenticated', 'public.olnu_funnel_bump(text)', 'execute'),
 --     not has_function_privilege('anon', 'public.olnu_funnel_bump(text)', 'execute'),
 --     has_function_privilege('anon', 'public.owner_funnel(text, integer)', 'execute'),
---     (select count(*) from pg_trigger where tgname like 'olnu_funnel_%' and not tgisinternal),
+--     (select count(*) from pg_trigger where tgname like 'olnu_funnel_%' and not tgisinternal) = 11,
 --     (select public.owner_funnel('wrong-key', 7)->>'message') = 'forbidden';
---   Then on /test/ (staging): a new anonymous sign-in, the age gate, a name, one ÖL! → today: acct, seen, age, name, night1, beer1 = 1.
+-- After it, on /test/ (staging): a new anonymous sign-in, the age gate, a name, one ÖL! → today: acct, seen, age, name, night1, beer1 = 1.
 
 create table if not exists public.pn_funnel_daily (
   day  date not null,
