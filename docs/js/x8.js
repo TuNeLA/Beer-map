@@ -325,9 +325,9 @@
       G._layers().forEach(function (id) {
         var ly = m.getLayer(id); if (DIM_SKIP.test(id) || !ly || ly.type !== "symbol") return;
         var b = m.getPaintProperty(id, "icon-opacity"), was = m.__x8dim && m.__x8dim[id];
-        if (!(id in dimBase) || !was) dimBase[id] = typeof b === "number" ? b : 1;   // a layer made again after a style reload: its own value
+        if (!(id in dimBase) || !was) dimBase[id] = typeof b === "number" ? b : (window.MAPFADE && MAPFADE.base(id)) || 1;   // a layer made again after a style reload: its own value (maplabels: under a zoom ramp, the ramp's value)
         var v = snapOn ? Math.round(dimBase[id] * 60) / 100 : dimBase[id];
-        if (b !== v) m.setPaintProperty(id, "icon-opacity", v);
+        if (b !== v && (snapOn || was)) m.setPaintProperty(id, "icon-opacity", v);   // maplabels: not dimmed and not undoing a dim = leave the layer (its zoom ramp) alone
         (m.__x8dim = m.__x8dim || {})[id] = snapOn;
       });
     } catch (e) {}

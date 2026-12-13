@@ -15,7 +15,8 @@
   var W = window, D = document;
   var FADE_Z = 0.5, KEEP_PX = 5, EASE = ["cubic-bezier", 0.42, 0, 0.58, 1];
   var ID_RE = /^(olnu-(bar|place|zl|zc|zk)|pn-sb-pin$)/;
-  var stats = { runs: 0, ramped: 0, layers: {} };
+  var stats = { runs: 0, ramped: 0, layers: {} }, bases = {};
+  function baseOfLayer(id) { return bases[id]; }   // x8.js: the layer's own opacity under our ramp (its dim = 0.6 x this)
 
   function gm() { try { var mb = W.BASEMAP && W.BASEMAP.mapbox && W.BASEMAP.mapbox(); return mb && mb.getMapboxMap ? mb.getMapboxMap() : null; } catch (e) { return null; } }
   function hasZoom(x) { return Array.isArray(x) && (x[0] === "zoom" || x.some(hasZoom)); }
@@ -50,12 +51,14 @@
     var n = 0; stats.runs++;
     ((st && st.layers) || []).forEach(function (l) {
       if (l.type !== "symbol" || !ID_RE.test(l.id)) return;
+      if (m.__x8dim && m.__x8dim[l.id]) return;   // x8.js saved view (A4b) dims this layer with a plain number: leave it
       var lo = l.minzoom || 0, hi = l.maxzoom == null ? 24 : l.maxzoom; if (lo <= 0 && hi >= 24) return;
       var p = l.paint && l.paint["icon-opacity"];
       if (p != null && !ours(p) && hasZoom(p)) { n += edges(m, l.id, p, lo, hi); return; }   // its own zoom ramp (zones.js län names): add the missing edge
       var base = baseOf(p); if (base === 0) return;       // an invisible layer (glmap.js blockers)
       var want = ramp(lo, hi, base);
       if (JSON.stringify(want) === JSON.stringify(p)) return;
+      bases[l.id] = typeof base === "number" ? base : 1;
       try { m.setPaintProperty(l.id, "icon-opacity", want); n++; stats.layers[l.id] = [lo, hi]; } catch (e) {}
     });
     stats.ramped += n;
@@ -94,6 +97,6 @@
   D.addEventListener("basemap:change", function () { setTimeout(hook, 0); });
   var tries = 0; (function retry() { if (!hook() && tries++ < 60) setTimeout(retry, 500); })();
 
-  W.MAPFADE = { apply: apply, begin: begin, keep: keep, inset: inset, stats: stats, FADE_Z: FADE_Z, KEEP_PX: KEEP_PX, _ramp: ramp, _hook: hook };
+  W.MAPFADE = { apply: apply, base: baseOfLayer, begin: begin, keep: keep, inset: inset, stats: stats, FADE_Z: FADE_Z, KEEP_PX: KEEP_PX, _ramp: ramp, _hook: hook };
   if (W.PN && W.PN.mod) W.PN.mod("MAPFADE");
 })();
