@@ -15,8 +15,8 @@
    or a "📜 VISSTE DU?" fact from js/town-facts.js (window.TOWN_FACTS, keyed by town). Same card as delight.js captions.
    Storage (this phone only): olnu.calm = { night, radar, day, town, mem: {place: ms}, seen: {town: [i]} }.
    Debug: CALM._state(), CALM._reset(), CALM.fact(true) shows a fact now.
-   sweepB (review 13 Dec, T-13): js/popq.js (PN.popq) is now the ONE budget. Captions, town cards, the radar card, calm news
-   toasts, the 👑 promo and the medal news line all go through it: one item on screen, nothing but safety in the first 10 s,
+   sweepB (review 13 Dec, T-13): js/popq.js (PN.popq) is now the ONE budget. Captions, town cards, the radar card, the 👑 promo
+   and the medal news line go through it (plain toasts join in lane B step 8, after lane A): one item on screen, nothing but safety in the first 10 s,
    max 1 tip per session, social + tips only when idle on the map. Without POPQ (old cached file) the old rules below still hold.
    UX-05: a sheet that a real finger asked for (trusted tap / user activation) is never held, not even in the first 4 s. */
 (function () {
@@ -104,22 +104,20 @@
   function toast(msg, opts) {
     opts = opts || {};
     if (opts.calm || opts.err || opts.action || opts.urgent || opts.keep || !A) return false;
-    var P = window.PN && window.PN.popq;
-    if (P && !P.safe(msg, opts)) return popToast(P, msg, opts);
-    if (!/\bpromo\b/.test(opts.cls || "")) { if (!isUser()) take("toast", msg); return false; }
+    var P = window.PN && window.PN.popq, promo = /\bpromo\b/.test(opts.cls || "");
+    // sweepB T-13: a promo (👑) nobody tapped for = social in PN.popq. Plain rank-0 lines are not routed yet: TRIAGE lane B
+    // step 8 routes every toast through PN.popq after lane A owns app-ui.js toast() (AN-05 drop replaced toasts first).
+    if (P && promo && !P.safe(msg, opts)) return popToast(P, msg, opts);
+    if (!promo) { if (!isUser()) take("toast", msg); return false; }
     if (slot("toast", { what: msg })) return false;
     hold("toast", 2, 3 * 60000, function () { A.toast(msg, Object.assign({}, opts, { calm: 1 })); }, msg);
     return true;
   }
-  // sweepB T-13: a rank-0 line (nobody tapped for it in the last 2.5 s) = calm info: not in the first 10 s, not over a caption /
-  // tip / takeover (app-ui.js orders toast vs toast as before), no 2-minute budget. A promo (👑) = social: idle map + the budget. Held lines wait max 1 min (info) / 3 min (promo).
+  // sweepB T-13: a promo line = social: idle map + the not-requested budget; it waits max 3 min, then it is dropped.
   function popToast(P, msg, opts) {
-    var promo = /\bpromo\b/.test(opts.cls || ""), o = promo ? { prio: "social" } : { prio: "social", idle: false, cap: false, toasts: false };
-    // a later state of the same answer (opts.upd) or a line within 8 s of a click = the (late) answer to an act: not held
-    if (!promo && (opts.upd || P.acted())) return false;
-    o.key = (promo ? "promo:" : "info:") + String(msg).slice(0, 40); o.what = msg;
+    var o = { prio: "social", key: "promo:" + String(msg).slice(0, 40), what: msg };
     if (P.take(o)) { if (!isUser()) take("toast", msg); return false; }
-    o.wait = promo ? 3 * 60000 : 60000;
+    o.wait = 3 * 60000;
     o.show = function () { return A.toast(msg, Object.assign({}, opts, { calm: 1 })); };
     P.offer(o);
     return true;
@@ -131,6 +129,11 @@
     if (P) {   // sweepB T-13: a caption is a tip (fun), unless it is the direct answer to a tap right now
       if (o.now && now() - lastUser < 2500) return false;
       var c0 = Object.assign({}, o, { calm: 1 });
+      // a care call-out ("Oskar ä på 10. Nån som kollar läget?", after.js af-med-cap) is safety: at once, never budgeted
+      if (/\b(af-med\S*|med|care|sos|hf)\b/.test(o.cls || "") || P.safe((o.head || "") + " " + o.text, {})) {
+        P.offer({ key: "cap:safe", prio: "safety", ms: o.ms || 6000, what: o.head || o.text, show: function () { show(c0); return document.getElementById("dl-cap"); } });
+        return true;
+      }
       P.offer({ key: o.ev ? "cap:ev" : "cap:" + String(o.head || o.text).slice(0, 30), prio: "tip", wait: o.ev ? 90000 : 5 * 60000, what: o.head || o.text,
         ms: o.ms || 9000, show: function () { show(c0); return document.getElementById("dl-cap"); } });
       return true;

@@ -441,7 +441,7 @@
     if (show && !chaosShown) pickChaosLine(r);   // new headline each time it starts or comes back
     // sweepB T-20 / DR-10 (iPhone start: an amber KAOS tag over an EMPTY bar): the texts come from the lazy text file, so in the
     // first seconds the headline can be "". KAOS shows only with its text; it tries again a few times (1.5 s apart).
-    var head = show ? chaosHeadline(r) : "", facts = show ? chaosFacts(r) : "";
+    var head = show ? String(chaosHeadline(r) || "").replace(TK_EMOJI_RX, "") : "", facts = show ? chaosFacts(r) : "";   // T-50: the KAOS tag is the icon, no emoji
     if (show && !String(head).trim()) {
       show = false;
       if (chaosRetry < 8) { chaosRetry++; clearTimeout(renderChaos._rt); renderChaos._rt = setTimeout(renderChaos, 1500); }

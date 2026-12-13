@@ -2,7 +2,7 @@
    Spec: pintsnow-ops/POPUP-RULES.md rules 1–6. Owner 13 Dec: "a lot of pop-ups you just don't want".
    PN.popq (no window global: quality rule). A module that wants to show something by itself calls PN.popq.offer({ key, prio, show, wait, ms, what }) and does NOT show it.
    POPQ shows it when the rules allow it, or drops it when it waited too long:
-   1. One transient item on screen at a time (a toast, a caption card, a tip banner, the log note, a takeover).
+   1. One transient item on screen at a time (a toast, a caption card, a tip banner, a takeover).
    2. Priority: safety (3) > mine (2: the late result of my own act) > social (1: friends, check-in questions, medal news)
       > tip (0: install hint, town facts, fun captions). Same priority = first come first served.
    3. The first QUIET_MS (10 s) after the app starts: safety only.
@@ -30,7 +30,7 @@
     document.addEventListener(ev, function (e) { if (!e || e.isTrusted !== false) lastUser = now(); }, { capture: true, passive: true });
   });
   // any click or key (a script click too): a toast within ACT_MS after it is a (late) answer to that act, not a pop-up by itself
-  ["click", "keydown"].forEach(function (ev) { document.addEventListener(ev, function () { lastAct = now(); }, true); });
+  ["click", "keydown", "pointerup", "wheel"].forEach(function (ev) { document.addEventListener(ev, function () { lastAct = now(); }, { capture: true, passive: true }); });   // pointerup / wheel: a pan of the map
   var ACT_MS = 8000;
   function $(id) { return document.getElementById(id); }
   function shown(e) {
@@ -49,7 +49,9 @@
     }
     var tb = $("toasts");
     if (!noToasts && tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
-    var sel = "#dl-cap.dl-in, .dl-empty.dl-in, #pnlog-note, .takeover, .mx-pop";
+    // #pnlog-note (the beta log note) joins in lane sweepB step 4 (pnlog.js waits for telem3 + fixE): it is not counted yet
+    // a care call-out (af-med-cap: "Oskar ä på 10. Nån som kollar läget?") is safety: it stays until handled and holds nothing (rule 7)
+    var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
   }
   function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
@@ -86,7 +88,7 @@
     if (x.cap) autoAt.push(t);
     if (x.p === PRIO.tip) tipSpend();
     var e = el && el.nodeType === 1 ? el : null;
-    cur = { key: x.key, at: t, el: e, ms: x.ms || (e ? 8000 : 4000) };
+    if (x.p < PRIO.safety) cur = { key: x.key, at: t, el: e, ms: x.ms || (e ? 8000 : 4000) };   // safety stays until handled and holds nothing (rule 7)
     log.push({ t: t - t0, key: x.key, prio: x.p, what: x.what });
     if (log.length > 80) log.shift();
   }
@@ -100,7 +102,7 @@
     if (document.hidden) { clearInterval(pumpIv); pumpIv = null; return; }   // sleeps while hidden (visibilitychange wakes it)
     var t = now();
     q = q.filter(function (x) { if (x.until > t) return true; log.push({ t: t - t0, key: x.key, prio: x.p, what: "dropped (waited too long)" }); return false; });
-    q = q.filter(function (x) { return !(x.p === PRIO.tip && tipsUsed() >= TIP_MAX); });
+    q = q.filter(function (x) { if (!(x.p === PRIO.tip && tipsUsed() >= TIP_MAX)) return true; log.push({ t: t - t0, key: x.key, prio: x.p, what: "dropped (1 tip per session)" }); return false; });
     if (!q.length) { clearInterval(pumpIv); pumpIv = null; return; }
     q.sort(function (a, b) { return b.p - a.p || a.at - b.at; });
     var x = q[0];

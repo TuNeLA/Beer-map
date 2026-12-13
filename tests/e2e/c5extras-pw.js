@@ -91,8 +91,11 @@ const G = "11111111-2222-3333-4444-555555555555";
         // fixA P-04: the "Dagens order" card is hidden while the care chip "Kolla till X" / KAOS shows (html.pn-greet-off);
         // this check is about the bar popup rule only, so clear those 2 cards first (as on a plain map).
         document.querySelectorAll(".hud-left .af-chip-med").forEach((e) => { e.hidden = true; }); const cc = document.getElementById("chaos-close"); if (cc && !document.getElementById("chaos").hidden) cc.click();
+        // sweepB (review 13 Dec): a caption nobody tapped for is a tip in js/popq.js (idle map, not in the first 10 s, 1 per session):
+        // open that budget first, so this check stays about the bar popup rule
+        if (window.CALM && CALM._reset) { CALM._reset(); CALM._idle(60000); }
         window.DELIGHT.caption({ text: "Test caption 2", now: true, ms: 3000 });
-        await new Promise((res) => setTimeout(res, 300));
+        await new Promise((res) => setTimeout(res, 900));
         const b = document.getElementById("dl-cap"); return { shown: !!b && !b.hidden && getComputedStyle(b).display !== "none" };
       });
       ok("I-31: caption shows normally when no popup is open", r2.shown === true, r2);

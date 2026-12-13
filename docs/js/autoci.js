@@ -205,10 +205,11 @@
   // sweepB (review 13 Dec, T-13 / UX-02): a check-in question is a pop-up nobody tapped for. It goes through js/popq.js:
   // only when idle on the map (no sheet or bar card open, no tap in the last 4 s), never in the first 10 s, one at a time.
   // A newer question replaces the waiting one (same key); after 3 min it is dropped (the next reading asks again).
+  // toasts: false = a toast on screen does not hold it: app-ui.js orders toast vs toast (the question replaces an answer line, as before).
   function ask(build) {
     var P = window.PN && window.PN.popq;
     if (!P) return build();
-    P.offer({ key: "ac-sug", prio: "social", wait: 3 * 60000, ms: 30000, what: "autoci", show: function () { return sheetOpen() ? false : build() || null; } });
+    P.offer({ key: "ac-sug", prio: "social", toasts: false, wait: 3 * 60000, ms: 30000, what: "autoci", show: function () { return sheetOpen() ? false : build() || null; } });
     return null;
   }
   function suggest(bar, swap) { return ask(function () { return suggestNow(bar, swap); }); }
