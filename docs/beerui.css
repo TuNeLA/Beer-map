@@ -99,3 +99,6 @@
 .bl-note.bl-src .bl-about{margin-top:0}
 .bl-card.bl-none{padding:var(--ds-3,12px) var(--ds-4,16px)}
 .bl-none-t{margin:0;color:var(--ds-text-2);font-size:var(--fs-14);line-height:20px}
+/* T-19 (review 13 Dec, FX-05): the parts inside ÖL! / Annat never take the tap; the button (and on iPhone its haptic switch
+   overlay, js/fx.js hapticTrigger) gets it. Before, a tap on the WORD hit the label, so iOS gave no native haptic. */
+#btn-beer>:not([data-haptic]),#btn-other>:not([data-haptic]){pointer-events:none}

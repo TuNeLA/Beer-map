@@ -13,7 +13,8 @@
    - RULE (owner 15 Nov: "as long as it doesn't cover any bars"): every piece sits UNDER every bar layer (before the first
      olnu bar layer), is never placed within 45 m of a bar, and is hidden when its box on screen touches a bar icon, a bar
      name, my marker or any DOM pin (faces, people) — checked again after every move / zoom / tilt, and when a DOM pin comes,
-     goes or moves while the map stands still (seasonsfix 24 Nov: a pin that came with a poll stayed under the tree). The 3D
+     goes or moves while the map stands still (seasonsfix 24 Nov: a pin that came with a poll stayed under the tree). T-63
+     (review 13 Dec, FX-12): no decoration below zoom 15 (at ~14 the crown and the tree touched my marker). The 3D
      tree follows the same hidden flag at once.
    - Every motion ends: twinkle / flame / swing run 40 s at most after the map opens or the season changes, then stand still.
    - "Levande karta: av" = no decorations, no palette (js/alive.js pn_alive_off). Kill switch: PNSeason.off(). */
@@ -79,20 +80,20 @@
       [SRC, SRC_W, SRC_B, SRC_P, SRC_M].forEach(function (id) { if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: EMPTY, tolerance: 0 }); });
       var bf = before(m), Z = ["zoom"], SZ = function (k) { return ["*", k, ["coalesce", ["get", "sz"], 1]]; };
       if (!m.getLayer(L_PARK)) m.addLayer({ id: L_PARK, type: "fill", source: SRC_P, slot: "middle", minzoom: 13, paint: { "fill-pattern": ["get", "pat"], "fill-opacity": ["interpolate", ["linear"], Z, 13, 0, 14, 0.55, 17, 0.75] } });   // slot "middle": under the labels
-      if (!m.getLayer(L_GLOW)) m.addLayer({ id: L_GLOW, type: "circle", source: SRC, minzoom: 13, filter: ["all", ["!=", ["get", "h"], 1], ["has", "glow"]],
+      if (!m.getLayer(L_GLOW)) m.addLayer({ id: L_GLOW, type: "circle", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["has", "glow"]],
         paint: { "circle-color": ["to-color", ["get", "glow"]], "circle-blur": 1, "circle-pitch-alignment": "map", "circle-emissive-strength": 1,
           "circle-radius": ["interpolate", ["exponential", 2], Z, 13, 6, 16, 34, 18, 120], "circle-opacity": 0.45 } }, bf);
-      if (!m.getLayer(L_WIRE)) m.addLayer({ id: L_WIRE, type: "line", source: SRC_W, minzoom: 14.5, paint: { "line-color": "rgba(20,16,30,.55)", "line-width": ["interpolate", ["linear"], Z, 15, 0.6, 18, 1.4], "line-emissive-strength": 1 } }, bf);
+      if (!m.getLayer(L_WIRE)) m.addLayer({ id: L_WIRE, type: "line", source: SRC_W, minzoom: 15, paint: { "line-color": "rgba(20,16,30,.55)", "line-width": ["interpolate", ["linear"], Z, 15, 0.6, 18, 1.4], "line-emissive-strength": 1 } }, bf);
       var ph = function (a, b, c) { return ["match", ["get", "ph"], 0, a, 1, b, c]; };
-      if (!m.getLayer(L_BB)) m.addLayer({ id: L_BB, type: "circle", source: SRC_B, minzoom: 14, filter: ["!=", ["get", "h"], 1],
+      if (!m.getLayer(L_BB)) m.addLayer({ id: L_BB, type: "circle", source: SRC_B, minzoom: 15, filter: ["!=", ["get", "h"], 1],
         paint: { "circle-color": "#ffcf7a", "circle-blur": 1, "circle-emissive-strength": 1, "circle-radius": ["interpolate", ["exponential", 2], Z, 14, 2.5, 16, 6, 18, 16], "circle-opacity": ph(0.75, 0.55, 0.65) } }, bf);
-      if (!m.getLayer(L_BC)) m.addLayer({ id: L_BC, type: "circle", source: SRC_B, minzoom: 14, filter: ["!=", ["get", "h"], 1],
+      if (!m.getLayer(L_BC)) m.addLayer({ id: L_BC, type: "circle", source: SRC_B, minzoom: 15, filter: ["!=", ["get", "h"], 1],
         paint: { "circle-color": ["match", ["get", "c"], 1, "#fff4d0", 2, "#ffd27a", "#fff9ea"], "circle-emissive-strength": 1, "circle-radius": ["interpolate", ["exponential", 2], Z, 14, 0.9, 16, 1.8, 18, 4.2], "circle-opacity": ph(1, 0.8, 0.9) } }, bf);
-      if (!m.getLayer(L_SYM)) m.addLayer({ id: L_SYM, type: "symbol", source: SRC, minzoom: 13, filter: ["all", ["!=", ["get", "h"], 1], ["!=", ["get", "k"], "beam"]],
+      if (!m.getLayer(L_SYM)) m.addLayer({ id: L_SYM, type: "symbol", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["!=", ["get", "k"], "beam"]],
         layout: { "icon-image": ["get", "img"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "viewport", "icon-rotation-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], Z, 13, SZ(0.32), 15, SZ(0.55), 17, SZ(0.9), 19, SZ(1.3)], "symbol-sort-key": ["get", "sk"] },
         paint: { "icon-emissive-strength": 1 } }, bf);
-      if (!m.getLayer("pn-ss-beam")) m.addLayer({ id: "pn-ss-beam", type: "symbol", source: SRC, minzoom: 13.5, filter: ["all", ["!=", ["get", "h"], 1], ["==", ["get", "k"], "beam"]],
+      if (!m.getLayer("pn-ss-beam")) m.addLayer({ id: "pn-ss-beam", type: "symbol", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["==", ["get", "k"], "beam"]],
         layout: { "icon-image": ["get", "img"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "viewport", "icon-rotation-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], Z, 14, 0.5, 16, 0.85, 18, 1.2] }, paint: { "icon-emissive-strength": 1, "icon-opacity": 0.9 } }, L_GLOW);
     } catch (e) { try { console.warn("pn seasonmap", e && e.message); } catch (x) {} return false; }
@@ -105,7 +106,7 @@
     try {
       if (!m.hasModel || !m.hasModel(MODEL)) m.addModel(MODEL, new URL("season/tree.glb", D.baseURI).href);
       // slot "middle": the houses hide it where they stand in front (depth), and every bar layer / pin is drawn above it
-      m.addLayer({ id: L_MODEL, type: "model", source: SRC_M, slot: "middle", minzoom: 14, layout: { "model-id": MODEL, visibility: "none" },
+      m.addLayer({ id: L_MODEL, type: "model", source: SRC_M, slot: "middle", minzoom: 15, layout: { "model-id": MODEL, visibility: "none" },
         paint: { "model-scale": [1.7, 1.7, 1.7], "model-emissive-strength": 0.65, "model-cast-shadows": false } });
       stats.model = true;
     } catch (e) { stats.model = false; }

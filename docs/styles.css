@@ -61,9 +61,12 @@ button{font:inherit;color:inherit}
 /* Ticker */
 .ticker{position:fixed;z-index:999;top:calc(var(--sat) + 64px);left:calc(var(--sal) + 10px);right:calc(var(--sar) + 10px);
   display:flex;align-items:center;height:30px;background:rgba(10,15,28,.88);border:1px solid var(--line-soft);overflow:hidden}
-.tk-live{flex:0 0 auto;font-family:var(--hud);font-size:11px;letter-spacing:.15em;color:#fff;background:var(--red-d);height:100%;
-  display:flex;align-items:center;gap:4px;padding:0 8px}
-.tk-live::before{content:"●";color:#fff;animation:blink 1.2s steps(2) infinite}
+/* T-12 (review 13 Dec): the ONE base rule of the LIVE label (it was in 5 files; polish.css and after.css changed its colour).
+   LIVE is always red with a white dot, on every holiday (state rules: pnui.css .pn-held, pnds.css KAOS, reduced motion). */
+.tk-live{flex:0 0 auto;font-family:var(--body);font-weight:700;font-size:var(--fs-xs);letter-spacing:.12em;color:var(--ds-on-red);background:var(--ds-red);height:100%;
+  display:flex;align-items:center;gap:4px;padding:0 10px}
+.tk-live::before{content:"●";color:var(--ds-on-red);animation:livePulse 2s var(--e-std) infinite}
+@keyframes livePulse{50%{opacity:.35}}
 @keyframes blink{50%{opacity:0}}
 .tk-viewport{flex:1;overflow:hidden;height:100%;position:relative;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
 .tk-track{display:flex;white-space:nowrap;height:100%;align-items:center;font-family:var(--hud);font-size:13px;width:max-content;will-change:transform}
@@ -368,13 +371,10 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
 .takeover{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;overflow:hidden;cursor:pointer;
   animation:toin var(--tk-dim,var(--m-2)) var(--e-in);-webkit-user-select:none;user-select:none}
 .takeover.out{opacity:0;transition:opacity var(--m-4) var(--e-std)}
-.tk-hot{background:radial-gradient(ellipse at 50% 70%,rgba(255,122,26,.55),rgba(60,12,0,.92) 60%,rgba(10,6,4,.97))}
-.tk-medevac{background:radial-gradient(ellipse at center,rgba(179,18,27,.75),rgba(10,15,28,.97) 70%)}
 .to-core{position:relative;text-align:center;padding:0 20px}
 .to-icon{font-size:84px;line-height:1;filter:drop-shadow(0 0 18px rgba(255,122,26,.8))}
 .to-title{font-family:var(--display);font-size:clamp(32px,11vw,64px);line-height:1.05;letter-spacing:1px;color:var(--gold);margin-top:10px;
   text-shadow:0 0 20px rgba(255,122,26,.9),0 4px 0 #6b1d00}
-.tk-medevac .to-title{color:#fff;text-shadow:0 0 18px rgba(255,59,59,.95),0 4px 0 var(--red-d)}
 .to-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-16);color:var(--foam);margin-top:12px;}
 .to-hint{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);margin-top:22px}
 @keyframes toin{from{opacity:0}}
@@ -699,13 +699,6 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px) 
 .rl-zoomed .rl-pin-lbl{display:inline}
 /* ---------- Polish 2026-10-17: ambient calm state (fx.js ambientCalm): thin edges only, opacity ≤ .15 ---------- */
 /* motion19b: the shrink moves by transform (scale from the screen edge), not width / height. Ratios = 3.5vw / 13vw (hot) or 14vw (med), 5vh / 34vh, 3vh / 12vh. */
-body .fx-amb.amb-calm .a-l,body .fx-amb.amb-calm .a-r{transform:scaleX(.27);transition:transform 10s var(--e-lin);will-change:transform,opacity}
-body .fx-amb.amb-med.amb-calm .a-l,body .fx-amb.amb-med.amb-calm .a-r{transform:scaleX(.25)}
-body .fx-amb.amb-calm .a-l{transform-origin:0 50%}
-body .fx-amb.amb-calm .a-r{transform-origin:100% 50%}
-body .fx-amb.amb-calm .a-b{transform:scaleY(.15);transform-origin:50% 100%;transition:transform 10s var(--e-lin);will-change:transform,opacity}
-body .fx-amb.amb-calm .a-t{transform:scaleY(.25);transform-origin:50% 0;transition:transform 10s var(--e-lin);will-change:transform,opacity}
-body .fx-amb.amb-calm .a-sweep,body .fx-amb.amb-calm b{display:none}
 /* ---------- Polish 2026-10-17: one composite marker per bar (app.js compositeIcon) ---------- */
 .leaflet-marker-icon.cm{background:transparent;border:0}
 .cm-in{position:relative;width:44px;height:44px;transition:transform var(--m-3) var(--e-in),opacity var(--m-3) var(--e-in);transform-origin:50% 50%}
@@ -752,17 +745,6 @@ body .fx-amb.amb-calm .a-sweep,body .fx-amb.amb-calm b{display:none}
 .pp-lv{font-weight:700;margin:2px 0}
 .ms-tag.ms-lv{text-transform:none;box-shadow:inset 0 -2px 0 var(--lv,transparent)}
 /* Level pops (fx.js levelPop) and takeover gag */
-.fx-pop{position:fixed;inset:0;pointer-events:none;z-index:2400;overflow:hidden}
-.fx-pop .fp-edge{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 calc(30px + var(--pk) * 8px) calc(4px + var(--pk) * 2px) var(--pc);animation:fpedge 1.2s var(--e-in) forwards}
-@keyframes fpedge{0%{opacity:0}15%{opacity:.75}100%{opacity:0}}
-.fx-pop .fp-emo{position:absolute;left:50%;top:42%;font-size:72px;line-height:1;opacity:0;filter:drop-shadow(0 0 14px var(--pc));animation:fpemo 1.4s var(--e-spring) forwards}
-@keyframes fpemo{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-80%) scale(1)}100%{opacity:0;transform:translate(-50%,-120%) scale(.9)}}
-.fx-pop s{position:absolute;left:50%;top:42%;text-decoration:none;font-size:var(--fs-18);opacity:0;animation:fps 1.1s var(--e-in) forwards}
-@keyframes fps{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.6)}}
-.fx-pop.care .fp-emo{font-size:56px}
-.fx-pop.care .fp-edge{animation-duration:1.6s}
-.fx-pop.still .fp-emo{animation:none;opacity:.95;transform:translate(-50%,-50%)}
-.fx-pop.still .fp-edge{animation:none;opacity:.35}
 .fx-tk .to-gag{display:inline-block;margin:12px auto 0;max-width:min(88vw,420px);padding:7px 11px;background:rgba(0,0,0,.5);border-left:3px solid var(--lv-color,var(--amber));
   color:#fff;font:600 var(--fs-16)/1.35 var(--body);text-align:left}
 .toast.lv-care{border-color:var(--water)}

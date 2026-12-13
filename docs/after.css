@@ -1,9 +1,9 @@
 /* Öl Nu v16 EFTERÅT (js/after.js). Uses the variables from styles.css. */
 
-/* 5. Högtidsläge: accent ring on the ÖL! button + emoji badge */
+/* 5. Högtidsläge: accent ring on the ÖL! button + emoji badge (no badge while the season dress has a hat on: js/after.js dressHat) */
 .af-hol .beer-btn{box-shadow:0 0 0 3px var(--af-hol,var(--amber)),0 0 26px var(--af-hol,var(--amber)),inset 0 -8px 18px rgba(0,0,0,.25)}
 .af-hol .cd-track{stroke:var(--af-hol,var(--amber));stroke-opacity:.35}
-.af-hol .tk-live{background:var(--af-hol,var(--red));color:var(--ds-bg)}
+/* T-12: no holiday colour on the LIVE label (LIVE is always red, styles.css). The holiday colour stays on the ÖL! ring. */
 .af-hol-e{position:absolute;right:-6px;top:-4px;z-index:3;min-width:30px;height:30px;padding:0 5px;display:grid;place-items:center;font-size:var(--fs-16);line-height:1;
   background:var(--night-2);border:2px solid var(--af-hol,var(--amber));border-radius:var(--r-lg);pointer-events:none;white-space:nowrap;
   box-shadow:0 0 10px var(--af-hol,var(--amber))}

@@ -5,7 +5,6 @@
 /* 1 · fit: the column is the screen, never the longest word; fx.js fitTitle() makes the title smaller until it fits (max 2 lines) */
 .takeover.fx-tk{grid-template-columns:minmax(0,1fr)}
 .takeover.fx-tk .to-core{box-sizing:border-box;min-width:0;width:100%;max-width:min(540px,100vw);margin:0 auto}
-.takeover.fx-tk.tk-medevac .to-core{width:min(540px,94vw);max-width:none}
 .takeover.fx-tk .to-title{max-width:100%;overflow-wrap:normal;word-break:normal;hyphens:manual;text-wrap:balance}
 .takeover.fx-tk .to-title.to-brk{overflow-wrap:anywhere}   /* a word no size can hold: break it, never cut it at the edge */
 .takeover.fx-tk .to-sub{overflow-wrap:break-word;text-wrap:pretty}
@@ -40,3 +39,18 @@ body:has(> .takeover.fx-tk) .pn-beerok{display:none}
 .takeover.fx-tk.still .to-core,.takeover.fx-tk.still .to-core *{animation:none !important}
 .takeover.fx-tk.still.fx-tk-out{transition:opacity var(--m-3) var(--e-lin) !important}
 .takeover.fx-tk.still.fx-tk-out .to-core{transform:none;transition:none}
+
+/* 5 · T-01 (review 13 Dec 2026, owner O-1): the calm care card at drink 5 / 10 / 15. A solid card on a dim backdrop: the fact
+   (title), one care line, the actions (water, taxi, Följ mig hem), the hint. No fire, no police light, no glow, no emoji,
+   no burning letters. The card rises in (2 · entrance); the title does not zoom. */
+.takeover.fx-tk.tk-care{background:var(--pn-scrim,rgba(6,10,20,.72))}
+.takeover.fx-tk.tk-care .to-core{width:min(420px,94vw);padding:var(--sp-5,24px) var(--sp-3,12px);background:var(--ds-raised);border:1px solid var(--ds-border);
+  border-radius:var(--r-lg);box-shadow:var(--ds-sh-2)}
+.takeover.fx-tk.tk-care .to-title{margin:0;font:800 var(--fs-28)/1.15 var(--ds-sans,var(--body));letter-spacing:0;color:var(--ds-text);text-shadow:none;
+  animation-name:tk-rise}
+.takeover.fx-tk.tk-care .to-sub{margin-top:var(--sp-2,8px);font-weight:600;color:var(--ds-text-2)}
+.takeover.fx-tk.tk-care .to-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2,8px);margin-top:var(--sp-4,16px)}
+.takeover.fx-tk.tk-care .to-act{min-height:44px;padding:0 var(--sp-4,16px)}
+.takeover.fx-tk.tk-care .to-acts{animation:tk-rise var(--m-4) var(--e-in) calc(var(--tk-dim) + 260ms) backwards}
+.takeover.fx-tk.tk-care .to-hint{margin-top:var(--sp-4,16px);color:var(--ds-muted)}
+@media (prefers-reduced-motion:reduce){.takeover.fx-tk.tk-care .to-acts{animation:none}}
