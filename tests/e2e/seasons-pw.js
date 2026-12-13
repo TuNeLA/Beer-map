@@ -77,9 +77,9 @@ const inter = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 async function runUI(b) {
   if (ONLY.test("cal")) {
     const { ctx, page, errs } = await open(b, "fb", { query: "?date=2026-12-13T20:00" });
-    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, fire: s.map.fire, cls: document.body.className }; });
+    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, sub: PNDress.state().sub, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, fire: s.map.fire, cls: document.body.className }; });
     let s = await st();
-    ok(s.key === "lucia" && s.lucia && s.adv === 3 && s.dress === "santa" && s.glogg && s.label === "GLÖGG" && /ss-c-xmas/.test(s.cls), "?date=2026-12-13T20:00: Lucia, 3rd Advent, Santa hat, the Christmas colour, GLÖGG", s);
+    ok(s.key === "lucia" && s.lucia && s.adv === 3 && s.dress === "santa" && s.glogg && s.label === "ÖL!" && s.sub === "GLÖGG" && /ss-c-xmas/.test(s.cls), "?date=2026-12-13T20:00: Lucia, 3rd Advent, Santa hat, the Christmas colour, ÖL! + GLÖGG line (sweepC T-19)", s);
     const C = [["2026-11-30T23:00", { key: "normal", dress: "", color: "", glogg: false, label: "ÖL!" }], ["2026-12-01T00:30", { key: "xmas", dress: "santa", glogg: true }],
       ["2026-12-27T20:00", { key: "xmas", dress: "santa", glogg: false, label: "ÖL!" }], ["2026-12-31T18:30", { key: "newyear", dress: "party", color: "newyear", glogg: false }],
       ["2027-01-01T00:05", { key: "newyear", fw: true }], ["2027-01-01T03:05", { key: "xmas", fw: false }], ["2027-01-14T20:00", { key: "winter", dress: "", tap: "normal" }],
@@ -104,8 +104,8 @@ async function runUI(b) {
     await force(page, { season: "xmas", wx: "none" }); await wait(page, 13000);   // the first "Ångra" window ends
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
     await wait(page, 300);
-    const rest = await page.evaluate(() => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById("beer-label")); const l = rg.getBoundingClientRect().toJSON(), o = document.getElementById("other-wrap"); return { label: document.getElementById("beer-label").textContent, lr: l, dress: PNDress.rects(), annat: o && !o.hidden ? o.getBoundingClientRect().toJSON() : null, mug: !!document.querySelector("#btn-beer .ss-mug:not([hidden])") }; });
-    ok(rest.label === "GLÖGG" && rest.mug, "Christmas: the button says GLÖGG with the mug", rest);
+    const rest = await page.evaluate(() => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById("beer-label")); const l = rg.getBoundingClientRect().toJSON(), o = document.getElementById("other-wrap"); return { label: document.getElementById("beer-label").textContent, lr: l, dress: PNDress.rects(), annat: o && !o.hidden ? o.getBoundingClientRect().toJSON() : null, mug: !!document.querySelector("#btn-beer .ss-mug:not([hidden])"), sub: (document.querySelector("#btn-beer .ss-sub:not([hidden])") || {}).textContent || "" }; });
+    ok(rest.label === "ÖL!" && rest.mug && rest.sub === "GLÖGG", "Christmas: the button says ÖL! with the mug and the GLÖGG line (sweepC T-19, O-4)", rest);
     ok(rest.dress.length === 1 && !inter({ l: rest.dress[0].left, r: rest.dress[0].right, t: rest.dress[0].top, b: rest.dress[0].bottom }, { l: rest.lr.left, r: rest.lr.right, t: rest.lr.top, b: rest.lr.bottom }), "the Santa hat does not cover the label text", rest);
     // I-134 (lane btndress): the hat now sits centred ON the button, so its box corner can reach into Annat's 60 px BOX while the
     // drawn hat stays clear of the Annat circle. The exact pixel check is in btndress-pw.js; here: the hat box misses Annat's centre.
@@ -113,16 +113,16 @@ async function runUI(b) {
     await page.click("#btn-beer"); await wait(page, 2600);
     const k1 = S.posts.length > 1 ? Object.keys(S.posts[1]).sort().join(",") : "";
     ok(S.posts.length === 2 && k0 && k0 === k1, "GLÖGG is still ONE drink: the same post_beer_v2 call as ÖL! (" + k1 + ")", { n: S.posts.length, k0, k1 });
-    const u = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state(), strip: (document.querySelector(".bp-strip:not([hidden])") || { getBoundingClientRect: () => null }).getBoundingClientRect(), annat: (document.getElementById("other-wrap") || { getBoundingClientRect: () => null }).getBoundingClientRect() }));
-    ok(/undo/.test(u.cls) && /Ångra/.test(u.label) && u.dress.shown, "dressed: the button turns into Ångra after the tap, the hat stays", u);
+    const u = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state(), op: getComputedStyle(document.querySelector(".ss-dress")).opacity, strip: (document.querySelector(".bp-strip:not([hidden])") || { getBoundingClientRect: () => null }).getBoundingClientRect(), annat: (document.getElementById("other-wrap") || { getBoundingClientRect: () => null }).getBoundingClientRect() }));
+    ok(/undo/.test(u.cls) && /Ångra/.test(u.label) && u.dress.shown && u.op === "0", "dressed: the button turns into Ångra after the tap, the hat lifts away (sweepC T-19)", u);
     ok(!u.strip || !u.annat || u.strip.bottom <= u.annat.top - 4, "the 'Vilken sort?' strip ends above Annat (was: it covered its top 14 px)", { strip: u.strip, annat: u.annat });
     await page.click("#btn-beer"); await wait(page, 1500);
     ok(S.undos === 1, "dressed: a tap on Ångra undoes (undo_beer called once)", S.undos);
-    // the wait: the glass with the timer, the hat still there
+    // the wait: the glass with the timer; the hat lifts away (T-19)
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = Date.now() - (window.U.COOLDOWN_MS - 300000); localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
     await wait(page, 1500);
-    const w = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state().shown }));
-    ok(/cooldown/.test(w.cls) && /^\d:\d\d$/.test(w.label) && w.dress, "dressed: the timer runs in the glass (" + w.label + "), the hat stays", w);
+    const w = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state().shown, op: getComputedStyle(document.querySelector(".ss-dress")).opacity }));
+    ok(/cooldown/.test(w.cls) && /^\d:\d\d$/.test(w.label) && w.dress && w.op === "0", "dressed: the timer runs in the glass (" + w.label + "), the hat lifts away (sweepC T-19)", w);
     ok(errs.length === 0, "dress: no page error", errs);
     await ctx.close();
   }

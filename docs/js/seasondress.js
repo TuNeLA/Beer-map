@@ -15,7 +15,7 @@
      for the button at rest; the wait and "Ångra" hide them (the hat, the beanie and its flakes stay, OWNER-INPUTS A37).
    - The button colour per season (body.ss-c-<season>): Christmas, New Year, Valborg, Midsummer, Autumn. Normal days keep
      today's amber. The wait (pint glass + timer) and "Ångra" keep their own look (the colour is for the button at rest).
-   - Christmas 1 - 26 Dec: the button says GLÖGG with a small mug (I18N "beer" = "GLÖGG"). It is still ONE drink, exactly
+   - Christmas 1 - 26 Dec: the button says ÖL! with a small mug above and a GLÖGG sub-line (T-19, O-4; it said GLÖGG before). It is still ONE drink, exactly
      as before: only the look changes (no new drink type, no new RPC).
    - Map decorations are allowed in store builds; so is the dress (no drinking celebration in it).
    - Kill switch: PNSeason.off() (?seasons=0 / PN.CFG.seasons === false). */
@@ -162,17 +162,16 @@
     el.classList.remove("ss-hop"); void el.offsetWidth; el.classList.add("ss-hop");
     W.clearTimeout(hopT); hopT = W.setTimeout(function () { if (el) el.classList.remove("ss-hop"); }, 700);
   }
-  // the label: "GLÖGG!" (I18N override) and back; then the app paints the button again (app-beer.js tickCooldown)
-  var keep = null;
+  // T-19 (review 13 Dec, owner O-4): the label stays "ÖL!" in every dress (the intro says "Tryck ÖL!"; the core button must say
+  // what it does). GLÖGG is a small sub-line under it (+ the mug above). Before, an I18N override made the label say GLÖGG.
+  var sub = null;
   function glogg(on) {
     if (on === curG) return; curG = on;
-    var I = W.I18N; if (!I || !I.add || !I.t) return;
-    if (keep == null) keep = { sv: I.t("beer") };
-    try { I.add(on ? { sv: { beer: "GLÖGG" }, en: { beer: "GLÖGG" } } : { sv: { beer: keep.sv || "ÖL!" }, en: { beer: "BEER!" } }); } catch (e) {}
     D.body.classList.toggle("ss-glogg", !!on);
-    var b = btn();
-    if (on && b && !mug) { mug = D.createElement("span"); mug.className = "ss-mug"; mug.setAttribute("aria-hidden", "true"); mug.innerHTML = SVG.mug; b.insertBefore(mug, b.firstChild); }
-    try { if (W.PN && W.PN.tickCooldown) W.PN.tickCooldown(); } catch (e) {}
+    var b = btn(); if (!b) return;
+    if (on && !mug) { mug = D.createElement("span"); mug.className = "ss-mug"; mug.setAttribute("aria-hidden", "true"); mug.innerHTML = SVG.mug; b.insertBefore(mug, b.firstChild); }
+    if (on && !sub) { sub = D.createElement("span"); sub.className = "ss-sub"; try { sub.textContent = I18N.L("GLÖGG", "MULLED WINE"); } catch (e) { sub.textContent = ""; } var l = D.getElementById("beer-label"); b.insertBefore(sub, l ? l.nextSibling : null); }
+    if (sub) sub.hidden = !on;
   }
   function apply(s) {
     var b = btn(); if (!b || !s) return;
@@ -224,7 +223,7 @@
   }
   if (!init()) D.addEventListener("DOMContentLoaded", init);
   W.PNDress = {
-    state: function () { return { dress: cur, snow: curS, color: curC, glogg: !!curG, shown: !!(el && !el.hidden), label: (D.getElementById("beer-label") || {}).textContent || "" }; },
+    state: function () { return { dress: cur, snow: curS, color: curC, glogg: !!curG, shown: !!(el && !el.hidden), label: (D.getElementById("beer-label") || {}).textContent || "", sub: sub && !sub.hidden ? sub.textContent : "" }; },
     // the drawn part of each piece, in paint order (frost, hat or beanie, flakes): screen rects of the .ss-g groups
     rects: function () { var out = []; if (el && !el.hidden) el.querySelectorAll(".ss-p .ss-g").forEach(function (g) { out.push(g.getBoundingClientRect().toJSON()); }); return out; },
     // T-12: true while a hat sits on the button (a season hat, or the snow beanie); js/after.js then shows no holiday badge

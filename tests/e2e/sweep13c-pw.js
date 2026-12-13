@@ -1,6 +1,9 @@
 // sweep13c-pw.js — lane sweepC (review sweep 13 Dec 2026, TRIAGE lane C: ÖL! button + seasonal decoration + effects calm-down).
 //   T-12  one decoration on ÖL! at a time: no holiday badge while the season dress has a hat on (Lucia under the Santa hat =
 //         "some kind of star thing, kind of blocked"); the badge comes back when the hat goes; LIVE is always red + white dot.
+//   T-19  the label says ÖL! in every dress (GLÖGG = a small sub-line, O-4); a tap on the word reaches the button / iPhone haptic
+//         switch; the hat lifts away in Ångra and the wait (the ring is free) and comes back when ÖL! is ready.
+//   T-14  the rail count (#pn-mine) changes in place: a short 0 after a tap never hides it.
 // Usage: node sweep13c-pw.js <port> [wk]      wk = WebKit with the iPhone 13 Pro Max device (the owner's phone), else Chromium 390 px.
 // Mocked Supabase (d2-helpers). Pictures: $TEST_OUT/logs/sweep13c-shots/.
 const fs = require("fs");
@@ -24,12 +27,17 @@ async function open(browser, date, o = {}) {
     } catch (e) {}
   });
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
-  const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  const errs = [], posts = []; page.on("pageerror", (e) => errs.push(e.message));
+  page.on("request", (r) => { if (/\/rpc\/post_beer/.test(r.url())) posts.push(Date.now()); });
+  // post_beer_v2 answer (d2-helpers mocks only the old post_beer; in WebKit the v2 call then got a 401 from the server)
+  await page.route(/rest\/v1\/rpc\/post_beer_v2/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accepted: true, beer_count: 3, drinks: 3,
+    lat: 60.1505, lng: 15.1872, precise: true, expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }) }));
+  await page.route(/rest\/v1\/rpc\/undo_beer/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, undone: true }) }));
   await boot(page);
   if (o.query) { await page.goto(page.url().replace(/\?.*$/, "") + o.query); await page.waitForFunction(() => window.PN && window.__map, null, { timeout: 15000 }).catch(() => {}); await wait(page, 3500); }
   await page.waitForFunction(() => window.AFTER && window.PNDress && document.querySelector(".beer-wrap"), null, { timeout: 15000 }).catch(() => console.log("no AFTER/PNDress"));
   await wait(page, 600);
-  return { ctx, page, errs };
+  return { ctx, page, errs, posts };
 }
 // the facts of the ÖL! decoration + the LIVE label
 const deco = (page) => page.evaluate(() => {
@@ -52,7 +60,8 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: CHROME });
   if (WK) {   // the owner's phone: iPhone 13 Pro Max (WebKit), not the Android UA of ctxFor
     const dev = pw.devices["iPhone 13 Pro Max"], orig = browser.newContext.bind(browser);
-    browser.newContext = (o) => orig(Object.assign({}, o, { userAgent: dev.userAgent, viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true }));
+    browser.newContext = (o) => orig(Object.assign({}, o, { userAgent: dev.userAgent, viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true,
+      serviceWorkers: "block" }));   // WebKit: page.route does not see the service worker's requests (the mocks were skipped: 401 from the server)
   }
   try {
     { // T-12 a: Lucia (13 Dec) inside the Christmas dress: the hat is on, so NO holiday badge; LIVE stays red
@@ -85,6 +94,55 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("T-12 seasons off on Lucia: no hat -> the Lucia badge shows (the one decoration)", s.hol && !s.hat && s.badge, s);
       ok("T-12 seasons off: LIVE red", s.liveBg === RED, s);
       ok("T-12 seasons off: no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-19: the label says ÖL! in the GLÖGG dress (GLÖGG = a small sub-line), a tap on the word reaches the button / haptic switch,
+      // the hat lifts away in Ångra / the wait and comes back when ÖL! is ready
+      const { ctx, page, errs, posts } = await open(browser, LUCIA);
+      await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
+      await wait(page, 300);
+      const g = await page.evaluate(() => {
+        const b = document.getElementById("btn-beer"), l = document.getElementById("beer-label"), sub = b.querySelector(".ss-sub"), mug = b.querySelector(".ss-mug");
+        const vis = (e) => !!e && !e.hidden && getComputedStyle(e).display !== "none";
+        const rg = document.createRange(); rg.selectNodeContents(l); const lr = rg.getBoundingClientRect(), br = b.getBoundingClientRect(), sr = sub && sub.getBoundingClientRect();
+        const hat = PNDress.rects(), hit = (r) => hat.some((h) => h.left < r.right && h.right > r.left && h.top < r.bottom && h.bottom > r.top);
+        const cx = lr.left + lr.width / 2, cy = lr.top + lr.height / 2, at = document.elementFromPoint(cx, cy);
+        return { label: l.textContent, sub: vis(sub) ? sub.textContent : "", mug: vis(mug), state: PNDress.state(), inBtn: !!sr && sr.top >= br.top && sr.bottom <= br.bottom && sr.left >= br.left && sr.right <= br.right,
+          under: !!sr && sr.top > lr.top + lr.height / 2 && sr.top + sr.height / 2 > lr.bottom - 2, hatOnText: hit(lr) || (!!sr && hit(sr)), at: at && (at.id || at.className || at.tagName), atHaptic: !!(at && at.hasAttribute && at.hasAttribute("data-haptic")), atBtn: at === b,
+          haptic: !!b.querySelector("[data-haptic]") };
+      });
+      ok("T-19 GLÖGG dress: the label says ÖL! (not GLÖGG)", g.label === "ÖL!" && g.state.label === "ÖL!", g);
+      ok("T-19 GLÖGG dress: GLÖGG is a small sub-line under ÖL!, inside the button, with the mug", g.sub === "GLÖGG" && g.state.sub === "GLÖGG" && g.under && g.inBtn && g.mug, g);
+      ok("T-19 the hat does not cover ÖL! or the GLÖGG line", !g.hatOnText, g);
+      ok("T-19 a tap on the WORD reaches " + (g.haptic ? "the haptic switch (iPhone)" : "the button"), g.haptic ? g.atHaptic : g.atBtn, g);
+      await crop(page, (WK ? "wk-" : "") + "t19-glogg-rest");
+      await page.click("#btn-beer");
+      await page.waitForFunction(() => /\b(ud|cd)\b/.test(document.querySelector(".beer-wrap").className) && getComputedStyle(document.querySelector(".ss-dress")).opacity === "0", null, { timeout: 8000 }).catch(() => {});
+      const u = await page.evaluate(() => { const w = document.querySelector(".beer-wrap"), d = document.querySelector(".ss-dress"); return { cls: w.className, op: d ? getComputedStyle(d).opacity : null, label: document.getElementById("beer-label").textContent }; });
+      ok("T-19 the tap went through (post_beer sent)", posts.length === 1, posts.length);
+      ok("T-19 Ångra / wait: the hat lifts away (opacity 0), the ring is free", /\b(ud|cd)\b/.test(u.cls) && u.op === "0", u);
+      await crop(page, (WK ? "wk-" : "") + "t19-glogg-undo");
+      await page.evaluate(() => { try { PN.s.meState && (PN.s.meState.undo_until = null); } catch (e) {} const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
+      await wait(page, 13000);   // the Ångra window of the mock ends
+      await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
+      await wait(page, 400);
+      const r = await page.evaluate(() => { const w = document.querySelector(".beer-wrap"), d = document.querySelector(".ss-dress"); return { cls: w.className, op: d ? getComputedStyle(d).opacity : null, label: document.getElementById("beer-label").textContent }; });
+      ok("T-19 ÖL! ready again: the hat is back (opacity 1) and the label says ÖL!", !/\b(ud|cd)\b/.test(r.cls) && r.op === "1" && r.label === "ÖL!", r);
+      ok("T-19 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-14 (UX-06): the rail count changes in place; a short 0 while the counts are read again never hides it
+      const { ctx, page, errs } = await open(browser, F13);
+      const b = await page.evaluate(() => new Promise((res) => {
+        const set = MYCOUNT.set; MYCOUNT.set = () => {};   // the app's own count updates (the seeded night) stay out of this check
+        set(6); const el = document.getElementById("pn-mine"), seen = [];
+        const mo = new MutationObserver(() => seen.push(el.hidden)); mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+        set(0); setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden };
+          set(0); setTimeout(() => { r.gone = el.hidden; MYCOUNT.set = set; res(r); }, 1600); }, 300); }, 385);
+      }));
+      ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the rail button never hides, it shows 7", !b.hid && b.vis && b.n === "7", b);
+      ok("T-14 a 0 that holds (Ångra of the 1st drink): the button hides after 1.2 s", b.gone, b);
+      ok("T-14 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
   } catch (e) { fail++; console.log("FAIL exception", e.stack); }

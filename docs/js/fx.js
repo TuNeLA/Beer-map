@@ -55,7 +55,7 @@
       if (!el || !U.isIOS || !U.isIOS() || el.querySelector("[data-haptic]")) return;
       var inp = document.createElement("input");
       inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.setAttribute("data-haptic", ""); inp.setAttribute("aria-hidden", "true"); inp.tabIndex = -1;
-      inp.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;clip-path:inset(0 round 999px);touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;z-index:1";
+      inp.style.cssText = "position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;clip-path:inset(0 round 999px);touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;z-index:9";   // T-19 (FX-05): z 9 = above the label (z 2), the mug and the GLÖGG line, so a tap on the WORD hits the switch (native haptic)
       if (getComputedStyle(el).position === "static") el.style.position = "relative";
       inp.disabled = !!el.disabled;
       inp.addEventListener("click", function () { iosOverlayAt = Date.now(); setTimeout(function () { inp.checked = false; }, 0); });
