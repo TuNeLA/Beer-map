@@ -238,10 +238,13 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         let n = 0, hit = 0; const keys = {};
         for (let i = 0; i < 3000; i++) { const sl = DELIGHT.slot(undefined, "town-" + i); n++; if (sl.key) { hit++; keys[sl.key] = 1; } }
         document.querySelectorAll("#dl-cap").forEach((x) => x.remove());
+        // every caption goes through CALM.caption first (calm.js may hold it at start): count the asks there
+        const asks = [], C = window.CALM, keep = C && C.caption; if (C) C.caption = (o) => { if (o && o.ev) asks.push(o.text); return true; };   // only event captions (o.ev); a greeting may come at start
         const ran = DELIGHT.run("malmtag");
         await new Promise((res) => setTimeout(res, 600));
+        if (C) C.caption = keep;
         const cap = document.getElementById("dl-cap"), shown = !!cap && !cap.hidden && getComputedStyle(cap).display !== "none";
-        return { rate: +(hit / n).toFixed(3), keys: Object.keys(keys), ran, cap: shown, fig: !!document.querySelector("#dl-stage .dl-hit, #dl-stage > *") };
+        return { rate: +(hit / n).toFixed(3), keys: Object.keys(keys), ran, cap: C ? asks.length > 0 : shown, asks, calm: !!C, fig: !!document.querySelector("#dl-stage .dl-hit, #dl-stage > *") };
       });
       ok("T-42 an event in about 1 of 10 hour slots (was 1 of 2)", r.rate > 0.05 && r.rate < 0.15, r);
       ok("T-42 only the 4 drawn events (Dala horse, Ölguden, northern lights, ore train)", r.keys.length > 0 && r.keys.every((k) => ["dalahast", "olguden", "norrsken", "malmtag"].includes(k)), r);
