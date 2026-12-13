@@ -491,20 +491,39 @@
     ".leaflet-popup[data-pn-reopen],.leaflet-popup[data-pn-reopen] .leaflet-popup-content-wrapper{animation:none !important}" +
     ".pn-bs-ghost[data-pn-reopen]{display:none !important}";
   (function () { var st = document.createElement("style"); st.id = "pn-tap-css"; st.textContent = TAP_CSS; document.head.appendChild(st); })();
+  /* maplabels I-150: the people pins are KEPT between redraws (new data, a zoom band change). Before, render() removed every
+     pin and cluster and made new ones: on the map that was a blink of all people at each poll and at the z 11 / z 16
+     zoomend. Now a pin with the same key keeps its element; only its icon / place / order changes when the data changed. */
+  var peopleMk = {};
+  function iconSig(ic) { var o = (ic && ic.options) || {}; return (o.html || "") + "|" + (o.className || "") + "|" + String(o.iconSize) + "|" + String(o.iconAnchor); }
+  function peoplePins(rest) {
+    var want = {}, add = [], gone = [];
+    rest.forEach(function (b) {
+      var l = U.level(U.drinks(b)), k = "b" + b.id, ic = beerIcon(b), m = peopleMk[k], zo = (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300;
+      if (m && clusters.hasLayer(m)) {
+        if (iconSig(m.options.icon) !== iconSig(ic)) m.setIcon(ic);
+        var ll = m.getLatLng(); if (ll.lat !== +b.lat || ll.lng !== +b.lng) m.setLatLng([b.lat, b.lng]);
+        if (m.options.zIndexOffset !== zo) m.setZIndexOffset(zo);
+        Object.assign(m.options, { friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b });
+      } else {
+        m = L.marker([b.lat, b.lng], { icon: ic, friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b,
+          zIndexOffset: zo, keyboard: false, olnuKey: k });
+        (function (mk) { mk.bindPopup(function () { return beerPopup(mk.options.olnuB); }); })(m);
+        add.push(m);
+      }
+      want[k] = m; PN.s.markerById[b.id] = m;
+    });
+    Object.keys(peopleMk).forEach(function (k) { if (!want[k]) gone.push(peopleMk[k]); });
+    peopleMk = want;
+    if (gone.length) clusters.removeLayers(gone);
+    if (add.length) clusters.addLayers(add); else clusters.refreshClusters();   // a kid's icon / place may have changed
+  }
   function render() {
     var z = map.getZoom(), keep = openKey;
     redrawing = true;
-    clusters.clearLayers(); hotLayer.clearLayers(); PN.s.markerById = {}; hotBarIds = {}; compIds = {};
+    hotLayer.clearLayers(); PN.s.markerById = {}; hotBarIds = {}; compIds = {};
     var split = z >= HOT_ZOOM ? window.BARS.assign(PN.s.beers) : { perBar: {}, rest: PN.s.beers };
-    var ms = split.rest.map(function (b) {
-      var l = U.level(U.drinks(b));
-      var m = L.marker([b.lat, b.lng], { icon: beerIcon(b), friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b,
-        zIndexOffset: (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300, keyboard: false, olnuKey: "b" + b.id });
-      m.bindPopup(function () { return beerPopup(b); });
-      PN.s.markerById[b.id] = m;
-      return m;
-    });
-    clusters.addLayers(ms);
+    peoplePins(split.rest);
     // Composite bars: people (z ≥ 11), call-outs at the bar (z ≥ 11), check-ins (z ≥ 13).
     var comp = {}, rb = z >= HOT_ZOOM ? rallyBadges(z) : {}, cib = z >= BAR_ZOOM ? checkinsByBar() : {};
     var get = function (id, bar) { return comp[id] || (comp[id] = { bar: bar, beers: [], rallies: [], cis: [] }); };

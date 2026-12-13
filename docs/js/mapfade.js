@@ -1,0 +1,89 @@
+/* PintsNow — MAPFADE (lane maplabels, owner 13 Dec 2026, I-150: "when you zoom, things disappear the millisecond you
+   zoom, and the text underneath as well"). window.MAPFADE. No RPC, no new button, no text.
+   Research: $S/lanes/maplabels-RESEARCH.md (Mapbox style spec, Mapbox collision wiki, CACM map-consistency study).
+   1. Fade, never cut. A GL symbol layer of ours with a minzoom / maxzoom was switched on or off in ONE frame. Each one now
+      gets an icon-opacity ramp over the last FADE_Z zoom level inside its range (0 at the edge, its own opacity inside).
+      The layer range does not change: nothing new is drawn where it was hidden before. Zoom-only interpolate (not
+      data-driven); a layer that already has a zoom ramp of its own keeps it. The ramp uses cubic-bezier: smooth, and it
+      marks OUR ramp, so a layer cloned from a ramped layer (glmap.js clEnsure) gets a new ramp for its own range.
+   2. Hysteresis for the pill <-> dot rule (glmap.js sync): a pill that was shown in the last tier pass may overlap a
+      neighbour by KEEP_PX more before it becomes a dot. A dot becomes a pill only with the normal rule. So a small zoom
+      back and forth at the edge does not flip a bar between pill and dot.
+   Reduced motion: the ramps are a state per zoom, not an animation (a still map shows a still picture). */
+(function () {
+  "use strict";
+  var W = window, D = document;
+  var FADE_Z = 0.5, KEEP_PX = 5, EASE = ["cubic-bezier", 0.42, 0, 0.58, 1];
+  var ID_RE = /^(olnu-(bar|place|zl|zc|zk)|pn-sb-pin$)/;
+  var stats = { runs: 0, ramped: 0, layers: {} };
+
+  function gm() { try { var mb = W.BASEMAP && W.BASEMAP.mapbox && W.BASEMAP.mapbox(); return mb && mb.getMapboxMap ? mb.getMapboxMap() : null; } catch (e) { return null; } }
+  function hasZoom(x) { return Array.isArray(x) && (x[0] === "zoom" || x.some(hasZoom)); }
+  function ours(p) { return Array.isArray(p) && p[0] === "interpolate" && Array.isArray(p[1]) && p[1][0] === "cubic-bezier" && Array.isArray(p[2]) && p[2][0] === "zoom"; }
+  // the layer's own opacity inside its range: a number, a data expression, or (our ramp, maybe copied) the value inside it
+  function baseOf(p) {
+    if (p == null) return 1;
+    if (!ours(p)) return p;
+    for (var i = 4; i < p.length; i += 2) if (p[i] !== 0) return p[i];
+    return 0;
+  }
+  function ramp(lo, hi, base) {
+    var both = lo > 0 && hi < 24, w = Math.min(FADE_Z, (hi - lo) / (both ? 3 : 2)), out = ["interpolate", EASE, ["zoom"]];   // stops strictly ascending
+    if (lo > 0) out.push(lo, 0, lo + w, base);
+    if (hi < 24) out.push(hi - w, base, hi, 0);
+    return out;
+  }
+  // a layer with its OWN zoom ramp (plain numbers) that is still cut at an edge: put a 0 stop at that edge, the ramp stays
+  function edges(m, id, p, lo, hi) {
+    if (p[0] !== "interpolate" || !Array.isArray(p[2]) || p[2][0] !== "zoom") return 0;
+    var st = p.slice(3), i; for (i = 0; i < st.length; i++) if (typeof st[i] !== "number") return 0;
+    var q = p.slice(0, 3), s = st.slice(), ch = false;
+    if (lo > 0 && s[0] > lo + 0.01 && s[1] > 0) { s = [lo, 0, Math.min(lo + FADE_Z, (lo + s[0]) / 2), s[1]].concat(s); ch = true; }
+    var L = s.length;
+    if (hi < 24 && s[L - 2] < hi - 0.01 && s[L - 1] > 0) { s = s.concat([Math.max(hi - FADE_Z, (hi + s[L - 2]) / 2), s[L - 1], hi, 0]); ch = true; }
+    if (!ch) return 0;
+    try { m.setPaintProperty(id, "icon-opacity", q.concat(s)); stats.layers[id] = [lo, hi]; return 1; } catch (e) { return 0; }
+  }
+  function apply(m) {
+    m = m || gm(); if (!m || !m.getStyle) return 0;
+    var st; try { st = m.getStyle(); } catch (e) { return 0; }
+    var n = 0; stats.runs++;
+    ((st && st.layers) || []).forEach(function (l) {
+      if (l.type !== "symbol" || !ID_RE.test(l.id)) return;
+      var lo = l.minzoom || 0, hi = l.maxzoom == null ? 24 : l.maxzoom; if (lo <= 0 && hi >= 24) return;
+      var p = l.paint && l.paint["icon-opacity"];
+      if (p != null && !ours(p) && hasZoom(p)) { n += edges(m, l.id, p, lo, hi); return; }   // its own zoom ramp (zones.js län names): add the missing edge
+      var base = baseOf(p); if (base === 0) return;       // an invisible layer (glmap.js blockers)
+      var want = ramp(lo, hi, base);
+      if (JSON.stringify(want) === JSON.stringify(p)) return;
+      try { m.setPaintProperty(l.id, "icon-opacity", want); n++; stats.layers[l.id] = [lo, hi]; } catch (e) {}
+    });
+    stats.ramped += n;
+    return n;
+  }
+  var hooked = null, raf = 0;
+  function soon() { if (raf) return; raf = (W.requestAnimationFrame || setTimeout)(function () { raf = 0; apply(hooked); }); }
+  function hook() {
+    var m = gm(); if (!m || m === hooked || !m.on) return !!m;
+    hooked = m; m.on("styledata", soon); soon(); return true;
+  }
+
+  // 2. pill hysteresis: glmap.js sync() calls begin() once per pass, keep(id) for each pill it shows, inset(id) for the box
+  var prev = {}, cur = {};
+  function begin() { prev = cur; cur = {}; }
+  function keep(id) { cur[String(id)] = 1; }
+  function inset(id) { return prev[String(id)] ? 2 + KEEP_PX : 2; }
+
+  // 3. a NEW people pin / cluster (mbx.js MarkerClusterGroup adds .mbx-in) fades in; a kept one does not change at all.
+  //    Motion tokens (pnds.css); reduced motion = no fade.
+  (function () { var s = D.createElement("style"); s.id = "mapfade-css";
+    s.textContent = ".leaflet-marker-icon.mbx-in{animation:mbxIn var(--m-3) var(--e-std) both}@keyframes mbxIn{from{opacity:0}}" +
+      "@media (prefers-reduced-motion:reduce){.leaflet-marker-icon.mbx-in{animation:none}}";
+    (D.head || D.documentElement).appendChild(s); })();
+
+  D.addEventListener("basemap:change", function () { setTimeout(hook, 0); });
+  var tries = 0; (function retry() { if (!hook() && tries++ < 60) setTimeout(retry, 500); })();
+
+  W.MAPFADE = { apply: apply, begin: begin, keep: keep, inset: inset, stats: stats, FADE_Z: FADE_Z, KEEP_PX: KEEP_PX, _ramp: ramp, _hook: hook };
+  if (W.PN && W.PN.mod) W.PN.mod("MAPFADE");
+})();
