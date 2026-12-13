@@ -50,7 +50,12 @@ function build(now) {
     drivers_for: () => ({ v: 1, drivers: [{ name: "Lisa", k: "cccccccccccc", is_me: false }] }),
     pickup_poll: () => ({ v: 1, driving: false, incoming: [], mine: null }),
     post_soft: (b) => ({ ok: true, kind: b && b.p_kind, n: 1, vatten: b && b.p_kind === "vatten" ? 1 : 0, lask: b && b.p_kind === "lask" ? 1 : 0 }),   // fixB P-17 (0538): extras.js
-    my_soft_tonight: () => ({ vatten: 0, lask: 0 }),                                         // fixB P-17 (0538): nightlog.js Min kväll
+    my_soft_tonight: () => ({ vatten: 0, lask: 0, lask_drv: 0 }),                            // fixB P-17 (0538) + sweepF T-41 (0545): nightlog.js Min kväll
+    // sweepF T-21 (review13 DR-12 / UX-16): Min kväll had no answer here, so the mock showed "0 drycker" next to the rail's 6
+    // (the seeded olnu.night). Now the same night as the seed: 6 beers at Pitchers (nightlog.js my_night_log).
+    my_night_log: () => ({ v: 1, night: iso(0), evening: iso(0).slice(0, 10), tonight: true, source: "log", nights: [],
+      stats: { drinks: 6, first_at: iso(180), last_at: iso(40), per_hour: 2.1, bars: 1, kinds: { beer: 6 }, hours: [] },
+      items: [180, 150, 120, 90, 60, 40].map((m) => ({ at: iso(m), kind: "beer", bar: "Pitchers", ghost: false })) }),
     submit_knas: () => ({ ok: true, id: 1, left: 4 }),                                     // lane main X6 knas.js (Något knas?)
     ride_flags_get: () => ({ ride_v2: false, ride_v2_more: false }),                         // lane ride (0420): ride.js / skjuts.js (flags OFF until release)
     ride_poll: () => ({ v: 1, driving: false, incoming: [], mine: null, ride: { v: 1, on: false } }),   // lane ride: only polled with ride_v2 ON
@@ -83,6 +88,8 @@ function build(now) {
       { name: "Lisa", i: "L", place: null, bar_id: null, drinks: 2, at: iso(35), me: false }],
       last: { name: "Oskar", kind: "beer", place: "La Parma Pub & Restaurang", at: iso(4), me: false } }),
     my_inbox: () => ({ v: 1, now: new Date(now).toISOString(), items: [] }),                    // inbox.js
+    my_ntf_feed: () => ({ v: 1, items: [] }),                                                 // inbox.js (nights2: Missade notiser), push.js feed
+    ntf_feed_seen: () => ({ ok: true, n: 0 }),                                                // inbox.js (nights2)
     my_dms: () => ({ v: 1, threads: [] }),                                                    // dm.js
     my_event_chats: () => ({ v: 1, chats: [] }),                                              // evchat.js
     my_invites: () => ({ v: 1, invites: [] }),                                                // invite.js

@@ -179,7 +179,9 @@ async function step(page, name, f) {
     const core = (x) => x.n.toLowerCase().replace(/[^a-z0-9åäöéü ]+/g, " ").split(/\s+/).filter((w) => w && !/^(beer|bier|biere|bière|birra|cerveza|öl|olut|alus)$/.test(w)).sort().join(" ") + "@" + x.br.toLowerCase();
     const dup = l.rows.map(core).filter((k, i, a) => a.indexOf(k) !== i);
     ok("P-11 the browse list has no beer twice by name ('Heineken' / 'Heineken Bier' / 'Beer Heineken')", l.rows.length >= 20 && !dup.length, dup);
-    ok("P-11 a guessed style = a small '?' chip, explained once above the list; no '(gissning)' on the rows", l.rows.some((x) => x.chip) && !l.rows.some((x) => /gissning/.test(x.t)) && /stilen är en gissning/.test(l.note || ""), { note: l.note, r: l.rows.slice(0, 3) });
+    // sweepF (review13 T-65 / UX-18, 13 Dec): the "?" chip sat on almost every row = noise. Now: no chip, no note, no
+    // "(gissning)" on the rows; the beer page says "Stil (gissning)".
+    ok("P-11 no guess marker on the rows (no '?' chip, no note, no '(gissning)')", l.rows.length > 0 && !l.rows.some((x) => x.chip) && !l.rows.some((x) => /gissning/.test(x.t)) && !l.note, { note: l.note, r: l.rows.slice(0, 3) });
     await shot(page, "6-ol");
     // search "heineken": the plain Heineken once (it was 12 rows: "Heineken", "Heineken Bier", "Beer Heineken", "Heineken st 330" ...)
     await page.fill("#bs-q", "heineken"); await wait(page, 1500);

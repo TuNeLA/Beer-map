@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, readd
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { MAX_ABV as AUDIT_MAX, LIGHT_RE, NOT_DRINK_RE, afOk, strongStyle, sameBeer, nameKey, flagshipStyle, fold, coreKey } from "./checks.mjs";
+import { MAX_ABV as AUDIT_MAX, LIGHT_RE, NOT_DRINK_RE, afOk, strongStyle, sameBeer, nameKey, flagshipStyle, fold, coreKey, afKey, afSays } from "./checks.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
@@ -119,7 +119,7 @@ function beers(st) {
   const credit = {};
   for (const c of rd("beers/credits.json").credits || []) credit[c.barcode] = c;
   const files = [["beers/beers_se.json", 0, () => true], ["beers/beers_nordic.json", 1, () => true], ["beers/beers_world.json", 2, (b) => !!b.se_likely]];
-  const seen = new Set(), seenName = new Map(), rows = [], photos = [], ids = {}, alias = {};
+  const seen = new Set(), seenName = new Map(), rows = [], photos = [], ids = {}, alias = {}, brs = [];
   for (const [f, g, keep] of files) {
     if (!existsSync(join(SRC, f))) continue;
     for (const b of rd(f).beers || []) {
@@ -142,20 +142,24 @@ function beers(st) {
       if (!sg && !af && flagshipStyle(name)) sg = { id: flagshipStyle(name), confidence: "low" };   // "Heineken Bier" -> Ljus lager (gissning)
       const abv = b.alcohol_free && !af ? null : plausibleAbv({ ...b, alcohol_free: af }, sg ? st.byId[sg.id] : null);
       const cr = credit[b.barcode], src = cr ? join(SRC, "beers", cr.file) : null, photo = !!(src && existsSync(src));
-      const nk = nameKey(name), same = seenName.get(nk) || [];
-      const had = same.find((i) => sameBeer({ name, brewery, af }, { name: rows[i][1], brewery: rows[i][2], af: rows[i][6] }));
+      const nk = af ? "af:" + afKey(name) : nameKey(name), same = seenName.get(nk) || [];   // sweepF T-65: alcohol-free rows group without the af words
+      // sweepF T-65: a kept row remembers every brewery of its group (brs), so a later row still matches when the kept row was
+      // replaced by a better one with another brewery name ("Uten Ipa" by Uten, then by Aass: a 3rd row with no brewery).
+      const had = same.find((i) => brs[i].some((br) => sameBeer({ name, brewery, af }, { name: rows[i][1], brewery: br, af: rows[i][6] })));
+      if (had != null) brs[had].push(brewery);
       seen.add(b.barcode);
       const row = [id, name, brewery, sg ? sg.id : "", sg ? CONF[sg.confidence] || 1 : 0, abv,
         af ? 1 : 0, photo ? 1 : 0, photo ? clean(cr.contributor, 40) || "openfoodfacts-contributors" : "", g, nn];
       // the same beer twice (a pack and a bottle, or a licence brewer): keep the best row (photo, then style, then ABV; a tie
       // keeps the first = the Swedish list first); the other id stays an alias (old tips + favourites + the scanner find it)
       const score = (r) => (r[7] ? 4 : 0) + (r[3] ? 2 : 0) + (r[5] != null ? 1 : 0);
-      if (had != null && score(row) <= score(rows[had])) { alias[id] = rows[had][0]; rows[had][1] = cleaner(rows[had][1], name); rows[had][10] = Math.min(rows[had][10], nn); continue; }
+      const best = af ? cleanerAf : cleaner;
+      if (had != null && score(row) <= score(rows[had])) { alias[id] = rows[had][0]; rows[had][1] = best(rows[had][1], name); rows[had][10] = Math.min(rows[had][10], nn); continue; }
       if (had != null) {
-        const old = rows[had][0]; alias[old] = id; row[9] = Math.min(row[9], rows[had][9]); row[1] = cleaner(row[1], rows[had][1]); row[10] = Math.min(row[10], rows[had][10]);
+        const old = rows[had][0]; alias[old] = id; row[9] = Math.min(row[9], rows[had][9]); row[1] = best(row[1], rows[had][1]); row[10] = Math.min(row[10], rows[had][10]);
         for (const k of Object.keys(alias)) if (alias[k] === old) alias[k] = id;
         rows[had] = row;
-      } else { same.push(rows.length); seenName.set(nk, same); rows.push(row); }
+      } else { same.push(rows.length); seenName.set(nk, same); brs.push([brewery]); rows.push(row); }
     }
   }
   rows.sort((a, b) => a[1].localeCompare(b[1], "sv"));
@@ -167,6 +171,8 @@ function beers(st) {
 // the name with the fewest beer / pack words, then the shorter one. Same core name = the same words, so nothing is lost.
 function noise(n) { const w = fold(n).split(" ").filter(Boolean); return w.length - coreKey(n).split(" ").filter(Boolean).length; }
 function cleaner(a, b) { const d = noise(b) - noise(a); return d < 0 || (d === 0 && b.length < a.length) ? b : a; }
+// sweepF T-65: in an alcohol-free group the kept name says so ("Erdinger Alkoholfrei", not "Erdinger": a normal Erdinger exists)
+function cleanerAf(a, b) { const x = afSays(a), y = afSays(b); return x !== y ? (x ? a : b) : cleaner(a, b); }
 function resize(src, dst) {
   const r = spawnSync("convert", [src, "-auto-orient", "-strip", "-resize", "x" + IMG_H + ">", "-quality", String(IMG_Q), "-interlace", "JPEG", dst], { encoding: "utf8" });
   if (r.status !== 0) copyFileSync(src, dst);

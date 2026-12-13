@@ -243,17 +243,14 @@
       '</span><span class="bl-body"><span class="bl-fam">' + esc(famName(st.fam)) + "</span><b>" + esc(en() ? st.en : st.sv) + "</b><small>" + esc(oneLine(st)) +
       '</small><span class="bl-dots">' + styleGroups(st).slice(0, 2).map(tagHTML).join("") + "</span></span></button>";
   }
-  // fixC P-11: in a list row a guessed style gets one small "?" chip (the list says once what it means), not "(gissning)" on most rows
-  function guessChip() { return '<i class="bl-guess" role="img" aria-label="' + esc(tl("gissning", "guess")) + '">?</i>'; }
+  // sweepF (review13 T-65 / UX-18): the "?" sat on almost every row (all Open Food Facts styles are guesses): noise. A list
+  // row shows the style only; the beer page says "Stil (gissning)" (beerlib-pages.js). No note above the list either.
   function styleLineHTML(b) {
     var s = styleName(b.style), a = abvText(b), out = [];
-    if (s) out.push(esc(s) + (b.conf < 3 ? " " + guessChip() : ""));
+    if (s) out.push(esc(s));
     if (s && b.style === "alkoholfri" && b.af) a = a.replace(tl("Alkoholfri", "Alcohol-free"), "").trim();
     if (a) out.push(esc(a));
     return out.join(" · ");
-  }
-  function guessNote(list) {
-    return list.some(function (b) { return b.style && b.conf < 3; }) ? '<p class="bl-guess-n">' + guessChip() + esc(tl("= stilen är en gissning från namnet.", "= the style is a guess from the name.")) + "</p>" : "";
   }
   function rowHTML(b) {
     return '<button type="button" class="bl-row" data-bl-beer="' + esc(b.id) + '">' + pic(b) + "<span><b>" + esc(b.name) + "</b>" +
@@ -275,9 +272,21 @@
       if (t.closest("[data-bl-about]")) { if (B.about) B.about(); return; }
       if (f && o.chip) { o.chip(f.getAttribute("data-bl-fl")); return; }
       if (m && o.more) { o.more(m.getAttribute("data-bl-more")); return; }
+      if ((b || s) && busyTap(b || s)) return;
       if (b) { (o.beer || openBeer)(b.getAttribute("data-bl-beer")); return; }
       if (s) { (o.style || openStyle)(s.getAttribute("data-bl-style")); }
     });
+  }
+  // sweepF (review13 T-22, logs2 item 11: rage taps on bl-row / bl-stage / bl-body / bl-dots): the row answers the tap at
+  // once (pressed look + aria-busy) while its page opens, and a 2nd tap on it in that time does nothing (it opened two
+  // sheets one after the other before). The look goes when the sheet is up, at the latest after TAP_HOLD_MS.
+  var TAP_HOLD_MS = 1200;
+  function busyTap(el) {
+    if (el.__blTap && Date.now() - el.__blTap < TAP_HOLD_MS) return true;
+    el.__blTap = Date.now();
+    el.classList.add("bl-tapped"); el.setAttribute("aria-busy", "true");
+    setTimeout(function () { el.__blTap = 0; el.classList.remove("bl-tapped"); el.removeAttribute("aria-busy"); }, TAP_HOLD_MS);
+    return false;
   }
   function openStyle(id) { if (B.style) B.style(id); }
   // beer2: the door to the "Om data" page (js/beerlib-pages.js about()); one per screen, at the bottom
@@ -407,7 +416,7 @@
         (g ? esc(tl("Mest " + flName(g).toLowerCase() + " först", "Most " + flName(g).toLowerCase() + " first")) : sts.length) + "</b></h3>" + famsHTML(sts, g);
     }
     h += '<h3 class="bl-h">' + esc(tl("Öl", "Beers")) + "<b>" + bs.length + "</b></h3>";
-    if (bs.length) h += guessNote(bs.slice(0, tabSt.nBeer)) + '<div class="bl-list">' + bs.slice(0, tabSt.nBeer).map(rowHTML).join("") + "</div>" +
+    if (bs.length) h += '<div class="bl-list">' + bs.slice(0, tabSt.nBeer).map(rowHTML).join("") + "</div>" +
       (bs.length > tabSt.nBeer ? '<button type="button" class="bl-more" data-bl-more="beer">' + esc(tl("Visa fler öl", "Show more beers")) + "</button>" : "");
     else h += q ? msgHTML("search", tl("Ingen öl med det namnet än.", "No beer with that name yet."), tl("Prova ett kortare ord, en stil (till exempel IPA) eller skanna burken.", "Try a shorter word, a style (for example IPA) or scan the can."))
       : msgHTML("beer", tl("Inga öl här än.", "No beers here yet."), g ? tl("Tryck på smaken igen för att se alla.", "Tap the taste again to see all.") : "");

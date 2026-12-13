@@ -13,7 +13,11 @@
   var A = null;
   var KEY = { seen: "olnu.dl.seen", spot: "olnu.dl.spot", caps: "olnu.dl.caps", greet: "olnu.dl.greet", boot: "olnu.dl.boot",
     off: "olnu.dl.off", shake: "olnu.dl.shake", sun: "olnu.dl.sun", gud: "olnu.dl.gud" };
-  var P_EVENT = 0.5;                     // chance that an hour slot in a town has an event (one view per slot per phone)
+  // T-42 (review 13 Dec, owner O-11 default YES): 1 in 10 hour slots (was 1 in 2), only the 4 drawn events, only when the map
+  // has been still for 30 s and nothing else is up, and NO caption card (a tap on the figure gives its line). The cap of the
+  // day is a dot on its 🧢 chip, no card. Why: half of all hours had a pop-up over the pins ("too many pop-ups").
+  var P_EVENT = 0.1;                     // chance that an hour slot in a town has an event (one view per slot per phone)
+  var KEEP_EV = { dalahast: 1, olguden: 1, norrsken: 1, malmtag: 1 }, STILL_MS = 30000, lastMove = Date.now();
   var W = { c: 10, u: 5, r: 2 };         // weights per tier: common, uncommon, rare (~1 % of opens each)
   var FORCE = "";
   try { FORCE = (new URLSearchParams(location.search).get("delight") || "").toLowerCase().replace(/[^a-z0-9]/g, ""); } catch (e) {}
@@ -127,7 +131,7 @@
     var id = (seedTown || town().seed) + "|" + dayKey(s) + "|" + s.h;
     var r = rng(hash(id));
     if (r() >= P_EVENT) return { id: id, key: null };
-    var list = Object.keys(EV).filter(function (k) { return eligible(EV[k], s); }), tot = 0;
+    var list = Object.keys(EV).filter(function (k) { return KEEP_EV[k] && eligible(EV[k], s); }), tot = 0;
     list.forEach(function (k) { tot += W[EV[k].t] || 1; });
     var x = r() * tot, key = null;
     for (var i = 0; i < list.length; i++) { x -= W[EV[list[i]].t] || 1; if (x < 0) { key = list[i]; break; } }
@@ -275,7 +279,8 @@
       active.tm = later(function () { if (active && active.root === bld.root) stopEvent(); }, bld.ms + 150);
       if (key === "ufo" || key === "dalahast" || key === "odjur") buzz([20, 40, 20]);
     }
-    caption({ head: headOf(key, tn), text: fill(tx.cap, { sektor: tn.name, stad: tn.name }), onTap: tx.tap.length ? bonus : null,
+    // T-42: no caption card with the event (the line comes when the user taps the figure: bonus); a test / demo (?dl=) still shows it
+    if (opts.cap) caption({ head: headOf(key, tn), text: fill(tx.cap, { sektor: tn.name, stad: tn.name }), onTap: tx.tap.length ? bonus : null,
       ms: reduced() ? 7000 : 6500, cls: ev.t === "r" ? "dl-cap-rare" : "", ev: key });
     return true;
   }
@@ -306,16 +311,23 @@
     try { if (window.OLNU_STRIP && window.OLNU_STRIP.up()) return true; } catch (e) {}   // never over the beer-type strip
     return document.hidden;
   }
+  // T-42: the map stood still for 30 s and no caption / popup / sheet is up
+  function idleMap() {
+    if (Date.now() - lastMove < STILL_MS || capCur) return false;
+    try { if (document.querySelector(".leaflet-popup, .bp-strip:not([hidden]), #toasts .toast")) return false; } catch (e) {}
+    return true;
+  }
   // One possible event per "open". Seen slots are remembered, so the same hour shows nothing new.
   function maybeEvent(tries) {
     tries = tries | 0;
-    if (FORCE && EV[FORCE]) { if (blocked() && tries < 8) { later(function () { maybeEvent(tries + 1); }, 2500); return; } var k = FORCE; FORCE = ""; runEvent(k); return; }
+    if (FORCE && EV[FORCE]) { if (blocked() && tries < 8) { later(function () { maybeEvent(tries + 1); }, 2500); return; } var k = FORCE; FORCE = ""; runEvent(k, { cap: true }); return; }
     if (eventsOff()) return;
     var sl = slot();
     if (!sl.key) return;
     var seen = lsGet(KEY.seen, {});
     if (seen[sl.id]) return;
-    if (blocked()) { if (tries < 10) later(function () { maybeEvent(tries + 1); }, 6000); return; }
+    if (blocked() || !idleMap()) { if (tries < 12) later(function () { maybeEvent(tries + 1); }, 10000); return; }   // T-42: idle only, else dropped
+    if (reduced()) return;   // T-42: no moving figure = no event (the caption card is gone)
     seen[sl.id] = Date.now();
     var ks = Object.keys(seen); if (ks.length > 60) { ks.sort(function (a, b) { return seen[a] - seen[b]; }); ks.slice(0, ks.length - 60).forEach(function (k) { delete seen[k]; }); }
     lsSet(KEY.seen, seen);
@@ -777,10 +789,8 @@
       '<span class="dl-cap-m">' + esc(c.m) + "</span>" + (c.r === "l" ? '<span class="dl-shine"></span>' : "") + "</span>";
   }
   // The 🧢 HUD chip can sit inside a closed panel: also say it once in the caption strip (tap = open).
-  function capNotice() {
-    var st = capState(); if (!st.pending) return;
-    caption({ head: "🧢 " + (en() ? "BOTTLE CAPS" : "KAPSYLSAMLINGEN"), text: ui("capWait"), onTap: openCaps, ms: 6000 });
-  }
+  // T-42 (FX-07): no card for the new cap any more. The small 🧢 HUD chip (hudChipsHTML, only while a cap waits) is the sign.
+  function capNotice() {}
   function openCaps() {
     if (!A || !A.openSheet) return;
     if (capCur && capCur.onTap === openCaps) capNext();
@@ -876,6 +886,10 @@
       try { if (window.OLNU_LAZY && window.OLNU_LAZY.then) window.OLNU_LAZY.then(function () { try { hookTicker(); } catch (e) {} }, function () {}); } catch (e) {}
       motionSync();
       document.addEventListener("visibilitychange", onVis);
+      // T-42: an event comes only after the map has been still (no move, no touch) for 30 s
+      var moved = function () { lastMove = Date.now(); };
+      try { if (A.map && A.map.on) A.map.on("movestart zoomstart", moved); } catch (e) {}
+      document.addEventListener("pn:mapmove", moved); document.addEventListener("pointerdown", moved, { passive: true, capture: true });
       tickIv = setInterval(tick, 20000);
       // No data path (coming soon / slow server): start anyway.
       later(function () { if (!started) afterData(); }, A.LIVE ? 12000 : 2600);
@@ -896,7 +910,7 @@
       body.appendChild(A.el("h3", { text: ui("settings") }));
       var evBtn = A.btn("", "btn-small", function () {
         lsPut(KEY.off, eventsOff() ? "" : "1"); setEv();
-        if (!eventsOff()) runEvent(pick(Object.keys(EV).filter(function (k) { return EV[k].t !== "r" && eligible(EV[k], sthlm()); })) || "alg");
+        if (!eventsOff()) runEvent(pick(Object.keys(EV).filter(function (k) { return KEEP_EV[k] && eligible(EV[k], sthlm()); })) || "malmtag", { cap: true });
       });
       var setEv = function () { evBtn.textContent = ui("events") + ": " + (eventsOff() ? ui("eventsOff") : ui("eventsOn")); evBtn.setAttribute("aria-pressed", String(!eventsOff())); };
       setEv();

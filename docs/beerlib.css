@@ -270,3 +270,5 @@
 .bl-in-bs[hidden]{display:none}
 .bl-in-bs .bl-chips{margin:0 calc(-1 * var(--sp-3));padding:0 var(--sp-3)}
 @media (prefers-reduced-motion:reduce){.bl *,.bl-in-bs *{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
+/* sweepF (review13 T-22): a tapped row / style card shows it at once while its page opens (js/beerlib.js busyTap) */
+.bl-row.bl-tapped,.bl-tile.bl-tapped{background:var(--ds-raised)}

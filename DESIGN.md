@@ -20,6 +20,14 @@ Use tokens only. No hex, px font size, radius or spacing in component code.
 
 ### Colour (dark only; every text pair ≥ 4.5:1, icons/edges ≥ 3:1)
 
+**Dark only, by design** (P-24, owner default 24 Nov 2026). PintsNow is used at night, in bars, often with low screen
+brightness. A light theme would blind the user and the people next to them. So there is ONE token set (dark) and no
+`prefers-color-scheme` rule. The phone's light mode shows the same dark app: `<meta name="color-scheme" content="dark">`
+(index.html and every other page in docs/: integritet, regler, radera, stats, flytta, qr, 404, karta3d) makes the browser draw form fields, scroll bars and pickers dark
+too, whatever the phone's mode is. Checked by `tests/e2e/fixE-pw.js` (light and dark system mode give the same
+screen). Daylight screens (events, beer pages, settings) keep the contrast rule (≥ 4.5:1) instead of a light theme.
+Remove when: the owner orders a light theme (then: a second token set + this check flips).
+
 | Token | Value | Use |
 |---|---|---|
 | `--ds-bg` | `#0a0f1c` | App + the solid top area (status bar, header). |
@@ -687,3 +695,4 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - 2026-12-13 — ONE icon system: PNI-line (UI) + PNI-solid `s-<name>` (= mapart glyph data, map markers); Phosphor removed; ONE emoji→icon map (PNI.EMOJI); one meaning per icon: `sos` = SOS only (red, ≥ 20 px), `pickup` = Hämta mig (🚘), `check-on` = Kolla till (🚑), `car` = Jag kör, `night-out` = status Ute, `pin-check` = checked in (door = out only), `route-home` = Följ mig hem (review13 IC-02/04/06/07/08/13/14).
 - 2026-12-13 — Bar card crest: two initials stay (A34 q2); a ONE-letter name shows the bar-type glyph (a lone "P" in a shield reads as parking in Sweden); the type glyph shows once per header (review13 IC-12). Exception to the reviewer's "glyph always": owner choice A34 kept.
 - 2026-12-13 — One person token PN.pnav (js/pnav.js): character, else initial (stencil, 55 %) on the chat colour; ring green = out, grey = not out, amber = me; sizes 22/32/40/72 (review13 IC-03).
+- 2026-12-13 — "Vem är du ute med?" card after the 1st drink of a night without a group (js/firstnight.js): top of the map, opaque `--ds-sheet`, one primary, it is the ONE answer of that tap (no strip, no fact toast, no other prompt); 7 days quiet, max 2 per phone — logs2 item 1 (0 of 56 people without a group came back), coordinator brief.

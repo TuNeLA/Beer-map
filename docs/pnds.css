@@ -1745,6 +1745,12 @@ body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label::after{content:attr
 body.x8-stale-on .offline-banner{display:none !important}
 body.x8-stale-on .dl-cap{margin-top:calc(var(--x8-h) + var(--pn-gap))}
 @media (prefers-reduced-motion:reduce){.x8-stale{animation:none}.x8-stale.x8-stale-out{transition:none}}
+/* review13 T-40 (lane sweepF): server slow = "Servern är seg. Försöker igen om 40 s" + "Försök nu" (a 44 px target; only then
+   the line takes taps) */
+body.x8-busy-on{--x8-h:44px}
+.x8-stale.x8-busy{pointer-events:auto;min-height:44px;padding-right:0}
+.x8-retry{min-height:44px;margin:0;padding:0 var(--sp-3);background:none;border:0;border-left:1px solid var(--ds-border);color:var(--ds-amber-t);
+  font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;flex:0 0 auto}
 /* lane:x8 END */
 /* lane:popfix START — bar popup on a PC (owner 11 Nov: width changed per open, "Visa / r dom / spo / rt", buttons on 2–3 lines,
    dark cut corner without ✕). Cause: the popup shim (mbx.js Popup._updateLayout, Leaflet-style) measures the content with nowrap and
