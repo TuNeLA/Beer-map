@@ -10,6 +10,7 @@ let pass = 0, fail = 0;
 const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + "[" + ENG + "] " + m, c || x === undefined ? "" : JSON.stringify(x).slice(0, 600)); };
 const VP = ENG === "webkit" ? { width: 428, height: 926 } : { width: 390, height: 844 };
 const WKUA = ENG === "webkit" ? pw.devices["iPhone 13 Pro Max"].userAgent : undefined;
+const SKIP = (process.env.B2_SKIP || "").split(",");   // e.g. B2_SKIP=toast,note,install runs only the tab check
 const toastTxt = (page) => page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.trim()));
 const has = (list, re) => list.some((x) => re.test(x));
 
@@ -23,7 +24,7 @@ async function open(B, o = {}) {
   const B = await pw[ENG].launch(ENG === "chromium" && CHROME ? { executablePath: CHROME } : {});
   try {
     // ---------- 1. Toasts through PN.popq (step 8) ----------
-    {
+    if (!SKIP.includes("toast")) {
       const { ctx, page, errs } = await open(B);
       await boot(page);
       await wait(page, 8500);   // no tap / key for 8 s: a toast now is "nobody asked for it"
@@ -49,7 +50,7 @@ async function open(B, o = {}) {
       await ctx.close();
     }
     // ---------- 2. T-05 the log note: two equal buttons, no auto-hide, one pop-up for popq ----------
-    {
+    if (!SKIP.includes("note")) {
       const { ctx, page, errs } = await open(B);
       await boot(page);
       await page.waitForSelector("#pnlog-note", { timeout: 40000 }).catch(() => {});   // it comes by itself, through PN.popq (not before 10 s)
@@ -59,13 +60,13 @@ async function open(B, o = {}) {
       ok("T-05 the note came through PN.popq (in its log, after 10 s) and holds the slot", !!g && g.q && g.busy === true && g.t >= 9800, g);
       await wait(page, 15500);
       ok("T-05 no auto-hide: the note is still there after 15 s (old: gone after 12 s)", !!(await page.$("#pnlog-note")));
-      await page.evaluate(() => document.querySelector("#pnlog-note .pnlog-note-ok").click()); await wait(page, 500);
+      await page.evaluate(() => (document.querySelector("#pnlog-note .pnlog-note-ok") || { click() {} }).click()); await wait(page, 500);
       ok("T-05 OK closes it and frees the slot", !(await page.$("#pnlog-note")) && (await page.evaluate(() => PN.popq._state().cur !== "pnlog-note")), await page.evaluate(() => ({ s: PN.popq._state(), tb: document.getElementById("toasts").innerHTML.slice(0, 200) })));
       ok("no page errors (note)", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }
     // ---------- 3. T-04 first open: intro first, the install guide after the first ÖL! ----------
-    {
+    if (!SKIP.includes("install")) {
       const { ctx, page, errs } = await open(B, { clean: true, install: true });
       await page.goto(`http://127.0.0.1:${PORT}/`); await wait(page, 3500);
       const a = await page.evaluate(() => ({ guide: !!document.getElementById("ux-inst"), intro: !document.getElementById("intro").hidden, owed: localStorage.getItem("olnu.i1wait"), owns: !!(INSTALL1.owns && INSTALL1.owns()) }));
@@ -92,6 +93,10 @@ async function open(B, o = {}) {
             const r = (mk || fill || bar).getBoundingClientRect(); window.__v.push(Math.round(r.left + r.width / 2)); }
           requestAnimationFrame(s); })(); };
         window.__vStop = () => { on = false; return window.__v; };
+        // the marker must exist when the click has been handled (same task as the tap): old code made it one task later (setTimeout 0),
+        // so one frame could show the NEW tab selected before the marker started at the OLD tab
+        window.__mk = [];
+        document.addEventListener("click", () => { const bar = document.querySelector("#sheet-body .inv-tabs"); if (bar) window.__mk.push({ mark: !!bar.querySelector(".pn-seg-mark"), anim: bar.classList.contains("pn-seg-anim") }); }, false);
       });
       await boot(page);
       await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 1800);
@@ -105,6 +110,8 @@ async function open(B, o = {}) {
         const vx = await page.evaluate(() => window.__vStop());
         const dir = Math.sign(vx[vx.length - 1] - vx[0]); let back = null;
         for (let i = 1; i < vx.length; i++) if (Math.sign(vx[i] - vx[i - 1]) === -dir && Math.abs(vx[i] - vx[i - 1]) > 4) { back = { i, from: vx[i - 1], to: vx[i] }; break; }
+        const mk = await page.evaluate(() => window.__mk.splice(0));
+        ok(`AN-11 tab → ${lab}: the marker starts in the tap's own task (marker + animation class exist when the click is done)`, mk.length >= 1 && mk[mk.length - 1].mark && mk[mk.length - 1].anim, mk);
         ok(`AN-11 tab → ${lab}: the selection moves one way (no new → old → new blink)`, !!b && vx.length >= 3 && dir !== 0 && !back, { back, vx: vx.slice(0, 30) });
         await wait(page, 200);
       }
