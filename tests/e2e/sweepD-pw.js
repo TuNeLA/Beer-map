@@ -51,6 +51,11 @@ const head = (page) => page.evaluate(() => {
 
 (async () => {
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME });
+  if (WK) {   // the owner's phone: iPhone 13 Pro Max (WebKit), not the Android UA of ctxFor; the service worker is blocked
+    // (WebKit: page.route does not see the worker's requests, so the RPC mocks were skipped; same as sweep13c-pw.js)
+    const dev = pw.devices["iPhone 13 Pro Max"], orig = browser.newContext.bind(browser);
+    browser.newContext = (o) => orig(Object.assign({}, o, { userAgent: dev.userAgent, viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true, serviceWorkers: "block" }));
+  }
   // ---------- 1. bar card (IC-12, T-55) ----------
   {
     const { ctx, page, errs } = await open(browser);
@@ -130,6 +135,26 @@ const head = (page) => page.evaluate(() => {
     ok("IC-04: the Ikväll menu status 'Ute' = night-out (not the beer mug)", ik && ik.ute === "pi-night-out", ik);
     ok("T-03: the Ikväll menu 'Hämta mig' row = pickup (not the SOS lifebuoy)", ik && (ik.pick === "pi-pickup" || ik.pick === "no row"), ik);
     ok("no page errors (iconizer)", errs.length === 0, errs);
+    await ctx.close();
+  }
+  // ---------- 4. Grupper + Vänner: one person token (T-33): the "vänner ute nu" card and every Vänner row have a face ----------
+  {
+    const { ctx, page, errs } = await open(browser);
+    await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 2200);
+    const g = await page.evaluate(() => { const f = [...document.querySelectorAll(".pn-out .pn-out-faces > span")];
+      return f.map((s) => (s.querySelector("img") ? "img" : s.querySelector(".pnav") ? "pnav" : s.querySelector("svg") ? "cap" : "?")); });
+    ok("T-33: Grupper 'vänner ute nu' faces = character image or PN.pnav (no bottle caps)", g.length > 0 && g.every((x) => x === "img" || x === "pnav"), g);
+    await page.evaluate(() => { const b = document.querySelector('.inv-tabs button[data-t="f"]'); if (b) b.click(); });
+    await page.waitForSelector("#sheet-body .nr-flist > .nr-frow .nr-fmain", { timeout: 15000 }).catch(() => {});
+    await wait(page, 800);
+    const v = await page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .nr-flist > .nr-frow")];
+      return { n: rows.length, faces: rows.map((r) => { const a = r.querySelector(":scope > .av"); return a ? (a.classList.contains("pnav") ? "pnav" : "av") : "none"; }) }; });
+    await shot(page, "vanner", { x: 0, y: 0, width: 390, height: 844 });
+    ok("T-33: every Vänner row has a face = PN.pnav (was: plain disc, none without a key)", v.n > 0 && v.faces.every((x) => x === "pnav"), v);
+    const ad = await page.evaluate(() => { const e = document.createElement("span"); e.className = "av av-ph"; e.setAttribute("data-avk", "g|g9|n|Ida"); e.textContent = "I"; document.body.appendChild(e);
+      return new Promise((res) => setTimeout(() => { res({ pnav: e.classList.contains("pnav"), col: e.classList.contains("pnav-c" + PN.pnav.col("Ida")) }); e.remove(); }, 300)); });
+    ok("T-33: avatar.js placeholders (chat, Medlemmar) adopt the same colour", ad.pnav && ad.col, ad);
+    ok("no page errors (people)", errs.length === 0, errs);
     await ctx.close();
   }
   // ---------- 2. Min uniform: drawn medal badges (T-51 / O-12), lock drawn (T-50); small rank icon (T-56) ----------

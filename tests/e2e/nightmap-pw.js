@@ -150,10 +150,10 @@ function friendsShown(page) {
       await view(page, LUD, 15, 3500);   // the map pins load the characters (avpins)
       await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 2200);
       const r = await page.evaluate(() => { const c = document.querySelector("#inv-pane-g > .pn-out"); if (!c) return null; const f = [...c.querySelectorAll(".pn-out-faces > span")];
-        return { t: c.textContent.replace(/\s+/g, " ").trim().slice(0, 60), faces: f.map((s) => s.querySelector("img") ? "img" : s.querySelector("svg") ? "svg" : "?"), w: f[0] ? Math.round(f[0].getBoundingClientRect().width) : 0 }; });
+        return { t: c.textContent.replace(/\s+/g, " ").trim().slice(0, 60), faces: f.map((s) => s.querySelector("img") ? "img" : s.querySelector("svg") ? "svg" : s.querySelector(".pnav") ? "pnav" : "?"), w: f[0] ? Math.round(f[0].getBoundingClientRect().width) : 0 }; });
       console.log("I-85 " + JSON.stringify(r));
       await page.screenshot({ path: shotDir + "nightmap-" + TAG + "-i85-grupper.png" });
-      ok(!!r && /vänner ute nu/.test(r.t) && r.faces.filter((x) => x === "img").length === 1 && r.faces.includes("svg"), "I-85 'vänner ute nu': Enberg = his character image, the others keep the letter cap " + JSON.stringify(r));
+      ok(!!r && /vänner ute nu/.test(r.t) && r.faces.filter((x) => x === "img").length === 1 && (r.faces.includes("svg") || r.faces.includes("pnav")), "I-85 'vänner ute nu': Enberg = his character image, the others the letter (sweepD T-33: PN.pnav, was a cap) " + JSON.stringify(r));
       ok(errs.length === 0, "I-85 no page errors " + JSON.stringify(errs.slice(0, 3)));
       await closeCounted(ctx, page, "nightmap-" + TAG + "-i85");
     }

@@ -10,7 +10,8 @@
    opts = { noLoad: true } paints from the loaded avatar caches only (no avatars_for call: lists with many groups).
    opts = { tap: true } makes the token a 44 px button that opens the person's profile (js/profilecard.js PROFCARD.open, or a
    PN.openProfile hook when that exists). Without opts.tap the token is decoration (aria-hidden) and the row around it owns the tap.
-   Public: PN.pnav = { html, el, open, initial, col, avk, SIZES } (no window global). Styles: injected below (tokens in :root). */
+   PN.pnav.adopt(root): avatar.js placeholders (.av.av-ph: chat, Medlemmar, faces) get the same colour (an observer does it).
+   Public: PN.pnav = { html, el, open, initial, col, avk, adopt, SIZES } (no window global). Styles: injected below (tokens in :root). */
 (function () {
   "use strict";
   var SIZES = [22, 32, 40, 72];
@@ -91,6 +92,29 @@
     var t = e.target && e.target.closest && e.target.closest("[data-pnav-tap]"); if (!t) return;
     e.preventDefault(); open(fromEl(t));
   });
+  // adopt: avatar.js draws its own placeholders (chat, Medlemmar rows, group faces): ".av.av-ph" + data-avk / data-avi. They get the
+  // same look here (chat colour from the name in the key, or the key itself), so a person has ONE look in every list. The
+  // character still wins (avatar.js removes .av-ph when it paints one). Not the amber "me" Profil hero (.av-pf).
+  function nameOf(e) {
+    var k = e.getAttribute("data-avk") || "", p = k.split("|");
+    if (k === "me") return null;
+    if (p[0] === "g" && p[2] === "n") return p.slice(3).join("|");
+    return k || e.getAttribute("data-avi") || null;
+  }
+  function adopt(root) {
+    var list = (root || document).querySelectorAll(".av.av-ph:not(.pnav):not(.av-pf)");
+    for (var i = 0; i < list.length; i++) { var n = nameOf(list[i]); if (n) list[i].classList.add("pnav", "pnav-c" + col(n)); }
+  }
+  var adq = 0;
+  function watch() {
+    if (!window.MutationObserver || !document.body) return;
+    adopt(document);
+    // the next frame, or 80 ms when no frame comes (a hidden / background page pauses requestAnimationFrame)
+    var run = function () { if (!adq) return; adq = 0; adopt(document); };
+    new MutationObserver(function () { if (adq) return; adq = 1; if (window.requestAnimationFrame) requestAnimationFrame(run); setTimeout(run, 80); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.body) watch(); else document.addEventListener("DOMContentLoaded", watch);
   // styles: chat colours as tokens; the initial in the stencil font at 55 %; rings outside the disc (box-shadow, no layout change)
   var css = ":root{--pnav-ink:var(--ds-bg);--pnav-off:var(--ds-muted)}" +
     COLS.map(function (c, i) { return ".pnav-c" + i + "{--pnav-bg:" + c + "}"; }).join("") + ".pnav." + AV + "-ph{background:var(--pnav-bg)}" +
@@ -102,6 +126,6 @@
     ".pnav-tap:focus-visible{outline:2px solid var(--ds-blue);outline-offset:2px}";
   function addCss() { if (document.getElementById("pnav-css")) return; var st = document.createElement("style"); st.id = "pnav-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
   if (document.head) addCss(); else document.addEventListener("DOMContentLoaded", addCss);
-  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, avk: avk, SIZES: SIZES };   // no window global (quality rule)
+  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, avk: avk, adopt: adopt, SIZES: SIZES };   // no window global (quality rule)
   if (window.PN.mod) window.PN.mod("pnav");
 })();

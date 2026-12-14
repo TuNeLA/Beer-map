@@ -65,3 +65,13 @@ test("PNAV: names are escaped", () => {
   const s = P.html({ name: '<b>"x', g: "g1" }, 40, { tap: true });
   assert.ok(!/<b>/.test(s) && /&lt;b&gt;&quot;x/.test(s));
 });
+
+test("PNAV.adopt: avatar.js placeholders get the chat colour of the name (or key); 'me' and the Profil hero stay", () => {
+  const P = load();
+  const fake = (avk, avi) => { const c = new Set(["av", "av-ph"]); return { cls: c, getAttribute: (n) => (n === "data-avk" ? avk : n === "data-avi" ? avi : null), classList: { add: (...a) => a.forEach((x) => c.add(x)) } }; };
+  const a = fake("g|g1|n|Ida", "I"), b = fake("g|g1|k|m7", "O"), me = fake("me", "A");
+  P.adopt({ querySelectorAll: () => [a, b, me] });
+  assert.ok(a.cls.has("pnav") && a.cls.has("pnav-c" + P.col("Ida")), "name from the key = the same colour as PN.pnav.html");
+  assert.ok(b.cls.has("pnav") && [...b.cls].some((c) => /^pnav-c\d+$/.test(c)), "member key: a stable colour");
+  assert.ok(!me.cls.has("pnav"), "me keeps its own look");
+});
