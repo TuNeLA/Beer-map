@@ -285,7 +285,10 @@
   function tapSlot(place) {
     if (!isDrink(place)) return "";
     var id = String(place.id);
-    tapIndex().then(function (ix) { var e = ix[id]; if (e && (e.length || (e.beers && e.beers.length))) setTimeout(function () { tapFill(id, 0); }, 0); });
+    tapIndex().then(function (ix) { var e = ix[id]; if (e && (e.length || (e.beers && e.beers.length))) setTimeout(function () { tapFill(id, 0); }, 0);
+      // sweepB3: a card that is redrawn after its first paint (the map jump / sweepG "card at once") loses the slot: look again for a card without one
+      [1200, 3000, 6000].forEach(function (ms) { setTimeout(function () { if (tapCard(id)) tapFill(id, 0); }, ms); });
+    });
     return "";
   }
   // G12 (coordfix): the slot is made for the card that has NO slot yet (a stale card with the same id is skipped), and every "not ready yet"
