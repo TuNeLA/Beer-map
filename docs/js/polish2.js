@@ -106,7 +106,7 @@
     var k = c.classList;
     if (k.contains("tt-bar")) return null;
     if (k.contains("mer-board")) return "mer";
-    if (k.contains("hs-top")) { c.hidden = true; return "all"; }   // sweepE T-36/T-37 (O-9): Helg streak hides by flag; Meriter = Profil
+    if (k.contains("hs-top")) { c.hidden = true; c.style.setProperty("display", "none", "important"); return "all"; }   // sweepE T-36/T-37 (O-9): Helg streak hides by flag; Meriter = Profil
     if (k.contains("ev-box") || k.contains("gh-box") || k.contains("ps-toprow")) { c.hidden = true; return "all"; }   // sweepE T-37: no Event / Pass tab
     if (k.contains("ws-topfoot")) { c.hidden = true; return "all"; }   // ui-build: Önska lives in Profil
     return "top";

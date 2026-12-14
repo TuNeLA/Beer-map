@@ -8,10 +8,13 @@ const ok = (n, c, i) => { console.log(c ? "PASS" : "FAIL", n, c ? "" : (i === un
 const PAGES = ["konto", "synl", "notis", "plats", "karta", "bjud", "hjalp", "om"];
 // every setting that the old flat sheet had (regex on the page text) -> the page it must live on
 const OLD = [
-  ["Ölpriser", "karta"], ["Restauranger på kartan", "karta"], ["Kartstil", "karta"], ["Dialekt", "karta"], ["Systembolaget på kartan", "karta"],
+  // sweepE T-30 (owner O-7): the map layers (Ölpriser, Restauranger, Kartstil, Systembolaget, Levande karta) live in Lager (rail);
+  // T-07: Vem ser dig / Göm min pin live in the eye sheet (Integritet has ONE "Synlighet" row), SOS in Min kväll › Ta dig hem.
+  // Those homes are checked in tests/e2e/sweepE-pw.js.
+  ["Dialekt", "karta"],
   ["Pinnen följer med dig", "plats"], ["Checka in automatiskt", "plats"], ["^Hem", "plats"],
-  ["Vem ser dig", "synl"], ["Göm min pin", "synl"], ["SOS till gänget", "synl"], ["Integritet – förbättra appen", "synl"], ["Regler", "synl"], ["Blockerade", "synl"],
-  ["Kontakt", "hjalp"], ["Levande karta", "karta"],   // fixE P-18 (polish 24 Nov): Kontakt is not a privacy setting (now on Hjälp oss); Levande karta is a map setting
+  ["Synlighet", "synl"], ["Integritet – förbättra appen", "synl"], ["Regler", "synl"], ["Blockerade", "synl"],
+  ["Kontakt", "hjalp"],   // fixE P-18 (polish 24 Nov): Kontakt is not a privacy setting (now on Hjälp oss); Levande karta is a map setting
   ["Notiser", "notis"], ["Välj notiser", "notis"], ["Ljud", "notis"],
   ["Något knas", "hjalp"],
   ["Betaversion", "om"], ["Uppdatera nu", "om"], ["Introduktionen|introduktionen", "om"],

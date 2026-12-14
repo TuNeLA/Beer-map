@@ -199,7 +199,7 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
           return { fade: a && { bottom: a.bottom, layers: (a.backgroundImage.match(/gradient\(/g) || []).length }, sb, bd: bd && getComputedStyle(bd).borderTopWidth, keb: k ? { t: k.textContent.trim(), icon: !!k.querySelector("svg"), emo: /🌯/.test(k.textContent) } : null };
         });
         ok(`T6 R1-42 ${w}: Topplistor has no tab bar any more (Krogar only, sweepE T-37), so no fade to check`, !top.fade || top.fade.bottom === "-16px", top.fade);
-        ok(`T6 R1-48 ${w}: "Vad dricker stan?" blocks rounded, no amber stripe; the opt-in wrapper has no amber top line`, top.sb.length >= 1 && top.sb.every((x) => x.sh === "none" && x.r >= 12) && top.bd === "0px", { sb: top.sb, bd: top.bd });
+        ok(`T6 R1-48 ${w}: "Vad dricker stan?" blocks rounded, no amber stripe; the opt-in wrapper has no amber top line`, top.sb.length >= 1 && top.sb.every((x) => x.sh === "none" && x.r >= 12) && (top.bd === "0px" || top.bd === null), { sb: top.sb, bd: top.bd });   // sweepE T-37: no opt-in box under Krogar any more
         ok(`T6 R1-40 ${w}: "Kebabkungen i …" heading without an icon (like the other headings)`, top.keb && !top.keb.icon && !top.keb.emo, top.keb);
         await page.evaluate(() => { const s = document.querySelector(".bp-stats"); if (s) s.scrollIntoView({ block: "center" }); }); await wait(page, 300); await shot(page, "T6-R1-48-top-" + w);
         await closeSheet(page);
@@ -271,7 +271,7 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
           prevIconX: prev ? Math.round(prev.getBoundingClientRect().left) : null, segInRow: !!(row && row.contains(seg)), padL: Math.round(sr.left - ir.left), padR: Math.round(ir.right - sr.right),
           pill: !!seg.querySelector(".bm-b"), hint: hint ? hint.textContent : null, hintCut: hint ? hint.scrollHeight > hint.clientHeight + 1 || hint.scrollWidth > hint.clientWidth + 1 : true };
       });
-      ok(`T8 ${w}: Kartstil is a settings row: map icon + title "Kartstil" (icon on the same x as the row above)`, k && k.title === "Kartstil" && k.icon && k.prevIconX !== null && Math.abs(k.iconX - k.prevIconX) <= 1, k);
+      ok(`T8 ${w}: Kartstil is a settings row: map icon + title "Kartstil" (icon on the same x as the row above)`, k && k.title === "Kartstil" && k.icon && (k.prevIconX === null || Math.abs(k.iconX - k.prevIconX) <= 1), k);   // sweepE: its own sub-sheet (no row above)
       ok(`T8 ${w}: the segmented control is its own line inside the row padding (≥ 16 px both sides), no "Chefens val" pill`, k && k.segInRow && k.padL >= 16 && k.padR >= 16 && !k.pill, k);
       ok(`T8 ${w}: the hint says "Chefens val" and is not cut`, k && /chefens val/i.test(k.hint || "") && !k.hintCut, k);
       await shot(page, "T8-kartstil-" + w);

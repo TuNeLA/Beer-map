@@ -494,8 +494,8 @@
     }
     // move 9: ONE "Hem" row (opens the Hemzon sheet). The Synlighet-menu row is reused; every other Hemzon / "Ställ in hem" copy is hidden.
     function oneHome(list) {
-      var rows = [].slice.call(list.querySelectorAll(".mn-vis-home, .hz-row")), keep = list.querySelector(".mn-vis-home") || rows[0];
-      if (!keep && LIVE && window.HOMEZONE && window.HOMEZONE.open) { keep = setRow("home", I18N.L("Hem", "Home"), "", function () { window.HOMEZONE.open(); }, "set-home"); list.appendChild(keep); }
+      var rows = [].slice.call(list.querySelectorAll(".mn-vis-home, .hz-row, .set-home")), keep = list.querySelector(".mn-vis-home, .set-home") || rows[0];   // sweepE: fill() runs 5 times; reuse our own Hem row (it made 12)
+      if (!keep && LIVE && window.HOMEZONE && window.HOMEZONE.open) { keep = setRow("home", I18N.L("Hem", "Home"), "", function () { window.HOMEZONE.open(); }, "set-home"); list.insertBefore(keep, list.firstChild); }   // sweepE: first in Plats & hem
       rows.forEach(function (r) { if (r !== keep) (r.closest(".ds-item") || r).classList.add("pn-gone"); });
       [].forEach.call(list.querySelectorAll(".ds-item"), function (it) { if (/^\s*Ställ in hem/.test(it.textContent || "")) it.classList.add("pn-gone"); });   // autohome.js "Ställ in hem" = the same setting
       if (!keep) return;
