@@ -197,6 +197,9 @@
     if (tab === "p") mods("profileHead", body);   // js/profile.js hero card
     if (!LIVE) body.appendChild(el("div", { class: "info", text: t("soonInfo") }));
     if (tab === "p") profileTab(body); else buildHub(body, sub);
+    // sweepA AN-04: js/pnui.js shapes Profil one task later (setTimeout) and its .pn-pfmode CSS then shrank the hero by ~200 px
+    // while in view. The class is on from the first frame; pnui's shape keeps it (it adds the rows under the hero).
+    if (tab === "p" && window.PNUI) body.classList.add("pn-pfmode");
     try { if (window.DS) window.DS.organizeSettings(body); } catch (e) {}   // sweepA AN-04: grouped before the first frame (ds.js regrouped 40 ms later: a full re-layout in view)
   }
   // sweepA (review13 AN-01, owner I-152): Profil | Inställningar are panes of ONE sheet. A tab tap no longer opens the sheet
@@ -211,7 +214,7 @@
     [].forEach.call(bar.querySelectorAll("[role=tab]"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-pf") === tab)); });
     segMark(bar, old, nw);
     [].slice.call(body.childNodes).forEach(function (n) { if (n !== bar) body.removeChild(n); });
-    body.classList.remove("ds-set");
+    body.classList.remove("ds-set", "pn-pfmode", "pn-pfopen");
     var nt = tab === "p" ? t("profile") : t("settings"), h = $("sheet-title");   // the title first: buildHub reads it (its ‹ goes back to it)
     try { if (window.SMOOTH && window.SMOOTH.quietTitle) window.SMOOTH.quietTitle(); } catch (e) {}
     if (h && h.textContent !== nt) h.textContent = nt;

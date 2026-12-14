@@ -400,7 +400,18 @@
     var de = document.documentElement, covers = {}, subs = [], st = { covered: false, hidden: !!document.hidden }, COVER = 0.5;
     var held = [], scanT = 0;
     function sheetCovers() { var s = document.getElementById("sheet"); return !!(s && !s.hidden && s.offsetHeight >= (W.innerHeight || 1) * COVER); }
-    function coveredNow() { if (sheetCovers()) return true; for (var k in covers) if (covers[k]) return true; return false; }
+    // sweepA (review13 UX-07): the bar sheet (a Leaflet popup moved to <body>) counts too. While it covers half the screen or
+    // more, the map HUD chips on the strip of map above it hide (html.pn-bar-tall, smooth.css): a red "Kolla till …" chip
+    // floated next to the sheet the user reads. #sheet has its backdrop (z 1500) over the HUD (z 999) already.
+    var barRO = null, barEl = null;
+    function barSheet() { var b = document.querySelector("body > .leaflet-popup.olnu-sheet"); return b && b.getBoundingClientRect().height >= (W.innerHeight || 1) * COVER ? b : null; }
+    function watchBar() {
+      var b = document.querySelector("body > .leaflet-popup.olnu-sheet");
+      if (b === barEl) return; barEl = b;
+      if (barRO) barRO.disconnect();
+      if (b && W.ResizeObserver) { if (!barRO) barRO = new ResizeObserver(check); barRO.observe(b); }
+    }
+    function coveredNow() { var bar = !!barSheet(); de.classList.toggle("pn-bar-tall", bar); if (bar || sheetCovers()) return true; for (var k in covers) if (covers[k]) return true; return false; }
     // z of the outermost ancestor with its own z-index = the layer it paints in
     function under(el, lim, cache) {
       var z = 0;
@@ -454,6 +465,7 @@
       var sh = document.getElementById("sheet");
       if (sh && W.MutationObserver) new MutationObserver(check).observe(sh, { attributes: true, attributeFilter: ["hidden"] });
       if (sh && W.ResizeObserver) new ResizeObserver(check).observe(sh);   // a sheet that grows when its data comes
+      if (W.MutationObserver) new MutationObserver(function () { watchBar(); check(); }).observe(document.body, { childList: true });   // UX-07: the bar sheet comes and goes
       document.addEventListener("visibilitychange", check);
       W.addEventListener("resize", check);
       check();

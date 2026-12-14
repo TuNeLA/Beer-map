@@ -207,14 +207,42 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
       ok("AN-05 toast A (answer), then urgent B: B shows, A does not come back after B", seen.log[0] === "sweepA svar A" && iB > 0 && !back, seen);
       const err = await page.evaluate(() => new Promise((res) => {
         const log = [], box = document.getElementById("toasts");
-        const mo = new MutationObserver(() => { [...box.children].forEach((x) => { const t = x.firstChild && x.firstChild.textContent; if (t && log[log.length - 1] !== t) log.push(t); }); });
+        const mo = new MutationObserver(() => { [...box.children].forEach((x) => { const t = x.textContent.trim(); if (t && log[log.length - 1] !== t) log.push(t); }); });
         mo.observe(box, { childList: true, subtree: true });
         window.PN.toast("sweepA fel E", { err: true, ms: 1500 });
         setTimeout(() => window.PN.toast("sweepA fel F", { err: true, ms: 900 }), 300);
         setTimeout(() => { mo.disconnect(); res(log); }, 4000);
       }));
-      ok("AN-05 an error (rank 3) that a newer error replaced may still wait and come back", err.indexOf("sweepA fel F") > 0 && err.lastIndexOf("sweepA fel E") > err.indexOf("sweepA fel F"), err);
+      ok("AN-05 an error (rank 3) that a newer error replaced may still wait and come back", err.some((x) => /fel F/.test(x)) && err.findIndex((x) => /fel E/.test(x)) < err.findIndex((x) => /fel F/.test(x)) && err.slice(err.findIndex((x) => /fel F/.test(x)) + 1).some((x) => /fel E/.test(x)), err);
       ok("AN-05 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    if (part("UX-07")) { // ---- UX-07 the map HUD is under the sheet backdrop; a tall bar sheet hides the HUD chips ----
+      const { ctx, page, errs } = await open(browser);
+      const hits = (sels) => page.evaluate((ss) => ss.map((s) => { const e = document.querySelector(s); if (!e) return s + ":none"; const r = e.getBoundingClientRect(); if (!r.width) return s + ":hidden";
+        const h = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 12)); return s + ":" + (h && (h.id || String(h.className)).slice(0, 20)) + ":" + getComputedStyle(e).opacity; }), sels);
+      await tap(page, "#btn-groups"); await wait(page, 1200);
+      const h1 = await hits([".hud-left", ".ticker", "#tk-live"]);
+      ok("UX-07 #sheet open: the HUD chips and the LIVE ticker are under the backdrop", h1.every((x) => /:backdrop:|:sheet|:hidden|:none/.test(x)), h1);
+      await closeSheet(page);
+      const pin = await page.evaluate(() => { const e = [...document.querySelectorAll(".leaflet-marker-icon.cm, .pill, [data-bar]")].find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.top > 260 && r.top < 700; }); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      if (pin) await page.touchscreen.tap(pin[0], pin[1]);
+      await wait(page, 1500);
+      const hasBar = await page.evaluate(() => !!document.querySelector("body > .leaflet-popup.olnu-sheet"));
+      if (!hasBar) ok("UX-07 a bar sheet opens from a bar pin (test setup)", false, { pin });
+      else {
+        const low = await page.evaluate(() => { const h = document.querySelector(".hud-left"); return { op: getComputedStyle(h).opacity, tall: document.documentElement.classList.contains("pn-bar-tall"), top: Math.round(document.querySelector("body > .leaflet-popup.olnu-sheet").getBoundingClientRect().top) }; });
+        await page.evaluate(() => { const c = document.querySelector("body > .leaflet-popup.olnu-sheet .leaflet-popup-content"); c.style.minHeight = "72vh"; });   // a tall bar sheet (folds open)
+        await wait(page, 500);
+        const tall = await page.evaluate(() => { const h = document.querySelector(".hud-left"), r = document.querySelector(".pn-rail"); return { op: getComputedStyle(h).opacity, pe: getComputedStyle(h).pointerEvents, rail: r ? getComputedStyle(r).opacity : "none", top: Math.round(document.querySelector("body > .leaflet-popup.olnu-sheet").getBoundingClientRect().top) }; });
+        ok("UX-07 a bar sheet under half the screen keeps the HUD", low.op === "1" && !low.tall, low);
+        ok("UX-07 a bar sheet over half the screen hides the HUD chips and the rail (no chip floats next to it)", tall.op === "0" && tall.pe === "none" && (tall.rail === "0" || tall.rail === "none"), tall);
+        await page.evaluate(() => { document.querySelector("body > .leaflet-popup.olnu-sheet .leaflet-popup-content").style.minHeight = ""; });
+        await wait(page, 500);
+        const back = await page.evaluate(() => getComputedStyle(document.querySelector(".hud-left")).opacity);
+        ok("UX-07 the HUD comes back when the bar sheet is low again", back === "1", back);
+      }
+      ok("UX-07 no page errors", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }
     if (part("AN-01") || part("AN-11")) { // ---- AN-01 Profil | Inställningar = panes of one sheet; AN-11 marker in the same frame ----
