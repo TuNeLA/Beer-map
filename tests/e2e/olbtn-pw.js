@@ -141,10 +141,13 @@ async function a18(b) {
     const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;z-index:99999;color:#f5a623"; document.body.appendChild(box);
     const out = [];
     for (const size of [16, 20, 24, 32, 48]) for (const i of [0, 1, 2, 3, 4, 5]) {
-      box.innerHTML = RANKICO.svg(i, size); const s = box.firstChild, crest = [...s.children].filter((e) => e.getBBox().y < 11);
+      // sweepD T-56 (13 Dec): under 28 px the svg is crest (in a scaled <g>) + a count badge, 38 x 24 box: measure the crest inside
+      // that <g> (its own 24-grid units) and compare the HEIGHT with the size (the small icon is wider on purpose)
+      box.innerHTML = RANKICO.svg(i, size); const s = box.firstChild, cg = s.classList.contains("rk-s") ? s.querySelector("g") : s,
+        crest = [...cg.children].filter((e) => e.getBBox().y < 11);
       let x0 = 99, y0 = 99, x1 = -1, y1 = -1; crest.forEach((e) => { const q = e.getBBox(); x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.width); y1 = Math.max(y1, q.y + q.height); });
       const skirt = crest[crest.length - 1], subs = ((skirt && skirt.getAttribute("d")) || "").match(/M/g) || [];
-      out.push({ size, i, w: +(x1 - x0).toFixed(1), h: +(y1 - y0).toFixed(1), paths: crest.length, subs: subs.length, px: s.getBoundingClientRect().width });
+      out.push({ size, i, w: +(x1 - x0).toFixed(1), h: +(y1 - y0).toFixed(1), paths: crest.length, subs: subs.length, px: s.getBoundingClientRect().height });
     }
     box.remove(); return out;
   });

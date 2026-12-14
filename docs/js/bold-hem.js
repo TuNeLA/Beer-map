@@ -135,7 +135,7 @@
         });
       });
       if (W("SKJUTS") && W("SKJUTS").openPickup) {
-        var pb = btn("", "sos", "Hämta mig", net ? "Skicka var du är till gänget" : "Ingen täckning just nu", then(function () { W("SKJUTS").openPickup({}); }));
+        var pb = btn("", "pickup", "Hämta mig", net ? "Skicka var du är till gänget" : "Ingen täckning just nu", then(function () { W("SKJUTS").openPickup({}); }));
         if (!net) pb.disabled = true;
         list.appendChild(pb);
       }

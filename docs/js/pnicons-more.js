@@ -1,7 +1,7 @@
 /* PintsNow — PNI set 2 (lane icons, 2026-11-13): 25 more own icons + a better emoji → icon map. Same rules as pnicons.js:
    grid 24 × 24, live area 2…22, stroke 2, round caps + joins, no fill (small dots filled), colour = currentColor.
    Part format: "M…" path, "c x y r" circle, "C x y r" filled dot, "r x y w h rx" rect, "d x y r" dashed circle.
-   It adds to PNI._I (so PNI.svg / has / names work for them) and fixes emoji that shared one icon for two meanings.
+   It adds to PNI._I (so PNI.svg / has / names work for them). Their emoji keys are in PNI.EMOJI (pnicons.js).
    No global of its own. Loads right after pnicons.js (defer order). */
 (function () {
   "use strict";
@@ -37,21 +37,5 @@
     "ball": ["c 12 12 9", "M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z", "M12 3v5.2", "M15.6 10.8L21 9.2", "M14.2 15l3.3 4.3", "M9.8 15l-3.3 4.3", "M8.4 10.8L3 9.2"]   // ⚽ sport
   };
   Object.keys(N).forEach(function (k) { if (!P._I[k]) P._I[k] = N[k]; });
-  // emoji → icon. Fixes: ⚽/🏒 were "tv", 🃏 was "game", 👻 was "history", 🎁/🎉 were "sparkle", ⚠ had none.
-  var E = {
-    "⚠": "warn", "🚨": "siren", "🛑": "stop", "⏳": "hourglass", "⌛": "hourglass", "↩": "undo", "💾": "save", "🔞": "age18", "📶": "signal", "🔇": "speaker-off",
-    "👻": "ghost", "🕵": "spy", "🎉": "party", "🥳": "party", "🎊": "party", "🎁": "gift", "🤕": "bandage", "🩹": "bandage", "🎨": "palette",
-    "🗳": "vote", "📰": "news", "📻": "radio", "⚖": "scales", "🚚": "truck", "🌅": "sunrise", "🌇": "sunrise",
-    "☁": "cloud", "🌥": "cloud", "⛅": "cloud", "🌤": "cloud", "🌦": "cloud", "🌧": "cloud", "🌫": "cloud",
-    "🎵": "music", "🎶": "music", "🎸": "music", "🎺": "music", "🥁": "music", "🎻": "music", "🃏": "cards", "⚽": "ball", "🏀": "ball",
-    // old icons that existed but had no emoji
-    "⚔": "swords", "✏": "edit", "🎞": "film", "⚡": "flash", "⏸": "pause", "✖": "x", "💚": "heart", "💛": "heart", "💙": "heart", "💖": "heart"
-  };
-  // drinks: one silhouette per drink (the a2ui kinds), only when that icon exists
-  var D = { "🍷": "k-vin", "🥃": "k-whisky", "🍸": "k-drink", "🍹": "k-grogg", "🍾": "k-bubbel" };
-  Object.keys(D).forEach(function (k) { if (P.has(D[k])) E[k] = D[k]; });
-  Object.keys(E).forEach(function (k) {
-    var v = E[k]; if (!P.has(v)) return;
-    P.EMOJI[k] = v; P.EMOJI[k + "️"] = v;
-  });
+  // sweepD T-50 (13 Dec): its emoji → icon map moved into pnicons.js (one map). This file adds glyphs only.
 })();

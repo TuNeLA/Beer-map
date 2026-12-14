@@ -104,3 +104,19 @@
 .mx-ht-i{width:20px;height:20px;flex:0 0 auto;color:var(--ds-amber-t,var(--gold))}
 .mx-ht-t{flex:1 1 auto;min-width:0;font-size:var(--fs-14);line-height:1.35;color:var(--text)}
 .mx-ht-b{flex:0 0 auto;min-width:64px}
+
+/* sweepD T-51 (review13 IC-10, owner O-12): drawn medal badges (disc in the ribbon field colour, foam ring, PNI glyph in ink).
+   Locked = navy disc + grey glyph + a lock badge. Replaces the OS emoji (they differ per phone). No motion. */
+.medal .md-e.md-e2{display:inline-flex;flex-direction:column;align-items:center;font-size:inherit;filter:none}
+.medal .md-e2 .md-em{display:block;line-height:0}
+.md-bd{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--md-bg,var(--ds-raised));
+  box-shadow:0 0 0 2px var(--ds-text),0 2px 6px var(--md-sh)}
+.md-bd .md-g{width:24px;height:24px}
+.md-bd.md-ink-d{color:var(--ds-on-amber)}
+.md-bd.md-ink-l{color:var(--md-foam)}
+.md-bd.md-lock{background:var(--ds-raised);color:var(--ds-muted);box-shadow:0 0 0 2px var(--ds-border-2)}
+.md-bd .md-lk{position:absolute;right:-5px;bottom:-5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;
+  background:var(--ds-sheet);color:var(--ds-text-2);box-shadow:0 0 0 1.5px var(--ds-border-2)}
+.md-bd .md-lk svg{width:13px;height:13px}
+.medal .md-e2 .rb-hang+.md-em{margin-top:-1px}
+:root{--md-foam:#fffaf0;--md-sh:rgba(0,0,0,.35)}

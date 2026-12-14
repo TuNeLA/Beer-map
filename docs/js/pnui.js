@@ -150,6 +150,7 @@
   function meterHTML(n, nm, size, barId, still, word) {
     var L = level(n, nm);
     if (word) L.word = word;   // fixM T-24: the held crowd word (PNCROWD hysteresis)
+    if (!L.usual) { var w = L.word, lo = w === crowdWord(8) ? 0.8 : w === crowdWord(3) ? 0.42 : 0.14; L.fill = Math.min(lo + 0.22, lo + Math.max(0, n - (lo > 0.7 ? 8 : lo > 0.3 ? 3 : 0)) * 0.04); }   // sweepD T-55: no "usual" = the glass level follows the WORD
     var label = L.word + ", " + n + I18N.L(" här", " here") + (L.cmp ? ", " + L.cmp.toLowerCase() : "");
     return '<div class="pn-meter" role="img" aria-label="' + esc(label) + '"' + (barId ? ' data-bar="' + esc(barId) + '" data-n="' + n + '"' + (word ? ' data-w="' + esc(word) + '"' : "") : "") + ">" +
       glassSVG(L, size || 64, still) +
@@ -926,12 +927,10 @@
   "use strict";
   var R = document.documentElement, EMO = null;
   try { EMO = /^\s*((?:\p{Extended_Pictographic})(?:️|‍\p{Extended_Pictographic}️?)*)\s*/u; } catch (e) {}
-  var EXTRA = {};
-  [[0x1F914, "help"], [0x1F6CB, "home"], [0x1F4A7, "drink"], [0x1F691, "sos"], [0x1F44B, "hand"], [0x270B, "hand"], [0x1F4E1, "info"], [0x26A0, "info"], [0x1F4A4, "moon"],
-    [0x1F680, "sparkle"], [0x1F38A, "sparkle"], [0x1F64C, "hand"], [0x1F507, "bell-off"]].forEach(function (x) { EXTRA[String.fromCodePoint(x[0])] = x[1]; });
+  // sweepD T-50: the side map that was here is merged into PNI.EMOJI (pnicons.js): one map
   function iconName(emoji, el) {
     var P = window.PNI; if (!P) return "";
-    var k = emoji.replace(/️/g, ""), n = (P.EMOJI && (P.EMOJI[emoji] || P.EMOJI[k])) || EXTRA[k] || "";
+    var n = (P.emoji && P.emoji(emoji)) || "";
     if (!n || !P.has(n)) n = el.classList.contains("err") ? "info" : "";
     return n;
   }
@@ -941,7 +940,7 @@
     el.__pnT = 1;
     var tn = sp.firstChild, name = "";
     if (tn && tn.nodeType === 3 && EMO) { var m = EMO.exec(tn.nodeValue); if (m) { name = iconName(m[1], el); tn.nodeValue = tn.nodeValue.slice(m[0].length); } }
-    if (!name) name = el.classList.contains("err") ? "info" : el.classList.contains("ok") ? "check" : (/\b(med|chaos-toast)\b/.test(el.className) ? "sos" : "info");   // fixA P-27: status = icon + word
+    if (!name) name = el.classList.contains("err") ? "info" : el.classList.contains("ok") ? "check" : (/\b(med|chaos-toast)\b/.test(el.className) ? "warn" : "info");   // fixA P-27: status = icon + word; sweepD T-03: never the SOS lifebuoy for a drink level
     var i = document.createElement("i"); i.className = "pn-toast-i"; i.setAttribute("aria-hidden", "true"); i.innerHTML = P.svg(name, "");
     el.insertBefore(i, el.firstChild);
     // cifix3: A.toast update path (x8 beerSay turns "Ölen räknas…" into the answer by setting the text span): new text gets the same icon treatment

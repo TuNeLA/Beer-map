@@ -270,7 +270,7 @@
     ".leaflet-tooltip{position:absolute;padding:4px 8px;background:#0a0f24;color:#fff6e5;border-radius:8px;white-space:nowrap;pointer-events:none;font:600 12px/1.2 var(--body,system-ui,sans-serif);box-shadow:0 1px 4px rgba(0,0,0,.5)}" +
     // the Mapbox logo: js/basemap.js shows the official logo next to the ⓘ button (Mapbox terms), the built-in copy sits under the dock
     ".mapboxgl-ctrl-bottom-left .mapboxgl-ctrl-logo{display:none}" +
-    ".mbx-virtual{display:none !important}";
+    ".mbx-virtual{display:none !important}";   // maplabels I-150: the .mbx-in fade (a NEW people pin / cluster) is in js/mapfade.js
   function css() { if (D.getElementById("mbx-css") || !D.head) return; var s = D.createElement("style"); s.id = "mbx-css"; s.textContent = CSS; D.head.insertBefore(s, D.head.firstChild); }
   if (D.head) css(); else D.addEventListener("DOMContentLoaded", css);
 
@@ -1281,15 +1281,15 @@
       groups.forEach(function (g) {
         if (g.kids.length === 1) { shown[stamp(g.kids[0])] = g.kids[0]; return; }
         var key = g.kids.map(function (k) { return stamp(k); }).sort(function (a, b) { return a - b; }).join(",");
-        var n = g.kids.length, ll = new LatLng(uy(g.sy / n, z), ux(g.sx / n, z)), cm = !force && self._clusters[key];
-        if (cm) { cm.setLatLng(ll); delete self._clusters[key]; }
+        var n = g.kids.length, ll = new LatLng(uy(g.sy / n, z), ux(g.sx / n, z)), cm = self._clusters[key];   // maplabels I-150: kept on a forced run too
+        if (cm) { cm.setLatLng(ll); delete self._clusters[key]; cm._kids = g.kids; if (force) { var ni = o.iconCreateFunction(cm); if ((ni.options.html || "") !== (cm.options.icon.options.html || "") || ni.options.className !== cm.options.icon.options.className) cm.setIcon(ni); } }
         else { cm = new ClusterMarker(self, g.kids, ll); cm.on("click", function (e) { self.fire("clusterclick", extend({}, e, { layer: cm })); }); }
         clusters[key] = cm; g.kids.forEach(function (k) { parent[stamp(k)] = cm; });
       });
       Object.keys(this._clusters).forEach(function (k) { m.removeLayer(self._clusters[k]); });
       Object.keys(this._shown).forEach(function (id) { if (!shown[id] && self._kids[id]) m.removeLayer(self._kids[id]); else if (!shown[id] && self._shown[id]) m.removeLayer(self._shown[id]); });
-      Object.keys(shown).forEach(function (id) { if (!m.hasLayer(shown[id])) m.addLayer(shown[id]); });
-      Object.keys(clusters).forEach(function (k) { if (!m.hasLayer(clusters[k])) m.addLayer(clusters[k]); });
+      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon; el.classList.add("mbx-in"); el.addEventListener("animationend", function () { el.classList.remove("mbx-in"); }, { once: true }); } };   // maplabels: new = fade in
+      Object.keys(shown).forEach(function (id) { if (!m.hasLayer(shown[id])) fadeIn(shown[id]); }); Object.keys(clusters).forEach(function (k) { if (!m.hasLayer(clusters[k])) fadeIn(clusters[k]); }); this._ran = true;
       this._shown = shown; this._clusters = clusters; this._parent = parent;
       var ms = performance.now() - t0; stats.clusterRuns++; stats.clusterMs += ms; stats.lastCluster = { n: kids.length, groups: groups.length, ms: +ms.toFixed(2) };
     }

@@ -78,9 +78,15 @@ const G = "11111111-2222-3333-4444-555555555555";
     }
 
     { // I-31: no caption while a bar popup is open
+      // sweepC3: start on a plain map. The camera of I-54 can leave its first-time rules card open (aria-modal): pnds.js holds every
+      // fun card while a dialog is open, so the check below read shown:false (run 49191648136 ui-08). Accept it like a user.
+      await page.evaluate(() => { document.querySelectorAll(".fc-rules .fc-r-ok").forEach((b) => b.click()); document.querySelectorAll(".fc-rules").forEach((o) => o.remove()); });
+      await wait(page, 600);
       const r = await page.evaluate(async () => {
         document.body.classList.add("barsheet-open");
-        window.DELIGHT.caption({ text: "Test caption", now: true, ms: 3000 });
+        // sweepC3: calm: 1 = past the start / pop-up budget (js/popq.js holds a script caption as a "tip" in the first 10 s and on a
+        // busy map). This check is about the bar-popup rule (delight.js capShow), which runs either way.
+        window.DELIGHT.caption({ text: "Test caption", now: true, ms: 3000, calm: 1 });
         await new Promise((res) => setTimeout(res, 300));
         const b = document.getElementById("dl-cap"), shown = !!b && !b.hidden && getComputedStyle(b).display !== "none";
         document.body.classList.remove("barsheet-open");
@@ -94,7 +100,7 @@ const G = "11111111-2222-3333-4444-555555555555";
         // sweepB (review 13 Dec): a caption nobody tapped for is a tip in js/popq.js (idle map, not in the first 10 s, 1 per session):
         // open that budget first, so this check stays about the bar popup rule
         if (window.CALM && CALM._reset) { CALM._reset(); CALM._idle(60000); }
-        window.DELIGHT.caption({ text: "Test caption 2", now: true, ms: 3000 });
+        window.DELIGHT.caption({ text: "Test caption 2", now: true, ms: 3000, calm: 1 });
         await new Promise((res) => setTimeout(res, 900));
         const b = document.getElementById("dl-cap"); return { shown: !!b && !b.hidden && getComputedStyle(b).display !== "none" };
       });

@@ -2075,6 +2075,9 @@ max 8; names via olnu_friend_name), remind (my 1 h push is still coming), told}`
   `evs2-places-pw.js` (the old row buttons moved into the detail view; segment labels are `.evs-seg-l`).
 
 ## 🎨 IKONER · Phosphor-ikoner på kartan (docs/js/icons.js, no migration, no RPC, no new buttons)
+- **sweepD 13 Dec 2026 (review13 T-52): Phosphor is REMOVED.** Markers draw PNI-solid (`PNI.svg("s-<name>")` = the mapart.js glyph
+  data, the same as the GL sprites); UI icons are PNI-line. icons.js keeps `ICONS.type/barIco/placeDot/disc` and the `ic-btn` / `ic-on` state
+  only; `ICONS.svg/has`, the sprite and `docs/icons-LICENSE.txt` are gone. The text below is history.
 - `window.ICONS`, loaded before util.js / app.js. Phosphor Icons 2.1.1 (`@phosphor-icons/core`, MIT; text in the file header and
   `docs/icons-LICENSE.txt`). Only the 26 glyphs in use, as ONE hidden inline sprite (`#ph-sprite`, `<symbol id="ph-NAME">` = Bold,
   `ph-NAME-f` = Fill). No CDN, offline via the sw.js index precache. Markup: `ICONS.svg(name, cls)` → `<svg class="ic"><use href="#ph-…"/></svg>`.

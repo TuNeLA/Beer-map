@@ -335,7 +335,7 @@
       box.appendChild(lead);
       var add = function (label, fn) { box.appendChild(A.btn(label, "btn-block", function () { try { fn(); } catch (e) {} })); };
       if (window.HEMFOLJ && window.HEMFOLJ.open) add("🏠 Följ mig hem – kompisarna ser dig tills du ä hemma", function () { window.HEMFOLJ.open({}); });
-      if (window.SKJUTS && window.SKJUTS.openPickup) add("🆘 Hämta mig – fråga gänget om skjuts", function () { window.SKJUTS.openPickup({}); });
+      if (window.SKJUTS && window.SKJUTS.openPickup) add("🚘 Hämta mig – fråga gänget om skjuts", function () { window.SKJUTS.openPickup({}); });
       if (window.EXTRAS && window.EXTRAS.hudClick) add("🚕 Taxi hem", function () { window.EXTRAS.hudClick("taxi"); });
       if (nightMode()) add("🌭 Nattmat öppet nu", function () { nmSheet(); });
       var w = document.createElement("p"); w.className = "muted"; w.textContent = "💧 Ett glas vatten innan du går ä aldrig fel.";

@@ -509,16 +509,16 @@
     var groups = crowdGroups(list, z);   // maplight: town view
     // mapart P3b: walk the full pills best first; a pill whose real image box (−2 px) touches one already placed shows as a dot.
     // The selected bar is never demoted. Only pills near the view count (off-screen ones keep their tier).
-    var size = map.getSize(), placed = [], demoted = 0, discs = icoDiscs(list.filter(function (x) { return !x.cg; }), z, size);
+    var size = map.getSize(), placed = [], demoted = 0, discs = icoDiscs(list.filter(function (x) { return !x.cg; }), z, size), MF = window.MAPFADE; if (MF) MF.begin();   // maplabels: pill hysteresis
     var ext = function (x) { var e = knownExtra(x.who.fr) || {}; e.sel = x.sel; e.lv = x.lv; return e; };
     list.filter(function (x) { return x.full && !x.cg; }).sort(function (a, b) { return (b.sel ? 1 : 0) - (a.sel ? 1 : 0) || b.prio - a.prio; }).forEach(function (x) {
       x.im = image(m, x.s, xlo ? "x" : "f", hi, ext(x));
       var p = map.latLngToContainerPoint([+x.c.bar.lat, +x.c.bar.lng]), k = (x.sel ? 1.25 : 1) * zk(z), W = x.im.data.width / R, H = x.im.data.height / R;   // map M2
       if (p.x < -150 || p.y < -150 || p.x > size.x + 150 || p.y > size.y + 150) return;
-      var b = [p.x - x.im.ox * k + 2, p.y - x.im.oy * k + 2, p.x + (W - x.im.ox) * k - 2, p.y + (H - x.im.oy) * k - 2];
+      var q = MF ? MF.inset(x.c.bar.id) : 2, b = [p.x - x.im.ox * k + q, p.y - x.im.oy * k + q, p.x + (W - x.im.ox) * k - q, p.y + (H - x.im.oy) * k - q];   // maplabels: a pill shown last pass keeps more room
       var hit = function (q) { return String(q.id) !== String(x.c.bar.id) && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]; };
       if (!x.sel && (placed.some(hit) || discs.some(hit))) { x.full = false; demoted++; return; }   // a1map I-08: + another bar's icon
-      placed.push(b);
+      placed.push(b); if (MF) MF.keep(x.c.bar.id);
     });
     list.forEach(function (x) {
       var s = x.s, c = x.c, mk = x.mk, full = x.full, sel = x.sel, mode = full ? (xlo ? "x" : "f") : "d";

@@ -17,6 +17,8 @@
 # STATUS: ok | flaky (failed once, passed on rerun) | FAIL (counts) | spec (target test for unmerged work, does not count) | skip (no Mapbox token).
 # Live-server tests are NOT in this list on purpose (they create real users): beta-pw.js, games3, move-pw, zones-live.
 D=$(cd "$(dirname "$0")" && pwd)
+# relgreen 13 Dec: every test runs on a fixed clock (12 Nov 2026 20:00 Stockholm, runs on), never on today's date: fixed-clock.js
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require $D/fixed-clock.js"
 A=${1:-8793}; B=${2:-8871}; FILTER=${3:-.}; REPO=${REPO:-$(cd "$D/../.." && pwd)}; TO=${TO:-900}
 OUT=${TEST_OUT:-$D/out}; LOG=$OUT/logs; mkdir -p $LOG
 for p in $A $B; do
@@ -109,6 +111,8 @@ NEEDS_MAPBOX=1 run ownerfix-map $A ownerfix-map-pw.js   # lane ownerfix 3: food 
 run c2speed    $A c2speed-pw.js    # lane c2speed: I-45 locate-me < 1 s, I-56 food list at once, I-50 food icons from z14, I-51 bars at city zoom
 run alive      $A alive-pw.js      # lane alive: Levande karta (clink, event pulse, sparks, night glow; cap 12, pause on move, reduced motion, raster fallback)
 run mapzoom    $A mapzoom-pw.js    # lane a1map: I-08 icons stay while there is room, I-27 no blink on zoom, I-28 my dot under the bars, I-09 cluster >= pin, I-20 popup ✕ clear, I-10 arena disc, I-06 Hemzon navy, I-11 country chip (stub Mapbox without a token)
+run maplabels  $A maplabels-pw.js   # lane maplabels (I-150): no one-frame layer cut on zoom (0.5-level fade), 300 ms collision fade, pill hysteresis, people pins kept on redraw (stub Mapbox without a token)
+run maplabels-wk $A maplabels-pw.js t . webkit   # the same in WebKit (iPhone engine)
 run nightmap  $A nightmap-pw.js   # lane nightmap (owner 13 Nov): I-78 friend dots at every zoom (Dublin at z4, 'Enberg +1', tap = zoom), I-83 town chip tap fits its friends, I-81 round arena disc, I-85 avatar in 'vänner ute nu' (stub Mapbox without a token)
 run systemet  $A systemet-pw.js   # lane b3system I-18: Systembolaget pins (GL + Leaflet fallback), z12 floor, bars first, filter, card text, holiday hook (stub Mapbox without a token)
 run c5extras  $A c5extras-pw.js   # lane c5extras: photo viewer X pinned (I-49), camera torch (I-54), ticker height (I-32), delight caption waits (I-31), dialekt pack ?v= (I-29)
@@ -220,8 +224,9 @@ run fixB       $B fixB-pw.js       # lane fixB (polish sweep 24 Nov): P-01 no dr
 run beerlist   $B beerlist-pw.js   # lane beerlist (I-141): Öl tab = favourites (3 slots, "+ Lägg till" pick mode) + one sideways row per beer family (A1 cards: glow, family line, tags with words, one height); chips, search, camera, I-139 back + sideways place; "A ship full of IPA" says Alkoholfri 0,0 %; empty + error states
 run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A, A34 defaults): unique bar card band (9 themes, crest, seeded picture, Ölhall, chain/photo only with brand data), 56 px name bar, old parts kept, map tap closes, store, reduced, desktop
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
-run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
-run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
+# relgreen: sweep13c is a December test (LUCIA page clock + Node mock data from the same night): its test clock = 13 Dec 20:00
+PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
+PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
 run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
 run sweepA     $B sweepA-pw.js     # lane sweepA (review13 13 Dec, sheets): AN-03 reduced no fade-out, DR-01/AN-07 one open path (off screen, no overshoot, final title), AN-02 cache hit = body in frame 1, AN-01 Profil|Inställningar panes, AN-04 no regroup/repaint, AN-05 no returning toast, UX-07 HUD under backdrop, PR-12 Grupper retry, AN-11, DR-13, DR-16
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
@@ -229,6 +234,7 @@ run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Ma
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
+run sweepd    $B sweepD-pw.js     # lane sweepD (review13, 13 Dec): SOS only (T-03), one emoji map (T-50), checked in = pin-check (IC-08), bar crest glyph for one letter (IC-12), glass follows the word + solid ✕ + Info column (T-55), drawn medal badges (T-51), small rank icon (T-56)
 run nights2   $B nights2-pw.js    # lane nights2 (logs2 1 + 4, 13 Dec): "Vem är du ute med?" card after the 1st drink without a group (one answer per tap, 7 days quiet, max 2), Inkorg "Missade notiser" (held pushes)
 run main       $B main-pw.js       # lane main: S5 install guide first, R1-03 beta note caption, S2 Synlighet quick rows + R1-12, rail labels (first nights)
 run eggs       $B eggs-pw.js       # lane s3eggs: 7 hidden Easter eggs (once a day, off in ride / Folj mig hem, reduced motion)
@@ -243,6 +249,8 @@ run sec        $B sec-pw.js        # lane sec: Spöke also ends the check-in and
 run x8         $B x8-pw.js         # lane x8: weak signal: ÖL! outbox (offline / slow 3G / lost answer, no double log), 'Senast uppdaterad' + poll back-off, LÄSK!/spökläge
 run start1     $B start1-pw.js     # lane start1 (I-107 "the app opened twice"): saved map first on every start (dimmed + 'Senast uppdaterad'), new version waits (no reload under the user; real service-worker update cycle on temp copies of docs/), version-mix fix, tiles kept, no double download, wipe at logout / deletion
 run swfix      $B swfix-pw.js      # lane swfix (A4b part 2 + B9): a new version takes over within 6 s at a restart and after 31 min in the background (no-DevTools Chromium, two stamped builds, slow old worker), Supabase/Mapbox calls bypass the worker; canvas effects never draw a negative radius after a slow tap (all tap effects x seeds, ÖL! burst, sky scenes, small and 0-size screens)
+run iosperf    $B iosperf-pw.js    # lane iosperf (logs2 item 5, iPhone start): the Supabase client + session restore start early (js/authearly.js, before DOMContentLoaded), one client, the account-move flows keep the old order, a refused session still wipes
+run iosperf-wk $B iosperf-pw.js wk   # the same in WebKit (iPhone engine)
 run perfchat   $B perf-pw.js --part chat   # lane fixP: sign-in burst ≤ 12 / 15 s, chat tick = 1 request (7 → 15 → 30 s), hidden 0, old server (no 0466), flag cache
 run perf       $B perf-pw.js       # lane perf (load X10): ≤ 3 requests/min open, cold start ≤ 12, reopen, game 2.5 s + 0 while hidden, busy back-off, old server (no 0465)
 run srvsync    $B srvsync-pw.js    # lane srvsync: A7 pn_sync (versions, fallback to rpc_bundle2, hidden = 0), A8 draw only on change, B3 real errors (not "no network"), C6 medals not from the poll
@@ -274,6 +282,7 @@ run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk
 run ds-layout-wk $B ds-layout-pw.js wk
+run sweepd-wk $B sweepD-pw.js wk   # the same in WebKit (iPhone engine)
 run nights2-wk $B nights2-pw.js wk   # the same in WebKit (iPhone engine)
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)

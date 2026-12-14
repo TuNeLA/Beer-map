@@ -49,12 +49,10 @@
   var RXK = ".rx-wrap, .rx-row, .rx-btn, .rx-top, .pp-rx-got, .fm-rpick, .fm-rchips, .fm-v-react, .cm-reacts, .cm-react, .cm-picker, .cm-pick";   // polish3 I-86 (KEEP 1)
   var KEEP = ".chat-list, .gpg-msgs, .cm-body, .cm-text, .dm-list, .dm-msg, .tk-track, .takeover, .mx-pop, .og, .kind-grid, .no-pi, .sp-cards, .sp-card, .sp-room, " +
     ".pn-gikv, .rx, .pp-rx, .react, .reactions, .emoji, .ev-react, " + RXK + ", .bm-b, .pf-av, .av-wiz, .avatar, input, textarea, select, [contenteditable], .sk-, .ff-cards, .pt-cards";
-  var EXTRA = { "🤔": "help", "🛋️": "home", "🛋": "home", "💧": "drink", "🎯": "locate", "🧪": "sparkle", "🔙": "chev-left", "🙋": "hand", "🫡": "hand", "🏁": "flag", "🎤": "speaker",
-    "📞": "phone", "☎️": "phone", "✋": "hand", "⏹️": "x", "⏹": "x", "🚑": "sos", "🪖": "medal", "🪩": "sparkle", "🖨️": "qr", "🗣️": "megaphone", "🧾": "receipt", "☕": "drink", "🍔": "food", "🍟": "food", "🥙": "food", "🍜": "food", "🍣": "food", "🥗": "food", "🧁": "food", "🍦": "food", "📊": "clock", "🧑‍🎨": "user", "👆": "hand", "📈": "clock" };
+  // sweepD T-50: the side map that was here is merged into PNI.EMOJI (pnicons.js): one map
   function iconFor(e) {
     var P = W("PNI"); if (!P) return null;
-    var k = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, "");
-    return P.EMOJI[k] || P.EMOJI[k.replace(/️/g, "")] || EXTRA[k] || EXTRA[k.replace(/️/g, "")] || null;
+    return P.emoji ? (P.emoji(e) || null) : null;
   }
   function firstText(el) {
     for (var c = el.firstChild; c; c = c.nextSibling) {
@@ -293,7 +291,11 @@
   function outCard() {
     var o = outPeople(), all = o.live.concat(o.plan), cap = W("PNUI") && W("PNUI").capSVG;
     var faces = h("span", { class: "pn-out-faces", "aria-hidden": "true" });
-    all.slice(0, 4).forEach(function (p) { var av = window.ZONES && window.ZONES.avatarHTML ? window.ZONES.avatarHTML(p.name, 32) : ""; faces.appendChild(h("span", { html: av || (cap ? cap(p.name, 32) : "") })); });   // nightmap I-85: the real character, the initial cap as fallback
+    all.slice(0, 4).forEach(function (p) {
+      var PV = window.PN && window.PN.pnav;   // sweepD T-33: the ONE person token (no bottle caps: IC-03 "six looks for one person")
+      var img = window.ZONES && window.ZONES.avatarHTML ? window.ZONES.avatarHTML(p.name, 32) : "";   // the character (I-85) when known
+      var av = img || (PV ? PV.html({ name: p.name, out: o.live.indexOf(p) >= 0 ? true : undefined }, 32) : "");
+      faces.appendChild(h("span", { html: av || (cap ? cap(p.name, 32) : "") })); });   // nightmap I-85: the real character, the initial cap as fallback
     var t, s;
     if (o.live.length) { t = o.live.length === 1 ? I18N.L("1 vän ute nu", "1 friend out now") : o.live.length + I18N.L(" vänner ute nu", " friends out now"); s = names(o.live) + (o.plan.length ? " · " + o.plan.length + I18N.L(" ska ut", " going out") : ""); }
     else if (o.plan.length) { t = o.plan.length + I18N.L(" ska ut ikväll", " going out tonight"); s = names(o.plan); }
@@ -681,12 +683,12 @@
     order.slice(0, 3).forEach(function (n) {
       var b = by[n], k = b.beer_count | 0, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0);
       if (b._ci) {   // fixMo N-09: checked in, no pin: no Chatta / Skål (both need the pin)
-        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>" +
-          '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + I18N.L("Incheckad här", "Checked in here") + '">' + ico("pin") + "<span>" + I18N.L("Incheckad", "Checked in") + "</span></small></span>"));
+        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", favAv(n, true) +
+          '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + I18N.L("Incheckad här", "Checked in here") + '">' + ico("pin-check") + "<span>" + I18N.L("Incheckad", "Checked in") + "</span></small></span>"));
         return;
       }
       var sub = k > 0 ? '<span class="pn-bs-fn">' + k + "</span>" + ico("beer") + "<span>" + I18N.L("ikväll", "tonight") + "</span>" : "<span>" + I18N.L("Här nu", "Here now") + "</span>";
-      box.appendChild(mk("div", "pn-bs-fr2", '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>" +
+      box.appendChild(mk("div", "pn-bs-fr2", favAv(n, true) +
         '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + esc(k > 0 ? k + I18N.L(" öl ikväll", " beers tonight") : I18N.L("Här nu", "Here now")) + '">' + sub + "</small></span>" +
         '<button type="button" class="pn-bs-fb pn-bs-chat" data-dmpin="' + id + '" data-dmname="' + esc(n) + '" aria-label="' + I18N.L("Chatta med ", "Chat with ") + esc(n) + '" title="' + I18N.L("Chatta", "Chat") + '">' + ico("chat") + "</button>" +
         '<button type="button" class="skal-btn pn-bs-fb pn-bs-skal' + (done ? " on" : "") + '" data-skal="' + id + '"' + (done ? " disabled" : "") +
@@ -694,6 +696,13 @@
     });
     if (order.length > 3) box.appendChild(mk("p", "pn-bs-more", esc("+ " + (order.length - 3) + I18N.L(" till här", " more here"))));
     return box;
+  }
+  // sweepD T-33: a friend face in the bar sheet = the ONE person token (PN.pnav: initial on the chat colour + ring); paintFav below
+  // still puts the character in when the person saved one.
+  function favAv(n, out) {
+    var P = window.PN && window.PN.pnav;
+    if (P) return P.html({ name: n, out: out }, 40, { cls: "pn-bs-fav", data: { pnav: n } });
+    return '<span class="av av-40 pn-bs-fav av-ph" data-pnav="' + esc(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + "</span>";
   }
   // ds51: paint the friends' own characters (no saved character = the initial stays, as everywhere)
   function paintFav(root) {
@@ -718,7 +727,7 @@
       var t = el.firstChild; while (t && t.nodeType === 3 && !t.nodeValue.trim()) t = t.nextSibling;
       if (!t || t.nodeType !== 3) return;
       var m = EMO1.exec(t.nodeValue); if (!m) return;
-      var k = m[1].replace(/\uFE0F/g, ""), n = P.EMOJI[m[1]] || P.EMOJI[k];
+      var n = P.emoji ? P.emoji(m[1]) : "";
       t.nodeValue = t.nodeValue.slice(m[0].length);
       if (n) { var s = document.createElement("span"); s.innerHTML = P.svg(n, "pi-lead"); el.insertBefore(s.firstChild, t); }
     });
@@ -1162,16 +1171,12 @@
     "#sheet-body .np-ic", "#sheet-body .nr-frow .btn", "#sheet-body .rl-loc > span", ".gpg-dots", "#sheet-body .evs-detail button", "#sheet-body .cr button", "#sheet-body .cr summary",
     ".toast .btn", "#sheet-body .rnd-check > span"].join(",");
   var KEEP = ".chat-list, .gpg-msgs, .cm-body, .sp-card-ic, .ff-me, .kind-grid, .kb-e, .pn-kaos-line, .tk-track, .rb, .uni-ribbon, .pf-ribbons, .leaflet-marker-pane, .mapboxgl-marker, .rx-wrap, .rx-row, .rx-btn, .rx-top, .pp-rx-got, .fm-rpick, .fm-rchips, .fm-v-react, .cm-reacts, .cm-react, .cm-picker, .cm-pick, input, textarea";   // polish3 I-86 (KEEP 3)
-  var EXTRA = { "🎙️": "mic", "🎙": "mic", "🎤": "mic", "🚌": "bus", "📼": "history", "🤔": "help", "🏟️": "trophy", "🏟": "trophy", "👀": "eye", "📡": "locate",
-    "🗓️": "calendar", "👋": "hand", "🔆": "sun", "🚑": "sos", "🥳": "sparkle", "😎": "user", "🎂": "", "⚖️": "", "📏": "", "🥾": "", "🥃": "mixed" };
-  var DOTS = { "🟢": "on", "🔴": "red", "🟡": "amber", "⚪": "off", "⚫": "off" };
+  // sweepD T-50: EXTRA + DOTS merged into PNI.EMOJI / PNI.DOT (pnicons.js): one map
   var CHR = { "✕": "x", "×": "x", "⋯": "dots", "i": "info" };
   var EMO = /(?:\p{Extended_Pictographic}(?:️|⃣|[\u{1F3FB}-\u{1F3FF}]|‍\p{Extended_Pictographic}️?)*|[\u{1F7E0}-\u{1F7EB}])️?/gu;
   function nameFor(e) {
     var P = window.PNI; if (!P) return null;
-    var k = e.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ""), k2 = k.replace(/️/g, "");
-    if (k in EXTRA) return EXTRA[k]; if (k2 in EXTRA) return EXTRA[k2];
-    return P.EMOJI[k] || P.EMOJI[k2] || "";
+    return (P.emoji && P.emoji(e)) || "";
   }
   function svgNode(n, cls) { var t = document.createElement("span"); t.innerHTML = window.PNI.svg(n, cls || "pi-lead"); return t.firstChild; }
   function fixEl(el) {
@@ -1189,7 +1194,7 @@
       EMO.lastIndex = 0;
       while ((m = EMO.exec(v))) {
         var before = v.slice(at, m.index); if (before) out.appendChild(document.createTextNode(before));
-        var k = m[0].replace(/️/g, ""), put = false;
+        var k = m[0].replace(/️/g, ""), put = false, DOTS = (window.PNI && window.PNI.DOT) || {};
         if (DOTS[k]) { var d = document.createElement("i"); d.className = "pn-dot pn-dot-" + DOTS[k]; d.setAttribute("aria-hidden", "true"); out.appendChild(d); put = true; }
         else { var nm = nameFor(m[0]); if (nm) { out.appendChild(svgNode(nm, at === 0 && !before ? "pi-lead" : "pi-in")); put = true; } }
         at = m.index + m[0].length;
@@ -1470,14 +1475,14 @@
   var SEL = ["#sheet-body .chief-badge", "#sheet-body .nr-tile-t", "#sheet-body .nr-tile-t > b", "#sheet-body .nr-priv", "#sheet-body .jn-qr-cap", "#sheet-body .st-row .af-home",
     "#sheet-body .st-row .skj-tag > span", "#sheet-body .gpg .chief-line > b", "#sheet-body .ux-cset-h b"].join(",");
   var RE; try { RE = /^(\s*)((?:\p{Extended_Pictographic})(?:️|‍\p{Extended_Pictographic}️?)*)\s*/u; } catch (e) { RE = null; }
-  var EXTRA = { "🪖": "medal", "🎖": "medal", "🚗": "taxi", "✅": "check", "📷": "camera", "🔒": "lock" };
+  // sweepD T-50: its side map is merged into PNI.EMOJI (pnicons.js)
   function one(el) {
     var P = window.PNI; if (!P || !RE || el.__pn46 === el.textContent) return;
     var t = el.firstChild; while (t && t.nodeType === 3 && !t.nodeValue.trim()) t = t.nextSibling;
     if (t && t.nodeType === 3) {
       var m = RE.exec(t.nodeValue);
       if (m) {
-        var k = m[2].replace(/️/g, ""), n = P.EMOJI[m[2]] || P.EMOJI[k] || EXTRA[k] || null;
+        var n = (P.emoji && P.emoji(m[2])) || null;
         t.nodeValue = t.nodeValue.slice(m[0].length);
         if (n) { var s = document.createElement("span"); s.innerHTML = P.svg(n, "pi-lead pn-e46"); el.insertBefore(s.firstChild, t); }
       }
