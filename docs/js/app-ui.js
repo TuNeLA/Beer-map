@@ -48,7 +48,17 @@
       else if (Date.now() - lastTap > 8000 && window.CALM && window.CALM.seen && window.CALM.seen(msg, opts)) return el;
     }
     // calm: calm news (rank 0) and a promo line nobody tapped for (👑 king …) wait for the one automatic slot
-    if ((!rank || (rank === 2 && !opts.urgent && /\bpromo\b/.test(opts.cls || ""))) && window.CALM && window.CALM.toast(msg, opts)) return el;
+    // sweepB2 (review13 T-13 step 8): a plain rank-0 line nobody tapped for (no tap / key in the last 8 s) is a social pop-up: PN.popq
+    // gives it the slot (idle map, not in the first 10 s, 2-min / 3-per-10-min budget) or holds it (max 3 min). An answer to the
+    // user's own tap (rank 1, or any tap in the last 8 s), errors, buttons and alarms are never held. A held line is shown later with calm:1.
+    if (!rank && !safe && !opts.calm && !opts.upd && toastUnasked() && window.PN && window.PN.popq) {
+      var qo = { prio: "social", key: "toast:" + String(msg).slice(0, 40), what: msg, wait: 3 * 60000 };
+      if (!window.PN.popq.take(qo)) {
+        qo.show = function () { return toast(msg, Object.assign({}, opts, { calm: 1 })); };
+        window.PN.popq.offer(qo);
+        return el;
+      }
+    } else if ((!rank || (rank === 2 && !opts.urgent && /\bpromo\b/.test(opts.cls || ""))) && window.CALM && window.CALM.toast(msg, opts)) return el;
     var vis = toastsVisible(), vr = vis.length ? Math.max.apply(null, vis.map(function (x) { return x._olnuT ? x._olnuT.rank : 0; })) : -1;
     if (!vis.length && (rank > 0 || !sheetIsOpen())) toastShow(el, opts);
     else if (rank >= 2 && vis.every(function (x) { return x._olnuT && x._olnuT.rank >= 2; })) {
@@ -77,6 +87,8 @@
     var tg = e && e.target && e.target.closest ? e.target : null;
     if (!tg || !tg.closest(".bp-strip, #btn-beer")) lastTapOut = Date.now();
   }, true); });
+  // sweepB2: nobody tapped, pressed a key or panned in the last 8 s (popq.acted covers click / key / pointerup / wheel; lastTap covers pointerdown)
+  function toastUnasked() { return Date.now() - lastTap > 8000 && !(window.PN.popq && window.PN.popq.acted()); }
   function sheetIsOpen() { var s = $("sheet"); return !!(s && !s.hidden); }
   function toastsVisible() { return Array.prototype.filter.call($("toasts").children, function (x) { return !x.hasAttribute("data-keep"); }); }
   function toastShow(el, opts) {
