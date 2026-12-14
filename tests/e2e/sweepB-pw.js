@@ -57,12 +57,11 @@ async function run(eng) {
     if (eng === "webkit") ok(eng, "T-13 iPhone: the install hint is not up in the first 10 s", !p.some((x) => /install-banner/.test(x.k) && x.t < 9300), p);
     await page.waitForFunction(() => performance.now() > 12500, null, { timeout: 15000 });
     p = await pops(page);
-    // the tip is not lost silently: it showed after 10 s, or it still waits for an idle map, or the manager logged why it was dropped
-    // (max 1 tip per session: another tip, e.g. the install hint, may have had the slot)
-    const held = await page.evaluate(() => PN.popq ? { wait: PN.popq.waiting("cap:TEST"), log: PN.popq._log.filter((x) => /TEST/.test(x.key) || /TEST/.test(x.what)).map((x) => x.t + " " + x.what), all: PN.popq._log.map((x) => x.t + " " + x.key + " " + x.what), st: PN.popq._state() } : null);
-    ok(eng, "T-13 a held tip shows after the quiet start, or waits, or is dropped by the 1-tip budget (never before 10 s)", !!held && !p.some((x) => /Testrad/.test(x.txt) && x.t < 9800) &&
-      (p.some((x) => /Testrad/.test(x.txt) && x.t >= 9800) || held.wait || held.log.some((l) => /1 tip per session/.test(l))),
-      { held, pops: p.map((x) => x.t + "ms " + x.txt.slice(0, 30)), q: await page.evaluate(() => PN.popq && { st: PN.popq._state(), log: PN.popq._log.slice(-6) }) });
+    // the manager's own log: every tip it showed came at >= 10 s, and at most ONE tip in this session (POPUP-RULES 3 + 5)
+    const held = await page.evaluate(() => PN.popq ? { all: PN.popq._log.map((x) => ({ t: Math.round(x.t), key: x.key, p: x.prio, what: String(x.what).slice(0, 40) })) } : null);
+    const tips = held ? held.all.filter((x) => x.p === 0 && !/^dropped/.test(x.what)) : [];
+    ok(eng, "T-13 tips (caption, town fact, install hint) only after 10 s, max 1 per session; none on screen before 9.8 s", !!held && tips.length <= 1 &&
+      tips.every((x) => x.t >= 9800) && !p.some((x) => /Testrad|VISSTE DU|DID YOU KNOW/.test(x.txt) && x.t < 9800), { tips, pops: p.map((x) => x.t + "ms " + x.txt.slice(0, 30)), held });
     const st = await page.evaluate(() => PN.popq && PN.popq._state());
     ok(eng, "T-13 PN.popq exists and runs (one manager)", !!st && typeof st.t === "number", st);
     await shot(page, eng, "start-12s");
