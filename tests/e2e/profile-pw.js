@@ -225,7 +225,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await closeAll(page); await wait(page, 300);
 
     // ---------- 11. My own top-list row ----------
-    await page.click("#btn-top").catch(() => {}); await page.waitForSelector("#sheet-body .bd-row.mine.bd-tap", { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => document.getElementById("btn-top").click()).catch(() => {});   /* sweepE: #btn-top hidden */ await page.waitForSelector("#sheet-body .bd-row.mine.bd-tap", { timeout: 8000 }).catch(() => {});
     const meRow = await clickJS(page, "#sheet-body .bd-row.mine.bd-tap");
     await waitPage(page); p = await prof(page);
     ok(P + " top list: my own row opens my profile", (meRow && p.page && p.state === "me") || !(await page.evaluate(() => !!document.querySelector("#sheet-body .bd-row.mine"))), { meRow, p });

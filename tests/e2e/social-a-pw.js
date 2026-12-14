@@ -274,7 +274,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] R1-04 bar event line: rounded 12 px, no amber edge, PNI icons, no emoji, title not cut`, !!evl && evl.r === "12px" && !/255, 224, 138/.test(evl.bc) && !evl.emo && evl.svg >= 2 && !evl.cut, evl);
 
     // ---------- Gängkamp in Topplistor ----------
-    await page.click("#btn-top"); await wait(page, 2000);
+    await page.evaluate(() => document.getElementById("btn-top").click()); await wait(page, 2000);   // sweepE T-30: #btn-top is hidden (Ute nu › Krogar ikväll presses it)
     const tg = await page.evaluate(() => { const r = document.querySelector("#sheet-body .sa-gk-top"); return r ? { vis: r.getClientRects().length > 0, svg: !!r.querySelector("svg") } : null; });
     ok(`[${w}] Gängkamp row in Topplistor`, !!tg && tg.vis && tg.svg, tg);
     if (tg) { await page.evaluate(() => { window.__gk = []; document.querySelector("#sheet-body .sa-gk-top").click(); }); await wait(page, 1200);
