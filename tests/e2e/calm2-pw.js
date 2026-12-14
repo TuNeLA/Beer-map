@@ -109,7 +109,7 @@ const MEDALS13 = () => { for (let i = 0; i < 13; i++) PN.toast(i === 5 ? "ðŸŽ–ï¸
         let ran = false; CALM.unlock(() => { ran = true; }, 1); setTimeout(() => res(ran ? "ran" : "held"), 2500);
       }));
       ok("C the unlock sheet waits while a sheet is open + typing", u === "held", u);
-      await closeAll(page); await page.evaluate(() => CALM._idle(30000));
+      await closeAll(page); await page.evaluate(() => { CALM._idle(30000); if (window.PN && PN.popq) PN.popq._reset(); });   // sweepB: an earlier tip (the start caption) used the shared 2-min budget (POPUP-RULES 3, js/popq.js); this check is about the closed chat
       await wait(page, 4000);
       const t2 = await page.evaluate(() => window.__toasts.slice());
       await shot(page, "C-after");

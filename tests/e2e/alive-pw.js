@@ -67,7 +67,11 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const ids = k.state.anim.join();
       ok(/skal:x-la-parma-ludvika/.test(ids) && /lively:n3472634175/.test(ids) && /event:x-lobbybaren-ludvika/.test(ids), "each effect sits at the right bar: " + ids);
       ok(!/n3777|grek/i.test(ids) && k.state.anim.length === 3, "no effect at a bar with 1 person (k rule)", k.state.anim);
-      ok(await anim(page, ".al-skal .al-gl") === "running", "clink animates (CSS, running)");
+      // sweepC2 T-64 (13 Dec): the clink is ONE 20 px amber chip with the PNI cheers glyph; it clinks 3 times, then stands still
+      ok(await anim(page, ".al-skal .al-chip") === "running", "clink animates (CSS, running)");
+      const ch = await page.evaluate(() => { const c = document.querySelector(".al-skal .al-chip"), a = c.getAnimations()[0];
+        return { w: c.offsetWidth, h: c.offsetHeight, /* layout size: the clink tilt makes the screen box bigger */ svg: !!c.querySelector("svg"), mugs: document.querySelectorAll(".al-skal .al-g").length, it: a && a.effect.getComputedTiming().iterations }; });
+      ok(ch.w === 20 && ch.h === 20 && ch.svg && ch.mugs === 0 && ch.it === 3, "clink = one 20 px chip with the cheers glyph, 3 clinks (no clip-art mugs)", ch);
       const pe = await page.evaluate(() => getComputedStyle(document.querySelector(".al-m")).pointerEvents);
       ok(pe === "none", "effects never take a tap (pointer-events none)", pe);
 

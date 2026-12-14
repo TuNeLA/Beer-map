@@ -85,11 +85,32 @@
     "Avesta": 1, "Hedemora": 1, "Säter": 1, "Vansbro": 1, "Orsa": 1, "Älvdalen": 1, "Malung": 1, "Sälen": 1, "Fagersta": 1, "Kopparberg": 1 };
   // here = the town of the user's current position (ticker centre: own location, own pin or map centre; never the home
   // town). Live values (names, bars, towns) are taken out first, so only the template's own words are tested.
+  /* sweepB T-02 / O-6 (review 13 Dec, owner default: "no drink counts in the ticker headlines"; DR-18, PR-11): the ticker is a
+     broadcast, and a count there is a score ("Oskar: 10", "öl nr 6", "kebabläget"). A count is information only: it stays in
+     Min kväll and on the rail, never in a headline. A template of a kind below that writes the person's drink count (or the
+     level number of the kind) is skipped; the next template of the kind is tried, so care lines without a number stay
+     ("{who} har haft en lång kväll. Kompisar: kolla läget!"). Every build, not only store builds. People and bar counts
+     ("12 ute", "3 krogar") are not drink counts and stay. */
+  var COUNT_KEY = { hot: ["n"], med: ["n"], friendOut: ["n"], friendBeer: ["n"], meN: ["n"], fTitle: ["n"], groupTotal: ["n"],
+    groupLeader: ["n"], friendLv5: ["n", 5], friendLv10: ["n", 10] };
+  var COUNT_WORDS = /kebabläget|kebab ?level/i, LEVEL_WORDS = /(^|[^a-zåäö])(fem|tio|five|ten)([^a-zåäö]|$)/i, NUM_EDGE = "[^0-9\\p{L}]";
+  function countOk(k, tx, d) {
+    var t = String(tx || "");
+    if (COUNT_WORDS.test(t)) return false;
+    var keys = COUNT_KEY[k]; if (!keys) return true;
+    if (/^friendLv/.test(k) && LEVEL_WORDS.test(t)) return false;   // "har nått fem"
+    return !keys.some(function (x) {
+      var v = x === "n" ? (d && d.n) : x;
+      if (v == null || v === "" || (typeof v === "number" && v < 1)) return false;
+      return new RegExp("(^|" + NUM_EDGE + ")" + String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|" + NUM_EDGE + ")", "iu").test(t);
+    });
+  }
   function localOk(k, tx, d) {
     var here = d && d.here, t = String(tx);
     ["bar", "bar1", "bar2", "bar3", "name", "group", "stad", "town", "here", "rival", "who", "where"].forEach(function (f) {
       var v = d && d[f]; if (v && typeof v === "string" && v.length > 1) t = t.split(v).join(" ");
     });
+    if (!countOk(k, t, d)) return false;   // sweepB O-6: no drink count in a headline
     if (!areaOk(t, d) || !timeOk(t)) return false;   // fixM T-14 (town jokes too: "Stureplan" on Söder, "ikväll" at 06:25)
     if (/^townJoke_/.test(k)) return true;   // keyed by town already
     if (LUDV_RE.test(t) && !LUDV_TOWNS[here]) return false;
@@ -775,6 +796,7 @@
     freshBelt: freshBelt, _formFix: formFix, snap: function () { return Object.assign({}, snap); }, _areaOk: areaOk, _skip: storeSkip, _timeOk: function (t, h) { var o = hourCur; hourCur = h; try { return timeOk(t); } finally { hourCur = o; } },   // fixM T-14
     // last build input (debug / tests): NEWS.build(NEWS.last().beers, NEWS.last().ctx)
     last: function () { return { beers: lastBeers, ctx: lastCtx }; } };
+  window.NEWS._countOk = countOk;   // sweepB O-6 (tests)
   /* dialect2 (owner 11 Nov): the ticker speaks the dialect of the map area it shows (DIALEKT.tickerArea: the map view, else
      the ticker centre). Only the build runs in that scope; toasts, games and reports keep the phone's region. */
   (function () {

@@ -14,7 +14,6 @@
   function toast() { return PN.toast.apply(null, arguments); }
   function toastClear() { return PN.toastClear.apply(null, arguments); }
   function errMsg() { return PN.errMsg.apply(null, arguments); }
-  function stripAfter() { return PN.stripAfter.apply(null, arguments); }
   function openSheet() { return PN.openSheet.apply(null, arguments); }
   function closeSheet() { return PN.closeSheet.apply(null, arguments); }
   function drainSheets() { return PN.drainSheets.apply(null, arguments); }
@@ -22,11 +21,6 @@
   function btn() { return PN.btn.apply(null, arguments); }
   function getPosition() { return PN.getPosition.apply(null, arguments); }
   function locError() { return PN.locError.apply(null, arguments); }
-  function lvList() { return PN.lvList.apply(null, arguments); }
-  function lvAt() { return PN.lvAt.apply(null, arguments); }
-  function lvName() { return PN.lvName.apply(null, arguments); }
-  function lvLine() { return PN.lvLine.apply(null, arguments); }
-  function noLeadEmoji() { return PN.noLeadEmoji.apply(null, arguments); }
   function tl() { return PN.tl.apply(null, arguments); }
   function myCheckin() { return PN.myCheckin.apply(null, arguments); }
   function moveCheckin() { return PN.moveCheckin.apply(null, arguments); }
@@ -95,11 +89,12 @@
     }
     if (uOn) {
       // "Ångra" in the glass: icon + word. A tap = undo_beer (the click handler below; guarded against a double tap).
-      var word = u.busy ? t("undoBusy") : tl("Ångra", "Undo");
+      var word = u.busy ? t("undoBusy") : tl("Ångra", "Undo"), uLeft = U.mmss(Math.max(0, u.end - Date.now()));
       btnEl.disabled = !!u.busy;
-      setLabel(undoIc(u.busy ? "hourglass" : "undo") + '<span class="bu-w">' + U.esc(word) + "</span>", word);
+      // the time left is drawn by CSS (data-left, beerui.css): the label text stays "Ångra"
+      setLabel(undoIc(u.busy ? "hourglass" : "undo") + '<span class="bu-w"' + (u.busy ? "" : ' data-left="' + U.esc(uLeft) + '"') + ">" + U.esc(word) + "</span>", word);
       $("beer-sub").textContent = "";
-      btnEl.setAttribute("aria-label", tl("Ångra senaste ölen", "Undo the last beer"));
+      btnEl.setAttribute("aria-label", tl("Ångra senaste ölen, " + uLeft + " kvar", "Undo the last beer, " + uLeft + " left"));
       ring.style.strokeDashoffset = "0";   // beerui.css runs the ring down over the 10 s
       if (!PN.s.cdTimer) PN.s.cdTimer = setInterval(tickCooldown, 1000);
     } else if (on) {
@@ -117,7 +112,10 @@
     } else {
       if (PN.s.cdTimer) { clearInterval(PN.s.cdTimer); PN.s.cdTimer = null; }
       btnEl.disabled = !!(PN.s.busy || uWait);
-      $("beer-label").textContent = t("beer"); $("beer-label")._pnH = "";
+      // T-19 (UX-04): the button never goes without a word. A tap whose answer takes > 0.9 s says "Skickar…" until the answer.
+      var sending = !!(PN.s.busy && btnEl.classList.contains("busy"));
+      $("beer-label").textContent = sending ? tl("Skickar…", "Sending…") : t("beer"); $("beer-label")._pnH = "";
+      btnEl.classList.toggle("sending", sending);
       $("beer-sub").textContent = t("beerSub");
       btnEl.removeAttribute("aria-label");
       ring.style.strokeDashoffset = String(RING_LEN);
@@ -145,7 +143,7 @@
   function setBusy(v) {
     // I-104: the pulsing "busy" look only when the answer takes > 0.9 s (a normal tap feels instant; the tap is blocked at once)
     PN.s.busy = v; var b = $("btn-beer"); b.disabled = v || (cooldownLeft() > 0 && !(undoSt && undoSt.on));
-    clearTimeout(PN.s.busyT); if (v) PN.s.busyT = setTimeout(function () { if (PN.s.busy) b.classList.add("busy"); }, 900); else b.classList.remove("busy");
+    clearTimeout(PN.s.busyT); if (v) PN.s.busyT = setTimeout(function () { if (PN.s.busy) { b.classList.add("busy"); tickCooldown(); } }, 900); else b.classList.remove("busy");
     if (!v) setTimeout(drainSheets, 80);
   }
   // E2 / B1 (owner default 24 Nov): the after-beer text is ONE plain fact (the outbox "sent" line used the level name + a
@@ -158,31 +156,28 @@
     try { if (window.EXTRAS && window.EXTRAS.otherTonight) oc = Math.max(oc, window.EXTRAS.otherTonight() | 0); } catch (e) {}
     return oc;
   }
+  // T-01 app side (review 13 Dec 2026, owner O-1): the 5 / 10 / 15 card is ONE calm care card. Title = the fact ("Öl nr 10
+  // ikväll"), one care line, the actions: a glass of water (logged as water, never a drink), Följ mig hem, and the taxi row.
+  // No level name, no gag, no level pops at 3 / 7 / 13 (they were a reward ladder for the count). T-14: the card is the ONE
+  // answer of this tap: it shows at once (no wait for "Vilken sort?"; barsplus.js skips the strip when info.big).
+  // Store builds (FX.store): no card; false = the caller shows its plain toast.
+  function careActions() {
+    var a = [], E = window.EXTRAS, H = window.HEMFOLJ;
+    if (E && E.postSoft) a.push({ label: tl("Ett glas vatten", "A glass of water"), fn: function () { E.postSoft("vatten"); } });
+    if (H && H.open) a.push({ label: tl("Följ mig hem", "Walk me home"), fn: function () { H.open({}); } });
+    return a;
+  }
   function drinkFx(total, prev, opts) {
     opts = opts || {};
-    // The full-screen card at 5 / 10 / 15 (FX.takeover, takeover.css). SAFE (owner 2026-11-07): also at 15, same energy as 10.
-    // Texts = tease + care. Store builds (FX.store): no card; false = the caller shows its plain toast.
     var at = prev < 15 && total >= 15 ? 15 : prev < 10 && total >= 10 ? 10 : prev < 5 && total >= 5 ? 5 : 0;
-    if (at && !(window.FX.store && window.FX.store())) {
-      var level = at === 5 ? 1 : 2, extra = level === 2 ? mods("medevacExtraHTML") : "";
-      stripAfter(function () {
-        var lv = lvAt(at), o = lv ? { title: lvName(lv, "me"), sub: lvLine(lv), icon: lv.emoji, color: lv.color, gag: true }
-          : { title: t(level === 2 ? "medTitle" : "hotTitle"), sub: t(level === 2 ? "medSub" : "hotSub") };
-        o.hint = t("tapClose"); o.onClose = opts.onClose;
-        if (extra) { o.extraHTML = extra; o.ms = 7000; }
-        window.FX.takeover(level, o);
-      });
-      return true;
-    }
-    // Small pops: the highest level crossed (3, 7, 13, 16, 20).
-    var all = lvList() || [], pop = null;
-    all.forEach(function (lv) { if (lv.at !== 5 && lv.at !== 10 && lv.at !== 15 && prev < lv.at && total >= lv.at && (!pop || lv.at > pop.at)) pop = lv; });
-    if (pop) {
-      if (window.FX.levelPop) window.FX.levelPop({ emoji: pop.emoji, color: pop.color, intensity: pop.intensity | 0, care: pop.at >= 13 });
-      if (!opts.noToast) toast(pop.emoji + " " + lvName(pop, "me") + "! " + noLeadEmoji(lvLine(pop)), { ms: 6000, cls: "lv-pop" });
-      // Owner: no warning toasts. The 🚕 Taxi button in the HUD stays (a tool, not a text).
-    }
-    return false;
+    if (!at || (window.FX.store && window.FX.store())) return false;
+    var taxi = "";
+    try { taxi = window.EXTRAS && window.EXTRAS.taxiHTML ? window.EXTRAS.taxiHTML("to-taxi") : mods("medevacExtraHTML") || ""; } catch (e) { taxi = ""; }
+    window.FX.takeover(at === 5 ? 1 : 2, {
+      title: tl("Öl nr " + total + " ikväll", "Beer no. " + total + " tonight"),
+      sub: at === 5 ? tl("Ett glas vatten nu?", "A glass of water now?") : tl("Vatten, mat och någon som följer dig hem.", "Water, food and someone to walk you home."),
+      extraHTML: taxi, actions: careActions(), hint: t("tapClose"), onClose: opts.onClose, ms: 9000 });
+    return true;
   }
   // ds42 (ux3): no GPS → the location toast offers "Räkna ölen ändå". Checked in = the pin at your bar; else NO pin (p_hidden,
   // the spökläge path: the drink counts for you and your group). The point sent then is only a stand-in inside Sweden (your
@@ -242,7 +237,9 @@
   // d-beer (I-114, owner 15 Nov: "I click the beer button and then it goes over to: you can regret it for 10 seconds, and
   // then it goes over to the timer"). undoSt = the Ångra state of the ÖL! button: { on, end, guard, busy }. No floating
   // button any more (the old round ↩ sat on top of Annat). The server's own window (2 min) stays open in 📊 Min kväll.
-  var UNDO_SHOW_MS = 10000, UNDO_GUARD_MS = 1000, UNDO_AFTER_MS = 600, UNDO_SETTLE_MS = 500;
+  // T-15 (review 13 Dec): "Ångra" stays on the button for the WHOLE server window (2 min, undo_until; the driver sheet says
+  // "Du kan ångra en öl bara i 2 minuter"), with the time left under the word; then the wait timer. Was: 10 s only.
+  var UNDO_GUARD_MS = 1000, UNDO_AFTER_MS = 600, UNDO_SETTLE_MS = 500;
   var undoSt = null, undoLate = null, undoOnT = null, tapAt = 0, undoUntilMs = 0;   // undoUntilMs: the end of the server's window for the last beer of this phone
   function clearUndo() {
     clearTimeout(undoTimer); clearTimeout(undoMiniTimer); clearTimeout(undoOnT); undoTimer = undoMiniTimer = undoOnT = null;
@@ -264,9 +261,10 @@
     undoOnT = setTimeout(function () {
       if (undoSt !== st) return;
       var t = Date.now();
-      st.on = true; st.end = t + UNDO_SHOW_MS; st.guard = Math.max(tapAt + UNDO_GUARD_MS, t + UNDO_SETTLE_MS);
-      // "Ångra" stays 10 s only, then the timer. The group push still waits for the full window.
-      undoMiniTimer = setTimeout(function () { if (undoSt === st && !st.busy) { undoSt = null; tickCooldown(); } }, UNDO_SHOW_MS);
+      st.on = true; st.end = Math.max(t + 10000, undoUntilMs); st.guard = Math.max(tapAt + UNDO_GUARD_MS, t + UNDO_SETTLE_MS);
+      // the ring runs down over the window that is left (beerui.css buRing reads --bu-ring-ms)
+      try { $("btn-beer").parentNode.style.setProperty("--bu-ring-ms", (st.end - t) + "ms"); } catch (e) {}
+      undoMiniTimer = setTimeout(function () { if (undoSt === st && !st.busy) { undoSt = null; tickCooldown(); } }, st.end - t);
       tickCooldown();
     }, Math.max(0, tapAt + UNDO_AFTER_MS - Date.now()));
     undoTimer = setTimeout(function () { clearUndo(); flushNotify(false); }, left);

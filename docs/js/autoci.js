@@ -202,23 +202,37 @@
       mo.disconnect(); if (!picked) { ids.forEach(function (id) { st.snooze[id] = now() + SNOOZE_MS; }); emit("answer", { ans: "ignored", ids: ids.join(",") }); }
     }).observe(document.getElementById("toasts") || document.body, { childList: true });
   }
-  function suggest(bar, swap) {
+  // sweepB (review 13 Dec, T-13 / UX-02): a check-in question is a pop-up nobody tapped for. It goes through js/popq.js:
+  // only when idle on the map (no sheet or bar card open, no tap in the last 4 s), never in the first 10 s, one at a time.
+  // A newer question replaces the waiting one (same key); after 3 min it is dropped (the next reading asks again).
+  // toasts: false = a toast on screen does not hold it: app-ui.js orders toast vs toast (the question replaces an answer line, as before).
+  function ask(build) {
+    var P = window.PN && window.PN.popq;
+    if (!P) return build();
+    P.offer({ key: "ac-sug", prio: "social", toasts: false, wait: 3 * 60000, ms: 30000, what: "autoci", show: function () { return sheetOpen() ? false : build() || null; } });
+    return null;
+  }
+  function suggest(bar, swap) { return ask(function () { return suggestNow(bar, swap); }); }
+  function suggestNow(bar, swap) {
     emit("decide", { act: swap ? "switch" : "suggest", b: String(bar.id) });
     var n = short(bar.name), t = toastEl(swap ? "Bytt till " + n + "?" : "Är du på " + n + "?", "ac-sug");
     addBtn(t, ic("check") + "Checka in", "btn-amber ac-yes", function () { checkIn(bar, false); });
     snoozeOnClose(t, [String(bar.id)]);
     return t;
   }
-  function choose(a, b) {
+  function choose(a, b) { return ask(function () { return chooseNow(a, b); }); }
+  function chooseNow(a, b) {
     emit("decide", { act: "choose", b: String(a.id), b2: String(b.id) });
     var t = toastEl(short(a.name) + " eller " + short(b.name) + "?", "ac-sug");
     addBtn(t, ic("check") + esc(short(a.name)), "btn-amber ac-pick", function () { checkIn(a, false); });
     addBtn(t, ic("check") + esc(short(b.name)), "btn-amber ac-pick", function () { checkIn(b, false); });
     snoozeOnClose(t, [String(a.id), String(b.id)]);
+    return t;
   }
   // ds36: 3+ bars in reach (Stockholm): "Var ä du?" + the 3 nearest (name · m) + Någon annanstans + Inte på krogen.
   // All picks are equal (no amber primary); a pick = the same check-in as a tap. Closed without a pick = 30 min snooze (as before).
-  function chooseList(C) {
+  function chooseList(C) { return ask(function () { return chooseListNow(C); }); }
+  function chooseListNow(C) {
     var ids = C.map(function (s) { return String(s.bar.id); });
     emit("decide", { act: "list", b: ids.join(",") });
     var t = toastEl("Var ä du? Välj krogen.", "ac-sug", 30000);
@@ -237,6 +251,7 @@
       emit("answer", { ans: "no", ids: ids.join(",") });
     });
     snoozeOnClose(t, ids);
+    return t;
   }
   function esc(s) { return U.esc(s); }
   function checkIn(bar, auto) {
@@ -339,6 +354,7 @@
     state: function () { return { watching: st.watching, perm: st.perm, run: st.run ? { id: st.run.id, n: st.run.n, clear: st.run.clear, asked: st.run.asked } : null,
       far: st.far, sw: st.sw ? { id: st.sw.id, n: st.sw.n, asked: !!st.sw.askedAt } : null, readings: st.readings, last: st.last }; },
     _tick: tick,
+    _suggest: function (bar, swap) { return suggest(bar, !!swap); },   // sweepB tests: the check-in question path (through PN.popq)
     _skew: function (ms) { skew += ms; return skew; }
   };
 })();

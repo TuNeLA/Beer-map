@@ -70,6 +70,11 @@ const measure = (page) => page.evaluate(() => {
     await boot(page); await page.evaluate(() => document.querySelectorAll(".toast, .dl-cap").forEach((t) => t.remove()));
     if (mode === "ticker") { await page.evaluate(() => { const c = document.getElementById("chaos-close"); if (c && !document.getElementById("chaos").hidden) c.click(); const b = document.getElementById("install-close"); if (b && !document.getElementById("install-banner").hidden) b.click(); }); }
     await wait(page, 700);
+    // sweepB (review 13 Dec, T-13): the install hint no longer pops up at start; js/popq.js shows it later, on an idle map.
+    // This check is about the layout of KAOS + hint + care chip together, so the hint is placed by hand here.
+    if (mode === "kaos") await page.evaluate(() => { const b = document.getElementById("install-banner"), tx = document.getElementById("install-text");
+      if (b && b.hidden && window.PN && PN.popq) { if (tx && !tx.textContent) tx.textContent = "Tryck på Dela → Lägg till på hemskärmen"; b.hidden = false; } });
+    if (mode === "kaos") await wait(page, 400);
     const m = await measure(page);
     const tag = w + " " + mode + ":";
     if (mode === "kaos") ok(m.kaos.on && !m.kaos.box && /\S/.test(m.kaos.txt) && m.items.includes("install") && m.care.length, tag + " KAOS is shown INSIDE the ticker (no separate box) + install banner + care chip on screen", [m.kaos, m.items]);
