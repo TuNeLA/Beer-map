@@ -233,6 +233,7 @@ run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Ma
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
+run sweepd    $B sweepD-pw.js     # lane sweepD (review13, 13 Dec): SOS only (T-03), one emoji map (T-50), checked in = pin-check (IC-08), bar crest glyph for one letter (IC-12), glass follows the word + solid ✕ + Info column (T-55), drawn medal badges (T-51), small rank icon (T-56)
 run nights2   $B nights2-pw.js    # lane nights2 (logs2 1 + 4, 13 Dec): "Vem är du ute med?" card after the 1st drink without a group (one answer per tap, 7 days quiet, max 2), Inkorg "Missade notiser" (held pushes)
 run main       $B main-pw.js       # lane main: S5 install guide first, R1-03 beta note caption, S2 Synlighet quick rows + R1-12, rail labels (first nights)
 run eggs       $B eggs-pw.js       # lane s3eggs: 7 hidden Easter eggs (once a day, off in ride / Folj mig hem, reduced motion)
@@ -280,6 +281,7 @@ run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk
 run ds-layout-wk $B ds-layout-pw.js wk
+run sweepd-wk $B sweepD-pw.js wk   # the same in WebKit (iPhone engine)
 run nights2-wk $B nights2-pw.js wk   # the same in WebKit (iPhone engine)
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)

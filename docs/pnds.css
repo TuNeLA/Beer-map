@@ -2151,3 +2151,11 @@ button.pn-fh-more{cursor:pointer}
 .crowd-list .cr-g{display:block;font-size:var(--fs-12);line-height:16px;color:var(--ds-text-2)}
 .crowd-list .cr-g .pn-fh-g{display:inline;text-align:left}
 /* folkhar END */
+/* sweepD T-03 START — the lifebuoy = SOS only: always red (text-red token for contrast on navy), never under 20 px. On a red button it takes the button ink. */
+svg.pi.pi-sos{color:var(--ds-red-t) !important;min-width:20px;min-height:20px}
+.btn-danger svg.pi.pi-sos,.oi-danger svg.pi.pi-sos,.sos-btn svg.pi.pi-sos{color:inherit !important}
+/* sweepD T-59 (IC-18): glyphs that close up at 16 px are never drawn under 20 px */
+svg.pi.pi-bug,svg.pi.pi-film,svg.pi.pi-k-grogg,svg.pi.pi-k-vete{min-width:20px;min-height:20px}
+/* sweepD T-03 END */
+/* sweepD T-55 (DR-22): the "Kö och erbjudanden" row text starts in the same column as the other Info rows (was 8 px left) */
+.pn-bs7 .pn-bs-info>.pp-fold>summary>.pi+.pp-sec-h{margin-left:var(--ds-2)}

@@ -335,7 +335,7 @@
     box.appendChild(h("p", { text: L("Inbjudningar och frågor från gänget hamnar här. Du svarar direkt i listan.", "Invites and questions from your friends land here. You answer right in the list.") }));
     if (window.INVITE && window.INVITE.openCreate) {
       var b = h("button", { type: "button", class: "ds-estate-a ib-none-inv", onclick: function () { try { window.INVITE.openCreate({}); } catch (e) {} } });
-      b.innerHTML = ic("mail") + "<span>" + esc(L("Bjud in gänget", "Invite your friends")) + "</span>";
+      b.innerHTML = ic("user-plus") + "<span>" + esc(L("Bjud in gänget", "Invite your friends")) + "</span>";
       box.appendChild(b);
     }
     return box;

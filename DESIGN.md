@@ -680,7 +680,7 @@ New icon: add its parts to `pnicons.js` (same grid, same stroke), add the emoji 
 
 Emoji are not UI icons. They stay where the emoji **is** the content or the joke:
 chat messages and reactions (user text) · the LIVE ticker lines (fun copy) · game card art and game rules in the
-Spel hub (🃏 👉 🙊 ⚖️ 🧠 👑) · takeovers, level-up and medal pop-ups · the drink picker (ANNAT) art · map pins and
+Spel hub (🃏 👉 🙊 ⚖️ 🧠 👑) · takeovers, level-up and medal pop-ups (NOT the medal list: drawn badges since 13 Dec, O-12) · the drink picker (ANNAT) art · map pins and
 crowd badges (map agent) · toast body text (fun copy) · flags in place names (🇸🇪) · the "my night" state in the HUD pill.
 
 ## App-specific decisions
@@ -691,4 +691,8 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - 2026-11-07 — One radius / spacing / type scale (this file) — owner: "radiuses … padding … designs inconsistent".
 - 2026-11-07 — Own icon set, no emoji as icons — owner: "Stop using actual emojis as our icons".
 - 2026-11-07 — Shorter Inställningar + one text-size scale — owner approved.
+- 2026-12-13 — Medals = drawn badges: ribbon field colour disc, foam ring, one PNI glyph in the ink with the best contrast; locked = navy + lock (review13 IC-10) — owner O-12 default yes (24 Nov "implement all"; triage 13 Dec).
+- 2026-12-13 — ONE icon system: PNI-line (UI) + PNI-solid `s-<name>` (= mapart glyph data, map markers); Phosphor removed; ONE emoji→icon map (PNI.EMOJI); one meaning per icon: `sos` = SOS only (red, ≥ 20 px), `pickup` = Hämta mig (🚘), `check-on` = Kolla till (🚑), `car` = Jag kör, `night-out` = status Ute, `pin-check` = checked in (door = out only), `route-home` = Följ mig hem (review13 IC-02/04/06/07/08/13/14).
+- 2026-12-13 — Bar card crest: two initials stay (A34 q2); a ONE-letter name shows the bar-type glyph (a lone "P" in a shield reads as parking in Sweden); the type glyph shows once per header (review13 IC-12). Exception to the reviewer's "glyph always": owner choice A34 kept.
+- 2026-12-13 — One person token PN.pnav (js/pnav.js): character, else initial (stencil, 55 %) on the chat colour; ring green = out, grey = not out, amber = me; sizes 22/32/40/72 (review13 IC-03).
 - 2026-12-13 — "Vem är du ute med?" card after the 1st drink of a night without a group (js/firstnight.js): top of the map, opaque `--ds-sheet`, one primary, it is the ONE answer of that tap (no strip, no fact toast, no other prompt); 7 days quiet, max 2 per phone — logs2 item 1 (0 of 56 people without a group came back), coordinator brief.

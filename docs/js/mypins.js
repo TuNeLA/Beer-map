@@ -15,7 +15,9 @@
   "use strict";
   var A = null, map = null, layer = null, drawn = {}, raf = 0, MAX = 8, lastSig = "";
   var RANK = { eta: 6, rally: 5, ci: 4, friends: 3, go: 2, sel: 1 };
-  var EMO = { eta: "🏃", rally: "🪖", ci: "🚪", friends: "👥", go: "📅", sel: "📍" };
+  // sweepD T-50/IC-08: PNI icons, not emoji, in this map chrome (checked in = pin-check; the door meant in AND out)
+  var EMO = { eta: "walk", rally: "medal", ci: "pin-check", friends: "users", go: "calendar", sel: "pin" };
+  function icons(names) { var P = window.PNI; return P ? String(names).split(" ").map(function (n) { return P.svg(n, "mp-i"); }).join("") : ""; }
   var CSS =
     ".leaflet-mypins-pane .mp-w{background:none;border:0}" +
     ".mp-pin{position:absolute;left:0;bottom:0;transform:translate(-50%,0);display:inline-flex;align-items:center;gap:3px;padding:2px 7px 2px 5px;" +
@@ -25,6 +27,7 @@
     ".mp-pin::before{content:\"\";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--amber,#f5a623);border-bottom:0;pointer-events:none}" +
     ".mp-pin::after{border:0}" +
     ".mp-pin b{overflow:hidden;text-overflow:ellipsis;font-weight:700}" +
+    ".mp-pin .mp-i{width:13px;height:13px;flex:none;vertical-align:-2px}.mp-pin>span{display:inline-flex;gap:1px}" +
     ".mp-pin.mp-eta{max-width:min(210px,70vw)}" +   // uifix4 I-95: room for "På väg till …"
     ".mp-pin.mp-friends{border-color:var(--green,#3ddc84)}.mp-pin.mp-friends::before{border-top-color:var(--green,#3ddc84)}" +
     ".leaflet-marker-icon.mp-under{visibility:hidden !important;pointer-events:none !important}" +   /* map 25: people under a my-pin chip */
@@ -78,7 +81,7 @@
     var eta = x.why === "eta" && !x.whys, full = (sv() ? "På väg till " : "On the way to ") + String(x.name || "");
     if (eta) n = (sv() ? "På väg till " : "On the way to ") + n;
     return '<div class="mp-pin mp-' + x.why + '" title="' + window.U.esc(eta ? full : x.name || "") + '"' + (eta ? ' aria-label="' + window.U.esc(full) + '"' : "") +
-      '><span aria-hidden="true">' + (x.whys || EMO[x.why]) + "</span><b>" + window.U.esc(n) + "</b>" +
+      '><span aria-hidden="true">' + icons(x.whys || EMO[x.why]) + "</span><b>" + window.U.esc(n) + "</b>" +
       (x.more ? '<i class="mp-more">+' + x.more + "</i>" : "") + '</div><i class="mp-dot" aria-hidden="true"></i>';
   }
   function sync() {
@@ -91,9 +94,9 @@
     list.forEach(function (x) {
       var near = null;
       kept.forEach(function (k) { if (!near && Math.abs(k.p.x - x.p.x) < 70 && Math.abs(k.p.y - x.p.y) < 26) near = k; });
-      if (near) {   // one pin: "🏃👥 La Parma +1"
+      if (near) {   // one pin: [walk][users] "La Parma +1"
         near.more = (near.more || 0) + 1;
-        var w0 = near.whys || EMO[near.why]; near.whys = w0.indexOf(EMO[x.why]) >= 0 ? w0 : w0 + EMO[x.why]; return;
+        var w0 = near.whys || EMO[near.why]; near.whys = (" " + w0 + " ").indexOf(" " + EMO[x.why] + " ") >= 0 ? w0 : w0 + " " + EMO[x.why]; return;
       }
       if (kept.length >= MAX) return;
       x.more = 0; x.whys = null; kept.push(x); want[x.k] = x;

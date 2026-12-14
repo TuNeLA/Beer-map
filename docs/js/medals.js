@@ -78,7 +78,7 @@
     DIALEKT.list({3: "medal.hemmarsch.line"}, ["hemmarsch", "🚶", "Hemmarschen", "Följ mig hem hela vägen till dörren. Eskorten avlöst, uppdraget slutfört.", "Gå hem med 🏠 Följ mig hem tills appen säger Hemma.", 1]),
     DIALEKT.list({3: "medal.eskort.line"}, ["eskort", "👀", "Eskorten", "Du höll koll tills kompisen var hemma. Så gör en riktig vän.", "Följ en kompis hem med Följ mig hem tills hen ä hemma.", 1]),
     DIALEKT.list({3: "medal.chauffor.line"}, ["chauffor", "🚗", "Kvällens chaufför", "Du körde gänget. Kvällens viktigaste jobb, och du tog det.", "Slå på 🚗 Jag kör ikväll.", 1]),
-    DIALEKT.list({3: "medal.raddare.line"}, ["raddare", "🆘", "Räddaren i natten", "Nån behövde skjuts och du sa: Jag kommer. Hjälte.", "Svara Jag kommer när en kompis ber om Hämta mig.", 1]),
+    DIALEKT.list({3: "medal.raddare.line"}, ["raddare", "🚘", "Räddaren i natten", "Nån behövde skjuts och du sa: Jag kommer. Hjälte.", "Svara Jag kommer när en kompis ber om Hämta mig.", 1]),
     DIALEKT.list({3: "medal.samman.line"}, ["samman", "🤝", "Sammanhållningen", "Fem kvällar ute med truppen. Ni är ett gäng nu.", "Var ute med truppen 5 kvällar (en kompis inom 150 m).", 1]),
     DIALEKT.list({3: "medal.krigsfoto.line"}, ["krigsfoto", "📸", "Krigsfotografen", "25 bilder i gruppchatten. Historien är dokumenterad.", "Skicka 25 bilder i gruppchatten."]),
     DIALEKT.list({3: "medal.faltskar.line"}, ["faltskar", "🩺", "Fältskären", "Fem gånger har du kollat läget med en kompis. Truppen är trygg med dig.", "Kolla läget med en kompis 5 gånger."]),
@@ -293,6 +293,34 @@
     if (at < 100) add(at, 100, c[1]);
     return "linear-gradient(90deg," + stops.join(",") + ")";
   }
+  // sweepD T-51 (review13 IC-10, owner O-12 default yes): the medal is a DRAWN badge, not an OS emoji (an emoji looks different on
+  // every phone). A 40 px disc in the ribbon's field colour, a foam ring, one PNI line glyph in the ink with the best contrast.
+  // Locked = a navy disc, a grey glyph and a lock in the corner. Emoji stay only in the pop-up / takeover art.
+  var GLYPH = { m1: "beer", m10: "cap", m50: "coins", m100: "trophy", m250: "barrel", m500: "medal", m1000: "columns",
+    n5: "moon", n25: "night-out", n100: "sparkle",
+    b5: "map", b15: "compass", b40: "passport", krogrunda: "walk", stammis: "chair", kospanare: "hourglass", erovrare: "pin-check", tipsare: "bulb",
+    runda: "refresh", riksturne: "bus", tuppen: "sunrise",
+    sg10: "cheers", sg100: "party", sr10: "heart", sr100: "star", skalrunda: "users",
+    inryckt: "helmet", alltid: "hand", trumslag: "megaphone", pluton: "users", kompani: "swords", radio: "chat", signal: "radio", liga: "medal",
+    fortrupp: "flag", samman: "link", krigsfoto: "camera", punktlig: "clock",
+    hemvarn: "home", komhem: "shield", vatten: "k-alkfri", hemmarsch: "route-home", eskort: "eye", chauffor: "car", raddare: "pickup", faltskar: "bandage",
+    dagsljus: "sun", uggla: "owl", tisdag: "food", valborg: "fire", midsommar: "flower", lucia: "candle", nyar: "sparkle", faltresa: "globe",
+    kung: "crown", uppdrag: "locate", uppdrag3: "trophy", detektiv: "search", spion: "spy", orakel: "help", bingo: "game", sommelier: "star", lekledare: "cards",
+    sidospar: "k-whisky", spoke: "ghost", het: "fire", medevac: "moon" };
+  function lum(hex) {
+    var n = parseInt(String(hex).slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  var INK_D = 0.0067, INK_L = 0.955;   // luminance of --ds-on-amber (#241300) and the foam ink (#fffaf0)
+  function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+  function badgeColour(id) { var f = famOf[id] || { c: FALLBACK[hashId(id) % FALLBACK.length] }; return f.c[1]; }
+  function inkOf(bg) { var l = lum(bg); return ratio(l, INK_D) >= ratio(l, INK_L) ? "d" : "l"; }
+  function badgeHTML(id, locked) {
+    var P = window.PNI, g = GLYPH[id] && P && P.has(GLYPH[id]) ? GLYPH[id] : "medal", bg = badgeColour(id);
+    var svg = P ? P.svg(g, "md-g") : "";
+    return '<span class="md-bd' + (locked ? " md-lock" : " md-ink-" + inkOf(bg)) + '" data-g="' + g + '"' + (locked ? "" : ' style="--md-bg:' + bg + '"') + ">" + svg +
+      (locked && P ? '<span class="md-lk">' + P.svg("lock", "") + "</span>" : "") + "</span>";
+  }
   function ribbonHTML(x, tap) {
     // R1-07 (social-b): ★ / ×N only on the big uniform rack (tap); small racks (members, Profil) have no room for them
     var n = x.count | 0, mark = !tap ? "" : n > 4 ? "<b>×" + n + "</b>" : n > 1 ? "<i>" + new Array(n).join("★") + "</i>" : "";
@@ -351,7 +379,7 @@
       body.appendChild(el("h3", { text: L(earned.length + " av " + visible.length + " medaljer", earned.length + " of " + visible.length + " medals") }));
       var grid = el("ul", { class: "medal-grid" });
       earned.forEach(function (x) {
-        var me = el("span", { class: "md-e", "aria-hidden": "true" }, [el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(x.m.id) }), el("span", { class: "md-em", text: x.m.e })]);
+        var me = el("span", { class: "md-e md-e2", "aria-hidden": "true" }, [el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(x.m.id) }), el("span", { class: "md-em", html: badgeHTML(x.m.id, false) })]);
         grid.appendChild(el("li", { class: "medal on" + (x.m.secret ? " soft" : ""), "data-md": x.m.id }, [
           me,
           el("span", { class: "md-n", text: x.m.name + (x.count > 1 ? " ×" + x.count : "") }),
@@ -361,9 +389,9 @@
       CAT.forEach(function (c) {
         if (m[c[0]] || c[6] || storeHidden(c[0])) return;
         grid.appendChild(el("li", { class: "medal" }, [
-          el("span", { class: "md-e", "aria-hidden": "true", text: c[1] }),
+          el("span", { class: "md-e md-e2", "aria-hidden": "true", html: badgeHTML(c[0], true) }),
           el("span", { class: "md-n", text: c[2] }),
-          el("span", { class: "md-d", text: "🔒 " + c[4] })
+          el("span", { class: "md-d", text: c[4] })   // sweepD T-50: the lock is drawn on the badge (no "🔒" text)
         ]));
       });
       body.appendChild(grid);
@@ -557,6 +585,7 @@
   window.MEDALS = {
     CAT: CAT, info: info, on: on, award: award, claim: claim, showMine: showMine, showUniform: showUniform,
     memberMedals: memberMedals, openMember: openMember, medalRowHTML: medalRowHTML, ribbonBg: ribbonBg, storeHidden: storeHidden,
+    badgeHTML: badgeHTML, GLYPH: GLYPH,
     levelUp: levelUp, waterTaken: waterTaken, noteBeer: noteBeer, calm: calm,
     LEVEL_LINES: LEVEL_LINES,
     mine: function () { return mine; },

@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   function L(s, e) { return window.I18N && window.I18N.lang === "en" ? e : s; }   // E8: sv / en (the language is fixed per page load)
-  var ST = { ute: ["beer", L("Ute", "Out")], kanske: ["help", L("Kanske", "Maybe")], hemma: ["home", L("Hemma", "Home")] };
+  var ST = { ute: ["night-out", L("Ute", "Out")], kanske: ["help", L("Kanske", "Maybe")], hemma: ["home", L("Hemma", "Home")] };
   var chip = null, menu = null, sig = "";
   function W(n) { return window[n] || null; }
   function ic(n, c) { try { return W("PNI") ? W("PNI").svg(n, c || "") : ""; } catch (e) { return ""; } }
@@ -85,7 +85,7 @@
     }
     if (W("HEMFOLJ") && W("HEMFOLJ").open) list.appendChild(row("home", L("Följ mig hem", "Walk me home"), w ? L("På · ", "On · ") + (w.watching | 0) + L(" följer", " watching") : L("Vänner ser dig hela vägen hem", "Friends see you all the way home"),
       function () { close(); try { W("HEMFOLJ").open({}); } catch (x) {} }));
-    if (W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("sos", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), function () { close(); try { W("SKJUTS").openPickup({}); } catch (x) {} }));
+    if (W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), function () { close(); try { W("SKJUTS").openPickup({}); } catch (x) {} }));
     if (W("PNUI") && W("PNUI").openIkvall) list.appendChild(row("users", L("Vilka ska ut?", "Who is going out?"), L("Dina vänner och gänget", "Your friends and the crew"), function () { close(); try { W("PNUI").openIkvall(); } catch (x) {} }));
     menu.appendChild(list);
   }
@@ -129,7 +129,7 @@
     var mk = function (icon, t, s, fn) { var b = el("button", "ds-row pn-row", '<span class="ds-row-i">' + ic(icon, "") + '</span><span class="ds-row-t"><span>' + t + "</span><small>" + s + '</small></span><span class="ds-chev"></span>');
       b.type = "button"; b.addEventListener("click", function () { var A = api(); try { if (A && A.closeSheet) A.closeSheet(); } catch (e) {} setTimeout(fn, 80); }); list.appendChild(b); };
     if (hasH) mk("home", L("Följ mig hem", "Walk me home"), w ? L("På · ", "On · ") + (w.watching | 0) + L(" följer", " watching") : L("Vänner ser dig hela vägen hem", "Friends see you all the way home"), function () { W("HEMFOLJ").open({}); });
-    if (hasP) mk("sos", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), function () { W("SKJUTS").openPickup({}); });
+    if (hasP) mk("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), function () { W("SKJUTS").openPickup({}); });
     f.appendChild(list); return f;
   }
   window.PNIKV = { open: open, close: close, safeRows: safeRows, paint: function () { sig = ""; paint(); }, _menu: function () { return menu; } };

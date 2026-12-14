@@ -216,6 +216,13 @@
   var showAll = false;
   function saIc(n, c) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n, c) : ""; } catch (e) { return ""; } }   // social-a
   function initial(n) { var s = String(n || "?").trim(); return s ? s.charAt(0).toUpperCase() : "?"; }
+  // sweepD T-33 (review13 IC-03): ONE person token (js/pnav.js): the character, else the initial on the chat colour + status ring
+  function pav(p, size, cls, fallback, o) {
+    var P = window.PN && window.PN.pnav; if (!P) return fallback();
+    var e = P.el(p, size, o); if (!e) return fallback();
+    if (cls) cls.split(" ").forEach(function (c) { e.classList.add(c); });
+    return e;
+  }
   function preview(t) {
     if (t.blocked_by_me) return L("Blockerad", "Blocked");
     if (!t.last_id) return L("Inga meddelanden än", "No messages yet");
@@ -228,7 +235,7 @@
     var n = t.unread | 0;
     var li = h("li", { class: "dm-row" + (n ? " dm-new" : "") + (t.blocked_by_me ? " dm-off" : ""), role: "button", tabindex: "0",
       "aria-label": (t.name || "?") + ", " + preview(t) + (n ? ", " + n + L(" olästa", " unread") : "") }, [
-      h("span", { class: "dm-av" + (t.out ? " out" : ""), "aria-hidden": "true", text: initial(t.name) }),
+      pav({ name: t.name || "?", g: t.group_id, out: t.out == null ? undefined : !!t.out }, 40, "dm-av", function () { return h("span", { class: "dm-av" + (t.out ? " out" : ""), "aria-hidden": "true", text: initial(t.name) }); }, { noLoad: true }),
       h("span", { class: "dm-main" }, [
         h("span", { class: "dm-top" }, [h("b", { text: t.name || "?" }), h("small", { class: "dm-time", text: ago(t.at || t.last_at) })]),
         h("span", { class: "dm-prev", text: preview(t) })]),
@@ -374,7 +381,7 @@
     // social-a: name + "Bara ni två" (lock icon) never cut at 360 px: the two actions are 44 px icon buttons (PNI)
     var priv = h("small", { class: "muted dm-cpriv" }); priv.innerHTML = saIc("lock", "dm-cpriv-i") + "<span>" + U.esc(L("Bara ni två", "Just you two")) + "</span>";
     // c3chat I-39: the same avatar component as the chat rows (data-avk g|group|n|name), so the real picture shows here too
-    var hav = h("span", { class: "av av-face dm-av sm", "aria-hidden": "true", "data-avk": "g|" + g.id + "|n|" + nm, "data-avi": initial(nm), text: initial(nm) });
+    var hav = pav({ name: nm, g: g.id, out: t.out == null ? undefined : !!t.out }, 32, "dm-av", function () { return h("span", { class: "av av-face dm-av sm", "aria-hidden": "true", "data-avk": "g|" + g.id + "|n|" + nm, "data-avi": initial(nm), text: initial(nm) }); });
     try { if (window.AVATAR) { if (window.AVATAR.forGroup) window.AVATAR.forGroup(g.id); if (window.AVATAR.repaint) window.AVATAR.repaint(); } } catch (e) {}
     var who = h("span", { class: "dm-cwho" }, [hav,
       h("span", {}, [h("b", { text: nm }), priv])]);

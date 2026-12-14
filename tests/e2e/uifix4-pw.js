@@ -37,7 +37,9 @@ const onWhite = (c) => 1.05 / (lum(c) + 0.05);
         const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;z-index:99999"; document.body.appendChild(box);
         const out = [];
         for (const i of [0, 3, 5]) {   // ranks 1, 4, 6: the cap crest + chevrons / stars
-          box.innerHTML = window.RANKICO.svg(i, 20); const s = box.firstChild;
+          // sweepD T-56 (13 Dec): under 28 px RANKICO draws crest + a count badge (the badge sat in the "top half" here); the full
+          // insignia (cap + chevrons / stars, the same 24-box drawing that was measured at 20 px) is measured at 28 px
+          box.innerHTML = window.RANKICO.svg(i, 28); const s = box.firstChild;
           let x0 = 99, y0 = 99, x1 = -1, y1 = -1;   // the crest = every shape that starts in the top half
           [...s.children].forEach((e) => { const b = e.getBBox(); if (b.y < 11) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); } });
           out.push({ i, w: Math.round((x1 - x0) * 10) / 10, h: Math.round((y1 - y0) * 10) / 10, shapes: s.children.length });

@@ -165,7 +165,8 @@
   <div id="live-count" class="live-count" aria-live="polite">🍺 –</div>
   <button id="btn-top" class="icon-btn" type="button" aria-label="Topplista ikväll">🏆</button>
   <button id="btn-settings" class="icon-btn" type="button" aria-label="Inställningar" data-i18n-aria="settings">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.6c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.2-1.6Z"/></svg>
+    <!-- sweepD T-52: the PNI gear (same drawing as PNI.svg("gear"); was a filled Material gear = a 2nd look until JS ran) -->
+    <svg class="pi pi-gear" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.08 5.18L14.25 2.98A9.3 9.3 0 0 1 16.79 4.03L16.06 6.42A6.9 6.9 0 0 1 17.58 7.94L19.97 7.21A9.3 9.3 0 0 1 21.02 9.75L18.82 10.92A6.9 6.9 0 0 1 18.82 13.08L21.02 14.25A9.3 9.3 0 0 1 19.97 16.79L17.58 16.06A6.9 6.9 0 0 1 16.06 17.58L16.79 19.97A9.3 9.3 0 0 1 14.25 21.02L13.08 18.82A6.9 6.9 0 0 1 10.92 18.82L9.75 21.02A9.3 9.3 0 0 1 7.21 19.97L7.94 17.58A6.9 6.9 0 0 1 6.42 16.06L4.03 16.79A9.3 9.3 0 0 1 2.98 14.25L5.18 13.08A6.9 6.9 0 0 1 5.18 10.92L2.98 9.75A9.3 9.3 0 0 1 4.03 7.21L6.42 7.94A6.9 6.9 0 0 1 7.94 6.42L7.21 4.03A9.3 9.3 0 0 1 9.75 2.98L10.92 5.18A6.9 6.9 0 0 1 13.08 5.18z"/><circle cx="12" cy="12" r="3"/></g></svg>
   </button>
 </header>
 <div class="ticker hud-panel" role="marquee" aria-live="off">
@@ -435,6 +436,7 @@
 <script defer src="./js/pnui.js"></script>
 <script defer src="./js/pnicons.js"></script>
 <script defer src="./js/pnicons-more.js"></script>
+<script defer src="./js/pnav.js"></script>
 <script defer src="./js/pnikv.js"></script>
 <script defer src="./js/pnvis.js"></script>
 <script defer src="./js/lask.js"></script>

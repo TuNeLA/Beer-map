@@ -71,11 +71,12 @@ const beers = [P(PIT, 2, "Ida"), P(PIT, 3), P(PIT, 1)];
     }
     await view([60.1496, 15.1878], 12); await shot(sn + "-ludvika-z12");
     if (st === "mb-dusk") {
-      const pin = await page.evaluate(() => [...document.querySelectorAll(".leaflet-mypins-pane .mp-pin")].map((e) => e.textContent));
+      // sweepD T-50 (13 Dec): the my-pin chips draw PNI icons, not emoji: 🏃 = svg.pi-walk, 👥 = svg.pi-users, 🚪 = svg.pi-pin-check
+      const pin = await page.evaluate(() => [...document.querySelectorAll(".leaflet-mypins-pane .mp-pin")].map((e) => e.textContent + " " + [...e.querySelectorAll("svg.pi")].map((x) => x.getAttribute("class")).join(" ")));
       // maplight (I-115, owner 15 Nov: a readable town view): bars with people that would sit on each other are ONE town lantern
       // (GLBARS._crowds). A bar inside it counts as drawn, so mypins.js puts no chip over the lantern; else the old 🏃 chip.
       const inLantern = await page.evaluate(() => Object.values(window.GLBARS && GLBARS._crowds ? GLBARS._crowds() : {}).some((c) => c.ids.indexOf("x-la-parma-ludvika") >= 0));
-      ok(inLantern || pin.some((t) => /🏃/.test(t) && /La Parma/.test(t)), "z12: 🏃 på väg pin at La Parma (no bar marker there yet), or La Parma inside the town lantern " + JSON.stringify({ pin, inLantern }));
+      ok(inLantern || pin.some((t) => /pi-walk/.test(t) && /La Parma/.test(t)), "z12: 🏃 på väg pin at La Parma (no bar marker there yet), or La Parma inside the town lantern " + JSON.stringify({ pin, inLantern }));
       const pitFull = await page.evaluate(() => { if (window.GLBARS && GLBARS.on()) { const v = (GLBARS._view() || []).find((x) => x.id === "n3472634175"); return !!(v && v.full); }
         const ic = document.querySelector('.cm[data-bar="n3472634175"]'); return ic && ic.classList.contains("cm-full"); });
       ok(pitFull, "z12: Pitchers (friend Ida there) = full pill");
@@ -84,8 +85,8 @@ const beers = [P(PIT, 2, "Ida"), P(PIT, 3), P(PIT, 1)];
     if (st === "mb-dusk" && !BEFORE) {
       const r = await page.evaluate(() => { const pins = [...document.querySelectorAll(".leaflet-mypins-pane .mp-pin")];
         const z = (s) => +getComputedStyle(document.querySelector(s)).zIndex;
-        return { pins: pins.map((e) => e.textContent), chips: document.querySelectorAll(".leaflet-marker-pane .pill").length, zPin: z(".leaflet-mypins-pane"), zChip: z(".leaflet-marker-pane") }; });
-      ok(r.pins.some((t) => /🏃/.test(t)) && r.pins.some((t) => /👥/.test(t) || /\+1/.test(t)) && r.zPin > r.zChip, "Sweden z5: 🏃 på väg + 👥 friends pins above the count chips " + JSON.stringify(r));
+        return { pins: pins.map((e) => e.textContent + " " + [...e.querySelectorAll("svg.pi")].map((x) => x.getAttribute("class")).join(" ")), chips: document.querySelectorAll(".leaflet-marker-pane .pill").length, zPin: z(".leaflet-mypins-pane"), zChip: z(".leaflet-marker-pane") }; });
+      ok(r.pins.some((t) => /pi-walk/.test(t)) && r.pins.some((t) => /pi-users/.test(t) || /\+1/.test(t)) && r.zPin > r.zChip, "Sweden z5: 🏃 på väg + 👥 friends pins above the count chips " + JSON.stringify(r));
       if (!BEFORE) {
       const m = await page.evaluate(() => { const A = TIERS._app, out = []; for (let z = 2; z <= 20; z += 0.5) out.push(+A.heatMeters(z).toFixed(1)); return out; });
       ok(m.every((x) => x >= 10 && x <= 500), "heat radius in metres within 10–500 at every zoom z2–20: " + m.join(","));
@@ -95,7 +96,7 @@ const beers = [P(PIT, 2, "Ida"), P(PIT, 3), P(PIT, 1)];
       const cm = await page.evaluate(() => { const o = []; for (let z = 3; z <= 20; z++) o.push(+CLOUDS.cloudM(z, 4).toFixed(1)); return o; });
       ok(cm.every((x) => x >= 10 && x <= 300), "cloud radius in metres within 10–300: " + cm.join(","));
       // tap the pin → zoom in, sheet opens
-      await page.evaluate(() => { const p = [...document.querySelectorAll(".leaflet-mypins-pane .leaflet-marker-icon")].find((e) => /🏃/.test(e.textContent)); if (p) p.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+      await page.evaluate(() => { const p = [...document.querySelectorAll(".leaflet-mypins-pane .leaflet-marker-icon")].find((e) => !!e.querySelector("svg.pi-walk")); if (p) p.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
       await settle(); await wait(page, 1200);
       const t = await page.evaluate(() => ({ z: __map.getZoom(), sheet: document.body.classList.contains("barsheet-open") || !!document.querySelector(".leaflet-popup .bs") }));
       ok(t.z >= 16 && t.sheet, "tap 🏃 pin → zoom ≥ 16 + bar sheet " + JSON.stringify(t));

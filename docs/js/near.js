@@ -272,7 +272,15 @@
     li.querySelector(".nr-rm-b").setAttribute("aria-label", (window.FRIENDS2 ? L("Mer för ", "More for ") : L("Ta bort vän ", "Remove friend ")) + (f.name || ""));
     profTap(li, f);   // lane profile (owner 13 Dec): a tap on the name or the avatar = the person's profile
     try { if (window.FRIENDS2) window.FRIENDS2.decorate(li, f, onChange); } catch (e) {}   // friends2: long-press
-    try { if (window.AVATAR && window.AVATAR.friendRow) window.AVATAR.friendRow(f, li); } catch (e) {}   // ds55: own character (initial when none)
+    // sweepD T-33 (review13 IC-03): the face = the ONE person token (PN.pnav): the character when saved, else the initial on the
+    // person's chat colour (was: a plain initial disc, and NO face at all for a friend without a friend_list key)
+    try {
+      var PV = window.PN && window.PN.pnav;
+      if (PV && !li.querySelector(":scope > .av")) {
+        li.insertBefore(PV.el({ name: f.name || "?", key: f.key || null }, 40), li.querySelector(".nr-fmain"));
+        li.classList.add("av-row");
+      } else if (window.AVATAR && window.AVATAR.friendRow) window.AVATAR.friendRow(f, li);   // ds55: own character (initial when none)
+    } catch (e) {}
     function askRemove() {
       if (li.nextSibling && li.nextSibling.classList && li.nextSibling.classList.contains("confirm")) return;
       var c = el("li", { class: "confirm" }, [
