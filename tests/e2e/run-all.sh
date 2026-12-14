@@ -222,6 +222,7 @@ run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A,
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
 run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
 run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
+run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
 run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
@@ -235,6 +236,7 @@ run icons      $B icons-pw.js      # lane icons: 25 new PNI icons (unique, live 
 run a2ui       $B a2ui-pw.js       # lane a2ui: toast system, one row + divider, bottom bar CLS, Ikväll choice at first paint, drink icons
 run c3chat     $B c3chat-pw.js     # lane c3chat: DM list fills the sheet, voice bubble edge, DM header avatar, avatar tap = profile card, Truppen plain time field + fixed sheet height
 run friends2   $B friends2-pw.js   # lane friends2: I-90 Vänner rows full width + real avatars, I-89 card friend button centred, I-91 DM header = profile card
+run profile    $B profile-pw.js    # lane profile (owner 13 Dec): ONE person page from Vänner, Medlemmar, chat, Folk här, map pin, Inkorg, my top-list row; privacy levels friend / group mate / stranger / blocked / me / gone / old server
 run b1people   $B b1people-pw.js   # lane b1people: Blockerade row, one fold style, unblock opens the DM, mute bell state, profile card, group top card + chat card
 run sec        $B sec-pw.js        # lane sec: Spöke also ends the check-in and the pin (H2)
 run x8         $B x8-pw.js         # lane x8: weak signal: ÖL! outbox (offline / slow 3G / lost answer, no double log), 'Senast uppdaterad' + poll back-off, LÄSK!/spökläge
@@ -274,6 +276,7 @@ run ds-layout-wk $B ds-layout-pw.js wk
 run nights2-wk $B nights2-pw.js wk   # the same in WebKit (iPhone engine)
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)
+run sweepf-wk  $B sweepF-pw.js wk  # lane sweepF: the same in WebKit (iPhone engine)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform
 run tickerfix2 $A tickerfix2-pw.js # lane tickerfix2 (owner 13 Nov): I-70 no '///' between ticker items, I-71 max one quiet/empty-map line per 30 min + fun lines + Systembolaget countdown, I-72 event lines only near the real position
 run evsearch   $B evsearch-pw.js   # lane evsearch: I-73 event search (town / name, Går from a result), I-74/I-76 På plats + Köp biljett in the TV match window, I-75a one row per game

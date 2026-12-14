@@ -2252,7 +2252,7 @@
 ],
   "evsheet.noGroup": "Du är inte med i nån grupp än.",
   "evsheet.whoNone": [
-  "Ingen i gänget har sagt Går än – bli först!",
+  "Ingen i gänget har sagt Jag går än – bli först!",
   "Inte en kotte från gänget än. Visa vägen!"
 ],
   "evsheet.mapOn": [
@@ -4077,7 +4077,7 @@
   "🥤 Okänt sidospår. Ölguden kliar sig i skägget."
 ],
   "side.wait": "Lugn, soldat. Nästa sidospår om {m}.",
-  "rally.ph": "Behöver män till skyttegraven!",
+  "rally.ph": "Alla till skyttegraven!",
   "rally.sent": "🪖 Inkallelsen är skickad! Nu får vi se vilka som är riktiga soldater.",
   "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min.",
   "rally.yes": "✅ Du är på väg! Spring, soldat.",

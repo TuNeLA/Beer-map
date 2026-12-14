@@ -295,8 +295,9 @@
       });
     });
     box.appendChild(go);
-    if (named && gs.length && window.PROFCARD && window.PROFCARD.open) box.appendChild(fhRow("user", tl("Visa profil", "Show profile"), function () {
-      window.PROFCARD.open({ g: { id: gs[0].id, name: gs[0].name }, name: name, is_me: false, live: true, n: U.drinks(b) });
+    // lane profile: the pin names the person (person_profile p_pin: a friend or group mate only), so a friend with no shared group has a profile too
+    if (named && window.PROFCARD && window.PROFCARD.open) box.appendChild(fhRow("user", tl("Visa profil", "Show profile"), function () {
+      window.PROFCARD.open({ pin: String(b.id), g: gs.length ? { id: gs[0].id, name: gs[0].name } : null, name: name, is_me: false, live: true, n: U.drinks(b) });
     }));
     if (named && window.DM && window.DM.openWith) box.appendChild(fhRow("chat", tl("Skriv till ", "Message ") + name, function () {
       map.closePopup(); window.DM.openWith({ p_pin: String(b.id) }, name, null);

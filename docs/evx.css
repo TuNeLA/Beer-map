@@ -34,6 +34,12 @@
 .nl-ci .nl-x b{color:var(--ds-blue-t,#8cc6ff);font-weight:600}
 .nl-n{font:700 var(--fs-12)/16px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac)}
 .nl-note{margin:0;font-size:var(--fs-14)}
+/* review13 T-15: "Senaste ölen 20:31 · Ångra" on top of Min kväll while the server's 2 min undo window is open */
+.nl-last{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);background:var(--ds-card);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1)}
+.nl-last-t{min-width:0;display:flex;flex-direction:column}
+.nl-last-t b{font:700 var(--fs-16)/20px var(--ds-sans)}
+.nl-last-t small{font:400 var(--fs-14)/18px var(--ds-sans);color:var(--ds-muted)}
+.nl-last .nl-undo{flex:0 0 auto}
 .hx-chip.nl-chip{border-color:var(--ds-border-2,rgba(255,255,255,.16))}
 
 /* ---------- 📨 Eventgruppen ---------- */

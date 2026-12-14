@@ -374,7 +374,7 @@ const R = {};   // numbers for DONE.md
       const busy = await page.evaluate(() => window.X8.busy());
       const cap = await page.evaluate(() => { const c = document.getElementById("x8-stale"); return c && !c.hidden ? c.textContent.trim() : ""; });
       ok("busy: 2 × 504/PGRST003 → busy mode", busy, await page.evaluate(() => window.X8._busy()));
-      ok("busy: one calm caption 'Det är mycket nu'", /Det är mycket nu/.test(cap), cap);
+      ok("busy: one calm caption 'Servern är seg. Igen om N s' (sweepF T-40: was 'Det är mycket nu')", /^Servern är seg\./.test(cap), cap);
       const tq = Date.now();
       // background polls while busy: no request (near / game / bundle names answer locally)
       const local = await page.evaluate(() => Promise.all(["near_poll", "game_poll", "my_dms", "group_msgs"].map((n) => window.__api.rpc(n, n === "near_poll" ? { p_name: "Anton" } : n === "group_msgs" ? { p_group_id: "11111111-2222-3333-4444-555555555555", p_after_id: 0 } : undefined)
@@ -444,7 +444,7 @@ const R = {};   // numbers for DONE.md
       const st = await page.evaluate(() => ({ busy: window.X8.busy(), cap: (() => { const c = document.getElementById("x8-stale"); return c && !c.hidden ? c.textContent.trim() : ""; })(),
         tick: (document.getElementById("ticker-track") || {}).textContent || "", authed: !!localStorage.getItem("olnu.auth") }));
       const n1 = pub; await wait(page, 10000); const n2 = pub;
-      ok("T-08 no account: poll_public 504 ×2 → busy + caption 'Det är mycket nu'", st.busy && /Det är mycket nu/.test(st.cap), st);
+      ok("T-08 no account: poll_public 504 ×2 → busy + caption 'Servern är seg' (sweepF T-40)", st.busy && /Servern är seg\./.test(st.cap), st);
       ok("T-08 no account: a busy server is not 'old server' (no anonymous sign-in)", !signups.length && !st.authed, signups);
       ok("T-08 no account: no 'sover' / empty-town ticker before the first load", !/sover|Väck|sleep/i.test(st.tick), st.tick);
       ok("T-08 no account: public poll backs off (no new poll_public within 10 s)", n2 === n1, { n1, n2 });
