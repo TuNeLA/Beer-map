@@ -508,7 +508,7 @@ async function fresh(browser, ls, o = {}) {
     });
     ok(`[map] toasts + game cards keep the phone's region sv-dalarna, never sv-vast (${JSON.stringify(own.by)})`, !own.err && (own.by["sv-dalarna"] | 0) > 0 && !(own.by["sv-vast"] | 0), own);
     // the belt on screen: after the pack came in, the app rebuilt the ticker (dialekt:change); sample the new pieces
-    const vre = await page.evaluate(() => { const p = window.DIALEKT._packs()["sv-vast"] || {}, out = []; Object.keys(p).forEach((k) => { (Array.isArray(p[k]) ? p[k] : [p[k]]).forEach((x) => { const s = typeof x === "string" ? x : x && x.t; if (s && s.replace(/\{\w+\}/g, "").length > 14) out.push(s); }); }); return out; });
+    const vre = await page.evaluate(() => { const p = window.DIALEKT._packs()["sv-vast"] || {}, out = []; Object.keys(p).forEach((k) => { (Array.isArray(p[k]) ? p[k] : [p[k]]).forEach((x) => { const s = typeof x === "string" ? x : x && x.t; if (s && s.replace(/\{\w+\}/g, "").length > 14) out.push(s.replace(/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u200D\uFE0F\u20E3])+\s*/u, "")); }); }); return out; });   // sweepB T-50: the belt shows a drawn type icon, not the line's leading emoji
     const res = vre.map(toRe), seen = new Set();
     await page.evaluate(() => { window.PN_TICK_F = 8; });   // the belt runs 8x faster while we sample it (ui-build hold-to-pause factor)
     for (let i = 0; i < 12; i++) { (await page.evaluate(() => [...document.querySelectorAll("#ticker-track .tk-item")].map((e) => e.textContent))).forEach((x) => seen.add(x)); await wait(page, 1000); }

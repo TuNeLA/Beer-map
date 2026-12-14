@@ -359,7 +359,7 @@
   function med10(s) { return String(s || "").replace(/(\bp[åa]) 10(?![\d+])/g, "$1 10+"); }
   function medCaption(b) {
     if (!b || A.sheetOpen() || document.documentElement.classList.contains("a2-on")) return;
-    var D = window.DELIGHT, R2 = window.AFTER_R2, txt = R2 ? R2.t("after.med.cap", { name: b.friend_name }) : fill(medAsk()[1], { name: b.friend_name });
+    var D = window.DELIGHT, R2 = window.AFTER_R2, txt = R2 && !(window.I18N && I18N.lang === "en") ? R2.t("after.med.cap", { name: b.friend_name }) : fill(medAsk()[1], { name: b.friend_name });   // sweepB: the pack line is Swedish only; English uses the MED_ASK_EN twin (the care caption now shows at once: PN.popq safety)
     txt = med10(txt);
     if (D && D.caption) D.caption({ text: txt, cls: "af-med-cap", ms: 6000, onTap: function () { openMedSheet(b); } });
   }

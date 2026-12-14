@@ -223,6 +223,8 @@ run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card h
 run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
 run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
 run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
+run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
+run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
