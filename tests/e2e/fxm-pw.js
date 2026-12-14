@@ -108,7 +108,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
       await t.ctx.setGeolocation({ latitude: SOD[0], longitude: SOD[1], accuracy: 10 }); await wait(t.page, 400);
       await t.page.evaluate(() => { if (window.PN && PN.popq) { PN.popq._reset(); PN.popq._idle(60000); } window.AUTOCI._tick(); });   // sweepB: PN.popq (10 s start, idle, 2-min budget) is tested in sweepB-pw.js; here only the autoci logic await wait(t.page, 2500);
     }
-    await t.page.waitForSelector("#toasts .ac-list", { timeout: 6000 }).catch(() => {});   // sweepB2: the question may wait for the PN.popq slot (a toast / note on screen), max a few s
+    await t.page.waitForSelector("#toasts .ac-list", { timeout: 6000 }).catch(() => {}); await wait(t.page, 400);   // sweepB2: the question may wait for the PN.popq slot (a toast / note on screen), max a few s
     const L = await t.page.evaluate(() => { const x = document.querySelector("#toasts .ac-list"); return x ? { head: x.querySelector("span").textContent, rows: [...x.querySelectorAll(".ac-li")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), els: !!x.querySelector(".ac-else"), no: !!x.querySelector(".ac-no"), amber: x.querySelectorAll(".btn-amber").length } : null; });
     ok(L && L.rows.length === 3 && L.els && L.no && L.amber === 0, "dense area: 'Var ä du?' + the 3 nearest + Någon annanstans + Inte på krogen " + JSON.stringify(L));
     ok(L && L.rows.every((r) => /\d+ m$/.test(r)), "dense area: each row = name · metres");
