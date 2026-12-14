@@ -1,0 +1,154 @@
+/* PintsNow — PN.popq ("POPQ"): ONE manager for every pop-up that nobody tapped for (review 13 Dec, T-13 / DR-05 / UX-02, lane sweepB).
+   Spec: pintsnow-ops/POPUP-RULES.md rules 1–6. Owner 13 Dec: "a lot of pop-ups you just don't want".
+   PN.popq (no window global: quality rule). A module that wants to show something by itself calls PN.popq.offer({ key, prio, show, wait, ms, what }) and does NOT show it.
+   POPQ shows it when the rules allow it, or drops it when it waited too long:
+   1. One transient item on screen at a time (a toast, a caption card, a tip banner, a takeover).
+   2. Priority: safety (3) > mine (2: the late result of my own act) > social (1: friends, check-in questions, medal news)
+      > tip (0: install hint, town facts, fun captions). Same priority = first come first served.
+   3. The first QUIET_MS (10 s) after the app starts: safety only.
+   4. social + tip need an idle map: no sheet, no beer-type strip, no intro, no input focused, no popup card, no tap in IDLE_MS.
+      They also share the not-requested budget: max 1 per GAP_MS (2 min), max 3 per 10 min (rule 3). opts.cap = false skips it
+      (calm info lines, not fun).
+   5. Max TIP_MAX (1) tip per session (sessionStorage: a new app start = a new session). A tip over the budget is dropped.
+   6. Safety never waits (POPUP-RULES 7: errors and safety are not budgeted).
+   A newer offer with the same key replaces the waiting one. show() returns the element it put on screen (POPQ counts it as
+   "on screen" while it is connected and visible, at most opts.ms, default 8 s) or nothing (then opts.ms, default 4 s).
+   PN.popq.take({ key, prio, what, ms, idle, cap }) = the same rules, synchronous: true = show it now (the slot is taken), false = not now.
+   Toasts: app-ui.js toast() asks CALM.toast(), and calm.js asks POPQ (rank-0 lines). Routing every toast through POPQ waits
+   for lane A (app-ui.js owner): offer() already takes { prio, show } so a toast can join with one call.
+   Debug: PN.popq._state(), PN.popq._log (what showed when, ms after start), PN.popq._reset(). */
+(function () {
+  "use strict";
+  var QUIET_MS = 10000, IDLE_MS = 4000, GAP_MS = 120000, WIN_MS = 600000, WIN_MAX = 3, TIP_MAX = 1, PUMP_MS = 500;
+  var PRIO = { tip: 0, social: 1, mine: 2, safety: 3 }, TIP_KEY = "olnu.popq.tips";
+  var t0 = Date.now() - ((window.performance && performance.now) ? performance.now() : 0);   // the page start, not this file
+  var lastUser = 0, lastAct = 0, q = [], cur = null, autoAt = [], pumpIv = null, log = [];
+  var SAFE_RX = /Följ mig hem|går hem|är hemma|hemma!|medevac|hämtning|hämtar dig|SOS|larm|walking home|is home|pick ?up|Follow me home/i;
+
+  function now() { return Date.now(); }
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (!e || e.isTrusted !== false) lastUser = now(); }, { capture: true, passive: true });
+  });
+  // any click or key (a script click too): a toast within ACT_MS after it is a (late) answer to that act, not a pop-up by itself
+  ["click", "keydown", "pointerup", "wheel"].forEach(function (ev) { document.addEventListener(ev, function () { lastAct = now(); }, { capture: true, passive: true }); });   // pointerup / wheel: a pan of the map
+  var ACT_MS = 8000;
+  function $(id) { return document.getElementById(id); }
+  function shown(e) {
+    if (!e || !e.isConnected || e.hidden) return false;
+    try { var s = getComputedStyle(e); if (s.display === "none" || s.visibility === "hidden" || +s.opacity < 0.05) return false; } catch (x) {}
+    return true;
+  }
+  function tipsUsed() { try { return +sessionStorage.getItem(TIP_KEY) || 0; } catch (e) { return 0; } }
+  function tipSpend() { try { sessionStorage.setItem(TIP_KEY, String(tipsUsed() + 1)); } catch (e) {} }
+  // Is a transient pop-up on screen now (ours or one shown outside POPQ)? Kept items (data-keep: alarms that stay) do not count.
+  function busy(noToasts) {
+    if (cur) {
+      var live = cur.el ? (now() - cur.at < 1000 ? cur.el.isConnected : shown(cur.el)) : true;   // the first second: it may still fade in
+      if (live && now() - cur.at < cur.ms) return true;
+      cur = null;
+    }
+    var tb = $("toasts");
+    if (!noToasts && tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
+    // #pnlog-note (the beta log note) joins in lane sweepB step 4 (pnlog.js waits for telem3 + fixE): it is not counted yet
+    // a care call-out (af-med-cap: "Oskar ä på 10. Nån som kollar läget?") is safety: it stays until handled and holds nothing (rule 7)
+    var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";   // i18n: keys
+    return Array.prototype.some.call(document.querySelectorAll(sel), shown);
+  }
+  function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+  function sheetUp() { var s = $("sheet"); return !!(s && !s.hidden); }
+  function stripUp() { try { return !!(window.OLNU_STRIP && window.OLNU_STRIP.up()); } catch (e) { return false; } }
+  function introUp() { var i = $("intro"); return !!(i && !i.hidden); }
+  function cardUp() { return Array.prototype.some.call(document.querySelectorAll(".leaflet-popup, .mapboxgl-popup, [role=dialog]:not(#sheet), [role=alertdialog]"), shown); }
+  // The map is idle: nothing open, nothing typed, no tap in the last IDLE_MS.
+  function idle() {
+    return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !cardUp() && now() - lastUser >= IDLE_MS;
+  }
+  function capOk() {
+    var t = now(); autoAt = autoAt.filter(function (x) { return t - x < WIN_MS; });
+    return autoAt.length < WIN_MAX && !(autoAt.length && t - autoAt[autoAt.length - 1] < GAP_MS);
+  }
+  function norm(o) {
+    var p = typeof o.prio === "number" ? o.prio : PRIO[o.prio] == null ? PRIO.social : PRIO[o.prio];
+    return { key: String(o.key || o.what || "item"), p: p, show: o.show, at: now(), until: now() + (o.wait == null ? 60000 : o.wait),
+      ms: o.ms || 0, what: String(o.what || o.key || "").slice(0, 60), toasts: o.toasts !== false,
+      idle: o.idle == null ? p <= PRIO.social : !!o.idle, cap: o.cap == null ? p <= PRIO.social : !!o.cap };
+  }
+  // May item x show now? (does not take the slot)
+  function allowed(x) {
+    if (x.p >= PRIO.safety) return true;
+    if (now() - t0 < QUIET_MS) return false;                // rule 5: nothing in the first 10 s but safety
+    if (busy(!x.toasts)) return false;                      // rule 1: one at a time (toasts: false = app-ui.js orders toast vs toast)
+    if (x.p === PRIO.tip && tipsUsed() >= TIP_MAX) return false;
+    if (x.idle && !idle()) return false;                    // rule 3: only when idle on the map
+    if (x.cap && !capOk()) return false;
+    return true;
+  }
+  function spend(x, el) {
+    var t = now();
+    if (x.cap) autoAt.push(t);
+    if (x.p === PRIO.tip) tipSpend();
+    var e = el && el.nodeType === 1 ? el : null;
+    if (x.p < PRIO.safety) cur = { key: x.key, at: t, el: e, ms: x.ms || (e ? 8000 : 4000) };   // safety stays until handled and holds nothing (rule 7)
+    log.push({ t: t - t0, key: x.key, prio: x.p, what: x.what });
+    if (log.length > 80) log.shift();
+  }
+  function run(x) {
+    var el = null;
+    try { el = x.show ? x.show() : null; } catch (e) { try { console.warn("olnu popq", x.key, e); } catch (y) {} }
+    if (el === false) return;   // the caller changed its mind (the state is gone): no slot used
+    spend(x, el);
+  }
+  function pump() {
+    if (document.hidden) { clearInterval(pumpIv); pumpIv = null; return; }   // sleeps while hidden (visibilitychange wakes it)
+    var t = now();
+    q = q.filter(function (x) { if (x.until > t) return true; log.push({ t: t - t0, key: x.key, prio: x.p, what: "dropped (waited too long)" }); return false; });
+    q = q.filter(function (x) { if (!(x.p === PRIO.tip && tipsUsed() >= TIP_MAX)) return true; log.push({ t: t - t0, key: x.key, prio: x.p, what: "dropped (1 tip per session)" }); return false; });
+    if (!q.length) { clearInterval(pumpIv); pumpIv = null; return; }
+    q.sort(function (a, b) { return b.p - a.p || a.at - b.at; });
+    var x = q[0];
+    if (!allowed(x)) return;   // the highest waits first: a lower item never jumps in front of it
+    q.shift(); run(x);
+  }
+  function wake() { if (!pumpIv && !document.hidden) pumpIv = setInterval(pump, PUMP_MS); }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && q.length) wake(); });
+
+  function offer(o) {
+    if (!o) return false;
+    var x = norm(o);
+    if (x.p >= PRIO.safety) { run(x); return true; }
+    if (x.p === PRIO.tip && tipsUsed() >= TIP_MAX) { log.push({ t: now() - t0, key: x.key, prio: x.p, what: "dropped (1 tip per session)" }); return false; }
+    q = q.filter(function (y) { return y.key !== x.key; });
+    // free slot and nothing higher waiting: show it now (no 0–500 ms wait for the pump)
+    if (!q.some(function (y) { return y.p >= x.p; }) && allowed(x)) { run(x); return true; }
+    q.push(x);
+    if (q.length > 12) { q.sort(function (a, b) { return b.p - a.p || a.at - b.at; }); q.length = 12; }
+    wake();
+    return true;
+  }
+  // Synchronous: may this show NOW? true = yes, and the slot is taken (the caller shows it at once).
+  function take(o) {
+    var x = norm(o || {});
+    var higher = q.some(function (y) { return y.p > x.p; });
+    if (x.p < PRIO.safety && (higher || !allowed(x))) return false;
+    spend(x, null);
+    return true;
+  }
+  function safe(msg, o) {
+    o = o || {};
+    return !!(o.err || o.urgent || /\b(med|hf|gw|ride|rd|sos|pick)\b|^(hf|gw|ride|rd|sos)-/.test((o.id || "") + " " + (o.cls || "")) || SAFE_RX.test(String(msg || "")));
+  }
+
+  var PN = window.PN = window.PN || {};
+  PN.popq = {
+    offer: offer, take: take, busy: busy, idle: idle, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
+    acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
+    allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },
+    drop: function (key) { q = q.filter(function (x) { return x.key !== key; }); },
+    waiting: function (key) { return q.some(function (x) { return x.key === key; }); },
+    _log: log,
+    _state: function () { return { t: now() - t0, q: q.map(function (x) { return x.key + ":" + x.p; }), cur: cur && cur.key, tips: tipsUsed(), auto: autoAt.length, idle: idle(), busy: busy() }; },
+    // tests: forget the start (t0 far back), the budget and the queue
+    _reset: function (o) { o = o || {}; t0 = now() - (o.t == null ? QUIET_MS + 1000 : o.t); q = []; cur = null; autoAt = []; log.length = 0; try { sessionStorage.removeItem(TIP_KEY); } catch (e) {} },
+    _idle: function (ms) { lastUser = now() - ms; }
+  };
+})();
