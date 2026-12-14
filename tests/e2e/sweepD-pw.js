@@ -152,7 +152,7 @@ const head = (page) => page.evaluate(() => {
     await shot(page, "vanner", { x: 0, y: 0, width: 390, height: 844 });
     ok("T-33: every Vänner row has a face = PN.pnav (was: plain disc, none without a key)", v.n > 0 && v.faces.every((x) => x === "pnav"), v);
     const ad = await page.evaluate(() => { const e = document.createElement("span"); e.className = "av av-ph"; e.setAttribute("data-avk", "g|g9|n|Ida"); e.textContent = "I"; document.body.appendChild(e);
-      return new Promise((res) => setTimeout(() => { res({ pnav: e.classList.contains("pnav"), col: e.classList.contains("pnav-c" + PN.pnav.col("Ida")) }); e.remove(); }, 300)); });
+      return new Promise((res) => setTimeout(() => { const P = window.PN && PN.pnav; res({ pnav: e.classList.contains("pnav"), col: !!P && e.classList.contains("pnav-c" + P.col("Ida")) }); e.remove(); }, 300)); });
     ok("T-33: avatar.js placeholders (chat, Medlemmar) adopt the same colour", ad.pnav && ad.col, ad);
     ok("no page errors (people)", errs.length === 0, errs);
     await ctx.close();
