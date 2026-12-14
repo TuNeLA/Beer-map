@@ -2172,3 +2172,10 @@ button.pn-fh-more{cursor:pointer}
 #sheet #sheet-body>.pf-tabs.sa-seg>button[aria-selected="true"]{background:transparent !important;box-shadow:none !important}
 @media (prefers-reduced-motion: reduce){.pf-tabs>.sa-mark{display:none}}
 /* sweepA AN-01 / AN-11 END */
+/* sweepA DR-16 START — numbers in Chakra Petch 700 with tabular figures, not the stencil font (Black Ops One "0" read like "D":
+   Profil tiles, Min kväll tiles). Same size; titles keep the stencil. */
+#sheet-body .pf-hero .pf-tile b,#sheet-body .nl-stat b{font-family:var(--ds-sans) !important;font-weight:700 !important;font-variant-numeric:tabular-nums !important;letter-spacing:0 !important}
+/* DR-13: a title of more than 20 letters (a settings page = its row name, "Integritet & synlighet") is one size smaller, so it
+   fits one line on a 360-390 px phone (owner I-114: one-line page titles) */
+#sheet .sheet-head h2.ds-t-long{font-size:var(--fs-18) !important;line-height:24px !important}
+/* sweepA DR-16 END */

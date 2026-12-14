@@ -168,6 +168,7 @@
     var s = txt(t).replace(/[\u{1F000}-\u{1FFFF}☀-➿️]/gu, "").trim();
     t.classList.toggle("ds-stencil", s.length > 0 && s.length <= 13);
     t.classList.toggle("ds-stencil-s", s.length > 13 && s.length <= 20);
+    t.classList.toggle("ds-t-long", s.length > 20);   // sweepA DR-13: a long title (a page = its row name) stays on one line (pnds.css)
   }
   function start() {
     keepLast();

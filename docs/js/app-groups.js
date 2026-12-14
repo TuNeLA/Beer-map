@@ -68,14 +68,20 @@
         mods("groupsSheet", body);   // "Kom hit!"
         list.appendChild(el("li", { class: "muted", text: "…" }));
         groupsList = list;   // cifix3: set at once: a fresh answer that lands before the cached rows are drawn is kept (list.__fresh) and patched in
-        rpc("my_groups").then(function (r) {
+        // sweepA (review13 PR-12): a failed first answer (often right after start: the session is not ready yet) is asked again
+        // once after 1.2 s; the skeleton row stays meanwhile. The error text shows only when the 2nd answer fails too.
+        var tries = 0;
+        var got = function (r) {
+          if (r && r.error && !tries++) { setTimeout(function () { if (list.isConnected) rpc("my_groups").then(got, gotErr); }, 1200); return; }
           list.innerHTML = "";
-          if (r.error) { list.appendChild(el("li", { class: "muted", text: t("fail") })); return; }
+          if (!r || r.error) { list.appendChild(el("li", { class: "muted", text: t("fail") })); return; }
           fillGroups(list, r.data || []);
           list.__filled = 1;
           if (list.__fresh && list.isConnected && !list.__one && list.__fresh.length > 1) { var fr = list.__fresh, tp = el("ul", { class: list.className }); fillGroups(tp, fr); if (window.WARM) window.WARM.patch(list, tp); }
           list.__fresh = null;
-        });
+        };
+        var gotErr = function (e) { got({ error: e || { message: "fail" } }); };
+        rpc("my_groups").then(got, gotErr);
       });
     });
   }

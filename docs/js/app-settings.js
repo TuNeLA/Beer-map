@@ -445,7 +445,7 @@
       hub.hidden = true; if (tabs) tabs.hidden = true; backBtn.hidden = false;
       Object.keys(pages).forEach(function (k) { pages[k].el.hidden = k !== key; });
       var pg = PAGES.filter(function (p) { return p[0] === key; })[0];
-      var h = $("sheet-title"); if (h) h.textContent = pg[4] || pg[2];   // d-profile (I-114, 05): a one-line page title (the row in the list keeps the long name)
+      var h = $("sheet-title"); if (h) h.textContent = pg[2];   // sweepA (review13 DR-13): the page title = the row name ("Integritet & synlighet" opened "Integritet"); it still fits one line (I-114, 05: nowrap + ellipsis)
       try { body.scrollTop = 0; } catch (e) {}
     }
     backBtn.addEventListener("click", function () {

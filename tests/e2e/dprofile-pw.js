@@ -63,7 +63,7 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
         });
         if (p.pg !== key || p.tabs || p.titleH > 34 || p.titleCut || !p.back || p.cut.length || Math.abs(p.h - root.h) > 1) bad.push({ key, ...p });
         if (key === "synl") {
-          ok(W + " A Integritet: title is one line (\"Integritet\"), with back", p.title === "Integritet" && p.titleH <= 34 && p.back, p);
+          ok(W + " A Integritet: title = the row name on one line (\"Integritet & synlighet\", sweepA DR-13), with back", p.title === "Integritet & synlighet" && p.titleH <= 34 && !p.titleCut && p.back, p);
           ok(W + " A Integritet: the privacy hints show in full (no clamp, nothing cut)", p.nHints >= 2 && p.cut.length === 0, p);
         }
       }
@@ -247,7 +247,7 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-vis").click()); await wait(page, 1900);
       const v = await page.evaluate(() => { const pg = document.querySelector("#sheet-body .set-page:not([hidden])");
         return { title: document.getElementById("sheet-title").textContent, pg: pg && pg.getAttribute("data-pg"), ctl: !!(pg && pg.querySelector(".mn-vis-set")) }; });
-      ok("C Synlighet row opens Inställningar › Integritet with the real \"Vem ser dig?\" control", v.title === "Integritet" && v.pg === "synl" && v.ctl, v);
+      ok("C Synlighet row opens Inställningar › Integritet & synlighet (sweepA DR-13: title = the row name) with the real \"Vem ser dig?\" control", v.title === "Integritet & synlighet" && v.pg === "synl" && v.ctl, v);
       await profil(page);
       await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-home").click()); await wait(page, 1200);
       const hz = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, map: !!document.querySelector("#sheet-body .hz-map, #sheet-body [class*='hz-']") }));

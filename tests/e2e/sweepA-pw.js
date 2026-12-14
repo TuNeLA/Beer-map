@@ -245,6 +245,54 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
       ok("UX-07 no page errors", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }
+    if (part("PR-12")) { // ---- PR-12 Grupper: a failed first my_groups answer is retried once; skeleton, not the error text ----
+      let failUntil = 0, calls = 0;   // every my_groups answer fails until failUntil (the tap's prefetch and the sheet's own call)
+      const route = (page) => page.route(/rest\/v1\/rpc\/my_groups\b/, (r) => { calls++; if (Date.now() < failUntil) return r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "P0001", message: "not ready" }) }); return r.fallback(); });
+      const { ctx, page, errs } = await open(browser, { route });
+      for (const [ms, label] of [[700, "a failed first answer"], [6000, "a failed answer and a failed retry"]]) {
+        await page.evaluate(() => { if (window.WARM) window.WARM.clear(); });
+        failUntil = Date.now() + ms; calls = 0;
+        await page.evaluate(() => { window.__pr12 = []; const t0 = performance.now(); (function f() { const b = document.getElementById("sheet-body"); if (b) { const err = [...b.querySelectorAll("li.muted")].some((x) => /gick fel|went wrong/i.test(x.textContent)); window.__pr12.push({ t: Math.round(performance.now() - t0), err, cards: b.querySelectorAll(".gcard").length, skel: !!b.querySelector("li.sm-skel, li.muted") }); } if (performance.now() - t0 < 3200) requestAnimationFrame(f); })(); });
+        await tap(page, "#btn-groups"); await wait(page, 3400);
+        const fr = await page.evaluate(() => window.__pr12);
+        const sawErr = fr.some((x) => x.err), end = fr[fr.length - 1] || {};
+        if (ms < 1000) ok("PR-12 Grupper after " + label + ": no error text, the groups come (2 calls)", !sawErr && end.cards > 0 && calls >= 2, { sawErr, end, calls });
+        else ok("PR-12 Grupper after " + label + ": the error text shows (only after the retry)", end.err && calls >= 2, { end, calls });
+        await closeSheet(page);
+      }
+      ok("PR-12 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    if (part("DR-16") || part("DR-13")) { // ---- DR-16 numbers font; DR-13 a settings page title = its row name ----
+      const { ctx, page, errs } = await open(browser);
+      await tap(page, "#btn-settings"); await wait(page, 1400);
+      const pf = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .pf-hero .pf-tile b")].map((b) => { const cs = getComputedStyle(b); return { t: b.textContent, f: cs.fontFamily, w: cs.fontWeight, num: cs.fontVariantNumeric }; }));
+      if (part("DR-16")) ok("DR-16 Profil tiles: numbers in Chakra Petch 700 tabular (not Black Ops One)", pf.length > 0 && pf.every((x) => /Chakra Petch/.test(x.f.split(",")[0]) && +x.w >= 700 && /tabular-nums/.test(x.num)), pf);
+      if (part("DR-13")) {
+        await tapText(page, "#sheet-body > .pf-tabs button", "^Inställningar$"); await wait(page, 800);
+        const rows = await page.evaluate(() => [...document.querySelectorAll(".set-hub > .ds-row")].filter((r) => r.getBoundingClientRect().height > 0).map((r) => (r.querySelector(".ds-row-t > span") || r).textContent.trim()));
+        const bad = [];
+        for (const name of rows) {
+          if (/Bjud in/.test(name)) continue;   // opens its own sheet
+          const ok1 = await tapText(page, ".set-hub > .ds-row .ds-row-t > span", "^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"); await wait(page, 500);
+          const st = await page.evaluate(() => { const h = document.getElementById("sheet-title"); return { title: h.textContent, cut: h.scrollWidth > h.clientWidth + 1 }; });
+          if (!ok1 || st.title !== name || st.cut) bad.push({ name, st });
+          await tapText(page, "#sheet-body .g-back, #pn-back", "."); await wait(page, 500);
+          const back = await page.evaluate(() => !!document.querySelector(".set-hub:not([hidden])"));
+          if (!back) { await page.evaluate(() => { const b = document.querySelector("#sheet-body .g-back:not([hidden])"); if (b) b.click(); }); await wait(page, 400); }
+        }
+        ok("DR-13 every Inställningar page title = its row name, on one line (" + rows.length + " rows)", rows.length >= 6 && bad.length === 0, { bad, rows });
+      }
+      await closeSheet(page);
+      if (part("DR-16")) {
+        await tap(page, "#pn-mine"); await wait(page, 1300);
+        const nl = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .nl-stat b")].map((b) => getComputedStyle(b).fontFamily.split(",")[0]));
+        ok("DR-16 Min kväll tiles: numbers in Chakra Petch", nl.length > 0 && nl.every((f) => /Chakra Petch/.test(f)), nl);
+        await closeSheet(page);
+      }
+      ok("DR-16 / DR-13 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
     if (part("AN-01") || part("AN-11")) { // ---- AN-01 Profil | Inställningar = panes of one sheet; AN-11 marker in the same frame ----
       const { ctx, page, errs } = await open(browser);
       await tap(page, "#btn-settings"); await wait(page, 1500);
