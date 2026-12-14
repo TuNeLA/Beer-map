@@ -480,7 +480,7 @@
     var GONE = ".sos-block, .nr-share, .bd-optin, .bm-seg, .sb-switch, .pl-switch, .bi-switch, .al-row";
     function oneDoor(pages) {
       Object.keys(pages).forEach(function (k) {
-        [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) { if (it.querySelector(GONE) || it.matches(GONE)) it.classList.add("pn-gone"); });
+        [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) { if (it.querySelector(GONE) || it.matches(GONE)) { it.classList.add("pn-gone"); it.style.setProperty("display", "none", "important"); } });
       });
     }
     // uifix (final check): "Önska en feature" = a normal row (icon in the icon column, like "Något knas?"), not wish.js's wide button

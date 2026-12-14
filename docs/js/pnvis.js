@@ -3,17 +3,13 @@
      Bara vänner = friends + group mates see you; strangers see nothing (server: set_visibility, migration 0340, owner-run)
      Spöke     = nobody sees you; your drinks still count (the existing spökläge: olnu.ghostMode + post_beer_v2 p_hidden)
    The "Bara vänner" option shows only when the server has it (my_visibility answers); else Alla / Spöke as before.
-   Same pattern as the system location choices (one short label, the current state on the button, one tap to change, the
-   explanation under the choice once). Tap the rail button = a small menu with the segmented control.
-   S2 (lane main, 10 Nov; owner: "Göm pin, Spökläge, SOS and Hemzon get quick access in the right rail, the full settings
-   live in Inställningar"): under the control, the same rows as the Ikväll menu (.pn-ikm-list): Göm min pin (only with a pin
-   tonight → app.js showStopSheet), Hemzon (state in the sub line → homezone.js), SOS till gänget (only when SOS works →
-   the existing social.js block with Ring 112, in a small sheet), Alla inställningar (→ the Inställningar tab).
-   R1-12: the menu never covers the rail (width = min(320, rail left − 8 − 12)).
-   Rail label (first nights, js/pnds.js ds05 rail): the word under the eye follows the state (Syns: Alla / Syns: Vänner / Spöke).
+   sweepE T-07 (review 13 Dec, owner O-8): the eye opens ONE half sheet "Synlighet" (was a small menu): Vem ser dig?,
+   Plats för nya öl (Exakt | Område, the dock control's twin), Hemzon, Låt mig hittas (near.js), Göm min pin (with a pin).
+   SOS lives in Min kväll › Ta dig hem. Profil and Inställningar › Integritet hold ONE link row (linkRow) each.
+   The dock "Exakt plats" stays and is grey + "Spöke" in ghost mode (html.pn-spoke).
    fixA P-05 (polish 24 Nov: new users tapped the people icon + "Vänner" to find friends): the rail button is ALWAYS an eye
    (eye-off for Spöke), never the people icon. One word set everywhere: Alla / Vänner / Spöke.
-   window.PNVIS = { mode, setMode, open, close, label, settingsBlock, _srv }. Copy: DIALEKT keys "vis.*" (sv-neutral). */
+   window.PNVIS = { mode, setMode, open, close, isOpen, label, linkRow, settingsBlock, settingsRows, _srv }. Copy: DIALEKT keys "vis.*" (sv-neutral). */
 (function () {
   "use strict";
   var KEY = "olnu.visMode", srv = null, asked = false;

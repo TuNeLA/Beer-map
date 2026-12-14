@@ -729,6 +729,9 @@
     body.insertBefore(box, after);
     body.insertBefore(wrap, box.nextSibling);
     body.classList.add("pn-pfmode");
+    // sweepE T-31: the fold holds ONLY Namn & hemstad. The other module blocks there (Vänner & Hitta, statistik, konto, Swish …)
+    // are copies of Gänget / Inställningar: hidden (inline !important: the ds section rules are !important too)
+    [].forEach.call(body.querySelectorAll(":scope > section.ds-section"), function (sec) { if (!sec.querySelector("#set-name, .ht-row, .ht-cur, .ht-set")) sec.style.setProperty("display", "none", "important"); });
     setOpen(false);   // I-48: closed every time the profile opens (no remembered state)
     hideLang(body);
   }
