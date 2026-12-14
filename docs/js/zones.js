@@ -16,7 +16,8 @@
   "use strict";
   // E8 (lane i18n): the zone words in the language of the app (fixed for the page: a language change reloads)
   var ZEN = !!(window.I18N && window.I18N.lang === "en");
-  var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige" };
+  function tl(sv, en) { return ZEN ? en : sv; }   // sweepG: sv / en twin (the i18n guard reads a 2-argument tl call as covered)
+  var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden", nyss: "just now" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige", nyss: "nyss" };
   var A = null, map = null, gm = null, hooked = null, ready = false;
   var Z_OFF = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
   /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 🍺 23 ute"), the län chips
@@ -376,6 +377,21 @@
       fs.forEach(function (f) { sig += f.properties.an + f.properties.hid + ","; });
       if (only === src || only === true || sig !== sideSig[src]) { sideSig[src] = sig; try { s.setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
     });
+    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid; }); })); }
+  }
+  /* sweepG (iosperf handover, nightmap I-83 flaky): a label that the app UI covered on all sides (the start strip, a toast,
+     a caption) was hidden for good: nothing placed it again when that box went away (only the next poll, ~30 s). Now, while
+     a label is hidden, the UI boxes are read again every 700 ms (no work when none is hidden, or the page is hidden); a
+     change = place again at once. */
+  var uiSig = "", uiT = 0;
+  function rectSig(rs) { return rs.map(function (r) { return Math.round(r.l) + "," + Math.round(r.t) + "," + Math.round(r.r) + "," + Math.round(r.b); }).join("|"); }
+  function uiWatch(on) {
+    if (!on) { if (uiT) { clearInterval(uiT); uiT = 0; } return; }
+    if (uiT) return;
+    uiT = setInterval(function () {
+      if (!ready || !gm || document.hidden) return;
+      if (rectSig(uiRects()) !== uiSig) { stats.uiReplace = (stats.uiReplace || 0) + 1; place(true); }
+    }, 700);
   }
 
   /* ---------- the top bar pill ---------- */
@@ -445,11 +461,27 @@
      4. a narrow phone and a long name: the PintsNow wordmark goes 22 → 18 px (body.pn-pill-tight), then 2 again.
      The name and the status are their own spans; textContent stays "Name · N ute ikväll" (zones-pw). CSS: pnds.css "lane:ui1". */
   var pillD = null;
+  /* sweepG T-20 (review13 DR-10 / DR-19: "the header stays Ludvika · – ute ikväll"): before the first count of this start the
+     pill shows the LAST known count of the same area with "· nyss" (kept 6 h on this phone), not "–". Only the town and its
+     public count are kept (no position). The first real count replaces it. */
+  var LAST_K = "olnu.zn.last", LAST_MS = 6 * 3600e3;
+  function lastSave(d) { try { if (d && d.known && d.name) localStorage.setItem(LAST_K, JSON.stringify({ nm: d.name, n: d.n | 0, some: !!d.some, at: Date.now() })); } catch (e) {} }
+  function lastOf(name) { try { var x = JSON.parse(localStorage.getItem(LAST_K) || "null"); return x && x.nm === name && Date.now() - x.at < LAST_MS && (x.n > 0 || x.some) ? x : null; } catch (e) { return null; } }
   function pillVariants(d) {
+    var last = !d.known ? lastOf(d.name) : null, st = "";
+    if (last) { d = { name: d.name, n: last.n, some: last.some, known: true }; st = '<span class="zn-stale"> · ' + ZW.nyss + "</span>"; }
+    var v = pillVariants0(d);
+    if (st) { var add = function (h) { return h.replace(/<\/span>$/, st + "</span>"); }; v.one = v.one.map(add); v.two = v.two.map(add); }
+    return v;
+  }
+  function pillVariants0(d) {
     var e = pillEsc, nm = '<span class="zn-pn">' + e(d.name) + "</span>", sep = '<i class="zn-sep"> · </i>';
     var num = !d.known ? "–" : d.n ? nf(d.n) : d.some ? ZW.nagra : null;
     var one = num == null ? [" · " + ZW.lugnt + " " + ZW.ikv, " · " + ZW.lugnt, " · " + ZW.lugnt].map(function (x) { return nm + '<span class="zn-ps">' + x + "</span>"; })
       : [" " + ZW.ute + " " + ZW.ikv, " " + ZW.ute].map(function (x) { return nm + '<span class="zn-ps"> · <b>' + num + "</b>" + x + "</span>"; });   // fixA P-23: never a bare number
+    // sweepG T-60 (review13 DR-24 / UX-15): under 380 px "Ludvika · 12" + the people icon on ONE line before the 2-line form
+    // (the words stay for screen readers and textContent in a visually hidden span: "Ludvika · 12 ute ikväll")
+    if (num != null && window.innerWidth < 380) one.push(nm + '<span class="zn-ps"> · <b>' + num + '</b><i class="zn-ppl" aria-hidden="true">' + icon("users") + '</i><span class="zn-vh"> ' + ZW.ute + " " + ZW.ikv + "</span></span>");
     var dot = d.known && (d.n || d.some) ? '<i class="zn-dot" aria-hidden="true"></i>' : "";
     var two = num == null ? [nm + '<span class="zn-ps">' + sep + ZW.lugnt + " " + ZW.ikv + "</span>"]
       : [" " + ZW.ute + " " + ZW.ikv, " " + ZW.ute].map(function (x) { return nm + '<span class="zn-ps">' + dot + sep + '<span class="zn-n">' + num + "</span>" + x + "</span>"; });
@@ -488,6 +520,7 @@
     el.classList.toggle("zn-pill", !!h);
     if (h) {
       var on = outN(); el.setAttribute("data-out", on == null ? "" : String(on));   // uxfix P1-5: the header's own number (one count source)
+      if (pillD && pillD.known) lastSave(pillD);   // sweepG T-20
       var key = h + "|" + window.innerWidth;
       if (fitFor !== key || !el.querySelector(".zn-pn") || el.innerHTML !== fitted) { fitFor = key; fitPill(el, pillD); }
     }
@@ -718,9 +751,9 @@
           if (!av.innerHTML) av.textContent = String(p.name).charAt(0).toUpperCase();
           var t = mk("span", "ds-row-t"); t.appendChild(mk("span", null, p.name)); t.appendChild(mk("small", null, p.n > 0 ? p.n + " öl ikväll" : "Ute nu"));
           row.appendChild(av); row.appendChild(t); row.appendChild(mk("span", "ds-chev"));
-          row.setAttribute("aria-label", "Visa profil: " + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
+          row.setAttribute("aria-label", tl("Visa profil: ", "Show profile: ") + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
           row.addEventListener("click", function () { try { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ pin: p.id != null ? String(p.id) : null, name: p.name, is_me: false, live: true, n: p.n }); } catch (e) {} });
-          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", "Visa på kartan: " + p.name); go.title = "Visa på kartan";
+          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", tl("Visa på kartan: ", "Show on the map: ") + p.name); go.title = tl("Visa på kartan", "Show on the map");
           go.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
           li.appendChild(row); li.appendChild(go);
           ul.appendChild(li);

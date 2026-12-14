@@ -690,20 +690,22 @@
     if (!bar) { if (tries < 24) setTimeout(function () { openBarById(id, tries + 1); }, 500); else toast(t("linkGone"), { id: "link", urgent: true, ms: 5000 }); return; }
     openBar(bar);
   }
+  /* sweepG T-62 (review13 AN-09: "the bar card waits ~1.2 s for the camera"): the card opens AT ONCE and the camera flies at the
+     same time (Apple Maps), in one motion token (--m-6, 450 ms; reduced motion = a jump). Before: flyTo 0.9 s, then moveend +
+     250 ms, then the card (fallback 2.2 s). A marker not on the map yet (off screen, in a cluster) = the same card as a free
+     pop-up at the bar. */
   function openBar(bar) {
     if (!bar || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
     if (!$("sheet").hidden) closeSheet();
-    var opened = false, id = String(bar.id);
-    var open = function () {
-      if (opened) return; opened = true;
-      var m = plainBarMarkers[id] || null;
-      if (!m) hotLayer.eachLayer(function (x) { if (x.options.olnuKey === "h" + id) m = x; });
-      if (m && m.getPopup()) { m.openPopup(); return; }
+    var id = String(bar.id), m = plainBarMarkers[id] || null;
+    if (!m) hotLayer.eachLayer(function (x) { if (x.options.olnuKey === "h" + id) m = x; });
+    var seen = m && m.getPopup() && !(clusters.hasLayer(m) && clusters.getVisibleParent(m) !== m);
+    if (seen) m.openPopup();
+    else {
       var agg = window.BARS.assign(PN.s.beers).perBar[id];
       L.popup({ offset: L.point(0, -10), className: "olnu-bar", autoPan: !sheetMode() }).setLatLng([bar.lat, bar.lng]).setContent(barPopup(bar, agg ? agg.beers : [])).openOn(map);
-    };
-    map.once("moveend", function () { setTimeout(open, 250); });
-    map.flyTo([bar.lat, bar.lng], Math.max(map.getZoom(), 17), { duration: 0.9 });
-    setTimeout(open, 2200);
+    }
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, ms = window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450;
+    map.flyTo([bar.lat, bar.lng], Math.max(map.getZoom(), 17), still ? { animate: false } : { duration: ms / 1000 });
   }
 })();

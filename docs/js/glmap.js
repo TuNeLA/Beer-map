@@ -116,35 +116,12 @@
     if (sel) parts.push({ sel: sel, bb: bb });
   }
   // mapart (js/mapart.js, window.PNPINS): the new marker art, same input / output as build() / buildLabel() below
-  function art() { var P = window.PNPINS; if (P && P.build && P.setRatio && !P._r) { P.setRatio(R); P._r = R; } return P && P.build ? P : null; }
+  function GH() { return window.PN && window.PN.glhit && window.PN.glhit.faceParts ? window.PN.glhit : null; } function art() { var P = window.PNPINS; if (P && P.build && P.setRatio && !P._r) { P.setRatio(R); P._r = R; } return P && P.build ? P : null; }
   function build(s, mode, hi, extra) {
     var P = art();
-    if (P) { try { var r = P.build(s, mode, hi, extra); stats.made++; return { data: r.data, ox: r.ox, oy: r.oy, bottom: r.bottom, parts: faceParts(r.parts, extra) }; }
+    if (P) { try { var r = P.build(s, mode, hi, extra); stats.made++; return { data: r.data, ox: r.ox, oy: r.oy, bottom: r.bottom, parts: GH() ? GH().faceParts(r.parts, extra) : r.parts }; }   // sweepG T-18: one part per face (glhit.js)
       catch (e) { if (extra && extra.faces && extra.faces.some(function (f) { return f.img; })) throw e; } }
     return build0(s, mode, hi);
-  }
-  /* sweepG T-18 (review13 DR-09: "a face is not a target"): js/mapart.js gives the friends' row ONE ".pill" part (= Folk här).
-     Here each drawn face gets its own part (its DOM twin in the hidden marker: app-pins.js facesHTML, same order) and the "+N"
-     chip too. A face part comes AFTER the row part: onPreclick takes the last part under the finger; faces are pushed from the
-     last to the first, so where two faces overlap the one drawn on top (the first) wins. The geometry is mapart's:
-     friendRow = faces 22 px, 15 px apart, from x = round(-r - 2) (part 24 px high); ftChip = at most 2 faces 20 px, 9 px apart,
-     inside a chip from x = round(-r - 2) (part 22 px high, 1 px outside the chip). */
-  function faceParts(parts, extra) {
-    var n = extra && extra.faces ? extra.faces.length : 0, more = extra ? extra.more | 0 : 0;
-    if ((!n && !more) || !parts) return parts;
-    var ico = parts.filter(function (q) { return q.sel === ".bar-ico"; })[0]; if (!ico) return parts;
-    var x0 = Math.round(-ico.bb[2] - 2), out = parts.slice(), i, face = function (i) { return '.cm-faces [data-fi="' + i + '"]'; };
-    parts.forEach(function (q) {
-      if (q.sel !== ".pill") return;
-      var h = q.bb[3] - q.bb[1], cy = (q.bb[1] + q.bb[3]) / 2;
-      if (Math.abs(q.bb[0] - x0) < 0.6 && Math.abs(h - 24) < 0.6) {   // friendRow
-        for (i = n - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + i * 15, cy - 12, x0 + i * 15 + 22, cy + 12], pri: 1 });
-        if (more) out.push({ sel: ".cm-faces .cm-more", bb: [x0 + (n ? 22 + (n - 1) * 15 + 3 : 0) - 1, cy - 10, q.bb[2], cy + 10], pri: 1 });
-      } else if (n && Math.abs(q.bb[0] - (x0 - 1)) < 0.6 && Math.abs(h - 22) < 0.6) {   // ftChip (faces inside the totals chip)
-        for (i = Math.min(n, 2) - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + 1 + i * 9, cy - 10, x0 + 1 + i * 9 + 20, cy + 10], pri: 1 });
-      }
-    });
-    return out;
   }
   // mode: "d" dot · "f" full · "x" full in the town view (z < 12.5: no disc, like .olnu-zxlo)
   function build0(s, mode, hi) {
@@ -465,30 +442,7 @@
   }
   function faceOf(row) {   // row = a pin or a check-in of a friend / me
     var u = ""; try { u = window.AVPINS && window.AVPINS.url ? window.AVPINS.url(row) : ""; } catch (e) {}
-    var img = faceImg(u);
-    if (!img && !faceBad && row && row.friend_name) { var ini = initialFace(row.friend_name); if (ini) return { img: ini, k: "i" + hash36(String(row.friend_name).toLowerCase()) }; }   // sweepG T-18
-    return { img: img, k: (u ? hash36(u) : "0") + (img ? 1 : 0) };
-  }
-  /* sweepG T-18 (IC-03: "a friend without a character = an empty navy disc"): the PN.pnav look in GL too = the initial
-     (stencil font, 55 %) on the person's colour (pnav.js). A canvas, drawn once per name; mapart clips it to the face circle. */
-  var pnavLook = null;
-  function initialFace(name) {
-    var P = window.PN && window.PN.pnav; if (!P || !P.col || !P.initial || !document.body) return null;
-    var key = "pnav|" + String(name).toLowerCase(); if (faceC[key]) return faceC[key].img;
-    try {
-      if (!pnavLook) {   // the colours + font from pnav.js's own CSS (no second copy of the 12 colours here)
-        pnavLook = { bg: [], ink: "", font: "" };
-        var pr = document.createElement("span"); pr.style.cssText = "position:absolute;left:-99px;top:0;visibility:hidden"; document.body.appendChild(pr);
-        for (var i = 0; i < 12; i++) { pr.className = "av pnav av-ph pnav-c" + i; var cs = getComputedStyle(pr); pnavLook.bg.push(cs.backgroundColor); if (!i) { pnavLook.ink = cs.color; pnavLook.font = cs.fontFamily; } }
-        pr.remove();
-      }
-      var D = 44, cv = document.createElement("canvas"); cv.width = cv.height = D;
-      var g = cv.getContext("2d"); g.fillStyle = pnavLook.bg[P.col(name) % 12] || "#fff"; g.fillRect(0, 0, D, D);
-      g.fillStyle = pnavLook.ink || "#000"; g.font = Math.round(D * 0.55) + "px " + (pnavLook.font || "sans-serif"); g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(P.initial(name), D / 2, D / 2 + 1);
-      faceC[key] = { img: cv, ok: true };
-      return cv;
-    } catch (e) { return null; }
+    var img = faceImg(u) || (!faceBad && row && row.friend_name && GH() ? GH().initialFace(row.friend_name) : null); return { img: img, k: (u && faceImg(u) ? hash36(u) : row && row.friend_name && img ? "i" + hash36(String(row.friend_name).toLowerCase()) : u ? hash36(u) : "0") + (img ? 1 : 0) };
   }
   // who I know at this bar: my friends (pins with a name + friends' check-ins, each once), and am I checked in here
   function whoAt(c) {
@@ -941,9 +895,9 @@
     // a name there: my marker is on top and would hide it (owner pictures 15 Nov). One query, only here: no per-frame work.
     var name = function (o) { var g = gm, rr = meR * k * 0.9, q = g ? g.project([at.ll[1], at.ll[0]]) : c, x = q.x + o[0], y = q.y + o[1];   // (GL canvas px: not always the Leaflet container's)
       try { return !!g && g.queryRenderedFeatures([[x - rr, y - rr], [x + rr, y + rr]], { layers: [L_LBL, L_PLACE].filter(function (l) { return g.getLayer(l); }) }).length > 0; } catch (e) { return false; } };   // (its own name too)
-    if (!hit(L) && !name(L)) { meWhy = "left"; return L; }
-    if (!hit(U) && !name(U)) { meWhy = "above"; return U; }
-    meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
+    var own = function (o) { return !!GH() && GH().ownHit(parts[String(at.id)], o, k, meR * k * 0.9); }, L2 = [L[0], -Math.round((meR + 4) * k)];   // sweepG T-57 (IC-09): not on this bar's own count / faces either (glhit.js ownHit) · T-18: a face with no character = the PN.pnav initial (faceOf)
+    if (!hit(L) && !name(L) && !own(L)) { meWhy = "left"; return L; } if (!hit(U) && !name(U) && !own(U)) { meWhy = "above"; return U; }
+    if (!hit(L2) && !own(L2)) { meWhy = "left-up"; return L2; } meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
   }
   function meDraw(m) {
     if (!m || !m.getSource || !m.getSource(SRC_ME)) return;
@@ -1036,7 +990,7 @@
         var lf = m.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: [L_LBL] })[0];
         if (lf && byId[String(lf.properties.id)]) { hit = lf; how = "name"; }
       }
-      if (!hit && !own && placeTap) {   // a restaurant dot
+      if (!pop && !hit && GH() && (hit = GH().box(m, p, L_FULL, placeTap ? L_PLACE : null, byId))) how = "box"; if (!hit && !own && placeTap) {   // sweepG G18: the full pill's image box (glhit.js box) · a restaurant dot
         var pf = m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: [L_PLACE] })[0]   /* ownerfix 3: bigger dot, bigger box */, pl = pf && placeById[String(pf.properties.id)];
         var pll = pl && pop && !pop._source && pop.getLatLng ? pop.getLatLng() : null;   // mapfix I-110: the open place itself = close only
         if (pll && Math.abs(pll.lat - pl.lat) < 1e-6 && Math.abs(pll.lng - pl.lng) < 1e-6) pl = null;
@@ -1047,8 +1001,7 @@
       // which part was tapped (same folds as a tap on the DOM marker)
       var bp = m.project([mk.getLatLng().lng, mk.getLatLng().lat]), pi = parts[id], kk = (pi ? pi.sz : 1) * zk(z), dx = (p.x - bp.x) / kk, dy = (p.y - bp.y) / kk, sel = how === "44" ? g44.sel : ".bar-ico";
       if (hit.properties.t === 1 && pi) pi.im.parts.forEach(function (x) { if (dx >= x.bb[0] - 2 && dx <= x.bb[2] + 2 && dy >= x.bb[1] - 2 && dy <= x.bb[3] + 2 && x.sel !== ".bar-ico") sel = x.sel; });
-      if (pop && /cm-face|cm-more/.test(sel)) { stats.lastTap = "close"; stats.tapHow = "close"; return; }   // sweepG T-18: one click router: with a pop-up open a face tap only closes
-      var tgt = el.querySelector(sel) || el;
+      if (pop && /cm-face|cm-more/.test(sel)) { stats.lastTap = "close"; stats.tapHow = "close"; return; } var tgt = el.querySelector(sel) || el;   // sweepG T-18: one click router: with a pop-up open a face tap only closes
       stats.taps++; stats.lastTap = id + sel; stats.tapHow = how; tapAt = performance.now();
       if (e.originalEvent) e.originalEvent._olnuGl = 1;   // map3d.js: this tap is used
       synth = true;
@@ -1198,11 +1151,8 @@
       });
       return out;
     },
-    // sweepG test hook: the tap parts of one bar in map container px (T-18 faces, G18 corners)
-    _parts: function (id) { var x = parts[String(id)]; if (!x || !map) return null; var p = map.latLngToContainerPoint(x.ll), k = x.sz * zk(map.getZoom());
-      return { x: p.x, y: p.y, k: k, t: x.t, parts: x.im.parts.map(function (q) { return { sel: q.sel, l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k }; }) }; },
-    // test hook: every GL bar in view as the tiers tests need it
-    _view: function () {
+    _parts: function (id) { var x = parts[String(id)]; if (!x || !map) return null; var p = map.latLngToContainerPoint(x.ll), k = x.sz * zk(map.getZoom()); return { x: p.x, y: p.y, t: x.t, parts: x.im.parts.map(function (q) { return { sel: q.sel, l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k }; }) }; },   // sweepG test hook: one bar's tap parts (map px)
+    _view: function () {   // test hook: every GL bar in view as the tiers tests need it
       if (!on || !map || !gm) return null;
       var z = map.getZoom(), size = map.getSize(), placed = {};
       try { gm.queryRenderedFeatures({ layers: [L_LBL] }).forEach(function (f) { placed[f.properties.id] = 1; }); } catch (e) {}

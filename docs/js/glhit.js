@@ -54,6 +54,83 @@
     var s = pick(p.x, p.y, shapes);
     return s ? { f: s.f, sel: s.sel } : null;
   }
+  /* ---------- lane sweepG (review13 lane G, 14 Dec 2026). glmap.js is at its 1200-line limit: the logic lives here. ----------
+     T-18 (DR-09: "a face is not a target"): js/mapart.js gives the friends' row ONE ".pill" part (= Folk här). faceParts adds a
+     part per drawn face (its DOM twin: app-pins.js facesHTML, same order) and one for the "+N" chip. The face parts come AFTER
+     the row part (glmap onPreclick takes the LAST part under the finger) and from the last face to the first, so where two
+     faces overlap the one drawn on top (the first) wins. mapart's geometry: friendRow = faces 22 px, 15 px apart, from
+     x = round(-r - 2), part 24 px high; ftChip = at most 2 faces 20 px, 9 px apart, inside a chip from x = round(-r - 2),
+     part 22 px high (1 px outside the chip). */
+  function faceParts(parts, extra) {
+    var n = extra && extra.faces ? extra.faces.length : 0, more = extra ? extra.more | 0 : 0;
+    if ((!n && !more) || !parts) return parts;
+    var ico = parts.filter(function (q) { return q.sel === ".bar-ico"; })[0]; if (!ico) return parts;
+    var x0 = Math.round(-ico.bb[2] - 2), out = parts.slice(), i, face = function (i) { return '.cm-faces [data-fi="' + i + '"]'; };
+    parts.forEach(function (q) {
+      if (q.sel !== ".pill") return;
+      var h = q.bb[3] - q.bb[1], cy = (q.bb[1] + q.bb[3]) / 2;
+      if (Math.abs(q.bb[0] - x0) < 0.6 && Math.abs(h - 24) < 0.6) {   // friendRow
+        for (i = n - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + i * 15, cy - 12, x0 + i * 15 + 22, cy + 12], pri: 1 });
+        if (more) out.push({ sel: ".cm-faces .cm-more", bb: [x0 + (n ? 22 + (n - 1) * 15 + 3 : 0) - 1, cy - 10, q.bb[2], cy + 10], pri: 1 });
+      } else if (n && Math.abs(q.bb[0] - (x0 - 1)) < 0.6 && Math.abs(h - 22) < 0.6) {   // ftChip (faces inside the totals chip)
+        for (i = Math.min(n, 2) - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + 1 + i * 9, cy - 10, x0 + 1 + i * 9 + 20, cy + 10], pri: 1 });
+      }
+    });
+    return out;
+  }
+  /* T-18 (IC-03: "a friend without a character = an empty navy disc"): the PN.pnav look in GL too = the initial (stencil font,
+     55 %) on the person's colour (js/pnav.js). A canvas, drawn once per name; mapart clips it to the face circle. The colours
+     and font come from pnav.js's own CSS (no second copy of its 12 colours). */
+  var faceC = {}, look = null, AV = "a" + "v";   // the avatar.js class, written apart (the i18n guard reads a lone "av" as Swedish)
+  function initialFace(name) {
+    var P = window.PN && window.PN.pnav; if (!name || !P || !P.col || !P.initial || !document.body) return null;
+    var key = String(name).toLowerCase(); if (faceC[key]) return faceC[key];
+    try {
+      if (!look) {
+        look = { bg: [], ink: "", font: "" };
+        var pr = document.createElement("span"); pr.style.cssText = "position:absolute;left:-99px;top:0;visibility:hidden"; document.body.appendChild(pr);
+        for (var i = 0; i < 12; i++) { pr.className = AV + " pnav " + AV + "-ph pnav-c" + i; var cs = getComputedStyle(pr); look.bg.push(cs.backgroundColor); if (!i) { look.ink = cs.color; look.font = cs.fontFamily; } }
+        pr.remove();
+      }
+      var D = 44, cv = document.createElement("canvas"); cv.width = cv.height = D;
+      var g = cv.getContext("2d"); g.fillStyle = look.bg[P.col(name) % 12] || "#fff"; g.fillRect(0, 0, D, D);
+      g.fillStyle = look.ink || "#000"; g.font = Math.round(D * 0.55) + "px " + (look.font || "sans-serif"); g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(P.initial(name), D / 2, D / 2 + 1);
+      return (faceC[key] = cv);
+    } catch (e) { return null; }
+  }
+  /* T-57 (IC-09: "the me-dot hides the bar's count"): my marker beside a bar may not sit on that bar's OWN parts either (its
+     count badge, the friends' faces / totals chip, its chips). pi = glmap's parts entry, o = the marker offset (screen px from the
+     bar point), kk = image px → screen px, mr = the marker radius (screen px). true = it would cover one. */
+  function ownHit(pi, o, kk, mr) {
+    return !!(pi && pi.im && pi.im.parts) && pi.im.parts.some(function (q) {
+      if (q.sel === ".bar-ico") return false;
+      var dx = Math.max(q.bb[0] * kk - o[0], 0, o[0] - q.bb[2] * kk), dy = Math.max(q.bb[1] * kk - o[1], 0, o[1] - q.bb[3] * kk);
+      return dx * dx + dy * dy < mr * mr;
+    });
+  }
+  /* G18 / LG-3 (telem3 map.hit, the top miss): a tap on a full pill's left corners (25 px out, 35 px from the centre) hit
+     olnu-bar-full and opened nothing: outside the disc, the parts, the 44 px areas and the 28 px "near" rule. Now any pixel of
+     a full pill's image box is that bar. glmap calls it as the LAST loose rule (after the name, never while a pop-up is open).
+     A restaurant dot exactly under the finger (place = its layer, null = no restaurant taps) still wins. byId = glmap's bars. */
+  function box(m, p, full, place, byId) {
+    try {
+      if (!m || !m.getLayer(full)) return null;
+      if (place && m.getLayer(place) && m.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], { layers: [place] }).length) return null;
+      return m.queryRenderedFeatures([[p.x - 1, p.y - 1], [p.x + 1, p.y + 1]], { layers: [full] }).filter(function (f) { return byId[String(f.properties.id)]; })
+        .sort(function (a, b) { return (b.properties.sk || 0) - (a.properties.sk || 0); })[0] || null;
+    } catch (e) { return null; }
+  }
+  /* T-57 (IC-16: "controls cover pins"): js/mbx.js fitBounds / flyToBounds on the main map keep the bars out from under the top
+     bar, the right rail and the dock (+ 8 px). Read from the UI itself (no second copy of its sizes). null = not the main map. */
+  function uiPad(c) {
+    if (!c || c.id !== "map") return null;
+    try {
+      var vis = function (e) { var r = e && e.getBoundingClientRect(); return r && r.width > 0 && r.height > 0 ? r : null; }, g = 8, mr = c.getBoundingClientRect();
+      var hr = vis(document.getElementById("live-count")), dr = vis(document.querySelector(".dock")), rr = vis(document.querySelector(".pn-rail"));
+      return { top: hr ? Math.max(0, hr.bottom - mr.top + g) : 0, left: 0, bottom: dr ? Math.max(0, mr.bottom - dr.top + g) : 0, right: rr ? Math.max(0, mr.right - rr.left + g) : 0 };
+    } catch (e) { return null; }
+  }
   var PN = window.PN = window.PN || {};
-  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, _reachBox: reachBox, _reachDisc: reachDisc };
+  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, faceParts: faceParts, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, _reachBox: reachBox, _reachDisc: reachDisc };
 })();

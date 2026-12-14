@@ -45,6 +45,8 @@ async function open(b, mode, o = {}) {
   await page.route(/rest\/v1\/rpc\/live_others/, (r) => J(r, []));
   await page.route(/rest\/v1\/rpc\/live_checkins/, (r) => J(r, CIS));
   await page.route(/rest\/v1\/rpc\/heat_points/, (r) => J(r, []));
+  if (o.hold) await page.route(/rest\/v1\/rpc\/zone_counts/, () => {});   // T-20: the count never comes
+  else if (o.zc) await page.route(/rest\/v1\/rpc\/zone_counts/, (r) => J(r, { v: 1, at: new Date().toISOString(), k: 2, total: 19, some: true, kommun: [{ c: "2085", n: 12 }, { c: "1482", n: 3 }], lan: [{ c: "20", n: 12, top: "2085" }, { c: "14", n: 3 }] }));
   let url = BASE;
   if (mode === "gl") {
     await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN || STUB_TOKEN }));
@@ -155,6 +157,126 @@ async function partUte(b) {
   await ctx.close();
 }
 
+/* ---------- t57: disc ring, map padding, my marker off the bar's own count / faces ---------- */
+const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+async function partT57(b) {
+  const { ctx, page, errs } = await open(b, "gl");
+  const ring = await page.evaluate(() => ["pn-ghost", "pn-evs", "btn-more", "pn-search", "pn-tilt", "btn-locate", "btn-other", "btn-attrib"].map((id) => {
+    const e = document.getElementById(id); if (!e) return { id, none: 1 };
+    const sh = getComputedStyle(e).boxShadow, m = /rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+1px/.exec(sh);
+    return { id, ring: m ? m[1].split(",").map(Number) : null }; }));
+  const MAP = [27, 33, 64];   // the dusk map (#1b2140, the stub style here)
+  const bad = ring.filter((r) => !r.none && (!r.ring || cr(MAP.map((v, i) => Math.round(v * (1 - (r.ring[3] == null ? 1 : r.ring[3])) + r.ring[i] * (r.ring[3] == null ? 1 : r.ring[3]))), MAP) < 3));
+  ok("T-57 every map disc (rail, 3D, locate, Annat, i) has a 1 px light ring with >= 3:1 against the dusk map", ring.filter((r) => !r.none).length >= 6 && bad.length === 0, { bad, ring });
+  // padding: a fit to two bars at the map's left/right edges keeps both out from under the rail, the top bar and the dock
+  const fit = await page.evaluate(() => {
+    __map.fitBounds([[60.1480, 15.1790], [60.1530, 15.1950]], { animate: false });
+    const ct = __map.getContainer().getBoundingClientRect(), p = (ll) => { const q = __map.latLngToContainerPoint(ll); return { x: q.x + ct.left, y: q.y + ct.top }; };
+    const rail = document.querySelector(".pn-rail").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect(), head = document.getElementById("live-count").getBoundingClientRect();
+    return { a: p([60.1480, 15.1790]), b: p([60.1530, 15.1950]), railL: rail.left, dockT: dock.top, headB: head.bottom };
+  });
+  const inFree = (q) => q.x < fit.railL && q.y > fit.headB && q.y < fit.dockT && q.x > 0;
+  ok("T-57 map padding: fitBounds keeps the bars left of the rail, under the top bar and above the dock", inFree(fit.a) && inFree(fit.b), fit);
+  // my marker (geolocation next to La Parma) never covers La Parma's own count / faces / chips
+  await page.evaluate((ll) => __map.setView(ll, 17, { animate: false }), [PARMA[0] - 0.0002, PARMA[1]]); await wait(page, 2500);
+  const me = await page.evaluate(() => { const m = GLBARS._me(), v = GLBARS._view() || [], x = v.find((q) => /Parma/.test(q.name || "")), pp = x ? GLBARS._parts(x.id) : null;
+    if (!m.px || !pp) return { m: !!m.px, pp: !!pp };
+    const c = m.px, r = c.r * 0.9, hits = pp.parts.filter((q) => q.sel !== ".bar-ico").filter((q) => { const dx = Math.max(q.l - c.x, 0, c.x - q.r), dy = Math.max(q.t - c.y, 0, c.y - q.b); return dx * dx + dy * dy < r * r; });
+    return { why: m.why, cov: m.cov && m.cov.id, px: c, hits: hits.map((q) => q.sel) }; });
+  ok("T-57 my marker beside La Parma covers none of its own parts (count, faces, chips)", me.px && me.hits.length === 0, me);
+  ok("T-57 no page error", errs.length === 0, errs);
+  await ctx.close();
+}
+
+/* ---------- card: T-62 the bar card at once, the camera <= 500 ms ---------- */
+async function partCard(b) {
+  const { ctx, page, errs } = await open(b, "gl", { ll: GREK, z: 15 });
+  await page.evaluate(() => { window.__sgMoves = 0; __map.on("moveend", () => { window.__sgEnd = performance.now(); }); });
+  const r = await page.evaluate((id) => new Promise((res) => {
+    const t0 = performance.now(); let tc = null; window.__sgEnd = 0;
+    PN.openBarById(id, 0);
+    (function f() { const pp = document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"); if (pp && tc == null) tc = performance.now() - t0;
+      if (performance.now() - t0 > 3000) return res({ card: tc, flyEnd: window.__sgEnd ? window.__sgEnd - t0 : null, z: __map.getZoom() });
+      requestAnimationFrame(f); })();
+  }), PIT);
+  ok("T-62 the bar card is there within 300 ms of openBar (no wait for the camera)", r.card != null && r.card <= 300, r);
+  ok("T-62 the camera flight ends within 900 ms (450 ms motion token + frame slack)", r.flyEnd != null && r.flyEnd <= 900, r);
+  ok("T-62 the camera still goes to the bar at z >= 17", r.z >= 16.99, r);
+  ok("T-62 no page error", errs.length === 0, errs);
+  await ctx.close();
+  // reduced motion: a jump (card + view at once)
+  const o2 = await open(b, "gl", { ll: GREK, z: 15, reduced: true });
+  const r2 = await o2.page.evaluate((id) => { PN.openBarById(id, 0); const c = __map.getCenter(); return { card: !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"), d: Math.abs(c.lat - 60.14997) + Math.abs(c.lng - 15.18679) }; }, PIT);
+  ok("T-62 reduced motion: card and view at once (no flight)", r2.card && r2.d < 1e-4, r2);
+  await o2.ctx.close();
+}
+
+/* ---------- head: T-20 "· nyss" before the first count, T-60 one line at 360 ---------- */
+async function partHead(b) {
+  const last = (n) => () => { try { localStorage.setItem("olnu.zn.last", JSON.stringify({ nm: "Ludvika", n: 12, some: true, at: Date.now() - 20 * 60e3 })); } catch (e) {} };
+  // the count does not come (zone_counts hangs): the last known count + "nyss", not "–"
+  let o = await open(b, "gl", { init: last(), z: 15, ll: [60.1505, 15.1872], hold: 1 });
+  let h = await o.page.evaluate(() => { const e = document.getElementById("live-count"); return { txt: e.textContent.replace(/\s+/g, " ").trim(), counts: !!ZONES._counts() }; });
+  ok("T-20 header before the first count: the last count + 'nyss' (not '–')", !h.counts ? /12/.test(h.txt) && /nyss/.test(h.txt) && !/–/.test(h.txt) : true, h);
+  ok("T-20 (the count really was not there yet in this check)", !h.counts, h);
+  await o.ctx.close();
+  // T-60: at 360 px "Ludvika · 12" + the people icon on ONE line; the words stay for screen readers
+  for (const W of [360, 390]) {
+    o = await open(b, "gl", { vp: { width: W, height: W === 360 ? 780 : 844 }, z: 15, ll: [60.1505, 15.1872], zc: 1 });
+    h = await o.page.evaluate(() => { const e = document.getElementById("live-count"), nm = e.querySelector(".zn-pn"), r = e.getBoundingClientRect();
+      return { txt: e.textContent.replace(/\s+/g, " ").trim(), aria: e.getAttribute("aria-label"), two: e.classList.contains("zn-2l"), icon: !!e.querySelector(".zn-ppl svg"), h: Math.round(r.height), cut: nm ? nm.scrollWidth > nm.clientWidth + 1 : null, vis: (e.innerText || "").replace(/\s+/g, " ").trim() }; });
+    if (W === 360) ok("T-60 360 px: the header is ONE line 'Ludvika · N' + the people icon (no wrap), the name whole, 'ute' for screen readers", !h.two && h.icon && /Ludvika/.test(h.txt) && /\d/.test(h.vis) && !h.cut && /\bute\b/.test(h.aria || ""), h);
+    else ok("T-60 390 px: unchanged (the word 'ute' shows, no icon)", !h.icon && /\bute\b/.test(h.vis), h);
+    await shot(o.page, (WK ? "wk-" : "") + "head-" + W);
+    await o.ctx.close();
+  }
+}
+
+/* ---------- miss: G18 / LG-3 the full pill's image-box corners ---------- */
+async function partMiss(b) {
+  const { ctx, page, errs } = await open(b, "gl");
+  const o = await mapOrigin(page);
+  const cand = await page.evaluate(() => { const rs = GLBARS.rects() || [], v = GLBARS._view() || [];
+    return v.filter((x) => x.full).map((x) => { const im = rs.find((r) => String(r.id) === String(x.id) && !r.lbl); const pp = GLBARS._parts(x.id); return { id: x.id, name: x.name, x: x.x, y: x.y, im, parts: pp ? pp.parts : [] }; }); });
+  // a point in the image box, outside every part (± 2 px), > 28 px from the centre: the top-left or bottom-left corner
+  let tgt = null;
+  for (const c of cand) { if (!c.im) continue;
+    for (const [dx, dy] of [[-25, -25], [-25, 25], [25, -25]]) {
+      const x = c.x + dx, y = c.y + dy, inIm = x > c.im.l + 1 && x < c.im.r - 1 && y > c.im.t + 1 && y < c.im.b - 1;
+      const onPart = c.parts.some((q) => x >= q.l - 3 && x <= q.r + 3 && y >= q.t - 3 && y <= q.b + 3);
+      const nearOther = cand.some((d) => d.id !== c.id && Math.hypot(d.x - x, d.y - y) < 50);
+      if (inIm && !onPart && !nearOther) { tgt = { id: c.id, name: c.name, x, y, dx, dy }; break; } }
+    if (tgt) break; }
+  ok("G18 setup: a corner point in a full pill's image box, off its parts", !!tgt, cand.map((c) => ({ id: c.id, im: c.im, n: c.parts.length })));
+  if (tgt) {
+    await page.mouse.click(o.x + tgt.x, o.y + tgt.y); await wait(page, 1800);
+    const st = await page.evaluate(() => ({ how: GLBARS.stats.tapHow, last: GLBARS.stats.lastTap, pop: !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs") }));
+    ok("G18 a tap on the corner of a full pill's image box (" + tgt.dx + "," + tgt.dy + ") opens that bar", st.pop && String(st.last).indexOf(String(tgt.id)) === 0, { st, tgt });
+  }
+  ok("G18 no page error", errs.length === 0, errs);
+  await ctx.close();
+}
+
+/* ---------- relbl: the kommun labels are placed again when a UI box over the map goes away ---------- */
+async function partRelbl(b) {
+  const { ctx, page, errs } = await open(b, "gl", { z: 7.2, ll: [58.25, 12.3], zc: 1 });
+  await wait(page, 2500);
+  const hidN = () => page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); let n = 0, all = 0;
+    ["olnu-zk-pt", "olnu-zl-pt"].forEach((id) => { const s = g.getSource(id), d = s && s._data; ((d && d.features) || []).forEach((f) => { all++; if (f.properties && f.properties.hid) n++; }); }); return { n, all }; });
+  const h0 = await hidN();
+  // a UI box over the whole map (a big caption) → every label in view is hidden; then the box goes away
+  await page.evaluate(() => { window.__sgSafe = TIERS.safeRects; TIERS.safeRects = (m) => { const s = m.getSize(); return [{ l: -500, t: -500, r: s.x + 500, b: s.y + 500 }]; }; ZONES._place(); });
+  const h1 = await hidN();
+  await page.evaluate(() => { TIERS.safeRects = window.__sgSafe; });
+  await wait(page, 1800);
+  const h2 = await hidN();
+  ok("relbl setup: labels in view and a full-screen UI box hides them", h0.all > 0 && h1.n > h0.n, { h0, h1 });
+  ok("relbl the UI box gone: the labels are placed again within 1.8 s (no wait for the next poll)", h2.n <= h0.n, { h0, h1, h2, st: await page.evaluate(() => ZONES.stats.uiReplace || 0) });
+  ok("relbl no page error", errs.length === 0, errs);
+  await ctx.close();
+}
+
 /* ---------- shots: the same state before and after (the picture set for T-57 and T-60) ---------- */
 async function partShots(b) {
   for (const vp of [{ width: 390, height: 844 }, { width: 428, height: 926 }, { width: 360, height: 780 }]) {
@@ -167,7 +289,7 @@ async function partShots(b) {
 (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : launchOpts());
   const run = async (n, fn) => { if (!PARTS.includes(n)) return; try { await fn(b); } catch (e) { ok(n + " ran", false, String(e && e.stack).slice(0, 400)); } };
-  const all = { faces: partFaces, ute: partUte, shots: partShots };
+  const all = { faces: partFaces, ute: partUte, t57: partT57, card: partCard, head: partHead, miss: partMiss, relbl: partRelbl, shots: partShots };
   for (const n of PARTS) if (all[n]) await run(n, all[n]);
   await b.close();
   console.log("\nsweepG-pw: " + pass + " pass, " + fail + " fail");

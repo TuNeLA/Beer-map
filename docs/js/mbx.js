@@ -433,9 +433,9 @@
       if (this._gl) { this._gl.flyTo({ center: [ll.lng, ll.lat], zoom: Math.max(0, zoom - 1), duration: (o.duration != null ? o.duration : 1) * 1000, essential: true }); return this; }
       return this.setView(ll, zoom);
     },
-    _pad: function (o) {
-      o = o || {}; var p = point(o.padding || [0, 0]), tl = point(o.paddingTopLeft || p), br = point(o.paddingBottomRight || p);
-      return { top: tl.y, left: tl.x, bottom: br.y, right: br.x };
+    _pad: function (o) {   // sweepG T-57 (IC-16): the main map keeps the bars out from under the top bar, rail and dock (glhit.js uiPad)
+      o = o || {}; var p = point(o.padding || [0, 0]), tl = point(o.paddingTopLeft || p), br = point(o.paddingBottomRight || p), u = !o.noUi && W.PN && W.PN.glhit && W.PN.glhit.uiPad ? W.PN.glhit.uiPad(this._container) : null;
+      return u ? { top: Math.max(tl.y, u.top), left: Math.max(tl.x, u.left), bottom: Math.max(br.y, u.bottom), right: Math.max(br.x, u.right) } : { top: tl.y, left: tl.x, bottom: br.y, right: br.x };
     },
     getBoundsZoom: function (b, inside, padding) {
       b = latLngBounds(b); padding = point(padding || [0, 0]);
