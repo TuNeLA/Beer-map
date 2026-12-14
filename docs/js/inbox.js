@@ -210,6 +210,7 @@
       ico = "user-plus"; acc = "live"; title = L(name + " vill bli din vän", name + " wants to be your friend");
       sub = x.home_town && window.HOMETOWN && window.HOMETOWN.label ? window.HOMETOWN.label(x.home_town) : L("Vänförfrågan", "Friend request");
       acts = [act(L("Ja", "Yes"), "yes", function (b) { friend(x, true, b); }), act("", "x", function (b) { friend(x, false, b); }, L("Nej tack", "No thanks"))];
+      tap = function () { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ fid: x.id, name: name }); };   // lane profile: who is it?
     } else if (x.type === "inv") {
       ico = "mail"; acc = "event"; title = cleanT(x.title, x.place) || L("Inbjudan", "Invite");
       sub = (x.from ? L("Från ", "From ") + x.from + " · " : "") + when(x.starts_at) + (x.place ? " · " + x.place : "");

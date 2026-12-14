@@ -961,7 +961,7 @@
             return p;
           };
           var hasActs = !m.is_me && !!m.k && (m.can_remove || all.some(function (x) { return x.is_me && (x.is_owner || x.is_chief); }) || !!window.NEAR);
-          var tap = function () {
+          var tap = function () {   /* lane profile (owner 13 Dec): a member = the profile; group admin (CHIEF) sits on that page */ if (window.PROFCARD && window.PROFCARD.open && m.name && window.PROFCARD.open({ g: g, name: m.name, k: m.k || null, is_me: !!m.is_me, admin: !m.is_me && window.CHIEF && window.CHIEF.memberPanel ? function () { return window.CHIEF.memberPanel(g, m, all, function () { showStatus(g); }, null); } : null })) return;
             if (openPanel && openPanel.row === row) { openPanel.el.remove(); openPanel = null; return; }
             if (openPanel) { openPanel.el.remove(); openPanel = null; }
             var p = hasActs ? panelFor() : null;
@@ -970,7 +970,7 @@
           };
           if (openU || hasActs) {
             row.classList.add("st-tap"); row.setAttribute("role", "button"); row.setAttribute("tabindex", "0");
-            row.setAttribute("aria-label", (m.name || t("someone")) + " — " + (hasActs ? (I.lang === "en" ? "actions" : "åtgärder") : t("uniform")));
+            row.setAttribute("aria-label", (m.name || t("someone")) + " — " + (window.PROFCARD && m.name ? (I.lang === "en" ? "profile" : "profil") : hasActs ? (I.lang === "en" ? "actions" : "åtgärder") : t("uniform")));
             row.addEventListener("click", tap);
             row.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } });
           }

@@ -346,6 +346,7 @@
             fb.setAttribute("aria-label", L("Hitta ", "Find ") + (p.name || "")); li.appendChild(fb);
           }
         }
+        if (p.key) li.setAttribute("data-pkey", p.key);   // lane profile: near.js profTap opens the profile with this key
         var main = li.querySelector(".nr-fmain"), gl = groupsLine(p);
         // friends2 I-90: town + status + groups = ONE info text (max 2 lines, normal word wrap) under the name
         var sub0 = main && main.querySelector(":scope > small:not(.inv-fg)");

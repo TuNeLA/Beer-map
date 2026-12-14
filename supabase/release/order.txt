@@ -101,6 +101,7 @@ release 0534   # texts (B3/B8): a NEW auth.users row starts as "Bara vänner" (t
 release 0535   # dbhealth (C7): 4 FK indexes + a primary key (row_id) on join_fails / olnu_event_fix_log / owner_key_fails / oi_hits; no function, no row changes
 release 0537   # swhguard (drift audit 24 Nov R1): ONE olnu_swh_guard = 0291 (new id hides old game-id twin + log) + 0293 (tv / tickster copies); live has 0291, staging 0293
 release 0538   # fixB (P-17 + P-01): soft_log + post_soft / my_soft_tonight (water, soda: never a drink); driver_set refuses ON after a drink tonight (drinking); additive
+release 0539   # lane profile (owner 13 Dec): person_profile (read only) = ONE person page, privacy by level (me / blocked / known / stranger); additive
 release 0540   # telem3 (logs2 item 2): pn_funnel_daily (day, step, n) + 11 counter triggers (auth.users, user_seen, user_safety, user_names, drink_log, group_members, share_cards, push_subscriptions) + owner_funnel; additive, no ids
 release 0541   # nights2 (logs2 item 4): push_kind_take (max 1 "ute" push per night) + push_digest_take (digest weekly) for notify-group; my_ntf_feed / ntf_feed_seen 7 days, 20 rows; additive
 release 0545   # sweepF (review13 T-41): my_soft_tonight + lask_drv = my LÄSK! taps as a driver tonight (ride_lask); same signature + grants; additive
