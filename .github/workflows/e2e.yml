@@ -99,11 +99,12 @@ jobs:
       # 44490453143). The image has the browsers and their libraries built in: no apt. Remove when: never (cheaper and steadier).
       - name: Pull the Playwright image (all shards with PW_IN_IMAGE=1, else the WebKit shards)
         if: ${{ env.PW_IN_IMAGE == '1' || contains(matrix.browsers, 'webkit') }}
-        timeout-minutes: 8
+        timeout-minutes: 16
         run: |
           PWV=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
           echo "PW_IMAGE=mcr.microsoft.com/playwright:v$PWV-noble" >> "$GITHUB_ENV"
-          timeout 420 docker pull "mcr.microsoft.com/playwright:v$PWV-noble"
+          # G23 (14 Dec): the pull timed out 3 times in one day after "Pull complete" (slow extract). One retry, then fail.
+          for i in 1 2; do timeout 420 docker pull "mcr.microsoft.com/playwright:v$PWV-noble" && exit 0; echo "docker pull try $i failed"; done; exit 1
       - name: Build the site that goes live (shards with site=bundled; scripts/build-site.mjs = the deploy's own build)
         if: matrix.site == 'bundled'
         run: node scripts/build-site.mjs --out "$RUNNER_TEMP/site" --bundle on --sha "$GITHUB_SHA"
