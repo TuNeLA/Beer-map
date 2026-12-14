@@ -137,6 +137,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     // ---------- group page: G4 colour, Gängkamp, R1-23, R1-24 ----------
     await page.evaluate(() => { window.AFTER2 = window.AFTER2 || {}; window.AFTER2.__gc0 = window.AFTER2.groupCard; window.AFTER2.groupCard = function (g) { window.__a2g = g; const b = document.createElement("button"); b.type = "button"; b.className = "a2-gcard"; b.textContent = "Kvällsrapporten · fre 7 nov"; return b; }; });
     await page.evaluate(() => { window.__gk = []; if (window.GAMES) { const f = window.GAMES.openGangkamp; window.GAMES.openGangkamp = function (g) { window.__gk.push(g); }; window.GAMES.__gk0 = f; } });
+    await page.evaluate(() => localStorage.setItem("olnu.gpShow", "gp_moments"));   // sweepE T-36 (O-9): Moments hides by flag; the flag shows it again (checked here)
     await page.evaluate(() => { const c = [...document.querySelectorAll(".gcard")].find((x) => /Ludvika Lager/.test(x.textContent)); if (c) c.click(); });
     await page.waitForSelector(".gpg", { timeout: 15000 }).catch(() => {}); await wait(page, 2200);
     const pg = await page.evaluate(() => { const g = document.querySelector(".gpg"); const m = g && g.querySelector(":scope > .gmain"); return { cls: g && g.className, bg: m ? getComputedStyle(m).backgroundImage : "" }; });

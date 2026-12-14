@@ -444,10 +444,13 @@
     if (!ikvBox || !document.body.contains(ikvBox)) { ikvBox = null; return; }
     var d = ikv.d || { mine: null, people: [], counts: {} }, mine = d.mine;
     ikvBox.innerHTML = "";
-    // sweepE T-35 (review 13 Dec, owner O-7): this sheet = WHO is out (Gänget). My own answer + Jag kör live in ONE place, the
-    // Min kväll chip (pnikv.js); Kalla in lives on the group page. Here only one row to my answer.
+    // sweepE T-35: this sheet = WHO is out. My answer + Jag kör = Min kväll (pnikv.js); Kalla in = group page. No answer yet: the 3 choices (gw "answer to see").
     var mk = W("PNIKV"), st = { ute: I18N.L("Ute", "Out"), kanske: I18N.L("Kanske", "Maybe"), hemma: I18N.L("Hemma", "Home") };
-    if (mk && mk.open) ikvBox.appendChild(h("div", { class: "ds-list pn-list pn-ikv-mine" }, [rowBtn(mine === "hemma" ? "house" : "check-circle", I18N.L("Mitt svar: ", "My answer: ") + (st[mine] || I18N.L("inget än", "none yet")),
+    if (!mine) { var seg = h("div", { class: "pn-ikv-seg", role: "radiogroup", "aria-label": I18N.L("Mitt svar ikväll", "My answer tonight") });
+      IKV.forEach(function (x) { seg.appendChild(h("button", { type: "button", role: "radio", class: "pn-ikv-b pn-" + x[0], "aria-checked": "false", onclick: function () { setIkv(x[0]); } }, [
+        h("span", { class: "pn-ikv-e", "aria-hidden": "true", text: x[1] }), h("b", { text: x[2] }), h("small", { text: x[3] })])); });
+      ikvBox.appendChild(seg); }
+    else if (mk && mk.open) ikvBox.appendChild(h("div", { class: "ds-list pn-list pn-ikv-mine" }, [rowBtn(mine === "hemma" ? "house" : "check-circle", I18N.L("Mitt svar: ", "My answer: ") + (st[mine] || I18N.L("inget än", "none yet")),
       I18N.L("Ändra i Min kväll", "Change it in My night"), function () { A.closeSheet(); setTimeout(function () { mk.open(); }, 80); }, "pn-ikv-tomk")]));
     var gw = W("GW");   // gw: answer to see (BeReal): the names come only after your own answer
     if (gw && gw.ikvLocked && gw.ikvLocked(d)) {
@@ -710,8 +713,7 @@
     try { var gwr = W("GW") && W("GW").placesRow ? W("GW").placesRow(rowBtn) : null; if (gwr) l1.appendChild(gwr); } catch (e) {}   // gw: Mina ställen
     var nl = W("NIGHTLOG"), af = W("AFTER");
     if ((nl && nl.open) || (af && af.openWrapped)) l1.appendChild(rowBtn("clock", I18N.L("Mina kvällar", "My nights"), I18N.L("Din kväll, dagen efter, Wrapped", "Your night, the day after, Wrapped"), function () { if (nl && nl.open) nl.open(); else af.openWrapped("year", 0); }));
-    // sweepE T-31 (review 13 Dec, owner O-7): Profil = only me. Vänner lives in Gänget › Vänner; Önska + the bug tool live in
-    // Inställningar › Hjälp oss (ONE bug tool: Något knas?); account things in Inställningar › Konto. Meriter = my rank (T-37).
+    // sweepE T-31: Profil = only me (Vänner = Gänget; Önska + Något knas? = Inställningar › Hjälp oss; Konto = Inställningar). Meriter = my rank (T-37).
     var MER = W("MERITER");
     if (MER && MER.openMine) l1.appendChild(rowBtn("trophy", I18N.L("Meriter", "Merits"), I18N.L("Din rang i stan och i gänget", "Your rank in town and in the crew"), function () { MER.openMine(); }, "pn-meriter-row"));
     mitt.appendChild(l1);
@@ -729,8 +731,7 @@
     body.insertBefore(box, after);
     body.insertBefore(wrap, box.nextSibling);
     body.classList.add("pn-pfmode");
-    // sweepE T-31: the fold holds ONLY Namn & hemstad. The other module blocks there (Vänner & Hitta, statistik, konto, Swish …)
-    // are copies of Gänget / Inställningar: hidden (inline !important: the ds section rules are !important too)
+    // sweepE T-31: the fold holds ONLY Namn & hemstad; the other blocks there copy Gänget / Inställningar: hidden (inline !important)
     [].forEach.call(body.querySelectorAll(":scope > section.ds-section"), function (sec) { if (!sec.querySelector("#set-name, .ht-row, .ht-cur, .ht-set")) sec.style.setProperty("display", "none", "important"); });
     setOpen(false);   // I-48: closed every time the profile opens (no remembered state)
     hideLang(body);

@@ -144,7 +144,7 @@ function rowGeo(page, key, re) {
           ["notis", /^Röst som säger skål$/, /^Ljud när du tar en öl$/],
           ["notis", /^Vibration$/, /^Ljud när du tar en öl$/],
           ["notis", /^Notiser om vänner och kaos$/, /^Ljud när du tar en öl$/],
-          ["karta", /^Systembolaget på kartan$/, /^Visa restauranger$/],
+          // sweepE T-30: "Systembolaget på kartan" / "Visa restauranger" left Inställningar (map layers = Lager, one row builder with PNI icons)
           ["hjalp", /^Önska en feature$/, /^Något knas\?$/],
         ];
         let open = "";

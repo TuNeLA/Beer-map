@@ -84,7 +84,7 @@
     var list = el("div", "ds-list pn-list pn-ikm-list");
     if (W("SKJUTS") && W("SKJUTS").setDriver) {
       var sw = '<span class="switch" aria-hidden="true" aria-checked="' + drv + '"></span>';
-      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), drv ? L("Gänget ser att du kör", "The crew sees that you drive") : L("Visa gänget att du kör", "Show the crew that you drive"), function (e) {
+      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), (drv ? L("Gänget ser att du kör", "The crew sees that you drive") : L("Visa gänget att du kör", "Show the crew that you drive")) + L(". Räknas aldrig som dryck.", ". Never counts as a drink."), function (e) {
         e.stopPropagation(); var on = !driving(); dr.disabled = true; try { W("SKJUTS").setDriver(on, dr); } catch (x) {}
         setTimeout(function () { dr.disabled = false; sig = ""; paint(); fill(); }, 900);
       }, sw, "pn-ikm-sw");

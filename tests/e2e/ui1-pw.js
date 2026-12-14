@@ -186,7 +186,7 @@ function noJump(fr, w0, h0, moveMax) {
       const { ctx, page } = await setup(browser, w);
       const measure = (name) => page.evaluate((name) => {
         const head = document.querySelector("#sheet .sheet-head"), body = document.getElementById("sheet-body");
-        const t = body.querySelector(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg");
+        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
         if (!head || !t) return { name, none: true };
         const hb = head.getBoundingClientRect().bottom, line = parseFloat(getComputedStyle(head).borderBottomWidth);
         const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
