@@ -90,10 +90,12 @@ function stillReport() {
     await page.evaluate(() => { try { window.FX.levelPop({ emoji: "x", intensity: 3 }); } catch (e) {} }); await wait(page, 300);
     const raw = await page.evaluate(cssomRaw);
     ok(!raw.length, "B live CSSOM: no raw duration under 1 s and no raw easing (CSS files + CSS that JS injected): " + raw.length, raw.slice(0, 12));
-    // the sheet still slides with the spring token (motion19a: Web Animation, tokens read at run time)
+    // the sheet slides with the tokens (motion19a: Web Animation, tokens read at run time). sweepA (review13 AN-07, 14 Dec): from the
+    // screen edge in --m-6 with --e-in (no overshoot; the --e-spring dip at the end was part of the owner's flicker report)
     const sh = await page.evaluate(async () => { document.getElementById("btn-more").click(); await new Promise((r) => setTimeout(r, 60));
-      const a = document.getElementById("sheet").getAnimations().find((x) => !x.animationName); const t = a && a.effect.getTiming(); return t ? { d: t.duration, e: t.easing.slice(0, 10) } : null; });
-    ok(sh && sh.d === 300 && /^linear\(|^cubic/.test(sh.e), "A the sheet opens in --m-5 with --e-spring", sh);
+      const a = document.getElementById("sheet").getAnimations().find((x) => !x.animationName); const t = a && a.effect.getTiming(); return t ? { d: t.duration, e: t.easing } : null; });
+    const eIn = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--e-in").trim().replace(/\s+/g, ""));
+    ok(sh && sh.d === 450 && sh.e.replace(/\s+/g, "").replace(/0\./g, ".") === eIn.replace(/0\./g, "."), "A the sheet opens in --m-6 with --e-in (sweepA AN-07)", { sh, eIn });
     await ctx.close();
   }
   // ---------- C: reduced motion = still ----------
