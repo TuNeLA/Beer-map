@@ -81,6 +81,7 @@ async function run(eng) {
       Q.offer({ key: "safe", prio: "safety", show: mk("safe") }); const safeAt = shown.slice();
       await sleep(900);   // the safety item is gone before the next round (the reset forgets it)
       Q._reset(); Q._idle(60000);
+      Q.offer({ key: "blk", prio: "mine", show: mk("blk") });   // takes the free slot at once; the next three wait behind it
       Q.offer({ key: "tip1", prio: "tip", show: mk("tip1") }); Q.offer({ key: "soc", prio: "social", cap: false, show: mk("soc") }); Q.offer({ key: "mine", prio: "mine", show: mk("mine") });
       let both = 0; for (let i = 0; i < 80 && shown.indexOf("tip1") < 0; i++) { await sleep(100); Q._idle(60000); if (document.querySelectorAll(".pq-t").length > 1) both++; }
       const tip2 = Q.offer({ key: "tip2", prio: "tip", show: mk("tip2") });
@@ -88,7 +89,7 @@ async function run(eng) {
       return { quiet, safeAt, order: shown.slice(), both, tip2 };
     });
     ok(eng, "popq: nothing but safety in the first 10 s", m.quiet.length === 0 && m.safeAt.indexOf("safe") >= 0, m);
-    ok(eng, "popq: priority mine > social > tip, one at a time", m.order.join(",") === "safe,mine,soc,tip1" && m.both === 0, m);
+    ok(eng, "popq: priority mine > social > tip, one at a time", m.order.join(",") === "safe,blk,mine,soc,tip1" && m.both === 0, m);
     ok(eng, "popq: max 1 tip per session (a 2nd tip is dropped)", m.tip2 === false && m.order.indexOf("tip2") < 0, m);
     await ctx.close();
 

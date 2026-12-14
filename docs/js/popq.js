@@ -118,6 +118,8 @@
     if (x.p >= PRIO.safety) { run(x); return true; }
     if (x.p === PRIO.tip && tipsUsed() >= TIP_MAX) { log.push({ t: now() - t0, key: x.key, prio: x.p, what: "dropped (1 tip per session)" }); return false; }
     q = q.filter(function (y) { return y.key !== x.key; });
+    // free slot and nothing higher waiting: show it now (no 0–500 ms wait for the pump)
+    if (!q.some(function (y) { return y.p >= x.p; }) && allowed(x)) { run(x); return true; }
     q.push(x);
     if (q.length > 12) { q.sort(function (a, b) { return b.p - a.p || a.at - b.at; }); q.length = 12; }
     wake();
