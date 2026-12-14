@@ -2157,3 +2157,17 @@ button.pn-fh-more{cursor:pointer}
 .crowd-list .cr-g{display:block;font-size:var(--fs-12);line-height:16px;color:var(--ds-text-2)}
 .crowd-list .cr-g .pn-fh-g{display:inline;text-align:left}
 /* folkhar END */
+/* sweepA AN-01 / AN-11 START — Profil | Inställningar = panes of one sheet (js/app-settings.js paneSwap). The new pane replaces
+   the old one in one step: no fade-through on it (a 90 ms blank under the tab bar). The marker is the bar's own (.sa-mark,
+   set in the same task as the pane swap); the SEG marker of pnds.js came one task later (the old tab looked selected again). */
+#sheet-body>.pf-tabs~.pn-ft{animation:none !important}
+#sheet #sheet-body>.pf-tabs>.pn-seg-mark{display:none !important}
+.pf-tabs>.sa-mark{position:absolute;z-index:0;border-radius:var(--r-sm);background:var(--ds-raised);box-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none;
+  transform-origin:0 0;transition:transform var(--m-4) var(--e-std)}
+#sheet #sheet-body>.pf-tabs.sa-seg>button{position:relative;z-index:1}
+/* the marker goes at the end: the selected tab's own fill must be there in that frame (the press transition faded it in from
+   transparent: a one-frame blink of the selection) */
+#sheet #sheet-body>.pf-tabs>button{transition-property:transform,opacity !important}
+#sheet #sheet-body>.pf-tabs.sa-seg>button[aria-selected="true"]{background:transparent !important;box-shadow:none !important}
+@media (prefers-reduced-motion: reduce){.pf-tabs>.sa-mark{display:none}}
+/* sweepA AN-01 / AN-11 END */

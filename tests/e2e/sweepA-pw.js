@@ -49,6 +49,14 @@ const INIT = () => {
       f.barOp = bar ? +eff(bar).toFixed(2) : -1; f.sec = b.querySelectorAll(":scope > section.ds-section").length;
       const sel = b.querySelector('.pf-tabs [aria-selected="true"]'); f.sel = sel ? sel.getAttribute("data-pf") : "";
       f.pane = b.querySelector(".set-hub") ? "s" : b.querySelector(".pf-hero, #set-name") ? "p" : "";
+      const av = b.querySelector(".pf-hero .pf-av"), hero = b.querySelector(".pf-hero");
+      f.av = av ? (av.__saId || (av.__saId = Math.random().toString(36).slice(2, 7))) : ""; f.heroH = hero ? Math.round(hero.getBoundingClientRect().height) : 0;
+      f.cta = !!b.querySelector(".pf-hero > .avw-cta");
+      if (bar) {   // where the selection LOOKS to be: a visible marker, else the tab with a filled background (x centre)
+        const mk = [...bar.querySelectorAll(".sa-mark, .pn-seg-mark")].find((m) => getComputedStyle(m).display !== "none" && m.getBoundingClientRect().width);
+        const fill = [...bar.querySelectorAll("button")].find((x) => { const c = getComputedStyle(x).backgroundColor; return c && c !== "transparent" && !/rgba\(0, 0, 0, 0\)/.test(c); });
+        const r = (mk || fill || bar).getBoundingClientRect(); f.vx = Math.round(r.left + r.width / 2);
+      }
     }
     W.__sa.f.push(f); requestAnimationFrame(s);
   }
@@ -165,6 +173,76 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
         }
       }
       ok("DR-01 / AN-02 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    if (part("AN-04")) { // ---- AN-04 no regroup after the first frame; the profile hero keeps its avatar + card nodes ----
+      const { ctx, page, errs } = await open(browser);
+      for (const k of [1, 2]) {
+        const r = await rec(page, () => tap(page, "#btn-settings"), 1500);
+        const vis = r.f.filter((x) => x.bo >= 0.99 && !x.hold && x.vis);
+        const secs = [...new Set(vis.map((x) => x.sec))], avs = [...new Set(vis.map((x) => x.av).filter(Boolean))], hh = [...new Set(vis.map((x) => x.heroH))];
+        ok(`AN-04 Profil open #${k}: the rows are grouped in the first visible frame (no regroup after)`, vis.length > 2 && secs.length === 1 && secs[0] > 0, { secs, n: vis.map((x) => x.n).join(",") });
+        ok(`AN-04 Profil open #${k}: the hero keeps one avatar node and one height while in view`, avs.length === 1 && hh.length === 1, { avs, hh });
+        await closeSheet(page);
+      }
+      await tap(page, "#btn-settings"); await wait(page, 1200);
+      const r2 = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^Inställningar$"), 1200);
+      const v2 = r2.f.filter((x) => x.pane === "s"), s2 = [...new Set(v2.map((x) => x.sec))];
+      ok("AN-04 Inställningar: grouped in its first frame (no regroup after)", v2.length > 2 && s2.length === 1, { s2 });
+      ok("AN-04 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    if (part("AN-05")) { // ---- AN-05 a toast that a newer toast replaced never comes back ----
+      const { ctx, page, errs } = await open(browser);
+      const seen = await page.evaluate(() => new Promise((res) => {
+        const log = [], box = document.getElementById("toasts");
+        const mo = new MutationObserver(() => { [...box.children].forEach((x) => { const t = x.textContent; if (log[log.length - 1] !== t) log.push(t); }); });
+        mo.observe(box, { childList: true, subtree: true });
+        document.dispatchEvent(new Event("pointerdown"));   // a tap: the next toast is its answer (rank 1)
+        window.PN.toast("sweepA svar A");
+        setTimeout(() => window.PN.toast("sweepA larm B", { urgent: true, ms: 900 }), 1500);
+        setTimeout(() => { mo.disconnect(); res({ log, now: [...box.children].map((x) => x.textContent) }); }, 6500);
+      }));
+      const iB = seen.log.indexOf("sweepA larm B"), back = iB >= 0 && seen.log.slice(iB + 1).some((t) => /svar A/.test(t));
+      ok("AN-05 toast A (answer), then urgent B: B shows, A does not come back after B", seen.log[0] === "sweepA svar A" && iB > 0 && !back, seen);
+      const err = await page.evaluate(() => new Promise((res) => {
+        const log = [], box = document.getElementById("toasts");
+        const mo = new MutationObserver(() => { [...box.children].forEach((x) => { const t = x.firstChild && x.firstChild.textContent; if (t && log[log.length - 1] !== t) log.push(t); }); });
+        mo.observe(box, { childList: true, subtree: true });
+        window.PN.toast("sweepA fel E", { err: true, ms: 1500 });
+        setTimeout(() => window.PN.toast("sweepA fel F", { err: true, ms: 900 }), 300);
+        setTimeout(() => { mo.disconnect(); res(log); }, 4000);
+      }));
+      ok("AN-05 an error (rank 3) that a newer error replaced may still wait and come back", err.indexOf("sweepA fel F") > 0 && err.lastIndexOf("sweepA fel E") > err.indexOf("sweepA fel F"), err);
+      ok("AN-05 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+    if (part("AN-01") || part("AN-11")) { // ---- AN-01 Profil | Inställningar = panes of one sheet; AN-11 marker in the same frame ----
+      const { ctx, page, errs } = await open(browser);
+      await tap(page, "#btn-settings"); await wait(page, 1500);
+      for (const [to, lab] of [["s", "Inställningar"], ["p", "Profil"], ["s", "Inställningar"]]) {
+        const before = await page.evaluate(() => { const b = document.querySelector("#sheet-body > .pf-tabs"); if (b && !b.__saId) b.__saId = Math.random().toString(36).slice(2, 7); return b ? b.__saId : ""; });
+        const r = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^" + lab + "$"), 900);
+        const bad = r.f.find((x) => x.bar !== before || x.barOp < 0.99 || x.bo < 0.99 || x.hold || x.n < 2);
+        const end = r.f[r.f.length - 1] || {};
+        if (part("AN-01")) {
+          ok(`AN-01 tab → ${lab}: the body and the tab bar never blank (same bar element, opacity 1, no hold)`, r.f.length > 3 && !bad, { bad, before });
+          ok(`AN-01 tab → ${lab}: the ${lab} pane is in, its tab selected, title in place`, end.pane === to && end.sel === to && end.title === lab, end);
+          const sw = r.f.findIndex((x) => x.pane === to), one = sw >= 0 && r.f.slice(sw).every((x) => x.pane === to);
+          ok(`AN-01 tab → ${lab}: one swap (old pane → new pane, no step between)`, one && sw >= 0 && r.f.slice(0, sw).every((x) => x.pane && x.pane !== to), r.f.map((x) => x.pane).join(""));
+        }
+        if (part("AN-11") && !WK) {   // headless WebKit paints too few frames for a motion check; the order check below runs there too
+          const vx = r.f.filter((x) => x.vx !== undefined).map((x) => x.vx), dir = Math.sign(vx[vx.length - 1] - vx[0]);
+          let backw = null; for (let i = 1; i < vx.length; i++) if (Math.sign(vx[i] - vx[i - 1]) === -dir && Math.abs(vx[i] - vx[i - 1]) > 4) { backw = { i, from: vx[i - 1], to: vx[i] }; break; }
+          ok(`AN-11 tab → ${lab}: the selection moves one way only, from the old tab to the new one (no jump back to the old tab)`, vx.length > 3 && dir !== 0 && !backw, { backw, vx: vx.slice(0, 24) });
+        }
+        if (part("AN-11")) {
+          const sw = r.f.findIndex((x) => x.pane === to);
+          ok(`AN-11 tab → ${lab}: the tab state (aria-selected) and the pane change in the same frame`, sw >= 0 && r.f[sw].sel === to && r.f.slice(0, sw).every((x) => x.sel !== to), r.f.map((x) => x.sel + x.pane).join(" "));
+        }
+        await wait(page, 300);
+      }
+      ok("AN-01 no page errors", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }
   } catch (e) { fail++; console.log("FAIL exception", e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); }

@@ -346,6 +346,8 @@
     return n;
   }
 
+  var quiet = false;
+  function quietTitle() { quiet = true; }
   function watchSheet() {
     var sh = byId("sheet"), body = byId("sheet-body"), title = byId("sheet-title");
     if (!sh || !body || !W.MutationObserver) return;
@@ -353,9 +355,10 @@
     sh.addEventListener("touchmove", function (e) { if (holdTouch && e.cancelable) e.preventDefault(); }, { passive: false });
     var wasOpen = !sh.hidden, lastTitle = title ? title.textContent : "", swapT = 0;
     // Open → a new sheet replaced the old one while open: fade the new content in (the sheet itself stays).
+    // sweepA AN-01: a pane swap in the same sheet (Profil | Inställningar) changes the title in place with no fade (quietTitle).
     new MutationObserver(function () {
-      var open = !sh.hidden;
-      if (open && wasOpen && title && title.textContent !== lastTitle && !reduced()) {
+      var open = !sh.hidden, q = quiet; quiet = false;
+      if (open && wasOpen && title && title.textContent !== lastTitle && !reduced() && !q) {
         body.classList.remove("sm-swap"); void body.offsetWidth; body.classList.add("sm-swap");
         clearTimeout(swapT); swapT = setTimeout(function () { body.classList.remove("sm-swap"); }, 260);
       }
@@ -469,6 +472,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady); else onReady();
 
-  W.SMOOTH = { afterPaint: afterPaint, sheetOut: sheetOut, sheetIn: sheetIn, preOpen: preOpen, inStop: inStop, closing: function () { return !!outA; }, flip: flip, stagger: stagger, prefetch: prefetch, stats: stats, reduced: reduced, idle: IDLE,
+  W.SMOOTH = { afterPaint: afterPaint, sheetOut: sheetOut, sheetIn: sheetIn, preOpen: preOpen, quietTitle: quietTitle, inStop: inStop, closing: function () { return !!outA; }, flip: flip, stagger: stagger, prefetch: prefetch, stats: stats, reduced: reduced, idle: IDLE,
     ms: tokMs, ease: tokE };   // D1: motion tokens for Web Animations (SMOOTH.ms("--m-5", 300), SMOOTH.ease("--e-in", fallback))
 })();
