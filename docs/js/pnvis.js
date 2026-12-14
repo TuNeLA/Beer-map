@@ -16,7 +16,7 @@
    window.PNVIS = { mode, setMode, open, close, label, settingsBlock, _srv }. Copy: DIALEKT keys "vis.*" (sv-neutral). */
 (function () {
   "use strict";
-  var KEY = "olnu.visMode", menu = null, srv = null, asked = false;
+  var KEY = "olnu.visMode", srv = null, asked = false;
   var P = {
     "vis.head": "Vem ser dig?",
     "vis.alla": "Alla", "vis.vanner": "Vänner", "vis.spoke": "Spöke",
@@ -42,6 +42,9 @@
     "vis.hide": "Hide my pin", "vis.hideSub": "Remove the pin from the map tonight", "vis.home": "Home zone", "vis.homeOn": "On · {r} m · at home only an area shows",
     "vis.homeOff": "Off · set your home", "vis.sos": "SOS to the crew", "vis.sosSub": "Send your exact position to the group", "vis.sosTitle": "SOS",
     "vis.sosLead": "Only when something is wrong. In danger: call 112.", "vis.all": "All settings", "vis.allSub": "Privacy, place and safety", "vis.setHead": "Visibility & safety" }); } catch (e) {}
+  // sweepE T-07: the texts of the one privacy sheet (sv + en twin)
+  var XT = {"vis.title": ["Synlighet", "Visibility"], "vis.precHead": ["Plats för nya öl", "Place for new beers"], "vis.exact": ["Exakt plats", "Exact spot"], "vis.area": ["Bara område", "Area only"], "vis.precExact": ["Nya öl visar din exakta plats för den som får se dig.", "New beers show your exact spot to those who may see you."], "vis.precArea": ["Nya öl visar bara området.", "New beers show only the area."], "vis.precSpoke": ["Spöke: ingen pin syns. Valet gäller när du syns igen.", "Ghost: no pin shows. The choice holds when you are visible again."]};
+  function TX(k) { return I18N.L(XT[k][0], XT[k][1]); }
   function T(k, v) { try { if (window.DIALEKT && window.DIALEKT.t) return window.DIALEKT.t(k, v || {}, P[k]); } catch (e) {} return String(P[k] || k).replace(/\{(\w+)\}/g, function (m, n) { return v && v[n] != null ? v[n] : ""; }); }
   function W(n) { return window[n] || null; }
   function api() { try { return W("PNDS") && W("PNDS")._A ? W("PNDS")._A() : null; } catch (e) { return null; } }
@@ -82,7 +85,7 @@
     });
     try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
     try { if (A && A.toast) A.toast(m === "spoke" ? I18N.L("Spöke: ingen ser dig. Ölen räknas ändå.", "Ghost: nobody sees you. Your beers still count.") : prev === "spoke" ? I18N.L("Synlig igen. Din pin syns från nästa ÖL!", "Visible again. Your pin shows from the next BEER!") : m === "vanner" ? I18N.L("Bara gänget och vänner ser dig nu.", "Only the crew and friends see you now.") : I18N.L("Alla ser ditt område igen. Gänget ser din pin.", "Everyone sees your area again. The crew sees your pin."), { id: "pn-vis", ms: 3000 }); } catch (e) {}
-    paint(); if (menu) fill();
+    paint(); refill();
   }
   function paint() {
     var b = document.getElementById("pn-ghost"); if (!b) return;
@@ -93,129 +96,114 @@
     }
     var l = b.querySelector(".mn-rail-l"); if (l && l.textContent !== T(t[3])) l.textContent = T(t[3]);
     b.setAttribute("aria-label", I18N.L("Synlighet: ", "Visibility: ") + name + I18N.L(". Ändra", ". Change")); b.title = I18N.L("Synlighet: ", "Visibility: ") + name;
-    b.setAttribute("aria-pressed", String(m !== "alla")); b.setAttribute("aria-haspopup", "menu");
+    b.setAttribute("aria-pressed", String(m !== "alla")); b.setAttribute("aria-haspopup", "dialog");
+    // O-8 (sweepE T-07): the dock "Exakt plats" goes grey and says "Spöke" while ghost mode is on (pnds.css "sweepE T-07")
+    var R = document.documentElement; if (R.classList.contains("pn-spoke") !== (m === "spoke")) R.classList.toggle("pn-spoke", m === "spoke");
+    var sg = document.getElementById("prec-seg");
+    if (sg) { var al = m === "spoke" ? I18N.L("Exakt plats: Spöke, ingen pin syns. Öppna Synlighet", "Exact spot: Ghost, no pin shows. Open Visibility") : I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)");
+      if (sg.getAttribute("aria-label") !== al) sg.setAttribute("aria-label", al); }
   }
 
-  /* ---------- S2 quick rows (same look as the Ikväll menu rows, .pn-ikm-row) ---------- */
-  function row(icon, title, sub, onClick, cls) {
-    var b = document.createElement("button"); b.type = "button"; b.className = "pn-ikm-row mn-vis-row" + (cls ? " " + cls : "");
-    b.innerHTML = ic(icon, "pn-ikm-i") + '<span class="pn-ikm-l"><b>' + esc(title) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + ic("chev-right", "pn-ikm-c");
+  /* ---------- sweepE T-07 + T-32 (review 13 Dec, owner O-8): ONE privacy sheet ----------
+     The eye opens a half sheet "Synlighet" (was a popover menu; DR-07: one container type). It holds every privacy control:
+       Vem ser dig? Alla | Vänner | Spöke  ·  Plats för nya öl: Exakt | Område (the dock control's twin; grey in Spöke)
+       ·  Hemzon ›  ·  Låt mig hittas ikväll (near.js switches)  ·  Göm min pin (only with a pin tonight)
+     SOS is NOT here any more: it lives in Min kväll › Ta dig hem (pnikv.js), with 112. Profil and Inställningar › Integritet
+     each hold ONE link row "Synlighet: Alla ›" to this sheet (settingsRows / linkRow). The dock "Exakt plats" stays
+     (owner O-8) and shows "Spöke" in grey while ghost mode is on (html.pn-spoke, pnds.css "sweepE T-07"). */
+  function row(icon, title, sub, onClick, cls, right) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "ds-row pn-row mn-vis-row" + (cls ? " " + cls : "");
+    b.innerHTML = '<span class="ds-row-i" aria-hidden="true">' + ic(icon) + '</span><span class="ds-row-t"><span>' + esc(title) + "</span>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + (right || '<span class="ds-chev" aria-hidden="true"></span>');
     b.addEventListener("click", function (e) { e.stopPropagation(); onClick(e); }); return b;
   }
   function myPin() { var A = api(); try { return !!(A && A.LIVE && A.myBeer && A.myBeer() && A.showStopSheet); } catch (e) { return false; } }
   function homeSub() { var H = W("HOMEZONE"), h = null; try { h = H && H.home ? H.home() : null; } catch (e) {} return h ? T("vis.homeOn", { r: h.r || 300 }) : T("vis.homeOff"); }
-  function sosOk() {   // social.js draws nothing when SOS is off (not live / old server): then no row
-    var S = W("SOCIAL"); if (!S || !S.sosBlock) return false;
-    var d = document.createElement("div"); try { S.sosBlock(d); } catch (e) { return false; }
-    return !!d.querySelector(".sos-block");
-  }
-  function openSos() {
-    var A = api(), S = W("SOCIAL"); if (!A || !A.openSheet || !S) return;
-    A.openSheet(T("vis.sosTitle"), function (body) {
-      var p = document.createElement("p"); p.className = "muted mn-vis-sos-p"; p.textContent = T("vis.sosLead"); body.appendChild(p);
-      try { S.sosBlock(body); } catch (e) {}
-    });
-  }
-  function openSettings() {
-    var b = document.getElementById("btn-settings"); if (!b) return;
-    b.click();
-    setTimeout(function () { var t = document.querySelector('#sheet-body [role="tab"][data-pf="s"]'); if (t && t.getAttribute("aria-selected") !== "true") t.click(); }, 60);
-  }
-  function quickRows(opts) {
-    opts = opts || {}; var out = [];
-    if (myPin()) out.push(row("pin", T("vis.hide"), T("vis.hideSub"), function () { close(); try { var a = api(); (a.hidePin || a.showStopSheet)(); } catch (e) {} }, "mn-vis-hide"));   // ownerfix 2
-    if (W("HOMEZONE") && W("HOMEZONE").open && (api() || {}).LIVE) out.push(row("home", T("vis.home"), homeSub(), function () { close(); try { W("HOMEZONE").open(); } catch (e) {} }, "mn-vis-home"));
-    if (sosOk()) out.push(row("sos", T("vis.sos"), T("vis.sosSub"), function () { close(); openSos(); }, "mn-vis-sos"));
-    if (!opts.noAll) out.push(row("gear", T("vis.all"), T("vis.allSub"), function () { close(); openSettings(); }, "mn-vis-all"));
-    return out;
-  }
+  function prec() { var P = W("PN"); return P && P.s && P.s.prec ? P.s.prec : ls("olnu.prec") === "area" ? "area" : "exact"; }
   function seg(m, opts) {
-    var s = document.createElement("div"); s.className = "gm-seg pn-vis-seg"; s.setAttribute("role", "radiogroup"); s.setAttribute("aria-label", "Synlighet");
+    var s = document.createElement("div"); s.className = "gm-seg pn-vis-seg"; s.setAttribute("role", "radiogroup"); s.setAttribute("aria-label", T("vis.head"));
     opts.forEach(function (k) {
       var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(k === m)); b.setAttribute("data-vis", k);
-      b.innerHTML = ic(TXT[k][1]) + "<span>" + esc(T(TXT[k][0])) + "</span>"; b.addEventListener("click", function (e) { e.stopPropagation(); setMode(k); if (s.__fill) s.__fill(); });
+      b.innerHTML = ic(TXT[k][1]) + "<span>" + esc(T(TXT[k][0])) + "</span>"; b.addEventListener("click", function (e) { e.stopPropagation(); setMode(k); });
       s.appendChild(b);
     });
     return s;
   }
+  // Exakt | Område: the dock control's twin. A tap clicks the REAL dock button (app-map.js owns PN.s.prec + olnu.prec).
+  function precSeg(m) {
+    var ghostOn = m === "spoke", cur = prec();
+    var s = document.createElement("div"); s.className = "gm-seg pn-vis-seg mn-vis-prec"; s.setAttribute("role", "radiogroup"); s.setAttribute("aria-label", TX("vis.precHead"));
+    [["exact", "pin", "vis.exact"], ["area", "area", "vis.area"]].forEach(function (x) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("data-prec", x[0]);
+      b.setAttribute("aria-checked", String(cur === x[0])); b.disabled = ghostOn;
+      b.innerHTML = ic(x[1]) + "<span>" + esc(T(x[2])) + "</span>";
+      b.addEventListener("click", function (e) {
+        e.stopPropagation(); if (ghostOn || prec() === x[0]) return;
+        var real = document.getElementById(x[0] === "exact" ? "prec-exact" : "prec-area"); if (real) real.click();
+        setTimeout(refill, 0);
+      });
+      s.appendChild(b);
+    });
+    return s;
+  }
+  function shareBox() {   // "Låt mig hittas ikväll": near.js draws its own two switches (the same element as in Vänner)
+    var N = W("NEAR"); if (!N || !N.profileSheet) return null;
+    var tmp = document.createElement("div"); try { N.profileSheet(tmp); } catch (e) { return null; }
+    var sh = tmp.querySelector(".nr-share"); if (!sh) return null;
+    sh.classList.add("mn-vis-share"); return sh;
+  }
+  var box = null, shareEl = null;
   function fill() {
+    if (!box) return;
     var m = mode(), opts = srv === false ? ["alla", "spoke"] : ["alla", "vanner", "spoke"];
-    menu.innerHTML = '<p class="pn-ikm-h">' + esc(T("vis.head")) + "</p>";
-    menu.appendChild(seg(m, opts));
-    var p = document.createElement("p"); p.className = "pn-vis-note"; p.textContent = T(TXT[m][2]); menu.appendChild(p);
-    var rows = quickRows();
-    if (rows.length) { var list = document.createElement("div"); list.className = "pn-ikm-list mn-vis-list"; rows.forEach(function (r) { list.appendChild(r); }); menu.appendChild(list); }
+    box.innerHTML = "";
+    var h = document.createElement("h3"); h.className = "ds-section-h mn-vis-h"; h.textContent = T("vis.head"); box.appendChild(h);
+    box.appendChild(seg(m, opts));
+    var p = document.createElement("p"); p.className = "pn-vis-note"; p.textContent = T(TXT[m][2]); box.appendChild(p);
+    var h2 = document.createElement("h3"); h2.className = "ds-section-h mn-vis-h"; h2.textContent = TX("vis.precHead"); box.appendChild(h2);
+    box.appendChild(precSeg(m));
+    var p2 = document.createElement("p"); p2.className = "pn-vis-note mn-vis-precn";
+    p2.textContent = m === "spoke" ? TX("vis.precSpoke") : prec() === "exact" ? TX("vis.precExact") : TX("vis.precArea"); box.appendChild(p2);
+    var list = document.createElement("div"); list.className = "ds-list pn-list mn-vis-list";
+    if (W("HOMEZONE") && W("HOMEZONE").open && (api() || {}).LIVE) list.appendChild(row("home", T("vis.home"), homeSub(), function () { try { W("HOMEZONE").open(); } catch (e) {} }, "mn-vis-home"));
+    if (myPin()) list.appendChild(row("pin", T("vis.hide"), T("vis.hideSub"), function () { try { var a = api(); (a.hidePin || a.showStopSheet)(); } catch (e) {} }, "mn-vis-hide"));   // ownerfix 2
+    if (list.children.length) box.appendChild(list);
+    if (shareEl) box.appendChild(shareEl);
   }
-  function place() {
-    var b = document.getElementById("pn-ghost"); if (!b || !menu) return;
-    var r = b.getBoundingClientRect(), w = Math.max(200, Math.min(320, r.left - 8 - 12));   // R1-12: never over the rail
-    menu.style.width = w + "px"; menu.style.top = Math.round(r.top) + "px"; menu.style.left = Math.round(Math.max(12, r.left - 8 - w)) + "px";
-    menu.style.maxHeight = Math.max(160, Math.round(innerHeight - r.top - 12)) + "px";
-  }
+  function refill() { if (box && box.isConnected) fill(); else box = null; }
+  function isOpen() { return !!(box && box.isConnected && !document.getElementById("sheet").hidden); }
   function open() {
-    var b = document.getElementById("pn-ghost"); if (!b || menu) return;
+    var A = api(); if (!A || !A.openSheet) return false;
     probe();
-    menu = document.createElement("div"); menu.className = "pn-ikm pn-vis"; menu.id = "pn-vis"; menu.setAttribute("role", "menu");
-    menu.addEventListener("click", function (e) { e.stopPropagation(); });
-    document.body.appendChild(menu); fill(); place();
-    b.setAttribute("aria-expanded", "true");
-    setTimeout(function () { document.addEventListener("click", out, true); document.addEventListener("keydown", esc2); addEventListener("resize", place); }, 0);
+    var b = document.getElementById("pn-ghost"); if (b) b.setAttribute("aria-expanded", "true");
+    return A.openSheet(TX("vis.title"), function (body) {
+      box = document.createElement("div"); box.className = "mn-vis-box"; box.id = "pn-vis";
+      shareEl = shareBox();
+      body.appendChild(box); fill();
+    }, { onClose: function () { box = null; shareEl = null; var g = document.getElementById("pn-ghost"); if (g) g.setAttribute("aria-expanded", "false"); } });
   }
-  function close() {
-    if (!menu) return; var m = menu; menu = null; m.classList.add("pn-vis-out"); setTimeout(function () { m.remove(); }, 160);   // ui1 B6: own class (.pn-out = the "Ute ikväll" card style made the menu jump)
-    var b = document.getElementById("pn-ghost"); if (b) b.setAttribute("aria-expanded", "false");
-    document.removeEventListener("click", out, true); document.removeEventListener("keydown", esc2); removeEventListener("resize", place);
+  function close() { var A = api(); if (isOpen() && A && A.closeSheet) A.closeSheet(); }
+  // the ONE link row for Profil and Inställningar › Integritet: "Synlighet: Alla ›" (opens the eye sheet)
+  function linkRow(cls) {
+    var r = row(mode() === "spoke" ? "eye-off" : "eye", TX("vis.title"), "", function () { open(); }, "mn-vis-srow mn-vis-link" + (cls ? " " + cls : ""), '<span class="pn-row-v">' + esc(T(TXT[mode()][0])) + '</span><span class="ds-chev" aria-hidden="true"></span>');
+    r.setAttribute("aria-label", TX("vis.title") + ": " + T(TXT[mode()][0]) + I18N.L(". Ändra", ". Change"));
+    return r;
   }
-  function out(e) { var b = document.getElementById("pn-ghost"); if (menu && !menu.contains(e.target) && !(b && b.contains(e.target))) close(); }
-  function esc2(e) { if (e.key === "Escape") close(); }
-  // Inställningar (social-b places it): the same control + rows as one section. Returns a section element.
   function settingsBlock() {
     var sec = document.createElement("section"); sec.className = "ds-section mn-vis-set";
     var hd = document.createElement("h3"); hd.className = "ds-section-h"; hd.textContent = T("vis.setHead"); sec.appendChild(hd);
-    var box = document.createElement("div"); box.className = "ds-list mn-vis-setl"; sec.appendChild(box);
-    var paintSet = function () {
-      probe();
-      var m = mode(), opts = srv === false ? ["alla", "spoke"] : ["alla", "vanner", "spoke"];
-      box.innerHTML = "";
-      var top = document.createElement("div"); top.className = "mn-vis-settop";
-      var s = seg(m, opts); s.__fill = function () { setTimeout(paintSet, 0); }; top.appendChild(s);
-      var p = document.createElement("p"); p.className = "pn-vis-note"; p.textContent = T(TXT[m][2]); top.appendChild(p);
-      box.appendChild(top);
-      quickRows({ noAll: true }).forEach(function (r) { box.appendChild(r); });
-    };
-    paintSet();
+    var l = document.createElement("div"); l.className = "ds-list"; l.appendChild(linkRow()); sec.appendChild(l);
     return sec;
   }
-  // Inställningar (lane main batch 2, owner: "full settings live in Inställningar"): top-level elements for account.js'
-  // settingsSheet hook. ds.js puts each in "Integritet & säkerhet" (secOf .mn-vis-set / .mn-vis-srow), pnds ds20 ranks them
-  // first there. Same functions as the rail menu, but ds rows (the Inställningar look), so no card in a card.
-  function srow(icon, title, sub, fn, cls) {
-    var b = document.createElement("button"); b.type = "button"; b.className = "ds-row pn-row mn-vis-srow " + cls;
-    b.innerHTML = '<span class="ds-row-i" aria-hidden="true">' + ic(icon) + '</span><span class="ds-row-t"><span>' + esc(title) + "</span><small>" + esc(sub) + '</small></span><span class="ds-chev" aria-hidden="true"></span>';
-    b.addEventListener("click", function () { fn(); }); return b;
-  }
-  function settingsRows() {
-    var top = document.createElement("div"); top.className = "mn-vis-set";
-    var paintTop = function () {
-      probe();
-      var m = mode(), opts = srv === false ? ["alla", "spoke"] : ["alla", "vanner", "spoke"];   // i18n: keys
-      top.innerHTML = '<span class="mn-vis-set-l">' + ic("eye", "pi-lead") + "<span>" + esc(T("vis.head")) + "</span></span>";
-      var sg = seg(m, opts); sg.__fill = function () { setTimeout(paintTop, 0); }; top.appendChild(sg);
-      var p = document.createElement("small"); p.className = "pn-vis-note mn-vis-set-n"; p.textContent = T(TXT[m][2]); top.appendChild(p);
-    };
-    paintTop();
-    var out = [top];
-    if (myPin()) out.push(srow("pin", T("vis.hide"), T("vis.hideSub"), function () { try { var a = api(); (a.hidePin || a.showStopSheet)(); } catch (e) {} }, "mn-vis-hide"));   // ownerfix 2
-    if (W("HOMEZONE") && W("HOMEZONE").open && (api() || {}).LIVE) out.push(srow("home", T("vis.home"), homeSub(), function () { try { W("HOMEZONE").open(); } catch (e) {} }, "mn-vis-home"));
-    if (sosOk()) out.push(srow("sos", T("vis.sos"), T("vis.sosSub"), openSos, "mn-vis-sos"));
-    return out;
-  }
-  // the rail button keeps its id/place (pnds ds05); its own toggle is replaced by the menu (capture: runs first)
+  function settingsRows() { return [linkRow()]; }
+  // the rail button keeps its id/place (pnds ds05); its own toggle is replaced by the sheet (capture: runs first)
   document.addEventListener("click", function (e) {
-    var b = e.target && e.target.closest ? e.target.closest("#pn-ghost") : null; if (!b) return;
-    e.stopImmediatePropagation(); e.preventDefault(); menu ? close() : open();
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var b = t.closest("#pn-ghost");
+    if (b) { e.stopImmediatePropagation(); e.preventDefault(); if (isOpen()) close(); else open(); return; }
+    // O-8: in Spöke the dock "Exakt plats" is grey; a tap explains it in the eye sheet (no silent switch)
+    if (mode() === "spoke" && t.closest("#prec-seg")) { e.stopImmediatePropagation(); e.preventDefault(); open(); }
   }, true);
   var keep = function () { paint(); probe(); };
   if (window.PN && PN.idle) PN.idle.every(keep, 1500); else setInterval(keep, 1500);   // timers B10: sleeps while the map is out of sight
-  window.PNVIS = { mode: mode, setMode: setMode, open: open, close: close, label: label, settingsBlock: settingsBlock, settingsRows: settingsRows, _srv: function () { return srv; } };
+  window.PNVIS = { mode: mode, setMode: setMode, open: open, close: close, isOpen: isOpen, label: label, linkRow: linkRow, settingsBlock: settingsBlock, settingsRows: settingsRows, _srv: function () { return srv; } };
 })();

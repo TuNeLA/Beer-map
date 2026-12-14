@@ -211,50 +211,60 @@
   };
 
   /* ---------- 3. Calm main screen ---------- */
-  var MORE = [["btn-heat", "fire", I18N.L("Värme", "Heat"), I18N.L("Var det är mest folk", "Where most people are"), true], ["btn-ghostpins", "ghost", I18N.L("Senaste dagarna", "Last few days"), I18N.L("Var folk va förra helgen", "Where people were last weekend"), true],
-    ["btn-taxi", "taxi", I18N.L("Taxi hem", "Taxi home"), I18N.L("Ring, Uber eller dela taxin", "Call, Uber or share the taxi"), false], ["btn-evs", "calendar-dots", "Event", I18N.L("Vad händer ikväll", "What is on tonight"), false]];
+  /* sweepE T-30 (review 13 Dec, owner O-7, AUDIT-NAV move 10): "⋯ Mer på kartan" = "Lager" (map layers ONLY). It mixed
+     layers + Taxi + safety + the bug tool + Event. Now: Värme · Senaste dagarna · Restauranger · Ölpriser · Systembolaget ·
+     Levande karta · Kartstil. Taxi / Följ mig hem / Hämta mig = Min kväll › Ta dig hem (pnikv.js); Något knas? =
+     Inställningar › Hjälp oss; Event = the rail calendar; "Ställen nära dig" = Sök (empty field = near you). The layer rows
+     left Inställningar (app-settings.js "karta" page = Dialekt & språk). Each switch is the module's OWN switch or button
+     (a proxy click), so the logic stays in one place. Rail order: eye · calendar · Sök · Lager (pnds.css "sweepE T-30"). */
+  var MORE = [["btn-heat", "fire", I18N.L("Värme", "Heat"), I18N.L("Var det är mest folk", "Where most people are")],
+    ["btn-ghostpins", "history", I18N.L("Senaste dagarna", "Last few days"), I18N.L("Var folk va förra helgen", "Where people were last weekend")]];
+  function pni(n) { try { return W("PNI") ? W("PNI").svg(n) : ""; } catch (e) { return ""; } }
   function moreBtn() {
     if (document.getElementById("btn-more")) return;
-    var b = h("button", { id: "btn-more", class: "locate-btn pn-more", type: "button", "aria-label": I18N.L("Mer på kartan", "More on the map"), title: I18N.L("Mer på kartan", "More on the map"), html: ic("dots-three") + '<i class="pn-more-dot" hidden></i>' });
+    var b = h("button", { id: "btn-more", class: "locate-btn pn-more", type: "button", "aria-label": I18N.L("Lager: vad kartan visar", "Layers: what the map shows"), title: I18N.L("Lager", "Layers"), html: pni("layers") + '<i class="pn-more-dot" hidden></i>' });
     b.addEventListener("click", openMore);
     var loc = document.getElementById("btn-locate");
     if (loc && loc.parentNode) loc.parentNode.insertBefore(b, loc); else document.body.appendChild(b);
   }
+  function swRow(icon, title, sub, on, cls, flip) {
+    var sw = h("span", { class: "switch", "aria-hidden": "true", "aria-checked": String(!!on) });
+    var r = h("button", { type: "button", class: "ds-row pn-row pn-lg-row" + (cls ? " " + cls : ""), role: "switch", "aria-checked": String(!!on) }, [
+      h("span", { class: "ds-row-i", html: pni(icon) }), h("span", { class: "ds-row-t" }, [h("span", { text: title }), sub ? h("small", { text: sub }) : null]), sw]);
+    r.addEventListener("click", function () { var now = !!flip(); r.setAttribute("aria-checked", String(now)); sw.setAttribute("aria-checked", String(now)); });
+    return r;
+  }
+  // a module's own settings switch, built off screen (its click handler owns the logic); our row presses it
+  function proxySw(mod, sel) {
+    var M = W(mod); if (!M || !M.settingsSheet) return null;
+    var tmp = document.createElement("div"); try { M.settingsSheet(tmp); } catch (e) { return null; }
+    return tmp.querySelector(sel);
+  }
+  function lagerRows(list) {
+    MORE.forEach(function (m) {
+      var src = document.getElementById(m[0]); if (!src || src.hasAttribute("hidden")) return;
+      list.appendChild(swRow(m[1], m[2], m[3], src.getAttribute("aria-pressed") === "true", "pn-lg-" + m[0], function () { src.click(); return src.getAttribute("aria-pressed") === "true"; }));
+    });
+    [["PLACEPINS", ".pl-switch", "food", I18N.L("Restauranger", "Restaurants"), I18N.L("Matställen på kartan", "Places to eat on the map")],
+      ["BARINFO", ".bi-switch", "tag", I18N.L("Ölpriser", "Beer prices"), I18N.L("Pris på stor stark, från zoom 14", "Price of a large beer, from zoom 14")],
+      ["ALIVE", ".al-sw", "sparkle", I18N.L("Levande karta", "Living map"), I18N.L("Små rörelser på kartan", "Small moves on the map")]].forEach(function (x) {
+      var sw = proxySw(x[0], x[1]); if (!sw) return;
+      var cur = sw.getAttribute("aria-checked") === "true";   // an off-screen copy may not repaint itself: the row keeps the state
+      list.appendChild(swRow(x[2], x[3], x[4], cur, "pn-lg-" + x[0].toLowerCase(), function () { sw.click(); cur = !cur; return cur; }));
+    });
+    sbRow(list);
+    var b2 = W("BASEMAP");
+    if (b2 && typeof b2.open === "function") list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () { try { b2.open(); } catch (e) {} }, "pn-lg-style"));
+  }
   function openMore() {
-    A.openSheet(I18N.L("Mer på kartan", "More on the map"), function (body) {
-      var list = h("div", { class: "ds-list pn-list" });
-      MORE.forEach(function (m) {
-        var src = document.getElementById(m[0]);
-        if (!src || src.hasAttribute("hidden")) return;
-        var on = src.getAttribute("aria-pressed") === "true";
-        var row = h("button", { type: "button", class: "ds-row pn-row", "data-src": m[0] }, [
-          h("span", { class: "ds-row-i", html: ic(m[1]) }),
-          h("span", { class: "ds-row-t" }, [h("span", { text: m[2] }), h("small", { text: m[3] })]),
-          m[4] ? h("span", { class: "switch", role: "switch", "aria-checked": String(on), "aria-label": m[2] }) : h("span", { class: "ds-chev" })
-        ]);
-        row.addEventListener("click", function () {
-          if (m[4]) {
-            src.click();
-            setTimeout(function () { var sw = row.querySelector(".switch"); if (sw) sw.setAttribute("aria-checked", String(src.getAttribute("aria-pressed") === "true")); }, 60);
-          } else { A.closeSheet(); setTimeout(function () { src.click(); }, 60); }
-        });
-        list.appendChild(row);
-      });
-      sbRow(list);
-      var b2 = W("BASEMAP");
-      if (b2 && typeof b2.open === "function") {
-        var r = h("button", { type: "button", class: "ds-row pn-row" }, [h("span", { class: "ds-row-i", html: ic("map-trifold") }),
-          h("span", { class: "ds-row-t" }, [h("span", { text: I18N.L("Kartstil", "Map style") }), h("small", { text: I18N.L("Hur kartan ser ut", "How the map looks") })]), h("span", { class: "ds-chev" })]);
-        r.addEventListener("click", function () { try { b2.open(); } catch (e) {} });
-        list.appendChild(r);
-      }
+    A.openSheet(I18N.L("Lager", "Layers"), function (body) {
+      var list = h("div", { class: "ds-list pn-list pn-lager" });
+      lagerRows(list);
       body.appendChild(list);
-      try { var sh = W("PNIKV") && W("PNIKV").safeRows ? W("PNIKV").safeRows() : null; if (sh) body.appendChild(sh); } catch (e) {}   // ds39 Säker hem
-      try { if (W("KNAS") && W("KNAS").moreRow) { body.appendChild(h("h3", { class: "pn-safe-h mn-knas-h", text: I18N.L("Hjälp oss", "Help us") })); body.appendChild(h("div", { class: "ds-list pn-list mn-knas-list" }, [W("KNAS").moreRow()])); } } catch (e) {}   // lane main X6: "Något knas?"
       body.appendChild(h("p", { class: "pn-note", text: I18N.L("Tips: håll fingret på kartan för att skapa ett event eller lägga till ett ställe.", "Tip: hold your finger on the map to make an event or add a place.") }));
     });
   }
-  // uxfix P1-4: Systembolaget in "Mer på kartan". The row opens the nearest store card (pins on); the switch only shows / hides the pins.
+  // uxfix P1-4: Systembolaget in Lager. The row opens the nearest store card (pins on); the switch only shows / hides the pins.
   function sbRow(list) {
     var S = W("SYSTEMET"); if (!S || !S.openNearest || !S.isOn) return;
     var sw = h("button", { type: "button", class: "switch pn-sb-sw", role: "switch", "aria-checked": String(!!S.isOn()), "aria-label": I18N.L("Systembolaget på kartan", "Systembolaget on the map") });
@@ -264,11 +274,10 @@
     sw.addEventListener("click", function () { var now = sw.getAttribute("aria-checked") !== "true"; S.setOn(now); sw.setAttribute("aria-checked", String(now)); });
     list.appendChild(h("div", { class: "ds-row pn-row pn-sb-row" }, [go, sw]));
   }
-  function moreDot() {   // an event badge on the hidden 📅 shows as a small dot on Mer
-    var b = document.getElementById("btn-more"), e = document.querySelector("#btn-evs .evs-badge");
-    if (b) { var d = b.querySelector(".pn-more-dot"); if (d) d.hidden = !(e && !e.hidden && (e.textContent || "0") !== "0"); }
-    var any = MORE.some(function (m) { var s = document.getElementById(m[0]); return s && !s.hasAttribute("hidden"); });
-    if (b) b.hidden = !any;
+  function moreDot() {   // Lager is always there (Kartstil); the rail order: Sök before Lager (eye · calendar · Sök · Lager)
+    var b = document.getElementById("btn-more"), s = document.getElementById("pn-search");
+    if (b && b.hidden) b.hidden = false;
+    if (b && s && s.parentNode === b.parentNode && s.nextElementSibling !== b) b.parentNode.insertBefore(s, b);
   }
   function groupsOut() {
     var g = document.getElementById("btn-groups"), bd = document.getElementById("groups-badge");
@@ -286,7 +295,7 @@
     b.__pnCap = key;
     b.classList.add("pn-avbtn");
     b.innerHTML = capSVG(nm, 36, true);
-    b.setAttribute("aria-label", I18N.L("Profil och inställningar", "Profile and settings"));
+    b.setAttribute("aria-label", I18N.L("Du: profil och inställningar", "You: profile and settings"));   // sweepE T-31 (PR-03: aria said "Inställningar")
   }
   function calmFlags() {
     var night = safe(function () { return U.ls.getJSON("olnu.night", null); }, null);
@@ -413,7 +422,7 @@
   var IKV = [["ute", "🍺", I18N.L("Ute", "Out"), I18N.L("Jag ska ut", "I am going out")], ["kanske", "🤔", I18N.L("Kanske", "Maybe"), I18N.L("Vi får se", "We will see")], ["hemma", "🛋️", I18N.L("Hemma", "Home"), I18N.L("Inte ikväll", "Not tonight")]];
   var ikvBox = null;
   function openIkvall() {
-    A.openSheet(I18N.L("Ikväll?", "Tonight?"), function (body) {
+    A.openSheet(I18N.L("Gänget ikväll", "The crew tonight"), function (body) {   // sweepE T-35: "Ikväll" named 4 things; this = who is out
       ikvBox = h("div", { class: "pn-ikv" });
       body.appendChild(ikvBox);
       paintIkvSheet();
@@ -435,22 +444,11 @@
     if (!ikvBox || !document.body.contains(ikvBox)) { ikvBox = null; return; }
     var d = ikv.d || { mine: null, people: [], counts: {} }, mine = d.mine;
     ikvBox.innerHTML = "";
-    ikvBox.appendChild(h("p", { class: "pn-lead", text: I18N.L("Säg till gänget och dina vänner. Det nollställs kl 05.", "Tell the crew and your friends. It resets at 05:00.") }));
-    var seg = h("div", { class: "pn-ikv-seg", role: "radiogroup", "aria-label": I18N.L("Ikväll", "Tonight") });
-    IKV.forEach(function (x) {
-      var b = h("button", { type: "button", role: "radio", class: "pn-ikv-b pn-" + x[0], "aria-checked": String(mine === x[0]) }, [
-        h("span", { class: "pn-ikv-e", "aria-hidden": "true", text: x[1] }), h("b", { text: x[2] }), h("small", { text: x[3] })]);
-      b.addEventListener("click", function () { if (mine !== x[0]) setIkv(x[0]); });   // ds60: a radio: the current answer stays
-      seg.appendChild(b);
-    });
-    ikvBox.appendChild(seg);
-    if (mine) ikvBox.appendChild(h("button", { type: "button", class: "pn-textbtn pn-ikv-clear", text: I18N.L("Ta bort mitt svar", "Remove my answer"), onclick: function () { setIkv(mine); } }));   // ds60: explicit
-    try { var skj = W("SKJUTS") && W("SKJUTS").ikvNode(); if (skj) ikvBox.appendChild(skj); } catch (e) {}   // 🚗 Jag kör ikväll
-    if (mine === "ute" && W("SOCIAL") && W("SOCIAL").hudClick) {
-      ikvBox.appendChild(h("div", { class: "ds-card pn-ikv-next" }, [h("span", { text: I18N.L("Ska gänget med? Kalla in dem till samma ställe.", "Bring the crew? Call them to the same place.") }),
-        h("button", { type: "button", class: "btn btn-small", text: I18N.L("Kalla in gänget", "Call the crew"), onclick: function () {
-          var tmp = h("button", { type: "button" }); try { W("SOCIAL").hudClick("come", tmp); } catch (e) {} } })]));
-    }
+    // sweepE T-35 (review 13 Dec, owner O-7): this sheet = WHO is out (Gänget). My own answer + Jag kör live in ONE place, the
+    // Min kväll chip (pnikv.js); Kalla in lives on the group page. Here only one row to my answer.
+    var mk = W("PNIKV"), st = { ute: I18N.L("Ute", "Out"), kanske: I18N.L("Kanske", "Maybe"), hemma: I18N.L("Hemma", "Home") };
+    if (mk && mk.open) ikvBox.appendChild(h("div", { class: "ds-list pn-list pn-ikv-mine" }, [rowBtn(mine === "hemma" ? "house" : "check-circle", I18N.L("Mitt svar: ", "My answer: ") + (st[mine] || I18N.L("inget än", "none yet")),
+      I18N.L("Ändra i Min kväll", "Change it in My night"), function () { A.closeSheet(); setTimeout(function () { mk.open(); }, 80); }, "pn-ikv-tomk")]));
     var gw = W("GW");   // gw: answer to see (BeReal): the names come only after your own answer
     if (gw && gw.ikvLocked && gw.ikvLocked(d)) {
       ikvBox.appendChild(gw.ikvLockNode(d));
@@ -712,17 +710,15 @@
     try { var gwr = W("GW") && W("GW").placesRow ? W("GW").placesRow(rowBtn) : null; if (gwr) l1.appendChild(gwr); } catch (e) {}   // gw: Mina ställen
     var nl = W("NIGHTLOG"), af = W("AFTER");
     if ((nl && nl.open) || (af && af.openWrapped)) l1.appendChild(rowBtn("clock", I18N.L("Mina kvällar", "My nights"), I18N.L("Din kväll, dagen efter, Wrapped", "Your night, the day after, Wrapped"), function () { if (nl && nl.open) nl.open(); else af.openWrapped("year", 0); }));
-    if (W("NEAR") && W("NEAR").openFriends) l1.appendChild(rowBtn("hand-waving", I18N.L("Vänner", "Friends"), I18N.L("Lägg till med länk eller QR", "Add with a link or QR"), function () { W("NEAR").openFriends(); }));
+    // sweepE T-31 (review 13 Dec, owner O-7): Profil = only me. Vänner lives in Gänget › Vänner; Önska + the bug tool live in
+    // Inställningar › Hjälp oss (ONE bug tool: Något knas?); account things in Inställningar › Konto. Meriter = my rank (T-37).
+    var MER = W("MERITER");
+    if (MER && MER.openMine) l1.appendChild(rowBtn("trophy", I18N.L("Meriter", "Merits"), I18N.L("Din rang i stan och i gänget", "Your rank in town and in the crew"), function () { MER.openMine(); }, "pn-meriter-row"));
     mitt.appendChild(l1);
-    var help = h("section", { class: "ds-section" }, [h("h3", { class: "ds-section-h", text: I18N.L("Hjälp oss bli bättre", "Help us get better") })]);
-    var l2 = h("div", { class: "ds-list" });
-    if (W("WISH") && W("WISH").open) l2.appendChild(rowBtn("lightbulb", I18N.L("Önska något", "Wish for something"), I18N.L("Vad saknar du i appen?", "What do you miss in the app?"), function () { W("WISH").open(); }, "pn-wish"));
-    l2.appendChild(rowBtn("bug", I18N.L("Rapportera fel", "Report a bug"), I18N.L("Nåt som strulade?", "Something went wrong?"), openBug, "pn-bugrow"));
-    help.appendChild(l2);
-    box.appendChild(mitt); box.appendChild(help);
-    // The rest (name, hemstad, pin, module rows, flytt, integritet = ds.js sections) folds away behind one row.
+    box.appendChild(mitt);
+    // The rest (name, hemstad) folds away behind one row. The other module rows there are copies of Inställningar: hidden (pnui.css .pn-pfmode).
     var tog = h("button", { type: "button", class: "ds-row pn-row pn-fold-t ds-keep", "aria-expanded": "false" }, [h("span", { class: "ds-row-i", html: ic("sliders-horizontal") }),
-      h("span", { class: "ds-row-t" }, [h("span", { text: I18N.L("Namn, konto och mer", "Name, account and more") }), h("small", { text: I18N.L("Hemstad, vänner, Swish, flytta", "Home town, friends, Swish, move") })]), h("span", { class: "pn-fold-c", html: ic("caret-right") })]);
+      h("span", { class: "ds-row-t" }, [h("span", { text: I18N.L("Namn och hemstad", "Name and home town") }), h("small", { text: I18N.L("Ändra vad andra ser", "Change what others see") })]), h("span", { class: "pn-fold-c", html: ic("caret-right") })]);
     var setOpen = function (o) { body.classList.toggle("pn-pfopen", o); tog.setAttribute("aria-expanded", String(o));  };
     tog.addEventListener("click", function () { setOpen(!body.classList.contains("pn-pfopen")); });
     box.classList.add("ds-keep");

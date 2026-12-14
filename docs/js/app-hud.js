@@ -126,7 +126,7 @@
     $("groups-label").textContent = t("groups");
     $("prec-exact").textContent = t("exact");
     $("prec-area").textContent = t("area");
-    $("btn-settings").setAttribute("aria-label", t("settings"));
+    $("btn-settings").setAttribute("aria-label", I18N.L("Du: profil och inställningar", "You: profile and settings"));   // sweepE T-31 (PR-03: it said "Inställningar" but opens Du)
     $("sheet-close").setAttribute("aria-label", t("close"));
     $("install-close").setAttribute("aria-label", t("close"));
     $("soon-chip").hidden = LIVE;

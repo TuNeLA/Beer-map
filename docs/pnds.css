@@ -2187,3 +2187,42 @@ svg.pi.pi-bug,svg.pi.pi-film,svg.pi.pi-k-grogg,svg.pi.pi-k-vete{min-width:20px;m
 /* sweepD T-03 END */
 /* sweepD T-55 (DR-22): the "Kö och erbjudanden" row text starts in the same column as the other Info rows (was 8 px left) */
 .pn-bs7 .pn-bs-info>.pp-fold>summary>.pi+.pp-sec-h{margin-left:var(--ds-2)}
+/* sweepE START (review13 lane E, 14 Dec 2026: hubs, one door per feature). Tokens only. */
+/* T-30: no 🏆 in the header (Topplistor = Ute nu › Topplistor); the element stays for old code, never shown */
+html body #btn-top{display:none !important}
+/* T-30: rail = eye · calendar · Sök · Lager (Lager = 4th slot; Sök = 3rd, barsearch.css) */
+html body #btn-more.pn-more{top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + 3 * (var(--pn-rail) + var(--pn-gap))) !important}
+html body.mn-rail-lbl #btn-more.pn-more{top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + 3 * (var(--pn-rail) + 18px + var(--pn-gap))) !important}
+#btn-more .mn-rail-l{font-size:0 !important}
+#btn-more .mn-rail-l::after{content:"Lager";font-size:var(--fs-12, 12px)}
+html:lang(en) #btn-more .mn-rail-l::after{content:"Layers"}
+/* T-07 (O-8): Spöke = the dock "Exakt plats" is grey and says "Spöke" (a tap opens Synlighet: pnvis.js) */
+html.pn-spoke body #prec-seg>button[aria-checked="true"]::after{content:"Exakt plats\A Spöke" !important;color:var(--ds-muted) !important}
+html.pn-spoke:lang(en) body #prec-seg>button[aria-checked="true"]::after{content:"Exact spot\A Ghost" !important}
+html.pn-spoke body #prec-seg>button[aria-checked="true"] .pi{color:var(--ds-muted) !important}
+html.pn-spoke body #prec-seg{opacity:.7}
+/* T-07: the Synlighet sheet */
+.mn-vis-box{display:flex;flex-direction:column;gap:var(--sp-2)}
+.mn-vis-box .mn-vis-h{margin:var(--sp-2) 0 0}
+.mn-vis-box .pn-vis-seg{margin:0}
+.mn-vis-box .pn-vis-seg>button:disabled{opacity:.5}
+.mn-vis-box .mn-vis-list{margin-top:var(--sp-2)}
+.mn-vis-box .mn-vis-share{margin-top:var(--sp-2)}
+.pn-row .pn-row-v{margin-left:auto;color:var(--ds-text-2);font:600 var(--fs-14)/20px var(--ds-sans)}
+/* T-35: the Min kväll chip bumps when the count lands; the Min kväll sheet head */
+#pn-ikv2.pm-bump{animation:pnMkBump var(--m-5,300ms) var(--e-std,ease-out)}
+@keyframes pnMkBump{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){#pn-ikv2.pm-bump{animation:none}}
+#sheet-body .pn-mk-head{position:static;width:auto;max-height:none;padding:0;margin:0 0 var(--sp-4);background:none;border:0;box-shadow:none;animation:none}
+.pn-mk-head .pn-ikm-seg{margin:0}
+.pn-mk-head .pn-ikm-note{margin:var(--sp-2) 0 var(--sp-3)}
+.pn-mk-head .pn-ikm-list{margin:0}
+/* T-30: Lager rows use the plain row look (switch on the right) */
+.pn-lager .pn-lg-row .switch{margin-left:auto}
+/* T-32: Sök = a large sheet (top to bottom, rounded top), not a floating card */
+html body .bs-panel{bottom:0;border-bottom:0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+/* T-53 (DR-14 / DR-15): one icon colour on the group page rows (amber only for a selected state); invite pills are ghost (one primary per screen) */
+.gitem:not(.gcard)>div.gp.gpg>[data-gm] svg.pi-lead{color:var(--ds-text-2) !important}
+html body .inv-q .inv-q-p{background:transparent !important;border:1px solid var(--ds-border-2) !important;color:var(--ds-text) !important;box-shadow:none !important}
+html body .inv-q .inv-q-p .inv-q-pi{color:var(--ds-text-2) !important}
+/* sweepE END */

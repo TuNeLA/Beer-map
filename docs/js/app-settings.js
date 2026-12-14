@@ -175,6 +175,9 @@
   /* ---------- Settings ---------- */
   // 👤 Profil | ⚙️ Inställningar (owner 2026-10-22). Profil = everything about YOU; Inställningar = how the app behaves.
   var setTab = "p";
+  // sweepE T-31 (review 13 Dec, DR-13 / A4): the avatar = the hub "Du" with two tabs. The title was the first tab's name
+  // ("Profil" + tab "Profil"); now the hub name, so the tab bar is the only place that says Profil / Inställningar.
+  function DU_TITLE() { return I18N.L("Du", "You"); }
   function setTabs(body, tab) {
     var bar = el("div", { class: "tabs pf-tabs ds-keep", role: "tablist", "aria-label": t("profile") + " / " + t("settings") });
     [["p", "👤 " + t("profile")], ["s", "⚙️ " + t("settings")]].forEach(function (x) {
@@ -187,7 +190,7 @@
   }
   function showSettings(tab, sub) {
     if (tab === "p" || tab === "s") setTab = tab;
-    openSheet(setTab === "p" ? t("profile") : t("settings"), function (body) {
+    openSheet(DU_TITLE(), function (body) {   // sweepE T-31 (DR-13): ONE title "Du" for the hub; the tabs say Profil | Inställningar
       var tabNow = setTab;   // sweepA AN-01: read at build time, so the back stack (SHEETNAV) brings back the tab that was on
       setTabs(body, tabNow);
       buildPane(body, tabNow, typeof sub === "string" ? sub : "");
@@ -215,7 +218,7 @@
     segMark(bar, old, nw);
     [].slice.call(body.childNodes).forEach(function (n) { if (n !== bar) body.removeChild(n); });
     body.classList.remove("ds-set", "pn-pfmode", "pn-pfopen");
-    var nt = tab === "p" ? t("profile") : t("settings"), h = $("sheet-title");   // the title first: buildHub reads it (its ‹ goes back to it)
+    var nt = DU_TITLE(), h = $("sheet-title");   // the title first: buildHub reads it (its ‹ goes back to it). sweepE T-31: stays "Du"
     try { if (window.SMOOTH && window.SMOOTH.quietTitle) window.SMOOTH.quietTitle(); } catch (e) {}
     if (h && h.textContent !== nt) h.textContent = nt;
     try { if (window.SHEETNAV && window.SHEETNAV.retitle) window.SHEETNAV.retitle(nt); } catch (e) {}
@@ -272,8 +275,8 @@
     ["synl", "shield", I18N.L("Integritet & synlighet", "Privacy & visibility"), I18N.L("Vem ser dig, loggning, spökläge, blockerade", "Who sees you, logging, ghost mode, blocked"), I18N.L("Integritet", "Privacy")],   // relrisk + polishA: copy says "Inställningar → Integritet & synlighet"
     ["notis", "bell", I18N.L("Notiser & ljud", "Notifications & sound"), I18N.L("Push, ljud, vad du vill höra", "Push, sound, what you want to hear")],
     ["plats", "pin", I18N.L("Plats & hem", "Place & home"), I18N.L("Hem, pinnen följer, checka in", "Home, pin follows, check in")],
-    ["karta", "map", I18N.L("Karta & dialekt", "Map & language"), I18N.L("Kartlager, kartstil, dialekt", "Map layers, map style, language")],
-    ["bjud", "heart", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code")],
+    ["karta", "globe", I18N.L("Dialekt & språk", "Dialect & language"), I18N.L("Hur appen pratar", "How the app talks")],   // sweepE T-30: the map layers live in Lager (rail)
+    ["bjud", "user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code")],   // sweepE IC-05: user-plus = invite (heart = like)
     ["hjalp", "help", I18N.L("Hjälp oss", "Help us"), I18N.L("Rapportera fel, önska något", "Report a bug, wish for something")],
     ["om", "info", I18N.L("Om appen", "About the app"), I18N.L("Hemskärm, uppdatera, introduktion", "Home screen, update, intro")]
   ];
@@ -406,7 +409,7 @@
     // P-18 (fixE): Kontakt is not a privacy setting: it sits on Hjälp oss (with "Något knas?" / "Önska"; Om appen was too
     // tall at 360 px: d1settings, CI 45478719429)
     if (key === "hjalp" && sf && sf.contact) list.appendChild(setRow("mail", I18N.L("Kontakt", "Contact"), I18N.L("Mejla oss", "E-mail us"), function () { sf.contact(); }, "set-contact set-end"));
-    if (key === "bjud") list.appendChild(setRow("heart", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-invite"));
+    if (key === "bjud") list.appendChild(setRow("user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-invite"));
     if (key !== "om") return;
     list.appendChild(setRow("info", I18N.L("Visa introduktionen", "Show the intro"), "", function () { closeSheet(); showIntro(true); }, "set-intro"));
     if (!U.isStandalone()) list.appendChild(setRow("home", t("guideTitle"), "", showInstallGuide, "set-guide"));
@@ -439,7 +442,7 @@
       if (p[0] === "bjud") return;
       hub.appendChild(setRow(p[1], p[2], p[0] === "konto" ? kontoSub() : p[3], function () { openPage(p[0]); }, "set-r-" + p[0]));
     });
-    hub.insertBefore(setRow("heart", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-r-bjud"), hub.querySelector(".set-r-hjalp"));
+    hub.insertBefore(setRow("user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-r-bjud"), hub.querySelector(".set-r-hjalp"));
     function openPage(key) {
       fill();
       hub.hidden = true; if (tabs) tabs.hidden = true; backBtn.hidden = false;
@@ -464,9 +467,21 @@
         });
       });
       oneHome(pages.plats.list);
+      oneDoor(pages);
       wishRow(pages.hjalp.list);
       Object.keys(pages).forEach(function (k) { [].forEach.call(pages[k].list.querySelectorAll(":scope > .set-end"), function (n) { pages[k].list.appendChild(n); }); });   // setfix: a page starts with its settings (Vem ser dig? first); Trygghet rows, about text and version stay last
       try { if (window.PNDS && window.PNDS._tidy) window.PNDS._tidy(body); } catch (e) {}   // setfix: the notification types fold behind "Välj notiser" (pnds one fold rule; owner default yes)
+    }
+    // sweepE (review 13 Dec, T-07 / T-30 / T-37): blocks that have ONE home elsewhere leave Inställningar:
+    //   SOS (.sos-block)            → Min kväll › Ta dig hem (with 112)
+    //   Låt mig hittas (.nr-share)  → the eye sheet (Synlighet) + Gänget › Vänner
+    //   name on the top list (.bd-optin) → Ute nu › Topplistor › Meriter (the list it changes)
+    //   map layers (.bm-seg Kartstil, .sb-switch Systembolaget, .pl-switch Restauranger, .bi-switch Ölpriser, .al-row Levande karta) → Lager
+    var GONE = ".sos-block, .nr-share, .bd-optin, .bm-seg, .sb-switch, .pl-switch, .bi-switch, .al-row";
+    function oneDoor(pages) {
+      Object.keys(pages).forEach(function (k) {
+        [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) { if (it.querySelector(GONE) || it.matches(GONE)) it.classList.add("pn-gone"); });
+      });
     }
     // uifix (final check): "Önska en feature" = a normal row (icon in the icon column, like "Något knas?"), not wish.js's wide button
     function wishRow(list) {

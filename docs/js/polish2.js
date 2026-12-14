@@ -100,14 +100,14 @@
   }
 
   /* ---------- 2. 🏆 tabs ---------- */
-  var TT = [["top", L("Topplistor", "Top lists")], ["mer", L("Meriter", "Merits")], ["ev", "Event"], ["pass", L("Pass", "Passport")]];
+  // sweepE T-37 (review 13 Dec): two tabs. Event = the rail calendar; Pass = Profil › Ölpasset (one door each).
+  var TT = [["top", L("Topplistor", "Top lists")], ["mer", L("Meriter", "Merits")]];
   function ttOf(c) {
     var k = c.classList;
     if (k.contains("tt-bar")) return null;
     if (k.contains("mer-board")) return "mer";
     if (k.contains("hs-top")) return "mer";   // ui-build: Streak lives under Meriter (one tab, not Streak + Streaks)
-    if (k.contains("ev-box") || k.contains("gh-box")) return "ev";
-    if (k.contains("ps-toprow")) return "pass";
+    if (k.contains("ev-box") || k.contains("gh-box") || k.contains("ps-toprow")) { c.hidden = true; return "all"; }   // sweepE T-37: no Event / Pass tab
     if (k.contains("ws-topfoot")) { c.hidden = true; return "all"; }   // ui-build: Önska lives in Profil
     return "top";
   }
@@ -129,6 +129,7 @@
       body.insertBefore(bar, body.firstChild);
     }
     [].slice.call(bar.children).forEach(function (b) { b.hidden = !has[b.getAttribute("data-t")]; });
+    bar.hidden = [].filter.call(bar.children, function (b) { return !b.hidden; }).length < 2;   // sweepE T-37: one list = no tab bar
     var cur = body.getAttribute("data-tt") || lsGet("olnu.ttab", "top");
     if (!has[cur]) cur = "top";
     setTab(body, cur, false);

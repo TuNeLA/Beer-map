@@ -1,9 +1,8 @@
 /* PintsNow — 🍺 MYCOUNT (I-102, owner 14 Nov 2026 18:19: "my friend says it's hard to see how many beers you've drunk";
    owner picked B + D from I-102-options.png). window.MYCOUNT.
-   B  #pn-mine: a rail button under ⋯ Mer with tonight's count ("🍺 3"). Only while the count is > 0. Tap = 📊 Min kväll
-      (NIGHTLOG.open). app-hud.js updateCounts() calls MYCOUNT.set(n) (n = all drinks tonight, the same number as Ikväll).
+   B  tonight's count in the "Min kväll" chip (sweepE: was the rail button #pn-mine). Tap = Min kväll (pnikv.js). app-hud.js updateCounts() calls MYCOUNT.set(n) (n = all drinks tonight, the same number as Ikväll).
    D  the count burst: my ÖL! is accepted → the new number slams in at the middle of the map (ring + foam/bubble burst,
-      the old number rolls away), then flies into #pn-mine and the button bumps. Not for outbox beers, not when a 5/10/15
+      the old number rolls away), then flies into the Min kväll chip and the chip bumps. Not for outbox beers, not when a 5/10/15
       care card plays. T-01 (13 Dec): ALWAYS calm (number only, no edge, no bits). Reduced motion = a short fade, no fly.
       d-beer (I-114, owner 15 Nov): the burst IS the answer to the tap in the web build (no toast any more; app-beer.js
       says the count to screen readers, the burst itself is aria-hidden). So: a soft dark backdrop behind the number and
@@ -19,31 +18,20 @@
   function sv() { return !W.I18N || W.I18N.lang !== "en"; }
   function reduced() { try { return W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
-  /* ---------- B: the rail button ---------- */
-  function btn() {
-    var b = $("pn-mine"); if (b) return b;
-    var more = $("btn-more"); if (!more || !more.parentNode) return null;
-    b = D.createElement("button"); b.type = "button"; b.id = "pn-mine"; b.className = "pn-rail pn-mine"; b.hidden = true;
-    b.innerHTML = '<span class="pm-e" aria-hidden="true"></span><b class="pm-n">0</b>';   // the mug is CSS (mycount.css)
-    b.addEventListener("click", function () { try { if (W.NIGHTLOG && W.NIGHTLOG.open) W.NIGHTLOG.open(null); } catch (e) {} });
-    more.parentNode.insertBefore(b, more.nextSibling);
-    return b;
-  }
+  /* ---------- B: the count (sweepE T-30/T-35, review 13 Dec, owner O-7: no rail 🍺 any more) ----------
+     The number lives in the "Min kväll" chip ("Ute · 6", js/pnikv.js PNIKV.count); the chip opens Min kväll with the
+     timeline. One door, one number. The burst (D) lands on the chip. */
+  function btn() { return $("pn-ikv2"); }
   // T-14 (review 13 Dec, UX-06): the count changes IN PLACE. A 0 that lasts less than 1.2 s (the counts are being read again
-  // after a tap) never hides the button: it only hides when 0 holds (Ångra of the 1st drink, a new night).
+  // after a tap) never blanks the number: it only goes when 0 holds (Ångra of the 1st drink, a new night).
   var hideT = 0, HIDE_MS = 1200;
+  function show(n) { try { if (W.PNIKV && W.PNIKV.count) W.PNIKV.count(n); } catch (e) {} }
   function paint(n) {
-    var b = btn(); if (!b) return;
     if (n) { clearTimeout(hideT); hideT = 0; }
     if (n === shown) return;
-    if (!n && shown > 0 && !b.hidden) { if (!hideT) hideT = setTimeout(function () { hideT = 0; if (!want && !hold) { shown = -1; paint(0); } }, HIDE_MS); return; }
+    if (!n && shown > 0) { if (!hideT) hideT = setTimeout(function () { hideT = 0; if (!want && !hold) { shown = 0; show(0); } }, HIDE_MS); return; }
     shown = n;
-    b.hidden = !n;
-    var t = n > 99 ? "99+" : String(n);
-    b.querySelector(".pm-n").textContent = t;
-    b.classList.toggle("pm-wide", t.length > 1);
-    var l = sv() ? "Ikväll: " + n + " – visa min kväll" : "Tonight: " + n + " – show my night";
-    b.setAttribute("aria-label", l); b.title = l;
+    show(n);
   }
   function set(n) {
     want = Math.max(0, n | 0);
@@ -74,14 +62,13 @@
     function land() {
       if (done) return; done = true;
       hold = false; paint(want);
-      var b = $("pn-mine");
+      var b = btn();
       if (b && !reduced()) { b.classList.remove("pm-bump"); void b.offsetWidth; b.classList.add("pm-bump"); setTimeout(function () { b.classList.remove("pm-bump"); }, FLY + 20); }
       if (host.parentNode) host.parentNode.removeChild(host);
     }
     setTimeout(function () {
-      var b = $("pn-mine"), num = host.querySelector(".pm-num");
-      if (reduced() || !b || !num) { host.classList.add("pm-out"); setTimeout(land, OUT + 20); return; }
-      if (b.hidden) { b.hidden = false; }   // first beer of the night: the button is the landing spot
+      var b = btn(), num = host.querySelector(".pm-num");
+      if (reduced() || !b || b.hidden || !num) { host.classList.add("pm-out"); setTimeout(land, OUT + 20); return; }
       var r = b.getBoundingClientRect(), q = num.getBoundingClientRect();
       host.style.setProperty("--fx", (r.left + r.width / 2 - (q.left + q.width / 2)).toFixed(0) + "px");
       host.style.setProperty("--fy", (r.top + r.height / 2 - (q.top + q.height / 2)).toFixed(0) + "px");

@@ -83,8 +83,24 @@
     if (k.contains("rl-group-item") || k.contains("rl-gi-yes")) return true;
     return !!c.querySelector(".live, .new, .cer-hot");
   }
+  /* sweepE T-36 (review 13 Dec, owner O-9): doors with 0 use since 24 Nov hide behind a flag; the code stays. Re-show one by a
+     server flag (bold_flags row "<key>" = on, js/bold.js) when a KPI says so (PLAN E9). On the page: Chatten · Kvällens plan
+     (Nu, Kalla in, Vem fixar nästa?) · members · album (Engångskamera, Skåltimmen, photos) · Spel · Om gruppen. */
+  var FLAGGED = [["gp_truppen", function (c) { return c.classList.contains("cr-gi"); }],
+    ["gp_ceremoni", function (c) { return c.classList.contains("cer-gi"); }],
+    ["gp_jam", function (c) { return !!c.querySelector(".jam-host"); }],
+    ["gp_nota", function (c) { return c.classList.contains("rnd-gi"); }],
+    ["gp_duel", function (c) { return c.classList.contains("du-gi"); }],
+    ["gp_moments", function (c) { return c.classList.contains("mo-gcard"); }],
+    ["gp_helg", function (c) { return c.classList.contains("hs-gline"); }]];
+  function flagOn(key) {
+    try { if (window.BOLD && window.BOLD.on && window.BOLD.on(key)) return true; } catch (e) {}
+    try { return (localStorage.getItem("olnu.gpShow") || "").split(",").indexOf(key) >= 0; } catch (e) { return false; }   // test hook
+  }
+  function flaggedOff(c) { for (var i = 0; i < FLAGGED.length; i++) if (FLAGGED[i][1](c)) return !flagOn(FLAGGED[i][0]); return false; }
   function menuOf(c) {
     var k = c.classList;
+    if (flaggedOff(c)) return "none";
     if (k.contains("gmain")) return "home info";
     if (k.contains("gpg-now") || k.contains("gpg-chat") || k.contains("gpg-bar") || k.contains("gpg-dots") || k.contains("pn-gp-inv") || k.contains("pn-gp-code")) return "home";
     if (k.contains("pn-gp-mem")) return "home";   // ds58: Gänget ikväll
@@ -142,6 +158,9 @@
       var r = [];
       if (window.INVITE && window.INVITE.openCreate) r.push({ id: "gpg-ev", icon: "📨", label: T("event").replace(/^📨 /, ""), sub: T("eventSub"), sect: 1,
         onClick: function () { try { window.INVITE.openCreate({}); } catch (e) {} } });
+      // sweepE T-35 (AUDIT-NAV Q4, owner yes 14 Nov): "Vem fixar nästa?" lives HERE (the group spins), not in Min kväll
+      if (window.GAMES && window.GAMES.openVemFixar && window.RUNDAN && window.RUNDAN.openSpin) r.push({ id: "gpg-vf", icon: "🎲", label: L("Vem fixar nästa?", "Who gets the next round?"),
+        sub: L("Snurran väljer vem som hämtar", "The spinner picks who fetches"), sect: 1, onClick: function () { try { window.GAMES.openVemFixar(g); } catch (e) {} } });
       return r;
     }
   };

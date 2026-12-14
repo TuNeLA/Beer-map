@@ -9,9 +9,10 @@ const R = new URL("../../docs/", import.meta.url);
 const read = (f) => fs.readFileSync(new URL(f, R), "utf8");
 const settings = read("js/app-settings.js");
 const pages = settings.slice(settings.indexOf("var PAGES = ["), settings.indexOf("];", settings.indexOf("var PAGES = [")));
+// sweepE (14 Dec): the icon name may hold a dash ("user-plus" for Bjud in vänner, IC-05: heart = like, not invite).
 // E8 (lane i18n 24 Nov): a title is "Konto" or I18N.L("Konto", "Account") (the English switch): the Swedish one is read
-const titles = [...pages.matchAll(/\[\s*"[a-z]+",\s*"[a-z]+",\s*(?:I18N\.L\()?"([^"]+)"/g)].map((m) => m[1]);
-const titlesEn = [...pages.matchAll(/\[\s*"[a-z]+",\s*"[a-z]+",\s*I18N\.L\("[^"]+",\s*"([^"]+)"/g)].map((m) => m[1]);
+const titles = [...pages.matchAll(/\[\s*"[a-z]+",\s*"[a-z-]+",\s*(?:I18N\.L\()?"([^"]+)"/g)].map((m) => m[1]);
+const titlesEn = [...pages.matchAll(/\[\s*"[a-z]+",\s*"[a-z-]+",\s*I18N\.L\("[^"]+",\s*"([^"]+)"/g)].map((m) => m[1]);
 // The app's own privacy path. "Integritet och säkerhet" is the iPhone system setting, not ours.
 const FILES = ["js/i18n.js", "js/kanal.js", "js/pnlog.js", "integritet.html"];
 

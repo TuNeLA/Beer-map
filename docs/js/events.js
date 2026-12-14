@@ -427,10 +427,8 @@
       if (Date.now() - pollAt < 10 * 60000) { noticeAtBar(); return; }
       pollAt = Date.now(); load(true, 7).then(noticeAtBar);
     },
-    topSheet: function (body) {
-      if (!A || !A.LIVE || off.ev || !A.authed || !A.authed()) return;
-      body.appendChild(section());
-    },
+    // sweepE T-37 (review 13 Dec, AUDIT-NAV Q7, owner O-7): no "Event" tab in Topplistor any more: Event has ONE door, the rail calendar
+    topSheet: function () {},
     barPopupHTML: function (bar) { try { return barHTML(bar); } catch (e) { return ""; } },
     applyText: function () {},
     // tests / other modules
