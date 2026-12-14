@@ -83,10 +83,12 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       const e = await page.evaluate(() => ({ inSheet: !!document.querySelector("#sheet-body #pn-vis"), pop: !!document.querySelector("body > #pn-vis"),
         seg: document.querySelectorAll("#sheet-body .pn-vis-seg [data-vis]").length, prec: document.querySelectorAll("#sheet-body [data-prec]").length,
         home: !!document.querySelector("#sheet-body .mn-vis-home"), sos: /SOS/.test(document.getElementById("sheet-body").textContent),
-        all: /Alla inställningar/.test(document.getElementById("sheet-body").textContent) }));
+        all: /Alla inställningar/.test(document.getElementById("sheet-body").textContent),
+        precT: [...document.querySelectorAll("#sheet-body [data-prec]")].map((x) => x.textContent.trim()) }));
       const t = await title(page);
       ok("T-07/T-32 the eye opens a sheet 'Synlighet' (not a popover)", t === "Synlighet" && e.inSheet && !e.pop, { t, e });
       ok("T-07 the sheet has Alla/Vänner/Spöke + Exakt/Område + Hemzon", e.seg >= 2 && e.prec === 2 && e.home, e);
+      ok("T-07 the place choice says 'Exakt plats' | 'Bara område' (words, not keys)", e.precT.join("|") === "Exakt plats|Bara område", e.precT);
       ok("T-07 no SOS and no 'Alla inställningar' in the eye sheet", !e.sos && !e.all, e);
       await shot(page, "eye");
       // O-8: Spöke → the dock "Exakt plats" says Spöke in grey; its tap opens Synlighet and changes nothing

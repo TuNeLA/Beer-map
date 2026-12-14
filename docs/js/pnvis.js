@@ -131,7 +131,7 @@
     [["exact", "pin", "vis.exact"], ["area", "area", "vis.area"]].forEach(function (x) {
       var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("data-prec", x[0]);
       b.setAttribute("aria-checked", String(cur === x[0])); b.disabled = ghostOn;
-      b.innerHTML = ic(x[1]) + "<span>" + esc(T(x[2])) + "</span>";
+      b.innerHTML = ic(x[1]) + "<span>" + esc(TX(x[2])) + "</span>";
       b.addEventListener("click", function (e) {
         e.stopPropagation(); if (ghostOn || prec() === x[0]) return;
         var real = document.getElementById(x[0] === "exact" ? "prec-exact" : "prec-area"); if (real) real.click();
