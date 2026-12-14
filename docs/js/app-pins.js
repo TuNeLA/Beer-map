@@ -402,7 +402,7 @@
     if (sc) sc.addEventListener("scroll", function () { if (key) sheetScroll[key] = sc.scrollTop; }, { passive: true });
     // Keep the bar itself visible in the map strip above the sheet.
     requestAnimationFrame(function () {
-      if (barSheet !== pp) return;
+      if (barSheet !== pp || performance.now() - flyAt < 1500) return;   // sweepG T-62: openBar's own flight already puts the bar there
       var ll = pp.getLatLng(); if (!ll) return;
       var p = map.latLngToContainerPoint(ll), top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16;
       var want = Math.max(top, Math.min(bottom, (top + bottom) / 2));
@@ -706,6 +706,12 @@
       L.popup({ offset: L.point(0, -10), className: "olnu-bar", autoPan: !sheetMode() }).setLatLng([bar.lat, bar.lng]).setContent(barPopup(bar, agg ? agg.beers : [])).openOn(map);
     }
     var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, ms = window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450;
-    map.flyTo([bar.lat, bar.lng], Math.max(map.getZoom(), 17), still ? { animate: false } : { duration: ms / 1000 });
+    var z = Math.max(map.getZoom(), 17), to = L.latLng(bar.lat, bar.lng), root = barSheet && barSheet.getElement && barSheet.getElement();
+    if (root) {   // the bottom sheet: aim so the bar lands in the map strip above it (the sheet's own pan would stop the flight)
+      var top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16, want = Math.max(top, Math.min(bottom, (top + bottom) / 2)), q = map.project(to, z);
+      to = map.unproject([q.x, q.y + (map.getSize().y / 2 - want)], z); flyAt = performance.now();
+    }
+    map.flyTo(to, z, still ? { animate: false } : { duration: ms / 1000 });
   }
+  var flyAt = -1e9;
 })();

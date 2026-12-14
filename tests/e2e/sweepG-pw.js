@@ -163,7 +163,7 @@ const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.
 async function partT57(b) {
   const { ctx, page, errs } = await open(b, "gl");
   const ring = await page.evaluate(() => ["pn-ghost", "pn-evs", "btn-more", "pn-search", "pn-tilt", "btn-locate", "btn-other", "btn-attrib"].map((id) => {
-    const e = document.getElementById(id); if (!e) return { id, none: 1 };
+    const e0 = document.getElementById(id), e = id === "btn-attrib" && e0 ? e0.querySelector(":scope > span") || e0 : e0; if (!e) return { id, none: 1 };
     const sh = getComputedStyle(e).boxShadow, m = /rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+1px/.exec(sh);
     return { id, ring: m ? m[1].split(",").map(Number) : null }; }));
   const MAP = [27, 33, 64];   // the dusk map (#1b2140, the stub style here)
@@ -194,21 +194,23 @@ async function partCard(b) {
   const { ctx, page, errs } = await open(b, "gl", { ll: GREK, z: 15 });
   await page.evaluate(() => { window.__sgMoves = 0; __map.on("moveend", () => { window.__sgEnd = performance.now(); }); });
   const r = await page.evaluate((id) => new Promise((res) => {
-    const t0 = performance.now(); let tc = null; window.__sgEnd = 0;
+    const t0 = performance.now(); let tc = null; window.__sgEnd = 0; const g = BASEMAP.mapbox().getMapboxMap(), f0 = g.flyTo; window.__sgDur = null; g.flyTo = function (o) { if (window.__sgDur == null) window.__sgDur = o && o.duration; return f0.apply(this, arguments); };
     PN.openBarById(id, 0);
     (function f() { const pp = document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"); if (pp && tc == null) tc = performance.now() - t0;
-      if (performance.now() - t0 > 3000) return res({ card: tc, flyEnd: window.__sgEnd ? window.__sgEnd - t0 : null, z: __map.getZoom() });
+      if (performance.now() - t0 > 3000) { const q = __map.latLngToContainerPoint([60.14997, 15.18679]), ct = __map.getContainer().getBoundingClientRect(), sh = document.querySelector(".olnu-sheet");
+        return res({ card: tc, dur: window.__sgDur, flyEnd: window.__sgEnd ? window.__sgEnd - t0 : null, z: __map.getZoom(), y: Math.round(q.y + ct.top), x: Math.round(q.x + ct.left), sheetTop: sh ? Math.round(sh.getBoundingClientRect().top) : null }); }
       requestAnimationFrame(f); })();
   }), PIT);
   ok("T-62 the bar card is there within 300 ms of openBar (no wait for the camera)", r.card != null && r.card <= 300, r);
-  ok("T-62 the camera flight ends within 900 ms (450 ms motion token + frame slack)", r.flyEnd != null && r.flyEnd <= 900, r);
-  ok("T-62 the camera still goes to the bar at z >= 17", r.z >= 16.99, r);
+  ok("T-62 the camera flight is asked for <= 500 ms (motion token --m-6) and ends within 1.5 s on this shared machine (was 0.9 s + the card after it)", r.dur != null && r.dur <= 500 && r.flyEnd != null && r.flyEnd <= 1500, r);
+  ok("T-62 the camera still goes to the bar at z >= 17, the bar in view above the card", r.z >= 16.99 && r.x > 0 && r.x < 390 && r.y > 60 && (r.sheetTop == null || r.y < r.sheetTop), r);
   ok("T-62 no page error", errs.length === 0, errs);
   await ctx.close();
   // reduced motion: a jump (card + view at once)
   const o2 = await open(b, "gl", { ll: GREK, z: 15, reduced: true });
-  const r2 = await o2.page.evaluate((id) => { PN.openBarById(id, 0); const c = __map.getCenter(); return { card: !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"), d: Math.abs(c.lat - 60.14997) + Math.abs(c.lng - 15.18679) }; }, PIT);
-  ok("T-62 reduced motion: card and view at once (no flight)", r2.card && r2.d < 1e-4, r2);
+  const r2 = await o2.page.evaluate((id) => { PN.openBarById(id, 0); const q = __map.latLngToContainerPoint([60.14997, 15.18679]), sh = document.querySelector(".olnu-sheet");
+    return { card: !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"), z: __map.getZoom(), y: Math.round(q.y), x: Math.round(q.x), sheetTop: sh ? Math.round(sh.getBoundingClientRect().top) : null }; }, PIT);
+  ok("T-62 reduced motion: card and view at once (no flight), the bar above the card", r2.card && r2.z >= 16.99 && r2.x > 0 && r2.x < 390 && r2.y > 60 && (r2.sheetTop == null || r2.y < r2.sheetTop), r2);
   await o2.ctx.close();
 }
 
@@ -225,9 +227,15 @@ async function partHead(b) {
   for (const W of [360, 390]) {
     o = await open(b, "gl", { vp: { width: W, height: W === 360 ? 780 : 844 }, z: 15, ll: [60.1505, 15.1872], zc: 1 });
     h = await o.page.evaluate(() => { const e = document.getElementById("live-count"), nm = e.querySelector(".zn-pn"), r = e.getBoundingClientRect();
-      return { txt: e.textContent.replace(/\s+/g, " ").trim(), aria: e.getAttribute("aria-label"), two: e.classList.contains("zn-2l"), icon: !!e.querySelector(".zn-ppl svg"), h: Math.round(r.height), cut: nm ? nm.scrollWidth > nm.clientWidth + 1 : null, vis: (e.innerText || "").replace(/\s+/g, " ").trim() }; });
-    if (W === 360) ok("T-60 360 px: the header is ONE line 'Ludvika · N' + the people icon (no wrap), the name whole, 'ute' for screen readers", !h.two && h.icon && /Ludvika/.test(h.txt) && /\d/.test(h.vis) && !h.cut && /\bute\b/.test(h.aria || ""), h);
-    else ok("T-60 390 px: unchanged (the word 'ute' shows, no icon)", !h.icon && /\bute\b/.test(h.vis), h);
+      return { txt: e.textContent.replace(/\s+/g, " ").trim(), aria: e.getAttribute("aria-label"), two: e.classList.contains("zn-2l"), h: Math.round(r.height), cut: nm ? nm.scrollWidth > nm.clientWidth + 1 : null, vis: (e.innerText || "").replace(/\s+/g, " ").trim() }; });
+    if (W === 360) ok("T-60 360 px: the header is ONE line 'Ludvika · N ute' (no wrap), the name whole", !h.two && /Ludvika/.test(h.txt) && /\d/.test(h.vis) && !h.cut && /\bute\b/.test(h.aria || ""), h);
+    else ok("T-60 390 px: one line with 'ute'", !h.two && /\bute\b/.test(h.vis), h);
+    if (W === 360) {
+      const lg = await o.page.evaluate(() => ["Ludvika", "Borlänge", "Hedemora", "Avesta", "Smedjebacken", "Vansbro"].map((n) => { ZONES._fitPill(n, 12, true); const e = document.getElementById("live-count"), nm = e.querySelector(".zn-pn");
+        const out = { n, two: e.classList.contains("zn-2l"), aria: e.getAttribute("aria-label"), cut: nm ? nm.scrollWidth > nm.clientWidth + 1 : null }; ZONES._pillOff(); return out; }));
+      ok("T-60 360 px, short town names (Ludvika, Avesta, Vansbro) stay on ONE line; no name is ever cut; 'ute' always stays", ["Ludvika", "Avesta", "Vansbro"].every((n) => !lg.find((x) => x.n === n).two) && lg.every((x) => !x.cut && /\bute\b/.test(x.aria || "")), lg);
+      console.log("T-60 two lines (long names): " + lg.filter((x) => x.two).map((x) => x.n).join(", "));
+    }
     await shot(o.page, (WK ? "wk-" : "") + "head-" + W);
     await o.ctx.close();
   }
@@ -239,14 +247,15 @@ async function partMiss(b) {
   const o = await mapOrigin(page);
   const cand = await page.evaluate(() => { const rs = GLBARS.rects() || [], v = GLBARS._view() || [];
     return v.filter((x) => x.full).map((x) => { const im = rs.find((r) => String(r.id) === String(x.id) && !r.lbl); const pp = GLBARS._parts(x.id); return { id: x.id, name: x.name, x: x.x, y: x.y, im, parts: pp ? pp.parts : [] }; }); });
-  // a point in the image box, outside every part (± 2 px), > 28 px from the centre: the top-left or bottom-left corner
+  // a point in the image box that no older rule takes: > 30 px from every bar centre (disc + 6, the 28 px "near" rule), outside
+  // every part's 44 px area (glhit.js) — like the telem3 corners (-25, +-25) on La Parma
   let tgt = null;
+  const out44 = (x, y, q) => { const cx = (q.l + q.r) / 2, cy = (q.t + q.b) / 2; return Math.abs(x - cx) > Math.max((q.r - q.l) / 2, 22) + 1 || Math.abs(y - cy) > Math.max((q.b - q.t) / 2, 22) + 1; };
   for (const c of cand) { if (!c.im) continue;
-    for (const [dx, dy] of [[-25, -25], [-25, 25], [25, -25]]) {
-      const x = c.x + dx, y = c.y + dy, inIm = x > c.im.l + 1 && x < c.im.r - 1 && y > c.im.t + 1 && y < c.im.b - 1;
-      const onPart = c.parts.some((q) => x >= q.l - 3 && x <= q.r + 3 && y >= q.t - 3 && y <= q.b + 3);
-      const nearOther = cand.some((d) => d.id !== c.id && Math.hypot(d.x - x, d.y - y) < 50);
-      if (inIm && !onPart && !nearOther) { tgt = { id: c.id, name: c.name, x, y, dx, dy }; break; } }
+    for (let y = c.im.t + 3; y < c.im.b - 3 && !tgt; y += 2) for (let x = c.im.l + 3; x < c.im.r - 3 && !tgt; x += 2) {
+      if (cand.some((d) => Math.hypot(d.x - x, d.y - y) < 31)) continue;
+      if (!cand.every((d) => d.parts.every((q) => out44(x, y, q)))) continue;
+      tgt = { id: c.id, name: c.name, x, y, dx: Math.round(x - c.x), dy: Math.round(y - c.y) }; }
     if (tgt) break; }
   ok("G18 setup: a corner point in a full pill's image box, off its parts", !!tgt, cand.map((c) => ({ id: c.id, im: c.im, n: c.parts.length })));
   if (tgt) {

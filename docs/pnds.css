@@ -2190,10 +2190,8 @@ svg.pi.pi-bug,svg.pi.pi-film,svg.pi.pi-k-grogg,svg.pi.pi-k-vete{min-width:20px;m
 /* lane:sweepG rail START (review13 T-57 / IC-16, T-60). Map discs: navy on the dusk map was ~2:1 at the edge (DESIGN: edges
    >= 3:1). One 1 px light ring outside each map disc (rail, 3D, locate, Annat, the map info "i") + the same shadow. */
 :root{--sg-disc-ring:rgba(255,255,255,.42)}
-.pn-rail,#btn-more.pn-more,#btn-locate,#btn-other,#btn-attrib{box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
-#btn-attrib{background:var(--pn-float) !important;opacity:1}
-/* T-60 (DR-24, UX-15): under 380 px the top pill is "Ludvika · 12" + the people icon on one line (js/zones.js pillVariants) */
-#live-count .zn-ppl{display:inline-flex;align-items:center;vertical-align:-3px;margin-left:var(--ds-1);color:var(--ds-green)}
-#live-count .zn-ppl svg{width:16px;height:16px}
-#live-count .zn-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pn-rail,#btn-more.pn-more,#btn-locate,#btn-other{box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
+/* the map info "i": the 44 px target stays invisible; its 24 px disc gets the navy body + the ring (it sat on pins unseen) */
+#btn-attrib>span{width:24px !important;height:24px !important;border-radius:50% !important;background:var(--pn-float) !important;box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
+#btn-attrib{opacity:1 !important}
 /* lane:sweepG rail END */

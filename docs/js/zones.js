@@ -479,9 +479,6 @@
     var num = !d.known ? "–" : d.n ? nf(d.n) : d.some ? ZW.nagra : null;
     var one = num == null ? [" · " + ZW.lugnt + " " + ZW.ikv, " · " + ZW.lugnt, " · " + ZW.lugnt].map(function (x) { return nm + '<span class="zn-ps">' + x + "</span>"; })
       : [" " + ZW.ute + " " + ZW.ikv, " " + ZW.ute].map(function (x) { return nm + '<span class="zn-ps"> · <b>' + num + "</b>" + x + "</span>"; });   // fixA P-23: never a bare number
-    // sweepG T-60 (review13 DR-24 / UX-15): under 380 px "Ludvika · 12" + the people icon on ONE line before the 2-line form
-    // (the words stay for screen readers and textContent in a visually hidden span: "Ludvika · 12 ute ikväll")
-    if (num != null && window.innerWidth < 380) one.push(nm + '<span class="zn-ps"> · <b>' + num + '</b><i class="zn-ppl" aria-hidden="true">' + icon("users") + '</i><span class="zn-vh"> ' + ZW.ute + " " + ZW.ikv + "</span></span>");
     var dot = d.known && (d.n || d.some) ? '<i class="zn-dot" aria-hidden="true"></i>' : "";
     var two = num == null ? [nm + '<span class="zn-ps">' + sep + ZW.lugnt + " " + ZW.ikv + "</span>"]
       : [" " + ZW.ute + " " + ZW.ikv, " " + ZW.ute].map(function (x) { return nm + '<span class="zn-ps">' + dot + sep + '<span class="zn-n">' + num + "</span>" + x + "</span>"; });
@@ -506,6 +503,15 @@
       return false;
     };
     tight(false);
+    // sweepG T-60 (review13 DR-24 / UX-15: "the header wraps to 2 lines at 360 px"): a narrow phone tries ONE line first with the
+    // small wordmark too ("Ludvika · 12 ute"), before the 2-line form. A long name still gets 2 lines (the name is never cut).
+    // (A people icon in place of "ute" was tried: it is as wide as the word, so it won nothing.)
+    if (window.innerWidth < 380 && v.one.length) {
+      var all = steps; steps = v.one.map(function (h) { return [h, ""]; });
+      if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
+      tight(true); if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
+      tight(false); steps = all;
+    }
     if (!tryAll()) { tight(true); tryAll(); }   // the last step stays when nothing fits (the name still shows whole, the status goes first)
     el.setAttribute("aria-label", el.textContent);
   }
