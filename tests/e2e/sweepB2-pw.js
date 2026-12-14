@@ -46,6 +46,12 @@ async function open(B, o = {}) {
       await page.evaluate(() => PN.toast("Svar på ditt tryck"));
       await wait(page, 300);
       ok("guard: the answer to the user's own tap shows at once (not held 10 s)", has(await toastTxt(page), /Svar på ditt tryck/), await toastTxt(page));
+      await page.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((x) => x.remove()); PN.popq._reset({ t: 1000 }); const d = document.createElement("div"); d.id = "b2dlg"; d.setAttribute("role", "dialog"); d.style.cssText = "position:fixed;left:0;top:0;width:50px;height:50px"; document.body.appendChild(d); });
+      await wait(page, 8500);   // no tap for 8 s again
+      await page.evaluate(() => PN.toast("Inne i spelet"));
+      await wait(page, 400);
+      ok("guard: a toast while a dialog / game room is open is in context: shows at once (not held until it closes)", has(await toastTxt(page), /Inne i spelet/), await toastTxt(page));
+      await page.evaluate(() => document.getElementById("b2dlg").remove());
       ok("no page errors (toasts)", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }

@@ -78,7 +78,7 @@ const hdr = (page) => page.evaluate(() => { const e = document.getElementById("l
 // the "Ingen data här" toast check (pnds.js): a map move to a new area at zoom >= 13
 async function moveToast(page) {
   await noSheet(page);
-  await page.evaluate(() => { window.__toasts = []; window.__map.setView([60.1530, 15.1950], 15, { animate: false }); });
+  await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.__toasts = []; window.__map.setView([60.1530, 15.1950], 15, { animate: false }); });
   await wait(page, 3200);
   return page.evaluate(() => window.__toasts.slice());
 }

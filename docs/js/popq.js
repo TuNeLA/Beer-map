@@ -142,6 +142,7 @@
   var PN = window.PN = window.PN || {};
   PN.popq = {
     offer: offer, take: take, busy: busy, idle: idle, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
+    inCtx: function () { return sheetUp() || stripUp() || introUp() || typing() || cardUp(); },   // the user is inside a sheet / card / game room: a toast there is in context, not a pop-up by itself
     acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
     allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },
     drop: function (key) { q = q.filter(function (x) { return x.key !== key; }); },

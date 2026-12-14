@@ -87,8 +87,8 @@
     var tg = e && e.target && e.target.closest ? e.target : null;
     if (!tg || !tg.closest(".bp-strip, #btn-beer")) lastTapOut = Date.now();
   }, true); });
-  // sweepB2: nobody tapped, pressed a key or panned in the last 8 s (popq.acted covers click / key / pointerup / wheel; lastTap covers pointerdown)
-  function toastUnasked() { return Date.now() - lastTap > 8000 && !(window.PN.popq && window.PN.popq.acted()); }
+  // sweepB2: nobody tapped, pressed a key or panned in the last 8 s, and no sheet / card / game room is open (a toast there is in context) (popq.acted covers click / key / pointerup / wheel; lastTap covers pointerdown)
+  function toastUnasked() { return Date.now() - lastTap > 8000 && !(window.PN.popq && (window.PN.popq.acted() || window.PN.popq.inCtx())); }
   function sheetIsOpen() { var s = $("sheet"); return !!(s && !s.hidden); }
   function toastsVisible() { return Array.prototype.filter.call($("toasts").children, function (x) { return !x.hasAttribute("data-keep"); }); }
   function toastShow(el, opts) {
