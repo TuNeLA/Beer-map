@@ -34,8 +34,8 @@ async function open(browser, o = {}) {
       const out = { mine: !!document.getElementById("pn-mine"), l0: lab() };
       MYCOUNT.set(3); out.l3 = lab(); out.aria = chip.getAttribute("aria-label"); out.me = r(chip);
       MYCOUNT.set(150); out.l150 = lab();
-      let opened = 0; const keep = window.PNIKV.open; window.PNIKV.open = function () { opened++; };
-      chip.click(); out.opened = opened; window.PNIKV.open = keep;
+      chip.click(); const sh = document.getElementById("sheet"); out.opened = !sh.hidden && document.getElementById("sheet-title").textContent === "Min kväll" ? 1 : 0;
+      if (!sh.hidden) document.getElementById("sheet-close").click();
       return out;
     });
     ok("B no rail count button (sweepE: the count is in the chip)", !b.mine, b);

@@ -266,22 +266,25 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       await page.evaluate(() => { document.querySelectorAll("#toasts .toast, #pnlog-note").forEach((t) => t.remove()); console.warn("test line for the log"); });
       return { ctx, page, srv };
     };
-    const viaMore = async (page) => { await page.evaluate(() => document.getElementById("btn-more").click()); await wait(page, 900);
-      const row = await page.evaluate(() => { const b = document.querySelector("#sheet-body .mn-knas-more"); if (b) b.click(); return !!b; }); await wait(page, 2200); return row; };
+    // sweepE T-30 (owner O-7): ONE bug tool, ONE door: Inställningar › Hjälp oss › Något knas? (it left ⋯ Mer = Lager)
+    const viaMore = async (page) => {
+      await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); }); await wait(page, 500);
+      await page.evaluate(() => PN.showSettings("s", "hjalp")); await wait(page, 1600);
+      const row = await page.evaluate(() => { const b = document.querySelector("#sheet-body .mn-knas-row"); if (b) b.click(); return !!b; }); await wait(page, 2200); return row; };
     for (const w of W3) {
       const { ctx, page, srv } = await setup(w);
       const row = await viaMore(page);
       const s = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, img: (document.querySelector("#sheet-body .mn-knas-img") || {}).src || "",
         sws: document.querySelectorAll("#sheet-body .mn-knas-sw[role=switch]").length, prim: document.querySelectorAll("#sheet-body .ds-btn-primary, #sheet-body .btn-amber").length,
         wide: [...document.querySelectorAll("#sheet-body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length }));
-      ok(row && s.title === "Något knas?" && /^data:image\/jpeg;base64,/.test(s.img) && s.sws === 2 && s.prim === 1 && s.wide === 0, "X6 " + w + ": ⋯ Mer → 'Något knas?' sheet with the screenshot, 2 switches, ONE primary", s);
+      ok(row && s.title === "Något knas?" && /^data:image\/jpeg;base64,/.test(s.img) && s.sws === 2 && s.prim === 1 && s.wide === 0, "X6 " + w + ": Hjälp oss → 'Något knas?' sheet with the screenshot, 2 switches, ONE primary", s);
       if (w === 390) {
         await shot(page, "x6-sheet-390");
         await page.evaluate(() => document.querySelector("#sheet-body .mn-knas-go").click()); await wait(page, 500);
         ok(srv.knas.length === 0 && /Skriv vad som hände/.test(await page.evaluate(() => document.getElementById("toasts").textContent)), "X6: no text → 'Skriv vad som hände', nothing sent");
         await page.fill("#mn-knas-ta", "Checka in gjorde inget på Pitchers"); await page.evaluate(() => document.querySelector("#sheet-body .mn-knas-go").click()); await settle(page, 1500);
         const b = srv.knas[0] || {};
-        ok(b.p_text === "Checka in gjorde inget på Pitchers" && /^data:image\/jpeg;base64,/.test(b.p_shot || "") && Array.isArray(b.p_logs) && b.p_logs.length > 0 && b.p_logs.length <= 200 && b.p_logs.some((x) => /test line for the log/.test(x)) && "beta" in (b.p_meta || {}) && b.p_meta.from === "mer",
+        ok(b.p_text === "Checka in gjorde inget på Pitchers" && /^data:image\/jpeg;base64,/.test(b.p_shot || "") && Array.isArray(b.p_logs) && b.p_logs.length > 0 && b.p_logs.length <= 200 && b.p_logs.some((x) => /test line for the log/.test(x)) && "beta" in (b.p_meta || {}) && b.p_meta.from === "installningar",   /* sweepE: the door is Inställningar */
           "X6: Skicka → submit_knas {text, JPEG screenshot, ≤ 200 log lines incl. console, meta with beta id + from}", { text: b.p_text, shot: (b.p_shot || "").slice(0, 30), logs: (b.p_logs || []).length, meta: b.p_meta });
         ok(/Tack/.test(await page.evaluate(() => document.getElementById("toasts").textContent)) && await page.evaluate(() => document.getElementById("sheet").hidden), "X6: sent → 'Tack!' and the sheet closes");
         // switches off → no picture, no log
