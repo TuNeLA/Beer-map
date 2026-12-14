@@ -1,0 +1,303 @@
+{
+ "_about": "sweepE T-30 (review13, owner O-7 14 Dec 2026): the door registry. ONE home per feature; a 2nd door only in context (a bar card row for that bar, a group row for that group, a person page for that person). tests/unit/doors.test.mjs checks the code against it; tests/e2e/sweepE-pw.js checks the running app. A new hook provider (a new door on a surface) fails the unit test: add it here only with the owner's yes.",
+ "hubs": {
+  "header": [
+   "logo",
+   "#live-count = Ute nu (Ikväll i stan): count, busiest bar, friends out, Krogar ikväll",
+   "#btn-settings = Du (Profil | Inställningar)"
+  ],
+  "hud": [
+   "#pn-ikv2 = Min kväll (status · count · Jag kör · Ta dig hem · Hämta mig · timeline)",
+   "max 1 urgent chip"
+  ],
+  "rail": [
+   "#pn-ghost = Synlighet",
+   "#pn-evs = Event",
+   "#pn-search = Sök (Krogar | Öl, camera on both)",
+   "#btn-more = Lager"
+  ],
+  "dock": [
+   "#btn-groups = Gänget (Grupper | Vänner | Inkorg)",
+   "ÖL!",
+   "Annat",
+   "#prec-seg = Exakt plats (grey in Spöke, O-8)",
+   "locate",
+   "3D",
+   "ⓘ"
+  ]
+ },
+ "features": [
+  {
+   "id": "synlighet",
+   "home": "Synlighet sheet (rail eye)",
+   "open": "PNVIS.open",
+   "links": [
+    "Profil: one row .pn-vsm-vis",
+    "Inställningar › Integritet: one row .mn-vis-link"
+   ],
+   "marker": ".pn-vis-seg [data-vis]"
+  },
+  {
+   "id": "exakt",
+   "home": "dock #prec-seg (owner O-8)",
+   "context": [
+    "Synlighet sheet .mn-vis-prec (the same setting, next to who sees you)"
+   ],
+   "marker": "[data-prec]"
+  },
+  {
+   "id": "hemzon",
+   "home": "Inställningar › Plats & hem (Hem)",
+   "context": [
+    "Synlighet sheet .mn-vis-home (privacy: at home only an area shows)"
+   ]
+  },
+  {
+   "id": "lat-mig-hittas",
+   "home": "Synlighet sheet .mn-vis-share",
+   "context": [
+    "Gänget › Vänner (the friends it is for)"
+   ]
+  },
+  {
+   "id": "min-status",
+   "home": "Min kväll sheet (chip)",
+   "marker": "[data-st]"
+  },
+  {
+   "id": "jag-kor",
+   "home": "Min kväll sheet (chip)",
+   "marker": ".pn-ikm-sw"
+  },
+  {
+   "id": "ta-dig-hem",
+   "home": "Min kväll › Ta dig hem (taxi, Följ mig hem, 112, SOS)",
+   "context": [
+    "bar card / driver sheet taxi lines"
+   ]
+  },
+  {
+   "id": "sos",
+   "home": "Ta dig hem sheet (.hs-sosrow)"
+  },
+  {
+   "id": "hamta-mig",
+   "home": "Min kväll sheet .pn-ikm-pick",
+   "context": [
+    "group page Skjuts row (that group)"
+   ]
+  },
+  {
+   "id": "min-kvall-count",
+   "home": "Min kväll chip label + sheet timeline (no rail 🍺)"
+  },
+  {
+   "id": "vilka-ska-ut",
+   "home": "Gänget: 'N vänner ute nu' card → Gänget ikväll"
+  },
+  {
+   "id": "vem-fixar-nasta",
+   "home": "group page (Kvällens plan)"
+  },
+  {
+   "id": "kalla-in",
+   "home": "group page"
+  },
+  {
+   "id": "topplistor",
+   "home": "Ute nu › Krogar ikväll (no 🏆, no Event / Pass tabs)"
+  },
+  {
+   "id": "meriter",
+   "home": "Profil › Meriter (group | town; the name switch under the town list)"
+  },
+  {
+   "id": "olpasset",
+   "home": "Profil › Ölpasset"
+  },
+  {
+   "id": "event",
+   "home": "rail calendar",
+   "context": [
+    "map long-press: Skapa event här",
+    "group page: Skapa event (that group)"
+   ]
+  },
+  {
+   "id": "lager",
+   "home": "rail Lager: Värme, Senaste dagarna, Restauranger, Ölpriser, Levande karta, Systembolaget, Kartstil"
+  },
+  {
+   "id": "nara-dig",
+   "home": "Sök (empty field = Inom 10 min promenad)"
+  },
+  {
+   "id": "vanner",
+   "home": "Gänget › Vänner",
+   "context": [
+    "Inställningar › Bjud in vänner (invite link)"
+   ]
+  },
+  {
+   "id": "bug-tool",
+   "home": "Inställningar › Hjälp oss (Något knas? + Önska)"
+  },
+  {
+   "id": "konto",
+   "home": "Inställningar › Konto"
+  }
+ ],
+ "hooks": {
+  "hudChipsHTML": [
+   "after.js",
+   "bold-bump.js",
+   "bold.js",
+   "ceremony.js",
+   "chief.js",
+   "crew.js",
+   "dating.js",
+   "delight.js",
+   "duel.js",
+   "evsheet.js",
+   "extras.js",
+   "film.js",
+   "games.js",
+   "gang.js",
+   "golden.js",
+   "hemfolj.js",
+   "invite.js",
+   "meriter.js",
+   "near.js",
+   "nightlog.js",
+   "oppet.js",
+   "rally.js",
+   "skal.js",
+   "skjuts.js",
+   "social.js",
+   "ute.js",
+   "wish.js"
+  ],
+  "profileSheet": [
+   "account.js",
+   "after.js",
+   "evgroup.js",
+   "extras.js",
+   "near.js",
+   "nightlog.js",
+   "passport.js",
+   "pnds.js",
+   "pnui.js",
+   "rundan.js"
+  ],
+  "profileHead": [
+   "profile.js"
+  ],
+  "topSheet": [
+   "after.js",
+   "barsplus.js",
+   "boards.js",
+   "bold-krog.js",
+   "bold.js",
+   "crew.js",
+   "events.js",
+   "gang.js",
+   "golden.js",
+   "gpage.js",
+   "helg.js",
+   "meriter.js",
+   "passport.js",
+   "wish.js"
+  ],
+  "groupItem": [
+   "account.js",
+   "barsplus.js",
+   "ceremony.js",
+   "chief.js",
+   "crew.js",
+   "duel.js",
+   "film.js",
+   "forfest.js",
+   "games.js",
+   "gang.js",
+   "gpage.js",
+   "gw.js",
+   "helg.js",
+   "join.js",
+   "near.js",
+   "party.js",
+   "pnui.js",
+   "rally.js",
+   "rundan.js",
+   "skal.js",
+   "skjuts.js",
+   "social.js",
+   "spel.js"
+  ],
+  "groupsSheet": [
+   "dm.js",
+   "evchat.js",
+   "evgroup.js",
+   "inbox.js",
+   "invite.js",
+   "join.js",
+   "pnds.js",
+   "pnui.js",
+   "social.js",
+   "suggest.js",
+   "uxfix.js"
+  ],
+  "settingsSheet": [
+   "account.js",
+   "alive.js",
+   "autoci.js",
+   "barinfo.js",
+   "basemap.js",
+   "dating.js",
+   "delight.js",
+   "kanal.js",
+   "pinfolj.js",
+   "places.js",
+   "pnds.js",
+   "pnlog-crash.js",
+   "pnlog.js",
+   "pnui.js",
+   "safety.js",
+   "systemet-pins.js",
+   "v14.js",
+   "wish.js"
+  ],
+  "settingsName": [
+   "hometown.js",
+   "homezone.js"
+  ],
+  "barPopupHTML": [
+   "after.js",
+   "arenapin.js",
+   "barfoto.js",
+   "barinfo.js",
+   "barsplus.js",
+   "bold-bump.js",
+   "bold-krog.js",
+   "bold.js",
+   "crew.js",
+   "events.js",
+   "gang.js",
+   "golden.js",
+   "gone.js",
+   "invite.js",
+   "mapmenu.js",
+   "social.js",
+   "sport.js",
+   "ute.js"
+  ]
+ },
+ "hidden_by_flag": {
+  "gp_truppen": "Truppen",
+  "gp_ceremoni": "Ceremoni",
+  "gp_jam": "Spotify Jam",
+  "gp_nota": "Kvällens nota",
+  "gp_duel": "Duell",
+  "gp_moments": "Moments",
+  "gp_helg": "Helg streak"
+ }
+}
