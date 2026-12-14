@@ -132,7 +132,8 @@
     early: function (n) { try { earlyBurst(n); } catch (e) {} },
     settle: function () { try { settle(); } catch (e) {} },
     _burst: function (n, prev) { burst(n | 0, prev | 0); },
-    _state: function () { return { shown: shown, want: want, hold: hold }; }
+    // sweepC2: while a 0 waits its 1.2 s (the button still shows the old number) the count IS 0: say so (lask.js driver rule)
+    _state: function () { return { shown: hideT ? 0 : shown, want: want, hold: hold }; }
   };
   if (PN && PN.mod) PN.mod("MYCOUNT");
 })();

@@ -62,9 +62,7 @@
   function drinksTonight() {   // > 0 = the count the app knows; -1 = the ride poll says "drank tonight" but gives no number
     var n = 0, U = window.U;
     try { var P = window.PN, me = P && P.s && P.s.meState; if (me && U && U.drinks) n = Math.max(n, U.drinks(me)); } catch (x) {}
-    // the count the app knows (want), not the number on screen: since sweepC T-14 a 0 keeps the old number on screen for
-    // 1.2 s, and a "Jag kör" tap right after Ångra (the way out of this block) was blocked again (relgreen, CI fixB P-01)
-    try { var s = window.MYCOUNT && window.MYCOUNT._state ? window.MYCOUNT._state() : null; if (s) n = Math.max(n, s.want | 0); } catch (x) {}
+    try { var s = window.MYCOUNT && window.MYCOUNT._state ? window.MYCOUNT._state() : null; if (s) n = Math.max(n, s.shown | 0, s.want | 0); } catch (x) {}
     try { var A = api(), b = A && A.myBeer ? A.myBeer() : null; if (b && U && U.drinks) n = Math.max(n, U.drinks(b)); } catch (x) {}
     if (!n) { try { var R = window.RIDE && window.RIDE._state ? window.RIDE._state() : null; if (R && R.drinking) n = -1; } catch (x) {} }
     return n;

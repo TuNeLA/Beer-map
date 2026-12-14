@@ -185,7 +185,7 @@ const S2 = {
     await ctx.close();
   },
   async fifth(browser) {
-    // 5 = fire takeover first; the strip waits for it, then nothing covers the strip; a level-up popup waits for the strip.
+    // 5 = the care card (sweepC2: no strip with it); beer 6 = the strip; a level-up popup waits for the strip.
     const { ctx, page, errors } = await setup(browser, { meN: 4, heat: false, rallies: false, ls: CI });
     await page.evaluate(() => document.getElementById("btn-beer").click());
     await page.waitForTimeout(1500);
@@ -193,8 +193,16 @@ const S2 = {
     ok("5: takeover first, strip not under it", a.takeover && !a.vis, a);
     await page.waitForFunction(() => !document.querySelector(".takeover"), null, { timeout: 12000 });
     await page.waitForTimeout(1200);
-    const b = await stripState(page);
-    ok("5: strip shows after the takeover, chips tappable", b.vis && b.tappable && !b.takeover, b);
+    let b = await stripState(page);
+    // sweepC2 T-14 (13 Dec): one answer per tap. The 5 / 10 / 15 care card IS the answer: no "Vilken sort?" strip with or after
+    // it; the strip comes with the next beer. The popup-vs-strip checks below now run on beer 6.
+    ok("5: no strip with or after the care card (T-14: one answer per tap)", !b.vis && !b.takeover, b);
+    if (b.sheet) { await page.click("#sheet-close").catch(() => {}); await page.waitForTimeout(800); }   // a queued sheet came after the card
+    await page.clock.fastForward(126000); await page.waitForTimeout(600);   // the 2 min "Ångra" window of beer 5 ends
+    await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); document.getElementById("btn-beer").click(); });
+    await page.waitForTimeout(2500);
+    b = await stripState(page);
+    ok("6: the strip comes with the next beer, chips tappable", b.vis && b.tappable && !b.takeover, b);
     await page.evaluate(() => window.MEDALS && window.MEDALS.levelUp("Menig Mjöd", "Korpral Kalja", 50));
     await page.waitForTimeout(3500);
     const c = await stripState(page);
@@ -229,7 +237,8 @@ const S2 = {
     const b = await stripState(page);
     const hud = await page.textContent("#my-streak");
     console.log("hud", hud, JSON.stringify(b));
-    ok("10: strip after takeover, tappable; no ranking / encouragement toast", b.vis && b.tappable && !b.toasts.some((x) => RANKING.test(x.t)), b);
+    // sweepC2 T-14: the care card is the one answer of the 10th beer: no strip after it (it comes with the next beer)
+    ok("10: no strip after the care card (T-14); no ranking / encouragement toast", !b.vis && !b.toasts.some((x) => RANKING.test(x.t)), b);
     await shot2(page, "tenth-strip");
     ok("tenth: no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
     await ctx.close();

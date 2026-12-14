@@ -86,7 +86,8 @@ async function open(browser, o = {}) {
     ok(u.top, "Annat is the element on top at its own place (not covered)", u);
     await page.screenshot({ path: (process.env.TEST_OUT || "/tmp/") + "c4drinks-undo.png" });
     await wait(page, 10500);
-    ok(await page.evaluate(() => !document.querySelector("#btn-beer.undo") && /^\d:\d\d$/.test(document.getElementById("beer-label").textContent)), "Ångra gone after 10 s (the button shows the timer)");
+    // sweepC2 T-15 (13 Dec): "Ångra" stays for the whole server window (2 min), not 10 s
+    ok(await page.evaluate(() => !!document.querySelector("#btn-beer.undo") && document.getElementById("beer-label").textContent.trim() === "Ångra"), "Ångra is still the ÖL! button after 10 s (T-15: 2 min window)");
     await ctx.close();
   }
   /* ---- I-44: Swish per user agent ---- */
