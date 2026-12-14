@@ -152,11 +152,12 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         const set = MYCOUNT.set; MYCOUNT.set = () => {};   // the app's own count updates (the seeded night) stay out of this check
         set(6); const el = document.getElementById("pn-mine"), seen = [];
         const mo = new MutationObserver(() => seen.push(el.hidden)); mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
-        set(0); setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden };
+        set(0); const st0 = MYCOUNT._state().shown; setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden, st0 };
           set(0); setTimeout(() => { r.gone = el.hidden; MYCOUNT.set = set; res(r); }, 1600); }, 300); }, 385);
       }));
       ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the rail button never hides, it shows 7", !b.hid && b.vis && b.n === "7", b);
       ok("T-14 a 0 that holds (Ångra of the 1st drink): the button hides after 1.2 s", b.gone, b);
+      ok("T-14 while the 0 waits, MYCOUNT says 0 (the driver rule in lask.js reads it; fixB P-01 was red)", b.st0 === 0, b);
       ok("T-14 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
