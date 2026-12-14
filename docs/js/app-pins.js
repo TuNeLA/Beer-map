@@ -700,21 +700,26 @@
   function openBar(bar) {
     if (!bar || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
     if (!$("sheet").hidden) closeSheet();
-    var id = String(bar.id), m = plainBarMarkers[id] || null;
-    if (!m) hotLayer.eachLayer(function (x) { if (x.options.olnuKey === "h" + id) m = x; });
-    var seen = m && m.getPopup() && !(clusters.hasLayer(m) && clusters.getVisibleParent(m) !== m);
-    if (seen) m.openPopup();
-    else {
-      var agg = window.BARS.assign(PN.s.beers).perBar[id];
-      L.popup({ offset: L.point(0, -10), className: "olnu-bar", autoPan: !sheetMode() }).setLatLng([bar.lat, bar.lng]).setContent(barPopup(bar, agg ? agg.beers : [])).openOn(map);
-    }
-    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, ms = window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450;
-    var z = Math.max(map.getZoom(), 17), to = L.latLng(bar.lat, bar.lng), root = barSheet && barSheet.getElement && barSheet.getElement();
+    var id = String(bar.id), still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, ms = window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450;
+    var z = Math.max(map.getZoom(), 17), to = L.latLng(bar.lat, bar.lng);
+    // a jump (reduced motion, or the raster engine: no animation there) redraws the markers at once: jump FIRST, then the card
+    // opens on the new marker (a card opened before the jump was rebuilt by that redraw and lost late parts: beerui "På kran")
+    if (still || !map._gl) { map.flyTo(to, z, { animate: false }); openCard(bar, id); return; }
+    openCard(bar, id);
+    var root = barSheet && barSheet.getElement && barSheet.getElement();
     if (root) {   // the bottom sheet: aim so the bar lands in the map strip above it (the sheet's own pan would stop the flight)
       var top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16, want = Math.max(top, Math.min(bottom, (top + bottom) / 2)), q = map.project(to, z);
       to = map.unproject([q.x, q.y + (map.getSize().y / 2 - want)], z); flyAt = performance.now();
     }
-    map.flyTo(to, z, still ? { animate: false } : { duration: ms / 1000 });
+    map.flyTo(to, z, { duration: ms / 1000 });
+  }
+  function openCard(bar, id) {
+    var m = plainBarMarkers[id] || null;
+    if (!m) hotLayer.eachLayer(function (x) { if (x.options.olnuKey === "h" + id) m = x; });
+    var seen = m && m.getPopup() && !(clusters.hasLayer(m) && clusters.getVisibleParent(m) !== m);
+    if (seen) { m.openPopup(); return; }
+    var agg = window.BARS.assign(PN.s.beers).perBar[id];
+    L.popup({ offset: L.point(0, -10), className: "olnu-bar", autoPan: !sheetMode() }).setLatLng([bar.lat, bar.lng]).setContent(barPopup(bar, agg ? agg.beers : [])).openOn(map);
   }
   var flyAt = -1e9;
 })();

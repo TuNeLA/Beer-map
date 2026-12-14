@@ -218,9 +218,11 @@ async function partCard(b) {
   await ctx.close();
   // reduced motion: a jump (card + view at once)
   const o2 = await open(b, "gl", { ll: GREK, z: 15, reduced: true });
-  const r2 = await o2.page.evaluate((id) => { PN.openBarById(id, 0); const q = __map.latLngToContainerPoint([60.14997, 15.18679]), sh = document.querySelector(".olnu-sheet");
+  const c2 = await o2.page.evaluate((id) => { PN.openBarById(id, 0); return !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"); }, PIT); await wait(o2.page, 900);
+  const r2 = await o2.page.evaluate((id) => { const q = __map.latLngToContainerPoint([60.14997, 15.18679]), sh = document.querySelector(".olnu-sheet");
     return { card: !!document.querySelector(".leaflet-popup .bs, .olnu-sheet .bs"), z: __map.getZoom(), y: Math.round(q.y), x: Math.round(q.x), sheetTop: sh ? Math.round(sh.getBoundingClientRect().top) : null }; }, PIT);
-  ok("T-62 reduced motion: card and view at once (no flight), the bar above the card", r2.card && r2.z >= 16.99 && r2.x > 0 && r2.x < 390 && r2.y > 60 && (r2.sheetTop == null || r2.y < r2.sheetTop), r2);
+  r2.at0 = c2;
+  ok("T-62 reduced motion: card and view at once (no flight), the bar above the card", c2 && r2.card && r2.z >= 16.99 && r2.x > 0 && r2.x < 390 && r2.y > 60 && (r2.sheetTop == null || r2.y < r2.sheetTop), r2);
   await o2.ctx.close();
 }
 
