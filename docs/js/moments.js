@@ -178,7 +178,7 @@
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer && r.mine && !(prev && prev.answer) && !seen[r.id + ":ans"]) {
         seen[r.id + ":ans"] = Date.now(); dirty = true;
         var rn = rightNames(r);
-        if (rn.length && !sheet) A.toast(T("mom.toast.right", { names: joinNames(rn) }), { ms: 6000, cls: "mo-toast" });
+        if (rn.length && !sheet) A.toast(T("mom.toast.right", { names: joinNames(rn) }), { ms: 6000, cls: "mo-toast", mine: true });   // sweepB3: the result of MY bet (r.mine): shows at once, not held by PN.popq
       }
     });
     var now = Date.now();
