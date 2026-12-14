@@ -151,7 +151,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       ok("T-07 Inställningar › Integritet: ONE Synlighet row, no 2nd control, no SOS, no top-list switch", i.link === 1 && i.seg === 0 && i.sos === 0 && i.optin === 0, i);
       await shot(page, "integritet");
       await click(page, "#sheet-body .g-back", 500); await click(page, "#sheet-body .set-r-karta", 900);
-      const k = { t: await title(page), map: await vis(page, "#sheet-body .bm-seg, #sheet-body .sb-switch, #sheet-body .pl-switch, #sheet-body .al-row") };
+      const k = { t: await title(page), map: await vis(page, "#sheet-body .bm-seg, #sheet-body .bm-seg2, #sheet-body .bm-row, #sheet-body .sb-switch, #sheet-body .pl-switch, #sheet-body .bi-switch, #sheet-body .al-row") };
       ok("T-30 'Karta & dialekt' = 'Dialekt & språk' with no map layers (they live in Lager)", k.t === "Dialekt & språk" && k.map === 0, k);
       await closeSheet(page);
     });

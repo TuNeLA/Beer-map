@@ -477,7 +477,7 @@
     //   Låt mig hittas (.nr-share)  → the eye sheet (Synlighet) + Gänget › Vänner
     //   name on the top list (.bd-optin) → Ute nu › Topplistor › Meriter (the list it changes)
     //   map layers (.bm-seg Kartstil, .sb-switch Systembolaget, .pl-switch Restauranger, .bi-switch Ölpriser, .al-row Levande karta) → Lager
-    var GONE = ".sos-block, .nr-share, .bd-optin, .bm-seg, .sb-switch, .pl-switch, .bi-switch, .al-row";
+    var GONE = ".sos-block, .nr-share, .bd-optin, .bm-seg, .bm-seg2, .bm-row, .sb-switch, .pl-switch, .bi-switch, .al-row";
     function oneDoor(pages) {
       Object.keys(pages).forEach(function (k) {
         [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) { if (it.querySelector(GONE) || it.matches(GONE)) { it.classList.add("pn-gone"); it.style.setProperty("display", "none", "important"); } });
