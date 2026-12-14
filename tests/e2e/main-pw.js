@@ -149,33 +149,29 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       await H.boot(page);
       await page.evaluate(() => { document.querySelectorAll("#toasts .toast, .dl-cap, #pnlog-note").forEach((x) => x.remove()); localStorage.setItem("olnu.home", JSON.stringify({ lat: 60.15, lng: 15.19, r: 300, at: Date.now() })); });
       await page.evaluate(() => document.getElementById("pn-ghost").click()); await wait(page, 700);
+      // sweepE T-07 (review13, owner O-8, 14 Dec): the eye opens ONE sheet "Synlighet" (was a small menu by the rail). It holds the
+      // choice, Exakt | Område, Hemzon, Låt mig hittas, Göm min pin; no SOS (= Min kväll › Ta dig hem), no "Alla inställningar".
       const m = await page.evaluate(() => {
         const m = document.getElementById("pn-vis"); if (!m) return null;
-        const r = m.getBoundingClientRect(), g = document.getElementById("pn-ghost").getBoundingClientRect();
-        const rows = [...m.querySelectorAll(".pn-ikm-row")].map((b) => b.querySelector("b").textContent + "|" + ((b.querySelector("small") || {}).textContent || ""));
-        return { right: r.right, left: r.left, railL: g.left, rows, radios: m.querySelectorAll("[role=radio]").length, inView: r.bottom <= innerHeight + 0.5 || m.scrollHeight > m.clientHeight };
+        const rows = [...m.querySelectorAll(".ds-row")].map((b) => (b.querySelector(".ds-row-t > span") || {}).textContent + "|" + ((b.querySelector("small") || {}).textContent || ""));
+        return { inSheet: !!m.closest("#sheet-body"), title: document.getElementById("sheet-title").textContent, rows, radios: m.querySelectorAll(".pn-vis-seg:not(.mn-vis-prec) [role=radio]").length };
       });
       const cut = await page.evaluate(() => [...document.querySelectorAll("#pn-vis .pn-vis-seg, #pn-vis [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
       ok(cut === 0, "S2 " + w + ": the 3 Synlighet choices are never cut", cut);
-      ok(m && m.right <= m.railL - 7.5 && m.left >= 11.5, "R1-12 " + w + ": the Synlighet menu never covers the rail", m && { right: m.right, railL: m.railL, left: m.left });
-      ok(m && m.radios >= 2 && m.rows.some((x) => /^Göm min pin\|/.test(x)) && m.rows.some((x) => /^Hemzon\|På · 300 m/.test(x)) && m.rows.some((x) => /^Alla inställningar\|/.test(x)),
-        "S2 " + w + ": Synlighet = Vem ser dig? (Alla / Spöke …) + Göm min pin, Hemzon (På · 300 m), Alla inställningar", m && m.rows);
+      ok(m && m.inSheet && m.title === "Synlighet", "T-07 " + w + ": the eye opens the Synlighet sheet (was a menu by the rail, R1-12)", m && { inSheet: m.inSheet, title: m.title });
+      ok(m && m.radios >= 2 && m.rows.some((x) => /^Göm min pin\|/.test(x)) && m.rows.some((x) => /^Hemzon\|På · 300 m/.test(x)) && !m.rows.some((x) => /^Alla inställningar\||^SOS/.test(x)),
+        "S2 " + w + ": Synlighet = Vem ser dig? + Göm min pin, Hemzon (På · 300 m); no Alla inställningar, no SOS (sweepE)", m && m.rows);
       if (w === 390) {
         await shot(page, "s2-vis-390");
-        const sos = await page.evaluate(() => { const d = document.createElement("div"); try { window.SOCIAL.sosBlock(d); } catch (e) {} return !!d.querySelector(".sos-block"); });
-        ok(sos === m.rows.some((x) => /^SOS till gänget\|/.test(x)), "S2: SOS row shows exactly when SOS works here (" + sos + ")");
-        const open = async (cls) => { await page.evaluate(() => { if (!document.getElementById("pn-vis")) document.getElementById("pn-ghost").click(); }); await wait(page, 500);
+        const open = async (cls) => { await page.evaluate(() => { if (!document.getElementById("pn-vis")) document.getElementById("pn-ghost").click(); }); await wait(page, 700);
           await page.evaluate((c) => { const b = document.querySelector("#pn-vis ." + c); if (b) b.click(); }, cls); await wait(page, 900);
-          const s = await page.evaluate(() => ({ open: !document.getElementById("sheet").hidden, title: document.getElementById("sheet-title").textContent, menu: !!document.getElementById("pn-vis"),
-            tab: (document.querySelector('#sheet-body [role="tab"][aria-selected="true"]') || {}).getAttribute ? document.querySelector('#sheet-body [role="tab"][aria-selected="true"]').getAttribute("data-pf") : null }));
+          const s = await page.evaluate(() => ({ open: !document.getElementById("sheet").hidden, title: document.getElementById("sheet-title").textContent }));
           await H.closeSheet(page); await wait(page, 600); return s; };
         let s = await open("mn-vis-hide"); const hideT = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((t) => t.textContent).join(" | "));
-        ok(!(s.open && /Sluta dricka/.test(s.title)) && !s.menu && /gömd/i.test(hideT), "S2: Göm min pin → hides the pin only (ownerfix 2: no Sluta dricka sheet, menu closed, 'Pinnen ä gömd' toast)", { s, hideT });
+        ok(!(s.open && /Sluta dricka/.test(s.title)) && /gömd/i.test(hideT), "S2: Göm min pin → hides the pin only (ownerfix 2: no Sluta dricka sheet, 'Pinnen ä gömd' toast)", { s, hideT });
         s = await open("mn-vis-home"); ok(s.open && /Hemzon/.test(s.title), "S2: Hemzon → the home zone sheet", s);
-        s = await open("mn-vis-all"); ok(s.open && s.tab === "s", "S2: Alla inställningar → the Inställningar tab", s);
-        if (sos) { s = await open("mn-vis-sos"); ok(s.open && s.title === "SOS", "S2: SOS → the SOS sheet (with the existing block)", s); }
-        const blk = await page.evaluate(() => { const b = window.PNVIS.settingsBlock && window.PNVIS.settingsBlock(); return b ? { h: b.querySelector("h3").textContent, rows: b.querySelectorAll(".pn-ikm-row").length, seg: b.querySelectorAll("[role=radio]").length } : null; });
-        ok(blk && blk.seg >= 2 && blk.rows >= 2, "S2: PNVIS.settingsBlock() for Inställningar (control + rows)", blk);
+        const blk = await page.evaluate(() => { const b = window.PNVIS.settingsBlock && window.PNVIS.settingsBlock(); return b ? { h: b.querySelector("h3").textContent, link: b.querySelectorAll(".mn-vis-link").length, seg: b.querySelectorAll("[role=radio]").length } : null; });
+        ok(blk && blk.link === 1 && blk.seg === 0, "S2/T-07: PNVIS.settingsBlock() for Inställningar = ONE link row to the eye sheet (no 2nd control)", blk);
       }
       await ctx.close();
     }

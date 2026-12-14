@@ -253,7 +253,7 @@
     // Kartstil: BASEMAP.open when it has it; else its own style choice (the settings block, which left Inställningar) in a sub-sheet
     var b2 = W("BASEMAP");
     if (b2 && (typeof b2.open === "function" || typeof b2.settingsSheet === "function")) list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () {
-      try { if (typeof b2.open === "function") { b2.open(); return; } A.openSheet(I18N.L("Kartstil", "Map style"), function (body) { b2.settingsSheet(body); }); } catch (e) {}
+      try { if (typeof b2.open === "function") { b2.open(); return; } A.openSheet(I18N.L("Kartstil", "Map style"), function (body) { b2.settingsSheet(body); try { if (W("DS")) W("DS").organizeSettings(body); } catch (e) {} }); } catch (e) {}
     }, "pn-lg-style"));
   }
   function openMore() {
