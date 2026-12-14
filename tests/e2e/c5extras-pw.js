@@ -78,6 +78,10 @@ const G = "11111111-2222-3333-4444-555555555555";
     }
 
     { // I-31: no caption while a bar popup is open
+      // sweepC3: start on a plain map. The camera of I-54 can leave its first-time rules card open (aria-modal): pnds.js holds every
+      // fun card while a dialog is open, so the check below read shown:false (run 49191648136 ui-08). Accept it like a user.
+      await page.evaluate(() => { document.querySelectorAll(".fc-rules .fc-r-ok").forEach((b) => b.click()); document.querySelectorAll(".fc-rules").forEach((o) => o.remove()); });
+      await wait(page, 600);
       const r = await page.evaluate(async () => {
         document.body.classList.add("barsheet-open");
         // sweepC3: calm: 1 = past the start / pop-up budget (js/popq.js holds a script caption as a "tip" in the first 10 s and on a
