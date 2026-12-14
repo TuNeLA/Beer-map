@@ -16,7 +16,8 @@
   "use strict";
   // E8 (lane i18n): the zone words in the language of the app (fixed for the page: a language change reloads)
   var ZEN = !!(window.I18N && window.I18N.lang === "en");
-  var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige" };
+  function tl(sv, en) { return ZEN ? en : sv; }   // sweepG: sv / en twin (the i18n guard reads a 2-argument tl call as covered)
+  var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden", nyss: "just now" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige", nyss: "nyss" };
   var A = null, map = null, gm = null, hooked = null, ready = false;
   var Z_OFF = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
   /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 🍺 23 ute"), the län chips
@@ -376,6 +377,21 @@
       fs.forEach(function (f) { sig += f.properties.an + f.properties.hid + ","; });
       if (only === src || only === true || sig !== sideSig[src]) { sideSig[src] = sig; try { s.setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
     });
+    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid; }); })); }
+  }
+  /* sweepG (iosperf handover, nightmap I-83 flaky): a label that the app UI covered on all sides (the start strip, a toast,
+     a caption) was hidden for good: nothing placed it again when that box went away (only the next poll, ~30 s). Now, while
+     a label is hidden, the UI boxes are read again every 700 ms (no work when none is hidden, or the page is hidden); a
+     change = place again at once. */
+  var uiSig = "", uiT = 0;
+  function rectSig(rs) { return rs.map(function (r) { return Math.round(r.l) + "," + Math.round(r.t) + "," + Math.round(r.r) + "," + Math.round(r.b); }).join("|"); }
+  function uiWatch(on) {
+    if (!on) { if (uiT) { clearInterval(uiT); uiT = 0; } return; }
+    if (uiT) return;
+    uiT = setInterval(function () {
+      if (!ready || !gm || document.hidden) return;
+      if (rectSig(uiRects()) !== uiSig) { stats.uiReplace = (stats.uiReplace || 0) + 1; place(true); }
+    }, 700);
   }
 
   /* ---------- the top bar pill ---------- */
@@ -445,7 +461,20 @@
      4. a narrow phone and a long name: the PintsNow wordmark goes 22 → 18 px (body.pn-pill-tight), then 2 again.
      The name and the status are their own spans; textContent stays "Name · N ute ikväll" (zones-pw). CSS: pnds.css "lane:ui1". */
   var pillD = null;
+  /* sweepG T-20 (review13 DR-10 / DR-19: "the header stays Ludvika · – ute ikväll"): before the first count of this start the
+     pill shows the LAST known count of the same area with "· nyss" (kept 6 h on this phone), not "–". Only the town and its
+     public count are kept (no position). The first real count replaces it. */
+  var LAST_K = "olnu.zn.last", LAST_MS = 6 * 3600e3;
+  function lastSave(d) { try { if (d && d.known && d.name) localStorage.setItem(LAST_K, JSON.stringify({ nm: d.name, n: d.n | 0, some: !!d.some, at: Date.now() })); } catch (e) {} }
+  function lastOf(name) { try { var x = JSON.parse(localStorage.getItem(LAST_K) || "null"); return x && x.nm === name && Date.now() - x.at < LAST_MS && (x.n > 0 || x.some) ? x : null; } catch (e) { return null; } }
   function pillVariants(d) {
+    var last = !d.known ? lastOf(d.name) : null, st = "";
+    if (last) { d = { name: d.name, n: last.n, some: last.some, known: true }; st = '<span class="zn-stale"> · ' + ZW.nyss + "</span>"; }
+    var v = pillVariants0(d);
+    if (st) { var add = function (h) { return h.replace(/<\/span>$/, st + "</span>"); }; v.one = v.one.map(add); v.two = v.two.map(add); }
+    return v;
+  }
+  function pillVariants0(d) {
     var e = pillEsc, nm = '<span class="zn-pn">' + e(d.name) + "</span>", sep = '<i class="zn-sep"> · </i>';
     var num = !d.known ? "–" : d.n ? nf(d.n) : d.some ? ZW.nagra : null;
     var one = num == null ? [" · " + ZW.lugnt + " " + ZW.ikv, " · " + ZW.lugnt, " · " + ZW.lugnt].map(function (x) { return nm + '<span class="zn-ps">' + x + "</span>"; })
@@ -467,19 +496,28 @@
     var tight = function (on) { if (body.classList.contains("pn-pill-tight") !== on) body.classList.toggle("pn-pill-tight", on); };
     var tryAll = function () {
       for (var i = 0; i < steps.length; i++) {
-        el.classList.remove("zn-2l", "zn-tt"); if (steps[i][1]) el.classList.add.apply(el.classList, steps[i][1].split(" "));
+        el.classList.remove("zn-2l", "zn-tt", "zn-1s"); if (steps[i][1]) el.classList.add.apply(el.classList, steps[i][1].split(" "));
         el.innerHTML = steps[i][0]; fitted = steps[i][0];
         if (pillFits(el)) return true;
       }
       return false;
     };
     tight(false);
+    // sweepG T-60 (review13 DR-24 / UX-15: "the header wraps to 2 lines at 360 px"): a narrow phone tries ONE line first with the
+    // small wordmark too ("Ludvika · 12 ute"), before the 2-line form. A long name still gets 2 lines (the name is never cut).
+    // (A people icon in place of "ute" was tried: it is as wide as the word, so it won nothing.)
+    if (window.innerWidth < 380 && v.one.length) {
+      var all = steps; steps = v.one.map(function (h) { return [h, ""]; }).concat(v.one.map(function (h) { return [h, "zn-1s"]; }));   // zn-1s: one line at 14 px (pnds.css lane:sweepG)
+      if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
+      tight(true); if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
+      tight(false); steps = all;
+    }
     if (!tryAll()) { tight(true); tryAll(); }   // the last step stays when nothing fits (the name still shows whole, the status goes first)
     el.setAttribute("aria-label", el.textContent);
   }
   var fitFor = "", fitted = null;
   function pillOff(el) {
-    if (el) el.classList.remove("zn-2l", "zn-tt");
+    if (el) el.classList.remove("zn-2l", "zn-tt", "zn-1s");
     if (document.body.classList.contains("pn-pill-tight")) document.body.classList.remove("pn-pill-tight");
   }
   function pill(push) {
@@ -488,6 +526,7 @@
     el.classList.toggle("zn-pill", !!h);
     if (h) {
       var on = outN(); el.setAttribute("data-out", on == null ? "" : String(on));   // uxfix P1-5: the header's own number (one count source)
+      if (pillD && pillD.known) lastSave(pillD);   // sweepG T-20
       var key = h + "|" + window.innerWidth;
       if (fitFor !== key || !el.querySelector(".zn-pn") || el.innerHTML !== fitted) { fitFor = key; fitPill(el, pillD); }
     }
@@ -642,7 +681,10 @@
     cls(); pill(true);
   }
   // ds41: no people marker over the zones: pins + clusters hide while zones show (friends are in the pills)
-  var CSS = "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
+  var CSS = ".zn-un-li{display:flex;align-items:center;gap:var(--ds-2)}.zn-un-li>.pn-un-row{flex:1 1 auto;min-width:0}" +   // sweepG: Ute nu row + its map button
+    ".zn-un-map{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ds-border-strong);background:var(--ds-raised);color:var(--ds-text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}" +
+    ".zn-un-map svg{width:20px;height:20px}" +
+    "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
     ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-50%);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
@@ -701,20 +743,26 @@
       body.appendChild(list);
       // friends out (the same pins as the map; strangers never named)
       var seen = {}, fr = [];
-      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng }); }); } catch (e) {}
+      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng, id: b.id }); }); } catch (e) {}
       if (fr.length) {
         body.appendChild(mk("h3", "ds-section-h pn-un-h", "Vänner ute"));
         var ul = mk("div", "ds-list pn-un-list");
         fr.slice(0, 12).forEach(function (p) {
+          // sweepG (review13 UX-01 "Ute nu row: sheet closes, map pans, no highlight"): the row = the person's profile (PROFCARD);
+          // the map is its own 44 px button beside it ("Visa på kartan"). PN.pnav = the one person look.
+          var li = mk("div", "zn-un-li");
           var row = mk("button", "ds-row pn-row pn-un-row live"); row.type = "button";
           var av = mk("span", "pn-un-av"); av.setAttribute("aria-hidden", "true");
-          try { av.innerHTML = window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
+          try { var PV = window.PN && window.PN.pnav; av.innerHTML = PV && PV.html ? PV.html({ name: p.name, out: true }, 40) : window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
           if (!av.innerHTML) av.textContent = String(p.name).charAt(0).toUpperCase();
           var t = mk("span", "ds-row-t"); t.appendChild(mk("span", null, p.name)); t.appendChild(mk("small", null, p.n > 0 ? p.n + " öl ikväll" : "Ute nu"));
           row.appendChild(av); row.appendChild(t); row.appendChild(mk("span", "ds-chev"));
-          row.setAttribute("aria-label", p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
-          row.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
-          ul.appendChild(row);
+          row.setAttribute("aria-label", tl("Visa profil: ", "Show profile: ") + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
+          row.addEventListener("click", function () { try { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ pin: p.id != null ? String(p.id) : null, name: p.name, is_me: false, live: true, n: p.n }); } catch (e) {} });
+          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", tl("Visa på kartan: ", "Show on the map: ") + p.name); go.title = tl("Visa på kartan", "Show on the map");
+          go.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
+          li.appendChild(row); li.appendChild(go);
+          ul.appendChild(li);
         });
         body.appendChild(ul);
       } else if (A.authed && A.authed()) body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));

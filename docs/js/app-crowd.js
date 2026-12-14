@@ -24,7 +24,7 @@
   function hidePin() { return PN.hidePin.apply(null, arguments); }
   PN.put({
     skalAlert: skalAlert, beerById: beerById, skalCall: skalCall, openCrowd: openCrowd, folkWallHTML: folkWallHTML,
-    showBeer: showBeer
+    mapFaces: mapFaces, showBeer: showBeer
   });
   // </split:imports>
 
@@ -197,7 +197,8 @@
     return '<span class="pn-fh-g sa-gcol-' + fhCol(gs[0]) + '"><i></i>' + U.esc(gs[0].name) + (gs.length > 1 ? "\u00a0<em>+" + (gs.length - 1) + "</em>" : "") + "</span>";
   }
   function fhAv(b, name) {   // pnds.js paintFav paints the character into it; no saved character = the initial
-    return '<span class="pn-fh-av av-ph"' + (b.is_mine ? ' data-pnme="1"' : ' data-pnav="' + U.esc(name) + '"') + ">" + U.esc(String(name).charAt(0).toUpperCase()) + "</span>";
+    var P = PN.pnav, pc = P && P.col && !b.is_mine ? " pnav pnav-c" + P.col(name) : "", ini = P && P.initial ? P.initial(name) : String(name).charAt(0).toUpperCase();   // sweepG T-18: the PN.pnav look (one look per person)
+    return '<span class="pn-fh-av av-ph' + pc + '"' + (b.is_mine ? ' data-pnme="1"' : ' data-pnav="' + U.esc(name) + '"') + ">" + U.esc(ini) + "</span>";
   }
   function fhDone() { return '<span class="pn-fh-done" aria-hidden="true">' + fhIc("cheers") + "</span>"; }
   function fhCount(n) { return tl(n + " öl ikväll", n + (n === 1 ? " drink tonight" : " drinks tonight")); }
@@ -360,6 +361,34 @@
   }, true);
   // The bar sheet closed (not a redraw): the menu goes too, before sheetnav pops the sheet's own entry.
   map.on("popupclose", function () { setTimeout(function () { if (fhM && !document.querySelector(".leaflet-popup")) fhClose(); }, 0); });
+  /* sweepG T-18 (review13 DR-09 / UX-01): a friend's face on a bar on the map. 1-2 friends: the tapped face = that person's
+     profile (PROFCARD). 3+ friends (the faces overlap) or the "+N" chip: the "Här nu" list (one row per friend → profile).
+     fr = [{ name, b (their pin) | ci (their check-in) }] in the order the faces are drawn (app-pins.js friendsAt). */
+  function mapFaces(fr, i, bar) {
+    if (!fr || !fr.length) return false;
+    if (fr.length >= 3 || i >= fr.length) return hereNow(fr, bar);
+    return personOpen(fr[i] || fr[0]);
+  }
+  function personOpen(x) {
+    var C = window.PROFCARD; if (!x || !C || !C.open) return false;
+    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
+  }
+  function hereNow(fr, bar) {
+    var P = PN.pnav;
+    openSheet(tl("Här nu", "Here now") + (bar && bar.name ? " · " + bar.name : ""), function (body) {
+      var ul = el("div", { class: "ds-list pn-un-list sg-hn" });
+      fr.forEach(function (x) {
+        var row = el("button", { type: "button", class: "ds-row pn-row pn-un-row live sg-hn-row", "aria-label": tl("Visa profil: ", "Show profile: ") + x.name, onclick: function () { personOpen(x); } });
+        var av = el("span", { class: "pn-un-av", "aria-hidden": "true" });
+        av.innerHTML = P && P.html ? P.html({ name: x.name, out: true }, 40) : U.esc(String(x.name).charAt(0).toUpperCase());
+        var tx = el("span", { class: "ds-row-t" }, [el("span", { text: x.name }), el("small", { text: x.ci ? tl("Incheckad", "Checked in") : tl("Ute nu", "Out now") })]);
+        row.appendChild(av); row.appendChild(tx); row.appendChild(el("span", { class: "ds-chev" }));
+        ul.appendChild(row);
+      });
+      body.appendChild(ul);
+    });
+    return true;
+  }
   // Fly to one beer and open its popup. When the pin is still inside a cluster (same spot),
   // the popup opens on its own at the pin's position (no spiderfy).
   function showBeer(b, z) {

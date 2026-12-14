@@ -14,8 +14,8 @@
    A newer offer with the same key replaces the waiting one. show() returns the element it put on screen (POPQ counts it as
    "on screen" while it is connected and visible, at most opts.ms, default 8 s) or nothing (then opts.ms, default 4 s).
    PN.popq.take({ key, prio, what, ms, idle, cap }) = the same rules, synchronous: true = show it now (the slot is taken), false = not now.
-   Toasts: app-ui.js toast() asks CALM.toast(), and calm.js asks POPQ (rank-0 lines). Routing every toast through POPQ waits
-   for lane A (app-ui.js owner): offer() already takes { prio, show } so a toast can join with one call.
+   Toasts: app-ui.js toast() (sweepB2, step 8): a plain rank-0 line nobody tapped for (no tap / key in 8 s) = social: take() or offer().
+   An answer to the user's own tap (rank 1), errors, buttons and alarms never wait for POPQ.
    Debug: PN.popq._state(), PN.popq._log (what showed when, ms after start), PN.popq._reset(). */
 (function () {
   "use strict";
@@ -49,7 +49,8 @@
     }
     var tb = $("toasts");
     if (!noToasts && tb && Array.prototype.some.call(tb.children, function (x) { return !x.hasAttribute("data-keep") && shown(x); })) return true;
-    // #pnlog-note (the beta log note) joins in lane sweepB step 4 (pnlog.js waits for telem3 + fixE): it is not counted yet
+    // #pnlog-note (the beta log note, T-05) stays until answered, so it is a kept item (rule 7): it holds the slot for its first 15 s
+    // only (offer ms), then other pop-ups may show beside it
     // a care call-out (af-med-cap: "Oskar ä på 10. Nån som kollar läget?") is safety: it stays until handled and holds nothing (rule 7)
     var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";   // i18n: keys
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
@@ -141,6 +142,7 @@
   var PN = window.PN = window.PN || {};
   PN.popq = {
     offer: offer, take: take, busy: busy, idle: idle, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
+    inCtx: function () { return sheetUp() || stripUp() || introUp() || typing() || cardUp(); },   // the user is inside a sheet / card / game room: a toast there is in context, not a pop-up by itself
     acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
     allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },
     drop: function (key) { q = q.filter(function (x) { return x.key !== key; }); },

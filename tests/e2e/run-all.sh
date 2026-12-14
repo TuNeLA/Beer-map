@@ -231,6 +231,8 @@ run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla i
 run sweepA     $B sweepA-pw.js     # lane sweepA (review13 13 Dec, sheets): AN-03 reduced no fade-out, DR-01/AN-07 one open path (off screen, no overshoot, final title), AN-02 cache hit = body in frame 1, AN-01 Profil|Inställningar panes, AN-04 no regroup/repaint, AN-05 no returning toast, UX-07 HUD under backdrop, PR-12 Grupper retry, AN-11, DR-13, DR-16
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
 run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
+run sweepB2    $B sweepB2-pw.js chromium   # lane sweepB2 (review13 rest of lane B): plain toasts through PN.popq (first 10 s, budget; taps/errors at once), T-05 log note (equal buttons, no auto-hide, via popq), T-04 intro first + install guide after the first ÖL!, AN-11 Grupper|Vänner marker
+run sweepB2-wk $B sweepB2-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
 run hemzon   $B hemzon-pw.js     # lane hemzon I-127 (owner 16 Nov): Hemzon = Mapbox GL mini map (mocked GL), live address suggestions (mocked geocoders), one screen, 25 m radius, focus ring never cut, Auto hemma not at a bar
 run walktime  $B walktime-pw.js   # lane walktime (PLAN E6, 24 Nov): "ca N min promenad" on the bar card (on-phone estimate, no call), none with a rough fix / no position, follows a new fix, Sök rows + "Inom 10 min promenad", route option (mocked Directions): cell centre not the GPS point, cache, error = estimate, hidden = no call
@@ -290,6 +292,8 @@ run sweepf-wk  $B sweepF-pw.js wk  # lane sweepF: the same in WebKit (iPhone eng
 run sweepA-wk  $B sweepA-pw.js wk  # lane sweepA: the same sheet checks in WebKit (iPhone 13 Pro Max)
 run sweepE     $B sweepE-pw.js     # lane sweepE (review13 14 Dec, structure): T-07 one privacy sheet + O-8 grey dock, T-35 Min kväll chip/sheet, T-30 hubs (no 🏆, rail eye·calendar·Sök·Lager, Lager = layers, Ta dig hem), T-31 Du/Profil = me, T-37 Krogar ikväll + Meriter (person page), T-36 group flags, T-39/T-32 Sök
 run sweepE-wk  $B sweepE-pw.js wk  # lane sweepE: the same in WebKit (iPhone 13 Pro Max, 428x926)
+run sweepG     $A sweepG-pw.js     # lane sweepG (review13 lane G, map): T-18 map faces -> profile / Här nu, Ute nu row -> profile, T-57 disc ring + map padding + my marker off the bar parts, T-62 card at once, T-20 header nyss, T-60 header at 360, G18 pill corner tap, label re-place (GL stub without a token)
+run sweepG-wk  $A sweepG-pw.js faces,ute,card,head wk   # the same main checks in WebKit (iPhone 13 Pro Max)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform
 run tickerfix2 $A tickerfix2-pw.js # lane tickerfix2 (owner 13 Nov): I-70 no '///' between ticker items, I-71 max one quiet/empty-map line per 30 min + fun lines + Systembolaget countdown, I-72 event lines only near the real position
 run evsearch   $B evsearch-pw.js   # lane evsearch: I-73 event search (town / name, Går from a result), I-74/I-76 På plats + Köp biljett in the TV match window, I-75a one row per game

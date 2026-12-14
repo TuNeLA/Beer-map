@@ -35,7 +35,8 @@ const toastRect = (page) => page.evaluate(() => {
   return { l: r.left, r: r.right, w: r.width, t: r.top, b: r.bottom, vw: innerWidth, vh: innerHeight, hdB: hr.bottom, beerT: beer.top, grT: gr.top,
     txt: t.textContent, icon: !!t.querySelector(".pn-toast-i svg"), hasEmoji: /\p{Extended_Pictographic}/u.test(t.textContent) };
 });
-const fire = (page, msg, o) => page.evaluate(([m, o]) => { window.PNDS._A().toast(m, o || {}); }, [msg, o]);
+// sweepB2 step 8: a script toast nobody tapped for is held by PN.popq (first 10 s, budget); open it first (the popq rules are tested in sweepB2-pw)
+const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.popq._idle(60000); window.PNDS._A().toast(m, o || {}); }, [msg, o]);
 
 (async () => {
   const browser = await pw.chromium.launch(require("./env.js").CHROME ? { executablePath: require("./env.js").CHROME } : {});

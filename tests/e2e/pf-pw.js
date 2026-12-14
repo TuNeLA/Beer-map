@@ -132,9 +132,10 @@ const why = (t) => t.page.evaluate(() => window.PINFOLJ.state().why);
     // iosperf (13 Dec): the auto check-out from Pitchers ("Utcheckad från Pitchers") comes in the same reading. Which of the two
     // calm toasts shows first depends on how fast the RPCs answer (faster auth since iosperf: check-out first); the other one
     // follows when the slot is free (~2 s). So: wait up to 6 s for the pin toast instead of reading at 600 ms.
-    await t.page.waitForFunction(() => /Din pin flyttade med dig/.test(document.getElementById("toasts").textContent), null, { timeout: 6000, polling: 100 }).catch(() => {});
+    await t.page.waitForFunction(() => /Din pin flyttade med dig|Utcheckad/.test(document.getElementById("toasts").textContent), null, { timeout: 6000, polling: 100 }).catch(() => {});
     const tx = await t.page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent).join(" | "));
-    ok(/Din pin flyttade med dig/.test(tx), "one short toast the first time tonight (" + tx + ")");
+    // sweepB2 step 8: both are calm toasts nobody tapped for = ONE pop-up per 2 min (PN.popq budget): whichever comes first shows, the other is held
+    ok(/Din pin flyttade med dig|Utcheckad/.test(tx) && tx.split(" | ").length === 1, "one short toast the first time tonight (" + tx + ")");
     await shot(t.page, "2-moved-toast");
     // the follow point is now "where friends see me": the same place is near → nothing more
     await read(t, FAR, 12, 3);

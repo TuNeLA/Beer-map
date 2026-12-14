@@ -46,7 +46,7 @@ async function open(b, mode) {
   else await page.waitForFunction(() => window.__map && document.querySelectorAll(".pill").length > 3, null, { timeout: 30000 }).catch(() => console.log("no pills"));
   // flakefix: delight.js's caption strip (pnds.css: top 158 px) holds while a bar sheet is open and shows right after it closes:
   // the I-109 guard's tap on La Parma (y 172) hit the "Kapsylsamlingen" caption and opened the caps sheet (local: 2 of 3 runs).
-  await page.addStyleTag({ content: "#toasts{display:none !important}#dl-cap{display:none !important}" }).catch(() => {});
+  await page.addStyleTag({ content: "#toasts{display:none !important}#dl-cap{display:none !important}#pnlog-note{display:none !important}" }).catch(() => {});   // sweepB2 T-05: the log note stays until answered (no auto-hide): it covered the bar tap
   await page.evaluate(() => {
     const M = window.__mf = { ev: [], clicks: 0 };
     const key = (e) => (e.popup && e.popup._source && e.popup._source.options && e.popup._source.options.olnuKey) || "?";
