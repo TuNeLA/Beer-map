@@ -28,7 +28,7 @@
     var best = null, bd = Infinity;
     shapes.forEach(function (s) {
       var d = s.disc ? reachDisc(x, y, s.disc) : reachBox(x, y, s.box);
-      if (d < bd || (d === bd && best && (s.sk || 0) > (best.sk || 0))) { bd = d; best = s; }
+      if (d < bd || (d === bd && best && ((s.sk || 0) > (best.sk || 0) || ((s.sk || 0) === (best.sk || 0) && (s.pri || 0) > (best.pri || 0))))) { bd = d; best = s; }   // sweepG T-18: same bar, same distance: a face (pri) beats the row under it
     });
     return best;
   }
@@ -48,7 +48,7 @@
       pi.im.parts.forEach(function (x) {
         var b = [q.x + x.bb[0] * kk, q.y + x.bb[1] * kk, q.x + x.bb[2] * kk, q.y + x.bb[3] * kk];
         if (x.sel === ".bar-ico") shapes.push({ f: f, sel: x.sel, sk: f.properties.sk || 0, disc: { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, r: (b[2] - b[0]) / 2 } });
-        else shapes.push({ f: f, sel: x.sel, sk: f.properties.sk || 0, box: b });
+        else shapes.push({ f: f, sel: x.sel, sk: f.properties.sk || 0, pri: x.pri || 0, box: b });
       });
     });
     var s = pick(p.x, p.y, shapes);

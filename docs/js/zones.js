@@ -642,7 +642,10 @@
     cls(); pill(true);
   }
   // ds41: no people marker over the zones: pins + clusters hide while zones show (friends are in the pills)
-  var CSS = "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
+  var CSS = ".zn-un-li{display:flex;align-items:center;gap:var(--ds-2)}.zn-un-li>.pn-un-row{flex:1 1 auto;min-width:0}" +   // sweepG: Ute nu row + its map button
+    ".zn-un-map{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ds-border-strong);background:var(--ds-raised);color:var(--ds-text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}" +
+    ".zn-un-map svg{width:20px;height:20px}" +
+    "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
     ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-50%);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
@@ -701,20 +704,26 @@
       body.appendChild(list);
       // friends out (the same pins as the map; strangers never named)
       var seen = {}, fr = [];
-      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng }); }); } catch (e) {}
+      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng, id: b.id }); }); } catch (e) {}
       if (fr.length) {
         body.appendChild(mk("h3", "ds-section-h pn-un-h", "Vänner ute"));
         var ul = mk("div", "ds-list pn-un-list");
         fr.slice(0, 12).forEach(function (p) {
+          // sweepG (review13 UX-01 "Ute nu row: sheet closes, map pans, no highlight"): the row = the person's profile (PROFCARD);
+          // the map is its own 44 px button beside it ("Visa på kartan"). PN.pnav = the one person look.
+          var li = mk("div", "zn-un-li");
           var row = mk("button", "ds-row pn-row pn-un-row live"); row.type = "button";
           var av = mk("span", "pn-un-av"); av.setAttribute("aria-hidden", "true");
-          try { av.innerHTML = window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
+          try { var PV = window.PN && window.PN.pnav; av.innerHTML = PV && PV.html ? PV.html({ name: p.name, out: true }, 40) : window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
           if (!av.innerHTML) av.textContent = String(p.name).charAt(0).toUpperCase();
           var t = mk("span", "ds-row-t"); t.appendChild(mk("span", null, p.name)); t.appendChild(mk("small", null, p.n > 0 ? p.n + " öl ikväll" : "Ute nu"));
           row.appendChild(av); row.appendChild(t); row.appendChild(mk("span", "ds-chev"));
-          row.setAttribute("aria-label", p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
-          row.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
-          ul.appendChild(row);
+          row.setAttribute("aria-label", "Visa profil: " + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
+          row.addEventListener("click", function () { try { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ pin: p.id != null ? String(p.id) : null, name: p.name, is_me: false, live: true, n: p.n }); } catch (e) {} });
+          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", "Visa på kartan: " + p.name); go.title = "Visa på kartan";
+          go.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
+          li.appendChild(row); li.appendChild(go);
+          ul.appendChild(li);
         });
         body.appendChild(ul);
       } else if (A.authed && A.authed()) body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));

@@ -20,6 +20,7 @@
   function checkinBtnHTML() { return PN.checkinBtnHTML.apply(null, arguments); }
   function renderTicker() { return PN.renderTicker.apply(null, arguments); }
   function folkWallHTML() { return PN.folkWallHTML.apply(null, arguments); }
+  function mapFaces() { return PN.mapFaces.apply(null, arguments); }
   function updateCounts() { return PN.updateCounts.apply(null, arguments); }
   PN.put({
     lvlClass: lvlClass, lvOf: lvOf, lvName: lvName, streakToastText: streakToastText, skalCount: skalCount,
@@ -211,7 +212,7 @@
     if (bar.name) h += '<span class="cm-lbl' + (list.length ? " below" : "") + '">' + U.esc(bar.name) + "</span>";   // fixA P-03: the friends' totals are inside the pill now (one row), so the name sits right under it
     h += "</div>";
     // maplight (I-115): people I know stand beside the disc (GL draws them itself, glmap.js: only the raster map needs this HTML)
-    if (!(window.GLBARS && window.GLBARS.on && window.GLBARS.on())) h += facesHTML(c);
+    h += facesHTML(c);   // sweepG T-18: in GL mode too (hidden pane): the GL face tap is dispatched on these nodes
     c.tk = { king: !!bx.king, ev: ico0.indexOf("bi-ev") >= 0 };   // 🏷️ tiers: 👑 / 📅 tonight priority
     var quiet = !list.length && !c.rallies.length && !c.cis.length && z < LABEL_ZOOM && !window.TIERS;
     var lv = 0; try { lv = window.BARLIGHT && window.BARLIGHT.lvOf ? window.BARLIGHT.lvOf(bar.id) : 0; } catch (e) {}   // maplight: the lantern step (raster map: CSS, barlight.css)
@@ -219,14 +220,35 @@
         (quiet ? " cm-quiet" : "") + (!list.length && c.cis.length ? " cm-lit" : "") + (lv ? " cm-lv" + lv : ""),
       iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
   }
-  // maplight: my friends at this bar as faces left of the disc (max 3, then "+N"); a friend without a character = a person dot
-  function facesHTML(c) {
+  // maplight: my friends at this bar as faces left of the disc (max 3, then "+N").
+  // sweepG T-18 (review13 DR-09, owner: "a face is not a target"): each face = its own tap target (44 px, barlight.css) →
+  // the person profile; 3+ friends or "+N" = the "Här nu" list (app-crowd.js mapFaces). A face without a character = the
+  // PN.pnav initial on the person's colour (one look per person). GL draws its own faces (glmap.js); its tap comes here too
+  // (glmap dispatches the click on the face node of this hidden marker), so both engines share ONE router.
+  function friendsAt(c) {
     var seen = {}, fr = [];
-    c.beers.forEach(function (b) { if (b && b.friend_name && !b.is_mine) { var k = String(b.friend_name).toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push(b); } } });
-    c.cis.forEach(function (q) { if (q && q.is_friend && !q.is_mine && q.name) { var k = String(q.name).toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push({ friend_name: q.name }); } } });
-    if (!fr.length) return "";
-    var h = fr.slice(0, 3).map(function (b) { return (window.AVPINS && window.AVPINS.img(b)) || '<i class="cm-face0"></i>'; }).join("");
-    return '<span class="cm-faces" aria-hidden="true">' + (fr.length > 3 ? "<b>+" + (fr.length - 3) + "</b>" : "") + h + "</span>";
+    c.beers.forEach(function (b) { if (b && b.friend_name && !b.is_mine) { var k = String(b.friend_name).trim().toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push({ name: b.friend_name, b: b }); } } });
+    c.cis.forEach(function (q) { if (q && q.is_friend && !q.is_mine && q.name) { var k = String(q.name).trim().toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push({ name: q.name, ci: q }); } } });
+    return fr;
+  }
+  function faceAv(x) {
+    var av = window.AVPINS && window.AVPINS.img(x.b || { friend_name: x.name });
+    if (av) return av;
+    var P = window.PN && PN.pnav;
+    return P && P.html ? P.html({ name: x.name, out: true }, 22, { noLoad: true }) : '<i class="cm-face0"></i>';
+  }
+  function facesHTML(c) {
+    var fr = friendsAt(c); if (!fr.length) return "";
+    var h = fr.slice(0, 3).map(function (x, i) {
+      return '<span class="cm-face" data-fi="' + i + '" role="button" aria-label="' + U.esc(tl("Visa profil: ", "Show profile: ") + x.name) + '">' + faceAv(x) + "</span>";
+    }).join("");
+    return '<span class="cm-faces">' + (fr.length > 3 ? '<b class="cm-more" data-fi="3" role="button" aria-label="' + U.esc(tl("Här nu: ", "Here now: ") + fr.length) + '">+' + (fr.length - 3) + "</b>" : "") + h + "</span>";
+  }
+  // a tap on a face (DOM marker, or GL through glmap.js): never the bar card (capture phase: the marker's own click never runs)
+  function faceTap(e) {
+    var f = e.target && e.target.closest && e.target.closest(".cm-faces [data-fi]"), ic = e.currentTarget; if (!f || !ic || !ic._olnuC) return;
+    e.stopPropagation(); e.preventDefault();
+    if (e.type === "click") mapFaces(friendsAt(ic._olnuC), +f.getAttribute("data-fi") || 0, ic._olnuC.bar);
   }
   // maplight: the people data of every bar with somebody (the same pins and check-ins the bar pills use) → js/barlight.js.
   // Check-ins count at every zoom here, so the crowd step of a bar does not change when the zoom changes.
@@ -433,7 +455,8 @@
     m.on("add", function () {
       var ic = m.getElement(); if (!ic) return;
       ic.setAttribute("data-bar", String(c.bar.id)); ic.setAttribute("data-prio", String(prio)); if (window.TIERS) window.TIERS.onAdd(m);
-      if (!ic._olnuFold) { ic._olnuFold = true; ic.addEventListener("click", foldFromTap, true); ic.addEventListener("pointerdown", foldFromTap, true); }
+      if (!ic._olnuFold) { ic._olnuFold = true; ic.addEventListener("click", foldFromTap, true); ic.addEventListener("pointerdown", foldFromTap, true); ic.addEventListener("click", faceTap, true); }
+      ic._olnuC = c;   // sweepG T-18: the face tap reads the friends of this marker
     });
     m.addTo(layer);
     return m;
