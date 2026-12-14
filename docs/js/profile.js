@@ -124,12 +124,30 @@
         gs.slice(0, 6).map(function (g) { return '<button type="button" class="pf-chip" data-pf="groups">' + esc(g.name || "?") + "</button>"; }).join("") +
         (gs.length > 6 ? '<span class="pf-chip pf-more">+' + (gs.length - 6) + "</span>" : "") + "</div>";
     }
+    var oldAv = box.querySelector(".pf-av") || lastAv, oldCta = box.querySelector(":scope > .avw-cta");
     box.innerHTML = h;
+    keepNodes(box, oldAv, oldCta);
     // social-a (misc F4): "Grundare" badge next to the name; MISC.founderBadge() stays hidden until the owner sets the cutoff
     try {
       var nm = box.querySelector(".pf-name");
       if (nm && window.MISC && window.MISC.founderBadge) { var fb = window.MISC.founderBadge(); if (fb) { nm.classList.add("sa-pf-name"); nm.appendChild(fb); } }
     } catch (e) {}
+  }
+  // sweepA (review13 AN-04): a 2nd paint (the data came) or a new open never re-draws the avatar or the "Skapa din karaktär"
+  // card: the painted nodes stay (the avatar SVG came 30 ms later and the card was removed + put back: every row below
+  // jumped ~50 px while the sheet was in view).
+  var lastAv = null;
+  function keepNodes(box, oldAv, oldCta) {
+    var nAv = box.querySelector(".pf-av");
+    if (oldAv && nAv && oldAv !== nAv && oldAv.getAttribute("data-avk") === nAv.getAttribute("data-avk") && oldAv.getAttribute("data-avi") === nAv.getAttribute("data-avi")) {
+      var inn = oldAv.querySelector(".av-pf-in");
+      if (inn && inn.firstChild) nAv.parentNode.replaceChild(oldAv, nAv);
+    }
+    var cur = box.querySelector(".pf-av"), inn2 = cur && cur.querySelector(".av-pf-in");   // no painted avatar yet: the initial now (avatar.js paintEl writes the same)
+    if (inn2 && !inn2.firstChild) { inn2.textContent = (cur.getAttribute("data-avi") || "?").charAt(0).toUpperCase(); cur.classList.add("av-ph"); }
+    var top = box.querySelector(".pf-top");
+    if (oldCta && top) box.insertBefore(oldCta, top.nextSibling);
+    lastAv = box.querySelector(".pf-av");
   }
   function act(k) {
     var go = function (fn) { try { fn(); } catch (e) {} };
@@ -147,6 +165,7 @@
     var box = A.el("div", { class: "pf-hero ds-keep" });
     body.appendChild(box);
     paint(box);
+    try { var Z = W("AVWIZ"); if (Z && Z.sync) Z.sync(); } catch (e) {}   // sweepA AN-04: the karaktär card is in the first frame (it came 30 ms later)
     box.addEventListener("click", function (e) {
       var b = e.target && e.target.closest && e.target.closest("[data-pf]");
       if (b && !b.disabled) act(b.getAttribute("data-pf"));

@@ -160,8 +160,11 @@
   // (--m-5, --e-spring; smooth.css keeps the CSS slide only as the no-WAAPI fallback). So every step can turn around from
   // where it is: a sheet that opens during the close slide reverses from its live position (no jump to the bottom), a close
   // during the open slide goes down from its live position, a finger that drags the sliding sheet (open or close) takes it
-  // over (pnui.js drag), and a tap opened sheet grows a little from the tap x (transform-origin, scale .97 → 1). A tap on the
-  // map (pins, map layers) opens without the scale. Reduced motion: no slide, no scale, no stagger.
+  // over (pnui.js drag). Reduced motion: no slide, no stagger.
+  // sweepA (review13 DR-01 / AN-07, owner I-152 "menus show, disappear, show again"): ONE open path. The sheet starts OFF
+  // SCREEN (translateY(100%), set before #sheet is shown: preOpen, class .sm-pre) and slides up to its place with --m-6 /
+  // --e-in (a decelerate curve: no overshoot, no dip at the end). No scale from the tap x (an iOS sheet does not grow).
+  // So the title only moves up during an open (sweepA-pw.js "DR-01"). A FLIP of the height uses --m-4 / --e-std (no 2nd spring).
   function tokMs(name, fb) { try { var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(), m = /^([\d.]+)(ms|s)$/.exec(v); if (m) return +m[1] * (m[2] === "s" ? 1000 : 1); } catch (e) {} return fb; }
   function tokE(name, fb) { try { var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); if (v) return v; } catch (e) {} return fb; }
   var E_IN = "cubic-bezier(.05,.7,.1,1)", E_OUT = "cubic-bezier(.3,0,.8,.15)";
@@ -170,35 +173,24 @@
   }
   function byId(id) { return document.getElementById(id); }
 
-  // The last tap: x and time. A tap on the map does not count (pins and map layers keep their own motion: no origin there).
-  var tap = { x: 0, t: -1e9, map: false };
-  function noteTap(e) {
-    var tg = e.target && e.target.closest ? e.target : null, x = e.clientX;
-    if (e.type === "click") {
-      if (Date.now() - tap.t < 800) return;   // the click of a pointerdown we have
-      if (!x && tg && tg.getBoundingClientRect) { var r = tg.getBoundingClientRect(); x = r.left + r.width / 2; }   // a script click or a key: the middle of the button
-    }
-    tap = { x: +x || 0, t: Date.now(), map: !!(tg && tg.closest(".leaflet-container, .mapboxgl-map, #map")) };
-  }
-  document.addEventListener("pointerdown", noteTap, { capture: true, passive: true });
-  document.addEventListener("click", noteTap, { capture: true, passive: true });
-  function originX(sh) {
-    if (Date.now() - tap.t > 700 || tap.map) return null;
-    var r = sh.getBoundingClientRect(); if (!r.width) return null;
-    return Math.max(0, Math.min(r.width, tap.x - r.left));
-  }
-
   var inA = null, inBd = null;
-  function inEnd(keepOrigin) {
+  function inEnd() {
     var a = inA, b = inBd; inA = null; inBd = null;
     if (a) { try { a.cancel(); } catch (e) {} }
     if (b) { try { b.cancel(); } catch (e) {} }
-    var sh = byId("sheet"); if (sh && !keepOrigin) sh.style.removeProperty("transform-origin");
+  }
+  // sweepA DR-01: app-ui.js openSheet calls this just BEFORE it shows a closed #sheet. The start place (off screen) is on the
+  // sheet before its first paint, so no frame can show it open first (sheetIn removes the class when its slide runs).
+  function preOpen() {
+    var sh = byId("sheet");
+    if (!sh || !sh.hidden || outA || reduced() || !sh.animate) return false;
+    sh.classList.add("sm-pre");
+    return true;
   }
   // Called when #sheet goes from hidden to shown (watchSheet). Returns true when the open slide runs.
   function sheetIn() {
     var sh = byId("sheet"), bd = byId("backdrop");
-    if (!sh || sh.hidden) return false;
+    if (!sh || sh.hidden) { if (sh) sh.classList.remove("sm-pre"); return false; }
     var from = null, bdFrom = null;
     if (outA) {   // reopened during the close slide: turn around from the live position and opacity
       try { var cs = getComputedStyle(sh); from = { transform: cs.transform && cs.transform !== "none" ? cs.transform : "translateY(0)", opacity: +cs.opacity || 0 }; } catch (e) {}
@@ -206,17 +198,15 @@
       outEnd(true);
     }
     if (ghost) { ghost.remove(); ghost = null; }
-    inEnd(!!from);
-    if (reduced() || !sh.animate) { sh.style.removeProperty("transform-origin"); return false; }
-    if (!from) {
-      var h = sh.offsetHeight || 400, ox = originX(sh);
-      if (ox !== null) sh.style.transformOrigin = Math.round(ox) + "px 100%"; else sh.style.removeProperty("transform-origin");
-      from = { transform: "translateY(" + Math.round(Math.min(h * 0.72, 420)) + "px)" + (ox !== null ? " scale(.97)" : ""), opacity: 1 };
-    }
-    var a = inA = anim(sh, [from, { transform: "translateY(0) scale(1)", opacity: 1 }], { duration: tokMs("--m-5", 300), easing: tokE("--e-spring", E_IN), fill: "backwards" });
+    inEnd();
+    sh.style.removeProperty("transform-origin");
+    if (reduced() || !sh.animate) { sh.classList.remove("sm-pre"); return false; }
+    if (!from) from = { transform: "translateY(100%)", opacity: 1 };   // sweepA AN-07: from the screen edge
+    var a = inA = anim(sh, [from, { transform: "translateY(0)", opacity: 1 }], { duration: tokMs("--m-6", 450), easing: tokE("--e-in", E_IN), fill: "backwards" });
+    sh.classList.remove("sm-pre");   // the animation holds the start place now (fill: backwards)
     if (bd && !bd.hidden && bdFrom !== null && bd.animate) inBd = anim(bd, [{ opacity: bdFrom }, { opacity: 1 }], { duration: tokMs("--m-4", 200), easing: tokE("--e-in", E_IN) });
     stats.open++; if (bdFrom !== null || from.opacity < 1) stats.reverse++;
-    a.onfinish = function () { if (inA === a) inEnd(false); };
+    a.onfinish = function () { if (inA === a) inEnd(); };
     return true;
   }
   // pnui.js drag: a finger takes the sheet during the open slide. Stops the slide and returns its live translateY (or null).
@@ -224,12 +214,12 @@
     if (!inA) return null;
     var sh = byId("sheet"), y = 0;
     try { y = new DOMMatrixReadOnly(getComputedStyle(sh).transform).m42 || 0; } catch (e) {}
-    inEnd(false);
+    inEnd();
     return y;
   }
 
   // fix 1 FLIP: call before a change of the sheet height (the body after its first frame); call the answer after it. The top
-  // edge stays where it was in that frame and moves on to its new place with the open spring (layout: no shift; CLS 0).
+  // edge stays where it was in that frame and moves on to its new place (--m-4 / --e-std: no second spring; layout: no shift; CLS 0).
   function flip() {
     var sh = byId("sheet"); if (!sh || sh.hidden || reduced() || !sh.animate || outA) return null;
     var t0 = sh.offsetTop;
@@ -237,9 +227,9 @@
       var d = t0 - sh.offsetTop; if (sh.hidden || Math.abs(d) < 1) return;
       var cs = getComputedStyle(sh), m = new DOMMatrix(cs.transform && cs.transform !== "none" ? cs.transform : undefined);
       m.m42 += d;
-      inEnd(true);
-      var a = inA = anim(sh, [{ transform: m.toString() }, { transform: "translateY(0) scale(1)" }], { duration: tokMs("--m-5", 300), easing: tokE("--e-spring", E_IN), fill: "backwards" });
-      a.onfinish = function () { if (inA === a) inEnd(false); };
+      inEnd();
+      var a = inA = anim(sh, [{ transform: m.toString() }, { transform: "translateY(0)" }], { duration: tokMs("--m-4", 200), easing: tokE("--e-std", E_IN), fill: "backwards" });
+      a.onfinish = function () { if (inA === a) inEnd(); };
       stats.flip++;
     };
   }
@@ -251,7 +241,7 @@
     if (sh && outCatch) { sh.removeEventListener("pointerdown", outCatch, true); sh.removeEventListener("pointermove", outCatch, true); sh.removeEventListener("pointerup", outCatch, true); outCatch = null; }
     if (!a) return;
     try { a.cancel(); } catch (e) {}
-    if (sh) { sh.style.removeProperty("display"); sh.style.removeProperty("pointer-events"); if (!reopened) sh.style.removeProperty("transform-origin"); }
+    if (sh) { sh.style.removeProperty("display"); sh.style.removeProperty("pointer-events"); }
     if (f && !reopened) { try { f(); } catch (e) {} }
   }
   // Call BEFORE #sheet is hidden (app-ui.js closeSheet). done = what to run when the slide is over (clear the body).
@@ -261,7 +251,7 @@
     try {
       outEnd(false);   // a slide that still runs: end it now
       var sh = byId("sheet"), bd = byId("backdrop");
-      if (reduced() || !sh || sh.hidden) { inEnd(false); return false; }
+      if (reduced() || !sh || sh.hidden) { inEnd(); return false; }
       if (ghost) { ghost.remove(); ghost = null; }
       if (bd && !bd.hidden) {
         var bs = getComputedStyle(bd), g2 = ghost = document.createElement("div");   // one empty div with the scrim colour (not a copy)
@@ -271,10 +261,10 @@
         document.body.appendChild(g2);
         setTimeout(function () { g2.remove(); if (ghost === g2) ghost = null; }, tokMs("--m-4", 200) + 60);
       }
-      var h = sh.offsetHeight; if (!h || !sh.animate) { inEnd(false); return false; }
+      var h = sh.offsetHeight; if (!h || !sh.animate) { inEnd(); return false; }
       var cs = getComputedStyle(sh), base = cs.transform && cs.transform !== "none" ? cs.transform + " " : "", o0 = +cs.opacity;
       if (!(o0 >= 0)) o0 = 1;
-      inEnd(true);   // an open slide that still runs: the close goes on from its live position (base), same origin
+      inEnd();   // an open slide that still runs: the close goes on from its live position (base)
       var ae = document.activeElement; if (ae && sh.contains(ae) && ae.blur) ae.blur();
       sh.style.setProperty("display", cs.display, "important");
       var a = outA = anim(sh, [{ transform: base + "translateY(0)", opacity: o0 }, { transform: base + "translateY(" + Math.min(h, 520) * 0.6 + "px)", opacity: 0 }],
@@ -356,6 +346,8 @@
     return n;
   }
 
+  var quiet = false;
+  function quietTitle() { quiet = true; }
   function watchSheet() {
     var sh = byId("sheet"), body = byId("sheet-body"), title = byId("sheet-title");
     if (!sh || !body || !W.MutationObserver) return;
@@ -363,9 +355,10 @@
     sh.addEventListener("touchmove", function (e) { if (holdTouch && e.cancelable) e.preventDefault(); }, { passive: false });
     var wasOpen = !sh.hidden, lastTitle = title ? title.textContent : "", swapT = 0;
     // Open → a new sheet replaced the old one while open: fade the new content in (the sheet itself stays).
+    // sweepA AN-01: a pane swap in the same sheet (Profil | Inställningar) changes the title in place with no fade (quietTitle).
     new MutationObserver(function () {
-      var open = !sh.hidden;
-      if (open && wasOpen && title && title.textContent !== lastTitle && !reduced()) {
+      var open = !sh.hidden, q = quiet; quiet = false;
+      if (open && wasOpen && title && title.textContent !== lastTitle && !reduced() && !q) {
         body.classList.remove("sm-swap"); void body.offsetWidth; body.classList.add("sm-swap");
         clearTimeout(swapT); swapT = setTimeout(function () { body.classList.remove("sm-swap"); }, 260);
       }
@@ -407,7 +400,18 @@
     var de = document.documentElement, covers = {}, subs = [], st = { covered: false, hidden: !!document.hidden }, COVER = 0.5;
     var held = [], scanT = 0;
     function sheetCovers() { var s = document.getElementById("sheet"); return !!(s && !s.hidden && s.offsetHeight >= (W.innerHeight || 1) * COVER); }
-    function coveredNow() { if (sheetCovers()) return true; for (var k in covers) if (covers[k]) return true; return false; }
+    // sweepA (review13 UX-07): the bar sheet (a Leaflet popup moved to <body>) counts too. While it covers half the screen or
+    // more, the map HUD chips on the strip of map above it hide (html.pn-bar-tall, smooth.css): a red "Kolla till …" chip
+    // floated next to the sheet the user reads. #sheet has its backdrop (z 1500) over the HUD (z 999) already.
+    var barRO = null, barEl = null;
+    function barSheet() { var b = document.querySelector("body > .leaflet-popup.olnu-sheet"); return b && b.getBoundingClientRect().height >= (W.innerHeight || 1) * COVER ? b : null; }
+    function watchBar() {
+      var b = document.querySelector("body > .leaflet-popup.olnu-sheet");
+      if (b === barEl) return; barEl = b;
+      if (barRO) barRO.disconnect();
+      if (b && W.ResizeObserver) { if (!barRO) barRO = new ResizeObserver(check); barRO.observe(b); }
+    }
+    function coveredNow() { var bar = !!barSheet(); de.classList.toggle("pn-bar-tall", bar); if (bar || sheetCovers()) return true; for (var k in covers) if (covers[k]) return true; return false; }
     // z of the outermost ancestor with its own z-index = the layer it paints in
     function under(el, lim, cache) {
       var z = 0;
@@ -461,6 +465,7 @@
       var sh = document.getElementById("sheet");
       if (sh && W.MutationObserver) new MutationObserver(check).observe(sh, { attributes: true, attributeFilter: ["hidden"] });
       if (sh && W.ResizeObserver) new ResizeObserver(check).observe(sh);   // a sheet that grows when its data comes
+      if (W.MutationObserver) new MutationObserver(function () { watchBar(); check(); }).observe(document.body, { childList: true });   // UX-07: the bar sheet comes and goes
       document.addEventListener("visibilitychange", check);
       W.addEventListener("resize", check);
       check();
@@ -479,6 +484,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", onReady); else onReady();
 
-  W.SMOOTH = { afterPaint: afterPaint, sheetOut: sheetOut, sheetIn: sheetIn, inStop: inStop, closing: function () { return !!outA; }, flip: flip, stagger: stagger, prefetch: prefetch, stats: stats, reduced: reduced, idle: IDLE,
+  W.SMOOTH = { afterPaint: afterPaint, sheetOut: sheetOut, sheetIn: sheetIn, preOpen: preOpen, quietTitle: quietTitle, inStop: inStop, closing: function () { return !!outA; }, flip: flip, stagger: stagger, prefetch: prefetch, stats: stats, reduced: reduced, idle: IDLE,
     ms: tokMs, ease: tokE };   // D1: motion tokens for Web Animations (SMOOTH.ms("--m-5", 300), SMOOTH.ease("--e-in", fallback))
 })();

@@ -4,11 +4,13 @@
    Reduced motion: no slide, no fade, no pulse. */
 /* D1: the old --sm-in / --sm-out / --sm-t-in are now --e-spring / --e-out / --m-5 (pnds.css "ds10 motion") */
 .sheet:not([hidden]){animation:smSheetIn var(--m-5) var(--e-spring) backwards}
-@keyframes smSheetIn{from{transform:translateY(min(72%,420px))}to{transform:none}}
+@keyframes smSheetIn{from{transform:translateY(100%)}to{transform:none}}
 /* motion19a: #sheet opens with a Web Animation (js/smooth.js sheetIn: --m-5 --e-spring, from the tap x, can turn around).
    The CSS slide above stays for the bar sheet and for a browser without Element.animate (no html.sm-wa then). The closing
    sheet (hidden, its display held for the slide) gets no CSS animation either (polish.css .sheet sheetIn). */
 html.sm-wa #sheet.sheet,html.sm-wa #sheet.sheet:not([hidden]){animation:none}
+/* sweepA DR-01: the start place of the open slide, on the sheet BEFORE it is shown (js/smooth.js preOpen; sheetIn removes it). */
+html.sm-wa #sheet.sm-pre{transform:translateY(100%)}
 .backdrop:not([hidden]){animation:smFade var(--m-4) var(--e-in) backwards}
 @keyframes smFade{from{opacity:0}}
 /* Close: the real sheet slides down (js/smooth.js sheetOut); an empty scrim-coloured div fades out over the map. */
@@ -49,3 +51,7 @@ button,.btn,[role=button],.gcard,.top-row{touch-action:manipulation}
 #sheet>.wm-age{position:absolute;top:2px;left:50%;transform:translateX(-50%);margin:0;padding:0 8px;font-size:12px;line-height:16px;white-space:nowrap;color:var(--ds-muted,#9aa3c0);background:var(--ds-sheet,#141a33);border-radius:8px;pointer-events:none;z-index:3;transition:opacity var(--m-4) var(--e-std)}
 #sheet>.wm-age.wm-age-out{opacity:0}
 @media (prefers-reduced-motion: reduce){#sheet-body.wm-in,#sheet-body .wm-in{animation:none}#sheet>.wm-age{transition:none}}
+/* sweepA UX-07: a bar sheet that covers half the screen or more: the map HUD chips and the rail on the map strip above it hide
+   (js/smooth.js IDLE sets html.pn-bar-tall). They come back when the bar sheet is lower or closed. */
+html.pn-bar-tall :is(.hud-left,.pn-rail){opacity:0 !important;pointer-events:none !important;transition:opacity var(--m-3) var(--e-std)}
+@media (prefers-reduced-motion: reduce){html.pn-bar-tall :is(.hud-left,.pn-rail){transition:none}}

@@ -728,6 +728,13 @@ summary:active{transform:none}
   .pn-foam,.pn-bs-ghost{display:none !important}
 }
 /* ds10 motion END */
+/* sweepA AN-03 START — reduced motion: the rule above gives EVERY element an opacity transition. Then warm.js .wm-hold
+   (opacity 0) did not hide at once: painted content faded OUT, was blank, and faded in again (owner: "menus show, disappear,
+   show again"). The sheet body and its held parts change opacity in one step. Test: tests/e2e/sweepA-pw.js "AN-03". */
+@media (prefers-reduced-motion: reduce){
+  #sheet-body,#sheet-body.wm-hold,#sheet-body.wm-in,#sheet-body .wm-hold,#sheet-body .wm-in{transition:none !important}
+}
+/* sweepA AN-03 END */
 /* ds11 banners START — the bottom banners (Följ mig hem, Skåltimmen, film) never cover ANNAT, locate or the Mapbox credits:
    their base is measured (js "ds11": 8 px above the highest dock item), stacking steps stay 64 px. Text may wrap to 2 lines. */
 :root{--pn-ban-b:calc(var(--dock-h,180px) + 24px)}
@@ -2151,6 +2158,27 @@ button.pn-fh-more{cursor:pointer}
 .crowd-list .cr-g{display:block;font-size:var(--fs-12);line-height:16px;color:var(--ds-text-2)}
 .crowd-list .cr-g .pn-fh-g{display:inline;text-align:left}
 /* folkhar END */
+/* sweepA AN-01 / AN-11 START — Profil | Inställningar = panes of one sheet (js/app-settings.js paneSwap). The new pane replaces
+   the old one in one step: no fade-through on it (a 90 ms blank under the tab bar). The marker is the bar's own (.sa-mark,
+   set in the same task as the pane swap); the SEG marker of pnds.js came one task later (the old tab looked selected again). */
+#sheet-body>.pf-tabs~.pn-ft{animation:none !important}
+#sheet #sheet-body>.pf-tabs>.pn-seg-mark{display:none !important}
+.pf-tabs>.sa-mark{position:absolute;z-index:0;border-radius:var(--r-sm);background:var(--ds-raised);box-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none;
+  transform-origin:0 0;transition:transform var(--m-4) var(--e-std)}
+#sheet #sheet-body>.pf-tabs.sa-seg>button{position:relative;z-index:1}
+/* the marker goes at the end: the selected tab's own fill must be there in that frame (the press transition faded it in from
+   transparent: a one-frame blink of the selection) */
+#sheet #sheet-body>.pf-tabs>button{transition-property:transform,opacity !important}
+#sheet #sheet-body>.pf-tabs.sa-seg>button[aria-selected="true"]{background:transparent !important;box-shadow:none !important}
+@media (prefers-reduced-motion: reduce){.pf-tabs>.sa-mark{display:none}}
+/* sweepA AN-01 / AN-11 END */
+/* sweepA DR-16 START — numbers in Chakra Petch 700 with tabular figures, not the stencil font (Black Ops One "0" read like "D":
+   Profil tiles, Min kväll tiles). Same size; titles keep the stencil. */
+#sheet-body .pf-hero .pf-tile b,#sheet-body .nl-stat b{font-family:var(--ds-sans) !important;font-weight:700 !important;font-variant-numeric:tabular-nums !important;letter-spacing:0 !important}
+/* DR-13: a title of more than 20 letters (a settings page = its row name, "Integritet & synlighet") is one size smaller, so it
+   fits one line on a 360-390 px phone (owner I-114: one-line page titles) */
+#sheet .sheet-head h2.ds-t-long{font-size:var(--fs-18) !important;line-height:24px !important}
+/* sweepA DR-16 END */
 /* sweepD T-03 START — the lifebuoy = SOS only: always red (text-red token for contrast on navy), never under 20 px. On a red button it takes the button ink. */
 svg.pi.pi-sos{color:var(--ds-red-t) !important;min-width:20px;min-height:20px}
 .btn-danger svg.pi.pi-sos,.oi-danger svg.pi.pi-sos,.sos-btn svg.pi.pi-sos{color:inherit !important}

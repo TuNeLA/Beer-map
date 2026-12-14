@@ -39,7 +39,7 @@ const OLD = [
         return { title: document.getElementById("sheet-title").textContent, page: vis(pg), items: pg ? pg.querySelectorAll(".ds-row, .ds-item").length : 0, back: vis(back), hubHidden: !vis(hub), h: pg ? pg.getBoundingClientRect().height : 0 }; }, key);
       // d-profile (owner I-114, 05): a page title is ONE line, so "Integritet & synlighet" opens as "Integritet" (the row keeps the long name),
       // and a settings page shows every privacy hint in full (they were cut after one line), so synl may be up to 1.25 screens
-      const SHORT = { synl: "Integritet" };
+      const SHORT = {};   // sweepA (review13 DR-13, 14 Dec): the page title = the row name ("Integritet & synlighet"), still one line (dprofile-pw checks the cut)
       ok(tag + key + ": opens as a page with a title, a back arrow, the hub hidden", r && st.page && st.back && st.hubHidden && st.title === (SHORT[key] || r), { r, st });
       ok(tag + key + ": page has content and fits 1.1 screens", st.items > 0 && st.h <= vp.height * (key === "notis" ? 1.5 : key === "synl" ? 1.25 : 1.1), st);
       await page.click("#pn-back"); await wait(page, 400);

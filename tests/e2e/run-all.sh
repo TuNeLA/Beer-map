@@ -228,6 +228,7 @@ run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card h
 PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
 PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
 run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
+run sweepA     $B sweepA-pw.js     # lane sweepA (review13 13 Dec, sheets): AN-03 reduced no fade-out, DR-01/AN-07 one open path (off screen, no overshoot, final title), AN-02 cache hit = body in frame 1, AN-01 Profil|Inställningar panes, AN-04 no regroup/repaint, AN-05 no returning toast, UX-07 HUD under backdrop, PR-12 Grupper retry, AN-11, DR-13, DR-16
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
 run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)
 run placesearch $B placesearch-pw.js   # lane a3search I-07: shared address search (Hemzon; mocked geocoder): near town first, list, Enter, no jump, mapbox flag
@@ -286,6 +287,7 @@ run nights2-wk $B nights2-pw.js wk   # the same in WebKit (iPhone engine)
 run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator on an iPhone (sticky top, 2 tile rows, bar at the bottom, tab fade) + I-125 Annat look
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)
 run sweepf-wk  $B sweepF-pw.js wk  # lane sweepF: the same in WebKit (iPhone engine)
+run sweepA-wk  $B sweepA-pw.js wk  # lane sweepA: the same sheet checks in WebKit (iPhone 13 Pro Max)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform
 run tickerfix2 $A tickerfix2-pw.js # lane tickerfix2 (owner 13 Nov): I-70 no '///' between ticker items, I-71 max one quiet/empty-map line per 30 min + fun lines + Systembolaget countdown, I-72 event lines only near the real position
 run evsearch   $B evsearch-pw.js   # lane evsearch: I-73 event search (town / name, Går from a result), I-74/I-76 På plats + Köp biljett in the TV match window, I-75a one row per game

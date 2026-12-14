@@ -180,20 +180,68 @@
     [["p", "👤 " + t("profile")], ["s", "⚙️ " + t("settings")]].forEach(function (x) {
       bar.appendChild(el("button", { type: "button", role: "tab", "data-pf": x[0], "aria-selected": String(x[0] === tab), text: x[1], onclick: function () {
         if (x[0] === setTab) return;
-        showSettings(x[0]); try { $("sheet-body").scrollTop = 0; } catch (e) {}
+        paneSwap(x[0], bar);
       } }));
     });
     body.appendChild(bar);
   }
   function showSettings(tab, sub) {
     if (tab === "p" || tab === "s") setTab = tab;
-    var tabNow = setTab;
-    openSheet(tabNow === "p" ? t("profile") : t("settings"), function (body) {
+    openSheet(setTab === "p" ? t("profile") : t("settings"), function (body) {
+      var tabNow = setTab;   // sweepA AN-01: read at build time, so the back stack (SHEETNAV) brings back the tab that was on
       setTabs(body, tabNow);
-      if (tabNow === "p") mods("profileHead", body);   // js/profile.js hero card
-      if (!LIVE) body.appendChild(el("div", { class: "info", text: t("soonInfo") }));
-      if (tabNow === "p") profileTab(body); else buildHub(body, typeof sub === "string" ? sub : "");
+      buildPane(body, tabNow, typeof sub === "string" ? sub : "");
     });
+  }
+  function buildPane(body, tab, sub) {
+    if (tab === "p") mods("profileHead", body);   // js/profile.js hero card
+    if (!LIVE) body.appendChild(el("div", { class: "info", text: t("soonInfo") }));
+    if (tab === "p") profileTab(body); else buildHub(body, sub);
+    // sweepA AN-04: js/pnui.js shapes Profil one task later (setTimeout) and its .pn-pfmode CSS then shrank the hero by ~200 px
+    // while in view. The class is on from the first frame; pnui's shape keeps it (it adds the rows under the hero).
+    if (tab === "p" && window.PNUI) body.classList.add("pn-pfmode");
+    try { if (window.DS) window.DS.organizeSettings(body); } catch (e) {}   // sweepA AN-04: grouped before the first frame (ds.js regrouped 40 ms later: a full re-layout in view)
+  }
+  // sweepA (review13 AN-01, owner I-152): Profil | Inställningar are panes of ONE sheet. A tab tap no longer opens the sheet
+  // again (body + tab bar blank, then a fade in). The tab bar stays (same element); the other pane is built in the same task
+  // and replaces the old one in one step; the title changes in place (no content fade, SMOOTH.quietTitle). The marker moves
+  // in that same frame (AN-11, segMark). A cached read answers at once (warm.js render window: the tap opened it).
+  function paneSwap(tab, bar) {
+    var body = $("sheet-body"), sh = $("sheet");
+    if (!body || !sh || sh.hidden || !bar.isConnected || bar.parentNode !== body) { showSettings(tab); return; }
+    var old = bar.querySelector('[aria-selected="true"]'), nw = bar.querySelector('[data-pf="' + tab + '"]');
+    setTab = tab;
+    [].forEach.call(bar.querySelectorAll("[role=tab]"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-pf") === tab)); });
+    segMark(bar, old, nw);
+    [].slice.call(body.childNodes).forEach(function (n) { if (n !== bar) body.removeChild(n); });
+    body.classList.remove("ds-set", "pn-pfmode", "pn-pfopen");
+    var nt = tab === "p" ? t("profile") : t("settings"), h = $("sheet-title");   // the title first: buildHub reads it (its ‹ goes back to it)
+    try { if (window.SMOOTH && window.SMOOTH.quietTitle) window.SMOOTH.quietTitle(); } catch (e) {}
+    if (h && h.textContent !== nt) h.textContent = nt;
+    try { if (window.SHEETNAV && window.SHEETNAV.retitle) window.SHEETNAV.retitle(nt); } catch (e) {}
+    try { if (window.WARM && window.WARM.openWin) window.WARM.openWin(); } catch (e) {}
+    try { buildPane(body, tab, ""); } catch (e) { try { console.warn("olnu pane", e); } catch (x) {} }
+    try { body.scrollTop = 0; } catch (e) {}
+  }
+  // AN-11: the sliding marker starts in the SAME frame as the pane swap (pnds.js SEG put its marker one task later: the new
+  // tab looked selected, then the old one again, then the marker slid). This bar has its own marker (pnds.css "sweepA AN-11"
+  // hides the SEG one here). Reduced motion: no marker, the selected look changes at once.
+  function segMark(bar, old, nw) {
+    if (!old || !nw || old === nw) return;
+    try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+    var br = bar.getBoundingClientRect(), o = old.getBoundingClientRect(), n = nw.getBoundingClientRect();
+    if (!br.width || !n.width) return;
+    [].forEach.call(bar.querySelectorAll(":scope > .sa-mark"), function (m) { m.remove(); });
+    var m = document.createElement("i"); m.className = "sa-mark"; m.setAttribute("aria-hidden", "true");
+    m.style.cssText = "left:0;top:" + (n.top - br.top) + "px;height:" + n.height + "px;width:" + n.width + "px;transform:translateX(" + (o.left - br.left) + "px) scaleX(" + (o.width / n.width).toFixed(3) + ")";
+    bar.insertBefore(m, bar.firstChild); bar.classList.add("sa-seg");
+    void m.offsetWidth;   // the start place is in style now: the move begins in the next frame
+    m.style.transform = "translateX(" + (n.left - br.left) + "px)";
+    clearTimeout(bar.__saT);
+    bar.__saT = setTimeout(function () {   // the SEG marker of pnds.js (hidden here) goes with ours: its "selected = transparent" class too
+      m.remove(); bar.classList.remove("sa-seg", "pn-seg-anim");
+      [].forEach.call(bar.querySelectorAll(":scope > .pn-seg-mark"), function (x) { x.remove(); });
+    }, 320);
   }
   // 👤 Profil: name, hemstad, the modules' profile rows. Account things (Spara konto, Swish, Flytta, Radera) live in
   // Inställningar › Konto (d1settings move 6): Profil only keeps one link row.
@@ -397,7 +445,7 @@
       hub.hidden = true; if (tabs) tabs.hidden = true; backBtn.hidden = false;
       Object.keys(pages).forEach(function (k) { pages[k].el.hidden = k !== key; });
       var pg = PAGES.filter(function (p) { return p[0] === key; })[0];
-      var h = $("sheet-title"); if (h) h.textContent = pg[4] || pg[2];   // d-profile (I-114, 05): a one-line page title (the row in the list keeps the long name)
+      var h = $("sheet-title"); if (h) h.textContent = pg[2];   // sweepA (review13 DR-13): the page title = the row name ("Integritet & synlighet" opened "Integritet"); it still fits one line (I-114, 05: nowrap + ellipsis)
       try { body.scrollTop = 0; } catch (e) {}
     }
     backBtn.addEventListener("click", function () {

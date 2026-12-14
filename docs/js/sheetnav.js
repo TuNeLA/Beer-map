@@ -20,7 +20,7 @@
    app.js hooks (patch ux3/01): willOpen(title, build, opts, isOpen) → null | [title, build, opts]; didOpen(title,
    build, opts); willClose(reason) → true = handled (went back a step); didClose().
    5. I-139: from(reopen) = the next fresh open came from a panel outside the sheet; its bottom level "ext" goes back to it.
-   Public: window.SHEETNAV = { init, willOpen, didOpen, willClose, didClose, back, sub, from, depth, _levels }. */
+   Public: window.SHEETNAV = { init, willOpen, didOpen, willClose, didClose, back, sub, from, depth, retitle, _levels }. */
 (function () {
   "use strict";
   var A = null;
@@ -317,6 +317,8 @@
     init: function (api) { A = api; initDrag(); try { initPopup(); } catch (e) {} watchGv(); },
     willOpen: willOpen, didOpen: didOpen, willClose: willClose, didClose: didClose,
     back: function () { return back(false); }, sub: sub, from: from,
-    depth: function () { return levels.length; }, cur: function () { return cur; }, _levels: function () { return levels.map(function (l) { return l.kind + (l.entry ? ":" + l.entry[0] : ""); }); }
+    depth: function () { return levels.length; }, cur: function () { return cur; },
+    retitle: function (t) { if (cur) cur = [t, cur[1], cur[2]]; },   // sweepA AN-01: a pane swap in place (Profil | Inställningar) renames this level
+    _levels: function () { return levels.map(function (l) { return l.kind + (l.entry ? ":" + l.entry[0] : ""); }); }
   };
 })();
