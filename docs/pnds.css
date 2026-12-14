@@ -2188,10 +2188,8 @@ svg.pi.pi-bug,svg.pi.pi-film,svg.pi.pi-k-grogg,svg.pi.pi-k-vete{min-width:20px;m
 /* sweepD T-55 (DR-22): the "Kö och erbjudanden" row text starts in the same column as the other Info rows (was 8 px left) */
 .pn-bs7 .pn-bs-info>.pp-fold>summary>.pi+.pp-sec-h{margin-left:var(--ds-2)}
 /* lane:sweepG rail START (review13 T-57 / IC-16, T-60). Map discs: navy on the dusk map was ~2:1 at the edge (DESIGN: edges
-   >= 3:1). One 1 px light ring outside each map disc (rail, 3D, locate, Annat, the map info "i") + the same shadow. */
+   >= 3:1). One 1 px light ring outside each map disc (rail, 3D, locate, Annat) + the same shadow. T-60 = js/zones.js (no CSS). */
 :root{--sg-disc-ring:rgba(255,255,255,.42)}
 .pn-rail,#btn-more.pn-more,#btn-locate,#btn-other{box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
-/* the map info "i": the 44 px target stays invisible; its 24 px disc gets the navy body + the ring (it sat on pins unseen) */
-#btn-attrib>span{width:24px !important;height:24px !important;border-radius:50% !important;background:var(--pn-float) !important;box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
-#btn-attrib{opacity:1 !important}
+/* (the map info "i" keeps its plain glyph with a shadow: lane fxm rule "no disc"; IC-16 asked a ring there too: not done) */
 /* lane:sweepG rail END */

@@ -165,13 +165,13 @@ const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.9
 const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 async function partT57(b) {
   const { ctx, page, errs } = await open(b, "gl");
-  const ring = await page.evaluate(() => ["pn-ghost", "pn-evs", "btn-more", "pn-search", "pn-tilt", "btn-locate", "btn-other", "btn-attrib"].map((id) => {
+  const ring = await page.evaluate(() => ["pn-ghost", "pn-evs", "btn-more", "pn-search", "pn-tilt", "btn-locate", "btn-other"].map((id) => {
     const e0 = document.getElementById(id), e = id === "btn-attrib" && e0 ? e0.querySelector(":scope > span") || e0 : e0; if (!e) return { id, none: 1 };
     const sh = getComputedStyle(e).boxShadow, m = /rgba?\(([^)]+)\)\s+0px\s+0px\s+0px\s+1px/.exec(sh);
     return { id, ring: m ? m[1].split(",").map(Number) : null }; }));
   const MAP = [27, 33, 64];   // the dusk map (#1b2140, the stub style here)
   const bad = ring.filter((r) => !r.none && (!r.ring || cr(MAP.map((v, i) => Math.round(v * (1 - (r.ring[3] == null ? 1 : r.ring[3])) + r.ring[i] * (r.ring[3] == null ? 1 : r.ring[3]))), MAP) < 3));
-  ok("T-57 every map disc (rail, 3D, locate, Annat, i) has a 1 px light ring with >= 3:1 against the dusk map", ring.filter((r) => !r.none).length >= 6 && bad.length === 0, { bad, ring });
+  ok("T-57 every map disc (rail, 3D, locate, Annat) has a 1 px light ring with >= 3:1 against the dusk map", ring.filter((r) => !r.none).length >= 6 && bad.length === 0, { bad, ring });
   // padding: a fit to two bars at the map's left/right edges keeps both out from under the rail, the top bar and the dock
   const fit = await page.evaluate(() => {
     __map.fitBounds([[60.1480, 15.1790], [60.1530, 15.1950]], { animate: false });
