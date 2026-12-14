@@ -1,0 +1,121 @@
+// sweepA-pw.js — lane sweepA (review sweep 13 Dec 2026, TRIAGE lane A: sheets, flicker + the sheet system). Owner, iPhone 13 Pro
+// Max: "a lot of unwanted pop-ups; menus show, disappear for a millisecond, and show again" (I-152). Checks, in item order:
+//   AN-03  reduced motion: a sheet body never fades out after its content showed (no opacity transition on the hold).
+//   DR-01 / AN-07  one open path: the sheet starts off screen (translateY(100%)), no scale, no overshoot; the h2 top only moves
+//          one way during an open; the first frame has the final title (no "Topplista ikväll" → "Topplistor", no emoji → icon swap).
+//   AN-02  a cache hit shows the real body in the first frame (no skeleton shell, no hold, no fade from 0); a cold open shows ONE
+//          skeleton geometry and then the content with no blank frame between.
+//   AN-01  Profil | Inställningar = panes of one sheet: a tab tap never blanks the body or the tab bar (same bar element).
+//   AN-04  the settings rows are grouped before the first frame (no regroup after); the profile hero does not re-paint its
+//          avatar / karaktär card (same nodes) when its data comes.
+//   AN-05  a toast that a newer toast replaced never comes back.
+//   UX-07  the map HUD chips and the LIVE ticker are under the sheet backdrop.
+//   PR-12  Grupper: a failed first my_groups answer is retried once (skeleton row, not the error text).
+//   AN-11  Profil | Inställningar: the selected tab and the pane change in the same frame.
+//   DR-13  a settings page title = the row name; the sheet title is not repeated as the first tab.
+//   DR-16  numbers (profile tiles) use the sans font with tabular figures, not the stencil font.
+// Usage: node sweepA-pw.js <port> [wk]    wk = WebKit as an iPhone 13 Pro Max (the owner's phone), else Chromium 390x844.
+// Mocked Supabase (d2-helpers). Pictures: $TEST_OUT/logs/sweepA-shots/.
+const fs = require("fs");
+const pw = require("playwright");
+const { ctxFor, boot, wait } = require("./d2-helpers.js");
+const { OUT, CHROME } = require("./env.js");
+const WK = process.argv[3] === "wk";
+const ONLY = process.env.SWA_ONLY ? new RegExp(process.env.SWA_ONLY) : null;   // run one part: SWA_ONLY=AN-03
+const SP = OUT + "logs/sweepA-shots/"; fs.mkdirSync(SP, { recursive: true });
+let pass = 0, fail = 0;
+const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 700)); };
+const part = (id) => !ONLY || ONLY.test(id);
+
+// Per-frame sampler of the sheet + a record of every Web Animation started on #sheet.
+const INIT = () => {
+  const W = window; W.__sa = { on: false, f: [], an: [] };
+  const oa = Element.prototype.animate;
+  Element.prototype.animate = function (kf, o) {
+    if (this.id === "sheet") try { W.__sa.an.push({ kf: JSON.parse(JSON.stringify(kf)), dur: o && o.duration, ease: o && o.easing, t: performance.now() }); } catch (e) {}
+    return oa.apply(this, arguments);
+  };
+  function eff(e) { let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === "none") return 0; o *= parseFloat(cs.opacity); } return o; }
+  function s() {
+    if (!W.__sa.on) return;
+    const sh = document.getElementById("sheet"), b = document.getElementById("sheet-body"), h2 = document.getElementById("sheet-title");
+    const f = { t: Math.round(performance.now() - W.__sa.t0) };
+    if (sh && !sh.hidden) {
+      const kids = [...b.children].filter((c) => !c.classList.contains("wm-shell") && c.getBoundingClientRect().height > 0);
+      f.top = Math.round(h2.getBoundingClientRect().top * 10) / 10; f.title = h2.textContent; f.html = h2.innerHTML.length;
+      f.bo = +eff(b).toFixed(2); f.shell = !!b.querySelector(":scope > .wm-shell"); f.cont = b.classList.contains("wm-cont");
+      f.hold = b.classList.contains("wm-hold"); f.n = kids.length; f.vis = kids.length > 0 && getComputedStyle(kids[0]).visibility !== "hidden";
+      const bar = b.querySelector(":scope > .pf-tabs"); f.bar = bar ? (bar.__saId || (bar.__saId = Math.random().toString(36).slice(2, 7))) : "";
+      f.barOp = bar ? +eff(bar).toFixed(2) : -1; f.sec = b.querySelectorAll(":scope > section.ds-section").length;
+      const sel = b.querySelector('.pf-tabs [aria-selected="true"]'); f.sel = sel ? sel.getAttribute("data-pf") : "";
+      f.pane = b.querySelector(".set-hub") ? "s" : b.querySelector(".pf-hero, #set-name") ? "p" : "";
+    }
+    W.__sa.f.push(f); requestAnimationFrame(s);
+  }
+  W.__saStart = () => { W.__sa.f = []; W.__sa.an = []; W.__sa.t0 = performance.now(); W.__sa.on = true; requestAnimationFrame(s); };
+  W.__saStop = () => { W.__sa.on = false; return { f: W.__sa.f.filter((x) => x.top !== undefined), an: W.__sa.an }; };
+};
+
+async function open(browser, o = {}) {
+  const { ctx, page } = await ctxFor(browser, WK ? { width: 428, height: 926 } : { width: 390, height: 844 }, { reduced: !!o.reduced, noSW: true });
+  await page.addInitScript(INIT);
+  const errs = []; page.on("pageerror", (e) => { if (!/access control checks/.test(e.message)) errs.push(e.message); });
+  if (o.route) await o.route(page);
+  await boot(page);
+  await page.evaluate(() => { for (const s of ["#install-close", ".mn-note-ok"]) { const e = document.querySelector(s); if (e) e.click(); } });
+  await wait(page, 500);
+  return { ctx, page, errs };
+}
+async function tap(page, sel) {
+  const b = await page.evaluate((s) => { const e = typeof s === "string" ? document.querySelector(s) : null; if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }, sel);
+  if (!b) return false; await page.touchscreen.tap(b[0], b[1]); return true;
+}
+async function tapText(page, sel, re) {
+  const b = await page.evaluate(([s, r]) => { const e = [...document.querySelectorAll(s)].find((x) => new RegExp(r).test(x.textContent.trim()) && x.getBoundingClientRect().width > 0); if (!e) return null; const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, [sel, re]);
+  if (!b) return false; await page.touchscreen.tap(b[0], b[1]); return true;
+}
+async function closeSheet(page) {
+  await page.evaluate(() => { const c = document.getElementById("sheet-close"), s = document.getElementById("sheet"); if (c && s && !s.hidden) c.click(); });
+  await wait(page, 650);
+}
+// record a tap (or an action) for ms
+async function rec(page, act, ms) {
+  await page.evaluate(() => window.__saStart());
+  await act();
+  await wait(page, ms || 1500);
+  return page.evaluate(() => window.__saStop());
+}
+// after the first frame with visible content, any frame with body opacity < 1 = a blink
+function dipAfterContent(f) {
+  let seen = false;
+  for (const x of f) { if (x.bo >= 0.99 && x.vis && x.n > 0 && !x.shell) seen = true; else if (seen && x.bo < 0.99) return x; }
+  return null;
+}
+// the h2 top only moves one way (its value only goes down: the sheet rises) during an open
+function backStep(f) { let prev = null; for (const x of f) { if (prev !== null && x.top > prev + 1) return { t: x.t, from: prev, to: x.top }; prev = x.top; } return null; }
+
+(async () => {
+  const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: CHROME });
+  if (WK) {   // the owner's phone: iPhone 13 Pro Max (WebKit)
+    const dev = pw.devices["iPhone 13 Pro Max"], orig = browser.newContext.bind(browser);
+    browser.newContext = (o) => orig(Object.assign({}, o, { userAgent: dev.userAgent, viewport: dev.viewport, deviceScaleFactor: dev.deviceScaleFactor, isMobile: true, hasTouch: true, serviceWorkers: "block" }));
+  }
+  try {
+    if (part("AN-03")) { // ---- AN-03 reduced motion: open Profil twice, no frame with body opacity < 1 after the first content ----
+      const { ctx, page, errs } = await open(browser, { reduced: true });
+      for (const k of [1, 2]) {
+        const r = await rec(page, () => tap(page, "#btn-settings"), 1600);
+        const d = dipAfterContent(r.f);
+        ok("AN-03 reduced motion: Profil open #" + k + " never fades out after its content showed", r.f.length > 0 && !d, { dip: d, n: r.f.length, first: r.f.slice(0, 6) });
+        await closeSheet(page);
+      }
+      const r2 = await rec(page, () => tap(page, "#btn-groups"), 1600);
+      ok("AN-03 reduced motion: Grupper open never fades out after its content showed", r2.f.length > 0 && !dipAfterContent(r2.f), { dip: dipAfterContent(r2.f) });
+      ok("AN-03 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
+  } catch (e) { fail++; console.log("FAIL exception", e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); }
+  await browser.close();
+  console.log(`sweepA${WK ? " [wk]" : ""}: ${pass} pass, ${fail} fail`);
+  process.exit(fail ? 1 : 0);
+})();

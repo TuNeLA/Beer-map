@@ -727,6 +727,13 @@ summary:active{transform:none}
   .pn-foam,.pn-bs-ghost{display:none !important}
 }
 /* ds10 motion END */
+/* sweepA AN-03 START — reduced motion: the rule above gives EVERY element an opacity transition. Then warm.js .wm-hold
+   (opacity 0) did not hide at once: painted content faded OUT, was blank, and faded in again (owner: "menus show, disappear,
+   show again"). The sheet body and its held parts change opacity in one step. Test: tests/e2e/sweepA-pw.js "AN-03". */
+@media (prefers-reduced-motion: reduce){
+  #sheet-body,#sheet-body.wm-hold,#sheet-body.wm-in,#sheet-body .wm-hold,#sheet-body .wm-in{transition:none !important}
+}
+/* sweepA AN-03 END */
 /* ds11 banners START — the bottom banners (Följ mig hem, Skåltimmen, film) never cover ANNAT, locate or the Mapbox credits:
    their base is measured (js "ds11": 8 px above the highest dock item), stacking steps stay 64 px. Text may wrap to 2 lines. */
 :root{--pn-ban-b:calc(var(--dock-h,180px) + 24px)}
