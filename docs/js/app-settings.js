@@ -480,7 +480,15 @@
     var GONE = ".sos-block, .nr-share, .bd-optin, .bm-seg, .bm-seg2, .bm-row, .sb-switch, .pl-switch, .bi-switch, .al-row";
     function oneDoor(pages) {
       Object.keys(pages).forEach(function (k) {
-        [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) { if (it.querySelector(GONE) || it.matches(GONE)) { it.classList.add("pn-gone"); it.style.setProperty("display", "none", "important"); } });
+        [].forEach.call(pages[k].list.querySelectorAll(":scope > .ds-item"), function (it) {
+          // the language switch (i18n.js) reuses the Kartstil classes (.bm-row / .bm-seg2): never count anything inside .pn-lang / .dk-set
+          var mine = function (e) { return !e.closest(".pn-lang, .dk-set"); };
+          var hits = [].filter.call(it.querySelectorAll(GONE), mine); if (it.matches(GONE) && mine(it)) hits.push(it);
+          if (!hits.length) return;
+          var hide = function (e) { if (e) { e.classList.add("pn-gone"); e.style.setProperty("display", "none", "important"); } };
+          if (!it.querySelector(".pn-lang, .dk-set")) { hide(it); return; }   // an item that also holds Språk / Dialekt keeps those
+          hits.forEach(function (g) { var r = g.closest(".toggle-row, .ds-row") || g; hide(r); var n = r.nextElementSibling; if (n && n.tagName === "P" && !n.closest(".pn-lang")) hide(n); });
+        });
       });
     }
     // uifix (final check): "Önska en feature" = a normal row (icon in the icon column, like "Något knas?"), not wish.js's wide button
