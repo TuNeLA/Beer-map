@@ -143,6 +143,8 @@
       var inn = oldAv.querySelector(".av-pf-in");
       if (inn && inn.firstChild) nAv.parentNode.replaceChild(oldAv, nAv);
     }
+    var cur = box.querySelector(".pf-av"), inn2 = cur && cur.querySelector(".av-pf-in");   // no painted avatar yet: the initial now (avatar.js paintEl writes the same)
+    if (inn2 && !inn2.firstChild) { inn2.textContent = (cur.getAttribute("data-avi") || "?").charAt(0).toUpperCase(); cur.classList.add("av-ph"); }
     var top = box.querySelector(".pf-top");
     if (oldCta && top) box.insertBefore(oldCta, top.nextSibling);
     lastAv = box.querySelector(".pf-av");

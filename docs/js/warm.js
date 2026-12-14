@@ -407,9 +407,13 @@
     h.mo.observe(body, { childList: true, subtree: true, characterData: true });
     h.kick = function () {};
     var frames = 0;
+    // reveal when the calls are back AND the DOM was still for 2 frames AND 50 ms passed since the last call came back (sweepA:
+    // a module that paints 30 ms after its data, like the avatar repaint, is in before the rows go)
+    var zero = 0;
     function check() {
       if (h.done) return;
-      if (pending === 0 && now() - last > 24) { frames++; if (frames >= 2) { reveal(h); return; } } else frames = 0;
+      if (pending > 0) zero = 0; else if (!zero) zero = now();
+      if (pending === 0 && now() - last > 24 && now() - zero >= 50) { frames++; if (frames >= 2) { reveal(h); return; } } else frames = 0;
       requestAnimationFrame(check);
     }
     requestAnimationFrame(check);
