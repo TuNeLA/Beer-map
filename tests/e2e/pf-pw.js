@@ -129,7 +129,10 @@ const why = (t) => t.page.evaluate(() => window.PINFOLJ.state().why);
     await read(t, FAR, 12, 1.2, [0, 8]);
     const c = pf(t);
     ok(c.length === 1 && Math.abs(c[0].body.p_lat - FAR[0]) < 0.0005 && c[0].body.p_area === false && c[0].body.p_acc <= 50, "far 2 readings >= 2 min apart → pin_follow(lat, lng, acc, area=false) " + JSON.stringify(c.map((x) => x.body)));
-    await wait(t.page, 600);
+    // iosperf (13 Dec): the auto check-out from Pitchers ("Utcheckad från Pitchers") comes in the same reading. Which of the two
+    // calm toasts shows first depends on how fast the RPCs answer (faster auth since iosperf: check-out first); the other one
+    // follows when the slot is free (~2 s). So: wait up to 6 s for the pin toast instead of reading at 600 ms.
+    await t.page.waitForFunction(() => /Din pin flyttade med dig/.test(document.getElementById("toasts").textContent), null, { timeout: 6000, polling: 100 }).catch(() => {});
     const tx = await t.page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent).join(" | "));
     ok(/Din pin flyttade med dig/.test(tx), "one short toast the first time tonight (" + tx + ")");
     await shot(t.page, "2-moved-toast");

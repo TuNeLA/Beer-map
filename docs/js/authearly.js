@@ -29,8 +29,11 @@
     done.then(function () { if (!--held[name]) { delete held[name]; if (tail[name] === done) delete tail[name]; } });
     return run;
   }
+  // supabase-js takes window.fetch when the client is MADE. Made this early, it would miss fetch wrappers that load later (the
+  // /test/ build adds a self-test panel that watches the calls: CI selftest E10). So: the window.fetch of the moment of each call.
+  function fetchNow(input, init) { return W.fetch(input, init); }
   // THE client options: here and in app-account.js makeClient (tests/unit/authearly.test.mjs)
-  function opts() { return { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "olnu.auth", lock: lock } }; }
+  function opts() { return { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "olnu.auth", lock: lock }, global: { fetch: fetchNow } }; }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return "x"; } }   // no storage = not the plain case
   function plain() {
     var CFG = W.OLNU_CONFIG || {};

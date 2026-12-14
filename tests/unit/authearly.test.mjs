@@ -20,7 +20,7 @@ function run(o = {}) {
     location: Object.assign({ href: "http://x/", search: "", pathname: "/", hash: "" }, o.loc || {}),
     document: { cookie: o.cookie || "", addEventListener() {}, visibilityState: "visible", documentElement: { lang: "sv" } },
   }));
-  return { A: w.AUTHEARLY, made };
+  return { A: w.AUTHEARLY, made, w };
 }
 
 test("authearly: a plain start with a saved session makes the client once", () => {
@@ -56,6 +56,7 @@ test("authearly: no client early in the account-move flows or without a session"
 test("authearly: the same createClient options as app-account.js makeClient (its fallback literal = these minus the lock)", () => {
   const { made } = run();
   assert.equal(typeof made[0].opts.auth.lock, "function", "the in-tab lock");
+  assert.equal(typeof made[0].opts.global.fetch, "function", "fetch of the moment (late wrappers, e.g. the /test/ panel)");
   const src = fs.readFileSync(path.join(DOCS, "js/app-account.js"), "utf8");
   const m = src.match(/function makeClient\(\) \{[\s\S]*?createClient\(CFG\.SUPABASE_URL, CFG\.SUPABASE_ANON_KEY, [^{]*\{\s*auth: \{([^}]*)\}/);
   assert.ok(m, "makeClient options found");
@@ -64,6 +65,14 @@ test("authearly: the same createClient options as app-account.js makeClient (its
   assert.match(src, /var AUTH_KEY = "olnu\.auth";/);
   assert.deepEqual(JSON.parse(JSON.stringify(made[0].opts.auth)), opts);   // JSON drops the lock function
   assert.match(src, /window\.AUTHEARLY && window\.AUTHEARLY\.opts \? window\.AUTHEARLY\.opts\(\)/, "makeClient uses AUTHEARLY.opts()");
+});
+
+test("authearly: the client's fetch is window.fetch at call time (a wrapper set after the client is made is used)", async () => {
+  const { made, w } = run();
+  const seen = [];
+  w.fetch = (u, init) => { seen.push([u, init && init.method]); return Promise.resolve("ok"); };   // e.g. the /test/ panel, loaded later
+  assert.equal(await made[0].opts.global.fetch("https://x.supabase.co/rest/v1/rpc/poll_v2", { method: "POST" }), "ok");
+  assert.deepEqual(seen, [["https://x.supabase.co/rest/v1/rpc/poll_v2", "POST"]]);
 });
 
 test("authearly lock: one step at a time in call order, an error does not block the next, 'only if free' (0) rejects when busy", async () => {
