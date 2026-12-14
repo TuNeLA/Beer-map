@@ -86,7 +86,8 @@
         u.addEventListener("click", function () { BU.run(u, function (ok) { if (ok) { try { A.closeSheet(); } catch (x) {} } }); });
         body.appendChild(u);
       } else {
-        body.appendChild(A.el("p", { class: "muted mn-block-sub", text: L("Tryckte du fel? Du kan ångra en öl bara i 2 minuter.", "Wrong tap? You can undo a beer only for 2 minutes.") }));
+        // review13 T-15: the real rule (undo_beer: 2 min after the tap), said so that nobody looks for an undo that is gone
+        body.appendChild(A.el("p", { class: "muted mn-block-sub", text: L("Tryckte du fel? En öl kan ångras bara de första 2 minuterna efter trycket.", "Wrong tap? A beer can be undone only in the first 2 minutes after the tap.") }));
       }
       var c = A.el("button", { type: "button", class: "btn btn-block btn-ghost mn-block-ok", text: L("Okej", "OK") });
       c.addEventListener("click", function () { try { A.closeSheet(); } catch (x) {} });
@@ -99,6 +100,17 @@
   function driverBlock() {
     var n = cnt(); if (!n) return false;
     blockSheet(n); return true;
+  }
+  // review13 T-41 (UX-17): LÄSK! leaves a trace. The server's count tonight (ride_lask_post n) is kept on the phone, so
+  // Min kväll (nightlog.js) can show it while the server has no my_soft_tonight.lask_drv yet (migration 0545).
+  var N_KEY = "olnu.laskN";
+  function keepN(n) { try { localStorage.setItem(N_KEY, JSON.stringify({ n: n | 0, at: Date.now() })); } catch (x) {} }
+  function tonightN() {   // {n, at} of this night (a night ends 05:00 local), else 0
+    try {
+      var o = JSON.parse(localStorage.getItem(N_KEY) || "null"); if (!o || !(o.n > 0)) return 0;
+      var day = function (t) { var d = new Date(t - 5 * 3600e3); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+      return day(o.at) === day(Date.now()) ? o.n | 0 : 0;
+    } catch (x) { return 0; }
   }
   var tn = 0;
   function tap(e) {
@@ -122,6 +134,7 @@
         var sp = el && el.querySelector ? el.querySelector("span") : null;
         if (e && /slow_down/.test(String(e.message || ""))) { if (sp) sp.textContent = T("lask.slow"); return; }
         var n = d && d.n ? +d.n : 0;
+        if (n) keepN(n);
         if (n && sp) sp.textContent = msg + " · " + (n === 1 ? P["lask.n"][0] : P["lask.n"][1]).replace("{n}", n);
       }, function () {});
     }
@@ -139,5 +152,5 @@
     if (window.PN && PN.idle) PN.idle.every(sync, 1000); else setInterval(sync, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.LASK = { on: on, sync: sync, driverBlock: driverBlock, drinksTonight: drinksTonight };
+  window.LASK = { on: on, sync: sync, driverBlock: driverBlock, drinksTonight: drinksTonight, tonightN: tonightN };
 })();

@@ -2,7 +2,7 @@
 //  i144  I-144 (owner 21 Nov "the snow on the button looks bad", default B4): on a snow day ONE look per Stockholm day
 //        (clean / frost rim / knit beanie + flakes / frost + beanie), the same all day; a season-hat day keeps the hat and
 //        only adds flakes (never the beanie). No white hair any more. The frost and the rim flakes step back in the wait
-//        and in "Ångra" (they would lie on the 10 s ring); the beanie stays (A37).
+//        and in "Ångra" (they would lie on the 10 s ring); the beanie lifts away too (sweepC T-19, was A37 "stays").
 //  a2    A2: GLÖGG (mug + word) only 1-26 Dec. LÄSK! ("Jag kör ikväll") on a GLÖGG day: no mug, LÄSK! keeps its own size.
 //  a3    A3: the season colour never paints over LÄSK! (the driver's button stays a soda can); label contrast >= 4.5:1 on the
 //        real pixels behind the label, every season colour (+ normal days, GLÖGG).
@@ -64,26 +64,29 @@ async function i144(b) {
   await force(page, { season: "winter", wx: "snow", snow: "frost+beanie" }); await rest(page); await wait(page, 300);
   await page.click("#btn-beer"); await wait(page, 1600);
   d = await dress(page); const cls = await page.evaluate(() => document.getElementById("btn-beer").className);
-  ok(/undo/.test(cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && d.flHat === 1, "Ångra: no frost and no rim flakes on the 10 s ring; the beanie stays", { cls, d });
+  // sweepC T-19 (13 Dec, FX-10): the whole dress (beanie too) now lifts away in Ångra and the wait (opacity 0); it is kept in the DOM
+  const lift = () => page.evaluate(() => getComputedStyle(document.querySelector(".ss-dress")).opacity);
+  ok(/undo/.test(cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && d.flHat === 1 && await lift() === "0", "Ångra: no frost and no rim flakes on the 10 s ring; the beanie lifts away (T-19)", { cls, d });
   await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = Date.now() - (window.U.COOLDOWN_MS - 300000); localStorage.setItem("olnu.night", JSON.stringify(m)); try { PN.s.meState && (PN.s.meState.undo_until = null); } catch (e) {} PN.tickCooldown(); });
   await wait(page, 13000);
   d = await dress(page); const w2 = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent }));
-  ok(/cooldown/.test(w2.cls) && !/undo/.test(w2.cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1, "the wait (" + w2.label + "): no frost on the ring; the beanie stays", { w2, d });
+  ok(/cooldown/.test(w2.cls) && !/undo/.test(w2.cls) && d.frost === 0 && d.flRim === 0 && d.beanie === 1 && await lift() === "0", "the wait (" + w2.label + "): no frost on the ring; the beanie lifts away (T-19)", { w2, d });
   await rest(page); await wait(page, 300); d = await dress(page);
-  ok(d.frost === 1 && d.flRim === 1, "back at rest: the frost and the rim flakes come back", d);
+  ok(d.frost === 1 && d.flRim === 1 && await lift() === "1", "back at rest: the frost, the rim flakes and the beanie come back", d);
   ok(errs.length === 0, "i144: no page error", errs);
   await ctx.close();
 }
 
 // the computed look of the button at rest (LÄSK! compares a normal day with a GLÖGG day)
 const look = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer"), l = document.getElementById("beer-label"), cb = getComputedStyle(b), cl = getComputedStyle(l);
-  const m = b.querySelector(".ss-mug"); return { text: l.textContent, bg: cb.backgroundImage + "|" + cb.backgroundColor, ink: cl.color, fs: cl.fontSize, pt: cl.paddingTop, mug: !!m && getComputedStyle(m).display !== "none" && !m.hidden }; });
+  const m = b.querySelector(".ss-mug"), sb = b.querySelector(".ss-sub"); return { text: l.textContent, sub: sb && !sb.hidden && getComputedStyle(sb).display !== "none" ? sb.textContent : "", bg: cb.backgroundImage + "|" + cb.backgroundColor, ink: cl.color, fs: cl.fontSize, pt: cl.paddingTop, mug: !!m && getComputedStyle(m).display !== "none" && !m.hidden }; });
 async function a2(b) {
   const { ctx, page, errs } = await open(b);
   for (const [iso, word] of [["2026-11-30T23:30", "ÖL!"], ["2026-12-01T00:30", "GLÖGG"], ["2026-12-26T23:30", "GLÖGG"], ["2026-12-27T00:30", "ÖL!"]]) {
     await force(page, { date: iso, wx: "none", snow: "" }); await rest(page); await wait(page, 200);
     const l = await look(page);
-    ok(l.text === word && l.mug === (word === "GLÖGG"), `${iso}: the button says ${word}${word === "GLÖGG" ? " with the mug" : ""}`, l);
+    // sweepC T-19 (O-4, 13 Dec): the label says ÖL! in every dress; GLÖGG is the small sub-line (was: the label said GLÖGG)
+    ok(l.text === "ÖL!" && l.mug === (word === "GLÖGG") && l.sub === (word === "GLÖGG" ? "GLÖGG" : ""), `${iso}: the button says ÖL!${word === "GLÖGG" ? " + the GLÖGG line with the mug" : ""}`, l);
   }
   // LÄSK! ("Jag kör ikväll"): the same soda can on a normal day and on a GLÖGG day; no glögg mug on the driver's button
   await page.evaluate(() => { window.__drv = SKJUTS.driving; SKJUTS.driving = () => true; });
@@ -91,7 +94,7 @@ async function a2(b) {
   const n = await look(page);
   await force(page, { season: "xmas", wx: "none", snow: "" }); await page.evaluate(() => LASK.sync()); await wait(page, 300);
   const x = await look(page);
-  ok(n.text === "LÄSK!" && x.text === "LÄSK!" && !x.mug, "Christmas + Jag kör ikväll: LÄSK!, no glögg mug", { n, x });
+  ok(n.text === "LÄSK!" && x.text === "LÄSK!" && !x.mug && !x.sub, "Christmas + Jag kör ikväll: LÄSK!, no glögg mug, no GLÖGG line", { n, x });
   ok(x.fs === n.fs && x.pt === n.pt, "Christmas LÄSK!: the label keeps the LÄSK! size (was the GLÖGG size + 22 px top padding)", { n, x });
   ok(x.bg === n.bg && x.ink === n.ink, "A3: the Christmas colour does not paint over LÄSK! (soda can, as on a normal day)", { n: n.bg.slice(0, 160), x: x.bg.slice(0, 160), ni: n.ink, xi: x.ink });
   for (const season of ["newyear", "valborg", "midsummer", "autumn"]) {
@@ -100,7 +103,7 @@ async function a2(b) {
   }
   await page.evaluate(() => { SKJUTS.driving = window.__drv; LASK.sync(); }); await wait(page, 200);
   await force(page, { season: "xmas", wx: "none", snow: "" }); await rest(page);
-  const back = await look(page); ok(back.text === "GLÖGG" && back.mug, "driving off: GLÖGG and the mug come back", back);
+  const back = await look(page); ok(back.text === "ÖL!" && back.sub === "GLÖGG" && back.mug, "driving off: ÖL! with the GLÖGG line and the mug come back", back);
   ok(errs.length === 0, "a2: no page error", errs);
   await ctx.close();
 }

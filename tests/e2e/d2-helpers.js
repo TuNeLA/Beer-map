@@ -154,9 +154,9 @@ const clickText = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...d
 const closeSheet = (page) => clickJS(page, "#sheet-close");
 
 async function ctxFor(browser, vp, o = {}) {
-  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, locale: "sv-SE", isMobile: true, hasTouch: true,
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, locale: "sv-SE", isMobile: true, hasTouch: true, serviceWorkers: o.noSW ? "block" : "allow",   // o.noSW: telem3 (WebKit: page.route misses requests that pass a service worker)
     geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"], reducedMotion: o.reduced ? "reduce" : "no-preference",
-    userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36" });
+    userAgent: o.ua || "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36" });   // o.ua: telem3 (iPhone UA in WebKit)
   await ctx.addInitScript(seed(o), { o, SESSION });
   await ctx.addInitScript(() => {
     let _L;

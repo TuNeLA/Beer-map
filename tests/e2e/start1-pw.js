@@ -214,7 +214,7 @@ const mapState = (page) => page.evaluate(() => {
         const s1 = await mapState(page).catch(() => ({}));
         ok("S1 second start, network blocked: my pin + 2 friends' pins are on the map within 1 s", t.ms > 0 && t.ms <= 1000, { firstSeenMs: t.ms, mark, dom: t.n });
         ok("S2 … the friends are the saved ones, strangers too (snapshot under 30 min), the live total is the saved one", s1.friends && s1.friends.join() === "Lisa,Oskar" && s1.strangers === 2 && s1.mine === 1 && s1.total === 12, s1);
-        ok("S3 … ONE quiet line 'Senast uppdaterad HH:MM' with the snapshot's time, no red toast, no poll answer yet", s1.cap && s1.capText === "Senast uppdaterad " + hhmm(saved.at) && s1.errToasts === 0 && s1.first === false, { cap: s1.cap, txt: s1.capText, want: hhmm(saved.at), err: s1.errToasts });
+        ok("S3 … ONE quiet line 'Data från HH:MM · uppdaterar…' with the snapshot's time (sweepF T-40 words), no red toast, no poll answer yet", s1.cap && s1.capText === "Data från " + hhmm(saved.at) + " · uppdaterar…" && s1.errToasts === 0 && s1.first === false, { cap: s1.cap, txt: s1.capText, want: hhmm(saved.at), err: s1.errToasts });
         ok("S4 … the saved pins are dimmed (people pane at 60 %)", s1.snapCls === true && Math.abs(parseFloat(s1.dim) - 0.6) < 0.01, { cls: s1.snapCls, dim: s1.dim });
         await page.screenshot({ path: require("./env.js").OUT + "start1-snap.png" }).catch(() => {});
         // the first poll answers (one friend went home): live pins replace the snapshot, the line and the dim go away, no reload

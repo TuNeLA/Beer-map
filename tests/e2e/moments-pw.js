@@ -173,6 +173,9 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       const settled = Object.assign(VAD(), { phase: "settled", answer: { v: LI }, picks: [{ k: ME, pick: OS, right: false }, { k: LI, pick: LI, right: true }] });
       const { ctx, page } = await setup(browser, 390, [], { flag: false, report: [settled] });
       await page.route(/rest\/v1\/rpc\/after_report2\b/, (r) => J(r, rep));
+      // telem3 (logs2 item 12): moments_report is asked only when the flag is on now or this phone saw it on in the last 36 h.
+      // This case = the flag was on last night (the phone saw it) and is off this morning: the report still shows the bet.
+      await ctx.addInitScript(() => { try { localStorage.setItem("olnu.momOnAt", String(Date.now() - 10 * 3600e3)); } catch (e) {} });
       await boot(page);
       await page.evaluate(() => window.AFTER2.open(null, null)); await wait(page, 900);
       const m = await page.evaluate(() => { const st = window.AFTER2._st(); return st ? { aw: st.m.people.map((p) => p.name + ":" + p.aw.id), cards: st.m.cards.map((c) => c.type + ":" + (c.kick || "")) } : null; });

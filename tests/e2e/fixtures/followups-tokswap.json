@@ -1,12 +1,6 @@
 {
-"what": "R1-43 safe token swaps (followups, 10 Nov): each declaration's colour literal was replaced by var(--token) with the SAME value in every page that loads the file. Test: tests/e2e/followups-pw.js (T7).",
+"what": "R1-43 safe token swaps (followups, 10 Nov): each declaration's colour literal was replaced by var(--token) with the SAME value in every page that loads the file. Test: tests/e2e/followups-pw.js (T7). sweepC T-12 (13 Dec) deleted the rule .af-hol .tk-live (after.css: color var(--ds-bg)): LIVE is always red now.",
 "decls": [
-{
-"file": "after.css",
-"prop": "color",
-"old": "#0a0f1c",
-"new": "var(--ds-bg)"
-},
 {
 "file": "after.css",
 "prop": "color",

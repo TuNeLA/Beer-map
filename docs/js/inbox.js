@@ -86,7 +86,68 @@
     });
   }
   function all() { return localItems().concat(items.filter(function (x) { return (gkFlag() || x.type !== "duel") && !(answered[x.k] > Date.now() - 600000); }), duelItems()); }
-  function unseen() { var s = seenAt(); return all().filter(function (x) { return (Date.parse(x.at) || 0) - srvSkew > s; }).length; }
+  function unseen() { var s = seenAt(); return all().filter(function (x) { return (Date.parse(x.at) || 0) - srvSkew > s; }).length + feedUnseen(); }
+  /* ---------- nights2 (logs2 item 4): notices push did not deliver (my_ntf_feed, 0390 + 0541: 7 days, max 20) ----------
+     The server holds back pushes over the night cap (1 "ute" push per night, 4 in all, the digest once a week) and keeps
+     them in ntf_feed. They were never shown to people WITH push (push.js autoFeed shows them only when push is off):
+     117 rows, 0 seen (logs2). Now: a section "Missade notiser" under the Inkorg list; unseen ones join the red count.
+     Loaded once after start (8 s, not in the start rush) and each time the tab opens. Missing RPC = no section. */
+  var feed = [], feedOff = false, feedAt = 0, feedBusy = null;
+  function feedUnseen() { return feed.filter(function (x) { return x && !x.seen; }).length; }
+  function loadFeed(force) {
+    if (feedOff || !A || !A.LIVE || !A.authed || !A.authed()) return Promise.resolve();
+    if (!force && Date.now() - feedAt < POLL_MS) return Promise.resolve();
+    try { if (!force && window.X8 && window.X8.busy && window.X8.busy()) return Promise.resolve(); } catch (e) {}   // the server back-off: no background read
+    if (feedBusy) return feedBusy;
+    feedAt = Date.now();
+    feedBusy = A.rpc("my_ntf_feed").then(function (r) {
+      feedBusy = null;
+      if (r.error) { if (U.missing && U.missing(r.error)) feedOff = true; return; }
+      var d = A.parseData(r.data) || {};
+      var nf = (Array.isArray(d.items) ? d.items : []).filter(function (x) { return x && x.title; }).slice(0, 20);
+      var sig = function (a) { return a.map(function (x) { return x.id + (x.seen ? "s" : ""); }).join(","); };
+      if (sig(nf) === sig(feed)) return false;   // same list: the open tab is not drawn again (nothing pops in)
+      feed = nf;
+      paintBadge();
+      return true;
+    }, function () { feedBusy = null; });
+    return feedBusy;
+  }
+  function feedSeen() {
+    if (!feedUnseen()) return;
+    feed.forEach(function (x) { x.seen = true; });
+    A.rpc("ntf_feed_seen").then(function () {}, function () {});
+    paintBadge();
+  }
+  function feedOpen(x) {
+    var u = String(x.url || "/");
+    try { if (window.PNLOG) window.PNLOG.event("push.feed", { k: x.kind, a: "open", w: x.why }); } catch (e) {}
+    var P = window.PUSH;
+    if (P && P.route && P.route(u)) return;
+    if (u === "/" || u.charAt(0) !== "/") { try { A.closeSheet(); } catch (e) {} return; }
+    try { location.href = "." + u; } catch (e) {}
+  }
+  function feedRow(x) {
+    var li = h("li", { class: "ib-item sa-ib ib-ntf" + (x.seen ? " ib-old" : "") });
+    var ti = h("span", { class: "ib-ico sa-ib-ti pn-acc-group", "aria-hidden": "true" }); ti.innerHTML = ic("bell");
+    var main = h("div", { class: "ib-main sa-ib-main", role: "button", tabindex: "0" }, [h("b", { class: "ib-t", text: String(x.title || "") }),
+      h("small", { class: "ib-s", text: String(x.body || "") })]);
+    main.addEventListener("click", function () { feedOpen(x); });
+    main.addEventListener("keydown", function (e) { if (e.key === "Enter") feedOpen(x); });
+    li.appendChild(ti); li.appendChild(main); li.appendChild(h("small", { class: "ib-ago muted", text: ago(x.at) }));
+    return li;
+  }
+  function feedSection() {
+    if (!feed.length) return null;
+    var sec = h("section", { class: "ib-feed", "aria-label": L("Missade notiser", "Missed notifications") });
+    sec.appendChild(h("h3", { class: "ib-fh", text: L("Missade notiser", "Missed notifications") }));
+    sec.appendChild(h("p", { class: "ib-fs muted", text: L("Max en notis per kväll om vänner ute. Resten samlas här i 7 dagar.",
+      "Max one notification a night about friends out. The rest stay here for 7 days.") }));
+    var ul = h("ul", { class: "ib-list ib-flist" });
+    feed.forEach(function (x) { ul.appendChild(feedRow(x)); });
+    sec.appendChild(ul);
+    return sec;
+  }
   function load(force) {
     if (off || !A || !A.LIVE || !A.authed || !A.authed()) { gotOnce = true; return Promise.resolve(); }
     var gap = pane && document.body.contains(pane) && !pane.hidden ? OPEN_MS : POLL_MS;
@@ -149,6 +210,7 @@
       ico = "user-plus"; acc = "live"; title = L(name + " vill bli din vän", name + " wants to be your friend");
       sub = x.home_town && window.HOMETOWN && window.HOMETOWN.label ? window.HOMETOWN.label(x.home_town) : L("Vänförfrågan", "Friend request");
       acts = [act(L("Ja", "Yes"), "yes", function (b) { friend(x, true, b); }), act("", "x", function (b) { friend(x, false, b); }, L("Nej tack", "No thanks"))];
+      tap = function () { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ fid: x.id, name: name }); };   // lane profile: who is it?
     } else if (x.type === "inv") {
       ico = "mail"; acc = "event"; title = cleanT(x.title, x.place) || L("Inbjudan", "Invite");
       sub = (x.from ? L("Från ", "From ") + x.from + " · " : "") + when(x.starts_at) + (x.place ? " · " + x.place : "");
@@ -285,12 +347,13 @@
     var list = all().slice().sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); });
     if (list.length || !gotOnce) box.appendChild(h("p", { class: "ib-head muted", text: P(HEAD) }));
     if (!list.length && !gotOnce) { box.appendChild(h("p", { class: "ib-loading muted", role: "status", text: L("Hämtar…", "Loading…") })); return; }
-    if (!list.length) box.appendChild(emptyState());
-    else {
+    if (!list.length && !feed.length) box.appendChild(emptyState());
+    else if (list.length) {
       var ul = h("ul", { class: "ib-list" });
       list.forEach(function (x) { ul.appendChild(row(x, (Date.parse(x.at) || 0) - srvSkew <= before)); });
       box.appendChild(ul);
     }
+    var fs = feedSection(); if (fs) box.appendChild(fs);   // nights2
     if (markSeen) {
       var mx = 0; list.forEach(function (x) { mx = Math.max(mx, (Date.parse(x.at) || 0) - srvSkew); });
       lsSet(SEEN, String(Math.max(before, mx, Date.now() - 1000)));
@@ -315,6 +378,7 @@
       lsSet(TAB, "1");
       render(pane, true);
       load(true).then(function () { if (!pane.hidden) render(pane, true); });
+      loadFeed(true).then(function (changed) { if (!pane.hidden) { if (changed) render(pane, true); feedSeen(); } });   // nights2
     }
     tab.addEventListener("click", show);
     bar.addEventListener("click", function (e) {
@@ -341,7 +405,7 @@
       A = api;
       /* ⚡ SPEED: no own resume poll (app.js polls once after the session refresh; onPoll does the rest) */
     },
-    onAuthed: function () { load(true); },
+    onAuthed: function () { load(true); setTimeout(function () { loadFeed(false); }, 8000); },   // nights2: the feed after the start rush
     onPoll: function () { load(false); try { paintBadge(); } catch (e) {} },   // fixS T-13: a DUEL challenge counts at once
     // inst: warm.js showed a cached my_inbox and the server has newer items → load again (served from the fresh
     // cache, no new request) and repaint the open tab in place.
@@ -349,6 +413,6 @@
     groupsSheet: function (body) { try { groupsSheet(body); } catch (e) { try { console.warn("olnu inbox", e); } catch (x) {} } },
     applyText: function () { paintBadge(); },
     open: open, paint: paintBadge, count: function () { return off ? 0 : unseen(); }, refresh: function () { return load(true); },
-    _items: function () { return all(); }
+    _items: function () { return all(); }, _feed: function () { return feed; }, _loadFeed: loadFeed
   };
 })();

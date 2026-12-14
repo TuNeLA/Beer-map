@@ -57,7 +57,8 @@ const btn = (page) => page.evaluate(() => {
   return { text: l.textContent, aria: b.getAttribute("aria-label") || "", on: document.body.classList.contains("pn-mybeer") && b.classList.contains("mb-on"),
     liq, ink: cs.color, cFill: liq ? +ratio(ink, hx(liq)).toFixed(2) : 0, cHi: hi ? +ratio(ink, hx(hi)).toFixed(2) : 0, fs: parseFloat(cs.fontSize),
     textW: Math.round(w), bw: b.clientWidth, bg: bs.backgroundImage, cls: b.className, anims: b.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
-    mug: (() => { const m = b.querySelector(".ss-mug"); return !!m && getComputedStyle(m).display !== "none"; })() };
+    mug: (() => { const m = b.querySelector(".ss-mug"); return !!m && getComputedStyle(m).display !== "none"; })(),
+    sub: (() => { const m = b.querySelector(".ss-sub"); return !!m && !m.hidden && getComputedStyle(m).display !== "none" ? m.textContent : ""; })() };
 });
 // (old code: no MYBEER -> nothing happens, so the same steps make the "before" pictures and the checks FAIL)
 const pickBeer = (page, id) => page.evaluate((id) => !window.MYBEER ? null : PN.beerlib().then((B) => B.load().then((d) => { const b = d.byId[id]; return MYBEER.pick({ id: b.id, n: b.name, t: B._kind(b), look: B.lookOf(b) }); })), id);
@@ -189,12 +190,12 @@ const pinState = (page) => page.evaluate(() => {
     const g0 = await btn(page);
     await pickBeer(page, BLANC); await wait(page, 500);
     const g = await btn(page), d = await page.evaluate(() => PNDress.state());
-    ok("I-147 Christmas: GLÖGG before the pick", g0.text === "GLÖGG" && g0.mug, g0);
-    ok("I-147 Christmas + beer: the hat stays, the GLÖGG mug steps back, BLANC fits, the beer colour wins", d.shown && d.dress && !g.mug && g.text === "BLANC" && g.on &&
+    ok("I-147 Christmas: ÖL! + the GLÖGG line before the pick (sweepC T-19: the label stays ÖL!)", g0.text === "ÖL!" && g0.sub === "GLÖGG" && g0.mug, g0);
+    ok("I-147 Christmas + beer: the hat stays, the GLÖGG mug steps back, BLANC fits, the beer colour wins", d.shown && d.dress && !g.mug && !g.sub && g.text === "BLANC" && g.on &&
       /rgb\(255, 202, 90\)|rgb\(255, 191, 66\)/.test(g.bg) && g.textW <= g.bw * 0.88, { d, g: Object.assign({}, g, { bg: g.bg.slice(-160) }) });
     await shot(page, "5-olbutton-xmas-blanc");
     await page.evaluate(() => MYBEER.clear()); await wait(page, 300);
-    ok("I-147 Christmas, beer cleared: GLÖGG again", (await btn(page)).text === "GLÖGG");
+    { const g2 = await btn(page); ok("I-147 Christmas, beer cleared: ÖL! + the GLÖGG line again", g2.text === "ÖL!" && g2.sub === "GLÖGG", g2); }
     ok("I-147 (season) no page errors", errs.length === 0, errs);
   });
 

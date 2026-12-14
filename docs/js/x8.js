@@ -32,11 +32,16 @@
     "x8.queuedN": "📡 {n} öl sparade. Skickas när du har täckning.",
     "x8.full": "📡 Fem öl väntar redan på täckning. Ta det lugnt en stund!",
     "x8.sent": "📡 Ölen från {time} ä skickad",
-    "x8.stale": "Senast uppdaterad {time}",
-    "x8.off": "Offline · senast uppdaterad {time}",   // uifix4 (design review small fix 26): offline says so
+    // review13 T-40 (UX-16, DR-19): "Senast uppdaterad" read like news; it shows only when the data is > 2 min old
+    "x8.stale": "Data från {time} · uppdaterar…",
+    "x8.off": "Offline · data från {time}",   // uifix4 (design review small fix 26): offline says so
     "x8.offnone": "Offline · ingen täckning just nu",
     "x8.nonet": "Ingen täckning just nu",
-    "x8.busy": "Det är mycket nu"   // perf: the server is overloaded (busy back-off)
+    // T-40: "Det är mycket nu" read as "the bar is busy". Now: what is wrong + when the app tries again + "Försök nu"
+    // (short: the line has about 30 characters next to the button at 390 px)
+    "x8.busy": "Servern är seg. Igen om {s} s",   // perf: the server is overloaded (busy back-off)
+    "x8.busyNow": "Servern är seg. Försöker igen…",
+    "x8.retry": "Försök nu"
   };
   var PEN = {
     "x8.pending": "🍺 Cheers! Counting your beer…",
@@ -44,11 +49,13 @@
     "x8.queuedN": "📡 {n} beers saved. They are sent when you have signal.",
     "x8.full": "📡 Five beers are already waiting for signal. Take it easy for a bit!",
     "x8.sent": "📡 Your beer from {time} is sent",
-    "x8.stale": "Last updated {time}",
-    "x8.off": "Offline · last updated {time}",
+    "x8.stale": "Data from {time} · updating…",
+    "x8.off": "Offline · data from {time}",
     "x8.offnone": "Offline · no signal right now",
     "x8.nonet": "No signal right now",
-    "x8.busy": "Lots going on right now"
+    "x8.busy": "Server is slow. Again in {s} s",
+    "x8.busyNow": "The server is slow. Trying again…",
+    "x8.retry": "Try now"
   };
   try { if (window.DIALEKT && window.DIALEKT.register) { window.DIALEKT.register("sv-neutral", P); window.DIALEKT.register("en-neutral", PEN); } } catch (e) {}
   function lang() { try { return window.I18N && window.I18N.lang === "en" ? "en" : "sv"; } catch (e) { return "sv"; } }
@@ -179,8 +186,36 @@
     // uifix4: this chip hides the offline banner (pnds.css body.x8-stale-on), so with no network it says "Offline" itself
     var off = false; try { off = navigator.onLine === false; } catch (e) {}
     if (off) return at ? say("x8.off", { time: hhmm(at) }) : say("x8.offnone");
-    return busyN >= 2 ? say("x8.busy") : at ? say("x8.stale", { time: hhmm(at) }) : say("x8.nonet");
+    if (busyN >= 2) { var s = Math.ceil((busyUntil - now()) / 1000); return s > 0 ? say("x8.busy", { s: s }) : say("x8.busyNow"); }
+    return at ? say("x8.stale", { time: hhmm(at) }) : say("x8.nonet");
   }
+  // T-40: while the server is slow the line counts down (1 s) and has "Försök nu" (a probe now). Else no button.
+  var busyTick = 0, retryEl = null;
+  function busyUi() {
+    if (!capEl) return;
+    var on = busyN >= 2 && staleOn;
+    capEl.classList.toggle("x8-busy", on); document.body.classList.toggle("x8-busy-on", on);
+    if (on && !retryEl) {
+      retryEl = document.createElement("button"); retryEl.type = "button"; retryEl.className = "x8-retry"; retryEl.textContent = say("x8.retry");
+      retryEl.addEventListener("click", retryNow);
+      capEl.appendChild(retryEl);
+    } else if (!on && retryEl) { retryEl.remove(); retryEl = null; }
+    clearInterval(busyTick); busyTick = 0;
+    if (on) busyTick = setInterval(function () {
+      if (!capEl || !staleOn || busyN < 2) { busyUi(); return; }
+      capEl.querySelector("span").textContent = capText();
+    }, 1000);
+  }
+  function retryNow() {
+    if (busyN < 2) return;
+    busyUntil = now(); probeAt = 0;   // hold() lets the next poll through as the probe
+    if (capEl) capEl.querySelector("span").textContent = capText();
+    log("retry", {});
+    try { if (window.PN && window.PN.refresh) window.PN.refresh(); } catch (e) {}
+  }
+  // T-40: after failed polls the line waits until the last good data is STALE_MS old (a short blip says nothing).
+  var STALE_MS = 120e3, staleT = 0;
+  function staleAfter() { var v = window.X8 && window.X8._staleAfter; return v != null && isFinite(v) ? +v : STALE_MS; }
   function show(quiet) {
     if (!live) return;
     if (!capEl) {
@@ -193,10 +228,12 @@
     capEl.querySelector("span").textContent = capText();
     capEl.classList.remove("x8-stale-out"); capEl.hidden = false;
     if (!staleOn) { staleOn = true; document.body.classList.add("x8-stale-on"); if (!quiet) log("stale", { fails: fails }); }
+    busyUi();
   }
   function hide() {
     if (!staleOn || busyN >= 2) return;
-    staleOn = false; document.body.classList.remove("x8-stale-on");
+    staleOn = false; document.body.classList.remove("x8-stale-on"); clearTimeout(staleT);
+    busyUi();
     if (capEl) { capEl.classList.add("x8-stale-out"); clearTimeout(hideT); hideT = setTimeout(function () { if (capEl && !staleOn) capEl.hidden = true; }, 160); }
   }
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)
@@ -212,7 +249,17 @@
     hide();
     if (count()) setTimeout(function () { flush("poll"); }, 600);
   }
-  function pollFail() { fails++; if (fails >= 2 || navigator.onLine === false) show(); if (snapOn && fails === 2) log("stale", { fails: fails, snap: 1 }); }
+  function pollFail() {
+    fails++;
+    if (navigator.onLine === false) show();
+    else if (fails >= 2) {
+      var age = lastGood ? now() - lastGood : Infinity, wait = staleAfter() - age;
+      clearTimeout(staleT);
+      if (wait <= 0) show();
+      else staleT = setTimeout(function () { if (fails >= 2) show(); }, wait);
+    }
+    if (snapOn && fails === 2) log("stale", { fails: fails, snap: 1 });
+  }
   // ms until the next poll after failures (null = the normal schedule)
   function delay() {
     if (busyN >= 2) return Math.max(5e3, busyUntil - now());   // perf: busy → the next map poll is the probe, after the back-off

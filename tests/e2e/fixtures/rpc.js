@@ -50,7 +50,12 @@ function build(now) {
     drivers_for: () => ({ v: 1, drivers: [{ name: "Lisa", k: "cccccccccccc", is_me: false }] }),
     pickup_poll: () => ({ v: 1, driving: false, incoming: [], mine: null }),
     post_soft: (b) => ({ ok: true, kind: b && b.p_kind, n: 1, vatten: b && b.p_kind === "vatten" ? 1 : 0, lask: b && b.p_kind === "lask" ? 1 : 0 }),   // fixB P-17 (0538): extras.js
-    my_soft_tonight: () => ({ vatten: 0, lask: 0 }),                                         // fixB P-17 (0538): nightlog.js Min kväll
+    my_soft_tonight: () => ({ vatten: 0, lask: 0, lask_drv: 0 }),                            // fixB P-17 (0538) + sweepF T-41 (0545): nightlog.js Min kväll
+    // sweepF T-21 (review13 DR-12 / UX-16): Min kväll had no answer here, so the mock showed "0 drycker" next to the rail's 6
+    // (the seeded olnu.night). Now the same night as the seed: 6 beers at Pitchers (nightlog.js my_night_log).
+    my_night_log: () => ({ v: 1, night: iso(0), evening: iso(0).slice(0, 10), tonight: true, source: "log", nights: [],
+      stats: { drinks: 6, first_at: iso(180), last_at: iso(40), per_hour: 2.1, bars: 1, kinds: { beer: 6 }, hours: [] },
+      items: [180, 150, 120, 90, 60, 40].map((m) => ({ at: iso(m), kind: "beer", bar: "Pitchers", ghost: false })) }),
     submit_knas: () => ({ ok: true, id: 1, left: 4 }),                                     // lane main X6 knas.js (Något knas?)
     ride_flags_get: () => ({ ride_v2: false, ride_v2_more: false }),                         // lane ride (0420): ride.js / skjuts.js (flags OFF until release)
     ride_poll: () => ({ v: 1, driving: false, incoming: [], mine: null, ride: { v: 1, on: false } }),   // lane ride: only polled with ride_v2 ON
@@ -83,6 +88,8 @@ function build(now) {
       { name: "Lisa", i: "L", place: null, bar_id: null, drinks: 2, at: iso(35), me: false }],
       last: { name: "Oskar", kind: "beer", place: "La Parma Pub & Restaurang", at: iso(4), me: false } }),
     my_inbox: () => ({ v: 1, now: new Date(now).toISOString(), items: [] }),                    // inbox.js
+    my_ntf_feed: () => ({ v: 1, items: [] }),                                                 // inbox.js (nights2: Missade notiser), push.js feed
+    ntf_feed_seen: () => ({ ok: true, n: 0 }),                                                // inbox.js (nights2)
     my_dms: () => ({ v: 1, threads: [] }),                                                    // dm.js
     my_event_chats: () => ({ v: 1, chats: [] }),                                              // evchat.js
     my_invites: () => ({ v: 1, invites: [] }),                                                // invite.js
@@ -115,7 +122,7 @@ function build(now) {
     public_config: () => ({ v: 3, support: "support@pintsnow.com", visning: "off", terms_ver: 1, store_mode: "off", mapbox_token: null }),
     account_config: () => ({ v: 1 }),
     my_visibility: () => ({ v: 1, friends_only: false }),
-    bold_flags_get: () => ({ bold_skal_v2: false, bold_bump: false, bold_replay: false, bold_krog: false, bold_hemlage: false }),   // bold.js (all flags OFF until release)
+    bold_flags_get: () => ({ bold_skal_v2: false, bold_bump: false, bold_replay: false, bold_krog: false, bold_hemlage: false, oi_dating: true }),   // bold.js (all flags OFF until release); oi_dating on = dating.js as before telem3 (telem3-pw sets it off)
     // dm B1: a 1:1 chat (dm.js chatOpen sync / 🔕). The shared my_dms stays empty; dm-pw.js routes its own thread list.
     dm_seen: (b) => dmThread(b && b.p_group_id, now),                                         // dm.js sync(), openById()
     dm_mute: (b) => Object.assign(dmThread(b && b.p_group_id, now), { muted: !!(b && b.p_on) }),   // dm.js toggleMute()
@@ -140,6 +147,16 @@ function build(now) {
     beerlib_privacy: (b) => ({ mode: (b && b.p_mode) || "alla" }),                              // beerlib.js syncPrivacy()
     beerlib_beer_get: () => ({ my_stars: null, fav_slot: null, n: 0, avg: null, reviews: [] }),     // beerlib-pages.js beer page
     beerlib_favs_for: () => [],                                                                      // profilecard.js (beer2): a friend's favourites (none)
+    // lane profile (0539): the person page. A member key / friend key of the group → that member (Lisa, Oskar = friends);
+    // my own key → me; a pin or friendship id → Lisa; anything else → a stranger. profile-pw.js routes its own privacy cases (stranger, blocked).
+    person_profile: (b) => {
+      const k = (b && (b.p_k || b.p_key)) || "", m = members.find((x) => x.k === k) || (b && (b.p_pin || b.p_fid != null) ? members[2] : null);
+      if (!m) return { v: 1, known: false, name: "Någon", seed: "1", a: null, r: 1, dm: false };   // a stranger (no key, no groups)
+      if (m.is_me) return { v: 1, me: true, name: m.name, seed: "5e3a91c2", a: null, r: 8, md: [] };
+      const fr = friends.find((f) => f.k === m.k);
+      return { v: 1, known: true, name: m.name, key: "ik-" + m.k, fr: fr ? "friend" : "none", fid: fr ? 7 : null, add: fr ? null : { g: GID, k: m.k },
+        groups: [{ id: GID, name: "Ludvika Lager" }], dm: true, find_key: fr ? "f7" : "g" + GID + ":" + m.k, seed: "0b77aa10", a: null, r: 3, md: [] };
+    },
     beer_lib_pins: () => [],                                                                         // mybeer.js pollPins() (0533): no group mate has picked a beer
     set_beer_lib: (b) => ({ ok: true, beer: (b && b.p_beer) || null }),                             // mybeer.js push() (0533)
     zone_counts: () => ({ kommun: [{ c: "2085", n: 12, bar: "La Parma Pub & Restaurang" }, { c: "2080", n: 4 }, { c: "2061", n: null }], lan: [{ c: "20", n: 17, top: "2085" }], total: 31, k: 3, at: new Date(now).toISOString() }),

@@ -2,7 +2,7 @@
    One 2D canvas over the map, under every DOM marker (own pane "season", z 370: under the people pins, my pins, faces,
    arena chips; over the GL map). Scenes (screen space, every one has an end):
      snow   falls DOWN in 3 depths (far small slow, near big soft fast), a slow wind, a few glints. Light 90 / normal 190 /
-            heavy 380 flakes by the weather code (js/seasonclock.js). Fade in 2 s, out 5 s, 30 s in all.
+            heavy 120 flakes by the weather code (js/seasonclock.js). Fade in 2 s, out 4 s, 12 s in all, once a day (T-63).
      rain   streaks at 9 degrees (falls down-right, the same way as the snow wind; the streak points along the fall, I-131), small rings where drops land, the air a little darker. 30 s.
      leaves October: 30 leaves drift down with a pendulum swing and a shadow, 10 s.
      fog    TRIAL (owner 15 Nov: "just to try it out"): 3 soft layers at their own speed, thinner in the middle; 20 s, then
@@ -71,10 +71,11 @@
   // each: { id, t0 (ms), dur (s), fin (fade-in s), fout (s), draw(t, a) } — t = seconds since start, a = 0..1 fade
   var SC = {
     snow: function (lv, light) {
-      var n = [0, 90, 190, 380][lv] || 90, L = light ? 0.5 : 1, layers = light ? [[0.45, 1.9, 30, 0.75], [0.55, 3.4, 75, 0.95]] : [[0.4, 1.7, 28, 0.7], [0.38, 2.9, 58, 0.92], [0.22, 4.8, 110, 1]];
+      // T-63 (review 13 Dec, FX-11): max 120 flakes (was 90 / 190 / 380), 12 s, the first map open of the day
+      var n = [0, 50, 90, 120][lv] || 50, L = light ? 0.5 : 1, layers = light ? [[0.45, 1.9, 30, 0.75], [0.55, 3.4, 75, 0.95]] : [[0.4, 1.7, 28, 0.7], [0.38, 2.9, 58, 0.92], [0.22, 4.8, 110, 1]];
       var fl = [], wind = lv >= 3 ? 34 : 18;
       layers.forEach(function (ly, d) { for (var i = 0; i < Math.round(n * ly[0] * L); i++) fl.push({ x: rnd(0, 1), y: rnd(0, 1), r: ly[1] * rnd(0.75, 1.3), v: ly[2] * rnd(0.8, 1.25), a: ly[3] * rnd(0.7, 1), d: d + 1, ph: rnd(0, TAU), sw: rnd(4, 14) * (d + 1) / 2, gl: !light && Math.random() < 0.03 }); });
-      return { id: "snow", dur: 30, fin: 2, fout: 5, still: 6, draw: function (t, a) {
+      return { id: "snow", dur: 12, fin: 2, fout: 4, still: 6, draw: function (t, a) {
         var wx = wind * (t + 2.5 * Math.sin(t * 0.21)), H = ch + 20, Wd = cw + 40;
         if (lv >= 3) { g.fillStyle = "rgba(235,242,255," + (0.07 * a).toFixed(3) + ")"; g.fillRect(0, 0, cw, ch); }
         for (var i = 0; i < fl.length; i++) { var f = fl[i], y = ((f.y * H + f.v * t) % H) - 10, x = ((f.x * Wd + wx * f.d * 0.6 + Math.sin(t * 0.9 + f.ph) * f.sw) % Wd + Wd) % Wd - 20;
@@ -167,12 +168,16 @@
     if (g2 === sig && !force) return; sig = g2;
     if (!allowed()) { stop(); return; }
     var want = {};
-    if (wx.snow) want.snow = SC.snow(wx.snow, light); else if (wx.rain) want.rain = SC.rain(wx.rain, light);
+    if (wx.snow) { if (!snowDone()) want.snow = SC.snow(wx.snow, light); } else if (wx.rain) want.rain = SC.rain(wx.rain, light);
     if (wx.fog && !fogOff()) want.fog = SC.fog(light);
     if (s.map.autumn && !wx.snow && !wx.rain) want.leaves = SC.leaves(light);
     ["snow", "rain", "fog", "leaves"].forEach(function (id) { if (!want[id] && scenes.some(function (x) { return x.id === id; })) stop(id); });
-    Object.keys(want).forEach(function (id) { start(want[id]); });
+    Object.keys(want).forEach(function (id) { if (start(want[id]) && id === "snow") snowMark(); });
   }
+  // T-63: the falling snow plays once a day (the first map open of a Stockholm day); later opens show the still map
+  function snowDay() { try { var p = S()._parts(S().clock()); return p.y + "-" + p.mo + "-" + p.d; } catch (e) { return ""; } }
+  function snowDone() { try { return !!snowDay() && W.localStorage.getItem("pn.snowDay") === snowDay(); } catch (e) { return false; } }
+  function snowMark() { try { W.localStorage.setItem("pn.snowDay", snowDay()); } catch (e) {} }
   function boot() {
     if (!map || !S()) return;
     var tries = 0, t = W.setInterval(function () {

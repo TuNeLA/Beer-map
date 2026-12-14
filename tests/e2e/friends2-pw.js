@@ -18,7 +18,7 @@ const SPEC = { v: 1, sk: 1, fs: 2, ey: 2, br: 4, mt: 1, hr: 4, hc: 3, fh: 5, hw:
 const STATES = { "a1111111-0000-4000-8000-000000000001": "none", "a1111111-0000-4000-8000-000000000002": "out", "a1111111-0000-4000-8000-000000000003": "friend", "a1111111-0000-4000-8000-000000000004": "in" };
 
 async function server(page, rec) {
-  await page.route(/rest\/v1\/rpc\/(my_friends|friend_list|avatars_for|friend_suggest|my_dms|dm_seen|group_keep_history|set_group_keep_history|group_now|group_msgs|group_photos|group_voices|msg_reacts|group_friend_states|dm_friend_state|dm_friend_request|friend_request)\b/, (r) => {
+  await page.route(/rest\/v1\/rpc\/(my_friends|friend_list|avatars_for|friend_suggest|my_dms|dm_seen|group_keep_history|set_group_keep_history|group_now|group_msgs|group_photos|group_voices|msg_reacts|group_friend_states|dm_friend_state|dm_friend_request|friend_request|person_profile)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1];
     let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
     const isDm = b.p_group_id === DM;
@@ -47,6 +47,13 @@ async function server(page, rec) {
         return r.fallback();
       case "dm_friend_state": return isDm ? J(r, { v: 1, dm: true, states: [{ k: "eeeeeeeeeeee", name: "Ida", s: rec.dmSent ? "out" : "none" }] }) : J(r, { code: "P0001", message: "not_member" }, 400);
       case "dm_friend_request": rec.dmReq.push(b); rec.dmSent = true; return J(r, { id: 91, status: "pending", name: "Ida", already: false, auto: false });
+      // lane profile (0539): the person page. Enberg's state per group = STATES (as group_friend_states); Ida in the DM = a stranger.
+      case "person_profile": {
+        if (isDm) return J(r, { v: 1, known: false, name: "Ida", seed: "0b77aa10", a: SPEC, r: 2, dm: true });
+        const s = STATES[b.p_group_id] || "none";
+        return J(r, { v: 1, known: true, name: "Enberg", key: "ik-enberg", fr: s, fid: s === "none" ? null : 21, add: s === "none" ? { g: b.p_group_id, k: "kenberg00000" } : null,
+          groups: [{ id: b.p_group_id, name: "Ludvika Lager" }], dm: true, find_key: null, seed: "0b77aa10", a: SPEC, r: 3, md: [] });
+      }
       case "friend_request": rec.fr.push(b); return J(r, { id: 92, status: "pending", name: "Enberg", already: false, auto: false });
     }
     return r.fallback();
@@ -104,10 +111,11 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
     // ---------- I-89 profile card: every friend state ----------
     for (const [gid, s] of Object.entries(STATES)) {
       await page.evaluate((gid) => window.PROFCARD.open({ g: { id: gid, name: "Ludvika Lager" }, name: "Enberg", k: "kenberg00000", live: true, n: 2 }), gid);
-      await page.waitForSelector(".pc-friend .f2-slot > *", { timeout: 6000 }).catch(() => null);
+      // lane profile (13 Dec): the profile page draws ONE friend control itself (.pc-add button / .pc-chip), the I-89 need stays
+      await page.waitForSelector(".pc-page:not([aria-busy]) .pc-friend > *", { timeout: 6000 }).catch(() => null);
       await wait(page, 300);
       const c = await page.evaluate(() => {
-        const el = document.querySelector(".pc-friend .f2-chip, .pc-friend .f2-add"), act = document.querySelector(".pc-acts .pc-act");
+        const el = document.querySelector(".pc-friend .pc-chip, .pc-friend .pc-add"), act = document.querySelector(".pc-acts .pc-act");
         if (!el) return null;
         const b = el.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(el);
         const t = rg.getBoundingClientRect(), a = act ? act.getBoundingClientRect() : null;
@@ -116,10 +124,12 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
       ok(w + " I-89 card state " + s + ": label centred (|dy| < 3, |dx| < 3)", c && c.dy < 3 && c.dx < 3, c);
       ok(w + " I-89 card state " + s + ": same height and width as the other card buttons", c && c.actH && Math.abs(c.h - c.actH) <= 1 && Math.abs(c.w - c.actW) <= 1, c);
       if (s === "out") await shot(page, "card-skickad-" + w);
-      await page.evaluate(() => window.PROFCARD.close()); await wait(page, 150);
+      await page.evaluate(() => window.PROFCARD.close()); await wait(page, 700);
     }
 
     // ---------- I-91 DM header tap = the full profile card ----------
+    // lane profile: the card is a sheet page now, so closing it closed the Vänner sheet too: open Vänner again
+    if (!(await page.$(".dm-box .dm-row"))) { await page.click("#btn-groups"); await wait(page, 1200); await tab(page, "f"); }
     await page.evaluate(() => { const b = document.querySelector(".dm-box .dm-row"); if (b) b.scrollIntoView(); });
     const row = await page.waitForSelector(".dm-box .dm-row", { timeout: 15000 }).catch(() => null);
     if (row) { await row.click(); await page.waitForSelector(".dm-chead", { timeout: 8000 }).catch(() => null); }
@@ -129,7 +139,8 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
     await page.click(".dm-cwho b").catch(() => {});
     await page.waitForSelector(".pc-card .f2-add", { timeout: 6000 }).catch(() => null);
     await wait(page, 400);
-    const d = await page.evaluate(() => ({ card: !!document.querySelector(".pc-ov .pc-card"), name: (document.querySelector(".pc-name") || {}).textContent || "",
+    // lane profile: the card is the profile page now (#sheet-body .pc-page); Blockera sits in its "⋯" menu
+    const d = await page.evaluate(() => ({ card: !!document.querySelector("#sheet-body .pc-page"), name: (document.querySelector(".pc-name") || {}).textContent || "",
       add: ((document.querySelector(".pc-card .f2-add") || {}).textContent || "").trim(), big: !!document.querySelector(".pc-card .pc-av"),
       block: !!document.querySelector(".pc-card .pc-block"), skriv: !!document.querySelector(".pc-card .pc-dm") }));
     ok(w + " I-91 tap on the DM header name opens the profile card (big avatar, Blockera, no Skriv inside the DM)", d.card && d.name === "Ida" && d.big && d.block && !d.skriv, d);
@@ -138,12 +149,12 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
     await page.click(".pc-card .f2-add").catch(() => {}); await wait(page, 800);
     const sent = await page.evaluate(() => ((document.querySelector(".pc-card .f2-chip") || {}).textContent || "").trim());
     ok(w + " I-91 'Lägg till vän' sends dm_friend_request for this DM and shows Skickad", rec.dmReq.length === 1 && rec.dmReq[0].p_group_id === DM && /Skickad/.test(sent), { req: rec.dmReq, sent });
-    await page.click(".pc-card .pc-x").catch(() => {}); await wait(page, 300);
-    const back = await page.evaluate(() => ({ card: !!document.querySelector(".pc-ov"), chat: !!document.querySelector("#sheet-body .dm-chead") }));
-    ok(w + " I-91 ✕ closes the card and the chat is still there", !back.card && back.chat, back);
+    await page.click("#pn-back").catch(() => {}); await page.waitForSelector("#sheet-body .dm-chead", { timeout: 8000 }).catch(() => null); await wait(page, 300);
+    const back = await page.evaluate(() => ({ card: !!document.querySelector("#sheet-body .pc-page"), chat: !!document.querySelector("#sheet-body .dm-chead") }));
+    ok(w + " I-91 ‹ back leaves the profile and the chat is there again", !back.card && back.chat, back);
     // the avatar opens it too
-    await page.click(".dm-cwho .av").catch(() => {}); await wait(page, 500);
-    ok(w + " I-91 tap on the DM header avatar opens the card too", await page.evaluate(() => !!document.querySelector(".pc-ov .pc-card")));
+    await page.click(".dm-cwho .av").catch(() => {}); await page.waitForSelector("#sheet-body .pc-page", { timeout: 6000 }).catch(() => null);
+    ok(w + " I-91 tap on the DM header avatar opens the card too", await page.evaluate(() => !!document.querySelector("#sheet-body .pc-page")));
     await page.evaluate(() => window.PROFCARD && window.PROFCARD.close());
     await ctx.close();
   }

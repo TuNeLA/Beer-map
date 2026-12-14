@@ -5,8 +5,8 @@
 .og.og-out{animation:ogOut var(--m-4) var(--e-out) both;pointer-events:none}
 .og-cv{position:absolute;left:0;top:0;display:block}
 .og-x,.og-snd{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);width:48px;height:48px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.35);background:rgba(20,14,8,.55);color:var(--foam);font-size:var(--fs-18);line-height:1;display:grid;place-items:center;cursor:pointer;
-  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  border:1px solid rgba(255,255,255,.35);background:rgba(20,14,8,.8);color:var(--foam);font-size:var(--fs-18);line-height:1;display:grid;place-items:center;cursor:pointer;
+  }   /* T-63 (FX-17): no blur; a darker solid disc instead (.55 -> .8) */
 .og-x{right:12px}
 .og-snd{right:68px;font-size:var(--fs-18)}
 .og-x:focus-visible,.og-snd:focus-visible{outline:2px solid var(--amber-2,#ffc24d);outline-offset:2px}

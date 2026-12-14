@@ -13,15 +13,15 @@ module.exports = async function ({ browser, setup, ok, st, flush, evs, wait, H, 
   // one "active use" cycle: sheets, a tab, map zoom + pan, taps on the map, a switch
   async function cycle(t, i) {
     if (!(await t.page.evaluate(() => !!window.__map).catch(() => false))) await t.page.waitForFunction(() => window.__map, null, { timeout: 120000 });
-    await H.clickJS(t.page, "#btn-groups"); await t.page.waitForSelector("#sheet-body button[role=tab]", { timeout: 15000 }).catch(() => {}); await wait(t.page, 300);
+    await H.realTap(t.page, "#btn-groups"); await t.page.waitForSelector("#sheet-body button[role=tab]", { timeout: 15000 }).catch(() => {}); await wait(t.page, 300);   // telem3: a real tap (the tap log skips script clicks)
     await t.page.evaluate(() => { const b = document.querySelector("#sheet-body button[role=tab]:not([aria-selected=true])"); if (b && !b.closest("a")) b.click(); }); await wait(t.page, 700);
     await H.closeSheet(t.page); await wait(t.page, 300);
     await t.page.evaluate((z) => window.__map.setZoom(z), 14 + (i % 4)); await wait(t.page, 600);
     await t.page.evaluate(() => window.__map.panBy([60, -40], { animate: false })); await wait(t.page, 400);
     const bg = await t.page.evaluate(() => { const e = document.elementFromPoint(180, 420); return !!e && !e.closest("a, button, .pill, .leaflet-marker-icon, .leaflet-popup") && !!e.closest("#map"); });
     if (bg) { await t.page.mouse.click(180, 420); await wait(t.page, 250); }
-    await H.clickJS(t.page, "#btn-heat"); await wait(t.page, 250); await H.clickJS(t.page, "#btn-heat");
-    if (i % 3 === 0) { await H.clickJS(t.page, "#btn-settings"); await wait(t.page, 600); await H.closeSheet(t.page); await wait(t.page, 300); }
+    await H.realTap(t.page, "#btn-heat"); await wait(t.page, 250); await H.realTap(t.page, "#btn-heat");
+    if (i % 3 === 0) { await H.realTap(t.page, "#btn-settings"); await wait(t.page, 600); await H.closeSheet(t.page); await wait(t.page, 300); }
   }
 
   // 6. hooks: events and their props
@@ -168,6 +168,9 @@ module.exports = async function ({ browser, setup, ok, st, flush, evs, wait, H, 
   // 8. before an account: intro steps + invite link → anonymous pings only (no user, no code)
   {
     const { ctx, page } = await H.ctxFor(browser, { width: 390, height: 844 }, { clean: true });
+    // fixE P-18 (owner default 24 Nov): usage is opt-in for a NEW install also in the beta, and the anonymous pings follow the
+    // usage switch (pnlog-hooks can("use")). This case = a new phone whose user said yes. The "no yes = off" case: fixE-pw.js.
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("olnu.logEv")) localStorage.setItem("olnu.logEv", "1"); } catch (e) {} });
     page.setDefaultNavigationTimeout(300000);
     const pings = [];
     await page.route(/rest\/v1\/rpc\/pnlog_(ping|ingest)/, (r) => { if (/ping/.test(r.request().url())) pings.push({ body: r.request().postData(), auth: r.request().headers().authorization || "" }); r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true,"mode":"on"}' }); });

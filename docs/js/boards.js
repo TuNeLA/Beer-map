@@ -135,6 +135,18 @@
       return { rows: cache[key].rows };
     });
   }
+  // lane profile: my own row opens my profile. Other names on the list stay a name only: the opt-in is "show my name on
+  // the top list", not "show my profile to strangers", and the list sends no person key.
+  function meTap(x, li) {
+    if (!x || !x.is_me || !window.PROFCARD || !window.PROFCARD.open) return li;
+    var r = li.firstChild;
+    r.classList.add("bd-tap"); r.setAttribute("role", "button"); r.setAttribute("tabindex", "0");
+    r.setAttribute("aria-label", L("Visa min profil", "Show my profile"));
+    var go = function () { window.PROFCARD.open({ is_me: true, name: (A && A.getName && A.getName()) || L("Du", "You") }); };
+    r.addEventListener("click", go);
+    r.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    return li;
+  }
   function homeOf(x) { try { return x && x.name && x.home_town && window.HOMETOWN ? window.HOMETOWN.label(x.home_town) : ""; } catch (e) { return ""; } }
   function keyOf(kind, p) { return kind + ":" + p.lat.toFixed(2) + ":" + p.lng.toFixed(2); }
   function loadOptin() {
@@ -243,13 +255,13 @@
           lastRank = rank;
           var n = x.total | 0, nn = x.nights | 0;
           var sub = my === "week" ? nn + (nn === 1 ? T("nights1") : T("nightsN")) : "";
-          list.appendChild(el("li", {}, [el("div", { class: "top-row bd-row" + (x.is_me ? " mine" : "") + (x.name ? "" : " bd-anon") }, [
+          list.appendChild(meTap(x, el("li", {}, [el("div", { class: "top-row bd-row" + (x.is_me ? " mine" : "") + (x.name ? "" : " bd-anon") }, [
             el("span", { class: "top-rank", text: rank ? String(rank).padStart(2, "0") : "–" }),
             el("span", { class: "top-main" }, [el("span", { class: "top-name" }, [document.createTextNode(nameOf(x)),
                 homeOf(x) ? el("span", { class: "ht-tag", text: " · " + homeOf(x) }) : null]),
               sub ? el("span", { class: "top-sub", text: sub }) : null]),
             el("span", { class: "top-n", text: n + T("drinks") })
-          ])]));
+          ])])));
         });
       });
     }

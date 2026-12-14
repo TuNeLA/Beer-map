@@ -69,10 +69,6 @@ body.mn-rail-lbl #pn-mine{padding:0 !important;top:calc(var(--pn-r2, calc(var(--
 .pm-rm .pm-new,.pm-rm .pm-sub{animation:pmFade var(--m-2,100ms) var(--e-std) both}
 .pm-rm .pm-old{display:none}
 .pm-rm .pm-back{animation:pmFade var(--m-2,100ms) var(--e-std) both}
-/* the level emoji (FX.levelPop at 3 / 7 / 13 …, styles.css .fx-pop) lands on the same spot as the number: while the burst
-   shows it sits above the number, so the count stays readable (the number is the answer to the tap now) */
-body:has(> .pm-burst) .fx-pop .fp-emo{top:calc(42% - 122px)}
-body:has(> .pm-burst.pm-calm) .fx-pop .fp-emo{top:calc(42% - 96px)}
 .pm-burst.pm-out{opacity:0;transition:opacity var(--m-4,200ms) var(--e-std)}
 @keyframes pmFade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#pn-mine.pm-bump{animation:none}}

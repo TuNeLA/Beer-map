@@ -3197,3 +3197,16 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
   Client: `js/mybeer.js`, at most once a minute and only while group mates' pins are on the map.
 - **Old server / old client**: a new client without 0526 or 0533 gets PGRST202 once, hides the part and does not retry. An old client never calls them.
 - Rules that hold for all three: a count is information only; store builds show no drinking celebration; the beer is shown only where the owner's privacy switch allows it.
+
+## 👤 PERSON PROFILE · person_profile (lane profile, owner 13 Dec 2026; migration 0539; additive)
+- **`person_profile(p_key text, p_group_id uuid, p_k text, p_pin text, p_fid bigint)`** (authenticated only, security definer, read only) → jsonb.
+  The caller names the person in ONE way: `p_key` (friend_list / avatars_for(null) key), `p_group_id + p_k` (member key of a chat the caller
+  may read, `olnu_chat_can`: group, event / temp chat, DM), `p_pin` (map pin id; only a friend's or group mate's pin), `p_fid` (the caller's
+  own friendships row, accepted or pending). Answer by privacy level:
+  me `{v, me:true, name, seed, a, r, md}` · blocked by me `{v, blocked:true, bid, name}` (bid = my_blocks id for unblock_user) ·
+  known (friend or shared group) `{v, known:true, name, key, fr, fid, add, groups, dm, find_key, seed, a, r, md}` ·
+  stranger `{v, known:false, name, seed, a, r, dm}`. `fr` = friend | out | in | none; `add` = `{g, k}` for friend_request.
+  Never a position, a home, a town or a count. Errors: `not_authenticated`, `not_member`, `invalid_target` (also when THEY blocked the caller).
+- Client: `js/profilecard.js` (PROFCARD.open: a sheet page; opened from Vänner rows, Medlemmar, chat names, the DM header, Gänget ikväll,
+  Folk här, a named map pin, Inkorg friend requests, my top-list row). PGRST202 = the page builds from the old reads (group_friend_states,
+  avatars_for, beerlib_favs_for). Test: `tests/e2e/profile-pw.js`.

@@ -28,7 +28,9 @@
   // the flag object: the page's own value wins on the web; a store build always has the drink effects off
   var pre = W.PN_ALIVE2 && typeof W.PN_ALIVE2 === "object" ? W.PN_ALIVE2 : {};
   var F = {};
-  KEYS.forEach(function (k) { F[k] = isStore() && DRINK[k] ? false : (typeof pre[k] === "boolean" ? pre[k] : true); });
+  // T-01 (review 13 Dec, O-1): myFoam is OFF by default (one calm answer per drink: the count roll; the foam at my pin was a 2nd one)
+  var OFF = { myFoam: 1, weekendDusk: 1 };   // + T-23 (FX-14): no drifting dusk blobs over the map (no data behind them)
+  KEYS.forEach(function (k) { F[k] = isStore() && DRINK[k] ? false : (typeof pre[k] === "boolean" ? pre[k] : !OFF[k]); });
   W.PN_ALIVE2 = F;
 
   function on(k) { if (dead || !F[k]) return false; if (isStore() && DRINK[k]) return false; return !aliveOff(); }
@@ -207,6 +209,31 @@
     setTimeout(sync, 800); setTimeout(sync, 4000);
   }
 
+  /* ---------- T-23 loop budget (review 13 Dec 2026, owner O-2 default YES; ends the 13 Nov "no 3-cycle stop" exception) ----------
+     DESIGN motion rule 3: an endless CSS loop plays 3 cycles, then it stands still (its base look). Endless on purpose (KEEP):
+     the LIVE dot, the event pulse (one pin) and the ticker belt (the text must move to be read); a friend's ripple is one-shot.
+     Every other endless loop of any module (holiday ring + badge bob, sparks over busy bars, cooldown bubbles, glows, pill
+     glow ...) is cut to 3 cycles when it starts. Why: 15-16 loops ran at idle (main thread busy 17-72 % -> 8-14 % paused),
+     battery and heat on a 5 h night, motion pulls the eye from the map. Cheap: an animationstart listener (no polling) and one
+     sweep at start. Kill switch: window.PN_LOOPS_FREE = true (tests / pictures only). */
+  var KEEP = { livePulse: 1, alPu: 1, tick: 1, "oi-spin": 1 }, KEEP_ONE = { alPu: 1 }, keptOne = {};
+  function capLoop(a) {
+    try {
+      if (W.PN_LOOPS_FREE || !a || !a.effect || !a.effect.getTiming || a.effect.getTiming().iterations !== Infinity) return;
+      var n = a.animationName || "";
+      if (!n) return;   // a Web Animation made by code: its owner decides
+      if (KEEP[n] && !KEEP_ONE[n]) return;
+      if (KEEP_ONE[n]) { var k = keptOne[n]; if (!k || k === a || k.playState === "finished" || !(k.effect && k.effect.target && k.effect.target.isConnected)) { keptOne[n] = a; return; } }
+      a.effect.updateTiming({ iterations: 3 });
+    } catch (e) {}
+  }
+  function capAll() { try { if (D.getAnimations) D.getAnimations().forEach(capLoop); } catch (e) {} }
+  function capOn(e) {
+    try { var t = e.target; if (!t || !t.getAnimations) return; t.getAnimations({ subtree: !!e.pseudoElement }).forEach(function (a) { if (a.animationName === e.animationName) capLoop(a); }); } catch (x) {}
+  }
+  D.addEventListener("animationstart", capOn, true);
+  capAll(); W.addEventListener("load", function () { capAll(); setTimeout(capAll, 2000); });
+
   var api = {
     init: function (a) { try { start(a); } catch (e) { fail(e); } },
     onPoll: function (beers) { try { onPoll(beers); } catch (e) { fail(e); } },
@@ -217,6 +244,7 @@
     stats: stats,
     _budget: function () { return { used: used(), max: BUDGET, cost: COST }; },
     _weekendEvening: weekendEvening, _clock: function (ms) { clock = ms == null ? null : +ms; sync(); },
+    _capAll: capAll,
     _state: function () { return { moving: moving, hidden: hidden(), still: still(), store: isStore(), flags: F, used: used(), dead: dead }; }
   };
   W.ALIVE2 = api;

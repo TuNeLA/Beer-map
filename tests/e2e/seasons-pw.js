@@ -8,7 +8,7 @@
 //  map    GL: Christmas decorations are there and NOTHING covers a pin (bounding boxes of every drawn piece vs every bar icon,
 //         bar name, my marker and DOM pin); the snow canvas has a hole at every pin; the 3D tree only in the tilted view;
 //         store build keeps the map decorations; "Levande karta: av" = none
-//  ends   every motion ends: snow 30 s, map twinkle 40 s, fireworks ~46 s (page clock)
+//  ends   every motion ends: snow 12 s (sweepC T-63, was 30), map twinkle 40 s, fireworks ~46 s (page clock)
 // GL path: MAPBOX_TEST_TOKEN = the real Standard style; else a STUB Mapbox (like maplight-pw.js) + the __PN_SEASON_TILES hook
 // (streets, a church, a park near the test bars). usage: node seasons-pw.js <port> [sections regex]
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
@@ -77,9 +77,9 @@ const inter = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 async function runUI(b) {
   if (ONLY.test("cal")) {
     const { ctx, page, errs } = await open(b, "fb", { query: "?date=2026-12-13T20:00" });
-    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, fire: s.map.fire, cls: document.body.className }; });
+    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, sub: PNDress.state().sub, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, fire: s.map.fire, cls: document.body.className }; });
     let s = await st();
-    ok(s.key === "lucia" && s.lucia && s.adv === 3 && s.dress === "santa" && s.glogg && s.label === "GLÖGG" && /ss-c-xmas/.test(s.cls), "?date=2026-12-13T20:00: Lucia, 3rd Advent, Santa hat, the Christmas colour, GLÖGG", s);
+    ok(s.key === "lucia" && s.lucia && s.adv === 3 && s.dress === "santa" && s.glogg && s.label === "ÖL!" && s.sub === "GLÖGG" && /ss-c-xmas/.test(s.cls), "?date=2026-12-13T20:00: Lucia, 3rd Advent, Santa hat, the Christmas colour, ÖL! + GLÖGG line (sweepC T-19)", s);
     const C = [["2026-11-30T23:00", { key: "normal", dress: "", color: "", glogg: false, label: "ÖL!" }], ["2026-12-01T00:30", { key: "xmas", dress: "santa", glogg: true }],
       ["2026-12-27T20:00", { key: "xmas", dress: "santa", glogg: false, label: "ÖL!" }], ["2026-12-31T18:30", { key: "newyear", dress: "party", color: "newyear", glogg: false }],
       ["2027-01-01T00:05", { key: "newyear", fw: true }], ["2027-01-01T03:05", { key: "xmas", fw: false }], ["2027-01-14T20:00", { key: "winter", dress: "", tap: "normal" }],
@@ -104,8 +104,8 @@ async function runUI(b) {
     await force(page, { season: "xmas", wx: "none" }); await wait(page, 13000);   // the first "Ångra" window ends
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
     await wait(page, 300);
-    const rest = await page.evaluate(() => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById("beer-label")); const l = rg.getBoundingClientRect().toJSON(), o = document.getElementById("other-wrap"); return { label: document.getElementById("beer-label").textContent, lr: l, dress: PNDress.rects(), annat: o && !o.hidden ? o.getBoundingClientRect().toJSON() : null, mug: !!document.querySelector("#btn-beer .ss-mug:not([hidden])") }; });
-    ok(rest.label === "GLÖGG" && rest.mug, "Christmas: the button says GLÖGG with the mug", rest);
+    const rest = await page.evaluate(() => { const rg = document.createRange(); rg.selectNodeContents(document.getElementById("beer-label")); const l = rg.getBoundingClientRect().toJSON(), o = document.getElementById("other-wrap"); return { label: document.getElementById("beer-label").textContent, lr: l, dress: PNDress.rects(), annat: o && !o.hidden ? o.getBoundingClientRect().toJSON() : null, mug: !!document.querySelector("#btn-beer .ss-mug:not([hidden])"), sub: (document.querySelector("#btn-beer .ss-sub:not([hidden])") || {}).textContent || "" }; });
+    ok(rest.label === "ÖL!" && rest.mug && rest.sub === "GLÖGG", "Christmas: the button says ÖL! with the mug and the GLÖGG line (sweepC T-19, O-4)", rest);
     ok(rest.dress.length === 1 && !inter({ l: rest.dress[0].left, r: rest.dress[0].right, t: rest.dress[0].top, b: rest.dress[0].bottom }, { l: rest.lr.left, r: rest.lr.right, t: rest.lr.top, b: rest.lr.bottom }), "the Santa hat does not cover the label text", rest);
     // I-134 (lane btndress): the hat now sits centred ON the button, so its box corner can reach into Annat's 60 px BOX while the
     // drawn hat stays clear of the Annat circle. The exact pixel check is in btndress-pw.js; here: the hat box misses Annat's centre.
@@ -113,16 +113,16 @@ async function runUI(b) {
     await page.click("#btn-beer"); await wait(page, 2600);
     const k1 = S.posts.length > 1 ? Object.keys(S.posts[1]).sort().join(",") : "";
     ok(S.posts.length === 2 && k0 && k0 === k1, "GLÖGG is still ONE drink: the same post_beer_v2 call as ÖL! (" + k1 + ")", { n: S.posts.length, k0, k1 });
-    const u = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state(), strip: (document.querySelector(".bp-strip:not([hidden])") || { getBoundingClientRect: () => null }).getBoundingClientRect(), annat: (document.getElementById("other-wrap") || { getBoundingClientRect: () => null }).getBoundingClientRect() }));
-    ok(/undo/.test(u.cls) && /Ångra/.test(u.label) && u.dress.shown, "dressed: the button turns into Ångra after the tap, the hat stays", u);
+    const u = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state(), op: getComputedStyle(document.querySelector(".ss-dress")).opacity, strip: (document.querySelector(".bp-strip:not([hidden])") || { getBoundingClientRect: () => null }).getBoundingClientRect(), annat: (document.getElementById("other-wrap") || { getBoundingClientRect: () => null }).getBoundingClientRect() }));
+    ok(/undo/.test(u.cls) && /Ångra/.test(u.label) && u.dress.shown && u.op === "0", "dressed: the button turns into Ångra after the tap, the hat lifts away (sweepC T-19)", u);
     ok(!u.strip || !u.annat || u.strip.bottom <= u.annat.top - 4, "the 'Vilken sort?' strip ends above Annat (was: it covered its top 14 px)", { strip: u.strip, annat: u.annat });
     await page.click("#btn-beer"); await wait(page, 1500);
     ok(S.undos === 1, "dressed: a tap on Ångra undoes (undo_beer called once)", S.undos);
-    // the wait: the glass with the timer, the hat still there
+    // the wait: the glass with the timer; the hat lifts away (T-19)
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = Date.now() - (window.U.COOLDOWN_MS - 300000); localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
     await wait(page, 1500);
-    const w = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state().shown }));
-    ok(/cooldown/.test(w.cls) && /^\d:\d\d$/.test(w.label) && w.dress, "dressed: the timer runs in the glass (" + w.label + "), the hat stays", w);
+    const w = await page.evaluate(() => ({ cls: document.getElementById("btn-beer").className, label: document.getElementById("beer-label").textContent, dress: PNDress.state().shown, op: getComputedStyle(document.querySelector(".ss-dress")).opacity }));
+    ok(/cooldown/.test(w.cls) && /^\d:\d\d$/.test(w.label) && w.dress && w.op === "0", "dressed: the timer runs in the glass (" + w.label + "), the hat lifts away (sweepC T-19)", w);
     ok(errs.length === 0, "dress: no page error", errs);
     await ctx.close();
   }
@@ -152,9 +152,9 @@ async function runUI(b) {
     for (const [season, fam] of [["xmas", "xmas"], ["newyear", "newyear"], ["midsummer", "midsummer"], ["valborg", "valborg"], ["autumn", "autumn"], ["normal", "normal"], ["spring", "spring"]]) {
       await force(page, { season, wx: "none" }); await wait(page, 100);
       const r = await page.evaluate(() => { document.querySelectorAll(".pm-burst,.ss-tap").forEach((x) => x.remove()); MYCOUNT._burst(3, 2); const h = document.querySelector(".pm-burst"), c = h && h.querySelector(".ss-tap"), kids = h ? [...h.children].map((x) => x.className) : [];
-        return { fam: h && h.getAttribute("data-fam"), fx: PNTapFx.stats.last, canvas: !!c, order: kids, bits: h ? h.querySelectorAll(".pm-p").length : -1 }; });
-      const ci = r.order.indexOf("ss-tap"), ni = r.order.findIndex((x) => /pm-num/.test(x));
-      ok(r.fam === fam && r.canvas && ci >= 0 && ci < ni && r.bits === 0 && PNfams(fam).includes(r.fx), season + ": a " + fam + " tap effect (" + r.fx + "), its canvas BEHIND the number, no old emoji bits", r);
+        return { fam: h && h.getAttribute("data-fam"), canvas: !!c, mark: !!(h && h.querySelector(".ss-mark")), order: kids, bits: h ? h.querySelectorAll(".pm-p").length : -1 }; });
+      // sweepC T-01 (13 Dec, owner O-1): every drink gets the same calm answer: the count roll + ONE still season mark (no moving effect)
+      ok(r.fam === fam && !r.canvas && r.mark && r.bits === 0, season + ": the calm " + fam + " season mark by the number, no moving tap effect, no bits (T-01)", r);
     }
     const rep = await page.evaluate(() => { let p = "", same = 0; for (let i = 0; i < 40; i++) { const x = PNTapFx._choose({ f: "xmas" }); if (x === p) same++; p = x; } return same; });
     ok(rep === 0, "never the same effect twice in a row (40 picks)", rep);
@@ -163,9 +163,9 @@ async function runUI(b) {
     ok(new Set(bagR).size === 8 && ["c1", "c2", "c3"].every((x) => bagR.includes(x)), "normal day: 8 taps = 8 different effects, c1/c2/c3 included", bagR);
     await page.evaluate(() => { document.querySelectorAll(".pm-burst,.ss-tap").forEach((x) => x.remove()); MYCOUNT._burst(3, 2); });
     await wait(page, 2900);   // tapmix: c1-c3 run 2.0-2.2 s (+ one frame)
-    ok(await page.evaluate(() => !document.querySelector(".ss-tap") && PNTapFx.running() === 0), "the tap effect is gone after its time (every motion ends)");
+    ok(await page.evaluate(() => !document.querySelector(".ss-tap") && PNTapFx.running() === 0), "no moving tap effect runs (T-01)");
     const calm = await page.evaluate(() => { document.querySelectorAll(".pm-burst").forEach((x) => x.remove()); MYCOUNT._burst(9, 8); const h = document.querySelector(".pm-burst"); return { tap: !!h.querySelector(".ss-tap"), mark: !!h.querySelector(".ss-mark") }; });
-    ok(!calm.tap && calm.mark, "from 8 drinks: no effect, one still season mark (calm)", calm);
+    ok(!calm.tap && calm.mark, "at 9 drinks: the same calm answer as at 3 (one still season mark)", calm);
     ok(errs.length === 0, "tap: no page error", errs);
     await ctx.close();
     const rm = await open(b, "fb", { reduced: true });
@@ -317,7 +317,7 @@ async function runGL(b) {
     const a2 = await page.evaluate(() => PNSeasonMap.stats.anim);
     await page.clock.fastForward(6000); await page.clock.runFor(100); await wait(page, 300);
     const a3 = await page.evaluate(() => PNSeasonMap.stats.anim);
-    ok(a0.sky.includes("snow") && a1.sky.length === 0 && a1.sum === 0, "snow ends by 30 s (+ fade): no scene, an empty canvas", { a0, a1 });
+    ok(a0.sky.includes("snow") && a1.sky.length === 0 && a1.sum === 0, "snow ends by 30 s (12 s since sweepC T-63; + fade): no scene, an empty canvas", { a0, a1 });
     ok(a1.anim > a0.anim && a2 - a1.anim <= 1 && a3 === a2, "the twinkle on the map stops by 40 s (no more steps)", { a0: a0.anim, a1: a1.anim, a2, a3 });
     await page.evaluate(() => { PNSeason._force({ season: "fireworks", wx: "none" }); PNSky.add(PNSkyFx.fireworks()); });
     await page.clock.runFor(1000); const f0 = await page.evaluate(() => PNSky.active());
