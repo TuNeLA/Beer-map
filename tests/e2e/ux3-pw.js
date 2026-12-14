@@ -150,7 +150,7 @@ const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".toast
     const r = await page.evaluate(() => ({ card: !!document.getElementById("ux-inst"), intro: !document.getElementById("intro").hidden, steps: document.querySelectorAll("#ux-inst .mn-inst-step").length,
       qr: !!document.querySelector("#ux-inst .mn-inst-qr"), txt: (document.getElementById("ux-inst") || {}).textContent || "", skip: !!document.querySelector(".mn-inst-skip") }));
     // lane main S5 (owner 10 Nov): on a phone the install guide is the FIRST thing (before the tour); a desktop gets the tour
-    if (mob) ok(r.card && !r.intro, k + ": [S5] the install guide first, the tour waits", r);
+    if (mob) ok(!r.card && r.intro, k + ": [T-04 sweepB2] the intro (18+) first; the install guide waits for the first ÖL!", r);
     else ok(!r.card && r.intro, k + ": [S5] desktop: no install guide, the tour comes first", r);
     if (!r.card) { await page.evaluate(() => { document.getElementById("intro").hidden = true; window.INSTALL1.show(); }); await wait(page, 500); }
     // uifix4 B5 (19 Nov): on the first open the pitch comes first; "Fortsätt" opens the guide
@@ -182,7 +182,7 @@ const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".toast
     const page = await ctx.newPage(); page.on("pageerror", (e) => errs.push(e.message));
     await page.goto(BASE); await wait(page, 3500);
     const r = await page.evaluate(() => ({ card: !!document.getElementById("ux-inst"), intro: !document.getElementById("intro").hidden }));
-    ok(r.card && !r.intro, "inapp: [ui-build] install card first (open in the browser)", r);
+    ok(!r.card && r.intro, "inapp: [T-04 sweepB2] the intro first; the install card (open in the browser) comes after the first ÖL!", r);
     await ctx.close();
   }
   ok(errs.length === 0, "no page errors", errs);

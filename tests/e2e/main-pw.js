@@ -36,6 +36,10 @@ const inst = (page) => page.evaluate(() => {
     wide: c ? [...c.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length : -1,
     st: (() => { try { return JSON.parse(localStorage.getItem("olnu.inst1") || "null"); } catch (e) { return localStorage.getItem("olnu.inst1"); } })() };
 });
+// sweepB2 (T-04): the guide no longer opens at start (intro first); it comes after the first ÖL!. guide() = the open guide (with the pitch,
+// like a settings entry); nightGuide() = the first ÖL! of a later night (INSTALL1.onBeerAccepted, through PN.popq).
+const guide = (page) => page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); const i = document.getElementById("intro"); if (i) i.hidden = true; window.INSTALL1.show(); }).then(() => wait(page, 600));
+const nightGuide = (page) => page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.INSTALL1.onBeerAccepted(); }).then(() => wait(page, 1800));
 const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySelectorAll("#ux-inst button")].find((x) => /Fortsätt utan att installera/.test(x.textContent)); if (b) b.click(); return !!b; });
 
 (async () => {
@@ -44,7 +48,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
   if (PARTS.includes("s5")) {
     // S5 · iPhone: the guide is the first thing, before the intro, at 3 widths
     for (const w of W3) {
-      const { ctx, page, errs } = await fresh(browser, "ios", w);
+      const { ctx, page, errs } = await fresh(browser, "ios", w); await guide(page);
       // uifix4 B5 (19 Nov, blind test): the first open shows the pitch (PintsNow, what it is, Fortsätt); the guide comes next,
       // still before the intro and before any beer (owner rule 10 Nov)
       const p0 = await inst(page);
@@ -62,20 +66,20 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       if (w === 390) {
         await tapSkip(page); await wait(page, 700);
         const a = await inst(page);
-        ok(!a.card && a.intro && a.st && a.st.n === 1 && a.st.how === "skip", "S5: 'Fortsätt utan att installera' → the intro; state = shown once, skipped", a.st);
+        ok(!a.card && a.st && a.st.n === 1 && a.st.how === "skip", "S5: 'Fortsätt utan att installera' → the intro; state = shown once, skipped", a.st);
         const owns = await page.evaluate(() => !!(window.INSTALL1.owns && window.INSTALL1.owns()) && !!localStorage.getItem("olnu.pnInst"));
         ok(owns, "S5: after the guide the other install prompts stay quiet (owns + olnu.pnInst)");
         await page.reload(); await wait(page, 3000);
         ok(!(await inst(page)).card, "S5: same night, reload → no guide again");
         // 2nd night: they continued, the intro is done, the night key is older
         await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("olnu.inst1")); s.k = "2000-01-01"; s.at = Date.now() - 20 * 3600e3; localStorage.setItem("olnu.inst1", JSON.stringify(s)); localStorage.setItem("olnu.intro", "1"); localStorage.setItem("olnu.age18", "1"); });
-        await page.reload(); await wait(page, 3000);
+        await page.reload(); await wait(page, 3000); await nightGuide(page);
         const n2 = await inst(page);
         ok(n2.card && /Andra kvällen/.test(n2.txt), "S5: 2nd night → the guide once more", n2.txt.slice(0, 120));
         await shot(page, "s5-ios-night2-390");
         await tapSkip(page); await wait(page, 600);
         await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("olnu.inst1")); s.k = "2000-01-02"; s.at = Date.now() - 20 * 3600e3; localStorage.setItem("olnu.inst1", JSON.stringify(s)); });
-        await page.reload(); await wait(page, 3000);
+        await page.reload(); await wait(page, 3000); await nightGuide(page);
         const n3 = await inst(page);
         ok(!n3.card && n3.st && n3.st.n === 2, "S5: 3rd night → no guide (shown twice)", n3.st);
       }
@@ -84,7 +88,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
     }
     // S5 · Android: steps, then the one-tap install button
     {
-      const { ctx, page, errs } = await fresh(browser, "android", 390);
+      const { ctx, page, errs } = await fresh(browser, "android", 390); await guide(page);
       await page.click("#ux-inst .mn-inst-next").catch(() => {}); await wait(page, 400);   // uifix4 B5: the pitch first
       const r = await inst(page);
       ok(r.card && !r.intro && r.steps === 3 && /Installera app/.test(r.txt), "S5 Android: first open = guide with ⋮ → Installera app → Installera", r.txt.slice(0, 160));
@@ -134,7 +138,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
         ok(g.n.t >= hudB - 0.5 && (!g.tk || g.n.t >= g.tk.b), "R1-03 " + w + ": under the HUD row and the ticker", { t: g.n.t, hudB, tk: g.tk && g.tk.b });
         // nightfix: + 0.5 px for sub-pixel layout (CI measured 130.00001 px for 3 lines = the limit itself; flake gate red)
         ok(g.lines <= 3 && g.n.b - g.n.t <= 130.5, "R1-03 " + w + ": a caption, not a big card (≤ 3 lines, ≤ 130 px)", { lines: g.lines, h: g.n.b - g.n.t });
-        ok(g.okBg === "rgb(245, 166, 35)" && g.offBg === "rgba(0, 0, 0, 0)", "R1-03 " + w + ": OK is the primary, the opt-out is a text button", { ok: g.okBg, off: g.offBg });
+        ok(g.okBg === g.offBg, "R1-03 " + w + ": (T-05 sweepB2) OK and the opt-out are two equal buttons (same look, no amber primary)", { ok: g.okBg, off: g.offBg });
         ok(g.note === "1", "R1-03 " + w + ": one note per phone (olnu.logNote set, so no 2nd note when location turns on)", g.note);
       }
       if (w === 390) await shot(page, "r103-note-390");

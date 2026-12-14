@@ -119,7 +119,7 @@ async function filmRoutes(page, log) {
       await boot(page);
       await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove())); await wait(page, 600);
       const t = await page.evaluate(async () => {
-        const el = window.PN.toast("🐈 Fredag den 13:e. Katten har koll på dig.", { ms: 0 });
+        PN.popq._reset(); PN.popq._idle(60000); const el = window.PN.toast("🐈 Fredag den 13:e. Katten har koll på dig.", { ms: 0 });
         await new Promise((ok) => setTimeout(ok, 900));
         const pick = (e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return { bl: c.borderLeftColor, blw: c.borderLeftWidth, bt: c.borderTopColor, btw: c.borderTopWidth, sh: c.boxShadow, bg: c.backgroundColor, w: Math.round(r.width), h: Math.round(r.height), ol: c.outlineStyle }; };
         const live = pick(el);
