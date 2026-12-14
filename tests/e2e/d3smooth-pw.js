@@ -47,9 +47,10 @@ async function setup(browser, o = {}) {
       new MutationObserver(() => { if (M.show && !M.fill && [...b.children].some((c) => !c.classList.contains("wm-shell"))) M.fill = { frame }; }).observe(b, { childList: true });
       new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) M.ls += e.value; })).observe({ type: "layout-shift", buffered: false });
     });
-    for (const sel of ["#btn-groups", "#btn-settings", "#btn-top"]) { await tap(sel); await wait(page, 1300); await close(); }   // 1st open: height not known yet = built at once
+    // sweepE T-30 (review13, owner O-7): the 🏆 header button is gone; the 3rd header sheet is the town pill (Ute nu)
+    for (const sel of ["#btn-groups", "#btn-settings", "#live-count"]) { await tap(sel); await wait(page, 1300); await close(); }   // 1st open: height not known yet = built at once
     await page.evaluate(() => { window.__d3.ls = 0; });
-    for (const sel of ["#btn-groups", "#btn-settings", "#btn-top"]) {
+    for (const sel of ["#btn-groups", "#btn-settings", "#live-count"]) {
       await page.evaluate(() => window.__d3.reset());
       await tap(sel); await wait(page, 1300);
       const r = await page.evaluate(() => { const b = document.getElementById("sheet-body"), M = window.__d3;
@@ -157,9 +158,9 @@ async function setup(browser, o = {}) {
     ok("7 the 3 glows (Skål banner, call-out lv4, call-out pin) pulse by opacity on a pseudo element", gl.glow >= 3, gl);
 
     // ---- 9. press feedback on every tap ----
-    const pr = await page.evaluate(() => { const b = document.getElementById("btn-top"); window.__pr = []; new MutationObserver(() => window.__pr.push(b.classList.contains("pn-press"))).observe(b, { attributes: true, attributeFilter: ["class"] }); return !!b; });
-    await tap("#btn-top"); await wait(page, 400);
-    const press = await page.evaluate(() => ({ seen: window.__pr.includes(true), now: document.getElementById("btn-top").classList.contains("pn-press") }));
+    const pr = await page.evaluate(() => { const b = document.getElementById("live-count"); window.__pr = []; new MutationObserver(() => window.__pr.push(b.classList.contains("pn-press"))).observe(b, { attributes: true, attributeFilter: ["class"] }); return !!b; });
+    await tap("#live-count"); await wait(page, 400);
+    const press = await page.evaluate(() => ({ seen: window.__pr.includes(true), now: document.getElementById("live-count").classList.contains("pn-press") }));
     ok("9 a quick tap shows the press state (.pn-press), then it goes", pr && press.seen && !press.now, press);
     await close();
     await ctx.close();

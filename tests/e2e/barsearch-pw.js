@@ -48,11 +48,12 @@ async function layout(page, vp, tag) {
   });
   await wait(page, 300);
   const [s, more, mine, tk, ikv, hud, rd, dock, loc, prec] = await R(page, ["#pn-search", "#btn-more", "#pn-mine", ".ticker", "#pn-ikv2", ".hud-left .hx-chip", "#rd-stat", ".dock", "#btn-locate", "#prec-seg"]);
-  ok(`${tag} the search button is visible, 44 px, in the rail under ⋯ Mer`, s && s.w >= 44 && s.h >= 44 && more && s.t >= more.b && Math.abs(s.r - more.r) <= 1, { s, more });
+  // sweepE T-30 (review13, owner O-7): rail = eye · calendar · Sök · Lager. Sök sits ABOVE Lager (was under ⋯ Mer); no count button
+  ok(`${tag} the search button is visible, 44 px, in the rail above Lager`, s && s.w >= 44 && s.h >= 44 && more && more.t >= s.b && Math.abs(s.r - more.r) <= 1, { s, more });
   ok(`${tag} it covers nothing: ticker, Ute chip, urgent chip, ride chip, dock, locate`, s && ![tk, ikv, hud, rd, dock, loc, prec].some((x) => hit(s, x)), { s, tk, ikv, hud, rd, dock, loc, prec });
-  ok(`${tag} my count button moves one slot down (no overlap)`, s && mine && mine.t >= s.b && !hit(s, mine) && (!loc || mine.b <= loc.t), { s, mine, loc });
+  ok(`${tag} no rail count button (the count is in the Min kväll chip); Lager stays above locate`, !mine && more && !hit(s, more) && (!loc || more.b <= loc.t), { s, mine, more, loc });
   const icon = await page.evaluate(() => { const b = document.getElementById("pn-search"); return { svg: !!(b && b.querySelector("svg")), aria: b && b.getAttribute("aria-label") }; });
-  ok(`${tag} a magnifier icon (svg) + aria-label "Sök krog"`, icon.svg && icon.aria === "Sök krog", icon);
+  ok(`${tag} a magnifier icon (svg) + aria-label "Sök krog eller öl" (sweepE T-39: beers live here too)`, icon.svg && icon.aria === "Sök krog eller öl", icon);
   // first 3 nights: the rail has words under the buttons (68 px steps): still clear of locate
   // barsearch2: add the class and measure in ONE synchronous step. pnds.js paintRail() sets the class again from its own state
   // on every rail repaint (body mutations, a 2 s timer), so a class set by the test, then a 100 ms wait, was often gone again
@@ -62,7 +63,7 @@ async function layout(page, vp, tag) {
     return s.map((q) => { const e = document.querySelector(q); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect();
       return { q, l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), on: document.body.classList.contains("mn-rail-lbl") }; });
   }, ["#pn-search", "#btn-more", "#pn-mine", "#btn-locate"]);
-  ok(`${tag} rail with words: search under Mer, count under search, above locate`, s2 && more2 && s2.t >= more2.b + 18 && mine2 && mine2.t >= s2.b + 18 && (!loc2 || mine2.b <= loc2.t), { s2, more2, mine2, loc2 });
+  ok(`${tag} rail with words: Lager under search (room for the word), above locate`, s2 && more2 && more2.t >= s2.b + 18 && !mine2 && (!loc2 || more2.b <= loc2.t), { s2, more2, mine2, loc2 });
   await page.evaluate(() => { document.body.classList.remove("mn-rail-lbl"); const r = document.getElementById("rd-stat"); if (r) r.remove(); MYCOUNT.set(0); }); await wait(page, 100);
 }
 
@@ -159,11 +160,11 @@ async function layout(page, vp, tag) {
         await page.evaluate((p) => __map.setView([p.lat + 0.0012, p.lng], 17, { animate: false }), PIT); await wait(page, 1200);
         // fixC P-20 (24 Nov): "Senaste" + 3 near rows can still reach the pin: measure the open panel and move the map so the
         // pin sits 80 px below it.
+        // sweepE T-32 (review13 DR-07): Sök is a LARGE sheet now (top to bottom): the only dimmed map left is the strip above it.
+        // The router check taps that strip; the pin stays where the setView put it (the control tap needs it on screen).
         await tapSearch(page);
-        const pb = await page.evaluate(() => Math.round(document.getElementById("bs-panel").getBoundingClientRect().bottom));
+        const ptop = await page.evaluate(() => Math.round(document.getElementById("bs-panel").getBoundingClientRect().top));
         await page.keyboard.press("Escape"); await wait(page, 600);
-        await page.evaluate((b) => { const m = [...document.querySelectorAll(".leaflet-marker-icon.cm")].find((e) => /Pitchers/.test(e.textContent)); if (!m) return;
-          const r = m.getBoundingClientRect(), y = r.top + r.height / 2; if (y < b + 80) __map.panBy([0, -(b + 80 - y)], { animate: false }); }, pb); await wait(page, 900);
         const pt = await page.evaluate(() => {
           const m = [...document.querySelectorAll(".leaflet-marker-icon.cm")].find((e) => /Pitchers/.test(e.textContent)); if (!m) return null;
           const r = m.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
@@ -173,9 +174,9 @@ async function layout(page, vp, tag) {
         ok(`control: a tap on the Pitchers pin opens its card`, !!pt && /Pitchers/.test(ctl), { pt, ctl });
         await page.evaluate(() => __map.closePopup()); await wait(page, 400);
         await tapSearch(page);
-        if (pt) { await page.touchscreen.tap(pt.x, pt.y); await wait(page, 900); }
-        const after = { open: await panelOpen(page), card: await card(page), sheet: await page.evaluate(() => !document.getElementById("sheet").hidden) };
-        ok(`closing the panel (tap on the dimmed map over a pin) does not open a pin card`, !!pt && !after.open && !after.card && !after.sheet, after);
+        if (ptop >= 4) { await page.touchscreen.tap(195, Math.max(1, Math.floor(ptop / 2))); await wait(page, 900); }
+        const after = { ptop, open: await panelOpen(page), card: await card(page), sheet: await page.evaluate(() => !document.getElementById("sheet").hidden) };
+        ok(`closing the panel (tap on the dimmed strip above it) opens no pin card and no sheet`, ptop >= 4 && !after.open && !after.card && !after.sheet, after);
 
         // Senaste survives a reload
         await page.reload(); await wait(page, 4500);

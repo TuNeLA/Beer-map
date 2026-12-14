@@ -56,7 +56,7 @@ const tracksOff = (page) => page.evaluate(() => window.__tracks.length > 0 && wi
     // ---------- 1. the button + lazy loading ----------
     let { ctx, page, errs, reqs } = await open(browser, { text: true });
     const b0 = await page.evaluate(() => { const c = document.getElementById("bs-cam"); return { has: !!c, hidden: c ? c.hidden : null }; });
-    ok("Krogar tab: no camera button shown", b0.has && b0.hidden === true, b0);
+    ok("Krogar tab: the camera shows too (sweepE T-39, UX-14: a scan opens the Öl tab)", b0.has && b0.hidden === false, b0);
     await toBeer(page);
     const b1 = await page.evaluate(() => {
       const c = document.getElementById("bs-cam"), r = c && c.getBoundingClientRect(), f = document.querySelector(".bs-field").getBoundingClientRect();
