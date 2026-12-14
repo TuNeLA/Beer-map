@@ -95,7 +95,7 @@ const shot = (page, n) => page.screenshot({ path: SP + n + ".png" });
     if (!f || !f.band) { await ctx.close(); throw new Error("no band: stop"); }
     ok("A q2: crest with the initials 'LP' in a drawn shape", f.crest === "LP" && f.crestSvg, f.crest);
     ok("A: kind chip says 'Pub'", f.chips[0] === "Pub", f.chips);
-    ok("A: the name + hours are in the band; hours from OPPET ('Öppet till 01:00'), no 'Pub' repeated", f.title.inBand && f.metaInBand && /Öppet till 01:00/.test(f.meta) && !/^Pub/.test(f.meta), f.meta);
+    ok("A: the name + hours are in the band; hours from OPPET ('Öppet till 01:00'), no 'Pub' repeated", f.title.inBand && f.metaInBand && /Öppet till 01:00|Stängt · öppnar 11:00/.test(f.meta) && !/^Pub/.test(f.meta), f.meta);   // sweepD: the fixture is 11:00-01:00, so a run 01:00-11:00 Swedish time reads "Stängt · öppnar 11:00" (CI 49177259295 at 01:14)
     ok("A: title stays Black Ops One 22 amber", f.title.ff === "Black Ops One" && Math.round(parseFloat(f.title.fs)) === 22 && /255, 194, 77/.test(f.title.col), f.title);
     ok("A: the band is full width and starts at the sheet top", Math.abs(f.bandR.w - f.wrap.w) <= 2 && Math.abs(f.bandR.t - f.wrap.t) <= 2, { b: f.bandR, w: f.wrap });
     ok("A: header is about 70 px taller than before: band 150-215 px", f.bandR.h >= 150 && f.bandR.h <= 215, f.bandR.h);
@@ -161,8 +161,10 @@ const shot = (page, n) => page.screenshot({ path: SP + n + ".png" });
 
     // ---------- 5. q3: same kind, still its own card ----------
     const pubs = [];
-    for (const [id, name] of [["x-bc-a", "Lyktgubben"], ["x-bc-b", "Tre tunnor"], ["x-bc-c", "Gamla Krogen"]]) { await sheet(page, { id, name, vt: "pub" }); const k = await facts(page); pubs.push([k.crest, k.style]); await shot(page, "unique-" + id); }
-    await sheet(page, { id: "x-bc-a", name: "Lyktgubben", vt: "pub" }); const again = await facts(page);
+    // sweepD IC-12 (13 Dec): a ONE-letter name shows the bar-type glyph in the crest (a lone "P" read as parking), so the three
+    // pubs here have two initials each (RL / TT / GK); the one-letter case is checked in sweepD-pw.js
+    for (const [id, name] of [["x-bc-a", "Röda Lyktan"], ["x-bc-b", "Tre tunnor"], ["x-bc-c", "Gamla Kvarnen"]]) { await sheet(page, { id, name, vt: "pub" }); const k = await facts(page); pubs.push([k.crest, k.style]); await shot(page, "unique-" + id); }
+    await sheet(page, { id: "x-bc-a", name: "Röda Lyktan", vt: "pub" }); const again = await facts(page);
     ok("q3: three pubs = three crests and three picture shifts; the same bar = the same look", new Set(pubs.map((p) => p[0])).size === 3 && new Set(pubs.map((p) => p[1])).size === 3 && again.style === pubs[0][1], pubs);
 
     // ---------- 6. q6 + q7: chain look only with permission; '1 av 14 ställen' is text only ----------
@@ -201,7 +203,7 @@ const shot = (page, n) => page.screenshot({ path: SP + n + ".png" });
     const mo = await page.evaluate(() => [".pn-bc", ".pn-bc-mot", ".pn-bc-mini", ".pn-bc-pat"].map((s) => { const e = document.querySelector(s), cs = e && getComputedStyle(e); return cs ? cs.animationName + "/" + (/transform|top|height|all/.test(cs.transitionProperty) && parseFloat(cs.transitionDuration) > 0.01 ? "moves" : "still") : "none"; }));
     await shot(page, "store-reduced");
     ok("store: the same card in a store build; band text = crest + kind + name + hours only (no counts, no praise)",
-      c.band && c.look === "pub" && c.bandText.replace(/LP|Pub|La Parma Pub & Restaurang|Öppet till 01:00|·/g, "").trim() === "", c.bandText);
+      c.band && c.look === "pub" && c.bandText.replace(/LP|Pub|La Parma Pub & Restaurang|Öppet till 01:00|Stängt|öppnar 11:00|·/g, "").trim() === "", c.bandText);
     ok("reduced motion: the band is still (no animation, no own transition)", mo.every((m) => m === "none/still" || m === "none"), mo);   // barcard.css has no transition at all (unit test); the app's global colour fades do not move anything
     ok("9: no page errors", errs.length === 0, errs);
     await ctx.close();
