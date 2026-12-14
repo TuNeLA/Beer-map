@@ -247,6 +247,9 @@
   // a tap on a face (DOM marker, or GL through glmap.js): never the bar card (capture phase: the marker's own click never runs)
   function faceTap(e) {
     var f = e.target && e.target.closest && e.target.closest(".cm-faces [data-fi]"), ic = e.currentTarget; if (!f || !ic || !ic._olnuC) return;
+    // a finger on the bar's own disc is the bar (Chromium's touch adjustment moved such taps onto the face's 44 px area: mapfix CI)
+    var d = ic.querySelector(".bar-ico"), r = d && d.getBoundingClientRect();
+    if (r && r.width && !e._olnuGl && e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4) return;
     e.stopPropagation(); e.preventDefault();
     if (e.type === "click") mapFaces(friendsAt(ic._olnuC), +f.getAttribute("data-fi") || 0, ic._olnuC.bar);
   }

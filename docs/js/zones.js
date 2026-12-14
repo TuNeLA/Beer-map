@@ -496,7 +496,7 @@
     var tight = function (on) { if (body.classList.contains("pn-pill-tight") !== on) body.classList.toggle("pn-pill-tight", on); };
     var tryAll = function () {
       for (var i = 0; i < steps.length; i++) {
-        el.classList.remove("zn-2l", "zn-tt"); if (steps[i][1]) el.classList.add.apply(el.classList, steps[i][1].split(" "));
+        el.classList.remove("zn-2l", "zn-tt", "zn-1s"); if (steps[i][1]) el.classList.add.apply(el.classList, steps[i][1].split(" "));
         el.innerHTML = steps[i][0]; fitted = steps[i][0];
         if (pillFits(el)) return true;
       }
@@ -507,7 +507,7 @@
     // small wordmark too ("Ludvika · 12 ute"), before the 2-line form. A long name still gets 2 lines (the name is never cut).
     // (A people icon in place of "ute" was tried: it is as wide as the word, so it won nothing.)
     if (window.innerWidth < 380 && v.one.length) {
-      var all = steps; steps = v.one.map(function (h) { return [h, ""]; });
+      var all = steps; steps = v.one.map(function (h) { return [h, ""]; }).concat(v.one.map(function (h) { return [h, "zn-1s"]; }));   // zn-1s: one line at 14 px (pnds.css lane:sweepG)
       if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
       tight(true); if (tryAll()) { el.setAttribute("aria-label", el.textContent); return; }
       tight(false); steps = all;
@@ -517,7 +517,7 @@
   }
   var fitFor = "", fitted = null;
   function pillOff(el) {
-    if (el) el.classList.remove("zn-2l", "zn-tt");
+    if (el) el.classList.remove("zn-2l", "zn-tt", "zn-1s");
     if (document.body.classList.contains("pn-pill-tight")) document.body.classList.remove("pn-pill-tight");
   }
   function pill(push) {

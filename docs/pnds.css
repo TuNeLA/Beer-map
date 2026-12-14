@@ -2192,4 +2192,6 @@ svg.pi.pi-bug,svg.pi.pi-film,svg.pi.pi-k-grogg,svg.pi.pi-k-vete{min-width:20px;m
 :root{--sg-disc-ring:rgba(255,255,255,.42)}
 .pn-rail,#btn-more.pn-more,#btn-locate,#btn-other{box-shadow:0 0 0 1px var(--sg-disc-ring),var(--ds-sh-1) !important}
 /* (the map info "i" keeps its plain glyph with a shadow: lane fxm rule "no disc"; IC-16 asked a ring there too: not done) */
+/* T-60 (DR-24): under 380 px one line at 14 px (the name never under 14 px: ui1 B10) before the 2-line form (js/zones.js fitPill) */
+#live-count.zn-pill.zn-1s .zn-pn,#live-count.zn-pill.zn-1s .zn-ps{font-size:var(--fs-14);letter-spacing:-.01em}
 /* lane:sweepG rail END */

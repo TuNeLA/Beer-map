@@ -27,7 +27,7 @@
    person profile; "+N" → the "Här nu" list (js/app-pins.js faceTap). The faces themselves stay 22 px. */
 .cm .cm-faces{position:absolute;right:calc(50% + 15px);top:50%;transform:translateY(-50%);display:flex;flex-direction:row-reverse;align-items:center;pointer-events:none}
 .cm .cm-faces>.cm-face{position:relative;width:22px;height:22px;flex:0 0 22px;margin:0 0 0 -7px;border-radius:50%;pointer-events:auto;cursor:pointer}
-.cm .cm-faces>.cm-face::before{content:"";position:absolute;left:-11px;right:-11px;top:-11px;bottom:-11px;border-radius:50%}
+.cm .cm-faces>.cm-face::before{content:"";position:absolute;left:-22px;right:0;top:-11px;bottom:-11px}   /* 44 x 44 px, out to the LEFT: never over the bar disc on the right */
 .cm .cm-faces .bm-av,.cm .cm-faces .cm-face0,.cm .cm-faces .pnav{width:22px;height:22px;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bl-face);
   box-shadow:0 0 0 2px var(--bl-face-ring),0 1px 4px var(--bl-shadow);font-size:12px;position:relative}
 .cm .cm-faces .pnav{background:var(--pnav-bg,var(--bl-face))}

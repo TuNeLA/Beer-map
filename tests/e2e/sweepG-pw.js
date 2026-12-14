@@ -128,12 +128,19 @@ async function partFaces(b) {
   ({ ctx, page, errs } = await open(b, "fb", { ll: [PARMA[0] - 0.0002, PARMA[1]] }));
   const df = await page.evaluate(() => { const f = document.querySelector('[data-bar="x-la-parma-ludvika"] .cm-faces .cm-face'); if (!f) return null;
     const r = f.getBoundingClientRect(), cs = getComputedStyle(f), bf = getComputedStyle(f, "::before");
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, pe: cs.pointerEvents, hitW: r.width + parseFloat(bf.left) * -1 + parseFloat(bf.right) * -1, pnav: !!f.querySelector(".pnav") || !!f.querySelector(".bm-av"), name: f.getAttribute("aria-label") }; });
-  ok("T-18 raster: a face is a target (pointer events, a 44 px hit area)", df && df.pe === "auto" && df.hitW >= 44, df);
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, pe: cs.pointerEvents, hitW: r.width - parseFloat(bf.left) - parseFloat(bf.right), hitH: r.height - parseFloat(bf.top) - parseFloat(bf.bottom), dl: Math.round(((document.querySelector('[data-bar="x-la-parma-ludvika"] .bar-ico') || f).getBoundingClientRect().left - (r.right - parseFloat(bf.right)))), pnav: !!f.querySelector(".pnav") || !!f.querySelector(".bm-av"), name: f.getAttribute("aria-label") }; });
+  ok("T-18 raster: a face is a target (pointer events, a 44 x 44 px hit area, not over the bar disc)", df && df.pe === "auto" && df.hitW >= 44 && df.hitH >= 44 && df.dl >= -1, df);
   ok("T-18 PNAV: a face with no character = the PN.pnav initial (not an empty disc)", df && df.pnav, df);
   if (df) { await page.mouse.click(df.x, df.y - 12); await wait(page, 1500); }
   st = await sheetState(page);
   ok("T-18 raster: a tap 12 px above the face (inside its 44 px area) opens the profile, not the bar card", /Maja/.test(st.pc) && !st.pop, st);
+  // a FINGER tap on the bar's own disc (CDP touch: Chromium's touch adjustment once moved it onto the face area) = the bar card
+  await closeAll(page); await wait(page, 800);
+  const dc = await page.evaluate(() => { const d = document.querySelector('[data-bar="x-la-parma-ludvika"] .bar-ico'); if (!d) return null; const r = d.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
+  if (dc && !WK) { const cdp = await ctx.newCDPSession(page); await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: dc.x, y: dc.y }] }); await wait(page, 30); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await wait(page, 2000); }
+  else if (dc) { await page.touchscreen.tap(dc.x, dc.y); await wait(page, 2000); }
+  st = await sheetState(page);
+  ok("T-18 raster: a finger tap on the bar disc next to the faces opens the bar card (not a profile)", !!dc && !st.pc && !!(await page.evaluate(() => document.querySelector(".leaflet-popup .bs"))), { dc, st });
   ok("T-18 raster no page error", errs.length === 0, errs);
   await ctx.close();
 }
