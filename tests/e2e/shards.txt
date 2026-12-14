@@ -15,11 +15,11 @@ gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gat
 
 # --- timing checks (taps < 100 ms, frame budgets): one test at a time ---
 timing-1   ^(speed1|d4map|c2speed|inst|s1speed)$                par=1
-timing-2   ^(mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$       par=1
+timing-2   ^(sgn-mf-night|sgn-mf-day|sweepG-wk)$   par=1 chromium webkit
 perf       ^(perf|perfchat)$                                    # request counts over real minutes: two at once is fine (ciwork G6: srvsync -> ui-08)
 
 # --- real Mapbox GL (need MAPBOX_TEST_TOKEN) and the map lane ---
-map-gl-1   ^(glmap|tiers2|tiers3|barzoom|zones|map-c|mapcrowd|barcard-map|telem3-gl|sweepG)$
+map-gl-1   ^(sweepG|sgn-mc-night|sgn-mc-day)$   chromium webkit
 map-gl-2   ^(map4|glfix-avpins|mbx|ownerfix-map|ui1-map|tilt|mapfix5)$
 map-lane   ^(map|map-b)$
 
