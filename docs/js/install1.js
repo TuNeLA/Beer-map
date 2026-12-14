@@ -2,7 +2,7 @@
    any beer, with a small 'Fortsätt utan att installera' link; shown once more on the 2nd night if they continued").
    ONE rule for the whole install flow (was 4 paths: this card for in-app browsers only, pnui after the 1st beer / a group
    join, a daily sheet and a top banner):
-     1st open   (not installed, intro not done, no invite card / deep link, a phone) → this guide BEFORE the intro
+     1st open   (not installed, intro not done, no invite card / deep link, a phone) → (sweepB2, T-04) owed: this guide comes after the first ÖL!, not before the intro (was: before the intro)
      2nd night  (they tapped "Fortsätt utan att installera", and it is a later night, 05:00 → 05:00) → the guide once more
      then       never by itself; Inställningar → "Lägg PintsNow på hemskärmen" stays for anyone who wants it.
    iPhone   Dela → Lägg till på hemskärmen → Lägg till (iOS 26: ⋯ → Dela first) + one line: push only works when installed.
@@ -152,8 +152,9 @@
     if (root) { var r0 = root; root = null; act = null; r0.classList.add("mn-inst-out"); setTimeout(function () { r0.remove(); }, 160); }
     var r = resolveGate; resolveGate = null; if (r) r();
   }
-  function show() {
+  function show(o) {
     if (root) return;
+    var afterBeer = !!(o && o.beer);
     var k = kind(), s = state(), n = (s && s.n ? s.n | 0 : 0) + 1;
     cur = { n: n, k: nightKey(), how: "open", at: Date.now() }; save(cur);
     // the flow owns the install prompts now: pnui (after the 1st beer / a join), the top banner, the daily sheet wait
@@ -162,7 +163,7 @@
     root = h("div", { id: "ux-inst", class: "mn-inst mn-inst-" + k, role: "dialog", "aria-modal": "true", "aria-labelledby": "mn-inst-h" });
     document.body.appendChild(root);
     try { var ib = document.getElementById("install-banner"); if (ib) ib.hidden = true; } catch (e) {}
-    if (n === 1 && k !== "desktop") pitch(k); else guide(k, n);
+    if (n === 1 && k !== "desktop" && !afterBeer) pitch(k); else guide(k, n);   // sweepB2: after the first ÖL! the user knows the app: no pitch
   }
   // uifix4 B5 (blind test 3/3: "The first thing is 'Installera appen'. I do not know what the app is yet."): on the first
   // open the pitch comes first (what the app is, the 3 things you do), ONE primary "Fortsätt", then the install guide.
@@ -213,10 +214,31 @@
     // once more, on a later night (fixJ T-22: and ≥ 12 h after the skip, so 04:30 → 05:06 is not "Andra kvällen!")
     return (s.n | 0) === 1 && s.how === "skip" && !!s.k && s.k !== nightKey() && !(s.at && Date.now() - s.at < 12 * 3600e3);
   }
+  // sweepB2 (review13 T-04): start order = intro (+ 18+) → location → map. The guide is NOT a gate at start any more: a first open
+  // only writes the flag KW ("owed"), and the guide comes after the first ÖL! (onBeerAccepted → PN.popq, a calm moment). The 2nd-night
+  // rule (skipped on night 1, 12 h later) is checked at the first ÖL! of that night too.
+  var KW = "olnu.i1wait";
   function gate() {
     if (!want()) return Promise.resolve();
-    return new Promise(function (r) { resolveGate = r; show(); });
+    if (!state()) lsSet(KW, "1");
+    return Promise.resolve();
   }
-  function owns() { return !!state() && !standalone(); }
-  window.INSTALL1 = { gate: gate, kind: kind, show: show, owns: owns, state: state, want: want, pitched: function () { return pitchedNow; }, _close: close, _night: nightKey };
+  function secondNight() {
+    var s = state();
+    return !!s && (s.n | 0) === 1 && s.how === "skip" && !!s.k && s.k !== nightKey() && !(s.at && Date.now() - s.at < 12 * 3600e3);
+  }
+  function due() {
+    if (standalone() || kind() === "desktop" || root || (window.JOIN && window.JOIN.handled && window.JOIN.handled()) || lsGet("olnu.jn.done")) return false;
+    return lsGet(KW) === "1" || secondNight();
+  }
+  function onBeerAccepted() {
+    if (!due()) return;
+    var go = function () { lsSet(KW, ""); show({ beer: true }); return root || false; };
+    var P = window.PN && window.PN.popq;
+    if (P) P.offer({ key: "install1", prio: "social", cap: false, wait: 15 * 60000, ms: 600000, what: "install guide", show: go });
+    else setTimeout(function () { if (due()) go(); }, 4000);
+  }
+  function owns() { return (!!state() || lsGet(KW) === "1") && !standalone(); }
+  window.INSTALL1 = { gate: gate, kind: kind, show: show, owns: owns, state: state, want: want, due: due, onBeerAccepted: onBeerAccepted, pitched: function () { return pitchedNow; }, _close: close, _night: nightKey };
+  if (window.PN) PN.mod("INSTALL1");
 })();

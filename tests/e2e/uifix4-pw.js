@@ -178,6 +178,13 @@ const onWhite = (c) => 1.05 / (lum(c) + 0.05);
     await ctx.route(/supabase\.co/, (r) => J(r, [])); await ctx.route(/api\.mapbox\.com|tiles\.mapbox\.com|events\.mapbox\.com/, (r) => r.abort());
     const page = await ctx.newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message));
     await page.goto(BASE); await wait(page, 3500);
+    const s3 = await page.evaluate(() => { const i = document.getElementById("intro"); const n = i && i.querySelector(".sf-age-note"), sel = i && i.querySelector(".sf-age-sel");
+      return { intro: !!(i && !i.hidden), steps: i ? i.querySelectorAll(".intro-steps").length : -1, age: !!(i && /född|18/.test(i.textContent)),
+        note: n ? parseFloat(getComputedStyle(n).fontSize) : null, sel: sel ? parseFloat(getComputedStyle(sel).fontSize) : null }; });
+    ok(s3.intro && s3.steps === 1 && s3.age, "B5 (T-04 sweepB2) the intro (age question) comes first and keeps its own 3 lines (the pitch no longer replaces them)", s3);
+    ok(s3.note === null || s3.note >= 14, "H2-25 intro: the small print under the year is 14 px (was 13.6)", s3);
+    ok(s3.sel === null || s3.sel === 16, "H2-25 intro: the year select uses the 16 px body size (was 16.8)", s3);
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); document.getElementById("intro").hidden = true; window.INSTALL1.show(); }); await wait(page, 600);   // T-04: the guide opens after the first ÖL! (INSTALL1.show = the pitch entry)
     const s1 = await page.evaluate(() => { const c = document.getElementById("ux-inst"); return c ? { h: (c.querySelector("h2") || {}).textContent, t: c.textContent, next: !!c.querySelector(".mn-inst-next"), prim: c.querySelectorAll(".ds-btn-primary").length,
       wide: [...c.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length,
       emoji: /\p{Extended_Pictographic}/u.test([...c.querySelectorAll("b, h2, button, small, p")].map((e) => e.textContent).join(" ")) } : null; });
@@ -187,12 +194,6 @@ const onWhite = (c) => 1.05 / (lum(c) + 0.05);
     const s2 = await page.evaluate(() => { const c = document.getElementById("ux-inst"); return c ? { t: c.textContent, steps: c.querySelectorAll(".mn-inst-step").length, skip: !!c.querySelector(".mn-inst-skip") } : null; });
     ok(s2 && /Installera appen/.test(s2.t) && s2.steps === 3 && s2.skip, "B5 Fortsätt → the install guide (3 steps + 'Fortsätt utan att installera')", s2);
     await page.click("#ux-inst .mn-inst-skip").catch(() => {}); await wait(page, 900);
-    const s3 = await page.evaluate(() => { const i = document.getElementById("intro"); const n = i && i.querySelector(".sf-age-note"), sel = i && i.querySelector(".sf-age-sel");
-      return { intro: !!(i && !i.hidden), steps: i ? i.querySelectorAll(".intro-steps").length : -1, age: !!(i && /född|18/.test(i.textContent)),
-        note: n ? parseFloat(getComputedStyle(n).fontSize) : null, sel: sel ? parseFloat(getComputedStyle(sel).fontSize) : null }; });
-    ok(s3.intro && s3.steps === 0 && s3.age, "B5 then the intro (age question) without the same 3 lines again", s3);
-    ok(s3.note === null || s3.note >= 14, "H2-25 intro: the small print under the year is 14 px (was 13.6)", s3);
-    ok(s3.sel === null || s3.sel === 16, "H2-25 intro: the year select uses the 16 px body size (was 16.8)", s3);
     ok(errs.length === 0, "B5: no page errors", errs);
     await ctx.close();
   }

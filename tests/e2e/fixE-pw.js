@@ -64,6 +64,7 @@ async function settingsPage(page, key) {
 
     // ---------- P-30: the install guide words (a new Android phone) ----------
     ({ ctx, page, errs } = await open(browser, { clean: true, install: true }));
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); const i = document.getElementById("intro"); if (i) i.hidden = true; window.INSTALL1.show(); });   // sweepB2 T-04: the guide comes after the first ÖL!
     await page.waitForSelector(".mn-inst-act button", { timeout: 15000 }).catch(() => {});
     await page.evaluate(() => { const b = document.querySelector(".mn-inst-act button"); if (b) b.click(); });   // "Fortsätt" → the steps
     await page.waitForSelector(".mn-inst-h, #mn-inst-h", { timeout: 15000 }).catch(() => {});

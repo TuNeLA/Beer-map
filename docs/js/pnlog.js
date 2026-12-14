@@ -605,7 +605,10 @@
     if (kind === "loc" ? ls(K_NOTE) === "1" : ls(K_NOTE) === "1" || ls("olnu.logNoteUse") === "1") return;
     if (noted === kind) return;
     noted = kind;
-    // wait for a calm moment: no sheet, no toast, no tap for 20 s (never on top of the ÖL! strip, a takeover or a question)
+    // sweepB2 (review13 T-05): PN.popq gives the note its calm moment (idle map, not in the first 10 s, one pop-up at a time). Waits max 10 min.
+    var P = window.PN && window.PN.popq;
+    if (P) { P.offer({ key: "pnlog-note", prio: "social", cap: false, wait: 600000, ms: 15000, what: "log note", show: function () { return showNote(locOn() ? "loc" : "use") || false; } }); return; }
+    // fallback (no PN.popq): no sheet, no toast, no tap for 20 s (never on top of the ÖL! strip, a takeover or a question)
     var calmT = setInterval(function () {
       if (document.hidden || (A.sheetOpen && A.sheetOpen()) || pnow() - lastDown < 20000) return;
       var tb = document.getElementById("toasts"); if (tb && tb.children.length) return;
@@ -638,32 +641,34 @@
     var c = document.createElement("div"); c.id = "pnlog-note"; c.className = "pnlog-note mn-note"; c.setAttribute("role", "status");
     var t = document.createElement("p"); t.className = "mn-note-t"; t.textContent = text; c.appendChild(t);
     var row = document.createElement("div"); row.className = "mn-note-row";
-    var b1 = document.createElement("button"); b1.type = "button"; b1.className = "mn-note-off pnlog-note-off"; b1.textContent = label;
-    var b2 = document.createElement("button"); b2.type = "button"; b2.className = "mn-note-ok pnlog-note-ok"; b2.textContent = NT("lognote.ok");
+    var b1 = document.createElement("button"); b1.type = "button"; b1.className = "mn-note-off pnlog-note-off mn-note-eq"; b1.textContent = label;
+    var b2 = document.createElement("button"); b2.type = "button"; b2.className = "mn-note-off pnlog-note-ok mn-note-eq"; b2.textContent = NT("lognote.ok");   // T-05: two equal buttons (same look), no auto-hide
     var gone = function () { if (!c.parentNode) return; c.classList.add("mn-note-out"); setTimeout(function () { c.remove(); }, 160); };
     b1.onclick = function () { gone(); fn(); }; b2.onclick = gone;
     row.appendChild(b1); row.appendChild(b2); c.appendChild(row);
     document.body.appendChild(c);
-    setTimeout(gone, ms || 12000);
+    return c;   // T-05: it stays until the user answers (no timer); popq counts it as the one pop-up on screen
   }
   function showNote(kind) {
+    var shown = null;
     kind = kind || (locOn() ? "loc" : "use");
-    if (ls(K_NOTE) === "1" || kind === "use" && ls("olnu.logNoteUse") === "1") return;
+    if (ls(K_NOTE) === "1" || kind === "use" && ls("olnu.logNoteUse") === "1") return null;
     lsSet("olnu.logNoteUse", "1");
     lsSet(K_NOTE, "1");   // R1-03: the use text names the position too → never a 2nd note when location turns on later
     // own element, NOT a toast: a toast with a button has the top rank in the app's toast queue and would hold back
     // "Utcheckad …" and other answers for 15 s (found by the ac test)
     try {
       if (kind === "loc") {
-        noteCard(NT("lognote.loc"), NT("lognote.offLoc"), function () {
+        shown = noteCard(NT("lognote.loc"), NT("lognote.offLoc"), function () {
             forgetLoc(); push("log.notice_off", {});
             try { A.toast("Av. Vi sparar inte din position, och det sparade är borttaget.", { id: "pnlog-set", ms: 3500 }); } catch (e) {}
           }, 15000);
       } else {
-        noteCard(NT("lognote.use"), NT("lognote.offUse"), function () { var b = document.getElementById("btn-settings"); if (b) b.click(); }, 12000);
+        shown = noteCard(NT("lognote.use"), NT("lognote.offUse"), function () { var b = document.getElementById("btn-settings"); if (b) b.click(); }, 12000);
       }
     } catch (e) {}
     push("log.notice", { k: kind });
+    return shown;
   }
   function askOnce() {
     if (mode() !== "optin" || ls(K_CONS) != null || ls(K_EV) === "0" || isBeta() || !A || !A.openSheet || !A.authed || !A.authed()) return;
