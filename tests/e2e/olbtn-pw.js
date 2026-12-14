@@ -21,7 +21,7 @@ async function open(b, o = {}) {
   const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, { reduced: !!o.reduced });
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
   await page.route(/rest\/v1\/rpc\/post_beer_v2/, (r) => J(r, { accepted: true, beer_count: 3, drinks: 3, lat: 60.1511, lng: 15.1876, precise: true,
-    expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }));
+    expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 10000).toISOString() /* sweepC2 T-15: Ångra lasts the server window; a 10 s window keeps this look test short */ }));
   const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); });
   await boot(page);
   await page.waitForFunction(() => window.PNSeason && window.PNDress && window.PN && PN.tickCooldown && window.RANKICO, null, { timeout: 30000 });

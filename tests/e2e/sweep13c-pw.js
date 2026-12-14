@@ -10,6 +10,8 @@
 //         ticker; no weekend dusk blobs.
 //   T-63  snow 12 s (max 120 flakes, once a day), 7 bubbles inside ÖL! on a press; IC-11 a glögg glass on the GLÖGG button.
 //   T-42  surprise map events: 1 in 10 hour slots, the 4 drawn events only, no caption card (O-11).
+//   sweepC2: T-15 Ångra for the whole 2 min window on the button; T-19 "Skickar…" in a slow gap; T-01 care card = the fact +
+//         water / Följ mig hem / taxi; T-14 no strip with the care card.
 // Usage: node sweep13c-pw.js <port> [wk]      wk = WebKit with the iPhone 13 Pro Max device (the owner's phone), else Chromium 390 px.
 // Mocked Supabase (d2-helpers). Pictures: $TEST_OUT/logs/sweep13c-shots/.
 const fs = require("fs");
@@ -24,7 +26,7 @@ const LUCIA = new Date("2026-12-13T20:00:00+01:00"), F13 = new Date("2026-11-13T
 
 async function open(browser, date, o = {}) {
   const { ctx, page } = await ctxFor(browser, WK ? { width: 428, height: 926 } : { width: 390, height: 844 }, { reduced: !!o.reduced });
-  await ctx.clock.setFixedTime(date);   // Date is fixed, timers keep running
+  if (date) await ctx.clock.setFixedTime(date);   // Date is fixed, timers keep running (null = the real clock: undo windows count down)
   await ctx.addInitScript(() => {   // the seeded last beer / check-in must not lie in the future of the fixed clock (f13-pw.js note)
     try {
       const t = Date.now(), G = (k) => JSON.parse(localStorage.getItem(k) || "null"), P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -36,14 +38,19 @@ async function open(browser, date, o = {}) {
   const errs = [], posts = []; page.on("pageerror", (e) => { if (!/access control checks/.test(e.message)) errs.push(e.message); });   // WebKit: a blocked map-data fetch (not an app error)
   page.on("request", (r) => { if (/\/rpc\/post_beer/.test(r.url())) posts.push(Date.now()); });
   // post_beer_v2 answer (d2-helpers mocks only the old post_beer; in WebKit the v2 call then got a 401 from the server)
-  await page.route(/rest\/v1\/rpc\/post_beer_v2/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accepted: true, beer_count: 3, drinks: 3,
-    lat: 60.1505, lng: 15.1872, precise: true, expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }) }));
+  const calls = [];
+  page.on("request", (r) => { const m = r.url().match(/rpc\/(undo_beer|post_soft)\b/); if (m) calls.push(m[1]); });
+  await page.route(/rest\/v1\/rpc\/post_beer_v2/, async (r) => { if (o.delay) await new Promise((res) => setTimeout(res, o.delay));
+    const n = o.drinks || 3;
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ accepted: true, beer_count: n, drinks: n,
+    lat: 60.1505, lng: 15.1872, precise: true, expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }) }); });
+  await page.route(/rest\/v1\/rpc\/post_soft/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, n: 1 }) }));
   await page.route(/rest\/v1\/rpc\/undo_beer/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, undone: true }) }));
   await boot(page);
   if (o.query) { await page.goto(page.url().replace(/\?.*$/, "") + o.query); await page.waitForFunction(() => window.PN && window.__map, null, { timeout: 15000 }).catch(() => {}); await wait(page, 3500); }
   await page.waitForFunction(() => window.AFTER && window.PNDress && document.querySelector(".beer-wrap"), null, { timeout: 15000 }).catch(() => console.log("no AFTER/PNDress"));
   await wait(page, 600);
-  return { ctx, page, errs, posts };
+  return { ctx, page, errs, posts, calls };
 }
 // the facts of the ÖL! decoration + the LIVE label
 const deco = (page) => page.evaluate(() => {
@@ -129,7 +136,9 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("T-19 Ångra / wait: the hat lifts away (opacity 0), the ring is free", /\b(ud|cd)\b/.test(u.cls) && u.op === "0", u);
       await crop(page, (WK ? "wk-" : "") + "t19-glogg-undo");
       await page.evaluate(() => { try { PN.s.meState && (PN.s.meState.undo_until = null); } catch (e) {} const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
-      await wait(page, 13000);   // the Ångra window of the mock ends
+      // sweepC2 T-15: "Ångra" now lasts the whole 2 min window, so the way back to rest is the undo itself (the Min kväll path;
+      // the button's tap guard reads the fixed page clock)
+      await page.evaluate(() => new Promise((res) => { try { PN.beerUndo.run(null, () => res()); } catch (e) { res(); } setTimeout(res, 4000); }));
       await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
       await wait(page, 400);
       const r = await page.evaluate(() => { const w = document.querySelector(".beer-wrap"), d = document.querySelector(".ss-dress"); return { cls: w.className, op: d ? getComputedStyle(d).opacity : null, label: document.getElementById("beer-label").textContent }; });
@@ -143,11 +152,12 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         const set = MYCOUNT.set; MYCOUNT.set = () => {};   // the app's own count updates (the seeded night) stay out of this check
         set(6); const el = document.getElementById("pn-mine"), seen = [];
         const mo = new MutationObserver(() => seen.push(el.hidden)); mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
-        set(0); setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden };
+        set(0); const st0 = MYCOUNT._state().shown; setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden, st0 };
           set(0); setTimeout(() => { r.gone = el.hidden; MYCOUNT.set = set; res(r); }, 1600); }, 300); }, 385);
       }));
       ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the rail button never hides, it shows 7", !b.hid && b.vis && b.n === "7", b);
       ok("T-14 a 0 that holds (Ångra of the 1st drink): the button hides after 1.2 s", b.gone, b);
+      ok("T-14 while the 0 waits, MYCOUNT says 0 (the driver rule in lask.js reads it; fixB P-01 was red)", b.st0 === 0, b);
       ok("T-14 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
@@ -250,6 +260,64 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       ok("T-42 only the 4 drawn events (Dala horse, Ölguden, northern lights, ore train)", r.keys.length > 0 && r.keys.every((k) => ["dalahast", "olguden", "norrsken", "malmtag"].includes(k)), r);
       ok("T-42 an event comes without a caption card (a tap on the figure gives its line)", r.ran && !r.cap, r);
       ok("T-42 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    // ---------------- sweepC2 (after nights2 + fixE): app-beer.js steps ----------------
+    const ready = (page, n) => page.evaluate((n) => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m));
+      try { PN.s.meState = { beer_count: n, other_count: 0 }; } catch (e) {} PN.tickCooldown(); }, n);
+    { // T-15: "Ångra" stays on the button for the whole server window (2 min), with the time left; a tap after 12 s still undoes
+      const { ctx, page, errs, calls } = await open(browser, null);
+      await ready(page, 2); await wait(page, 300);
+      await page.click("#btn-beer");
+      await page.waitForFunction(() => document.getElementById("btn-beer").classList.contains("undo"), null, { timeout: 8000 }).catch(() => {});
+      const u0 = await page.evaluate(() => { const b = document.getElementById("btn-beer"), l = b.querySelector(".bu-w"), ring = document.getElementById("cd-ring"), a = ring.getAnimations()[0];
+        return { undo: b.classList.contains("undo"), left: l && l.getAttribute("data-left"), label: document.getElementById("beer-label").textContent, aria: b.getAttribute("aria-label"), ringMs: a ? Math.round(a.effect.getComputedTiming().duration) : 0 }; });
+      ok("T-15 after the tap: Ångra with the time left (about 2:00) and a ring over the whole window", u0.undo && u0.label === "Ångra" && /^[12]:\d\d$/.test(u0.left || "") && u0.ringMs > 100000 && /Ångra senaste ölen, [12]:\d\d kvar/.test(u0.aria || ""), u0);
+      await crop(page, (WK ? "wk-" : "") + "t15-undo-0s");
+      await wait(page, 12500);
+      const u1 = await page.evaluate(() => { const b = document.getElementById("btn-beer"); return { undo: b.classList.contains("undo"), left: (b.querySelector(".bu-w") || { getAttribute() {} }).getAttribute("data-left"), label: document.getElementById("beer-label").textContent }; });
+      ok("T-15 12 s later: still Ångra (was: the 10:00 timer after 10 s)", u1.undo && /Ångra/.test(u1.label), u1);
+      await crop(page, (WK ? "wk-" : "") + "t15-undo-12s");
+      await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 1200);
+      ok("T-15 a tap on Ångra after 12 s undoes the beer (undo_beer)", calls.includes("undo_beer"), calls);
+      ok("T-15 no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-19 (UX-04): a slow answer (2.5 s): the button never shows an empty disc; it says "Skickar…" in the gap
+      const { ctx, page, errs } = await open(browser, null, { delay: 2500 });
+      await ready(page, 2); await wait(page, 300);
+      const seen = await page.evaluate(() => new Promise((res) => { const out = []; const l = document.getElementById("beer-label"); const t0 = performance.now();
+        document.getElementById("btn-beer").click();
+        const iv = setInterval(() => { out.push({ t: Math.round(performance.now() - t0), x: l.textContent.trim(), vis: getComputedStyle(l).visibility !== "hidden" && +getComputedStyle(l).opacity > 0.05 }); if (performance.now() - t0 > 3200) { clearInterval(iv); res(out); } }, 100); }));
+      const empty = seen.filter((x) => !x.x), say = seen.filter((x) => /Skickar/.test(x.x));
+      ok("T-19 the label is never empty during the tap (" + seen.length + " samples)", empty.length === 0, empty.slice(0, 5));
+      ok("T-19 a slow answer: the button says Skickar… after 0.9 s", say.length > 0 && say[0].t >= 800, { first: say[0], n: say.length });
+      ok("T-19 Skickar: no page errors", errs.length === 0, errs);
+      await ctx.close();
+    }
+    { // T-01 app side + T-14: drink 10 = ONE calm care card: the fact as title, care line, water / Följ mig hem / taxi; no strip with it
+      const { ctx, page, errs, calls } = await open(browser, null, { drinks: 10 });
+      await ready(page, 9); await wait(page, 300);
+      const t0 = Date.now();
+      await page.click("#btn-beer");
+      await page.waitForSelector(".takeover", { timeout: 8000 }).catch(() => {});
+      const c = await page.evaluate(() => { const tk = document.querySelector(".takeover"); if (!tk) return null;
+        return { title: tk.querySelector(".to-title").textContent, sub: (tk.querySelector(".to-sub") || {}).textContent, acts: [...tk.querySelectorAll(".to-act")].map((b) => b.textContent),
+          taxi: tk.querySelectorAll(".to-taxi").length, care: tk.classList.contains("tk-care"), strip: !!document.querySelector(".bp-strip:not([hidden])") }; });
+      const tCard = Date.now() - t0;
+      ok("T-01 10: the care card title is the fact ('Öl nr 10 ikväll'), with a care line", !!c && c.care && c.title === "Öl nr 10 ikväll" && /vatten/i.test(c.sub || ""), c);
+      ok("T-01 10: the actions are a glass of water and Följ mig hem, plus the taxi row", !!c && c.acts.includes("Ett glas vatten") && c.acts.includes("Följ mig hem") && c.taxi >= 1, c);
+      ok("T-14 the card is on screen within 1 s of the answer (no wait for the strip): " + tCard + " ms", !!c && tCard < 2500, tCard);
+      await wait(page, 600); await page.screenshot({ path: SP + (WK ? "wk-" : "") + "t01-care10-app.png" });
+      const vis = await page.evaluate(() => { const tk = document.querySelector(".takeover"); if (!tk) return null; const o = (s) => { const e = tk.querySelector(s); return e ? +getComputedStyle(e).opacity : -1; };
+        return { sub: o(".to-sub"), acts: o(".to-acts"), extra: o(".to-extra"), run: tk.getAnimations({ subtree: true }).map((a) => a.animationName + ":" + a.playState + ":" + Math.round(a.currentTime || 0)) }; });
+      console.log("INFO care card 1.2 s after it came:", JSON.stringify(vis));
+      await page.evaluate(() => { const b = [...document.querySelectorAll(".takeover .to-act")].find((x) => /vatten/i.test(x.textContent)); if (b) b.click(); });
+      await wait(page, 2500);
+      const after = await page.evaluate(() => ({ tk: !!document.querySelector(".takeover"), strip: !!document.querySelector(".bp-strip:not([hidden])") }));
+      ok("T-01 'Ett glas vatten' logs water (post_soft) and closes the card", calls.includes("post_soft") && !after.tk, { calls, after });
+      ok("T-14 one answer per tap: no 'Vilken sort?' strip with or after the care card", !c.strip && !after.strip, { c, after });
+      ok("T-01 care: no page errors", errs.length === 0, errs);
       await ctx.close();
     }
   } catch (e) { fail++; console.log("FAIL exception", e.stack); }

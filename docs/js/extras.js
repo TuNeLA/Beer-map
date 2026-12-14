@@ -534,7 +534,7 @@
 
   /* ---------- Public hooks ---------- */
   window.EXTRAS = {
-    ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML,
+    ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML, postSoft: postSoft,   // postSoft: sweepC2, the "glass of water" on the 5/10/15 care card
     otherTonight: function () { try { return getLog().others | 0; } catch (e) { return 0; } },
 
     init: function (api) {

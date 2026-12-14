@@ -22,10 +22,9 @@
   function folkWallHTML() { return PN.folkWallHTML.apply(null, arguments); }
   function updateCounts() { return PN.updateCounts.apply(null, arguments); }
   PN.put({
-    lvlClass: lvlClass, lvList: lvList, lvOf: lvOf, lvAt: lvAt, lvName: lvName, lvLine: lvLine,
-    noLeadEmoji: noLeadEmoji, streakToastText: streakToastText, skalCount: skalCount, skalBtn: skalBtn,
-    beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup, render: render,
-    openBarById: openBarById, openBar: openBar
+    lvlClass: lvlClass, lvOf: lvOf, lvName: lvName, streakToastText: streakToastText, skalCount: skalCount,
+    skalBtn: skalBtn, beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup,
+    render: render, openBarById: openBarById, openBar: openBar
   });
   // </split:imports>
 

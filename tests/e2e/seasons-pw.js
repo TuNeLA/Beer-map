@@ -43,7 +43,7 @@ async function open(b, mode, o = {}) {
   await page.route(/rest\/v1\/rpc\/live_beers/, (r) => J(r, S.beers));
   await page.route(/rest\/v1\/rpc\/live_others/, (r) => J(r, []));
   await page.route(/rest\/v1\/rpc\/post_beer_v2/, (r) => { S.posts.push(r.request().postDataJSON() || {}); J(r, { accepted: true, beer_count: 3, drinks: 3, lat: 60.14997, lng: 15.18679, precise: true,
-    expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }); });
+    expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 10000).toISOString() /* sweepC2 T-15: Ångra lasts the server window; a 10 s window keeps this look test short */ }); });
   await page.route(/rest\/v1\/rpc\/undo_beer/, (r) => { S.undos++; J(r, { ok: true, undone: true }); });
   if (mode === "gl" && !TOKEN) await ctx.addInitScript(`window.__PN_SEASON_TILES = (${TILES.toString()})();`);
   const q = o.query || "";
