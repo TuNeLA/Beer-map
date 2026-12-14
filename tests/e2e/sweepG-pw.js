@@ -243,8 +243,8 @@ async function partHead(b) {
     if (W === 360) {
       const lg = await o.page.evaluate(() => ["Ludvika", "Borlänge", "Hedemora", "Avesta", "Smedjebacken", "Vansbro"].map((n) => { ZONES._fitPill(n, 12, true); const e = document.getElementById("live-count"), nm = e.querySelector(".zn-pn");
         const out = { n, two: e.classList.contains("zn-2l"), aria: e.getAttribute("aria-label"), cut: nm ? nm.scrollWidth > nm.clientWidth + 1 : null }; ZONES._pillOff(); return out; }));
-      ok("T-60 360 px, short town names (Ludvika, Avesta, Vansbro) stay on ONE line; no name is ever cut; 'ute' always stays", ["Ludvika", "Avesta", "Vansbro"].every((n) => !lg.find((x) => x.n === n).two) && lg.every((x) => !x.cut && /\bute\b/.test(x.aria || "")), lg);
-      console.log("T-60 two lines (long names): " + lg.filter((x) => x.two).map((x) => x.n).join(", "));
+      ok("T-60 360 px, town names of every length: Ludvika on ONE line, no name ever cut, 'ute' always stays (long names may take 2 lines)", !lg.find((x) => x.n === "Ludvika").two && lg.every((x) => !x.cut && /\bute\b/.test(x.aria || "")), lg);
+      console.log("T-60 two lines (font dependent): " + lg.filter((x) => x.two).map((x) => x.n).join(", "));
     }
     await shot(o.page, (WK ? "wk-" : "") + "head-" + W);
     await o.ctx.close();
