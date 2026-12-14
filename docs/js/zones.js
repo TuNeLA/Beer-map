@@ -321,7 +321,20 @@
     try {
       var cv = m.getCanvas().getBoundingClientRect(), ct = map.getContainer().getBoundingClientRect(), dx = ct.left - cv.left, dy = ct.top - cv.top;
       ((window.TIERS && TIERS.safeRects) ? TIERS.safeRects(map) : []).forEach(function (r) { out.push({ l: r.l + dx, t: r.t + dy, r: r.r + dx, b: r.b + dy }); });
-      document.querySelectorAll(".leaflet-mypins-pane .mp-pin, .leaflet-invites-pane .leaflet-marker-icon > *, .leaflet-frdots-pane .nm-fd").forEach(function (e) {
+      document.querySelectorAll(".leaflet-mypins-pane .mp-pin, .leaflet-invites-pane .leaflet-marker-icon > *").forEach(function (e) {
+        var r = e.getBoundingClientRect(); if (r.width && r.height) out.push({ l: r.left - cv.left - 3, t: r.top - cv.top - 3, r: r.right - cv.left + 3, b: r.bottom - cv.top + 3 });
+      });
+    } catch (e) {}
+    return out;
+  }
+  // iosperf: the friend dots (nightmap I-78) are SOFT: a label steps aside from them when it can, like from another label, but a
+  // dot never hides a label (hid). Before, they were hard UI: a label placed after the dots were drawn could be hidden for good
+  // (nightmap I-83 "Kungälv · Enberg" gone after a faster start); a label placed before them stayed. Now the same either way.
+  function fdRects() {
+    var out = [], m = gm; if (!m) return out;
+    try {
+      var cv = m.getCanvas().getBoundingClientRect();
+      document.querySelectorAll(".leaflet-frdots-pane .nm-fd").forEach(function (e) {
         var r = e.getBoundingClientRect(); if (r.width && r.height) out.push({ l: r.left - cv.left - 3, t: r.top - cv.top - 3, r: r.right - cv.left + 3, b: r.bottom - cv.top + 3 });
       });
     } catch (e) {}
@@ -336,11 +349,11 @@
   }
   function place(only) {
     var m = gm; if (!ready || !m || !map) return;
-    var rs = null, cv = null, z = zoom();
+    var rs = null, cv = null, fr = [], z = zoom();
     [SLL, SKL].forEach(function (src) {
       if (only && only !== true && only !== src) return;
       var fs = lastF[src], s = m.getSource(src); if (!fs || !s) return;
-      if (!rs) { rs = uiRects(); cv = m.getCanvas(); }
+      if (!rs) { rs = uiRects(); cv = m.getCanvas(); fr = fdRects(); }
       var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, key = src === SLL && z < Z_SWE ? "ci" : "img", sig = "";
       // busiest first (the GL placement order): a label that steps aside may not land on a better label either
       var hits = function (b, list) { for (var j = 0; j < list.length; j++) if (b.l < list[j].r && b.r > list[j].l && b.t < list[j].b && b.b > list[j].t) return true; return false; };
@@ -353,7 +366,7 @@
             var b = sideBox(q, wh, SIDES[i]), vis = Math.max(0, (Math.min(W, b.r) - Math.max(0, b.l)) / (b.r - b.l)) * Math.max(0, (Math.min(H, b.b) - Math.max(0, b.t)) / (b.b - b.t));
             if (vis < 0.97 || hits(b, rs)) continue;   // map 24: not all on screen / on the app UI: try the next side
             if (!noUi) noUi = SIDES[i];
-            if (!hits(b, done)) free = SIDES[i];
+            if (!hits(b, done) && !hits(b, fr)) free = SIDES[i];
           }
           an = free || noUi;   // only labels in the way: GL collision decides, as before
           if (!an) { an = "bottom"; hid = 1; } else done.push(sideBox(q, wh, an));

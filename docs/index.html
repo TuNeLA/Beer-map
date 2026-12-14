@@ -34,7 +34,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <!-- Perf: connect early to the map tiles, the CDN and the server (the first map tile waits for this). -->
 <link rel="preconnect" href="https://server.arcgisonline.com">
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<!-- iosperf: crossorigin = the CDN files are CORS requests (crossorigin="anonymous"); a preconnect without it opens a connection they cannot use -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- glfix: first map sooner: the Mapbox style / tiles / glyphs host, and the GL script (same URL + version as js/basemap.js MB_VER) -->
 <link rel="preconnect" href="https://api.mapbox.com" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/mapbox-gl@3.32.0/dist/mapbox-gl.js" as="script" integrity="sha384-acS2vHk2htvkMzGXnu5MTQNaFwFexCnoKasF90zPaHihi5xhWMsTcvVvTAJHXuHH" crossorigin="anonymous">
@@ -298,6 +299,7 @@
 <script defer src="./js/barsplus.js"></script>
 <script defer src="./js/v14.js"></script>
 <script defer src="./js/safety.js"></script>
+<script defer src="./js/authearly.js"></script>
 <script type="text/x-lazy" src="./js/games-content.js"></script>
 <script defer src="./js/games.js"></script>
 <script defer src="./js/after-content.js"></script>
