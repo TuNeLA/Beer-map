@@ -64,15 +64,16 @@ body.mn-lask #btn-beer>.ss-mug{display:none}
 #btn-beer>.ss-mug{position:absolute;z-index:2;left:50%;top:17px;width:30px;height:22px;transform:translateX(-50%);color:var(--ss-xmas-ink);pointer-events:none}
 .ss-mug[hidden],#btn-beer.cooldown .ss-mug,#btn-beer.soon .ss-mug{display:none}
 .ss-mug svg{display:block;width:100%;height:100%}
-/* T-19 (O-4): the label stays "ÖL!" (a little smaller under the mug); "GLÖGG" is a small sub-line under it (.ss-sub, js/seasondress.js) */
+/* T-19 (O-4): the label stays "ÖL!"; "GLÖGG" is a small sub-line under it (.ss-sub, js/seasondress.js) */
 /* sweepC2 (olbtn A3 on CI: 3.7:1): with "ÖL!" lower and bigger than the old "GLÖGG", its glyphs reached the light spot of the
    red button. In the glögg days the light spot sits higher (behind the mug), so the label stays on the deep red (>= 4.5:1). */
 body.ss-glogg.ss-c-xmas:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon):not(.mb-on){background:radial-gradient(circle at 35% 14%,var(--ss-1) 0%,var(--ss-2) 26%,var(--ss-2) 60%,var(--ss-3) 100%) !important}
-body.ss-glogg:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon) #beer-label{font-size:var(--fs-34) !important;letter-spacing:.02em !important;padding-top:18px}
-body.ss-glogg #btn-beer>.ss-mug{top:13px}
-#btn-beer>.ss-sub{position:relative;z-index:2;margin-top:1px;font:700 var(--fs-12)/1 var(--ds-sans,var(--body));letter-spacing:.1em;color:var(--ss-ink,var(--ss-xmas-ink));pointer-events:none;white-space:nowrap}
+/* sweepC2 (a2ui / ds red: the label moved when the glögg look came, CLS > 0): the label keeps the SAME size and place as on a
+   normal day; the glass and the GLÖGG line are absolute (above and under it), so the glögg look never moves the label. */
+body.ss-glogg #btn-beer>.ss-mug{top:9px;width:26px;height:19px}
+#btn-beer>.ss-sub{position:absolute;left:0;right:0;bottom:13px;text-align:center;z-index:2;font:700 var(--fs-12)/1 var(--ds-sans,var(--body));letter-spacing:.1em;color:var(--ss-ink,var(--ss-xmas-ink));pointer-events:none;white-space:nowrap}
 .ss-sub[hidden],#btn-beer.cooldown .ss-sub,#btn-beer.soon .ss-sub,body.mn-lask #btn-beer>.ss-sub,body.pn-mybeer #btn-beer.mb-on>.ss-sub{display:none}
-@media (max-width:380px){ body.ss-glogg:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon) #beer-label{font-size:var(--fs-28) !important;padding-top:14px} body.ss-glogg #btn-beer>.ss-mug{top:12px} }
+@media (max-width:380px){ body.ss-glogg #btn-beer>.ss-mug{top:8px;width:24px;height:17px} #btn-beer>.ss-sub{bottom:11px} }
 /* the wait in the glögg month: the glass fills with glögg (dark red) under a warm spice line */
 body.ss-glogg .beer-btn.cooldown:not(.undo){background:
     linear-gradient(102deg,transparent 20%,rgba(255,255,255,.09) 26%,transparent 33%),
