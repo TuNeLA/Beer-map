@@ -127,7 +127,8 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
     }
     if (part("DR-01") || part("AN-02")) { // ---- DR-01 / AN-07 one open path + AN-02 cache hit = real body in frame 1 ----
       const { ctx, page, errs } = await open(browser);
-      const S = [["Grupper", "#btn-groups"], ["Profil", "#btn-settings"], ["Topplistor", "#btn-top"], ["Event", "#pn-evs"], ["Min kväll", "#pn-mine"]];
+      // sweepE T-30/T-35 (14 Dec): no 🏆 and no rail 🍺 any more; their sheets open from the town pill (Ute nu) and the Min kväll chip
+      const S = [["Grupper", "#btn-groups"], ["Du", "#btn-settings"], ["Ute nu", "#live-count"], ["Event", "#pn-evs"], ["Min kväll", "#pn-ikv2"]];
       for (const [name, sel] of S) {
         for (const k of [1, 2]) {
           let tapped = false;
@@ -297,7 +298,7 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
       }
       await closeSheet(page);
       if (part("DR-16")) {
-        await tap(page, "#pn-mine"); await wait(page, 1300);
+        await tap(page, "#pn-ikv2"); await wait(page, 1300);   // sweepE T-35: Min kväll = the chip (the rail 🍺 is gone)
         const nl = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .nl-stat b")].map((b) => getComputedStyle(b).fontFamily.split(",")[0]));
         ok("DR-16 Min kväll tiles: numbers in Chakra Petch", nl.length > 0 && nl.every((f) => /Chakra Petch/.test(f)), nl);
         await closeSheet(page);
@@ -315,7 +316,7 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
         const end = r.f[r.f.length - 1] || {};
         if (part("AN-01")) {
           ok(`AN-01 tab → ${lab}: the body and the tab bar never blank (same bar element, opacity 1, no hold)`, r.f.length >= MINF && !bad, { bad, before });
-          ok(`AN-01 tab → ${lab}: the ${lab} pane is in, its tab selected, title in place`, end.pane === to && end.sel === to && end.title === lab, end);
+          ok(`AN-01 tab → ${lab}: the ${lab} pane is in, its tab selected, title in place`, end.pane === to && end.sel === to && end.title === "Du", end);   // sweepE T-31: the hub title stays "Du" (the tabs say Profil | Inställningar)
           const sw = r.f.findIndex((x) => x.pane === to), one = sw >= 0 && r.f.slice(sw).every((x) => x.pane === to);
           ok(`AN-01 tab → ${lab}: one swap (old pane → new pane, no step between)`, one && sw >= 0 && r.f.slice(0, sw).every((x) => x.pane && x.pane !== to), r.f.map((x) => x.pane).join(""));
         }

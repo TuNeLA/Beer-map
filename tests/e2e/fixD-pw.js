@@ -95,7 +95,7 @@ const R = (r) => r ? { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.ro
         return { icons, names, subs, heads, spelRow: vis(w.querySelector(':scope > [data-ga="spel"]')) };
       });
       const dup = p.icons.filter((x, i) => x && p.icons.indexOf(x) !== i);
-      ok(`${P} P-16: every Ikväll row has its own icon`, p.icons.length >= 6 && p.icons.every(Boolean) && dup.length === 0, { dup, icons: p.icons, names: p.names });
+      ok(`${P} P-16: every Ikväll row has its own icon`, p.icons.length >= 4 /* sweepE T-36 (O-9): Truppen, Ceremoni, Kvällens nota, Jam hide by flag; Vem fixar nästa? joined */ && p.icons.every(Boolean) && dup.length === 0, { dup, icons: p.icons, names: p.names });
       ok(`${P} P-16: every row hint starts with a capital (sentence case)`, p.subs.length >= 3 && p.subs.every((s) => s.cap), p.subs);
       ok(`${P} P-09: no Spel row in Ikväll (one way in) and no empty "Spel & kul" head`, !p.spelRow && !p.heads.some((x) => /Spel/.test(x)), p);
       await shot(page, w + "-ikvall");

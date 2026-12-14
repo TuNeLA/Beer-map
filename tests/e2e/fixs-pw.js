@@ -282,24 +282,25 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await clickJS(page, "#btn-settings"); await settle(page, 1300);
     await page.waitForSelector("#sheet-body [data-pf=s]", { timeout: 10000 }).catch(() => {});
     await clickJS(page, "#sheet-body [data-pf=s]"); await settle(page, 1800);
-    const v = await page.evaluate(() => { const s = document.querySelector("#sheet-body .mn-vis-set"); return s ? { opts: [...s.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), note: (s.querySelector(".pn-vis-note") || {}).textContent } : null; });
-    ok(`[${w}] T-18 Inställningar "Vem ser dig?" has Alla · Vänner · Spöke (also after a failed my_visibility; fixA P-05: was Bara vänner)`, !!v && v.opts.join("|") === "Alla|Vänner|Spöke", v);
-    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && /Gänget ser din pin/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
+    // sweepE T-07 (owner O-8): Integritet holds ONE link row; the control (and its honest notes) lives in the eye sheet (checked below)
+    const lk = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .mn-vis-link")].length);
+    ok(`[${w}] T-18 Inställningar holds one "Synlighet" row (the control is in the eye sheet)`, lk === 1, lk);
     await clickJS(page, "#sheet-body .set-r-karta"); await wait(page, 700);   // d1settings hub (setfix): Dialekt is a row on the page Karta & dialekt
     const dk = await page.evaluate(() => { const r = document.querySelector("#sheet-body .dk-set"); if (!r) return null; const it = r.closest(".ds-item"), sec = r.closest("section.ds-section, .set-page");
       r.scrollIntoView({ block: "center" }); const b = r.getBoundingClientRect(); return { sec: sec && (sec.getAttribute("data-ds") || sec.getAttribute("data-pg")), fold: !!(it && it.classList.contains("pn-f20-in")), h: Math.round(b.height), vis: b.height > 0 && getComputedStyle(it || r).display !== "none" }; });
     ok(`[${w}] T-17 Dialekt is a visible row (Karta), not behind "Mer"`, !!dk && dk.sec === "karta" && !dk.fold && dk.vis && dk.h >= 44, dk);
     await wait(page, 300); await shot(page, "settings-dialekt", w);
-    await page.evaluate(() => { const s = document.querySelector("#sheet-body .mn-vis-set"); if (s) s.scrollIntoView({ block: "center" }); }); await wait(page, 300);
-    await shot(page, "settings-vis", w);
-    await page.evaluate(() => { const b = document.querySelector('#sheet-body .mn-vis-set [data-vis="vanner"]'); if (b) b.click(); }); await wait(page, 600);
-    const vn = await page.evaluate(() => (document.querySelector("#sheet-body .mn-vis-set .pn-vis-note") || {}).textContent);
-    ok(`[${w}] T-09 Bara vänner note: friends outside the gang see only the area, others nothing`, /Vänner utanför gänget ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
-    await page.evaluate(() => { const b = document.querySelector('#sheet-body .mn-vis-set [data-vis="alla"]'); if (b) b.click(); }); await wait(page, 400);
     await clickJS(page, "#sheet-close"); await wait(page, 600);
-    await page.evaluate(() => { const g = document.getElementById("pn-ghost"); if (g) g.click(); }); await wait(page, 700);
-    const rail = await page.evaluate(() => { const m = document.getElementById("pn-vis"); return m ? { opts: [...m.querySelectorAll("[role=radio]")].length, note: (m.querySelector(".pn-vis-note") || {}).textContent } : null; });
-    ok(`[${w}] T-09 rail menu: same honest note, 3 choices`, !!rail && rail.opts === 3 && /utan namn/.test(rail.note || ""), rail);
+    await page.evaluate(() => { const g = document.getElementById("pn-ghost"); if (g) g.click(); }); await wait(page, 900);
+    const SEG = "#pn-vis .pn-vis-seg:not(.mn-vis-prec)";
+    const v = await page.evaluate((q) => { const s = document.querySelector(q); return s ? { opts: [...s.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), note: (s.nextElementSibling || {}).textContent } : null; }, SEG);
+    ok(`[${w}] T-18 the eye sheet "Vem ser dig?" has Alla · Vänner · Spöke (also after a failed my_visibility; fixA P-05: was Bara vänner)`, !!v && v.opts.join("|") === "Alla|Vänner|Spöke", v);
+    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && /Gänget ser din pin/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
+    await shot(page, "settings-vis", w);
+    await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="vanner"]'); if (b) b.click(); }, SEG); await wait(page, 600);
+    const vn = await page.evaluate((q) => { const s = document.querySelector(q); return s && s.nextElementSibling ? s.nextElementSibling.textContent : null; }, SEG);
+    ok(`[${w}] T-09 Bara vänner note: friends outside the gang see only the area, others nothing`, /Vänner utanför gänget ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
+    await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="alla"]'); if (b) b.click(); }, SEG); await wait(page, 400);
     await ctx.close();
   }
 
