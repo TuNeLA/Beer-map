@@ -66,6 +66,7 @@
         ]));
         if (!window.JOIN) body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn("📲 " + t("inviteBtn"), "btn-block", showInvite)]));   // join.js: ➕ per group + Vänner tab
         mods("groupsSheet", body);   // "Kom hit!"
+        outNow(body);
         list.appendChild(el("li", { class: "muted", text: "…" }));
         groupsList = list;   // cifix3: set at once: a fresh answer that lands before the cached rows are drawn is kept (list.__fresh) and patched in
         // sweepA (review13 PR-12): a failed first answer (often right after start: the session is not ready yet) is asked again
@@ -84,6 +85,18 @@
         rpc("my_groups").then(got, gotErr);
       });
     });
+  }
+  // sweepA (review13 AN-02): the "N vänner ute nu" card (pnds.js) is in the first frame. pnds.js groupsSheet put it in 60 ms
+  // after the build, under the warm hold; with no hold for a cache hit it pushed the whole list down while in view. pnds.js
+  // paints it again at 60 / 700 ms: that replaces this card only when its text changed, and drops the heading's count.
+  function outNow(body) {
+    try {
+      var P = window.PNDS, pane = body.querySelector("#inv-pane-g");
+      if (!P || !P.outCard || !pane || pane.querySelector(":scope > .pn-out")) return;
+      pane.insertBefore(P.outCard(), pane.firstChild);
+      var hh = pane.querySelector(":scope > h3"), tn = hh && [].filter.call(hh.childNodes, function (c) { return c.nodeType === 3 && / · \d+ vänner dricker nu/.test(c.nodeValue); })[0];
+      if (tn) tn.nodeValue = tn.nodeValue.replace(/ · \d+ vänner dricker nu/, "");
+    } catch (e) {}
   }
   // inst: the list body, also used for an in-place update when warm.js brings a newer my_groups.
   var groupsList = null;

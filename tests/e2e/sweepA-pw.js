@@ -49,6 +49,7 @@ const INIT = () => {
       f.barOp = bar ? +eff(bar).toFixed(2) : -1; f.sec = b.querySelectorAll(":scope > section.ds-section").length;
       const sel = b.querySelector('.pf-tabs [aria-selected="true"]'); f.sel = sel ? sel.getAttribute("data-pf") : "";
       f.pane = b.querySelector(".set-hub") ? "s" : b.querySelector(".pf-hero, #set-name") ? "p" : "";
+      const gc = b.querySelector(".gcard"); f.gc = gc && gc.getBoundingClientRect().height ? Math.round(gc.getBoundingClientRect().top - h2.getBoundingClientRect().top) : null;
       const av = b.querySelector(".pf-hero .pf-av"), hero = b.querySelector(".pf-hero");
       f.av = av ? (av.__saId || (av.__saId = Math.random().toString(36).slice(2, 7))) : ""; f.heroH = hero ? Math.round(hero.getBoundingClientRect().height) : 0;
       f.cta = !!b.querySelector(".pf-hero > .avw-cta");
@@ -150,6 +151,10 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
             ok(`AN-02 ${name}: 2nd open (cache hit) shows the real body in the first frame (no skeleton shell, no hold)`, !!f0 && !f0.shell && !f0.hold && f0.n > 0 && f0.vis && f0.bo >= 0.99, { f0 });
             const dip = r.f.find((x) => x.bo < 0.99 || x.shell);
             ok(`AN-02 ${name}: 2nd open never shows a blank or skeleton frame`, !dip, dip);
+            if (name === "Grupper") {   // nothing is put in above the list after the first frame (the "N vänner ute nu" card came 60 ms late)
+              const gs = [...new Set(r.f.map((x) => x.gc))];
+              ok("AN-02 Grupper: 2nd open, the group list is in its place from the first frame (no late insert above it)", gs.length === 1 && gs[0] !== null, gs);
+            }
           }
           await closeSheet(page);
         }
