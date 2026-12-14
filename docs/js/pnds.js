@@ -1032,16 +1032,9 @@
       if (getComputedStyle(b2).position === "static") b2.style.position = "relative";
       m.style.cssText = "left:0;top:" + (n.top - br.top) + "px;height:" + n.height + "px;width:" + n.width + "px;transform-origin:0 0;transform:translateX(" + (o.left - br.left + b2.scrollLeft) + "px) scaleX(" + (o.width / Math.max(1, n.width)).toFixed(3) + ")";
       b2.insertBefore(m, b2.firstChild); b2.classList.add("pn-seg-anim");
-      // sweepB2 (review13 AN-11, patch from sweepA): the marker starts in the click's capture phase (same task as the tap) and after ONE frame;
-      // at the end the tabs take their selected fill with no transition (no new → old → new blink on Grupper | Vänner).
+      // sweepB2 AN-11: marker starts in the tap's own task + 1 frame; at the end the tabs take their fill with no transition (no new -> old -> new blink)
       requestAnimationFrame(function () { m.style.transform = "translateX(" + (n.left - br.left + b2.scrollLeft) + "px)"; });
-      setTimeout(function () {
-        m.remove();
-        var tb = [].slice.call(b2.children).filter(function (x) { return x.tagName === "BUTTON" || x.getAttribute("role") === "tab"; });
-        tb.forEach(function (x) { x.style.transition = "none"; });
-        b2.classList.remove("pn-seg-anim"); void b2.offsetWidth;
-        tb.forEach(function (x) { x.style.transition = ""; });
-      }, 260);
+      setTimeout(function () { m.remove(); var tb = [].slice.call(b2.children); tb.forEach(function (x) { x.style.transition = "none"; }); b2.classList.remove("pn-seg-anim"); void b2.offsetWidth; tb.forEach(function (x) { x.style.transition = ""; }); }, 260);
       if (b2.closest("#sheet")) { var p = b2.nextElementSibling; if (p) { p.classList.remove("pn-ft"); void p.offsetWidth; p.classList.add("pn-ft"); setTimeout(function () { p.classList.remove("pn-ft"); }, 320); } }
     };
     var once = function () { document.removeEventListener("click", once, true); go(); };   // sweepB2 AN-11: at once (was setTimeout 0)
