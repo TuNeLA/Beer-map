@@ -114,6 +114,59 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
       ok("AN-03 no page errors", errs.length === 0, errs.slice(0, 3));
       await ctx.close();
     }
+    if (part("DR-01") || part("AN-02")) { // ---- DR-01 / AN-07 one open path + AN-02 cache hit = real body in frame 1 ----
+      const { ctx, page, errs } = await open(browser);
+      const S = [["Grupper", "#btn-groups"], ["Profil", "#btn-settings"], ["Topplistor", "#btn-top"], ["Event", "#pn-evs"], ["Min kväll", "#pn-mine"]];
+      for (const [name, sel] of S) {
+        for (const k of [1, 2]) {
+          let tapped = false;
+          const r = await rec(page, async () => { tapped = await tap(page, sel); }, 1500);
+          if (!tapped) { console.log("INFO no " + sel); break; }
+          const a = r.an[0], kf0 = a && a.kf[0] ? String(a.kf[0].transform || "") : "", ease = a ? String(a.ease || "") : "";
+          const nums = (/\(([^)]*)\)/.exec(ease) || [, ""])[1].split(",").map(Number);
+          const over = /^cubic-bezier/.test(ease) ? nums[1] > 1 || nums[3] > 1 || nums[1] < 0 || nums[3] < 0 : /^linear\(/.test(ease) ? nums.some((v) => v > 1) : true;
+          const h = await page.evaluate(() => document.getElementById("sheet").offsetHeight);
+          const px = /translateY\((-?[\d.]+)px\)/.exec(kf0);
+          const offScreen = /translateY\(100%\)/.test(kf0) || (px && +px[1] >= h - 2);
+          if (part("DR-01")) {
+            ok(`DR-01 ${name} #${k}: the open slide starts off screen (translateY(100%)), no scale`, !!a && offScreen && !/scale/.test(JSON.stringify(a.kf)), { kf: a && a.kf, h });
+            ok(`DR-01 ${name} #${k}: the slide easing has no overshoot (AN-07)`, !!a && !over, { ease, dur: a && a.dur });
+            const back = backStep(r.f), first = r.f[0], last = r.f[r.f.length - 1];
+            ok(`DR-01 ${name} #${k}: the h2 top only moves up during the open (never down again)`, r.f.length > 1 && !back, { back, frames: r.f.length });
+            ok(`DR-01 ${name} #${k}: the first painted frame is low (the sheet was not painted open first)`, !!first && !!last && (WK || first.top >= last.top + 150), { first: first && first.top, last: last && last.top });
+            const titles = [...new Set(r.f.map((x) => x.title))];
+            ok(`DR-01 ${name} #${k}: one title from the first frame (no rename, no emoji → icon swap)`, titles.length === 1 && !/[\u{1F300}-\u{1FAFF}]/u.test(titles[0]) && titles[0] !== "Topplista ikväll", titles);
+          }
+          if (part("AN-02") && k === 2) {
+            const f0 = r.f[0];
+            ok(`AN-02 ${name}: 2nd open (cache hit) shows the real body in the first frame (no skeleton shell, no hold)`, !!f0 && !f0.shell && !f0.hold && f0.n > 0 && f0.vis && f0.bo >= 0.99, { f0 });
+            const dip = r.f.find((x) => x.bo < 0.99 || x.shell);
+            ok(`AN-02 ${name}: 2nd open never shows a blank or skeleton frame`, !dip, dip);
+          }
+          await closeSheet(page);
+        }
+      }
+      if (part("AN-02")) {   // a cold open: data on the network. ONE skeleton geometry, then the content with no blank frame
+        await page.evaluate(() => {
+          const b = document.createElement("button"); b.id = "sa-cold"; b.textContent = "kall"; b.style.cssText = "position:fixed;left:150px;top:420px;z-index:5000;width:90px;height:44px";
+          b.onclick = () => window.PN.openSheet("sweepA kall", (body) => { const ul = document.createElement("ul"); body.appendChild(ul);
+            window.WARM.rpc("my_stats", { sa: Math.random() }, () => new Promise((r) => setTimeout(() => r({ data: [], error: null }), 900))).then(() => {
+              for (let i = 0; i < 4; i++) ul.appendChild(document.createElement("li")).textContent = "rad " + i; }); });
+          document.body.appendChild(b);
+        });
+        for (const k of [1, 2]) {
+          const r = await rec(page, () => tap(page, "#sa-cold"), 1700);
+          const held = r.f.filter((x) => x.hold), cont = held.every((x) => x.cont && x.bo >= 0.99);
+          const blank = r.f.find((x) => x.bo < 0.99 || (!x.hold && !x.vis));
+          const end = r.f[r.f.length - 1];
+          ok(`AN-02 cold open #${k}: skeleton rows (one geometry, opacity 1) while the data is on its way`, held.length > 0 && cont && !r.f.some((x) => x.shell), { held: held.length, f: r.f.slice(0, 3) });
+          ok(`AN-02 cold open #${k}: rows → content with no blank frame (no fade from 0)`, !blank && end && !end.hold && end.vis, { blank, end });
+          await closeSheet(page);
+        }
+      }
+      ok("DR-01 / AN-02 no page errors", errs.length === 0, errs.slice(0, 3));
+      await ctx.close();
+    }
   } catch (e) { fail++; console.log("FAIL exception", e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); }
   await browser.close();
   console.log(`sweepA${WK ? " [wk]" : ""}: ${pass} pass, ${fail} fail`);

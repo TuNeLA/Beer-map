@@ -1,4 +1,4 @@
-// d3smooth (Wave D, SMOOTH-PLAN 1, 4, 5, 7, 9, 10): a sheet slides in first and fills after its first frame, no 650 ms cold hold,
+// d3smooth (Wave D, SMOOTH-PLAN 1, 4, 5, 7, 9, 10): (1 changed by sweepA 14 Dec: the body is built at once, no skeleton shell), no 650 ms cold hold,
 // pull down from the content with snap points (open / half / closed) and a spring, the ticker runs on the compositor, no infinite
 // box-shadow animation, press feedback on every tap, the bold fonts load with the splash, reduced motion, layout shift.
 // Usage: node d3smooth-pw.js <port>   (UI port: mocked Supabase, ds-helpers)
@@ -54,8 +54,10 @@ async function setup(browser, o = {}) {
       await tap(sel); await wait(page, 1300);
       const r = await page.evaluate(() => { const b = document.getElementById("sheet-body"), M = window.__d3;
         return { show: M.show, fill: M.fill, shellLeft: !!b.querySelector(".wm-shell"), kids: b.children.length, hold: b.classList.contains("wm-hold") }; });
-      ok("1 " + sel + ": the sheet shows with skeleton rows (it slides at once)", !!(r.show && r.show.shell), r);
-      ok("1 " + sel + ": the real content comes after the first frame of the slide", !!(r.show && r.fill && r.fill.frame > r.show.frame), r);
+      // sweepA (review13 AN-02, 14 Dec): no skeleton shell before the build (shell → rows → blank → content was the owner's flicker).
+      // A warm (cached) open has its real body in the frame the sheet shows.
+      ok("1 " + sel + ": the sheet shows with its real body at once (no skeleton shell step)", !!(r.show && !r.show.shell), r);
+      ok("1 " + sel + ": no fill after the first frame (the body was there in the frame the sheet showed)", !!(r.show && (!r.fill || r.fill.frame === r.show.frame)), r);
       ok("1 " + sel + ": then the content is in (no skeleton shell left, not hidden)", !r.shellLeft && r.kids > 0 && !r.hold, r);
       await close();
     }

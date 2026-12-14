@@ -1,10 +1,9 @@
 // motion19a (audit motion19 Section 2, fixes 1-4 + 11; owner GO 20 Nov, I-135): sheets.
-//   1 a sheet that opens from closed after a tap shows its frame first (title + skeleton rows), the body is built after that
-//     first frame (Doherty < 400 ms). sheetFail fallback, SHEETNAV.didOpen, warm hold, scroll top still hold.
+//   1 (sweepA 14 Dec, review13 AN-02: replaced) the body is built in the open task: no skeleton shell step. sheetFail fallback, SHEETNAV.didOpen, warm hold, scroll top still hold.
 //   2 the real sheet closes (no clone), open + close are Web Animations that turn around from where they are: a reopen during
 //     the close reverses, a finger that drags the closing sheet brings it back, a drag during the open takes it over.
 //   3 the first 8 list rows come in one after the other (30 ms step). Not on a repeat open, a refresh, in a chat.
-//   4 a tap opened sheet grows from the tap x (transform-origin + scale .97). A map tap: no scale.
+//   4 (sweepA 14 Dec, AN-07: replaced) no scale from the tap x: every open starts off screen, translateY(100%).
 //  11 html.sheet-open pauses the ambient loops (pill glow, alive2) while a sheet is open.
 //   Reduced motion: still (no skeleton step, no slide, no stagger).
 // Usage: node motion19a-pw.js <port>   (UI port: mocked Supabase, d2-helpers)
@@ -71,13 +70,15 @@ const resetRec = (page) => page.evaluate(() => window.__m19.reset());
     const lOpen = await loops();
     await wait(page, 900);
     r = await rec(page);
-    ok("1 tap → the sheet shows at once with skeleton rows (frame first, body next)", !!(r.show && r.show.shell && r.show.kids === 1), r.show);
-    ok("1 the real body comes after the first frame of the slide", !!(r.show && r.fill && r.fill.frame > r.show.frame), { show: r.show && r.show.frame, fill: r.fill });
+    // sweepA (review13 AN-02, 14 Dec): the skeleton shell before the build is gone (shell → rows → blank → content = the owner's
+    // flicker). The real body is built in the open task: it is there in the frame the sheet shows.
+    ok("1 tap → the sheet shows with its real body at once (no skeleton shell step; sweepA AN-02)", !!(r.show && !r.show.shell && r.show.kids > 1), r.show);
+    ok("1 the real body is there in the same frame as the sheet (no fill after the first frame)", !!(r.show && (!r.fill || r.fill.frame === r.show.frame)), { show: r.show && r.show.frame, fill: r.fill });
     const body1 = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return { shell: !!b.querySelector(".wm-shell"), rows: b.querySelectorAll(".ds-row").length, hold: b.classList.contains("wm-hold"), lock: b.style.maxHeight }; });
     ok("1 then the content is in (rows, no skeleton, no hold, no height lock)", !body1.shell && body1.rows >= 3 && !body1.hold && !body1.lock, body1);
-    ok("2 open = Web Animation --m-5 with --e-spring (no CSS slide on #sheet)", r.show && r.show.waapi === 1 && r.show.dur === 300 && /linear\(|cubic-bezier\(0\.2, 1\.2/.test(r.show.ease) && r.show.css === "none", r.show);
-    const ox = r.show && parseFloat(r.show.origin), want = tp[0] - (r.show ? r.show.left : 0);
-    ok("4 tap opened: the sheet grows from the tap x (scale .97, transform-origin x = tap x)", r.show && /scale\(0\.97\)/.test(r.show.from) && Math.abs(ox - want) < 8 && /100%|844|px$/.test(r.show.origin.split(" ")[1] || ""), { from: r.show && r.show.from, origin: r.show && r.show.origin, want });
+    // sweepA (review13 AN-07, 14 Dec): from the screen edge with a decelerate curve (--m-6 / --e-in, no overshoot); no scale from the tap x
+    ok("2 open = Web Animation --m-6 with --e-in, no overshoot (no CSS slide on #sheet)", r.show && r.show.waapi === 1 && r.show.dur === 450 && /cubic-bezier\(0\.05, 0\.7, 0\.1, 1\)/.test(r.show.ease) && r.show.css === "none", r.show);
+    ok("4 (sweepA AN-07) a tap opened sheet starts off screen (translateY(100%)) with no scale and no tap-x origin", r.show && /translateY\(100%\)/.test(r.show.from) && !/scale/.test(r.show.from) && !r.show.origin, { from: r.show && r.show.from, origin: r.show && r.show.origin, tap: tp });
     const idx = ff.rows.split(",").filter(Boolean).map(Number);
     ok("3 stagger: the first list rows get --i 0,1,2… (3 to 8 rows)", idx.length >= 3 && idx.length <= 8 && idx.every((v, i) => v === i), ff);
     ok("11 html.sheet-open while the sheet is open", r.show && r.show.html && await page.evaluate(() => document.documentElement.classList.contains("sheet-open")));
@@ -145,7 +146,9 @@ const resetRec = (page) => page.evaluate(() => window.__m19.reset());
     // ---- 2: a finger takes the sheet during the open slide ----
     await resetRec(page);
     const g0 = await T.center("#btn-more"); await page.touchscreen.tap(g0[0], g0[1]);
-    const grip = await page.evaluate(() => { const r = document.querySelector("#sheet .sheet-grip").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    // sweepA AN-07: the slide starts off screen; a finger takes the grip once it is in sight (still during the slide)
+    const grip = await page.evaluate(() => new Promise((res) => { const t0 = performance.now(); (function f() { const r = document.querySelector("#sheet .sheet-grip").getBoundingClientRect();
+      if (r.y + r.height / 2 < innerHeight - 160 || performance.now() - t0 > 400) res([r.x + r.width / 2, r.y + r.height / 2]); else requestAnimationFrame(f); })(); }));
     await touch("touchStart", grip[0], grip[1]);
     for (let i = 1; i <= 6; i++) { await touch("touchMove", grip[0], grip[1] + i * 20); await wait(page, 16); }
     const dg = await page.evaluate(() => { const s = document.getElementById("sheet"); return { anims: s.getAnimations().filter((a) => !a.animationName).length, y: Math.round(new DOMMatrixReadOnly(getComputedStyle(s).transform).m42), inl: s.style.transform }; });
@@ -178,16 +181,16 @@ const resetRec = (page) => page.evaluate(() => window.__m19.reset());
     await page.evaluate(() => { const k = "olnu.warm.h1", h = JSON.parse(localStorage.getItem(k) || "{}"); h["m19 trasig"] = 200; localStorage.setItem(k, JSON.stringify(h)); });   // a known height: the build comes after the first frame
     await tap("#m19-boom"); await wait(page, 600);
     const bmr = await rec(page);
-    ok("1 a sheet with a known height shows the skeleton first", bmr.show && bmr.show.shell, bmr.show);
+    ok("1 a sheet with a known height is built at once too (no skeleton shell; sweepA AN-02)", bmr.show && !bmr.show.shell, bmr.show);
     const bm = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return { kids: b.children.length, shell: !!b.querySelector(".wm-shell"), text: b.textContent.trim().slice(0, 60) }; });
-    ok("1 a build that throws after the first frame still gets the sheetFail text (never an empty sheet)", bm.kids > 0 && !bm.shell && bm.text.length > 0, bm);
+    ok("1 a build that throws still gets the sheetFail text (never an empty sheet)", bm.kids > 0 && !bm.shell && bm.text.length > 0, bm);
     await close();
     await tap("#btn-groups"); await wait(page, 1300); await close();   // teaches the height
     await resetRec(page); await tap("#btn-groups"); await wait(page, 1300);
     const grr = await rec(page);
     const gr = await page.evaluate(() => { const s = document.getElementById("sheet"); return { tall: s.classList.contains("sn-tall"), tabs: !!document.querySelector("#sheet-body .inv-tabs"), cards: document.querySelectorAll("#sheet-body .gcard").length }; });
     gr.shell = grr.show && grr.show.shell;
-    ok("1 Grupper: built after the first frame, SHEETNAV.didOpen still sees the tabs (sn-tall)", gr.shell && gr.tabs && gr.tall && gr.cards > 0, gr);
+    ok("1 Grupper: built at once, SHEETNAV.didOpen sees the tabs (sn-tall)", !gr.shell && gr.tabs && gr.tall && gr.cards > 0, gr);
     await page.evaluate(() => { const b = document.getElementById("sheet-body"), f = document.createElement("div"); f.style.height = "1600px"; b.appendChild(f); b.scrollTop = 400; });
     await close(); await tap("#btn-groups"); await wait(page, 1300);
     ok("1 a sheet that opens fresh starts at the top (ds22)", await page.evaluate(() => document.getElementById("sheet-body").scrollTop === 0));
