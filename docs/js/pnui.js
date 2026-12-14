@@ -253,7 +253,7 @@
     // Kartstil: BASEMAP.open when it has it; else its own style choice (the settings block, which left Inställningar) in a sub-sheet
     var b2 = W("BASEMAP");
     if (b2 && (typeof b2.open === "function" || typeof b2.settingsSheet === "function")) list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () {
-      try { if (typeof b2.open === "function") { b2.open(); return; } A.openSheet(I18N.L("Kartstil", "Map style"), function (body) { var t = document.createElement("div"), it = h("div", { class: "ds-item" }); b2.settingsSheet(t); [].slice.call(t.children).forEach(function (c) { if (c.tagName !== "H3") it.appendChild(c); }); body.appendChild(h("div", { class: "ds-list pn-list" }, [it])); }); } catch (e) {}
+      try { if (typeof b2.open === "function") { b2.open(); return; } A.openSheet(I18N.L("Kartstil", "Map style"), function (body) { var t = document.createElement("div"), it = h("div", { class: "ds-item" }); b2.settingsSheet(t); [].slice.call(t.children).forEach(function (c) { if (c.tagName !== "H3") it.appendChild(c); }); body.appendChild(h("div", { class: "ds-list pn-list pn-lg-ks" }, [it])); }); } catch (e) {}
     }, "pn-lg-style"));
   }
   function openMore() {
