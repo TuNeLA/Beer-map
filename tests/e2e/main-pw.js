@@ -360,13 +360,14 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
           wide: [...sec.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).length,
           cut: [...sec.querySelectorAll(".mn-vis-set .pn-vis-seg, .mn-vis-set [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
           home: !!document.querySelector('#sheet-body .set-page[data-pg="plats"] .set-home') }; });
-      ok(s && s.first === "vis" && s.radios >= 2 && s.rows.includes("Göm min pin") && s.home && s.nested === 0 && s.wide === 0 && s.cut === 0,
-        "S2 " + w + ": Inställningar → Synlighet & trygghet starts with Vem ser dig? + Göm min pin (SOS when on), Hem in Plats & hem; no card in a card", s);
+      // sweepE T-07 (owner O-8, 14 Dec): Integritet starts with ONE row "Synlighet: Alla ›" (the control lives only in the eye sheet)
+      ok(s && /^Synlighet/.test(s.first || "") && s.radios === 0 && s.rows.join("|") === "Synlighet" && s.home && s.nested === 0 && s.wide === 0 && s.cut === 0,
+        "S2 " + w + ": Inställningar → Integritet starts with ONE Synlighet row (sweepE: no 2nd control), Hem in Plats & hem; no card in a card", s);
       if (w === 390) {
         await page.evaluate(() => document.querySelector('#sheet-body .set-page[data-pg="synl"]').scrollIntoView()); await wait(page, 400); await shot(page, "set-integ-390");
-        await page.evaluate(() => document.querySelector('#sheet-body .mn-vis-set [data-vis="spoke"]').click()); await wait(page, 700);
-        ok(await page.evaluate(() => localStorage.getItem("olnu.ghostMode") === "1" && document.getElementById("pn-ghost").getAttribute("data-vis") === "spoke"), "S2: Spöke in Inställningar = the same spökläge as the rail");
-        await page.evaluate(() => window.PNVIS.setMode("alla"));
+        await page.evaluate(() => document.querySelector('#sheet-body .mn-vis-link').click()); await wait(page, 900);
+        ok(await page.evaluate(() => document.getElementById("sheet-title").textContent === "Synlighet" && !!document.querySelector("#sheet-body #pn-vis")), "S2: the Integritet row opens the eye sheet (the same control as the rail)");
+        await page.evaluate(() => document.getElementById("sheet-close").click()); await wait(page, 700);
       }
       await tab("p");
       await page.evaluate(() => { const f = document.querySelector("#sheet-body .pn-fold-t"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }); await wait(page, 700);
@@ -376,7 +377,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
           vsm: [...b.querySelectorAll(".pn-vsm .ds-row .ds-row-t > span")].map((x) => x.textContent).join("|") }; });
       // d-profile (owner I-114, proposal 06): Profil now has ONE "Vem ser mig" group right under the identity card (Synlighet, Spökläge,
       // Exakt plats, Hemzon: links / switches to the real settings). Still no copy of the old module rows (SOS, Göm min pin, the Hemzon button).
-      ok(!p.ghost && !p.sos && !p.hide && !p.home && !/synlighet/.test(p.sub || "") && p.vsm === "Synlighet|Spökläge|Exakt plats|Hemzon",
+      ok(!p.ghost && !p.sos && !p.hide && !p.home && !/synlighet/.test(p.sub || "") && p.vsm === "Synlighet",   /* sweepE T-07: one row */
         "S2 " + w + ": Profil = the profile + the \"Vem ser mig\" group (no old Spökläge switch, SOS, Göm min pin or Hemzon button)", p);
       if (w === 390) await shot(page, "set-profil-390");
       await ctx.close();
