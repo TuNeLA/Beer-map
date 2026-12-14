@@ -37,7 +37,7 @@
     // medals). A toast replaces the visible one only with an equal or higher rank (the old one then waits); calm
     // toasts also wait while a sheet is open. A newer toast replaces a waiting one of the same or lower rank.
     var rank = opts.err || opts.action ? 3 : opts.urgent || /\b(med|undo|lv-pop|chaos-toast|promo)\b/.test(opts.cls || "") ? 2 : Date.now() - lastTap < 2500 ? 1 : 0;
-    el._olnuT = { opts: opts, rank: rank, at: Date.now() };
+    el._olnuT = { opts: opts, rank: rank };
     // calm2: ONE toast per tap. The first answer to a tap wins; a later non-urgent toast in the 8 s after it (same tap) is
     // dropped, not queued (no 2nd / 3rd toast in a row). A toast nobody tapped for: the same text max once per night.
     // nightfix: opts.upd = a later state of the SAME answer (x8: "Ölen från 21:04 ä skickad" replaces "Skickas när du har täckning"):
@@ -89,7 +89,6 @@
     el.addEventListener("pointerdown", hold); el.addEventListener("pointerup", go); el.addEventListener("pointercancel", go); el.addEventListener("pointerleave", go);
   }
   function toastPump() {
-    if (toastWait && toastWait._olnuT.rank < 3 && Date.now() - toastWait._olnuT.at > 3000) toastWait = null;   // AN-05: a waiting toast older than 3 s is old news
     if (!toastWait || toastsVisible().length || (sheetIsOpen() && !toastWait._olnuT.rank)) return;
     var el = toastWait; toastWait = null;
     toastShow(el, el._olnuT.opts);
