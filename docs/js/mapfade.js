@@ -45,27 +45,36 @@
     if (!ch) return 0;
     try { m.setPaintProperty(id, "icon-opacity", q.concat(s)); stats.layers[id] = [lo, hi]; return 1; } catch (e) { return 0; }
   }
+  // The layers we look at: a fixed list + glmap.js's own list. NO getStyle(): it copies the whole real Mapbox style
+  // (hundreds of layers); on CI one copy right after a tap split a double tap (mapfix I-108). getLayer / getPaintProperty
+  // read one layer each: cheap.
+  var IDS = ["olnu-place", "olnu-zl-lblq", "olnu-zl-lbl", "olnu-zl-lblc", "olnu-zc-lbl", "olnu-zk-lbl", "pn-sb-pin"];
+  function ids() {
+    var out = IDS.slice(); try { if (W.GLBARS && W.GLBARS._layers) W.GLBARS._layers().forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); }); } catch (e) {}
+    ["dote", "dot", "dotb1", "dotb2", "lbl", "full", "crowd", "cdote", "cdot", "cdotb1", "cdotb2", "cl"].forEach(function (k) { if (out.indexOf("olnu-bar-" + k) < 0) out.push("olnu-bar-" + k); });
+    return out;
+  }
   function apply(m) {
-    m = m || gm(); if (!m || !m.getStyle) return 0;
-    var st; try { st = m.getStyle(); } catch (e) { return 0; }
+    m = m || gm(); if (!m || !m.getLayer || !m.style) return 0;
     var n = 0; stats.runs++;
-    ((st && st.layers) || []).forEach(function (l) {
-      if (l.type !== "symbol" || !ID_RE.test(l.id)) return;
-      if (m.__x8dim && m.__x8dim[l.id]) return;   // x8.js saved view (A4b) dims this layer with a plain number: leave it
+    ids().forEach(function (id) {
+      var l; try { l = m.getLayer(id); } catch (e) { l = null; }
+      if (!l || l.type !== "symbol" || !ID_RE.test(id)) return;
+      if (m.__x8dim && m.__x8dim[id]) return;   // x8.js saved view (A4b) dims this layer with a plain number: leave it
       var lo = l.minzoom || 0, hi = l.maxzoom == null ? 24 : l.maxzoom; if (lo <= 0 && hi >= 24) return;
-      var p = l.paint && l.paint["icon-opacity"];
-      if (p != null && !ours(p) && hasZoom(p)) { n += edges(m, l.id, p, lo, hi); return; }   // its own zoom ramp (zones.js län names): add the missing edge
+      var p; try { p = m.getPaintProperty(id, "icon-opacity"); } catch (e) { return; }
+      if (p != null && !ours(p) && hasZoom(p)) { n += edges(m, id, p, lo, hi); return; }   // its own zoom ramp (zones.js län names): add the missing edge
       var base = baseOf(p); if (base === 0) return;       // an invisible layer (glmap.js blockers)
+      bases[id] = typeof base === "number" ? base : 1;
       var want = ramp(lo, hi, base);
       if (JSON.stringify(want) === JSON.stringify(p)) return;
-      bases[l.id] = typeof base === "number" ? base : 1;
-      try { m.setPaintProperty(l.id, "icon-opacity", want); n++; stats.layers[l.id] = [lo, hi]; } catch (e) {}
+      try { m.setPaintProperty(id, "icon-opacity", want); n++; stats.layers[id] = [lo, hi]; } catch (e) {}
     });
     stats.ramped += n;
     return n;
   }
-  // getStyle() copies the WHOLE style (the real Mapbox style is big) and "styledata" can come often (paint changes of
-  // other modules): so at most one pass per GAP ms, never while the map moves (no work in a gesture), after it idles.
+  // "styledata" can come often (paint changes of other modules): at most one pass per GAP ms, never while the map
+  // moves (no work in a gesture), in idle time where the browser has it.
   var hooked = null, tmr = 0, last = 0, GAP = 1200;
   function soon() {
     if (tmr) return;
@@ -73,7 +82,8 @@
       tmr = 0; var m = hooked; if (!m) return;
       if (m.isMoving && m.isMoving()) { m.once("idle", soon); return; }
       var wait = last + GAP - Date.now(); if (wait > 0) { tmr = setTimeout(function () { tmr = 0; soon(); }, wait); return; }
-      last = Date.now(); apply(m);
+      last = Date.now();
+      if (W.requestIdleCallback) W.requestIdleCallback(function () { apply(m); }, { timeout: 1000 }); else apply(m);
     }, 60);
   }
   function hook() {
