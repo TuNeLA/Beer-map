@@ -196,7 +196,8 @@ async function p19(browser) {
   ok("[bug] P-19 Kompisvakt never says 'på 10' for a friend on 11 (says 10+)", has && lines.length >= 10 && !lines.some((t) => /p[åa] 10(?![+\d])/.test(t)) && lines.some((t) => /10\+/.test(t)), lines);
   await page.evaluate(() => window.AFTER.hudClick("afmed")); await wait(page, 500);
   const f = await page.evaluate(() => {
-    const filled = (e) => { const c = getComputedStyle(e).backgroundColor; const m = c.match(/[\d.]+/g) || []; return m.length >= 3 && (m.length < 4 || +m[3] > 0.5) && (+m[0] + +m[1] + +m[2]) > 200; };
+    const filled = (e) => { if (/gradient/.test(getComputedStyle(e).backgroundImage)) return true;   // relgreen: sweepC DR-15 made 'Jag kollar' btn-amber = a gradient (background-color is transparent)
+      const c = getComputedStyle(e).backgroundColor; const m = c.match(/[\d.]+/g) || []; return m.length >= 3 && (m.length < 4 || +m[3] > 0.5) && (+m[0] + +m[1] + +m[2]) > 200; };
     const all = [...document.querySelectorAll("#sheet-body button, #sheet-body a")].filter((e) => e.getBoundingClientRect().height > 0);
     return { filled: all.filter(filled).map((e) => e.textContent.trim()), taxi: all.filter((e) => e.closest(".taxi-row")).map((e) => Math.round(e.getBoundingClientRect().height)) };
   });
