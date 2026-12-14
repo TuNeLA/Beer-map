@@ -10,7 +10,8 @@ security definer
 set search_path = ''
 as $$
 begin
-  if coalesce(auth.role(), '') <> 'service_role' and current_user not in ('service_role', 'postgres') then
+  -- current_user is always the owner inside security definer, so check the JWT role and the login role (helper review 15 Dec).
+  if coalesce(auth.role(), '') <> 'service_role' and session_user not in ('postgres', 'supabase_admin') then
     raise exception 'lastbus_key: service role only' using errcode = '42501';
   end if;
   return (select decrypted_secret from vault.decrypted_secrets where name = 'trafiklab_key' limit 1);
