@@ -626,11 +626,11 @@
 ],
   "after.MED_ASK": [
   "🚑 {name} har nått kebabläget. Vem tar vatten och ett stadigt grepp?",
-  "🚑 {name} är på 10. Nån som kollar läget?",
-  "💚 {name} är på 10. Ingen lämnas kvar – vem är wingman?",
+  "🚑 {name} är på 10+. Nån som kollar läget?",
+  "💚 {name} är på 10+. Ingen lämnas kvar – vem är wingman?",
   "🗺️ Truppen kallar: {name} behöver en kartläsare hem. Vem tar uppdraget?",
-  "🫂 {name} är på 10. Vem går dit med ett glas vatten?",
-  "📻 Radion: {name} är på 10. Truppen, kolla läget."
+  "🫂 {name} är på 10+. Vem går dit med ett glas vatten?",
+  "📻 Radion: {name} är på 10+. Truppen, kolla läget."
 ],
   "after.c_a_din": "💚 {c} är din wingman ikväll. Truppen håller ihop. 🫡",
   "after.bra_du_kollar": "💚 Bra. Du kollar på {friend_name}. Ta med ett glas vatten.",
@@ -2252,7 +2252,7 @@
 ],
   "evsheet.noGroup": "Du är inte med i nån grupp än.",
   "evsheet.whoNone": [
-  "Ingen i gänget har sagt Går än – bli först!",
+  "Ingen i gänget har sagt Jag går än – bli först!",
   "Inte en kotte från gänget än. Visa vägen!"
 ],
   "evsheet.mapOn": [
@@ -4077,7 +4077,7 @@
   "🥤 Okänt sidospår. Ölguden kliar sig i skägget."
 ],
   "side.wait": "Lugn, soldat. Nästa sidospår om {m}.",
-  "rally.ph": "Behöver män till skyttegraven!",
+  "rally.ph": "Alla till skyttegraven!",
   "rally.sent": "🪖 Inkallelsen är skickad! Nu får vi se vilka som är riktiga soldater.",
   "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min.",
   "rally.yes": "✅ Du är på väg! Spring, soldat.",

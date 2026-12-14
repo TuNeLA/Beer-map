@@ -1,5 +1,5 @@
 /* PintsNow — ✨ ALIVE2 effects (docs/js/alive2.js; lane alive2, owner 13 Nov 2026 I-77 "the app must feel alive").
-   transform + opacity only. Endless loops are OK (owner rule 13 Nov 16:50: no 3-cycle stop). Paused while the map moves and
+   transform + opacity only. Loops: 3 cycles, then still (T-23 loop budget in js/alive2.js, owner O-2 13 Dec; ended the 13 Nov "no 3-cycle stop" rule). Paused while the map moves and
    while the tab is hidden. prefers-reduced-motion = still (no animation at all). Every node has pointer-events: none. */
 .leaflet-alive2-pane,.leaflet-alive2-pane *,.a2-holring,#a2-skal,#a2-dusk{pointer-events:none!important}
 

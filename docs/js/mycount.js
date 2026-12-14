@@ -4,7 +4,7 @@
       (NIGHTLOG.open). app-hud.js updateCounts() calls MYCOUNT.set(n) (n = all drinks tonight, the same number as Ikväll).
    D  the count burst: my ÖL! is accepted → the new number slams in at the middle of the map (ring + foam/bubble burst,
       the old number rolls away), then flies into #pn-mine and the button bumps. Not for outbox beers, not when a 5/10/15
-      takeover plays. 8+ = calm (number only, no burst). Reduced motion = a short fade, no fly.
+      care card plays. T-01 (13 Dec): ALWAYS calm (number only, no edge, no bits). Reduced motion = a short fade, no fly.
       d-beer (I-114, owner 15 Nov): the burst IS the answer to the tap in the web build (no toast any more; app-beer.js
       says the count to screen readers, the burst itself is aria-hidden). So: a soft dark backdrop behind the number and
       the label (reads over any map), about 1.6 s in all (motion audit 6: was 2.2 s), and a beer that got no burst at
@@ -29,9 +29,14 @@
     more.parentNode.insertBefore(b, more.nextSibling);
     return b;
   }
+  // T-14 (review 13 Dec, UX-06): the count changes IN PLACE. A 0 that lasts less than 1.2 s (the counts are being read again
+  // after a tap) never hides the button: it only hides when 0 holds (Ångra of the 1st drink, a new night).
+  var hideT = 0, HIDE_MS = 1200;
   function paint(n) {
     var b = btn(); if (!b) return;
+    if (n) { clearTimeout(hideT); hideT = 0; }
     if (n === shown) return;
+    if (!n && shown > 0 && !b.hidden) { if (!hideT) hideT = setTimeout(function () { hideT = 0; if (!want && !hold) { shown = -1; paint(0); } }, HIDE_MS); return; }
     shown = n;
     b.hidden = !n;
     var t = n > 99 ? "99+" : String(n);
@@ -49,28 +54,21 @@
   // uifix4 D2 (motion audit 6: the burst took about 2.2 s, later 1.6 s): the number is in after 300 ms (--m-5), it stays,
   // it flies to the rail button in 300 ms (--m-5), the button bumps 300 ms. The number is in the rail after about 1.0 s,
   // all is over after about 1.3 s. These match mycount.css (--m-4 / --m-5 / --m-6).
-  var HOLD = 640, HOLD_CALM = 540, FLY = 300, OUT = 200;
+  var HOLD_CALM = 540, FLY = 300, OUT = 200;
   function crossed(prev, n) { return [5, 10, 15].some(function (k) { return prev < k && n >= k; }); }
   function burst(n, prev) {
-    var calm = reduced() || n >= 8;
-    // lane seasons (I-117): the season tap effect (js/seasontap.js) takes the place of the 22 bits; calm = one still season mark
-    var TF = W.PNTapFx, useFx = !!(TF && TF.on && TF.on()), fx = null;
+    // T-01 (review 13 Dec, owner O-1): ONE calm answer for every drink: the number rolls in (old -> new) with "ikväll" and goes
+    // to the rail button. No colour edge, no bits, no moving season effect (js/seasontap.js gives only its still mark), the same at 1
+    // and at 12 (was: a bigger show up to 7, calm only from 8).
     var host = D.createElement("div");
-    host.className = "pm-burst" + (calm ? " pm-calm" : "") + (reduced() ? " pm-rm" : "");
+    host.className = "pm-burst pm-calm" + (reduced() ? " pm-rm" : "");
     host.setAttribute("aria-hidden", "true");
-    var h = (calm ? "" : '<div class="pm-edge"></div>') + '<div class="pm-back"></div><div class="pm-ring"></div><div class="pm-num">' +
+    var h = '<div class="pm-back"></div><div class="pm-ring"></div><div class="pm-num">' +
       (prev > 0 ? '<span class="pm-old">' + prev + "</span>" : "") + '<span class="pm-new">' + n + "</span></div>" +
       '<div class="pm-sub">' + (sv() ? "ikväll" : "tonight") + "</div>";
-    if (!calm && !useFx) {
-      for (var i = 0; i < 22; i++) {
-        var a = (i / 22) * 360 + (Math.random() * 14 - 7), d = 120 + Math.random() * 110;
-        h += '<i class="pm-p" style="--a:' + a.toFixed(0) + "deg;--d:" + d.toFixed(0) + "px;--s:" + (0.8 + Math.random() * 0.8).toFixed(2) +
-          ";--t:" + (i % 3) * 40 + 'ms" data-k="' + (i % 6) + '"></i>';   // the bits (mug, bubbles, sparkles) are CSS
-      }
-    }
     host.innerHTML = h;
     D.body.appendChild(host);
-    if (useFx) try { fx = TF.play(host, calm); } catch (e) {}
+    try { if (W.PNTapFx && W.PNTapFx.play) W.PNTapFx.play(host, true); } catch (e) {}   // calm = one tiny STILL season mark by "ikväll" (no motion)
     hold = true;
     var done = false;
     function land() {
@@ -78,7 +76,6 @@
       hold = false; paint(want);
       var b = $("pn-mine");
       if (b && !reduced()) { b.classList.remove("pm-bump"); void b.offsetWidth; b.classList.add("pm-bump"); setTimeout(function () { b.classList.remove("pm-bump"); }, FLY + 20); }
-      if (fx) try { fx.out(); } catch (e) {}   // the season effect plays to its end outside the number
       if (host.parentNode) host.parentNode.removeChild(host);
     }
     setTimeout(function () {
@@ -90,7 +87,7 @@
       host.style.setProperty("--fy", (r.top + r.height / 2 - (q.top + q.height / 2)).toFixed(0) + "px");
       host.classList.add("pm-fly");
       setTimeout(land, FLY + 20);
-    }, calm ? HOLD_CALM : HOLD);
+    }, HOLD_CALM);
     setTimeout(land, 3000);   // never stuck
     return host;
   }

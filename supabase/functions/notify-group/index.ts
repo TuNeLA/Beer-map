@@ -1304,6 +1304,30 @@ export function withReplay(p: Record<string, unknown>, groupId: string): Record<
 // krog_crown (PLAN §4.7) stays OFF in v1: tag olnu-crown-* maps to kind "bar" (paced, prio 30) if it is ever sent.
 // ---- ntf v2 — pure block end ----
 
+// ---- nights2 (0541, logs2 item 4: digest 5 % opens, "ute" 9 %, 117 capped notices never seen) — pure ----
+// 1. Max UTE_NIGHT_MAX "ute" BROADCAST pushes per recipient per night (friend out / first drinks, check-in, Skåltimmen v2).
+//    Direct pushes stay out of this cap: "X kommer" (come/coming), a knuff, an ETA to a rally (they answer the user).
+//    A user who picked "Obegränsat" (cap 99) keeps all of them. More "ute" news that night goes to the in-app list (feed).
+// 2. The digest ("3 nya från vänner") max once per DIGEST_DAYS per recipient. Lines that do not go out as a digest go to
+//    the in-app list (why "week"), so nothing is lost.
+// Both use 0541 RPCs (push_kind_take, push_digest_take). An error (0541 not applied) = the old rule (nothing held back).
+export const UTE_NIGHT_MAX = 1;
+export const DIGEST_DAYS = 7;
+/** True for an "ute" push that counts against the 1-per-night cap (a broadcast, not a direct answer to me). */
+export function uteCapped(tag: string): boolean {
+  const t = String(tag || "");
+  if (pushCat(t) !== "ute") return false;
+  return !/^olnu-(come|coming|knuff|eta)-/.test(t);
+}
+/** Feed rows (ntf_feed_add) for held digest lines ("HH:MM|text") that did not go out as a push. */
+export function digestFeedRows(uid: string, lines: string[] | null | undefined, grp: string | null | undefined): Record<string, unknown>[] {
+  const g = cleanBarName(grp || "");
+  return (lines ?? []).map((l) => { const i = String(l).indexOf("|"); return i > 0 ? { t: l.slice(0, i), x: l.slice(i + 1) } : { t: "", x: String(l) }; })
+    .filter((o) => o.x.trim())
+    .map((o) => ({ u: uid, k: "digest", v: "", t: o.x.slice(0, 80), b: [o.t ? `kl ${o.t}` : "", g].filter(Boolean).join(" · ").slice(0, 160),
+      url: "/", why: "week" }));
+}
+
 // ---- pure:end ----
 
 const corsHeaders: Record<string, string> = {
@@ -1601,6 +1625,13 @@ async function paceFlush(admin: Admin): Promise<number> {
     const quiet = new Set(((pr ?? []) as (PushPref & { user_id: string })[])
       .filter((p) => inQuiet(hour, p.quiet_from, p.quiet_to)).map((p) => p.user_id));
     const by = new Map(rows.filter((r) => !quiet.has(String(r.uid)) && (r.held_lines ?? []).length).map((r) => [String(r.uid), r]));
+    // nights2 (0541): a digest max once per DIGEST_DAYS; the others get their lines in the in-app list
+    const ok = await digestAllowed(admin, [...by.keys()]);
+    const toList = [...by.keys()].filter((u) => !ok.has(u));
+    if (toList.length) {
+      await v2Feed(admin, toList.flatMap((u) => digestFeedRows(u, by.get(u)!.held_lines, by.get(u)!.held_grp)));
+      for (const u of toList) by.delete(u);
+    }
     if (by.size === 0) return 0;
     const jobs = (await subsOf(admin, [...by.keys()])).map((s) => {
       const r = by.get(s.user_id)!;
@@ -1665,6 +1696,48 @@ async function v2Feed(admin: Admin, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
   try { await admin.rpc("ntf_feed_add", { p_rows: rows.slice(0, 2000) }); } catch (e) { console.warn("ntf_feed_add", String(e)); }
 }
+// ---- nights2 (0541) runtime: see the pure block "nights2" for the rules ----
+/** Users (of uids) that may get a digest now (push_digest_take claims the week). Error / no 0541 = all may (old rule). */
+async function digestAllowed(admin: Admin, uids: string[]): Promise<Set<string>> {
+  if (!uids.length) return new Set();
+  try {
+    const { data, error } = await admin.rpc("push_digest_take", { p_uids: uids.slice(0, 2000), p_days: DIGEST_DAYS });
+    if (error) throw error;
+    return new Set(((data ?? []) as { uid: string; ok: boolean }[]).filter((r) => r.ok).map((r) => String(r.uid)));
+  } catch (e) {
+    console.warn("push_digest_take", e instanceof Error ? e.message : String(e));
+    return new Set(uids);
+  }
+}
+type GateT = { sub: Sub; p: Record<string, unknown> | null; cat: string };
+/** Max UTE_NIGHT_MAX "ute" broadcasts per recipient per night (push_kind_take). Over it: verdict "ute1" + a feed row.
+ *  Only pushes that would go out or ask the pace counter count; "Obegränsat" (cap 99) is never held back. */
+async function uteNightGate(admin: Admin, kept: GateT[], verdict: string[], prefs: Map<string, PushPref>,
+  toFeed: (u: string, p: Record<string, unknown>, why: string) => void) {
+  const idx = kept.map((t, i) => i).filter((i) => {
+    const t = kept[i];
+    return !!t.p && (verdict[i] === "send" || verdict[i] === "cap") && uteCapped(String(t.p.tag ?? "")) && capOf(prefs.get(t.sub.user_id)) < 99;
+  });
+  if (!idx.length) return;
+  const users = [...new Set(idx.map((i) => kept[i].sub.user_id))];
+  let allowed: Set<string>;
+  try {
+    const { data, error } = await admin.rpc("push_kind_take", { p_uids: users.slice(0, 2000), p_kind: "ute", p_max: UTE_NIGHT_MAX });
+    if (error) throw error;
+    allowed = new Set(((data ?? []) as { uid: string; ok: boolean }[]).filter((r) => r.ok).map((r) => String(r.uid)));
+  } catch (e) {
+    console.warn("push_kind_take", e instanceof Error ? e.message : String(e));
+    return;   // database without 0541: the old rule
+  }
+  // an allowed user keeps ONE ute tag of this call (all devices); the other tags go to the list
+  const keepTag = new Map<string, string>();
+  for (const i of idx) {
+    const t = kept[i], u = t.sub.user_id, tag = String(t.p!.tag ?? "");
+    if (allowed.has(u) && (!keepTag.has(u) || keepTag.get(u) === tag)) { keepTag.set(u, tag); continue; }
+    verdict[i] = "ute1";
+    toFeed(u, t.p!, "ute1");
+  }
+}
 /** gate28 + v2: variant per recipient, auto-mute, priorities (push_pace_take2), feed rows for what was not sent. */
 async function gateV2(admin: Admin, jobs: Job[]): Promise<{ jobs: Job[]; held: number }> {
   const now = Date.now();
@@ -1712,7 +1785,8 @@ async function gateV2(admin: Admin, jobs: Job[]): Promise<{ jobs: Job[]; held: n
       if (error) throw error;
       for (const r of (data ?? []) as (PushPref & { user_id: string })[]) prefs.set(r.user_id, r);
     }
-    const verdict = kept.map((t) => pushGate(t.cat, prefs.get(t.sub.user_id), hour));
+    const verdict: string[] = kept.map((t) => pushGate(t.cat, prefs.get(t.sub.user_id), hour));
+    await uteNightGate(admin, kept, verdict, prefs, toFeed);   // nights2 (0541): max 1 "ute" broadcast per night
     const out: Job[] = [];
     const cand = new Map<string, { subs: Map<number, Sub>; ps: Record<string, unknown>[] }>();
     kept.forEach((t, i) => {
@@ -1739,15 +1813,24 @@ async function gateV2(admin: Admin, jobs: Job[]): Promise<{ jobs: Job[]; held: n
       });
       if (error) throw error;
       const rows = new Map<string, PaceRow>(((data ?? []) as PaceRow[]).map((r) => [String(r.uid), r]));
+      // nights2 (0541): a digest max once per DIGEST_DAYS; the users who would get one ask push_digest_take first
+      const wantDg = users.filter((u) => { const r = rows.get(u); if (!r || (r.verdict !== "send" && r.verdict !== "digest")) return false;
+        return (r.verdict === "digest" ? (r.held_lines ?? []).length : 0) + cand.get(u)!.ps.length > 1; });
+      const dgOk = await digestAllowed(admin, wantDg);
       for (const u of users) {
         const c = cand.get(u)!, r = rows.get(u);
         if (r && r.verdict === "cap") { for (const p of c.ps) if (Number(p.prio) >= 25) toFeed(u, p, "cap"); continue; }
         if (!r || (r.verdict !== "send" && r.verdict !== "digest")) continue;   // hold: saved for the digest
         const mine = c.ps.map((p) => digestLine(p, now));
         const held = r.verdict === "digest" ? (r.held_lines ?? []) : [];
-        const p = held.length + mine.length > 1
-          ? applyVariant(digestPayload([...held, ...mine], r.held_grp || String(c.ps[0].grp ?? "")), null, Math.random, now)
-          : c.ps[0];
+        let p = c.ps[0];
+        if (held.length + mine.length > 1) {
+          if (dgOk.has(u)) p = applyVariant(digestPayload([...held, ...mine], r.held_grp || String(c.ps[0].grp ?? "")), null, Math.random, now);
+          else {   // no digest this week: the best one goes out alone, the rest waits in the in-app list
+            feed.push(...digestFeedRows(u, held, r.held_grp));
+            for (const q of c.ps.slice(1)) toFeed(u, q, "week");
+          }
+        }
         for (const s of c.subs.values()) out.push({ sub: s, payload: JSON.stringify(p) });
       }
     }

@@ -1,5 +1,5 @@
 /* Öl Nu — Inkallelse (rally / call-out), CONTRACT "v9 INKALLELSE".
-   A member calls the group ("🪖 Behöver män till skyttegraven!"). Others answer yes / maybe / no.
+   A member calls the group ("🪖 Alla till skyttegraven!"). Others answer yes / maybe / no.
    Banner under the HUD from my_rallies() (polled with the normal poll). Missing RPCs → feature off, UI hidden.
    v22 (owner, 2026-10-18): call-outs of ONE group that point to the same place (same bar id, or ≤ 60 m, or the same
    place text when neither has a position) are drawn as ONE "stack": one row / card / flag / banner with every sender,
@@ -80,6 +80,8 @@
       return r;
     });
   }
+  // T-06: an exact spot needs a known accuracy <= 100 m (same rule as fastpos.js / app-map.js exactAcc).
+  function roughOk(p) { var a = p && p.coords ? p.coords.accuracy : null; return a != null && isFinite(+a) && +a >= 0 && +a <= 100; }
   function code(err) {
     var m = String((err && (err.message || err.details || err.hint)) || "");
     var list = ["not_member", "invalid_msg", "slow_down", "invalid_answer", "rally_not_found"];
@@ -565,7 +567,7 @@
     var el = A.el, mine = A.myBeer(), bar = null;
     if (mine && mine.precise) { var b = window.BARS.nearest(mine.lat, mine.lng); if (b && b.name) bar = b.name; }
     A.openSheet(t("rallyTitle"), function (body) {
-      var gid = sel.id, place = bar || null, useLoc = false, sending = false;
+      var gid = sel.id, place = bar || null, useLoc = false, sending = false, rough = false;
       if (groups.length > 1) {
         body.appendChild(el("label", { class: "fld", text: t("rallyGroup") }));
         var gr = el("div", { class: "chips" });
@@ -610,19 +612,21 @@
       body.appendChild(pr);
       body.appendChild(other);
       loc.addEventListener("change", function () { useLoc = loc.checked; });
-      // QA #10: position known → send it by default (the user can still untick it).
-      if ((A.lastLoc && A.lastLoc()) || mine) { loc.checked = true; useLoc = true; }
+      // review13 T-06 (UX-13): my EXACT spot goes to the group only by an act of mine (tick the box, or pick "Hemma hos
+      // mig"). Before (QA #10) the box was ticked by default whenever a position was known.
       body.appendChild(el("label", { class: "age-row rl-loc", for: "rally-loc" }, [loc, el("span", { text: t("rallyUseLoc") })]));
       var go = A.btn(t("rallySend"), "btn-amber btn-block", function () {
         if (sending) return;
         var text = String(inp.value || "").trim(), pl = !other.hidden ? String(other.value || "").trim() : place;
         if (text.length > 100 || (pl && pl.length > 60)) { A.toast(t("rallyInvalid"), { err: true }); return; }
-        sending = true; go.disabled = true;
+        sending = true; go.disabled = true; rough = false;
         // left T-05b: Regler first, THEN the position and the post ("Int' nu" = nothing sent, the text stays)
         var TXF = {};
         var posP = Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) {
           if (!okT) return TXF;
           return useLoc && !(spot && isFinite(spot.lat)) ? A.getPosition({ enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }).then(function (p) {
+            // T-06: a rough fix (> 100 m, or no accuracy) is never sent as an exact spot (fastpos.js rule: it can leak a home).
+            if (!roughOk(p)) { rough = true; return null; }
             return { lat: Math.round(p.coords.latitude * 1e5) / 1e5, lng: Math.round(p.coords.longitude * 1e5) / 1e5 };
           }, function (err) { A.locError(err); return null; }) : null;
         });
@@ -640,7 +644,7 @@
             }
             var d = A.parseData(res.data);
             if (d.id != null) A.invoke("notify-group", { event: "rally", rally_id: +d.id });
-            A.toast(t("rallySent"), { ms: 5000 });
+            A.toast(rough ? t("rallySentRough") : t("rallySent"), { ms: 5000 });
             window.FX.unlock(); window.FX.sound.hot(); window.FX.vibrate([40, 60, 40]);
             A.closeSheet();
             load();

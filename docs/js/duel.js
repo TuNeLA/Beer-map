@@ -13,7 +13,7 @@
   var U = window.U, I = window.I18N;
   var A = null;
   var state = "unknown";           // duel_poll: unknown | on | missing
-  var data = null, loadedAt = 0, busy = false, POLL_MS = 25000;   // w1-tests: < the 30 s map poll, so duel_poll rides in the poll bundle (30000 made it run alone 3.6 s later)
+  var data = null, loadedAt = 0, busy = false, POLL_MS = 25000, IDLE_MS = 180000;   // w1-tests: < the 30 s map poll, so duel_poll rides in the poll bundle (30000 made it run alone 3.6 s later)
   var view = null;                 // open duel sheet: { g, box, timer }
   var linkToken = null;            // ?duel=TOKEN waiting for sign-in
   var SEEN_KEY = "olnu.duelSeen", LINE_KEY = "olnu.duelLine";
@@ -224,7 +224,10 @@
   function live(d) { return d.status === "active" || d.status === "pending"; }
   function load(force) {
     if (!A || !A.LIVE || !A.authed || !A.authed() || state === "missing" || busy) return Promise.resolve();
-    if (!force && Date.now() - loadedAt < POLL_MS) return Promise.resolve();
+    // telem3 (logs2 item 6): no duel (none pending, none running) and no duel sheet open = ask every 3 min, not every 25 s.
+    // A new challenge also comes as a push and in my_inbox; the duel sheet and a forced load ask at once.
+    var gap = view || duels().some(live) ? POLL_MS : IDLE_MS;
+    if (!force && Date.now() - loadedAt < gap) return Promise.resolve();
     busy = true;
     return call("duel_poll").then(function (r) {
       busy = false; loadedAt = Date.now();

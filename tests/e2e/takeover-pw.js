@@ -4,7 +4,8 @@
 //     (d-beer, I-114: "Ångra" is the ÖL! button itself for 10 s, no floating ↩ button over Annat any more)
 //   2 fit: every name, line and gag of the 5 / 10 / 15 pools fits at 360 / 390 / 430 px (title max 2 lines, no cut word)
 //   3 tap guard: a close tap in the first 400 ms does nothing (motion19b: was 600)
-//   4 entrance (motion19b; D1: dim = --m-2): 100 ms dim first, then card 100 / emoji 160 / title 220 / line / buttons / hint 320-440 ms, transform + opacity only; reduced motion = 150 ms fade
+//   4 entrance (motion19b; D1: dim = --m-2): 100 ms dim first, then card 100 / title 220 / line / buttons / hint 320-440 ms, transform + opacity only; reduced motion = 150 ms fade
+//   sweepC T-01 (13 Dec 2026, owner O-1): the card is the calm care card (no fire / police effect, no emoji, no gag, no siren)
 //   5 store builds (OLNU_STORE): no foam, no squash, no card, no level pop, no edge glow; the plain toast and the count stay
 // Mocked Supabase. Usage: node takeover-pw.js <port>     (TK_SHOTS=<dir> also saves takeover-5/10/15.png at 390x844)
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
@@ -143,10 +144,10 @@ const fitAll = async () => {
     ok("15: Ångra is still there 5 s after the card closed by itself", !s.tk && s.undo, s);
     await ctx.close();
 
-    // ---------- 5 (fire, no card frame): one text + screenshot ----------
+    // ---------- 5 (sweepC T-01: the same calm care card as at 10 / 15): one text + screenshot ----------
     ({ ctx, page, errs } = await open(browser, { n: 5 }));
     await tapBeer(page, 4);
-    ok("5: the fire screen shows after the tap", await untilCard(page));
+    ok("5: the care card shows after the tap (sweepC T-01: calm card, was the fire screen)", await untilCard(page));
     await wait(page, 900);
     s = await page.evaluate(state);
     ok("5: one text, no toast, no other pop-up, no Ångra over it", s.tk && s.toasts.length === 0 && s.more.length === 0 && !s.undo, s);
@@ -160,7 +161,7 @@ const fitAll = async () => {
       window.FX.takeover(2, { title: lv.names[0], sub: lv.lines[0], icon: lv.emoji, gag: "x", hint: "Tryck för att stänga", noAmbient: true, variant: "lightbar", extraHTML: '<div class="taxi-row"><a class="to-taxi">Taxi</a></div>' });
       const tk = document.querySelector(".takeover"), out = {}, props = {};
       [".to-core", ".to-icon", ".to-title", ".to-sub", ".to-gag", ".to-extra", ".to-hint"].forEach((sel) => {
-        const e = tk.querySelector(sel), a = e.getAnimations()[0]; if (!a) { out[sel] = null; return; }
+        const e = tk.querySelector(sel); if (!e) return; const a = e.getAnimations()[0]; if (!a) { out[sel] = null; return; }
         const tm = a.effect.getTiming(), kf = a.effect.getKeyframes();
         kf.forEach((k) => Object.keys(k).forEach((p) => { if (!/^(offset|computedOffset|easing|composite)$/.test(p)) props[p] = 1; }));
         out[sel] = { name: a.animationName, delay: tm.delay, dur: tm.duration, from: kf[0] && kf[0].transform, o: kf[0] && kf[0].opacity };
@@ -170,10 +171,11 @@ const fitAll = async () => {
     });
     const d = (k) => (mo.out[k] ? Math.round(mo.out[k].delay) : -1), du = (k) => (mo.out[k] ? mo.out[k].dur : -1);
     // D1 (motiontok, 24 Nov): the dim is the token --m-2 (100 ms, was a raw 80 ms); every step after it moves 20 ms later
-    ok("4 stagger: dim 100 ms first, card 100, emoji 160, title 220, line 320, buttons 380, hint 440", d(".to-core") === 100 && d(".to-icon") === 160 && d(".to-title") === 220 && d(".to-sub") === 320 && d(".to-extra") === 380 && d(".to-hint") === 440, mo.out);
-    ok("4 times: card / emoji / title 300 ms, line / buttons / hint 200 ms, backdrop dim 100 ms (D1 token --m-2)", du(".to-core") === 300 && du(".to-icon") === 300 && du(".to-title") === 300 && du(".to-sub") === 200 && du(".to-extra") === 200 && du(".to-hint") === 200 && mo.root === 100, mo);
+    // sweepC T-01 (13 Dec, O-1): the calm care card has no emoji and no gag line; the title rises like the line (no zoom)
+    ok("4 stagger: dim 100 ms first, card 100, title 220, line 320, buttons 380, hint 440; no emoji, no gag", d(".to-core") === 100 && d(".to-title") === 220 && d(".to-sub") === 320 && d(".to-extra") === 380 && d(".to-hint") === 440 && mo.out[".to-icon"] === undefined && mo.out[".to-gag"] === undefined, mo.out);
+    ok("4 times: card / title 300 ms, line / buttons / hint 200 ms, backdrop dim 100 ms (D1 token --m-2)", du(".to-core") === 300 && du(".to-title") === 300 && du(".to-sub") === 200 && du(".to-extra") === 200 && du(".to-hint") === 200 && mo.root === 100, mo);
     ok("4 only transform + opacity move", mo.props.length > 0 && mo.props.every((p) => p === "transform" || p === "opacity"), mo.props);
-    ok("4 no 2.4x title slam, no spinning emoji", !!mo.out[".to-title"] && /scale\(1\.25\)/.test(mo.out[".to-title"].from) && !!mo.out[".to-icon"] && /scale\(0?\.6\)/.test(mo.out[".to-icon"].from) && !/rotate/.test(mo.out[".to-icon"].from), mo.out);
+    ok("4 calm: the title rises (translateY), no zoom slam", !!mo.out[".to-title"] && /translateY/.test(mo.out[".to-title"].from) && !/scale/.test(mo.out[".to-title"].from), mo.out);
     await wait(page, 750);
     const o1 = await page.evaluate(() => { const tk = document.querySelector(".takeover"); tk.click(); const cs = getComputedStyle(tk); return { out: tk.classList.contains("fx-tk-out"), tr: cs.transitionDuration, pe: cs.pointerEvents }; });
     await wait(page, 300);
@@ -221,14 +223,15 @@ const fitAll = async () => {
     ok("5 store: no page errors", errs.length === 0, errs);
     await ctx.close();
 
-    // the same calls in a normal web build DO show (the store check is not a kill switch)
+    // the same calls in a normal web build: the press effects DO show (the store check is not a kill switch)
     ({ ctx, page, errs } = await open(browser));
     const web = await page.evaluate(() => {
       const b = document.getElementById("btn-beer"); window.FX.juice.press(b); window.FX.levelPop({ emoji: "x", intensity: 3 }); window.FX.ambient(2, 20000);
       const out = { store: window.FX.store(), cv: !!document.querySelector(".jc-cv"), sq: !!document.querySelector(".beer-wrap.jc-pop"), pop: !!document.querySelector(".fx-pop"), amb: !!document.querySelector(".fx-amb") };
       window.FX.ambientStop(true); return out;
     });
-    ok("web build: foam, squash, level pop and edge glow still run", web.store === false && web.cv && web.sq && web.pop && web.amb, web);
+    // sweepC T-01 (13 Dec, O-1): the level pop and the edge glow are gone in every build; the press foam + squash stay on the web
+    ok("web build: the press foam + squash still run; no level pop, no edge glow (T-01)", web.store === false && web.cv && web.sq && !web.pop && !web.amb, web);
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL crash", e.stack || e.message); }
   await browser.close();

@@ -81,17 +81,19 @@
     var force = null;
     try { force = new URLSearchParams(location.search).get("hol") || sessionStorage.getItem("olnu.hol"); } catch (e) {}
     if (force && C().holidays && C().holidays[force]) { try { sessionStorage.setItem("olnu.hol", force); } catch (e) {} return force; }
-    return holidayOf(evening());
+    var t = null; try { if (window.PNSeason && window.PNSeason.clock) t = new Date(window.PNSeason.clock()); } catch (e) {}   // one clock with the dress
+    return holidayOf(evening(t));
   }
+  function dressHat() { try { return !!(window.PNDress && window.PNDress.hat && window.PNDress.hat()); } catch (e) { return false; } }   // T-12 (O-3 "the dress wins"): a season hat on = no badge; the holiday keeps its ring colour
   function applyHoliday() {
     var k = holidayNow(), h = k && C().holidays ? C().holidays[k] : null;
     holKey = h ? k : null;
     var root = document.documentElement;
     document.body.classList.toggle("af-hol", !!h);
     var wrap = document.querySelector(".beer-wrap"), badge = $("af-hol-e");
-    if (badge && badge.getAttribute("data-hol") !== k) { badge.remove(); badge = null; }   // f13: a new holiday key = a fresh badge
+    if (badge && (badge.getAttribute("data-hol") !== k || dressHat())) { badge.remove(); badge = null; }   // f13: a new holiday key = a fresh badge
     if (!h) { root.style.removeProperty("--af-hol"); return; }
-    root.style.setProperty("--af-hol", h.theme && h.theme.color || "#f5a623");
+    root.style.setProperty("--af-hol", h.theme && h.theme.color || "#f5a623"); if (dressHat()) return;
     if (wrap && !badge && k === "fredag13") { f13Scene(wrap, h); return; }
     if (wrap && !badge) { badge = document.createElement("span"); badge.id = "af-hol-e"; badge.className = "af-hol-e"; badge.setAttribute("data-hol", k); wrap.appendChild(badge); }
     if (badge && k !== "fredag13") {
@@ -367,7 +369,7 @@
       body.appendChild(A.el("p", { class: "af-lead", text: med10(fill(pick(medAsk()), { name: m.friend_name })) }));
       body.appendChild(A.el("p", { class: "muted", text: L("Gå dit, ta ett snack, bjud på vatten. Den som trycker först har koll. Gruppen får veta.", "Go there, talk, bring water. First to tap owns it.") }));
       body.appendChild(A.el("div", { class: "row", style: "margin-top:10px" }, [
-        A.btn(L("🚑 Jag kollar", "🚑 I'll check"), "btn-green btn-block", function () { A.closeSheet(); claim(m); })]));
+        A.btn(L("🚑 Jag kollar", "🚑 I'll check"), "btn-amber btn-block", function () { A.closeSheet(); claim(m); })]));
       body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
         A.btn(L("📍 Visa på kartan", "📍 Show on map"), "btn-block", function () { A.closeSheet(); A.flyTo(m.lat, m.lng, 17, m.id); })]));
       // P-19: ONE filled button ("Jag kollar"); the taxi row is outline here (.af-med-taxi, barsplus.css)
@@ -1100,7 +1102,7 @@
 
   /* ---------- Public hooks (called from app.js through mods()) ---------- */
   window.AFTER = {
-    holidayOf: holidayOf, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
+    holidayOf: holidayOf, holiday: function () { applyHoliday(); }, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
     chatOpen: chatOpen, statusRow: statusRow,
     openBakis: function () { openBakis(); },
     init: function (api) {
