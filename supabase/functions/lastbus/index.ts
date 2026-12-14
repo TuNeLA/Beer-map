@@ -2,7 +2,8 @@
 // POST /functions/v1/lastbus  body {from: {lat, lng}, to: {lat, lng}}  →  {ok, next, last, gone} or {ok: false, code}.
 // "Sista bussen hem": the next trip and the LAST trip of the night (arrives before 03:00) from where I am to my home zone,
 // from Trafiklab ResRobot v2.1 (route planner, all Swedish public transport, CC0). The answer is computed in plan.mjs.
-// The key: Supabase secret TRAFIKLAB_KEY, read at run time. Never in a file, a log or an answer. No key = {ok:false,
+// The key: Supabase secret TRAFIKLAB_KEY, read at run time. If it is empty, the function asks the RPC lastbus_key (SQL 0547,
+// Vault 'trafiklab_key', service role only) with a service-role client. Never in a file, a log or an answer. No key = {ok:false,
 // code:"no_key"} and the app hides the card (js/lastbus.js). Owner steps: lane places DONE.md.
 // Privacy: the app sends both points ROUNDED to 0.005° (≈ 550 m); this function rounds again and stores nothing (only an
 // in-memory cache per rounded pair for 5 min, and a per-user rate limit). No log line holds a position, a user id or the key.
@@ -39,12 +40,33 @@ async function get(url: string): Promise<unknown> {
   return await r.json();
 }
 
+let vaultKey = ""; // module scope: kept for the life of the instance
+async function getKey(): Promise<string> {
+  const env = Deno.env.get("TRAFIKLAB_KEY") || "";
+  if (env) return env;
+  if (vaultKey) return vaultKey;
+  const url = Deno.env.get("SUPABASE_URL") || "", srk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!url || !srk) return "";
+  try {
+    const r = await fetch(url.replace(/\/+$/, "") + "/rest/v1/rpc/lastbus_key", {
+      method: "POST",
+      headers: { apikey: srk, Authorization: "Bearer " + srk, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return "";
+    const v = await r.json();
+    vaultKey = typeof v === "string" ? v : "";
+  } catch (_e) { /* no key: the card stays hidden */ }
+  return vaultKey;
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return out({ ok: false, code: "method" }, 405);
   const c = claims(req);
   if (c.role !== "authenticated" || !c.sub) return out({ ok: false, code: "not_authenticated" }, 401);
-  const key = Deno.env.get("TRAFIKLAB_KEY") || "";
+  const key = await getKey();
   if (!key) return out({ ok: false, code: "no_key" });
   let body: { from?: unknown; to?: unknown } = {};
   try { body = await req.json(); } catch (_e) { return out({ ok: false, code: "bad_body" }, 400); }
