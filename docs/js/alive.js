@@ -1,7 +1,7 @@
 /* PintsNow — ✨ LEVANDE KARTA (lane alive, owner 13 Nov 2026: "the map feels dead; make it feel alive"). window.ALIVE.
    Small signals on the map from data the app ALREADY has. No new RPC, no new map load, no new style, no sound, no push.
    - Animated (DOM, own Leaflet pane "alive" under the bar panes, CSS transform/opacity only, no per-frame JS):
-       🍻 clink  = two glasses that clink at a bar with skål activity: public skål taps (sum of skal_count of the pins at the
+       🍻 clink  = a 20 px amber chip (PNI cheers) that clinks 3 times at a bar with skål activity (T-64, 13 Dec): public skål taps (sum of skal_count of the pins at the
                    bar ≥ 2, or a new tap since the last poll) AND ≥ 3 people there (K_MIN, the zone chip rule); or MY bar while
                    one of MY groups runs Skåltimmen now (only I see it, it is my own position). Never a name.
        📅 pulse  = 2 soft rings at an event tonight (running now or starting within 4 h; events EVSHEET / EVENTS already load).
@@ -142,11 +142,12 @@
   }
 
   /* ---------- drawing ---------- */
-  var MUG = '<svg viewBox="0 0 16 20" width="13" height="17" aria-hidden="true"><path d="M2 6h9v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#f5a623"/>' +
-    '<path d="M11 9h1.6a2 2 0 0 1 2 2v2.4a2 2 0 0 1-2 2H11" fill="none" stroke="#f5a623" stroke-width="1.6"/>' +
-    '<path d="M1.4 6.6a2.4 2.4 0 0 1 2-3.6 3 3 0 0 1 5.2-.4 2.4 2.4 0 0 1 3 4z" fill="#fff6e5"/></svg>';
+  // T-64 (review 13 Dec, IC-09): the skål sign is ONE 20 px amber chip with the PNI "cheers" glyph (ink on amber) at the
+  // top-right of the bar, that clinks 3 times and then stands still. Was: two orange clip-art mugs 40 px above the bar,
+  // rocking forever (own colours, no meaning, read as emoji litter).
+  function cheers() { var P = W.PNI; return P && P.svg && (!P.has || P.has("cheers")) ? P.svg("cheers", "al-ci") : ""; }
   var ICON = {
-    skal: { html: '<i class="al-g al-gl">' + MUG + '</i><i class="al-g al-gr"><b>' + MUG + '</b></i><i class="al-sp"></i>', size: [34, 26], anchor: [-4, 44] },
+    skal: { html: function () { return '<i class="al-chip">' + cheers() + "</i>"; }, size: [20, 20], anchor: [-6, 34] },
     event: { html: "<i></i><i></i>", size: [46, 46], anchor: [23, 23] },
     lively: { html: "<i></i><i></i><i></i>", size: [30, 26], anchor: [15, 46] },
     glow: { html: "<i></i>", size: [40, 40], anchor: [20, 20] }
@@ -154,7 +155,7 @@
   function marker(k, s, cls) {
     var ic = ICON[k], L = W.L;
     return L.marker([s.lat, s.lng], { pane: "alive", interactive: false, keyboard: false, bubblingMouseEvents: false,
-      icon: L.divIcon({ className: "al-m al-" + k + (cls ? " " + cls : ""), html: ic.html, iconSize: ic.size, iconAnchor: ic.anchor }) });
+      icon: L.divIcon({ className: "al-m al-" + k + (cls ? " " + cls : ""), html: typeof ic.html === "function" ? ic.html() : ic.html, iconSize: ic.size, iconAnchor: ic.anchor }) });
   }
   function sync(store, want, cls) {   // keep markers that stay (no restart of their animation), add new, remove gone
     var keep = {};
@@ -239,14 +240,11 @@
   var CSS = ".leaflet-alive-pane{pointer-events:none!important}" +
     ".al-m{pointer-events:none!important;background:none!important;border:0!important}.al-m i,.al-m b{position:absolute;display:block;pointer-events:none}" +
     ".al-move .al-m *,html.is-moving .al-m *{animation-play-state:paused!important}" +
-    // 🍻 clink: two mugs swing in, touch, a spark; then rest (2.6 s)
-    ".al-skal .al-g{bottom:0;width:15px;height:18px;transform-origin:50% 100%;animation:2.6s var(--e-io) infinite both}" +
-    ".al-skal .al-gl{left:2px;animation-name:alCl}.al-skal .al-gr{right:2px;animation-name:alCr}.al-skal .al-gr b{transform:scaleX(-1)}" +
-    ".al-skal svg{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.7))}" +
-    ".al-skal .al-sp{left:13px;top:0;width:8px;height:8px;border-radius:50%;background:radial-gradient(#fff6e5,rgba(255,194,77,0) 70%);opacity:0;animation:alSp 2.6s var(--e-std) infinite}" +
-    "@keyframes alCl{0%,58%,100%{transform:translateX(0) rotate(-16deg)}30%{transform:translateX(4px) rotate(9deg)}36%{transform:translateX(3px) rotate(5deg)}}" +
-    "@keyframes alCr{0%,58%,100%{transform:translateX(0) rotate(16deg)}30%{transform:translateX(-4px) rotate(-9deg)}36%{transform:translateX(-3px) rotate(-5deg)}}" +
-    "@keyframes alSp{0%,27%{opacity:0;transform:scale(.3)}32%{opacity:1;transform:scale(1.2)}48%,100%{opacity:0;transform:scale(1.8)}}" +
+    // 🍻 clink (T-64): a 20 px amber chip with the cheers glyph; it clinks (a small tilt) 3 times, then stands still
+    ".al-skal .al-chip{inset:0;display:grid!important;place-items:center;border-radius:50%;background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);" +
+    "box-shadow:0 0 0 1.5px var(--ds-bg,#0a0f1c),0 1px 3px rgba(0,0,0,.6);transform-origin:50% 80%;animation:alClink 1.6s var(--e-io) 3 both}" +
+    ".al-skal .al-ci{width:14px;height:14px;display:block}" +
+    "@keyframes alClink{0%,40%,100%{transform:rotate(0)}12%{transform:rotate(-14deg)}24%{transform:rotate(10deg)}}" +
     // 📅 event: two soft rings
     ".al-event i{inset:0;border-radius:50%;border:2px solid var(--ds-blue-t,#8cc6ff);opacity:0;animation:alPu 2.8s var(--e-std) infinite}.al-event i+i{animation-delay:1.4s}" +
     "@keyframes alPu{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1.15);opacity:0}}" +

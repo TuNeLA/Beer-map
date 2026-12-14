@@ -1142,8 +1142,11 @@
     barIcoHTML: barIcoHTML,
     onBeerUndone: function () { stripCancel(); },   // fixB P-02
     hideStrip: stripCancel,
-    onBeerAccepted: function (d) {
+    onBeerAccepted: function (d, info) {
       if ((d && d.beer_count | 0) < 1) return;
+      // T-14 (review 13 Dec): one answer per tap. A 5 / 10 / 15 beer gets the care card (info.big): no "Vilken sort?" strip
+      // for that tap (it comes again with the next beer). Before, the card and the strip waited for each other (order random).
+      if (info && info.big) return;
       var n = d.beer_count | 0;
       showStrip(900);
       favRefresh();
