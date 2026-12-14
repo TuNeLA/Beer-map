@@ -44,7 +44,7 @@ const OLD = [
       ok(tag + key + ": page has content and fits 1.1 screens", st.items > 0 && st.h <= vp.height * (key === "notis" ? 1.5 : key === "synl" ? 1.25 : 1.1), st);
       await page.click("#pn-back"); await wait(page, 400);
       const bk = await page.evaluate(() => { const hub = document.querySelector(".set-hub"); return { hub: !hub.hidden && hub.getClientRects().length > 0, title: document.getElementById("sheet-title").textContent }; });
-      ok(tag + key + ": ‹ returns to the 8 rows (title Inställningar)", bk.hub && /Inställningar/.test(bk.title), bk);
+      ok(tag + key + ": ‹ returns to the 8 rows (title Du: the hub name, sweepE T-31)", bk.hub && /^(Du|Inställningar)$/.test(bk.title), bk);
     }
     if (vp.width !== 390) { await ctx.close(); continue; }
     // every old setting is still reachable, on its page
