@@ -150,13 +150,14 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       const { ctx, page, errs } = await open(browser, F13);
       const b = await page.evaluate(() => new Promise((res) => {
         const set = MYCOUNT.set; MYCOUNT.set = () => {};   // the app's own count updates (the seeded night) stay out of this check
-        set(6); const el = document.getElementById("pn-mine"), seen = [];
-        const mo = new MutationObserver(() => seen.push(el.hidden)); mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
-        set(0); const st0 = MYCOUNT._state().shown; setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some(Boolean), n: el.querySelector(".pm-n").textContent, vis: !el.hidden, st0 };
-          set(0); setTimeout(() => { r.gone = el.hidden; MYCOUNT.set = set; res(r); }, 1600); }, 300); }, 385);
+        // sweepE T-30/T-35 (14 Dec): the count lives in the Min kväll chip ("Ute · 6"); the rail #pn-mine is gone. Same rule.
+        set(6); const el = document.querySelector("#pn-ikv2 .pn-ikv2-t") ? document.getElementById("pn-ikv2") : null, seen = [], num = () => { const t = el.querySelector(".pn-ikv2-t"); const m = t && /· (\d+)$/.exec(t.textContent.trim()); return m ? m[1] : null; };
+        const mo = new MutationObserver(() => seen.push(num())); mo.observe(el, { childList: true, subtree: true, characterData: true });
+        set(0); const st0 = MYCOUNT._state().shown; setTimeout(() => { set(7); setTimeout(() => { mo.disconnect(); const r = { hid: seen.some((x) => x === null), n: num(), st0 };
+          set(0); setTimeout(() => { r.gone = num() === null; MYCOUNT.set = set; res(r); }, 1600); }, 300); }, 385);
       }));
-      ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the rail button never hides, it shows 7", !b.hid && b.vis && b.n === "7", b);
-      ok("T-14 a 0 that holds (Ångra of the 1st drink): the button hides after 1.2 s", b.gone, b);
+      ok("T-14 the count goes 6 -> (0 for 385 ms) -> 7: the chip number never goes blank, it shows 7", !b.hid && b.n === "7", b);
+      ok("T-14 a 0 that holds (Ångra of the 1st drink): the number goes after 1.2 s", b.gone, b);
       ok("T-14 while the 0 waits, MYCOUNT says 0 (the driver rule in lask.js reads it; fixB P-01 was red)", b.st0 === 0, b);
       ok("T-14 no page errors", errs.length === 0, errs);
       await ctx.close();
