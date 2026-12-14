@@ -74,11 +74,13 @@
   }
   // sweepD T-56 (review13 IC-15): under 28 px the 3 stars / chevrons are 4 px blobs. Small = the crest alone (1.5x, centred in the
   // 24 box) + a count badge to its right: the number (11 px, 700) and ONE drawn mark (star or chevron). The svg gets wider
-  // (viewBox 38 x 24); the height stays the size the caller asked for. Same rank = same picture; no emoji, no text glyphs.
+  // (viewBox 38 x 24); the height stays the size the caller asked for. Same rank = same picture; no emoji, no <text>.
   var SMALL = 28;
   function badge(step) {
     var n = step % 3 + 1, mark = step < 3 ? '<path ' + ST + ' stroke-width="2.2" d="M30.4 15.2L34 11.8l3.6 3.4"/>' : star(34, 12.4, 4);
-    return '<text x="23" y="16.6" font-size="13" font-weight="700" font-family="Chakra Petch, system-ui, sans-serif" ' + C + '>' + n + "</text>" + mark;
+    // the number is drawn (paths, not <text>: an svg text node would join the row's textContent, e.g. "3Löjtnant Lager")
+    var D = { 1: "M24.2 10.9l2.4-1.9v8.2", 2: "M23.6 11a2.4 2.4 0 0 1 4.7.8c0 1.7-1.7 2.8-4.7 5.4h4.9", 3: "M23.7 9.2h4.4l-2.5 3.1a2.4 2.4 0 1 1-2 3.8" };
+    return '<path ' + ST + ' stroke-width="2" d="' + D[n] + '"/>' + mark;
   }
   function svg(n, size, cls) {
     n = Math.max(0, n | 0); size = size || 24;

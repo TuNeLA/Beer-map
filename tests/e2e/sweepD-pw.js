@@ -150,14 +150,14 @@ const head = (page) => page.evaluate(() => {
         const d = li.querySelector(".md-d"); if (d && /^\s*\p{Extended_Pictographic}/u.test(d.textContent)) out.lockText.push(name);
       });
       const R = window.RANKICO, s20 = R ? R.svg(14, 20) : "", s48 = R ? R.svg(14, 48) : "";
-      out.rank = { small: /rk-s/.test(s20) && /<text[^>]*>3<\/text>/.test(s20) && !/rk-s/.test(s48), w20: (s20.match(/width="(\d+)"/) || [])[1], h20: (s20.match(/height="(\d+)"/) || [])[1] };
+      out.rank = { small: /rk-s/.test(s20) && !/<text/.test(s20) && /d="M23\.7 9\.2/.test(s20) && !/rk-s/.test(s48), w20: (s20.match(/width="(\d+)"/) || [])[1], h20: (s20.match(/height="(\d+)"/) || [])[1] };
       return out;
     });
     ok("T-51: Min uniform lists medals (earned + locked)", m.n > 4 && m.on > 0 && m.locked > 0, m);
     ok("T-51: every medal is a drawn badge (PNI glyph in a disc), no OS emoji", m.emoji.length === 0 && m.noSvg.length === 0, { emoji: m.emoji.slice(0, 5), noSvg: m.noSvg.slice(0, 5) });
     ok("T-51: earned badge glyph vs its disc colour >= 3:1", m.lowContrast.length === 0, m.lowContrast);
     ok("T-50: locked medal = a drawn lock on the badge, no '🔒' text", m.lockNoIcon.length === 0 && m.lockText.length === 0, { lockNoIcon: m.lockNoIcon.slice(0, 5), lockText: m.lockText.slice(0, 5) });
-    ok("T-56: rank icon under 28 px = crest + count badge (3 + mark); 48 px keeps the full insignia; height = the size asked", m.rank.small && m.rank.h20 === "20", m.rank);
+    ok("T-56: rank icon under 28 px = crest + count badge (a drawn 3 + mark, no <text>); 48 px keeps the full insignia; height = the size asked", m.rank.small && m.rank.h20 === "20", m.rank);
     const grid = await page.$("#sheet-body .medal-grid");
     if (grid && SHOTS) await grid.screenshot({ path: SHOTS + "/" + ENG + "-medals.png" }).catch(() => {});
     ok("no page errors (uniform)", errs.length === 0, errs);
