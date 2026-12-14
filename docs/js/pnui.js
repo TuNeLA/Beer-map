@@ -211,12 +211,9 @@
   };
 
   /* ---------- 3. Calm main screen ---------- */
-  /* sweepE T-30 (review 13 Dec, owner O-7, AUDIT-NAV move 10): "⋯ Mer på kartan" = "Lager" (map layers ONLY). It mixed
-     layers + Taxi + safety + the bug tool + Event. Now: Värme · Senaste dagarna · Restauranger · Ölpriser · Systembolaget ·
-     Levande karta · Kartstil. Taxi / Följ mig hem / Hämta mig = Min kväll › Ta dig hem (pnikv.js); Något knas? =
-     Inställningar › Hjälp oss; Event = the rail calendar; "Ställen nära dig" = Sök (empty field = near you). The layer rows
-     left Inställningar (app-settings.js "karta" page = Dialekt & språk). Each switch is the module's OWN switch or button
-     (a proxy click), so the logic stays in one place. Rail order: eye · calendar · Sök · Lager (pnds.css "sweepE T-30"). */
+  /* sweepE T-30 (review 13 Dec, owner O-7, AUDIT-NAV move 10): "⋯ Mer" = "Lager" = map layers ONLY (Taxi + safety = Min kväll ›
+     Ta dig hem; Något knas? = Inställningar › Hjälp oss; Event = rail; Ställen nära dig = Sök). The layer rows left Inställningar.
+     Each switch presses the module's OWN switch (logic in one place). Rail: eye · calendar · Sök · Lager (pnds.css "sweepE T-30"). */
   var MORE = [["btn-heat", "fire", I18N.L("Värme", "Heat"), I18N.L("Var det är mest folk", "Where most people are")],
     ["btn-ghostpins", "history", I18N.L("Senaste dagarna", "Last few days"), I18N.L("Var folk va förra helgen", "Where people were last weekend")]];
   function pni(n) { try { return W("PNI") ? W("PNI").svg(n) : ""; } catch (e) { return ""; } }
@@ -253,8 +250,11 @@
       list.appendChild(swRow(x[2], x[3], x[4], cur, "pn-lg-" + x[0].toLowerCase(), function () { sw.click(); cur = !cur; return cur; }));
     });
     sbRow(list);
+    // Kartstil: BASEMAP.open when it has it; else its own style choice (the settings block, which left Inställningar) in a sub-sheet
     var b2 = W("BASEMAP");
-    if (b2 && typeof b2.open === "function") list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () { try { b2.open(); } catch (e) {} }, "pn-lg-style"));
+    if (b2 && (typeof b2.open === "function" || typeof b2.settingsSheet === "function")) list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () {
+      try { if (typeof b2.open === "function") { b2.open(); return; } A.openSheet(I18N.L("Kartstil", "Map style"), function (body) { b2.settingsSheet(body); }); } catch (e) {}
+    }, "pn-lg-style"));
   }
   function openMore() {
     A.openSheet(I18N.L("Lager", "Layers"), function (body) {

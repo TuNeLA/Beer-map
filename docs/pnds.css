@@ -2197,8 +2197,8 @@ html body.mn-rail-lbl #btn-more.pn-more{top:calc(var(--pn-r2, calc(var(--sat) + 
 #btn-more .mn-rail-l::after{content:"Lager";font-size:var(--fs-12, 12px)}
 html:lang(en) #btn-more .mn-rail-l::after{content:"Layers"}
 /* T-07 (O-8): Spöke = the dock "Exakt plats" is grey and says "Spöke" (a tap opens Synlighet: pnvis.js) */
-html.pn-spoke body #prec-seg>button[aria-checked="true"]::after{content:"Exakt plats\A Spöke" !important;color:var(--ds-muted) !important}
-html.pn-spoke:lang(en) body #prec-seg>button[aria-checked="true"]::after{content:"Exact spot\A Ghost" !important}
+html.pn-spoke body #prec-seg>#prec-exact[aria-checked="true"]::after,html.pn-spoke body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exakt plats\A Spöke" !important;color:var(--ds-muted) !important}
+html.pn-spoke:lang(en) body #prec-seg>#prec-exact[aria-checked="true"]::after,html.pn-spoke:lang(en) body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exact spot\A Ghost" !important}
 html.pn-spoke body #prec-seg>button[aria-checked="true"] .pi{color:var(--ds-muted) !important}
 html.pn-spoke body #prec-seg{opacity:.7}
 /* T-07: the Synlighet sheet */

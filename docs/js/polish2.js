@@ -128,8 +128,10 @@
       });
       body.insertBefore(bar, body.firstChild);
     }
-    [].slice.call(bar.children).forEach(function (b) { b.hidden = !has[b.getAttribute("data-t")]; });
-    bar.hidden = [].filter.call(bar.children, function (b) { return !b.hidden; }).length < 2;   // sweepE T-37: one list = no tab bar
+    // sweepE T-37: one list = no tab bar. Inline !important: the ds tab rules (pnds.css) show a [hidden] button / bar
+    var hideEl = function (e, off) { e.hidden = off; if (off) e.style.setProperty("display", "none", "important"); else e.style.removeProperty("display"); };
+    [].slice.call(bar.children).forEach(function (b) { hideEl(b, !has[b.getAttribute("data-t")]); });
+    hideEl(bar, [].filter.call(bar.children, function (b) { return !b.hidden; }).length < 2);
     var cur = body.getAttribute("data-tt") || lsGet("olnu.ttab", "top");
     if (!has[cur]) cur = "top";
     setTab(body, cur, false);
