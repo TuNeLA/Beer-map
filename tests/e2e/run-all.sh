@@ -17,6 +17,8 @@
 # STATUS: ok | flaky (failed once, passed on rerun) | FAIL (counts) | spec (target test for unmerged work, does not count) | skip (no Mapbox token).
 # Live-server tests are NOT in this list on purpose (they create real users): beta-pw.js, games3, move-pw, zones-live.
 D=$(cd "$(dirname "$0")" && pwd)
+# relgreen 13 Dec: every test runs on a fixed clock (12 Nov 2026 20:00 Stockholm, runs on), never on today's date: fixed-clock.js
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require $D/fixed-clock.js"
 A=${1:-8793}; B=${2:-8871}; FILTER=${3:-.}; REPO=${REPO:-$(cd "$D/../.." && pwd)}; TO=${TO:-900}
 OUT=${TEST_OUT:-$D/out}; LOG=$OUT/logs; mkdir -p $LOG
 for p in $A $B; do
@@ -220,8 +222,9 @@ run fixB       $B fixB-pw.js       # lane fixB (polish sweep 24 Nov): P-01 no dr
 run beerlist   $B beerlist-pw.js   # lane beerlist (I-141): Öl tab = favourites (3 slots, "+ Lägg till" pick mode) + one sideways row per beer family (A1 cards: glow, family line, tags with words, one height); chips, search, camera, I-139 back + sideways place; "A ship full of IPA" says Alkoholfri 0,0 %; empty + error states
 run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A, A34 defaults): unique bar card band (9 themes, crest, seeded picture, Ölhall, chain/photo only with brand data), 56 px name bar, old parts kept, map tap closes, store, reduced, desktop
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
-run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
-run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
+# relgreen: sweep13c is a December test (LUCIA page clock + Node mock data from the same night): its test clock = 13 Dec 20:00
+PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
+PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c-wk $B sweep13c-pw.js wk  # the same in WebKit (iPhone 13 Pro Max)
 run sweepf     $B sweepF-pw.js     # lane sweepF (review13 13 Dec): T-06 Kalla in location off + no rough spot + neutral placeholder, T-15 Min kväll undo row, T-41 LÄSK! count, T-38 event detail back + one Jag går, T-40 x8 words, T-02 Skåltimmen/Förfest, T-22/T-65 beer list
 run sweepb     $B sweepB-pw.js chromium   # lane sweepB (review 13 Dec): one pop-up manager PN.popq (none in the first 10 s, one at a time, 1 tip/session, idle gate), no question over a sheet, KAOS only with text, age wall before 18+, short legal line, ticker type icons, no drink counts in headlines
 run sweepb-wk  $B sweepB-pw.js webkit     # the same in WebKit (iPhone 13 Pro Max UA)

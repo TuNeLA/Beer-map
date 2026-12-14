@@ -1,4 +1,5 @@
 // Design review screenshots. Usage: node design-shots.js <port> [scenario...]
+require("./fixed-clock.js");   // relgreen: a fixed test clock (not today's date); before `now` below
 const { chromium } = require("playwright");
 const SP = require("./env.js").OUT;
 const RPCF = require("./fixtures/rpc.js");
