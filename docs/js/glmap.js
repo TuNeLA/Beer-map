@@ -116,10 +116,10 @@
     if (sel) parts.push({ sel: sel, bb: bb });
   }
   // mapart (js/mapart.js, window.PNPINS): the new marker art, same input / output as build() / buildLabel() below
-  function art() { var P = window.PNPINS; if (P && P.build && P.setRatio && !P._r) { P.setRatio(R); P._r = R; } return P && P.build ? P : null; }
+  function GH() { return window.PN && window.PN.glhit && window.PN.glhit.faceParts ? window.PN.glhit : null; } function art() { var P = window.PNPINS; if (P && P.build && P.setRatio && !P._r) { P.setRatio(R); P._r = R; } return P && P.build ? P : null; }
   function build(s, mode, hi, extra) {
     var P = art();
-    if (P) { try { var r = P.build(s, mode, hi, extra); stats.made++; return { data: r.data, ox: r.ox, oy: r.oy, bottom: r.bottom, parts: r.parts }; }
+    if (P) { try { var r = P.build(s, mode, hi, extra); stats.made++; return { data: r.data, ox: r.ox, oy: r.oy, bottom: r.bottom, parts: GH() ? GH().faceParts(r.parts, extra) : r.parts }; }   // sweepG T-18: one part per face (glhit.js)
       catch (e) { if (extra && extra.faces && extra.faces.some(function (f) { return f.img; })) throw e; } }
     return build0(s, mode, hi);
   }
@@ -442,7 +442,7 @@
   }
   function faceOf(row) {   // row = a pin or a check-in of a friend / me
     var u = ""; try { u = window.AVPINS && window.AVPINS.url ? window.AVPINS.url(row) : ""; } catch (e) {}
-    var img = faceImg(u); return { img: img, k: (u ? hash36(u) : "0") + (img ? 1 : 0) };
+    var img = faceImg(u) || (!faceBad && row && row.friend_name && GH() ? GH().initialFace(row.friend_name) : null); return { img: img, k: (u && faceImg(u) ? hash36(u) : row && row.friend_name && img ? "i" + hash36(String(row.friend_name).toLowerCase()) : u ? hash36(u) : "0") + (img ? 1 : 0) };
   }
   // who I know at this bar: my friends (pins with a name + friends' check-ins, each once), and am I checked in here
   function whoAt(c) {
@@ -895,9 +895,9 @@
     // a name there: my marker is on top and would hide it (owner pictures 15 Nov). One query, only here: no per-frame work.
     var name = function (o) { var g = gm, rr = meR * k * 0.9, q = g ? g.project([at.ll[1], at.ll[0]]) : c, x = q.x + o[0], y = q.y + o[1];   // (GL canvas px: not always the Leaflet container's)
       try { return !!g && g.queryRenderedFeatures([[x - rr, y - rr], [x + rr, y + rr]], { layers: [L_LBL, L_PLACE].filter(function (l) { return g.getLayer(l); }) }).length > 0; } catch (e) { return false; } };   // (its own name too)
-    if (!hit(L) && !name(L)) { meWhy = "left"; return L; }
-    if (!hit(U) && !name(U)) { meWhy = "above"; return U; }
-    meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
+    var own = function (o) { return !!GH() && GH().ownHit(parts[String(at.id)], o, k, meR * k * 0.9); }, L2 = [L[0], -Math.round((meR + 4) * k)];   // sweepG T-57 (IC-09): not on this bar's own count / faces either (glhit.js ownHit) · T-18: a face with no character = the PN.pnav initial (faceOf)
+    if (!hit(L) && !name(L) && !own(L)) { meWhy = "left"; return L; } if (!hit(U) && !name(U) && !own(U)) { meWhy = "above"; return U; }
+    if (!hit(L2) && !own(L2)) { meWhy = "left-up"; return L2; } meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
   }
   function meDraw(m) {
     if (!m || !m.getSource || !m.getSource(SRC_ME)) return;
@@ -990,7 +990,7 @@
         var lf = m.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: [L_LBL] })[0];
         if (lf && byId[String(lf.properties.id)]) { hit = lf; how = "name"; }
       }
-      if (!hit && !own && placeTap) {   // a restaurant dot
+      if (!pop && !hit && GH() && (hit = GH().box(m, p, L_FULL, placeTap ? L_PLACE : null, byId))) how = "box"; if (!hit && !own && placeTap) {   // sweepG G18: the full pill's image box (glhit.js box) · a restaurant dot
         var pf = m.queryRenderedFeatures([[p.x - 14, p.y - 14], [p.x + 14, p.y + 14]], { layers: [L_PLACE] })[0]   /* ownerfix 3: bigger dot, bigger box */, pl = pf && placeById[String(pf.properties.id)];
         var pll = pl && pop && !pop._source && pop.getLatLng ? pop.getLatLng() : null;   // mapfix I-110: the open place itself = close only
         if (pll && Math.abs(pll.lat - pl.lat) < 1e-6 && Math.abs(pll.lng - pl.lng) < 1e-6) pl = null;
@@ -1001,7 +1001,7 @@
       // which part was tapped (same folds as a tap on the DOM marker)
       var bp = m.project([mk.getLatLng().lng, mk.getLatLng().lat]), pi = parts[id], kk = (pi ? pi.sz : 1) * zk(z), dx = (p.x - bp.x) / kk, dy = (p.y - bp.y) / kk, sel = how === "44" ? g44.sel : ".bar-ico";
       if (hit.properties.t === 1 && pi) pi.im.parts.forEach(function (x) { if (dx >= x.bb[0] - 2 && dx <= x.bb[2] + 2 && dy >= x.bb[1] - 2 && dy <= x.bb[3] + 2 && x.sel !== ".bar-ico") sel = x.sel; });
-      var tgt = el.querySelector(sel) || el;
+      if (pop && /cm-face|cm-more/.test(sel)) { stats.lastTap = "close"; stats.tapHow = "close"; return; } var tgt = el.querySelector(sel) || el;   // sweepG T-18: one click router: with a pop-up open a face tap only closes
       stats.taps++; stats.lastTap = id + sel; stats.tapHow = how; tapAt = performance.now();
       if (e.originalEvent) e.originalEvent._olnuGl = 1;   // map3d.js: this tap is used
       synth = true;
@@ -1151,8 +1151,8 @@
       });
       return out;
     },
-    // test hook: every GL bar in view as the tiers tests need it
-    _view: function () {
+    _parts: function (id) { var x = parts[String(id)]; if (!x || !map) return null; var p = map.latLngToContainerPoint(x.ll), k = x.sz * zk(map.getZoom()); return { x: p.x, y: p.y, t: x.t, parts: x.im.parts.map(function (q) { return { sel: q.sel, l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k }; }) }; },   // sweepG test hook: one bar's tap parts (map px)
+    _view: function () {   // test hook: every GL bar in view as the tiers tests need it
       if (!on || !map || !gm) return null;
       var z = map.getZoom(), size = map.getSize(), placed = {};
       try { gm.queryRenderedFeatures({ layers: [L_LBL] }).forEach(function (f) { placed[f.properties.id] = 1; }); } catch (e) {}

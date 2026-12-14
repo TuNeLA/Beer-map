@@ -23,11 +23,17 @@
 .cm.cm-lv1 .bar-ico.ic-mk{background:linear-gradient(var(--bl-l1a),var(--bl-l1b)) !important;box-shadow:0 0 0 2px var(--bl-l1r),0 0 12px 3px var(--bl-glow)}
 .cm.cm-lv2 .bar-ico.ic-mk{background:linear-gradient(var(--bl-l2a),var(--bl-l2b)) !important;border-color:var(--bl-l2r) !important;color:var(--bl-ink);box-shadow:0 0 0 1px var(--bl-edge),0 0 14px 4px var(--bl-glow)}
 .cm.cm-lv3 .bar-ico.ic-mk{background:linear-gradient(var(--bl-l3a),var(--bl-l3b)) !important;border-color:var(--bl-l3r) !important;color:var(--bl-ink);box-shadow:0 0 0 1px var(--bl-edge),0 0 18px 6px var(--bl-glow)}
-/* friends at the bar: faces left of the disc */
+/* friends at the bar: faces left of the disc. sweepG T-18: each face is its own target (44 px, the ::before area) → the
+   person profile; "+N" → the "Här nu" list (js/app-pins.js faceTap). The faces themselves stay 22 px. */
 .cm .cm-faces{position:absolute;right:calc(50% + 15px);top:50%;transform:translateY(-50%);display:flex;flex-direction:row-reverse;align-items:center;pointer-events:none}
-.cm .cm-faces>.bm-av,.cm .cm-faces>.cm-face0{width:22px;height:22px;flex:0 0 22px;margin:0 0 0 -7px;border-radius:50%;display:block;background:var(--bl-face);
-  box-shadow:0 0 0 2px var(--bl-face-ring),0 1px 4px var(--bl-shadow)}
+.cm .cm-faces>.cm-face{position:relative;width:22px;height:22px;flex:0 0 22px;margin:0 0 0 -7px;border-radius:50%;pointer-events:auto;cursor:pointer}
+.cm .cm-faces>.cm-face::before{content:"";position:absolute;left:-22px;right:0;top:-11px;bottom:-11px}   /* 44 x 44 px, out to the LEFT: never over the bar disc on the right */
+.cm .cm-faces .bm-av,.cm .cm-faces .cm-face0,.cm .cm-faces .pnav{width:22px;height:22px;margin:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bl-face);
+  box-shadow:0 0 0 2px var(--bl-face-ring),0 1px 4px var(--bl-shadow);font-size:12px;position:relative}
+.cm .cm-faces .pnav{background:var(--pnav-bg,var(--bl-face))}
 .cm .cm-faces>:last-child{margin-left:0}
-.cm .cm-faces>b{order:9;margin-right:3px;font:700 11px/18px var(--body,system-ui,sans-serif);color:var(--foam);padding:0 5px;border-radius:9px;background:var(--bl-edge);box-shadow:0 0 0 1.5px var(--bl-face-ring)}
+.cm .cm-faces>b{order:9;margin-right:3px;font:700 11px/18px var(--body,system-ui,sans-serif);color:var(--foam);padding:0 5px;border-radius:9px;background:var(--bl-edge);box-shadow:0 0 0 1.5px var(--bl-face-ring);
+  position:relative;pointer-events:auto;cursor:pointer}
+.cm .cm-faces>b::before{content:"";position:absolute;left:-8px;right:-8px;top:-13px;bottom:-13px}
 /* my own dot is never under a bar icon (raster map: the pane goes above the bar panes; the GL map draws my marker itself) */
 .leaflet-mepane-pane{z-index:655 !important}
