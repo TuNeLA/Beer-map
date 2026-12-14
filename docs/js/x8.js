@@ -363,18 +363,18 @@
   // mapcrowd (A4b, start1 limit 2): the bar pills that Mapbox GL draws (glmap.js) are not in the marker panes, so the CSS above
   // does not reach them: the same 0.6 dim on the GL bar / lantern / cluster layers (not the restaurants, heat or clouds).
   // GL can come up after the snapshot is drawn: glmap.js says "glbars:sync" after each redraw, then the dim is set again.
-  var dimMap = null, dimBase = {}, DIM_SKIP = /^olnu-(place|heat|clouds)$/;
+  var dimMap = null, dimBase = {}, dimRaw = {}, DIM_SKIP = /^olnu-(place|heat|clouds)$/;
   function glDim() {
     try {
       var G = window.GLBARS, B = window.BASEMAP, m = G && G.on && G.on() && B && B.isMapbox && B.isMapbox() && B.mapbox() ? B.mapbox().getMapboxMap() : null;
       if (!m || !G._layers) return;
-      if (m !== dimMap) { dimMap = m; dimBase = {}; }
+      if (m !== dimMap) { dimMap = m; dimBase = {}; dimRaw = {}; }
       G._layers().forEach(function (id) {
         var ly = m.getLayer(id); if (DIM_SKIP.test(id) || !ly || ly.type !== "symbol") return;
         var b = m.getPaintProperty(id, "icon-opacity"), was = m.__x8dim && m.__x8dim[id];
-        if (!(id in dimBase) || !was) dimBase[id] = typeof b === "number" ? b : 1;   // a layer made again after a style reload: its own value
-        var v = snapOn ? Math.round(dimBase[id] * 60) / 100 : dimBase[id];
-        if (b !== v) m.setPaintProperty(id, "icon-opacity", v);
+        if (!(id in dimBase) || !was) { dimBase[id] = typeof b === "number" ? b : (window.MAPFADE && MAPFADE.base(id)) || 1; dimRaw[id] = b; }   // a layer made again after a style reload: its own value (maplabels: a zoom ramp = its value; undo puts the ramp back)
+        var v = snapOn ? Math.round(dimBase[id] * 60) / 100 : (dimRaw[id] != null ? dimRaw[id] : dimBase[id]);
+        if (JSON.stringify(b) !== JSON.stringify(v) && (snapOn || was)) m.setPaintProperty(id, "icon-opacity", v);   // maplabels: not dimmed and not undoing a dim = leave the layer (its zoom ramp) alone
         (m.__x8dim = m.__x8dim || {})[id] = snapOn;
       });
     } catch (e) {}

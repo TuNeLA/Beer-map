@@ -81,7 +81,7 @@ async function barTo(page, id, x, y) {
     const p = __map.latLngToContainerPoint(mk.getLatLng()), s = __map.getSize();
     __map.setView(__map.containerPointToLatLng([s.x / 2 + (p.x - x), s.y / 2 + (p.y - y)]), __map.getZoom(), { animate: false });
   }, [id, x, y]);
-  await idle(page, 260);   // > the 180 ms symbol fade (M2): a tier change cross-fades pill and dot
+  await idle(page, 380);   // > the 300 ms symbol fade (M2; maplabels I-150: 180 -> 300): a tier change cross-fades pill and dot
 }
 async function closeAll(page) {
   await page.evaluate(() => { try { const c = document.querySelector("#sheet-close"); if (c && c.offsetParent) c.click(); } catch (e) {} __map.closePopup(); });

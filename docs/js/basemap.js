@@ -350,7 +350,7 @@
         window.mapboxgl.accessToken = token;
         var c = map.getCenter(), opts = { container: map.getContainer(), style: st.mb, center: [c.lng, c.lat], zoom: Math.max(0, map.getZoom() - 1),
           minZoom: Math.max(0, map.getMinZoom() - 1), maxZoom: map.getMaxZoom() - 1, attributionControl: false, renderWorldCopies: false,
-          pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 180, antialias: false,   /* map M2: symbols fade (clusters split / merge, pills), no pop */ projection: "mercator",
+          pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 300, antialias: false,   /* map M2: symbols fade (clusters split / merge, pills), no pop; maplabels I-150: 300 = the Mapbox default (180 + the zoom-out speed-up was ~0 ms) */ projection: "mercator",
           crossSourceCollisions: true, performanceMetricsCollection: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
           bearingSnap: 180, clickTolerance: 4, refreshExpiredTiles: false };
         if (st.cfg) opts.config = { basemap: st.cfg };
