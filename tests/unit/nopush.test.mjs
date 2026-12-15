@@ -88,12 +88,12 @@ test("the scanner sees strings, not comments (self check)", () => {
   assert.deepEqual(s.map((x) => x.t), ["HOT STREAK!", "kör hårt: 7"]);
   assert.ok(BANNED.some((re) => re.test(s[0].t)) && BANNED.some((re) => re.test(s[1].t)));
 });
-test("ticker: drink-race kinds are skipped in the WEB build too; beers per hour only in the store build", () => {
+test("ticker: drink-race kinds and beers per hour at a bar are skipped in every build (O-6, 15 Dec)", () => {
   const U = loadScript("js/util.js").U;
   const N = loadScript("js/news.js", { U, I18N: { t: (k) => k } }).NEWS;
-  for (const k of ["meBehind", "meLead", "groupLeader", "recNew", "recChase", "recClose", "meRecNew", "meRec", "hotClose", "medClose", "meHotClose", "meMedClose"])
+  for (const k of ["meBehind", "meLead", "groupLeader", "recNew", "recChase", "recClose", "meRecNew", "meRec", "hotClose", "medClose", "meHotClose", "meMedClose", "barRate", "barRateHigh"])
     assert.equal(N._skip(k), true, k);
-  for (const k of ["hot", "med", "barRate", "checkin", "calm"]) assert.equal(N._skip(k), false, k);
+  for (const k of ["hot", "med", "checkin", "calm"]) assert.equal(N._skip(k), false, k);
 });
 test("after-beer text: one plain fact (no level name, no joke about the number)", () => {
   const src = fs.readFileSync(path.join(DOCS, "js/app-beer.js"), "utf8");

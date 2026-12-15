@@ -120,8 +120,9 @@
   // E2 / B1 / A36 (owner default 24 Nov): the drink-race kinds (who leads, records, "one more and you hit…") push drinking.
   // They are skipped in EVERY build now (was: store builds only). A count is information only.
   var RACE_SKIP = { meBehind: 1, meLead: 1, groupLeader: 1, recNew: 1, recChase: 1, recClose: 1, meRecNew: 1, meRec: 1,
-    hotClose: 1, medClose: 1, meHotClose: 1, meMedClose: 1 };
-  var STORE_SKIP = { barRate: 1, barRateHigh: 1 };   // beers per hour at a bar: store builds only
+    hotClose: 1, medClose: 1, meHotClose: 1, meMedClose: 1,
+    barRate: 1, barRateHigh: 1 };   // O-6 (13 Dec) + sweepI note 15 Dec: beers per hour at a bar is a drink count in a ticker headline; skipped in every build
+  var STORE_SKIP = {};
   function storeSkip(k) { return !!(RACE_SKIP[k] || window.OLNU_STORE && STORE_SKIP[k]); }
   function partsNow(now) {   // evening weekday (1 = Monday) and month: the night belongs to the evening before 05:00
     try {
