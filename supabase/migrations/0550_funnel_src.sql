@@ -24,7 +24,9 @@
 --     not has_function_privilege('public', 'public.funnel_src(text)', 'execute'),
 --     public.funnel_src('BAD tag!') = false,
 --     public.funnel_src('qr-a5') = true,
---     (select n > 0 from public.pn_funnel_daily where day = public.pnlog_day(now()) and step = 's_qr_a5');
+--     (select p.prosecdef and p.proconfig::text like '%search_path=public%' from pg_proc p where p.oid = 'public.funnel_src(text)'::regprocedure);
+-- Then (a new statement: the row above is not visible inside the same select): expect t
+--   select n > 0 from public.pn_funnel_daily where day = public.pnlog_day(now()) and step = 's_qr_a5';
 -- Read: select day, step, n from public.pn_funnel_daily where step = 'src' or step like 's\_%' order by day desc, step;
 --   (owner_funnel(key, days) shows the same steps: it returns every step of a day.)
 
