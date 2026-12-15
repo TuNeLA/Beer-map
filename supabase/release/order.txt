@@ -107,4 +107,6 @@ release 0541   # nights2 (logs2 item 4): push_kind_take (max 1 "ute" push per ni
 release 0545   # sweepF (review13 T-41): my_soft_tonight + lask_drv = my LÄSK! taps as a driver tonight (ride_lask); same signature + grants; additive
 release 0546   # sweepE (review13 T-37): meriter_board_k = the group merit list + member key k (a name opens person_profile); group scope only, town unchanged; additive
 release 0547   # lastbus2: lastbus_key() = Trafiklab key from Vault, service role only; additive
+release 0548   # sweepH (G21, review13 T-41): drivers_lask(group) = each driver's LÄSK! count tonight (k, n); members only; additive
+release 0549   # sweepH (G20): group_status_v2.live = olnu_friend_out (ONE out rule with Vänner); same signature + grants; NOT small: coordinator OK first
 release 0436

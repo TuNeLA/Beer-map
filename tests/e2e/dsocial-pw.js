@@ -283,16 +283,16 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("van each row: an avatar, ONE status line (the state first), no emoji", R.every((x) => x.av && x.infoLines === 1 && !x.emoji) && /^Ute ikväll i Ludvika · Göteborgare/.test(R[0].info) && /^Int' ute · /.test(R[2].info), R.map((x) => x.info + " (" + x.infoLines + ")"));
       ok("van each row shows Hitta + ⋯ at the right (2 buttons, 44 px), nothing under the name", R.every((x) => x.btns.length === 2 && /nr-find-b/.test(x.btns[0].c) && /nr-more-b/.test(x.btns[1].c) && x.btns.every((b) => b.w >= 44 && b.h >= 44)), R.map((x) => x.btns));
       await shot(page, "vanner");
-      // ⋯ = the row opens: Skriv + Bjud in (with words) and Ta bort vän / Blockera
+      // sweepH (sweepE leftover, review13 T-32 / DR-07): ⋯ = ONE action sheet at the bottom (was: the row opened inline with
+      // Skriv + Bjud in in a 2nd line and li.f2-menu under it). The sheet lists the row's Skriv + Bjud in, then Ta bort vän / Blockera.
       await page.evaluate(() => { const r = [...document.querySelectorAll(".nr-flist .nr-frow")].find((x) => /Oskar/.test(x.textContent)); r.querySelector(".nr-more-b").click(); }); await wait(page, 600);
-      const m = await page.evaluate(() => { const V = (e) => !!e && e.getClientRects().length > 0, r = [...document.querySelectorAll(".nr-flist .nr-frow")].find((x) => /Oskar/.test(x.textContent));
-        const xa = [...r.querySelectorAll(".nr-xacts button")].filter(V).map((b) => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height), c: b.className }));
-        const menu = r.nextElementSibling && r.nextElementSibling.classList.contains("f2-menu") ? [...r.nextElementSibling.querySelectorAll("button")].map((b) => b.textContent.trim()) : null;
-        const others = [...document.querySelectorAll(".nr-flist .nr-frow .nr-xacts button")].filter((b) => V(b) && !r.contains(b)).length;
-        return { xa, menu, others, right: Math.max(...[...r.querySelectorAll("button")].filter(V).map((b) => b.getBoundingClientRect().right)), vw: innerWidth }; });
-      ok('van ⋯ opens the row: "Skriv" + "Bjud in" (44 px, with words), then Ta bort vän / Blockera; only in that row; inside the screen', m.xa.length === 2 && /dm-fb/.test(m.xa[0].c) && /Skriv/.test(m.xa[0].t) && /inv-fb/.test(m.xa[1].c) && /Bjud in/.test(m.xa[1].t) && m.xa.every((b) => b.h >= 44) && !!m.menu && m.menu.includes("Ta bort vän") && m.others === 0 && m.right <= m.vw, m);
+      const m = await page.evaluate(() => { const box = document.querySelector(".f2-as-ov .f2-as"); if (!box) return null;
+        const rows = [...box.querySelectorAll(".f2-as-row")].map((b) => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height), c: b.className }));
+        const r = [...document.querySelectorAll(".nr-flist .nr-frow")].find((x) => /Oskar/.test(x.textContent)), b = box.getBoundingClientRect();
+        return { rows, inline: !!(r.nextElementSibling && r.nextElementSibling.classList.contains("f2-menu")), right: b.right, vw: innerWidth }; });
+      ok('van ⋯ opens ONE action sheet: "Skriv" + "Bjud in" (44 px, with words), then Ta bort vän / Blockera; inside the screen', !!m && !m.inline && m.rows.length >= 4 && /f2-dm/.test(m.rows[0].c) && /Skriv/.test(m.rows[0].t) && /f2-inv/.test(m.rows[1].c) && /Bjud in/.test(m.rows[1].t) && m.rows.every((b) => b.h >= 44) && m.rows.some((b) => b.t === "Ta bort vän") && m.right <= m.vw, m);
       await shot(page, "vanner-open");
-      const inv = await page.evaluate(() => { const r = [...document.querySelectorAll(".nr-flist .nr-frow")].find((x) => /Oskar/.test(x.textContent)); r.querySelector(".nr-xacts .inv-fb").click(); return true; });
+      const inv = await page.evaluate(() => { const b = document.querySelector(".f2-as .f2-inv"); if (b) b.click(); return !!b; });
       await wait(page, 1200);
       ok('van "Bjud in" in the open row opens the invite form with that friend chosen', inv && await page.evaluate(() => { const c = [...document.querySelectorAll("#sheet-body .inv-form .inv-pk-row")].find((x) => /Oskar/.test(x.textContent)); return !!c && c.querySelector("input").checked; }));
       await closeAll(page);

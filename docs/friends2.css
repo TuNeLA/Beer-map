@@ -64,3 +64,29 @@
 /* I-91 DM header: the avatar + name is a button (opens the profile card) */
 .dm-cwho.dm-cwho-tap{cursor:pointer;border-radius:var(--r-md,12px);min-height:44px}
 .dm-cwho.dm-cwho-tap:focus-visible{outline:2px solid var(--ds-amber);outline-offset:2px}
+/* sweepH (review13 T-32 / DR-07): the friend "⋯" = ONE action sheet (js/friends2.js menu). A panel at the bottom over a dim
+   layer, full-width 52 px rows with a drawn icon, Avbryt at the end. Tokens only. Reduced motion = still. */
+.f2-as-ov{position:fixed;inset:0;z-index:3100;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);
+  padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + var(--sab,0px))}
+.f2-as{box-sizing:border-box;width:100%;max-width:440px;max-height:calc(100vh - 40px);overflow-y:auto;padding:var(--sp-2);
+  border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border-2);box-shadow:var(--ds-sh-2);color:var(--ds-text)}
+.f2-as-h{margin:var(--sp-2) var(--sp-3) var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);text-align:center;overflow-wrap:anywhere}
+.f2-as-list{display:flex;flex-direction:column;gap:var(--sp-1)}
+.f2-as .f2-as-row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;margin:0;padding:0 var(--sp-4);border:0;
+  border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left;box-shadow:none}
+.f2-as .f2-as-row .pi{width:22px;height:22px;flex:0 0 22px;color:var(--ds-text-2)}
+.f2-as .f2-as-row.f2-rm,.f2-as .f2-as-row.f2-blk{color:var(--ds-red-t)}
+.f2-as .f2-as-row.f2-rm .pi,.f2-as .f2-as-row.f2-blk .pi{color:var(--ds-red-t)}
+.f2-as .f2-as-cancel{display:block;width:100%;min-height:52px;margin:var(--sp-2) 0 0;border:1px solid var(--ds-border-2);border-radius:var(--r-md);
+  background:transparent;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);box-shadow:none}
+.f2-as.confirm{padding:var(--sp-4)}
+.f2-as .f2-q{margin:0 0 var(--sp-1);overflow-wrap:anywhere}
+.f2-as .f2-note{margin:0 0 var(--sp-3);font-size:var(--fs-14);overflow-wrap:anywhere}
+.f2-as-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.f2-as-two .btn{min-height:48px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1)}
+.f2-as .f2-as-row:focus-visible,.f2-as .f2-as-cancel:focus-visible,.f2-as-two .btn:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.f2-as-ov{animation:f2AsFade var(--m-3,150ms) var(--e-in,ease) backwards}
+  .f2-as{animation:f2AsUp var(--m-4,200ms) var(--e-in,ease) backwards}}
+@keyframes f2AsFade{from{opacity:0}}
+@keyframes f2AsUp{from{transform:translateY(24px);opacity:0}}
+.f2-as:focus{outline:none}

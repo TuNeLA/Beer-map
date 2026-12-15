@@ -57,3 +57,9 @@
 /* followups (owner 11 Nov): 112 is one small muted link at the very bottom of the Hämta mig / Skjuts sheet */
 .pk-112{margin:var(--sp-5) 0 0;text-align:center;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .pk-112-a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-2);color:var(--ds-muted);text-decoration:underline;text-underline-offset:3px}
+/* sweepH G21 (review13 T-41): the LÄSK! count by a driver's name (skjuts.js laskBadge). A drawn glyph + the number, neutral
+   colour, no motion: a count is information only. */
+.skj-lask{display:inline-flex;align-items:center;gap:2px;margin-left:var(--sp-1,4px);vertical-align:-2px;color:var(--ds-text-2);
+  font:600 var(--fs-12)/16px var(--ds-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.skj-lask .pi{width:14px;height:14px;flex:0 0 14px;color:var(--ds-text-2)}
+.st-roles>.skj-lask{margin-left:0}

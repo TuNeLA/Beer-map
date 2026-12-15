@@ -356,6 +356,7 @@
       c.p = null; c.at = Date.now();
       var d = data(r); c.list = d ? d.drivers || [] : c.list || [];
       paintRows(g.id); paintGroupTiles();
+      if (c.list.length) loadLask(g, c);   // sweepH G21
       return c.list;
     });
     return c.p;
@@ -394,7 +395,7 @@
       if (!list.length) { t.hidden = true; return; }
       t.hidden = false;
       var row = h("div", { class: "skj-card live" }, [h("span", { class: "skj-ic", "aria-hidden": "true", html: pni("taxi") }),
-        h("span", { class: "skj-txt" }, [h("b", { text: "Kör ikväll" }), h("small", { text: list.map(function (d) { return d.is_me ? "du" : d.name; }).join(", ") })])]);
+        h("span", { class: "skj-txt" }, [h("b", { text: "Kör ikväll" }), h("small", {}, namesWithLask(g.id, list))])]);   // sweepH G21: + LÄSK! count
       var btns = h("span", { class: "skj-btns" });
       if (RD() && list.some(function (d) { return !d.is_me; })) {   // lane ride: one request to every driver, not one per driver
         btns.appendChild(h("button", { type: "button", class: "btn btn-small skj-ask", text: "Hämta mig", onclick: function (e) { e.stopPropagation(); openPickup({ group: g }); } }));
@@ -422,13 +423,14 @@
     var d = list.filter(function (x) { return (m.is_me && x.is_me) || (m.k && x.k === m.k); })[0];
     var tag = row.querySelector(".skj-role"), slot = row.querySelector(".skj-slot");
     if (!d) { if (tag) tag.remove(); if (slot) slot.remove(); return; }
-    if (tag) return;
+    if (tag) { syncLask(tag, gid, d); return; }
     // R1-30: a neutral role pill like Ägare / Chef (ds53) + a text button like "Lägg till vän" (no one-off blue pill, no emoji)
     var main = row.querySelector(".st-main") || row, roles = main.querySelector(".st-roles");
     if (!roles) { roles = h("span", { class: "st-roles skj-roles" }); var ti = main.querySelector(".st-title"), nm = main.querySelector(".st-name");
       var after = ti || nm; if (after && after.parentNode === main) main.insertBefore(roles, after.nextSibling); else main.appendChild(roles); }
     tag = h("span", { class: "role-b skj-role", html: pni("taxi") + "<span>Kör ikväll</span>" });
     roles.appendChild(tag);
+    syncLask(tag, gid, d);   // sweepH G21
     if (!m.is_me) {
       var b = h("button", { type: "button", class: "skj-ask-t", text: "Skjuts?", "aria-label": "Fråga " + (m.name || "") + " om skjuts" });
       b.addEventListener("click", function (e) { e.stopPropagation(); if (RD()) openPickup({ group: { id: gid } }); else rideAsk({ id: gid }, d, b); });
@@ -436,6 +438,49 @@
       slot = h("span", { class: "skj-slot" }, [b]);
       if (roles.parentNode) roles.parentNode.insertBefore(slot, roles.nextSibling);
     }
+  }
+
+  /* ---------- sweepH G21 (review13 T-41): the LÄSK! count next to the driver's name ----------
+     drivers_lask (SQL 0548) = {k, n} per driver tonight, read with the driver list (max 1 / min). An old server = only my own
+     count (lask.js keeps it on the phone). A drawn glyph (PNI "drink": the tumbler, no alcohol) + the number. A count is
+     information only: no praise, no motion, nothing at 0. A.rpc, not call(): a missing drivers_lask must not turn SKJUTS off. */
+  var laskOff = false;
+  function LL(s, e) { try { return window.I18N && I18N.L ? I18N.L(s, e) : s; } catch (x) { return s; } }
+  function loadLask(g, c) {
+    if (laskOff || !A || !A.rpc || !c || c.lp || (c.lAt && Date.now() - c.lAt < 60000)) return;
+    c.lp = A.rpc("drivers_lask", { p_group_id: g.id }).then(function (r) {
+      c.lp = null; c.lAt = Date.now();
+      if (!r || r.error) { if (r && missing(r.error)) laskOff = true; return; }
+      var d = A.parseData(r.data) || {}, m = {};
+      (Array.isArray(d.drivers) ? d.drivers : []).forEach(function (x) { if (x && x.k) m[x.k] = Math.max(0, x.n | 0); });
+      c.lask = m; paintRows(g.id); paintGroupTiles();
+    }, function () { c.lp = null; });
+  }
+  function laskN(gid, d) {
+    var c = drv[gid], n = c && c.lask && d.k ? c.lask[d.k] | 0 : 0;
+    if (d.is_me) { try { if (window.LASK && window.LASK.tonightN) n = Math.max(n, window.LASK.tonightN() | 0); } catch (e) {} }
+    return n;
+  }
+  function laskBadge(n) {
+    if (!(n > 0)) return null;
+    return h("span", { class: "skj-lask", role: "img", "aria-label": n + LL(" läsk ikväll", n === 1 ? " soda tonight" : " sodas tonight"), html: pni("drink") + "<b>" + n + "</b>" });
+  }
+  function namesWithLask(gid, list) {
+    var out = [];
+    list.forEach(function (d, i) {
+      if (i) out.push(", ");
+      out.push(d.is_me ? "du" : d.name);
+      var b = laskBadge(laskN(gid, d)); if (b) out.push(b);
+    });
+    return out;
+  }
+  function syncLask(tag, gid, d) {
+    var n = laskN(gid, d), old = tag.parentNode ? tag.parentNode.querySelector(":scope > .skj-lask") : null;
+    if (old && old.getAttribute("data-n") === String(n)) return;
+    if (old) old.remove();
+    var b = laskBadge(n); if (!b || !tag.parentNode) return;
+    b.setAttribute("data-n", String(n));
+    tag.parentNode.insertBefore(b, tag.nextSibling);
   }
 
   /* ---------- HUD chip ---------- */

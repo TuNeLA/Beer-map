@@ -121,63 +121,78 @@
     });
   }
 
-  /* ---------- Vänner row: ⋯ / long-press → 🗑️ Ta bort vän → confirm ---------- */
-  function closeMenus(except) {
-    document.querySelectorAll(".f2-menu").forEach(function (n) { if (n !== except) n.remove(); });
+  /* ---------- Vänner row: ⋯ / long-press → an action sheet (sweepH, review13 T-32 / DR-07) ----------
+     Was: an inline row under the friend (li.f2-menu). Now ONE action sheet for short menus: a panel at the bottom over a dim
+     layer, the friend's name on top, full-width rows (Skriv, Bjud in, Ta bort vän, Blockera), Avbryt at the end. A tap on the
+     dim layer, Avbryt or Esc closes it. Skriv / Bjud in are the row's own buttons (invite.js .nr-xacts): the sheet taps them.
+     "Ta bort vän" asks in the same panel. z 3100: above the app sheet, under the SAFETY overlay (3200) that Blockera opens. */
+  var asEl = null;
+  function closeMenus() {
+    document.querySelectorAll(".f2-menu").forEach(function (n) { if (!n.closest(".f2-as-ov")) n.remove(); });
+    if (asEl) { var o = asEl; asEl = null; document.removeEventListener("keydown", asKey, true); if (o.parentNode) o.parentNode.removeChild(o); }
+  }
+  function asKey(e) { if (e.key === "Escape") { e.stopPropagation(); closeMenus(); } }
+  window.addEventListener("popstate", function () { if (asEl) closeMenus(); });   // Android back: the sheet goes, so does its menu
+  function asRow(icon, text, cls, fn) {
+    var b = A.btn("", "f2-as-row" + (cls ? " " + cls : ""), function (e) { stop(e); fn(b); });
+    b.innerHTML = ic(icon) + "<span></span>"; b.lastChild.textContent = text;
+    return b;
   }
   function menu(li, f, onChange) {
     if (!A || !li || !f || f.id == null || !li.parentNode) return;
-    var nx = li.nextSibling;
-    if (nx && nx.classList && nx.classList.contains("f2-menu")) { nx.remove(); return; }
     closeMenus();
     var nm = f.name || L("vännen", "this friend");
-    var box = A.el("li", { class: "f2-menu", role: "group", "aria-label": L("Val för ", "Options for ") + nm });
+    var box = A.el("div", { class: "f2-menu f2-as", role: "dialog", "aria-modal": "true", tabindex: "-1", "aria-label": L("Val för ", "Options for ") + nm });
+    var ov = A.el("div", { class: "f2-as-ov" }, [box]);
+    ov.addEventListener("click", function (e) { if (e.target === ov) closeMenus(); });
+    function gone() { closeMenus(); li.classList.add("f2-gone"); cache = {}; fl = null;
+      try { if (window.SUGGEST && window.SUGGEST.refresh) window.SUGGEST.refresh(); } catch (e2) {}
+      setTimeout(function () { try { li.remove(); } catch (e3) {} if (onChange) onChange(); }, 200); }
     function first() {
-      box.innerHTML = "";
-      // fixS T-01: Blockera next to Ta bort vän (the full block: SAFETY.block → block_user person; same sheet as the chat)
-      var blk = window.SAFETY && window.SAFETY.block ? A.btn(L("Blockera", "Block"), "btn-small f2-blk", function (e) { stop(e); block(blk); }) : null;
-      if (blk) blk.insertAdjacentHTML("afterbegin", ic("block"));
-      var rmB = A.btn(L("Ta bort vän", "Remove friend"), "btn-small f2-rm", function (e) { stop(e); confirm(); });   // fixS: PNI icon, no 🗑️ in the chrome
-      rmB.insertAdjacentHTML("afterbegin", ic("trash"));
-      box.appendChild(A.el("div", { class: "row f2-acts" }, [
-        rmB, blk,
-        A.btn(L("Stäng", "Close"), "btn-small btn-ghost f2-close", function (e) { stop(e); box.remove(); })]));
+      box.innerHTML = ""; box.classList.remove("confirm");
+      box.appendChild(A.el("p", { class: "f2-as-h", text: nm }));
+      var list = A.el("div", { class: "f2-as-list" });
+      // the row's own Skriv / Bjud in (invite.js): same action, one place
+      li.querySelectorAll(".nr-xacts > button").forEach(function (x) {
+        var t = (x.textContent || "").trim(); if (!t) return;
+        var r = asRow(/inv-fb/.test(x.className) ? "user-plus" : "chat", t, /inv-fb/.test(x.className) ? "f2-inv" : "f2-dm", function () { closeMenus(); x.click(); });
+        list.appendChild(r);
+      });
+      list.appendChild(asRow("trash", L("Ta bort vän", "Remove friend"), "f2-rm", function () { confirm(); }));
+      if (window.SAFETY && window.SAFETY.block) list.appendChild(asRow("block", L("Blockera", "Block"), "f2-blk", function (b) { block(b); }));   // fixS T-01
+      box.appendChild(list);
+      box.appendChild(A.btn(L("Avbryt", "Cancel"), "f2-as-cancel f2-close", function (e) { stop(e); closeMenus(); }));
     }
     function block(b) {
       b.disabled = true;
       keyOf(f).then(function (k) {
         b.disabled = false;
         if (!k) { A.toast(L("Det gick inte att hitta personen. Försök igen.", "Could not find the person. Try again."), { err: true, id: "f2" }); return; }
-        window.SAFETY.block({ kind: "person", k: k, name: f.name || "", what: f.name || "personen", onDone: function () {
-          box.remove(); li.classList.add("f2-gone"); cache = {}; fl = null;
-          try { if (window.SUGGEST && window.SUGGEST.refresh) window.SUGGEST.refresh(); } catch (e2) {}
-          setTimeout(function () { try { li.remove(); } catch (e3) {} if (onChange) onChange(); }, 200);
-        } });
+        closeMenus();
+        window.SAFETY.block({ kind: "person", k: k, name: f.name || "", what: f.name || "personen", onDone: gone });
       });
     }
     function confirm() {
-      box.innerHTML = "";
-      box.classList.add("confirm");
+      box.innerHTML = ""; box.classList.add("confirm");
       box.appendChild(A.el("p", { class: "f2-q" }, [A.el("b", { text: sv() ? fill(pick("ask", T.ask), { n: nm }) : "Remove " + nm + "?" })]));
       box.appendChild(A.el("p", { class: "muted f2-note", text: L("Hen får ingen avisering. \"Låt vännerna hitta mig\" slutar gälla för hen. Delar ni en grupp syns ni fortfarande där – men hen kommer int' tillbaka i vänlistan av sig själv.",
         "They get no notice. \"Let my friends find me\" stops for them. Shared groups stay as they are – but they do not come back to the list by themselves.") }));
-      var yes = A.btn(L("🗑️ Ta bort", "🗑️ Remove"), "btn-small btn-danger f2-yes", function (e) {
+      var yes = A.btn(L("Ta bort", "Remove"), "btn-danger f2-yes", function (e) {
         stop(e); yes.disabled = true;
         A.rpc("friend_remove", { p_id: f.id }).then(function (r) {
           if (r.error) { yes.disabled = false; A.toast(errOf(r.error), { err: true, id: "f2" }); return; }
           A.toast(sv() ? fill(pick("gone", T.gone), { n: f.name || "" }) : "Friend removed.", { id: "f2" });
-          box.remove();
-          li.classList.add("f2-gone");
-          cache = {};
-          try { if (window.SUGGEST && window.SUGGEST.refresh) window.SUGGEST.refresh(); } catch (e2) {}
-          setTimeout(function () { try { li.remove(); } catch (e3) {} if (onChange) onChange(); }, 200);
+          gone();
         });
       });
-      box.appendChild(A.el("div", { class: "row" }, [A.btn(L("Avbryt", "Cancel"), "btn-small f2-no", function (e) { stop(e); box.remove(); }), yes]));
-      try { yes.focus(); } catch (e) {}
+      yes.insertAdjacentHTML("afterbegin", ic("trash"));
+      box.appendChild(A.el("div", { class: "f2-as-two" }, [A.btn(L("Avbryt", "Cancel"), "f2-no", function (e) { stop(e); first(); }), yes]));
+      try { box.focus({ preventScroll: true }); } catch (e) {}
     }
     first();
-    li.parentNode.insertBefore(box, li.nextSibling);
+    document.body.appendChild(ov); asEl = ov;
+    document.addEventListener("keydown", asKey, true);
+    try { box.focus({ preventScroll: true }); } catch (e) {}   // the panel, not a row: a tap shows no focus ring; Tab goes to the rows
   }
   // fixS T-01: the person key block_user needs for a friend (friend_list key = olnu_inv_key; my_friends rows only have the
   // friendship id). One friend_list read, kept 30 s.

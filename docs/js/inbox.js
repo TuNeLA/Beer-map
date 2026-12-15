@@ -35,23 +35,30 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return e;
   }
+  function wdays() { return sv() ? ["sön", "mån", "tis", "ons", "tors", "fre", "lör"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; }
+  function hhmm(d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function dayNo(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
   function when(iso) {
     var d = new Date(iso); if (isNaN(d)) return "";
-    var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    var hm = hhmm(d);
     var today = new Date(); today.setHours(0, 0, 0, 0);
-    var day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 864e5);
+    var day = Math.round((dayNo(d) - today) / 864e5);
     if (day === 0) return L("ikväll ", "tonight ") + hm;
     if (day === 1) return L("i morgon ", "tomorrow ") + hm;
-    var wd = sv() ? ["sön", "mån", "tis", "ons", "tors", "fre", "lör"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return wd[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " " + hm;
+    return wdays()[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " " + hm;
   }
+  // sweepH G19: since 0541 a row can be 7 days old. "3 d" / "20 tim" did not say WHICH day. Today: "N min" / "N tim".
+  // Yesterday: "igår 21:40". 2–6 days: the weekday + time ("tis 21:40"). Older: the date ("4/12").
   function ago(iso) {
-    var m = Math.round((Date.now() - srvSkew - Date.parse(iso)) / 60000);
+    var t = Date.parse(iso), now = Date.now() - srvSkew, m = Math.round((now - t) / 60000);
     if (!isFinite(m)) return "";
     if (m < 1) return L("nyss", "just now");
-    if (m < 60) return m + " min";
-    if (m < 24 * 60) return Math.round(m / 60) + L(" tim", " h");
-    return Math.round(m / 1440) + L(" d", " d");
+    var d = new Date(t), t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+    var day = Math.round((t0.getTime() - dayNo(d)) / 864e5);
+    if (day <= 0) return m < 60 ? m + " min" : Math.round(m / 60) + L(" tim", " h");
+    if (day === 1) return L("igår ", "yesterday ") + hhmm(d);
+    if (day < 7) return wdays()[d.getDay()] + " " + hhmm(d);
+    return d.getDate() + "/" + (d.getMonth() + 1);
   }
 
   /* ---------- texts ---------- */
