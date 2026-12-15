@@ -66,6 +66,7 @@
   function fill() {
     if (!box) return;
     var m = mine(), drv = driving(), w = walk();
+    var rx0 = box.querySelector(".rd-in"), rxv = rx0 ? rx0.value : null, rxf = !!rx0 && document.activeElement === rx0;   // sweepH: a redraw keeps the typed car note
     box.innerHTML = "";
     var seg = el("div", "gm-seg pn-ikm-seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", L("Min status ikväll", "My status tonight"));
     ["ute", "kanske", "hemma"].forEach(function (k) {
@@ -90,6 +91,15 @@
       }, sw, "pn-ikm-sw");
       dr.setAttribute("role", "switch"); dr.setAttribute("aria-checked", String(drv));
       list.appendChild(dr);
+      // sweepH (sweepE leftover): the ride extras of "Jag kör ikväll" (ride.js ikvExtra: the car note, or the drink rule when drinks
+      // are logged) sit under this row. They were only in the old Ikväll? sheet (skjuts.js ikvNode). Ride v2 off = nothing.
+      try {
+        var RX = W("RIDE"), ex = RX && RX.on && RX.on() && RX.ikvExtra ? RX.ikvExtra(drv) : null;
+        if (ex) {
+          ex.classList.add("pn-ikm-rx"); list.appendChild(ex);
+          var rx1 = ex.querySelector(".rd-in"); if (rx1 && rxv != null) { rx1.value = rxv; if (rxf) rx1.focus({ preventScroll: true }); }
+        }
+      } catch (x) {}
     }
     list.appendChild(row("route-home", L("Ta dig hem", "Get home"), w ? L("Följ mig hem på · ", "Walk me home on · ") + (w.watching | 0) + L(" följer", " watching") : L("Taxi, Följ mig hem, 112 och SOS", "Taxi, Walk me home, 112 and SOS"), function () { openHome(); }, null, "pn-ikm-home"));
     if (W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
