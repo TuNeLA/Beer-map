@@ -442,7 +442,8 @@
     var code = g && g.code ? U.cleanCode(g.code) : "", by = cleanBy(myName() || U.ls.get("olnu.name", "")), C = window.CARDS, card = "";
     try { if (C && C.on && C.on()) card = code ? C.joinUrl(code) : C.inviteUrl(); } catch (e) {}
     var u = card || (location.origin + location.pathname + (code ? "?join=" + encodeURIComponent(code) : "?invite=1"));
-    return by ? u + (u.indexOf("?") >= 0 ? "&" : "?") + "by=" + encodeURIComponent(by) : u;
+    u = by ? u + (u.indexOf("?") >= 0 ? "&" : "?") + "by=" + encodeURIComponent(by) : u;
+    return u + (u.indexOf("?") >= 0 ? "&" : "?") + "src=invite";   // growth1: = join.js withSrc (counted by js/srcount.js, 0550)
   }
   function qCopy(text, done) {
     var fb = function () {
