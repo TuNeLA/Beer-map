@@ -48,7 +48,7 @@ function build(now) {
     spel_state: () => ({ same: true }),                                                     // spel-ui.js poll()
     spel_act: () => room("kort"),
     drivers_for: () => ({ v: 1, drivers: [{ name: "Lisa", k: "cccccccccccc", is_me: false }] }),
-    drivers_lask: () => ({ v: 1, drivers: [{ k: "cccccccccccc", n: 2 }] }),                 // skjuts.js (sweepH G21, SQL 0548): LÄSK! count by the driver
+    drivers_lask_for: () => ({ v: 1, drivers: [{ k: "cccccccccccc", n: 2 }] }),                 // skjuts.js (sweepH G21, SQL 0548): LÄSK! count by the driver
     pickup_poll: () => ({ v: 1, driving: false, incoming: [], mine: null }),
     post_soft: (b) => ({ ok: true, kind: b && b.p_kind, n: 1, vatten: b && b.p_kind === "vatten" ? 1 : 0, lask: b && b.p_kind === "lask" ? 1 : 0 }),   // fixB P-17 (0538): extras.js
     my_soft_tonight: () => ({ vatten: 0, lask: 0, lask_drv: 0 }),                            // fixB P-17 (0538) + sweepF T-41 (0545): nightlog.js Min kväll

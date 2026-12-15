@@ -5,12 +5,14 @@
 -- What it returns: {v:1, drivers:[{k, n}]}. k = the same member key as drivers_for (olnu_chief_k). n = ride_lask rows of
 -- this night (olnu_night_of). Only members of the group may call it (not_member). Blocked people are left out (olnu_ub_hidden),
 -- the same rule as drivers_for. No position, no time: a count only.
+-- The name ends with _for on purpose: docs/js/warm.js treats an unknown RPC right after a tap as a WRITE (the whole screen
+-- cache goes dirty, Profil / Ikväll? then load again: inst-pw red). `_for` is in its read-like pattern.
 -- Additive and idempotent (create or replace). Safe to run two times.
 -- Post-check (expect t, t, f):
---   select to_regprocedure('public.drivers_lask(uuid)') is not null,
---          has_function_privilege('authenticated', 'public.drivers_lask(uuid)', 'execute'),
---          has_function_privilege('anon', 'public.drivers_lask(uuid)', 'execute');
-create or replace function public.drivers_lask(p_group_id uuid)
+--   select to_regprocedure('public.drivers_lask_for(uuid)') is not null,
+--          has_function_privilege('authenticated', 'public.drivers_lask_for(uuid)', 'execute'),
+--          has_function_privilege('anon', 'public.drivers_lask_for(uuid)', 'execute');
+create or replace function public.drivers_lask_for(p_group_id uuid)
 returns jsonb
 language plpgsql
 stable
@@ -31,7 +33,7 @@ begin
   return jsonb_build_object('v', 1, 'drivers', v);
 end; $$;
 
-revoke all on function public.drivers_lask(uuid) from public, anon;
-grant execute on function public.drivers_lask(uuid) to authenticated;
+revoke all on function public.drivers_lask_for(uuid) from public, anon;
+grant execute on function public.drivers_lask_for(uuid) to authenticated;
 
 select public.olnu_strip_cr();

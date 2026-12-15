@@ -2,7 +2,7 @@
 //   inbox  G19: an Inkorg row older than today says WHICH day ("igår 21:40", "mån 21:40", "4/11"), not "1 d" / "3 d" (inbox.js ago)
 //   note   G24: the beta log note (stays until answered, O-5) lets map taps through; only its 2 buttons take taps (pnds.css)
 //   soda   G21: the LÄSK! count (drawn glyph + number) by the driver's name: group tile + Medlemmar row; an old server (no
-//               drivers_lask, SQL 0548) = no badge and SKJUTS stays on (skjuts.js)
+//               drivers_lask_for, SQL 0548) = no badge and SKJUTS stays on (skjuts.js)
 //   friend sweepE leftover (T-32): friend "⋯" = ONE action sheet at the bottom (Skriv, Bjud in, Ta bort vän, Blockera, Avbryt)
 //   code   sweepE leftover (DR-15): "Har du en kod? Gå med" is a muted text button, not amber (pnui.css)
 //   ride   sweepE leftover: the ride extras (car note) sit under "Jag kör ikväll" in Min kväll (pnikv.js); a redraw keeps the text
@@ -93,7 +93,7 @@ async function groupsTab(page, t) {
     // ---------- G21 soda count by the driver ----------
     if (PARTS.includes("soda")) await step("soda", async () => {
       for (const old of [false, true]) {
-        const { ctx, page, calls } = await open(browser, old ? { route: (p) => p.route(/rest\/v1\/rpc\/drivers_lask\b/, (r) => J(r, { code: "PGRST202", message: "Could not find the function public.drivers_lask(p_group_id) in the schema cache" }, 404)) } : {});
+        const { ctx, page, calls } = await open(browser, old ? { route: (p) => p.route(/rest\/v1\/rpc\/drivers_lask_for\b/, (r) => J(r, { code: "PGRST202", message: "Could not find the function public.drivers_lask_for(p_group_id) in the schema cache" }, 404)) } : {});
         await groupsTab(page, "g");
         if (await page.$(".glist .gcard")) { await page.evaluate(() => document.querySelector(".glist .gcard .gmain, .glist .gcard").click()); await wait(page, 2500); }
         await page.waitForSelector(".skj-gi:not([hidden]) .skj-card", { timeout: 8000 }).catch(() => {});
@@ -102,11 +102,11 @@ async function groupsTab(page, t) {
         if (!old) {
           ok("G21 group tile: Lisa + the soda glyph + 2 (drawn icon, no emoji)", !!t && /Lisa/.test(t.txt) && !!t.b && t.b.t === "2" && t.b.svg && !EMO.test(t.txt), t);
           ok("G21 the badge is information only: aria '2 läsk ikväll', no motion", !!t && !!t.b && t.b.aria === "2 läsk ikväll" && (t.b.anim === "none" || !t.b.anim), t);
-          ok("G21 drivers_lask was read with the drivers", calls.includes("drivers_lask"), calls.filter((c) => /driver/.test(c)));
+          ok("G21 drivers_lask_for was read with the drivers", calls.includes("drivers_lask_for"), calls.filter((c) => /driver/.test(c)));
           await page.evaluate(() => { const t = document.querySelector(".skj-gi"); if (t) t.scrollIntoView({ block: "center" }); }); await wait(page, 300);
           await shot(page, "soda-tile");
         } else {
-          ok("G21 old server (no drivers_lask): the tile still shows Lisa, no badge, no error", !!t && /Lisa/.test(t.txt) && !t.b, t);
+          ok("G21 old server (no drivers_lask_for): the tile still shows Lisa, no badge, no error", !!t && /Lisa/.test(t.txt) && !t.b, t);
           ok("G21 old server: SKJUTS stays on (Skjuts? button there)", await page.evaluate(() => !!document.querySelector(".skj-gi:not([hidden]) .skj-ask")));
         }
         await ctx.close();

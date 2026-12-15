@@ -391,6 +391,11 @@
     groupWraps = groupWraps.filter(function (t) { return document.body.contains(t); });
     groupWraps.forEach(function (t) {
       var g = t.__g, c = drv[g.id], list = (c && c.list) || [];
+      // sweepH G21: draw again only when what it shows changes (drivers, my ride mode, LÄSK! counts): a 2nd answer with the same
+      // content must not rebuild the card (inst-pw: nothing pops in after the page showed)
+      var sig = JSON.stringify([!!RD(), list.map(function (d) { return [d.k, d.name, d.is_me, laskN(g.id, d)]; })]);
+      if (t.__sig === sig && (t.firstChild || !list.length)) return;
+      t.__sig = sig;
       t.innerHTML = "";
       if (!list.length) { t.hidden = true; return; }
       t.hidden = false;
@@ -441,14 +446,14 @@
   }
 
   /* ---------- sweepH G21 (review13 T-41): the LÄSK! count next to the driver's name ----------
-     drivers_lask (SQL 0548) = {k, n} per driver tonight, read with the driver list (max 1 / min). An old server = only my own
+     drivers_lask_for (SQL 0548) = {k, n} per driver tonight, read with the driver list (max 1 / min). An old server = only my own
      count (lask.js keeps it on the phone). A drawn glyph (PNI "drink": the tumbler, no alcohol) + the number. A count is
-     information only: no praise, no motion, nothing at 0. A.rpc, not call(): a missing drivers_lask must not turn SKJUTS off. */
+     information only: no praise, no motion, nothing at 0. A.rpc, not call(): a missing drivers_lask_for must not turn SKJUTS off. */
   var laskOff = false;
   function LL(s, e) { try { return window.I18N && I18N.L ? I18N.L(s, e) : s; } catch (x) { return s; } }
   function loadLask(g, c) {
     if (laskOff || !A || !A.rpc || !c || c.lp || (c.lAt && Date.now() - c.lAt < 60000)) return;
-    c.lp = A.rpc("drivers_lask", { p_group_id: g.id }).then(function (r) {
+    c.lp = A.rpc("drivers_lask_for", { p_group_id: g.id }).then(function (r) {
       c.lp = null; c.lAt = Date.now();
       if (!r || r.error) { if (r && missing(r.error)) laskOff = true; return; }
       var d = A.parseData(r.data) || {}, m = {};
