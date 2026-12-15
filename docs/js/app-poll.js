@@ -417,7 +417,7 @@
     var deep = false;
     // gw: an invite / event link with the welcome card up stays account-free until "Jag hänger med" (link_preview, js/gw.js)
     var gwLink = !!(window.GW && window.GW.lazyLink && window.GW.lazyLink());
-    try { new URLSearchParams(SEARCH0).forEach(function (v, k) { if (!/^(v|lang|visning|delight|hol|ref|fbclid|gclid|utm_\w+)$/.test(k) && !(gwLink && /^(join|ev|by)$/.test(k))) deep = true; }); } catch (e) { deep = true; }
+    try { new URLSearchParams(SEARCH0).forEach(function (v, k) { if (!/^(v|lang|visning|delight|hol|ref|fbclid|gclid|utm_\w+|src)$/.test(k) && !(gwLink && /^(join|ev|by)$/.test(k))) deep = true; }); } catch (e) { deep = true; }   // growth1: ?src= (QR poster, shared link; js/srcount.js) keeps the start account-free
     return !deep;
   }
   // a tap on a button / sheet / popup (not the map, not the intro / install / welcome cards) counts as a real action

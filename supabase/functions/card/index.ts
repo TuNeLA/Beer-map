@@ -138,7 +138,9 @@ Deno.serve(async (req: Request) => {
   const card = buildCard(d, en, k + id);
   const go = card.go && /^[a-z]+=[A-Za-z0-9-]{1,40}$/.test(card.go) ? card.go : "";
   const by = (k === "join" || k === "invite" || k === "ev") ? (url.searchParams.get("by") || "").replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24) : "";
-  const to = APP + (go ? "?" + go : "") + (go && by ? "&by=" + encodeURIComponent(by) : "");
+  // growth1: ?src=<tag> (where the open came from, e.g. invite) goes on to the app; only [a-z0-9-]{1,24} (js/srcount.js, 0550)
+  const src0 = url.searchParams.get("src") || "", src = /^[a-z0-9-]{1,24}$/.test(src0) ? src0 : "";
+  const to = APP + (go ? "?" + go : "") + (go && by ? "&by=" + encodeURIComponent(by) : "") + (src ? (go ? "&" : "?") + "src=" + src : "");
 
   if (wantImg) {
     const ckey = qs + "|" + card.title + "|" + card.desc;

@@ -656,7 +656,8 @@
       onclick: function () { copy(codeV, function () { if (A) A.toast(L("Koden kopierad", "Code copied"), { id: "gpg" }); }); } },
       [h("span", { class: "muted", text: L("Kod ", "Code ") }), h("b", { text: codeV }), h("span", { class: "pn-gp-cp", "aria-hidden": "true", html: ic("copy") })]) : null;   // b1people I-15: under "N av M dricker nu", tap = copy
     var invB = h("button", { type: "button", class: "pn-gp-inv", "aria-label": L("Bjud in till ", "Invite to ") + (g.name || L("gruppen", "the group")),
-      onclick: function () { if (window.JOIN && window.JOIN.openGroup) window.JOIN.openGroup(g, false); else view(wrap, "info"); } },
+      onclick: function () {   // growth1: one tap = the share sheet (JOIN.shareGroup; no Web Share = copy + the invite sheet)
+        if (window.JOIN && window.JOIN.shareGroup) window.JOIN.shareGroup(g); else if (window.JOIN && window.JOIN.openGroup) window.JOIN.openGroup(g, false); else view(wrap, "info"); } },
       [h("span", { class: "pn-gp-ii", "aria-hidden": "true", html: ic("user-plus") }), h("span", { text: L("Bjud in", "Invite") })]);
     var dots = h("button", { type: "button", class: "gpg-dots pn-gp-row pn-gp-about", "aria-label": T("moreAria"), onclick: function () { view(wrap, "info"); } }, [
       h("span", { class: "pn-gp-ti pn-acc-group", "aria-hidden": "true", html: ic("users") }),

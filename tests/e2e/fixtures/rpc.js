@@ -160,6 +160,7 @@ function build(now) {
     },
     beer_lib_pins: () => [],                                                                         // mybeer.js pollPins() (0533): no group mate has picked a beer
     set_beer_lib: (b) => ({ ok: true, beer: (b && b.p_beer) || null }),                             // mybeer.js push() (0533)
+    funnel_src: (b) => /^[a-z0-9-]{1,24}$/.test((b && b.p_src) || ""),                              // srcount.js (0550, growth1): true = counted
     zone_counts: () => ({ kommun: [{ c: "2085", n: 12, bar: "La Parma Pub & Restaurang" }, { c: "2080", n: 4 }, { c: "2061", n: null }], lan: [{ c: "20", n: 17, top: "2085" }], total: 31, k: 3, at: new Date(now).toISOString() }),
   };
 }

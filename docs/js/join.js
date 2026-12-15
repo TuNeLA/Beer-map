@@ -70,6 +70,9 @@
     return appBase() + q + (by ? "&by=" + encodeURIComponent(by) : "");
   }
   function withBy(u, by) { return u && by ? u + (u.indexOf("?") >= 0 ? "&" : "?") + "by=" + encodeURIComponent(by) : u; }
+  // growth1: the shared link carries ?src=invite (counted once per phone per day by js/srcount.js, migration 0550).
+  // The card function (supabase/functions/card) passes src on to the app.
+  function withSrc(u) { return u ? u + (u.indexOf("?") >= 0 ? "&" : "?") + "src=invite" : u; }
   function myName() { return cleanBy((A && A.getName && A.getName()) || ls("olnu.name", "")); }
 
   /* ---------- tiny DOM helpers (the card exists before app.js has started) ---------- */
@@ -127,7 +130,7 @@
     var plain = isG ? plainLink("join", code, by) : plainLink("invite", "", by);
     var cards = window.CARDS;
     var card = cards && cards.on && cards.on() ? (isG ? cards.joinUrl(code) : cards.inviteUrl()) : "";
-    var shareUrl = withBy(card, by) || plain;
+    var shareUrl = withSrc(withBy(card, by) || plain);
     var text = isG ? pick(SHARE_G).replace("{g}", g.name || "") : pick(SHARE_A);
     A.openSheet(L("➕ Bjud in", "➕ Invite"), function (body) {
       body.classList.add("jn-sheet-body");
@@ -166,6 +169,35 @@
       body.appendChild(box);
       qr(qbox, plain, 232);   // the QR keeps the plain app link (no card hop for a camera)
     });
+  }
+
+  // growth1: ONE tap on the group page "Bjud in" = the phone's share sheet (navigator.share, inside the tap: iOS Safari
+  // allows it only there; the link is ready without a server call). A short neutral text, no emoji, nothing about drinking.
+  // No Web Share (desktop, some in-app browsers) or a share error: the link is copied AND the invite sheet opens (QR + code).
+  // Cancel in the share sheet = nothing. Returns "share" | "copy" (test seam).
+  function shareText(g) {
+    return L("Gå med i ", "Join ") + (g.name || "") + L(" på PintsNow. Då ser du var gänget är ikväll.", " on PintsNow to see where the gang is tonight.");   // the name stays outside L (DIALEKT)
+  }
+  function groupShareUrl(g) {
+    var code = U.cleanCode(g.code), by = myName(), cards = window.CARDS;
+    var card = cards && cards.on && cards.on() ? cards.joinUrl(code) : "";
+    return withSrc(withBy(card, by) || plainLink("join", code, by));
+  }
+  function shareGroup(g) {
+    if (!A || !g || !g.code) return "";
+    var url = groupShareUrl(g), text = shareText(g);
+    var fallback = function () {
+      copy(text + " " + url, function () { say(L("Länken är kopierad. Klistra in den i chatten.", "Link copied. Paste it in the chat.")); });
+      openInvite(g, false);
+    };
+    if (navigator.share) {
+      try {
+        navigator.share({ title: "PintsNow", text: text, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") fallback(); });
+        return "share";
+      } catch (e) {}
+    }
+    fallback();
+    return "copy";
   }
 
   /* ---------- 2. arrival card ---------- */
@@ -707,6 +739,8 @@
     evDone: function (code) { return !!code && ARR && ARR.kind === "ev" && ARR.code === U.cleanCode(code) && !!evAns; },   // social2
     handled: function () { return handledFlag || !!root; },
     openGroup: function (g, isNew) { openInvite(g, isNew); },
+    shareGroup: shareGroup,   // growth1: the one-tap invite (gpage.js "Bjud in")
+    _shareUrl: function (g) { return g && g.code ? groupShareUrl(g) : ""; },
     openApp: function () { openInvite(null, false); },
     // Group page: big primary tile right under 💬 Chatt (polish2 sectOf: .jn-gtile → section 0). Old "Visa kod" goes.
     groupItem: function (g, wrap) {
