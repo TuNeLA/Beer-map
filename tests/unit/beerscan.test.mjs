@@ -88,11 +88,17 @@ test("text: the same name twice (two breweries) is shown once", () => {
   const n = r.names.filter((x) => M.norm(x) === "kronenbourg 1664 lager").length;
   assert.equal(n, 1, JSON.stringify(r.names));
 });
-test("text: 120 words of OCR are ranked fast enough for a phone (< 600 ms here; a label is about 10-60 words)", () => {
+test("text: 120 words of OCR are ranked fast enough for a phone (relative budget, see below; a label is about 10-60 words)", () => {
   const t = Array.from({ length: 120 }, (_, i) => ["lager", "premium", "brewed", "since", "1842", "alc", "vol", "beer", "export", "guld"][i % 10] + (i % 7)).join(" ");
   M.rank("warm", data);   // the index is built once per library
-  const t0 = Date.now(); M.rank(t, data, 3); const ms = Date.now() - t0;
-  assert.ok(ms < 600, ms + " ms");
+  // ciwork3 (G17): a relative budget. A fixed loop (same machine, same moment) sets the unit; the rank may take BUDGET_X units.
+  // A loaded machine slows both, so the ratio stays; a real slowdown of rank() raises only the ratio. Best of 3 runs of each.
+  const best = (f) => { let b = Infinity; for (let k = 0; k < 3; k++) { const a = process.hrtime.bigint(); f(); b = Math.min(b, Number(process.hrtime.bigint() - a) / 1e6); } return b; };
+  const base = best(() => { let h = 0; for (let i = 0; i < 2e6; i++) h = (h * 31 + i) | 0; return h; });
+  const ms = best(() => M.rank(t, data, 3));
+  const BUDGET_X = Number(process.env.PN_OCR_BUDGET_X || 0) || 60;
+  console.log("# OCR rank " + ms.toFixed(1) + " ms, baseline " + base.toFixed(1) + " ms, ratio " + (ms / base).toFixed(1) + ", budget x" + BUDGET_X);
+  assert.ok(ms < base * BUDGET_X, ms.toFixed(1) + " ms vs baseline " + base.toFixed(1) + " ms x " + BUDGET_X);
 });
 test("sim: short words and numbers must be exact; close long words count", () => {
   assert.equal(M.sim("1664", "1665"), 0);
