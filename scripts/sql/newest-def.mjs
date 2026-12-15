@@ -87,8 +87,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!name) { console.error("Use: node scripts/sql/newest-def.mjs <function name> [arg types]"); process.exit(2); }
   const res = newestDefs(name, args);
   if (!res.length) { console.error("No definition found for " + name); process.exit(1); }
+  // Files that NAME the function but do not define it can still change it (0403 patches bodies with olnu_ub_patch).
+  const root = process.cwd(), re = new RegExp("\\b" + name + "\\b", "i"), mig = path.join(root, "supabase/migrations");
+  const named = fs.existsSync(mig) ? fs.readdirSync(mig).filter((f) => f.endsWith(".sql")).sort().map((f) => "supabase/migrations/" + f) : [];
   for (const r of res) {
+    const other = named.filter((f) => !r.files.includes(f) && f > (r.snapshot ? "" : r.files[0] || "") && re.test(fs.readFileSync(path.join(root, f), "utf8")));
     console.log("-- " + (r.snapshot ? "from snapshot" : "newest") + ": " + r.file + "  (" + name + "(" + r.sig + "))");
+    if (other.length) console.log("-- WARNING: these files also name it and may PATCH it (check them, or ask the coordinator for the live pg_get_functiondef): " + other.join(", "));
     console.log("-- defined in: " + (r.files.length ? r.files.join(", ") : "(snapshot only)"));
     console.log(r.def.replace(/\s+$/, ""));
     console.log("");
