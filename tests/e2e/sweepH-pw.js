@@ -6,13 +6,14 @@
 //   friend sweepE leftover (T-32): friend "⋯" = ONE action sheet at the bottom (Skriv, Bjud in, Ta bort vän, Blockera, Avbryt)
 //   code   sweepE leftover (DR-15): "Har du en kod? Gå med" is a muted text button, not amber (pnui.css)
 //   ride   sweepE leftover: the ride extras (car note) sit under "Jag kör ikväll" in Min kväll (pnikv.js); a redraw keeps the text
+//   chat   G27 (T-60): at 360 px the chat field's placeholder ends with "…", not cut mid-word (pnds.css)
 // Old code: every part FAILs (checked on big-update d84d9670). 390x844 Chromium, or iPhone 13 Pro Max 428x926 (wk = WebKit).
 // Usage: node sweepH-pw.js <port> [wk|-] [part,part]
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const pw = require("playwright");
 const fs = require("fs");
 const WK = process.argv[3] === "wk";
-const PARTS = (process.argv[4] || "inbox,note,soda,friend,code,ride").split(",");
+const PARTS = (process.argv[4] || "inbox,note,soda,friend,code,ride,chat").split(",");
 const SP = require("./env.js").OUT + "sweepH/";
 fs.mkdirSync(SP, { recursive: true });
 let pass = 0, fail = 0;
@@ -181,6 +182,16 @@ async function groupsTab(page, t) {
       const v = await page.evaluate(() => { const i = document.querySelector("#sheet-body .pn-ikm-rx .rd-in"); return i ? i.value : null; });
       ok("ride: a redraw of Min kväll keeps the typed car note", v === "Röd Volvo", v);
       await shot(page, "ride-note");
+      await ctx.close();
+    });
+    // ---------- G27: chat placeholder at 360 px ----------
+    if (PARTS.includes("chat")) await step("chat", async () => {
+      const { ctx, page } = await ctxFor(browser, { width: 360, height: 780 });
+      await boot(page);
+      await page.evaluate(() => window.SOCIAL && SOCIAL.openChat({ id: "11111111-2222-3333-4444-555555555555", name: "Ludvika Lager" })); await wait(page, 2000);
+      const g = await page.evaluate(() => { const i = document.querySelector("#sheet-body .chat-input .inp"); if (!i) return null; const cs = getComputedStyle(i);
+        return { to: cs.textOverflow, ph: i.placeholder, w: i.clientWidth }; });
+      ok("G27 360 px: the chat placeholder ends with an ellipsis (was cut mid-word)", !!g && g.to === "ellipsis", g);
       await ctx.close();
     });
   } finally {

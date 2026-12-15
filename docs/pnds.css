@@ -2243,3 +2243,6 @@ html body .inv-q .inv-q-p .inv-q-pi{color:var(--ds-text-2) !important}
 /* T-60 (DR-24): under 380 px one line at 14 px (the name never under 14 px: ui1 B10) before the 2-line form (js/zones.js fitPill) */
 #live-count.zn-pill.zn-1s .zn-pn,#live-count.zn-pill.zn-1s .zn-ps{font-size:var(--fs-14);letter-spacing:-.01em}
 /* lane:sweepG rail END */
+/* lane:sweepH G27 (review13 T-60, 360 px): the chat field's placeholder was cut mid-word ("Skriv nåt ku"). It ends with "…" now.
+   No layout change (mic / camera behind "+" is an owner question: sweepH-DONE). */
+.chat-input .inp{text-overflow:ellipsis}
