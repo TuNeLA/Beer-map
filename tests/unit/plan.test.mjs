@@ -58,7 +58,7 @@ test("wallOf: `par` workers take the suites in list order; an unknown suite coun
 });
 test("the real shards.txt: parses, has the deploy gate on the built site, every regex is anchored", () => {
   const s = parseShards(readFileSync(new URL("../e2e/shards.txt", import.meta.url), "utf8"));
-  assert.ok(s.length >= 10 && s.length <= 22, "one wave of runners: " + s.length + " shards");
+  assert.ok(s.length >= 10 && s.length <= 23, "one wave of runners: " + s.length + " shards");
   assert.ok(s.every((x) => /^\^\(.*\)\$$/.test(x.filter)));
   const g = s.filter((x) => x.gate);
   assert.ok(g.length >= 1 && g.every((x) => x.site === "bundled"));

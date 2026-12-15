@@ -51,9 +51,9 @@ async function run(eng) {
     await page.waitForFunction(() => performance.now() > 9300, null, { timeout: 15000 });
     let p = await pops(page);
     console.log("INFO [" + eng + "] pop-ups up to 9.3 s: " + JSON.stringify(p.map((x) => x.t + "ms " + x.txt.slice(0, 40))));
-    // not counted yet: #pnlog-note (pnlog.js = lane step 4, after fixE) and plain toasts (app-ui.js toast() = step 8, after lane A)
-    const early = unasked(p).filter((x) => x.t < 9300 && !/pnlog-note/.test(x.k) && !/^toast\b/.test(x.cls));
-    ok(eng, "T-13 start: 0 pop-ups nobody tapped for in the first 10 s (POPUP-RULES 5; toasts join in step 8)", tCall < 8500 && early.length === 0, { tCall, early });
+    // ciwork3 (G25): #pnlog-note and plain toasts are counted now (sweepB2 routes both through PN.popq)
+    const early = unasked(p).filter((x) => x.t < 9300);
+    ok(eng, "T-13 start: 0 pop-ups nobody tapped for in the first 10 s (POPUP-RULES 5)", tCall < 8500 && early.length === 0, { tCall, early });
     if (eng === "webkit") ok(eng, "T-13 iPhone: the install hint is not up in the first 10 s", !p.some((x) => /install-banner/.test(x.k) && x.t < 9300), p);
     await page.waitForFunction(() => performance.now() > 12500, null, { timeout: 15000 });
     p = await pops(page);
