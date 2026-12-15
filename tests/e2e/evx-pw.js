@@ -99,7 +99,7 @@ async function routes(page, calls, o) {
         place: (document.querySelector(".nl-it:not(.nl-ci) small") || {}).textContent, ghost: /👻/.test(document.querySelector(".nl-list").textContent), chips: document.querySelectorAll(".nl-night").length,
         overflow: document.querySelector("#sheet-body").scrollWidth > document.querySelector("#sheet-body").clientWidth + 1 }));
       ok("sheet 📊 Min kväll: 8 timeline rows, 2 check-ins", /^(📊 )?Min kväll$/.test(t.title.trim()) && t.items === 8 && t.ci === 2, t);   // suite: pnds titles carry no emoji
-      ok("stats grid: 6 drinks, 2,1 per hour, first time, 3 places", t.grid[0] === "6" && t.grid[1] === "2,1" && /^\d\d:\d\d$/.test(t.grid[2]) && t.grid[3] === "3", t.grid);
+      ok("stats grid: 6 drinks, first time, 3 places (sweepI G30: no 'per timme' tile any more, a pace figure reads as a goal)", t.grid.length === 3 && t.grid[0] === "6" && /^\d\d:\d\d$/.test(t.grid[1]) && t.grid[2] === "3", t.grid);
       ok("kinds chips (4) + hour bars (4) + place line + ghost mark", t.kinds === 4 && t.cols === 4 && /Pitchers/.test(t.place || "") && t.ghost, t);
       ok("night chips (3) and no sideways scroll", t.chips === 3 && !t.overflow, t);
       await shot(page, "2-minkvall");

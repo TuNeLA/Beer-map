@@ -2246,3 +2246,7 @@ html body .inv-q .inv-q-p .inv-q-pi{color:var(--ds-text-2) !important}
 /* lane:sweepH G27 (review13 T-60, 360 px): the chat field's placeholder was cut mid-word ("Skriv nåt ku"). It ends with "…" now.
    No layout change (mic / camera behind "+" is an owner question: sweepH-DONE). */
 .chat-input .inp{text-overflow:ellipsis}
+/* lane:sweepI B7 (owner default yes, 15 Dec): the map "i" has NO ring. It is the plain "i" glyph (stem + dot) with its shadow: the
+   icon's circle (fxm line above showed it) is hidden. The 44 px tap area stays. */
+#btn-attrib>span>svg circle:first-of-type{display:none !important}
+#btn-attrib>span>svg{width:20px !important;height:20px !important}

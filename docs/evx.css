@@ -11,6 +11,7 @@
 .nl-night.on b{color:var(--ds-on-amber,#241300)}
 .nl-lead{margin:0;font:700 var(--fs-18)/24px var(--ds-sans,system-ui);color:var(--ds-text,#eef0ec)}
 .nl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-2,8px)}
+.nl-grid.nl-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nl-stat{background:var(--ds-card,#19233a);border:1px solid var(--ds-border,rgba(255,255,255,.1));border-radius:var(--ds-r-1,12px);padding:10px 6px;text-align:center;min-width:0}
 .nl-stat b{display:block;font:400 var(--fs-18)/26px var(--ds-stencil,Impact,sans-serif);color:var(--ds-amber-t,#ffc24d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nl-stat b.nl-sm{font-size:var(--fs-16);line-height:26px;letter-spacing:-.3px}

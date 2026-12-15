@@ -53,13 +53,22 @@ async function open(browser, date, o = {}) {
   return { ctx, page, errs, posts, calls };
 }
 // the facts of the ÖL! decoration + the LIVE label
-const deco = (page) => page.evaluate(() => {
+// sweepI G28: LIVE is amber on purpose while the ticker shows the KAOS alert (pnds.css:317, not pn-settle) and grey while held (pnui.css).
+// A chaos card from the mock data can appear a moment after boot (WebKit twice): that was the "amber LIVE". Close the alert, then read.
+const calmTicker = async (page) => {
+  await page.evaluate(() => { const x = document.getElementById("chaos-close"), c = document.getElementById("chaos"); if (x && c && !c.hidden) x.click(); }).catch(() => {});
+  await page.waitForFunction(() => { const t = document.querySelector(".ticker"); return !t || (!t.classList.contains("pn-kaos") && !t.classList.contains("pn-held")); }, null, { timeout: 6000 }).catch(() => {});
+  await wait(page, 200);
+};
+const deco = async (page) => { await calmTicker(page); return decoRaw(page); };
+const decoRaw = (page) => page.evaluate(() => {
   const b = document.getElementById("af-hol-e"), lv = document.getElementById("tk-live"), d = window.PNDress && PNDress.state();
   const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const hats = window.PNDress && PNDress.rects ? PNDress.rects() : [];
   const bb = R(b), over = bb ? hats.some((h) => h.left < bb.r && h.right > bb.l && h.top < bb.b && h.bottom > bb.t) : false;
   return { hol: document.body.classList.contains("af-hol"), badge: !!b, f13: !!(b && b.classList.contains("af-f13")), dress: d && d.dress,
     hat: !!(window.PNDress && PNDress.hat && PNDress.hat()), over,
+    kaos: !!document.querySelector(".ticker.pn-kaos"), held: !!document.querySelector(".ticker.pn-held"),
     liveBg: lv && getComputedStyle(lv).backgroundColor, liveFg: lv && getComputedStyle(lv).color, dot: lv && getComputedStyle(lv, "::before").color };
 });
 const RED = "rgb(200, 32, 42)", WHITE = "rgb(255, 255, 255)";

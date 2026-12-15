@@ -1,6 +1,6 @@
 /* Öl Nu — 📊 MIN KVÄLL (CONTRACT "📊 MIN KVÄLL", migration 0165). My own timeline of tonight (and past nights):
    every drink with time, kind (öl / cider / drink / shot …) and place (bar name or area), my check-ins, and small stats
-   (first / last drink, drinks per hour, bars, a per-hour bar chart). Only I see it (my_night_log reads my own rows).
+   (first / last drink, bars, a per-hour bar chart). Only I see it (my_night_log reads my own rows).
    Data: drink_log (from 7/11 2026, written by triggers on beers + checkins, so every beer RPC is unchanged). Older nights show
    what exists: drink times (duel_log), check-ins (crew_tracks) and the night total (medal_nights) — kind and place unknown.
    Ways in (no new map button): a quiet chip "📊 Min kväll" in the Ikväll panel (hudChipsHTML, only when I drank tonight),
@@ -43,7 +43,7 @@
       DIALEKT.list({0: "nightlog.empty#3#5"}, ["Ingen aktivitet i fält. Levern har skickat ett tackkort.", "No activity in the field. Rest day for the liver?"], {a: 1}),
       DIALEKT.list({0: "nightlog.empty#4#5"}, ["Nollrapport, chefen. Inte en droppe.", "Zero report, sir. Not a drop."], {a: 1})],
     head: [["Fältrapport: {n} drycker.", "Field report: {n} drinks."], ["Loggboken säger {n}. Den ljuger inte.", "The log says {n}. It doesn't lie."],
-      ["{n} i kroppen, noll i ångern.", "{n} down, zero regrets."], ["Uppdraget pågår: {n} avklarade.", "Mission running: {n} done."],
+      ["{n} drycker loggade.", "{n} drinks logged."], ["{n} drycker den här kvällen.", "{n} drinks this night."],
       ["Spaningsrapport: {n} drycker sen start.", "Recon report: {n} drinks so far."]],
     legacy: ["Äldre kväll: bara tiderna finns sparade. Sort och ställe loggas från 7/11.", "Older night: only the times are saved. Kind and place are logged from 7 Nov."],
     ghost: ["👻 = spökläge (bara du ser)", "👻 = ghost mode (only you see it)"]
@@ -125,8 +125,9 @@
       root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "";
-      var grid = el("div", { class: "nl-grid" });
-      [[String(n), L("drycker", "drinks")], [s.per_hour != null ? String(s.per_hour).replace(".", sv() ? "," : ".") : "–", L("per timme", "per hour")],
+      var grid = el("div", { class: "nl-grid nl-g3" });
+      // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
+      [[String(n), L("drycker", "drinks")],
         [span, last ? L("sista ", "last ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
         grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
       });

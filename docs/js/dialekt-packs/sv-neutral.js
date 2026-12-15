@@ -5654,7 +5654,7 @@
   "near.name_vill_int": "🙅 {name} vill inte bli hittad just nu. Inga sura miner.",
   "live.groupTotal": [
   "📺 {group} rapporterar {n} öl ikväll fördelat på {k} man. Logistiken håller.",
-  "🎖️ Lägesrapport {group}: {k} man i fält, {n} öl avklarade. Över.",
+  "🎖️ Lägesrapport {group}: {k} man i fält, {n} öl loggade. Över.",
   "📡 Signalspaning: {group} har loggat {n} öl. {k} man på marken.",
   "📺 {group} summerar kvällen hittills: {n} öl, {k} ute, noll ånger.",
   "🚨 Siffrorna är inne: {group} står på {n} öl totalt. Ragge-index stiger.",
@@ -6828,14 +6828,14 @@
 ],
   "nightlog.head": [
   "Loggboken säger {n}. Den ljuger inte.",
-  "{n} i kroppen, noll i ångern.",
-  "Uppdraget pågår: {n} avklarade.",
+  "{n} drycker loggade.",
+  "{n} drycker den här kvällen.",
   "Spaningsrapport: {n} drycker sen start."
 ],
   "nightlog.legacy": "Äldre kväll: bara tiderna finns sparade. Sort och ställe loggas från 7/11.",
   "nightlog.ghost": "👻 = spökläge (bara du ser)",
   "olglas.skal": [
-  "🍺 Glaset är tomt. Uppdraget utfört, korpral.",
+  "🍺 Glaset är tomt. Skål, korpral.",
   "🍺 Det var gött. Inte en droppe kvar.",
   "🍺 Målet neutraliserat. Glaset säkrat. Inga förluster.",
   "🍺 Skål! Telefonen är nu nykter igen. Det är inte du.",
@@ -6846,7 +6846,7 @@
   "🍺 Rapport: noll centiliter kvar. Över.",
   "🍺 Skål på dig, du dricker som en hel spelmansstämma.",
   "🍺 Den gick ner lättare än en falukorv på midsommar.",
-  "🍺 Uppdrag 'Torrlägg skärmen' – slutfört.",
+  "🍺 Skärmen är torr igen.",
   "🍺 Det syntes inte ens att den fanns. Proffs.",
   "🍺 Skål! Skummet hälsar från andra sidan.",
   "🍺 Glaset är tömt. Telefonen kräver respekt nu.",
