@@ -5,7 +5,7 @@
 #   node scripts/ci/plan.mjs . --times        (from tests/e2e/durations.txt)
 # Every suite of run-all.sh must match exactly ONE line here: node scripts/ci/shard-guard.mjs .   (in the unit job)
 # Add a test: `run <name> $B <file>` in run-all.sh, then add <name> to the regex of the SHORTEST shard (the last full run's job
-#   times, or plan.mjs --times after a durations.txt refresh). Max 22 shards (tests/unit/plan.test.mjs).
+#   times, or plan.mjs --times after a durations.txt refresh). Max 23 shards (tests/unit/plan.test.mjs).
 # Names: letters, digits, - and _ only. The regex has no spaces. Read by scripts/ci/plan.mjs (job "plan" in e2e.yml).
 # On a ci/ branch a .ci-only file (one shard name per line) cuts the run to only those shards.
 
@@ -32,7 +32,10 @@ ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
 ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
-ui-08      ^(maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|ds-motion-wk|ds-layout-wk|sweepd-wk|avwiz-ios-wk|nights2-wk|uifix4|srvsync|selftest|places|sweepf-wk|sweep13c-wk|sweepb-wk|iosperf|iosperf-wk|sweepA-wk|sweepG-wk|sweepB2-wk|sweepE-wk|sweepH-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
+ui-08      ^(maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepG-wk|sweepE-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
+# ciwork3 (G26, 15 Dec): ui-08 held 26 suites (13.2 min with setup in plan.mjs --times); its WebKit runs without a time are split:
+#   9 -wk suites moved to ui-14 (same browsers). Measure both from the next full run's job times.
+ui-14      ^(ds-motion-wk|ds-layout-wk|avwiz-ios-wk|sweepd-wk|nights2-wk|sweepf-wk|sweep13c-wk|sweepb-wk|sweepB2-wk|sweepH-wk)$   chromium webkit
 ui-09      ^(uifix|dialekt|ui1|after2|bold-skal|cam|i18n|fixB)$
 ui-10      ^(systemet|f13|safe|ds-sheet|rpc-cover|social-a|ride3|left|fixj)$
 ui-11      ^(menufix|tickerfix|fxg|nf|autoci|fxm|dm|ride|bump|btndress|olbtn)$

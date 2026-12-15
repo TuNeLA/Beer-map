@@ -37,7 +37,22 @@ def config_js():
 # "O'Learys Borlänge" into a bar and broke night3 I-98 + uifix4 I-95). /bars.json is served from the frozen copy
 # tests/e2e/fixtures/bars.json (= docs/bars.json before 23 Nov). PN_LIVE_DATA=1 = serve the real file (to see what a refresh changes).
 FIXED = {} if os.environ.get("PN_LIVE_DATA") == "1" else {
-    "/bars.json": os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "bars.json")}
+    "/bars.json": os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "bars.json"),
+    "/places.json": os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "places.json")}
+# ciwork3 (G16): same for the weekly places.json and its tiles (docs/places/*.json): frozen copies in
+# tests/e2e/fixtures/places/ (+ places.json). index.json + tiles are frozen together so they match.
+FIXED_DIR = {} if os.environ.get("PN_LIVE_DATA") == "1" else {
+    "/places/": os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "places")}
+
+
+def fixed_path(p):
+    if p in FIXED:
+        return FIXED[p] if os.path.exists(FIXED[p]) else None
+    for pre, d in FIXED_DIR.items():
+        if p.startswith(pre) and p.endswith(".json") and ".." not in p:
+            f = os.path.join(d, p[len(pre):])
+            return f if os.path.isfile(f) else None
+    return None
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -75,16 +90,18 @@ class H(http.server.SimpleHTTPRequestHandler):
         p = self.path.split("?")[0]
         if p == "/config.js":
             return self._cfg(False)
-        if p in FIXED and os.path.exists(FIXED[p]):
-            return self._fixed(FIXED[p], False)
+        f = fixed_path(p)
+        if f:
+            return self._fixed(f, False)
         return super().do_GET()
 
     def do_HEAD(self):
         p = self.path.split("?")[0]
         if p == "/config.js":
             return self._cfg(True)
-        if p in FIXED and os.path.exists(FIXED[p]):
-            return self._fixed(FIXED[p], True)
+        f = fixed_path(p)
+        if f:
+            return self._fixed(f, True)
         return super().do_HEAD()
 
     def log_message(self, *a):
