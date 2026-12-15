@@ -74,15 +74,15 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     if (w === 390) {
       await p.click("#pn-ikv2"); await wait(p, 400);
       const m = await p.evaluate(() => { const m = document.getElementById("pn-ikm"); if (!m) return null; const r = m.getBoundingClientRect(), rail = document.getElementById("pn-ghost").getBoundingClientRect();
-        return { radios: m.querySelectorAll('[role=radio]').length, checked: (m.querySelector('[aria-checked="true"][role=radio]') || {}).textContent, rows: [...m.querySelectorAll(".pn-ikm-row b")].map((b) => b.textContent), sw: !!m.querySelector('[role=switch] .switch'), right: Math.round(r.right), railL: Math.round(rail.left) }; });
-      ok(m && m.radios === 3 && m.checked === "Ute" && m.sw && ["Jag kör ikväll", "Följ mig hem", "Hämta mig", "Vilka ska ut?"].every((x) => m.rows.includes(x)), "Ikväll menu: Ute / Kanske / Hemma + Jag kör ikväll (switch) + Följ mig hem + Hämta mig + Vilka ska ut? " + JSON.stringify(m));
-      ok(m && m.right <= m.railL - 8, "Ikväll menu stays clear of the right rail");
+        return { radios: m.querySelectorAll('[role=radio]').length, checked: (m.querySelector('[aria-checked="true"][role=radio]') || {}).textContent, rows: [...m.querySelectorAll(".pn-ikm-row .ds-row-t > span:first-child")].map((b) => b.textContent), sw: !!m.querySelector('[role=switch] .switch'), right: Math.round(r.right), railL: Math.round(rail.left) }; });
+      // sweepE T-35 (14 Dec, owner O-7): the chip opens the Min kväll SHEET; Följ mig hem is inside "Ta dig hem"; "Vilka ska ut?" = Gänget
+      ok(m && m.radios === 3 && m.checked === "Ute" && m.sw && ["Jag kör ikväll", "Ta dig hem", "Hämta mig"].every((x) => m.rows.includes(x)) && !m.rows.includes("Vilka ska ut?"), "Min kväll: Ute / Kanske / Hemma + Jag kör ikväll (switch) + Ta dig hem + Hämta mig " + JSON.stringify(m));
       await p.screenshot({ path: SP + "fxm-shots/t-ikvall-menu-390.png" });
       await p.click('#pn-ikm [data-st="hemma"]'); await wait(p, 1300);
       const after = await p.evaluate(() => document.getElementById("pn-ikv2").textContent.trim());
       ok(calls(t.srv, "ikvall_set").some((c) => c.body.p_st === "hemma") && /Hemma/.test(after), "Ikväll menu: Hemma → ikvall_set('hemma') (pnui) and the chip says Hemma");
-      await p.mouse.click(60, 30); await wait(p, 400);
-      ok(await p.evaluate(() => !document.getElementById("pn-ikm")), "Ikväll menu closes on a tap outside");
+      await H.closeSheet(p); await wait(p, 700);
+      ok(await p.evaluate(() => !document.getElementById("pn-ikm") || document.getElementById("sheet").hidden), "Min kväll closes (the sheet ✕)");
       await p.click("#pn-ikv2"); await wait(p, 300);
       await p.evaluate(() => { const r = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].find((x) => /Hämta mig/.test(x.textContent)); r.click(); }); await wait(p, 1200);
       ok(await p.evaluate(() => !document.getElementById("sheet").hidden && /Hämta/i.test(document.getElementById("sheet-title").textContent)), "Ikväll menu: Hämta mig opens the Hämta mig sheet (skjuts.js)");
@@ -169,10 +169,12 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
   {
     const t = await setup(browser, { ikv: "ute" });
     const p = t.page;
+    // sweepE T-30 (owner O-7): safety left "Mer" (= Lager, map layers only); Följ mig hem / Hämta mig = Min kväll › Ta dig hem
     await H.clickJS(p, "#btn-more"); await wait(p, 900);
-    const mer = await p.evaluate(() => ({ h: !!document.querySelector("#sheet-body .pn-safe-h"), rows: [...document.querySelectorAll("#sheet-body .pn-safe .ds-row-t > span")].map((x) => x.textContent) }));
-    ok(mer.h && mer.rows.includes("Följ mig hem") && mer.rows.includes("Hämta mig"), "Mer på kartan: 'Säker hem' with Följ mig hem + Hämta mig " + JSON.stringify(mer));
-    await p.evaluate(() => { const r = [...document.querySelectorAll("#sheet-body .pn-safe .ds-row")].find((x) => /Följ mig hem/.test(x.textContent)); r.click(); }); await wait(p, 1200);
+    const mer = await p.evaluate(() => ({ h: !!document.querySelector("#sheet-body .pn-safe-h"), txt: document.getElementById("sheet-body").textContent }));
+    ok(!mer.h && !/Följ mig hem|Hämta mig/.test(mer.txt), "Lager has no 'Säker hem' rows (they live in Min kväll › Ta dig hem)", mer.h);
+    await H.closeSheet(p); await wait(p, 600);
+    await p.evaluate(() => window.HEMFOLJ.open({})); await wait(p, 1200);
     const fm = await p.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, save: !![...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemadress/.test(b.textContent)) }));
     ok(/Följ mig hem/.test(fm.title) && fm.save, "Säker hem → Följ mig hem sheet (no home yet: 'Spara hemadress') " + JSON.stringify(fm));
     await p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemadress/.test(b.textContent)).click()); await wait(p, 1500);
@@ -220,14 +222,14 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     const t = await setup(browser, { ikv: "ute", ua: "ios" });
     const p = t.page;
     await p.evaluate(() => document.getElementById("pn-ghost").click()); await wait(p, 800);
-    const v = await p.evaluate(() => { const m = document.getElementById("pn-vis"); return m ? { opts: [...m.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), on: (m.querySelector('[aria-checked="true"]') || {}).textContent, note: (m.querySelector(".pn-vis-note") || {}).textContent } : null; });
+    const v = await p.evaluate(() => { const m = document.getElementById("pn-vis"); return m ? { opts: [...m.querySelectorAll(".pn-vis-seg:not(.mn-vis-prec) [role=radio]")].map((b) => b.textContent.trim()),   /* sweepE: the sheet also has Exakt | Område */ on: (m.querySelector('[aria-checked="true"]') || {}).textContent, note: (m.querySelector(".pn-vis-note") || {}).textContent } : null; });
     ok(v && v.opts.join("|") === "Alla|Vänner|Spöke" && v.on === "Alla" && v.note, "Synlighet: one control Alla · Vänner · Spöke (fixA P-05: one word set, was Bara vänner), state + one line " + JSON.stringify(v));
     await p.screenshot({ path: SP + "fxm-shots/t-synlighet-390.png" });
     await p.evaluate(() => document.querySelector('#pn-vis [data-vis="vanner"]').click()); await wait(p, 800);
     ok(calls(t.srv, "set_visibility").some((c) => c.body.p_friends_only === true) && (await p.evaluate(() => document.getElementById("pn-ghost").getAttribute("data-vis"))) === "vanner", "Synlighet: Bara vänner → set_visibility(true), the button shows it");
     await p.evaluate(() => document.querySelector('#pn-vis [data-vis="spoke"]').click()); await wait(p, 500);
     ok(await p.evaluate(() => localStorage.getItem("olnu.ghostMode") === "1"), "Synlighet: Spöke = the existing spökläge (olnu.ghostMode)");
-    await p.evaluate(() => document.querySelector('#pn-vis [data-vis="alla"]').click()); await wait(p, 400); await p.keyboard.press("Escape");
+    await p.evaluate(() => document.querySelector('#pn-vis [data-vis="alla"]').click()); await wait(p, 400); await H.closeSheet(p); await wait(p, 600);
     // Följ mig hem on iPhone
     await p.evaluate(() => window.HEMFOLJ.open({})); await wait(p, 1000);
     ok(await p.evaluate(() => !!document.querySelector("#sheet-body .hf-ios") && /håll skärmen på/.test(document.querySelector("#sheet-body .hf-ios").textContent)), "Följ mig hem (iPhone): 'håll skärmen på' note up front");

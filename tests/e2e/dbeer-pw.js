@@ -144,10 +144,10 @@ const timer = (page) => page.evaluate(() => {
       const a = await page.evaluate(() => {
         const b = document.getElementById("btn-beer"), vis = (e) => e.getBoundingClientRect().height > 0;
         return { night: JSON.parse(localStorage.getItem("olnu.night")).count, me: window.PN.s.meState && window.PN.s.meState.beer_count, label: document.getElementById("beer-label").textContent, cls: b.className, dis: b.disabled,
-          aria: b.getAttribute("aria-label"), toasts: [...document.querySelectorAll("#toasts .toast")].filter(vis).map((x) => x.textContent.trim()), rail: (document.querySelector("#pn-mine .pm-n") || {}).textContent, open: window.PN.beerUndo.open(), st: window.PN.beerUndo.state() };
+          aria: b.getAttribute("aria-label"), toasts: [...document.querySelectorAll("#toasts .toast")].filter(vis).map((x) => x.textContent.trim()), rail: ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]),   /* sweepE: the count is in the Min kväll chip */ open: window.PN.beerUndo.open(), st: window.PN.beerUndo.state() };
       });
       ok("undo: a tap on 'Ångra' sends undo_beer once", n(calls, "undo_beer") === 1, calls.map((c) => c[0]));
-      ok("undo: the count goes back (7 → 6: the night count and the 🍺 button)", a.night === 6 && a.rail === "6", a);
+      ok("undo: the count goes back (7 → 6: the night count and the Min kväll chip)", a.night === 6 && a.rail === "6", a);
       ok("undo: the button is ready again (ÖL!, enabled, no wait, no Ångra)", a.label === "ÖL!" && !a.dis && !/cooldown|undo/.test(a.cls) && a.st === null && a.open === false, a);
       ok("undo: ONE calm toast 'Ölen togs bort.'", a.toasts.length === 1 && a.toasts[0] === "Ölen togs bort.", a.toasts);
       ok("undo: no page errors", errs.length === 0, errs);
@@ -184,7 +184,7 @@ const timer = (page) => page.evaluate(() => {
       ok("store: ONE toast, the plain fact 'Öl nr 7 ikväll', all the time", r.toasts.length === 1 && r.toasts[0] === "Öl nr 7 ikväll" && rows.every((x) => x.toasts.length <= 1 && x.chip === 0), { r: r.toasts, max: Math.max(...rows.map((x) => x.toasts.length)) });
       ok("store: no burst", rows.every((x) => !x.burst), rows.filter((x) => x.burst).length);
       const s2 = await page.evaluate(() => ({ undo: document.getElementById("btn-beer").classList.contains("undo"), label: document.getElementById("beer-label").textContent, fab: document.querySelectorAll(".undo-fab").length,
-        act: document.querySelectorAll("#toasts .toast button").length, mine: !document.getElementById("pn-mine").hidden }));
+        act: document.querySelectorAll("#toasts .toast button").length, mine: !!((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]) }));
       ok("store: the button is 'Ångra' too, and there is no second undo control (no floating button, no toast button)", s2.undo && s2.label === "Ångra" && s2.fab === 0 && s2.act === 0 && rows.every((x) => x.annat && x.fab === 0), s2);
       ok("store: no page errors", errs.length === 0, errs);
       await ctx.close();
@@ -198,7 +198,7 @@ const timer = (page) => page.evaluate(() => {
       let rows = await watch(page, 1800, true);
       let last = rows[rows.length - 1];
       ok("no signal: the outbox toast 'Skickas när du har täckning' still shows", last.toasts.length === 1 && /Skickas när du har täckning/.test(last.toasts[0]), last.toasts);
-      ok("no signal: no 'Ångra' state (nothing to undo yet), the early number went back", !last.undo && !last.burst && (await page.evaluate(() => (document.querySelector("#pn-mine .pm-n") || {}).textContent)) === "6", last);
+      ok("no signal: no 'Ångra' state (nothing to undo yet), the early number went back", !last.undo && !last.burst && (await page.evaluate(() => ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]))) === "6", last);
       await ctx.close();
       // offline at the tap
       ({ ctx, page, errs, calls } = await open(browser));
@@ -266,7 +266,7 @@ const timer = (page) => page.evaluate(() => {
           out.backOp = getComputedStyle(back).opacity; out.an = back.getAnimations().map((x) => x.animationName + ":" + x.playState + ":" + Math.round(x.currentTime || 0));
         }, 500);
         const iv = setInterval(() => { if (!document.querySelector(".pm-burst")) { clearInterval(iv); out.gone = Math.round(performance.now() - t0);
-          const m = document.getElementById("pn-mine"); out.bump = m.classList.contains("pm-bump"); out.n = m.querySelector(".pm-n").textContent;
+          const m = document.getElementById("pn-ikv2"); out.bump = m.classList.contains("pm-bump"); out.n = ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]);   /* sweepE: lands on the chip */
           const w = setInterval(() => { if (!m.classList.contains("pm-bump")) { clearInterval(w); out.done = Math.round(performance.now() - t0); res(out); } }, 20); } }, 20);
         setTimeout(() => res(out), 4000);
       }));

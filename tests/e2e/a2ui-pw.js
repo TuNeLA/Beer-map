@@ -93,7 +93,7 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
     const p = await page.evaluate(() => {
       const rows = [...document.querySelectorAll("#sheet-body .ds-list > .ds-row")].filter((x) => x.getClientRects().length);
       const lists = new Set(rows.map((x) => x.parentNode));
-      const L = [...lists][0];
+      const L = [...lists].sort((a, b) => b.children.length - a.children.length)[0];   // sweepE T-07: "Vem ser mig" = 1 row now; read the "Mitt" list
       const rs = [...L.children].filter((x) => x.classList.contains("ds-row"));
       const cs = rs.map((x) => getComputedStyle(x));
       const ic = rs.map((x) => x.querySelector(".ds-row-i").getBoundingClientRect()), bb = rs.map((x) => x.getBoundingClientRect());
@@ -194,7 +194,7 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
     await b.page.evaluate((n) => localStorage.setItem("olnu.pnIkvMine", JSON.stringify({ mine: "ute", night: n })), night(Date.now()));
     await b.page.reload(); await wait(b.page, 3500);
     const txt = await b.page.evaluate(() => { const c = document.getElementById("pn-ikv2"); return c ? c.textContent.trim() : null; });
-    ok(txt && /Ikväll\?/.test(txt), "after 05:00 (new night) the chip is back to Ikväll?", txt);
+    ok(txt && /^Min kväll/.test(txt), "after 05:00 (new night) the chip is back to 'Min kväll' (no answer; sweepE T-35 renamed 'Ikväll?')", txt);
     await b.ctx.close();
   }
 

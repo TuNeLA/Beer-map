@@ -8,10 +8,13 @@ const ok = (n, c, i) => { console.log(c ? "PASS" : "FAIL", n, c ? "" : (i === un
 const PAGES = ["konto", "synl", "notis", "plats", "karta", "bjud", "hjalp", "om"];
 // every setting that the old flat sheet had (regex on the page text) -> the page it must live on
 const OLD = [
-  ["Ölpriser", "karta"], ["Restauranger på kartan", "karta"], ["Kartstil", "karta"], ["Dialekt", "karta"], ["Systembolaget på kartan", "karta"],
+  // sweepE T-30 (owner O-7): the map layers (Ölpriser, Restauranger, Kartstil, Systembolaget, Levande karta) live in Lager (rail);
+  // T-07: Vem ser dig / Göm min pin live in the eye sheet (Integritet has ONE "Synlighet" row), SOS in Min kväll › Ta dig hem.
+  // Those homes are checked in tests/e2e/sweepE-pw.js.
+  ["Dialekt", "karta"],
   ["Pinnen följer med dig", "plats"], ["Checka in automatiskt", "plats"], ["^Hem", "plats"],
-  ["Vem ser dig", "synl"], ["Göm min pin", "synl"], ["SOS till gänget", "synl"], ["Integritet – förbättra appen", "synl"], ["Regler", "synl"], ["Blockerade", "synl"],
-  ["Kontakt", "hjalp"], ["Levande karta", "karta"],   // fixE P-18 (polish 24 Nov): Kontakt is not a privacy setting (now on Hjälp oss); Levande karta is a map setting
+  ["Synlighet", "synl"], ["Integritet – förbättra appen", "synl"], ["Regler", "synl"], ["Blockerade", "synl"],
+  ["Kontakt", "hjalp"],   // fixE P-18 (polish 24 Nov): Kontakt is not a privacy setting (now on Hjälp oss); Levande karta is a map setting
   ["Notiser", "notis"], ["Välj notiser", "notis"], ["Ljud", "notis"],
   ["Något knas", "hjalp"],
   ["Betaversion", "om"], ["Uppdatera nu", "om"], ["Introduktionen|introduktionen", "om"],
@@ -44,7 +47,7 @@ const OLD = [
       ok(tag + key + ": page has content and fits 1.1 screens", st.items > 0 && st.h <= vp.height * (key === "notis" ? 1.5 : key === "synl" ? 1.25 : 1.1), st);
       await page.click("#pn-back"); await wait(page, 400);
       const bk = await page.evaluate(() => { const hub = document.querySelector(".set-hub"); return { hub: !hub.hidden && hub.getClientRects().length > 0, title: document.getElementById("sheet-title").textContent }; });
-      ok(tag + key + ": ‹ returns to the 8 rows (title Inställningar)", bk.hub && /Inställningar/.test(bk.title), bk);
+      ok(tag + key + ": ‹ returns to the 8 rows (title Du: the hub name, sweepE T-31)", bk.hub && /^(Du|Inställningar)$/.test(bk.title), bk);
     }
     if (vp.width !== 390) { await ctx.close(); continue; }
     // every old setting is still reachable, on its page

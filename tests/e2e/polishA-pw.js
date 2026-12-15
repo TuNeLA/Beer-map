@@ -60,8 +60,8 @@ const closeAll = (page) => page.evaluate(() => {
         // real taps on the words
         const tapWord = async (id) => { const c = await page.evaluate((id) => { const l = document.querySelector("#" + id + " .mn-rail-l"); if (!l) return null; const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id); if (c) await page.touchscreen.tap(c.x, c.y); return !!c; };
         await tapWord("btn-more"); await wait(page, 900);
-        const mer = await page.evaluate(() => { const s = document.getElementById("sheet"); return !!(s && !s.hidden && /Mer på kartan/.test((document.getElementById("sheet-title") || s).textContent)); });
-        ok(P + " R tap on 'Mer' opens 'Mer på kartan'", mer);
+        const mer = await page.evaluate(() => { const s = document.getElementById("sheet"); return !!(s && !s.hidden && /^Lager$/.test((document.getElementById("sheet-title") || s).textContent)); });
+        ok(P + " R tap on the word under ⋯ opens 'Lager' (sweepE T-30: Mer = Lager)", mer);
         await closeAll(page); await wait(page, 700);
         await tapWord("pn-ghost"); await wait(page, 700);
         ok(P + " R tap on 'Synlig' opens the Synlighet menu", await page.evaluate(() => !!document.getElementById("pn-vis")));
@@ -76,10 +76,10 @@ const closeAll = (page) => page.evaluate(() => {
         await clickJS(page, "#pn-ikv2"); await wait(page, 600);
         const m = await page.evaluate(() => {
           const menu = document.getElementById("pn-ikm"); if (!menu) return null;
-          return [...menu.querySelectorAll(".pn-ikm-row")].map((b) => ({ t: (b.querySelector("b") || b).textContent.trim(), h: Math.round(b.getBoundingClientRect().height) }));
+          return [...menu.querySelectorAll(".pn-ikm-row")].map((b) => ({ t: (b.querySelector(".ds-row-t > span, b") || b).textContent.trim(), h: Math.round(b.getBoundingClientRect().height) }));
         });
-        const names = ["Jag kör ikväll", "Följ mig hem", "Hämta mig"];
-        ok(P + " G the personal menu (Ikväll chip) has Jag kör ikväll + Följ mig hem + Hämta mig", !!m && names.every((n) => m.some((r) => r.t === n)), m);
+        const names = ["Jag kör ikväll", "Ta dig hem", "Hämta mig"];   // sweepE T-35: Följ mig hem is in Ta dig hem (with taxi, 112, SOS)
+        ok(P + " G the personal menu (Min kväll) has Jag kör ikväll + Ta dig hem + Hämta mig", !!m && names.every((n) => m.some((r) => r.t === n)), m);
         ok(P + " G those rows are ≥ 44 px", !!m && m.filter((r) => names.includes(r.t)).every((r) => r.h >= 44), m);
         if (w === 390) await shot(page, "G-menu-390");
         // tap 2: Hämta mig opens its sheet

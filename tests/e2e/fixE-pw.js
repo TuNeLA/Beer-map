@@ -87,18 +87,21 @@ async function settingsPage(page, key) {
     await wait(page, 300); await shot(page, "settings-integritet");
     ok("P-18 Integritet: no Levande karta row, no Kontakt row", !synl.alive && !synl.contact, synl);
     await page.click("#pn-back").catch(() => {}); await wait(page, 400);
-    await page.evaluate(() => { const b = document.querySelector(".set-r-karta"); if (b) b.click(); }); await wait(page, 600);
+    // sweepE T-30 (review13, owner O-7): Levande karta is a map layer: it moved from "Karta & dialekt" (now "Dialekt & språk")
+    // to Lager (the rail). The P-18 promise is the same: a row with an icon, one line of text and a switch that works.
+    await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); }); await wait(page, 600);
+    await page.evaluate(() => document.getElementById("btn-more").click()); await wait(page, 900);
     const karta = await page.evaluate(() => {
-      const p = document.querySelector('.set-page[data-pg="karta"]'), row = p && p.querySelector(".al-row"), sw = row && row.querySelector("[role=switch]");
-      if (row) row.scrollIntoView({ block: "center" });
-      const r = sw && sw.getBoundingClientRect();
-      return { row: !!row, icon: !!(row && row.querySelector("svg")), sub: row && row.querySelector(".al-sub") ? row.querySelector(".al-sub").textContent : "", sw: !!sw, aria: sw && sw.getAttribute("aria-checked"), h: r ? Math.round(r.height) : 0, vis: !!(r && r.height) };
+      const row = document.querySelector("#sheet-body .pn-lg-alive"), sw = row && row.querySelector(".switch");
+      const r = row && row.getBoundingClientRect();
+      return { row: !!row, icon: !!(row && row.querySelector("svg")), sub: row && row.querySelector("small") ? row.querySelector("small").textContent : "", sw: !!sw, aria: row && row.getAttribute("aria-checked"), h: r ? Math.round(r.height) : 0, vis: !!(r && r.height) };
     });
     await wait(page, 300); await shot(page, "settings-karta");
-    ok("P-18 Karta & dialekt: Levande karta row with an icon, one line of text and a switch", karta.row && karta.icon && /animationer på kartan/.test(karta.sub) && karta.sw && karta.vis && karta.h >= 44, karta);
-    const tog = await page.evaluate(() => { const sw = document.querySelector('.set-page[data-pg="karta"] .al-row [role=switch]'); if (!sw) return []; sw.click(); const a = [sw.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]; sw.click(); return a.concat([sw.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]); });
+    ok("P-18 Lager: Levande karta row with an icon, one line of text and a switch", karta.row && karta.icon && /kartan/.test(karta.sub) && karta.sw && karta.vis && karta.h >= 44, karta);
+    const tog = await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-lg-alive"); if (!r) return []; r.click(); const a = [r.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]; r.click(); return a.concat([r.getAttribute("aria-checked"), localStorage.getItem("pn_alive_off")]); });
     ok("P-18 the Levande karta switch still turns the effects off and on", tog[0] === "false" && tog[1] === "1" && tog[2] === "true" && tog[3] === null, tog);
-    await page.click("#pn-back").catch(() => {}); await wait(page, 400);
+    await page.evaluate(() => { document.getElementById("sheet-close").click(); }); await wait(page, 600);   // sweepE: from Lager back to Inställningar
+    await page.evaluate(() => PN.showSettings("s")); await wait(page, 900);
     await page.evaluate(() => { const b = document.querySelector(".set-r-hjalp"); if (b) b.click(); }); await wait(page, 600);
     const om = await page.evaluate(() => { const p = document.querySelector('.set-page[data-pg="hjalp"]'); const r = p && p.getBoundingClientRect(); return { contact: !!(p && p.querySelector(".set-contact")), h: r ? Math.round(r.height) : 0 }; });
     await shot(page, "settings-hjalp");

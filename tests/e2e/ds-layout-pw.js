@@ -26,7 +26,7 @@ const measure = (page) => page.evaluate(() => {
     const a = items[ks[i]], b = items[ks[j]];
     if (a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5) over.push(ks[i] + "×" + ks[j]);
   }
-  const top = ["#live-count", "#btn-top", "#btn-settings"].map((s) => one(s)).filter(Boolean).map((r) => Math.round(r.h));
+  const top = ["#live-count", "#btn-settings"].map((s) => one(s)).filter(Boolean).map((r) => Math.round(r.h));   // sweepE T-30: no 🏆 in the header
   // one edge: left and right gaps of edge-to-edge things
   const edges = {};
   [["topbar-first", ".topbar > .brand", "l"], ["topbar-last", "#btn-settings", "r"], ["ticker", ".ticker", "lr"], ["chaos", "#chaos", "lr"], ["install", "#install-banner", "l"],
@@ -88,7 +88,7 @@ const measure = (page) => page.evaluate(() => {
     ok(!m.bover.length, tag + " bottom: locate, credits, ANNAT, Grupper, precision, ÖL! do not overlap", m.bover);
     ok(m.bot.at && m.dock && m.bot.at.l <= m.vw / 2 && Math.abs(m.dock.t - m.bot.at.b - 12) <= 1 && (!m.bot.logo || (m.bot.logo.l <= 13 && Math.abs((m.bot.logo.t + m.bot.logo.b) / 2 - (m.bot.at.t + m.bot.at.b) / 2) <= 2)), tag + " map credits: Mapbox wordmark + ⓘ one unit, bottom-left, 12 px over the dock", [m.bot.at, m.bot.logo, m.dock && m.dock.t]);
     ok(!m.over.length, tag + " no overlaps (ticker, KAOS, HUD row, ⋯, locate, banners, toasts, caption)", m.over);
-    ok(m.top.length === 3 && m.top.every((h) => h === 44), tag + " top row: pill and both buttons 44 px", m.top);
+    ok(m.top.length === 2 && m.top.every((h) => h === 44), tag + " top row: pill and the avatar 44 px (no 🏆, sweepE)", m.top);
     const ev = Object.values(m.edges);
     ok(ev.length >= 6 && ev.every((v) => Math.abs(v - 12) <= 1), tag + " one 12 px screen edge, left and right", m.edges);
     ok(m.g && m.p && Math.abs(m.g.w - m.p.w) < 0.5 && Math.abs(m.g.h - m.p.h) < 0.5 && Math.abs(m.g.t - m.p.t) < 0.5, tag + " dock side boxes are the same box", [m.g, m.p]);

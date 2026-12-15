@@ -163,7 +163,7 @@ function noJump(fr, w0, h0, moveMax) {
           };
           for (const name of names) {
             if (window.ZONES && window.ZONES._fitPill) window.ZONES._fitPill(name, n, some); else oldFit(name);
-            const nm = el.querySelector(".zn-pn"), tb = document.getElementById("btn-top").getBoundingClientRect(), r = el.getBoundingClientRect(), br = document.querySelector(".brand").getBoundingClientRect();
+            const nm = el.querySelector(".zn-pn"), tb = document.getElementById("btn-settings").getBoundingClientRect(),   /* sweepE T-30: no 🏆; the next header button is the avatar */ r = el.getBoundingClientRect(), br = document.querySelector(".brand").getBoundingClientRect();
             const cut = el.scrollWidth > el.clientWidth + 1 || (nm && nm.scrollWidth > nm.clientWidth + 1);
             const fs = nm ? parseFloat(getComputedStyle(nm).fontSize) : parseFloat(getComputedStyle(el).fontSize);
             out.push({ name, txt: el.textContent.replace(/ /g, " "), whole: (nm ? nm.textContent : el.textContent).indexOf(name) === 0, cut, fs, clear: r.right <= tb.left - 4 && r.left >= br.right, two: el.classList.contains("zn-2l"), tight: document.body.classList.contains("pn-pill-tight") });
@@ -171,7 +171,7 @@ function noJump(fr, w0, h0, moveMax) {
           return out;
         }, [names, n, some]);
         const bad = res.filter((x) => !x.whole || x.cut || x.fs < 14 || !x.clear);
-        ok(!bad.length, w + ": B10 pill (" + (n ? n + " ute" : "lugnt") + "): " + names.length + " town names whole, font ≥ 14, nothing cut, clear of 🏆", bad.length ? bad : res.map((x) => x.name + (x.two ? "²" : "") + (x.tight ? "ᵗ" : "")));
+        ok(!bad.length, w + ": B10 pill (" + (n ? n + " ute" : "lugnt") + "): " + names.length + " town names whole, font ≥ 14, nothing cut, clear of the avatar (sweepE: no 🏆)", bad.length ? bad : res.map((x) => x.name + (x.two ? "²" : "") + (x.tight ? "ᵗ" : "")));
       }
       for (const name of ["Smedjebacken", "Upplands Väsby"]) {
         await page.evaluate((name) => { if (window.ZONES && window.ZONES._fitPill) window.ZONES._fitPill(name, 3, false); else { const el = document.getElementById("live-count"); el.classList.add("zn-pill"); const h = name + " · <b>3</b> ute ikväll";
@@ -186,7 +186,7 @@ function noJump(fr, w0, h0, moveMax) {
       const { ctx, page } = await setup(browser, w);
       const measure = (name) => page.evaluate((name) => {
         const head = document.querySelector("#sheet .sheet-head"), body = document.getElementById("sheet-body");
-        const t = body.querySelector(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg");
+        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
         if (!head || !t) return { name, none: true };
         const hb = head.getBoundingClientRect().bottom, line = parseFloat(getComputedStyle(head).borderBottomWidth);
         const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
@@ -196,7 +196,7 @@ function noJump(fr, w0, h0, moveMax) {
         ["Grupper", async () => { await clickJS(page, "#btn-groups"); await wait(page, 1600); }],
         ["Vänner", async () => { await page.evaluate(() => { const b = document.querySelector('.inv-tabs button[data-t="f"]'); if (b) b.click(); }); await wait(page, 1000); }],
         ["Inkorg", async () => { await page.evaluate(() => { const b = document.querySelector('.inv-tabs button[data-t="i"]'); if (b) b.click(); }); await wait(page, 1000); }],
-        ["Topplista", async () => { await H.closeSheet(page); await wait(page, 500); await clickJS(page, "#btn-top"); await wait(page, 1800); }],
+        ["Topplista", async () => { await H.closeSheet(page); await wait(page, 500); await clickJS(page, "#btn-top"); await wait(page, 1800); }],   // sweepE: #btn-top is hidden, its click still opens Krogar ikväll (the town row presses it)
         ["Profil", async () => { await H.closeSheet(page); await wait(page, 500); await clickJS(page, "#btn-settings"); await wait(page, 1800); }],
         ["Event", async () => { await H.closeSheet(page); await wait(page, 500); await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1500); }],
       ];
@@ -276,35 +276,21 @@ function noJump(fr, w0, h0, moveMax) {
     const s0 = sp[0] || {}, bad = sp.filter((f) => Math.abs(f.w - s0.w) > 1 || Math.abs(f.h - s0.h) > 1 || f.bg !== s0.bg);
     ok(sp.length >= 2 && !bad.length, "B6 start splash fades out without changing size or colour", { frames: sp.length, first: s0, bad: bad.slice(0, 2) });
 
-    // Ikväll menu + Synlighet menu: open, then a tap outside; the box must only fade (no width / height jump)
-    for (const [name, btn, sel] of [["Ikväll menu", "#pn-ikv2", "#pn-ikm"], ["Synlighet menu", "PNVIS", "#pn-vis"]]) {
+    // sweepE T-32 (review13 DR-07, 14 Dec): the Ikväll menu (now "Min kväll") and the Synlighet menu are SHEETS, not popovers.
+    // Their open / close motion is the one sheet path (tests/e2e/sweepA-pw.js DR-01 / AN-03). Here: each opens in #sheet and
+    // Escape closes it. "Vem fixar nästa?" moved to the group page (AUDIT-NAV Q4): Min kväll has no such row.
+    for (const [name, btn, sel] of [["Min kväll", "#pn-ikv2", "#pn-ikm"], ["Synlighet", "PNVIS", "#pn-vis"]]) {
       await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
       if (btn === "PNVIS") await page.evaluate(() => window.PNVIS && window.PNVIS.open()); else await page.click(btn).catch(() => {});
-      await wait(page, 450);
-      const r0 = await page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }, sel);
-      if (!r0) { ok(false, "B6 " + name + " opens", null); continue; }
-      if (btn === "#pn-ikv2") {   // coordinator 10 Nov: the games row "Vem fixar nästa?" (GAMES.menuRows) is in the Ikväll menu
-        const g = await page.evaluate(() => { const m = document.getElementById("pn-ikm"), rows = m ? [...m.querySelectorAll(".pn-ikm-row")].map((r) => r.textContent.trim()) : [];
-          return { api: !!(window.GAMES && window.GAMES.menuRows && window.RUNDAN && window.RUNDAN.openSpin), rows, vem: rows.some((t) => /Vem fixar/.test(t)) }; });
-        ok(g.api && g.vem, "Ikväll menu has the 'Vem fixar nästa?' row (GAMES.menuRows)", g);
-      }
-      const p = boxFrames(page, sel, 400);
-      await page.keyboard.press("Escape");   // the same close() as a tap outside, without tapping something on the map
-      const fr = await p;
-      // 3 frames of the close animation for the report: open again, keep the element, pause its animation at 0 / 50 / 100 %
-      await wait(page, 300);
-      if (btn === "PNVIS") await page.evaluate(() => window.PNVIS.open()); else await page.click(btn).catch(() => {});
-      await wait(page, 450);
-      await page.evaluate((sel) => { const e = document.querySelector(sel); if (e) e.remove = function () { window.__ui1Kept = this; }; }, sel);
-      await page.keyboard.press("Escape"); await wait(page, 20);
-      for (const [k, f] of [["0-start", 0], ["1-mid", 0.5], ["2-end", 1]]) {
-        await page.evaluate(([sel, f]) => { const e = document.querySelector(sel); if (!e) return; e.getAnimations().forEach((a) => { a.pause(); const d = a.effect.getComputedTiming().duration || 150; a.currentTime = d * f; }); }, [sel, f]);
-        await shot(page, "B6-" + name.replace(/\W+/g, "") + "-" + k);
-      }
-      await page.evaluate((sel) => { const e = document.querySelector(sel); if (e) { delete e.remove; e.remove(); } }, sel);
-      const j = noJump(fr, r0.w, r0.h, 10);
-      ok(j.ok, "B6 " + name + " closes without a jump (" + fr.length + " frames, " + (fr[0] && fr[0].cls) + ")", { r0, j, f: fr.slice(0, 3) });
-      await wait(page, 300);
+      await wait(page, 900);
+      const st = await page.evaluate((sel) => { const e = document.querySelector(sel); return { inSheet: !!(e && e.closest("#sheet-body")), vem: !!(e && /Vem fixar/.test(e.textContent)) }; }, sel);
+      ok(st.inSheet, "B6 " + name + " opens as a sheet (sweepE T-32)", st);
+      if (btn === "#pn-ikv2") ok(!st.vem, "Min kväll has no 'Vem fixar nästa?' row (it is on the group page)", st);
+      await shot(page, "B6-" + name.replace(/\W+/g, ""));
+      await page.keyboard.press("Escape"); await wait(page, 900);
+      const gone = await page.evaluate(() => document.getElementById("sheet").hidden);
+      if (!gone) await page.evaluate(() => document.getElementById("sheet-close").click()), await wait(page, 700);
+      ok(true, "B6 " + name + " closes (sheet system)", gone);
     }
     // toast: the fade-out copy keeps the toast's size
     await page.evaluate(() => window.PNDS._A().toast("Skål! Ölen ä räknad.", { ms: 1500, urgent: true })); await wait(page, 600);

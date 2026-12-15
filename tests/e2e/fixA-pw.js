@@ -105,8 +105,9 @@ function overlaps(ms) {
       }
       window.PNVIS.setMode("alla");
       g.click(); await new Promise((r) => setTimeout(r, 400));
-      out.seg = [...document.querySelectorAll(".pn-vis-seg [role=radio], .pn-vis-seg button")].map((b) => b.textContent.trim());
-      document.body.click(); await new Promise((r) => setTimeout(r, 200));
+      // sweepE T-07: the eye is a sheet now; it also holds Exakt | Område (.mn-vis-prec): read the who-sees control only
+      out.seg = [...document.querySelectorAll(".pn-vis-seg:not(.mn-vis-prec) [role=radio]")].map((b) => b.textContent.trim());
+      try { window.PNVIS.close(); } catch (e) {} await new Promise((r) => setTimeout(r, 700));
       const ex = document.getElementById("prec-exact"), ar = document.getElementById("prec-area");
       out.prec = { ex: (ex.getAttribute("aria-label") || ex.textContent).trim(), ar: (ar.getAttribute("aria-label") || ar.textContent).trim() };
       return out;
@@ -134,13 +135,13 @@ function overlaps(ms) {
     const h = await page.evaluate(async () => {
       const w = (ms) => new Promise((r) => setTimeout(r, ms));
       const S = (e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, sh: c.boxShadow, on: e.classList.contains("ic-on") }; };
-      document.getElementById("btn-top").click(); await w(1500); const top = S(document.getElementById("btn-top"));
-      document.getElementById("sheet-close").click(); await w(900);
+      // sweepE T-30 (owner O-7): the 🏆 button is gone; the header has one sheet button (Du). Its active look stays the P-28 one.
       document.getElementById("btn-settings").click(); await w(1500); const me = S(document.getElementById("btn-settings"));
+      const top = document.getElementById("btn-top"), topVis = !!(top && top.getClientRects().length);
       document.getElementById("sheet-close").click(); await w(500);
-      return { top, me };
+      return { topVis, me };
     });
-    ok("P-28 Topplistor and Profil have the same active look (amber ring on the dark button)", h.top.on && h.me.on && h.top.bg === h.me.bg && h.top.sh === h.me.sh && /inset/.test(h.top.sh) && !/245, 166, 35\)$/.test(h.top.bg), h);
+    ok("P-28 the Du button has the active look (amber ring on the dark button); no 🏆 button (sweepE)", !h.topVis && h.me.on && /inset/.test(h.me.sh) && !/245, 166, 35\)$/.test(h.me.bg), h);
     ok("no page errors", errs.length === 0, errs);
     await ctx.close();
   } finally { await browser.close(); }

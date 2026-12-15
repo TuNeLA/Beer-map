@@ -31,13 +31,13 @@ async function open(browser, o = {}) {
 // what is on screen now (runs in the page)
 const state = () => {
   const vis = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; };
-  const tk = document.querySelector(".takeover"), u = document.querySelector("#btn-beer.undo"), m = document.getElementById("pn-mine");   // d-beer: the ÖL! button in its "Ångra" state
+  const tk = document.querySelector(".takeover"), u = document.querySelector("#btn-beer.undo"), m = document.getElementById("pn-ikv2");   // sweepE T-30: the count lives in the Min kväll chip (was the rail #pn-mine)   // d-beer: the ÖL! button in its "Ångra" state
   return { tk: !!tk, out: !!(tk && tk.classList.contains("fx-tk-out")), title: tk ? tk.querySelector(".to-title").textContent : "",
     toasts: [...document.querySelectorAll("#toasts .toast")].filter(vis).map((t) => t.textContent.trim().slice(0, 90)),
     // every other text pop-up on screen: the "Öl #N registrerad" chip and anything that announces itself (role status / alert).
     // Not .dl-cap: the "Dagens order" greeting on the map is there before the tap.
     more: [...document.querySelectorAll(".pn-beerok, body > [role=status], body > [role=alert]")].filter((e) => e !== tk && !(tk && tk.contains(e)) && !e.classList.contains("dl-cap") && vis(e) && e.textContent.trim()).map((e) => (e.className || e.id) + ": " + e.textContent.trim().slice(0, 60)),
-    undo: !!(u && vis(u)), mine: !!(m && !m.hidden && vis(m)),
+    undo: !!(u && vis(u)), mine: !!(m && !m.hidden && vis(m) && /\d/.test(m.textContent)),
     fest: [".jc-cv", ".beer-wrap.jc-pop", ".fx-amb", ".fx-pop", ".foam-splash", ".takeover", ".pm-burst"].filter((s) => document.querySelector(s)) };
 };
 const clickCard = (page) => page.evaluate(() => { const t = document.querySelector(".takeover"); if (t) t.click(); return !!t; });
@@ -205,7 +205,7 @@ const fitAll = async () => {
     for (let i = 0; i < 30; i++) { await wait(page, 100); last = await page.evaluate(state); last.fest.forEach((k) => { seen[k] = 1; }); }
     ok("5 store: ÖL! at 10 gives no foam, squash, card, level pop or edge glow", Object.keys(seen).length === 0, Object.keys(seen));
     ok("5 store: the plain toast (one text) and the Ångra button show", last.toasts.length === 1 && last.undo, last);
-    ok("5 store: the count button stays", last.mine, last);
+    ok("5 store: the count stays (in the Min kväll chip, sweepE)", last.mine, last);
     const st = await page.evaluate(async () => {
       const W = (ms) => new Promise((r) => setTimeout(r, ms)), b = document.getElementById("btn-beer"), lv = window.LEVELS_SV.find((l) => l.at === 5);
       const got = () => [".jc-cv", ".beer-wrap.jc-pop", ".fx-amb", ".fx-pop", ".foam-splash", ".takeover"].filter((s) => document.querySelector(s));

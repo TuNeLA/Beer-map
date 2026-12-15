@@ -1,5 +1,5 @@
 // mycount-pw.js — I-102 (owner 14 Nov 2026: "hard to see how many beers you've drunk", picked B + D): docs/js/mycount.js +
-// docs/mycount.css. B = #pn-mine rail button under ⋯ (count > 0 only, tap = Min kväll). D = the count burst on my accepted ÖL!
+// docs/mycount.css. B = tonight's count in the Min kväll chip (sweepE 14 Dec: was the #pn-mine rail button; tap = Min kväll). D = the count burst on my accepted ÖL!
 // (not for outbox beers, not when 5/10/15 takeovers play, calm at 8+, no particles under reduced motion, OFF in store builds).
 // 390 px, mocked Supabase (port B). Usage: node mycount-pw.js <port>
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
@@ -28,21 +28,21 @@ async function open(browser, o = {}) {
       // the app's own count updates (the seeded night) stay out of this check while it waits
       const set = MYCOUNT.set; MYCOUNT.set = () => {};
       set(0); await new Promise((res) => setTimeout(res, 1400)); MYCOUNT.set = set;
-      const m = document.getElementById("pn-mine"); const hid0 = !m || m.hidden;
-      MYCOUNT.set(3); const x = document.getElementById("pn-mine"), more = document.getElementById("btn-more");
-      const out = { hid0, vis: !x.hidden && getComputedStyle(x).display !== "none", n: x.querySelector(".pm-n").textContent, aria: x.getAttribute("aria-label"), me: r(x), more: r(more) };
-      MYCOUNT.set(12); out.w12 = r(x); out.n12 = x.querySelector(".pm-n").textContent;
-      MYCOUNT.set(150); out.n150 = x.querySelector(".pm-n").textContent;
-      let opened = 0; const keep = window.NIGHTLOG; window.NIGHTLOG = { open: function () { opened++; } };
-      x.click(); out.opened = opened; window.NIGHTLOG = keep;
+      // sweepE T-30/T-35 (review13, owner O-7): the count is in the Min kväll chip ("Ute · 6"), no rail 🍺 button any more.
+      // Was: #pn-mine under ⋯ (position, 44 px, grows left). Now: the chip label carries the number and the chip opens Min kväll.
+      const chip = document.getElementById("pn-ikv2"), lab = () => chip.querySelector(".pn-ikv2-t").textContent.trim();
+      const out = { mine: !!document.getElementById("pn-mine"), l0: lab() };
+      MYCOUNT.set(3); out.l3 = lab(); out.aria = chip.getAttribute("aria-label"); out.me = r(chip);
+      MYCOUNT.set(150); out.l150 = lab();
+      chip.click(); const sh = document.getElementById("sheet"); out.opened = !sh.hidden && document.getElementById("sheet-title").textContent === "Min kväll" ? 1 : 0;
+      if (!sh.hidden) document.getElementById("sheet-close").click();
       return out;
     });
-    ok("B hidden at 0 (after 1.2 s, T-14)", b.hid0, b);
-    ok("B shows 3", b.vis && b.n === "3" && /3/.test(b.aria), b);
-    ok("B sits under ⋯ Mer, right aligned, no overlap", b.me.t >= b.more.b && Math.abs(b.me.r - b.more.r) < 2, b);
-    ok("B is a 44 px target", b.me.h >= 44 && b.me.w >= 44, b);
-    ok("B grows left for 12, stays on screen", b.n12 === "12" && b.w12.l > 0 && b.w12.r <= 390, b);
-    ok("B caps at 99+", b.n150 === "99+", b);
+    ok("B no rail count button (sweepE: the count is in the chip)", !b.mine, b);
+    ok("B 0 = no number in the chip (after 1.2 s, T-14)", !/\d/.test(b.l0), b);
+    ok("B the chip shows 3", / · 3$/.test(b.l3) && /3 drycker/.test(b.aria), b);
+    ok("B the chip is a 44 px target", b.me.h >= 44 && b.me.w >= 44, b);
+    ok("B caps at 99+", / · 99\+$/.test(b.l150), b);
     ok("B tap opens Min kväll", b.opened === 1, b);
 
     // D: the burst
@@ -84,10 +84,10 @@ async function open(browser, o = {}) {
     const e2 = await page.evaluate(() => {
       MYCOUNT.set(3); MYCOUNT.early(4); const b = document.querySelectorAll(".pm-burst").length;
       MYCOUNT.settle();   // refused / outbox / error
-      const m = document.getElementById("pn-mine");
-      return { b, left: document.querySelectorAll(".pm-burst").length, n: m.querySelector(".pm-n").textContent, st: MYCOUNT._state() };
+      const m = document.querySelector("#pn-ikv2 .pn-ikv2-t");
+      return { b, left: document.querySelectorAll(".pm-burst").length, n: m.textContent.trim(), st: MYCOUNT._state() };
     });
-    ok("I-104 no answer → burst gone, count back", e2.b === 1 && e2.left === 0 && e2.n === "3" && e2.st.hold === false, e2);
+    ok("I-104 no answer → burst gone, count back", e2.b === 1 && e2.left === 0 && / · 3$/.test(e2.n) && e2.st.hold === false, e2);
     ok("I-104 FASTPOS loaded", await page.evaluate(() => !!(window.FASTPOS && FASTPOS.forTap)));
     await wait(page, 3200);
     ok("no page errors", errs.length === 0, errs);
@@ -101,8 +101,8 @@ async function open(browser, o = {}) {
 
     // store build: B stays, D is off
     ({ ctx, page, errs } = await open(browser, { store: true }));
-    const s = await page.evaluate(() => { MYCOUNT.set(2); const v = !document.getElementById("pn-mine").hidden; MYCOUNT.onBeerAccepted({}, { total: 3 }); return { v, store: !!window.OLNU_STORE, burst: document.querySelectorAll(".pm-burst").length }; });
-    ok("store: count button yes, burst no", s.store && s.v && s.burst === 0, s);
+    const s = await page.evaluate(() => { MYCOUNT.set(2); const c = document.getElementById("pn-ikv2"), v = !!c && / · 2$/.test(c.textContent.trim()); MYCOUNT.onBeerAccepted({}, { total: 3 }); return { v, store: !!window.OLNU_STORE, burst: document.querySelectorAll(".pm-burst").length }; });
+    ok("store: the count yes (in the chip, sweepE), burst no", s.store && s.v && s.burst === 0, s);
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL crash", e.message); }
   await browser.close();

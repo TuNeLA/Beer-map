@@ -1,6 +1,6 @@
 /* PintsNow — BARSEARCH (lane barsearch, owner I-126, 16 Nov 2026): search for a bar by name on the map. window.BARSEARCH.
    Owner: "I'm in Stockholm and I want to go to a certain bar and I have a hard time finding it on the map."
-   - A 44 px rail button (magnifier) under ⋯ Mer (#pn-search, 4th rail slot; the count button #pn-mine moves one slot down).
+   - A 44 px rail button (magnifier) "Sök" (#pn-search, 3rd rail slot, before Lager; sweepE T-30: eye · calendar · Sök · Lager).
    - Tap = a compact panel at the TOP (the keyboard never covers the field): "Sök bar eller ställe", keyboard at once.
    - While typing (200 ms): OUR spots first = BARS.each(): every bar of bars.json (the whole country, so Stockholm works from
      Ludvika, also offline) + the loaded place tiles. Case + accent free (ö = o, å = a, é = e), prefix / word prefix
@@ -316,7 +316,7 @@
     input.placeholder = tl("Sök bar eller ställe", "Search bar or place"); input.setAttribute("aria-label", input.placeholder);
     var clear = mk("button", "bs-clear"); clear.type = "button"; clear.hidden = true; clear.innerHTML = ic("x"); clear.setAttribute("aria-label", tl("Rensa", "Clear"));
     var x = mk("button", "bs-close"); x.type = "button"; x.textContent = tl("Stäng", "Close");
-    // I-140 (lane beerscan): the camera button = scan a beer (barcode, else the label text). Öl tab + empty field only (the ✕ takes its place).
+    // I-140 (lane beerscan): the camera button = scan a beer (barcode, else the label text). Empty field only (the ✕ takes its place); sweepE T-39: both tabs.
     var cam = mk("button", "bs-clear bs-cam"); cam.type = "button"; cam.id = "bs-cam"; cam.hidden = true; cam.innerHTML = ic("camera");
     cam.setAttribute("aria-label", tl("Skanna en öl med kameran", "Scan a beer with the camera")); cam.title = cam.getAttribute("aria-label");
     cam.addEventListener("click", function (e) { e.preventDefault(); scan(); });
@@ -419,7 +419,8 @@
     st.q = q; camShow(); fit();
   }
   /* I-140 (lane beerscan): the beer scanner. js/beerscan-match.js + js/beerscan.js + beerscan.css load on the first tap only. */
-  function camShow() { if (ui && ui.cam) ui.cam.hidden = !(st.tab === "beer" && !ui.input.value); }
+  // sweepE T-39 (UX-14): the camera shows on BOTH tabs while the field is empty (a scan always finds a beer: the Öl tab opens)
+  function camShow() { if (ui && ui.cam) ui.cam.hidden = !!ui.input.value; }
   function loadScan() {
     var ld = W.PN && PN.load;
     if (W.BEERSCAN && W.BEERSCAN_MATCH) return Promise.resolve(W.BEERSCAN);
@@ -432,6 +433,7 @@
   }
   function scan() {
     if (!ui) return;
+    if (st.tab !== "beer") setTab("beer", false);
     var box = ui.box, back = function () { try { if (ui && ui.cam && !ui.cam.hidden) ui.cam.focus({ preventScroll: true }); } catch (e) {} };
     Promise.all([loadBeer(), loadScan()]).then(function (r) {
       if (!ui || ui.box !== box) return;
@@ -490,13 +492,13 @@
     btn = D.getElementById("pn-search");
     if (!btn) {
       btn = mk("button", "pn-rail pn-search"); btn.type = "button"; btn.id = "pn-search";
-      btn.setAttribute("aria-label", tl("Sök krog", "Search bar")); btn.title = btn.getAttribute("aria-label");
+      btn.setAttribute("aria-label", tl("Sök krog eller öl", "Search bar or beer")); btn.title = btn.getAttribute("aria-label");   // sweepE T-39 (UX-14): beers live here too
       btn.setAttribute("aria-haspopup", "dialog"); btn.setAttribute("aria-expanded", "false");
       btn.innerHTML = ic("search") + '<span class="mn-rail-l" aria-hidden="true"></span>';
       btn.lastChild.textContent = tl("Sök", "Search");
       btn.addEventListener("click", function () { open(); });
     }
-    more.parentNode.insertBefore(btn, more.nextSibling);
+    if (btn.nextElementSibling !== more) more.parentNode.insertBefore(btn, more);   // sweepE T-30: rail = eye · calendar · Sök · Lager
     return true;
   }
   function start() {

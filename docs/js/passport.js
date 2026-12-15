@@ -279,14 +279,9 @@
     init: function (api) { A = api; },
     onAuthed: function () { setTimeout(function () { load(false); }, 8000); },   // review2: the first poll has loaded it already
     onPoll: function () { load(false); },
-    topSheet: function (body) {
-      if (!A || !A.LIVE || off) return;
-      var row = A.el("div", { class: "row ps-toprow" }, [entryBtn()]);
-      body.appendChild(row);
-    },
-    profileSheet: function (body) {   // 👤 Profil (was settingsSheet)
-      if (!A || !A.LIVE || off) return;
-      body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [entryBtn()]));
-    }
+    // sweepE T-37 / T-31 (review 13 Dec, owner O-7): Ölpasset has ONE door, the Profil row "Ölpasset" (pnui.js shapeProfil).
+    // The Topplistor "Pass" tab (one button) and the 2nd Profil button are gone.
+    topSheet: function () {},
+    profileSheet: function () {}
   };
 })();

@@ -290,6 +290,8 @@ run avwiz-ios    $B avwiz-ios-pw.js      # lane uifix3: I-123 character creator 
 run avwiz-ios-wk $B avwiz-ios-pw.js wk   # the same in WebKit (iPhone engine)
 run sweepf-wk  $B sweepF-pw.js wk  # lane sweepF: the same in WebKit (iPhone engine)
 run sweepA-wk  $B sweepA-pw.js wk  # lane sweepA: the same sheet checks in WebKit (iPhone 13 Pro Max)
+run sweepE     $B sweepE-pw.js     # lane sweepE (review13 14 Dec, structure): T-07 one privacy sheet + O-8 grey dock, T-35 Min kväll chip/sheet, T-30 hubs (no 🏆, rail eye·calendar·Sök·Lager, Lager = layers, Ta dig hem), T-31 Du/Profil = me, T-37 Krogar ikväll + Meriter (person page), T-36 group flags, T-39/T-32 Sök
+run sweepE-wk  $B sweepE-pw.js wk  # lane sweepE: the same in WebKit (iPhone 13 Pro Max, 428x926)
 run sweepG     $A sweepG-pw.js     # lane sweepG (review13 lane G, map): T-18 map faces -> profile / Här nu, Ute nu row -> profile, T-57 disc ring + map padding + my marker off the bar parts, T-62 card at once, T-20 header nyss, T-60 header at 360, G18 pill corner tap, label re-place (GL stub without a token)
 run sweepG-wk  $A sweepG-pw.js faces,ute,card,head wk   # the same main checks in WebKit (iPhone 13 Pro Max)
 run c4drinks    $B c4drinks-pw.js   # lane c4drinks: PNI.kind drink icons, beer-style picker >= 44 px, undo chip over Annat, Swish link per platform

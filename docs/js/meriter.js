@@ -16,6 +16,7 @@
   var A = null;
   var off = false;              // my_meriter missing → no toasts, no chip
   var boardOff = false;         // meriter_board missing → no 🏆 section
+  var kOff = false;             // sweepE: meriter_board_k (0546) missing → the old meriter_board
   var state = null;             // last my_meriter answer
   var LAST_KEY = "olnu.merLast", SEEN_KEY = "olnu.merSeen";
   var busy = false, lastAt = 0, soonTimer = null;
@@ -492,7 +493,13 @@
       list.appendChild(el("li", { class: "muted", text: "…" }));
       var go = function (params, key) {
         var hit = bCache[key];
-        var p = hit && Date.now() - hit.at < 45000 ? Promise.resolve(hit.r) : A.rpc("meriter_board", params).then(function (r) {
+        // sweepE T-37: the group list asks meriter_board_k (0546: + the member key k, so a name opens the person page);
+        // a server without it (PGRST202) = the old meriter_board, names only
+        var ask = function () {
+          if (params.p_scope !== "group" || kOff) return A.rpc("meriter_board", params);
+          return A.rpc("meriter_board_k", params).then(function (r) { if (r.error && U.missing(r.error)) { kOff = true; return A.rpc("meriter_board", params); } return r; });
+        };
+        var p = hit && Date.now() - hit.at < 45000 ? Promise.resolve(hit.r) : ask().then(function (r) {
           if (!r.error) bCache[key] = { at: Date.now(), r: r };
           return r;
         });
@@ -515,14 +522,23 @@
             if (x.is_me && x.name) nm += L(" (du)", " (you)");
             var ht = "";
             try { if (x.home_town && window.HOMETOWN && window.HOMETOWN.label) ht = window.HOMETOWN.label(x.home_town); } catch (e) {}
-            list.appendChild(el("li", {}, [el("div", { class: "top-row" + (x.is_me ? " mine" : "") }, [
+            // sweepE T-37 (profile lane leftover): a name in the GROUP list opens that person's page (PROFCARD, group + member key).
+            // The town list stays names only (the opt-in is "show my name", not "show my profile to strangers": owner default).
+            var tapK = bScope === "group" && (x.k || x.is_me) && window.PROFCARD && window.PROFCARD.open;
+            var gNow = bGroup ? { id: bGroup, name: (groupsCache || []).filter(function (q) { return q.id === bGroup; }).map(function (q) { return q.name; })[0] || "" } : null;
+            list.appendChild(el("li", {}, [el(tapK ? "button" : "div", tapK ? { type: "button", class: "top-row mer-prow" + (x.is_me ? " mine" : ""), "aria-label": nm + L(": öppna profilen", ": open the profile"),
+              onclick: function () { window.PROFCARD.open(x.is_me ? { is_me: true, name: x.name || nm } : { g: gNow, k: x.k, name: x.name || nm, is_me: false }); } } : { class: "top-row" + (x.is_me ? " mine" : "") }, [
               el("span", { class: "top-rank", text: String(x.rank | 0).padStart(2, "0") }),
               el("span", { class: "top-main" }, [el("span", { class: "top-name", text: nm + (ht ? " · " + ht : "") }),
                 boardRank(x)]),
               el("span", { class: "top-n", text: (x.meriter | 0) + L(" m", " m") })
             ])]));
           });
-          if (bScope === "town") note.textContent = L("Namn syns bara för den som slagit på ”Visa mig på topplistan”.", "Names show only for people who turned on \"Show me on the top list\".");
+          if (bScope === "town") {
+            note.textContent = L("Namn syns bara för den som har slagit på knappen nedan.", "Names show only for people who turned on the switch below.");
+            // sweepE T-37: the name switch lives HERE, under the list it changes (boards.js optinRow; was under Krogar + in Integritet)
+            try { var oi = window.BOARDS && window.BOARDS.optinRow && window.BOARDS.optinRow(); if (oi && !sec.querySelector(".bd-optin")) { oi.classList.add("mer-optin"); note.parentNode.insertBefore(oi, note.nextSibling); } } catch (e) {}
+          } else { var oo = sec.querySelector(".bd-optin"); if (oo) oo.remove(); }
         });
       };
       if (bScope === "group") {
@@ -584,11 +600,12 @@
         esc("+" + c.tonight + L(" meriter ikväll", " merits tonight")) + '<span class="mer-q" aria-hidden="true">?</span></button>';
     },
     hudClick: function (action) { if (action === "meriter") explain(); },
-    topSheet: function (body) {
-      if (!A || !A.LIVE || boardOff || !A.authed || !A.authed()) return;
-      // Near the top: before the town boards (boards.js .bd-box) when they are there.
-      var sec = boardSection(), ref = body.querySelector(".bd-box");
-      if (ref && ref.parentNode === body) body.insertBefore(sec, ref); else body.appendChild(sec);
+    // sweepE T-37 (review 13 Dec, A4): Meriter = my rank, so it lives in Profil (row "Meriter" → this sheet: group | town).
+    // Topplistor keeps only "Krogar ikväll" (the town sheet's row). One door each.
+    topSheet: function () {},
+    openMine: function () {
+      if (!A || !A.LIVE || boardOff || !A.openSheet) return false;
+      return A.openSheet(L("Meriter", "Merits"), function (body) { var sec = boardSection(), hh = sec.querySelector(":scope > h3"); if (hh) hh.remove(); body.appendChild(sec); });
     }
   };
 })();

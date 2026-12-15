@@ -71,7 +71,7 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       await page.evaluate(() => document.getElementById("pn-back").click()); await wait(page, 500);
       const again = await page.evaluate(() => { const t = document.querySelector("#sheet-body > .tabs.pf-tabs"); return { tabs: !!t && getComputedStyle(t).display !== "none" && t.offsetHeight > 0, title: document.getElementById("sheet-title").textContent,
         hub: !document.querySelector("#sheet-body .set-hub").hidden }; });
-      ok(W + " A back from a page: the root list and the strip are back", again.tabs && again.hub && again.title === "Inställningar", again);
+      ok(W + " A back from a page: the root list and the strip are back", again.tabs && again.hub && again.title === "Du", again);   // sweepE T-31: the hub title is "Du"
       ok(W + " A no page errors", errs.length === 0, errs);
       await ctx.close();
     }
@@ -222,37 +222,14 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       ok("C rank block: icon (≥ 20 px) + name, bar and text in MERITS: \"12 meriter till Premiärlöjtnant Pilsner\", bar 40 %",
         !!p.rank && p.rank.title === "Löjtnant Lager" && p.rank.ico === "11" && p.rank.icoW >= 20 && p.rank.bar === "40%" && p.rank.n === "12 meriter till Premiärlöjtnant Pilsner" && !p.rank.m && p.rank.h >= 44 && /12 meriter till/.test(p.rank.aria), p.rank);
       ok("C the character invite is one row (no long text)", !p.cta || (p.cta.h <= 64 && p.cta.h >= 44 && !p.cta.small), p.cta);
-      ok("C \"Vem ser mig\": Synlighet (Alla), Spökläge (switch, off), Exakt plats (switch, on), Hemzon (Av); 44 px rows",
-        !!p.vsm && p.vsm.head === "Vem ser mig" && p.vsm.rows.length === 4 && p.vsm.rows[0].t === "Synlighet" && p.vsm.rows[0].v === "Alla" && p.vsm.rows[1].t === "Spökläge" && p.vsm.rows[1].sw === "false" &&
-        p.vsm.rows[2].t === "Exakt plats" && p.vsm.rows[2].sw === "true" && p.vsm.rows[3].t === "Hemzon" && p.vsm.rows[3].v === "Av" && p.vsm.rows.every((r) => r.h >= 44), p.vsm);
-
-      // each privacy row reaches its real setting
-      const g = await page.evaluate(async () => {
-        const w = (ms) => new Promise((r) => setTimeout(r, ms)), q = (s) => document.querySelector("#sheet-body " + s), out = {};
-        q(".pn-vsm-ghost").click(); await w(150);
-        out.ghostOn = { ls: localStorage.getItem("olnu.ghostMode"), mode: window.PNVIS.mode(), sw: q(".pn-vsm-ghost").getAttribute("aria-checked"), knob: q(".pn-vsm-ghost .switch").getAttribute("aria-checked"), val: q(".pn-vsm-vis .pn-row-v").textContent };
-        q(".pn-vsm-ghost").click(); await w(150);
-        out.ghostOff = { ls: localStorage.getItem("olnu.ghostMode"), mode: window.PNVIS.mode(), sw: q(".pn-vsm-ghost").getAttribute("aria-checked"), val: q(".pn-vsm-vis .pn-row-v").textContent };
-        q(".pn-vsm-exact").click(); await w(100);
-        out.area = { prec: window.PN.s.prec, ls: localStorage.getItem("olnu.prec"), real: document.getElementById("prec-area").getAttribute("aria-checked"), sw: q(".pn-vsm-exact").getAttribute("aria-checked"), sub: q(".pn-vsm-exact small").textContent };
-        q(".pn-vsm-exact").click(); await w(100);
-        out.exact = { prec: window.PN.s.prec, ls: localStorage.getItem("olnu.prec"), real: document.getElementById("prec-exact").getAttribute("aria-checked"), sw: q(".pn-vsm-exact").getAttribute("aria-checked"), sub: q(".pn-vsm-exact small").textContent };
-        return out;
-      });
-      ok("C Spökläge switch = the real ghost mode (PNVIS), and the Synlighet value follows", g.ghostOn.ls === "1" && g.ghostOn.mode === "spoke" && g.ghostOn.sw === "true" && g.ghostOn.knob === "true" && g.ghostOn.val === "Spöke" &&
-        g.ghostOff.ls === "0" && g.ghostOff.mode === "alla" && g.ghostOff.sw === "false" && g.ghostOff.val === "Alla", g);
-      ok("C Exakt plats switch = the app's own precision setting (PN.s.prec / olnu.prec)", g.area.prec === "area" && g.area.ls === "area" && g.area.real === "true" && g.area.sw === "false" &&
-        g.exact.prec === "exact" && g.exact.ls === "exact" && g.exact.real === "true" && g.exact.sw === "true", g);
-      // the sub line tells what the current state does (old code: always "Av: nya öl visar bara området", also while the switch was on)
-      ok("C Exakt plats sub line follows the switch (on = exact place, off = only the area)", /bara området/.test(g.area.sub) && !/^Av:/.test(g.area.sub) && /exakta plats/.test(g.exact.sub), { area: g.area.sub, exact: g.exact.sub });
-      await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-vis").click()); await wait(page, 1900);
-      const v = await page.evaluate(() => { const pg = document.querySelector("#sheet-body .set-page:not([hidden])");
-        return { title: document.getElementById("sheet-title").textContent, pg: pg && pg.getAttribute("data-pg"), ctl: !!(pg && pg.querySelector(".mn-vis-set")) }; });
-      ok("C Synlighet row opens Inställningar › Integritet & synlighet (sweepA DR-13: title = the row name) with the real \"Vem ser dig?\" control", v.title === "Integritet & synlighet" && v.pg === "synl" && v.ctl, v);
+      // sweepE T-07 / T-31 (review13, owner O-8, 14 Dec): "Vem ser mig" = ONE row "Synlighet: Alla ›" that opens the eye sheet,
+      // the only home of Spöke / Exakt plats / Hemzon (was 4 rows here = a 3rd privacy door). The controls: tests/e2e/sweepE-pw.js.
+      ok("C \"Vem ser mig\": one row Synlighet (Alla), 44 px; no Spökläge / Exakt plats / Hemzon copies",
+        !!p.vsm && p.vsm.head === "Vem ser mig" && p.vsm.rows.length === 1 && p.vsm.rows[0].t === "Synlighet" && p.vsm.rows[0].v === "Alla" && p.vsm.rows[0].h >= 44, p.vsm);
+      await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-vis").click()); await wait(page, 1500);
+      const v = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, ctl: !!document.querySelector("#sheet-body #pn-vis .pn-vis-seg") }));
+      ok("C Synlighet row opens the Synlighet sheet with the real \"Vem ser dig?\" control", v.title === "Synlighet" && v.ctl, v);
       await profil(page);
-      await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-home").click()); await wait(page, 1200);
-      const hz = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, map: !!document.querySelector("#sheet-body .hz-map, #sheet-body [class*='hz-']") }));
-      ok("C Hemzon row opens the Hemzon sheet", /hem/i.test(hz.title) && hz.title !== "Profil" && hz.map, hz);
 
       // the same rank on Profil and Min uniform (small fix 6), with merits
       await page.evaluate(() => window.MEDALS.showMine()); await wait(page, 1200);

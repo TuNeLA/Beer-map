@@ -137,6 +137,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     // ---------- group page: G4 colour, Gängkamp, R1-23, R1-24 ----------
     await page.evaluate(() => { window.AFTER2 = window.AFTER2 || {}; window.AFTER2.__gc0 = window.AFTER2.groupCard; window.AFTER2.groupCard = function (g) { window.__a2g = g; const b = document.createElement("button"); b.type = "button"; b.className = "a2-gcard"; b.textContent = "Kvällsrapporten · fre 7 nov"; return b; }; });
     await page.evaluate(() => { window.__gk = []; if (window.GAMES) { const f = window.GAMES.openGangkamp; window.GAMES.openGangkamp = function (g) { window.__gk.push(g); }; window.GAMES.__gk0 = f; } });
+    await page.evaluate(() => localStorage.setItem("olnu.gpShow", "gp_moments"));   // sweepE T-36 (O-9): Moments hides by flag; the flag shows it again (checked here)
     await page.evaluate(() => { const c = [...document.querySelectorAll(".gcard")].find((x) => /Ludvika Lager/.test(x.textContent)); if (c) c.click(); });
     await page.waitForSelector(".gpg", { timeout: 15000 }).catch(() => {}); await wait(page, 2200);
     const pg = await page.evaluate(() => { const g = document.querySelector(".gpg"); const m = g && g.querySelector(":scope > .gmain"); return { cls: g && g.className, bg: m ? getComputedStyle(m).backgroundImage : "" }; });
@@ -273,7 +274,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] R1-04 bar event line: rounded 12 px, no amber edge, PNI icons, no emoji, title not cut`, !!evl && evl.r === "12px" && !/255, 224, 138/.test(evl.bc) && !evl.emo && evl.svg >= 2 && !evl.cut, evl);
 
     // ---------- Gängkamp in Topplistor ----------
-    await page.click("#btn-top"); await wait(page, 2000);
+    await page.evaluate(() => document.getElementById("btn-top").click()); await wait(page, 2000);   // sweepE T-30: #btn-top is hidden (Ute nu › Krogar ikväll presses it)
     const tg = await page.evaluate(() => { const r = document.querySelector("#sheet-body .sa-gk-top"); return r ? { vis: r.getClientRects().length > 0, svg: !!r.querySelector("svg") } : null; });
     ok(`[${w}] Gängkamp row in Topplistor`, !!tg && tg.vis && tg.svg, tg);
     if (tg) { await page.evaluate(() => { window.__gk = []; document.querySelector("#sheet-body .sa-gk-top").click(); }); await wait(page, 1200);

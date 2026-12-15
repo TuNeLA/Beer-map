@@ -29,12 +29,12 @@
     drinks: [" st", ""],
     nights1: [" kväll", " night"],
     nightsN: [" kvällar", " nights"],
-    toggle: ["Visa mig på topplistan", "Show me on the top list"],
+    toggle: ["Visa mitt namn på meriter-listan i stan", "Show my name on the town merit list"],   // sweepE T-37: says what it does (it was "dead" in Krogar)
     toggleOn: DIALEKT.list({0: "boards.toggleOn"}, ["🏆 Nu syns du på topplistan. Skärp dig!", "🏆 You are on the top list now."]),
     toggleOff: DIALEKT.list({0: "boards.toggleOff"}, ["🕵️ Du är en hemlig agent igen.", "🕵️ You are a secret agent again."]),
     toggleFail: ["Kunde inte spara. Försök igen.", "Could not save. Try again."],
-    toggleNote: ["Av = du syns som \"Hemlig agent\". Ingen plats visas, bara antal.",
-      "Off = you show as \"Secret agent\". No place is shown, only counts."],
+    toggleNote: ["Av = du syns som \"Hemlig agent\". Ingen plats visas, bara dina meriter.",
+      "Off = you show as \"Secret agent\". No place is shown, only your merits."],
     load: ["Kunde inte hämta listan.", "Could not load the list."],
     slow: ["Lugn i stormen – vänta en minut.", "Easy – wait a minute."],
     care: ["Allt räknas: öl, vin, grogg och resten. Drick lagom och ta vatten mellan varven.",
@@ -361,27 +361,44 @@
     mo.observe(body, { childList: true, subtree: true });
   }
 
+  /* sweepE T-30 / T-37 (review 13 Dec, owner O-7): the 🏆 header button is gone. Topplistor (Krogar | Meriter) has ONE door:
+     a row in the town sheet "Ute nu" (the header pill = "Ikväll i stan"). zones.js (lane G) draws that sheet; this adds the row
+     when the sheet body shows the town list (.zn-out) and has no row yet, also after a ‹ back rebuild. When zones.js calls
+     BOARDS.townRows(body) itself, this observer finds the row there and does nothing. */
+  function townRows(body) {
+    if (!body || body.querySelector(".bd-town")) return null;
+    var el = A && A.el; if (!el) return null;
+    var b = el("button", { type: "button", class: "ds-row pn-row bd-town-top", html: '<span class="ds-row-i" aria-hidden="true">' + ic("trophy") + '</span><span class="ds-row-t"><span>' +
+      U.esc(L("Krogar ikväll", "Bars tonight")) + "</span><small>" + U.esc(L("Var det är mest folk just nu", "Where most people are right now")) + '</small></span><span class="ds-chev" aria-hidden="true"></span>' });
+    b.addEventListener("click", function () { var t = document.getElementById("btn-top"); if (t) t.click(); });
+    var w = el("div", { class: "ds-list pn-list bd-town" }, [b]);
+    var after = body.querySelector(":scope > .zn-out");
+    if (after && after.nextSibling) body.insertBefore(w, after.nextSibling); else body.appendChild(w);
+    return w;
+  }
+  function watchTown() {
+    var body = document.getElementById("sheet-body"); if (!body || !window.MutationObserver || body.__bdTown) return;
+    body.__bdTown = 1;
+    // a microtask after the sync build: in the same frame as the sheet (nothing pops in later)
+    new MutationObserver(function () {
+      if (body.querySelector(":scope > .zn-out") && !body.querySelector(".bd-town")) { try { townRows(body); } catch (e) {} }
+    }).observe(body, { childList: true });
+  }
+
   window.BOARDS = {
-    init: function (api) { A = api; },
+    init: function (api) { A = api; watchTown(); },
+    townRows: function (body) { try { return townRows(body); } catch (e) { return null; } },
     topSheet: function (body) {
       try { if (A && body) watchTop(body); } catch (e) {}
       if (!A || !A.LIVE || off || !A.authed || !A.authed()) return;
       var p = where(), town = townOf(p);
-      var box = A.el("div", { class: "bd-box" });
       // SAFE (owner 2026-11-07): no drink top list and no Wall of Fame. boardSection / wallSection are kept unused.
+      // sweepE T-37 (review 13 Dec): the name switch sat under Krogar, where it changes nothing (reviewers: "dead switch").
+      // It is NOT dead: it decides if the town MERIT list (meriter_board, olnu_board_name) shows your name. It now sits under
+      // that list (meriter.js town tab, BOARDS.optinRow) and nowhere else (it left Inställningar › Integritet too).
       void p; void town;
-      box.appendChild(optinRow());
-      body.appendChild(box);
-      // A missing server function removes its section; when both are gone, the whole box goes.
-      setTimeout(function () { if (off && document.body.contains(box)) box.remove(); }, 4000);
     },
-    profileSheet: function (body) {   // 👤 Profil (was settingsSheet)
-      if (!A || !A.LIVE || off || !A.authed || !A.authed()) return;
-      var h = A.el("h3", { text: L("🏆 Topplistan", "🏆 Top list") });
-      var row = optinRow();
-      body.appendChild(h); body.appendChild(row);
-      loadOptin().then(function (o) { if (o === null && off) { h.remove(); row.remove(); } });
-    },
+    optinRow: function () { return A && A.LIVE && !off ? optinRow() : null; },
     // For tests / other modules.
     _gen: gen,
     optin: function () { return optin; }

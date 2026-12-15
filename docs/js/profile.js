@@ -173,58 +173,18 @@
     load(false).then(function () { if (document.body.contains(box)) paint(box); });
   }
 
-  /* d-profile (I-114, 06): "Vem ser mig" right under the identity card. The rows are the REAL settings, not copies:
-       Synlighet    → Inställningar › Integritet (the Alla | Bara vänner | Spöke control); the row shows the value
-       Spökläge     = PNVIS.setMode() in place (a switch)
-       Exakt plats  = the app's own precision control (#prec-seg → PN.s.prec, olnu.prec) in place (a switch)
-       Hemzon       → the Hemzon sheet; the row shows På / Av
-     The values are read again on every paint (after a tap, and when the sheet body changes). */
+  /* d-profile (I-114, 06): "Vem ser mig" right under the identity card. sweepE T-07: one link row to the eye sheet. */
   function pni(n) { return safe(function () { return W("PNI").svg(n); }, "") || ""; }
   function h(tag, attrs, kids) { return A.el(tag, attrs, (kids || []).filter(Boolean)); }
   function ls(k, d) { return U.ls.get(k, d); }
-  function visRow(icon, title, sub, cls, sw) {
-    var kids = [h("span", { class: "ds-row-i", "aria-hidden": "true", html: pni(icon) }),
-      h("span", { class: "ds-row-t" }, [h("span", { text: title }), sub ? h("small", { text: sub }) : null]),
-      sw ? h("span", { class: "switch", "aria-hidden": "true", "aria-checked": "false" }) : h("span", { class: "pn-row-v" }),
-      sw ? null : h("span", { class: "ds-chev", "aria-hidden": "true" })];
-    var b = h("button", { type: "button", class: "ds-row pn-row " + cls }, kids);
-    if (sw) { b.setAttribute("role", "switch"); b.setAttribute("aria-checked", "false"); }
-    return b;
-  }
+  // sweepE T-07 / T-31 (review 13 Dec): Profil = me. The 4 privacy rows (Synlighet, Spökläge, Exakt plats, Hemzon) were a 3rd
+  // privacy door: now ONE link row "Synlighet: Alla ›" that opens the eye sheet (js/pnvis.js), the only home of those controls.
   function visSection() {
     var V = W("PNVIS");
-    if (!A || !A.LIVE || !V || !V.mode || !V.setMode) return null;
-    var NAME = { alla: L("Alla", "Everyone"), vanner: L("Bara vänner", "Friends only"), spoke: L("Spöke", "Ghost") };
+    if (!A || !A.LIVE || !V || !V.linkRow) return null;
     var sec = h("section", { class: "ds-section pn-vsm" }, [h("h3", { class: "ds-section-h", text: L("Vem ser mig", "Who sees me") })]);
     var list = h("div", { class: "ds-list" }); sec.appendChild(list);
-    var prec = function () { var P = W("PN"); return P && P.s && P.s.prec ? P.s.prec : ls("olnu.prec", "exact") === "area" ? "area" : "exact"; };
-    var setSw = function (b, on) { b.setAttribute("aria-checked", String(on)); b.querySelector(".switch").setAttribute("aria-checked", String(on)); };
-    var rVis = visRow("eye", L("Synlighet", "Visibility"), "", "pn-vsm-vis", false);
-    var sGhost = visRow("eye-off", L("Spökläge", "Ghost mode"), L("Ingen ser dig på kartan", "Nobody sees you on the map"), "pn-vsm-ghost", true);
-    var sExact = visRow("pin", L("Exakt plats", "Exact place"), " ", "pn-vsm-exact", true);
-    var rHome = W("HOMEZONE") && W("HOMEZONE").open ? visRow("home", L("Hemzon", "Home zone"), L("Hemma syns bara ett område", "At home only an area shows"), "pn-vsm-home", false) : null;
-    function paint() {
-      var m = safe(function () { return V.mode(); }, "alla"), hz = safe(function () { return W("HOMEZONE").home(); }, null);
-      var v = rVis.querySelector(".pn-row-v"), t = NAME[m] || NAME.alla; if (v.textContent !== t) v.textContent = t;
-      setSw(sGhost, m === "spoke"); setSw(sExact, prec() === "exact");
-      // the sub line says what the CURRENT state does (it said "Av: …" while the switch was on)
-      var es = sExact.querySelector(".ds-row-t > small"), et = prec() === "exact" ? L("Nya öl visar din exakta plats", "New beers show your exact place") : L("Nya öl visar bara området", "New beers show only the area");
-      if (es && es.textContent !== et) es.textContent = et;
-      if (rHome) { var hv = rHome.querySelector(".pn-row-v"), ht = hz ? L("På", "On") : L("Av", "Off"); if (hv.textContent !== ht) hv.textContent = ht; }
-    }
-    rVis.addEventListener("click", function () { var P = W("PN"); if (P && P.showSettings) P.showSettings("s", "synl"); else safe(function () { V.open(); }); });
-    sGhost.addEventListener("click", function () {
-      var on = safe(function () { return V.mode(); }, "alla") !== "spoke";
-      safe(function () { V.setMode(on ? "spoke" : ls("olnu.visMode", "") === "vanner" ? "vanner" : "alla"); });
-      paint();
-    });
-    sExact.addEventListener("click", function () {
-      var b = document.getElementById(prec() === "exact" ? "prec-area" : "prec-exact"); if (b) b.click();   // the real control (app-map.js)
-      paint();
-    });
-    if (rHome) rHome.addEventListener("click", function () { safe(function () { W("HOMEZONE").open(); }); });
-    [rVis, sGhost, sExact, rHome].forEach(function (r) { if (r) list.appendChild(r); });
-    paint();
+    list.appendChild(V.linkRow("pn-vsm-vis"));
     // a wrapper, not a section of the body: the Profil fold hides the body's own sections (pnui.css), and unlocks.js puts its
     // "Garderob" row in the first list inside .pn-pf (that stays the "Mitt" list)
     return h("div", { class: "pn-vsm-w ds-keep" }, [favSection(), sec]);

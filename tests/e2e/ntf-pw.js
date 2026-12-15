@@ -110,7 +110,8 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
       await page.screenshot({ path: SP + "ntf-feed.png" });
       log.length = 0;
       await page.evaluate(() => document.querySelector("#feedhost .pn-feed-r").click()); await wait(page, 1500);
-      ok("C: tapping a feed row opens the exact sheet (Ikväll?)", /Ikväll/.test(await sheetTitle(page)), await sheetTitle(page));
+      // sweepE T-35 (14 Dec): the "Ikväll?" sheet is called "Gänget ikväll" now (who is out); the same sheet opens
+      ok("C: tapping a feed row opens the exact sheet (Ikväll?)", /[Ii]kväll/.test(await sheetTitle(page)), await sheetTitle(page));
       await ctx.close();
     }
     { // D) deep links while open + E) log drain
@@ -122,7 +123,7 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
       await wait(page, 2200);
       const iv = log.filter((x) => x[0] === "ikvall_set").pop();
       ok("D: '🍺 Jag kommer' on Ikväll? → ikvall_set('ute')", hasR && iv && iv[1].p_st === "ute", log.map((x) => x[0]));
-      ok("D: … and the Ikväll? sheet opens", /Ikväll/.test(await sheetTitle(page)), await sheetTitle(page));
+      ok("D: … and the Ikväll? sheet opens", /[Ii]kväll/.test(await sheetTitle(page)), await sheetTitle(page));
       await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await wait(page, 600);
       await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: location.origin + "/?hemfard=1" } })));
       await wait(page, 1500);
@@ -211,7 +212,7 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
         const iv = log.filter((x) => x[0] === "ikvall_set").pop();
         ok("F: notificationclick 'ute' → the open page answers Ikväll? (ikvall_set ute)", r.clicked && iv && iv[1].p_st === "ute", log.map((x) => x[0]));
         await wait(page, 800);
-        ok("F: … and shows the Ikväll? sheet", /Ikväll/.test(await sheetTitle(page)), await sheetTitle(page));
+        ok("F: … and shows the Ikväll? sheet", /[Ii]kväll/.test(await sheetTitle(page)), await sheetTitle(page));
       }
       await ctx.close();
     }

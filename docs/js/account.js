@@ -843,8 +843,8 @@
       var I = window.I18N, en = !!(I && I.lang === "en");
       try { if (body && I && I.available && I.available() && I.settingsRow && !body.querySelector(".pn-lang")) body.appendChild(I.settingsRow()); } catch (e) {}
       try { if (body && !en && window.DIALEKT && window.DIALEKT.settingsRow && !body.querySelector(".dk-set")) body.appendChild(window.DIALEKT.settingsRow()); } catch (e) {}
-      // lane main S2: Synlighet (Vem ser dig? + Göm min pin, Hemzon, SOS) lives here now; Profil shows only the profile
-      try { if (body && window.PNVIS && window.PNVIS.settingsRows && !body.querySelector(".mn-vis-set")) window.PNVIS.settingsRows().forEach(function (n) { body.appendChild(n); }); } catch (e) {}
+      // sweepE T-07: ONE link row "Synlighet: Alla ›" to the eye sheet (pnvis.js); the controls live only there (SOS: Min kväll › Ta dig hem)
+      try { if (body && window.PNVIS && window.PNVIS.settingsRows && !body.querySelector(".mn-vis-link")) window.PNVIS.settingsRows().forEach(function (n) { body.appendChild(n); }); } catch (e) {}
       // lane main X6: "Något knas?" (screenshot + log to the owner), group Om appen
       try { if (body && window.KNAS && window.KNAS.settingsRow && !body.querySelector(".mn-knas-row")) body.appendChild(window.KNAS.settingsRow()); } catch (e) {}
     },

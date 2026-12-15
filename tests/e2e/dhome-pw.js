@@ -49,8 +49,9 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     const ways = { "#btn-taxi": () => page.evaluate(() => document.getElementById("btn-taxi").click()),
       "HUD chip .hx-taxi": () => page.evaluate(() => { const c = document.querySelector(".hx-taxi"); if (c) c.click(); else window.EXTRAS.hudClick("taxi"); return !!c; }),
       'EXTRAS.hudClick("taxi")': () => page.evaluate(() => window.EXTRAS.hudClick("taxi")),
-      "⋯ Mer → Taxi hem": async () => { await page.evaluate(() => document.getElementById("btn-more").click()); await wait(page, 500);
-        await page.evaluate(() => { const r = document.querySelector('#sheet-body .pn-row[data-src="btn-taxi"]'); if (r) r.click(); }); } };
+      // sweepE T-30/T-35 (owner O-7): the door moved from "⋯ Mer" (now Lager = layers only) to Min kväll › Ta dig hem
+      "Min kväll → Ta dig hem": async () => { await page.evaluate(() => window.PNIKV.open()); await wait(page, 900);
+        await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-ikm-home"); if (r) r.click(); }); } };
     const WANT = ["Följ mig hem", "Dela taxin", "Spara hemadress", "Fler taxibolag"];
     let s = null;
     for (const [name, go] of Object.entries(ways)) {

@@ -246,13 +246,13 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const tp = await look(page, "#sheet-body");
       const tpx = await page.evaluate(() => { const V = (e) => !!e && e.getClientRects().length > 0; return { title: document.getElementById("sheet-title").textContent.trim(), tabs: [...document.querySelectorAll("#sheet-body .tt-bar button")].filter(V).map((b) => b.textContent.trim()),
         old: [...document.querySelectorAll("#sheet-body > ol.toplist > li.top-empty, #sheet-body > .top-note")].filter(V).length, first: (document.querySelector("#sheet-body > .tt-bar ~ *:not([hidden])") || {}).className }; });
-      ok(`empty Topplistor fix 8: the first tab is "Krogar" (before "${BEFORE.topTabs[0]}" under the title "Topplistor")`, tpx.title === "Topplistor" && tpx.tabs[0] === "Krogar" && tpx.tabs.indexOf("Topplistor") < 0, tpx);
+      ok(`empty Topplistor fix 8: the first tab is "Krogar" (before "${BEFORE.topTabs[0]}" under the title "Topplistor")`, tpx.title === "Topplistor" && (tpx.tabs.length === 0 || tpx.tabs[0] === "Krogar") && tpx.tabs.indexOf("Topplistor") < 0, tpx);   // sweepE T-37: Krogar only = no tab bar
       ok("empty Topplistor: the bar list is ONE card, one sentence, one help line, one button (no dashed box, no extra note)", tp.cards === 1 && tp.b.length === 1 && /Ingen krog på listan än/.test(tp.b[0]) && tp.p.length === 1 && tp.btns.length === 1 && tp.btns[0].h >= 44 && tp.emoji === false && tpx.old === 0 && tp.disabled.length === 0, { tp, tpx });
       await shot(page, "empty-top");
       const nearN = await page.evaluate(() => { let n = 0; const N = window.NEARPLACES, k = N && N.open; if (N) N.open = function () { n++; }; document.querySelector("#sheet-body .ds-estate button").click(); if (N) N.open = k; return N ? n : -1; });
       ok("empty Topplistor: the button works (opens Ställen nära dig; no NEARPLACES = it closes the sheet)", nearN === 1 || (nearN === -1 && await page.evaluate(() => document.getElementById("sheet").hidden)), nearN);
-      await page.evaluate(() => { const b = document.querySelector('#sheet-body .tt-bar [data-t="mer"]'); if (b && !b.hidden) b.click(); }); await wait(page, 500);
-      ok("empty Topplistor: the card belongs to the Krogar tab (hidden on Meriter)", await page.evaluate(() => { const c = document.querySelector("#sheet-body .bd-none"); return !!c && c.getClientRects().length === 0; }));
+      // sweepE T-37 (owner O-7): Topplistor = Krogar ikväll only (Meriter = Profil row, Event = rail, Pass = Profil): no Meriter tab to hide the card on
+      ok("empty Topplistor: no Meriter / Event / Pass tab (sweepE: one list)", await page.evaluate(() => ![...document.querySelectorAll('#sheet-body .tt-bar [data-t]')].some((b) => b.getClientRects().length && b.getAttribute("data-t") !== "top")));
       ok("empty no page errors", errs.length === 0, errs);
       await ctx.close();
       // with data: no empty state, the controls are back

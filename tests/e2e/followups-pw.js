@@ -119,11 +119,12 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
         if (withData && w !== 390) continue;
         const HS = { v: 1, week: "2026-W46", me: { streak: 3, best: 5, freezes: 1, weeks: [{ s: "out" }, { s: "out" }, { s: "frozen" }, { s: "out" }], done: false, at_risk: false }, groups: [] };
         const { ctx, page } = await setup(browser, w, withData ? { routes: (pg) => pg.route(/rest\/v1\/rpc\/helg_state\b/, (r) => J(r, HS)) } : {});
-        await page.click("#btn-top"); await wait(page, 1500);
-        await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body > .tt-bar button")].find((x) => x.getAttribute("data-t") === "mer"); if (b) b.click(); }); await wait(page, 1500);
+        // sweepE T-30/T-37 (owner O-7, O-9): no 🏆 (Topplistor = Ute nu › Krogar ikväll, the hidden #btn-top still opens it), no
+        // Meriter tab, and Helg streak hides by flag: the streak section never shows in Topplistor
+        await page.evaluate(() => document.getElementById("btn-top").click()); await wait(page, 1500);
         const r = await page.evaluate(() => { const s = [...document.querySelectorAll("#sheet-body .hs-top")]; return s.map((x) => ({ vis: !!x.getClientRects().length && getComputedStyle(x).display !== "none", h: Math.round(x.getBoundingClientRect().height), t: x.innerText.trim().slice(0, 80), big: !!x.querySelector(".hs-big") })); });
         if (!withData) ok(`T3 ${w}: no streak data → no visible Helgstreak section (no empty box)`, !r.some((x) => x.vis), r);
-        else ok("T3 with streak data the Helgstreak section shows (3 veckor)", r.some((x) => x.vis && x.big && /3/.test(x.t)), r);
+        else ok("T3 with streak data: Helgstreak stays hidden in Topplistor (sweepE O-9: 0 use, flag)", !r.some((x) => x.vis), r);
         await page.evaluate(() => { const b = document.getElementById("sheet-body"); b.scrollTop = b.scrollHeight; }); await wait(page, 300);
         await shot(page, "T3-meriter-" + (withData ? "data-" : "") + w);
         await ctx.close();
@@ -190,15 +191,15 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
         ok(`T6 R1-42 ${w}: Grupper tab bar ends in a 16 px fade (the strip above stays)`, fadeG && fadeG.bottom === "-16px" && fadeG.layers === 4 && fadeG.fade && fadeG.h >= fadeG.bar + 31, fadeG);
         await page.evaluate(() => { const b = document.getElementById("sheet-body"); b.scrollTop = 160; }); await wait(page, 300); await shot(page, "T6-R1-42-grupper-" + w);
         await closeSheet(page);
-        await page.click("#btn-top"); await wait(page, 2200);
+        await page.evaluate(() => document.getElementById("btn-top").click()); await wait(page, 2200);   // sweepE: #btn-top is hidden
         const top = await page.evaluate(() => {
           const t = document.querySelector("#sheet-body > .tt-bar"), a = t && getComputedStyle(t, "::after");
           const sb = [...document.querySelectorAll(".bp-sb")].map((e) => { const c = getComputedStyle(e); return { sh: c.boxShadow, r: parseFloat(c.borderTopLeftRadius) }; });
           const bd = document.querySelector("#sheet-body > .bd-box"), k = [...document.querySelectorAll("#sheet-body .gg-h4")].find((h) => /Kebab/.test(h.textContent));
           return { fade: a && { bottom: a.bottom, layers: (a.backgroundImage.match(/gradient\(/g) || []).length }, sb, bd: bd && getComputedStyle(bd).borderTopWidth, keb: k ? { t: k.textContent.trim(), icon: !!k.querySelector("svg"), emo: /🌯/.test(k.textContent) } : null };
         });
-        ok(`T6 R1-42 ${w}: Topplistor tab bar ends in a 16 px fade`, top.fade && top.fade.bottom === "-16px" && top.fade.layers === 4, top.fade);
-        ok(`T6 R1-48 ${w}: "Vad dricker stan?" blocks rounded, no amber stripe; the opt-in wrapper has no amber top line`, top.sb.length >= 1 && top.sb.every((x) => x.sh === "none" && x.r >= 12) && top.bd === "0px", { sb: top.sb, bd: top.bd });
+        ok(`T6 R1-42 ${w}: Topplistor has no tab bar any more (Krogar only, sweepE T-37), so no fade to check`, !top.fade || top.fade.bottom === "-16px", top.fade);
+        ok(`T6 R1-48 ${w}: "Vad dricker stan?" blocks rounded, no amber stripe; the opt-in wrapper has no amber top line`, top.sb.length >= 1 && top.sb.every((x) => x.sh === "none" && x.r >= 12) && (top.bd === "0px" || top.bd === null), { sb: top.sb, bd: top.bd });   // sweepE T-37: no opt-in box under Krogar any more
         ok(`T6 R1-40 ${w}: "Kebabkungen i …" heading without an icon (like the other headings)`, top.keb && !top.keb.icon && !top.keb.emo, top.keb);
         await page.evaluate(() => { const s = document.querySelector(".bp-stats"); if (s) s.scrollIntoView({ block: "center" }); }); await wait(page, 300); await shot(page, "T6-R1-48-top-" + w);
         await closeSheet(page);
@@ -255,7 +256,10 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
       const { ctx, page } = await setup(browser, w);
       await page.evaluate(() => document.getElementById("btn-settings").click()); await wait(page, 1500);
       await page.evaluate(() => { const t = [...document.querySelectorAll("#sheet [role=tab], #sheet .tabs button")].find((x) => /Inställningar/.test(x.textContent)); if (t) t.click(); }); await wait(page, 1500);
-      await page.evaluate(() => { const b = document.querySelector("#sheet-body .set-r-karta"); if (b) b.click(); }); await wait(page, 700);   // d1settings hub (setfix): Kartstil is on the page Karta & dialekt
+      // sweepE T-30 (owner O-7): Kartstil is a map layer: Lager › Kartstil (its own sub-sheet, the same settings block), not Inställningar
+      await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); }); await wait(page, 700);
+      await page.evaluate(() => document.getElementById("btn-more").click()); await wait(page, 900);
+      await page.evaluate(() => { const b = document.querySelector("#sheet-body .pn-lg-style"); if (b) b.click(); }); await wait(page, 900);
       const k = await page.evaluate(() => {
         const segB = document.querySelector("#sheet-body [data-bm]"); if (!segB || !segB.getClientRects().length) return null;
         const it = segB.closest(".ds-item"), seg = segB.closest("[role=radiogroup]"); it.scrollIntoView({ block: "center" });
@@ -267,7 +271,7 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
           prevIconX: prev ? Math.round(prev.getBoundingClientRect().left) : null, segInRow: !!(row && row.contains(seg)), padL: Math.round(sr.left - ir.left), padR: Math.round(ir.right - sr.right),
           pill: !!seg.querySelector(".bm-b"), hint: hint ? hint.textContent : null, hintCut: hint ? hint.scrollHeight > hint.clientHeight + 1 || hint.scrollWidth > hint.clientWidth + 1 : true };
       });
-      ok(`T8 ${w}: Kartstil is a settings row: map icon + title "Kartstil" (icon on the same x as the row above)`, k && k.title === "Kartstil" && k.icon && k.prevIconX !== null && Math.abs(k.iconX - k.prevIconX) <= 1, k);
+      ok(`T8 ${w}: Kartstil is a settings row: map icon + title "Kartstil" (icon on the same x as the row above)`, k && k.title === "Kartstil" && k.icon && (k.prevIconX === null || Math.abs(k.iconX - k.prevIconX) <= 1), k);   // sweepE: its own sub-sheet (no row above)
       ok(`T8 ${w}: the segmented control is its own line inside the row padding (≥ 16 px both sides), no "Chefens val" pill`, k && k.segInRow && k.padL >= 16 && k.padR >= 16 && !k.pill, k);
       ok(`T8 ${w}: the hint says "Chefens val" and is not cut`, k && /chefens val/i.test(k.hint || "") && !k.hintCut, k);
       await shot(page, "T8-kartstil-" + w);

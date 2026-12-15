@@ -334,17 +334,16 @@ const kanalRow = (page) => page.evaluate(() => {
     await clipShot(page, "#sheet-body .mer-list", `r1-meriter-${w}`, 0);
     await clickJS(page, "#sheet-close"); await wait(page, 800);
     // R1-25 Topplistor → Meriter
-    await clickJS(page, "#btn-top"); await wait(page, 1500);
-    await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body [role=tab], #sheet-body .tabs > button")].find((x) => /^Meriter$/.test(x.textContent.trim())); if (b) b.click(); });
-    await wait(page, 1800);
+    // sweepE T-37 (owner O-7): Meriter = my rank, its own sheet from Profil › Meriter (no Meriter tab in Topplistor any more)
+    await page.evaluate(() => window.MERITER.openMine()); await wait(page, 1800);
     const tb = await page.evaluate(() => {
       const segs = [...document.querySelectorAll("#sheet-body .mer-board .mer-tabs, #sheet-body .mer-board .mer-groups")].filter((s) => !s.hidden && s.getBoundingClientRect().height > 0);
       const btns = segs.flatMap((s) => [...s.children]);
       return { segs: segs.length, ds: segs.filter((s) => s.classList.contains("ds-seg")).length, outlined: btns.filter((b) => parseFloat(getComputedStyle(b).borderTopWidth) > 0).length,
         cut: btns.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent), n: btns.length };
     });
-    ok(`[${w}] R1-25 Topplistor → Meriter: filters are segmented controls (no outlined option rows)`, tb.segs >= 2 && tb.ds === tb.segs && tb.outlined === 0, tb);
-    ok(`[${w}] R1-25 Topplistor → Meriter: no filter text cut`, tb.n > 0 && tb.cut.length === 0, tb);
+    ok(`[${w}] R1-25 Profil › Meriter: filters are segmented controls (no outlined option rows)`, tb.segs >= 2 && tb.ds === tb.segs && tb.outlined === 0, tb);
+    ok(`[${w}] R1-25 Profil › Meriter: no filter text cut`, tb.n > 0 && tb.cut.length === 0, tb);
     await clipShot(page, "#sheet-body .mer-board", `r1-top-meriter-${w}`, 10);
     await clickJS(page, "#sheet-close"); await wait(page, 800);
     ok(`[${w}] R1: no page errors`, errs.length === 0, errs);

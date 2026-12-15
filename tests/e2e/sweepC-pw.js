@@ -220,13 +220,14 @@ async function step(page, name, f) {
     await wait(page, 2500);
     const f2 = await page.evaluate(() => ({ search: !!document.getElementById("bs-beer"), title: (document.querySelector("#sheet:not([hidden]) h2") || {}).textContent || null,
       t1: (document.querySelector('.bl-fav .bl-ft[data-bl-beer]') || { getAttribute: () => null }).getAttribute("data-bl-beer") }));
-    ok("P-14 after the save: back in Profil (Sök closed), slot 1 shows the beer", !f2.search && f2.title === "Profil" && f2.t1 === pickId, { f2, pickId });
+    ok("P-14 after the save: back in Profil (Sök closed), slot 1 shows the beer", !f2.search && /^(Profil|Du)$/.test(f2.title)   // sweepE T-31: the hub title is "Du" (tab Profil)
+       && f2.t1 === pickId, { f2, pickId });
     await shot(page, "9-profil");
     // Avbryt goes back too
     await page.evaluate(() => document.querySelector('.bl-ft.empty[data-bl-slot="2"]').click()); await wait(page, 2500);
     await page.evaluate(() => document.querySelector("#bs-beer [data-bl-pickx]").click()); await wait(page, 2000);
     const f3 = await page.evaluate(() => ({ search: !!document.getElementById("bs-beer"), title: (document.querySelector("#sheet:not([hidden]) h2") || {}).textContent || null }));
-    ok("P-14 Avbryt in that pick goes back to Profil", !f3.search && f3.title === "Profil", f3);
+    ok("P-14 Avbryt in that pick goes back to Profil", !f3.search && /^(Profil|Du)$/.test(f3.title), f3);   // sweepE T-31: title "Du"
     });
 
     ok("no page errors", errs.length === 0, errs);
