@@ -51,7 +51,7 @@
     // sweepB2 (review13 T-13 step 8): a plain rank-0 line nobody tapped for (no tap / key in the last 8 s) is a social pop-up: PN.popq
     // gives it the slot (idle map, not in the first 10 s, 2-min / 3-per-10-min budget) or holds it (max 3 min). An answer to the
     // user's own tap (rank 1, or any tap in the last 8 s), errors, buttons and alarms are never held. A held line is shown later with calm:1.
-    if (!rank && !safe && !opts.calm && !opts.upd && toastUnasked() && window.PN && window.PN.popq) {
+    if (!rank && !safe && !opts.calm && !opts.upd && !opts.mine && toastUnasked() && window.PN && window.PN.popq) {
       var qo = { prio: "social", key: "toast:" + String(msg).slice(0, 40), what: msg, wait: 3 * 60000 };
       if (!window.PN.popq.take(qo)) {
         qo.show = function () { return toast(msg, Object.assign({}, opts, { calm: 1 })); };

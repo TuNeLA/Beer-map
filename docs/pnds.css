@@ -1384,7 +1384,7 @@ body>.toast.pn-toast-out>span:not(.pn-toast-i){flex:1 1 auto;min-width:0;overflo
 .fx-amb.fx-amb-out{opacity:0;transition:opacity 1.5s var(--e-std)}
 .takeover.fx-tk-out{opacity:0;transition:opacity var(--m-4) var(--e-std)}
 .mx-pop.mx-pop-out{opacity:0;transition:opacity var(--m-4) var(--e-std)}
-@media (prefers-reduced-motion: reduce){.pn-ikm.pn-vis-out{animation:none}.dl-cap-greet.dl-cap-greet-out{transition:none}}
+@media (prefers-reduced-motion: reduce){.dl-cap{transition:none}.pn-ikm.pn-vis-out{animation:none}.dl-cap-greet.dl-cap-greet-out{transition:none}}
 /* B10 top bar pill: the town name is never cut (zones.js fitPill). Two lines: name 14 px over the status 12 px. */
 #live-count.zn-pill .zn-pn{white-space:nowrap}
 #live-count.zn-pill.zn-2l{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:0 var(--sp-2) 0 var(--sp-3) !important}   /* !important: pnds.css:47 sets the pill padding with !important */
