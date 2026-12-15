@@ -10,6 +10,7 @@
 -- Cost: olnu_friend_out per member = 4 small index reads + olnu_town_of (one small table). Groups are small.
 -- Additive and idempotent (create or replace). Safe to run two times. Undo = run the old text from supabase/schema/functions/group_status_v2(uuid).sql.
 -- Post-check (expect t):
+--   select position('olnu_ub_hidden' in pg_get_functiondef('public.group_status_v2(uuid)'::regprocedure)) > 0;
 --   select position('olnu_friend_out' in pg_get_functiondef('public.group_status_v2(uuid)'::regprocedure)) > 0;
 create or replace function public.group_status_v2(p_group_id uuid)
  RETURNS TABLE(name text, beers integer, others integer, other_kind text, live boolean, total integer, is_me boolean, k text, is_owner boolean, is_chief boolean, is_vice boolean, is_acting boolean, home_town text, can_remove boolean, joined_at timestamp with time zone)
@@ -47,7 +48,7 @@ begin
          gm.joined_at
     from public.group_members gm
     left join public.beers b on b.user_id = gm.user_id
-   where gm.group_id = p_group_id
+   where gm.group_id = p_group_id and not public.olnu_ub_hidden(v_uid, gm.user_id)   -- keep 0403 block filter (live has it; the schema copy was stale)
    order by 2 desc, 3 desc, 1;
 end; $function$;
 
