@@ -65,6 +65,11 @@ async function shots(page, tag) {
   console.log("stats", JSON.stringify(s).slice(0, 700));
   ok(s.on && s.layers.indexOf("olnu-houses-3d") >= 0 && s.layers.indexOf("olnu-bars-3d") >= 0 && s.layers.indexOf("olnu-arena-3d") >= 0, "Skymning: 3D layers in the Mapbox map " + s.layers.join(","));
   ok(s.houses > 1000, "Ludvika houses loaded from docs/buildings3d: " + s.houses);
+  { // TEMP lmbuild (throw-away ci commit only): the separate Lantmäteriet set loads and its credit shows
+    await page.waitForFunction(() => MAP3D._stats().ltiles > 0, null, { timeout: 20000 }).catch(() => {});
+    const lmc = await page.evaluate(() => ({ lt: MAP3D._stats().ltiles, cr: (document.getElementById("attrib-pop") || {}).innerHTML || "" }));
+    ok(lmc.lt > 0 && /Lantm/.test(lmc.cr) && /OpenStreetMap|Microsoft/.test(lmc.cr) || (lmc.lt > 0 && /Lantm/.test(lmc.cr)), "TEMP lmbuild: LM tiles " + lmc.lt + " credit " + /Lantm/.test(lmc.cr) + " osm " + /OpenStreetMap/.test(lmc.cr));
+  }
   const ids = s.bars.map((x) => x.split(":")[1]);
   ok(["n3472634175", "x-la-parma-ludvika", "x-lobbybaren-ludvika"].every((id) => ids.indexOf(id) >= 0 || s.mbHas.indexOf(id) >= 0), "Pitchers, La Parma, Lobbybaren: our 3D house or Mapbox's own highlighted (" + s.mbHas.join(",") + ")");
   const hl = await page.evaluate((ids) => { const m = BASEMAP.mapbox().getMapboxMap(); return ids.map((id) => { const c = MAP3D._cand(id); const p = m.project(c.c);
