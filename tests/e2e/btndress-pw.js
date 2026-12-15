@@ -154,9 +154,13 @@ async function flip(b) {
   ok(!!g0.annat && g0.annat.l + g0.annat.w / 2 < cx && m0.r - cx > cx - m0.l, "Annat up-left: the Santa hat flops to the right", { annat: g0.annat, l: m0.l, r: m0.r, cx });
   // move Annat up-right (pnds.js can put it there): the hat flops to the left and still misses it
   const moved = await page.evaluate(() => { const o = document.getElementById("other-wrap"); if (!o || o.hidden) return false; const b = document.querySelector(".beer-wrap").getBoundingClientRect(), r = o.getBoundingClientRect();
-    o.style.setProperty("left", (b.width - (r.left - b.left) - r.width) + "px", "important"); PNDress.place(); return document.querySelector(".ss-dress").classList.contains("ss-flip"); });
+    // sweepI: pnds.js (ds05b place) puts ANNAT back up-left on its next measure (a MutationObserver / 2 s timer): the check lost that race on CI.
+    // Hold the up-right place with a short timer while the geometry and the mask are read (released below).
+    const L = (b.width - (r.left - b.left) - r.width) + "px", hold = () => { o.style.setProperty("left", L, "important"); PNDress.place(); };
+    hold(); window.__annatHold = setInterval(hold, 25); return document.querySelector(".ss-dress").classList.contains("ss-flip"); });
   await wait(page, 200);
   const g1 = await geo(page), m1 = await mask(page, ".ss-dress .ss-d", g1), rw = m1.row(g1.btn.t + 3);
+  await page.evaluate(() => { clearInterval(window.__annatHold); });
   ok(moved && g1.annat && g1.annat.l + g1.annat.w / 2 > cx && cx - m1.l > m1.r - cx, "Annat up-right: the hat flops to the left (away from Annat)", { moved, annat: g1.annat, l: m1.l, r: m1.r });
   ok(!!rw && Math.abs((rw.l + rw.r) / 2 - cx) <= 3 && m1.inCircle(g1.annat, 2) === 0, "Annat up-right: still centred, not on Annat", { rw, cx, hit: m1.inCircle(g1.annat, 2) });
   ok(errs.length === 0, "flip: no page error", errs);

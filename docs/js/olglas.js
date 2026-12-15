@@ -34,9 +34,9 @@
   /* ---------- texts ---------- */
   var LINES = {
     sv: DIALEKT.list("olglas.skal", [
-      "🍺 Glaset är tomt. Uppdraget utfört, korpral.",
+      "🍺 Glaset är tomt. Skål, korpral.",
       "🍺 Det var gött. Inte en droppe kvar.",
-      "🍺 Glaset är tomt. Uppdraget utfört, korpral.",
+      "🍺 Glaset är tomt. Skål, korpral.",
       "🍺 Det var gött. Inte en droppe kvar.",
       "🍺 Målet neutraliserat. Glaset säkrat. Inga förluster.",
       "🍺 Målet neutraliserat. Glaset säkrat. Inga förluster.",
@@ -52,7 +52,7 @@
       "🍺 Rapport: noll centiliter kvar. Över.",
       "🍺 Skål på dig, du dricker som en hel spelmansstämma.",
       "🍺 Den gick ner lättare än en falukorv på midsommar.",
-      "🍺 Uppdrag 'Torrlägg skärmen' – slutfört.",
+      "🍺 Skärmen är torr igen.",
       "🍺 Tom tank. Begär påfyllning? Skaka igen.",
       "🍺 Det syntes inte ens att den fanns. Proffs.",
       "🍺 Skål! Skummet hälsar från andra sidan.",
@@ -70,7 +70,7 @@
     ], {n: 33}),
     en: [
       "🍺 Cheers! Down like a Dala horse in fresh snow.",
-      "🍺 Empty! Mission complete, corporal.",
+      "🍺 Empty! Cheers, corporal.",
       "🍺 Not a drop left. Smooth.",
       "🍺 Target neutralised. Glass secured.",
       "🍺 Glug glug – done. Shake for a refill.",

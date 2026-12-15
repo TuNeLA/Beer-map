@@ -34,6 +34,19 @@ async function setup(browser, w, o = {}) {
   if (o.routes) await o.routes(page);
   if (o.init) await ctx.addInitScript(o.init);
   await H.boot(page);
+  // sweepI G31: a late navigation (a reload after boot) destroyed the page context in the middle of an evaluate (ui-06, CI only).
+  // Wait for the load state first, then let every evaluate wait for the load state and try again when its context was destroyed.
+  await page.waitForLoadState("load").catch(() => {});
+  const ev0 = page.evaluate.bind(page);
+  page.evaluate = async (fn, arg) => {
+    for (let i = 0; ; i++) {
+      try { return await ev0(fn, arg); }
+      catch (e) {
+        if (i >= 3 || !/Execution context was destroyed|navigation/i.test(String(e && e.message))) throw e;
+        await page.waitForLoadState("load").catch(() => {}); await page.waitForTimeout(400);
+      }
+    }
+  };
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
   return { ctx, page };
 }

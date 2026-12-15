@@ -564,7 +564,7 @@
     "🍺 Skål! Tomt glas, gôtt jobbat.",
     "🍺 Glaset är tomt. Det var gôtt.",
     {"t": "🍺 Tomt! Hä va gôrgôtt.", "only": ["sv-varmland"]},
-    "🍺 Tomt glas. Uppdraget utfört, korpral. Vatten nu.",
+    "🍺 Tomt glas. Skål, korpral. Vatten nu.",
     "🍺 Glaset ä tomt. Skeppet ä lossat, inga förluster.",
     {"mix": 0.1}
   ],
