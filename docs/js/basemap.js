@@ -126,7 +126,12 @@
   function isMb(id) { return !!(BY[id] && BY[id].mb); }
 
   /* ---------- Attribution (ⓘ popover) ---------- */
-  var extraAttr = "";   // e.g. js/barlit.js: building outlines (OSM, Microsoft)
+  var extraAttr = "", extraParts = {};   // e.g. js/barlit.js: building outlines (OSM, Microsoft); js/map3d.js: Lantmäteriet ("lm")
+  // lmbuild: each module owns one keyed part, so one module does not wipe the credit of another
+  function joinExtraAttr(parts, key, html) {
+    parts[key || "bld"] = html || "";
+    return Object.keys(parts).map(function (k) { return parts[k]; }).filter(Boolean).join(" | ");
+  }
   function setAttr(showIt) {
     var pop = document.getElementById("attrib-pop"), btn = document.getElementById("btn-attrib");
     if (!pop) return;
@@ -500,7 +505,7 @@
     token: function () { return token; },
     tokenReady: fetchToken,
     // Extra credit text for the ⓘ popover (static HTML from our own modules only).
-    setExtraAttribution: function (html) { extraAttr = html || ""; setAttr(false); },
+    setExtraAttribution: function (html, key) { extraAttr = joinExtraAttr(extraParts, key, html); setAttr(false); },
     // Called by app.js right after the raster layers exist (before init). Starts the chosen map at once.
     early: function (m, list) {
       map = m; rasters = (list || []).slice();

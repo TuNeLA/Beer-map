@@ -7,6 +7,8 @@
    - Houses: docs/buildings3d tiles (scripts/town-buildings.mjs: every OSM + Microsoft footprint of a town, height from
      OSM height / levels / type, else from the area). Mapbox has almost no buildings in small Swedish towns (Ludvika:
      none), so these make the town look full in 3D. Fade in from zoom 13.5 (Leaflet; Mapbox's own from 14).
+     Plus the SEPARATE Lantmäteriet set (buildings3d/lm-*, scripts/lm-buildings.mjs, CC BY 4.0) when index.json has lmix:
+     own files + own tile LRU, drawn in the same layer; never merged on disk (licences).
      A house whose centre lies in a Mapbox 3D house is left out (Mapbox's wins; no double houses). Not on Satellit.
    - Bars (calm, owner 2026-10-22: "missing buildings added, but not yellow; only the bar part yellow"): the bar's house
      (docs/buildings tiles, same data as barlit.js) in the NORMAL house colour, ≥ 8 m, unless Mapbox's own 3D house
@@ -25,7 +27,8 @@
   var U = window.U;
   var HOUSE_Z = 13.5, MAX_TILES = 14, MAX_BTILES = 12, BAR_MIN_H = 8, CAP = 1.4, ARENA_H = 14;
   var A = null, map = null, on = false, gm = null, hookedMap = null;
-  var hix = null, hixP = null, htiles = {}, horder = [];      // docs/buildings3d
+  var hix = null, hixP = null, htiles = {}, horder = [];      // docs/buildings3d (OSM + Microsoft, ODbL)
+  var lix = null, lixP = null, ltiles = {}, lorder = [];      // docs/buildings3d/lm-* (Lantmäteriet, CC BY 4.0): own files, own LRU of MAX_TILES
   var bix = null, bixP = null, btiles = {}, border = [];      // docs/buildings (bar houses)
   var dirtyH = true, dirtyB = true, mbHasBar = {}, mbStates = [], arenaSig = "", mbSig = "", mbGrid = null, idleT = 0;
 
@@ -62,6 +65,15 @@
   function bbox(rings) { var b = [180, 90, -180, -90]; rings.forEach(function (r) { r.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; }); }); return b; }
   function byArea(m2) { return m2 < 30 ? 3 : m2 < 80 ? 4 : m2 < 200 ? 6 : m2 < 600 ? 8 : m2 < 2000 ? 10 : m2 < 6000 ? 12 : 14; }
 
+  // lmbuild: the Lantmäteriet index (scripts/lm-buildings.mjs) carries lm: the licence (CC BY 4.0) needs this credit on the map
+  function lmCredit(ix) {
+    var b = window.BASEMAP; if (!ix || !ix.lm || !b || !b.setExtraAttribution) return false;
+    b.setExtraAttribution('Byggnader: &copy; <a href="https://www.lantmateriet.se" target="_blank" rel="noopener">Lantm&auml;teriet</a> ' +
+      '(Byggnad Nedladdning, vektor; bearbetad), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>', "lm");
+    return true;
+  }
+  // lmbuild: index.json (OSM set) names the Lantmäteriet index ("lm-index.json"); only a plain file name in the same folder
+  function lmIndexUrl(ix) { var f = ix && ix.lmix; return typeof f === "string" && /^[a-z0-9-]+\.json$/.test(f) ? "./buildings3d/" + f : null; }
   /* ---------- tiles (two lazy sets, same idea as barlit.js) ---------- */
   function loadIx(url, set) {
     return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
@@ -82,7 +94,7 @@
       var i = order.indexOf(k); if (i >= 0) order.splice(i, 1); order.push(k);
       if (store[k] || n++ >= 6) return;
       store[k] = { state: "loading", fc: null };
-      fetch("./" + dir + "/" + k + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      fetch("./" + dir + k + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (fc) { if (store[k]) { store[k].state = "done"; store[k].fc = fc; onDone(); } })
         .catch(function () { delete store[k]; });
     });
@@ -98,10 +110,14 @@
     if (!on || !map) return;
     if (map.getZoom() < HOUSE_Z - 0.3) return;
     (hixP || (hixP = loadIx("./buildings3d/index.json", function (x) { hix = x; }))).then(function () {
-      pull(hix, "buildings3d", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
+      pull(hix, "buildings3d/", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
+      var lu = lmIndexUrl(hix); if (!lu) return;   // lmbuild: the Lantmäteriet set, only when the OSM index points to it
+      (lixP || (lixP = loadIx(lu, function (x) { lix = x; lmCredit(x); }))).then(function () {
+        pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { dirtyH = true; soon(); });
+      });
     });
     (bixP || (bixP = loadIx("./buildings/index.json", function (x) { bix = x; }))).then(function () {
-      pull(bix, "buildings", btiles, border, MAX_BTILES, function () { dirtyB = true; soon(); });
+      pull(bix, "buildings/", btiles, border, MAX_BTILES, function () { dirtyB = true; soon(); });
     });
   }
 
@@ -239,8 +255,8 @@
   }
   function buildHouses() {
     var feats = [], adj = {};
-    Object.keys(htiles).forEach(function (k) {
-      var t = htiles[k]; if (t.state !== "done" || !t.fc) return;
+    [htiles, ltiles].forEach(function (store) { Object.keys(store).forEach(function (k) {   // both sets feed one source (files stay separate)
+      var t = store[k]; if (t.state !== "done" || !t.fc) return;
       (t.fc.features || []).forEach(function (f) {
         var r = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!r) return;
         var c = centre(r), hide = coveredByMb(c);
@@ -256,7 +272,7 @@
         }
         if (!hide) feats.push(f);
       });
-    });
+    }); });
     var changed = JSON.stringify(adj) !== JSON.stringify(hAdj); hAdj = adj;
     return { fc: { type: "FeatureCollection", features: feats }, changed: changed };
   }
@@ -467,7 +483,7 @@
     // tests
     _on: function () { return on; },
     _stats: function () {
-      var m = glMap(), o = { on: on, htiles: Object.keys(htiles).length, btiles: Object.keys(btiles).length, mbHas: Object.keys(mbHasBar), mbCover: mbSig ? mbSig.split(",").length : 0 };
+      var m = glMap(), o = { on: on, htiles: Object.keys(htiles).length, ltiles: Object.keys(ltiles).length, btiles: Object.keys(btiles).length, mbHas: Object.keys(mbHasBar), mbCover: mbSig ? mbSig.split(",").length : 0 };
       try {
         o.houses = m && m.getSource("olnu-houses") ? m.getSource("olnu-houses")._data.features.length : 0;
         var bf = m && m.getSource("olnu-bars3d") ? m.getSource("olnu-bars3d")._data.features : [];
