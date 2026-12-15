@@ -10,11 +10,13 @@
 //   "hojd" column (byggnadspunkt: height above ground). Nothing else.
 // Heights: the highest hojd point inside the polygon (2 < hojd < 300), else the guess rule of town-buildings.mjs
 //   (scripts/buildings-geo.mjs heightOf), with the LM use class mapped to an OSM-like building type.
-// Merge: Lantmäteriet wins. An old OSM/Microsoft house (a feature WITHOUT "c") is dropped when it overlaps an LM house
-//   (its centre in the LM house, or the LM centre in it). Old LM houses (WITH "c") inside the new data box are replaced.
-//   OSM/Microsoft houses where LM has nothing stay. A re-run with a newer file is safe.
-// Index: index.json gets lm = { at, kommun, n } (js/map3d.js shows the Lantmäteriet credit when it is there) and a
-//   towns entry "kommun-<code>" with the data box.
+// Two SEPARATE data sets (licences: OSM + Microsoft = ODbL, Lantmäteriet = CC BY 4.0; audit/buildings.md §5):
+//   - Lantmäteriet -> docs/buildings3d/lm-index.json + lm-<ty>_<tx>.json (only LM houses; index has lm = {...} -> the
+//     CC BY credit in js/map3d.js, and towns["kommun-<code>"] = the data box). Old LM houses in the box are replaced.
+//   - OSM/Microsoft stays in index.json + <ty>_<tx>.json. Houses that overlap an LM house (centre in the other, both
+//     ways) are dropped from it (a filtered ODbL subset, still only OSM/Microsoft). index.json gets lmix = "lm-index.json".
+//   js/map3d.js draws both in one 3D layer, fed at run time. The files are never merged. A re-run is safe.
+//   (lm- files in the same folder: sw.js DATA_RE and stamp.mjs SKIP_DIR already cover docs/buildings3d/*.json.)
 // Usage:
 //   node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2084] [--out docs/buildings3d] [--min-m2 12] [--dry]
 // Needs Node 22.13+ (built-in node:sqlite). No npm packages, no GDAL.
@@ -188,26 +190,39 @@ function gridHit(g, ring) {   // an LM centre inside the old house
   return false;
 }
 
-/* ---------- merge with the old tiles, write tiles + index ---------- */
-async function readOld(out) {
-  let ix = null; try { ix = JSON.parse(await readFile(join(out, "index.json"), "utf8")); } catch {}
-  const tiles = {};
+/* ---------- two SEPARATE sets in docs/buildings3d (licences: OSM/Microsoft = ODbL, Lantmäteriet = CC BY 4.0) ----------
+   OSM/Microsoft: index.json + <ty>_<tx>.json (filtered here: houses under an LM house are dropped; never LM data in it).
+   Lantmäteriet:  lm-index.json + lm-<ty>_<tx>.json (only LM houses). index.json gets lmix = "lm-index.json" (a pointer).
+   js/map3d.js loads both and feeds one GL source at run time. The files on disk are never merged. */
+export const LM_PRE = "lm-";
+async function readSet(out, pre) {
+  let ix = null; try { ix = JSON.parse(await readFile(join(out, (pre ? pre : "") + "index.json"), "utf8")); } catch {}
+  const tiles = {}, re = new RegExp("^" + pre + "(-?\\d+_-?\\d+)\\.json$");
   let files = []; try { files = await readdir(out); } catch {}
   for (const f of files) {
-    const m = /^(-?\d+_-?\d+)\.json$/.exec(f); if (!m) continue;
+    const m = re.exec(f); if (!m || (ix && ix.t && !ix.t[m[1]])) continue;   // a stale file that no index lists stays out
     try { tiles[m[1]] = JSON.parse(await readFile(join(out, f), "utf8")).features || []; } catch {}
   }
   return { ix, tiles };
 }
-export function merge(old, lm, box) {
-  const g = gridOf(lm), tiles = {}, stat = { keptBase: 0, droppedBase: 0, droppedOldLm: 0, keptOldLm: 0 };
+// OSM/Microsoft set: drop the houses that overlap an LM house. Returns only the tiles that changed.
+export function filterBase(base, lm) {
+  const g = gridOf(lm), changed = {}, stat = { kept: 0, dropped: 0 };
+  for (const k of Object.keys(base)) {
+    const keep = base[k].filter((f) => { const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; return !(r && overlaps(g, r)); });
+    stat.kept += keep.length; stat.dropped += base[k].length - keep.length;
+    if (keep.length !== base[k].length) changed[k] = keep;
+  }
+  return { changed, stat };
+}
+// LM set: old LM houses inside the new data box are replaced; old LM houses outside it (another kommun) stay.
+export function lmTiles(oldLm, lm, box) {
+  const tiles = {}, stat = { replaced: 0, keptOld: 0 };
   const inBox = (p) => p[1] >= box[0] && p[1] <= box[2] && p[0] >= box[1] && p[0] <= box[3];
-  for (const k of Object.keys(old)) for (const f of old[k]) {
+  for (const k of Object.keys(oldLm)) for (const f of oldLm[k]) {
     const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!r) continue;
-    const isLm = f.properties && f.properties.c != null;
-    if (isLm) { if (inBox(r[0])) { stat.droppedOldLm++; continue; } stat.keptOldLm++; }
-    else if (overlaps(g, r)) { stat.droppedBase++; continue; } else stat.keptBase++;
-    (tiles[k] || (tiles[k] = [])).push(f);
+    if (inBox(r[0])) { stat.replaced++; continue; }
+    stat.keptOld++; (tiles[k] || (tiles[k] = [])).push(f);
   }
   for (const h of lm) {
     const ring = simplify(h.ring, h.ring[0][1], 0.3).map(r6);
@@ -216,6 +231,7 @@ export function merge(old, lm, box) {
   }
   return { tiles, stat };
 }
+const fcText = (feats) => JSON.stringify({ type: "FeatureCollection", features: feats });
 
 function dataBox(lm) {
   const b = [90, 180, -90, -180];
@@ -239,26 +255,38 @@ async function main(argv) {
   checkKommun(lm, kommun);
   const box = dataBox(lm), withH = lm.filter((h) => h.hojd).length;
   console.log(`Lantmäteriet: ${raw.houses.length} polygons in "${raw.layer}", ${lm.length} kept (>= ${minM2} m2, sheds >= 15 m2), ${raw.points.length} hojd points, ${withH} houses got a hojd height`);
-  const old = await readOld(out), { tiles, stat } = merge(old.tiles, lm, box);
-  console.log(`old tiles: OSM/Microsoft kept ${stat.keptBase}, replaced by LM ${stat.droppedBase}; old LM replaced ${stat.droppedOldLm}, old LM outside the box kept ${stat.keptOldLm}`);
-  const ix = Object.assign({ v: 1, towns: {} }, old.ix || {}, { d: D, t: {} });
-  ix.towns = ix.towns || {}; ix.towns["kommun-" + (kommun || "x")] = box;
-  if (!opt("--dry")) await mkdir(out, { recursive: true });
-  let bytes = 0, big = ["", 0];
-  for (const k of Object.keys(tiles).sort()) {
-    if (!tiles[k].length) continue;
-    const txt = JSON.stringify({ type: "FeatureCollection", features: tiles[k] });
-    bytes += txt.length; ix.t[k] = tiles[k].length; if (txt.length > big[1]) big = [k, txt.length];
-    if (!opt("--dry")) await writeFile(join(out, k + ".json"), txt);
+  const dry = !!opt("--dry"), put = (f, txt) => (dry ? null : writeFile(join(out, f), txt));
+  if (!dry) await mkdir(out, { recursive: true });
+  const base = await readSet(out, ""), old = await readSet(out, LM_PRE);
+  const fb = filterBase(base.tiles, lm), lt = lmTiles(old.tiles, lm, box);
+  console.log(`OSM/Microsoft set: ${fb.stat.kept} kept, ${fb.stat.dropped} dropped (under an LM house); LM set: ${lt.stat.replaced} old LM replaced, ${lt.stat.keptOld} old LM outside the box kept`);
+  // 1. OSM/Microsoft set (its own files, its own index, the OSM credit in js/barlit.js)
+  const bix = Object.assign({ v: 1, d: D, n: 0, towns: {}, t: {} }, base.ix || {});
+  bix.t = Object.assign({}, bix.t);
+  const stale = [];
+  for (const k of Object.keys(fb.changed).sort()) {
+    const f = fb.changed[k];
+    if (f.length) { bix.t[k] = f.length; await put(k + ".json", fcText(f)); } else { delete bix.t[k]; stale.push(k + ".json"); }
   }
-  ix.n = Object.values(ix.t).reduce((a, b) => a + b, 0); ix.at = new Date().toISOString().slice(0, 10);
-  ix.lm = { at: ix.at, kommun: kommun || null, n: lm.length };
-  if (!opt("--dry")) await writeFile(join(out, "index.json"), JSON.stringify(ix));
+  bix.n = Object.values(bix.t).reduce((a, b) => a + b, 0); bix.lmix = LM_PRE + "index.json";
+  await put("index.json", JSON.stringify(bix));
+  // 2. Lantmäteriet set (its own files, its own index with the lm flag = the CC BY credit in js/map3d.js)
+  const lix = Object.assign({ v: 1, towns: {} }, old.ix || {}, { d: D, t: {} });
+  lix.towns = Object.assign({}, lix.towns, { ["kommun-" + (kommun || "x")]: box });
+  let bytes = 0, big = ["", 0];
+  for (const k of Object.keys(lt.tiles).sort()) {
+    const txt = fcText(lt.tiles[k]);
+    bytes += txt.length; lix.t[k] = lt.tiles[k].length; if (txt.length > big[1]) big = [k, txt.length];
+    await put(LM_PRE + k + ".json", txt);
+  }
+  for (const k of Object.keys(old.tiles)) if (!lix.t[k]) stale.push(LM_PRE + k + ".json");
+  lix.n = Object.values(lix.t).reduce((a, b) => a + b, 0); lix.at = new Date().toISOString().slice(0, 10);
+  lix.lm = { at: lix.at, kommun: kommun || null, n: lm.length, src: "Byggnad Nedladdning, vektor (Lantmäteriet), bearbetad, CC BY 4.0" };
+  await put(LM_PRE + "index.json", JSON.stringify(lix));
   // budget: today's biggest tile is 485 KB (1.8 MB total). Pages sends JSON gzipped (about 1/4). Up to 1 MB a tile is OK.
   const MB = bytes / 1048576, warn = MB > 12 || big[1] > 1024 * 1024 ? "  WARN: over budget (12 MB total / 1 MB per tile): try --min-m2 20" : "";
-  const stale = Object.keys(old.tiles).filter((k) => !ix.t[k]);
-  if (stale.length) console.log(`${stale.length} old tile file(s) are now empty and not in the index (remove with git rm): ${stale.map((k) => k + ".json").join(" ")}`);
-  console.log(`buildings3d: ${ix.n} houses (${lm.length} LM) in ${Object.keys(ix.t).length} tiles, ${MB.toFixed(2)} MB total, biggest tile ${big[0]} ${(big[1] / 1024).toFixed(0)} KB, box ${box.join(",")}${opt("--dry") ? " (dry run, nothing written)" : " -> " + out}${warn}`);
+  if (stale.length) console.log(`${stale.length} old tile file(s) are now empty and not in an index (remove with git rm): ${stale.join(" ")}`);
+  console.log(`buildings3d: OSM/Microsoft ${bix.n} houses in ${Object.keys(bix.t).length} tiles; Lantmäteriet ${lix.n} houses in ${Object.keys(lix.t).length} lm- tiles, ${MB.toFixed(2)} MB, biggest tile lm-${big[0]} ${(big[1] / 1024).toFixed(0)} KB, box ${box.join(",")}${dry ? " (dry run, nothing written)" : " -> " + out}${warn}`);
   return 0;
 }
 

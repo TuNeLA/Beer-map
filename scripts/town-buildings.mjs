@@ -18,7 +18,7 @@
 //                     6 decimals. A feature goes into the tile of its first point. Other towns' tiles are kept.
 // Usage:
 //   node scripts/town-buildings.mjs [--town ludvika | --bbox s,w,n,e --name x] [--delay 1500] [--no-ms] [--dry] [--over-lm]
-// After scripts/lm-buildings.mjs (index.lm set) it stops unless --over-lm; then run lm-buildings.mjs again.
+// After scripts/lm-buildings.mjs (index.lmix set) it stops unless --over-lm; then run lm-buildings.mjs again.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
@@ -157,8 +157,9 @@ for (const b of osm.concat(msKept)) {
 }
 let ix = { v: 1, d: D, n: 0, towns: {}, t: {} };
 try { const old = JSON.parse(await readFile(join(OUT, "index.json"), "utf8")); if (old && old.t) ix = Object.assign(ix, old, { d: D }); } catch {}
-if (ix.lm && !opt("--over-lm")) {   // lmbuild: this script rewrites whole tiles and would wipe the Lantmäteriet houses
-  console.error("docs/buildings3d holds Lantmäteriet houses (index.lm). Add --over-lm to run anyway, then run scripts/lm-buildings.mjs again.");
+if (ix.lmix && !opt("--over-lm")) {   // lmbuild: the OSM set was filtered against the Lantmäteriet set (lm-index.json);
+  // a rewrite brings back the OSM houses under LM houses (double houses on the map) until lm-buildings.mjs runs again
+  console.error("docs/buildings3d has a Lantmäteriet set (index.lmix). Add --over-lm to run anyway, then run scripts/lm-buildings.mjs again.");
   process.exit(1);
 }
 ix.towns = ix.towns || {}; ix.towns[name] = [S, W, N, E];
