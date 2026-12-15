@@ -62,6 +62,13 @@
   function bbox(rings) { var b = [180, 90, -180, -90]; rings.forEach(function (r) { r.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; }); }); return b; }
   function byArea(m2) { return m2 < 30 ? 3 : m2 < 80 ? 4 : m2 < 200 ? 6 : m2 < 600 ? 8 : m2 < 2000 ? 10 : m2 < 6000 ? 12 : 14; }
 
+  // lmbuild: tiles made by scripts/lm-buildings.mjs carry index.lm: the licence (CC BY 4.0) needs this credit on the map
+  function lmCredit(ix) {
+    var b = window.BASEMAP; if (!ix || !ix.lm || !b || !b.setExtraAttribution) return false;
+    b.setExtraAttribution('Byggnader: &copy; <a href="https://www.lantmateriet.se" target="_blank" rel="noopener">Lantm&auml;teriet</a> ' +
+      '(Byggnad Nedladdning, vektor; bearbetad), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>', "lm");
+    return true;
+  }
   /* ---------- tiles (two lazy sets, same idea as barlit.js) ---------- */
   function loadIx(url, set) {
     return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
@@ -97,7 +104,7 @@
   function update() {
     if (!on || !map) return;
     if (map.getZoom() < HOUSE_Z - 0.3) return;
-    (hixP || (hixP = loadIx("./buildings3d/index.json", function (x) { hix = x; }))).then(function () {
+    (hixP || (hixP = loadIx("./buildings3d/index.json", function (x) { hix = x; lmCredit(x); }))).then(function () {
       pull(hix, "buildings3d", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
     });
     (bixP || (bixP = loadIx("./buildings/index.json", function (x) { bix = x; }))).then(function () {
