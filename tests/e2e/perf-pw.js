@@ -24,7 +24,7 @@ const ADD = ["poll_v2", "account_config", "public_config", "after_flags_get", "r
   "my_avatar", "my_home_town", "my_medals", "my_passport", "my_groups", "party_mine", "spel_mine", "rnd_me", "my_board_optin", "bars_gone",
   "guess_night_kind", "my_removals", "friend_suggest", "my_wrapped", "city_league", "events_near", "events_near2", "bar_sport_near", "my_past_events",
   "user_places", "group_now", "group_msgs", "drivers_for", "friend_list", "my_stats", "my_friends", "my_event_chats", "mark_seen", "walk_timer_tick", "after_report2", "my_night_report",
-  "zone_counts"];   // fixM 0480: the top bar count rides the bundle
+  "zone_counts", "game_invites_for_me"];   // fixM 0480: the top bar count rides the bundle; gminvite 0556: the game invite read too (rpc_bundle_allow row)
 const ADD66 = ["group_photos", "msg_reacts", "group_voices", "group_status_v3", "group_status_v2", "moments_poll"];   // fixP 0466 (mode "n66")
 const R1 = "5e1a0000-0000-4000-8000-000000000001";
 const sview = (o = {}) => Object.assign({ v: 1, now: new Date().toISOString(), id: R1, group_id: GID, game: "kort", phase: "lobby", round: 0, goal: 5, game_no: 0, pub: {}, closed: false,

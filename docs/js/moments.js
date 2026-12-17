@@ -348,20 +348,41 @@
     return b;
   }
   // GM4: "Partyspel pågår · Imposter — Anton ä värd · 3 med · Hoppa in" (a room of this group is live), or null
+  // gminvite (GR-17): Spel rooms too ("Spel · Skämskort — Lobby – väntar på spelare · 2 med"); one live room per group (0556),
+  // so the Spel room wins when both answer. Tap = straight into the room (PN.gameinvite.open).
   function roomCard(g) {
     if (!A || !A.rpc || !g || !g.id) return null;
     var b = document.createElement("button");
     b.type = "button"; b.className = "mo-gcard mo-room"; b.hidden = true;
-    A.rpc("party_group", { p_group_id: g.id }).then(function (r) {
-      var d = r && !r.error ? A.parseData(r.data) : null, room = d && d.room;
-      if (!room) { b.remove(); return; }
-      var game = { imposter: "Imposter", survivor: "Östra lägret", hatten: "Namn i hatten", flocken: "Flocken", vagen: "Vågen" }[room.game] || room.code || "";
-      b.innerHTML = '<span class="mo-gc-i">' + pni("game") + '</span><span class="mo-gc-x"><b>' + esc(T("mom.room.party", { game: game })) + "</b><span>" +
-        esc(T("mom.room.sub", { host: room.host_name || "?", n: room.n | 0 })) + "</span></span>" + pni("chev-right", "mo-chev");
-      b.hidden = false;
-      b.onclick = function () { if (window.PARTY && window.PARTY.open) window.PARTY.open({ room: room.is_in ? room.id : null, code: room.is_in ? null : room.code, group: { id: g.id, name: g.name || "" } }); };
-    }, function () { b.remove(); });
+    var left = 2, sp = null, pa = null;
+    function ask(fn, set) {
+      A.rpc(fn, { p_group_id: g.id }).then(function (r) { var d = r && !r.error ? A.parseData(r.data) : null; set(d && d.room || null); fin(); }, fin);
+    }
+    function fin() {
+      if (--left > 0) return;
+      var GI = window.PN && window.PN.gameinvite;
+      if (sp && GI && GI.roomLine) drawSpel(b, g, sp, GI); else if (pa) drawParty(b, g, pa); else b.remove();
+    }
+    ask("spel_group", function (x) { sp = x; });
+    ask("party_group", function (x) { pa = x; });
     return b;
+  }
+  function roomHTML(t, sub) {
+    return '<span class="mo-gc-i">' + pni("game") + '</span><span class="mo-gc-x"><b>' + esc(t) + "</b><span>" + esc(sub) + "</span></span>" + pni("chev-right", "mo-chev");
+  }
+  var PARTY_N = { sv: { imposter: "Imposter", survivor: "Östra lägret", hatten: "Namn i hatten", flocken: "Flocken", vagen: "Vågen" },
+    en: { imposter: "Imposter", survivor: "Survivor", hatten: "Names in the hat", flocken: "The herd", vagen: "The radar" } };
+  function drawParty(b, g, room) {
+    var game = PARTY_N[window.I18N && window.I18N.lang === "en" ? "en" : "sv"][room.game] || room.code || "";
+    b.innerHTML = roomHTML(T("mom.room.party", { game: game }), T("mom.room.sub", { host: room.host_name || "?", n: room.n | 0 }));
+    b.hidden = false;
+    b.onclick = function () { if (window.PARTY && window.PARTY.open) window.PARTY.open({ room: room.is_in ? room.id : null, code: room.is_in ? null : room.code, group: { id: g.id, name: g.name || "" } }); };
+  }
+  function drawSpel(b, g, room, GI) {
+    var ln = GI.roomLine(room);   // texts (sv + en) live in gameinvite.js
+    b.innerHTML = roomHTML(ln.t, ln.s);
+    b.hidden = false;
+    b.onclick = function () { GI.open({ sys: "spel", group: g.id, name: g.name || "", room: room.id, game: room.game }); };
   }
   // Förfest started on one phone with these group members ticked (3+ incl. me) → the Hemlig agent moment
   function homeParty(g, names) {
@@ -378,6 +399,8 @@
   function route(url, cold) {
     var q; try { q = new URL(url, location.href).searchParams; } catch (e) { return false; }
     var m = q.get("mom"), g = q.get("mgame"), pc = q.get("party");
+    // gminvite (GR-17): a game push link (/?mgame=<group>&room=<room>, /?party=<code>) goes straight into the room
+    if ((g || pc) && window.PN && window.PN.gameinvite && window.PN.gameinvite.route && window.PN.gameinvite.route(url)) return true;
     if (m && /^\d{1,18}$/.test(m)) { setTimeout(function () { flagsCheck(true).then(function () { return poll(true); }).then(function () { openCard(+m); }); }, 200); return true; }
     if (g && /^[0-9a-f-]{36}$/i.test(g)) { setTimeout(function () { if (window.SPEL && window.SPEL.play) window.SPEL.play({ id: g, name: "" }); }, 300); return true; }
     if (!cold && pc && window.PARTY && window.PARTY.open) { setTimeout(function () { window.PARTY.open({ code: String(pc).replace(/[^A-Za-z]/g, "").slice(0, 4).toUpperCase() }); }, 300); return true; }
@@ -387,6 +410,7 @@
     var q0 = new URLSearchParams(location.search);
     if (q0.get("mom") || q0.get("mgame")) {
       deep = location.href;
+      if (q0.get("mgame")) q0.delete("room");   // gminvite: the room id of a game push link
       q0.delete("mom"); q0.delete("mgame");
       var qs = q0.toString(); history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     }
