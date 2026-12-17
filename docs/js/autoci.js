@@ -254,8 +254,27 @@
     return t;
   }
   function esc(s) { return U.esc(s); }
+  // fixJ I-158: a "yes" tap that cannot check in says why in ONE line (before: a silent return = the bar card kept "Checka in").
+  // No account yet → it is made first (the same as the card's button), then the check-in goes on.
+  function whyNot() {
+    if (ghost()) return A.t("ciGhost");
+    if (!A.LIVE) return A.t("soonToast");
+    return "";
+  }
   function checkIn(bar, auto) {
-    if (!ready() || ghost()) return;
+    if (auto && (!ready() || ghost())) return;
+    if (!auto) {
+      var why = whyNot();
+      if (why) { A.toast(why, { id: "ac-in", ms: 5000 }); emit("answer", { ans: "blocked", b: String(bar.id) }); return; }
+      if (!(A.authed && A.authed())) {
+        A.toast(A.t("connecting"), { id: "ac-in", ms: 4000 });
+        Promise.resolve(A.ensureAccount ? A.ensureAccount() : null).then(function () {
+          if (A.authed && A.authed()) checkIn(bar, false);
+          else A.toast(I18N.L("Inget konto än. Försök igen om en stund.", "No account yet. Try again in a moment."), { id: "ac-in", err: true });
+        }, function () { A.toast(I18N.L("Inget konto än. Försök igen om en stund.", "No account yet. Try again in a moment."), { id: "ac-in", err: true }); });
+        return;
+      }
+    }
     emit(auto ? "decide" : "answer", auto ? { act: "auto", b: String(bar.id) } : { ans: "accepted", b: String(bar.id) });
     var go = function () {
       var name = String(bar.name || "Krogen").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -271,8 +290,9 @@
         } else A.toast("Incheckad på " + n + "!", { id: "ac-in", ms: 4000, cls: "skal" });
         try { window.FX.vibrate([18, 40, 18]); } catch (e) {}
         if (A.PUSH_ON && A.invoke) { try { A.invoke("notify-group", { event: "checkin", bar: d.bar_name || name }); } catch (e) {} }   // same as a tap
+        try { document.dispatchEvent(new CustomEvent("pn-checkin")); } catch (e) {}   // fixJ I-158: an open bar card shows it at once
         try { A.updateCounts(); A.refresh(); } catch (e) {}
-      });
+      }, function () { if (!auto) A.toast(A.t("ciFail"), { err: true }); });
     };
     if (A.getName && A.getName()) go(); else if (A.withName) A.withName(function () { try { A.closeSheet(); } catch (e) {} go(); });
   }

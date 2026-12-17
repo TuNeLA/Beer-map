@@ -37,6 +37,57 @@
     return KIND[k] ? P.kind(k, "pn-kind-i nl-ki") : P.svg("cheers", "nl-ki");
   }
 
+  /* fixJ I-157 (owner 17 Dec: "I need to see what kind of beer I drank. It's super important."): each beer row names its beer.
+     my_night_log (migration 0551) gives it.beer = the library beer of that drink and it.type = the style picked after the tap
+     (beer_types). Name: the library name (first this phone's copies: my beer now, my favourites; else the library file, once).
+     Picture: the beer's photo, else its mini bottle (MYBEER_LOOK), else the style icon. No beer and no style = "Öl" (as before).
+     Information only: a name, no count and no goal. */
+  var BID = /^[0-9A-Za-z_-]{1,40}$/, libRows = null, libP = null;
+  function typeName(k) { try { var n = A && A.t ? A.t("bpTypes") : null; return n && typeof n === "object" && n[k] ? String(n[k]) : ""; } catch (e) { return ""; } }
+  function lsJ(k) { try { return JSON.parse(window.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  // {n name, p photo, lk look} of a library beer this phone knows without the library file, or null
+  function libLocal(id) {
+    if (libRows && libRows[id]) return libRows[id];
+    var now = lsJ("olnu.beer.now"); if (now && now.id === id && now.n) return { n: String(now.n), lk: now };
+    var m = lsJ("olnu.beer.favMini"), l = m && Array.isArray(m.l) ? m.l : [];
+    for (var i = 0; i < l.length; i++) if (l[i] && l[i].id === id && l[i].n) return { n: String(l[i].n), p: !!l[i].p, lk: l[i].lk || null };
+    return null;
+  }
+  function bottle(lk) { try { var M = window.MYBEER_LOOK; return lk && M && M.svg ? M.svg(lk) : ""; } catch (e) { return ""; } }
+  function photo(id) { return '<img class="nl-bph" src="./data/beer/img/' + encodeURIComponent(id) + '.jpg" alt="" decoding="async">'; }
+  function beerOf(it) {
+    var id = typeof it.beer === "string" && BID.test(it.beer) ? it.beer : "", tn = it.type ? typeName(it.type) : "";
+    var ti = it.type && window.PNI && window.PNI.kind ? window.PNI.kind(it.type, "pn-kind-i nl-ki") : kico("beer");
+    if (!id) return { label: tn || kname("beer"), sub: "", pic: ti || U.esc(kemo("beer")) };
+    var b = libLocal(id);
+    return { label: b ? b.n : tn || kname("beer"), sub: b && tn ? tn : "", need: !b, photo: !!(b && b.p),
+      pic: b && b.p ? photo(id) : bottle(b && b.lk) || ti || U.esc(kemo("beer")) };
+  }
+  // names (and pictures) that this phone did not know: the library file once, then fill the rows in place
+  function libNames(ul) {
+    [].forEach.call(ul.querySelectorAll(".nl-bph"), function (im) { im.addEventListener("error", function () { var s = im.parentNode; if (s) s.innerHTML = kico("beer"); }); });
+    var need = ul.querySelectorAll("[data-nl-lib]");
+    if (!need.length || !(window.PN && window.PN.beerlib)) return;
+    if (!libP) libP = Promise.resolve().then(function () { return window.PN.beerlib(); }).then(function (B) {
+      return B && B.load ? B.load().then(function (d) { return { B: B, d: d }; }) : null;
+    }).catch(function () { libP = null; return null; });
+    libP.then(function (x) {
+      if (!x || !x.d || !x.d.byId) return;
+      [].forEach.call(need, function (b) {
+        var id = b.getAttribute("data-nl-lib"), row = x.d.byId[id]; if (!row || !row.name) return;
+        var st = null, lk = null; try { st = x.B.h.beerStyle(row); lk = window.MYBEER_LOOK.look(row, st && st.hex, x.B._kind ? x.B._kind(row) : ""); } catch (e) {}
+        libRows = libRows || {}; libRows[id] = { n: String(row.name), p: !!row.photo, lk: lk };
+        var li = b.closest(".nl-it"), e = li && li.querySelector(".nl-e"), sm = li && li.querySelector(".nl-sub");
+        var was = b.getAttribute("data-nl-t") || "", tail = b.textContent.slice(was.length);   // tail = the ghost mark, if any
+        b.textContent = row.name + tail; b.removeAttribute("data-nl-lib");
+        if (was && was !== kname("beer")) {   // the style name moves to the small line
+          if (sm) sm.textContent = was + " · " + sm.textContent; else b.parentNode.appendChild(el("small", { class: "nl-sub", text: was }));
+        }
+        if (e) { if (row.photo) { e.innerHTML = photo(id); e.classList.add("nl-ph"); var im = e.querySelector("img"); im.addEventListener("error", function () { e.innerHTML = kico("beer"); e.classList.remove("nl-ph"); }); } else if (bottle(lk)) e.innerHTML = bottle(lk); }
+      });
+    });
+  }
+
   var TX = {
     empty: [DIALEKT.list({0: "nightlog.empty#0#5"}, ["Inga drycker loggade ikväll. Kasernen är tyst – än så länge.", "No drinks logged tonight. Quiet barracks – so far."], {a: 1}),
       DIALEKT.list("nightlog.empty", ["Ingen dryck loggad ikväll.", "No drink logged tonight."], {a: 1, n: 5, o: 1}),
@@ -157,17 +208,21 @@
         items.forEach(function (it, i) {
           var place = it.bar || it.area || "";
           if (it.ghost) ghost = true;
-          var label = it.kind === "checkin" ? L("Checkade in", "Checked in") + (place ? (sv() ? " på " : " at ") + place : "") : kname(it.kind);
+          var bw = it.kind === "beer" ? beerOf(it) : null;   // fixJ I-157: which beer
+          var label = it.kind === "checkin" ? L("Checkade in", "Checked in") + (place ? (sv() ? " på " : " at ") + place : "") : bw ? bw.label : kname(it.kind);
+          var sub = [bw && bw.sub, it.kind !== "checkin" && place ? "📍 " + place : ""].filter(Boolean).join(" · ");
           var nth = 0; for (var j = 0; j <= i; j++) if (items[j].kind !== "checkin") nth++;
-          ul.appendChild(el("li", { class: "nl-it" + (it.kind === "checkin" ? " nl-ci" : "") }, [
+          var ico = bw ? { html: bw.pic } : kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) };
+          ul.appendChild(el("li", { class: "nl-it" + (it.kind === "checkin" ? " nl-ci" : "") + (bw ? " nl-beer" : "") }, [
             el("span", { class: "nl-t", text: hm(it.at) }),
-            el("span", Object.assign({ class: "nl-e", "aria-hidden": "true" }, kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) })),
-            el("span", { class: "nl-x" }, [el("b", { text: label + (it.ghost ? " 👻" : "") }),
-              it.kind !== "checkin" && place ? el("small", { text: "📍 " + place }) : null]),
+            el("span", Object.assign({ class: "nl-e" + (bw && bw.photo ? " nl-ph" : ""), "aria-hidden": "true" }, ico)),
+            el("span", { class: "nl-x" }, [el("b", Object.assign({ text: label + (it.ghost ? " 👻" : "") }, bw && bw.need ? { "data-nl-lib": it.beer, "data-nl-t": label } : {})),
+              sub ? el("small", { class: "nl-sub", text: sub }) : null]),
             it.kind !== "checkin" ? el("span", { class: "nl-n", text: "#" + nth }) : null
           ]));
         });
         root.appendChild(ul);
+        libNames(ul);
         if (ghost) root.appendChild(el("p", { class: "muted nl-note", text: tx("ghost") }));
       }
       if (d.source === "legacy") root.appendChild(el("p", { class: "muted nl-note", text: tx("legacy") }));

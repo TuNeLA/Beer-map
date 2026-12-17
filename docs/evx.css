@@ -29,6 +29,10 @@
 .nl-t{font:600 var(--fs-14)/18px var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd);text-align:right;padding-right:4px}
 .nl-e{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ds-raised,#222e48);font-size:var(--fs-16)}
 .nl-ci .nl-e{background:var(--ds-blue-soft,rgba(74,163,255,.1))}
+/* fixJ I-157: the beer of each drink: its photo (round crop) or its mini bottle (mybeer.css colours) in the dot */
+.nl-e.nl-ph{overflow:hidden;background:var(--ds-raised)}
+.nl-e .nl-bph{width:100%;height:100%;object-fit:cover;display:block}
+.nl-e .mb-svg{height:22px;width:auto}
 .nl-x{min-width:0;display:flex;flex-direction:column}
 .nl-x b{font:600 var(--fs-16)/20px var(--ds-sans,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nl-x small{font:400 var(--fs-14)/18px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
