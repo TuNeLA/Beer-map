@@ -2133,7 +2133,7 @@
     "Har du gjort dä? {K1}.",
     "Alla som HAR gjort dä {k1}. Har ingen? Den som läste {k1}.",
     "Den som har gjort dä {k1} och berättar kort hur dä gick till.",
-    "Har du? {K1}. Har alla? Skåla tillsammans, la."
+    "Har du? {K1}. Har alla? Alla gör en high five, la."
   ],
   "forfest.water": [
     "💧 Vattenpaus! Alla tar en klunk vatten. Generalen tackar.",
@@ -2145,7 +2145,7 @@
     "Ställ upp, truppen! Förfesten börjar nu.",
     "Nu kör vi, dä! Telefonen går runt.",
     "Lystring! Första kortet ä på väg.",
-    "Hälsningar från Generalen: ha kul och drick lugnt."
+    "Hälsningar från Generalen: ha kul och ta dä lugnt."
   ],
   "forfest.empty": [
     "Leken ä slut! Ni har dragit varenda kort. Generalen ä imponerad.",

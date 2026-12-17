@@ -1147,7 +1147,7 @@
     "📍 Stopp {n}/{total}: {bar} är intaget. Lugnt tempo, det är inte rusningstrafik.",
     "🗺️ {bar} avbockat. {n} av {total}. Vatten emellan, det är gratis här också.",
     "📍 Krogrundan rullar: {n}/{total} på {bar}. Promenaden är halva nöjet, typ.",
-    "🚇 {n}/{total}: {bar}. Snyggare rutt än SL:s karta.",
+    "🚇 {n}/{total}: {bar}. Snyggare rutt än tunnelbanekartan.",
     {"mix": 0.1}
   ],
   "rally.ph": "Behöver folk till skyttegraven, typ nu!",
@@ -1345,7 +1345,7 @@
     {"mix": 0.1}
   ],
   "game.guessNight.winner": [
-    "🏆 {name} gissade {guess}, det blev {real}. Bättre prognos än SL.",
+    "🏆 {name} gissade {guess}, det blev {real}. Bättre prognos än tunnelbanan.",
     "🎖️ {name} sa {guess}. Stan landade på {real}. Snyggt räknat, brorsan.",
     "🏆 Kvällens orakel: {name} med {guess}. Facit: {real}. Fett.",
     {"mix": 0.1}

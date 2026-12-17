@@ -877,7 +877,7 @@
     {"mix": 0.1}
   ],
   "forfest.mest.3": [
-    "Vem ä mest trolig att ringa sitt ex efter midnatt och bara säga \"jo\"?",
+    "Vem ä mest trolig att ringa nån efter midnatt och bara säga \"jo\"?",
     {"mix": 0.1}
   ],
   "forfest.mest.4": [
