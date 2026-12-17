@@ -22,7 +22,10 @@ function pv(o = {}) {
   return Object.assign({ v: 1, now: new Date().toISOString(), id: RID, code: "WXYZ", game: "imposter", phase: "lobby", round: 0, step: 0, game_no: 1, opts: {},
     group_id: GID, closed: false, host_k: "a", host_name: "Anton", host_away: false, pub: {}, priv: {}, reqs: [], max: 16 }, o, { me, players });
 }
-const spy = () => { window.PN = window.PN || {}; window.__ann = []; window.PN.gameinvite = { announce: function (x) { window.__ann.push(x); } };
+const spy = () => { window.PN = window.PN || {}; window.__ann = [];
+  // the real gameinvite.js (merged 18 Dec) installs PN.gameinvite after this script: wrap whatever is installed, so the spy survives
+  let gi = null; const wrap = (o) => { gi = o || {}; gi.announce = function (x) { window.__ann.push(x); }; };
+  wrap({}); Object.defineProperty(window.PN, "gameinvite", { configurable: true, get: () => gi, set: wrap });
   window.__toasts = []; const go = () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("toast")) window.__toasts.push(n.textContent); }))).observe(document.getElementById("toasts"), { childList: true });
   if (document.getElementById("toasts")) go(); else document.addEventListener("DOMContentLoaded", go); };
 
@@ -187,7 +190,7 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       const S = { view: pv(), err: { party_join: "age_blocked" } };
       const { ctx, page } = await open(browser, S);
       await page.evaluate(() => window.PN && PN.party && PN.party.openRoom ? PN.party.openRoom("wxyz") : window.PARTY.open({ code: "WXYZ" }));
-      ok("contract: openRoom(code) joins by the code (party_join WXYZ, no extra tap)", await until(page, () => true, null, 100) && await (async () => { await wait(page, 2500); return calls(S, "party_join").length === 1 && calls(S, "party_join")[0][1].p_code === "WXYZ"; })(), S.calls);
+      ok("contract: openRoom(code) joins by the code (party_join WXYZ, no extra tap)", await until(page, () => true, null, 5000) && await (async () => { for (let i = 0; i < 40 && !calls(S, "party_join").length; i++) await wait(page, 200); await wait(page, 800); return calls(S, "party_join").length === 1 && calls(S, "party_join")[0][1].p_code === "WXYZ"; })(), S.calls);
       ok("GR-18 age_blocked → toast 'bara för 18+'", await until(page, () => (window.__toasts || []).some((t) => /18\+/.test(t))), await page.evaluate(() => window.__toasts));
       await ctx.close();
     }
