@@ -261,7 +261,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       const S = St({ roomExists: true });
       const { ctx, page } = await open(browser, 390, S);
       // gmparty (GR-23, 17 Dec): the hub tap creates at once; room_exists (0440) → ask the server again → join that room's code
-      await page.evaluate((g) => window.PARTY.open({ group: g }), G); await wait(page, 4000);
+      await page.evaluate((g) => window.PARTY.open({ group: g }), G);
+      for (let i = 0; i < 30 && !S.calls.some((c) => c[0] === "party_join"); i++) await wait(page, 500);   // CI is slower: up to 15 s
       const js = S.calls.filter((c) => c[0] === "party_join");
       ok("GM1 party: room_exists (0440) → joins the group's room (QRST), no second room", S.calls.some((c) => c[0] === "party_create") && js.length === 1 && js[0][1].p_code === "QRST", S.calls.map((c) => c[0]));
       await ctx.close();
