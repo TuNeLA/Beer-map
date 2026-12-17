@@ -2250,3 +2250,9 @@ html body .inv-q .inv-q-p .inv-q-pi{color:var(--ds-text-2) !important}
    icon's circle (fxm line above showed it) is hidden. The 44 px tap area stays. */
 #btn-attrib>span>svg circle:first-of-type{display:none !important}
 #btn-attrib>span>svg{width:20px !important;height:20px !important}
+/* fixK I-159 (owner iPhone 17 Dec, the beer menu moved sideways; that fix: beerlib.css). The same guard for every other sideways
+   row inside a vertical list: a swipe at the end of the row stays in the row (no hand-over to the list, no sideways page bounce).
+   No touch-action here: a mostly-vertical swipe that starts on a row must still scroll the list. #sheet-body clips sideways
+   already (profile.css); the bar photo list (.bf-scroll) now does too. Test: tests/e2e/fixk-pw.js K5. */
+.af-story,.ave-tabs,.ave-subs,.ave-colrow,.avw-colrow,.avw-quick,.nl-nights,.bf-strip,.mer-groups,.evs-fr-row,.evs-chips,.pn-gp-mem-l{overscroll-behavior-x:contain}
+.bf-scroll{overflow-x:hidden}
