@@ -662,7 +662,7 @@ export function filmStartPayload(idx: number, namn: string, groupName: string, g
 
 // ---- v27 🔔 NOTISKOLL (0190): kinds, nattro, cap per night, "Kommer!" ----
 /** Push kinds the user can turn off (same list as olnu_push_cats()). "safe" = always on. "" = unknown (always sent). */
-export const PUSH_CATS = ["ute", "chat", "dm", "plan", "kaos", "bar", "kul", "vanner", "film", "ikvall", "gang"] as const;   // ntf v2: + ikvall, gang
+export const PUSH_CATS = ["ute", "chat", "dm", "plan", "kaos", "bar", "kul", "vanner", "film", "ikvall", "gang", "spel"] as const;   // ntf v2: + ikvall, gang; gminvite (0556): + spel
 /** Kinds that count against the cap per night (social noise; chat, plans and safety never count). */
 export const PUSH_NOISY = ["ute", "kaos", "bar", "kul", "film", "ikvall", "gang"];   // gw: + ikvall; ntf v2: + gang
 export const PUSH_CAP_DEFAULT = 15;
@@ -679,6 +679,7 @@ export function pushCat(tag: string): string {
   if (/^olnu-film(start)?-/.test(t)) return "film";   // 0195
   if (/^olnu-friend-/.test(t)) return "vanner";
   if (/^olnu-(gang|winback)-/.test(t)) return "gang";   // ntf v2 (0390): gang streak + win-back
+  if (/^olnu-spel-/.test(t)) return "spel";   // gminvite (0556): a game invite (direct, not paced, own off switch)
   if (/^olnu-(after|mom|game)-/.test(t)) return "kul";   // lane-after-0450: morning report, moments, game start
   if (/^olnu-skal2-/.test(t)) return "ute";   // bold: Skåltimmen v2 (paced, in the 4/night budget)
   if (/^olnu-replay-/.test(t)) return "film";   // bold: Kvällsreprisen (Bilder)
@@ -870,7 +871,7 @@ export function tidyPayload(p: Record<string, unknown>): Record<string, unknown>
   const out: Record<string, unknown> = { ...p, cat: cat || "other" };
   const rawTitle = String(p.title ?? "").replace(/Öl Nu/g, "PintsNow");
   // Chat / DM titles are "Anton: text" lines (the text IS the info): only the emoji moves, length stays 60.
-  out.title = cat === "chat" || cat === "dm" ? tidyTitle(rawTitle, 60) : cat === "safe" ? tidyTitle(rawTitle, 40) : tidyTitle(rawTitle);
+  out.title = cat === "chat" || cat === "dm" ? tidyTitle(rawTitle, 60) : cat === "safe" || cat === "spel" ? tidyTitle(rawTitle, 40) : tidyTitle(rawTitle);   // spel: host + game name
   out.body = tidyBody(String(p.body ?? ""));
   if (!out.dg) out.dg = splitEmoji(String(out.title)).text.replace(/\s[\p{Extended_Pictographic}].*$/u, "");
   return out;
@@ -1027,7 +1028,7 @@ export function msgPayload28(namn: string, body: string, groupName: string, grou
 //  6. Store-safe copy: no drink counts, no "drink more", no 5th-drink hype (dropped), the 10th is a care push without
 //     the number, skåltimmen asks for a photo of the gang (not of the drink), the personal helgstreak "at risk" push is off.
 export const NTF_PRIO: Record<string, number> = {
-  safe: 100, dm: 90, chat: 90, plan: 80, vanner: 75, ute: 70, ikvall: 70, digest: 65, film: 60, gang: 45, bar: 30, kul: 25, kaos: 15,
+  safe: 100, dm: 90, chat: 90, plan: 80, spel: 80, vanner: 75, ute: 70, ikvall: 70, digest: 65, film: 60, gang: 45, bar: 30, kul: 25, kaos: 15,
 };
 export const PRIO_RESERVE = 60;
 /** Kind for logging + settings: pushCat + the new v2 tags. */
@@ -1328,6 +1329,35 @@ export function digestFeedRows(uid: string, lines: string[] | null | undefined, 
       url: "/", why: "week" }));
 }
 
+// ---- gminvite (0556) pure: game invite push (I-161). Sent at once from the host's phone ({event:"game", invite_id}). ----
+// Kind "spel": not paced, not in the night cap, own off switch in Notiskoll; nattro still holds (gateV2: quiet → in-app list).
+// One notice per room (tag olnu-spel-<room>): a new invite for the same room replaces the old notice. No drinking words.
+export const GAME_TTL_SEC = 900;   // a lobby invite older than 15 min is noise
+export const GAME_NAMES: Record<string, string> = {
+  kort: "Skämskort", vem: "Vem i gänget?", aldrig: "Jag har aldrig", hellre: "Hellre eller?", quiz: "Gängkollen",
+  imposter: "Imposter", survivor: "Östra lägret", hatten: "Namn i hatten", flocken: "Flocken", vagen: "Radarn",
+};
+export type GameInvite = { id?: number; sys?: string; group_id?: string; group_name?: string; room?: string; code?: string | null;
+  game?: string; host_name?: string };
+/** "Oggelito öppnade Skämskort 🎉" · "Gå med i Spelgänget." · url straight into the room. Null = bad data (no push). */
+export function gamePayload(d: GameInvite) {
+  const room = String(d?.room ?? ""), gid = String(d?.group_id ?? "");
+  if (!isUuid(room) || !isUuid(gid)) return null;
+  const party = d.sys === "party";
+  const code = String(d.code ?? "").replace(/[^A-Za-z]/g, "").slice(0, 4).toUpperCase();
+  if (party && code.length !== 4) return null;
+  const host = cleanBarName(String(d.host_name ?? "")) || "Nån i gänget";
+  const game = GAME_NAMES[String(d.game ?? "")] || (party ? "Partyspel" : "ett spel");
+  const grp = cleanBarName(String(d.group_name ?? ""));
+  return {
+    title: `${host} öppnade ${game} 🎉`,
+    body: grp ? `Gå med i ${grp}.` : "Gå med nu.",
+    url: party ? `/?party=${code}` : `/?mgame=${gid}&room=${room}`,
+    tag: `olnu-spel-${room}`,
+    renotify: true,
+    dg: `${host} öppnade ${game}`,
+  };
+}
 // ---- pure:end ----
 
 const corsHeaders: Record<string, string> = {
@@ -2194,6 +2224,28 @@ async function msgPush(admin: Admin, uid: string, b: Body) {
   const jobs = (await subsOf(admin, [...mates.keys()])).map((s) => ({ sub: s, payload }));
   return jobs.length ? await sendAll(admin, jobs, 600) : NONE;
 }
+
+// ---- gminvite (0556) runtime: {event:"game", invite_id} ----
+// The host's phone calls this right after game_invite() said ok. game_invite_push (service role) claims the invite ONCE, only
+// for its host, only in its first 5 min, and gives the push list (members + event people, minus the host, players in the
+// room, blocks both ways, ghost tonight, push kind 'spel' off). dropBlocked again here (secaudit 0510: belt and braces).
+// Not after_push_q, not the cron: the push goes at once (I-161). Old server (no 0556) = no push, never an error.
+async function gamePush(admin: Admin, uid: string, b: Body) {
+  const id = Number(b.invite_id);
+  if (!Number.isSafeInteger(id) || id <= 0) return { ...NONE, reason: "bad_invite" };
+  const { data, error } = await admin.rpc("game_invite_push", { p_id: id, p_uid: uid });
+  if (error) { console.warn("game_invite_push", error.message); return { ...NONE, reason: "no_server" }; }
+  const d = (data ?? {}) as GameInvite & { ok?: boolean; reason?: string; to?: unknown };
+  if (!d.ok) return { ...NONE, reason: d.reason ?? "no_invite" };
+  const p = gamePayload(d);
+  if (!p) return { ...NONE, reason: "bad_invite" };
+  const ids = (Array.isArray(d.to) ? d.to : []).filter((u): u is string => isUuid(u) && u !== uid);
+  const to = await dropBlocked(admin, uid, new Map(ids.map((u) => [u, ""])));
+  const payload = JSON.stringify(p);
+  const jobs = (await subsOf(admin, [...to.keys()])).map((s) => ({ sub: s, payload }));
+  return jobs.length ? await sendAll(admin, jobs, GAME_TTL_SEC) : NONE;
+}
+// ---- gminvite (0556) runtime end ----
 
 // v27 {event:"coming", beer_id}: "🍺 Kommer!" from a friend-is-out push. To the pin owner only, when the caller
 // shares a group with the owner and the pin is live. Once per caller per pin (push_sent kind coming:<beer id>).
@@ -3293,6 +3345,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (event === "comehere") return json(await comeHere(admin, uid, body));
     if (event === "sos") return json(await sos(admin, uid, body));
     if (event === "msg" || event === "dm") return json(await msgPush(admin, uid, body));
+    if (event === "game") return json(await gamePush(admin, uid, body));   // gminvite (0556): lobby opened → invite push at once
     if (event === "rally") return json(await rallyPush(admin, uid, body));
     if (event === "rally_yes") return json(await rallyYesPush(admin, uid, body));
     if (event === "checkin") return json(await checkinPush(admin, uid, body));

@@ -270,6 +270,8 @@ run fixc       $B fixc-pw.js       # lane fixC (test teams round 2): N-03 chat m
 run fixj       $B fixj-pw.js       # lane fixJ (test-team fixes): T-03 year once, T-04 first tap, T-06 no old morning card, T-07 beer moves check-in, T-20 lead, T-21 Barkungen week, T-22 copy
 run fixj2      $B fixj2-pw.js      # lane fixJ 17 Dec: I-157 Min kväll names the beer of each drink; I-158 'Var dricker du?' pick / 'Är du på X?' yes = checked in (card at once, one line when not possible)
 run fixj2-wk   $B fixj2-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
+run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
+run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run ownerfix   $B ownerfix-pw.js   # lane ownerfix (owner live test 11 Nov): Event sheet after Visa, Göm min pin = hide only, food icons, ticker gaps / one speed controller / reduced motion, price confirm + 1 rapport, Kontakt form
 run kpi        $B kpi-pw.js        # lane kpi: X9 Nyckeltal owner panel (owner_kpi 0460, "<3" masks, wrong key) + no emoji in safety.js UI chrome (ds12)
 run popfix     $B popfix-pw.js fb  # (ciwork G6: split by path, one run was 540 s) lane popfix: the bar popup on a PC: one card width (320-380 px) at every map position, no word broken mid-word, one-line buttons, the close button inside the card, no overflow (fallback + GL path, 360-2560 px)
