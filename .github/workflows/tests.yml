@@ -109,6 +109,12 @@ jobs:
             psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/$1.sql -f supabase/tests/$2.test.sql | tee /tmp/srv1-$2.txt
             if grep -q '|f|' /tmp/srv1-$2.txt || ! grep -q "^$2 done|t|" /tmp/srv1-$2.txt; then echo "$2 test failed"; exit 1; fi
           done
+      - name: 0552 beer search on the real catalogue (lane bmdata, I-160; typos, å = a, EAN, alias EAN, rate limit, anon)
+        env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+        run: |
+          node scripts/beer-catalog-load.mjs --one --out /tmp/bl
+          psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0552_beer_catalog_search.sql -v data=/tmp/bl/beer-catalog-all.sql -f supabase/tests/beersearch-0552.test.sql | tee /tmp/bs0552.txt
+          if grep -q '|f|' /tmp/bs0552.txt || ! grep -q '^beersearch-0552 done|t|' /tmp/bs0552.txt; then echo "beersearch-0552 test failed"; exit 1; fi
       - name: 0534 new-user privacy start state (lane texts, B3/B8)
         env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
         run: |

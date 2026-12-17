@@ -153,7 +153,7 @@
         '<div class="bl-acts"><button type="button" class="bl-btn p" data-bl-tip="1">' + ic("send") + esc(tl("Tipsa en vän", "Tell a friend")) + "</button>" + favBtn(b) + nowBtn(b) + "</div>" +
         rateHTML(stars, !on) + (on ? othersHTML(info) : "") + sbHTML(b) + (on ? reviewsHTML(info) : "") +
         // fixC P-26: ONE data line with the "Om data" link in it (the photo keeps its own credit under the picture)
-        '<p class="bl-note bl-src">' + esc(tl("Data: Open Food Facts (ODbL).", "Data: Open Food Facts (ODbL).")) + " " + H.aboutLink() + "</p>";
+        '<p class="bl-note bl-src">' + esc(tl("Data: Open Food Facts (ODbL). Bilder: CC BY-SA.", "Data: Open Food Facts (ODbL). Photos: CC BY-SA.")) + " " + H.aboutLink() + "</p>";
       H.fixPics(el);
       untappd();
     }
@@ -257,7 +257,8 @@
     sheet(tl("Om data", "About the data"), function (el) {
       el.innerHTML = '<p class="bl-lead">' + esc(tl("Så här kommer ölen, bilderna och texterna till PintsNow.", "This is where the beers, photos and texts in PintsNow come from.")) + "</p>" +
         sec(tl("Öl och bilder", "Beers and photos"), [
-          tl("Namn, bryggeri och styrka kommer från Open Food Facts. Det är en öppen databas. Alla kan rätta i den.", "Names, breweries and strength come from Open Food Facts. It is an open database. Anyone can correct it."),
+          tl("Namn, bryggeri, styrka och streckkod kommer från Open Food Facts. Det är en öppen databas. Alla kan rätta i den.", "Names, breweries, strength and barcodes come from Open Food Facts. It is an open database. Anyone can correct it."),
+          tl("Landet är märkets land, när det är tydligt. Annars visar vi inget land.", "The country is the country of the brand, when it is clear. If not, we show no country."),
           tl("Databasen har licensen ODbL. Vår bearbetade öllista delas under samma licens.", "The database has the ODbL licence. Our edited beer list is shared under the same licence."),
           tl("Bilderna har licensen CC BY-SA. Vid varje bild står vem som tog den, med en länk till produkten.", "The photos have the CC BY-SA licence. Each photo names who took it, with a link to the product."),
           tl("Etiketter och loggor på bilderna tillhör bryggerierna.", "Labels and logos in the photos belong to the breweries."),

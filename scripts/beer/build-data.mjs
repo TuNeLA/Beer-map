@@ -24,7 +24,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, readd
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { MAX_ABV as AUDIT_MAX, LIGHT_RE, NOT_DRINK_RE, afOk, strongStyle, sameBeer, nameKey, flagshipStyle, fold, coreKey, afKey, afSays } from "./checks.mjs";
+import { MAX_ABV as AUDIT_MAX, LIGHT_RE, NOT_DRINK_RE, NOT_BEER_RE, afOk, afConflict, strongStyle, sameBeer, nameKey, flagshipStyle, fold, coreKey, afKey, afSays } from "./checks.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../..");
@@ -37,7 +37,7 @@ export const COLS = ["id", "name", "brewery", "style", "conf", "abv", "af", "pho
 const CONF = { low: 1, medium: 2, high: 3 };
 const GROUPS = ["se", "nordic", "world_se_likely"];
 
-const rd = (p) => JSON.parse(readFileSync(join(SRC, p), "utf8"));
+const rd = (p, src) => JSON.parse(readFileSync(join(src || SRC, p), "utf8"));
 const clean = (s, max) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 80);
 const cleanName = (s) => clean(s).replace(/^[^\p{L}\p{N}]+/u, "").replace(/[^\p{L}\p{N}%)]+$/u, "");   // "‘Drink’in …" sorts under D
 
@@ -101,8 +101,8 @@ export function plausibleAbv(b, style) {
   return Math.round(a * 10) / 10;
 }
 
-function styles() {
-  const s = rd("styles/styles.json");
+export function styles(src) {
+  const s = rd("styles/styles.json", src);
   const list = s.styles.map((x) => ({
     id: x.id, sv: x.name_sv, en: x.name_en, fam: x.family,
     srm: x.colour && x.colour.srm || null, hex: x.colour && x.colour.hex || null,
@@ -115,14 +115,19 @@ function styles() {
     tags: s.tags, families: s.families, glasses: s.glasses, styles: list, byId: Object.fromEntries(s.styles.map((x) => [x.id, x])) };
 }
 
-function beers(st) {
-  const credit = {};
-  for (const c of rd("beers/credits.json").credits || []) credit[c.barcode] = c;
+// lane bmdata (I-160): opts.all = also every other clean world row (group 3, "world"), for the catalogue
+// (scripts/beer/build-catalog.mjs). Group 3 rows come AFTER the old groups and never replace or rename an old row: a
+// duplicate becomes an alias of the row that is already there. So the old 1 245 rows and their ids stay the same.
+// opts.src = the research folder (tests use a small one). meta[id] = { b: the research row, g: group } for every row and alias.
+export function beers(st, opts) {
+  const o = opts || {}, SRCD = o.src || SRC, credit = {}, meta = {};
+  for (const c of rd("beers/credits.json", SRCD).credits || []) credit[c.barcode] = c;
   const files = [["beers/beers_se.json", 0, () => true], ["beers/beers_nordic.json", 1, () => true], ["beers/beers_world.json", 2, (b) => !!b.se_likely]];
+  if (o.all) files.push(["beers/beers_world.json", 3, (b) => !b.se_likely]);
   const seen = new Set(), seenName = new Map(), rows = [], photos = [], ids = {}, alias = {}, brs = [];
   for (const [f, g, keep] of files) {
-    if (!existsSync(join(SRC, f))) continue;
-    for (const b of rd(f).beers || []) {
+    if (!existsSync(join(SRCD, f))) continue;
+    for (const b of rd(f, SRCD).beers || []) {
       if (!keep(b) || !b.barcode || !cleanName(b.name) || seen.has(b.barcode)) continue;
       const id = String(b.barcode).replace(/[^0-9A-Za-z_-]/g, "").slice(0, 40); if (!id) continue;
       ids[id] = b.barcode;
@@ -133,6 +138,7 @@ function beers(st) {
       if ((name.match(/\p{L}/gu) || []).length < 2) continue;
       const nn = kind === 1 || (kind === 2 && !brewery) ? 1 : 0;
       if (NOT_DRINK_RE.test(name) || NOT_DRINK_RE.test(b.name)) continue;   // "Lager eddike" = vinegar
+      if (g === 3 && (nn || NOT_BEER_RE.test(name) || NOT_BEER_RE.test(b.name) || NOT_BEER_RE.test(b.generic_name || "") || name.length > 70)) continue;   // catalogue: no junk
       const rawAbv = typeof b.abv === "number" && isFinite(b.abv) ? b.abv : null;
       let sg = b.style_guess && st.byId[b.style_guess.id] ? b.style_guess : null;
       const sgLo = sg && st.byId[sg.id].strength && st.byId[sg.id].strength.abv ? st.byId[sg.id].strength.abv[0] : null;
@@ -141,13 +147,16 @@ function beers(st) {
       if (!sg && af && st.byId.alkoholfri) sg = { id: "alkoholfri", confidence: "low" };
       if (!sg && !af && flagshipStyle(name)) sg = { id: flagshipStyle(name), confidence: "low" };   // "Heineken Bier" -> Ljus lager (gissning)
       const abv = b.alcohol_free && !af ? null : plausibleAbv({ ...b, alcohol_free: af }, sg ? st.byId[sg.id] : null);
-      const cr = credit[b.barcode], src = cr ? join(SRC, "beers", cr.file) : null, photo = !!(src && existsSync(src));
+      const sgR = sg && st.byId[sg.id].strength && st.byId[sg.id].strength.abv;
+      if (g === 3 && af && afConflict({ name, abv, strongStyle: strongStyle(sgR && sgR[0]) })) continue;   // catalogue: unsure alcohol-free = out
+      const cr = g === 3 ? null : credit[b.barcode], src = cr ? join(SRCD, "beers", cr.file) : null, photo = !!(src && existsSync(src));   // group 3: no new local photo
       const nk = af ? "af:" + afKey(name) : nameKey(name), same = seenName.get(nk) || [];   // sweepF T-65: alcohol-free rows group without the af words
       // sweepF T-65: a kept row remembers every brewery of its group (brs), so a later row still matches when the kept row was
       // replaced by a better one with another brewery name ("Uten Ipa" by Uten, then by Aass: a 3rd row with no brewery).
       const had = same.find((i) => brs[i].some((br) => sameBeer({ name, brewery, af }, { name: rows[i][1], brewery: br, af: rows[i][6] })));
+      if (had != null && g === 3) { seen.add(b.barcode); alias[id] = rows[had][0]; meta[id] = { b, g }; continue; }   // never touch a kept row
       if (had != null) brs[had].push(brewery);
-      seen.add(b.barcode);
+      seen.add(b.barcode); meta[id] = { b, g };
       const row = [id, name, brewery, sg ? sg.id : "", sg ? CONF[sg.confidence] || 1 : 0, abv,
         af ? 1 : 0, photo ? 1 : 0, photo ? clean(cr.contributor, 40) || "openfoodfacts-contributors" : "", g, nn];
       // the same beer twice (a pack and a bottle, or a licence brewer): keep the best row (photo, then style, then ABV; a tie
@@ -163,8 +172,8 @@ function beers(st) {
     }
   }
   rows.sort((a, b) => a[1].localeCompare(b[1], "sv"));
-  for (const r of rows) if (r[7]) photos.push([r[0], join(SRC, "beers", credit[ids[r[0]]].file)]);
-  return { rows, photos, alias };
+  for (const r of rows) if (r[7]) photos.push([r[0], join(SRCD, "beers", credit[ids[r[0]]].file)]);
+  return { rows, photos, alias, meta };
 }
 
 // fixC P-11: the kept row shows the cleanest name of its group ("Heineken", not "Beer Heineken" or "Heineken st 330"):
@@ -182,9 +191,11 @@ function main() {
   if (!existsSync(join(SRC, "styles/styles.json"))) { console.error("no research data at " + SRC); process.exit(2); }
   mkdirSync(join(OUT, "styles"), { recursive: true }); mkdirSync(join(OUT, "img"), { recursive: true });
   const st = styles(), { rows, photos, alias } = beers(st);
+  const prev = existsSync(join(OUT, "beers.json")) ? JSON.parse(readFileSync(join(OUT, "beers.json"), "utf8")) : null;
+  const same = prev && JSON.stringify(prev.rows) === JSON.stringify(rows) && JSON.stringify(prev.alias) === JSON.stringify(alias);   // no churn
   const { byId, ...stOut } = st;
   writeFileSync(join(OUT, "styles.json"), JSON.stringify(stOut));
-  writeFileSync(join(OUT, "beers.json"), JSON.stringify({ v: 1, made: new Date().toISOString().slice(0, 10),
+  writeFileSync(join(OUT, "beers.json"), JSON.stringify({ v: 1, made: same ? prev.made : new Date().toISOString().slice(0, 10),
     src: "Open Food Facts (openfoodfacts.org): data ODbL, photos CC BY-SA", cols: COLS, groups: GROUPS, rows, alias }));
   if (!existsSync(join(OUT, "taps.json"))) writeFileSync(join(OUT, "taps.json"), JSON.stringify({ v: 1, bars: {} }));
   for (const s of st.styles) { const p = join(SRC, "styles/img", s.id + ".svg"); if (existsSync(p)) copyFileSync(p, join(OUT, "styles", s.id + ".svg")); }
