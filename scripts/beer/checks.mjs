@@ -141,3 +141,9 @@ export function audit(beers, styles, img) {
   }
   return out;
 }
+
+// lane bmdata (I-160): a row in Open Food Facts' beer category that is not a beer drink (food made with beer, cider, wine,
+// glasses, gift boxes). Used only for the catalogue rows (group 3); the old 1 245 rows were checked by hand before.
+// Seen in the data (17 Dec 2026): hot sauce, biscuits, cider, perry, kombucha, ginger beer / ale (a soft drink), kvass, Malzbier,
+// a soda concentrate, hard seltzer, egg liqueur, gift boxes with a glass, a medicine, Somersby (a cider brand). "Milk Shake" (a milk stout) stays.
+export const NOT_BEER_RE = /\b(?:sauces?|biscuits?|cider|cidre|sidra|perry|somersby|kombucha|nutritional shake|mountain dew|ginger (?:beer|ale)|kvass|kwas|malzbier|konzentrat|coffret|gift ?(?:pack|set|box)|giftpack|box set|verres?|seltzer|eierlik[öo]r|lik[öo]r|tropfen|sanofi|rub|moutarde|mustard|senf|chips)\b/i;
