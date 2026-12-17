@@ -155,25 +155,83 @@
 
   // fixJ T-07: checked in at A, a beer picked at B → check in at B. The server keeps one row per user (on conflict update).
   // Its 2-min cool-down (ok:false + wait_seconds) → one retry after the wait. Same bar (canonical id) = nothing.
-  function moveCheckin(bar, again) {
+  // fixJ I-158 (owner 17 Dec, telemetry: "wh-main" tapped, post_beer_v2 ok, NO check_in): pick = the bar was picked in
+  // "Var dricker du?" just now. Then it also checks in when I am not checked in anywhere (before: only a move, so "yes, I am
+  // at Pitchers" left the bar card on "Checka in"). The checked-in state shows at once (olnu.checkin + an open bar card,
+  // ciRedraw); the server answers in the background. A server "no" takes it back with ONE calm line (pick only).
+  // The re-use of the last pick (no question) passes no pick: a hand "Checka ut" is never undone by the next ÖL!.
+  function moveCheckin(bar, again, pick, prev0) {
     var ci = myCheckin();
-    if (!ci || !bar || bar.id == null || !LIVE || !PN.s.authed || PN.s.checkinState === "missing") return;
+    if ((!ci && !pick) || !bar || bar.id == null || !LIVE || !PN.s.authed || PN.s.checkinState === "missing") return;
     var canon = function (x) { try { return window.BARS && window.BARS.canonId ? window.BARS.canonId(String(x)) : String(x); } catch (e) { return String(x); } };
-    if (canon(ci.id) === canon(bar.id) || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
+    if ((ci && canon(ci.id) === canon(bar.id) && !again) || !isFinite(bar.lat) || !isFinite(bar.lng)) return;
     if (window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()) return;
-    var name = String(bar.name || t("unnamedBar")).replace(/\s+/g, " ").trim().slice(0, 60);
-    rpc("check_in", { p_bar_id: String(bar.id), p_bar_name: name, p_lat: bar.lat, p_lng: bar.lng }).then(function (r) {
-      if (r.error) { if (U.missing(r.error)) PN.s.checkinState = "missing"; return; }
+    var name = String(bar.name || t("unnamedBar")).replace(/\s+/g, " ").trim().slice(0, 60), id = String(bar.id);
+    var prev = again ? prev0 : U.ls.getJSON(CI_KEY, null);
+    if (!again) {
+      U.ls.setJSON(CI_KEY, { id: id, name: name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
+      ciPend = id; ciRedraw(); updateCounts();
+    }
+    var undo = function (line) {
+      if (ciPend === id) ciPend = null;
+      var mine = U.ls.getJSON(CI_KEY, null);
+      if (mine && mine.id === id) { if (prev) U.ls.setJSON(CI_KEY, prev); else U.ls.del(CI_KEY); }
+      ciRedraw(); updateCounts();
+      if (pick && line) toast(line, { err: true, id: "ci" });
+    };
+    rpc("check_in", { p_bar_id: id, p_bar_name: name, p_lat: bar.lat, p_lng: bar.lng }).then(function (r) {
+      if (r.error) {
+        if (U.missing(r.error)) { PN.s.checkinState = "missing"; undo(t("ciOff")); return; }
+        var c = U.errCode(r.error);
+        undo(c === "outside_sweden" || c === "not_authenticated" ? errMsg(r.error) : t("ciFail"));
+        return;
+      }
       var d = parseData(r.data) || {};
       if (d.ok === false) {
         var w = d.wait_seconds | 0;
-        if (!again && w > 0 && w <= 125) setTimeout(function () { moveCheckin(bar, true); }, (w + 1) * 1000);
+        if (!again && w > 0 && w <= 125) setTimeout(function () { moveCheckin(bar, true, pick, prev); }, (w + 1) * 1000);
+        else undo(t("ciFail"));
         return;
       }
-      U.ls.setJSON(CI_KEY, { id: String(bar.id), name: d.bar_name || name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
-      updateCounts(); refresh();
+      if (ciPend === id) ciPend = null;
+      var mine = U.ls.getJSON(CI_KEY, null);
+      if (!mine || mine.id === id) U.ls.setJSON(CI_KEY, { id: id, name: d.bar_name || name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
+      ciRedraw(); updateCounts(); refresh();
+    }, function () { undo(t("ciFail")); });
+  }
+  // fixJ I-158: an open bar card follows a check-in that did not come from its own button (the "Var dricker du?" pick, the
+  // "Är du på X?" answer in js/autoci.js: event "pn-checkin"): the same checked-in state as a tap (status + Checka ut).
+  // The card's "Checka in" button is taken out but kept (it keeps its tap handler; the card CSS shows it even when hidden),
+  // so a server "no" puts it back where it stood.
+  var ciKept = [];   // [{ b: the "Checka in" button, at: the first node put in its place }]
+  function ciRedraw() {
+    var me = myCheckin();
+    [].forEach.call(document.querySelectorAll(".ci-btn[data-ci]"), function (b) {
+      var id = b.getAttribute("data-ci"), bar = ciBarById[id], par = b.parentNode;
+      if (!bar || !par || !(me && me.id === id)) return;
+      var tmp = document.createElement("div"); tmp.innerHTML = checkinBtnHTML(bar);
+      if (!tmp.querySelector(".ci-out")) return;
+      var first = null;
+      while (tmp.firstChild) { var n = tmp.firstChild; if (n.setAttribute) n.setAttribute("data-cifx", "1"); if (!first) first = n; par.insertBefore(n, b); }
+      par.removeChild(b); par.classList.add("pn-bs-in");
+      var eta = par.querySelector(".pp-sec-eta"); if (eta) eta.classList.add("pn-bs-hide");
+      ciKept.push({ b: b, at: first });
+    });
+    ciKept = ciKept.filter(function (k) {
+      var id = k.b.getAttribute("data-ci");
+      if (!k.at.isConnected) return false;   // the card was closed or drawn again
+      if (me && me.id === id) {
+        [].forEach.call(k.at.parentNode.querySelectorAll(".ci-out[data-cifx]"), function (o) { o.disabled = ciPend === id; if (!o.disabled) o.removeAttribute("data-cipend"); });
+        return true;
+      }
+      var p2 = k.at.parentNode; p2.insertBefore(k.b, k.at);
+      [].forEach.call(p2.querySelectorAll("[data-cifx]"), function (n) { n.remove(); });
+      k.b.disabled = false; p2.classList.remove("pn-bs-in");
+      var e2 = p2.querySelector(".pp-sec-eta"); if (e2) e2.classList.remove("pn-bs-hide");
+      return false;
     });
   }
+  document.addEventListener("pn-checkin", function () { try { ciRedraw(); } catch (e) {} });
   // "Var dricker du?" — sometimes asks which bar you are at, so the beer counts there.
   // Asks: on the first beer tonight, or when you moved > 150 m since the last pick (I-104: the "1 in 4" re-ask is gone),
   // and only when a bar/place is within 150 m of you (I-104).
@@ -217,7 +275,7 @@
         U.ls.setJSON(WHERE_KEY, { atLat: lat, atLng: lng, until: nightEnd(),
           bar: bar ? { id: bar.id, name: bar.name, lat: bar.lat, lng: bar.lng } : null });
         closeSheet("pick");
-        resolve(bar ? { lat: bar.lat, lng: bar.lng, precise: true, _ciBar: bar } : real);   // fixJ T-07: _ciBar = moves a check-in
+        resolve(bar ? { lat: bar.lat, lng: bar.lng, precise: true, _ciBar: bar, _ciPick: true } : real);   // fixJ T-07: _ciBar = moves a check-in; I-158: _ciPick = checks in
       }
       // d-beer (I-114, proposal 04, owner 15 Nov): a list, not a wall of buttons. The nearest bar = the ONE amber button.
       // Other bars and places = rows (name left, distance right) in grouped lists. "Hemma eller annan plats" is always

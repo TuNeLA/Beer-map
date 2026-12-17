@@ -508,7 +508,7 @@
     else notifyGroup();
     mods("onBeerAccepted", d, { precise: !!spot.precise, ghost: ghost, total: total, big: big });
     uiTry("chip", function () { document.querySelectorAll(".pn-beerok").forEach(function (x) { x.remove(); }); });   // I-105 / I-114: no "Öl #N registrerad" chip (pnui.js makes it in the hook above): the card, the burst or the store toast is the one answer
-    if (!ghost && spot._ciBar) moveCheckin(spot._ciBar);   // fixJ T-07
+    if (!ghost && spot._ciBar) moveCheckin(spot._ciBar, false, !!spot._ciPick);   // fixJ T-07 + I-158: a pick in "Var dricker du?" = checked in there
     if (PUSH_ON && !ghost) window.PUSH.setLocation(rpc, +d.lat, +d.lng);
     if (PUSH_ON && window.PUSH.supported() && Notification.permission === "default" && U.ls.get("olnu.notifAsked", "") !== "1") {
       /* ux review: no notification ask on a beer tap. Calm moments only: after a group join, app start with a group. */
