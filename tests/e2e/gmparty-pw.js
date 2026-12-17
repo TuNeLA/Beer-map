@@ -22,7 +22,10 @@ function pv(o = {}) {
   return Object.assign({ v: 1, now: new Date().toISOString(), id: RID, code: "WXYZ", game: "imposter", phase: "lobby", round: 0, step: 0, game_no: 1, opts: {},
     group_id: GID, closed: false, host_k: "a", host_name: "Anton", host_away: false, pub: {}, priv: {}, reqs: [], max: 16 }, o, { me, players });
 }
-const spy = () => { window.PN = window.PN || {}; window.__ann = []; window.PN.gameinvite = { announce: function (x) { window.__ann.push(x); } };
+// a2deliv: gameinvite.js (merged after this test was written) set PN.gameinvite on load and replaced the spy, so the 2 contract
+// checks were red on big-update eef559d2 too. Keep the spy's announce; take every other function of the real module.
+const spy = () => { window.PN = window.PN || {}; window.__ann = []; const fake = { announce: function (x) { window.__ann.push(x); } };
+  Object.defineProperty(window.PN, "gameinvite", { configurable: true, get() { return fake; }, set(v) { Object.keys(v || {}).forEach((k) => { if (k !== "announce") fake[k] = v[k]; }); } });
   window.__toasts = []; const go = () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("toast")) window.__toasts.push(n.textContent); }))).observe(document.getElementById("toasts"), { childList: true });
   if (document.getElementById("toasts")) go(); else document.addEventListener("DOMContentLoaded", go); };
 
