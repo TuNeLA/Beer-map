@@ -242,3 +242,24 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-row .pt-alt{flex:1 1 120px}
 .pt-chosen{margin-top:6px}
 /* gms04 END */
+/* gmparty (I-161/I-162): join request (asker + host card), host "your turn" bar, early end, icons in CSS (no emoji in JS) */
+html.pt-on body #toasts{z-index:2600 !important;bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important}
+.pt-req{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:12px;border-radius:var(--r-lg);background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.6)}
+.pt-reqt{font-weight:800;font-size:var(--fs-18)}
+.pt-reqt::before{content:"🙋 "}
+.pt-req .pt-row{display:flex;gap:8px}
+.pt-req .pt-row>button{flex:1 1 40%;min-height:48px}
+.pt-myturn-h{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:10px 12px;border-radius:var(--r-lg);background:rgba(255,193,77,.14);border:1px solid rgba(255,193,77,.5);font-weight:700}
+.pt-myturn-h>span::before{content:"🤫 "}
+.pt-away>span::before{content:"📡 "}
+.pt-ic-ask::before{content:"🙋 "}
+.pt-ic-wait::before{content:"⏳"}
+.pt-ic-again::before{content:"🔁 "}
+.pt-ic-stop::before{content:"🛑 "}
+.pt-abort::before{content:"🏁";display:block;font-size:var(--fs-44);line-height:1.1}
+.pt-askj,.pt-reqv .pt-center{gap:12px}
+.pt-askj .pt-go,.pt-reqv .pt-go{width:100%;max-width:420px}
+.pt-wtxt{font-size:var(--fs-18);font-weight:700}
+button.pt-gcard{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:64px;margin:0 0 8px}
+button.pt-gcard:active{background:rgba(255,255,255,.1)}
+.pt-games>.pt-h2{margin:14px 0 8px}

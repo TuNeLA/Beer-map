@@ -194,6 +194,8 @@ run dm         $B dm-pw.js         # dm B1: DM from Vänner → Meddelanden load
 run s1speed    $B s1speed-pw.js    # s1speed: CHATLIVE nudge reads the chat at once, optimistic bubble, dm_seen 4 s -> 30 s, flag off = old
 run dialekt    $B dialekt-pw.js    # dialect-core D2: DIALEKT lookup order, B→A, off, vars, variant per night, 290 kommuner, settings row
 run games2     $B games2-pw.js     # games lane: GM1 host handover, GM2 host-only switch, GM3 close confirm, GM5 list, GM6 hidden games
+run gmparty    $B gmparty-pw.js    # gmparty (I-161/I-162): party rooms standard flow: one-tap lobby + invite, join request / host let in, host plays (GR-15), late joiner end, early end, quiet host, max players, 18+
+run gmparty-wk $B gmparty-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 px
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
 run gw         $B gw-pw.js         # competitor-research build (gw.js): Ute ikväll?, previews, honest crowd, Följ mig hem timer

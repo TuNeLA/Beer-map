@@ -19,10 +19,12 @@
   var S = {
     sv: { tile: "🎲 Partyspel", tileSub: "Imposter, Östra lägret, Namn i hatten… alla på sin egen lur",
       live: "🎲 Partyspel pågår · {0}", liveSub: "{0} är värd · {1} med · Tryck för att hoppa in",
+      lobby: "Lobby · {0} väntar på spelare ({1} med)", run: "Pågår · runda {2} · {0} är värd · tryck för att be om plats",
       lek: "🎲 Partyspel (alla på sin lur)", load: "Laddar partyspelen…", fail: "Partyspelen kunde int' laddas. Kolla nätet.",
       resume: "🎲 Du är med i partyrum {0}", back: "Tillbaka" },
     en: { tile: "🎲 Party games", tileSub: "Imposter, Survivor, Names in the hat… everyone on their own phone",
       live: "🎲 Party game on · {0}", liveSub: "{0} is host · {1} in · Tap to jump in",
+      lobby: "Lobby · {0} waits for players ({1} in)", run: "On · round {2} · {0} hosts · tap to ask for a seat",
       lek: "🎲 Party games (own phones)", load: "Loading the party games…", fail: "Could not load the party games. Check the network.",
       resume: "🎲 You are in party room {0}", back: "Back" }
   };
@@ -72,14 +74,32 @@
   }
 
   /* ---------- open ---------- */
-  // opts: {group:{id,name}} | {code:"ABCD"} | {room:"uuid"}
+  // gmparty (I-161/I-162, GR-03/14/23): which screen, from FRESH server answers (party_group is no warm.js cached read):
+  // my room → back in; the group's room in the lobby / on the end screen → join at once (name from the profile / group);
+  // a running game → the "ask to join" screen; no room → the game picker (pick) or a new lobby at once (the hub chose the game).
+  function route(o) {
+    var g = o.group, pd = function (r) { return r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null; };
+    if (o.room || o.code || o.ask || o.create || !A.rpc) return Promise.resolve(o);
+    return A.rpc("party_mine").then(function (r) {
+      var m = (pd(r) || {}).room;
+      if (m && (!g || !g.id || !m.group_id || m.group_id === g.id)) return { room: m.id, group: g };
+      if (!g || !g.id) return o;
+      return A.rpc("party_group", { p_group_id: g.id }).then(function (r2) {
+        var rm = (pd(r2) || {}).room;
+        if (rm && rm.is_in) return { room: rm.id, group: g };
+        if (rm) return rm.phase === "lobby" || rm.phase === "end" ? { code: rm.code, group: g } : { ask: rm, group: g };
+        return o.pick ? { group: g } : { group: g, create: true };
+      });
+    }).catch(function () { return o; });
+  }
+  // opts: {group:{id,name}, pick} | {code:"ABCD"} | {room:"uuid"}
   function open(opts) {
     if (off || !A) return;
     if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { open(opts); }); return; }
     var t0 = setTimeout(function () { try { A.toast(T("load"), { id: "party-load", ms: 2500 }); } catch (e) {} }, 400);
-    ensure().then(function () {
+    Promise.all([ensure(), route(opts || {})]).then(function (x) {
       clearTimeout(t0); try { A.toastClear("party-load"); } catch (e) {}
-      var go = function () { window.PARTY_UI.open(A, opts || {}); };
+      var go = function () { window.PARTY_UI.open(A, x[1] || {}); };
       if (window.OLNU_AFTER_SHEET) { window.OLNU_AFTER_SHEET(go, "party"); return; }
       try { if (A.sheetOpen && A.sheetOpen()) A.closeSheet("party"); } catch (e) {}
       go();
@@ -98,20 +118,8 @@
     var b = el("button", { type: "button", class: "btn btn-small btn-block pt-gbtn", style: BSTY }, [
       el("span", { class: "pt-gl", style: "font-weight:700", text: T("tile") }), el("span", { class: "pt-gs", style: SSTY, text: T("tileSub") })
     ]);
-    var go = function (r) {
-      if (r) open({ room: r.is_in ? r.id : null, code: r.is_in ? null : r.code, group: { id: g.id, name: g.name || "" } });
-      else open({ group: { id: g.id, name: g.name || "" } });
-    };
-    b.addEventListener("click", function () {
-      // the tile may be older than the room: ask again on tap (max 2.5 s, then use what we have)
-      if (!A || !A.rpc) { go(row._room); return; }
-      var done = false, t = setTimeout(function () { if (!done) { done = true; go(row._room); } }, 2500);
-      A.rpc("party_group", { p_group_id: g.id }).then(function (r) {
-        if (done) return; done = true; clearTimeout(t);
-        var d = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null;
-        go(d ? d.room : row._room);
-      });
-    });
+    // the tile may be older than the room: route() asks the server again on tap; no room = the game picker
+    b.addEventListener("click", function () { open({ group: { id: g.id, name: g.name || "" }, pick: true }); });
     row.appendChild(b);
     if (A && A.rpc && A.LIVE !== false) {
       A.rpc("party_group", { p_group_id: g.id }).then(function (r) {
@@ -124,7 +132,8 @@
         b.style.borderColor = "#ffc24d"; b.style.background = "rgba(245,166,35,.16)";
         b.innerHTML = "";
         b.appendChild(el("span", { class: "pt-gl", style: "font-weight:700", text: T("live", room.code) }));
-        b.appendChild(el("span", { class: "pt-gs", style: SSTY, text: T("liveSub", room.host_name || "?", room.n | 0) }));
+        var ph = room.phase === "lobby" || room.phase === "end" ? "lobby" : room.round != null ? "run" : "liveSub";   // GR-10 (party side)
+        b.appendChild(el("span", { class: "pt-gs", style: SSTY, text: T(ph, room.host_name || "?", room.n | 0, room.round | 0) }));
       });
     }
     return row;
@@ -135,7 +144,7 @@
   }
   function lekButton(g) {
     var b = el("button", { type: "button", class: "btn btn-small btn-block pt-lek", style: "margin-top:8px", text: T("lek") });
-    b.addEventListener("click", function () { open(g && g.id ? { group: { id: g.id, name: g.name || "" } } : {}); });
+    b.addEventListener("click", function () { open(g && g.id ? { group: { id: g.id, name: g.name || "" }, pick: true } : {}); });
     return b;
   }
 
@@ -172,8 +181,11 @@
     }, 4000);
   }
 
+  // contract (plan/games/PLAN.md): the invite pop-up (lane gminvite) opens a room by its code = the normal join path
+  function openRoom(code) { var c = String(code || "").replace(/[^A-Za-z]/g, "").slice(0, 4).toUpperCase(); if (c.length === 4) open({ code: c }); }
+  if (window.PN) window.PN.party = { openRoom: openRoom };
   window.PARTY = {
-    open: open, lekButton: lekButton,
+    open: open, lekButton: lekButton, openRoom: openRoom,
     init: function (api) { A = api; },
     onAuthed: function () { onAuthed(); },
     groupItem: function (g, wrap) { groupItem(g, wrap); }
