@@ -107,6 +107,8 @@
 <link rel="x-lazy-css" href="./beerlib.css">
 <!-- rel="x-lazy-css": not loaded at start; js/barsearch.js adds it on the first tap of the camera button in the Öl search (I-140). -->
 <link rel="x-lazy-css" href="./beerscan.css">
+<!-- rel="x-lazy-css": not loaded at start; js/beeradd.js adds it on the first open of the add form (I-160). -->
+<link rel="x-lazy-css" href="./beeradd.css">
 <link rel="stylesheet" href="./ceremony.css">
 <link rel="x-lazy-css" data-boot="1" href="./helg.css">
 <link rel="x-lazy-css" data-boot="1" href="./passport.css">
@@ -337,6 +339,10 @@
 <!-- data-demand: the beer scanner (I-140); js/barsearch.js loads these on the first tap of the camera button. OCR files: vendor/tesseract/ (only on "Läs texten"). -->
 <script type="text/x-lazy" data-demand="1" src="./js/beerscan-match.js"></script>
 <script type="text/x-lazy" data-demand="1" src="./js/beerscan.js"></script>
+<!-- lane bmadd (I-160): the iPhone barcode reader (ZXing in a worker; vendor/zxing-wasm-3.1.9/), loaded by js/beerscan.js only when there is no BarcodeDetector. -->
+<script type="text/x-lazy" data-demand="1" src="./js/barcode.js"></script>
+<!-- lane bmadd (I-160): PN.beeradd (add a missing beer + its offline queue). Small; loads after the start. CSS: beeradd.css on the first open. -->
+<script type="text/x-lazy" src="./js/beeradd.js"></script>
 <!-- E7: the Swedish town list (SCB tätorter, CC0, ~90 KB). js/towns.js loads it on demand (ride pickup area, home town picker). -->
 <script type="text/x-lazy" data-demand="1" src="./js/towns-data.js"></script>
 <script defer src="./js/delight-more-content.js"></script>

@@ -11,12 +11,14 @@
      One clear hit = the beer page; else "Menade du …" (best 3); else the normal search with the best word filled in.
    - Privacy: frames stay in memory on this phone. No upload, no log of the picture or of the text.
    - Store builds: the same (no drinking words here). Reduced motion: the scan line stands still.
-   Texts: tl(sv, en). CSS: docs/beerscan.css (lazy). Test: tests/e2e/beerscan-pw.js, tests/unit/beerscan.test.mjs. */
+   - lane bmadd (I-160): no BarcodeDetector = js/barcode.js (ZXing in a worker, lazy). An unknown code opens the add form
+     (js/beeradd.js PN.beeradd.open({ ean })); "Ingen öl matchar" offers "Lägg till ölen" with the read words.
+   Texts: tl(sv, en). CSS: docs/beerscan.css (lazy). Test: tests/e2e/beerscan-pw.js, tests/unit/beerscan.test.mjs, tests/e2e/bmadd-pw.js. */
 (function () {
   "use strict";
   var W = window, D = document;
   var SCAN_MS = 250, VENDOR = "./vendor/tesseract/", FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"], MAX_W = 1280;
-  var ui = null, stream = null, det = null, loopT = 0, busy = false, hist = 0, selfBack = null, opts = {}, worker = null, workerP = null, seen = {};
+  var ui = null, stream = null, det = null, fbP = null, loopT = 0, busy = false, hist = 0, selfBack = null, opts = {}, worker = null, workerP = null, seen = {};
   // the smallest WASM module that uses a SIMD op (same bytes as wasm-feature-detect "simd")
   var SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
 
@@ -34,14 +36,26 @@
   function hasCam() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && W.isSecureContext !== false; }
   function barcode() {
     if (det) return Promise.resolve(det);
-    if (!W.BarcodeDetector) return Promise.resolve(null);
+    if (!W.BarcodeDetector) return fallback();
     var BD = W.BarcodeDetector, fmts = BD.getSupportedFormats ? BD.getSupportedFormats() : Promise.resolve(FORMATS);
     return Promise.resolve(fmts).then(function (have) {
       var f = FORMATS.filter(function (x) { return (have || []).indexOf(x) >= 0; });
-      if (!f.length) return null;
+      if (!f.length) return fallback();
       det = new BD({ formats: f }); return det;
-    })["catch"](function () { return null; });
+    })["catch"](function () { return fallback(); });
   }
+  // lane bmadd (I-160 BM-05): no BarcodeDetector with EAN (iPhone Safari / WebKit) = our ZXing reader (js/barcode.js, lazy:
+  // about 430 KB once, in a worker), before the 4 MB text reader. null = no reader (the text path, as before).
+  function fallback() {
+    if (fbP) return fbP;
+    var ld = W.PN && PN.load;
+    if (!ld) return Promise.resolve(null);
+    var n = D.querySelector('script[type="text/x-lazy"][src*="js/barcode.js"]');
+    fbP = ld(n ? n.getAttribute("src") : "./js/barcode.js", { test: function () { return !!W.BARCODE; } })
+      .then(function () { return W.BARCODE.detector(); }).then(function (d) { if (d) det = d; else fbP = null; return d || null; }, function () { fbP = null; return null; });
+    return fbP;
+  }
+  function addBeer(o) { try { return !!(W.PN && PN.beeradd && PN.beeradd.open) && (close(function () { PN.beeradd.open(o); }), true); } catch (e) { return false; } }
   function simdOK() { try { return !!(W.WebAssembly && WebAssembly.validate(new Uint8Array(SIMD))); } catch (e) { return false; } }
   function canRead() { return !!W.TextDetector || (simdOK() && !!W.Worker); }
   function ocrWorker(onStep) {
@@ -109,7 +123,11 @@
     var d = data();
     for (var i = 0; i < codes.length; i++) { var b = M().ean(codes[i].rawValue, d); if (b) { found(b); return true; } }
     var c = String(codes[0].rawValue || "").replace(/\D/g, "");
-    if (c && !seen[c]) { seen[c] = 1; state("unknown", { code: c }); return true; }
+    if (c && !seen[c]) {
+      seen[c] = 1; ui.ean = c;
+      if (!addBeer({ ean: c, from: "scan" })) state("unknown", { code: c });   // lane bmadd: an unknown code opens the add form
+      return true;
+    }
     return false;
   }
 
@@ -193,6 +211,7 @@
       '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Ingen av dem", "None of them"), "type", "search") + again + "</div>";
     else if (st === "none") h = '<p class="bsc-t">' + esc(tl("Ingen öl i biblioteket matchar texten.", "No beer in the library matches the text.")) + "</p>" +
       '<div class="bsc-acts">' + btn("bsc-b bsc-1", ui.q ? tl("Sök på ”" + ui.q + "”", "Search for “" + ui.q + "”") : tl("Skriv namnet", "Type the name"), "type", "search") + "</div>" +
+      (W.PN && PN.beeradd ? '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Lägg till ölen", "Add the beer"), "add", "plus") + "</div>" : "") +
       '<div class="bsc-acts">' + again + "</div>";
     else if (st === "err" || st === "noread") h = '<p class="bsc-t">' + esc(st === "noread" ? tl("Den här telefonen kan inte läsa text i appen. Skriv namnet i stället.", "This phone can not read text in the app. Type the name instead.") : o.text) + "</p>" +
       '<div class="bsc-acts">' + type + (stream || st === "err" ? again : "") + "</div>";
@@ -212,6 +231,7 @@
     if (a === "close") close();
     else if (a === "type") fill(ui.q || "");
     else if (a === "read") readNow();
+    else if (a === "add") addBeer({ q: ui.q || "", ean: ui.ean || "", from: "scan" });
     else if (a === "file") ui.file.click();
     else if (a === "again") { seen = {}; still(null); if (stream) { state("live"); if (det) loop(); } else startCam(); }
   }
@@ -274,6 +294,6 @@
 
   W.BEERSCAN = { open: open, close: close, canRead: canRead,
     _state: function () { return { open: !!ui, st: ui ? ui.st : "", cam: !!stream, det: !!det, worker: !!worker, q: ui ? ui.q : "" }; },
-    _text: function (t) { fromText(t); }, _reset: function () { det = null; } };
+    _text: function (t) { fromText(t); }, _reset: function () { det = null; fbP = null; } };
   if (W.PN) PN.mod("BEERSCAN");
 })();
