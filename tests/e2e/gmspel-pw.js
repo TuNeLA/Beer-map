@@ -189,23 +189,24 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
         ok("GR-12 hellre, everybody on one side: no 'skål' text (Utmaning pack)", !!h && !/skål/i.test(h), h);
         await ctx.close();
       }
-      /* 8. quiz: "Vem kom ut först ikväll?" = the first drink (spel_quiz_first), not group_now's last activity */
+      /* 8. quiz: "Vem kom ut först ikväll?" = the first drink of tonight. a1priv (0557): the facts come from the server
+         (quiz_facts: ordered by the first drink_log row, first_ok = 10 min apart), the build is PN.spelQuiz.make (js/spel-quiz.js);
+         the old phone build (SPEL_UI._makeQs from group_status / group_now / spel_quiz_first) is gone. */
       {
         const S = St();
         const { ctx, page } = await open(browser, S);
         await play(page, "kort"); await page.waitForSelector(".sp-p-lobby", { timeout: 20000 }).catch(() => {});
         const r = await page.evaluate(() => {
-          const U = window.SPEL_UI; if (!U || !U._makeQs) return { none: 1 };
-          const m = [{ name: "oggelito", total: 40, meriter: 3 }, { name: "TuNe", total: 50, meriter: 9 }, { name: "Rothoff", total: 20, meriter: 5 }];
-          const now = { out: [{ name: "TuNe", place: "Pitchers", at: "2026-12-17T17:06:00Z" }, { name: "oggelito", place: "Pitchers", at: "2026-12-17T20:10:00Z" }, { name: "Rothoff", place: "Bishops", at: "2026-12-17T20:00:00Z" }] };
-          const fq = { first: [{ name: "TuNe", at: "2026-12-17T17:06:00Z" }, { name: "oggelito", at: "2026-12-17T16:45:00Z" }, { name: "Rothoff", at: "2026-12-17T17:19:00Z" }] };
-          const qs = U._makeQs(m, now, fq), q = qs.filter((x) => /kom ut först/.test(x.q))[0];
-          const qs2 = U._makeQs(m, now, null).filter((x) => /kom ut först/.test(x.q));
+          const Q = window.PN && PN.spelQuiz; if (!Q || !Q.make) return { none: 1 };
+          const members = [{ k: "a", name: "oggelito", meriter: 3 }, { k: "b", name: "TuNe", meriter: 9 }, { k: "c", name: "Rothoff", meriter: 5 }];
+          const first = [{ k: "a", name: "oggelito", at: "2026-12-17T16:45:00Z" }, { k: "b", name: "TuNe", at: "2026-12-17T17:06:00Z" }, { k: "c", name: "Rothoff", at: "2026-12-17T17:19:00Z" }];
+          const qs = Q.make({ v: 1, members, first, first_ok: true }), q = qs.filter((x) => /kom ut först/.test(x.q))[0];
+          const qs2 = Q.make({ v: 1, members, first, first_ok: false }).filter((x) => /kom ut först/.test(x.q));
           return { right: q ? q.o[q.a] : null, noServer: qs2.length, all: qs.map((x) => x.q) };
         });
-        ok("quiz 'Vem kom ut först ikväll?' = oggelito (first drink 17:45), not TuNe (last activity)", r.right === "oggelito", r);
-        ok("quiz: no first-drink answer from the server = no such question", r.noServer === 0, r);
-        ok("quiz: lifetime counts say 'drycker' (all drinks), no '(Skärpning!)'", (r.all || []).some((q) => /drycker/.test(q)) && !(r.all || []).some((q) => /Skärpning|flest öl/.test(q)), r.all);
+        ok("quiz 'Vem kom ut först ikväll?' = oggelito (first drink 17:45, from the server facts)", r.right === "oggelito", r);
+        ok("quiz: the server says the first two are too close (first_ok false) = no such question", r.noServer === 0, r);
+        ok("quiz: no drink-count question at all (a1priv T05-05), no '(Skärpning!)'", !(r.all || []).some((q) => /drycker|druck|Skärpning|flest öl/.test(q)), r.all);
         await ctx.close();
       }
       /* 9. contract: PN.spel.openRoom(group, room) joins the live room (spel_open, p_game null) */
