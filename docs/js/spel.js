@@ -116,11 +116,12 @@
   }
   function ensure() {
     ensureCss();
-    if (window.SPEL_UI && window.SPEL_CARDS) return Promise.resolve();
+    if (window.SPEL_UI && window.SPEL_CARDS && PN.spelQuiz) return Promise.resolve();
     if (loading) return loading;
     loading = Promise.all([
       loadScript(/spel-cards\.js/, "./js/spel-cards.js", function () { return !!window.SPEL_CARDS; }),
-      loadScript(/spel-ui\.js/, "./js/spel-ui.js", function () { return !!window.SPEL_UI; })
+      loadScript(/spel-ui\.js/, "./js/spel-ui.js", function () { return !!window.SPEL_UI; }),
+      loadScript(/spel-quiz\.js/, "./js/spel-quiz.js", function () { return !!PN.spelQuiz; })   // a1priv: 🧠 questions from quiz_facts
     ]).then(function () { loading = null; }, function (e) { loading = null; throw e; });
     return loading;
   }

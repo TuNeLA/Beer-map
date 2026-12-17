@@ -115,4 +115,5 @@ release 0552   # bmdata (I-160): beer_catalog (empty; the coordinator loads it w
 release 0556   # gminvite (I-161): game_invites + game_invite / game_invite_push / game_invites_for_me + olnu_group_live_room (one live room per group) + push kind 'spel'; MUST run BEFORE 0554 / 0555 (they call olnu_group_live_room); additive
 release 0554   # gmspel (I-161/I-162): Spel rooms standard flow: seats (req/watch/no), host-only start/next/end/lobby/let/deny, seat hold 90 s round / 5 min lobby, aborted end, max per game, spel_quiz_first; splices like 0440; optional 0556 olnu_group_live_room; additive
 release 0555   # gmparty (I-161/I-162): party rooms standard flow: join request + host let/deny, host grace 90 s / 5 min, 18+ trigger on party seats, max players, abort = no winner, one live game per group (uses 0556 olnu_group_live_room when present); additive
+release 0557   # a1priv (I-164 Wave A): game privacy: block + Spöke in spel_*/party_* reads, votes, joins; party code = group members; removed member leaves the room; quiz_facts(room); 0452 game-start triggers off; AFTER 0554/0555/0556; additive
 release 0436
