@@ -1023,7 +1023,7 @@
   ],
   "game.pubCrawl.done": [
     "🏁 Krogrundan e klar! {total} stopp, noll stress. Nu hemåt.",
-    {"t": "🏁 Hela rundan klar! Högkvarteret bjuder på äggakaka imorgon.", "not": ["sv-smaland"]},
+    {"t": "🏁 Hela rundan klar! Imorgon blir det äggakaka från högkvarteret.", "not": ["sv-smaland"]},
     {"t": "🏁 Rundan e klar. {total} stopp. Kvittona e sparade, hoppas vi.", "only": ["sv-smaland"]},
     {"t": "🏁 Rundan e klar! {total} stopp, noll stress. Nu hemåt, med eller utan Pågatåg.", "not": ["sv-smaland"]},
     {"mix": 0.1}
@@ -2117,7 +2117,7 @@
   ],
   "forfest.intro": [
     "Ställ upp, truppen! Förfesten börjar nu. Stäng fönstren.",
-    "Hälsningar från Generalen: ha kul och drick lugnt, hörru.",
+    "Hälsningar från Generalen: ha kul och ta det lugnt, hörru.",
     {"t": "Nu kör vi! Förfest e billigare än krogen. Klokt.", "only": ["sv-smaland"]}
   ],
   "after.holidays.valborg.lines": [

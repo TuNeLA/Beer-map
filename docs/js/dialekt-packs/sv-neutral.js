@@ -2374,7 +2374,7 @@
   "Har du gjort det? {K1}.",
   "Alla som HAR gjort det {k1}. Har ingen? Den som läste {k1}.",
   "Den som har gjort det {k1} och berättar kort hur det gick till.",
-  "Har du? {K1}. Har alla? Skåla tillsammans."
+  "Har du? {K1}. Har alla? Alla gör en high five."
 ],
   "forfest.rules.kat": [
   "Den som tvekar för länge eller säger nåt som redan sagts {k1}.",
@@ -2395,7 +2395,7 @@
   "Ställ upp, truppen! Förfesten börjar nu.",
   "Nu kör vi! Telefonen går runt.",
   "Lystring! Första kortet är på väg.",
-  "Hälsningar från Generalen: ha kul och drick lugnt."
+  "Hälsningar från Generalen: ha kul och ta det lugnt."
 ],
   "forfest.empty": [
   "Leken är slut! Ni har dragit varenda kort. Generalen är imponerad.",
@@ -2438,19 +2438,19 @@
   "game.mission.m016": "Uppdrag Pendeln: en krog i början, en annan i slutet. Det är hela planen.",
   "game.mission.m017": "Dela ut 3 skål ikväll. Generositet är gratis.",
   "game.mission.m018": "Fem skål till fem soldater. Högkvarteret kallar det moralhöjande insats.",
-  "game.mission.m019": "Skåla med nån du aldrig skålat med i appen förut. En räcker.",
+  "game.mission.m019": "Ge en skål i appen till nån du aldrig gett en förut. En räcker.",
   "game.mission.m020": "Operation Klapp på axeln: ge 3 skål till folk som är ute.",
   "game.mission.m021": "Ge 2 skål till kompisar som slitit i veckan. Dom vet vilka dom är.",
   "game.mission.m022": "Fyra skål innan midnatt. Skålen är gratis, ölen är inte.",
   "game.mission.m023": "Var kvällens hejarklack: 3 skål till valfria hjältar.",
   "game.mission.m024": "Skålgeneralen kallar: dela ut 10 skål. Tummen är din vapenarm.",
-  "game.mission.m025": "Ge en skål till nån på en annan krog än din. Och en till. 2 totalt.",
+  "game.mission.m025": "Ge en skål till nån på en annan krog än din. Sen till en kompis till. 2 totalt.",
   "game.mission.m026": "Skålregn över stan! 5 skål, inga undantag, inga snålmåsar.",
   "game.mission.m027": "Tre skål till folk som checkat in efter dig. Välkomstkommittén är du.",
   "game.mission.m028": "Ge en skål till nån som sitter ensam på kartan. Ingen soldat lämnas kvar.",
   "game.mission.m029": "Samla in 3 skål ikväll. Var trevlig, det brukar funka.",
   "game.mission.m030": "Bli kvällens populäraste: få 5 skål. Mutor i form av kanelbullar är tillåtna.",
-  "game.mission.m031": "Få minst en skål. Om ingen skålar, ring morsan. Hon skålar alltid.",
+  "game.mission.m031": "Få minst en skål. Kommer ingen? Ring morsan. Hon skickar alltid en.",
   "game.mission.m032": "Få 2 skål utan att tigga i chatten. Nåja, lite tiggande är okej.",
   "game.mission.m033": "Uppdrag Charmoffensiven: 3 skål inkomna före midnatt.",
   "game.mission.m034": "Fyra skål in. Högkvarteret mäter folkets kärlek i tummar.",
@@ -2609,7 +2609,7 @@
   "📺 Exklusivt: kvällens uppdrag är avklarat. Mer i morgondagens bakisrapport."
 ],
   "game.agent.missions.0": "Få nån att säga 'Ystad' utan att du säger det först.",
-  "game.agent.missions.1": "Skåla med bartendern. Vatten i glaset går lika bra.",
+  "game.agent.missions.1": "Få bartendern att skratta, utan att beställa nåt.",
   "game.agent.missions.2": "Starta en diskussion om bästa korven i stan.",
   "game.agent.missions.3": "Få nån att berätta om sin första bil.",
   "game.agent.missions.4": "Använd ordet 'dalahäst' i tre olika meningar utan att nån märker nåt.",
@@ -2897,7 +2897,7 @@
 ],
   "game.bingo.0": "🎤 Nån i gänget sjunger karaoke",
   "game.bingo.2": "🎓 Träffa en gammal klasskompis",
-  "game.bingo.3": "🍻 Skåla med bartendern",
+  "game.bingo.3": "🙌 Nån får bartendern att skratta",
   "game.bingo.4": "📍 Nån checkar in på 3 krogar",
   "game.bingo.6": "💧 Nån tar ett glas vatten",
   "game.bingo.7": "🗣️ Nån säger namnet på en håla ingen hört talas om",
@@ -2922,7 +2922,7 @@
   "game.bingo.28": "🎩 Nån bär hatt",
   "game.bingo.29": "🧭 Nån föreslår ”en sista krog”",
   "game.bingo.30": "🛴 Nån pratar om elsparkcyklar",
-  "game.bingo.31": "📻 Det spelas en låt av Kent",
+  "game.bingo.31": "📻 Det spelas en låt från 90-talet",
   "game.bingo.32": "💃 Nån dansar schottis",
   "game.bingo.33": "🙋 Nån kommer ihåg allas namn",
   "game.bingo.34": "🤳 Selfie med dörrvakten (med lov)",

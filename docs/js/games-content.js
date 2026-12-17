@@ -23,19 +23,19 @@ window.GAMES_CONTENT = {
     DIALEKT.list({3: "game.mission.m016"}, ["m016", "checkin_bars", 2, "Uppdrag Pendeln: en krog i början, en annan i slutet. Det är hela planen."]),
     DIALEKT.list({3: "game.mission.m017"}, ["m017", "skal_give", 3, "Dela ut 3 skål ikväll. Generositet är gratis."]),
     DIALEKT.list({3: "game.mission.m018"}, ["m018", "skal_give", 5, "Fem skål till fem soldater. Högkvarteret kallar det moralhöjande insats."]),
-    DIALEKT.list({3: "game.mission.m019"}, ["m019", "skal_give", 1, "Skåla med nån du aldrig skålat med i appen förut. En räcker."]),
+    DIALEKT.list({3: "game.mission.m019"}, ["m019", "skal_give", 1, "Ge en skål i appen till nån du aldrig gett en förut. En räcker."]),
     DIALEKT.list({3: "game.mission.m020"}, ["m020", "skal_give", 3, "Operation Klapp på axeln: ge 3 skål till folk som är ute."]),
     DIALEKT.list({3: "game.mission.m021"}, ["m021", "skal_give", 2, "Ge 2 skål till kompisar som slitit i veckan. Dom vet vilka dom är."]),
     DIALEKT.list({3: "game.mission.m022"}, ["m022", "skal_give", 4, "Fyra skål innan midnatt. Skålen är gratis, ölen är inte."]),
     DIALEKT.list({3: "game.mission.m023"}, ["m023", "skal_give", 3, "Var kvällens hejarklack: 3 skål till valfria hjältar."]),
     DIALEKT.list({3: "game.mission.m024"}, ["m024", "skal_give", 10, "Skålgeneralen kallar: dela ut 10 skål. Tummen är din vapenarm."]),
-    DIALEKT.list({3: "game.mission.m025"}, ["m025", "skal_give", 2, "Ge en skål till nån på en annan krog än din. Och en till. 2 totalt."]),
+    DIALEKT.list({3: "game.mission.m025"}, ["m025", "skal_give", 2, "Ge en skål till nån på en annan krog än din. Sen till en kompis till. 2 totalt."]),
     DIALEKT.list({3: "game.mission.m026"}, ["m026", "skal_give", 5, "Skålregn över stan! 5 skål, inga undantag, inga snålmåsar."]),
     DIALEKT.list({3: "game.mission.m027"}, ["m027", "skal_give", 3, "Tre skål till folk som checkat in efter dig. Välkomstkommittén är du."]),
     DIALEKT.list({3: "game.mission.m028"}, ["m028", "skal_give", 1, "Ge en skål till nån som sitter ensam på kartan. Ingen soldat lämnas kvar."]),
     DIALEKT.list({3: "game.mission.m029"}, ["m029", "skal_get", 3, "Samla in 3 skål ikväll. Var trevlig, det brukar funka."]),
     DIALEKT.list({3: "game.mission.m030"}, ["m030", "skal_get", 5, "Bli kvällens populäraste: få 5 skål. Mutor i form av kanelbullar är tillåtna."]),
-    DIALEKT.list({3: "game.mission.m031"}, ["m031", "skal_get", 1, "Få minst en skål. Om ingen skålar, ring morsan. Hon skålar alltid."]),
+    DIALEKT.list({3: "game.mission.m031"}, ["m031", "skal_get", 1, "Få minst en skål. Kommer ingen? Ring morsan. Hon skickar alltid en."]),
     DIALEKT.list({3: "game.mission.m032"}, ["m032", "skal_get", 2, "Få 2 skål utan att tigga i chatten. Nåja, lite tiggande är okej."]),
     DIALEKT.list({3: "game.mission.m033"}, ["m033", "skal_get", 3, "Uppdrag Charmoffensiven: 3 skål inkomna före midnatt."]),
     DIALEKT.list({3: "game.mission.m034"}, ["m034", "skal_get", 4, "Fyra skål in. Högkvarteret mäter folkets kärlek i tummar."]),
@@ -200,7 +200,7 @@ window.GAMES_CONTENT = {
   secretAgent: {
     missions: DIALEKT.list({0: "game.agent.missions.0", 1: "game.agent.missions.1", 2: "game.agent.missions.2", 3: "game.agent.missions.3", 4: "game.agent.missions.4", 5: "game.agent.missions.5", 6: "game.agent.missions.6", 7: "game.agent.missions.7", 9: "game.agent.missions.9", 10: "game.agent.missions.10", 11: "game.agent.missions.11", 12: "game.agent.missions.12", 13: "game.agent.missions.13", 14: "game.agent.missions.14", 15: "game.agent.missions.15", 16: "game.agent.missions.16", 17: "game.agent.missions.17", 18: "game.agent.missions.18", 19: "game.agent.missions.19", 20: "game.agent.missions.20", 21: "game.agent.missions.21", 22: "game.agent.missions.22", 23: "game.agent.missions.23", 24: "game.agent.missions.24", 25: "game.agent.missions.25", 26: "game.agent.missions.26", 27: "game.agent.missions.27", 28: "game.agent.missions.28", 29: "game.agent.missions.29", 30: "game.agent.missions.30", 31: "game.agent.missions.31", 32: "game.agent.missions.32", 33: "game.agent.missions.33", 34: "game.agent.missions.34", 35: "game.agent.missions.35", 36: "game.agent.missions.36", 37: "game.agent.missions.37", 38: "game.agent.missions.38", 39: "game.agent.missions.39", 40: "game.agent.missions.40", 41: "game.agent.missions.41", 42: "game.agent.missions.42", 43: "game.agent.missions.43", 44: "game.agent.missions.44", 45: "game.agent.missions.45", 46: "game.agent.missions.46", 47: "game.agent.missions.47", 48: "game.agent.missions.48", 49: "game.agent.missions.49", 50: "game.agent.missions.50", 51: "game.agent.missions.51", 52: "game.agent.missions.52", 53: "game.agent.missions.53", 54: "game.agent.missions.54", 55: "game.agent.missions.55", 56: "game.agent.missions.56", 57: "game.agent.missions.57", 58: "game.agent.missions.58", 59: "game.agent.missions.59", 60: "game.agent.missions.60", 61: "game.agent.missions.61", 62: "game.agent.missions.62", 63: "game.agent.missions.63", 64: "game.agent.missions.64", 65: "game.agent.missions.65", 66: "game.agent.missions.66", 67: "game.agent.missions.67", 68: "game.agent.missions.68", 69: "game.agent.missions.69", 70: "game.agent.missions.70", 71: "game.agent.missions.71", 72: "game.agent.missions.72", 73: "game.agent.missions.73", 74: "game.agent.missions.74", 75: "game.agent.missions.75", 76: "game.agent.missions.76", 77: "game.agent.missions.77", 78: "game.agent.missions.78", 79: "game.agent.missions.79", 80: "game.agent.missions.80", 81: "game.agent.missions.81", 82: "game.agent.missions.82", 83: "game.agent.missions.83", 84: "game.agent.missions.84", 85: "game.agent.missions.85", 86: "game.agent.missions.86", 87: "game.agent.missions.87", 88: "game.agent.missions.88", 89: "game.agent.missions.89", 90: "game.agent.missions.90", 91: "game.agent.missions.91", 92: "game.agent.missions.92", 93: "game.agent.missions.93", 94: "game.agent.missions.94", 95: "game.agent.missions.95", 96: "game.agent.missions.96", 97: "game.agent.missions.97", 98: "game.agent.missions.98", 99: "game.agent.missions.99", 100: "game.agent.missions.100"}, [
       "Få nån att säga 'Ystad' utan att du säger det först.",
-      "Skåla med bartendern. Vatten i glaset går lika bra.",
+      "Få bartendern att skratta, utan att beställa nåt.",
       "Starta en diskussion om bästa korven i stan.",
       "Få nån att berätta om sin första bil.",
       "Använd ordet 'dalahäst' i tre olika meningar utan att nån märker nåt.",
@@ -507,7 +507,7 @@ window.GAMES_CONTENT = {
     "🎤 Nån i gänget sjunger karaoke",
     "🌯 Kebab efter 01",
     "🎓 Träffa en gammal klasskompis",
-    "🍻 Skåla med bartendern",
+    "🙌 Nån får bartendern att skratta",
     "📍 Nån checkar in på 3 krogar",
     "👥 Alla i gruppen ute samtidigt",
     "💧 Nån tar ett glas vatten",
@@ -535,7 +535,7 @@ window.GAMES_CONTENT = {
     "🎩 Nån bär hatt",
     "🧭 Nån föreslår ”en sista krog”",
     "🛴 Nån pratar om elsparkcyklar",
-    "📻 Det spelas en låt av Kent",
+    "📻 Det spelas en låt från 90-talet",
     "💃 Nån dansar schottis",
     "🙋 Nån kommer ihåg allas namn",
     "🤳 Selfie med dörrvakten (med lov)",
@@ -569,5 +569,9 @@ window.GAMES_CONTENT = {
     "🛰️ Radarn piper: {name} är sugen. Signalen är stark.",
     "😏 {name} är sugen. Vem är mer sugen?",
     "🏃 {name} är sugen och har redan skorna på sig."
-  ])
+  ]),
+
+  // Tags (c1content, 17 Dec 2026): bingo square indexes about alcohol or the bar. Store builds hide them (engine work in games.js).
+  // Checked by tests/unit/content-safety.test.mjs. Mission kinds beer_type / early / other_none are retired on the server (0187).
+  bingoDrink: [3, 4, 24, 29, 34, 39]
 };
