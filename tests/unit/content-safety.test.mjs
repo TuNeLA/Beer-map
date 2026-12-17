@@ -3,6 +3,9 @@
 // leaked into every group's Skämskort deck as white 470), no brands, nothing about children. Hangover and bad-night jokes stay OK.
 // Runs the REAL docs/js/dialekt.js + spel-cards.js + forfest-content.js + games-content.js in one vm sandbox and reads every
 // card through the content objects (as the app does, dialect Av = the def), and reads every dialect pack value raw.
+// c2party (18 Dec 2026, T06-06, T06-08, T06-13, T07-04, T07-08, T08-14, T08-15, T09-07, T09-12, T10-05, T10-13): the same rules also
+// run over docs/js/party-content.js (Imposter words, Östra lägret, Hatten, Flocken, Vågen/Radarn, shared lines) and over the dialect
+// pack rows that the file still reads (a pack row for a key that the file no longer reads is dead and is not checked).
 // It also checks: decks never shrink (the server deals by INDEX) and every card about drinking is in the store-build tag list.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -118,7 +121,7 @@ const DW = ["öl\\p{L}*", "\\p{L}*öl", "ÖL!", "drick\\p{L}*", "druck\\p{L}*", 
   "cider", "pils\\p{L}*", "lager", "ipa", "whisky", "vodka", "tequila", "punsch", "systembolag\\p{L}*", "systemet", "\\p{L}*krog\\p{L}*", "bar", "baren", "\\p{L}*bartender\\p{L}*", "pub", "puben",
   "skål\\p{L}*", "\\p{L}*skål", "nykter\\p{L}*", "kröken", "bira", "berusad", "påfyllning", "afterwork", "förfest\\p{L}*", "efterfest\\p{L}*", "dörrvakt\\p{L}*", "utekväll\\p{L}*", "drinkar"];
 const DRE = new RegExp("(?<![\\p{L}])(" + DW.join("|") + ")(?![\\p{L}])", "giu");
-const NOT = /^(öland\p{L}*|\p{L}*pöl|mjöl\p{L}*|vin(d|ter|ka|n)\p{L}*|\p{L}*vin(d|ter)\p{L}*|lagerf\p{L}*)$/iu;
+const NOT = /^(pingvin|öland\p{L}*|\p{L}*pöl|mjöl\p{L}*|vin(d|ter|ka|n)\p{L}*|\p{L}*vin(d|ter)\p{L}*|lagerf\p{L}*)$/iu;
 const isDrink = (s) => { DRE.lastIndex = 0; let m; while ((m = DRE.exec(s))) if (!NOT.test(m[1])) return true; return false; };
 function drinkCards() {   // deck -> Set of indexes whose def text or any dialect variant is about drinking
   const T = {}; const add = (d, i, s) => { if (isDrink(s)) (T[d] = T[d] || new Set()).add(+i); };
@@ -151,4 +154,67 @@ test("store builds: every card about drinking is in the deck's drink tag list (S
   for (const i of T["games.bingo"] || []) if (!bd.has(i)) miss.push("GAMES_CONTENT.bingoDrink needs " + i);
   assert.deepEqual(miss, [], miss.join("\n"));
   for (const i of SPEL.hot.aldrig) assert.ok(i < SPEL.aldrig.length, "hot index " + i);
+});
+
+
+// ---------- c2party: docs/js/party-content.js ----------
+const psb = { window: {}, console };
+psb.window = psb; psb.DIALEKT = { list: (spec, defs, opt) => { (psb.__rec = psb.__rec || []).push({ spec, defs, opt }); return defs; } };
+vm.createContext(psb);
+vm.runInContext(fs.readFileSync(path.join(JS, "party-content.js"), "utf8"), psb, { filename: "party-content.js" });
+const PC = psb.PARTY_CONTENT;
+const ptexts = [];
+const pwalk = (id, x) => { const keep = texts.length; walk(id, x); while (texts.length > keep) ptexts.push(texts.pop()); };
+pwalk("party.cats", PC.cats.map((c) => [c.name, c.words]));
+["survivor", "hatten", "flocken", "vagen"].forEach((k) => pwalk("party." + k, PC[k]));
+pwalk("party.lines", PC.lines);
+// the pack rows that party-content.js still reads (the key list comes from the DIALEKT.list calls)
+const activeKeys = new Set();
+for (const { spec, defs, opt } of psb.__rec || []) {
+  if (typeof spec === "string") { if (spec.indexOf("{") < 0) activeKeys.add(spec); else for (let i = 0; i < defs.length; i++) activeKeys.add(spec.replace("{i}", i)); }
+  else for (const i of Object.keys(spec)) { const k = spec[i]; (Array.isArray(k) ? k.filter((c) => typeof c !== "string").map((c) => c[0]) : [k]).forEach((x) => activeKeys.add(String(x).split("#")[0])); }
+}
+for (const f of Object.keys(packs)) for (const k of Object.keys(packs[f])) if (activeKeys.has(k)) pwalk("party pack " + f + " " + k, packs[f][k]);
+
+const PARTY_RULES = [
+  ["beer joke / drink reward", /skyll på ölen|och en öl|ladda ölen|håll i ölen|och ölen\b|som ölen|bara öl\b|lite öl|bjuda\b/i],
+  ["who voted you / revenge (the vote is secret)", /röstade ut dig|hämnden|hämnas/i],
+  ["aims at one person (weakest, worst, first to die, target)", /svagaste|sämst story|måltavla|dö först|sämst statsminister|usel soldat|gravsten|sälja ut|ungdomen|fyllot|snålaste|tråkigaste kraften/i],
+  ["more real people", word("Carl Larsson|Anders Zorn|Håkan Hellström|Hellström|Veronica Maggio|Lasse Stefanz|Sabaton|Rammstein|Beatles|Nirvana|Darin|Ultima Thule|Dancing Queen|Queen|Kardashian|Pewdiepie|Greta", "u")],
+  ["more brands", start("Marabou|Coca-Cola|Pepsi|Burger King|Nike|Adidas|Tesla|Google|Netflix|Lego|Ferrari|Rolex|Gucci|Red Bull|Clas Ohlson|Coop|Postnord|Oatly|Polarbröd|Kalles Kaviar|Fazer|Zalando|Amazon|Disney|Playstation|Nintendo|Husqvarna|Klarna|Ericsson|Electrolux|Samsung|H&M|Kopparbergs|Mora-kniv|Apple|Netto|Willys|Lidl|Hemköp", "u")],
+  ["minors: tonår", start("tonår")],
+];
+function phits(list) {
+  const out = [];
+  for (const [id, s0] of list) {
+    // "Max tre ord" = at most (not the brand); "bjuder på fika" = a coffee, not a round of drinks
+    const s = s0.replace(/\bMax(?=\s+(?:\d+|ett|två|tre|fyra|fem|sex)\b)/g, "max").replace(/bjuder(?= på (?:kaffe|fika|brunch|räkmack))/gi, "fixar");
+    void s0; for (const [name, re, exempt] of [...RULES, ...PARTY_RULES]) if (re.test(s) && !(exempt && exempt.test(s))) out.push(name + " | " + id + " | " + s0);
+  }
+  return out;
+}
+test("content safety (party): no drink rules or beer jokes, no real people or brands, nothing that aims at one person, in party-content.js and the pack rows it reads", () => {
+  assert.ok(ptexts.length > 1700, "read the party content (got " + ptexts.length + ")");
+  const bad = phits(ptexts);
+  assert.deepEqual(bad, [], bad.length + " banned party lines:\n" + bad.join("\n"));
+});
+test("content safety (party): the party banned list works (self-check)", () => {
+  for (const s of ["Förlust. Skyll på ölen.", "Ni vann! Fira med vatten. Och en öl.", "Lova att bjuda någon på en runda", "Kom ihåg vem som röstade ut dig…", "Donald Trump|hår",
+    "Zlatan Ibrahimović|fotboll", "Spotify|lyssna", "Vem är lägrets svagaste länk?", "Håkan Hellström|göteborg", "Hämnden serveras kall", "…en till på Ida!"])
+    assert.ok(phits([["x", s]]).length > 0, "not caught: " + s);
+  assert.deepEqual(phits([["x", "Förlust. Skyll på vädret."], ["x", "Sagofigurer: Pippi Långstrump|häst"], ["x", "Drick vatten och sätt dig."], ["x", "…ytterligare en röst på Ida!"]]), []);
+});
+test("content safety (party): party decks never shrink (the server deals by index)", () => {
+  const MIN = { survivor: 42, hatten: 90, flocken: 83, vagen: 62 };
+  for (const d in MIN) assert.ok(PC[d].length >= MIN[d], "party " + d + " has " + PC[d].length + " < " + MIN[d]);
+  assert.ok(PC.cats.length >= 15, "party categories shrank");
+  for (const c of PC.cats) assert.ok(c.words.length >= 42, "category " + c.id + " has " + c.words.length + " words");
+});
+test("store builds (party): every party text about drinking is in PARTY_CONTENT.drink (cats = whole categories, words/flocken/hatten/survivor/vagen = indexes)", () => {
+  const D = PC.drink; assert.ok(D && Array.isArray(D.cats), "PARTY_CONTENT.drink exists");
+  const miss = [], has = (arr, i) => (arr || []).includes(i);
+  PC.cats.forEach((c) => { if (D.cats.includes(c.id)) return; c.words.forEach((w, i) => { if (isDrink(w) && !has((D.words || {})[c.id], i)) miss.push("words." + c.id + " needs " + i + " (" + w + ")"); }); });
+  ["survivor", "hatten", "flocken", "vagen"].forEach((k) => PC[k].forEach((s, i) => { if (isDrink(String(s)) && !has(D[k], i)) miss.push(k + " needs " + i + " (" + s + ")"); }));
+  assert.deepEqual(miss, [], miss.join("\n"));
+  for (const id of D.cats) assert.ok(PC.cats.some((c) => c.id === id), "bad drink cat " + id);
 });
