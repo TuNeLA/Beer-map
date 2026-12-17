@@ -31,15 +31,14 @@
     vete: ["Veteöl", "Wheat beer"], ale: ["Ale", "Ale"], sour: ["Sour", "Sour"], alkfri: ["Alkoholfri", "Alcohol-free"], annan: ["Annan", "Other"] };
 
   /* ---------- the rules (the same as beer_add in 0553; pure, no DOM) ---------- */
-  var LET = "A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF";
-  var OKCH = new RegExp("^[" + LET + "0-9 .,'\u2019&+/!?():#%\u00B0-]+$"), HASLET = new RegExp("[" + LET + "]");
-  var JUNK = ["test", "testing", "testar", "asdf", "asdfg", "qwerty", "hej", "hello", "lol", "abc", "xxx", "ol", "beer", "oel", "okand", "unknown",
-    "vet ej", "vet inte", "nej", "ja", "ingen", "none", "null", "undefined", "namn", "name"];
+  // Latin (with accents), Greek and Cyrillic letters, digits and a few signs (the same class as olnu_ub_bad in 0553)
+  var OKCH = /^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF0-9 .,'\u2019&+\/!?():#%\u00B0-]+$/;
+  var HASLET = /[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF]/;
+  // data words (folded), not texts: a whole name that is junk; beer and pack words; company words of a brewery
+  var JUNK = /^(test|testing|testar|asdf|asdfg|qwerty|hej|hello|lol|abc|xxx|ol|beer|oel|okand|unknown|vet ej|vet inte|nej|ja|ingen|none|null|undefined|namn|name)$/;
   var BAD = /(^| )(fuck|shit|kuk|bajs|porr|porn|hitler|nazi|heil|cunt|fitt|neger|nigg)/;
-  var BEERW = ("beer bier biere birra cerveza cervesa cerveja ol olut alus piwo pivo bryggeri brewery brewing brauerei flaska flasche bottle " +
-    "can burk boks dose lata st stk pk pack x cl ml l").split(" ");
-  var COW = ("as ab a s sa bv b v ag gmbh ltd inc co oy aps nv srl spa plc the de la le and och og bryggeri brewery brewing brewers " +
-    "brouwerij brauerei bryghus bryggerier group beer bier ol olut").split(" ");
+  var BEERW = /^(beer|bier|biere|birra|cerveza|cervesa|cerveja|ol|olut|alus|piwo|pivo|bryggeri|brewery|brewing|brauerei|flaska|flasche|bottle|can|burk|boks|dose|lata|st|stk|pk|pack|x|cl|ml|l)$/;
+  var COW = /^(as|ab|a|s|sa|bv|b|v|ag|gmbh|ltd|inc|co|oy|aps|nv|srl|spa|plc|the|de|la|le|and|och|og|bryggeri|brewery|brewing|brewers|brouwerij|brauerei|bryghus|bryggerier|group|beer|bier|ol|olut)$/;
   function clean(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function fold(s) {
     return String(s == null ? "" : s).toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/ł/g, "l")
@@ -48,10 +47,10 @@
   function words(s, skip) { var o = []; fold(s).split(" ").forEach(function (w) { if (w && skip(w) && o.indexOf(w) < 0) o.push(w); }); return o.sort().join(" "); }
   function key(name) {
     return words(String(name == null ? "" : name).replace(/([0-9]+([.,][0-9]+)?) ?(cl|ml|l)\b/gi, " "), function (w) {
-      return BEERW.indexOf(w) < 0 && !/^(33|50|150|250|275|330|355|440|500|568|660|750)$/.test(w) && !/^x[0-9]+$/.test(w);
+      return !BEERW.test(w) && !/^(33|50|150|250|275|330|355|440|500|568|660|750)$/.test(w) && !/^x[0-9]+$/.test(w);
     });
   }
-  function brewKey(b) { return words(b, function (w) { return COW.indexOf(w) < 0; }); }
+  function brewKey(b) { return words(b, function (w) { return !COW.test(w); }); }
   function ean(s) {
     var v = String(s == null ? "" : s).replace(/\D/g, "");
     if (v.length === 12) v = "0" + v;
@@ -67,7 +66,7 @@
     if (v.length < 2 || v.length > 60 || !OKCH.test(v) || !HASLET.test(v)) return e;
     if (/(https?:|www\.|@|\.(com|se|net|org|io|nu|eu|info)\b)/i.test(v) || /[0-9]{7,}/.test(v.replace(/[ .\/-]/g, "")) || /(.)\1{4,}/.test(v)) return e;
     var f = fold(v);
-    if (JUNK.indexOf(f) >= 0 || BAD.test(f)) return "bad_word";
+    if (JUNK.test(f) || BAD.test(f)) return "bad_word";
     return null;
   }
   // x = { name, brewery, style, country, ean } -> { ok, err, field, v (clean values for beer_add) }
@@ -119,6 +118,11 @@
     }, function (e) { return { data: null, error: e || { message: "net" } }; });
   }
   function lib() { try { var B = W.BEERLIB; return B && B.data ? B.data() : null; } catch (e) { return null; } }
+  // the library files, when the library code is on the page (the scanner and the Öl search load it): at most 1.5 s
+  function libReady() {
+    var B = W.BEERLIB; if (lib() || !B || !B.load) return Promise.resolve(lib());
+    return Promise.race([Promise.resolve(B.load())["catch"](function () {}), new Promise(function (r) { setTimeout(r, 1500); })]).then(lib, lib);
+  }
 
   /* ---------- my added beers on this phone + the queue ---------- */
   function mine() { var l = lsGet(LS_MINE, []); return Array.isArray(l) ? l.filter(function (b) { return b && typeof b.id === "string" && b.n; }) : []; }
@@ -186,7 +190,8 @@
     })[code] || L("Det gick inte. Försök igen.", "That did not work. Try again.");
   }
   // the add itself: library / my list first, then the server, else the queue. -> Promise<{ beer } | { err }>
-  function add(v) {
+  function add(v) { return libReady().then(function () { return add2(v); }); }
+  function add2(v) {
     var lb = fromLib(v); if (lb) return Promise.resolve({ beer: lb, dup: true });
     var mb = fromMine(v); if (mb) return Promise.resolve({ beer: mb, dup: true });
     var args = { p_name: v.name, p_brewery: v.brewery || null, p_style: v.style, p_country: v.country || null, p_ean: v.ean || null };
@@ -319,7 +324,7 @@
     root.addEventListener("click", onClick);
     u.form.addEventListener("submit", submit);
     u.form.elements.name.addEventListener("input", function () { say(""); mark(null); });
-    brews(root.querySelector("#bad-brews"));
+    libReady().then(function () { if (ui === u) brews(root.querySelector("#bad-brews")); });
     return u;
   }
 

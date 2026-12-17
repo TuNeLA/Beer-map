@@ -12,7 +12,7 @@
    - Privacy: frames stay in memory on this phone. No upload, no log of the picture or of the text.
    - Store builds: the same (no drinking words here). Reduced motion: the scan line stands still.
    - lane bmadd (I-160): no BarcodeDetector = js/barcode.js (ZXing in a worker, lazy). An unknown code opens the add form
-     (js/beeradd.js PN.beeradd.open({ ean })); "Ingen öl matchar" offers "Lägg till ölen" with the read words.
+     (js/beeradd.js PN.beeradd.open({ ean })); "Menade du …" and "Ingen öl matchar" offer "Inte i listan? Lägg till ölen" (the read words).
    Texts: tl(sv, en). CSS: docs/beerscan.css (lazy). Test: tests/e2e/beerscan-pw.js, tests/unit/beerscan.test.mjs, tests/e2e/bmadd-pw.js. */
 (function () {
   "use strict";
@@ -203,15 +203,16 @@
     var type = btn("bsc-b bsc-2", tl("Skriv namnet", "Type the name"), "type", "search");
     var readB = read ? btn("bsc-b bsc-1", tl("Läs texten", "Read the text"), "read", "camera") : "";
     var again = btn("bsc-b bsc-2", tl("Skanna igen", "Scan again"), "again", "refresh");
+    var addB = W.PN && PN.beeradd ? '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Inte i listan? Lägg till ölen", "Not in the list? Add the beer"), "add", "plus") + "</div>" : "";   // lane bmadd
     if (st === "live") h = '<div class="bsc-acts">' + readB + type + "</div>";
     else if (st === "busy") h = '<div class="bsc-acts">' + type + "</div>";
     else if (st === "unknown") h = '<p class="bsc-t">' + esc(tl("Streckkoden " + o.code + " finns inte i ölbiblioteket än.", "Barcode " + o.code + " is not in the beer library yet.")) + "</p>" +
       '<div class="bsc-acts">' + readB + type + "</div>" + '<div class="bsc-acts">' + again + "</div>";
     else if (st === "pick") h = '<h3 class="bsc-h">' + esc(tl("Menade du …", "Did you mean …")) + "</h3>" + rowsHTML(o.list) +
-      '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Ingen av dem", "None of them"), "type", "search") + again + "</div>";
+      '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Ingen av dem", "None of them"), "type", "search") + again + "</div>" + addB;
     else if (st === "none") h = '<p class="bsc-t">' + esc(tl("Ingen öl i biblioteket matchar texten.", "No beer in the library matches the text.")) + "</p>" +
       '<div class="bsc-acts">' + btn("bsc-b bsc-1", ui.q ? tl("Sök på ”" + ui.q + "”", "Search for “" + ui.q + "”") : tl("Skriv namnet", "Type the name"), "type", "search") + "</div>" +
-      (W.PN && PN.beeradd ? '<div class="bsc-acts">' + btn("bsc-b bsc-2", tl("Lägg till ölen", "Add the beer"), "add", "plus") + "</div>" : "") +
+      addB +
       '<div class="bsc-acts">' + again + "</div>";
     else if (st === "err" || st === "noread") h = '<p class="bsc-t">' + esc(st === "noread" ? tl("Den här telefonen kan inte läsa text i appen. Skriv namnet i stället.", "This phone can not read text in the app. Type the name instead.") : o.text) + "</p>" +
       '<div class="bsc-acts">' + type + (stream || st === "err" ? again : "") + "</div>";
