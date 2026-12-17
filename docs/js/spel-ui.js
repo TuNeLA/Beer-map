@@ -117,14 +117,16 @@
     close: L("Stäng", "Close"), back: L("‹ Spel", "‹ Games"), you: L("du", "you"),
     err: { too_few: L("För få spelare här. Be gänget öppna 🎉 Spel.", "Too few players here."), slow_down: L("Lugn i stormen – vänta lite.", "Easy – wait a bit."),
       room_closed: L("Spelet är slut. Starta ett nytt.", "The game is over. Start a new one."), not_member: L("Du är inte med i gruppen.", "You are not in the group."),
-      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Nåt gick fel. Försök igen.", "Something went wrong. Try again.") },
-    unan: [L("🤝 Enigt! Hela gänget tycker lika – alla skålar.", "🤝 Unanimous! Everyone cheers."), L("🤝 Alla på samma sida. Skål för sammanhållningen!", "🤝 All on one side. Cheers!")],
+      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Nåt gick fel. Försök igen.", "Something went wrong. Try again."),
+      room_full: L("Spelet är fullt.", "The game is full."), room_exists: L("Ett annat spel pågår redan i gruppen. Hoppa in där.", "Another game is already on in the group. Join that one."),
+      not_host: L("Bara värden kan göra det.", "Only the host can do that."), too_many: L("För många spelare för det här spelet.", "Too many players for this game.") },
+    unan: L("Enigt! Hela gänget tycker lika – ingen tar straffet.", "Unanimous! Everyone agrees – nobody takes the penalty."),   // gmspel GR-12: no toast text in any pack
     allVem: L("ENHÄLLIGT! {0} {k2}! {mark}{mark}", "UNANIMOUS! {0} {k2}! {mark}{mark}"),
     alone: L("{0} är ensam om det! Berätta historien – eller {K2}.", "{0} is the only one! Tell the story – or {K2}."),
     call: L("📣 Kalla in gänget", "📣 Call the gang"), called: L("📣 Skickat i chatten. Nu kommer dom!", "📣 Sent in the chat."),
     calledWait: L("Du kallade nyss. Vänta lite.", "You just called. Wait a bit."),
     callMsg: L("🎉 {0} startar {1}! Hoppa in: Grupper → gruppen → 🎉 Spel", "🎉 {0} starts {1}! Jump in: Groups → the group → 🎉 Games"),
-    askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Hoppa in – eller vänta tills spelet är slut.", "{0} is on. Jump in – or wait until it ends."),
+    askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Be om att hoppa in – eller vänta tills spelet är slut.", "{0} is on. Ask to join – or wait until it ends."),
     askJoin: L("HOPPA IN DÄR ›", "JUMP IN THERE ›"), askSwitch: L("Byt till {0} för alla", "Switch to {0} for everyone"), askNo: L("Avbryt", "Cancel"),
     onlyHost: L("Bara värden byter spel. Hoppa in och tjata på värden.", "Only the host switches games. Jump in and nag the host."),
     hostKept: L("Bara värden ({0}) byter spel – du hoppade in i {1}.", "Only the host ({0}) switches games – you joined {1}."),
@@ -133,12 +135,24 @@
     qFew: L("Gänget behöver lite mer historia först. Gör nåt ihop ikväll och försök igen!", "The gang needs more history first."),
     qRight: L("✅ Rätt: {0}", "✅ Right: {0}"), qWrong: L("{mark} Fel: {0} – {K1}", "{mark} Wrong: {0} – {K1}"), qNone: L("Ingen hade rätt. Skäms, gänget!", "Nobody was right."),
     qAll: L("Alla hade rätt! Ni känner varandra för bra.", "Everyone was right!"), qYou: L("Du hade RÄTT! +1", "You were RIGHT! +1"), qYouNo: L("Fel! {K1}.", "Wrong! {K1}."),
-    leaveT: L("Lämna spelet?", "Leave the game?"), leaveP: L("Spelet fortsätter för de andra. Du kan hoppa in igen från 🎉 Spel.", "The game goes on for the others. You can jump back in from 🎉 Games."),
+    leaveT: L("Lämna spelet?", "Leave the game?"), leaveP: L("Spelet fortsätter för de andra. Vill du tillbaka släpper värden in dig igen.", "The game goes on for the others. To come back, the host lets you in again."),
     leaveKung: L("Kortleken börjar om nästa gång.", "The deck starts over next time."),
     stay: L("Stanna kvar", "Stay"), leaveGo: L("Lämna spelet", "Leave the game"),
     endT: L("Avsluta spelet för alla?", "End the game for everyone?"), endP: L("Alla ser slutresultatet direkt.", "Everyone sees the final result now."), endGo: L("🏁 Avsluta för alla", "🏁 End for everyone"), stopL: L("🏁 Avsluta", "🏁 End"),
     howH: L("Så spelar ni", "How to play"), howGo: L("▶ Kör", "▶ Play"), howBack: L("Tillbaka", "Back"), inGame: L("Med i spelet", "In the game"),
     needMore: L("Väntar på {0} till. Tryck 📣 Kalla in gänget – de hoppar in från 🎉 Spel.", "Waiting for {0} more. Tap 📣 Call the gang."),
+    needMoreG: L("Väntar på {0} till. Säg till gänget.", "Waiting for {0} more. Tell the gang."),   // gmspel GR-20: a guest has no call button
+    // gmspel (standard flow): join request, watcher, host-only steps, early end
+    reqT: L("Du har bett om att få hoppa in", "You asked to join"), reqP: L("{0} pågår. Väntar på att {1} släpper in dig. Du spelar från nästa runda.", "{0} is on. Waiting for {1} to let you in. You play from the next round."),
+    noT: L("{0} släppte inte in dig just nu.", "{0} did not let you in just now."), noAgain: L("Fråga igen", "Ask again"), cancel: L("Avbryt", "Cancel"),
+    watchT: L("Du tittar på. Du är med från nästa runda.", "You watch. You play from the next round."),
+    waitHost: L("Väntar på {0} – hen går vidare.", "Waiting for {0} to go on."), hostAway: L("Värden är borta – du kan gå vidare.", "The host is away – you can go on."),
+    newHost: L("{0} är värd nu.", "{0} hosts now."), aborted: L("Spelet avbröts", "The game was stopped"), abortedP: L("Ingen vinnare. Så här stod det:", "No winner. The scores:"),
+    over: L("Spelet är slut. Tack för spelet!", "The game is over. Thanks for playing!"), leaveBtn: L("Lämna spelet", "Leave the game"),
+    askReq: L("BE OM ATT HOPPA IN", "ASK TO JOIN"), askReqP: L("Värden släpper in dig. Du spelar från nästa runda.", "The host lets you in. You play from the next round."),
+    liveLobby: L("{0} · lobby", "{0} · lobby"), liveLobbyS: L("{0} väntar på spelare ({1}/{2})", "{0} waits for players ({1}/{2})"),
+    liveRun: L("{0} · runda {1}", "{0} · round {1}"), liveRunS: L("Pågår · be om att hoppa in", "On · ask to join"), liveIn: L("Du är med · tillbaka in", "You are in · go back"),
+    goBack: L("TILLBAKA IN ›", "GO BACK IN ›"), askGo: L("FRÅGA ›", "ASK ›"),
     partyLive: L("🎲 {0} pågår · kod {1}", "🎲 {0} is on · code {1}"), partyHost: L("{0} ä värd · {1} med", "{0} hosts · {1} in"),
     load: [L("Laddar ammunition…", "Loading ammo…"), L("Blandar korten…", "Shuffling…"), L("Kallar in trupperna…", "Calling in the troops…")]
   };
@@ -170,8 +184,15 @@
   // perf (load fix 5): no timer while the page is hidden; back → one poll at once, then the timer again
   document.addEventListener("visibilitychange", function () {
     if (!st || st.view !== "room") return;
-    if (document.visibilityState === "visible") { poll(true); startPoll(); } else stopPoll();
+    if (document.visibilityState === "visible") { poll(true); startPoll(); lockOn(); } else stopPoll();   // back from sleep: the full state at once
   });
+  // gmspel GR-07: keep the screen on while a room is open (like party-ui.js); the seat is kept 90 s anyway
+  var wl = null;
+  function lockOn() {
+    if (wl || !st || st.view !== "room" || document.visibilityState !== "visible") return;
+    try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { if (!st || st.view !== "room") { try { l.release(); } catch (e) {} return; } wl = l; l.addEventListener("release", function () { if (wl === l) wl = null; }); }).catch(function () {}); } catch (e) {}
+  }
+  function lockOff() { var l = wl; wl = null; if (l) { try { l.release(); } catch (e) {} } }
 
   function open(api, g, what, opts) {
     A = api;
@@ -181,27 +202,26 @@
     st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null };
     if (fresh) { try { history.pushState({ sp: 1 }, ""); } catch (e) {} }
     if (what && what.room) { enterRoom(what.room, what.game); return; }
+    if (what && what.open) { renderHub(); launch(what.game || "kort", true, true); return; }   // PN.spel.openRoom: join the live room (lobby = a seat, running = a request)
     if (what && what.join) { renderHub(); launch(what.join, true, true); return; }
     if (what && typeof what === "string") { renderHub(); launch(what); return; }
     renderHub();
   }
-  // Leaving the room screen = leave the room, so a round never waits for someone who is not looking (spel_open rejoins).
+  // gmspel GR-08: leaving the room screen keeps the seat (90 s in a round, 5 min in the lobby). Only "Lämna spelet" leaves.
   function leaveQuiet() {
     if (!st || !st.room || !A || !A.rpc) return;
     try { A.rpc("spel_act", { p_room: st.room, p_act: "leave", p_val: null, p_data: null }); } catch (e) {}
   }
   function close(fromPop) {
-    if (st && st.view === "room" && !st.closing) leaveQuiet();
     if (!fromPop && st) { try { if (history.state && history.state.sp) { st.closing = true; var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 500); return; } } catch (e) {} }
-    stopPoll(); hubStop(); inMark(null);
+    stopPoll(); hubStop(); lockOff(); if (st && st.view === "room" && st.d) inMark(st.d, true); else inMark(null);
     st = null;
     if (root) { root.hidden = true; root.innerHTML = ""; }
     document.documentElement.classList.remove("sp-on");
   }
-  // gm01: mid-game = a running round (room) or a 👑 deck in progress. Then every exit asks first.
+  // gm01: a 👑 deck in progress asks before every exit. gmspel GR-08: a room does not (the exit keeps the seat).
   function midGame() {
     if (!st) return false;
-    if (st.view === "room") return !!(st.d && st.d.phase !== "lobby" && st.d.phase !== "end");
     if (st.view === "kung") { var k = st.kung; return !!(k && k.pos >= 0 && k.deck.length && k.kings < 4); }
     return false;
   }
@@ -218,9 +238,10 @@
   }
   function guard(fn) { return function () { if (midGame()) confirmBox(TX.leaveT, st.view === "kung" ? TX.leaveKung : TX.leaveP, TX.leaveGo, fn); else fn(); }; }
   function back() { if (!st) return; var a = root && root.querySelector(".sp-ask"); if (a) { a.remove(); return; } guard(function () { if (st.view !== "hub") toHub(); else close(); })(); }
-  function toHub() { if (st.view === "room") leaveQuiet(); stopPoll(); inMark(null); st.ltk = (st.ltk | 0) + 1; st.view = "hub"; st.room = null; st.d = null; st.v = 0; renderHub(); }
+  function toHub() { if (st.view === "room" && st.d) inMark(st.d, true); else inMark(null); stopPoll(); lockOff(); st.ltk = (st.ltk | 0) + 1; st.view = "hub"; st.room = null; st.d = null; st.v = 0; renderHub(); }
   // gm01: sessionStorage survives a reload of this tab only → spel.js onAuthed opens the room again at once (no toast to find)
-  function inMark(d) { try { if (d && d.id) sessionStorage.setItem("olnu.spel.in", JSON.stringify({ room: d.id, game: d.game, g: st && st.g || null, t: Date.now() })); else sessionStorage.removeItem("olnu.spel.in"); } catch (e) {} }
+  // min = the room screen is closed but the seat is kept (spel.js: no auto open after a reload, the host still gets join requests)
+  function inMark(d, min) { try { if (d && d.id) sessionStorage.setItem("olnu.spel.in", JSON.stringify({ room: d.id, game: d.game, g: st && st.g || null, t: Date.now(), min: !!min })); else sessionStorage.removeItem("olnu.spel.in"); } catch (e) {} }
 
   // followups (R1-38): PNI icons from the first paint (no "‹" / "✕" text characters for pnds.js to swap later).
   // Same layout as before: the hub has ‹ only (back to the group), a game has ‹ (back to the games) + ✕ (close).
@@ -286,9 +307,8 @@
         var gm = game(room.game) || {};
         kids.push(el("button", { type: "button", class: "sp-live", onclick: function () { if (room.is_in) enterRoom(room.id, room.game); else launch(room.game, true, true); } }, [
           el("span", { class: "sp-live-dot", "aria-hidden": "true" }),
-          el("span", { class: "sp-live-tx" }, [el("b", { text: (gm.ic || "🎉") + " " + (gm.name || "") + " " + TX.liveT }),
-            el("small", { text: (room.names || []).join(", ") })]),
-          el("b", { class: "sp-live-go", text: TX.liveJoin })
+          el("span", { class: "sp-live-tx" }, liveTx(room, gm)),
+          el("b", { class: "sp-live-go", text: room.is_in && room.seat !== "no" ? TX.goBack : room.phase === "lobby" || room.phase === "end" || !room.v554 ? TX.liveJoin : TX.askGo })
         ]));
       }
       if (pr && pr.code) {
@@ -306,9 +326,16 @@
     }
     function data(r) { return r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null; }
     var jobs = [];
-    if (!st.off) jobs.push(A.rpc("spel_group", { p_group_id: g.id }).then(function (r) { var d = data(r); got.spel = d && d.room || null; if (st && st.g === g) st.liveRoom = got.spel; }, function () {}));
+    if (!st.off) jobs.push(A.rpc("spel_group", { p_group_id: g.id }).then(function (r) { var d = data(r); got.spel = d && d.room || null; if (st && st.g === g && !(r && r.error)) { st.liveRoom = got.spel; st.liveKnown = 1; } }, function () {}));
     if (window.PARTY) jobs.push(A.rpc("party_group", { p_group_id: g.id }).then(function (r) { var d = data(r); got.party = d && d.room || null; if (st && st.g === g) st.liveParty = got.party; }, function () {}));
     Promise.all(jobs).then(paint);
+  }
+  // gmspel GR-10: the banner says lobby ("Anton väntar på spelare (2/3)") or running ("runda 3 · be om att hoppa in")
+  function liveTx(room, gm) {
+    var nm = (gm.ic || "") + " " + (gm.name || ""), lob = room.phase === "lobby" || room.phase === "end";
+    if (!room.v554) return [el("b", { text: nm + " " + TX.liveT }), el("small", { text: (room.names || []).join(", ") })];
+    return [el("b", { text: lob ? F(TX.liveLobby, nm) : F(TX.liveRun, nm, room.round | 0) }),
+      el("small", { text: room.is_in && room.seat !== "no" ? TX.liveIn : lob ? F(TX.liveLobbyS, room.host_name || "?", room.n | 0, room.min | 0) : TX.liveRunS })];
   }
   // a running party room of the group: into it (my own room) or to the join screen with its code filled in
   function partyGo(pr) {
@@ -338,7 +365,8 @@
     var card = el("div", { class: "sp-ask-c" }, [
       el("div", { class: "sp-big-ic", text: cur.ic || "🎉" }),
       el("h3", { text: canSwitch ? F(TX.askT, who, cur.name || "") : F(TX.askRun, (cur.ic || "") + " " + (cur.name || "")) }),
-      el("button", { type: "button", class: "sp-main", text: TX.askJoin, onclick: function () { box.remove(); launch(room.game, true, true); } }),
+      canSwitch || room.is_in ? null : el("p", { class: "sp-muted", text: TX.askReqP }),
+      el("button", { type: "button", class: "sp-main", text: canSwitch || room.is_in ? TX.askJoin : TX.askReq, onclick: function () { box.remove(); launch(room.game, true, true); } }),
       canSwitch ? el("p", { class: "sp-muted sp-onlyhost", text: TX.onlyHost }) : null,
       el("button", { type: "button", class: "sp-sec sp-ask-no", text: TX.askNo, onclick: function () { box.remove(); } })
     ]);
@@ -349,7 +377,12 @@
     var gm = game(id); if (!gm || !st) return;
     var lr = st.liveRoom;
     if (id === "kung") { used(id); kungStart(); return; }
-    if (!sure && ROOM_GAMES[id] && lr && lr.game !== id && (lr.n | 0) > 0) { askFirst(gm, lr); return; }   // GM2: no !lr.is_in
+    // gmspel GR-09: ask the server first (a tap before the hub's answer used to land in whatever ran)
+    if (ROOM_GAMES[id] && st.g && !st.off && !st.liveKnown && A.rpc) { var tk0 = st.ltk = (st.ltk | 0) + 1; loadingScreen(gm);
+      A.rpc("spel_group", { p_group_id: st.g.id }).then(function (r) { if (!st || st.ltk !== tk0) return; var d0 = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null; st.liveKnown = 1; st.liveRoom = d0 && d0.room || null; renderHub(); launch(id, sure, join); }, function () { if (st && st.ltk === tk0) { st.liveKnown = 1; renderHub(); launch(id, sure, join); } });
+      return; }
+    var lrRun = lr && lr.phase !== "lobby" && lr.phase !== "end" && (lr.n | 0) > 0;
+    if (!sure && ROOM_GAMES[id] && lr && (lr.n | 0) > 0 && (lr.game !== id || (lrRun && !lr.is_in))) { askFirst(gm, lr); return; }   // GM2: no !lr.is_in · a running game = ask to join
     if (!sure && !ROOM_GAMES[id] && id !== "kung" && !st.howOk) { howFirst(gm, function () { if (st) { st.howOk = 1; launch(id, sure, join); st && (st.howOk = 0); } }); return; }
     if (gm.party && st.liveParty && st.liveParty.code) { used(id); var lp = st.liveParty; if (!lp.is_in && lp.game !== id) { var p0 = lsGet("olnu.party", {}); p0.game = id; lsSet("olnu.party", p0); } partyGo(lp); return; }
     used(id);
@@ -366,6 +399,7 @@
         var d = A.parseData ? A.parseData(r.data) : r.data;
         setView(d, true);
         startPoll();
+        if (d && d.phase === "lobby") announce(d);   // the host opened a lobby → invite the group (once per room + game)
         // GM2 (0440): the server switches only for the host; it kept the running game → say why
         if (!join && d && d.game && d.game !== id) { var hp0 = hostP(d), cg = game(d.game) || {}; A.toast(F(TX.hostKept, hp0 ? hp0.name : "?", (cg.ic || "") + " " + (cg.name || "")), { id: "spel" }); }
       });
@@ -431,7 +465,7 @@
   function fail(err) {
     var m = String(err && err.message || err || "");
     var k = Object.keys(TX.err).filter(function (x) { return m.indexOf(x) >= 0; })[0];
-    if (/not_now/.test(m)) { poll(true); return; }
+    if (/not_now|not_seated/.test(m)) { poll(true); return; }
     A.toast(TX.err[k || "x"], { err: true, id: "spel" });
   }
 
@@ -450,7 +484,7 @@
     A.rpc("spel_state", { p_room: st.room, p_v: force ? 0 : st.v }).then(function (r) {
       if (!st) return; st.busy = false;
       if (r && r.error) {
-        if (/not_in_room|room_not_found/.test(r.error.message || "")) { toHub(); return; }
+        if (/not_in_room|room_not_found/.test(r.error.message || "")) { st.d = null; toHub(); return; }
         return;
       }
       var d = A.parseData ? A.parseData(r.data) : r.data;
@@ -465,7 +499,7 @@
       if (!st) return;
       if (r && r.error) { fail(r.error); return; }
       var d = A.parseData ? A.parseData(r.data) : r.data;
-      if (d && d.left) { toHub(); return; }
+      if (d && d.left) { st.d = null; toHub(); return; }
       if (d) setView(d, true);
     });
   }
@@ -479,9 +513,12 @@
     }
     st.reveal = changed && (d.phase === "result" || d.phase === "end");
     // GM1: the host left / went quiet and I am the next one → tell me (once per change)
-    var wasHost = st.d && st.d.id === d.id ? isHost(st.d) : null;
-    if (wasHost === false && isHost(d) && active(d) > 1) { buzz(30); A.toast(TX.youHost, { id: "spel-host", ms: 5000 }); }
-    st.key = key; st.room = d.id; st.view = "room"; st.v = d.v; st.d = d; inMark(d); st.recvAt = Date.now(); forceTimer(d);
+    var wasHost = st.d && st.d.id === d.id ? isHost(st.d) : null, oldK = st.d && st.d.id === d.id ? st.d.host_k : null;
+    if (d.v554 && oldK && d.host_k && oldK !== d.host_k) {   // gmspel GR-07: the host role passed (seat not kept) → everybody is told
+      if (isHost(d)) { buzz(30); A.toast(TX.youHost, { id: "spel-host", ms: 5000 }); } else A.toast(F(TX.newHost, hostName(d)), { id: "spel-host", ms: 4000 });
+    } else if (!d.v554 && wasHost === false && isHost(d) && active(d) > 1) { buzz(30); A.toast(TX.youHost, { id: "spel-host", ms: 5000 }); }
+    if (d.v554 && lead(d) && window.SPEL && window.SPEL._reqPop) window.SPEL._reqPop({ room: d.id, reqs: d.reqs || [], done: function (v) { if (v && st && st.room === v.id) setView(v, true); } });
+    st.key = key; st.room = d.id; st.view = "room"; st.v = d.v; st.d = d; inMark(d); st.recvAt = Date.now(); forceTimer(d); lockOn();
     var sc = root.querySelector(".sp-body"), top = sc ? sc.scrollTop : 0;
     render();
     if (!changed) { var nb = root.querySelector(".sp-body"); if (nb) nb.scrollTop = top; }
@@ -503,21 +540,28 @@
     root.className = "sp sp-room sp-g-" + d.game + " sp-p-" + d.phase;
     root.style.setProperty("--sp-c", gm.col);
     root.innerHTML = "";
-    if (keepAsk && midGame()) setTimeout(function () { if (root && !root.querySelector(".sp-leave")) root.appendChild(keepAsk); }, 0);
+    if (keepAsk) setTimeout(function () { if (root && !root.querySelector(".sp-leave")) root.appendChild(keepAsk); }, 0);
     var sub = d.phase === "lobby" ? (st.g && st.g.name || "") : d.phase === "end" ? "" :
       d.game === "kort" ? F(TX.round, d.round) + " · " + TX.goalK.toLowerCase() + " " + d.goal : F(TX.roundOf, d.round, d.goal);
-    var stopB = (d.phase !== "lobby" && d.phase !== "end") ? el("button", { type: "button", class: "sp-stop", "aria-label": TX.endT, text: TX.stopL, onclick: function () { confirmBox(TX.endT, TX.endP, TX.endGo, function () { act("end"); }); } }) : null;
+    var seat = d.me && d.me.seat || "play", run = d.phase !== "lobby" && d.phase !== "end";
+    var stopB = (run && lead(d)) ? el("button", { type: "button", class: "sp-stop", "aria-label": TX.endT, text: TX.stopL, onclick: function () { confirmBox(TX.endT, TX.endP, TX.endGo, function () { act("end"); }); } }) : null;
     root.appendChild(topBar(gm.ic + " " + gm.name, sub, toHub, stopB));
     var body = el("div", { class: "sp-body" });
     root.appendChild(body);
     var foot = el("div", { class: "sp-foot" });
-    if (d.phase === "lobby") lobby(body, foot, gm);
+    if (run && (seat === "req" || seat === "no")) reqView(body, foot, gm, seat);   // gmspel GR-02: a request sees no game
+    else if (run && seat === "watch" && (d.phase === "pick" || d.phase === "vote")) watchView(body, gm);
+    else if (d.phase === "lobby") lobby(body, foot, gm);
     else if (d.phase === "end") endView(body, foot, gm);
     else if (d.game === "kort") kort(body, foot);
     else if (d.game === "quiz") quiz(body, foot);
     else pollGame(body, foot);
+    if (run && seat === "watch") body.insertBefore(el("p", { class: "sp-watchnote", role: "status", text: TX.watchT }), body.firstChild);
+    if (run && !lead(d) && foot.querySelector(".sp-main.sp-lead")) { foot.innerHTML = ""; foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(TX.waitHost, hostName(d)) })); }
+    if (run && lead(d) && !isHost(d)) foot.insertBefore(el("p", { class: "sp-muted sp-awaynote", text: TX.hostAway }), foot.firstChild);
+    if (seat !== "req" && seat !== "no") body.appendChild(el("button", { type: "button", class: "sp-sec sp-leavebtn", text: TX.leaveBtn, onclick: leaveRoom }));
     if (foot.childNodes.length) root.appendChild(foot);
-    if (st.reveal) { root.classList.add("sp-rv"); st.reveal = false; if (d.phase === "end" || d.game === "kort") burst(d.game === "kort" || d.game === "quiz" ? "🏆🎉⭐🃏" : "🎉🎯🥳⭐"); }
+    if (st.reveal) { root.classList.add("sp-rv"); st.reveal = false; if ((d.phase === "end" || d.game === "kort") && !drinkPack() && !aborted(d)) burst(d.game === "kort" || d.game === "quiz" ? "🏆🎉⭐🃏" : "🎉🎯🥳⭐"); }
   }
   // emoji burst on a win / big result (motion only; nothing with prefers-reduced-motion)
   function burst(set) {
@@ -544,7 +588,48 @@
     var ps = d.players || [], c = ps.filter(function (p) { return p.k === d.creator_k && p.on; })[0];
     return c || ps.filter(function (p) { return p.on; })[0] || null;
   }
-  function isHost(d) { var h = hostP(d); return !h || !!(d.me && h.k === d.me.k); }
+  // gmspel: the server names the host (0554 host_k: the creator while his seat is kept); old server = the client rule above
+  function isHost(d) { if (d.v554) return !d.host_k || !!(d.me && d.host_k === d.me.k); var h = hostP(d); return !h || !!(d.me && h.k === d.me.k); }
+  function hostName(d) { var k = d.v554 ? d.host_k : (hostP(d) || {}).k, p = (d.players || []).filter(function (x) { return x.k === k; })[0]; return p ? p.name : "?"; }
+  // may I do the host's steps? the host, or a seated player when the host was quiet 45 s (0554 host_away, like party rooms)
+  function lead(d) { return isHost(d) || !!(d.v554 && d.host_away && d.me && d.me.seat === "play"); }
+  function drinkPack() { var p = PK(); return p === "skal" || p === "klunk"; }   // B10: no "mest skyldiga" ranking with a drink pack
+  function aborted(d) {   // gmspel GR-11: ended before the goal = no winner (0554 pub.aborted; old server: from the scores)
+    var pub = d.pub || {}; if (pub.aborted != null) return !!pub.aborted;
+    if (d.game === "kort") return Math.max.apply(null, (pub.board || d.players || []).map(function (p) { return p.score | 0; }).concat([0])) < (d.goal | 0);
+    return (d.round | 0) < (d.goal | 0);
+  }
+  // GM-invite contract: a lobby opened (or "Kör igen") → the group gets the in-app pop-up + push (js/gameinvite.js; none = nothing)
+  function announce(d, again) {
+    var gi = window.PN && window.PN.gameinvite, key = d && d.id + ":" + (d.game_no | 0) + ":" + d.game;
+    if (!gi || !gi.announce || !d || !st || !st.g || st.g.evg || !isHost(d) || (!again && st.annKey === key)) return;
+    st.annKey = key;
+    try { gi.announce({ sys: "spel", group: st.g.id, room: d.id, game: d.game }); } catch (e) {}
+  }
+  function leaveRoom() {
+    confirmBox(TX.leaveT, TX.leaveP, TX.leaveGo, function () { if (!st || !st.room) return; act("leave"); });
+  }
+  // gmspel GR-02: a join request (or a "not now") sees the room, never the game
+  function reqView(body, foot, gm, seat) {
+    var d = st.d;
+    body.appendChild(el("div", { class: "sp-hero sp-reqhero" }, [el("div", { class: "sp-big-ic", text: gm.ic }),
+      el("h2", { text: seat === "no" ? F(TX.noT, hostName(d)) : TX.reqT }),
+      el("p", { class: "sp-muted", text: F(TX.reqP, gm.name + " · " + F(TX.round, d.round), hostName(d)) })]));
+    body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + (d.players || []).length + ")" }));
+    body.appendChild(people(d));
+    if (seat === "no") foot.appendChild(el("button", { type: "button", class: "sp-main sp-askagain", text: TX.noAgain, onclick: function (e) { e.currentTarget.disabled = true; act("ask"); } }));
+    else foot.appendChild(el("p", { class: "sp-wait sp-reqwait", role: "status", text: F(TX.waitHost, hostName(d)) }));
+    foot.appendChild(el("button", { type: "button", class: "sp-sec sp-reqno", text: seat === "no" ? TX.close : TX.cancel, onclick: function () { act("leave"); } }));
+  }
+  // gmspel: a let-in player watches the running round (public state only: no hand, no answer buttons)
+  function watchView(body, gm) {
+    var d = st.d, q = d.pub || {};
+    if (d.game === "kort") body.appendChild(blackCard(d));
+    else if (d.game === "quiz") body.appendChild(el("div", { class: "sp-prompt sp-qq" }, [el("p", { text: (q.q && q.q.q) || "?" })]));
+    else if (d.game === "hellre") { var pr = prompt(d); body.appendChild(el("div", { class: "sp-prompt" }, [el("p", { text: pr[0] + " – " + TX.or + " – " + pr[1] })])); }
+    else body.appendChild(el("div", { class: "sp-prompt" }, [el("p", { text: prompt(d) })]));
+    body.appendChild(people(d, { done: true }));
+  }
   function pushCfg(d, want) {
     var c = d.pub && d.pub.cfg, key = d.id + ":" + want.pen + ":" + want.goal;
     if (c && c.pen === want.pen && +c.goal === +want.goal) return;
@@ -558,11 +643,11 @@
   function packName(id) { var l = window.OLNU_PEN ? window.OLNU_PEN.packs() : [], p = l.filter(function (x) { return x.id === id; })[0]; return p ? p.ic + " " + p.name : ""; }
   function lobby(body, foot, gm) {
     var d = st.d, min = d.game === "kort" || d.game === "vem" ? 3 : 2, n = active(d), isQ = d.game === "quiz";
-    var host = isHost(d), hp = hostP(d), cfg = d.pub && d.pub.cfg || null;
+    var host = isHost(d), hp = { name: hostName(d) }, cfg = d.pub && d.pub.cfg || null;
     if (!host) { lobbyGuest(body, foot, gm, d, min, n, hp, cfg); return; }
     body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: gm.ic }), el("h2", { text: gm.name }),
       el("p", { class: "sp-one" }, [el("b", { text: TX.howH + ": " }), gm.one || gm.sub])]));
-    body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: PEN(h, packChoice()) }); })));
+    body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" + " · " + L("du ä värd", "you host") }));
     body.appendChild(people(d));
     // goal: points (kort) or rounds (poll games)
@@ -588,18 +673,20 @@
     var pen = cfg && cfg.pen || null;
     body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: gm.ic }), el("h2", { text: gm.name }),
       el("p", { class: "sp-one" }, [el("b", { text: TX.howH + ": " }), gm.one || gm.sub])]));
-    body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: PEN(h, pen || "utm") }); })));
+    body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" }));
     body.appendChild(people(d));
     var set = cfg ? (d.game === "kort" ? TX.goalK + " " + cfg.goal + " " + TX.pts : TX.goalP + " " + cfg.goal) + (d.game !== "kort" && pen ? " · " + packName(pen) : "")
       : L("Värden väljer inställningar…", "The host picks the settings…");
     body.appendChild(el("p", { class: "sp-cfg", text: "⚙️ " + set }));
-    if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMore, min - n) }));
+    if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMoreG, min - n) }));
     if (st.g && !st.g.evg && A.rpc) body.appendChild(el("div", { class: "sp-invrow" }, [
       el("button", { type: "button", class: "sp-sec sp-inv", text: L("📤 Bjud in till spelet", "📤 Invite to the game"), onclick: function (e) { inviteGame(gm, e.currentTarget); } })]));
     foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(L("⏳ Väntar på värden ({0}) – hen startar spelet.", "⏳ Waiting for the host ({0})."), hp ? hp.name : "?") }));
   }
   // ⚖️ Straffpaket (lobby): one segmented row; Skålstraff shows its rule text once
+  // gmspel GR-13: the rules say "the penalty" (the pack is shown below); the result names the one real penalty
+  function howFill(h) { return String(h).replace(/\{k[12]\}/g, L("tar straffet", "takes the penalty")).replace(/\{K[12]\}/g, L("ta straffet", "take the penalty")).replace(/\{d3\}/g, L("delar ut straff", "hands out penalties")); }
   function packChoice() { return window.OLNU_PEN ? window.OLNU_PEN.pref() : "utm"; }
   function packPicker(body) {
     if (!window.OLNU_PEN) return;
@@ -735,7 +822,7 @@
       body.appendChild(el("div", { class: "sp-win" }, [el("h2", { text: F(TX.roundWin, w.k === me.k ? TX.you.toUpperCase() : w.name || "?") }), filled(pub.black, w.cards || [], "winner"),
         el("p", { class: "sp-muted", text: F(TX.hasPts, w.name || "?", w.score | 0, TX.pts) })]));
       body.appendChild(scoreboard(pub.board || d.players, false));
-      foot.appendChild(el("button", { type: "button", class: "sp-main", text: TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
+      foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead", text: TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
     }
   }
   function same(a, b) { return a && b && a.length === b.length && a.every(function (x, i) { return +x === +b[i]; }); }
@@ -754,15 +841,19 @@
   }
   function endView(body, foot, gm) {
     var d = st.d, pub = d.pub || {}, board = pub.board || d.players || [], drinks = d.game !== "kort" && d.game !== "quiz";
+    var ab = aborted(d), dp = drinks && drinkPack();   // GR-11 early end = no winner · B10 drink pack = no ranking
     var top = board.slice().sort(function (a, b) { return (b.score | 0) - (a.score | 0); })[0];
     var tops = top ? board.filter(function (p) { return (p.score | 0) === (top.score | 0); }).map(function (p) { return p.name; }) : [];
-    if (top && (top.score | 0) > 0) body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: drinks ? "📏" : "🏆" }),
+    if (ab || dp) body.appendChild(el("div", { class: "sp-hero sp-endhero" + (ab ? " sp-aborted" : "") }, [el("div", { class: "sp-big-ic sp-ic-end", "aria-hidden": "true" }),
+      el("h2", { text: ab ? TX.aborted : TX.over }), ab && !dp ? el("p", { class: "sp-muted", text: TX.abortedP }) : null]));
+    else if (top && (top.score | 0) > 0) body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: drinks ? "📏" : "🏆" }),
       el("h2", { text: drinks ? F(L("{0} är kvällens mest skyldiga!", "{0} is tonight's most guilty!"), tops.join(" & ")) : tops.length > 1 ? F(TX.tieWin, tops.join(" & ")) : F(TX.won, top.name) })]));
-    if (d.game === "kort" && pub.win) body.appendChild(filled(pub.black, pub.win.cards || [], "winner"));
-    body.appendChild(scoreboard(board, drinks));
-    if (!isHost(d)) { var hp2 = hostP(d); foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(L("⏳ Väntar på värden ({0}) – kör igen eller byt spel.", "⏳ Waiting for the host ({0})."), hp2 ? hp2.name : "?") })); return; }
+    if (d.game === "kort" && pub.win && !ab) body.appendChild(filled(pub.black, pub.win.cards || [], "winner"));
+    if (!dp) body.appendChild(scoreboard(board, drinks));
+    if (!isHost(d)) { foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(L("⏳ Väntar på värden ({0}) – kör igen eller byt spel.", "⏳ Waiting for the host ({0})."), hostName(d)) })); return; }
+    // standard flow §6: "Kör igen" = a new lobby with the same players (the host starts it), and the invite goes out again
     foot.appendChild(el("button", { type: "button", class: "sp-main", text: TX.again, onclick: function (e) {
-      e.currentTarget.disabled = true; startGame(d.game, lsGet(LS_GOAL, {})[d.game] || d.goal);
+      e.currentTarget.disabled = true; act("lobby").then(function () { if (st && st.d && st.d.phase === "lobby") announce(st.d, true); });
     } }));
     foot.appendChild(el("button", { type: "button", class: "sp-sec sp-switch", text: TX.switchG, onclick: function () { switchBox(d); } }));
   }
@@ -835,17 +926,18 @@
       body.appendChild(el("div", { class: "sp-prompt small" }, [el("p", { text: pr })]));
       var counts = res.counts || [], names = counts.filter(function (c) { return (res.top || []).indexOf(c.k) >= 0; }).map(function (c) { return c.name; });
       body.appendChild(el("h2", { class: "sp-drink", text: names.length ? F(TX.drinks, names.join(" & ")) : TX.nobody }));
-      if (names.length) body.appendChild(el("p", { class: "sp-penline", text: PEN(TX.penIs) }));
+      var unani = (res.n | 0) >= 3 && counts.length && counts[0].n >= Math.max(2, (res.n | 0) - 1) && (counts.length < 2 || counts[1].n <= 1);
+      if (names.length && !unani) body.appendChild(el("p", { class: "sp-penline", text: PEN(TX.penIs) }));
       var mx = Math.max.apply(null, counts.map(function (c) { return c.n; }).concat([1]));
       var bars = el("div", { class: "sp-board" });
-      if ((res.n | 0) >= 3 && counts.length && counts[0].n >= Math.max(2, (res.n | 0) - 1) && (counts.length < 2 || counts[1].n <= 1)) body.appendChild(el("p", { class: "sp-twist", text: PEN(F(TX.allVem, counts[0].name)) }));
+      if (unani) body.appendChild(el("p", { class: "sp-twist", text: PEN(F(TX.allVem, counts[0].name)) }));
       counts.forEach(function (c, ci) { bars.appendChild(el("div", { class: "sp-brow", style: "--i:" + ci }, [el("span", { class: "sp-bn", text: c.name }), el("span", { class: "sp-bar" }, [el("i", { style: "width:" + Math.round(100 * c.n / mx) + "%" })]), el("b", { text: String(c.n) })])); });
       body.appendChild(bars);
     } else if (d.game === "aldrig") {
       body.appendChild(el("div", { class: "sp-prompt small" }, [el("p", { text: pr })]));
       var yes = res.yes || [], no = res.no || [];
       body.appendChild(el("h2", { class: "sp-drink", text: yes.length ? F(TX.drinks, yes.map(function (p) { return p.name; }).join(", ")) : TX.cleanAll }));
-      if (yes.length) body.appendChild(el("p", { class: "sp-penline", text: PEN(TX.penIs) }));
+      if (yes.length && !(yes.length === 1 && no.length >= 2)) body.appendChild(el("p", { class: "sp-penline", text: PEN(TX.penIs) }));
       if (yes.length === 1 && no.length >= 2) body.appendChild(el("p", { class: "sp-twist", text: PEN(F(TX.alone, yes[0].name)) }));
       body.appendChild(el("div", { class: "sp-sides" }, [side(TX.haveL, yes, true), side(TX.neverL, no, false)]));
     } else {
@@ -853,12 +945,12 @@
       var dl = dr ? (res[dr] || []).map(function (p) { return p.name; }) : [];
       if (dr && !dl.length) dr = "same";   // everyone on one side: nobody is the smaller side
       body.appendChild(el("p", { class: "sp-kicker", text: L("Hellre…", "Would you rather…") }));
-      body.appendChild(el("h2", { class: "sp-drink", text: dr === "same" ? pick(TX.unan) : dr ? F(TX.drinks, dl.join(", ")) : TX.tie }));
+      body.appendChild(el("h2", { class: "sp-drink", text: dr === "same" ? TX.unan : dr ? F(TX.drinks, dl.join(", ")) : TX.tie }));
       if (dr && dr !== "same") body.appendChild(el("p", { class: "sp-penline", text: PEN(TX.minority) }));
       body.appendChild(el("div", { class: "sp-sides" }, [side(pr[0], res.a || [], dr === "a"), side(pr[1], res.b || [], dr === "b")]));
     }
-    body.appendChild(scoreboard(d.pub.board || d.players, true));
-    foot.appendChild(el("button", { type: "button", class: "sp-main", text: d.round >= d.goal ? TX.toEnd : TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
+    if (!drinkPack()) body.appendChild(scoreboard(d.pub.board || d.players, true));
+    foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead", text: d.round >= d.goal ? TX.toEnd : TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
   }
   function side(title, list, hot) {
     return el("div", { class: "sp-side" + (hot ? " hot" : "") }, [el("b", { text: title + (hot ? " 🎯" : "") }),
@@ -895,7 +987,7 @@
     if (iVoted) body.appendChild(el("h2", { class: "sp-drink", text: iWas ? TX.qYou : PEN(TX.qYouNo) }));
     body.appendChild(el("p", { class: "sp-twist", text: !right.length ? TX.qNone : !wrong.length ? TX.qAll : PEN(F(TX.qWrong, wrong.map(function (p) { return p.name; }).join(", "))) }));
     body.appendChild(scoreboard(d.pub.board || d.players, false));
-    foot.appendChild(el("button", { type: "button", class: "sp-main", text: d.round >= d.goal ? TX.toEnd : TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
+    foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead", text: d.round >= d.goal ? TX.toEnd : TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
   }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function cut(s, n) { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -936,23 +1028,26 @@
   function quizBuild(g) {
     function call(fn) { return A.rpc(fn, { p_group_id: g.id }).then(function (r) { return r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null; }, function () { return null; }); }
     return call("group_status_v3").then(function (m) { return m || call("group_status_v2"); }).then(function (m) {
-      return call("group_now").then(function (now) { return makeQs(Array.isArray(m) ? m : [], now || {}); });
+      return Promise.all([call("group_now"), call("spel_quiz_first")]).then(function (x) { return makeQs(Array.isArray(m) ? m : [], x[0] || {}, x[1]); });
     });
   }
-  function makeQs(m, now) {
+  // gmspel: every question checked against its source (17 Dec). total = olnu_lifetime = week_beers = ALL drinks (0023), not
+  // only beer; "first out tonight" = spel_quiz_first (each member's FIRST drink of the night, 0554), not group_now 'at'
+  // (= the LAST activity: the quiz said TuNe when oggelito came out first). No server answer = no such question.
+  function makeQs(m, now, fq) {
     m = m.filter(function (x) { return x && x.name; });
     var qs = [], add = function (q) { if (q) qs.push(q); };
     if (m.length >= 2) {
       var t;
       if ((t = topBy(m, "meriter"))) add(qOf("Vem i gänget har flest meriter?", t.name, others(m, t)));
-      if ((t = topBy(m, "total"))) add(qOf("Vem har druckit flest öl genom tiderna?", t.name, others(m, t)));
-      if ((t = topBy(m, "total", true))) add(qOf("Vem har druckit MINST genom tiderna? (Skärpning!)", t.name, others(m, t)));
+      if ((t = topBy(m, "total"))) add(qOf("Vem har loggat flest drycker genom tiderna?", t.name, others(m, t)));
+      if ((t = topBy(m, "total", true))) add(qOf("Vem har loggat minst drycker genom tiderna?", t.name, others(m, t)));
       if ((t = topBy(m, "rank"))) add(qOf("Vem har högst grad i gänget?", t.name, others(m, t)));
       if ((t = topBy(m, "rank", true))) add(qOf("Vem är gängets menigaste menig (lägst grad)?", t.name, others(m, t)));
       var tn = m.map(function (x) { return { name: x.name, n: (x.beers | 0) + (x.others | 0) }; });
       if ((t = topBy(tn, "n"))) add(qOf("Vem har druckit mest ikväll?", t.name, others(tn, t)));
       var sum = m.reduce(function (s, x) { return s + (x.total | 0); }, 0);
-      if (sum >= 3) add(qOf("Hur många öl har gänget druckit tillsammans, genom tiderna?", String(sum), nums(sum)));
+      if (sum >= 3) add(qOf("Hur många drycker har gänget loggat tillsammans, genom tiderna?", String(sum), nums(sum)));
       var live = m.filter(function (x) { return x.live; }).length;
       add(qOf("Hur många i gänget är ute just nu?", String(live), nums(live).concat([String(m.length)])));
       var ch = m.filter(function (x) { return x.is_chief; })[0];
@@ -968,15 +1063,18 @@
         add(qOf("Vilken hemstad har " + ht.name + "?", ht.home_town, shuffle(tw.concat(["Borlänge", "Mora", "Göteborg", "Kiruna", "Ystad", "Falun"]))));
       }
       var r = shuffle(m.filter(function (x) { return (x.total | 0) >= 2; }))[0];
-      if (r) add(qOf("Hur många öl har " + r.name + " druckit genom tiderna?", String(r.total | 0), nums(r.total | 0)));
+      if (r) add(qOf("Hur många drycker har " + r.name + " loggat genom tiderna?", String(r.total | 0), nums(r.total | 0)));
       var r2 = shuffle(m.filter(function (x) { return (x.meriter | 0) >= 2 && x !== r; }))[0];
       if (r2) add(qOf("Hur många meriter har " + r2.name + "?", String(r2.meriter | 0), nums(r2.meriter | 0)));
       var out = (now && now.out || []).filter(function (x) { return x && x.name && x.place; });
       if (out.length) {
         var w = shuffle(out.slice())[0], pl = out.map(function (x) { return x.place; }).filter(function (x) { return x !== w.place; });
         add(qOf("Var är " + w.name + " just nu?", w.place, shuffle(pl.concat(["Hemma i soffan", "I kön till kebaben", "På Systemet", "Vilse i skogen"]))));
-        var first = out.filter(function (x) { return x.at; }).slice().sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
-        if (first.length >= 2) add(qOf("Vem kom ut först ikväll?", first[0].name, others(m, m.filter(function (x) { return x.name === first[0].name; })[0])));
+      }
+      var first = (fq && fq.first || []).filter(function (x) { return x && x.name && isFinite(Date.parse(x.at)); }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+      if (first.length >= 2 && Date.parse(first[0].at) < Date.parse(first[1].at)) {
+        var f0 = m.filter(function (x) { return x.name === first[0].name; })[0];
+        add(qOf("Vem kom ut först ikväll?", first[0].name, f0 ? others(m, f0) : first.slice(1).map(function (x) { return x.name; })));
       }
     }
     shuffle(qs);
@@ -1063,6 +1161,6 @@
   window.SPEL_UI = {
     open: open, close: close, isOpen: function () { return !!(root && !root.hidden); },
     games: function () { return GAMES.map(function (g) { return { id: g.id, ic: g.ic, name: g.name, n: g.n, mode: g.mode }; }); },
-    _state: function () { return st; }
+    _state: function () { return st; }, _makeQs: function (m, now, fq) { return makeQs(m, now, fq); }
   };
 })();
