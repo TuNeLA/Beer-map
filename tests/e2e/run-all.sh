@@ -196,6 +196,8 @@ run dialekt    $B dialekt-pw.js    # dialect-core D2: DIALEKT lookup order, B→
 run games2     $B games2-pw.js     # games lane: GM1 host handover, GM2 host-only switch, GM3 close confirm, GM5 list, GM6 hidden games
 run gmparty    $B gmparty-pw.js    # gmparty (I-161/I-162): party rooms standard flow: one-tap lobby + invite, join request / host let in, host plays (GR-15), late joiner end, early end, quiet host, max players, 18+
 run gmparty-wk $B gmparty-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
+run gmspel     $B gmspel-pw.js     # lane gmspel (I-161/I-162): Spel rooms standard flow: request/host pop-up/watcher, host-only steps, seat kept on back, early end, quiz first drink, PN.spel.openRoom
+run gmspel-wk  $B gmspel-pw.js webkit   # the same UI parts in WebKit (iPhone UA)
 run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 px
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
 run gw         $B gw-pw.js         # competitor-research build (gw.js): Ute ikväll?, previews, honest crowd, Följ mig hem timer

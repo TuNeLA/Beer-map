@@ -43,7 +43,7 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-livebox { margin-bottom: 14px; }
 .sp-live { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: var(--r-lg); border: 0; cursor: pointer; text-align: left; font: inherit;
   background: var(--ds-green, #3ddc84); color: var(--ds-on-green, #00260f); }
-.sp-live-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ds-on-green); flex: 0 0 auto; animation: sp-pulse 1.4s var(--e-std) infinite; }
+.sp-live-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ds-on-green); flex: 0 0 auto; animation: sp-pulse calc(var(--m-7) + var(--m-8)) var(--e-std) infinite; }
 .sp-live-tx { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 .sp-live-tx b { font-size: var(--fs-16); } .sp-live-tx small { font-size: var(--fs-14); opacity: .85; }
 .sp-live-go { font: 400 var(--fs-16) var(--ds-stencil, Impact, sans-serif); white-space: nowrap; }
@@ -136,7 +136,7 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 @keyframes spIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes spGrow { from { transform: scaleX(0); } to { transform: none; } }
 .sp-burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
-.sp-burst i { position: absolute; top: -40px; font-style: normal; animation: spFall 1.7s var(--e-out) both; }
+.sp-burst i { position: absolute; top: -40px; font-style: normal; animation: spFall calc(var(--m-8) * 2) var(--e-out) both; }
 @keyframes spFall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(260deg); opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .sp-rv .sp-drink, .sp-rv .sp-win h2, .sp-rv .sp-hero h2, .sp-rv .sp-brow, .sp-rv .sp-bar i, .sp-rv .sp-twist { animation: none; } .sp-burst { display: none; } }
 
@@ -181,7 +181,7 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-packrow { flex-wrap: wrap; gap: 8px; } .sp-packsub { margin: 4px 0 0; font-size: var(--fs-14); }
 
 @media (min-width: 640px) { .sp-body, .sp-foot { padding-left: calc(50% - 300px); padding-right: calc(50% - 300px); } }
-@media (prefers-reduced-motion: reduce) { .sp-live-dot { animation: none; } .sp-card:active { transform: none; } .sp-white.on { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sp-live-dot { animation: none; } .sp-card:active { transform: none; } .sp-white.on { transform: none; } .sp-rv .sp-qopts.res .sp-qo.right { animation: none; } }
 /* gms01 START */
 /* gm01: labelled 🏁 Avsluta (44 px target), ‹ Förra in Kungaleken, the "Så spelar ni" line, two live banners, the leave box */
 .sp-stop { height: 44px; padding: 0 12px; white-space: nowrap; }
@@ -198,3 +198,23 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-cfg { margin: 12px 0 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--ds-card, #19233a); font-size: var(--fs-16); }
 .sp-wait { flex: 1 1 100%; margin: 0; padding: 14px 12px; text-align: center; border-radius: var(--r-lg); background: var(--ds-card, #19233a); font: 600 var(--fs-16)/1.35 var(--ds-sans, sans-serif); color: var(--ds-text, #eef0ec); }
 /* gms01 END */
+/* gmspel START (I-161/I-162 standard flow): join request pop-up, request / watcher screens, early end, leave */
+.sp-reqpop { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 68px); z-index: 2160; max-width: 520px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-lg); background: var(--ds-card); color: var(--ds-text);
+  border: 2px solid var(--ds-amber); box-shadow: 0 10px 30px rgba(0,0,0,.5); font-family: var(--ds-sans, system-ui, sans-serif); }
+.sp-rq-t { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.sp-rq-t b { font-size: var(--fs-18); } .sp-rq-t b::before { content: "🙋 "; }
+.sp-rq-t small { font-size: var(--fs-14); color: var(--ds-muted); }
+.sp-rq-b { display: flex; gap: 8px; } .sp-rq-b button { flex: 1 1 0; min-height: 48px; border-radius: var(--r-md); font: 700 var(--fs-16) var(--ds-sans, sans-serif); cursor: pointer; }
+.sp-rq-let { border: 0; background: var(--ds-amber); color: var(--ds-on-amber); }
+.sp-rq-not { border: 1px solid var(--ds-border-2, rgba(255,255,255,.16)); background: transparent; color: var(--ds-text); }
+@media (prefers-reduced-motion: no-preference) { .sp-reqpop { animation: spIn var(--m-5) var(--e-in) both; } }
+.sp-watchnote { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--ds-amber-soft, rgba(245,166,35,.14)); border: 1px solid var(--ds-amber); font: 600 var(--fs-16)/1.35 var(--ds-sans, sans-serif); }
+.sp-watchnote::before { content: "👀 "; }
+.sp-reqhero h2 { font-size: var(--fs-22); }
+.sp-reqwait::before { content: "⏳ "; }
+.sp-ic-end::before { content: "👋"; } .sp-aborted .sp-ic-end::before { content: "🏁"; }
+.sp-awaynote { margin: 0; text-align: center; }
+.sp-leavebtn { display: block; width: 100%; margin: 24px 0 8px; background: transparent; color: var(--ds-muted); }
+.sp-leavebtn::before { content: "🚪 "; }
+/* gmspel END */

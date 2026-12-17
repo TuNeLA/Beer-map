@@ -17,11 +17,17 @@
     sv: { tile: "Spel", tileSub: "{0} spel · Skämskort, Kungaleken…",
       live: "{0} pågår", liveSub: "{0} är med · Tryck för att hoppa in!", plus: "Spel", plusSub: "Alla spelen på ett ställe",
       lek: "🎉 Alla spel", load: "Laddar spelen…", fail: "Spelen kunde int' laddas. Kolla nätet.",
-      resume: "{0} · du är med i ett spel", back: "Tillbaka" },
+      resume: "{0} · du är med i ett spel", back: "Tillbaka",
+      lobby: "{0} · lobby", lobbySub: "{0} väntar på spelare ({1}/{2}) · Hoppa in!", run: "{0} · runda {1}", runSub: "Pågår · be om att hoppa in",
+      inSub: "Du är med · tryck för att komma tillbaka", reqWant: "{0} vill vara med", reqLet: "Släpp in", reqNot: "Inte nu",
+      reqGame: "Spelar från nästa runda.", reqFail: "Det gick inte. Öppna spelet och försök igen." },
     en: { tile: "Games", tileSub: "{0} games · Shame Cards, King's game…",
       live: "{0} is on", liveSub: "{0} in · Tap to jump in!", plus: "Games", plusSub: "Every game in one place",
       lek: "🎉 All games", load: "Loading the games…", fail: "Could not load the games. Check the network.",
-      resume: "{0} · you are in a game", back: "Back" }
+      resume: "{0} · you are in a game", back: "Back",
+      lobby: "{0} · lobby", lobbySub: "{0} waits for players ({1}/{2}) · Jump in!", run: "{0} · round {1}", runSub: "On · ask to join",
+      inSub: "You are in · tap to go back", reqWant: "{0} wants to join", reqLet: "Let in", reqNot: "Not now",
+      reqGame: "Plays from the next round.", reqFail: "That did not work. Open the game and try again." }
   };
   function T(k) {
     var v = (I && I.lang === "en" && S.en[k] != null) ? S.en[k] : S.sv[k];
@@ -153,6 +159,11 @@
 
   /* ---------- group page: the big card on home ---------- */
   function liveLine(room, party) {
+    if (room && room.v554) {   // gmspel GR-10: lobby (waits for players) and running (ask to join) look different
+      var nm = NAMES[room.game] || "", lob = room.phase === "lobby" || room.phase === "end";
+      return { t: lob ? T("lobby", nm) : T("run", nm, room.round | 0),
+        s: room.is_in && room.seat !== "no" ? T("inSub") : lob ? T("lobbySub", room.host_name || "?", room.n | 0, room.min | 0) : T("runSub") };
+    }
     if (room) return { t: T("live", NAMES[room.game] || "🎉"), s: T("liveSub", (room.names || []).slice(0, 3).join(", ") + ((room.n | 0) > 3 ? " +" + ((room.n | 0) - 3) : "")) };
     if (party) return { t: T("live", "🎲 Partyspel " + (party.code || "")), s: T("liveSub", (party.n | 0) + " st") };
     return null;
@@ -245,7 +256,7 @@
     resumed = true;
     // gm03: this tab was in a room right before a reload → straight back in (spel_state says if the room is gone)
     var mk = null; try { mk = JSON.parse(sessionStorage.getItem("olnu.spel.in") || "null"); } catch (e) {}
-    if (mk && mk.room && Date.now() - (+mk.t || 0) < 3 * 3600e3) {
+    if (mk && mk.room && !mk.min && Date.now() - (+mk.t || 0) < 3 * 3600e3) {   // gmspel: a closed room screen (min) = no auto open
       setTimeout(function () { if (!(window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen())) go(mk.g && mk.g.id ? mk.g : { id: null, name: "" }, { room: mk.room, game: mk.game }); }, 1200);
       return;
     }
@@ -258,6 +269,56 @@
           action: { label: T("back"), fn: function () { go({ id: room.group_id, name: "" }, { room: room.id }); } } });
       });
     }, 4500);
+  }
+
+  /* ---------- gmspel: join request pop-up for the host ("Lisa vill vara med · Släpp in / Inte nu") ---------- */
+  // One pop-up per request (PN.popq prio 'mine': it may show over the room screen; POPUP-RULES 1–2). spel-ui.js calls it
+  // with the room view's reqs; hostWatch() with spel_group's reqs while the room screen is closed (seat kept).
+  var popSeen = {};
+  function reqPop(o) {
+    if (!A || !o || !o.room) return;
+    var reqs = o.reqs || (o.req ? [o.req] : []), cur = document.querySelector(".sp-reqpop");
+    if (cur && cur.getAttribute("data-room") === o.room && !reqs.some(function (q) { return q.k === cur.getAttribute("data-k"); })) cur.remove();   // answered or gone
+    var q = reqs[0]; if (!q || !q.k) return;
+    var key = o.room + ":" + q.k + ":" + (q.at || ""); if (popSeen[key]) return; popSeen[key] = 1;
+    ensureCss();
+    function show() {
+      var old = document.querySelector(".sp-reqpop"); if (old) old.remove();
+      var box = el("div", { class: "sp-reqpop", role: "alertdialog", "aria-label": T("reqWant", q.name), "data-room": o.room, "data-k": q.k });
+      function answer(act) {
+        box.remove();
+        A.rpc("spel_act", { p_room: o.room, p_act: act, p_val: q.k, p_data: null }).then(function (r) {
+          if (r && r.error && !/not_now/.test(r.error.message || "")) { try { A.toast(T("reqFail"), { id: "spel-req" }); } catch (e) {} }
+          if (o.done) o.done(data(r));
+        });
+      }
+      box.appendChild(el("p", { class: "sp-rq-t" }, [el("b", { text: T("reqWant", q.name) }), el("small", { text: T("reqGame") })]));
+      box.appendChild(el("div", { class: "sp-rq-b" }, [
+        el("button", { type: "button", class: "sp-rq-let", text: T("reqLet"), onclick: function () { answer("let"); } }),
+        el("button", { type: "button", class: "sp-rq-not", text: T("reqNot"), onclick: function () { answer("deny"); } })]));
+      document.body.appendChild(box);
+      try { box.querySelector(".sp-rq-let").focus({ preventScroll: true }); } catch (e) {}
+      return box;
+    }
+    var P = window.PN && window.PN.popq;
+    if (P && P.offer) P.offer({ key: "spel-req", prio: "mine", wait: 120000, ms: 60000, what: "spel join request", show: show }); else show();
+  }
+  // The room screen is closed but the seat is kept (spel-ui.js inMark min): a host still gets join requests (every 20 s, app open)
+  var hwT = null;
+  function hostWatch() {
+    if (hwT) return;
+    hwT = setInterval(function () {
+      if (!A || !A.rpc || A.LIVE === false || off || document.visibilityState !== "visible") return;
+      if (window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen()) return;
+      var mk = null; try { mk = JSON.parse(sessionStorage.getItem("olnu.spel.in") || "null"); } catch (e) {}
+      if (!mk || !mk.min || !mk.room || !mk.g || !mk.g.id || Date.now() - (+mk.t || 0) > 3 * 3600e3) return;
+      A.rpc("spel_group", { p_group_id: mk.g.id }).then(function (r) {
+        if (!r || r.error) return;
+        var room = data(r) && data(r).room;
+        if (!room || room.id !== mk.room || !room.is_in) { try { sessionStorage.removeItem("olnu.spel.in"); } catch (e) {} return; }
+        reqPop({ room: room.id, reqs: room.reqs || [] });
+      });
+    }, 20000);
   }
 
   // The old game tiles on the group page are reachable from the hub now: hide them (strong selectors beat the
@@ -287,11 +348,17 @@
     games: function () { return window.SPEL_UI ? window.SPEL_UI.games() : null; },
     lekButton: lekButton,
     chatOpen: function (g, ctx) { try { chatOpen(g, ctx); } catch (e) {} },
-    init: function (api) { A = api; },
+    init: function (api) { A = api; hostWatch(); },
+    _reqPop: function (o) { try { reqPop(o); } catch (e) {} },
     _idle: function (ms) { if (ms > 0) IDLE_MS = ms; return IDLE_MS; },
     onAuthed: function () { onAuthed(); },
     groupItem: function (g, wrap) { try { groupItem(g, wrap); } catch (e) { try { console.warn("olnu spel", e); } catch (x) {} } },
     // fixD P-09: ONE way in = the Spel card on the group page (gpage.js shows .sp-gi on home). No second Spel row in Ikväll (+).
     groupActions: function () { return null; }
   };
+  // GM-invite contract: the invite pop-up opens the live room of the group (a lobby = a seat, a running game = a join request)
+  if (window.PN) { window.PN.spel = window.PN.spel || {}; window.PN.spel.openRoom = function (group, room) {
+    var g = typeof group === "string" ? { id: group, name: "" } : group; if (!g || !g.id) return;
+    go(g, { open: room || true });
+  }; }
 })();

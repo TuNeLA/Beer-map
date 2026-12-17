@@ -113,5 +113,6 @@ release 0550   # growth1: funnel_src(tag) = ?src=<tag> opens per day in pn_funne
 release 0551   # fixJ (I-157): drink_log.beer_lib + my_night_log items get 'type' (beer_types) and 'beer'; set_beer_lib marks the newest drink; olnu_dl_beers_tg carries my beer now; additive
 release 0552   # bmdata (I-160): beer_catalog (empty; the coordinator loads it with scripts/beer-catalog-load.mjs) + beer_search(q, country, lim) (pg_trgm + unaccent, EAN first); anon on purpose, IP-key rate limit, no user data; additive
 release 0556   # gminvite (I-161): game_invites + game_invite / game_invite_push / game_invites_for_me + olnu_group_live_room (one live room per group) + push kind 'spel'; MUST run BEFORE 0554 / 0555 (they call olnu_group_live_room); additive
+release 0554   # gmspel (I-161/I-162): Spel rooms standard flow: seats (req/watch/no), host-only start/next/end/lobby/let/deny, seat hold 90 s round / 5 min lobby, aborted end, max per game, spel_quiz_first; splices like 0440; optional 0556 olnu_group_live_room; additive
 release 0555   # gmparty (I-161/I-162): party rooms standard flow: join request + host let/deny, host grace 90 s / 5 min, 18+ trigger on party seats, max players, abort = no winner, one live game per group (uses 0556 olnu_group_live_room when present); additive
 release 0436
