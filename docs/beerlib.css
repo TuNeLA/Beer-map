@@ -15,7 +15,7 @@
 .bl-msg{color:var(--ds-text-2);font-size:var(--fs-14);line-height:20px;margin:var(--sp-3) 0}
 .bl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* chips */
-.bl-chips{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
+.bl-chips{display:flex;gap:var(--sp-2);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
 .bl-chips::-webkit-scrollbar{display:none}
 .bl-chip{flex:none;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-4);border-radius:var(--r-pill);background:var(--ds-card);border:1px solid var(--ds-border-2);color:var(--ds-text-2);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
 .bl-chip[aria-pressed="true"]{background:var(--ds-raised);border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
@@ -40,7 +40,7 @@
 .bl-fh{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-4) 0 var(--sp-2);font:700 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
 .bl-fh::before{content:"";flex:none;width:4px;height:18px;border-radius:var(--r-pill);background:var(--fc,var(--ds-amber-t))}
 .bl-fh em{font-style:normal;font-weight:400;color:var(--ds-muted);font-size:var(--fs-14);font-variant-numeric:tabular-nums}
-.bl-car{display:flex;gap:var(--sp-2);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--sp-4);scrollbar-width:none;
+.bl-car{display:flex;gap:var(--sp-2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:var(--sp-4);scrollbar-width:none;
   margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-6) var(--sp-1) var(--sp-4);
   -webkit-mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent);mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent)}
 .bl-car::-webkit-scrollbar{display:none}
@@ -200,7 +200,7 @@
 /* bar card: på kran */
 .bl-tap{margin:var(--sp-4) 0}
 .bl-tap[hidden]{display:none}
-.bl-tap-row{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
+.bl-tap-row{display:flex;gap:var(--sp-2);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-4)}
 .bl-tap-row::-webkit-scrollbar{display:none}
 .bl-tc{flex:none;width:104px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--sp-2) var(--sp-2) var(--sp-3);border-radius:var(--r-lg);border:1px solid var(--ds-border);
   background:radial-gradient(80% 60% at 50% 25%,var(--bl-glow) 0,transparent 75%),var(--ds-card);text-align:center;color:inherit;font:inherit;cursor:pointer}
@@ -266,9 +266,15 @@
 .bl-pcf-t:focus-visible,.bl-about:focus-visible,.bl-alink:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 /* inside the Sök panel */
 .bs-tabs{margin:var(--sp-2) var(--sp-3) 0}
-.bl-in-bs{padding:0 var(--sp-3) var(--sp-4);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bl-in-bs{padding:0 var(--sp-3) var(--sp-4);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .bl-in-bs[hidden]{display:none}
 .bl-in-bs .bl-chips{margin:0 calc(-1 * var(--sp-3));padding:0 var(--sp-3)}
+/* fixK I-159 (owner iPhone 17 Dec): the beer menu moved sideways. The family rails had the 16 px bleed (-sp-4) in this 12 px
+   panel: they stuck out 4 px, so the panel could scroll 4 px left/right, and a swipe at the end of a rail moved the whole list.
+   Now: the rail bleeds 12 px like the chips, the panel only scrolls up/down (overflow-x hidden), and every sideways row keeps its
+   swipe (overscroll-behavior-x: contain above). No touch-action pan-x on the rails: a mostly-vertical swipe on a rail must still
+   scroll the list. Test: tests/e2e/fixk-pw.js. */
+.bl-in-bs .bl-car{margin:0 calc(-1 * var(--sp-3));padding-left:var(--sp-3);scroll-padding-left:var(--sp-3)}
 @media (prefers-reduced-motion:reduce){.bl *,.bl-in-bs *{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
 /* sweepF (review13 T-22): a tapped row / style card shows it at once while its page opens (js/beerlib.js busyTap) */
 .bl-row.bl-tapped,.bl-tile.bl-tapped{background:var(--ds-raised)}
