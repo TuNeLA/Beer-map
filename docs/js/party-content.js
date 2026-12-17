@@ -309,18 +309,20 @@ window.PARTY_CONTENT = window.PARTY_CONTENT || {
     "Lugn morgon|Stressig morgon", "Fin tradition|Konstig tradition", "Dålig film|Mästerverk", "Lätt att lära sig|Tar ett helt liv", "Tyst kompis|Pratig kompis", "Bra semester|Katastrofsemester", "Okej i bastun|Absolut inte i bastun", "Bra på en fest|Dåligt på en fest", "Gammal gubbe|Ung och hipp", "Lätt att förlåta|Omöjligt att förlåta", "Vardagsmat|Festmat", "Kul hobby|Tråkig hobby"
   ],
 
-  /* Lines. Pick randomly, many variants. {n} = a name. */
+  /* Lines. Pick randomly, many variants. {n} = a name.
+     gmparty (GR-16, 17 Dec): no line may push drinking (hard rule). The lists that had such a line use a new DIALEKT key
+     ("…2"), so an old regional pack row (sv-dalarna has the old lines) cannot bring the line back. */
   lines: {
-    out: DIALEKT.list("party.lines.out", [
+    out: DIALEKT.list("party.lines.out2", [
       "Du är utslagen. Sätt dig i skamvrån och drick vatten.",
       "Stupad i strid. Fältprästen kommer snart.",
       "Du åkte ut! Men du kan fortfarande döma de andra med blicken.",
-      "Ute ur leken. Använd tiden till att hämta en runda.",
+      "Ute ur leken. Använd tiden till att peppa de andra.",
       "Du är ute. Det är inte slutet, det är bara början på din karriär som kommentator.",
       "Fallen soldat. Vi glömmer dig aldrig. Eller i alla fall inte förrän nästa runda.",
       "Hemskickad från fronten. Titta på värdens skärm och njut av kaoset.",
       "Du är ute! Sitt still, le och låtsas att du visste hela tiden.",
-      "Utslagen. Generalen skakar på huvudet men bjuder på en öl.",
+      "Utslagen. Generalen skakar på huvudet men klappar dig på axeln.",
       "Du blev utröstad. Det säger mer om dom än om dig.",
       "Ute. Din insats noteras i krigsdagboken.",
       "Permission beviljad! Du är ledig tills nästa spel.",
@@ -328,36 +330,36 @@ window.PARTY_CONTENT = window.PARTY_CONTENT || {
       "Ute ur matchen. Ta chansen och beställ pommes.",
       "Du stupade. Men legender dör aldrig, dom åker bara ut tidigt."
     ], {n: 15}),
-    jury: DIALEKT.list("party.lines.jury", [
+    jury: DIALEKT.list("party.lines.jury2", [
       "⚖️ Du sitter i JURYN. Kom ihåg vem som röstade ut dig…",
       "⚖️ Juryn ser allt. Juryn glömmer inget.",
-      "⚖️ Du är jurymedlem. Hämnden serveras kall, som ölen.",
+      "⚖️ Du är jurymedlem. Hämnden serveras kall.",
       "⚖️ Luta dig tillbaka. Snart får du bestämma vem som vinner.",
       "⚖️ Juryn samlas. Ta anteckningar. Mentala.",
       "⚖️ Du åkte ut, men makten är din i finalen.",
       "⚖️ Juryn är ett hårt jobb. Någon måste sitta still och döma.",
       "⚖️ Vem har spelat snyggast? Vem har ljugit mest? Du avgör.",
-      "⚖️ Juryn har ingen nåd. Bara öl.",
+      "⚖️ Juryn har ingen nåd. Bara rättvisa.",
       "⚖️ Lyssna på finalisterna. Eller inte. Det är din röst.",
       "⚖️ Juryn får muta sig med snacks. Bara säger…",
       "⚖️ Du är med i Juryn. Lägg upp en allvarlig min.",
       "⚖️ Från utslagen till domare. Karriären går framåt."
     ], {n: 13}),
-    wait: DIALEKT.list("party.lines.wait", [
+    wait: DIALEKT.list("party.lines.wait2", [
       "Du kom mitt i ett spel. Du är med från nästa!",
       "Ny rekryt anmäld! Vänta tills den här striden är över.",
       "Du står i reserven. Nästa spel är ditt.",
-      "Ladda ölen, värm upp rösten. Du är med i nästa spel.",
+      "Värm upp rösten. Du är med i nästa spel.",
       "Väntar på nästa spel. Titta på skärmen och lär dig fiendens taktik.",
       "Du är inskriven! Värden startar ett nytt spel snart.",
       "Reserven väntar på order. Nästa spel, soldat!",
-      "Du är på bänken. Men bänken är nära baren.",
+      "Du är på bänken. Bästa platsen för att lära dig reglerna.",
       "Snart din tur. Stretcha tummarna.",
-      "Spelet pågår. Du hoppar in nästa runda."
+      "Spelet pågår. Du hoppar in i nästa spel."
     ], {n: 10}),
-    lobby: DIALEKT.list("party.lines.lobby", [
+    lobby: DIALEKT.list("party.lines.lobby2", [
       "Väntar på att {n} startar spelet…",
-      "{n} väljer spel. Håll i ölen.",
+      "{n} väljer spel. Håll i hatten.",
       "Generalen {n} planerar anfallet…",
       "Snart kör vi! {n} trycker på start när alla är här.",
       "Väntar på order från {n}.",
@@ -390,16 +392,16 @@ window.PARTY_CONTENT = window.PARTY_CONTENT || {
       "Du vet ordet. Impostern gör inte det. Hitta hen!",
       "Truppen vet. Impostern gissar. Var smart."
     ], {n: 5}),
-    voteNow: DIALEKT.list("party.lines.voteNow", [
-      "Rösta! Vem är impostern?", "Peka ut förrädaren!", "Dags att rösta. Lita på magen (och ölen).",
+    voteNow: DIALEKT.list("party.lines.voteNow2", [
+      "Rösta! Vem är impostern?", "Peka ut förrädaren!", "Dags att rösta. Lita på magen.",
       "Vem ljög? Rösta nu!", "Rådslag! Tryck på den misstänkte."
     ], {n: 5}),
     lookUp: DIALEKT.list("party.lines.lookUp", [
       "👀 Kolla på värdens skärm!", "👀 Upp med blicken, det händer grejer på storskärmen!", "👀 Titta på värdens telefon!",
       "👀 Storskärmen, nu!", "👀 Värdens skärm har svaret…"
     ], {n: 5}),
-    win: DIALEKT.list("party.lines.win", [
-      "Seger! Generalen är stolt.", "Ni vann! Fira med vatten. Och en öl.", "VINST! Det här ska stå i krigsdagboken.",
+    win: DIALEKT.list("party.lines.win2", [
+      "Seger! Generalen är stolt.", "Ni vann! Fira med en high five.", "VINST! Det här ska stå i krigsdagboken.",
       "Ni krossade det! Medaljer åt alla.", "Seger på alla fronter!", "Vinnare! Ingen kan ta det ifrån dig i kväll.",
       "Det där var snyggt. Fanjunkaren nickar.", "Seger! Generalen är stolt.", "Ni vann. Säg det inte för högt, säg det HÖGT.",
       "Triumf! Ringen är sluten."

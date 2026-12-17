@@ -111,4 +111,5 @@ release 0548   # sweepH (G21, review13 T-41): drivers_lask_for(group) = each dri
 release 0549   # sweepH (G20): group_status_v2.live = olnu_friend_out (ONE out rule with Vänner); same signature + grants; NOT small: coordinator OK first
 release 0550   # growth1: funnel_src(tag) = ?src=<tag> opens per day in pn_funnel_daily (steps src + s_<tag>); anon on purpose (first open has no account), IP-key rate limit; additive
 release 0551   # fixJ (I-157): drink_log.beer_lib + my_night_log items get 'type' (beer_types) and 'beer'; set_beer_lib marks the newest drink; olnu_dl_beers_tg carries my beer now; additive
+release 0555   # gmparty (I-161/I-162): party rooms standard flow: join request + host let/deny, host grace 90 s / 5 min, 18+ trigger on party seats, max players, abort = no winner, one live game per group (uses 0556 olnu_group_live_room when present); additive
 release 0436

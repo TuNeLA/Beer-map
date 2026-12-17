@@ -250,19 +250,20 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
     for (const w of [360, 390, 430]) {
       const S = St({ partyRoom: { id: P1, code: "WXYZ", game: "imposter", phase: "lobby", n: 3, host_name: "Lisa", is_in: false, is_host: false } });
       const { ctx, page } = await open(browser, w, S);
-      await page.evaluate((g) => window.PARTY.open({ group: g }), G); await page.waitForSelector(".pt-hero", { timeout: 20000 }).catch(() => {}); await wait(page, 1200);
-      const bs = await texts(page, "#pt button");
-      ok(`[${w}] GM1 party: the group has a room → GÅ MED I WXYZ, no 'Skapa rum' (no second room)`, bs.some((t) => /GÅ MED I WXYZ/.test(t)) && !bs.some((t) => /Skapa rum/.test(t)), bs);
+      await page.evaluate((g) => window.PARTY.open({ group: g }), G); await page.waitForSelector(".pt-hello", { timeout: 20000 }).catch(() => {}); await wait(page, 1200);
+      // gmparty (GR-23, 17 Dec): the group's room is in the lobby → one tap joins it (party_join WXYZ); never a second room
+      const js = S.calls.filter((c) => c[0] === "party_join"), cs = S.calls.filter((c) => c[0] === "party_create");
+      ok(`[${w}] GM1 party: the group has a room → joins WXYZ at once, no party_create (no second room)`, js.length === 1 && js[0][1].p_code === "WXYZ" && cs.length === 0, S.calls.map((c) => c[0]));
       await shot(page, "party-oneroom-" + w);
       await ctx.close();
     }
     {
       const S = St({ roomExists: true });
       const { ctx, page } = await open(browser, 390, S);
-      await page.evaluate((g) => window.PARTY.open({ group: g }), G); await page.waitForSelector(".pt-hero", { timeout: 20000 }).catch(() => {}); await wait(page, 1200);
-      await tapText(page, "#pt button", "Skapa rum"); await wait(page, 3000);
-      const ts = await toasts(page), bs = await texts(page, "#pt button");
-      ok("GM1 party: room_exists (0440) → 'Gänget har redan ett rum' + join with its code", ts.some((t) => /redan ett rum/.test(t)) && bs.some((t) => /GÅ MED I QRST/.test(t)), { ts, bs });
+      // gmparty (GR-23, 17 Dec): the hub tap creates at once; room_exists (0440) → ask the server again → join that room's code
+      await page.evaluate((g) => window.PARTY.open({ group: g }), G); await wait(page, 4000);
+      const js = S.calls.filter((c) => c[0] === "party_join");
+      ok("GM1 party: room_exists (0440) → joins the group's room (QRST), no second room", S.calls.some((c) => c[0] === "party_create") && js.length === 1 && js[0][1].p_code === "QRST", S.calls.map((c) => c[0]));
       await ctx.close();
     }
 

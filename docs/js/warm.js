@@ -27,7 +27,7 @@
   // Stable (read-only) SQL functions used by the social screens. Checked in the migrations: provolatile 's'.
   var READ = {
     my_groups: 1, my_event_chats: 1, my_dms: 1, my_friends: 1, friend_suggest: 1, friend_list: 1, my_inbox: 1,
-    my_group_flags: 1, chief_state: 1, party_group: 1, squad_group: 1, skal_state: 1, group_now: 1, group_msgs: 1,
+    my_group_flags: 1, chief_state: 1, squad_group: 1, skal_state: 1, group_now: 1, group_msgs: 1,   // gmparty GR-14: party_group is never a cached read (a tap must see a new room)
     rnd_group: 1, drivers_for: 1, ikvall_status: 1, my_wrapped: 1, my_board_optin: 1, rnd_me: 1, avatars_for: 1,
     my_avatar: 1, group_status: 1, group_status_v2: 1, group_status_v3: 1, my_stats: 1, my_medals: 1, my_meriter: 1,
     group_league: 1, bar_regulars: 1, bar_extra: 1, bar_norm: 1, member_medals: 1, my_home_town: 1
