@@ -8,7 +8,8 @@
 -- handover); the CI rehearsal database (rh_lf) has the same md5 for all 9 functions. The review (ops plan/games/review.md §1)
 -- found that copy = live. SAFETY: the first block below compares md5(prosrc) of the 9 live bodies with that source. A
 -- different body (someone changed it after 0440) STOPS the file with an error, so it never reverts other work silently.
--- A body that already has the marker 'gm0554' passes (safe to run twice). Coordinator: on a stop, send me the live
+-- A body that already has the marker 'gm0554' passes (safe to run twice). spel_act has 2 accepted sources: live (with 0342
+-- act_cfg, per the review) and the CI rehearsal (0342 is not in order.txt); the new text keeps the 0342 'cfg' branch. Coordinator: on a stop, send me the live
 -- pg_get_functiondef of the named function.
 -- What it changes:
 --   spel_players.seat text       NEW column: 'play' (default = every old row) · 'req' (asked to join a running game, waits
@@ -102,18 +103,18 @@ do $chk$
 declare x record;
 begin
   for x in select * from (values
-    ('public.olnu_spel_active(uuid)', '488a1a3e9548a80786b80fb710d822f1'),
-    ('public.olnu_spel_board(uuid)', '7ae2372a6d6ada1d96cfda02b692e6dd'),
-    ('public.olnu_spel_deal(uuid)', '5aa51e20ab4bc619cafe4368c8b119dd'),
-    ('public.olnu_spel_round(uuid)', '7198effc557f54630d20458002c04d98'),
-    ('public.olnu_spel_view(uuid,uuid)', 'b7a57e8a13cbe4f42e93fc5b48884d84'),
-    ('public.spel_group(uuid)', '10b5ca19d3421fb3703e42f2744d98f4'),
-    ('public.spel_state(uuid,integer)', '71e76e6440c349479efd29aa27c56466'),
-    ('public.spel_open(uuid,text)', '09cb0e3846f622503f4166612f9675fe'),
-    ('public.spel_act(uuid,text,text,jsonb)', '8b7f084624a6226938c6ff19ef12b244')
+    ('public.olnu_spel_active(uuid)', array['488a1a3e9548a80786b80fb710d822f1']),
+    ('public.olnu_spel_board(uuid)', array['7ae2372a6d6ada1d96cfda02b692e6dd']),
+    ('public.olnu_spel_deal(uuid)', array['5aa51e20ab4bc619cafe4368c8b119dd']),
+    ('public.olnu_spel_round(uuid)', array['7198effc557f54630d20458002c04d98']),
+    ('public.olnu_spel_view(uuid,uuid)', array['b7a57e8a13cbe4f42e93fc5b48884d84']),
+    ('public.spel_group(uuid)', array['10b5ca19d3421fb3703e42f2744d98f4']),
+    ('public.spel_state(uuid,integer)', array['71e76e6440c349479efd29aa27c56466']),
+    ('public.spel_open(uuid,text)', array['09cb0e3846f622503f4166612f9675fe']),
+    ('public.spel_act(uuid,text,text,jsonb)', array['8b7f084624a6226938c6ff19ef12b244', '8fe8121cca00f4f6832fdea62d66dbcb'])
   ) v(fn, want) loop
     if position('gm0554' in (select prosrc from pg_proc where oid = x.fn::regprocedure)) = 0
-       and (select md5(prosrc) from pg_proc where oid = x.fn::regprocedure) <> x.want then
+       and (select md5(prosrc) from pg_proc where oid = x.fn::regprocedure) <> all (x.want) then
       raise exception '0554: % is not the expected source (md5 of its body differs). Stop: ask lane gmspel to rebuild it from the live text.', x.fn;
     end if;
   end loop;
