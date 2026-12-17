@@ -201,24 +201,34 @@
   }
   // fixJ I-158: an open bar card follows a check-in that did not come from its own button (the "Var dricker du?" pick, the
   // "Är du på X?" answer in js/autoci.js: event "pn-checkin"): the same checked-in state as a tap (status + Checka ut).
-  // The card's "Checka in" button stays in the card, hidden (it keeps its tap handler), so a server "no" brings it back.
+  // The card's "Checka in" button is taken out but kept (it keeps its tap handler; the card CSS shows it even when hidden),
+  // so a server "no" puts it back where it stood.
+  var ciKept = [];   // [{ b: the "Checka in" button, at: the first node put in its place }]
   function ciRedraw() {
     var me = myCheckin();
     [].forEach.call(document.querySelectorAll(".ci-btn[data-ci]"), function (b) {
-      var id = b.getAttribute("data-ci"), bar = ciBarById[id], par = b.parentNode, here = !!(me && me.id === id);
-      if (!bar || !par) return;
-      var fx = par.querySelectorAll("[data-cifx]"), eta = par.querySelector(".pp-sec-eta");
-      if (here && !fx.length) {
-        var tmp = document.createElement("div"); tmp.innerHTML = checkinBtnHTML(bar);
-        if (!tmp.querySelector(".ci-out")) return;
-        while (tmp.firstChild) { var n = tmp.firstChild; if (n.setAttribute) n.setAttribute("data-cifx", "1"); par.insertBefore(n, b); }
-        b.hidden = true; b.style.display = "none"; par.classList.add("pn-bs-in"); if (eta) eta.classList.add("pn-bs-hide");
-      } else if (!here && fx.length) {
-        [].forEach.call(fx, function (n) { n.remove(); });
-        b.hidden = false; b.style.display = ""; b.disabled = false; par.classList.remove("pn-bs-in"); if (eta) eta.classList.remove("pn-bs-hide");
-      } else if (here) {
-        [].forEach.call(par.querySelectorAll(".ci-out[data-cifx]"), function (o) { o.disabled = ciPend === id; if (!o.disabled) o.removeAttribute("data-cipend"); });
+      var id = b.getAttribute("data-ci"), bar = ciBarById[id], par = b.parentNode;
+      if (!bar || !par || !(me && me.id === id)) return;
+      var tmp = document.createElement("div"); tmp.innerHTML = checkinBtnHTML(bar);
+      if (!tmp.querySelector(".ci-out")) return;
+      var first = null;
+      while (tmp.firstChild) { var n = tmp.firstChild; if (n.setAttribute) n.setAttribute("data-cifx", "1"); if (!first) first = n; par.insertBefore(n, b); }
+      par.removeChild(b); par.classList.add("pn-bs-in");
+      var eta = par.querySelector(".pp-sec-eta"); if (eta) eta.classList.add("pn-bs-hide");
+      ciKept.push({ b: b, at: first });
+    });
+    ciKept = ciKept.filter(function (k) {
+      var id = k.b.getAttribute("data-ci");
+      if (!k.at.isConnected) return false;   // the card was closed or drawn again
+      if (me && me.id === id) {
+        [].forEach.call(k.at.parentNode.querySelectorAll(".ci-out[data-cifx]"), function (o) { o.disabled = ciPend === id; if (!o.disabled) o.removeAttribute("data-cipend"); });
+        return true;
       }
+      var p2 = k.at.parentNode; p2.insertBefore(k.b, k.at);
+      [].forEach.call(p2.querySelectorAll("[data-cifx]"), function (n) { n.remove(); });
+      k.b.disabled = false; p2.classList.remove("pn-bs-in");
+      var e2 = p2.querySelector(".pp-sec-eta"); if (e2) e2.classList.remove("pn-bs-hide");
+      return false;
     });
   }
   document.addEventListener("pn-checkin", function () { try { ciRedraw(); } catch (e) {} });

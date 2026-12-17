@@ -53,7 +53,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
 const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).join(" | "));
 async function card(page) {
   return page.evaluate(() => {
-    const vis = (sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none" && !e.hidden; });
+    const vis = (sel) => [...document.querySelectorAll(sel)].some((e) => { const r = e.getBoundingClientRect(); return e.isConnected && r.width > 0 && r.height > 0 && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; });   // not e.hidden: the card CSS shows a [hidden] .ci-btn
     return { checkIn: vis(".ci-btn"), out: vis(".ci-out"), here: vis(".ci-here"),
       text: ((document.querySelector(".ci-here") || {}).textContent || "") + " " + ((document.querySelector(".ci-out") || {}).textContent || "") };
   });
