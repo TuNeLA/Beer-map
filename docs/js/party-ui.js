@@ -9,7 +9,7 @@
   // boot.js loads every text/x-lazy file after the load event, party.js may have loaded this one already: one copy only
   if (window.PARTY_UI) return;
   var U = window.U, I = window.I18N;
-  var A = null, C = null, root = null, R = null, pollT = null, wl = null, rotT = null, autoT = null;
+  var A = null, C = null, root = null, R = null, pollT = null, rotT = null, autoT = null;
   var POLL_MS = 2500, LS = "olnu.party", USED = "olnu.partyUsed";
   var reduced = false;
   try { reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
@@ -135,6 +135,12 @@
     try { card.querySelector(".pt-go").focus(); } catch (e) {}
   }
   // gm04: sessionStorage survives a reload of this tab → party.js opens the room again at once
+  // a2deliv T18-02: remember "I host room X" (localStorage: an iPhone may reload the app after a lock); true once when it moved
+  function hostMem(d) {
+    var k = "olnu.party.host", was = null; try { was = localStorage.getItem(k); } catch (e) {}
+    var me = !!(d && d.me && d.me.is_host); try { if (me) localStorage.setItem(k, d.id); else if (was) localStorage.removeItem(k); } catch (e) {}
+    return !me && was === (d && d.id) && !d.closed;
+  }
   function inMark(id) { try { if (id) sessionStorage.setItem("olnu.party.in", JSON.stringify({ room: id, t: Date.now() })); else sessionStorage.removeItem("olnu.party.in"); } catch (e) {} }
   var closing = false;
   function isOpen() { return !!(root && !root.hidden); }
@@ -183,20 +189,11 @@
     setTimeout(function () { closing = false; }, 400);
   }
 
-  /* ---------- wake lock ---------- */
-  function lockOn() {
-    if (wl || !R || document.visibilityState !== "visible") return;
-    try {
-      if (!navigator.wakeLock || !navigator.wakeLock.request) return;
-      navigator.wakeLock.request("screen").then(function (l) {
-        if (!R) { try { l.release(); } catch (e) {} return; }
-        wl = l; l.addEventListener("release", function () { if (wl === l) wl = null; });
-      }).catch(function () {});
-    } catch (e) {}
-  }
-  function lockOff() { var l = wl; wl = null; if (l) { try { l.release(); } catch (e) {} } }
+  /* ---------- wake lock: js/wakelock.js (a2deliv T18-02: takes it again on show; no lock = one "Autolås" line) ---------- */
+  function lockOn() { try { if (R && window.PN && PN.wakelock) PN.wakelock.on("party", { note: true }); } catch (e) {} }
+  function lockOff() { try { if (window.PN && PN.wakelock) PN.wakelock.off("party"); } catch (e) {} }
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && R) { lockOn(); poll(); if (R.hidStop) { R.hidStop = 0; startPoll(); } }
+    if (document.visibilityState === "visible" && R) { poll(); if (R.hidStop) { R.hidStop = 0; startPoll(); } }
     else if (document.visibilityState === "hidden" && pollT) { stopPoll(); if (R) R.hidStop = 1; }   // perf: no timer while hidden
   });
 
@@ -239,12 +236,13 @@
     if (!R) return;
     var prev = R.d;
     R.v = d.v; R.d = d; inMark(d.id); R.hq = (byK(d, d.host_k) || {}).on === false;
+    var hm = hostMem(d);   // a2deliv T18-02: I was the host (also before a reload or a long sleep) and now I am not
     // GM1: the host left / went quiet and I am the next one (0072 leave, 0440 quiet host) → my phone is the big screen now
     if (prev && prev.id === d.id && prev.me && !prev.me.is_host && d.me && d.me.is_host) {
       R.peek = false; buzz([30, 50, 30]);
       toast("👑 Du är värd nu. Din lur är storskärmen – ställ den mitt på bordet.", { id: "party-host", ms: 6000 });
-    } else if (prev && prev.id === d.id && prev.host_k && d.host_k && prev.host_k !== d.host_k && d.host_name) {   // GR-07
-      toast(prev.me && prev.me.is_host ? L("Du var borta en stund. " + d.host_name + " är värd nu.", "You were away for a while. " + d.host_name + " is the host now.")
+    } else if ((hm || (prev && prev.id === d.id && prev.host_k && prev.host_k !== d.host_k)) && d.host_k && d.host_name) {   // GR-07
+      toast(hm || (prev.me && prev.me.is_host) ? L("Du är inte värd längre. " + d.host_name + " tog över.", "You are not the host any more. " + d.host_name + " took over.")
         : L(d.host_name + " är värd nu.", d.host_name + " is the host now."), { id: "party-host", ms: 6000 });
     }
     if (R.q) { R.q = null; toast(L("Du är insläppt! Du är med från nästa spel.", "You are in! You play from the next game."), { id: "party-req", ms: 5000 }); }

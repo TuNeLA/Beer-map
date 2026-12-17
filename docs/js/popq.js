@@ -3,8 +3,12 @@
    PN.popq (no window global: quality rule). A module that wants to show something by itself calls PN.popq.offer({ key, prio, show, wait, ms, what }) and does NOT show it.
    POPQ shows it when the rules allow it, or drops it when it waited too long:
    1. One transient item on screen at a time (a toast, a caption card, a tip banner, a takeover).
-   2. Priority: safety (3) > mine (2: the late result of my own act) > social (1: friends, check-in questions, medal news)
-      > tip (0: install hint, town facts, fun captions). Same priority = first come first served.
+   2. Priority: safety (3) > mine (2: the late result of my own act) = live (2: a game invite of the gang, a join request for
+      the host; lane a2deliv T15-01) > social (1: friends, check-in questions, medal news) > tip (0: install hint, town facts,
+      fun captions). Same priority = first come first served.
+      live (owner exception I-161 "immediate", POPUP-RULES 3): no idle wait, not in the not-requested budget, shows over any
+      screen (sheet, game room), and it is not dropped after 60 s: it waits until opts.wait (default LIVE_WAIT_MS, 30 min; the
+      caller passes the invite's own end time). Still one at a time and not in the first 10 s.
    3. The first QUIET_MS (10 s) after the app starts: safety only.
    4. social + tip need an idle map: no sheet, no beer-type strip, no intro, no input focused, no popup card, no tap in IDLE_MS.
       They also share the not-requested budget: max 1 per GAP_MS (2 min), max 3 per 10 min (rule 3). opts.cap = false skips it
@@ -19,8 +23,8 @@
    Debug: PN.popq._state(), PN.popq._log (what showed when, ms after start), PN.popq._reset(). */
 (function () {
   "use strict";
-  var QUIET_MS = 10000, IDLE_MS = 4000, GAP_MS = 120000, WIN_MS = 600000, WIN_MAX = 3, TIP_MAX = 1, PUMP_MS = 500;
-  var PRIO = { tip: 0, social: 1, mine: 2, safety: 3 }, TIP_KEY = "olnu.popq.tips";
+  var QUIET_MS = 10000, IDLE_MS = 4000, GAP_MS = 120000, WIN_MS = 600000, WIN_MAX = 3, TIP_MAX = 1, PUMP_MS = 500, LIVE_WAIT_MS = 1800000;
+  var PRIO = { tip: 0, social: 1, mine: 2, live: 2, safety: 3 }, TIP_KEY = "olnu.popq.tips";
   var t0 = Date.now() - ((window.performance && performance.now) ? performance.now() : 0);   // the page start, not this file
   var lastUser = 0, lastAct = 0, q = [], cur = null, autoAt = [], pumpIv = null, log = [];
   var SAFE_RX = /Följ mig hem|går hem|är hemma|hemma!|medevac|hämtning|hämtar dig|SOS|larm|walking home|is home|pick ?up|Follow me home/i;
@@ -69,10 +73,10 @@
     return autoAt.length < WIN_MAX && !(autoAt.length && t - autoAt[autoAt.length - 1] < GAP_MS);
   }
   function norm(o) {
-    var p = typeof o.prio === "number" ? o.prio : PRIO[o.prio] == null ? PRIO.social : PRIO[o.prio];
-    return { key: String(o.key || o.what || "item"), p: p, show: o.show, at: now(), until: now() + (o.wait == null ? 60000 : o.wait),
+    var p = typeof o.prio === "number" ? o.prio : PRIO[o.prio] == null ? PRIO.social : PRIO[o.prio], live = o.prio === "live";
+    return { key: String(o.key || o.what || "item"), p: p, show: o.show, at: now(), until: now() + (o.wait == null ? (live ? LIVE_WAIT_MS : 60000) : o.wait), live: live,
       ms: o.ms || 0, what: String(o.what || o.key || "").slice(0, 60), toasts: o.toasts !== false,
-      idle: o.idle == null ? p <= PRIO.social : !!o.idle, cap: o.cap == null ? p <= PRIO.social : !!o.cap };
+      idle: live ? false : o.idle == null ? p <= PRIO.social : !!o.idle, cap: live ? false : o.cap == null ? p <= PRIO.social : !!o.cap };
   }
   // May item x show now? (does not take the slot)
   function allowed(x) {
@@ -90,7 +94,7 @@
     if (x.p === PRIO.tip) tipSpend();
     var e = el && el.nodeType === 1 ? el : null;
     if (x.p < PRIO.safety) cur = { key: x.key, at: t, el: e, ms: x.ms || (e ? 8000 : 4000) };   // safety stays until handled and holds nothing (rule 7)
-    log.push({ t: t - t0, key: x.key, prio: x.p, what: x.what });
+    log.push({ t: t - t0, key: x.key, prio: x.live ? "live" : x.p, what: x.what });
     if (log.length > 80) log.shift();
   }
   function run(x) {

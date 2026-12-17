@@ -172,8 +172,34 @@
     li.appendChild(wrap);
     li.style.display = "block";
     mods("groupItem", g, wrap, main);   // chat button + tap for group status
+    liveFirst(wrap);
+    gameMuteRow(g, wrap);
     wrap.appendChild(el("div", { class: "g-foot" }, [leave]));
     return li;
+  }
+  // a2deliv (T20-01, owner default yes): the live game card (MOMENTS.roomCard, both game systems) is the FIRST thing on the group
+  // page, above Kod / Bjud in. polish2 / pnds.css order the tiles with CSS order (!important), so an inline !important order.
+  function liveFirst(wrap) {
+    var rc = wrap.querySelector(":scope > .mo-room");
+    if (rc) { rc.style.setProperty("order", "-20", "important"); rc.classList.add("gi-live1"); }
+  }
+  // a2deliv (T15-06): "Spelinbjudningar" on / off for this group (Om gruppen view; game_mute 0558). Hidden on an old server.
+  function gameMuteRow(g, wrap) {
+    var GI = window.PN && window.PN.gameinvite, en = I && I.lang === "en";
+    if (!LIVE || !GI || !GI.mute || !g || !g.id) return;
+    var sw = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "true", "aria-label": en ? "Game invites from this group" : "Spelinbjudningar från gruppen" });
+    var row = el("div", { class: "toggle-row g-acts g-gmute", hidden: "" }, [el("span", {}, [en ? "Game invites" : "Spelinbjudningar",
+      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när nån öppnar ett spel." })]), sw]);
+    sw.addEventListener("click", function () {
+      var on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      GI.mute(g.id, !on).then(function (d) {
+        if (!d || d.ok === false) { sw.setAttribute("aria-checked", String(!on)); toast(en ? "Could not save. Try again." : "Kunde inte spara. Försök igen.", { err: true }); return; }
+        toast(on ? (en ? "Game invites on." : "Spelinbjudningar på.") : (en ? "Games from " + g.name + " are muted." : "Spel från " + g.name + " är tystade."), { id: "gmute" });
+      });
+    });
+    wrap.appendChild(row);
+    GI.mute(g.id, null).then(function (d) { if (d && d.ok !== false) { sw.setAttribute("aria-checked", String(!d.muted)); row.hidden = false; } });
   }
   function showCreate() {
     withName(function () {

@@ -71,7 +71,7 @@ test("gameinvite.js: module + contract, popq exception (immediate), no emoji, ri
   assert.doesNotMatch(js, /setInterval\(/);
   assert.match(rd("docs/js/app-net.js"), /"beer_lib_pins", "game_invites_for_me"\]/);
   assert.match(sql, /insert into public\.rpc_bundle_allow \(name\) values \(.game_invites_for_me.\) on conflict do nothing;/);
-  assert.match(js, /prio: "social", idle: false, cap: false/);
+  assert.match(js, /prio: "live", ms: POP_MS/);   // a2deliv (T15-01): own popq prio "live" (no idle wait, no budget, no 60 s drop) replaced social + idle/cap false
   assert.match(js, /P\.spel\.openRoom\(g, String\(o\.room\)\)/); assert.match(js, /P\.party\.openRoom\(o\.code\)/);
   const strs = js.match(/"(?:[^"\\]|\\.)*"/g) || [];
   assert.ok(!strs.some((s) => /\p{Extended_Pictographic}/u.test(s)), "no emoji in strings");

@@ -81,10 +81,26 @@
   // Re-save an existing subscription for the current (maybe new) anonymous user. Errors ignored.
   // Self-heal: if the subscription is gone (browser dropped it, old "Uppdatera nu" removed the service
   // worker) but permission is still granted and the user did not turn it off, subscribe again silently.
+  // a2deliv (T15-05): sw.js "pushsubscriptionchange" parks ./__pushsub when the browser renewed the subscription: save the new
+  // endpoint now (skip the 12 h "saved recently" check). A message from the service worker runs it at once while the app is open.
+  var lastArgs = null;
+  function subChanged() {
+    if (!window.caches) return Promise.resolve(false);
+    return caches.open("olnu-pending").then(function (cc) {
+      return cc.match("./__pushsub").then(function (r) { if (!r) return false; return cc.delete("./__pushsub").then(function () { return true; }); });
+    }).catch(function () { return false; });
+  }
+  try {
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) {
+      if (e.data && e.data.type === "olnu-pushsub" && lastArgs) resync(lastArgs[0], lastArgs[1]);
+    });
+  } catch (e) {}
   function resync(rpc, vapidKey) {
+    lastArgs = [rpc, vapidKey];
     ntfRpc(rpc, vapidKey);   // ntf v2: log drain, faces, Ikväll? answer
     if (!supported() || Notification.permission !== "granted") return Promise.resolve();
-    return current().then(function (sub) {
+    var changed = false;
+    return subChanged().then(function (c) { changed = c; return current(); }).then(function (sub) {
       if (!sub && vapidKey && want() !== "0") {
         return navigator.serviceWorker.ready.then(function (reg) {
           return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(vapidKey) });
@@ -99,7 +115,7 @@
       try { uid = localStorage.getItem("olnu.uid") || ""; stamp = uid + "|" + sub.endpoint + "|" + devInfo().dev + (devInfo().standalone ? "|app" : "|web"); } catch (e) {}
       var last = null;
       try { last = JSON.parse(localStorage.getItem("olnu.pushSaved") || "null"); } catch (e) {}
-      if (uid && last && last.s === stamp && Date.now() - (last.t || 0) < 12 * 3600e3) return;   // review: same row, saved recently
+      if (!changed && uid && last && last.s === stamp && Date.now() - (last.t || 0) < 12 * 3600e3) return;   // review: same row, saved recently
       return rpc("save_push_subscription", { p_endpoint: sub.endpoint, p_p256dh: k.p256dh, p_auth: k.auth }).then(function (r) {
         if (r && !r.error && uid) { try { localStorage.setItem("olnu.pushSaved", JSON.stringify({ s: stamp, t: Date.now() })); } catch (e) {} return saveDevice(rpc, sub.endpoint); }
       });
@@ -129,6 +145,7 @@
   }
   document.addEventListener("visibilitychange", clearBadge);
   setTimeout(clearBadge, 1200);
+  function L2(sv, en) { return window.I18N && window.I18N.lang === "en" ? en : sv; }   // a2deliv: new rows have an English twin
   // Kinds (same as olnu_push_cats). SOS, medevac-koll, Följ mig hem and "letar efter dig" are always on.
   var KINDS = [
     ["ute", "🍺 Vänner går ut", "Första ölen, incheckning, Kom hit, ETA"],
@@ -139,7 +156,8 @@
     ["bar", "🏰 Krogtips och övertag", ""],
     ["kaos", "🔥 Kaos i stan", "Max en per kväll"],
     ["kul", "⬆️ Befordringar, helgstreak, film", ""],
-    ["film", "📸 Engångskameran", "När gänget börjar fota, och när filmen är framkallad"]   // 0195 (only when the server lists it)
+    ["film", "📸 Engångskameran", "När gänget börjar fota, och när filmen är framkallad"],   // 0195 (only when the server lists it)
+    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När nån i gänget öppnar ett spel", "When someone in the gang opens a game")]   // a2deliv / 0556 (only when the server lists it)
   ];
   var QUIET = [["", "Av"], ["23-8", "23–08"], ["0-9", "00–09"], ["1-10", "01–10"], ["2-11", "02–11"], ["3-12", "03–12"], ["8-17", "08–17 (jobbtid)"]];
   var CAPS = [[0, "4 (standard)"], [5, "5"], [10, "10"], [20, "20"], [99, "Obegränsat"]];   // gw: v28 default 4 per night
@@ -170,7 +188,7 @@
       box.appendChild(mk("h3", { text: "🔔 Välj notiser" }));
       var hasFilm = Array.isArray(d.cats) && d.cats.indexOf("film") >= 0;   // 0195: own 📸 row, kul without film
       KINDS.forEach(function (k) {
-        if (k[0] === "film" && !hasFilm) return;
+        if ((k[0] === "film" && !hasFilm) || (k[0] === "spel" && !(Array.isArray(d.cats) && d.cats.indexOf("spel") >= 0))) return;
         var lbl = k[0] === "kul" && hasFilm ? "⬆️ Befordringar och helgstreak" : k[1];
         var on = st.off.indexOf(k[0]) < 0;
         var sw = mk("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(on), "aria-label": lbl, "data-kind": k[0] });
@@ -525,7 +543,8 @@
     ["ikvall", "🌙 Ikväll?", "Fre och lör, när minst två i gänget ska ut. Max en i veckan.", ["ikvall"]],
     ["film", "📸 Bilder", "När gänget börjar fota och när filmen är framkallad.", ["film"]],
     ["plan", "📅 Event och planer", "Inbjudningar, påminnelse en timme innan, skjuts och stängning.", ["plan"]],
-    ["gang", "👥 Gänget", "Helger i rad, krogar ni tar över och befordringar.", ["gang", "kul", "bar"]]
+    ["gang", "👥 Gänget", "Helger i rad, krogar ni tar över och befordringar.", ["gang", "kul", "bar"]],
+    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När nån i gänget öppnar ett spel. Tysta en grupp under Om gruppen.", "When someone in the gang opens a game. Mute one group under About the group."), ["spel"]]   // a2deliv: kind 'spel' (0556)
   ];
   var MORE2 = [
     ["chat", "💬 Meddelanden", "Gruppchatt och privata. Samlas i en notis.", ["chat", "dm"]],
@@ -577,7 +596,7 @@
     });
     box.appendChild(mk("h3", { text: "🔔 Välj notiser" }));
     box.appendChild(mk("div", { class: "toggle-row" }, [fewLab, few]));
-    ROWS2.forEach(function (k) { box.appendChild(row(k)); });
+    ROWS2.forEach(function (k) { if (k[0] !== "spel" || (d.cats || []).indexOf("spel") >= 0) box.appendChild(row(k)); });   // spel: only a server with 0556
     var more = mk("details", { class: "pn-np-more" }, [mk("summary", { class: "muted", style: "min-height:44px;display:flex;align-items:center;cursor:pointer", text: "Mer: meddelanden, vänförfrågningar, kaos" })]);
     MORE2.forEach(function (k) { more.appendChild(row(k)); });
     box.appendChild(more);

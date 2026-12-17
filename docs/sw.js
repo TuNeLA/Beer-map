@@ -623,9 +623,36 @@ self.addEventListener("notificationclose", function (e) {
   keep(e, pnNtf("x", pnKind({ url: n.data && n.data.url, tag: n.tag })));
 });
 
+// a2deliv (T15-03): a game invite (tag olnu-spel-*) that reaches an app the user is LOOKING AT (a visible, focused window)
+// shows no OS notice: the window gets {type:"olnu-push"} and its pop-up (gameinvite.js) asks the server at once. Not on
+// Apple WebKit (iPhone / iPad / Safari): Safari revokes push for a push that shows nothing, so there the notice shows and
+// the app closes it (same tag) when the pop-up shows. Chrome / Firefox / Android: no forced notice while a tab is visible.
+function appleWebKit() { var u = String((self.navigator && self.navigator.userAgent) || ""); return /AppleWebKit/.test(u) && !/Chrome|Chromium|CriOS|Edg|OPR|Android|SamsungBrowser/.test(u); }
+function gameSeen(d) {
+  if (!/^olnu-spel-/.test(String(d && d.tag || "")) || appleWebKit()) return Promise.resolve(false);
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    var seen = (list || []).filter(function (c) { return c.visibilityState === "visible" && c.focused && c.url.indexOf(self.registration.scope) === 0; });
+    seen.forEach(function (c) { try { c.postMessage({ type: "olnu-push", tag: String(d.tag), url: String(d.url || "") }); } catch (err) {} });
+    return seen.length > 0;
+  }).catch(function () { return false; });
+}
+// a2deliv (T15-05): the browser renewed or dropped the push subscription. Subscribe again with the same key and park a flag:
+// push.js saves the new endpoint at the next app start (or at once when a window is open). No user token here.
+self.addEventListener("pushsubscriptionchange", function (e) {
+  var old = e.oldSubscription, key = old && old.options && old.options.applicationServerKey;
+  var renew = e.newSubscription ? Promise.resolve(e.newSubscription)
+    : key ? self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }) : Promise.resolve(null);
+  e.waitUntil(renew.catch(function () { return null; }).then(function (sub) {
+    return caches.open("olnu-pending").then(function (c) { return c.put("./__pushsub", new Response(JSON.stringify({ at: Date.now(), ok: !!sub }))); });
+  }).then(function () {
+    return self.clients.matchAll({ type: "window" }).then(function (list) { list.forEach(function (c) { try { c.postMessage({ type: "olnu-pushsub" }); } catch (err) {} }); });
+  }).catch(function () {}));
+});
+
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  var game = /^olnu-spel-/.test(String(d.tag || ""));
   var title = d.title || "PintsNow 🍺";
   // nf 2026-11-07: ?v=c1 = the C1 icon (navy tile, amber mug) and the white monochrome badge, never an old cached copy.
   var opts = {
@@ -654,7 +681,8 @@ self.addEventListener("push", function (e) {
   }
   // v27 🔔: fold chat pushes with the same tag into one notice ("💬 3 nya i Gänget" + the last lines). Buzz again only
   // when the last buzz is > 60 s old, so a busy chat stays one quiet, updating notice.
-  var show = ntfFace(d, opts).then(function () {   // ntf v2: the sender's face as the icon
+  var seenP = gameSeen(d);
+  var show = seenP.then(function (seen) { if (seen) throw "seen"; return ntfFace(d, opts); }).then(function () {   // ntf v2: the sender's face as the icon
     if (!d.stack || !d.stack.line || !self.registration.getNotifications) return;
     return self.registration.getNotifications({ tag: opts.tag }).then(function (list) {
       var old = list && list.length ? list[list.length - 1] : null, od = (old && old.data) || {};
@@ -673,9 +701,10 @@ self.addEventListener("push", function (e) {
       if (opts.renotify) opts.data.buzz = Date.now();
     }
     return self.registration.showNotification(title, opts).then(function () { return ntfLog("push.shown", opts.data, ""); });   // ntf v2
-  });
+  }).catch(function (x) { if (x !== "seen") throw x; return ntfLog("push.inapp", opts.data, ""); });
   // v27: app icon badge = pushes since the app was last open (push.js clears it when the app is visible).
-  var badge = caches.open("olnu-pending").then(function (cc) {
+  // a2deliv (T15-12): a game invite never raises the badge (a closed lobby would leave a number; the app shows it inline)
+  var badge = game ? Promise.resolve() : caches.open("olnu-pending").then(function (cc) {
     return cc.match("./__badge").then(function (r) { return r ? r.text() : "0"; }).then(function (t) {
       var c = (parseInt(t, 10) || 0) + 1;
       return cc.put("./__badge", new Response(String(c))).then(function () {
