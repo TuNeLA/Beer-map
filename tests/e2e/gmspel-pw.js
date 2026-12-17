@@ -167,7 +167,7 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
       await page.evaluate(() => { window.__inv = []; window.PN.gameinvite = { announce: (o) => window.__inv.push(o) }; });
       await roomIn(page); await page.waitForSelector(".sp-p-end .sp-body", { timeout: 20000 }).catch(() => {}); await wait(page, 500);
       const t = await txt(page, ".sp-body");
-      ok("GR-11 ended before the goal: 'Spelet avbröts', no winner", /Spelet avbröts/.test(t) && !/vann/.test(t), t.slice(0, 200));
+      ok("GR-11 ended before the goal: 'Spelet avbröts', no winner, no medal", /Spelet avbröts/.test(t) && !/vann|🥇/.test(t), t.slice(0, 200));
       if (ENG === "chromium") await page.screenshot({ path: require("./env.js").OUT + "ui-testshots/gmspel-aborted.png" }).catch(() => {});
       await page.evaluate(() => { const b = [...document.querySelectorAll(".sp-foot .sp-main")].find((x) => /Kör igen/.test(x.textContent)); if (b) b.click(); }); await wait(page, 900);
       ok("Kör igen = spel_act 'lobby' (a new lobby, not a started round)", acts(S, "lobby").length === 1 && acts(S, "start").length === 0, acts(S).map((c) => c[1].p_act));

@@ -144,6 +144,7 @@
     needMoreG: L("Väntar på {0} till. Säg till gänget.", "Waiting for {0} more. Tell the gang."),   // gmspel GR-20: a guest has no call button
     // gmspel (standard flow): join request, watcher, host-only steps, early end
     reqT: L("Du har bett om att få hoppa in", "You asked to join"), reqP: L("{0} pågår. Väntar på att {1} släpper in dig. Du spelar från nästa runda.", "{0} is on. Waiting for {1} to let you in. You play from the next round."),
+    reqWait: L("Väntar på att {0} svarar.", "Waiting for {0} to answer."),
     noT: L("{0} släppte inte in dig just nu.", "{0} did not let you in just now."), noAgain: L("Fråga igen", "Ask again"), cancel: L("Avbryt", "Cancel"),
     watchT: L("Du tittar på. Du är med från nästa runda.", "You watch. You play from the next round."),
     waitHost: L("Väntar på {0} – hen går vidare.", "Waiting for {0} to go on."), hostAway: L("Värden är borta – du kan gå vidare.", "The host is away – you can go on."),
@@ -618,7 +619,7 @@
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + (d.players || []).length + ")" }));
     body.appendChild(people(d));
     if (seat === "no") foot.appendChild(el("button", { type: "button", class: "sp-main sp-askagain", text: TX.noAgain, onclick: function (e) { e.currentTarget.disabled = true; act("ask"); } }));
-    else foot.appendChild(el("p", { class: "sp-wait sp-reqwait", role: "status", text: F(TX.waitHost, hostName(d)) }));
+    else foot.appendChild(el("p", { class: "sp-wait sp-reqwait", role: "status", text: F(TX.reqWait, hostName(d)) }));
     foot.appendChild(el("button", { type: "button", class: "sp-sec sp-reqno", text: seat === "no" ? TX.close : TX.cancel, onclick: function () { act("leave"); } }));
   }
   // gmspel: a let-in player watches the running round (public state only: no hand, no answer buttons)
@@ -826,11 +827,11 @@
     }
   }
   function same(a, b) { return a && b && a.length === b.length && a.every(function (x, i) { return +x === +b[i]; }); }
-  function scoreboard(list, drinks) {
+  function scoreboard(list, drinks, noMedal) {   // noMedal: an early end has no winner (GR-11)
     var box = el("div", { class: "sp-board" }, [el("h3", { class: "sp-h", text: drinks ? TX.shame : TX.board })]);
     var max = Math.max.apply(null, (list || []).map(function (p) { return p.score | 0; }).concat([1]));
     (list || []).slice().sort(function (a, b) { return (b.score | 0) - (a.score | 0); }).forEach(function (p, i) {
-      var medal = (p.score | 0) > 0 ? ["🥇", "🥈", "🥉"][i] || "" : "";
+      var medal = (p.score | 0) > 0 && !noMedal ? ["🥇", "🥈", "🥉"][i] || "" : "";
       box.appendChild(el("div", { class: "sp-brow", style: "--i:" + i }, [
         el("span", { class: "sp-bn", text: (medal ? medal + " " : "") + p.name }),
         el("span", { class: "sp-bar" }, [el("i", { style: "width:" + Math.round(100 * (p.score | 0) / max) + "%" })]),
@@ -849,7 +850,7 @@
     else if (top && (top.score | 0) > 0) body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: drinks ? "📏" : "🏆" }),
       el("h2", { text: drinks ? F(L("{0} är kvällens mest skyldiga!", "{0} is tonight's most guilty!"), tops.join(" & ")) : tops.length > 1 ? F(TX.tieWin, tops.join(" & ")) : F(TX.won, top.name) })]));
     if (d.game === "kort" && pub.win && !ab) body.appendChild(filled(pub.black, pub.win.cards || [], "winner"));
-    if (!dp) body.appendChild(scoreboard(board, drinks));
+    if (!dp) body.appendChild(scoreboard(board, drinks, ab));
     if (!isHost(d)) { foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(L("⏳ Väntar på värden ({0}) – kör igen eller byt spel.", "⏳ Waiting for the host ({0})."), hostName(d)) })); return; }
     // standard flow §6: "Kör igen" = a new lobby with the same players (the host starts it), and the invite goes out again
     foot.appendChild(el("button", { type: "button", class: "sp-main", text: TX.again, onclick: function (e) {
