@@ -17,7 +17,8 @@
 --                            [{sys, room, code, group_id, group_name, game, k, name, at}], max 6, oldest first. T14-01: the host
 --                            sees a request from any screen (the read rides the map poll bundle, 0 extra requests). Only the host
 --                            of that room gets them (spel: olnu_spel_host = me; party: party_rooms.host = me). Request names are
---                            the names the requester chose for that room; blocked pairs never reach a request (0554 / 0555).
+--                            the names the requester chose for that room. A request from someone blocked either way
+--                            (olnu_ub_hidden) is never listed here (hard rule; the in-room views are lane A1's 0557).
 --   game_mute(uuid, boolean) NEW RPC (authenticated, members only): p_on true = mute, false = unmute, null = read. {ok, muted}.
 -- No drinking words, no counts of drinks. Additive. Safe to run twice. CR LF safe.
 -- Check after the run (expect t, t, t, t, t):
@@ -152,6 +153,7 @@ begin
         left join public.groups g on g.id = r.group_id
        where me.user_id = v_uid and me.status = 'in' and me.seen_at > now() - interval '3 hours'
          and public.olnu_spel_host(r.id) = v_uid
+         and not public.olnu_ub_hidden(v_uid, p.user_id)   -- block either way: never a request (or a name) from a blocked person
       union all
       select q.at, jsonb_build_object('sys', 'party', 'room', r.id, 'code', r.code, 'group_id', r.group_id,
                'group_name', coalesce(left(g.name, 30), ''), 'game', r.game, 'k', q.k, 'name', q.name, 'at', q.at) j
@@ -159,6 +161,7 @@ begin
         join public.party_reqs q on q.room_id = r.id and q.status = 'ask' and q.at > now() - interval '2 minutes'
         left join public.groups g on g.id = r.group_id
        where r.host = v_uid and not r.closed and r.expires_at > now()
+         and not public.olnu_ub_hidden(v_uid, q.user_id)
     ) x order by x.at limit 6
   ) q;
   return jsonb_build_object('v', 2, 'list', (select coalesce(jsonb_agg(e), '[]'::jsonb) from (select e from jsonb_array_elements(v_out) e limit 3) s),

@@ -100,6 +100,14 @@ INSERT INTO gi SELECT 'h', public.game_invites_for_me();
 INSERT INTO r SELECT 'host sees 2 requests: Nisse (spel, k3) and Oskar (party, code QWRS)', jsonb_array_length(j -> 'reqs') = 2
   AND EXISTS (SELECT 1 FROM jsonb_array_elements(j -> 'reqs') e WHERE e ->> 'sys' = 'spel' AND e ->> 'k' = 'k3' AND e ->> 'name' = 'Nisse' AND e ->> 'room' = pg_temp.g('c1')::text)
   AND EXISTS (SELECT 1 FROM jsonb_array_elements(j -> 'reqs') e WHERE e ->> 'sys' = 'party' AND e ->> 'code' = 'QWRS' AND e ->> 'name' = 'Oskar'), j::text FROM gi WHERE k = 'h';
+RESET ROLE;
+INSERT INTO public.user_blocks (blocker, blocked) VALUES (pg_temp.u('01'), pg_temp.u('03'));
+SELECT pg_temp.as_u('01') \g /dev/null
+INSERT INTO r SELECT 'block: the host never sees a request of someone he blocked (Nisse gone, Oskar stays)', jsonb_array_length(j -> 'reqs') = 1
+  AND j -> 'reqs' -> 0 ->> 'name' = 'Oskar', j::text FROM (SELECT public.game_invites_for_me() j) x;
+RESET ROLE;
+UPDATE public.user_blocks SET active = false WHERE blocker = pg_temp.u('01') AND blocked = pg_temp.u('03');
+SELECT pg_temp.as_u('01') \g /dev/null
 INSERT INTO r SELECT 'the request list has no user ids', NOT ((j -> 'reqs')::text ~ '0000005580(0[1-5])'), '' FROM gi WHERE k = 'h';
 SELECT pg_temp.as_u('05') \g /dev/null
 INSERT INTO r SELECT 'a seated player who is not the host sees no requests', jsonb_array_length(public.game_invites_for_me() -> 'reqs') = 0, '';

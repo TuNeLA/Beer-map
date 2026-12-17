@@ -278,6 +278,8 @@ run fixk       $B fixk-pw.js       # lane fixK 17 Dec: I-159 the beer menu (Sök
 run fixk-wk    $B fixk-pw.js wk    # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
+run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast
+run a2deliv-wk $B a2deliv-pw.js wk   # the same in WebKit (iPhone UA)
 run ownerfix   $B ownerfix-pw.js   # lane ownerfix (owner live test 11 Nov): Event sheet after Visa, Göm min pin = hide only, food icons, ticker gaps / one speed controller / reduced motion, price confirm + 1 rapport, Kontakt form
 run kpi        $B kpi-pw.js        # lane kpi: X9 Nyckeltal owner panel (owner_kpi 0460, "<3" masks, wrong key) + no emoji in safety.js UI chrome (ds12)
 run popfix     $B popfix-pw.js fb  # (ciwork G6: split by path, one run was 540 s) lane popfix: the bar popup on a PC: one card width (320-380 px) at every map position, no word broken mid-word, one-line buttons, the close button inside the card, no overflow (fallback + GL path, 360-2560 px)

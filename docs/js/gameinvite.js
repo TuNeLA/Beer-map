@@ -29,13 +29,13 @@
   var S = {
     sv: { pop: "{0} öppnade {1}", popOn: "{0} spelar {1}", join: "Gå med", no: "Inte nu", game: "ett spel", party: "Partyspel",
       cardT: "Spel · {0}", lobby: "Lobby – väntar på spelare · {0} med · Gå med", on: "Pågår – runda {1} · {0} med · Gå med",
-      banT: "{0} väntar i {1}", banOn: "{0} spelar {1}", banLobby: "{0} · lobby öppen", banRun: "{0} · pågår", banX: "Inte för det här spelet",
+      banT: "{0} väntar i {1}", banOn: "{0} spelar {1}", banLobby: "Spel i {0} · lobby öppen", banRun: "Spel i {0} · pågår", banX: "Inte för det här spelet",
       req: "{0} vill vara med i {1}", see: "Visa", cap: "Inbjudan skickades inte: gänget har öppnat många spel i kväll.",
       muteQ: "Tysta spel från {0}?", mute: "Tysta", muted: "Spel från {0} är tystade. Slå på igen under Om gruppen.",
       endT: "Spelet är slut", endP: "Inbjudan gäller inte längre. Spelet har stängt.", mapT: "Spel", mapSub: "Spela med gänget", toGroup: "Till grupperna", openGames: "Öppna spel", ok: "OK", gang: "gänget" },
     en: { pop: "{0} opened {1}", popOn: "{0} is playing {1}", join: "Join", no: "Not now", game: "a game", party: "Party game",
       cardT: "Game · {0}", lobby: "Lobby – waiting for players · {0} in · Join", on: "Playing – round {1} · {0} in · Join",
-      banT: "{0} is waiting in {1}", banOn: "{0} is playing {1}", banLobby: "{0} · lobby open", banRun: "{0} · playing", banX: "Not for this game",
+      banT: "{0} is waiting in {1}", banOn: "{0} is playing {1}", banLobby: "Game in {0} · lobby open", banRun: "Game in {0} · playing", banX: "Not for this game",
       req: "{0} wants to join {1}", see: "Show", cap: "Invite not sent: the gang has opened many games tonight.",
       muteQ: "Mute games from {0}?", mute: "Mute", muted: "Games from {0} are muted. Turn them on again under About the group.",
       endT: "The game is over", endP: "The invite is no longer valid. The game has closed.", mapT: "Games", mapSub: "Play with the gang", toGroup: "To the groups", openGames: "Open games", ok: "OK", gang: "the gang" }
@@ -92,7 +92,7 @@
       if (d.ok && d.id && A.invoke) {
         try { A.invoke("notify-group", { event: "game", invite_id: +d.id }); } catch (e) {}   // fast path: push at once (fire and forget)
       }
-      if (d.reason === "night_cap" && A.toast) A.toast(T("cap"), { id: "gi-cap", ms: 6000, mine: true });   // T14-02: never a silent drop
+      if (d.reason === "night_cap" && A.toast) A.toast(T("cap"), { id: "gi-cap", ms: 6000, urgent: true });   // T14-02: never a silent drop
       return d;
     }, function () { return { ok: false, reason: "error" }; });
   }
@@ -216,7 +216,7 @@
       no.onclick = function () { el.remove(); banHide[x.room] = 1; banner(); notNow(x); };
       el.appendChild(no);
       el.setAttribute("data-gi", String(x.id));
-      document.documentElement.classList.add("gi-up");   // over a game room / Förfest (css: #toasts above the overlays)
+      css(); document.documentElement.classList.add("gi-up");   // over a game room / Förfest (css: #toasts above the overlays)
       setTimeout(function () { if (!document.querySelector("#toasts .gi-pop")) document.documentElement.classList.remove("gi-up"); banner(); }, POP_MS + 600);
     }
     return el;
@@ -261,7 +261,7 @@
       "body.sk-on .gi-ban,body.fm-on .gi-ban,body.chief-on .gi-ban{bottom:calc(var(--pn-ban-b,calc(var(--dock-h,180px) + 24px)) + 64px)}" +
       ".gi-ban-i{flex:0 0 24px;width:24px;height:24px;color:var(--ds-amber-t,var(--ds-amber))}.gi-ban-i svg{width:24px;height:24px}" +
       ".gi-ban-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}.gi-ban-t b{font:600 var(--fs-16,16px)/20px var(--ds-sans,inherit);" +
-      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gi-ban-t small{color:var(--ds-muted);font-size:var(--fs-14,14px);line-height:18px;" +
+      "overflow-wrap:anywhere}.gi-ban-t small{color:var(--ds-muted);font-size:var(--fs-14,14px);line-height:18px;" +
       "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gi-ban .btn{min-height:44px;flex:0 0 auto}" +
       ".gi-ban-x{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--ds-muted);cursor:pointer}" +
       ".gi-ban-x svg{width:20px;height:20px}.gi-end-p{margin:0 0 var(--sp-3,12px)}";
@@ -325,22 +325,23 @@
     }, function () { return { ok: false }; });
   }
 
-  /* ---------- T20-01: "Spel" from the map (the first row of "Mer på kartan", pnds.js merExtra calls it) ---------- */
+  /* ---------- T20-01: "Spel" from the map: a row in the "Min kväll" sheet (the map's top-left chip, pnikv.js calls it) ---------- */
   // A live lobby of my gang = straight in; else one group = its Spel hub; else the group list (pick a group, Spel is on top).
-  function mapRow(h, ic) {
+  // row = pnikv.js row(icon, title, sub, onClick), then = its closeThen(fn) (closes the sheet first).
+  function ikvRow(row, then) {
+    if (!A || A.LIVE === false || off || typeof row !== "function") return null;
     var live = lastList.filter(function (y) { return y && y.room && !(skipRoom[y.room] > now()); })[0];
     var sub = live ? T(live.phase && live.phase !== "lobby" ? "banOn" : "banT", String(live.host_name || "").slice(0, 24) || "?", gameName(live.game, live.sys)) : T("mapSub");
-    var r = h("button", { type: "button", class: "ds-row pn-row", "data-pn-spel": "1" }, [h("span", { class: "ds-row-i", html: ic("game") }),
-      h("span", { class: "ds-row-t" }, [h("span", { text: T("mapT") }), h("small", { text: sub })]), h("span", { class: "ds-chev" })]);
-    r.addEventListener("click", function () {
-      try { if (A && A.closeSheet) A.closeSheet(); } catch (e) {}
+    var go = function () {
       if (live) { open({ sys: live.sys, group: live.group_id, name: live.group_name, room: live.room, code: live.code, game: live.game }); return; }
-      if (!A || !A.rpc || !W.SPEL || !W.SPEL.open) { try { if (A && A.showGroups) A.showGroups(); } catch (e) {} return; }
+      if (!A.rpc || !W.SPEL || !W.SPEL.open) { try { if (A.showGroups) A.showGroups(); } catch (e) {} return; }
       Promise.resolve(A.rpc("my_groups", {})).then(function (rr) {
         var gs = data(rr);
         if (Array.isArray(gs) && gs.length === 1) W.SPEL.open({ id: gs[0].id, name: gs[0].name || "" }); else if (A.showGroups) A.showGroups();
       }, function () { if (A.showGroups) A.showGroups(); });
-    });
+    };
+    var r = row("game", T("mapT"), sub, typeof then === "function" ? then(go) : go);
+    if (r && r.setAttribute) { r.setAttribute("data-gi-spel", "1"); if (live) r.classList.add("gi-live"); }
     return r;
   }
 
@@ -360,7 +361,7 @@
     init: function (a) { A = a; },
     onAuthed: function () { authed = true; },
     onPoll: function () { poll(false); },   // the map poll (bundled): no own timer, no own visibilitychange poll
-    announce: announce, open: open, route: route, roomLine: roomLine, mute: mute, mapRow: mapRow, poll: function () { return poll(true); },
+    announce: announce, open: open, route: route, roomLine: roomLine, mute: mute, ikvRow: ikvRow, poll: function () { return poll(true); },
     _state: function () { return { off: off, authed: authed, lastPoll: lastPoll, seen: Object.keys(seenGet()).length, offered: Object.keys(offered), list: lastList.length, reqs: Object.keys(reqSeen) }; },
     _reset: function () { offered = {}; skipRoom = {}; banHide = {}; reqSeen = {}; lastList = []; lastPoll = 0; banner(); try { localStorage.removeItem(SEEN); localStorage.removeItem(NOS); } catch (e) {} }
   };

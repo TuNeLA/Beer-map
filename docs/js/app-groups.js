@@ -172,16 +172,20 @@
     li.appendChild(wrap);
     li.style.display = "block";
     mods("groupItem", g, wrap, main);   // chat button + tap for group status
-    liveFirst(wrap);
+    liveFirst();
     gameMuteRow(g, wrap);
     wrap.appendChild(el("div", { class: "g-foot" }, [leave]));
     return li;
   }
-  // a2deliv (T20-01, owner default yes): the live game card (MOMENTS.roomCard, both game systems) is the FIRST thing on the group
-  // page, above Kod / Bjud in. polish2 / pnds.css order the tiles with CSS order (!important), so an inline !important order.
-  function liveFirst(wrap) {
-    var rc = wrap.querySelector(":scope > .mo-room");
-    if (rc) { rc.style.setProperty("order", "-20", "important"); rc.classList.add("gi-live1"); }
+  // a2deliv (T20-01, owner default yes): the live game card is the FIRST card on the group page, right under the group head
+  // (name, Kod, Bjud in: order -3; Kod / Bjud in are placed over the head, so a card above it would sit under them), above
+  // Gänget ikväll and the chat: the Spel card while a game runs (spel.js .sp-gi.sp-live, Spel and Party rooms) and the room card
+  // (MOMENTS.roomCard). polish2 / pnds.css order the tiles with CSS order (!important); this rule is more specific, so it wins.
+  function liveFirst() {
+    if (document.getElementById("gi-live1-css")) return;
+    var s = document.createElement("style"); s.id = "gi-live1-css";
+    s.textContent = '#sheet .gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.sp-gi.sp-live,#sheet .gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.mo-gcard.mo-room:not([hidden]){order:-3 !important}';
+    document.head.appendChild(s);
   }
   // a2deliv (T15-06): "Spelinbjudningar" on / off for this group (Om gruppen view; game_mute 0558). Hidden on an old server.
   function gameMuteRow(g, wrap) {
