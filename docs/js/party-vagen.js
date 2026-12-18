@@ -104,7 +104,8 @@
     ".rd-sweep{position:absolute;top:-10px;bottom:-10px;left:0;width:22%;border-radius:var(--r-pill);pointer-events:none;z-index:1;",
     "background:linear-gradient(90deg,transparent,var(--ds-green-soft) 60%,var(--ds-green));animation:rd-sweep var(--m-8) var(--e-io) both}",
     "@keyframes rd-sweep{from{left:-22%;opacity:0}30%{opacity:1}to{left:100%;opacity:0}}",
-    ".rd-gm.gs-av{position:absolute;top:calc(100% + 6px);width:26px;height:26px;margin-left:-13px;font-size:var(--fs-12);z-index:2}",
+    ".rd-gm.gs-av{position:absolute;top:calc(100% + 6px);width:26px;height:26px;margin-left:-13px;font-size:var(--fs-12);z-index:2;box-shadow:0 0 0 2px var(--ds-card)}",
+    ".rd-gm.l1{top:calc(100% + 34px)}.rd-gm.l2{top:calc(100% + 62px)}.rd-bar.lv1{margin-bottom:40px}.rd-bar.lv2{margin-bottom:68px}",
     ".rd-st{visibility:hidden}.rd-st.on{visibility:visible}.rd-st.on.anim{animation:rd-pop var(--m-6) var(--e-pop) both}",
     ".rd-z.rd-st.on.anim{animation:rd-open var(--m-7) var(--e-spring) both}",
     "@keyframes rd-pop{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}",
@@ -115,8 +116,11 @@
     ".rd-hands .gs-av{width:32px;height:32px;font-size:var(--fs-14)}",
     ".rd-rows{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}",
     ".rd-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border-radius:var(--r-md);background:var(--ds-card)}",
-    ".rd-row .gs-av{width:32px;height:32px;font-size:var(--fs-14)}.rd-row span{flex:1}.rd-row small{color:var(--ds-text-2)}",
-    ".rd-row b{min-width:44px;text-align:right;color:var(--amber-2)}.rd-row.me{outline:2px solid var(--amber-2)}",
+    ".rd-row .gs-av{flex:0 0 32px;width:32px;height:32px;font-size:var(--fs-14)}.rd-row>span:not(.gs-av){flex:1}.rd-row small{color:var(--ds-text-2)}",
+    ".rd-row b{margin-left:auto;min-width:44px;text-align:right;color:var(--amber-2)}.rd-row.me{outline:2px solid var(--amber-2)}",
+    ".rd-tips{margin:0;padding:12px 14px 12px 34px;border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border);font-size:var(--fs-16);line-height:1.4;color:var(--ds-text-2)}",
+    ".rd-tips li+li{margin-top:4px}.rd-tips b{color:var(--ds-text)}",
+    ".rd-mid{display:flex;flex-direction:column;gap:10px}",
     ".rd-team{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:var(--fs-18)}",
     ".rd-team b{font:400 var(--fs-34)/1 var(--display);color:var(--amber-2)}",
     ".rd-hero{display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 12px;border-radius:var(--r-xl);text-align:center;",
@@ -157,7 +161,10 @@
       var lo = Math.max(0, tg - b[0]), hi = Math.min(100, tg + b[0]);
       out.push(el("div", { class: "rd-z rd-z" + b[1] + (stageCls || ""), style: "left:" + lo + "%;width:" + (hi - lo) + "%", "aria-hidden": "true" }));
     });
-    out.push(el("div", { class: "rd-zl" + (stageCls || ""), style: "left:" + tg + "%", text: "4" }));
+    [[0, "4"], [-5.5, "3"], [5.5, "3"], [-10.5, "2"], [10.5, "2"]].forEach(function (x) {
+      var at = tg + x[0];
+      if (at >= 1 && at <= 99) out.push(el("div", { class: "rd-zl" + (stageCls || ""), style: "left:" + at + "%", text: x[1] }));
+    });
     return out;
   }
 
@@ -261,6 +268,9 @@
     var pr = d.priv || {};
     main.appendChild(el("div", { class: "pt-stage" }, [kick(d), H(L("Du är siaren", "You are the seer"), null, "ball")]));
     main.appendChild(P(L("Bara du ser målet. Säg EN ledtråd högt som pekar dit. Inga siffror!", "Only you see the target. Say ONE clue out loud that points there. No numbers!")));
+    main.appendChild(tips([L("Säg en sak, ett djur eller en känsla. Inte ett ord från skalan.", "Say a thing, an animal or a feeling. Not a word from the scale."),
+      L("Ingen mimik. Inga siffror. Inget \"lite till höger\".", "No faces. No numbers. No \"a bit to the right\"."),
+      L("Mitt i prick = 4 poäng, nära = 3, i närheten = 2.", "Spot on = 4 points, close = 3, near = 2.")]));
     var low = el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: null, ro: true, target: pr.target, label: L("Målet på radarn", "The target on the radar") }).el])]);
     main.appendChild(low);
     (foot || low).appendChild(btn(L("Ledtråden är sagd", "The clue is said"), "pt-go pt-xl", function () { act("done"); }, { "data-gi": "ok" }));
@@ -271,12 +281,23 @@
       el("b", { text: pub.psy_name || "?" }), el("span", { text: L("säger en ledtråd", "says a clue") })])]));
     main.appendChild(P(modeOf(d) === "lag" ? L("Lyssna. Sedan vrider ni EN radar tillsammans. Prata ihop er!", "Listen. Then you turn ONE radar together. Talk it through!")
       : L("Lyssna. Sedan gissar var och en på sin lur.", "Listen. Then each of you guesses on your own phone."), "pt-mute"));
+    main.appendChild(how(d));
     main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: null, ro: true }).el])]));
+  }
+  function tips(list) { return el("ul", { class: "rd-tips" }, list.map(function (t) { return el("li", { text: t }); })); }
+  function how(d) {
+    var lag = modeOf(d) === "lag";
+    return el("ol", { class: "rd-tips", "aria-label": L("Så spelar ni", "How to play") }, [
+      el("li", { text: L("Siaren säger en ledtråd.", "The seer says a clue.") }),
+      el("li", { text: lag ? L("Ni vrider EN radar tillsammans. Prata!", "You turn ONE radar together. Talk!") : L("Var och en drar sin egen radar.", "Each of you drags your own radar.") }),
+      el("li", { text: lag ? L("Alla låser samma läge.", "Everybody locks the same spot.") : L("Lås din gissning.", "Lock your guess.") }),
+      el("li", { text: L("Radarn visar målet på allas lurar.", "The radar shows the target on every phone.") })]);
   }
   function hostClue(main, d, foot) {
     var pub = d.pub || {};
     main.appendChild(el("div", { class: "pt-stage" }, [kick(d), P(L("Siare:", "Seer:"), "pt-mute"), el("div", { class: "pt-huge", text: pub.psy_name || "?" }),
       P(L("ser målet på sin lur och säger EN ledtråd.", "sees the target on their phone and says ONE clue."))]));
+    main.appendChild(how(d));
     main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: null, ro: true }).el])]));
     foot.appendChild(btn(L("Alla gissar", "Everybody guesses") + " ›", "pt-go pt-xl", function () { act("next"); }));
   }
@@ -289,7 +310,8 @@
     var pr = d.priv || {}, dl = (d.pub || {}).dial || {}, v = teamVal(d), from = lastSeen(d, v), locked = pr.mine != null;
     main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d), H(L("Vrid radarn tillsammans!", "Turn the radar together!")),
       P(L("Prata ihop er. När alla låser samma läge visas målet.", "Talk it through. When everybody locks the same spot, the target shows."), "pt-mute")]));
-    var hs = hands(d); if (hs) main.appendChild(hs);
+    var mid = el("div", { class: "rd-mid" }, [hands(d), progress(d), P(L("Flyttar någon radarn? Då låser alla igen.", "Somebody moves the radar? Then everybody locks again."), "pt-mute")]);
+    main.appendChild(mid);
     var lock = null;
     function lockText(x) { return locked ? L("Låst. Väntar på laget…", "Locked. Waiting for the team…") : x == null ? L("Vrid radarn först", "Turn the radar first") : F(L("Lås på {0}", "Lock at {0}"), x); }
     var dd = dial({ val: v, from: from, who: dl.name && v === +dl.val ? String(dl.name).charAt(0).toUpperCase() : "", label: L("Lagets radar", "The team radar"),
@@ -301,13 +323,14 @@
       var x = dd.get(); if (x == null) return;
       Promise.resolve(flush()).then(function () { feel("vote", lock); act("slide", x); });
     }, locked ? "done" : "");
-    main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dd.el]), lock, progress(d)]));
+    main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dd.el]), lock]));
     fastPoll(true);
   }
   function soloGuess(main, d) {
     var pr = d.priv || {}, R = K.R, k = rkey(d);
     var v = R.slide != null && R.slideKey === k ? R.slide : (pr.mine != null ? +pr.mine : null);
     main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d), H(L("Dra dit ledtråden pekar!", "Drag to where the clue points!"))]));
+    main.appendChild(el("div", { class: "rd-mid" }, [P(L("Lås när du är säker. Du kan ändra tills alla har låst.", "Lock when you are sure. You can change it until everybody has locked."), "pt-mute"), progress(d)]));
     var lock = null;
     var dd = dial({ val: v, label: L("Din gissning", "Your guess"), onMove: function (x) {
       R.slide = x; R.slideKey = k;
@@ -322,8 +345,8 @@
     var pr = d.priv || {}, lag = modeOf(d) === "lag", v = lag ? teamVal(d) : null;
     main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d), H(seer ? L("Håll pokeransiktet!", "Keep a poker face!") : lag ? L("Laget vrider radarn", "The team turns the radar") : L("Dra reglaget på er lur!", "Drag the dial on your phones!"), "xl")]));
     if (seer) main.appendChild(P(lag ? L("Laget vrider. Du får inte säga något mer.", "The team is turning. You may not say anything more.") : L("De gissar nu. Inga ledtrådar till.", "They are guessing. No more clues."), "pt-mute"));
-    var hs = lag ? hands(d) : null; if (hs) main.appendChild(hs);
-    main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: v, from: lag ? lastSeen(d, v) : null, ro: true, target: seer ? pr.target : null }).el]), progress(d)]));
+    main.appendChild(el("div", { class: "rd-mid" }, [lag ? hands(d) : null, progress(d)]));
+    main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: v, from: lag ? lastSeen(d, v) : null, ro: true, target: seer ? pr.target : null }).el])]));
     if (lag) fastPoll(true);
   }
 
@@ -354,7 +377,7 @@
     if (!reduced()) bar.appendChild(el("div", { class: "rd-sweep", "aria-hidden": "true" }));
     zones(tg).forEach(function (z) { bar.appendChild(stage(z, 1, r)); });
     if (lag && pub.team_val != null) bar.appendChild(el("div", { class: "rd-needle", style: "left:" + clamp(pub.team_val) + "%" }));
-    if (!lag) (pub.guesses || []).forEach(function (g) { bar.appendChild(avatar(g.name, "rd-gm")).style.left = clamp(g.val) + "%"; });
+    if (!lag) marks(bar, pub.guesses || []);
     var card = el("div", { class: "rd-card" }, [ends(d), el("div", { class: "rd-dial ro" }, [bar])]);
     main.appendChild(card);
     var sub = lag ? (pub.team_val == null ? L("Ingen vred radarn: inga poäng.", "Nobody turned the radar: no points.") : F(L("Målet: {0} · Ni: {1}", "Target: {0} · You: {1}"), tg, pub.team_val))
@@ -364,6 +387,18 @@
     fire(r, 1, function () { sound("reveal"); });
     fire(r, 2, function () { if (big >= 4) { feel("win", pt); sound("win"); } else if (big > 0) feel("reveal", pt); });
     main.appendChild(stage(lag ? teamLine(d) : rows(d), 3, r));
+  }
+  // the guess marks under the bar: 1-letter avatars; marks closer than 8 go one level down (max 3 levels), so none hides another
+  function marks(bar, gs) {
+    var lv = [], deep = 0;
+    gs.filter(function (g) { return g && g.name; }).slice().sort(function (a, b) { return a.val - b.val; }).forEach(function (g) {
+      var v = clamp(g.val), l = 0;
+      while (l < 2 && lv[l] != null && v - lv[l] < 8) l++;
+      lv[l] = v; deep = Math.max(deep, l);
+      var m = bar.appendChild(avatar(g.name, "rd-gm" + (l ? " l" + l : "")));
+      m.style.left = v + "%"; m.setAttribute("title", g.name);
+    });
+    if (deep) bar.classList.add("lv" + deep);
   }
   function teamLine(d) {
     var pub = d.pub || {};
@@ -376,7 +411,7 @@
     var gs = (pub.guesses || []).filter(function (g) { return g && g.name; }).slice().sort(function (a, b) { return Math.abs(a.val - tg) - Math.abs(b.val - tg); });
     var list = el("ol", { class: "rd-rows" });
     gs.forEach(function (g) {
-      list.appendChild(el("li", { class: "rd-row" + (g.k === d.me.k ? " me" : "") }, [avatar(g.name), el("span", { text: g.name }), el("small", { text: String(g.val) }), el("b", { text: ptsText(g.pts | 0) })]));
+      list.appendChild(el("li", { class: "rd-row" + (g.k === d.me.k ? " me" : "") }, [avatar(g.name), el("span", { text: g.name }), el("small", { text: String(g.val) }), el("b", { text: (g.pts | 0) > 0 ? "+" + (g.pts | 0) : L("Miss", "Miss") })]));
     });
     if (pub.psy_name) list.appendChild(el("li", { class: "rd-row" }, [avatar(pub.psy_name), el("span", { text: F(L("{0} (siare)", "{0} (seer)"), pub.psy_name) }), el("small", { text: "" }), el("b", { text: "+" + (pub.psy_pts | 0) })]));
     return list;

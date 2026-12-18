@@ -24,7 +24,7 @@
     party: [
       ["Lugn fest|Vild fest", "Calm party|Wild party"], ["Dålig dansmove|Grym dansmove", "Bad dance move|Great dance move"],
       ["Pinsam partylek|Rolig partylek", "Cringe party game|Fun party game"],
-      ["Låt som tömmer dansgolvet|Låt som fyller dansgolvet", "Song that empties the floor|Song that fills the floor"],
+      ["Låt som tömmer dansgolvet|Låt som alla dansar till", "Song that empties the floor|Song everybody dances to"],
       ["Lat maskeraddräkt|Genial maskeraddräkt", "Lazy costume|Genius costume"], ["Dålig raggningsreplik|Bra raggningsreplik", "Bad pick-up line|Good pick-up line"],
       ["Kort tal|Evighetslångt tal", "Short speech|Endless speech"], ["Ful festoutfit|Snygg festoutfit", "Ugly party outfit|Sharp party outfit"],
       ["Dålig ursäkt att gå hem|Bra ursäkt att gå hem", "Bad excuse to go home|Good excuse to go home"],
