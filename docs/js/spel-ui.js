@@ -41,19 +41,21 @@
     { id: "kort", ic: "🃏", name: "Skämskort", sub: "Fyll luckan med det sjukaste kortet du har. Domaren väljer vinnaren.", n: "3–10", mode: "own", tag: "NYTT", col: "#14161c",
       one: "Domaren läser det svarta kortet. Alla andra lägger sitt roligaste vita kort – domaren väljer vinnaren.",
       how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin lur och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
-    { id: "vem", ic: "👉", name: "Vem i gänget?", sub: "Alla pekar ut nån i hemlighet. Flest röster tar straffet.", n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
+    { id: "vem", hide: 1, mode2: "gissa", ic: "👉", name: "Vem i gänget?", sub: "Alla pekar ut nån i hemlighet. Flest röster tar straffet.", n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
       one: "Läs frågan. Tryck på den i gänget som passar bäst. Flest röster tar straffet.",
       how: ["En fråga: \"Vem i gänget… somnar först?\"", "Alla röstar i hemlighet på sin lur.", "Flest röster {k1}. Röstningen är hemlig, resultatet inte."] },
-    { id: "aldrig", ic: "🙊", name: "Jag har aldrig", sub: "Tryck \"Jag har\" eller \"Aldrig\". Alla ser vilka som har.", n: "2–16", mode: "own", tag: "NYTT", col: "#6b1f3b",
+    { id: "aldrig", hide: 1, mode2: "gissa", ic: "🙊", name: "Jag har aldrig", sub: "Tryck \"Jag har\" eller \"Aldrig\". Alla ser vilka som har.", n: "2–16", mode: "own", tag: "NYTT", col: "#6b1f3b",
       one: "Läs påståendet. Tryck 🙊 Jag har eller 😇 Aldrig. Alla som har tar straffet.",
       how: ["Ett påstående: \"Jag har aldrig…\"", "Alla trycker Jag har / Aldrig på sin lur.", "Alla som har {k1}. Ingen ljuger – vi ser er."] },
-    { id: "hellre", ic: "⚖️", name: "Hellre eller?", sub: "Välj sida. Den minsta sidan tar straffet.", n: "2–16", mode: "own", tag: "NYTT", col: "#1f4f6b",
+    { id: "hellre", hide: 1, mode2: "gissa", ic: "⚖️", name: "Hellre eller?", sub: "Välj sida. Den minsta sidan tar straffet.", n: "2–16", mode: "own", tag: "NYTT", col: "#1f4f6b",
       one: "Välj ett av två på din lur. Den minsta sidan tar straffet.",
       how: ["Två val: \"Hellre A eller B?\"", "Alla väljer på sin lur.", "Den sida som är minst {k1}. Lika = alla klarar sig."] },
+    { id: "gissa", ic: "🎯", name: L("Gissa gänget", "Guess the gang"), sub: L("Svara i hemlighet, sen ser ni hur gänget tänker. Tre lägen.", "Answer in secret, then see how the gang thinks. Three modes."),
+      n: "2–16", mode: "own", col: "#3b1f6b", one: L("Välj ett läge. Alla svarar på sin telefon.", "Pick a mode. Everyone answers on their phone.") },
     { id: "quiz", grp: 1, ic: "🧠", name: "Gängkollen", sub: "Hur bra känner ni varandra? Frågor om gängets meriter, grader och kväll.", n: "2–16", mode: "own", tag: "NYTT", col: "#0f4c3a",
       one: "Frågor om ert eget gäng. Svara på din lur – rätt svar ger en poäng.",
       how: ["Frågorna byggs av gängets egen statistik: meriter, grader, öl genom tiderna, ikväll och mer.", "Alla svarar på sin lur. Snabbt – ingen väntar på dig.", "Rätt = 1 poäng. Fel = {K1}. Flest poäng vinner."] },
-    { id: "kung", ic: "👑", name: "Kungaleken", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
+    { id: "kung", hide: 1, mode2: "forfest", ic: "👑", name: "Kungaleken", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
       one: "Luren ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
     { id: "imposter", ic: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Hitta impostern!", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
       one: "Alla utom en får ett hemligt ord. Säg ett ord var om det – och rösta ut den som bluffar." },
@@ -61,11 +63,11 @@
       one: "Alla skriver ett påhittat svar i hemlighet. Lapparna dras en i taget – rösta på det bästa." },
     { id: "flocken", ic: "🐑", name: "Flocken", sub: "Svara som de flesta. Den ensamma får 🥾 Kängan.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
       one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan." },
-    { id: "forfest", ic: "🍻", name: "Förfestläget", sub: "Utmaningar, kategorier, virus och order. En lur går runt.", n: "2–12", mode: "one", col: "#3d2a14",
+    { id: "forfest", ic: "🍻", name: "Förfestläget", sub: "Utmaningar, kategorier, virus och order. Eller Kungaleken. En lur går runt.", self: 1, n: "2–12", mode: "one", col: "#3d2a14",
       one: "En lur går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
     { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd, alla drar reglaget.", n: "3–12", mode: "tv", party: 1, col: "#2a2f45",
       one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror." },
-    { id: "survivor", ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "survivor", hide: 1, ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
       one: "Snacka, lova, rösta ut. Sista två: juryn väljer." },
     { id: "spin", hide: 1, ic: "🎡", name: "Vem fixar nästa?", sub: "Snurran bestämmer vem som hämtar – dricka, chips eller vatten.", n: "2+", mode: "one", col: "#3d2a14",
       one: "Snurra hjulet. Den det stannar på hämtar nästa runda – dricka, chips eller vatten." },
@@ -80,15 +82,39 @@
   };
   var ROOM_GAMES = { kort: 1, vem: 1, aldrig: 1, hellre: 1, quiz: 1 };
   function game(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
+  // b0shell (SYNTHESIS §1 line-up, owner default 18 Dec): the hub order, grouped by how you play (T19-07). Gissa gänget = one card
+  // with three modes (vem / aldrig / hellre); Förfest = one card with two modes (Förfestläget / Kungaleken); Östra lägret is
+  // parked (hidden, the code stays); spin → Ikväll menu, duel → group page (games lane GM5). Recent games keep the "Senast" badge.
+  var LINEUP = ["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest", "lek"];
+  var GROUPS = ["own", "tv", "one", "night"];
   function sorted() {
     var rec = lsGet(LS_RECENT, []);
-    var list = GAMES.filter(function (g) { return !g.hide; });   // games lane GM5: spin → Ikväll menu, duel → group page
-    list.sort(function (a, b) {
-      var ra = rec.indexOf(a.id), rb = rec.indexOf(b.id);
-      if (ra < 0) ra = 99; if (rb < 0) rb = 99;
-      return ra - rb || GAMES.indexOf(a) - GAMES.indexOf(b);
-    });
-    return { list: list, rec: rec };
+    var list = GAMES.filter(function (g) { return !g.hide; });
+    var at = function (g) { var i = LINEUP.indexOf(g.id); return i < 0 ? 50 + GAMES.indexOf(g) : i; };
+    list.sort(function (a, b) { return GROUPS.indexOf(a.mode) - GROUPS.indexOf(b.mode) || at(a) - at(b); });
+    return { list: list, rec: rec.map(function (id) { var g = game(id); return g && g.mode2 ? g.mode2 : id === "kung" ? "forfest" : id; }) };
+  }
+  function groupName(mode) {
+    return { own: L("På era egna telefoner", "On your own phones"), tv: L("En storskärm i mitten", "One big screen in the middle"),
+      one: L("En telefon går runt", "One phone goes round"), night: L("Hela kvällen", "All evening") }[mode] || "";
+  }
+  // a card with modes (Gissa gänget, Förfest) asks which one first; a mode = an ordinary launch. Modes = the games with mode2 = this id.
+  function modesOf(gm) { var l = GAMES.filter(function (g) { return g.mode2 === gm.id; }).map(function (g) { return g.id; }); if (gm.self) l.unshift(gm.id); return l; }
+  function modePick(gm) {
+    if (!root) return;
+    var old = root.querySelector(".sp-ask"); if (old) old.remove();
+    var box = el("div", { class: "sp-ask sp-modebox", role: "alertdialog", "aria-modal": "true", "aria-label": gm.name });
+    var list = el("div", { class: "gs-modes" }, modesOf(gm).map(function (id) {
+      var m = game(id) || {};
+      return el("button", { type: "button", class: "sp-card sp-mode", "data-g": id, style: "--sp-c:" + (m.col || gm.col), onclick: function () { box.remove(); launch(id); } }, [
+        el("span", { class: "sp-card-ic", "aria-hidden": "true", text: m.ic || "" }),
+        el("span", { class: "sp-card-tx" }, [el("span", { class: "sp-card-h" }, [el("b", { text: m.name || id })]), el("span", { class: "sp-card-s", text: m.sub || "" })])]);
+    }));
+    var card = el("div", { class: "sp-ask-c" }, [el("h3", { text: gm.name }), el("p", { class: "sp-muted", text: L("Välj ett läge.", "Pick a mode.") }), list,
+      el("button", { type: "button", class: "sp-sec sp-ask-no", text: TX.askNo, onclick: function () { box.remove(); } })]);
+    box.addEventListener("click", function (e) { if (e.target === box) box.remove(); });
+    box.appendChild(card); root.appendChild(box);
+    try { list.querySelector("button").focus(); } catch (e) {}
   }
   function used(id) { var r = lsGet(LS_RECENT, []).filter(function (x) { return x !== id; }); r.unshift(id); lsSet(LS_RECENT, r.slice(0, 3)); }
 
@@ -252,21 +278,22 @@
   // min = the room screen is closed but the seat is kept (spel.js: no auto open after a reload, the host still gets join requests)
   function inMark(d, min) { try { if (d && d.id) sessionStorage.setItem("olnu.spel.in", JSON.stringify({ room: d.id, game: d.game, g: st && st.g || null, t: Date.now(), min: !!min })); else sessionStorage.removeItem("olnu.spel.in"); } catch (e) {} }
 
-  // followups (R1-38): PNI icons from the first paint (no "‹" / "✕" text characters for pnds.js to swap later).
-  // Same layout as before: the hub has ‹ only (back to the group), a game has ‹ (back to the games) + ✕ (close).
+  // followups (R1-38): PNI icons from the first paint (no "‹" text character for pnds.js to swap later).
+  // b0shell (T20-03/04, games shell): ONE exit, ‹ (the hub → the group; a game → the games, the seat is kept). No ✕ in a game.
+  // The host-only steps (Avsluta för alla) live in "⋯ Meny" (menu = [{text, gi, cls, warn, onClick}]); a guest has no menu.
   function icBtn(cls, icon, label, txt, fn) {
     var b = el("button", { type: "button", class: cls, "aria-label": label, onclick: fn });
     if (window.PNI && window.PNI.has(icon)) b.innerHTML = window.PNI.svg(icon); else b.textContent = txt;
     return b;
   }
-  function topBar(title, sub, onBack, extra) {
-    var hub = onBack === close;
-    return el("div", { class: "sp-top" }, [
-      onBack ? icBtn("sp-back", "chev-left", hub ? L("Tillbaka till gruppen", "Back to the group") : L("Tillbaka till spelen", "Back to the games"), hub ? "✕" : "‹", function () { guard(onBack)(); }) : null,
-      el("div", { class: "sp-top-t" }, [el("b", { text: title }), sub ? el("small", { text: sub }) : null]),
-      extra || null,
-      hub ? null : icBtn("sp-x", "x", L("Stäng spelet", "Close the game"), "✕", function () { guard(close)(); })
-    ]);
+  function topBar(title, sub, onBack, menu, chip) {
+    var hub = onBack === close, label = hub ? L("Tillbaka till gruppen", "Back to the group") : L("Tillbaka till spelen", "Back to the games");
+    var S = window.PN && PN.gameshell;
+    if (!S) return el("div", { class: "sp-top" }, [icBtn("sp-back", "chev-left", label, "‹", function () { guard(onBack)(); }),
+      el("div", { class: "sp-top-t" }, [el("b", { text: title }), sub ? el("small", { text: sub }) : null])]);
+    return S.topBar({ title: title, sub: sub, chip: chip, onBack: function () { guard(onBack)(); }, backLabel: label, menu: menu,
+      menuOpen: !!(st && st.menu), onMenu: function (v) { if (st) st.menu = v; },
+      cls: { bar: "sp-top", back: "sp-back", title: "sp-top-t", menuBtn: "sp-menu-b", menu: "sp-menu" } });
   }
 
   /* ---------- hub ---------- */
@@ -281,10 +308,12 @@
     body.appendChild(liveBox);
     var s = sorted();
     var list = el("div", { class: "sp-cards", role: "list" });
+    var lastMode = null;
     s.list.forEach(function (gm) {
       if (st.g && st.g.evg && gm.grp) return;   // 📨 event group: Kvällens lekar + Gängkamp are group-only
+      if (gm.mode !== lastMode) { lastMode = gm.mode; list.appendChild(el("h3", { class: "gs-grp sp-grp", role: "presentation", text: groupName(gm.mode) })); }
       var rec = s.rec.indexOf(gm.id) >= 0;
-      var b = el("button", { type: "button", class: "sp-card", role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col, onclick: function () { launch(gm.id); } }, [
+      var b = el("button", { type: "button", class: "sp-card", role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col, onclick: function () { if (modesOf(gm).length > 1) modePick(gm); else launch(gm.id); } }, [
         el("span", { class: "sp-card-ic", "aria-hidden": "true", text: gm.ic }),
         el("span", { class: "sp-card-tx" }, [
           el("span", { class: "sp-card-h" }, [el("b", { text: gm.name }), gm.tag && pnNew(gm) ? el("em", { class: "sp-badge", text: "Nytt" }) : null, rec ? el("em", { class: "sp-badge sp-rec", text: TX.recent }) : null]),
@@ -553,8 +582,10 @@
     var sub = d.phase === "lobby" ? (st.g && st.g.name || "") : d.phase === "end" ? "" :
       d.game === "kort" ? F(TX.round, d.round) + " · " + TX.goalK.toLowerCase() + " " + d.goal : F(TX.roundOf, d.round, d.goal);
     var seat = d.me && d.me.seat || "play", run = d.phase !== "lobby" && d.phase !== "end";
-    var stopB = (run && lead(d)) ? el("button", { type: "button", class: "sp-stop", "aria-label": TX.endT, text: TX.stopL, onclick: function () { confirmBox(TX.endT, TX.endP, TX.endGo, function () { act("end"); }); } }) : null;
-    root.appendChild(topBar(gm.ic + " " + gm.name, sub, toHub, stopB));
+    var menu = run && lead(d) ? [{ text: L("Avsluta för alla", "End for everyone"), gi: "flag", cls: "sp-stop", warn: true, onClick: function () { confirmBox(TX.endT, TX.endP, TX.endGo, function () { act("end"); }); } }] : null;
+    var n = active(d), nDone = (d.players || []).filter(function (p) { return p.on && p.done; }).length, ans = d.phase === "pick" || d.phase === "vote";
+    root.appendChild(topBar(gm.ic + " " + gm.name, sub, toHub, menu, { text: ans ? F(L("{0} av {1}", "{0} of {1}"), nDone, n) : F(L("{0} här", "{0} here"), n), live: d.phase === "lobby" }));
+    shellTop(d);
     var body = el("div", { class: "sp-body" });
     root.appendChild(body);
     var foot = el("div", { class: "sp-foot" });
@@ -565,11 +596,23 @@
     else if (mod(d.game)) mod(d.game).round(body, foot);   // b0shell: the round screens live in js/spel-<game>.js
     else body.appendChild(el("p", { class: "sp-muted", role: "status", text: pick(TX.load) }));
     if (run && seat === "watch") body.insertBefore(el("p", { class: "sp-watchnote", role: "status", text: TX.watchT }), body.firstChild);
-    if (run && !lead(d) && foot.querySelector(".sp-main.sp-lead")) { foot.innerHTML = ""; foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(TX.waitHost, hostName(d)) })); }
+    if (run && !lead(d) && foot.querySelector(".sp-main.sp-lead")) { foot.innerHTML = ""; foot.appendChild(waitCard(F(TX.waitHost, hostName(d)), L("Kolla resultatet och reagera under tiden.", "Look at the result meanwhile."))); }
     if (run && lead(d) && !isHost(d)) foot.insertBefore(el("p", { class: "sp-muted sp-awaynote", text: TX.hostAway }), foot.firstChild);
     if (seat !== "req" && seat !== "no") body.appendChild(el("button", { type: "button", class: "sp-sec sp-leavebtn", text: TX.leaveBtn, onclick: leaveRoom }));
     if (foot.childNodes.length) root.appendChild(foot);
     if (st.reveal) { root.classList.add("sp-rv"); st.reveal = false; if ((d.game === "kort" || (d.game === "quiz" && d.phase === "end")) && !drinkPack() && !aborted(d)) burst("win"); }
+  }
+  // b0shell: the phase rail + a soft timer for an answer phase (25 s, then "Kör med de svar som finns" turns up: forceTimer)
+  function shellTop(d) {
+    var S = window.PN && PN.gameshell; if (!S) return;
+    root.appendChild(S.rail(d.phase, "sp-rail"));
+    var age = forceAge(d);
+    if ((d.phase === "pick" || d.phase === "vote") && age >= 0 && age < 26000) root.appendChild(S.timer({ secs: 25, t0: Date.now() - age, label: L("Svara", "Answer"), cls: "sp-timer" }));
+  }
+  // a waiting card (who we wait for + what you can do); the old .sp-wait class stays for the tests and spel.css
+  function waitCard(text, sub) {
+    var S = window.PN && PN.gameshell;
+    return S ? S.wait({ text: text, sub: sub, cls: "sp-wait" }) : el("p", { class: "sp-wait", role: "status", text: text });
   }
   // emoji burst on a win / big result (motion only; nothing with prefers-reduced-motion). set = a key of BURST (the game
   // modules name a set, they hold no emoji) or the emoji themselves.
@@ -659,7 +702,7 @@
       el("p", { class: "sp-one" }, [el("b", { text: TX.howH + ": " }), gm.one || gm.sub])]));
     body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" + " · " + L("du ä värd", "you host") }));
-    body.appendChild(people(d));
+    body.appendChild(seatsOf(d, min, true));
     // goal: points (kort) or rounds (poll games)
     var goals = lsGet(LS_GOAL, {}), opts = d.game === "kort" ? [3, 5, 7, 10] : isQ ? [5, 8, 12] : [8, 12, 20, 30];
     var cur = goals[d.game] || (d.game === "kort" ? 5 : isQ ? 8 : 12);
@@ -679,7 +722,9 @@
     if (st.g && !st.g.evg && A.rpc) body.appendChild(el("div", { class: "sp-invrow" }, [
       el("button", { type: "button", class: "sp-sec sp-call", text: TX.call, onclick: function (e) { callGang(gm, e.currentTarget); } }),
       el("button", { type: "button", class: "sp-sec sp-inv", text: L("📤 Bjud in till spelet", "📤 Invite to the game"), onclick: function (e) { inviteGame(gm, e.currentTarget); } })]));
-    foot.appendChild(el("button", { type: "button", class: "sp-main", disabled: n < min, text: TX.start, onclick: function (e) { e.currentTarget.disabled = true; startGame(d.game, cur); } }));
+    // T19-10 / T20-08: the host button says the count ("Starta med 3"), a disabled one says why ("Startar när 3 är med (1/3)")
+    foot.appendChild(el("button", { type: "button", class: "sp-main gs-main", disabled: n < min, text: n < min ? F(L("Startar när {0} är med ({1}/{0})", "Starts with {0} players ({1}/{0})"), min, n) : F(L("Starta med {0}", "Start with {0}"), n),
+      "data-gi": n < min ? null : "play", onclick: function (e) { e.currentTarget.disabled = true; startGame(d.game, cur); } }));
     foot.appendChild(el("button", { type: "button", class: "sp-sec sp-switch", text: TX.switchG, onclick: function () { switchBox(d); } }));
     pushCfg(d, { pen: packChoice(), goal: cur });
   }
@@ -690,14 +735,22 @@
       el("p", { class: "sp-one" }, [el("b", { text: TX.howH + ": " }), gm.one || gm.sub])]));
     body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" }));
-    body.appendChild(people(d));
+    body.appendChild(seatsOf(d, min, false));
     var set = cfg ? (d.game === "kort" ? TX.goalK + " " + cfg.goal + " " + TX.pts : TX.goalP + " " + cfg.goal) + (d.game !== "kort" && pen ? " · " + packName(pen) : "")
       : L("Värden väljer inställningar…", "The host picks the settings…");
     body.appendChild(el("p", { class: "sp-cfg", text: "⚙️ " + set }));
     if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMoreG, min - n) }));
     if (st.g && !st.g.evg && A.rpc) body.appendChild(el("div", { class: "sp-invrow" }, [
       el("button", { type: "button", class: "sp-sec sp-inv", text: L("📤 Bjud in till spelet", "📤 Invite to the game"), onclick: function (e) { inviteGame(gm, e.currentTarget); } })]));
-    foot.appendChild(el("p", { class: "sp-wait", role: "status", text: F(L("⏳ Väntar på värden ({0}) – hen startar spelet.", "⏳ Waiting for the host ({0})."), hp ? hp.name : "?") }));
+    foot.appendChild(waitCard(F(L("Väntar på värden ({0})", "Waiting for the host ({0})"), hp ? hp.name : "?"), L("Hen startar spelet. Läs hur man spelar under tiden.", "The host starts the game. Read how to play meanwhile.")));
+  }
+  // b0shell (T19-10): lobby seats (avatar, värd / redo), a pop + host haptic when somebody joins, dashed free seats up to min.
+  // The old .sp-people / .sp-pp classes stay (tests, spel.css).
+  function seatsOf(d, min, host) {
+    var S = window.PN && PN.gameshell; if (!S) return people(d);
+    var hk = d.v554 ? d.host_k : (hostP(d) || {}).k;
+    return S.seats((d.players || []).map(function (p) { return { k: p.k, name: p.name, me: p.is_me, host: p.k === hk, off: !p.on, cls: "sp-pp" + (p.is_me ? " me" : "") }; }),
+      { key: "sp:" + d.id + ":" + (d.game_no | 0), min: min, host: host, cls: "sp-people" });
   }
   // ⚖️ Straffpaket (lobby): one segmented row; Skålstraff shows its rule text once
   // gmspel GR-13: the rules say "the penalty" (the pack is shown below); the result names the one real penalty
@@ -792,6 +845,7 @@
   function endView(body, foot, gm) {
     var d = st.d, pub = d.pub || {}, board = pub.board || d.players || [], drinks = d.game !== "kort" && d.game !== "quiz";
     var ab = aborted(d), dp = drinks && drinkPack();   // GR-11 early end = no winner · B10 drink pack = no ranking
+    if (window.PN && PN.gameshell) { endShell(body, foot, d, board, drinks || dp, ab); return; }
     var top = board.slice().sort(function (a, b) { return (b.score | 0) - (a.score | 0); })[0];
     var tops = top ? board.filter(function (p) { return (p.score | 0) === (top.score | 0); }).map(function (p) { return p.name; }) : [];
     // a1priv T02-02 / T03-02: a poll game (penalties, confessions) ends calm: no "kvällens mest skyldiga", no ranking
@@ -807,6 +861,19 @@
       e.currentTarget.disabled = true; act("lobby").then(function () { if (st && st.d && st.d.phase === "lobby") announce(st.d, true); });
     } }));
     foot.appendChild(el("button", { type: "button", class: "sp-sec sp-switch", text: TX.switchG, onclick: function () { switchBox(d); } }));
+  }
+  // b0shell (T19-08): the shell results. Points games (kort, quiz): winner line, podium, fun titles, the rest. A poll game
+  // (penalties, confessions) or a drink pack ends calm: no ranking, no "mest skyldiga" (a1priv T02-02, B10). An early end =
+  // "Spelet avbröts", no winner (GR-11). Host: Kör igen (a new lobby + the invite again) / Byt spel. Guest: a waiting card.
+  function endShell(body, foot, d, board, calm, ab) {
+    var me = d.me || {}, km = d.game === "kort" && d.pub && d.pub.win && !ab ? mod("kort") : null;
+    PN.gameshell.results(body, foot, {
+      players: board.map(function (p) { return { k: p.k, name: p.name, score: p.score | 0, me: !!(p.is_me || (me.k && p.k === me.k)) }; }),
+      aborted: ab, calm: calm, host: isHost(d), hostName: hostName(d), seed: (d.game_no | 0) * 7 + (d.round | 0), extra: km ? km.endCard(d) : null,
+      cls: { again: "sp-main", sw: "sp-sec sp-switch", wait: "sp-wait", hero: "sp-hero sp-endhero" + (ab ? " sp-aborted" : ""), board: "sp-board" },
+      onAgain: function () { act("lobby").then(function () { if (st && st.d && st.d.phase === "lobby") announce(st.d, true); }); },
+      onSwitch: function () { switchBox(d); }
+    });
   }
   // GM2: the host switches the room's game for everyone, in the room (spel_act 'game'; 0440 = host only on the server too).
   // Other games (party, one-phone) are not room games: "Alla spel" leaves the room for the hub as before.

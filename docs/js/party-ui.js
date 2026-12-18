@@ -298,26 +298,25 @@
     root.appendChild(body);
     return body;
   }
+  // b0shell (T20-03/04, games shell): the ONE top bar of every game. One exit (‹ = close, the seat is kept), the room line
+  // ("Kod WXYZ"), a live chip, and "⋯ Meny" for the room steps (host: Avbryt spelet / Stäng rummet för alla; all: Lämna rummet).
   function topBar(body, d) {
-    var bar = el("div", { class: "pt-top" });
-    if (d) {
-      var g = GAMES[d.game] || GAMES.imposter;
-      bar.appendChild(el("span", { class: "pt-code", "aria-label": "Rumskod " + d.code, text: "🎲 " + d.code }));
-      bar.appendChild(el("span", { class: "pt-tt", text: d.phase === "lobby" ? "Lobby" : g.emo + " " + g.name }));
-      bar.appendChild(el("span", { class: "pt-net", hidden: true, title: "Dåligt nät", text: "📡" }));
-      bar.appendChild(btn("⋯ Meny", "pt-ibt", function () { R.menu = !R.menu; render(); }, { "aria-label": "Meny", "aria-expanded": String(!!R.menu) }));
-    } else bar.appendChild(el("span", { class: "pt-kick", text: "🎲 Partyspel" }));
-    bar.appendChild(btn("✕", "pt-ib", function () { safeClose(); }, { "aria-label": "Stäng" }));
-    body.appendChild(bar);
-    if (d && R.menu) {
-      var m = el("div", { class: "pt-menu" });
-      if (d.me.is_host && d.phase !== "lobby" && d.phase !== "end") m.appendChild(btn(L("Avbryt spelet", "Stop the game"), "pt-ic-stop", function () { R.menu = false; render(); askAbort(); }));
-      if (d.me.is_host) m.appendChild(btn("🛑 Stäng rummet för alla", "pt-warn", function () { R.menu = false; render(); askClose(); }));
-      m.appendChild(btn("🚪 Lämna rummet", "", function () { R.menu = false; act("leave"); }));
-      m.appendChild(btn("Stäng menyn", "pt-ghost", function () { R.menu = false; render(); }));
-      body.appendChild(m);
-    }
+    var S = window.PN && PN.gameshell, g = d ? GAMES[d.game] || GAMES.imposter : null;
+    var title = d ? (d.phase === "lobby" ? "Lobby" : g.emo + " " + g.name) : "Partyspel";
+    var net = d ? el("span", { class: "pt-net", hidden: true, title: L("Dåligt nät", "Poor network"), "data-gi": "radar" }) : null;
+    var menu = !d ? null : [
+      d.me.is_host && d.phase !== "lobby" && d.phase !== "end" ? { text: L("Avbryt spelet", "Stop the game"), cls: "pt-ic-stop", onClick: function () { R.menu = false; render(); askAbort(); } } : null,
+      d.me.is_host ? { text: L("Stäng rummet för alla", "Close the room for everyone"), cls: "pt-warn", warn: true, gi: "flag", onClick: function () { R.menu = false; render(); askClose(); } } : null,
+      { text: L("Lämna rummet", "Leave the room"), gi: "door", onClick: function () { R.menu = false; act("leave"); } }];
+    if (!S) { body.appendChild(el("div", { class: "pt-top" }, [el("span", { class: "pt-tt", text: title }), btn("✕", "pt-ib", function () { safeClose(); }, { "aria-label": "Stäng" })])); return; }
+    var n = d ? players(d).length : 0;
+    body.appendChild(S.topBar({ title: title, sub: d ? L("Kod ", "Code ") + d.code : null, onBack: function () { safeClose(); }, backLabel: L("Stäng", "Close"),
+      chip: d ? { text: F(L("{0} med", "{0} in"), n), live: d.phase === "lobby" } : null, extra: net, menu: menu,
+      menuOpen: !!(R && R.menu), onMenu: function (v) { if (R) R.menu = v; },
+      cls: { bar: "pt-top", back: "pt-ib", title: "pt-tt", menuBtn: "pt-ibt", menu: "pt-menu" } }));
+    if (d) body.appendChild(S.rail(d.phase, "pt-rail"));
   }
+  function F(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { var v = a[+i + 1]; return v == null ? "" : v; }); }
   // GM3: "Stäng rummet för alla" ends the game for every phone → ask first (same box as "Lämna spelet?")
   function askClose() {
     if (!R || !R.d || !root) return;
@@ -544,6 +543,15 @@
     ]);
   }
   function iWon(d) { return ((d.pub && d.pub.winners) || []).some(function (w) { return w.k === d.me.k; }); }
+  // b0shell (T19-08): the end screens use the shell results (podium, fun titles, the rest; Kör igen / Byt spel for the host,
+  // a waiting card for the others). The room's winners (pub.winners, e.g. a team) name the winner line.
+  function endList(d) { return players(d, function (p) { return p.in_game && p.status !== "left"; }).map(function (p) { return { k: p.k, name: p.name, score: p.score | 0, me: p.is_me }; }); }
+  function endShell(main, foot, d, o) {
+    var S = window.PN && PN.gameshell; if (!S) return false;
+    S.results(main, foot || main, Object.assign({ players: endList(d), winners: ((d.pub && d.pub.winners) || []).map(function (w) { return w.name; }), host: false,
+      hostName: d.host_name || "?", seed: (d.game_no | 0) * 7 + (d.round | 0), cls: { wait: "pt-waitcard", board: "pt-score" } }, o || {}));
+    return true;
+  }
   function endPlayer(main, d, extra) {
     var won = iWon(d);
     main.appendChild(el("div", { class: "pt-end " + (won ? "won" : "lost") }, [
@@ -552,19 +560,27 @@
       P(stLine(won ? "win" : "lose", "", "end"))
     ]));
     if (extra) main.appendChild(extra);
+    if (endShell(main, null, d, { noHero: true })) return;
     main.appendChild(scoreboard(d, "Ställning"));
     main.appendChild(P("Värden startar nästa spel…", "pt-mute"));
   }
-  // standard flow 6: "Kör igen" = a new lobby with the same players (the late joiners get their seat), the invite goes out again
+  // standard flow 6: "Kör igen" = a new lobby with the same players (the late joiners get their seat), the invite goes out again.
+  // b0shell: "Byt spel" = the same lobby, with the game list in view (the host picks there).
+  function again() { return act("lobby").then(function (x) { if (x) announce(x); return x; }); }
   function endHostFoot(foot) {
-    foot.appendChild(btn(L("Kör igen", "Play again"), "pt-go pt-xl pt-ic-again", function () { act("lobby").then(function (x) { if (x) announce(x); }); }));
+    foot.appendChild(btn(L("Kör igen", "Play again"), "pt-go pt-xl pt-ic-again gs-main", function () { again(); }));
+    foot.appendChild(btn(L("Byt spel", "Other game"), "pt-alt pt-switch gs-sec", function () {
+      again().then(function () { setTimeout(function () { var pk = root && root.querySelector(".pt-pick"); if (pk && pk.scrollIntoView) pk.scrollIntoView({ block: "center" }); }, 60); });
+    }));
   }
   function endAborted(main, d, foot, isHost) {   // early end: no winner (server 'abort')
+    if (endShell(main, foot, d, { aborted: true, host: isHost })) { if (isHost) endHostFoot(foot); return; }
     [el("div", { class: "pt-end pt-abort" }, [H(L("Spelet avbröts", "The game was stopped")), P(L("Ingen vinnare den här gången.", "No winner this time."))]), scoreboard(d, L("Ställning", "Standings")),
       isHost ? null : P(L("Värden startar nästa spel…", "The host starts the next game…"), "pt-mute")].forEach(function (x) { if (x) main.appendChild(x); });
     if (isHost) endHostFoot(foot);
   }
   function endWatch(main, d) {   // GR-16: an accepted late joiner sees the result too, then gets a seat
+    if (endShell(main, null, d, { waitText: L("Du är med i nästa spel.", "You are in the next game."), waitSub: L("Värden startar när alla är redo.", "The host starts when everybody is ready.") })) return;
     [winnerBanner(d), scoreboard(d, L("Slutställning", "Final standings")), P(L("Du är med i nästa spel.", "You are in the next game."), "pt-mute")].forEach(function (x) { main.appendChild(x); });
   }
   function reqCard(q, n) {   // GR-03: one request at a time on the host phone
@@ -645,9 +661,10 @@
 
     var ps = players(d), active = ps.filter(function (p) { return p.status !== "tv"; });
     var sec = el("section", { class: "pt-card" }, [el("h2", { class: "pt-h2", text: "👥 Med i rummet (" + ps.length + ")" })]);
-    var chips = el("div", { class: "pt-chips big" });
-    ps.forEach(function (p) {
-      var c = el("span", { class: "pt-chip big" + (p.on ? "" : " off") }, [(p.is_host ? "👑 " : "") + p.name]);
+    var chips = shellSeats(d, ps, true) || el("div", { class: "pt-chips big" });
+    ps.forEach(function (p, i) {
+      var c = chips.classList.contains("gs-seats") ? chips.children[i] : el("span", { class: "pt-chip big" + (p.on ? "" : " off") }, [(p.is_host ? "👑 " : "") + p.name]);
+      if (!c) return;
       if (!p.is_host) {
         var x = el("button", { type: "button", class: "pt-kx", "aria-label": "Ta bort " + p.name, text: "✕" });
         x.addEventListener("click", function () {
@@ -655,7 +672,7 @@
         });
         c.appendChild(x);
       }
-      chips.appendChild(c);
+      if (c.parentNode !== chips) chips.appendChild(c);
     });
     sec.appendChild(chips);
     if (ps.length < 3) sec.appendChild(P("Minst 3 spelare. Visa koden för kompisarna!", "pt-warnp"));
@@ -681,7 +698,9 @@
 
     var n = active.length - (tv ? 1 : 0), min = d.game === "imposter" && (prefs().imp | 0) === 2 ? 5 : 3, max = d.max || 16;
     if (n > max) main.appendChild(P(L("Max " + max + " spelare i " + g.name + ". Ta bort någon eller välj ett annat spel.", "Max " + max + " players in " + g.name + ". Remove someone or pick another game."), "pt-warnp"));
-    foot.appendChild(btn("▶ STARTA " + g.name.toUpperCase(), "pt-go pt-xl", function () { startGame(d.game); }, { disabled: n < min || n > max ? true : null }));
+    // T19-14 / T20-08: sentence case, the count on the button; a disabled button says why
+    foot.appendChild(btn(n < min ? F(L("Startar när {0} är med ({1}/{0})", "Starts with {0} players ({1}/{0})"), min, n) : F(L("Starta {0} med {1}", "Start {0} with {1}"), g.name, n),
+      "pt-go pt-xl gs-main", function () { startGame(d.game); }, { disabled: n < min || n > max ? true : null, "data-gi": n < min ? null : "play" }));
   }
   function chipOpt(label, key, vals, cur, fmt) {
     var row = el("div", { class: "pt-opt" }, [el("span", { class: "pt-ol", text: label })]);
@@ -716,9 +735,17 @@
     g.how.forEach(function (x) { how.appendChild(el("li", { text: x })); });
     main.appendChild(el("section", { class: "pt-card g-" + d.game }, [el("h2", { class: "pt-h2", text: g.emo + " " + g.name }),
       el("p", { class: "pt-one" }, [el("b", { text: "Så spelar ni: " }), g.one || g.sub]), el("p", { class: "pt-sub", text: g.n + " · " + g.t }), how]));
-    var chips = el("div", { class: "pt-chips" });
-    players(d).forEach(function (p) { chips.appendChild(el("span", { class: "pt-chip" + (p.is_me ? " ok" : ""), text: (p.is_host ? "👑 " : "") + p.name })); });
+    var chips = shellSeats(d, players(d), false);
+    if (!chips) { chips = el("div", { class: "pt-chips" }); players(d).forEach(function (p) { chips.appendChild(el("span", { class: "pt-chip" + (p.is_me ? " ok" : ""), text: (p.is_host ? "👑 " : "") + p.name })); }); }
     main.appendChild(el("section", { class: "pt-card" }, [el("h2", { class: "pt-h2", text: "👥 " + players(d).length + " i rummet" }), chips]));
+    if (window.PN && PN.gameshell) main.appendChild(PN.gameshell.wait({ text: F(L("Väntar på värden ({0})", "Waiting for the host ({0})"), d.host_name || "?"),
+      sub: L("Hen väljer spel och startar. Läs hur man spelar under tiden.", "The host picks the game and starts. Read how to play meanwhile."), cls: "pt-waitcard" }));
+  }
+  // b0shell (T19-10): lobby seats from the shell (avatar, värd / redo, a pop + host haptic when somebody joins); null = no shell
+  function shellSeats(d, ps, host) {
+    var S = window.PN && PN.gameshell; if (!S) return null;
+    return S.seats(ps.map(function (p) { return { k: p.k, name: p.name, me: p.is_me, host: p.is_host, off: p.on === false, cls: "pt-seat" + (p.is_me ? " ok" : "") }; }),
+      { key: "pt:" + d.id + ":" + (d.game_no | 0), min: 3, host: host, cls: "pt-seats" });
   }
 
 

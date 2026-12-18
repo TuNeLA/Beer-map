@@ -183,7 +183,7 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       const { ctx, page } = await open(browser, S);
       await page.evaluate((id) => window.PARTY.open({ room: id }), RID);
       await until(page, () => !!document.querySelector("#pt .pt-foot .pt-go"));
-      const st = await page.evaluate(() => { const b = [...document.querySelectorAll("#pt .pt-foot .pt-go")].find((x) => /STARTA/.test(x.textContent)); return b ? b.disabled : null; });
+      const st = await page.evaluate(() => { const b = [...document.querySelectorAll("#pt .pt-foot .pt-go")].find((x) => /STARTA|Starta/.test(x.textContent));   // b0shell T19-14: sentence case return b ? b.disabled : null; });
       ok("GR-19 Radarn with 13 players: START is off + 'Max 12'", st === true && /Max 12/.test(await txt(page)), { st, t: (await txt(page)).slice(-300) });
       await ctx.close();
     }
