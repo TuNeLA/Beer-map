@@ -124,7 +124,7 @@
   }
   function blackCard(d, judge) {
     return el("div", { class: "sp-black" }, [el("p", { text: String(blackText(d.pub.black)).replace(/___/g, "_____") }),
-      el("small", { text: judge ? L("Du är domare: läs upp kortet", "You are the judge: read the card out loud") : d.pub.pick > 1 ? TX.pick2 : F(TX.pickN, 1) })]);
+      el("small", { text: judge ? L("Du är domare", "You are the judge") : d.pub.pick > 1 ? TX.pick2 : F(TX.pickN, 1) })]);
   }
   function same(a, b) { return a && b && a.length === b.length && a.every(function (x, i) { return +x === +b[i]; }); }
   function nowMs(d) { var now = Date.parse(d.now || ""); return isFinite(now) ? now + (Date.now() - ((K.st && K.st.recvAt) || Date.now())) : Date.now(); }
@@ -135,7 +135,7 @@
   var KINDS = [["laugh", "Haha"], ["wow", "Oj"], ["salute", "Respekt"], ["hide", "Pinsamt"]];
   function reCount(d, i, k) { var re = (d.pub || {}).re || {}; return ((re[String(i)] || {})[k]) | 0; }
   function reactRow(d, i, mine) {
-    var row = el("div", { class: "gs-react bk-react", role: "group", "aria-label": L("Reagera på svaret", "React to the answer") });
+    var row = el("div", { class: "gs-react bk-react", role: "group", style: "margin-top: var(--sp-2)", "aria-label": L("Reagera på svaret", "React to the answer") });
     KINDS.forEach(function (x) {
       var n = reCount(d, i, x[0]), tapped = !!KS.my[rkey(d) + ":" + i + ":" + x[0]];
       row.appendChild(el("button", { type: "button", class: "gs-rb" + (tapped ? " on" : ""), "data-gi": x[0], "data-k": x[0], disabled: mine || KS.old ? true : null,
@@ -233,9 +233,9 @@
   function readView(body, foot, d, rv, n, can, who, mineOf) {
     var pub = d.pub || {}, me = d.me || {}, a = pub.answers[rv - 1], key = rkey(d);
     body.appendChild(el("h3", { class: "sp-h bk-step", text: me.judge ? F(L("Läs upp svar {0} av {1}", "Read answer {0} of {1}"), rv, n) : F(L("{0} läser upp svar {1} av {2}", "{0} reads answer {1} of {2}"), who, rv, n) }));
-    body.appendChild(blackCard(d, !!me.judge));
     var fresh1 = KS.shown[key] !== rv, card = filled(pub.black, a.cards, "bk-cur" + (mineOf(a) ? " mine" : "") + (fresh1 ? " gs-beat gs-focus in" : ""));
     KS.shown[key] = rv;
+    var cp = card.querySelector("p"); if (cp) cp.setAttribute("style", "font-size: var(--fs-22)");   // the card in focus: bigger, read it out loud
     body.appendChild(card);
     if (fresh1) { var s = S(); if (s) { s.feel("reveal", card); s.sound.play("reveal"); } }
     body.appendChild(reactRow(d, a.i, mineOf(a)));
@@ -280,7 +280,7 @@
       body.appendChild(box);
     }
     body.appendChild(scoreboard(pub.board || d.players, false));
-    foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead", text: TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
+    foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead gs-main", "data-gia": "right", text: L("Nästa runda", "Next round"), onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
   }
 
   /* ---------- "Skriv egna kort": a sheet over the room (outside the room DOM, so a poll redraw keeps the text) ---------- */
@@ -305,7 +305,7 @@
     var d = K.st && K.st.d; if (!d) return;
     var old = document.querySelector(".bk-sheet"); if (old) old.remove();
     var st = { kind: "w" }, box = el("div", { class: "sp-ask bk-sheet", role: "dialog", "aria-modal": "true", "aria-label": L("Skriv ett eget kort", "Write your own card"), style: "position: fixed; z-index: 2160" });
-    var card = el("div", { class: "sp-ask-c bk-wc" }), ta = el("textarea", { class: "bk-ta", rows: "3", maxlength: "70", "aria-label": L("Kortets text", "Card text") });
+    var card = el("div", { class: "sp-ask-c bk-wc", style: "max-height: 92vh; overflow-y: auto" }), ta = el("textarea", { class: "bk-input inp", rows: "3", maxlength: "70", style: "width: 100%; box-sizing: border-box; min-height: 88px; padding: var(--sp-3); font: inherit; font-size: var(--fs-16); resize: none", "aria-label": L("Kortets text", "Card text") });
     var msg = el("p", { class: "sp-muted bk-msg", role: "status" }), go = el("button", { type: "button", class: "sp-main gs-main bk-go", "data-gi": "ok", text: L("Lägg i leken", "Add to the deck") });
     var seg = el("div", { class: "sp-seg", role: "radiogroup", "aria-label": L("Sorts kort", "Card type") }), list = el("div", { class: "bk-mine" });
     function close() { box.remove(); }
@@ -356,7 +356,7 @@
     list.appendChild(el("h3", { class: "sp-h", text: F(L("Gängets kort ({0})", "The gang's cards ({0})"), cs.length) }));
     cs.forEach(function (c) {
       list.appendChild(el("div", { class: "gs-li bk-card" }, [el("span", { text: (c.kind === "b" ? L("Svart: ", "Black: ") : "") + ownText(c) }),
-        el("button", { type: "button", class: "sp-sec bk-rep", text: c.mine ? L("Ta tillbaka", "Take back") : L("Anmäl", "Report"), onclick: function (e) {
+        el("button", { type: "button", class: "sp-sec bk-rep", style: "margin-left: auto", text: c.mine ? L("Ta tillbaka", "Take back") : L("Anmäl", "Report"), onclick: function (e) {
           e.currentTarget.disabled = true;
           kact("report", c.id).then(function () { if (K.A.toast) K.A.toast(c.mine ? L("Kortet är borta.", "The card is gone.") : L("Tack. Kortet är borta och anmält.", "Thanks. The card is gone and reported."), { id: "spel" });
             if (K.st && K.st.d) need(K.st.d, true); });
@@ -373,7 +373,7 @@
     if (best && best.length > 1) {
       box.appendChild(el("h3", { class: "sp-h bk-best", "data-gi": "star", text: L("Kvällens bästa svar", "Best answers tonight") }));
       best.forEach(function (b) {
-        var c = filled(b.b, b.c || [], "bk-old"), x = el("p", { class: "sp-muted", text: (b.name || L("Någon", "Someone")) + (b.re ? " · " + F(L("{0} reaktioner", "{0} reactions"), b.re) : "") });
+        var c = filled(b.b, b.c || [], "bk-old"), x = el("p", { class: "sp-muted", text: (b.name || L("Någon", "Someone")) + (b.re ? " · " + (b.re === 1 ? L("1 reaktion", "1 reaction") : F(L("{0} reaktioner", "{0} reactions"), b.re)) : "") });
         box.appendChild(el("div", { class: "bk-au" }, [c, x]));
       });
     }
