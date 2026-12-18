@@ -186,7 +186,7 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
         ok("B10 Klassiskt pack end: no 'mest skyldiga' and no ranking", !/mest skyldiga/.test(t) && !(await vis(page, ".sp-board")), t.slice(0, 200));
         S.spel_state = () => sview({ v: 3, game: "hellre", phase: "result", round: 2, goal: 12, pub: { pen: "utm", prompt: 0, res: { a: [{ k: "me", name: "Anton" }, { k: "l", name: "Lisa" }], b: [], drink: "b" } } });
         await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await wait(page, 3500);
-        const h = await txt(page, ".sp-drink");
+        const h = await txt(page, "#sp.sp-p-result .sp-body");   // bgissa: the result is a staged reveal (no .sp-drink headline); read the whole result
         ok("GR-12 hellre, everybody on one side: no 'skål' text (Utmaning pack)", !!h && !/skål/i.test(h), h);
         await ctx.close();
       }
