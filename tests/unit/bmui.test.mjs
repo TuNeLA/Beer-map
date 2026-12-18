@@ -78,12 +78,12 @@ test("same name + brewery = one row; nothing ranks by strength or rating", () =>
 });
 
 test("countries and breweries for the browse pages", () => {
-  const cs = B.countries();
+  const cs = B.countryList();
   assert.ok(cs.length >= 20 && cs.every((c) => /^[A-Z]{2}$/.test(c.cc) && c.n > 0));
   assert.equal(B.ccName("SE"), "Sverige");
   assert.match(B.flag("SE"), /class="bl-cf" data-cc="SE"/);
   assert.equal(B.flag("<x>"), "");
-  const br = B.breweries();
+  const br = B.breweryList();
   assert.ok(br.length > 100 && br.every((x) => x.n >= 2));
   assert.ok(br.every((x, i) => i === 0 || br[i - 1].k <= x.k), "A-Ö");
 });

@@ -49,7 +49,8 @@ const recent = (ids) => ids.map((x, i) => ({ id: x[0], n: x[1], t: x[2], at: Dat
 (async () => {
   const browser = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : { executablePath: require("./env.js").CHROME });
   let ctx, page, errs, calls;
-  const part = async (name, fn) => { try { await fn(); } catch (e) { fail++; console.log("FAIL " + name + " exception", e && e.message); } if (ctx) await ctx.close().catch(() => {}); ctx = null; };
+  const ONLY = (process.env.ONLY || "").split(",").filter(Boolean);   // ONLY=H,S runs some parts (local work); CI runs all
+  const part = async (name, fn) => { if (ONLY.length && !ONLY.some((p) => name.indexOf(p) === 0)) return; try { await fn(); } catch (e) { fail++; console.log("FAIL " + name + " exception", e && e.message); } if (ctx) await ctx.close().catch(() => {}); ctx = null; };
 
   await part("P panel", async () => {
     ({ ctx, page, errs, calls } = await open(browser, { seed: { "olnu.beer.recent": recent([[BLANC, "1664 Blanc Wheat Beer", "vete"], [HEIN, "Heineken", "lager"]]) } }));

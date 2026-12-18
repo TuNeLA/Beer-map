@@ -371,16 +371,21 @@
     return p[b.length];
   }
   function tol(w) { return w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0; }
-  // the typo distance of one query word to the best word of the beer (a word start counts: "hienek" fits "heineken")
-  function wordDist(w, words) {
-    var t = tol(w), best = t + 1;
-    for (var i = 0; i < words.length && best > 0; i++) {
-      var x = words[i]; if (!x) continue;
-      var d = Math.min(lev(w, x, t), x.length > w.length ? lev(w, x.slice(0, w.length), t) : t + 1);
-      if (d < best) best = d;
-    }
-    return best;
+  // the typo distance of a query word to one word of a beer (a word start counts: "hienek" fits "heineken")
+  function dist1(w, x, t) {
+    if (x[0] !== w[0] && x[1] !== w[1] && x[0] !== w[1]) return t + 1;   // a typo in BOTH first letters: not the same word (fast skip)
+    return Math.min(lev(w, x, t), x.length > w.length ? lev(w, x.slice(0, w.length), t) : t + 1);
   }
+  // every different word of the library once (5 100 beers ~ 6 000 words): the typo pass looks at each word once, not per beer
+  var vocab = null;
+  function words() {
+    if (vocab && vocab.at === data.beers.length) return vocab.l;
+    var seen = {}, l = [];
+    data.beers.forEach(function (b) { (b._w || (b._w = b._n.split(" "))).forEach(function (x) { if (x && !seen[x]) { seen[x] = 1; l.push(x); } }); });
+    vocab = { at: data.beers.length, l: l }; return l;
+  }
+  function fits(w) { var t = tol(w), m = {}; words().forEach(function (x) { var d = dist1(w, x, t); if (d <= t) m[x] = d; }); return m; }
+  function wordDist(m, words0) { var best = 99; for (var i = 0; i < words0.length; i++) { var d = m[words0[i]]; if (d != null && d < best) best = d; } return best; }
   function score(b, qn, ws, ctx) {
     if (b._nm === qn) return 100;
     if (b._nm.indexOf(qn) === 0) return 92;
@@ -395,10 +400,13 @@
     }
     return (part ? 60 : start ? 80 : 85) + (inName === ws.length ? 4 : 0);
   }
-  function fuzzy(b, ws) {
-    var nw = b._w || (b._w = b._n.split(" ")), sum = 0;
-    for (var i = 0; i < ws.length; i++) { var d = wordDist(ws[i], nw); if (d > tol(ws[i])) return -1; sum += d; }
-    return 40 - sum * 6;
+  function fuzzy(b, ms) {   // ms = per query word, the library words that fit it. A fit in the NAME ranks before the brewery only.
+    var nw = b._w || (b._w = b._n.split(" ")), mw = b._mw || (b._mw = b._nm.split(" ")), sum = 0, inName = true;
+    for (var i = 0; i < ms.length; i++) {
+      var d = wordDist(ms[i], nw); if (d === 99) return -1; sum += d;
+      if (inName && wordDist(ms[i], mw) > d) inName = false;
+    }
+    return 40 - sum * 6 + (inName ? 4 : 0);
   }
   function tie(a, b) {
     return b._s - a._s || ((a.group | 0) - (b.group | 0)) || ((hasPic(b) ? 1 : 0) - (hasPic(a) ? 1 : 0)) || ((b.conf | 0) - (a.conf | 0)) ||
@@ -420,10 +428,12 @@
     var ws = qn.split(" ").filter(Boolean), ctx = { sid: null, cc: ccOf(qn) };
     data.styles.forEach(function (st) { if (!ctx.sid && (norm(st.sv) === qn || norm(st.en) === qn)) ctx.sid = st.id; });
     var out = [], strong = 0;
-    data.beers.forEach(function (b) { var v = score(b, qn, ws, ctx); if (v > 0) { b._s = v; out.push(b); if (v >= 60) strong++; } });
+    data.beers.forEach(function (b) { var v = score(b, qn, ws, ctx); if (v > 0) { b._s = v; out.push(b); if (v >= 50) strong++; } });
     var sug = [];
     if (strong < 3 && qn.length >= 4) {   // typo help: "Menade du …" (the best 3) and the fuzzy rows after the real hits
-      data.beers.forEach(function (b) { if (out.indexOf(b) >= 0) return; var v = fuzzy(b, ws); if (v > 0) { b._s = v; sug.push(b); } });
+      var ms = ws.map(fits), inOut = {}; out.forEach(function (b) { inOut[b.id] = 1; });
+      if (ms.every(function (m) { for (var k in m) return true; return false; }))
+        data.beers.forEach(function (b) { if (inOut[b.id]) return; var v = fuzzy(b, ms); if (v > 0) { b._s = v; sug.push(b); } });
       sug = fold(sug.sort(tie));
     }
     out = fold(out.sort(tie));
@@ -830,7 +840,7 @@
     load: load, data: function () { return data; }, call: call, online: online, on: on, srv: srv,
     favs: loadFavs, favSlot: favSlot, toggleFav: toggleFav, setSlot: setSlot, rate: rate, localRate: localRate,
     tab: tab, picker: picker, chatCard: chatCard, find: find, findMore: findMore, more: more, eanMore: eanMore, mineList: mineList, dayWord: dayWord,
-    countries: function () { return data ? countries() : []; }, loadCountry: loadCountry, breweries: function () { return data ? breweries() : []; }, breweryBeers: breweryBeers,
+    countryList: function () { return data ? countries() : []; }, loadCountry: loadCountry, breweryList: function () { return data ? breweries() : []; }, breweryBeers: breweryBeers,
     ccName: ccName, flag: flag, go: go, addBeer: addBeer, canAdd: canAdd, addHTML: addHTML, tonight: tonightNow, kindOf: function (b) { return stripKind(b); }, hasPic: hasPic, parseTip: parseTip, tipText: tipText, favCard: favCard, tapRow: tapRow,
     chatCards: chatCards, chatPick: chatPick, friendFavs: friendFavs,
     // builders for js/beerlib-pages.js and the hooks in profile / placecard
@@ -842,7 +852,7 @@
     // Untappd: no API key yet. A later module may set BEERLIB.untappd = function (beer) -> Promise<{rating, count}>; nothing is shown before.
     untappd: null,
     _kind: function (b) { return stripKind(b); }, lookOf: lookOf, _lev: lev,
-    _reset: function () { data = null; dataP = null; srv.off = null; srv.find = false; moreAt = {}; aliasP = null; ccList = null; brCache = null; favs = null; favP = null; taps = null; tapsP = null; tabSt = { g: null, nBeer: 30, q: "", pick: 0, sx: {}, opts: {} }; }
+    _reset: function () { data = null; dataP = null; srv.off = null; srv.find = false; moreAt = {}; vocab = null; aliasP = null; ccList = null; brCache = null; favs = null; favP = null; taps = null; tapsP = null; tabSt = { g: null, nBeer: 30, q: "", pick: 0, sx: {}, opts: {} }; }
   };
   if (W.PN) PN.mod("BEERLIB");
 })();

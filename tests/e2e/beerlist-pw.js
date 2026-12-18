@@ -6,6 +6,9 @@
 // Data: "A ship full of IPA" (7310401034799) is the alcohol-free bottle: its line says "Alkoholfri 0,0 %", never a bare 0,0 %.
 // Polish: loading skeleton, error state with retry, empty search with a hint.
 // Old code: every I-141 check, the "Alkoholfri 0,0 %" check and the error-state check FAIL.
+// lane bmui (I-160 BM-09, 18 Dec): the top of the tab is "Mina öl" (my beer now, favourites with a heart, my last picks; no empty
+// "+" slots), "Bläddra" (4 tiles), Smak, then the family rows as before. The favourite pick mode now comes only from Profil
+// (BARSEARCH.open("beer", "", { pick, done }), fixC P-14), so the pick checks start there. Updated expectations say so below.
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { chromium } = require("playwright");
 const BLANC = "5740700980176", NORR = "7310401006925", GUIN = "5000213016107", SHIP_AF = "7310401034799";
@@ -55,10 +58,10 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
   await part("I-141 layout", async () => {
     ({ ctx, page, errs } = await open(browser, { favs: [{ slot: 1, beer: NORR }, { slot: 3, beer: GUIN }] }));
     await tab(page);
-    await page.waitForFunction(() => document.querySelectorAll("#bs-beer .bl-fav:not(.empty)").length >= 2, null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelectorAll("#bs-beer .bl-mine [data-bl-beer]").length >= 2, null, { timeout: 8000 }).catch(() => {});
     const a = await page.evaluate(() => {
       const box = document.getElementById("bs-beer"), kids = [...box.children].map((e) => e.className || e.tagName);
-      const favs = [...box.querySelectorAll(".bl-fav")].map((f) => ({ id: f.getAttribute("data-bl-beer"), add: f.getAttribute("data-bl-add"), n: (f.querySelector(".bl-fav-n") || {}).textContent || "", h: f.getBoundingClientRect().height }));
+      const favs = [...box.querySelectorAll(".bl-mine .bl-mc")].map((f) => ({ id: f.getAttribute("data-bl-beer"), sub: (f.querySelector("small") || {}).textContent || "", h: f.getBoundingClientRect().height, w: f.getBoundingClientRect().width }));
       const rows = [...box.querySelectorAll(".bl-fs")].map((s) => {
         const car = s.querySelector(".bl-car"), tiles = [...car.querySelectorAll(".bl-tile")], hs = tiles.map((t) => Math.round(t.getBoundingClientRect().height));
         return { name: s.querySelector(".bl-fh").firstChild.textContent, n: tiles.length, bar: getComputedStyle(s.querySelector(".bl-fh"), "::before").backgroundColor,
@@ -67,13 +70,13 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
       const t = box.querySelector(".bl-tile"), tags = [...t.querySelectorAll(".bl-tag")].map((x) => x.textContent);
       const art = t.querySelector(".bl-stage img").getBoundingClientRect();
       const order = [...box.querySelectorAll(".bl-h")].map((h) => h.firstChild.textContent);
-      return { kids: kids.slice(0, 4), favs, rows, tiles: box.querySelectorAll(".bl-tile").length, fam: t.querySelector(".bl-fam").textContent, tags, sc: t.style.getPropertyValue("--bl-sc"),
+      return { kids: kids.slice(0, 4), favs, rows, empty: box.querySelectorAll(".bl-fav.empty,[data-bl-add]").length, tiles: box.querySelectorAll(".bl-tile").length, fam: t.querySelector(".bl-fam").textContent, tags, sc: t.style.getPropertyValue("--bl-sc"),
         art: [Math.round(art.width), Math.round(art.height)], order, more: !!box.querySelector('[data-bl-more="st"]'), tileW: Math.round(t.getBoundingClientRect().width),
         chipH: Math.min(...[...box.querySelectorAll(".bl-chip")].map((c) => c.getBoundingClientRect().height)) };
     });
-    ok("I-141 'Mina favoriter' is first, then Smak, then 'Stilar per familj', then Öl", a.order.join("|") === "Mina favoriter|Smak|Stilar per familj|Öl", a.order);
-    ok("I-141 3 favourite slots: 1 = Norrlands Guld (numbered), 2 = '+ Lägg till', 3 = Guinness; each >= 44 px", a.favs.length === 3 && a.favs[0].id === NORR && a.favs[0].n === "1" &&
-      a.favs[1].add === "2" && a.favs[2].id === GUIN && a.favs.every((f) => f.h >= 44), a.favs);
+    ok("BM-09 'Mina öl' is first, then Bläddra, Smak, 'Stilar per familj', then Öl", a.order.join("|") === "Mina öl|Bläddra|Smak|Stilar per familj|Öl", a.order);
+    ok("BM-09 my favourites in 'Mina öl' (Norrlands Guld, Guinness, each 'Favorit'), no empty '+' slots; each >= 44 px", a.favs.length === 2 && a.favs[0].id === NORR &&
+      a.favs[1].id === GUIN && a.favs.every((f) => /Favorit/.test(f.sub) && f.h >= 44 && f.w >= 44) && a.empty === 0, a);
     ok("I-141 one sideways row per family, Lager first, all 61 styles, no 'Visa alla stilar'", a.rows.length >= 8 && a.rows[0].name === "Lager" && a.tiles === 61 && !a.more &&
       a.rows.every((r) => r.sideways === "auto") && a.rows[0].scrolls, a.rows.map((r) => r.name + ":" + r.n));
     ok("I-141 each family has its own colour bar (at least 6 different colours)", new Set(a.rows.map((r) => r.bar)).size >= 6, a.rows.map((r) => r.bar));
@@ -89,7 +92,7 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
     await page.click('#bs-beer [data-bl-fl="rostad"]'); await wait(page, 300);
     // search: no favourites, styles in family rows, beers
     await type(page, "ipa"); await wait(page, 700);
-    const s = await page.evaluate(() => ({ fav: !!document.querySelector("#bs-beer .bl-favs"), st: [...document.querySelectorAll("#bs-beer .bl-tile b")].map((b) => b.textContent), rows: document.querySelectorAll("#bs-beer .bl-row").length,
+    const s = await page.evaluate(() => ({ fav: !!document.querySelector("#bs-beer .bl-mine"), st: [...document.querySelectorAll("#bs-beer .bl-tile b")].map((b) => b.textContent), rows: document.querySelectorAll("#bs-beer .bl-row").length,
       cam: !document.getElementById("bs-cam").hidden }));
     ok("Search 'ipa': styles + beers, no favourites block while typing", !s.fav && s.st.some((x) => /IPA/.test(x)) && s.rows > 0, s);
     await type(page, ""); await wait(page, 600);
@@ -106,14 +109,15 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
   });
 
   await part("I-141 pick", async () => {
+    // bmui: pick mode comes from Profil ("Lägg till" on a favourite slot there): BARSEARCH.open("beer", "", { pick, done })
     ({ ctx, page, errs, calls, favs } = await open(browser, { favs: [{ slot: 1, beer: NORR }] }));
-    await tab(page);
-    await page.waitForFunction(() => !!document.querySelector('#bs-beer [data-bl-add="2"]'), null, { timeout: 8000 }).catch(() => {});
-    await page.evaluate(() => document.querySelector('#bs-beer [data-bl-add="2"]').click()); await wait(page, 400);
+    await page.evaluate(() => { window.__done = 0; window.BARSEARCH.open("beer", "", { pick: 2, done: () => { window.__done++; } }); });
+    await page.waitForFunction(() => !!document.querySelector("#bs-beer .bl-pickbar"), null, { timeout: 15000 }).catch(() => {});
+    await wait(page, 400);
     const p = await page.evaluate(() => ({ bar: (document.querySelector("#bs-beer .bl-pickbar") || {}).textContent || "", cars: document.querySelectorAll("#bs-beer .bl-car").length,
-      chips: document.querySelectorAll("#bs-beer .bl-chip").length, rows: document.querySelectorAll("#bs-beer .bl-row").length, focus: document.activeElement && document.activeElement.id,
+      chips: document.querySelectorAll("#bs-beer .bl-chip").length, rows: document.querySelectorAll("#bs-beer .bl-row").length,
       x: (document.querySelector("#bs-beer [data-bl-pickx]") || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height }));
-    ok("'+ Lägg till' opens the beer search to pick: 'Välj favorit nr 2', beers only, the field has focus, Avbryt 44 px", /Välj favorit nr 2/.test(p.bar) && p.cars === 0 && p.chips === 0 && p.rows > 5 && p.focus === "bs-q" && p.x >= 44, p);
+    ok("Pick mode (from Profil): 'Välj favorit nr 2', beers only, Avbryt 44 px", /Välj favorit nr 2/.test(p.bar) && p.cars === 0 && p.chips === 0 && p.rows > 5 && p.x >= 44, p);
     await type(page, "guinness original"); await wait(page, 700);
     ok("Pick mode stays while typing", await page.evaluate(() => !!document.querySelector("#bs-beer .bl-pickbar") && document.querySelectorAll("#bs-beer .bl-row").length > 0));
     // the one already in slot 1 -> a short note, nothing changes
@@ -122,16 +126,17 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
     ok("Picking a beer that is already a favourite: still in pick mode, no save", await page.evaluate(() => !!document.querySelector("#bs-beer .bl-pickbar")) && !calls.some((c) => c[0] === "beerlib_fav_set"), calls);
     await type(page, "guinness original"); await wait(page, 700);
     await page.evaluate((id) => document.querySelector("#bs-beer [data-bl-beer='" + id + "']").click(), GUIN);
-    await page.waitForFunction((id) => { const f = document.querySelectorAll("#bs-beer .bl-fav")[1]; return f && f.getAttribute("data-bl-beer") === id; }, GUIN, { timeout: 8000 }).catch(() => {});
-    const d = await page.evaluate(() => ({ bar: !!document.querySelector("#bs-beer .bl-pickbar"), q: document.getElementById("bs-q").value, f: [...document.querySelectorAll("#bs-beer .bl-fav")].map((x) => x.getAttribute("data-bl-beer") || "+"),
-      sheet: !document.getElementById("sheet").hidden }));
-    ok("A tap saves it as favourite 2 (server slot 2), ends pick mode, clears the field, opens no beer page", !d.bar && d.q === "" && d.f[0] === "7310401006925" && d.f[1] === "5000213016107" && !d.sheet &&
+    await page.waitForFunction(() => window.__done > 0, null, { timeout: 8000 }).catch(() => {});
+    const d = await page.evaluate(() => ({ done: window.__done, sheet: !document.getElementById("sheet").hidden }));
+    ok("A tap saves it as favourite 2 (server slot 2) and goes back to Profil (done), no beer page", d.done === 1 && !d.sheet &&
       calls.some((c) => c[0] === "beerlib_fav_set" && c[1].p_slot === 2 && c[1].p_beer === "5000213016107"), { d, calls });
     // Avbryt
-    await page.evaluate(() => document.querySelector('#bs-beer [data-bl-add="3"]').click()); await wait(page, 300);
+    await page.evaluate(() => { window.BARSEARCH.close && window.BARSEARCH.close(); });
+    await wait(page, 400);
+    await page.evaluate(() => { window.__done = 0; window.BARSEARCH.open("beer", "", { pick: 3, done: () => { window.__done++; } }); });
+    await page.waitForFunction(() => !!document.querySelector("#bs-beer [data-bl-pickx]"), null, { timeout: 10000 }).catch(() => {});
     await page.evaluate(() => document.querySelector("#bs-beer [data-bl-pickx]").click()); await wait(page, 400);
-    ok("Avbryt ends pick mode: favourites and family rows are back, nothing saved", await page.evaluate(() => !document.querySelector("#bs-beer .bl-pickbar") && !!document.querySelector("#bs-beer .bl-favs") &&
-      document.querySelectorAll("#bs-beer .bl-car").length >= 8) && calls.filter((c) => c[0] === "beerlib_fav_set").length === 1);
+    ok("Avbryt ends pick mode and goes back (done), nothing saved", await page.evaluate(() => window.__done === 1) && calls.filter((c) => c[0] === "beerlib_fav_set").length === 1, calls.map((c) => c[0]));
     ok("No page errors (pick)", errs.length === 0, errs);
   });
 
@@ -155,7 +160,7 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
     ok("‹ = the Öl tab again, same scroll place, the row keeps its sideways place", Math.abs(b.top - k.top) <= 30 && Math.abs(b.left - k.left) <= 30, { b, k });
     // a favourite opens the beer page with a back
     await page.evaluate(() => { document.getElementById("bs-beer").scrollTop = 0; });
-    await page.evaluate((id) => document.querySelector("#bs-beer .bl-fav[data-bl-beer='" + id + "']").click(), BLANC);
+    await page.evaluate((id) => document.querySelector("#bs-beer .bl-mine [data-bl-beer='" + id + "']").click(), BLANC);
     await waitTitle(page, /1664 Blanc/); await wait(page, 400);
     s = await st(page);
     ok("A favourite opens its beer page with a back (‹)", s.open && s.back, s);

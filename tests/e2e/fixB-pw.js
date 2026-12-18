@@ -105,16 +105,17 @@ async function p02p12(browser) {
   await shot(page, "p12-strip");
   const s = await page.evaluate(() => {
     const st = document.querySelector(".bp-strip"); if (!st || st.hidden) return { up: false };
-    const kinds = [...st.querySelectorAll(":scope > .bp-st-chips > .bp-tc")].map((b) => b.getBoundingClientRect());
+    // lane bmui (I-160 BM-01): the strip is the "Vilken öl?" panel now; the 10 kinds are its "Eller bara sorten" grid (5 columns, mock-pick.png)
+    const kinds = [...st.querySelectorAll(".bmp-kinds > .bp-tc")].map((b) => b.getBoundingClientRect());
     const x = st.querySelector(".bp-st-x"), xr = x.getBoundingClientRect();
-    const w9 = kinds.slice(0, 9).map((r) => Math.round(r.width)), cols = new Set(kinds.slice(0, 9).map((r) => Math.round(r.left)));
+    const w9 = kinds.map((r) => Math.round(r.width)), cols = new Set(kinds.map((r) => Math.round(r.left)));
     const over = [...st.querySelectorAll(".bp-tn")].some((t) => t.scrollWidth > t.clientWidth + 1);
     return { up: true, n: kinds.length, w9, cols: cols.size, rStrip: parseFloat(getComputedStyle(st).borderTopLeftRadius), rChip: parseFloat(getComputedStyle(st.querySelector(".bp-tc")).borderTopLeftRadius),
       x: { w: xr.width, h: xr.height, aria: x.getAttribute("aria-label") }, minH: Math.min(...kinds.map((r) => r.height)), over };
   });
   ok("P-02/P-12 the strip shows after ÖL!", s.up && s.n === 10, s);
   ok("[bug] P-12 rounded panel + chips (radius tokens)", s.rStrip >= 12 && s.rChip >= 8, s);
-  ok("[bug] P-12 the 9 first kinds: 3 columns, equal widths", s.cols === 3 && Math.max(...s.w9) - Math.min(...s.w9) <= 1, s);
+  ok("[bug] P-12 the 10 kinds: an even grid (4 or 5 columns since BM-01), equal widths", (s.cols === 4 || s.cols === 5) && Math.max(...s.w9) - Math.min(...s.w9) <= 1, s);
   ok("[bug] P-12 close = 44 px, name 'Stäng'", s.x.w >= 44 && s.x.h >= 44 && s.x.aria === "Stäng", s.x);
   ok("P-12 chips >= 44 px, no name is cut", s.minH >= 44 && !s.over, s);
   // P-02: Ångra (the same doUndo as the button) closes the strip

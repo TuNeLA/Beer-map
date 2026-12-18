@@ -277,6 +277,8 @@ run fixj2      $B fixj2-pw.js      # lane fixJ 17 Dec: I-157 Min kväll names th
 run fixj2-wk   $B fixj2-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run fixk       $B fixk-pw.js       # lane fixK 17 Dec: I-159 the beer menu (Sök > Öl) scrolls only up/down; each beer rail keeps its sideways swipe; a vertical swipe on a rail scrolls the list; other sideways rows keep their swipe
 run fixk-wk    $B fixk-pw.js wk    # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
+run bmui       $B bmui-pw.js       # lane bmui 18 Dec (I-160 BM-ui): "Vilken öl?" panel after ÖL! (search, typo, EAN, recent, here tonight A-Ö, kinds, add, no timer, no toast/medal on a pick, beer page pick mode) + Öl tab home (Mina öl, 4 tiles, Länder, Bryggerier, beer_search fallback)
+run bmui-wk    $B bmui-pw.js wk    # the same in WebKit (iPhone UA, 428x926)
 run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast

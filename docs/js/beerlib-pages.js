@@ -391,13 +391,17 @@
   }
   function countriesPage() {
     B.load().then(function () {
-      var cs = B.countries().slice().sort(function (a, b) { return a.cc === "SE" ? -1 : b.cc === "SE" ? 1 : B.ccName(a.cc).localeCompare(B.ccName(b.cc), H.en() ? "en" : "sv"); });
+      // Sverige first, then the big beer countries (20+ beers in the list), then the rest; A-Ö inside each group
+      var cs = B.countryList().slice().sort(function (a, b) { return a.cc === "SE" ? -1 : b.cc === "SE" ? 1 : B.ccName(a.cc).localeCompare(B.ccName(b.cc), H.en() ? "en" : "sv"); });
+      var row = function (c) {
+        return '<button type="button" class="bl-row bl-ccrow" data-bl-cc="' + c.cc + '">' + B.flag(c.cc) + "<span><b>" + esc(B.ccName(c.cc)) + "</b><small>" +
+          esc(tl(c.n + " öl", c.n + (c.n === 1 ? " beer" : " beers"))) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
+      };
+      var big = cs.filter(function (c) { return c.cc === "SE" || c.n >= 20; }), rest = cs.filter(function (c) { return big.indexOf(c) < 0; });
       listSheet(tl("Länder", "Countries"), function (el) {
         el.innerHTML = '<p class="bl-lead">' + esc(tl("Landet där ölen kommer ifrån (märkets land). Okänt land finns inte med.", "The country the beer comes from (the brand's country). Unknown countries are not listed.")) + "</p>" +
-          '<div class="bl-list">' + cs.map(function (c) {
-            return '<button type="button" class="bl-row bl-ccrow" data-bl-cc="' + c.cc + '">' + B.flag(c.cc) + "<span><b>" + esc(B.ccName(c.cc)) + "</b><small>" +
-              esc(tl(c.n + " öl", c.n + (c.n === 1 ? " beer" : " beers"))) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
-          }).join("") + "</div>";
+          '<div class="bl-list">' + big.map(row).join("") + "</div>" +
+          (rest.length ? '<h3 class="bl-h">' + esc(tl("Fler länder", "More countries")) + '</h3><div class="bl-list">' + rest.map(row).join("") + "</div>" : "");
       });
     });
   }
@@ -412,7 +416,7 @@
   }
   function breweriesPage() {
     B.load().then(function () {
-      var all = B.breweries(), n = 60;
+      var all = B.breweryList(), n = 60;
       listSheet(tl("Bryggerier", "Breweries"), function (el) {
         el.innerHTML = '<input class="bl-q bl-bq" type="search" enterkeyhint="search" autocomplete="off" aria-label="' + esc(tl("Sök bryggeri", "Search brewery")) + '" placeholder="' +
           esc(tl("Sök bryggeri", "Search brewery")) + '"><div class="bl-list"></div><button type="button" class="bl-more" hidden>' + esc(tl("Visa fler", "Show more")) + "</button>" +

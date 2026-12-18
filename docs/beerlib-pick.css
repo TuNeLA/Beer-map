@@ -53,10 +53,10 @@
 
 /* kinds: 5 columns at 390 px and up, 4 below */
 .bp-strip.bmp .bmp-kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-2)}
-@media (max-width:370px){.bp-strip.bmp .bmp-kinds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:400px){.bp-strip.bmp .bmp-kinds{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .bp-strip.bmp .bmp-kinds .bp-tc{min-width:0;min-height:48px;padding:var(--sp-1);flex-direction:column;gap:var(--sp-0);border-radius:var(--r-md);
   border:1px solid var(--ds-border);background:var(--ds-card);font:700 var(--fs-12)/14px var(--ds-sans);white-space:normal;text-align:center}
-.bp-strip.bmp .bmp-kinds .bp-tc .bp-ti{width:20px;height:20px}
+.bp-strip.bmp .bmp-kinds .bp-tc .bp-ti{width:24px;height:24px}
 .bp-strip.bmp .bmp-kinds .bp-tc.bmp-last{border-color:var(--ds-amber-t)}
 .bp-strip.bmp .bmp-kinds .bp-tn{max-width:100%;overflow-wrap:anywhere}
 
