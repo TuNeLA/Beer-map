@@ -32,7 +32,10 @@ const ok = (c, n, x) => { if (c) { pass++; console.log("PASS", n); } else { fail
     await page.waitForFunction(() => window.SPEL && window.VITALS, null, { timeout: 60000 }).catch(() => {});
     await page.evaluate(() => window.SPEL.open(null)); await page.waitForSelector(".sp-card[data-g]", { timeout: 60000 }).catch(() => {}); await wait(page, 5000);
     const tags = await page.evaluate(() => [...document.querySelectorAll(".sp-card[data-g]")].filter((c) => [...c.querySelectorAll(".sp-badge")].some((t) => t.textContent === "Nytt")).map((c) => c.getAttribute("data-g")));
-    ok(tags.includes("kort") === wantKort && tags.includes("vem") === wantVem, "nytt: " + name, { tags, asked });
+    // b0shell: Vem i gänget? is a mode of the Gissa gänget card (SYNTHESIS §1): the card is "Nytt" when vem is new, or when
+    // aldrig / hellre (not in these server answers) are new by the fallback date
+    const modeNew = wantVem || Date.now() - Date.parse("2026-11-07") < 14 * 864e5;
+    ok(tags.includes("kort") === wantKort && tags.includes("gissa") === modeNew && !tags.includes("vem"), "nytt: " + name, { tags, asked });
     if (cache) ok(asked === 0, "nytt: fresh cache = no server call", asked); else ok(asked === 1, "nytt: one server call", asked);
     if (answer && answer.games) ok(await page.evaluate(() => !!JSON.parse(localStorage.getItem("olnu.spLaunch") || "null")), "nytt: answer cached");
     await ctx.close();

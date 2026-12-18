@@ -316,7 +316,7 @@
       var b = el("button", { type: "button", class: "sp-card", role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col, onclick: function () { if (modesOf(gm).length > 1) modePick(gm); else launch(gm.id); } }, [
         el("span", { class: "sp-card-ic", "aria-hidden": "true", text: gm.ic }),
         el("span", { class: "sp-card-tx" }, [
-          el("span", { class: "sp-card-h" }, [el("b", { text: gm.name }), gm.tag && pnNew(gm) ? el("em", { class: "sp-badge", text: "Nytt" }) : null, rec ? el("em", { class: "sp-badge sp-rec", text: TX.recent }) : null]),
+          el("span", { class: "sp-card-h" }, [el("b", { text: gm.name }), pnNew(gm) ? el("em", { class: "sp-badge", text: "Nytt" }) : null, rec ? el("em", { class: "sp-badge sp-rec", text: TX.recent }) : null]),
           el("span", { class: "sp-card-s", text: gm.sub }),
           el("span", { class: "sp-card-m" }, [el("span", { text: "👥 " + gm.n }), el("span", { text: MODES[gm.mode] })])
         ])
@@ -480,7 +480,11 @@
     }, function () {});
   }
   function pnSeen() { try { return JSON.parse(localStorage.getItem("olnu.spSeen") || "{}") || {}; } catch (e) { return {}; } }
-  function pnNew(gm) { var d = Date.parse(PN_LAUNCH[gm.id] || ""); return isFinite(d) && Date.now() - d < 14 * 864e5 && !pnSeen()[gm.id]; }
+  // b0shell: a card with modes (Gissa gänget, Förfest) is "Nytt" when one of its modes is new
+  function pnNew(gm) {
+    var ids = gm.tag ? [gm.id] : modesOf(gm).filter(function (id) { return id !== gm.id && (game(id) || {}).tag; });
+    return !pnSeen()[gm.id] && ids.some(function (id) { var d = Date.parse(PN_LAUNCH[id] || ""); return isFinite(d) && Date.now() - d < 14 * 864e5; });
+  }
   document.addEventListener("click", function (e) {
     var c = e.target && e.target.closest && e.target.closest(".sp-card[data-g]"); if (!c) return;
     try { var s = pnSeen(); s[c.getAttribute("data-g")] = 1; localStorage.setItem("olnu.spSeen", JSON.stringify(s)); } catch (x) {}
