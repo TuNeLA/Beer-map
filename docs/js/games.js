@@ -686,7 +686,7 @@
     if (!best) return;
     var e = best.e, g = best.g, c = e.t === "tick" ? claimOf(g, e.idx) : null;
     var big = e.t === "line" || e.t === "full";
-    queueToast(big ? (e.t === "full" ? T("bingoFullToast", g.name || "") : T("bingoToast", g.name || "")) : evText(e, g) + (canCheck(c) ? " · " + T("checkQ") : ""),
+    queueToast(big ? (e.t === "full" ? T("bingoFullToast", g.name || "") : T("bingoToast", g.name || "")) : evText(e, g),
       { cls: big ? "promo" : "pn-news", ms: big ? 5500 : 5000, fx: big ? "big" : null,
         action: { label: canCheck(c) ? T("checkQ") : T("trTitle"), fn: function () { if (canCheck(c)) openGroup(g, "bingo"); else openMe(); } } });
   }

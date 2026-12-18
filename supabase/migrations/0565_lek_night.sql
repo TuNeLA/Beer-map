@@ -19,7 +19,8 @@
 --    with NO change to them. "Helt hus" = all 9 counted (game_bingo_cards.full_at).
 --    olnu_g_tick (tick_bingo, also old clients) now makes a claim; a 2nd member tapping a waiting square = "Stämmer".
 -- 3. Hemlig agent (T13-05): auto-start (olnu_lek_agent_auto) when 3+ members are out right now (visible pin or check-in, no Spöke),
---    19:00-03:00, max 1 per group per night, off per group (lek_set_agent_auto). The agent is a random one of them. Only the
+--    19:00-03:00, max 1 per group per night, off per group (lek_set_agent_auto). The agent is a random one of them (started_by =
+--    the nil uuid, so no 'Startad av' name can point at anyone). Only the
 --    agent sees the mission (olnu_g_me 'agent' list, unchanged). The agent may report "Uppdrag klart" (lek_agent_done).
 --    Morning vote (unchanged RPC vote_agent): the reveal comes when every member who was OUT that night (minus the agent) voted,
 --    or at 12:00 (was: every member).
@@ -421,7 +422,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('olnu_agent:' || p_group::text, 0));
   insert into public.game_agents (group_id, night, agent, mission, started_by, created_at, auto)
   values (p_group, v_night, v_live[1 + floor(random() * array_length(v_live, 1))::int], floor(random() * 1000)::int,
-          v_live[1], p_now, true)
+          '00000000-0000-0000-0000-000000000000'::uuid, p_now, true)   -- started_by: nobody (no name is shown for an auto agent)
   on conflict do nothing;
   return found;
 end; $$;

@@ -132,6 +132,9 @@ INSERT INTO j SELECT 'auto', to_jsonb(public.olnu_lek_agent_auto(pg_temp.g('a0')
 INSERT INTO r SELECT 'a0: 3 out (no Spöke) at 22:00 = agent chosen automatically', (SELECT v = 'true' FROM j WHERE k = 'auto')
   AND (SELECT auto AND agent IN (pg_temp.u('01'), pg_temp.u('02'), pg_temp.u('03')) FROM public.game_agents WHERE group_id = pg_temp.g('a0') AND night = pg_temp.n()),
   (SELECT agent::text FROM public.game_agents WHERE group_id = pg_temp.g('a0'));
+INSERT INTO r SELECT 'auto agent: no ''Startad av'' name in game_group (started_by = nobody)',
+  (public.olnu_g_group(pg_temp.u('04'), pg_temp.g('a0'), pg_temp.t(), true, 80) -> 'agent' ->> 'by') IS NULL,
+  (public.olnu_g_group(pg_temp.u('04'), pg_temp.g('a0'), pg_temp.t(), true, 80) -> 'agent')::text;
 INSERT INTO r SELECT 'a0: once per night', NOT public.olnu_lek_agent_auto(pg_temp.g('a0'), pg_temp.t() + interval '1 hour')
   AND (SELECT count(*) FROM public.game_agents WHERE group_id = pg_temp.g('a0')) = 1, '';
 INSERT INTO r SELECT 'c0: 2 out + a Spöke = no agent (the Spöke never counts)', NOT public.olnu_lek_agent_auto(pg_temp.g('c0'), pg_temp.t()), '';

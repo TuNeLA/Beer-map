@@ -1,5 +1,5 @@
 // games lane (big update, 10 Nov): GM1 host handover, GM2 only the host switches games, GM3 confirm before
-// "Stäng rummet för alla", GM5 game list changes, GM6 Hemlig agent + Gissa kvällen hidden. Usage: node games2-pw.js <port>
+// "Stäng rummet för alla", GM5 game list changes, GM6 Gissa kvällen hidden (Hemlig agent: back since blek, Wave B). Usage: node games2-pw.js <port>
 // Server side (0440, owner-run) is tested in Postgres (scratchpad games/sql-test-0440.sql); here the client is tested
 // against mocked rooms: 🎉 Spel rooms (spel_*) and 🎲 Party rooms (party_*).
 const { ctxFor, boot, wait, GID } = require("./ds-helpers.js");
@@ -145,14 +145,16 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await page.evaluate((g) => window.GAMES.openGroup(g), G); await wait(page, 1200);
       const tabs = await texts(page, ".gm-tab");
       ok(`[${w}] GM5 Lek tabs: no 🙋 Sugen`, tabs.length > 0 && !tabs.some((t) => /Sugen/.test(t)), tabs);
-      ok(`[${w}] GM6 Lek tabs: no 🕵️ Agent, no 🎲 Gissa (even when the server counts people)`, tabs.length > 0 && !tabs.some((t) => /Agent|Gissa/.test(t)), tabs);
+      // blek (Wave B, T13-05, 19 Dec): Hemlig agent is back (auto-start, 0565); Gissa kvällen is cut (T13-09). Was: no Agent tab.
+      ok(`[${w}] GM6 Lek tabs: 🕵️ Agent is back (blek), no 🎲 Gissa (even when the server counts people)`, tabs.some((t) => /Agent/.test(t)) && !tabs.some((t) => /Gissa/.test(t)), tabs);
       ok(`[${w}] Lek tabs: Runda + Bingo stay`, tabs.some((t) => /Runda/.test(t)) && tabs.some((t) => /Bingo/.test(t)), tabs);
       await shot(page, "lek-group-" + w);
       await page.evaluate(() => window.GAMES.openMe()); await wait(page, 1000);
       const heads = await texts(page, "#sheet-body .gm h3");
       ok(`[${w}] GM5/GM6 my missions sheet: no Sugen, no Gissa kvällen`, heads.length > 0 && !heads.some((t) => /Sugen|Gissa/.test(t)), heads);
       const ts = await toasts(page);
-      ok(`[${w}] GM5/GM6 no Sugen / agent / oracle toasts`, !ts.some((t) => /sugen|agent|orakel|Gissa/i.test(t)), ts);
+      // blek: the agent's own private toast is back (agent revived); Sugen + oracle stay gone. Was: no agent toast either.
+      ok(`[${w}] GM5/GM6 no Sugen / oracle toasts`, !ts.some((t) => /sugen|orakel|Gissa/i.test(t)), ts);
       await ctx.close();
     }
 
