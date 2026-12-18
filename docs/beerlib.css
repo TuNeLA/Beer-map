@@ -11,7 +11,7 @@
 .bl-h{color:var(--ds-muted);font:400 var(--fs-14)/20px var(--ds-sans);margin:var(--sp-5) 0 var(--sp-2);display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2)}
 .bl-h b{font-weight:400;color:var(--ds-muted)}
 .bl-h:first-child{margin-top:var(--sp-2)}
-.bl-note{color:var(--ds-muted);font-size:var(--fs-12);line-height:16px;margin:var(--sp-2) 0 0}
+.bl-note{color:var(--ds-muted);font-size:13px;line-height:18px;margin:var(--sp-2) 0 0}   /* BM-19: 13 px minimum at night */
 .bl-msg{color:var(--ds-text-2);font-size:var(--fs-14);line-height:20px;margin:var(--sp-3) 0}
 .bl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* chips */
@@ -278,3 +278,77 @@
 @media (prefers-reduced-motion:reduce){.bl *,.bl-in-bs *{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
 /* sweepF (review13 T-22): a tapped row / style card shows it at once while its page opens (js/beerlib.js busyTap) */
 .bl-row.bl-tapped,.bl-tile.bl-tapped{background:var(--ds-raised)}
+
+/* lane bmui START (I-160 BM-ui): the Öl tab top (Mina öl, Bläddra tiles, "Saknas en öl?"), Länder / Bryggerier pages, flags.
+   Flags are drawn here (no emoji, no picture files): the common beer countries; others show their 2 letters. Colours are the
+   flag tokens below (simple shades, small size). */
+:root{
+  --bl-fl-red:#c8102e; --bl-fl-white:#ffffff; --bl-fl-blue:#0055a4; --bl-fl-navy:#00205b; --bl-fl-sky:#006aa7; --bl-fl-yel:#fecc02;
+  --bl-fl-green:#009246; --bl-fl-black:#000000; --bl-fl-orange:#ff883e; --bl-fl-edge:rgba(255,255,255,.25)
+}
+.bl-mine{gap:var(--sp-2)}
+.bl-mc{flex:0 0 104px;width:104px;min-height:150px;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-2) var(--sp-1);
+  border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);color:var(--ds-text);font:inherit;text-align:center;scroll-snap-align:start;cursor:pointer}
+.bl-mc.now{border:2px solid var(--ds-amber);background:var(--ds-amber-soft)}
+.bl-mc .bl-pic{width:64px;height:72px}
+.bl-mc .bl-pic svg{width:36px;height:48px;color:var(--ds-amber-t)}
+.bl-mc b{font:700 var(--fs-14)/18px var(--ds-sans);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;overflow-wrap:anywhere}
+.bl-mc small{display:inline-flex;align-items:center;gap:var(--sp-0);color:var(--ds-muted);font-size:var(--fs-12);line-height:16px}
+.bl-mc .bl-mc-h{width:12px;height:12px;color:var(--ds-amber-t)}
+.bl-mine-0{margin:0;padding:var(--sp-3);border:1px dashed var(--ds-border-2);border-radius:var(--r-md);color:var(--ds-muted);font:400 var(--fs-14)/20px var(--ds-sans)}
+.bl-bts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.bl-bt{display:flex;flex-direction:column;justify-content:space-between;gap:var(--sp-2);min-height:76px;padding:var(--sp-3);border:1px solid var(--ds-border);border-radius:var(--r-md);
+  background:var(--ds-card);color:var(--ds-text);font:inherit;text-align:left;cursor:pointer}
+.bl-bt b{font:700 var(--fs-16)/20px var(--ds-sans)}
+.bl-bt small{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-0);color:var(--ds-muted);font-size:13px;line-height:18px;overflow:hidden}
+.bl-bt-here{background:linear-gradient(135deg,var(--ds-amber-soft),var(--ds-card) 70%);border-color:var(--ds-amber-t)}
+.bl-addb{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:52px;margin:var(--sp-4) 0 0;padding:var(--sp-2) var(--sp-3);
+  border:2px dashed var(--ds-amber-t);border-radius:var(--r-md);background:transparent;color:var(--ds-amber-t);font:700 var(--fs-16)/20px var(--ds-sans);cursor:pointer}
+.bl-addb svg{width:18px;height:18px;flex:none}
+.bl-lead{margin:0 0 var(--sp-3);color:var(--ds-text-2);font:400 var(--fs-16)/22px var(--ds-sans)}
+.bl-cc{margin-top:var(--sp-1)}
+.bl-cc .bl-slink,.bl-bh .who .bl-slink{display:inline-flex;align-items:center;min-height:32px}
+.bl-ccrow .bl-cf{width:30px;height:20px;margin:0 var(--sp-1)}
+.bl-cch{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.bl-cch b{font:700 var(--fs-18)/24px var(--ds-sans)}
+.bl-cch em{font-style:normal;margin-left:auto;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t);font-weight:600}
+.bl-cch .bl-cf{width:36px;height:24px}
+.bl-bq{width:100%;min-height:48px;margin:0 0 var(--sp-2);padding:0 var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-card);color:var(--ds-text);font:400 var(--fs-16)/20px var(--ds-sans)}
+/* a flag: 18 x 12, drawn with gradients; unknown = the 2 letters */
+.bl-cf{display:inline-block;flex:none;position:relative;width:18px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:var(--sp-0);background:var(--ds-raised);
+  box-shadow:inset 0 0 0 1px var(--bl-fl-edge);overflow:hidden}
+.bl-cf::after{content:attr(data-cc);position:absolute;inset:0;display:grid;place-items:center;font:700 7px/1 var(--ds-sans);color:var(--ds-text)}
+.bl-cf:is([data-cc=SE],[data-cc=NO],[data-cc=DK],[data-cc=FI],[data-cc=IS],[data-cc=DE],[data-cc=FR],[data-cc=IT],[data-cc=BE],[data-cc=IE],[data-cc=NL],[data-cc=AT],
+  [data-cc=PL],[data-cc=LT],[data-cc=ES],[data-cc=GB],[data-cc=US],[data-cc=CA],[data-cc=CH],[data-cc=JP],[data-cc=HU],[data-cc=EE],[data-cc=UA],[data-cc=RO])::after{content:none}
+.bl-cf:is([data-cc=SE],[data-cc=NO],[data-cc=DK],[data-cc=FI],[data-cc=IS]){
+  background:linear-gradient(90deg,transparent 28%,var(--x) 28% 34%,var(--c) 34% 42%,var(--x) 42% 48%,transparent 48%),
+    linear-gradient(180deg,transparent 33%,var(--x) 33% 41%,var(--c) 41% 59%,var(--x) 59% 67%,transparent 67%),var(--a)}
+.bl-cf[data-cc=SE]{--a:var(--bl-fl-sky);--c:var(--bl-fl-yel);--x:var(--bl-fl-yel)}
+.bl-cf[data-cc=NO]{--a:var(--bl-fl-red);--c:var(--bl-fl-navy);--x:var(--bl-fl-white)}
+.bl-cf[data-cc=DK]{--a:var(--bl-fl-red);--c:var(--bl-fl-white);--x:var(--bl-fl-white)}
+.bl-cf[data-cc=FI]{--a:var(--bl-fl-white);--c:var(--bl-fl-navy);--x:var(--bl-fl-navy)}
+.bl-cf[data-cc=IS]{--a:var(--bl-fl-navy);--c:var(--bl-fl-red);--x:var(--bl-fl-white)}
+.bl-cf:is([data-cc=FR],[data-cc=IT],[data-cc=BE],[data-cc=IE],[data-cc=RO]){background:linear-gradient(90deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.bl-cf[data-cc=FR]{--a:var(--bl-fl-blue);--b:var(--bl-fl-white);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=IT]{--a:var(--bl-fl-green);--b:var(--bl-fl-white);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=BE]{--a:var(--bl-fl-black);--b:var(--bl-fl-yel);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=IE]{--a:var(--bl-fl-green);--b:var(--bl-fl-white);--c:var(--bl-fl-orange)}
+.bl-cf[data-cc=RO]{--a:var(--bl-fl-navy);--b:var(--bl-fl-yel);--c:var(--bl-fl-red)}
+.bl-cf:is([data-cc=DE],[data-cc=NL],[data-cc=AT],[data-cc=LT],[data-cc=HU],[data-cc=EE]){background:linear-gradient(180deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.bl-cf[data-cc=DE]{--a:var(--bl-fl-black);--b:var(--bl-fl-red);--c:var(--bl-fl-yel)}
+.bl-cf[data-cc=NL]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-navy)}
+.bl-cf[data-cc=AT]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=LT]{--a:var(--bl-fl-yel);--b:var(--bl-fl-green);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=HU]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-green)}
+.bl-cf[data-cc=EE]{--a:var(--bl-fl-blue);--b:var(--bl-fl-black);--c:var(--bl-fl-white)}
+.bl-cf[data-cc=PL]{background:linear-gradient(180deg,var(--bl-fl-white) 50%,var(--bl-fl-red) 50%)}
+.bl-cf[data-cc=UA]{background:linear-gradient(180deg,var(--bl-fl-blue) 50%,var(--bl-fl-yel) 50%)}
+.bl-cf[data-cc=ES]{background:linear-gradient(180deg,var(--bl-fl-red) 25%,var(--bl-fl-yel) 25% 75%,var(--bl-fl-red) 75%)}
+.bl-cf[data-cc=CA]{background:linear-gradient(90deg,var(--bl-fl-red) 25%,var(--bl-fl-white) 25% 75%,var(--bl-fl-red) 75%)}
+.bl-cf[data-cc=CH]{background:linear-gradient(90deg,transparent 40%,var(--bl-fl-white) 40% 60%,transparent 60%) 50% 50%/100% 60% no-repeat,
+  linear-gradient(180deg,transparent 40%,var(--bl-fl-white) 40% 60%,transparent 60%) 50% 50%/40% 100% no-repeat,var(--bl-fl-red)}
+.bl-cf[data-cc=JP]{background:radial-gradient(circle at 50% 50%,var(--bl-fl-red) 0 28%,var(--bl-fl-white) 30%)}
+.bl-cf[data-cc=GB]{background:linear-gradient(90deg,transparent 42%,var(--bl-fl-red) 42% 58%,transparent 58%),linear-gradient(180deg,transparent 38%,var(--bl-fl-red) 38% 62%,transparent 62%),
+  linear-gradient(90deg,transparent 36%,var(--bl-fl-white) 36% 64%,transparent 64%),linear-gradient(180deg,transparent 28%,var(--bl-fl-white) 28% 72%,transparent 72%),var(--bl-fl-navy)}
+.bl-cf[data-cc=US]{background:linear-gradient(var(--bl-fl-navy),var(--bl-fl-navy)) 0 0/44% 54% no-repeat,repeating-linear-gradient(180deg,var(--bl-fl-red) 0 15.4%,var(--bl-fl-white) 15.4% 30.8%)}
+/* lane bmui END */

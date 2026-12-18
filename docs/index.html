@@ -105,6 +105,7 @@
 <link rel="x-lazy-css" href="./forfest.css">
 <!-- rel="x-lazy-css": not loaded at start; js/barsearch.js adds it when the Öl tab opens (I-132). -->
 <link rel="x-lazy-css" href="./beerlib.css">
+<link rel="x-lazy-css" href="./beerlib-pick.css">
 <!-- rel="x-lazy-css": not loaded at start; js/barsearch.js adds it on the first tap of the camera button in the Öl search (I-140). -->
 <link rel="x-lazy-css" href="./beerscan.css">
 <link rel="stylesheet" href="./ceremony.css">
@@ -334,6 +335,8 @@
 <!-- data-demand: the beer library (I-132); js/barsearch.js PN.beerlib() loads these when the Öl tab opens. -->
 <script type="text/x-lazy" data-demand="1" src="./js/beerlib.js"></script>
 <script type="text/x-lazy" data-demand="1" src="./js/beerlib-pages.js"></script>
+<!-- data-demand: the "Vilken öl?" panel after ÖL! (lane bmui, I-160); js/barsplus.js loads it after an accepted ÖL!. CSS: beerlib-pick.css. -->
+<script type="text/x-lazy" data-demand="1" src="./js/beerlib-pick.js"></script>
 <!-- data-demand: the beer scanner (I-140); js/barsearch.js loads these on the first tap of the camera button. OCR files: vendor/tesseract/ (only on "Läs texten"). -->
 <script type="text/x-lazy" data-demand="1" src="./js/beerscan-match.js"></script>
 <script type="text/x-lazy" data-demand="1" src="./js/beerscan.js"></script>

@@ -5,7 +5,10 @@
    Omdömen with a report flag (3 reports hide a review, A26; strangers see a first name only, A25: the server decides the name).
    No Untappd line yet (no API key): BEERLIB.untappd is a hook. "Sök på Systembolaget" is behind BEERLIB.flags.systembolaget (OFF).
    Without the server tables: favourite + my rating stay on this phone, reviews and the average are not shown.
-   Lane beer2: "Stil (gissning)" label, the "Om data" page (about), "Tipsa en vän" also to my groups. */
+   Lane beer2: "Stil (gissning)" label, the "Om data" page (about), "Tipsa en vän" also to my groups.
+   Lane bmui (I-160 BM-07/08/12): the brewery and the country on the beer page are links; pages Här ikväll, Länder, a country,
+   Bryggerier, a brewery. Opened from the "Vilken öl?" panel (beer(id, { pick })), "Jag dricker den här" is the ONE amber button
+   and picks at once (the ÖL! button confirms it: no toast). */
 (function () {
   "use strict";
   var W = window, D = document, B = W.BEERLIB;
@@ -31,12 +34,14 @@
 
   /* ---------- style page ---------- */
   function stylePage(id) {
+    var m = /^~([a-z]+):(.*)$/.exec(String(id || ""));   // a page through the Öl tab's back wrapper (js/beerlib.js openPage)
+    if (m) { B.go(m[1], m[2]); return; }
     B.load().then(function (d) {
       var st = d.st[id]; if (!st) return;
       var name = H.en() ? st.en : st.sv, fam = d.fam[st.fam], gl = st.glass && d.glasses[st.glass];
       sheet(name, function (el) {
         var beers = d.beers.filter(function (b) { return b.style === id; }), n = 20;
-        beers = beers.filter(function (b) { return b.photo && !b.nn; }).concat(beers.filter(function (b) { return !b.photo || b.nn; }));   // beer2: a photo + a real name first
+        beers = beers.filter(function (b) { return B.hasPic(b) && !b.nn; }).concat(beers.filter(function (b) { return !B.hasPic(b) || b.nn; }));   // beer2: a photo + a real name first
         var sim = d.styles.filter(function (s) { return s.fam === st.fam && s.id !== id; }).slice(0, 6);
         var tags = st.tags.map(function (t) { var g = null; H.FL.forEach(function (f) { if (f[4].indexOf(t) >= 0) g = f[0]; });
           var tt = d.tags[t]; return '<span class="bl-tag">' + (g ? H.dot(g) : "") + esc(tt ? (H.en() ? tt.en : tt.sv) : t) + "</span>"; }).join("");
@@ -73,7 +78,9 @@
     var groups = st ? H.styleGroups(st).slice(0, 3) : [];
     // beer2: the label says when the style is a guess ("Stil (gissning)"); all OFF styles are guesses today (no "high" confidence)
     var lab = st ? (b.conf < 3 ? tl("Stil (gissning)", "Style (a guess)") : tl("Stil", "Style")) : "";
-    return '<div class="bl-bh">' + H.pic(b, "bl-big") + "<div>" + (b.brewery ? '<div class="who">' + esc(b.brewery) + "</div>" : "") +
+    var cc = /^[A-Z]{2}$/.test(b.country || "") ? b.country : "";
+    return '<div class="bl-bh">' + H.pic(b, "bl-big") + "<div>" + (b.brewery ? '<div class="who"><button type="button" class="bl-slink" data-bl-brew="' + esc(H.norm(b.brewery)) + '">' + esc(b.brewery) + "</button></div>" : "") +
+      (cc ? '<div class="bl-cc"><button type="button" class="bl-slink" data-bl-cc="' + cc + '">' + B.flag(cc) + esc(B.ccName(cc)) + "</button></div>" : "") +
       (lab ? '<div class="bl-stl">' + esc(lab) + "</div>" : "") +
       '<div class="big">' + (st ? '<button type="button" class="bl-slink" data-bl-style="' + esc(st.id) + '">' + esc(H.styleName(st.id)) + "</button>" : esc(tl("Stil okänd", "Style unknown"))) +
       (H.abvText(b) ? " · " + esc(H.abvText(b)) : "") + "</div>" +
@@ -87,9 +94,10 @@
   }
   // lane mybeer (I-147): "Jag dricker den här" = my beer now (the ÖL! button + my pin until 06:00). Again = back to plain ÖL!.
   // fixC P-26: the button shows the app's beer icon (the drawn bottle / can is on the ÖL! button and the pin). Only when js/mybeer.js is there.
-  function nowBtn(b) {
+  function nowBtn(b, o) {
     var M = W.MYBEER, lk = B.lookOf ? B.lookOf(b) : null; if (!M || !lk) return "";
     var c = M.current(), on = !!(c && c.id === b.id), pic = ic("beer");   // fixC P-26: the app icon like the other buttons here (the drawn can stays on the ÖL! button + pin)
+    if (o && o.pick) return '<button type="button" class="bl-btn p mb-now" data-bl-now="1">' + pic + esc(tl("Jag dricker den här", "I'm drinking this")) + "</button>";   // BM-12
     return '<button type="button" class="bl-btn mb-now' + (on ? " on" : "") + '" data-bl-now="1" aria-pressed="' + on + '">' + pic +
       esc(on ? tl("Min öl nu", "My beer now") : tl("Jag dricker den här", "I'm drinking this")) + "</button>";
   }
@@ -139,18 +147,19 @@
       '<div class="bl-wbox" hidden></div>' +
       '<p class="bl-note">' + esc(tl("Var schysst. Tryck på flaggan för att anmäla. Anmälda omdömen döljs tills vi har kollat.", "Be kind. Tap the flag to report. Reported reviews are hidden until we check them.")) + "</p>";
   }
-  function beerPage(id) {
+  function beerPage(id, o) {
     B.load().then(function (d) {
       var b = d.byId[String(id)]; if (!b) return;
-      sheet(b.name, function (el) { fillBeer(el, b, d); });
+      sheet(b.name, function (el) { fillBeer(el, b, d, o && typeof o.pick === "function" ? o : null); });
     });
   }
-  function fillBeer(el, b, d) {
+  function fillBeer(el, b, d, o) {
     var st = H.beerStyle(b), info = null, stars = 0;
     function paint() {
       var on = B.online();
       el.innerHTML = heroHTML(b, st) +
-        '<div class="bl-acts"><button type="button" class="bl-btn p" data-bl-tip="1">' + ic("send") + esc(tl("Tipsa en vän", "Tell a friend")) + "</button>" + favBtn(b) + nowBtn(b) + "</div>" +
+        '<div class="bl-acts">' + (o ? nowBtn(b, o) : "") + '<button type="button" class="bl-btn' + (o ? "" : " p") + '" data-bl-tip="1">' + ic("send") + esc(tl("Tipsa en vän", "Tell a friend")) + "</button>" +
+          favBtn(b) + (o ? "" : nowBtn(b)) + "</div>" +
         rateHTML(stars, !on) + (on ? othersHTML(info) : "") + sbHTML(b) + (on ? reviewsHTML(info) : "") +
         // fixC P-26: ONE data line with the "Om data" link in it (the photo keeps its own credit under the picture)
         '<p class="bl-note bl-src">' + esc(tl("Data: Open Food Facts (ODbL). Bilder: CC BY-SA.", "Data: Open Food Facts (ODbL). Photos: CC BY-SA.")) + " " + H.aboutLink() + "</p>";
@@ -177,6 +186,8 @@
     B.favs().then(function () { if (el.isConnected) paint(); });
     refresh();
     H.wire(el, { beer: beerPage, style: stylePage });
+    linkWire(el);
+    el.addEventListener("click", function (e) { if (o && e.target.closest && e.target.closest("[data-bl-now]")) { e.stopImmediatePropagation(); o.pick(b); return; } }, true);
     el.addEventListener("click", function (e) { onBeerClick(e, el, b, { refresh: refresh, paint: paint, setStars: function (n) { stars = n; }, stars: function () { return stars; },
       stats: function (r) { if (info && r && r.n != null) { info.n = r.n; info.avg = r.avg; } } }); });
   }
@@ -347,6 +358,91 @@
     });
   }
 
+  /* ---------- lane bmui (BM-07 / BM-08): Här ikväll, Länder, a country, Bryggerier, a brewery ---------- */
+  function linkWire(el) {
+    el.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+      var c = t.closest("[data-bl-cc]"), w = t.closest("[data-bl-brew]");
+      if (c) countryPage(c.getAttribute("data-bl-cc")); else if (w) breweryPage(w.getAttribute("data-bl-brew"));
+    });
+  }
+  // a list of beers with "Visa fler" (40 at a time)
+  function beerList(el, beers, empty) {
+    var n = 40, box = H.mk("div", "bl-list"), more = H.mk("button", "bl-more", esc(tl("Visa fler öl", "Show more beers")));
+    more.type = "button";
+    if (!beers.length) { el.insertAdjacentHTML("beforeend", '<p class="bl-msg">' + esc(empty) + "</p>"); return; }
+    function paint() { box.innerHTML = beers.slice(0, n).map(H.rowHTML).join(""); more.hidden = beers.length <= n; H.fixPics(box); }
+    more.addEventListener("click", function () { n += 40; paint(); });
+    el.appendChild(box); el.appendChild(more); paint();
+  }
+  function listSheet(title, build) { sheet(title, function (el) { H.wire(el, { beer: beerPage, style: stylePage }); linkWire(el); build(el); }); }
+  function herePage() {
+    B.load().then(function (d) {
+      var T = B.tonight(), l = T ? T.ids.map(function (id) { return d.byId[id]; }).filter(Boolean) : [];
+      l.sort(function (a, b) { return a._nm < b._nm ? -1 : 1; });   // A-Ö, never by how many
+      listSheet(tl("Här ikväll", "Here tonight"), function (el) {
+        el.innerHTML = '<p class="bl-lead">' + esc(T ? tl("Öl som minst 3 personer har valt på " + T.bar.name + " i kväll.", "Beers that 3 or more people picked at " + T.bar.name + " tonight.") :
+          tl("Visas när du är på en krog och din plats är exakt.", "Shows when you are at a bar and your position is exact.")) + "</p>";
+        if (T) beerList(el, l, tl("Ingen öl har valts av 3 personer här än.", "No beer has been picked by 3 people here yet."));
+        el.insertAdjacentHTML("beforeend", '<p class="bl-note">' + esc(tl("Bara namn, A–Ö, inga antal. Räknar dig och dina gruppkompisar som syns på kartan.",
+          "Names only, A–Z, no numbers. Counts you and your group mates who are on the map.")) + "</p>");
+      });
+    });
+  }
+  function countriesPage() {
+    B.load().then(function () {
+      var cs = B.countries().slice().sort(function (a, b) { return a.cc === "SE" ? -1 : b.cc === "SE" ? 1 : B.ccName(a.cc).localeCompare(B.ccName(b.cc), H.en() ? "en" : "sv"); });
+      listSheet(tl("Länder", "Countries"), function (el) {
+        el.innerHTML = '<p class="bl-lead">' + esc(tl("Landet där ölen kommer ifrån (märkets land). Okänt land finns inte med.", "The country the beer comes from (the brand's country). Unknown countries are not listed.")) + "</p>" +
+          '<div class="bl-list">' + cs.map(function (c) {
+            return '<button type="button" class="bl-row bl-ccrow" data-bl-cc="' + c.cc + '">' + B.flag(c.cc) + "<span><b>" + esc(B.ccName(c.cc)) + "</b><small>" +
+              esc(tl(c.n + " öl", c.n + (c.n === 1 ? " beer" : " beers"))) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
+          }).join("") + "</div>";
+      });
+    });
+  }
+  function countryPage(cc) {
+    cc = String(cc || "").toUpperCase(); if (!/^[A-Z]{2}$/.test(cc)) return;
+    B.loadCountry(cc).then(function (l) {
+      listSheet(B.ccName(cc), function (el) {
+        el.innerHTML = '<div class="bl-cch">' + B.flag(cc) + "<b>" + esc(tl("Öl från " + B.ccName(cc), "Beers from " + B.ccName(cc))) + "</b><em>" + l.length + "</em></div>";
+        beerList(el, l, tl("Inga öl från det landet än.", "No beers from that country yet."));
+      });
+    });
+  }
+  function breweriesPage() {
+    B.load().then(function () {
+      var all = B.breweries(), n = 60;
+      listSheet(tl("Bryggerier", "Breweries"), function (el) {
+        el.innerHTML = '<input class="bl-q bl-bq" type="search" enterkeyhint="search" autocomplete="off" aria-label="' + esc(tl("Sök bryggeri", "Search brewery")) + '" placeholder="' +
+          esc(tl("Sök bryggeri", "Search brewery")) + '"><div class="bl-list"></div><button type="button" class="bl-more" hidden>' + esc(tl("Visa fler", "Show more")) + "</button>" +
+          '<p class="bl-note">' + esc(tl("Bryggerier med minst 2 öl i listan, A–Ö.", "Breweries with 2 or more beers in the list, A–Z.")) + "</p>";
+        var inp = el.querySelector(".bl-bq"), box = el.querySelector(".bl-list"), more = el.querySelector(".bl-more"), t = 0;
+        function paint() {
+          var q = H.norm(inp.value), l = q ? all.filter(function (x) { return x.k.indexOf(q) >= 0; }) : all;
+          box.innerHTML = l.slice(0, n).map(function (x) {
+            return '<button type="button" class="bl-row bl-brrow" data-bl-brew="' + esc(x.k) + '"><span><b>' + esc(x.name) + "</b><small>" + esc(tl(x.n + " öl", x.n + " beers")) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
+          }).join("") || '<p class="bl-msg">' + esc(tl("Inget bryggeri med det namnet.", "No brewery with that name.")) + "</p>";
+          more.hidden = l.length <= n;
+        }
+        inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { n = 60; paint(); }, 150); });
+        more.addEventListener("click", function () { n += 60; paint(); });
+        paint();
+      });
+    });
+  }
+  function breweryPage(k) {
+    k = String(k || ""); if (!k) return;
+    B.load().then(function () {
+      var l = B.breweryBeers(k); if (!l.length) return;
+      listSheet(l[0].brewery, function (el) {
+        el.innerHTML = '<p class="bl-lead">' + esc(tl("Öl från " + l[0].brewery + " i listan.", "Beers from " + l[0].brewery + " in the list.")) + "</p>";
+        beerList(el, l, "");
+      });
+    });
+  }
+
   B.style = stylePage; B.beer = beerPage; B.tip = tipSheet; B.about = about;
+  B.here = herePage; B.countries = countriesPage; B.country = countryPage; B.breweries = breweriesPage; B.brewery = breweryPage;
   B._badText = badText;
 })();

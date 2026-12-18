@@ -9,12 +9,16 @@
    Store builds (window.OLNU_STORE): the same library; it has no celebration at all (no sound, no confetti). One text pop-up per tap.
    Photos: Open Food Facts, CC BY-SA; every photo shows its credit. Style pictures and texts: our own.
    Lane beer2: the browse list shows only beers with a photo and a real name (search finds all), aliases of duplicate beers,
-   chatCards / chatPick for group + event chats (js/gpage.js), friendFavs for the person card (js/profilecard.js), the "Om data" link. */
+   chatCards / chatPick for group + event chats (js/gpage.js), friendFavs for the person card (js/profilecard.js), the "Om data" link.
+   Lane bmui (I-160 BM-ui, ux-review BM-04/06/07/09/14/19): data = core.json (5 100 beers, country, OFF photo keys) + country
+   chunks c/<cc>.json on demand + the server search beer_search (0552) when the phone has few hits. find() = one ranked search
+   (EAN, exact, word start, brewery, country, style, typo help "Menade du"). The Öl tab top: "Mina öl" (my beer now, favourites,
+   my last picks), 4 browse tiles (Här ikväll, Stilar, Länder, Bryggerier), Smak, "Saknas en öl?" (PN.beeradd, lane bmadd2). */
 (function () {
   "use strict";
   var W = window, D = document;
   var BASE = "./data/beer/", FAV_N = 3, LS_FAV = "olnu.beer.favs", LS_RATE = "olnu.beer.rate", LS_UP = "olnu.beer.favUp";
-  var data = null, dataP = null, srv = { off: null }, favs = null, favP = null, uid = 0;
+  var data = null, dataP = null, srv = { off: null, find: false }, favs = null, favP = null, uid = 0;
   var subs = [];
 
   function tl(sv, en) { return W.I18N && W.I18N.lang === "en" ? en : sv; }
@@ -67,23 +71,43 @@
   function load() {
     if (data) return Promise.resolve(data);
     if (dataP) return dataP;
-    dataP = Promise.all([getJSON(BASE + "styles.json"), getJSON(BASE + "beers.json")]).then(function (r) {
-      var s = r[0], b = r[1], d = { styles: s.styles || [], tags: s.tags || {}, fam: s.families || {}, glasses: s.glasses || {}, st: {}, beers: [], byId: {}, src: b.src || "" };
+    // lane bmui: core.json (all 1 245 old rows + the best others, same ids) ; the old beers.json only when core.json fails
+    var beersP = getJSON(BASE + "core.json").catch(function () { return getJSON(BASE + "beers.json"); });
+    dataP = Promise.all([getJSON(BASE + "styles.json"), beersP]).then(function (r) {
+      var s = r[0], b = r[1], d = { styles: s.styles || [], tags: s.tags || {}, fam: s.families || {}, glasses: s.glasses || {}, st: {}, beers: [], byId: {}, src: b.src || "",
+        got: {} };   // got = country chunks already added
       d.styles.forEach(function (x) { x.tags = x.tags || []; x._n = norm(x.sv + " " + x.en + " " + x.id.replace(/-/g, " ")); d.st[x.id] = x; });
-      var C = b.cols || [];
-      (b.rows || []).forEach(function (row) {
-        var o = {}; C.forEach(function (c, i) { o[c] = row[i]; });
-        if (!o.id || !o.name) return;
-        o.id = String(o.id); o._n = norm(o.name + " " + (o.brewery || ""));
-        d.beers.push(o); d.byId[o.id] = o;
-      });
-      var al = b.alias || {};   // a duplicate beer (beer2 data pass): old chat tips and favourites still find the kept one
-      Object.keys(al).forEach(function (a) { var k = d.byId[String(al[a])]; if (k && !d.byId[a]) d.byId[a] = k; });
-      data = d; return d;
+      data = d; addRows(b);
+      mineRows();
+      return d;
     });
     dataP.catch(function () { dataP = null; });
     return dataP;
   }
+  // rows of a file (cols + rows + alias): core.json, a country chunk. A row we have already keeps its first copy.
+  function addRow(o) {
+    if (!o.id || !o.name || data.byId[o.id]) return null;
+    o.id = String(o.id); o._nm = norm(o.name); o._br = norm(o.brewery || ""); o._n = (o._nm + " " + o._br).trim();
+    if (o.country) o.country = String(o.country).toUpperCase();
+    data.beers.push(o); data.byId[o.id] = o; return o;
+  }
+  function addRows(b) {
+    var C = b.cols || [], n = 0;
+    (b.rows || []).forEach(function (row) { var o = {}; C.forEach(function (c, i) { o[c] = row[i]; }); if (addRow(o)) n++; });
+    var al = b.alias || {};   // a duplicate beer (beer2 data pass): old chat tips and favourites still find the kept one
+    Object.keys(al).forEach(function (a) { var k = data.byId[String(al[a])]; if (k && !data.byId[a]) data.byId[a] = k; });
+    return n;
+  }
+  // a server row (beer_search 0552 / user_beer_search 0553: {id, n, b, s, c, a, af, p, i, cr, src}) as a library row
+  function srvRow(r) {
+    if (!r || typeof r.id !== "string" || !/^[0-9A-Za-z_-]{1,40}$/.test(r.id) || !r.n) return null;
+    var st = data.st[r.s] ? r.s : "", k = KINDS.indexOf(r.s) >= 0 ? r.s : "";
+    return addRow({ id: r.id, name: String(r.n).slice(0, 120), brewery: r.b || "", style: st, kind: k, conf: st ? 2 : 0, abv: typeof r.a === "number" ? r.a : null,
+      af: r.af ? 1 : 0, photo: r.p === 1 && /^[0-9]{8,14}$/.test(r.id) ? 1 : 0, img: r.p === 2 && /^[a-z0-9_.]{1,40}$/i.test(r.i || "") ? r.i : "", credit: r.cr || "",
+      group: 5, nn: 0, country: /^[A-Za-z]{2}$/.test(r.c || "") ? r.c : null, src: r.src || "off" });
+  }
+  // beers I added on this phone (js/beeradd.js, lane bmadd2): usable at once in the search and the history
+  function mineRows() { try { var A2 = W.PN && W.PN.beeradd; if (A2 && A2.mine) A2.mine().forEach(function (r) { srvRow({ id: r.id, n: r.n, b: r.b, s: r.s, c: r.c, src: "user" }); }); } catch (e) {} }
   function styleName(id) { var s = data && data.st[id]; return s ? (en() ? s.en : s.sv) : ""; }
   function oneLine(st) { var t = en() ? st.text_en : st.text_sv; var m = String(t || "").match(/^[^.!?]+[.!?]/); return m ? m[0] : t || ""; }
   function beerStyle(b) { return b && b.style && data ? data.st[b.style] || null : null; }
@@ -97,13 +121,20 @@
 
   /* ---------- pictures ---------- */
   function styleImg(id, alt) { return '<img src="' + BASE + "styles/" + esc(id) + '.svg" alt="' + esc(alt || "") + '" loading="lazy" decoding="async">'; }
-  function photoUrl(b) { return BASE + "img/" + encodeURIComponent(b.id) + ".jpg"; }
+  // OFF photo of a core row (bmdata: img key; https://images.openfoodfacts.org/images/products/{code 3/3/3/rest}/{img}.<size>.jpg)
+  function offUrl(b, big) {
+    var c = String(b.id), path = c.length > 8 ? c.slice(0, 3) + "/" + c.slice(3, 6) + "/" + c.slice(6, 9) + "/" + c.slice(9) : c;
+    return "https://images.openfoodfacts.org/images/products/" + path + "/" + encodeURIComponent(b.img) + (big ? ".400" : ".200") + ".jpg";
+  }
+  function hasPic(b) { return !!(b && (b.photo || (b.img && /^[0-9]{8,14}$/.test(b.id)))); }
+  function photoUrl(b, big) { return b.photo ? BASE + "img/" + encodeURIComponent(b.id) + ".jpg" : offUrl(b, big); }
   // the beer's photo (lazy) or its style picture; a broken photo falls back to the style picture
   function pic(b, cls) {
-    var st = beerStyle(b), alt = "";
+    var st = beerStyle(b), big = /\bbl-big\b/.test(cls || ""), alt = big ? b.name : "";   // BM-18: the beer page photo says the beer's name
     // I-142: the big picture (cls "bl-big") gets a blurred copy of the same file behind it (one download: same URL)
-    var bg = /\bbl-big\b/.test(cls || "") ? '<img class="bl-pic-bg" src="' + photoUrl(b) + '" alt="" aria-hidden="true" decoding="async">' : "";
-    if (b.photo) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" data-bl-st="' + esc(st ? st.id : "") + '"></span>';
+    var bg = big && hasPic(b) ? '<img class="bl-pic-bg" src="' + photoUrl(b, big) + '" alt="" aria-hidden="true" decoding="async">' : "";
+    if (hasPic(b)) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b, big) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async"' +
+      (b.photo ? "" : ' referrerpolicy="no-referrer"') + ' data-bl-st="' + esc(st ? st.id : "") + '"></span>';
     if (st) return '<span class="bl-pic ' + (cls || "") + '">' + styleImg(st.id, "") + "</span>";
     return '<span class="bl-pic ' + (cls || "") + '" aria-hidden="true">' + ic("beer") + "</span>";
   }
@@ -117,7 +148,7 @@
     });
   }
   function credit(b) {
-    if (!b.photo) return "";
+    if (!hasPic(b)) return "";
     var who = b.credit ? " / " + esc(b.credit) : "";
     return '<p class="bl-credit"><a href="https://world.openfoodfacts.org/product/' + encodeURIComponent(b.id) + '" target="_blank" rel="noopener noreferrer">' +
       esc(tl("Bild: Open Food Facts", "Photo: Open Food Facts")) + who + ", CC BY-SA</a></p>";
@@ -146,7 +177,7 @@
   function saveMini() {
     if (!favs) return;
     if (favs.some(Boolean) && !data) { load().then(saveMini, function () {}); return; }
-    var l = []; favs.forEach(function (id) { var b = id && data && data.byId[id]; if (b) l.push({ id: b.id, n: String(b.name).slice(0, 60), p: b.photo ? 1 : 0, t: stripKind(b), lk: lookOf(b) }); });
+    var l = []; favs.forEach(function (id) { var b = id && data && data.byId[id]; if (b) l.push({ id: b.id, n: String(b.name).slice(0, 60), p: b.photo ? 1 : 0, br: b.brewery || "", t: stripKind(b), lk: lookOf(b) }); });
     lsSet(LS_MINI, { at: Date.now(), l: l });
   }
   // lane mybeer (I-147): the look of a beer for the ÖL! button and the pin (short name, bottle / can, 2 colours, beer colour)
@@ -155,8 +186,10 @@
   var KIND_ID = { "tysk-pilsner": "pilsner", "tjeckisk-pilsner": "pilsner", "apa": "apa", "baltisk-porter": "stout", "alkoholfri": "alkfri",
     "blond-ale": "ale", "golden-ale": "ale", "bitter": "ale" };
   var KIND_FAM = { lager: "lager", wheat: "vete", "pale-ipa": "ipa", "british-ale": "ale", hybrid: "ale", belgian: "ale", dark: "stout", sour: "sour" };
+  var KINDS = ["lager", "pilsner", "ipa", "apa", "stout", "vete", "ale", "sour", "alkfri", "annan"];
   function stripKind(b) {
     if (b.af) return "alkfri";
+    if (b.kind && KINDS.indexOf(b.kind) >= 0 && !b.style) return b.kind;
     var st = beerStyle(b);
     if (!st) return "annan";
     return KIND_ID[st.id] || KIND_FAM[st.fam] || "annan";
@@ -304,22 +337,158 @@
     return out;
   }
   function matchBeers(q, g) {
-    var qn = norm(q), ws = qn ? qn.split(" ") : [], okSt = null;
+    var qn = norm(q), okSt = null;
     if (g) { okSt = {}; data.styles.forEach(function (s) { if (styleScore(s, g)) okSt[s.id] = 1; }); }
-    var sid = null; if (qn) data.styles.forEach(function (s) { if (!sid && norm(s.sv) === qn || norm(s.en) === qn) sid = s.id; });
-    var out = data.beers.filter(function (b) {
-      if (okSt && !okSt[b.style]) return false;
-      if (!ws.length) return true;
-      if (sid && b.style === sid) return true;
-      return ws.every(function (w) { return b._n.indexOf(w) >= 0; });
-    });
-    if (!qn) out = out.filter(function (b) { return b.photo && !b.nn; });   // beer2: the browse list = a photo + a real name; search finds all
+    if (qn) { var f = find(q).rows; return okSt ? f.filter(function (b) { return okSt[b.style]; }) : f; }   // lane bmui: the ranked search
+    var out = data.beers.filter(function (b) { return (!okSt || okSt[b.style]) && b.group < 3; });   // browse: the old 1 245 rows (Sweden + Nordic first)
+    out = out.filter(function (b) { return b.photo && !b.nn; });   // beer2: the browse list = a photo + a real name; search finds all
     // Swedish first; fixC P-11: then a photo, then a known style (a sure style before a guess), then A–Ö (stable). No strength, no rating.
     var rank = function (b) { return (b.photo ? 0 : 4) + (b.style ? (b.conf < 3 ? 1 : 0) : 2); };
-    if (!qn && !g) out = out.slice().sort(function (a, b) { return (a.group | 0) - (b.group | 0) || rank(a) - rank(b); });
-    else if (!sid) out = out.slice().sort(function (a, b) { return rank(a) - rank(b); });
+    if (!g) out = out.slice().sort(function (a, b) { return (a.group | 0) - (b.group | 0) || rank(a) - rank(b); });
+    else out = out.slice().sort(function (a, b) { return rank(a) - rank(b); });
     return out;
   }
+
+  /* ---------- lane bmui (BM-04): ONE ranked search for the Öl tab, the "Vilken öl?" panel and the DM picker ----------
+     Order: EAN (also UPC-A = 0 + 12 digits, and the other EANs of a beer) > exact name > name starts with it > every word whole >
+     word starts > brewery / country / style > in the text > typo (Damerau distance 1 for 4-6 letters, 2 from 7). Then Swedish
+     rows, a photo, a sure style, the shorter name, A-Ö. Never strength, never a rating. Same name + brewery = one row.
+     Few hits on the phone: findMore() asks the server (beer_search, 0552) and the beers I added (PN.beeradd.search, 0553). */
+  function lev(a, b, max) {   // Damerau-Levenshtein (adjacent swap = 1), stops above max
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var p2 = null, p = [], c, i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      c = [i]; var lo = i;
+      for (j = 1; j <= b.length; j++) {
+        c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (p2 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], p2[j - 2] + 1);
+        if (c[j] < lo) lo = c[j];
+      }
+      if (lo > max) return max + 1;
+      p2 = p; p = c;
+    }
+    return p[b.length];
+  }
+  function tol(w) { return w.length >= 7 ? 2 : w.length >= 4 ? 1 : 0; }
+  // the typo distance of one query word to the best word of the beer (a word start counts: "hienek" fits "heineken")
+  function wordDist(w, words) {
+    var t = tol(w), best = t + 1;
+    for (var i = 0; i < words.length && best > 0; i++) {
+      var x = words[i]; if (!x) continue;
+      var d = Math.min(lev(w, x, t), x.length > w.length ? lev(w, x.slice(0, w.length), t) : t + 1);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  function score(b, qn, ws, ctx) {
+    if (b._nm === qn) return 100;
+    if (b._nm.indexOf(qn) === 0) return 92;
+    var nw = b._w || (b._w = b._n.split(" ")), whole = 0, start = 0, part = 0, inName = 0;
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (nw.indexOf(w) >= 0) whole++;
+      else if (nw.some(function (x) { return x.indexOf(w) === 0; })) start++;
+      else if (b._n.indexOf(w) >= 0) part++;
+      else return ctx.sid && b.style === ctx.sid ? 55 : ctx.cc && b.country === ctx.cc ? 50 : -1;
+      if ((" " + b._nm + " ").indexOf(" " + w) >= 0) inName++;
+    }
+    return (part ? 60 : start ? 80 : 85) + (inName === ws.length ? 4 : 0);
+  }
+  function fuzzy(b, ws) {
+    var nw = b._w || (b._w = b._n.split(" ")), sum = 0;
+    for (var i = 0; i < ws.length; i++) { var d = wordDist(ws[i], nw); if (d > tol(ws[i])) return -1; sum += d; }
+    return 40 - sum * 6;
+  }
+  function tie(a, b) {
+    return b._s - a._s || ((a.group | 0) - (b.group | 0)) || ((hasPic(b) ? 1 : 0) - (hasPic(a) ? 1 : 0)) || ((b.conf | 0) - (a.conf | 0)) ||
+      a.name.length - b.name.length || (a._nm < b._nm ? -1 : a._nm > b._nm ? 1 : 0);
+  }
+  function fold(l) { var seen = {}; return l.filter(function (b) { var k = b._nm + "|" + b._br; if (seen[k]) return false; seen[k] = 1; return true; }); }
+  function eanOf(q) { var d = String(q || "").replace(/\s+/g, ""); return /^[0-9]{8,14}$/.test(d) ? d : ""; }
+  function byEan(e) { return data.byId[e] || (e.length === 12 && data.byId["0" + e]) || (e.length === 13 && e[0] === "0" && data.byId[e.slice(1)]) || null; }
+  // a country word in the query ("tyskland", "germany", "de" not: 2 letters are too short) -> its ISO code
+  function ccOf(qn) {
+    if (qn.length < 4) return "";
+    var hit = ""; countries().forEach(function (c) { if (!hit && (norm(ccName(c.cc)) === qn || norm(ccName(c.cc, "en")) === qn)) hit = c.cc; });
+    return hit;
+  }
+  function find(q) {
+    var qn = norm(q), e = eanOf(q);
+    if (!data || !qn) return { rows: [], sug: [], strong: 0, q: qn };
+    if (e) { var x = byEan(e); return { rows: x ? [x] : [], sug: [], strong: x ? 1 : 0, ean: e, q: qn }; }
+    var ws = qn.split(" ").filter(Boolean), ctx = { sid: null, cc: ccOf(qn) };
+    data.styles.forEach(function (st) { if (!ctx.sid && (norm(st.sv) === qn || norm(st.en) === qn)) ctx.sid = st.id; });
+    var out = [], strong = 0;
+    data.beers.forEach(function (b) { var v = score(b, qn, ws, ctx); if (v > 0) { b._s = v; out.push(b); if (v >= 60) strong++; } });
+    var sug = [];
+    if (strong < 3 && qn.length >= 4) {   // typo help: "Menade du …" (the best 3) and the fuzzy rows after the real hits
+      data.beers.forEach(function (b) { if (out.indexOf(b) >= 0) return; var v = fuzzy(b, ws); if (v > 0) { b._s = v; sug.push(b); } });
+      sug = fold(sug.sort(tie));
+    }
+    out = fold(out.sort(tie));
+    return { rows: out.concat(sug.filter(function (b) { return out.indexOf(b) < 0; })), sug: strong ? [] : sug.slice(0, 3), strong: strong, q: qn };
+  }
+  // the server for more rows (only when the phone has few). Resolves the number of new rows (0 = nothing new). Rate limit and an
+  // old server (PGRST202) = 0, quietly; the phone search still works. One call per word: the caller waits ~350 ms after typing.
+  var moreAt = {};
+  function findMore(q) {
+    var qs = String(q || "").trim();
+    if (!data || qs.length < 3 || srv.find || moreAt[qs] || !(W.PN && W.PN.rpc)) return Promise.resolve(0);
+    moreAt[qs] = 1;
+    var calls = [W.PN.rpc("beer_search", { q: qs.slice(0, 80), country: null, lim: 20 }).then(function (r) {
+      if (r && r.error) { if (missing(r.error)) srv.find = true; return []; }
+      return parse(r && r.data);
+    }, function () { return []; })];
+    try { var A2 = W.PN.beeradd; if (A2 && A2.search) calls.push(Promise.resolve(A2.search(qs, 10)).then(function (r) { return r && r.data ? r.data : r; }, function () { return []; })); } catch (e) {}
+    return Promise.all(calls).then(function (all) {
+      var n = 0;
+      all.forEach(function (rows) { (Array.isArray(rows) ? rows : []).slice(0, 50).forEach(function (r) { if (srvRow(r)) n++; }); });
+      return n;
+    });
+  }
+  // an EAN that is not in core.json: the other chunks' EAN list (c/alias.json), once
+  var aliasP = null;
+  function eanMore(e) {
+    if (!aliasP) aliasP = getJSON(BASE + "c/alias.json").then(function (a) { return a && a.alias || {}; }, function () { aliasP = null; return {}; });
+    return aliasP.then(function (al) {
+      var to = al[e] || (e.length === 12 && al["0" + e]), x = to && data.byId[to];
+      if (x && !data.byId[e]) data.byId[e] = x;
+      return x || null;
+    });
+  }
+
+  /* ---------- lane bmui (BM-07): countries and breweries ----------
+     Country = the brand's country (bmdata countries.mjs; never the EAN prefix). Names from the browser (Intl.DisplayNames). */
+  var ccNames = {};
+  function ccName(cc, lang) {
+    cc = String(cc || "").toUpperCase(); lang = lang || (en() ? "en" : "sv");
+    var k = lang + cc; if (ccNames[k]) return ccNames[k];
+    var n = cc; try { n = new Intl.DisplayNames([lang], { type: "region" }).of(cc) || cc; } catch (e) {}
+    return (ccNames[k] = n);
+  }
+  function flag(cc) { return /^[A-Z]{2}$/.test(cc || "") ? '<i class="bl-cf" data-cc="' + cc + '" aria-hidden="true"></i>' : ""; }
+  var ccList = null;
+  function countries() {   // [{cc, n}] of core.json, most beers first (the chunks add more on a country page)
+    if (ccList && ccList.at === data.beers.length) return ccList.l;
+    var n = {}; data.beers.forEach(function (b) { if (b.country) n[b.country] = (n[b.country] | 0) + 1; });
+    var l = Object.keys(n).map(function (cc) { return { cc: cc, n: n[cc] }; }).sort(function (a, b) { return b.n - a.n || (a.cc < b.cc ? -1 : 1); });
+    ccList = { at: data.beers.length, l: l };
+    return l;
+  }
+  // a country page: core rows + that country's chunk (c/<cc>.json, once). Only beers FROM the country (country = cc).
+  function loadCountry(cc) {
+    cc = String(cc || "").toUpperCase();
+    return load().then(function (d) {
+      if (d.got[cc]) return d;
+      return getJSON(BASE + "c/" + cc.toLowerCase() + ".json").then(function (c) { addRows(c); d.got[cc] = 1; ccList = null; return d; }, function () { d.got[cc] = 1; return d; });
+    }).then(function (d) { return d.beers.filter(function (b) { return b.country === cc; }).sort(function (a, b) { return (a.group | 0) - (b.group | 0) || (a._nm < b._nm ? -1 : 1); }); });
+  }
+  function breweries() {   // [{name, n}] A-Ö, breweries with 2+ beers (one spelling: the first seen)
+    var by = {}; data.beers.forEach(function (b) { if (!b._br) return; var x = by[b._br] || (by[b._br] = { name: b.brewery, k: b._br, n: 0, se: 0 }); x.n++; if ((b.group | 0) === 0) x.se++; });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
+  }
+  function breweryBeers(k) { return data.beers.filter(function (b) { return b._br === k; }).sort(function (a, b) { return (a.group | 0) - (b.group | 0) || (a._nm < b._nm ? -1 : 1); }); }
 
   /* ---------- the Öl tab of Sök (js/barsearch.js calls tab()) ----------
      I-141 (lane beerlist, 24 Nov; owner default "A3 with A1 cards", pictures lanes/d-beerlook-shots/A-contact-sheet.png):
@@ -340,18 +509,6 @@
         '<div class="bl-car" role="group" aria-label="' + esc(nm) + '" data-bl-car="' + esc(k) + '">' + by[k].map(tileHTML).join("") + "</div></section>";
     }).join("");
   }
-  function favsHTML() {
-    var f = favs || localFavs(), o = "";
-    for (var i = 0; i < FAV_N; i++) {
-      var b = f[i] && data.byId[f[i]];
-      o += b ? '<button type="button" class="bl-fav" data-bl-beer="' + esc(b.id) + '"><span class="bl-fav-p">' + pic(b) + '<i class="bl-fav-n" aria-hidden="true">' + (i + 1) + "</i></span><b>" +
-          esc(b.name) + "</b><small>" + esc(b.af && b.style !== "alkoholfri" ? tl("Alkoholfri", "Alcohol-free") : styleName(b.style) || abvText(b) || "") + "</small></button>"
-        : '<button type="button" class="bl-fav empty" data-bl-add="' + (i + 1) + '" aria-label="' + esc(tl("Lägg till favorit nr " + (i + 1), "Add favourite no. " + (i + 1))) +
-          '"><span class="bl-fav-p"><span class="bl-pic">' + ic("plus") + "</span></span><b>" + esc(tl("Lägg till", "Add")) + "</b><small>" + esc(tl("Plats " + (i + 1), "Slot " + (i + 1))) + "</small></button>";
-    }
-    return '<h3 class="bl-h">' + esc(tl("Mina favoriter", "My favourites")) + '</h3><div class="bl-favs">' + o + "</div>" +
-      (f.some(Boolean) ? '<p class="bl-note">' + esc(privText()) + "</p>" : "");
-  }
   function pickHTML() {
     return '<div class="bl-pickbar" role="status"><span class="bl-pb-i" aria-hidden="true">' + ic("star") + "</span><span><b>" + esc(tl("Välj favorit nr " + tabSt.pick, "Pick favourite no. " + tabSt.pick)) +
       "</b><small>" + esc(tl("Sök i fältet ovan eller tryck på en öl.", "Search in the field above or tap a beer.")) + '</small></span><button type="button" class="bl-pb-x" data-bl-pickx="1">' +
@@ -364,6 +521,65 @@
     var card = '<span class="bl-sk-c"></span>', row = '<span class="bl-sk-h"></span><span class="bl-sk-r">' + card + card + card + "</span>";
     return '<p class="bl-msg" role="status">' + esc(tl("Laddar ölen …", "Loading the beers …")) + '</p><div class="bl-skel" aria-hidden="true">' + row + row + "</div>";
   }
+  /* ---------- lane bmui (BM-09): the top of the Öl tab ----------
+     Mina öl: my beer now, my favourites (heart) and my last picks (js/mybeer.js recent) in ONE row; no empty "+" slots. Then 4 tiles
+     (Här ikväll, Stilar, Länder, Bryggerier), Smak and "Saknas en öl?". The family rails and the beer list follow (Stilar = them). */
+  function dayWord(at) {
+    var t = +at; if (!(t > 0)) return "";
+    var d0 = new Date(); d0.setHours(6, 0, 0, 0); if (Date.now() < d0.getTime()) d0.setDate(d0.getDate() - 1);   // tonight = since 06:00
+    if (t >= d0.getTime()) return tl("I kväll", "Tonight");
+    if (t >= d0.getTime() - 864e5) return tl("Igår", "Yesterday");
+    if (t >= d0.getTime() - 6 * 864e5) try { var w = new Date(t).toLocaleDateString(en() ? "en-GB" : "sv-SE", { weekday: "short" }).replace(".", ""); return w.charAt(0).toUpperCase() + w.slice(1); } catch (e) {}
+    return dayText(new Date(t).toISOString());
+  }
+  function mineList() {
+    var M = W.MYBEER, cur = null, out = [], seen = {}, r = [];
+    try { cur = M && M.current(); r = M && M.recent ? M.recent() : []; } catch (e) {}
+    var add = function (x) { if (!x.id || seen[x.id]) return; seen[x.id] = 1; out.push(x); };
+    if (cur) add({ id: cur.id, n: cur.n, look: cur.look, sub: tl("Min öl nu", "My beer now"), now: 1 });
+    (favs || localFavs()).forEach(function (id) { if (id) add({ id: id, fav: 1, sub: tl("Favorit", "Favourite") }); });
+    r.forEach(function (x) { add({ id: x.id, n: x.n, look: x.look, sub: dayWord(x.at) }); });
+    return out;
+  }
+  function mcHTML(x) {
+    var b = data.byId[x.id], nm = b ? b.name : x.n || "", lk = W.MYBEER_LOOK;
+    if (!nm) return "";
+    var p = b ? pic(b) : '<span class="bl-pic">' + (x.look && lk && lk.svg ? lk.svg(x.look) : ic("beer")) + "</span>";
+    var lab = ' aria-label="' + esc(nm + (x.sub ? ", " + x.sub : "")) + '"', inner = p + "<b>" + esc(nm) + "</b><small>" + (x.fav ? ic("heart", "bl-mc-h") : "") + esc(x.sub || "") + "</small>";
+    return b ? '<button type="button" class="bl-mc' + (x.now ? " now" : "") + '" data-bl-beer="' + esc(b.id) + '"' + lab + ">" + inner + "</button>" :
+      '<div class="bl-mc' + (x.now ? " now" : "") + '" role="img"' + lab + ">" + inner + "</div>";
+  }
+  function mineHTML() {
+    var cards = mineList().map(mcHTML).join(""), nm = tl("Mina öl", "My beers");
+    return '<h3 class="bl-h">' + esc(nm) + "</h3>" + (cards ? '<div class="bl-car bl-mine" role="group" aria-label="' + esc(nm) + '" data-bl-car="mine">' + cards + "</div>" :
+      '<p class="bl-mine-0">' + esc(tl("Välj en öl efter ÖL! så hamnar den här.", "Pick a beer after BEER! and it shows up here.")) + "</p>");
+  }
+  function tonightNow() { try { return W.MYBEER && W.MYBEER.tonight ? W.MYBEER.tonight() : null; } catch (e) { return null; } }
+  var brCache = null;
+  function brTop() {   // 2 Swedish breweries with the most beers in the library (a catalogue fact, not a drinking list)
+    if (brCache && brCache.at === data.beers.length) return brCache.l;
+    var l = breweries().filter(function (x) { return x.se; }).sort(function (a, b) { return b.se - a.se; }).slice(0, 2).map(function (x) { return x.name; });
+    brCache = { at: data.beers.length, l: l }; return l;
+  }
+  function tilesHTML() {
+    var T = tonightNow(), cs = countries(), fl = ["SE"].concat(cs.map(function (c) { return c.cc; }).filter(function (c) { return c !== "SE"; })).slice(0, 4);
+    var here = !T ? tl("När du är på en krog", "When you are at a bar") : T.ids.length ? tl("Valt på ", "Picked at ") + T.bar.name : tl("Inget valt på ", "Nothing picked at ") + T.bar.name + tl(" än", " yet");
+    var tile = function (go, cls, t, sub) { return '<button type="button" class="bl-bt ' + cls + '" data-bl-go="' + go + '"><b>' + esc(t) + "</b><small>" + sub + "</small></button>"; };
+    return '<h3 class="bl-h">' + esc(tl("Bläddra", "Browse")) + '</h3><div class="bl-bts">' +
+      tile("here", "bl-bt-here", tl("Här ikväll", "Here tonight"), esc(here)) +
+      tile("styles", "", tl("Stilar", "Styles"), esc(tl(data.styles.length + " stilar · smak", data.styles.length + " styles · taste"))) +
+      tile("countries", "", tl("Länder", "Countries"), fl.map(flag).join("") + " " + esc(tl(cs.length + " länder", cs.length + " countries"))) +
+      tile("breweries", "", tl("Bryggerier", "Breweries"), esc(brTop().join(", ") + " …")) + "</div>";
+  }
+  function canAdd() { return !!(W.PN && W.PN.beeradd && typeof W.PN.beeradd.open === "function"); }
+  function addHTML(q) {
+    return canAdd() ? '<button type="button" class="bl-addb" data-bl-addbeer="1">' + ic("plus") + esc(q ? tl("Inte i listan? Lägg till den", "Not in the list? Add it") :
+      tl("Saknas en öl? Lägg till den", "A beer missing? Add it")) + "</button>" : "";
+  }
+  function addBeer(q, ean) { if (canAdd()) try { W.PN.beeradd.open({ q: ean ? "" : q || "", ean: ean || "", from: "menu" }); } catch (e) {} }
+  // the Öl tab opens its pages through barsearch's own wrapper (opts.style: the back (‹) to this tab, I-139); "~kind:arg" = a page
+  function openPage(kind, arg) { var f = tabSt.opts && tabSt.opts.style; if (f) f("~" + kind + ":" + (arg || "")); else go(kind, arg); }
+  function go(kind, arg) { var f = { here: B.here, countries: B.countries, country: B.country, breweries: B.breweries, brewery: B.brewery }[kind]; if (f) f(arg); }
   function tabInput() { return D.getElementById("bs-q"); }
   function setField(v) {   // the Sök field is barsearch.js's: set it and let its own input handler paint (it calls tab())
     var i = tabInput(); if (!i || i.value === v) return false;
@@ -398,8 +614,15 @@
     });
     box.addEventListener("click", function (e) {
       var t = e.target && e.target.closest ? e.target : null; if (!t) return;
-      var a = t.closest("[data-bl-add]");
+      var a = t.closest("[data-bl-add]"), gt = t.closest("[data-bl-go]");
       if (a) { startPick(box, +a.getAttribute("data-bl-add") || 1); return; }
+      if (t.closest("[data-bl-addbeer]")) { var ea = eanOf(tabSt.q); addBeer(ea ? "" : tabSt.q, ea); return; }
+      if (gt) {
+        var k = gt.getAttribute("data-bl-go");
+        if (k === "styles") { var sec = box.querySelector("[data-bl-sec='styles']"); if (sec) try { sec.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" }); } catch (e) { sec.scrollIntoView(); } return; }
+        if (!busyTap(gt)) openPage(k);
+        return;
+      }
       if (t.closest("[data-bl-pickx]")) { endPick(box); pickBack(); }
     });
     // each family row keeps its sideways place (a back from a style page paints the tab again)
@@ -407,19 +630,24 @@
     var off = on(function () { if (!box.isConnected) { off(); return; } if (data && !tabSt.pick && !tabSt.q) tab(box, tabSt.q, tabSt.opts); });   // favourites changed
   }
   function tabBody(q) {
-    var g = tabSt.pick ? null : tabSt.g, sts = tabSt.pick ? [] : matchStyles(q, g), bs = matchBeers(q, g), h = "";
+    var g = tabSt.pick ? null : tabSt.g, sts = tabSt.pick ? [] : matchStyles(q, g), f = q ? find(q) : null, h = "";
+    var bs = f ? (g ? matchBeers(q, g) : f.rows) : matchBeers(q, g), sug = f && !f.strong && !g && bs.length;
     if (tabSt.pick) h += pickHTML();
     else {
-      if (!q) h += favsHTML();
+      if (!q) h += mineHTML() + tilesHTML();
       h += '<h3 class="bl-h">' + esc(tl("Smak", "Taste")) + "</h3>" + chipsHTML(g);
-      if (sts.length) h += '<h3 class="bl-h">' + esc(q ? tl("Stilar", "Styles") : tl("Stilar per familj", "Styles by family")) + "<b>" +
+      if (!q) h += addHTML("");
+      if (sts.length) h += '<h3 class="bl-h" data-bl-sec="styles">' + esc(q ? tl("Stilar", "Styles") : tl("Stilar per familj", "Styles by family")) + "<b>" +
         (g ? esc(tl("Mest " + flName(g).toLowerCase() + " först", "Most " + flName(g).toLowerCase() + " first")) : sts.length) + "</b></h3>" + famsHTML(sts, g);
     }
-    h += '<h3 class="bl-h">' + esc(tl("Öl", "Beers")) + "<b>" + bs.length + "</b></h3>";
+    // BM-04: a weak fit says so ("Menade du …" = the typo hits); a miss never ends there (BM-02: "Inte i listan? Lägg till den")
+    h += '<h3 class="bl-h">' + esc(sug ? tl("Menade du …", "Did you mean …") : tl("Öl", "Beers")) + "<b>" + bs.length + "</b></h3>";
     if (bs.length) h += '<div class="bl-list">' + bs.slice(0, tabSt.nBeer).map(rowHTML).join("") + "</div>" +
       (bs.length > tabSt.nBeer ? '<button type="button" class="bl-more" data-bl-more="beer">' + esc(tl("Visa fler öl", "Show more beers")) + "</button>" : "");
-    else h += q ? msgHTML("search", tl("Ingen öl med det namnet än.", "No beer with that name yet."), tl("Prova ett kortare ord, en stil (till exempel IPA) eller skanna burken.", "Try a shorter word, a style (for example IPA) or scan the can."))
+    else h += q ? msgHTML("search", f && f.ean ? tl("Ingen öl med den streckkoden än.", "No beer with that barcode yet.") : tl("Ingen öl med det namnet än.", "No beer with that name yet."),
+        tl("Prova ett kortare ord, en stil (till exempel IPA) eller skanna burken.", "Try a shorter word, a style (for example IPA) or scan the can."))
       : msgHTML("beer", tl("Inga öl här än.", "No beers here yet."), g ? tl("Tryck på smaken igen för att se alla.", "Tap the taste again to see all.") : "");
+    if (q && !tabSt.pick) h += addHTML(q);
     return h + '<p class="bl-note">' + esc(tl("Bilder och öldata: Open Food Facts (CC BY-SA, ODbL). Stilen är ofta en gissning. Texterna om stilar skriver vi själva.",
       "Photos and beer data: Open Food Facts (CC BY-SA, ODbL). The style is often a guess. We write the style texts ourselves.")) + "</p>" + aboutLink();
   }
@@ -439,7 +667,20 @@
     }
     box.innerHTML = tabBody(q); fixPics(box);
     [].forEach.call(box.querySelectorAll("[data-bl-car]"), function (c) { var x = tabSt.sx[c.getAttribute("data-bl-car")]; if (x) c.scrollLeft = x; });
+    more(q, function () { if (box.isConnected && tabSt.q === q) tab(box, q, tabSt.opts); });
   }
+  // few hits on the phone -> the server (and an EAN that is only in a country chunk). repaint() runs only when rows came.
+  var moreT = 0;
+  function more(q, repaint) {
+    clearTimeout(moreT);
+    if (!q || !data) return;
+    var f = find(q); if (f.strong >= 5) return;
+    moreT = setTimeout(function () {
+      var e = eanOf(q);
+      (e && !f.rows.length ? eanMore(e) : Promise.resolve(null)).then(function (x) { return x ? 1 : findMore(q); }).then(function (n) { if (n) repaint(); }, function () {});
+    }, 350);
+  }
+  function reduced() { try { return W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
   /* ---------- DM: inline picker (js/dm.js) + the beer card in a chat row ---------- */
   var TIP_RE = /^(?:Öltips|Beer tip): (.{1,90}?) \[öl:([0-9A-Za-z_-]{1,40})\](?: ([\s\S]*))?$/;
@@ -588,18 +829,20 @@
   var B = W.BEERLIB = {
     load: load, data: function () { return data; }, call: call, online: online, on: on, srv: srv,
     favs: loadFavs, favSlot: favSlot, toggleFav: toggleFav, setSlot: setSlot, rate: rate, localRate: localRate,
-    tab: tab, picker: picker, chatCard: chatCard, parseTip: parseTip, tipText: tipText, favCard: favCard, tapRow: tapRow,
+    tab: tab, picker: picker, chatCard: chatCard, find: find, findMore: findMore, more: more, eanMore: eanMore, mineList: mineList, dayWord: dayWord,
+    countries: function () { return data ? countries() : []; }, loadCountry: loadCountry, breweries: function () { return data ? breweries() : []; }, breweryBeers: breweryBeers,
+    ccName: ccName, flag: flag, go: go, addBeer: addBeer, canAdd: canAdd, addHTML: addHTML, tonight: tonightNow, kindOf: function (b) { return stripKind(b); }, hasPic: hasPic, parseTip: parseTip, tipText: tipText, favCard: favCard, tapRow: tapRow,
     chatCards: chatCards, chatPick: chatPick, friendFavs: friendFavs,
     // builders for js/beerlib-pages.js and the hooks in profile / placecard
     h: { tl: tl, en: en, ic: ic, esc: esc, mk: mk, num: num, numT: numT, abvText: abvText, styleName: styleName, styleLine: styleLine, oneLine: oneLine,
       beerStyle: beerStyle, styleImg: styleImg, pic: pic, dayText: dayText, fixPics: fixPics, credit: credit, rowHTML: rowHTML, tileHTML: tileHTML, starsHTML: starsHTML,
-      wire: wire, dot: dot, styleGroups: styleGroups, flName: flName, FL: FL, toast: toast, aboutLink: aboutLink, uid: function () { return ++uid; } },
+      wire: wire, dot: dot, norm: norm, styleGroups: styleGroups, flName: flName, FL: FL, toast: toast, aboutLink: aboutLink, uid: function () { return ++uid; } },
     // Off until a lawyer has checked the Systembolaget link rules (LEGAL.md (e), KOVFS 2023:1; coordinator 19 Nov). Code is ready.
     flags: { systembolaget: false },
     // Untappd: no API key yet. A later module may set BEERLIB.untappd = function (beer) -> Promise<{rating, count}>; nothing is shown before.
     untappd: null,
-    _kind: function (b) { return stripKind(b); }, lookOf: lookOf,
-    _reset: function () { data = null; dataP = null; srv.off = null; favs = null; favP = null; taps = null; tapsP = null; tabSt = { g: null, nBeer: 30, q: "", pick: 0, sx: {}, opts: {} }; }
+    _kind: function (b) { return stripKind(b); }, lookOf: lookOf, _lev: lev,
+    _reset: function () { data = null; dataP = null; srv.off = null; srv.find = false; moreAt = {}; aliasP = null; ccList = null; brCache = null; favs = null; favP = null; taps = null; tapsP = null; tabSt = { g: null, nBeer: 30, q: "", pick: 0, sx: {}, opts: {} }; }
   };
   if (W.PN) PN.mod("BEERLIB");
 })();
