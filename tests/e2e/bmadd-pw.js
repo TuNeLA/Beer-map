@@ -2,6 +2,7 @@
 // barcode reader (docs/js/barcode.js: ZXing WASM in a worker, used when there is no BarcodeDetector) hooked into js/beerscan.js.
 // Checks: the form (pre-fill from the text / the EAN, 44 px, terms line before the first add), validation (no server call),
 // the add (beer_add args -> MYBEER.pick -> set_beer_lib with the new id, one toast), dup from the server and from the library,
+// a catalogue answer (lane bmadd2: src 'off' = the 0552 catalogue beer is picked, not kept as my added beer; also after the queue),
 // server errors, the offline queue (picked at once with a phone id, sent when the net is back, the id replaced), Esc / ✕,
 // English, the reader decodes 3 EAN-13 pictures drawn here (bars from tests/e2e/bmadd-ean.js, checked against bwip-js),
 // and the scanner with a picture: an unknown EAN opens the add form with that EAN, a known EAN opens the beer page.
@@ -12,7 +13,7 @@ const { chromium, webkit, devices } = require("playwright");
 const { modules } = require("./bmadd-ean.js");
 const ENG = /^(wk|webkit|W)$/.test(process.argv[3] || "") ? "webkit" : "chromium";
 const SHOTS = process.env.BMADD_SHOTS || "";
-const NEW_ID = "u0k3x9q2m7a", DUP_ID = "u0dup00dup1";
+const NEW_ID = "u0k3x9q2m7a", DUP_ID = "u0dup00dup1", CAT_ID = "7350000000013";
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + "[" + ENG + "] " + m, c || x === undefined ? "" : JSON.stringify(x).slice(0, 500)); };
 const shot = async (page, name) => { if (SHOTS) { await wait(page, 400); await page.screenshot({ path: SHOTS + "/" + ENG + "-" + name + ".png" }); } };
@@ -30,7 +31,9 @@ async function open(browser, o = {}) {
     const J = (s, b) => r.fulfill({ status: s, contentType: "application/json", body: JSON.stringify(b) });
     if (fn === "beer_add") {
       if (srv.mode === "slow") return J(400, { code: "P0001", message: "slow_down" });
-      if (srv.mode === "dup") return J(200, { id: DUP_ID, status: "dup", dup_id: DUP_ID, live: true, n: "Duvel", b: "Duvel Moortgat", s: "ale", c: "BE", e: null });
+      if (srv.mode === "dup") return J(200, { id: DUP_ID, status: "dup", dup_id: DUP_ID, live: true, n: "Duvel", b: "Duvel Moortgat", s: "ale", c: "BE", e: null, src: "user" });
+      // lane bmadd2: the server found the beer in the catalogue (0552): src 'off', s = a catalogue style id
+      if (srv.mode === "cat") return J(200, { id: CAT_ID, status: "dup", dup_id: CAT_ID, live: true, n: "Katalogöl Special", b: "Katalogbryggeriet", s: "ljus-lager", af: 0, a: 5.2, c: "SE", e: CAT_ID, src: "off" });
       return J(200, { id: NEW_ID, status: "mine", dup_id: null, live: false, n: body.p_name, b: body.p_brewery, s: body.p_style, c: body.p_country, e: body.p_ean });
     }
     if (fn === "set_beer_lib") return J(200, { ok: true, beer: body.p_beer });
@@ -148,6 +151,28 @@ async function main(browser) {
   await page.evaluate(() => PN.beeradd.open({ q: "Kronenbourg 1664" })); await wait(page, 150);
   await fillAdd(page, { kind: "lager" }); await go(page); await gone(page); await wait(page, 300);
   ok("a beer that the library has: no beer_add, the library beer is picked", calls.filter((c) => c.fn === "beer_add").length === nAdd && (await mine(page)) === "5740700992636", await mine(page));
+  // lane bmadd2: a catalogue answer (src 'off'): that beer is picked, its kind from the catalogue style, NOT in my added beers,
+  // one toast "Den fanns redan". Old code: the catalogue beer went into my added beers as a user beer with the form's kind.
+  srv.mode = "cat";
+  const nT = await page.evaluate(() => window.__toasts.length);
+  await page.evaluate(() => PN.beeradd.open({ q: "Katalogöl Special" })); await wait(page, 150);
+  await fillAdd(page, { kind: "ipa" }); await go(page); await gone(page); await wait(page, 300);
+  const ct = await page.evaluate(() => ({ cur: window.MYBEER.current(), mine: PN.beeradd.mine().map((b) => b.id), toasts: window.__toasts.slice(-2), n: window.__toasts.length }));
+  ok("catalogue answer: the catalogue beer is my beer now (its id, name), kind from its style (ljus-lager -> lager)", ct.cur && ct.cur.id === CAT_ID && ct.cur.n === "Katalogöl Special" && ct.cur.t === "lager", ct);
+  ok("catalogue answer: not kept as one of my added beers", ct.mine.indexOf(CAT_ID) < 0, ct.mine);
+  ok("catalogue answer: ONE toast, 'Den fanns redan …'", ct.n - nT === 1 && /^Den fanns redan/.test(ct.toasts[ct.toasts.length - 1] || ""), ct.toasts);
+  await shot(page, "05-catalogue-dup");
+  // offline, then the server says catalogue: the phone id becomes the catalogue id, not a user beer
+  await ctx.setOffline(true); await wait(page, 150);
+  await page.evaluate(() => PN.beeradd.open({ q: "Katalogöl Special" })); await wait(page, 150);
+  await fillAdd(page, { kind: "ipa" }); await go(page); await gone(page); await wait(page, 300);
+  const cq = await page.evaluate(() => ({ cur: window.MYBEER.current(), q: PN.beeradd._state().q.length }));
+  await ctx.setOffline(false); await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.waitForFunction(() => PN.beeradd._state().q.length === 0, null, { timeout: 8000 }).catch(() => {});
+  const cq2 = await page.evaluate(() => ({ cur: window.MYBEER.current(), mine: PN.beeradd.mine().map((b) => b.id), q: PN.beeradd._state().q.length }));
+  ok("offline add, then the server says catalogue: the phone id becomes the catalogue beer; no phone beer, no user beer left", cq.q === 1 && cq.cur && /^u_/.test(cq.cur.id)
+    && cq2.q === 0 && cq2.cur && cq2.cur.id === CAT_ID && !cq2.mine.some((i) => /^u_/.test(i) || i === CAT_ID), { cq, cq2 });
+  srv.mode = "new";
   const brews = await page.evaluate(async () => { PN.beeradd.open({ q: "x" }); await new Promise((r) => setTimeout(r, 300)); const n = document.querySelectorAll("#bad-brews option").length; PN.beeradd.close(); return n; });
   ok("the brewery field suggests the library's breweries", brews > 20, brews);
   await gone(page);

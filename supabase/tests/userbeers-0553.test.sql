@@ -7,6 +7,10 @@
 \pset format unaligned
 \pset tuples_only on
 BEGIN;
+SELECT to_regclass('public.beer_catalog') IS NULL AS need552 \gset
+\if :need552
+\i supabase/migrations/0552_beer_catalog_search.sql
+\endif
 \i :mig
 \i :mig
 INSERT INTO auth.users (id, aud, role, is_anonymous) VALUES
@@ -36,6 +40,7 @@ GRANT ALL ON ids TO PUBLIC;
 -- ---------- helpers ----------
 INSERT INTO r SELECT 'fold: å ä ö æ ß and signs', public.olnu_ub_fold('Åbro Bryggeri – Ölstugan Æble Straße!') = 'abro bryggeri olstugan aeble strasse', public.olnu_ub_fold('Åbro Bryggeri – Ölstugan Æble Straße!');
 INSERT INTO r SELECT 'fold: translate lists have the same length', char_length('åäáàâãāéèêëēíìîïóòôõöōúùûüūýÿñçšžčřěůł') = char_length('aaaaaaaeeeeeiiiioooooouuuuuyyncszcreul'), '';
+INSERT INTO r SELECT 'fold: Greek and Cyrillic letters stay (ё -> е, й -> и, ά -> α; = the app)', public.olnu_ub_fold('Пиво ЖИГУЛЁВСКОЕ Μύθος Ölstugan') = 'пиво жигулевское μυθος olstugan', public.olnu_ub_fold('Пиво ЖИГУЛЁВСКОЕ Μύθος Ölstugan');
 INSERT INTO r SELECT 'key: beer words, pack sizes and word order', public.olnu_ub_key('Heineken Beer 33cl') = 'heineken' AND public.olnu_ub_key('Guld Norrlands Öl 50 cl') = 'guld norrlands', public.olnu_ub_key('Guld Norrlands Öl 50 cl');
 INSERT INTO r SELECT 'brewery key: company words', public.olnu_ub_brew_key('Spendrups Bryggeri AB') = 'spendrups', public.olnu_ub_brew_key('Spendrups Bryggeri AB');
 INSERT INTO r SELECT 'ean: check digit, UPC-A -> EAN-13, EAN-8', public.olnu_ub_ean('7310070006615') = '7310070006615' AND public.olnu_ub_ean('7310070006617') IS NULL
@@ -91,6 +96,7 @@ INSERT INTO r SELECT 'the new EAN is kept as an alias', (SELECT b.adds = 3 AND b
 SELECT pg_temp.as_user('a04') \g /dev/null
 INSERT INTO r SELECT 'live: a 4th user finds it without adding it (also by the alias EAN)', (public.user_beer_search('duvel', 20) -> 0 ->> 'mine') = 'false'
   AND (public.user_beer_search('5411681014012', 20) -> 0 ->> 'id') = (SELECT id FROM ids WHERE k = 'duvel'), public.user_beer_search('duvel', 20)::text;
+INSERT INTO r SELECT 'a Cyrillic name is a name (old: folded away = bad_name)', pg_temp.err($q$SELECT public.beer_add('Жигулёвское', null, 'lager', 'RU', null)$q$) = '', pg_temp.err($q$SELECT public.beer_add('Жигулёвское', null, 'lager', 'RU', null)$q$);
 -- other brewery = another beer
 INSERT INTO ids SELECT 'juicy1', public.beer_add('Juicy IPA', 'Ringnes', 'ipa', null, null) ->> 'id';
 INSERT INTO ids SELECT 'juicy2', public.beer_add('Juicy IPA', 'Carlsberg', 'ipa', null, null) ->> 'id';
@@ -133,6 +139,34 @@ SELECT pg_temp.as_user('a03') \g /dev/null
 INSERT INTO r SELECT 'before approval: not visible to others', public.user_beer_search('hembrygd', 20) = '[]'::jsonb, '';
 SELECT public.owner_user_beer_set('test-owner-key-0553', (SELECT id FROM ids WHERE k = 'local'), 'live') \g /dev/null
 INSERT INTO r SELECT 'owner approval: live for everyone', (public.user_beer_search('hembrygd', 20) -> 0 ->> 'st') = 'live', '';
+
+-- ---------- the catalogue (0552) first (lane bmadd2): a beer that is there is that beer, no new user beer ----------
+-- Old code proof: on the 0553 of lane bmadd (no olnu_ub_cat) each of these adds made a new 'mine' user beer.
+SELECT pg_temp.as_user('a03') \g /dev/null
+INSERT INTO public.beer_catalog (id, n, b, s, c, e, ea, g, src) VALUES
+  ('7310070006615', 'Blå', 'Pripps', 'ljus-lager', 'SE', '7310070006615', '{}', 0, 'off'),
+  ('036000291452', 'Catupc Lager', 'Upcbrew', 'ljus-lager', 'US', '036000291452', '{}', 3, 'off'),
+  ('cat-hazy-a', 'Kattfjord Hazy', 'Alfabryggeriet', 'neipa', 'SE', null, '{4006040011118}', 0, 'off'),
+  ('cat-hazy-b', 'Kattfjord Hazy', 'Betabryggeriet', 'neipa', 'NO', null, '{}', 1, 'off'),
+  ('cat-plain', 'Kattlager', 'Premiumbrand', 'ljus-lager', 'NL', null, '{}', 3, 'off'),
+  ('cat-brand', 'Kattguld Export', 'Kattguld', 'ljus-lager', 'SE', null, '{}', 0, 'off')
+  ON CONFLICT (id) DO NOTHING;
+CREATE TEMP TABLE n0 AS SELECT (SELECT count(*) FROM public.user_beers) ub, (SELECT count(*) FROM public.user_beer_adds) ua;
+GRANT ALL ON n0 TO PUBLIC;
+INSERT INTO r SELECT 'catalogue: "brewery name" typed as the name = the catalogue beer', (SELECT x ->> 'status' = 'dup' AND x ->> 'id' = '7310070006615' AND x ->> 'dup_id' = '7310070006615'
+  AND x ->> 'src' = 'off' AND x ->> 'live' = 'true' AND x ->> 's' = 'ljus-lager' FROM public.beer_add('Pripps Blå 33 cl', null, 'lager', null, null) x), public.beer_add('Pripps Blå 33 cl', null, 'lager', null, null)::text;
+INSERT INTO r SELECT 'catalogue: name + brewery = the catalogue beer', (public.beer_add('Blå', 'Pripps Bryggeri AB', 'lager', 'SE', null) ->> 'id') = '7310070006615', '';
+INSERT INTO r SELECT 'catalogue: the same EAN with another name = the catalogue beer', (public.beer_add('Helt Annat Namn', null, 'lager', null, '7310070006615') ->> 'id') = '7310070006615', '';
+INSERT INTO r SELECT 'catalogue: a UPC-A (12 digits in the catalogue) = the same code', (public.beer_add('Upc Test Lager', null, 'lager', null, '036000291452') ->> 'id') = '036000291452', '';
+INSERT INTO r SELECT 'catalogue: an other EAN of the beer (ea)', (public.beer_add('Hazy Something', null, 'ipa', null, '4006040011118') ->> 'id') = 'cat-hazy-a', '';
+INSERT INTO r SELECT 'catalogue: a dup writes no user beer and no add row', (SELECT count(*) FROM public.user_beers) = (SELECT ub FROM n0)
+  AND (SELECT count(*) FROM public.user_beer_adds) = (SELECT ua FROM n0), '';
+INSERT INTO r SELECT 'catalogue: brewery given picks that brewery', (public.beer_add('Kattfjord Hazy', 'Betabryggeriet', 'ipa', null, null) ->> 'id') = 'cat-hazy-b', '';
+INSERT INTO r SELECT 'catalogue: a name only (no brewery, not the full key) is not a catalogue beer', (SELECT x ->> 'status' = 'mine' AND x ->> 'src' = 'user' AND x ->> 'id' ~ '^u'
+  FROM public.beer_add('Kattfjord Hazy', null, 'ipa', null, null) x), '';
+INSERT INTO r SELECT 'catalogue: a bare name is not some brewery''s beer of that name', (public.beer_add('Kattlager', null, 'lager', null, null) ->> 'src') = 'user', '';
+INSERT INTO r SELECT 'catalogue: the catalogue "brewery" is only a brand in the name = that beer', (public.beer_add('Kattguld Export', 'Spendrups', 'lager', null, null) ->> 'id') = 'cat-brand', '';
+INSERT INTO r SELECT 'catalogue: another brewery = not that beer', (public.beer_add('Blå', 'Spendrups', 'lager', null, null) ->> 'src') = 'user', '';
 
 -- ---------- rate limits ----------
 SELECT pg_temp.as_user('a05') \g /dev/null

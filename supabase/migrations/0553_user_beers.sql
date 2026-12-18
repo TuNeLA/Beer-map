@@ -9,14 +9,17 @@
 --     user_beer_adds (beer_id, user_id, created_at)            one row per person who added the beer (= who may see a 'mine' beer)
 --     user_beer_reports (beer_id, reporter_id, reason, created_at)   one report per person and beer
 --   RPCs (security definer, fixed search_path, auth.uid() check in the body, execute for authenticated only):
---     beer_add(name, brewery, style, country, ean) -> {id, status mine|dup, dup_id, live, n, b, s, c, e}
+--     beer_add(name, brewery, style, country, ean) -> {id, status mine|dup, dup_id, live, n, b, s, c, e, src}
+--       src 'user' = a user beer; src 'off' / 'wd' / ... = the beer is in the catalogue (0552 beer_catalog): dup, live, no
+--       new row (lane bmadd2, 18 Dec). Then s is the catalogue style id (styles.json), and a / af come too.
 --     beer_report(id, reason) -> {count, hidden}
 --     user_beers_for_me() -> [{id, n, b, s, c, e, st, at, own}]   the beers I added (also a dup I added), not hidden
 --     user_beer_search(q, lim) -> [{id, n, b, s, c, a, e, p, src 'user', mine, st}]   same row shape as beer_search (0552)
 --   Owner RPCs (owner key + lockout of olnu_wd_owner_ok; anon + authenticated like owner_funnel):
 --     owner_user_beers(key, status, lim)   the queue: hidden first, then mine by adds
 --     owner_user_beer_set(key, id, status) live = approve, hidden = take off, mine = back to the adders only
---   Helpers (internal, no grant): olnu_ub_fold, olnu_ub_key, olnu_ub_brew_key, olnu_ub_ean, olnu_ub_newid, olnu_ub_bad
+--   Helpers (internal, no grant): olnu_ub_fold, olnu_ub_key, olnu_ub_brew_key, olnu_ub_ean, olnu_ub_newid, olnu_ub_bad,
+--     olnu_ub_row, olnu_ub_cat (the catalogue dedupe)
 -- Rules in beer_add (the app checks the same first: docs/js/beeradd.js, tests/unit/beeradd.test.mjs):
 --   name 2-60 characters, brewery empty or 2-60, Latin / Greek / Cyrillic letters, digits, space and . , ' ’ & + / ! ? ( ) : # % ° -
 --   at least one letter; no link, e-mail or phone number; no character 5 times in a row; not a junk word ("test", "asdf" ...);
@@ -25,7 +28,9 @@
 --   country = null or 2 letters. ean = null or EAN-8 / UPC-A / EAN-13 with a right check digit (UPC-A is stored as EAN-13).
 --   Rate limit: 10 adds per person per 24 h (rows in user_beer_adds); per IP key 30 calls per hour and 3000 calls per 24 h
 --     for all callers (gw_link_hits, the pattern of link_preview / join_group / funnel_src: 0311 / 0510 / 0520 / 0550).
---   Dedupe: the same EAN (ean or ean_alt), or the same name key and brewery key (an empty brewery matches any) = the
+--   Dedupe, 1. the catalogue (0552, when it is there): the same EAN (id, e, ea), or the same "brewery name" key, or (with a
+--     brewery) the same name key + brewery key = that catalogue beer ('dup', its id, src 'off'). Rules: olnu_ub_cat.
+--     2. user beers: the same EAN (ean or ean_alt), or the same name key and brewery key (an empty brewery matches any) = the
 --     existing beer: 'dup' with its id. A new EAN on a dup is kept as an alias (ean_alt, max 5). 3 different adders = 'live'.
 --   Reports: 3 reports from different people = 'hidden' (as beer reviews, 0526 A26). Reports from before an owner
 --     decision do not count. Not one's own beer (the first adder). 10 reports per person per day.
@@ -38,7 +43,7 @@
 -- Owner queue (SQL editor):  select public.owner_user_beers('<key>', null, 100);
 --   approve: select public.owner_user_beer_set('<key>', 'u...', 'live');   take off: ... 'hidden'
 -- Needs: gw_link_hits + olnu_gw_client_key (0311), ugc_badwords + olnu_mask_text (0207), olnu_wd_owner_ok (0031),
---   olnu_strip_cr (0436).
+--   olnu_strip_cr (0436). Runs AFTER 0552 (release order); without beer_catalog the catalogue step is skipped (to_regclass).
 -- Check after the run (expect t, t, t, t, t, t, t):
 --   select to_regclass('public.user_beers') is not null, to_regclass('public.user_beer_adds') is not null,
 --     not has_function_privilege('anon', 'public.beer_add(text, text, text, text, text)', 'execute'),
@@ -98,14 +103,18 @@ alter table public.user_beer_reports enable row level security;
 revoke all on table public.user_beer_reports from public, anon, authenticated;
 
 -- ---------- helpers ----------
--- the words of a text, folded: lower case, no accents (å ä ö -> a a o, æ -> ae, ß -> ss), only a-z 0-9 and single spaces
+-- the words of a text, folded: lower case, no accents (å ä ö -> a a o, æ -> ae, ß -> ss), only a-z 0-9, Greek and Cyrillic
+-- letters (ё -> е, й -> и, ά -> α: the same as NFD in the app) and single spaces
+-- (lane bmadd2: Greek / Cyrillic letters were allowed by olnu_ub_bad but folded away, so "Пиво Жигулёвское" was 'bad_name')
 create or replace function public.olnu_ub_fold(p text)
 returns text language sql immutable set search_path = public as $$
   select btrim(regexp_replace(
-    translate(replace(replace(replace(replace(lower(coalesce(p, '')), 'æ', 'ae'), 'ø', 'o'), 'œ', 'oe'), 'ß', 'ss'),
+    translate(translate(replace(replace(replace(replace(lower(coalesce(p, '')), 'æ', 'ae'), 'ø', 'o'), 'œ', 'oe'), 'ß', 'ss'),
       'åäáàâãāéèêëēíìîïóòôõöōúùûüūýÿñçšžčřěůł',
       'aaaaaaaeeeeeiiiioooooouuuuuyyncszcreul'),
-    '[^a-z0-9]+', ' ', 'g'));
+      'ёйάέήίόύώϊϋΐΰ',
+      'еиαεηιουωιυιυ'),
+    '[^a-z0-9α-ωа-я]+', ' ', 'g'));
 $$;
 
 -- the name key: folded words without beer and pack words and pack sizes, each word once, sorted
@@ -189,6 +198,57 @@ returns jsonb language sql stable set search_path = public as $$
     'src', 'user', 'st', b.status, 'mine', exists (select 1 from public.user_beer_adds a where a.beer_id = b.id and a.user_id = p_uid));
 $$;
 
+-- the catalogue beer (0552 beer_catalog) that is the same as an add, as a beer_add answer (status 'dup', src of the row);
+-- null = none, or no catalogue table yet (0552 not run). The same beer (keys: olnu_ub_key / olnu_ub_brew_key):
+--   1. the same EAN: id, e or one of ea (a UPC-A with or without its leading 0);
+--   2. the same full key = key of "brewery name" ("Pripps" + "Blå" = "Pripps Blå" = "Blå" by Pripps);
+--   3. only when a brewery is given: the same name key, and the catalogue brewery is empty, the same, or only a brand that
+--      is in the name ("Norrlands Guld" by "Norrlands Guld" = "Norrlands Guld" by Spendrups).
+-- No brewery given: only 1 and 2 (a bare "Lager" is not some brewery's "Lager"), and 2+ breweries = not clear = null.
+-- Null = a user beer is made.
+create or replace function public.olnu_ub_cat(p_name text, p_brew text, p_ean text)
+returns jsonb language plpgsql stable set search_path = public as $$
+declare
+  v_codes text[];
+  v_nk text := public.olnu_ub_key(p_name);
+  v_bk text := public.olnu_ub_brew_key(p_brew);
+  v_ck text := public.olnu_ub_key(public.olnu_ub_brew_key(p_brew) || ' ' || coalesce(p_name, ''));
+  v_w  text;
+  v_id text;
+  v_n  int := 0;
+  v_o  jsonb;
+begin
+  if to_regclass('public.beer_catalog') is null then return null; end if;
+  if p_ean is not null then
+    v_codes := array[p_ean, case when p_ean like '0%' then substr(p_ean, 2) else '0' || p_ean end];
+    select c.id into v_id from public.beer_catalog c
+     where c.id = any (v_codes) or c.e = any (v_codes) or c.ea && v_codes
+     order by (c.id = any (v_codes) or c.e = any (v_codes)) desc, c.g, c.id limit 1;
+  end if;
+  if v_id is null then
+    -- the longest word of the name key is a cheap filter (trigram index on q); then the keys
+    select w into v_w from unnest(string_to_array(v_nk, ' ')) w order by char_length(w) desc, w limit 1;
+    if coalesce(v_w, '') = '' then return null; end if;
+    select (array_agg(x.id order by x.f desc, x.g, x.id))[1], count(distinct x.bk) into v_id, v_n from (
+      select c.id, c.g, y.ck = v_ck f, y.bk
+        from public.beer_catalog c,
+             lateral (select public.olnu_ub_brew_key(c.b) bk, public.olnu_ub_key(c.n) nk,
+                             public.olnu_ub_key(public.olnu_ub_brew_key(c.b) || ' ' || c.n) ck) y
+       where c.q like '%' || v_w || '%'
+         and (y.ck = v_ck
+              or (v_bk <> '' and y.nk = v_nk
+                  and (y.bk in ('', v_bk) or string_to_array(y.bk, ' ') <@ string_to_array(v_nk, ' '))))
+       limit 50) x;
+    -- order: the full key hit, then the Swedish / Nordic group. Not clear: no brewery given and 2+ breweries.
+    if v_id is null or (v_bk = '' and v_n > 1) then return null; end if;
+  end if;
+  if v_id is null then return null; end if;
+  select jsonb_build_object('id', c.id, 'status', 'dup', 'dup_id', c.id, 'live', true, 'n', c.n, 'b', nullif(c.b, ''), 's', c.s,
+           'c', c.c, 'a', c.a, 'af', c.af, 'e', c.e, 'src', c.src)
+    into v_o from public.beer_catalog c where c.id = v_id;
+  return v_o;
+end $$;
+
 -- ---------- beer_add ----------
 create or replace function public.beer_add(p_name text, p_brewery text, p_style text, p_country text, p_ean text)
 returns jsonb
@@ -213,6 +273,7 @@ declare
   v_n    bigint;
   v_b    public.user_beers;
   v_id   text;
+  v_cat  jsonb;
   i      int;
 begin
   if v_uid is null then raise exception 'not_authenticated'; end if;
@@ -252,6 +313,9 @@ begin
   -- 3. dedupe (one add of the same beer at a time: a lock on the name key and on the EAN)
   perform pg_advisory_xact_lock(hashtext('ub553:' || v_nk));
   if v_ean is not null then perform pg_advisory_xact_lock(hashtext('ub553:' || v_ean)); end if;
+  -- 3a. the catalogue (0552) first: the beer is there already = that beer, no new row (lane bmadd2)
+  v_cat := public.olnu_ub_cat(v_name, v_brew, v_ean);
+  if v_cat is not null then return v_cat; end if;
   if v_ean is not null then
     select * into v_b from public.user_beers b where b.ean = v_ean or v_ean = any (b.ean_alt) order by b.created_at limit 1;
   end if;
@@ -279,7 +343,7 @@ begin
      where b.id = v_b.id
     returning * into v_b;
     return jsonb_build_object('id', v_b.id, 'status', 'dup', 'dup_id', v_b.id, 'live', v_b.status = 'live',
-      'n', v_b.name, 'b', v_b.brewery, 's', v_b.style, 'c', v_b.country, 'e', v_b.ean);
+      'n', v_b.name, 'b', v_b.brewery, 's', v_b.style, 'c', v_b.country, 'e', v_b.ean, 'src', 'user');
   end if;
 
   -- 4. a new beer: visible at once to the adder ('mine')
@@ -292,7 +356,7 @@ begin
   returning * into v_b;
   insert into public.user_beer_adds (beer_id, user_id) values (v_id, v_uid);
   return jsonb_build_object('id', v_b.id, 'status', 'mine', 'dup_id', null, 'live', false,
-    'n', v_b.name, 'b', v_b.brewery, 's', v_b.style, 'c', v_b.country, 'e', v_b.ean);
+    'n', v_b.name, 'b', v_b.brewery, 's', v_b.style, 'c', v_b.country, 'e', v_b.ean, 'src', 'user');
 end $$;
 
 -- ---------- beer_report: 3 people = hidden ----------
@@ -443,7 +507,8 @@ declare
     'public.user_beers_for_me()', 'public.user_beer_search(text, integer)'];
   v_owner text[] := array['public.owner_user_beers(text, text, integer)', 'public.owner_user_beer_set(text, text, text)'];
   v_help text[] := array['public.olnu_ub_fold(text)', 'public.olnu_ub_key(text)', 'public.olnu_ub_brew_key(text)', 'public.olnu_ub_ean(text)',
-    'public.olnu_ub_newid()', 'public.olnu_ub_bad(text, text)', 'public.olnu_ub_row(public.user_beers, uuid)'];
+    'public.olnu_ub_newid()', 'public.olnu_ub_bad(text, text)', 'public.olnu_ub_row(public.user_beers, uuid)',
+    'public.olnu_ub_cat(text, text, text)'];
 begin
   foreach f in array v_rpcs loop
     execute 'revoke all on function ' || f || ' from public';

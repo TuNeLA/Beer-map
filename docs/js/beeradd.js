@@ -5,6 +5,7 @@
    "Lägg till och välj". mount = render inside the caller's panel (lane BM-ui); none = an own bottom sheet (✕, Esc, Android back).
    - Same rules as the server (supabase/migrations/0553_user_beers.sql beer_add): BEERADD_RULES below, tests/unit/beeradd.test.mjs.
    - A beer that the library already has (same EAN, or same name key + brewery) is picked from the library: no new beer.
+     The server also looks in the full catalogue (0552): an answer with src 'off' / 'wd' is that catalogue beer (lane bmadd2).
    - "Lägg till och välj" = beer_add, then the same path as "Jag dricker den här" on a beer page (MYBEER.pick): the ÖL! button
      shows the beer. onPick(beer) given = the caller confirms (no toast); else ONE toast. One pop-up per tap.
    - New beers are visible at once to the adder ('mine'); others see them after 3 adds or an owner check (server rule).
@@ -42,7 +43,7 @@
   function clean(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
   function fold(s) {
     return String(s == null ? "" : s).toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/œ/g, "oe").replace(/ß/g, "ss").replace(/ł/g, "l")
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u03b1-\u03c9\u0430-\u044f]+/g, " ").trim();
   }
   function words(s, skip) { var o = []; fold(s).split(" ").forEach(function (w) { if (w && skip(w) && o.indexOf(w) < 0) o.push(w); }); return o.sort().join(" "); }
   function key(name) {
@@ -149,13 +150,29 @@
           var l = mine().filter(function (x) { return x.id !== it.tmp; });
           lsSet(LS_MINE, l);
           if (r.error) return;   // refused by the server (word filter): it stays a beer on this phone only for tonight
-          var d = r.data || {}, b = { id: d.id, n: d.n || it.args.p_name, b: d.b, s: d.s || it.args.p_style, c: d.c, e: d.e, st: d.status === "dup" ? (d.live ? "live" : "mine") : "mine" };
+          var d = r.data || {};
+          if (isCat(d)) {   // the catalogue has it: that beer, not a user beer (not in my list)
+            sent++; var cb = fromCat(d, { name: it.args.p_name, style: it.args.p_style });
+            try { var M0 = W.MYBEER, c0 = M0 && M0.current(); if (c0 && c0.id === it.tmp) M0.pick({ id: cb.id, n: cb.n, t: cb.s, br: cb.b || "", look: cb.look }); } catch (e) {}
+            return;
+          }
+          var b = { id: d.id, n: d.n || it.args.p_name, b: d.b, s: d.s || it.args.p_style, c: d.c, e: d.e, st: d.status === "dup" ? (d.live ? "live" : "mine") : "mine" };
           keepMine(b); sent++;
           try { var M = W.MYBEER, c = M && M.current(); if (c && c.id === it.tmp) M.pick({ id: b.id, n: b.n, t: b.s }); } catch (e) {}
         });
       });
     }, Promise.resolve()).then(function () { flushing = null; return sent; }, function () { flushing = null; return sent; });
     return flushing;
+  }
+
+  /* ---------- a catalogue answer (lane bmadd2): beer_add found the beer in the catalogue (0552 beer_catalog) ---------- */
+  // src 'off' / 'wd' / ... = a catalogue beer: picked like a library beer, NOT kept in my added beers. s = a catalogue style id
+  // (styles.json) -> one of the 10 kinds by the library's own map; not known -> the kind chosen in the form.
+  function isCat(d) { return !!(d && d.id && d.src && d.src !== "user"); }
+  function fromCat(d, v) {
+    var B = W.BEERLIB, row = { id: d.id, name: d.n || v.name, brewery: d.b || "", style: d.s || "", af: d.af ? 1 : 0, abv: d.a == null ? null : d.a }, t = null, lk = null;
+    try { if (B && B._kind) t = B._kind(row); if (B && B.lookOf) lk = B.lookOf(row); } catch (e) {}
+    return { id: d.id, n: row.name, b: d.b || null, s: t && t !== "annan" ? t : v.style, look: lk, lib: true, src: d.src };
   }
 
   /* ---------- pick: the same path as "Jag dricker den här" (beerlib-pages nowTap) ---------- */
@@ -165,6 +182,8 @@
     if (o && typeof o.onPick === "function") { try { o.onPick(b); } catch (e) {} return; }
     var sn = n && n.look && n.look.sn;
     toast(b.queued ? L("Sparad i telefonen. Den skickas när du har nät.", "Saved on the phone. It is sent when you have a signal.")
+      : b.dupe ? (sn ? L("Den fanns redan. ÖL!-knappen visar nu " + sn + ".", "It was there already. The BEER! button now shows " + sn + ".")
+        : L("Den fanns redan. Vald som din öl nu.", "It was there already. Chosen as your beer now."))
       : sn ? L("Tillagd. ÖL!-knappen visar nu " + sn + ".", "Added. The BEER! button now shows " + sn + ".") : L("Tillagd som din öl nu.", "Added as your beer now."));
   }
   // a library beer that is the same as the form -> its row (no new beer)
@@ -212,6 +231,7 @@
       }
       var d = r.data || {};
       if (!d.id) return { err: "fail" };
+      if (isCat(d)) return { beer: fromCat(d, v), dup: true };
       var b = { id: d.id, n: d.n || v.name, b: d.b || null, s: d.s || v.style, c: d.c || null, e: d.e || null, st: d.status === "dup" ? (d.live ? "live" : "mine") : "mine" };
       keepMine(b);
       return { beer: b, dup: d.status === "dup" };
@@ -304,6 +324,7 @@
       lsSet(LS_TERMS, 1);
       if (r.v.country) lsSet(LS_CC, [r.v.country].concat(lsGet(LS_CC, []).filter(function (c) { return c !== r.v.country; })).slice(0, 3));
       var o = ui.o, b = res.beer;
+      if (res.dup && b) b.dupe = true;
       close(function () { pick(b, o); });
     }, function () { if (ui === my) { ui.busy = false; ui.go.disabled = false; say(errMsg("fail")); } });
   }

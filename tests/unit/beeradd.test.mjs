@@ -23,6 +23,24 @@ test("fold and keys: the same as olnu_ub_fold / olnu_ub_key / olnu_ub_brew_key",
   assert.equal(R.brewKey("Duvel Moortgat NV"), R.brewKey("Duvel Moortgat"));
 });
 
+test("lane bmadd2: Greek and Cyrillic names fold like olnu_ub_fold and are names (old: folded away = bad_name)", () => {
+  assert.equal(R.fold("Пиво ЖИГУЛЁВСКОЕ Μύθος Ölstugan"), "пиво жигулевское μυθος olstugan");   // = userbeers-0553.test.sql
+  assert.equal(R.key("Пиво Жигулёвское 0,5 l"), "жигулевское пиво");
+  assert.equal(R.check({ name: "Жигулёвское", style: "lager", country: "RU" }).ok, true);
+  assert.equal(R.check({ name: "Μύθος", style: "lager" }).ok, true);
+  // the SQL fold keeps the same letters (a-z 0-9 α-ω а-я) and maps ё й and the Greek accents like NFD
+  assert.ok(SQL.includes("'[^a-z0-9α-ωа-я]+'") && SQL.includes("'ёйάέήίόύώϊϋΐΰ'"));
+});
+
+test("lane bmadd2: beer_add looks in the catalogue (0552) first, safe when 0552 is not there", () => {
+  assert.match(SQL, /v_cat := public\.olnu_ub_cat\(v_name, v_brew, v_ean\);\n\s*if v_cat is not null then return v_cat; end if;/);
+  assert.match(SQL, /if to_regclass\('public\.beer_catalog'\) is null then return null; end if;/);
+  assert.ok(SQL.includes("'public.olnu_ub_cat(text, text, text)'"), "the helper has no grant");
+  // the order: 0553 after 0552
+  const lines = fs.readFileSync(path.join(ROOT, "supabase/release/order.txt"), "utf8").split("\n").map((l) => l.replace(/#.*/, "").trim());
+  assert.ok(lines.indexOf("release 0553") > lines.indexOf("release 0552") && lines.indexOf("release 0552") >= 0);
+});
+
 test("EAN: check digit, UPC-A -> EAN-13, EAN-8 (olnu_ub_ean)", () => {
   assert.equal(R.ean("7310070006615"), "7310070006615");
   assert.equal(R.ean("7310070006617"), null);
