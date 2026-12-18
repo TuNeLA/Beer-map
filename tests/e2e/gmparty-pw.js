@@ -143,10 +143,14 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       const { ctx, page } = await open(browser, S);
       await page.evaluate((id) => window.PARTY.open({ room: id }), RID);
       await until(page, () => !!document.querySelector("#pt .pt-top"));
-      await tap(page, ".pt-top button", "Meny"); await wait(page, 300);
-      const hit = await tap(page, ".pt-menu button", "Avbryt spelet"); await wait(page, 400);
+      // 18 Dec: the room view re-renders right after open; a first "Meny" tap can land on the old top bar (seen in WebKit).
+      // Tap again until the menu shows an enabled "Avbryt spelet" (max 5 tries), instead of a fixed 300 ms wait.
+      for (let i = 0; i < 5; i++) { await tap(page, ".pt-top button", "Meny"); if (await until(page, () => [...document.querySelectorAll(".pt-menu button")].some((b) => !b.disabled && /Avbryt spelet/.test(b.textContent)), null, 1500)) break; }
+      const hit = await tap(page, ".pt-menu button", "Avbryt spelet");
+      await until(page, () => !!document.querySelector(".pt-ask"), null, 5000);
       ok("early end asks first (no act before the confirm)", !!hit && await page.evaluate(() => !!document.querySelector(".pt-ask")) && calls(S, "party_act").length === 0, { hit, c: calls(S, "party_act") });
-      await tap(page, ".pt-ask button", "Avbryt spelet"); await wait(page, 800);
+      await tap(page, ".pt-ask button", "Avbryt spelet");
+      for (let i = 0; i < 40 && !calls(S, "party_act", "abort").length; i++) await wait(page, 100);
       ok("early end → party_act 'abort' (server: no winner, no results)", calls(S, "party_act", "abort").length === 1, calls(S, "party_act").map((c) => c[1].p_act));
       S.view = S.actView({ p_act: "abort" });
       ok("early end → 'Spelet avbröts', no winner line", await ptHas(page, "Spelet avbröts") && !/VANN|VINNARE/.test(await txt(page)), await txt(page));
