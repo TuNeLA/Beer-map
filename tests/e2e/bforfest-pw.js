@@ -67,6 +67,10 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
       await ffOpen(page);
       ok("Het is never saved: a new open starts on Mellan again", await page.evaluate(() => window.FORFEST._state().spice === 2));
       await shot(page, "02-start");
+      await click(page, ".ff-mode.m-arme"); await wait(page, 150); await click(page, ".ff-gob"); await wait(page, 300);
+      await page.evaluate(() => { window.FORFEST._guard(0); for (let i = 0; i < 6; i++) document.querySelector(".ff-next").click(); });
+      await wait(page, 400); await shot(page, "02b-arme-card");
+      ok("Armé deals army-theme cards only", await page.evaluate(() => { const st = window.FORFEST._state(); return st.hist.filter((c) => c.id).every((c) => /s/.test(window.FORFEST._pure.cardsOf(window.FORFEST_CONTENT, "sv").find((x) => x.id === c.id).modes)); }));
       await ctx.close();
     }
 
@@ -130,8 +134,8 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
       ok("T12-14 a rule pill opens on tap (full text + 'Ta bort')", r.vir && r.pill >= 1 && open1.exp === "true" && open1.drop, { r, open1 });
       const before = await page.evaluate(() => window.FORFEST._state().g.viruses.length);
       await click(page, ".ff-pass"); await wait(page, 200);
-      const p = await page.evaluate(() => { const st = window.FORFEST._state(); return { n: st.g.viruses.length, passed: !!st.hist[st.pos - 1].passed }; });
-      ok("T12-10 Passa on a virus card: the next card, and that virus does not start", p.passed && p.n === before - 1, { before, p });
+      const p = await page.evaluate(() => { const st = window.FORFEST._state(), c = st.hist[st.pos - 1]; return { passed: !!c.passed, vid: c.vid, on: st.g.viruses.map((v) => v.id) }; });
+      ok("T12-10 Passa on a virus card: the next card, and that virus does not start", p.passed && !!p.vid && !p.on.includes(p.vid), { before, p });   // the next card may start its own rule
       const id = await page.evaluate(() => { const st = window.FORFEST._state(); return st.hist[st.pos].id; });
       await shot(page, "04-card-pass-ban");
       await click(page, ".ff-ban"); await wait(page, 200);
@@ -172,11 +176,15 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
           if (c.kind === "tum") { out.tum++; out.strip = Math.max(out.strip, [...document.querySelectorAll(".ff-vir .ff-vc")].filter((x) => /Tummästare: /.test(x.textContent)).length); }
           document.querySelectorAll(".ff-card .ff-pen").forEach((x) => out.pens.add(x.textContent));
           if (/drar/.test((document.querySelector(".ffk-who") || {}).textContent || "")) out.next.push(1);
-          if (c.last) { out.last = document.querySelector(".ff-card").textContent; out.hat = document.querySelectorAll(".ffk-hat li").length; out.top = document.querySelector(".ff-top").textContent; }
+          if (c.last) { out.last = document.querySelector(".ff-card").textContent; out.hat = document.querySelectorAll(".ffk-hat li").length; out.top = document.querySelector(".ff-top").textContent; break; }
         }
         out.pens = [...out.pens];
         return out;
       });
+      await shot(page, "09-kung-4th-king");
+      await page.evaluate(() => document.querySelector(".ff-next").click()); await wait(page, 300);
+      Object.assign(run, await page.evaluate(() => ({ end: document.querySelector(".ff-card").textContent, nextOff: document.querySelector(".ff-next").disabled })));
+      await shot(page, "10-kung-end");
       const turnsOk = run.who.every((w, i) => w === run.names[(i + 1) % run.names.length]);
       ok("T11-01 names + turn order: every card says who draws, in order", turnsOk && run.next.length === run.who.length, { names: run.names, who: run.who.slice(0, 8) });
       ok("T11-07 4 crowns that fill up (no '45/52')", run.crowns.every(([a, b]) => a === b) && !/\/52/.test(run.top || ""), run.crowns.slice(-3));

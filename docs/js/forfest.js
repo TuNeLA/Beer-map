@@ -43,7 +43,7 @@
       timer: "Starta timer · {0} s", rulePh: "Skriv regeln (valfritt)", ruleSave: "Spara",
       endH: "Leken är slut", endN: "{0} kort på {1} min", endVir: "{0} virus besegrade", endCap: "Kapten ikväll: {0}", endLeft: "{0} nya kort kvar på den här nivån",
       again: "Spela igen", newMode: "Byt läge", done: "Klart", kungEnd: "Länge leve kungen!", kungIntro: "Kungen: dra ett kort var, i tur och ordning. Appen minns reglerna. {0} börjar.",
-      askT: "Lämna spelet?", askP: "Korten ni sett kommer inte igen ikväll. Du kan fortsätta senare.", stay: "Stanna kvar", leave: "Lämna spelet",
+      askT: "Lämna spelet?", askP: "Spelet sparas. Du kan fortsätta senare från startsidan.", stay: "Stanna kvar", leave: "Lämna spelet",
       modes: {
         mix: ["Förfest-mix", "Frågor, utmaningar, virus, duos och kapten. Det bästa av allt."],
         arme: ["Armé", "Samma lek med armé-tema: order från Generalen, givakt och honnör."],
@@ -69,7 +69,7 @@
       timer: "Start timer · {0} s", rulePh: "Type the rule (optional)", ruleSave: "Save",
       endH: "The game is over", endN: "{0} cards in {1} min", endVir: "{0} viruses beaten", endCap: "Captain tonight: {0}", endLeft: "{0} new cards left on this level",
       again: "Play again", newMode: "Change mode", done: "Done", kungEnd: "Long live the king!", kungIntro: "The King: draw one card each, in turn. The app keeps the rules. {0} starts.",
-      askT: "Leave the game?", askP: "The cards you saw do not come back tonight. You can continue later.", stay: "Stay", leave: "Leave the game",
+      askT: "Leave the game?", askP: "The game is saved. You can continue later from the start screen.", stay: "Stay", leave: "Leave the game",
       modes: {
         mix: ["Pre-party mix", "Questions, challenges, viruses, duos and the captain. The best of all."],
         arme: ["Army", "The same game with an army theme: orders from the General, attention and salutes."],
@@ -793,7 +793,7 @@
     var vir = root && root.querySelector(".ff-vir"); if (!vir || !st.g) return;
     vir.innerHTML = "";
     var c = st.hist[st.pos], list;
-    if (c && c.empty) list = [];
+    if (c && (c.empty || c.last)) list = [];   // the end and the 4th king: the rules are over
     else if (st.mode === "kung") list = KG().chips({ el: el, gi: gi, L: L }, st.g, function (id) { st.kung.drop(st.g, id); save(); strip(); });
     else list = st.g.viruses.map(function (v) {
       return { text: v.label + " · " + Math.max(0, v.left), gi: v.type === "kapten" ? "salute" : "virus", cap: v.type === "kapten",

@@ -116,7 +116,8 @@
     g.rules.forEach(function (x) {
       var t = x.k === "tum" ? D.L("Tummästare: " + x.who, "Thumb master: " + x.who) : x.k === "fraga" ? D.L("Frågemästare: " + x.who, "Question master: " + x.who)
         : x.k === "buddy" ? D.L("Kompisar: " + x.who + " + " + x.mate, "Buddies: " + x.who + " + " + x.mate)
-          : D.L("Regel (" + x.who + "): " + (x.text || "…") + " · " + x.left, "Rule (" + x.who + "): " + (x.text || "…") + " · " + x.left);
+          : x.text ? D.L("Regel (" + x.who + "): " + x.text + " · " + x.left, "Rule (" + x.who + "): " + x.text + " · " + x.left)
+            : D.L("Ny regel av " + x.who + " · " + x.left, "New rule by " + x.who + " · " + x.left);
       out.push({ text: t, gi: { tum: "thumb", fraga: "ask", buddy: "deal", regel: "scroll" }[x.k], drop: function () { onDrop(x.id); } });
     });
     if (g.hat.length && g.kings < 4) out.push({ text: D.L("Hatten: " + g.hat.length + " lappar", "The hat: " + g.hat.length + " notes"), gi: "hat" });
