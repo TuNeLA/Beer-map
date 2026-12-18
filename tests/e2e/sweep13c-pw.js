@@ -149,7 +149,8 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
       // the button's tap guard reads the fixed page clock)
       await page.evaluate(() => new Promise((res) => { try { PN.beerUndo.run(null, () => res()); } catch (e) { res(); } setTimeout(res, 4000); }));
       await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown(); });
-      await wait(page, 400);
+      // 18 Dec: poll (the dress fades in; a fixed 400 ms read 0.22 / 0.57 opacity on a slow WebKit runner)
+      for (let i = 0; i < 30; i++) { const o = await page.evaluate(() => { const d = document.querySelector(".ss-dress"); return d ? getComputedStyle(d).opacity : "1"; }); if (o === "1") break; await wait(page, 100); }
       const r = await page.evaluate(() => { const w = document.querySelector(".beer-wrap"), d = document.querySelector(".ss-dress"); return { cls: w.className, op: d ? getComputedStyle(d).opacity : null, label: document.getElementById("beer-label").textContent }; });
       ok("T-19 ÖL! ready again: the hat is back (opacity 1) and the label says ÖL!", !/\b(ud|cd)\b/.test(r.cls) && r.op === "1" && r.label === "ÖL!", r);
       ok("T-19 no page errors", errs.length === 0, errs);
