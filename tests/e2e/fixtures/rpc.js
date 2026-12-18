@@ -140,7 +140,8 @@ function build(now) {
     after_flags_get: () => ({ v: 1, flags: { morning_push: false, push_ev: false, moments: false, moment_push: false, game_push: false } }),   // moments.js
     game_invites_for_me: () => ({ v: 1, list: [] }),                                          // gameinvite.js (0556: no invite open)
     game_invite: () => ({ ok: false, reason: "no_room" }),                                     // gameinvite.js announce (0556)
-    game_mute: () => ({ ok: true, muted: false }),                                             // gameinvite.js / app-groups.js (a2deliv 0558: "Spelinbjudningar" row)
+    game_mute: () => ({ ok: true, muted: false }),
+    game_mutes_mine: () => ({ v: 1, groups: [] }),                                            // gameinvite.js / app-groups.js (a2deliv 0558: read of the switch)                                             // gameinvite.js / app-groups.js (a2deliv 0558: "Spelinbjudningar" row)
     game_launch_dates: () => ({ v: 1, games: { kort: "2026-11-07", vem: "2026-11-07", aldrig: "2026-11-07", hellre: "2026-11-07", quiz: "2026-11-07", kung: "2026-11-07" } }),
     // lane fixM T-15: zones.js asks it at every zoom now (the top bar pill = the kommun under the map centre + its count)
     // lane srvsync (0525): pn_sync is NOT on this mocked server (an answer without pn: 1 = "no pn_sync"), so the app uses

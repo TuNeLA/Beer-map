@@ -21,13 +21,16 @@
 --                            the names the requester chose for that room. A request from someone blocked either way
 --                            (olnu_ub_hidden) is never listed here (hard rule; the in-room views are lane A1's 0557).
 --   game_mute(uuid, boolean) NEW RPC (authenticated, members only): p_on true = mute, false = unmute, null = read. {ok, muted}.
+--   game_mutes_mine()        NEW read RPC (authenticated): {v, groups: [group ids I muted]}. The group page reads THIS (a "_mine"
+--                            name = a read for warm.js; a game_mute call 2.5 s after a tap made every cached screen dirty).
 -- No drinking words, no counts of drinks. Additive. Safe to run twice. CR LF safe.
--- Check after the run (expect t, t, t, t, t):
+-- Check after the run (expect t, t, t, t, t, t):
 --   select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_invites' and column_name = 'game_no'),
 --     to_regclass('public.game_mutes') is not null,
 --     has_function_privilege('authenticated', 'public.game_mute(uuid,boolean)', 'execute'),
 --     not has_function_privilege('anon', 'public.game_mute(uuid,boolean)', 'execute'),
---     not has_table_privilege('authenticated', 'public.game_mutes', 'select');
+--     not has_table_privilege('authenticated', 'public.game_mutes', 'select'),
+--     has_function_privilege('authenticated', 'public.game_mutes_mine()', 'execute');
 
 alter table public.game_invites add column if not exists game_no int;
 create index if not exists game_invites_room_idx on public.game_invites (room_id, created_at desc);
@@ -189,6 +192,16 @@ begin
   return jsonb_build_object('ok', true, 'muted', coalesce(v_m, false));
 end; $$;
 
+-- the groups I muted (read only; the group page switch)
+create or replace function public.game_mutes_mine()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+  return jsonb_build_object('v', 1, 'groups', coalesce((select jsonb_agg(gm.group_id order by gm.group_id) from public.game_mutes gm
+    where gm.user_id = v_uid and gm.muted), '[]'::jsonb));
+end; $$;
+
 revoke all on function public.olnu_gi_to(bigint) from public, anon, authenticated;
 revoke all on function public.game_invite(uuid, text, text, text) from public, anon;
 grant execute on function public.game_invite(uuid, text, text, text) to authenticated;
@@ -196,5 +209,7 @@ revoke all on function public.game_invites_for_me() from public, anon;
 grant execute on function public.game_invites_for_me() to authenticated;
 revoke all on function public.game_mute(uuid, boolean) from public, anon;
 grant execute on function public.game_mute(uuid, boolean) to authenticated;
+revoke all on function public.game_mutes_mine() from public, anon;
+grant execute on function public.game_mutes_mine() to authenticated;
 
 select public.olnu_strip_cr();

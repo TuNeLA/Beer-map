@@ -190,7 +190,7 @@
   // a2deliv (T15-06): "Spelinbjudningar" on / off for this group (Om gruppen view; game_mute 0558). Hidden on an old server.
   function gameMuteRow(g, wrap) {
     var GI = window.PN && window.PN.gameinvite, en = I && I.lang === "en";
-    if (!LIVE || !GI || !GI.mute || !g || !g.id) return;
+    if (!LIVE || !GI || !GI.mute || !GI.muted || !g || !g.id) return;
     var sw = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "true", "aria-label": en ? "Game invites from this group" : "Spelinbjudningar från gruppen" });
     var row = el("div", { class: "toggle-row g-acts g-gmute", hidden: "" }, [el("span", {}, [en ? "Game invites" : "Spelinbjudningar",
       el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när nån öppnar ett spel." })]), sw]);
@@ -203,7 +203,7 @@
       });
     });
     wrap.appendChild(row);
-    GI.mute(g.id, null).then(function (d) { if (d && d.ok !== false) { sw.setAttribute("aria-checked", String(!d.muted)); row.hidden = false; } });
+    GI.muted(g.id).then(function (m) { if (m != null) { sw.setAttribute("aria-checked", String(!m)); row.hidden = false; } });   // a read (game_mutes_mine), never a write name
   }
   function showCreate() {
     withName(function () {

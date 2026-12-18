@@ -80,6 +80,7 @@ INSERT INTO r SELECT 'Lisa sees the c1 invite before muting', EXISTS (SELECT 1 F
   WHERE e ->> 'room' = pg_temp.g('c1')::text), public.game_invites_for_me()::text;
 INSERT INTO r SELECT 'game_mute read = not muted', public.game_mute(pg_temp.g('a0'), null) ->> 'muted' = 'false', '';
 INSERT INTO r SELECT 'game_mute on = muted', public.game_mute(pg_temp.g('a0'), true) ->> 'muted' = 'true', '';
+INSERT INTO r SELECT 'game_mutes_mine lists the muted group (and only mine)', public.game_mutes_mine() -> 'groups' = jsonb_build_array(pg_temp.g('a0')), public.game_mutes_mine()::text;
 INSERT INTO r SELECT 'muted group: no invite in the list', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e
   WHERE e ->> 'group_id' = pg_temp.g('a0')::text), public.game_invites_for_me()::text;
 RESET ROLE;
@@ -88,6 +89,7 @@ INSERT INTO r SELECT 'muted member: not in the push list (olnu_gi_to)', NOT EXIS
 SELECT pg_temp.as_u('02') \g /dev/null
 INSERT INTO r SELECT 'game_mute off = not muted', public.game_mute(pg_temp.g('a0'), false) ->> 'muted' = 'false', '';
 INSERT INTO r SELECT 'unmuted: the invite is back', EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e WHERE e ->> 'group_id' = pg_temp.g('a0')::text), '';
+INSERT INTO r SELECT 'game_mutes_mine empty after unmute', public.game_mutes_mine() -> 'groups' = '[]'::jsonb, '';
 INSERT INTO r SELECT 'mute is per group (b0 untouched)', public.game_mute(pg_temp.g('b0'), null) ->> 'muted' = 'false', '';
 
 -- ---------- T14 HF-09 / HF-10: an empty or dead lobby is no invite ----------
@@ -154,7 +156,9 @@ INSERT INTO r SELECT 'grants: game_mute only for authenticated, tables closed',
   AND NOT has_table_privilege('authenticated', 'public.game_mutes', 'select')
   AND NOT has_table_privilege('anon', 'public.game_mutes', 'insert')
   AND NOT has_function_privilege('anon', 'public.game_invites_for_me()', 'execute')
-  AND NOT has_function_privilege('authenticated', 'public.olnu_gi_to(bigint)', 'execute'), '';
+  AND NOT has_function_privilege('authenticated', 'public.olnu_gi_to(bigint)', 'execute')
+  AND has_function_privilege('authenticated', 'public.game_mutes_mine()', 'execute')
+  AND NOT has_function_privilege('anon', 'public.game_mutes_mine()', 'execute'), '';
 SELECT k, ok, d FROM r;
 SELECT 'gamedeliv-0558 done', NOT EXISTS (SELECT 1 FROM r WHERE NOT ok), '';
 ROLLBACK;

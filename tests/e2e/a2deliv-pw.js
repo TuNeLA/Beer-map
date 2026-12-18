@@ -42,12 +42,13 @@ async function phone(browser, S) {
     if (document.getElementById("toasts")) go(); else document.addEventListener("DOMContentLoaded", go);
   });
   S.calls = S.calls || [];
-  await page.route(/rest\/v1\/rpc\/(game_invite|game_invites_for_me|game_mute|spel_group|party_group|party_mine|party_state|spel_open)\b/, (r) => {
+  await page.route(/rest\/v1\/rpc\/(game_invite|game_invites_for_me|game_mutes_mine|game_mute|spel_group|party_group|party_mine|party_state|spel_open)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1], b = body(r);
     S.calls.push({ fn, b });
     if (fn === "game_invite") return J(r, S.announce || { ok: true, id: 61, n: 2 });
     if (fn === "game_invites_for_me") return J(r, { v: 2, list: S.list || [], reqs: S.reqs || [] });
     if (fn === "game_mute") { if (b.p_on != null) S.muted = !!b.p_on; return J(r, { ok: true, muted: !!S.muted }); }
+    if (fn === "game_mutes_mine") return J(r, { v: 1, groups: S.muted ? [GID] : [] });
     if (fn === "spel_group") return J(r, { v: 1, room: S.spelRoom || null });
     if (fn === "party_group") return J(r, { v: 1, room: null });
     if (fn === "party_mine") return J(r, { room: S.partyMine || null });
@@ -193,7 +194,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       await shot(page, "group-live-first");
       // the "Spelinbjudningar" switch in Om gruppen (game_mute read on open)
       const mr = await page.evaluate(() => { const r = document.querySelector("#sheet .g-gmute"); return r ? { t: r.textContent, hidden: r.hidden, sw: (r.querySelector(".switch") || {}).getAttribute && r.querySelector(".switch").getAttribute("aria-checked") } : null; });
-      ok("T15-06: Om gruppen has 'Spelinbjudningar' (switch on = not muted)", !!mr && /Spelinbjudningar/.test(mr.t) && !mr.hidden && mr.sw === "true" && calls(S, "game_mute").some((c) => c.b.p_on == null), mr);
+      ok("T15-06: Om gruppen has 'Spelinbjudningar' (switch on = not muted)", !!mr && /Spelinbjudningar/.test(mr.t) && !mr.hidden && mr.sw === "true" && calls(S, "game_mutes_mine").length >= 1 && !calls(S, "game_mute").length, { mr, mute: calls(S, "game_mute") });   // the read is game_mutes_mine (warm.js: a write name dirties the screen cache)
       await page.evaluate(() => { const s = document.querySelector("#sheet .g-gmute .switch"); if (s) s.click(); });
       await wait(page, 600);
       ok("T15-06: the switch off = game_mute(group, true)", calls(S, "game_mute").some((c) => c.b.p_on === true && c.b.p_group === GID), calls(S, "game_mute"));

@@ -217,7 +217,7 @@
       el.appendChild(no);
       el.setAttribute("data-gi", String(x.id));
       css(); document.documentElement.classList.add("gi-up");   // over a game room / Förfest (css: #toasts above the overlays)
-      setTimeout(function () { if (!document.querySelector("#toasts .gi-pop")) document.documentElement.classList.remove("gi-up"); banner(); }, POP_MS + 600);
+      setTimeout(function () { if (!document.querySelector("#toasts .gi-pop") && document.documentElement.classList.contains("gi-up")) document.documentElement.classList.remove("gi-up"); banner(); }, POP_MS + 600);
     }
     return el;
   }
@@ -277,7 +277,7 @@
       if (popUp && popUp.getAttribute("data-gi") === String(y.id)) return;   // the pop-up says it now
       x = y;
     });
-    if (!x) { if (b) b.remove(); document.body.classList.remove("gi-on"); return; }
+    if (!x) { if (b) b.remove(); if (document.body.classList.contains("gi-on")) document.body.classList.remove("gi-on"); return; }   // no class write when nothing changes (inst-pw: a body class write re-draws open sheets)
     css();
     var key = x.id + ":" + (x.phase || "");
     if (b && b.getAttribute("data-k") === key) return;
@@ -294,7 +294,7 @@
     cl.innerHTML = icon("x") || "&times;";
     cl.onclick = function () { banHide[x.room] = 1; banner(); };
     b.appendChild(go); b.appendChild(cl);
-    document.body.classList.add("gi-on");
+    if (!document.body.classList.contains("gi-on")) document.body.classList.add("gi-on");
   }
 
   function poll(force) {
@@ -313,13 +313,28 @@
     }, function () { busy = false; return null; });
   }
 
-  /* ---------- mute games of a group (0558 game_mute): on true / false, null = read ---------- */
+  /* ---------- muted groups (0558 game_mutes_mine: a READ name, so warm.js keeps its cache; cached 60 s) ---------- */
+  var mutedAt = 0, mutedP = null;
+  function muted(group) {
+    var g = gid(group);
+    if (!A || !A.rpc || !uuid(g)) return Promise.resolve(null);
+    if (!mutedP || now() - mutedAt > 60000) {
+      mutedAt = now();
+      mutedP = Promise.resolve(A.rpc("game_mutes_mine")).then(function (r) {
+        if (r && r.error) return null;   // old server (no 0558): no switch
+        var d = data(r) || {}; return Array.isArray(d.groups) ? d.groups.map(String) : null;
+      }, function () { return null; });
+    }
+    return mutedP.then(function (l) { return l ? l.indexOf(g) >= 0 : null; });
+  }
+  /* ---------- mute games of a group (0558 game_mute): on true / false (a write; null = read, not used by the app) ---------- */
   function mute(group, on) {
     var g = gid(group);
     if (!A || !A.rpc || !uuid(g)) return Promise.resolve(null);
     return Promise.resolve(A.rpc("game_mute", { p_group: g, p_on: on == null ? null : !!on })).then(function (r) {
       if (r && r.error) return missing(r.error) ? null : { ok: false };
       var d = data(r) || {};
+      mutedP = null;
       if (on && d.muted) { lastList = lastList.filter(function (x) { return String(x.group_id) !== g; }); banner(); }
       return d;
     }, function () { return { ok: false }; });
@@ -361,9 +376,9 @@
     init: function (a) { A = a; },
     onAuthed: function () { authed = true; },
     onPoll: function () { poll(false); },   // the map poll (bundled): no own timer, no own visibilitychange poll
-    announce: announce, open: open, route: route, roomLine: roomLine, mute: mute, ikvRow: ikvRow, poll: function () { return poll(true); },
+    announce: announce, open: open, route: route, roomLine: roomLine, mute: mute, muted: muted, ikvRow: ikvRow, poll: function () { return poll(true); },
     _state: function () { return { off: off, authed: authed, lastPoll: lastPoll, seen: Object.keys(seenGet()).length, offered: Object.keys(offered), list: lastList.length, reqs: Object.keys(reqSeen) }; },
-    _reset: function () { offered = {}; skipRoom = {}; banHide = {}; reqSeen = {}; lastList = []; lastPoll = 0; banner(); try { localStorage.removeItem(SEEN); localStorage.removeItem(NOS); } catch (e) {} }
+    _reset: function () { mutedP = null; offered = {}; skipRoom = {}; banHide = {}; reqSeen = {}; lastList = []; lastPoll = 0; banner(); try { localStorage.removeItem(SEEN); localStorage.removeItem(NOS); } catch (e) {} }
   };
   W.GAMEINVITE = api;
   (W.PN = W.PN || {}).gameinvite = api;
