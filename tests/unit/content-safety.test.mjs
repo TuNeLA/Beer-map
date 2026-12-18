@@ -218,3 +218,29 @@ test("store builds (party): every party text about drinking is in PARTY_CONTENT.
   assert.deepEqual(miss, [], miss.join("\n"));
   for (const id of D.cats) assert.ok(PC.cats.some((c) => c.id === id), "bad drink cat " + id);
 });
+
+// ---------- bimp (I-164 Wave B, T06-06/07/08, T17 §4.5): docs/js/party-imposter-words.js (Imposter words + Krogspionen places) ----------
+const isb = { window: {}, console };
+isb.window = isb;
+vm.createContext(isb);
+vm.runInContext(fs.readFileSync(path.join(JS, "party-imposter-words.js"), "utf8"), isb, { filename: "party-imposter-words.js" });
+const IW = isb.PN && isb.PN.impWords;
+const itexts = [];
+const iwalk = (id, x) => { const keep = texts.length; walk(id, x); while (texts.length > keep) itexts.push(texts.pop()); };
+if (IW) {
+  IW.cats.forEach((c) => iwalk("imp." + c.id, [c.sv, c.en, c.words]));
+  IW.places.forEach((p, i) => iwalk("imp.places." + i, p[0]));
+  iwalk("imp.barRoles", IW.barRoles);
+}
+test("content safety (imposter words): no drink rules, no real people or brands, nothing about minors, in party-imposter-words.js", () => {
+  assert.ok(IW && itexts.length > 600, "read the imposter words (got " + itexts.length + ")");
+  const bad = phits(itexts);
+  assert.deepEqual(bad, [], bad.length + " banned imposter lines:\n" + bad.join("\n"));
+});
+test("store builds (imposter words): no word is about drinking; every Krogspionen place about drinking has d = 1", () => {
+  const miss = [];
+  IW.cats.forEach((c) => c.words.forEach((w, i) => { if (isDrink(w)) miss.push("word " + c.id + "." + i + " (" + w + ")"); }));
+  IW.places.forEach((p, i) => { if (isDrink(p[0]) && p[1] !== 1) miss.push("place " + i + " needs d = 1 (" + p[0] + ")"); });
+  assert.deepEqual(miss, [], miss.join("\n"));
+  assert.ok(IW.places.filter((p) => !p[1]).length >= 16, "a store build keeps 16+ places");
+});
