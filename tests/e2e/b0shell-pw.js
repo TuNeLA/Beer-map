@@ -93,7 +93,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
     {
       const S = {};
       const { ctx, page } = await open(browser, S);
-      await roomIn(page); await until(page, () => !!document.querySelector("#sp .sp-p-lobby .gs-seats")); await wait(page, 500);
+      await roomIn(page); await until(page, () => !!document.querySelector("#sp.sp-p-lobby .gs-seats")); await wait(page, 500);
       const top = await page.evaluate(() => ({ back: !!document.querySelector("#sp .sp-top .sp-back"), x: !!document.querySelector("#sp .sp-top .sp-x"), stop: !!document.querySelector("#sp .sp-top .sp-stop"),
         rail: [...document.querySelectorAll("#sp .gs-rail .gs-rs")].map((r) => r.className), chip: (document.querySelector("#sp .gs-chip") || {}).textContent }));
       ok("T20-04 one exit: ‹ only (no ✕), no Avsluta in the lobby", top.back && !top.x && !top.stop, top);
@@ -105,6 +105,8 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       ok("T19-10/T19-14 host button 'Starta med 3' (sentence case, the count)", /Starta med 3/.test(start), start);
       const mods = await page.evaluate(() => ["kort", "vem", "aldrig", "hellre", "quiz", "kung"].filter((g) => !(window.PN && PN.spelGames && PN.spelGames[g])));
       ok("split: every Spel game has its module (PN.spelGames)", mods.length === 0, mods);
+      const snd = await page.evaluate(() => { const b = document.querySelector("#sp.sp-p-lobby .gs-sound"); return b ? { p: b.getAttribute("aria-pressed"), t: b.textContent } : null; });
+      ok("T19-01 the ONE sound toggle in the lobby, off by default", !!snd && snd.p === "false" && /Ljud av/.test(snd.t), snd);
       await shot(page, "2-lobby-host");
       await ctx.close();
     }
@@ -112,7 +114,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
     {
       const S = { spel_open: () => sview({ host_k: "l", creator_k: "l", players: [P("l", "Lisa"), P("me", "Anton")] }) };
       const { ctx, page } = await open(browser, S);
-      await roomIn(page); await until(page, () => !!document.querySelector("#sp .sp-p-lobby .gs-wait")); await wait(page, 300);
+      await roomIn(page); await until(page, () => !!document.querySelector("#sp.sp-p-lobby .gs-wait")); await wait(page, 300);
       const w = await txt(page, "#sp .sp-foot .gs-wait");
       ok("T19-13 guest lobby wait: 'Väntar på värden (Lisa)' + what to do", /Väntar på värden \(Lisa\)/.test(w) && /Läs hur man spelar/.test(w), w);
       ok("guest: no ⋯ menu", !(await vis(page, "#sp .sp-top .gs-menu-b")));
@@ -126,7 +128,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       const pick = (o, me) => sview(Object.assign({ phase: "pick", round: 1, pub: { round: 1, black: 3, pick: 1, judge_k: "o", judge_name: "Oskar", t0: new Date().toISOString() } }, o), Object.assign({ hand: [1, 2, 3, 4, 5, 6, 7] }, me));
       const S = { spel_open: () => pick() };
       const { ctx, page } = await open(browser, S);
-      await roomIn(page); await until(page, () => !!document.querySelector("#sp .sp-p-pick .sp-hand")); await wait(page, 400);
+      await roomIn(page); await until(page, () => !!document.querySelector("#sp.sp-p-pick .sp-hand")); await wait(page, 400);
       const tm = await page.evaluate(() => { const t = document.querySelector("#sp .gs-timer"); return t ? t.textContent : null; });
       ok("T19-04 soft timer in the answer phase ('Svara · 25 s')", !!tm && /Svara/.test(tm) && /\d+ s/.test(tm), tm);
       await page.evaluate(() => document.querySelector("#sp .gs-menu-b").click()); await wait(page, 200);
@@ -135,7 +137,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await ctx.close();
       const S2 = { spel_open: () => pick({ host_k: "l", creator_k: "l" }) };
       const o2 = await open(browser, S2);
-      await roomIn(o2.page); await until(o2.page, () => !!document.querySelector("#sp .sp-p-pick")); await wait(o2.page, 400);
+      await roomIn(o2.page); await until(o2.page, () => !!document.querySelector("#sp.sp-p-pick")); await wait(o2.page, 400);
       ok("T20-04 guest: no menu, no Avsluta", !(await vis(o2.page, "#sp .gs-menu-b")) && (await cnt(o2.page, "#sp .sp-stop")) === 0);
       await o2.ctx.close();
     }
@@ -145,7 +147,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       const end = (o) => sview(Object.assign({ phase: "end", round: 8, goal: 5, game_no: 2, players: board, pub: { board, aborted: false } }, o));
       const S = { spel_open: () => end() };
       const { ctx, page } = await open(browser, S);
-      await roomIn(page); await until(page, () => !!document.querySelector("#sp .sp-p-end .gs-podium")); await wait(page, 900);
+      await roomIn(page); await until(page, () => !!document.querySelector("#sp.sp-p-end .gs-podium")); await wait(page, 900);
       const r = await page.evaluate(() => ({ hero: (document.querySelector("#sp .gs-hero") || {}).textContent, pods: [...document.querySelectorAll("#sp .gs-pod:not(.empty)")].map((p) => p.textContent),
         titles: [...document.querySelectorAll("#sp .gs-title")].map((t) => t.textContent), foot: [...document.querySelectorAll("#sp .sp-foot button")].map((b) => b.textContent), all: document.querySelector("#sp").innerText }));
       ok("T19-08 winner line 'Lisa vann!' + podium of 3 (2nd, 1st, 3rd)", /Lisa vann!/.test(r.hero) && r.pods.length === 3 && /Lisa/.test(r.pods[1]) && /Anton/.test(r.pods[0]), r);
@@ -159,14 +161,14 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await ctx.close();
       const S2 = { spel_open: () => end({ host_k: "l", creator_k: "l" }) };
       const o2 = await open(browser, S2);
-      await roomIn(o2.page); await until(o2.page, () => !!document.querySelector("#sp .sp-p-end .gs-wait")); await wait(o2.page, 400);
+      await roomIn(o2.page); await until(o2.page, () => !!document.querySelector("#sp.sp-p-end .gs-wait")); await wait(o2.page, 400);
       const w = await txt(o2.page, "#sp .sp-foot");
       ok("T19-13 guest end: 'Väntar på värden (Lisa)' + 'kör igen eller byt spel', no host buttons", /Väntar på värden \(Lisa\)/.test(w) && /kör igen eller byt spel/.test(w) && !(await vis(o2.page, "#sp .sp-foot .sp-main")), w);
       await shot(o2.page, "5b-results-guest");
       await o2.ctx.close();
       const S3 = { spel_open: () => end({ game: "vem" }) };
       const o3 = await open(browser, S3);
-      await roomIn(o3.page, "vem"); await until(o3.page, () => !!document.querySelector("#sp .sp-p-end .gs-hero")); await wait(o3.page, 400);
+      await roomIn(o3.page, "vem"); await until(o3.page, () => !!document.querySelector("#sp.sp-p-end .gs-hero")); await wait(o3.page, 400);
       const t3 = await o3.page.evaluate(() => document.querySelector("#sp").innerText);
       ok("a poll game ends calm: no podium, no titles, no ranking, no 'mest skyldiga'", !(await vis(o3.page, "#sp .gs-podium, #sp .gs-title, #sp .sp-board")) && !/skyldig/.test(t3), t3.slice(0, 200));
       await o3.ctx.close();
@@ -180,7 +182,10 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
         { k: "bars", rows: [{ name: "Oskar", n: 3 }, { name: "Lisa", n: 1 }, { name: "Anton", n: 0 }] }, { k: "line", text: "Röstningen var nästan enig." },
         { k: "chips", title: "Så röstade ni", items: [{ from: "Anton", to: "Oskar" }, { from: "Lisa", to: "Oskar" }, { from: "Oskar", to: "Lisa" }, { from: "Nisse", to: "Oskar" }] }, { k: "react" }];
       const first = await page.evaluate((beats) => {
-        const body = document.querySelector("#sp .sp-body"); body.innerHTML = ""; window.__vib = [];
+        // a stage of its own (a room poll redraw must not touch the demo); the look = a room body
+        const body = document.createElement("div"); body.id = "b0demo";
+        body.style.cssText = "position:fixed;inset:0;z-index:99999;overflow:auto;padding:24px 16px;background:var(--ds-bg);font-family:var(--ds-sans);color:var(--ds-text)";
+        document.body.appendChild(body); window.__vib = [];
         const r = PN.gameshell.reveal({ key: "b0-test", beats, cls: "sp-reveal-demo" }); body.appendChild(r);
         return document.querySelectorAll(".sp-reveal-demo .gs-beat").length;
       }, BEATS);
@@ -190,9 +195,9 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       ok("reveal plays every beat (build → focus → bars → line → chips → reactions)", fin.n === 6 && fin.focus === "Oskar", fin);
       ok("one haptic on the focus beat", ENG === "webkit" || fin.vib.some((p) => p === 18), fin.vib);
       await shot(page, "6-reveal");
-      const redraw = await page.evaluate((beats) => { const b = document.querySelector("#sp .sp-body"); b.innerHTML = ""; b.appendChild(PN.gameshell.reveal({ key: "b0-test", beats })); return { n: b.querySelectorAll(".gs-beat").length, anim: b.querySelectorAll(".gs-beat.in").length }; }, BEATS);
+      const redraw = await page.evaluate((beats) => { const b = document.getElementById("b0demo"); b.innerHTML = ""; b.appendChild(PN.gameshell.reveal({ key: "b0-test", beats })); return { n: b.querySelectorAll(".gs-beat").length, anim: b.querySelectorAll(".gs-beat.in").length }; }, BEATS);
       ok("a redraw (poll) keeps the reveal clock: all beats at once, no new animation", redraw.n === 6 && redraw.anim === 0, redraw);
-      const host = await page.evaluate((beats) => { const b = document.querySelector("#sp .sp-body"); b.innerHTML = ""; b.appendChild(PN.gameshell.reveal({ key: "b0-step", beats, step: 1 })); return b.querySelectorAll(".gs-beat").length; }, BEATS);
+      const host = await page.evaluate((beats) => { const b = document.getElementById("b0demo"); b.innerHTML = ""; b.appendChild(PN.gameshell.reveal({ key: "b0-step", beats, step: 1 })); return b.querySelectorAll(".gs-beat").length; }, BEATS);
       ok("host-driven: step 1 shows exactly 2 beats on every phone", host === 2, host);
       await ctx.close();
       const o2 = await open(browser, {}, { reducedMotion: "reduce" });

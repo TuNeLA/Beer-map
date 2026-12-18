@@ -214,3 +214,4 @@
 .gs-seat .pt-kx { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border-radius: var(--r-lg); background: transparent; color: var(--ds-muted); }
 .pt-waitcard { margin-top: var(--sp-3); }
 .pt .gs-top, .sp .gs-top { padding: 10px 12px; min-height: 60px; }
+.gs-soundrow { display: flex; justify-content: center; margin-top: var(--sp-3); }

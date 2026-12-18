@@ -459,7 +459,7 @@
     body.appendChild(main);
     var foot = el("div", { class: "pt-foot" });
     try {
-      if (d.phase === "lobby") (host ? lobbyHost : lobbyPlayer)(main, d, foot);
+      if (d.phase === "lobby") { (host ? lobbyHost : lobbyPlayer)(main, d, foot); if (window.PN && PN.gameshell) main.appendChild(el("div", { class: "gs-soundrow" }, [PN.gameshell.sound.toggle("pt-sound")])); }
       else if (d.phase === "end" && d.pub && d.pub.aborted) endAborted(main, d, foot, me.is_host);
       else if (!host && me.status === "wait") (d.phase === "end" ? endWatch : waitScreen)(main, d, "wait");   // GR-16
       else if (!host && me.status === "tv") waitScreen(main, d, "lookUp");
