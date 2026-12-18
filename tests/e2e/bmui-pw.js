@@ -18,7 +18,7 @@ const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SHOTS + "/" + name + ".png" }).catch(() => {}); };
 
 async function open(browser, o = {}) {
-  const { ctx, page } = await ctxFor(browser, { width: 428, height: 926 }, { ua: WK ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" : undefined });
+  const { ctx, page } = await ctxFor(browser, { width: 428, height: 926 }, { noSW: WK, ua: WK ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" : undefined });   // WebKit: page.route misses requests that pass a service worker
   const errs = [], calls = []; page.on("pageerror", (e) => errs.push(e.message));
   await page.route(/rest\/v1\/rpc\/(beerlib_\w+|set_beer_type|set_beer_lib|post_beer_v2|beer_search|award_medals)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1];

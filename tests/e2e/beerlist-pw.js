@@ -176,7 +176,7 @@ const waitPanel = (page) => page.waitForFunction(() => !!document.querySelector(
     // enough: the service worker / HTTP cache can answer it, as on the CI runner)
     await tab(page);
     await page.evaluate(() => { window.BARSEARCH.close(); window.BEERLIB._reset(); const f = window.fetch;
-      window.fetch = function (u, o) { return /beers\.json/.test(String(u && u.url || u)) ? Promise.reject(new TypeError("offline")) : f.call(this, u, o); }; });
+      window.fetch = function (u, o) { return /(beers|core)\.json/.test(String(u && u.url || u)) ? Promise.reject(new TypeError("offline")) : f.call(this, u, o); }; });
     await wait(page, 600);
     await page.evaluate(() => window.BARSEARCH.open("beer"));
     await page.waitForFunction(() => !!document.querySelector("#bs-beer .bl-empty, #bs-beer .bs-err, #bs-beer [data-bl-retry]"), null, { timeout: 15000 }).catch(() => {});
