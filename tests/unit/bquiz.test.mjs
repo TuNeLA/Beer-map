@@ -48,7 +48,7 @@ test("T05-07: more question types from quiz_more (place, different places, medal
   deq(Object.keys(seen).sort(), ["bar", "day", "hl", "medals", "spread", "town"]);
 });
 
-test("T05-12: two 'who has the most' questions never have the same answer (Oskar: most medals AND most places → asked once)", () => {
+test("guard (T05-12): two 'who has the most' questions never have the same answer (Oskar: most medals AND most places → asked once)", () => {
   const Q = quiz(), more = Object.assign({}, MORE, { spread: [{ k: "o", name: "Oskar", n: 9 }, { k: "l", name: "Lisa", n: 1 }] });
   for (let i = 0; i < 30; i++) {
     const qs = Q.make({ v: 1, members: M }, more, { store: false });
@@ -57,7 +57,7 @@ test("T05-12: two 'who has the most' questions never have the same answer (Oskar
   }
 });
 
-test("T05-07: a tie or too little data = no question (bars tie, 2 nights, one member with a town)", () => {
+test("guard (T05-07): a tie or too little data = no question (bars tie, 2 nights, one member with a town)", () => {
   const Q = quiz(), more = { v: 1, bars: [{ name: "A", n: 2 }, { name: "B", n: 2 }], days: [{ d: 5, n: 2 }], spread: [], medals: [] };
   for (let i = 0; i < 20; i++) {
     const qs = Q.make({ v: 1, members: M.slice(0, 2).map((x) => Object.assign({}, x, { home_town: null })) }, more, { store: false });
@@ -91,7 +91,7 @@ test("T05-10 / T19-05: the reveal beats come from the state only: build-up → r
   deq(b.map((x) => x.k), ["build", "focus", "bars", "chips", "line", "react"]);
   assert.match(b[1].text, /Lisa/); assert.equal(b[1].sub, "2 av 3 hade rätt");
   deq(b[2].rows.map((r) => r.n), [2, 1, 0]); assert.match(b[2].rows[0].name, /^B/);
-  deq(b[3].items.map((x) => x.from + ">" + x.to), ["Oskar>A Anton", "Lisa>B Lisa", "Anton>B Lisa"]);
+  deq(b[3].items.map((x) => x.from + ">" + x.to), ["Oskar>Oskar: A", "Lisa>Lisa: B", "Anton>Anton: B"]);
   assert.equal(b[4].text, "Snabbast rätt: Anton på 2,0 s (+950)");
   assert.equal(JSON.stringify(Q.beats(pub)), JSON.stringify(b), "same state = same show on every phone");
   const none = Q.beats({ q: { o: ["x", "y"] }, res: { a: 0, picks: [] } });
@@ -103,7 +103,7 @@ test("T05-09/10: round board rows (rank, +points, move) and the end awards (skil
   const r = Q.rows([{ k: "l", name: "Lisa", rk: 1, up: 1, p: 900, tot: 1850 }, { k: "a", name: "Anton", rk: 2, up: -1, p: 0, tot: 1000 }, { k: "x", name: null }], "a");
   deq(r.map((x) => [x.rk, x.name, x.p, x.tot, x.move, x.me]), [[1, "Lisa", 900, 1850, "↑1", false], [2, "Anton", 0, 1000, "↓1", true]]);
   const aw = Q.awardList({ fast: { k: "l", name: "Lisa", ms: 4000 }, streak: { k: "o", name: null, n: 3 }, pct: 67, n: 6 });
-  deq(aw.map((x) => x.title + "|" + x.name + "|" + x.sub), ["Blixten · snabbast rätt|Lisa|4,0 s i snitt", "Gängkoll|67 % rätt|hela gänget"]);
+  deq(aw.map((x) => x.title + "|" + x.name + "|" + x.sub), ["Blixten|Lisa|snabbast rätt: 4,0 s i snitt", "Gängkoll|67 % rätt|hela gänget"]);
   for (const x of aw) assert.doesNotMatch(x.title + x.name + x.sub, /druck|drick|öl|sämst|sist/i);
   deq(Q.awardList(null), []);
 });

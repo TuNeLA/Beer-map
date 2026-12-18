@@ -188,7 +188,7 @@
   function beats(pub) {
     pub = pub || {};
     var res = pub.res || {}, o = (pub.q && pub.q.o) || [], a = res.a | 0, by = {}, n = 0, items = [];
-    (res.picks || []).forEach(function (p) { by[p.i] = p.names || []; n += (p.names || []).length; (p.names || []).forEach(function (nm) { if (nm) items.push({ from: nm, to: QL[p.i] + " " + (o[p.i] || "") }); }); });
+    (res.picks || []).forEach(function (p) { by[p.i] = p.names || []; n += (p.names || []).length; (p.names || []).forEach(function (nm) { if (nm) items.push({ from: nm, to: nm + ": " + QL[p.i] }); }); });
     var nRight = (by[a] || []).length, rows = o.map(function (t, i) { return { i: i, name: QL[i] + "  " + t, n: (by[i] || []).length }; });
     rows.sort(function (x, y) { return (x.i === a ? -1 : 0) - (y.i === a ? -1 : 0) || x.i - y.i; });
     var b = [{ k: "build", text: L("Rätt svar är …", "The right answer is …") },
@@ -212,7 +212,7 @@
   // the end awards (0559 pub.awards; skill only, a scrubbed name = no award)
   function awardList(aw) {
     aw = aw || {}; var out = [];
-    if (aw.fast && aw.fast.name) out.push({ gi: "fire", title: L("Blixten · snabbast rätt", "Lightning · fastest right"), name: aw.fast.name, sub: F(L("{0} s i snitt", "{0} s on average"), secs(aw.fast.ms)) });
+    if (aw.fast && aw.fast.name) out.push({ gi: "fire", title: L("Blixten", "Lightning"), name: aw.fast.name, sub: F(L("snabbast rätt: {0} s i snitt", "fastest right: {0} s on average"), secs(aw.fast.ms)) });
     if (aw.streak && aw.streak.name) out.push({ gi: "target", title: L("Längsta raden", "Longest streak"), name: aw.streak.name, sub: F(L("{0} rätt i rad", "{0} right in a row"), aw.streak.n | 0) });
     if (aw.pct != null && (aw.n | 0) > 0) out.push({ gi: "star", title: L("Gängkoll", "Gang knowledge"), name: F(L("{0} % rätt", "{0} % right"), aw.pct | 0), sub: L("hela gänget", "the whole gang") });
     return out;
@@ -221,7 +221,17 @@
   function srvNow(d, recvAt) { var sn = Date.parse(d && d.now || ""); return isFinite(sn) ? sn + (Date.now() - (recvAt || Date.now())) : Date.now(); }
   function leftMs(d, recvAt) { var dl = Date.parse(d && d.pub && d.pub.dl || ""); return isFinite(dl) ? dl - srvNow(d, recvAt) : null; }
 
-  PN.spelQuiz = { build: build, make: make, beats: beats, rows: rows, awardList: awardList, leftMs: leftMs,
+  // the end card: the awards (0559 pub.awards) under the winner of the room's results (spel-ui endShell 'extra'); null = none
+  function endCard(d) {
+    var pub = d && d.pub || {}, list = pub.aborted ? [] : awardList(pub.awards), gs = W.PN && W.PN.gameshell;
+    if (!list.length || !gs) return null;
+    var el = gs.el;
+    return el("div", { class: "gs-titles gk-awards", role: "list", "aria-label": L("Utmärkelser", "Awards") }, list.map(function (x) {
+      return el("div", { role: "listitem", class: "gs-title" }, [el("small", { "data-gi": x.gi, text: x.title }), el("b", { text: x.name }), el("small", { text: x.sub })]);
+    }));
+  }
+
+  PN.spelQuiz = { build: build, make: make, beats: beats, rows: rows, awardList: awardList, leftMs: leftMs, endCard: endCard,
     texts: function () { return QFIX.concat(QNEW, QNEW_EN); } };
 
   /* ---------- the Gängkollen round screens (PN.spelGames.quiz). Lane b0shell moved them here; lane bquiz rebuilt them.
@@ -292,17 +302,17 @@
     function result(body, foot, d) {
       var pub = d.pub || {}, res = pub.res || {}, q = pub.q || {}, o = q.o || [], a = res.a | 0, me = d.me || {}, s = S();
       body.appendChild(prompt(d, q.q));
-      var after = el("div", { class: "gk-after" });
+      var after = el("div", { class: "gk-after", style: "display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3)" });
       var picks = {}; (res.picks || []).forEach(function (p) { picks[p.i] = p.names || []; });
       var g = el("div", { class: "sp-qopts res gk-opts" });
       o.forEach(function (t, i) {
         g.appendChild(el("div", { class: "sp-qo gk-o" + (i === a ? " right" : " dim"), style: oStyle(i) + ";--i:" + i }, [badge(i, i === a ? "✓" : null),
           el("span", { text: t }), (picks[i] || []).length ? el("small", { text: picks[i].join(", ") }) : null]));
       });
-      after.appendChild(g);
       after.appendChild(myLine(res, me));
       if (res.pts) after.appendChild(board(rows(res.pts, me.k)));
       else after.appendChild(scoreboard(pub.board || d.players, false));   // old server: plain scores
+      after.appendChild(g);
       var rv = s ? s.reveal({ key: "gk:" + rKey(d), beats: beats(pub), cls: "gk-reveal", onDone: function () { after.hidden = false; } }) : null;
       if (rv && !rv.gsDone()) after.hidden = true;
       if (rv) body.appendChild(rv);
@@ -330,18 +340,17 @@
       foot.appendChild(btn);
       var host = d.v554 && d.host_k && d.me && d.host_k === d.me.k;
       if (!auto || !host || st.gone) return;
-      var line = el("p", { class: "sp-muted gk-auto", role: "status" });
-      var pause = el("button", { type: "button", class: "sp-sec gk-pause", onclick: function () { st.paused = !st.paused; st.at = 0; paint(); } });
+      // one small button holds the count-down: "Pausa · nästa fråga om 8 s" / "Fortsätt"
+      var pause = el("button", { type: "button", class: "sp-sec gk-pause", "aria-live": "polite", onclick: function () { st.paused = !st.paused; st.at = 0; paint(); } });
       function paint() {
-        pause.textContent = st.paused ? L("Fortsätt", "Resume") : L("Pausa", "Pause");
-        if (st.paused) { line.textContent = L("Pausat. Tryck när ni är redo.", "Paused. Tap when you are ready."); return; }
-        if (rv && !rv.gsDone()) { line.textContent = ""; return; }
+        if (st.paused) { pause.textContent = L("Fortsätt", "Resume"); return; }
+        if (rv && !rv.gsDone()) { pause.textContent = L("Pausa", "Pause"); return; }
         if (!st.at) st.at = Date.now() + 8000;
         var s = Math.max(0, Math.ceil((st.at - Date.now()) / 1000));
-        line.textContent = F(last ? L("Slutresultatet om {0} s", "The final in {0} s") : L("Nästa fråga om {0} s", "Next question in {0} s"), s);
+        pause.textContent = L("Pausa", "Pause") + " · " + F(last ? L("slutresultatet om {0} s", "the final in {0} s") : L("nästa fråga om {0} s", "next question in {0} s"), s);
         if (s <= 0 && !st.gone && btn.isConnected) { st.gone = true; btn.disabled = true; act("next"); }
       }
-      foot.appendChild(line); foot.appendChild(pause); paint();
+      foot.appendChild(pause); paint();
       var born = Date.now(), iv = setInterval(function () {
         if (!btn.isConnected && (btn.gkSeen || Date.now() - born > 2000)) { clearInterval(iv); return; }
         if (btn.isConnected) btn.gkSeen = 1;
@@ -357,14 +366,6 @@
       var q = d.pub || {};
       hardTimer(d, body);
       body.appendChild(prompt(d, q.q && q.q.q));
-    }
-    // the end card: awards (0559 pub.awards), shown by the room's results under the winner (spel-ui endShell 'extra')
-    function endCard(d) {
-      var pub = d && d.pub || {}, list = pub.aborted ? [] : awardList(pub.awards);
-      if (!list.length) return null;
-      return el("div", { class: "gs-titles gk-awards", role: "list", "aria-label": L("Utmärkelser", "Awards") }, list.map(function (x) {
-        return el("div", { role: "listitem", class: "gs-title" }, [el("small", { "data-gi": x.gi, text: x.title }), el("b", { text: x.name }), el("small", { text: x.sub })]);
-      }));
     }
     return (roundInst = { round: quiz, watch: watch, endCard: endCard });
   }
