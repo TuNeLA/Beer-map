@@ -118,4 +118,5 @@ release 0554   # gmspel (I-161/I-162): Spel rooms standard flow: seats (req/watc
 release 0555   # gmparty (I-161/I-162): party rooms standard flow: join request + host let/deny, host grace 90 s / 5 min, 18+ trigger on party seats, max players, abort = no winner, one live game per group (uses 0556 olnu_group_live_room when present); additive
 release 0557   # a1priv (I-164 Wave A): game privacy: block + Spöke in spel_*/party_* reads, votes, joins; party code = group members; removed member leaves the room; quiz_facts(room); 0452 game-start triggers off; AFTER 0554/0555/0556; additive
 release 0558   # a2deliv (I-164 wave A): game_invites.game_no + "Kör igen" re-invite passes the 2-min limit; game_invites_for_me + reqs (host sees join requests from any screen) + muted groups out; game_mutes + game_mute(uuid,bool); olnu_gi_to skips muted; AFTER 0556; additive
+release 0562   # bimp (I-164 Wave B): Imposter rework + Krogspionen: NEW olnu_imp_* functions only (start, need, next, act, priv); inert until the coordinator adds the 5 one-line hooks (olnu_party_start/next/need, party_act, olnu_party_view); AFTER 0555/0557; additive
 release 0436
