@@ -367,43 +367,6 @@ window.GAMES_CONTENT = {
       "📺 Inga rätt i gissningen. {name} tar hem pokalen Skuggan."
     ], {n: 30})
   },
-  guessNight: {
-    prompt: DIALEKT.list("game.guessNight.prompt", [   // feat 2026-11-07 store-safe: people out, never a drink count
-      "🎯 Gissa kvällen: hur många är ute i stan ikväll? Lämna din gissning före 21.",
-      "🎯 Underrättelseuppdrag: gissa hur många som syns ute i stan ikväll.",
-      "🎯 Sätt din siffra, soldat. Hur många är ute i stan ikväll?",
-      "🎯 Tippa kvällens siffra. Närmast vinner ära. Bara folk räknas, inget annat.",
-      "🎯 Gissa kvällen: hur många är ute i stan ikväll? Lämna din gissning före 21.",
-      "🎯 Hur levande är stan ikväll? Lägg en gissning och luta dig tillbaka.",
-      "🎯 Högkvarteret öppnar vadslagningen. Insatsen är din heder, inte pengar.",
-      "🎯 Hur många kompisar och okända syns ute ikväll? Statistikavdelningen väntar med pennan.",
-      "🎯 En siffra, en chans. Hur många är ute i stan ikväll?"
-    ], {n: 9}),
-    winner: DIALEKT.list("game.guessNight.winner", [
-      "🏆 {name} gissade {guess}, det blev {real}. Det är ju nästan trolldom.",
-      "🏆 Kvällens orakel: {name} med {guess}. Facit: {real}.",
-      "🎖️ {name} sa {guess}. Stan landade på {real}. Snyggt räknat, polarn.",
-      "🏆 {name} vinner Gissa kvällen! Gissning {guess}, verklighet {real}.",
-      "📡 Underrättelsechefen heter {name}. {guess} gissat, {real} blev det.",
-      "🏆 {name} läste stan som en öppen bok: {guess} mot {real}.",
-      "🎖️ Ölguden misstänker att {name} har en kristallkula. {guess} mot {real}.",
-      "🏆 Närmast kom {name} med {guess}. Rätt svar: {real}. Applåd!",
-      "🏆 {name} har näsa för siffror. Gissade {guess}, det blev {real}.",
-      "🎖️ Medalj till {name}! {guess} i gissning, {real} i facit. Inte illa."
-    ], {n: 10}),
-    wayOff: DIALEKT.list("game.guessNight.wayOff", [
-      "🤷 Alla gissade fel med hästlängder. Facit: {real}. Bästa gissning: {guess}.",
-      "🤷 Facit: {real}. Era gissningar: ren fantasi. Närmast var {name} med {guess}.",
-      "🤷 Ingen var ens i rätt kommun. Det blev {real}.",
-      "🤷 Statistikavdelningen gråter lite. Det blev {real}, närmast var {guess}.",
-      "🤷 Gissningarna spretade som en raggarbil utan styrservo. Facit: {real}.",
-      "🤷 Högkvarteret drar slutsatsen att ingen kan räkna. Det blev {real}.",
-      "🤷 Stan överraskade alla. {real} blev det, {name} kom närmast med {guess}.",
-      "🤷 Det blev {real}. Ni gissade som om det var storstan, soldat.",
-      "🤷 Facit: {real}. Ölguden suckar och ger tröstpriset till {name}.",
-      "🤷 Ingen nära. Det blev {real}. Bättre lycka nästa fredag."
-    ], {n: 10})
-  },
   pubCrawl: {
     stop: DIALEKT.list("game.pubCrawl.stop", [
       "📍 Stopp {n}/{total}: {bar} är intaget. Fortsätt i lugn takt, soldat.",
@@ -503,7 +466,7 @@ window.GAMES_CONTENT = {
     ], {n: 20})
   },
   // Kvällsbingo squares (never about drinking). The server stores square numbers; keep the order, add new ones at the end.
-  bingo: DIALEKT.list({0: "game.bingo.0", 2: "game.bingo.2", 3: "game.bingo.3", 4: "game.bingo.4", 6: "game.bingo.6", 7: "game.bingo.7", 9: "game.bingo.9", 10: "game.bingo.10", 11: "game.bingo.11", 12: "game.bingo.12", 14: "game.bingo.14", 15: "game.bingo.15", 16: "game.bingo.16", 17: "game.bingo.17", 18: "game.bingo.18", 19: "game.bingo.19", 20: "game.bingo.20", 21: "game.bingo.21", 22: "game.bingo.22", 23: "game.bingo.23", 24: "game.bingo.24", 25: "game.bingo.25", 26: "game.bingo.26", 27: "game.bingo.27", 28: "game.bingo.28", 29: "game.bingo.29", 30: "game.bingo.30", 31: "game.bingo.31", 32: "game.bingo.32", 33: "game.bingo.33", 34: "game.bingo.34", 35: "game.bingo.35", 36: "game.bingo.36", 37: "game.bingo.37", 38: "game.bingo.38", 39: "game.bingo.39", 40: "game.bingo.40", 41: "game.bingo.41", 42: "game.bingo.42", 43: "game.bingo.43", 44: "game.bingo.44", 45: "game.bingo.45", 46: "game.bingo.46", 47: "game.bingo.47", 48: "game.bingo.48", 49: "game.bingo.49"}, [
+  bingo: DIALEKT.list({0: "game.bingo.0", 2: "game.bingo.2", 3: "game.bingo.3", 4: "game.bingo.4", 6: "game.bingo.6", 7: "game.bingo.7", 9: "game.bingo.9", 10: "game.bingo.10", 11: "game.bingo.11", 12: "game.bingo.12", 14: "game.bingo.14", 15: "game.bingo.15", 16: "game.bingo.16", 17: "game.bingo.17", 18: "game.bingo.18", 19: "game.bingo.19", 20: "game.bingo.20", 21: "game.bingo.21", 22: "game.bingo.22", 23: "game.bingo.23", 24: "game.bingo.24", 25: "game.bingo.25", 26: "game.bingo.26", 27: "game.bingo.27", 28: "game.bingo.28", 30: "game.bingo.30", 31: "game.bingo.31", 32: "game.bingo.32", 33: "game.bingo.33", 34: "game.bingo.34", 35: "game.bingo.35", 36: "game.bingo.36", 37: "game.bingo.37", 38: "game.bingo.38", 39: "game.bingo.39", 40: "game.bingo.40", 42: "game.bingo.42", 43: "game.bingo.43", 44: "game.bingo.44", 45: "game.bingo.45", 47: "game.bingo.47", 48: "game.bingo.48", 49: "game.bingo.49"}, [
     "🎤 Nån i gänget sjunger karaoke",
     "🌯 Kebab efter 01",
     "🎓 Träffa en gammal klasskompis",
@@ -533,7 +496,7 @@ window.GAMES_CONTENT = {
     "🗺️ Nån går vilse på väg till toa",
     "🐕 Klappa en hund (fråga först)",
     "🎩 Nån bär hatt",
-    "🧭 Nån föreslår ”en sista krog”",
+    "🧭 Nån hittar rätt utan att titta i mobilen",
     "🛴 Nån pratar om elsparkcyklar",
     "📻 Det spelas en låt från 90-talet",
     "💃 Nån dansar schottis",
@@ -545,31 +508,48 @@ window.GAMES_CONTENT = {
     "🧇 Nån planerar frukosten redan 23:00",
     "📢 Nån ropar ”SKÅL” på en annan dialekt",
     "🍕 Nån beställer pizza till gänget",
-    "🛋️ Nån vill hem men stannar ändå",
+    "🛋️ Nån ger sin plats till nån annan",
     "🗳️ Omröstning om nästa ställe",
     "👕 Två i gänget har samma tröja",
     "🔥 Nån pratar om valborgsbrasan",
     "🤠 Nån har cowboyboots",
-    "🚕 Nån delar taxi med en främling",
+    "🚕 Nån ordnar taxi hem åt hela gänget",
     "🎲 Nån föreslår ett sällskapsspel",
     "🧊 Nån får isbitar i vattnet",
-    "🙃 Nån hälsar på fel person"
+    "🙃 Nån hälsar på fel person",
+    // blek (Wave B, T13-12): 30 more squares (80 in all, fewer repeats). Indexes 29, 41, 46 replaced (staying out, a stranger's taxi).
+    "Nån berättar samma historia två gånger",
+    "Nån hälsar på en granne",
+    "Nån tar fram ett gammalt foto i mobilen",
+    "Nån lär ut ett danssteg",
+    "Två i gänget pratar i mun på varandra en hel minut",
+    "Nån ger nån en komplimang för skorna",
+    "Nån sjunger med i refrängen",
+    "Nån pratar om semesterplaner",
+    "Nån hittar en sak på golvet och lämnar in den",
+    "Nån ringer ett videosamtal",
+    "Nån beställer mat hen aldrig ätit förut",
+    "Nån skrattar så hen måste sätta sig",
+    "Nån pratar om sitt jobb i mer än fem minuter",
+    "Nån visar en bild på sitt husdjur",
+    "Nån säger ”förr i tiden”",
+    "Nån gissar fel på vilken låt det är",
+    "Nån håller upp dörren för en främling",
+    "Nån tar en bild på månen",
+    "Nån pratar om en film från förr",
+    "Nån hittar en gemensam bekant",
+    "Nån pratar om vilken mat som är bäst",
+    "Nån glömmer mitt i vad hen skulle säga",
+    "Nån säger ”vi borde göra det här oftare”",
+    "Nån pratar om träning",
+    "Nån letar efter mobilen som hen håller i",
+    "Nån gör en perfekt imitation",
+    "Nån pratar om snöskottning",
+    "Nån delar ut tuggummi",
+    "Nån pratar om en renovering hemma",
+    "Nån får hela bordet att skratta"
   ]),
-  // Toast to the group when someone sets "Sugen!".
-  sugen: DIALEKT.list({0: "game.sugen#0#11", 1: "game.sugen#1#11", 2: "game.sugen#2#11", 3: "game.sugen#3#11", 4: "game.sugen#4#11", 6: "game.sugen#5#11", 7: "game.sugen#6#11", 8: "game.sugen#7#11", 9: "game.sugen#8#11", 10: "game.sugen#9#11", 11: "game.sugen#10#11"}, [
-    "🍺 {name} är sugen! Nån som hänger på?",
-    "🙋 {name} har anmält sig: SUGEN. Bered plats vid bordet.",
-    "📣 {name} är sugen ikväll. Plutonen har en frivillig!",
-    "🍺 {name} är sugen! Nån som hänger på?",
-    "🪖 {name} är redo för tjänst. Status: sugen.",
-    "🚨 Sugenlarm! {name} vill ut.",
-    "🧭 {name} är sugen och letar sällskap. Ring, skriv, vinka.",
-    "🎺 {name} blåser i luren: jag är sugen!",
-    "🦌 {name} är sugen som en älg på våren.",
-    "🛰️ Radarn piper: {name} är sugen. Signalen är stark.",
-    "😏 {name} är sugen. Vem är mer sugen?",
-    "🏃 {name} är sugen och har redan skorna på sig."
-  ]),
+  // blek (Wave B): the Sugen toasts and the Gissa kvällen lines are gone with those games (T13-09/10).
 
   // Tags (c1content, 17 Dec 2026): bingo square indexes about alcohol or the bar. Store builds hide them (engine work in games.js).
   // Checked by tests/unit/content-safety.test.mjs. Mission kinds beer_type / early / other_none are retired on the server (0187).
