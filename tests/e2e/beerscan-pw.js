@@ -96,6 +96,15 @@ const tracksOff = (page) => page.evaluate(() => window.__tracks.length > 0 && wi
     // ---------- 3. unknown barcode, back, Esc ----------
     ({ ctx, page, errs, reqs } = await open(browser, { text: true }));
     await toBeer(page); await tapCam(page); await live(page);
+    // lane bmadd (I-160): an unknown code now opens the add form with that EAN (js/beeradd.js). Was: the "unknown" state below.
+    await page.waitForFunction(() => window.PN && PN.beeradd, null, { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => window.__codes.push("4006381333931"));
+    await page.waitForSelector("#bad .bad-go", { timeout: 8000 }).catch(() => {});
+    const ua = await page.evaluate(() => ({ scan: !!document.getElementById("bsc"), ean: (document.querySelector("#bad .bad-ean") || {}).textContent || "" }));
+    ok("unknown barcode: the scanner closes and the add form opens with the EAN (lane bmadd)", !ua.scan && /4006381333931/.test(ua.ean) && (await tracksOff(page)), ua);
+    await page.evaluate(() => { PN.beeradd.close(); window.__badKeep = PN.beeradd; PN.beeradd = null; }); await wait(page, 600);
+    // without the add module (it did not load): the old "unknown" state
+    await tapCam(page); await live(page);
     await page.evaluate(() => window.__codes.push("4006381333931"));
     await page.waitForFunction(() => window.BEERSCAN._state().st === "unknown", null, { timeout: 8000 }).catch(() => {});
     const u = await page.evaluate(() => ({ st: window.BEERSCAN._state().st, t: document.querySelector(".bsc-panel").innerText }));

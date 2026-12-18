@@ -1,0 +1,95 @@
+/* PintsNow — add a beer (owner I-160, lane bmadd, 17 Dec 2026): js/beeradd.js. Loaded on the first open only.
+   The look of plan/beermenu mockup-10x.png screen 2: navy sheet, boxed fields with the label inside, pill chips (selected =
+   amber), one amber button. 44 px targets (chips 44, fields 56, button 52). Tokens only (pnds.css / ds.css).
+   Flags: drawn with gradients (no emoji, no picture files). Their colours are the custom properties below. */
+:root{
+  --bad-fl-blue-se:#006aa7;--bad-fl-yel-se:#fecc00;--bad-fl-red-dk:#c8102e;--bad-fl-red-no:#ba0c2f;--bad-fl-blue-no:#00205b;
+  --bad-fl-blue-fi:#002f6c;--bad-fl-blue-is:#02529c;--bad-fl-red-is:#dc1e35;--bad-fl-blk:#000000;--bad-fl-red-de:#dd0000;--bad-fl-gold-de:#ffce00;
+  --bad-fl-blue-cz:#11457e;--bad-fl-red-cz:#d7141a;--bad-fl-yel-be:#fdda24;--bad-fl-red-be:#ef3340;--bad-fl-red-nl:#ae1c28;--bad-fl-blue-nl:#21468b;
+  --bad-fl-blue-gb:#012169;--bad-fl-red-gb:#c8102e;--bad-fl-grn-ie:#169b62;--bad-fl-or-ie:#ff883e;--bad-fl-blue-fr:#0055a4;--bad-fl-red-fr:#ef4135;
+  --bad-fl-grn-it:#009246;--bad-fl-red-it:#ce2b37;--bad-fl-red-es:#aa151b;--bad-fl-yel-es:#f1bf00;--bad-fl-red-pl:#dc143c;--bad-fl-red-at:#c8102e;
+  --bad-fl-blue-ee:#0072ce;--bad-fl-blue-us:#0a3161;--bad-fl-red-us:#b31942;--bad-fl-grn-mx:#006847;--bad-fl-red-mx:#ce1126;--bad-fl-red-jp:#bc002d;
+  --bad-fl-wht:#ffffff;--bad-dim:rgb(0 0 0 / .5)
+}
+.bad{position:fixed;inset:0;z-index:1550;display:flex;flex-direction:column;justify-content:flex-end;font-family:var(--ds-sans);color:var(--ds-text)}
+body.bad-open{overflow:hidden}
+.bad-dim{position:absolute;inset:0;background:var(--bad-dim);animation:badFade var(--m-4,200ms) var(--e-std,ease) both}
+.bad-sheet{position:relative;max-height:calc(100% - var(--sat,0px) - var(--sp-5));overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
+  padding:var(--sp-2) calc(var(--sar,0px) + var(--sp-4)) calc(var(--sab,0px) + var(--sp-4)) calc(var(--sal,0px) + var(--sp-4));
+  background:var(--ds-sheet);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:var(--ds-sh-2);
+  animation:badUp var(--m-5,300ms) var(--e-out,ease-out) both}
+.bad-in-panel{position:static;display:block}
+.bad-in-panel .bad-sheet{max-height:none;overflow:visible;padding:0;background:none;box-shadow:none;border-radius:0;animation:none}
+@keyframes badFade{from{opacity:0}to{opacity:1}}
+@keyframes badUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.bad-grip{display:block;width:40px;height:4px;margin:0 auto var(--sp-2);border-radius:var(--r-pill);background:var(--ds-border-2)}
+.bad-top{display:flex;align-items:center;gap:var(--sp-2);min-height:48px;margin:0 0 var(--sp-2)}
+.bad-title{flex:1 1 auto;margin:0;font:700 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text)}
+.bad-x{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-pill);
+  background:var(--ds-raised);color:var(--ds-text);cursor:pointer}
+.bad-x .pi{width:20px;height:20px}
+.bad-form{margin:0}
+.bad-f{display:block;min-height:56px;box-sizing:border-box;margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-3);
+  border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-card);cursor:text}
+.bad-f:focus-within{border-color:var(--ds-amber)}
+.bad-l{display:block;font:500 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
+.bad-in{display:block;width:100%;box-sizing:border-box;margin:0;padding:var(--sp-0) 0 0;border:0;outline:0;background:none;
+  color:var(--ds-text);font:500 var(--fs-18)/24px var(--ds-sans)}
+.bad-in::placeholder{color:var(--ds-muted);opacity:1}
+.bad-f:has(.bad-in[aria-invalid="true"]){border-color:var(--ds-red-t)}
+.bad-ean{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:0 0 0 var(--sp-3);min-height:44px;
+  border-radius:var(--r-md);background:var(--ds-amber-soft);font:500 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.bad-ean span{flex:1 1 auto;font-variant-numeric:tabular-nums}
+.bad-x2{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
+.bad-x2 .pi{width:18px;height:18px}
+.bad-h{margin:var(--sp-3) var(--sp-1) var(--sp-2);font:700 var(--fs-12)/16px var(--ds-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted)}
+.bad-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0;padding:var(--sp-0);border-radius:var(--r-md)}
+.bad-chips.bad-need{box-shadow:0 0 0 2px var(--ds-red-t)}
+.bad-chip{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-border);
+  border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer;
+  transition:background-color var(--m-2) var(--e-std),color var(--m-2) var(--e-std)}
+.bad-chip[aria-checked="true"]{border-color:var(--ds-amber);background:var(--ds-amber);color:var(--ds-on-amber)}
+.bad-more{background:var(--ds-card);border-style:dashed;border-color:var(--ds-border-2)}
+.bad-err{margin:var(--sp-3) var(--sp-1) 0;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-red-t)}
+.bad-err[hidden]{display:none}
+.bad-go{display:block;width:100%;min-height:52px;margin:var(--sp-4) 0 0;border:0;border-radius:var(--r-lg);background:var(--ds-amber);
+  color:var(--ds-on-amber);font:700 var(--fs-18)/24px var(--ds-sans);cursor:pointer}
+.bad-go:disabled{opacity:.6;cursor:default}
+.bad-note{margin:var(--sp-3) var(--sp-1) 0;font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-text-2)}
+.bad-terms{color:var(--ds-text)}
+.bad-x:focus-visible,.bad-x2:focus-visible,.bad-chip:focus-visible,.bad-go:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+/* flags: 24 x 16, a thin edge so white parts show on the dark chip */
+.bad-fl{flex:0 0 24px;width:24px;height:16px;border-radius:var(--r-xs);box-shadow:0 0 0 1px var(--ds-border-2);background:var(--ds-border-2)}
+.bad-fl[data-c="SE"]{background:linear-gradient(to bottom,transparent 37.5%,var(--bad-fl-yel-se) 37.5% 62.5%,transparent 62.5%),linear-gradient(to right,var(--bad-fl-blue-se) 31.25%,var(--bad-fl-yel-se) 31.25% 43.75%,var(--bad-fl-blue-se) 43.75%)}
+.bad-fl[data-c="DK"]{background:linear-gradient(to bottom,transparent 42.9%,var(--bad-fl-wht) 42.9% 57.1%,transparent 57.1%),linear-gradient(to right,var(--bad-fl-red-dk) 32.4%,var(--bad-fl-wht) 32.4% 43.2%,var(--bad-fl-red-dk) 43.2%)}
+.bad-fl[data-c="NO"]{background:linear-gradient(to bottom,transparent 43.75%,var(--bad-fl-blue-no) 43.75% 56.25%,transparent 56.25%),
+  linear-gradient(to right,transparent 31.8%,var(--bad-fl-blue-no) 31.8% 40.9%,transparent 40.9%),
+  linear-gradient(to bottom,transparent 37.5%,var(--bad-fl-wht) 37.5% 62.5%,transparent 62.5%),linear-gradient(to right,var(--bad-fl-red-no) 27.3%,var(--bad-fl-wht) 27.3% 45.5%,var(--bad-fl-red-no) 45.5%)}
+.bad-fl[data-c="FI"]{background:linear-gradient(to bottom,transparent 36.4%,var(--bad-fl-blue-fi) 36.4% 63.6%,transparent 63.6%),linear-gradient(to right,var(--bad-fl-wht) 27.8%,var(--bad-fl-blue-fi) 27.8% 44.4%,var(--bad-fl-wht) 44.4%)}
+.bad-fl[data-c="IS"]{background:linear-gradient(to bottom,transparent 44.4%,var(--bad-fl-red-is) 44.4% 55.6%,transparent 55.6%),
+  linear-gradient(to right,transparent 32%,var(--bad-fl-red-is) 32% 40%,transparent 40%),
+  linear-gradient(to bottom,transparent 38.9%,var(--bad-fl-wht) 38.9% 61.1%,transparent 61.1%),linear-gradient(to right,var(--bad-fl-blue-is) 28%,var(--bad-fl-wht) 28% 44%,var(--bad-fl-blue-is) 44%)}
+.bad-fl[data-c="DE"]{background:linear-gradient(to bottom,var(--bad-fl-blk) 33.3%,var(--bad-fl-red-de) 33.3% 66.6%,var(--bad-fl-gold-de) 66.6%)}
+.bad-fl[data-c="CZ"]{position:relative;overflow:hidden;background:linear-gradient(to bottom,var(--bad-fl-wht) 50%,var(--bad-fl-red-cz) 50%)}
+.bad-fl[data-c="CZ"]::before{content:"";position:absolute;left:0;top:0;width:0;height:0;border-style:solid;border-width:8px 0 8px 12px;border-color:transparent transparent transparent var(--bad-fl-blue-cz)}
+.bad-fl[data-c="BE"]{background:linear-gradient(to right,var(--bad-fl-blk) 33.3%,var(--bad-fl-yel-be) 33.3% 66.6%,var(--bad-fl-red-be) 66.6%)}
+.bad-fl[data-c="NL"]{background:linear-gradient(to bottom,var(--bad-fl-red-nl) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-blue-nl) 66.6%)}
+.bad-fl[data-c="GB"]{background:linear-gradient(to bottom,transparent 40%,var(--bad-fl-red-gb) 40% 60%,transparent 60%),linear-gradient(to right,transparent 45%,var(--bad-fl-red-gb) 45% 55%,transparent 55%),
+  linear-gradient(to bottom,transparent 33%,var(--bad-fl-wht) 33% 67%,transparent 67%),linear-gradient(to right,transparent 40%,var(--bad-fl-wht) 40% 60%,transparent 60%),
+  linear-gradient(33.7deg,transparent 45%,var(--bad-fl-wht) 45% 55%,transparent 55%),linear-gradient(-33.7deg,var(--bad-fl-blue-gb) 45%,var(--bad-fl-wht) 45% 55%,var(--bad-fl-blue-gb) 55%)}
+.bad-fl[data-c="IE"]{background:linear-gradient(to right,var(--bad-fl-grn-ie) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-or-ie) 66.6%)}
+.bad-fl[data-c="FR"]{background:linear-gradient(to right,var(--bad-fl-blue-fr) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-red-fr) 66.6%)}
+.bad-fl[data-c="IT"]{background:linear-gradient(to right,var(--bad-fl-grn-it) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-red-it) 66.6%)}
+.bad-fl[data-c="ES"]{background:linear-gradient(to bottom,var(--bad-fl-red-es) 25%,var(--bad-fl-yel-es) 25% 75%,var(--bad-fl-red-es) 75%)}
+.bad-fl[data-c="PL"]{background:linear-gradient(to bottom,var(--bad-fl-wht) 50%,var(--bad-fl-red-pl) 50%)}
+.bad-fl[data-c="AT"]{background:linear-gradient(to bottom,var(--bad-fl-red-at) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-red-at) 66.6%)}
+.bad-fl[data-c="EE"]{background:linear-gradient(to bottom,var(--bad-fl-blue-ee) 33.3%,var(--bad-fl-blk) 33.3% 66.6%,var(--bad-fl-wht) 66.6%)}
+.bad-fl[data-c="US"]{background:linear-gradient(var(--bad-fl-blue-us),var(--bad-fl-blue-us)) 0 0/40% 53.8% no-repeat,
+  repeating-linear-gradient(to bottom,var(--bad-fl-red-us) 0 7.69%,var(--bad-fl-wht) 7.69% 15.38%)}
+.bad-fl[data-c="MX"]{background:radial-gradient(circle at 50% 50%,var(--bad-fl-grn-mx) 0 1.6px,transparent 1.8px),
+  linear-gradient(to right,var(--bad-fl-grn-mx) 33.3%,var(--bad-fl-wht) 33.3% 66.6%,var(--bad-fl-red-mx) 66.6%)}
+.bad-fl[data-c="JP"]{background:radial-gradient(circle at 50% 50%,var(--bad-fl-red-jp) 0 4.8px,var(--bad-fl-wht) 5.2px)}
+@media (prefers-reduced-motion:reduce){
+  .bad-dim,.bad-sheet{animation:none}
+  .bad-chip{transition:none}
+}
