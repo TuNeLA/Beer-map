@@ -175,6 +175,7 @@
     var t = $("sheet-title"), b = $("sheet-body"), np = W("NEARPLACES");
     if (!t || !b || !sheetOpen() || txt(t) !== I18N.L("Mer på kartan", "More on the map") || !np || typeof np.open !== "function") return;
     var list = b.querySelector(".pn-list"); if (!list || list.querySelector("[data-pn-near]")) return;
+    var gi = W("GAMEINVITE"), sr = gi && gi.mapRow ? gi.mapRow(h, ic) : null; if (sr) list.insertBefore(sr, list.firstChild);   // a2deliv T20-01: Spel from the map (first row)
     var r = h("button", { type: "button", class: "ds-row pn-row", "data-pn-near": "1" }, [h("span", { class: "ds-row-i", html: ic("food") }),
       h("span", { class: "ds-row-t" }, [h("span", { text: I18N.L("Ställen nära dig", "Places near you") }), h("small", { text: I18N.L("Krogar och restauranger runt dig", "Bars and restaurants around you") })]), h("span", { class: "ds-chev" })]);
     r.addEventListener("click", function () { try { np.open(); } catch (e) {} });

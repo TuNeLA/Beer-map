@@ -22,10 +22,10 @@ function pv(o = {}) {
   return Object.assign({ v: 1, now: new Date().toISOString(), id: RID, code: "WXYZ", game: "imposter", phase: "lobby", round: 0, step: 0, game_no: 1, opts: {},
     group_id: GID, closed: false, host_k: "a", host_name: "Anton", host_away: false, pub: {}, priv: {}, reqs: [], max: 16 }, o, { me, players });
 }
-const spy = () => { window.PN = window.PN || {}; window.__ann = [];
-  // the real gameinvite.js (merged 18 Dec) installs PN.gameinvite after this script: wrap whatever is installed, so the spy survives
-  let gi = null; const wrap = (o) => { gi = o || {}; gi.announce = function (x) { window.__ann.push(x); }; };
-  wrap({}); Object.defineProperty(window.PN, "gameinvite", { configurable: true, get: () => gi, set: wrap });
+// a2deliv: gameinvite.js (merged after this test was written) set PN.gameinvite on load and replaced the spy, so the 2 contract
+// checks were red on big-update eef559d2 too. Keep the spy's announce; take every other function of the real module.
+const spy = () => { window.PN = window.PN || {}; window.__ann = []; const fake = { announce: function (x) { window.__ann.push(x); } };
+  Object.defineProperty(window.PN, "gameinvite", { configurable: true, get() { return fake; }, set(v) { Object.keys(v || {}).forEach((k) => { if (k !== "announce") fake[k] = v[k]; }); } });
   window.__toasts = []; const go = () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("toast")) window.__toasts.push(n.textContent); }))).observe(document.getElementById("toasts"), { childList: true });
   if (document.getElementById("toasts")) go(); else document.addEventListener("DOMContentLoaded", go); };
 
@@ -170,7 +170,8 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       await until(o2.page, () => !!document.querySelector("#pt .pt-top"));
       S2.view = pv({ v: 5, phase: "clue", host_k: "l", host_name: "Lisa", me: { is_host: false, can_host: false }, pub: { rk: null, turn_k: "o", turn_name: "Oskar", order: [] },
         players: [PP("a", "Anton"), PP("l", "Lisa", { is_host: true }), PP("o", "Oskar")] });
-      ok("GR-07 the old host is told: 'Du var borta en stund. Lisa är värd nu.'", await until(o2.page, () => (window.__toasts || []).some((t) => /borta en stund\. Lisa/.test(t)), null, 9000), await o2.page.evaluate(() => window.__toasts));
+      // a2deliv (T18-02, brief I-164 wave A): the text is now "Du är inte värd längre. Lisa tog över." (also after a reload)
+      ok("GR-07 the old host is told: 'Du är inte värd längre. Lisa tog över.'", await until(o2.page, () => (window.__toasts || []).some((t) => /inte värd längre\. Lisa tog över/.test(t)), null, 9000), await o2.page.evaluate(() => window.__toasts));
       await o2.ctx.close();
     }
     /* 8. GR-19: max players per game (Radarn 12) */

@@ -26,13 +26,13 @@ map-lane   ^(map|map-b)$
 # --- UI (mocked Supabase), packed by measured time: 2 tests at once, about 7 minutes each (plan.mjs --times) ---
 # moments, popfix and fixmo are alone: each takes 8-10 minutes by itself (see ci1-DONE.md: the next thing to make faster).
 ui-01      ^(moments|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH)$
-ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite)$
+ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite|a2deliv)$
 ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd)$
 ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
 ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
-ui-08      ^(maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepI-wk|gminvite-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
+ui-08      ^(maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepI-wk|gminvite-wk|a2deliv-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
 # ciwork3 (G26, 15 Dec): ui-08 held 26 suites (13.2 min with setup in plan.mjs --times); its WebKit runs without a time are split:
 #   9 -wk suites moved to ui-14 (same browsers). Measure both from the next full run's job times.
 ui-14      ^(ds-motion-wk|ds-layout-wk|avwiz-ios-wk|sweepd-wk|nights2-wk|sweepf-wk|sweep13c-wk|sweepb-wk|sweepB2-wk|sweepH-wk|sweepG-wk|sweepE-wk|growth1-wk|fixj2-wk|fixk-wk|gmparty-wk|gmspel-wk)$   chromium webkit
