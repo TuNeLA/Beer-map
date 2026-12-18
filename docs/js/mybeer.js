@@ -15,7 +15,8 @@
    An old server (PGRST202): my own beer still shows on my button and my pin; no friend beers; no errors, no retries.
    Data on this phone: localStorage olnu.beer.now = { id, n, t, at, sn, pk, c1, c2, liq, sv } (lane beerux started it with
    { id, n, t, at }; an old copy gets its look here). olnu.beer.looks = the looks of friends' beers (max 40), so a friend pin
-   does not load the beer library every time. Styles: docs/mybeer.css. Tests: tests/e2e/mybeer-pw.js, tests/unit/mybeer.test.mjs. */
+   does not load the beer library every time. olnu.beer.recent = my last 8 different picks (lane bmui, BM-06).
+   Styles: docs/mybeer.css. Tests: tests/e2e/mybeer-pw.js, tests/unit/mybeer.test.mjs. */
 (function () {
   "use strict";
   var W = window, D = document;
@@ -55,9 +56,23 @@
     var look = lk.clean(x.look) || lk.look({ name: x.n, brewery: x.br, style: x.st }, x.liq, x.t);
     var o = { id: x.id, n: String(x.n || "").slice(0, 60), t: x.t || "", at: Date.now(), sn: look.sn, pk: look.pk, c1: look.c1, c2: look.c2, liq: look.liq };
     lsSet(KEY, o);
+    remember(o, x.p);
     sync(); redraw(0);
     push(x.id);
     return current();
+  }
+  /* lane bmui (I-160 BM-06): "Senast du valde" = my last 8 DIFFERENT beers on this phone, newest first. Private (only on this
+     phone), no count, no score: a beer picked again moves to the front. p = 1 when the beer has a local photo. */
+  var RECENT = "olnu.beer.recent", RECENT_N = 8;
+  function recent() {
+    var l = lsGet(RECENT), lk = L();
+    return (Array.isArray(l) ? l : []).filter(function (x) { return x && typeof x.id === "string" && ID.test(x.id) && x.n; }).slice(0, RECENT_N)
+      .map(function (x) { return { id: x.id, n: String(x.n).slice(0, 60), t: typeof x.t === "string" ? x.t : "", at: +x.at || 0, p: x.p ? 1 : 0, look: lk ? lk.clean(x.lk) : null }; });
+  }
+  function remember(o, p) {
+    var l = recent().filter(function (x) { return x.id !== o.id; });
+    l.unshift({ id: o.id, n: o.n, t: o.t, at: o.at, p: p ? 1 : 0, look: { sn: o.sn, pk: o.pk, c1: o.c1, c2: o.c2, liq: o.liq } });
+    lsSet(RECENT, l.slice(0, RECENT_N).map(function (x) { return { id: x.id, n: x.n, t: x.t, at: x.at, p: x.p, lk: x.look }; }));
   }
   function clear() {
     var had = !!lsGet(KEY);
@@ -184,6 +199,28 @@
     }, function () { pinBusy = false; });
   }
 
+  /* lane bmui (I-160 BM-08) "Valt här ikväll": the library beers that 3 or more people at MY bar picked tonight. Only pins the
+     map already shows by name with their beer (group mates under the beer privacy of beer_lib_pins) and my own beer: nothing
+     new is shown, only a summary. My pin must be exact (a rough fix is never "here": fastpos rule) and at a bar (BARS.assign).
+     Names only, A-Ö by the caller; no amounts (no-drinking-push rule). Returns { bar: {id, name}, ids: [...] } or null. */
+  var TONIGHT_K = 3;
+  function tonight() {
+    var a = api(), l = [], mine = null;
+    try { l = (a && a.beers && a.beers()) || []; } catch (e) {}
+    l.forEach(function (b) { if (b && b.is_mine) mine = b; });
+    if (!mine || !mine.precise || !W.BARS || !W.BARS.assign) return null;
+    var per = {}; try { per = W.BARS.assign(l).perBar || {}; } catch (e) { return null; }
+    var at = null;
+    Object.keys(per).forEach(function (k) { if (per[k].beers.indexOf(mine) >= 0) at = per[k]; });
+    if (!at || !at.bar) return null;
+    var n = {}, c = current();
+    at.beers.forEach(function (b) {
+      var id = b === mine ? (c ? c.id : null) : b.friend_name && PIN.test(String(b.id)) ? pins[String(b.id)] : null;
+      if (id) n[id] = (n[id] || 0) + 1;
+    });
+    return { bar: { id: at.bar.id, name: String(at.bar.name || "") }, ids: Object.keys(n).filter(function (id) { return n[id] >= TONIGHT_K; }) };
+  }
+
   // ---------- start ----------
   function start() {
     var l = $("beer-label"), b = $("btn-beer");
@@ -205,7 +242,9 @@
     onPoll: function () { sync(); pollPins(); },
     // an accepted ÖL!: the server copy of my beer goes to tonight's pin row once (a beer picked before the first ÖL!)
     onBeerAccepted: function () { var c = current(); if (c && c.sv !== (nightKey() || "1")) setTimeout(function () { push(c.id); }, 1500); },
-    current: current, pick: pick, clear: clear, forPin: forPin, sync: sync,
+    current: current, pick: pick, clear: clear, forPin: forPin, sync: sync, recent: recent,
+    // lane bmui: the library beer of a group mate's pin (the server answer of beer_lib_pins; only pins I may see by name)
+    pinBeer: function (id) { return pins[String(id)] || null; }, tonight: tonight,
     label: function () { var c = current(); return c && c.look.sn ? c.look.sn : ""; },
     _state: function () { return { pins: pins, srv: srv, wrote: wrote, fitKey: fitKey }; }   // tests
   };

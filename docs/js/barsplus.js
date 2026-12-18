@@ -369,8 +369,8 @@
     });
   }
 
-  /* ---------- 3. Ölsorter: chips after ÖL! ---------- */
-  var strip = null, stripTimer = null, stripLeft = 0, stripLast = 0;
+  /* ---------- 3. Ölsorter: the "Vilken öl?" panel after ÖL! (lane bmui, I-160: js/beerlib-pick.js paints it; no timer, BM-10) ---------- */
+  var strip = null;
   /* Strip gate (owner: "kan inte välja ölsort"): while the strip is up (or about to show after ÖL!), no
      takeover, level popup, sheet or map event may open on top of it. They wait in this queue and run
      one by one after the strip closes (chip picked, ✕ or timeout). window.OLNU_STRIP = { up, after }. */
@@ -410,8 +410,7 @@
   }
   function hideStrip() {
     if (stripHist) { stripHist = false; try { if (history.state && history.state.bpStrip) { stripOwnBack++; history.back(); } } catch (e) { stripOwnBack = 0; } }
-    if (stripTimer) { clearInterval(stripTimer); stripTimer = null; }
-    if (strip) { strip.hidden = true; strip.innerHTML = ""; }
+    if (strip) { strip.hidden = true; strip.innerHTML = ""; strip.style.transform = ""; }
     gateUntil = 0;
     if (gateTimer) clearTimeout(gateTimer);
     gateTimer = setTimeout(gateCheck, 0);
@@ -420,52 +419,33 @@
   function styleIcon(k, emo) {
     return window.PNI && window.PNI.kind ? window.PNI.kind(k, "bp-ti") : esc(emo[k] || "🍺");
   }
-  function showStrip(delay) {
+  // lane bmui: the panel file (x-lazy in index.html, precached by sw.js) + its CSS; the ÖL! tap loads no beer files
+  function pickMod() {
+    if (window.BEERPICK) return window.BEERPICK.css().then(function () { return window.BEERPICK; });
+    var ld = window.PN && window.PN.load, n = document.querySelector('script[type="text/x-lazy"][src*="js/beerlib-pick.js"]');
+    if (!ld) return Promise.reject(new Error("no loader"));
+    return ld(n ? n.getAttribute("src") : "./js/beerlib-pick.js", { test: function () { return !!window.BEERPICK; } }).then(function () { return window.BEERPICK.css(); }).then(function () { return window.BEERPICK; });
+  }
+  function showStrip(delay, q) {
     // Old server (0014 missing): bar_status is known missing by now -> no strip at all.
     if (off.set_beer_type || state === "missing" || !A || !A.authed()) return;
     var waitUntil = Date.now() + (delay || 0) + 15000, gen = stripGen;
-    gateUntil = Date.now() + (delay || 0) + 600;
+    gateUntil = Date.now() + (delay || 0) + 1500;
+    var modP = pickMod();
     setTimeout(function open() {
       if (gen !== stripGen) return;   // P-02: the beer was undone before the strip came
       // A HOT / MEDEVAC takeover from this same tap is on screen: show the strip after it (max ~15 s).
       if (document.querySelector(".takeover") && Date.now() < waitUntil) { gateUntil = Date.now() + 900; setTimeout(open, 300); return; }
-      if (!strip) { strip = document.createElement("div"); strip.className = "bp-strip hud-panel"; strip.setAttribute("role", "group"); document.body.appendChild(strip); }
-      var names = t("bpTypes") || {}, emo = t("bpTypeEmoji") || {}, last = U.ls.get(TYPE_KEY, "");
-      if (TYPES.indexOf(last) < 0) last = "";
-      var order = last ? [last].concat(TYPES.filter(function (x) { return x !== last; })) : TYPES.slice();
-      strip.setAttribute("aria-label", t("bpTypeQ"));
-      strip.innerHTML = '<div class="bp-st-head"><span>' + esc(t("bpTypeQ")) + '</span><button type="button" class="bp-st-x" aria-label="' + esc(I.lang === "en" ? "Close" : "Stäng") + '">' + (window.PNI && window.PNI.has && window.PNI.has("x") ? window.PNI.svg("x", "bp-st-xi") : "✕") + '</button></div>' +
-        favRowHTML() + '<div class="bp-st-chips">' + order.map(function (k) {
-          var same = k === last;
-          return '<button type="button" class="bp-tc' + (same ? " same" : "") + '" data-bpt="' + k + '">' +
-            (same ? '<span class="bp-same">' + esc(t("bpSame")) + "</span>" : "") + styleIcon(k, emo) + '<span class="bp-tn">' + esc(names[k] || k) + "</span></button>";
-        }).join("") + '</div><div class="bp-st-bar"><span></span></div>';
-      [].forEach.call(strip.querySelectorAll(".bp-fph"), function (im) { im.addEventListener("error", function () { im.remove(); }); });
-      strip.hidden = false;
-      stripOpened();
-      try { document.documentElement.style.setProperty("--bp-strip-h", (strip.offsetHeight + 18) + "px"); } catch (e) {}
-      stripLeft = 12000; stripLast = Date.now();
-      var bar = strip.querySelector(".bp-st-bar span");
-      if (stripTimer) clearInterval(stripTimer);
-      var paused = false;
-      strip.onpointerdown = function () { paused = true; stripLeft = Math.max(stripLeft, 2500); };
-      strip.onpointerup = strip.onpointercancel = function () { paused = false; stripLast = Date.now(); };
-      stripTimer = setInterval(function () {
-        var now = Date.now();
-        if (!paused) stripLeft -= now - stripLast;
-        stripLast = now;
-        if (bar) bar.style.width = Math.max(0, stripLeft / 40) + "%";
-        if (stripLeft <= 0) hideStrip();
-      }, 100);
-      strip.onclick = function (e) {
-        var x = e.target.closest && e.target.closest(".bp-st-x");
-        if (x) { hideStrip(); return; }
-        var f = e.target.closest && e.target.closest("[data-bpf]");
-        if (f) { setFav(f.getAttribute("data-bpf")); return; }
-        if (e.target.closest && e.target.closest("[data-bpplain]")) { setPlain(); return; }
-        var b = e.target.closest && e.target.closest("[data-bpt]");
-        if (b) setType(b.getAttribute("data-bpt"));
-      };
+      modP.then(function (P) {
+        if (gen !== stripGen) return;
+        if (!strip) { strip = document.createElement("div"); strip.className = "bp-strip bmp"; document.body.appendChild(strip); }
+        var last = U.ls.get(TYPE_KEY, "");
+        P.open({ el: strip, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
+          names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2); } }, q || "");
+        strip.hidden = false;
+        stripOpened();
+        try { document.documentElement.style.setProperty("--bp-strip-h", (strip.offsetHeight + 18) + "px"); } catch (e) {}
+      }, function () { gateUntil = 0; });
     }, delay || 0);
   }
   /* I-143 (owner 21 Nov: "can i choose to be drinking a kind of beer when i press the öl button maybe your top 3 favorites show
@@ -475,32 +455,14 @@
      phone (olnu.beer.now; the server has no field for one beer yet: lane beerux DONE "Needs coordinator: SQL").
      The names come from a small copy that js/beerlib.js keeps (olnu.beer.favMini): the tap loads no library files. Once a day,
      after an accepted beer, the library refreshes that copy in the background (another phone may have changed the favourites). */
-  var FAV_MINI = "olnu.beer.favMini", FAV_NOW = "olnu.beer.now", FAV_CHK = "olnu.beer.favChk";
+  var FAV_MINI = "olnu.beer.favMini", FAV_CHK = "olnu.beer.favChk";
   function favList() {
     var m = U.ls.getJSON(FAV_MINI, null), l = m && Array.isArray(m.l) ? m.l : [];
-    return l.filter(function (x) { return x && typeof x.id === "string" && /^[0-9A-Za-z_-]{1,40}$/.test(x.id) && x.n && TYPES.indexOf(x.t) >= 0; }).slice(0, 3);
+    return l.filter(function (x) { return x && typeof x.id === "string" && /^[0-9A-Za-z_-]{1,40}$/.test(x.id) && x.n && TYPES.indexOf(x.t) >= 0; }).slice(0, 3);   // shown by js/beerlib-pick.js
   }
   // lane mybeer (I-147): the beer I picked is "my beer now" (js/mybeer.js: the ÖL! button and my pin show it until 06:00).
   // While one is set, the row starts with "Vanlig ÖL!" (= back to the plain button) and my beer's chip is marked.
   function myNow() { try { return window.MYBEER ? window.MYBEER.current() : null; } catch (e) { return null; } }
-  function favRowHTML() {
-    var l = favList(), cur = myNow();
-    if (!l.length && !cur) return "";
-    var sv = !I || I.lang !== "en", lbl = sv ? "Dina favoriter" : "Your favourites";
-    var plain = cur ? '<button type="button" class="bp-tc bp-plain" data-bpplain="1">' + '<span class="bp-tn">' + esc((sv ? "Vanlig " : "Plain ") + t("beer")) + "</span></button>" : "";
-    return '<div class="bp-st-fav" role="group" aria-label="' + esc(lbl) + '" style="--bp-fav-n:' + (l.length + (cur ? 1 : 0)) + '"><span class="bp-st-lbl">' + esc(lbl) + '</span><div class="bp-st-chips">' + plain + l.map(function (b) {
-      var ph = b.p ? '<img class="bp-fph" src="./data/beer/img/' + encodeURIComponent(b.id) + '.jpg" alt="" decoding="async">' : "";
-      var on = cur && cur.id === b.id;
-      return '<button type="button" class="bp-tc bp-fav' + (on ? " same" : "") + '" data-bpf="' + esc(b.id) + '" aria-pressed="' + !!on + '">' + ph + '<span class="bp-tn">' + esc(b.n) + "</span></button>";
-    }).join("") + "</div></div>";
-  }
-  function setFav(id) {
-    var b = favList().filter(function (x) { return x.id === id; })[0];
-    if (!b) return;
-    if (window.MYBEER) window.MYBEER.pick({ id: b.id, n: b.n, t: b.t, look: b.lk || null });
-    else U.ls.setJSON(FAV_NOW, { id: b.id, n: b.n, t: b.t, at: Date.now() });
-    setType(b.t, true);
-  }
   function setPlain() {
     hideStrip();
     try { if (window.MYBEER) window.MYBEER.clear(); } catch (e) {}
@@ -511,6 +473,8 @@
     var go = function () { try { if (window.PN && PN.beerlib) PN.beerlib().then(function (B) { return B.favs(true); }).catch(function () {}); } catch (e) {} };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 5000 }); else setTimeout(go, 3000);
   }
+  // fromFav = an exact beer (js/beerlib-pick.js): the ÖL! button shows it, so no toast. lane bmui BM-11: no medal call from a pick
+  // (it could be a 2nd pop-up of one tap); store builds get a plain line for a kind, never a cheer.
   function setType(k, fromFav) {
     hideStrip();
     // lane mybeer: a plain kind of ANOTHER sort = not my exact beer any more (the same sort keeps it: a Blanc is still a "vete")
@@ -518,10 +482,11 @@
     U.ls.set(TYPE_KEY, k);
     call("set_beer_type", { p_type: k }).then(function (r) {
       if (r.error) { if (!r.off && codeOf(r.error) !== "no_beer") A.toast(t("bpTypeFail"), { err: true }); return; }
+      try { window.FX.vibrate(15); } catch (e) {}
+      if (fromFav) return;
+      if (window.OLNU_STORE) { A.toast((I.lang === "en" ? "Saved: " : "Sparat: ") + ((t("bpTypes") || {})[k] || k) + ".", { ms: 3000 }); return; }
       var lines = (t("bpTypeLines") || {})[k] || [];
       A.toast(pick("type" + k, lines), { cls: k === "alkfri" ? "water" : "skal", ms: 4500 });
-      try { window.FX.vibrate(15); } catch (e) {}
-      award();
     });
   }
 

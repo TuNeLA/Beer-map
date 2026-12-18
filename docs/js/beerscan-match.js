@@ -59,7 +59,11 @@
   function index(data) {
     if (data._bsIx) return data._bsIx;
     var df = {}, rows = [];
+    // lane bmui (I-160): the library is core.json now (5 100 beers, many world rows with near names: "Kronenberg 1664", a row
+    // named only "Kronenbourg"). The label text reads the 1 245 curated rows (groups se / nordic / sold in Sweden), as before;
+    // a world beer is found by its barcode (the id) or by "Skriv namnet" (the full ranked search, js/beerlib.js find()).
     (data.beers || []).forEach(function (b) {
+      if ((b.group | 0) >= 3) return;
       var ts = tokens((b.name || "") + " " + (b.brewery || ""));
       if (!ts.length) return;
       ts.forEach(function (t) { df[t] = (df[t] || 0) + 1; });
