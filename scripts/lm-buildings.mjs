@@ -18,7 +18,7 @@
 //   js/map3d.js draws both in one 3D layer, fed at run time. The files are never merged. A re-run is safe.
 //   (lm- files in the same folder: sw.js DATA_RE and stamp.mjs SKIP_DIR already cover docs/buildings3d/*.json.)
 // Usage:
-//   node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2084] [--out docs/buildings3d] [--min-m2 12] [--dry]
+//   node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 12] [--dry]
 // Needs Node 22.13+ (built-in node:sqlite). No npm packages, no GDAL.
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -27,7 +27,8 @@ import { area, centre, inside, simplify, r6, heightOf } from "./buildings-geo.mj
 
 const here = dirname(fileURLToPath(import.meta.url));
 const D = [0.02, 0.04];   // tile size (lat, lng), same as town-buildings.mjs
-const KOMMUN = { "2084": { name: "Ludvika", box: [59.8, 14.4, 60.5, 15.8] } };   // coarse sanity box (s, w, n, e)
+// Ludvika = kommun code 2085 (2084 is Avesta: the first version had the wrong code; found on the owner file byggnad_kn2085.gpkg, 18 Dec)
+const KOMMUN = { "2085": { name: "Ludvika", box: [59.8, 14.4, 60.5, 15.8] } };   // coarse sanity box (s, w, n, e)
 
 /* ---------- SWEREF 99 TM (EPSG:3006) -> WGS84 ----------
    Lantmäteriet "Gauss Konforma projektion" (Krüger series, mm accuracy). GRS80; SWEREF 99 = ETRS89 ~ WGS84 (< 1 m).
@@ -247,7 +248,7 @@ function checkKommun(lm, code) {
 async function main(argv) {
   const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? (argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : true) : null; };
   const file = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && /^--(kommun|out|min-m2)$/.test(argv[i - 1])));
-  if (!file) { console.error("usage: node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2084] [--out docs/buildings3d] [--min-m2 12] [--dry]"); return 1; }
+  if (!file) { console.error("usage: node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 12] [--dry]"); return 1; }
   const out = resolve(String(opt("--out") || resolve(here, "../docs/buildings3d"))), kommun = String(opt("--kommun") || ""), minM2 = +(opt("--min-m2") || 12);
   const raw = await readLm(file);
   const lm = lmHouses(raw, minM2);

@@ -40,7 +40,7 @@ test("lm-buildings: a bad GeoPackage blob is skipped (null), not a crash", () =>
 });
 
 test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two separate sets, LM wins, only allowed attributes)", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lmb-")), gpkg = path.join(dir, "byggnad_2084.gpkg"), out = path.join(dir, "b3d");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lmb-")), gpkg = path.join(dir, "byggnad_2085.gpkg"), out = path.join(dir, "b3d");
   await makeGpkg(gpkg);
   fs.mkdirSync(out);
   // old sets: OSM house A on top of LM house p1 (1 m off), OSM house B 1 km away; an old LM run: one house in the box, one far away
@@ -55,7 +55,7 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   writeSet("", [[A, { h: 4 }], [B, { h: 5 }]], { towns: { ludvika: [60.118, 15.115, 60.182, 15.262] } });
   writeSet("lm-", [[oldLmIn, { h: 6, c: "b" }], [oldLmFar, { h: 7, c: "b" }]], { towns: {}, lm: { at: "2026-01-01" } });
 
-  const run = spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2084", "--out", out], { encoding: "utf8" });
+  const run = spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2085", "--out", out], { encoding: "utf8" });
   console.log(run.stdout.trim());
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /5 polygons .* 4 kept .* 1 houses got a hojd height/);
@@ -79,8 +79,8 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   assert.equal(base.ix.lm, undefined, "no LM flag in the OSM set");
   assert.ok(base.feats.every((f) => f.properties.c === undefined && Object.keys(f.properties).join() === "h"), "OSM set holds no LM house");
   assert.ok(lm.every((f) => typeof f.properties.c === "string"), "LM set holds only LM houses");
-  assert.equal(L.ix.lm.kommun, "2084"); assert.equal(L.ix.lm.n, 4);
-  assert.ok(base.ix.towns.ludvika && L.ix.towns["kommun-2084"], "old town kept, kommun box in the LM index");
+  assert.equal(L.ix.lm.kommun, "2085"); assert.equal(L.ix.lm.n, 4);
+  assert.ok(base.ix.towns.ludvika && L.ix.towns["kommun-2085"], "old town kept, kommun box in the LM index");
 
   // only h (+ c for LM) is written; no UUID, name, house number or flag anywhere in the output
   for (const f of base.feats.concat(lm)) assert.ok(Object.keys(f.properties).every((p) => p === "h" || p === "c"), JSON.stringify(f.properties));
@@ -106,18 +106,18 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
 
   // a second run with the same file gives the same tiles (safe re-run)
   const before = all;
-  assert.equal(spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2084", "--out", out], { encoding: "utf8" }).status, 0);
+  assert.equal(spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2085", "--out", out], { encoding: "utf8" }).status, 0);
   const again = fs.readdirSync(out).map((f) => fs.readFileSync(path.join(out, f), "utf8")).join("\n");
   assert.equal(again.replace(/"at":"[^"]*"/g, ""), before.replace(/"at":"[^"]*"/g, ""));
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test("lm-buildings: refused input writes nothing: a missing file, a file of another kommun (Malmö) with --kommun 2084", async () => {
+test("lm-buildings: refused input writes nothing: a missing file, a file of another kommun (Malmö) with --kommun 2085", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lmb-")), gpkg = path.join(dir, "malmo.gpkg"), out = path.join(dir, "o");
   let r = spawnSync(process.execPath, [SCRIPT, path.join(dir, "missing.gpkg"), "--out", out], { encoding: "utf8" });
   assert.notEqual(r.status, 0);
   await makeGpkg(gpkg, [374000 - E0, 6164000 - N0]);   // SWEREF 99 TM of Malmö
-  r = spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2084", "--out", out], { encoding: "utf8" });
+  r = spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2085", "--out", out], { encoding: "utf8" });
   assert.notEqual(r.status, 0); assert.match(r.stderr, /outside Ludvika kommun/);
   assert.ok(!fs.existsSync(out), "nothing written on error");
   fs.rmSync(dir, { recursive: true, force: true });
