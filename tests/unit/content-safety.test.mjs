@@ -218,3 +218,33 @@ test("store builds (party): every party text about drinking is in PARTY_CONTENT.
   assert.deepEqual(miss, [], miss.join("\n"));
   for (const id of D.cats) assert.ok(PC.cats.some((c) => c.id === id), "bad drink cat " + id);
 });
+
+// ---------- bflock (19 Dec 2026, T09-07/T09-12, T08, T17 4.1): docs/js/party-flocken-q.js (Flocken questions) + docs/js/party-bluffen-q.js
+// (Bluffen true facts), new files: the same banned lists, every line about drinks has the tag "a" (store builds leave it out).
+const qsb = { window: {}, console }; qsb.window = qsb; vm.createContext(qsb);
+["party-flocken-q.js", "party-bluffen-q.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), qsb, { filename: f }));
+const FQ = qsb.PN.partyQ.flocken.q, BQ = qsb.PN.partyQ.bluffen.facts;
+const qtexts = [];
+FQ.forEach((q, i) => String(q[1]).split("|").forEach((t, j) => { if (!(j === 0 && t === "v")) qtexts.push(["flocken-q." + i, t]); }));
+BQ.forEach((f, i) => f.slice(0, 3).forEach((t) => String(t).split(";").forEach((x) => { if (x) qtexts.push(["bluffen-q." + i, x]); })));
+test("content safety (bflock): Flocken questions + Bluffen facts keep the banned lists", () => {
+  assert.ok(qtexts.length > 400, "read the new content (got " + qtexts.length + ")");
+  const bad = phits(qtexts);
+  assert.deepEqual(bad, [], bad.length + " banned lines:\n" + bad.join("\n"));
+});
+test("store builds (bflock): every Flocken question / Bluffen fact about drinks has the tag a", () => {
+  const miss = [];
+  FQ.forEach((q, i) => { if (isDrink(String(q[1]).replace(/^v\|/, "")) && q[2] !== "a") miss.push("flocken-q " + i + " " + q[1]); });
+  BQ.forEach((f, i) => { if (isDrink(f.slice(0, 3).join(" ")) && f[3] !== "a") miss.push("bluffen-q " + i + " " + f[0]); });
+  assert.deepEqual(miss, [], miss.join("\n"));
+});
+test("content shape (bflock): tiers 1-3, Välj ett = 4 choices, a fact has a blank and a truth, sizes never shrink", () => {
+  assert.ok(FQ.length >= 175, "flocken-q " + FQ.length);
+  assert.ok(BQ.length >= 105, "bluffen-q " + BQ.length);
+  FQ.forEach((q, i) => {
+    assert.ok([1, 2, 3].includes(q[0]), "tier " + i);
+    if (/^v\|/.test(q[1])) assert.equal(q[1].split("|").length, 6, "4 choices " + i);
+    assert.ok(q[1].length <= 150, "length " + i);
+  });
+  BQ.forEach((f, i) => { assert.ok(/___/.test(f[0]) && f[1] && !/\|/.test(f.join("")), "fact " + i); assert.ok(("b|" + f.slice(0, 3).join("|")).length <= 160, "len " + i); });
+});
