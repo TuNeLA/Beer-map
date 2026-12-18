@@ -98,8 +98,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       ok(`[${w}] GM5 Spel list: no ⚔️ Gängkamp (moved to the group page)`, ids.length > 5 && ids.indexOf("duel") < 0, ids);
       const lek = await page.evaluate(() => (document.querySelector('.sp-card[data-g="lek"] .sp-card-s') || {}).textContent || "");
       ok(`[${w}] GM6 Kvällens lekar text: no hemlig agent / oraklet`, !!lek && !/agent|orakel/i.test(lek), lek);
-      const sv = await page.evaluate(() => (document.querySelector('.sp-card[data-g="survivor"] .sp-card-s') || {}).textContent || "");
-      ok(`[${w}] GM5 Östra lägret: short text in the list (≤ 45 chars)`, !!sv && sv.length <= 45, sv);
+      // b0shell (SYNTHESIS §1, owner default 18 Dec): Östra lägret is parked = hidden in the Spel list (the game code stays)
+      ok(`[${w}] Östra lägret parked: not in the Spel list`, ids.length > 5 && ids.indexOf("survivor") < 0, ids);
       const hat = await page.evaluate(() => (document.querySelector('.sp-card[data-g="hatten"] .sp-card-s') || {}).textContent || "");
       ok(`[${w}] GM5 Namn i hatten: written answers in the list text`, /påhitta|skriver/i.test(hat), hat);
       await shot(page, "hub-" + w);
@@ -160,8 +160,10 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
     {
       const S = St({ liveRoom: { id: R1, game: "kort", phase: "lobby", round: 0, n: 2, names: ["Lisa", "Oskar"], is_in: true } });
       const { ctx, page } = await open(browser, 390, S);
-      await spelOpen(page); await page.waitForSelector('.sp-card[data-g="vem"]', { timeout: 20000 }).catch(() => {}); await wait(page, 1500);
-      await page.evaluate(() => { const b = document.querySelector('.sp-card[data-g="vem"]'); if (b) b.click(); }); await wait(page, 1500);
+      // b0shell: Vem i gänget? is a mode of the Gissa gänget card (SYNTHESIS §1): card → mode pick → vem
+      await spelOpen(page); await page.waitForSelector('.sp-card[data-g="gissa"]', { timeout: 20000 }).catch(() => {}); await wait(page, 1500);
+      await page.evaluate(() => { const b = document.querySelector('.sp-card[data-g="gissa"]'); if (b) b.click(); }); await wait(page, 400);
+      await page.evaluate(() => { const b = document.querySelector('.sp-modebox .sp-card[data-g="vem"]'); if (b) b.click(); }); await wait(page, 1500);
       const sw = S.calls.filter((c) => c[0] === "spel_open" && c[1].p_game === "vem");
       ok("GM2 hub: tapping another game does not switch the live room (no spel_open p_game)", sw.length === 0, sw);
       const ask = await page.evaluate(() => { const a = document.querySelector(".sp-ask"); return a ? { t: a.textContent, b: [...a.querySelectorAll("button")].map((x) => x.textContent) } : null; });
@@ -207,7 +209,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await wait(page, 3500);
       const ts = await toasts(page);
       ok(`[${w}] GM1 toast '👑 Du ä värd nu'`, ts.some((t) => /Du (ä|är) värd nu/.test(t)), ts);
-      ok(`[${w}] GM1 I get the host lobby (▶ STARTA)`, (await texts(page, ".sp-foot button")).some((t) => /STARTA/.test(t)));
+      ok(`[${w}] GM1 I get the host lobby (Starta; b0shell T19-14: sentence case)`, (await texts(page, ".sp-foot button")).some((t) => /STARTA|Starta/.test(t)));
       await shot(page, "spel-host-toast-" + w);
       await ctx.close();
     }
@@ -278,7 +280,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       const one = await page.evaluate(() => (document.querySelector(".pt-one") || {}).textContent || "");
       ok("GM5 hatten lobby: the rule says written answers", /påhitta/i.test(one), one);
       await shot(page, "hatten-lobby-390");
-      await tapText(page, ".pt-foot button", "STARTA"); await wait(page, 1200);
+      await tapText(page, ".pt-foot button", "STARTA|Starta"); await wait(page, 1200);   // b0shell T19-14: sentence case
       const st = S.calls.filter((c) => c[0] === "party_act" && c[1].p_act === "start")[0];
       const list = st && st[1].p_data && st[1].p_data.list || [];
       ok("GM5 hatten start: every question is a written one (t|)", list.length >= 3 && list.every((x) => /^t\|/.test(x)), list.slice(0, 6));

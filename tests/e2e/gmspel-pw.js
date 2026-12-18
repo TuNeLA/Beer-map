@@ -142,8 +142,9 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
       S.spel_state = () => sview({ v: 3, phase: "result", round: 1, host_k: "l", creator_k: "l", host_away: true, pub: { win: { k: "o", name: "Oskar", cards: [1], score: 1 }, black: 3, board: [] } });
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await wait(page, 3500);
       ok("host away 45 s: a seated player may go on (NÄSTA + note)", (await vis(page, ".sp-foot .sp-main")) && /Värden är borta/.test(await txt(page, ".sp-foot")), await txt(page, ".sp-foot"));
-      await tap(page, ".sp-x"); await wait(page, 400); await tap(page, ".sp-leave-go"); await wait(page, 900);   // ✕ (and yes to a box, if any)
-      ok("GR-08 ✕ from the room: no 'leave' and no box (the seat is kept)", acts(S, "leave").length === 0, acts(S).map((c) => c[1].p_act));
+      // b0shell (T20-04): a game has ONE exit (‹), the ✕ is gone; ‹ leaves the room screen and keeps the seat
+      await tap(page, ".sp-back"); await wait(page, 400); await tap(page, ".sp-leave-go"); await wait(page, 900);   // ‹ (and yes to a box, if any)
+      ok("GR-08 ‹ from the room: no 'leave' and no box (the seat is kept)", acts(S, "leave").length === 0, acts(S).map((c) => c[1].p_act));
       await roomIn(page); await page.waitForSelector(".sp-leavebtn", { timeout: 15000 }).catch(() => {});
       await tap(page, ".sp-leavebtn"); await wait(page, 300);
       await tap(page, ".sp-leave-go"); await wait(page, 700);

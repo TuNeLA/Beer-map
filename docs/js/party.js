@@ -62,14 +62,19 @@
     var src = lazySrc(re, 'script[type="text/x-lazy"]', "src") || def;
     return PN.load(src, { test: test });   // A20
   }
+  // b0shell: the game modules party-ui.js needs (js/party-<game>.js registers PN.partyGames[<game>]; js/gameshell.js = PN.gameshell)
+  var MODS = ["party-imposter.js", "party-survivor.js", "party-hatten.js", "party-flocken.js", "party-vagen.js", "gameshell.js"];
+  function modOk(m) { var id = m.replace(/^party-|\.js$/g, ""); return id === "gameshell" ? !!PN.gameshell : !!(PN.partyGames && PN.partyGames[id]); }
   function ensure() {
     ensureCss();
-    if (window.PARTY_UI && window.PARTY_CONTENT) return Promise.resolve();
+    if (window.PARTY_UI && window.PARTY_CONTENT && MODS.every(modOk)) return Promise.resolve();
     if (loading) return loading;
     loading = Promise.all([
       loadScript(/party-content\.js/, "./js/party-content.js", function () { return !!window.PARTY_CONTENT; }),
       loadScript(/party-ui\.js/, "./js/party-ui.js", function () { return !!window.PARTY_UI; })
-    ]).then(function () { loading = null; }, function (e) { loading = null; throw e; });
+    ].concat(MODS.map(function (m) {
+      return loadScript(new RegExp(m.replace(/[.-]/g, "\\$&")), "./js/" + m, function () { return modOk(m); });
+    }))).then(function () { loading = null; }, function (e) { loading = null; throw e; });
     return loading;
   }
 

@@ -198,6 +198,8 @@ run gmparty    $B gmparty-pw.js    # gmparty (I-161/I-162): party rooms standard
 run gmparty-wk $B gmparty-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run gmspel     $B gmspel-pw.js     # lane gmspel (I-161/I-162): Spel rooms standard flow: request/host pop-up/watcher, host-only steps, seat kept on back, early end, quiz first drink, PN.spel.openRoom
 run gmspel-wk  $B gmspel-pw.js webkit   # the same UI parts in WebKit (iPhone UA)
+run b0shell    $B b0shell-pw.js    # lane b0shell (games Wave B step 0): the shared game shell (top bar, rail, seats, timer, staged reveal, results, sound) + one file per game + the hub line-up
+run b0shell-wk $B b0shell-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run a1priv     $B a1priv-pw.js     # lane a1priv (I-164 Wave A): quiz from quiz_facts (no blocked / Spöke / drink-count facts), dealt deck without drink / hot cards, Passa, no "mest skyldiga", no store confetti, Kungaleken seed
 run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 px
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
