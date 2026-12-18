@@ -41,7 +41,7 @@
   };
   // ds59: writes that the read-like name rule (…_group) would miss: they always make the cache dirty
   var WRITES = { join_group: 1, create_group: 1, leave_group: 1, rename_group: 1, kick_member: 1, set_display_name: 1, friend_remove: 1, friend_answer: 1, dm_open: 1 };
-  var READLIKE = /^(my_|live_|heat|ghost|poll|events_|guess_|golden|bars?_)|(_poll|_state|_status|_near\d*|_get|_preview|_list|_for|_mine|_checks|_etas|_group|_places|_passport|_kind|_in|_feed|_top|_league|_stats)$/;
+  var READLIKE = /^(my_|live_|heat|ghost|poll|events_|guess_|golden|bars?_)|(_poll|_state|_status|_near\d*|_get|_preview|_list|_for|_for_me|_mine|_checks|_etas|_group|_places|_passport|_kind|_in|_feed|_top|_league|_stats)$/;
   var lastGesture = 0;
   ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.isTrusted) lastGesture = now(); }, { capture: true, passive: true }); });
   var FRESH_MS = 15000, OLD_MS = 120000, MAX_MS = 20 * 60e3, WIN_MS = 700, IDLE_REFRESH_MS = 300000, SIB_MS = 60000;

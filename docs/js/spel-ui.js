@@ -193,10 +193,12 @@
   // gmspel GR-07: keep the screen on while a room is open (like party-ui.js); the seat is kept 90 s anyway
   var wl = null;
   function lockOn() {
-    if (wl || !st || st.view !== "room" || document.visibilityState !== "visible") return;
+    if (!st || st.view !== "room") return;
+    if (window.PN && PN.wakelock) { PN.wakelock.on("spel", { note: true }); return; }   // a2deliv helper: one lock + the iPhone note
+    if (wl || document.visibilityState !== "visible") return;
     try { if (navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request("screen").then(function (l) { if (!st || st.view !== "room") { try { l.release(); } catch (e) {} return; } wl = l; l.addEventListener("release", function () { if (wl === l) wl = null; }); }).catch(function () {}); } catch (e) {}
   }
-  function lockOff() { var l = wl; wl = null; if (l) { try { l.release(); } catch (e) {} } }
+  function lockOff() { if (window.PN && PN.wakelock) PN.wakelock.off("spel"); var l = wl; wl = null; if (l) { try { l.release(); } catch (e) {} } }
 
   function open(api, g, what, opts) {
     A = api;

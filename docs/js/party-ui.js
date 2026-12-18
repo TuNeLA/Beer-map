@@ -33,7 +33,7 @@
     too_few: "För få spelare. Minst 3 (5 för två impostrar).", slow_down: "Lugn i stormen! Vänta lite.",
     not_host: "Bara värden kan göra det.", room_full: "Rummet ä fullt (16).", room_closed: "Rummet ä stängt.",
     own_answer: "Du kan inte rösta på ditt eget svar!", invalid_vote: "Den rösten går inte.", invalid_answer: "Skriv ett svar först.",
-    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", invalid_content: "Innehållet kunde int' laddas.",
+    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde int' laddas.",
     not_your_turn: "Inte din tur än.", busy: "Prova igen.",
     room_exists: "Gänget har redan ett rum igång. Hoppa in med koden i stället.",
     too_many: L("För många spelare för det här spelet. Ta bort någon eller välj ett annat spel.", "Too many players for this game. Remove someone or pick another game."),
