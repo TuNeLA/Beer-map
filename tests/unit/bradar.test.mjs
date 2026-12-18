@@ -107,3 +107,10 @@ test("English: the scale shows in English through the pair file (the server keep
 test("T10-11: no 'Vågen' in the Radarn files", () => {
   for (const f of ["docs/js/party-vagen.js", "docs/js/party-vagen-pairs.js", "supabase/migrations/0563_radarn_team.sql"]) assert.doesNotMatch(rd(f), /Vågen/i, f);
 });
+
+test("0563 runs in the release rehearsal and its SQL test runs in CI", () => {
+  assert.match(rd("supabase/release/order.txt"), /release 0563 [\s\S]*release 0436\s*$/);
+  assert.match(rd(".github/workflows/tests.yml"), /"0563_radarn_team radarn-0563"/);
+  assert.match(rd("tests/e2e/shards.txt"), /\|bradar\|/);
+  assert.match(rd("tests/e2e/shards.txt"), /\|bradar-wk\)/);
+});
