@@ -91,7 +91,9 @@
     var first = g != null && gissaOn(d) && A && A.rpc ? A.rpc("gissa_guess", { p_room: d.id, p_val: String(g) }).then(function (r) {
       if (r && r.error) { if (missing(r.error) && K.st) K.st.noGissa = true; o.g = null; o.gs = 0; save(o); }
     }, function () { o.g = null; o.gs = 0; save(o); }) : Promise.resolve();
-    return first.then(function () { return act("vote", ans); });
+    o.sending = true; K.render();   // at once: "Ditt svar" + "Din gissning" (two short requests follow)
+    var done = function () { o.sending = false; };
+    return first.then(function () { return act("vote", ans); }).then(done, function () { done(); K.render(); });
   }
   // after a reload: ask the server for my guess once (gissa_guess with no value = read)
   function fetchGuess(d, o) {
@@ -144,7 +146,8 @@
   function voteView(body, foot, d) {
     var me = d.me || {}, mine = me.mine == null ? null : String(me.mine), o = loc(d), on = gissaOn(d);
     var waiting = (d.players || []).filter(function (p) { return p.on && !p.done; }).length;
-    if (mine != null && !o.edit) {
+    if (o.sending && o.ans != null) doneView(body, d, o.ans, o, on);
+    else if (mine != null && !o.edit) {
       if (o.ans == null) o.ans = mine;
       fetchGuess(d, o);
       doneView(body, d, mine, o, on);

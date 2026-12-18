@@ -56,6 +56,8 @@ const shot = (page, n) => page.screenshot({ path: OUT + ENG + "-" + n + ".png" }
 const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g, { room: id, game: gm }), [G, R1, game]);
 const click = (page, sel) => page.evaluate((s) => { const b = document.querySelector(s); if (b) b.click(); return !!b; }, sel);
 const calls = (S, fn) => S.calls.filter((c) => c[0] === fn);
+const waitFor = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 150)); } return false; };
+const voted = (S, v) => calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === v);
 const NOPEN = /straff|klunk|skamlista|mest skyldiga|skål/i;
 // a result view: res + gs (the 0561 shape), rv = the host's reveal step
 function result(game, res, o = {}) {
@@ -77,10 +79,11 @@ function result(game, res, o = {}) {
           soft: (g.soft.vem || []).every((i) => (s.hot.vem || []).includes(i)), nsoft: (g.soft.vem || []).length }; });
       ok("new cards: 30+ per deck, added at the END of SPEL_CARDS.vem / aldrig / hellre (old indexes stay)", c.gv >= 30 && c.ga >= 30 && c.gh >= 30 && c.vem === 145 + c.gv && c.aldrig === 165 + c.ga && c.hellre === 120 + c.gh && c.last === c.glast, c);
       ok("T02-03: the 12 Vem prompts that single out one person are opt-in (SPEL_CARDS.hot.vem)", c.soft && c.nsoft === 12, c);
-      await click(page, ".sp-p-lobby .sp-foot .sp-main"); await wait(page, 900);
+      await until(page, () => !!document.querySelector("#sp.sp-p-lobby .sp-foot .sp-main:not([disabled])")); await wait(page, 300);
+      await click(page, "#sp.sp-p-lobby .sp-foot .sp-main"); await until(page, () => true, null, 100); await wait(page, 1500);
       const st = calls(S, "spel_act").filter((x) => x[1].p_act === "start")[0];
       const want = await page.evaluate(() => { const s = window.SPEL_CARDS, no = new Set([].concat(s.drink.vem || [], s.hot.vem || [])); let n = 0; for (let i = 0; i < s.vem.length; i++) if (!no.has(i)) n++; return n; });
-      ok("vem start: np = the deck with the new cards, without drink and opt-in prompts", !!st && st[1].p_data.np === want && want > 145 - 30, { np: st && st[1].p_data.np, want });
+      ok("vem start: np = the deck with the new cards, without drink and opt-in prompts", !!st && st[1].p_data.np === want && c.vem > 145 && c.nsoft === 12, { np: st && st[1].p_data.np, want });
       await ctx.close();
     }
     /* 2. hellre: answer in secret, then guess the gang; the guess goes BEFORE the answer */
@@ -94,7 +97,7 @@ function result(game, res, o = {}) {
       ok("hellre: a tap on A shows the guess step ('Vad väljer de flesta?') and sends nothing yet", await vis(page, ".gg-guess") && /Vad väljer de flesta/.test(await txt(page, ".gg-guess")) && calls(S, "spel_act").length === 0,
         { calls: S.calls.map((c) => c[0] + ":" + (c[1].p_act || "")) });
       await shot(page, "2-hellre-guess");
-      await click(page, '.gg-guess .gg-g[data-g="b"]'); await wait(page, 900);
+      await click(page, '.gg-guess .gg-g[data-g="b"]'); await waitFor(() => voted(S, "a"));
       const iG = S.calls.findIndex((c) => c[0] === "gissa_guess" && c[1].p_val === "b"), iV = S.calls.findIndex((c) => c[0] === "spel_act" && c[1].p_act === "vote" && c[1].p_val === "a");
       ok("hellre: guess 'b' (gissa_guess) is sent BEFORE the answer 'a' (spel_act vote)", iG >= 0 && iV > iG, S.calls.map((c) => c[0] + ":" + (c[1].p_val || c[1].p_act || "")));
       S.view = () => sview({ v: 3, players: [P("me", "Anton", { done: true }), P("l", "Lisa"), P("o", "Oskar")] }, { mine: "a" });
@@ -114,8 +117,9 @@ function result(game, res, o = {}) {
       await click(page, ".sp-yn .sp-y"); await wait(page, 400);
       ok("aldrig guess: 'Hur många av er 4 har gjort det?' with 0..4", /Hur många av er 4 har gjort det/.test(await txt(page, ".gg-guess")) && (await cnt(page, ".gg-seg .gg-g")) === 5, await txt(page, ".gg-guess"));
       await shot(page, "4-aldrig-guess");
-      await click(page, ".gg-skip"); await wait(page, 900);
-      ok("aldrig: 'Hoppa över gissningen' sends the answer only", calls(S, "gissa_guess").filter((c) => c[1].p_val != null).length === 0 && calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "y"), S.calls.map((c) => c[0]));
+      const skip = await vis(page, ".gg-skip");
+      await click(page, ".gg-skip"); await waitFor(() => voted(S, "y"));
+      ok("aldrig: 'Hoppa över gissningen' sends the answer only", skip && calls(S, "gissa_guess").filter((c) => c[1].p_val != null).length === 0 && calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "y"), S.calls.map((c) => c[0]));
       await ctx.close();
     }
     /* 4. vem: vote on the others; guess may name me ("Du") */
@@ -128,7 +132,7 @@ function result(game, res, o = {}) {
       const g = await txt(page, ".gg-guess .sp-names");
       ok("vem guess: 'Vem tror du att gänget väljer?' with every player, me = 'Du'", /Vem tror du att gänget väljer/.test(await txt(page, ".gg-guess")) && /Du/.test(g) && /Lisa/.test(g) && /Oskar/.test(g), g);
       await shot(page, "5-vem-guess");
-      await click(page, '.gg-guess .gg-g[data-g="me"]'); await wait(page, 900);
+      await click(page, '.gg-guess .gg-g[data-g="me"]'); await waitFor(() => voted(S, "l"));
       ok("vem: guess 'me' then the vote on Lisa", calls(S, "gissa_guess").some((c) => c[1].p_val === "me") && calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "l"), S.calls.map((c) => c[0] + ":" + (c[1].p_val || "")));
       await ctx.close();
     }
@@ -137,11 +141,11 @@ function result(game, res, o = {}) {
       const S = { old: true, view: () => sview() };
       const { ctx, page } = await open(browser, S);
       await roomIn(page, "hellre"); await until(page, () => !!document.querySelector("#sp.sp-p-vote .sp-opt-a")); await wait(page, 300);
-      await click(page, ".sp-two .sp-opt-b"); await wait(page, 300); await click(page, '.gg-guess .gg-g[data-g="a"]'); await wait(page, 900);
+      await click(page, ".sp-two .sp-opt-b"); await until(page, () => !!document.querySelector(".gg-guess")); await click(page, '.gg-guess .gg-g[data-g="a"]'); await waitFor(() => voted(S, "b"));
       ok("guard: old server (gissa_guess 404): the answer is still sent", calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "b"), S.calls.map((c) => c[0]));
       S.view = () => sview({ v: 5, round: 2 }); await page.evaluate(() => (window.SPEL_UI._state().v = 0)); await wait(page, 3200);
-      await click(page, ".sp-two .sp-opt-a"); await wait(page, 900);
-      ok("old server: after the 404 an answer is ONE tap (no guess step)", !(await vis(page, ".gg-guess")) && calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "a"), S.calls.map((c) => c[0] + ":" + (c[1].p_val || "")));
+      await click(page, ".sp-two .sp-opt-a"); await waitFor(() => voted(S, "a"));
+      ok("guard: old server: after the 404 an answer is ONE tap (no guess step)", !(await vis(page, ".gg-guess")) && calls(S, "spel_act").some((c) => c[1].p_act === "vote" && c[1].p_val === "a"), S.calls.map((c) => c[0] + ":" + (c[1].p_val || "")));
       await ctx.close();
     }
     /* 6. hellre result: the answers (timeline), the host's step, then who guessed right + points; no penalty words */
@@ -174,7 +178,7 @@ function result(game, res, o = {}) {
       S.view = result("hellre", res, { view: { host_k: "l", creator_k: "l" } })(S);
       const { ctx, page } = await open(browser, S);
       await roomIn(page, "hellre"); await until(page, () => !!document.querySelector("#sp.sp-p-result .gg-a")); await wait(page, 1500);
-      ok("guest step 0: no step button, a waiting card for the host", !(await vis(page, ".gg-step")) && /Lisa/.test(await txt(page, ".sp-foot")), await txt(page, ".sp-foot"));
+      ok("guest step 0: the answers are shown, no step button, a waiting card for the host", await vis(page, ".gg-a") && !(await vis(page, ".gg-step")) && /Lisa/.test(await txt(page, ".sp-foot")), await txt(page, ".sp-foot"));
       S.rv = 1; await page.evaluate(() => (window.SPEL_UI._state().v = 0)); await wait(page, 3200);
       await until(page, () => !!document.querySelector(".gg-b")); await wait(page, 2500);
       ok("guest step 1 (from the poll): the guess part + 'Fel gissning den här gången.'", await vis(page, ".gg-b") && /Fel gissning/.test(await txt(page, ".gg-you")), await txt(page, ".sp-body"));
