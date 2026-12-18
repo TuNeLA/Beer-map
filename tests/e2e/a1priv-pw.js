@@ -176,18 +176,22 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       ok("T19-09 store build: a Skämskort win shows no confetti", end && b === 0, { end, b });
       await ctx.close();
     }
-    /* 8. T11-03: Kungaleken penalty words vary (a seed per card, not 0) */
+    /* 8. T11-03: Kungaleken penalty words vary (a seed per card, not 0).
+       bforfest (19 Dec): Kungaleken is the Kungen mode of Förfest now (js/forfest.js + js/spel-kung.js), not a Spel room screen. */
     {
       const S = St();
       const { ctx, page } = await open(browser, S, { pack: "utm" });
-      await play(page, "kung"); await page.waitForSelector(".sp-kung", { timeout: 20000 }).catch(() => {}); await wait(page, 300);
+      await page.evaluate(() => window.FORFEST.open(null, { mode: "kung" }));
+      await page.waitForFunction(() => document.querySelector(".ff-gob:not([disabled])") && window.PN && PN.forfestKung, null, { timeout: 20000 }).catch(() => {});
+      for (const n of ["Lisa", "Oskar"]) await page.evaluate((n) => { const i = document.querySelector(".ff-inp"); i.value = n; i.form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); }, n);   // 2 guests
+      await page.evaluate(() => window.FORFEST._guard(0));
+      await page.evaluate(() => document.querySelector(".ff-gob") && document.querySelector(".ff-gob").click()); await wait(page, 300);
       const seen = await page.evaluate(async () => {
         const out = new Set();
-        for (let i = 0; i < 52; i++) {
-          const b = document.querySelector(".sp-kung .sp-foot .sp-main"); if (!b || /Kör igen|again/i.test(b.textContent)) break;
+        for (let i = 0; i < 53; i++) {
+          const b = document.querySelector(".ff-next"); if (!b || b.disabled) break;
           b.click(); await new Promise((r) => setTimeout(r, 20));
-          const r = document.querySelector(".sp-kung .sp-krule"), m = r && /knäböj|honnör|komplimang/.exec(r.textContent);
-          if (m) out.add(m[0]);
+          document.querySelectorAll(".ff-card .ff-pen").forEach((r) => { const m = /knäböj|honnör|komplimang|planka|armhävningar|stjärnhopp|tupp|robotdans|skämt|alfabetet/.exec(r.textContent); if (m) out.add(m[0]); });
         }
         return [...out];
       });

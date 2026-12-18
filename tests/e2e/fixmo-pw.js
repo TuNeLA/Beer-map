@@ -138,9 +138,10 @@ const REPORT = { v: 1, night: NIGHT.toISOString(), evening: at(18, 0).slice(0, 1
       const { ctx, page } = await setup(browser, { empty: true, routes: (p) => p.route(/rest\/v1\/rpc\/group_status\b/, (r) =>
         J(r, [{ name: "Anton", is_me: true, beers: 0, live: true }].concat(NM.slice(0, S.n - 1).map((n) => ({ name: n, is_me: false, beers: 0, live: true }))))) });
       await page.evaluate((GID) => window.FORFEST.open({ id: GID, name: "Ludvika Lager" }), GID);
-      await page.waitForFunction(() => document.querySelector(".ff-mode.m-u:not([disabled])"), null, { timeout: 15000 }).catch(() => {});
+      // bforfest (19 Dec): the modes are Mix / Armé / Kungen and a tile only picks the mode; "Kör" (.ff-gob) starts the game
+      await page.waitForFunction(() => document.querySelector(".ff-mode.m-mix:not([disabled])") && document.querySelector(".ff-gob:not([disabled])"), null, { timeout: 15000 }).catch(() => {});
       const a = await page.evaluate(() => window.FORFEST._state().players.map((p) => p.name));
-      await page.evaluate(() => { const b = document.querySelector(".ff-mode.m-u"); if (b) b.click(); }); await wait(page, 800);
+      await page.evaluate(() => { const b = document.querySelector(".ff-gob"); if (b) b.click(); }); await wait(page, 800);
       S.n = 5;   // Gus + Hed joined the group while the game runs
       await wait(page, 15500);
       await page.evaluate(() => document.getElementById("ff").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
