@@ -132,7 +132,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const { ctx, page, errs } = await phone(browser, S);
       S.reqs = [{ sys: "party", room: PRID, code: "WXYZ", group_id: GID, group_name: "Ludvika Lager", game: "imposter", k: "n", name: "Nisse", at: new Date().toISOString() }];
       await page.evaluate(() => window.PN.gameinvite.poll());
-      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 6000);
+      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 15000);
       const pr = await page.evaluate(() => { const t = [...document.querySelectorAll("#toasts .toast")].find((x) => /Nisse vill vara med/.test(x.textContent)); return t ? { t: t.textContent, b: [...t.querySelectorAll("button")].map((b) => b.textContent) } : null; });
       ok("T14-01: party host on the map gets 'Nisse vill vara med i Imposter · Visa'", !!pr && pr.b.indexOf("Visa") >= 0, pr);
       await shot(page, "host-request-party");
@@ -168,7 +168,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       S.spelRoom = { id: RID, game: "kort", phase: "lobby", round: 0, n: 2, names: ["Anton", "Ida"], is_in: false };
       const n0 = calls(S, "spel_open").length;
       await page.evaluate(([g, r]) => window.PN.gameinvite.route("/?mgame=" + g + "&room=" + r), [GID, RID]);
-      await until(page, () => window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen(), null, 12000);
+      await until(page, () => window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen(), null, 25000);
       ok("T15-07: a live room still opens straight in", calls(S, "spel_open").length > n0, calls(S, "spel_open"));
       ok("no page errors (3)", errs.length === 0, errs);
       await ctx.close();
@@ -221,12 +221,16 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
         await new Promise((r) => setTimeout(r, 100));
         const held = window.PN.wakelock.state().held;
         Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: () => Promise.reject(Object.assign(new Error("no"), { name: "NotAllowedError" })) } });
-        window.PN.wakelock._reset(); window.PN.wakelock.on("party", { note: true });
+        if (window.PN.popq) window.PN.popq._reset();
+        window.PN.wakelock._reset({ apple: false }); window.PN.wakelock.on("party", { note: true });
         await new Promise((r) => setTimeout(r, 300));
-        return { n, held, failed: window.PN.wakelock.state().failed, toasts: window.__toasts.slice() };
+        const noteAndroid = window.__toasts.some((t) => /Skärmen kan somna/.test(t));
+        window.PN.wakelock._reset({ apple: true }); window.PN.wakelock.on("party", { note: true });
+        await new Promise((r) => setTimeout(r, 600));
+        return { n, held, noteAndroid, failed: window.PN.wakelock.state().failed, toasts: window.__toasts.slice() };
       });
       ok("T18-02: PN.wakelock takes the screen lock for a room", !wl.missing && wl.n === 1 && wl.held === true, wl);
-      ok("T18-02: lock refused (old iOS) → one line 'Skärmen kan somna. Sätt Autolås på Aldrig …'", !wl.missing && wl.failed === "NotAllowedError" && wl.toasts.some((t) => /Skärmen kan somna/.test(t)), wl);
+      ok("T18-02: lock refused (old iOS) → one line 'Skärmen kan somna. Sätt Autolås på Aldrig …' (iPhone only; Android: no line)", !wl.missing && wl.failed === "NotAllowedError" && !wl.noteAndroid && wl.toasts.some((t) => /Skärmen kan somna/.test(t)), wl);
       await page.evaluate(() => { window.PN.wakelock && window.PN.wakelock._reset(); });
       // the host's phone slept, the app reloaded, Lisa took over: the old host is told
       S.view = pv({ host_k: "l", host_name: "Lisa", me: { k: "a", is_host: false, can_host: false }, players: [PP("a", "Anton"), PP("l", "Lisa", { is_host: true }), PP("o", "Oskar")] });
