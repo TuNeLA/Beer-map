@@ -100,4 +100,47 @@
     }, function () { return []; });
   }
   PN.spelQuiz = { build: build, make: make };
+
+  /* ---------- the Gängkollen round screen (PN.spelGames.quiz). Lane b0shell: moved 1:1 out of js/spel-ui.js, so the
+     Gängkollen lane owns one file. K = the room kit of js/spel-ui.js (helpers + live getters K.st / K.A / K.root). ---------- */
+  var roundInst = null;
+  function rounds(K) {
+    if (roundInst) return roundInst;
+    var F = K.F, TX = K.TX, act = K.act, buzz = K.buzz, canForce = K.canForce, el = K.el, people = K.people, scoreboard = K.scoreboard;
+
+    var QSH = ["▲", "◆", "●", "■"];
+    function quiz(body, foot) {
+      var d = K.st.d, me = d.me || {}, q = d.pub.q || {}, o = q.o || [], mine = me.mine == null ? null : String(me.mine);
+      var waiting = (d.players || []).filter(function (p) { return p.on && !p.done; }).length;
+      body.appendChild(el("div", { class: "sp-prompt sp-qq" }, [el("p", { text: q.q || "?" })]));
+      if (d.phase === "vote") {
+        var g = el("div", { class: "sp-qopts" });
+        o.forEach(function (t, i) {
+          g.appendChild(el("button", { type: "button", class: "sp-qo sp-qo" + i + (mine === String(i) ? " on" : ""), "aria-pressed": String(mine === String(i)),
+            onclick: function () { buzz(10); act("vote", i); } }, [el("i", { "aria-hidden": "true", text: QSH[i] }), el("span", { text: t })]));
+        });
+        body.appendChild(g);
+        body.appendChild(el("p", { class: mine ? "sp-ok" : "sp-muted", text: mine ? TX.voted : F(TX.waitN, waiting) }));
+        body.appendChild(people(d, { done: true }));
+        if (canForce(d)) foot.appendChild(el("button", { type: "button", class: "sp-sec", text: TX.force, onclick: function () { act("force"); } }));
+        return;
+      }
+      var res = d.pub.res || {}, a = res.a | 0, right = res.right || [], wrong = res.wrong || [];
+      var picks = {}; (res.picks || []).forEach(function (p) { picks[p.i] = p.names || []; });
+      var g2 = el("div", { class: "sp-qopts res" });
+      o.forEach(function (t, i) {
+        g2.appendChild(el("div", { class: "sp-qo sp-qo" + i + (i === a ? " right" : " dim"), style: "--i:" + i }, [el("i", { "aria-hidden": "true", text: i === a ? "✓" : QSH[i] }),
+          el("span", { text: t }), (picks[i] || []).length ? el("small", { text: picks[i].join(", ") }) : null]));
+      });
+      body.appendChild(g2);
+      var iWas = right.some(function (p) { return p.k === me.k; }), iVoted = mine != null;
+      if (iVoted) body.appendChild(el("h2", { class: "sp-drink", text: iWas ? TX.qYou : TX.qYouNo }));
+      body.appendChild(el("p", { class: "sp-twist", text: !right.length ? TX.qNone : !wrong.length ? TX.qAll : F(TX.qWrong, wrong.map(function (p) { return p.name; }).join(", ")) }));
+      body.appendChild(scoreboard(d.pub.board || d.players, false));
+      foot.appendChild(el("button", { type: "button", class: "sp-main sp-lead", text: d.round >= d.goal ? TX.toEnd : TX.next, onclick: function (e) { e.currentTarget.disabled = true; act("next"); } }));
+    }
+
+    return (roundInst = { round: quiz, watch: function (body, d) { var q = d.pub || {}; body.appendChild(el("div", { class: "sp-prompt sp-qq" }, [el("p", { text: (q.q && q.q.q) || "?" })])); } });
+  }
+  (PN.spelGames = PN.spelGames || {}).quiz = rounds;
 })();

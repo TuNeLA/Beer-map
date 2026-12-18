@@ -1,0 +1,76 @@
+/* PintsNow game shell (lane b0shell, games Wave B step 0). ONE look for every game: js/gameshell.js draws it, js/spel-ui.js and
+   js/party-ui.js use it, the per-game files (js/spel-<game>.js, js/party-<game>.js) draw only their rounds. Tokens only (pnds.css /
+   ds.css): no raw hex. Dark only. Reduced motion = still (no movement, opacity only, no loops).
+   1. Icons: the game files hold no emoji in JS strings (quality rule). An element gets data-gi="name" (icon before the text) or
+      data-gia="name" (icon after the text); the emoji lives here in CSS content. Add a new icon here, not in JS. */
+[data-gi]::before, [data-gia]::after { font-style: normal; font-weight: 400; }
+[data-gi]:not(:empty)::before { margin-inline-end: .3em; }
+[data-gia]:not(:empty)::after { margin-inline-start: .3em; }
+.gs-gi { display: inline-block; line-height: 1; }
+[data-gi="shh"]::before, [data-gia="shh"]::after { content: "🤫"; }
+[data-gi="tap"]::before, [data-gia="tap"]::after { content: "👆"; }
+[data-gi="spy"]::before, [data-gia="spy"]::after { content: "🕵️"; }
+[data-gi="ok"]::before, [data-gia="ok"]::after { content: "✅"; }
+[data-gi="no"]::before, [data-gia="no"]::after { content: "❌"; }
+[data-gi="mic"]::before, [data-gia="mic"]::after { content: "🎤"; }
+[data-gi="ballot"]::before, [data-gia="ballot"]::after { content: "🗳️"; }
+[data-gi="grimace"]::before, [data-gia="grimace"]::after { content: "😬"; }
+[data-gi="party"]::before, [data-gia="party"]::after { content: "🎉"; }
+[data-gi="play"]::before, [data-gia="play"]::after { content: "▶"; }
+[data-gi="pause"]::before, [data-gia="pause"]::after { content: "⏸"; }
+[data-gi="cross"]::before, [data-gia="cross"]::after { content: "🤞"; }
+[data-gi="scale"]::before, [data-gia="scale"]::after { content: "⚖️"; }
+[data-gi="island"]::before, [data-gia="island"]::after { content: "🏝️"; }
+[data-gi="fire"]::before, [data-gia="fire"]::after { content: "🔥"; }
+[data-gi="trophy"]::before, [data-gia="trophy"]::after { content: "🏆"; }
+[data-gi="hat"]::before, [data-gia="hat"]::after { content: "🎩"; }
+[data-gi="chart"]::before, [data-gia="chart"]::after { content: "📊"; }
+[data-gi="flag"]::before, [data-gia="flag"]::after { content: "🏁"; }
+[data-gi="sheep"]::before, [data-gia="sheep"]::after { content: "🐑"; }
+[data-gi="boot"]::before, [data-gia="boot"]::after { content: "🥾"; }
+[data-gi="shrug"]::before, [data-gia="shrug"]::after { content: "🤷"; }
+[data-gi="left"]::before, [data-gia="left"]::after { content: "◀"; }
+[data-gi="right"]::before, [data-gia="right"]::after { content: "▶"; }
+[data-gi="radar"]::before, [data-gia="radar"]::after { content: "📡"; }
+[data-gi="ball"]::before, [data-gia="ball"]::after { content: "🔮"; }
+[data-gi="lock"]::before, [data-gia="lock"]::after { content: "🔒"; }
+[data-gi="target"]::before, [data-gia="target"]::after { content: "🎯"; }
+[data-gi="dice"]::before, [data-gia="dice"]::after { content: "🎲"; }
+[data-gi="crown"]::before, [data-gia="crown"]::after { content: "👑"; }
+[data-gi="fanfar"]::before, [data-gia="fanfar"]::after { content: "🎺"; }
+[data-gi="point"]::before, [data-gia="point"]::after { content: "👉"; }
+[data-gi="hand"]::before, [data-gia="hand"]::after { content: "🙋"; }
+[data-gi="kneel"]::before, [data-gia="kneel"]::after { content: "🧎"; }
+[data-gi="thumb"]::before, [data-gia="thumb"]::after { content: "👍"; }
+[data-gi="up"]::before, [data-gia="up"]::after { content: "☝️"; }
+[data-gi="folder"]::before, [data-gia="folder"]::after { content: "📂"; }
+[data-gi="deal"]::before, [data-gia="deal"]::after { content: "🤝"; }
+[data-gi="monkey"]::before, [data-gia="monkey"]::after { content: "🙊"; }
+[data-gi="scroll"]::before, [data-gia="scroll"]::after { content: "📜"; }
+[data-gi="ask"]::before, [data-gia="ask"]::after { content: "❓"; }
+[data-gi="eyes"]::before, [data-gia="eyes"]::after { content: "👀"; }
+[data-gi="wait"]::before, [data-gia="wait"]::after { content: "⏳"; }
+[data-gi="again"]::before, [data-gia="again"]::after { content: "🔁"; }
+[data-gi="door"]::before, [data-gia="door"]::after { content: "🚪"; }
+[data-gi="sound"]::before, [data-gia="sound"]::after { content: "🔊"; }
+[data-gi="mute"]::before, [data-gia="mute"]::after { content: "🔇"; }
+[data-gi="medal1"]::before, [data-gia="medal1"]::after { content: "🥇"; }
+[data-gi="medal2"]::before, [data-gia="medal2"]::after { content: "🥈"; }
+[data-gi="medal3"]::before, [data-gia="medal3"]::after { content: "🥉"; }
+[data-gi="star"]::before, [data-gia="star"]::after { content: "⭐"; }
+[data-gi="laugh"]::before, [data-gia="laugh"]::after { content: "😂"; }
+[data-gi="wow"]::before, [data-gia="wow"]::after { content: "😮"; }
+[data-gi="salute"]::before, [data-gia="salute"]::after { content: "🫡"; }
+[data-gi="hide"]::before, [data-gia="hide"]::after { content: "🙈"; }
+[data-gi="phone"]::before, [data-gia="phone"]::after { content: "📱"; }
+[data-gi="tv"]::before, [data-gia="tv"]::after { content: "📺"; }
+[data-gi="night"]::before, [data-gia="night"]::after { content: "🌙"; }
+[data-gi="people"]::before, [data-gia="people"]::after { content: "👥"; }
+[data-gi="clock"]::before, [data-gia="clock"]::after { content: "⏱"; }
+[data-gi="brain"]::before, [data-gia="brain"]::after { content: "🧠"; }
+[data-gi="cards"]::before, [data-gia="cards"]::after { content: "🃏"; }
+[data-gi="angel"]::before, [data-gia="angel"]::after { content: "😇"; }
+[data-gi="su-h"]::before { content: "\2665"; }
+[data-gi="su-d"]::before { content: "\2666"; }
+[data-gi="su-c"]::before { content: "\2663"; }
+[data-gi="su-s"]::before { content: "\2660"; }

@@ -142,7 +142,8 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       S.actView = (b) => b.p_act === "abort" ? pv({ v: 60, phase: "end", pub: { aborted: true, winners: [] } }) : pv({ v: 61, phase: "lobby" });
       const { ctx, page } = await open(browser, S);
       await page.evaluate((id) => window.PARTY.open({ room: id }), RID);
-      await until(page, () => !!document.querySelector("#pt .pt-top"));
+      // b0shell: wait for the ROOM top bar (the Meny button), not the loading bar: one more lazy file per game made the race visible
+      await until(page, () => !!document.querySelector("#pt .pt-top [aria-label='Meny']"));
       await tap(page, ".pt-top button", "Meny"); await wait(page, 300);
       const hit = await tap(page, ".pt-menu button", "Avbryt spelet"); await wait(page, 400);
       ok("early end asks first (no act before the confirm)", !!hit && await page.evaluate(() => !!document.querySelector(".pt-ask")) && calls(S, "party_act").length === 0, { hit, c: calls(S, "party_act") });
@@ -167,7 +168,7 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       const S2 = { view: pv({ phase: "clue", pub: { rk: null, turn_k: "o", turn_name: "Oskar", order: [] } }) };
       const o2 = await open(browser, S2);
       await o2.page.evaluate((id) => window.PARTY.open({ room: id }), RID);
-      await until(o2.page, () => !!document.querySelector("#pt .pt-top"));
+      await until(o2.page, () => !!document.querySelector("#pt .pt-top [aria-label='Meny']"));   // b0shell: the first view (Anton hosts) is drawn, then the host changes
       S2.view = pv({ v: 5, phase: "clue", host_k: "l", host_name: "Lisa", me: { is_host: false, can_host: false }, pub: { rk: null, turn_k: "o", turn_name: "Oskar", order: [] },
         players: [PP("a", "Anton"), PP("l", "Lisa", { is_host: true }), PP("o", "Oskar")] });
       // a2deliv (T18-02, brief I-164 wave A): the text is now "Du är inte värd längre. Lisa tog över." (also after a reload)

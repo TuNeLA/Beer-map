@@ -119,6 +119,8 @@
 <link rel="x-lazy-css" href="./party.css">
 <!-- rel="x-lazy-css": not loaded at start; js/spel.js adds it on the first open. -->
 <link rel="x-lazy-css" href="./spel.css">
+<!-- rel="x-lazy-css": not loaded at start; js/gameshell.js adds it when a game opens (b0shell). -->
+<link rel="x-lazy-css" href="./gameshell.css">
 <link rel="stylesheet" href="./evchat.css">
 <link rel="stylesheet" href="./invite.css">
 <link rel="stylesheet" href="./polish.css">
@@ -353,12 +355,23 @@
 <script defer src="./js/gpage.js"></script>
 <script defer src="./js/polish2.js"></script>
 <script defer src="./js/ds.js"></script>
+<!-- js/gameshell.js + gameshell.css (b0shell, games Wave B): ONE look and ONE set of helpers for every game (top bar, lobby seats, timer,
+     staged reveal on every phone, results, waits, sound, haptics). js/party-<game>.js and js/spel-<game>.js = one file per game. -->
+<script type="text/x-lazy" src="./js/gameshell.js"></script>
 <script type="text/x-lazy" src="./js/party-content.js"></script>
 <script type="text/x-lazy" src="./js/party-ui.js"></script>
+<script type="text/x-lazy" src="./js/party-imposter.js"></script>
+<script type="text/x-lazy" src="./js/party-survivor.js"></script>
+<script type="text/x-lazy" src="./js/party-hatten.js"></script>
+<script type="text/x-lazy" src="./js/party-flocken.js"></script>
+<script type="text/x-lazy" src="./js/party-vagen.js"></script>
 <script defer src="./js/party.js"></script>
 <script type="text/x-lazy" src="./js/spel-cards.js"></script>
 <script type="text/x-lazy" src="./js/spel-ui.js"></script>
 <script type="text/x-lazy" src="./js/spel-quiz.js"></script>
+<script type="text/x-lazy" src="./js/spel-kort.js"></script>
+<script type="text/x-lazy" src="./js/spel-gissa.js"></script>
+<script type="text/x-lazy" src="./js/spel-kung.js"></script>
 <script defer src="./js/spel.js"></script>
 <!-- js/gameinvite.js (gminvite, I-161): a friend opens a game → in-app pop-up + push to the gang; push link straight into the room -->
 <script defer src="./js/gameinvite.js"></script>

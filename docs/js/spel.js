@@ -114,15 +114,20 @@
     var src = lazySrc(re, 'script[type="text/x-lazy"]', "src") || def;
     return PN.load(src, { test: test });   // A20
   }
+  // b0shell: the game modules spel-ui.js needs (js/spel-<game>.js registers PN.spelGames[<game>]; js/gameshell.js = PN.gameshell)
+  var MODS = ["spel-kort.js", "spel-gissa.js", "spel-kung.js", "gameshell.js"];
+  function modOk(m) { var id = m.replace(/^spel-|\.js$/g, ""); return id === "gameshell" ? !!PN.gameshell : !!(PN.spelGames && PN.spelGames[id]); }
   function ensure() {
     ensureCss();
-    if (window.SPEL_UI && window.SPEL_CARDS && PN.spelQuiz) return Promise.resolve();
+    if (window.SPEL_UI && window.SPEL_CARDS && PN.spelQuiz && MODS.every(modOk)) return Promise.resolve();
     if (loading) return loading;
     loading = Promise.all([
       loadScript(/spel-cards\.js/, "./js/spel-cards.js", function () { return !!window.SPEL_CARDS; }),
       loadScript(/spel-ui\.js/, "./js/spel-ui.js", function () { return !!window.SPEL_UI; }),
       loadScript(/spel-quiz\.js/, "./js/spel-quiz.js", function () { return !!PN.spelQuiz; })   // a1priv: 🧠 questions from quiz_facts
-    ]).then(function () { loading = null; }, function (e) { loading = null; throw e; });
+    ].concat(MODS.map(function (m) {   // b0shell: one file per game (round screens) + the shared game shell
+      return loadScript(new RegExp(m.replace(/[.-]/g, "\\$&")), "./js/" + m, function () { return modOk(m); });
+    }))).then(function () { loading = null; }, function (e) { loading = null; throw e; });
     return loading;
   }
 
