@@ -13,7 +13,8 @@
 --                            game_no was announced in the last 2 min (a double tap), or (b) the host announced ANOTHER room in the
 --                            last 2 min. The night cap counts first announces of a room (6 rooms per group per night) and at most
 --                            8 announces per room per night. The answer is the same shape as 0556 ({ok,id,n,expires_at} or {ok:false,reason}).
---   game_invites_for_me()    + muted groups are left out; + 'reqs' = open join requests of the rooms I host now (both systems):
+--   game_invites_for_me()    + muted groups are left out; + only a LIVE room (a player not 'left' seen in the last 5 min, the
+--                            olnu_group_live_room rule: an empty or dead lobby is no invite, T14 HF-09 / HF-10); + 'reqs' = open join requests of the rooms I host now (both systems):
 --                            [{sys, room, code, group_id, group_name, game, k, name, at}], max 6, oldest first. T14-01: the host
 --                            sees a request from any screen (the read rides the map poll bundle, 0 extra requests). Only the host
 --                            of that room gets them (spel: olnu_spel_host = me; party: party_rooms.host = me). Request names are
@@ -134,8 +135,10 @@ begin
        and (exists (select 1 from public.group_members m where m.group_id = i.group_id and m.user_id = v_uid)
             or public.olnu_evg_member(i.group_id, v_uid))
        and ((i.sys = 'spel' and sr.id is not null and not sr.closed and sr.expires_at > now()
+               and exists (select 1 from public.spel_players p where p.room_id = i.room_id and p.status <> 'left' and p.seen_at > now() - interval '5 minutes')
                and not exists (select 1 from public.spel_players p where p.room_id = i.room_id and p.user_id = v_uid and p.status <> 'left'))
          or (i.sys = 'party' and pr.id is not null and not pr.closed and pr.expires_at > now()
+               and exists (select 1 from public.party_players p where p.room_id = i.room_id and p.status <> 'left' and p.seen_at > now() - interval '5 minutes')
                and not exists (select 1 from public.party_players p where p.room_id = i.room_id and p.user_id = v_uid and p.status <> 'left')))
        and not exists (select 1 from public.game_mutes gm where gm.user_id = v_uid and gm.group_id = i.group_id and gm.muted)   -- a2deliv
        and not public.olnu_ub_hidden(i.host, v_uid)

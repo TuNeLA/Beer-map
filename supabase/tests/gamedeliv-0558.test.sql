@@ -90,6 +90,23 @@ INSERT INTO r SELECT 'game_mute off = not muted', public.game_mute(pg_temp.g('a0
 INSERT INTO r SELECT 'unmuted: the invite is back', EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e WHERE e ->> 'group_id' = pg_temp.g('a0')::text), '';
 INSERT INTO r SELECT 'mute is per group (b0 untouched)', public.game_mute(pg_temp.g('b0'), null) ->> 'muted' = 'false', '';
 
+-- ---------- T14 HF-09 / HF-10: an empty or dead lobby is no invite ----------
+RESET ROLE;
+UPDATE public.spel_players SET seen_at = now() - interval '6 minutes' WHERE room_id = pg_temp.g('c1');
+SELECT pg_temp.as_u('02') \g /dev/null
+INSERT INTO r SELECT 'dead lobby (nobody seen for 6 min) = no invite', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e
+  WHERE e ->> 'room' = pg_temp.g('c1')::text), '';
+RESET ROLE;
+UPDATE public.spel_players SET seen_at = now(), status = 'left' WHERE room_id = pg_temp.g('c1');
+SELECT pg_temp.as_u('02') \g /dev/null
+INSERT INTO r SELECT 'everybody left the lobby = no invite', NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e
+  WHERE e ->> 'room' = pg_temp.g('c1')::text), '';
+RESET ROLE;
+UPDATE public.spel_players SET status = 'in' WHERE room_id = pg_temp.g('c1');
+SELECT pg_temp.as_u('02') \g /dev/null
+INSERT INTO r SELECT 'back in the lobby = the invite is back (guard)', EXISTS (SELECT 1 FROM jsonb_array_elements(public.game_invites_for_me() -> 'list') e
+  WHERE e ->> 'room' = pg_temp.g('c1')::text), '';
+
 -- ---------- T14-01: the host sees join requests in the poll read (both systems) ----------
 UPDATE public.spel_rooms SET phase = 'pick' WHERE id = pg_temp.g('c1');
 INSERT INTO public.spel_players (room_id, user_id, k, name, seat, req_at) VALUES (pg_temp.g('c1'), pg_temp.u('03'), 'k3', 'Nisse', 'req', now());
