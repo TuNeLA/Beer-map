@@ -172,9 +172,9 @@
   function clueList(pub, title) {
     var cs = pub.clues || [];
     if (!pub.typed || !cs.length) return null;
-    var box = el("div", { class: "imp-clues", role: "list", "aria-label": title || L("Ledtrådar", "Clues") }, [el("h3", { class: "pt-h3", text: title || L("Ledtrådar", "Clues") })]);
-    cs.forEach(function (c) { box.appendChild(el("div", { role: "listitem", class: "imp-clue" }, [el("span", { text: c.name || "?" }), el("b", { text: c.w })])); });
-    return box;
+    var list = el("div", { class: "gs-list imp-cl", role: "list", "aria-label": title || L("Ledtrådar", "Clues") });
+    cs.forEach(function (c) { list.appendChild(el("div", { role: "listitem", class: "gs-li imp-clue" }, [el("span", { text: c.name || "?" }), el("b", { text: c.w })])); });
+    return el("div", { class: "imp-clues" }, [el("h3", { class: "pt-h3", text: title || L("Ledtrådar", "Clues") }), list]);
   }
   function clock(d, iso, secs, label, onEnd, cls) {
     var s = S(); if (!s || !iso) return null;
@@ -234,7 +234,7 @@
     var box = el("div", { class: "pt-reveal-word imp-end" }, [el("span", { text: krog ? L("Stället var", "The place was") : L("Ordet var", "The word was") }), el("b", { text: pub.word || "?" }),
       el("span", { "data-gi": "spy", text: (krog ? L("Spionen: ", "The spy: ") : L("Impostern: ", "The imposter: ")) + imps + (pub.hint_word ? " · " + L("ledtråd: ", "hint: ") + pub.hint_word : "") })]);
     (pub.awards || []).forEach(function (a) {
-      if (a.t === "bluff") box.appendChild(el("span", { class: "imp-aw", "data-gi": "hide", text: F(L("Bästa bluff: {0} ({1} röster)", "Best bluff: {0} ({1} votes)"), a.name, a.n | 0) }));
+      if (a.t === "bluff") box.appendChild(el("span", { class: "imp-aw", "data-gi": "hide", text: F((a.n | 0) === 1 ? L("Bästa bluff: {0} (bara 1 röst)", "Best bluff: {0} (only 1 vote)") : L("Bästa bluff: {0} ({1} röster)", "Best bluff: {0} ({1} votes)"), a.name, a.n | 0) }));
       if (a.t === "steal") box.appendChild(el("span", { class: "imp-aw", "data-gi": "target", text: F(L("Stöld! {0} gissade rätt", "A steal! {0} guessed right"), a.name) }));
       if (a.t === "crew") box.appendChild(el("span", { class: "imp-aw", "data-gi": "people", text: F(L("Laget höll ihop: +2 till {0} spelare", "The team held: +2 for {0} players"), a.n | 0) }));
     });
