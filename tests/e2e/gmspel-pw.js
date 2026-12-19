@@ -71,7 +71,8 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
       const w = await txt(page, ".sp-warn");
       ok("GR-20 guest lobby: 'Säg till gänget', no '📣 Kalla in' (a guest has no such button)", /Säg till gänget/.test(w) && !/Kalla in/.test(w), w);
       const how = await txt(page, ".sp-how");
-      ok("GR-13 lobby rules name 'straffet', not one Utmaning variant", /straffet/.test(how) && !/knäböj|komplimang|honnör/.test(how), how);
+      // bgissa (I-164 Wave B): Vem is a guess mode now (points for a right guess, no penalty): the rules say so, still no Utmaning variant
+      ok("GR-13 lobby rules: guess points, no penalty, not one Utmaning variant", /gissning/.test(how) && /Ingen tar straff/.test(how) && !/knäböj|komplimang|honnör/.test(how), how);
             await ctx.close();
     }
     /* 1b. GR-09: a tap on another game before the hub knows the live room = the server answer first, then a request choice */

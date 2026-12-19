@@ -111,6 +111,7 @@ function build(now) {
     my_passport: () => ({ v: 1, bars: [] }),                                                  // passport.js
     crew_poll: () => null,                                                                    // crew.js (no crew = null)
     game_poll: () => ({ v: 1 }),                                                              // games.js (no "me" = no game tonight)
+    olnu_kort_info: () => ({ v: 1, max: 3, best: null, k560: 1, cards: [] }),                  // spel-kort.js Skämskort own cards (0560, lane bkort): none yet
     lek_feed: () => ({ v: 1, groups: [] }),                                                   // games.js Kvällens spår (0565, lane blek): no group game tonight
     duel_poll: () => ({ v: 1 }),                                                              // duel.js
     golden_horse: () => ({ v: 1 }),                                                           // golden.js

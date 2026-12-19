@@ -74,7 +74,8 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
         JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest"]), ids);
       ok("hub: no own card for vem / aldrig / hellre / kung, Östra lägret parked (hidden)", !["vem", "aldrig", "hellre", "kung", "survivor", "spin", "duel"].some((g) => ids.includes(g)), ids);
       const grp = await txt(page, "#sp .sp-grp");
-      ok("hub: 4 group headings by how you play", (await cnt(page, "#sp .sp-grp")) === 4 && /egna telefoner/.test(grp) && /storskärm/.test(grp) && /går runt/.test(grp) && /Hela kvällen/.test(grp), grp);
+      // blek (T13-13): Kvällens lekar moved to Ikväll, so the "Hela kvällen" group is gone from the hub
+      ok("hub: 3 group headings by how you play (no Hela kvällen: lekar live in Ikväll)", (await cnt(page, "#sp .sp-grp")) === 3 && /egna telefoner/.test(grp) && /storskärm/.test(grp) && /går runt/.test(grp) && !/Hela kvällen/.test(grp), grp);
       await shot(page, "1-hub");
       await page.evaluate(() => document.querySelector('#sp .sp-card[data-g="gissa"]').click()); await wait(page, 400);
       const modes = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-modebox .sp-mode")].map((b) => b.getAttribute("data-g")));
