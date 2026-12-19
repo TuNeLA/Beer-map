@@ -96,8 +96,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       const ids = await page.evaluate(() => [...document.querySelectorAll(".sp-card[data-g]")].map((c) => c.getAttribute("data-g")));
       ok(`[${w}] GM5 Spel list: no 🎡 Vem fixar nästa? (moved to the Ikväll menu)`, ids.length > 5 && ids.indexOf("spin") < 0, ids);
       ok(`[${w}] GM5 Spel list: no ⚔️ Gängkamp (moved to the group page)`, ids.length > 5 && ids.indexOf("duel") < 0, ids);
-      const lek = await page.evaluate(() => (document.querySelector('.sp-card[data-g="lek"] .sp-card-s') || {}).textContent || "");
-      ok(`[${w}] GM6 Kvällens lekar text: no hemlig agent / oraklet`, !!lek && !/agent|orakel/i.test(lek), lek);
+      // blek (I-164 Wave B, T13-13): Kvällens lekar moved to the Ikväll page (Kvällens spår); Hemlig agent is back there (opt-out, Spöke-safe)
+      ok(`[${w}] GM6 Kvällens lekar: not in the Spel list (lives in Ikväll)`, ids.length > 5 && ids.indexOf("lek") < 0, ids);
       // b0shell (SYNTHESIS §1, owner default 18 Dec): Östra lägret is parked = hidden in the Spel list (the game code stays)
       ok(`[${w}] Östra lägret parked: not in the Spel list`, ids.length > 5 && ids.indexOf("survivor") < 0, ids);
       const hat = await page.evaluate(() => (document.querySelector('.sp-card[data-g="hatten"] .sp-card-s') || {}).textContent || "");
