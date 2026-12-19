@@ -1,5 +1,5 @@
 -- 0562 (lane bimp, I-164 Wave B): Imposter rework + Krogspionen (server). LOCAL / CI copy only. One transaction, ROLLBACK.
--- usage (the hook file = the coordinator's one-line hooks in the shared party functions; lane draft: $S/lanes/bimp-hooks.sql):
+-- usage (the hook file = the coordinator's one-line hooks in the shared party functions; lane draft: supabase/tests/imposter-0562-hooks.sql):
 --   psql -d bimp_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0562_imposter.sql -v hooks=<hook file> -f supabase/tests/imposter-0562.test.sql
 -- Old code proof: -v mig=/dev/null -v hooks=/dev/null → the T06-xx / KROG lines print |f| (lines marked "guard" pass on old code too).
 -- Prints "name|ok|detail" lines; any "|f|" = fail. Last line: "imposter-0562 done|t|<n>".

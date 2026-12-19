@@ -2,7 +2,7 @@
 -- COORDINATOR-RUN, staging first. RUN ORDER: AFTER 0555 / 0557. Findings: ops plan/games/t2/T06-imposter, T17-newgames §4.5,
 -- T19-05 (reveal on every phone). Client: docs/js/party-imposter.js + docs/js/party-imposter-words.js.
 -- NEW functions only. No shared function is replaced here. The game runs through them only after the coordinator adds the
--- one-line hooks (lane DONE file "Needs coordinator", draft hook file $S/lanes/bimp-hooks.sql) in:
+-- one-line hooks (lane DONE file "Needs coordinator", draft hook file supabase/tests/imposter-0562-hooks.sql) in:
 --   olnu_party_start (live md5 of prosrc e52743bacecc5ed378cea5c1c6b672c4) · olnu_party_next (bbab1aee503a1a3f69b32fed81112534)
 --   olnu_party_need (d67ab73ca4487831fcc738dbc6aab765) · party_act (5c6ad4f6d317f5da5cf6e37e96958f37)
 --   olnu_party_view (460225740b00a77ca3e3396ae102adf7)   (md5 from a local rehearsal DB = base + release files through 0558)
