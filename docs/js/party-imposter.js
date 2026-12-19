@@ -66,7 +66,7 @@
     loadWords();
     var krog = p.impMode === "krog" && !store(), cl = cats(), cat = p.cat || "rnd";
     var sum = [krog ? "Krogspionen" : L("Klassisk", "Classic"), krog ? null : (cl.filter(function (c) { return c.id === cat; })[0] || { name: L("Slump", "Random") }).name,
-      (p.imp | 0) === 2 ? L("2 impostrar", "2 imposters") : L("1 imposter", "1 imposter"), p.impClues === "type" ? L("skrivna ledtrådar", "typed clues") : L("säg högt", "say it"),
+      (p.imp | 0) === 2 ? L("2 impostrar", "2 imposters") : L("1 imposter", "1 imposter"), krog ? L("frågor högt", "questions out loud") : p.impClues === "type" ? L("skrivna ledtrådar", "typed clues") : L("säg högt", "say it"),
       ((p.impVsec | 0) || 60) + " s"].filter(Boolean).join(" · ");
     if (!store()) box.appendChild(chipOpt(L("Läge", "Mode"), "impMode", ["word", "krog"], krog ? "krog" : "word", function (v) { return v === "krog" ? "Krogspionen" : L("Klassisk", "Classic"); }));
     box.appendChild(P(krog ? L("Alla utom spionen ser ett ställe och sin roll. Ställ en fråga var, i tur och ordning. Spionen gissar stället.",
@@ -81,7 +81,7 @@
       det.appendChild(el("div", { class: "pt-opt col" }, [el("span", { class: "pt-ol", text: L("Kategori", "Category") }), row]));
     }
     det.appendChild(chipOpt(L("Impostrar", "Imposters"), "imp", [1, 2], (p.imp | 0) || 1, function (v) { return v === 2 ? L("2 (6+ spelare)", "2 (6+ players)") : "1"; }));
-    det.appendChild(chipOpt(L("Ledtrådar", "Clues"), "impClues", ["say", "type"], p.impClues === "type" ? "type" : "say", function (v) { return v === "type" ? L("Skriv", "Type") : L("Säg högt", "Say it"); }));
+    if (!krog) det.appendChild(chipOpt(L("Ledtrådar", "Clues"), "impClues", ["say", "type"], p.impClues === "type" ? "type" : "say", function (v) { return v === "type" ? L("Skriv", "Type") : L("Säg högt", "Say it"); }));
     det.appendChild(chipOpt(L("Varv", "Laps"), "rounds", [1, 2, 3], (p.rounds | 0) || 2));
     det.appendChild(chipOpt(L("Tid att rösta", "Time to vote"), "impVsec", [45, 60, 90], (p.impVsec | 0) || 60, function (v) { return v + " s"; }));
     if (!krog) det.appendChild(chipOpt(L("Ledtråd till impostern", "Hint for the imposter"), "impHint", [false, true], p.impHint === true, function (v) { return v ? L("På", "On") : L("Av", "Off"); }));
@@ -116,7 +116,7 @@
     data.opts.mode = krog ? "krog" : "word";
     data.opts.imp = (p.imp | 0) === 2 ? 2 : 1;   // the server deals 1 when fewer than 6 play (T06-09)
     data.opts.rounds = (p.rounds | 0) || 2; data.opts.hint = !krog && p.impHint === true; data.opts.elim = !!p.elim;
-    data.opts.clues = p.impClues === "type" ? "type" : "say"; data.opts.vsec = (p.impVsec | 0) || 60;
+    data.opts.clues = p.impClues === "type" && !krog ? "type" : "say"; data.opts.vsec = (p.impVsec | 0) || 60;   // Krogspionen: questions are spoken
     if (krog) { data.list = krogList(g); data.opts.cat = "Krogspionen"; data.opts.gi = "spy"; return; }
     var cl = cats(), cat = cl.filter(function (c) { return c.id === p.cat; })[0] || rnd(cl);
     data.list = fresh(cat.words, g, 10).slice();

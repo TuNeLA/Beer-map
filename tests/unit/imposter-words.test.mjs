@@ -80,8 +80,9 @@ test("start: words the group already had tonight are not sent again (T06-07)", (
 });
 test("Krogspionen start: the nearest real bars + night places; a store build gets no mode, no bars, no drink places (T17 §4.5)", () => {
   const { g, sb } = box({ bars: ["Bar Ett", "Puben|X", "Bar Tre"] }), d = { opts: {}, list: [] };
-  g.start(d, { impMode: "krog", hint: true, impHint: true });
+  g.start(d, { impMode: "krog", hint: true, impHint: true, impClues: "type" });
   assert.equal(d.opts.mode, "krog");
+  assert.equal(d.opts.clues, "say", "Krogspionen: questions are spoken, never typed");
   assert.equal(d.opts.hint, false, "no hint in Krogspionen");
   assert.ok(d.list.length >= 10 && d.list.length <= 16, "10-16 rows, got " + d.list.length);
   assert.ok(d.list[0].startsWith("Bar Ett|") && d.list.some((r) => r.startsWith("Puben X|")), "real bars first, | in a name is cleaned");
