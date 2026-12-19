@@ -336,5 +336,10 @@
   reg.aldrig = make;
   reg.hellre = make;
   reg.gissa = make;
-  setTimeout(loadCards, 0);   // early: the host's start counts the cards (np) after the merge
+  // The first tap in the games sheet (#sp: the hub, a mode pick, a lobby) loads the cards, so the host's start counts them (np).
+  // Not at boot: this file is an x-lazy script that boot.js loads after every page load (pack P2: no extra network file).
+  document.addEventListener("click", function first(e) {
+    var t = e.target; if (!t || !t.closest || !t.closest("#sp")) return;
+    document.removeEventListener("click", first, true); loadCards();
+  }, true);
 })();

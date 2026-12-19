@@ -73,7 +73,11 @@ function result(game, res, o = {}) {
     {
       const S = { view: () => sview({ game: "vem", phase: "lobby", round: 0, pub: {}, min: 3 }) };
       const { ctx, page } = await open(browser, S);
-      await roomIn(page, "vem"); await until(page, () => !!(window.SPEL_CARDS && window.SPEL_CARDS.__gissa)); await wait(page, 300);
+      const boot0 = await page.evaluate(() => [...performance.getEntriesByType("resource")].some((r) => /spel-gissa-cards/.test(r.name)));
+      ok("the cards file is NOT fetched at boot (pack P2: no extra network file on a normal visit)", !boot0, boot0);
+      await roomIn(page, "vem"); await until(page, () => !!document.querySelector("#sp.sp-p-lobby .sp-foot .sp-main"));
+      await page.evaluate(() => document.querySelector("#sp .sp-body").click());   // the first tap in the games sheet loads the cards
+      await until(page, () => !!(window.SPEL_CARDS && window.SPEL_CARDS.__gissa)); await wait(page, 300);
       const c = await page.evaluate(() => { const s = window.SPEL_CARDS, g = (window.PN && PN.spelGissaCards) || { vem: [], aldrig: [], hellre: [], soft: { vem: [] } };
         return { vem: s.vem.length, aldrig: s.aldrig.length, hellre: s.hellre.length, gv: g.vem.length, ga: g.aldrig.length, gh: g.hellre.length, last: s.vem[s.vem.length - 1], glast: g.vem[g.vem.length - 1],
           soft: (g.soft.vem || []).every((i) => (s.hot.vem || []).includes(i)), nsoft: (g.soft.vem || []).length }; });

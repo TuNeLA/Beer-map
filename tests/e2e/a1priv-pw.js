@@ -107,7 +107,8 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       const S = St({ spel_open: () => sview({ game: "aldrig", min: 2, max: 16 }), spel_act: () => sview({ game: "aldrig", min: 2, max: 16 }) });
       const { ctx, page } = await open(browser, S, { pack: "utm" });
       await play(page, "aldrig"); await page.waitForSelector(".sp-p-lobby .sp-main", { timeout: 20000 }).catch(() => {}); await wait(page, 400);
-      await page.waitForFunction(() => window.SPEL_CARDS && window.SPEL_CARDS.__gissa, null, { timeout: 10000 }).catch(() => {});   // bgissa: the Gissa gänget cards join the decks first (js/spel-gissa.js merge)
+      await page.evaluate(() => { const b = document.querySelector("#sp .sp-body"); if (b) b.click(); });   // bgissa: the first tap in the games sheet loads the Gissa gänget cards
+      await page.waitForFunction(() => window.SPEL_CARDS && window.SPEL_CARDS.__gissa, null, { timeout: 10000 }).catch(() => {});   // bgissa: they join the decks before the start (js/spel-gissa.js merge)
       const hotBtn = await vis(page, ".sp-hot");
       await page.evaluate(() => { const b = document.querySelector(".sp-p-lobby .sp-foot .sp-main"); if (b) b.click(); }); await wait(page, 1200);
       const c = await cards(page), d = (acts(S, "start")[0] || [0, {}])[1].p_data || {};
@@ -126,6 +127,7 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       const S = St();
       const { ctx, page } = await open(browser, S);
       await play(page, "kort"); await page.waitForSelector(".sp-p-lobby", { timeout: 20000 }).catch(() => {});
+      await page.evaluate(() => { const b = document.querySelector("#sp .sp-body"); if (b) b.click(); });   // bgissa: the first tap in the games sheet loads the Gissa gänget cards
       await page.waitForFunction(() => window.SPEL_CARDS && window.SPEL_CARDS.__gissa, null, { timeout: 10000 }).catch(() => {});   // bgissa: merged decks
       const c = await cards(page), j = (c.drink.vem || [])[0];
       // bgissa (T02-03): the dry deck also leaves out the opt-in (hot) Vem prompts
