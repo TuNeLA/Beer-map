@@ -116,5 +116,5 @@
     ["Ölandsbron är ungefär ___ km lång.", "6", "sex"]
   ];
   if (!window.PN) window.PN = {};
-  (PN.partyQ = PN.partyQ || {}).bluffen = { v: 1, facts: F };
+  (window.PN.partyQ = window.PN.partyQ || {}).bluffen = { v: 1, facts: F };
 })();

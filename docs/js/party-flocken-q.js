@@ -61,5 +61,5 @@
     [2, "v|Bästa ölsorten?|Lager|Ale|Ipa|Stout", "a"]
   ];
   if (!window.PN) window.PN = {};
-  (PN.partyQ = PN.partyQ || {}).flocken = { v: 1, q: Q };
+  (window.PN.partyQ = window.PN.partyQ || {}).flocken = { v: 1, q: Q };
 })();
