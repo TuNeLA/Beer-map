@@ -25,7 +25,7 @@ function pv(o = {}) {
 }
 async function open(browser, S) {
   const { ctx, page } = await H.ctxFor(browser, { width: 428, height: 926 }, { ua: "ios" });
-  await ctx.addInitScript(() => { window.__toasts = []; const go = () => new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("toast")) window.__toasts.push(n.textContent); }))).observe(document.getElementById("toasts"), { childList: true });
+  await ctx.addInitScript(() => { window.__toasts = []; const go = () => { const t = document.getElementById("toasts"); if (t) new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("toast")) window.__toasts.push(n.textContent); }))).observe(t, { childList: true }); };
     if (document.getElementById("toasts")) go(); else document.addEventListener("DOMContentLoaded", go); });
   S.calls = [];
   await page.route(/rest\/v1\/rpc\/(party_mine|party_group|party_state|party_act|party_create|party_join)\b/, (r) => {
@@ -53,8 +53,9 @@ async function card(page) {
   return page.evaluate(() => { const c = document.querySelector("#pt .pt-secret"); if (!c) return null; const cs = getComputedStyle(c);
     return { cls: c.className, text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height) }; });
 }
+async function blk(name, fn) { try { await fn(); } catch (e) { ok(name + ": exception " + e.message.split("\n")[0], false); } }
 async function hold(page) {
-  const b = await page.locator("#pt .pt-secret").first().boundingBox();
+  const b = await page.locator("#pt .pt-secret").first().boundingBox({ timeout: 5000 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await wait(page, 250);
 }
 
@@ -63,7 +64,7 @@ async function hold(page) {
   try {
     /* 1. T06-01 / T06-04: one neutral card, hold to see, let go = hidden, hidden again after 4 s; crew and imposter look the same */
     const seen = {};
-    for (const role of ["crew", "imp"]) {
+    for (const role of ["crew", "imp"]) await blk("card " + role, async () => {
       const S = { view: pv({ phase: "roles", pub: { rk: "ready" }, priv: role === "imp" ? { imp: true, imp_n: 1 } : { imp: false, word: "Hamburgare" },
         players: ORDER.map((p) => PP(p.k, p.name, { is_host: p.k === "a", need: true })) }) };
       const { ctx, page } = await open(browser, S);
@@ -88,18 +89,18 @@ async function hold(page) {
         await page.mouse.up();
       }
       await ctx.close();
-    }
+    });
     ok("T06-01 crew and imposter cards look the same (class, background, border, height)", !!seen.crew && !!seen.imp && seen.crew.cls === seen.imp.cls && seen.crew.bg === seen.imp.bg
       && seen.crew.border === seen.imp.border && Math.abs(seen.crew.h - seen.imp.h) <= 4, seen);
 
     /* 2. T06-03 / T06-07: lobby: hints off by default, words from the new clean list; Krogspionen mode */
-    {
+    await blk("block 97", async () => {
       const S = { view: pv({ phase: "lobby", pub: {}, me: { k: "a", name: "Anton", is_host: true, can_host: true }, players: ORDER.map((p) => PP(p.k, p.name, { is_host: p.k === "a", in_game: false })) }) };
       const { ctx, page } = await open(browser, S);
       await page.evaluate(() => localStorage.setItem("olnu.party", JSON.stringify({ hint: true, cat: "rnd" })));   // an OLD stored "hint: true" must not turn hints on
       await until(page, () => !!document.querySelector("#pt .imp-set"), null, 15000);
       ok("T20-12 lobby: the Imposter settings sit under one 'Inställningar' row", await page.evaluate(() => { const d = document.querySelector("#pt details.imp-set"); return !!d && !d.open && /Inställningar/.test(d.querySelector("summary").textContent); }));
-      await page.evaluate(() => { const d = document.querySelector("#pt details.imp-set"); d.querySelector("summary").click(); d.scrollIntoView({ block: "start" }); });
+      await page.evaluate(() => { const d = document.querySelector("#pt details.imp-set"); if (d) { d.querySelector("summary").click(); d.scrollIntoView({ block: "start" }); } });
       await wait(page, 300); await shot(page, "02-lobby");
       await tap(page, "#pt .pt-foot button", "Starta"); await wait(page, 800);
       const st = acts(S, "start")[0], dt = st && st[1].p_data || {};
@@ -117,10 +118,10 @@ async function hold(page) {
       ok("T17 Krogspionen start: mode krog, place rows 'Place|Role;Role…', no hint", kd.opts && kd.opts.mode === "krog" && kd.opts.hint === false && (kd.list || []).length >= 10
         && kd.list.every((x) => /^[^|]+\|[^|]+;[^|]+/.test(x)), kd.opts);
       await ctx.close();
-    }
+    });
 
     /* 3. T06-11 + T06-05: typed clues, a turn clock, the word itself is stopped on the phone */
-    {
+    await blk("block 124", async () => {
       const S = { view: pv({ phase: "clue", step: 1, priv: { imp: false, word: "Hamburgare" }, pub: { typed: true, csec: 40, turn_k: "l", turn_name: "Lisa", turn_at: iso(-3000), clue_round: 1,
         clues: [{ k: "a", name: "Anton", w: "Grill", c: 1 }] } }) };
       const { ctx, page } = await open(browser, S);
@@ -133,8 +134,8 @@ async function hold(page) {
       const c = acts(S, "clue")[0];
       ok("T06-11 a clue is sent: party_act clue 'Bröd'", !!c && c[1].p_val === "Bröd", acts(S).map((x) => [x[1].p_act, x[1].p_val]));
       await ctx.close();
-    }
-    {   // host big screen: the clue list + the clock; "Rösta nu" uses the new act
+    });
+    await blk("block 138", async () => {   // host big screen: the clue list + the clock; "Rösta nu" uses the new act
       const S = { view: pv({ phase: "clue", step: 2, me: { k: "a", name: "Anton", is_host: true, can_host: true }, pub: { typed: true, turn_k: "o", turn_name: "Oskar", turn_at: iso(-1000),
         clues: [{ k: "a", name: "Anton", w: "Grill", c: 1 }, { k: "l", name: "Lisa", w: "Bröd", c: 1 }] } }) };
       const { ctx, page } = await open(browser, S);
@@ -143,10 +144,10 @@ async function hold(page) {
       await tap(page, "#pt .pt-foot button", "Rösta nu"); await wait(page, 600);
       ok("T06-02 'Rösta nu' → party_act imp tovote (the server starts the vote clock)", acts(S, "imp").some((x) => x[1].p_val === "tovote"), acts(S).map((x) => [x[1].p_act, x[1].p_val]));
       await ctx.close();
-    }
+    });
 
     /* 4. T06-02: the host cannot count before all voted or the clock is over; at 0 the phones send timeup */
-    {
+    await blk("block 150", async () => {
       const need = (n) => ORDER.map((p, i) => PP(p.k, p.name, { is_host: p.k === "a", need: true, done: i < n }));
       const S = { view: pv({ phase: "vote", me: { k: "a", name: "Anton", is_host: true, can_host: true, in_game: false, status: "tv" }, players: need(2), pub: { rk: "vote:1", vote_end: iso(60000) } }) };
       const { ctx, page } = await open(browser, S);
@@ -157,16 +158,16 @@ async function hold(page) {
       S.view = pv(Object.assign({}, S.view, { v: 80, players: need(2), pub: { rk: "vote:1", vote_end: iso(-1000) } }));
       ok("T06-02 the clock is over → the count button is on", await until(page, () => { const b = document.querySelector("#pt .imp-count"); return b && !b.disabled && /Räkna/.test(b.textContent); }, null, 9000));
       await ctx.close();
-    }
-    {
+    });
+    await blk("block 162", async () => {
       const S = { view: pv({ phase: "vote", priv: { imp: false, word: "Pizza" }, pub: { rk: "vote:1", vote_end: iso(1500), vsec: 45 } }) };
       const { ctx, page } = await open(browser, S);
       await until(page, () => document.querySelectorAll("#pt .pt-nb").length > 0, null, 20000);   // the vote screen is up (a busy box boots slowly)
       ok("T06-02 a player: at 0 the phone sends party_act imp timeup (a sleeping host does not stall the room)", await (async () => {
         for (let i = 0; i < 60; i++) { if (acts(S, "imp").some((x) => x[1].p_val === "timeup")) return true; await wait(page, 250); } return false; })(), acts(S).map((x) => [x[1].p_act, x[1].p_val]));
       await ctx.close();
-    }
-    {   // a re-vote shows only the tied players
+    });
+    await blk("block 170", async () => {   // a re-vote shows only the tied players
       const S = { view: pv({ phase: "vote", priv: { imp: false, word: "Pizza" }, pub: { rk: "vote:1b", revote: true, tied: [{ k: "o", name: "Oskar" }, { k: "n", name: "Nisse" }], vote_end: iso(30000) } }) };
       const { ctx, page } = await open(browser, S);
       await until(page, () => document.querySelectorAll("#pt .pt-nb").length > 0);
@@ -174,10 +175,10 @@ async function hold(page) {
       ok("T06-02 re-vote: only the tied players can get a vote (Oskar, Nisse)", JSON.stringify(names) === JSON.stringify(["Oskar", "Nisse"]), names);
       await shot(page, "07-revote");
       await ctx.close();
-    }
+    });
 
     /* 5. T19-05: the vote reveal plays on EVERY phone, one beat per host step */
-    {
+    await blk("block 181", async () => {
       const tally = { n: 5, votes: [], counts: [{ k: "n", name: "Nisse", n: 3 }, { k: "o", name: "Oskar", n: 2 }], top: ["n"] };
       const S = { view: pv({ phase: "result", pub: { tally, out_k: "n", out_name: "Nisse", out_imp: true, after: "guess", rv: 1 } }) };
       const { ctx, page } = await open(browser, S);
@@ -193,10 +194,10 @@ async function hold(page) {
       await tap(h.page, "#pt .pt-foot button", "Visa rösterna"); await wait(h.page, 500);
       ok("T19-05 the host's step button → party_act imp step", acts(S2, "imp").some((x) => x[1].p_val === "step"), acts(S2).map((x) => [x[1].p_act, x[1].p_val]));
       await h.ctx.close();
-    }
+    });
 
     /* 6. Krogspionen in the round: the crew card shows the place + my role; the caught spy picks the place from the list */
-    {
+    await blk("block 200", async () => {
       const S = { view: pv({ phase: "roles", pub: { rk: "ready", mode: "krog", cat: "Krogspionen" }, priv: { imp: false, word: "Bowlinghallen", role: "Banvakten" } }) };
       const { ctx, page } = await open(browser, S);
       await until(page, () => !!document.querySelector("#pt .pt-secret"));
@@ -214,10 +215,10 @@ async function hold(page) {
       await tap(g.page, "#pt .imp-places .pt-nb", "Pizzerian"); await wait(g.page, 500);
       ok("T17 the caught spy taps a place → party_act guess 'Pizzerian'", acts(S2, "guess").some((x) => x[1].p_val === "Pizzerian"), acts(S2).map((x) => [x[1].p_act, x[1].p_val]));
       await g.ctx.close();
-    }
+    });
 
     /* 7. T06-10: the end screen: the word, the imposter, the fun line from public facts */
-    {
+    await blk("block 221", async () => {
       const S = { view: pv({ phase: "end", me: { k: "a", name: "Anton", is_host: true, can_host: true }, pub: { win: "imp", word: "Hamburgare", imps: [{ k: "n", name: "Nisse" }],
         awards: [{ t: "bluff", k: "n", name: "Nisse", n: 1 }], winners: [{ k: "n", name: "Nisse" }] },
         players: ORDER.map((p) => PP(p.k, p.name, { is_host: p.k === "a", score: p.k === "n" ? 3 : 0 })) }) };
@@ -226,7 +227,7 @@ async function hold(page) {
       ok("guard: the host gets Kör igen / Byt spel", /Kör igen/.test(await txt(page)) && /Byt spel/.test(await txt(page)));
       await wait(page, 600); await shot(page, "11-end-host");
       await ctx.close();
-    }
+    });
   } catch (e) { ok("exception " + e.message, false, (e.stack || "").split("\n").slice(0, 3)); }
   console.log(`bimp-pw [${ENG}]: ${passes} pass, ${fails} fail`);
   await browser.close();
