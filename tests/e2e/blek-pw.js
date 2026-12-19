@@ -83,6 +83,8 @@ async function open(browser, S, o = {}) {
 }
 const St = (o) => Object.assign({ calls: [] }, o || {});
 const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
+// onPoll with the clock moved on (the feed's 60 s throttle); the map is idle (no sheet open)
+const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.now = () => D() + m; try { window.GAMES.onPoll(); } finally { Date.now = D; } }, ms);
 
 (async () => {
   const browser = await pw[ENGINE].launch(ENGINE === "chromium" ? { executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] } : {});
@@ -184,6 +186,8 @@ const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
         feed: () => { const f = FEED(); f.groups[0].agent = { active: true, auto: true, is_me: true, mission: 5, done: false, at: iso(60) }; return f; } });
       const { ctx, page, errs } = await open(browser, S);
       await wait(page, 1500);
+      ok("perf: no lek_feed in the sign-in burst (the first one waits 25 s)", called(S, "lek_feed").length === 0, S.calls.map((c) => c[0]));
+      await pollFeed(page, 61000); await wait(page, 1500);
       const ts0 = await toasts(page);
       ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1, ts0);
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
@@ -205,12 +209,13 @@ const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
         if (n >= 2) f.groups[0].bingo.claims.push({ idx: 6, sq: 6, state: "wait", name: "Oskar", is_me: false, at: iso(0), yes: 0, no: 0, mine: null }); return f; } });
       const { ctx, page, errs } = await open(browser, S);
       await wait(page, 1500);
+      await pollFeed(page, 61000); await wait(page, 1500);
       const first = (await toasts(page)).filter((t) => /bockade/.test(t));
       ok("first feed of a session: old events give no toast storm (max 1, never my own)", first.length <= 1 && !first.some((t) => /^Du bockade/.test(t)), first);
       await page.evaluate(() => { window.__toasts = []; });
       // the map is idle and I am out tonight: onPoll asks the feed (60 s throttle → force the clock)
       const before = called(S, "lek_feed").length;
-      await page.evaluate(() => { const D = Date.now; Date.now = () => D() + 61000; window.GAMES.onPoll(); Date.now = D; }); await wait(page, 1500);
+      await pollFeed(page, 200000); await wait(page, 5500);   // the toast queue shows one toast at a time
       ok("light poll: map idle + out tonight → lek_feed", called(S, "lek_feed").length === before + 1, called(S, "lek_feed").length);
       const ts = await toasts(page);
       ok("a new tick by Oskar → ONE toast 'Oskar bockade …' with a 'Stämmer?' action", ts.filter((t) => /Oskar bockade/.test(t) && /Stämmer\?/.test(t)).length === 1, ts);
@@ -228,7 +233,7 @@ const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
       const { ctx, page } = await open(browser, S);
       await wait(page, 1200);
       const before = called(S, "lek_feed").length;
-      await page.evaluate(() => { const D = Date.now; Date.now = () => D() + 61000; window.GAMES.onPoll(); Date.now = D; }); await wait(page, 1000);
+      await pollFeed(page, 61000); await wait(page, 1000);
       ok("light poll: nothing live + not out → no lek_feed call", called(S, "lek_feed").length === before, called(S, "lek_feed").length);
       await ctx.close();
     }

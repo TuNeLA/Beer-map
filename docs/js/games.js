@@ -683,7 +683,7 @@
       });
     });
     if (changed) U.ls.setJSON(SEEN_KEY, s);
-    if (!best) return;
+    if (!best || viewOn()) return;   // one of our sheets is open: the player sees the event there (no extra pop-up)
     var e = best.e, g = best.g, c = e.t === "tick" ? claimOf(g, e.idx) : null;
     var big = e.t === "line" || e.t === "full";
     queueToast(big ? (e.t === "full" ? T("bingoFullToast", g.name || "") : T("bingoToast", g.name || "")) : evText(e, g),
@@ -1147,7 +1147,9 @@
       [close, bd].forEach(function (x) { if (x) x.addEventListener("click", function () { openView = null; }); });
     },
     applyText: function () { flagKey = ""; drawFlags(); },
-    onAuthed: function () { load(true).then(function () { feedLoad(true); }); },
+    // perf (cold start / sign-in burst ≤ 12 requests in 20 s): the first lek_feed waits 25 s and runs only when I am out tonight
+    // (an auto agent is always one who is out, so the private role toast still comes); else the feed loads when a sheet opens.
+    onAuthed: function () { load(true).then(function () { setTimeout(function () { if (poll && poll.me && poll.me.out && mapIdle()) feedLoad(true); }, 25000); }); },
     // telem3: no background game_poll while no game sheet is open. blek: the light lek_feed (60 s) only while the map is
     // on screen and something lives tonight (feedActive).
     onPoll: function () { if (viewOn()) load(false); else if (mapIdle() && feedActive()) feedLoad(false); },
