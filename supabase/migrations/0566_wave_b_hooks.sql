@@ -2,7 +2,7 @@
 -- Base = the LIVE definitions (md5 of prosrc checked 19 Dec 2026 against live: olnu_party_next bbab1aee…, olnu_party_start
 -- e52743ba…, party_act 5c6ad4f6…). Each hook line ends with a "-- <lane> <sql no.>" note. Other lanes add their hooks here.
 -- Apply AFTER the lane files (0559-0565). Additive: create or replace keeps grants, owner, security definer and search_path.
--- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close); bradar 0563 (olnu_party_next); bimp 0562 (olnu_party_start, olnu_party_next, olnu_party_need, party_act, olnu_party_view).
+-- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close); bradar 0563 (olnu_party_next); bimp 0562 (olnu_party_start, olnu_party_next, olnu_party_need, party_act, olnu_party_view); bkort 0560 (olnu_spel_round).
 CREATE OR REPLACE FUNCTION public.olnu_party_next(p_room uuid, p_force boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -726,6 +726,58 @@ begin
       'score', me.score, 'wins', me.wins, 'can_host', me.is_host or (v_away and me.status in ('in', 'out', 'wait', 'tv'))),
     'players', v_players, 'pub', v_pub, 'priv', v_priv,
     'reqs', case when me.is_host then public.olnu_gp_scrub(public.olnu_party_reqs(p_room), v_hk0557, v_hn0557) else '[]'::jsonb end, 'v557', 1, 'max', public.olnu_party_max(r.game));
+end; $function$;
+
+-- olnu_spel_round: live body md5 1ba5d8e8… + bkort 0560 hook (own cards come in round 1).
+CREATE OR REPLACE FUNCTION public.olnu_spel_round(p_room uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  r public.spel_rooms; v_j uuid; v_jn text; v_jo int; v_bl int[]; v_b int; v_nb int; v_pick int;
+  v_np int; v_dk int[]; v_p int; v_key text;
+begin
+  select * into r from public.spel_rooms where id = p_room for update;
+  update public.spel_players set seat = 'play' where room_id = p_room and status = 'in' and seat = 'watch';   -- gm0554 watcher → player
+  if r.game = 'kort' then
+    v_jo := coalesce((r.sec->>'jord')::int, -1);
+    select p.user_id, p.name, p.ord into v_j, v_jn, v_jo from public.spel_players p
+     where p.room_id = p_room and p.status = 'in' and p.user_id = any (public.olnu_spel_active(p_room))
+     order by (p.ord <= v_jo), p.ord limit 1;
+    if v_j is null then
+      select p.user_id, p.name, p.ord into v_j, v_jn, v_jo from public.spel_players p
+       where p.room_id = p_room and p.status = 'in' and p.seat = 'play' order by (p.ord <= v_jo), p.ord limit 1;
+    end if;
+    v_nb := coalesce(jsonb_array_length(r.sec->'cfg'->'bp'), 0);
+    v_bl := coalesce(array(select x::int from jsonb_array_elements_text(coalesce(r.sec->'black', '[]'::jsonb)) x), '{}'::int[]);
+    if coalesce(cardinality(v_bl), 0) = 0 then v_bl := public.olnu_spel_deck(v_nb); end if;
+    v_b := v_bl[1]; v_bl := coalesce(v_bl[2:], '{}'::int[]);
+    v_pick := least(2, greatest(1, coalesce((r.sec->'cfg'->'bp'->>v_b)::int, 1)));
+    update public.spel_rooms set phase = 'pick', round = r.round + 1, v = v + 1, updated_at = now(),
+      pub = jsonb_build_object('round', r.round + 1, 'judge_k', public.olnu_spel_k(p_room, v_j), 'judge_name', v_jn,
+        'black', v_b, 'pick', v_pick, 'goal', r.goal, 't0', now(), 'pen', coalesce(r.sec->>'pen', 'utm')),
+      sec = sec || jsonb_build_object('judge', v_j, 'jord', v_jo, 'black', to_jsonb(v_bl), 'amap', '[]'::jsonb)
+     where id = p_room;
+    if to_regprocedure('public.olnu_kort_mix(uuid)') is not null then perform public.olnu_kort_mix(p_room); end if;   -- bkort 0560
+    perform public.olnu_spel_deal(p_room);
+  elsif r.game = 'quiz' then
+    v_p := r.round;
+    update public.spel_rooms set phase = 'vote', round = r.round + 1, v = v + 1, updated_at = now(),
+      pub = jsonb_build_object('round', r.round + 1, 'prompt', v_p, 'q', coalesce(r.sec->'qq'->v_p, '{}'::jsonb), 'goal', r.goal, 't0', now(), 'pen', coalesce(r.sec->>'pen', 'utm'))
+     where id = p_room;
+  else
+    v_key := 'd_' || r.game;
+    v_np := greatest(1, coalesce((r.sec->'cfg'->>'np')::int, 1));
+    v_dk := coalesce(array(select x::int from jsonb_array_elements_text(coalesce(r.sec->v_key, '[]'::jsonb)) x where x::int < v_np), '{}'::int[]);
+    if coalesce(cardinality(v_dk), 0) = 0 then v_dk := public.olnu_spel_deck(v_np); end if;
+    v_p := v_dk[1]; v_dk := coalesce(v_dk[2:], '{}'::int[]);
+    update public.spel_rooms set phase = 'vote', round = r.round + 1, v = v + 1, updated_at = now(),
+      pub = jsonb_build_object('round', r.round + 1, 'prompt', v_p, 'goal', r.goal, 't0', now(), 'pen', coalesce(r.sec->>'pen', 'utm')),
+      sec = jsonb_set(sec, array[v_key], to_jsonb(v_dk))
+     where id = p_room;
+  end if;
 end; $function$;
 
 select public.olnu_strip_cr();

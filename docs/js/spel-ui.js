@@ -603,6 +603,7 @@
     if (run && seat === "watch") body.insertBefore(el("p", { class: "sp-watchnote", role: "status", text: TX.watchT }), body.firstChild);
     if (run && !lead(d) && foot.querySelector(".sp-main.sp-lead")) { foot.innerHTML = ""; foot.appendChild(waitCard(F(TX.waitHost, hostName(d)), L("Kolla resultatet och reagera under tiden.", "Look at the result meanwhile."))); }
     if (run && lead(d) && !isHost(d)) foot.insertBefore(el("p", { class: "sp-muted sp-awaynote", text: TX.hostAway }), foot.firstChild);
+    if (d.phase === "lobby" && d.game === "kort" && mod("kort") && mod("kort").lobby) mod("kort").lobby(body, d);   // bkort (I-164 Wave B): "Skriv egna kort" in the lobby (host + guests)
     if (d.phase === "lobby" && window.PN && PN.gameshell) body.appendChild(el("div", { class: "gs-soundrow" }, [PN.gameshell.sound.toggle("sp-sound")]));   // b0shell: the ONE sound toggle (off by default)
     if (seat !== "req" && seat !== "no") body.appendChild(el("button", { type: "button", class: "sp-sec sp-leavebtn", text: TX.leaveBtn, onclick: leaveRoom }));
     if (foot.childNodes.length) root.appendChild(foot);

@@ -124,5 +124,6 @@ release 0561   # bgissa (I-164 Wave B): Gissa gänget: spel_guesses + gissa_gues
 release 0563   # bradar (I-164 Wave B): Radarn team dial: NEW olnu_vagen_pts / olnu_vagen_next / olnu_vagen_dial (RPC, authenticated); used after the coordinator hook in olnu_party_next; additive
 release 0562   # bimp (I-164 Wave B): Imposter rework + Krogspionen: NEW olnu_imp_* functions only (start, need, next, act, priv); inert until the coordinator adds the 5 one-line hooks (olnu_party_start/next/need, party_act, olnu_party_view); AFTER 0555/0557; additive
 release 0565   # blek (I-164 Wave B): Kvällens lekar: missions never need a drink log (skal_get/beer_type/early/other_none off, home w/o beer), bingo claims + "Stämmer?" checks + Helt hus, Hemlig agent auto-start + morning vote of the out members + Uppdrag klart, lek_feed (Kvällens spår); AFTER 0557; additive
-release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar, bimp so far). After 0559-0565.
+release 0560   # bkort (I-164 Wave B): Skämskort judge reveal (pub.rv), reactions (pub.re), authors after the crown, own cards (spel_kort_cards + moderation + report) via NEW olnu_kort_info / olnu_kort_act; no shared function replaced; AFTER 0554 + 0557; additive
+release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar, bimp, bkort so far). After 0559-0565.
 release 0436

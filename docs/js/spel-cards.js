@@ -1,7 +1,7 @@
 /* Öl Nu — 🎉 SPEL card data (window.SPEL_CARDS). Lazy (type="text/x-lazy"), loaded by spel.js on the first open.
    ALL texts are original (PintsNow / dalmål / lumpen humour). The server deals by INDEX, so:
    ONLY ADD NEW CARDS AT THE END OF A LIST. Never reorder or remove (ids shift). To retire a card, replace its text.
-   - drink / hot (c1content 17 Dec 2026): card INDEXES per deck. drink = about alcohol, a hangover or the bar (store builds hide these; filter = spel-ui.js work); hot = sex lines. Checked: tests/unit/content-safety.test.mjs.
+   - drink / hot (c1content 17 Dec 2026): card INDEXES per deck. drink = about alcohol, a hangover or the bar (store builds hide these; filter = spel-ui.js work); hot = sex lines. Checked: tests/unit/content-safety.test.mjs. cap (bkort 19 Dec 2026): white card INDEXES that start with a name (the capital stays inside a sentence, js/spel-kort.js).
    - white: answer cards (Skämskort).
    - black: prompt cards; "___" = a blank. Two blanks = pick 2 (the answers fill the blanks in order). No blank = the answer follows.
    - vem: "Vem i gänget…?" prompts (everyone votes for a player). aldrig: "Jag har aldrig…" lines (tap "Jag har" or "Aldrig").
@@ -189,7 +189,7 @@ window.SPEL_CARDS = {
     "Kärleksbrev från Skatteverket",
     "Att flörta via betalappen",
     "En svensexa i kanot",
-    "Mitt ex nya som är snyggare än jag",
+    "Exets nya som är snyggare än jag",
     "Kärlek vid första dansen",
     "En lånad skjorta som aldrig lämnades tillbaka",
     "Att bli dumpad via gruppchatten",
@@ -333,7 +333,7 @@ window.SPEL_CARDS = {
     "Morgonandedräkt av kebab och ångest",
     "Hicka som inte går över",
     "Att tappa sin tand i en öl",
-    "Mitt underbara dubbelhaka-selfie",
+    "Min underbara dubbelhaka-selfie",
     "Ett hårsnitt jag gjort själv i badrummet",
     "Ett skägg med smulor från igår",
     "Att nysa sju gånger i rad",
@@ -453,7 +453,7 @@ window.SPEL_CARDS = {
     "Att äta upp grannens mat i kylskåpet",
     "Pizzasallad som huvudrätt",
     "Ett paket bacon på en tallrik",
-    "Fiskpinnar och hård bröd",
+    "Fiskpinnar och hårt bröd",
     "En sallad som ingen åt",
     "Champagne från en plastmugg",
     "Mellanöl med ambitioner",
@@ -485,7 +485,7 @@ window.SPEL_CARDS = {
     "Taxin hem som vi delade med en främling",
     "Ett utrop: \"KOM HIT NU!\"",
     "Helgstreaken som brast en tisdag",
-    "Kvällsbingot där alla ruta handlar om mig",
+    "Kvällsbingot där alla rutor handlar om mig",
     "Hemligt uppdrag: få bartendern att säga \"polarn\"",
     "Ölpasset med stämplar från varje krog i stan",
     "Den mystiska agenten i gruppen",
@@ -744,7 +744,7 @@ window.SPEL_CARDS = {
     "Kvällens nota innehöll en rad som bara sa: ___.",
     "Den nya dalahästen har ___ istället för kurbits.",
     "Bussen hem fick en ny hållplats: ___.",
-    "Krogen i stan har infört en ny regel: Ingen ___.",
+    "Krogen i stan har infört en ny regel: Förbjudet med ___.",
     "Vad gör gubbarna i skogen när ingen ser? ___.",
     "Bröllopet var perfekt ända tills ___.",
     "Mitt första dejtförslag, varje gång: ___.",
@@ -826,7 +826,7 @@ window.SPEL_CARDS = {
     "Stans maskot borde vara ___.",
     "Nästa Melodifestivalvinnare handlar om ___.",
     "Vad är det bästa med att vara vuxen? ___.",
-    "Vad sa generalen på mönstringen? \"Ingen ___!\"",
+    "Vad skrek generalen på mönstringen? \"Vem är ansvarig för ___?!\"",
     "Det här är mitt sista ord i saken: ___.",
     "Det enda som räddade mig från fyllecellen: ___.",
     "Kebabpizza utan ___ är bara bröd.",
@@ -880,11 +880,11 @@ window.SPEL_CARDS = {
     "Ingen fest utan ___, ingen efterfest utan ___.",
     "Sanningen om Vasaloppet: ___ i starten, ___ i målgången.",
     // more pick 1 (add new cards here, at the end)
-    "Den här festen behöver mer ___.",
+    "Den här festen saknar bara en sak: ___.",
     "Vad är det som låter i väggarna på kasernen? ___.",
     "Vad fick mig att lämna efterfesten i panik? ___.",
     "Tänk dig en värld utan ___. Hemskt.",
-    "Fäbodens regler: Inga skor, inga mobiler och ingen ___.",
+    "Fäbodens regler: Inga skor, inga mobiler och absolut inte ___.",
     // games3 (2026-11-07): ADD NEW CARDS BELOW THIS LINE ONLY
     "Kvällens plan: förfest, krogen, ___.",
     "Jag blev utkastad från krogen för ___.",
@@ -898,7 +898,7 @@ window.SPEL_CARDS = {
     "Mammas reaktion när hon såg mig på kartan: ___.",
     "Det enda jag minns från igår: ___.",
     "Lumpens hemligaste övning: ___.",
-    "Sergeanten skrek: \"VEM HAR TAGIT MIN ___?\"",
+    "Sergeanten skrek: \"JAG VILL INTE SE ___ IGEN!\"",
     "På efterfesten hittade vi ___ i frysen.",
     "Hela kön till krogen började applådera när ___.",
     "Ny regel på förfesten: Den som nämner ___ måste göra en pinsam dans.",
@@ -921,7 +921,7 @@ window.SPEL_CARDS = {
     "Bröllopstalet gick bra tills jag nämnde ___.",
     "Mitt hemliga vapen på dansgolvet: ___.",
     "Fjällstugans gästbok: \"Tack för ___!\"",
-    "Vad står det i garderobens regelbok? \"Inga ___.\"",
+    "Vad står det i garderobens regelbok? \"Förbjudet: ___.\"",
     "Den nya Melodifestivalen-låten handlar om ___.",
     "Nästa PintsNow-medalj: \"Mästare på ___\".",
     "Vad finns i farfars hemliga låda? ___.",
@@ -1385,5 +1385,5 @@ window.SPEL_CARDS = {
     DIALEKT.list("spel.hellre.118.{ab}", ["Ha en egen fjällstuga", "Ha en egen ö i skärgården"]),
     DIALEKT.list("spel.hellre.119.{ab}", ["Alltid ha perfekt hår", "Alltid ha perfekt väder"])
   ],
-  drink: {white: [5, 8, 15, 21, 22, 24, 25, 28, 38, 41, 45, 49, 65, 66, 75, 76, 78, 84, 86, 93, 106, 107, 110, 112, 119, 121, 140, 144, 149, 155, 184, 191, 223, 231, 245, 251, 262, 264, 268, 280, 282, 297, 300, 305, 316, 326, 333, 338, 346, 348, 355, 374, 381, 385, 405, 413, 437, 438, 439, 440, 441, 442, 443, 446, 450, 459, 467, 468, 472, 475, 478, 482, 486, 487, 492, 493, 498, 499, 501, 507, 515, 516, 530, 543, 549, 578, 579, 582, 597, 601, 604, 608, 611, 619, 635, 642, 650, 659, 666, 677, 701, 703, 704], black: [2, 3, 4, 13, 25, 45, 57, 72, 77, 82, 97, 107, 117, 121, 130, 140, 143, 145, 149, 152, 153, 154, 155, 158, 165, 166, 167, 177, 178, 180, 192, 193, 208], vem: [5, 13, 14, 27, 28, 34, 44, 56, 86, 87, 92, 93, 100, 106, 111, 117, 118, 125], aldrig: [5, 9, 12, 22, 25, 26, 35, 41, 47, 49, 57, 58, 64, 69, 72, 73, 84, 86, 92, 100, 101, 102, 119, 126, 129, 140, 147, 149], hellre: [0, 2, 5, 17, 35, 46, 52, 53, 55, 58, 62, 69, 71, 72, 74, 76, 81, 91, 104]}, hot: {aldrig: [6, 10, 28, 37, 42, 52, 56, 60, 66, 83, 92]}
+  drink: {white: [5, 8, 15, 21, 22, 24, 25, 28, 38, 41, 45, 49, 65, 66, 75, 76, 78, 84, 86, 93, 106, 107, 110, 112, 119, 121, 140, 144, 149, 155, 184, 191, 223, 231, 245, 251, 262, 264, 268, 280, 282, 297, 300, 305, 316, 326, 333, 338, 346, 348, 355, 374, 381, 385, 405, 413, 437, 438, 439, 440, 441, 442, 443, 446, 450, 459, 467, 468, 472, 475, 478, 482, 486, 487, 492, 493, 498, 499, 501, 507, 515, 516, 530, 543, 549, 578, 579, 582, 597, 601, 604, 608, 611, 619, 635, 642, 650, 659, 666, 677, 701, 703, 704], black: [2, 3, 4, 13, 25, 45, 57, 72, 77, 82, 97, 107, 117, 121, 130, 140, 143, 145, 149, 152, 153, 154, 155, 158, 165, 166, 167, 177, 178, 180, 192, 193, 208], vem: [5, 13, 14, 27, 28, 34, 44, 56, 86, 87, 92, 93, 100, 106, 111, 117, 118, 125], aldrig: [5, 9, 12, 22, 25, 26, 35, 41, 47, 49, 57, 58, 64, 69, 72, 73, 84, 86, 92, 100, 101, 102, 119, 126, 129, 140, 147, 149], hellre: [0, 2, 5, 17, 35, 46, 52, 53, 55, 58, 62, 69, 71, 72, 74, 76, 81, 91, 104]}, hot: {aldrig: [6, 10, 28, 37, 42, 52, 56, 60, 66, 83, 92]}, cap: {white: [108, 117, 119, 134, 246, 357, 359, 399]}
 };

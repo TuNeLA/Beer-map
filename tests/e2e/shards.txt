@@ -27,8 +27,8 @@ map-lane   ^(map|map-b)$
 # moments, popfix and fixmo are alone: each takes 8-10 minutes by itself (see ci1-DONE.md: the next thing to make faster).
 ui-01      ^(moments|bradar|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH)$
 ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite|a2deliv|bmadd|bforfest)$
-ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk|blek-wk)$   chromium webkit
-ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2)$
+ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk|blek-wk|bkort-wk)$   chromium webkit
+ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2|bkort)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|b0shell|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
 ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
