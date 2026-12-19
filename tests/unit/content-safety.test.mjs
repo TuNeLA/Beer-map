@@ -250,3 +250,31 @@ test("content shape (bflock): tiers 1-3, Välj ett = 4 choices, a fact has a bla
   });
   BQ.forEach((f, i) => { assert.ok(/___/.test(f[0]) && f[1] && !/\|/.test(f.join("")), "fact " + i); assert.ok(("b|" + f.slice(0, 3).join("|")).length <= 160, "len " + i); });
 });
+// ---------- bgissa (I-164 Wave B, 19 Dec 2026): docs/js/spel-gissa-cards.js, the new Gissa gänget cards ----------
+// The same banned list (drink rules, owner name, minors, real people, brands) + NO drink word at all (the new cards need no
+// store tag) + no Vem prompt that aims at one person in a bad way (T02-02/T02-03) + no copy of an old card + the soft list
+// (T02-03: old Vem prompts that single out one person) points at real old prompts.
+const gsb = sandbox();
+vm.runInContext(fs.readFileSync(path.join(JS, "spel-gissa-cards.js"), "utf8"), gsb, { filename: "spel-gissa-cards.js" });
+const GG = gsb.PN && gsb.PN.spelGissaCards;
+const gtexts = [];
+["vem", "aldrig", "hellre"].forEach((d) => { const keep = texts.length; walk("gissa." + d, GG[d]); while (texts.length > keep) gtexts.push(texts.pop()); });
+test("content safety (Gissa gänget new cards): no banned words, no drink words, no 'aims at one person', no copies, soft list valid", () => {
+  assert.ok(GG && GG.vem.length >= 30 && GG.aldrig.length >= 30 && GG.hellre.length >= 30, "the new decks are there");
+  const bad = hits(gtexts);
+  assert.deepEqual(bad, [], bad.join("\n"));
+  const drink = gtexts.filter(([, s]) => isDrink(s)).map(([id, s]) => id + " | " + s);
+  assert.deepEqual(drink, [], "drink words in new cards:\n" + drink.join("\n"));
+  const aim = gtexts.filter(([id, s]) => /^gissa\.vem/.test(id) && /sämst|svagast|dö först|dör först|jobbigast|fulast|dummast|tråkigast|snålast|skämmig|\bex\b|förälsk|otrogen|utkastad|åker fast/i.test(s));
+  assert.deepEqual(aim, [], "Vem prompts must be kind or neutral");
+  assert.ok(GG.vem.every((s) => /^Vem i gänget… .+\?$/.test(s)) && GG.aldrig.every((s) => /^Jag har aldrig .+\.$/.test(s)), "the card shape of each deck");
+  assert.ok(GG.hellre.every((p) => Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === "string" && x.length >= 8 && x.length <= 70)), "hellre = [A, B]");
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-zåäö0-9 ]/g, "").trim();
+  for (const d of ["vem", "aldrig"]) { const old = new Set(SPEL[d].map(norm)); const dup = [...GG[d].filter((s) => old.has(norm(s)))]; assert.deepEqual(dup, [], d + " copies an old card"); }
+  const oldH = new Set(SPEL.hellre.map((p) => norm(p.join("|"))));
+  assert.deepEqual([...GG.hellre.filter((p) => oldH.has(norm(p.join("|"))))].map(String), [], "hellre copies an old card");
+  const all = [].concat(GG.vem, GG.aldrig, GG.hellre.map((p) => p.join("|"))).map(norm);
+  assert.equal(new Set(all).size, all.length, "no card twice in the new file");
+  assert.equal(GG.soft.vem.length, 12);
+  for (const i of GG.soft.vem) assert.ok(/ex |hemlig|sämst|dör först|utkastad|åker fast|förälsk|gubbe|skämmiga/.test(SPEL.vem[i] || ""), "soft.vem " + i + " = " + SPEL.vem[i]);
+});

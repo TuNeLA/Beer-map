@@ -107,6 +107,8 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       const S = St({ spel_open: () => sview({ game: "aldrig", min: 2, max: 16 }), spel_act: () => sview({ game: "aldrig", min: 2, max: 16 }) });
       const { ctx, page } = await open(browser, S, { pack: "utm" });
       await play(page, "aldrig"); await page.waitForSelector(".sp-p-lobby .sp-main", { timeout: 20000 }).catch(() => {}); await wait(page, 400);
+      await page.evaluate(() => { const b = document.querySelector("#sp .sp-body"); if (b) b.click(); });   // bgissa: the first tap in the games sheet loads the Gissa gänget cards
+      await page.waitForFunction(() => window.SPEL_CARDS && window.SPEL_CARDS.__gissa, null, { timeout: 10000 }).catch(() => {});   // bgissa: they join the decks before the start (js/spel-gissa.js merge)
       const hotBtn = await vis(page, ".sp-hot");
       await page.evaluate(() => { const b = document.querySelector(".sp-p-lobby .sp-foot .sp-main"); if (b) b.click(); }); await wait(page, 1200);
       const c = await cards(page), d = (acts(S, "start")[0] || [0, {}])[1].p_data || {};
@@ -115,7 +117,8 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       ok("T03-04 / T20-05 aldrig lobby: the host can opt in to the hot lines (off by default)", hotBtn && !(await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.spel.hot") || "false"))), hotBtn);
       const k = await page.evaluate(() => { const U = window.SPEL_UI; if (!U || !U._deck) return null; return { dry: U._deck("vem", { dry: true, hot: false }), wet: U._deck("vem", { dry: false, hot: false }), kung: U._deck("aldrig", { dry: true, hot: false }) }; });
       const bad = (l, ids) => (l || []).filter((i) => ids.includes(i));
-      ok("C1 store / no-drink pack: no SPEL_CARDS.drink card in the deck (vem)", !!k && bad(k.dry, c.drink.vem || []).length === 0 && k.wet.length === c.n.vem, k && { dry: k.dry.length, wet: k.wet.length });
+      // bgissa (T02-03): the 12 Vem prompts that single out one person are opt-in (SPEL_CARDS.hot.vem), so the wet deck is the full deck minus them
+      ok("C1 store / no-drink pack: no SPEL_CARDS.drink card in the deck (vem)", !!k && bad(k.dry, c.drink.vem || []).length === 0 && k.wet.length === c.n.vem - new Set(c.hot.vem || []).size, k && { dry: k.dry.length, wet: k.wet.length });
       ok("T11-11 Kungaleken card 10 list: no drink and no hot 'Jag har aldrig' line", !!k && bad(k.kung, (c.drink.aldrig || []).concat(c.hot.aldrig || [])).length === 0 && k.kung.length > 50, k && k.kung.length);
       await ctx.close();
     }
@@ -124,8 +127,11 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       const S = St();
       const { ctx, page } = await open(browser, S);
       await play(page, "kort"); await page.waitForSelector(".sp-p-lobby", { timeout: 20000 }).catch(() => {});
+      await page.evaluate(() => { const b = document.querySelector("#sp .sp-body"); if (b) b.click(); });   // bgissa: the first tap in the games sheet loads the Gissa gänget cards
+      await page.waitForFunction(() => window.SPEL_CARDS && window.SPEL_CARDS.__gissa, null, { timeout: 10000 }).catch(() => {});   // bgissa: merged decks
       const c = await cards(page), j = (c.drink.vem || [])[0];
-      const want = await page.evaluate(([dr, j]) => { const v = window.SPEL_CARDS.vem, l = []; for (let i = 0; i < v.length; i++) if (!dr.includes(i)) l.push(i); return v[l[j]]; }, [c.drink.vem || [], j]);
+      // bgissa (T02-03): the dry deck also leaves out the opt-in (hot) Vem prompts
+      const want = await page.evaluate(([dr, j]) => { const v = window.SPEL_CARDS.vem, no = dr.concat((window.SPEL_CARDS.hot || {}).vem || []), l = []; for (let i = 0; i < v.length; i++) if (!no.includes(i)) l.push(i); return v[l[j]]; }, [c.drink.vem || [], j]);
       S.spel_state = () => sview({ v: 2, game: "vem", phase: "vote", round: 1, goal: 12, deck: { dry: true, hot: false }, pub: { prompt: j, pen: "utm" } });
       await roomIn(page, "vem"); await page.waitForSelector(".sp-p-vote .sp-prompt", { timeout: 20000 }).catch(() => {}); await wait(page, 300);
       const t = await txt(page, ".sp-prompt");
@@ -136,9 +142,10 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
     {
       const S = St({ spel_state: () => sview({ v: 2, game: "aldrig", phase: "vote", round: 1, goal: 12, pub: { prompt: 1, pen: "utm" } }) });
       const { ctx, page } = await open(browser, S);
-      await roomIn(page, "aldrig"); await page.waitForSelector(".sp-p-vote", { timeout: 20000 }).catch(() => {}); await wait(page, 300);
+      await roomIn(page, "aldrig"); await page.waitForSelector(".sp-p-vote .sp-pass", { timeout: 20000 }).catch(() => {}); await wait(page, 300);   // bgissa: drawn after the card merge
       const has = await vis(page, ".sp-pass");
       await page.evaluate(() => { const b = document.querySelector(".sp-pass"); if (b) b.click(); }); await wait(page, 700);
+      await page.evaluate(() => { const b = document.querySelector(".gg-skip"); if (b) b.click(); }); await wait(page, 700);   // bgissa: Passa, then the guess step ("Hoppa över gissningen")
       ok("T03-04 aldrig: a 'Passa' button sends vote 'p'", has && acts(S, "vote").some((c) => c[1].p_val === "p"), acts(S).map((c) => c[1].p_val));
       await ctx.close();
     }
@@ -149,7 +156,7 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       await play(page, "kort"); await page.waitForSelector(".sp-p-lobby", { timeout: 20000 }).catch(() => {});
       const di = (await cards(page)).drink.aldrig[0];
       S.spel_state = () => sview({ v: 3, game: "aldrig", phase: "result", round: 2, goal: 12, pub: { prompt: di, pen: "klunk", res: { yes: [{ k: "me", name: "Anton" }, { k: "l", name: "Lisa" }], no: [{ k: "o", name: "Oskar" }] }, board: [] } });
-      await roomIn(page, "aldrig"); await page.waitForSelector(".sp-p-result .sp-drink", { timeout: 20000 }).catch(() => {}); await wait(page, 300);
+      await roomIn(page, "aldrig"); await page.waitForSelector(".sp-p-result .gg-a", { timeout: 20000 }).catch(() => {}); await wait(page, 300);   // bgissa: the result is a staged reveal (.gg-a), no .sp-drink headline
       const t = await txt(page, ".sp-body");
       ok("T03-01 aldrig drink line + Klassiskt: 'Anton, Lisa har gjort det', no 'klunk' and no 'straffet'", /har gjort det/.test(t) && !/klunk|straffet/i.test(t), t.slice(0, 300));
       await ctx.close();

@@ -41,15 +41,15 @@
     { id: "kort", ic: "🃏", name: "Skämskort", sub: "Fyll luckan med det sjukaste kortet du har. Domaren väljer vinnaren.", n: "3–10", mode: "own", tag: "NYTT", col: "#14161c",
       one: "Domaren läser det svarta kortet. Alla andra lägger sitt roligaste vita kort – domaren väljer vinnaren.",
       how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin lur och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
-    { id: "vem", hide: 1, mode2: "gissa", ic: "👉", name: "Vem i gänget?", sub: "Alla pekar ut nån i hemlighet. Flest röster tar straffet.", n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
-      one: "Läs frågan. Tryck på den i gänget som passar bäst. Flest röster tar straffet.",
-      how: ["En fråga: \"Vem i gänget… somnar först?\"", "Alla röstar i hemlighet på sin lur.", "Flest röster {k1}. Röstningen är hemlig, resultatet inte."] },
-    { id: "aldrig", hide: 1, mode2: "gissa", ic: "🙊", name: "Jag har aldrig", sub: "Tryck \"Jag har\" eller \"Aldrig\". Alla ser vilka som har.", n: "2–16", mode: "own", tag: "NYTT", col: "#6b1f3b",
+    { id: "vem", hide: 1, mode2: "gissa", ic: "👉", name: "Vem i gänget?", sub: L("Svara i hemlighet vem som passar. Gissa vem gänget väljer.", "Pick in secret who fits. Guess whom the gang picks."), n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
+      one: L("Läs frågan. Tryck på den som passar bäst. Gissa sen vem gänget väljer. Rätt gissning = poäng.", "Read the question. Tap the one who fits best. Then guess whom the gang picks. A right guess = a point."),
+      how: [L("En fråga: \"Vem i gänget… somnar först?\"", "A question: \"Who in the gang… falls asleep first?\""), L("Alla röstar i hemlighet och gissar vem gänget väljer.", "Everyone votes in secret and guesses whom the gang picks."), L("Rätt gissning ger 1 poäng. Ingen tar straff.", "A right guess gives 1 point. Nobody takes a penalty.")] },
+    { id: "aldrig", hide: 1, mode2: "gissa", ic: "🙊", name: "Jag har aldrig", sub: L("Svara ärligt eller passa. Gissa hur många som har gjort det.", "Answer honestly or pass. Guess how many have done it."), n: "2–16", mode: "own", tag: "NYTT", col: "#6b1f3b",
       one: "Läs påståendet. Tryck 🙊 Jag har eller 😇 Aldrig. Alla som har tar straffet.",
-      how: ["Ett påstående: \"Jag har aldrig…\"", "Alla trycker Jag har / Aldrig på sin lur.", "Alla som har {k1}. Ingen ljuger – vi ser er."] },
-    { id: "hellre", hide: 1, mode2: "gissa", ic: "⚖️", name: "Hellre eller?", sub: "Välj sida. Den minsta sidan tar straffet.", n: "2–16", mode: "own", tag: "NYTT", col: "#1f4f6b",
+      how: ["Ett påstående: \"Jag har aldrig…\"", "Alla trycker Jag har / Aldrig på sin lur.", L("Rätt antal ger 1 poäng. Inga straff.", "The right number gives 1 point. No penalties.")] },
+    { id: "hellre", hide: 1, mode2: "gissa", ic: "⚖️", name: "Hellre eller?", sub: L("Välj sida. Gissa vad de flesta väljer.", "Pick a side. Guess what most pick."), n: "2–16", mode: "own", tag: "NYTT", col: "#1f4f6b",
       one: "Välj ett av två på din lur. Den minsta sidan tar straffet.",
-      how: ["Två val: \"Hellre A eller B?\"", "Alla väljer på sin lur.", "Den sida som är minst {k1}. Lika = alla klarar sig."] },
+      how: ["Två val: \"Hellre A eller B?\"", "Alla väljer på sin lur.", L("Rätt gissning ger 1 poäng, +1 om du var ensam på din sida.", "A right guess gives 1 point, +1 if you were alone on your side.")] },
     { id: "gissa", ic: "🎯", name: L("Gissa gänget", "Guess the gang"), sub: L("Svara i hemlighet, sen ser ni hur gänget tänker. Tre lägen.", "Answer in secret, then see how the gang thinks. Three modes."),
       n: "2–16", mode: "own", col: "#3b1f6b", one: L("Välj ett läge. Alla svarar på sin telefon.", "Pick a mode. Everyone answers on their phone.") },
     { id: "quiz", grp: 1, ic: "🧠", name: "Gängkollen", sub: "Hur bra känner ni varandra? Frågor om gängets meriter, grader och kväll.", n: "2–16", mode: "own", tag: "NYTT", col: "#0f4c3a",
@@ -81,6 +81,7 @@
     one: L("📱 En lur, skicka runt", "📱 One phone, pass it on"), night: L("🌙 Hela kvällen", "🌙 All evening")
   };
   var ROOM_GAMES = { kort: 1, vem: 1, aldrig: 1, hellre: 1, quiz: 1 };
+  var GUESS = { vem: 1, aldrig: 1, hellre: 1 };   // bgissa (I-164 Wave B): guess modes = points for good guesses, no penalty pack
   function game(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
   // b0shell (SYNTHESIS §1 line-up, owner default 18 Dec): the hub order, grouped by how you play (T19-07). Gissa gänget = one card
   // with three modes (vem / aldrig / hellre); Förfest = one card with two modes (Förfestläget / Kungaleken); Östra lägret is
@@ -718,8 +719,8 @@
     });
     body.appendChild(el("div", { class: "sp-goal" }, [el("span", { text: d.game === "kort" ? TX.goalK + " (" + TX.pts + ")" : TX.goalP }), seg]));
     if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMore, min - n) }));
-    if (d.game !== "kort") packPicker(body);
-    if (d.game === "aldrig" && d.v557 && !store()) {
+    if (d.game !== "kort" && !GUESS[d.game]) packPicker(body);   // bgissa: no penalties in the guess modes
+    if ((d.game === "aldrig" || d.game === "vem") && d.v557 && !store()) {
       var hot = !!lsGet(LS_HOT, false);
       body.appendChild(el("button", { type: "button", class: "sp-sec sp-hot" + (hot ? " on" : ""), "aria-pressed": String(hot), text: TX.hotL + ": " + (hot ? TX.hotOn : TX.hotOff),
         onclick: function () { lsSet(LS_HOT, !hot); render(); } }));
@@ -821,7 +822,7 @@
   // a1priv C1 step 2: drink-tagged cards (SPEL_CARDS.drink) only with a drink pack in a web build; "Jag har aldrig" drink lines
   // never (T03-01: a confession of drinking never costs a sip); hot lines (SPEL_CARDS.hot) only when the host opts in (not in a
   // store build). kind = {dry, hot}; null = the full deck (a room started by an old client or on an old server).
-  function deckKind(id, pack) { return { dry: store() || !(pack === "skal" || pack === "klunk"), hot: id === "aldrig" && !store() && !!lsGet(LS_HOT, false) }; }
+  function deckKind(id, pack) { return { dry: store() || !(pack === "skal" || pack === "klunk"), hot: (id === "aldrig" || id === "vem") && !store() && !!lsGet(LS_HOT, false) }; }
   var deckMemo = {};
   function deckList(id, kind) {
     var c = C(), all = c[id] || [], key = id + ":" + (kind ? (kind.dry ? 1 : 0) + "" + (kind.hot ? 1 : 0) : "full") + ":" + all.length;
@@ -848,7 +849,7 @@
     return box;
   }
   function endView(body, foot, gm) {
-    var d = st.d, pub = d.pub || {}, board = pub.board || d.players || [], drinks = d.game !== "kort" && d.game !== "quiz";
+    var d = st.d, pub = d.pub || {}, board = pub.board || d.players || [], drinks = d.game !== "kort" && d.game !== "quiz" && !(GUESS[d.game] && mod(d.game) && mod(d.game).scored && mod(d.game).scored(d));
     var ab = aborted(d), dp = drinks && drinkPack();   // GR-11 early end = no winner · B10 drink pack = no ranking
     if (window.PN && PN.gameshell) { endShell(body, foot, d, board, drinks || dp, ab); return; }
     var top = board.slice().sort(function (a, b) { return (b.score | 0) - (a.score | 0); })[0];
@@ -874,7 +875,7 @@
     var me = d.me || {}, km = d.game === "kort" && d.pub && d.pub.win && !ab ? mod("kort") : null;
     PN.gameshell.results(body, foot, {
       players: board.map(function (p) { return { k: p.k, name: p.name, score: p.score | 0, me: !!(p.is_me || (me.k && p.k === me.k)) }; }),
-      aborted: ab, calm: calm, host: isHost(d), hostName: hostName(d), seed: (d.game_no | 0) * 7 + (d.round | 0), extra: km ? km.endCard(d) : (d.game === "quiz" && !ab && PN.spelQuiz && PN.spelQuiz.endCard ? PN.spelQuiz.endCard(d) : null),
+      aborted: ab, calm: calm, host: isHost(d), hostName: hostName(d), seed: (d.game_no | 0) * 7 + (d.round | 0), extra: km ? km.endCard(d) : (d.game === "quiz" && !ab && PN.spelQuiz && PN.spelQuiz.endCard ? PN.spelQuiz.endCard(d) : (GUESS[d.game] && !ab && mod(d.game) && mod(d.game).endCard ? mod(d.game).endCard(d) : null)),
       cls: { again: "sp-main", sw: "sp-sec sp-switch", wait: "sp-wait", hero: "sp-hero sp-endhero" + (ab ? " sp-aborted" : ""), board: "sp-board" },
       onAgain: function () { act("lobby").then(function () { if (st && st.d && st.d.phase === "lobby") announce(st.d, true); }); },
       onSwitch: function () { switchBox(d); }
