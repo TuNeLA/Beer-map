@@ -350,7 +350,7 @@ begin
 
   if v_game = 'imposter' then
     v_imp := least(2, greatest(1, coalesce((v_opts->>'imp')::int, 1)));
-    if v_imp = 2 and v_n < 5 then raise exception 'too_few'; end if;
+    if v_imp = 2 and v_n < 5 and to_regprocedure('public.olnu_imp_start(uuid,jsonb,uuid[],jsonb,jsonb)') is null then raise exception 'too_few'; end if;   -- bimp 0562: olnu_imp_start deals 1 imposter under 6
     v_rounds := least(3, greatest(1, coalesce((v_opts->>'rounds')::int, 2)));
     v_list := public.olnu_party_list(p_data->'list', 10, 600, 90);
     v_pick := v_list->>(floor(random() * jsonb_array_length(v_list)))::int;
