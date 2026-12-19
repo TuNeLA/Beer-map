@@ -120,7 +120,8 @@ INSERT INTO r SELECT 'T19-05 the host moves the reveal step (rv 1, every phone r
 -- result → guess → a wrong guess → crew wins: +2 each crew, 0 for the imposter
 SELECT pg_temp.act(:A, 'next', null) \g /dev/null
 INSERT INTO r SELECT 'guard: caught imposter → guess', (pg_temp.room()).phase = 'guess', (pg_temp.room()).phase;
-SELECT pg_temp.act((pg_temp.imps())[1], 'guess', 'Pizza') \g /dev/null
+-- a wrong guess = a word that is NOT in the list ("Pizza" was in it: 1 game in 11 the server picked it, the guess was right = a steal)
+SELECT pg_temp.act((pg_temp.imps())[1], 'guess', 'Zebrafinkboll') \g /dev/null
 SELECT pg_temp.act(:A, 'next', null) \g /dev/null
 INSERT INTO r SELECT 'T06-10 crew win: +2 for each crew player, 0 for the imposter', (pg_temp.room()).phase = 'end'
   AND (SELECT bool_and(score = 2) FROM public.party_players WHERE room_id = pg_temp.rid() AND user_id = ANY (pg_temp.crew() || (SELECT array_agg(user_id) FROM public.party_players WHERE room_id = pg_temp.rid() AND status = 'out' AND NOT (user_id = ANY (pg_temp.imps())))))
