@@ -71,7 +71,7 @@
       one: "Snacka, lova, rösta ut. Sista två: juryn väljer." },
     { id: "spin", hide: 1, ic: "🎡", name: "Vem fixar nästa?", sub: "Snurran bestämmer vem som hämtar – dricka, chips eller vatten.", n: "2+", mode: "one", col: "#3d2a14",
       one: "Snurra hjulet. Den det stannar på hämtar nästa runda – dricka, chips eller vatten." },
-    { id: "lek", ic: "🎯", name: "Kvällens lekar", sub: "Uppdrag, krogrunda och bingo.", n: "1+", mode: "night", col: "#1f3d2a",
+    { id: "lek", hide: 1, ic: "🎯", name: "Kvällens lekar", sub: "Uppdrag, krogrunda och bingo.", n: "1+", mode: "night", col: "#1f3d2a",
       one: "Små uppdrag och en bingobricka som pågår hela kvällen, bredvid allt annat." },
     { id: "duel", hide: 1, grp: 1, ic: "⚔️", name: "Gängkamp", sub: "Utmana ett annat gäng om kvällen.", n: "2 gäng", mode: "night", col: "#1f3d2a",
       one: "Utmana ett annat gäng. Det gäng som gör mest ihop ikväll (incheckningar, skål, foton) vinner." }

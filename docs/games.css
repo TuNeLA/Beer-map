@@ -133,3 +133,39 @@
 .gm-grow>.btn{flex:0 0 auto;min-height:44px}
 
 @media (prefers-reduced-motion: reduce){.gm-bar>span{transition:none}}
+
+/* ---------- Kvällens spår (blek, Wave B: T13-01 feed, T13-04 bingo claims, T13-05 agent faces) ---------- */
+.gm-tr-h{font-family:var(--hud);font-size:var(--fs-12);color:var(--amber-2);letter-spacing:.5px;margin:12px 0 6px}
+.gm-tr-card{border:1px solid var(--line-soft);background:var(--night);padding:10px 12px;margin:0 0 8px;display:flex;flex-direction:column;gap:6px}
+.gm-tr-k{font-family:var(--hud);font-size:var(--fs-12);color:var(--amber-2);letter-spacing:.5px}
+.gm-tr-big{font-family:var(--display);font-size:var(--fs-18);line-height:1.25;color:var(--text);overflow-wrap:anywhere}
+.gm-tr-go{min-height:44px}
+.gm-tr-ag{border-left:3px solid var(--gold)}
+.gm-tr-card>.btn{align-self:flex-start;min-height:44px}
+.gm-tr-card>.btn-block{align-self:stretch}
+.gm-tr-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:220px}
+.gm-tr-mini>span{height:18px;background:var(--night-3);border:1px solid var(--line-soft)}
+.gm-tr-mini>span.on{background:var(--pn-acc-live-bg);border-color:var(--green)}
+.gm-tr-mini>span.wait{border:1px dashed var(--amber)}
+.gm-tr-ev{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px}
+.gm-tr-e{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:7px 10px;background:var(--night);border:1px solid var(--line-soft)}
+.gm-tr-e.t-line,.gm-tr-e.t-full{border-left:3px solid var(--green)}
+.gm-tr-e.t-agent,.gm-tr-e.t-vote,.gm-tr-e.t-reveal{border-left:3px solid var(--gold)}
+.gm-tr-t{flex:0 0 auto;font-family:var(--hud);font-size:var(--fs-12);color:var(--muted);min-width:38px}
+.gm-tr-x{flex:1 1 60%;min-width:0;font-size:var(--fs-14);line-height:1.35;overflow-wrap:anywhere}
+.gm-tr-q{flex:1 1 100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gm-tr-qq{font-weight:700;color:var(--amber-2);font-size:var(--fs-14)}
+.gm-tr-chk{display:flex;gap:6px;flex-wrap:wrap}
+.gm-tr-cb{min-height:44px;min-width:44px;padding:0 12px}
+.gm-tr-cb.yes[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--ds-on-green)}
+.gm-tr-cb.no[aria-pressed="true"]{border-color:var(--amber);color:var(--amber-2)}
+.gm-sq.wait{border:1px dashed var(--amber);background:var(--ds-amber-soft)}
+.gm-sqw.gm-sqp{color:var(--amber-2)}
+.gm-face{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px}
+.gm-av{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--amber);
+  color:var(--ds-on-amber);font-family:var(--display);font-size:var(--fs-16)}
+.gm-avn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-tr-sw{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:10px 0 4px;padding:0 12px;
+  border:1px solid var(--line);background:var(--night-3);color:var(--text);font-family:var(--body);font-size:var(--fs-14);cursor:pointer;text-align:left}
+.gm-tr-swv{font-family:var(--hud);font-size:var(--fs-12);color:var(--muted)}
+.gm-tr-sw[aria-checked="true"] .gm-tr-swv{color:var(--green)}

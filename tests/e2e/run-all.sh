@@ -206,6 +206,8 @@ run bflock     $B bflock-pw.js     # lane bflock (I-164 Wave B): Flocken reveal 
 run bflock-wk  $B bflock-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
 run bradar     $B bradar-pw.js     # lane bradar (I-164 Wave B, T10): Radarn team dial (one shared dial, 0563), fair dial (no thumb or lock before a touch), reveal on every phone, recap + awards, 162 pairs
 run bradar-wk  $B bradar-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
+run blek       $B blek-pw.js       # lane blek (games Wave B): Kvällens spår (lek_feed), bingo claims + Stämmer?, Hemlig agent back (auto, faces, Uppdrag klart), no drink missions, Ikväll row
+run blek-wk    $B blek-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
 run a1priv     $B a1priv-pw.js     # lane a1priv (I-164 Wave A): quiz from quiz_facts (no blocked / Spöke / drink-count facts), dealt deck without drink / hot cards, Passa, no "mest skyldiga", no store confetti, Kungaleken seed
 run bquiz      $B bquiz-pw.js      # lane bquiz (I-164 Wave B): Gängkollen = a real quiz: server deadline timer + quiz_tick, locked answer, own look (no other product's shapes/colours), staged reveal of who picked what, points board, host auto next + Pausa, quiz_more facts, end awards
 run bquiz-wk   $B bquiz-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)

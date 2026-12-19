@@ -1,5 +1,6 @@
 /* Öl Nu v15 — LEK (omgång 2; CONTRACT "v15 LEK", migration 0017).
-   1. Kvällens uppdrag  2. Krogrunda  3. Hemlig agent  4. Gissa kvällen  5. Kvällsbingo  6. Sugen-status.
+   1. Kvällens uppdrag  2. Krogrunda  3. Hemlig agent  4. Kvällsbingo. blek (Wave B, 0565): Kvällens spår (lek_feed), bingo with
+   "Stämmer?", agent auto-start. Sugen + Gissa kvällen are cut (T13-09/10).
    Hooks from app.js mods(): init, onAuthed, onPoll, onBeerAccepted, onStopped, hudChipsHTML (ONE chip "🎯 1/3"),
    hudClick, groupItem, applyText. Texts: js/games-content.js (window.GAMES_CONTENT) + the UI strings below.
    Every RPC may be missing on an older database: then all of this hides quietly. Never breaks the map. */
@@ -18,9 +19,10 @@
   var SEEN_KEY = "olnu.gameSeen", TAB_KEY = "olnu.gameTab";
   // games lane GM5/GM6 (owner 9 Nov): Sugen is out of the games, Hemlig agent + Gissa kvällen are hidden for the big update.
   // The code stays: GM7 brings agent/gissa back as "moments" (one-tap cards at the right time). true = shown again.
-  var SHOW = { sugen: false, agent: false, gissa: false };
+  var SHOW = { sugen: false, agent: true, gissa: false };   // blek (Wave B, T13-05): Hemlig agent is back (auto-start, 0565)
   var CODES = ["not_member", "slow_down", "not_enough", "no_agent", "is_agent", "invalid_suspect", "not_yours", "too_late",
-    "invalid_guess", "outside_sweden", "invalid_crawl", "no_card", "crawl_not_found", "invalid_status", "invalid_idx", "not_authenticated"];
+    "invalid_guess", "outside_sweden", "invalid_crawl", "no_card", "crawl_not_found", "invalid_status", "invalid_idx", "not_authenticated",
+    "is_yours", "no_claim"];
 
   /* ---------- UI strings (Swedish first, English fallback) ---------- */
   var S = {
@@ -45,17 +47,7 @@
       vfT: "Vem fixar nästa?", vfSub: "Snurran väljer vem som hämtar", vfPick: "🎡 Vem fixar nästa? Välj gäng",
       vfNone: "Gå med i ett gäng först – snurran behöver folk.", vfFail: "Kunde int' ladda gängen. Kolla nätet.",
       back: "← Tillbaka",
-      tabs: { sugen: "🙋 Sugen", runda: "🗺️ Runda", bingo: "🎱 Bingo", agent: "🕵️ Agent", gissa: "🎲 Gissa" },
-      // Sugen
-      sugenHead: "Sugen ikväll?",
-      sugenOpts: { sugen: "🍺 Sugen!", kanske: "🤔 Kanske", inte: "🛋️ Ikväll inte" },
-      sugenEmoji: { sugen: "🍺", kanske: "🤔", inte: "🛋️" },
-      sugenSet: { get sugen() { return DIALEKT.v("games.sugen", 0, null, "🍺 Du är sugen! Gruppen ser det."); }, kanske: "🤔 Kanske. Gruppen ser det.", get inte() { return DIALEKT.v("games.inte", 0, null, "🛋️ Soffan vinner ikväll. Gruppen ser det."); } },
-      sugenCleared: "Status borttagen.",
-      sugenOut: "Du är redan ute ikväll. 🍺",
-      sugenNone: "Ingen har satt status än ikväll.",
-      sugenOutTag: "ute",
-      sugenNote: "Gäller till 05:00.",
+      tabs: { runda: "🗺️ Runda", bingo: "🎱 Bingo", agent: "🕵️ Agent" },
       // Krogrunda
       crawlHead: "Krogrunda",
       crawlNone: "Ingen krogrunda ikväll. Rita en med 2–6 krogar, så bockas stoppen av när ni checkar in.",
@@ -83,8 +75,6 @@
       bingoNotYours: "Bara {0} kan ta bort den bocken.",
       // Agent
       agentHead: "Hemlig agent",
-      agentStart: "🕵️ Starta hemlig agent",
-      agentStartHint: "Servern väljer en av er som är ute ikväll och ger hen ett hemligt (snällt) uppdrag. Imorgon efter 05:00 gissar ni vem det var.",
       get agentActive() { return DIALEKT.v("games.agentActive", 0, null, "🕵️ En hemlig agent är aktiv ikväll. Håll ögonen öppna!"); },
       agentBy: "Startad av {0}.",
       agentYouCard: "DU är kvällens hemliga agent",
@@ -104,24 +94,31 @@
       agentPoints: "🏆 Agentpoäng: {0}",
       agentMission: "Uppdraget: {0}",
       vote: "Rösta",
-      // Gissa
-      guessHead: "Gissa kvällen",
-      guessTown: "Hur många är ute i {0} (2 mil runt) ikväll?",
-      guessBtn: "Gissa",
-      guessMine: "Din gissning: {0}. Du kan ändra till 21:00.",
-      guessClosed: "Gissningen stängde 21:00.",
-      guessSoFar: "Din gissning: {0} · ute hittills ikväll: {1}",
-      guessSaved: "🎲 Gissning sparad: {0}. Facit imorgon!",
-      guessPrev: "Igår gissade du {0}, det blev {1} ute i {2}.",
-      guessOracle: "🔮 Dagens orakel: {0}",
-      guessCount: "{0} i gruppen har gissat ikväll.",
-      guessList: "Igår: {0}",
-      guessNoTown: "Närområdet",
+      // blek (Wave B): Kvällens spår, bingo with "Stämmer?", agent auto-start
+      trTitle: "Kvällens spår", trNow: "I gänget just nu", trNone: "Inget har hänt än ikväll. Rita en krogrunda eller starta bingon.",
+      trStop: "Krogrunda · stopp {0} av {1}", trNext: "Nästa: {0}", trM: "{0} m bort", trKm: "{0} km bort", trCrawlDone: "Krogrundan är klar. Snyggt jobbat!",
+      trBingo: "Bingo · {0} rader · {1} av 9", trBingoOpen: "Öppna bingon", trBingoStart: "Starta kvällens bingo", trMine: "Dina uppdrag",
+      trAgentMe: "Du är kvällens hemliga agent här. Bara du ser det.", trAgentOn: "En hemlig agent är ute ikväll.",
+      ikvSub: "Bingo, krogrunda, agent och uppdrag",
+      ev: { tick: "{0} bockade ”{1}”", tickMe: "Du bockade ”{1}”", line: "BINGO! {0} rad(er) klara.", full: "Helt hus! Alla nio rutor.",
+        crawl: "{0} ritade en krogrunda ({1} stopp)", crawl_done: "Krogrundan är klar!", agent: "Kvällens agent är utsedd. Vem? Ni får veta i morgon.",
+        vote: "Vem var agenten igår? Rösta nu.", reveal: "Agenten från igår är avslöjad.", mission: "{0} klarade: {1}", missionMe: "Du klarade: {1}" },
+      checkQ: "Stämmer?", checkYes: "Stämmer", checkNo: "Stämmer inte", checkSent: "Tack! Ditt svar räknas.",
+      bingoHint2: "Bocka av det som händer. En bock räknas när {0} till i gänget säger ”Stämmer”. Tre i rad = BINGO. Alla nio = Helt hus.",
+      bingoHintSolo: "Bocka av det som händer. Tre i rad = BINGO. Alla nio = Helt hus.",
+      bingoWait: "väntar", bingoWaitN: "{0} av {1} har sagt Stämmer", bingoToCheck: "Att kolla", bingoFull: "Helt hus! Alla nio rutor klara.",
+      bingoClaim: "Bocken väntar på att gänget säger Stämmer.", bingoFullToast: "Helt hus i {0}! Alla nio rutor.",
+      agentAuto: "Agenten väljs av sig själv när 3 i gänget är ute samtidigt (19–03). Bara agenten får veta det. Imorgon gissar ni vem det var.",
+      agentAutoRow: "Hemlig agent i gänget", agentAutoOn: "På", agentAutoOff: "Av", agentAutoSet: "Sparat för hela gänget.",
+      agentDoneBtn: "Uppdrag klart", agentDoneOk: "Snyggt. Gänget får veta i morgon.", agentDoneMark: "Du har sagt: uppdrag klart.",
+      agentWasDone: "Agenten sa: uppdrag klart.",
+      agentVoted2: "Du har röstat. {0}/{1} röster. Svaret kommer när alla som var ute har röstat, senast 12:00.",
+      agentVotes2: "{0}/{1} har röstat. Svaret kommer när alla som var ute har röstat, senast 12:00.",
       errs: {
         not_member: "Du är inte med i gruppen.", slow_down: "Lugn i stormen. Vänta en stund.", not_enough: null,
         no_agent: "Ingen agent att gissa på.", is_agent: "Du var ju agenten själv!", invalid_suspect: "Välj nån annan.",
         too_late: "Gissningen stängde 21:00.", invalid_guess: "Skriv ett tal mellan 0 och 20000.", outside_sweden: "Bara i Sverige.",
-        invalid_crawl: "Välj 2–6 olika krogar.", no_card: "Öppna bingon igen.", crawl_not_found: "Rundan finns inte längre.",
+        invalid_crawl: "Välj 2–6 olika krogar.", no_card: "Öppna bingon igen.", crawl_not_found: "Rundan finns inte längre.", is_yours: "Det är din egen bock.", no_claim: "Bocken finns inte längre.",
         error: "Nåt gick fel. Försök igen."
       }
     },
@@ -146,16 +143,7 @@
       vfT: "Who fetches next?", vfSub: "The wheel picks who goes", vfPick: "🎡 Who fetches next? Pick a group",
       vfNone: "Join a group first – the wheel needs people.", vfFail: "Could not load your groups. Check the network.",
       back: "← Back",
-      tabs: { sugen: "🙋 Up for it", runda: "🗺️ Crawl", bingo: "🎱 Bingo", agent: "🕵️ Agent", gissa: "🎲 Guess" },
-      sugenHead: "Up for it tonight?",
-      sugenOpts: { sugen: "🍺 Up for it!", kanske: "🤔 Maybe", inte: "🛋️ Not tonight" },
-      sugenEmoji: { sugen: "🍺", kanske: "🤔", inte: "🛋️" },
-      sugenSet: { sugen: "🍺 You're up for it! Your group sees it.", kanske: "🤔 Maybe. Your group sees it.", inte: "🛋️ Sofa wins. Your group sees it." },
-      sugenCleared: "Status removed.",
-      sugenOut: "You're already out tonight. 🍺",
-      sugenNone: "No status set tonight yet.",
-      sugenOutTag: "out",
-      sugenNote: "Valid until 05:00.",
+      tabs: { runda: "🗺️ Crawl", bingo: "🎱 Bingo", agent: "🕵️ Agent" },
       crawlHead: "Pub crawl",
       crawlNone: "No pub crawl tonight. Draw one with 2–6 bars; stops tick when you check in.",
       crawlDraw: "🗺️ Draw a pub crawl",
@@ -180,8 +168,6 @@
       bingoToast: "🎱 BINGO in {0}! Three in a row.",
       bingoNotYours: "Only {0} can untick that.",
       agentHead: "Secret agent",
-      agentStart: "🕵️ Start secret agent",
-      agentStartHint: "The server picks one of you who is out tonight and gives them a secret (kind) mission. Tomorrow after 05:00 you guess who.",
       agentActive: "🕵️ A secret agent is active tonight. Keep your eyes open!",
       agentBy: "Started by {0}.",
       agentYouCard: "YOU are tonight's secret agent",
@@ -201,23 +187,30 @@
       agentPoints: "🏆 Agent points: {0}",
       agentMission: "Mission: {0}",
       vote: "Vote",
-      guessHead: "Guess the night",
-      guessTown: "People out in {0} (20 km) tonight:",
-      guessBtn: "Guess",
-      guessMine: "Your guess: {0}. You can change it until 21:00.",
-      guessClosed: "Guessing closed at 21:00.",
-      guessSoFar: "Your guess: {0} · so far tonight: {1}",
-      guessSaved: "🎲 Guess saved: {0}. Results tomorrow!",
-      guessPrev: "Yesterday you guessed {0}, it was {1} in {2}.",
-      guessOracle: "🔮 Oracle of the day: {0}",
-      guessCount: "{0} in the group guessed tonight.",
-      guessList: "Yesterday: {0}",
-      guessNoTown: "Nearby",
+      trTitle: "Tonight's trail", trNow: "In the crew right now", trNone: "Nothing has happened yet tonight. Draw a pub crawl or start the bingo.",
+      trStop: "Pub crawl · stop {0} of {1}", trNext: "Next: {0}", trM: "{0} m away", trKm: "{0} km away", trCrawlDone: "The pub crawl is done. Well done!",
+      trBingo: "Bingo · {0} lines · {1} of 9", trBingoOpen: "Open the bingo", trBingoStart: "Start tonight's bingo", trMine: "Your missions",
+      trAgentMe: "You are tonight's secret agent here. Only you see this.", trAgentOn: "A secret agent is out tonight.",
+      ikvSub: "Bingo, pub crawl, agent and missions",
+      ev: { tick: "{0} ticked “{1}”", tickMe: "You ticked “{1}”", line: "BINGO! {0} line(s) done.", full: "Full house! All nine squares.",
+        crawl: "{0} drew a pub crawl ({1} stops)", crawl_done: "The pub crawl is done!", agent: "Tonight's agent is chosen. Who? You find out tomorrow.",
+        vote: "Who was the agent last night? Vote now.", reveal: "Last night's agent is revealed.", mission: "{0} did: {1}", missionMe: "You did: {1}" },
+      checkQ: "True?", checkYes: "True", checkNo: "Not true", checkSent: "Thanks! Your answer counts.",
+      bingoHint2: "Tick what happens. A tick counts when {0} more in the crew say “True”. Three in a row = BINGO. All nine = Full house.",
+      bingoHintSolo: "Tick what happens. Three in a row = BINGO. All nine = Full house.",
+      bingoWait: "waiting", bingoWaitN: "{0} of {1} said True", bingoToCheck: "To check", bingoFull: "Full house! All nine squares done.",
+      bingoClaim: "Your tick waits for the crew to say True.", bingoFullToast: "Full house in {0}! All nine squares.",
+      agentAuto: "The agent is chosen by itself when 3 in the crew are out at the same time (19–03). Only the agent knows. Tomorrow you guess who.",
+      agentAutoRow: "Secret agent in the crew", agentAutoOn: "On", agentAutoOff: "Off", agentAutoSet: "Saved for the whole crew.",
+      agentDoneBtn: "Mission done", agentDoneOk: "Nice. The crew finds out tomorrow.", agentDoneMark: "You said: mission done.",
+      agentWasDone: "The agent said: mission done.",
+      agentVoted2: "You voted. {0}/{1} votes. Reveal when everyone who was out voted, at 12:00 latest.",
+      agentVotes2: "{0}/{1} have voted. Reveal when everyone who was out voted, at 12:00 latest.",
       errs: {
         not_member: "You're not in this group.", slow_down: "Easy. Wait a moment.", not_enough: null,
         no_agent: "No agent to guess.", is_agent: "You were the agent!", invalid_suspect: "Pick someone else.",
         too_late: "Guessing closed at 21:00.", invalid_guess: "Enter a number 0–20000.", outside_sweden: "Sweden only.",
-        invalid_crawl: "Pick 2–6 different bars.", no_card: "Open the bingo again.", crawl_not_found: "The crawl is gone.",
+        invalid_crawl: "Pick 2–6 different bars.", no_card: "Open the bingo again.", crawl_not_found: "The crawl is gone.", is_yours: "That is your own tick.", no_claim: "That tick is gone.",
         error: "Something went wrong. Try again."
       }
     }
@@ -244,12 +237,6 @@
     if (list.length > 1 && i === lastPick[key]) i = (i + 1) % list.length;
     lastPick[key] = i;
     return list[i];
-  }
-  // feat 2026-11-07: Gissa kvällen only when the server counts PEOPLE out (0253, guess_night_kind() = 'folk'). Before that it hides.
-  var guessOn = false, guessAsked = false;
-  function guessCheck() {
-    if (guessAsked) return; guessAsked = true;
-    call("guess_night_kind").then(function (r) { guessOn = !r.error && String(A.parseData(r.data)).replace(/\W/g, "") === "folk"; if (!guessOn && !r.off) guessAsked = false; });
   }
   function call(name, params) {
     if (!A || !A.LIVE || !A.authed() || off[name]) return Promise.resolve({ data: null, error: { message: "off" }, off: true });
@@ -284,18 +271,23 @@
     return "";
   }
   function agentText(idx) { var l = (C.secretAgent && C.secretAgent.missions) || []; return l.length ? l[(idx | 0) % l.length] : ""; }
-  function squareText(n) { var l = C.bingo || []; return l.length ? l[(n | 0) % l.length] : "?"; }
+  // Store builds (window.OLNU_STORE): a square about the bar or alcohol (GAMES_CONTENT.bingoDrink, c1content) shows the next safe square.
+  function squareText(n) {
+    var l = C.bingo || [], len = l.length; if (!len) return "?";
+    var i = (n | 0) % len, bd = window.OLNU_STORE ? C.bingoDrink || [] : [];
+    for (var k = 0; k < len && bd.indexOf(i) >= 0; k++) i = (i + 7) % len;
+    return l[i];
+  }
+  // blek (T13-02, hard rule): mission kinds that need a drink log are never shown (0565 also takes them off the server).
+  var NODRINK = { beer_type: 1, early: 1, other_none: 1, skal_get: 1 };
+  function missionsOf(me) { return ((me && me.missions) || []).filter(function (m) { return m && !NODRINK[m.kind]; }); }
+  function kindIcon(kind) { return window.OLNU_STORE && /^skal_/.test(kind) ? KIND_EMOJI.group_out : KIND_EMOJI[kind]; }
   function groupOf(id) {
     var gs = (poll && poll.groups) || [];
     for (var i = 0; i < gs.length; i++) if (String(gs[i].id) === String(id)) return gs[i];
     return null;
   }
-  function myTown() {
-    var c = (A.lastLoc && A.lastLoc()) || A.center();
-    if (!c || !isFinite(c.lat)) return null;
-    var t = window.CITIES ? window.CITIES.nearest(c.lat, c.lng) : null;
-    return t ? { name: t.name, lat: t.lat, lng: t.lng } : { name: T("guessNoTown"), lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100 };
-  }
+
 
   /* ---------- Toast queue (one at a time, after the app's own toasts) ---------- */
   var tq = [], tqBusy = false;
@@ -370,7 +362,7 @@
       fn();
     }
     var me = d.me || {}, newDone = false;
-    (me.missions || []).forEach(function (m) {
+    missionsOf(me).forEach(function (m) {
       if (!m.done) return;
       once("m" + m.slot + ":" + m.id, !first || m.fresh || minsAgo(m.done_at) < 20, function () {
         newDone = true;
@@ -390,12 +382,6 @@
     });
     (d.groups || []).forEach(function (g) {
       var gname = g.name || "";
-      (SHOW.sugen ? g.sugen || [] : []).forEach(function (x) {
-        if (x.is_me || x.status !== "sugen") return;
-        once("s:" + g.id + ":" + x.k + ":" + x.at, minsAgo(x.at) < (first ? 20 : 60), function () {
-          queueToast(fill(pick("sugen", C.sugen), { name: x.name || "?" }), { cls: "skal", ms: 5000 });
-        });
-      });
       var c = g.crawl;
       if (c && c.id) {
         var byOther = !c.is_mine;
@@ -436,14 +422,6 @@
           queueToast(T("agentVoteToast", gname), { ms: 7000, action: { label: T("vote"), fn: function () { openGroup(g, "agent"); } } });
         });
       }
-      var o = g.oracle;
-      if (o && o.name && guessOn && SHOW.gissa) {
-        once("o:" + g.id, true, function () {
-          var list = +o.err > 0.5 ? C.guessNight && C.guessNight.wayOff : C.guessNight && C.guessNight.winner;
-          queueToast(fill(pick("oracle", list), { name: o.name, guess: o.guess, real: o.real }), { ms: 6500 });
-          if (o.is_me) award();
-        });
-      }
     });
     if (changed) U.ls.setJSON(SEEN_KEY, s);
   }
@@ -477,12 +455,13 @@
     });
   }
 
-  /* ---------- Sheet: my missions ---------- */
+  /* ---------- Sheet: Kvällens spår (my missions + the crew's night; blek, T13-01) ---------- */
   function openMe() {
     if (!on()) return;
     openView = { kind: "me" };
     renderMe(false);
     load(true);
+    feedLoad(true);
   }
   function progressBar(p, goal) {
     var pct = Math.max(0, Math.min(100, Math.round((p | 0) * 100 / Math.max(1, goal | 0))));
@@ -490,35 +469,17 @@
   }
   function renderMe(keepScroll) {
     var sb = document.getElementById("sheet-body"), top = keepScroll && sb ? sb.scrollTop : 0;
-    A.openSheet("🎯 " + T("meTitle"), function (body) {
+    A.openSheet("🎯 " + T("trTitle"), function (body) {
       var me = (poll && poll.me) || null;
-      var box = el("div", { class: "gm" });
+      var box = el("div", { class: "gm gm-tr" });
       body.appendChild(box);
-      if (!me) { box.appendChild(el("p", { class: "muted", text: T("loading") })); return; }
-      var list = el("ul", { class: "gm-ms" });
-      (me.missions || []).forEach(function (m) {
-        var li = el("li", { class: "gm-m" + (m.done ? " done" : "") }, [
-          el("span", { class: "gm-m-e", "aria-hidden": "true", text: m.done ? "✅" : (KIND_EMOJI[m.kind] || "🎯") }),
-          el("div", { class: "gm-m-b" }, [
-            el("div", { class: "gm-m-t", text: missionText(m.id) || m.kind }),
-            el("div", { class: "gm-m-p" }, [progressBar(m.progress, m.goal), el("span", { class: "gm-m-n", text: (m.progress | 0) + "/" + (m.goal | 0) })])
-          ])
-        ]);
-        if (!m.done && m.kind === "water") li.querySelector(".gm-m-b").appendChild(A.btn(T("waterBtn"), "btn-small gm-water", function (e) { water(true, e.currentTarget); }));
-        if (!m.done && m.kind === "home") li.querySelector(".gm-m-b").appendChild(el("div", { class: "gm-note", text: T("homeHint") }));
-        list.appendChild(li);
-      });
-      box.appendChild(list);
-      box.appendChild(el("p", { class: "gm-note", text: T("meHint") }));
-      // Sugen (before the first beer) + Gissa kvällen
-      if (SHOW.sugen) {
-        box.appendChild(el("h3", { text: T("sugenHead") }));
-        box.appendChild(sugenSeg(me, function () { renderMe(true); }));
-      }
-      if (guessOn && SHOW.gissa) { box.appendChild(el("h3", { text: T("guessHead") })); box.appendChild(guessBlock(me, function () { renderMe(true); })); }
+      if (!me && !feed) { box.appendChild(el("p", { class: "muted", text: T("loading") })); return; }
+      trailCards(box);
+      trailEvents(box);
+      if (me) missionsBlock(box, me);
       // Group games
       box.appendChild(el("h3", { text: T("groupsHead") }));
-      var gs = (poll && poll.groups) || [];
+      var gs = (poll && poll.groups) || (feed && feed.groups) || [];
       if (!gs.length) box.appendChild(el("p", { class: "muted", text: T(SHOW.agent ? "noGroup" : "noGroup2") }));
       var row = el("div", { class: "gm-glinks" });
       gs.forEach(function (g) { row.appendChild(A.btn("🎲 " + (g.name || ""), "btn-small", function () { openGroup(g); })); });
@@ -530,6 +491,204 @@
       }
     });
     if (keepScroll && sb) sb.scrollTop = top;
+  }
+  function missionsBlock(box, me) {
+    var ms = missionsOf(me);
+    box.appendChild(el("div", { class: "gm-tr-h", text: T("trMine") + " " + ms.filter(function (m) { return m.done; }).length + "/" + ms.length }));
+    var list = el("ul", { class: "gm-ms" });
+    ms.forEach(function (m) {
+      var li = el("li", { class: "gm-m" + (m.done ? " done" : "") }, [
+        el("span", { class: "gm-m-e", "aria-hidden": "true", text: m.done ? "✅" : (kindIcon(m.kind) || "🎯") }),
+        el("div", { class: "gm-m-b" }, [
+          el("div", { class: "gm-m-t", text: missionText(m.id) || m.kind }),
+          el("div", { class: "gm-m-p" }, [progressBar(m.progress, m.goal), el("span", { class: "gm-m-n", text: (m.progress | 0) + "/" + (m.goal | 0) })])
+        ])
+      ]);
+      if (!m.done && m.kind === "water") li.querySelector(".gm-m-b").appendChild(A.btn(T("waterBtn"), "btn-small gm-water", function (e) { water(true, e.currentTarget); }));
+      if (!m.done && m.kind === "home") li.querySelector(".gm-m-b").appendChild(el("div", { class: "gm-note", text: T("homeHint") }));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    box.appendChild(el("p", { class: "gm-note", text: T("meHint") }));
+  }
+
+  /* ---------- Kvällens spår data (lek_feed, 0565) ---------- */
+  // One call for all my groups: crawl + next stop, bingo claims, agent, tonight's events. The timed call (60 s) runs only while
+  // the map is on screen AND something lives tonight (I am out, a claim waits, a crawl or an agent is on): telem3 load rule.
+  var feed = null, feedAt = 0, feedBusy = false, FEED_MS = 60000, authAt = 0;   // authAt: no timed feed in the first 25 s (perf)
+  function feedGroup(id) {
+    var gs = (feed && feed.groups) || [];
+    for (var i = 0; i < gs.length; i++) if (String(gs[i].id) === String(id)) return gs[i];
+    return null;
+  }
+  function feedActive() {
+    if (poll && poll.me && poll.me.out) return true;
+    return ((feed && feed.groups) || []).some(function (g) {
+      return !!(g.agent || (g.crawl && !g.crawl.done) || (g.agent_prev && g.agent_prev.voting) ||
+        (g.bingo && (g.bingo.claims || []).some(function (c) { return c.state === "wait"; })));
+    });
+  }
+  function mapIdle() { try { return document.visibilityState !== "hidden" && !A.sheetOpen(); } catch (e) { return false; } }
+  function feedLoad(force) {
+    if (!A || !A.LIVE || !A.authed() || state === "missing" || feedBusy) return Promise.resolve(feed);
+    if (!force && Date.now() - feedAt < FEED_MS) return Promise.resolve(feed);
+    if (!window.GAMES_CONTENT && window.OLNU_LAZY) {   // the texts first (no empty toasts), like load()
+      try { window.OLNU_LAZY_NOW(); } catch (e) {}
+      return window.OLNU_LAZY.then(function () { return window.GAMES_CONTENT ? feedLoad(force) : feed; });
+    }
+    feedBusy = true; feedAt = Date.now();
+    return call("lek_feed").then(function (r) {
+      feedBusy = false;
+      var d = r.error ? null : A.parseData(r.data);
+      if (!d || !Array.isArray(d.groups)) return feed;
+      var prev = feed; feed = d;
+      try { feedNotify(prev, d); } catch (e) {}
+      var ae = document.activeElement, typing = ae && ae.tagName === "INPUT" && ae.closest && ae.closest(".gm");
+      if (openView && openView.kind === "me" && A.sheetOpen() && !typing) renderMe(true);
+      return feed;
+    }, function () { feedBusy = false; return feed; });
+  }
+  function evText(e, g) {
+    var X = T("ev") || {}, sq = e.sq != null ? squareText(e.sq) : "";
+    switch (e.t) {
+      case "tick": return fill(e.is_me ? X.tickMe : X.tick, { 0: e.name || "?", 1: sq });
+      case "line": return fill(X.line, { 0: e.n | 0 });
+      case "crawl": return X.crawl.replace("{0}", e.is_me ? T("you") : e.name || "?").replace("{1}", e.n | 0);
+      case "mission": return (e.is_me ? X.missionMe : X.mission).replace("{0}", e.name || "?").replace("{1}", missionText(e.m) || "");
+      default: return X[e.t] || "";
+    }
+  }
+  function claimOf(g, idx) {
+    var cs = (g && g.bingo && g.bingo.claims) || [];
+    for (var i = 0; i < cs.length; i++) if (cs[i].idx === idx && cs[i].state === "wait") return cs[i];
+    return null;
+  }
+  function canCheck(c) { return !!(c && c.state === "wait" && !c.is_me && c.mine == null); }
+  function checkButtons(g, c, after) {
+    var row = el("div", { class: "gm-tr-chk" });
+    [[true, "checkYes"], [false, "checkNo"]].forEach(function (x) {
+      row.appendChild(el("button", { type: "button", class: "btn btn-small gm-tr-cb" + (x[0] ? " yes" : " no"), text: T(x[1]),
+        "aria-pressed": String(c.mine === x[0]), onclick: function (e) { check(g, c.idx, x[0], e.currentTarget, after); } }));
+    });
+    return row;
+  }
+  // Cards on top: crawl (next stop + distance), bingo (mini card), agent line. Max 3 groups (the busiest first).
+  function trailCards(box) {
+    var gs = ((feed && feed.groups) || []).filter(function (g) { return g.crawl || g.bingo || g.agent; }).slice(0, 3);
+    gs.forEach(function (g) {
+      var many = ((feed && feed.groups) || []).length > 1;
+      var c = g.crawl;
+      if (c) {
+        var card = el("div", { class: "gm-tr-card" }, [el("div", { class: "gm-tr-k", text: T("trStop", Math.min(c.n | 0, (c.done_n | 0) + (c.done ? 0 : 1)), c.n | 0) + (many ? " · " + (g.name || "") : "") })]);
+        if (c.done || !c.next) card.appendChild(el("div", { class: "gm-tr-big", text: T("trCrawlDone") }));
+        else {
+          card.appendChild(el("div", { class: "gm-tr-big", text: T("trNext", c.next.name || "?") }));
+          var dist = distTo(c.next);
+          if (dist) card.appendChild(el("div", { class: "gm-note", text: dist }));
+          card.appendChild(A.btn(T("crawlShow"), "btn-amber btn-block gm-tr-go", function () { openView = null; A.flyTo(c.next.lat, c.next.lng, 17, null); }));
+        }
+        box.appendChild(card);
+      }
+      box.appendChild(bingoMini(g, many));
+      if (g.agent) box.appendChild(el("div", { class: "gm-tr-card gm-tr-ag" }, [
+        el("div", { class: "gm-tr-k", text: T("agentHead") + (many ? " · " + (g.name || "") : "") }),
+        el("div", { text: g.agent.is_me ? T("trAgentMe") : T("trAgentOn") }),
+        A.btn(T("tabs").agent, "btn-small", function () { openGroup(g, "agent"); })
+      ]));
+    });
+  }
+  function bingoMini(g, many) {
+    var b = g.bingo, card = el("div", { class: "gm-tr-card" });
+    if (!b) {
+      card.appendChild(el("div", { class: "gm-tr-k", text: T("bingoHead") + (many ? " · " + (g.name || "") : "") }));
+      card.appendChild(A.btn(T("trBingoStart"), "btn-small", function () { openGroup(g, "bingo"); }));
+      return card;
+    }
+    var counted = b.counted || [];
+    card.appendChild(el("div", { class: "gm-tr-k", text: T("trBingo", b.lines | 0, counted.length) + (many ? " · " + (g.name || "") : "") }));
+    var grid = el("div", { class: "gm-tr-mini", "aria-hidden": "true" });
+    for (var i = 0; i < 9; i++) grid.appendChild(el("span", { class: counted.indexOf(i) >= 0 ? "on" : claimOf(g, i) ? "wait" : "" }));
+    card.appendChild(grid);
+    if (b.full) card.appendChild(el("div", { class: "gm-done", text: T("bingoFull") }));
+    card.appendChild(A.btn(T("trBingoOpen"), "btn-small", function () { openGroup(g, "bingo"); }));
+    return card;
+  }
+  function distTo(p) {
+    var me = (A.lastLoc && A.lastLoc()) || null;
+    if (!me || !isFinite(me.lat) || !p || !isFinite(p.lat)) return "";
+    var r = 6371000, k = Math.PI / 180, dLa = (p.lat - me.lat) * k, dLo = (p.lng - me.lng) * k;
+    var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(me.lat * k) * Math.cos(p.lat * k) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    var m = 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+    return m < 1000 ? T("trM", Math.max(50, Math.round(m / 50) * 50)) : T("trKm", (Math.round(m / 100) / 10).toFixed(1));
+  }
+  // "I gänget just nu": tonight's events of all my groups, newest first (max 12). A waiting tick gets "Stämmer?" buttons.
+  function trailEvents(box) {
+    var gs = (feed && feed.groups) || [], all = [];
+    gs.forEach(function (g) { (g.events || []).forEach(function (e) { all.push({ e: e, g: g }); }); });
+    all.sort(function (a, b) { return String(b.e.at).localeCompare(String(a.e.at)); });
+    box.appendChild(el("div", { class: "gm-tr-h", text: T("trNow") }));
+    if (!feed) { box.appendChild(el("p", { class: "muted", text: T("loading") })); return; }
+    if (!all.length) { box.appendChild(el("p", { class: "gm-note", text: T("trNone") })); return; }
+    var ul = el("ul", { class: "gm-tr-ev" });
+    all.slice(0, 12).forEach(function (x) {
+      var c = x.e.t === "tick" && x.e.state === "wait" ? claimOf(x.g, x.e.idx) : null;
+      var li = el("li", { class: "gm-tr-e t-" + x.e.t }, [
+        el("span", { class: "gm-tr-t", text: x.e.at ? U.timeHM(x.e.at) : "" }),
+        el("span", { class: "gm-tr-x", text: evText(x.e, x.g) + (gs.length > 1 ? " · " + (x.g.name || "") : "") })
+      ]);
+      if (canCheck(c)) li.appendChild(el("div", { class: "gm-tr-q" }, [el("span", { class: "gm-tr-qq", text: T("checkQ") }), checkButtons(x.g, c, function () { renderMe(true); })]));
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  }
+  // "Stämmer?" answer (lek_bingo_check). after() redraws the screen that asked.
+  function check(g, idx, ok, button, after) {
+    if (button) button.disabled = true;
+    return call("lek_bingo_check", { p_group_id: g.id, p_idx: idx, p_ok: ok }).then(function (r) {
+      if (button) button.disabled = false;
+      if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
+      var d = A.parseData(r.data) || {};
+      try { window.FX.vibrate(12); } catch (e) {}
+      bingoNews(g, d) || A.toast(T("checkSent"), { ms: 2500 });
+      feedLoad(true).then(function () { if (after) after(); });
+    });
+  }
+  // A new line / full house after my tap: the one toast of this tap (bingo is not about drinking, so store builds keep it).
+  function bingoNews(g, d) {
+    if (!d || !(d.new_bingo || d.new_full)) return false;
+    var s = seenMap(poll ? String(poll.night || "") : feed ? String(feed.night || "") : "");
+    if (d.new_bingo) s.k["b:" + g.id + ":" + (d.lines | 0)] = 1;
+    if (d.new_full) s.k["full:" + g.id] = 1;
+    U.ls.setJSON(SEEN_KEY, s);
+    queueToast(d.new_full ? T("bingoFullToast", g.name || "") : T("bingoToast", g.name || ""), { cls: "promo", ms: 5500, fx: "big" });
+    award();
+    return true;
+  }
+  // New events since the last feed: ONE toast per feed call (the newest), never for my own events. First call of a session:
+  // everything is marked seen; only an event < 10 min old may show. The agent's private role: a toast for the agent only.
+  function feedNotify(prev, d) {
+    var s = seenMap(String(d.night || "")), k = s.k, best = null, changed = false;
+    (d.groups || []).forEach(function (g) {
+      if (g.agent && g.agent.is_me && !k["ag:" + g.id]) {
+        k["ag:" + g.id] = 1; changed = true;
+        queueToast(T("agentYouToast", g.name || "", agentText(g.agent.mission)), { cls: "promo", ms: 10000, fx: "quiet",
+          action: { label: T("tabs").agent, fn: function () { openGroup(g, "agent"); } } });
+      }
+      (g.events || []).forEach(function (e) {
+        var key = e.t === "line" ? "b:" + g.id + ":" + (e.n | 0) : e.t === "full" ? "full:" + g.id : "f:" + g.id + ":" + e.t + ":" + (e.idx != null ? e.idx : "") + ":" + e.at;
+        if (k[key]) return;
+        k[key] = 1; changed = true;
+        if (e.is_me || (!prev && minsAgo(e.at) > 10)) return;
+        if (!best || String(e.at) > String(best.e.at)) best = { e: e, g: g };
+      });
+    });
+    if (changed) U.ls.setJSON(SEEN_KEY, s);
+    if (!best || viewOn()) return;   // one of our sheets is open: the player sees the event there (no extra pop-up)
+    var e = best.e, g = best.g, c = e.t === "tick" ? claimOf(g, e.idx) : null;
+    var big = e.t === "line" || e.t === "full";
+    queueToast(big ? (e.t === "full" ? T("bingoFullToast", g.name || "") : T("bingoToast", g.name || "")) : evText(e, g),
+      { cls: big ? "promo" : "pn-news", ms: big ? 5500 : 5000, fx: big ? "big" : null,
+        action: { label: canCheck(c) ? T("checkQ") : T("trTitle"), fn: function () { if (canCheck(c)) openGroup(g, "bingo"); else openMe(); } } });
   }
 
   function water(fromMission, button) {
@@ -548,77 +707,12 @@
     });
   }
 
-  /* ---------- Sugen ---------- */
-  function sugenSeg(me, after) {
-    var wrap = el("div", { class: "gm-sugen" });
-    if (me && me.out) { wrap.appendChild(el("p", { class: "muted", text: T("sugenOut") })); return wrap; }
-    var seg = el("div", { class: "gm-seg", role: "group", "aria-label": T("sugenHead") });
-    var opts = T("sugenOpts");
-    ["sugen", "kanske", "inte"].forEach(function (s) {
-      var onv = me && me.sugen === s;
-      seg.appendChild(el("button", { type: "button", class: "gm-sb s-" + s + (onv ? " on" : ""), "aria-pressed": String(!!onv), text: opts[s],
-        onclick: function (e) { setSugen(onv ? "none" : s, e.currentTarget, after); } }));
-    });
-    wrap.appendChild(seg);
-    wrap.appendChild(el("div", { class: "gm-note", text: T("sugenNote") }));
-    return wrap;
-  }
-  function setSugen(s, button, after) {
-    if (button) button.disabled = true;
-    call("set_sugen", { p_status: s }).then(function (r) {
-      if (button) button.disabled = false;
-      if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
-      var d = A.parseData(r.data);
-      if (poll && poll.me) poll.me.sugen = d.status || null;
-      A.toast(d.status ? T("sugenSet")[d.status] : T("sugenCleared"), { cls: d.status === "sugen" ? "skal" : "", ms: 3500 });
-      if (d.status === "sugen") fx("quiet");
-      if (after) after();
-      load(true);
-    });
-  }
-
-  /* ---------- Gissa kvällen ---------- */
-  function guessBlock(me, after) {
-    var box = el("div", { class: "gm-guess" });
-    if (!me) return box;
-    if (me.guess_prev) box.appendChild(el("p", { class: "gm-note", text: T("guessPrev", me.guess_prev.guess, me.guess_prev.real == null ? "?" : me.guess_prev.real, me.guess_prev.town || "") }));
-    if (me.guess_open) {
-      var town = myTown();
-      if (!town) return box;
-      var prompts = (C.guessNight && C.guessNight.prompt) || [];
-      if (prompts.length) box.appendChild(el("p", { class: "gm-prompt", text: prompts[(String(poll.night || "").length + new Date().getDate()) % prompts.length] }));
-      var inp = el("input", { class: "inp gm-ginp", type: "number", inputmode: "numeric", min: "0", max: "20000", step: "1",
-        "aria-label": T("guessTown", town.name), placeholder: "?", value: me.guess ? String(me.guess.guess) : "" });
-      var go = A.btn(T("guessBtn"), "btn-small btn-amber", function () {
-        var v = parseInt(inp.value, 10);
-        if (!isFinite(v) || v < 0 || v > 20000) { A.toast(T("errs").invalid_guess, { err: true }); return; }
-        go.disabled = true;
-        call("guess_night", { p_guess: v, p_town: town.name, p_lat: town.lat, p_lng: town.lng }).then(function (r) {
-          go.disabled = false;
-          if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
-          if (poll && poll.me) poll.me.guess = { guess: v, town: town.name };
-          A.toast(T("guessSaved", v), { ms: 3500 }); fx("quiet");
-          if (after) after();
-        });
-      });
-      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go.click(); });
-      box.appendChild(el("label", { class: "gm-glbl", text: T("guessTown", town.name) }));
-      box.appendChild(el("div", { class: "gm-grow" }, [inp, go]));
-      if (me.guess) box.appendChild(el("div", { class: "gm-note", text: T("guessMine", me.guess.guess) }));
-    } else if (me.guess) {
-      box.appendChild(el("p", { class: "gm-note", text: me.guess_so_far != null ? T("guessSoFar", me.guess.guess, me.guess_so_far) : T("guessMine", me.guess.guess) }));
-    } else {
-      box.appendChild(el("p", { class: "muted", text: T("guessClosed") }));
-    }
-    return box;
-  }
-
   /* ---------- Sheet: one group's games (tabs) ---------- */
-  var TABS = ["sugen", "runda", "bingo", "agent", "gissa"];
-  var EV_TABS = ["sugen", "bingo"];   // 📨 event groups (0187): only the games that fit one night with the event people
+  var TABS = ["runda", "bingo", "agent"];   // blek: Sugen + Gissa kvällen are cut (T13-09/10; the server RPCs stay for old clients)
+  var EV_TABS = ["bingo"];   // 📨 event groups (0187): only the games that fit one night with the event people
   function openGroup(g, tab) {
     if (!on() || !g || !g.id) return;
-    var tabsOf = (g.evg ? EV_TABS : TABS).filter(function (k) { return (k !== "gissa" || guessOn) && SHOW[k] !== false; });
+    var tabsOf = (g.evg ? EV_TABS : TABS).filter(function (k) { return SHOW[k] !== false; });
     tab = tabsOf.indexOf(tab) >= 0 ? tab : (tabsOf.indexOf(U.ls.get(TAB_KEY, "")) >= 0 ? U.ls.get(TAB_KEY, "") : tabsOf[0]);
     openView = { kind: "group", g: g, tab: tab, data: null };
     var view = openView;
@@ -662,13 +756,16 @@
         return;
       }
       view.data = A.parseData(r.data);
-      if (!view.g.evg) { view.redraw(); return; }
+      if (!view.g.evg) {
+        // blek: bingo claims + agent auto state come from lek_feed (0565); the tab draws at once and again when the feed is in
+        view.feed = feedGroup(view.g.id); view.redraw();
+        return feedLoad(true).then(function () { if (openView === view) { view.feed = feedGroup(view.g.id); view.redraw(); } });
+      }
       // event group: names come from the event people (evg_lek), not from group_members
       return call("evg_lek", { p_group_id: view.g.id }).then(function (r2) {
         if (openView !== view) return;
         var e = r2.error ? null : A.parseData(r2.data);
         if (e) {
-          view.data.sugen = (e.people || []).filter(function (p) { return p.status; });
           var nm = {}; (e.ticks || []).forEach(function (t) { nm[t.idx] = t; });
           if (view.data.bingo && Array.isArray(view.data.bingo.ticks)) view.data.bingo.ticks = view.data.bingo.ticks.map(function (t) { var x = nm[t.idx]; return x ? { idx: t.idx, name: x.name, is_me: x.is_me } : t; });
         }
@@ -677,30 +774,11 @@
     });
   }
   function renderTab(view, pane) {
-    var d = view.data, f = { sugen: tabSugen, runda: tabCrawl, bingo: tabBingo, agent: tabAgent, gissa: tabGuess }[view.tab];
+    var d = view.data, f = { runda: tabCrawl, bingo: tabBingo, agent: tabAgent }[view.tab];
     pane.innerHTML = "";
     try { f(view, d, pane); } catch (e) { pane.appendChild(el("p", { class: "muted", text: T("fail") })); try { console.warn("olnu games", e); } catch (x) {} }
   }
   function again2(view) { return function () { reloadGroup(view); load(true); }; }
-
-  function tabSugen(view, d, pane) {
-    var me = (poll && poll.me) || {};
-    pane.appendChild(el("h3", { text: T("sugenHead") }));
-    pane.appendChild(sugenSeg(me, again2(view)));
-    var rows = d.sugen || [];
-    if (!rows.length) { pane.appendChild(el("p", { class: "muted", text: T("sugenNone") })); return; }
-    var ul = el("ul", { class: "gm-slist" });
-    var em = T("sugenEmoji"), opts = T("sugenOpts");
-    rows.forEach(function (x) {
-      ul.appendChild(el("li", { class: "gm-srow s-" + x.status + (x.is_me ? " me" : "") }, [
-        el("span", { class: "gm-se", "aria-hidden": "true", text: em[x.status] || "" }),
-        el("span", { class: "gm-sn", text: x.name || "?" }),
-        el("span", { class: "gm-ss", text: (opts[x.status] || "").replace(/^\S+\s/, "") + (x.out ? " · " + T("sugenOutTag") + " 🍺" : "") }),
-        el("span", { class: "gm-st", text: x.at ? U.timeHM(x.at) : "" })
-      ]));
-    });
-    pane.appendChild(ul);
-  }
 
   function tabCrawl(view, d, pane) {
     var c = d.crawl;
@@ -817,36 +895,56 @@
   }
 
   function tabBingo(view, d, pane) {
-    var b = d.bingo;
+    var b = d.bingo, fb = view.feed && view.feed.bingo, g = view.feed || view.g;
     pane.appendChild(el("h3", { text: T("bingoHead") }));
     if (!b || !b.card) { pane.appendChild(el("p", { class: "muted", text: T("fail") })); return; }
-    var ticks = {};
+    var ticks = {}, need = fb ? fb.need | 0 : 1;
     (b.ticks || []).forEach(function (x) { ticks[x.idx] = x; });
-    if ((b.lines | 0) > 0) pane.appendChild(el("div", { class: "gm-done gm-bingo-l", text: T("bingoLines", b.lines | 0) }));
+    if (fb && fb.full) pane.appendChild(el("div", { class: "gm-done gm-bingo-l", text: T("bingoFull") }));
+    else if ((b.lines | 0) > 0) pane.appendChild(el("div", { class: "gm-done gm-bingo-l", text: T("bingoLines", b.lines | 0) }));
     var grid = el("div", { class: "gm-grid", role: "grid" });
     b.card.forEach(function (sq, i) {
-      var t = ticks[i];
-      grid.appendChild(el("button", { type: "button", class: "gm-sq" + (t ? " on" : "") + (t && t.is_me ? " me" : ""), "aria-pressed": String(!!t),
-        onclick: function (e) { tick(view, i, t, e.currentTarget); } }, [
+      var t = ticks[i], c = t ? null : claimOf(g, i);
+      grid.appendChild(el("button", { type: "button", class: "gm-sq" + (t ? " on" : c ? " wait" : "") + ((t && t.is_me) || (c && c.is_me) ? " me" : ""),
+        "aria-pressed": String(!!t), onclick: function (e) { tick(view, i, t, c, e.currentTarget); } }, [
         el("span", { class: "gm-sqt", text: squareText(sq) }),
-        t ? el("span", { class: "gm-sqw", text: "✓ " + (t.name || "?") }) : null
+        t ? el("span", { class: "gm-sqw", text: "✓ " + (t.name || "?") }) : c ? el("span", { class: "gm-sqw gm-sqp", text: (c.is_me ? T("you") : c.name || "?") + " · " + T("bingoWait") }) : null
       ]));
     });
     pane.appendChild(grid);
-    pane.appendChild(el("p", { class: "gm-note", text: T("bingoHint") }));
+    // "Att kolla": waiting ticks of the others, with Stämmer / Stämmer inte
+    var open = ((fb && fb.claims) || []).filter(function (c) { return c.state === "wait" && !c.is_me; });
+    if (open.length) {
+      pane.appendChild(el("div", { class: "gm-tr-h", text: T("bingoToCheck") }));
+      var ul = el("ul", { class: "gm-tr-ev" });
+      open.forEach(function (c) {
+        ul.appendChild(el("li", { class: "gm-tr-e" }, [
+          el("span", { class: "gm-tr-x", text: evText({ t: "tick", name: c.name, sq: c.sq }, g) }),
+          el("span", { class: "gm-note", text: T("bingoWaitN", c.yes | 0, need) }),
+          checkButtons(g, c, function () { view.feed = feedGroup(view.g.id); reloadGroup(view); })
+        ]));
+      });
+      pane.appendChild(ul);
+    }
+    pane.appendChild(el("p", { class: "gm-note", text: need > 0 ? T("bingoHint2", need) : T("bingoHintSolo") }));
   }
-  function tick(view, i, t, button) {
-    if (t && !t.is_me) { A.toast(T("bingoNotYours", t.name || "?")); return; }
+  // Tap on a square: empty = my tick (a claim), my tick or claim = take it back, a waiting claim of another = "Stämmer",
+  // a counted square of another = only its ticker can take it back (the toast offers "Stämmer inte").
+  function tick(view, i, t, c, button) {
+    var g = view.feed || view.g;
+    if (t && !t.is_me) {
+      A.toast(T("bingoNotYours", t.name || "?"), { ms: 5000, action: { label: T("checkNo"), fn: function () { check(g, i, false, null, function () { reloadGroup(view); }); } } });
+      return;
+    }
     button.disabled = true;
-    call("tick_bingo", { p_group_id: view.g.id, p_idx: i, p_on: !t }).then(function (r) {
+    call("tick_bingo", { p_group_id: view.g.id, p_idx: i, p_on: !(t || (c && c.is_me)) }).then(function (r) {
       button.disabled = false;
       if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
-      var d = A.parseData(r.data);
+      var d = A.parseData(r.data) || {};
       try { window.FX.vibrate(12); } catch (e) {}
-      if (d.new_bingo) {
-        var s = seenMap(poll ? String(poll.night || "") : ""); s.k["b:" + view.g.id + ":" + (d.lines | 0)] = 1; U.ls.setJSON(SEEN_KEY, s);
-        queueToast(T("bingoToast", view.g.name || ""), { cls: "promo", ms: 5500, fx: "big" });
-        award();
+      if (!bingoNews(g, d)) {
+        if (d.claim) A.toast(T("bingoClaim"), { ms: 3000 });
+        else if (c && !c.is_me) A.toast(T("checkSent"), { ms: 2500 });
       }
       reloadGroup(view);
     });
@@ -854,7 +952,8 @@
 
   function tabAgent(view, d, pane) {
     pane.appendChild(el("h3", { text: T("agentHead") }));
-    var a = d.agent, ap = d.agent_prev;
+    var a = d.agent, ap = d.agent_prev, f = view.feed || {}, fa = f.agent || null, fp = f.agent_prev || null;
+    var need = fp ? fp.needed | 0 : ap ? ap.needed | 0 : 0;
     // Last night first (the morning game), then tonight.
     if (ap) {
       var card = el("div", { class: "gm-card" });
@@ -864,56 +963,80 @@
           : fill((C.secretAgent && C.secretAgent.nobody || [""])[0], { name: ap.agent_name || "?", m: agentText(ap.mission) });
         card.appendChild(el("div", { class: "gm-reveal", text: line }));
         if ((ap.correct | 0) > 0) card.appendChild(el("div", { class: "gm-agm", text: T("agentMission", agentText(ap.mission)) }));
+        if (fp && fp.done) card.appendChild(el("div", { class: "gm-note", text: T("agentWasDone") }));
         if (ap.correct_names && ap.correct_names.length) card.appendChild(el("div", { class: "gm-note", text: T("agentRightNames", ap.correct_names.join(", ")) }));
         if (ap.i_was_right) card.appendChild(el("div", { class: "gm-done", text: T("agentRight") }));
       } else if (ap.is_agent) {
         card.appendChild(el("div", { class: "gm-reveal", text: T("agentWasYou") }));
         card.appendChild(el("div", { class: "gm-agm", text: T("agentMission", agentText(ap.mission)) }));
       } else if (ap.my_vote) {
-        card.appendChild(el("div", { text: T("agentVoted", ap.votes | 0, ap.needed | 0) }));
+        card.appendChild(el("div", { text: T("agentVoted2", ap.votes | 0, need) }));
       } else {
+        // T13-05: 1-tap faces (initial avatar + name)
         card.appendChild(el("div", { class: "gm-vq", text: T("agentVoteQ") }));
         var vg = el("div", { class: "gm-votes" });
         (d.members || []).forEach(function (m) {
           if (m.is_me) return;
-          vg.appendChild(el("button", { type: "button", class: "gm-vb", text: m.name || "?", onclick: function (e) { vote(view, m.k, e.currentTarget); } }));
+          var nm = String(m.name || "?");
+          vg.appendChild(el("button", { type: "button", class: "gm-vb gm-face", "aria-label": T("vote") + ": " + nm, onclick: function (e) { vote(view, m.k, e.currentTarget); } }, [
+            el("span", { class: "gm-av", "aria-hidden": "true", text: (Array.from(nm.trim())[0] || "?").toUpperCase() }),
+            el("span", { class: "gm-avn", text: nm })
+          ]));
         });
         card.appendChild(vg);
-        card.appendChild(el("div", { class: "gm-note", text: T("agentVotes", ap.votes | 0, ap.needed | 0) }));
+        card.appendChild(el("div", { class: "gm-note", text: T("agentVotes2", ap.votes | 0, need) }));
       }
       pane.appendChild(card);
     }
     if (a && a.active) {
       if (a.is_me) {
+        var done = !!(fa && fa.done);
         pane.appendChild(el("div", { class: "gm-secret" }, [
           el("div", { class: "gm-sec-h", text: "🕵️ " + T("agentYouCard") }),
           el("div", { class: "gm-sec-m", text: agentText(a.mission) }),
-          el("div", { class: "gm-note", text: T("agentYouOnly") })
+          el("div", { class: "gm-note", text: T("agentYouOnly") }),
+          done ? el("div", { class: "gm-done", text: T("agentDoneMark") }) : A.btn(T("agentDoneBtn"), "btn-amber btn-block gm-agdone", function (e) { agentDone(view, e.currentTarget); })
         ]));
       } else {
         pane.appendChild(el("p", { text: T("agentActive") }));
-        if (a.by) pane.appendChild(el("div", { class: "gm-note", text: T("agentBy", a.by) }));
+        if (a.by && !(fa && fa.auto)) pane.appendChild(el("div", { class: "gm-note", text: T("agentBy", a.by) }));
       }
     } else {
-      pane.appendChild(el("p", { class: "gm-note", text: T("agentStartHint") }));
-      pane.appendChild(A.btn(T("agentStart"), "btn-amber btn-block", function (e) {
-        var b = e.currentTarget; b.disabled = true;
-        call("start_agent", { p_group_id: view.g.id }).then(function (r) {
-          b.disabled = false;
-          if (r.error) {
-            if (r.off) return;
-            A.toast(codeOf(r.error) === "not_enough" ? T("agentNotEnough") : errText(r.error), { err: true, ms: 5000 });
-            return;
-          }
-          var x = A.parseData(r.data);
-          A.toast(x.already ? T("agentAlready") : T("agentStarted"), { ms: 5000 });
-          if (!x.already) fx("quiet");
-          again2(view)();
-        });
-      }));
+      pane.appendChild(el("p", { class: "gm-note", text: T("agentAuto") }));
     }
+    if (!view.g.evg && view.feed) pane.appendChild(autoSwitch(view));
     var pts = d.points || [];
     if (pts.length) pane.appendChild(el("p", { class: "gm-note gm-pts", text: T("agentPoints", pts.slice(0, 6).map(function (p) { return (p.name || "?") + " " + (p.pts | 0); }).join(" · ")) }));
+  }
+  // Group switch: the auto agent on / off (any member; lek_set_agent_auto)
+  function autoSwitch(view) {
+    var onv = view.feed.agent_auto !== false;
+    var b = el("button", { type: "button", class: "gm-tr-sw", role: "switch", "aria-checked": String(onv) }, [
+      el("span", { class: "gm-tr-swt", text: T("agentAutoRow") }),
+      el("span", { class: "gm-tr-swv", text: onv ? T("agentAutoOn") : T("agentAutoOff") })
+    ]);
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      call("lek_set_agent_auto", { p_group_id: view.g.id, p_on: !onv }).then(function (r) {
+        b.disabled = false;
+        if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
+        A.toast(T("agentAutoSet"), { ms: 2500 });
+        view.feed.agent_auto = !onv;
+        feedLoad(true).then(function () { if (openView === view) { view.feed = feedGroup(view.g.id) || view.feed; view.redraw(); } });
+      });
+    });
+    return b;
+  }
+  function agentDone(view, button) {
+    button.disabled = true;
+    call("lek_agent_done", { p_group_id: view.g.id }).then(function (r) {
+      button.disabled = false;
+      if (r.error) { if (!r.off) A.toast(errText(r.error), { err: true }); return; }
+      A.toast(T("agentDoneOk"), { ms: 3500 }); fx("quiet");
+      if (view.feed && view.feed.agent) view.feed.agent.done = true;
+      view.redraw();
+      feedLoad(true);
+    });
   }
   function vote(view, k, button) {
     button.disabled = true;
@@ -925,44 +1048,17 @@
     });
   }
 
-  function tabGuess(view, d, pane) {
-    pane.appendChild(el("h3", { text: T("guessHead") }));
-    var o = d.oracle;
-    if (o && o.name) {
-      var list = +o.err > 0.5 ? C.guessNight && C.guessNight.wayOff : C.guessNight && C.guessNight.winner;
-      pane.appendChild(el("div", { class: "gm-card" }, [
-        el("div", { class: "gm-reveal", text: T("guessOracle", o.name) }),
-        el("div", { class: "gm-note", text: fill((list || [""])[0], { name: o.name, guess: o.guess, real: o.real }) })
-      ]));
-    }
-    var prev = d.guesses_prev || [];
-    if (prev.length) pane.appendChild(el("p", { class: "gm-note", text: T("guessList", prev.map(function (x) { return (x.name || "?") + " " + x.guess + (x.real != null ? "→" + x.real : ""); }).join(" · ")) }));
-    pane.appendChild(guessBlock((poll && poll.me) || null, again2(view)));
-    var n = (d.guessed || []).length;
-    if (n) pane.appendChild(el("p", { class: "gm-note", text: T("guessCount", n) }));
-  }
-
   /* ---------- Group list row (groupItem) ---------- */
   function groupItem(g, wrap) {
     if (!A || !A.LIVE || state === "missing" || !g || !g.id) return;
     var row = el("div", { class: "gm-gi" });
     var pg = groupOf(g.id);
-    var em = T("sugenEmoji");
-    if (SHOW.sugen && pg && pg.sugen && pg.sugen.length) {
-      var chips = el("div", { class: "gm-gchips" });
-      pg.sugen.slice(0, 5).forEach(function (x) {
-        chips.appendChild(el("span", { class: "gm-gchip s-" + x.status, text: (em[x.status] || "") + " " + (x.is_me ? T("you") : x.name || "?") }));
-      });
-      if (pg.sugen.length > 5) chips.appendChild(el("span", { class: "gm-gchip", text: "+" + (pg.sugen.length - 5) }));
-      row.appendChild(chips);
-    }
     var sum = [];
     if (pg) {
       if (pg.crawl) sum.push("🗺️ " + (pg.crawl.done_n | 0) + "/" + (pg.crawl.n | 0));
       if (pg.bingo) sum.push("🎱 " + ((pg.bingo.lines | 0) > 0 ? "BINGO" : (pg.bingo.ticks | 0) + "/9"));
       if (SHOW.agent && pg.agent_prev && pg.agent_prev.voting && !pg.agent_prev.my_vote && !pg.agent_prev.is_agent) sum.push("🕵️ " + T("vote") + "!");
       else if (SHOW.agent && pg.agent && pg.agent.active) sum.push("🕵️");
-      if (SHOW.gissa && pg.oracle && pg.oracle.name) sum.push("🔮 " + pg.oracle.name);
     }
     var b = el("button", { type: "button", class: "btn btn-small btn-block gm-gbtn" }, [
       el("span", { class: "gm-gl", text: T("lekBtn") }),
@@ -1018,6 +1114,14 @@
     state: function () { return state; },
     data: function () { return poll; },
     openMe: openMe, openGroup: openGroup, _viewOn: function () { return viewOn(); },
+    // blek (T13-13): "Kvällens spår" row for the Ikväll menu (pnikv.js, like GAMEINVITE.ikvRow): row(icon, title, sub, fn), closeThen(fn)
+    ikvRow: function (row, closeThen) {
+      if (!on() || !A.authed()) return null;
+      return row("game", T("trTitle"), T("ikvSub"), closeThen ? closeThen(openMe) : openMe);
+    },
+    // "Hemma" in the Ikväll status counts for the home mission (no drink needed, 0565). Caller: pnui setIkv (coordinator).
+    markHome: function () { if (on()) call("game_home").then(function () { setTimeout(function () { load(true); }, 1200); }); },
+    feed: function () { return feed; },
     init: function (api) {
       A = api;
       A.map.on("zoomend", function () { drawFlags(); });
@@ -1043,8 +1147,12 @@
       [close, bd].forEach(function (x) { if (x) x.addEventListener("click", function () { openView = null; }); });
     },
     applyText: function () { flagKey = ""; drawFlags(); },
-    onAuthed: function () { guessCheck(); load(true); },
-    onPoll: function () { if (viewOn()) load(false); },   // telem3: no background game_poll while no game sheet is open
+    // perf (cold start / sign-in burst ≤ 12 requests in 20 s): the first lek_feed waits 25 s and runs only when I am out tonight
+    // (an auto agent is always one who is out, so the private role toast still comes); else the feed loads when a sheet opens.
+    onAuthed: function () { authAt = Date.now(); load(true).then(function () { setTimeout(function () { if (poll && poll.me && poll.me.out && mapIdle()) feedLoad(true); }, 25000); }); },
+    // telem3: no background game_poll while no game sheet is open. blek: the light lek_feed (60 s) only while the map is
+    // on screen and something lives tonight (feedActive).
+    onPoll: function () { if (viewOn()) load(false); else if (Date.now() - authAt > 25000 && mapIdle() && feedActive()) feedLoad(false); },
     onBeerAccepted: function () { setTimeout(function () { load(true); }, 3500); },
     onStopped: function (kind) {
       if (kind !== "home" || !on()) return;
@@ -1052,8 +1160,9 @@
     },
     // ONE HUD chip: "🎯 1/3" (missions). Tap = my missions sheet.
     hudChipsHTML: function () {
-      if (!on() || !poll || !poll.me || !(poll.me.missions || []).length) return "";
-      var n = (poll.me.missions || []).length, dn = Math.min(n, poll.me.done_n | 0);
+      var ms = poll && poll.me ? missionsOf(poll.me) : [];
+      if (!on() || !ms.length) return "";
+      var n = ms.length, dn = ms.filter(function (m) { return m.done; }).length;
       return '<button type="button" class="hx-chip gm-chip' + (dn >= n ? " all" : "") + '" data-hx="games" aria-label="' + esc(T("chipAria", dn, n)) + '">🎯 ' + dn + "/" + n + "</button>";
     },
     hudClick: function (action) { if (action === "games") openMe(); },

@@ -433,6 +433,7 @@
     var prev = ikv.d ? ikv.d.mine : null, nxt = prev === st ? null : st;
     if (!ikv.d) ikv.d = { mine: null, people: [], counts: { ute: 0, kanske: 0, hemma: 0 } };
     ikv.d.mine = nxt; ikv.d.local = 0; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet(); vib(15);
+    if (nxt === "hemma") { try { if (window.GAMES && GAMES.markHome) GAMES.markHome(); } catch (e) {} }   // blek: the home mission counts from Ikväll
     call("ikvall_set", { p_st: nxt }).then(function (r) {
       if (r.error) {
         ikv.d.mine = prev; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet();

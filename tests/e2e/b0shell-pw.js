@@ -70,8 +70,8 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await until(page, () => document.querySelectorAll("#sp .sp-card[data-g]").length > 5);
       await wait(page, 600);
       const ids = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-cards > .sp-card[data-g]")].map((c) => c.getAttribute("data-g")));
-      ok("hub order = the line-up (Gängkollen, Skämskort, Gissa gänget, Imposter, Radarn, Flocken, Hatten, Förfest, Kvällens lekar)",
-        JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest", "lek"]), ids);
+      ok("hub order = the line-up (Gängkollen, Skämskort, Gissa gänget, Imposter, Radarn, Flocken, Bluffen, Förfest; Kvällens lekar lives in Ikväll, blek T13-13)",
+        JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest"]), ids);
       ok("hub: no own card for vem / aldrig / hellre / kung, Östra lägret parked (hidden)", !["vem", "aldrig", "hellre", "kung", "survivor", "spin", "duel"].some((g) => ids.includes(g)), ids);
       const grp = await txt(page, "#sp .sp-grp");
       ok("hub: 4 group headings by how you play", (await cnt(page, "#sp .sp-grp")) === 4 && /egna telefoner/.test(grp) && /storskärm/.test(grp) && /går runt/.test(grp) && /Hela kvällen/.test(grp), grp);
