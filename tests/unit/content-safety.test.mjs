@@ -33,7 +33,8 @@ function sandbox() {
   return sb;
 }
 const sb = sandbox();
-["util.js", "lang.js", "dialekt.js", "spel-cards.js", "forfest-content.js", "games-content.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), sb, { filename: f }));
+if (!sb.PN) sb.PN = {};   // bquiz: js/spel-quiz.js (Gängkollen fixed facts) writes PN.spelQuiz
+["util.js", "lang.js", "dialekt.js", "spel-cards.js", "forfest-content.js", "games-content.js", "spel-quiz.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), sb, { filename: f }));
 const SPEL = sb.SPEL_CARDS, FF = sb.FORFEST_CONTENT, GC = sb.GAMES_CONTENT;
 
 // every text as [id, text]
@@ -48,6 +49,7 @@ function walk(id, x) {
 Object.keys(FF).filter((k) => k !== "drink" && k !== "nodrink" && k !== "drinkIds").forEach((k) => walk("forfest." + k, FF[k]));   // drink / nodrink = the penalty words the engine swaps in
 Object.keys(GC).filter((k) => k !== "missions" && k !== "bingoDrink").forEach((k) => walk("games." + k, GC[k]));
 (GC.missions || []).forEach((m) => walk("games.missions." + m[0], m[3]));
+walk("quiz.fixed", sb.PN.spelQuiz.texts());   // bquiz (I-164 Wave B): Gängkollen fixed facts (sv + en)
 const packs = {};
 for (const f of fs.readdirSync(PK).filter((f) => f.endsWith(".js"))) {
   const cap = {}, s2 = { window: { DIALEKT: { register: (n, P) => { cap.P = P; } } }, document: { addEventListener: noop } };
