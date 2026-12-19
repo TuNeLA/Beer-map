@@ -25,8 +25,15 @@ const judgeV = (pub = {}, me = {}, o = {}) => sview(Object.assign({ v: 5, phase:
   t0: new Date(Date.now() - 30000).toISOString(), t1: new Date(Date.now() - 1000).toISOString(), answers: ANS }, pub) }, o), Object.assign({ judge: true, can_force: true }, me));
 const INFO = (o = {}) => Object.assign({ v: 5, game_no: 1, round: 1, phase: "judge", k560: 1, max: 3, mine_n: 0, authors: null, best: null,
   cards: [{ id: 10001, kind: "w", t: "Oskars dansmoves på Mallis", mine: false, gone: false, by: null }, { id: 10002, kind: "w", t: "Lisas karaokelåt", mine: false, gone: false, by: null }] }, o);
+const CTX = [];
+// one block = one screen; a crash in a block is a FAIL of that block and the next block still runs (old-code proof per rule)
+async function step(name, fn) {
+  try { await fn(); } catch (e) { ok(name + ": no crash", false, String(e && e.message || e)); }
+  while (CTX.length) await CTX.pop().close().catch(() => {});
+}
 async function open(browser, S, o = {}) {
   const { ctx, page } = await ctxFor(browser, VP, Object.assign({ ua: ENG === "webkit" ? "ios" : undefined }, o));
+  CTX.push(ctx);
   S.calls = S.calls || [];
   await page.route(/rest\/v1\/rpc\/(spel_group|spel_open|spel_state|spel_act|olnu_kort_act|olnu_kort_info)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1];
@@ -59,7 +66,7 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
   const browser = await pw[ENG].launch(ENG === "chromium" && require("./env.js").CHROME ? { executablePath: require("./env.js").CHROME } : {});
   try {
     /* 1. T01-01 judge: "Läs upp" = ONE answer at a time; the judge's phone sends step 1 at once, "Nästa svar" = step 2 */
-    {
+    await step("block 1", async () => {
       const S = { rv: null };
       S.view = () => judgeV(S.rv == null ? {} : { rv: S.rv });
       S.olnu_kort_act = (b) => { if (b.p_act === "step") S.rv = Math.max(S.rv || 1, +b.p_val); return { view: S.view() }; };
@@ -82,9 +89,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       await page.evaluate(() => document.querySelector("#sp .sp-foot .sp-main").click()); await wait(page, 400);
       ok("pick: the crown = spel_act 'best' with the answer index", acts(S, "spel_act", "best").some((c) => c[1].p_val === "1"), acts(S, "spel_act").map((c) => c[1]));
       await ctx.close();
-    }
+    });
     /* 2. a player while the judge reads: the same card, reactions (counts only), never on your own answer */
-    {
+    await step("block 2", async () => {
       const S = {};
       S.view = () => judgeV({ rv: 2, judge_k: "o", judge_name: "Oskar", re: { 0: { laugh: 2 } } }, { judge: false, can_force: false, mine: [130] });
       const { ctx, page } = await open(browser, S);
@@ -107,9 +114,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       ok("react: a tap = olnu_kort_act 'react' (kind + answer index), the count shows at once", !!rc && rc[1].p_val === "laugh" && rc[1].p_data && rc[1].p_data.i === 0
         && /1/.test(await txt(o2.page, "#sp .bk-react .gs-rb[data-k=laugh]")), rc && rc[1]);
       await o2.ctx.close();
-    }
+    });
     /* 3. an old judge phone (no 0560 step): a player waits a moment, then sees the old list */
-    {
+    await step("block 3", async () => {
       const S = {};
       S.view = () => judgeV({ judge_k: "o", judge_name: "Oskar", t1: new Date(Date.now() - 300).toISOString() }, { judge: false, can_force: false });
       const { ctx, page } = await open(browser, S);
@@ -127,9 +134,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       await roomIn(o3.page); await until(o3.page, () => document.querySelectorAll("#sp .sp-ans").length === 3);
       ok("old server (no 0560): the judge gets the old list and can crown", (await cnt(o3.page, "#sp .sp-answers[role=radiogroup] .sp-ans")) === 3);
       await o3.ctx.close();
-    }
+    });
     /* 4. result: the winner pops on every phone, then "Vem skrev vad?" with the writers (after the crown only) */
-    {
+    await step("block 4", async () => {
       const S = {};
       const pub = { round: 1, black: 1, pick: 1, judge_k: "o", judge_name: "Oskar", answers: ANS, win: { i: 2, k: "l", name: "Lisa", cards: [10001], score: 2 }, re: { 2: { laugh: 3, wow: 1 } },
         board: [P("me", "Anton", { score: 1 }), P("l", "Lisa", { score: 2 }), P("o", "Oskar"), P("n", "Nisse")] };
@@ -147,9 +154,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       ok("info: olnu_kort_info is asked in the result phase", acts(S, "olnu_kort_info").length >= 1);
       await shot(page, "3-result-authors");
       await ctx.close();
-    }
+    });
     /* 5. pick: the judge waits with a job (write a card); the sheet checks the text, writes, lists and reports cards */
-    {
+    await step("block 5", async () => {
       const S = { n: 0 };
       S.view = () => sview({ v: 3, phase: "pick", round: 1, pub: { round: 1, black: 1, pick: 1, judge_k: "me", judge_name: "Anton", t0: new Date().toISOString() } }, { judge: true });
       S.olnu_kort_act = (b) => (b.p_act === "write" && S.n++ > 0 ? { __err: { code: "P0001", message: "too_many" } } : { view: S.view() });
@@ -179,9 +186,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       const rp = acts(S, "olnu_kort_act", "report")[0];
       ok("report: 'Anmäl' on a gang card = olnu_kort_act 'report' with the card id", !!rp && rp[1].p_val === "10002", rp && rp[1]);
       await ctx.close();
-    }
+    });
     /* 6. the hand: a gang card reads its text from olnu_kort_info; a reported card leaves the hand; T01-02 lower case mid-sentence */
-    {
+    await step("block 6", async () => {
       const S = {};
       S.view = () => sview({ v: 3, phase: "pick", round: 1, pub: { round: 1, black: 1, pick: 1, judge_k: "o", judge_name: "Oskar", t0: new Date().toISOString() } }, { hand: [130, 2, 3, 10001, 10002, 4, 5] });
       S.olnu_kort_info = () => INFO({ phase: "pick", cards: [{ id: 10001, kind: "w", t: "Oskars dansmoves på Mallis", mine: false, gone: false }, { id: 10002, kind: "w", t: "Borta", mine: false, gone: true }] });
@@ -194,9 +201,9 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       ok("T01-02 the preview: the card starts in lower case inside the sentence", prev.length > 3 && prev.charAt(0) === w130.charAt(0).toLowerCase() && prev.charAt(0) !== prev.charAt(0).toUpperCase(), { prev, w130 });
       await shot(page, "5-hand-gangcard");
       await ctx.close();
-    }
+    });
     /* 7. the end: "Kvällens bästa svar" (crowned answers, most reactions first) */
-    {
+    await step("block 7", async () => {
       const S = {};
       const board = [P("me", "Anton", { score: 3 }), P("l", "Lisa", { score: 5 }), P("o", "Oskar", { score: 2 })];
       S.view = () => sview({ v: 9, phase: "end", round: 9, game_no: 2, players: board, pub: { board, aborted: false, black: 1, win: { i: 0, k: "l", name: "Lisa", cards: [2], score: 5 } } });
@@ -207,7 +214,7 @@ const card = (page, deck, i) => page.evaluate(([d, x]) => String(window.SPEL_CAR
       ok("T01-11 end: 'Kvällens bästa svar' lists the crowned answers with names and reactions", /Kvällens bästa svar/.test(t) && /Oskar · 4 reaktioner/.test(t) && /Lisa/.test(t), t);
       await shot(page, "6-end-best");
       await ctx.close();
-    }
+    });
   } catch (e) { ok("no crash", false, String(e && e.stack || e)); }
   await browser.close();
   console.log("\nSUMMARY bkort-pw [" + ENG + "]: " + pass + " PASS, " + fail + " FAIL");
