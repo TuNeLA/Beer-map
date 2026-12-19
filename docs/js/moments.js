@@ -370,8 +370,8 @@
   function roomHTML(t, sub) {
     return '<span class="mo-gc-i">' + pni("game") + '</span><span class="mo-gc-x"><b>' + esc(t) + "</b><span>" + esc(sub) + "</span></span>" + pni("chev-right", "mo-chev");
   }
-  var PARTY_N = { sv: { imposter: "Imposter", survivor: "Östra lägret", hatten: "Namn i hatten", flocken: "Flocken", vagen: "Vågen" },
-    en: { imposter: "Imposter", survivor: "Survivor", hatten: "Names in the hat", flocken: "The herd", vagen: "The radar" } };
+  var PARTY_N = { sv: { imposter: "Imposter", survivor: "Östra lägret", hatten: "Bluffen", flocken: "Flocken", vagen: "Vågen" },
+    en: { imposter: "Imposter", survivor: "Survivor", hatten: "The bluff", flocken: "The herd", vagen: "The radar" } };
   function drawParty(b, g, room) {
     var game = PARTY_N[window.I18N && window.I18N.lang === "en" ? "en" : "sv"][room.game] || room.code || "";
     b.innerHTML = roomHTML(T("mom.room.party", { game: game }), T("mom.room.sub", { host: room.host_name || "?", n: room.n | 0 }));

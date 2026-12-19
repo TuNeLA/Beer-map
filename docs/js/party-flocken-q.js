@@ -1,0 +1,65 @@
+/* PintsNow — Flocken: the questions (lane bflock, I-164 Wave B; ops plan/games/t2 T09-07, T09-08, T09-12). Lazy: js/party-flocken.js
+   loads it. One line = [tier, question, tag]. Tier 1 = lätt (2-3 strong answers), 2 = medel, 3 = svår (open). A game picks most
+   from tier 1 and 2 and one from tier 3. "v|Fråga|A|B|C|D" = a "Välj ett" round: 4 buttons, no typing (fast, fair in a loud room).
+   Tag "a" = about drinks or bars: a store build leaves it out (T09-12). Rules (C1-BRIEF): no real named people, no brands,
+   nothing about minors, no drink rules. Never reorder: the "used" list on the host phone keeps indexes. */
+(function () {
+  "use strict";
+  var Q = [
+    [1, "Ett husdjur?"], [1, "En årstid?"], [1, "En frukt som är gul?"], [1, "Ett djur på en bondgård?"], [1, "Något man äter till frukost?"],
+    [1, "En dag i veckan?"], [1, "Något man har på huvudet när det är kallt?"], [1, "Ett bär i skogen?"], [1, "Ett fordon med två hjul?"],
+    [1, "En planet?"], [1, "Något som är rött?"], [1, "En fågel i Sverige?"], [1, "Något man ser på himlen?"], [1, "Ett djur i Afrika?"],
+    [1, "Något man äter på julafton?"], [1, "Något man äter på midsommar?"], [1, "Ett köksredskap?"], [1, "En sak i ett pennfack?"],
+    [1, "En siffra mellan 1 och 5?"], [1, "En färg i en regnbåge?"], [1, "En sak i ett badrum?"], [1, "En sak man tar med till stranden?"],
+    [1, "Ett väder?"], [1, "Ett djur med långa öron?"], [1, "En grönsak som är orange?"], [1, "Ett land i Norden?"], [1, "Ett rött bär?"],
+    [1, "En sak på ett julbord?"], [1, "Något man har på en varmkorv?"], [1, "En sak i en ryggsäck på en vandring?"], [1, "Ett djur i skogen?"],
+    [1, "En svensk maträtt?"], [1, "Ett instrument?"], [1, "Något man gör på en söndag?"], [1, "En form?"], [1, "Ett spel med kortlek?"],
+    [1, "Något som är kallt?"], [1, "Något man hittar på en strand?"], [1, "En sport med boll?"], [1, "En sak man packar i en resväska?"],
+    [1, "Ett yrke på ett sjukhus?"], [1, "En sak man ser i en park?"], [1, "En maträtt med köttfärs?"], [1, "Ett djur som bor i vattnet?"],
+    [1, "Något som är grönt?"], [1, "En sak i ett kylskåp?"], [1, "Ett kort i en kortlek?"], [1, "Något man äter med pinnar?"],
+    [2, "Bästa pizzan?"], [2, "Godaste korven?"], [2, "En stad i Sverige?"], [2, "Bästa fikabrödet?"], [2, "Godaste glassmaken?"],
+    [2, "Bästa sättet att laga potatis?"], [2, "En sak man alltid glömmer hemma?"], [2, "Bästa sporten att titta på?"],
+    [2, "En sak i en verktygslåda?"], [2, "Bästa kryddan?"], [2, "Ett ord för att säga hej?"], [2, "En sak man gör en regnig dag?"],
+    [2, "En hobby?"], [2, "Det läskigaste djuret?"], [2, "Bästa pålägget på en macka?"], [2, "Något man köper på en bensinmack?"],
+    [2, "Ett land i Europa?"], [2, "En sak på en grillfest?"], [2, "Bästa tiden att vakna en lördag?"], [2, "Något man samlar på?"],
+    [2, "Bästa kebabsåsen?"], [2, "Värsta grönsaken?"], [2, "Bästa julmaten?"], [2, "Vad har man på en pannkaka?"],
+    [2, "Något man hänger på en julgran?"], [2, "Den bästa superkraften?"], [2, "Vad säger man när man slår tån?"],
+    [2, "Godaste osten?"], [2, "Bästa semesterorten i Sverige?"], [2, "Det bästa med sommaren?"], [2, "Bästa snacksen till en filmkväll?"],
+    [2, "Ett djur som vore en bra kompis?"], [2, "Den tråkigaste sporten?"], [2, "En sak som luktar gott?"], [2, "En sak som luktar illa?"],
+    [2, "Bästa månaden på året?"], [2, "Ett yrke man drömde om som liten?"], [2, "Något man gör för att somna?"], [2, "En sak i handskfacket?"],
+    [2, "En sak man glömmer på semestern?"], [2, "En sak man aldrig lånar ut?"], [2, "Något som alltid tar slut hemma?"], [2, "En jobbig ljudsignal?"],
+    [2, "Ett land man vill resa till?"], [2, "Bästa platsen i en bil?"], [2, "Bästa mackan på ett fik?"], [2, "En sak man gör i bastun?"],
+    [2, "Godaste soppan?"], [2, "Ett ord man säger för ofta?"], [2, "Bästa sättet att fira en födelsedag?"], [2, "En klassisk sällskapslek?"],
+    [2, "En sak som gör en dålig dag bättre?"], [2, "Ett husdjur man inte borde ha i lägenhet?"], [2, "Bästa godiset på bio?"],
+    [2, "Något man tar med på en picknick?"], [2, "Godaste efterrätten?"], [2, "En sak man gör på en tågresa?"], [2, "Ett ord för pengar?"],
+    [2, "Något som är svårt att säga på engelska?"], [2, "Bästa sättet att göra ägg?"], [2, "Bästa tiden att äta middag?"],
+    [3, "Ett ord som beskriver måndagar?"], [3, "Vad tänker en katt på?"], [3, "Ett bra namn på en båt?"], [3, "Ett bra namn på en hund?"],
+    [3, "Vad ska stå på en t-tröja?"], [3, "Ett skönt ljud?"], [3, "Vad gör man först på morgonen?"], [3, "En konstig sak att ha i fickan?"],
+    [3, "Vad ska man aldrig säga på en första dejt?"], [3, "En sak som är överskattad?"], [3, "En sak som är underskattad?"],
+    [3, "Vad gör en tomte resten av året?"], [3, "Något du skulle ta med till en öde ö?"], [3, "Ett ljud som en älg gör?"],
+    [3, "Vad heter en robot i en film?"], [3, "En sak som en pirat har?"], [3, "Det bästa ordet på svenska?"], [3, "Vad ska man döpa en ny ö till?"],
+    [3, "Något man säger när man kommer hem?"], [3, "Vad finns under sängen?"], [3, "Det bästa med vintern?"],
+    [1, "Ett djur som säger mu eller bä?"], [1, "En sak man tänder på advent?"], [1, "Något man har på fötterna?"], [1, "En sak på ett skrivbord?"],
+    [1, "Ett djur med ränder?"], [1, "En sak man äter med sked?"], [1, "En sak man ser i en hamn?"], [1, "Något som är gult?"],
+    [2, "En sak som alltid försvinner i tvätten?"], [2, "Bästa tiden på dygnet?"], [2, "En sak man gör på ett tåg?"], [2, "Bästa platsen att läsa?"],
+    [2, "Något man ångrar att man köpte?"], [2, "En sak man gör när strömmen går?"], [2, "En sak man hittar på en loppis?"], [2, "Det bästa med hösten?"],
+    [3, "Vad ska nästa svenska högtid heta?"], [3, "Vad gör en älg på fritiden?"], [3, "Ett namn på en ny godisbit?"], [3, "Vad säger en fisk?"],
+    [2, "Bästa ölsorten?", "a"], [2, "Godaste smaken på cider?", "a"], [2, "Det första man beställer i baren?", "a"],
+    [3, "Ett bra namn på en ny krog?", "a"], [2, "Bästa alkoholfria drinken?", "a"],
+    [1, "v|Bästa sås till pommes?|Bearnaise|Ketchup|Majonnäs|Aioli"], [1, "v|Bästa årstiden?|Vår|Sommar|Höst|Vinter"],
+    [1, "v|Godaste pizzan?|Vesuvio|Capricciosa|Hawaii|Kebabpizza"], [1, "v|Bästa husdjuret?|Hund|Katt|Kanin|Fisk"],
+    [1, "v|Bästa frukosten?|Gröt|Fil|Ägg och bacon|Smörgås"], [1, "v|Bästa fikat?|Kanelbulle|Kladdkaka|Prinsesstårta|Chokladboll"],
+    [1, "v|Bästa sättet att resa?|Tåg|Bil|Flyg|Båt"], [1, "v|Bästa veckodagen?|Fredag|Lördag|Söndag|Onsdag"],
+    [1, "v|Bästa glassen?|Choklad|Vanilj|Jordgubb|Päron"], [1, "v|Bästa kakan?|Drömmar|Hallongrotta|Havreflarn|Chokladrutor"],
+    [2, "v|Bästa semestern?|Fjällen|Stranden|Storstad|Stugan"], [2, "v|Bästa superkraften?|Flyga|Osynlig|Läsa tankar|Teleportera"],
+    [2, "v|Bästa korven?|Falukorv|Grillkorv|Prinskorv|Isterband"], [2, "v|Godaste potatisen?|Pommes|Mos|Klyftor|Kokt"],
+    [2, "v|Bästa platsen att bo?|Stad|By|Skog|Skärgård"], [2, "v|Bästa kortspelet?|Vändåtta|Bluff|Poker|Finns i sjön"],
+    [2, "v|Bästa sporten att titta på?|Fotboll|Hockey|Skidor|Handboll"], [2, "v|Bästa pålägget?|Ost|Skinka|Leverpastej|Kaviar"],
+    [2, "v|Bästa fredagsmyset?|Tacos|Pizza|Chips och dipp|Hamburgare"], [2, "v|Bästa tiden att gå och lägga sig?|22|23|00|01"],
+    [3, "v|Värsta ljudet?|Snarkning|Väckarklocka|Borr|Mygga"], [3, "v|Bästa djuret att vara en dag?|Örn|Delfin|Katt|Björn"],
+    [3, "v|Mest överskattade?|Sushi|Avokado|Surdeg|Kaviar"], [3, "v|Bästa lyxen?|Sovmorgon|Bastu|Massage|Frukost på sängen"],
+    [2, "v|Bästa ölsorten?|Lager|Ale|Ipa|Stout", "a"]
+  ];
+  if (!window.PN) window.PN = {};
+  (window.PN.partyQ = window.PN.partyQ || {}).flocken = { v: 1, q: Q };
+})();

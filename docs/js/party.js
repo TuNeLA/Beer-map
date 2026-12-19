@@ -17,12 +17,12 @@
   } catch (e) {}
 
   var S = {
-    sv: { tile: "🎲 Partyspel", tileSub: "Imposter, Östra lägret, Namn i hatten… alla på sin egen lur",
+    sv: { tile: "🎲 Partyspel", tileSub: "Imposter, Bluffen, Flocken… alla på sin egen lur",
       live: "🎲 Partyspel pågår · {0}", liveSub: "{0} är värd · {1} med · Tryck för att hoppa in",
       lobby: "Lobby · {0} väntar på spelare ({1} med)", run: "Pågår · runda {2} · {0} är värd · tryck för att be om plats",
       lek: "🎲 Partyspel (alla på sin lur)", load: "Laddar partyspelen…", fail: "Partyspelen kunde int' laddas. Kolla nätet.",
       resume: "🎲 Du är med i partyrum {0}", back: "Tillbaka" },
-    en: { tile: "🎲 Party games", tileSub: "Imposter, Survivor, Names in the hat… everyone on their own phone",
+    en: { tile: "🎲 Party games", tileSub: "Imposter, The bluff, The herd… everyone on their own phone",
       live: "🎲 Party game on · {0}", liveSub: "{0} is host · {1} in · Tap to jump in",
       lobby: "Lobby · {0} waits for players ({1} in)", run: "On · round {2} · {0} hosts · tap to ask for a seat",
       lek: "🎲 Party games (own phones)", load: "Loading the party games…", fail: "Could not load the party games. Check the network.",

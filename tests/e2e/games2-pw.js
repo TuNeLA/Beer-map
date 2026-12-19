@@ -283,7 +283,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await tapText(page, ".pt-foot button", "STARTA|Starta"); await wait(page, 1200);   // b0shell T19-14: sentence case
       const st = S.calls.filter((c) => c[0] === "party_act" && c[1].p_act === "start")[0];
       const list = st && st[1].p_data && st[1].p_data.list || [];
-      ok("GM5 hatten start: every question is a written one (t|)", list.length >= 3 && list.every((x) => /^t\|/.test(x)), list.slice(0, 6));
+      // lane bflock (Wave B): hatten = Bluffen now: a written bluff for a true fact ("b|fact ___|truth|…"); "t|" only if the fact file did not load. Never "w|".
+      ok("GM5 hatten start: every question is a written one (b| Bluffen fact, or t|)", list.length >= 3 && list.every((x) => /^[bt]\|/.test(x)), list.slice(0, 6));
       await ctx.close();
     }
     {

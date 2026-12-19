@@ -42,9 +42,9 @@
   };
   var NAMES = {
     sv: { kort: "Skämskort", vem: "Vem i gänget?", aldrig: "Jag har aldrig", hellre: "Hellre eller?", quiz: "Gängkollen",
-      imposter: "Imposter", survivor: "Östra lägret", hatten: "Namn i hatten", flocken: "Flocken", vagen: "Radarn" },
+      imposter: "Imposter", survivor: "Östra lägret", hatten: "Bluffen", flocken: "Flocken", vagen: "Radarn" },
     en: { kort: "Shame Cards", vem: "Who in the gang?", aldrig: "Never have I ever", hellre: "Would you rather?", quiz: "Gang quiz",
-      imposter: "Imposter", survivor: "Survivor", hatten: "Names in the hat", flocken: "The herd", vagen: "The radar" }
+      imposter: "Imposter", survivor: "Survivor", hatten: "The bluff", flocken: "The herd", vagen: "The radar" }
   };
   function en() { var I = W.I18N; return !!(I && I.lang === "en"); }
   function T(k) {
