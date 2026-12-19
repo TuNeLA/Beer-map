@@ -110,8 +110,12 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
       await page.evaluate(() => [...document.querySelectorAll(".ff-endb button")].find((b) => /Byt läge/.test(b.textContent)).click()); await wait(page, 300);
       const after = await page.evaluate(() => ({ mix: document.querySelector(".ff-mode.m-mix .ff-mc").textContent, reset: !!document.querySelector(".ff-reset") }));
       ok("back on the start: Mix Mild shows 0 new cards and offers 'Blanda om allt'", /^0 /.test(after.mix) && after.reset, after);
-      await page.reload(); await boot(page); await ffOpen(page); await click(page, ".ff-spice.s-1"); await wait(page, 200);
-      const again = await page.evaluate(() => document.querySelector(".ff-mode.m-mix .ff-mc").textContent);
+      // a NEW page in the same browser profile: localStorage stays, sessionStorage (the old "used" list) does not.
+      // (No reload + goto: that double load timed out in WebKit on CI run ci/bforfest-1.)
+      await page.close(); const p2 = await ctx.newPage();
+      await p2.route(/rest\/v1\/rpc\/group_status\b/, (r) => J(r, [{ name: "Anton", is_me: true, beers: 0, live: true }].concat(MEMBERS.map((n) => ({ name: n, is_me: false, beers: 0, live: true })))));
+      await boot(p2); await ffOpen(p2); await click(p2, ".ff-spice.s-1"); await wait(p2, 200);
+      const again = await p2.evaluate(() => document.querySelector(".ff-mode.m-mix .ff-mc").textContent);
       ok("T12-08 no repeats across nights: after a reload the seen cards stay out (localStorage, 30 days)", /^0 /.test(again), again);
       await ctx.close();
     }
