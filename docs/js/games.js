@@ -515,7 +515,7 @@
   /* ---------- Kvällens spår data (lek_feed, 0565) ---------- */
   // One call for all my groups: crawl + next stop, bingo claims, agent, tonight's events. The timed call (60 s) runs only while
   // the map is on screen AND something lives tonight (I am out, a claim waits, a crawl or an agent is on): telem3 load rule.
-  var feed = null, feedAt = 0, feedBusy = false, FEED_MS = 60000;
+  var feed = null, feedAt = 0, feedBusy = false, FEED_MS = 60000, authAt = 0;   // authAt: no timed feed in the first 25 s (perf)
   function feedGroup(id) {
     var gs = (feed && feed.groups) || [];
     for (var i = 0; i < gs.length; i++) if (String(gs[i].id) === String(id)) return gs[i];
@@ -1149,10 +1149,10 @@
     applyText: function () { flagKey = ""; drawFlags(); },
     // perf (cold start / sign-in burst ≤ 12 requests in 20 s): the first lek_feed waits 25 s and runs only when I am out tonight
     // (an auto agent is always one who is out, so the private role toast still comes); else the feed loads when a sheet opens.
-    onAuthed: function () { load(true).then(function () { setTimeout(function () { if (poll && poll.me && poll.me.out && mapIdle()) feedLoad(true); }, 25000); }); },
+    onAuthed: function () { authAt = Date.now(); load(true).then(function () { setTimeout(function () { if (poll && poll.me && poll.me.out && mapIdle()) feedLoad(true); }, 25000); }); },
     // telem3: no background game_poll while no game sheet is open. blek: the light lek_feed (60 s) only while the map is
     // on screen and something lives tonight (feedActive).
-    onPoll: function () { if (viewOn()) load(false); else if (mapIdle() && feedActive()) feedLoad(false); },
+    onPoll: function () { if (viewOn()) load(false); else if (Date.now() - authAt > 25000 && mapIdle() && feedActive()) feedLoad(false); },
     onBeerAccepted: function () { setTimeout(function () { load(true); }, 3500); },
     onStopped: function (kind) {
       if (kind !== "home" || !on()) return;

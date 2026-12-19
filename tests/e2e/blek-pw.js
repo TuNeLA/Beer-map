@@ -186,6 +186,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
         feed: () => { const f = FEED(); f.groups[0].agent = { active: true, auto: true, is_me: true, mission: 5, done: false, at: iso(60) }; return f; } });
       const { ctx, page, errs } = await open(browser, S);
       await wait(page, 1500);
+      await page.evaluate(() => window.GAMES.onPoll()); await wait(page, 500);   // the app's own first poll (CI: it comes early)
       ok("perf: no lek_feed in the sign-in burst (the first one waits 25 s)", called(S, "lek_feed").length === 0, S.calls.map((c) => c[0]));
       await pollFeed(page, 61000); await wait(page, 1500);
       const ts0 = await toasts(page);
