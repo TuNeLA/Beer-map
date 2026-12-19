@@ -434,5 +434,200 @@ window.FORFEST_CONTENT = {
      (window.OLNU_STORE) must not show these (the filter is engine work in forfest.js). Checked by tests/unit/content-safety.test.mjs. */
   drinkIds: ["aldrig:11", "aldrig:17", "aldrig:21", "duo:36", "kat:2", "kat:11", "kat:14", "kat:23", "kat:32", "mest:7",
     "mest:15", "mest:20", "mest:21", "mest:22", "mest:32", "mest:35", "order:16", "order:17", "order:23", "utm:3",
-    "utm:4", "utm:7", "utm:56", "virus:16"]
+    "utm:4", "utm:7", "utm:56", "virus:16"],
+
+  /* ===================== bforfest (games Wave B, 19 Dec 2026): ONE Förfest game with modes ===================== */
+  /* more: NEW cards, one list per type. Each card = ["MODES|svensk text", "MODES|English text"] (the engine picks by language).
+     The ids go on after the base list: id = type + ":" + (base length + index in more[type]). The base lists above are FROZEN
+     (saved "seen" lists refer to the ids): add a new card only at the END of more[type].
+     MODES letters: u = Mild (level 1), h = Het (level 3, opt-in), none of them = Mellan (level 2); k = Mix theme, s = Armé theme.
+     "hk" = Het in Mix only; "hks" = Het in both themes. Het: flirt, dates, crushes. No nudity, no drink, no real people, no minors. */
+  more: {
+    mest: [
+      ["hks|Vem är mest trolig att flörta med någon i en kö ikväll?", "hks|Who is most likely to flirt with someone in a queue tonight?"],
+      ["hks|Vem är mest trolig att ha en hemlig crush i det här rummet?", "hks|Who is most likely to have a secret crush in this room?"],
+      ["hks|Vem är mest trolig att gifta sig först av oss?", "hks|Who is most likely to get married first?"],
+      ["hks|Vem är mest trolig att skriva en kärleksdikt till en främling?", "hks|Who is most likely to write a love poem to a stranger?"],
+      ["hks|Vem är mest trolig att bli kär på en semester?", "hks|Who is most likely to fall in love on a holiday?"],
+      ["hks|Vem är mest trolig att ha den pinsammaste dejthistorien?", "hks|Who is most likely to have the most awkward date story?"],
+      ["hks|Vem är mest trolig att ragga med en riktigt dålig ordvits?", "hks|Who is most likely to chat someone up with a really bad pun?"],
+      ["hks|Vem är mest trolig att glömma namnet på sin dejt?", "hks|Who is most likely to forget the name of their date?"],
+      ["hks|Vem är mest trolig att bli förälskad i rösten i en GPS?", "hks|Who is most likely to fall for the voice of a GPS?"],
+      ["hks|Vem är mest trolig att ha dansat tryckare med fel person?", "hks|Who is most likely to have slow-danced with the wrong person?"],
+      ["hks|Vem är mest trolig att bli ihop med någon från jobbet?", "hks|Who is most likely to get together with someone from work?"],
+      ["hks|Vem är mest trolig att säga 'jag älskar dig' först?", "hks|Who is most likely to say 'I love you' first?"],
+      ["hks|Vem är mest trolig att flörta med sin egen spegelbild?", "hks|Who is most likely to flirt with their own mirror image?"],
+      ["hks|Vem är mest trolig att bli påkommen med att kolla in en crush på nätet?", "hks|Who is most likely to get caught looking up a crush online?"],
+      ["hks|Vem är mest trolig att fria redan på första dejten?", "hks|Who is most likely to propose on the first date?"]
+    ],
+    aldrig: [
+      ["hks|Jag har aldrig haft en crush på en kompis syskon.", "hks|Never have I ever had a crush on a friend's sibling."],
+      ["hks|Jag har aldrig ljugit om min längd på nätet.", "hks|Never have I ever lied about my height online."],
+      ["hks|Jag har aldrig blivit dumpad med ett sms.", "hks|Never have I ever been dumped by text."],
+      ["hks|Jag har aldrig gått på en blind dejt.", "hks|Never have I ever been on a blind date."],
+      ["hks|Jag har aldrig pussat någon som jag träffat samma kväll.", "hks|Never have I ever kissed someone I met the same night."],
+      ["hks|Jag har aldrig skrivit ett kärleksbrev.", "hks|Never have I ever written a love letter."],
+      ["hks|Jag har aldrig låtsats att jag inte såg ett meddelande från en dejt.", "hks|Never have I ever pretended not to see a message from a date."],
+      ["hks|Jag har aldrig dejtat två personer samtidigt.", "hks|Never have I ever dated two people at the same time."],
+      ["hks|Jag har aldrig blivit kär vid första ögonkastet.", "hks|Never have I ever fallen in love at first sight."],
+      ["hks|Jag har aldrig sagt fel namn på en dejt.", "hks|Never have I ever said the wrong name on a date."],
+      ["hks|Jag har aldrig skickat ett sms till en crush och ångrat det direkt.", "hks|Never have I ever texted a crush and regretted it at once."],
+      ["hks|Jag har aldrig flörtat mig till något gratis.", "hks|Never have I ever flirted my way to something for free."],
+      ["hks|Jag har aldrig blivit påkommen med att kolla in någon.", "hks|Never have I ever been caught checking someone out."],
+      ["hks|Jag har aldrig haft en semesterromans.", "hks|Never have I ever had a holiday romance."],
+      ["hks|Jag har aldrig gjort slut med någon över telefon.", "hks|Never have I ever broken up with someone over the phone."]
+    ],
+    utm: [
+      ["hks|{a}: berätta om din pinsammaste dejt på 30 sekunder. Vill du inte? {K1}.", "hks|{a}: tell your most awkward date story in 30 seconds. Rather not? {K1}."],
+      ["hks|{a}: ge {b} din bästa raggningsreplik. {b} ger betyg 1–10.", "hks|{a}: give {b} your best pick-up line. {b} scores it 1–10."],
+      ["hks|{a}: beskriv din drömdejt med tre ord.", "hks|{a}: describe your dream date in three words."],
+      ["hks|{a} och {b}: spela upp ett frieri på 20 sekunder. Gänget röstar om det blev ett ja.", "hks|{a} and {b}: act out a proposal in 20 seconds. The gang votes if it was a yes."],
+      ["hks|{a}: visa gänget hur du flörtar med bara ögonbrynen.", "hks|{a}: show the gang how you flirt with only your eyebrows."],
+      ["hks|{a}: säg vem i rummet som har det snyggaste skrattet.", "hks|{a}: say who in the room has the nicest laugh."],
+      ["hks|{a}: hitta på en kärleksdikt om {b} på fyra rader.", "hks|{a}: make up a four-line love poem about {b}."],
+      ["hks|{a}: berätta vad du lade märke till först hos din senaste crush. Inga namn.", "hks|{a}: tell what you noticed first about your last crush. No names."],
+      ["hks|{a}: sjung en kärlekslåt till {b} med stor inlevelse. Vill du inte? {K1}.", "hks|{a}: sing a love song to {b} with big feelings. Rather not? {K1}."],
+      ["hks|{a}: skriv en dejtprofil för {b} på tre meningar. Säg den högt.", "hks|{a}: write a dating profile for {b} in three sentences. Say it out loud."]
+    ],
+    rost: [
+      ["hks|Rösta: vem har bäst flörtblick? Vinnaren visar den.", "hks|Vote: who has the best flirty look? The winner shows it."],
+      ["hks|Rösta: vem skulle klara sig bäst i ett dejtingprogram på tv?", "hks|Vote: who would do best on a TV dating show?"],
+      ["hks|Rösta: vem är bäst på komplimanger? Vinnaren ger alla var sin.", "hks|Vote: who gives the best compliments? The winner gives everyone one."],
+      ["hks|Rösta: vem blir kär först i sommar?", "hks|Vote: who falls in love first this summer?"],
+      ["hks|Rösta: vem skulle skriva den bästa kärleksdikten? Vinnaren säger två rader.", "hks|Vote: who would write the best love poem? The winner says two lines."],
+      ["hks|Rösta: vem är mest romantisk? Vinnaren berättar varför gänget har fel.", "hks|Vote: who is the most romantic? The winner says why the gang is wrong."]
+    ],
+    duo: [
+      ["hks|{a} och {b}: titta varandra i ögonen i 15 sekunder. Den som skrattar först {k1}.", "hks|{a} and {b}: look into each other's eyes for 15 seconds. First to laugh {k1}."],
+      ["hks|{a} och {b}: låtsasfrieri! {a} frågar, {b} svarar så dramatiskt som möjligt.", "hks|{a} and {b}: fake proposal! {a} asks, {b} answers as dramatically as possible."],
+      ["hks|{a} och {b}: dansa tryckare i 10 sekunder medan gänget nynnar.", "hks|{a} and {b}: slow dance for 10 seconds while the gang hums."],
+      ["hks|{a}: ge {b} tre ärliga komplimanger. Sen byter ni.", "hks|{a}: give {b} three honest compliments. Then swap."],
+      ["hks|{a} och {b}: ni är på första dejten. Spela upp den första minuten.", "hks|{a} and {b}: you are on a first date. Act out the first minute."],
+      ["hks|{a} och {b}: säg samtidigt vem i gänget som är mest romantisk. Samma svar? Ni slipper nästa straff.", "hks|{a} and {b}: say at the same time who in the gang is the most romantic. Same answer? You skip the next penalty."]
+    ],
+    virus: [
+      ["hks|VIRUS: Alla kallar varandra 'älskling'. Den som glömmer {k1}.|Viruset är botat. Inga fler älsklingar.|8", "hks|VIRUS: Everyone calls each other 'darling'. Whoever forgets {k1}.|The virus is cured. No more darlings.|8"],
+      ["hks|VIRUS: {a} och {b} är förlovade och håller hand när de pratar.|Förlovningen är bruten. Ni är fria.|6", "hks|VIRUS: {a} and {b} are engaged and hold hands when they talk.|The engagement is off. You are free.|6"],
+      ["hks|VIRUS: Varje mening slutar med 'min kära'. Den som glömmer {k1}.|Viruset är botat, min kära.|7", "hks|VIRUS: Every sentence ends with 'my dear'. Whoever forgets {k1}.|The virus is cured, my dear.|7"]
+    ]
+  },
+  /* rules for a type that replace the base lines above. aldrig (T11-11, T12 notes): no penalty for a confession and no
+     "nobody has? the reader takes it" (that line only added a penalty). */
+  moreRules: {
+    aldrig: [["Alla som har gjort det räcker upp handen. Bästa historien får berättas.", "Everyone who has done it raises a hand. The best story gets told."],
+      ["Har du gjort det? Berätta kort hur det gick till, eller säg pass.", "Have you done it? Tell how it went in short, or say pass."],
+      ["Alla som har gjort det {k1}.", "Everyone who has done it {k1}."],
+      ["Räck upp handen om du har. Den som läste gissar först vem som har.", "Raise a hand if you have. The reader guesses first who has."]]
+  },
+  /* penMore: more no-drink penalties (T12-05: only 24 texts before, the top 6 came 20-30 times a game). No floor work in
+     most of them (a small flat, a bar table). {sv: [3rd person, imperative], en: [3rd person, imperative]}. */
+  penMore: {
+    k1: [{sv: ["härmar en tupp i tre sekunder", "härma en tupp i tre sekunder"], en: ["does a rooster for three seconds", "do a rooster for three seconds"]},
+      {sv: ["byter plats med någon", "byt plats med någon"], en: ["swaps seats with someone", "swap seats with someone"]},
+      {sv: ["pratar med fransk brytning till nästa kort", "prata med fransk brytning till nästa kort"], en: ["talks with a French accent until the next card", "talk with a French accent until the next card"]},
+      {sv: ["gör en robotdans i fem sekunder", "gör en robotdans i fem sekunder"], en: ["does a robot dance for five seconds", "do a robot dance for five seconds"]},
+      {sv: ["berättar sitt sämsta skämt", "berätta ditt sämsta skämt"], en: ["tells their worst joke", "tell your worst joke"]},
+      {sv: ["håller ett tal till sin vänstra hand i tio sekunder", "håll ett tal till din vänstra hand i tio sekunder"], en: ["gives a ten-second speech to their left hand", "give a ten-second speech to your left hand"]},
+      {sv: ["gör sin bästa superhjältepose", "gör din bästa superhjältepose"], en: ["strikes their best superhero pose", "strike your best superhero pose"]},
+      {sv: ["säger tre saker som är gula, snabbt", "säg tre saker som är gula, snabbt"], en: ["names three yellow things, fast", "name three yellow things, fast"]},
+      {sv: ["ger alla en high five", "ge alla en high five"], en: ["gives everyone a high five", "give everyone a high five"]},
+      {sv: ["säger alfabetet baklänges från G", "säg alfabetet baklänges från G"], en: ["says the alphabet backwards from G", "say the alphabet backwards from G"]},
+      {sv: ["gör sin bästa fågelimitation", "gör din bästa fågelimitation"], en: ["does their best bird call", "do your best bird call"]},
+      {sv: ["sjunger sin nästa mening", "sjung din nästa mening"], en: ["sings their next sentence", "sing your next sentence"]},
+      {sv: ["säger något snällt om den som läste kortet", "säg något snällt om den som läste kortet"], en: ["says something kind about the reader", "say something kind about the reader"]},
+      {sv: ["gör en tv-reklam för sin vänstra sko", "gör en tv-reklam för din vänstra sko"], en: ["makes a TV advert for their left shoe", "make a TV advert for your left shoe"]}],
+    k2: [{sv: ["sjunger en refräng som gänget väljer", "sjung en refräng som gänget väljer"], en: ["sings a chorus the gang picks", "sing a chorus the gang picks"]},
+      {sv: ["dansar i 15 sekunder utan musik", "dansa i 15 sekunder utan musik"], en: ["dances for 15 seconds with no music", "dance for 15 seconds with no music"]},
+      {sv: ["håller ett tacktal i 20 sekunder", "håll ett tacktal i 20 sekunder"], en: ["gives a 20-second thank-you speech", "give a 20-second thank-you speech"]},
+      {sv: ["berättar en kort pinsam historia", "berätta en kort pinsam historia"], en: ["tells a short embarrassing story", "tell a short embarrassing story"]},
+      {sv: ["pratar bara i frågor till nästa kort", "prata bara i frågor till nästa kort"], en: ["talks only in questions until the next card", "talk only in questions until the next card"]},
+      {sv: ["härmar någon i gänget tills någon gissar vem", "härma någon i gänget tills någon gissar vem"], en: ["imitates someone in the gang until somebody guesses who", "imitate someone in the gang until somebody guesses who"]},
+      {sv: ["låter gänget välja en ny smeknamn till nästa kort", "låt gänget välja ett nytt smeknamn till nästa kort"], en: ["gets a new nickname from the gang until the next card", "get a new nickname from the gang until the next card"]}],
+    d3: [{sv: ["väljer 3 som gör en robotdans", "välj 3 som gör en robotdans"], en: ["picks 3 who do a robot dance", "pick 3 who do a robot dance"]},
+      {sv: ["väljer 3 som sjunger en refräng tillsammans", "välj 3 som sjunger en refräng tillsammans"], en: ["picks 3 who sing a chorus together", "pick 3 who sing a chorus together"]},
+      {sv: ["väljer 3 som härmar ett djur var", "välj 3 som härmar ett djur var"], en: ["picks 3 who each imitate an animal", "pick 3 who each imitate an animal"]}]
+  },
+
+  /* kung: the Kungen mode (js/spel-kung.js draws it inside Förfest; T11). One rank = {r, ic (CSS icon of gameshell.css), name, kind, v: variants}.
+     kind: tum / fraga / buddy / regel = a rule in the "Regler i spel" strip; hatt = a note for the king's hat; kat / rim / never = an
+     extra line under the card. {a} = the player who drew, {b} = another player. Texts are [sv, en]. */
+  kung: {
+    ranks: [
+      {r: "A", ic: "fanfar", name: ["Fanfar", "Fanfare"], v: [
+        ["Alla gör en fanfar, en i taget, varvet runt. {a} börjar. Den som skrattar först {k1}.", "Everyone does a fanfare, one at a time, round the table. {a} starts. First to laugh {k1}."],
+        ["Tyst minut: alla är tysta i 20 sekunder. Den som pratar eller skrattar först {k1}.", "Silent minute: everyone stays quiet for 20 seconds. First to talk or laugh {k1}."],
+        ["Härmapan: {a} gör en rörelse och alla härmar den, varvet runt. Den som gör fel {k1}.", "Copycat: {a} makes a move and everyone copies it, round the table. Whoever gets it wrong {k1}."],
+        ["Röstbyte: alla säger sitt namn med en ny röst, varvet runt. Den som skrattar {k1}.", "Voice swap: everyone says their name in a new voice, round the table. Whoever laughs {k1}."]]},
+      {r: "2", ic: "point", name: ["Du", "You"], v: [
+        ["{a}, välj någon som {k2}.", "{a}, pick someone who {k2}."],
+        ["{a}, välj två personer. Båda {k1}.", "{a}, pick two people. Both {k1}."],
+        ["{a}, peka på den som har pratat mest ikväll. Hen {k1}.", "{a}, point at whoever has talked the most tonight. They {k1}."]]},
+      {r: "3", ic: "hand", name: ["Jag", "Me"], v: [
+        ["{a} {k1}. Sorry.", "{a} {k1}. Sorry."],
+        ["{a} {k1}, eller berättar en pinsam historia. Du väljer.", "{a} {k1}, or tells an embarrassing story. Your call."],
+        ["Otur, {a}! {K1}.", "Bad luck, {a}! {K1}."]]},
+      {r: "4", ic: "kneel", name: ["Golvet", "Floor"], v: [
+        ["Alla rör golvet! Sist ner {k1}.", "Everyone touch the floor! Last one down {k1}."],
+        ["Alla tar sig på näsan! Sist {k1}.", "Everyone touch your nose! Last one {k1}."],
+        ["Alla står på ett ben! Den som tappar balansen först {k1}.", "Everyone stand on one leg! First to lose balance {k1}."]]},
+      {r: "5", ic: "thumb", name: ["Tummästare", "Thumb master"], kind: "tum", v: [
+        ["{a} är Tummästare. När {a} lägger tummen på bordskanten gör alla samma. Sist {k1}. Gäller tills nästa femma.", "{a} is Thumb master. When {a} puts a thumb on the table edge, everyone copies. Last one {k1}. Lasts until the next five."]]},
+      {r: "6", ic: "up", name: ["Himlen", "Sky"], v: [
+        ["Alla pekar upp i taket! Sist {k1}.", "Everyone point at the ceiling! Last one {k1}."],
+        ["Alla klappar händerna två gånger! Sist {k1}.", "Everyone clap twice! Last one {k1}."],
+        ["Alla säger 'Kungen!' samtidigt. Den som är sist {k1}.", "Everyone say 'The King!' at the same time. Last one {k1}."]]},
+      {r: "7", ic: "folder", name: ["Kategori", "Category"], kind: "kat", v: [
+        ["{a} läser kategorin. Varvet runt säger alla en sak. Den som tvekar eller upprepar {k1}.", "{a} reads the category. Round the table, everyone names one thing. Whoever hesitates or repeats {k1}."],
+        ["Snabbkategori! Fem sekunder per person, {a} börjar. Den som inte hinner {k1}.", "Speed category! Five seconds each, {a} starts. Whoever runs out of time {k1}."]]},
+      {r: "8", ic: "deal", name: ["Kompis", "Buddy"], kind: "buddy", v: [
+        ["{a} och {b} är kompisar tills nästa åtta. Får en av er ett straff gör ni det tillsammans: ett straff, delat på två.", "{a} and {b} are buddies until the next eight. When one of you gets a penalty, you do it together: one penalty, shared by two."]]},
+      {r: "9", ic: "mic", name: ["Rim", "Rhyme"], kind: "rim", v: [
+        ["Säg ordet. Varvet runt rimmar alla, {a} börjar. Den som missar {k1}.", "Say the word. Round the table, everyone rhymes, {a} starts. Whoever misses {k1}."],
+        ["Rimkedja med ordet, fem sekunder per person. Den som tvekar {k1}.", "Rhyme chain with the word, five seconds each. Whoever hesitates {k1}."]]},
+      {r: "10", ic: "monkey", name: ["Jag har aldrig", "Never have I ever"], kind: "never", v: [
+        ["{a} läser påståendet. Alla som har gjort det räcker upp handen. Bästa historien får berättas.", "{a} reads the line. Everyone who has done it raises a hand. The best story gets told."],
+        ["{a} läser påståendet. Den som har gjort det berättar kort. Ingen? Då hittar {a} på en historia.", "{a} reads the line. Whoever has done it tells it in short. Nobody? Then {a} makes up a story."]]},
+      {r: "J", ic: "scroll", name: ["Ny regel", "New rule"], kind: "regel", v: [
+        ["{a} hittar på en regel som gäller i 12 kort. Den som bryter den {k1}.", "{a} makes up a rule that lasts 12 cards. Whoever breaks it {k1}."]]},
+      {r: "Q", ic: "ask", name: ["Frågemästare", "Question master"], kind: "fraga", v: [
+        ["{a} är Frågemästare tills nästa dam. Den som svarar på en fråga från {a} {k1}.", "{a} is Question master until the next queen. Whoever answers a question from {a} {k1}."]]},
+      {r: "K", ic: "crown", name: ["Kungen", "The King"], kind: "hatt", v: [
+        ["{a} drar en lapp till kungens hatt. Läs den högt. Den fjärde kungen gör en av lapparna.", "{a} draws a note for the king's hat. Read it out loud. The fourth king does one of the notes."]]}
+    ],
+    fourth: ["Fjärde kungen! {a} är kvällens kung. Gänget väljer en lapp ur hatten åt {a}.", "The fourth king! {a} is the king of the night. The gang picks a note from the hat for {a}."],
+    hat: [
+      ["Håll ett kort tal till gänget, 30 sekunder.", "Give a short speech to the gang, 30 seconds."],
+      ["Sjung refrängen av en låt som gänget väljer.", "Sing the chorus of a song the gang picks."],
+      ["Läs nästa kort som en nyhetsuppläsare.", "Read the next card like a news reader."],
+      ["Ge varje person i gänget en komplimang.", "Give every person in the gang a compliment."],
+      ["Gör en dramatisk entré in i rummet.", "Make a dramatic entrance into the room."],
+      ["Berätta en historia om gänget i tre meningar.", "Tell a story about the gang in three sentences."],
+      ["Härma ett djur tills någon gissar vilket.", "Imitate an animal until somebody guesses which one."],
+      ["Visa din bästa dansmove i tio sekunder.", "Show your best dance move for ten seconds."],
+      ["Prata som en sportkommentator i en minut.", "Talk like a sports commentator for one minute."],
+      ["Hitta på en ny hälsning som alla måste använda.", "Make up a new greeting that everyone must use."],
+      ["Gör en reklamfilm för något på bordet.", "Make an advert for something on the table."],
+      ["Säg en sak du gillar med personen till höger.", "Say one thing you like about the person on your right."],
+      ["Gör ditt bästa segertal, som om du vunnit en gala.", "Give your best winner's speech, as if you won an award show."],
+      ["Lär gänget en ny handhälsning.", "Teach the gang a new handshake."],
+      ["Spela en dramatisk tv-såpa i 15 sekunder.", "Act out a dramatic soap opera for 15 seconds."],
+      ["Gissa vad alla i gänget åt till middag.", "Guess what everyone in the gang ate for dinner."]
+    ],
+    cats: [
+      ["Saker i en lumpenpackning", "Things in an army kit bag"], ["Städer i Dalarna", "Towns in Dalarna"], ["Dansbandslåtar", "Dance band songs"],
+      ["Saker man hittar i en jackficka", "Things you find in a coat pocket"], ["Hockeylag", "Hockey teams"], ["Saker på en smörgåstårta", "Things on a sandwich cake"],
+      ["Saker på en midsommarafton", "Things at a midsummer party"], ["Kebabsåser", "Kebab sauces"], ["Bilmärken", "Car makes"], ["Djur i skogen", "Animals in the forest"],
+      ["Godis i lösvikt", "Pick and mix sweets"], ["Saker i en bastu", "Things in a sauna"], ["Svenska maträtter", "Swedish dishes"], ["Pinsamma dansmoves", "Embarrassing dance moves"],
+      ["Fjällsporter", "Mountain sports"], ["Saker som luktar illa", "Things that smell bad"], ["Frukter", "Fruits"], ["Saker i ett kök", "Things in a kitchen"],
+      ["Superhjältar", "Superheroes"], ["Länder i Europa", "Countries in Europe"], ["Saker man tar med till stranden", "Things you bring to the beach"],
+      ["Ord som rimmar på sol", "Words that rhyme with sun"], ["Sporter med boll", "Sports with a ball"], ["Saker som är röda", "Things that are red"],
+      ["Yrken", "Jobs"], ["Saker i ett klassrum", "Things in a classroom"], ["Grönsaker", "Vegetables"], ["Kända sagofigurer", "Fairy-tale characters"],
+      ["Saker man gör på semestern", "Things you do on holiday"], ["Fåglar", "Birds"], ["Saker i en verktygslåda", "Things in a toolbox"], ["Instrument", "Instruments"]
+    ],
+    rhymes: [
+      ["Krona", "Crown"], ["Bastu", "Moose"], ["Kung", "King"], ["Natt", "Night"], ["Dans", "Dance"], ["Korv", "Sausage"], ["Gran", "Tree"],
+      ["Sjö", "Lake"], ["Tält", "Tent"], ["Hatt", "Hat"], ["Sol", "Sun"], ["Bil", "Car"], ["Häst", "Horse"], ["Snö", "Snow"], ["Mus", "Mouse"],
+      ["Båt", "Boat"], ["Stol", "Chair"], ["Fisk", "Fish"], ["Hus", "House"], ["Lampa", "Lamp"]
+    ]
+  }
 };

@@ -50,7 +50,7 @@
     "reason": "c4drinks I-44 (13 Nov): Swish link per platform (+5 lines); coordinator OK — split gang.js in a structure lane"
    },
    "docs/js/i18n.js": {
-    "value": 1386,
+    "value": 1382,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/mbx.js": {
@@ -58,7 +58,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/pnds.js": {
-    "value": 1923,
+    "value": 1920,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/social.js": {
@@ -92,7 +92,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/near.js::openFinder": {
-    "value": 178,
+    "value": 163,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/news.js::build": {
@@ -112,7 +112,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/social.js::anon": {
-    "value": 423,
+    "value": 422,
     "reason": "c3chat I-40/I-39 (13 Nov): avatar tap -> profile card, DM header avatar; coordinator OK for the Fri release — split social.js/dm.js in the structure lane (STRUCTURE-PLAN)"
    },
    "docs/js/social.js::openChat": {
@@ -874,19 +874,19 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/after.js": {
-    "value": 104,
+    "value": 103,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-account.js": {
-    "value": 6,
+    "value": 5,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-beer.js": {
-    "value": 11,
+    "value": 6,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-checkin.js": {
-    "value": 7,
+    "value": 2,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-core.js": {
@@ -902,11 +902,11 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-hud.js": {
-    "value": 6,
+    "value": 5,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-pins.js": {
-    "value": 33,
+    "value": 32,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/app-poll.js": {
@@ -926,11 +926,11 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/avatar.js": {
-    "value": 33,
+    "value": 32,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/avwiz.js": {
-    "value": 11,
+    "value": 10,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/barea.js": {
@@ -946,7 +946,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/barsplus.js": {
-    "value": 150,
+    "value": 149,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/basemap.js": {
@@ -954,7 +954,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/boards.js": {
-    "value": 16,
+    "value": 14,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/bold-bump.js": {
@@ -1010,15 +1010,15 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/delight.js": {
-    "value": 42,
+    "value": 41,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/dialekt-packs/sv-dalarna.js": {
-    "value": 4405,
+    "value": 4404,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/dialekt-packs/sv-neutral.js": {
-    "value": 4722,
+    "value": 4718,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/dialekt-packs/sv-norr.js": {
@@ -1038,7 +1038,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/dm.js": {
-    "value": 30,
+    "value": 24,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/drink-lines.js": {
@@ -1074,7 +1074,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/extras.js": {
-    "value": 32,
+    "value": 31,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/film.js": {
@@ -1090,23 +1090,23 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/forfest.js": {
-    "value": 30,
+    "value": 4,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/friends2.js": {
-    "value": 24,
+    "value": 20,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/fx.js": {
-    "value": 6,
+    "value": 1,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/games-content.js": {
-    "value": 302,
+    "value": 261,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/games.js": {
-    "value": 114,
+    "value": 82,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/gang-content.js": {
@@ -1114,7 +1114,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/gang.js": {
-    "value": 166,
+    "value": 161,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/glmap.js": {
@@ -1130,7 +1130,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/gpage.js": {
-    "value": 20,
+    "value": 14,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/gw.js": {
@@ -1142,11 +1142,11 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/helg.js": {
-    "value": 21,
+    "value": 11,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/hemfolj.js": {
-    "value": 86,
+    "value": 69,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/hitta.js": {
@@ -1158,7 +1158,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/homezone.js": {
-    "value": 16,
+    "value": 8,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/i18n.js": {
@@ -1166,15 +1166,15 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/inbox.js": {
-    "value": 20,
+    "value": 12,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/invite.js": {
-    "value": 168,
+    "value": 149,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/join.js": {
-    "value": 139,
+    "value": 138,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/koden.js": {
@@ -1190,19 +1190,15 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/medals.js": {
-    "value": 142,
+    "value": 136,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/meriter.js": {
     "value": 222,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
-   "docs/js/mypins.js": {
-    "value": 6,
-    "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
-   },
    "docs/js/near.js": {
-    "value": 142,
+    "value": 135,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/nearplaces.js": {
@@ -1234,7 +1230,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/party-ui.js": {
-    "value": 138,
+    "value": 46,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/party.js": {
@@ -1246,15 +1242,11 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/photo.js": {
-    "value": 48,
+    "value": 36,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/places.js": {
     "value": 16,
-    "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
-   },
-   "docs/js/pnds.js": {
-    "value": 67,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/pnicons.js": {
@@ -1262,7 +1254,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/pnlog.js": {
-    "value": 74,
+    "value": 73,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/pnmove.js": {
@@ -1270,7 +1262,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/pnui.js": {
-    "value": 11,
+    "value": 9,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/polish2.js": {
@@ -1278,7 +1270,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/profile.js": {
-    "value": 10,
+    "value": 9,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/push.js": {
@@ -1290,7 +1282,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/rundan.js": {
-    "value": 142,
+    "value": 131,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/safety.js": {
@@ -1302,7 +1294,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/skjuts.js": {
-    "value": 47,
+    "value": 38,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/social.js": {
@@ -1310,11 +1302,11 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/spel-ui.js": {
-    "value": 161,
+    "value": 127,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/spel.js": {
-    "value": 22,
+    "value": 21,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/sport.js": {
@@ -1338,7 +1330,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/v14.js": {
-    "value": 33,
+    "value": 32,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/js/wish.js": {
@@ -1348,10 +1340,6 @@
    "docs/js/x8.js": {
     "value": 10,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
-   },
-   "docs/js/pnicons-more.js": {
-    "value": 57,
-    "reason": "icons lane (13 Nov): these are the KEYS of the emoji -> PNI icon map (PNI.EMOJI) that REMOVES emoji from the UI; not user-facing text"
    }
   },
   "rawHex": {
@@ -1364,7 +1352,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/avwiz.css": {
-    "value": 17,
+    "value": 16,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/barsplus.css": {
@@ -1416,7 +1404,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/forfest.css": {
-    "value": 46,
+    "value": 35,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/friends2.css": {
@@ -1424,7 +1412,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/fx.css": {
-    "value": 26,
+    "value": 3,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/games.css": {
@@ -1512,7 +1500,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/polish.css": {
-    "value": 19,
+    "value": 18,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/profile.css": {
@@ -1520,7 +1508,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/safety.css": {
-    "value": 18,
+    "value": 14,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/skal.css": {
@@ -1536,7 +1524,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/social2.css": {
-    "value": 25,
+    "value": 24,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/spel.css": {
@@ -1544,7 +1532,7 @@
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/styles.css": {
-    "value": 123,
+    "value": 118,
     "reason": "legacy: present on 12 Nov 2026, fix when the file is touched"
    },
    "docs/ux3.css": {

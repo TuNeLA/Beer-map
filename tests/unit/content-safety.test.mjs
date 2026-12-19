@@ -135,6 +135,8 @@ function drinkCards() {   // deck -> Set of indexes whose def text or any dialec
     else if ((m = /^pack \S+ spel\.hellre\.(\d+)\.[ab]/.exec(id))) add("spel.hellre", m[1], s);
     else if ((m = /^forfest\.(mest|aldrig|utm|kat|virus|rost|duo|kapten|order)\.(\d+)$/.exec(id))) add("forfest." + m[1], m[2], s);
     else if ((m = /^pack \S+ forfest\.(mest|aldrig|utm|kat|virus|rost|duo|kapten|order)\.(\d+)(\.|$)/.exec(id))) add("forfest." + m[1], m[2], s);
+    // bforfest: the new cards (FORFEST_CONTENT.more[type] = [sv, en] pairs) have the ids after the base list
+    else if ((m = /^forfest\.more\.(mest|aldrig|utm|kat|virus|rost|duo|kapten|order)\.(\d+)\.[01]$/.exec(id))) add("forfest." + m[1], FF[m[1]].length + +m[2], s);
     else if ((m = /^games\.bingo\.(\d+)$/.exec(id))) add("games.bingo", m[1], s);
     else if ((m = /^pack \S+ game\.bingo\.(\d+)(\.|$)/.exec(id))) add("games.bingo", m[1], s);
   }
@@ -151,7 +153,7 @@ test("store builds: every card about drinking is in the deck's drink tag list (S
   }
   const fid = new Set(FF.drinkIds);
   for (const k of Object.keys(T).filter((k) => k.startsWith("forfest."))) for (const i of T[k]) if (!fid.has(k.slice(8) + ":" + i)) miss.push("FORFEST_CONTENT.drinkIds needs " + k.slice(8) + ":" + i);
-  for (const id of fid) { const [t, i] = id.split(":"); assert.ok(FF[t] && +i < FF[t].length, "bad forfest id " + id); }
+  for (const id of fid) { const [t, i] = id.split(":"); assert.ok(FF[t] && +i < FF[t].length + ((FF.more || {})[t] || []).length, "bad forfest id " + id); }
   const bd = new Set(GC.bingoDrink);
   for (const i of T["games.bingo"] || []) if (!bd.has(i)) miss.push("GAMES_CONTENT.bingoDrink needs " + i);
   assert.deepEqual(miss, [], miss.join("\n"));

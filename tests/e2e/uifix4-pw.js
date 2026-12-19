@@ -93,10 +93,11 @@ const onWhite = (c) => 1.05 / (lum(c) + 0.05);
       await page.evaluate(() => __map.closePopup()); await wait(page, 500);
       // 19: Förfest "Uppvärmning" + "Kaos" cards: every gradient stop >= 4.5:1 with white
       await page.evaluate((g) => window.FORFEST.open({ id: g, name: "Ludvika Lager" }), H.GID); await wait(page, 2500);
-      const ff = await page.evaluate(() => [".ff-mode.m-u", ".ff-mode.m-k"].map((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).backgroundImage : null; }));
+      // bforfest (19 Dec): the mode tiles are Mix (the old Uppvärmning colours) / Armé / Kungen now; the same contrast rule holds for all 3
+      const ff = await page.evaluate(() => [".ff-mode.m-mix", ".ff-mode.m-arme", ".ff-mode.m-kung"].map((s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).backgroundImage : null; }));
       const stops = ff.map((g) => (g ? (g.match(/rgb\((\d+), (\d+), (\d+)\)/g) || []) : []).map((x) => x.match(/\d+/g).map(Number)));
       const worst = stops.map((l) => l.length ? Math.min(...l.map(onWhite)) : 0).map((x) => Math.round(x * 100) / 100);
-      ok(worst.every((x) => x >= 4.5), "H2-19 Förfest: white text on the Uppvärmning / Kaos cards >= 4.5:1 at every colour stop (was 2.1 / 4.46)", worst);
+      ok(worst.every((x) => x >= 4.5), "H2-19 Förfest: white text on the Mix / Armé / Kungen cards >= 4.5:1 at every colour stop (was 2.1 / 4.46)", worst);
       await page.evaluate(() => { try { window.FORFEST.close(); } catch (e) {} }); await wait(page, 600);
       // 23: Hämta mig: no emoji in the body text
       await page.evaluate(() => window.SKJUTS.openPickup({})); await wait(page, 2000);

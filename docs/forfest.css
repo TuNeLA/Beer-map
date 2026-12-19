@@ -13,7 +13,7 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff.ff-s{overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:radial-gradient(120% 60% at 50% -10%,rgba(245,166,35,.35),transparent 60%),
              radial-gradient(90% 50% at 110% 110%,rgba(123,77,255,.28),transparent 60%),#0b1020}
-.ff-start{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:12px}
+.ff-start{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:4px}
 .ff-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .ff-kick{font-size:var(--fs-s);font-weight:600;letter-spacing:.04em;color:var(--amber-2)}
 .ff-x{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:var(--fs-18);display:grid;place-items:center;flex:0 0 auto}
@@ -54,21 +54,26 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 /* uifix4 (design review small fix 19): white text on the light orange of "Uppvärmning" was 2.1-3.6:1. Deeper stops of the
    same warm colours: every stop is >= 5.2:1 with white (also the first pink stop of "Kaos", was 4.46). */
 :root{--ff-u1:#c2410c;--ff-u2:#b3261e;--ff-u3:#9a2333;--ff-k1:#c42d7f}
-.ff-mode.m-u{background:linear-gradient(135deg,var(--ff-u1) 0%,var(--ff-u2) 55%,var(--ff-u3) 100%)}
-.ff-mode.m-k{background:linear-gradient(135deg,var(--ff-k1) 0%,#8b2fd8 60%,#4b28b8 100%)}
-.ff-mode.m-s{background:
+/* bforfest: the 3 modes (Förfest-mix / Armé / Kungen). Every gradient stop >= 4.5:1 with white (uifix4 H2-19 checks it). */
+:root{--ff-a1:#5e6b2f;--ff-a2:#4a5a2a;--ff-a3:#2f3a1c;--ff-q1:#0f6e6a;--ff-q2:#0b5560;--ff-q3:#123f52;--ff-on:#ffd27a;--ff-red:#c8102e;--ff-ink:#14161c;--ff-paper:#fbfaf5}
+.ff-mode.m-mix{background:linear-gradient(135deg,var(--ff-u1) 0%,var(--ff-u2) 55%,var(--ff-u3) 100%)}
+.ff-mode.m-arme{background:
   radial-gradient(circle at 18% 30%,rgba(0,0,0,.18) 0 18px,transparent 19px),
   radial-gradient(circle at 70% 75%,rgba(0,0,0,.16) 0 24px,transparent 25px),
-  radial-gradient(circle at 88% 20%,rgba(255,255,255,.07) 0 16px,transparent 17px),
-  linear-gradient(135deg,#6b7a3a 0%,#4a5a2a 55%,#2f3a1c 100%)}
-.ff-me{font-size:var(--fs-44);line-height:1;flex:0 0 auto;width:52px;text-align:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+  linear-gradient(135deg,var(--ff-a1) 0%,var(--ff-a2) 55%,var(--ff-a3) 100%)}
+.ff-mode.m-kung{background:linear-gradient(135deg,var(--ff-q1) 0%,var(--ff-q2) 55%,var(--ff-q3) 100%)}
+.ff-mode{min-height:84px;padding-top:10px;padding-bottom:10px;outline:3px solid transparent;outline-offset:2px}
+.ff-mode.on{outline-color:var(--ff-on)}
+.ff-mode.on .ff-go::before{content:"\2713"}
+.ff-me::before{content:"\1F37B"}
+.ff-mode.m-arme .ff-me::before{content:"\1FA96"}
+.ff-mode.m-kung .ff-me::before{content:"\1F451"}
+.ff-go::before{content:"\203A"}
+.ff-me{font-size:var(--fs-36,36px);line-height:1;flex:0 0 auto;width:52px;text-align:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
 .ff-mb{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
 .ff-mn{font-family:var(--display);font-weight:400;font-size:var(--fs-22);line-height:1.05;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .ff-ms{font-size:var(--fs-14);line-height:1.3;color:rgba(255,255,255,.92)}
 .ff-mf{display:flex;align-items:center;gap:10px;margin-top:4px}
-.ff-heat{display:inline-flex;gap:3px}
-.ff-heat i{width:14px;height:6px;border-radius:3px;background:rgba(0,0,0,.28)}
-.ff-heat i.on{background:#fff}
 .ff-mc{font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;color:rgba(255,255,255,.85)}
 .ff-go{font-size:var(--fs-28);line-height:1;opacity:.8;flex:0 0 auto}
 
@@ -92,7 +97,8 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff-cnt{color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
 .ff-awake{font-size:var(--fs-16);opacity:.8;flex:0 0 auto}
 .ff-vir{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:0;margin-top:6px;flex:0 0 auto}
-.ff-vc{font-size:var(--fs-xs);font-weight:600;padding:4px 10px;border-radius:var(--r-pill);background:rgba(0,0,0,.28);border:1px solid rgba(160,255,120,.5);color:#eaffdf;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ff-vc{font-size:var(--fs-s);font-weight:600;min-height:44px;padding:6px 12px;border-radius:var(--r-lg);background:rgba(0,0,0,.3);border:1px solid rgba(160,255,120,.5);color:#eaffdf;max-width:100%;text-align:left;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 .ff-vc.cap{border-color:rgba(255,224,138,.6);color:#fff3cf}
 .ff-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 0;touch-action:pan-y;cursor:pointer}
 .ff-card{width:100%;max-width:520px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:26px 22px 24px;border-radius:var(--r-xl);
@@ -103,8 +109,8 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 @keyframes ffInR{from{opacity:0;transform:translateX(40px) rotate(1.5deg)}to{opacity:1;transform:none}}
 @keyframes ffInL{from{opacity:0;transform:translateX(-40px) rotate(-1.5deg)}to{opacity:1;transform:none}}
 .ff-type{align-self:flex-start;font-size:var(--fs-s);font-weight:700;letter-spacing:.08em;text-transform:none;padding:6px 12px;border-radius:var(--r-pill);background:rgba(0,0,0,.25)}
-.ff-text{margin:0;font-size:clamp(25px,7.4vw,36px);line-height:1.22;font-weight:700;letter-spacing:-.005em;overflow-wrap:anywhere;text-wrap:pretty}
-.ff-text.long{font-size:clamp(22px,6.2vw,30px)}
+.ff-text{margin:0;font-size:clamp(28px,7.8vw,38px);line-height:1.22;font-weight:700;letter-spacing:-.005em;overflow-wrap:anywhere;text-wrap:pretty}
+.ff-text.long{font-size:clamp(24px,6.6vw,32px)}
 .ff-rule{margin:0;font-size:clamp(17px,4.8vw,21px);line-height:1.35;font-weight:600;color:rgba(255,255,255,.92);border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
 .ff-who{font-weight:700;background:rgba(255,255,255,.95);color:#151a2c;padding:0 .28em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .ff-pen{font-weight:700;background:rgba(0,0,0,.3);padding:0 .25em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
@@ -117,9 +123,9 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 
 /* card type colours (white text on all; checked for >= 3:1 at the big card size) */
 .ff.t-intro{background:#1b2440}
-.ff.t-intro.m-u{background:#b8452b}
-.ff.t-intro.m-k{background:#6a2bb8}
-.ff.t-intro.m-s{background:#45531f}
+.ff.t-intro.m-mix{background:var(--ff-u2)}
+.ff.t-intro.m-arme{background:var(--ff-a2)}
+.ff.t-intro.m-kung,.ff.t-kung{background:var(--ff-q2)}
 .ff.t-mest{background:#2747c9}
 .ff.t-aldrig{background:#c42e66}
 .ff.t-utm{background:#c4410c}
@@ -150,3 +156,80 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff-ask-c h2{margin:0;font-size:var(--fs-22)} .ff-ask-c p{margin:0 0 6px;opacity:.85}
 .ff-ask-stay{min-height:52px;border-radius:var(--r-xl);border:0;background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);font-size:var(--fs-18);font-weight:700}
 /* gms07 END */
+
+/* ---------- bforfest (games Wave B, 19 Dec 2026): one game, modes, level, pass, rules strip, end summary, Kungen ---------- */
+.ff [data-gi="virus"]::before{content:"\1F9A0"}
+.ff-awake::before{content:"\1F506"}
+.ff-type::before{margin-inline-end:.35em}
+.ff-type[data-t="mest"]::before{content:"\1F914"} .ff-type[data-t="aldrig"]::before{content:"\1F64A"} .ff-type[data-t="utm"]::before{content:"\1F3A4"}
+.ff-type[data-t="kat"]::before{content:"\1F5C2"} .ff-type[data-t="virus"]::before{content:"\1F9A0"} .ff-type[data-t="virusEnd"]::before{content:"\1F489"}
+.ff-type[data-t="rost"]::before{content:"\1F5F3"} .ff-type[data-t="duo"]::before{content:"\1F46F"} .ff-type[data-t="kapten"]::before{content:"\1F396"}
+.ff-type[data-t="order"]::before{content:"\1FA96"} .ff-type[data-t="water"]::before{content:"\1F4A7"} .ff-type[data-t="end"]::before{content:"\1F3C1"}
+.ff-type[data-t="intro"]::before{content:"\1F37B"}
+/* start screen */
+.ff-resume{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 14px;border-radius:var(--r-xl);border:2px solid var(--ff-on);
+  background:rgba(255,210,122,.12);color:#fff;text-align:left}
+.ff-resume b{font-size:var(--fs-16)} .ff-resume small{font-size:var(--fs-s);opacity:.85}
+.ff-resume b::before{content:"\25B6";margin-inline-end:.4em}
+.ff-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ff-spice,.ff-pack{display:flex;flex-direction:column;gap:3px;min-height:56px;text-align:left;padding:10px 12px;border-radius:var(--r-lg);border:2px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);color:inherit;font:inherit}
+.ff-spice b,.ff-pack b{font-size:var(--fs-16)} .ff-spice small,.ff-pack small{font-size:var(--fs-xs);line-height:1.3;opacity:.85}
+.ff-spice.on,.ff-pack.on{border-color:var(--ds-amber);background:rgba(245,166,35,.18)}
+.ff-spice b::before{margin-inline-end:.3em} .ff-spice.s-1 b::before{content:"\1F305"} .ff-spice.s-2 b::before{content:"\1F525"} .ff-spice.s-3 b::before{content:"\1F336\FE0F"}
+.ff-het{margin:10px 0 0;font-size:var(--fs-s);line-height:1.4;color:var(--ff-on)}
+.ff-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ff-gobox{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+/* the start button stays in reach (T12 #4: names, level, play): sticky at the bottom of the scrolling start screen */
+.ff-start>.ff-gob,.ff-start>.ff-reset{position:sticky;bottom:4px;z-index:2;box-shadow:0 -8px 24px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.3)}
+.ff-gob,.ff-reset{width:100%;min-height:56px;font-size:var(--fs-18)}
+.ff-gob:disabled{opacity:.5;cursor:default}
+.ff-link{align-self:center;min-height:44px;padding:0 14px;border:0;background:none;color:var(--ff-on);font-size:var(--fs-s);font-weight:600;text-decoration:underline}
+.ff-soundrow{display:flex;justify-content:center}
+/* game: foot, pass, never again, timer */
+.ff-foot .ff-pass{flex:0 0 auto}
+.ff-foot .ff-next{flex:1 1 auto}
+.ff-foot .ff-next:disabled{opacity:.4;cursor:default}
+.ff-ban{align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:none;color:rgba(255,255,255,.75);font-size:var(--fs-s);text-decoration:underline}
+.ff-card.passed{opacity:.75}
+.ff-timer{display:flex;flex-direction:column;gap:8px}
+.ff-tbtn{align-self:flex-start}
+.ff-tbtn::before{content:"\23F1";margin-inline-end:.35em}
+/* rules strip (T11-02, T12-14): two lines, tap = full text + remove */
+.ff-vir{max-height:34vh;overflow-y:auto}
+.ff-vw{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.ff-vw.open .ff-vc{-webkit-line-clamp:unset;display:block}
+.ff-vc .gs-gi{margin-inline-end:.3em}
+.ff-vdrop{min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;font-size:var(--fs-s);font-weight:600}
+/* end summary */
+.ff .ff-endh{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(30px,9vw,44px);line-height:1}
+.ff-endl{margin:0;padding:0 0 0 1.1em;font-size:var(--fs-18);line-height:1.5}
+.ff-endb .ff-nb{flex:1 1 100%}
+/* Kungen: the playing card, the crowns, the hat */
+.ffk-who{display:inline-flex;align-items:center}
+.ffk-face{position:relative;align-self:center;flex:0 0 auto;width:min(34vw,140px);aspect-ratio:5/7;border-radius:var(--r-lg);background:var(--ff-paper);color:var(--ff-ink);
+  box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ffk-face.r{color:var(--ff-red)}
+.ffk-face.last{box-shadow:0 0 0 5px var(--ff-on),0 10px 30px rgba(0,0,0,.5)}
+.ffk-tl,.ffk-br{position:absolute;display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:var(--fs-22);line-height:1}
+.ffk-tl{top:8px;left:10px} .ffk-br{bottom:8px;right:10px;transform:rotate(180deg)}
+.ffk-tl .gs-gi,.ffk-br .gs-gi{font-size:var(--fs-18)}
+.ffk-big{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(48px,15vw,68px)}
+.ffk-big .gs-gi::before,.ffk-tl .gs-gi::before,.ffk-br .gs-gi::before{margin:0}
+.ff .ffk-name{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(24px,7vw,30px);line-height:1.05}
+.ffk-who .gs-gi::before,.ffk-name .gs-gi::before,.ff-vc .gs-gi::before{margin-inline-end:.3em}
+.ffk-text{font-size:clamp(22px,6.2vw,28px)}
+.ffk-extra{border-radius:var(--r-lg);background:rgba(0,0,0,.25);padding:10px 14px}
+.ffk-extra small{display:block;font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;opacity:.8}
+.ffk-extra p{margin:2px 0 0;font-size:var(--fs-22);font-weight:700;line-height:1.25}
+.ffk-hat{margin:0;padding:10px 14px 10px 2em;border-radius:var(--r-lg);background:rgba(0,0,0,.25);font-size:var(--fs-18);line-height:1.4}
+.ffk-next,.ffk-ended{margin:0;font-size:var(--fs-16);font-weight:600;color:rgba(255,255,255,.85)}
+.ffk-crowns{display:inline-flex;gap:2px;vertical-align:middle;margin-inline-start:6px}
+.ffk-crowns i{font-style:normal;font-size:var(--fs-16);opacity:.3;filter:grayscale(1)}
+.ffk-crowns i.on{opacity:1;filter:none}
+.ffk-crowns i::before{margin:0}
+.ff.t-kung.r-K{background:var(--ff-q3)}
+.ff-rform{margin-top:0}
+@media (prefers-reduced-motion: no-preference){ .ff.t-kung .ffk-face.last{animation:ffkDrop var(--m-5) var(--e-std) both} }
+@keyframes ffkDrop{from{opacity:0;transform:translateY(-40px) scale(.9)}to{opacity:1;transform:none}}
+@media (max-width:360px){ .ff-seg,.ff-packs{grid-template-columns:1fr} }
