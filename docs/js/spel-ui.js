@@ -874,7 +874,7 @@
     var me = d.me || {}, km = d.game === "kort" && d.pub && d.pub.win && !ab ? mod("kort") : null;
     PN.gameshell.results(body, foot, {
       players: board.map(function (p) { return { k: p.k, name: p.name, score: p.score | 0, me: !!(p.is_me || (me.k && p.k === me.k)) }; }),
-      aborted: ab, calm: calm, host: isHost(d), hostName: hostName(d), seed: (d.game_no | 0) * 7 + (d.round | 0), extra: km ? km.endCard(d) : null,
+      aborted: ab, calm: calm, host: isHost(d), hostName: hostName(d), seed: (d.game_no | 0) * 7 + (d.round | 0), extra: km ? km.endCard(d) : (d.game === "quiz" && !ab && PN.spelQuiz && PN.spelQuiz.endCard ? PN.spelQuiz.endCard(d) : null),
       cls: { again: "sp-main", sw: "sp-sec sp-switch", wait: "sp-wait", hero: "sp-hero sp-endhero" + (ab ? " sp-aborted" : ""), board: "sp-board" },
       onAgain: function () { act("lobby").then(function () { if (st && st.d && st.d.phase === "lobby") announce(st.d, true); }); },
       onSwitch: function () { switchBox(d); }

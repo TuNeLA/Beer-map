@@ -67,8 +67,9 @@ async function open(b, mode) {
       if (e.closest(".mbx-svg")) return !!house;
       return e.classList.contains("mapboxgl-canvas") || e.classList.contains("leaflet-tile") || e.classList.contains("mbx-raster") || e === __map.getContainer() || e.classList.contains("leaflet-map-pane"); };
     // something else that takes a tap near (x, y): a GL symbol of ours (restaurant dot, cluster), a DOM marker
+    // 18 Dec: plain 3D houses (olnu-houses-3d, no tap target) count as map; the Lantmäteriet set made them dense in Ludvika
     M.drawn = (x, y) => { const r = __map.getContainer().getBoundingClientRect(), g = M.gl(), B = 26;
-      if (g) { try { if (g.queryRenderedFeatures([[x - r.left - B, y - r.top - B], [x - r.left + B, y - r.top + B]]).some((f) => /^olnu/.test(f.layer.id) || /^olnu/.test(String(f.source)))) return true; } catch (e) {} }
+      if (g) { try { if (g.queryRenderedFeatures([[x - r.left - B, y - r.top - B], [x - r.left + B, y - r.top + B]]).some((f) => f.layer.id !== "olnu-houses-3d" && f.source !== "olnu-houses" && (/^olnu/.test(f.layer.id) || /^olnu/.test(String(f.source))))) return true; } catch (e) {} }
       return [...document.querySelectorAll(".leaflet-marker-icon")].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && x > q.left - B && x < q.right + B && y > q.top - B && y < q.bottom + B; }); };
     M.polys = () => { const r = __map.getContainer().getBoundingClientRect(), out = [];
       for (const k in __map._layers) { const l = __map._layers[k]; if (!(l._blIds || l._blId) || !l.getLatLngs) continue;

@@ -68,7 +68,9 @@ const recent = (ids) => ids.map((x, i) => ({ id: x[0], n: x[1], t: x[2], at: Dat
     ok("P1 'Eller bara sorten': the 10 kinds", !!a && a.kinds === 10, a);
     ok("P1 the panel ends above the dock: ÅNGRA / the ÖL! button stay in reach; its list scrolls only up/down (I-159)", !!a && !a.over && (a.ox === "hidden" || a.ox === "clip"), a);
     ok("P1 every button is a 44 px target", !!a && a.small.length === 0, a && a.small);
-    ok("P1 no add button while PN.beeradd is missing (no dead end button)", !!a && !a.add, a);
+    // 18 Dec (coordinator): bmadd2 (PN.beeradd) is merged now, so the add button must show exactly when PN.beeradd exists
+    const hasAdd = await page.evaluate(() => !!(window.PN && window.PN.beeradd && window.PN.beeradd.open));
+    ok("P1 the add button shows only when PN.beeradd exists (no dead end button)", !!a && a.add === hasAdd, { add: a && a.add, hasAdd });
     await shot(page, "01-panel-after-beer");
     // BM-10: no timer
     ok("P2 BM-10 no time bar", !!a && !a.bar, a);

@@ -203,6 +203,8 @@ run b0shell-wk $B b0shell-pw.js wk # the same in WebKit (iPhone engine, iPhone U
 run bkort      $B bkort-pw.js      # lane bkort (I-164 Wave B): Skämskort judge reveal one by one + reactions, Vem skrev vad?, Skriv egna kort (moderation, report), Swedish in the filled sentence, Kvällens bästa svar
 run bkort-wk   $B bkort-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)
 run a1priv     $B a1priv-pw.js     # lane a1priv (I-164 Wave A): quiz from quiz_facts (no blocked / Spöke / drink-count facts), dealt deck without drink / hot cards, Passa, no "mest skyldiga", no store confetti, Kungaleken seed
+run bquiz      $B bquiz-pw.js      # lane bquiz (I-164 Wave B): Gängkollen = a real quiz: server deadline timer + quiz_tick, locked answer, own look (no other product's shapes/colours), staged reveal of who picked what, points board, host auto next + Pausa, quiz_more facts, end awards
+run bquiz-wk   $B bquiz-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)
 run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 px
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
 run gw         $B gw-pw.js         # competitor-research build (gw.js): Ute ikväll?, previews, honest crowd, Följ mig hem timer
