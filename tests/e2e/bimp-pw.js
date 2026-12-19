@@ -48,10 +48,10 @@ const txt = (page) => page.evaluate(() => { const r = document.getElementById("p
 const until = (page, fn, arg, ms = 8000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 150 }).then(() => true, () => false);
 const ptHas = (page, re) => until(page, (r) => { const p = document.getElementById("pt"); return !!p && !p.hidden && new RegExp(r).test(p.innerText); }, re);
 const tap = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...document.querySelectorAll(s)].find((x) => !x.disabled && new RegExp(r).test(x.textContent)); if (e) e.click(); return e ? e.textContent : null; }, [sel, re]);
-// the card: hold (mouse down) and read; let go
+// the card: hold (mouse down) and read; let go. gs-thump / pn-press = short tap animations (WebKit timing): not part of the look
 async function card(page) {
   return page.evaluate(() => { const c = document.querySelector("#pt .pt-secret"); if (!c) return null; const cs = getComputedStyle(c);
-    return { cls: c.className, text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height) }; });
+    return { cls: c.className.split(/\s+/).filter((x) => !/^(gs-thump|pn-press)$/.test(x)).sort().join(" "), text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height) }; });
 }
 async function blk(name, fn) { try { await fn(); } catch (e) { ok(name + ": exception " + e.message.split("\n")[0], false); } }
 async function hold(page) {
