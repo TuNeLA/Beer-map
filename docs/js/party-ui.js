@@ -17,7 +17,7 @@
   try { reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 
   var GAMES = {
-    imposter: { emo: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Ett ord var, högt. Hitta impostern!", n: "3–16 spelare", t: "5–10 min", one: "Alla utom en får ett hemligt ord. Säg ett ord var om det – och rösta ut den som bluffar.",
+    imposter: { emo: "🕵️", name: "Imposter", sub: "Alla utom en får ett hemligt ord. En ledtråd var. Hitta impostern! Nytt läge: Krogspionen.", n: "3–16 spelare", t: "5–10 min", one: "Håll fingret på kortet för att se ditt ord. Ge en ledtråd var – och rösta ut den som bluffar.",
       how: ["Alla ser ordet på sin lur, utom impostern.", "Säg ETT ord var om ordet, i tur och ordning. 1–3 varv.", "Rösta på lurarna. Åker impostern dit får hen en chans att gissa ordet och stjäla segern."] },
     survivor: { emo: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16 spelare", t: "15–25 min", one: "Snacka, lova, rösta ut. Sista två: juryn väljer.",
       how: ["Snacka och lova.", "Hemlig röst: en åker ut.", "Sista två: juryn väljer."] },
@@ -32,7 +32,7 @@
 
   var ERR = {
     room_not_found: "Hittar inte rummet. Kolla koden (4 bokstäver).", invalid_name: "Skriv ditt namn först.",
-    too_few: "För få spelare. Minst 3 (5 för två impostrar).", slow_down: "Lugn i stormen! Vänta lite.",
+    too_few: "För få spelare. Minst 3.", votes_missing: L("Alla har inte röstat än.", "Not everyone has voted yet."), clue_is_word: L("Säg inte ordet själv!", "Do not say the word itself!"), slow_down: "Lugn i stormen! Vänta lite.",
     not_host: "Bara värden kan göra det.", room_full: "Rummet ä fullt (16).", room_closed: "Rummet ä stängt.",
     own_answer: "Du kan inte rösta på ditt eget svar!", invalid_vote: "Den rösten går inte.", is_truth: "Det är sanningen! Hitta på något annat.", invalid_answer: "Skriv ett svar först.",
     not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde int' laddas.",
@@ -696,7 +696,7 @@
     cb.addEventListener("change", function () { setPref("tv", cb.checked); render(); });
     main.appendChild(el("label", { class: "pt-sw", for: "pt-tv" }, [cb, el("span", {}, [el("b", { text: "📺 Min lur är bara storskärmen" }), el("small", { text: "Värden spelar inte själv (t.ex. en platta på bordet)." })])]));
 
-    var n = active.length - (tv ? 1 : 0), min = d.game === "imposter" && (prefs().imp | 0) === 2 ? 5 : 3, max = d.max || 16;
+    var n = active.length - (tv ? 1 : 0), min = 3,   /* bimp 0562: the server deals 1 imposter under 6 players (the label says 6+) */ max = d.max || 16;
     if (n > max) main.appendChild(P(L("Max " + max + " spelare i " + g.name + ". Ta bort någon eller välj ett annat spel.", "Max " + max + " players in " + g.name + ". Remove someone or pick another game."), "pt-warnp"));
     // T19-14 / T20-08: sentence case, the count on the button; a disabled button says why
     foot.appendChild(btn(n < min ? F(L("Startar när {0} är med ({1}/{0})", "Starts with {0} players ({1}/{0})"), min, n) : F(L("Starta {0} med {1}", "Start {0} with {1}"), g.name, n),

@@ -27,7 +27,7 @@ map-lane   ^(map|map-b)$
 # moments, popfix and fixmo are alone: each takes 8-10 minutes by itself (see ci1-DONE.md: the next thing to make faster).
 ui-01      ^(moments|bradar|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH)$
 ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite|a2deliv|bmadd)$
-ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk|bradar-wk)$   chromium webkit
+ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk)$   chromium webkit
 ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|b0shell|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
@@ -39,8 +39,8 @@ ui-14      ^(ds-motion-wk|ds-layout-wk|avwiz-ios-wk|sweepd-wk|nights2-wk|sweepf-
 ui-09      ^(uifix|dialekt|ui1|after2|bold-skal|cam|i18n|fixB)$
 ui-10      ^(systemet|f13|safe|ds-sheet|rpc-cover|social-a|ride3|left|fixj|fixj2|fixk|bmui)$
 ui-11      ^(menufix|tickerfix|fxg|nf|autoci|fxm|dm|ride|bump|btndress|olbtn)$
-ui-12      ^(nightmap|polishA|d2group|calm2|feat|ds|gw|a4rel|misc|a2ui|polish3|dprofile|timers|bquiz|bflock)$
-ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layout|ds-motion|placesearch|d1settings|icons|c3chat|friends2|heat|unlocks|kpi|bold-krog|bold-replay|c4drinks|evsearch|dhome|hockeybuild|bgissa)$
+ui-12      ^(nightmap|polishA|d2group|calm2|feat|ds|gw|a4rel|misc|a2ui|polish3|dprofile|timers|bquiz|bflock|bimp)$
+ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layout|ds-motion|placesearch|d1settings|icons|c3chat|friends2|heat|unlocks|kpi|bold-krog|bold-replay|c4drinks|evsearch|dhome|hockeybuild|bgissa|bimp-wk|bradar-wk)$   chromium webkit
 
 # 19 Nov coordinator: ui-08 hit its 30 min limit (29.4 min on 18 Nov; it runs every test in Chromium AND WebKit) ->
 #   the Chromium-only long tests moved: cam -> ui-09, followups -> ui-design, cln -> ui-05, fixj -> ui-10.

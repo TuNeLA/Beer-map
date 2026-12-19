@@ -2,7 +2,7 @@
 -- Base = the LIVE definitions (md5 of prosrc checked 19 Dec 2026 against live: olnu_party_next bbab1aee…, olnu_party_start
 -- e52743ba…, party_act 5c6ad4f6…). Each hook line ends with a "-- <lane> <sql no.>" note. Other lanes add their hooks here.
 -- Apply AFTER the lane files (0559-0565). Additive: create or replace keeps grants, owner, security definer and search_path.
--- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close); bradar 0563 (olnu_party_next).
+-- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close); bradar 0563 (olnu_party_next); bimp 0562 (olnu_party_start, olnu_party_next, olnu_party_need, party_act, olnu_party_view).
 CREATE OR REPLACE FUNCTION public.olnu_party_next(p_room uuid, p_force boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -17,6 +17,7 @@ declare
   v_fin uuid[]; v_jury uuid[]; v_w uuid; v_max int; v_list jsonb; v_tg int; v_d int; v_p int; v_arr jsonb;
   v_sum int; v_cnt int; v_cow uuid; v_ord jsonb;
 begin
+  if (select x.game from public.party_rooms x where x.id = p_room) = 'imposter' then return public.olnu_imp_next(p_room, p_force); end if;   -- bimp 0562
   select * into r from public.party_rooms where id = p_room for update;
   if r.id is null or r.phase in ('lobby', 'end') then return false; end if;
   v_need := public.olnu_party_need(p_room);
@@ -393,6 +394,7 @@ begin
   end if;
 
   if v_game in ('flocken', 'hatten') then select x.pub, x.sec into v_pub, v_sec from public.olnu_bf_start(p_room, v_game, p_data, v_pub, v_sec) x; end if;   -- bflock 0564
+  if v_game = 'imposter' then v_list := public.olnu_imp_start(p_room, p_data, v_ids, v_pub, v_sec); v_pub := v_list->'pub'; v_sec := v_list->'sec'; end if;   -- bimp 0562
   update public.party_rooms set game = v_game, opts = v_opts, phase = v_phase, round = 1, step = 0, game_no = r.game_no + 1,
          pub = v_pub, sec = v_sec, started_at = now(), v = r.v + 1, updated_at = now()
    where id = p_room;
@@ -533,6 +535,8 @@ begin
     on conflict (room_id, game_no, rk, user_id) do update set val = excluded.val, updated_at = now();
     update public.party_rooms set v = v + 1, updated_at = now() where id = p_room;
     perform public.olnu_party_next(p_room, false);
+  elsif p_act in ('clue', 'imp') then
+    perform public.olnu_imp_act(p_room, v_uid, p_act, p_val, v_can);   -- bimp 0562
   else
     raise exception 'invalid_act';
   end if;
@@ -624,6 +628,104 @@ begin
       pub = pub || jsonb_build_object('res', coalesce(v_res, '{}'::jsonb), 'board', public.olnu_spel_board(p_room))
      where id = p_room;
   end if;
+end; $function$;
+
+-- olnu_party_need: live body md5 d67ab73c… + bimp 0562 hook.
+CREATE OR REPLACE FUNCTION public.olnu_party_need(p_room uuid)
+ RETURNS uuid[]
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r public.party_rooms;
+begin
+  select * into r from public.party_rooms where id = p_room;
+  if r.id is null then return '{}'::uuid[]; end if;
+  if r.game = 'imposter' then return public.olnu_imp_need(p_room); end if;   -- bimp 0562
+  if r.game = 'imposter' then
+    if r.phase in ('roles', 'vote') then return public.olnu_party_ids(p_room, 'in'); end if;
+    if r.phase = 'guess' and r.sec ? 'guesser' then return array[(r.sec->>'guesser')::uuid]; end if;
+  elsif r.game = 'survivor' then
+    if r.phase = 'vote' then return public.olnu_party_ids(p_room, 'in'); end if;
+    if r.phase = 'final' then
+      return coalesce(array(select p.user_id from public.party_players p where p.room_id = p_room and p.status = 'out' and p.in_game order by p.ord), '{}'::uuid[]);
+    end if;
+  elsif r.game in ('hatten', 'flocken') then
+    if r.phase in ('write', 'vote') then return public.olnu_party_ids(p_room, 'in'); end if;
+  elsif r.game = 'vagen' then
+    if r.phase = 'guess' then
+      return coalesce(array(select p.user_id from public.party_players p where p.room_id = p_room and p.status = 'in'
+                             and p.k is distinct from r.pub->>'psy_k' order by p.ord), '{}'::uuid[]);
+    end if;
+  end if;
+  return '{}'::uuid[];
+end; $function$;
+
+-- olnu_party_view: live body md5 46022574… + bimp 0562 hook.
+CREATE OR REPLACE FUNCTION public.olnu_party_view(p_room uuid, p_uid uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  r public.party_rooms; me public.party_players; h public.party_players;
+  v_need uuid[]; v_done uuid[]; v_pub jsonb; v_priv jsonb := '{}'::jsonb; v_players jsonb; v_mine text; v_imps uuid[];
+  v_away boolean; v_idx int; v_hk0557 text[]; v_hn0557 text[];
+begin
+  select * into r from public.party_rooms where id = p_room;
+  select * into me from public.party_players where room_id = p_room and user_id = p_uid;
+  select * into h from public.party_players where room_id = p_room and user_id = r.host;
+  -- a1p0557 block (0403, either way): the players and requests I must not see are left out of every list and of pub
+  v_hk0557 := coalesce(array(select p.k from public.party_players p where p.room_id = p_room and p.user_id <> p_uid and public.olnu_ub_hidden(p_uid, p.user_id)
+                             union select q.k from public.party_reqs q where q.room_id = p_room and q.user_id <> p_uid and public.olnu_ub_hidden(p_uid, q.user_id)), '{}'::text[]);
+  v_hn0557 := coalesce(array(select p.name from public.party_players p where p.room_id = p_room and p.k = any (v_hk0557)), '{}'::text[]);
+  v_need := public.olnu_party_need(p_room);
+  v_done := coalesce(array(select i.user_id from public.party_inputs i
+                            where i.room_id = p_room and i.game_no = r.game_no and i.rk = r.pub->>'rk'), '{}'::uuid[]);
+  v_away := h.user_id is null or h.status = 'left' or h.seen_at < now() - public.olnu_party_grace(r.phase);   /*gm0555*/
+  select coalesce(jsonb_agg(jsonb_build_object('k', p.k, 'name', p.name, 'is_host', p.is_host, 'status', p.status,
+           'in_game', p.in_game, 'score', p.score, 'wins', p.wins, 'is_me', p.user_id = p_uid,
+           'done', p.user_id = any (v_done), 'need', p.user_id = any (v_need), 'on', p.seen_at > now() - interval '40 seconds')
+           order by p.is_host desc, p.ord, p.joined_at), '[]'::jsonb)
+    into v_players from public.party_players p where p.room_id = p_room and p.status <> 'left' and not (p.k = any (v_hk0557));
+
+  v_pub := r.pub;
+  if r.game = 'hatten' and r.phase = 'reveal' then
+    v_pub := jsonb_set(v_pub, '{slips}', coalesce((select jsonb_agg(s.x order by s.i) from jsonb_array_elements(r.pub->'slips')
+      with ordinality as s(x, i) where s.i <= r.step), '[]'::jsonb));
+  end if;
+
+  if r.pub ? 'rk' and r.pub->>'rk' is not null then
+    select i.val into v_mine from public.party_inputs i
+     where i.room_id = p_room and i.game_no = r.game_no and i.rk = r.pub->>'rk' and i.user_id = p_uid;
+    v_priv := v_priv || jsonb_build_object('mine', v_mine);
+  end if;
+  if r.game = 'imposter' and me.in_game and r.phase not in ('lobby', 'end') then
+    v_imps := coalesce(array(select x::uuid from jsonb_array_elements_text(r.sec->'imps') x), '{}'::uuid[]);
+    if p_uid = any (v_imps) then
+      v_priv := v_priv || jsonb_build_object('imp', true, 'imp_n', cardinality(v_imps),
+        'hint', case when coalesce((r.pub->>'hint')::boolean, true) then r.sec->>'hint' else null end);
+    else
+      v_priv := v_priv || jsonb_build_object('imp', false, 'word', r.sec->>'word');
+    end if;
+  elsif r.game = 'vagen' and r.phase in ('clue', 'guess') and me.k = r.pub->>'psy_k' then
+    v_priv := v_priv || jsonb_build_object('target', (r.sec->>'target')::int);
+  elsif r.game = 'hatten' and r.phase = 'vote' then
+    select (a.i - 1)::int into v_idx from jsonb_array_elements_text(r.sec->'auth') with ordinality as a(u, i) where a.u = p_uid::text limit 1;
+    v_priv := v_priv || jsonb_build_object('my_slip', v_idx);
+  end if;
+
+  if r.game = 'imposter' and me.in_game and r.phase not in ('lobby', 'end') then v_priv := v_priv || public.olnu_imp_priv(p_room, p_uid); end if;   -- bimp 0562
+  v_pub := public.olnu_gp_scrub(v_pub, v_hk0557, v_hn0557);
+  return jsonb_build_object('v', r.v, 'now', now(), 'id', r.id, 'code', r.code, 'game', r.game, 'phase', r.phase,
+    'round', r.round, 'step', r.step, 'game_no', r.game_no, 'opts', r.opts, 'expires_at', r.expires_at,
+    'group_id', r.group_id, 'closed', r.closed or r.expires_at <= now(),
+    'host_k', h.k, 'host_name', case when h.k = any (v_hk0557) then null else h.name end, 'host_away', v_away,
+    'me', jsonb_build_object('k', me.k, 'name', me.name, 'is_host', me.is_host, 'status', me.status, 'in_game', me.in_game,
+      'score', me.score, 'wins', me.wins, 'can_host', me.is_host or (v_away and me.status in ('in', 'out', 'wait', 'tv'))),
+    'players', v_players, 'pub', v_pub, 'priv', v_priv,
+    'reqs', case when me.is_host then public.olnu_gp_scrub(public.olnu_party_reqs(p_room), v_hk0557, v_hn0557) else '[]'::jsonb end, 'v557', 1, 'max', public.olnu_party_max(r.game));
 end; $function$;
 
 select public.olnu_strip_cr();

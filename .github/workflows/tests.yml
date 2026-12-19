@@ -114,6 +114,11 @@ jobs:
         run: |
           psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0564_flock_bluff.sql -v hooks=supabase/migrations/0566_wave_b_hooks.sql -f supabase/tests/flock-0564.test.sql | tee /tmp/f0564.txt
           if grep -q '|f|' /tmp/f0564.txt || ! grep -q '^flock-0564 done|t|' /tmp/f0564.txt; then echo "flock-0564 test failed"; exit 1; fi
+      - name: 0562 Imposter + Krogspionen with the Wave B hook file 0566 (lane bimp, I-164)
+        env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+        run: |
+          psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0562_imposter.sql -v hooks=supabase/migrations/0566_wave_b_hooks.sql -f supabase/tests/imposter-0562.test.sql | tee /tmp/i0562.txt
+          if grep -q '|f|' /tmp/i0562.txt || ! grep -q '^imposter-0562 done|t|' /tmp/i0562.txt; then echo "imposter-0562 test failed"; exit 1; fi
       - name: 0552 beer search on the real catalogue (lane bmdata, I-160; typos, å = a, EAN, alias EAN, rate limit, anon)
         env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
         run: |

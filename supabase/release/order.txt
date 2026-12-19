@@ -122,5 +122,6 @@ release 0559   # bquiz (I-164 Wave B): Gängkollen quiz: deadline per question (
 release 0564   # bflock (I-164 Wave B): Flocken fair matching (olnu_flock_key: endings, å=a, 7=sju, typo merge, emoji apart) + host merge; Bluffen (hatten pk b, Fibbage/Psych loop, staged reveal, ties shared, 0 fooled = no crown); NEW functions only, 4 hook lines in shared functions = coordinator; AFTER 0557; additive
 release 0561   # bgissa (I-164 Wave B): Gissa gänget: spel_guesses + gissa_guess / gissa_step + olnu_gissa_close (points for good guesses, no penalty score); AFTER 0554/0557; additive
 release 0563   # bradar (I-164 Wave B): Radarn team dial: NEW olnu_vagen_pts / olnu_vagen_next / olnu_vagen_dial (RPC, authenticated); used after the coordinator hook in olnu_party_next; additive
-release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar so far). After 0559-0565.
+release 0562   # bimp (I-164 Wave B): Imposter rework + Krogspionen: NEW olnu_imp_* functions only (start, need, next, act, priv); inert until the coordinator adds the 5 one-line hooks (olnu_party_start/next/need, party_act, olnu_party_view); AFTER 0555/0557; additive
+release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar, bimp so far). After 0559-0565.
 release 0436
