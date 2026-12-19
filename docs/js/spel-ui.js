@@ -65,7 +65,7 @@
       one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan." },
     { id: "forfest", ic: "🍻", name: "Förfestläget", sub: "Utmaningar, kategorier, virus och order. Eller Kungaleken. En lur går runt.", self: 1, n: "2–12", mode: "one", col: "#3d2a14",
       one: "En lur går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
-    { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd, alla drar reglaget.", n: "3–12", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12", mode: "tv", party: 1, col: "#2a2f45",
       one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror." },
     { id: "survivor", hide: 1, ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
       one: "Snacka, lova, rösta ut. Sista två: juryn väljer." },

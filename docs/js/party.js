@@ -1,5 +1,5 @@
 /* Öl Nu — 🎲 PARTYSPEL (CONTRACT "PARTYSPEL"). Live party games in one room: every player on their own phone,
-   the host phone is the shared big screen (Jackbox style). Games: Imposter, Östra lägret, Namn i hatten, Flocken, Vågen.
+   the host phone is the shared big screen (Jackbox style). Games: Imposter, Östra lägret, Bluffen, Flocken, Radarn.
    This file is the small always-loaded part: the group page tile "🎲 Partyspel" (hook groupItem, data-gsec="spel"),
    the Lek-sheet button (games.js calls PARTY.lekButton(g)), the ?party=CODE join link (QR) and the "back to your room"
    toast after a reload. Everything else is lazy: js/party-ui.js (window.PARTY_UI) + js/party-content.js

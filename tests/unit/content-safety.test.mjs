@@ -278,3 +278,25 @@ test("content safety (Gissa gänget new cards): no banned words, no drink words,
   assert.equal(GG.soft.vem.length, 12);
   for (const i of GG.soft.vem) assert.ok(/ex |hemlig|sämst|dör först|utkastad|åker fast|förälsk|gubbe|skämmiga/.test(SPEL.vem[i] || ""), "soft.vem " + i + " = " + SPEL.vem[i]);
 });
+// ---------- bradar (19 Dec 2026, T10-05): docs/js/party-vagen-pairs.js, the Radarn scale pairs (sv + en) ----------
+const vsb = { window: {}, console };
+vsb.window = vsb;
+vm.createContext(vsb);
+vm.runInContext(fs.readFileSync(path.join(JS, "party-vagen-pairs.js"), "utf8"), vsb, { filename: "party-vagen-pairs.js" });
+const VP = vsb.PN && vsb.PN.vagenPairs;
+const vtexts = [];
+if (VP) for (const k of Object.keys(VP.pairs)) VP.pairs[k].forEach((x, i) => { vtexts.push(["radarn." + k + "." + i + ".sv", x[0]]); vtexts.push(["radarn." + k + "." + i + ".en", x[1]]); });
+test("content safety (Radarn pairs): no drink rules or beer jokes, no real people or brands, nothing that aims at one person, nothing about minors", () => {
+  assert.ok(VP && vtexts.length >= 300, "read the Radarn pairs (got " + vtexts.length + ")");
+  const bad = phits(vtexts);
+  assert.deepEqual(bad, [], bad.length + " banned Radarn lines:\n" + bad.join("\n"));
+});
+test("store builds (Radarn pairs): every pair about drinking or bars is in a pack of PN.vagenPairs.drinkPacks (left out of store builds)", () => {
+  const miss = [];
+  for (const k of Object.keys(VP.pairs)) {
+    if (VP.drinkPacks.includes(k)) continue;
+    VP.pairs[k].forEach((x, i) => { if (isDrink(x[0])) miss.push(k + "." + i + " (" + x[0] + ")"); });
+  }
+  assert.deepEqual(miss, [], miss.join("\n"));
+  for (const id of VP.drinkPacks) assert.ok(VP.pairs[id], "bad drink pack " + id);
+});

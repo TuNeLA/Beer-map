@@ -209,7 +209,7 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-hg small{color:rgba(255,255,255,.65);font-size:var(--fs-14)}
 .pt-cow{padding:12px;border-radius:var(--r-lg);background:rgba(255,154,213,.16);border:1px solid #ff9ad5;font-size:var(--fs-18);font-weight:700;text-align:center}
 
-/* Vågen */
+/* Radarn (party-vagen.js, game id vagen) */
 .pt-scale{display:flex;flex-direction:column;gap:10px;padding:14px 12px 22px;border-radius:var(--r-lg);background:rgba(0,0,0,.3)}
 .pt-ends{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-16)}
 .pt-scale.big .pt-ends{font-size:var(--fs-18)}

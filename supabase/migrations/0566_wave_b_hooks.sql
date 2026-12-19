@@ -2,7 +2,7 @@
 -- Base = the LIVE definitions (md5 of prosrc checked 19 Dec 2026 against live: olnu_party_next bbab1aee…, olnu_party_start
 -- e52743ba…, party_act 5c6ad4f6…). Each hook line ends with a "-- <lane> <sql no.>" note. Other lanes add their hooks here.
 -- Apply AFTER the lane files (0559-0565). Additive: create or replace keeps grants, owner, security definer and search_path.
--- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close).
+-- Hooks: bflock 0564 (H1 olnu_party_next, H2 olnu_party_start, H3 + H4 party_act); bgissa 0561 (olnu_spel_close); bradar 0563 (olnu_party_next).
 CREATE OR REPLACE FUNCTION public.olnu_party_next(p_room uuid, p_force boolean)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -25,6 +25,7 @@ begin
      where i.room_id = p_room and i.game_no = r.game_no and i.rk = r.pub->>'rk' and i.user_id = any (v_need);
   end if;
   if not p_force and not v_all then return false; end if;
+  if r.game = 'vagen' then return public.olnu_vagen_next(p_room); end if;   -- bradar 0563
   v_pub := r.pub; v_sec := r.sec; v_phase := r.phase; v_round := r.round; v_step := r.step;
   if public.olnu_bf_mine(r) then return public.olnu_bf_next(p_room); end if;   -- bflock 0564
 

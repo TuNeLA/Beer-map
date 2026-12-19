@@ -25,7 +25,7 @@
       how: ["Storskärmen visar ett sant faktum med en lucka.", "Alla skriver en bluff på sin lur.", "Alla väljer det svar de tror är sant. +2 för sanningen, +1 för varje vän du lurar."] },
     flocken: { emo: "🐑", name: "Flocken", sub: "Svara som de flesta. Flocken får poäng, den ensamma får 🥾 Kängan.", n: "3–16 spelare", t: "~10 min", one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan.",
       how: ["Värden visar en fråga, t.ex. \"Bästa ölen?\"", "Alla skriver ETT svar på sin lur.", "Störst grupp får +1. Den enda som svarade annorlunda får Kängan och kan inte vinna."] },
-    vagen: { emo: "📡", name: "Radarn", sub: "Siaren ser målet på skalan och säger en ledtråd. Alla drar reglaget.", n: "3–12 spelare", t: "10–15 min", one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror.",
+    vagen: { emo: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12 spelare", t: "6–10 min", one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror.",
       how: ["En siare per runda ser var målet ligger mellan två ytterligheter (Kallt–Varmt).", "Siaren säger EN ledtråd högt.", "Alla andra drar reglaget på sin lur. Närmast målet får mest poäng."] }
   };
   var ORDER = ["imposter", "survivor", "hatten", "flocken", "vagen"];
