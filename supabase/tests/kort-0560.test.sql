@@ -82,13 +82,18 @@ INSERT INTO r SELECT 'write: the view comes back (one call = a fresh screen)', (
 INSERT INTO c SELECT 'st', pg_temp.as_(:A, 'public.spel_act(''' || (SELECT id FROM sr) || '''::uuid, ''start'', null, ''{"game":"kort","goal":5,"nw":40,"bp":[1,1,1,1,1,1,1,1,1,1],"deck":{"dry":true,"hot":false}}''::jsonb)');
 INSERT INTO r SELECT 'guard: start = pick, A is the judge', pg_temp.j('st')->>'phase' = 'pick' AND (SELECT sec->>'judge' FROM public.spel_rooms WHERE id = (SELECT id FROM sr)) = :A, pg_temp.e('st');
 INSERT INTO c SELECT 'i0', pg_temp.as_(:O, 'public.olnu_kort_info(''' || (SELECT id FROM sr) || '''::uuid)');
-INSERT INTO r SELECT 'mix: own white cards are near the top of the white deck, the black card is the next prompt',
-  (SELECT (sec->'white') @> '[10001, 10003]'::jsonb AND (sec->'black'->>0)::int = 10002 FROM public.spel_rooms WHERE id = (SELECT id FROM sr))
+-- own cards: the deck (white) + every hand. Without the 0566 round hook the white cards wait near the top of the deck; with it
+-- (olnu_kort_mix before the first deal) they are already in a hand. Both are right: each card is in the game exactly once.
+CREATE OR REPLACE FUNCTION pg_temp.own_w() RETURNS int[] LANGUAGE sql AS $$
+  SELECT coalesce(array(SELECT y.x FROM (SELECT x::int AS x FROM jsonb_array_elements_text((SELECT sec->'white' FROM public.spel_rooms WHERE id = (SELECT id FROM sr))) x
+    UNION ALL SELECT unnest(hand) FROM public.spel_players WHERE room_id = (SELECT id FROM sr)) y WHERE y.x >= 10000 ORDER BY y.x), '{}') $$;
+INSERT INTO r SELECT 'mix: own white cards are in the game (deck top or a hand, once each), the black card is the next prompt',
+  pg_temp.own_w() = '{10001,10003,10004}'::int[]
+  AND (SELECT (sec->'black'->>0)::int = 10002 OR (pub->>'black')::int = 10002 FROM public.spel_rooms WHERE id = (SELECT id FROM sr))
   AND (SELECT count(*) FROM public.spel_kort_cards WHERE room_id = (SELECT id FROM sr) AND mixed = 1) = 4,
-  (SELECT left((sec->'white')::text, 60) || ' / ' || left((sec->'black')::text, 40) FROM public.spel_rooms WHERE id = (SELECT id FROM sr));
-INSERT INTO r SELECT 'mix: a 2nd read adds nothing twice', (SELECT jsonb_array_length(sec->'white') FROM public.spel_rooms WHERE id = (SELECT id FROM sr))
-  = (SELECT jsonb_array_length(sec->'white') FROM public.spel_rooms WHERE id = (SELECT id FROM sr)) AND pg_temp.as_(:O, 'public.olnu_kort_info(''' || (SELECT id FROM sr) || '''::uuid)') NOT LIKE 'ERR:%'
-  AND (SELECT count(*) FROM jsonb_array_elements_text((SELECT sec->'white' FROM public.spel_rooms WHERE id = (SELECT id FROM sr))) x WHERE x::int >= 10000) = 3, '';
+  pg_temp.own_w()::text || ' / ' || (SELECT left((sec->'black')::text, 40) FROM public.spel_rooms WHERE id = (SELECT id FROM sr));
+INSERT INTO r SELECT 'mix: a 2nd read adds nothing twice', pg_temp.as_(:O, 'public.olnu_kort_info(''' || (SELECT id FROM sr) || '''::uuid)') NOT LIKE 'ERR:%'
+  AND pg_temp.own_w() = '{10001,10003,10004}'::int[], pg_temp.own_w()::text;
 INSERT INTO r SELECT 'info: cards with text, no writer before the crown', jsonb_array_length(pg_temp.j('i0')->'cards') = 4
   AND (pg_temp.j('i0')->'cards'->0->>'t') = 'Oskars dansmoves på Mallis' AND (pg_temp.j('i0')->'cards'->0->>'by') IS NULL AND pg_temp.j('i0')->'authors' = 'null'::jsonb,
   left(coalesce(pg_temp.e('i0'), '') || (pg_temp.j('i0')->'cards')::text, 200);
