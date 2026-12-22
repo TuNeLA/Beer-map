@@ -29,6 +29,7 @@ def check():
     for f in ("js/pnlog.js", "js/pnlog-hooks.js"):
         if os.path.exists(os.path.join(D, f)): problems.append(f + " is still in the bundle")
     if not os.path.exists(os.path.join(D, "js", "pnlog-crash.js")): problems.append("js/pnlog-crash.js missing")
+    if re.search(r"Användning sparas|Usage is kept", rd("js/app-account.js")): problems.append("js/app-account.js still says that app use can be kept")
     if re.search(r"hur appen används|how the app is used", rd("js/i18n.js")): problems.append("js/i18n.js still says that app use is logged")
     for f in os.listdir(os.path.join(D, "js")):
         if f.endswith(".js") and f != "pnlog-crash.js":
@@ -50,6 +51,11 @@ STORE_PNLOG = open(os.path.join(HERE, "strip-logging-integritet.html"), encoding
 s = rd("integritet.html"); o = s
 s = re.sub(r'<section id="pnlog">.*?</section>', lambda m: STORE_PNLOG, s, count=1, flags=re.S)
 if s != o: wr("integritet.html", s); print("integritet.html: store text")
+
+# the first screen (app-account.js): this app never keeps usage, so it does not ask either
+s = rd("js/app-account.js"); o = s
+s = s.replace(" Användning sparas bara om du säger ja.", " Vi sparar bara felrapporter.").replace(" Usage is kept only if you say yes.", " We only keep error reports.")
+if s != o: wr("js/app-account.js", s); print("js/app-account.js: store text")
 
 s = rd("js/i18n.js"); o = s
 s = re.sub(r'introPrivacy: "Ingen reklam\.[^"\n]*",', 'introPrivacy: "Ingen reklam. Vi sparar bara felrapporter (fel i appen, utan position). Okända ser bara ungefär var du ä – utan namn och antal. Läs mer under 🔒 Integritet.",', s, count=1)

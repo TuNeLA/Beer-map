@@ -66,7 +66,7 @@ test("the store texts say that only error reports are sent (strip-logging.py --c
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pn-strip-"));
   try {
     fs.mkdirSync(path.join(dir, "js"));
-    for (const f of ["index.html", "integritet.html", "sw.js", "js/i18n.js", "js/pnlog.js", "js/pnlog-crash.js", "js/pnlog-hooks.js"]) fs.copyFileSync(path.join(ROOT, "docs", f), path.join(dir, f));
+    for (const f of ["index.html", "integritet.html", "sw.js", "js/i18n.js", "js/app-account.js", "js/pnlog.js", "js/pnlog-crash.js", "js/pnlog-hooks.js"]) fs.copyFileSync(path.join(ROOT, "docs", f), path.join(dir, f));
     const py = (...a) => execFileSync("python3", ["-I", path.join(ROOT, "scripts/strip-logging.py"), dir, ...a], { encoding: "utf8", stdio: "pipe" });
     assert.throws(() => py("--check"), (e) => /app use is logged/.test(e.stdout));
     py(); py("--check");
