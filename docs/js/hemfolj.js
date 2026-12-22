@@ -273,7 +273,7 @@
       if (window.SAFETY && window.SAFETY.sos112) window.SAFETY.sos112(body);   // SAFE: 📞 Ring 112 first
       body.appendChild(el("p", { text: L("👀 " + (mine.watching | 0) + " av " + (mine.n | 0) + " tittar just nu" + (mine.group_name ? " · ✅ Hemma! skickas till " + mine.group_name : ""),
         "👀 " + (mine.watching | 0) + " of " + (mine.n | 0) + " watching") }));
-      body.appendChild(el("p", { class: "hf-warn", text: L("📱 Håll appen öppen med skärmen på hela vägen. " + (window.OLNU_SHELL ? "Appen" : "En webbapp") + " får ingen GPS i bakgrunden – iPhone stänger av direkt, Android efter en stund.",
+      body.appendChild(el("p", { class: "hf-warn", text: L("📱 Håll appen öppen med skärmen på hela vägen. " + (window.OLNU_SHELL ? "Appen" : "En webbapp") + " får ingen GPS i bakgrunden" + (window.OLNU_SHELL ? "." : " – iPhone stänger av direkt, Android efter en stund."),
         "📱 Keep the app open with the screen on. " + (window.OLNU_SHELL ? "The app" : "A web app") + " gets no GPS in the background.") }));
       body.appendChild(el("p", { class: "muted", text: L("Slutar av sig själv när du ä hemma, eller efter 2 timmar (" + new Date(mine.ends_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }) + ").",
         "Ends by itself at home or after 2 hours.") }));
@@ -303,7 +303,7 @@
           if (window.HOMEZONE && window.HOMEZONE.open) window.HOMEZONE.open({ then: function () { openStart(opts); } }); })]));   // ds39: back to Följ mig hem
         return;
       }
-      body.appendChild(el("p", { class: "hf-warn", text: L("Håll appen öppen med skärmen på hela vägen hem. " + (window.OLNU_SHELL ? "Appen" : "En webbapp") + " får ingen GPS i bakgrunden (iPhone stänger av direkt, Android efter en stund)." +
+      body.appendChild(el("p", { class: "hf-warn", text: L("Håll appen öppen med skärmen på hela vägen hem. " + (window.OLNU_SHELL ? "Appen" : "En webbapp") + " får ingen GPS i bakgrunden" + (window.OLNU_SHELL ? "." : " (iPhone stänger av direkt, Android efter en stund).") +
         (navigator.wakeLock ? " Vi håller skärmen vaken åt dig." : " Sätt skärmlåset på \"Aldrig\" en stund."),
         "Keep the app open with the screen on all the way. " + (window.OLNU_SHELL ? "The app" : "A web app") + " gets no GPS in the background." + (navigator.wakeLock ? " We keep the screen awake." : "")) }));
       var pickBox = el("div", { class: "hf-pick" }, [el("p", { class: "muted", text: "…" })]);
