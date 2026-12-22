@@ -88,6 +88,8 @@
     DIALEKT.list({3: "medal.tuppen.line"}, ["tuppen", "🐓", "Först i stan", "Först incheckad i stan, och fler kom efter. Du öppnade kvällen.", "Var först att checka in i din stad en kväll (och fler kommer efter).", 1]),
     DIALEKT.list({3: "medal.skalrunda.line"}, ["skalrunda", "🎊", "Skålrundan", "Skål till fem olika personer på en kväll. Stans mest sociala soldat.", "Ge skål till 5 olika personer samma kväll.", 1])
   ];
+  // Store builds: "how to get it" never tells anyone to drink ("Drick en öl i spökläge." → "Logga en dryck i spökläge.").
+  if (window.OLNU_STORE) CAT.forEach(function (c) { var h = String(c[4]).replace(/^(?:Drick|Ta) en öl|^En öl/, "Logga en dryck"); if (h !== c[4]) c[4] = h; });
   var BY = {};
   CAT.forEach(function (c, i) { BY[c[0]] = { id: c[0], e: c[1], name: c[2], line: c[3], how: c[4], stack: !!c[5], secret: !!c[6], i: i }; });
   function info(id) {

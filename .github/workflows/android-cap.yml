@@ -21,6 +21,7 @@ on:
     branches: [main, big-update, "ci/**"]   # ci/**: a lane that changes android-cap/ sees the build before the merge
     paths:
       - "android-cap/**"
+      - "!android-cap/ios/**"
       - ".github/workflows/android-cap.yml"
 
 permissions:
@@ -64,18 +65,32 @@ jobs:
           node scripts/prepare-www.mjs
           npx cap sync android
 
+      - name: Smoke test of the finished web files (Chrome, mocked server, fake native shell)
+        run: |
+          npm ci --no-audit --no-fund
+          PW_CHROMIUM_PATH=$(command -v google-chrome) node android-cap/scripts/smoke-www.cjs out/smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pintsnow-smoke-pictures
+          path: out/smoke
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Debug APK
         working-directory: android-cap/android
         run: ./gradlew assembleDebug --no-daemon -PpnVersionCode=$((100 + PN_VERSION_CODE))
 
-      - name: Check the APK (package, targetSdk 36, store flag)
+      - name: Check the APK (package, targetSdk 36, permissions, store flag, no dating code)
         run: |
           APK=android-cap/android/app/build/outputs/apk/debug/app-debug.apk
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/35.0.0/aapt2)
           "$AAPT2" dump badging "$APK" | tee badging.txt | grep -E "^package|targetSdkVersion"
           grep -q "name='se.tunela.pintsnow'" badging.txt
           grep -q "targetSdkVersion:'36'" badging.txt
+          test "$("$AAPT2" dump permissions "$APK" | grep -c "BACKGROUND_LOCATION\|AD_ID")" = 0
           unzip -p "$APK" assets/public/config.js | grep -q "store build (F1)"
+          unzip -l "$APK" > files.txt; grep -q "assets/public/js/pn-native.js" files.txt; ! grep -i "dating" files.txt
           mkdir -p out && cp "$APK" out/pintsnow-debug.apk
 
       - uses: actions/upload-artifact@v4

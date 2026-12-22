@@ -522,7 +522,7 @@
       nameNeeded: "Skriv ditt namn först (1–30 tecken).",
       nameSaved: "Ditt namn är sparat.",
       myGroups: "Mina grupper", noGroups: "Du är inte med i någon grupp än.",
-      drinkingOf: function (a, m) { return (a > 0 ? "<span class=\"on\">" + a + "</span>" : "<span>" + a + "</span>") + " av " + m + " dricker nu"; },
+      drinkingOf: function (a, m) { return (a > 0 ? "<span class=\"on\">" + a + "</span>" : "<span>" + a + "</span>") + " av " + m + (window.OLNU_STORE ? " ute nu" : " dricker nu"); },
       code: "Kod",
       create: "Skapa grupp", join: "Gå med",
       groupName: "Gruppens namn", groupNameNeeded: "Skriv ett gruppnamn (1–40 tecken).",
@@ -598,7 +598,7 @@
       locWhy2: "Din plats skickas när du trycker ÖL! eller checkar in (och ett område på ~1 km om du har notiser på). Okända ser bara krogen eller ett område på ~500 m.",
       locAllow: "Tillåt plats", locLater: "Inte nu",
       showIntro: "Visa introduktionen igen",
-      friendsNow: function (n) { return n === 1 ? "1 vän dricker nu" : n + " vänner dricker nu"; },   // fixJ T-22
+      friendsNow: function (n) { return window.OLNU_STORE ? (n === 1 ? "1 vän ute nu" : n + " vänner ute nu") : n === 1 ? "1 vän dricker nu" : n + " vänner dricker nu"; },   // fixJ T-22
       heat: "🔥 Värme", heatOn: "Värmekarta på", heatOff: "Värmekarta av",
       top: "Topplista ikväll", topBars: "Barer", topCities: "Städer", topStreaks: "Streaks",
       topNoBars: "Inga öl vid barer än.", topNoCities: "Inga öl än ikväll.", topNoStreaks: "Ingen streak än.",

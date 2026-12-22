@@ -38,8 +38,9 @@ export const FLAG_OLD = "  window.OLNU_STORE = s;\n";
 export const FLAG_NEW = "  s = true; try { sessionStorage.setItem(\"olnu.store\", \"1\"); } catch (e) {}   // android-cap prepare-www.mjs: store build (F1)\n" + FLAG_OLD;
 const SHELL_OLD = "  window.OLNU_SHELL = !!window.Capacitor;\n", SHELL_NEW = "  window.OLNU_SHELL = true;   // android-cap prepare-www.mjs\n";
 
-export function storeConfig(src, token) {
+export function storeConfig(src, token, noServer) {
   let s = swap(src, FLAG_OLD, FLAG_NEW, "config.js");
+  if (noServer) s = s.replace(/^  SUPABASE_URL: "[^"]*"/m, "  SUPABASE_URL: \"\"");   // test builds on GitHub only (PN_NO_SERVER=1): no account on the live server
   s = swap(s, SHELL_OLD, SHELL_NEW, "config.js");
   for (const k of ["BETA_URL", "VAPID_PUBLIC_KEY"]) {
     const m = s.match(new RegExp("^  " + k + ": \"[^\"]*\"", "m"));
@@ -114,7 +115,7 @@ function main() {
     if (web.indexOf(sri) < 0) die(l.file + " is not the file that the web app uses (" + sri + "). Same version in docs/ and android-cap/package.json?");
     writeFileSync(join(WWW, l.to), b);
   }
-  edit("config.js", (s) => storeConfig(s, process.env.PN_MAPBOX_TOKEN || ""));
+  edit("config.js", (s) => storeConfig(s, process.env.PN_MAPBOX_TOKEN || "", process.env.PN_NO_SERVER === "1"));
   edit("index.html", storeIndex);
   edit("js/basemap.js", (s) => swap(s, MB, "./vendor/", "js/basemap.js", 2));
   edit("js/boot.js", (s) => swap(s, LIBS[3].url, "./" + LIBS[3].to, "js/boot.js"));
@@ -131,7 +132,7 @@ function main() {
   if (readFileSync(join(WWW, "config.js"), "utf8").indexOf(FLAG_NEW) < 0) die("store flag missing in www/config.js");
   const bad = leftovers(WWW);
   if (bad.length) die(bad.join("\n"));
-  console.log("prepare-www ok: " + WWW + " (VERSION " + ver + ", OLNU_STORE on, " + gone + " web-only files out, " + LIBS.length + " libraries local, Mapbox token " + (process.env.PN_MAPBOX_TOKEN ? "from PN_MAPBOX_TOKEN" : "from the server") + ")");
+  console.log("prepare-www ok: " + WWW + " (VERSION " + ver + ", OLNU_STORE on, " + gone + " web-only files out, " + LIBS.length + " libraries local, Mapbox token " + (process.env.PN_MAPBOX_TOKEN ? "from PN_MAPBOX_TOKEN" : "from the server") + (process.env.PN_NO_SERVER === "1" ? ", NO SERVER: a test build, never for a store" : "") + ")");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

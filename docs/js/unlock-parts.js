@@ -164,6 +164,12 @@
       var ok = AV.addPart(p[0], p[1], { name: p[2], svg: p[4], lock: c ? { m: c.id } : null, rare: c ? c.tier : 1, clip: o.clip, tuck: o.tuck });
       if (!ok && window.console) console.warn("unlock-parts: slot taken", key);
     });
+    // A33 (store builds): items behind a beer-count medal (10 / 50 / 100 öl) open with merits: the rank step at the same number. Drinks give no merits
+    // in store mode. Who already has the medal keeps the item, but no text names it (avatar.js needTxt). Server: migration 0567.
+    if (window.OLNU_STORE) Object.keys(AV.LOCKS).forEach(function (k) {
+      var l = AV.LOCKS[k], r = { m10: 3, m50: 8, m100: 12 }[l.m];
+      if (r) AV.LOCKS[k] = { r: r, o: [{ m: l.m }].concat(l.o || []) };
+    });
     // old items: the achievement is one more way to open them (the old lock still works)
     CAT.forEach(function (c) { if (!isNew[c.reward]) AV.addPath(c.reward, { m: c.id }); });
     if (M && M.CAT) CAT.forEach(function (c) {

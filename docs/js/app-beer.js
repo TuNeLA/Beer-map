@@ -489,7 +489,7 @@
     var say = function () {
       if (big) beerSayClear();
       else if (burstOn()) { beerSayClear(); srSay(fact); }
-      else beerSay(fact, { ms: 5000 });
+      else { var c = isStore() && window.EXTRAS && window.EXTRAS.storeCare ? window.EXTRAS.storeCare(total, Math.max(before, total - 1)) : null; beerSay(c ? fact + ". " + c.text : fact, c ? c.opts : { ms: 5000 }); }   // B2b
     };
     // nights2 (logs2 item 1): the 1st drink of the night without a group → "Vem är du ute med?" (js/firstnight.js) is the ONE
     // answer of this tap (screen readers still get the fact). It falls back to say() when the person has a group after all.

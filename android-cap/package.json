@@ -1,11 +1,11 @@
 {
-  "name": "pintsnow-android",
+  "name": "pintsnow-store-apps",
   "private": true,
-  "description": "PintsNow Android store build (Capacitor shell, targetSdk 36). Web files come from ../docs (see README.md).",
+  "description": "PintsNow store apps: Android + iPhone (Capacitor shell). Web files come from ../docs (see README.md).",
   "scripts": {
     "www": "node scripts/prepare-www.mjs",
-    "sync": "node scripts/prepare-www.mjs && npx cap sync android",
-    "check": "node scripts/check-android.mjs"
+    "sync": "node scripts/prepare-www.mjs && npx cap sync",
+    "smoke": "node scripts/smoke-www.cjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",

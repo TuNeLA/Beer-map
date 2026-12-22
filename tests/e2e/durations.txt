@@ -163,6 +163,7 @@ speed1         163
 srvsync        292
 start1         93
 storeprep      19
+storefinal     75
 strip          50
 sweep13c       108
 sweep13c-wk    136

@@ -94,6 +94,19 @@
     slow_down: ["Lugn, lugn. Prova igen om en stund.", "Easy. Try again soon."],
     error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
   };
+  // storefinal: a store build asks for a photo of where you are, never of a drink (Apple 1.4.3, Google alcohol policy; the same rule as
+  // BOLD_SKAL v2), and names no other app. Lines about a drink / a glass are left out of the lists there.
+  var ST = !!window.OLNU_STORE, SHOW = ST ? [L("visa var ni är", "show where you are"), "show where you are"] : ["visa din dricka", "show your drink"];
+  if (ST) {
+    ALERT = L("Skåltimmen! 3 min – ", "Cheers hour! 3 min – ") + SHOW[0];
+    Object.keys(T).forEach(function (k) {
+      if (typeof T[k] === "string") return;
+      var ok = [].filter.call(T[k], function (s) { return !/drick|glas|skumm|törst|bereal|drink/i.test(s); });
+      T[k] = ok.length ? ok : [L("Visa var ni är.", "Show where you are.")];
+    });
+    ERR.skal_posted = ["Du har redan skickat din bild.", "You already posted."]; ERR.skal_locked = ["Skicka din bild först.", "Post yours first."];
+    ERR.skal_limit = ["Max 4 skåltimmar per kväll.", "Max 4 per night."];
+  }
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
     var m = String((e && (e.message || e.details || e.hint)) || "");
@@ -236,7 +249,7 @@
     if (state !== "on") return "";
     var h = todo(false);
     if (!h) return "";
-    return '<button type="button" class="hx-chip hx-urgent hx-skal" data-hx="skal" aria-label="' + esc(L("Skåltimmen: visa din dricka", "Cheers hour: show your drink")) + '">🍻 <b data-skcd="' +
+    return '<button type="button" class="hx-chip hx-urgent hx-skal" data-hx="skal" aria-label="' + esc(L("Skåltimmen: " + SHOW[0], "Cheers hour: " + SHOW[1])) + '">🍻 <b data-skcd="' +
       esc(String(Date.parse(h.ends_at))) + '">' + U.mmss(msLeft(h)) + "</b></button>";
   }
 
@@ -394,7 +407,7 @@
       el("div", { class: "sk-hero-n", text: (h.posted | 0) + "/" + (h.needed | 0) + L(" i tid", " in time") })
     ]));
     if (!h.mine && lateLeft(h) > 0) {
-      body.appendChild(A.btn(live ? L("📸 Visa din dricka", "📸 Show your drink") : L("📸 Skicka ändå (sent)", "📸 Send anyway (late)"),
+      body.appendChild(A.btn(live ? "📸 " + L("V" + SHOW[0].slice(1), "S" + SHOW[1].slice(1)) : L("📸 Skicka ändå (sent)", "📸 Send anyway (late)"),
         "btn-block sk-shoot" + (live ? " sk-shoot-live" : ""), function () { shoot(byId(h.id) || h); }));
     }
     if (!h.mine && posts.length) body.appendChild(el("p", { class: "sk-lock", text: spick("l" + h.id, T.locked) }));
@@ -499,7 +512,8 @@
     root.appendChild(el("div", { class: "sk-hero idle" }, [
       el("div", { class: "sk-hero-k", text: g.name || "" }),
       el("div", { class: "sk-hero-t", text: L("Skåltimmen!", "Cheers hour!") }),
-      el("div", { class: "sk-hero-s", text: L("Alla får en push och 3 minuter att visa sin dricka. Man ser dom andras glas först när man har postat sitt eget.",
+      el("div", { class: "sk-hero-s", text: ST ? L("Alla får 3 minuter att visa var de är. Man ser de andras bilder först när man har skickat sin egen.", "Everyone gets 3 minutes to show where they are. You see the others only after you post.")
+        : L("Alla får en push och 3 minuter att visa sin dricka. Man ser dom andras glas först när man har postat sitt eget.",
         "Everyone gets a push and 3 minutes to show their drink. You see the others only after you post.") })
     ]));
     var h = d.hour;

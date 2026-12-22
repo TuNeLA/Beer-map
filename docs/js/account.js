@@ -248,7 +248,8 @@
   };
   function T(k) {
     var v = (sv() ? TX.sv : TX.en)[k]; if (v == null) v = TX.sv[k];
-    if (Array.isArray(v)) v = pick(v);
+    if (Array.isArray(v)) v = pick(window.OLNU_SHELL ? v.slice(-1) : v);   // native app: the last line of each list; the first ones speak of the browser and the home-screen app
+    if (window.OLNU_SHELL) v = String(v).replace(/den här webbläsaren/g, "den här telefonen").replace("öppnat hemskärmsappen", "rensat telefonen").replace(/this browser/g, "this phone").replace("opened the home-screen app", "cleared the phone");
     // P-13 (fixE): the Swedish text follows the chosen dialect pack (DIALEKT.form); the {0} values (e-mail, names) stay as typed
     if (sv() && window.DIALEKT && window.DIALEKT.form) v = window.DIALEKT.form(String(v));
     var args = Array.prototype.slice.call(arguments, 1);

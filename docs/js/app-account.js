@@ -520,7 +520,7 @@
     return step.then(function () {
       if (movedNow()) return showMoved();
       PN.s.movedState = false;
-      if (U.isStandalone() && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();
+      if (U.isStandalone() && !window.OLNU_SHELL && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();   // the native app starts with the intro; a move code goes in under Konto › Jag har en flyttkod
     });
   }
   function makeClient() {

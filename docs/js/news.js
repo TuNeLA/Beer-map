@@ -122,7 +122,8 @@
   var RACE_SKIP = { meBehind: 1, meLead: 1, groupLeader: 1, recNew: 1, recChase: 1, recClose: 1, meRecNew: 1, meRec: 1,
     hotClose: 1, medClose: 1, meHotClose: 1, meMedClose: 1,
     barRate: 1, barRateHigh: 1 };   // O-6 (13 Dec) + sweepI note 15 Dec: beers per hour at a bar is a drink count in a ticker headline; skipped in every build
-  var STORE_SKIP = {};
+  // Store builds also skip: a friend at five drinks (a joke, not care; friendLv10 asks the group to look after the person), shots, and a group's beer total.
+  var STORE_SKIP = { friendLv5: 1, sidetrack_shot: 1, groupTotal: 1 };
   function storeSkip(k) { return !!(RACE_SKIP[k] || window.OLNU_STORE && STORE_SKIP[k]); }
   function partsNow(now) {   // evening weekday (1 = Monday) and month: the night belongs to the evening before 05:00
     try {

@@ -409,7 +409,7 @@
   }
 
   /* ---------- 3. Bakisrapporten ---------- */
-  var BAKIS_KEY = "olnu.afBakis";
+  var BAKIS_KEY = "olnu.afBakis", ST = !!window.OLNU_STORE, WRAPPED = ST ? L("Tillbakablick", "Look back") : "Öl Wrapped";   // ST: store builds have no hangover report (a card with the number of beers); Kvällsrapporten + Min kväll stay
   var TYPE_SV = { lager: "Lager", pilsner: "Pilsner", ipa: "IPA", apa: "APA", stout: "Stout", vete: "Veteöl", ale: "Ale", sour: "Sour", alkfri: "Alkoholfri", annan: "Annan" };
   function bakisData() {
     if (off.my_night_report) return Promise.resolve(null);
@@ -494,7 +494,7 @@
     return Promise.all([bakisData(), missingMates()]).then(function (res) {
       var d = res[0], miss = res[1] || [];
       if (U.ls.get(BAKIS_KEY, "") === key) return false;
-      var out = !!(d && d.out);
+      var out = !!(d && d.out) && !ST;
       if (!out && !miss.length) {
         // A quiet day after a week with nights out: one gentle line, max once a week.
         if (d && (d.nights_week_before | 0) > 0 && s.dow >= 6) {
@@ -550,7 +550,7 @@
       bestNight: d.best_evening ? dateLabel(d.best_evening) : "", total: d.beers | 0, rank: d.title || "" };
     var per = d.kind === "year" ? String(String(d.from || "").slice(0, 4)) : monthLabel(d.from);
     var cards = [
-      { e: "🌙", big: String(v.nights), small: L(v.nights === 1 ? "utekväll" : "utekvällar", "nights out"), line: wrapLine(["nights", "total"], v),
+      { e: "🌙", big: String(v.nights), small: L(v.nights === 1 ? "utekväll" : "utekvällar", "nights out"), line: wrapLine(ST ? ["nights"] : ["nights", "total"], v),
         extra: L(U.n1((d.home_nights | 0) + " hemma säkert · " + (d.bars | 0) + " krogar"), (d.home_nights | 0) + " home safe · " + (d.bars | 0) + " bars") },
       d.fav_bar_id ? { e: "🏠", big: v.favBar, small: L(U.n1((d.fav_bar_nights | 0) + " kvällar där"), (d.fav_bar_nights | 0) + " nights there"), line: wrapLine(["favBar"], v), extra: "" }
         : { e: "🗺️", big: String(d.bars | 0), small: L("krogar", "bars"), line: L(DIALEKT.v("after.cards.ingen_stamkrog_an", 0, {}, "Ingen stamkrog än. Kartan ligger öppen."), "No regular bar yet."), extra: "" },
@@ -559,8 +559,8 @@
         : { e: "⭐", big: "–", small: L("bästa kvällen", "best night"), line: "", extra: "" },
       d.top_type ? { e: "🍺", big: v.topType, small: L("favoritsort", "favourite type"), line: wrapLine(["topType"], v), extra: "" }
         : { e: "🍻", big: String((d.skal_given | 0) + (d.skal_got | 0)), small: L("skål", "cheers"), line: L(DIALEKT.v("after.cards.skalen_flog_det", 0, {}, "Skålen flög. Det är det som räknas."), "Cheers flew."), extra: "" },
-      { e: "🎖️", big: v.rank || "–", small: L("din grad", "your rank"), line: wrapLine(["rank", "total", "nights"], v),
-        extra: L(DIALEKT.v("after.cards.total_ol_loggade", 0, {total: v.total}, "{total} öl loggade. Statistik, inte tävling."), v.total + " beers logged. Stats, not a contest.") }
+      { e: "🎖️", big: v.rank || "–", small: L("din grad", "your rank"), line: wrapLine(ST ? ["rank", "nights"] : ["rank", "total", "nights"], v),
+        extra: ST ? "" : L(DIALEKT.v("after.cards.total_ol_loggade", 0, {total: v.total}, "{total} öl loggade. Statistik, inte tävling."), v.total + " beers logged. Stats, not a contest.") }
     ];
     return { per: per, cards: cards, v: v };
   }
@@ -569,7 +569,7 @@
     cv.width = W; cv.height = H;
     cardBase(c, W, H, acc);
     c.fillStyle = "#ecd9ff"; c.font = '96px "Black Ops One", Impact, sans-serif'; c.textAlign = "left";
-    c.fillText("ÖL WRAPPED", 90, 270);
+    c.fillText(WRAPPED.toUpperCase(), 90, 270, W - 180);
     c.fillStyle = "#9aa3a0"; c.font = '600 40px "Chakra Petch", sans-serif';
     c.fillText(String(w.per).toUpperCase(), 94, 335);
     var y = 420;
@@ -595,7 +595,7 @@
   }
   function showWrapped(d) {
     var w = wrapCards(d);
-    A.openSheet("🎁 Öl Wrapped · " + w.per, function (body) {
+    A.openSheet("🎁 " + WRAPPED + " · " + w.per, function (body) {
       var el = A.el;
       if (!(d.nights | 0)) {
         body.appendChild(el("p", { class: "af-lead", text: L("Ingen utekväll den här perioden. Soffan tackar för sällskapet.", "No nights out in this period.") }));
@@ -619,10 +619,10 @@
       }, 60));
       body.appendChild(story); body.appendChild(dots);
       body.appendChild(el("p", { class: "muted af-swipe", text: L("👉 Svep för nästa kort", "👉 Swipe for the next card") }));
-      var cv = el("canvas", { class: "night-card af-card-cv", width: "1080", height: "1350", role: "img", "aria-label": "Öl Wrapped " + w.per });
+      var cv = el("canvas", { class: "night-card af-card-cv", width: "1080", height: "1350", role: "img", "aria-label": WRAPPED + " " + w.per });
       var row = el("div", { class: "row", style: "margin-top:10px;flex-wrap:wrap" });
       body.appendChild(row);
-      var text = "🎁 Öl Wrapped " + w.per + ": " + w.cards.map(function (k) { return k.e + " " + k.big; }).join(" · ");
+      var text = "🎁 " + WRAPPED + " " + w.per + ": " + w.cards.map(function (k) { return k.e + " " + k.big; }).join(" · ");
       fontsReady().then(function () { try { drawWrap(cv, d, w); } catch (e) {} shareRow(cv, row, "olnu-wrapped.png", text); });
     });
   }
@@ -639,7 +639,7 @@
       U.ls.set(WRAP_KEY, key);
       if (!(d.nights | 0)) return;
       whenSheetFree(function () {
-        A.toast(L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din Öl Wrapped för {year} är klar!"), "🎁 Your Öl Wrapped is ready!"),
+        A.toast(ST ? L("Din tillbakablick är klar", "Your look back is ready") : L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din Öl Wrapped för {year} är klar!"), "🎁 Your Öl Wrapped is ready!"),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
     });
@@ -779,7 +779,7 @@
         var tick = setInterval(function () { if (!ring) { clearInterval(tick); return; } ring.textContent = String(Math.max(0, Math.ceil((VOICE_MAX_MS - (Date.now() - t0)) / 1000))); }, 200);
         stopT = setTimeout(stop, VOICE_MAX_MS);
         window.FX && window.FX.vibrate && window.FX.vibrate(15);
-      }, function () { holding = false; A.toast(L("🎙️ Ingen mikrofon. Tillåt mikrofonen i webbläsarens inställningar.", "🎙️ No microphone access."), { err: true }); });
+      }, function () { holding = false; A.toast(L("🎙️ Ingen mikrofon. Tillåt mikrofonen i " + (window.OLNU_SHELL ? "telefonens" : "webbläsarens") + " inställningar.", "🎙️ No microphone access."), { err: true }); });
     }
     function stop() { holding = false; if (rec && rec.state !== "inactive") { try { rec.stop(); } catch (e) { cleanup(); } } }
     function finish(r0) {
@@ -1185,13 +1185,13 @@
     },
     profileSheet: function (body) {   // 👤 Profil (was settingsSheet)
       if (!A || !A.LIVE || off.my_wrapped) return;
-      body.appendChild(A.el("h3", { text: "🎁 Öl Wrapped" }));
+      body.appendChild(A.el("h3", { text: "🎁 " + WRAPPED }));
       body.appendChild(A.el("div", { class: "row", style: "flex-wrap:wrap" }, [
         A.btn(L("Förra månaden", "Last month"), "btn-small", function () { openWrapped("month", 1); }),
         A.btn(L("Den här månaden", "This month"), "btn-small", function () { openWrapped("month", 0); }),
         A.btn(L("Året", "This year"), "btn-small", function () { openWrapped("year", 0); })
       ]));
-      if (!off.my_night_report) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
+      if (!off.my_night_report && !ST) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
         A.btn(L("🤕 Senaste bakisrapporten", "🤕 Last hangover report"), "btn-small", openBakis)]));
       if (window.AFTER2 && !window.AFTER2.off()) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [   // lane:after A2
         A.btn(window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällsrapporten", "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })]));

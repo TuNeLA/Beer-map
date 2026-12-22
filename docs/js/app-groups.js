@@ -94,8 +94,8 @@
       var P = window.PNDS, pane = body.querySelector("#inv-pane-g");
       if (!P || !P.outCard || !pane || pane.querySelector(":scope > .pn-out")) return;
       pane.insertBefore(P.outCard(), pane.firstChild);
-      var hh = pane.querySelector(":scope > h3"), tn = hh && [].filter.call(hh.childNodes, function (c) { return c.nodeType === 3 && / · \d+ vänner dricker nu/.test(c.nodeValue); })[0];
-      if (tn) tn.nodeValue = tn.nodeValue.replace(/ · \d+ vänner dricker nu/, "");
+      var hh = pane.querySelector(":scope > h3"), tn = hh && [].filter.call(hh.childNodes, function (c) { return c.nodeType === 3 && / · \d+ vänner (?:dricker|ute) nu/.test(c.nodeValue); })[0];
+      if (tn) tn.nodeValue = tn.nodeValue.replace(/ · \d+ vänner (?:dricker|ute) nu/, "");
     } catch (e) {}
   }
   // inst: the list body, also used for an in-place update when warm.js brings a newer my_groups.

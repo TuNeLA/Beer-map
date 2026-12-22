@@ -295,7 +295,7 @@
       else if (act === "send") sendShare(false, b);
       else if (act === "nshare") sendShare(false, null, true);   // fixMo N-14: the native share sheet / download (other apps)
       else if (act === "save") sendShare(true);
-      else if (act === "own") { close(); setTimeout(function () { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); }
+      else if (act === "own") { close(); if (window.OLNU_STORE && window.NIGHTLOG) { setTimeout(function () { window.NIGHTLOG.open(null); }, 260); return; } setTimeout(function () { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); }
       else if (act === "grp") { var g = b.getAttribute("data-g"); if (g && st && g !== st.m.gid) openFor(g, st.night, true); }
       else if (act === "sw") { var k = b.getAttribute("data-k"); st.opt[k] = !st.opt[k]; b.setAttribute("aria-checked", String(st.opt[k])); drawPreview(); }
       return;

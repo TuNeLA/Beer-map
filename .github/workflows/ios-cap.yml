@@ -1,0 +1,151 @@
+# Lane storefinal (22 Dec 2026): the iPhone STORE build. Capacitor 8 shell (android-cap/ios), Swift Package Manager, bundle id se.tunela.pintsnow.
+# Job "simulator" (every ci/** / big-update / main push that changes the shell, and by hand): prepares the web files, compiles the app for the
+#   simulator WITHOUT signing, starts it on an iPhone simulator, takes a picture and checks that it still runs. The web files of this job have no
+#   server address (PN_NO_SERVER=1), so a start here never makes an account on the live server.
+# Job "testflight" (only by hand, with the box ticked, only with the secrets): signed App Store build, sent to TestFlight.
+# Secrets (repo Settings → Secrets and variables → Actions; the owner adds them, never in git; steps: android-cap/README.md "iPhone"):
+#   IOS_TEAM_ID       the 10-character Team ID
+#   ASC_KEY_ID        App Store Connect API key: Key ID         (key role: Admin, so that Apple can make the signing certificate in the cloud)
+#   ASC_ISSUER_ID     App Store Connect API key: Issuer ID
+#   ASC_KEY_P8_B64    the AuthKey_….p8 file as base64 in one line
+#   IOS_MAPBOX_TOKEN  a public Mapbox token (pk.…) WITHOUT a URL list. Why: an iPhone app sends no Referer, and Mapbox answers 403 to a token with a URL list
+# Build number = 100 + the run number.
+name: iOS store build (Capacitor)
+
+on:
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: "Also build the signed app and send it to TestFlight (needs the 5 secrets)"
+        type: boolean
+        default: false
+  push:
+    branches: [main, big-update, "ci/**"]
+    paths:
+      - "android-cap/ios/**"
+      - "android-cap/native/**"
+      - "android-cap/scripts/**"
+      - "android-cap/package*.json"
+      - "android-cap/capacitor.config.json"
+      - ".github/workflows/ios-cap.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-cap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26   # Xcode 26: the App Store takes only builds with the iOS 26 SDK or newer (since 28 Apr 2026)
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Web files (docs → android-cap/www, store build, no server) + Capacitor sync
+        working-directory: android-cap
+        env:
+          PN_NO_SERVER: "1"
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/prepare-www.mjs
+          npx cap sync ios
+          git diff --exit-code ios/App/CapApp-SPM/Package.swift   # the plugin list in git is the one that this build uses
+
+      - name: Lint the property lists
+        working-directory: android-cap/ios/App
+        run: plutil -lint App/Info.plist App/PrivacyInfo.xcprivacy App/App.entitlements App/*.lproj/InfoPlist.strings App.xcodeproj/project.pbxproj
+
+      - name: Compile for the simulator (no signing)
+        working-directory: android-cap/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=$((100 + ${{ github.run_number }})) build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*(App|Info)|BUILD|Resolved|\*\*" || { tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+
+      - name: Check the app package
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          /usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist" | grep -qx "se.tunela.pintsnow"
+          /usr/libexec/PlistBuddy -c "Print MinimumOSVersion" "$APP/Info.plist" | grep -qx "15.0"
+          test -f "$APP/PrivacyInfo.xcprivacy" && test -f "$APP/sv.lproj/InfoPlist.strings" && test -f "$APP/en.lproj/InfoPlist.strings"
+          grep -q "store build (F1)" "$APP/public/config.js" && test -f "$APP/public/js/pn-native.js" && ! ls "$APP/public/js" | grep -i dating
+
+      - name: Start it on an iPhone simulator
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"; mkdir -p out
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location se.tunela.pintsnow || true
+          (xcrun simctl launch --console-pty "$UDID" se.tunela.pintsnow > out/console.log 2>&1 &)
+          sleep 30
+          xcrun simctl io "$UDID" screenshot out/start.png
+          xcrun simctl spawn "$UDID" launchctl list | grep -q se.tunela.pintsnow || { echo "::error::the app is not running 30 s after the start"; tail -50 out/console.log; exit 1; }
+          grep -iE "JS Eval error|SyntaxError|ReferenceError|TypeError|Refused to" out/console.log && { echo "::error::JavaScript errors at the start"; exit 1; } || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pintsnow-ios-simulator
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  testflight:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+    needs: simulator
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TEAM: ${{ secrets.IOS_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      P8: ${{ secrets.ASC_KEY_P8_B64 }}
+      PN_MAPBOX_TOKEN: ${{ secrets.IOS_MAPBOX_TOKEN }}
+    steps:
+      - name: Are the secrets there?
+        run: |
+          for v in TEAM KEY_ID ISSUER P8 PN_MAPBOX_TOKEN; do
+            if [ -z "${!v}" ]; then echo "::error::A secret for $v is not set (android-cap/README.md, iPhone)"; exit 1; fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Web files (store build, live server) + Capacitor sync
+        working-directory: android-cap
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/prepare-www.mjs
+          npx cap sync ios
+      - name: Archive, sign in Apple's cloud, send to TestFlight
+        working-directory: android-cap/ios/App
+        run: |
+          set -o pipefail
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; echo "$P8" | base64 -d > "$KEY"; trap 'rm -f "$KEY"' EXIT
+          # 1. The archive is made without a profile (a development profile needs a registered phone). The entitlements go in with an ad-hoc signature,
+          #    so that the export below reads them. 2. The export signs with the App Store certificate that Apple keeps in the cloud, and uploads.
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION=$((100 + ${{ github.run_number }})) archive | tail -20
+          codesign --force --sign - --entitlements App/App.entitlements "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

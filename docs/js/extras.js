@@ -219,11 +219,11 @@
     c.fillText(nightDateLabel(s.key).toUpperCase(), 94, 340, W - 184);
     // Big number
     c.textAlign = "center"; c.fillStyle = "#ffc24d"; c.font = '330px "Black Ops One", Impact, sans-serif';
-    c.fillText(String(s.beers), W / 2 - 90, 690);
-    c.font = '190px sans-serif'; c.fillText("🍺", W / 2 + 190, 660);
+    c.fillText(String(ST ? s.bars : s.beers), ST ? W / 2 : W / 2 - 90, 690);   // store builds: no drink number on a card to share
+    c.font = '190px sans-serif'; if (!ST) c.fillText("🍺", W / 2 + 190, 660);
     // Stat boxes
     var stats = [[t("nightBars"), String(s.bars)], [t("nightSkal"), String(s.skal)]];   // E2 (design2 small fix 5): no "Bästa streak" box
-    if (s.others) stats.push([t("nightOther"), s.others + " 🥃"]);
+    if (s.others && !ST) stats.push([t("nightOther"), s.others + " 🥃"]);
     var bw = (W - 180 - (stats.length - 1) * 24) / stats.length;
     stats.forEach(function (st, i) {
       var bx = 90 + i * (bw + 24), by = 760;
@@ -239,7 +239,7 @@
     });
     // Badges + title
     c.textAlign = "center";
-    if (s.badges.length) {
+    if (s.badges.length && !ST) {
       c.fillStyle = "#9aa3a0"; c.font = '600 32px "Chakra Petch", sans-serif';
       c.fillText(t("nightBadges").toUpperCase(), W / 2, 1010, W - 180);
       c.font = "80px sans-serif"; c.fillText(s.badges.slice(0, 8).join(" "), W / 2, 1100, W - 180);
@@ -258,7 +258,7 @@
       try { if (window.BOLD_KROG) window.BOLD_KROG.nightLine(body); } catch (e) {}   // bold: Kvällens krog
       var row = el("div", { class: "row", style: "margin-top:10px" });
       body.appendChild(row);
-      var text = t("nightText", s);
+      var text = ST ? I18N.L("Min kväll på PintsNow: ", "My night on PintsNow: ") + s.bars + I18N.L(" barer, ", " bars, ") + s.skal + I18N.L(" skål.", " cheers.") : t("nightText", s);
       fontsReady().then(function () {
         try { drawCard(cv, s); } catch (e) {}
         var blobP = new Promise(function (res) { try { cv.toBlob(function (b) { res(b); }, "image/png"); } catch (e) { res(null); } });
@@ -444,6 +444,18 @@
       return me || mine ? U.drinks(me || mine) : null;
     } catch (e) { return null; }
   }
+  // Store builds have no 5 / 10 / 15 card (app-beer.js drinkFx). The care part of that card stays, as the ONE quiet toast of the tap (B2b):
+  // 5 = a glass of water, 10 and 15 = the way home (taxi numbers and Följ mig hem). null = no line crossed.
+  var ST = !!window.OLNU_STORE;
+  function storeCare(total, prev) {
+    var at = [15, 10, 5].filter(function (x) { return prev < x && total >= x; })[0];
+    if (!at) return null;
+    if (at === 5) return { text: I18N.L("Ett glas vatten nu?", "A glass of water now?"), opts: { ms: 8000, cls: "water", action: { label: I18N.L("Logga vatten", "Log water"), fn: function () { postSoft("vatten"); } } } };
+    return { text: I18N.L("Vatten, mat och någon som följer dig hem?", "Water, food and someone to walk you home?"), opts: { ms: 9000, cls: "water", action: { label: I18N.L("Ta dig hem", "Get home"), fn: function () {
+      if (window.BOLD_HEM && window.BOLD_HEM.open({ via: "care" })) return;
+      if (window.HEMFOLJ && window.HEMFOLJ.open) window.HEMFOLJ.open({});
+    } } } };
+  }
   function postOther(kind, fixedPos) {
     if (otherBusy) return;
     if (!fixedPos && navigator.onLine === false) { queueOther(kind); return; }
@@ -454,7 +466,7 @@
     var early = !fixedPos, cdWas = U.ls.get(OTHER_CD_KEY, "0"), state = "", counted = false;
     if (early) {
       U.ls.set(OTHER_CD_KEY, String(Date.now() + OTHER_MS));
-      try { window.FX.sound.clink(); } catch (e) {}
+      try { if (!ST) window.FX.sound.clink(); } catch (e) {}
       otherPend = A.toast(t("otherPending"), { id: "other-pend", ms: 18000 });
       var before = drinksNow();
       if (before != null) { try { if (window.MYCOUNT && window.MYCOUNT.early) { window.MYCOUNT.early(before + 1); counted = true; } } catch (e) {} }
@@ -494,8 +506,8 @@
         // QA #11: {stad} = the town where the drink was posted ("stan" when unknown).
         var stadHere = "stan";
         try { var cty = window.CITIES && window.CITIES.nearest(pos.coords.latitude, pos.coords.longitude); if (cty && cty.name) stadHere = cty.name; } catch (e) {}
-        otherSay(line.replace(/\{d\}/g, name).replace(/\{stad\}/g, stadHere), { cls: "hot" });
-        if (!early) window.FX.sound.clink();   // a tap already clinked
+        if (!ST) otherSay(line.replace(/\{d\}/g, name).replace(/\{stad\}/g, stadHere), { cls: "hot" });
+        if (!early && !ST) window.FX.sound.clink();   // a tap already clinked
         window.FX.vibrate([30, 40, 30]);
         var l = getLog(); l.others = Math.max((l.others | 0) + 1, d.other_count | 0); saveLog(l);
         award("side");
@@ -509,6 +521,7 @@
           if (mp) mp.other_count = Math.max((mp.other_count | 0) + 1, d.other_count | 0);
         } catch (e) {}
         if (counted) { try { window.MYCOUNT.onBeerAccepted(d, { total: total }); } catch (e) {} }
+        if (ST) { var care = storeCare(total, total - 1); otherSay(care ? care.text : name + I18N.L(" loggat", " logged"), care ? care.opts : { ms: 5000 }); }   // B2b: one plain fact, at 5 / 10 / 15 the care line
         if (A.drinkFx && total > 0) A.drinkFx(total, total - 1);
         // Friend 5/10 pushes also when an other drink crosses the level (server decides; fire-and-forget).
         if (!ghostOn() && A.PUSH_ON && A.invoke) { try { A.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
@@ -534,7 +547,7 @@
 
   /* ---------- Public hooks ---------- */
   window.EXTRAS = {
-    ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML, postSoft: postSoft,   // postSoft: sweepC2, the "glass of water" on the 5/10/15 care card
+    ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML, storeCare: storeCare, postSoft: postSoft,   // postSoft: sweepC2, the "glass of water" on the 5/10/15 care card
     otherTonight: function () { try { return getLog().others | 0; } catch (e) { return 0; } },
 
     init: function (api) {

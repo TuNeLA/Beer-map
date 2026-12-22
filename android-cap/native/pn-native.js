@@ -94,7 +94,8 @@
   }
   function openPage(name) {
     if (!TITLES[name]) return;
-    if (page) { page.querySelector("iframe").src = "./" + name + ".html"; page.querySelector("b").textContent = title(name); return; }
+    if (page) { page.querySelector("iframe").contentWindow.location.replace("./" + name + ".html");   // replace: a new src would add a history step, and one back must close
+      page.querySelector("b").textContent = title(name); return; }
     page = D.createElement("div"); page.className = "pn-doc"; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); page.setAttribute("aria-label", title(name));
     page.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:var(--ds-bg,#0a0f1c);color:var(--ds-text,#fff);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)";
     var bar = D.createElement("div"), t = D.createElement("b"), x = D.createElement("button"), f = D.createElement("iframe");
@@ -223,6 +224,17 @@
     X.addListener("pushNotificationActionPerformed", function (e) { var u = e && e.notification && e.notification.data && e.notification.data.url; if (u) go(new URL(u, "https://pintsnow.com/").href); });
     D.addEventListener("DOMContentLoaded", function () { if (W.PUSH) ["supported", "current", "enable", "disable", "resync"].forEach(function (k) { W.PUSH[k] = push[k]; }); });
   })();
+
+  /* ---------- 7. texts that speak of a browser ---------- */
+  D.addEventListener("DOMContentLoaded", function () {
+    if (!W.I18N || !W.I18N.add) return;
+    var svLoc = ios ? "Öppna iPhonens Inställningar → Appar → PintsNow → Plats → Vid användning av appen." : "Öppna telefonens Inställningar → Appar → PintsNow → Behörigheter → Plats → Tillåt.";
+    var enLoc = ios ? "Open iPhone Settings → Apps → PintsNow → Location → While Using the App." : "Open the phone's Settings → Apps → PintsNow → Permissions → Location → Allow.";
+    var o = { sv: { notifUnsupported: "Appen kan inte visa notiser än.", inviteText: "Skicka länken eller låt kompisen skanna QR-koden.", inviteShare: "Häng med på PintsNow. Se vem som är ute ikväll.", shareText: function (g) { return "Gå med i " + g + " på PintsNow"; } },
+      en: { notifUnsupported: "The app cannot show notifications yet.", inviteText: "Send the link or let your friend scan the QR code.", inviteShare: "Join me on PintsNow. See who is out tonight.", shareText: function (g) { return "Join " + g + " on PintsNow"; } } };
+    ["locHelpIOS", "locHelpChrome", "locHelpSafari", "locHelpFirefox"].forEach(function (k) { o.sv[k] = svLoc; o.en[k] = enLoc; });
+    W.I18N.add(o);
+  });
 
   W.PN_NATIVE = { platform: os, plugins: Object.keys(P), openPage: openPage, closePage: closePage, route: route, push: push };
 })();
