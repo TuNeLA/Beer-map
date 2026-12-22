@@ -38,10 +38,16 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-26   # Xcode 26: the App Store takes only builds with the iOS 26 SDK or newer (since 28 Apr 2026)
-    timeout-minutes: 45
+    # Xcode 26: the App Store takes only builds with the iOS 26 SDK or newer (since 28 Apr 2026). The Intel image has the same Xcode as macos-26 and its
+    # own queue: on 22 Dec 2026 two tries on the arm64 label macos-26 ended with "The job was not acquired by Runner" (GitHub had no free machine).
+    runs-on: macos-26-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Newest Xcode 26 of this image
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Newest Xcode 26 of this image
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - uses: actions/setup-node@v4
         with:
           node-version: 22
