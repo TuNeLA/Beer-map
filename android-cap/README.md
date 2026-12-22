@@ -21,6 +21,7 @@ Node 22; Android: JDK 21 + Android SDK (platform 36); iPhone: a Mac with Xcode 2
 ```
 cd android-cap && npm ci && node scripts/prepare-www.mjs
 node scripts/smoke-www.cjs                                   # the web files in Chrome with a fake shell (npm ci in the repo root first)
+node scripts/store-shots.cjs out                              # the store pictures (MAPBOX_TEST_TOKEN for the map picture)
 npx cap sync android && (cd android && ./gradlew assembleDebug)
 npx cap sync ios && npx cap open ios                          # Mac only
 ```

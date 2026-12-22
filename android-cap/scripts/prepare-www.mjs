@@ -83,6 +83,23 @@ export function storeIndex(html) {
   return s;
 }
 
+// The privacy page inside the store app says what THIS app does: no speed data, no usage log, no position log, no Betaversion, no code CDN.
+// (The page on pintsnow.com covers the web app too and says the same about the store apps in its beta part.) A missing text = stop.
+export function storePrivacy(html) {
+  const cut = (s, re, to, what) => { if (!re.test(s)) throw new Error("integritet.html: " + what + " not found (text changed?)"); return s.replace(re, to); };
+  let s = html;
+  s = cut(s, /<tr><td>Snabbhetsdata:[\s\S]*?<\/tr>/, "<tr><td>Felrapporter: felmeddelande, var i koden, appversion</td><td>Hitta buggar (6.1 f)</td><td>30 dagar</td></tr>", "row Snabbhetsdata");
+  s = cut(s, /<tr><td>Användning:[\s\S]*?<\/tr>\n?/, "", "row Användning");
+  s = cut(s, /<tr><td>Positionslogg[\s\S]*?<\/tr>\n?/, "", "row Positionslogg");
+  s = cut(s, /<li><b>jsDelivr<\/b>[\s\S]*?<\/li>\n?/, "", "jsDelivr");
+  s = cut(s, / och Google Fonts ser din IP-adress när de skickar kartbilder och typsnitt\./, " ser din IP-adress när de skickar kartbilder.", "Google Fonts");
+  s = cut(s, / speed data \(device model, browser, load time, errors\),/, " error reports (message, code location, app version),", "speed data (en)");
+  s = cut(s, / During the beta: usage events[^.]*\./, "", "During the beta (en)");
+  s = cut(s, /; device model and browser are removed after 30 days/, "", "device model (en)");
+  s = cut(s, /<p><b>🧪 Betaversion \(frivillig\):[\s\S]*?<\/p>\n?/, "", "Betaversion");
+  return cut(s, / The optional 🧪 Beta channel logs[^<]*/, "", "Beta channel (en)");
+}
+
 function files(dir, base = "") {
   return readdirSync(dir).flatMap((n) => { const p = join(dir, n), r = base + n; return statSync(p).isDirectory() ? files(p, r + "/") : [r]; });
 }
@@ -122,8 +139,7 @@ function main() {
   edit("js/knas.js", (s) => swap(s, LIBS[4].url, "./" + LIBS[4].to, "js/knas.js"));
   cpSync(join(CAP, "native", "pn-native.js"), join(WWW, "js", "pn-native.js"));
   process.stdout.write(run("python3", ["-I", join(REPO, "scripts", "strip-logging.py"), WWW]));
-  // the store app has no Betaversion switch: its paragraph in the privacy page would be untrue here
-  edit("integritet.html", (s) => s.replace(/<p><b>🧪 Betaversion \(frivillig\):[\s\S]*?<\/p>\n?/, "").replace(/ The optional 🧪 Beta channel logs[^<]*/, ""));
+  edit("integritet.html", storePrivacy);
   process.stdout.write(run("node", [join(REPO, "scripts", "stamp.mjs"), WWW, "--suffix", "-store"]));
   run("python3", ["-I", join(REPO, "scripts", "strip-logging.py"), WWW, "--check"]);
   process.stdout.write(run("node", [join(REPO, "scripts", "stamp.mjs"), WWW, "--check"]));

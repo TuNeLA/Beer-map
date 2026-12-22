@@ -17,6 +17,10 @@ on:
         description: "Also build the signed release AAB (needs the 4 ANDROID_UPLOAD_* secrets)"
         type: boolean
         default: false
+      shots:
+        description: "Also make the store pictures (artifact pintsnow-store-pictures)"
+        type: boolean
+        default: false
   push:
     branches: [main, big-update, "ci/**"]   # ci/**: a lane that changes android-cap/ sees the build before the merge
     paths:
@@ -122,4 +126,27 @@ jobs:
         with:
           name: pintsnow-release-aab
           path: out/pintsnow-release.aab
+          retention-days: 30
+
+  # The store pictures from the real store build with test data (SCREENSHOTS.md in the ops repo). By hand only; needs the MAPBOX_TEST_TOKEN secret for the map picture.
+  shots:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.shots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm ci --no-audit --no-fund
+          (cd android-cap && npm ci --no-audit --no-fund && node scripts/prepare-www.mjs)
+          PW_CHROMIUM_PATH=$(command -v google-chrome) node android-cap/scripts/store-shots.cjs out
+        env:
+          MAPBOX_TEST_TOKEN: ${{ secrets.MAPBOX_TEST_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pintsnow-store-pictures
+          path: out
           retention-days: 30

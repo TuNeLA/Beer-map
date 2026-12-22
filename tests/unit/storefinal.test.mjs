@@ -8,7 +8,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { storeConfig, storeIndex, swap, OUT, LIBS } from "../../android-cap/scripts/prepare-www.mjs";
+import { storeConfig, storeIndex, storePrivacy, swap, OUT, LIBS } from "../../android-cap/scripts/prepare-www.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const rd = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -71,6 +71,9 @@ test("the store texts say that only error reports are sent (strip-logging.py --c
     assert.throws(() => py("--check"), (e) => /app use is logged/.test(e.stdout));
     py(); py("--check");
     const t = fs.readFileSync(path.join(dir, "js/i18n.js"), "utf8");
+    const pr = storePrivacy(fs.readFileSync(path.join(dir, "integritet.html"), "utf8")).replace(/<[^>]+>/g, " ");
+    assert.ok(!/betan|Betaversion|beta channel|During the beta|jsDelivr|Positionslogg|telefonmodell|device model/i.test(pr), "the page in the app speaks of things that this app does not do");
+    assert.ok(/Radera/.test(pr) && /Mapbox/.test(pr) && /Felrapporter/.test(pr));
     assert.ok(!/hur appen används|how the app is used/.test(t)); assert.ok(/Vi sparar bara felrapporter/.test(t) && /We only keep error reports/.test(t));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
