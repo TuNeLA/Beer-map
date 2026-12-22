@@ -642,7 +642,7 @@
 
   /* ---------- lobby ---------- */
   function lobbyHost(main, d, foot) {
-    var link = location.origin + location.pathname + "?party=" + d.code;
+    var link = window.OLNU_BASE() + "?party=" + d.code;
     var qr = el("div", { class: "pt-qr", "aria-hidden": "true" });
     main.appendChild(el("section", { class: "pt-join" }, [
       el("div", { class: "pt-jl" }, [

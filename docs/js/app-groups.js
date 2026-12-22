@@ -32,7 +32,7 @@
   // </split:imports>
 
   /* ---------- Groups ---------- */
-  function joinLink(code) { return location.origin + location.pathname + "?join=" + encodeURIComponent(code); }
+  function joinLink(code) { return window.OLNU_BASE() + "?join=" + encodeURIComponent(code); }
   function friendsNowText() { var f = friendsDrinking(); return f ? " · " + t("friendsNow", f) : ""; }
 
   // Group order: the group you chat with most comes first (owner wish). Local score per group:

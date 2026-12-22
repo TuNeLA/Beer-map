@@ -29,5 +29,10 @@ window.OLNU_CONFIG = {
     if (s) sessionStorage.setItem("olnu.store", "1");
   } catch (e) {}
   window.OLNU_STORE = s;
+  // storefinal: OLNU_SHELL = the files run inside the native app (android-cap/, Capacitor), not on the web address.
+  // OLNU_BASE() = the start address for links that a person sends to others (?join= ?ev= …). In the native app the page's own
+  // address (app.pintsnow.com) exists only in that app, so a shared link must use the public address. The web: as before.
+  window.OLNU_SHELL = !!window.Capacitor;
+  window.OLNU_BASE = function () { return window.OLNU_SHELL ? window.OLNU_CONFIG.APP_ORIGIN + "/" : location.origin + location.pathname; };
   if (s) document.documentElement.classList.add("olnu-store");
 })();

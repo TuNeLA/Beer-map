@@ -880,7 +880,7 @@
     })();
   }
   function qrHref(bar) {
-    return "qr.html?bar=" + encodeURIComponent(String(bar.id)) + "&n=" + encodeURIComponent(String(bar.name || "").slice(0, 60));
+    return (window.OLNU_SHELL ? window.OLNU_BASE() : "") + "qr.html?bar=" + encodeURIComponent(String(bar.id)) + "&n=" + encodeURIComponent(String(bar.name || "").slice(0, 60));
   }
 
   /* ---------- 9. Stammis-krona ---------- */

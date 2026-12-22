@@ -1,0 +1,6 @@
+/* The iOS permission questions in Swedish. The same texts are the fallback in Info.plist (tests/unit/storefinal.test.mjs compares them). */
+"CFBundleDisplayName" = "PintsNow";
+"NSCameraUsageDescription" = "Kameran används när du tar en bild till gänget, skannar en vän-QR eller streckkoden på en dryck.";
+"NSLocationWhenInUseUsageDescription" = "Din plats visar dig på kartan för ditt gäng, och ställen nära dig. Andra ser bara ett område, och du väljer själv vem som ser dig. Bara medan appen är öppen. Du kan också välja plats själv på kartan.";
+"NSMicrophoneUsageDescription" = "Mikrofonen används bara när du spelar in ett röstmeddelande till din grupp.";
+"NSPhotoLibraryAddUsageDescription" = "Appen sparar en bild i Bilder när du trycker på Spara.";

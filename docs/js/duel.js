@@ -198,7 +198,7 @@
   function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function nm(s) { return s || (sv() ? "Okänd grupp" : "Unknown group"); }
   function nOf(x, k) { return x && x[k] != null ? x[k] | 0 : 0; }
-  function inviteLink(tok) { return location.origin + location.pathname + "?duel=" + encodeURIComponent(tok); }
+  function inviteLink(tok) { return window.OLNU_BASE() + "?duel=" + encodeURIComponent(tok); }
   function hm(iso) { return U.timeHM(iso); }
   function leftText(iso) {
     var ms = new Date(iso).getTime() - Date.now();

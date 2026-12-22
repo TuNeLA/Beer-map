@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No copy of the app's data to the cloud or to a new phone. Why: the login lives in the web view's storage. A copy on a second
+     phone uses the same login twice, and the server then logs both out. The home zone must also stay on this phone.
+     A user moves the account with "Spara ditt konto" (e-mail) or "Flytta till annan app/telefon". -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>

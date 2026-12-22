@@ -53,7 +53,7 @@
   function inApp() { var u = ua(); return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|BytedanceWebview/i.test(u) || (/Android/i.test(u) && /; wv\)/.test(u)); }
   function isIOS() { return U && U.isIOS ? U.isIOS() : /iPhone|iPad|iPod/.test(ua()); }
   function standalone() { return U && U.isStandalone ? U.isStandalone() : false; }
-  function appUrl() { return location.origin + location.pathname; }
+  function appUrl() { return window.OLNU_BASE(); }
 
   /* ---------- Google return (runs at eval, before app.js reads ?flytt=) ---------- */
   var oauthErr = null;
@@ -281,7 +281,7 @@
   function isBeta() { try { return !!(window.PN_BETA || document.getElementById("olnu-beta")); } catch (e) { return false; } }
   function on() { return LIVE && (forced("ACCOUNT_EMAIL") || cfg.email === true || (isBeta() && cfg.authEmail !== false)); }
   function googleOn() {
-    if (!on() || inApp() || (isIOS() && standalone())) return false;
+    if (!on() || window.OLNU_SHELL || inApp() || (isIOS() && standalone())) return false;   // native app: Google blocks its login in a web view, and Apple 4.8 then also needs an Apple login. E-mail + code works.
     return forced("ACCOUNT_GOOGLE") || (cfg.google === true && cfg.gOn === true);
   }
   if (LIVE) loadCfg(false);

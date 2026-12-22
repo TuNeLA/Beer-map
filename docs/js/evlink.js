@@ -61,7 +61,7 @@
   function link(tok) {
     var by = A && A.getName ? String(A.getName() || "").replace(/[<>"'&\\\/]/g, "").trim().slice(0, 24) : "";
     var card = window.CARDS && window.CARDS.on && window.CARDS.on() ? window.CARDS.url("ev", tok) : "";
-    var base = card || (location.origin + location.pathname + "?ev=" + tok);
+    var base = card || (window.OLNU_BASE() + "?ev=" + tok);
     return base + (by ? "&by=" + encodeURIComponent(by) : "");
   }
   function prep(id) {

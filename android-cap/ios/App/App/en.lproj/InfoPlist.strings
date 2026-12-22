@@ -1,0 +1,6 @@
+/* The iOS permission questions in English (phone language English or any language other than Swedish). */
+"CFBundleDisplayName" = "PintsNow";
+"NSCameraUsageDescription" = "The camera is used when you take a photo for your group, scan a friend's QR code or scan the barcode on a drink.";
+"NSLocationWhenInUseUsageDescription" = "Your location shows you on the map to your group, and shows places near you. Others see only an area, and you choose who sees you. Only while the app is open. You can also pick a place on the map yourself.";
+"NSMicrophoneUsageDescription" = "The microphone is used only when you record a voice message for your group.";
+"NSPhotoLibraryAddUsageDescription" = "The app saves a picture to Photos when you tap Save.";

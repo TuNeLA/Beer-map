@@ -8,7 +8,7 @@
   "use strict";
   var U = window.U, I = window.I18N, t = I.t, esc = U.esc;
   var A = null;
-  var SUPPORT = "support@pintsnow.com", DEL_PAGE = "https://pintsnow.com/radera.html", POLICY = "https://pintsnow.com/integritet.html";
+  var SUPPORT = "support@pintsnow.com", DEL_PAGE = "https://pintsnow.com/radera.html", POLICY = "https://pintsnow.com/integritet.html", TERMS = "https://pintsnow.com/regler.html";
   var HOME_KEY = "olnu.home", HOME_R = 300;
 
   I.add({
@@ -151,7 +151,7 @@
     body.appendChild(el("p", { text: t("privContact") }));
     body.appendChild(el("p", {}, [el("a", { href: "mailto:" + SUPPORT, text: "✉️ " + SUPPORT }), " · ",
       el("a", { href: POLICY, target: "_blank", rel: "noopener noreferrer", text: "pintsnow.com/integritet" }), " · ",
-      el("a", { href: DEL_PAGE, target: "_blank", rel: "noopener noreferrer", text: "pintsnow.com/radera" })]));
+      el("a", { href: DEL_PAGE, target: "_blank", rel: "noopener noreferrer", text: "pintsnow.com/radera" })].concat(window.OLNU_STORE ? [" · ", el("a", { href: TERMS, target: "_blank", rel: "noopener noreferrer", text: "pintsnow.com/regler" })] : [])));   // store builds: the terms are one tap away too
   }
   function showPrivacy(back) {
     A.openSheet(t("privTitle"), function (body) { fillPrivacy(body, back); }, { now: true });

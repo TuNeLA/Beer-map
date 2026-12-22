@@ -64,7 +64,7 @@
     return "desktop";
   }
   function iosVer() { var m = ua().match(/OS (\d+)_/); return m ? +m[1] : 0; }
-  function appBase() { return location.origin + location.pathname; }
+  function appBase() { return window.OLNU_BASE(); }
   function plainLink(kind, code, by) {
     var q = kind === "join" ? "?join=" + encodeURIComponent(code) : kind === "ev" ? "?ev=" + encodeURIComponent(code) : "?invite=1";
     return appBase() + q + (by ? "&by=" + encodeURIComponent(by) : "");

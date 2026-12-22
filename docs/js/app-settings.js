@@ -79,7 +79,7 @@
   }
 
   /* ---------- Invite friends + install guide ---------- */
-  function inviteLink() { return location.origin + location.pathname + "?invite=1"; }
+  function inviteLink() { return window.OLNU_BASE() + "?invite=1"; }
   function showInvite() {
     if (window.JOIN && window.JOIN.openApp) { window.JOIN.openApp(); return; }   // join.js: one invite sheet
     openSheet(t("inviteTitle"), function (body) {
@@ -425,7 +425,7 @@
     var setVer = function (k) { ver.textContent = t("version") + " " + (k ? k.replace("olnu-", "") : buildVer()); };
     if (window.caches && caches.keys) caches.keys().then(function (ks) { setVer(ks.filter(function (x) { return /^olnu-[0-9a-f]{8,}/.test(x); })[0]); }).catch(function () { setVer(""); });   // audit-03: not olnu-pending/-cdn/-data/-tiles/-beta
     else setVer("");
-    list.appendChild(el("div", { class: "ds-item ds-ver set-end" }, [el("div", { class: "toggle-row" }, [ver, btn(t("updateNow"), "btn-small", forceUpdate)])]));   // setfix: .ds-ver .toggle-row = the old ds.js shape (eggs.js egg 7: 5 taps → credits)
+    list.appendChild(el("div", { class: "ds-item ds-ver set-end" }, [el("div", { class: "toggle-row" }, window.OLNU_SHELL ? [ver] : [ver, btn(t("updateNow"), "btn-small", forceUpdate)])]));   // setfix: .ds-ver .toggle-row = the old ds.js shape (eggs.js egg 7: 5 taps → credits)
   }
   function buildHub(body, openKey) {
     var tabs = body.querySelector(".pf-tabs");
