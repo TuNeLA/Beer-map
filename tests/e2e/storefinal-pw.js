@@ -166,7 +166,8 @@ async function annat(page) {   // log a glass of wine the way a person does; wha
     await page.evaluate(() => window.PN_NATIVE.openPage("regler")); await wait(page, 600); await page.evaluate(() => document.querySelector(".pn-doc button").click()); await wait(page, 800);
     ok("shell: 'Klar' closes only that page, the sheet stays", await page.evaluate(() => !document.querySelector(".pn-doc") && !document.getElementById("sheet").hidden));
     await page.evaluate(() => window.__capL.backButton({ canGoBack: true })); await wait(page, 900);
-    ok("shell: the next back closes the sheet", await page.evaluate(() => document.getElementById("sheet").hidden));
+    const b2 = await page.evaluate(() => ({ hidden: document.getElementById("sheet").hidden, title: document.getElementById("sheet").innerText.slice(0, 60), st: history.state, len: history.length, idx: window.navigation && navigation.currentEntry.index }));
+    ok("shell: the next back closes the sheet", b2.hidden, b2);
     await page.evaluate(() => { window.__cap.length = 0; window.__capL.backButton({ canGoBack: false }); }); await wait(page, 100);
     ok("shell: back on the map puts the app in the background", (await page.evaluate(() => window.__cap.map((c) => c[1]).join())) === "minimizeApp");
     const rt = await page.evaluate(() => ["https://pintsnow.com/?join=ABC234", "https://pintsnow.com/", "https://evil.example/?join=ABC234", "https://pintsnow.com.evil.example/?join=A", "http://pintsnow.com/?join=ABC234", "https://pintsnow.com/regler.html?x=1", "https://pintsnow.com/?ev=abc#pn=secret"].map((u) => window.PN_NATIVE.route(u)));
