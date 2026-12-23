@@ -37,6 +37,7 @@ async function open(browser, o) {
   const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, o.os ? { ua: UA[o.os] } : {});
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
   if (o.os) {
+    await ctx.addInitScript(() => { try { localStorage.setItem("olnu.logCons", "0"); } catch (e) {} });   // docs/ still has pnlog.js: its question "Hjälp till?" (not in the package) must not open in the middle of the back test
     await ctx.addInitScript(fakeShell, o.os);
     if (o.launch) await ctx.addInitScript((u) => { try { if (!sessionStorage.getItem("t.launch")) sessionStorage.setItem("t.launch", u); } catch (e) {} }, o.launch);
     await page.route((u) => u.pathname === "/" || u.pathname === "/index.html", async (r) => {
