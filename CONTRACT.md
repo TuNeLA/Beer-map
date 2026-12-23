@@ -2257,6 +2257,7 @@ No new map buttons. A missing RPC (old server) = that part hides.
 - Viewers = friends + group-mates only (`olnu_inv_resolve`). Every walk RPC ends walks past 2 h (`timeout`). Erase sweep → trigger `walks_anon` ends and clears.
   The phone sends the home with 3 decimals already. 0568: trigger `walks_end_clear` clears `home_lat` / `home_lng` at every end (home, stop, replaced, timeout);
   `gw_walk_timers.last_lat` / `last_lng` (0313) go away with OK / cancel, or after 24 h with no answer.
+  0569: the 30-day job `olnu_retention_run` (0210, flag `retention`) also clears places, place names and the note of rides (`pickup_reqs`); area names stay.
 - notify-group: `{event:"walk", walk_id}` → viewers, claim `notified` (caller's, live, < 5 min), title 1 of 6 ("🏠 {namn} går hem – följ med på kartan"), url `/?walk=<id>`,
   tag `olnu-walk-<id>`, TTL 30 min. `{event:"walk_home", walk_id}` → same viewers, claim `home_notified` (ended home < 10 min), "✅ {namn} ä hemma! 🏠", same tag, TTL 1 h.
   Reasons `no_walk`, `no_viewers`.

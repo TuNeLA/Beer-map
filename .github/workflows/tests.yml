@@ -114,6 +114,11 @@ jobs:
         run: |
           psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0568_walk_home_cleanup.sql -f supabase/tests/walkhome-0568.test.sql | tee /tmp/w0568.txt
           if grep -q '|f|' /tmp/w0568.txt || ! grep -q '^walkhome-0568 done|t|' /tmp/w0568.txt; then echo "0568 test failed"; exit 1; fi
+      - name: 0569 Rides - exact places go after 30 days (lane storefinalrev)
+        env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+        run: |
+          psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0569_ride_retention.sql -f supabase/tests/ride-retention-0569.test.sql | tee /tmp/r0569.txt
+          if grep -q '|f|' /tmp/r0569.txt || ! grep -q '^ride-retention-0569 done|t|' /tmp/r0569.txt; then echo "0569 test failed"; exit 1; fi
       - name: 0564 Flocken matching + Bluffen with the Wave B hook file 0566 (lane bflock, I-164)
         env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
         run: |
