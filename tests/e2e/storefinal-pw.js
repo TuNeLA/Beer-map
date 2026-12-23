@@ -57,6 +57,8 @@ async function open(browser, o) {
   await boot(page);
   return { ctx, page, errs };
 }
+const REV = () => ({ rule: (window.OLNU_PEN.packs().find((p) => p.id === "skal") || {}).rule || "", het: window.MEDALS.storeHidden("het"), med: window.MEDALS.storeHidden("medevac"),
+  pin: [...document.querySelectorAll("[aria-label]")].map((e) => e.getAttribute("aria-label")).find((x) => /^Plats för /.test(x)) || "" });
 const closeSheet = async (page) => { await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); }); await wait(page, 900); };
 const body = (page) => page.evaluate(() => document.getElementById("sheet-body").innerText);
 
@@ -80,6 +82,9 @@ async function annat(page) {   // log a glass of wine the way a person does; wha
     ok("web: '3 av 4 dricker nu', the Skåltimmen texts, the medal lock 'Tian' and the medal texts are unchanged", /dricker nu/.test(wt.g) && /dricka/.test(wt.sk) && /Tian/.test(wt.lock) && /^Drick en öl/.test(wt.how), wt);
     await page.evaluate(() => window.PRIVACY.showPrivacy()); await wait(page, 1200);
     ok("web: the privacy sheet is unchanged (no extra link)", !/pintsnow\.com\/regler/.test(await body(page)));
+    ok("web: the privacy sheet still names the speed data that the web app may keep", /Snabbhetsdata: telefonmodell/.test(await body(page)) && /GitHub Pages/.test(await body(page)));
+    const wr = await page.evaluate(REV);
+    ok("web (review): penalty pack, medals and pin label as before", /ta en skvätt/.test(wr.rule) && !wr.het && !wr.med && /nästa öl/.test(wr.pin || "nästa öl"), wr);
     await ctx.close();
 
     ({ ctx, page, errs } = await open(browser, { store: true }));
@@ -95,6 +100,10 @@ async function annat(page) {   // log a glass of wine the way a person does; wha
     ok("store: 'ute nu', never 'dricker nu'", /ute nu/.test(st.g) && /ute nu/.test(st.f) && !/dricker/.test(st.g + st.f), st);
     ok("store: Skåltimmen asks where you are, never for a drink or a glass; no other app's name", !/drick|glas|skumm|bereal/i.test(st.sk), st.sk.slice(0, 300));
     ok("store: no medal text tells you to drink", st.how.length === 0, st.how);
+    const sr = await page.evaluate(REV);
+    ok("store (review): the toast penalty asks for no sip, 'het' and 'medevac' (5 and 10 drinks in a night) are hidden, the pin label names no next beer", /Ingen behöver dricka/.test(sr.rule) && !/skvätt|klunk/.test(sr.rule) && sr.het && sr.med && !/öl/.test(sr.pin || ""), sr);
+    const tk = await page.evaluate(() => window.NEWS._storeTx ? ["📺 Du har vin. Ölguden har startat en nedräkning till din nästa öl.", "🚨 Du har infiltrerat Pitchers. Smält in. Beställ en öl.", "🎖️ Status: törstig men stark.", "📺 Kvällen är lång. Drick vatten."].map((x) => window.NEWS._storeTx(x)) : null);
+    ok("store (review): the ticker drops lines that ask for a drink, and keeps the care line", tk && tk.join() === "true,true,true,false", tk);
     ok("store: the 6 items behind a beer-count medal name a rank, open at it, and an old medal still opens them (A33)", st.locks.every((x) => /^Låses upp vid \S/.test(x) && !/Tian|Femtiolappen|Hundringen|eller\s*$/.test(x)) && st.open.every(Boolean) && !st.shut.some(Boolean) && st.old, st);
     await page.evaluate(() => window.AFTER.openWrapped ? window.AFTER.openWrapped("month", 1) : null);
     await page.evaluate(() => window.PN.showSettings("p")); await wait(page, 2000);
@@ -120,6 +129,12 @@ async function annat(page) {   // log a glass of wine the way a person does; wha
     await page.evaluate(() => window.PN.showSettings("s")); await wait(page, 1200);
     const hub = await body(page);
     ok("shell: settings say nothing about push or the home screen", /Ljud och vibration/.test(hub) && !/Push|Hemskärm/.test(hub), hub);
+    await closeSheet(page); await page.evaluate(() => window.PRIVACY.showPrivacy()); await wait(page, 1200);
+    const pv = await body(page);
+    ok("shell (review): the privacy sheet says what the native app does: error reports; no speed data, phone model, notice address or GitHub", /Felrapporter: felmeddelande/.test(pv) && /Reservkartan/.test(pv) && !/Snabbhetsdata|Telefonmodell och|notis-adress|GitHub|Google Fonts|Push-tjänst/.test(pv), (pv.match(/.{0,40}(Snabbhetsdata|Telefonmodell och|notis-adress|GitHub|Google Fonts|Push-tjänst).{0,60}/g) || []).concat(/Felrapporter: felmeddelande/.test(pv), /Reservkartan/.test(pv)));
+    await closeSheet(page); await page.evaluate(() => window.JOIN.openApp()); await wait(page, 1200);
+    const iv = await body(page);
+    ok("shell (review): the invite sheet does not speak of the home screen", /Kompisen öppnar länken → går med/.test(iv) && !/hemskärm/i.test(iv), iv.slice(0, 400)); await closeSheet(page);
     await page.evaluate(() => window.PN.showSettings("s", "om")); await wait(page, 1500);
     const om = await body(page);
     ok("shell: Om appen has no 'Uppdatera nu', no Betaversion and no install guide", !/Uppdatera nu|Betaversion|hemskärm/i.test(om) && /Version/.test(om), om.slice(0, 400));

@@ -134,16 +134,29 @@
   }
 
   /* ---------- 🔒 Integritet ---------- */
+  // The native app (OLNU_SHELL): no speed data, no phone model, no push, code and fonts are in the package. This list must say the same as
+  // Data safety + App Privacy (ops repo, storefinal-out/store) and the store copy of integritet.html. The web keeps its own true list.
+  function privList(k) {
+    var a = t(k); if (!window.OLNU_SHELL) return a;
+    var L = window.I18N.L;
+    return a.map(function (x) {
+      if (/^Snabbhetsdata:/.test(x)) return L("Felrapporter: felmeddelande, var i koden och appversion. För att hitta buggar.", "Error reports: message, place in the code and app version. To find bugs.");
+      if (/^Telefonmodell/.test(x)) return L("Felrapporter tas bort efter 30 dagar.", "Error reports are removed after 30 days.");
+      if (/^Push-tjänsterna/.test(x)) return L("Reservkartan (Esri/Carto) ser din IP-adress.", "The backup map (Esri/Carto) sees your IP address.");
+      if (/^(Notiser:|GitHub Pages)/.test(x)) return "";
+      return x.replace(/^Snabbhetsdata(?=, )/, L("Felrapporter", "Error reports")).replace(/^(E-post), notiser(?=, )/, "$1");
+    }).filter(Boolean);
+  }
   function fillPrivacy(body, back) {
     var el = A.el;
     var ul = function (items) { return el("ul", { class: "priv-list" }, (items || []).map(function (x) { return el("li", { text: x }); })); };
     if (back) body.appendChild(el("div", { class: "row", style: "margin-bottom:6px" }, [A.btn(t("back"), "btn-small", back)]));
     body.appendChild(el("p", { text: t("privIntro") }));
-    body.appendChild(el("h3", { text: t("privWhatH") })); body.appendChild(ul(t("privWhat")));
+    body.appendChild(el("h3", { text: t("privWhatH") })); body.appendChild(ul(privList("privWhat")));
     body.appendChild(el("h3", { text: t("privSeeH") })); body.appendChild(ul(t("privSee")));
-    body.appendChild(el("h3", { text: t("privWhyH") })); body.appendChild(ul(t("privWhy")));
-    body.appendChild(el("h3", { text: t("privLongH") })); body.appendChild(ul(t("privLong")));
-    body.appendChild(el("h3", { text: t("privWhoH") })); body.appendChild(ul(t("privWho")));
+    body.appendChild(el("h3", { text: t("privWhyH") })); body.appendChild(ul(privList("privWhy")));
+    body.appendChild(el("h3", { text: t("privLongH") })); body.appendChild(ul(privList("privLong")));
+    body.appendChild(el("h3", { text: t("privWhoH") })); body.appendChild(ul(privList("privWho")));
     body.appendChild(el("h3", { text: t("privNoH") })); body.appendChild(ul(t("privNo")));
     body.appendChild(el("h3", { text: t("privDelH") })); body.appendChild(el("p", { text: t("privDel") }));
     body.appendChild(el("p", { text: t("privAge") }));

@@ -306,7 +306,7 @@
   function precToggle() {
     var seg = document.getElementById("prec-seg"); if (!seg || seg.__pn) return;
     seg.__pn = true;
-    seg.setAttribute("aria-label", I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)"));
+    seg.setAttribute("aria-label", window.OLNU_STORE ? I18N.L("Plats för din pin (tryck för att byta)", "Place for your pin (tap to change)") : I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)"));
     seg.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-prec]"); if (!b || b.getAttribute("aria-checked") !== "true" || seg.__pnBusy) return;
       var other = seg.querySelector('button[data-prec]:not([data-prec="' + b.getAttribute("data-prec") + '"])');

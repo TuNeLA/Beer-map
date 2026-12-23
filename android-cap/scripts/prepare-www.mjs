@@ -91,6 +91,7 @@ export function storePrivacy(html) {
   s = cut(s, /<tr><td>Snabbhetsdata:[\s\S]*?<\/tr>/, "<tr><td>Felrapporter: felmeddelande, var i koden, appversion</td><td>Hitta buggar (6.1 f)</td><td>30 dagar</td></tr>", "row Snabbhetsdata");
   s = cut(s, /<tr><td>Användning:[\s\S]*?<\/tr>\n?/, "", "row Användning");
   s = cut(s, /<tr><td>Positionslogg[\s\S]*?<\/tr>\n?/, "", "row Positionslogg");
+  s = cut(s, /(<li><b>GitHub Pages<\/b> – visar) själva appen/, "$1 webbplatsen pintsnow.com", "GitHub Pages");   // the app's files are in the app
   s = cut(s, /<li><b>jsDelivr<\/b>[\s\S]*?<\/li>\n?/, "", "jsDelivr");
   s = cut(s, / och Google Fonts ser din IP-adress när de skickar kartbilder och typsnitt\./, " ser din IP-adress när de skickar kartbilder.", "Google Fonts");
   s = cut(s, / speed data \(device model, browser, load time, errors\),/, " error reports (message, code location, app version),", "speed data (en)");

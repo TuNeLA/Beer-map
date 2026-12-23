@@ -94,7 +94,8 @@ jobs:
           grep -q "targetSdkVersion:'36'" badging.txt
           test "$("$AAPT2" dump permissions "$APK" | grep -c "BACKGROUND_LOCATION\|AD_ID")" = 0
           unzip -p "$APK" assets/public/config.js | grep -q "store build (F1)"
-          unzip -l "$APK" > files.txt; grep -q "assets/public/js/pn-native.js" files.txt; ! grep -i "dating" files.txt
+          unzip -l "$APK" > files.txt; grep -q "assets/public/js/pn-native.js" files.txt
+          if grep -iE "assets/public/(js/)?dating" files.txt; then echo "::error::dating code is in the package"; exit 1; fi
           mkdir -p out && cp "$APK" out/pintsnow-debug.apk
 
       - uses: actions/upload-artifact@v4

@@ -116,7 +116,7 @@ test("iOS: privacy manifest is complete and names no tracking", () => {
   const x = rd(IOS + "PrivacyInfo.xcprivacy");
   assert.match(x, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
   const types = [...x.matchAll(/<string>NSPrivacyCollectedDataType([A-Z]\w+)<\/string>/g)].map((m) => m[1]).filter((t) => !/^Purpose/.test(t));
-  for (const t of ["PreciseLocation", "CoarseLocation", "UserID", "EmailAddress", "Name", "PhoneNumber", "PhotosorVideos", "AudioData", "EmailsOrTextMessages", "OtherUserContent", "OtherFinancialInfo", "CrashData"]) assert.ok(types.includes(t), t);
+  for (const t of ["PreciseLocation", "CoarseLocation", "UserID", "EmailAddress", "Name", "PhoneNumber", "PhotosorVideos", "AudioData", "EmailsOrTextMessages", "OtherUserContent", "OtherFinancialInfo", "Contacts", "CrashData"]) assert.ok(types.includes(t), t);   // Contacts: Apple counts the social graph (friends, groups)
   assert.match(x, /NSPrivacyAccessedAPICategoryUserDefaults[\s\S]*CA92\.1/); assert.match(x, /NSPrivacyAccessedAPICategoryFileTimestamp[\s\S]*C617\.1/);
 });
 

@@ -253,12 +253,12 @@
     A.openSheet(t("nightTitle"), function (body) {
       var el = A.el;
       if (!s.beers && !s.others) { body.appendChild(el("p", { class: "muted", text: t("nightNone") })); return; }
-      var cv = el("canvas", { class: "night-card", width: "1080", height: "1350", role: "img", "aria-label": t("nightText", s) });
+      var text = ST ? I18N.L("Min kväll på PintsNow: ", "My night on PintsNow: ") + s.bars + I18N.L(" barer, ", " bars, ") + s.skal + I18N.L(" skål.", " cheers.") : t("nightText", s);
+      var cv = el("canvas", { class: "night-card", width: "1080", height: "1350", role: "img", "aria-label": text });
       body.appendChild(cv);
       try { if (window.BOLD_KROG) window.BOLD_KROG.nightLine(body); } catch (e) {}   // bold: Kvällens krog
       var row = el("div", { class: "row", style: "margin-top:10px" });
       body.appendChild(row);
-      var text = ST ? I18N.L("Min kväll på PintsNow: ", "My night on PintsNow: ") + s.bars + I18N.L(" barer, ", " bars, ") + s.skal + I18N.L(" skål.", " cheers.") : t("nightText", s);
       fontsReady().then(function () {
         try { drawCard(cv, s); } catch (e) {}
         var blobP = new Promise(function (res) { try { cv.toBlob(function (b) { res(b); }, "image/png"); } catch (e) { res(null); } });

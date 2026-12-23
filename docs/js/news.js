@@ -110,6 +110,7 @@
     ["bar", "bar1", "bar2", "bar3", "name", "group", "stad", "town", "here", "rival", "who", "where"].forEach(function (f) {
       var v = d && d[f]; if (v && typeof v === "string" && v.length > 1) t = t.split(v).join(" ");
     });
+    if (window.OLNU_STORE && STORE_TX.test(t)) return false;
     if (!countOk(k, t, d)) return false;   // sweepB O-6: no drink count in a headline
     if (!areaOk(t, d) || !timeOk(t)) return false;   // fixM T-14 (town jokes too: "Stureplan" on Söder, "ikväll" at 06:25)
     if (/^townJoke_/.test(k)) return true;   // keyed by town already
@@ -124,6 +125,8 @@
     barRate: 1, barRateHigh: 1 };   // O-6 (13 Dec) + sweepI note 15 Dec: beers per hour at a bar is a drink count in a ticker headline; skipped in every build
   // Store builds also skip: a friend at five drinks (a joke, not care; friendLv10 asks the group to look after the person), shots, and a group's beer total.
   var STORE_SKIP = { friendLv5: 1, sidetrack_shot: 1, groupTotal: 1 };
+  // … and any single line that asks for a drink or praises thirst ("Beställ en öl", "nedräkning till din nästa öl", "törstig men stark").
+  var STORE_TX = /nästa öl|beställ en öl|öl i handen|första rundan|törst|klunk|tar en till|en öl till|next beer|order a beer|beer in hand|first round|thirst|\bsips?\b|one more beer/i;
   function storeSkip(k) { return !!(RACE_SKIP[k] || window.OLNU_STORE && STORE_SKIP[k]); }
   function partsNow(now) {   // evening weekday (1 = Monday) and month: the night belongs to the evening before 05:00
     try {
@@ -799,6 +802,7 @@
     // last build input (debug / tests): NEWS.build(NEWS.last().beers, NEWS.last().ctx)
     last: function () { return { beers: lastBeers, ctx: lastCtx }; } };
   window.NEWS._countOk = countOk;   // sweepB O-6 (tests)
+  window.NEWS._storeTx = function (t) { return STORE_TX.test(t); };   // storefinal review (tests)
   /* dialect2 (owner 11 Nov): the ticker speaks the dialect of the map area it shows (DIALEKT.tickerArea: the map view, else
      the ticker centre). Only the build runs in that scope; toasts, games and reports keep the phone's region. */
   (function () {

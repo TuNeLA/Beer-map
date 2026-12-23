@@ -109,7 +109,7 @@
      reward: not in the uniform, the ribbon rows, a member card, a toast or MEDALS.mine(). Play: no "binge or competition
      drinking"; Apple 1.4.3: no encouraging excessive alcohol. The web app keeps them. The server still awards them (one
      account on web + store); the store build only hides them. ONE list here; avatar.js asks MEDALS.storeHidden(id). */
-  var BEER_COUNT = { m10: 1, m50: 1, m100: 1, m250: 1, m500: 1, m1000: 1 };
+  var BEER_COUNT = { het: 1, medevac: 1, m10: 1, m50: 1, m100: 1, m250: 1, m500: 1, m1000: 1 };
   function storeHidden(id) { return !!(BEER_COUNT[id] && window.OLNU_STORE); }
   function keep(m) {
     if (!m || !window.OLNU_STORE) return m;

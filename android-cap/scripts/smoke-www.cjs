@@ -15,7 +15,7 @@ const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
 const UA = { android: "Mozilla/5.0 (Linux; Android 16; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0 Mobile Safari/537.36",
   ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" };
 // words that must not be on a screen of a store build: dating, beta, donations, web install, drink praise / races / penalties
-const BAD = /Öppen ikväll|dejt|Betaversion|Ko-?fi|donera|hemskärm|Uppdatera nu|dricker nu|HOT STREAK|MEDEVAC|bakisrapport|törstigaste|\bklunk|nästa öl|flest öl|visa din dricka|Hundringen|Tusenåringen|BeReal|Wrapped|om du säger ja|en webbapp/i;
+const BAD = /Öppen ikväll|dejt|Betaversion|Ko-?fi|donera|hemskärm|Uppdatera nu|dricker nu|HOT STREAK|MEDEVAC|bakisrapport|törstigaste|\bklunk|nästa öl|flest öl|visa din dricka|Hundringen|Tusenåringen|BeReal|Wrapped|om du säger ja|en webbapp|webbläsar|skvätt|nästa öl|Snabbhetsdata:|telefonmodell|visar själva appen/i;
 
 function shell(os) {
   const no = () => Promise.resolve({}), pos = { timestamp: 1, coords: { latitude: 60.1511, longitude: 15.1876, accuracy: 12 } };
@@ -63,6 +63,9 @@ async function run(browser, os) {
   ok(os + ": the account can be deleted in the app", /Radera mitt konto/.test(all["09-konto"])); await close();
   await page.evaluate(() => window.MEDALS.showMine()); await wait(page, 2000); await see("10-uniform"); await close();
   await page.evaluate(() => window.PRIVACY.showPrivacy()); await wait(page, 1200); await see("11-integritet"); await close();
+  await page.evaluate(() => window.JOIN.openApp()); await wait(page, 1500); await see("14-bjud-in"); await close();
+  await page.evaluate(() => window.FORFEST.open({ id: "11111111-2222-3333-4444-555555555555", name: "Ludvika Lager" })); await wait(page, 2500); await see("15-forfest"); await page.evaluate(() => history.back()); await wait(page, 900); await close();
+  all["16-labels"] = await page.evaluate(() => [...document.querySelectorAll("[aria-label]")].filter((e) => e.getClientRects().length).map((e) => e.getAttribute("aria-label")).join("\n"));   // what a screen reader says on the map
   for (const p of ["regler", "integritet", "radera"]) { await page.evaluate((x) => window.PN_NATIVE.openPage(x), p); await wait(page, 1200); all["12-" + p] = await page.evaluate(() => document.querySelector(".pn-doc iframe").contentDocument.body.innerText); ok(os + ": page " + p, all["12-" + p].length > 400); await page.evaluate(() => window.PN_NATIVE.closePage(false)); await wait(page, 700); }
   await page.evaluate(() => window.SPEL.open({ id: "11111111-2222-3333-4444-555555555555", name: "Ludvika Lager" })); await wait(page, 2500); await see("13-spel");
   ok(os + ": the game hub lists the games", ["Skämskort", "Gissa gänget", "Gängkollen", "Imposter", "Bluffen", "Flocken", "Förfest", "Radarn"].every((g) => all["13-spel"].includes(g)), all["13-spel"]);

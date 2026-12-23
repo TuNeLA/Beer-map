@@ -537,7 +537,7 @@
   /* ---------- 4. Öl Wrapped ---------- */
   var WRAP_KEY = "olnu.afWrapped";
   function wrapLine(keys, v) {
-    var all = C().wrapped || [], ok = all.filter(function (s) {
+    var all = (C().wrapped || []).filter(function (s) { return !ST || !/wrapped|törst|ammunition/i.test(s); }), ok = all.filter(function (s) {
       var ph = String(s).match(/\{\w+\}/g) || [];
       if (!ph.length) return false;
       for (var i = 0; i < ph.length; i++) if (keys.indexOf(ph[i].slice(1, -1)) < 0) return false;

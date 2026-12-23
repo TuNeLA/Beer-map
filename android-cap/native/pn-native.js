@@ -230,8 +230,8 @@
     if (!W.I18N || !W.I18N.add) return;
     var svLoc = ios ? "Öppna iPhonens Inställningar → Appar → PintsNow → Plats → Vid användning av appen." : "Öppna telefonens Inställningar → Appar → PintsNow → Behörigheter → Plats → Tillåt.";
     var enLoc = ios ? "Open iPhone Settings → Apps → PintsNow → Location → While Using the App." : "Open the phone's Settings → Apps → PintsNow → Permissions → Location → Allow.";
-    var o = { sv: { notifUnsupported: "Appen kan inte visa notiser än.", inviteText: "Skicka länken eller låt kompisen skanna QR-koden.", inviteShare: "Häng med på PintsNow. Se vem som är ute ikväll.", shareText: function (g) { return "Gå med i " + g + " på PintsNow"; } },
-      en: { notifUnsupported: "The app cannot show notifications yet.", inviteText: "Send the link or let your friend scan the QR code.", inviteShare: "Join me on PintsNow. See who is out tonight.", shareText: function (g) { return "Join " + g + " on PintsNow"; } } };
+    var o = { sv: { flyttWarn: "Koden flyttar ditt konto. Den här telefonen loggas ut.", flyttAskText: "Har du använt PintsNow i webbläsaren eller på en annan telefon? Klistra in flyttkoden, så följer ditt namn och dina grupper med.", notifUnsupported: "Appen kan inte visa notiser än.", inviteText: "Skicka länken eller låt kompisen skanna QR-koden.", inviteShare: "Häng med på PintsNow. Se vem som är ute ikväll.", shareText: function (g) { return "Gå med i " + g + " på PintsNow"; } },
+      en: { flyttWarn: "The code moves your account. This phone is logged out.", flyttAskText: "Have you used PintsNow in the browser or on another phone? Paste the transfer code and your name and groups come with you.", notifUnsupported: "The app cannot show notifications yet.", inviteText: "Send the link or let your friend scan the QR code.", inviteShare: "Join me on PintsNow. See who is out tonight.", shareText: function (g) { return "Join " + g + " on PintsNow"; } } };
     ["locHelpIOS", "locHelpChrome", "locHelpSafari", "locHelpFirefox"].forEach(function (k) { o.sv[k] = svLoc; o.en[k] = enLoc; });
     W.I18N.add(o);
   });
