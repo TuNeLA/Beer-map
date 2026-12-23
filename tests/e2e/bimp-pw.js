@@ -51,12 +51,15 @@ const tap = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...documen
 // the card: hold (mouse down) and read; let go. gs-thump / pn-press = short tap animations (WebKit timing): not part of the look
 async function card(page) {
   return page.evaluate(() => { const c = document.querySelector("#pt .pt-secret"); if (!c) return null; const cs = getComputedStyle(c);
-    return { cls: c.className.split(/\s+/).filter((x) => !/^(gs-thump|pn-press)$/.test(x)).sort().join(" "), text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height) }; });
+    return { cls: c.className.split(/\s+/).filter((x) => !/^(gs-thump|pn-press)$/.test(x)).sort().join(" "), text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height), oh: c.offsetHeight }; });
 }
 async function blk(name, fn) { try { await fn(); } catch (e) { ok(name + ": exception " + e.message.split("\n")[0], false); } }
 async function hold(page) {
   const b = await page.locator("#pt .pt-secret").first().boundingBox({ timeout: 5000 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await wait(page, 250);
+  // storefinalrev 23 Dec: measure the card at REST. Each tap runs the same thump (scale 1.03, then the 0.96 press). On a busy WebKit
+  // runner it still ran after 250 ms, so one card was measured at 227 px and the other at 211 px (layout height 220 for both).
+  await until(page, () => { const c = document.querySelector("#pt .pt-secret"); return !!c && !c.getAnimations().length; }, null, 3000);
 }
 
 (async () => {
@@ -91,7 +94,22 @@ async function hold(page) {
       await ctx.close();
     });
     ok("T06-01 crew and imposter cards look the same (class, background, border, height)", !!seen.crew && !!seen.imp && seen.crew.cls === seen.imp.cls && seen.crew.bg === seen.imp.bg
-      && seen.crew.border === seen.imp.border && Math.abs(seen.crew.h - seen.imp.h) <= 4, seen);
+      && seen.crew.border === seen.imp.border && Math.abs(seen.crew.h - seen.imp.h) <= 4 && seen.crew.oh === seen.imp.oh, seen);
+    // storefinalrev 23 Dec: a long word goes on 2 lines. With hints on, the crew card was then 24 px taller than the imposter card.
+    for (const ph of ["roles", "clue"]) for (const hint of [false, true]) await blk("long word " + ph, async () => {
+      const got = {};
+      for (const role of ["crew", "imp"]) {
+        const S = { view: pv({ phase: ph, pub: { rk: "ready", hint, turn_k: "o", turn_name: "Oskar", clue_round: 1 }, priv: role === "imp" ? { imp: true, imp_n: 1, hint: hint ? "sjuk" : null } : { imp: false, word: "Tandläkarmottagning" },
+          players: ORDER.map((p) => PP(p.k, p.name, { is_host: p.k === "a", need: true })) }) };
+        const { ctx, page } = await open(browser, S);
+        await until(page, () => !!document.querySelector("#pt .pt-secret"));
+        const shut = await card(page); await hold(page);
+        got[role] = Object.assign(await card(page), { shut: shut && shut.oh });
+        await page.mouse.up(); await ctx.close();
+      }
+      ok("T06-01 a long word (" + ph + ", hints " + (hint ? "on" : "off") + "): both cards have one height, open and closed", /Tandläkar/.test(got.crew.text) && /\?{5}/.test(got.imp.text) && got.crew.cls === got.imp.cls
+        && got.crew.oh === got.imp.oh && got.crew.shut === got.crew.oh && got.imp.shut === got.imp.oh, got);
+    });
 
     /* 2. T06-03 / T06-07: lobby: hints off by default, words from the new clean list; Krogspionen mode */
     await blk("block 97", async () => {

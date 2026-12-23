@@ -138,15 +138,19 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-nb.on{background:rgba(61,220,132,.24);border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
 .pt-write{display:flex;flex-direction:column;gap:10px}
 .pt-write .pt-go{min-height:60px;font-size:var(--fs-18)}
-.pt-secret{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:220px;border-radius:var(--r-xl);border:2px solid rgba(255,255,255,.2);
+/* storefinalrev 23 Dec: one height for every face of the secret card. It fits a word on 2 lines (+ the hint line, .has-h: the same
+   for all players), so a long word does not make the crew card taller than the imposter card (that gave the imposter away).
+   --iw = the word size, --ih = the hint line. */
+.pt-secret{--iw:clamp(34px,11vw,58px);--ih:0px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:max(220px,calc(121px + var(--ih) + 2.1*var(--iw)));border-radius:var(--r-xl);border:2px solid rgba(255,255,255,.2);
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 12px,rgba(255,255,255,.02) 12px 24px),#161a2e;color:#fff;padding:16px;text-align:center}
-.pt-secret.compact{min-height:120px}
+.pt-secret.compact{--iw:clamp(26px,8vw,40px);min-height:calc(121px + var(--ih) + 2.1*var(--iw))}
+.pt-secret.has-h{--ih:30px}
 .pt-secret.open{background:linear-gradient(180deg,#1f3b2a,#12241a);border-color:rgba(61,220,132,.7)}
 .pt-secret.open.imp{background:linear-gradient(180deg,#4a1218,#240a0d);border-color:rgba(255,80,80,.8)}
 .pt-sk{font-size:var(--fs-16);font-weight:700;letter-spacing:.06em;color:rgba(255,255,255,.75)}
 .pt-sw2{font-size:var(--fs-18);font-weight:700}
 .pt-sw2.big{font-family:var(--display);font-weight:400;font-size:clamp(34px,11vw,58px);line-height:1.05;word-break:break-word}
-.pt-secret.compact .pt-sw2.big{font-size:clamp(26px,8vw,40px)}
+.pt-secret .pt-sw2.big{font-size:var(--iw)}
 .pt-sc{font-size:var(--fs-14);color:rgba(255,255,255,.7)}
 .pt-hint{font-size:var(--fs-16);font-weight:700;color:var(--gold)}
 .pt-sm{font-size:var(--fs-14);color:rgba(255,255,255,.6)}
