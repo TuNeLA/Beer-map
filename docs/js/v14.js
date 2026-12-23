@@ -60,7 +60,7 @@
       privSeeH: "Vem ser vad?",
       privSee: ["Dina grupper: ditt namn, din avatar, din exakta pin, hur många du loggat ikväll, din incheckning och chatten.",
         "Alla andra: bara krogen eller ett område på ~500 m. Inget namn och inget antal. Tiden avrundas till 15 min och pinnen byter id var 10:e minut, så ingen kan följa dig.",
-        "👻 Spökläge: ingen ser din pin. 🏠 Hemzon: nära hemmet visas bara ett område (hemzonen sparas bara på telefonen).",
+        "👻 Spökläge: ingen ser din pin. 🏠 Hemzon: nära hemmet visas bara ett område. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m, till dem du väljer), skjuts hem (exakt, bara den som kör dig ser den), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
         "🚫 Blockerar du nån ser ni int' varandras chatt, bilder, röstklipp eller pin."],
       privWhyH: "Varför får vi spara det?",
       privWhy: ["Kartan, grupperna och chatten: för att ge dig tjänsten du bett om (avtal, GDPR art. 6.1 b).",
@@ -69,6 +69,7 @@
       privLongH: "Hur länge?",
       privLong: ["Pins, chatt, bilder, röstklipp och incheckningar försvinner ur appen kl 05:00 (en grupp kan välja att spara sin chatt).",
         "Exakta platser tas bort ur databasen efter 30 dagar. Kvar blir bara ett grovt område (~5 km) för statistik och medaljer. Varför 30 dagar: \"Mina kvällar\" visar 30 dagar bakåt, och vi behöver tid att hantera anmälningar.",
+        "Följ mig hem: vännerna ser dig tills delningen slutar (max 2 timmar). Hemmets avrundade plats tas bort senast efter 30 dagar. Med larm på sparas också din senaste plats, så att vännerna kan hitta dig om du inte svarar.",
         "Telefonmodell och webbläsare tas bort efter 30 dagar.",
         "Medaljer, meriter och kvällsstatistik finns kvar så länge kontot finns.",
         "Raderar du kontot försvinner allt om dig direkt (se nedan)."],
@@ -94,7 +95,7 @@
       delMissing: "Servern kan int' radera än. Mejla " + SUPPORT + " så raderar vi åt dig.", delFail: "Det gick int' att radera. Försök igen, eller mejla " + SUPPORT + ".",
       // Home zone
       homeH: "🏠 Min hemzon",
-      homeInfo: "Öl inom 300 m från hemmet visas alltid som ungefärlig plats (om du int' väljer en krog). Sparas bara på din telefon.",
+      homeInfo: "Öl inom 300 m från hemmet visas alltid som ungefärlig plats (om du int' väljer en krog). Sparas på din telefon.",
       homeSet: "📍 Sätt hemzon här", homeClear: "Ta bort hemzonen", homeSaved: "🏠 Hemzonen ä sparad.",
       homeCleared: "Hemzonen ä borttagen.", homeIsOn: "🏠 Hemzon på (300 m)", homeIsOff: "Ingen hemzon satt."
     }

@@ -7117,7 +7117,7 @@
   "rundan.waitConf": "⏳ Väntar på att {0} bekräftar.",
   "rundan.allPaid": "✅ Alla har betalat. Snyggt jobbat, soldater!",
   "rundan.slow_down": "Lugna ner dig, korpral! Vänta en liten stund.",
-  "rundan.taxiSaveInfo": "Sparas bara på din telefon. Samma som 🏠 Hemzon i ⚙️.",
+  "rundan.taxiSaveInfo": "Sparas på din telefon. Samma som 🏠 Hemzon i ⚙️.",
   "rundan.SPIN_LINES": [
   "{n} bjuder på nästa runda! Ödet har talat, soldat.",
   "Tärningen är kastad: {n} langar fram plånboken!",

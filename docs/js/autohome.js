@@ -1,7 +1,7 @@
 /* PintsNow — 🏠 AUTO HEMMA (ds38, owner 2026-11-08). When you come home after a night out, the app says so for you:
    checks you out of the bar, sets Ikväll to "Hemma", and ends Följ mig hem with the normal "Hemma ✓" to the watchers.
-   Home = the existing home zone (homezone.js, localStorage "olnu.home" {lat, lng, r}): ON THIS PHONE ONLY. The exact home is
-   never sent anywhere; the server only gets what it gets today (check_out, ikvall_set "hemma", walk_end "home").
+   Home = the existing home zone (homezone.js, localStorage "olnu.home" {lat, lng, r}): ON THIS PHONE. This module
+   never sends the home; the server only gets what it gets today (check_out, ikvall_set "hemma", walk_end "home").
    Gate: a home is set + the setting is on (default on once a home is set) + not spökläge + the night had activity (a
    check-in or a drink tonight) + not done tonight. Then each GPS reading from AUTOCI.listen("fix") goes through homeStep():
    THE RULE (I-127, owner 16 Nov 2026: "in Stockholm you can live 100 m from the bar ... more accuracy"). "Home" needs ALL of:
@@ -136,7 +136,7 @@
       s.innerHTML = ic("home") + '<span class="pn-sw-l">Ställ in hem</span>';
       s.addEventListener("click", function () { try { window.HOMEZONE.open({ then: function () { try { A.toast("Hemmet är sparat. Auto hemma är på.", { id: "ah-set", ms: 3500 }); } catch (e) {} } }); } catch (e) {} });
       body.appendChild(el("div", { class: "row ah-row" }, [s]));
-      body.appendChild(el("p", { class: "muted ah-hint", text: "Tryck på kartan där du bor, eller ”Använd nuvarande plats”. Sparas bara på telefonen." }));
+      body.appendChild(el("p", { class: "muted ah-hint", text: "Tryck på kartan där du bor, eller ”Använd nuvarande plats”. Adressen sparas på telefonen." }));
       return;
     }
     var v = on(), b = el("button", { type: "button", class: "btn btn-block pn-swb ah-row", role: "switch", "aria-checked": String(v) });
@@ -147,7 +147,7 @@
       A.toast(nv ? "Auto hemma på. Bara när appen är öppen." : "Auto hemma av.", { id: "ah-set", ms: 3000 });
     });
     body.appendChild(el("div", { class: "row ah-set" }, [b]));
-    body.appendChild(el("p", { class: "muted ah-hint", text: "2 min hemma (inte på en krog) efter en kväll ute: utcheckad, Hemma, Följ mig hem klar. Hemmet stannar på telefonen." }));
+    body.appendChild(el("p", { class: "muted ah-hint", text: "2 min hemma (inte på en krog) efter en kväll ute: utcheckad, Hemma, Följ mig hem klar. Auto hemma skickar aldrig hemmets plats." }));
   }
 
   function hook() {
