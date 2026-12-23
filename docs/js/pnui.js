@@ -535,8 +535,8 @@
           if (n.length < 1 || n.length > 40) { toast("Skriv ett namn på gänget.", { err: true }); return; }
           go.disabled = true;
           A.withName(function () {
-            call("create_group", { p_name: n, p_display_name: myName() }).then(function (r) {
-              go.disabled = false;
+            Promise.resolve(W("SAFETY") && W("SAFETY").ensureTerms ? W("SAFETY").ensureTerms() : true).then(function (okT) { return okT ? call("create_group", { p_name: n, p_display_name: myName() }) : null; }).then(function (r) {   // storefinalrev: Regler first, once
+              go.disabled = false; if (!r) return;
               var g = data(r);
               if (r.error || !g) { toast(safe(function () { return A.errMsg(r.error); }, "Det gick int'. Försök igen."), { err: true }); return; }
               lsSet("olnu.pnAha", "1"); vib(15);

@@ -319,6 +319,28 @@ async function safetyMocks(page, st, calls) {
     ok("phone cleared after delete (session + name gone before the restart)", cleared, cleared);
     await ctx.close();
   }
+  // ---------- 7b. a group name is a text for others: Regler first, once (storefinalrev 23 Dec) ----------
+  {
+    const { ctx, page } = await ctxFor(browser, { width: 412, height: 915 }, {});
+    page.on("pageerror", (e) => errs.push("7b:" + e.message));
+    const calls = [], made = [];
+    await safetyMocks(page, { age_ok: true, terms_ver: null }, calls);
+    await page.route(/rest\/v1\/rpc\/create_group\b/, (r) => { made.push(JSON.parse(r.request().postData() || "{}")); return J(r, { id: GID, name: "Fredagsgänget", code: "ABC234" }); });
+    await boot(page); await wait(page, 1200);
+    await page.evaluate(() => { try { localStorage.removeItem("olnu.terms"); } catch (e) {} document.getElementById("sheet").hidden || document.getElementById("sheet-close").click(); });
+    const rules = () => page.evaluate(() => { const o = document.querySelector(".sf-ov"); return !!o && /Regler i PintsNow/.test(o.textContent); });
+    const press = async () => { await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button.btn-amber")].pop(); if (b) b.click(); }); await wait(page, 700); };
+    await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 1200);
+    await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].find((x) => /Skapa/.test(x.textContent)); if (b) b.click(); }); await wait(page, 900);
+    const field = await page.$("#gname-inp"); if (field) await field.fill("Fredagsgänget");
+    await press();
+    ok("first group name → Regler before create_group", !!field && await rules() && made.length === 0, { field: !!field, made });
+    await page.evaluate(() => { const a = document.querySelector(".sf-accept"), n = a && [...document.querySelectorAll(".sf-ov button")].find((b) => b !== a && /inte|nu/i.test(b.textContent)); if (n) n.click(); }); await wait(page, 500);
+    ok("no to Regler → no group is made, the name stays in the form", made.length === 0 && !(await rules()) && await page.evaluate(() => (document.getElementById("gname-inp") || {}).value === "Fredagsgänget"), made);
+    await press(); await page.evaluate(() => { const b = document.querySelector(".sf-accept"); if (b) b.click(); }); await wait(page, 900);
+    ok("yes → accept_terms, then create_group with the name", calls.some((c) => c[0] === "accept_terms") && made.length === 1 && made[0].p_name === "Fredagsgänget", made);
+    await ctx.close();
+  }
   // ---------- 8. privacy text in the app ----------
   {
     const { ctx, page } = await ctxFor(browser, { width: 412, height: 915 }, {});
