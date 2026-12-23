@@ -199,6 +199,8 @@ run gmparty    $B gmparty-pw.js    # gmparty (I-161/I-162): party rooms standard
 run gmparty-wk $B gmparty-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run bimp       $B bimp-pw.js       # bimp (I-164 Wave B): Imposter rework: neutral hold card, vote gate + clock + timeup, re-vote, typed clues, reveal on every phone, Krogspionen, end awards
 run bimp-wk    $B bimp-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
+run zzprobe $B zz-probe.js wk
+HINT=Mat run zzhint $B zz-probe.js wk
 run gmspel     $B gmspel-pw.js     # lane gmspel (I-161/I-162): Spel rooms standard flow: request/host pop-up/watcher, host-only steps, seat kept on back, early end, quiz first drink, PN.spel.openRoom
 run gmspel-wk  $B gmspel-pw.js webkit   # the same UI parts in WebKit (iPhone UA)
 run b0shell    $B b0shell-pw.js    # lane b0shell (games Wave B step 0): the shared game shell (top bar, rail, seats, timer, staged reveal, results, sound) + one file per game + the hub line-up
