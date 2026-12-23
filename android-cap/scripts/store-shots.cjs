@@ -36,7 +36,7 @@ const SHOTS = [   // name, needs the map, how to open, sv caption, en caption
   ["07-synlighet", false, () => window.PNVIS.open(), "Du bestämmer vem som ser dig", "You decide who sees you"]
 ];
 const SIZES = { "ios-6.9": [1320, 2868], "ios-6.3": [1206, 2622], play: [1080, 1920] };
-const BAD = /[1-9]\d*\s*🍺|HOT|streak|rekord|MEDEVAC|\böl nr|Oskar|Anton|Lisa|Nisse|ABB|[1-9]\d*\s+drycker|webbapp/i;   // SCREENSHOTS.md: no counts, no other test names
+const BAD = /än så länge|[1-9]\d*\s*🍺|HOT|streak|rekord|MEDEVAC|\böl nr|Oskar|Anton|Lisa|Nisse|ABB|[1-9]\d*\s+drycker|webbapp/i;   // SCREENSHOTS.md: no counts, no other test names
 
 const UA = { ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
   android: "Mozilla/5.0 (Linux; Android 16; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0 Mobile Safari/537.36" };   // some texts differ per phone
