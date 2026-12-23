@@ -2255,6 +2255,8 @@ No new map buttons. A missing RPC (old server) = that part hides.
 | `walk_end` | `p_id, p_reason home\|stop, p_line` ({n} = name, ≤ 120, no links) | mine json + `group_id`; `home` inserts "✅ {n} ä hemma! 🏠" into the walk's group chat | `walk_not_found` |
 | `walk_poll` | – | `{v, now, mine (live or ended < 10 min), watching:[{id, name, group_name, live, lat, lng, acc (only while live), pos_at, age_s, home_lat, home_lng, start_dist, started_at, ends_at, ended_at, end_reason}]}` (live or ended < 15 min); marks me as watching | – |
 - Viewers = friends + group-mates only (`olnu_inv_resolve`). Every walk RPC ends walks past 2 h (`timeout`). Erase sweep → trigger `walks_anon` ends and clears.
+  The phone sends the home with 3 decimals already. 0568: trigger `walks_end_clear` clears `home_lat` / `home_lng` at every end (home, stop, replaced, timeout);
+  `gw_walk_timers.last_lat` / `last_lng` (0313) go away with OK / cancel, or after 24 h with no answer.
 - notify-group: `{event:"walk", walk_id}` → viewers, claim `notified` (caller's, live, < 5 min), title 1 of 6 ("🏠 {namn} går hem – följ med på kartan"), url `/?walk=<id>`,
   tag `olnu-walk-<id>`, TTL 30 min. `{event:"walk_home", walk_id}` → same viewers, claim `home_notified` (ended home < 10 min), "✅ {namn} ä hemma! 🏠", same tag, TTL 1 h.
   Reasons `no_walk`, `no_viewers`.

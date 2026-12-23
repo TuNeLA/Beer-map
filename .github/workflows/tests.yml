@@ -109,6 +109,11 @@ jobs:
             psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/$1.sql -f supabase/tests/$2.test.sql | tee /tmp/srv1-$2.txt
             if grep -q '|f|' /tmp/srv1-$2.txt || ! grep -q "^$2 done|t|" /tmp/srv1-$2.txt; then echo "$2 test failed"; exit 1; fi
           done
+      - name: 0568 Följ mig hem - the home goes away when the walk ends (lane storefinalrev)
+        env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+        run: |
+          psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0568_walk_home_cleanup.sql -f supabase/tests/walkhome-0568.test.sql | tee /tmp/w0568.txt
+          if grep -q '|f|' /tmp/w0568.txt || ! grep -q '^walkhome-0568 done|t|' /tmp/w0568.txt; then echo "0568 test failed"; exit 1; fi
       - name: 0564 Flocken matching + Bluffen with the Wave B hook file 0566 (lane bflock, I-164)
         env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
         run: |

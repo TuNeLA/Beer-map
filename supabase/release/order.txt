@@ -127,4 +127,5 @@ release 0565   # blek (I-164 Wave B): Kvällens lekar: missions never need a dri
 release 0560   # bkort (I-164 Wave B): Skämskort judge reveal (pub.rv), reactions (pub.re), authors after the crown, own cards (spel_kort_cards + moderation + report) via NEW olnu_kort_info / olnu_kort_act; no shared function replaced; AFTER 0554 + 0557; additive
 release 0566   # coordinator Wave B hooks (I-164): shared game functions + one-line hooks of the lanes (bflock H1-H4, bgissa, bradar, bimp, bkort so far). After 0559-0565.
 release 0567   # storefinal (A33): olnu_avatar_locks + a rank path on the 6 beer-count-medal items; same function + "o" on 6 rows; before the store release; additive
+release 0568   # storefinalrev: Följ mig hem: the rounded home (walks.home_lat / home_lng) and the last place of a timer (gw_walk_timers) go away when the walk ends; 2 new triggers + olnu_walk_sweep (same signature); old rows too; UPDATE only; additive
 release 0436
