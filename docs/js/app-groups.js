@@ -212,7 +212,9 @@
         var go = function () {
           var n = (inp.value || "").trim();
           if (n.length < 1 || n.length > 40) { toast(t("groupNameNeeded"), { err: true }); return; }
-          rpc("create_group", { p_name: n, p_display_name: getName() }).then(function (r) {
+          // storefinalrev: a group name is a text that others see: Regler first, once (as a chat message)
+          Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return okT ? rpc("create_group", { p_name: n, p_display_name: getName() }) : null; }).then(function (r) {
+            if (!r) return;
             if (r.error || !r.data) { toast(errMsg(r.error), { err: true }); return; }
             var g = parseData(r.data);
             refresh(); showGroups(); showGroupPage(g); showCode(g, true);   // ds57: ‹ from the invite = the new group; no toast (the invite card says it, a toast covered the QR)

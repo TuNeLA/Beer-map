@@ -1,6 +1,6 @@
 {
  "ok": true,
- "seconds": 12.4,
+ "seconds": 4.3,
  "files": 336,
  "splitCheck": "split blocks in sync (15 files)",
  "counts": {
@@ -64,7 +64,7 @@
   "docs/js/near.js has 945 lines (warn at 900, limit 1200)",
   "docs/js/news-gt.js has 1173 lines (warn at 900, limit 1200)",
   "docs/js/pnui.js has 1200 lines (warn at 900, limit 1200)",
-  "docs/js/ride.js has 954 lines (warn at 900, limit 1200)",
+  "docs/js/ride.js has 956 lines (warn at 900, limit 1200)",
   "docs/js/rundan.js has 956 lines (warn at 900, limit 1200)",
   "docs/js/spel-ui.js has 938 lines (warn at 900, limit 1200)"
  ],
