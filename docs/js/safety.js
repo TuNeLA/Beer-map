@@ -51,7 +51,7 @@
   function store() {
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
-      return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "") || ls("olnu.store") === "1";
+      return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "") || ls("olnu.store") === "1";
     } catch (e) { return false; }
   }
 

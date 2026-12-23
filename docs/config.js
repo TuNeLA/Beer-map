@@ -18,13 +18,13 @@ window.OLNU_CONFIG = {
   // Remove the line (or "nominatim") = search only on Sök, Nominatim only.
   placeSearch: "mapbox"
 };
-// 🏪 SAFE: store build flag (store-compliance C). The Android TWA starts with ?app=android (and/or has an
-// android-app:// referrer); the iOS shell is Capacitor. Kept for this session so in-app links keep it.
+// 🏪 SAFE: store build flag (store-compliance C). The Android TWA starts with ?app=android (and/or has the
+// android-app:// referrer of OUR package: a link opened from Gmail or another app is still the web); the iOS shell is Capacitor. Kept for this session so in-app links keep it.
 // Store builds hide what is web-only: the "Klassiskt" penalty pack (spel.js) and user drink deals (safety.css).
 (function () {
   var s = false;
   try {
-    s = !!(/[?&]app=(android|ios)\b/.test(location.search || "") || window.Capacitor || /^android-app:\/\//.test(document.referrer || "") ||
+    s = !!(/[?&]app=(android|ios)\b/.test(location.search || "") || window.Capacitor || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "") ||
       sessionStorage.getItem("olnu.store") === "1" || localStorage.getItem("olnu.store") === "1");
     if (s) sessionStorage.setItem("olnu.store", "1");
   } catch (e) {}

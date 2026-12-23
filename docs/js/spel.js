@@ -73,7 +73,7 @@
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
       if (window.Capacitor) return true;
-      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
+      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
       return localStorage.getItem("olnu.store") === "1";
     } catch (e) { return false; }
   }

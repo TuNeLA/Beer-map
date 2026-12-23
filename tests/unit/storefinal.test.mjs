@@ -28,6 +28,24 @@ test("config.js of the store app: store + shell on, no Betaversion, no web push 
   assert.throws(() => swap("a a", "a", "b", "x"), /exactly once/);
 });
 
+// 23 Dec: a web user who came from Gmail (referrer android-app://com.google.android.gm/) got the store texts for the whole session
+test("the store flag on the web: only OUR Android package as the referrer, ?app= or Capacitor; every copy of the test is the same", () => {
+  const src = rd("docs/config.js");
+  const flag = (referrer, search = "", more = {}) => {
+    const kept = {}, w = Object.assign({ location: { search, origin: "https://pintsnow.com", pathname: "/" }, document: { referrer, documentElement: { classList: { add() {} } } },
+      sessionStorage: { getItem: (k) => kept[k] || null, setItem: (k, v) => { kept[k] = v; } }, localStorage: { getItem: () => null } }, more);
+    w.window = w; vm.runInNewContext(src, w); return [w.OLNU_STORE, kept["olnu.store"] || null];
+  };
+  for (const r of ["android-app://com.google.android.gm/", "android-app://com.slack", "android-app://com.google.android.googlequicksearchbox/https/www.google.com", "android-app://se.olnu.application/", "android-app://com.evil.se.tunela.pintsnow/", "https://pintsnow.com/", ""])
+    assert.deepEqual(flag(r), [false, null], "web: " + r);
+  for (const r of ["android-app://se.tunela.pintsnow/", "android-app://se.tunela.pintsnow", "android-app://se.olnu.app/", "android-app://se.tunela.olnu/"]) assert.deepEqual(flag(r), [true, "1"], "ours: " + r);
+  assert.deepEqual(flag("", "?app=android"), [true, "1"]); assert.deepEqual(flag("", "", { Capacitor: {} }), [true, "1"]);
+  const ids = [rd("android-cap/android/app/build.gradle").match(/applicationId "([^"]+)"/)[1], ...JSON.parse(rd("docs/.well-known/assetlinks.json")).map((x) => x.target.package_name)];
+  const res = ["config.js", "js/safety.js", "js/spel.js", "js/pnlog.js", "js/dating.js"].map((f) => { const m = rd("docs/" + f).match(/\/\^android-app:.*?\/(?=\.test)/g); assert.equal(m && m.length, 1, f); return m[0]; });
+  assert.equal(new Set(res).size, 1, res.join("\n"));
+  for (const id of ids.filter(Boolean)) assert.ok(new Function("return " + res[0])().test("android-app://" + id + "/"), id);
+});
+
 test("no page or file of the app builds a shared link from its own address (it exists only inside the app)", () => {
   for (const f of docs.filter((x) => /^(js\/[\w-]+|app)\.js$/.test(x) && !/handover|pnmove|dating/.test(x)))
     assert.ok(!/location\.origin\s*\+/.test(rd("docs/" + f)), f + ": use window.OLNU_BASE()");

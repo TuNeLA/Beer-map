@@ -23,7 +23,7 @@
   function store() {
     try {
       if (W.OLNU_STORE != null) return !!W.OLNU_STORE;
-      return !!W.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(D.referrer || "") || ls("olnu.store") === "1";
+      return !!W.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(D.referrer || "") || ls("olnu.store") === "1";
     } catch (e) { return false; }
   }
   // the ONE gate: beta code, not a store build, and the server has not said "missing" in this session
