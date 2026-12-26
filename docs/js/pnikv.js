@@ -217,8 +217,18 @@
   }
   function say(m, o) { var A = api(); if (A && A.toast) A.toast(m, o || {}); }
   function askErr() { say(L("Det gick inte att spara. Försök igen.", "Could not save. Try again."), { err: true, id: "askout" }); }
+  function askOff() {
+    askSet(false).then(function () {
+      say(L("Okej, vi frågar inte mer.", "OK, we will not ask again."), { id: "askout", ok: true, action: { label: L("Ångra", "Undo"), fn: function () { askSet(true).catch(askErr); } } });
+    }).catch(askErr);
+  }
+  // the push has a button "Fråga inte mer" (/?askoff=1): the app was closed (the address) or open (a message from sw.js)
+  var OFF_RX = /[?&]askoff=1(&|$)/, offAsked = OFF_RX.test(location.search);
+  if (offAsked) try { history.replaceState(history.state, "", location.pathname + (location.search.replace(/([?&])askoff=1(&|$)/, "$1").replace(/[?&]$/, "")) + location.hash); } catch (e) {}
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-open" && OFF_RX.test(String(d.url || "").split("#")[0])) offAsked = true; });
   // called each second (cheap): reads the clock, asks the server at most every 10 min, and only when a card could show
   function askTick() {
+    if (offAsked && live()) { offAsked = false; askOff(); return; }
     if (askEl) { if (mine() || !live()) askClose(); return; }
     if (document.hidden || Date.now() - askS.at < 600000 || !live() || mine() || !askTime()) return;
     try { if (localStorage.getItem(ASK_KEY) === askNight()) return; } catch (e) {}
@@ -263,9 +273,7 @@
         P.setIkv(k); sig = ""; paint();
         say(L("Ditt svar: ", "Your answer: ") + ST[k][1] + ".", { id: "askout", ok: true });
       } else if (b.classList.contains("pn-ask-off")) {
-        askSet(false).then(function () {
-          say(L("Okej, vi frågar inte mer.", "OK, we will not ask again."), { id: "askout", ok: true, action: { label: L("Ångra", "Undo"), fn: function () { askSet(true).catch(askErr); } } });
-        }).catch(askErr);
+        askOff();
       }
     });
     document.body.appendChild(c); document.documentElement.classList.add("pn-askout");

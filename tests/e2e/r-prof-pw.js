@@ -119,6 +119,9 @@ async function question(b) {
   const s = await page.evaluate(() => { const r = document.querySelector(".pn-ikm-ask"); if (!r) return null; r.scrollIntoView({ block: "center" }); const v = r.getAttribute("aria-checked"); r.click(); return { v, h: r.offsetHeight, t: r.innerText }; }); await wait(page, 500);
   ok("R-18 Min kväll has the switch, it shows the state and turns the question off", !!s && s.v === "true" && s.h >= 44 && net.set[2] === false, { s, net });
   await close(page); await wait(page, 500); await go(); ok("R-18 off: no card", !(await page.$(".pn-ask")), net);
+  // the push button "Fråga inte mer" while the app is open
+  await page.evaluate(() => { navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: "/?askoff=1" } })); }); const n0 = net.set.length; await wait(page, 2500);
+  ok("R-18 the push button 'Fråga inte mer' turns it off", net.set.length === n0 + 1 && net.set[n0] === false, net);
   ok("no page errors (question)", errs.length === 0, errs); await ctx.close();
   // an answer is there already / an old server
   ({ ctx, page, net } = await open(b, { oldServer: true, checkin: false })); await go();
