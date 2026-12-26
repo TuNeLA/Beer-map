@@ -1,0 +1,199 @@
+# R-49 (lane r-data): common Swedish beers, written by hand. Read on 26 Dec 2026.
+# name | brewery | style id (docs/data/beer/styles.json, empty = not stated) | alcohol % (empty = not stated) | source
+# Source keys: S: = https://www.spendrups.se/produkter/<slug>/  C: = https://www.carlsbergsverige.se/vaara-drycker/oel/
+# K: = https://www.kopparbergs.se/vara-produkter/ol/<slug>/  KR: = https://www.kronleins.se/product-page/<slug>
+# J: = https://jamtlandsbryggeri.se/vara-ol/<slug>/  O: = https://oppigards.com/produkt/<slug>/  D: = https://dugges.se/beers/<slug>/
+# A: = https://www.abro.se/vara-drycker/page/<n>/
+# No source = no row. No alcohol value on the source = empty. Build: node scripts/beer/build-se.mjs
+Åbro Original|Åbro|ljus-lager|5.2|A:12
+Åbro Extra Stark|Åbro||7.3|A:11
+Åbro Lejon Ekologisk|Åbro||5.9|A:11
+Åbro Lättöl|Åbro|lattol|2.2|A:11
+Kung|Åbro||5.2|A:8
+Sju Komma Tvåan|Åbro||7.2|A:10
+Svensk Starköl|Åbro||5.1|A:11
+The Bäär|Åbro||5.0|A:11
+Arton56 Glutenfri|Åbro||5.2|A:1
+Bron Lager Ekologisk|Åbro||5.5|A:1
+Bron India Pale Ale|Åbro|ipa|5.9|A:1
+Bron Hazy IPA|Åbro|neipa|5.9|A:1
+Bron IPA Alkoholfri|Åbro|alkoholfri|0.5|A:1
+Bryggmästarens Alkoholfria|Åbro|alkoholfri|0.5|A:1
+Bryggmästarens Bästa Ekologiska|Åbro||5.0|A:1
+Bryggmästarens Bästa Julöl|Åbro|julol|5.6|A:1
+Bryggmästarens Bästa Lager|Åbro|ljus-lager|4.2|A:1
+Bryggmästarens Bästa Mellanöl|Åbro||4.2|A:1
+Bryggmästarens Bästa Pilsner|Åbro||5.0|A:1
+Bryggmästarens Premium Dark|Åbro||5.0|A:2
+Bryggmästarens Premium Gold|Åbro||5.7|A:2
+Ey'Bro|Åbro||5.0|A:2
+Ey'Bro Alkoholfri|Åbro|alkoholfri|0.5|A:2
+FAT21|Åbro||5.0|A:2
+FAT21 Alkoholfri|Åbro|alkoholfri|0.5|A:2
+Nästgårds Lager Ekologisk|Åbro|ljus-lager|6.0|A:2
+Nästgårds Ljusa|Åbro||5.7|A:2
+Nästgårds New England IPA Ekologisk|Åbro|neipa|5.9|A:2
+Småland|Åbro||5.2|A:3
+Småland Starköl 7,2|Åbro||7.2|A:3
+Falcon Bayerskt|Falcon|mork-lager|5.2|C:
+Falcon Export|Falcon|ljus-lager|5.2|C:
+Falcon Folköl|Falcon|folkol|3.5|C:
+Falcon Hoppfull|Falcon|ljus-lager|5.2|C:
+Falcon Strong Brew|Falcon||7.2|C:
+Falcon Julbrygd|Falcon|julol|5.2|C:
+Falcon Julbrygd 3,5|Falcon|julol|3.5|C:
+Falcons Julmumma|Falcon|julol|5.2|C:
+Falcon Alkoholfri|Falcon|alkoholfri|0.0|C:
+Falcon Smakfull Alkoholfri|Falcon|alkoholfri|0.5|C:
+Pripps Blå Export|Pripps Blå|ljus-lager|5.0|C:
+Pripps Blå Extra|Pripps Blå|ljus-lager|6.8|C:
+Pripps Blå 3,5|Pripps Blå|folkol|3.5|C:
+Pripps Blå Lättöl|Pripps Blå|lattol|2.2|C:
+Pripps Blå Julöl|Pripps Blå|julol|5.0|C:
+Pripps Blå 0,0|Pripps Blå|alkoholfri|0.0|C:
+Eriksberg Original|Eriksberg|ljus-lager|5.3|C:
+Eriksberg Original 3,5|Eriksberg|folkol|3.5|C:
+Eriksberg Karaktär|Eriksberg||5.4|C:
+Eriksberg Karaktär 3,5|Eriksberg|folkol|3.5|C:
+Eriksberg Julöl|Eriksberg|julol|5.6|C:
+Eriksberg Julöl 0,5|Eriksberg|alkoholfri|0.5|C:
+Eriksberg Mäster|Eriksberg|tysk-pilsner|5.0|C:
+Eriksberg Pale Ale|Eriksberg||5.6|C:
+Eriksberg 0,0|Eriksberg|alkoholfri|0.0|C:
+Carnegie Porter|Carnegie|porter|5.5|C:
+Nya Carnegie J.A.C.K|Nya Carnegiebryggeriet|session-ipa|4.5|C:
+Nya Carnegie Kellerbier|Nya Carnegiebryggeriet||5.9|C:
+Nya Carnegie 100W IPA|Nya Carnegiebryggeriet|ipa|6.8|C:
+Nordliga Sarek|Nordliga|ljus-lager|5.2|C:
+Bellman|Bellman|ljus-lager|6.0|C:
+Carlsberg Sort Guld|Carlsberg|ljus-lager|5.5|C:
+Carlsberg Export|Carlsberg||5.0|C:
+Carlsberg Hof Organic|Carlsberg|ljus-lager|4.2|C:
+Mariestads Export|Mariestads|ljus-lager|5.3|S:mariestads-export-53
+Mariestads Old Ox|Mariestads||6.9|S:mariestads-old-ox-69
+Mariestads Julebrygd|Mariestads|julol|5.8|S:mariestads-julebrygd-58
+Mariestads Julebrygd 3,5|Mariestads|julol|3.5|S:mariestads-julebrygd-35
+Mariestads 3,5|Mariestads|folkol|3.5|S:mariestads-35
+Mariestads 2,8|Mariestads|folkol|2.8|S:mariestads-28
+Mariestads Alkoholfri|Mariestads|alkoholfri|0.5|S:mariestads-alkoholfri-05
+Mariestads Dunkel Eko|Mariestads|dunkel|5.8|S:mariestads-dunkel-eko-58
+Mariestads Veteöl|Mariestads||5.5|S:mariestads-veteol-55
+Mariestads Vinterale|Mariestads||5.5|S:mariestads-vinterale-55
+Norrlands Guld Export|Norrlands Guld|ljus-lager|5.3|S:norrlands-guld-export-53
+Norrlands Guld 2,8|Norrlands Guld|folkol|2.8|S:norrlands-guld-28
+Norrlands Guld Alkoholfri|Norrlands Guld|alkoholfri|0.5|S:norrlands-guld-alkoholfri-05
+Norrlands Ljus Ekologisk|Norrlands Guld|folkol|3.5|S:norrlands-ljus-ekologisk-35
+Norrlands Ljus Alkoholfri Ekologisk|Norrlands Guld|alkoholfri|0.5|S:norrlands-ljus-alkoholfri-ekologisk-05
+Norrlands Djup|Spendrups||6.8|S:norrlands-djup-68
+Spendrups Bright|Spendrups||5.0|S:spendrups-bryggeri-bright-50
+Spendrups Premium Gold|Spendrups||5.9|S:premium-gold-59
+Spendrups Premium Gold 3,5|Spendrups|folkol|3.5|S:premium-gold-35
+Spendrups Premium Lager 2,8|Spendrups|folkol|2.8|S:premium-lager-28
+Gränges Original Lager 5,0|Spendrups|ljus-lager|5.0|S:granges-original-lager-50
+Gränges Original Lager 4,5|Spendrups|ljus-lager|4.5|S:granges-original-lager-45
+Gränges Klassisk Lager|Spendrups|lattol|2.1|S:granges-klassisk-lager-21
+Gränges Klassisk Julöl|Spendrups|julol|2.1|S:granges-klassisk-julol-21
+Bayerskt Lättöl|Spendrups|lattol|2.1|S:bayerskt-lattol-21
+Guldkällan 5,0|Spendrups||5.0|S:guldkallan-50
+Guldkällan 4,8|Spendrups||4.8|S:guldkallan-48
+Solklar Lager|Spendrups|ljus-lager|4.0|S:solklar-lager-40
+Lucky Bait|Spendrups||5.4|S:lucky-bait-54
+Bygdens Eko|Spendrups||5.0|S:bygdens-eko-50
+Melleruds Utmärkta Pilsner Eko|Melleruds||4.2|S:melleruds-utmarkta-pilsner-eko-42
+Melleruds Utmärkta Pilsner Eko 3,5|Melleruds|folkol|3.5|S:melleruds-utmarkta-pilsner-eko-35
+Melleruds Paradpilsner Eko|Melleruds||6.0|S:melleruds-paradpilsner-eko-60
+Melleruds Alkoholfria Pilsner Eko|Melleruds|alkoholfri|0.5|S:melleruds-alkoholfria-pilsner-eko-05
+Melleruds Prima Julöl Eko|Melleruds|julol|5.0|S:melleruds-prima-julol-eko-50
+Melleruds Alkoholfria Julöl|Melleruds|alkoholfri|0.5|S:melleruds-alkoholfria-julol-05
+Pistonhead Kustom Lager|Brutal Brewing||4.9|S:pistonhead-kustom-lager-49
+Pistonhead Haze Lager|Brutal Brewing||5.1|S:pistonhead-haze-lager-51
+Pistonhead Haze Lager 0,5|Brutal Brewing|alkoholfri|0.5|S:pistonhead-haze-lager-05
+A Ship Full of IPA|Brutal Brewing|ipa|5.8|S:a-ship-full-of-ipa-58
+A Ship Full of IPA 3,5|Brutal Brewing|ipa|3.5|S:a-ship-full-of-ipa-35
+A Ship Full of IPA Alkoholfri|Brutal Brewing|alkoholfri|0.0|S:a-ship-full-of-ipa-alkoholfri
+A Ship Full of Pale Ale|Brutal Brewing||5.5|S:a-ship-full-of-pale-ale-55
+The Tail of a Whale|Brutal Brewing||4.8|S:the-tail-of-a-whale-48
+Sir Taste a Lot|Brutal Brewing||3.5|S:sir-taste-a-lot-35
+The Mad Canary|Brutal Brewing||3.5|S:brutal-brewing-mad-canary-35
+Wisby Lager|Gotlands Bryggeri|ljus-lager|4.7|S:wisby-lager-47-eko
+Wisby Pils|Gotlands Bryggeri||5.0|S:wisby-pils-50-eko
+Wisby Weisse|Gotlands Bryggeri|hefeweizen|5.2|S:wisby-weisse-52-eko
+Wisby Kloster|Gotlands Bryggeri||5.0|S:wisby-kloster-50-eko
+Wisby Påsk|Gotlands Bryggeri|paskol|6.0|S:wisby-pask-60-eko
+Wisby Julöl|Gotlands Bryggeri|julol|6.0|S:wisby-julol-60
+Wisby Källartrollet|Gotlands Bryggeri||5.4|S:wisby-kallartrollet-54
+Wisby Lager Alkoholfri|Gotlands Bryggeri|alkoholfri|0.5|S:wisby-lager-alkoholfri
+Sleepy Bulldog Pale Ale|Gotlands Bryggeri||4.8|S:sleepy-bulldog-pale-ale-48
+Sitting Bulldog IPA|Gotlands Bryggeri|ipa|6.4|S:sitting-bulldog-ipa-64
+Southern Bulldog IPA|Gotlands Bryggeri|ipa|6.7|S:southern-bulldog-ipa-67
+Headbanger Bulldog|Gotlands Bryggeri||6.6|S:headbanger-bulldog-666
+Easy Rider Bulldog Alkoholfri|Gotlands Bryggeri|alkoholfri|0.4|S:easy-rider-bulldog-alkoholfri-04
+People's Bulldog IPA|Gotlands Bryggeri|ipa|3.5|S:peoples-bulldog-ipa-35
+Hazy Bulldog APA|Gotlands Bryggeri|apa|5.7|S:hazy-bulldog-apa-57
+Summer Bulldog Pale Ale|Gotlands Bryggeri||5.0|S:summer-bulldog-pale-ale-50
+Peachy Bulldog|Gotlands Bryggeri||5.0|S:peachy-bulldog-50
+Winter Bulldog|Gotlands Bryggeri||6.2|S:winter-bulldog-62
+Carnaby Bulldog|Gotlands Bryggeri||5.6|S:carnaby-bulldog-ipl-56
+Brutal Bulldog|Gotlands Bryggeri|dipa|8.7|S:brutal-bulldog-dubbel-ipa-87
+OMAKA Mamma|OMAKA||4.8|S:omaka-mamma-48
+OMAKA A.K.A.I.P.A|OMAKA|ipa|6.2|S:omaka-a-k-a-i-p-a-62
+OMAKA Betong|OMAKA||4.8|S:omaka-betong-48
+OMAKA Ofarlig|OMAKA||5.4|S:omaka-ofarlig-54
+OMAKA Moontrip IPA|OMAKA|ipa|5.8|S:omaka-moontrip-ipa-58
+Sofiero Original|Sofiero|ljus-lager|5.2|K:sofiero-original
+Sofiero Original 7,5|Sofiero|ljus-lager|7.5|K:sofiero-original
+Sofiero Julöl|Sofiero|julol|5.2|K:sofiero-julol
+Fagerhult Export|Kopparbergs|ljus-lager|5.3|K:fagerhult-export
+Zeunerts Original|Zeunerts|ljus-lager|5.3|K:zeunerts-original
+Zeunerts Merke|Zeunerts|ljus-lager|5.3|K:zeunerts-merke
+Höga Kusten|Kopparbergs||5.3|K:hoga-kusten
+Dansk Fadøl|Kopparbergs|ljus-lager|5.0|K:dansk-fadol
+Special Brew|Kopparbergs|ljus-lager|6.3|K:special-brew
+Swedish Elk Brew|Kopparbergs|ljus-lager|7.5|K:swedish-elk-brew
+Rickys IPA|Kopparbergs|ipa|5.5|K:rickys-ipa
+Crocodile|Krönleins||5.2|KR:crocodile-1
+Three Hearts Premium Lager|Krönleins|ljus-lager|5.2|KR:three-hearts-premium-lager-5-2-50cl
+Three Hearts X-Strong|Krönleins||7.5|KR:three-hearts-x-strong-7-5-50cl
+Three Hearts Julöl Export|Krönleins|julol|5.3|KR:three-hearts-jul%C3%B6l-5-3-50cl
+Three Hearts Julöl 3,5|Krönleins|julol|3.5|KR:three-hearts-jul%C3%B6l-3-5-50cl
+Three Hearts Julöl Alkoholfri|Krönleins|alkoholfri|0.5|KR:three-hearts-jul%C3%B6l-alkoholfri
+Skåne Guld Export|Krönleins||5.3|KR:sk%C3%A5ne-guld-5-3
+Skåne Guld Alkoholfri|Krönleins|alkoholfri|0.5|KR:sk%C3%A5ne-guld-alkoholfri
+Stockholm Fine Festival Beer|Krönleins||5.3|KR:stockholm-5-3-50cl
+Stockholm Fine Festival Beer 7,2|Krönleins||7.2|KR:stockholm-fine-festival-7-2-33cl
+S:t Annas Västkust IPA|Krönleins|ipa|5.5|KR:s-t-annas-v%C3%A4stkust-ipa-5-5
+Hunter 5,7|Krönleins||5.7|KR:hunter-5-7
+Jämtlands Hell|Jämtlands Bryggeri|helles|5.1|J:hell-2
+Jämtlands President|Jämtlands Bryggeri||5.2|J:president
+Jämtlands Julöl|Jämtlands Bryggeri|julol|6.5|J:julol
+Jämtlands Påskebrygd|Jämtlands Bryggeri||4.5|J:paskebrygd-ale
+Jämtlands Baltic Stout|Jämtlands Bryggeri|stout|7.0|J:baltic-stout-ale
+Jämtlands Påsköl|Jämtlands Bryggeri|paskol|6.0|J:paskol
+Jämtlands Mango IPA|Jämtlands Bryggeri|ipa|5.4|J:mango-ipa
+Jämtlands Coffee Stout|Jämtlands Bryggeri|stout|7.0|J:coffee-stout
+Jämtlands 1996|Jämtlands Bryggeri||6.0|J:1996
+Jämtlands Huldra|Jämtlands Bryggeri||5.8|J:huldra
+Jämtlands Troll|Jämtlands Bryggeri||5.2|J:troll
+Jämtlands Lucifer|Jämtlands Bryggeri||6.6|J:lucifer
+Jämtlands Pilgrim|Jämtlands Bryggeri||4.5|J:pilgrimale
+Jämtlands Barnsten|Jämtlands Bryggeri||5.0|J:barnsten
+Jämtlands IPA|Jämtlands Bryggeri|ipa|5.5|J:ipa
+Jämtlands Vienna|Jämtlands Bryggeri|wienerlager|5.9|J:vienna
+Oppigårds Lager|Oppigårds|ljus-lager|5.0|O:oppigards-lager
+Oppigårds Helles|Oppigårds|helles|4.7|O:oppigards-helles
+Oppigårds Märzen|Oppigårds|marzen|5.9|O:oppigards-marzen
+New Sweden IPA|Oppigårds|ipa|6.2|O:new-sweden-ipa
+Everyday IPA|Oppigårds|ipa|4.6|O:everyday-ipa-3
+Indian Tribute|Oppigårds||6.6|O:indian-tribute
+Amarillo|Oppigårds||5.9|O:amarillo
+Oppigårds Easter Ale|Oppigårds|paskol|5.3|O:easter-ale
+Oppigårds Thurbo Stout|Oppigårds|stout|8.7|O:thurbo-stout
+Hedemora Porter|Oppigårds|porter|5.5|O:hedemora-porter-3
+Oppigårds Sotbo Rököl|Oppigårds|rokol|5.3|O:oppigards-sotbo-rokol
+Oppigårds Vinterglöd|Oppigårds||5.0|O:oppigards-vinterglod
+Oppigårds Lomen|Oppigårds||5.5|O:oppigards-lomen
+Oppigårds Klacken Original|Oppigårds||5.0|O:oppigards-klacken-original
+Perfa Pils|Dugges||5.0|D:perfa-pils
+Dugges House Pale Ale|Dugges||4.8|D:house-pale-ale
+Dugges Burger Beer|Dugges||5.6|D:burger-beer
+Dugges House IPA|Dugges|ipa|5.6|D:house-ipa
