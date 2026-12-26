@@ -82,7 +82,7 @@ const why = (t) => t.page.evaluate(() => window.PINFOLJ.state().why);
     await t.page.evaluate(() => { const d = document.querySelector('details[data-fold="here"]'); if (d) d.open = true; });
     await wait(t.page, 600);
     const head = await t.page.evaluate(() => { const sm = document.querySelector('details[data-fold="here"] > summary'); return sm ? { html: sm.innerHTML, txt: sm.textContent } : null; });
-    ok(head && !/🍺/.test(head.txt) && !/pi-beer|pi-mug|pi-pub/.test(head.html) && (/👥/.test(head.txt) || /pi-users/.test(head.html)), "Folk här header: people icon, no beer glyph next to the people count " + (head && head.txt.trim()));
+    ok(head && !/🍺/.test(head.txt) && !/pi-beer|pi-mug|pi-pub/.test(head.html) && (/^\+\d+/.test(head.txt.trim()) || /pi-users/.test(head.html)), "Folk här header (R-25: the last row of the people list): '+N' or the people icon, no beer glyph next to the people count " + (head && head.txt.trim()));
     // folkhar (I-120 / I-122): the list is a face wall now. The night total is the badge on Robban's face and the line in his tap
     // menu ("15 öl ikväll · här sedan …"); strangers are grey faces with no text and no badge (was: .pp-list rows).
     const fh = await t.page.evaluate(() => {

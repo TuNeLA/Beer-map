@@ -101,7 +101,8 @@ function noJump(fr, w0, h0, moveMax) {
       for (let y = 0; y <= 1800; y += 23) {
         const r = await page.evaluate((y) => {
           const b = document.getElementById("sheet-body"); b.scrollTop = y;
-          const bar = document.querySelector(".evs-bar").getBoundingClientRect(), br = b.getBoundingClientRect();
+          const br = b.getBoundingClientRect(), bar = { bottom: br.top }, seg = document.querySelector(".evs-segw").getBoundingClientRect();   // R-26: no bar on top any more; the time choice sticks to the bottom edge
+          if (seg.bottom > br.bottom + 1) return { ov: { a: "time choice", b: "sheet edge", px: seg.bottom - br.bottom }, stuck: 0, top: b.scrollTop };
           const hs = [...document.querySelectorAll(".evs-day")].map((e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, txt: e.textContent }; })
             .filter((h) => h.b > bar.bottom + 0.5 && h.t < br.bottom);
           let ov = null;
@@ -116,10 +117,10 @@ function noJump(fr, w0, h0, moveMax) {
         if (r.top < y - 30) break;
       }
       ok(n >= 5 && !worst && !multi, w + ": B3 Månad · Hockey: day headers never stack (one at a time, the next pushes the old one out) over " + steps + " scroll steps", { n, worst, multi });
-      const z = await page.evaluate(() => { const d = document.querySelector(".evs-day"), b = document.querySelector(".evs-bar"); return { day: +getComputedStyle(d).zIndex, bar: +getComputedStyle(b).zIndex, bg: getComputedStyle(d).backgroundColor }; });
-      ok(z.day < z.bar && !/rgba\(0, 0, 0, 0\)/.test(z.bg), w + ": B3 day header is solid and under the chip row", z);
+      const z = await page.evaluate(() => { const d = document.querySelector(".evs-day"), b = document.querySelector(".evs-segw"); return { day: +getComputedStyle(d).zIndex, bar: +getComputedStyle(b).zIndex, bg: getComputedStyle(d).backgroundColor }; });
+      ok(z.day < z.bar && !/rgba\(0, 0, 0, 0\)/.test(z.bg), w + ": B3 day header is solid and under the time choice (R-26: at the bottom edge)", z);
       // B4: fades
-      await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 0; }); await wait(page, 200);
+      await page.evaluate(() => { document.querySelector(".evs-chips").scrollIntoView({ block: "center" }); }); await wait(page, 200);   // R-26: the chips are under the list
       const f = await page.evaluate(async () => {
         const c = document.querySelector(".evs-chips"), m = () => getComputedStyle(c).webkitMaskImage || getComputedStyle(c).maskImage || "none";
         const fades = (s) => ({ l: /^linear-gradient\(90deg, (transparent|rgba\(0, 0, 0, 0\))/.test(s), r: /(transparent|rgba\(0, 0, 0, 0\))\)$/.test(s) });
@@ -186,7 +187,7 @@ function noJump(fr, w0, h0, moveMax) {
       const { ctx, page } = await setup(browser, w);
       const measure = (name) => page.evaluate((name) => {
         const head = document.querySelector("#sheet .sheet-head"), body = document.getElementById("sheet-body");
-        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
+        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
         if (!head || !t) return { name, none: true };
         const hb = head.getBoundingClientRect().bottom, line = parseFloat(getComputedStyle(head).borderBottomWidth);
         const r = t.getBoundingClientRect(), cs = getComputedStyle(t);

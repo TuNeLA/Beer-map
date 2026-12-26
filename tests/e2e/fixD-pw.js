@@ -170,7 +170,7 @@ const R = (r) => r ? { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.ro
     const evState = (page) => page.evaluate(() => {
       const sel = document.querySelector('.evs-time [aria-selected="true"]'), e = document.querySelector(".evs-empty");
       return { tab: sel ? sel.getAttribute("data-t") : null, empty: e ? e.textContent.replace(/\s+/g, " ").trim() : null,
-        rows: [...document.querySelectorAll(".evs-list .evs-dg")].map((x) => x.textContent.replace(/\s+/g, " ").trim().slice(0, 60)),
+        rows: [...document.querySelectorAll(".evs-hero, .evs-list .evs-dg")].map((x) => x.textContent.replace(/\s+/g, " ").trim().slice(0, 60)),
         sum: (document.querySelector(".evs-sum") || {}).textContent || "", next: !!document.querySelector(".evs-next-go") };
     });
     // (a) nothing in 7 days, one event in 12 days → the month at once

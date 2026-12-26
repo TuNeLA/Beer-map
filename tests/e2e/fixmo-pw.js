@@ -181,7 +181,7 @@ const REPORT = { v: 1, night: NIGHT.toISOString(), evening: at(18, 0).slice(0, 1
         const opened = await page.evaluate((id) => { const m = document.querySelector('.leaflet-marker-icon.cm[data-bar="' + id + '"] .bar-ico') || document.querySelector('.leaflet-marker-icon.cm[data-bar="' + id + '"]'); if (m) m.click(); return !!m; }, LOBBY.id);
         await wait(page, 1500);
         const r = await page.evaluate(() => { const h = document.querySelector(".pn-bs-hero"); return { hero: h ? h.innerText : null, row: !!document.querySelector(".pn-bs-frci") }; });
-        if (w === 390) ok(opened && r.row && /Mia/.test(r.hero || "") && /Incheckad/.test(r.hero || ""), "N-09 bar sheet: checked-in mate Mia (no pin) is in 'here' with 'Incheckad'", Object.assign({ opened }, r));
+        if (w === 390) ok(opened && r.row && /Mia/.test(r.hero || "") && /Kom \d\d:\d\d/.test(r.hero || ""), "N-09 bar sheet: checked-in mate Mia (no pin) is in 'here' with the time she came (R-25)", Object.assign({ opened }, r));
         else await shot(page, "n09-bar-sheet-" + w);
         if (w === 390 && SHOTS) await shot(page, "n09-bar-sheet-390");
         await ctx.close();

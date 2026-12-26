@@ -77,8 +77,9 @@ const titles = (page) => page.evaluate(() => [...document.querySelectorAll("#she
   if (ONLY.test("1")) {
     const { ctx, page } = await setup(browser);
     await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1200);
-    const box = await page.evaluate(() => { const i = document.querySelector("#sheet-body .evs-bar .evs-q"); return i ? { ph: i.placeholder, top: i.getBoundingClientRect().top < document.querySelector("#sheet-body .evs-time").getBoundingClientRect().top } : null; });
-    ok(!!box && /Sök/.test(box.ph) && box.top, "1a one search box at the top of the event sheet (above Ikväll · Helgen …)", box);
+    await page.evaluate(() => { const b = document.querySelector("#sheet-body .evs-sopen"); if (b) b.click(); }); await wait(page, 300);   // R-26: "Sök eller tipsa" under the list opens the search on top
+    const box = await page.evaluate(() => { const i = document.querySelector("#sheet-body .evs-q"); return i && i.getClientRects().length ? { ph: i.placeholder, top: i.getBoundingClientRect().top < document.querySelector("#sheet-body .evs-time").getBoundingClientRect().top } : null; });
+    ok(!!box && /Sök/.test(box.ph) && box.top, "1a 'Sök eller tipsa' opens one search box at the top of the event sheet (above Ikväll · Helgen …)", box);
     // debounce: 4 quick key strokes → one request
     if (box) { await page.type("#sheet-body .evs-q", "Ludv", { delay: 40 }); await wait(page, 150); }
     const early = calls(page, "events_search").length;
@@ -132,6 +133,7 @@ const titles = (page) => page.evaluate(() => [...document.querySelectorAll("#she
     const { ctx, page } = await setup(browser);
     await page.evaluate(() => { try { Object.defineProperty(window.I18N, "lang", { configurable: true, get: () => "en" }); } catch (e) {} });
     await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1000);
+    await page.evaluate(() => { const b = document.querySelector("#sheet-body .evs-sopen"); if (b) b.click(); }); await wait(page, 300);   // R-26
     const ph = await page.evaluate(() => { const i = document.querySelector("#sheet-body .evs-q"); return i ? i.placeholder : ""; });
     await typeQ(page, "Nowhere"); await wait(page, 900);
     const none = await page.evaluate(() => { const e = document.querySelector("#sheet-body .evs-s-none"); return e ? e.textContent : ""; });
@@ -170,7 +172,7 @@ const titles = (page) => page.evaluate(() => [...document.querySelectorAll("#she
     ok(tk === "https://secure.tickster.com/ludbor1", "4c ... and its shop link becomes the match row's ticket link", tk);
     await page.evaluate(() => { window.EVSHEET.open(); }); await wait(page, 900);
     await page.evaluate(() => window.EVSHEET._setTime("week")); await wait(page, 500);
-    const n = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-list .evs-row .evs-t")].filter((x) => /Ludvika HF/.test(x.textContent)).length);
+    const n = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-list .evs-row .evs-t, #sheet-body .evs-hero .evs-h-t")].filter((x) => /Ludvika HF/.test(x.textContent)).length);
     ok(n === 1, "4d the list shows 'Ludvika HF – Borlänge HF' once", n);
     await ctx.close();
   }

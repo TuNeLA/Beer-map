@@ -147,16 +147,16 @@
     var m = Math.floor((Date.now() - lastPollAt) / 60000);
     return m < 1 ? I18N.L("uppdaterad nyss", "updated just now") : I18N.L("uppdaterad ", "updated ") + m + I18N.L(" min sen", " min ago");
   }
+  // barId = the bar card (R-25): the meter is the heading of its people list: small glass, "7 här nu", "Livligt · Mer än vanligt"
   function meterHTML(n, nm, size, barId, still, word) {
-    var L = level(n, nm);
+    var L = level(n, nm), hd = barId != null, cmp = L.cmp ? cue(L.arrow) + esc(L.cmp) : "";
     if (word) L.word = word;   // fixM T-24: the held crowd word (PNCROWD hysteresis)
     if (!L.usual) { var w = L.word, lo = w === crowdWord(8) ? 0.8 : w === crowdWord(3) ? 0.42 : 0.14; L.fill = Math.min(lo + 0.22, lo + Math.max(0, n - (lo > 0.7 ? 8 : lo > 0.3 ? 3 : 0)) * 0.04); }   // sweepD T-55: no "usual" = the glass level follows the WORD
     var label = L.word + ", " + n + I18N.L(" här", " here") + (L.cmp ? ", " + L.cmp.toLowerCase() : "");
-    return '<div class="pn-meter" role="img" aria-label="' + esc(label) + '"' + (barId ? ' data-bar="' + esc(barId) + '" data-n="' + n + '"' + (word ? ' data-w="' + esc(word) + '"' : "") : "") + ">" +
-      glassSVG(L, size || 64, still) +
+    return '<div class="pn-meter' + (hd ? ' pn-meter-h" role="heading" aria-level="3' : '" role="img') + '" aria-label="' + esc(label) + '"' + (barId ? ' data-bar="' + esc(barId) + '" data-n="' + n + '"' + (word ? ' data-w="' + esc(word) + '"' : "") : "") + ">" +
+      glassSVG(L, hd ? 30 : size || 64, still) + (hd ? '<div class="pn-mt"><b>' + n + I18N.L(" här nu", " here now") + '</b><small class="pn-mt-cmp">' + esc(L.word) + (cmp ? " · " + cmp : "") + "</small></div></div>" :
       '<div class="pn-mt"><b>' + esc(L.word) + (n >= 3 ? ' <span class="pn-mt-n">· ' + n + I18N.L(" här", " here") + "</span>" : "") + "</b>" +   // fixM T-24: no number below 3 (gw)
-      (L.cmp ? '<small class="pn-mt-cmp">' + cue(L.arrow) + esc(L.cmp) + "</small>" : '<small class="pn-mt-cmp pn-mt-none">' + I18N.L("Okänt än hur fullt det brukar vara", "Not known yet how busy it usually is") + "</small>") +
-      '<small class="pn-mt-up">' + esc(freshText()) + "</small></div></div>";
+      (cmp ? '<small class="pn-mt-cmp">' + cmp + "</small>" : "") + '<small class="pn-mt-up">' + esc(freshText()) + "</small></div></div>");
   }
   function barMeterHTML(bar, list) {
     var n = (list || []).length, id = bar && bar.id != null ? String(bar.id) : null, cw = null;

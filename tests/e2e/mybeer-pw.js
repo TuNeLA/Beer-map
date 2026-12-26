@@ -136,6 +136,7 @@ const pinState = (page) => page.evaluate(() => {
     const mini = await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.beer.favMini") || "null"));
     ok("I-147 the favourites copy keeps each beer's look (short name, container, 2 colours)", !!mini && mini.l[0].lk && mini.l[0].lk.sn === "BLANC" && mini.l[1].lk.sn === "GUINNESS" && /^#[0-9A-F]{6}$/.test(mini.l[1].lk.c1), mini);
     await page.evaluate(() => document.getElementById("btn-beer").click());
+    await page.waitForSelector(".bp-strip:not([hidden]) [data-bmp-full]", { timeout: 6000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });   // R-29: the slim line first; "Sök" = the full panel
     await page.waitForSelector(".bp-strip:not([hidden]) .bp-st-fav", { timeout: 6000 }).catch(() => {});
     const t0 = await toasts(page);
     await page.evaluate((id) => document.querySelector(".bp-strip [data-bpf='" + id + "']").click(), BLANC);
@@ -155,6 +156,7 @@ const pinState = (page) => page.evaluate(() => {
     await wait(page, 300);
     ok("I-147 at rest after the pick: BLANC", (await btn(page)).text === "BLANC");
     await page.evaluate(() => document.getElementById("btn-beer").click());
+    await page.waitForSelector(".bp-strip:not([hidden]) [data-bmp-full]", { timeout: 6000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });   // R-29: the slim line first; "Sök" = the full panel
     await page.waitForSelector(".bp-strip:not([hidden]) [data-bpplain]", { timeout: 6000 }).catch(() => {});
     const st = await page.evaluate(() => {
       const s = document.querySelector(".bp-strip:not([hidden])"); if (!s) return null;

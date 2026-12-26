@@ -271,8 +271,9 @@ async function tapEach(page, pts, dxy, ll, z) {
     const p = t.page;
     const word = () => p.evaluate(() => {
       const A = window.PNDS._A(), bar = window.BARS.byId("n3472634175"), box = document.createElement("div"); box.innerHTML = A.barPopup(bar);
-      const m = box.querySelector(".pn-mt b"), c = box.querySelector(".pp-crowd-t");
-      return (m ? m.textContent : c ? c.textContent : "").replace(/\s+/g, " ").trim();
+      const m = box.querySelector(".pn-mt"), c = box.querySelector(".pp-crowd-t");
+      return (m ? m.querySelector("small").textContent + " · " + m.querySelector("b").textContent :   // R-25: "3 här nu" + "Livligt" (the heading of the people list)
+        c ? c.textContent : "").replace(/\s+/g, " ").trim();
     });
     const poll = async () => { await p.evaluate(() => window.PNDS._A().refresh()); await wait(p, 1200); };
     await poll();
