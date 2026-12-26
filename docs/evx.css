@@ -28,7 +28,7 @@
 .nl-list{--nl-tw:calc(var(--fs-14)*3.2);position:relative;list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .nl-list::before{content:"";position:absolute;top:22px;bottom:22px;left:calc(var(--nl-tw) + 6px + 13px);width:2px;background:var(--ds-border-2,rgba(255,255,255,.16))}
 .nl-it{position:relative;display:grid;grid-template-columns:var(--nl-tw) 28px minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 0;min-height:44px}
-.nl-t{white-space:nowrap;font:600 var(--fs-14)/18px var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd);text-align:right;padding-right:4px}
+.nl-t{white-space:nowrap;font:600 var(--fs-14)/1.3 var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd);text-align:right;padding-right:4px}
 .nl-e{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ds-raised,#222e48);font-size:var(--fs-16)}
 .nl-ci .nl-e{background:linear-gradient(var(--ds-blue-soft,rgba(74,163,255,.1)),var(--ds-blue-soft,rgba(74,163,255,.1))),var(--ds-raised)}   /* solid: the line ends at the dot */
 /* fixJ I-157: the beer of each drink: its photo (round crop) or its mini bottle (mybeer.css colours) in the dot */
@@ -36,8 +36,8 @@
 .nl-e .nl-bph{width:100%;height:100%;object-fit:cover;display:block}
 .nl-e .mb-svg{height:22px;width:auto}
 .nl-x{min-width:0;display:flex;flex-direction:column}
-.nl-x b{font:600 var(--fs-16)/20px var(--ds-sans,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nl-x small{font:400 var(--fs-14)/18px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl-x b{font:600 var(--fs-16)/1.25 var(--ds-sans,system-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl-x small{font:400 var(--fs-14)/1.3 var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nl-ci .nl-x b{color:var(--ds-blue-t,#8cc6ff);font-weight:600}
 .nl-n{font:700 var(--fs-12)/16px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac)}
 .nl-note{margin:0;font-size:var(--fs-14)}
@@ -104,13 +104,13 @@
 .evs-herobox{margin:0 0 var(--ds-3)}
 .evs-hero{display:flex;flex-direction:column;gap:var(--ds-2);cursor:pointer;text-align:left}
 .evs-hero:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
-.evs-hero small.evs-h-in{font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans)}
-.evs-h-t{font:400 var(--ds-fs-22)/var(--ds-lh-22) var(--ds-stencil);overflow-wrap:break-word}
-.evs-h-f{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--ds-4);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans)}
+.evs-hero small.evs-h-in{font:400 var(--ds-fs-14)/1.42 var(--ds-sans)}
+.evs-h-t{font:400 var(--ds-fs-22)/1.27 var(--ds-stencil);overflow-wrap:break-word}
+.evs-h-f{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--ds-4);font:400 var(--ds-fs-16)/1.5 var(--ds-sans)}
 .evs-h-f>span{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .evs-h-f svg{width:18px;height:18px;flex:none}
 .evs-h-b{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ds-2);margin-top:var(--sp-1);min-height:48px}
-.evs-h-w{flex:1 1 7em;min-width:0;font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans)}
+.evs-h-w{flex:1 1 7em;min-width:0;font:400 var(--ds-fs-14)/1.42 var(--ds-sans)}
 .evs-hero .evs-face{width:32px;height:32px;border-color:var(--area-event-hero);font-size:var(--fs-14)}
 .evs-hero .evs-gar{margin-left:auto;min-height:48px;padding:0 var(--ds-4);border:0;border-radius:var(--ds-r-1);background:var(--ds-amber);color:var(--ds-on-amber);font-size:var(--ds-fs-16)}
 .evs-hero .evs-gar.evs-on{background:var(--ds-green);color:var(--ds-on-green)}
@@ -126,7 +126,7 @@
 .evs-list .evs-row.evs-going{border-color:var(--ds-green)}
 .evs-list .evs-row.evs-pending{border-color:var(--ds-border-2)}
 .evs-row .evs-when{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 var(--ds-2)}
-.evs-row .evs-hh{font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);font-variant-numeric:tabular-nums}
+.evs-row .evs-hh{font:600 var(--ds-fs-14)/1.42 var(--ds-sans);font-variant-numeric:tabular-nums}
 .evs-row .evs-cd{font-weight:400;color:var(--ds-muted)}
 .evs-row .evs-t{font-weight:600;overflow-wrap:break-word}
 .evs-list .evs-gar{border-color:transparent;border-radius:var(--ds-r-1)}
@@ -138,8 +138,8 @@
 .evs-tools{margin:var(--ds-2) 0 0}
 .evs-tools .evs-maptg{flex:1 1 auto;justify-content:space-between;padding:0 var(--sp-1);font-size:var(--ds-fs-16)}
 .evs-sopen{display:flex;align-items:center;gap:var(--ds-3);width:100%;min-height:72px;margin:var(--ds-3) 0 0;padding:var(--ds-3);border:0;border-radius:var(--ds-r-2);background:var(--ds-card);color:var(--ds-text);text-align:left;cursor:pointer}
-.evs-sopen b{font:600 var(--ds-fs-16)/20px var(--ds-sans)}
-.evs-sopen small{font:400 var(--ds-fs-14)/18px var(--ds-sans);color:var(--ds-muted)}
+.evs-sopen b{font:600 var(--ds-fs-16)/1.25 var(--ds-sans)}
+.evs-sopen small{font:400 var(--ds-fs-14)/1.3 var(--ds-sans);color:var(--ds-muted)}
 .evs-sopen>svg:last-child{width:18px;height:18px;flex:none;color:var(--ds-muted)}
 .evs-sopen:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 .evs-swrap{margin:0 0 var(--ds-3)}

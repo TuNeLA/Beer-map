@@ -183,12 +183,12 @@ const card = (page) => page.evaluate(`(()=>{${vis}
     await page.evaluate(() => window.NIGHTLOG.open()); await wait(page, 1600);
     await page.evaluate(() => { const l = document.querySelector(".nl-list"); l && l.scrollIntoView({ block: "center" }); }); await wait(page, 300); await shot(page, "30-min-kvall");
     const m = () => page.evaluate(`(()=>{${vis} const l=document.querySelector(".nl-list"); if(!l) return null; const b=getComputedStyle(l,"::before"), lr=R(l), x=parseFloat(getComputedStyle(l).borderLeftWidth)>0?lr.l+1:lr.l+parseFloat(b.left)+parseFloat(b.width)/2;
-      const its=[...l.querySelectorAll(".nl-it")].map((i)=>{const g=document.createRange();g.selectNodeContents(i.querySelector(".nl-t"));const t=g.getBoundingClientRect(),e=R(i.querySelector(".nl-e"));return{tl:t.left,tr:t.right,lines:g.getClientRects().length,ex:(e.l+e.r)/2,el:e.l};}); return {x:x,its:its,w:lr.r,ow:l.scrollWidth-l.clientWidth};})()`);
+      const its=[...l.querySelectorAll(".nl-it")].map((i)=>{const g=document.createRange();g.selectNodeContents(i.querySelector(".nl-t"));const t=g.getBoundingClientRect(),e=R(i.querySelector(".nl-e"));return{tl:t.left,tr:t.right,lines:g.getClientRects().length,cut:[...i.querySelectorAll(".nl-x b, .nl-x small")].some((e)=>{const r=document.createRange();r.selectNodeContents(e);const fs=parseFloat(getComputedStyle(e).fontSize);return R(e).h<fs*1.2;}),ex:(e.l+e.r)/2,el:e.l};}); return {x:x,its:its,w:lr.r,ow:l.scrollWidth-l.clientWidth};})()`);
     let n = await m();
     ok("R-37 Min kväll: the line goes through the icons, not through the times", !!n && n.its.length > 1 && n.its.every((i) => n.x > i.tr + 1 && Math.abs(n.x - i.ex) <= 2), n);
     await page.addStyleTag({ content: LARGE }); await wait(page, 400); await page.evaluate(() => { const l = document.querySelector(".nl-list"); l && l.scrollIntoView({ block: "center" }); }); await shot(page, "31-min-kvall-large");
     n = await m();
-    ok("R-37 large letters: a time is one whole line ('17:00', not '17:0 / 0')", !!n && n.its.every((i) => i.lines === 1 && i.tr <= i.el) && n.ow <= 0, n);
+    ok("R-37 large letters: a time is one whole line ('17:00', not '17:0 / 0')", !!n && n.its.every((i) => i.lines === 1 && i.tr <= i.el && !i.cut) && n.ow <= 0, n);
   });
   await browser.close();
   console.log(`\n${pass} pass, ${fail} fail`); process.exit(fail ? 1 : 0);
