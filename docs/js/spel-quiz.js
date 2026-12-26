@@ -277,20 +277,23 @@
     }
     function vote(body, foot, d) {
       var me = d.me || {}, q = d.pub.q || {}, o = q.o || [], mine = me.mine == null ? null : String(me.mine);
-      var left = hardTimer(d, body), late = left != null && left <= 0, locked = mine != null || late;
+      // R-41: my tap waits for the server (K.st.pend): shown as "Skickar", not as "Låst"
+      var pd = K.st && K.st.pend, pend = mine == null && pd && pd.a === "vote" && pd.key === K.st.key ? String(pd.val) : null;
+      var left = hardTimer(d, body), late = left != null && left <= 0, locked = mine != null || pend != null || late;
       body.appendChild(prompt(d, q.q));
       var g = el("div", { class: "sp-qopts gk-opts" });
       o.forEach(function (t, i) {
-        var on = mine === String(i);
+        var on = (mine != null ? mine : pend) === String(i);
         g.appendChild(el("button", { type: "button", class: "sp-qo gk-o" + (on ? " on" : ""), "aria-pressed": String(on), disabled: locked && !on ? true : null,
           style: oStyle(i) + (locked && !on ? ";opacity:.45" : ""), onclick: function (e) {
-            if (locked) return; locked = true; feel("vote", e.currentTarget); act("vote", i);
+            if (locked) return; locked = true; feel("vote", e.currentTarget); act("vote", i); K.render();
           } }, [badge(i), el("span", { text: t })]));
       });
       body.appendChild(g);
       var players = (d.players || []).filter(function (p) { return p.on; }), done = players.filter(function (p) { return p.done; }).length;
       body.appendChild(el("p", { class: mine != null ? "sp-ok gk-lock" : "sp-muted gk-hint", role: "status", text: mine != null
         ? F(L("Låst: svar {0}. Väntar på resten …", "Locked: answer {0}. Waiting for the rest …"), QL[+mine] || "?")
+        : pend != null ? F(L("Skickar svar {0} …", "Sending answer {0} …"), QL[+pend] || "?")
         : late ? L("Tiden är ute!", "Time is up!") : left != null ? L("Svara snabbt: rätt svar ger upp till 1000 poäng.", "Answer fast: a right answer gives up to 1000 points.") : F(TX.waitN, players.length - done) }));
       if (S()) body.appendChild(S().count(done, players.length, "gk-count"));
       body.appendChild(people(d, { done: true }));

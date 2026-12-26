@@ -218,3 +218,46 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-leavebtn { display: block; width: 100%; margin: 24px 0 8px; background: transparent; color: var(--ds-muted); }
 .sp-leavebtn::before { content: "🚪 "; }
 /* gmspel END */
+
+/* r-games (review 26 Dec 2026): the hub (R-39). "Vilken grupp?" on top, 3 starters as big cards, the rest as rows */
+.sp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sp-cards > * { grid-column: 1 / -1; }
+.sp-cards > .sp-top2 { grid-column: auto; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; }
+.sp-hub .gs-grp { margin: 0; padding-top: 6px; font-size: var(--fs-16); }
+.sp-card { border-color: color-mix(in srgb, var(--sp-c) 60%, var(--ds-amber-t) 30%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sp-c, var(--ds-raised)) 92%, var(--ds-amber-t) 8%), color-mix(in srgb, var(--sp-c, var(--ds-raised)) 45%, var(--ds-card))); }
+.sp-top1 { min-height: 128px; padding: 18px 16px; }
+.sp-top1 .sp-card-ic { width: 76px; height: 76px; font-size: 52px; }
+.sp-top1 .sp-card-h b { font-size: var(--fs-28); }
+.sp-top1 .sp-card-s { font-size: var(--fs-16); color: var(--ds-text); }
+.sp-top2 .sp-card-tx { width: 100%; flex: 1 1 auto; }
+.sp-top2 .sp-card-m { margin-top: auto; }
+.sp-card-m { color: var(--ds-text-2); gap: 4px 10px; }
+.sp-card.sp-need { filter: saturate(.55); }
+.sp-gpick { margin-bottom: 10px; }
+.sp-gchips { display: flex; gap: 8px; margin: 8px -16px 0; padding: 0 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.sp-gchips::-webkit-scrollbar { display: none; }
+.sp-gchip { flex: 0 0 auto; max-width: 70vw; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--ds-border-2);
+  background: var(--ds-card); color: var(--ds-text); font: 600 var(--fs-16) var(--ds-sans); cursor: pointer; }
+.sp-gchip b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-gchip small { flex: 0 0 auto; font: 600 var(--fs-14) var(--ds-sans); color: var(--ds-green-t); }
+.sp-gchip.on { background: var(--ds-amber); border-color: var(--ds-amber); color: var(--ds-on-amber); }
+.sp-gchip.on small { color: inherit; }
+.sp-nog { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; padding: 14px; border-radius: var(--r-lg); border: 1px solid var(--ds-border-2); background: var(--ds-card); }
+.sp-nog p { margin: 0; font-size: var(--fs-16); line-height: 1.4; }
+/* R-40: the QR code in a Spel lobby */
+.sp-qr { margin-top: 10px; border-radius: var(--r-lg); border: 1px solid var(--ds-border-2); background: var(--ds-card); }
+.sp-qr summary { display: flex; align-items: center; min-height: 48px; padding: 0 14px; cursor: pointer; font-size: var(--fs-16); }
+.sp-qr summary b { font-weight: 600; }
+.sp-qr-b { display: flex; align-items: center; gap: 14px; padding: 4px 14px 14px; }
+.sp-qr-b p { margin: 0; font-size: var(--fs-14); line-height: 1.4; color: var(--ds-text-2); }
+.sp-qr-c { flex: 0 0 auto; padding: 8px; border-radius: var(--r-md); background: var(--ds-text); line-height: 0; }
+/* a room: the whole name of the game fits next to the chip and the menu */
+.sp-room .sp-top-t b { font-size: var(--fs-18); }
+.sp-pass { margin-top: 12px; padding: 0 20px; }
+/* Gissa gänget: A / B on the two options (the reveal says "A" and "B"); an answer on its way is not green */
+.gg-ab { flex: 0 0 auto; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--fs-16)/1 var(--ds-sans); font-style: normal; color: var(--ds-bg); }
+.gg-ab-a { background: var(--ds-red-t); } .gg-ab-b { background: var(--ds-blue-t); }
+.sp-two .sp-opt { position: relative; padding-inline: 48px; }
+.sp-two .gg-ab { position: absolute; left: 12px; top: 12px; }
+.gg-w { margin: 12px 0 4px; font: 600 var(--fs-16) var(--ds-sans); color: var(--ds-text-2); }

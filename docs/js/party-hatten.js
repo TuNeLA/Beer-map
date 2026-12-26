@@ -81,8 +81,9 @@
   // a host step with answers missing: the first tap asks (T08-02: "Dra lapparna" with 3 of 5 done gave no warning)
   function goBtn(d, foot, text, ic) {
     var miss = K.players(d, function (p) { return p.need && !p.done; }), key = d.game_no + ":" + d.round + ":" + d.phase, ask = miss.length && ui.confirm === key;
+    if (ask) foot.appendChild(P(F(L("{0} är inte klar än.", "{0} is not done yet."), names(miss)), "pt-mute pt-bfmiss"));   // review 26 Dec: a toast covered the button it named
     foot.appendChild(btn(ask ? F(L("Gå vidare ändå ({0} saknas)", "Go on anyway ({0} missing)"), miss.length) : text, "pt-go pt-xl" + (ask ? " pt-warn" : ""), function () {
-      if (miss.length && ui.confirm !== key) { ui.confirm = key; K.toast(F(L("{0} är inte klar. Tryck igen för att gå vidare ändå.", "{0} is not done. Tap again to go on anyway."), names(miss)), { id: "party-bf-miss", ms: 3500 }); render(); return; }
+      if (miss.length && ui.confirm !== key) { ui.confirm = key; render(); return; }
       ui.confirm = ""; act("next");
     }, { "data-gi": ic }));
   }

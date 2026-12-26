@@ -45,27 +45,27 @@
       one: L("Läs frågan. Tryck på den som passar bäst. Gissa sen vem gänget väljer. Rätt gissning = poäng.", "Read the question. Tap the one who fits best. Then guess whom the gang picks. A right guess = a point."),
       how: [L("En fråga: \"Vem i gänget… somnar först?\"", "A question: \"Who in the gang… falls asleep first?\""), L("Alla röstar i hemlighet och gissar vem gänget väljer.", "Everyone votes in secret and guesses whom the gang picks."), L("Rätt gissning ger 1 poäng. Ingen tar straff.", "A right guess gives 1 point. Nobody takes a penalty.")] },
     { id: "aldrig", hide: 1, mode2: "gissa", ic: "🙊", name: "Jag har aldrig", sub: L("Svara ärligt eller passa. Gissa hur många som har gjort det.", "Answer honestly or pass. Guess how many have done it."), n: "2–16", mode: "own", tag: "NYTT", col: "#6b1f3b",
-      one: "Läs påståendet. Tryck 🙊 Jag har eller 😇 Aldrig. Alla som har tar straffet.",
-      how: ["Ett påstående: \"Jag har aldrig…\"", "Alla trycker Jag har / Aldrig på sin lur.", L("Rätt antal ger 1 poäng. Inga straff.", "The right number gives 1 point. No penalties.")] },
+      one: L("Svara ärligt i hemlighet. Gissa sen hur många av er som har gjort det.", "Answer honestly in secret. Then guess how many of you have done it."),
+      how: [L("Läs påståendet. Välj ”Det har jag gjort” eller ”Aldrig gjort”. Du får passa.", "Read the line. Pick “I have done it” or “Never done it”. You may pass."), L("Gissa hur många i gänget som har gjort det.", "Guess how many in the gang have done it."), L("Rätt antal ger 1 poäng. Inga straff.", "The right number gives 1 point. No penalties.")] },
     { id: "hellre", hide: 1, mode2: "gissa", ic: "⚖️", name: "Hellre eller?", sub: L("Välj sida. Gissa vad de flesta väljer.", "Pick a side. Guess what most pick."), n: "2–16", mode: "own", tag: "NYTT", col: "#1f4f6b",
-      one: "Välj ett av två på din lur. Den minsta sidan tar straffet.",
-      how: ["Två val: \"Hellre A eller B?\"", "Alla väljer på sin lur.", L("Rätt gissning ger 1 poäng, +1 om du var ensam på din sida.", "A right guess gives 1 point, +1 if you were alone on your side.")] },
+      one: L("Välj A eller B i hemlighet. Gissa sen vad de flesta väljer.", "Pick A or B in secret. Then guess what most pick."),
+      how: [L("Läs de två valen. Välj det du helst vill.", "Read the two options. Pick the one you want most."), L("Gissa vilken sida som får flest röster.", "Guess which side gets the most votes."), L("Rätt gissning ger 1 poäng. Valde du själv den mindre sidan får du 2. Inga straff.", "A right guess gives 1 point. If you picked the smaller side yourself you get 2. No penalties.")] },
     { id: "gissa", ic: "🎯", name: L("Gissa gänget", "Guess the gang"), sub: L("Svara i hemlighet, sen ser ni hur gänget tänker. Tre lägen.", "Answer in secret, then see how the gang thinks. Three modes."),
       n: "2–16", mode: "own", col: "#3b1f6b", one: L("Välj ett läge. Alla svarar på sin telefon.", "Pick a mode. Everyone answers on their phone.") },
-    { id: "quiz", grp: 1, ic: "🧠", name: "Gängkollen", sub: "Hur bra känner ni varandra? Frågor om gängets meriter, grader och kväll.", n: "2–16", mode: "own", tag: "NYTT", col: "#0f4c3a",
-      one: "Frågor om ert eget gäng. Svara på din lur – rätt svar ger en poäng.",
-      how: ["Frågorna byggs av gängets egen statistik: meriter, grader, öl genom tiderna, ikväll och mer.", "Alla svarar på sin lur. Snabbt – ingen väntar på dig.", "Rätt = 1 poäng. Fel = {K1}. Flest poäng vinner."] },
-    { id: "kung", hide: 1, mode2: "forfest", ic: "👑", name: "Kungaleken", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
+    { id: "quiz", grp: 1, ic: "🧠", name: "Gängkollen", sub: L("Hur bra känner ni varandra? Quiz om ert eget gäng, på tid.", "How well do you know each other? A quiz about your own gang, on time."), n: "2–16", mode: "own", tag: "NYTT", col: "#0f4c3a",
+      one: L("Quiz om ert eget gäng. Svara rätt och snabbt på din telefon.", "A quiz about your own gang. Answer right and fast on your phone."),
+      how: [L("Frågorna handlar om er: grader, medaljer, ställen, citat och det ni skriver själva. Några är allmänbildning.", "The questions are about you: ranks, medals, places, quotes and what you write yourselves. A few are general knowledge."), L("Alla svarar samtidigt, på tid. Första svaret gäller.", "Everybody answers at the same time, against the clock. The first answer counts."), L("Rätt svar ger 500–1000 poäng: ju snabbare, desto fler. Fel ger 0. Inga straff.", "A right answer gives 500–1000 points: the faster, the more. Wrong gives 0. No penalties.")] },
+    { id: "kung", hide: 1, mode2: "forfest", ic: "👑", name: "Förfest · Kungen", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
       one: "Luren ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
-    { id: "imposter", ic: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Hitta impostern!", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "imposter", ic: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Hitta impostern!", n: "3–16", mode: "tv", party: 1, col: "#5a1730",
       one: "Alla utom en får ett hemligt ord. Säg ett ord var om det – och rösta ut den som bluffar." },
-    { id: "hatten", ic: "🤫", name: "Bluffen", sub: "Skriv en påhittad bluff. Hitta sanningen bland bluffarna.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "hatten", ic: "🤫", name: "Bluffen", sub: "Skriv en påhittad bluff. Hitta sanningen bland bluffarna.", n: "3–16", mode: "tv", party: 1, col: "#6b4a10",
       one: "Ett sant faktum med en lucka. Skriv en påhittad bluff som låter sann, hitta sedan sanningen." },
-    { id: "flocken", ic: "🐑", name: "Flocken", sub: "Svara som de flesta. Den ensamma får 🥾 Kängan.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "flocken", ic: "🐑", name: "Flocken", sub: "Svara som de flesta. Den ensamma får 🥾 Kängan.", n: "3–16", mode: "tv", party: 1, col: "#2f5a1c",
       one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan." },
-    { id: "forfest", ic: "🍻", name: "Förfestläget", sub: "Förfest-mix, Armé eller Kungen. En lur går runt.", self: 1, n: "2–12", mode: "one", col: "#3d2a14",
+    { id: "forfest", ic: "🍻", name: "Förfest", sub: L("Läs kortet, gör vad det säger, skicka vidare. Funkar utan nät och utan grupp.", "Read the card, do what it says, pass it on. Works with no network and no group."), self: 1, n: "2–12", mode: "one", col: "#8a3d10",
       one: "En lur går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
-    { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12", mode: "tv", party: 1, col: "#2a2f45",
+    { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12", mode: "tv", party: 1, col: "#0d4f5c",
       one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror." },
     { id: "survivor", hide: 1, ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
       one: "Snacka, lova, rösta ut. Sista två: juryn väljer." },
@@ -77,29 +77,25 @@
       one: "Utmana ett annat gäng. Det gäng som gör mest ihop ikväll (incheckningar, skål, foton) vinner." }
   ];
   var MODES = {
-    own: L("📱 Allas egna lurar", "📱 Everyone's phone"), tv: L("📱 Allas lurar + 📺 en storskärm", "📱 Phones + 📺 one big screen"),
-    one: L("📱 En lur, skicka runt", "📱 One phone, pass it on"), night: L("🌙 Hela kvällen", "🌙 All evening")
+    own: L("📱 Allas egna telefoner", "📱 Everyone's phone"), tv: L("📱 Värdens mobil mitt på bordet", "📱 The host's phone in the middle of the table"),
+    one: L("📱 En telefon går runt", "📱 One phone goes round"), night: L("🌙 Hela kvällen", "🌙 All evening")
   };
   var ROOM_GAMES = { kort: 1, vem: 1, aldrig: 1, hellre: 1, quiz: 1 };
+  function hasPen(id) { return !GUESS[id] && id !== "kort" && id !== "quiz"; }
   var GUESS = { vem: 1, aldrig: 1, hellre: 1 };   // bgissa (I-164 Wave B): guess modes = points for good guesses, no penalty pack
   function game(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
-  // b0shell (SYNTHESIS §1 line-up, owner default 18 Dec): the hub order, grouped by how you play (T19-07). Gissa gänget = one card
-  // with three modes (vem / aldrig / hellre); Förfest = one card with two modes (Förfestläget / Kungaleken); Östra lägret is
-  // parked (hidden, the code stays); spin → Ikväll menu, duel → group page (games lane GM5). Recent games keep the "Senast" badge.
-  var LINEUP = ["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest", "lek"];
-  var GROUPS = ["own", "tv", "one", "night"];
+  // r-games R-39 (review 26 Dec): the easy starters first: Förfest, Skämskort, Imposter (TOP), then "Fler spel". How you play it
+  // stands on each card. Gissa gänget = one card with three modes (vem / aldrig / hellre); Förfest = one card, straight in (the
+  // mode is picked there, once; R-42). Östra lägret is parked (hidden, the code stays); spin → Ikväll menu, duel → group page.
+  var LINEUP = ["forfest", "kort", "imposter", "quiz", "gissa", "flocken", "hatten", "vagen", "lek"], TOP = 3;
   function sorted() {
     var rec = lsGet(LS_RECENT, []);
     var list = GAMES.filter(function (g) { return !g.hide; });
     var at = function (g) { var i = LINEUP.indexOf(g.id); return i < 0 ? 50 + GAMES.indexOf(g) : i; };
-    list.sort(function (a, b) { return GROUPS.indexOf(a.mode) - GROUPS.indexOf(b.mode) || at(a) - at(b); });
+    list.sort(function (a, b) { return at(a) - at(b); });
     return { list: list, rec: rec.map(function (id) { var g = game(id); return g && g.mode2 ? g.mode2 : id === "kung" ? "forfest" : id; }) };
   }
-  function groupName(mode) {
-    return { own: L("På era egna telefoner", "On your own phones"), tv: L("En storskärm i mitten", "One big screen in the middle"),
-      one: L("En telefon går runt", "One phone goes round"), night: L("Hela kvällen", "All evening") }[mode] || "";
-  }
-  // a card with modes (Gissa gänget, Förfest) asks which one first; a mode = an ordinary launch. Modes = the games with mode2 = this id.
+  // a card with modes (Gissa gänget) asks which one first; a mode = an ordinary launch. Modes = the games with mode2 = this id.
   function modesOf(gm) { var l = GAMES.filter(function (g) { return g.mode2 === gm.id; }).map(function (g) { return g.id; }); if (gm.self) l.unshift(gm.id); return l; }
   function modePick(gm) {
     if (!root) return;
@@ -146,10 +142,12 @@
     close: L("Stäng", "Close"), back: L("‹ Spel", "‹ Games"), you: L("du", "you"),
     err: { too_few: L("För få spelare här. Be gänget öppna 🎉 Spel.", "Too few players here."), slow_down: L("Lugn i stormen – vänta lite.", "Easy – wait a bit."),
       room_closed: L("Spelet är slut. Starta ett nytt.", "The game is over. Start a new one."), not_member: L("Du är inte med i gruppen.", "You are not in the group."),
+      too_late: L("Tiden var ute. Svaret hann inte räknas.", "Time was up. The answer did not count."), net: L("Dåligt nät. Försök igen.", "Bad network. Try again."),
       invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Nåt gick fel. Försök igen.", "Something went wrong. Try again."),
       room_full: L("Spelet är fullt.", "The game is full."), room_exists: L("Ett annat spel pågår redan i gruppen. Hoppa in där.", "Another game is already on in the group. Join that one."),
       not_host: L("Bara värden kan göra det.", "Only the host can do that."), too_many: L("För många spelare för det här spelet.", "Too many players for this game."),
       not_available: L("Du kan inte gå med i det här spelet just nu.", "You cannot join this game now.") },
+    lost: L("Rundan gick vidare innan ditt svar kom fram.", "The round went on before your answer arrived."),
     pass: L("Passa", "Pass"), passN: L("{0} passade.", "{0} passed."), haveN: L("{0} har gjort det.", "{0} have done it."),   // a1priv T03-01/T03-04
     hotL: L("Heta kort (18+)", "Spicy cards (18+)"), hotOn: L("på", "on"), hotOff: L("av", "off"),
     unan: L("Enigt! Hela gänget tycker lika – ingen tar straffet.", "Unanimous! Everyone agrees – nobody takes the penalty."),   // gmspel GR-12: no toast text in any pack
@@ -217,7 +215,7 @@
   // perf (load fix 5): no timer while the page is hidden; back → one poll at once, then the timer again
   document.addEventListener("visibilitychange", function () {
     if (!st || st.view !== "room") return;
-    if (document.visibilityState === "visible") { poll(true); startPoll(); lockOn(); } else stopPoll();   // back from sleep: the full state at once
+    if (document.visibilityState === "visible") { st.okAt = Date.now(); poll(true); startPoll(); lockOn(); } else stopPoll();   // back from sleep: the full state at once
   });
   // gmspel GR-07: keep the screen on while a room is open (like party-ui.js); the seat is kept 90 s anyway
   var wl = null;
@@ -235,7 +233,8 @@
     ensureRoot().hidden = false;
     document.documentElement.classList.add("sp-on");
     var fresh = !st;
-    st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null };
+    st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null,
+      groups: opts && opts.groups || null };
     if (fresh) { try { history.pushState({ sp: 1 }, ""); } catch (e) {} }
     if (what && what.room) { enterRoom(what.room, what.game); return; }
     if (what && what.open) { renderHub(); launch(what.game || "kort", true, true); return; }   // PN.spel.openRoom: join the live room (lobby = a seat, running = a request)
@@ -298,6 +297,41 @@
   }
 
   /* ---------- hub ---------- */
+  // r-games R-39: "Spel" on the map opens the hub at once. With 2+ groups the hub asks "Vilken grupp?" on top (one is picked:
+  // the group you are out with), so a game is still one tap away. With no group: what works now, and a way to make a group.
+  function needsGroup(gm) { return !gm.self && (ROOM_GAMES[gm.id] || modesOf(gm).some(function (id) { return ROOM_GAMES[id]; })); }
+  function groupPick(body) {
+    var gs = st.groups || [];
+    if (!st.g) {
+      body.appendChild(el("div", { class: "sp-nog" }, [el("p", { text: L("Förfest och spelen med en värd funkar direkt. Skämskort, Gängkollen och Gissa gänget behöver en grupp.", "Pre-party and the games with a host work right away. Shame Cards, Gang quiz and Guess the gang need a group.") }),
+        el("button", { type: "button", class: "sp-sec sp-mkgroup", text: L("Skapa eller gå med i en grupp", "Create or join a group"), onclick: toGroups })]));
+      return;
+    }
+    if (gs.length < 2) return;
+    var row = el("div", { class: "sp-gchips", role: "radiogroup", "aria-label": L("Vilken grupp?", "Which group?") });
+    gs.forEach(function (g) {
+      var on = g.id === st.g.id;
+      row.appendChild(el("button", { type: "button", role: "radio", class: "sp-gchip" + (on ? " on" : ""), "aria-checked": String(on), "data-gid": g.id, onclick: function () {
+        if (on || !st) return;
+        st.g = { id: g.id, name: g.name || "", evg: !!g.evg }; st.liveKnown = 0; st.liveRoom = null; st.liveParty = null; buzz(8); renderHub();
+        var b = root.querySelector('.sp-gchip.on'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
+      } }, [el("b", { text: g.name || "?" }), (g.out | 0) > 0 ? el("small", { text: F(L("{0} ute", "{0} out"), g.out | 0) }) : null]));
+    });
+    body.appendChild(el("div", { class: "sp-gpick" }, [el("h3", { class: "gs-grp", text: L("Vilken grupp?", "Which group?") }), row]));
+  }
+  function toGroups() { close(); setTimeout(function () { try { if (A && A.showGroups) A.showGroups(); } catch (e) {} }, 380); }
+  function needGroup(gm) {
+    var old = root.querySelector(".sp-ask"); if (old) old.remove();
+    var box = el("div", { class: "sp-ask sp-needbox", role: "alertdialog", "aria-modal": "true", "aria-label": gm.name });
+    box.appendChild(el("div", { class: "sp-ask-c" }, [el("div", { class: "sp-big-ic", "aria-hidden": "true", text: gm.ic }), el("h3", { text: F(L("{0} spelas i en grupp", "{0} is played in a group"), gm.name) }),
+      el("p", { class: "sp-muted", text: L("Skapa en grupp och bjud in kompisarna. Det tar en halv minut.", "Create a group and invite your friends. It takes half a minute.") }),
+      el("button", { type: "button", class: "sp-main", text: L("Skapa grupp", "Create a group"), onclick: function () { box.remove(); toGroups(); } }),
+      el("button", { type: "button", class: "sp-sec", text: L("Kör Förfest i stället", "Play Pre-party instead"), onclick: function () { box.remove(); launch("forfest"); } }),
+      el("button", { type: "button", class: "sp-sec sp-ask-no", text: TX.askNo, onclick: function () { box.remove(); } })]));
+    box.addEventListener("click", function (e) { if (e.target === box) box.remove(); });
+    root.appendChild(box);
+    try { box.querySelector(".sp-main").focus(); } catch (e) {}
+  }
   function renderHub() {
     if (!st || !root) return;
     st.view = "hub";
@@ -307,27 +341,27 @@
     var body = el("div", { class: "sp-body" });
     var liveBox = el("div", { class: "sp-livebox", hidden: true });
     body.appendChild(liveBox);
-    var s = sorted();
-    var list = el("div", { class: "sp-cards", role: "list" });
-    var lastMode = null;
+    groupPick(body);
+    var s = sorted(), list = el("div", { class: "sp-cards", role: "list" }), n = 0;
+    list.appendChild(el("h3", { class: "gs-grp sp-grp", role: "presentation", text: L("Börja här", "Start here") }));
     s.list.forEach(function (gm) {
       if (st.g && st.g.evg && gm.grp) return;   // 📨 event group: Kvällens lekar + Gängkamp are group-only
-      if (gm.mode !== lastMode) { lastMode = gm.mode; list.appendChild(el("h3", { class: "gs-grp sp-grp", role: "presentation", text: groupName(gm.mode) })); }
-      var rec = s.rec.indexOf(gm.id) >= 0;
-      var b = el("button", { type: "button", class: "sp-card", role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col, onclick: function () { if (modesOf(gm).length > 1) modePick(gm); else launch(gm.id); } }, [
+      if (n === TOP) list.appendChild(el("h3", { class: "gs-grp sp-grp", role: "presentation", text: L("Fler spel", "More games") }));
+      var rec = s.rec.indexOf(gm.id) >= 0, top = n < TOP, need = !st.g && !!needsGroup(gm);
+      n++;
+      list.appendChild(el("button", { type: "button", class: "sp-card" + (top ? n === 1 ? " sp-top1" : " sp-top2" : "") + (need ? " sp-need" : ""), role: "listitem", "data-g": gm.id, style: "--sp-c:" + gm.col,
+        onclick: function () { if (need) needGroup(gm); else if (!gm.self && modesOf(gm).length > 1) modePick(gm); else launch(gm.id); } }, [
         el("span", { class: "sp-card-ic", "aria-hidden": "true", text: gm.ic }),
         el("span", { class: "sp-card-tx" }, [
-          el("span", { class: "sp-card-h" }, [el("b", { text: gm.name }), pnNew(gm) ? el("em", { class: "sp-badge", text: "Nytt" }) : null, rec ? el("em", { class: "sp-badge sp-rec", text: TX.recent }) : null]),
+          el("span", { class: "sp-card-h" }, [el("b", { text: gm.name }), pnNew(gm) ? el("em", { class: "sp-badge", text: L("Nytt", "New") }) : null, rec ? el("em", { class: "sp-badge sp-rec", text: TX.recent }) : null]),
           el("span", { class: "sp-card-s", text: gm.sub }),
           el("span", { class: "sp-card-m" }, [el("span", { text: "👥 " + gm.n }), el("span", { text: MODES[gm.mode] })])
         ])
-      ]);
-      list.appendChild(b);
+      ]));
     });
     body.appendChild(list);
     try { var gg = st.g && window.GPAGE && window.GPAGE.spelGang ? window.GPAGE.spelGang(st.g, close) : null; if (gg) body.appendChild(gg); } catch (e) {}   // d2group (AUDIT-NAV Q13): Gänget fun pack = a section of this hub
     launchSync();
-    if (!st.g) body.appendChild(el("p", { class: "sp-note", text: TX.noGroup }));
     root.appendChild(body);
     // a running room of this group = a big "jump in" banner on top; gm01: asked again every 4 s while the hub is open
     // (a friend who already sat in the hub never saw the room), and a running 🎲 party room shows here too
@@ -422,10 +456,12 @@
       return; }
     var lrRun = lr && lr.phase !== "lobby" && lr.phase !== "end" && (lr.n | 0) > 0;
     if (!sure && ROOM_GAMES[id] && lr && (lr.n | 0) > 0 && (lr.game !== id || (lrRun && !lr.is_in))) { askFirst(gm, lr); return; }   // GM2: no !lr.is_in · a running game = ask to join
-    if (!sure && !ROOM_GAMES[id] && id !== "kung" && !st.howOk) { howFirst(gm, function () { if (st) { st.howOk = 1; launch(id, sure, join); st && (st.howOk = 0); } }); return; }
+    // R-39: the party lobby and the Förfest start screen show the rules themselves: no extra tap before them
+    if (!sure && !ROOM_GAMES[id] && !gm.party && !gm.self && !st.howOk) { howFirst(gm, function () { if (st) { st.howOk = 1; launch(id, sure, join); st && (st.howOk = 0); } }); return; }
     if (gm.party && st.liveParty && st.liveParty.code) { used(id); var lp = st.liveParty; if (!lp.is_in && lp.game !== id) { var p0 = lsGet("olnu.party", {}); p0.game = id; lsSet("olnu.party", p0); } partyGo(lp); return; }
     used(id);
     var g = st.g;
+    if (g && g.id) lsSet("olnu.spel.lastg", g.id);   // the hub from the map starts with the group you played with last
     st.lastLaunch = [id, join];
     if (ROOM_GAMES[id]) {
       if (!g) { A.toast(TX.noGroup, { id: "spel" }); return; }
@@ -453,7 +489,7 @@
     }[id];
     if (gm.party) {
       var p = lsGet("olnu.party", {}); p.game = id; lsSet("olnu.party", p);
-      go = function () { window.PARTY && window.PARTY.open(g ? { group: { id: g.id, name: g.name || "" } } : {}); };
+      go = function () { window.PARTY && window.PARTY.open(g ? { group: { id: g.id, name: g.name || "" } } : { make: true }); };
     }
     close();
     setTimeout(function () { try { if (go) go(); } catch (e) {} }, 380);
@@ -509,38 +545,59 @@
     var m = String(err && err.message || err || "");
     var k = Object.keys(TX.err).filter(function (x) { return m.indexOf(x) >= 0; })[0];
     if (/not_now|not_seated/.test(m)) { poll(true); return; }
-    A.toast(TX.err[k || "x"], { err: true, id: "spel" });
+    A.toast(TX.err[k || (isNet(err) ? "net" : "x")], { err: true, id: "spel" });
   }
 
   /* ---------- room: sync ---------- */
   function enterRoom(id, gid) {
-    st.room = id; st.view = "room"; st.v = 0;
+    st.room = id; st.view = "room"; st.v = 0; st.okAt = Date.now(); st.bad = 0; st.pend = null;
     loadingScreen(game(gid) || game("kort"));
     poll(true); startPoll();
   }
   function startPoll() { stopPoll(); if (document.visibilityState === "hidden") return; st.timer = setInterval(function () { poll(false); }, POLL); }
   function stopPoll() { if (st && st.timer) { clearInterval(st.timer); st.timer = null; } }
+  // r-games R-41: a bad network is visible. Two failed polls, a poll that hangs (7 s) or an offline phone = one line under the
+  // top bar; it goes away with the first good answer.
+  function netBad() { return !!st && (st.bad >= 2 || (st.bad >= 1 && navigator.onLine === false) || !!(st.pend && st.pend.slow) || (st.okAt > 0 && Date.now() - st.okAt > 7000)); }
+  function paintNet() { var S = window.PN && PN.gameshell; if (S && S.netBar && root) S.netBar(root, !!st && st.view === "room" && netBad(), !!(st && st.pend)); }
+  function netSeen(ok) { if (!st) return; if (ok) { st.okAt = Date.now(); st.bad = 0; } else st.bad = (st.bad | 0) + 1; paintNet(); }
+  function isNet(e) { var S = window.PN && PN.gameshell; return !!(S && S.isNet && S.isNet(e)); }
+  window.addEventListener("offline", function () { if (st && st.view === "room") { st.bad = 2; paintNet(); } });
+  window.addEventListener("online", function () { if (st && st.view === "room") poll(true); });
   function poll(force) {
-    if (!st || !st.room || st.view !== "room" || st.busy) return;
+    if (!st || !st.room || st.view !== "room") return;
     if (!force && document.visibilityState !== "visible") return;
+    if (st.busy) { paintNet(); return; }
     st.busy = true;
     A.rpc("spel_state", { p_room: st.room, p_v: force ? 0 : st.v }).then(function (r) {
       if (!st) return; st.busy = false;
       if (r && r.error) {
         if (/not_in_room|room_not_found/.test(r.error.message || "")) { st.d = null; toHub(); return; }
+        if (isNet(r.error)) netSeen(false);
         return;
       }
+      netSeen(true);
       var d = A.parseData ? A.parseData(r.data) : r.data;
       if (!d || d.same) return;
       if (d.closed) { A.toast(TX.err.room_closed, { id: "spel" }); toHub(); return; }
       setView(d, false);
-    }, function () { if (st) st.busy = false; });
+    }, function () { if (st) { st.busy = false; netSeen(false); } });
   }
+  // R-41: my answer (vote, card) is sent again until the server has it, as long as the round is open: st.pend = {key, a, val, slow}.
+  // Only the server's answer says "Klart!". A new answer replaces the waiting one. Other steps: one try, then a clear text.
+  var KEEP = { vote: 1, play: 1 };
   function act(a, val, data) {
     if (!st || !st.room) return Promise.resolve();
-    return A.rpc("spel_act", { p_room: st.room, p_act: a, p_val: val == null ? null : String(val), p_data: data || null }).then(function (r) {
+    var S = window.PN && PN.gameshell, room = st.room, key = st.key, pd = null;
+    var call = function () { return A.rpc("spel_act", { p_room: room, p_act: a, p_val: val == null ? null : String(val), p_data: data || null }); };
+    if (KEEP[a] && S && S.sure) pd = st.pend = { key: key, a: a, val: val, slow: false };
+    var open = function () { return !!st && st.room === room && st.key === key && st.pend === pd; };
+    return (pd ? S.sure(call, open, function () { if (open()) { pd.slow = true; paintNet(); } }) : call()).then(function (r) {
       if (!st) return;
-      if (r && r.error) { fail(r.error); return; }
+      if (pd && st.pend === pd) st.pend = null; else if (pd) return;   // a newer answer is on its way
+      if (pd && !r) { if (st.room === room && st.view === "room") { paintNet(); if (!(st.d && st.d.me && st.d.me.mine != null)) A.toast(TX.lost, { id: "spel", ms: 5000 }); } return; }
+      if (r && r.error) { if (isNet(r.error)) netSeen(false); fail(r.error); if (pd || isNet(r.error)) { if (st.view === "room" && st.d) render(); } return; }
+      netSeen(true);
       var d = A.parseData ? A.parseData(r.data) : r.data;
       if (d && d.left) { st.d = null; toHub(); return; }
       if (d) setView(d, true);
@@ -554,6 +611,7 @@
       if (st.key && d.phase !== "lobby") buzz(changed && !mine ? 18 : 0);
       st.sel = []; st.win = null; st.editing = false;
     }
+    if (changed && st.pend) { if (st.pend.a === "guess") st.pend = null; else st.pend.slow = false; }   // the round went on: sure() stops by itself
     st.reveal = changed && (d.phase === "result" || d.phase === "end");
     // GM1: the host left / went quiet and I am the next one → tell me (once per change)
     var wasHost = st.d && st.d.id === d.id ? isHost(st.d) : null, oldK = st.d && st.d.id === d.id ? st.d.host_k : null;
@@ -561,7 +619,7 @@
       if (isHost(d)) { buzz(30); A.toast(TX.youHost, { id: "spel-host", ms: 5000 }); } else A.toast(F(TX.newHost, hostName(d)), { id: "spel-host", ms: 4000 });
     } else if (!d.v554 && wasHost === false && isHost(d) && active(d) > 1) { buzz(30); A.toast(TX.youHost, { id: "spel-host", ms: 5000 }); }
     if (d.v554 && lead(d) && window.SPEL && window.SPEL._reqPop) window.SPEL._reqPop({ room: d.id, reqs: d.reqs || [], done: function (v) { if (v && st && st.room === v.id) setView(v, true); } });
-    st.key = key; st.room = d.id; st.view = "room"; st.v = d.v; st.d = d; inMark(d); st.recvAt = Date.now(); forceTimer(d); lockOn();
+    st.key = key; st.room = d.id; st.view = "room"; st.v = d.v; st.d = d; inMark(d); st.recvAt = st.okAt = Date.now(); forceTimer(d); lockOn();
     var sc = root.querySelector(".sp-body"), top = sc ? sc.scrollTop : 0;
     render();
     if (!changed) { var nb = root.querySelector(".sp-body"); if (nb) nb.scrollTop = top; }
@@ -607,6 +665,7 @@
     if (d.phase === "lobby" && window.PN && PN.gameshell) body.appendChild(el("div", { class: "gs-soundrow" }, [PN.gameshell.sound.toggle("sp-sound")]));   // b0shell: the ONE sound toggle (off by default)
     if (seat !== "req" && seat !== "no") body.appendChild(el("button", { type: "button", class: "sp-sec sp-leavebtn", text: TX.leaveBtn, onclick: leaveRoom }));
     if (foot.childNodes.length) root.appendChild(foot);
+    paintNet();
     if (st.reveal) { root.classList.add("sp-rv"); st.reveal = false; if ((d.game === "kort" || (d.game === "quiz" && d.phase === "end")) && !drinkPack() && !aborted(d)) burst("win"); }
   }
   // b0shell: the phase rail + a soft timer for an answer phase (25 s, then "Kör med de svar som finns" turns up: forceTimer)
@@ -720,7 +779,7 @@
     });
     body.appendChild(el("div", { class: "sp-goal" }, [el("span", { text: d.game === "kort" ? TX.goalK + " (" + TX.pts + ")" : TX.goalP }), seg]));
     if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMore, min - n) }));
-    if (d.game !== "kort" && !GUESS[d.game]) packPicker(body);   // bgissa: no penalties in the guess modes
+    if (hasPen(d.game)) packPicker(body);   // R-38: a pack only where a penalty exists (no room game has one now)
     if ((d.game === "aldrig" || d.game === "vem") && d.v557 && !store()) {
       var hot = !!lsGet(LS_HOT, false);
       body.appendChild(el("button", { type: "button", class: "sp-sec sp-hot" + (hot ? " on" : ""), "aria-pressed": String(hot), text: TX.hotL + ": " + (hot ? TX.hotOn : TX.hotOff),
@@ -729,6 +788,7 @@
     if (st.g && !st.g.evg && A.rpc) body.appendChild(el("div", { class: "sp-invrow" }, [
       el("button", { type: "button", class: "sp-sec sp-call", text: TX.call, onclick: function (e) { callGang(gm, e.currentTarget); } }),
       el("button", { type: "button", class: "sp-sec sp-inv", text: L("📤 Bjud in till spelet", "📤 Invite to the game"), onclick: function (e) { inviteGame(gm, e.currentTarget); } })]));
+    qrBox(body);
     // T19-10 / T20-08: the host button says the count ("Starta med 3"), a disabled one says why ("Startar när 3 är med (1/3)")
     foot.appendChild(el("button", { type: "button", class: "sp-main gs-main", disabled: n < min, text: n < min ? F(L("Startar när {0} är med ({1}/{0})", "Starts with {0} players ({1}/{0})"), min, n) : F(L("Starta med {0}", "Start with {0}"), n),
       "data-gi": n < min ? null : "play", onclick: function (e) { e.currentTarget.disabled = true; startGame(d.game, cur); } }));
@@ -743,7 +803,7 @@
     body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
     body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" }));
     body.appendChild(seatsOf(d, min, false));
-    var set = cfg ? (d.game === "kort" ? TX.goalK + " " + cfg.goal + " " + TX.pts : TX.goalP + " " + cfg.goal) + (d.game !== "kort" && pen ? " · " + packName(pen) : "")
+    var set = cfg ? (d.game === "kort" ? TX.goalK + " " + cfg.goal + " " + TX.pts : TX.goalP + " " + cfg.goal) + (hasPen(d.game) && pen ? " · " + packName(pen) : "")
       : L("Värden väljer inställningar…", "The host picks the settings…");
     body.appendChild(el("p", { class: "sp-cfg", text: "⚙️ " + set }));
     if (n < min) body.appendChild(el("p", { class: "sp-warn", text: F(TX.needMoreG, min - n) }));
@@ -789,7 +849,33 @@
       A.toast(TX.called, { id: "spel" });
     });
   }
-  // gm08: share the group join link (friends outside the gang join it, then the green "pågår" card = one tap into the room)
+  // r-games R-40: ONE link for a friend without the group: ?join=<group code>&spel=1 → he joins the group, then the room opens
+  // by itself (js/spel.js gameLink). The lobby shows it as a QR code, "Bjud in till spelet" shares it.
+  var codes = {};
+  function gameUrl(code) { return window.OLNU_BASE() + "?join=" + encodeURIComponent(code) + "&spel=1" + (st && st.d && st.d.me && st.d.me.name ? "&by=" + encodeURIComponent(st.d.me.name) : ""); }
+  function askCode(gid) {
+    if (codes[gid] != null) return;
+    codes[gid] = "";
+    A.rpc("my_groups").then(function (r) {
+      var l = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null, me = (Array.isArray(l) ? l : []).filter(function (x) { return x.id === gid; })[0];
+      if (!me || !me.code) { if (!l) delete codes[gid]; return; }
+      codes[gid] = String(me.code);
+      if (st && st.view === "room" && st.d && st.d.phase === "lobby") render();
+    }, function () { delete codes[gid]; });
+  }
+  function qrBox(body) {
+    if (!st.g || st.g.evg || !A.rpc || !window.QRCode) return;
+    askCode(st.g.id);
+    var code = codes[st.g.id]; if (!code) return;
+    var q = el("div", { class: "sp-qr-c", "aria-hidden": "true" });
+    var box = el("details", { class: "sp-qr" }, [el("summary", {}, [el("b", { text: L("Kompis utan appen? Visa QR-koden", "A friend without the app? Show the QR code") })]),
+      el("div", { class: "sp-qr-b" }, [q, el("p", { text: F(L("Skanna med kameran. Kompisen går med i {0} och hamnar direkt i spelet.", "Scan with the camera. Your friend joins {0} and lands in the game."), st.g.name || L("gruppen", "the group")) })])]);
+    box.open = !!st.qrOpen;
+    box.addEventListener("toggle", function () { if (st) st.qrOpen = box.open; });
+    try { new window.QRCode(q, { text: gameUrl(code), width: 148, height: 148, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) { return; }
+    body.appendChild(box);
+  }
+  // gm08: share the game link (friends outside the gang join it, then the room)
   function inviteGame(gm, btn) {
     var g = st && st.g; if (!g || !A.rpc) return;
     btn.disabled = true;
@@ -797,8 +883,8 @@
       btn.disabled = false;
       var list = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null, me = (list || []).filter(function (x) { return x.id === g.id; })[0];
       if (!me || !me.code) { A.toast(TX.err.x, { err: true, id: "spel" }); return; }
-      var url = (window.CARDS && window.CARDS.joinUrl && window.CARDS.joinUrl(me.code)) || (window.OLNU_BASE() + "?join=" + encodeURIComponent(me.code));
-      var txt = F(L("Vi kör {0} i {1}! Gå med i gänget och tryck på 🎉 Spel:", "We play {0} in {1}! Join the gang and tap 🎉 Games:"), gm.ic + " " + gm.name, g.name || "gänget");
+      var url = gameUrl(me.code);   // R-40: into the group, then into the room (was: the group only, and a hint to look for 🎉 Spel)
+      var txt = F(L("Vi kör {0} i {1}! Tryck på länken så är du med:", "We play {0} in {1}! Tap the link to join:"), gm.ic + " " + gm.name, g.name || L("gruppen", "the group"));
       var copy = function () { try { A.copyText(txt + " " + url); } catch (e) {} A.toast(L("📋 Länken är kopierad. Klistra in den i er chatt.", "📋 Link copied."), { id: "spel" }); };
       if (navigator.share) navigator.share({ title: "PintsNow " + gm.name, text: txt, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
       else copy();
@@ -911,7 +997,8 @@
      js/spel-quiz.js (Gängkollen), js/spel-kung.js (Kungaleken). Each one sets PN.spelGames[id] = make(K) and gets this kit:
      shared helpers + live getters K.st / K.A / K.root (they change on every open). js/spel.js loads them with this file. */
   function gi(name) { return PN.gameshell ? PN.gameshell.gi(name) : el("span", { class: "gs-gi", "data-gi": name, "aria-hidden": "true" }); }   // a CSS icon (gameshell.css)
-  var KIT = { C: C, F: F, L: L, PEN: PEN, TX: TX, act: act, buzz: buzz, burst: burst, canForce: canForce, deckKind: deckKind, deckList: deckList,
+  function netSlow() { if (st && st.view === "room") { st.bad = Math.max(2, st.bad | 0); if (!st.pend) st.pend = { key: st.key, a: "guess", slow: true }; paintNet(); } }   // R-41: the guess of Gissa gänget waits
+  var KIT = { netSlow: netSlow, C: C, F: F, L: L, PEN: PEN, TX: TX, act: act, buzz: buzz, burst: burst, canForce: canForce, deckKind: deckKind, deckList: deckList,
     drinkCard: drinkCard, drinkPack: drinkPack, el: el, game: game, gi: gi, ix: ix, packChoice: packChoice, packPicker: packPicker, people: people,
     pick: pick, render: render, scoreboard: scoreboard, shuffle: shuffle, toHub: toHub, topBar: topBar,
     // texts whose dialect default holds an emoji stay here (dialekt-packs-test needs the literal default, the quality gate allows no new emoji files)

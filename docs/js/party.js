@@ -13,6 +13,7 @@
   var A = null, loading = null, cssDone = false, deep = null, off = false, resumeShown = false;
   try {
     var q = new URLSearchParams(location.search), c = q.get("party");
+    if (c && q.get("join") && window.PN) window.PN.gameLink = { party: true };   // r-games R-40: join.js joins the group first
     if (c) deep = String(c).replace(/[^A-Za-z]/g, "").slice(0, 4).toUpperCase() || null;
   } catch (e) {}
 
@@ -88,7 +89,7 @@
     return A.rpc("party_mine").then(function (r) {
       var m = (pd(r) || {}).room;
       if (m && (!g || !g.id || !m.group_id || m.group_id === g.id)) return { room: m.id, group: g };
-      if (!g || !g.id) return o;
+      if (!g || !g.id) return o.make ? { create: true } : o;   // R-39: the hub chose a game and there is no group = a code-only room
       return A.rpc("party_group", { p_group_id: g.id }).then(function (r2) {
         var rm = (pd(r2) || {}).room;
         if (rm && rm.is_in) return { room: rm.id, group: g };
@@ -164,6 +165,10 @@
     if (deep) {
       var code = deep; deep = null;
       try { var u = new URL(location.href); u.searchParams.delete("party"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e) {}
+      // R-40: the QR code of a group's room carries the group code too (?join=…&party=…): a new phone joins the group first,
+      // then the room opens. Without it (an old link) the room says what to do (party-ui.js renderNoMember).
+      var jc = window.SPEL && window.SPEL.joinCode ? window.SPEL.joinCode() : "";
+      if (jc && window.SPEL.afterJoin) { window.SPEL.afterJoin(jc, function (g) { open({ code: code, group: g }); }); return; }
       whenIntroDone(function () { setTimeout(function () { open({ code: code }); }, 300); });
       return;
     }

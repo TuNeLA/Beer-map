@@ -17,6 +17,9 @@
       · Gå med · ✕ (= not for this room). It goes away when the room closes or I am in it.
    4. Join requests for the HOST from any screen (T14-01): 0558 adds reqs (rooms I host) to the same poll read. Spel: the Spel
       lane's pop-up (SPEL._reqPop: Släpp in / Inte nu). Party: "<Namn> vill vara med" · Visa (the host card is in the room).
+   4b. "Spela?" (r-games R-39): 3 of us at the same bar (my check-in + 2 friends' check-ins) and no game on = ONE small card over the
+      dock, once per check-in of mine, through PN.popq prio "social" (idle map only, in the budget). Spela = the hub of the group
+      they are in. Never over a game, never in the first poll. Information only.
    5. route(url): the push link /?mgame=<group>&room=<room> (Spel) or /?party=<code> (Party). The server is asked first: a live
       room opens; a room that is gone shows "Spelet är slut" (T15-07), never the game picker.
    Who gets an invite is decided by the server (members, not the host, not in the room, no block either way, not ghost tonight,
@@ -32,13 +35,15 @@
       banT: "{0} väntar i {1}", banOn: "{0} spelar {1}", banLobby: "Spel i {0} · lobby öppen", banRun: "Spel i {0} · pågår", banX: "Inte för det här spelet",
       req: "{0} vill vara med i {1}", see: "Visa", cap: "Inbjudan skickades inte: gänget har öppnat många spel i kväll.",
       muteQ: "Tysta spel från {0}?", mute: "Tysta", muted: "Spel från {0} är tystade. Slå på igen under Om gruppen.",
-      endT: "Spelet är slut", endP: "Inbjudan gäller inte längre. Spelet har stängt.", mapT: "Spel", mapSub: "Spela med gänget", toGroup: "Till grupperna", openGames: "Öppna spel", ok: "OK", gang: "gänget" },
+      endT: "Spelet är slut", endP: "Inbjudan gäller inte längre. Spelet har stängt.", mapT: "Spel", mapSub: "Spela med gänget", toGroup: "Till grupperna", openGames: "Öppna spel", ok: "OK", gang: "gänget",
+      playT: "Spela?", playS: "{0} och {1} är också på {2}.", playM: "{0} och {1} till är också på {2}.", playB: "Spela", playX: "Inte nu" },
     en: { pop: "{0} opened {1}", popOn: "{0} is playing {1}", join: "Join", no: "Not now", game: "a game", party: "Party game",
       cardT: "Game · {0}", lobby: "Lobby – waiting for players · {0} in · Join", on: "Playing – round {1} · {0} in · Join",
       banT: "{0} is waiting in {1}", banOn: "{0} is playing {1}", banLobby: "Game in {0} · lobby open", banRun: "Game in {0} · playing", banX: "Not for this game",
       req: "{0} wants to join {1}", see: "Show", cap: "Invite not sent: the gang has opened many games tonight.",
       muteQ: "Mute games from {0}?", mute: "Mute", muted: "Games from {0} are muted. Turn them on again under About the group.",
-      endT: "The game is over", endP: "The invite is no longer valid. The game has closed.", mapT: "Games", mapSub: "Play with the gang", toGroup: "To the groups", openGames: "Open games", ok: "OK", gang: "the gang" }
+      endT: "The game is over", endP: "The invite is no longer valid. The game has closed.", mapT: "Games", mapSub: "Play with the gang", toGroup: "To the groups", openGames: "Open games", ok: "OK", gang: "the gang",
+      playT: "Play?", playS: "{0} and {1} are at {2} too.", playM: "{0} and {1} more are at {2} too.", playB: "Play", playX: "Not now" }
   };
   var NAMES = {
     sv: { kort: "Skämskort", vem: "Vem i gänget?", aldrig: "Jag har aldrig", hellre: "Hellre eller?", quiz: "Gängkollen",
@@ -297,6 +302,68 @@
     if (!document.body.classList.contains("gi-on")) document.body.classList.add("gi-on");
   }
 
+  /* ---------- 4b. "Spela?": 3 of us at the same bar (R-39) ---------- */
+  var PLAY = "olnu.gi.play", playBusy = false, polls = 0;
+  function canon(id) { try { return W.BARS && W.BARS.canonId ? W.BARS.canonId(String(id)) : String(id); } catch (e) { return String(id); } }
+  function roomUp() { var c = document.documentElement.classList; return c.contains("sp-on") || c.contains("pt-on") || c.contains("ff-on"); }
+  // {bar, name, key, names} when my own check-in and 2+ friends' check-ins (all under 4 h old) are at one bar, else null
+  function sameBar() {
+    var l = []; try { l = (A.checkins && A.checkins()) || []; } catch (e) {}
+    var young = function (c) { var t = Date.parse(c.created_at || ""); return !t || now() - t < 4 * 3600e3; };
+    var me = l.filter(function (c) { return c && c.is_mine && c.bar_id && young(c); })[0]; if (!me) return null;
+    var id = canon(me.bar_id), names = [];
+    l.forEach(function (c) { var n = c && !c.is_mine && c.is_friend && c.bar_id && young(c) && canon(c.bar_id) === id ? String(c.name || "").trim() : ""; if (n && names.indexOf(n) < 0) names.push(n); });
+    return names.length < 2 ? null : { bar: id, name: String(me.bar_name || ""), key: id + "|" + String(me.created_at || ""), names: names };
+  }
+  function playCard() {
+    if (playBusy || off || !A || !A.rpc || !W.SPEL || !W.SPEL.open || roomUp() || lastList.length || document.getElementById("gi-play")) return;
+    var s = sameBar(); if (!s) return;
+    if (ls(PLAY).k === s.key) return;
+    playBusy = true;
+    myGroups().then(function (gs) {
+      if (!gs || !gs.length) { playBusy = false; return null; }
+      // the group most of them are in (group_now names); one group = that one
+      var list = gs.slice(0, 4), hit = function (g) {
+        if (gs.length === 1) return Promise.resolve({ g: g, n: 2 });
+        return Promise.resolve(A.rpc("group_now", { p_group_id: g.id })).then(function (r) {
+          var d = data(r), m = d && (d.live || d.now || d.list) || [];
+          return { g: g, n: (Array.isArray(m) ? m : []).filter(function (x) { return x && s.names.indexOf(String(x.name || "").trim()) >= 0; }).length };
+        }, function () { return { g: g, n: 0 }; });
+      };
+      return Promise.all(list.map(hit)).then(function (hs) {
+        playBusy = false;
+        hs.sort(function (a, b) { return b.n - a.n; });
+        var best = hs[0].g, rest = gs.filter(function (g) { return g !== best; }), P = W.PN && W.PN.popq, show = function () { return showPlay(s, [best].concat(rest)); };
+        if (P) P.offer({ key: "gi-play", prio: "social", ms: 8000, wait: 120000, what: "play card", show: show }); else show();
+      });
+    }).catch(function () { playBusy = false; });
+  }
+  function showPlay(s, gs) {
+    var c = sameBar(); if (!c || c.key !== s.key || roomUp() || lastList.length || ls(PLAY).k === s.key) return false;
+    lsSet(PLAY, { k: s.key, at: now() });
+    css();
+    var b = document.createElement("div"); b.id = "gi-play"; b.className = "gi-ban gi-play"; b.setAttribute("role", "status");
+    b.innerHTML = '<span class="gi-ban-i" aria-hidden="true"></span><span class="gi-ban-t"><b></b><small></small></span>';
+    b.querySelector(".gi-ban-i").innerHTML = icon("game");
+    b.querySelector("b").textContent = T("playT");
+    b.querySelector("small").textContent = c.names.length === 2 ? T("playS", c.names[0], c.names[1], c.name) : T("playM", c.names[0], c.names.length - 1, c.name);
+    var go = document.createElement("button"); go.type = "button"; go.className = "btn btn-small btn-amber gi-ban-go"; go.textContent = T("playB");
+    go.onclick = function () { b.remove(); W.SPEL.open({ id: gs[0].id, name: gs[0].name }, { groups: gs }); };
+    var x = document.createElement("button"); x.type = "button"; x.className = "gi-ban-x"; x.setAttribute("aria-label", T("playX")); x.innerHTML = icon("x") || "&times;"; x.onclick = function () { b.remove(); };
+    b.appendChild(go); b.appendChild(x); document.body.appendChild(b);
+    setTimeout(function () { b.remove(); }, 60000);
+    return b;
+  }
+  // my groups for the hub's "Vilken grupp?": the group with most people out first, on a tie the one I played with last; null = no answer
+  function myGroups() {
+    return Promise.resolve(A.rpc("my_groups", {})).then(function (r) {
+      var l = data(r); if (!Array.isArray(l)) return null;
+      var last = null; try { last = JSON.parse(localStorage.getItem("olnu.spel.lastg") || "null"); } catch (e) {}
+      return l.filter(function (g) { return g && g.id && !g.dm && !g.is_dm && !g.hidden; }).map(function (g) { return { id: g.id, name: g.name || "", out: g.active_count | 0 }; })
+        .sort(function (a, b) { return b.out - a.out || (b.id === last) - (a.id === last); });
+    }, function () { return null; });
+  }
+
   function poll(force) {
     if (!A || !A.rpc || off || !authed || A.LIVE === false || busy || document.hidden) return Promise.resolve(null);
     if (!force && now() - lastPoll < POLL_MS - 1000) return Promise.resolve(null);
@@ -309,6 +376,7 @@
       list.slice().reverse().forEach(offer);   // oldest first: the newest waits behind it (popq: one at a time)
       (Array.isArray(d.reqs) ? d.reqs : []).forEach(hostReq);
       banner();
+      if (++polls > 1) playCard();   // not on the first poll: the map comes first
       return list;
     }, function () { busy = false; return null; });
   }
@@ -341,7 +409,8 @@
   }
 
   /* ---------- T20-01: "Spel" from the map: a row in the "Min kväll" sheet (the map's top-left chip, pnikv.js calls it) ---------- */
-  // A live lobby of my gang = straight in; else one group = its Spel hub; else the group list (pick a group, Spel is on top).
+  // A live lobby of my gang = straight in; else the Spel hub at once (r-games R-39: with 2+ groups the hub asks which one on top,
+  // with none or no network it still opens: Förfest works without both).
   // row = pnikv.js row(icon, title, sub, onClick), then = its closeThen(fn) (closes the sheet first).
   function ikvRow(row, then) {
     if (!A || A.LIVE === false || off || typeof row !== "function") return null;
@@ -350,10 +419,7 @@
     var go = function () {
       if (live) { open({ sys: live.sys, group: live.group_id, name: live.group_name, room: live.room, code: live.code, game: live.game }); return; }
       if (!A.rpc || !W.SPEL || !W.SPEL.open) { try { if (A.showGroups) A.showGroups(); } catch (e) {} return; }
-      Promise.resolve(A.rpc("my_groups", {})).then(function (rr) {
-        var gs = data(rr);
-        if (Array.isArray(gs) && gs.length === 1) W.SPEL.open({ id: gs[0].id, name: gs[0].name || "" }); else if (A.showGroups) A.showGroups();
-      }, function () { if (A.showGroups) A.showGroups(); });
+      myGroups().then(function (gs) { W.SPEL.open(gs && gs[0] ? { id: gs[0].id, name: gs[0].name } : null, { groups: gs }); });
     };
     var r = row("game", T("mapT"), sub, typeof then === "function" ? then(go) : go);
     if (r && r.setAttribute) { r.setAttribute("data-gi-spel", "1"); if (live) r.classList.add("gi-live"); }
@@ -378,7 +444,7 @@
     onPoll: function () { poll(false); },   // the map poll (bundled): no own timer, no own visibilitychange poll
     announce: announce, open: open, route: route, roomLine: roomLine, mute: mute, muted: muted, ikvRow: ikvRow, poll: function () { return poll(true); },
     _state: function () { return { off: off, authed: authed, lastPoll: lastPoll, seen: Object.keys(seenGet()).length, offered: Object.keys(offered), list: lastList.length, reqs: Object.keys(reqSeen) }; },
-    _reset: function () { mutedP = null; offered = {}; skipRoom = {}; banHide = {}; reqSeen = {}; lastList = []; lastPoll = 0; banner(); try { localStorage.removeItem(SEEN); localStorage.removeItem(NOS); } catch (e) {} }
+    _play: function () { polls = 9; playCard(); }, _reset: function () { mutedP = null; polls = 0; try { localStorage.removeItem(PLAY); } catch (e) {} offered = {}; skipRoom = {}; banHide = {}; reqSeen = {}; lastList = []; lastPoll = 0; banner(); try { localStorage.removeItem(SEEN); localStorage.removeItem(NOS); } catch (e) {} }
   };
   W.GAMEINVITE = api;
   (W.PN = W.PN || {}).gameinvite = api;

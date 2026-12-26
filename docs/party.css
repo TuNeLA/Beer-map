@@ -29,7 +29,6 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-code{font-family:var(--mono,monospace);font-weight:700;font-size:var(--fs-16);letter-spacing:.12em;padding:6px 10px;border-radius:var(--r-pill);background:var(--ds-border);border:1px solid rgba(255,255,255,.2);color:var(--amber-2)}
 .pt-tt{flex:1 1 auto;min-width:0;font-weight:700;font-size:var(--fs-16);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pt-kick{flex:1 1 auto;font-weight:700;letter-spacing:.06em;color:var(--amber-2);font-size:var(--fs-14)}
-.pt-net{font-size:var(--fs-16)}
 .pt-ib{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:var(--fs-18);display:grid;place-items:center;flex:0 0 auto;padding:0}
 .pt-menu{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:var(--r-lg);background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14)}
 .pt-away{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:var(--r-lg);background:rgba(255,193,77,.14);border:1px solid rgba(255,193,77,.5);font-size:var(--fs-14)}
@@ -267,3 +266,8 @@ html.pt-on body #toasts{z-index:2600 !important;bottom:calc(16px + env(safe-area
 button.pt-gcard{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:64px;margin:0 0 8px}
 button.pt-gcard:active{background:rgba(255,255,255,.1)}
 .pt-games>.pt-h2{margin:14px 0 8px}
+
+/* r-games (review 26 Dec 2026) */
+.pt-jg{margin:0;max-width:34ch;font-size:var(--fs-14);line-height:1.4;color:var(--ds-text-2);text-align:center}
+.pt-nomem .pt-p{max-width:36ch}
+.pt-flmiss,.pt-bfmiss{flex:1 1 100%;margin:0;text-align:center}
