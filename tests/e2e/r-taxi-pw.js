@@ -18,7 +18,7 @@ const feat = (name, nr, street, ll, acc) => ({ type: "Feature", geometry: { type
 const strt = (name, ll) => ({ type: "Feature", geometry: { type: "Point", coordinates: [ll[1], ll[0]] }, properties: { feature_type: "street", name, context: { place: { name: "Ludvika" } } } });
 
 async function open(browser, o = {}) {
-  const { ctx, page } = await ctxFor(browser, o.vp || V, { checkin: !!o.checkin, reduced: true });
+  const { ctx, page } = await ctxFor(browser, o.vp || V, { checkin: !!o.checkin, reduced: true, noSW: BR === "webkit" });   // WebKit: page.route misses requests that pass a service worker
   const errs = [], geo = [], pics = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await ctx.addInitScript(({ at, acc, state, mode }) => {   // the phone's position service: every ask is written down
