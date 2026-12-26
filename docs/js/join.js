@@ -203,10 +203,10 @@
   /* ---------- 2. arrival card ---------- */
   var plat = platform();
   var root = null, act = null, subEl = null, memEl = null, statEl = null, nameInp = null;
-  var state = "", bip = null, waitT = null, gname = "", members = 0;
+  var state = "", bip = null, waitT = null, gname = "", gid = "", members = 0;
   var joined = false, joining = false, handledFlag = false, iosPrepped = false;
   // fixJ T-04: answer buttons built once (ansNodes) + a tap that came before the session (joinQ / evQ, given up after 15 s)
-  var ansNodes = null, joinQ = 0, evQ = null, qT = 0;
+  var safN = null, ansNodes = null, joinQ = 0, evQ = null, qT = 0;
   // social2: answer first. evd = ev_preview data, evAns = my answer on this card ("yes" | "maybe" | "").
   var evd = null, evAns = "", faces = [], outNow = 0, prevEl = null, whoLine = "";   // gw: whoLine = first names (link_preview)
   var gateRes = null, gate = Promise.resolve();
@@ -242,6 +242,9 @@
     statEl.textContent = txt || ""; statEl.hidden = !txt;
     statEl.className = "jn-stat" + (kind ? " " + kind : "");
   }
+  // r-join R-08: the chief removed me: the old code does not open the group again (join_group answers removed_member, 0571+)
+  function isRemoved(r) { return !!r && /removed_member/.test(JSON.stringify(r.error || r.data || "")); }
+  function askChief() { return L("Du är borttagen ur gruppen. Fråga chefen om att få komma in igen.", "You were removed from this group. Ask the owner to let you in again."); }
   function joinable() { return ARR && ARR.kind === "join" && plat !== "standalone"; }
   function tryJoin() {
     if (!joinable() || joined || joining) return;
@@ -257,11 +260,12 @@
     joining = true;
     status(L("⏳ Skriver in dig i ", "⏳ Adding you to ") + (gname || L("gruppen", "the group")) + "…");
     A.rpc("join_group", { p_code: ARR.code, p_display_name: n }).then(function (r) {
+      if (isRemoved(r)) { tryJoin.__fixing = false; joining = false; lsSet("olnu.jn.pending", null); renderAct(); status(askChief(), "err"); return; }
       if (r.error && !/group_not_found/.test(JSON.stringify(r.error)) && !tryJoin.__fixing) {   // ds59: member already? else retry once
         tryJoin.__fixing = true;
         return A.rpc("my_groups", {}).then(function (q) {
           var gs = q && !q.error ? A.parseData(q.data) : null, mine = Array.isArray(gs) ? gs.filter(function (x) { return U.cleanCode(x.code) === ARR.code; })[0] : null;
-          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); return; }
+          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; gid = mine.id || gid; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); return; }
           setTimeout(function () { joining = false; tryJoin(); }, 1500);
         });
       }
@@ -274,6 +278,7 @@
         return;
       }
       var g = A.parseData(r.data) || {};
+      if (g.id) gid = g.id;
       if (g.name) { gname = g.name; if (subEl) subEl.textContent = subText(); }
       if (memEl && members) { members += 1; paintMembers(members, true); }   // fixJ: I count now (fixC: one painter)
       joined = true; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null);
@@ -551,7 +556,7 @@
       var v26 = iosVer() >= 26 || iosVer() === 0;
       var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE;
       if (withGroup && !iosPrepped) {
-        var ready = A && A.authed && A.authed() && A.hasAccount && A.hasAccount();
+        var ready = A && A.authed && A.authed() && A.hasAccount && A.hasAccount() && freshOnce();
         var pb = bigBtn(ready ? L("📲 Gör klart för hemskärmen", "📲 Get ready for the home screen") : L("⏳ Laddar…", "⏳ Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
         pb.disabled = !ready;
         act.appendChild(pb);
@@ -571,6 +576,11 @@
         var ar = h("div", { class: "jn-arrow" + (v26 ? " jn-arrow-r" : ""), "aria-hidden": "true", text: "⬇" });
         document.body.appendChild(ar);
       }
+    } else if (state === "inapp" && window.PN && window.PN.acct && window.PN.acct.canMove()) {
+      // r-join R-11: this in-app browser has the account now (the join made it). A plain link opened a 2nd account in Safari.
+      act.appendChild(h("p", { class: "jn-then", text: L(inAppName() + " glömmer dig när du stänger. Fortsätt i webbläsaren med samma konto:", inAppName() + " forgets you when you close it. Go on in the browser with the same account:") }));
+      if (!safN) safN = window.PN.acct.safariNode(ARR.kind === "ev" ? "ev=" + ARR.code : ARR.kind === "join" ? "join=" + ARR.code : "invite=1");
+      act.appendChild(safN);   // one node: a repaint of the card never loses a link that is ready
     } else if (state === "inapp") {
       var app = inAppName(), link = plainLink(ARR.kind, ARR.code, BY), and = /Android/i.test(ua());
       act.appendChild(h("p", { class: "jn-then", text: L(app + " kan int' lägga appar på hemskärmen. Öppna länken i " + (and ? "Chrome" : "Safari") + " i stället:",
@@ -607,9 +617,12 @@
     rest.forEach(function (n) { det.appendChild(n); });
     if (done) { var hint = done.querySelector(".jn-then"); if (hint) hint.remove(); }
     act.insertBefore(go, done ? done.nextSibling : act.firstChild);
+    if (state === "inapp") { go.textContent = L("Till kartan här", "To the map here"); go.classList.remove("btn-amber", "ds-btn-primary"); go.classList.add("ds-btn-secondary"); rest.forEach(function (n) { act.insertBefore(n, go); }); rest = []; }   // R-11: Safari is the next step
+    det.open = iosPrepped;   // R-10: after "Gör klart" the steps are what comes next (the rebuilt fold was closed: the steps were gone)
     if (rest.length) act.appendChild(det);
     var sk = root && root.querySelector(".jn-skip"); if (sk) sk.hidden = true;
-    try { go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    try { if (iosPrepped) det.scrollIntoView({ block: "end" }); else { go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" }); } } catch (e) {}
+    if (!iosPrepped) document.querySelectorAll(".jn-arrow").forEach(function (a) { a.remove(); });
   }
   function install() {
     var e = bip;
@@ -621,6 +634,9 @@
       setState(c && c.outcome === "accepted" ? "installed" : (bip ? "bip" : "dismissed"));
     });
   }
+  // iPhone: the session must be fresh before the key is made (a refresh under way would kill it). Once per card.
+  var freshP = null;
+  function freshOnce() { if (!freshP && window.PN && window.PN.acct) { freshP = window.PN.acct.freshSession().then(function () { freshP.done = true; if (root) renderAct(); }); } return !freshP || !!freshP.done; }
   function iosPrep() {
     var n = typedName();
     if (needName() && !n) { nameHint(); return; }
@@ -652,8 +668,13 @@
     clearTimeout(waitT);
     if (gateRes) { var r = gateRes; gateRes = null; r(); }
     if (joined && A && A.toast) A.toast(L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
-    if (joined) { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "" } })); } catch (e) {} }   // ntf: calm notification ask
+    if (joined) afterJoin();
     else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du ä anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
+  }
+  // r-join R-16: "Bli vän med alla" (js/suggest.js) first, then the calm notification ask (push.js listens for the event)
+  function afterJoin() {
+    var next = function () { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "", id: gid || "", asked: true } })); } catch (e) {} };
+    var S = window.SUGGEST; if (S && S.afterJoin) S.afterJoin({ id: gid, name: gname, code: ARR && ARR.code }).then(next, next); else next();
   }
   function build() {
     gate = new Promise(function (r) { gateRes = r; });
@@ -678,7 +699,9 @@
         h("h2", { class: "jn-h", id: "jn-h", text: L("Välkommen!", "Welcome!") }),
         subEl, (prevEl = h("div", { class: "jn-prev", hidden: true })), memEl, nameBox, act, statEl,
         h("button", { type: "button", class: "jn-skip ds-btn-secondary", text: L("Bara titta på kartan", "Just look at the map"), onclick: close }),
-        h("p", { class: "jn-18 muted", text: L("🔞 Bara för dig som fyllt 18.", "🔞 18+ only.") })
+        h("p", { class: "jn-18 muted", text: L("🔞 Bara för dig som fyllt 18.", "🔞 18+ only.") }),
+        // R-19: this card replaces the intro for a friend with a link, so the privacy line is here too
+        ARR && ARR.kind === "join" ? h("p", { class: "jn-priv muted" }, [L("Ingen reklam. Bara vänner och gänget ser dig, som ett område.", "No ads. Only friends and the group see you, as an area.") + " ", h("a", { href: "./integritet.html", target: "_blank", rel: "noopener", text: L("Integritet", "Privacy") })]) : null
       ])
     ]);
     document.body.appendChild(root);
@@ -707,6 +730,7 @@
         joining = true;
         A.rpc("join_group", { p_code: c, p_display_name: A.getName() }).then(function (r) {
           joining = false;
+          if (isRemoved(r)) { lsSet("olnu.jn.pending", null); say(askChief(), true); return; }
           if (r.error) { lsSet("olnu.jn.pending", null); return; }
           var g = A.parseData(r.data) || {};
           lsSet("olnu.jn.done", c); lsSet("olnu.jn.pending", null);
