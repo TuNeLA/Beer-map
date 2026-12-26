@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import { readList, build } from "../../scripts/beer/build-se.mjs";
 import { serverRows } from "../../scripts/beer-catalog-load.mjs";
 
@@ -34,4 +35,21 @@ test("Åbro Original and Falcon Bayerskt are in the list and in the server load 
     const r = rows.find((x) => x.n === n && x.src === "brewery");
     assert.ok(r && /^[0-9A-Za-z_-]{1,40}$/.test(r.id) && r.g === 0, n);
   }
+});
+
+async function library() {
+  const DOCS = new URL("../../docs/", import.meta.url);
+  const get = (u) => { const f = new URL(String(u).replace(/^\.\//, ""), DOCS); return Promise.resolve(fs.existsSync(f) ? { ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, "utf8"))) } : { ok: false, status: 404 }); };
+  const win = { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, I18N: { lang: "sv" }, fetch: get };
+  win.window = win;
+  vm.runInNewContext(read("docs/js/beerlib.js"), { window: win, document: { createElement: () => ({}), getElementById: () => null }, fetch: get, Intl, Promise, setTimeout, clearTimeout });
+  await win.BEERLIB.load();
+  return win.BEERLIB;
+}
+test("the app search finds the hand list and puts it first", async () => {
+  const B = await library();
+  for (const n of ["Åbro Original", "Falcon Bayerskt"]) assert.equal(B.find(n).rows[0].name, n);
+  assert.equal(B.find("falcon").rows[0].hand, 1);
+  assert.equal(B.find("mariestads").rows[0].hand, 1);
+  assert.equal(B.find("norrlands").rows[0].hand, 1);
 });
