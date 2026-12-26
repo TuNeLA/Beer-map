@@ -421,7 +421,9 @@
       if (!A.rpc || !W.SPEL || !W.SPEL.open) { try { if (A.showGroups) A.showGroups(); } catch (e) {} return; }
       myGroups().then(function (gs) { W.SPEL.open(gs && gs[0] ? { id: gs[0].id, name: gs[0].name } : null, { groups: gs }); });
     };
-    var r = row("game", T("mapT"), sub, typeof then === "function" ? then(go) : go);
+    // r-games: the sheet closes, and the game opens only when the sheet's history step has landed (spel.js OLNU_AFTER_SHEET). On an
+    // iPhone that step can come later than closeThen's 80 ms: it closed the games again right after they opened.
+    var r = row("game", T("mapT"), sub, W.OLNU_AFTER_SHEET ? function () { W.OLNU_AFTER_SHEET(go, "spel"); } : typeof then === "function" ? then(go) : go);
     if (r && r.setAttribute) { r.setAttribute("data-gi-spel", "1"); if (live) r.classList.add("gi-live"); }
     return r;
   }

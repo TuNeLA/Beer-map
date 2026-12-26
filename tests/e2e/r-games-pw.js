@@ -76,7 +76,7 @@ const names = (S, fn) => S.calls.filter((c) => c[0] === fn).map((c) => c[1]);
   await part("R-39", async () => {
     const S = {}, { ctx, page } = await open(browser, S); await boot(page);
     // the map: "Ute" chip → Spel → a game = the lobby. 2 groups (the shared my_groups fixture: Ludvika Lager 3 out, Jobbet 0 out)
-    await page.evaluate(() => window.PNIKV.open()); await until(page, () => !!document.querySelector("#sheet [data-gi-spel]")); await wait(page, 800);   // the sheet's own history entry lands first (a person is not faster)
+    await page.evaluate(() => window.PNIKV.open()); await until(page, () => !!document.querySelector("#sheet [data-gi-spel]"));
     await click(page, "#sheet [data-gi-spel]");
     ok("R-39 'Spel' on the map opens the games at once, also with 2 groups", await until(page, () => !!document.querySelector("#sp.sp-hub .sp-card")));
     const h = await page.evaluate(() => ({ chips: [...document.querySelectorAll("#sp .sp-gchip")].map((b) => [b.textContent, b.getAttribute("aria-checked"), Math.round(b.getBoundingClientRect().height)]),
