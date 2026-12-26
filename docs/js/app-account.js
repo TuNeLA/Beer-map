@@ -417,7 +417,7 @@
     var ol = el("ol", { class: "pn-saf-steps", hidden: "" }, [el("li", { text: I18N.L("Öppna " + app, "Open " + app) }),
       el("li", { text: I18N.L("Håll fingret på adressfältet och välj Klistra in", "Hold the address bar and choose Paste") })]);
     var say = function (x, bad) { st.hidden = false; st.textContent = x; st.classList.toggle("err", !!bad); };
-    var copied = function () { say(I18N.L("Länken är kopierad.", "The link is copied.")); ol.hidden = false; };
+    var copied = function () { say(I18N.L("Länken är kopierad.", "The link is copied.")); ol.hidden = false; b.textContent = I18N.L("Kopiera länken igen", "Copy the link again"); b.classList.remove("btn-amber", "ds-btn-primary"); b.classList.add("ds-btn-secondary"); };
     var ask = function () { b.textContent = I18N.L("Kopiera länken", "Copy the link"); say(I18N.L("Klart. Tryck en gång till för att kopiera länken.", "Ready. Tap once more to copy the link.")); };
     var copy = function () {
       try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(link).then(copied, function () { if (fallbackCopy(link)) copied(); else ask(); }); return; } } catch (e) {}

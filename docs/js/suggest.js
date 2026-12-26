@@ -5,7 +5,7 @@
    Row: initial · name · "2 gemensamma vänner" · [➕ Lägg till] [✕ Dölj]. ✕ hides that person for good.
    r-join R-16 "Välkommen i gänget!": right after a join ONE sheet with everybody in the group who is not my friend yet, all ticked:
    one tap asks them all (friend_request per person; they say yes in Inkorg). Shown once per group (localStorage olnu.sg.met).
-   Before: 4 taps per person in Grupper, and nothing told a new person about it. SUGGEST.afterJoin({id, name, code}).
+   Before: 4 taps per person in Grupper, and nothing told a new person about it. SUGGEST.afterJoin({id, name, code}) -> true when the sheet was shown (resolves when it is closed).
    Hooks (app.js mods, after INVITE): init, groupsSheet. Missing RPC (old server) → the section never shows. */
 (function () {
   "use strict";
@@ -173,7 +173,6 @@
   }
   function meetSheet(gid, name, list, info) {
     return new Promise(function (done) {
-      var sent = false;
       A.openSheet(L("Välkommen i gänget!", "Welcome to the crew!"), function (body) {
         body.classList.add("sg-meet-b");
         body.appendChild(h("p", { class: "sg-meet-p", text: L("Bli vän med alla i ", "Be friends with everybody in ") + name + L(", så ser ni varandra även utanför gruppen.", ", then you see each other outside the group too.") }));
@@ -183,13 +182,13 @@
         var paint = function () { var n = picked().length; go.disabled = !n; go.textContent = n === 1 ? L("Lägg till 1 vän", "Add 1 friend") : L("Lägg till " + n + " vänner", "Add " + n + " friends"); };
         list.forEach(function (x, i) { var r = meetRow(x, info[x.k], i, paint); r.__x = x; box.appendChild(r); });
         go.addEventListener("click", function () {
-          var l = picked(); go.disabled = true; sent = true; go.textContent = L("Skickar…", "Sending…");
+          var l = picked(); go.disabled = true; go.textContent = L("Skickar…", "Sending…");
           askAll(gid, l).then(function (o) { A.closeSheet(); A.toast(resultText(o), { id: "sg", ms: 5000, err: !o.sent && !o.now }); load(true); });
         });
         body.appendChild(box); body.appendChild(go);
         body.appendChild(h("button", { type: "button", class: "btn btn-block btn-ghost sg-meet-no", text: L("Inte nu", "Not now"), onclick: function () { A.closeSheet(); } }));
         paint();
-      }, { now: true, onClose: function () { setTimeout(function () { done(sent); }, 300); } });
+      }, { now: true, onClose: function () { setTimeout(function () { done(true); }, 300); } });
     });
   }
   function afterJoin(g) {

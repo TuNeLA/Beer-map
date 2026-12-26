@@ -667,13 +667,12 @@
     document.body.classList.remove("jn-on");
     clearTimeout(waitT);
     if (gateRes) { var r = gateRes; gateRes = null; r(); }
-    if (joined && A && A.toast) A.toast(L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
     if (joined) afterJoin();
     else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du ä anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
   }
   // r-join R-16: "Bli vän med alla" (js/suggest.js) first, then the calm notification ask (push.js listens for the event)
   function afterJoin() {
-    var next = function () { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "", id: gid || "", asked: true } })); } catch (e) {} };
+    var next = function (shown) { if (shown !== true && A && A.toast) A.toast(L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" }); try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "", id: gid || "", asked: true } })); } catch (e) {} };
     var S = window.SUGGEST; if (S && S.afterJoin) S.afterJoin({ id: gid, name: gname, code: ARR && ARR.code }).then(next, next); else next();
   }
   function build() {

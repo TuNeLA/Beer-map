@@ -127,7 +127,7 @@
           // Step 1: put the account in the URL (iOS may keep it as the start URL) and on the clipboard
           // (the home-screen app asks for it). The move finishes when this page comes back (finishExport).
           steps.setAttribute("start", "2");   // the steps stay visible: a new friend must see them at once
-          body.appendChild(el("div", { class: "flytt-step" }, [PN.acct.homeNode()]));   // r-join R-10: the same button as in the guide after the first ÖL!
+          body.appendChild(PN.acct.homeNode());   // r-join R-10: the same button as in the guide after the first ÖL!
         }
         body.appendChild(steps);
         var arrow = el("div", { class: "guide-arrow", "aria-hidden": "true", text: "⬇" });
