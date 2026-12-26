@@ -131,20 +131,14 @@
     return loading;
   }
 
-  /* ---------- close the open sheet, then run fn once its history unwind has landed ---------- */
-  // SHEETNAV closes a sheet with a deferred history.go(-n). An overlay that pushes its own entry before that lands gets
-  // popped (and closed) by it. Shared by forfest.js / party.js (window.OLNU_AFTER_SHEET).
+  /* ---------- close the open sheet, then run fn (the history order is sheetnav.js' job since R-64) ---------- */
+  // Shared by forfest.js / party.js (window.OLNU_AFTER_SHEET).
   function afterSheet(fn, who) {
     var api = A;
     var open = false; try { open = !!(api && api.sheetOpen && api.sheetOpen()); } catch (e) {}
     if (!open) { fn(); return; }
-    var nav = 0; try { nav = window.SHEETNAV && window.SHEETNAV.depth ? window.SHEETNAV.depth() | 0 : 0; } catch (e) {}
-    var done = false, tm = null;
-    function go() { if (done) return; done = true; window.removeEventListener("popstate", onPop); clearTimeout(tm); setTimeout(fn, 20); }
-    function onPop() { setTimeout(go, 0); }
-    if (nav > 0) window.addEventListener("popstate", onPop);
     try { api.closeSheet(who || "spel"); } catch (e) {}
-    if (nav > 0) tm = setTimeout(go, 450); else setTimeout(go, 0);
+    setTimeout(fn, 20);
   }
   window.OLNU_AFTER_SHEET = function (fn, who) { if (!A) { fn(); return; } afterSheet(fn, who); };
 

@@ -100,7 +100,7 @@ const menu = (page) => page.evaluate(() => {
     mc: (m.querySelector(".pn-fh-mc") || {}).textContent || "", go: go ? go.textContent.trim() : null, goSkal: go ? go.getAttribute("data-skal") : null, goDone: !!(go && go.classList.contains("done")),
     goPop: !!(go && go.classList.contains("pop")), rows: [...m.querySelectorAll(".pn-fh-mr")].map((b) => b.textContent.trim()), note: (m.querySelector(".pn-fh-mnote") || {}).textContent || "",
     inView: r.left >= 15 && r.right <= innerWidth - 15 && r.top >= 0 && r.bottom <= innerHeight, minTarget: Math.min.apply(null, tg), scrim: !!document.querySelector(".pn-fh-scrim"),
-    focus: document.activeElement === go, text: m.textContent.replace(/\s+/g, " ").trim(), hist: !!(history.state && history.state.pnFh) };
+    focus: document.activeElement === go, text: m.textContent.replace(/\s+/g, " ").trim(), hist: SHEETNAV._nav().layers.indexOf("face") >= 0 };
 });
 const tapFace = (page, name) => page.evaluate((n) => {
   const t = [...document.querySelectorAll(".pn-fh [data-fh]")].find((x) => n === null ? x.classList.contains("pn-fh-s") : (x.querySelector(".pn-fh-n") || {}).textContent === n);
@@ -141,7 +141,7 @@ const sheetOpen = (page) => page.evaluate(() => !!document.querySelector(".leafl
       await shot(p, "6-meny-ida");
       // scrim tap closes ONLY the menu (one click router)
       await p.evaluate(() => document.querySelector(".pn-fh-scrim").click()); await wait(p, 500);
-      ok("scrim tap: menu closed, bar sheet still open, history entry gone", !(await menu(p)) && (await sheetOpen(p)) && !(await p.evaluate(() => !!(history.state && history.state.pnFh))));
+      ok("scrim tap: menu closed, bar sheet still open, history entry gone", !(await menu(p)) && (await sheetOpen(p)) && !(await p.evaluate(() => SHEETNAV._nav().layers.indexOf("face") >= 0)));
       // Esc
       await tapFace(p, "Sara"); await wait(p, 300);
       await p.keyboard.press("Escape"); await wait(p, 400);
