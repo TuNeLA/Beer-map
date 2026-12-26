@@ -59,7 +59,7 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
     /* ---------- 1. GL map: the three animated effects, pause, cap, night glow layer, off switch ---------- */
     {
       const { ctx, page, errs } = await open(b);
-      await page.evaluate(() => ALIVE._run());
+      await page.evaluate(() => { ALIVE._fresh(); ALIVE._run(); });   // r-map R-30: the skål chip shows for 5 s only; the page is older than that
       const k = await kinds(page);
       ok(k.skal === 1, "clink at La Parma (4 people, 3 skål taps)", k);
       ok(k.lively === 1, "sparks at Pitchers (6 people, no skål)", k);
@@ -67,11 +67,11 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const ids = k.state.anim.join();
       ok(/skal:x-la-parma-ludvika/.test(ids) && /lively:n3472634175/.test(ids) && /event:x-lobbybaren-ludvika/.test(ids), "each effect sits at the right bar: " + ids);
       ok(!/n3777|grek/i.test(ids) && k.state.anim.length === 3, "no effect at a bar with 1 person (k rule)", k.state.anim);
-      // sweepC2 T-64 (13 Dec): the clink is ONE 20 px amber chip with the PNI cheers glyph; it clinks 3 times, then stands still
+      // sweepC2 T-64 (13 Dec): the clink is ONE amber chip with the PNI cheers glyph; it clinks 3 times (r-map R-30, 26 Dec: 18 px, beside the disc, gone after 5 s)
       ok(await anim(page, ".al-skal .al-chip") === "running", "clink animates (CSS, running)");
       const ch = await page.evaluate(() => { const c = document.querySelector(".al-skal .al-chip"), a = c.getAnimations()[0];
         return { w: c.offsetWidth, h: c.offsetHeight, /* layout size: the clink tilt makes the screen box bigger */ svg: !!c.querySelector("svg"), mugs: document.querySelectorAll(".al-skal .al-g").length, it: a && a.effect.getComputedTiming().iterations }; });
-      ok(ch.w === 20 && ch.h === 20 && ch.svg && ch.mugs === 0 && ch.it === 3, "clink = one 20 px chip with the cheers glyph, 3 clinks (no clip-art mugs)", ch);
+      ok(ch.w === 18 && ch.h === 18 && ch.svg && ch.mugs === 0 && ch.it === 3, "clink = one 18 px chip with the cheers glyph, 3 clinks (no clip-art mugs)", ch);
       const pe = await page.evaluate(() => getComputedStyle(document.querySelector(".al-m")).pointerEvents);
       ok(pe === "none", "effects never take a tap (pointer-events none)", pe);
 
@@ -119,7 +119,7 @@ const anim = (page, sel) => page.evaluate((s) => { const e = document.querySelec
       const off = await page.evaluate(() => { ALIVE._clock(Date.parse("2026-11-13T21:00:00Z")); const row = ALIVE.settingsRow(); document.body.appendChild(row);
         const sw = row.querySelector("[role=switch]"), a0 = sw.getAttribute("aria-checked"); sw.click(); ALIVE._run();
         const r = { a0, a1: sw.getAttribute("aria-checked"), ls: localStorage.getItem("pn_alive_off"), n: document.querySelectorAll(".al-m").length, glow: ALIVE._state().glow };
-        ALIVE._clock(null); sw.click(); ALIVE._run(); r.back = document.querySelectorAll(".al-m:not(.al-glow)").length; row.remove(); return r; });
+        ALIVE._clock(null); ALIVE._fresh(); sw.click(); ALIVE._run(); r.back = document.querySelectorAll(".al-m:not(.al-glow)").length; row.remove(); return r; });
       ok(off.a0 === "true" && off.a1 === "false" && off.ls === "1" && off.n === 0 && off.glow === 0, "Levande karta off: no effect, no glow", off);
       ok(off.back === 3, "Levande karta on again: the 3 effects are back", off);
       ok(!errs.length, "no page error from alive.js", errs);

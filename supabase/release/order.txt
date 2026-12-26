@@ -132,4 +132,5 @@ release 0569   # storefinalrev: the 30-day job also clears places, place names a
 release 0570   # storefinal (A33): olnu_avatar_locks + a rank path on the 6 beer-count-medal items; same function + "o" on 6 rows; before the store release; additive
 release 0615   # I-167 R-55: my_night_log: late drinks stay out of hours, first, last and per hour. After 0567
 release 0610   # r-data R-48: hide the wrong recurring quiz dates (even weeks from 2027, New Year's Eve); UPDATE only; additive
+release 0616   # r-map R-32: Följ mig hem starts without a saved home (walk_start: both home values may be null); same signature; before the r-map client goes live; additive
 release 0436
