@@ -69,7 +69,7 @@
     return { n: 2, how: "old" };   // the old value (a timestamp): shown before, never again by itself
   }
   function save(o) { lsSet(KEY, JSON.stringify(o)); }
-  function appLink() { return location.origin + location.pathname; }
+  function appLink() { return window.OLNU_BASE(); }
   window.addEventListener("beforeinstallprompt", function (e) { try { e.preventDefault(); } catch (x) {} prompt = e; if (root) render(); });
   window.addEventListener("appinstalled", function () { installed = true; prompt = null; mark("done"); if (root) render(); });
 

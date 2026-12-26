@@ -220,7 +220,7 @@
       return p;
     } catch (e) { return null; }
   }
-  function flyttLink(code) { return location.origin + location.pathname + "?flytt=" + code; }
+  function flyttLink(code) { return window.OLNU_BASE() + "?flytt=" + code; }
   // Codes already tried in this browser (a short hash, never the token). A home-screen app that kept
   // ?flytt= in its start URL must not try the same (used) token on every launch.
   function rtHash(rt) { var h = 5381; for (var i = 0; i < rt.length; i++) h = ((h * 33) ^ rt.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -520,7 +520,7 @@
     return step.then(function () {
       if (movedNow()) return showMoved();
       PN.s.movedState = false;
-      if (U.isStandalone() && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();
+      if (U.isStandalone() && !window.OLNU_SHELL && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();   // the native app starts with the intro; a move code goes in under Konto › Jag har en flyttkod
     });
   }
   function makeClient() {

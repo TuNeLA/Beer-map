@@ -797,7 +797,7 @@
       btn.disabled = false;
       var list = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null, me = (list || []).filter(function (x) { return x.id === g.id; })[0];
       if (!me || !me.code) { A.toast(TX.err.x, { err: true, id: "spel" }); return; }
-      var url = (window.CARDS && window.CARDS.joinUrl && window.CARDS.joinUrl(me.code)) || (location.origin + location.pathname + "?join=" + encodeURIComponent(me.code));
+      var url = (window.CARDS && window.CARDS.joinUrl && window.CARDS.joinUrl(me.code)) || (window.OLNU_BASE() + "?join=" + encodeURIComponent(me.code));
       var txt = F(L("Vi kör {0} i {1}! Gå med i gänget och tryck på 🎉 Spel:", "We play {0} in {1}! Join the gang and tap 🎉 Games:"), gm.ic + " " + gm.name, g.name || "gänget");
       var copy = function () { try { A.copyText(txt + " " + url); } catch (e) {} A.toast(L("📋 Länken är kopierad. Klistra in den i er chatt.", "📋 Link copied."), { id: "spel" }); };
       if (navigator.share) navigator.share({ title: "PintsNow " + gm.name, text: txt, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });

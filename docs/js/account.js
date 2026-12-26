@@ -53,7 +53,7 @@
   function inApp() { var u = ua(); return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|BytedanceWebview/i.test(u) || (/Android/i.test(u) && /; wv\)/.test(u)); }
   function isIOS() { return U && U.isIOS ? U.isIOS() : /iPhone|iPad|iPod/.test(ua()); }
   function standalone() { return U && U.isStandalone ? U.isStandalone() : false; }
-  function appUrl() { return location.origin + location.pathname; }
+  function appUrl() { return window.OLNU_BASE(); }
 
   /* ---------- Google return (runs at eval, before app.js reads ?flytt=) ---------- */
   var oauthErr = null;
@@ -248,7 +248,8 @@
   };
   function T(k) {
     var v = (sv() ? TX.sv : TX.en)[k]; if (v == null) v = TX.sv[k];
-    if (Array.isArray(v)) v = pick(v);
+    if (Array.isArray(v)) v = pick(window.OLNU_SHELL ? v.slice(-1) : v);   // native app: the last line of each list; the first ones speak of the browser and the home-screen app
+    if (window.OLNU_SHELL) v = String(v).replace(/den här webbläsaren|this browser/g, window.I18N.L("den här telefonen", "this phone")).replace(/öppnat hemskärmsappen|opened the home-screen app/, window.I18N.L("rensat telefonen", "cleared the phone"));
     // P-13 (fixE): the Swedish text follows the chosen dialect pack (DIALEKT.form); the {0} values (e-mail, names) stay as typed
     if (sv() && window.DIALEKT && window.DIALEKT.form) v = window.DIALEKT.form(String(v));
     var args = Array.prototype.slice.call(arguments, 1);
@@ -281,7 +282,7 @@
   function isBeta() { try { return !!(window.PN_BETA || document.getElementById("olnu-beta")); } catch (e) { return false; } }
   function on() { return LIVE && (forced("ACCOUNT_EMAIL") || cfg.email === true || (isBeta() && cfg.authEmail !== false)); }
   function googleOn() {
-    if (!on() || inApp() || (isIOS() && standalone())) return false;
+    if (!on() || window.OLNU_SHELL || inApp() || (isIOS() && standalone())) return false;   // native app: Google blocks its login in a web view, and Apple 4.8 then also needs an Apple login. E-mail + code works.
     return forced("ACCOUNT_GOOGLE") || (cfg.google === true && cfg.gOn === true);
   }
   if (LIVE) loadCfg(false);

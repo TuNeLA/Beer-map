@@ -64,7 +64,7 @@
       hsUber: "Uber hem", hsUberSub: "Öppnar Uber med din hemadress", hsUberFew: "Finns bara i en del städer",
       hsBolt: "Bolt", hsBoltSub: "Skriv in Hem i appen",
       hsSplit: "Dela taxin", hsSplitSub: "Dela kostnaden med gänget",
-      hsSave: "Spara hemadress", hsSaveSub: "Sparas bara på din telefon", hsChange: "Ändra hemadress", hsDist: "Hem: {0} fågelvägen",
+      hsSave: "Spara hemadress", hsSaveSub: "Sparas på din telefon", hsChange: "Ändra hemadress", hsDist: "Hem: {0} fågelvägen",
       hsMore: "Fler taxibolag", hsMoreSub: "Nära dig"
     },
     en: {
@@ -106,7 +106,7 @@
       hsUber: "Uber home", hsUberSub: "Opens Uber with your home address", hsUberFew: "Only runs in some cities",
       hsBolt: "Bolt", hsBoltSub: "Type Home in the app",
       hsSplit: "Split the taxi", hsSplitSub: "Split the cost with your group",
-      hsSave: "Save home address", hsSaveSub: "Kept on this phone only", hsChange: "Change home address", hsDist: "Home: {0} as the crow flies",
+      hsSave: "Save home address", hsSaveSub: "Kept on this phone", hsChange: "Change home address", hsDist: "Home: {0} as the crow flies",
       hsMore: "More taxi firms", hsMoreSub: "Near you"
     }
   };

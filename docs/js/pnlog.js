@@ -46,7 +46,7 @@
   function pnow() { return window.performance && performance.now ? performance.now() : Date.now(); }
   function store() {   // config.js sets OLNU_STORE (big-update); the live app (main) may not have it yet: same test as safety.js
     if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
-    try { return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "") || ls("olnu.store") === "1"; } catch (e) { return false; }
+    try { return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "") || ls("olnu.store") === "1"; } catch (e) { return false; }
   }
   // consent lane (13 Nov; ePrivacy art. 5(3) / LEK 9 kap. 28 §): the REAL app (store build + the public site) reads and sends
   // no diagnostics before "Ja". Beta / test builds (PN_BETA, #olnu-beta badge) and a local dev server keep the beta mode "on".

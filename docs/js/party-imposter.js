@@ -143,7 +143,7 @@
       : (krog ? L("Fråga så att spionen inte fattar.", "Ask so the spy does not get it.") : L("Ledtråd ja, ordet nej.", "Give a clue, not the word.")) }));
   }
   function impCard(d, compact) {
-    var card = el("button", { type: "button", class: "pt-secret imp-card" + (compact ? " compact" : ""), "aria-pressed": "false", style: "touch-action:none",
+    var card = el("button", { type: "button", class: "pt-secret imp-card" + (compact ? " compact" : "") + ((d.pub || {}).hint || (d.pub || {}).mode === "krog" ? " has-h" : ""), "aria-pressed": "false", style: "touch-action:none",
       "aria-label": L("Ditt hemliga kort. Håll nere för att se.", "Your secret card. Hold to see.") });
     var t = null, R = K.R;
     function show(v) {

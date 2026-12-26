@@ -79,7 +79,7 @@
   }
 
   /* ---------- Invite friends + install guide ---------- */
-  function inviteLink() { return location.origin + location.pathname + "?invite=1"; }
+  function inviteLink() { return window.OLNU_BASE() + "?invite=1"; }
   function showInvite() {
     if (window.JOIN && window.JOIN.openApp) { window.JOIN.openApp(); return; }   // join.js: one invite sheet
     openSheet(t("inviteTitle"), function (body) {
@@ -272,13 +272,13 @@
   /* ---------- ⚙️ Inställningar: 8 rows, each opens a page with ‹ (d1settings, moves 3 / 6 / 9) ---------- */
   var PAGES = [
     ["konto", "user", I18N.L("Konto", "Account"), I18N.L("Spara konto, Swish, flytta, logga ut", "Save account, Swish, move, log out")],
-    ["synl", "shield", I18N.L("Integritet & synlighet", "Privacy & visibility"), I18N.L("Vem ser dig, loggning, spökläge, blockerade", "Who sees you, logging, ghost mode, blocked"), I18N.L("Integritet", "Privacy")],   // relrisk + polishA: copy says "Inställningar → Integritet & synlighet"
-    ["notis", "bell", I18N.L("Notiser & ljud", "Notifications & sound"), I18N.L("Push, ljud, vad du vill höra", "Push, sound, what you want to hear")],
+    ["synl", "shield", I18N.L("Integritet & synlighet", "Privacy & visibility"), window.OLNU_STORE ? I18N.L("Vem ser dig, spökläge, blockerade", "Who sees you, ghost mode, blocked") : I18N.L("Vem ser dig, loggning, spökläge, blockerade", "Who sees you, logging, ghost mode, blocked"), I18N.L("Integritet", "Privacy")],   // relrisk + polishA: copy says "Inställningar → Integritet & synlighet"
+    ["notis", "bell", I18N.L("Notiser & ljud", "Notifications & sound"), !(window.OLNU_SHELL && !window.OLNU_CONFIG.VAPID_PUBLIC_KEY) ? I18N.L("Push, ljud, vad du vill höra", "Push, sound, what you want to hear") : I18N.L("Ljud och vibration", "Sound and vibration")],
     ["plats", "pin", I18N.L("Plats & hem", "Place & home"), I18N.L("Hem, pinnen följer, checka in", "Home, pin follows, check in")],
     ["karta", "globe", I18N.L("Dialekt & språk", "Dialect & language"), I18N.L("Hur appen pratar", "How the app talks")],   // sweepE T-30: the map layers live in Lager (rail)
     ["bjud", "user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code")],   // sweepE IC-05: user-plus = invite (heart = like)
     ["hjalp", "help", I18N.L("Hjälp oss", "Help us"), I18N.L("Rapportera fel, önska något", "Report a bug, wish for something")],
-    ["om", "info", I18N.L("Om appen", "About the app"), I18N.L("Hemskärm, uppdatera, introduktion", "Home screen, update, intro")]
+    ["om", "info", I18N.L("Om appen", "About the app"), window.OLNU_SHELL ? I18N.L("Introduktion, integritet, version", "Intro, privacy, version") : I18N.L("Hemskärm, uppdatera, introduktion", "Home screen, update, intro")]
   ];
   // which page a module block belongs to: by what the block holds first, else by the ds.js section it was sorted into
   var PAGE_SEL = [
@@ -425,7 +425,7 @@
     var setVer = function (k) { ver.textContent = t("version") + " " + (k ? k.replace("olnu-", "") : buildVer()); };
     if (window.caches && caches.keys) caches.keys().then(function (ks) { setVer(ks.filter(function (x) { return /^olnu-[0-9a-f]{8,}/.test(x); })[0]); }).catch(function () { setVer(""); });   // audit-03: not olnu-pending/-cdn/-data/-tiles/-beta
     else setVer("");
-    list.appendChild(el("div", { class: "ds-item ds-ver set-end" }, [el("div", { class: "toggle-row" }, [ver, btn(t("updateNow"), "btn-small", forceUpdate)])]));   // setfix: .ds-ver .toggle-row = the old ds.js shape (eggs.js egg 7: 5 taps → credits)
+    list.appendChild(el("div", { class: "ds-item ds-ver set-end" }, [el("div", { class: "toggle-row" }, window.OLNU_SHELL ? [ver] : [ver, btn(t("updateNow"), "btn-small", forceUpdate)])]));   // setfix: .ds-ver .toggle-row = the old ds.js shape (eggs.js egg 7: 5 taps → credits)
   }
   function buildHub(body, openKey) {
     var tabs = body.querySelector(".pf-tabs");

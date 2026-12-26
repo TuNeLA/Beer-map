@@ -64,7 +64,7 @@
     return "desktop";
   }
   function iosVer() { var m = ua().match(/OS (\d+)_/); return m ? +m[1] : 0; }
-  function appBase() { return location.origin + location.pathname; }
+  function appBase() { return window.OLNU_BASE(); }
   function plainLink(kind, code, by) {
     var q = kind === "join" ? "?join=" + encodeURIComponent(code) : kind === "ev" ? "?ev=" + encodeURIComponent(code) : "?invite=1";
     return appBase() + q + (by ? "&by=" + encodeURIComponent(by) : "");
@@ -158,7 +158,7 @@
         copy(shareUrl, function () { say(L("📋 Länken ä kopierad", "📋 Link copied")); });
       });
       box.appendChild(share); box.appendChild(cp);
-      box.appendChild(h("p", { class: "jn-how", text: L("Kompisen öppnar länken → appen frågar om hemskärmen → klart.", "Your friend opens the link → the app asks about the home screen → done.") }));
+      box.appendChild(h("p", { class: "jn-how", text: window.OLNU_SHELL ? L("Kompisen öppnar länken → går med → klart.", "Your friend opens the link → joins → done.") : L("Kompisen öppnar länken → appen frågar om hemskärmen → klart.", "Your friend opens the link → the app asks about the home screen → done.") }));
       if (isG) {
         var cb = h("button", { type: "button", class: "jn-code", "aria-label": L("Kopiera koden ", "Copy the code ") + code, onclick: function () {
           copy(code, function () { say(L("📋 Koden ä kopierad", "📋 Code copied")); });

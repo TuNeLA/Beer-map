@@ -521,7 +521,7 @@
     inp.addEventListener("input", function () { f.note = inp.value; });
     box.appendChild(inp);
     var go = h("button", { type: "button", class: "btn btn-amber btn-block rd-go", text: T("ride.send"), disabled: f.lat == null || f.busy });
-    go.addEventListener("click", function () { send(go); });
+    go.addEventListener("click", function () { if ((f.note || "").trim()) rulesFirst(function () { if (form === f) send(go); }); else send(go); });
     box.appendChild(go);
     box.appendChild(h("p", { class: "rd-muted rd-priv", text: T("ride.priv") }));
   }
@@ -616,7 +616,7 @@
     var id = x.id;
     var inp = h("input", { type: "text", class: "rd-in rd-chat-in", maxlength: "120", placeholder: T("ride.chat.ph"), "aria-label": T("ride.chat.ph"), enterkeyhint: "send" });
     var sb = h("button", { type: "button", class: "rd-send", "aria-label": T("ride.chat.send"), html: ic("send") });
-    sb.addEventListener("click", function () { var v = inp.value.trim(), y = find(id); if (v && y) { inp.value = ""; say(y, v, sb); } });
+    sb.addEventListener("click", function () { var v = inp.value.trim(), y = find(id); if (v && y) rulesFirst(function () { inp.value = ""; say(find(id) || y, v, sb); }); });
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); sb.click(); } });
     foot.appendChild(h("div", { class: "rd-say" }, [inp, sb]));
     if (x.role === "taker" && window.speechSynthesis) {
@@ -625,6 +625,8 @@
       foot.appendChild(h("div", { class: "toggle-row rd-speak" }, [h("span", { text: T("ride.speak") }), sw]));
     }
   }
+  // storefinalrev: a text that I typed myself needs Regler first, once (as a chat message). The ready-made replies do not ask.
+  function rulesFirst(go) { var S = window.SAFETY; Promise.resolve(S && S.ensureTerms ? S.ensureTerms() : true).then(function (ok) { if (ok) go(); }); }
   function say(x, text, btn) {
     if (btn) btn.disabled = true;
     call("ride_msg", { p_id: x.id, p_text: text }).then(function (r) {

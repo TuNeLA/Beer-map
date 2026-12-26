@@ -1,5 +1,6 @@
 /* PintsNow — Hemzon (home zone). CONTRACT v14 "Hemzon", phone only: localStorage olnu.home = {lat, lng, r, ar, at}.
-   Row "Hemzon: på · 150 m ›" in Inställningar (pnvis.js) / settingsName → this sheet. Nothing leaves the phone.
+   Row "Hemzon: på · 150 m ›" in Inställningar (pnvis.js) / settingsName → this sheet. This sheet sends nothing;
+   the home is sent only by hemfolj.js (3 decimals), ride.js ("Hem" as the destination, exact) lastbus.js (about 500 m, after a yes) and rundan.js (the Uber link).
    I-127 (owner 16 Nov 2026: "no autocomplete, not the Mapbox map, too tall, the orange lines get cut, more accuracy"):
    - ONE screen (390x844 and 360x640, Spara included): one short line + an (i) that opens the full text; the address
      suggestions float OVER the map (they never push Spara down); the map height follows the screen height; "Använd
@@ -120,8 +121,8 @@
       var el = A.el, box = el("div", { class: "hz2" });
       body.appendChild(box);
       // one short line + (i) → the full text (owner: "stupid to have this small text at the top")
-      var more = el("p", { class: "muted hz2-more", id: "hz2-more", text: L("En öl inom hemzonen (minst 100 m) visas alltid som ungefärlig plats (som ”Bara område”), så ingen ser exakt var du bor. Väljer du en krog gäller krogen. Auto hemma använder radien du väljer. Sparas bara på din telefon.",
-        "A drink inside the zone (at least 100 m) always shows as an approximate area, so nobody sees where you live. Picking a bar uses the bar. Auto home uses the radius you choose. Kept on this phone only.") });
+      var more = el("p", { class: "muted hz2-more", id: "hz2-more", text: L("En öl inom hemzonen (minst 100 m) visas alltid som ungefärlig plats (som ”Bara område”), så ingen ser exakt var du bor. Väljer du en krog gäller krogen. Auto hemma använder radien du väljer. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m), skjuts hem (exakt, till den som kör), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
+        "A drink inside the zone (at least 100 m) always shows as an approximate area, so nobody sees where you live. Picking a bar uses the bar. Auto home uses the radius you choose. The address is kept on this phone. It is sent only when you use it yourself: Walk me home (rounded to about 100 m), a ride home (exact, to your driver), the last bus (rounded to about 500 m) and Uber home (exact, to Uber).") });
       more.hidden = true;
       var ib = el("button", { type: "button", class: "hz2-i", "aria-expanded": "false", "aria-controls": "hz2-more", "aria-label": L("Mer om hemzonen", "More about the home zone"), html: ic("info") || "i" });
       ib.addEventListener("click", function () { more.hidden = !more.hidden; ib.setAttribute("aria-expanded", String(!more.hidden)); });

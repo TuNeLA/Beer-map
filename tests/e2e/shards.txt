@@ -25,7 +25,7 @@ map-lane   ^(map|map-b)$
 
 # --- UI (mocked Supabase), packed by measured time: 2 tests at once, about 7 minutes each (plan.mjs --times) ---
 # moments, popfix and fixmo are alone: each takes 8-10 minutes by itself (see ci1-DONE.md: the next thing to make faster).
-ui-01      ^(moments|bradar|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH)$
+ui-01      ^(moments|bradar|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH|storefinal)$
 ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite|a2deliv|bmadd|bforfest)$
 ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk|blek-wk|bkort-wk)$   chromium webkit
 ui-04      ^(mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2|bkort)$

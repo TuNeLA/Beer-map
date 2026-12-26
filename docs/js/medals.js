@@ -88,6 +88,8 @@
     DIALEKT.list({3: "medal.tuppen.line"}, ["tuppen", "🐓", "Först i stan", "Först incheckad i stan, och fler kom efter. Du öppnade kvällen.", "Var först att checka in i din stad en kväll (och fler kommer efter).", 1]),
     DIALEKT.list({3: "medal.skalrunda.line"}, ["skalrunda", "🎊", "Skålrundan", "Skål till fem olika personer på en kväll. Stans mest sociala soldat.", "Ge skål till 5 olika personer samma kväll.", 1])
   ];
+  // Store builds: "how to get it" never tells anyone to drink ("Drick en öl i spökläge." → "Logga en dryck i spökläge.").
+  if (window.OLNU_STORE) CAT.forEach(function (c) { var h = String(c[4]).replace(/^(?:Drick|Ta) en öl|^En öl/, "Logga en dryck"); if (h !== c[4]) c[4] = h; });
   var BY = {};
   CAT.forEach(function (c, i) { BY[c[0]] = { id: c[0], e: c[1], name: c[2], line: c[3], how: c[4], stack: !!c[5], secret: !!c[6], i: i }; });
   function info(id) {
@@ -107,7 +109,7 @@
      reward: not in the uniform, the ribbon rows, a member card, a toast or MEDALS.mine(). Play: no "binge or competition
      drinking"; Apple 1.4.3: no encouraging excessive alcohol. The web app keeps them. The server still awards them (one
      account on web + store); the store build only hides them. ONE list here; avatar.js asks MEDALS.storeHidden(id). */
-  var BEER_COUNT = { m10: 1, m50: 1, m100: 1, m250: 1, m500: 1, m1000: 1 };
+  var BEER_COUNT = { het: 1, medevac: 1, m10: 1, m50: 1, m100: 1, m250: 1, m500: 1, m1000: 1 };
   function storeHidden(id) { return !!(BEER_COUNT[id] && window.OLNU_STORE); }
   function keep(m) {
     if (!m || !window.OLNU_STORE) return m;

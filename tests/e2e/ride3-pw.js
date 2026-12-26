@@ -273,6 +273,13 @@ async function shot(p, name) { await p.screenshot({ path: OUT + name + (/-\d{3}$
     }
     await R.page.setViewportSize({ width: 390, height: 844 }); await D.page.setViewportSize({ width: 390, height: 844 });
     await openRide(D.page, ride.id); await wait(D.page, 400);
+    // storefinalrev 23 Dec: a typed ride message asks Regler first (once, like a chat message). No = nothing goes, the text stays.
+    const typed = async (yes) => { await D.page.evaluate((y) => { window.__asked = 0; window.__et = window.__et || window.SAFETY.ensureTerms; window.SAFETY.ensureTerms = () => { window.__asked++; return Promise.resolve(y); };
+      const i = document.querySelector("#sheet-body .rd-chat-in"); i.value = "Jag har röd bil"; document.querySelector("#sheet-body .rd-send").click(); }, yes); await wait(D.page, 500);
+      return D.page.evaluate(() => { window.SAFETY.ensureTerms = window.__et; return { asked: window.__asked, v: document.querySelector("#sheet-body .rd-chat-in").value }; }); };
+    const sentN = () => srv.calls.filter((c) => c[0] === "ride_msg" && c[2].p_text === "Jag har röd bil").length;
+    const no = await typed(false), n0 = sentN(), yes = await typed(true), n1 = sentN();
+    ok("a typed ride message asks for the rules first: no = nothing is sent and the text stays, yes = it goes", no.asked === 1 && no.v === "Jag har röd bil" && n0 === 0 && yes.asked === 1 && yes.v === "" && n1 === 1, { no, n0, yes, n1 });
 
     /* ---------- På väg → Jag är här, each ≤ 3 s on the rider ---------- */
     await pause(R.page);

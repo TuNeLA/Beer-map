@@ -326,7 +326,7 @@
       if (done) done(d);
     });
   }
-  function codeLink(code) { return location.origin + location.pathname + "?friend=" + encodeURIComponent(code); }
+  function codeLink(code) { return window.OLNU_BASE() + "?friend=" + encodeURIComponent(code); }
 
   /* ---------- social-a G1: "Lägg till vän" + "Min kod & QR" (top of Vänner, each its own sub-screen) ---------- */
   function icon(n, c) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n, c) : ""; } catch (e) { return ""; } }

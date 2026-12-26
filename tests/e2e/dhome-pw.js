@@ -13,7 +13,7 @@ const MORA = [61.007, 14.543], STHLM = [59.3293, 18.0686], NYK = [58.753, 17.007
 async function open(browser, o = {}) {
   const { ctx, page } = await ctxFor(browser, o.vp || { width: 390, height: 844 }, { lang: o.lang });
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); localStorage.setItem("olnu.store", "1"); } catch (e) {} });
-  if (o.home) await ctx.addInitScript((h) => { try { localStorage.setItem("olnu.home", JSON.stringify(h)); } catch (e) {} }, HOME);
+  if (o.home) await ctx.addInitScript((h) => { try { localStorage.setItem("olnu.home", JSON.stringify(h)); } catch (e) {} }, o.home === true ? HOME : o.home);
   if (o.at) await ctx.setGeolocation({ latitude: o.at[0], longitude: o.at[1] });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
@@ -147,6 +147,10 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     ok("while it waits: the button says so, the sheet is still open and can be closed, nothing is sent yet", /position/i.test(w1.txt) && w1.open && w1.closeOk && walkStarts === 0, { w1, walkStarts });
     await page.evaluate(() => { if (window.__geoCb) window.__geoCb({ coords: { latitude: 60.1511, longitude: 15.1876, accuracy: 8 }, timestamp: Date.now() }); }); await wait(page, 900);
     ok("the fix comes → walk_start goes out with that position", walkStarts === 1 && walkBody && Math.abs(walkBody.p_lat - 60.1511) < 1e-6 && walkBody.p_acc === 8, { walkStarts, walkBody });
+    // storefinalrev 23 Dec: only a rounded home leaves the phone (3 decimals, about 100 m), never the exact point of Hemzon
+    const priv = await page.evaluate(() => (document.querySelector("#sheet-body .hf-priv") || {}).textContent || "");
+    ok("walk_start sends the home rounded to 3 decimals, not the exact point", !!walkBody && walkBody.p_home_lat === 60.145 && walkBody.p_home_lng === 15.18, walkBody);
+    ok("the sheet says that a rounded home is sent, and does not say that it stays on the phone only", /avrundad till ungefär 100 m/.test(priv) && /exakta adressen stannar på telefonen/.test(priv) && !/raderas när du ä hemma/.test(priv), priv);
     // closed while waiting = no walk starts behind my back
     await wait(page, 600);
     const again2 = await page.evaluate(() => { const g = document.querySelector("#sheet-body .hf-go"); if (!g) return "no button"; g.disabled = false; g.click(); return "ok"; }); await wait(page, 300);
@@ -155,6 +159,27 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     await page.evaluate(() => { if (window.__geoCb) window.__geoCb({ coords: { latitude: 60.1511, longitude: 15.1876, accuracy: 8 }, timestamp: Date.now() }); }); await wait(page, 700);
     ok("sheet closed while the fix was on its way → no walk starts", again2 === "ok" && walkStarts === 1, { again2, walkStarts });
     ok("no page errors (home)", errs.length === 0, errs);
+    await ctx.close();
+
+    /* ---------- 2b. arrival: this phone still uses the EXACT home (the rounded one is 60 m off here) ---------- */
+    ({ ctx, page, errs } = await open(browser, { home: { lat: 60.14549, lng: 15.18045, r: 100, at: Date.now() } }));
+    const ends = [], mineWalk = { id: 77, live: true, n: 1, watching: 0, started_at: new Date().toISOString(), ends_at: new Date(Date.now() + 7200e3).toISOString() };
+    const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
+    await page.route(/rest\/v1\/rpc\/walk_(poll|ping|end)\b/, (r) => {
+      const fn = r.request().url().match(/rpc\/(\w+)/)[1];
+      if (fn === "walk_end") { try { ends.push(JSON.parse(r.request().postData() || "{}")); } catch (e) {} mineWalk.live = false; mineWalk.end_reason = "home"; return J(r, mineWalk); }
+      return J(r, fn === "walk_ping" ? Object.assign({ ok: mineWalk.live }, mineWalk) : { v: 1, now: new Date().toISOString(), mine: mineWalk, watching: [] });
+    });
+    await page.evaluate(() => { window.__watch = []; navigator.geolocation.watchPosition = function (cb) { window.__watch.push(cb); return window.__watch.length; }; window.HEMFOLJ.onPoll(); window.HEMFOLJ.openWalkLink("0"); });
+    const track = await page.waitForFunction(() => !!window.HEMFOLJ._track(), null, { timeout: 8000 }).then(() => true, () => false);
+    const fix = (lat, lng) => page.evaluate(([la, ln]) => window.__watch.forEach((cb) => cb({ coords: { latitude: la, longitude: ln, accuracy: 8 }, timestamp: Date.now() })), [lat, lng]);
+    // 78 m south of the exact home = 24 m from the rounded one: not home yet
+    await fix(60.14479, 15.18045); await fix(60.14479, 15.18045); await wait(page, 500);
+    ok("near the ROUNDED home but 78 m from the exact one: the walk goes on", track && ends.length === 0, { track, ends });
+    // 50 m north of the exact home = 104 m from the rounded one: home
+    await fix(60.14594, 15.18045); await fix(60.14594, 15.18045); await wait(page, 700);
+    ok("50 m from the exact home, two fixes: the walk ends as 'home'", ends.length === 1 && ends[0].p_reason === "home" && ends[0].p_id === 77, ends);
+    ok("no page errors (arrival)", errs.length === 0, errs);
     await ctx.close();
 
     /* ---------- 3. a town without a taxi number (Mora): the amber button is the map search ---------- */

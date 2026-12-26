@@ -173,7 +173,7 @@
       // the same rule as the ÖL! button and the driver sheet). Before: a small "Ångra" on the newest timeline row, far down.
       var lastI = undoRowAt(d, items);
       if (lastI >= 0) root.appendChild(undoRow(root, night, items[lastI]));
-      root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));
+      root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : window.OLNU_STORE ? window.I18N.L("Inga drycker loggade ikväll.", "No drinks logged tonight.") : tx("empty") }));
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "";
       var grid = el("div", { class: "nl-grid nl-g3" });

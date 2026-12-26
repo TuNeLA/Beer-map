@@ -96,7 +96,7 @@
     // O-8 (sweepE T-07): the dock "Exakt plats" goes grey and says "Spöke" while ghost mode is on (pnds.css "sweepE T-07")
     var R = document.documentElement; if (R.classList.contains("pn-spoke") !== (m === "spoke")) R.classList.toggle("pn-spoke", m === "spoke");
     var sg = document.getElementById("prec-seg");
-    if (sg) { var al = m === "spoke" ? I18N.L("Exakt plats: Spöke, ingen pin syns. Öppna Synlighet", "Exact spot: Ghost, no pin shows. Open Visibility") : I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)");
+    if (sg) { var al = m === "spoke" ? I18N.L("Exakt plats: Spöke, ingen pin syns. Öppna Synlighet", "Exact spot: Ghost, no pin shows. Open Visibility") : window.OLNU_STORE ? I18N.L("Plats för din pin (tryck för att byta)", "Place for your pin (tap to change)") : I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)");
       if (sg.getAttribute("aria-label") !== al) sg.setAttribute("aria-label", al); }
   }
 

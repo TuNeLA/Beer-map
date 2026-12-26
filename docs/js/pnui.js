@@ -306,7 +306,7 @@
   function precToggle() {
     var seg = document.getElementById("prec-seg"); if (!seg || seg.__pn) return;
     seg.__pn = true;
-    seg.setAttribute("aria-label", I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)"));
+    seg.setAttribute("aria-label", window.OLNU_STORE ? I18N.L("Plats för din pin (tryck för att byta)", "Place for your pin (tap to change)") : I18N.L("Plats för nästa öl (tryck för att byta)", "Place for the next beer (tap to change)"));
     seg.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-prec]"); if (!b || b.getAttribute("aria-checked") !== "true" || seg.__pnBusy) return;
       var other = seg.querySelector('button[data-prec]:not([data-prec="' + b.getAttribute("data-prec") + '"])');
@@ -535,8 +535,8 @@
           if (n.length < 1 || n.length > 40) { toast("Skriv ett namn på gänget.", { err: true }); return; }
           go.disabled = true;
           A.withName(function () {
-            call("create_group", { p_name: n, p_display_name: myName() }).then(function (r) {
-              go.disabled = false;
+            Promise.resolve(W("SAFETY") && W("SAFETY").ensureTerms ? W("SAFETY").ensureTerms() : true).then(function (okT) { return okT ? call("create_group", { p_name: n, p_display_name: myName() }) : null; }).then(function (r) {   // storefinalrev: Regler first, once
+              go.disabled = false; if (!r) return;
               var g = data(r);
               if (r.error || !g) { toast(safe(function () { return A.errMsg(r.error); }, "Det gick int'. Försök igen."), { err: true }); return; }
               lsSet("olnu.pnAha", "1"); vib(15);
@@ -713,7 +713,7 @@
     if (W("PASSPORT") && W("PASSPORT").open) l1.appendChild(rowBtn("map-trifold", I18N.L("Ölpasset", "Beer passport"), nBars ? U.pl(nBars, I18N.L("krog", "bar"), I18N.L("krogar", "bars")) : I18N.L("Krogarna du har besökt", "The bars you have been to"), function () { W("PASSPORT").open(); }));
     try { var gwr = W("GW") && W("GW").placesRow ? W("GW").placesRow(rowBtn) : null; if (gwr) l1.appendChild(gwr); } catch (e) {}   // gw: Mina ställen
     var nl = W("NIGHTLOG"), af = W("AFTER");
-    if ((nl && nl.open) || (af && af.openWrapped)) l1.appendChild(rowBtn("clock", I18N.L("Mina kvällar", "My nights"), I18N.L("Din kväll, dagen efter, Wrapped", "Your night, the day after, Wrapped"), function () { if (nl && nl.open) nl.open(); else af.openWrapped("year", 0); }));
+    if ((nl && nl.open) || (af && af.openWrapped)) l1.appendChild(rowBtn("clock", I18N.L("Mina kvällar", "My nights"), window.OLNU_STORE ? I18N.L("Din kväll, dagen efter, tillbakablick", "Your night, the day after, look back") : I18N.L("Din kväll, dagen efter, Wrapped", "Your night, the day after, Wrapped"), function () { if (nl && nl.open) nl.open(); else af.openWrapped("year", 0); }));
     // sweepE T-31: Profil = only me (Vänner = Gänget; Önska + Något knas? = Inställningar › Hjälp oss; Konto = Inställningar). Meriter = my rank (T-37).
     var MER = W("MERITER");
     if (MER && MER.openMine) l1.appendChild(rowBtn("trophy", I18N.L("Meriter", "Merits"), I18N.L("Din rang i stan och i gänget", "Your rank in town and in the crew"), function () { MER.openMine(); }, "pn-meriter-row"));

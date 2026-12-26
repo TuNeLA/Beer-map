@@ -1489,7 +1489,7 @@
   function winTxt(w) { return dayTxt(w.slice(0, 5)) + "–" + dayTxt(w.slice(6, 11)); }
   function needTxt(lk) {   // one need, no "Låses upp" prefix
     if (lk.r) return L("vid ", "at ") + rankTitle(lk.r);
-    if (lk.m) return L("med medaljen ", "with the medal ") + medalName(lk.m);
+    if (lk.m) return !mdStore(lk.m) ? "" : L("med medaljen ", "with the medal ") + medalName(lk.m);
     if (lk.s) return L("vid " + lk.s + " helger i rad", "at a " + lk.s + "-weekend streak");
     if (lk.b) return L(U.n1("vid " + lk.b + " krogar i Ölpasset"), "at " + lk.b + " bars in the passport");
     if (lk.t) return L("vid " + lk.t + " orter", "at " + lk.t + " towns");

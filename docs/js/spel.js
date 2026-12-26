@@ -73,10 +73,12 @@
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
       if (window.Capacitor) return true;
-      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
+      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
       return localStorage.getItem("olnu.store") === "1";
     } catch (e) { return false; }
   }
+  // Store builds: the toast is the whole penalty, never a sip (App Review notes + the content rating say: no game asks anyone to drink).
+  if (isStore()) PACKS.skal.rule = PACKS.skal.ic + window.I18N.L(" Skålstraff: höj glaset och säg 'Skål, general!'. Glaset kan vara tomt. Ingen behöver dricka.", " Toast penalty: raise your glass and say 'Cheers, general!'. The glass can be empty. Nobody has to drink.");
   function packIds() { var st = isStore(); return PACK_ORDER.filter(function (id) { return !(st && PACKS[id].web); }); }
   function packOk(id) { return packIds().indexOf(id) >= 0 ? id : "utm"; }
   function packPref() { try { return packOk(JSON.parse(localStorage.getItem("olnu.pack") || "null") || "utm"); } catch (e) { return "utm"; } }
