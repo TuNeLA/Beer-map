@@ -180,7 +180,7 @@
   function mpp(m) { return 40075016.7 * Math.cos(m.lat * Math.PI / 180) / (512 * Math.pow(2, m.z)); }
   function picture(c) {
     var p = point(c), t = token();
-    if (!p || !t || off() || c.edit === "drag") return;
+    if (!p || !t || c.flat || off() || c.edit === "drag") return;
     var wide = c.top.offsetWidth;
     if (!wide) { if (c.tries++ < 40) setTimeout(function () { if (live(c)) picture(c); }, 50); return; }   // the sheet is built before it is shown
     var acc = c.moved || checkin(c) ? 0 : num(c.fix.acc) ? c.fix.acc : 1000, z = Z;
@@ -274,6 +274,12 @@
     var t = L("Jag är här: ", "I am here: ") + s + (p ? "\nhttps://www.google.com/maps/search/?api=1&query=" + p.lat.toFixed(5) + "," + p.lng.toFixed(5) : "");
     try { navigator.share({ text: t }).catch(function () {}); } catch (e) {}
   }
+  // the big line: "Fredsgatan 12," stays together on one line when it fits (span .pu-nr), so the number never stands alone
+  function say(n, text) {
+    if (n.textContent === text) return;
+    var m = /^(.*?)(\S+ \d+\s?[a-z]?(?:,|$))(.*)$/i.exec(text); n.textContent = m ? m[1] : text; n.hidden = !text;
+    if (m) { n.appendChild(el("span", "pu-nr", m[2])); n.appendChild(document.createTextNode(m[3])); }
+  }
   function set(n, text) { if (n.textContent !== text) n.textContent = text; n.hidden = !text; }
   function view(c) {
     var p = point(c), ci = checkin(c), f = c.moved ? null : c.fix, h = p || hint();
@@ -291,9 +297,8 @@
     c.seen = Date.now();
     set(c.lab, none ? L("Din plats", "Your place") : sos ? L("Säg till 112:", "Say to 112:") : L("Säg till taxin:", "Say to the taxi:"));
     set(c.name, none ? "" : v.name);
-    set(c.line, wait ? L("Letar upp var du är …", "Finding where you are …") : shut ? L("Slå på plats så visar vi adressen", "Turn on location and we show the address") :
-      fail || v.level === "none" ? L("Vi hittar inte var du är", "We cannot find where you are") :
-      v.line.replace(/ (?=\d+\s?[a-z]?(,|$))/i, "\u00a0"));   // the number never stands alone on the next line
+    say(c.line, wait ? L("Letar upp var du är …", "Finding where you are …") : shut ? L("Slå på plats så visar vi adressen", "Turn on location and we show the address") :
+      fail || v.level === "none" ? L("Vi hittar inte var du är", "We cannot find where you are") : v.line);
     set(c.near, none ? "" : v.near);
     set(c.coord, !none && (v.coords || (sos && v.level !== "rough")) ? L("Koordinater: ", "Coordinates: ") + coordText(c) : "");
     set(c.warnT, none ? "" : warnText(v.warn)); c.warn.hidden = c.warnT.hidden; c.warn.firstChild.hidden = v.warn === "busy" || v.warn === "old";
@@ -302,7 +307,7 @@
     c.go.hidden = !(shut || fail || (c.pos === "fail" && !c.moved)); word(c.go, "locate", c.pos === "ask" ? L("Slå på plats", "Turn on location") : L("Försök igen", "Try again"));
     c.top.classList.toggle("pu-quiet", none || v.warn === "old"); c.top.classList.toggle("pu-unsure", !none && (v.level === "rough" || v.level === "about" || v.warn === "ci"));
     c.top.classList.toggle("pu-long", (c.name.textContent + c.line.textContent).length > 34);
-    c.map.hidden = (none && !wait) || !token() || (off() && !c.pic) || c.map.classList.contains("pu-bad");   // while it looks: the empty box keeps the place, so the call button does not jump
+    c.map.hidden = (none && !wait) || c.flat || !token() || (off() && !c.pic) || c.map.classList.contains("pu-bad");   // while it looks: the empty box keeps the place, so the call button does not jump
     c.map.classList.toggle("pu-edit", !!c.edit);
     c.move.hidden = !c.pic; word(c.move, c.edit ? "check" : "pin", c.edit ? L("Klart", "Done") : L("Flytta nålen", "Move the pin"));
     c.pin.tabIndex = c.edit ? 0 : -1; set(c.tip, c.edit && !c.moved ? L("Dra nålen dit du står", "Drag the pin to where you stand") : "");
@@ -319,6 +324,7 @@
     if (!k && old && old.fix) { k = old.fix; k.old = Date.now() - k.at > NOW_MS; }
     var c = cur = { mode: m || "taxi", fix: k || null, moved: old && old.moved, carried: true, res: old && old.res, resAt: old && old.resAt && old.res ? old.resAt : null, net: old && old.res ? old.net : "", seq: 0, tries: 0, h: innerHeight <= 700 ? 96 : 160,   // a small phone: the call button must be on the first screen
       pos: "wait", edit: false, pic: null, want: null, xy: { x: 0, y: 0 }, view: null };
+    c.flat = !!(up.classList && up.classList.contains("bh-ov"));   // Hem-läge: no map, its big buttons and Ring 112 must fit on one screen
     build(c); host.insertBefore(c.root, before === undefined ? host.firstChild : before);
     update(c); locate(c);
     try { if (PN.towns) PN.towns.ready().then(function () { if (live(c)) paint(c); }); } catch (e) {}

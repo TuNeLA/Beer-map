@@ -8,7 +8,7 @@
   background:var(--ds-card);border:1px solid var(--ds-amber);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--ds-sheet),var(--ds-sh-1);font-family:var(--ds-sans);color:var(--ds-text);text-align:left}
 .pu .pu-top.pu-free{position:static}
 /* the sheet has 16 px above its first child: nothing may show there above the sticky card */
-.pu .pu-top:not(.pu-free)::before{content:"";position:absolute;left:-1px;right:-1px;bottom:calc(100% + 1px);height:var(--sp-4);background:var(--ds-sheet)}
+#sheet-body>.pu:first-child>.pu-top:not(.pu-free)::before{content:"";position:absolute;left:-1px;right:-1px;bottom:calc(100% + 1px);height:var(--sp-4);background:var(--ds-sheet)}
 .pu .pu-top.pu-unsure{border-style:dashed;border-color:var(--ds-amber-t)}
 .pu .pu-top.pu-quiet{border-color:var(--ds-border-2)}
 .pu .pu-top p{margin:0;overflow-wrap:break-word}
@@ -16,6 +16,7 @@
 .pu .pu-say{margin:var(--sp-0) 0 0}
 /* the words to say: the biggest text on the sheet, it wraps and is never cut */
 .pu .pu-say .pu-name,.pu .pu-say .pu-line{font:700 var(--fs-34)/1.12 var(--ds-sans);color:var(--ds-text);letter-spacing:0;text-wrap:balance;-webkit-hyphens:auto;hyphens:auto}
+.pu .pu-nr{display:inline-block}
 .pu .pu-long .pu-say .pu-name,.pu .pu-long .pu-say .pu-line{font-size:var(--fs-28)}
 .pu .pu-quiet .pu-say .pu-line{font-size:var(--fs-22);line-height:28px;color:var(--ds-text-2)}
 .pu .pu-say .pu-near{margin-top:var(--sp-1);font:500 var(--fs-18)/24px var(--ds-sans);color:var(--ds-text-2)}
