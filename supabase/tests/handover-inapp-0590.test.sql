@@ -27,13 +27,13 @@ BEGIN
     ('home: 30 minutes as before (guard)', pg_temp.mins(h) = 30, pg_temp.mins(h)::text),
     ('inapp: the first take gives the box', pg_temp.take_(a) = b, ''),
     ('inapp: the second take gives nothing', pg_temp.take_(a) = 'handover_gone', ''),
-    ('inapp: the box is empty after the take', (SELECT box = '' FROM public.handover_tickets WHERE id_hash = public.olnu_ho_hash(a)), ''),
     ('inapp: too late = nothing', pg_temp.take_(e) = 'handover_gone', ''),
     ('home: a reload may take it again within 2 minutes (guard)', pg_temp.take_(h) = b AND pg_temp.take_(h) = b, ''),
     ('moved: the mark is seen, and is never a ticket', public.handover_status(m) = 'open' AND pg_temp.take_(m) = 'handover_gone', public.handover_status(m)),
     ('no mark = unknown (guard)', public.handover_status(repeat('x', 22)) = 'unknown', ''),
     ('grants: put signed in only, take for the new browser (guard)', NOT has_function_privilege('anon', 'public.handover_put(text,text,text)', 'execute')
         AND has_function_privilege('authenticated', 'public.handover_put(text,text,text)', 'execute') AND has_function_privilege('anon', 'public.handover_take(text)', 'execute'), '');
+  INSERT INTO r (k, ok, d) SELECT 'inapp: the box is empty after the take', box = '', '' FROM public.handover_tickets WHERE id_hash = public.olnu_ho_hash(a);   -- its own statement: it sees the take
 END $$;
 SELECT k || '|' || CASE WHEN ok THEN 't' ELSE 'f' END || '|' || left(coalesce(d, ''), 200) FROM r ORDER BY n;
 SELECT 'handover-inapp-0590 done|' || CASE WHEN bool_and(coalesce(ok, false)) THEN 't' ELSE 'f' END || '|' FROM r;

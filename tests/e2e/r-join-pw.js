@@ -1,7 +1,7 @@
 // r-join-pw.js (I-167, 26 Dec 2026): nobody loses the account, friends after a join, a useful quiet map.
 //   A  "Uppdatera nu" with no server keeps the app (R-13)
 //   B  10 January: "Ditt <last year>" in the profile opens that year (R-14)
-//   C  invite link -> map: 6 steps, then the friends card: one tap asks everybody (R-16, R-19); a removed member (R-08)
+//   C  invite link -> map: 6 steps, then the friends card: one tap asks everybody (R-16, R-19); the answer removed_member
 //   D  iPhone: the guide after the first ÖL!, the banner and the invite card take the account to the home screen (R-10)
 //   E  Messenger -> Safari -> home screen = one account (R-11)
 //   F  save the account with e-mail; a new phone gets the same account (R-12)
@@ -170,7 +170,7 @@ async function partC(browser) {
     await page.goto(BASE + "?join=ABC234"); await until(page, () => !!document.querySelector(".jn-joinbtn")); await wait(page, 1500);
     await join(page).catch(() => 0); await wait(page, 800);
     const t = await text(page, ".jn-stat");
-    ok("C8 a removed member gets 'Fråga chefen', no retry loop", /Fråga chefen/.test(t) && S.count("join_group").length === 1, { t, n: S.count("join_group").length });
+    ok("C8 the answer removed_member shows 'Fråga chefen', no retry loop", /Fråga chefen/.test(t) && S.count("join_group").length === 1, { t, n: S.count("join_group").length });
     await shot(page, "removed"); await ctx.close();
   }
 }
@@ -333,7 +333,7 @@ async function partH(browser) {
   ok("H2 switch on: 'Ikväll' has the thumb place, as big as Grupper, clear of ÖL!", !!g.i && !(await vis(p, "#prec-seg")) && Math.abs(g.i.w - g.g.w) < 2 && Math.abs(g.i.h - g.g.h) < 2 && Math.abs((g.w - g.i.r) - g.g.l) < 2 && g.i.l > g.b.r, g);
   await shot(p, "dock-after"); await tap(p, "#btn-ikv"); await wait(p, 1200); await shot(p, "tonight");
   const t = await text(p, "#sheet-body");
-  ok("H3 the sheet has events, games, my night, the crew and the way to the location choice", ["Min kväll", "Gänget ikväll", "Quiz", "Alla event", "Spel", "Synlighet"].every((w) => t.indexOf(w) >= 0), t);
+  ok("H3 the sheet has events, games, my night and the way to the location choice", ["Min kväll", "Quiz", "Alla event", "Spel", "Synlighet"].every((w) => t.indexOf(w) >= 0), t);
   await tap(p, ".pn-tn-vis"); await wait(p, 1000);
   ok("H4 the location choice is under the eye", /Exakt plats/.test(await text(p, "#sheet-body")), await text(p, "#sheet-body"));
   await x.ctx.close();

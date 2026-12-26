@@ -175,7 +175,6 @@
       body.classList.add("pn-tn");
       var evs = evTonight(), E = W("EVSHEET"), me = sect(body, ""), s = ST[mine()];
       me.appendChild(row("moon", NAME, (s ? s[1] : L("Inget svar än", "No answer yet")) + (n > 0 ? " · " + (n === 1 ? L("1 dryck", "1 drink") : n + L(" drycker", " drinks")) : ""), closeThen(function () { open(); }), null, "pn-tn-me"));
-      if (W("PNUI") && W("PNUI").openIkvall) me.appendChild(row("users", L("Gänget ikväll", "The crew tonight"), L("Vilka är ute, kanske och hemma", "Who is out, maybe and at home"), closeThen(function () { W("PNUI").openIkvall(); }), null, "pn-tn-crew"));
       if (E && E.open) {
         var le = sect(body, L("Event ikväll", "Events tonight"));
         evs.slice(0, 3).forEach(function (e) {

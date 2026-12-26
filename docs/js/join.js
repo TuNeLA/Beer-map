@@ -242,7 +242,7 @@
     statEl.textContent = txt || ""; statEl.hidden = !txt;
     statEl.className = "jn-stat" + (kind ? " " + kind : "");
   }
-  // r-join R-08: the chief removed me: the old code does not open the group again (join_group answers removed_member, 0571+)
+  // join_group can answer removed_member: say who can help (no retry)
   function isRemoved(r) { return !!r && /removed_member/.test(JSON.stringify(r.error || r.data || "")); }
   function askChief() { return L("Du är borttagen ur gruppen. Fråga chefen om att få komma in igen.", "You were removed from this group. Ask the owner to let you in again."); }
   function joinable() { return ARR && ARR.kind === "join" && plat !== "standalone"; }
