@@ -152,16 +152,16 @@ async function run(name, type, ctxOpts) {
   await page.waitForFunction(() => !!document.getElementById("olnu-beta"), null, { timeout: 20000, polling: 300 }).catch(() => console.log("  (broken beta never loaded)"));
   console.log("  broken beta loaded after", Math.round((Date.now() - t0) / 1000), "s");
   await page.waitForFunction(() => document.documentElement.classList.contains("pnds") && !document.getElementById("olnu-beta"), null, { timeout: 70000, polling: 1000 }).catch(() => {});
-  await page.waitForFunction(() => !!document.body && /Betan kunde inte starta/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => !!document.body && /Betan startade inte i tid/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
   const fellTxt = await page.evaluate(() => [].map.call(document.querySelectorAll(".toast"), (t) => t.textContent).join(" | "));
   const r3 = await rec(page);
-  ok(name + ": broken beta → stable again (" + Math.round((Date.now() - t0) / 1000) + " s)", !(await betaCode(page)).badge && r3 && r3.ch === "stable" && !!r3.fell, r3);
-  ok(name + ": toast 'Betan kunde inte starta – du kör vanliga versionen'", /Betan kunde inte starta – du kör vanliga versionen/.test(fellTxt), fellTxt);
+  ok(name + ": broken beta → stable again (" + Math.round((Date.now() - t0) / 1000) + " s)", !(await betaCode(page)).badge && r3 && r3.ch === "beta" && !!r3.rest && !!r3.fell, r3);
+  ok(name + ": toast 'Betan startade inte i tid. Du kör vanliga versionen nu'", /Betan startade inte i tid. Du kör vanliga versionen nu/.test(fellTxt), fellTxt);
   ok(name + ": same user id after the safety net", (await uid(page)) === u0);
   await page.screenshot({ path: SP + "beta-shots/" + pre + "-4-fell-toast.png" });
   await page.reload(); await waitApp(page);
   const again = await page.evaluate(() => [].map.call(document.querySelectorAll(".toast"), (t) => t.textContent).join(" | "));
-  ok(name + ": fell toast only once", !/Betan kunde inte starta/.test(again), again);
+  ok(name + ": fell toast only once", !/Betan startade inte i tid/.test(again), again);
   await page.evaluate(() => localStorage.setItem("olnu.betaUrl", localStorage.getItem("olnu.betaUrl").replace(/:\d+\/$/, (m) => ":" + (+m.slice(1, -1) - 1) + "/")));
 
   // 7. the direct beta URL (social-b S3): the switch is shown ON, a tap cannot switch (inline note + link to the normal app)

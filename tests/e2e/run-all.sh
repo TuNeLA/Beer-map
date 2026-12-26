@@ -222,6 +222,7 @@ run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 p
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
 run gw         $B gw-pw.js         # competitor-research build (gw.js): Ute ikväll?, previews, honest crowd, Följ mig hem timer
 run inst       $B inst-pw.js       # screens show at once (no layout shift / late inserts) with slow RPCs (inst-mocks.js)
+run kanal      $B kanal-pw.js      # I-168: the beta choice stays on after an update, a slow or a failed start (own servers, real service workers)
 run social-b   $B social-b-pw.js   # social-b: S3 Betaversion, S4 e-mail login in beta, Dialekt row, S1 avatar focus, R1-06/07/08/15/21/25/28/41/47
 run ui1        $B ui1-pw.js       # ui1 Wave 1: B3 day headers, B4 chip fades, B6 close jumps, B7 bar card, B10 pill, B11 tabs, B12 bubble
 run social-a   $B social-a-pw.js  # social-a Wave 3: G1 Vänner actions, G2 Profil one list style, G3 titles/icons, G4 group tiles + colour, G5 pen badge, Gängkamp, R1-04/09/22/23/24, DM header

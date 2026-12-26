@@ -47,7 +47,9 @@
     if (c.hidden !== !on) c.hidden = !on;
     if (k === sig) return; sig = k;
     c.className = "pn-ikv2" + (m ? " pn-ikv2-" + m : "");
-    c.innerHTML = ic(s ? s[0] : "moon", "pn-ikv2-i") + '<span class="pn-ikv2-t">' + esc(label()) + "</span>" +
+    // I-169 (owner 26 Dec: "Ute 7 feels like 7 people are out"): the mug stands in front of MY count. The " · " stays in the text only.
+    var txt = label().split(" · "), num = txt[1] ? '<span class="pn-ikv2-d"> · </span>' + ic("beer", "pn-ikv2-b") + esc(txt[1]) : "";
+    c.innerHTML = ic(s ? s[0] : "moon", "pn-ikv2-i") + '<span class="pn-ikv2-t">' + esc(txt[0]) + num + "</span>" +
       (drv ? '<span class="pn-ikv2-x" title="' + L("Du kör ikväll", "You drive tonight") + '">' + ic("car", "") + "</span>" : "") +
       (w ? '<span class="pn-ikv2-x" title="' + L("Följ mig hem på", "Walk me home on") + '">' + ic("route-home", "") + "</span>" : "") + ic("chev-down", "pn-ikv2-c");
     c.setAttribute("aria-label", NAME + ": " + (s ? s[1] : L("inget svar än", "no answer yet")) + (n > 0 ? ", " + n + L(" drycker ikväll", " drinks tonight") : "") +

@@ -3182,11 +3182,12 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
   manifest link is added when the beta page has none. `?v=<hash>` files: cache first. Others: network first. A beta 404 /
   network error for a file → the stable answer; beta page unreachable and not cached → the stable app (choice stays).
   sw.js itself always stays the stable one (the launcher). Supabase, tiles, CDNs: untouched → same account.
-- **Safety net**: js/kanal.js posts `pn-kanal-alive` when it runs and `pn-kanal-ok` from `mods("init")`. No ok within
-  12 s (25 s after alive) while the page is open and visible → stable at once (`fell`), open pages are reloaded, the stable
-  app shows "Betan kunde inte starta – du kör vanliga versionen" once (`fellShown`). A beta start that never answered
-  (worker stopped) counts as a crash; 2 crashes → stable. `?kanal=stabil` in any page URL → stable (toast "Du kör vanliga
-  versionen.", the URL is cleaned).
+- **Safety net** (I-168, 26 Dec: it never turns the choice off): js/kanal.js posts `pn-kanal-alive` when it runs and `pn-kanal-ok`
+  from `mods("init")`. No ok within 12 s (25 s after alive; each beta file that arrives restarts the clock, max 60 s) while the
+  page is visible → the stable app now, and a pause: `rest` = the time of the next try (1 min, 10 min, 1 h, 6 h, 12 h; `falls` counts,
+  an ok clears it). Only a navigation ends a pause. A beta start that never answered counts as a crash; 2 crashes = a pause too.
+  The stable app says it once (`fellShown`). Old records `{ch:"stable", by:"timeout"|"crash"}` and a lost record (localStorage
+  `olnu.kanal` = "beta") turn the beta on again. Off only by the user's switch or `?kanal=stabil`. Test: tests/e2e/kanal-pw.js.
 - **Version tag**: the beta build's own fixed "BETA <sha>" badge (`#olnu-beta`). Beta code is detected by `window.PN_BETA`
   (beta.js) or that badge.
 - **Rapportera fel**: in beta code the text starts with "[beta <sha>] " and meta `v` = "beta <sha> · <app.js v>".

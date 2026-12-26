@@ -11,7 +11,7 @@
 
 # --- the deploy gate: these two run on the bundled site, in tests.yml AND before a live deploy (pack builds its own sites) ---
 gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gate
-gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
+gate-b     ^(start1|x8|mycount|takeover|ci1|kanal)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
 
 # --- timing checks (taps < 100 ms, frame budgets): one test at a time ---
 timing-1   ^(speed1|d4map|c2speed|inst|s1speed)$                par=1
