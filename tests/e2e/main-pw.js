@@ -422,9 +422,10 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
         root.querySelectorAll("select").forEach((x) => { if (x.options.length > 1 && !x.value) { x.selectedIndex = Math.max(1, x.options.length - 20); x.dispatchEvent(new Event("change", { bubbles: true })); } }); });
       await wait(f.page, 300);
       await f.page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body .btn-amber:not([disabled]), #intro-body .btn-block:not([disabled])")].find((x) => x.getClientRects().length); if (b) b.click(); });
-      await wait(f.page, 1500);
-      const it = await f.page.evaluate(() => { const b = document.querySelector("#intro-body .intro-big"); const h = document.querySelector("#intro-body .intro-h"); return b ? { svg: !!b.querySelector("svg"), txt: b.textContent, h: h && h.textContent } : null; });
-      ok(it && it.svg && !/\p{Extended_Pictographic}/u.test(it.txt) && /plats/i.test(it.h || ""), "R1-27 " + w + ": 'Tillåt plats' hero is the PNI pin, no emoji", it);
+      // r-join R-19: the place question is a card on the map now (PN.popq: 10 s after the start at the earliest), not a second intro screen
+      await f.page.waitForFunction(() => !!document.querySelector(".pn-loc"), null, { timeout: 20000 }).catch(() => {});
+      const it = await f.page.evaluate(() => { const c = document.querySelector(".pn-loc"), b = c && c.querySelector(".pn-loc-i"), i = document.getElementById("intro"); return b ? { svg: !!b.querySelector("svg"), txt: c.textContent, yes: (c.querySelector(".pn-loc-yes") || {}).textContent, intro: !i.hidden } : null; });
+      ok(it && it.svg && !it.intro && !/\p{Extended_Pictographic}/u.test(it.txt) && /Tillåt plats/.test(it.yes || ""), "R1-27 " + w + ": 'Tillåt plats' is a card on the map with the PNI pin, no emoji", it);
       if (w === 390) await shot(f.page, "r127-intro-390");
       await f.ctx.close();
     }

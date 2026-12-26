@@ -80,7 +80,7 @@ function report() {
       });
       await shot(page, "J03-intro-" + w);
       if (w === 390) ok("J03 the card asked the year once, then joined", asked1 && joined, { asked1, joined });
-      ok("J03 intro after a link join: no 2nd year question, Kör enabled (" + w + ")", intro.shown && !intro.year && intro.goOn, intro);
+      ok("J03 after a link join: no 2nd year question, no intro card (r-join R-19: the map is next) (" + w + ")", !intro.shown && !intro.year, intro);
       if (w === 390) ok("J03 no page errors", errs.length === 0, errs);
       await ctx.close();
     }

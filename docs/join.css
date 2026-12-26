@@ -107,3 +107,45 @@ a.jn-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .jn-instfold{margin-top:var(--ds-3);text-align:left}
 .jn-instsum{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ds-text-2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .jn-instfold[open]>.jn-instsum{margin-bottom:var(--ds-2)}
+
+/* ---------- r-join (I-167) ---------- */
+.jn-priv{margin:0;font-size:var(--ds-fs-12);line-height:var(--ds-lh-12)}
+.jn-priv a{color:var(--ds-text-2)}
+/* R-10 / R-11: "Gör klart för hemskärmen" / "Öppna i Safari" (app-account.js homeNode / safariNode) */
+.pn-saf,.pn-home{display:flex;flex-direction:column;gap:var(--ds-2);text-align:left;margin:0 0 var(--ds-3)}
+.pn-saf .btn,.pn-home .btn{min-height:56px;width:100%}
+.pn-saf-p{margin:0;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-text-2)}
+.pn-saf-st{margin:0;font-weight:600;font-size:var(--ds-fs-16);line-height:var(--ds-lh-16);color:var(--ds-green-t)}
+.pn-saf-st.err{color:var(--ds-red-t)}
+.pn-saf-steps{margin:0;padding:var(--ds-3) var(--ds-3) var(--ds-3) 36px;border-radius:var(--ds-r-1);background:var(--ds-card);border:1px solid var(--ds-border);font-size:var(--ds-fs-16);line-height:24px;color:var(--ds-text)}
+.pn-saf-st[hidden],.pn-saf-steps[hidden]{display:none}
+.pn-home-wait{opacity:.55}
+.mn-inst-ios:not(.pn-home-ok):has(.pn-home) .mn-inst-arrow{display:none}
+/* R-19: the place question ON the map (app-account.js askPlaceOnMap) */
+.pn-loc{position:fixed;z-index:1003;left:calc(var(--sal,0px) + var(--pn-edge,12px));right:calc(var(--sar,0px) + var(--pn-edge,12px));bottom:var(--pn-ban-b,calc(var(--dock-h,180px) + 24px));
+  max-width:420px;margin:0 auto;box-sizing:border-box;display:grid;grid-template-columns:24px 1fr;gap:var(--ds-2) var(--ds-3);padding:var(--ds-4);
+  background:var(--pn-float);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-2);box-shadow:var(--ds-sh-1);color:var(--ds-text);font-family:var(--ds-sans)}
+.pn-loc-i{color:var(--ds-amber-t)}.pn-loc-i svg{width:24px;height:24px;display:block}
+.pn-loc-t{display:grid;gap:2px}.pn-loc-t b{font-size:var(--ds-fs-16);line-height:22px}.pn-loc-t small{font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-text-2)}
+.pn-loc-b{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.4fr;gap:var(--ds-2)}
+.pn-loc-b .btn{min-height:48px;width:100%}
+/* R-16: "Välkommen i gänget!" (suggest.js) */
+.sg-meet-p{margin:0 0 var(--ds-3);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16);color:var(--ds-text-2)}
+.sg-meet-l{border-radius:var(--ds-r-2);background:var(--ds-card);border:1px solid var(--ds-border);overflow:hidden;margin-bottom:var(--ds-4)}
+#sheet-body .sg-meet{display:flex;align-items:center;gap:var(--ds-3);width:100%;min-height:64px;padding:var(--ds-2) var(--ds-4);border:0;border-radius:0;background:none;color:var(--ds-text);font:inherit;text-align:left;cursor:pointer}
+#sheet-body .sg-meet+.sg-meet{border-top:1px solid var(--ds-border)}
+#sheet-body .sg-meet .sg-face{flex:0 0 44px;height:44px;background:var(--acc);color:var(--ds-bg);font:700 var(--fs-18)/1 var(--ds-sans)}
+.sg-meet .sg-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.sg-meet .sg-main b{font-size:var(--ds-fs-16);line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-meet .sg-main small{font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted)}
+.sg-tick{flex:0 0 32px;height:32px;border-radius:var(--ds-r-1);display:grid;place-items:center;border:2px solid var(--ds-border-2);color:transparent}
+.sg-tick svg{width:18px;height:18px}
+.sg-meet[aria-checked="true"] .sg-tick{background:var(--ds-amber);border-color:var(--ds-amber);color:var(--ds-on-amber)}
+.sg-meet:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
+.sg-meet-go{min-height:56px}
+.sg-meet-no{margin-top:var(--ds-2);min-height:44px}
+/* R-36: the dock button "Ikväll" in the place of "Exakt plats" (pnikv.js, behind the switch ikvTab) */
+html.pn-ikvtab body .dock-row>.prec,html.pn-ikvtab body #prec-hint{display:none !important}
+html body .dock-row>.side-btn.pn-ikvb{justify-self:end}
+.pn-ikvb .side-ico{color:var(--ds-amber-t)}
+.pn-ikvb-n{font:600 var(--fs-14)/18px var(--ds-sans);color:var(--ds-amber-t);white-space:nowrap}
