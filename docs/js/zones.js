@@ -245,9 +245,11 @@
       var above = m.getLayer("olnu-place") ? "olnu-place" : null;   // over the heat, under every GL bar layer (glmap.js)
       // busy län first: placement goes layer by layer (top first), the sort key only orders WITHIN a tile, so quiet names
       // get their own layer under the busy one (a quiet name never hides a busy label)
-      var lp = { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] };
-      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp }, above);
-      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp }, above);
+      // R-37: a SHORT fade in (0.18 zoom) of their own. js/mapfade.js gave them 0.5 zoom: at the whole-Sweden view (z 5) the quiet
+      // names stood at a third of their strength all the time ("faint")
+      var lp = function (lo) { return { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], lo, 0, lo + 0.18, 1, Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] }; };
+      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp(Z_CTRY - 1) }, above);
+      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp(Z_SWE - 1) }, above);
       addL(m, { id: L_LC, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_SWE - 1, filter: ["all", ["==", ["get", "q"], 0], VIS],
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),

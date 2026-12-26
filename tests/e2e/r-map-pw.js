@@ -152,6 +152,10 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
       await shot(page, "37-" + n);
       ok(r.out.length >= 2 && !r.noSize && !over.length, "R-37 " + n + ": " + r.out.length + " names shown, none on another", { over, hid: r.hid, noSize: r.noSize });
     }
+    await view(page, [62.2, 16.0], 5); await wait(page, 1500);   // mapfade.js sets its ramps at most once per 1.2 s
+    const op = await page.evaluate(() => { const m = BASEMAP.mapbox().getMapboxMap(), p = m.getPaintProperty("olnu-zl-lblq", "icon-opacity"), z = m.getZoom(), s = p.slice(3); let v = s[1];
+      for (let i = 0; i < s.length; i += 2) { if (z >= s[i]) v = i + 2 < s.length && z < s[i + 2] ? s[i + 1] + (s[i + 3] - s[i + 1]) * (z - s[i]) / (s[i + 2] - s[i]) : s[i + 1]; } return { z, v, p: JSON.stringify(p) }; });
+    ok(op.v > 0.95, "R-37 the quiet county names have full strength in the whole-Sweden view", op);
     await view(page, [59.3345, 18.063], 13); await wait(page, TOKEN ? 4000 : 800); await shot(page, "31-sthlm-z13");
     const cl = await page.evaluate(() => { const c = GLBARS._cl(); return { on: c.on, dots: c.dots }; }); ok(cl.on && cl.dots > 20, "R-31 bar clusters are on (picture: two pins, no mug)", cl);
     await view(page, LUD, 14); await wait(page, TOKEN ? 3000 : 300); await shot(page, "23-dusk-z14");
