@@ -66,6 +66,8 @@ if (!json) {
 }
 // placesdata: keep the raw Overpass answer for scripts/build-placeinfo.mjs (place cards), no extra Overpass call
 if (process.env.OSM_RAW_DIR) { await mkdir(process.env.OSM_RAW_DIR, { recursive: true }); await writeFile(resolve(process.env.OSM_RAW_DIR, "bars.json"), JSON.stringify(json)); }
+// R-47: names that OpenStreetMap has wrong
+const fixName = (n) => (n ? n.replace(/^(The )?Bishop Arms/, "The Bishops Arms") : n);
 // Places we know are closed (OSM is not always up to date). Edit docs/bars-closed.json to add more.
 let closed = new Set();
 try {
@@ -83,7 +85,7 @@ for (const el of json.elements || []) {
   if (seen.has(id) || closed.has(id)) continue;
   seen.add(id);
   const t = el.tags || {};
-  const row = { id, name: t.name ?? null, lat: r5(lat), lng: r5(lng), type: t.amenity || "bar" };
+  const row = { id, name: fixName(t.name ?? null), lat: r5(lat), lng: r5(lng), type: t.amenity || "bar" };
   const os = String(t.outdoor_seating || "").toLowerCase();
   if ((os && os !== "no") || t.beer_garden === "yes" || t.amenity === "biergarten") row.outdoor = 1;
   if (VT) { row.vt = VT.classify(t, t.name); Object.assign(row, VT.flags(t)); }   // map BR1
