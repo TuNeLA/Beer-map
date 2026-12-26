@@ -169,6 +169,9 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
     await page.evaluate(() => BOLD_HEM._door()); await shot(page, "32-door-360-en");
     await page.evaluate(() => BOLD_HEM.open({})); await wait(page, 1200); await shot(page, "32-hem-360-en");
     const en = await page.evaluate(() => { const o = document.getElementById("bh-ov"); return { t: o ? o.innerText : "", w: o ? o.querySelector(".bh-box").scrollWidth - o.querySelector(".bh-box").clientWidth : -1 }; });
+    const sos = await page.evaluate(async () => { const b = document.querySelector("#bh-ov .bh-112"), box = document.querySelector("#bh-ov .bh-box"), add = document.createElement("div"); add.style.cssText = "flex:none;height:300px"; box.insertBefore(add, box.children[1]);   // as long as with the "Du är här" card
+      box.scrollTop = 0; const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const o = { long: box.scrollHeight > box.clientHeight, b: r.bottom, h: innerHeight, top: !!(t && b.contains(t)) }; add.remove(); return o; });
+    ok(sos.long && sos.b <= sos.h && sos.top, "R-32 'Ring 112' stays on the screen when the list is long", sos);
     ok(/Home now\?/.test(en.t) && /Pick me up/.test(en.t) && /More ways home/.test(en.t) && !/[åäö]/i.test(en.t.replace(/Ludvika\w*|gänget|Lägret/gi, "")) && en.w <= 0, "R-32 English at 360 px: all texts in English, no sideways scroll", en);
     await ctx.close();
     /* ---------- the flag off = as before ---------- */

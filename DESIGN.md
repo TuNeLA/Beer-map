@@ -591,6 +591,18 @@ One place defines the colours: `docs/ds.css` "AREA COLOURS". No other file defin
 - Contrast: `-fg` ≥ 4.5:1 on both stops, `-line` ≥ 3:1 on `--ds-card` (test: `tests/unit/r-map.test.mjs`).
 - SOS stays red. It is an alarm, not an area. Area colour is never a button colour: amber is still THE action.
 
+## Map: calm ground, one meaning per sign, one door home (I-167, 2026-12-26)
+
+- **Ground (R-23):** Skymning water `#16315f`, parks `#3f6156`; Natt water `#1b3a6e`, parks `#3c5f58` (`js/basemap.js` LIST).
+  People and bars are the bright things on the map, never the water.
+- **Signs (R-31):** mug = beers (or the type sign of ONE pub) · people = a number of people · two pins (`PNGLYPHS.bars`) = many bars.
+  Never a mug before a number of people.
+- **Skål chip (R-30):** 18 px, right of the disc, between the people number and the friends row. It is news: 5 s, then gone.
+  None on a town lantern.
+- **County names (R-37):** a name with no free side is hidden (`js/zones.js` place). Two names never lie on each other.
+- **One door home (R-32, flag `bold_hemlage`):** "Hem" under the Ute chip → "Hem nu?" → the way. "Ta dig hem" opens the same screen. The full
+  sheet (more numbers, Uber, SOS) = "Fler sätt hem". Ring 112 sticks to the bottom. The button shows when I am out or 21–05, not at home.
+
 <!-- ds53 members START -->
 ## Medlemmar (ds53)
 
