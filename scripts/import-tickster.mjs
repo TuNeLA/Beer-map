@@ -10,6 +10,7 @@
 //      event starts within 45 min of it at a venue ≤ 3 km away and its name has the away team's first word (else none).
 //   2. ticksterRows(towns): the other events at venues ≤ 25 km from an app town in the next 14 days → import_events rows
 //      (source "tickster", url = shop link = the 🎟️ button, kind from tags/name: quiz / live / standup / party / null).
+import { notForNight } from "./ev-night.mjs";
 import { gunzipSync } from "node:zlib";
 
 const UA = "OlNu-events/1.0 (+https://github.com/TuNeLA/Beer-map; daily Tickster event dump)";
@@ -83,6 +84,7 @@ export function ticksterRows(evs, towns, usedUrls) {
     if (usedUrls && usedUrls.has(e.url)) continue;
     if (towns && towns.length && !towns.some((t) => km(t, e.venue) <= 25)) continue;
     if (e.name.length < 3) continue;
+    if (notForNight(e.name, e.venue.name)) continue;   // R-48: no cinema, no children's events
     out.push({ source: "tickster", source_id: "tix:" + e.id, title: e.name.slice(0, 80), starts_at: new Date(e.start).toISOString(),
       ends_at: e.end ? new Date(e.end).toISOString() : null, url: e.url, place: e.venue.name || null, lat: e.venue.lat, lng: e.venue.lng, kind: kindOf(e) });
   }
