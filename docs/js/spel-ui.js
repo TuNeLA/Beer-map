@@ -638,10 +638,11 @@
   function render() {
     var d = st.d, gm = game(d.game) || game("kort");
     var keepAsk = root.querySelector(".sp-leave");   // gm13: an open exit box survives a redraw while the round runs
+    if (!keepAsk && (d.phase === "lobby" || d.phase === "end") && isHost(d)) keepAsk = root.querySelector(".sp-swbox");   // r-games: "Byt spel" too (a friend joins, the QR code comes)
     root.className = "sp sp-room sp-g-" + d.game + " sp-p-" + d.phase;
     root.style.setProperty("--sp-c", gm.col);
     root.innerHTML = "";
-    if (keepAsk) setTimeout(function () { if (root && !root.querySelector(".sp-leave")) root.appendChild(keepAsk); }, 0);
+    if (keepAsk) setTimeout(function () { if (root && !root.querySelector(".sp-ask")) root.appendChild(keepAsk); }, 0);
     var sub = d.phase === "lobby" ? (st.g && st.g.name || "") : d.phase === "end" ? "" :
       d.game === "kort" ? F(TX.round, d.round) + " · " + TX.goalK.toLowerCase() + " " + d.goal : F(TX.roundOf, d.round, d.goal);
     var seat = d.me && d.me.seat || "play", run = d.phase !== "lobby" && d.phase !== "end";
