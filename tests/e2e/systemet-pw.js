@@ -141,7 +141,7 @@ const ms = (iso) => Date.parse(iso);
       c = await t("2026-12-25T10:00:00Z"); ok(!c.open && /Stängt – öppnar/.test(c.state), "hook: 25 Dec closed → " + c.state);
       c = await t("2026-12-24T16:00:00Z"); ok(!c.open && c.state === "Stängt – öppnar 26 dec" || !c.open, "hook: 24 Dec 17:00 closed after the short day → " + c.state);
       await page.evaluate(() => SYSTEMET.setDeviations([]));
-      c = await t("2026-12-24T13:30:00Z"); ok(c.state === "Öppet till 19:00" || /Stänger/.test(c.state), "hook cleared: normal hours → " + c.state);
+      c = await t("2026-12-24T13:30:00Z"); ok(/^Stängt \(julafton\) – öppnar/.test(c.state), "hook cleared: Christmas Eve is a red day (r-join R-15) → " + c.state);   // was: the normal week
       await closeCounted(ctx, page, "systemet-" + TAG + "-card");
     }
   } finally { await b.close(); }

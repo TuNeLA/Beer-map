@@ -11,8 +11,9 @@
    - Filter: ⚙️ Karta row "Systembolaget på kartan" (localStorage "olnu.sb", default on).
    - Tap = a small card: "Systembolaget <ort>", today's hours, "Stänger om 40 min" / "Stängt – öppnar mån 10:00", the address.
      No products, no prices, no alcohol promotion (Alkohollagen).
-   - HOLIDAY HOURS: not yet. OSM has normal weeks only; the holiday list needs the owner's Systembolaget API key (api-portal.systembolaget.se,
-     store info) and their site forbids scraping. HOOK: SYSTEMET.setDeviations([{ date: "2026-12-24", open: "10:00", close: "15:00" },
+   - RED DAYS (r-join R-15): computed in js/oppet.js (OPPET.sbWeek / sbDay): closed on public holidays, Midsummer Eve and Christmas
+     Eve; New Year's Eve closes 15:00 at the latest. The day before says "Kolla tiderna". One store's own hours (their site
+     forbids scraping): HOOK: SYSTEMET.setDeviations([{ date: "2026-12-24", open: "10:00", close: "15:00" },
      { date: "2026-12-25", closed: true }, { date: "2026-12-31", open: "10:00", close: "15:00", store: "<lat>,<lng>" }]) — date = Stockholm
      date; store (optional) = "lat,lng" as in the JSON (omitted = all stores). The card, the dimming and the pin state use it at once. */
 (function () {
@@ -48,13 +49,14 @@
   }
   // The week the parser sees: the next 7 days from today, a deviation replaces that date's hours.
   function weekFor(s, ms) {
-    if (!devs.length) return s.w;
-    var o = O(), dow = o.wall(ms).dow, w = s.w ? s.w.slice() : ["", "", "", "", "", "", ""], any = false;
+    var o = O(), base = o.sbWeek ? o.sbWeek(s.w, ms) : s.w;   // r-join R-15: red days first, then the owner's own deviations
+    if (!devs.length) return base;
+    var dow = o.wall(ms).dow, w = base ? base.slice() : ["", "", "", "", "", "", ""], any = false;
     for (var k = 0; k < 7; k++) {
       var d = devFor(s, dateOf(ms + k * 864e5)); if (!d) continue;
       any = true; w[(dow + k) % 7] = d.closed ? "" : mins(d.open) + "-" + mins(d.close);
     }
-    return any ? w : s.w;
+    return any ? w : base;
   }
   function statusOf(s, ms) { var o = O(); return o ? o.status(weekFor(s, ms), ms) : { known: false }; }
   function dayIv(s, ms) {   // today's opening as "10:00–19:00" or ""
@@ -70,7 +72,7 @@
     if (!nm) { try { var tw = window.CITIES && window.CITIES.nearest(s.lat, s.lng); nm = tw && U.haversine(s.lat, s.lng, tw.lat, tw.lng) < 8000 ? tw.name : ""; } catch (e) { nm = ""; } }
     return nm;
   }
-  function stateLine(st) {
+  function stateLine(st, why) {   // why = "röd dag" / "julafton" (closed the whole day), else ""
     var o = O();
     if (!st || !st.known) return { cls: "", t: tx("Öppettider saknas", "Opening hours missing") };
     if (st.open) {
@@ -78,25 +80,29 @@
       if (st.closeIn <= 60) return { cls: "oh-soon", t: tx("Stänger om " + o.dur(st.closeIn), "Closes in " + o.dur(st.closeIn)) };
       return { cls: "oh-open", t: tx("Öppet till " + st.closeAt, "Open until " + st.closeAt) };
     }
-    if (st.opensAt == null) return { cls: "oh-shut", t: tx("Stängt", "Closed") };
+    var w = why ? " (" + why + ")" : "";
+    if (st.opensAt == null) return { cls: "oh-shut", t: tx("Stängt", "Closed") + w };
     var dn = sv() ? DSV[st.opensDow] : DEN[st.opensDow];
     var when = st.opensDay === 0 ? tx("idag ", "today ") + st.opensAt : st.opensDay === 1 ? tx("i morgon ", "tomorrow ") + st.opensAt : dn + " " + st.opensAt;
-    return { cls: "oh-shut", t: tx("Stängt – öppnar " + when, "Closed – opens " + when) };
+    return { cls: "oh-shut", t: tx("Stängt" + w + " – öppnar " + when, "Closed" + w + " – opens " + when) };
   }
   function cardText(s, ms) {
     ms = ms == null ? Date.now() : ms;
-    var st = statusOf(s, ms), ln = stateLine(st), iv = dayIv(s, ms), dev = devFor(s, dateOf(ms));
+    var o = O(), dev = devFor(s, dateOf(ms)), rd = o && o.sbDay ? o.sbDay(ms) : {};
+    var st = statusOf(s, ms), ln = stateLine(st, !dev && o && o.redWhy ? o.redWhy(rd.today) : ""), iv = dayIv(s, ms);
+    var check = rd.tomorrow ? tx("Kolla tiderna: i morgon är det " + rd.tomorrow.n + ".", "Check the hours: tomorrow is " + rd.tomorrow.n + ".") : "";
     return { title: "Systembolaget" + (placeName(s) ? " " + placeName(s) : ""), state: ln.t, cls: ln.cls, open: !!st.open,
-      today: st.known ? tx("Idag: ", "Today: ") + (iv || tx("stängt", "closed")) : "", addr: s.addr || "", guess: !!s.guess, special: !!dev };
+      today: st.known ? tx("Idag: ", "Today: ") + (iv || tx("stängt", "closed")) : "", addr: s.addr || "", guess: !!s.guess, special: !!dev || !!(rd.today && rd.today.cap && iv), check: check };
   }
   function cardHTML(s, ms) {
     var c = cardText(s, ms), h = '<div class="sb-card"><div class="sb-h">' + esc(c.title) + "</div>";
     h += '<div class="sb-st ' + c.cls + '">' + esc(c.state) + "</div>";
     if (c.today) h += '<div class="sb-today">' + esc(c.today) + (c.special ? " · " + esc(tx("avvikande tid", "special hours")) : "") + "</div>";
+    if (c.check) h += '<div class="sb-check">' + esc(c.check) + "</div>";
     if (c.addr) h += '<div class="sb-addr">' + esc(c.addr) + "</div>";
     h += '<div class="sb-row"><a class="btn btn-small sb-dir" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + s.lat + "," + s.lng + '">' + esc(tx("Vägbeskrivning", "Directions")) + "</a></div>";
     h += '<div class="sb-note">' + esc((c.guess ? tx("Vanliga tider (mån–fre 10–19, lör 10–15). ", "Usual hours (Mon–Fri 10–19, Sat 10–15). ") : "") +
-      tx("Tider från OpenStreetMap – helgdagar kan skilja.", "Hours from OpenStreetMap – holidays may differ.")) + "</div></div>";
+      tx("Tider från OpenStreetMap, röda dagar inräknade. En enskild butik kan skilja.", "Hours from OpenStreetMap, public holidays included. A single store may differ.")) + "</div></div>";
     return h;
   }
   function phone() { return !!(window.matchMedia && window.matchMedia("(max-width: 600px)").matches); }
@@ -237,7 +243,7 @@
   function soon(ms) { clearTimeout(timer); timer = setTimeout(update, ms == null ? 150 : ms); }
   var CSS = ".leaflet-sbpins-pane .sb-mk{background:none;border:0}.sb-mk .sb-ico{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.sb-mk.sb-closed{opacity:.6}" +
     ".sb-card{min-width:190px;display:grid;gap:4px;font:400 14px/1.3 var(--body,system-ui,sans-serif)}.sb-h{font-weight:700;font-size:15px}" +
-    ".sb-st{font-weight:600}.sb-today,.sb-addr{opacity:.85}.sb-row{margin-top:4px}.sb-note{font-size:12px;opacity:.65;margin-top:2px}";
+    ".sb-check{color:var(--ds-amber-t,var(--amber));font-weight:600}.sb-st{font-weight:600}.sb-today,.sb-addr{opacity:.85}.sb-row{margin-top:4px}.sb-note{font-size:12px;opacity:.65;margin-top:2px}";
   var T = { head: ["Systembolaget", "Systembolaget"], row: ["Systembolaget på kartan", "Systembolaget on the map"],
     note: ["Butiker och öppettider från zoom 12. Bara plats och tider – ingen reklam. Krogarna går alltid först.", "Stores and opening hours from zoom 12. Location and hours only. Bars always come first."] };
   function settingsBlock(body) {
