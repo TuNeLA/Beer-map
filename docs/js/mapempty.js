@@ -10,14 +10,15 @@
      the button "Fråga gänget: ute ikväll?" (pick a group -> one chat line, once per group and night).
    If the poll knows a pin outside the view, the row "Närmast folk: 1,2 km bort" flies there. A row without true data is left out;
    no row at all = the old line "Kartan visar bara folk som delar sin plats.". ✕ hides the card until pins come back in view.
-   A moved map (the user looks around) shrinks the card to its title line; a tap on the title opens it again.
+   The whole card shows only where the user is (the start view or the own place, 400 m): there it covers nothing the user went to
+   look at. Anywhere else = the title line + "Närmast folk"; a tap on the title opens the rest.
    Never fake pins, never a drinking push (people and places, not drinks). Text in sv and en.
    Checked again after each map move and every 5 s while the app is visible (no loop while hidden). */
 (function () {
   "use strict";
   var PN = window.PN = window.PN || {};
   var MIN_Z = 12, POLL_OK_MS = 3 * 60e3, EVERY = 5000;
-  var map = null, card = null, timer = 0, closed = false, near = null, cssDone = false, small = false, ev = null, barMemo = { k: "", at: 0, n: 0 };
+  var map = null, card = null, timer = 0, closed = false, near = null, cssDone = false, wide = false, first = null, ev = null, barMemo = { k: "", at: 0, n: 0 };
   function sv() { var I = window.I18N; return !I || I.lang !== "en"; }
   function two(s, e) { return sv() ? s : e; }
   function dist(m) { return m < 950 ? Math.max(100, Math.round(m / 100) * 100) + " m" : (sv() ? (Math.round(m / 100) / 10).toString().replace(".", ",") : (Math.round(m / 100) / 10).toString()) + " km"; }
@@ -48,7 +49,7 @@
       ".pn-me-r small{display:block;font:400 var(--fs-14)/20px var(--ds-sans,inherit);color:var(--ds-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       ".pn-me-rt{min-width:0}.pn-me-r>svg{width:16px;height:16px;color:var(--ds-muted)}" +
       ".pn-me-ask{width:100%;min-height:48px;margin-top:var(--sp-2,8px)}" +
-      ".pn-me-card.pn-me-min .pn-me-r,.pn-me-card.pn-me-min .pn-me-ask,.pn-me-card.pn-me-min .pn-me-s{display:none}.pn-me-card.pn-me-min{padding-bottom:var(--sp-1,4px)}" +
+      ".pn-me-card.pn-me-min .pn-me-ev,.pn-me-card.pn-me-min .pn-me-bars,.pn-me-card.pn-me-min .pn-me-ask,.pn-me-card.pn-me-min .pn-me-s{display:none}.pn-me-card.pn-me-min{padding-bottom:var(--sp-1,4px)}" +
       ".pn-me-card button:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}" +
       "@media (prefers-reduced-motion:no-preference){.pn-me-card{animation:pnMeIn var(--m-2,200ms) var(--e-std)}}" +
       "@keyframes pnMeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}";
@@ -65,7 +66,7 @@
       '<p class="pn-me-s"></p>' + row("pn-me-go", "users") + row("pn-me-ev", "calendar") + row("pn-me-bars", "beer") +
       '<button type="button" class="btn btn-amber ds-btn ds-btn-primary pn-me-ask" hidden></button>';
     var on = function (sel, fn) { card.querySelector(sel).addEventListener("click", function (e) { e.stopPropagation(); fn(); }); };
-    on(".pn-me-hd", function () { small = false; card.classList.remove("pn-me-min"); });
+    on(".pn-me-hd", function () { wide = true; card.classList.remove("pn-me-min"); });
     on(".pn-me-x", function () { closed = true; hide(); });
     on(".pn-me-ev", function () { if (ev && window.EVSHEET) { hide(); window.EVSHEET.openDetail(ev.id); } });
     on(".pn-me-bars", function () { if (window.NEARPLACES) { hide(); window.NEARPLACES.open({ filter: "bar" }); } });
@@ -99,7 +100,7 @@
     if (!map || !s || !s.firstLoadDone || !s.lastPollAt || Date.now() - s.lastPollAt > POLL_OK_MS) return null;
     if (navigator.onLine === false || document.hidden || map.getZoom() < MIN_Z || busy()) return null;
     var b = map.getBounds(), list = pts(), inView = list.some(function (p) { return b.contains([p.lat, p.lng]); });
-    if (inView) { closed = false; small = false; return null; }   // life in view: no card (and a ✕ is forgotten)
+    if (inView) { closed = false; wide = false; return null; }   // life in view: no card (and a ✕ is forgotten)
     if (closed) return null;
     var c = map.getCenter(), best = null;
     list.forEach(function (p) { var d = hav(c.lat, c.lng, p.lat, p.lng); if (!best || d < best.d) best = { lat: p.lat, lng: p.lng, d: d }; });
@@ -127,6 +128,10 @@
     barMemo = { k: k, at: Date.now(), n: n };
     return n;
   }
+  function home(c) {
+    var l = PN.s && PN.s.lastLoc;
+    return !!((l && isFinite(l.lat) && hav(c.lat, c.lng, l.lat, l.lng) < 400) || (first && hav(c.lat, c.lng, first.lat, first.lng) < 400));
+  }
   function put(sel, on, b, sm) {
     var r = card.querySelector(sel); r.hidden = !on; if (!on) return;
     r.querySelector("b").textContent = b; r.querySelector("small").textContent = sm || ""; r.querySelector("small").hidden = !sm;
@@ -143,9 +148,10 @@
     card.querySelector(".pn-me-x").setAttribute("aria-label", two("Stäng", "Close"));
     put(".pn-me-go", !!near, near ? two("Närmast folk: ", "Nearest people: ") + dist(near.d) + two(" bort", " away") : "", "");
     put(".pn-me-ev", !!ev, ev ? ev.title + " " + hm(ev.starts_at) : "", ev ? evSub(ev) : "");
-    put(".pn-me-bars", nb > 0 && !(near && ev), nb === 1 ? two("1 krog är öppen nu", "1 bar is open now") : two(nb + " krogar är öppna nu", nb + " bars are open now"), two("Se vilka som ligger närmast", "See the nearest ones"));
+    put(".pn-me-bars", nb > 0 && !(near && ev) && !(ev && innerHeight < 800),   // a short screen: two rows would cover the middle of the map
+      nb === 1 ? two("1 krog är öppen nu", "1 bar is open now") : two(nb + " krogar är öppna nu", nb + " bars are open now"), two("Se vilka som ligger närmast", "See the nearest ones"));
     var a = card.querySelector(".pn-me-ask"); a.hidden = !me; a.textContent = two("Fråga gänget: ute ikväll?", "Ask the crew: out tonight?");
-    card.classList.toggle("pn-me-min", small);
+    card.classList.toggle("pn-me-min", !wide && !home(c));
     card.hidden = false;
   }
 
@@ -201,8 +207,9 @@
   function start() {
     map = PN.map || window.__map || null;
     if (!map || !map.on) { setTimeout(start, 500); return; }
+    var c0 = map.getCenter(); first = { lat: c0.lat, lng: c0.lng };
     map.on("movestart", hide);
-    map.on("dragstart", function () { small = true; });   // the user looks around: only the title line comes back
+    map.on("dragstart", function () { wide = false; });
     map.on("moveend", function () { setTimeout(check, 300); });
     // 19 Nov: a card that opens (a bar, a Systembolaget store) hides the empty-state card AT ONCE; before, it stayed up to 5 s
     // (until the next check) over the map and caught the tap that should close the store card (bugsnet "sb guard").
@@ -211,7 +218,7 @@
     document.addEventListener("visibilitychange", function () { if (document.hidden) { clearTimeout(timer); hide(); } else loop(); });
     loop();
   }
-  PN.mapEmpty = { check: check, _state: state, _reset: function () { closed = false; small = false; barMemo.at = 0; }, _tonight: tonight, _openBars: openBars };
+  PN.mapEmpty = { check: check, _state: state, _reset: function () { closed = false; wide = false; barMemo.at = 0; }, _tonight: tonight, _openBars: openBars };
   if (document.readyState === "complete") setTimeout(start, 1500);
   else window.addEventListener("load", function () { setTimeout(start, 1500); });
 })();

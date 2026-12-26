@@ -287,9 +287,10 @@ async function partG(browser) {
   await tap(page, ".pn-me-ev"); await wait(page, 1500);
   ok("G7 the event row opens the event", /Quiz/.test(await text(page, "#sheet")), (await text(page, "#sheet")).slice(0, 200));
   await page.evaluate(() => PN.closeSheet()); await wait(page, 900);
-  await page.mouse.move(195, 300); await page.mouse.down(); await page.mouse.move(195, 340, { steps: 4 }); await page.mouse.move(195, 380, { steps: 4 }); await page.mouse.up(); await wait(page, 2500);
-  await page.evaluate(() => PN.mapEmpty.check()); c = await st();
-  ok("G8 when I move the map only the title line comes back", !c || (!!c.t && !c.ev && !c.ask), c);
+  await page.evaluate(() => { PN.mapEmpty._reset(); __map.setView([60.2300, 15.3500], 14, { animate: false }); }); await wait(page, 1200); await page.evaluate(() => PN.mapEmpty.check()); c = await st();
+  ok("G8 somewhere else on the map only the title line shows (it never covers what I went to look at)", !!c && !!c.t && !c.ev && !c.bars && !c.ask, c);
+  if (c) await tap(page, ".pn-me-hd"); await wait(page, 300); c = await st();
+  ok("G9 a tap on the title opens the rest", !!c && !!c.ask, c);
   await ctx.close();
 }
 
