@@ -131,7 +131,7 @@
     return ra - rb || String(a.created_at || "").localeCompare(String(b.created_at || ""));
   }
   function crowdCountHTML(b) {
-    if (b._nc) return "🍺";   // SAFE: strangers show no number
+    if (b._nc) return "";   // SAFE: strangers show no number. R-31: a mug = beers, so no mug without a number
     var n = U.drinks(b), l = U.level(n);
     return "<b>" + n + "</b> 🍺" + (l === 2 ? " 🚁" : l === 1 ? " 🔥" : "");
   }

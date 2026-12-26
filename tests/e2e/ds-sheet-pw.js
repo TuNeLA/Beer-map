@@ -133,7 +133,7 @@ const SHEETS = [
     await page.screenshot({ path: SP + (WK ? "wk-" : "") + name + ".png" });
     if (!m) { ok(false, name + ": sheet did not open"); await ctx.close(); continue; }
     const n = name + ":";
-    ok(m.title && m.title.ff === "Black Ops One" && Math.round(parseFloat(m.title.fs)) === 22 && !m.title.icon && /255, 194, 77|245, 166, 35/.test(m.title.col), n + " title = Black Ops One 22 amber, no icon", m.title);
+    ok(m.title && m.title.ff === "Black Ops One" && Math.round(parseFloat(m.title.fs)) === 22 && !m.title.icon && /255, 194, 77|245, 166, 35|255, 241, 208|255, 210, 122|238, 246, 255|233, 251, 255/.test(m.title.col), n + " title = Black Ops One 22, amber or the text colour of its area (r-map R-22: --area-*-fg), no icon", m.title);
     if (m.back == null || m.close) ok(m.close && Math.abs(m.close.right - 16) <= 1 && m.close.w === 44 && m.close.h === 44 && m.close.onTop, n + " ✕ round 44, 16 px from the edge, on top", m.close);
     else ok(true, n + " sub-screen: ‹ shows, ✕ hides (rule 3)");
     if (m.back != null) ok(Math.abs(m.back - 16) <= 1, n + " ‹ 16 px from the edge", m.back);

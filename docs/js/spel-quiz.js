@@ -125,7 +125,7 @@
       ["Vad är klaustrofobi?", "Rädsla för trånga utrymmen", ["Rädsla för höjder", "Rädsla för spindlar", "Rädsla för mörker"]],
       ["Vilket land har en röd cirkel på vit flagga?", "Japan", ["Sydkorea", "Turkiet", "Polen"]],
       ["Hur många ringar finns i OS-symbolen?", "5", ["4", "6", "7"]],
-      ["Vilket år spelades fotbolls-VM i Sverige?", "1958", ["1950", "1962", "1966"]],
+      ["Vilket år spelades herrarnas fotbolls-VM i Sverige?", "1958", ["1950", "1962", "1966"]],
       ["Vilket är det hårdaste naturliga mineralet?", "Diamant", ["Granit", "Kvarts", "Rubin"]],
       ["Hur många prickar har en vanlig tärning totalt?", "21", ["18", "20", "24"]],
       ["Hur många kort finns i en kortlek utan jokrar?", "52", ["48", "50", "54"]],

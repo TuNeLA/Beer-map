@@ -1,5 +1,5 @@
 // 🏠 Hem-läge (bd03, flag bold_hemlage). Mocked Supabase (ds-helpers). node bold-hem-pw.js <port> [shotsDir]
-// Fake clock: Saturday 2026-11-08 01:40 Stockholm. Checks: the Ikväll menu row, verified taxi only (else a map search),
+// Fake clock: Saturday 2026-11-08 01:40 Stockholm. Checks: "Ta dig hem" in Min kväll, verified taxi only (else a map search),
 // the sober-friend row + Skjuts?, offline, back button, Hemfärd → Hem-läge, the once-a-night suggestion and its "never" rules,
 // driving mode, tap targets, no horizontal scroll at 320 px, and flag OFF = the old Hemfärd sheet.
 process.argv[2] = process.argv[2] || "8961";
@@ -50,10 +50,10 @@ const ovInfo = (page) => page.evaluate(() => {
     /* ---------- flag ON ---------- */
     let { ctx, page } = await start(browser, { width: 390, height: 844 }, true);
     ok(await page.evaluate(() => window.BOLD.on("bold_hemlage")), "flag read from bold_flags_get");
-    // 1. Ikväll chip menu → Hem-läge row (after 23:00)
+    // 1. Min kväll → "Ta dig hem" (r-map R-32, 26 Dec: one door home. The extra "Hem-läge" row, after 23:00 only, is gone)
     await page.evaluate(() => { const c = document.getElementById("pn-ikv2"); if (c) c.click(); }); await wait(page, 400);
-    const row = await page.evaluate(() => { const r = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].find((x) => /Hem-läge/.test(x.textContent)); if (r) r.click(); return !!r; });
-    ok(row, "Ikväll menu has a Hem-läge row");
+    const row = await page.evaluate(() => { const all = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")], r = all.find((x) => /Ta dig hem/.test(x.textContent)); if (r) r.click(); return !!r && !all.some((x) => /Hem-läge/.test(x.textContent)); });
+    ok(row, "Min kväll has ONE row home: Ta dig hem");
     await wait(page, 1200);
     // the sober-friend rows load in the background (my_groups → drivers_for): wait for them, max 6 s (CI race, 16 Nov)
     await page.waitForFunction(() => document.querySelectorAll("#bh-ov .bh-drv").length > 0, null, { timeout: 6000 }).catch(() => {});
@@ -137,7 +137,7 @@ const ovInfo = (page) => page.evaluate(() => {
     ok(/Hemfärd/.test(title) && !(await page.$("#bh-ov")), "flag off: the old Hemfärd sheet", title);
     await page.evaluate(() => { const s = document.getElementById("sheet-close"); if (s) s.click(); }); await wait(page, 400);
     await page.evaluate(() => { const c = document.getElementById("pn-ikv2"); if (c) c.click(); }); await wait(page, 400);
-    ok(!(await page.evaluate(() => [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].some((x) => /Hem-läge/.test(x.textContent)))), "flag off: no Hem-läge row");
+    ok(!(await page.evaluate(() => [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].some((x) => /Hem-läge/.test(x.textContent)))), "flag off: no Hem-läge row in Min kväll");
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL exception", e.message); }
   await browser.close();

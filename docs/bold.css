@@ -6,12 +6,16 @@
 .bh-ov.bh-out{opacity:0;transition:opacity var(--m-4) var(--e-std)}
 .bh-box{width:100%;max-width:520px;display:flex;flex-direction:column;overflow-y:auto;
   padding:calc(env(safe-area-inset-top,0px) + var(--sp-5)) var(--sp-4) calc(env(safe-area-inset-bottom,0px) + var(--sp-4))}
-.bh-head{position:relative;padding-right:56px}
-.bh-t{font-family:var(--ds-stencil);font-weight:400;font-size:var(--fs-34);line-height:1.1;margin:0;color:var(--ds-text)}
-.bh-s{margin:var(--sp-2) 0 0;font-size:var(--fs-16);line-height:24px;color:var(--ds-text-2)}
-.bh-x{position:absolute;top:0;right:0;width:48px;height:48px;border-radius:var(--r-pill);border:0;background:var(--ds-card);color:var(--ds-text);
+/* the top has the "safe" area colour (ds.css AREA COLOURS, R-22): full width, behind the status bar too */
+.bh-head{position:relative;flex:none;margin:calc(-1 * (env(safe-area-inset-top,0px) + var(--sp-5))) calc(-1 * var(--sp-4)) var(--sp-4);
+  padding:calc(env(safe-area-inset-top,0px) + var(--sp-5)) 80px var(--sp-4) var(--sp-4)}
+.bh-t{font-family:var(--ds-stencil);font-weight:400;font-size:var(--fs-34);line-height:1.1;margin:0;color:var(--area-fg)}
+.bh-s{margin:var(--sp-2) 0 0;font-size:var(--fs-16);line-height:24px;color:var(--area-fg)}
+.bh-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + var(--sp-5));right:var(--sp-4);width:48px;height:48px;border-radius:var(--r-pill);border:0;background:var(--area-btn);color:var(--ds-text);
   display:flex;align-items:center;justify-content:center;cursor:pointer}
 .bh-x svg{width:22px;height:22px}
+/* HOOK I-170: the "Du är här" card of lane r-taxi (js/pickup-here.js). No box of its own, so the card can stay on top while the rest scrolls */
+.bh-here{display:contents}
 .bh-gap{flex:1 1 auto;min-height:var(--sp-5)}
 .bh-list{display:flex;flex-direction:column;gap:var(--sp-3)}
 .bh-b{display:flex;align-items:center;gap:var(--sp-4);min-height:80px;width:100%;padding:var(--sp-3) var(--sp-5);border:0;border-radius:var(--r-l);
@@ -37,13 +41,23 @@
 .bh-ask{flex:none;min-height:52px;min-width:104px;padding:0 var(--sp-4);border:0;border-radius:var(--r-md);background:var(--ds-green);color:var(--ds-on-green);
   font:inherit;font-weight:700;font-size:var(--fs-16);cursor:pointer}
 .bh-ask[disabled]{opacity:.6}
-.bh-sos{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-5)}
+/* R-32: 112 stays in sight. With the "Du är här" card the list is longer than the screen; the row sticks to the bottom */
+.bh-sos{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-3);padding:var(--sp-2) 0;
+  position:sticky;bottom:0;z-index:4;background:var(--ds-bg);box-shadow:0 var(--sp-6) 0 var(--ds-bg)}
 .bh-sos > span{font-size:var(--fs-14);color:var(--ds-muted)}
 .bh-ov a.bh-112,.bh-ov a.bh-112:visited{color:var(--ds-red-t)}
-.bh-112{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-4);border-radius:var(--r-pill);
+.bh-112{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-4);border-radius:var(--r-pill);
   border:2px solid var(--ds-red);color:var(--ds-red-t);font-weight:700;font-size:var(--fs-16);text-decoration:none}
 .bh-112 svg{width:20px;height:20px}
 body.bh-on{overflow:hidden}
+/* the door on the map: under the Ute chip, same floating look, 44 px high */
+.hud-left>.bh-door{position:absolute;left:0;top:52px;display:inline-flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border-radius:var(--r-pill);
+  border:1px solid var(--area-safe-line);background:var(--pn-float,var(--ds-sheet));color:var(--ds-text);box-shadow:var(--ds-sh-1);font:600 var(--fs-14)/20px var(--ds-sans);pointer-events:auto;cursor:pointer}
+.hud-left>.bh-door[hidden]{display:none}
+.bh-door .bh-i{width:20px;height:20px;color:var(--area-safe-line)}
+.bh-door:active{transform:scale(.96)}
+.bh-door:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+body.barsheet-open .bh-door,body.ba-edit .bh-door{visibility:hidden}
 /* the once-a-night suggestion card */
 .bh-sug{position:fixed;left:var(--sp-4);right:var(--sp-4);bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:9000;
   display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-l);
