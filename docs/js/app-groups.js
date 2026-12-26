@@ -146,8 +146,8 @@
     if (!gs.length) { if (window.JOIN && window.JOIN.openApp) window.JOIN.openApp(); else showInvite(); return; }
     if (gs.length === 1) { showCode(gs[0], false); return; }
     openSheet(gtx("Bjud in", "Invite"), function (body) {
-      var row = function (ic, label, fn) { return el("button", { type: "button", class: "ds-row pn-row grp-ir", onclick: fn }, [el("span", { class: "ds-row-i" }, [icon(ic)]), el("span", { class: "ds-row-t" }, [el("span", { text: label })]), el("span", { class: "ds-chev", "aria-hidden": "true" })]); };
-      body.appendChild(el("div", { class: "ds-list" }, gs.map(function (g) { return row("users", g.name, function () { showCode(g, false); }); })
+      var row = function (ic, label, fn, code) { return el("button", { type: "button", class: "ds-row pn-row grp-ir", "data-code": code || "", onclick: fn }, [el("span", { class: "ds-row-i" }, [icon(ic)]), el("span", { class: "ds-row-t" }, [el("span", { text: label })]), el("span", { class: "ds-chev", "aria-hidden": "true" })]); };
+      body.appendChild(el("div", { class: "ds-list" }, gs.map(function (g) { return row("users", g.name, function () { showCode(g, false); }, U.cleanCode(g.code)); })
         .concat(window.JOIN && window.JOIN.openApp ? [row("user-plus", gtx("Bara till appen", "Only to the app"), function () { window.JOIN.openApp(); })] : [])));
       if (window.DS && window.DS.area) window.DS.area("group", gtx("Till vilken grupp?", "To which group?"));
     });

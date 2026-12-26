@@ -1,7 +1,8 @@
-// invite-pw.js — lane invite, item E1 (audit product.md B2.1 / blind test P1-6): inviting a friend took 5 taps from the map
-// (Grupper → group card → Bjud in → Dela länk → the app). Now: Grupper → a group pill in "Bjud in en kompis" → the app = 3 taps
-// (docs/js/invite.js quickBox / quickShare, docs/invite.css .inv-q). The links are the SAME as the JOIN sheet (join.js), so old
-// and new app versions both open them. QR + group code stay one tap away. 390 px, mocked Supabase. Usage: node invite-pw.js <port>
+// invite-pw.js — lane invite, item E1 + lane r-group (I-167 R-24). Inviting from the map: Grupper → "Bjud in" (a small button under
+// the groups; with more groups: which one) → Dela länk → the app. The owner chose the picture "your group first" (26 Dec 2026): the
+// big card "Bjud in en kompis" with a pill per group (3 taps) is gone; the group page's own Bjud in is still ONE tap to the share sheet.
+// The links are the JOIN sheet's (join.js); INVITE.quickLink makes the same link, so old and new app versions both open them.
+// 390 px, mocked Supabase. Usage: node invite-pw.js <port>
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { chromium } = require("playwright");
 const env = require("./env.js");
@@ -30,44 +31,31 @@ async function open(browser, o = {}) {
 const vis = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => {
   const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden" && r.top >= 0 && r.bottom <= innerHeight;
 }).map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), aria: e.getAttribute("aria-label") || "", code: e.getAttribute("data-code"), w: r.width, h: r.height, l: r.left, r: r.right }; }), sel);
-// Tap count from the map: tap 1 = the Grupper button; then the in-app taps until navigator.share has the group link; +1 = the app in
-// the OS share sheet. Searches the first screen for a visible invite control (old code: none there → more than 3 taps).
-async function tapsToShare(page, code) {
+// From the map to the invite sheet of a group: Grupper, Bjud in, (which group). Returns the number of taps.
+async function toInvite(page, code) {
   await page.tap("#btn-groups"); await wait(page, 1500);
-  const cands = await page.evaluate(() => [...document.querySelectorAll("#sheet button, #sheet [role=button]")].filter((e) => {
-    const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== "none" && r.top >= 0 && r.bottom <= innerHeight &&
-      /bjud in|invite|dela/i.test(e.textContent + " " + (e.getAttribute("aria-label") || "")) && !e.closest(".gcard");
-  }).map((e, i) => { e.setAttribute("data-e1", String(i)); return i; }));
-  for (const i of cands) {
-    await page.evaluate(() => { window.__shared = []; });
-    await page.tap('[data-e1="' + i + '"]'); await wait(page, 300);
-    const s = await page.evaluate(() => window.__shared.slice());
-    if (s.some((d) => String(d.url).indexOf(code) >= 0)) return 1 + 1 + 1;
-  }
-  return 99;
+  await page.tap(".grp-inv"); await wait(page, 900);
+  if (await page.$(".jn-share")) return 2;
+  await page.tap('.grp-ir[data-code="' + code + '"]'); await wait(page, 900);
+  return 3;
 }
-
+const share = async (page) => { await page.evaluate(() => { window.__shared = []; }); await page.tap(".jn-share"); await wait(page, 500); return page.evaluate(() => window.__shared[0]); };
 (async () => {
   const browser = await chromium.launch({ executablePath: env.CHROME,
     ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: "<-loopback>,127.0.0.1,localhost" } } : {}), args: ["--ignore-certificate-errors"] });
   try {
-    // 1. the tap count (FAILS on the old code: no invite control on the first Grupper screen)
+    // 1. the way from the map, one button in place of the card
     let { ctx, page, errs } = await open(browser);
-    const taps = await tapsToShare(page, "ABC234");
-    ok("E1 invite from the map in 3 taps or fewer (Grupper → pill → app)", taps <= 3, { taps });
+    await page.tap("#btn-groups"); await wait(page, 1500);
+    const inv = await vis(page, ".grp-inv"), old = await vis(page, ".inv-q");
+    ok("E1 one visible button Bjud in on the first Grupper screen, 44 px or more; no big card", inv.length === 1 && inv[0].t === "Bjud in" && inv[0].h >= 44 && inv[0].l >= 0 && inv[0].r <= 390 && !old.length, { inv, old });
     await page.screenshot({ path: env.OUT + "invite-after-grupper.png" });
-    const pills = await vis(page, ".inv-q-p"), qr = await vis(page, ".inv-q-qr");
-    ok("E1 one pill per group, in the list order", pills.length === 2 && pills[0].code === "ABC234" && pills[1].code === "XYZ789", pills);
-    ok("E1 pills + QR button are 44 px targets, inside the screen", pills.concat(qr).every((p) => p.h >= 44 && p.w >= 44 && p.l >= 0 && p.r <= 390) && qr.length === 1, { pills, qr });
-    const box = await page.evaluate(() => { const b = document.querySelector(".inv-q"), h = b && b.parentNode.querySelector("h3"); return { to: b && b.querySelector(".inv-q-to").textContent,
-      sub: b && b.querySelector("small").textContent, beforeList: !!(b && h && (b.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING)), tab: b && b.closest("#inv-pane-g") ? 1 : 0 }; });
-    ok("E1 box sits in the Grupper tab, above Mina grupper, sv text (fixD P-29: title \"Bjud in en kompis\" + \"Till:\" over the pills)", box.tab === 1 && box.beforeList && box.to === "Bjud in en kompis" && box.sub.length > 5, box);
+    await page.evaluate(() => document.getElementById("sheet-close").click()); await wait(page, 700);
+    const taps = await toInvite(page, "XYZ789"), mine = await share(page);
+    ok("E1 the 2nd group: its own link in 4 taps, then the app", taps === 3 && mine && /XYZ789/.test(mine.url) && /by=Anton/.test(mine.url), { taps, mine });
+    ok("E1 share text names the group, no drink push", mine && /Jobbet/.test(mine.text) && !/(öl|beer|drick|drink|supa|full)\b/i.test(mine.text.replace(/PintsNow/g, "")), mine);
 
     // 2. the links = the JOIN sheet links (old + new versions read them)
-    const mine = await page.evaluate(() => { window.__shared = []; document.querySelector('.inv-q-p[data-code="XYZ789"]').click(); return window.__shared[0]; });
-    ok("E1 second pill shares its own group", mine && /XYZ789/.test(mine.url) && /by=Anton/.test(mine.url), mine);
-    const emo = /\p{Extended_Pictographic}/u;
-    ok("E1 share text names the group, no emoji, no drink push", mine && /Jobbet/.test(mine.text) && !emo.test(mine.text) && !/(öl|beer|drick|drink|supa|full)\b/i.test(mine.text.replace(/PintsNow/g, "")), mine);
     await page.evaluate(() => { window.__shared = []; window.JOIN.openGroup({ name: "Ludvika Lager", code: "ABC234" }, false); });
     await wait(page, 600);
     await page.evaluate(() => document.querySelector(".jn-share").click()); await wait(page, 200);
@@ -79,49 +67,43 @@ async function tapsToShare(page, code) {
     ok("E1 no page errors", errs.length === 0, errs);
     await ctx.close();
 
-    // 3. the old path still works (rules kept: the group page Bjud in → JOIN sheet with QR + code)
+    // 3. the invite sheet has the QR and the group code
     ({ ctx, page, errs } = await open(browser));
-    await page.tap("#btn-groups"); await wait(page, 1200);
-    await page.evaluate(() => document.querySelector(".inv-q-qr").click()); await wait(page, 800);
+    await toInvite(page, "ABC234");
     const qrs = await page.evaluate(() => ({ qr: !!document.querySelector(".jn-qr canvas, .jn-qr img"), code: (document.querySelector(".jn-code-v") || {}).textContent, share: !!document.querySelector(".jn-share") }));
-    ok("E1 QR button opens the JOIN sheet: QR + group code + Dela länk", qrs.qr && qrs.code === "ABC234" && qrs.share, qrs);
+    ok("E1 the invite sheet: QR + group code + Dela länk", qrs.qr && qrs.code === "ABC234" && qrs.share, qrs);
     await ctx.close();
 
-    // 4. no group: the app link
+    // 4. no group: the app link; Skapa grupp is the amber button
     ({ ctx, page, errs } = await open(browser, { groups: [] }));
-    await page.tap("#btn-groups"); await wait(page, 1500);
-    const zero = await vis(page, ".inv-q-p");
-    ok("E1 no group: one pill with the app link", zero.length === 1 && zero[0].code === "" && /appen/.test(zero[0].t), zero);
-    const zs = await page.evaluate(() => { window.__shared = []; document.querySelector(".inv-q-p").click(); return window.__shared[0]; });
-    ok("E1 no group: shares the invite link", zs && /invite/.test(zs.url) && /PintsNow/.test(zs.text), zs);
+    const zt = await toInvite(page, "").catch(() => 0), zs = await share(page);
+    ok("E1 no group: Bjud in goes straight to the app's invite link", zt === 2 && zs && /invite/.test(zs.url) && /PintsNow/.test(zs.text), { zt, zs });
+    await page.evaluate(() => document.getElementById("sheet-close").click()); await wait(page, 700); await page.tap("#btn-groups"); await wait(page, 1500);
+    ok("no group: Skapa grupp is THE button", await page.evaluate(() => getComputedStyle(document.querySelector(".grp-new")).backgroundColor === "rgb(245, 166, 35)"));
     await page.screenshot({ path: env.OUT + "invite-after-nogroup.png" });
     await ctx.close();
 
     // 5. no Web Share API: copy text + link, ONE toast
     ({ ctx, page, errs } = await open(browser, { share: "none" }));
-    await page.tap("#btn-groups"); await wait(page, 1500);
-    await page.tap('.inv-q-p[data-code="ABC234"]'); await wait(page, 500);
+    await toInvite(page, "ABC234"); await page.tap(".jn-share"); await wait(page, 500);
     const cp = await page.evaluate(() => ({ c: window.__copied.slice(), toasts: [...document.querySelectorAll(".toast")].filter((t) => /kopierad/.test(t.textContent)).length }));
     ok("E1 no share API: the text + link is copied, one toast", cp.c.length === 1 && /ABC234/.test(cp.c[0]) && /Ludvika Lager/.test(cp.c[0]) && cp.toasts === 1, cp);
     await ctx.close();
 
     // 6. the user closes the share sheet: nothing else happens
     ({ ctx, page, errs } = await open(browser, { share: "abort" }));
-    await page.tap("#btn-groups"); await wait(page, 1500);
-    await page.tap('.inv-q-p[data-code="ABC234"]'); await wait(page, 500);
+    await toInvite(page, "ABC234"); await page.tap(".jn-share"); await wait(page, 500);
     const ab = await page.evaluate(() => ({ s: window.__shared.length, c: window.__copied.length, toasts: [...document.querySelectorAll(".toast")].filter((t) => /kopierad/.test(t.textContent)).length }));
     ok("E1 share closed (AbortError): no copy, no toast", ab.s === 1 && ab.c === 0 && ab.toasts === 0, ab);
     await ctx.close();
 
-    // 7. English (helper L) + a long group name
+    // 7. English + a long group name
     ({ ctx, page, errs } = await open(browser, { lang: "en", groups: [{ id: "g9", name: "Den väldigt långa gruppen med ett namn som aldrig tar slut", code: "LNG234", member_count: 3, active_count: 0 }] }));
     await page.tap("#btn-groups"); await wait(page, 1500);
-    const en = await page.evaluate(() => { const b = document.querySelector(".inv-q"), p = b.querySelector(".inv-q-p"), r = p.getBoundingClientRect();
-      return { to: b.querySelector(".inv-q-to").textContent, aria: p.getAttribute("aria-label"), qr: b.querySelector(".inv-q-qr").getAttribute("aria-label"), l: r.left, r: r.right, sw: document.documentElement.scrollWidth }; });
-    ok("E1 English texts", en.to === "Invite a friend" && /^Invite to /.test(en.aria) && /QR/.test(en.qr), en);
-    ok("E1 a long name stays inside the box (ellipsis), no side scroll", en.l >= 0 && en.r <= 390 && en.sw <= 390, en);
-    const es = await page.evaluate(() => { window.__shared = []; document.querySelector(".inv-q-p").click(); return window.__shared[0]; });
-    ok("E1 English share text", es && /LNG234/.test(es.url) && /(Join|backup|drafted|gang)/.test(es.text), es);
+    const en = await page.evaluate(() => { const q = (s) => (document.querySelector(s) || {}).textContent, r = document.querySelector(".glist .grp").getBoundingClientRect(), n = document.querySelector(".grp .gname");
+      return { inv: q(".grp-inv"), out: q(".grp .gout"), code: q(".grp-code"), l: r.left, r: r.right, cut: n.scrollWidth >= n.clientWidth && getComputedStyle(n).textOverflow === "ellipsis", sw: document.documentElement.scrollWidth }; });
+    ok("E1 English texts", en.inv === "Invite" && /0 of 3 are out/.test(en.out) && en.code === "Have a code? Join", en);
+    ok("E1 a long name stays inside the card (ellipsis), no side scroll", en.l >= 0 && en.r <= 390 && en.cut && en.sw <= 390, en);
     ok("E1 no page errors (en)", errs.length === 0, errs);
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL exception", e && e.message); }

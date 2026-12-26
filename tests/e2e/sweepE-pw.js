@@ -186,9 +186,9 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       await click(page, "#btn-groups", 1600);
       await page.evaluate(() => { const g = document.querySelector("#sheet-body .gitem:not(.gcard) .gmain, #sheet-body .gitem .gname"); if (g) g.click(); }); await wait(page, 1600);
       const g = await page.evaluate(() => { const w = document.querySelector("#sheet-body .gpg"); if (!w) return null;
-        const views = {}; ["home", "plus", "info"].forEach((v) => { w.setAttribute("data-gv", v); views[v] = [...w.querySelectorAll(".cr-gi, .cer-gi, .rnd-gi, .jam-host")].filter((e) => e.getClientRects().length).length; });
+        const views = {}; ["home", "plus", "info"].forEach((v) => { w.setAttribute("data-gv", v); views[v] = [...w.querySelectorAll(".cr-gi, .cer-gi, .jam-host")].filter((e) => e.getClientRects().length).length; });
         w.setAttribute("data-gv", "home"); return { views, ok: !!w.querySelector(".cr-gi, .cer-gi, .rnd-gi, .jam-host") }; });
-      ok("T-36 Truppen / Ceremoni / Spotify Jam / Kvällens nota are hidden on the group page (flag, code kept)", g && Object.values(g.views).every((n) => n === 0), g);
+      ok("T-36 Truppen / Ceremoni / Spotify Jam are hidden (Kvällens nota is back: R-67, the one money list) on the group page (flag, code kept)", g && Object.values(g.views).every((n) => n === 0), g);
       await shot(page, "group");
       await closeSheet(page);
     });
