@@ -26,7 +26,7 @@
     title: ["📅 Event", "📅 Events"],
     btn: ["Event", "Events"],
     times: [["tonight", "Ikväll", "Tonight"], ["weekend", "Helgen", "Weekend"], ["week", "7 dagar", "7 days"], ["month", "Månad", "Month"]],
-    types: [["all", "Alla", "All"], ["quiz", "🎤 Quiz", "🎤 Quiz"], ["live", "🎸 Live", "🎸 Live"], ["fotboll", "⚽ Fotboll", "⚽ Football"],
+    types: [["all", "Alla", "All"], ["kvall"].concat(["Kväll", "Night out"]), ["quiz", "🎤 Quiz", "🎤 Quiz"], ["live", "🎸 Live", "🎸 Live"], ["fotboll", "⚽ Fotboll", "⚽ Football"],
       ["hockey", "🏒 Hockey", "🏒 Hockey"], ["tv", "📺 På TV", "📺 On TV"], ["fest", "🎉 Fest", "🎉 Party"]],
     show: ["📍 Visa på kartan", "📍 Show on the map"], ticket: ["🎟️ Biljett", "🎟️ Tickets"], inv: ["📨 Bjud in", "📨 Invite"], go: ["🪖 Vi går!", "🪖 We're going!"],
     gar: ["Jag går", "I'm going"],   // review13 T-40 (UX-16): "Går" read as "walks"
@@ -65,7 +65,7 @@
     jumpedMonth: ["Inget den närmaste veckan. Här är resten av månaden.", "Nothing this week. Here is the rest of the month."], noneDays: ["de närmaste {n} dagarna", "in the next {n} days"],   // fixD P-21
     next: ["Nästa: {nar} · {titel}", "Next: {nar} · {titel}"], nextAct: ["Visa nästa event", "Show the next event"],
     whenTxt: { tonight: ["ikväll", "tonight"], tomorrow: ["i morron", "tomorrow"], weekend: ["i helgen", "this weekend"], week: ["den här veckan", "this week"], month: ["den närmaste månaden", "this month"] },
-    whatTxt: { all: ["event", "events"], quiz: ["quiz", "quizzes"], live: ["livespelningar", "live gigs"], fotboll: ["fotbollsmatcher", "football matches"],
+    whatTxt: { all: ["event", "events"], kvall: ["kvällsevent", "night-out events"], quiz: ["quiz", "quizzes"], live: ["livespelningar", "live gigs"], fotboll: ["fotbollsmatcher", "football matches"],
       hockey: ["hockeymatcher", "hockey games"], tv: ["TV-matcher", "TV matches"], fest: ["fester", "parties"] },
     goOk: DIALEKT.list({0: "evsheet.goOk#0#4", 2: "evsheet.goOk#1#4", 3: "evsheet.goOk#2#4", 4: "evsheet.goOk#3#4"}, ["✓ Du går på {titel}. Anteckna i krigsdagboken!", "✓ Anmäld till {titel}. Uppställning {nar}!", "✓ {titel} – du är på listan. Ingen återvändo nu.",
       "✓ Klart: {titel} {nar}. Ta på dig dom bra byxorna.", "✓ Du går! {titel} {nar}. Truppen ser att du kommer."]),
@@ -148,10 +148,17 @@
   function isSport(e) { return e.kind === "sport" || !!e.sport; }
   function inType(e, t) {
     if (t === "all") return true;
+    if (t === "kvall") return isNight(e);
     if (t === "quiz") return e.kind === "quiz" || e.kind === "karaoke";
     if (t === "live") return e.kind === "live" || e.kind === "standup";
     if (t === "fest") return e.kind === "party" || e.kind === "dj";
     return t === "tv" ? !!e.tv : sportOf(e) === t;
+  }
+  var FILM = /\((tal|text|txt)\s*:|\b(dubbad|dubbat|sv\.? tal|svenskt tal)\b|\b(bio|biograf|biosalongen|filmstaden|julbio|utebio|sommarbio)\b/i;   // R-48: cinema and children's events never show (same words as scripts/ev-night.mjs)
+  var KIDS = /(^|[^a-zåäö])(barn|barnen|barnens|barnteater|barnföreställning|barndisco|familjeföreställning|familjedag|sagostund|babblarna|bamse|pippi)(?![a-zåäö])/i;
+  function notForNight(e) { var t = String(e.title || ""); return !e.tv && (FILM.test(t) || FILM.test(String(e.place || "")) || KIDS.test(t)); }
+  function isNight(e) {   // the "Kväll" chip: starts 17:00–04:59, and a night-out kind or anything else at a bar
+    var h = +hhmm(e.starts_at).slice(0, 2); return !e.tv && !isSport(e) && (h >= 17 || h < 5) && (/^(quiz|karaoke|live|standup|dj|party)$/.test(e.kind || "") || !!e.bar_id);
   }
   function icon(e) { return e.tv ? "📺" : ICON[sportOf(e) || ""] || ICON[e.kind] || "📅"; }
   /* ---------- data ---------- */
@@ -210,7 +217,7 @@
     if (busy) { wantMore = Math.max(wantMore, days); return loadP ? loadP.then(null, function () { return cache.rows; }) : Promise.resolve(cache.rows); }
     busy = true;
     var done = function (rows, v2, d) {
-      busy = false; cache = { at: Date.now(), key: key, rows: dedupe(rows || []), v2: v2, days: d || 7 }; badge();
+      busy = false; cache = { at: Date.now(), key: key, rows: dedupe((rows || []).filter(function (e) { return e && !notForNight(e); })), v2: v2, days: d || 7 }; badge();
       setTimeout(dueCheck, 0);
       var w = Math.min(wantMore, maxDays()); wantMore = 0;
       if (w > cache.days) setTimeout(function () { load(true, w).then(function () { if (listBox && document.body.contains(listBox)) draw(); }); }, 0);

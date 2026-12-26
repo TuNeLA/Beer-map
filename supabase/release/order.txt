@@ -130,4 +130,5 @@ release 0567   # lateadd (owner 26 Dec): forgotten drinks (hold OL!): beer_late,
 release 0568   # storefinalrev: Följ mig hem: the rounded home (walks.home_lat / home_lng) and the last place of a timer (gw_walk_timers) go away when the walk ends; 2 new triggers + olnu_walk_sweep (same signature); old rows too; UPDATE only; additive
 release 0569   # storefinalrev: the 30-day job also clears places, place names and the note of old rides (pickup_reqs); olnu_retention_run, same signature; additive
 release 0570   # storefinal (A33): olnu_avatar_locks + a rank path on the 6 beer-count-medal items; same function + "o" on 6 rows; before the store release; additive
+release 0610   # r-data R-48: hide the wrong recurring quiz dates (even weeks from 2027, New Year's Eve); UPDATE only; additive
 release 0436
