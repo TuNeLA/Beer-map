@@ -224,7 +224,7 @@
     try { if (localStorage.getItem(ASK_KEY) === askNight()) return; } catch (e) {}
     askGet().then(function () {
       var P = window.PN && window.PN.popq; if (!askS.ask || !P) return;
-      P.offer({ key: "askout", prio: "mine", idle: true, cap: false, wait: 9 * 60000, ms: 15000, what: "ute ikväll?", show: askShow });
+      P.offer({ key: "askout", prio: "mine", idle: true, cap: false, wait: 9 * 60000, ms: 15000, what: "ask out", show: askShow });
     });
   }
   function askClose() { if (askEl) askEl.remove(); askEl = null; document.documentElement.classList.remove("pn-askout"); }
@@ -252,7 +252,7 @@
     var c = askEl = el("section", "pn-ask area-me"), A = api(), q = L("Ute ikväll?", "Out tonight?");
     c.setAttribute("role", "dialog"); c.setAttribute("aria-label", q);
     c.innerHTML = '<div class="pn-ask-h area-top">' + ic("night-out") + "<h2>" + q + '</h2><button type="button" class="pn-ask-x" aria-label="' + L("Stäng", "Close") + '">' + ic("x") + "</button></div>" +
-      '<div class="pn-ask-b">' + ["ute", "kanske", "hemma"].map(function (k) { return '<button type="button" class="pn-ask-a" data-st="' + k + '">' + ic(ST[k][0]) + "<span>" + ST[k][1] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="pn-ask-b">' + Object.keys(ST).map(function (k) { return '<button type="button" class="pn-ask-a" data-st="' + k + '">' + ic(ST[k][0]) + "<span>" + ST[k][1] + "</span></button>"; }).join("") + "</div>" +
       '<div class="pn-ask-f"><span>' + L("Gänget och dina vänner ser svaret.", "The crew and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
     c.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -261,7 +261,7 @@
       askClose();
       if (k && P && P.setIkv) {
         P.setIkv(k); sig = ""; paint();
-        say(L("Ditt svar: ", "Your answer: ") + ST[k][1] + ".", { id: "askout", ok: true, action: P.openIkvall ? { label: L("Se gänget", "See the crew"), fn: function () { P.openIkvall(); } } : null });
+        say(L("Ditt svar: ", "Your answer: ") + ST[k][1] + ".", { id: "askout", ok: true });
       } else if (b.classList.contains("pn-ask-off")) {
         askSet(false).then(function () {
           say(L("Okej, vi frågar inte mer.", "OK, we will not ask again."), { id: "askout", ok: true, action: { label: L("Ångra", "Undo"), fn: function () { askSet(true).catch(askErr); } } });

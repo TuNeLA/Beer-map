@@ -43,7 +43,7 @@ const close = (page) => page.evaluate(() => { if (!document.getElementById("shee
 const later = (page) => page.evaluate(() => { const n = Date.now; if (!window.__skip) { window.__skip = 0; Date.now = () => n() + window.__skip; } window.__skip += 9000; });
 const under = (page) => page.evaluate(() => {   // the buttons that a visible toast lies on
   const out = []; document.querySelectorAll("#toasts .toast").forEach((t) => { const r = t.getBoundingClientRect(); if (!r.height) return;
-    for (let x = r.left + 3; x < r.right; x += 8) for (let y = r.top + 2; y < r.bottom; y += 6) { const e = document.elementsFromPoint(x, y).filter((n) => !document.getElementById("toasts").contains(n))[0], b = e && e.closest("button,input,textarea,[role=button]"); if (b && out.indexOf(b.textContent.trim() || b.id) < 0) out.push(b.textContent.trim() || b.id); } });
+    for (let x = r.left + 3; x < r.right; x += 8) for (let y = r.top + 2; y < r.bottom; y += 6) { const e = document.elementsFromPoint(x, y).filter((n) => !document.getElementById("toasts").contains(n))[0], b = e && e.closest("button,input,textarea,[role=button]"); if (b && !b.closest(".leaflet-container, .mapboxgl-map") && out.indexOf(b.textContent.trim() || b.id) < 0) out.push(b.textContent.trim() || b.id); } });
   const b = document.getElementById("toasts").getBoundingClientRect(); return { on: out, top: Math.round(b.top), bottom: Math.round(b.bottom) }; });
 const ROWS = Array.from({ length: 14 }, (_, i) => '<button type="button" class="btn btn-block" style="margin:0 0 8px">Svar ' + (i + 1) + "</button>").join("");
 
@@ -112,7 +112,7 @@ async function question(b) {
   // off with one tap
   ({ ctx, page, net, errs } = await open(b, { ask: true, checkin: false }));
   await go(); await page.evaluate(() => { const e = document.querySelector(".pn-ask-off"); if (e) e.click(); }); await wait(page, 900); await shot(page, "18-off");
-  let t = await tips(page);
+  let t = await tips(page); const u = await under(page); ok("R-20 on the map a toast stands above the card at the bottom, on no button", u.on.length === 0, u);
   ok("R-18 'Fråga inte mer' = off with one tap, with Ångra", net.set[0] === false && !(await page.$(".pn-ask")) && t.length === 1, { net, t });
   await page.evaluate(() => { const e = document.querySelector("#toasts .toast .btn"); if (e) e.click(); }); await wait(page, 500); ok("R-18 Ångra turns it on again", net.set[1] === true, net);
   await page.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((x) => x.remove()); document.getElementById("pn-ikv2").click(); }); await wait(page, 1500); await shot(page, "18-switch");
@@ -130,7 +130,7 @@ async function medals(b) {
   await page.evaluate(() => MEDALS.showMine()); await wait(page, 2000); await shot(page, "35-medals-1");
   const m = await page.evaluate(() => { const b = document.getElementById("sheet-body"), near = [...b.querySelectorAll(".md-near:not(.md-wait)")], hd = [...b.querySelectorAll(".md-fh")];
     return { h: b.scrollHeight, screens: +(b.scrollHeight / innerHeight).toFixed(2), near: near.map((x) => [x.dataset.near, x.querySelector(".md-nn").textContent, x.innerText.replace(/\s+/g, " ")]), groups: hd.map((x) => x.innerText.replace(/\s+/g, " ")), open: hd.filter((x) => x.getAttribute("aria-expanded") === "true").length,
-      small: hd.filter((x) => x.offsetHeight < 44).length, ret: [...b.querySelectorAll(".medal:not(.on) .md-n")].map((x) => x.textContent).filter((x) => /Barkungen|Ligamästare/.test(x)), had: [...b.querySelectorAll(".medal.on .md-n")].some((x) => /Barkungen/.test(x.textContent)), other: [...b.querySelectorAll("#md-g-ovr .md-n")].map((x) => x.textContent), h3: [...b.querySelectorAll("h3")].map((x) => x.textContent) }; });
+      small: hd.filter((x) => x.offsetHeight < 44).length, ret: [...b.querySelectorAll(".medal:not(.on) .md-n")].map((x) => x.textContent).filter((x) => /Barkungen|Ligamästare/.test(x)), had: [...b.querySelectorAll(".medal.on .md-n")].some((x) => /Barkungen/.test(x.textContent)), other: [...b.querySelectorAll("#md-g-rest .md-n")].map((x) => x.textContent), h3: [...b.querySelectorAll("h3")].map((x) => x.textContent) }; });
   console.log("INFO medal page", JSON.stringify(m));
   ok("R-35 the page is under 3 screens", m.screens < 3, m.screens);
   ok("R-35 the 3 closest come first, with progress, most done first", m.near.length === 3 && m.near.every((x) => /^\d+\/\d+$/.test(x[1])) && m.near[0][1] === "4/5", m.near);

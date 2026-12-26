@@ -102,7 +102,7 @@
   function tx(key, v) {
     var a = TX[key], s = Array.isArray(a[0]) ? pick(key, a) : a;
     s = sv() ? s[0] : s[1];
-    if (v && +v.n === 1) s = String(s).replace("{n} drycker loggade", "1 dryck loggad").replace("{n} drycker", "1 dryck").replace("{n} drinks", "1 drink");   // R-37
+    if (v && +v.n === 1) s = String(s).replace(/\{n\} drycker( loggade)?/, function (m, x) { return L("1 dryck", "1 drink") + (x ? x.slice(0, -1) : ""); }).replace("{n} drinks", "1 drink");   // R-37
     return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
   }
   function hm(iso) {

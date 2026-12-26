@@ -350,20 +350,22 @@
   }
   // A medal that nobody can get any more shows only to the people who have it.
   function retired(c) { return /^Delas (int'|inte) ut/.test(c[4]); }
-  var GROUPS = [["ute", "Kvällar ute", "Nights out"], ["krog", "Krogar och städer", "Bars and towns"], ["gang", "Gänget och skål", "The crew and cheers"], ["care", "Omtanke", "Looking out"],
-    ["spel", "Spel", "Games"], ["dag", "Högtider och dagar", "Holidays and days"], ["cer", "Medaljceremonin", "The medal ceremony"], ["ovr", "Övrigt", "Other"]];
-  var FAM_GROUP = ["ovr", "ute", "krog", "gang", "gang", "care", "dag", "ovr", "spel", "ovr", "ovr"], ID_GROUP = { m1: "ute", oraklet: "spel", kompisvakt: "care", guldhast: "krog", sommelier: "ovr" };
-  var KEY_GROUP = { pass: "krog", town: "krog", lan: "krog", ci: "krog", price: "krog", gang: "gang", event: "gang", host: "gang", photo: "gang", skal: "gang", play: "spel", win: "spel",
-    home: "care", escort: "care", buddy: "care", ride: "care", driver: "care", water: "care", lask: "care", lucia: "dag", jul: "dag", nyar: "dag", mids: "dag" };
-  "jul fettis pask advent fredag13 halloween kraftskiva".split(" ").forEach(function (id) { ID_GROUP[id] = "dag"; });
+  function groupNames() {
+    return [["out", L("Kvällar ute", "Nights out")], ["bars", L("Krogar och städer", "Bars and towns")], ["crew", L("Gänget och skål", "The crew and cheers")], ["care", L("Omtanke", "Looking out")],
+      ["games", L("Spel", "Games")], ["days", L("Högtider och dagar", "Holidays and days")], ["cer", L("Medaljceremonin", "The medal ceremony")], ["rest", L("Övrigt", "Other")]];
+  }
+  var FAM_GROUP = ["rest", "out", "bars", "crew", "crew", "care", "days", "rest", "games", "rest", "rest"];   // same order as FAM
+  var ID_GROUP = { m1: "out", oraklet: "games", kompisvakt: "care", guldhast: "bars", sommelier: "rest", jul: "days", fettis: "days", pask: "days", advent: "days", fredag13: "days", halloween: "days", kraftskiva: "days" };
+  var KEY_GROUP = { pass: "bars", town: "bars", lan: "bars", ci: "bars", price: "bars", gang: "crew", event: "crew", host: "crew", photo: "crew", skal: "crew", play: "games", win: "games",
+    home: "care", escort: "care", buddy: "care", ride: "care", driver: "care", water: "care", lask: "care", lucia: "days", jul: "days", nyar: "days", mids: "days" };
   function unlockCat() { try { return (window.PN && window.PN.unlockData && window.PN.unlockData.CAT) || []; } catch (e) { return []; } }
   function groupOf(id) {
     if (ID_GROUP[id]) return ID_GROUP[id];
     if (/^cer_/.test(id)) return "cer";
-    if (/^pl_/.test(id)) return "krog";
-    var u = unlockCat().filter(function (c) { return c.id === id; })[0]; if (u) return KEY_GROUP[u.key] || "ovr";
+    if (/^pl_/.test(id)) return "bars";
+    var u = unlockCat().filter(function (c) { return c.id === id; })[0]; if (u) return KEY_GROUP[u.key] || "rest";
     for (var i = 0; i < FAM.length; i++) if (FAM[i][0].indexOf(id) >= 0) return FAM_GROUP[i];
-    return "ovr";
+    return "rest";
   }
   // The closest medals. Only counts of places, people, games and care: never drinks, cheers or a date (no push to drink more).
   var NEAR_OLD = { riksturne: ["town", 5], samman: ["gang", 5], krigsfoto: ["photo", 25], faltskar: ["buddy", 5], b15: ["pass", 15], b40: ["pass", 40] };
@@ -411,7 +413,7 @@
     locked.forEach(function (c) { ul.appendChild(lockedCard(c)); });
     var faces = on.map(function (x) { return x.m.id; }).slice(0, 3).map(function (id) { return badgeHTML(id, false); }).join("") || badgeHTML(locked[0][0], true);
     var hd = el("button", { type: "button", class: "md-fh", "aria-controls": ul.id, html: '<span class="md-ff" aria-hidden="true">' + faces + '</span><span class="md-ft"><b></b><small></small></span>' + (window.PNI ? window.PNI.svg("chev-down", "md-fc") : "") });
-    hd.querySelector("b").textContent = L(g[1], g[2]); hd.querySelector("small").textContent = locked.length || !n ? n + L(" av ", " of ") + all : n === 1 ? L("1 medalj", "1 medal") : n + L(" medaljer", " medals");
+    hd.querySelector("b").textContent = g[1]; hd.querySelector("small").textContent = locked.length || !n ? n + L(" av ", " of ") + all : n === 1 ? L("1 medalj", "1 medal") : n + L(" medaljer", " medals");
     var set = function (v) { ul.hidden = !v; hd.setAttribute("aria-expanded", String(v)); };
     hd.addEventListener("click", function () { var v = ul.hidden; set(v); openGroups[g[0]] = v; });
     set(open);
@@ -436,7 +438,7 @@
     body.appendChild(el("h3", { text: o.isMe ? L(earned.length + " av " + all.length + " medaljer", earned.length + " of " + all.length + " medals") : earned.length === 1 ? L("1 medalj", "1 medal") : earned.length + L(" medaljer", " medals") }));
     rack(body, m, earned.length);
     var few = !o.isMe && earned.length <= 8, wrap = el("div", { class: "md-fams" });
-    GROUPS.forEach(function (g) {
+    groupNames().forEach(function (g) {
       var on = earned.filter(function (x) { return groupOf(x.m.id) === g[0]; });
       var locked = o.isMe ? all.filter(function (c) { return !m[c[0]] && groupOf(c[0]) === g[0]; }) : [];   // someone else: only what they have
       if (on.length || locked.length) wrap.appendChild(groupBox(g, on, locked, few || (o.isMe && !!openGroups[g[0]])));

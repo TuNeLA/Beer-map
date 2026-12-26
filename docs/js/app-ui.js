@@ -118,7 +118,13 @@
   }
   function toastSide(off) {
     var box = $("toasts"), st = box.style; st.removeProperty("top"); st.removeProperty("bottom");
-    if (off === true || !box.firstElementChild || !(sheetIsOpen() || document.body.classList.contains("pn-modal-on"))) return;
+    if (off === true || !box.firstElementChild) return;
+    if (!sheetIsOpen()) {   // on the map: above a card that stands at the bottom (the quiet card, a question)
+      var b0 = box.getBoundingClientRect(), up = innerHeight;
+      document.querySelectorAll(".pn-me-card,.pn-ask,.gi-ban").forEach(function (c) { var q = c.getBoundingClientRect(); if (q.height && q.top < b0.bottom && q.bottom > b0.top) up = Math.min(up, q.top); });
+      if (up < innerHeight) { st.setProperty("bottom", Math.round(innerHeight - up + 8) + "px", "important"); return; }
+    }
+    if (!(sheetIsOpen() || document.body.classList.contains("pn-modal-on"))) return;
     var h = 0, low = box.getBoundingClientRect().bottom, best = null, hd = sheetIsOpen() && document.querySelector("#sheet .sheet-head");
     Array.prototype.forEach.call(box.children, function (x) { h += x.offsetHeight + 8; }); h -= 8;
     var pr = document.createElement("i"); pr.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)"; document.body.appendChild(pr);
