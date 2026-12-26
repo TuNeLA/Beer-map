@@ -59,7 +59,7 @@ function server() {
     await on("handover_status", (r, b) => { const t = S.tickets[b.p_id]; return J(r, !t ? "unknown" : t.done ? "done" : t.takes ? "taken" : "open"); });
     await on("join_group", (r, b, u) => { if (S.removed) return J(r, { code: "P0001", message: "removed_member" }, 400); S.members[u] = b.p_display_name; return J(r, { id: GID, name: group.name, code: group.code }); });
     await on("my_groups", (r, b, u) => J(r, S.members[u] || S.allIn ? [group] : []));
-    await on("join_preview", (r, b, u) => J(r, { ok: true, name: group.name, members: 3, member: !!S.members[u], faces: ["Oskar", "Lisa", "Ida"], out: 2 }));
+    await on("join_preview", (r, b, u) => J(r, { ok: true, name: group.name, members: 3, removed: S.preRemoved || undefined, member: !!S.members[u], faces: ["Oskar", "Lisa", "Ida"], out: 2 }));
     await on("link_preview", (r) => J(r, { ok: true, kind: "join", name: group.name, members: 3, ute: 2, faces: [{ n: "Oskar" }, { n: "Lisa" }, { n: "Ida" }] }));
     await on("group_friend_states", (r) => J(r, { v: 1, states: [{ k: "bbbbbbbbbbbb", name: "Oskar", s: "none" }, { k: "cccccccccccc", name: "Lisa", s: "none" }, { k: "eeeeeeeeeeee", name: "Ida", s: "in" }, { k: "ffffffffffff", name: "Kim", s: "friend" }] }));
     await on("friend_request", (r, b) => J(r, { id: 7 + S.count("friend_request").length, status: b.p_k === "eeeeeeeeeeee" ? "accepted" : "pending", name: "x", already: false }));
@@ -172,6 +172,11 @@ async function partC(browser) {
     const t = await text(page, ".jn-stat");
     ok("C8 the answer removed_member shows 'Fråga chefen', no retry loop", /Fråga chefen/.test(t) && S.count("join_group").length === 1, { t, n: S.count("join_group").length });
     await shot(page, "removed"); await ctx.close();
+    const S3 = server(); S3.removed = S3.preRemoved = true; const y = await phone(browser, S3, IPH);
+    await y.page.goto(BASE + "?kanal=stabil"); await until(y.page, () => window.PN && PN.s && PN.s.client); await y.page.evaluate(() => PN.signIn()); await until(y.page, () => PN.s.authed);
+    await y.page.goto(BASE + "?join=ABC234"); await until(y.page, () => /Fråga chefen/.test((document.querySelector(".jn-stat") || {}).innerText || ""), null, 12000);
+    ok("C9 join_preview removed:true says it before the tap", /Fråga chefen/.test(await text(y.page, ".jn-stat")) && await y.page.evaluate(() => { const b = document.querySelector(".jn-joinbtn"); return !b || b.disabled; }) && !S3.count("join_group").length, await text(y.page, "#jn-wel"));
+    await y.ctx.close();
   }
 }
 

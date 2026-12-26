@@ -202,6 +202,8 @@
     if (!bar) return null;
     var id = String(bar.id), f = mineFix[id] || fixes[id];
     if (f) return { src: mineFix[id] ? "me" : f.src, at: f.at || null };
+    // R-46: hours read by hand (hours.json chk[id] = the day, scripts/hours-hand.mjs): the bar sheet says "kollat <day>"
+    if (H && H.chk && H.chk[id] && H.bars && H.bars[id]) return { src: "owner", at: H.chk[id] };
     return hoursFor(bar) ? { src: "osm", at: null } : null;
   }
   function hoursFor(bar) {

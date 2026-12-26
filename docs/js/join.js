@@ -206,7 +206,7 @@
   var state = "", bip = null, waitT = null, gname = "", gid = "", members = 0;
   var joined = false, joining = false, handledFlag = false, iosPrepped = false;
   // fixJ T-04: answer buttons built once (ansNodes) + a tap that came before the session (joinQ / evQ, given up after 15 s)
-  var safN = null, ansNodes = null, joinQ = 0, evQ = null, qT = 0;
+  var outG = false, safN = null, ansNodes = null, joinQ = 0, evQ = null, qT = 0;
   // social2: answer first. evd = ev_preview data, evAns = my answer on this card ("yes" | "maybe" | "").
   var evd = null, evAns = "", faces = [], outNow = 0, prevEl = null, whoLine = "";   // gw: whoLine = first names (link_preview)
   var gateRes = null, gate = Promise.resolve();
@@ -306,6 +306,9 @@
       if (r.error) return;
       var d = A.parseData(r.data) || {};
       if (!d.ok) { if (d.why === "group_not_found") status(L("🤷 Koden funkar int'. Be om en ny länk.", "🤷 That code doesn't work. Ask for a new link."), "err"); return; }
+      if (outG && !d.removed) status("");   // let in again while the card is open
+      outG = !!d.removed;
+      if (outG) { gname = d.name || gname; renderAct(); status(askChief(), "err"); return; }   // say it before the tap
       if ((joined || joining) !== j0 && !d.member) return;   // fixC N-15: asked before my join, came after it: old count
       gname = d.name || gname;
       if (d.member) joined = true;
@@ -477,7 +480,7 @@
     // in place: the same nodes keep the tap; only the busy state changes (a tap while loading is queued, not lost)
     var busy = !isReady();
     act.querySelectorAll(".jn-joinbtn, .jn-evyes, .jn-evmaybe").forEach(function (b) {
-      if (b.classList.contains("jn-joinbtn")) b.disabled = joining;
+      if (b.classList.contains("jn-joinbtn")) b.disabled = joining || outG;
       b.setAttribute("aria-busy", busy ? "true" : "false");
     });
     flushQ();
