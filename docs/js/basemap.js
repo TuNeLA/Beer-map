@@ -49,13 +49,15 @@
   // map4 (owner: "the road is too orange"): amber is kept for OUR data (bars, ÖL!, heat); the base map's main roads are
   // cool slate a step lighter than the minor streets, and main roads are drawn at 80 % width (thin: [factor]).
   // look.amber = [primary, secondary/tertiary] colours (name kept from map3).
+  // R-23 (I-167, 26 Dec 2026): calmer water and parks. The bright blue and green were the loudest things on the map; now the
+  // people and the bars are. Before: dusk #2a78ee / #5aa868, night #2f6fd8 / #5f9e68.
   var LOOK_DUSK = { water: 1, amber: ["#cfcae6", "#c0bbdb"], thin: 0.8, ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
   var LOOK_NIGHT = { water: 1, amber: ["#9aa6c6", "#8b97b9"], thin: 0.8, ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
   var LIST = [
-    { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#2a78ee", colorGreenspace: "#5aa868", colorLand: "#6a6790",
+    { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#16315f", colorGreenspace: "#3f6156", colorLand: "#6a6790",
       colorMotorways: "#dcd8ef", colorTrunks: "#d6d1ea", colorRoads: "#b3aed0", colorPlaceLabels: "#fff6e6", colorRoadLabels: "#efe8fa", colorBuildings: "#8b87b0" }),
       chip: ["#5b567a", "#cfcae6"], sv: "Skymning", en: "Dusk" },
-    { id: "mb-night", mb: STD, look: LOOK_NIGHT, cfg: stdCfg("night", "", { colorWater: "#2f6fd8", colorGreenspace: "#5f9e68", colorLand: "#4a5678",
+    { id: "mb-night", mb: STD, look: LOOK_NIGHT, cfg: stdCfg("night", "", { colorWater: "#1b3a6e", colorGreenspace: "#3c5f58", colorLand: "#4a5678",
       colorMotorways: "#b0bbd8", colorTrunks: "#a5b0cf", colorRoads: "#7d8bb0", colorPlaceLabels: "#efe4c8", colorRoadLabels: "#b8c0d6", colorBuildings: "#55618a" }),
       chip: ["#1c2742", "#9aa6c6"], sv: "Natt", en: "Night" },
     { id: "classic", hidden: 1, chip: ["#22252b", "#e6e0d2"], sv: "Reserv", en: "Fallback" }
