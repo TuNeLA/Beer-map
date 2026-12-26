@@ -275,14 +275,15 @@
   function joinCode() { try { var a = window.JOIN && window.JOIN.arr && window.JOIN.arr(); return a && a.kind === "join" ? a.code : ""; } catch (e) { return ""; } }
   function introUp() { var i = document.getElementById("intro"); return !!(i && !i.hidden); }
   function afterJoin(code, fn) {
-    var t0 = Date.now(), askAt = 0, busy = false, over = false, U = window.U, clean = function (c) { return U && U.cleanCode ? U.cleanCode(String(c || "")) : String(c || "").toUpperCase(); };
+    var t0 = Date.now(), askAt = 0, gap = 6000, busy = false, over = false, U = window.U, clean = function (c) { return U && U.cleanCode ? U.cleanCode(String(c || "")) : String(c || "").toUpperCase(); };
     code = clean(code);
     function mine() { try { return !!(window.JOIN && window.JOIN.joined && window.JOIN.joined(code)) || clean(localStorage.getItem("olnu.jn.done")) === code; } catch (e) { return false; } }
     (function tick() {
       if (over || Date.now() - t0 > 600000) { if (window.PN) window.PN.gameLink = null; return; }
       setTimeout(tick, 500);
       var card = false; try { card = !!(window.JOIN && window.JOIN.cardOn && window.JOIN.cardOn()); } catch (e) {}
-      if (card || introUp() || busy || document.visibilityState !== "visible" || Date.now() - askAt < (mine() ? 1500 : 6000)) return;
+      if (card || introUp() || busy || document.visibilityState !== "visible" || Date.now() - askAt < (mine() ? 1500 : gap)) return;
+      if (askAt && !mine()) gap = Math.min(60000, gap * 2);   // not joined (yet): ask less and less
       busy = true; askAt = Date.now();
       A.rpc("my_groups", {}).then(function (r) {
         busy = false;

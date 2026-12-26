@@ -194,6 +194,9 @@ const names = (S, fn) => S.calls.filter((c) => c[0] === fn).map((c) => c[1]);
     ok("R-42 no group: the hub opens; only the 3 room games need a group", JSON.stringify(need.sort()) === JSON.stringify(["gissa", "kort", "quiz"]), need);
     await click(page, '#sp .sp-card[data-g="kort"]'); await wait(page, 300);
     ok("R-42 a game that needs a group says so, with a way on", /spelas i en grupp/.test(await txt(page, "#sp .sp-needbox")) && /Skapa grupp/.test(await txt(page, "#sp .sp-needbox")) && !names(S, "spel_open").length); await click(page, "#sp .sp-needbox .sp-ask-no");
+    // the service worker keeps every js / css file of index.html (sw.js precache); it is blocked in tests, so the two styles are loaded here
+    await page.evaluate(() => Promise.all(["forfest.css", "gameshell.css"].map((f) => { const n = document.querySelector('link[rel="x-lazy-css"][href*="' + f + '"]').getAttribute("href"); if (document.querySelector('link[rel="stylesheet"][href="' + n + '"]')) return 0;
+      return new Promise((r) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = n; l.onload = l.onerror = r; document.head.appendChild(l); }); })));
     await ctx.setOffline(true);
     await click(page, '#sp .sp-card[data-g="forfest"]'); await wait(page, 250);
     ok("R-42 one tap: no mode question in the hub", !(await cnt(page, "#sp .sp-modebox")));

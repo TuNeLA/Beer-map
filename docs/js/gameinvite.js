@@ -267,7 +267,7 @@
       ".gi-ban-i{flex:0 0 24px;width:24px;height:24px;color:var(--ds-amber-t,var(--ds-amber))}.gi-ban-i svg{width:24px;height:24px}" +
       ".gi-ban-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}.gi-ban-t b{font:600 var(--fs-16,16px)/20px var(--ds-sans,inherit);" +
       "overflow-wrap:anywhere}.gi-ban-t small{color:var(--ds-muted);font-size:var(--fs-14,14px);line-height:18px;" +
-      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gi-ban .btn{min-height:44px;flex:0 0 auto}" +
+      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gi-play .gi-ban-t small{white-space:normal}.gi-ban .btn{min-height:44px;flex:0 0 auto}" +
       ".gi-ban-x{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--ds-muted);cursor:pointer}" +
       ".gi-ban-x svg{width:20px;height:20px}.gi-end-p{margin:0 0 var(--sp-3,12px)}";
     document.head.appendChild(s);
