@@ -169,3 +169,35 @@
   border:1px solid var(--line);background:var(--night-3);color:var(--text);font-family:var(--body);font-size:var(--fs-14);cursor:pointer;text-align:left}
 .gm-tr-swv{font-family:var(--hud);font-size:var(--fs-12);color:var(--muted)}
 .gm-tr-sw[aria-checked="true"] .gm-tr-swv{color:var(--green)}
+
+/* ---------- r-games R-45 (review 26 Dec 2026): colour for Kvällens spår and Bingo ---------- */
+/* one accent per kind (the app's accent tokens): crawl = pink, bingo = violet, agent = red, events = blue, my missions = teal */
+.gm{--gm-a:var(--pn-acc-games);--gm-ab:var(--pn-acc-games-bg)}
+.gm-tr-card{--gm-a:var(--pn-acc-games);border:1px solid color-mix(in srgb,var(--gm-a) 45%,transparent);border-radius:var(--r-lg);padding:14px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--gm-a) 24%,var(--ds-card)),var(--ds-card) 75%)}
+.gm-tr-card.c-crawl{--gm-a:var(--pn-acc-event)} .gm-tr-card.gm-tr-ag{--gm-a:var(--pn-acc-safe);border-left-width:1px}
+.gm-tr-card .gm-tr-k{color:var(--gm-a);font:600 var(--fs-14)/1.3 var(--ds-sans)}
+.gm-tr-big{font-size:var(--fs-22)}
+.gm-tr-mini{max-width:none;gap:6px}
+.gm-tr-mini>span{height:26px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--gm-a) 14%,var(--ds-bg));border:1px solid color-mix(in srgb,var(--gm-a) 30%,transparent)}
+.gm-tr-mini>span.on{background:var(--gm-a);border-color:var(--gm-a)}
+.gm-tr-mini>span.wait{border:2px dashed var(--pn-acc-skal);background:var(--pn-acc-skal-bg)}
+.gm-tr-h{font:600 var(--fs-16)/1.3 var(--ds-sans);color:var(--ds-text);margin:18px 0 8px;letter-spacing:0}
+.gm-tr-ev{gap:0;border-radius:var(--r-lg);overflow:hidden;background:var(--ds-card)}
+.gm-tr-e,.gm-tr-e.t-line,.gm-tr-e.t-full,.gm-tr-e.t-agent,.gm-tr-e.t-vote,.gm-tr-e.t-reveal{--gm-e:var(--pn-acc-games);border:0;border-top:1px solid var(--ds-border);background:none;padding:12px 14px 12px 34px;position:relative}
+.gm-tr-e:first-child{border-top:0}
+.gm-tr-e::before{content:"";position:absolute;left:14px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--gm-e)}
+.gm-tr-e.t-line,.gm-tr-e.t-full{--gm-e:var(--pn-acc-live)} .gm-tr-e.t-crawl{--gm-e:var(--pn-acc-event)} .gm-tr-e.t-mission{--gm-e:var(--pn-acc-cam)}
+.gm-tr-e.t-agent,.gm-tr-e.t-vote,.gm-tr-e.t-reveal{--gm-e:var(--pn-acc-safe)}
+.gm-tr .gm-m{border:1px solid color-mix(in srgb,var(--pn-acc-cam) 35%,transparent);border-radius:var(--r-lg);padding:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--pn-acc-cam) 14%,var(--ds-card)),var(--ds-card) 80%)}
+.gm-tr .gm-m.done{border-color:color-mix(in srgb,var(--pn-acc-live) 55%,transparent);background:var(--pn-acc-live-bg)}
+.gm-tr .gm-bar{height:8px;border-radius:4px} .gm-tr .gm-bar>span{background:var(--pn-acc-cam);border-radius:4px}
+/* the bingo card: nine violet squares, a counted one is filled, a waiting one is dashed amber */
+.gm-grid{gap:8px;margin:10px 0}
+.gm-sq{min-height:96px;padding:10px 6px 24px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--gm-a) 40%,transparent);font-size:var(--fs-14);line-height:1.3;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--gm-a) 26%,var(--ds-card)),color-mix(in srgb,var(--gm-a) 10%,var(--ds-card)))}
+.gm-sq:nth-child(even){background:linear-gradient(160deg,color-mix(in srgb,var(--pn-acc-chat) 24%,var(--ds-card)),color-mix(in srgb,var(--pn-acc-chat) 8%,var(--ds-card)))}
+.gm-sq.on{background:linear-gradient(160deg,color-mix(in srgb,var(--pn-acc-live) 62%,var(--ds-bg)),color-mix(in srgb,var(--pn-acc-live) 34%,var(--ds-bg)));border:2px solid var(--pn-acc-live);color:var(--ds-text)}
+.gm-sq.wait{background:var(--pn-acc-skal-bg);border:2px dashed var(--pn-acc-skal)}
+.gm-sqw{bottom:6px;font:600 var(--fs-12)/1.2 var(--ds-sans)} .gm-sq.on .gm-sqw{color:var(--ds-text)}
+@supports not (background:color-mix(in srgb,red,blue)){.gm-tr-card,.gm-sq,.gm-tr .gm-m{background:var(--ds-card);border-color:var(--ds-border-2)}}

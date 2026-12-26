@@ -579,7 +579,7 @@
       var many = ((feed && feed.groups) || []).length > 1;
       var c = g.crawl;
       if (c) {
-        var card = el("div", { class: "gm-tr-card" }, [el("div", { class: "gm-tr-k", text: T("trStop", Math.min(c.n | 0, (c.done_n | 0) + (c.done ? 0 : 1)), c.n | 0) + (many ? " · " + (g.name || "") : "") })]);
+        var card = el("div", { class: "gm-tr-card c-crawl" }, [el("div", { class: "gm-tr-k", text: T("trStop", Math.min(c.n | 0, (c.done_n | 0) + (c.done ? 0 : 1)), c.n | 0) + (many ? " · " + (g.name || "") : "") })]);
         if (c.done || !c.next) card.appendChild(el("div", { class: "gm-tr-big", text: T("trCrawlDone") }));
         else {
           card.appendChild(el("div", { class: "gm-tr-big", text: T("trNext", c.next.name || "?") }));
@@ -598,7 +598,7 @@
     });
   }
   function bingoMini(g, many) {
-    var b = g.bingo, card = el("div", { class: "gm-tr-card" });
+    var b = g.bingo, card = el("div", { class: "gm-tr-card c-bingo" });
     if (!b) {
       card.appendChild(el("div", { class: "gm-tr-k", text: T("bingoHead") + (many ? " · " + (g.name || "") : "") }));
       card.appendChild(A.btn(T("trBingoStart"), "btn-small", function () { openGroup(g, "bingo"); }));

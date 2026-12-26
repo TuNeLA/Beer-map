@@ -246,6 +246,14 @@
   function isRemoved(r) { return !!r && /removed_member/.test(JSON.stringify(r.error || r.data || "")); }
   function askChief() { return L("Du är borttagen ur gruppen. Fråga chefen om att få komma in igen.", "You were removed from this group. Ask the owner to let you in again."); }
   function joinable() { return ARR && ARR.kind === "join" && plat !== "standalone"; }
+  // r-games R-40: a game link (?join=CODE&party=ABCD or &spel=1; PN.gameLink = js/party.js / js/spel.js): once I am in the group the
+  // card closes by itself and the room opens (SPEL.afterJoin). The install guide is not in the way of a running game.
+  function gameGo() {
+    if (!(window.PN && window.PN.gameLink) || !root) return false;
+    status(L("Du är med! Spelet öppnas…", "You are in! Opening the game…"), "ok");
+    setTimeout(close, 900);
+    return true;
+  }
   function tryJoin() {
     if (!joinable() || joined || joining) return;
     var n = typedName(); if (!n) return;
@@ -265,7 +273,7 @@
         tryJoin.__fixing = true;
         return A.rpc("my_groups", {}).then(function (q) {
           var gs = q && !q.error ? A.parseData(q.data) : null, mine = Array.isArray(gs) ? gs.filter(function (x) { return U.cleanCode(x.code) === ARR.code; })[0] : null;
-          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; gid = mine.id || gid; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); return; }
+          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; gid = mine.id || gid; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); gameGo(); return; }
           setTimeout(function () { joining = false; tryJoin(); }, 1500);
         });
       }
@@ -285,6 +293,7 @@
       status("");
       try { A.refresh(); } catch (e) {}
       renderAct();
+      gameGo();
     });
   }
   // fixC N-15: ONE place paints the member line. n = the server count; mine = that count has me in it.
@@ -318,6 +327,7 @@
       faces = Array.isArray(d.faces) ? d.faces.slice(0, 4) : []; outNow = d.out | 0;
       if (d.member) { joined = true; lsSet("olnu.jn.done", ARR.code); }
       paintPrev(); renderAct();
+      if (d.member) gameGo();
     });
   }
   // social2: the event behind ?ev=CODE

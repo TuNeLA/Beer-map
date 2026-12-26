@@ -192,7 +192,8 @@
     });
     if (K.st.sel.length) body.appendChild(filled(pub.black, K.st.sel, "preview"));
     body.appendChild(hand);
-    foot.appendChild(el("button", { type: "button", class: "sp-main", disabled: K.st.sel.length !== need1, text: need1 > 1 ? TX.play2 : TX.play, onclick: function (e) {
+    var pd = K.st.pend, wait = !!pd && pd.a === "play" && pd.key === K.st.key;   // R-41: the card is on its way (sent again until the server has it)
+    foot.appendChild(el("button", { type: "button", class: "sp-main", disabled: wait || K.st.sel.length !== need1, text: wait ? L("Skickar…", "Sending…") : need1 > 1 ? TX.play2 : TX.play, onclick: function (e) {
       e.currentTarget.disabled = true; K.st.editing = false; act("play", null, { cards: K.st.sel.slice() });
     } }));
   }

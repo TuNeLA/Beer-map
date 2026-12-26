@@ -73,7 +73,8 @@ test("split: one file per game, loaded by the room loaders and named in index.ht
 
 test("hub: the line-up of SYNTHESIS §1 (Gissa gänget = 3 modes, Förfest = forfest + kung, Östra lägret parked)", () => {
   const ui = rd("docs/js/spel-ui.js");
-  assert.match(ui, /var LINEUP = \["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest", "lek"\];/);
+  // r-games R-39 (review 26 Dec 2026): Förfest, Skämskort, Imposter first
+  assert.match(ui, /var LINEUP = \["forfest", "kort", "imposter", "quiz", "gissa", "flocken", "hatten", "vagen", "lek"\]/);
   for (const g of ["vem", "aldrig", "hellre"]) assert.match(ui, new RegExp('\\{ id: "' + g + '", hide: 1, mode2: "gissa"'));
   assert.match(ui, /\{ id: "kung", hide: 1, mode2: "forfest"/);
   assert.match(ui, /\{ id: "survivor", hide: 1,/);

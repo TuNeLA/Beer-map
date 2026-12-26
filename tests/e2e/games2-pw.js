@@ -272,7 +272,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await ctx.close();
     }
 
-    /* ---------- GM5: Namn i hatten = written answers only; Östra lägret short ---------- */
+    /* ---------- GM5: Namn i hatten = written answers only; Östra lägret parked ---------- */
     {
       const S = St({ pv: pview({ game: "hatten" }) });
       const { ctx, page } = await open(browser, 390, S);
@@ -293,8 +293,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       const S = St();
       const { ctx, page } = await open(browser, 390, S);
       await page.evaluate(() => window.PARTY.open({})); await page.waitForSelector(".pt-gcard", { timeout: 20000 }).catch(() => {}); await wait(page, 800);
-      const sv = await page.evaluate(() => { const c = document.querySelector(".pt-gcard.g-survivor .pt-gb"); return c ? [...c.children].map((x) => x.textContent) : null; });
-      ok("GM5 Östra lägret: short card text in Partyspel (≤ 50 chars)", !!sv && sv[1].length <= 50, sv);
+      // r-games R-45 (review 26 Dec 2026): Östra lägret is parked: no list shows it (was: a short card text)
+      ok("R-45 Östra lägret is not in the Partyspel list (4 games)", await page.evaluate(() => document.querySelectorAll(".pt-gcard").length === 4 && !document.querySelector(".pt-gcard.g-survivor")));
       ok("GM5 Namn i hatten card: written answers", await page.evaluate(() => /påhitta/i.test((document.querySelector(".pt-gcard.g-hatten") || {}).textContent || "")));
       await shot(page, "party-start-390");
       await ctx.close();
