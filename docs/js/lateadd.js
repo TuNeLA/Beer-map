@@ -1,6 +1,6 @@
 /* PintsNow — LATEADD (lane lateadd, owner 26 Dec 2026: "if I hold the beer button I can add extra drinks that I've forgotten
    to add"). window.LATEADD = PN.lateadd. Server: migration 0567 (add_late_drinks, undo_late_drinks, my_night_log.late).
-   1. Hold the big round button 0.5 s → the sheet "Glömt en dryck?": − n + for Öl and each other kind, one button to save.
+   1. Hold the big round button 0.7 s (a ring grows round it) → the sheet "Glömt en dryck?": − n + for Öl and each other kind, one button to save.
       It works in every state of the button (ÖL!, Ångra, the wait timer): the wait is when people remember. The click of
       the same press is eaten, so a hold never logs a beer and never undoes one.
       Same sheet from Min kväll (nightlog.js): the way in for a keyboard, a screen reader and people who do not know the hold.
@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN, U = W.U;
-  var HOLD_MS = 500, MOVE_PX = 16, MAX = 5;
+  var HOLD_MS = 700, MOVE_PX = 16, MAX = 5;
   var FIRST = ["vin", "cider", "drink", "shot"], MORE = ["rom", "whisky", "grogg", "bubbel", "annat"];
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function key() {
@@ -44,7 +44,7 @@
     var o = 0; Object.keys(st.n).forEach(function (k) { if (k !== "ol") o += st.n[k] | 0; });
     return { beers: st.n.ol | 0, others: o, all: (st.n.ol | 0) + o };
   }
-  function build(body) {
+  function build(body, hint) {
     var st = { n: { ol: 1 }, paint: [], busy: false, key: key() };
     var save = PN.el("button", { type: "button", class: "btn btn-amber la-save", onclick: function () { send(st, paint); } });
     function paint() {
@@ -57,13 +57,16 @@
     var open = PN.el("button", { type: "button", class: "btn btn-ghost la-open", text: L("Fler sorter", "More kinds"), onclick: function () { more.hidden = false; open.remove(); } });
     body.appendChild(PN.el("div", { class: "la" }, [
       PN.el("p", { class: "muted", text: L("Räknas till i kväll. Kartan och väntetiden ändras inte.", "Counted for tonight. The map and the wait do not change.") }),
+      hint ? PN.el("p", { class: "muted la-hint", text: L("Snabbare nästa gång: håll ÖL! intryckt.", "Faster next time: hold ÖL! down.") }) : null,
       PN.el("div", { class: "la-list" }, [row(st, "ol", paint)].concat(FIRST.map(function (k) { return row(st, k, paint); }), [more, open])),
       PN.el("div", { class: "la-foot" }, [save])]));
     paint();
   }
-  function openSheet() {
+  function openSheet(e) {   // e = the tap in Min kväll; the hold sends nothing. The tip about the hold comes once per phone.
     if (!PN.LIVE) return;
-    PN.openSheet(L("Glömt en dryck?", "Forgot a drink?"), build, { now: true });
+    var hint = !!e && !U.ls.get("olnu.late.hint");
+    if (hint) U.ls.set("olnu.late.hint", "1");
+    PN.openSheet(L("Glömt en dryck?", "Forgot a drink?"), function (b) { build(b, hint); }, { now: true });
   }
 
   /* ---------- save + undo ---------- */
