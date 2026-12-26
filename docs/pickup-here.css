@@ -6,6 +6,7 @@
 .pu [hidden]{display:none !important}
 .pu .pu-top{position:sticky;top:0;z-index:3;box-sizing:border-box;margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4);min-height:140px;
   background:var(--ds-card);border:1px solid var(--ds-amber);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--ds-sheet),var(--ds-sh-1);font-family:var(--ds-sans);color:var(--ds-text);text-align:left}
+:not(#sheet-body)>.pu>.pu-top{margin-top:var(--sp-2)}   /* in SOS and Hem-läge something stands right above it */
 .pu .pu-top.pu-free{position:static}
 /* the sheet has 16 px above its first child: nothing may show there above the sticky card */
 #sheet-body>.pu:first-child>.pu-top:not(.pu-free)::before{content:"";position:absolute;left:-1px;right:-1px;bottom:calc(100% + 1px);height:var(--sp-4);background:var(--ds-sheet)}
