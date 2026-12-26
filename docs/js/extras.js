@@ -80,6 +80,7 @@
       try { if (window.RUNDAN && window.RUNDAN.taxiSheet) { window.RUNDAN.taxiSheet(body); done = !!body.querySelector(".hs-call"); } } catch (e) { done = false; }
       if (done) return;
       body.textContent = "";
+      try { if (window.PN && window.PN.pickup) window.PN.pickup.into(body, "taxi"); } catch (e) {}   // I-170: my address on top here too
       body.appendChild(A.el("p", { text: t("taxiInfo") }));
       body.appendChild(A.el("div", { html: taxiHTML("btn taxi-btn") }));
       if (window.SOCIAL && window.SOCIAL.sosBlock) { body.appendChild(A.el("h3", { text: t("safety") })); window.SOCIAL.sosBlock(body); }

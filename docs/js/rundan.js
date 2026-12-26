@@ -872,6 +872,8 @@
     if (!A) return;
     var box = el("section", { class: "rnd rnd-taxi hs" });
     body.appendChild(box);
+    // I-170: "Du är här" = the address to say on the phone, above the numbers (js/pickup-here.js). Outside .hs: paintHome repaints that.
+    try { if (window.PN && window.PN.pickup) window.PN.pickup.into(body, "taxi", box); } catch (e) {}
     paintHome(box);
     try { if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body, homeRow); } catch (e) {}
     // taxi-data.js is a lazy content file: openSheet() starts the load. First open before it is there = the map search

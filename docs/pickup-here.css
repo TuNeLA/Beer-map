@@ -1,0 +1,51 @@
+/* PintsNow — the "Du är här" card (I-170, js/pickup-here.js, prefix pu-). In the "Ta dig hem" sheet, Hem-läge and SOS.
+   .pu has no box of its own (display: contents), so .pu-top can stay on top of the whole sheet while the numbers scroll. */
+:root{--pu-ring:rgba(74,163,255,.22);--pu-ring-line:rgba(74,163,255,.7)}
+.pu{display:contents}
+.pu [hidden]{display:none !important}
+.pu .pu-top{position:sticky;top:0;z-index:3;box-sizing:border-box;margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4);min-height:140px;
+  background:var(--ds-card);border:1px solid var(--ds-amber);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--ds-sheet),var(--ds-sh-1);font-family:var(--ds-sans);color:var(--ds-text);text-align:left}
+.pu .pu-top.pu-free{position:static}
+/* the sheet has 16 px above its first child: nothing may show there above the sticky card */
+.pu .pu-top:not(.pu-free)::before{content:"";position:absolute;left:-1px;right:-1px;bottom:calc(100% + 1px);height:var(--sp-4);background:var(--ds-sheet)}
+.pu .pu-top.pu-unsure{border-style:dashed;border-color:var(--ds-amber-t)}
+.pu .pu-top.pu-quiet{border-color:var(--ds-border-2)}
+.pu .pu-top p{margin:0;overflow-wrap:break-word}
+.pu .pu-top .pu-lab{font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-amber-t)}
+.pu .pu-say{margin:var(--sp-0) 0 0}
+/* the words to say: the biggest text on the sheet, it wraps and is never cut */
+.pu .pu-say .pu-name,.pu .pu-say .pu-line{font:700 var(--fs-34)/1.12 var(--ds-sans);color:var(--ds-text);letter-spacing:0;text-wrap:balance;-webkit-hyphens:auto;hyphens:auto}
+.pu .pu-long .pu-say .pu-name,.pu .pu-long .pu-say .pu-line{font-size:var(--fs-28)}
+.pu .pu-quiet .pu-say .pu-line{font-size:var(--fs-22);line-height:28px;color:var(--ds-text-2)}
+.pu .pu-say .pu-near{margin-top:var(--sp-1);font:500 var(--fs-18)/24px var(--ds-sans);color:var(--ds-text-2)}
+.pu .pu-top .pu-coord{margin-top:var(--sp-1);font:500 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text-2);font-variant-numeric:tabular-nums}
+.pu .pu-top .pu-warn{display:flex;align-items:flex-start;gap:var(--sp-2);margin-top:var(--sp-2);font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-amber-t)}
+.pu .pu-warn-i{display:inline-flex}
+.pu .pu-warn svg{flex:0 0 auto;width:20px;height:20px;margin-top:1px}
+.pu .pu-top .pu-help{margin-top:var(--sp-1);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.pu .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);box-sizing:border-box;min-height:48px;margin:0;padding:var(--sp-1) var(--sp-3);border:1px solid var(--ds-border-2);
+  border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16)/20px var(--ds-sans);letter-spacing:0;text-transform:none;box-shadow:none;cursor:pointer}
+.pu .btn svg{flex:0 0 auto;width:20px;height:20px}
+.pu .btn:focus-visible,.pu .pu-pin:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.pu .pu-go{width:100%;margin-top:var(--sp-3)}
+.pu .pu-map{position:relative;margin:0 0 var(--sp-2);overflow:hidden;border-radius:var(--r-lg);background:var(--ds-raised);-webkit-user-select:none;user-select:none}
+.pu .pu-map.pu-edit{touch-action:none;box-shadow:inset 0 0 0 2px var(--ds-amber-t);cursor:crosshair}
+.pu .pu-img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pu .pu-edit .pu-img{opacity:.92}
+.pu .pu-ring{position:absolute;box-sizing:border-box;border-radius:50%;transform:translate(-50%,-50%);background:var(--pu-ring);border:2px solid var(--pu-ring-line);pointer-events:none}
+.pu .pu-map .pu-pin{position:absolute;left:-24px;top:-44px;width:48px;height:48px;padding:0;border:0;background:none;color:var(--ds-amber);display:grid;place-items:end center;pointer-events:none}
+.pu .pu-map.pu-edit .pu-pin{pointer-events:auto;cursor:grab}
+.pu .pu-pin-i{display:block;height:44px;transition:transform var(--m-2,120ms) var(--e-std,ease)}
+.pu .pu-pin svg{display:block;width:40px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.pu .pu-pin svg path:first-child{fill:var(--ds-on-amber)}
+.pu .pu-pin.pu-up .pu-pin-i{transform:translateY(-8px)}
+.pu .pu-map .pu-move{position:absolute;right:var(--sp-2);top:var(--sp-2);min-height:44px;background:var(--pn-float);font-size:var(--fs-14)}
+.pu .pu-map .pu-back{position:absolute;left:var(--sp-2);top:var(--sp-2);min-height:44px;background:var(--pn-float);font-size:var(--fs-14)}
+.pu .btn:disabled{opacity:.5;cursor:default}
+.pu .pu-tip{position:absolute;left:var(--sp-2);top:var(--sp-2);max-width:calc(100% - 130px);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-sm);background:var(--pn-float);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans);pointer-events:none}
+.pu .pu-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+.pu .pu-acts .btn{flex:1 1 calc(50% - 4px);min-width:0;font-size:var(--fs-14)}
+/* a small phone (up to 700 px high): the call button comes before the "Lämna bilen" line, so it is on the first screen */
+@media (max-height:700px){.pu~.hs{display:flex;flex-direction:column}#sheet-body .pu~.hs>.hs-lead{order:1;margin:0 0 var(--sp-3)}#sheet-body .pu~.hs>.hs-list{order:2}#sheet-body .pu~.hs>.hs-call{margin-bottom:var(--sp-3)}
+  .pu .pu-say .pu-name,.pu .pu-say .pu-line{font-size:var(--fs-28)}.pu .pu-top{padding:var(--sp-2) var(--sp-3)}.pu .pu-acts{margin-bottom:var(--sp-3)}}
+@media (prefers-reduced-motion:reduce){.pu .pu-pin-i{transition:none}}
