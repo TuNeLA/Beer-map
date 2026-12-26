@@ -55,9 +55,11 @@
     }
     var more = PN.el("div", { class: "la-more", hidden: true }, MORE.map(function (k) { return row(st, k, paint); }));
     var open = PN.el("button", { type: "button", class: "btn btn-ghost la-open", text: L("Fler sorter", "More kinds"), onclick: function () { more.hidden = false; open.remove(); } });
+    var tip = null, tipTxt = L("Snabbare nästa gång: håll ÖL! intryckt.", "Faster next time: hold the beer button down.");
+    if (hint) tip = PN.el("p", { class: "muted la-hint", text: tipTxt });
     body.appendChild(PN.el("div", { class: "la" }, [
       PN.el("p", { class: "muted", text: L("Räknas till i kväll. Kartan och väntetiden ändras inte.", "Counted for tonight. The map and the wait do not change.") }),
-      hint ? PN.el("p", { class: "muted la-hint", text: L("Snabbare nästa gång: håll ÖL! intryckt.", "Faster next time: hold ÖL! down.") }) : null,
+      tip,
       PN.el("div", { class: "la-list" }, [row(st, "ol", paint)].concat(FIRST.map(function (k) { return row(st, k, paint); }), [more, open])),
       PN.el("div", { class: "la-foot" }, [save])]));
     paint();
