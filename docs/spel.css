@@ -261,3 +261,16 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-two .sp-opt { position: relative; padding-inline: 48px; }
 .sp-two .gg-ab { position: absolute; left: 12px; top: 12px; }
 .gg-w { margin: 12px 0 4px; font: 600 var(--fs-16) var(--ds-sans); color: var(--ds-text-2); }
+/* Gängkollen: "Skriv egna frågor" (R-44) */
+.gk-sheet { position: fixed; z-index: 2160; }
+.gk-wc { max-height: 92vh; overflow-y: auto; gap: 8px; }
+.gk-in { width: 100%; box-sizing: border-box; min-height: 48px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--ds-border-2); background: var(--ds-bg); color: var(--ds-text); font: 400 var(--fs-16)/1.4 var(--ds-sans); resize: none; }
+.gk-r { border-color: var(--ds-green); }
+.gk-msg:empty { display: none; }
+.gk-mine .gs-li span { min-width: 0; font-size: var(--fs-14); }
+.gk-back { margin-left: auto; flex: 0 0 auto; padding: 0 12px; }
+.gk-lobby { margin-top: 10px; }
+.gk-write { width: 100%; }
+.gk-rep { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--ds-text-2); font: 600 var(--fs-14) var(--ds-sans); text-decoration: underline; cursor: pointer; }
+.sp-top2 { position: relative; }
+.sp-top2 .sp-badge { position: absolute; top: 14px; right: 14px; }

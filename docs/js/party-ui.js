@@ -245,7 +245,7 @@
     // GM1: the host left / went quiet and I am the next one (0072 leave, 0440 quiet host) → my phone is the big screen now
     if (prev && prev.id === d.id && prev.me && !prev.me.is_host && d.me && d.me.is_host) {
       R.peek = false; buzz([30, 50, 30]);
-      toast(L("👑 Du är värd nu. Lägg din mobil mitt på bordet: den visar spelet.", "👑 You host now. Put your phone in the middle of the table: it shows the game."), { id: "party-host", ms: 6000 });
+      toast(L("👑 Du är värd nu. Lägg din mobil mitt på bordet: den visar spelet.", "You host now. Put your phone in the middle of the table: it shows the game."), { id: "party-host", ms: 6000 });
     } else if ((hm || (prev && prev.id === d.id && prev.host_k && prev.host_k !== d.host_k)) && d.host_k && d.host_name) {   // GR-07
       toast(hm || (prev.me && prev.me.is_host) ? L("Du är inte värd längre. " + d.host_name + " tog över.", "You are not the host any more. " + d.host_name + " took over.")
         : L(d.host_name + " är värd nu.", d.host_name + " is the host now."), { id: "party-host", ms: 6000 });
@@ -477,7 +477,7 @@
     if (me.is_host && d.reqs && d.reqs.length) body.appendChild(reqCard(d.reqs[0], d.reqs.length));   // GR-03
     // GR-07: the host is quiet: he keeps the role (90 s in a round, 5 min in the lobby), the others only see it
     if (!me.is_host && hp && R.hq && d.phase !== "end") body.appendChild(el("div", { class: "pt-away" }, [el("span", { text: L(hp.name + " är borta en stund. Hen är kvar som värd.", hp.name + " is away for a moment. Still the host.") })]));
-    if (me.is_host && R.peek) body.appendChild(btn(L("📺 Tillbaka till spelet på bordet", "📺 Back to the table view"), "pt-peekb on", function () { R.peek = false; render(); }));
+    if (me.is_host && R.peek) body.appendChild(btn(L("📺 Tillbaka till spelet på bordet", "Back to the table view"), "pt-peekb on", function () { R.peek = false; render(); }));
     if (auto) body.appendChild(el("div", { class: "pt-myturn-h" }, [el("span", { text: L("Din tur, " + me.name + "! Bordsvyn kommer tillbaka när du är klar.", "Your turn, " + me.name + "! The table view comes back when you are done.") }),
       btn(L("Visa bordsvyn", "Show the table view"), "pt-peekb pt-small", function () { R.peekOff = rk; render(); })]));
     var main = el("div", { class: "pt-main" });
@@ -738,7 +738,7 @@
     var tv = !!prefs().tv;
     var cb = el("input", { type: "checkbox", id: "pt-tv" }); cb.checked = tv;
     cb.addEventListener("change", function () { setPref("tv", cb.checked); render(); });
-    main.appendChild(el("label", { class: "pt-sw", for: "pt-tv" }, [cb, el("span", {}, [el("b", { text: L("📺 Min mobil visar bara spelet", "📺 My phone only shows the game") }), el("small", { text: L("Du spelar inte själv. Bra för en platta på bordet.", "You do not play. Good for a tablet on the table.") })])]));
+    main.appendChild(el("label", { class: "pt-sw", for: "pt-tv" }, [cb, el("span", {}, [el("b", { text: L("📺 Min mobil visar bara spelet", "My phone only shows the game") }), el("small", { text: L("Du spelar inte själv. Bra för en platta på bordet.", "You do not play. Good for a tablet on the table.") })])]));
 
     var n = active.length - (tv ? 1 : 0), min = 3,   /* bimp 0562: the server deals 1 imposter under 6 players (the label says 6+) */ max = d.max || 16;
     if (n > max) main.appendChild(P(L("Max " + max + " spelare i " + g.name + ". Ta bort någon eller välj ett annat spel.", "Max " + max + " players in " + g.name + ". Remove someone or pick another game."), "pt-warnp"));

@@ -31,19 +31,19 @@
   var S = {
     sv: {
       tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gänget",
-      title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka luren vidare. Inget nät behövs.",
-      who: "Vilka ä med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
+      title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka telefonen vidare. Inget nät behövs.",
+      who: "Vilka är med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
       noPlayers: "Skriv in minst 2 som är med.",
       pick: "Välj läge", spice: "Nivå", pen: "Straff", more: "Fler val", finish: "Avsluta", endOpen: "Regler som var igång är slut.", newLeft: "{0} nya kort", kungCount: "52 kort · 4 kungar",
       hetNote: "Het = flört, dejter och pinsamma frågor. Alla vid bordet ska vara med på det. Säg pass när du vill.",
       go: "Kör! · {0} nya kort kvar", goKung: "Kör! · Kungen", allSeen: "Ni har sett alla kort på den här nivån.", reset: "Blanda om allt",
       resume: "Fortsätt förra spelet", resumeSub: "{0} · {1} kort spelade",
       fine: "Ingen måste göra nåt: säg pass. Ta vatten emellan. 18+.",
-      loading: "Laddar korten…", loadFail: "Korten kunde int' laddas. Öppna appen med nät en gång, sen funkar dä offline.",
+      loading: "Laddar korten…", loadFail: "Korten kunde inte laddas. Öppna appen med nät en gång, sen funkar det utan.",
       next: "Nästa ›", prev: "‹ Förra", pass: "Passa", ban: "Visa aldrig igen", hint: "Tryck eller svep för nästa kort", back: "Tillbaka", close: "Stäng",
       awake: "Skärmen hålls vaken", left: "{0} kvar", virusLeft: "{0} kort kvar", svOnly: "", rules: "Regler i spel", drop: "Ta bort",
       timer: "Starta timer · {0} s", rulePh: "Skriv regeln (valfritt)", ruleSave: "Spara",
-      endH: "Leken är slut", endN: "{0} kort på {1} min", endVir: "{0} virus besegrade", endCap: "Kapten ikväll: {0}", endLeft: "{0} nya kort kvar på den här nivån",
+      endH: "Leken är slut", endN: "{0} kort på {1} min", endVir: "{0} virus besegrade", endCap: "Kapten ikväll: {0}", endHot: "Oftast på tur: {0}", endLeft: "{0} nya kort kvar på den här nivån",
       again: "Spela igen", newMode: "Byt läge", done: "Klart", kungEnd: "Länge leve kungen!", kungIntro: "Kungen: dra ett kort var, i tur och ordning. Appen minns reglerna. {0} börjar.",
       askT: "Lämna spelet?", askP: "Spelet sparas. Du kan fortsätta senare från startsidan.", stay: "Stanna kvar", leave: "Lämna spelet",
       modes: {
@@ -69,7 +69,7 @@
       next: "Next ›", prev: "‹ Back", pass: "Pass", ban: "Never show again", hint: "Tap or swipe for the next card", back: "Back", close: "Close",
       awake: "Screen stays on", left: "{0} left", virusLeft: "{0} cards left", svOnly: "Most cards are in Swedish (Dalarna dialect).", rules: "Rules in play", drop: "Remove",
       timer: "Start timer · {0} s", rulePh: "Type the rule (optional)", ruleSave: "Save",
-      endH: "The game is over", endN: "{0} cards in {1} min", endVir: "{0} viruses beaten", endCap: "Captain tonight: {0}", endLeft: "{0} new cards left on this level",
+      endH: "The game is over", endN: "{0} cards in {1} min", endVir: "{0} viruses beaten", endCap: "Captain tonight: {0}", endHot: "Picked most often: {0}", endLeft: "{0} new cards left on this level",
       again: "Play again", newMode: "Change mode", done: "Done", kungEnd: "Long live the king!", kungIntro: "The King: draw one card each, in turn. The app keeps the rules. {0} starts.",
       askT: "Leave the game?", askP: "The game is saved. You can continue later from the start screen.", stay: "Stay", leave: "Leave the game",
       modes: {
@@ -377,7 +377,9 @@
   }
   function endCard(g) {
     var mins = Math.max(1, Math.round((Date.now() - (g.t0 || Date.now())) / 60000));
-    return { type: "end", empty: true, stats: { n: g.count, min: mins, vir: g.virDone | 0, caps: g.caps.slice(-2), left: leftFor(g.mode, g.spice) } };
+    // who the cards named most (one clear name, 3 cards or more): a fun fact, not a penalty list
+    var ns = Object.keys(g.named || {}).sort(function (a, b) { return g.named[b] - g.named[a]; }), hot = ns[0] && g.named[ns[0]] > 2 && g.named[ns[0]] > (g.named[ns[1]] | 0) ? ns[0] : "";
+    return { type: "end", empty: true, stats: { n: g.count, min: mins, vir: g.virDone | 0, caps: g.caps.slice(-2), hot: hot, left: leftFor(g.mode, g.spice) } };
   }
   function draw(g) {
     // 1. A virus that ran out ends first.
@@ -801,6 +803,7 @@
     rows.push(T("endN", s.n | 0, s.min | 0));
     if (!c.kung && s.vir) rows.push(T("endVir", s.vir));
     if (!c.kung && s.caps && s.caps.length) rows.push(T("endCap", s.caps.join(", ")));
+    if (!c.kung && s.hot) rows.push(T("endHot", s.hot));
     if (c.open) rows.push(T("endOpen"));
     if (!c.kung) rows.push(T("endLeft", s.left | 0));
     art.appendChild(el("ul", { class: "ff-endl" }, rows.map(function (t) { return el("li", { text: t }); })));

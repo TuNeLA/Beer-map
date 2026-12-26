@@ -661,7 +661,7 @@
     if (run && seat === "watch") body.insertBefore(el("p", { class: "sp-watchnote", role: "status", text: TX.watchT }), body.firstChild);
     if (run && !lead(d) && foot.querySelector(".sp-main.sp-lead")) { foot.innerHTML = ""; foot.appendChild(waitCard(F(TX.waitHost, hostName(d)), L("Kolla resultatet och reagera under tiden.", "Look at the result meanwhile."))); }
     if (run && lead(d) && !isHost(d)) foot.insertBefore(el("p", { class: "sp-muted sp-awaynote", text: TX.hostAway }), foot.firstChild);
-    if (d.phase === "lobby" && d.game === "kort" && mod("kort") && mod("kort").lobby) mod("kort").lobby(body, d);   // bkort (I-164 Wave B): "Skriv egna kort" in the lobby (host + guests)
+    if (d.phase === "lobby" && mod(d.game) && mod(d.game).lobby) mod(d.game).lobby(body, d);   // "Skriv egna kort" (Skämskort), "Skriv egna frågor" (Gängkollen), host + guests
     if (d.phase === "lobby" && window.PN && PN.gameshell) body.appendChild(el("div", { class: "gs-soundrow" }, [PN.gameshell.sound.toggle("sp-sound")]));   // b0shell: the ONE sound toggle (off by default)
     if (seat !== "req" && seat !== "no") body.appendChild(el("button", { type: "button", class: "sp-sec sp-leavebtn", text: TX.leaveBtn, onclick: leaveRoom }));
     if (foot.childNodes.length) root.appendChild(foot);
@@ -767,7 +767,7 @@
     body.appendChild(el("div", { class: "sp-hero" }, [el("div", { class: "sp-big-ic", text: gm.ic }), el("h2", { text: gm.name }),
       el("p", { class: "sp-one" }, [el("b", { text: TX.howH + ": " }), gm.one || gm.sub])]));
     body.appendChild(el("ol", { class: "sp-how" }, (gm.how || []).map(function (h) { return el("li", { text: howFill(h) }); })));
-    body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" + " · " + L("du ä värd", "you host") }));
+    body.appendChild(el("h3", { class: "sp-h", text: TX.inGame + " (" + n + ")" + " · " + L("du är värd", "you host") }));
     body.appendChild(seatsOf(d, min, true));
     // goal: points (kort) or rounds (poll games)
     var goals = lsGet(LS_GOAL, {}), opts = d.game === "kort" ? [3, 5, 7, 10] : isQ ? [5, 8, 12] : [8, 12, 20, 30];
@@ -892,10 +892,13 @@
   }
   function startGame(id, goal) {
     if (id === "quiz") {
-      (PN.spelQuiz ? PN.spelQuiz.build(A, st.room) : Promise.resolve([])).then(function (qs) {
-        if (!st) return;
+      var gid = st.g && st.g.id || null, room = st.room;
+      (PN.spelQuiz ? PN.spelQuiz.build(A, room, { n: goal, group: gid }) : Promise.resolve([])).then(function (qs) {
+        if (!st || st.room !== room) return;
         if (!qs || qs.length < 3) { A.toast(TX.qFew, { err: true, id: "spel" }); render(); return; }
-        act("start", null, { game: "quiz", goal: goal, qs: qs, pen: packChoice() });
+        act("start", null, { game: "quiz", goal: goal, qs: qs.map(function (q) { return { q: q.q, o: q.o, a: q.a }; }), pen: packChoice() }).then(function () {
+          if (st && st.d && st.d.id === room && st.d.game === "quiz" && st.d.phase === "vote") PN.spelQuiz.remember(A, room, gid, qs);   // R-44: only a game that really started
+        });
       });
       return;
     }

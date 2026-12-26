@@ -326,7 +326,7 @@
       var list = gs.slice(0, 4), hit = function (g) {
         if (gs.length === 1) return Promise.resolve({ g: g, n: 2 });
         return Promise.resolve(A.rpc("group_now", { p_group_id: g.id })).then(function (r) {
-          var d = data(r), m = d && (d.live || d.now || d.list) || [];
+          var d = data(r), m = d && d.out || [];
           return { g: g, n: (Array.isArray(m) ? m : []).filter(function (x) { return x && s.names.indexOf(String(x.name || "").trim()) >= 0; }).length };
         }, function () { return { g: g, n: 0 }; });
       };

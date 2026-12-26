@@ -82,7 +82,7 @@ test("T01-02 / T01-06 card text: the 6 'Ingen/mer/min ___' prompts take any card
   assert.equal(String(W[176]), "Exets nya som är snyggare än jag");
   assert.equal(String(W[317]), "Min underbara dubbelhaka-selfie");
   assert.equal(String(W[435]), "Fiskpinnar och hårt bröd");
-  assert.equal(String(W[466]), "Kvällsbingot där alla rutor handlar om mig");
+  assert.equal(String(W[466]), "Kvällsbingon där alla rutor handlar om mig");
   assert.ok(W.length >= 707 && B.length >= 211, "decks never shrink");
 });
 

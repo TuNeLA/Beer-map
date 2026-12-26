@@ -247,3 +247,4 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff-top .ff-back{padding:0;width:44px;font-size:var(--fs-28);line-height:1}
 .ff-top .ff-end{background:rgba(0,0,0,.34)}
 .ff-end[hidden]{display:none}
+.ff.t-end .ff-pass,.ff.t-end .ff-next{visibility:hidden}
