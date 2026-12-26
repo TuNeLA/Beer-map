@@ -117,6 +117,7 @@
       case "outside_sweden": return t("outsideServer");
       case "invalid_name": return t("invalidName");
       case "group_not_found": return t("notFound");
+      case "removed_member": return I18N.L("Du är borttagen ur gruppen. Fråga chefen.", "You were removed from this group. Ask the owner.");
       case "not_authenticated": reauth(); return t("notAuth");
       case "invalid_subscription": return t("invalidSub");
       case "code_generation_failed": return t("codeGenFail");

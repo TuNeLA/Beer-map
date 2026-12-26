@@ -305,6 +305,8 @@ run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens 
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
+run rjoin      $B r-join-pw.js     # lane r-join (I-167): update without net, Ditt <year>, link to map in 6 steps + friends card, account to the home screen / Safari / new phone, quiet map card, Ikväll button (switch)
+run rjoin-wk   $B r-join-pw.js C,D,E wk   # the same account and invite paths in WebKit (iPhone 13 Pro Max)
 run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast
 run a2deliv-wk $B a2deliv-pw.js wk   # the same in WebKit (iPhone UA)
 run ownerfix   $B ownerfix-pw.js   # lane ownerfix (owner live test 11 Nov): Event sheet after Visa, Göm min pin = hide only, food icons, ticker gaps / one speed controller / reduced motion, price confirm + 1 rapport, Kontakt form

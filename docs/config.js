@@ -13,6 +13,8 @@ window.OLNU_CONFIG = {
   VAPID_PUBLIC_KEY: "BMtX3rVi1PuU-ytEsnt0udIaBKBWAELrLEUdCaWW54ltwFfISOPqqkN7DLVXbXsgMNfNxx6yWo8gnNuin8zRAtc",
   // Fast chat (lane s1speed, SQL 0507 live 13 Nov 16:57): DM chats get a Realtime nudge. true = DMs, "all" = every chat.
   dmLive: true,
+  // I-167 R-36 (27 Dec 2026): the right dock button = "Ikväll" (events, games, my night). false = "Exakt plats" as before (js/pnikv.js).
+  ikvTab: true,
   // I-127 (16 Nov 2026): address search in Hemzon + the ride destination (js/placesearch.js). "mapbox" = live suggestions
   // while typing (Mapbox Geocoding v6 temporary, the pk token above / public_config) with Nominatim as the fallback.
   // Remove the line (or "nominatim") = search only on Sök, Nominatim only.

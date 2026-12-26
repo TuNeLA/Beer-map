@@ -671,6 +671,7 @@
     return shown;
   }
   function askOnce() {
+    var f0 = +ls("olnu.firstAt") || 0; if (f0 && Date.now() - f0 < 12 * 3600e3) return;   // I-167 R-19: not on the first day
     if (mode() !== "optin" || ls(K_CONS) != null || ls(K_EV) === "0" || isBeta() || !A || !A.openSheet || !A.authed || !A.authed()) return;
     if (A.sheetOpen && A.sheetOpen()) return;
     if (!calmNow()) return;

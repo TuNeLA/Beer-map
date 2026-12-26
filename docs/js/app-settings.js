@@ -20,10 +20,7 @@
   function getName() { return PN.getName.apply(null, arguments); }
   function validName() { return PN.validName.apply(null, arguments); }
   function storedAuth() { return PN.storedAuth.apply(null, arguments); }
-  function flyttLink() { return PN.flyttLink.apply(null, arguments); }
-  function prepareExport() { return PN.prepareExport.apply(null, arguments); }
   function showFlyttExport() { return PN.showFlyttExport.apply(null, arguments); }
-  function copyFlytt() { return PN.copyFlytt.apply(null, arguments); }
   function showFlyttImport() { return PN.showFlyttImport.apply(null, arguments); }
   function showIntro() { return PN.showIntro.apply(null, arguments); }
   PN.put({
@@ -117,15 +114,12 @@
       };
       if (inAppBrowser()) {
         body.appendChild(el("p", { html: "<b>" + U.esc(t("guideInApp")) + "</b>" }));
-        body.appendChild(ol([U.esc(t("guideInApp1")), U.esc(U.isIOS() ? t("guideInApp2ios") : t("guideInApp2and"))]));
-        body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn(t("copy"), "btn-amber btn-block", function () { copyText(inviteLink()); })]));
         // Flyttlänk: opening it in Safari/Chrome brings this account (name, groups) along.
-        if (LIVE && storedAuth() && !PN.s.movedState) {
-          body.appendChild(el("p", { class: "muted", style: "margin-top:12px", text: t("flyttInAppHelp") }));
-          body.appendChild(el("div", { class: "row", style: "margin-top:6px" }, [btn(t("flyttInApp"), "btn-block", function () {
-            var code = prepareExport("inapp"); if (code) copyFlytt(flyttLink(code));
-          })]));
-          body.appendChild(el("p", { class: "muted", style: "font-size:12px", text: t("flyttSecret") }));
+        // r-join R-11: ONE button (PN.acct.safariNode); the plain link + the browser menu made a second account.
+        if (PN.acct.canMove()) body.appendChild(PN.acct.safariNode(""));
+        else {
+          body.appendChild(ol([U.esc(t("guideInApp1")), U.esc(U.isIOS() ? t("guideInApp2ios") : t("guideInApp2and"))]));
+          body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn(t("copy"), "btn-amber btn-block", function () { copyText(inviteLink()); })]));
         }
       } else if (U.isIOS()) {
         var steps = ol([t("guideIos1"), t("guideIos2"), t("guideIos3"), t("guideIos4")]);
@@ -133,20 +127,7 @@
           // Step 1: put the account in the URL (iOS may keep it as the start URL) and on the clipboard
           // (the home-screen app asks for it). The move finishes when this page comes back (finishExport).
           steps.setAttribute("start", "2");   // the steps stay visible: a new friend must see them at once
-          var box = el("div", { class: "flytt-step" });
-          box.appendChild(el("p", { html: "1. " + t("flyttIos1") }));
-          var prep = btn(t("flyttPrep"), "btn-amber btn-block", function () {
-            var code = prepareExport("home"); if (!code) return;
-            try { history.replaceState(null, "", location.pathname + "?flytt=" + code + location.hash); } catch (e) {}
-            copyFlytt(flyttLink(code));   // inside the tap: iOS allows the clipboard only here
-            prep.disabled = true; prep.textContent = t("flyttPrepped");
-            skip.hidden = true; steps.hidden = false;
-          });
-          var skip = el("button", { type: "button", class: "flytt-skip", text: t("flyttSkip"), onclick: function () { skip.hidden = true; steps.hidden = false; } });
-          box.appendChild(prep);
-          box.appendChild(el("p", { class: "muted", style: "font-size:12px;margin:8px 0 0", text: t("flyttSecret") }));
-          body.appendChild(box);
-          body.appendChild(skip);
+          body.appendChild(PN.acct.homeNode());   // r-join R-10: the same button as in the guide after the first ÖL!
         }
         body.appendChild(steps);
         var arrow = el("div", { class: "guide-arrow", "aria-hidden": "true", text: "⬇" });
@@ -522,8 +503,28 @@
     var s = [].map.call(document.scripts, function (x) { return x.getAttribute("src") || ""; }).filter(function (x) { return /(^|\/)app(\.bundle-?\d*)?\.js\?v=/.test(x); }).pop();   /* left-T25: the last bundle */
     var m = /[?&]v=([^&]+)/.exec(s || ""); return m ? m[1] : "–";
   }
+  // r-join R-13: ask the server FIRST. Before: no network = the caches were deleted and the app was gone until the net came back.
+  // The address is new each time, so the service worker cannot answer from its cache; the text must be our sw.js (a login page
+  // of a hotel Wi-Fi also answers 200). Resolves true / false, 6 s at most.
+  function serverThere() {
+    if (navigator.onLine === false) return Promise.resolve(false);
+    var ac = typeof AbortController === "function" ? new AbortController() : null;
+    return new Promise(function (res) {
+      var tm = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} res(false); }, 6000);
+      fetch("./sw.js?net=" + Date.now(), { cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (x) { clearTimeout(tm); res(/var SHELL = \[/.test(x)); }, function () { clearTimeout(tm); res(false); });
+    });
+  }
+  var updBusy = false;
+  function noNet() { updBusy = false; toast(I18N.L("Ingen täckning. Försök senare, appen funkar som vanligt.", "No connection. Try later, the app works as before."), { err: true, id: "upd", ms: 6000 }); return false; }
   function forceUpdate() {
-    toast(t("updating"));
+    if (updBusy) return Promise.resolve(false);
+    updBusy = true;
+    toast(t("updating"), { id: "upd" });
+    return serverThere().then(function (ok) { return ok ? freshReload() : noNet(); });
+  }
+  PN.updateNow = forceUpdate;   // js/pnds.js "Uppdatera appen" = the same door
+  function freshReload() {
     var jobs = [];
     if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
       return Promise.all(ks.filter(function (k) { return k.indexOf("olnu-") === 0 && k !== "olnu-pending"; }).map(function (k) { return caches.delete(k); }));
@@ -545,9 +546,10 @@
       if (!list.length) list = ["./", "./index.html", "./app.js", "./styles.css"];
       return Promise.all(list.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); }));
     }).catch(function () {}));
-    Promise.all(jobs).catch(function () {}).then(function () {
-      var u = location.pathname + "?v=" + Date.now() + location.hash;
-      location.replace(u);
+    return Promise.all(jobs).catch(function () {}).then(serverThere).then(function (ok) {
+      if (!ok) return noNet();   // the net went away meanwhile: this page stays open
+      location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+      return true;
     });
   }
   $("btn-settings").addEventListener("click", showSettings);
@@ -558,14 +560,14 @@
     if (U.isStandalone() || Date.now() - (+U.ls.get("olnu.installSeen", "0") || 0) < 864e5) return;
     if (window.INSTALL1 && window.INSTALL1.owns && window.INSTALL1.owns()) return;   // S5: no top banner once the install guide has shown
     var b = $("install-banner"), go = $("install-go");
-    if (kind === "ios") { $("install-text").textContent = t("iosInstall"); go.hidden = true; }
+    if (kind === "ios") { $("install-text").textContent = I18N.L("Lägg PintsNow på hemskärmen, så får du notiser.", "Put PintsNow on your home screen to get notifications."); go.textContent = I18N.L("Visa hur", "Show how"); go.hidden = false; }   // r-join R-10: opens the guide with "Gör klart" (the text alone lost the account)
     else { $("install-text").textContent = t("installAndroid"); go.textContent = t("install"); go.hidden = false; }
     b.hidden = false;
   }
   function hideInstallBanner() { $("install-banner").hidden = true; U.ls.set("olnu.installSeen", String(Date.now())); }
   $("install-close").addEventListener("click", hideInstallBanner);
   $("install-go").addEventListener("click", function () {
-    if (!deferredPrompt) { hideInstallBanner(); return; }
+    if (!deferredPrompt) { hideInstallBanner(); if (iosNeedsInstall()) showInstallGuide(); return; }
     deferredPrompt.prompt();
     Promise.resolve(deferredPrompt.userChoice).catch(function () {}).then(function () { deferredPrompt = null; hideInstallBanner(); });
   });

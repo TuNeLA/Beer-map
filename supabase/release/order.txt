@@ -132,4 +132,5 @@ release 0569   # storefinalrev: the 30-day job also clears places, place names a
 release 0570   # storefinal (A33): olnu_avatar_locks + a rank path on the 6 beer-count-medal items; same function + "o" on 6 rows; before the store release; additive
 release 0615   # I-167 R-55: my_night_log: late drinks stay out of hours, first, last and per hour. After 0567
 release 0610   # r-data R-48: hide the wrong recurring quiz dates (even weeks from 2027, New Year's Eve); UPDATE only; additive
+release 0590   # r-join (I-167 R-11): the "Öppna i Safari" move ticket lives 10 minutes and is taken once (handover_put / handover_take, same signatures); other sources unchanged; additive
 release 0436

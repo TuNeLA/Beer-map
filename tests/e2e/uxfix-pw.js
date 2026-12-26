@@ -131,7 +131,7 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
         await wait(page, 3000);
         const intro = await page.evaluate(() => { const r = document.getElementById("intro"); return { shown: !!r && !r.hidden, card: !!document.getElementById("jn-wel"), steps: [...document.querySelectorAll("#intro .intro-steps li")].map((l) => l.textContent) }; });
         ok("J P1-6 'Till kartan' closes the card", !intro.card, intro);
-        ok("J P1-6 intro after a join: no 'Gå med i en grupp' step", intro.shown && intro.steps.length >= 2 && !intro.steps.some((t) => /Gå med i en grupp/.test(t)), intro);
+        ok("J P1-6 after a join there is no intro card at all: the map is next (r-join R-19; was: the intro without the 'Gå med i en grupp' step)", !intro.shown, intro);
         await page.goto(BASE); await wait(page, 4000);   // the next open (no ?join): intro not finished yet
         const inst = await page.evaluate(() => ({ want: window.INSTALL1 && window.INSTALL1.want ? window.INSTALL1.want() : null, wall: [...document.querySelectorAll("[class*='mn-inst']")].some((e) => e.getClientRects().length > 0) }));
         ok("J P1-6 next open: no install wall after a join", inst.want === false && !inst.wall, inst);
