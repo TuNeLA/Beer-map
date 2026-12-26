@@ -153,9 +153,9 @@
     var h = INK_SVG + '<div class="ps-cover"><div class="ps-crest" aria-hidden="true">🍺</div><div class="ps-ct">' +
       esc(L("ÖLPASS", "BEER PASSPORT")) + '</div><div class="ps-cs">' + esc(L("KONUNGARIKET DALARNA · PINTSNOW", "KINGDOM OF DALARNA · PINTSNOW")) + "</div>" +
       '<div class="ps-holder">' + esc(name) + "</div>" +
-      '<div class="ps-stats"><span><b>' + d.bars.length + "</b>" + esc(L("krogar", "bars")) + "</span><span><b>" + d.towns.length + "</b>" + esc(L("städer", "towns")) +
+      '<div class="ps-stats"><span><b>' + d.bars.length + "</b>" + esc(d.bars.length === 1 ? L("krog", "bar") : L("krogar", "bars")) + "</span><span><b>" + d.towns.length + "</b>" + esc(d.towns.length === 1 ? L("stad", "town") : L("städer", "towns")) +
       "</span><span><b>" + d.countries.length + "</b>" + esc(d.countries.length === 1 ? L("land", "country") : L("länder", "countries")) +
-      "</span><span><b>" + d.nights + "</b>" + esc(L("kvällar", "nights")) + "</span></div></div>";
+      "</span><span><b>" + d.nights + "</b>" + esc(d.nights === 1 ? L("kväll", "night") : L("kvällar", "nights")) + "</span></div></div>";
     if (!d.bars.length && !d.towns.length) {
       h += '<p class="ps-empty">' + esc(L("Passet ä tomt än. Checka in på en krog så får du din första stämpel!", "The passport is empty. Check in at a bar to get your first stamp!")) + "</p>";
       root.innerHTML = h; return;
