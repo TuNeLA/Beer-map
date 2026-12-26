@@ -683,7 +683,7 @@
 
   /* ds30 barcl START — owner 2026-11-08: "zoomed out only some bars show; zoom in and more come". Bars that are a DOT (not a
      full pill) now go into a Mapbox GL cluster source (supercluster in the map's worker: no per-frame JS, they move with the
-     map in the same frame). Zoomed out they merge into ONE marker per area: navy capsule + foam ring + bar glyph + count, a
+     Zoomed out they merge into ONE marker per area: navy capsule + foam ring + "bars" glyph (two pins, R-31) + count, a
      second capsule behind it (stack cue, like the people cluster). Busy bar inside = amber ring, friend inside = green dot.
      Full pills (friends / people / check-ins / call-outs: tiers.js priority) stay out of it, always on top.
      Tap a cluster = zoom in to where it splits (getClusterExpansionZoom). From Leaflet z15 (GL 14) every bar is its own dot
@@ -709,7 +709,7 @@
     ops.push({ o: "rr", x: x - 1, y: y - 1, w: w + 2, h: h + 2, r: h / 2 + 1, fill: K.edge, sh: true });
     ops.push({ o: "rr", x: x, y: y, w: w, h: h, r: h / 2, fill: ring });
     ops.push({ o: "rr", x: x + 2, y: y + 2, w: w - 4, h: h - 4, r: h / 2 - 2, fill: K.navy2 });
-    ops.push({ o: "g", n: "pub", x: x + 8, y: -g / 2, s: g, fg: T.tint.pub, bg: K.navy2 });
+    ops.push({ o: "g", n: "bars", x: x + 8, y: -g / 2, s: g, fg: T.tint.pub, bg: K.navy2 });   // R-31: many bars = two pins, never the mug
     ops.push({ o: "t", x: x + 8 + g + 4, y: 0, t: t, px: px, wt: 700, fill: K.foam });
     if (friend) {   // a friend at a bar inside: the green friend badge, top-right (same badge as on a dot)
       var bx = x + w - 4, by = y + 3;
@@ -1122,7 +1122,7 @@
         o.img = f.properties.img; o.k = f.properties.k; o.px = { x: p.x + (+off[0] || 0), y: p.y + (+off[1] || 0), r: meR * k }; } } catch (e) {}
       return o;
     },
-    _crowds: function () { return crowds; },
+    zk: zk, _crowds: function () { return crowds; },
     // townfix (A19): the places a people cluster / people pin must not cover, in container px: every town lantern (disc + the friends'
     // faces row under it) and my own marker (disc + "Du" tag). mypins.js moves such a cluster aside.
     keepOut: function () {

@@ -114,6 +114,11 @@ jobs:
         run: |
           psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0568_walk_home_cleanup.sql -f supabase/tests/walkhome-0568.test.sql | tee /tmp/w0568.txt
           if grep -q '|f|' /tmp/w0568.txt || ! grep -q '^walkhome-0568 done|t|' /tmp/w0568.txt; then echo "0568 test failed"; exit 1; fi
+      - name: 0616 Följ mig hem - starts without a saved home (lane r-map)
+        env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
+        run: |
+          psql -d rh_lf -X -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0616_walk_without_home.sql -f supabase/tests/r-map-0616.test.sql | tee /tmp/r0616.txt
+          if grep -q '|f|' /tmp/r0616.txt || ! grep -q '^r-map-0616 done|t|' /tmp/r0616.txt; then echo "0616 test failed"; exit 1; fi
       - name: 0569 Rides - exact places go after 30 days (lane storefinalrev)
         env: { PGHOST: 127.0.0.1, PGPORT: '5432', PGUSER: postgres, PGPASSWORD: postgres }
         run: |

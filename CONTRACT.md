@@ -2250,7 +2250,7 @@ No new map buttons. A missing RPC (old server) = that part hides.
   lat, lng, acc, pos_at, start_dist, notified, home_notified, msg_id)` (ONE position per walk, overwritten, cleared at the end) · `walk_views(walk_id, user_id, seen_at)`.
 | name | params | returns | errors |
 |---|---|---|---|
-| `walk_start` | `p_home_lat, p_home_lng, p_keys text[] (friend_list keys), p_group_ids uuid[], p_group_id (where ✅ is posted), p_lat, p_lng, p_acc, p_name` | mine json `{id, live, started_at, ends_at, ended_at, end_reason, group_id, group_name, n, watching, seen_by, pos_at, msg_id}` | `invalid_home`, `no_viewers`, `too_many` (30), `slow_down` (1 / 10 s, 8 / 12 h) |
+| `walk_start` | `p_home_lat, p_home_lng (0616: both may be null = a walk without a home point), p_keys text[] (friend_list keys), p_group_ids uuid[], p_group_id (where ✅ is posted), p_lat, p_lng, p_acc, p_name` | mine json `{id, live, started_at, ends_at, ended_at, end_reason, group_id, group_name, n, watching, seen_by, pos_at, msg_id}` | `invalid_home`, `no_viewers`, `too_many` (30), `slow_down` (1 / 10 s, 8 / 12 h) |
 | `walk_ping` | `p_id, p_lat, p_lng, p_acc` (max every 2 s) | mine json + `ok` | `walk_not_found`, `invalid_position` |
 | `walk_end` | `p_id, p_reason home\|stop, p_line` ({n} = name, ≤ 120, no links) | mine json + `group_id`; `home` inserts "✅ {n} ä hemma! 🏠" into the walk's group chat | `walk_not_found` |
 | `walk_poll` | – | `{v, now, mine (live or ended < 10 min), watching:[{id, name, group_name, live, lat, lng, acc (only while live), pos_at, age_s, home_lat, home_lng, start_dist, started_at, ends_at, ended_at, end_reason}]}` (live or ended < 15 min); marks me as watching | – |

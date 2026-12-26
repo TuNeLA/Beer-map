@@ -880,7 +880,7 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 .hud-left>#pn-ikv2[hidden]{display:none !important}
 #pn-ikv2 .pn-ikv2-i{width:20px;height:20px;color:var(--ds-muted)}
 #pn-ikv2 .pn-ikv2-d{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#pn-ikv2 .pn-ikv2-b{width:20px;height:20px;margin:0 2px 0 var(--sp-2);vertical-align:-4px;color:var(--ds-amber-t)}
+#pn-ikv2 .pn-ikv2-b{width:18px;height:18px;margin:0 1px 0 6px;vertical-align:-4px;color:var(--ds-amber-t)}
 #pn-ikv2.pn-ikv2-ute{border-color:rgba(61,220,132,.55)}
 #pn-ikv2.pn-ikv2-ute .pn-ikv2-i{color:var(--ds-green)}
 #pn-ikv2.pn-ikv2-kanske .pn-ikv2-i{color:var(--ds-amber-t)}
