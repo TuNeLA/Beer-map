@@ -223,6 +223,9 @@
     var list = signals(info.list, { now: t, prevSk: prevSk, rises: rises, myBar: myBar(info.per), groupSkal: groupSkal(), events: eventRows(), feeds: feeds });
     if (!calm && z >= MIN_Z) {
       list = skalOnce(list, shown, rises, t);
+      // R-30: a bar inside a town lantern (glmap.js, zoomed out) has no disc of its own: its chip would sit on the lantern's number or faces
+      var inL = {}; try { var cr = W.GLBARS && W.GLBARS._crowds ? W.GLBARS._crowds() : {}; Object.keys(cr).forEach(function (g) { cr[g].ids.forEach(function (x) { inL[x] = 1; }); }); } catch (e) {}
+      list = list.filter(function (s) { return s.k !== "skal" || !inL[s.id]; });
       anim = pick(list, c, function (s) { return bounds.contains([s.lat, s.lng]); }, CAPS, capNow());
     }
     anim.forEach(function (s) { if (s.k !== "skal") return; if (shown[s.id] == null || (rises[s.id] || 0) > shown[s.id]) { shown[s.id] = t; setTimeout(function () { soon(0); }, SKAL_MS + 50); } });
@@ -258,7 +261,7 @@
     ".al-move .al-m *,html.is-moving .al-m *{animation-play-state:paused!important}" +
     // 🍻 clink (T-64): an amber chip with the cheers glyph; it clinks (a small tilt) 3 times, then it fades (R-30: gone after 5 s)
     ".al-skal .al-chip{left:0;top:0;width:18px;height:18px;scale:var(--al-k,1);translate:calc((var(--al-k,1) - 1)*26px) calc((var(--al-k,1) - 1)*14.4px);display:grid!important;place-items:center;border-radius:50%;background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);" +
-    "box-shadow:0 0 0 1.5px var(--ds-bg,#0a0f1c),0 1px 3px rgba(0,0,0,.6);transform-origin:50% 80%;animation:alClink 1.6s var(--e-io) 3 both,alGone .3s linear 4.7s forwards}" +
+    "box-shadow:0 0 0 1.5px var(--ds-bg,#0a0f1c),0 1px 3px rgba(0,0,0,.6);transform-origin:50% 80%;animation:alClink 1.6s var(--e-io) 3 both,alGone var(--m-5) var(--e-lin) 4.7s forwards}" +
     ".al-skal .al-ci{width:13px;height:13px;display:block}@keyframes alGone{to{opacity:0}}" +
     "@keyframes alClink{0%,40%,100%{transform:rotate(0)}12%{transform:rotate(-14deg)}24%{transform:rotate(10deg)}}" +
     // 📅 event: two soft rings

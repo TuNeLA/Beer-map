@@ -136,7 +136,7 @@
       if (net) drivers().then(function (ds) {
         if (!ov || !document.body.contains(drvBox)) return;
         ds.forEach(function (x) {
-          var row = el("div", "bh-drv", ic("taxi", "bh-i") + '<span class="bh-l"><b>' + esc((x.d.name || "?") + L(" kör ikväll", " drives tonight")) + "</b><small>" + esc(L("Nykter · ", "Sober · ") + (x.g.name || L("gänget", "the crew"))) + "</small></span>");
+          var row = el("div", "bh-drv", ic("car", "bh-i") + '<span class="bh-l"><b>' + esc((x.d.name || "?") + L(" kör ikväll", " drives tonight")) + "</b><small>" + esc(L("Nykter · ", "Sober · ") + (x.g.name || L("gänget", "the crew"))) + "</small></span>");
           var ask = el("button", "bh-ask", L("Skjuts?", "Ride?")); ask.type = "button"; ask.setAttribute("aria-label", L("Fråga " + (x.d.name || "") + " om skjuts", "Ask " + (x.d.name || "") + " for a ride"));
           ask.addEventListener("click", function () { log("ride"); try { W("SKJUTS").rideAsk(x.g, x.d, ask); } catch (e) {} });
           row.appendChild(ask); drvBox.appendChild(row);
@@ -156,7 +156,7 @@
         }
       } catch (e) {}
     }
-    if (document.getElementById("btn-taxi")) list.appendChild(btn("bh-small bh-more", "taxi", L("Fler sätt hem", "More ways home"),
+    if (document.getElementById("btn-taxi")) list.appendChild(btn("bh-small bh-more", "dots", L("Fler sätt hem", "More ways home"),
       drv ? L("112, SOS och din hemadress", "112, SOS and your home") : L("Fler taxibolag, Uber, dela taxin, SOS", "More taxi firms, Uber, split the taxi, SOS"), then(function () { taxiSheet(); })));
     box.appendChild(list);
     var sos = el("div", "bh-sos", "<span>" + esc(L("Appen larmar inte själv.", "The app does not call for help by itself.")) + "</span>");
