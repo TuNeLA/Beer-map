@@ -22,7 +22,7 @@
    Google (optional, hidden): only when account_config().google AND /auth/v1/settings says google is on; never in in-app
    browsers or the iOS home-screen app. linkIdentity (save) / signInWithOAuth (login); the implicit-flow return hash is
    turned into a ?flytt= import before app.js boots (this file runs first).
-   Nudge: one sheet, once ever, at a high-value moment (3rd night in olnu.nights, or in a group), never at first launch,
+   Nudge: one sheet, once ever, after the second night out (olnu.nights, tonight not counted; r-join R-12), never at first launch,
    never over a sheet / intro / the beer-type strip.
    Hidden until account_config().email is true (needs custom SMTP). OLNU_CONFIG.ACCOUNT_EMAIL / ACCOUNT_GOOGLE force on.
    social-b S4: the BETA build (window.PN_BETA / #olnu-beta) treats email_login as on (owner 10 Nov), unless Supabase Auth
@@ -78,17 +78,17 @@
     sv: {
       sect: "🔐 Ditt konto",
       saveBtn: "🔐 Spara ditt konto",
-      saveWhy: ["Just nu bor kontot bara i den här webbläsaren. Rensar du den, byter lur eller öppnar hemskärmsappen ä allt borta. Spara mä e-post så hittar du alltid tillbaka.",
-        "Kontot sitter bara fast i den här webbläsaren. Koppla en e-post så kan du logga in igen var som helst – grupper, medaljer å historik följer mä."],
-      lostBtn: "🔑 Tappat ditt konto? Logga in mä e-post",
+      saveWhy: ["Just nu bor kontot bara i den här webbläsaren. Rensar du den, byter telefon eller öppnar hemskärmsappen är allt borta. Spara med e-post så hittar du alltid tillbaka.",
+        "Kontot sitter bara fast i den här webbläsaren. Koppla en e-post så kan du logga in igen var som helst – grupper, medaljer och historik följer med."],
+      lostBtn: "🔑 Tappat ditt konto? Logga in med e-post",
       signedAs: "Inloggad som {0}",
-      signedHelp: "Samma e-post i hemskärmsappen eller på en ny lur = samma konto. Ingen kod behövs här igen.",
+      signedHelp: "Samma e-post i hemskärmsappen eller på en ny telefon = samma konto. Ingen kod behövs här igen.",
       changeBtn: "✉️ Byt e-post",
       logoutBtn: "🚪 Logga ut",
-      entryHave: "Har du redan ett konto? Logga in mä e-post",
-      entryLost: "🔑 Tappat ditt konto? Logga in mä e-post",
-      googleSave: "G  Fortsätt mä Google",
-      googleLogin: "G  Logga in mä Google",
+      entryHave: "Har du redan ett konto? Logga in med e-post",
+      entryLost: "🔑 Tappat ditt konto? Logga in med e-post",
+      googleSave: "G  Fortsätt med Google",
+      googleLogin: "G  Logga in med Google",
       saveTitle: "🔐 Spara kontot",
       loginTitle: "🔑 Logga in",
       changeTitle: "✉️ Byt e-post",
@@ -98,11 +98,11 @@
       sendCode: "📨 Skicka kod",
       sending: "Skickar…",
       oneField: "En kod till mejlen – inga lösenord, inga länkar. Har e-posten redan ett konto loggar du in på det.",
-      loginWhy: "Skriv e-posten du sparade kontot mä. Du får en kod – inga lösenord, inga länkar att klicka.",
+      loginWhy: "Skriv e-posten du sparade kontot med. Du får en kod – inga lösenord, inga länkar att klicka.",
       codeSent: "Vi har skickat en kod till {0}. Skriv in koden här.",
       codeSentNew: "Steg 1 av 2: koden som kom till den NYA adressen {0}.",
       codeSentOld: "Steg 2 av 2: nu koden som kom till din gamla adress {0}.",
-      codeSpam: "Syns int mejlet? Kolla skräpposten.",
+      codeSpam: "Syns inte mejlet? Kolla skräpposten.",
       code: "Koden från mejlet",
       checking: "Kollar…",
       verify: "✅ Klart",
@@ -111,54 +111,52 @@
       changeEmail: "Fel e-post? Ändra",
       back: "← Tillbaka",
       openMail: "📬 Öppna {0}",
-      privacy: "Vi sparar bara e-posten för inloggning. Inga utskick, ingen reklam. Den syns int för nån annan.",
-      loginReplace: "⚠️ Kontot på den här enheten ä int sparat. Loggar du in på ett annat lämnar du det här.",
+      privacy: "Vi sparar bara e-posten för inloggning. Inga utskick, ingen reklam. Den syns inte för någon annan.",
+      loginReplace: "⚠️ Kontot på den här enheten är inte sparat. Loggar du in på ett annat lämnar du det här.",
       choiceTitle: "Vilket konto vill du ha kvar?",
-      choiceText: "{0} har ett sparat konto. Den här telefonen har också ett osparat konto mä {1}.",
+      choiceText: "{0} har ett sparat konto. Den här telefonen har också ett osparat konto med {1}.",
       choiceSaved: "🔑 Mitt sparade konto (rekommenderas)",
       choiceThis: "📱 Behåll det här kontot istället",
-      merge: "Ta mä grupperna hit: {0}",
-      mergeOk: " {0} grupp(er) följde mä.",
-      mergeFail: " Grupperna gick int att flytta – gå mä igen mä koden.",
-      okSavedH: "✅ Kontot ä sparat",
-      okSavedP: ["Samma konto, nu kopplat till {0}. Logga in mä den i hemskärmsappen eller på en ny lur – då ä du här direkt.",
-        "Basen ä säkrad, soldat. {0} ä din nyckel – på vilken lur som helst."],
-      okChangedH: "✅ E-posten ä bytt",
-      okChangedP: "Nu loggar du in mä {0}.",
+      merge: "Ta med grupperna hit: {0}",
+      mergeOk: " {0} grupp(er) följde med.",
+      mergeFail: " Grupperna gick inte att flytta – gå med igen med koden.",
+      okSavedH: "✅ Kontot är sparat",
+      okSavedP: ["Samma konto, nu kopplat till {0}. Logga in med den i hemskärmsappen eller på en ny telefon – då är du här direkt.",
+        "Klart. Logga in med {0} på vilken telefon som helst."],
+      okChangedH: "✅ E-posten är bytt",
+      okChangedP: "Nu loggar du in med {0}.",
       okBtn: "Klart",
-      okLogin: ["🔑 Välkommen tillbaka{0}! Kontot ä på plats.", "🔑 Inloggad{0}. Truppen ä samlad igen.", "🔑 Där ä du ju{0}! Allt ä kvar."],
+      okLogin: ["🔑 Välkommen tillbaka{0}! Kontot är på plats.", "🔑 Inloggad{0}. Allt är kvar."],
       eExists: "Den e-posten hör redan till ett PintsNow-konto. Vi skickar en kod så du kan logga in på det.",
-      eRate: "För många försök på kort tid. Vänta {0} å försök igen.",
+      eRate: "För många försök på kort tid. Vänta {0} och försök igen.",
       eRateNoS: "en stund",
-      eWrong: "Fel kod – kolla siffrorna i mejlet å försök igen.",
+      eWrong: "Fel kod – kolla siffrorna i mejlet och försök igen.",
       eExpired: "Koden har gått ut. Tryck Skicka ny kod.",
-      eNoUser: "Vi hittade inget sparat konto på {0}. Kolla stavningen – eller spara det här kontot mä den.",
-      eNoUserNew: "Vi hittade inget sparat konto på {0}. Kolla stavningen – eller starta ett nytt konto mä den.",
-      saveInstead: "🔐 Spara det här kontot mä {0} istället",
-      startNew: "🔐 Starta ett nytt konto mä {0}",
-      eBadEmail: "Det där ser int ut som en e-post.",
-      eSameEmail: "Det ä ju redan din e-post.",
-      eOff: "Inloggning mä e-post ä int påslagen än.",
-      eNet: "Ingen kontakt mä servern. Kolla nätet å försök igen.",
-      eNoSession: "Vänta tills appen har loggat in, å försök igen.",
-      eFail: "Nåt gick snett. Försök igen om en stund.",
-      eGoogleTaken: "Det Google-kontot hör redan till ett annat PintsNow-konto. Logga in mä Google istället?",
-      eGoogle: "Google-inloggningen blev int av. Försök igen, eller använd e-post.",
-      googleOk: "✅ Google ä kopplat. Kontot ä sparat!",
+      eNoUser: "Vi hittade inget sparat konto på {0}. Kolla stavningen – eller spara det här kontot med den.",
+      eNoUserNew: "Vi hittade inget sparat konto på {0}. Kolla stavningen – eller starta ett nytt konto med den.",
+      saveInstead: "🔐 Spara det här kontot med {0} istället",
+      startNew: "🔐 Starta ett nytt konto med {0}",
+      eBadEmail: "Det där ser inte ut som en e-post.",
+      eSameEmail: "Det är ju redan din e-post.",
+      eOff: "Inloggning med e-post är inte påslagen än.",
+      eNet: "Ingen kontakt med servern. Kolla nätet och försök igen.",
+      eNoSession: "Vänta tills appen har loggat in, och försök igen.",
+      eFail: "Något gick fel. Försök igen om en stund.",
+      eGoogleTaken: "Det Google-kontot hör redan till ett annat PintsNow-konto. Logga in med Google istället?",
+      eGoogle: "Google-inloggningen blev inte av. Försök igen, eller använd e-post.",
+      googleOk: "✅ Google är kopplat. Kontot är sparat!",
       logoutTitle: "🚪 Logga ut",
-      logoutSaved: "Du loggas ut på den här enheten. Logga in igen när du vill mä {0}.",
-      logoutUnsaved: "⚠️ Kontot ä INT sparat. Loggar du ut ä grupper, medaljer å historik borta för alltid – ingen kan få tillbaka dem.",
+      logoutSaved: "Du loggas ut på den här enheten. Logga in igen när du vill med {0}.",
+      logoutUnsaved: "⚠️ Kontot är INTE sparat. Loggar du ut är grupper, medaljer och historik borta för alltid – ingen kan få tillbaka dem.",
       logoutGo: "🚪 Logga ut",
       logoutAnyway: "Logga ut ändå",
       logoutSaveFirst: "🔐 Lägg till e-post först",
       cancel: "Avbryt",
-      nudgeTitle: ["🔐 Säkra kontot, soldat", "🔐 Dags att säkra basen", "🔐 Int tappa bort dig nu"],
+      nudgeTitle: "Spara kontot",
       nudgeNights: "Du har {0} kvällar i loggen. ",
-      nudgeGroup: "Du ä mä i en grupp nu. ",
-      nudgeBody: ["Just nu bor kontot bara i den här webbläsaren – rensar du den eller byter till hemskärmsappen ä allt borta. Spara mä e-post på 30 sekunder.",
-        "Kompisar har tappat sina konton när de bytt lur eller öppnat hemskärmsappen. Koppla en e-post så kommer du alltid tillbaka."],
-      nudgeGo: "🔐 Spara nu",
-      nudgeLater: "Sen"
+      nudgeBody: "Kontot finns bara på den här telefonen. Byter du telefon eller rensar den är grupper, medaljer och kvällar borta. Med din e-post hittar du alltid tillbaka. Du får en kod, inget lösenord behövs.",
+      nudgeGo: "Spara med e-post",
+      nudgeLater: "Inte nu"
     },
     en: {
       sect: "🔐 Your account",
@@ -237,13 +235,11 @@
       logoutAnyway: "Log out anyway",
       logoutSaveFirst: "🔐 Save the account first",
       cancel: "Cancel",
-      nudgeTitle: ["🔐 Secure your account, soldier", "🔐 Time to secure the base", "🔐 Don't get lost now"],
+      nudgeTitle: "Save your account",
       nudgeNights: "You have {0} nights in the log. ",
-      nudgeGroup: "You are in a group now. ",
-      nudgeBody: ["Right now the account lives only in this browser – clear it or switch to the home-screen app and it is gone. Save it with e-mail in 30 seconds.",
-        "Friends lost their accounts when they changed phones or opened the home-screen app. Add an e-mail and you always get back."],
-      nudgeGo: "🔐 Save now",
-      nudgeLater: "Later"
+      nudgeBody: "The account is only on this phone. Change or clear the phone and your groups, medals and nights are gone. With your e-mail you always find your way back. You get a code, no password.",
+      nudgeGo: "Save with e-mail",
+      nudgeLater: "Not now"
     }
   };
   function T(k) {
@@ -729,34 +725,29 @@
   }
 
   /* ---------- nudge (once ever, at a high-value moment) ---------- */
-  var groupsAsked = false, shownThisSession = false;
-  function nights() { var l = lsJSON("olnu.nights"); return Array.isArray(l) ? l.length : 0; }
-  function nudgeCandidate() { return on() && !saved() && !!stored() && !ls(NUDGE_KEY, "") && !pendGet(); }
-  function nudgeReason() {
-    if (!nudgeCandidate()) return null;
-    if (nights() >= 3) return "nights";
-    if (ls(GROUP_KEY, "") === "1") return "group";
-    return null;
+  var shownThisSession = false;
+  // r-join R-12: asked ONCE, after the second night out (was: the 3rd night, or at once in a group). Tonight does not count: a
+  // person who is out now gets the question another day.
+  function nights() {
+    var l = lsJSON("olnu.nights"), k = ""; try { k = window.NEWS && window.NEWS.nightKey ? String(window.NEWS.nightKey()) : ""; } catch (e) {}
+    return Array.isArray(l) ? l.filter(function (x) { return x !== k; }).length : 0;
   }
+  function nudgeCandidate() { return on() && !saved() && !!stored() && !ls(NUDGE_KEY, "") && !pendGet(); }
+  function nudgeReason() { return nudgeCandidate() && nights() >= 2 ? "nights" : null; }
   function tryNudge() {
     var why = nudgeReason();
     if (!why || shownThisSession || !A || !A.authed || !A.authed()) return;
     if (document.hidden || (A.sheetOpen && A.sheetOpen()) || ($("intro") && !$("intro").hidden)) return;
     if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) return;   // never over the beer-type strip
+    if (window.PN && window.PN.popq && !window.PN.popq.idle()) return;   // the map is idle and nothing else is up (POPUP-RULES)
     shownThisSession = true;
     lsSet(NUDGE_KEY, String(Date.now()));
     A.openSheet(T("nudgeTitle"), function (body) {
       body.classList.add("acct-nudge");
-      var lead = why === "nights" ? T("nudgeNights", nights()) : T("nudgeGroup");
-      body.appendChild(el("p", { class: "acct-p", text: lead + T("nudgeBody") }));
+      body.appendChild(el("p", { class: "acct-p", text: T("nudgeNights", nights()) + T("nudgeBody") }));
       body.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [btn(T("nudgeLater"), "", function () { A.closeSheet(); }),
         btn(T("nudgeGo"), "btn-amber", function () { body.innerHTML = ""; flow(body, "auto", {}); })]));
     });
-  }
-  function checkGroups() {
-    if (groupsAsked || !A || ls(GROUP_KEY, "") === "1" || !nudgeCandidate()) return;
-    groupsAsked = true;
-    rpc("my_groups").then(function (r) { if (r && !r.error && Array.isArray(r.data) && r.data.length) { lsSet(GROUP_KEY, "1"); tryNudge(); } });
   }
 
   /* ---------- styles (own block; app tokens with fallbacks) ---------- */
@@ -832,7 +823,7 @@
       }
       loadCfg(false).then(function () {
         setTimeout(resumeSheet, 1500);
-        setTimeout(function () { checkGroups(); tryNudge(); }, 20000);
+        setTimeout(tryNudge, 20000);
       });
     },
     onPoll: function () { if (nudgeCandidate()) tryNudge(); },

@@ -293,7 +293,53 @@ async function partG(browser) {
   await ctx.close();
 }
 
-const RUN = { A: partA, B: partB, C: partC, D: partD, E: partE, G: partG };
+async function partF(browser) {
+  const S = server(); S.allIn = true;
+  const start = async (o) => {
+    const { ctx, page } = await phone(browser, S, IPH);
+    await ctx.addInitScript((n) => { if (sessionStorage.getItem("f")) return; sessionStorage.setItem("f", "1"); ["olnu.age18", "olnu.intro", "olnu.locOk", "olnu.newsPn", "olnu.notifAsked"].forEach((k) => localStorage.setItem(k, "1")); localStorage.setItem("olnu.name", "Sam"); if (n) localStorage.setItem("olnu.nights", JSON.stringify(n)); }, o.nights);
+    await page.goto(BASE + "?kanal=stabil"); await until(page, () => window.PN && PN.s && PN.s.client); await page.evaluate(() => PN.signIn()); await until(page, () => PN.s.authed);
+    await until(page, () => window.ACCOUNT && ACCOUNT.on(), null, 8000); await wait(page, 1500);
+    return { ctx, page };
+  };
+  const nudge = async (page) => { await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; document.querySelectorAll(".pn-prime,.pn-loc").forEach((x) => x.remove()); PN.popq._reset(); PN.popq._idle(9000); ACCOUNT.onPoll(); }); await wait(page, 700); return text(page, "#sheet:not([hidden]) #sheet-title"); };
+  let a = await start({ nights: ["2026-11-07"] });
+  ok("F1 after one night: no question", !/Spara kontot/.test(await nudge(a.page))); await a.ctx.close();
+  a = await start({ nights: ["2026-11-06", "2026-11-07"] });
+  ok("F2 after the second night: 'Spara kontot'", /Spara kontot/.test(await nudge(a.page)) && /Du har 2 kvällar i loggen/.test(await text(a.page, "#sheet-body")), await text(a.page, "#sheet"));
+  await shot(a.page, "save-account"); await a.page.evaluate(() => PN.closeSheet()); await wait(a.page, 900);
+  ok("F3 asked once", !/Spara kontot/.test(await nudge(a.page)));
+  const u = await auth(a.page); await a.page.evaluate(() => ACCOUNT.openSave()); await until(a.page, () => !!document.querySelector(".acct-email"));
+  await a.page.fill(".acct-email", "sam@example.com"); await a.page.press(".acct-email", "Enter"); await until(a.page, () => !!document.querySelector(".acct-code")); await a.page.fill(".acct-code", "123456"); await until(a.page, () => /Kontot är sparat/.test(document.getElementById("sheet-body").innerText));
+  ok("F4 e-mail + code = the same account, saved", (await auth(a.page)) === u && /Kontot är sparat/.test(await text(a.page, "#sheet-body")) && await a.page.evaluate(() => ACCOUNT.saved()), await text(a.page, "#sheet-body")); await a.ctx.close();
+  S.allIn = false;   // the new phone has no groups of its own
+  const b = await phone(browser, S, IPH); await b.ctx.addInitScript(() => { ["olnu.age18", "olnu.intro", "olnu.newsPn"].forEach((k) => localStorage.setItem(k, "1")); });
+  await b.page.goto(BASE + "?kanal=stabil"); await until(b.page, () => window.ACCOUNT && window.PN && PN.s && PN.s.client && ACCOUNT.on(), null, 12000); await wait(b.page, 1500);
+  await b.page.evaluate(() => ACCOUNT.openLogin()); await until(b.page, () => !!document.querySelector(".acct-email")); await b.page.fill(".acct-email", "sam@example.com"); await b.page.press(".acct-email", "Enter");
+  await until(b.page, () => !!document.querySelector(".acct-code")); await b.page.fill(".acct-code", "123456"); await wait(b.page, 5000);
+  ok("F5 a new phone + the e-mail code = the same person", (await auth(b.page)) === u, { u, b: await auth(b.page) }); await b.ctx.close();
+}
+
+async function partH(browser) {
+  const T0 = Date.now(), evs = { v: 1, server_time: new Date(T0).toISOString(), events: [{ id: 501, title: "Quiz", type: "quiz", starts_at: new Date(T0 + 60 * 60e3).toISOString(), place: "Pitchers", town: "Ludvika", km: 0.2, going: 0 }, { id: 502, title: "Ludvika HF - Borlänge", type: "hockey", starts_at: new Date(T0 + 30 * 60e3).toISOString(), place: "Hitachi Arena", town: "Ludvika", km: 1, going: 0 }] };
+  const open = async (on) => {
+    const { ctx, page } = await ctxFor(browser, VP, { noSW: true }); if (on) await ctx.addInitScript(() => localStorage.setItem("olnu.ikvTab", "1"));
+    await page.route(/rpc\/events_near[23]?$/, (r) => J(r, evs)); await boot(page); await wait(page, 2500); return { ctx, page };
+  };
+  let x = await open(false);
+  ok("H1 switch off: the dock is as before", await vis(x.page, "#prec-seg") && !(await x.page.locator("#btn-ikv").count())); await shot(x.page, "dock-before"); await x.ctx.close();
+  x = await open(true); const p = x.page;
+  const g = await p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, w: q.width, h: q.height }; }; return { i: r("#btn-ikv"), g: r("#btn-groups"), b: r("#btn-beer"), w: innerWidth }; });
+  ok("H2 switch on: 'Ikväll' has the thumb place, as big as Grupper, clear of ÖL!", !!g.i && !(await vis(p, "#prec-seg")) && Math.abs(g.i.w - g.g.w) < 2 && Math.abs(g.i.h - g.g.h) < 2 && Math.abs((g.w - g.i.r) - g.g.l) < 2 && g.i.l > g.b.r, g);
+  await shot(p, "dock-after"); await tap(p, "#btn-ikv"); await wait(p, 1200); await shot(p, "tonight");
+  const t = await text(p, "#sheet-body");
+  ok("H3 the sheet has events, games, my night, the crew and the way to the location choice", ["Min kväll", "Gänget ikväll", "Quiz", "Alla event", "Spel", "Synlighet"].every((w) => t.indexOf(w) >= 0), t);
+  await tap(p, ".pn-tn-vis"); await wait(p, 1000);
+  ok("H4 the location choice is under the eye", /Exakt plats/.test(await text(p, "#sheet-body")), await text(p, "#sheet-body"));
+  await x.ctx.close();
+}
+
+const RUN = { A: partA, B: partB, C: partC, D: partD, E: partE, F: partF, G: partG, H: partH };
 module.exports = { RUN, server, phone, ok, wait, until, text, vis, tap, shot, auth, J, VP, BASE, IPH, GID };
 if (require.main === module) (async () => {
   let b; try { b = WK ? await webkit.launch() : await chromium.launch({ executablePath: require("./env.js").CHROME }); } catch (e) { console.log("SKIP: no browser " + String(e.message || e).split("\n")[0]); process.exit(WK ? 0 : 1); }

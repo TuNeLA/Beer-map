@@ -9,6 +9,10 @@
    One state source for the label: PNUI's Ikväll state (pnui.js: the saved choice of this night first, the server answer
    only when newer) + MYCOUNT's number. No logic of its own: status = PNUI.setIkv, driving = SKJUTS.setDriver, Hämta mig =
    SKJUTS.openPickup, Ta dig hem = #btn-taxi (extras.js showTaxi). Hidden in public / demo mode and before sign-in.
+   r-join R-36 (I-167; behind a switch until Anton has seen the pictures): the best thumb place, the right button of the dock, is
+   "Ikväll" = events, games and my night in one sheet, in the place of "Exakt plats". The location choice stays under the eye
+   (js/pnvis.js) and the sheet has a row to it. ON when OLNU_CONFIG.ikvTab or PN_CFG.ikvTab is true, or on one phone with
+   localStorage "olnu.ikvTab" = "1". OFF = the dock is as before.
    window.PNIKV = { open, close, openHome, count, paint, isOpen, _menu }. */
 (function () {
   "use strict";
@@ -140,13 +144,61 @@
     return false;
   }
 
+  /* ---------- R-36: the dock button "Ikväll" + its sheet ---------- */
+  var tab = null, tabSig = "";
+  function tabOn() {
+    try { if (localStorage.getItem("olnu.ikvTab") === "1") return true; } catch (e) {}
+    return !!((W("OLNU_CONFIG") && W("OLNU_CONFIG").ikvTab === true) || (W("PN_CFG") && W("PN_CFG").ikvTab === true));
+  }
+  function evTonight() {
+    var E = W("EVSHEET"); if (!E || !E._cache) return [];
+    return ((E._cache() || {}).rows || []).filter(function (e) { return e && e.id != null && !e.pending && E._inTime(e, "tonight"); }).sort(function (a, b) { return Date.parse(a.starts_at) - Date.parse(b.starts_at); });
+  }
+  function paintTab() {
+    var on = tabOn(), dr = document.querySelector(".dock-row"); if (!dr) return;
+    if (document.documentElement.classList.contains("pn-ikvtab") !== on) document.documentElement.classList.toggle("pn-ikvtab", on);
+    if (!on) { if (tab) { tab.remove(); tab = null; tabSig = ""; } return; }
+    if (!tab || tab.parentNode !== dr) {
+      tab = el("button", "side-btn pn-ikvb"); tab.type = "button"; tab.id = "btn-ikv"; tab.setAttribute("aria-haspopup", "dialog");
+      tab.addEventListener("click", function (e) { e.stopPropagation(); openTonight(); });
+      dr.appendChild(tab); tabSig = "";
+    }
+    var k = evTonight().length, sg = String(k); if (sg === tabSig) return; tabSig = sg;
+    tab.innerHTML = '<span class="side-ico" aria-hidden="true">' + ic("night-out") + '</span><span class="side-label">' + L("Ikväll", "Tonight") + "</span>" + (k ? '<span class="pn-ikvb-n">' + k + " event</span>" : "");
+    tab.setAttribute("aria-label", L("Ikväll: event, spel och min kväll", "Tonight: events, games and my night") + (k ? ", " + k + " event" : ""));
+  }
+  function evTime(iso) { try { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); } catch (e) { return ""; } }
+  function sect(body, title) { var x = el("section", "ds-section"); if (title) { var hd = el("h3", "ds-section-h"); hd.textContent = title; x.appendChild(hd); } var l = el("div", "ds-list pn-list pn-tn-l"); x.appendChild(l); body.appendChild(x); return l; }
+  function openTonight() {
+    var A = api(); if (!A || !A.openSheet) return false;
+    return A.openSheet(L("Ikväll", "Tonight"), function (body) {
+      body.classList.add("pn-tn");
+      var evs = evTonight(), E = W("EVSHEET"), me = sect(body, ""), s = ST[mine()];
+      me.appendChild(row("moon", NAME, (s ? s[1] : L("Inget svar än", "No answer yet")) + (n > 0 ? " · " + (n === 1 ? L("1 dryck", "1 drink") : n + L(" drycker", " drinks")) : ""), closeThen(function () { open(); }), null, "pn-tn-me"));
+      if (W("PNUI") && W("PNUI").openIkvall) me.appendChild(row("users", L("Gänget ikväll", "The crew tonight"), L("Vilka är ute, kanske och hemma", "Who is out, maybe and at home"), closeThen(function () { W("PNUI").openIkvall(); }), null, "pn-tn-crew"));
+      if (E && E.open) {
+        var le = sect(body, L("Event ikväll", "Events tonight"));
+        evs.slice(0, 3).forEach(function (e) {
+          var b = e.bar_id && W("BARS") && W("BARS").byId ? W("BARS").byId(e.bar_id) : null;
+          le.appendChild(row("calendar", evTime(e.starts_at) + " " + e.title, (b && b.name) || e.place || e.town || "", closeThen(function () { E.openDetail(e.id); }), null, "pn-tn-ev"));
+        });
+        le.appendChild(row("calendar", evs.length ? L("Alla event", "All events") : L("Inget event ikväll", "No events tonight"), L("Ikväll, helgen och månaden", "Tonight, the weekend and the month"), closeThen(function () { E.open(); }), null, "pn-tn-all"));
+      }
+      var lg = sect(body, L("Spela", "Play")), any = false;
+      try { var g1 = W("GAMEINVITE") && W("GAMEINVITE").ikvRow && W("GAMEINVITE").ikvRow(row, closeThen); if (g1) { lg.appendChild(g1); any = true; } } catch (e) {}
+      try { var g2 = W("GAMES") && W("GAMES").ikvRow && W("GAMES").ikvRow(row, closeThen); if (g2) { lg.appendChild(g2); any = true; } } catch (e) {}
+      if (!any) lg.parentNode.remove();
+      try { if (W("PNVIS") && W("PNVIS").linkRow) sect(body, L("Vem ser mig och var", "Who sees me and where")).appendChild(W("PNVIS").linkRow("pn-tn-vis")); } catch (e) {}
+    });
+  }
+
   function start() {
-    paint();
-    var keep = function () { paint(); };   // cheap: reads state, writes on change
+    paint(); paintTab();
+    var keep = function () { paint(); paintTab(); };   // cheap: reads state, writes on change
     if (window.PN && PN.idle) PN.idle.every(keep, 1000); else setInterval(keep, 1000);   // timers B10: sleeps while the map is out of sight
     if (window.MutationObserver) new MutationObserver(function () { ensureChip(); }).observe(document.body, { childList: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.PNIKV = { open: open, close: close, openHome: openHome, count: count, isOpen: isOpen, label: label,
+  window.PNIKV = { open: open, close: close, openHome: openHome, count: count, isOpen: isOpen, label: label, openTonight: openTonight,
     paint: function () { sig = ""; paint(); }, _menu: function () { return isOpen() ? box : null; } };
 })();

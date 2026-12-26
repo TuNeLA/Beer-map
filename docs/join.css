@@ -144,3 +144,8 @@ a.jn-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .sg-meet:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
 .sg-meet-go{min-height:56px}
 .sg-meet-no{margin-top:var(--ds-2);min-height:44px}
+/* R-36: the dock button "Ikväll" in the place of "Exakt plats" (pnikv.js, behind the switch ikvTab) */
+html.pn-ikvtab body .dock-row>.prec,html.pn-ikvtab body #prec-hint{display:none !important}
+html body .dock-row>.side-btn.pn-ikvb{justify-self:end}
+.pn-ikvb .side-ico{color:var(--ds-amber-t)}
+.pn-ikvb-n{font:600 var(--fs-14)/18px var(--ds-sans);color:var(--ds-amber-t);white-space:nowrap}
