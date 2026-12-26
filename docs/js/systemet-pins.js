@@ -90,7 +90,7 @@
     ms = ms == null ? Date.now() : ms;
     var o = O(), dev = devFor(s, dateOf(ms)), rd = o && o.sbDay ? o.sbDay(ms) : {};
     var st = statusOf(s, ms), ln = stateLine(st, !dev && o && o.redWhy ? o.redWhy(rd.today) : ""), iv = dayIv(s, ms);
-    var check = rd.tomorrow ? tx("Kolla tiderna: i morgon är det " + rd.tomorrow.sv + ".", "Check the hours: tomorrow is " + rd.tomorrow.en + ".") : "";
+    var check = rd.tomorrow ? tx("Kolla tiderna: i morgon är det " + rd.tomorrow.n + ".", "Check the hours: tomorrow is " + rd.tomorrow.n + ".") : "";
     return { title: "Systembolaget" + (placeName(s) ? " " + placeName(s) : ""), state: ln.t, cls: ln.cls, open: !!st.open,
       today: st.known ? tx("Idag: ", "Today: ") + (iv || tx("stängt", "closed")) : "", addr: s.addr || "", guess: !!s.guess, special: !!dev || !!(rd.today && rd.today.cap && iv), check: check };
   }

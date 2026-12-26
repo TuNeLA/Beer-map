@@ -109,18 +109,18 @@
     return utc(y, Math.floor(n / 31), (n % 31) + 1);
   }
   function firstSat(d) { return plus(d, (6 - d.getUTCDay() + 7) % 7); }   // the first Saturday on or after d
-  // {"YYYY-MM-DD": {sv, en, eve?: closed eve, cap?: closes at the latest (minutes)}} for one year
+  // {"YYYY-MM-DD": {n: name, eve?: closed eve, cap?: closes at the latest (minutes)}} for one year
   function redDays(y) {
     if (RED[y]) return RED[y];
     var o = {}, e = easter(y), mid = firstSat(utc(y, 6, 20));
-    var add = function (d, a, b, x) { o[iso(d)] = Object.assign({ sv: a, en: b }, x || {}); };
-    add(utc(y, 1, 1), "nyårsdagen", "New Year's Day"); add(utc(y, 1, 6), "trettondagen", "Epiphany");
-    add(plus(e, -2), "långfredagen", "Good Friday"); add(e, "påskdagen", "Easter Day"); add(plus(e, 1), "annandag påsk", "Easter Monday");
-    add(utc(y, 5, 1), "första maj", "May Day"); add(plus(e, 39), "Kristi himmelsfärdsdag", "Ascension Day"); add(plus(e, 49), "pingstdagen", "Whit Sunday");
-    add(utc(y, 6, 6), "nationaldagen", "National Day"); add(plus(mid, -1), "midsommarafton", "Midsummer Eve", { eve: true }); add(mid, "midsommardagen", "Midsummer Day");
-    add(firstSat(utc(y, 10, 31)), "alla helgons dag", "All Saints' Day");
-    add(utc(y, 12, 24), "julafton", "Christmas Eve", { eve: true }); add(utc(y, 12, 25), "juldagen", "Christmas Day"); add(utc(y, 12, 26), "annandag jul", "Boxing Day");
-    add(utc(y, 12, 31), "nyårsafton", "New Year's Eve", { cap: 900 });
+    var add = function (d, n, x) { o[iso(d)] = Object.assign({ n: n }, x || {}); };
+    add(utc(y, 1, 1), L("nyårsdagen", "New Year's Day")); add(utc(y, 1, 6), L("trettondagen", "Epiphany"));
+    add(plus(e, -2), L("långfredagen", "Good Friday")); add(e, L("påskdagen", "Easter Day")); add(plus(e, 1), L("annandag påsk", "Easter Monday"));
+    add(utc(y, 5, 1), L("första maj", "May Day")); add(plus(e, 39), L("Kristi himmelsfärdsdag", "Ascension Day")); add(plus(e, 49), L("pingstdagen", "Whit Sunday"));
+    add(utc(y, 6, 6), L("nationaldagen", "National Day")); add(plus(mid, -1), L("midsommarafton", "Midsummer Eve"), { eve: true }); add(mid, L("midsommardagen", "Midsummer Day"));
+    add(firstSat(utc(y, 10, 31)), L("alla helgons dag", "All Saints' Day"));
+    add(utc(y, 12, 24), L("julafton", "Christmas Eve"), { eve: true }); add(utc(y, 12, 25), L("juldagen", "Christmas Day")); add(utc(y, 12, 26), L("annandag jul", "Boxing Day"));
+    add(utc(y, 12, 31), L("nyårsafton", "New Year's Eve"), { cap: 900 });
     return (RED[y] = o);
   }
   function redDay(date) { return redDays(+String(date).slice(0, 4))[date] || null; }
@@ -144,7 +144,7 @@
   // {today, tomorrow}: the red day (or eve) of today / tomorrow, null = a normal day
   function sbDay(ms) { var t = dateOf(ms == null ? Date.now() : ms); return { today: redDay(t), tomorrow: redDay(dayPlus(t, 1)) }; }
   // "röd dag" / "julafton": the short reason in "Stängt (…)"
-  function redWhy(r) { return !r || r.cap ? "" : r.eve ? L(r.sv, r.en) : L("röd dag", "public holiday"); }
+  function redWhy(r) { return !r || r.cap ? "" : r.eve ? r.n : L("röd dag", "public holiday"); }
 
   function dayName(dw) { return sv() ? DSV[dw] : DEN[dw]; }
   // Short label for the bar sheet / lists.
@@ -313,7 +313,7 @@
         el("a", { class: "btn btn-small oh-dir", href: "https://www.google.com/maps/dir/?api=1&destination=" + x.s.lat + "," + x.s.lng, target: "_blank", rel: "noopener", text: "🧭 " + L("Vägbeskrivning", "Directions") })
       ]));
       body.appendChild(el("p", { class: "muted oh-src", text: (x.s.guess ? L("Vanliga tider (mån–fre 10–19, lör 10–15). ", "Usual hours (Mon–Fri 10–19, Sat 10–15). ") : "") +
-        (x.day && x.day.tomorrow ? L("Kolla tiderna: i morgon är det " + x.day.tomorrow.sv + ". ", "Check the hours: tomorrow is " + x.day.tomorrow.en + ". ") : "") +
+        (x.day && x.day.tomorrow ? L("Kolla tiderna: i morgon är det " + x.day.tomorrow.n + ". ", "Check the hours: tomorrow is " + x.day.tomorrow.n + ". ") : "") +
         L("Tider från OpenStreetMap, röda dagar inräknade. En enskild butik kan skilja. 20 år och leg gäller. Drick lagom.",
           "Hours from OpenStreetMap, public holidays included. A single store may differ. Age 20 and ID required. Drink in moderation.") }));
     });

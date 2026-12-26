@@ -380,21 +380,16 @@
   }
 
   /* ---------- 6. never an empty sheet ---------- */
-  // Same as app.js forceUpdate (Inställningar → Uppdatera nu): drop the app caches (not olnu-pending), ask the service
-  // worker for the newest sw.js, reload with a fresh URL. Push stays on (the worker is not unregistered).
-  function hardUpdate() {
-    var jobs = [];
-    try { if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf("olnu-") === 0 && k !== "olnu-pending"; }).map(function (k) { return caches.delete(k); })); })); } catch (e) {}
-    try { if ("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.update().catch(function () {}); })); })); } catch (e) {}
-    Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + "?v=" + Date.now() + location.hash); });
-  }
+  // The same door as Inställningar → Uppdatera nu (app-settings.js forceUpdate): it asks the server first (r-join R-13: without
+  // network this button deleted the caches and the app was gone).
+  function hardUpdate() { if (window.PN && PN.updateNow) PN.updateNow(); else location.reload(); }
   function sheetFail(body, title) {
     body = body || $("sheet-body"); if (!body) return;
     body.innerHTML = "";
     body.appendChild(h("div", { class: "pn-fail", role: "alert" }, [
       h("p", { text: I18N.L("Det här gick int' att öppna just nu.", "This could not open right now.") }),
       h("p", { class: "muted", text: I18N.L("Uppdatera appen och försök igen.", "Update the app and try again.") }),
-      h("button", { type: "button", class: "btn btn-amber", text: "Uppdatera appen", onclick: hardUpdate })
+      h("button", { type: "button", class: "btn btn-amber", text: I18N.L("Uppdatera appen", "Update the app"), onclick: hardUpdate })
     ]));
     try { if (W("VITALS") && W("VITALS").note) W("VITALS").note("sheet_empty", String(title || "").slice(0, 40)); } catch (e) {}
   }

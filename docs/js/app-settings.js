@@ -522,8 +522,28 @@
     var s = [].map.call(document.scripts, function (x) { return x.getAttribute("src") || ""; }).filter(function (x) { return /(^|\/)app(\.bundle-?\d*)?\.js\?v=/.test(x); }).pop();   /* left-T25: the last bundle */
     var m = /[?&]v=([^&]+)/.exec(s || ""); return m ? m[1] : "–";
   }
+  // r-join R-13: ask the server FIRST. Before: no network = the caches were deleted and the app was gone until the net came back.
+  // The address is new each time, so the service worker cannot answer from its cache; the text must be our sw.js (a login page
+  // of a hotel Wi-Fi also answers 200). Resolves true / false, 6 s at most.
+  function serverThere() {
+    if (navigator.onLine === false) return Promise.resolve(false);
+    var ac = typeof AbortController === "function" ? new AbortController() : null;
+    return new Promise(function (res) {
+      var tm = setTimeout(function () { try { if (ac) ac.abort(); } catch (e) {} res(false); }, 6000);
+      fetch("./sw.js?net=" + Date.now(), { cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (x) { clearTimeout(tm); res(/var SHELL = \[/.test(x)); }, function () { clearTimeout(tm); res(false); });
+    });
+  }
+  var updBusy = false;
+  function noNet() { updBusy = false; toast(I18N.L("Ingen täckning. Försök senare, appen funkar som vanligt.", "No connection. Try later, the app works as before."), { err: true, id: "upd", ms: 6000 }); return false; }
   function forceUpdate() {
-    toast(t("updating"));
+    if (updBusy) return Promise.resolve(false);
+    updBusy = true;
+    toast(t("updating"), { id: "upd" });
+    return serverThere().then(function (ok) { return ok ? freshReload() : noNet(); });
+  }
+  PN.updateNow = forceUpdate;   // js/pnds.js "Uppdatera appen" = the same door
+  function freshReload() {
     var jobs = [];
     if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
       return Promise.all(ks.filter(function (k) { return k.indexOf("olnu-") === 0 && k !== "olnu-pending"; }).map(function (k) { return caches.delete(k); }));
@@ -545,9 +565,10 @@
       if (!list.length) list = ["./", "./index.html", "./app.js", "./styles.css"];
       return Promise.all(list.map(function (u) { return fetch(u, { cache: "reload" }).catch(function () {}); }));
     }).catch(function () {}));
-    Promise.all(jobs).catch(function () {}).then(function () {
-      var u = location.pathname + "?v=" + Date.now() + location.hash;
-      location.replace(u);
+    return Promise.all(jobs).catch(function () {}).then(serverThere).then(function (ok) {
+      if (!ok) return noNet();   // the net went away meanwhile: this page stays open
+      location.replace(location.pathname + "?v=" + Date.now() + location.hash);
+      return true;
     });
   }
   $("btn-settings").addEventListener("click", showSettings);
