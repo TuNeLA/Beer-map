@@ -205,8 +205,6 @@
 @keyframes dlWig{25%{transform:rotate(-6deg) scale(1.06)}75%{transform:rotate(5deg)}}
 
 /* long-press ÖL! during cooldown: a slow charge ring */
-.beer-btn.dl-press{animation:dlCharge 3s var(--e-lin) forwards}
-@keyframes dlCharge{0%{scale:1}90%{scale:.94}100%{scale:1.02}}
 
 /* ---------- shake foam ---------- */
 .dl-foam{position:fixed;inset:0;z-index:1450;pointer-events:none;overflow:hidden}
@@ -293,7 +291,7 @@
   .dl-stage,.dl-foam,.dl-sunrise,.dl-clink{display:none !important}
   .dl-cap,.dl-empty,.dl-boot{transition:none}
   .dl-gud-drop,.dl-gud-say,.dl-gud-glow,.dl-gud-eyes,.dl-gud-beard,.dl-gud-arm,.dl-gud-crown,.dl-reveal .dl-capx,.dl-shine,.dl-radar i,
-  .dl-cap-chip,.brand-name.dl-wiggle,.beer-btn.dl-press,.dl-boot-dot,.dl-bl::after,#map.dl-lanterns .pill{animation:none !important}
+  .dl-cap-chip,.brand-name.dl-wiggle,.dl-boot-dot,.dl-bl::after,#map.dl-lanterns .pill{animation:none !important}
 }
 
 /* I-31: no caption over a bar popup (its ✕ is top right) */

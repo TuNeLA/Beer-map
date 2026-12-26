@@ -328,6 +328,7 @@
       return !undoing && (undoUntilMs > Date.now() || (isFinite(at) && at > Date.now()));
     },
     run: function (button, cb) { doUndo(button || null, cb); },
+    drop: function () { if (!undoing) clearUndo(); },   // lateadd.js: a forgotten beer was added, the server's undo window is closed
     state: function () { return undoSt ? { on: undoSt.on, busy: undoSt.busy, left: undoSt.end - Date.now(), guard: undoSt.guard - Date.now() } : null; }
   };
   // A poll says the undo window is over (or undone on another phone): drop the button.

@@ -388,7 +388,7 @@
     var q = gateQ; gateQ = [];
     q.forEach(function (f, i) { setTimeout(function () { try { f(); } catch (e) {} }, 350 + i * 300); });
   }
-  window.OLNU_STRIP = { up: stripUp, after: afterStrip };
+  window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
   // uxfix P1-3: back (Android gesture / button), Escape and a map tap close the strip. The strip owns ONE history entry
   // (like bold-hem.js); a close by ✕ / a pick / the timer takes it back only when it is still on top.
   var stripHist = false, stripOwnBack = 0, stripKeysOn = false;

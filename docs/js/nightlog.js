@@ -184,6 +184,7 @@
       });
       root.appendChild(grid);
       if (d.tonight) softLine(root, grid);
+      if (d.tonight && window.LATEADD) root.appendChild(el("button", { type: "button", class: "btn btn-ghost nl-late", text: L("Glömt en dryck? Lägg till", "Forgot a drink? Add it"), onclick: window.LATEADD.open }));
       // kinds
       var kinds = s.kinds || {}, kk = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; });
       if (kk.length) {
@@ -210,11 +211,11 @@
           if (it.ghost) ghost = true;
           var bw = it.kind === "beer" ? beerOf(it) : null;   // fixJ I-157: which beer
           var label = it.kind === "checkin" ? L("Checkade in", "Checked in") + (place ? (sv() ? " på " : " at ") + place : "") : bw ? bw.label : kname(it.kind);
-          var sub = [bw && bw.sub, it.kind !== "checkin" && place ? "📍 " + place : ""].filter(Boolean).join(" · ");
+          var sub = [bw && bw.sub, it.late ? L("Tillagd i efterhand", "Added afterwards") : it.kind !== "checkin" && place ? "📍 " + place : ""].filter(Boolean).join(" · ");
           var nth = 0; for (var j = 0; j <= i; j++) if (items[j].kind !== "checkin") nth++;
           var ico = bw ? { html: bw.pic } : kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) };
           ul.appendChild(el("li", { class: "nl-it" + (it.kind === "checkin" ? " nl-ci" : "") + (bw ? " nl-beer" : "") }, [
-            el("span", { class: "nl-t", text: hm(it.at) }),
+            el("span", { class: "nl-t", text: it.late ? "–" : hm(it.at) }),
             el("span", Object.assign({ class: "nl-e" + (bw && bw.photo ? " nl-ph" : ""), "aria-hidden": "true" }, ico)),
             el("span", { class: "nl-x" }, [el("b", Object.assign({ text: label + (it.ghost ? " 👻" : "") }, bw && bw.need ? { "data-nl-lib": it.beer, "data-nl-t": label } : {})),
               sub ? el("small", { class: "nl-sub", text: sub }) : null]),

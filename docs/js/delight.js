@@ -529,37 +529,6 @@
       if (n >= 7) { n = 0; showGud(); }
     });
   }
-  // Long-press ÖL! for 3 s while it counts down → a secret line. Listens on the document (the button is disabled then).
-  function hookLongPress() {
-    var tm = null, sx = 0, sy = 0;
-    function onBeer(e) {
-      var b = $("btn-beer"); if (!b) return false;
-      var r = b.getBoundingClientRect();
-      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    }
-    function cancel() { if (tm) { clearTimeout(tm); tm = null; } var b = $("btn-beer"); if (b) b.classList.remove("dl-press"); }
-    var lastStart = 0;
-    function start(e) {
-      var now = Date.now();
-      if (tm && now - lastStart < 400) return;          // pointer + touch for the same press
-      cancel();
-      var b = $("btn-beer"); if (!b || !b.classList.contains("cooldown") || !onBeer(e)) return;
-      sx = e.clientX; sy = e.clientY; lastStart = now;
-      b.classList.add("dl-press");
-      tm = setTimeout(function () { tm = null; b.classList.remove("dl-press"); secret(); }, 3000);
-    }
-    function move(e) { if (tm && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 24) cancel(); }
-    function touchPt(e) { var t = e.touches && e.touches[0]; return t ? { clientX: t.clientX, clientY: t.clientY } : null; }
-    document.addEventListener("pointerdown", start, true);
-    document.addEventListener("pointermove", move, true);
-    document.addEventListener("pointerup", cancel, true);
-    document.addEventListener("pointercancel", cancel, true);
-    // iOS WebKit may skip pointer events on a disabled button; touch events still arrive.
-    document.addEventListener("touchstart", function (e) { var p = touchPt(e); if (p) start(p); }, { capture: true, passive: true });
-    document.addEventListener("touchmove", function (e) { var p = touchPt(e); if (p) move(p); }, { capture: true, passive: true });
-    document.addEventListener("touchend", cancel, { capture: true, passive: true });
-    document.addEventListener("touchcancel", cancel, { capture: true, passive: true });
-  }
   function secret() {
     var list = txt(C().secret); if (!list.length) return;
     buzz([30, 50, 30, 50, 90]); sound("clink");
@@ -602,27 +571,6 @@
     return Promise.all(ps).then(function (r) { var ok = r.every(function (s) { return s === "granted"; }); lsPut(OG_PERM, ok ? "1" : "0"); return ok; },
       function () { lsPut(OG_PERM, "0"); return false; });
   }
-  function hookGlassPress() {
-    // No motion sensors (desktop, or no events yet): long-press ÖL! 0.7 s = fill the glass. The click that follows is
-    // swallowed, so a long-press never logs a beer. During the cooldown the 3 s secret (hookLongPress) keeps the button.
-    var tm = null, sx = 0, sy = 0, eatUntil = 0;
-    function onBtn(e) { var b = $("btn-beer"); return !!(b && e.target && e.target.closest && e.target.closest("#btn-beer")); }
-    function cancel() { if (tm) { clearTimeout(tm); tm = null; } }
-    document.addEventListener("pointerdown", function (e) {
-      cancel();
-      var b = $("btn-beer");
-      if (!onBtn(e) || motion.seen || !shakeWanted() || b.disabled || b.classList.contains("cooldown")) return;
-      sx = e.clientX; sy = e.clientY;
-      tm = setTimeout(function () { tm = null; eatUntil = Date.now() + 1500; buzz(20); glass({ level: 0.5 }); }, 700);
-    }, true);
-    document.addEventListener("pointermove", function (e) { if (tm && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 16) cancel(); }, true);
-    document.addEventListener("pointerup", cancel, true);
-    document.addEventListener("pointercancel", cancel, true);
-    document.addEventListener("click", function (e) {
-      if (Date.now() < eatUntil && onBtn(e)) { eatUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); }
-    }, true);
-    document.addEventListener("contextmenu", function (e) { if (onBtn(e) && (tm || Date.now() < eatUntil)) e.preventDefault(); }, true);
-  }
   function shakeWanted() {
     var v = lsStr(KEY.shake, "");
     if (U.isIOS && U.isIOS()) return v === "1";
@@ -631,7 +579,7 @@
   function onMotion(e) {
     var a = e.accelerationIncludingGravity || e.acceleration; if (!a || a.x == null) return;
     var now = Date.now(), cur = { x: a.x || 0, y: a.y || 0, z: a.z || 0 };
-    motion.seen = true;   // this phone has motion sensors (no long-press fallback)
+    motion.seen = true;
     if (motion.lx) {
       var d = Math.abs(cur.x - motion.lx.x) + Math.abs(cur.y - motion.lx.y) + Math.abs(cur.z - motion.lx.z);
       if (d > 32) {
@@ -879,7 +827,7 @@
     init: function (api) {
       A = api;
       try { bootShow(); } catch (e) {}
-      hookLogo(); hookLongPress(); hookChat(); hookGlassPress();
+      hookLogo(); hookChat();
       later(hookTicker, 0);
       // news-more.js may load lazily after start (js/boot.js): add the empty-state ticker lines when it arrives.
       document.addEventListener("olnu:lazy", function () { try { hookTicker(); } catch (e) {} });

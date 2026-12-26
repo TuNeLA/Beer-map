@@ -107,3 +107,18 @@ html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-labe
 /* T-19 (review 13 Dec, FX-05): the parts inside ÖL! / Annat never take the tap; the button (and on iPhone its haptic switch
    overlay, js/fx.js hapticTrigger) gets it. Before, a tap on the WORD hit the label, so iOS gave no native haptic. */
 #btn-beer>:not([data-haptic]),#btn-other>:not([data-haptic]){pointer-events:none}
+/* lateadd (owner 26 Dec 2026): hold ÖL! = add forgotten drinks. No text selection or iPhone callout while the finger is down. */
+#btn-beer{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#btn-beer.la-hold{filter:brightness(1.12)}
+.la-row{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;border-bottom:1px solid var(--ds-border)}
+.la-i{display:grid;place-items:center;flex:0 0 28px;color:var(--ds-amber-t)}
+.la-i svg{width:24px;height:24px;margin:0}
+.la-k{flex:1 1 auto;min-width:0;font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
+.la-b{flex:0 0 44px;height:44px;padding:0;border:1px solid var(--ds-border-2);border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:700 var(--fs-22)/1 var(--ds-sans)}
+.la-b:disabled{opacity:.4}
+.la-n{flex:0 0 24px;text-align:center;font:700 var(--fs-22)/1 var(--ds-sans);color:var(--ds-muted)}
+.la-n.on{color:var(--ds-amber-t)}
+.la-open{width:100%;margin-top:var(--sp-2)}
+.la-foot{position:sticky;bottom:0;padding:var(--sp-3) 0;background:var(--ds-sheet)}
+.la-save{width:100%;min-height:48px}
+.nl-late{width:100%;margin:var(--sp-3) 0}
