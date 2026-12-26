@@ -126,7 +126,7 @@
      On the window, before the page: the button is disabled in the wait (no events of its own), and the driver's LÄSK! tap
      listens on the document. The place under the finger decides, so a sheet over the dock never starts a hold. */
   var tm = null, sx = 0, sy = 0, at = 0, held = false, eatUntil = 0;
-  function onBeer(x, y) { var e = D.elementFromPoint(x, y); return !!(e && e.closest && e.closest("#btn-beer")); }
+  function onBeer(x, y) { var e = isFinite(x) && isFinite(y) ? D.elementFromPoint(x, y) : null; return !!(e && e.closest && e.closest("#btn-beer")); }
   function cancel() { clearTimeout(tm); tm = null; var b = D.getElementById("btn-beer"); if (b) b.classList.remove("la-hold"); }
   function start(p) {
     if (tm && Date.now() - at < 400) return;   // pointer + touch of the same press

@@ -14,7 +14,7 @@ const J = (r, body, st) => r.fulfill({ status: st || 200, contentType: "applicat
 const shot = async (p, n) => { if (SHOTS) { require("fs").mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + ".png" }); } };
 
 async function open(browser, o = {}) {
-  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { ua: WK ? "ios" : undefined });
+  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { noSW: WK, ua: WK ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1" : undefined });
   await ctx.setGeolocation({ latitude: 60.14997, longitude: 15.18679 });
   const errs = [], calls = [], srv = { beers: 6, others: 1, net: false, limit: null };
   page.on("pageerror", (e) => errs.push(e.message));
