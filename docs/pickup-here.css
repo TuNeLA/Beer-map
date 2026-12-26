@@ -2,6 +2,7 @@
    .pu has no box of its own (display: contents), so .pu-top can stay on top of the whole sheet while the numbers scroll. */
 :root{--pu-ring:rgba(74,163,255,.22);--pu-ring-line:rgba(74,163,255,.7)}
 .pu{display:contents}
+.pu>*{flex:0 0 auto}
 .pu [hidden]{display:none !important}
 .pu .pu-top{position:sticky;top:0;z-index:3;box-sizing:border-box;margin:0 0 var(--sp-2);padding:var(--sp-3) var(--sp-4);min-height:140px;
   background:var(--ds-card);border:1px solid var(--ds-amber);border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--ds-sheet),var(--ds-sh-1);font-family:var(--ds-sans);color:var(--ds-text);text-align:left}

@@ -181,10 +181,12 @@
   function picture(c) {
     var p = point(c), t = token();
     if (!p || !t || off() || c.edit === "drag") return;
+    var wide = c.top.offsetWidth;
+    if (!wide) { if (c.tries++ < 40) setTimeout(function () { if (live(c)) picture(c); }, 50); return; }   // the sheet is built before it is shown
     var acc = c.moved || checkin(c) ? 0 : num(c.fix.acc) ? c.fix.acc : 1000, z = Z;
     if (acc > 40) z = Math.max(10, Math.min(Z, Math.log(40075016.7 * Math.cos(p.lat * Math.PI / 180) * 65 / (512 * acc)) / Math.LN2));   // the whole circle is in the picture
     z = Math.round(z * 10) / 10;
-    var w = Math.min(1000, Math.round(c.top.offsetWidth || 340)), at = c.pic || c.want;
+    var w = Math.min(1000, Math.round(wide)), at = c.pic || c.want;
     if (at && at.w === w && at.z === z && dist(at, p) < 5) { marks(c, acc); return; }
     var want = c.want = { lat: p.lat, lng: p.lng, z: z, w: w }, im = new Image();
     im.alt = L("Karta över platsen", "Map of the place"); im.className = "pu-img"; im.draggable = false;
@@ -280,7 +282,7 @@
   }
   function locHelp() {
     var t = W.I18N && W.I18N.t, ua = navigator.userAgent || ""; if (!t) return "";
-    if (W.OLNU_SHELL) return L("Öppna telefonens Inställningar → Appar → PintsNow → Plats → Tillåt.", "Open the phone's Settings → Apps → PintsNow → Location → Allow.");
+    if (W.OLNU_SHELL) return L("Öppna telefonens inställningar, välj PintsNow och tillåt plats.", "Open the phone's settings, choose PintsNow and allow location.");
     return t(U.isIOS() ? "locHelpIOS" : /Firefox/i.test(ua) ? "locHelpFirefox" : /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg/i.test(ua) ? "locHelpSafari" : "locHelpChrome");
   }
   function paint(c) {
@@ -309,15 +311,15 @@
     var s = c.root.parentNode; if (s && s.clientHeight) c.top.classList.toggle("pu-free", c.top.offsetHeight > innerHeight * 0.42);
   }
   function mode(m) { if (cur && cur.mode !== m) { cur.mode = m; if (cur.root.isConnected) paint(cur); } }
-  // Put the card in host (before a child, else first). A card that is already on this sheet stays and only takes the mode.
+  // Put the card in host (before a child; null = last; nothing = first). A card that is already on this sheet stays and only takes the mode.
   function into(host, m, before) {
     var up = host.closest ? host.closest("#sheet-body, .bh-ov") || host : host;
     if (cur && cur.root.isConnected && up.contains(cur.root)) { mode(m || "taxi"); return cur.root; }
     var old = cur && Date.now() - cur.seen < KEEP_MS ? cur : null, k = kept();
     if (!k && old && old.fix) { k = old.fix; k.old = Date.now() - k.at > NOW_MS; }
-    var c = cur = { mode: m || "taxi", fix: k || null, moved: old && old.moved, carried: true, res: old && old.res, resAt: old && old.resAt && old.res ? old.resAt : null, net: old && old.res ? old.net : "", seq: 0, h: innerHeight <= 700 ? 96 : 160,   // a small phone: the call button must be on the first screen
+    var c = cur = { mode: m || "taxi", fix: k || null, moved: old && old.moved, carried: true, res: old && old.res, resAt: old && old.resAt && old.res ? old.resAt : null, net: old && old.res ? old.net : "", seq: 0, tries: 0, h: innerHeight <= 700 ? 96 : 160,   // a small phone: the call button must be on the first screen
       pos: "wait", edit: false, pic: null, want: null, xy: { x: 0, y: 0 }, view: null };
-    build(c); host.insertBefore(c.root, before || host.firstChild);
+    build(c); host.insertBefore(c.root, before === undefined ? host.firstChild : before);
     update(c); locate(c);
     try { if (PN.towns) PN.towns.ready().then(function () { if (live(c)) paint(c); }); } catch (e) {}
     var p = point(c) || hint();
