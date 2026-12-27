@@ -213,6 +213,7 @@ run blek       $B blek-pw.js       # lane blek (games Wave B): Kvällens spår (
 run blek-wk    $B blek-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
 run r-games     $B r-games-pw.js     # lane r-games (review 26 Dec, R-38..R-45): right rules in 3 lobbies, 3 taps from the map to a lobby with 2 groups, "Spela?" card, QR = group then room, bad network visible + no lost answer (12 s), Förfest one tap / no group / offline / Avsluta, everybody in the end list, Gängkollen 0 repeats, Östra lägret hidden
 run r-games-wk  $B r-games-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
+run r-ci        $B r-ci-pw.js        # lane r-ci (I-167 R-64): one owner of Back: close + open 50 times with 80 ms, panels over a sheet, never out of the app
 run bforfest    $B bforfest-pw.js    # lane bforfest (games Wave B): Förfest = one pass-the-phone game (Mix / Armé / Kungen), levels, honest counts, no repeats, pass, end summary, Kungen rules strip
 run bforfest-wk $B bforfest-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run bkort      $B bkort-pw.js      # lane bkort (I-164 Wave B): Skämskort judge reveal one by one + reactions, Vem skrev vad?, Skriv egna kort (moderation, report), Swedish in the filled sentence, Kvällens bästa svar

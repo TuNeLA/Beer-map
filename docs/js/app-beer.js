@@ -412,7 +412,7 @@
     }, function () { return { kind: "net" }; });
   }
   if (X8) {
-    X8.bind({ send: x8Send, live: LIVE });
+    X8.bind({ send: x8Send, live: LIVE, gone: function (q) { toast(X8.say("x8.night", { time: X8.hhmm(q.at) }), { id: "x8-beer", ms: 8000 }); } });   // R-70
     // a beer the old QA #19 queue kept before this update: move it into the outbox once (same tap time)
     try { var q19 = U.ls.getJSON("olnu.beerQueue", null); U.ls.del("olnu.beerQueue");
       if (q19 && q19.at && Date.now() - (+q19.at) < 20 * 60e3) X8.add({ lat: +q19.lat, lng: +q19.lng, precise: !!q19.precise, home: !!q19.home }, false, +q19.at); } catch (e) {}

@@ -18,7 +18,7 @@
   "use strict";
   var W = window, D = document;
   var SCAN_MS = 250, VENDOR = "./vendor/tesseract/", FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"], MAX_W = 1280;
-  var ui = null, stream = null, det = null, fbP = null, loopT = 0, busy = false, hist = 0, selfBack = null, opts = {}, worker = null, workerP = null, seen = {};
+  var ui = null, stream = null, det = null, fbP = null, loopT = 0, busy = false, nav = null, opts = {}, worker = null, workerP = null, seen = {};
   // the smallest WASM module that uses a SIMD op (same bytes as wasm-feature-detect "simd")
   var SIMD = [0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11];
 
@@ -260,18 +260,14 @@
   /* ---------- open / close (Android back, Esc, background) ---------- */
   function onKey(e) { if (e.key === "Escape" && ui) { e.preventDefault(); e.stopPropagation(); close(); } }
   function onVis() { if (!ui) return; if (D.visibilityState === "hidden") stopCam(); else if (ui.st === "live" && !stream) startCam(); }
-  function onPop(e) {
-    if (selfBack) { var f = selfBack; selfBack = null; f(); return; }
-    if (ui && !(e.state && e.state.pnBsc === hist)) { hist = 0; close(); }
-  }
   function open(o) {
     opts = o || {};
     if (ui) return;
     seen = {}; ui = build();
     D.body.appendChild(ui.box); D.body.classList.add("bsc-open");
     W.addEventListener("keydown", onKey, true);   // window capture runs before the search panel's own Esc (document)
-    D.addEventListener("visibilitychange", onVis); W.addEventListener("pagehide", stopCam); W.addEventListener("popstate", onPop);
-    try { var hs = history.state || {}, s = {}; for (var k in hs) s[k] = hs[k]; hist = Date.now(); s.pnBsc = hist; history.pushState(s, ""); } catch (e) { hist = 0; }
+    D.addEventListener("visibilitychange", onVis); W.addEventListener("pagehide", stopCam);
+    if (W.SHEETNAV && W.SHEETNAV.layer) nav = W.SHEETNAV.layer(function () { nav = null; close(); }, "scan");
     try { ui.box.querySelector(".bsc-x").focus({ preventScroll: true }); } catch (e) {}
     var L = lib();
     (L && L.load ? L.load() : Promise.reject(new Error("no lib"))).then(function () { startCam(); }, function () {
@@ -283,14 +279,8 @@
     stopCam(); still(null);
     ui.box.remove(); ui = null; D.body.classList.remove("bsc-open");
     W.removeEventListener("keydown", onKey, true); D.removeEventListener("visibilitychange", onVis); W.removeEventListener("pagehide", stopCam);
-    var then = function () { W.removeEventListener("popstate", onPop); if (after) after(); else if (opts.back) opts.back(); };
-    var hs = null; try { hs = history.state; } catch (e) {}
-    if (hist && hs && hs.pnBsc === hist) {   // our own history step goes first, then the next screen
-      hist = 0;
-      var done = false, fin = function () { if (done) return; done = true; selfBack = null; then(); };
-      selfBack = fin; setTimeout(fin, 450);
-      try { history.back(); } catch (e) { fin(); }
-    } else { hist = 0; then(); }
+    if (nav) { nav.done(); nav = null; }
+    if (after) after(); else if (opts.back) opts.back();
   }
 
   W.BEERSCAN = { open: open, close: close, canRead: canRead,

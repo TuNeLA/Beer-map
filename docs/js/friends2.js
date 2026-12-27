@@ -126,13 +126,13 @@
      layer, the friend's name on top, full-width rows (Skriv, Bjud in, Ta bort vän, Blockera), Avbryt at the end. A tap on the
      dim layer, Avbryt or Esc closes it. Skriv / Bjud in are the row's own buttons (invite.js .nr-xacts): the sheet taps them.
      "Ta bort vän" asks in the same panel. z 3100: above the app sheet, under the SAFETY overlay (3200) that Blockera opens. */
-  var asEl = null;
+  var asEl = null, asNav = null;   // asNav: its step in the back stack (sheetnav.js)
   function closeMenus() {
     document.querySelectorAll(".f2-menu").forEach(function (n) { if (!n.closest(".f2-as-ov")) n.remove(); });
+    if (asNav) { var n = asNav; asNav = null; n.done(); }
     if (asEl) { var o = asEl; asEl = null; document.removeEventListener("keydown", asKey, true); if (o.parentNode) o.parentNode.removeChild(o); }
   }
   function asKey(e) { if (e.key === "Escape") { e.stopPropagation(); closeMenus(); } }
-  window.addEventListener("popstate", function () { if (asEl) closeMenus(); });   // Android back: the sheet goes, so does its menu
   function asRow(icon, text, cls, fn) {
     var b = A.btn("", "f2-as-row" + (cls ? " " + cls : ""), function (e) { stop(e); fn(b); });
     b.innerHTML = ic(icon) + "<span></span>"; b.lastChild.textContent = text;
@@ -191,6 +191,7 @@
     }
     first();
     document.body.appendChild(ov); asEl = ov;
+    if (window.SHEETNAV && window.SHEETNAV.layer) asNav = window.SHEETNAV.layer(function () { asNav = null; closeMenus(); }, "friend");
     document.addEventListener("keydown", asKey, true);
     try { box.focus({ preventScroll: true }); } catch (e) {}   // the panel, not a row: a tap shows no focus ring; Tab goes to the rows
   }
