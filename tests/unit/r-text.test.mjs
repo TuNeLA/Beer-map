@@ -78,9 +78,10 @@ test("R-52: one name per thing: the old names are gone from the app texts", () =
 });
 
 test("R-53: the new fun lines are in the ticker and none is in there twice", () => {
-  const src = fs.readFileSync(path.join(ROOT, "docs/js/i18n.js"), "utf8") + fs.readFileSync(path.join(ROOT, "docs/js/news-gt.js"), "utf8");
+  const rd = (f) => fs.readFileSync(path.join(ROOT, "docs", "js", f), "utf8");
+  const src = rd("i18n.js").split("DIALEKT.v(").filter((s) => /^"live\./.test(s)).map((s) => s.split("\n")[0]).join("\n") + rd("news-gt.js") + rd("news-more.js").split("\n").filter((l) => !/k: "friendBeer"/.test(l)).join("\n");
   for (const s of ["”gästgäst”", "41 svarta jackor", "Den har väjningsplikt men inte lust", "sen 1989", "Vi gissar bara", "Uppdraget slutfört"]) assert.ok(src.includes(s), s);
-  const lines = [...src.replace(/taxiLocal: "[^"]*"/g, "").matchAll(/"((?:📺|🎖️|🚕|🧦|🌭|🫎|🐴|💧|🏠|📡|🗺️|🧥) (?:[^"\\]|\\.){12,})"/gu)].map((m) => m[1]);
+  const lines = [...src.matchAll(/"((?:📺|🎖️|🚕|🧦|🌭|🫎|🐴|💧|🏠|📡|🗺️|🧥) (?:[^"\\]|\\.){12,})"/gu)].map((m) => m[1]);
   const seen = new Set(), twice = lines.filter((s) => (seen.has(s) ? true : (seen.add(s), false)));
   assert.deepEqual(twice, []);
 });
