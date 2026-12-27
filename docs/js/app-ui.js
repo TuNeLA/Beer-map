@@ -109,8 +109,8 @@
   function buttonsAt(box, y, h) {
     var r = box.getBoundingClientRect(), seen = [], a, b, e, tp;
     if (y < 0 || y + h > innerHeight) return 99;
-    for (a = r.left + 4; a < r.right; a += 24) for (b = y + 2; b < y + h; b += 12) {
-      e = document.elementsFromPoint(a, b).filter(function (n) { return !box.contains(n); })[0];
+    for (a = r.left + 2; a < r.right + 20; a += 20) for (b = y + 1; b < y + h + 11; b += 12) {   // the last step lands on the edge
+      e = document.elementsFromPoint(Math.min(a, r.right - 2), Math.min(b, y + h - 1)).filter(function (n) { return !box.contains(n); })[0];
       tp = e && e.closest("button,a[href],input,textarea,select,[role=button],[role=switch],[role=radio]");
       if (tp && !tp.disabled && seen.indexOf(tp) < 0) seen.push(tp);
     }
