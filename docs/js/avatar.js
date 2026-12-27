@@ -1184,8 +1184,7 @@
     return r;
   }
   /* ---------- People + cache ---------- */
-  // R-63: faces are asked again after 10 minutes (was 1). A person the list does not know (a new member): after 1 minute.
-  var TTL = 10 * 60000, TTL_MISS = 60000, retryF = false, retryG = {};
+  var TTL = 10 * 60000, TTL_MISS = 60000, retryF = false, retryG = {};   // R-63: ask again after 10 min; when the list does not know a person: 1 min
   function retryLoads() {   // feat: specs asked for before the session was ready
     if (off || !A || (!retryF && !Object.keys(retryG).length)) return;
     try { if (A.authed && !A.authed()) return; } catch (e) {}
@@ -1219,8 +1218,7 @@
     if (meP && !force) return meP;
     meP = rpc("my_avatar").then(function (r) {
       if (r.error) { meP = null; return null; }
-      me = parse(r.data); me.facts = me.facts || {};
-      repaint();
+      me = parse(r.data); me.facts = me.facts || {}; repaint();
       return me;
     });
     return meP;
@@ -1228,16 +1226,14 @@
   function index(list) {
     var c = { at: Date.now(), byName: {}, byK: {}, me: null, all: {}, miss: false };
     (list || []).forEach(function (p) {
-      c.all["k" + p.k] = c.all["n" + p.name] = 1;
-      if (p.is_me) c.me = p;
+      c.all["k" + p.k] = c.all["n" + p.name] = 1; if (p.is_me) c.me = p;
       if (!p.a) return;   // v3: no saved character = no character (initial / the normal map pin), never a random one
       if (p.k) c.byK[p.k] = p;
       if (p.name && !(p.is_me && c.byName[p.name])) c.byName[p.name] = p;
     });
     return c;
   }
-  function freshIdx(d) { return Date.now() - d.at < (d.miss ? TTL_MISS : TTL); }
-  function missed(d, key) { if (d && !d.all[key]) d.miss = true; }
+  function freshIdx(d) { return Date.now() - d.at < (d.miss ? TTL_MISS : TTL); } function missed(d, key) { if (d && !d.all[key]) d.miss = true; }
   function forGroup(gid) {
     if (off || !gid) return Promise.resolve(null);
     var c = groups[gid];
@@ -1275,8 +1271,7 @@
     if (p[0] === "f") { var f = friends && friends.data; missed(f, "k" + p[1]); return f ? f.byK[p[1]] || null : null; }
     if (p[0] === "g") {
       var d = groups[p[1]] && groups[p[1]].data; if (!d) return null;
-      missed(d, p[2] + p.slice(3).join("|"));
-      var x = p[2] === "k" ? d.byK[p.slice(3).join("|")] : d.byName[p.slice(3).join("|")];
+      missed(d, p[2] + p.slice(3).join("|")); var x = p[2] === "k" ? d.byK[p.slice(3).join("|")] : d.byName[p.slice(3).join("|")];
       if (x && x.is_me && me) return mePerson();
       return x || null;
     }
