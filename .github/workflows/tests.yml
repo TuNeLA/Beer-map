@@ -35,6 +35,34 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     secrets: inherit   # MAPBOX_TEST_TOKEN
 
+  # R-62 (I-167): 10 flows of two phones, with the REAL database functions (tests/e2e/realdb/). The e2e shards use fake answers: a
+  # renamed argument or a new refusal is found here. R-61: the multi-user night (supabase/tests/sim) runs in the same job.
+  realdb:
+    name: two phones on the real database functions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TZ: Europe/Stockholm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: libfaketime (moves the clock of the test database) + a Postgres server
+        run: |
+          for i in 1 2 3; do sudo apt-get install -y -q libfaketime postgresql-16 >/tmp/apt.log 2>&1 && break; sudo apt-get update -q >/dev/null 2>&1 || true; sleep 10; done
+          ls /usr/lib/*/faketime/libfaketimeMT.so.1 /usr/lib/postgresql/16/bin/postgres || { tail -20 /tmp/apt.log; exit 1; }
+      - name: Build the database from the repo (snapshot + release/order.txt)
+        run: PGBIN=/usr/lib/postgresql/16/bin bash tests/e2e/realdb/pg.sh up
+      - name: 10 flows, two phones (Playwright image, as the e2e shards)
+        run: |
+          PWV=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          for i in 1 2; do timeout 420 docker pull -q "mcr.microsoft.com/playwright:v$PWV-noble" && break; done
+          PN_TARGET=staging nohup python3 tests/e2e/serve.py 8871 docs > /tmp/http-8871.log 2>&1 &
+          sleep 2
+          docker run --rm --init --ipc=host --network host -v "$PWD:/w" -v /var/tmp/pn-realdb:/var/tmp/pn-realdb -w /w -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            "mcr.microsoft.com/playwright:v$PWV-noble" node tests/e2e/realdb/flows.js 8871
+
   schema:
     name: schema loads (supabase/schema -> empty Postgres 17)
     runs-on: ubuntu-24.04

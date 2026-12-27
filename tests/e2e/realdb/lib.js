@@ -41,6 +41,7 @@ async function rpc(uid, fn, args) {
   } catch (e) { await c.query("rollback").catch(() => {}); return { status: 400, body: { code: e.code, message: e.message } }; }
   finally { c.release(); }
 }
+const T0 = process.hrtime.bigint(), log = (...a) => { if (process.env.RDB_LOG) console.log("  " + (Number(process.hrtime.bigint() - T0) / 1e9).toFixed(1) + "s", ...a); };
 const must = async (p, fn, a) => { const r = await rpc(p.uid, fn, a); if (r.status !== 200) throw new Error(p.name + " " + fn + ": " + JSON.stringify(r.body)); return r.body; };
 // a person with an 18+ answer and the terms, as after the intro
 async function person(n, name) {
@@ -66,8 +67,8 @@ async function phone(browser, p, o = {}) {
     else if ((fn === "pn_sync" || fn === "rpc_bundle2") && x.body) Object.entries(x.body.r || x.body).forEach(([k, v]) => { if (v && v.e) page.refused.push(k.split("|")[0] + ": " + v.e.message); });
     r.fulfill({ status: x.status, contentType: "application/json", body: JSON.stringify(x.body) }).catch(() => {});
   });
-  await page.goto(BASE + (o.q || ""), { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.__map && window.PN && PN.s && PN.s.firstLoadDone, null, { timeout: 40000 });
+  log(p.name, "goto"); await page.goto(BASE + (o.q || ""), { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__map && window.PN && PN.s && PN.s.firstLoadDone, null, { timeout: 40000 }).catch((e) => { log("no first load", page.calls.slice(0, 30), page.refused, page.errs); throw e; }); log(p.name, "first load");
   await page.evaluate((c) => __map.setView(c, 15, { animate: false }), at); await page.waitForTimeout(4500);   // calm.js: no sheet in the first 4 s
   const see = (re, ms) => page.waitForFunction((s) => { const v = (e) => e && !e.hidden && e.getBoundingClientRect().height > 2; const sh = document.getElementById("sheet"); return new RegExp(s, "i").test((v(sh) ? sh.innerText : document.body.innerText)); }, re, { timeout: ms || 12000 }).then(() => true, () => false);
   const text = (n) => page.evaluate((n) => { const s = document.getElementById("sheet"); return (s && !s.hidden ? s : document.body).innerText.replace(/\s*\n+\s*/g, " | ").slice(0, n); }, n || 700);
@@ -78,12 +79,12 @@ async function phone(browser, p, o = {}) {
       const t = await page.evaluate(([re, sel]) => { const R = new RegExp(re, "i"), ok = (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && !e.disabled; };
         const all = [...document.querySelectorAll(sel || "button,a,[role=button],[role=tab],[role=radio]")].filter((e) => ok(e) && R.test((e.innerText || "") + " " + (e.getAttribute("aria-label") || "")));
         const e = all.find((x) => x.closest("#sheet")) || all[0]; document.querySelectorAll("[data-rt]").forEach((x) => x.removeAttribute("data-rt")); if (!e) return null; e.scrollIntoView({ block: "center" }); e.setAttribute("data-rt", "1"); return (e.innerText || e.getAttribute("aria-label") || "?").trim().slice(0, 60); }, [re, o2.sel]);
-      if (t) { await page.waitForTimeout(150); const done = await page.tap("[data-rt]", { timeout: 3000 }).then(() => true, () => false); if (done) { await page.waitForTimeout(o2.after || 900); return t; } }
+      if (t || Date.now() > end) log(p.name, "tap", re, "→", t); if (t) { await page.waitForTimeout(150); const done = await page.tap("[data-rt]", { timeout: 3000 }).then(() => true, () => false); if (done) { await page.waitForTimeout(o2.after || 900); return t; } }
       if (Date.now() > end) return null; await page.waitForTimeout(300);
     }
   };
   const type = (sel, v) => page.evaluate(([s, v]) => { const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().height > 2); if (!e) return false; e.focus(); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; }, [sel, v]);
   const close = async () => { await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) PN.closeSheet(); }); await page.waitForTimeout(600); };
-  return Object.assign(page, { ctx, see, text, tap, type, close, who: p });
+  return Object.assign(page, { ctx, see, text, press: tap, type, close, who: p });
 }
 module.exports = { open, sql, one, rpc, must, person, phone, end: () => pool.end(), OUT: h.SP || require("../env.js").OUT };
