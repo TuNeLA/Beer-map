@@ -62,8 +62,27 @@ const card = (page) => page.evaluate(() => {
 const shot = async (page, n) => { if (SHOTS) { await page.screenshot({ path: SHOTS + "/" + n + ".png" }); console.log("shot " + n); } };
 const okBox = (n, s) => ok(n + ": nothing cut, 44 px, no sideways scroll, no emoji, one card", !s.cut && s.fs >= 28 && !s.small.length && !s.out.length && s.hs <= 0 && !s.emoji && s.cards === 1, s);
 
+// CI probe (throw-away): what does the real Mapbox say in Sweden? No token is printed.
+const TOK2 = require("./env.js").MAPBOX_TOKEN;
+async function probe(browser) {
+  if (!TOK2) { console.log("PROBE no token"); return; }
+  const fs = require("fs"); const dir = require("path").join(__dirname, "out", "ui1-shots"); fs.mkdirSync(dir, { recursive: true });
+  const { ctx, page } = await ctxFor(browser, V, { checkin: false, reduced: true });
+  await page.goto("http://127.0.0.1:" + process.argv[2] + "/privat-404-probe").catch(() => {});
+  const pts = { ludvika_pitchers: PITCH, stureplan: [59.33565, 18.0735], avenyn: [57.7003, 11.9755], ludvika_villa: [60.1452, 15.1801], landet: [60.21, 15.05], malmo: [55.6059, 13.0007] };
+  for (const [n, p] of Object.entries(pts)) {
+    const r = await page.evaluate(async ([p, t]) => { const r = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?longitude=${p[1]}&latitude=${p[0]}&language=sv&types=address,street,locality,place&access_token=${t}`); const j = await r.json().catch(() => ({}));
+      return { st: r.status, f: (j.features || []).map((f) => ({ t: f.properties.feature_type, n: f.properties.name, a: f.properties.coordinates && f.properties.coordinates.accuracy, c: f.geometry.coordinates, ca: f.properties.context && f.properties.context.address, pl: f.properties.context && f.properties.context.place && f.properties.context.place.name, lo: f.properties.context && f.properties.context.locality && f.properties.context.locality.name })) }; }, [p, TOK2]).catch((e) => String(e.message).split("\n")[0].replace(/pk\.\S+/g, "pk"));
+    console.log("PROBE " + n + " " + JSON.stringify(r));
+  }
+  for (const [st, z] of [["streets-v12", 16], ["streets-v12", 16.6], ["navigation-night-v1", 15.2], ["dark-v11", 15.2], ["navigation-day-v1", 16], ["standard", 16]]) { const b = await page.evaluate(async ([p, t, st, z]) => { const r = await fetch(`https://api.mapbox.com/styles/v1/mapbox/${st}/static/${p[1]},${p[0]},${z}/358x160@2x?access_token=${t}`); if (!r.ok) return "http " + r.status; const u = new Uint8Array(await r.arrayBuffer()); let s = ""; u.forEach((x) => s += String.fromCharCode(x)); return "b64" + btoa(s); }, [PITCH, TOK2, st, z]).catch(() => "err");
+    if (b.startsWith("b64")) { fs.writeFileSync(dir + "/probe-" + st + "-" + z + ".png", Buffer.from(b.slice(3), "base64")); console.log("PROBE static " + st + " ok"); } else console.log("PROBE static " + st + " " + b); }
+  await ctx.close();
+}
+
 (async () => {
   const browser = await pw[BR].launch();
+  if (BR === "chromium") await probe(browser).catch((e) => console.log("PROBE crash"));
   const sec = async (name, o, fn) => { let x; try { x = await open(browser, o); await fn(x); ok(name + ": no page errors", x.errs.length === 0, x.errs); } catch (e) { ok(name + " (crashed: " + String(e.message).split("\n")[0] + ")", false); } if (x) await x.ctx.close().catch(() => {}); };
   try {
     await sec("good GPS", {}, async ({ page, geo, pics }) => {

@@ -1063,7 +1063,7 @@
           A.btn(t("sosYes"), "btn-small btn-danger", function () { box.remove(); sendSos(); })
         ])
       ]);
-      wrap.appendChild(box);
+      wrap.appendChild(box); try { if (window.PN && window.PN.pickup) window.PN.pickup.into(wrap, "sos", null); } catch (e) {}   // I-170: "Säg till 112:" + my address (js/pickup-here.js)
     });
     wrap.appendChild(b);
     container.appendChild(wrap);
