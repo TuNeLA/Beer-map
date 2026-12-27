@@ -133,7 +133,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const { ctx, page, errs } = await phone(browser, S);
       S.reqs = [{ sys: "party", room: PRID, code: "WXYZ", group_id: GID, group_name: "Ludvika Lager", game: "imposter", k: "n", name: "Nisse", at: new Date().toISOString() }];
       await page.evaluate(() => window.PN.gameinvite.poll());
-      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 15000);
+      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 25000);   // popq: 10 s quiet after the start + one other line (8 s) can come first
       const pr = await page.evaluate(() => { const t = [...document.querySelectorAll("#toasts .toast")].find((x) => /Nisse vill vara med/.test(x.textContent)); return t ? { t: t.textContent, b: [...t.querySelectorAll("button")].map((b) => b.textContent) } : null; });
       ok("T14-01: party host on the map gets 'Nisse vill vara med i Imposter · Visa'", !!pr && pr.b.indexOf("Visa") >= 0, pr);
       await shot(page, "host-request-party");

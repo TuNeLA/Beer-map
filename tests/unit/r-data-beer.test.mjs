@@ -4,15 +4,19 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { readList, build } from "../../scripts/beer/build-se.mjs";
+import { audit, sameBeer } from "../../scripts/beer/checks.mjs";
 import { serverRows } from "../../scripts/beer-catalog-load.mjs";
 
 const read = (p) => fs.readFileSync(new URL("../../" + p, import.meta.url), "utf8");
 const list = readList(read("scripts/beer/se-beers.txt"));
 const se = JSON.parse(read("docs/data/beer/se.json"));
+const core = JSON.parse(read("docs/data/beer/core.json"));
+const styleFile = JSON.parse(read("docs/data/beer/styles.json"));
+const objs = (j) => j.rows.map((r) => Object.fromEntries(j.cols.map((c, i) => [c, r[i]])));
 const styles = new Set(JSON.parse(read("docs/data/beer/styles.json")).styles.map((s) => s.id));
 
 test("se.json is what the hand list builds: 150+ beers, one id and one name each, a source for every row", () => {
-  assert.deepEqual(se, build(list));
+  assert.deepEqual(se, build(list, core));
   assert.ok(list.length >= 150, "beers " + list.length);
   assert.equal(new Set(list.map((b) => b.id)).size, list.length);
   assert.equal(new Set(list.map((b) => b.name.toLowerCase())).size, list.length);
@@ -35,6 +39,18 @@ test("Åbro Original and Falcon Bayerskt are in the list and in the server load 
     const r = rows.find((x) => x.n === n && x.src === "brewery");
     assert.ok(r && /^[0-9A-Za-z_-]{1,40}$/.test(r.id) && r.g === 0, n);
   }
+});
+
+// lane r-fix: the merge put "A Ship Full of IPA" (alcohol-free) in the list twice and "OMAKA A.K.A.I.P.A" in capitals (red: beer2, sweepf)
+test("one beer = one row: a hand beer that core.json has too takes its bar code (id + photo); no name in capitals only", () => {
+  const hand = objs(se), ids = new Set(hand.map((b) => b.id)), dup = [];
+  for (const a of hand) for (const b of objs(core))   // two different stated strengths = two beers (Carlsberg Export 5,0 here, 4,8 abroad)
+    if (!ids.has(b.id) && sameBeer(a, b) && !(a.abv != null && b.abv != null && a.abv !== b.abv)) dup.push(a.id + " = " + b.id + " " + b.name);
+  assert.deepEqual(dup, []);
+  assert.deepEqual(hand.filter((b) => b.name.length > 6 && b.name === b.name.toUpperCase() && /[A-ZÅÄÖ]{4}/.test(b.name)).map((b) => b.name), []);
+  assert.deepEqual(audit(se, styleFile, null), []);
+  const af = hand.find((b) => b.id === "7310401034799");
+  assert.ok(af && af.af === 1 && af.photo === 1 && /Alkoholfri/.test(af.name));
 });
 
 async function library() {

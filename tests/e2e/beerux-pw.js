@@ -187,10 +187,11 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
       // the drawn picture inside the img box (object-fit contain): its size from the natural ratio
       const k = Math.min(r.width / im.naturalWidth, r.height / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
       return { box: [pr.width, pr.height], img: [r.width, r.height], fit: cs.objectFit, drawn: [Math.round(dw), Math.round(dh)], bg: !!p.querySelector("img.bl-pic-bg"), bgHidden: (p.querySelector("img.bl-pic-bg") || {}).getAttribute ? p.querySelector("img.bl-pic-bg").getAttribute("aria-hidden") : null,
-        credit: !!document.querySelector("#sheet .bl-credit a[href*='openfoodfacts.org']") };
+        credit: !!document.querySelector("#sheet .bl-credit a[href*='openfoodfacts.org']"),
+        src: im.currentSrc || im.src, load: im.loading, complete: im.complete, bgW: (p.querySelector("img.bl-pic-bg") || {}).naturalWidth, off: im.offsetParent === null };
     });
     ok("I-142 beer page: the img box stays inside its frame (no cut-off photo)", ph.img[1] <= ph.box[1] + 0.5 && ph.img[0] <= ph.box[0] + 0.5 && ph.fit === "contain", ph);
-    ok("I-142 beer page: the whole bottle is drawn (contain, height fills the frame)", ph.drawn[1] <= ph.box[1] + 1 && ph.drawn[1] >= ph.box[1] - 24, ph);
+    ok("I-142 beer page: the whole bottle is drawn (contain, height fills the frame)", ph.drawn[1] <= ph.box[1] + 1 && ph.drawn[1] >= ph.box[1] - 24, [ph.drawn, ph.src, ph.load, ph.complete, ph.bgW, ph.off, ph]);
     ok("I-142 beer page: a blurred copy behind it (aria-hidden), the CC BY-SA credit stays", ph.bg && ph.bgHidden === "true" && ph.credit, ph);
     await page.evaluate(() => PN.closeSheet()); await wait(page, 500);
     await page.evaluate(() => window.BARSEARCH.open("beer")); await waitPanel(page);
