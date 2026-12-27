@@ -13,13 +13,15 @@
    - Address: Mapbox Geocoding v6 reverse, TEMPORARY results: they live only in this card's memory (Mapbox: temporary results
      may not be cached). Asked when the card opens, when a new fix is > 15 m away, and when the pin was moved.
      No token, offline or an error = our own data: nearest bar + town + coordinates, no network.
-   - Map: ONE Mapbox static picture (with Mapbox's own logo and credits). No second live map: the battery is often low.
+   - Map: ONE Mapbox static picture (with Mapbox's own logo and credits). The light "streets" style on purpose, in a dark
+     app: compared on the real map of Ludvika (CI, 27 Dec) it is the only one that shows Pitchers, Stadshotellet, Apoteket and the
+     walking streets at this size; the dark styles show one grey road and no names. No second live map: the battery is often low.
    - Nobody else sees any of this (no call to our server), so it is the same in Hemzon and Spökläge.
    Public: PN.pickup = { into(host, mode, before), mode(m), text(), parse, tell } ; mode "taxi" | "sos". */
 (function () {
   "use strict";
   var W = window, U = W.U, PN = W.PN = W.PN || {};
-  var REV = "https://api.mapbox.com/search/geocode/v6/reverse", IMG = "https://api.mapbox.com/styles/v1/mapbox/navigation-night-v1/static/";
+  var REV = "https://api.mapbox.com/search/geocode/v6/reverse", IMG = "https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/";
   var OLD_MS = 10 * 60e3, NOW_MS = 30e3, KEEP_MS = 3 * 60e3, AWAY_MS = 5 * 60e3, BAR_M = 40, Z = 16, M_DEG = 111319.5;
   var cur = null;
 
