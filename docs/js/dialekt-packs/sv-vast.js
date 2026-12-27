@@ -910,8 +910,8 @@
     {"mix": 0.1}
   ],
   "rally.sent": [
-    "🪖 Inkallelsen är skickad! Nu får vi se vilka som är riktiga soldater, tjommen.",
-    "🪖 Inkallelsen ä skickad! Nu får vi se vilka som trotsar regnet."
+    "🪖 Samlingen är skickad! Nu får vi se vilka som är riktiga soldater, tjommen.",
+    "🪖 Samlingen ä skickad! Nu får vi se vilka som trotsar regnet."
   ],
   "rally.yes": [
     "✅ Du ä på väg! Spring, soldat. Ta paraply.",
@@ -1264,13 +1264,13 @@
     {"mix": 0.1}
   ],
   "after.wrapped": [
-    "🎁 Öl Wrapped: din bas var {favBar}. Personalen säger hej, tjommen.",
+    "🎁 Tillbakablick: din bas var {favBar}. Personalen säger hej, tjommen.",
     "🎁 Du var ute {nights} kvällar. Det regnade på minst hälften.",
     "🎁 Din favoritsort: {topType}. Gôtt val, säger Ölguden.",
     "🎁 Bästa kvällen: {bestNight}. Den pratas det om från Kungsbacka till Uddevalla.",
     "🎁 Totalt {total} öl på ett år. Inte ett race, bara ett år med vänner och vatten emellan.",
     "🎁 Rang {rank}. Sicken resa, från rekryt till veteran.",
-    "🎁 Öl Wrapped: {nights} kvällar ute. Paraplyet var med på alla.",
+    "🎁 Tillbakablick: {nights} kvällar ute. Paraplyet var med på alla.",
     "🎁 Din bas: {favBar}. Personalen sparar din plats vid fönstret.",
     "🎁 {topType} var din sort i år. Västkusten håller med.",
     "🎁 Bästa kvällen: {bestNight}. Måsarna minns den fortfarande.",
@@ -1296,8 +1296,8 @@
   "medal.sg100.line": "Hundra skål! Kvällens värd, varje kväll. Gôtt.",
   "medal.sr10.line": "Tio skål till dig. Folket gillar dig, tjommen.",
   "medal.sr100.line": "100 skål. Glasen dras till dig som måsar till en räkmacka.",
-  "medal.inryckt.line": "Du svarade ja på en inkallelse. Plikten kallade, du tog paraplyet.",
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitlig som regnet i Göteborg.",
+  "medal.inryckt.line": "Du svarade ja på en samling. Plikten kallade, du tog paraplyet.",
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitlig som regnet i Göteborg.",
   "medal.trumslag.line": "Du blåste till samling. Folket kom, trots vädret.",
   "medal.hemvarn.line": "Du sa ”jag är hemma”. Klokt, soldat. Gôtt.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen på hela västkusten.",
@@ -1373,9 +1373,9 @@
     {"mix": 0.1}
   ],
   "rally.ph": "Behöver folk till kajen!",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min, tjommen.",
+  "rally.slow": "Lugn, generalen. Max en samling per 3 min, tjommen.",
   "rally.maybe": "🤔 Kanske? Det beror väl på vädret.",
-  "rally.closed": "Inkallelsen ä stängd. Skyttegraven har gått i hamn.",
+  "rally.closed": "Samlingen ä stängd. Skyttegraven har gått i hamn.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Truppen ä informerad, paraplyet med.",
     {"t": "🚋 Avgång {tid} mot {bar}. Till skillnad från vagnen går vi i tid.", "not": ["sv-varmland"]},
@@ -1658,7 +1658,7 @@
     {"mix": 0.1}
   ],
   "gang.pollWinner": [
-    "🏆 Det blir {bar}! Inkallelsen ä ute. Ta paraply.",
+    "🏆 Det blir {bar}! Samlingen ä ute. Ta paraply.",
     "🏆 Folket valde {bar}. Gôtt val.",
     {"mix": 0.1}
   ],

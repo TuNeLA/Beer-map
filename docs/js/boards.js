@@ -29,17 +29,17 @@
     drinks: [" st", ""],
     nights1: [" kväll", " night"],
     nightsN: [" kvällar", " nights"],
-    toggle: ["Visa mitt namn på meriter-listan i stan", "Show my name on the town merit list"],   // sweepE T-37: says what it does (it was "dead" in Krogar)
+    toggle: ["Visa mitt namn på stadens poänglista", "Show my name on the town points list"],   // sweepE T-37: says what it does (it was "dead" in Krogar)
     toggleOn: DIALEKT.list({0: "boards.toggleOn"}, ["🏆 Nu syns du på topplistan. Skärp dig!", "🏆 You are on the top list now."]),
     toggleOff: DIALEKT.list({0: "boards.toggleOff"}, ["🕵️ Du är en hemlig agent igen.", "🕵️ You are a secret agent again."]),
     toggleFail: ["Kunde inte spara. Försök igen.", "Could not save. Try again."],
-    toggleNote: ["Av = du syns som \"Hemlig agent\". Ingen plats visas, bara dina meriter.",
-      "Off = you show as \"Secret agent\". No place is shown, only your merits."],
-    load: ["Kunde inte hämta listan.", "Could not load the list."],
+    toggleNote: ["Av = du syns som \"Hemlig agent\". Ingen plats visas, bara dina poäng.",
+      "Off = you show as \"Secret agent\". No place is shown, only your points."],
+    load: ["Kunde inte hämta listan. Försök igen.", "Could not load the list. Try again."],
     slow: ["Lugn i stormen – vänta en minut.", "Easy – wait a minute."],
     care: ["Allt räknas: öl, vin, grogg och resten. Drick lagom och ta vatten mellan varven.",
       "All drinks count. Drink sensibly and have water in between."],
-    wallNote: ["All-time-rekord inom 2 mil. Bara de som valt det syns med namn.",
+    wallNote: ["Rekord genom tiderna inom 2 mil. Bara de som valt det syns med namn.",
       "All-time records within 20 km. Only people who opted in show by name."],
     you2: ["Du: ", "You: "]
   };

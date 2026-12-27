@@ -138,7 +138,7 @@ const kanalRow = (page) => page.evaluate(() => {
       });
       a.hero = hero;
       if (beta) {
-        ok(`[${w}] S4 beta: Profil hero shows the account badge ('Int' sparat')`, !!hero && /sparat/i.test(hero), a);
+        ok(`[${w}] S4 beta: Profil hero shows the account badge ('Inte sparat')`, !!hero && /sparat/i.test(hero), a);
         ok(`[${w}] S4 beta: 'Spara kontot' (e-post) shown (Profil → Konto) although account_config says email false`, a.on && !!a.save, a);
         await clipShot(page, "#sheet-body .set-acc-save", `s4-beta-save-${w}`);
         if (w === 390) {   // the flow opens (no mail is sent: the test stops at the e-mail field)
@@ -330,7 +330,7 @@ const kanalRow = (page) => page.evaluate(() => {
     await page.evaluate(() => window.MERITER.explain()); await wait(page, 1200);
     const me = await page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .mer-row")]; return { n: rows.length, svg: rows.filter((r) => r.querySelector(".mer-e svg")).length,
       emoji: rows.filter((r) => /\p{Extended_Pictographic}/u.test((r.querySelector(".mer-e") || {}).textContent || "")).length }; });
-    ok(`[${w}] R1-21 meriter explainer: every row icon is a PNI icon (no emoji)`, me.n > 10 && me.svg === me.n && me.emoji === 0, me);
+    ok(`[${w}] R1-21 poäng explainer: every row icon is a PNI icon (no emoji)`, me.n > 10 && me.svg === me.n && me.emoji === 0, me);
     await clipShot(page, "#sheet-body .mer-list", `r1-meriter-${w}`, 0);
     await clickJS(page, "#sheet-close"); await wait(page, 800);
     // R1-25 Topplistor → Meriter

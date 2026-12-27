@@ -152,7 +152,7 @@ const sheetInfo = (page) => page.evaluate(() => {
         await page.evaluate(() => { try { localStorage.removeItem("olnu.fmRules"); } catch (e) {} document.querySelector("#sheet-body .fm-shutter").click(); }); await wait(page, 700);
         const rc = await page.evaluate(() => { const c = document.querySelector(".fc-rules .fc-r-card"); return c && { t: c.textContent, amber: c.querySelectorAll(".btn-amber").length }; });
         ok("first shutter tap → 'Så funkar engångskameran' (gänget, i morgon kl, ta bort/anmäl, GPS), one amber, NO photo yet",
-          rc && /Så funkar engångskameran/.test(rc.t) && /Bara gänget/.test(rc.t) && /i morgon kl/.test(rc.t) && /anmäla/.test(rc.t) && /GPS/.test(rc.t) && rc.amber === 1 && o.shots.length === 0 && !log.some((x) => x[0] === "film_shoot"), rc);
+          rc && /Så funkar engångskameran/.test(rc.t) && /Bara gruppen/.test(rc.t) && /i morgon kl/.test(rc.t) && /anmäla/.test(rc.t) && /GPS/.test(rc.t) && rc.amber === 1 && o.shots.length === 0 && !log.some((x) => x[0] === "film_shoot"), rc);
         await shot(page, "camfilm-rules-390");
         await page.evaluate(() => document.querySelector(".fc-rules .fc-r-ok").click()); await wait(page, 600);
         await page.evaluate(() => { const a = document.querySelector(".sf-accept"); if (a) a.click(); }); await wait(page, 500);

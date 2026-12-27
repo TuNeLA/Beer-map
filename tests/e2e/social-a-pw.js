@@ -70,7 +70,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     const rec = { fr: [] };
     await server(page, rec);
     await ctx.addInitScript(() => { try { localStorage.setItem("olnu.pnFold", "1"); } catch (e) {} });
-    await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gängkamp is behind PN_CFG.gangkamp (off on live); this test still checks the rows
+    await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gruppkamp is behind PN_CFG.gangkamp (off on live); this test still checks the rows
     await boot(page);
     await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
 
@@ -135,7 +135,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] G3 Grupper Tidigare event: only under Grupper, no emoji, no "på X på X"`, !!gp && gp.inPane && gp.n === 3 && !gp.emo && !gp.titles.some((t) => /på (\S+) på \1/.test(t)), gp);
 
     // ---------- group page: G4 colour, Gängkamp, R1-23, R1-24 ----------
-    await page.evaluate(() => { window.AFTER2 = window.AFTER2 || {}; window.AFTER2.__gc0 = window.AFTER2.groupCard; window.AFTER2.groupCard = function (g) { window.__a2g = g; const b = document.createElement("button"); b.type = "button"; b.className = "a2-gcard"; b.textContent = "Kvällsrapporten · fre 7 nov"; return b; }; });
+    await page.evaluate(() => { window.AFTER2 = window.AFTER2 || {}; window.AFTER2.__gc0 = window.AFTER2.groupCard; window.AFTER2.groupCard = function (g) { window.__a2g = g; const b = document.createElement("button"); b.type = "button"; b.className = "a2-gcard"; b.textContent = "Kvällens rapport · fre 7 nov"; return b; }; });
     await page.evaluate(() => { window.__gk = []; if (window.GAMES) { const f = window.GAMES.openGangkamp; window.GAMES.openGangkamp = function (g) { window.__gk.push(g); }; window.GAMES.__gk0 = f; } });
     await page.evaluate(() => localStorage.setItem("olnu.gpShow", "gp_moments"));   // sweepE T-36 (O-9): Moments hides by flag; the flag shows it again (checked here)
     await page.evaluate(() => { const c = [...document.querySelectorAll(".gcard")].find((x) => /Ludvika Lager/.test(x.textContent)); if (c) c.click(); });
@@ -144,25 +144,25 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] G4 group page has its colour (option A: a header band in the group colour)`, /sa-gpc-a/.test(pg.cls || "") && /sa-gpcol-\d/.test(pg.cls || "") && /gradient/.test(pg.bg), pg);
     const a2 = await page.evaluate(() => { const c = document.querySelector(".gpg > .a2-gcard"), n = document.querySelector(".gpg > .gpg-now"), m = document.querySelector(".gpg > .pn-gp-mem");
       if (!c) return null; const r = c.getBoundingClientRect(), rn = n && n.getBoundingClientRect(), rm = m && !m.hidden ? m.getBoundingClientRect() : null;
-      const ch = document.querySelector(".gpg > .gpg-chat"), rc = ch && ch.getClientRects().length ? ch.getBoundingClientRect() : null;   // d-social (design 07): Nu + Gänget ikväll = ONE card (n === m); the row sits under it, above the chat
+      const ch = document.querySelector(".gpg > .gpg-chat"), rc = ch && ch.getClientRects().length ? ch.getBoundingClientRect() : null;   // d-social (design 07): Nu + Gruppen ikväll = ONE card (n === m); the row sits under it, above the chat
       return { vis: r.height > 0, afterNu: !!rn && r.top >= rn.bottom - 1, beforeMem: n === m ? (!rc || r.bottom <= rc.top + 1) : (!rm || r.bottom <= rm.top + 1), gid: window.__a2g && window.__a2g.id, w: Math.round(r.width), ww: Math.round(document.querySelector(".gpg").getBoundingClientRect().width) }; });
     const mo = await page.evaluate(() => {
       const g = document.querySelector(".gpg"), card = g.querySelector(":scope > .mo-gcard:not(.mo-room)"), room = g.querySelector(":scope > .mo-gcard.mo-room");
       const R = (e) => e && e.getClientRects().length && getComputedStyle(e).display !== "none" ? e.getBoundingClientRect() : null;
       const a2 = R(g.querySelector(":scope > .a2-gcard")), c = R(card), m = R(g.querySelector(":scope > .pn-gp-mem")), sp = R(g.querySelector(":scope > .sp-gi")), gk = R(g.querySelector(":scope > .sa-gk")), ro = R(room);
-      const one = g.querySelector(":scope > .gpg-now.pn-gp-mem"), ch = R(g.querySelector(":scope > .gpg-chat"));   // d-social (design 07): the ONE card; "above Gänget ikväll" = above the chat now
+      const one = g.querySelector(":scope > .gpg-now.pn-gp-mem"), ch = R(g.querySelector(":scope > .gpg-chat"));   // d-social (design 07): the ONE card; "above Gruppen ikväll" = above the chat now
       return { card: !!c, underA2: !!(c && a2 && c.top >= a2.bottom - 1 && c.top - a2.bottom < 24), aboveMem: !!(c && (one ? (!ch || c.bottom <= ch.top + 1) : (!m || c.bottom <= m.top + 1))), full: !!(c && c.width >= g.getBoundingClientRect().width - 2),
         room: !!ro, roomAfterSpel: !!(ro && sp && ro.top >= sp.bottom - 1 && ro.top - sp.bottom < 24), roomT: room ? room.textContent : "",
         dbg: [...g.children].filter((e) => R(e)).map((e) => String(e.className).split(" ")[0] + ":" + Math.round(R(e).top) + "-" + Math.round(R(e).bottom) + ":o" + getComputedStyle(e).order).join(" ") };
     });
-    ok(`[${w}] moments: MOMENTS.groupCard row right under Kvällsrapporten, above Gänget, full width (flag on)`, mo.card && mo.underA2 && mo.aboveMem && mo.full, mo);
+    ok(`[${w}] moments: MOMENTS.groupCard row right under Kvällens rapport, above Gänget, full width (flag on)`, mo.card && mo.underA2 && mo.aboveMem && mo.full, mo);
     ok(`[${w}] moments: MOMENTS.roomCard row in the Spel area (right under Spel)`, mo.room && mo.roomAfterSpel && /Partyspel pågår/.test(mo.roomT), mo);
     ok(`[${w}] after lane: AFTER2.groupCard(g) row sits right under the Nu block, full width`, !!a2 && a2.vis && a2.afterNu && a2.beforeMem && a2.gid === "11111111-2222-3333-4444-555555555555" && a2.w >= a2.ww - 2, a2);
     const gk = await page.evaluate(() => { const b = document.querySelector(".gpg > .sa-gk"); if (!b) return null; const r = b.getBoundingClientRect(); b.click(); return { h: Math.round(r.height), vis: r.height > 0, svg: !!b.querySelector("svg"), t: b.textContent }; });
     await wait(page, 300);
     const gkArg = await page.evaluate(() => window.__gk && window.__gk[0]);
-    ok(`[${w}] Gängkamp row on the group page (PNI icon, ≥ 44 px)`, !!gk && gk.vis && gk.svg && gk.h >= 44 && /Gängkamp/.test(gk.t), gk);
-    ok(`[${w}] Gängkamp row calls GAMES.openGangkamp({id, name, code})`, !!gkArg && gkArg.id === "11111111-2222-3333-4444-555555555555" && gkArg.name === "Ludvika Lager" && gkArg.code === "ABC234", gkArg);
+    ok(`[${w}] Gruppkamp row on the group page (PNI icon, ≥ 44 px)`, !!gk && gk.vis && gk.svg && gk.h >= 44 && /Gruppkamp/.test(gk.t), gk);
+    ok(`[${w}] Gruppkamp row calls GAMES.openGangkamp({id, name, code})`, !!gkArg && gkArg.id === "11111111-2222-3333-4444-555555555555" && gkArg.name === "Ludvika Lager" && gkArg.code === "ABC234", gkArg);
     await page.evaluate(() => { const p = document.querySelector(".gpg-plus"); if (p) p.click(); }); await wait(page, 1000);
     const plus = await page.evaluate(() => {
       const items = [...document.querySelectorAll('.gpg[data-gv="plus"] > [data-gm~="plus"]:not(.gp-h):not(.gpg-ph)')].filter((c) => c.getClientRects().length && getComputedStyle(c).display !== "none");
@@ -276,12 +276,12 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     // ---------- Gängkamp in Topplistor ----------
     await page.evaluate(() => document.getElementById("btn-top").click()); await wait(page, 2000);   // sweepE T-30: #btn-top is hidden (Ute nu › Krogar ikväll presses it)
     const tg = await page.evaluate(() => { const r = document.querySelector("#sheet-body .sa-gk-top"); return r ? { vis: r.getClientRects().length > 0, svg: !!r.querySelector("svg") } : null; });
-    ok(`[${w}] Gängkamp row in Topplistor`, !!tg && tg.vis && tg.svg, tg);
+    ok(`[${w}] Gruppkamp row in Topplistor`, !!tg && tg.vis && tg.svg, tg);
     if (tg) { await page.evaluate(() => { window.__gk = []; document.querySelector("#sheet-body .sa-gk-top").click(); }); await wait(page, 1200);
       const pick = await page.evaluate(() => ({ t: (document.getElementById("sheet-title") || {}).textContent, n: document.querySelectorAll("#sheet-body .sa-gk-pick .ds-row").length }));
-      ok(`[${w}] Topplistor Gängkamp: 2 groups → a group picker`, /Vilket gäng/.test(pick.t || "") && pick.n === 2, pick);
+      ok(`[${w}] Topplistor Gruppkamp: 2 groups → a group picker`, /Vilken grupp/.test(pick.t || "") && pick.n === 2, pick);
       await page.evaluate(() => { const r = document.querySelector("#sheet-body .sa-gk-pick .ds-row"); if (r) r.click(); }); await wait(page, 400);
-      ok(`[${w}] Topplistor Gängkamp: the pick opens GAMES.openGangkamp`, await page.evaluate(() => !!(window.__gk[0] && window.__gk[0].id && window.__gk[0].code)));
+      ok(`[${w}] Topplistor Gruppkamp: the pick opens GAMES.openGangkamp`, await page.evaluate(() => !!(window.__gk[0] && window.__gk[0].id && window.__gk[0].code)));
     }
     // warm.js: moments_report / after_report2 are reads, a call right after a tap never makes the instant-screen cache dirty
     await page.mouse.click(5, 300); await wait(page, 100);

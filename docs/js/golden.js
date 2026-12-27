@@ -34,7 +34,7 @@
     gone: DIALEKT.list("golden.gone", ["🐴 Guldhästen galopperade vidare från {bar}. Ingen hann. Nästa vecka!"]),
     chip: ["🐴 Guldhästen!", "🐴 Golden horse!"],
     head: ["🐴 Den gyllene dalahästen", "🐴 The golden Dala horse"],
-    sWait: ["Den gyllene dalahästen dyker upp i {stad} nån kväll den här veckan (ons–lör). Vid en hemlig krog. Håll utkik!",
+    sWait: ["Den gyllene dalahästen dyker upp i {stad} någon kväll den här veckan (ons–lör). Vid en hemlig krog. Håll utkik!",
       "Golden horse comes to {stad} one evening this week (Wed–Sat), at a secret bar. Watch out!"],
     sLive: DIALEKT.list({0: "golden.sLive"}, ["Hästen står vid {bar} JUST NU. Först att checka in där vinner!", "The horse is at {bar} RIGHT NOW. First check-in wins!"]),
     sClaim: DIALEKT.list({0: "golden.sClaim"}, ["Fångad vid {bar} av {namn}. Nästa häst kommer nästa vecka.", "Caught at {bar} by {namn}. Next horse next week."]),
@@ -111,7 +111,7 @@
     var wrap = document.createElement("div");
     wrap.className = "gh-win" + (reduced() ? " gh-still" : "");
     wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", two("head"));
-    wrap.innerHTML = '<div class="gh-win-card"><div class="gh-win-horse">' + HORSE + '</div><div class="gh-win-h">' + esc(L("GULDHÄSTEN Ä DIN!", "THE GOLDEN HORSE IS YOURS!")) + "</div>" +
+    wrap.innerHTML = '<div class="gh-win-card"><div class="gh-win-horse">' + HORSE + '</div><div class="gh-win-h">' + esc(L("GULDHÄSTEN ÄR DIN!", "THE GOLDEN HORSE IS YOURS!")) + "</div>" +
       '<div class="gh-win-t">' + esc(sv() ? pick(T.mine) : T.mineEn[0]) + '</div><div class="gh-win-m">🎖️ ' + esc(L("Ny medalj: Den gyllene dalahästen · 🐴 i 7 dagar", "New medal: The golden Dala horse · 🐴 for 7 days")) +
       '</div><button type="button" class="btn btn-green">' + esc(L("Gnägg! 🐴", "Neigh! 🐴")) + "</button></div>";
     var close = function () { wrap.remove(); };

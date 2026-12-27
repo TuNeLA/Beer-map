@@ -18,7 +18,7 @@ async function routes(page) {
     switch (fn) {
       case "my_groups": return J(r, [{ id: G, name: "Ludvika Lager", code: "ABC234", member_count: 5, active_count: 3 }, { id: "22222222-2222-3333-4444-555555555555", name: "Jobbet", code: "XYZ789", member_count: 9, active_count: 0 }]);
       case "group_status_v3": case "group_status_v2": return J(r, [{ name: "Anton", k: "k0", is_me: true, beers: 3, others: 0, live: true, total: 40, meriter: 12 }, { name: "Lisa", k: "k1", is_me: false, beers: 2, others: 0, live: true, total: 18, meriter: 5 }]);
-      case "group_msgs": return J(r, [{ id: 1, name: "Lisa", body: "Va ä ni?", created_at: new Date(Date.now() - 50 * 60e3).toISOString(), is_me: false }]);
+      case "group_msgs": return J(r, [{ id: 1, name: "Lisa", body: "Va är ni?", created_at: new Date(Date.now() - 50 * 60e3).toISOString(), is_me: false }]);
       case "my_friends": return J(r, { code: "K7Q2MXA", friends: [{ id: "f1", name: "Lisa" }], incoming: [], outgoing: [] });
       case "friend_list": return J(r, { v: 1, people: [], groups: [] });
       case "ikvall_status": return J(r, { v: 1, night: "x", mine: null, counts: { ute: 2, kanske: 1, hemma: 0 }, people: [{ name: "Lisa", st: "ute", friend: true }, { name: "Ida", st: "kanske", friend: true }] });

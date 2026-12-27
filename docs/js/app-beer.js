@@ -566,7 +566,7 @@
       sb.disabled = false;
       if (r.error) { toast(errMsg(r.error), { err: true }); return; }
       refresh();
-      toast(tl("🙈 Pinnen ä gömd. Ölen räknas ändå, gänget får ingen notis.", "🙈 Pin hidden. Your beers still count, no notice to the group."),
+      toast(tl("🙈 Pinnen är gömd. Ölen räknas ändå, gruppen får ingen notis.", "🙈 Pin hidden. Your beers still count, no notice to the group."),
         { ms: 8000, id: "of-hide", cls: "of-hide", action: { label: tl("Visa igen", "Show again"), fn: showPinAgain } });
     });
   }

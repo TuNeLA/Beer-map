@@ -1002,7 +1002,7 @@
     "🎁 Minnesvärt datum: {bestNight}. Du vet vad du gjorde. Måsarna med.",
     {"t": "🎁 {bestNight}: kvällen då allt stämde. Ente ens Pågatåget va sent.", "not": ["sv-smaland"]},
     {"t": "🎁 Din bas va {favBar}. Stamkund. Snart får du rabatt. Kanske.", "only": ["sv-smaland"]},
-    {"t": "🎁 Öl Wrapped: din bas va {favBar}. Personalen kallar daj påg eller tös nu.", "not": ["sv-smaland"]},
+    {"t": "🎁 Tillbakablick: din bas va {favBar}. Personalen kallar daj påg eller tös nu.", "not": ["sv-smaland"]},
     "🎖️ Du e nu {rank}. Hela slätten har fått veta.",
     {"mix": 0.1}
   ],
@@ -1365,8 +1365,8 @@
   ],
   "medal.sr10.line": "Tio skål till daj. Folket älskar daj.",
   "medal.sr100.line": "100 skål. Glasen dras till daj som måsar till pommes.",
-  "medal.inryckt.line": {"t": "Du svarade ja på en inkallelse. Ente ens Pågatåget stoppade daj.", "not": ["sv-smaland"]},
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitlig som vinden på slätten.",
+  "medal.inryckt.line": {"t": "Du svarade ja på en samling. Ente ens Pågatåget stoppade daj.", "not": ["sv-smaland"]},
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitlig som vinden på slätten.",
   "medal.trumslag.line": "Du blåste till samling. Folket kom, från hela slätten.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen, från sundet till skogen.",
   "medal.vatten.line": "Du laddade superkraften med vatten. Snyggt. Kranvattnet e gott här.",
@@ -2188,8 +2188,8 @@
     {"mix": 0.1}
   ],
   "rally.sent": [
-    "🪖 Inkallelsen e skickad! Nu får vi se vilka som trotsar blåsten.",
-    {"t": "🪖 Inkallelsen e skickad! Gratis att svara ja. Bara så alla vet.", "only": ["sv-smaland"]}
+    "🪖 Samlingen e skickad! Nu får vi se vilka som trotsar blåsten.",
+    {"t": "🪖 Samlingen e skickad! Gratis att svara ja. Bara så alla vet.", "only": ["sv-smaland"]}
   ],
   "rally.yes": [
     "✅ Du e på väg! Spring, soldat. Nämen, spring!",
@@ -2197,8 +2197,8 @@
   ],
   "rally.maybe": "🤔 Kanske? Ölguden noterar tvekan. Nämen, bestäm daj.",
   "rally.no": "❌ Desertör! Nåja, vila du. Det blåser ändå.",
-  "rally.closed": "Inkallelsen e stängd. Vila i frid, skyttegraven. Mysigt.",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min. Nämen.",
+  "rally.closed": "Samlingen e stängd. Vila i frid, skyttegraven. Mysigt.",
+  "rally.slow": "Lugn, generalen. Max en samling per 3 min. Nämen.",
   "medal.m1.line": "Första kvällen ute med appen. Mormor på slätten vore stolt (typ).",
   "medal.orakel.line": "Bäst gissning på hur många som e ute ikväll. Du kan nog spå vädret också.",
   "live.mo2": [

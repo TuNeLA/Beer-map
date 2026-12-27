@@ -147,7 +147,7 @@
     if (U.ls.get("olnu.hzAsk", "") !== "1" || !window.HOMEZONE || !window.HOMEZONE.open) return;
     U.ls.del("olnu.hzAsk");
     if (U.ls.getJSON("olnu.home", null)) return;
-    toast(I18N.L("Hemzonen följde inte med. Sätt den igen på den här telefonen.", "The home zone did not come along. Set it again on this phone."), { id: "hz", ms: 15000, action: { label: I18N.L("Sätt Hemzon", "Set home zone"), fn: function () { window.HOMEZONE.open(); } } });
+    toast(I18N.L("Hemma-området följde inte med. Sätt det igen på den här telefonen.", "The home area did not come along. Set it again on this phone."), { id: "hz", ms: 15000, action: { label: I18N.L("Sätt hemma-område", "Set home area"), fn: function () { window.HOMEZONE.open(); } } });
   }
   function signIn() {
     if (!PN.s.client || PN.s.movedState) return Promise.resolve();
@@ -759,7 +759,7 @@
   // sweepB T-04 / DR-11 (review 13 Dec): the legal line under the age question = 2 short lines; the full text stays behind
   // the Integritet link (stepPriv). It keeps the start state (friends + groups, area) and the opt-in of usage data.
   function introPrivShort() {
-    return I18N.L("Ingen reklam. Nya konton syns bara för vänner och gänget, som ett område. Användning sparas bara om du säger ja.",
+    return I18N.L("Ingen reklam. Nya konton syns bara för vänner och gruppen, som ett område. Användning sparas bara om du säger ja.",
       "No ads. New accounts are seen only by friends and groups, as an area. Usage is kept only if you say yes.");
   }
   // r-join R-19 (one tap less per screen; link to map was 10 steps): somebody who came by an invite has seen what the app is and

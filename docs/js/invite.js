@@ -50,39 +50,39 @@
     ["party", "🎉 Fest", "🎉 Party"], ["quiz", "🧠 Quiz", "🧠 Quiz"], ["sport", "📺 Sport", "📺 Sports"], ["karaoke", "🎤 Karaoke", "🎤 Karaoke"],
     ["other", "📅 Annat", "📅 Other"]];
   var T = {
-    sent: ["📨 Inbjudan ä ute! Nu väntar vi på svar från fronten.", "📨 Brevduvorna ä släppta. {n} kamrater har fått ordern.",
-      "📨 Skickat till {n} st. Generalstaben ä nöjd.", "📨 Kallelsen gick ut till {n}. Den som kommer sist bjuder.",
-      "📨 Ute hos {n} soldater. Håll ställningarna tills svaren kommer.", "📨 Order utskickad. {n} man ä underrättade."],
-    yes: ["✅ Du kommer! Truppen räknar med dig.", "✅ Anmäld till tjänstgöring. Skål!", "✅ Noterat i liggaren: du ä med.",
-      "✅ Bra soldat. Vi ses där!", "✅ Ja-svaret ä skickat. Putsa kängorna."],
-    maybe: ["🤔 Kanske, alltså. Generalen tar det som ett halvt ja.", "🤔 Ett kanske ä bättre än inget. Vi håller en stol varm.",
+    sent: ["📨 Inbjudan är ute! Nu väntar vi på svar från fronten.", "📨 Brevduvorna är släppta. {n} kamrater har fått ordern.",
+      "📨 Skickat till {n} st. Generalstaben är nöjd.", "📨 Kallelsen gick ut till {n}. Den som kommer sist bjuder.",
+      "📨 Ute hos {n} soldater. Håll ställningarna tills svaren kommer.", "📨 Order utskickad. {n} kamrater är underrättade."],
+    yes: ["✅ Du kommer! Truppen räknar med dig.", "✅ Anmäld till tjänstgöring. Skål!", "✅ Noterat i liggaren: du är med.",
+      "✅ Bra soldat. Vi ses där!", "✅ Ja-svaret är skickat. Putsa kängorna."],
+    maybe: ["🤔 Kanske, alltså. Generalen tar det som ett halvt ja.", "🤔 Ett kanske är bättre än inget. Vi håller en stol varm.",
       "🤔 Noterat: kanske. Bestäm dig före start, korpral.", "🤔 Halvvägs ute. Vi får se."],
-    no: ["❌ Kan int'. Inga sura miner – nästa gång!", "❌ Avböjt. Fronten klarar sig, men saknar dig.", "❌ Noterat. Vila ä oxå bra.",
+    no: ["❌ Kan inte. Inga sura miner – nästa gång!", "❌ Avböjt. Fronten klarar sig, men saknar dig.", "❌ Noterat. Vila är också bra.",
       "❌ Okej, du stannar i baracken den här gången."],
-    added: ["📨 {n} till ä inbjudna. Ju fler desto roligare.", "📨 Förstärkning kallad: {n} till.", "📨 {n} nya namn på listan."],
-    cancelled: ["Inställd. Truppen ä underrättad i appen.", "Inbjudan ä inställd. Inga problem, soldat."],
+    added: ["📨 {n} till är inbjudna. Ju fler desto roligare.", "📨 Förstärkning kallad: {n} till.", "📨 {n} nya namn på listan."],
+    cancelled: ["Inställd. Gruppen är underrättad i appen.", "Inbjudan är inställd. Inga problem, soldat."],
     inviteIn: ["📨 {namn} bjöd in dig: {titel}, {nar}", "📨 Ny inbjudan från {namn}: {titel}, {nar}", "📨 {namn} vill ha med dig: {titel}, {nar}"],
     // ticker: events (tonight / tomorrow / later / quiet) + invites (private, only participants see them)
-    tkTonight: ["📅 Ikväll {tid}: {title} på {bar}", "📅 Ikväll kl {tid} kör {bar} {title}. Hä ä bara å gå.",
+    tkTonight: ["📅 Ikväll {tid}: {title} på {bar}", "📅 Ikväll kl {tid} kör {bar} {title}. Det är bara att gå.",
       "🎺 Signal: {title} på {bar} ikväll {tid}. Uppställning i tid!", "📻 Radion sprakar: {title} på {bar}, {tid}. Över.",
-      "🪖 Kvällens uppdrag: {title} på {bar} kl {tid}.", "📅 Tyst i stan? Int' på {bar} – {title} kl {tid}.",
-      "🥁 Trumman går för {title} på {bar} {tid}. Dalregementet ä kallat."],
+      "🪖 Kvällens uppdrag: {title} på {bar} kl {tid}.", "📅 Tyst i stan? Inte på {bar} – {title} kl {tid}.",
+      "🥁 Trumman går för {title} på {bar} {tid}. Dalregementet är kallat."],
     tkTomorrow: ["📅 I morgon: {title} på {bar}", "📅 I morron {tid}: {title} på {bar}. Spara krafterna, soldat.",
       "🗓️ Underrättelse för i morron: {bar} kör {title} kl {tid}.", "📅 Planera fälttåget: {title} på {bar} i morron {tid}."],
     tkLater: ["📅 {Dag}: {title} på {bar} kl {tid}", "🗓️ I almanackan: {title} på {bar}, {dag} {tid}.",
-      "📅 Kommande: {title} på {bar} {dag}. Skriv upp dä i kalendern.", "🔭 Spaning framåt: {dag} blir dä {title} på {bar}."],
-    tkQuiet: ["📅 Lugnt ikväll? {dag} smäller dä: {title} på {bar}.", "🦗 Tomt på stan nu, men {dag} {tid} ä dä {title} på {bar}."],
+      "📅 Kommande: {title} på {bar} {dag}. Skriv upp det i kalendern.", "🔭 Spaning framåt: {dag} blir det {title} på {bar}."],
+    tkQuiet: ["📅 Lugnt ikväll? {dag} smäller det: {title} på {bar}.", "🦗 Tomt på stan nu, men {dag} {tid} är det {title} på {bar}."],
     tkInvG: ["📨 {n} i {grupp} ska till {bar} {dag}", "📨 {grupp} samlas {dag} {tid} vid {bar}. {n} har anmält sig."],
     tkInv: ["📨 {n} har sagt ja till {title} {dag}. Ska du med?", "📨 Inbjudan: {title} {dag} {tid} – {n} kommer, {m} kanske.",
-      "📨 {title} {dag}: {n} soldater anmälda. Ä du en av dom?", "📨 {bar} {dag} {tid}: {n} ur gänget ä på väg.",
+      "📨 {title} {dag}: {n} soldater anmälda. Är du en av dem?", "📨 {bar} {dag} {tid}: {n} ur gänget är på väg.",
       "📨 {n} ska till {bar} {dag}. Generalen har godkänt."],
     tkSoon: ["⏳ Om {om}: {title}. {n} kommer."]
   };
   function errText(c) {
     var s = { invalid_invite: "Kolla titeln, tiden (inom 30 dagar) och platsen. Inga länkar.", no_invitees: "Välj minst en kompis att bjuda in.",
-      too_many: "Max 60 inbjudna per inbjudan. Generalen har int' plats för fler.", slow_down: "Lugn i stormen – max 30 inbjudningar om dan.",
-      invite_not_found: "Den inbjudan finns int' (eller så ä du int' med i den).", invite_over: "Inbjudan ä slut eller inställd.",
-      not_member: "Du ä int' med i den gruppen.", error: "Dä gick int'. Försök igen." };
+      too_many: "Max 60 inbjudna per inbjudan. Generalen har inte plats för fler.", slow_down: "Lugn i stormen – max 30 inbjudningar om dan.",
+      invite_not_found: "Den inbjudan finns inte (eller så är du inte med i den).", invite_over: "Inbjudan är slut eller inställd.",
+      not_member: "Du är inte med i den gruppen.", error: "Det gick inte. Försök igen." };
     var e = { invalid_invite: "Check title, time (within 30 days) and place.", no_invitees: "Pick at least one friend.", too_many: "Max 60 people per invite.",
       slow_down: "Easy – max 30 invites a day.", invite_not_found: "That invite is gone.", invite_over: "That invite is over.", error: "That did not work." };
     return sv() ? s[c] || s.error : e[c] || e.error;
@@ -293,7 +293,7 @@
     return flP;
   }
   // d-social (design 10 + 11, I-114): ONE status line, the state first, no emoji (the avatar ring / dot says "out" too).
-  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : L("Int' ute", "Not out"); }
+  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : L("Inte ute", "Not out"); }
   function statusEl(p) {
     var dem = demonym(p.home_town);
     return A.el("small", { class: "muted" }, [A.el("span", { class: "nr-st", text: statusText(p) }), dem ? " · " + dem : null]);
@@ -454,7 +454,7 @@
       var q = String(search.value || "").toLowerCase().trim();
       list.innerHTML = "";
       var rows = people.filter(function (p) { return !q || String(p.name || "").toLowerCase().indexOf(q) >= 0; });
-      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med vänkod.", "No friends yet.") })); return; }
+      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med en kompis kod.", "No friends yet.") })); return; }
       rows.forEach(function (p) {
         var id = "inv-pk-" + p.key;
         var cb = A.el("input", { type: "checkbox", id: id, value: p.key });
@@ -727,7 +727,7 @@
     // Answer
     if (j.live && j.status === "open" && !j.mine) {
       var seg = el("div", { class: "tabs inv-ans", role: "radiogroup", "aria-label": L("Ditt svar", "Your answer") });
-      [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["no", L("❌ Kan int'", "❌ Can't")]].forEach(function (a) {
+      [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["no", L("❌ Kan inte", "❌ Can't")]].forEach(function (a) {
         seg.appendChild(el("button", { type: "button", role: "radio", "aria-checked": String(j.my_answer === a[0]), "aria-selected": String(j.my_answer === a[0]),
           "data-a": a[0], text: a[1], onclick: function (ev) { doAnswer(j, a[0], false, ev.currentTarget); } }));
       });
@@ -736,7 +736,7 @@
     try { if (window.EVCHAT && window.EVCHAT.inviteBox) window.EVCHAT.inviteBox(box, j); } catch (e) {}
     try { if (window.EVLINK && window.EVLINK.inviteBox) window.EVLINK.inviteBox(box, j); } catch (e) {}   // social2
     // People
-    var groups = [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["none", L("⏳ Int' svarat", "⏳ No answer")], ["no", L("❌ Kan int'", "❌ Can't")]];
+    var groups = [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["none", L("⏳ Inte svarat", "⏳ No answer")], ["no", L("❌ Kan inte", "❌ Can't")]];
     groups.forEach(function (g) {
       var ps = (j.people || []).filter(function (p) { return p.answer === g[0]; });
       if (!ps.length) return;
@@ -784,7 +784,7 @@
         go.disabled = true;
         call("invite_add", { p_id: j.id, p_keys: pk.keys(), p_group_ids: pk.groupIds(), p_name: myName() }).then(function (r) {
           go.disabled = false;
-          if (r.error) { var c = codeOf(r.error); A.toast(c === "no_invitees" ? L("Dom ä redan inbjudna.", "Already invited.") : errText(c), { err: true }); return; }
+          if (r.error) { var c = codeOf(r.error); A.toast(c === "no_invitees" ? L("De är redan inbjudna.", "Already invited.") : errText(c), { err: true }); return; }
           var d = A.parseData(r.data);
           push({ event: "invite", invite_id: j.id });
           A.toast(sv() ? fill(pick("add", T.added), { n: d.added || 0 }) : "📨 " + (d.added || 0) + " more invited.");
@@ -927,7 +927,7 @@
     d.innerHTML = "<b>" + esc(L("Kartan", "The map")) + "</b>" +
       '<span><i class="lg-pin" aria-hidden="true"></i>' + esc(L("Pins = folk som dricker just nu", "Pins = people drinking now")) + "</span>" +
       '<span><i class="lg-heat" aria-hidden="true"></i>' + esc(L("Gul–röd glöd = värme ikväll (live + kvällens spår, försvinner kl 05)", "Glow = heat tonight (live + tonight's trail, gone at 05:00)")) + "</span>" +
-      '<span><i class="lg-ghost" aria-hidden="true"></i>' + esc(L("Grå moln = senaste dagarna, int' live (bleknar på 3 dar; syns när dä ä lugnt, eller i Spökläge).",
+      '<span><i class="lg-ghost" aria-hidden="true"></i>' + esc(L("Grå moln = senaste dagarna, inte live (bleknar på 3 dagar; syns när det är lugnt, eller i Spökläge).",
         "Grey clouds = the last few days, not live (they fade over 3 days).")) + "</span>" +
       // followups (R1-36): no emoji in the legend; the invite line gets the PNI envelope (the map pin itself keeps its art)
       "<span>" + (window.PNI && window.PNI.has("mail") ? window.PNI.svg("mail", "lg-inv") : '<i class="lg-inv" aria-hidden="true"></i>') +

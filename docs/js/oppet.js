@@ -259,7 +259,7 @@
     A.openSheet(L("🌭 Nattmat öppet nu", "🌭 Late-night food open now"), function (body) {
       var el = A.el;
       body.appendChild(el("p", { class: "muted", text: pick("nmIntro", sv() ? [
-        "Fältköket ä öppet. Truppen marscherar på magen.", "Hungern slår till efter ett. Här ä närmaste påfyllning.",
+        "Fältköket är öppet. Truppen marscherar på magen.", "Hungern slår till efter ett. Här är närmaste påfyllning.",
         "Kebab, pizza eller korv – välj din sista order för natten.", "Nattpatrull mot mat. Närmast först."
       ] : ["The field kitchen is open. Nearest first."]) }));
       if (!rows.length) body.appendChild(el("p", { text: L("Inget öppet ställe med kända tider i närheten. Kolla gatuköket på hörnet.", "No open place with known hours nearby.") }));
@@ -270,7 +270,7 @@
           el("div", { class: "oh-row-t" }, [el("b", { text: (NM_ICON[x.n.t] || "🌭") + " " + x.n.name }),
             el("span", { class: "muted", text: distTxt(x.d) + (lb ? " · " + lb.t.replace(/^\S+\s/, "") : "") })]), go]));
       });
-      body.appendChild(el("p", { class: "muted oh-src", text: L("Tider från OpenStreetMap. Drick vatten, ät nåt och ta dig hem säkert.", "Hours from OpenStreetMap. Drink water, eat and get home safe.") }));
+      body.appendChild(el("p", { class: "muted oh-src", text: L("Tider från OpenStreetMap. Drick vatten, ät något och ta dig hem säkert.", "Hours from OpenStreetMap. Drink water, eat and get home safe.") }));
     });
   }
   function showSpot(n) {
@@ -354,12 +354,12 @@
   // ⏰ feat 2026-11-07 (owner: "Baren stänger om 10/20 minuter"): two calm heads-ups, 20 and 10 min before closing, care
   // framing, a "🏠 Hemfärd" button (Följ mig hem · Hämta mig · Taxi · Nattmat). No "nearest open bar" here any more.
   var TOAST20 = [
-    "⏰ {bar} stänger om {min}. Dags att planera hemfärden 🚕",
+    "⏰ {bar} stänger om {min}. Dags att planera vägen hem 🚕",
     "⏰ Om {min} stänger {bar}. Hur tar du dig hem? 🚕",
-    "⏰ {bar} stänger om {min}. Ett glas vatten nu, sen planera hemfärden 🚕"
+    "⏰ {bar} stänger om {min}. Ett glas vatten nu, sen planera vägen hem 🚕"
   ];
   var TOAST10 = [
-    "⏰ {bar} stänger om {min}. Hemfärden – fixad? 🚕",
+    "⏰ {bar} stänger om {min}. Vägen hem – fixad? 🚕",
     "⏰ {min} kvar på {bar}. Säg till gänget hur du tar dig hem 🚕",
     "⏰ {bar} stänger snart ({min}). Ta det lugnt hem 🏠"
   ];
@@ -377,24 +377,24 @@
     var txt = function () { var s = barStatus(bar); return s && s.open && s.closeIn > 0 ? fill(line, { bar: bar.name || L("Krogen", "The bar"), min: dur(s.closeIn) }) : ""; };
     var show = function () {
       var t0 = txt(); if (!t0) return;
-      A.toast(t0, { fresh: txt, id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Hemfärd", "🏠 Way home"), fn: function () { hemfardSheet(bar); } } });
+      A.toast(t0, { fresh: txt, id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Ta dig hem", "🏠 Get home"), fn: function () { hemfardSheet(bar); } } });
     };
     if (window.OLNU_STRIP && window.OLNU_STRIP.after) window.OLNU_STRIP.after(show); else show();
   }
   // 🚕 Hemfärd: the ways home in one place.
   function hemfardSheet(bar) {
     if (window.BOLD_HEM && window.BOLD_HEM.open({ bar: bar, via: "hemfard" })) return;   // bold: Hem-läge
-    A.openSheet(L("🚕 Hemfärd", "🚕 Way home"), function (body) {
+    A.openSheet(L("🚕 Ta dig hem", "🚕 Get home"), function (body) {
       var box = document.createElement("div"); box.className = "hf2";
       var st = bar ? barStatus(bar) : null, lead = document.createElement("p"); lead.className = "hf2-lead";
       lead.textContent = (bar && st && st.open && !st.always ? (bar.name || "Krogen") + " stänger " + st.closeAt + ". " : "") + "Välj hur du tar dig hem. Ta det lugnt.";
       box.appendChild(lead);
       var add = function (label, fn) { box.appendChild(A.btn(label, "btn-block", function () { try { fn(); } catch (e) {} })); };
-      if (window.HEMFOLJ && window.HEMFOLJ.open) add("🏠 Följ mig hem – kompisarna ser dig tills du ä hemma", function () { window.HEMFOLJ.open({}); });
-      if (window.SKJUTS && window.SKJUTS.openPickup) add("🚘 Hämta mig – fråga gänget om skjuts", function () { window.SKJUTS.openPickup({}); });
+      if (window.HEMFOLJ && window.HEMFOLJ.open) add("🏠 Följ mig hem – kompisarna ser dig tills du är hemma", function () { window.HEMFOLJ.open({}); });
+      if (window.SKJUTS && window.SKJUTS.openPickup) add("🚘 Hämta mig – fråga gruppen om skjuts", function () { window.SKJUTS.openPickup({}); });
       if (window.EXTRAS && window.EXTRAS.hudClick) add("🚕 Taxi hem", function () { window.EXTRAS.hudClick("taxi"); });
       if (nightMode()) add("🌭 Nattmat öppet nu", function () { nmSheet(); });
-      var w = document.createElement("p"); w.className = "muted"; w.textContent = "💧 Ett glas vatten innan du går ä aldrig fel.";
+      var w = document.createElement("p"); w.className = "muted"; w.textContent = "💧 Ett glas vatten innan du går är aldrig fel.";
       box.appendChild(w);
       body.appendChild(box);
     });

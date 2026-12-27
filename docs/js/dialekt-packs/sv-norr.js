@@ -881,8 +881,8 @@
     {"mix": 0.1}
   ],
   "rally.sent": [
-    "🪖 Inkallelsen ä skickad. Nu ska vi se vilka som kommer.",
-    "🪖 Inkallelsen ä skickad. Nu ska vi se vilka som drar på sig täckbyxorna."
+    "🪖 Samlingen ä skickad. Nu ska vi se vilka som kommer.",
+    "🪖 Samlingen ä skickad. Nu ska vi se vilka som drar på sig täckbyxorna."
   ],
   "rally.yes": [
     "✅ Du ä på väg. Bra. Ta mössa.",
@@ -1216,7 +1216,7 @@
   ],
   "bar.offer.blocked": "🚫 Inga länkar, telefonnummer eller fula ord. Håll det snyggt. Jo.",
   "after.wrapped": [
-    "🎁 Öl Wrapped: din bas var {favBar}. Personalen vet vad du heter. Och vad du ska ha.",
+    "🎁 Tillbakablick: din bas var {favBar}. Personalen vet vad du heter. Och vad du ska ha.",
     "🎁 Ute {nights} kvällar. I mörker, snö och myggtid. Int' illa.",
     "🎁 Favoritsort: {topType}. Ölguden nickar. Mer säger han int'.",
     "🎁 Bästa kvällen: {bestNight}. Folk pratar om den. Tyst, men ändå.",
@@ -1255,8 +1255,8 @@
   "medal.sg100.line": "Hundra skål till andra. Du värmer mer än en bastu.",
   "medal.sr10.line": "Tio skål till dig. Folk gillar dig. De säger det bara int'.",
   "medal.sr100.line": "100 skål. Folk säger int' mycket här. Men de skålar med dig.",
-  "medal.inryckt.line": "Du svarade ja på en inkallelse. Drog på dig täckbyxorna och kom.",
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitlig som snöröjningen.",
+  "medal.inryckt.line": "Du svarade ja på en samling. Drog på dig täckbyxorna och kom.",
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitlig som snöröjningen.",
   "medal.trumslag.line": "Du blåste till samling. Folk kom. I minus tjugo. Respekt.",
   "medal.hemvarn.line": "Du sa \"jag ä hemma\". Klokt, soldat. Jo.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen. Int' illa.",
@@ -1302,7 +1302,7 @@
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du skottade upp kvällen.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stans mest sociala. Här uppe ä det mycket.",
   "after.med.cap": "{name} ä på 10+. Nån som kollar läget? Jo, nu.",
-  "after.r2.ready": "Kvällsrapporten från {group} ä klar. Int' illa.",
+  "after.r2.ready": "Kvällens rapport från {group} ä klar. Int' illa.",
   "after.r2.intro.head": [
     "Högkvarteret har räknat. Jo.",
     "Natten ä över. Snön ligger kvar. Siffrorna med."
@@ -1370,9 +1370,9 @@
     {"mix": 0.1}
   ],
   "rally.ph": "Behöver folk till skyttegraven. Ta mössa.",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min. Jo.",
+  "rally.slow": "Lugn, generalen. Max en samling per 3 min. Jo.",
   "rally.maybe": "🤔 Kanske? Hä ä ett norrländskt ja. Noterat.",
-  "rally.closed": "Inkallelsen ä stängd. Alla ä hemma i värmen.",
+  "rally.closed": "Samlingen ä stängd. Alla ä hemma i värmen.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Värm bilen. Nej, ta taxi.",
     "📋 Marschorder: {tid}, {bar}. Täckbyxor valfritt.",
@@ -1550,7 +1550,7 @@
   "gang.story.line.rallyQuiet": [
     "{by} kallade in förstärkning – alla satt i bastun",
     "{by} ropade på hjälp – bara vinden svarade",
-    "Inkallelse till {place} – tyst som en vinternatt",
+    "Samling vid {place} – tyst som en vinternatt",
     {"mix": 0.1}
   ],
   "gang.story.line.status": [
@@ -1607,7 +1607,7 @@
   ],
   "gang.story.line.rally": [
     "{by} blåste till samling – {yes} drog på sig täckbyxorna",
-    "Inkallelse till {place}: {yes} sa \"jo\"",
+    "Samling vid {place}: {yes} sa \"jo\"",
     {"mix": 0.1}
   ],
   "gang.story.line.photo": [
@@ -1617,7 +1617,7 @@
   ],
   "gang.story.big.rally": [
     "{by} BLÅSTE TILL SAMLING – {yes} KOM GENOM SNÖN",
-    "INKALLELSEN SOM FUNKADE I MINUS TJUGO: {yes} PÅ VÄG",
+    "SAMLINGEN SOM FUNKADE I MINUS TJUGO: {yes} PÅ VÄG",
     {"mix": 0.1}
   ],
   "gang.story.line.duelDraw": [
@@ -1703,7 +1703,7 @@
     {"mix": 0.1}
   ],
   "gang.pollWinner": [
-    "🏆 Det blir {bar}. Mössan på, inkallelsen ä ute.",
+    "🏆 Det blir {bar}. Mössan på, samlingen ä ute.",
     "🏆 Folket valde {bar}. Ingen protesterade. Typiskt.",
     {"mix": 0.1}
   ],

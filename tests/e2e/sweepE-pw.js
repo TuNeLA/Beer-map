@@ -87,7 +87,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
         precT: [...document.querySelectorAll("#sheet-body [data-prec]")].map((x) => x.textContent.trim()) }));
       const t = await title(page);
       ok("T-07/T-32 the eye opens a sheet 'Synlighet' (not a popover)", t === "Synlighet" && e.inSheet && !e.pop, { t, e });
-      ok("T-07 the sheet has Alla/Vänner/Spöke + Exakt/Område + Hemzon", e.seg >= 2 && e.prec === 2 && e.home, e);
+      ok("T-07 the sheet has Alla/Vänner/Spöke + Exakt/Område + Hemma-område", e.seg >= 2 && e.prec === 2 && e.home, e);
       ok("T-07 the place choice says 'Exakt plats' | 'Bara område' (words, not keys)", e.precT.join("|") === "Exakt plats|Bara område", e.precT);
       ok("T-07 no SOS and no 'Alla inställningar' in the eye sheet", !e.sos && !e.all, e);
       await shot(page, "eye");
@@ -121,7 +121,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       await closeSheet(page);
       await page.evaluate(() => PNUI.openIkvall()); await wait(page, 1200);
       const gi = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return { st: b.querySelectorAll(".pn-ikv-seg, [data-st]").length, drv: /Jag kör/.test(b.textContent), row: !!b.querySelector(".pn-ikv-tomk") }; });
-      ok("T-35 'Gänget ikväll' (was Ikväll?) = who is out; no 2nd status control / Jag kör", (await title(page)) === "Gänget ikväll" && gi.st === 0 && !gi.drv && gi.row, gi);
+      ok("T-35 'Gruppen ikväll' (was Ikväll?) = who is out; no 2nd status control / Jag kör", (await title(page)) === "Gruppen ikväll" && gi.st === 0 && !gi.drv && gi.row, gi);
       await closeSheet(page);
     });
 
@@ -129,7 +129,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
     if (PARTS.includes("hubs")) await step("hubs", async () => {
       await click(page, "#btn-more");
       const rows = await rowTexts(page);
-      ok("T-30 ⋯ is 'Lager' (map layers)", (await title(page)) === "Lager" && rows.includes("Värme") && rows.includes("Kartstil"), rows);
+      ok("T-30 ⋯ is 'Visa på kartan' (map layers)", (await title(page)) === "Visa på kartan" && rows.includes("Värme") && rows.includes("Kartstil"), rows);
       ok("T-30 Lager has no Taxi / Följ mig hem / Hämta mig / Något knas? / Event / Ställen nära dig", !rows.some((r) => /Taxi|Följ mig hem|Hämta mig|knas|^Event|nära dig/.test(r)), rows);
       await shot(page, "lager");
       await closeSheet(page);
@@ -172,7 +172,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       await closeSheet(page);
       await page.evaluate(() => MERITER.openMine()); await wait(page, 1800);
       const m = await page.evaluate(() => ({ rows: [...document.querySelectorAll("#sheet-body .mer-prow")].map((e) => e.textContent.trim()) }));
-      ok("T-37 Profil › Meriter: the group list names are buttons (meriter_board_k)", (await title(page)) === "Meriter" && m.rows.length >= 1 && calls.some((c) => c[0] === "meriter_board_k"), m);
+      ok("T-37 Profil › Poäng: the group list names are buttons (meriter_board_k)", (await title(page)) === "Poäng" && m.rows.length >= 1 && calls.some((c) => c[0] === "meriter_board_k"), m);
       const n0 = calls.length;
       await click(page, "#sheet-body .mer-prow:not(.mine)", 1800);
       const pc = calls.slice(n0).filter((c) => c[0] === "person_profile");

@@ -71,7 +71,7 @@ async function phone(browser, who, flagOn) {
     await B.page.waitForFunction(() => /SKÅL med Anton/.test((document.querySelector(".bb-msg") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
     await A.page.waitForFunction(() => /SKÅL med Lisa/.test((document.querySelector(".bb-msg") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
     const ma = await A.page.evaluate(() => document.querySelector(".bb-msg").textContent), mb = await B.page.evaluate(() => document.querySelector(".bb-msg").textContent);
-    ok(/SKÅL med Lisa! \+2 meriter/.test(ma) && /SKÅL med Anton! \+2 meriter/.test(mb), "both phones: SKÅL med … +2 meriter", [ma, mb]);
+    ok(/SKÅL med Lisa! \+2 poäng/.test(ma) && /SKÅL med Anton! \+2 poäng/.test(mb), "both phones: SKÅL med … +2 poäng", [ma, mb]);
     ok(await A.page.evaluate(() => document.querySelector(".bb-btn").classList.contains("bb-yes")), "clink animation on the first tapper");
     await A.page.screenshot({ path: SHOTS + "bump-2-match.png" });
     // no match

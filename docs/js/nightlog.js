@@ -147,7 +147,7 @@
     load(night).then(function (d) {
       if (!document.body.contains(root)) return;
       root.innerHTML = "";
-      if (!d) { root.appendChild(el("p", { class: "muted", text: L("Kunde int' hämta loggen. Kolla nätet.", "Could not load the log. Check the network.") })); return; }
+      if (!d) { root.appendChild(el("p", { class: "muted", text: L("Kunde inte hämta loggen. Kolla nätet.", "Could not load the log. Check the network.") })); return; }
       var s = d.stats || {}, items = d.items || [], nights = d.nights || [];
       // night chips (one scroll row)
       var curNight = String(d.night);

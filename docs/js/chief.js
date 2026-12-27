@@ -41,7 +41,7 @@
       "Fotospaning beordrad. Klicka av läget", "Lägesrapport begärd. Visa vad som händer", "Kameran fram, soldat. Läget, tack",
       "Order från chefen: fota där du är"],
     bannerEn: ["Status report! Take a photo of what is happening", "The chief wants to see the scene. Snap it", "Recon order: one photo of the scene"],
-    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Truppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
+    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Gruppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
     sent1: DIALEKT.list("chief.sent1", ["🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Blixtsnabbt, soldat. Guldmedalj i fotospaning.",
       "🥇 Först! Du hann före ölen hann bli varm.", "🥇 Ettan in. Det kallas beredskap."], {n: 5}),
     sent: DIALEKT.list({0: "chief.sent#0#6", 1: "chief.sent#1#6", 2: "chief.sent#2#6", 5: "chief.sent#3#6", 6: "chief.sent#4#6", 7: "chief.sent#5#6"}, ["📸 Rapport inlämnad. Över och ut.", "📸 Bilden är hos chefen. Snyggt, menig.", "📸 Lägesbild mottagen. Truppen tackar.",
@@ -50,7 +50,7 @@
     late: DIALEKT.list("chief.late", ["⏰ Sent, men in. Bättre sent än saknad i strid.", "⏰ Rapporten kom efter gonggongen. Den räknas ändå i hjärtat.",
       "⏰ För sent för medalj, inte för ära.", "⏰ Efter klockan, men chefen är glad ändå."], {n: 4}),
     missing: DIALEKT.list({0: "chief.missing#0#7", 1: "chief.missing#1#7", 3: "chief.missing#2#7", 5: "chief.missing#3#7", 7: "chief.missing#4#7", 8: "chief.missing#5#7", 9: "chief.missing#6#7"}, ["Saknas i strid. Sist sedd nära korvkiosken.", "Saknas i strid. Antagligen i kön till toaletten.",
-      "Saknas i strid. Radion svarar int'.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
+      "Saknas i strid. Radion svarar inte.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
       "Saknas i strid. Mobilen ligger säkert i jackan.", "Saknas i strid. Kanske på dansgolvet, kanske i en taxi.",
       "Saknas i strid. Ingen fara – vi kollar läget sen.", "Saknas i strid. Antagligen upptagen med att ha kul.",
       "Saknas i strid. Brevduvan är på väg."]),
@@ -70,13 +70,13 @@
     slow_down: ["Lugn nu. Max 20 utplockningar i timmen.", "Easy. Max 20 removals per hour."],
     invalid_member: ["Den personen är inte med i gruppen längre.", "That person left the group."],
     status_slow: ["Lugn, chefen. Max en lägesrapport per 20 min.", "Easy, chief. Max one report per 20 min."],
-    status_limit: ["Max 6 lägesrapporter per kväll. Låt truppen ha kul.", "Max 6 status reports per night."],
+    status_limit: ["Max 6 lägesrapporter per kväll. Låt gruppen ha kul.", "Max 6 status reports per night."],
     status_not_found: ["Lägesrapporten finns inte längre.", "The status report is gone."],
     status_closed: ["För sent – rapporten är stängd (60 min).", "Too late – the report is closed."],
     status_answered: ["Du har redan rapporterat. Bra jobbat!", "You already reported."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
-    invalid_msg: ["Texten ä för lång (max 100 tecken).", "Text too long (max 100)."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
+    invalid_msg: ["Texten är för lång (max 100 tecken).", "Text too long (max 100)."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
@@ -176,7 +176,7 @@
       }
       // The report is ready: once per request for everyone in the group.
       if (r.done && (r.by_me || r.mine) && !seenOnce("done:" + r.id)) {
-        A.toast(L("📋 Lägesrapporten ä klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
+        A.toast(L("📋 Lägesrapporten är klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
           { ms: 8000, action: { label: L("Visa", "Show"), fn: function () { openReport(r.id); } } });
       }
     });
@@ -286,7 +286,7 @@
     window.PHOTO._shrink(file).then(function (s) {
       if (closed) return;
       shot = s; img.src = URL.createObjectURL(s.blob); wait.remove(); send.disabled = false;
-    }, function () { if (!closed) wait.textContent = L("Bilden gick int' att öppna. Prova en annan.", "Could not open the photo."); });
+    }, function () { if (!closed) wait.textContent = L("Bilden gick inte att öppna. Prova en annan.", "Could not open the photo."); });
     startTick();
     function go() {
       if (!shot || busy2) return;
@@ -360,7 +360,7 @@
     var inTime = answers.filter(function (a) { return a.in_time; }), late = answers.filter(function (a) { return !a.in_time; });
     var head = el("div", { class: "cr-head" + (done ? " done" : "") }, [
       el("div", { class: "cr-g", text: (r.group_name || "") + " · " + L("begärd av ", "asked by ") + (r.by_me ? L("dig", "you") : (r.by || "?")) + " " + U.timeHM(r.created_at) }),
-      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten ä klar", "🎖️ Report complete") })
+      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten är klar", "🎖️ Report complete") })
         : el("div", { class: "cr-state" }, [document.createTextNode(L("⏱️ Tid kvar ", "⏱️ Time left ")), el("b", { class: "cb-cd", "data-cd": String(Date.parse(r.ends_at)), text: U.mmss(msLeft(r)) })]),
       el("div", { class: "cr-n", text: fill(spick("w" + r.id, T.chiefWait), { n: r.answered | 0, m: r.needed | 0 }) })
     ]);
@@ -618,7 +618,7 @@
       });
       var c = el("div", { class: "confirm" }, [
         el("p", {}, [el("b", { text: L("Säker? " + (m.name || "Personen") + " åker ut ur " + (g.name || "gruppen"), "Sure? " + (m.name || "This person") + " leaves " + (g.name || "the group")) })]),
-        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppkoden.", "They can only come back with the group code.") }),
+        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppens kod.", "They can only come back with the group code.") }),
         el("div", { class: "row" }, [A.btn(L("Avbryt", "Cancel"), "btn-small", function () { c.remove(); }), yes])
       ]);
       box.appendChild(c);

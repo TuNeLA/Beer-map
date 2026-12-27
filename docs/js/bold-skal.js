@@ -192,7 +192,7 @@
 
   /* ---------- group mode: Av · Helg · Varje kväll ---------- */
   var MODES = [["off", "Av"], ["helg", "Helg"], ["alla", "Varje kväll"]];
-  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gänget är ute.",
+  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gruppen är ute.",
     alla: "En hemlig tid varje kväll 20–01. Ingen vet när – inte ens chefen." };
   function modeRow(root, g, d, oldRow) {
     if (!on() || !A || !root || !g) return false;
@@ -214,7 +214,7 @@
     function set(m) {
       seg.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
       A.rpc("bold_skal_mode_set", { p_group_id: g.id, p_mode: m }).then(function (r) {
-        if (r.error) { A.toast("Det gick int' att ändra just nu.", { err: true }); load(); return; }
+        if (r.error) { A.toast("Det gick inte att ändra just nu.", { err: true }); load(); return; }
         var x = A.parseData(r.data) || {}; paint(x.mode, true);
         // r-clean (R-72): no pop-up: the line under the three buttons already says it (the pop-up lay over the buttons)
         log("mode", { m: x.mode });

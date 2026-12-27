@@ -40,7 +40,7 @@
   var GAMES = [
     { id: "kort", ic: "🃏", name: "Skämskort", sub: "Fyll luckan med det sjukaste kortet du har. Domaren väljer vinnaren.", n: "3–10", mode: "own", tag: "NYTT", col: "#14161c",
       one: "Domaren läser det svarta kortet. Alla andra lägger sitt roligaste vita kort – domaren väljer vinnaren.",
-      how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin lur och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
+      how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin telefon och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
     { id: "vem", hide: 1, mode2: "gissa", ic: "👉", name: "Vem i gänget?", sub: L("Svara i hemlighet vem som passar. Gissa vem gänget väljer.", "Pick in secret who fits. Guess whom the gang picks."), n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
       one: L("Läs frågan. Tryck på den som passar bäst. Gissa sen vem gänget väljer. Rätt gissning = poäng.", "Read the question. Tap the one who fits best. Then guess whom the gang picks. A right guess = a point."),
       how: [L("En fråga: \"Vem i gänget… somnar först?\"", "A question: \"Who in the gang… falls asleep first?\""), L("Alla röstar i hemlighet och gissar vem gänget väljer.", "Everyone votes in secret and guesses whom the gang picks."), L("Rätt gissning ger 1 poäng. Ingen tar straff.", "A right guess gives 1 point. Nobody takes a penalty.")] },
@@ -56,7 +56,7 @@
       one: L("Quiz om ert eget gäng. Svara rätt och snabbt på din telefon.", "A quiz about your own gang. Answer right and fast on your phone."),
       how: [L("Frågorna handlar om er: grader, medaljer, ställen, citat och det ni skriver själva. Några är allmänbildning.", "The questions are about you: ranks, medals, places, quotes and what you write yourselves. A few are general knowledge."), L("Alla svarar samtidigt, på tid. Första svaret gäller.", "Everybody answers at the same time, against the clock. The first answer counts."), L("Rätt svar ger 500–1000 poäng: ju snabbare, desto fler. Fel ger 0. Inga straff.", "A right answer gives 500–1000 points: the faster, the more. Wrong gives 0. No penalties.")] },
     { id: "kung", hide: 1, mode2: "forfest", ic: "👑", name: "Förfest · Kungen", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
-      one: "Luren ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
+      one: "Telefonen ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
     { id: "imposter", ic: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Hitta impostern!", n: "3–16", mode: "tv", party: 1, col: "#5a1730",
       one: "Alla utom en får ett hemligt ord. Säg ett ord var om det – och rösta ut den som bluffar." },
     { id: "hatten", ic: "🤫", name: "Bluffen", sub: "Skriv en påhittad bluff. Hitta sanningen bland bluffarna.", n: "3–16", mode: "tv", party: 1, col: "#6b4a10",
@@ -64,7 +64,7 @@
     { id: "flocken", ic: "🐑", name: "Flocken", sub: "Svara som de flesta. Den ensamma får 🥾 Kängan.", n: "3–16", mode: "tv", party: 1, col: "#2f5a1c",
       one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan." },
     { id: "forfest", ic: "🍻", name: "Förfest", sub: L("Läs kortet, gör vad det säger, skicka vidare. Funkar utan nät och utan grupp.", "Read the card, do what it says, pass it on. Works with no network and no group."), self: 1, n: "2–12", mode: "one", col: "#8a3d10",
-      one: "En lur går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
+      one: "En telefon går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
     { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12", mode: "tv", party: 1, col: "#0d4f5c",
       one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror." },
     { id: "survivor", hide: 1, ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
@@ -73,11 +73,11 @@
       one: "Snurra hjulet. Den det stannar på hämtar nästa runda – dricka, chips eller vatten." },
     { id: "lek", hide: 1, ic: "🎯", name: "Kvällens lekar", sub: "Uppdrag, krogrunda och bingo.", n: "1+", mode: "night", col: "#1f3d2a",
       one: "Små uppdrag och en bingobricka som pågår hela kvällen, bredvid allt annat." },
-    { id: "duel", hide: 1, grp: 1, ic: "⚔️", name: "Gängkamp", sub: "Utmana ett annat gäng om kvällen.", n: "2 gäng", mode: "night", col: "#1f3d2a",
+    { id: "duel", hide: 1, grp: 1, ic: "⚔️", name: "Gruppkamp", sub: "Utmana en annan grupp om kvällen.", n: "2 grupper", mode: "night", col: "#1f3d2a",
       one: "Utmana ett annat gäng. Det gäng som gör mest ihop ikväll (incheckningar, skål, foton) vinner." }
   ];
   var MODES = {
-    own: L("📱 Allas egna telefoner", "📱 Everyone's phone"), tv: L("📱 Värdens mobil mitt på bordet", "📱 The host's phone in the middle of the table"),
+    own: L("📱 Allas egna telefoner", "📱 Everyone's phone"), tv: L("📱 Värdens telefon mitt på bordet", "📱 The host's phone in the middle of the table"),
     one: L("📱 En telefon går runt", "📱 One phone goes round"), night: L("🌙 Hela kvällen", "🌙 All evening")
   };
   var ROOM_GAMES = { kort: 1, vem: 1, aldrig: 1, hellre: 1, quiz: 1 };
@@ -120,11 +120,11 @@
     hubT: L("🎉 Spel", "🎉 Games"), hubSub: L("Välj ett spel. Alla i gruppen kan hoppa in.", "Pick a game. Everyone in the group can join."),
     recent: L("Senast", "Recent"), noGroup: L("Öppna 🎉 Spel från en grupp för att spela ihop.", "Open 🎉 Games from a group to play together."),
     liveT: L("pågår nu", "is on now"), liveJoin: L("HOPPA IN ›", "JUMP IN ›"),
-    start: L("▶ STARTA", "▶ START"), few: L("Minst {0} spelare. Säg åt gänget: Grupper → gruppen → 🎉 Spel.", "At least {0} players. Tell the gang: Groups → the group → 🎉 Games."),
+    start: L("▶ STARTA", "▶ START"), few: L("Minst {0} spelare. Säg till gruppen: Grupper → gruppen → 🎉 Spel.", "At least {0} players. Tell the group: Groups → the group → 🎉 Games."),
     switchG: L("↔ Byt spel", "↔ Other game"), here: L("Här nu", "Here now"), goalK: L("Först till", "First to"), goalP: L("Rundor", "Rounds"),
     pts: L("poäng", "points"), judge: L("⚖️ DOMARE", "⚖️ JUDGE"), pickN: L("Välj {0} kort", "Pick {0} card(s)"), pick2: L("Välj 2 kort – i ordning", "Pick 2 cards – in order"),
     play: L("🃏 LÄGG KORTET", "🃏 PLAY THE CARD"), play2: L("🃏 LÄGG KORTEN", "🃏 PLAY THE CARDS"), change: L("Ändra", "Change"),
-    played: [L("✅ Lagt! Nu ä det domarens tur snart.", "✅ Played! The judge is up soon."), L("✅ Kortet ä lagt. Håll pokeransiktet.", "✅ Card played. Keep a poker face."), L("✅ Skickat till fronten.", "✅ Sent to the front.")],
+    played: [L("✅ Lagt! Nu är det domarens tur snart.", "✅ Played! The judge is up soon."), L("✅ Kortet är lagt. Håll pokeransiktet.", "✅ Card played. Keep a poker face."), L("✅ Skickat till fronten.", "✅ Sent to the front.")],
     waitN: L("Väntar på {0} till…", "Waiting for {0} more…"), youJudge: L("Du är domare! Läs upp kortet högt.", "You are the judge! Read the card out loud."),
     force: L("⏩ Kör med de svar som finns", "⏩ Go with the answers we have"),
     pickWin: L("Välj vinnaren", "Pick the winner"), crown: L("🏆 KORA VINNAREN", "🏆 CROWN THE WINNER"),
@@ -140,10 +140,10 @@
     tie: L("Lika! Alla klarar sig.", "A tie! Everyone is safe."), minority: L("🎯 Minsta sidan: {k1}", "🎯 The smaller side: {k1}"),
     round: L("Runda {0}", "Round {0}"), roundOf: L("Runda {0}/{1}", "Round {0}/{1}"), stop: L("🏁 Avsluta", "🏁 End"),
     close: L("Stäng", "Close"), back: L("‹ Spel", "‹ Games"), you: L("du", "you"),
-    err: { too_few: L("För få spelare här. Be gänget öppna 🎉 Spel.", "Too few players here."), slow_down: L("Lugn i stormen – vänta lite.", "Easy – wait a bit."),
+    err: { too_few: L("För få spelare här. Be gruppen öppna 🎉 Spel.", "Too few players here."), slow_down: L("Lugn i stormen – vänta lite.", "Easy – wait a bit."),
       room_closed: L("Spelet är slut. Starta ett nytt.", "The game is over. Start a new one."), not_member: L("Du är inte med i gruppen.", "You are not in the group."),
       too_late: L("Tiden var ute. Svaret hann inte räknas.", "Time was up. The answer did not count."), net: L("Dåligt nät. Försök igen.", "Bad network. Try again."),
-      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Nåt gick fel. Försök igen.", "Something went wrong. Try again."),
+      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Något gick fel. Försök igen.", "Something went wrong. Try again."),
       room_full: L("Spelet är fullt.", "The game is full."), room_exists: L("Ett annat spel pågår redan i gruppen. Hoppa in där.", "Another game is already on in the group. Join that one."),
       not_host: L("Bara värden kan göra det.", "Only the host can do that."), too_many: L("För många spelare för det här spelet.", "Too many players for this game."),
       not_available: L("Du kan inte gå med i det här spelet just nu.", "You cannot join this game now.") },
@@ -153,7 +153,7 @@
     unan: L("Enigt! Hela gänget tycker lika – ingen tar straffet.", "Unanimous! Everyone agrees – nobody takes the penalty."),   // gmspel GR-12: no toast text in any pack
     allVem: L("ENHÄLLIGT! {0} {k2}! {mark}{mark}", "UNANIMOUS! {0} {k2}! {mark}{mark}"),
     alone: L("{0} är ensam om det! Berätta historien – eller {K2}.", "{0} is the only one! Tell the story – or {K2}."),
-    call: L("📣 Kalla in gänget", "📣 Call the gang"), called: L("📣 Skickat i chatten. Nu kommer dom!", "📣 Sent in the chat."),
+    call: L("📣 Samla gruppen", "📣 Gather the group"), called: L("📣 Skickat i chatten. Nu kommer de!", "📣 Sent in the chat."),
     calledWait: L("Du kallade nyss. Vänta lite.", "You just called. Wait a bit."),
     callMsg: L("🎉 {0} startar {1}! Hoppa in: Grupper → gruppen → 🎉 Spel", "🎉 {0} starts {1}! Jump in: Groups → the group → 🎉 Games"),
     askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Be om att hoppa in – eller vänta tills spelet är slut.", "{0} is on. Ask to join – or wait until it ends."),
@@ -162,7 +162,7 @@
     hostKept: L("Bara värden ({0}) byter spel – du hoppade in i {1}.", "Only the host ({0}) switches games – you joined {1}."),
     swT: L("Byt spel för alla", "Switch game for everyone"), swP: L("Alla i rummet hamnar i lobbyn för det nya spelet.", "Everyone in the room goes to the lobby of the new game."),
     youHost: L("👑 Du är värd nu. Du väljer spel och startar.", "👑 You host now. You pick the game and start."),
-    qFew: L("Gänget behöver lite mer historia först. Gör nåt ihop ikväll och försök igen!", "The gang needs more history first."),
+    qFew: L("Gruppen behöver lite mer historia först. Gör något ihop ikväll och försök igen!", "The group needs more history first."),
     qRight: L("✅ Rätt: {0}", "✅ Right: {0}"), qWrong: L("Fel: {0}", "Wrong: {0}"), qNone: L("Ingen hade rätt. Skäms, gänget!", "Nobody was right."),
     qAll: L("Alla hade rätt! Ni känner varandra för bra.", "Everyone was right!"), qYou: L("Du hade RÄTT! +1", "You were RIGHT! +1"), qYouNo: L("Fel den här gången. Inga poäng.", "Wrong this time. No points."),
     leaveT: L("Lämna spelet?", "Leave the game?"), leaveP: L("Spelet fortsätter för de andra. Vill du tillbaka släpper värden in dig igen.", "The game goes on for the others. To come back, the host lets you in again."),
@@ -170,8 +170,8 @@
     stay: L("Stanna kvar", "Stay"), leaveGo: L("Lämna spelet", "Leave the game"),
     endT: L("Avsluta spelet för alla?", "End the game for everyone?"), endP: L("Alla ser slutresultatet direkt.", "Everyone sees the final result now."), endGo: L("🏁 Avsluta för alla", "🏁 End for everyone"), stopL: L("🏁 Avsluta", "🏁 End"),
     howH: L("Så spelar ni", "How to play"), howGo: L("▶ Kör", "▶ Play"), howBack: L("Tillbaka", "Back"), inGame: L("Med i spelet", "In the game"),
-    needMore: L("Väntar på {0} till. Tryck 📣 Kalla in gänget – de hoppar in från 🎉 Spel.", "Waiting for {0} more. Tap 📣 Call the gang."),
-    needMoreG: L("Väntar på {0} till. Säg till gänget.", "Waiting for {0} more. Tell the gang."),   // gmspel GR-20: a guest has no call button
+    needMore: L("Väntar på {0} till. Tryck 📣 Samla gruppen – de hoppar in från 🎉 Spel.", "Waiting for {0} more. Tap 📣 Gather the group."),
+    needMoreG: L("Väntar på {0} till. Säg till gruppen.", "Waiting for {0} more. Tell the group."),   // gmspel GR-20: a guest has no call button
     // gmspel (standard flow): join request, watcher, host-only steps, early end
     reqT: L("Du har bett om att få hoppa in", "You asked to join"), reqP: L("{0} pågår. Väntar på att {1} släpper in dig. Du spelar från nästa runda.", "{0} is on. Waiting for {1} to let you in. You play from the next round."),
     reqWait: L("Väntar på att {0} svarar.", "Waiting for {0} to answer."),
@@ -184,7 +184,7 @@
     liveLobby: L("{0} · lobby", "{0} · lobby"), liveLobbyS: L("{0} väntar på spelare ({1}/{2})", "{0} waits for players ({1}/{2})"),
     liveRun: L("{0} · runda {1}", "{0} · round {1}"), liveRunS: L("Pågår · be om att hoppa in", "On · ask to join"), liveIn: L("Du är med · tillbaka in", "You are in · go back"),
     goBack: L("TILLBAKA IN ›", "GO BACK IN ›"), askGo: L("FRÅGA ›", "ASK ›"),
-    partyLive: L("🎲 {0} pågår · kod {1}", "🎲 {0} is on · code {1}"), partyHost: L("{0} ä värd · {1} med", "{0} hosts · {1} in"),
+    partyLive: L("🎲 {0} pågår · kod {1}", "🎲 {0} is on · code {1}"), partyHost: L("{0} är värd · {1} med", "{0} hosts · {1} in"),
     load: [L("Laddar ammunition…", "Loading ammo…"), L("Blandar korten…", "Shuffling…"), L("Kallar in trupperna…", "Calling in the troops…")]
   };
   function F(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { var v = a[+i + 1]; return v == null ? "" : v; }); }
@@ -530,7 +530,7 @@
     // ds19: no answer in 12 s → say so, with a way on (retry) and a way out (back to the games)
     setTimeout(function () {
       if (!root || !box.isConnected || root.lastChild !== box) return;
-      var p = box.querySelector(".sp-muted"); if (p) p.textContent = L("Spelet svarar int'. Kolla nätet och försök igen.", "The game does not answer. Check the network and try again.");
+      var p = box.querySelector(".sp-muted"); if (p) p.textContent = L("Spelet svarar inte. Kolla nätet och försök igen.", "The game does not answer. Check the network and try again.");
       box.appendChild(el("div", { class: "pn-sp-fail" }, [
         el("button", { type: "button", class: "sp-main", text: L("Försök igen", "Try again"), onclick: function () { if (st && st.room) { loadingScreen(gm); poll(true); } else if (st && st.lastLaunch) { var l = st.lastLaunch; toHub(); launch(l[0], true, l[1]); } else toHub(); } }),
         el("button", { type: "button", class: "sp-sec", text: L("Tillbaka", "Back"), onclick: function () { toHub(); } })]));

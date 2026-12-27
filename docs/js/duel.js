@@ -38,12 +38,12 @@
       qrHead: "📱 Visa den här för den andra gruppen", qrNote: "De skannar med kameran och trycker en gång. Klart!",
       qrCode: "Duellkod: {0}", qrExp: "Koden gäller till {0}.", qrNew: "⚔️ Visa utmaningskod", copyLink: "📋 Kopiera länk", share: "📤 Dela",
       shareText: "⚔️ {0} utmanar er på duell i PintsNow! Tryck här:",
-      typeHead: "⌨️ Har ni en kod?", typePh: "Duell- eller gruppkod", typeGo: "⚔️ Kör", typeNote: "Duellkod = ni antar direkt. Gruppkod = de får en utmaning att svara på.",
+      typeHead: "⌨️ Har ni en kod?", typePh: "Kod: duell eller grupp", typeGo: "⚔️ Kör", typeNote: "Duellkod = ni antar direkt. Gruppens kod = de får en utmaning att svara på.",
       nearHead: "📍 Grupper nära er ikväll", nearNone: "Inga öppna grupper ute nära er just nu.", nearBtn: "⚔️ Utmana", nearPos: "Slå på platsen så hittar vi grupper nära dig.",
       nearOut: "{0} ute · {1} i gruppen", openLabel: "Låt grupper nära oss utmana oss", openOn: "📍 Nu kan grupper nära er utmana er.", openOff: "🔒 Ni syns inte längre i listan.",
       active: "Pågår", pending: "Väntar på svar", incoming: "⚔️ {0} utmanar er!", outgoing: "⏳ Väntar på att {0} svarar…",
       accept: "⚔️ Anta", decline: "🏳️ Neka", cancel: "Ta tillbaka", get accepted() { return DIALEKT.v("duel.accepted", 0, null, "⚔️ Duellen är igång! Mot {0}."); }, get declined() { return DIALEKT.v("duel.declined", 0, null, "🏳️ Ni nekade. Fegt eller klokt? Ingen vet."); },
-      cancelled: "Utmaningen ä återtagen.", get sent() { return DIALEKT.v("duel.sent", 0, null, "📯 Utmaningen är skickad till {0}! De har 30 min på sig."); },
+      cancelled: "Utmaningen är återtagen.", get sent() { return DIALEKT.v("duel.sent", 0, null, "📯 Utmaningen är skickad till {0}! De har 30 min på sig."); },
       drinks: "🍺 Drinkar", members: "👥 Med", spirit: "🤝 Truppanda", spiritNote: "Truppanda = incheckningar, skål och bilder, med tak per person. Den avgör.",
       left: "⏱️ {0} kvar", leftEnd: "slut kl. 05:00", us: "Vi", them: "De",
       won: "🎖️ SEGER! {0} vann mot {1}", get lost() { return DIALEKT.v("duel.lost", 0, null, "🫡 {1} vann den här gången"); }, draw: "🤝 Oavgjort mot {1}", final: "Slutställning {0}–{1}",
@@ -58,14 +58,14 @@
       linkGroups: "👥 Grupper", stDueling: "redan i duell", stFull: "max 10 dueller", stSame: "samma grupp",
       already: "Ni är redan i duell med {0}.", get toastIn() { return DIALEKT.v("duel.toastIn", 0, null, "⚔️ {0} utmanar {1} på duell!"); }, toastWin: "🎖️ {0} vann duellen mot {1}!", toastLost: "🫡 {1} vann duellen mot {0}.",
       get toastPick() { return DIALEKT.v("duel.toastPick", 0, null, "⚔️ Du är med i båda grupperna. Välj sida!"); }, open: "Öppna", answer: "Svara", pickBtn: "Välj",
-      loading: "Laddar…", fail: "Kunde int’ ladda. Försök igen.",
+      loading: "Laddar…", fail: "Kunde inte ladda. Försök igen.",
       errs: {
         token_not_found: "Duellkoden har gått ut. Be dem visa en ny.", same_group: "Ni kan inte duellera mot er själva. Även om det vore kul.",
         not_member: "Du är inte med i den gruppen.", too_many_duels: "Max 10 dueller per grupp och kväll.", already_dueling: "Ni är redan i duell med dem ikväll.",
         group_not_found: "Ingen grupp med den koden.", slow_down: "Lugn i stormen! Vänta en stund.", duel_not_found: "Duellen finns inte längre.",
         duel_over: "Duellen är redan över.", side_locked: "Du har redan valt. Sidan är låst för kvällen.", not_both: "Du är bara med i en av grupperna.",
-        invalid_side: "Välj en av de två grupperna.", outside_sweden: "Ogiltig plats.", code_generation_failed: "Kunde int’ skapa kod. Försök igen.",
-        not_authenticated: "Du ä int’ inloggad än. Försök igen om en stund."
+        invalid_side: "Välj en av de två grupperna.", outside_sweden: "Ogiltig plats.", code_generation_failed: "Kunde inte skapa kod. Försök igen.",
+        not_authenticated: "Du är inte inloggad än. Försök igen om en stund."
       }
     },
     en: {

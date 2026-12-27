@@ -332,7 +332,7 @@
     body = body || $("sheet-body"); if (!body) return;
     body.innerHTML = "";
     body.appendChild(h("div", { class: "pn-fail", role: "alert" }, [
-      h("p", { text: I18N.L("Det här gick int' att öppna just nu.", "This could not open right now.") }),
+      h("p", { text: I18N.L("Det här gick inte att öppna just nu.", "This could not open right now.") }),
       h("p", { class: "muted", text: I18N.L("Uppdatera appen och försök igen.", "Update the app and try again.") }),
       h("button", { type: "button", class: "btn btn-amber", text: I18N.L("Uppdatera appen", "Update the app"), onclick: hardUpdate })
     ]));
@@ -427,7 +427,7 @@
       try { localStorage.setItem("olnu.ghostMode", on ? "1" : "0"); } catch (e) {}
       var A = window.PNDS && window.PNDS._A && window.PNDS._A();
       try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
-      try { if (A && A.toast) A.toast(on ? "Spökläge på: ölen räknas, men du syns int' på kartan." : "Spökläge av: du syns på kartan igen.", { ms: 3500 }); } catch (e) {}
+      try { if (A && A.toast) A.toast(on ? "Spökläge på: ölen räknas, men du syns inte på kartan." : "Spökläge av: du syns på kartan igen.", { ms: 3500 }); } catch (e) {}
       paintRail();
     });
     var ev = $("btn-evs");
@@ -450,7 +450,7 @@
   }
   function railWord(id) {
     if (id === "pn-ghost") { try { if (window.PNVIS && window.PNVIS.label) return window.PNVIS.label(); } catch (e) {} return "Synlig"; }
-    return id === "pn-evs" ? "Event" : I18N.L("Mer", "More");
+    return id === "pn-evs" ? "Event" : I18N.L("Karta", "Map");
   }
   function railLabels() {
     var on = railLabelsOn();
@@ -465,7 +465,7 @@
   function paintRail() {
     try { railLabels(); } catch (e) {}
     var g = $("pn-ghost");
-    if (g && !g.hasAttribute("data-vis")) { var on = ghostOn(); g.setAttribute("aria-pressed", String(on)); g.title = on ? I18N.L("Spökläge på (du syns int')", "Ghost mode on (you are hidden)") : I18N.L("Spökläge av", "Ghost mode off"); g.setAttribute("aria-label", g.title); }
+    if (g && !g.hasAttribute("data-vis")) { var on = ghostOn(); g.setAttribute("aria-pressed", String(on)); g.title = on ? I18N.L("Spökläge på (du syns inte)", "Ghost mode on (you are hidden)") : I18N.L("Spökläge av", "Ghost mode off"); g.setAttribute("aria-label", g.title); }
     var e = $("pn-evs"), b = document.querySelector("#btn-evs .evs-badge");
     if (e) { var d = e.querySelector(".pn-rail-dot"); if (d) d.hidden = !(b && !b.hidden && (b.textContent || "0") !== "0"); }
   }
@@ -1327,7 +1327,7 @@
       var b = m.getBounds(), any = (A.beers() || []).some(function (x) { return isFinite(x.lat) && b.contains([x.lat, x.lng]); });
       seen[k] = 1;
       var lc = document.getElementById("live-count"), hn = lc ? +(lc.getAttribute("data-out") || 0) || 0 : 0;   // uxfix P1-5: one count source (the header's "N ute")
-      if (hn > 0) { var hk = 0; try { hk = window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hn, A.beers() || [], 0) | 0 : 0; } catch (x) { hk = 0; } if (hk > 0) A.toast(hk + " ute – gå med i ett gäng för att se namn", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); return; }   // tickerfix 1: others out (not me), only when I am in no gang (NEWS.hintN, news.js)
+      if (hn > 0) { var hk = 0; try { hk = window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hn, A.beers() || [], 0) | 0 : 0; } catch (x) { hk = 0; } if (hk > 0) A.toast(hk + " ute – gå med i en grupp för att se namn", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); return; }   // tickerfix 1: others out (not me), only when I am in no gang (NEWS.hintN, news.js)
       if (!any) A.toast("Ingen data här ikväll än: ingen har tryckt ÖL! i närheten. Bli först!", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" });
     } catch (e) {}
   }
@@ -1384,7 +1384,7 @@
       if (n <= 1 && document.querySelector("#toasts .toast")) return;   // uxfix P1-3: the 1st beer = the beer toast + "Vilken sort?" only (max 2 things)
       var old = document.querySelector(".pn-beerok"); if (old) old.remove();
       var c = document.createElement("div"); c.className = "pn-beerok"; c.setAttribute("role", "status");
-      c.innerHTML = (window.PNI ? window.PNI.svg("check", "") : "") + "<span>" + (n ? I18N.L("Öl #", "Beer #") + n + I18N.L(" registrerad", " logged") : I18N.L("Öl registrerad", "Beer logged")) + "</span><small>" + (ghost ? I18N.L("spökläge", "ghost mode") : I18N.L("syns för gänget", "the crew sees it")) + "</small>";
+      c.innerHTML = (window.PNI ? window.PNI.svg("check", "") : "") + "<span>" + (n ? I18N.L("Öl #", "Beer #") + n + I18N.L(" registrerad", " logged") : I18N.L("Öl registrerad", "Beer logged")) + "</span><small>" + (ghost ? I18N.L("spökläge", "ghost mode") : I18N.L("syns för gruppen", "the group sees it")) + "</small>";
       document.body.appendChild(c); setTimeout(function () { c.remove(); }, 2300);
     } catch (e) {}
   };

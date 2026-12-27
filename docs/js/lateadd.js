@@ -81,14 +81,14 @@
   function send(st, paint) {
     var s = sums(st), oth = {}, p = rough();
     if (st.busy || !s.all) return;
-    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
+    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Försök igen när du är online.", "No signal. Try again when you are online.")); return; }
     Object.keys(st.n).forEach(function (k) { if (k !== "ol" && st.n[k] > 0) oth[k] = st.n[k]; });
     st.busy = true; paint();
     Promise.resolve(PN.s.authed ? null : PN.signIn()).then(function () {
       return PN.rpc("add_late_drinks", { p_key: st.key, p_beers: s.beers, p_others: oth, p_lat: p.lat, p_lng: p.lng });
     }).then(function (r) {
       if (r.error) {
-        fail(st, paint, U.missing(r.error) ? L("Det går inte att lägga till i efterhand än.", "Adding afterwards does not work yet.") : PN.errMsg(r.error, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")));
+        fail(st, paint, U.missing(r.error) ? L("Det går inte att lägga till i efterhand än.", "Adding afterwards does not work yet.") : PN.errMsg(r.error, L("Kunde inte lägga till. Försök igen.", "Could not add. Try again.")));
         return;
       }
       var d = PN.parseData(r.data) || {};
@@ -104,7 +104,7 @@
       try { W.FX.vibrate(20); } catch (e) {}
       var say = function () { added(d); };
       if (!PN.drinkFx(d.drinks | 0, d.before | 0, { onClose: say })) say();
-    }).catch(function () { fail(st, paint, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")); });
+    }).catch(function () { fail(st, paint, L("Kunde inte lägga till. Försök igen.", "Could not add. Try again.")); });
   }
   function counts(d) {
     PN.saveNight(d, false);
@@ -121,7 +121,7 @@
   function undo(id) {
     PN.rpc("undo_late_drinks", { p_id: id }).then(function (r) {
       var d = r.error ? null : PN.parseData(r.data);
-      if (!d || !d.ok) { PN.toast(d ? L("Det går inte att ångra längre.", "It is too late to undo.") : L("Kunde inte ångra. Prova igen.", "Could not undo. Try again."), { err: true, id: "late" }); return; }
+      if (!d || !d.ok) { PN.toast(d ? L("Det går inte att ångra längre.", "It is too late to undo.") : L("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "late" }); return; }
       counts(d);
       PN.toast(L("Borttaget. ", "Removed. ") + (d.drinks | 0) + L(" i kväll.", " tonight."), { id: "late", ms: 4000, ok: true });
     });

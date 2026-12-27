@@ -42,7 +42,7 @@
     if (/namn|name|hemstad|home ?town|språk|language/i.test(t)) return "profil";
     if (/notis|notif|ljud|sound/i.test(t)) return "notis";
     if (/social|säkerhet|safety|topplist|top ?list|leaderboard|integritet|privacy|spök|ghost/i.test(t)) return "integ";
-    if (/wrapped|bakis|hangover|statistik|stats/i.test(t)) return "stat";
+    if (/tillbakablick|look back|dagen efter|day after|wrapped|bakis|statistik|stats/i.test(t)) return "stat";
     if (/skoj|fun|överrask|surprise/i.test(t)) return "skoj";
     if (/kartstil|map style|karta|\bmap\b/i.test(t)) return "karta";
     if (/kompis|vänner|friend|pass/i.test(t)) return "vanner";
@@ -72,9 +72,9 @@
     if (/göm min pin|hide my pin|spökläge|ghost/i.test(t)) return "integ";
     if (/radera|delete/i.test(t)) return "integ";
     if (/integritet|privacy/i.test(t) && has(n, ".btn")) return "integ";
-    if (/flytta|flyttkod|move|transfer/i.test(t)) return "konto";
+    if (/flytta|kod till ny telefon|flyttkod|move|transfer/i.test(t)) return "konto";
     if (/introduktion|intro/i.test(t)) return "om";
-    if (/uniform|din kväll|your night|bakis|hangover|wrapped|månaden|month|året|year/i.test(t)) return "stat";
+    if (/uniform|din kväll|your night|dagen efter|day after|tillbakablick|look back|bakis|wrapped|månaden|month|året|year/i.test(t)) return "stat";
     if (/kapsyl|överrask|skaka|surprise|shake|bottle ?cap/i.test(t)) return "skoj";
     return hs || "mer";
   }
@@ -112,7 +112,7 @@
       var head = null, headUsed = false, cur = null, curSec = null, pend = [];
       function newItem(el, key) {
         var it = document.createElement("div"); it.className = "ds-item";
-        var block = has(el, "#set-name, .seg") || (el.classList.contains("row") && el.querySelectorAll(".btn").length > 1 && head && /wrapped/i.test(txt(head)));
+        var block = has(el, "#set-name, .seg") || (el.classList.contains("row") && el.querySelectorAll(".btn").length > 1 && head && /tillbakablick|look back|wrapped/i.test(txt(head)));
         if (block) it.classList.add("ds-blk");
         if (has(el, ".bm-seg")) it.classList.add("ds-karta");
         if (has(el, ".btn-danger") && !has(el, ".sos-block")) it.classList.add("ds-danger");
@@ -160,12 +160,12 @@
   /* ---------- 6. area colours (R-22) ---------- */
   // The whole title must match: a group called "Event" is rare, a bar or a group name with one of these words in it is not.
   var AREA_OF = [
-    ["group", /^(grupper|groups|vänner|friends|skapa grupp|gå med|inkorg|inbox|ute nu( i .+)?|out now( in .+)?|bjud in( fler)?|invite( more)?|lägg till vän|add friend|gänget ikväll|the crew tonight)$/i],
+    ["group", /^(grupper|groups|vänner|friends|skapa grupp|gå med|inkorg|inbox|ute nu( i .+)?|out now( in .+)?|bjud in( fler)?|invite( more)?|lägg till vän|add friend|gruppen ikväll|the group tonight)$/i],
     ["event", /^(event|events|ikväll i .+|tonight in .+|tidigare event|past events)$/i],
-    ["bar", /^(ställen nära dig|öppet nu|open now|nattmat öppet nu|late-night food open now|systemet|systembolaget|rapportera pris|report a price|lägg till ställe här|add a place here|rätta öppettiderna|fix the opening hours|när stänger dom ikväll\?|when do they close tonight\?)$/i],
-    ["safe", /^(hem|home|hem nu\?|home now\?|ta dig hem( säkert)?|get home safe|hemfärd|way home|följ mig hem|walk me home|hämta mig|pick me up|kompisvakt|buddy check|kom alla hem\?|did everyone get home\?|kör inte ikväll|do not drive tonight|hemzon|home zone)$/i],
+    ["bar", /^(ställen nära dig|öppet nu|open now|nattmat öppet nu|late-night food open now|systemet|systembolaget|rapportera pris|report a price|lägg till ställe här|add a place here|rätta öppettiderna|fix the opening hours|när stänger de ikväll\?|when do they close tonight\?)$/i],
+    ["safe", /^(hem|home|ta dig hem|get home( safe)?|följ mig hem|walk me home|hämta mig|pick me up|kompisvakt|buddy check|kom alla hem\?|did everyone get home\?|kör inte ikväll|do not drive tonight|hemma område|home area)$/i],
     ["beer", /^(vilken öl\?|which beer\?|mina öl|my beers|annan dryck|other drink|glömt en dryck\?|forgot a drink\?)$/i],
-    ["me", /^(min kväll|my night|din kväll|your night|inställningar|settings|min karaktär|my character|garderob|wardrobe|ölpasset|beer passport|meriter|merits|min uniform|my uniform|min kod & qr|my code & qr)$/i],
+    ["me", /^(min kväll|my night|din kväll|your night|inställningar|settings|min karaktär|my character|garderob|wardrobe|ölpasset|beer passport|poäng|points|min uniform|my uniform|min kod & qr|my code & qr)$/i],
     ["game", /^(spel|games)$/i]
   ];
   var said = null, areaMo = null;   // said = { name, sub, title } from DS.area

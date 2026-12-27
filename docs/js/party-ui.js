@@ -18,15 +18,15 @@
 
   var GAMES = {
     imposter: { emo: "🕵️", name: "Imposter", sub: "Alla utom en får ett hemligt ord. En ledtråd var. Hitta impostern! Nytt läge: Krogspionen.", n: "3–16 spelare", t: "5–10 min", one: "Håll fingret på kortet för att se ditt ord. Ge en ledtråd var – och rösta ut den som bluffar.",
-      how: ["Alla ser ordet på sin lur, utom impostern.", "Säg ETT ord var om ordet, i tur och ordning. 1–3 varv.", "Rösta på lurarna. Åker impostern dit får hen en chans att gissa ordet och stjäla segern."] },
+      how: ["Alla ser ordet på sin telefon, utom impostern.", "Säg ETT ord var om ordet, i tur och ordning. 1–3 varv.", "Rösta på telefonerna. Åker impostern dit får hen en chans att gissa ordet och stjäla segern."] },
     survivor: { emo: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16 spelare", t: "15–25 min", one: "Snacka, lova, rösta ut. Sista två: juryn väljer.",
       how: ["Snacka och lova.", "Hemlig röst: en åker ut.", "Sista två: juryn väljer."] },
     hatten: { emo: "🤫", name: "Bluffen", sub: "Ett sant faktum med en lucka. Alla skriver en påhittad bluff, sen ska alla hitta sanningen.", n: "3–16 spelare", t: "10–15 min", one: "Ett sant faktum med en lucka. Skriv en påhittad bluff som låter sann. Hitta sedan sanningen bland bluffarna.",
-      how: ["Värdens mobil visar ett sant faktum med en lucka.", "Alla skriver en bluff på sin lur.", "Alla väljer det svar de tror är sant. +2 för sanningen, +1 för varje vän du lurar."] },
+      how: ["Värdens telefon visar ett sant faktum med en lucka.", "Alla skriver en bluff på sin telefon.", "Alla väljer det svar de tror är sant. +2 för sanningen, +1 för varje vän du lurar."] },
     flocken: { emo: "🐑", name: "Flocken", sub: "Svara som de flesta. Flocken får poäng, den ensamma får 🥾 Kängan.", n: "3–16 spelare", t: "~10 min", one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan.",
-      how: ["Värden visar en fråga, t.ex. \"Bästa ölen?\"", "Alla skriver ETT svar på sin lur.", "Störst grupp får +1. Den enda som svarade annorlunda får Kängan och kan inte vinna."] },
+      how: ["Värden visar en fråga, t.ex. \"Bästa ölen?\"", "Alla skriver ETT svar på sin telefon.", "Störst grupp får +1. Den enda som svarade annorlunda får Kängan och kan inte vinna."] },
     vagen: { emo: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12 spelare", t: "6–10 min", one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror.",
-      how: ["En siare per runda ser var målet ligger mellan två ytterligheter (Kallt–Varmt).", "Siaren säger EN ledtråd högt.", "Alla andra drar reglaget på sin lur. Närmast målet får mest poäng."] }
+      how: ["En siare per runda ser var målet ligger mellan två ytterligheter (Kallt–Varmt).", "Siaren säger EN ledtråd högt.", "Alla andra drar reglaget på sin telefon. Närmast målet får mest poäng."] }
   };
   // r-games R-45: Östra lägret is parked: no list shows it (PN_CFG.survivor = true brings it back). A running room still works.
   var ORDER = ["imposter", "flocken", "hatten", "vagen", "survivor"].filter(function (k) { return k !== "survivor" || !!(window.PN_CFG && window.PN_CFG.survivor); });
@@ -34,13 +34,13 @@
   var ERR = {
     room_not_found: "Hittar inte rummet. Kolla koden (4 bokstäver).", invalid_name: "Skriv ditt namn först.",
     too_few: "För få spelare. Minst 3.", votes_missing: L("Alla har inte röstat än.", "Not everyone has voted yet."), clue_is_word: L("Säg inte ordet själv!", "Do not say the word itself!"), slow_down: "Lugn i stormen! Vänta lite.",
-    not_host: "Bara värden kan göra det.", room_full: "Rummet ä fullt (16).", room_closed: "Rummet ä stängt.",
+    not_host: "Bara värden kan göra det.", room_full: "Rummet är fullt (16).", room_closed: "Rummet är stängt.",
     own_answer: "Du kan inte rösta på ditt eget svar!", invalid_vote: "Den rösten går inte.", is_truth: "Det är sanningen! Hitta på något annat.", invalid_answer: "Skriv ett svar först.",
-    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde int' laddas.",
-    not_your_turn: "Inte din tur än.", busy: "Prova igen.",
-    room_exists: "Gänget har redan ett rum igång. Hoppa in med koden i stället.",
+    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde inte laddas.",
+    not_your_turn: "Inte din tur än.", busy: "Försök igen.",
+    room_exists: "Gruppen har redan ett rum igång. Hoppa in med koden i stället.",
     too_many: L("För många spelare för det här spelet. Ta bort någon eller välj ett annat spel.", "Too many players for this game. Remove someone or pick another game."),
-    game_live: L("Ett annat spel pågår redan i gänget. Hoppa in där.", "Another game is already on in this group. Join it."),
+    game_live: L("Ett annat spel pågår redan i gruppen. Hoppa in där.", "Another game is already on in this group. Join it."),
     age_blocked: L("Partyspelen är bara för 18+.", "The party games are 18+ only.")
   };
   // gmparty (I-161/I-162): new texts go through L(sv, en). announce = the group invite (lane gminvite, PN.gameinvite).
@@ -129,7 +129,7 @@
     var box = el("div", { class: "pt-ask", role: "alertdialog", "aria-modal": "true", "aria-label": "Lämna spelet?" });
     var card = el("div", { class: "pt-ask-c" }, [
       el("h2", { class: "pt-h2", text: "Lämna spelet?" }),
-      el("p", { class: "pt-p pt-mute", text: R.d.me.is_host ? "Spelet fortsätter för de andra. Nån annan blir värd." : "Spelet fortsätter för de andra. Du kan hoppa in igen med koden " + R.d.code + "." }),
+      el("p", { class: "pt-p pt-mute", text: R.d.me.is_host ? "Spelet fortsätter för de andra. Någon annan blir värd." : "Spelet fortsätter för de andra. Du kan hoppa in igen med koden " + R.d.code + "." }),
       btn("Stanna kvar", "pt-go pt-xl", function () { box.remove(); }),
       btn("🚪 Lämna spelet", "pt-alt", function () { box.remove(); act("leave").then(function () { close(); }); })
     ]);
@@ -166,7 +166,7 @@
     renderLoading();
     A.rpc("party_join", { p_code: code, p_name: name || myName() || null }).then(function (r) {
       if (!isOpen() || R) return;
-      if (r.error) { var c = errCode(r.error); if (c === "not_member") { renderNoMember(code); return; } if (c !== "invalid_name") toast(ERR[c] || "Gick int' att gå med.", { err: true, id: "party-err" }); renderStart(group, code, c === "invalid_name"); return; }
+      if (r.error) { var c = errCode(r.error); if (c === "not_member") { renderNoMember(code); return; } if (c !== "invalid_name") toast(ERR[c] || "Gick inte att gå med.", { err: true, id: "party-err" }); renderStart(group, code, c === "invalid_name"); return; }
       var d = A.parseData(r.data); (d && d.req ? attachReq : attachView)(d);
     });
   }
@@ -176,7 +176,7 @@
       if (!isOpen() || R) return;
       var c = r.error ? errCode(r.error) : "", d = r.error ? null : A.parseData(r.data);
       if (c === "room_exists" && group && group.id && window.PARTY) { window.PARTY.open({ group: group, pick: true }); return; }   // 0440: the group's room
-      if (r.error) { if (c !== "invalid_name") toast(ERR[c] || "Gick int' att skapa rummet.", { err: true, id: "party-err" }); renderStart(group, null, c === "invalid_name"); return; }
+      if (r.error) { if (c !== "invalid_name") toast(ERR[c] || "Gick inte att skapa rummet.", { err: true, id: "party-err" }); renderStart(group, null, c === "invalid_name"); return; }
       setPref("game", game); attachView(d); announce(d);
     });
   }
@@ -243,7 +243,7 @@
     // GM1: the host left / went quiet and I am the next one (0072 leave, 0440 quiet host) → my phone is the big screen now
     if (prev && prev.id === d.id && prev.me && !prev.me.is_host && d.me && d.me.is_host) {
       R.peek = false; buzz([30, 50, 30]);
-      toast(L("👑 Du är värd nu. Lägg din mobil mitt på bordet: den visar spelet.", "You host now. Put your phone in the middle of the table: it shows the game."), { id: "party-host", ms: 6000 });
+      toast(L("👑 Du är värd nu. Lägg din telefon mitt på bordet: den visar spelet.", "You host now. Put your phone in the middle of the table: it shows the game."), { id: "party-host", ms: 6000 });
     } else if ((hm || (prev && prev.id === d.id && prev.host_k && prev.host_k !== d.host_k)) && d.host_k && d.host_name) {   // GR-07
       toast(hm || (prev.me && prev.me.is_host) ? L("Du är inte värd längre. " + d.host_name + " tog över.", "You are not the host any more. " + d.host_name + " took over.")
         : L(d.host_name + " är värd nu.", d.host_name + " is the host now."), { id: "party-host", ms: 6000 });
@@ -371,7 +371,7 @@
     topBar(body, null);
     body.appendChild(el("div", { class: "pt-center" }, [
       el("div", { class: "pt-big-emo", text: "🏁" }),
-      el("h2", { class: "pt-h", text: d && d.expired ? "Rummet har gått ut (3 timmar)." : "Rummet ä stängt." }),
+      el("h2", { class: "pt-h", text: d && d.expired ? "Rummet har gått ut (3 timmar)." : "Rummet är stängt." }),
       el("p", { class: "pt-p", text: "Tack för spelet, soldat. Starta ett nytt när truppen vill." }),
       btn("🎲 Nytt rum", "pt-go", function () { renderStart(g, null); }),
       btn("Stäng", "pt-ghost", function () { close(); })
@@ -385,7 +385,7 @@
     topBar(body, null);
     body.appendChild(el("div", { class: "pt-hero" }, [
       el("h1", { class: "pt-h1", text: "Partyspel" }),
-      el("p", { class: "pt-tag", text: L("Värdens mobil mitt på bordet. Alla andra spelar på sin egen telefon.", "The host's phone in the middle of the table. Everybody else plays on their own phone.") })
+      el("p", { class: "pt-tag", text: L("Värdens telefon mitt på bordet. Alla andra spelar på sin egen telefon.", "The host's phone in the middle of the table. Everybody else plays on their own phone.") })
     ]));
     var showName = !!needName || (!myName() && !(group && group.id));
     var nameInp = el("input", { class: "pt-inp", type: "text", maxlength: "20", placeholder: "Ditt namn", "aria-label": "Ditt namn", autocomplete: "nickname", enterkeyhint: "done", "data-key": "name" });
@@ -402,7 +402,7 @@
     var join = function () {
       var n = nm(); if (n === null) return;
       var c = codeInp.value.replace(/[^A-Za-z]/g, "").toUpperCase();
-      if (c.length !== 4) { toast("Koden ä 4 bokstäver.", { err: true, id: "party-err" }); codeInp.focus(); return; }
+      if (c.length !== 4) { toast("Koden är 4 bokstäver.", { err: true, id: "party-err" }); codeInp.focus(); return; }
       quickJoin(c, group, n);
     };
     var jb = btn(code ? "🔑 GÅ MED I " + code : "🔑 Gå med", code ? "pt-go pt-xl" : "pt-alt", join);
@@ -421,7 +421,7 @@
     });
     body.appendChild(list);
     if (!code) body.appendChild(joinSec);
-    body.appendChild(el("p", { class: "pt-fine", text: "⭐ Meriter: +2 per spel, +3 per vinst (max 3 per natt). Ta vatten emellanåt. 18+." }));
+    body.appendChild(el("p", { class: "pt-fine", text: "⭐ Till din grad: +2 poäng per spel, +3 per vinst (max 3 per natt). Ta vatten emellanåt. 18+." }));
     if (code) setTimeout(function () { (nameInp.value ? jb : nameInp).focus(); }, 50);
   }
   // GR-03: the group's game runs → one tap asks the host (no seat, no data until the host lets you in)
@@ -540,7 +540,7 @@
     var emo = kind === "jury" ? "⚖️" : kind === "out" ? "🪦" : kind === "lookUp" ? "📺" : "⏳";
     main.appendChild(el("div", { class: "pt-wait k-" + kind }, [
       el("div", { class: "pt-big-emo", "aria-hidden": "true", text: emo }),
-      H(kind === "jury" ? "JURYN" : kind === "out" ? "UTSLAGEN" : kind === "lookUp" ? L("Din mobil visar spelet", "Your phone shows the game") : "I RESERVEN"),
+      H(kind === "jury" ? "JURYN" : kind === "out" ? "UTSLAGEN" : kind === "lookUp" ? L("Din telefon visar spelet", "Your phone shows the game") : "I RESERVEN"),
       rotating(kind === "lookUp" ? "lookUp" : kind, ""),
       kind === "wait" ? P(L("Du tittar på. Du får en plats i nästa spel.", "You watch. You get a seat in the next game."), "pt-mute") : null,
       kind === "jury" || kind === "out" ? P("👀 Följ dramat på värdens skärm.", "pt-mute") : null
@@ -696,7 +696,7 @@
             var txt = "Hoppa in i partyrum " + d.code + " 🎲", copy = function () { try { A.copyText(txt + " " + link); } catch (e) {} toast("📋 Länken är kopierad. Klistra in den i er chatt.", { id: "party-copy" }); };
             if (navigator.share) navigator.share({ title: "PintsNow Partyspel", text: txt, url: link }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); }); else copy();
           }),
-          btn("📋 Kopiera länk", "pt-small", function () { try { A.copyText(link); } catch (e) {} toast("📋 Länken ä kopierad.", { id: "party-copy" }); })
+          btn("📋 Kopiera länk", "pt-small", function () { try { A.copyText(link); } catch (e) {} toast("📋 Länken är kopierad.", { id: "party-copy" }); })
         ])
       ]), qr, jl.g ? el("p", { class: "pt-jg", text: F(L("Kompis utan appen? Skanna. Hen går med i {0} och hamnar direkt i spelet.", "A friend without the app? Scan. They join {0} and land in the game."), jl.g) }) : null
     ]));
@@ -737,7 +737,7 @@
     var tv = !!prefs().tv;
     var cb = el("input", { type: "checkbox", id: "pt-tv" }); cb.checked = tv;
     cb.addEventListener("change", function () { setPref("tv", cb.checked); render(); });
-    main.appendChild(el("label", { class: "pt-sw", for: "pt-tv" }, [cb, el("span", {}, [el("b", { text: L("📺 Min mobil visar bara spelet", "My phone only shows the game") }), el("small", { text: L("Du spelar inte själv. Bra för en platta på bordet.", "You do not play. Good for a tablet on the table.") })])]));
+    main.appendChild(el("label", { class: "pt-sw", for: "pt-tv" }, [cb, el("span", {}, [el("b", { text: L("📺 Min telefon visar bara spelet", "My phone only shows the game") }), el("small", { text: L("Du spelar inte själv. Bra för en platta på bordet.", "You do not play. Good for a tablet on the table.") })])]));
 
     var n = active.length - (tv ? 1 : 0), min = 3,   /* bimp 0562: the server deals 1 imposter under 6 players (the label says 6+) */ max = d.max || 16;
     if (n > max) main.appendChild(P(L("Max " + max + " spelare i " + g.name + ". Ta bort någon eller välj ett annat spel.", "Max " + max + " players in " + g.name + ". Remove someone or pick another game."), "pt-warnp"));

@@ -246,7 +246,7 @@ async function shot(p, name) { await p.screenshot({ path: OUT + name + (/-\d{3}$
     await openRide(D.page, ride.id); await wait(D.page, 500);
     s = await S(D.page);
     ok("R3-2 driver at 'taken': ONE amber step button 'På väg' (no Framme / Klar / OK)", JSON.stringify(s.amber) === JSON.stringify(["På väg"]) && !s.btns.some((b) => !/rd-qb/.test(b.c) && /^(Klar|OK|Framme vid målet|Jag är här)$/.test(b.t)), s.amber);
-    ok("R3-3 driver chips = Jag är här / 2 min kvar / Hittar int' / Står utanför", JSON.stringify(s.chips) === JSON.stringify(["Jag är här", "2 min kvar", "Hittar int'", "Står utanför"]), s.chips);
+    ok("R3-3 driver chips = Jag är här / 2 min kvar / Hittar inte / Står utanför", JSON.stringify(s.chips) === JSON.stringify(["Jag är här", "2 min kvar", "Hittar inte", "Står utanför"]), s.chips);
     ok("R3 driver sheet: no 112 link; 'Ring' button; 'Läs upp meddelanden' switch; Till Hem · Ludvika (exact after take)", !s.tel112 && s.btns.some((b) => /^Ring$/.test(b.t)) && /Läs upp meddelanden/.test(s.text) && /Till Hem · Ludvika(?!,)/.test(s.text), s.text.slice(0, 300));
     ok("I-30 driver sheet after the take: still no bar name (the pin is the exact point)", !/Pitchers/.test(s.text) && /Hämtning i Ludvika(?!,)/.test(s.text), s.text.slice(0, 300));
     await shot(D.page, "d2-taken");
@@ -286,13 +286,13 @@ async function shot(p, name) { await p.screenshot({ path: OUT + name + (/-\d{3}$
     await tap(D.page, "^På väg$"); await wait(D.page, 900);
     await run(R.page, 3000);
     s = await S(R.page);
-    ok("R3-2 På väg → rider sees 'Oskar ä på väg' within 3 s (toast + card + step)", /Oskar ä på väg/.test(s.state) && /På väg/.test(s.now) && /Oskar ä på väg till dig/.test(await toasts(R.page)), { st: s.state, now: s.now });
+    ok("R3-2 På väg → rider sees 'Oskar är på väg' within 3 s (toast + card + step)", /Oskar är på väg/.test(s.state) && /På väg/.test(s.now) && /Oskar är på väg till dig/.test(await toasts(R.page)), { st: s.state, now: s.now });
     s = await S(D.page);
     ok("R3-2 driver next button = 'Jag är här' (in order)", JSON.stringify(s.amber) === JSON.stringify(["Jag är här"]), s.amber);
     await tap(D.page, "^Jag är här$", "#sheet-body .rd-next"); await wait(D.page, 900);
     await run(R.page, 3000);
     s = await S(R.page);
-    ok("R3-2 Jag är här → rider sees 'Oskar ä framme' within 3 s + the amber 'Jag sitter i bilen'", /Oskar ä framme/.test(s.state) && /Framme/.test(s.now) && s.amber.includes("Jag sitter i bilen"), { st: s.state, amber: s.amber });
+    ok("R3-2 Jag är här → rider sees 'Oskar är framme' within 3 s + the amber 'Jag sitter i bilen'", /Oskar är framme/.test(s.state) && /Framme/.test(s.now) && s.amber.includes("Jag sitter i bilen"), { st: s.state, amber: s.amber });
     await shot(R.page, "r3-arrived");
     await R.page.clock.resume();
     s = await S(D.page);

@@ -111,7 +111,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     }
     await t.page.waitForSelector("#toasts .ac-list", { timeout: 6000 }).catch(() => {}); await wait(t.page, 400);   // sweepB2: the question may wait for the PN.popq slot (a toast / note on screen), max a few s
     const L = await t.page.evaluate(() => { const x = document.querySelector("#toasts .ac-list"); return x ? { head: x.querySelector("span").textContent, rows: [...x.querySelectorAll(".ac-li")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), els: !!x.querySelector(".ac-else"), no: !!x.querySelector(".ac-no"), amber: x.querySelectorAll(".btn-amber").length } : null; });
-    ok(L && L.rows.length === 3 && L.els && L.no && L.amber === 0, "dense area: 'Var ä du?' + the 3 nearest + Någon annanstans + Inte på krogen " + JSON.stringify(L));
+    ok(L && L.rows.length === 3 && L.els && L.no && L.amber === 0, "dense area: 'Var är du?' + the 3 nearest + Någon annanstans + Inte på krogen " + JSON.stringify(L));
     ok(L && L.rows.every((r) => /\d+ m$/.test(r)), "dense area: each row = name · metres");
     ok(calls(t.srv, "check_in").length === 0, "dense area: no auto check-in (never a guess)");
     const r0 = await rect(t.page, "#toasts .ac-list"), an = await rect(t.page, "#other-wrap"), lo = await rect(t.page, "#btn-locate");
@@ -176,15 +176,15 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     ok(!mer.h && !/Följ mig hem|Hämta mig/.test(mer.txt), "Lager has no 'Säker hem' rows (they live in Min kväll › Ta dig hem)", mer.h);
     await H.closeSheet(p); await wait(p, 600);
     await p.evaluate(() => window.HEMFOLJ.open({})); await wait(p, 1200);
-    const fm = await p.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, save: !![...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemadress/.test(b.textContent)) }));
-    ok(/Följ mig hem/.test(fm.title) && fm.save, "Säker hem → Följ mig hem sheet (no home yet: 'Spara hemadress') " + JSON.stringify(fm));
-    await p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemadress/.test(b.textContent)).click()); await wait(p, 1500);
+    const fm = await p.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, save: !![...document.querySelectorAll("#sheet-body button")].find((b) => /Sätt hemma-område/.test(b.textContent)) }));
+    ok(/Följ mig hem/.test(fm.title) && fm.save, "Säker hem → Följ mig hem sheet (no home yet: 'Sätt hemma-område') " + JSON.stringify(fm));
+    await p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Sätt hemma-område/.test(b.textContent)).click()); await wait(p, 1500);
     const hz = await p.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, q: !!document.querySelector("#sheet-body .hz-q"), pin: document.querySelectorAll("#sheet-body .hz-map path.leaflet-interactive, #sheet-body .hz-map svg path, #sheet-body .hz-map .leaflet-overlay-pane *").length, gps: !![...document.querySelectorAll("#sheet-body button")].find((b) => /nuvarande plats|Min plats/.test(b.textContent)) }));
-    ok(/Hemzon/.test(hz.title) && hz.q && hz.gps, "Hemzon: address search + 'Använd nuvarande plats' " + JSON.stringify(hz));
-    ok(hz.pin > 0, "Hemzon: a pin shows at once (the map centre), before any tap (" + hz.pin + ")");
-    await p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemzonen/.test(b.textContent)).click()); await wait(p, 1500);
+    ok(/Hemma-område/.test(hz.title) && hz.q && hz.gps, "Hemma-område: address search + 'Använd nuvarande plats' " + JSON.stringify(hz));
+    ok(hz.pin > 0, "Hemma-område: a pin shows at once (the map centre), before any tap (" + hz.pin + ")");
+    await p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemma-området/.test(b.textContent)).click()); await wait(p, 1500);
     const back = await p.evaluate(() => ({ open: !document.getElementById("sheet").hidden, title: document.getElementById("sheet-title").textContent, home: !!localStorage.getItem("olnu.home") }));
-    ok(back.open && /Följ mig hem/.test(back.title) && back.home, "Hemzon: after Spara you are back in Följ mig hem (no dead end) " + JSON.stringify(back));
+    ok(back.open && /Följ mig hem/.test(back.title) && back.home, "Hemma-område: after Spara you are back in Följ mig hem (no dead end) " + JSON.stringify(back));
     await H.closeSheet(p); await wait(p, 500);
     // shape, not colour: my dot, MEDEVAC
     const sh = await p.evaluate(() => { const d = document.createElement("div"); d.className = "me-dot"; document.body.appendChild(d); const a = getComputedStyle(d).boxShadow; d.remove();
@@ -202,7 +202,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     await p.evaluate(() => { document.documentElement.style.fontSize = ""; });
     // no data in view → one caption
     await p.evaluate(() => window.PNSTART && window.PNSTART.calm()); await wait(p, 300);
-    await p.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); window.PNDS._A().map.setView([59.3326, 18.0649], 15, { animate: false }); /* the app map: window.__map = the last L.map made (the Hemzon mini map here) */ }); await wait(p, 3500);
+    await p.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); window.PNDS._A().map.setView([59.3326, 18.0649], 15, { animate: false }); /* the app map: window.__map = the last L.map made (the Hemma-område mini map here) */ }); await wait(p, 3500);
     const nd = await p.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent).join(" | "));
     const ndWhy = /Ingen data här ikväll/.test(nd) ? "" : JSON.stringify(await p.evaluate(() => { const A = window.PNDS && window.PNDS._A && window.PNDS._A(), m = A.map;
       return { z: m.getZoom(), sheet: !document.getElementById("sheet").hidden, live: !!(A && A.LIVE), beers: A && A.beers ? (A.beers() || []).filter((x) => m.getBounds().contains([x.lat, x.lng])).length : null, calm: window.__pnCalm, cs: window.CALM && window.CALM._state ? window.CALM._state() : null }; }));

@@ -27,15 +27,15 @@
   /* ---------- UI strings ---------- */
   var S = {
     sv: {
-      btn: "🍻 Gänget", sheet: "Gänget", loading: "Laddar…", fail: "Kunde int’ ladda. Försök igen.",
+      btn: "🍻 Gruppen", sheet: "Gruppen", loading: "Laddar…", fail: "Kunde inte ladda. Försök igen.",
       you: "Du", someone: "Någon",
       tabs: { citat: "Citat", mt: "Mest troligt", vart: "Vart?", brunch: "Brunch", tidning: "Tidning", kebab: "Kebab" },
       chip: { vart: "🗳️ Rösta!", mt: "🤔 Rösta!", brunch: "🥞 Brunch?", paper: "📰" },
-      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen ä klar" },
+      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen är klar" },
       // Citat
       qYday: "📖 Gårdagens citat", qAdd: "+ Citat", qWho: "Vem sa det?", qWhoPh: "Namn", qBody: "Vad sa hen?", qBodyPh: "Max 140 tecken",
       qSave: "📖 Spara i citatboken", get qPending() { return DIALEKT.v("gang.qPending", 0, null, "🔒 {0} hemliga citat avslöjas {1}."); }, qWhen: "imorgon kl. 10:00", qWhenToday: "idag kl. 10:00",
-      qEmpty: "Boken är tom. Nån säger nåt dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet ä gömt.",
+      qEmpty: "Boken är tom. Någon säger något dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet är gömt.",
       qLocked: "🔒 avslöjas {0}", qChatHint: "Tips: håll inne på ett meddelande i chatten → 📖.", qPick: "📖 Citat", qPickAria: "Spara som citat",
       // Mest troligt
       mtHead: "🤔 Mest troligt", mtIntro: "En fråga åt gången. Alla röstar på en i gruppen. Inga dryckesregler – bara heder och ära.",
@@ -43,17 +43,17 @@
       mtClose: "🏁 Visa resultat nu", mtVoted: "Röst lagd! Du kan ändra tills alla röstat.", mtHist: "Tidigare ikväll",
       mtLeft: "{0} kvar", mtNeed2: "Det behövs minst 2 i gruppen.", mtVoteN: "{0} röst(er)",
       // Vart ska vi
-      vHead: "🗳️ Vart ska vi?", vIntro: "Välj 2–4 krogar. Gänget röstar i 15 min. Vinnaren blir en inkallelse 🪖.",
+      vHead: "🗳️ Vart ska vi?", vIntro: "Välj 2–4 krogar. Gruppen röstar i 15 min. Vinnaren blir en samling 🪖.",
       vPick: "Krogar nära dig", vNone: "Inga krogar nära. Flytta kartan till stan (zooma in) och försök igen.",
       vStart: "🗳️ Starta omröstning ({0})", vNeed: "Välj 2–4 krogar.", vEnds: "⏱️ {0} kvar", vEnd: "🏁 Avsluta nu",
-      vWin: "🏆 Det blir {0}!", vNoWin: "Ingen röstade. Ni får bestämma som förr i tiden: högljutt.", vRally: "🪖 Inkallelse skickad.",
-      vRallyBtn: "🪖 Skicka inkallelse", get vRallyOk() { return DIALEKT.v("gang.vRallyOk", 0, null, "🪖 Inkallelse skickad till gänget!"); }, vShow: "📍 Visa på kartan", vNew: "🗳️ Ny omröstning",
+      vWin: "🏆 Det blir {0}!", vNoWin: "Ingen röstade. Ni får bestämma som förr i tiden: högljutt.", vRally: "🪖 Samlingen är skickad.",
+      vRallyBtn: "🪖 Samla gruppen här", get vRallyOk() { return DIALEKT.v("gang.vRallyOk", 0, null, "🪖 Samlingen är skickad till gänget!"); }, vShow: "📍 Visa på kartan", vNew: "🗳️ Ny omröstning",
       vCrowd: "👥 {0} här nu", vCi: "📍 {0} incheckade", vQ: { none: "🚶 Ingen kö", short: "🚶 Kort kö", long: "🚶 Lång kö" },
       vVoteToast: "🗳️ Röst lagd på {0}.", vBy: "Startad av {0}",
       // Brunch
       bHead: "🥞 Bakisbrunchen", bWhere: "Var?", bWherePh: "Eller skriv ett ställe", bWhen: "När?", bNow: "Nu",
-      bSend: "🥞 Brunch? Fråga gänget", bCall: "{0}: brunch på {1}{2}?", bAt: " kl. {0}",
-      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen ä inställd.",
+      bSend: "🥞 Brunch? Fråga gruppen", bCall: "{0}: brunch på {1}{2}?", bAt: " kl. {0}",
+      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen är inställd.",
       bNoPlaces: "Inga kaféer i närheten på kartan. Skriv ett ställe.", bHours: "Öppettider: kolla innan ni går.",
       bNeedPlace: "Välj eller skriv ett ställe.",
       // Kebab
@@ -72,16 +72,16 @@
         quote_not_found: "Citatet finns inte längre.", not_yours: "Det får bara den det gäller göra.", round_open: "En fråga pågår redan. Rösta klart först!",
         not_enough: "Det behövs minst 2 i gruppen.", round_not_found: "Rundan finns inte längre.", round_done: "Rundan är redan klar.",
         invalid_member: "Den personen är inte med längre.", invalid_poll: "Välj 2–4 olika krogar.", poll_open: "En omröstning pågår redan.",
-        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen ä slut.", invalid_option: "Välj en krog.",
-        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Nån har redan bjudit in till brunch. Svara på den!",
-        brunch_not_found: "Brunchen ä inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
+        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen är slut.", invalid_option: "Välj en krog.",
+        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Någon har redan bjudit in till brunch. Svara på den!",
+        brunch_not_found: "Brunchen är inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
         not_food: "Kebabtoppen är bara för matställen.", invalid_stars: "Välj 1–5 stjärnor.", invalid_tag: "Välj en av taggarna.",
-        too_far: "Du måste vara nära stället (2 km).", invalid_action: "Det gick int’.",
-        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Nåt gick fel. Försök igen."
+        too_far: "Du måste vara nära stället (2 km).", invalid_action: "Det gick inte. Försök igen.",
+        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Något gick fel. Försök igen."
       }
     },
     en: {
-      btn: "🍻 The gang", sheet: "The gang", loading: "Loading…", fail: "Could not load. Try again.",
+      btn: "🍻 The group", sheet: "The group", loading: "Loading…", fail: "Could not load. Try again.",
       you: "You", someone: "Someone",
       tabs: { citat: "Quotes", mt: "Most likely", vart: "Where?", brunch: "Brunch", tidning: "Paper", kebab: "Kebab" },
       chip: { vart: "🗳️ Vote!", mt: "🤔 Vote!", brunch: "🥞 Brunch?", paper: "📰" },
@@ -94,14 +94,14 @@
       mtStart: "🤔 Start a round", mtNext: "🤔 Next question", mtQ: "Who is most likely to {0}?", mtVotes: "{0}/{1} voted",
       mtClose: "🏁 Show result now", mtVoted: "Vote cast! You can change it until all have voted.", mtHist: "Earlier tonight",
       mtLeft: "{0} left", mtNeed2: "Needs 2+ members.", mtVoteN: "{0} vote(s)",
-      vHead: "🗳️ Where next?", vIntro: "Pick 2–4 bars. The gang votes for 15 min. The winner becomes a call-out 🪖.",
+      vHead: "🗳️ Where next?", vIntro: "Pick 2–4 bars. The group votes for 15 min. The winner becomes a gathering 🪖.",
       vPick: "Bars near you", vNone: "No bars nearby. Move the map to town (zoom in) and try again.",
       vStart: "🗳️ Start vote ({0})", vNeed: "Pick 2–4 bars.", vEnds: "⏱️ {0} left", vEnd: "🏁 End now",
-      vWin: "🏆 It's {0}!", vNoWin: "Nobody voted.", vRally: "🪖 Call-out sent.", vRallyBtn: "🪖 Send call-out", vRallyOk: "🪖 Call-out sent!",
+      vWin: "🏆 It's {0}!", vNoWin: "Nobody voted.", vRally: "🪖 Gathering sent.", vRallyBtn: "🪖 Gather the group here", vRallyOk: "🪖 Gathering sent!",
       vShow: "📍 Show on map", vNew: "🗳️ New vote", vCrowd: "👥 {0} here now", vCi: "📍 {0} checked in",
       vQ: { none: "🚶 No queue", short: "🚶 Short queue", long: "🚶 Long queue" }, vVoteToast: "🗳️ Voted for {0}.", vBy: "Started by {0}",
       bHead: "🥞 Hangover brunch", bWhere: "Where?", bWherePh: "Or type a place", bWhen: "When?", bNow: "Now",
-      bSend: "🥞 Brunch? Ask the gang", bCall: "{0}: brunch at {1}{2}?", bAt: " at {0}", bJa: "✅ Yes", bKanske: "🤔 Maybe", bNej: "🛌 No",
+      bSend: "🥞 Brunch? Ask the group", bCall: "{0}: brunch at {1}{2}?", bAt: " at {0}", bJa: "✅ Yes", bKanske: "🤔 Maybe", bNej: "🛌 No",
       bIn: "{0} coming", bCancel: "Cancel", bCancelled: "Brunch cancelled.", bNoPlaces: "No cafés nearby on the map. Type a place.",
       bHours: "Opening hours: check before you go.", bNeedPlace: "Pick or type a place.",
       kHead: "🌯 Kebab top", kNear: "Food near you", kNone: "No food places near you.", kRate: "Rate", kStars: "Kebab stars", kTag: "Best at (optional)",
@@ -657,7 +657,7 @@
   }
   function rallyFor(w, b) {
     if (b) b.disabled = true;
-    Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return !okT ? { tx: 1 } : A.rpc("create_rally", { p_group_id: view.g.id, p_body: ("🗳️ Gänget har röstat: " + w.name + "!").slice(0, 100), p_place: w.name.slice(0, 60), p_lat: w.lat, p_lng: w.lng }); }).then(function (r) {
+    Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return !okT ? { tx: 1 } : A.rpc("create_rally", { p_group_id: view.g.id, p_body: ("🗳️ Gruppen har röstat: " + w.name + "!").slice(0, 100), p_place: w.name.slice(0, 60), p_lat: w.lat, p_lng: w.lng }); }).then(function (r) {
       if (b) b.disabled = false;
       if (r.tx) return;
       if (r.error) { A.toast(U.errCode(r.error) === "slow_down" ? S.sv.errs.slow_down : S.sv.errs.error, { err: true }); return; }
@@ -947,7 +947,7 @@
   function storyModel(s, d, g, pm) {
     var ST = C.story || {}, LN = ST.line || {}, BG = ST.big || {};
     var r = rng("story:" + g.id + ":" + s.night), used = {};
-    var group = s.group_name || pm.group || g.name || "Gänget";
+    var group = s.group_name || pm.group || g.name || "Gruppen";
     var town = s.town || (d && d.town) || townName(myPos().lat, myPos().lng) || "Ludvika";
     function shuffled(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (var j = n - 1; j > 0; j--) { var k = Math.floor(r() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; } return a; }
     function draw(list, v) {
@@ -1053,7 +1053,7 @@
     var SL = ST.stats || {};
     var stats = [
       { n: dr.total | 0, l: SL.drinks || "DRYCKER" }, { n: nb, l: SL.bars || "KROGAR" }, { n: (s.skal || {}).total | 0, l: SL.skal || "SKÅL" },
-      { n: ral.length, l: SL.rallies || "INKALLNINGAR" }, { n: s.photos_n | 0, l: SL.photos || "BILDER" }
+      { n: ral.length, l: SL.rallies || "SAMLINGAR" }, { n: s.photos_n | 0, l: SL.photos || "BILDER" }
     ];
     // Awards
     var AW = ST.awards || {}, WH = ST.why || {}, awards = [];
@@ -1326,7 +1326,7 @@
     var P = (C.paper || {}), r = rng("paper:" + g.id + ":" + d.night);
     var ms = (d.members || []).filter(function (m) { return m.out; });
     var town = d.town || townName(myPos().lat, myPos().lng) || "Ludvika";
-    var group = d.group_name || g.name || "Gänget";
+    var group = d.group_name || g.name || "Gruppen";
     var facts = [];   // {kind, w, v}
     function best(key, min) {
       var top = null; ms.forEach(function (m) { if ((m[key] | 0) >= min && (!top || (m[key] | 0) > (top[key] | 0))) top = m; }); return top;

@@ -237,14 +237,14 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
       return { title: document.getElementById("sheet-title").textContent, facts: b ? b.querySelectorAll(".oi-list .oi-row").length : 0, stored: b ? /raderas kl 06/.test(b.textContent) : false,
         cb: cb ? cb.checked : null, go: go ? go.disabled : null, ages: b ? b.querySelectorAll(".oi-seg")[0].children.length : 0 }; });
     ok("consent: its own sheet, 4 facts, says what is stored and until when", c.title === "Öppen ikväll" && c.facts === 4 && c.stored, c);
-    ok("consent: the box starts unticked, Jag ä med is off", c.cb === false && c.go === true, c);
+    ok("consent: the box starts unticked, Jag är med is off", c.cb === false && c.go === true, c);
     ok("consent: the age group choice is there (18–24 … 45+)", c.ages === 4, c);
     await A.page.evaluate(() => { document.querySelectorAll("#sheet-body .oi-seg")[0].children[1].click(); });
     ok("consent: an age group alone does not enable it", await A.page.evaluate(() => document.querySelector("#sheet-body .oi-go").disabled));
     await A.page.evaluate(() => { const b = document.querySelector("#sheet-body"); b.querySelectorAll(".oi-seg")[1].children[1].click(); b.querySelectorAll(".oi-seg")[2].children[0].click(); });
     await shot(A, "02-consent-top");
     await A.page.evaluate(() => { const x = document.querySelector("#sheet-body .oi-consent"); x.click(); document.querySelector("#sheet-body").scrollTop = 9999; });
-    ok("consent: the ticked box enables Jag ä med", !(await A.page.evaluate(() => document.querySelector("#sheet-body .oi-go").disabled)));
+    ok("consent: the ticked box enables Jag är med", !(await A.page.evaluate(() => document.querySelector("#sheet-body .oi-go").disabled)));
     await wait(A.page, 500); await shot(A, "02-consent-bottom");   // the button colour eases in after enable
     await click(A, "#sheet-body .oi-go"); await wait(A.page, 1500);
     ok("switch: consent version 1 sent, then oi_set_open with age group", F.calls.some((x) => x.fn === "oi_give_consent" && x.a.p_version === 1) &&
@@ -264,7 +264,7 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     ok("delay: before notice_at nobody sees anything", !(await A.page.$(".oi-card")) && !(await B.page.$(".oi-card")));
     F.pairs[0].notice = true; await settleBoth(A, B);
     const nA = await txt(A, ".oi-card"), nB = await txt(B, ".oi-card");
-    ok("notice: the same text on both phones", nA && nA === nB && /Nån mer här ä öppen ikväll/.test(nA), [nA, nB]);
+    ok("notice: the same text on both phones", nA && nA === nB && /Någon mer här är öppen ikväll/.test(nA), [nA, nB]);
     ok("notice: no count, no place, no who", nA && !/(\d+ (st|personer|öppna|här)|meter|\bm bort|Pitchers)/.test(nA), nA);
     const eq = await A.page.evaluate(() => { const b = [...document.querySelectorAll(".oi-card .oi-btns .btn")].map((x) => x.getBoundingClientRect()); return b.length === 2 ? [Math.round(b[0].width), Math.round(b[1].width), Math.round(b[0].height)] : null; });
     ok("notice: Inte ikväll and Kör! are the same size, 44+ px", eq && Math.abs(eq[0] - eq[1]) <= 1 && eq[2] >= 44, eq);
@@ -276,7 +276,7 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     await clearToasts(A); await clearToasts(B);
     await click(B, ".oi-card .oi-no"); await wait(B.page, 500); await settleBoth(A, B);
     const tA = await toasts(A), tB = await toasts(B);
-    ok("no: A sees the neutral line (no reason, no who)", tA.some((t) => /Det blev inget den här gången. Du ä fortfarande öppen/.test(t)) && !tA.some((t) => /nej|sa nej|declined/i.test(t)), tA);
+    ok("no: A sees the neutral line (no reason, no who)", tA.some((t) => /Det blev inget den här gången. Du är fortfarande öppen/.test(t)) && !tA.some((t) => /nej|sa nej|declined/i.test(t)), tA);
     ok("no: B (who said no) gets no extra line", !tB.some((t) => /Det blev inget/.test(t)), tB);
     ok("no: the card is gone on both", !(await A.page.$(".oi-card")) && !(await B.page.$(".oi-card")));
     ok("no: the switch stays on for both", (await A.page.evaluate(() => document.querySelector(".oi-sec .oi-switch").getAttribute("aria-checked"))) === "true");
@@ -286,7 +286,7 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     await click(A, ".oi-card .oi-yes"); await click(B, ".oi-card .oi-yes"); await wait(A.page, 1200); await settleBoth(A, B, 800);
     ok("game: Kör! on both = the game sheet opens by itself on both", (await sheetTitle(A)) === "Matchspelet" && (await sheetTitle(B)) === "Matchspelet", [await sheetTitle(A), await sheetTitle(B)]);
     const vs = await txt(A, ".oi-ui .oi-vs");
-    ok("game: aliases only (Du ä Gul räv · mot Blå uggla), no name", /Gul räv/.test(vs || "") && /Blå uggla/.test(vs || "") && !/Maja|Anton/.test(vs || ""), vs);
+    ok("game: aliases only (Du är Gul räv · mot Blå uggla), no name", /Gul räv/.test(vs || "") && /Blå uggla/.test(vs || "") && !/Maja|Anton/.test(vs || ""), vs);
     ok("game: Stopp + Anmäl on the game screen", await hasStopReport(A));
     await shot(A, "04-game-hellre");
     // the HUD chip "Matchspel pågår" brings a closed game back (one urgent chip, only while a game runs)
@@ -335,7 +335,7 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     await clickText(A, ".oi-ui .btn-amber", "Visa förnamn"); await clickText(B, ".oi-ui .btn-amber", "Visa förnamn"); await wait(A.page, 300); await settleBoth(A, B);
     ok("step 2: the first name (A sees Maja)", /Maja/.test(await txt(A, ".oi-ui .oi-name") || ""), await txt(A, ".oi-ui .oi-name"));
     await clickText(A, ".oi-ui .btn-amber", "Nästa runda"); await clickText(B, ".oi-ui .btn-amber", "Nästa runda"); await settleBoth(A, B);
-    ok("round 3 is Vem ä mest sannolik att…: jag / inte jag + a guess", await A.page.evaluate(() => document.querySelectorAll(".oi-ui .oi-seg").length === 2));
+    ok("round 3 is Vem är mest sannolik att…: jag / inte jag + a guess", await A.page.evaluate(() => document.querySelectorAll(".oi-ui .oi-seg").length === 2));
     await shot(A, "08-game-likely");
     await playRound(A, B);
     await clickText(A, ".oi-ui .btn-amber", "Visa bild"); await clickText(B, ".oi-ui .btn-amber", "Visa bild"); await wait(A.page, 300); await settleBoth(A, B);
@@ -373,9 +373,9 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     await shot(A, "12-stop-confirm");
     await clearToasts(B);
     await click(A, ".oi-ui .oi-stop-yes"); await wait(A.page, 600); await settleBoth(A, B);
-    ok("stop: A sees 'Spelet ä stoppat för er båda.'", /Spelet ä stoppat för er båda/.test(await txt(A, ".oi-ui") || ""));
+    ok("stop: A sees 'Spelet är stoppat för er båda.'", /Spelet är stoppat för er båda/.test(await txt(A, ".oi-ui") || ""));
     const endB = (await toasts(B)).concat([await txt(B, ".oi-ui") || ""]).join(" | ");
-    ok("stop: B sees the same neutral end as any other end", /Spelet ä slut för ikväll. Tack för sällskapet/.test(endB) && !/stopp/i.test(endB.replace(/Stopp|Anmäl/g, "")), endB);
+    ok("stop: B sees the same neutral end as any other end", /Spelet är slut för ikväll. Tack för sällskapet/.test(endB) && !/stopp/i.test(endB.replace(/Stopp|Anmäl/g, "")), endB);
     await shot(B, "13-ended-other-side");
     await A.page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await B.page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); });
 
@@ -402,7 +402,7 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     ok("report: sent with block; B sees what happens next", F.reports.length === 1 && F.reports[0].reason === "sex" && F.blocks.has("A|B") && /Det här händer nu/.test(await txt(B, ".oi-ui") || ""), F.reports);
     await shot(B, "17-report-done");
     const endA = (await toasts(A)).concat([await txt(A, ".oi-ui") || ""]).join(" | ");
-    ok("report: A (reported) sees the same neutral end, never 'reported'", /Spelet ä slut för ikväll. Tack för sällskapet/.test(endA) && !/anmäl(d|an)/i.test(endA.replace(/Anmäl\b/g, "")), endA);
+    ok("report: A (reported) sees the same neutral end, never 'reported'", /Spelet är slut för ikväll. Tack för sällskapet/.test(endA) && !/anmäl(d|an)/i.test(endA.replace(/Anmäl\b/g, "")), endA);
     F.nightN = 4; await settleBoth(A, B);
     ok("block: A and B are never matched again", F.pairs.length === 3);
     await A.page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await B.page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); });
@@ -421,22 +421,22 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     const safe = await B.page.evaluate(() => { const b = document.querySelector(".oi-ui"); return b ? { t: b.textContent, tel: [...b.querySelectorAll("a[href^='tel:']")].map((a) => a.getAttribute("href")) } : null; });
     ok("safety: rules + help numbers 112, 114 14, 116 016 (tel links)", safe && /Minst 5 incheckade/.test(safe.t) && /Kvinnofridslinjen 116 016/.test(safe.t) && /114 14/.test(safe.t) &&
       ["tel:112", "tel:116016", "tel:11414"].every((x) => safe.tel.includes(x)), safe);
-    ok("safety: withdraw + report from the last 7 days + hide are there", safe && /Ta tillbaka samtycket/.test(safe.t) && /Anmäl nån från Öppen ikväll/.test(safe.t) && /Visa inte funktionen alls/.test(safe.t));
+    ok("safety: withdraw + report from the last 7 days + hide are there", safe && /Ta tillbaka samtycket/.test(safe.t) && /Anmäl någon från Öppen ikväll/.test(safe.t) && /Visa inte funktionen alls/.test(safe.t));
     await shot(B, "18-safety");
     await B.page.evaluate(() => { document.querySelector("#sheet-body").scrollTop = 9999; }); await shot(B, "18b-safety-bottom");
-    await clickText(B, ".oi-ui .oi-row-go", "Anmäl nån från"); await wait(B.page, 700);
+    await clickText(B, ".oi-ui .oi-row-go", "Anmäl någon från"); await wait(B.page, 700);
     ok("recent: the game is in the 7-day list, marked as reported", /Gul räv/.test(await txt(B, ".oi-ui") || "") && /Anmäld/.test(await txt(B, ".oi-ui") || ""), await txt(B, ".oi-ui"));
     await shot(B, "19-recent");
     await click(B, ".oi-ui .oi-back"); await wait(B.page, 500);   // back to the safety page in place (no sheet close: see DONE "sheetnav")
     ok("recent: '‹ Säkerhet' goes back to the safety page", (await sheetTitle(B)) === "Säkerhet");
     // auto-off: the check-in ended (check-out / 05:00): the server says off, the phone says so once
     await clearToasts(A); F.users.A.checkedIn = false; await poll(A); await wait(A.page, 400);
-    ok("auto-off: 'Öppen ikväll ä av. God natt!' and the switch is off", (await toasts(A)).some((t) => /Öppen ikväll ä av. God natt/.test(t)) &&
+    ok("auto-off: 'Öppen ikväll är av. God natt!' and the switch is off", (await toasts(A)).some((t) => /Öppen ikväll är av. God natt/.test(t)) &&
       (await A.page.evaluate(() => { const s = document.querySelector(".oi-sec .oi-switch"); return !s || s.getAttribute("aria-checked") === "false"; })), await toasts(A));
     ok("auto-off: the local 'on tonight' record is gone", !(await A.page.evaluate(() => localStorage.getItem("olnu.oi.on"))));
     // withdraw consent
     await clickText(B, ".oi-ui .oi-row-go", "Ta tillbaka samtycket"); await wait(B.page, 600);
-    ok("withdraw: one tap, consent gone, off", !F.users.B.consent && !F.users.B.open && (await toasts(B)).some((t) => /Samtycket ä borta/.test(t)),
+    ok("withdraw: one tap, consent gone, off", !F.users.B.consent && !F.users.B.open && (await toasts(B)).some((t) => /Samtycket är borta/.test(t)),
       [F.users.B, await toasts(B), await sheetTitle(B), (await txt(B, "#sheet-body") || "").slice(0, 200)]);
     ok("no page errors on either phone", !A.errs.length && !B.errs.length, A.errs.concat(B.errs));
     await A.ctx.close(); await B.ctx.close();

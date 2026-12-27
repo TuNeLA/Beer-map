@@ -30,7 +30,7 @@
     show: ["📍 Visa på kartan", "📍 Show on the map"], ticket: ["🎟️ Biljett", "🎟️ Tickets"], inv: ["📨 Bjud in", "📨 Invite"], go: ["🪖 Vi går!", "🪖 We're going!"],
     gar: ["Jag går", "I'm going"],   // review13 T-40 (UX-16): "Går" read as "walks"
     garOn: ["✓ Jag går", "✓ I'm going"], garBig: ["Jag går", "I'm going"], garBigOn: ["✓ Jag går", "✓ I'm going"],
-    invGang: ["Bjud in gänget", "Invite the crew"], invPick: ["Välj vänner", "Pick friends"], back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
+    invGang: ["Bjud in gruppen", "Invite the group"], invPick: ["Välj vänner", "Pick friends"], back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
     tip: ["➕ Tipsa om ett event", "➕ Add an event"], friends: ["👥 Vänner går", "👥 Friends going"],
     tvFold: ["📺 {n} matcher på TV {nar}", "📺 {n} matches on TV {nar}"], tvFoldDay: ["📺 {n} matcher på TV", "📺 {n} matches on TV"], tvPubs: ["📺 Visas på: {list}", "📺 Showing at: {list}"],
     // evsearch I-73 / I-74: search box + "go to the game"
@@ -43,7 +43,7 @@
       "📺 No pub flagged for sports yet. Tap 👍 in a bar's sheet when you see a big screen!"],
     noPubAct: ["📺 Ingen sportkrog i närheten än. Flagga en med 👍 i krogens ruta.", "📺 No sports pub nearby yet. Flag one with 👍 in a bar's sheet."],
     now: ["pågår nu", "on now"], starting: ["börjar nu", "starting now"],
-    inMin: ["om {n} min", "in {n} min"], inH: ["om {n} tim", "in {n} h"], tomorrow: ["i morgon", "tomorrow"], inD: ["om {n} dar", "in {n} days"],
+    inMin: ["om {n} min", "in {n} min"], inH: ["om {n} tim", "in {n} h"], tomorrow: ["i morgon", "tomorrow"], inD: ["om {n} dagar", "in {n} days"],
     pending: ["⏳ väntar på godkännande", "⏳ waiting for approval"], src: ["Matchdata: stats.swehockey.se · TheSportsDB · Football data provided by the Football-Data.org API",
       "Match data: stats.swehockey.se · TheSportsDB · Football data provided by the Football-Data.org API"],
     nGo: ["{n} går", "{n} going"], nAll: ["{n} går totalt", "{n} going in total"], remind: ["⏰ Vi pockar på dig 1 tim innan.", "⏰ We'll remind you 1 h before."],
@@ -65,18 +65,18 @@
     goOff: DIALEKT.list({1: "evsheet.goOff#0#2", 2: "evsheet.goOff#1#2"}, ["Avanmäld från {titel}. Vi säger inget till nån.", "Okej, du går inte på {titel}. Soffan vinner idag.", "Struken från listan: {titel}."]),
     goOffEn: ["Not going to {titel} any more."], tellAsk: ["📣 Säg till gruppen?", "📣 Tell your group?"], tellNo: ["Nä tack", "No thanks"],
     tellMsg: DIALEKT.list({0: "evsheet.tellMsg#0#4", 1: "evsheet.tellMsg#1#4", 3: "evsheet.tellMsg#2#4", 4: "evsheet.tellMsg#3#4"}, ["📅 Jag går på {titel} {nar} ({plats}). Hänger nån med?", "📅 {titel} {nar} på {plats} – jag är där. Vem mer?",
-      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ mä!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
+      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ med!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
       "📅 Ska på {titel} {nar} ({plats}). Den som följer med får en kall."]),
     tellMsgEn: ["📅 I'm going to {titel} {nar} ({plats}). Who's in?"],
     tellOk: DIALEKT.list("evsheet.tellOk", ["📣 Sagt till {grupp}!", "📣 {grupp} har fått veta. Nu finns ingen ursäkt."], {n: 2}), tellOkEn: ["📣 Told {grupp}!"],
-    tellDone: ["Gruppen vet redan 👍", "The group already knows 👍"], noGroup: ["Du är inte med i nån grupp än.", "You're not in a group yet."],
+    tellDone: ["Gruppen vet redan 👍", "The group already knows 👍"], noGroup: ["Du är inte med i någon grupp än.", "You're not in a group yet."],
     whoNone: DIALEKT.list({0: "evsheet.whoNone#0#2", 1: "evsheet.whoNone#1#2"}, ["Ingen i gänget har sagt Jag går än – bli först!", "Inte en kotte från gänget än. Visa vägen!", "Inga kompisar anmälda. Någon måste ju gå först."]),
     whoNoneEn: ["None of your friends is going yet – be the first!"],
     mapOn: DIALEKT.list("evsheet.mapOn", ["🗺️ {n} event på kartan. Stäng av med 📅-knappen eller chipet.", "🗺️ {n} event utplacerade på kartan. Spana!"], {n: 2}),
-    mapOnEn: ["🗺️ {n} events on the map."], mapNone: ["Inga av dom här eventen har en plats på kartan.", "None of these events has a spot on the map."],
+    mapOnEn: ["🗺️ {n} events on the map."], mapNone: ["Inga av de här eventen har en plats på kartan.", "None of these events has a spot on the map."],
     mapChip: ["📅 ✕ {n} på kartan", "📅 ✕ {n} on map"], gone: ["🔗 Hittade inte det eventet – det har nog gått ut.", "🔗 Could not find that event – it has probably ended."],
     slow: ["Lugn i leden – vänta en sekund.", "Easy – wait a second."],
-    err: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."]
+    err: ["Något gick fel. Försök igen.", "Something went wrong. Try again."]
   };
   var ICON = { quiz: "mic", karaoke: "mic", live: "music", dj: "speaker", standup: "mic", party: "party", fotboll: "ball", sport: "trophy" };   // app icons (R-26: no emoji)
   var STICK = '<svg class="evs-pi pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3l6 14h6v3h-7.5L10 17.5"/><path d="M4 20h3.5"/></svg>';
@@ -1066,7 +1066,7 @@
           var m = String((r.error && (r.error.message || r.error.details)) || "");
           if (window.U && window.U.missing && window.U.missing(r.error)) { wrongOff = true; b.remove(); A.toast(L("Använd 🚩 Anmäl eventet istället.", "Use 🚩 Report instead."), { ms: 3500 }); return; }
           b.disabled = /own_event/.test(m);
-          A.toast(/slow_down/.test(m) ? L("Lugn – många rapporter idag.", "Many reports today.") : /own_event/.test(m) ? L("Det ä ditt eget tips.", "That is your own tip.") : L("Gick int'. Försök igen.", "Failed. Try again."), { err: true });
+          A.toast(/slow_down/.test(m) ? L("Lugn – många rapporter idag.", "Many reports today.") : /own_event/.test(m) ? L("Det är ditt eget tips.", "That is your own tip.") : L("Gick inte. Försök igen.", "Failed. Try again."), { err: true });
           return;
         }
         try { var l = wrongDone(); if (l.indexOf(id) < 0) l.push(id); localStorage.setItem(WRONG_KEY, JSON.stringify(l.slice(-100))); } catch (x) {}

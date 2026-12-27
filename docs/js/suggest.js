@@ -30,7 +30,7 @@
     return e;
   }
   var SENT = ["📨 Förfrågan skickad till {n}. Nu väntar vi.", "📨 {n} har fått en vänförfrågan. Håll tummarna!", "📨 Skickat! {n} får svara när hen vill.",
-    "📨 Rekryteringsbrev till {n} ä postat."];
+    "📨 Rekryteringsbrev till {n} är postat."];
   var SENT_EN = ["📨 Request sent to {n}.", "📨 {n} got your friend request."];
   function mutualText(n) { return n === 1 ? L("1 gemensam vän", "1 mutual friend") : L(n + " gemensamma vänner", n + " mutual friends"); }
 
@@ -60,7 +60,7 @@
         if (r.error) {
           add.disabled = false; hide.disabled = false;
           var c = U.errCode ? U.errCode(r.error) : "";
-          A.toast(c === "slow_down" ? L("Lugn i stormen. Vänta en stund.", "Easy. Wait a while.") : c === "invalid_target" ? L("Dä gick int' längre.", "Not possible any more.") : L("Kunde int' skicka. Försök igen.", "Could not send."), { err: true });
+          A.toast(c === "slow_down" ? L("Lugn i stormen. Vänta en stund.", "Easy. Wait a while.") : c === "invalid_target" ? L("Det gick inte längre.", "Not possible any more.") : L("Kunde inte skicka. Försök igen.", "Could not send."), { err: true });
           if (c === "invalid_target") li.remove();
           return;
         }
@@ -92,7 +92,7 @@
       var ul = h("ul", { class: "sg-list" });
       list.forEach(function (p) { ul.appendChild(row(p, box)); });
       box.appendChild(ul);
-      box.appendChild(h("p", { class: "sg-note muted", text: L("🔒 Folk från dina grupper och kompisars kompisar. Bara förnamn – aldrig var nån ä.", "🔒 People from your groups and friends of friends. First names only – never where anyone is.") }));
+      box.appendChild(h("p", { class: "sg-note muted", text: L("🔒 Folk från dina grupper och kompisars kompisar. Bara förnamn – aldrig var någon är.", "🔒 People from your groups and friends of friends. First names only – never where anyone is.") }));
     });
   }
   // The Vänner pane is built on the first tab tap (near.js). Put the box right after the friend list.
@@ -173,7 +173,7 @@
   }
   function meetSheet(gid, name, list, info) {
     return new Promise(function (done) {
-      A.openSheet(L("Välkommen i gänget!", "Welcome to the crew!"), function (body) {
+      A.openSheet(L("Välkommen i gruppen!", "Welcome to the group!"), function (body) {
         body.classList.add("sg-meet-b");
         body.appendChild(h("p", { class: "sg-meet-p", text: L("Bli vän med alla i ", "Be friends with everybody in ") + name + L(", så ser ni varandra även utanför gruppen.", ", then you see each other outside the group too.") }));
         var box = h("div", { class: "sg-meet-l" });
