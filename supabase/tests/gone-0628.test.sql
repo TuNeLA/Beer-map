@@ -1,3 +1,5 @@
+\pset format unaligned
+\pset tuples_only on
 -- 0628 (r-clean, I-167 R-74): the switches of the 4 removed features are off after the file, also when somebody had turned them on;
 -- the other switches stay as they were; the functions are still there and do nothing.
 -- psql -v ON_ERROR_STOP=1 -v mig=supabase/migrations/0628_features_gone_off.sql -f supabase/tests/gone-0628.test.sql   (local copy only; rolls back)
