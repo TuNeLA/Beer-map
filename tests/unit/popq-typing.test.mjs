@@ -10,7 +10,7 @@ function popq(active) {
   const body = { tagName: "BODY" };
   const document = { body, activeElement: active || body, hidden: false, addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] };
   const window = { PN: {}, performance: { now: () => 60000 } };
-  vm.runInNewContext(src, { window, document, PN: window.PN, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setInterval: () => 1, clearInterval() {}, console, Date });
+  vm.runInNewContext(src, { window, document, PN: window.PN, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setInterval: () => 1, clearInterval() {}, console, Date, performance: window.performance });
   return window.PN.popq;
 }
 const field = (tagName, type, onScreen) => ({ tagName, type, getClientRects: () => ({ length: onScreen ? 1 : 0 }) });
