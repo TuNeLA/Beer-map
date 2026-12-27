@@ -59,7 +59,7 @@ for (const [qi, query] of queries.entries()) {
     catch (e) { lastErr = e; console.error(String(e && e.message || e).slice(0, 120)); if (attempt < 5) await new Promise((r) => setTimeout(r, 15000 * (attempt + 1))); }
   }
   if (!got && qi === 1) { console.error("Skipping the optional min_age query."); continue; }
-  if (!got) { console.log("::warning::Overpass unreachable (" + (lastErr && lastErr.message) + "): keeping last week's hours.json / systembolaget.json"); process.exit(0); }
+  if (!got) { console.error("::error::Overpass unreachable (" + (lastErr && lastErr.message) + "): keeping last week's hours.json / systembolaget.json"); process.exit(1); }   // R-68: red, not green: 4 of 9 weeks had no new hours and nobody saw it
   if (cacheFile) await writeFile(cacheFile, JSON.stringify(got)).catch(() => {});
   json.elements.push(...(got.elements || []));
   await new Promise((r) => setTimeout(r, 3000));
