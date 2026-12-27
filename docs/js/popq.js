@@ -59,7 +59,13 @@
     var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";   // i18n: keys
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
   }
-  function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+  // Typing = a text field that is on screen has the focus. iPhone (WebKit) leaves the focus on a tick box that was tapped, also after
+  // its card is closed: "typing" was then true for the rest of the visit and no calm pop-up ever showed.
+  function typing() {
+    var a = document.activeElement; if (!a || a === document.body) return false;
+    if (!(/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type)))) return false;
+    return !a.getClientRects || a.getClientRects().length > 0;
+  }
   function sheetUp() { var s = $("sheet"); return !!(s && !s.hidden); }
   function stripUp() { try { return !!(window.OLNU_STRIP && window.OLNU_STRIP.up()); } catch (e) { return false; } }
   function introUp() { var i = $("intro"); return !!(i && !i.hidden); }
