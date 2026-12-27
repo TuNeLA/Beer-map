@@ -397,7 +397,7 @@
   var OTHERQ_KEY = "olnu.otherQueue", OTHERQ_MAX_MS = 20 * 60 * 1000;
   function otherQueued() {
     var q = U.ls.getJSON(OTHERQ_KEY, null);
-    return q && q.at && q.kind && Date.now() - (+q.at) < OTHERQ_MAX_MS && isFinite(q.lat) && isFinite(q.lng) ? q : null;
+    return q && q.at && q.kind && Date.now() - (+q.at) < OTHERQ_MAX_MS && isFinite(q.lat) && isFinite(q.lng) && +U.next5am(new Date(+q.at)) === +U.next5am() ? q : null;   // R-70: not over 05:00
   }
   function queueOther(kind) {
     if (otherQueued()) { A.toast(t("otherQueued"), { ms: 6000 }); return; }

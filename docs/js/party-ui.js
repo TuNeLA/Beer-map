@@ -260,6 +260,7 @@
   var KEEP = { answer: 1, vote: 1, best: 1, guess: 1, clue: 1, ready: 1, done: 1 };
   function act(a, val, data) {
     if (!R || R.busy) return Promise.resolve(null);
+    if (a === "next" && !data && R.d) data = { at: [R.d.phase, R.d.round, R.d.step].join(":") };   // R-70 (0621): two "Nästa" at once = one step
     R.busy = true; if (root) root.classList.add("pt-busy");
     var id = R.id, S = window.PN && PN.gameshell, tries = 0, key = rkey(R.d), pd = KEEP[a] && S && S.sure ? (R.pend = { a: a, val: val, slow: false }) : null;
     var free = function () { R.busy = false; if (root) root.classList.remove("pt-busy"); };

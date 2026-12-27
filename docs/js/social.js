@@ -324,7 +324,7 @@
   function ghostShown() { return ghostUser != null ? ghostUser : ghostAuto(); }
   function loadGhosts() {
     if (v7 !== true || off.ghost_points) return;
-    if (ghostPts && Date.now() - ghostAt < 10 * 60000) return;
+    if (ghostPts && Date.now() - ghostAt < 60 * 60000) return;
     ghostAt = Date.now();
     var two = !off.ghost_points2;   // ☁️ 0151: with age (fade over 3 days); old server → ghost_points
     call(two ? "ghost_points2" : "ghost_points").then(function (r) {
