@@ -129,7 +129,11 @@
       loadScript(/spel-quiz\.js/, "./js/spel-quiz.js", function () { return !!PN.spelQuiz; })   // a1priv: 🧠 questions from quiz_facts
     ].concat(MODS.map(function (m) {   // b0shell: one file per game (round screens) + the shared game shell
       return loadScript(new RegExp(m.replace(/[.-]/g, "\\$&")), "./js/" + m, function () { return modOk(m); });
-    }))).then(function () { loading = null; }, function (e) { loading = null; throw e; });
+    }))).then(function () {
+      loading = null;
+      // r-clean (R-65): the hub is open: get the Förfest cards too (the first card of the hub), so it opens with no network, also before the worker is ready
+      setTimeout(function () { PN.need(["forfest-content.js"])["catch"](function () {}); }, 300);
+    }, function (e) { loading = null; throw e; });
     return loading;
   }
 

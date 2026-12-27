@@ -176,14 +176,7 @@ async function openGroup(page) {
     ok(ci === -1 || ci >= 95, "group info: chief card spans the full width", ci);
     await ctx.close();
   }
-  {
-    const { ctx, page } = await start(browser);
-    await clickJS(page, "#btn-groups"); await wait(page, 1500);
-    const had = await page.evaluate(() => { const c = document.querySelector("[data-pnout]"); if (c) c.click(); return !!c; }); await wait(page, 1200);
-    const t = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll(".pn-un-row")].map((r) => r.textContent), ikv: !!document.querySelector(".pn-un-ikv") }));
-    ok(had && t.title === "Ute nu" && t.rows.some((x) => /Milos/.test(x)) && t.ikv, "Grupper: 'N vänner ute nu' opens who is out (Ikväll? optional row)", t);
-    await ctx.close();
-  }
+  // r-clean: the "N vänner ute nu" card in Grupper and its sheet "Ute nu" are gone (R-24: the line under the title says it; r-group-pw.js checks it)
   {
     const { ctx, page } = await start(browser);
     await page.evaluate(() => { window.SOCIAL && 0; }); await clickJS(page, "#btn-groups"); await wait(page, 1200);
