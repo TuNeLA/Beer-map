@@ -506,7 +506,7 @@
   }
   function railWord(id) {
     if (id === "pn-ghost") { try { if (window.PNVIS && window.PNVIS.label) return window.PNVIS.label(); } catch (e) {} return "Synlig"; }
-    return id === "pn-evs" ? "Event" : I18N.L("Mer", "More");
+    return id === "pn-evs" ? "Event" : I18N.L("Karta", "Map");
   }
   function railLabels() {
     var on = railLabelsOn();
