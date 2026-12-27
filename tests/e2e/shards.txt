@@ -48,3 +48,8 @@ ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layo
 #     hemzon -> timing-2 (runs alone there, the timing tests are not disturbed), dprofile -> ui-12, barsearch + bold-bump -> ui-04,
 #     dsocial -> ui-05, eggs -> ui-07. A NEW test goes in the SHORTEST shard (plan.mjs --times), not here. ---
 ui-design  ^(d-beer|bold-hem|maplight|townfix|folkhar|avwiz-ios|seasons|followups)$
+rg-1 ^(r-group|a2deliv|a2ui|b1people|beer2|bgissa|bkort|c1menus|c3chat|c4drinks|cam|d1settings|d2group)$
+rg-2 ^(dhome|dialekt|dm|dprofile|ds-layout|ds-motion|ds|ds-sheet|dsocial|evx|feat-av2|feat|fixD)$
+rg-3 ^(fixc|fixmo|fixs|followups|friends2|fxg|fxm|games2|growth1|gw|i18n|inst|invite)$
+rg-4 ^(lg|menufix|motion19a|motiontok|nightmap|nights2|polish3|polishA|polishB|profile|r-map|rpc-cover)$
+rg-5 ^(safe|selftest|social-a|social2|storefinal|sweep13c|sweepA|sweepB2|sweepD|sweepE|sweepH|tickerfix|ui1|uifix|ux3|hitta2)$
