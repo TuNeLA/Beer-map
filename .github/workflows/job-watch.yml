@@ -1,0 +1,37 @@
+name: Job watch
+
+# R-68 (I-167, 27 Dec 2026): Anton gets ONE message when a data job fails. How: the job itself is red (GitHub mails that), and this
+# workflow keeps one issue per failing job (opened, updated, closed when the job is green again). No new secret.
+# Why the daily check: GitHub can skip a schedule in silence, and hours.yml was green for weeks while the map server did not answer.
+# Remove when: the jobs run somewhere else.
+on:
+  workflow_run:
+    workflows: ["Bars (OpenStreetMap)", "Hours (OpenStreetMap)", "Events (import)", "Bar buildings (OpenStreetMap + Microsoft footprints)", "db backup", "Reminders (invites)"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '41 17 * * *'   # every day 17:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: job-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    # a green reminder run (many a day) starts no runner; the daily check closes nothing that is still red
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.name != 'Reminders (invites)' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MINUTE_JOB: ${{ vars.MINUTE_JOB }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: scripts/ci }
+      - run: node scripts/ci/job-watch.mjs ${{ github.event_name == 'workflow_run' && 'run' || 'age' }}

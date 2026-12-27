@@ -336,6 +336,8 @@ async function main() {
   // 🧹 moved / cancelled hockey games (migration 0291): only after ALL sport rows went in, so a failed import never hides games.
   if (sportOk && retire.length) await retireSwehockey(rpc, retire, log);
   for (let i = 0; i < rows.length; i += 500) log("import:", JSON.stringify(await rpc("import_events", { p_rows: rows.slice(i, i + 500) })));
+  // R-68: the run is red when a part did not go in (the good rows are in by now)
+  if (!sportOk || !(rows.length + sport.length)) { console.error("::error::" + (sportOk ? "no event at all from any source" : "the sport events did not go in")); process.exitCode = 1; }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });
