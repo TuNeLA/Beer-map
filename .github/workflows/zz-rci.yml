@@ -1,0 +1,12 @@
+name: zz-rci (throw-away)
+on: { push: { branches: ['ci/r-ci-*'] } }
+permissions: { contents: read, actions: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node scripts/ci/job-watch.mjs fresh hours.yml 7; node scripts/ci/job-watch.mjs fresh hours.yml 1
+          sed 's/await act(plan/void (plan/' scripts/ci/job-watch.mjs > /tmp/jw.mjs; node /tmp/jw.mjs age || true
