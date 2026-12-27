@@ -60,6 +60,7 @@ async function step(page, name, f) {
 
     await step(page, "P-06 / P-07 / P-25 on Pitchers", async () => {
     // ---------- P-06 / P-07 / P-25 on Pitchers (checked in, no hours in the data) ----------
+    await page.evaluate(() => { OPPET._set({ bars: {}, age: {}, nm: [] }); });   // I-167 R-46 gave Pitchers its hours: this part tests a bar without
     await bar(page, PITCHERS);
     const a = await page.evaluate(() => {
       const bs = document.querySelector(".leaflet-popup .bs.pn-bs7"), info = bs && bs.querySelector(".pn-bs-info");

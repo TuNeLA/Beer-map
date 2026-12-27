@@ -25,6 +25,7 @@ async function open(browser, o = {}) {
   await ctx.addInitScript(([bars]) => { const f = window.fetch; window.fetch = function (u) {
     if (/\/data\/beer\/taps\.json/.test(String(u && u.url || u))) return Promise.resolve(new Response(JSON.stringify({ v: 1, bars }), { status: 200, headers: { "Content-Type": "application/json" } }));
     return f.apply(this, arguments); }; }, [{ [PARMA]: { beers: [BEER], updated: "2026-11-20" } }]);
+  await page.route(/rest\/v1\/rpc\/bar_hours_fixes\b/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: PARMA, w: WEEK, src: "crowd", at: new Date().toISOString() }]) }));   // R-25: the hours fact follows the server's fixes
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
   await page.waitForFunction(() => window.PN && PN.barcard && window.PNDS && PNDS._A && PNDS._A(), null, { timeout: 15000 }).catch(() => console.log("no PN.barcard"));

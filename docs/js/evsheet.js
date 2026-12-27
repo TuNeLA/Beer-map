@@ -209,7 +209,7 @@
     if (busy) { wantMore = Math.max(wantMore, days); return loadP ? loadP.then(null, function () { return cache.rows; }) : Promise.resolve(cache.rows); }
     busy = true;
     var done = function (rows, v2, d) {
-      busy = false; cache = { at: Date.now(), key: key, rows: dedupe((rows || []).filter(function (e) { return e && !notForNight(e); })), v2: v2, days: d || 7 }; badge();
+      busy = false; cache = { at: Date.now(), key: key, rows: dedupe(rows || []).filter(function (e) { return e && !notForNight(e); }), v2: v2, days: d || 7 }; badge();
       setTimeout(dueCheck, 0);
       var w = Math.min(wantMore, maxDays()); wantMore = 0;
       if (w > cache.days) setTimeout(function () { load(true, w).then(function () { if (live()) draw(); }); }, 0);
@@ -498,7 +498,6 @@
       var so = add(A.el("button", { type: "button", class: "evs-sopen", onclick: function () { searchOpen(true); } }));
       so.innerHTML = '<span class="evs-k" data-k="find" aria-hidden="true">' + pni("search") + '</span><span class="evs-txt"><b>' + U.esc(two("sOpen")) + "</b><small>" + U.esc(two("sOpenSub")) + "</small></span>" + pni("chev-right");
       add(A.el("p", { class: "evs-src", text: two("src") }));
-      try { if (window.PN && PN.towns) PN.towns.ready().then(function () { if (live()) head(); }); } catch (e) {}   // the town of the title
       var first = load(false, st.time === "month" ? 31 : 7);   // asked before the first draw: draw() knows an answer is on its way
       draw();
       try { if (window.SPORT && window.SPORT.load) window.SPORT.load(false).then(function () { if (live()) repaint(); }); } catch (e) {}
@@ -514,8 +513,8 @@
   // R-26: the title says the range and the town, the small line how many ("Ikväll i Ludvika" · "3 saker händer")
   function headTxt() {
     var h = T.heads[st.time] || T.heads.tonight, p = where(), t = null;
-    try { t = PN.towns.nearest(p.lat, p.lng, 20000); } catch (e) { t = null; }
-    return L(h[0], h[1]) + (t && t.name && !(t.edge > 3000) ? L(" i ", " in ") + t.name : "");
+    try { t = window.CITIES.nearest(p.lat, p.lng); if (U.haversine(p.lat, p.lng, t.lat, t.lng) > 30000) t = null; } catch (e) { t = null; }   // no load: the title is right in the first frame; the events are within about 30 km
+    return L(h[0], h[1]) + (t && t.name ? L(" i ", " in ") + t.name : "");
   }
   function head(n) {
     if (n != null) head.n = n;

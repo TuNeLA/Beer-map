@@ -133,7 +133,7 @@
 .evs-list .evs-day{top:calc(-1 * var(--ds-4))}
 /* the filters under the list. The time choice sticks to the bottom edge, so a long list never hides it */
 .evs-bar.evs-foot{display:contents}
-.evs-segw{position:sticky;bottom:calc(-1 * var(--sp-4));z-index:12;margin:var(--ds-2) calc(-1 * var(--ds-4)) 0;padding:var(--ds-2) var(--ds-4);background:var(--ds-sheet)}
+.evs-segw{position:sticky;bottom:calc(-1 * var(--sp-4));z-index:12;margin:var(--ds-2) 0 0;padding:var(--ds-2) 0;background:var(--ds-sheet)}
 .evs-foot>.evs-chips{margin-top:var(--ds-2)}
 .evs-tools{margin:var(--ds-2) 0 0}
 .evs-tools .evs-maptg{flex:1 1 auto;justify-content:space-between;padding:0 var(--sp-1);font-size:var(--ds-fs-16)}

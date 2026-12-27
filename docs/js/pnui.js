@@ -154,7 +154,7 @@
     if (!L.usual) { var w = L.word, lo = w === crowdWord(8) ? 0.8 : w === crowdWord(3) ? 0.42 : 0.14; L.fill = Math.min(lo + 0.22, lo + Math.max(0, n - (lo > 0.7 ? 8 : lo > 0.3 ? 3 : 0)) * 0.04); }   // sweepD T-55: no "usual" = the glass level follows the WORD
     var label = L.word + ", " + n + I18N.L(" här", " here") + (L.cmp ? ", " + L.cmp.toLowerCase() : "");
     return '<div class="pn-meter' + (hd ? ' pn-meter-h" role="heading" aria-level="3' : '" role="img') + '" aria-label="' + esc(label) + '"' + (barId ? ' data-bar="' + esc(barId) + '" data-n="' + n + '"' + (word ? ' data-w="' + esc(word) + '"' : "") : "") + ">" +
-      glassSVG(L, hd ? 30 : size || 64, still) + (hd ? '<div class="pn-mt"><b>' + n + I18N.L(" här nu", " here now") + '</b><small class="pn-mt-cmp">' + esc(L.word) + (cmp ? " · " + cmp : "") + "</small></div></div>" :
+      glassSVG(L, hd ? 30 : size || 64, still) + (hd ? '<div class="pn-mt"><b>' + (n >= 3 ? n + I18N.L(" här nu", " here now") : I18N.L("Här nu", "Here now")) + '</b><small class="pn-mt-cmp">' + esc(L.word) + (cmp ? " · " + cmp : "") + "</small></div></div>" :
       '<div class="pn-mt"><b>' + esc(L.word) + (n >= 3 ? ' <span class="pn-mt-n">· ' + n + I18N.L(" här", " here") + "</span>" : "") + "</b>" +   // fixM T-24: no number below 3 (gw)
       (cmp ? '<small class="pn-mt-cmp">' + cmp + "</small>" : "") + '<small class="pn-mt-up">' + esc(freshText()) + "</small></div></div>");
   }
