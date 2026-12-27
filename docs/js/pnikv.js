@@ -234,7 +234,7 @@
     try { if (localStorage.getItem(ASK_KEY) === askNight()) return; } catch (e) {}
     askGet().then(function () {
       var P = window.PN && window.PN.popq; if (!askS.ask || !P) return;
-      P.offer({ key: "askout", prio: "mine", idle: true, cap: false, wait: 9 * 60000, ms: 15000, what: "ask out", show: askShow });
+      P.offer({ key: "askout", prio: 1.4, idle: true, cap: false, wait: 9 * 60000, ms: 15000, what: "ask out", show: askShow });
     });
   }
   function askClose() { if (askEl) askEl.remove(); askEl = null; document.documentElement.classList.remove("pn-askout"); }

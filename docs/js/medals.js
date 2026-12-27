@@ -535,7 +535,7 @@
     // Wait for the HOT STREAK / MEDEVAC takeover to finish. uxfix P1-3: also while a sheet is open, during the 10 s after a
     // beer and while medal toasts still wait (they go first).
     var shOpen = document.getElementById("sheet"); shOpen = !!(shOpen && !shOpen.hidden);
-    if (document.querySelector(".takeover, #toasts .medal-toast") || shOpen || (window.PN && window.PN.popq && window.PN.popq.busy()) || Date.now() - beerAt < CALM_MS || tq.length || tqT) { popQ.unshift(o); setTimeout(nextPop, 900); return; }
+    if (document.querySelector(".takeover, #toasts .medal-toast, #toasts [data-news]") || shOpen || Date.now() - beerAt < CALM_MS || tq.length || tqT) { popQ.unshift(o); setTimeout(nextPop, 900); return; }
     // Never on top of the beer-type strip (js/barsplus.js): wait until it closes.
     if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { popQ.unshift(o); window.OLNU_STRIP.after(nextPop); return; }
     popOpen = true;

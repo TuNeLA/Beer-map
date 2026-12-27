@@ -77,8 +77,8 @@
   /* ---------- R-20 (I-167): a pop-up with a button that nobody tapped for (a ride, a moment, an invite, a vote …) ----------
      1. Never over its own sheet: not shown when that sheet is open, gone (screen and queue) when that sheet opens.
      2. Over another sheet or card, or while a pop-up shows, it waits in PN.popq and comes one at a time, max 5 min later.
-     Not held: the answer to a tap (8 s), errors, alarms (urgent) and live game invites (gi-, owner rule I-161). opts.news = nobody tapped. */
-  var OWN = [[/^rd-/, "#sheet-body > .rd"], [/\bmo-toast\b/, "#sheet-body .mo[data-mo]"]], held = [];
+     Not held: the answer to a tap (8 s), "Ångra" (the app did something for you), errors, alarms (urgent) and live game invites (gi-, owner rule I-161). opts.news = nobody tapped. */
+  var OWN = [[/^rd-/, "#sheet-body > .rd"], [/\bmo-toast\b/, "#sheet-body .mo[data-mo]"]], held = [], NEWS = 1.5;   // NEWS: before social (1), after live and mine (2): a waiting line never blocks a game invite
   function plain(x) { return String(x || "").replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim().toLowerCase(); }
   function ownSheet(el, o) {
     if (!sheetIsOpen()) return false;
@@ -89,18 +89,18 @@
   }
   function newsHold(el, o) {
     var P = window.PN.popq, d = el._olnuT;
-    if (!P || o.urgent || o.keep || o.mine || /^gi-/.test(o.id || "")) return false;
+    if (!P || o.urgent || o.keep || o.mine || /^gi-/.test(o.id || "") || /^(Ångra|Undo)$/.test(o.action.label)) return false;
     if (!o.news && !/\bmo-toast\b/.test(o.cls || "") && (Date.now() - lastTap < 8000 || P.acted())) return false;
-    d.news = "act:" + (o.id || String(el.textContent).slice(0, 40));
+    d.news = "act:" + (o.id || String(el.textContent).slice(0, 40)); el.setAttribute("data-news", "1");
     if (ownSheet(el, o)) return true;
-    if (!P.inCtx() && !toastsVisible().length && P.take({ key: d.news, prio: "mine", idle: false, cap: false, ms: 1000, what: el.textContent })) return false;
+    if (!P.inCtx() && !toastsVisible().length && P.take({ key: d.news, prio: NEWS, idle: false, cap: false, ms: 1000, what: el.textContent })) return false;
     newsQueue(el);
     return true;
   }
   function newsQueue(el) {
     var d = el._olnuT, o = d.opts;
     held = held.filter(function (x) { return x._olnuT.news !== d.news; }).concat(el);
-    window.PN.popq.offer({ key: d.news, prio: "mine", idle: true, cap: false, wait: 5 * 60000, what: el.textContent, ms: o.ms || 7000,
+    window.PN.popq.offer({ key: d.news, prio: NEWS, idle: true, cap: false, wait: 5 * 60000, what: el.textContent, ms: o.ms || 7000,
       show: function () { held = held.filter(function (x) { return x !== el; }); toastShow(el, o); return el; } });
   }
   // 3. Over a sheet or a dialog a toast never lies on a button: its normal place at the bottom (js/pnui.js), else the top of the screen,
