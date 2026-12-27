@@ -79,7 +79,7 @@
   function friendTotHTML(list) {
     var a = list.filter(function (b) { return b.friend_name && !b.is_mine && !b._nc; }).map(function (b) { return U.drinks(b); })
       .filter(function (n) { return n > 0; }).sort(function (x, y) { return y - x; });
-    return a.length ? '<span class="pft" aria-hidden="true">' + a.slice(0, 2).join(" · ") + (a.length > 2 ? " +" + (a.length - 2) : "") + "</span>" : "";
+    return a.length ? '<span class="pft" aria-hidden="true">' + (window.PNI ? window.PNI.svg("beer", "") : "") + a.slice(0, 2).join(" · ") + (a.length > 2 ? " +" + (a.length - 2) : "") + "</span>" : "";
   }
   function nightTotalHTML(b) {
     var n = U.drinks(b), e = lvEmoji(b);

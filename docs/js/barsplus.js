@@ -399,7 +399,7 @@
   // (like bold-hem.js); a close by ✕ / a pick / the timer takes it back only when it is still on top.
   var stripNav = null, stripKeysOn = false;
   function stripKey(e) { if (e.key === "Escape" && strip && !strip.hidden) hideStrip(); }
-  function slimGone() { var s = document.getElementById("sheet"); if (slim && shown() && (document.querySelector(".leaflet-popup .bs") || (s && !s.hidden))) hideStrip(); }   // R-29: I opened a sheet or a bar: the line is over
+  function slimGone() { var s = document.getElementById("sheet"); if (slim && shown() && (document.querySelector(".leaflet-popup .bs") || (s && !s.hidden) || document.body.classList.contains("bs-on"))) hideStrip(); }   // R-29: I opened a sheet, a bar or the search (body.bs-on, js/barsearch.js): the line is over
   function stripMapTap() { if (strip && !strip.hidden) hideStrip(); }
   // fixB P-02 (polish sweep 24 Nov): "Ångra" took the beer away, but "Vilken sort?" stayed open (or opened 900 ms later) and
   // asked the kind of a beer that is gone. Undo (app-beer.js doUndo → mods "onBeerUndone") cancels a strip that is on its way
@@ -408,8 +408,9 @@
   function stripCancel() { stripGen++; hideStrip(); }
   function stripOpened() {
     if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); try { A.map.on("click", stripMapTap); A.map.on("popupopen", slimGone); } catch (e) {}
-      try { new MutationObserver(slimGone).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {} }
-    if (slim) return;   // the line takes no history step: it blocks nothing, and it goes away under a sheet
+      try { new MutationObserver(slimGone).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] });
+        new MutationObserver(slimGone).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {} }
+    if (slim) { slimGone(); return; }   // the line takes no history step: it blocks nothing, and it goes away under a sheet
     if (!stripNav && window.SHEETNAV && window.SHEETNAV.layer) stripNav = window.SHEETNAV.layer(function () { stripNav = null; hideStrip(); }, "strip");
   }
   function hideStrip() {

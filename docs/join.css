@@ -134,7 +134,8 @@ a.jn-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .sg-meet-l{border-radius:var(--ds-r-2);background:var(--ds-card);border:1px solid var(--ds-border);overflow:hidden;margin-bottom:var(--ds-4)}
 #sheet-body .sg-meet{display:flex;align-items:center;gap:var(--ds-3);width:100%;min-height:64px;padding:var(--ds-2) var(--ds-4);border:0;border-radius:0;background:none;color:var(--ds-text);font:inherit;text-align:left;cursor:pointer}
 #sheet-body .sg-meet+.sg-meet{border-top:1px solid var(--ds-border)}
-#sheet-body .sg-meet .sg-face{flex:0 0 44px;height:44px;background:var(--acc);color:var(--ds-bg);font:700 var(--fs-18)/1 var(--ds-sans)}
+#sheet-body .sg-face.sg-col{background:var(--pnav-bg);color:var(--ds-bg)}
+#sheet-body .sg-meet .sg-face{flex:0 0 44px;height:44px;font:700 var(--fs-18)/1 var(--ds-sans)}
 .sg-meet .sg-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .sg-meet .sg-main b{font-size:var(--ds-fs-16);line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sg-meet .sg-main small{font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted)}

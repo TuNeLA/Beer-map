@@ -1,6 +1,6 @@
 /* Öl Nu v16 EFTERÅT (omgång 3: efteråt, socialt och krogar). window.AFTER, called through mods() in app.js.
    1 Kom hem säkert (✅ hemma in the group view + morning card)   2 🚑 "Jag kollar" (MEDEVAC buddy check)
-   3 🤕 Bakisrapporten (morning, share image)                     4 🎁 Öl Wrapped (month / year story)
+   3 🤕 Bakisrapporten (morning, share image)                     4 🎁 Tillbakablick (month / year story)
    5 🎉 Högtidsläge (theme, ticker lines, medals)                 6 🎙️ Röstskål in the group chat
    7 🏙️ Stad mot stad (weekly town league, poäng, never beers)    8 📲 Krog-QR (qr.html + ?checkin=1&bar=)
    9 👑 Stammis-krona (most NIGHTS at a bar, 30 days)            10 🌯 Kebab-radar (open late-night food)
@@ -409,7 +409,7 @@
   }
 
   /* ---------- 3. Bakisrapporten ---------- */
-  var BAKIS_KEY = "olnu.afBakis", ST = !!window.OLNU_STORE, WRAPPED = ST ? L("Tillbakablick", "Look back") : "Öl Wrapped";   // ST: store builds have no hangover report (a card with the number of beers); Kvällsrapporten + Min kväll stay
+  var BAKIS_KEY = "olnu.afBakis", ST = !!window.OLNU_STORE, WRAPPED = L("Tillbakablick", "Look back");   // ST: store builds have no hangover report (a card with the number of beers); Kvällsrapporten + Min kväll stay
   var TYPE_SV = { lager: "Lager", pilsner: "Pilsner", ipa: "IPA", apa: "APA", stout: "Stout", vete: "Veteöl", ale: "Ale", sour: "Sour", alkfri: "Alkoholfri", annan: "Annan" };
   function bakisData() {
     if (off.my_night_report) return Promise.resolve(null);
@@ -534,7 +534,7 @@
     });
   }
 
-  /* ---------- 4. Öl Wrapped ---------- */
+  /* ---------- 4. Tillbakablick ---------- */
   var WRAP_KEY = "olnu.afWrapped";
   function wrapLine(keys, v) {
     var all = (C().wrapped || []).filter(function (s) { return !ST || !/wrapped|törst|ammunition/i.test(s); }), ok = all.filter(function (s) {

@@ -188,7 +188,7 @@
       body.appendChild(el("p", { class: "muted", text: (bar.name || "") + " · " + L("Vad kostar det här ikväll?", "What does it cost here tonight?") }));
       var inp = el("input", { class: "inp bi-kr", type: "number", inputmode: "numeric", min: "20", max: "300", step: "1", "aria-label": L("Pris i kronor", "Price in kronor") });
       function preset() { var p = (d && d.mine && d.mine[kind]) || (d && d.prices && d.prices[kind] && d.prices[kind].kr) || (kind === "stor" ? 70 : kind === "cider" ? 75 : 120); inp.value = String(p); }
-      body.appendChild(seg(el, KINDS.map(function (k) { return [k, kindEmo(k) + " " + kindName(k)]; }), kind, function (k) { kind = k; preset(); }));
+      body.appendChild(seg(el, KINDS.map(function (k) { return [k, kindName(k)]; }), kind, function (k) { kind = k; preset(); }));
       preset();
       var minus = A.btn("−5", "btn-small", function () { inp.value = String(Math.max(20, (+inp.value || 0) - 5)); });
       var plus = A.btn("+5", "btn-small", function () { inp.value = String(Math.min(300, (+inp.value || 0) + 5)); });

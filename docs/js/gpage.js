@@ -238,7 +238,7 @@
   // Ceremoni keeps the medal; Truppen = the squad (users), Kalla in = a call-out (megaphone). Only swaps when the icon differs.
   var ROW_IC = [
     [function (c) { return c.classList.contains("cr-gi"); }, "users"],
-    [function (c) { var b = c.classList.contains("row") && c.querySelector("button"); return !!b && /^(Kalla in|Call in)$/.test(String(b.textContent || "").replace(/\s+/g, " ").trim()); }, "megaphone"]
+    [function (c) { var b = c.classList.contains("row") && c.querySelector("button"); return !!b && /^(Samla gruppen|Gather the group)$/.test(String(b.textContent || "").replace(/\s+/g, " ").trim()); }, "megaphone"]
   ];
   function rowIcons(wrap) {
     [].slice.call(wrap.children).forEach(function (c) {

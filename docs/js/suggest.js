@@ -44,13 +44,15 @@
       return cache;
     });
   }
+  // one colour per person in every list (js/pnav.js; r-last fault 16)
+  function colOf(name) { var P = window.PN && window.PN.pnav; return P && P.col ? " sg-col pnav-c" + P.col(name) : ""; }
   function row(p, box) {
     // social-a R1: tonal "Lägg till" (one filled amber per screen, ds16), PNI plus, no ➕
     var add = h("button", { type: "button", class: "btn btn-small sg-add sa-sg-add", text: L("Lägg till", "Add") });
     try { if (window.PNI && window.PNI.has("plus")) add.insertAdjacentHTML("afterbegin", window.PNI.svg("plus")); } catch (e) {}
     var hide = h("button", { type: "button", class: "btn btn-small sg-x", "aria-label": L("Dölj ", "Hide ") + (p.name || ""), text: "✕" });
     var li = h("li", { class: "sg-row" }, [
-      h("span", { class: "sg-face", "aria-hidden": "true", text: (p.name || "?").charAt(0).toUpperCase() }),
+      h("span", { class: "sg-face" + colOf(p.name), "aria-hidden": "true", text: (p.name || "?").charAt(0).toUpperCase() }),
       h("span", { class: "sg-main" }, [h("b", { text: p.name || "?" }), h("small", { class: "muted", text: p.group ? "👥 " + p.group + ((p.mutual | 0) ? " · " + mutualText(p.mutual | 0) : "") : mutualText(p.mutual | 0) })]),
       add, hide
     ]);
@@ -144,9 +146,9 @@
     if (m && m.is_owner) return L("Skapade gruppen", "Made the group");
     return m && m.live ? L("Ute nu", "Out now") : L("I gruppen", "In the group");
   }
-  function meetRow(x, m, i, onChange) {
+  function meetRow(x, m, onChange) {
     var li = h("button", { type: "button", class: "sg-meet", role: "checkbox", "aria-checked": "true" }, [
-      h("span", { class: "sg-face sa-gcol-" + (i % 6), "aria-hidden": "true", text: (x.name || "?").charAt(0).toUpperCase() }),
+      h("span", { class: "sg-face" + colOf(x.name), "aria-hidden": "true", text: (x.name || "?").charAt(0).toUpperCase() }),
       h("span", { class: "sg-main" }, [h("b", { text: x.name || "?" }), h("small", { class: "muted", text: sub(x, m) })]),
       h("span", { class: "sg-tick", "aria-hidden": "true" })]);
     try { li.lastChild.innerHTML = window.PNI.svg("check"); } catch (e) {}
@@ -180,7 +182,7 @@
         var picked = function () { return [].filter.call(box.children, function (n) { return n.getAttribute("aria-checked") === "true"; }).map(function (n) { return n.__x; }); };
         var go = h("button", { type: "button", class: "btn btn-amber btn-block ds-btn ds-btn-primary ds-btn-block sg-meet-go" });
         var paint = function () { var n = picked().length; go.disabled = !n; go.textContent = n === 1 ? L("Lägg till 1 vän", "Add 1 friend") : L("Lägg till " + n + " vänner", "Add " + n + " friends"); };
-        list.forEach(function (x, i) { var r = meetRow(x, info[x.k], i, paint); r.__x = x; box.appendChild(r); });
+        list.forEach(function (x) { var r = meetRow(x, info[x.k], paint); r.__x = x; box.appendChild(r); });
         go.addEventListener("click", function () {
           var l = picked(); go.disabled = true; go.textContent = L("Skickar…", "Sending…");
           askAll(gid, l).then(function (o) { A.closeSheet(); A.toast(resultText(o), { id: "sg", ms: 5000, err: !o.sent && !o.now }); load(true); });

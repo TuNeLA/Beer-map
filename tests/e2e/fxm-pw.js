@@ -88,8 +88,8 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
       await p.evaluate(() => { const r = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].find((x) => /Hämta mig/.test(x.textContent)); r.click(); }); await wait(p, 1200);
       ok(await p.evaluate(() => !document.getElementById("sheet").hidden && /Hämta/i.test(document.getElementById("sheet-title").textContent)), "Ikväll menu: Hämta mig opens the Hämta mig sheet (skjuts.js)");
       await H.closeSheet(p); await wait(p, 500);
-      // ---------- 3. friends' totals on the bar marker (DOM fallback reads the same .pft) ----------
-      const ft = await p.evaluate(() => { const out = {}; window.__map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (c && c.bar && l.options.icon) { const m = /class="pft"[^>]*>([^<]*)</.exec(l.options.icon.options.html || ""); out[c.bar.id] = m ? m[1] : null; } }); return out; });
+      // ---------- 3. friends' totals on the bar marker (DOM fallback reads the same .pft; r-last: a mug icon stands before the number) ----------
+      const ft = await p.evaluate(() => { const out = {}; window.__map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (c && c.bar && l.options.icon) { const h = document.createElement("div"); h.innerHTML = l.options.icon.options.html || ""; const m = h.querySelector(".pft"); out[c.bar.id] = m ? m.textContent : null; } }); return out; });
       ok(ft["x-la-parma-ludvika"] === "11 · 2" && ft["n3472634175"] === "3" && ft["x-lobbybaren-ludvika"] == null, "map label: friends' night totals (La Parma '11 · 2', Pitchers '3'), none at a bar with only strangers " + JSON.stringify({ p: ft["x-la-parma-ludvika"], pi: ft["n3472634175"], l: ft["x-lobbybaren-ludvika"] }));
       const art = await p.evaluate(() => { const P = window.PNPINS; const a = P.barOps({ k: "pub", p: { l: 0, f: true, n: "5", ft: "15" } }, "f", false), b = P.barOps({ k: "pub", p: { l: 0, n: "5" } }, "f", false);
         const pl = a.parts.filter((x) => x.sel === ".pill"); return { a: a.ops.length, b: b.ops.length, chipBelow: pl.some((x) => x.bb[1] > 10) }; });

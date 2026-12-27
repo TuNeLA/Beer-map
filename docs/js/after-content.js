@@ -6,7 +6,7 @@
   window.AFTER_CONTENT = {
    "hangover": {
     "headline": DIALEKT.list("after.hangover.headline", [
-     "📋 Bakisrapporten: {beers} öl, {bars} krogar, hemma {home}. Läget är stabilt.",
+     "📋 Dagen efter: {beers} öl, {bars} krogar, hemma {home}. Läget är stabilt.",
      "📋 Skadeinventering: {beers} öl, {skal} skål och en kudde som saknat dig.",
      "🩹 Lägesrapport från fältet: {bars} krogar besökta, hemkomst {home}.",
      "📋 Gårdagen i siffror: {beers} öl, {others} sidospår, {skal} skål.",
@@ -29,7 +29,7 @@
      "🩹 Status: överlevt. Detaljer: {beers} öl, {others} sidospår.",
      "📋 {beers} öl och {skal} skål. Tummen är öm, men hjärtat är varmt.",
      "📺 Väckarklockan sörjer. Du kom hem {home} och den fick inte ens ringa.",
-     "🩹 Bakisrapporten meddelar: {others} sidospår. Ölguden vill ha ett samtal.",
+     "🩹 Dagen efter: {others} sidospår. Ölguden vill ha ett samtal.",
      "📋 Gårdagens operation: {bars} krogar. Skorna har gått ut i strejk.",
      "📋 Hej soldat. {beers} öl i går. Ta det lugnt i dag, det är en order.",
      "📺 Nyhetsflash: soldat lokaliserad i säng. {beers} öl, hem {home}.",
@@ -55,7 +55,7 @@
      "🩹 Läget: soffan är bokad hela dagen. {beers} öl i går.",
      "📋 {others} sidospår igår. Ölguden har gjort en anteckning i marginalen.",
      "📺 Morgonnytt: {beers} öl, {bars} krogar. Rubriken blev för lång. Kort version: vila.",
-     "🩹 Bakisrapporten är här. Du kom hem {home}. Bra att du kom hem alls.",
+     "🩹 Dagen efter är här. Du kom hem {home}. Bra att du kom hem alls.",
      "📋 Igår: {beers} öl. I dag: frukost, promenad, kanske en film.",
      "📋 Siffergeneralen rapporterar: {skal} skål, {bars} krogar, hem {home}.",
      "🩹 Status huvud: lätt skakigt. Status stolthet: {skal} skål.",
@@ -77,7 +77,7 @@
      "🩹 Läget vid fronten: lugnt. Gårdagen: {bars} krogar, {others} sidospår.",
      "📋 Rapport till generalen: soldaten är hemma sen {home} och mår okej.",
      "📋 Igår: {skal} skål. I dag: skål med kaffekoppen i stället.",
-     "🩹 Bakisrapporten, dagens avsnitt: {beers} öl. Avsnittet heter 'Vatten och vila'.",
+     "🩹 Dagen efter, dagens avsnitt: {beers} öl. Avsnittet heter 'Vatten och vila'.",
      "📺 Statistik från gårdagen: {bars} krogar. Siffran ingen bad om.",
      "📋 {beers} öl. Ölguden säger: 'måttlighet är också en dygd, kompis'.",
      "🩹 Högkvarteret har fått din rapport: hem {home}. Inget mer att anmärka.",
@@ -153,7 +153,7 @@
     ], {n: 61}),
     "stayedHome": DIALEKT.list("after.hangover.stayedHome", [
      "🏠 Du var hemma igår. Ölguden respekterar en vilodag.",
-     "🏠 Bakisrapporten är tom. Det är den bästa sortens rapport.",
+     "🏠 Rapporten är tom. Det är den bästa sortens rapport.",
      "🏠 Ingen öl igår. Du vaknade pigg och var elak mot väckarklockan.",
      "🏠 Hemmakväll registrerad. Soffan ger högsta betyg.",
      "🏠 Inga siffror att rapportera. Grattis till en klar morgon, soldat.",
@@ -693,7 +693,7 @@
      "🏠 {name} är hemma. Den som trycker på knappen är en ansvarsfull själ.",
      "🏠 Uppdrag Hemgång klart: {name} är hemma.",
      "🏠 {name} är i hamn. Ankaret är kastat i sängen.",
-     "🏠 {name} är hemma {time}. Bakisrapporten kommer i morgon.",
+     "🏠 {name} är hemma {time}. Rapporten kommer i morgon.",
      "🏠 Till gruppen: {name} är hemma och mår bra.",
      "🏠 {name} är hemma. En soldat i sängen är värd två på stan.",
      "🏠 {name} har tryckt på knappen. Kvällens viktigaste tryck.",

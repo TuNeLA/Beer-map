@@ -24,11 +24,6 @@
     "⬆️ Befordrad till {x}. Asså, fett snyggt.",
     "⬆️ {x} nu, typ. Hela Söder har fått veta."
   ],
-  "loc.far": [
-    "📍 Asså, du är för långt bort. Ta dig närmare krogen först.",
-    "🚇 Du är typ tre stationer bort. Ta tuben dit först.",
-    "🔭 Spaning från andra sidan Slussen räknas inte. Max 300 m."
-  ],
   "live.checkin": [
     "📍 {name} har landat på {bar}. Asså, kvällen har börjat.",
     "📺 {name} är på {bar}. Kön utanför har redan börjat snacka.",
@@ -458,11 +453,6 @@
     "🏰 {grupp} har tagit {bar}. Utan budgivning, asså.",
     {"mix": 0.1}
   ],
-  "bar.tip.toast": [
-    "📣 Tipset är skickat! Gruppen är varnad, typ.",
-    "📣 Tipset är ute. Söder är informerat.",
-    {"mix": 0.1}
-  ],
   "ci.toast": [
     "📍 Incheckad på {b}. Asså, gruppen vet.",
     "📍 Incheckad på {b}. Snyggt, brorsan.",
@@ -474,8 +464,6 @@
     "💧 Vatten! Stockholms kranvatten är bland Europas bästa. Ta ett glas.",
     {"mix": 0.1}
   ],
-  "toast.cooldown": "Paus. {m} kvar, brorsan.",
-  "stop.home.toast": "🏠 Välkommen hem. Asså, gruppen vet att du är hemma.",
   "lask.toast": [
     "Skål i läsk, chaufför! Gänget slipper nattbussen tack vare dig.",
     {"mix": 0.1}
@@ -525,7 +513,6 @@
   "chat.empty": [
     "Tyst i leden. Skriv första meddelandet, typ!"
   ],
-  "grp.none": "Du är inte med i nån grupp än, brorsan.",
   "drink.rom": [
     "🏴‍☠️ Rom? Har du blivit pirat nu, typ?",
     {"mix": 0.1}
@@ -560,7 +547,6 @@
     {"mix": 0.1}
   ],
   "rank.max": "Högsta rang. Asså, du är Ölguden.",
-  "level.med": "🚑 Nr {n} ikväll. Vatten och en kompis nära, brorsan.",
   "level.het.lines": [
     "💧 Nr 5. Truppen har utsett en vattenbärare. Typ du.",
     {"mix": 0.25}
@@ -575,10 +561,6 @@
   ],
   "level.basta.lines": [
     "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
-    {"mix": 0.1}
-  ],
-  "level.friend.at5": [
-    "💧 {name} är på 5. Vem är vattenbärare ikväll, typ?",
     {"mix": 0.1}
   ],
   "medal.levelup": [
@@ -598,7 +580,6 @@
     "🍸 En drink! Den kostade mer än en månads-SL, typ.",
     {"mix": 0.1}
   ],
-  "side.wait": "Lugn, brorsan. Nästa sidospår om {m}.",
   "bar.type.lager": [
     "🍺 Lager! Klassiskt. Och typ billigast på menyn.",
     {"mix": 0.1}
@@ -615,9 +596,8 @@
     "💧 Alkoholfri! Smart. Du jobbar i morgon, typ.",
     {"mix": 0.1}
   ],
-  "bar.owner.mine": "Det är ni! Håll krogen, typ.",
   "after.hangover.headline": [
-    "📋 Bakisrapporten: {beers} öl, {bars} krogar, hemma {home}. Asså, stabilt.",
+    "📋 Dagen efter: {beers} öl, {bars} krogar, hemma {home}. Asså, stabilt.",
     "📋 Gårdagen: {beers} öl, {skal} skål. Kontoutdraget kommer senare.",
     {"mix": 0.25}
   ],
@@ -630,10 +610,6 @@
     "🏠 Du var hemma igår. Plånboken tackar.",
     {"mix": 0.25}
   ],
-  "after.safeHome.missing": [
-    "🌅 God morgon! {names} har inte bockat av sig. Nån som vet, typ?",
-    {"mix": 0.25}
-  ],
   "after.cityVsCity": [
     "🏆 Stad mot stad: {town} leder med {n} poäng. {rival} låtsas att de inte bryr sig.",
     {"mix": 0.1}
@@ -642,8 +618,6 @@
     "🏁 Krogrundan är klar! {total} stopp, noll stress. Nu hemåt med tuben.",
     {"mix": 0.1}
   ],
-  "rally.sent": "🪖 Samlingen är skickad! Asså, nu får vi se vilka som är riktiga soldater.",
-  "rally.yes": "✅ Du är på väg! Spring, typ. Tuben går om fyra min.",
   "rally.no": "❌ Desertör! Asså, okej. Vila du.",
   "medal.stammis.line": "Bartendern vet redan vad du ska ha. I Stockholm. Det är stort.",
   "gang.brunch": [
@@ -733,10 +707,7 @@
     "🌫️ Dimma över {town}, {t}°. Man ser inte Gamla stan. Lite mysigt, typ.",
     {"mix": 0.1}
   ],
-  "live.medevac": "🚁 MEDEVAC {where}! {who} har druckit 10. Vatten och en kompis nära, brorsan.",
   "bar.lost.toast": "🏳️ Ni tappade {bar}. Asså, ta tillbaka den!",
-  "ghost.toast": "👻 Spökläge: ölen räknas, men du syns inte. Typ inkognito.",
-  "stop.pause.toast": "🥀 Paus. Ba chilla.",
   "mom.toast.vad": "Gänget ska ut. Kvällens vad: {q} Asså, kör!",
   "mom.toast.agent": "Du är kvällens hemliga agent. Asså, avslöja dig inte!",
   "mom.toast.vote": "Vem är agenten? Rösta nu, typ.",
@@ -746,16 +717,12 @@
   ],
   "forfest.empty": "Leken är slut! Varenda kort är draget. Generalen är typ imponerad.",
   "king.none": "👑 Ingen kung i veckan. Tronen är ledig. Som en hyresrätt. Typ aldrig.",
-  "league.empty": "Ingen liga än. Skapa en grupp med kompisarna, typ!",
-  "night.none": "Inget loggat än. Lugn kväll eller på väg ut, brorsan?",
-  "rally.nobody": "Ingen på väg än. Asså, bli den första!",
   "after.r2.empty": "Ingen rapport från igår. Soffan vann. Plånboken också.",
   "level.hojt.names": [
     "Ute på stan på riktigt",
     {"mix": 0.1}
   ],
   "level.n1": "Uppdrag startat. Skål, typ!",
-  "level.n5": "💧 Nr 5. Vattenbärare utsedd. Kranvattnet är gratis, asså.",
   "rank.ladderNew": "🎖️ Armén har fått nya grader! Din grad: {x}. Asså, fett.",
   "side.toast.shot": [
     "🥃 Shot! Grimasen av, legendmasken på. Typ.",
@@ -888,11 +855,6 @@
     "🌤️ {t}° och uppehåll i {town}. Stockholmarna har börjat le. Det ä ovanligt. Det går över."
   ],
   "live.total.d": "📺 Senaste nytt: {n} person dricker öl i Sverige. Hälften av dem står i kö på Stureplan.",
-  "bar.offer.toast": [
-    "✅ Tack, erbjudandet är rapporterat. Asså, Stockholms bästa tips.",
-    "✅ Rapporterat. Billig öl i den här stan? Du är en hjälte.",
-    {"mix": 0.1}
-  ],
   "mom.toast.bord": [
     "{n} i plutonen på {bar}. Uppdrag, asså!",
     "{n} på {bar}. Ni fick bord i Stockholm en fredag? Respekt."
@@ -915,7 +877,6 @@
     {"mix": 0.1}
   ],
   "gang.paper.none": "Ingen tidning idag. Gänget var inte ute igår. Kvällsposten tog en brunch.",
-  "bar.stats.none": "Inga ölsorter än. Bli först, asså: välj sort efter ÖL!",
   "level.kolla.lines": [
     "🧭 Nr 13. Du har gått åt fel håll på Slussen. Alla gör det. Håll dig nära truppen.",
     "🌭 Nr 13. Korvkiosken vid Medis har frågat efter dig. Ät nåt, brorsan.",
@@ -929,12 +890,6 @@
     "Lagom, typ",
     {"mix": 0.1}
   ],
-  "level.friend.at10": [
-    "🚑 {name} är på 10. Vem tar vatten och följer med på nattbussen?",
-    "🗺️ {name} är på 10. Vem ritar planen hem? Ingen ska gå vilse på Slussen.",
-    "📻 {name} är på 10, asså. Truppen, kolla läget.",
-    {"mix": 0.1}
-  ],
   "level.blaljus.names": [
     "Sjukvårdare till Stureplan",
     "Förstärkning med tuben"
@@ -946,10 +901,6 @@
     "🍹 En grogg i handen. Stureplan nickar, Söder fnissar.",
     {"mix": 0.1}
   ],
-  "level.n10": "🚑 Nr 10. Sjukvårdare till Stureplan! Vatten, käk och en kompis nära.",
-  "level.hot.sub": "Nr 5 ikväll. Ett glas vatten nu, brorsan. Det är gratis.",
-  "level.med.title": "SJUKVÅRDARE TILL STUREPLAN",
-  "level.med.sub": "Nr 10. Förstärkning på väg med tuben: vatten, käk och en kompis.",
   "level.kolla.names": "Truppen kollar läget, typ",
   "side.toast.rom": [
     "🏴‍☠️ Rom? Har du köpt segelbåt på Saltsjöbaden nu, typ?",
@@ -971,7 +922,6 @@
     "🥤 Mystisk dryck. Säkert havremjölk i nåt. Det är Stockholm.",
     "🥤 Okänt sidospår. Söder kallar det \"naturligt\". Ölguden kallar det mystiskt."
   ],
-  "side.info": "Räknas inte som öl. Ingen streak, inga märken. Ölguden ser dig ändå, typ.",
   "bar.type.pilsner": [
     "🍺 Pilsner. Klassiker, typ som Gamla stan.",
     "🍺 Pilsner! Lagom bitter. Lagom är ju vårt.",
@@ -1005,16 +955,6 @@
     "🎁 Rang: {rank}. Asså, du har gjort karriär. Mer än många på Stureplan.",
     {"mix": 0.1}
   ],
-  "after.safeHome.home": [
-    "🏠 {name} är hemma. Basen är säkrad, typ.",
-    "🏠 {name} har tryckt Jag är hemma. Nattbussen gjorde sitt jobb.",
-    "🏠 Landat: {name} är hemma {time}. Tornet tackar, asså.",
-    "🚇 {name} klev av tuben och är hemma {time}. Snyggt, brorsan.",
-    {"mix": 0.25}
-  ],
-  "bar.offer.blocked": "🚫 Inga länkar, nummer eller fula ord. Håll det snyggt, typ som Östermalm på söndag.",
-  "bar.offer.slow": "✋ Max 2 erbjudanden per kväll. Låt nån annan i stan också spana, asså.",
-  "bar.offer.own": "🙂 Du kan inte rösta på ditt eget erbjudande. Snyggt försök, brorsan.",
   "after.voiceMsg": [
     "🎙️ {name} skickade ett röstskål. Asså, från tuben. Det hackar.",
     "🎙️ Radio {name} sänder live från Söder.",
@@ -1078,7 +1018,6 @@
   "medal.riksturne.line": "Fem olika städer. Du har sett Sverige utanför tullarna. Imponerande.",
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du öppnade Stockholm ikväll.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stockholms mest sociala soldat. Det är en bedrift.",
-  "after.r2.ghost": "Du körde spökläge, så du syns inte i rapporten. Asså, mystiskt.",
   "after.r2.intro.head": [
     "Högkvarteret har räknat, asså.",
     "Rapporten från fronten är klar. Söder har fått veta först."
@@ -1150,10 +1089,7 @@
     "🚇 {n}/{total}: {bar}. Snyggare rutt än tunnelbanekartan.",
     {"mix": 0.1}
   ],
-  "rally.ph": "Behöver folk till skyttegraven, typ nu!",
-  "rally.slow": "Lugn, generalen. Max en samling per 3 min. Det här är inte Stureplan.",
   "rally.maybe": "🤔 Kanske? Asså, väldigt Stockholm. Ölguden noterar tvekan.",
-  "rally.closed": "Samlingen är stängd. Vila i frid, skyttegraven. Typ.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Truppen är informerad, typ.",
     "📋 Marschorder: {tid}, {bar}. Kolla SL-appen, sen kängorna på!",
@@ -1197,22 +1133,10 @@
     "🪖 Anmäld till marschen. Bra jobbat, brorsan.",
     {"mix": 0.1}
   ],
-  "crew.alone": [
-    "🫂 {namn} är sist kvar på {bar}. Nån som hänger kvar eller tar nattbussen med?",
-    "🪖 Ingen lämnas kvar: {namn} är ensam på {bar}. Vem kollar läget, typ nu?",
-    {"mix": 0.1}
-  ],
   "crew.moodAsk": [
     "💬 {namn} undrar: hur mår truppen, asså?",
     "🪖 {namn} gör mönstring: fett bra, snurrigt eller hem snart?",
     "📻 Statusrapport begärd av {namn}. Läget, brorsan?",
-    {"mix": 0.1}
-  ],
-  "crew.snurrTips": [
-    "💧 Ett stort glas vatten nu. Kranvattnet i Stockholm är bland Europas bästa.",
-    "🍞 Ät nåt: korv, macka, pizza. Allt räknas, typ.",
-    "🪑 Sätt dig en stund, gärna ute vid vattnet i friska luften.",
-    "🚕 Långt hem? Ta taxi eller nattbuss med nån. Gå inte ensam.",
     {"mix": 0.1}
   ],
   "crew.torch.lit": [
@@ -1240,11 +1164,6 @@
   "crew.datesWin": [
     "🏆 Det blir {dag}! Skriv in det i kalendern, mellan två möten.",
     "📌 {dag} är spikat. Ingen backar nu, inte ens för en afterwork.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSnurr": [
-    "😵 Okej, snurrigt. Vatten, käk och en stol. Truppen ser dig, brorsan.",
-    "😵 Noterat. Ta en paus, drick vatten. Det är ingen tävling, inte ens här.",
     {"mix": 0.1}
   ],
   "crew.torch.held": [
@@ -1277,15 +1196,6 @@
     "🚇 {namn} är på väg hem ({tid}). Tuben eller nattbussen, vi vet inte.",
     "👋 {namn} sa hej då {tid}. I Stockholm! Bra stil."
   ],
-  "crew.aloneMe": [
-    "🪖 Du håller ställningen ensam, brorsan. Hemfölje? Skriv till truppen.",
-    "🚇 Alla andra har dragit. Dags att ta sig hem säkert, typ med nån på nattbussen?"
-  ],
-  "crew.moodHem": [
-    "🏠 Bra beslut. Säg hej då till gänget när du drar, asså.",
-    "🏠 Hem snart, noterat. Långt till förorten? Ta taxi.",
-    "🏠 Reträtten planeras. Ingen lämnas kvar på Slussen."
-  ],
   "crew.torch.declined": [
     "🔥 Ni lät facklan gå vidare. Ädelt, asså.",
     "🫡 Överlämnad till slumpen. Lycka till, fackla. Akta Slussen."
@@ -1298,25 +1208,9 @@
     "🗳️ Röst registrerad. Tack för din tjänst, typ.",
     "🗳️ Klart! Nu väntar vi på resten. De sitter i möte."
   ],
-  "crew.aloneNoBar": [
-    "{namn} är kvar ensam ute. Nån som hänger kvar eller följer hem, typ nu?",
-    "🫂 {namn} är sista soldaten ute. Nån som ringer eller tar nattbussen med?"
-  ],
   "crew.moodBra": [
     "👍 Fett! Fortsätt så, men glöm inte vattnet.",
     "👍 Toppen. Du är kvällens moralofficer, asså."
-  ],
-  "crew.moodSum.allBra": [
-    "💪 Hela truppen mår fett bra. Ölguden är nöjd.",
-    "👍 Alla mår bra. Truppen är i toppform, typ."
-  ],
-  "crew.moodSum.snurr": [
-    "😵 {n} känner sig snurrig. Vatten, käk och sällskap. Ta hand om varandra.",
-    "🫂 {n} snurrig i ledet. Kolla till dem, bjud på vatten, brorsan."
-  ],
-  "crew.moodSum.hem": [
-    "🏠 {n} drar hem snart. Följs ni åt till tuben?",
-    "🚇 {n} på väg hem snart. Ta samma nattbuss om ni kan."
   ],
   "crew.danceThanks": [
     "🕺 Tack! Nu vet hela Stockholm hur golvet mår.",
@@ -1326,12 +1220,7 @@
     "🗺️ Facklans väg ikväll i {stad}: {n} överlämningar. Fler byten än på T-Centralen.",
     "🔥 Stafetten i {stad}: {n} överlämningar hittills, typ."
   ],
-  "crew.depNone": "Ingen avgång satt. Vem tar befälet, asså?",
-  "crew.byeUndo": "↩️ Okej, du är kvar ute. Fett!",
-  "crew.aloneToast": "🫂 {namn} är kvar ensam på {bar}. Kolla läget, brorsan?",
-  "crew.moodSum.mixed": "📻 Läget är blandat, typ. Den som mår bäst kollar på resten.",
   "crew.danceNone": "Ingen har rapporterat dansgolvet än. Alla står i kö, typ.",
-  "chat.slow": "Lugn i stormen, asså! Max 10 meddelanden på 20 sekunder.",
   "game.secretAgent.reveal": [
     "🎖️ Masken av! Det var {name}. Smälte in som en svart jacka på Söder. Uppdraget: {m}",
     "🕵️ {name} lyfter på mössan. Uppdraget var: {m}. Asså, ingen märkte nåt.",
@@ -1540,11 +1429,6 @@
     "Förlust mot {opp} – revansch planeras på tuben hem",
     {"mix": 0.1}
   ],
-  "gang.quoteSaved": [
-    "📖 Sparat i citatboken! Avslöjas imorgon kl. 10:00, efter brunchen. 🤫",
-    "📖 Inskrivet, asså. Gänget får se det imorgon 10:00.",
-    {"mix": 0.1}
-  ],
   "gang.kebabLines": [
     "🌯 Korv med bröd vid Medis klockan två. Gourmet i Stockholm, typ.",
     "🌯 Betygsätt nattens räddare. Folket på Söder behöver veta.",
@@ -1587,10 +1471,6 @@
     "🏆 Det blir {bar}! Samlingen är ute, asså.",
     "🏆 Folket valde {bar}. Ta tuben!",
     "🏆 Rösterna är räknade: {bar}. Framåt marsch, typ."
-  ],
-  "gang.debtPaid": [
-    "✅ Betalt! Swishen gick fram. Vänskapen är räddad.",
-    "✅ Skulden är borta. Grattis till friheten, brorsan."
   ],
   "gang.paper.big.mt": [
     "{name} UTSEDD: MEST TROLIG ATT {q}. SÖDER HÅLLER MED",
@@ -1646,7 +1526,6 @@
     "{name} startade kvällen {time}, typ"
   ],
   "gang.mtNoVotes": "Ingen röstade. Frågan hänger kvar i luften som dimma över Riddarfjärden.",
-  "gang.brunchClosed": "🥞 Bakisbrunchen öppnar kl. 06. På Söder är det kö från kl. 11. Sov gott.",
   "gang.paper.slogans": [
     "Stockholms mest lästa tidning (i gänget)",
     "Läses på tuben. Ingen tittar upp."
@@ -2258,30 +2137,9 @@
     "Ställ upp, truppen! Förfesten i ettan börjar nu.",
     "Nu kör vi, asså! Telefonen går runt."
   ],
-  "after.med.cap": [
-    "{name} är på 10+. Nån som kollar läget, typ nu?",
-    "{name} behöver en wingman. Tryck på chippet, brorsan."
-  ],
-  "after.r2.ready": [
-    "Kvällens rapport från {group} är klar, asså.",
-    "{group}: rapporten från Söderfronten är klar."
-  ],
-  "mom.q.last_home": "Vem tar sista nattbussen?",
-  "mom.q.first_out": "Vem håller bordet först?",
-  "mom.q.last_home_t": "När är sista person hemma? Nattbussen avgör.",
   "mom.noright": "Ingen hade rätt. Framtiden är svår, typ som SL:s tidtabell.",
-  "mom.ag.you": "Du är kvällens hemliga agent. Smält in, asså.",
-  "mom.ag.only": "Bara du ser det här. Avslöja dig inte, brorsan!",
-  "mom.ag.doneMe": "Uppdraget är klart. Håll masken till 23:00. Typ som i hissen.",
-  "mom.ag.vote": "Vem är agenten? En röst var, asså.",
   "mom.ag.won": "Ingen såg nåt. Ingen hälsade. Agenten vann.",
-  "mom.late": "För sent. Vadet är stängt. Typ som sista tuben.",
-  "mom.rep.bordNot": "Uppdraget hann gå ut. Ingen skam. Det var Stockholm, alla bord var tagna.",
-  "mom.bord.expired": "Uppdraget gick ut. Inga bord kvar i Stockholm. Nästa gång.",
-  "ghost.ci": "👻 Spökläge är på. Ingen incheckning, ingen vet var du är. Väldigt Stockholm.",
   "king.you": "👑 Du är kung av {bar}! Östermalm är avundsjukt.",
-  "jam.bad": "Det där är inte en Spotify-länk, brorsan.",
-  "lask.aria": "LÄSK! Du kör ikväll. Ingen öl räknas. Gänget slipper nattbussen.",
   "live.wd2": [
     "📅 Tisdag. Pubquiz på Söder. Alla lag heter nåt med \"Slussen\".",
     "📅 Tisdag. Afterworken slutar i tid. Lagom, och väldigt Stockholm.",

@@ -27,7 +27,7 @@ const OLD = [
   [/hemfärd/i, "Ta dig hem"], [/kvällsrapport/i, "Kvällens rapport"], [/wrapped/i, "Tillbakablick"], [/förfestläge/i, "Förfest"], [/hitta kompisen/i, "Hitta kompis"],
   [/(?<![\p{L}])meriter(na)?(?![\p{L}])/iu, "Poäng"], [/(?<![\p{L}])(på (sin|er)( egen)? lur|era lurar)(?![\p{L}])/iu, "telefon"], [/(?<![\p{L}])din avatar/iu, "din karaktär"]
 ];
-const OLD_OK = /^(olnu|top:|🏠 Operation Hemfärd|Ensam på kartan\? Kalla in förstärkning\.|Öl Wrapped$)/;   // two fun lines + after.js WRAPPED key; keys
+const OLD_OK = /^(olnu|top:|🏠 Operation Hemfärd|Ensam på kartan\? Kalla in förstärkning\.)/;   // two fun lines; keys
 
 function literals(src) {
   const out = [];

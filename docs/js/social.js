@@ -440,7 +440,7 @@
     A.openSheet(t("chatTitle", g.name || ""), function (body) {
       var list = el("ul", { class: "chat-list", "aria-live": "polite" });
       var inp = el("input", { class: "inp chat-inp", id: "chat-inp", maxlength: "140", enterkeyhint: "send", autocomplete: "off",
-        placeholder: t("chatPh"), "aria-label": t("chatPh") });
+        placeholder: t("chatPh"), "aria-label": I18N.L("Skriv ett meddelande", "Write a message") });
       var lastId = 0, seen = {}, timer = null, sending = false, loading = false;
       // Rank + beers now per member (from group_status). Every chat row shows "🎖️ Sergeant Skum Oskar · 4 🍺".
       var stats = {}, meStat = null, heads = [];

@@ -57,16 +57,14 @@
   window.addEventListener("error", function (e) { try { lastErr = String((e && e.message) || "").slice(0, 200); } catch (x) {} });
 
   /* ---------- bottle caps (avatar placeholder, Pass 2 #9) ---------- */
-  // 6 colours that pass 4.5:1 with white text.
-  var CAPS = ["#b3261e", "#1d6b3a", "#1f4fa3", "#7b3fa8", "#8a5a00", "#0f6e74"];
-  function hash(s) { var x = 0; s = String(s || ""); for (var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return Math.abs(x); }
+  // the person's one colour (js/pnav.js) with dark ink, as in every other list (r-last fault 16)
   function capSVG(name, size, mine) {
-    var n = String(name || "?").trim(), ini = (n.charAt(0) || "?").toUpperCase(), c = n === "?" || /^Någon$/i.test(n) ? "#4a556e" : CAPS[hash(n) % CAPS.length];
+    var n = String(name || "?").trim(), ini = (n.charAt(0) || "?").toUpperCase(), anon = n === "?" || /^Någon$/i.test(n), P = window.PN && window.PN.pnav, c = anon || !P ? "#4a556e" : P.hex(n);
     var pts = [], R = 24, r = 21.6, k = 21;
     for (var i = 0; i < k * 2; i++) { var a = Math.PI * i / k, rr = i % 2 ? r : R; pts.push((25 + rr * Math.cos(a)).toFixed(2) + "," + (25 + rr * Math.sin(a)).toFixed(2)); }
     return '<svg class="pn-cap' + (mine ? " me" : "") + '" width="' + size + '" height="' + size + '" viewBox="0 0 50 50" aria-hidden="true">' +
-      '<polygon points="' + pts.join(" ") + '" fill="' + c + '"/><circle cx="25" cy="25" r="17" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"/>' +
-      '<text x="25" y="25" dy=".36em" text-anchor="middle" font-family="Chakra Petch, system-ui, sans-serif" font-weight="700" font-size="19" fill="#fff">' + esc(ini) + "</text></svg>";
+      '<polygon points="' + pts.join(" ") + '" fill="' + c + '"/><circle cx="25" cy="25" r="17" fill="none" stroke="rgba(10,15,28,.35)" stroke-width="1.5"/>' +
+      '<text x="25" y="25" dy=".36em" text-anchor="middle" font-family="Chakra Petch, system-ui, sans-serif" font-weight="700" font-size="19" fill="' + (anon || !P ? "#fff" : "#0a0f1c") + '">' + esc(ini) + "</text></svg>";
   }
 
   /* ---------- 1. Krogmätaren ---------- */
@@ -419,7 +417,8 @@
   }
 
   /* ---------- 4. Ikväll? ---------- */
-  var IKV = [["ute", "🍺", I18N.L("Ute", "Out"), I18N.L("Jag ska ut", "I am going out")], ["kanske", "🤔", I18N.L("Kanske", "Maybe"), I18N.L("Vi får se", "We will see")], ["hemma", "🛋️", I18N.L("Hemma", "Home"), I18N.L("Inte ikväll", "Not tonight")]];
+  var IKV = [["ute", "night-out", I18N.L("Ute", "Out"), I18N.L("Jag ska ut", "I am going out")], ["kanske", "help", I18N.L("Kanske", "Maybe"), I18N.L("Vi får se", "We will see")], ["hemma", "home", I18N.L("Hemma", "Home"), I18N.L("Inte ikväll", "Not tonight")]];
+  // icons: the same three as Min kväll (js/pnikv.js ST)
   var ikvBox = null;
   function openIkvall() {
     A.openSheet(I18N.L("Gruppen ikväll", "The group tonight"), function (body) {   // sweepE T-35: "Ikväll" named 4 things; this = who is out
@@ -449,7 +448,7 @@
     var mk = W("PNIKV"), st = { ute: I18N.L("Ute", "Out"), kanske: I18N.L("Kanske", "Maybe"), hemma: I18N.L("Hemma", "Home") };
     if (!mine) { var seg = h("div", { class: "pn-ikv-seg", role: "radiogroup", "aria-label": I18N.L("Mitt svar ikväll", "My answer tonight") });
       IKV.forEach(function (x) { seg.appendChild(h("button", { type: "button", role: "radio", class: "pn-ikv-b pn-" + x[0], "aria-checked": "false", onclick: function () { setIkv(x[0]); } }, [
-        h("span", { class: "pn-ikv-e", "aria-hidden": "true", text: x[1] }), h("b", { text: x[2] }), h("small", { text: x[3] })])); });
+        h("span", { class: "pn-ikv-e", "aria-hidden": "true", html: pni(x[1]) }), h("b", { text: x[2] }), h("small", { text: x[3] })])); });
       ikvBox.appendChild(seg); }
     else if (mk && mk.open) ikvBox.appendChild(h("div", { class: "ds-list pn-list pn-ikv-mine" }, [rowBtn(mine === "hemma" ? "house" : "check-circle", I18N.L("Mitt svar: ", "My answer: ") + (st[mine] || I18N.L("inget än", "none yet")),
       I18N.L("Ändra i Min kväll", "Change it in My night"), function () { A.closeSheet(); setTimeout(function () { mk.open(); }, 80); }, "pn-ikv-tomk")]));
@@ -467,7 +466,7 @@
     IKV.forEach(function (x) {
       var g = ppl.filter(function (p) { return p.st === x[0]; });
       if (!g.length) return;
-      var row = h("div", { class: "pn-ikv-g" }, [h("b", { class: "pn-ikv-gh", text: x[1] + " " + x[2] + " · " + g.length })]);
+      var row = h("div", { class: "pn-ikv-g" }, [h("b", { class: "pn-ikv-gh", html: pni(x[1]) + "<span>" + esc(x[2]) + " · " + g.length + "</span>" })]);
       var faces = h("div", { class: "pn-ikv-faces" });
       g.slice(0, 24).forEach(function (p) { faces.appendChild(h("span", { class: "pn-ikv-p", html: capSVG(p.name, 28) + "<span>" + esc(p.name) + "</span>" })); });
       row.appendChild(faces); sec.appendChild(row);

@@ -161,9 +161,9 @@
   // The whole title must match: a group called "Event" is rare, a bar or a group name with one of these words in it is not.
   var AREA_OF = [
     ["group", /^(grupper|groups|vänner|friends|skapa grupp|gå med|inkorg|inbox|ute nu( i .+)?|out now( in .+)?|bjud in( fler)?|invite( more)?|lägg till vän|add friend|gruppen ikväll|the group tonight)$/i],
-    ["event", /^(event|events|ikväll i .+|tonight in .+|tidigare event|past events)$/i],
+    ["event", /^(event|events|ikväll|tonight|ikväll i .+|tonight in .+|tidigare event|past events)$/i],
     ["bar", /^(ställen nära dig|öppet nu|open now|nattmat öppet nu|late-night food open now|systemet|systembolaget|rapportera pris|report a price|lägg till ställe här|add a place here|rätta öppettiderna|fix the opening hours|när stänger de ikväll\?|when do they close tonight\?)$/i],
-    ["safe", /^(hem|home|ta dig hem|get home( safe)?|följ mig hem|walk me home|hämta mig|pick me up|kompisvakt|buddy check|kom alla hem\?|did everyone get home\?|kör inte ikväll|do not drive tonight|hemma område|home area)$/i],
+    ["safe", /^(hem|home|ta dig hem|get home( safe)?|följ mig hem|walk me home|hämta mig|pick me up|kompisvakt|buddy check|kom alla hem\?|did everyone get home\?|kör inte ikväll|do not drive tonight|hemma område|home area|ingen fick ditt sos|nobody got your sos|ditt sos gick inte iväg|your sos was not sent|sos nådde .+|sos reached .+)$/i],
     ["beer", /^(vilken öl\?|which beer\?|mina öl|my beers|annan dryck|other drink|glömt en dryck\?|forgot a drink\?)$/i],
     ["me", /^(min kväll|my night|din kväll|your night|inställningar|settings|min karaktär|my character|garderob|wardrobe|ölpasset|beer passport|poäng|points|min uniform|my uniform|min kod & qr|my code & qr)$/i],
     ["game", /^(spel|games)$/i]
