@@ -111,8 +111,12 @@
     if (!q.length) { clearInterval(pumpIv); pumpIv = null; return; }
     q.sort(function (a, b) { return b.p - a.p || a.at - b.at; });
     var x = q[0];
-    if (!allowed(x)) return;   // the highest waits first: a lower item never jumps in front of it
-    q.shift(); run(x);
+    if (!allowed(x)) {   // the highest waits first: a lower item never jumps in front of it
+      // except a LIVE item (a game invite, a ride: it is worth nothing in a minute) behind a card that only waits for a calm moment
+      x = x.idle ? q.filter(function (y) { return y.p === PRIO.live && allowed(y); })[0] : null;
+      if (!x) return;
+    }
+    q.splice(q.indexOf(x), 1); run(x);
   }
   function wake() { if (!pumpIv && !document.hidden) pumpIv = setInterval(pump, PUMP_MS); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && q.length) wake(); });

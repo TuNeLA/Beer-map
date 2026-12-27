@@ -28,6 +28,7 @@ async function open(browser, store) {
 
 async function medals(page) {
   await page.evaluate(() => window.MEDALS.showMine()); await wait(page, 1500);
+  await page.evaluate(() => document.querySelectorAll("#sheet-body .md-fh").forEach((b) => { if (b.getAttribute("aria-expanded") !== "true") b.click(); }));   // R-35: the medals are in closed groups
   return page.evaluate((BEER) => {
     const body = document.getElementById("sheet-body"), txt = body ? body.innerText : "";
     const mine = window.MEDALS.mine() || {};
