@@ -245,7 +245,7 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       await ctx.close();
     }
     // the merit numbers in two more states + an old server without merits
-    for (const st of [{ mer: 12, title: "Menig Mellanöl", ico: "2", bar: "80%", n: "1 merit till Vicekorpral Kapsyl" }, { mer: 2650, title: "Ölguden", ico: "41", bar: null, n: "Högsta grad." },
+    for (const st of [{ mer: 12, title: "Menig Mellanöl", ico: "2", bar: "80%", n: "1 poäng till Vicekorpral Kapsyl" }, { mer: 2650, title: "Ölguden", ico: "41", bar: null, n: "Högsta grad." },
       { mer: null, title: "Löjtnant Lager", ico: "11", bar: null, n: null }]) {
       const { ctx, page } = await open(browser, { width: 390, height: 844 }, { mer: st.mer });
       await profil(page);
