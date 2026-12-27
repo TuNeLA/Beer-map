@@ -440,7 +440,7 @@
   }
   function showBakis(d, missing) {
     var hl = (C().hangover || {}), head = fill(pick(hl.headline), bakisVars(d)), tip = pick(hl.tips);
-    A.openSheet(L("🤕 Bakisrapporten", "🤕 Hangover report"), function (body) {
+    A.openSheet(L("🤕 Dagen efter", "🤕 The day after"), function (body) {
       var el = A.el;
       if (missing && missing.length) body.appendChild(missingBox(missing));
       body.appendChild(el("p", { class: "af-lead", text: head }));
@@ -456,7 +456,7 @@
         try { if (window.NIGHTLOG) window.NIGHTLOG.button(row); } catch (e) {}   // evx: 📊 Min kväll
         try { if (window.BOLD_KROG) window.BOLD_KROG.nightLine(row.parentNode); } catch (e) {}   // bold: Kvällens krog
         try { if (window.KODEN) window.KODEN.button(row); } catch (e) {}
-        try { if (window.AFTER2 && !window.AFTER2.off()) row.appendChild(A.btn((window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällsrapporten"), "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })); } catch (e) {}   // lane:after A2
+        try { if (window.AFTER2 && !window.AFTER2.off()) row.appendChild(A.btn((window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällens rapport"), "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })); } catch (e) {}   // lane:after A2
       });
     });
   }
@@ -512,7 +512,7 @@
       if (A.sheetOpen()) {
         // Another morning card (Din kväll) is open: offer ours as a toast, never on top of it.
         whenSheetFree(function () {
-          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "🤕 Bakisrapporten är klar."), "🤕 Your hangover report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
+          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "🤕 Dagen efter: din rapport är klar."), "🤕 The day after: your report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
             { ms: 12000, action: { label: L("Visa", "Show"), fn: show } });
         }, 10 * 60000);
       } else show();
@@ -522,7 +522,7 @@
   // From settings: last night's report (or tonight's, before 05:00 it is the same night).
   function openBakis() {
     bakisData().then(function (d) {
-      if (!d) { A.toast(L("Kunde inte hämta rapporten.", "Could not load the report."), { err: true }); return; }
+      if (!d) { A.toast(L("Kunde inte hämta rapporten. Försök igen.", "Could not load the report. Try again."), { err: true }); return; }
       if (!d.out) { A.toast(pick((C().hangover || {}).stayedHome) || L("Ingen utekväll igår.", "No night out yesterday."), { cls: "water", ms: 5000 }); return; }
       showBakis(d, null);
     });
@@ -584,12 +584,12 @@
       y += 172;
     });
     c.fillStyle = "#6f7d4f"; c.font = '600 30px "Chakra Petch", sans-serif'; c.textAlign = "center";
-    c.fillText("💧 " + L("Lagom ä ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
+    c.fillText("💧 " + L("Lagom är ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
   }
   function openWrapped(kind, offset) {
     if (!A || !A.LIVE || off.my_wrapped) return;
     call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
-      if (r.error) { if (!r.off) A.toast(L("Wrapped gick inte att hämta.", "Could not load Wrapped."), { err: true }); return; }
+      if (r.error) { if (!r.off) A.toast(L("Tillbakablicken gick inte att hämta. Försök igen.", "Could not load the look back. Try again."), { err: true }); return; }
       showWrapped(A.parseData(r.data));
     });
   }
@@ -639,7 +639,7 @@
       U.ls.set(WRAP_KEY, key);
       if (!(d.nights | 0)) return;
       whenSheetFree(function () {
-        A.toast(ST ? L("Din tillbakablick är klar", "Your look back is ready") : L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din Öl Wrapped för {year} är klar!"), "🎁 Your Öl Wrapped is ready!"),
+        A.toast(ST ? L("Din tillbakablick är klar", "Your look back is ready") : L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din tillbakablick för {year} är klar!"), "🎁 Your look back is ready!"),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
     });
@@ -705,21 +705,21 @@
         if (ic && window.PNI) ic.innerHTML = svgOf("pause");
         a.ontimeupdate = function () { if (a.duration > 0) btn.style.setProperty("--af-p", String(Math.min(1, a.currentTime / a.duration))); };
         a.onended = a.onerror = function () { btn.classList.remove("on"); btn.style.setProperty("--af-p", "0"); if (ic && window.PNI) ic.innerHTML = svgOf("play"); };
-        var p = a.play(); if (p && p.catch) p.catch(function () { btn.classList.remove("on"); A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); });
-      } catch (e) { A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); }
+        var p = a.play(); if (p && p.catch) p.catch(function () { btn.classList.remove("on"); A.toast(L("Kunde inte spela upp. Försök igen.", "Could not play. Try again."), { err: true }); });
+      } catch (e) { A.toast(L("Kunde inte spela upp. Försök igen.", "Could not play. Try again."), { err: true }); }
     };
     if (audioUrls[id]) { go(audioUrls[id]); return; }
     btn.disabled = true;
     call("voice_audio", { p_id: +id }).then(function (r) {
       btn.disabled = false;
-      if (r.error) { A.toast(codeOf(r.error) === "voice_not_found" ? L("Röstskålen har gått ut (05:00).", "The voice message expired.") : L("Kunde inte hämta ljudet.", "Could not load audio."), { err: true }); return; }
+      if (r.error) { A.toast(codeOf(r.error) === "voice_not_found" ? L("Röstskålen har gått ut (05:00).", "The voice message expired.") : L("Kunde inte hämta ljudet. Försök igen.", "Could not load the sound. Try again."), { err: true }); return; }
       var d = A.parseData(r.data);
       try {
         var bin = atob(String(d.b64 || "")), arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         audioUrls[id] = URL.createObjectURL(new Blob([arr], { type: String(d.mime || mime).split(";")[0] }));
         go(audioUrls[id]);
-      } catch (e) { A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); }
+      } catch (e) { A.toast(L("Kunde inte spela upp. Försök igen.", "Could not play. Try again."), { err: true }); }
     });
   }
   function chatOpen(g, ctx) {
@@ -799,14 +799,14 @@
           A.toast(c === "voice_limit" ? L("Max 10 röstskål per kväll. Skriv istället!", "Max 10 voice messages per night.") :
             c === "slow_down" ? L("Lugn i stormen. Vänta några sekunder.", "Slow down a little.") :
             c === "not_member" ? L("Du är inte med i gruppen längre.", "You're not in this group.") :
-            L("Röstskålen gick inte att skicka.", "Could not send."), { err: true });
+            L("Röstskålen gick inte att skicka. Försök igen.", "Could not send. Try again."), { err: true });
           return;
         }
         var d = A.parseData(r.data);
         A.toast(L("🎙️ Röstskål skickad!", "🎙️ Voice cheers sent!") + ((d.left | 0) <= 3 ? L(" (" + Math.max(0, d.left | 0) + " kvar ikväll)", " (" + Math.max(0, d.left | 0) + " left)") : ""), { cls: "skal" });
         invoke({ event: "voice", voice_id: d.id });
         load();
-      }, function () { mic.disabled = false; A.toast(L("Röstskålen gick inte att skicka.", "Could not send."), { err: true }); });
+      }, function () { mic.disabled = false; A.toast(L("Röstskålen gick inte att skicka. Försök igen.", "Could not send. Try again."), { err: true }); });
     }
     mic.addEventListener("pointerdown", start);
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { mic.addEventListener(ev, function () { if (holding || rec) stop(); }); });
@@ -873,7 +873,7 @@
       if (b.disabled) return;   // already checked in here
       A.getPosition().then(function (pos) {
         var d = U.haversine(pos.coords.latitude, pos.coords.longitude, bar.lat, bar.lng);
-        if (d > 300) { A.toast(L("📍 Du ä " + Math.round(d / 10) * 10 + " m bort. Kom närmare (300 m) för att checka in via QR.", "📍 You're " + Math.round(d) + " m away (max 300 m)."), { ms: 6000 }); return; }
+        if (d > 300) { A.toast(L("📍 Du är " + Math.round(d / 10) * 10 + " m bort. Kom närmare (300 m) för att checka in via QR.", "📍 You're " + Math.round(d) + " m away (max 300 m)."), { ms: 6000 }); return; }
         var btn = document.querySelector('.ci-btn[data-ci="' + pc.id.replace(/["\\]/g, "") + '"]') || b;
         if (!btn.disabled) btn.click();
       }, function (err) { A.locError(err); });
@@ -890,7 +890,7 @@
     var top = null, me = null;
     r.rows.forEach(function (x) { if ((x.rank | 0) === 1 && (x.nights | 0) >= 2) top = x; if (x.is_me) me = x; });
     var h = "";
-    if (top) h += '<div class="af-stam-l">👑 ' + esc(top.is_me ? L("Du ä stammis här", "You're the regular here") : L("Stammis: ", "Regular: ") + (top.name || L("en hemlig agent", "a secret agent"))) +
+    if (top) h += '<div class="af-stam-l">👑 ' + esc(top.is_me ? L("Du är stammis här", "You're the regular here") : L("Stammis: ", "Regular: ") + (top.name || L("en hemlig agent", "a secret agent"))) +
       " (" + esc(String(top.nights | 0) + L(" kvällar", " nights")) + ")</div>";
     if (me && !(top && top.is_me)) h += '<div class="af-stam-me muted">🪑 ' + esc(L("Du: " + (me.nights | 0) + (me.nights === 1 ? " kväll" : " kvällar") + " här senaste 30 dagarna", "You: " + (me.nights | 0) + " nights here (30 days)")) + "</div>";
     return h;
@@ -1004,7 +1004,7 @@
     var p = here();
     A.openSheet(L("🌯 Öppet nu", "🌯 Open now"), function (body) {
       var el = A.el, list = el("ul", { class: "af-kebab" });
-      body.appendChild(el("p", { class: "muted", text: L("Mat nära dig (2,5 km) från OpenStreetMap. Öppettider kan vara fel: ring om du ä osäker.", "Food near you (2.5 km) from OpenStreetMap.") }));
+      body.appendChild(el("p", { class: "muted", text: L("Mat nära dig (2,5 km) från OpenStreetMap. Öppettider kan vara fel: ring om du är osäker.", "Food near you (2.5 km) from OpenStreetMap.") }));
       body.appendChild(list);
       if (!p) { list.appendChild(el("li", { class: "muted", text: L("Ingen position. Tryck 📍 först.", "No position yet.") })); return; }
       function render(all, final) {
@@ -1049,7 +1049,7 @@
   var KEBAB_NEWS = [
     "🌯 Kebabradarn är på: tryck 🚕 och 🌯 Öppet nu för mat nära dig.",
     "🌯 Klockan är mycket. Kebaben ringer. Svara.",
-    "🍔 Nattmat-rapport: grillen är varm nånstans nära dig. Kolla 🌯 Öppet nu.",
+    "🍔 Nattmat-rapport: grillen är varm någonstans nära dig. Kolla 🌯 Öppet nu.",
     "🌯 Underrättelse: en falafel har setts i närheten. Öppet nu-listan vet mer."
   ];
   function newsTemplates() {
@@ -1192,9 +1192,9 @@
         A.btn(L("Året", "This year"), "btn-small", function () { openWrapped("year", 0); })
       ]));
       if (!off.my_night_report && !ST) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
-        A.btn(L("🤕 Senaste bakisrapporten", "🤕 Last hangover report"), "btn-small", openBakis)]));
+        A.btn(L("🤕 Dagen efter", "🤕 The day after"), "btn-small", openBakis)]));
       if (window.AFTER2 && !window.AFTER2.off()) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [   // lane:after A2
-        A.btn(window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällsrapporten", "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })]));
+        A.btn(window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällens rapport", "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })]));
     }
   };
 })();

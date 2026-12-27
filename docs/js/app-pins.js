@@ -364,7 +364,7 @@
     if (top && U.drinks(top) >= 10) { var tg = lvTag(top); h += '<div class="pp-care1">' + U.esc(tg ? tg.lv.emoji + " " + tg.name : "🚁 " + t("medevac")) + "</div>"; }
     // Folds (closed ones tile two per row; an open one takes the full width)
     var h0 = h; h = "";
-    h += fold("rally", tl("🪖 Inkallelser", "🪖 Call-outs"), nRl, rl, "pp-sec-rl", isOpen("rally"));
+    h += fold("rally", tl("🪖 Samlingar", "🪖 Gatherings"), nRl, rl, "pp-sec-rl", isOpen("rally"));
     if (list.length) {
       // folkhar (I-120 / I-122): the face wall + tap menu (app-crowd.js). Order = crowdSort, never by count.
       var body = folkWallHTML(list, id) + '<div class="pp-note">' + U.esc(t("barNote")) + "</div>";

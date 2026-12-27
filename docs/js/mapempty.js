@@ -150,7 +150,7 @@
     put(".pn-me-ev", !!ev, ev ? ev.title + " " + hm(ev.starts_at) : "", ev ? evSub(ev) : "");
     put(".pn-me-bars", nb > 0 && !(near && ev) && !(ev && innerHeight < 800),   // a short screen: two rows would cover the middle of the map
       nb === 1 ? two("1 krog är öppen nu", "1 bar is open now") : two(nb + " krogar är öppna nu", nb + " bars are open now"), two("Se vilka som ligger närmast", "See the nearest ones"));
-    var a = card.querySelector(".pn-me-ask"); a.hidden = !me; a.textContent = two("Fråga gänget: ute ikväll?", "Ask the crew: out tonight?");
+    var a = card.querySelector(".pn-me-ask"); a.hidden = !me; a.textContent = two("Fråga gruppen: ute ikväll?", "Ask the group: out tonight?");
     card.classList.toggle("pn-me-min", !wide && !home(c));
     card.hidden = false;
   }
@@ -182,7 +182,7 @@
       var gs = r && !r.error ? PN.parseData(r.data) : null;
       if (!Array.isArray(gs)) { PN.toast(two("Ingen kontakt. Försök igen.", "No connection. Try again."), { err: true, id: "ask" }); return; }
       if (!gs.length) { if (window.JOIN && window.JOIN.openApp) window.JOIN.openApp(); return; }
-      PN.openSheet(two("Fråga gänget", "Ask the crew"), function (body) {
+      PN.openSheet(two("Fråga gruppen", "Ask the group"), function (body) {
         body.appendChild(PN.el("p", { class: "muted", text: two("Skickar ”Ute ikväll?” i gruppens chatt.", "Sends “Out tonight?” to the group chat.") }));
         var list = PN.el("div", { class: "ds-list pn-ask-l" });
         gs.slice(0, 12).forEach(function (g) {

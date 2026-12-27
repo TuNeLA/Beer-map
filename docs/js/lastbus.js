@@ -58,8 +58,8 @@
     box.appendChild(head);
     if (st.ask) {
       box.classList.add("lb-ask");
-      box.appendChild(el("p", "lb-s", esc(L("Din hemzon skickas avrundad (cirka 500 m) via vår server till Trafiklab. Inget sparas.",
-        "Your home zone is sent rounded (about 500 m) via our server to Trafiklab. Nothing is stored."))));
+      box.appendChild(el("p", "lb-s", esc(L("Ditt hemma-område skickas avrundat (cirka 500 m) via vår server till Trafiklab. Inget sparas.",
+        "Your home area is sent rounded (about 500 m) via our server to Trafiklab. Nothing is stored."))));
       var b = el("button", "lb-go", esc(L("Visa tider", "Show times"))); b.type = "button";
       b.addEventListener("click", function () { ls(OK_KEY, "1"); box.classList.remove("lb-ask"); run(box, st.o); });
       box.appendChild(b);

@@ -58,20 +58,20 @@
     none: [DIALEKT.list({0: "grp.empty#0#5"}, ["Ingen ute än. Bli först, kompis!", "Nobody out yet. Be the first!"]), DIALEKT.list({0: "grp.empty#1#5"}, ["Tyst i leden. Nån måste börja.", "All quiet. Someone has to start."]),
       DIALEKT.list({0: "grp.empty#2#5"}, ["Kasernen sover. Väck den med en öl.", "The barracks sleep. Wake them with a beer."]), DIALEKT.list({0: "grp.empty#3#5"}, ["Inga soldater i fält än. Generalen har börjat lägga patiens.", "No troops in the field tonight – yet."]),
       DIALEKT.list({0: "grp.empty#4#5"}, ["Lugnt läge. Det är du som bestämmer när det smäller.", "Calm. You decide when it kicks off."])],
-    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag ä ute", "I'm out"], ["syns för gänget", "the gang sees you"], ["säg till gänget", "tell the gang"]],
+    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag är ute", "I'm out"], ["syns för gruppen", "the group sees you"], ["säg till gruppen", "tell the group"]],
     plus: ["＋", "＋"], plusAria: ["Mer att göra", "More to do"], moreAria: ["Info om gruppen", "Group info"],
-    chatH: ["💬 Chatten", "💬 Chat"], chatOpen: ["Öppna", "Open"], chatPh: ["Skriv till gänget…", "Message the gang…"],
+    chatH: ["💬 Chatten", "💬 Chat"], chatOpen: ["Öppna", "Open"], chatPh: ["Skriv till gruppen…", "Message the group…"],
     chatEmpty: [DIALEKT.list({0: "gpage.chatEmpty#0#2"}, ["Tyst i radion. Säg nåt!", "Radio silence. Say something!"]), DIALEKT.list({0: "gpage.chatEmpty#1#2"}, ["Ingen har sagt nåt än ikväll.", "Nobody said anything yet tonight."])],
     send: ["Skicka", "Send"], you: ["Du", "You"],
     back: ["‹ Tillbaka", "‹ Back"], plusH: ["Ikväll", "Tonight"], infoH: ["Om gruppen", "About the group"],
     fold: ["Mer… ", "More… "], foldLess: ["Mindre ▴", "Less ▴"],
     members: ["👥 Medlemmar & roller", "👥 Members & roles"],
     invite: ["➕ Bjud in", "➕ Invite"], status: ["📸 Begär lägesrapport", "📸 Ask for a status report"], statusSub: ["gruppchefen", "the chief"],
-    event: ["📨 Skapa event", "📨 Make an event"], eventSub: ["Bjud in gänget", "Invite the gang"],
+    event: ["📨 Skapa event", "📨 Make an event"], eventSub: ["Bjud in gruppen", "Invite the group"],
     out1: ["{n} ute nu", "{n} out now"], last: ["Senast:", "Latest:"], at: ["på", "at"],
-    ci: ["checkade in", "checked in"], fail: ["Kunde int' skicka. Försök igen.", "Could not send. Try again."],
-    slow: ["Lugn i stormen – vänta nån sekund.", "Easy – wait a few seconds."],
-    out0: ["Ingen ute nu", "Nobody out now"], gang: ["Gänget ikväll", "The gang tonight"],
+    ci: ["checkade in", "checked in"], fail: ["Kunde inte skicka. Försök igen.", "Could not send. Try again."],
+    slow: ["Lugn i stormen – vänta någon sekund.", "Easy – wait a few seconds."],
+    out0: ["Ingen ute nu", "Nobody out now"], gang: ["Gruppen ikväll", "The group tonight"],
     sending: ["Skickar…", "Sending…"], notSent: ["Inte skickat – tryck för att försöka igen", "Not sent – tap to try again"]
   };
   function T(k) { var v = TX[k]; if (!v) return ""; if (Array.isArray(v[0])) v = pick(k, v); return sv() ? v[0] : v[1]; }
@@ -720,22 +720,22 @@
   }
   function gkSub(g) {
     var n = 0, inc = gkIn(g);
-    if (inc.length) return inc.length === 1 ? L("Utmaning från " + ((inc[0].opp && inc[0].opp.name) || "ett gäng"), "Challenge from " + ((inc[0].opp && inc[0].opp.name) || "a gang"))
+    if (inc.length) return inc.length === 1 ? L("Utmaning från " + ((inc[0].opp && inc[0].opp.name) || "en grupp"), "Challenge from " + ((inc[0].opp && inc[0].opp.name) || "a group"))
       : L(inc.length + " utmaningar väntar på svar", inc.length + " challenges waiting");
     try { var d = window.DUEL.data(); (d && d.duels || []).forEach(function (x) { if (x && (x.status === "active" || x.status === "pending") && ((x.group && x.group.id === g.id) || (x.sides || []).some(function (y) { return y && y.id === g.id; }))) n++; }); } catch (e) {}
-    return n ? L(n + (n === 1 ? " kamp igång ikväll" : " kamper igång ikväll"), n + " running tonight") : L("Utmana ett annat gäng", "Challenge another gang");
+    return n ? L(n + (n === 1 ? " kamp igång ikväll" : " kamper igång ikväll"), n + " running tonight") : L("Utmana en annan grupp", "Challenge another group");
   }
   function gkOpen(g) { try { window.GAMES.openGangkamp({ id: g.id, name: g.name, code: g.code }); } catch (e) {} }
   function gkRow(g) {
     var sub = h("small", { class: "sa-gk-s", text: gkSub(g) });
-    var b = h("button", { type: "button", class: "sa-gk pn-gp-row", "aria-label": L("Gängkamp", "Gang battle"), onclick: function () { gkOpen(g); } }, [
+    var b = h("button", { type: "button", class: "sa-gk pn-gp-row", "aria-label": L("Gruppkamp", "Group battle"), onclick: function () { gkOpen(g); } }, [
       h("span", { class: "pn-gp-ti pn-acc-games", "aria-hidden": "true", html: ic("swords") }),
-      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Gängkamp", "Gang battle") }), sub]),
+      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Gruppkamp", "Group battle") }), sub]),
       h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]);
     // the red dot is CSS (.sa-gk.fs-gk-in .pn-gp-chev::before), no extra node; nothing changes when there is no challenge
     b.__sub = function () {
       var t = gkSub(g), inc = gkIn(g).length > 0; if (sub.textContent !== t) sub.textContent = t;
-      if (b.classList.contains("fs-gk-in") !== inc) { b.classList.toggle("fs-gk-in", inc); b.setAttribute("aria-label", L("Gängkamp", "Gang battle") + (inc ? ". " + t : "")); }
+      if (b.classList.contains("fs-gk-in") !== inc) { b.classList.toggle("fs-gk-in", inc); b.setAttribute("aria-label", L("Gruppkamp", "Group battle") + (inc ? ". " + t : "")); }
     };
     b.__sub();
     return b;
@@ -745,15 +745,15 @@
     if (!A || !A.LIVE || !gkOn() || !body || body.querySelector(".sa-gk-top")) return;
     var row = h("button", { type: "button", class: "ds-row pn-row sa-gk-top" }, [
       h("span", { class: "ds-row-i sa-gk-ti", "aria-hidden": "true", html: ic("swords") }),
-      h("span", { class: "ds-row-t" }, [h("span", { text: L("Gängkamp", "Gang battle") }), h("small", { text: L("Ditt gäng mot ett annat ikväll", "Your gang against another tonight") })]),
+      h("span", { class: "ds-row-t" }, [h("span", { text: L("Gruppkamp", "Group battle") }), h("small", { text: L("Din grupp mot en annan ikväll", "Your group against another tonight") })]),
       h("span", { class: "ds-chev", "aria-hidden": "true" })]);
     row.addEventListener("click", function () {
       A.rpc("my_groups", {}).then(function (r) {
         var list = r && !r.error ? A.parseData(r.data) : null;
         list = Array.isArray(list) ? list.filter(function (x) { return x && x.id && !x.dm && !x.is_dm && !x.evg && !x.ev && !x.hidden; }) : [];
-        if (!list.length) { A.toast(L("Gå med i ett gäng först, sen kan ni kampa.", "Join a group first."), { id: "sa-gk" }); return; }
+        if (!list.length) { A.toast(L("Gå med i en grupp först, sen kan ni kampa.", "Join a group first."), { id: "sa-gk" }); return; }
         if (list.length === 1) { gkOpen(list[0]); return; }
-        A.openSheet(L("Vilket gäng?", "Which gang?"), function (b2) {
+        A.openSheet(L("Vilken grupp?", "Which group?"), function (b2) {
           var l = h("div", { class: "ds-list sa-gk-pick" });
           list.forEach(function (x) {
             var it = h("button", { type: "button", class: "ds-row pn-row" }, [h("span", { class: "ds-row-i sa-gk-gt sa-gcol-" + colorOf(x), "aria-hidden": "true", html: ic("users") }),
@@ -763,9 +763,9 @@
           });
           b2.appendChild(l);
         });
-      }, function () { A.toast(L("Dä gick int'. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
+      }, function () { A.toast(L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
     });
-    var sec = h("section", { class: "ds-section sa-gk-sec" }, [h("h3", { class: "ds-section-h", text: L("Gäng mot gäng", "Gang vs gang") }), h("div", { class: "ds-list" }, [row])]);
+    var sec = h("section", { class: "ds-section sa-gk-sec" }, [h("h3", { class: "ds-section-h", text: L("Grupp mot grupp", "Group vs group") }), h("div", { class: "ds-list" }, [row])]);
     body.appendChild(sec);
   }
 
@@ -781,7 +781,7 @@
     // ds52: inviting is a labelled button (was ⋯); the info view is the row "Om gruppen" (same .gpg-dots hook)
     // ds60 / b1people I-15: the code under "N av M dricker nu" (left), Bjud in vertically centred (right); tap on the code = copy
     var codeV = g.code ? (U.cleanCode ? U.cleanCode(g.code) : g.code) : "";
-    var codeB = codeV ? h("button", { type: "button", class: "pn-gp-code", "aria-label": L("Kopiera gruppkoden ", "Copy the group code ") + codeV,
+    var codeB = codeV ? h("button", { type: "button", class: "pn-gp-code", "aria-label": L("Kopiera gruppens kod ", "Copy the group code ") + codeV,
       onclick: function () { copy(codeV, function () { if (A) A.toast(L("Koden kopierad", "Code copied"), { id: "gpg" }); }); } },
       [h("span", { class: "muted", text: L("Kod ", "Code ") }), h("b", { text: codeV }), h("span", { class: "pn-gp-cp", "aria-hidden": "true", html: ic("copy") })]) : null;   // b1people I-15: under "N av M dricker nu", tap = copy
     var invB = h("button", { type: "button", class: "pn-gp-inv", "aria-label": L("Bjud in till ", "Invite to ") + (g.name || L("gruppen", "the group")),
@@ -802,7 +802,7 @@
     var memL = h("span", { class: "pn-gp-mem-l pn-gp-mem-wait" });
     var now = h("div", { class: "gpg-now pn-gp-mem", hidden: true }, [
       h("div", { class: "pn-gp-mem-h" }, [nowB,
-        h("button", { type: "button", class: "pn-gp-mem-more", "aria-label": L("Gänget ikväll, visa medlemmar", "The gang tonight, show members"), onclick: function () { main.click(); } }, [
+        h("button", { type: "button", class: "pn-gp-mem-more", "aria-label": L("Gruppen ikväll, visa medlemmar", "The group tonight, show members"), onclick: function () { main.click(); } }, [
           h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })])]),
       memL]);
 
@@ -904,8 +904,8 @@
   // One fun hub: spel-ui.js renderHub appends GPAGE.spelGang(g, closeHub) under the games. A row closes the hub, then opens
   // GANG.openGang(g, tab) on that tab (the sheet opens after the hub's history step has landed). Hidden when gang.js is off.
   function ggRows() {   // tab, icon, name, line under it
-    return [["citat", "chat", L("Citatboken", "Quote book"), L("Det dumma nån sa", "The silly things said")],
-      ["mt", "users", L("Mest troligt", "Most likely"), L("Vem i gänget…?", "Who in the gang…?")],
+    return [["citat", "chat", L("Citatboken", "Quote book"), L("Det dumma någon sa", "The silly things said")],
+      ["mt", "users", L("Mest troligt", "Most likely"), L("Vem i gruppen…?", "Who in the group…?")],
       ["vart", "compass", L("Vart ska vi?", "Where to?"), L("Rösta om stället", "Vote on the place")],
       ["brunch", "sun", L("Bakisbrunchen", "Hangover brunch"), L("Dagen efter, 06–14", "The day after, 06–14")],
       ["skuld", "coins", L("Kvällens nota", "Tonight's tab"), L("Vem ska betala vem", "Who pays who")],   // R-67: one money list, the old Skuldboken row opens the nota
@@ -937,8 +937,8 @@
         h("span", { class: "pn-ggs-c", "aria-hidden": "true", html: ic("chev-right") })]);
       list.appendChild(b);
     });
-    return h("section", { class: "pn-ggs", "aria-label": L("Gänget", "The gang") }, [
-      h("h3", { class: "pn-ggs-h", text: L("Gänget", "The gang") }), h("p", { class: "pn-ggs-s", text: L("Citat, omröstningar och dagen efter", "Quotes, votes and the day after") }), list]);
+    return h("section", { class: "pn-ggs", "aria-label": L("Gruppen", "The group") }, [
+      h("h3", { class: "pn-ggs-h", text: L("Gruppen", "The group") }), h("p", { class: "pn-ggs-s", text: L("Citat, omröstningar och dagen efter", "Quotes, votes and the day after") }), list]);
   }
 
   // social-a G4: every group has its own colour (stable from its id): the Grupper tile and the group page use it.

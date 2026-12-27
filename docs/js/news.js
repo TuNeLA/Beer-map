@@ -199,7 +199,7 @@
   function namesHint(beers, byKind, ctx) {
     var n = ctx && ctx.namesHint != null ? ctx.namesHint | 0 : snap.hdr;
     if (!(n > 0) || beers.some(function (b) { return b && !b.is_mine && (b.friend_name || b.is_friend); })) return 0;
-    byKind.townNames = [function (d) { return d.n + " ute – gå med i ett gäng för att se namn"; }];
+    byKind.townNames = [function (d) { return d.n + " ute – gå med i en grupp för att se namn"; }];
     return n;
   }
   /* tickerfix 2 (finalcheck: "Du har fått sina nya streck", "Kalla inte Du vid förnamn", "Namn: Du."): a line whose name is the

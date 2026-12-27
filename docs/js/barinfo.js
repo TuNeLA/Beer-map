@@ -31,7 +31,7 @@
     var days = Math.floor((Date.now() - d) / 86400000);
     if (days <= 0) return L("i dag", "today");
     if (days === 1) return L("i går", "yesterday");
-    return L(days + " dar sen", days + " days ago");
+    return L(days + " dagar sen", days + " days ago");
   }
   function codeOf(err) {
     var m = String((err && (err.message || err.details || err.hint)) || "");
@@ -169,7 +169,7 @@
     var m = { slow_down: L("Lugn i stormen – vänta lite och försök igen.", "Slow down – try again soon."),
       invalid_price: L("Priset ska vara 20–300 kr.", "Price must be 20–300 kr."), invalid_time: L("Ange en tid mellan 16:00 och 06:00.", "Pick a time between 16:00 and 06:00."),
       invalid_info: L("Kolla uppgifterna (ålder 18–30, inga länkar eller nummer).", "Check the info (age 18–30, no links or numbers).") }[c];
-    A.toast(m || L("Gick int' att skicka. Försök igen.", "Could not send. Try again."), { err: true, ms: 4500 });
+    A.toast(m || L("Gick inte att skicka. Försök igen.", "Could not send. Try again."), { err: true, ms: 4500 });
   }
   function seg(el, list, cur, onPick) {
     var box = el("div", { class: "ds-seg bi-seg", role: "tablist" });
@@ -216,7 +216,7 @@
           if (r.error) { if (!r.off) errToast(r); return; }
           A.closeSheet();
           A.toast(pick("price", sv() ? ["💰 Prisrapport mottagen. Underrättelsetjänsten tackar.", "💰 Noterat i fältboken. Tack, spanare!",
-            "💰 Priset ä inrapporterat. Kamraterna vet nu vad dä kostar.", "💰 Rapport inne. Bra spaning, soldat."] : ["💰 Price saved. Thanks!"]), { cls: "skal", ms: 4000 });
+            "💰 Priset är inrapporterat. Kamraterna vet nu vad det kostar.", "💰 Rapport inne. Bra spaning, soldat."] : ["💰 Price saved. Thanks!"]), { cls: "skal", ms: 4000 });
           fetchExtra(id, true); tagBoxes = {}; loadTags();
         });
       });
@@ -228,7 +228,7 @@
   function timeSheet(bar) {
     var id = String(bar.id), val = null;
     A.map.closePopup();
-    A.openSheet(L("🕐 När stänger dom ikväll?", "🕐 When do they close tonight?"), function (body) {
+    A.openSheet(L("🕐 När stänger de ikväll?", "🕐 When do they close tonight?"), function (body) {
       var el = A.el;
       body.appendChild(el("p", { class: "muted", text: (bar.name || "") + " · " + L("Den senaste rapporten gäller för alla i natt.", "The newest report counts for everyone tonight.") }));
       var box = el("div", { class: "bi-times" });
@@ -248,7 +248,7 @@
           send.disabled = false;
           if (r.error) { if (!r.off) errToast(r); return; }
           A.closeSheet();
-          A.toast(pick("close", sv() ? ["🕐 Tiden ä rättad. Hela truppen vet nu.", "🕐 Rapport mottagen. Klockan ä synkad för natten.",
+          A.toast(pick("close", sv() ? ["🕐 Tiden är rättad. Hela truppen vet nu.", "🕐 Rapport mottagen. Klockan är synkad för natten.",
             "🕐 Noterat! Kartan vet bättre än OpenStreetMap ikväll."] : ["🕐 Thanks – the time is fixed for tonight."]), { cls: "skal", ms: 4000 });
           fetchExtra(id, true);
         });
@@ -278,7 +278,7 @@
           if (r.error) { if (!r.off) errToast(r); return; }
           var res = A.parseData(r.data);
           A.closeSheet();
-          A.toast(res.status === "ok" ? L("✅ Inne direkt – du ä betrodd.", "✅ Live right away.") :
+          A.toast(res.status === "ok" ? L("✅ Inne direkt – du är betrodd.", "✅ Live right away.") :
             pick("club", sv() ? ["📨 Förslaget skickat till Generalen för godkännande.", "📨 Rapporten ligger på Generalens bord. Tack!",
               "📨 Mottaget. Högkvarteret granskar och godkänner."] : ["📨 Sent for review. Thanks!"]), { cls: "skal", ms: 4500 });
           fetchExtra(id, true);
@@ -315,8 +315,8 @@
       A.render();
     });
     body.appendChild(el("div", { class: "toggle-row" }, [el("span", { text: L("💰 Visa ölpriser på kartan", "💰 Show beer prices on the map") }), sw]));
-    body.appendChild(el("p", { class: "muted", text: L("En liten prislapp (stor stark) på krogarna från zoom 14. Priserna rapporteras av användarna och ä bara info.",
-      "A small price tag (large beer) on bars from zoom 14. Prices come from users and are info only.") }));
+    body.appendChild(el("p", { class: "muted", text: L("En liten prislapp (stor stark) på krogarna när du zoomar in. Priserna rapporteras av användarna och är bara info.",
+      "A small price tag (large beer) on the bars when you zoom in. Prices come from users and are info only.") }));
   }
 
 

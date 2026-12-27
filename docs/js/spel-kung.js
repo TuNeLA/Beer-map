@@ -107,7 +107,7 @@
     else if (c.extra) kids.push(D.el("div", { class: "ffk-extra ffk-x-" + c.kind }, [D.el("small", { text: { kat: D.L("Kategori", "Category"), rim: D.L("Ordet", "The word"), never: D.L("Jag har aldrig", "Never have I ever"), hatt: D.L("Lappen i hatten", "The note in the hat") }[c.kind] || "" }), D.el("p", { text: c.extra })]));
     if (c.kind === "regel" && o && o.ruleInput) kids.push(o.ruleInput);
     if ((c.kind === "kat" || c.kind === "rim") && o && o.timer) kids.push(o.timer);
-    if (!c.last) kids.push(D.el("p", { class: "ffk-next", text: D.L("Sen: ge luren till " + c.next, "Next: pass the phone to " + c.next) }));
+    if (!c.last) kids.push(D.el("p", { class: "ffk-next", text: D.L("Sen: ge telefonen till " + c.next, "Next: pass the phone to " + c.next) }));
     return kids;
   }
   // the "Regler i spel" strip: one chip per running rule (tap = the full text + "Ta bort")

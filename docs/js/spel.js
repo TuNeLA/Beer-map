@@ -16,7 +16,7 @@
   var S = {
     sv: { tile: "Spel", tileSub: "{0} spel · Förfest, Skämskort, Imposter…",
       live: "{0} pågår", liveSub: "{0} är med · Tryck för att hoppa in!", plus: "Spel", plusSub: "Alla spelen på ett ställe",
-      lek: "🎉 Alla spel", load: "Laddar spelen…", fail: "Spelen kunde int' laddas. Kolla nätet.",
+      lek: "🎉 Alla spel", load: "Laddar spelen…", fail: "Spelen kunde inte laddas. Kolla nätet.",
       resume: "{0} · du är med i ett spel", back: "Tillbaka",
       lobby: "{0} · lobby", lobbySub: "{0} väntar på spelare ({1}/{2}) · Hoppa in!", run: "{0} · runda {1}", runSub: "Pågår · be om att hoppa in",
       inSub: "Du är med · tryck för att komma tillbaka", reqWant: "{0} vill vara med", reqLet: "Släpp in", reqNot: "Inte nu",
@@ -129,7 +129,11 @@
       loadScript(/spel-quiz\.js/, "./js/spel-quiz.js", function () { return !!PN.spelQuiz; })   // a1priv: 🧠 questions from quiz_facts
     ].concat(MODS.map(function (m) {   // b0shell: one file per game (round screens) + the shared game shell
       return loadScript(new RegExp(m.replace(/[.-]/g, "\\$&")), "./js/" + m, function () { return modOk(m); });
-    }))).then(function () { loading = null; }, function (e) { loading = null; throw e; });
+    }))).then(function () {
+      loading = null;
+      // r-clean (R-65): the hub is open: get the Förfest cards too (the first card of the hub), so it opens with no network, also before the worker is ready
+      setTimeout(function () { PN.need(["forfest-content.js"])["catch"](function () {}); }, 300);
+    }, function (e) { loading = null; throw e; });
     return loading;
   }
 

@@ -90,11 +90,11 @@
       seg.appendChild(b);
     });
     box.appendChild(seg);
-    box.appendChild(el("p", "pn-vis-note pn-ikm-note", esc(L("Gänget och dina vänner ser ditt svar. Det nollställs kl 05.", "The crew and your friends see your answer. It resets at 05:00."))));
+    box.appendChild(el("p", "pn-vis-note pn-ikm-note", esc(L("Gruppen och dina vänner ser ditt svar. Det nollställs kl 05.", "The group and your friends see your answer. It resets at 05:00."))));
     var list = el("div", "ds-list pn-list pn-ikm-list");
     if (W("SKJUTS") && W("SKJUTS").setDriver) {
       var sw = '<span class="switch" aria-hidden="true" aria-checked="' + drv + '"></span>';
-      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), (drv ? L("Gänget ser att du kör", "The crew sees that you drive") : L("Visa gänget att du kör", "Show the crew that you drive")) + L(". Räknas aldrig som dryck.", ". Never counts as a drink."), function (e) {
+      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), (drv ? L("Gruppen ser att du kör", "The group sees that you drive") : L("Visa gruppen att du kör", "Show the group that you drive")) + L(". Räknas aldrig som dryck.", ". Never counts as a drink."), function (e) {
         e.stopPropagation(); var on = !driving(); dr.disabled = true; try { W("SKJUTS").setDriver(on, dr); } catch (x) {}
         setTimeout(function () { dr.disabled = false; sig = ""; paint(); fill(); }, 900);
       }, sw, "pn-ikm-sw");
@@ -111,7 +111,7 @@
       } catch (x) {}
     }
     list.appendChild(row("route-home", L("Ta dig hem", "Get home"), w ? L("Följ mig hem på · ", "Walk me home on · ") + (w.watching | 0) + L(" följer", " watching") : L("Taxi, Följ mig hem, 112 och SOS", "Taxi, Walk me home, 112 and SOS"), function () { openHome(); }, null, "pn-ikm-home"));
-    if (W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
+    if (!hemOn() && W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan någon hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
     var ar = askRow(); if (ar) list.appendChild(ar); else if (askS.v == null) askGet().then(function () { if (askS.v >= 2 && isOpen()) fill(); });
     try { if (W("BOLD") && W("BOLD").menuRows) W("BOLD").menuRows(function (i, t, s, f) { return row(i, t, s, f); }, function () {}).forEach(function (x) { list.appendChild(x); }); } catch (x) {}   // bold: Skål!, Hem-läge (their open() closes this sheet itself, after its history step)
     try { var GI = W("GAMEINVITE"), gr = GI && GI.ikvRow ? GI.ikvRow(row, closeThen) : null; if (gr) list.appendChild(gr); } catch (x) {}   // a2deliv T20-01: Spel from the map
@@ -141,6 +141,8 @@
       if (nightInto(root)) body.appendChild(root);
     }, { onClose: function () { box = null; if (chip) chip.setAttribute("aria-expanded", "false"); } });
   }
+  // r-clean: with "Hem nu?" on (bold_hemlage) the row "Hämta mig" goes: that screen holds it (one door home)
+  function hemOn() { try { return !!(W("BOLD") && W("BOLD").on("bold_hemlage")); } catch (e) { return false; } }
   function close() { var A = api(); if (isOpen() && A && A.closeSheet) A.closeSheet(); }
   // "Ta dig hem": the one safety sheet (extras.js showTaxi → rundan.js taxiSheet + safety.js: call, Följ mig hem, 112, SOS)
   function openHome() {
@@ -263,7 +265,7 @@
     c.setAttribute("role", "dialog"); c.setAttribute("aria-label", q);
     c.innerHTML = '<div class="pn-ask-h area-top">' + ic("night-out") + "<h2>" + q + '</h2><button type="button" class="pn-ask-x" aria-label="' + L("Stäng", "Close") + '">' + ic("x") + "</button></div>" +
       '<div class="pn-ask-b">' + Object.keys(ST).map(function (k) { return '<button type="button" class="pn-ask-a" data-st="' + k + '">' + ic(ST[k][0]) + "<span>" + ST[k][1] + "</span></button>"; }).join("") + "</div>" +
-      '<div class="pn-ask-f"><span>' + L("Gänget och dina vänner ser svaret.", "The crew and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
+      '<div class="pn-ask-f"><span>' + L("Gruppen och dina vänner ser svaret.", "The group and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
     c.addEventListener("click", function (e) {
       e.stopPropagation();
       var b = e.target.closest("button"); if (!b) return;

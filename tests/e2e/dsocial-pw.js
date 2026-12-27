@@ -81,7 +81,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const B = BEFORE.group;
       ok(`grp exactly ONE "who is out" card on the group page (before: ${B.whoCards.length}: ${B.whoCards.join(", ")})`, G.n === 1 && /gpg-now/.test(G.cls[0]) && /pn-gp-mem/.test(G.cls[0]), { n: G.n, cls: G.cls });
       ok("grp the card says who is out now, where, and the newest one", /^3 ute nu$/.test(G.title) && /La Parma/.test(G.where) && /Pitchers/.test(G.where) && /^Senast: Oskar · \d+ min$/.test(G.last), { t: G.title, w: G.where, l: G.last });
-      ok("grp the card keeps tonight's drink counts in the Gänget ikväll strip (4 faces)", G.faces.length === 4 && G.faces[0] === "Oskar:11" && G.faces.some((f) => /^Du:7$/.test(f)) && G.faces.some((f) => /^Nisse:–$/.test(f)), G.faces);
+      ok("grp the card keeps tonight's drink counts in the Gruppen ikväll strip (4 faces)", G.faces.length === 4 && G.faces[0] === "Oskar:11" && G.faces.some((f) => /^Du:7$/.test(f)) && G.faces.some((f) => /^Nisse:–$/.test(f)), G.faces);
       ok("grp the Nu text and the Medlemmar arrow are 44 px targets", G.nbH >= 44 && G.moreW >= 44 && G.moreH >= 44, { nbH: G.nbH, moreW: G.moreW, moreH: G.moreH });
       const upChat = (B.chatTop - B.wrapTop) - (G.chatTop - G.wrapTop), upMsgs = (B.msgsTop - B.wrapTop) - (G.msgsTop - G.wrapTop);
       console.log(`     chat block top: before ${B.chatTop} px, now ${G.chatTop} px (page top ${B.wrapTop} / ${G.wrapTop}); first chat line: before ${B.msgsTop} px, now ${G.msgsTop} px`);
@@ -281,7 +281,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("van fix 27: friends who are out come first (Oskar, Ida), then the others in the server order (Lisa, Maximilian)", R.map((x) => x.n.split(" ")[0]).join(",") === "Oskar,Ida,Lisa,Maximilian" && R[0].out && R[1].out && !R[2].out, R.map((x) => x.n + ":" + x.out));
       ok(`van one friend = one 64 px row (± 2; before ${BEFORE.vannerRowH.join(" / ")} px)`, short.length === 3 && short.every((x) => Math.abs(x.h - 64) <= 2), R.map((x) => x.n + ":" + x.h));
       ok("van a long name keeps its words on 2 lines (not cut), the row is still under 90 px", R[3].nameLines === 2 && !R[3].nameCut && R[3].h <= 90, R[3]);
-      ok("van each row: an avatar, ONE status line (the state first), no emoji", R.every((x) => x.av && x.infoLines === 1 && !x.emoji) && /^Ute ikväll i Ludvika · Göteborgare/.test(R[0].info) && /^Int' ute · /.test(R[2].info), R.map((x) => x.info + " (" + x.infoLines + ")"));
+      ok("van each row: an avatar, ONE status line (the state first), no emoji", R.every((x) => x.av && x.infoLines === 1 && !x.emoji) && /^Ute ikväll i Ludvika · Göteborgare/.test(R[0].info) && /^Inte ute · /.test(R[2].info), R.map((x) => x.info + " (" + x.infoLines + ")"));
       ok("van each row shows Hitta + ⋯ at the right (2 buttons, 44 px), nothing under the name", R.every((x) => x.btns.length === 2 && /nr-find-b/.test(x.btns[0].c) && /nr-more-b/.test(x.btns[1].c) && x.btns.every((b) => b.w >= 44 && b.h >= 44)), R.map((x) => x.btns));
       await shot(page, "vanner");
       // sweepH (sweepE leftover, review13 T-32 / DR-07): ⋯ = ONE action sheet at the bottom (was: the row opened inline with

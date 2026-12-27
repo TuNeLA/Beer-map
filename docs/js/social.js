@@ -13,9 +13,9 @@
   var KS = {
     sv: { keepLabel: "Spara chatten efter kl 05", keepInfo: "Meddelanden, bilder och röstskål ligger kvar för alltid i gruppen.",
       keepNote: "💾 Sparas i gruppen.", keepAdmin: "Bara den som skapade gruppen kan ändra det.",
-      keepOnToasts: ["💾 Sparat för evigheten! Nu ä varje dumhet historia.", "💾 Arkivet ä öppet. Ölguden för protokoll från och med nu.",
-        "💾 Chatten sparas. Tänk på barnbarnen när du skriver.", "💾 Klart! Inget försvinner kl 05 längre – int' ens det du ångrar."],
-      keepOffToasts: ["🧹 Okej, kl 05 städar vi som förr. Det som sägs i natt stannar i natt.", "🧹 Chatten försvinner kl 05 igen. Bevisen ä snart borta.",
+      keepOnToasts: ["💾 Sparat för evigheten! Nu är varje dumhet historia.", "💾 Arkivet är öppet. Ölguden för protokoll från och med nu.",
+        "💾 Chatten sparas. Tänk på barnbarnen när du skriver.", "💾 Klart! Inget försvinner kl 05 längre – inte ens det du ångrar."],
+      keepOffToasts: ["🧹 Okej, kl 05 städar vi som förr. Det som sägs i natt stannar i natt.", "🧹 Chatten försvinner kl 05 igen. Bevisen är snart borta.",
         "🧹 Tillbaka till engångschatt. Ölguden glömmer allt i gryningen."],
       older: "⬆️ Visa äldre", olderNone: "Inga äldre meddelanden." },
     en: { keepLabel: "Keep the chat after 05:00", keepInfo: "Messages, photos and voice cheers stay in the group forever.",
@@ -130,8 +130,8 @@
   function titleProgress() {
     if (!stats) return "";
     if (stats.meriter != null) {
-      return stats.next && stats.nextAt ? (I.lang === "en" ? Math.max(0, stats.nextAt - stats.meriter) + " merits to " + stats.next
-        : (U.n1 ? U.n1 : String)(Math.max(0, stats.nextAt - stats.meriter) + " meriter till " + stats.next)) : t("titleMax");   // fixJ T-22 ask: "1 merit"
+      return stats.next && stats.nextAt ? (I.lang === "en" ? Math.max(0, stats.nextAt - stats.meriter) + " points to " + stats.next
+        : (U.n1 ? U.n1 : String)(Math.max(0, stats.nextAt - stats.meriter) + " poäng till " + stats.next)) : t("titleMax");   // fixJ T-22 ask: "1 merit"
     }
     return stats.next && stats.nextAt ? t("titleNext", Math.max(0, stats.nextAt - stats.total), stats.next) : t("titleMax");
   }
@@ -937,7 +937,7 @@
             el("span", { class: "st-dot" + (m.live ? " on" : ""), title: m.live ? t("statusLive") : "", "aria-label": m.live ? t("statusLive") : "" }),
             el("span", { class: "st-main" }, [
               el("span", { class: "st-name" }, [el("span", { class: "st-nm", text: m.name || t("someone") }), m.is_me ? el("i", { class: "st-me", text: t("you") }) : null]),   // ds53
-              el("span", { class: "st-title", text: tf.title + (hasM ? " · " + (m.meriter | 0) + (I.lang === "en" ? " merits" : " meriter") : "") }),
+              el("span", { class: "st-title", text: tf.title + (hasM ? " · " + (m.meriter | 0) + (I.lang === "en" ? " points" : " poäng") : "") }),
               tags.length ? el("span", { class: "st-roles" }, tags) : null,
               medEl
             ]),
@@ -1182,8 +1182,8 @@
         // v26: rank chip = title + meriter total + progress bar to the next rank.
         var T = TITLES, at = 0; T.forEach(function (x) { if (stats.meriter >= x[0]) at = x[0]; });
         var pc = stats.nextAt ? Math.max(0, Math.min(100, Math.round(100 * (stats.meriter - at) / Math.max(1, stats.nextAt - at)))) : 100;
-        h += '<button type="button" class="hx-chip hx-title hx-title-m" data-hx="badges" aria-label="' + esc(stats.title + " · " + stats.meriter + " meriter. " + titleProgress()) + '">' +
-          esc("🎖️ " + stats.title + " · " + stats.meriter + (I.lang === "en" ? " merits" : " meriter")) +
+        h += '<button type="button" class="hx-chip hx-title hx-title-m" data-hx="badges" aria-label="' + esc(stats.title + " · " + stats.meriter + " poäng. " + titleProgress()) + '">' +
+          esc("🎖️ " + stats.title + " · " + stats.meriter + (I.lang === "en" ? " points" : " poäng")) +
           '<span class="mer-bar" aria-hidden="true"><span style="width:' + pc + '%"></span></span></button>';
       } else if (stats) h += '<button type="button" class="hx-chip hx-title" data-hx="badges">' + esc(t("titleHud", stats.title, stats.total)) + "</button>";
       if (comeOn()) h += comeBtn("hx-chip hx-come");
@@ -1194,7 +1194,7 @@
     },
     beerTitleHTML: function (b) {
       if (v7 !== true) return "";
-      if (b.friend_name && rankVal(b.id) != null) return '<div class="pp-rank">🎖️ ' + esc(titleFor(rankVal(b.id)).title) + (mers[b.id] != null ? " · " + mers[b.id] + (I.lang === "en" ? " merits" : " meriter") : "") + "</div>";
+      if (b.friend_name && rankVal(b.id) != null) return '<div class="pp-rank">🎖️ ' + esc(titleFor(rankVal(b.id)).title) + (mers[b.id] != null ? " · " + mers[b.id] + (I.lang === "en" ? " points" : " poäng") : "") + "</div>";
       if (b.is_mine && stats) return '<div class="pp-rank">🎖️ ' + esc(stats.title) + "</div>";
       return "";
     },

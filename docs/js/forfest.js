@@ -30,7 +30,7 @@
   /* ---------- UI strings (Swedish first, English twin) ---------- */
   var S = {
     sv: {
-      tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gänget",
+      tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gruppen",
       title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka telefonen vidare. Inget nät behövs.",
       who: "Vilka är med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
       noPlayers: "Skriv in minst 2 som är med.",
@@ -38,7 +38,7 @@
       hetNote: "Het = flört, dejter och pinsamma frågor. Alla vid bordet ska vara med på det. Säg pass när du vill.",
       go: "Kör! · {0} nya kort kvar", goKung: "Kör! · Kungen", allSeen: "Ni har sett alla kort på den här nivån.", reset: "Blanda om allt",
       resume: "Fortsätt förra spelet", resumeSub: "{0} · {1} kort spelade",
-      fine: "Ingen måste göra nåt: säg pass. Ta vatten emellan. 18+.",
+      fine: "Ingen måste göra något: säg pass. Ta vatten emellan. 18+.",
       loading: "Laddar korten…", loadFail: "Korten kunde inte laddas. Öppna appen med nät en gång, sen funkar det utan.",
       next: "Nästa ›", prev: "‹ Förra", pass: "Passa", ban: "Visa aldrig igen", hint: "Tryck eller svep för nästa kort", back: "Tillbaka", close: "Stäng",
       awake: "Skärmen hålls vaken", left: "{0} kvar", virusLeft: "{0} kort kvar", svOnly: "", rules: "Regler i spel", drop: "Ta bort",
@@ -56,7 +56,7 @@
         rost: "Omröstning", duo: "Duo", kapten: "Kapten", order: "Order från Generalen", water: "Vattenpaus", end: "Slut", intro: "Nu kör vi" }
     },
     en: {
-      tile: "🎉 Pre-party", lek: "🎉 Pre-party", kicker: "One phone · the whole gang",
+      tile: "🎉 Pre-party", lek: "🎉 Pre-party", kicker: "One phone · the whole group",
       title: "Pre-party", tag: "Read the card out loud, do what it says and pass the phone on. No network needed.",
       who: "Who is here?", whoN: "{0} in", guest: "Guest name", add: "+ Add", guestTag: "guest",
       noPlayers: "Add at least 2 players.",

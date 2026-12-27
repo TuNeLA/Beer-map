@@ -3,8 +3,8 @@
      notify-group {event:"skal_hour", hour_id}. Or the group switches on "🎲 Slumpad skåltimme": the server picks one
      secret moment per night between 20:00 and 01:00 and the first member poll after it fires it (skal_poll().fired →
      this app sends the push).
-   - Everyone gets a push + an in-app banner "SKÅLTIMMEN! 3 min – visa din dricka!" and has 3 minutes to send a
-     photo of the drink (camera, photo.js pipeline: ≤ 1024 px JPEG ≈ 120 KB, no EXIF) → skal_post().
+   - Everyone gets a push + an in-app banner "Skåltimmen! 3 min – visa var ni är" and has 3 minutes to send a
+     photo of where they are (camera, photo.js pipeline: ≤ 1024 px JPEG ≈ 120 KB, no EXIF) → skal_post().
    - You see the others' photos only after you post your own; before that: blurred tiles with names.
    - Result card: first in, late, "saknas i strid". In time = +5 meriter (skal_hour_posts.pts, counted by meriter).
    - Limits (server): 1 per 30 min per group, 4 per night. Late posts until 60 min after the start.
@@ -37,17 +37,15 @@
     used.push(idx); mem[key] = used.slice(-Math.min(12, a.length - 1)); U.ls.setJSON(LINE_KEY, mem);
     return a[idx];
   }
-  var ALERT = "Skåltimmen! 3 min – visa din dricka!";
-  function skAlert() { try { return (window.BOLD_SKAL && window.BOLD_SKAL.alert()) || ALERT; } catch (e) { return ALERT; } }   // bold: "visa var ni är"
+  // r-clean (R-72): Skåltimmen asks for a photo of where you are, never of a drink (Apple 1.4.3, Google alcohol policy, owner rule).
+  // One copy for every build and for both flag states (it was the store build only).
+  var SHOW = ["visa var ni är", "show where you are"];
+  function skAlert() { return L("Skåltimmen! 3 min – ", "Cheers hour! 3 min – ") + L(SHOW[0], SHOW[1]); }
   var T = {
-    sub: ["Glaset i kameran, soldat!", "Höj glaset och tryck av.", "Visa vad som står på bordet. Inget fusk.",
-      "Klockan tickar. Bildbevis på drickan!", "Plutonen höjer glasen – var är du?", "Dricka fram, kamera upp.",
-      "Ett glas, ett foto, en legend.", "Först fota, sen skåla. I den ordningen.", "Radion sprakar: skåltimme, över!",
-      "Visa din dricka, sen får du se dom andras.", "Spaningsorder: vad dricker du just nu?", "Skålgeneralen kallar till uppställning!",
-      "Inte tänka. Bara fota.", "Vattenglas räknas också. Bevis är bevis.", "Tre minuter. Dalregementet väntar.",
-      "Sätt ner allt utom glaset.", "Ingen pose. Det som är, är.", "Fram med kameran, ut med sanningen."],
-    subEn: ["Glass in the camera, soldier!", "Raise the glass and snap it.", "Show what is on the table. No cheating.",
-      "The clock is ticking. Photo proof of your drink!", "Show yours, then you see theirs."],
+    sub: ["Först fota, sen skåla. I den ordningen.", "Radion sprakar: skåltimme, över!", "Skålgeneralen kallar till uppställning!",
+      "Inte tänka. Bara fota.", "Tre minuter. Dalregementet väntar.", "Ingen pose. Det som är, är.", "Fram med kameran, ut med sanningen.",
+      "Plutonen rapporterar läge – var är du?", "Klockan tickar. Bildbevis på platsen!"],
+    subEn: ["Do not think. Just snap it.", "The clock is ticking. Where are you?", "Show yours, then you see theirs."],
     autoHead: DIALEKT.list({0: "skal.autoHead#0#6", 1: "skal.autoHead#1#6", 2: "skal.autoHead#2#6", 3: "skal.autoHead#3#6", 6: "skal.autoHead#4#6", 7: "skal.autoHead#5#6"}, ["🎲 Slumpen slog till!", "🎲 Ingen bad om det. Slumpen gjorde det.", "🎲 Hemlig order från högkvarteret!",
       "🎲 Servern blev törstig.", "🎲 Skålroboten vaknade.", "🎲 Överraskningsanfall!", "🎲 Ödet har talat.", "🎲 Klockan slog skål."]),
     startOk: DIALEKT.list({0: "skal.startOk#0#7", 1: "skal.startOk#1#7", 2: "skal.startOk#2#7", 4: "skal.startOk#3#7", 5: "skal.startOk#4#7", 6: "skal.startOk#5#7", 7: "skal.startOk#6#7"}, ["🍻 Skåltimmen är igång! Truppen har 3 min.", "🍻 Skålpipan är blåst. 3 minuter, gå!", "🍻 Larmet går. Alla glas i kameran!",
@@ -55,58 +53,50 @@
       "🍻 Nu är det allvar. 3 min.", "🍻 Truppen är larmad. Du är också med, chefen."]),
     first: DIALEKT.list("skal.first", ["🥇 Ettan! Du hann före skummet la sig.", "🥇 Ettan! Du hann före skummet la sig.", "🥇 Blixtsnabbt. Guldmedalj i skålfoto.",
       "🥇 Först på plats. Truppen bugar.", "🥇 Snabbare än en bartender på fredag.", "🥇 Först! Det kallas beredskap."], {n: 6}),
-    inTime: DIALEKT.list({1: "skal.inTime#0#9", 2: "skal.inTime#1#9", 4: "skal.inTime#2#9", 5: "skal.inTime#3#9", 6: "skal.inTime#4#9", 7: "skal.inTime#5#9", 9: "skal.inTime#6#9", 10: "skal.inTime#7#9", 11: "skal.inTime#8#9"}, ["🍻 Inne i tid! +5 meriter.", "🍻 Bildbevis säkrat. +5 meriter.", "🍻 Snyggt glas, soldat. +5 meriter.",
+    inTime: DIALEKT.list({1: "skal.inTime#0#9", 2: "skal.inTime#1#9", 4: "skal.inTime#2#9", 5: "skal.inTime#3#9", 6: "skal.inTime#4#9", 7: "skal.inTime#5#9", 9: "skal.inTime#6#9", 10: "skal.inTime#7#9", 11: "skal.inTime#8#9"}, ["🍻 Inne i tid! +5 poäng.", "🍻 Bildbevis säkrat. +5 poäng.", "🍻 Snyggt glas, soldat. +5 poäng.",
       "🍻 Rapporterat! Generalstaben nickar. +5", "🍻 I tid! Nu får du se dom andras.", "🍻 Klart! Ditt glas är med i rullan. +5",
-      "🍻 Godkänt av skålkommittén. +5 meriter.", "🍻 Fint fångat! +5 meriter.", "🍻 Dricka dokumenterad. +5",
-      "🍻 Mottaget. Lås upp och kika på dom andra.", "🍻 Glaset är inrapporterat. +5 meriter.", "🍻 Snabbt och snyggt. +5"]),
-    late: DIALEKT.list({0: "skal.late#0#7", 1: "skal.late#1#7", 2: "skal.late#2#7", 3: "skal.late#3#7", 4: "skal.late#4#7", 5: "skal.late#5#7", 7: "skal.late#6#7"}, ["⏰ Sent, men in! Bättre sent än saknad i strid.", "⏰ Efter gonggongen. Inga meriter, men ära.", "⏰ För sent för medalj, inte för skål.",
+      "🍻 Godkänt av skålkommittén. +5 poäng.", "🍻 Fint fångat! +5 poäng.", "🍻 Dricka dokumenterad. +5",
+      "🍻 Mottaget. Lås upp och kika på dom andra.", "🍻 Glaset är inrapporterat. +5 poäng.", "🍻 Snabbt och snyggt. +5"]),
+    late: DIALEKT.list({0: "skal.late#0#7", 1: "skal.late#1#7", 2: "skal.late#2#7", 3: "skal.late#3#7", 4: "skal.late#4#7", 5: "skal.late#5#7", 7: "skal.late#6#7"}, ["⏰ Sent, men in! Bättre sent än saknad i strid.", "⏰ Efter gonggongen. Inga poäng, men ära.", "⏰ För sent för medalj, inte för skål.",
       "⏰ Tåget gick, men du sprang ikapp.", "⏰ Sen, men glaset räknas i hjärtat.", "⏰ Kom in i sista vagnen. Nu ser du dom andras.",
       "⏰ Skålpolisen noterar: sen men glad.", "⏰ Sent, men in! Bättre sent än saknad i strid."]),
-    missing: DIALEKT.list({1: "skal.missing#0#11", 3: "skal.missing#1#11", 5: "skal.missing#2#11", 6: "skal.missing#3#11", 7: "skal.missing#4#11", 8: "skal.missing#5#11", 10: "skal.missing#6#11", 11: "skal.missing#7#11", 13: "skal.missing#8#11", 14: "skal.missing#9#11", 15: "skal.missing#10#11"}, ["Saknas i strid. Sist sedd i baren.", "Saknas i strid. Glaset är kvar, soldaten är borta.", "Saknas i strid. Radion svarar int'.",
+    missing: DIALEKT.list({1: "skal.missing#0#11", 3: "skal.missing#1#11", 5: "skal.missing#2#11", 6: "skal.missing#3#11", 7: "skal.missing#4#11", 8: "skal.missing#5#11", 10: "skal.missing#6#11", 11: "skal.missing#7#11", 13: "skal.missing#8#11", 14: "skal.missing#9#11", 15: "skal.missing#10#11"}, ["Saknas i strid. Sist sedd i baren.", "Saknas i strid. Glaset är kvar, soldaten är borta.", "Saknas i strid. Radion svarar inte.",
       "Saknas i strid. Antagligen i kön till toan.", "Saknas i strid. Kanske på dansgolvet, kanske i en taxi.",
       "Saknas i strid. Mobilen ligger säkert i jackan.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Upptagen med att ha kul.",
       "Saknas i strid. Brevduvan är på väg.", "Saknas i strid. Troligen mitt i en djup diskussion.", "Saknas i strid. Sågs senast vid korvkiosken.",
-      "Saknas i strid. Skålen ekade tom.", "Saknas i strid. Kameran va' visst i fickan.", "Saknas i strid. Hemvärnet söker.",
+      "Saknas i strid. Skålen ekade tom.", "Saknas i strid. Kameran var visst i fickan.", "Saknas i strid. Hemvärnet söker.",
       "Saknas i strid. Ingen fara – nästa skåltimme kommer.", "Saknas i strid. Fast vi saknar dig ändå."]),
     allIn: DIALEKT.list("skal.allIn", ["🎖️ Alla glas i rutan. Sånt ser man sällan.", "🎖️ Alla glas i rutan. Sånt ser man sällan.", "🎖️ Fullt hus! Skålgeneralen fäller en tår.",
       "🎖️ Ingen saknas. Ni är en riktig pluton.", "🎖️ Hundra procent närvaro. Lumpen var sämre."], {n: 5}),
     noneIn: DIALEKT.list("skal.noneIn", ["📭 Ingen hann. Truppen är för upptagen med att ha kul.", "📭 Tyst i leden. Nästa gång, soldater.", "📭 Inga glas. Kanske var alla i kön.",
       "📭 Tomt i rullan. Skålpipan får blåsa igen."], {n: 4}),
-    locked: ["🔒 Visa din dricka först – sen ser du dom andras.", "🔒 Inga tjuvkikar! Skicka ditt glas först.", "🔒 Bilderna är låsta tills du har postat.",
-      "🔒 BeReal-regeln: ingen bild, ingen titt.", "🔒 Ditt glas är nyckeln. Fota för att låsa upp."],
-    resHead: ["📋 Skålrapport", "📋 Kvällens glasparad", "📋 Uppställning i bild", "📋 Skålprotokollet", "📋 Glasinspektionen", "📋 Truppens dricka"],
-    tileIdle: ["Blås i skålpipan", "Larma truppen", "Alla visar glaset", "3 min, alla fotar"],
+    locked: ["🔒 Inga tjuvkikar! Skicka din bild först.", "🔒 Bilderna är låsta tills du har skickat din.", "🔒 Ingen bild, ingen titt."],
+    resHead: ["📋 Skålrapport", "📋 Kvällens bildparad", "📋 Uppställning i bild", "📋 Skålprotokollet", "📋 Gruppens bilder"],
+    tileIdle: ["Blås i skålpipan", "Larma gruppen", "Alla visar var de är", "3 min, alla fotar"],
     who: ["Bara 🎖️ chefen, 👑 ägaren och 🎗️ vice kan blåsa i skålpipan.", "Skåltimmen startas av 🎖️ chefen, 👑 ägaren eller en 🎗️ vice."],
     random: "Servern väljer en hemlig tid mellan 20 och 01, en gång per kväll. Ingen vet när – inte ens chefen.",
-    blurWait: ["Fotar…", "Letar glaset…", "Väntar…", "Skummar…"]
+    blurWait: ["Fotar…", "Letar kameran…", "Väntar…"]
   };
   var ERR = {
     not_member: ["Du är inte med i gruppen.", "You are not in this group."],
     not_allowed: ["Bara 🎖️ chefen, 👑 ägaren och 🎗️ vice kan starta skåltimmen.", "Only the chief, the owner or a vice can start it."],
     skal_slow: ["Lugn! Max en skåltimme per 30 min.", "Easy! Max one per 30 min."],
-    skal_limit: ["Max 4 skåltimmar per kväll. Låt glasen vila.", "Max 4 per night."],
+    skal_limit: ["Max 4 skåltimmar per kväll.", "Max 4 per night."],
     skal_not_found: ["Skåltimmen finns inte längre.", "That cheers hour is gone."],
     skal_closed: ["För sent – skåltimmen är stängd (60 min).", "Too late – it is closed."],
-    skal_posted: ["Du har redan visat ditt glas. Skål!", "You already posted."],
-    skal_locked: ["Visa ditt glas först.", "Post yours first."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
-    photo_not_found: ["Bilden ä borta.", "The photo is gone."],
-    slow_down: ["Lugn, lugn. Prova igen om en stund.", "Easy. Try again soon."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    skal_posted: ["Du har redan skickat din bild.", "You already posted."],
+    skal_locked: ["Skicka din bild först.", "Post yours first."],
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
+    photo_not_found: ["Bilden är borta.", "The photo is gone."],
+    slow_down: ["Lugn, lugn. Försök igen om en stund.", "Easy. Try again soon."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
-  // storefinal: a store build asks for a photo of where you are, never of a drink (Apple 1.4.3, Google alcohol policy; the same rule as
-  // BOLD_SKAL v2), and names no other app. Lines about a drink / a glass are left out of the lists there.
-  var ST = !!window.OLNU_STORE, SHOW = ST ? [L("visa var ni är", "show where you are"), "show where you are"] : ["visa din dricka", "show your drink"];
-  if (ST) {
-    ALERT = L("Skåltimmen! 3 min – ", "Cheers hour! 3 min – ") + SHOW[0];
-    Object.keys(T).forEach(function (k) {
-      if (typeof T[k] === "string") return;
-      var ok = [].filter.call(T[k], function (s) { return !/drick|glas|skumm|törst|bereal|drink/i.test(s); });
-      T[k] = ok.length ? ok : [L("Visa var ni är.", "Show where you are.")];
-    });
-    ERR.skal_posted = ["Du har redan skickat din bild.", "You already posted."]; ERR.skal_locked = ["Skicka din bild först.", "Post yours first."];
-    ERR.skal_limit = ["Max 4 skåltimmar per kväll.", "Max 4 per night."];
-  }
+  // the dialect lists still hold lines about a drink or a glass (and one about another app): never shown
+  Object.keys(T).forEach(function (k) {
+    if (typeof T[k] === "string") return;
+    var ok = [].filter.call(T[k], function (s) { return !/drick|glas|skumm|törst|bereal|drink|bartender/i.test(s); });
+    T[k] = ok.length ? ok : ["Visa var ni är."];
+  });
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
     var m = String((e && (e.message || e.details || e.hint)) || "");
@@ -186,7 +176,7 @@
         });
       }
       if ((h.done || msLeft(h) <= 0) && (h.mine || h.by_me) && !once(SEEN_KEY, "d" + h.id)) {
-        A.toast(spick("r" + h.id, T.resHead) + L(" ä klar", " is ready") + " · " + (h.group_name || ""),
+        A.toast(spick("r" + h.id, T.resHead) + L(" är klar", " is ready") + " · " + (h.group_name || ""),
           { ms: 7000, action: { label: L("Visa", "Show"), fn: function () { openHour(h.id); } } });
       }
     });
@@ -217,7 +207,7 @@
     if (h && show) {
       if (!bannerSub[h.id]) bannerSub[h.id] = sv() ? spick("s" + h.id, T.sub) : spick("s" + h.id, T.subEn);
       b.setAttribute("data-id", String(h.id));
-      b.innerHTML = '<button type="button" class="sk-b-txt" data-open="1"><b>🍻 ' + esc(L(skAlert(), "CHEERS HOUR! 3 min – show your drink!")) + "</b>" +
+      b.innerHTML = '<button type="button" class="sk-b-txt" data-open="1"><b>🍻 ' + esc(skAlert()) + "</b>" +
         '<span class="sk-b-sub">' + esc(bannerSub[h.id] + " · " + (h.group_name || "")) + "</span></button>" +
         '<b class="sk-cd" data-skcd="' + esc(String(Date.parse(h.ends_at))) + '">' + U.mmss(msLeft(h)) + "</b>" +
         '<button type="button" class="sk-b-go" data-shoot="1">' + esc(L("📸 Visa", "📸 Show")) + "</button>" +
@@ -278,18 +268,18 @@
   }
   function preview(h, file) {
     var o = el("div", { class: "ph-ov ph-pick sk-ov", role: "dialog", "aria-modal": "true" }), closed = false, shot = null, busy2 = false;
-    var img = el("img", { class: "ph-prev", alt: L("Din dricka", "Your drink") });
+    var img = el("img", { class: "ph-prev", alt: L("Din bild", "Your photo") });
     var wait = el("div", { class: "ph-wait", text: L("🍻 Gör bilden liten…", "🍻 Making it small…") });
     var cd = el("b", { class: "sk-cd", "data-skcd": String(Date.parse(h.ends_at)), text: U.mmss(msLeft(h)) });
-    var send = el("button", { type: "button", class: "btn sk-send", text: L("🍻 Skicka", "🍻 Send") });
+    var send = el("button", { type: "button", class: "btn btn-amber sk-send", text: L("Skicka", "Send") });
     var again = el("button", { type: "button", class: "btn btn-small", text: L("🔄 Ta om", "🔄 Retake") });
     var cancel = el("button", { type: "button", class: "btn btn-small ph-cancel", text: L("Avbryt", "Cancel") });
     send.disabled = true;
     o.appendChild(el("div", { class: "ph-card sk-card" }, [
       el("h3", { class: "sk-title" }, [document.createTextNode(L("🍻 Skåltimmen ", "🍻 Cheers hour ")), cd]),
       el("div", { class: "ph-prev-box sk-prevbox" }, [img, wait]),
-      el("p", { class: "ph-priv", text: msLeft(h) > 0 ? L("🔒 Bara gruppen ser bilden – och bara dom som själva har postat.", "🔒 Only group members who posted see it.")
-        : L("⏰ Klockan har gått. Bilden räknas som sen (inga meriter).", "⏰ Time is up. It counts as late.") }),
+      el("p", { class: "ph-priv", text: msLeft(h) > 0 ? L("🔒 Bara gruppen ser bilden – och bara de som själva har postat.", "🔒 Only group members who posted see it.")
+        : L("⏰ Klockan har gått. Bilden räknas som sen (inga poäng).", "⏰ Time is up. It counts as late.") }),
       el("div", { class: "ph-row" }, [cancel, again, send])
     ]));
     document.body.appendChild(o);
@@ -300,7 +290,7 @@
     window.PHOTO._shrink(file).then(function (s) {
       if (closed) return;
       shot = s; img.src = URL.createObjectURL(s.blob); wait.remove(); send.disabled = false;
-    }, function () { if (!closed) wait.textContent = L("Bilden gick int' att öppna. Prova igen.", "Could not open the photo."); });
+    }, function () { if (!closed) wait.textContent = L("Bilden gick inte att öppna. Försök igen.", "Could not open the photo."); });
     startTick();
     function go() {
       if (!shot || busy2) return;
@@ -310,7 +300,7 @@
       }).then(function (res) {
         busy2 = false;
         if (res.error) {
-          send.disabled = false; send.textContent = L("🍻 Skicka", "🍻 Send");
+          send.disabled = false; send.textContent = L("Skicka", "Send");
           var c = codeOf(res.error);
           A.toast(errText(c), { err: true });
           if (c === "skal_posted" || c === "skal_closed" || c === "skal_not_found") { close(); load(true); }
@@ -324,7 +314,7 @@
         fx(false); close(); render(); A.updateCounts();
         openHour(h.id, nh);
       }, function () {
-        busy2 = false; send.disabled = false; send.textContent = L("🍻 Skicka", "🍻 Send");
+        busy2 = false; send.disabled = false; send.textContent = L("Skicka", "Send");
         A.toast(errText("error"), { err: true });
       });
     }
@@ -435,7 +425,7 @@
       ]));
     });
     if (grid.children.length) body.appendChild(grid);
-    else body.appendChild(el("p", { class: "sk-empty muted", text: live ? L(DIALEKT.v("skal.inga_glas_an", 0, {}, "Inga glas än. Truppen letar efter kameran…"), "No drinks yet…") : spick("n" + h.id, T.noneIn) }));
+    else body.appendChild(el("p", { class: "sk-empty muted", text: live ? L(DIALEKT.v("skal.inga_glas_an", 0, {}, "Inga bilder än. Truppen letar efter kameran…"), "No photos yet…") : spick("n" + h.id, T.noneIn) }));
     // Results card
     if (!live) {
       var card = el("div", { class: "sk-res" });
@@ -443,7 +433,7 @@
       if (inTime.length) {
         card.appendChild(el("p", { class: "sk-l gold", text: "🥇 " + L("Först in: ", "First in: ") + who(inTime[0]) + " (+" + secTxt(inTime[0].sec) + ")" }));
         if (inTime.length > 1) card.appendChild(el("p", { class: "sk-l", text: "🐢 " + L("Sist in (men in): ", "Last in: ") + who(inTime[inTime.length - 1]) + " (+" + secTxt(inTime[inTime.length - 1].sec) + ")" }));
-        card.appendChild(el("p", { class: "sk-l ok", text: "🎖️ +5 " + L("meriter: ", "merits: ") + inTime.map(who).join(", ") }));
+        card.appendChild(el("p", { class: "sk-l ok", text: "🎖️ +5 " + L("poäng: ", "points: ") + inTime.map(who).join(", ") }));
       }
       if (late.length) card.appendChild(el("p", { class: "sk-l late", text: "⏰ " + L("Sent: ", "Late: ") + late.map(function (p) { return who(p) + " (+" + secTxt(p.sec) + ")"; }).join(", ") }));
       missing.forEach(function (m) { card.appendChild(el("p", { class: "sk-l miss", text: "🫥 " + who(m) + ": " + spick(h.id + ":" + m.k, T.missing) })); });
@@ -512,9 +502,7 @@
     root.appendChild(el("div", { class: "sk-hero idle" }, [
       el("div", { class: "sk-hero-k", text: g.name || "" }),
       el("div", { class: "sk-hero-t", text: L("Skåltimmen!", "Cheers hour!") }),
-      el("div", { class: "sk-hero-s", text: ST ? L("Alla får 3 minuter att visa var de är. Man ser de andras bilder först när man har skickat sin egen.", "Everyone gets 3 minutes to show where they are. You see the others only after you post.")
-        : L("Alla får en push och 3 minuter att visa sin dricka. Man ser dom andras glas först när man har postat sitt eget.",
-        "Everyone gets a push and 3 minutes to show their drink. You see the others only after you post.") })
+      el("div", { class: "sk-hero-s", text: L("Alla får 3 minuter att visa var de är. Man ser de andras bilder först när man har skickat sin egen.", "Everyone gets 3 minutes to show where they are. You see the others only after you post.") })
     ]));
     var h = d.hour;
     if (h) {
@@ -526,7 +514,7 @@
       var wait = Date.parse(d.next_at) - now(), used = d.used | 0, max = d.max | 0 || 4;
       var label = used >= max ? L("🍻 Max " + max + " skåltimmar ikväll", "🍻 Max " + max + " tonight")
         : wait > 1000 ? L("🍻 Nästa skåltimme om " + Math.ceil(wait / 60000) + " min", "🍻 Next in " + Math.ceil(wait / 60000) + " min")
-        : L("🍻 Skåltimmen! Larma truppen", "🍻 Cheers hour! Alert the squad");
+        : L("🍻 Skåltimmen! Larma gruppen", "🍻 Cheers hour! Alert the group");
       var go = A.btn(label, "btn-block sk-start" + (used >= max || wait > 1000 ? "" : " ready"), function () { start(g, go, root); });
       go.disabled = used >= max || wait > 1000;
       root.appendChild(go);
@@ -557,7 +545,7 @@
       });
     });
     var bsk = !!(window.BOLD_SKAL && window.BOLD_SKAL.modeRow(root, g, d, rnd)); if (!bsk) root.appendChild(rnd);   // bold: Av · Helg · Varje kväll
-    if (!d.can_start && !bsk) root.appendChild(el("p", { class: "sk-help muted", text: d.random_on ? L(DIALEKT.v("skal.slumpen_a_pa", 0, {}, "🎲 Slumpen är på i den här gruppen."), "🎲 Random mode is on.") : L("🎲 Slumpen ä av.", "🎲 Random mode is off.") }));
+    if (!d.can_start && !bsk) root.appendChild(el("p", { class: "sk-help muted", text: d.random_on ? L(DIALEKT.v("skal.slumpen_a_pa", 0, {}, "🎲 Slumpen är på i den här gruppen."), "🎲 Random mode is on.") : L("🎲 Slumpen är av.", "🎲 Random mode is off.") }));
   }
   function start(g, b, root) {
     if (b.disabled) return;

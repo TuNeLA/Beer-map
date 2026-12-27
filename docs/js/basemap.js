@@ -93,11 +93,11 @@
 
   function sv() { return !I || I.lang !== "en"; }
   var S = {
-    sv: { title: "🗺️ Kartstil", tip: "Chefens val", row: "Kartstil", hint: "Skymning ä chefens val. Natt ä mörkare.",
-      info: "Skymning ä chefens favorit, Natt ä för mörka kvällar. Krogar, värme och pins ä som vanligt.",
+    sv: { title: "🗺️ Kartstil", tip: "Chefens val", row: "Kartstil", hint: "Skymning är chefens val. Natt är mörkare.",
+      info: "Skymning är chefens favorit, Natt är för mörka kvällar. Krogar, värme och pins är som vanligt.",
       fail: "🗺️ Kartan vägrade starta här. Kör reservkartan så länge.",
       on: ["🗺️ Ny karta i drift. Spaningsläge: på.", "🗺️ Kartan bytt. Samma krogar, nytt ljus.", "🗺️ Klart! Ny terräng, samma uppdrag.",
-        "🗺️ Kartan ä laddad. Säg till om nåt ser konstigt ut!", "🗺️ Ny karta. Krogarna lyser som förut.", "🗺️ Bytt! Spanarn ser allt nu."] },
+        "🗺️ Kartan är laddad. Säg till om något ser konstigt ut!", "🗺️ Ny karta. Krogarna lyser som förut.", "🗺️ Bytt! Spanarn ser allt nu."] },
     en: { title: "🗺️ Map style", tip: "⭐ Boss's pick", row: "Map style", hint: "Dusk is the boss's pick. Night is darker.",
       info: "Dusk is the boss's favourite, Night is for dark evenings. Bars, heat and pins stay the same.",
       fail: "🗺️ The map would not start here. Using the backup map for now.",

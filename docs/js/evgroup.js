@@ -55,7 +55,7 @@
     playH: [["🎉 Förfest & spel", "🎉 Pre-party & games"], DIALEKT.list({0: "evgroup.playH#0#2"}, ["🎉 Uppladdning inför kvällen", "🎉 Warm-up before the night"]),
       DIALEKT.list({0: "evgroup.playH#1#2"}, ["🎉 Laddar inför strid", "🎉 Gearing up"])],
     locked: [["Svara ✅ eller 🤔 i inbjudan så är du med på förfesten, spelen och notan.", "Answer ✅ or 🤔 in the invite to join the pre-party, games and tab."],
-      ["Inte anmäld än, soldat. ✅ eller 🤔 – sen får du lira mä.", "Not signed up yet. ✅ or 🤔 – then you can play."]],
+      ["Inte anmäld än, soldat. ✅ eller 🤔 – sen får du lira med.", "Not signed up yet. ✅ or 🤔 – then you can play."]],
     over: [DIALEKT.list({0: "evgroup.over#0#2"}, ["🗄️ Kvällen är över. Förfesten är stängd – men minnena finns i tidningen.", "🗄️ The night is over. Pre-party closed – the memories are in the paper."]),
       DIALEKT.list({0: "evgroup.over#1#2"}, ["🗄️ Uppdraget avslutat. Läs rapporten i tidningen.", "🗄️ Mission complete. Read the report in the paper."])],
     pastEmpty: [DIALEKT.list({0: "evgroup.pastEmpty"}, ["Inga tidigare event än. Skapa ett med lång tryck på kartan!", "No past events yet. Create one with a long press on the map!"])],
@@ -236,7 +236,7 @@
       call("event_story", { p_group_id: gid }).then(function (r) {
         if (!document.body.contains(root)) return;
         root.innerHTML = "";
-        if (r.error) { root.appendChild(el("p", { class: "muted", text: L("Kunde int' hämta kvällen.", "Could not load the night.") })); return; }
+        if (r.error) { root.appendChild(el("p", { class: "muted", text: L("Kunde inte hämta kvällen.", "Could not load the night.") })); return; }
         drawRecap(root, gid, A.parseData(r.data));
       });
     }, { now: true });

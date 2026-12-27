@@ -321,12 +321,12 @@ run popfix     $B popfix-pw.js fb  # (ciwork G6: split by path, one run was 540 
 run popfix-gl  $B popfix-pw.js gl  # lane popfix: the same checks on the GL path (real Mapbox in CI)
 run hooks-order $B hooks-order-pw.js   # lane w1-hooks: PN.hookList() order = the old app.js mods() list (85 names), every hooked module reached
 run polish3    $B polish3-pw.js    # lane polish3: I-65 film photo tap = big view / hold = react (no emoji row), I-66 toast exit without the amber border, I-68 Grupper button = Grupper tab, I-69 Mina förslag + owner badge
-run bump       $B bump-pw.js       # lane bump: Skåla med telefonen (flag pn_bump): shake fills, knock on 2 phones = ÖL! for both, tap fallback, pause text, iPhone permission
 run dating2    $B dating2-pw.js    # dating2 (P-088): Öppen ikväll for two users on a fake 0530 server; stable + store load no dating code; every safety rule
 # --- ci1 (code audit A1): tests that were in no CI shard. The two that fail today are in tests/e2e/not-in-ci.txt ---
 run bold-krog   $B bold-krog-pw.js    # bd: Krogrundan card (bold lane, 9 Nov)
 run bold-replay $B bold-replay-pw.js  # bd: night replay film
 run bold-skal   $B bold-skal-pw.js    # bd: Skål moments
+run r-clean    $B r-clean-pw.js    # lane r-clean (I-167): big parts load on the first tap (one tap, offline too), the saved replay has no home marks, Skåltimmen asks for the place, no shake
 run bold-bump   $B bold-bump-pw.js    # bd: Skål! bump (cifix1: back in CI, chip text after dialekt p2)
 run bold-hem    $B bold-hem-pw.js     # bd: Hem-läge (cifix1: back in CI, history push after close+open)
 run r-map       $A r-map-pw.js        # lane r-map (I-167): area colours, skål chip beside the number, one door home, walk without a home, county names apart; pictures in ui1-shots

@@ -37,30 +37,30 @@
   /* ---------- Texts ---------- */
   var SENT = [
     "📷 Bild skickad. Bevis säkrat, soldat.",
-    "📷 Bilden ä ute. Truppen ser'n nu.",
+    "📷 Bilden är ute. Truppen ser den nu.",
     "📸 Klick! Det där glömmer ingen förrän kl 05.",
     "📷 Underrättelse skickad till plutonen.",
     "📷 Fotospaning klar. Rapport inlämnad.",
     "📸 Bilden flög iväg som en kapsyl.",
-    "📷 Skickat! Nu ä det dokumenterat, int' bara snack.",
+    "📷 Skickat! Nu är det dokumenterat, inte bara snack.",
     "📷 Spaningsbild levererad. Bra jobbat, menig.",
-    "📸 Bilden ä framme. Ingen kan säga att det int' hände.",
-    "📷 Fotot ä hos gänget. Det försvinner kl 05, som allt annat.",
+    "📸 Bilden är framme. Ingen kan säga att det inte hände.",
+    "📷 Fotot är hos gänget. Det försvinner kl 05, som allt annat.",
     "📷 Bildbevis i lådan. Snyggt, korpral.",
-    "📸 Där satt'n! Plutonen tackar.",
-    "📷 Skickat. Kameran ä varm, gänget ä glatt.",
-    "📸 Bilden ä på väg genom skogen till gruppen.",
+    "📸 Där satt den! Plutonen tackar.",
+    "📷 Skickat. Kameran är varm, gänget är glatt.",
+    "📸 Bilden är på väg genom skogen till gruppen.",
     "📷 Ögonvittne registrerat. Över och ut."
   ];
   var SENT_EN = ["📷 Photo sent. Evidence secured.", "📷 Photo is out. The squad can see it.", "📸 Click! The squad has it."];
   function errText(c) {
-    if (c === "not_member") return L("Du ä int' med i gruppen längre.", "You're not in this group.");
-    if (c === "invalid_photo") return L("Bilden gick int' att läsa. Ta en ny.", "Could not read the photo. Try another.");
-    if (c === "invalid_msg") return L("Texten ä för lång (max " + CAP_MAX + " tecken).", "Caption too long (max " + CAP_MAX + ").");
+    if (c === "not_member") return L("Du är inte med i gruppen längre.", "You're not in this group.");
+    if (c === "invalid_photo") return L("Bilden gick inte att läsa. Ta en ny.", "Could not read the photo. Try another.");
+    if (c === "invalid_msg") return L("Texten är för lång (max " + CAP_MAX + " tecken).", "Caption too long (max " + CAP_MAX + ").");
     if (c === "slow_down") return L("Lugn i stormen. Vänta 15 sekunder mellan bilderna.", "Slow down. Wait 15 s between photos.");
     if (c === "photo_limit") return L("📷 Max 10 bilder per kväll. Spara lite till i morron!", "📷 Max 10 photos per night.");
-    if (c === "group_photo_limit") return L("📷 Gruppen har skickat 60 bilder ikväll. Albumet ä fullt till kl 05.", "📷 The group sent 60 photos tonight. Full until 05:00.");
-    return L("Bilden gick int' att skicka. Försök igen.", "Could not send the photo.");
+    if (c === "group_photo_limit") return L("📷 Gruppen har skickat 60 bilder ikväll. Albumet är fullt till kl 05.", "📷 The group sent 60 photos tonight. Full until 05:00.");
+    return L("Bilden gick inte att skicka. Försök igen.", "Could not send the photo.");
   }
 
   /* ---------- Cache: memory + IndexedDB (this session only) ---------- */
@@ -254,7 +254,7 @@
       info.textContent = s.w + "×" + s.h + " · " + Math.round(s.blob.size / 1024) + " KB";
     }, function () {
       if (closed) return;
-      wait.textContent = L("Bilden gick int' att öppna. Prova en annan.", "Could not open the photo.");
+      wait.textContent = L("Bilden gick inte att öppna. Prova en annan.", "Could not open the photo.");
     });
     function go() {
       if (!shot || busy) return;
@@ -307,7 +307,7 @@
       img.src = u; save.href = u;
     }, function (e) {
       if (closed) return;
-      stage.appendChild(el("p", { class: "ph-gone", text: String(e && e.message) === "photo_not_found" ? L("Bilden har gått ut (05:00).", "The photo expired.") : L("Kunde int' hämta bilden.", "Could not load the photo.") }));
+      stage.appendChild(el("p", { class: "ph-gone", text: String(e && e.message) === "photo_not_found" ? L("Bilden har gått ut (05:00).", "The photo expired.") : L("Kunde inte hämta bilden.", "Could not load the photo.") }));
     });
     save.addEventListener("click", function (e) {
       var b = blobs[String(id)];
@@ -451,7 +451,7 @@
       }, function (e) {
         frame.classList.remove("loading"); frame.classList.add("gone");
         var sp = frame.querySelector(".ph-spin");
-        if (sp) sp.textContent = String(e && e.message) === "photo_not_found" ? L("📷 Bilden har gått ut", "📷 Photo expired") : L("📷 Kunde int' hämta", "📷 Could not load");
+        if (sp) sp.textContent = String(e && e.message) === "photo_not_found" ? L("📷 Bilden har gått ut", "📷 Photo expired") : L("📷 Kunde inte hämta", "📷 Could not load");
         if (String(e && e.message) !== "photo_not_found") setTimeout(function () { frame._started = false; }, 15000);
       });
     }

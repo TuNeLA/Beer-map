@@ -125,7 +125,7 @@ function report() {
         ok("J04b the preview landing mid-tap keeps the same button and the tap joins", calls.some((c) => c.fn === "join_group" && c.body.p_display_name === "Hugo"), { same, calls: calls.map((c) => c.fn) });
         // N1-11: after the join the count includes me and drops "redan"
         const mem = await page.evaluate(() => (document.querySelector(".jn-mem") || {}).textContent || "");
-        ok("J04c after the join: '5 i gänget' (me counted, no 'redan')", /5 i gänget/.test(mem) && !/redan/.test(mem), mem);
+        ok("J04c after the join: '5 i gruppen' (me counted, no 'redan')", /5 i gruppen/.test(mem) && !/redan/.test(mem), mem);
         await shot(page, "J04b-joined-390");
         await ctx.close();
       }

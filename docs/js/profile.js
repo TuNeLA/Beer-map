@@ -24,14 +24,14 @@
   // Dalmål one-liners under the name (no two opens in a row the same).
   var LINES_SV = [
     "Agent i tjänst sen första kapsylen.",
-    "Dä ä du, dä. Kartans stoltaste prick.",
+    "Det är du, det. Kartans stoltaste prick.",
     "Hemlig agent. Öppen plånbok. Ibland.",
     "Uppdraget: en till. Sen hem. Kanske.",
-    "Rapporterar från fronten, ä allt lugnt?",
+    "Rapporterar från fronten, är allt lugnt?",
     "Bärs i blodet, Dalarna i hjärtat.",
     "Specialstyrka: hittar baren i mörker.",
-    "Kodnamn hemligt. Törsten ä int' dä.",
-    "Lagom ä bäst. Fast int' ikväll.",
+    "Kodnamn hemligt. Humöret är det inte.",
+    "Lagom är bäst. Även ikväll.",
     "Fältuniformen sitter. Glaset med."
   ];
   var LINES_EN = ["Agent on duty since the first bottle cap.", "That's you. The proudest dot on the map.", "Secret agent. Open wallet. Sometimes.",
@@ -86,7 +86,7 @@
   function wrapHTML() {
     var y = lastYear(), af = W("AFTER"); if (!y || !af || !af.openWrapped) return "";
     return '<button type="button" class="pf-wrap" data-pf="wrap"><span class="pf-wrap-i" aria-hidden="true">' + pni("calendar") + '</span><span class="pf-wrap-t"><b>' + esc(L("Ditt ", "Your ") + y) + "</b><small>" +
-      esc(L("Kvällarna, krogarna och gänget", "The nights, the bars and the crew")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
+      esc(L("Kvällarna, krogarna och gruppen", "The nights, the bars and the group")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
   }
   // The look-backs in one place (Mitt › Tillbakablick, js/pnui.js): last month, this month, this year, last year in January.
   function openLookBack() {
@@ -118,8 +118,8 @@
       '<div class="pf-who"><div class="pf-name">' + esc(name) + "</div>" +
       '<button type="button" class="pf-town" data-pf="town">' + (dm ? "📍 " + esc(dm.label) : esc(L("📍 Välj hemstad", "📍 Pick home town"))) + "</button>" +
       '<div class="pf-line">' + esc(line()) + "</div></div>" +
-      (saved === null ? "" : '<button type="button" class="pf-acct' + (saved ? " ok" : "") + '" data-pf="acct" aria-label="' + esc(saved ? L("Kontot ä sparat", "Account saved") : L("Kontot ä int' sparat", "Account not saved")) + '">' +
-        (saved ? "🔐 " + esc(L("Sparat", "Saved")) : "⚠️ " + esc(L("Int' sparat", "Not saved"))) + "</button>") + "</div>";
+      (saved === null ? "" : '<button type="button" class="pf-acct' + (saved ? " ok" : "") + '" data-pf="acct" aria-label="' + esc(saved ? L("Kontot är sparat", "Account saved") : L("Kontot är inte sparat", "Account not saved")) + '">' +
+        (saved ? "🔐 " + esc(L("Sparat", "Saved")) : "⚠️ " + esc(L("Inte sparat", "Not saved"))) + "</button>") + "</div>";
     if (r) h += '<button type="button" class="pf-rank" data-pf="rank" aria-label="' + esc(L("Grad: ", "Rank: ") + r.title + (r.text ? ". " + r.text : "")) + '">' +
       '<span class="pf-rank-t">' + r.ico + "<span>" + esc(r.title) + "</span></span>" +
       (r.mer && r.next ? '<span class="pf-bar" aria-hidden="true"><span style="width:' + r.pct + '%"></span></span>' : "") +

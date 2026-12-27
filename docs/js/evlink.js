@@ -50,10 +50,10 @@
     if (q.has("ev")) { q.delete("ev"); var qs = q.toString(); history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash); }
   } catch (e) {}
 
-  var SHARE = ["🍺 Häng med! Tryck på länken och svara – ingen app behövs:", "📨 Du ä bjuden! Ett tryck så ä du med:",
-    "🪖 Uppställning! Svara här (funkar direkt i mobilen):", "🍻 Kom med! Säg ja här, appen kan du fixa sen:"];
+  var SHARE = ["🍺 Häng med! Tryck på länken och svara – ingen app behövs:", "📨 Du är bjuden! Ett tryck så är du med:",
+    "🪖 Uppställning! Svara här (funkar direkt i telefonen):", "🍻 Kom med! Säg ja här, appen kan du fixa sen:"];
   var SHARE_EN = ["🍺 Join us! Tap the link and answer – no app needed:", "📨 You're invited! One tap and you're in:"];
-  var YES = ["✅ Du ä mä! Vi ses där.", "✅ Anmäld till fronten. Bra jobbat, soldat!", "✅ Klart! Gänget vet att du kommer.", "✅ Noterat i loggboken: du kommer."];
+  var YES = ["✅ Du är med! Vi ses där.", "✅ Anmäld till fronten. Bra jobbat, soldat!", "✅ Klart! Gänget vet att du kommer.", "✅ Noterat i loggboken: du kommer."];
   var MAYBE = ["🤔 Kanske, alltså. Vi håller en plats varm.", "🤔 Okej, en kanske. Bättre än ett nej!"];
   function answerLine(a) { return a === "yes" ? pick("y", YES) : a === "maybe" ? pick("m", MAYBE) : L("❌ Okej, nästa gång!", "❌ Okay, next time!"); }
 
@@ -84,15 +84,15 @@
     var b = h("button", { type: "button", class: "btn btn-block evl-share", text: L("🔗 Dela länk – funkar utan appen", "🔗 Share link – works without the app") });
     b.addEventListener("click", function () {
       var t = tokens[inv.id];
-      if (!t) { b.disabled = true; prep(inv.id).then(function (x) { b.disabled = false; if (x) b.click(); else A.toast(L("Kunde int' göra länken.", "Could not make the link."), { err: true }); }); return; }
+      if (!t) { b.disabled = true; prep(inv.id).then(function (x) { b.disabled = false; if (x) b.click(); else A.toast(L("Kunde inte göra länken.", "Could not make the link."), { err: true }); }); return; }
       var u = link(t), text = (sv() ? pick("s", SHARE) : pick("se", SHARE_EN)) + " " + (inv.title || "");
-      var copied = function () { A.toast(L("📋 Länken ä kopierad – klistra in den i chatten", "📋 Link copied"), { id: "evl" }); };
+      var copied = function () { A.toast(L("📋 Länken är kopierad – klistra in den i chatten", "📋 Link copied"), { id: "evl" }); };
       if (navigator.share) {
         try { navigator.share({ title: inv.title || "PintsNow", text: text, url: u }).catch(function (e) { if (!e || e.name !== "AbortError") copy(text + " " + u, copied); }); return; } catch (e) {}
       }
       copy(text + " " + u, copied);
     });
-    codeEl.addEventListener("click", function () { var t = tokens[inv.id]; if (t) copy(t, function () { A.toast(L("📋 Koden ä kopierad", "📋 Code copied"), { id: "evl" }); }); });
+    codeEl.addEventListener("click", function () { var t = tokens[inv.id]; if (t) copy(t, function () { A.toast(L("📋 Koden är kopierad", "📋 Code copied"), { id: "evl" }); }); });
     wrap.appendChild(b); wrap.appendChild(codeEl);
     box.appendChild(wrap);
     prep(inv.id).then(function (t) {   // made when the sheet renders: navigator.share must run inside the tap
@@ -111,16 +111,16 @@
   function sheet(code, d) {
     A.openSheet(L("📨 Inbjudan", "📨 Invite"), function (body) {
       var card = h("div", { class: "evl-card" }, [
-        h("div", { class: "evl-kick", text: (d.from ? d.from + L(" bjuder in dig", " invites you") : L("Du ä bjuden", "You're invited")) }),
+        h("div", { class: "evl-kick", text: (d.from ? d.from + L(" bjuder in dig", " invites you") : L("Du är bjuden", "You're invited")) }),
         h("h3", { class: "evl-title", text: d.title || "" }),
         h("p", { class: "evl-when", text: "🕗 " + when(d.starts_at) + (d.place ? " · 📍 " + d.place : "") }),
         h("p", { class: "evl-who" }, [faces(d.faces), document.createTextNode(" " + L((d.yes | 0) + " kommer", (d.yes | 0) + " going") + ((d.maybe | 0) ? L(" · " + d.maybe + " kanske", " · " + d.maybe + " maybe") : ""))])
       ]);
       body.appendChild(card);
       var st = h("p", { class: "evl-st", role: "status", "aria-live": "polite" });
-      if (d.live === false) { body.appendChild(h("p", { class: "muted", text: L("Eventet ä över eller inställt.", "The event is over or cancelled.") })); return; }
+      if (d.live === false) { body.appendChild(h("p", { class: "muted", text: L("Eventet är över eller inställt.", "The event is over or cancelled.") })); return; }
       var row = h("div", { class: "row evl-ans" });
-      [["yes", L("✅ Jag kommer", "✅ I'm going"), "btn-green"], ["maybe", L("🤔 Kanske", "🤔 Maybe"), ""], ["no", L("❌ Kan int'", "❌ Can't"), ""]].forEach(function (x) {
+      [["yes", L("✅ Jag kommer", "✅ I'm going"), "btn-green"], ["maybe", L("🤔 Kanske", "🤔 Maybe"), ""], ["no", L("❌ Kan inte", "❌ Can't"), ""]].forEach(function (x) {
         var b = h("button", { type: "button", class: "btn " + x[2] + (d.my_answer === x[0] ? " on" : ""), "aria-pressed": String(d.my_answer === x[0]), text: x[1] });
         b.addEventListener("click", function () { answer(code, x[0], b, st); });
         row.appendChild(b);
@@ -137,8 +137,8 @@
         b.disabled = false;
         if (r.error) {
           var c = U.errCode ? U.errCode(r.error) : "";
-          st.textContent = c === "invite_over" ? L("Eventet ä över.", "The event is over.") : c === "too_many" ? L("Fullt! Max 60 personer.", "Full! Max 60 people.")
-            : c === "slow_down" ? L("Lugn – vänta en stund.", "Easy – wait a bit.") : L("Kunde int' svara. Försök igen.", "Could not answer. Try again.");
+          st.textContent = c === "invite_over" ? L("Eventet är över.", "The event is over.") : c === "too_many" ? L("Fullt! Max 60 personer.", "Full! Max 60 people.")
+            : c === "slow_down" ? L("Lugn – vänta en stund.", "Easy – wait a bit.") : L("Kunde inte svara. Försök igen.", "Could not answer. Try again.");
           return;
         }
         var d = A.parseData(r.data) || {};

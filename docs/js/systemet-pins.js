@@ -245,7 +245,7 @@
     ".sb-card{min-width:190px;display:grid;gap:4px;font:400 14px/1.3 var(--body,system-ui,sans-serif)}.sb-h{font-weight:700;font-size:15px}" +
     ".sb-check{color:var(--ds-amber-t,var(--amber));font-weight:600}.sb-st{font-weight:600}.sb-today,.sb-addr{opacity:.85}.sb-row{margin-top:4px}.sb-note{font-size:12px;opacity:.65;margin-top:2px}";
   var T = { head: ["Systembolaget", "Systembolaget"], row: ["Systembolaget på kartan", "Systembolaget on the map"],
-    note: ["Butiker och öppettider från zoom 12. Bara plats och tider – ingen reklam. Krogarna går alltid först.", "Stores and opening hours from zoom 12. Location and hours only. Bars always come first."] };
+    note: ["Butiker och öppettider när du zoomar in. Bara plats och tider – ingen reklam. Krogarna går alltid först.", "Stores and opening hours when you zoom in. Location and hours only. Bars always come first."] };
   function settingsBlock(body) {
     body.appendChild(A.el("h3", { text: tx(T.head[0], T.head[1]) }));
     var sw = A.el("button", { type: "button", class: "switch sb-switch", role: "switch", "aria-checked": String(on()), "aria-label": tx(T.row[0], T.row[1]) });

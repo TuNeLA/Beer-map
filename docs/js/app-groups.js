@@ -74,7 +74,6 @@
         ]));
         body.appendChild(el("button", { type: "button", class: "btn pn-textlink grp-code", text: gtx("Har du en kod? Gå med", "Have a code? Join"), onclick: function () { showJoin(""); } }));
         mods("groupsSheet", body);   // "Kom hit!"
-        var q = body.querySelector(".inv-q"); if (q) q.remove();   // R-24: the big invite card (invite.js quickBox) is now the button "Bjud in"
         topLine();
         list.appendChild(el("li", { class: "muted", text: "…" }));
         groupsList = list;   // cifix3: set at once: a fresh answer that lands before the cached rows are drawn is kept (list.__fresh) and patched in
@@ -222,7 +221,7 @@
     if (!LIVE || !GI || !GI.mute || !GI.muted || !g || !g.id) return;
     var sw = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "true", "aria-label": en ? "Game invites from this group" : "Spelinbjudningar från gruppen" });
     var row = el("div", { class: "toggle-row g-acts g-gmute", hidden: "" }, [el("span", {}, [en ? "Game invites" : "Spelinbjudningar",
-      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när nån öppnar ett spel." })]), sw]);
+      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när någon öppnar ett spel." })]), sw]);
     sw.addEventListener("click", function () {
       var on = sw.getAttribute("aria-checked") !== "true";
       sw.setAttribute("aria-checked", String(on));

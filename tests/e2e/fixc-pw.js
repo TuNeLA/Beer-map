@@ -67,7 +67,7 @@ async function app(browser, w, o = {}) {
   const { ctx, page } = await ctxFor(browser, { width: w, height: o.h || 844 });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   const st = {}; await server(page, o, st);
-  if (o.duel) await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gängkamp duels are behind PN_CFG.gangkamp (off on live); N-20 still checks Anta
+  if (o.duel) await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gruppkamp duels are behind PN_CFG.gangkamp (off on live); N-20 still checks Anta
   await boot(page);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
   return { ctx, page, st, errs };
@@ -209,8 +209,8 @@ const src = async (p) => { try { const r = await fetch(BASE + p); return r.ok ? 
     await page.goto(BASE + "?join=M9SKSY&by=Ada");
     await page.waitForSelector(".jn-mem:not([hidden])", { timeout: 20000 }).catch(() => {}); await wait(page, 5000);
     const t = await page.evaluate(() => (document.querySelector(".jn-mem") || {}).textContent || "");
-    if (mem) ok("[390] N-15 I am already a member (3 with me): \"3 i gänget\", never \"3 i gänget redan\"", /3 i gänget/.test(t) && !/redan/.test(t), t);
-    else ok("[390] N-15 not a member yet: \"2 i gänget redan\" (the others)", /2 i gänget redan/.test(t), t);
+    if (mem) ok("[390] N-15 I am already a member (3 with me): \"3 i gruppen\", never \"3 i gruppen redan\"", /3 i gruppen/.test(t) && !/redan/.test(t), t);
+    else ok("[390] N-15 not a member yet: \"2 i gruppen redan\" (the others)", /2 i gruppen redan/.test(t), t);
     await shot(page, "join-" + (mem ? "member" : "new"), 390);
     await ctx.close();
   }
@@ -268,7 +268,7 @@ const src = async (p) => { try { const r = await fetch(BASE + p); return r.ok ? 
   // E8 (lane i18n 24 Nov): pnui.js / gw.js wrap these words in I18N.L(sv, en) (English behind a test flag): same Swedish words
   if (want("copy")) {
     const pf = await src("js/pinfolj.js");
-    ok("N-19 \"Pinnen följer med dig\" hint = the T-09 rule (gang sees, friends outside the gang only the area, no name)", /Gänget ser var du ä nu\. Vänner utanför gänget och andra ser bara området eller krogen, utan namn/.test(pf) && !/Bara vänner och gänget ser var du/.test(pf), pf.length);
+    ok("N-19 \"Pinnen följer med dig\" hint = the T-09 rule (gang sees, friends outside the gang only the area, no name)", /Gruppen ser var du är nu\. Vänner utanför gruppen och andra ser bara området eller krogen, utan namn/.test(pf) && !/Bara vänner och gruppen ser var du/.test(pf), pf.length);
     const nw = await src("js/news.js"), mm = nw.match(/function sentences\(t\) \{ return (String\(t\)\.replace\(.*?\); \}\); )\}/);
     let out = null; try { out = mm ? new Function("t", "return " + mm[1])("Perfekt tid att skicka ”Ikväll?” till gänget. nu kör vi! ja") : null; } catch (e) { out = "ERR " + e.message; }
     ok("N-19 ticker: no capital after a quoted question (\"”Ikväll?” till gänget\"), sentences still start with a capital", out === "Perfekt tid att skicka ”Ikväll?” till gänget. Nu kör vi! Ja", out);

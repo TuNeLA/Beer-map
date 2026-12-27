@@ -295,7 +295,7 @@ function noJump(fr, w0, h0, moveMax) {
       ok(true, "B6 " + name + " closes (sheet system)", gone);
     }
     // toast: the fade-out copy keeps the toast's size
-    await page.evaluate(() => window.PNDS._A().toast("Skål! Ölen ä räknad.", { ms: 1500, urgent: true })); await wait(page, 600);
+    await page.evaluate(() => window.PNDS._A().toast("Skål! Ölen är räknad.", { ms: 1500, urgent: true })); await wait(page, 600);
     const t0 = await page.evaluate(() => { const t = document.querySelector("#toasts .toast"); if (!t) return null; const r = t.getBoundingClientRect(); return { w: r.width, h: r.height }; });
     const tf = await page.evaluate(() => new Promise((res) => {
       const out = [], t0 = performance.now();
@@ -360,7 +360,7 @@ function noJump(fr, w0, h0, moveMax) {
     await page.waitForFunction(() => { const r = document.getElementById("ps-root"); return r && r.querySelector(".ps-cover"); }, null, { timeout: 15000 }).catch(() => {});
     await wait(page, 500);
     const ps = await page.evaluate(() => { const r = document.getElementById("ps-root"); return { cover: !!(r && r.querySelector(".ps-cover")), map: !!document.getElementById("ps-map"), fail: !!(r && /gick int/.test(r.textContent)), bars: (window.PASSPORT.data() || { bars: [] }).bars.length, api: typeof window.PASSPORT.refresh }; });
-    ok(slow.seen > 0 && ps.cover && ps.map && !ps.fail && ps.bars === 1, "B5 Ölpasset opened while the app's passport load is on the way shows the passport + map (no 'gick int' att hämta')", { seen: slow.seen, ...ps });
+    ok(slow.seen > 0 && ps.cover && ps.map && !ps.fail && ps.bars === 1, "B5 Ölpasset opened while the app's passport load is on the way shows the passport + map (no 'gick inte att hämta')", { seen: slow.seen, ...ps });
     ok(ps.api === "function", "PASSPORT.refresh is still public (B5 hook line had commented it out)", ps.api);
     await shot(page, "B5-passport-slowload-390");
     await ctx.close();

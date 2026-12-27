@@ -642,7 +642,7 @@
     "🏁 Krogrundan är klar! {total} stopp, noll stress. Nu hemåt med tuben.",
     {"mix": 0.1}
   ],
-  "rally.sent": "🪖 Inkallelsen är skickad! Asså, nu får vi se vilka som är riktiga soldater.",
+  "rally.sent": "🪖 Samlingen är skickad! Asså, nu får vi se vilka som är riktiga soldater.",
   "rally.yes": "✅ Du är på väg! Spring, typ. Tuben går om fyra min.",
   "rally.no": "❌ Desertör! Asså, okej. Vila du.",
   "medal.stammis.line": "Bartendern vet redan vad du ska ha. I Stockholm. Det är stort.",
@@ -997,7 +997,7 @@
     {"mix": 0.1}
   ],
   "after.wrapped": [
-    "🎁 Öl Wrapped: din bas var {favBar}. Personalen hälsar på dig, och det är Stockholm.",
+    "🎁 Tillbakablick: din bas var {favBar}. Personalen hälsar på dig, och det är Stockholm.",
     "🎁 Du var ute {nights} kvällar. Typ lika många som du stått i bostadskön i år.",
     "🎁 Din favoritsort: {topType}. Fett val.",
     "🎁 Bästa kvällen: {bestNight}. Söder pratar fortfarande om den.",
@@ -1032,8 +1032,8 @@
   "medal.sg100.line": "Hundra skål! Du hälsar på folk i hissen också, eller?",
   "medal.sr10.line": "Tio skål till dig. Folket älskar dig. Även de från Östermalm.",
   "medal.sr100.line": "100 skål. Asså, du är mer populär än en ledig lägenhet på Söder.",
-  "medal.inryckt.line": "Du svarade ja på en inkallelse. Plikten kallade, och du tog tuben.",
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitligare än pendeln.",
+  "medal.inryckt.line": "Du svarade ja på en samling. Plikten kallade, och du tog tuben.",
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitligare än pendeln.",
   "medal.trumslag.line": "Du blåste till samling. Folket kom. I Stockholm. På en vardag. Fett.",
   "medal.hemvarn.line": "Du sa \"jag är hemma\". Klokt, soldat. Nattbussen gjorde sitt.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen, asså.",
@@ -1151,9 +1151,9 @@
     {"mix": 0.1}
   ],
   "rally.ph": "Behöver folk till skyttegraven, typ nu!",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min. Det här är inte Stureplan.",
+  "rally.slow": "Lugn, generalen. Max en samling per 3 min. Det här är inte Stureplan.",
   "rally.maybe": "🤔 Kanske? Asså, väldigt Stockholm. Ölguden noterar tvekan.",
-  "rally.closed": "Inkallelsen är stängd. Vila i frid, skyttegraven. Typ.",
+  "rally.closed": "Samlingen är stängd. Vila i frid, skyttegraven. Typ.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Truppen är informerad, typ.",
     "📋 Marschorder: {tid}, {bar}. Kolla SL-appen, sen kängorna på!",
@@ -1405,7 +1405,7 @@
   "gang.story.line.rallyQuiet": [
     "{by} kallade in förstärkning – alla satt i möte",
     "{by} ropade på hjälp – Stockholm svarade inte",
-    "Inkallelse till {place} – eko över Saltsjön",
+    "Samling vid {place} – eko över Saltsjön",
     {"mix": 0.1}
   ],
   "gang.story.line.status": [
@@ -1472,7 +1472,7 @@
   "gang.story.line.rally": [
     "Förstärkning tillkallades – {yes} svarade, typ",
     "{by} blåste till samling – {yes} tog tuben",
-    "Inkallelse till {place}: {yes} sa ja. I Stockholm!",
+    "Samling vid {place}: {yes} sa ja. I Stockholm!",
     {"mix": 0.1}
   ],
   "gang.story.line.photo": [
@@ -1584,7 +1584,7 @@
     "📖 Dags att skämmas lite: {n} citat från igår. Hela Söder får veta."
   ],
   "gang.pollWinner": [
-    "🏆 Det blir {bar}! Inkallelsen är ute, asså.",
+    "🏆 Det blir {bar}! Samlingen är ute, asså.",
     "🏆 Folket valde {bar}. Ta tuben!",
     "🏆 Rösterna är räknade: {bar}. Framåt marsch, typ."
   ],
@@ -1602,7 +1602,7 @@
   ],
   "gang.paper.big.rally": [
     "{name} BLÅSTE TILL SAMLING – TRUPPEN TOG TUBEN",
-    "INKALLELSE! {name} SAMLADE GÄNGET. I STOCKHOLM. EN VARDAG"
+    "SAMLING! {name} SAMLADE GÄNGET. I STOCKHOLM. EN VARDAG"
   ],
   "gang.paper.small.kebab": [
     "Käkvittne: {name} på {place}",
@@ -2263,7 +2263,7 @@
     "{name} behöver en wingman. Tryck på chippet, brorsan."
   ],
   "after.r2.ready": [
-    "Kvällsrapporten från {group} är klar, asså.",
+    "Kvällens rapport från {group} är klar, asså.",
     "{group}: rapporten från Söderfronten är klar."
   ],
   "mom.q.last_home": "Vem tar sista nattbussen?",

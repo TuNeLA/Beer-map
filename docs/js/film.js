@@ -47,7 +47,7 @@
     hint: ["Ingen förhandsvisning. Som förr i tiden.", "Det du fotar ser ingen förrän kl 10 – inte ens du.", "Tio bilder. Välj med hjärtat.",
       "Varje knäpp är en överraskning i morron.", "Dalarnas modernaste engångskamera.", "Tummen bort från linsen, soldat."],
     devBody: ["{n} bilder från igår väntar.", "Mörkrummet är klart. {n} bilder.", "Gårdagens bevis är framkallade.", "Kom och se vad ni gjorde i natt.",
-      "Fotolabbet har jobbat hela natten.", "{n} bilder. Ingen kan förneka nåt nu.", "Rullen är tillbaka från framkallningen."],
+      "Fotolabbet har jobbat hela natten.", "{n} bilder. Ingen kan förneka något nu.", "Rullen är tillbaka från framkallningen."],
     rollHead: ["🎞️ Gårdagens rulle", "🎞️ Från mörkrummet", "🎞️ Framkallat & klart", "🎞️ Bildbevisen", "🎞️ Kvällen i bilder"],
     waiting: ["⏳ Filmen ligger i framkallningen. Kl 10:00 ser ni allt.", "⏳ Mörkrummet jobbar. Kom tillbaka kl 10.", "⏳ Ingen tjuvkik! Klockan 10 vet ni."],
     none: DIALEKT.list("film.none", ["Inga framkallade filmer än. Ta första bilden ikväll!", "Rullen är tom. Någon måste börja knäppa."], {n: 2}),
@@ -55,13 +55,13 @@
   };
   var ERR = {
     not_member: ["Du är inte med i gruppen.", "You are not in this group."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
     slow_down: ["Lugn, fotografen. Vänta en sekund.", "Easy. Wait a second."],
     film_empty: ["Filmen är slut! Framkallas kl 10.", "Out of film. Developed at 10:00."],
     film_full: ["Gruppens film är full för ikväll (60 bilder).", "The group's roll is full."],
-    photo_not_found: ["Bilden ä borta.", "The photo is gone."],
-    invalid_emoji: ["Den reaktionen finns int'.", "Unknown reaction."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    photo_not_found: ["Bilden är borta.", "The photo is gone."],
+    invalid_emoji: ["Den reaktionen finns inte.", "Unknown reaction."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
@@ -158,7 +158,7 @@
       var tn = !fr && pg && (pg.group_n | 0) > 0 && (pg.left | 0) > 0 && !nightOver();   // 0195
       b.classList.toggle("fm-tonight", !!tn);
       if (fr) sub.textContent = L("🎞️ Ny film! " + fr.n + " bilder", "🎞️ New roll! " + fr.n);
-      else if (tn) sub.textContent = L(DIALEKT.v("film.ganget_fotar_ikvall", 0, {left: pg.left}, "🔴 Gänget fotar ikväll · {left} kvar för dig"), "🔴 Shooting tonight · " + pg.left + " left for you");
+      else if (tn) sub.textContent = L(DIALEKT.v("film.ganget_fotar_ikvall", 0, {left: pg.left}, "🔴 Gruppen fotar ikväll · {left} kvar för dig"), "🔴 Shooting tonight · " + pg.left + " left for you");
       else if (pg) sub.textContent = pg.left > 0 ? L(pg.left + " bilder kvar", pg.left + " shots left") : L("Filmen slut · kl 10", "Out of film · 10:00");
       else sub.textContent = L("10 bilder per kväll", "10 shots per night");
     }
@@ -199,6 +199,18 @@
     try { if (camG && camG.id) localStorage.setItem("olnu.fmPick", JSON.stringify({ g: camG.id, n: camG.name || "", t: Date.now() })); } catch (e) {}   // review2
     fileInp.click();
   }
+  // r-clean (R-65): the camera (js/filmcam.js) and the film looks (js/filmfx.js) load when a film sheet opens, next to its data: one tap.
+  // They also load at the start when a photo waits in the camera's queue (olnu.fmQ, set by filmcam.js) or the phone closed the app under the camera.
+  function camLoad() { return PN.need(["filmfx.js", "filmcam.js"]).then(function () { window.FILMCAM.init(A); }); }
+  function camReady(p) { return Promise.all([p, camLoad().catch(function () {})]).then(function (r) { return r[0]; }); }
+  function camResume() {
+    var go = function () { camLoad().then(function () { window.FILMCAM.onAuthed(); }, function () {}); }, q = U.ls.get("olnu.fmQ", "");
+    if (q === "1" || U.ls.get("olnu.fmPick", "")) { go(); return; }
+    if (q === "0" || !window.indexedDB) return;
+    // no mark yet (first start with this version): look once if the old queue exists
+    if (!indexedDB.databases) { go(); return; }
+    indexedDB.databases().then(function (l) { if (l.some(function (d) { return d.name === "olnu-film-q"; })) go(); else U.ls.set("olnu.fmQ", "0"); }, go);
+  }
   function openCam(g) {
     camG = g;
     try { stockOf(g.id, true); } catch (e) {}   // cm: the film, in parallel with film_state
@@ -206,8 +218,9 @@
       var root = el("div", { class: "fm-sheet" });
       body.appendChild(root);
       root.appendChild(el("p", { class: "muted", text: L("Laddar filmen…", "Loading the film…") }));
-      camState(g.id, true).then(function (d) {
+      camReady(camState(g.id, true)).then(function (d) {
         if (!document.body.contains(root)) return;
+        var sk = stocks[g.id]; if (sk && sk.d && FX()) FX().setRoll(g.id, sk.d.film);   // the answer came before the film looks
         if (!d) { root.innerHTML = ""; root.appendChild(el("p", { class: "muted", text: errText("error") })); return; }
         drawCam(root, g, d);
       });
@@ -230,14 +243,14 @@
       el("div", { class: "fm-top" }, [el("span", { class: "fm-brand", text: "PINTSNOW · ENGÅNGS 27" }), el("span", { class: "fm-flash", text: "⚡" })]),
       vf,
       el("div", { class: "fm-bottom" }, [lcd, el("div", { class: "fm-count" }, [
-        el("b", { class: "fm-left", text: left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen ä slut", "Out of film") }),
+        el("b", { class: "fm-left", text: left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen är slut", "Out of film") }),
         frames]), shutter])
     ]);
     root.appendChild(cam);
     try { filmRow(root, g, d, cam); } catch (e) {}   // cm
     root.appendChild(el("p", { class: "fm-dev", text: L("🔒 Ingen ser bilderna – inte ens du – förrän kl 10:00 i morron. Då framkallas filmen.",
       "🔒 Nobody sees the photos – not even you – until 10:00 tomorrow.") }));
-    root.appendChild(el("p", { class: "fm-grp muted", text: L("Gänget har tagit " + (d.group_n | 0) + " bilder ikväll" + ((d.shooters | 0) ? " (" + d.shooters + " fotografer)" : "") + ".",
+    root.appendChild(el("p", { class: "fm-grp muted", text: L("Gruppen har tagit " + (d.group_n | 0) + " bilder ikväll" + ((d.shooters | 0) ? " (" + d.shooters + " fotografer)" : "") + ".",
       "The group took " + (d.group_n | 0) + " shots tonight.") }));
     shutter.disabled = left <= 0 || (d.group_n | 0) >= (d.group_max | 0 || 60);
     var busy2 = false, inl = null;
@@ -278,8 +291,8 @@
       root.appendChild(A.btn("🎞️ " + dayLbl(x.evening) + " · " + (x.alive | 0) + L(" bilder", " photos") + ((x.alive | 0) < (x.n | 0) ? L(" (resten utgångna)", " (rest expired)") : ""),
         "btn-block fm-roll-btn" + (has(SEEN_KEY, rollKey(g.id, x.night)) ? "" : " new"), function () { openRoll(g, x.night); }));
     });
-    root.appendChild(el("p", { class: "fm-note muted", text: d.keeps ? L("💾 Gruppen sparar chatten: filmerna ligger kvar i 30 dar.", "💾 Kept 30 days.")
-      : L("Filmerna ligger kvar i 7 dar efter framkallningen.", "Rolls stay 7 days after developing.") }));
+    root.appendChild(el("p", { class: "fm-note muted", text: d.keeps ? L("💾 Gruppen sparar chatten: filmerna ligger kvar i 30 dagar.", "💾 Kept 30 days.")
+      : L("Filmerna ligger kvar i 7 dagar efter framkallningen.", "Rolls stay 7 days after developing.") }));
   }
   function flash(cam) {
     try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
@@ -294,7 +307,7 @@
       var root = el("div", { class: "fm-sheet" });
       body.appendChild(root);
       root.appendChild(el("p", { class: "muted", text: L("Hämtar från mörkrummet…", "Fetching from the darkroom…") }));
-      call("film_roll", { p_group_id: g.id, p_night: night || null }).then(function (r) {
+      camReady(call("film_roll", { p_group_id: g.id, p_night: night || null })).then(function (r) {
         if (!document.body.contains(root)) return;
         root.innerHTML = "";
         if (r.error) { root.appendChild(el("p", { class: "muted", text: errText(codeOf(r.error)) })); return; }
@@ -426,7 +439,7 @@
     id = String(id);
     if (urls[id]) return Promise.resolve(urls[id]);
     if (loading[id]) return loading[id];
-    loading[id] = call("film_photo", { p_photo_id: +id }).then(function (r) {
+    loading[id] = camReady(call("film_photo", { p_photo_id: +id })).then(function (r) {   // stripJpeg below is in filmfx.js
       delete loading[id];
       if (r.error) throw new Error(codeOf(r.error));
       var x = A.parseData(r.data), bin = atob(x.b64), a = new Uint8Array(bin.length);
@@ -524,7 +537,7 @@
       nm.textContent = filmName(film);
       if (brand) brand.textContent = "PintsNow · " + filmName(film);
       var locked = !st || !!st.locked || (d.group_n | 0) > 0;
-      sub.textContent = !st ? F.line(film) : locked ? L("Låst. Gänget har börjat fota.", "Locked. The group has started.") : (st.film ? F.line(film) : L("Standard. Byt innan första bilden.", "Default. Change it before the first photo."));
+      sub.textContent = !st ? F.line(film) : locked ? L("Låst. Gruppen har börjat fota.", "Locked. The group has started.") : (st.film ? F.line(film) : L("Standard. Byt innan första bilden.", "Default. Change it before the first photo."));
       btn.hidden = locked || off.film_set_stock;
       box.classList.toggle("locked", locked); box.setAttribute("data-st", st ? "ok" : "wait");
       // Developed rolls in this sheet: add the film name.
@@ -538,7 +551,7 @@
       var st = (stocks[g.id] || {}).d || {}, cur = F.has(st.film) ? st.film : F.DEFAULT, sel = cur;
       panel.innerHTML = ""; panel.hidden = false;
       panel.appendChild(el("h3", { class: "fm-pick-h", text: L("Välj kvällens film", "Pick tonight's film") }));
-      panel.appendChild(el("p", { class: "fm-pick-p", text: L("En film för hela gänget. Ingen ser resultatet förrän bilderna är framkallade.", "One film for the whole group. Nobody sees the result until the photos are developed.") }));
+      panel.appendChild(el("p", { class: "fm-pick-p", text: L("En film för hela gruppen. Ingen ser resultatet förrän bilderna är framkallade.", "One film for the whole group. Nobody sees the result until the photos are developed.") }));
       var grid = el("div", { class: "fm-stocks", role: "radiogroup", "aria-label": L("Filmer", "Films") });
       var vid = root.querySelector(".fm-vf video"), src = null;
       try { if (vid && vid.videoWidth) { src = document.createElement("canvas"); var k = 320 / Math.max(vid.videoWidth, vid.videoHeight); src.width = Math.round(vid.videoWidth * k); src.height = Math.round(vid.videoHeight * k); src.getContext("2d").drawImage(vid, 0, 0, src.width, src.height); } } catch (e) { src = null; }
@@ -654,7 +667,7 @@
       }, function (e) {
         main.disabled = false;
         plog("cam.save", { count: 0, method: "fail", err: String((e && e.name) || "error").slice(0, 24) });
-        A.toast(L("Det gick int' att spara. Prova igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
+        A.toast(L("Det gick inte att spara. Försök igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
         ready();
       });
     }
@@ -716,7 +729,7 @@
     try { closeV(); } catch (e) {}
   }
   function askRemove(id, closeV) {
-    miniSheet(L("Ta bort bilden?", "Remove the photo?"), L("Den försvinner för hela gänget. Det går inte att ångra.", "It goes for the whole group. You cannot undo this."), [
+    miniSheet(L("Ta bort bilden?", "Remove the photo?"), L("Den försvinner för hela gruppen. Det går inte att ångra.", "It goes for the whole group. You cannot undo this."), [
       { label: L("Ta bort för alla", "Remove for everyone"), cls: "btn-danger", fn: function () {
         call("film_remove", { p_photo_id: +id }).then(function (r) {
           if (r.error) { A.toast(errText(codeOf(r.error)), { err: true, cls: "fm-own" }); return; }
@@ -733,7 +746,7 @@
         gone(id, closeV); A.toast(L("Tack. Bilden är dold för dig. Vi tittar på den.", "Thanks. The photo is hidden for you."), { cls: "fm-own", ms: 5000 });
       });
     };
-    miniSheet(L("Anmäl bilden", "Report the photo"), L("Vad är fel? Den du anmäler får int' veta att det var du.", "What is wrong? The person does not learn it was you."), [
+    miniSheet(L("Anmäl bilden", "Report the photo"), L("Vad är fel? Den du anmäler får inte veta att det var du.", "What is wrong? The person does not learn it was you."), [
       { label: L("Naket eller sexuellt", "Nude or sexual"), fn: function () { send("sex"); } },
       { label: L("Hot eller kränkning", "Threat or abuse"), fn: function () { send("hot"); } },
       { label: L("Någon under 18", "Someone under 18"), fn: function () { send("minor"); } },
@@ -753,7 +766,7 @@
       // No await before share(): iOS needs the tap. The bytes were stripped when the photo loaded.
       var f = { name: save.download, blob: b }, m = F.saveMethod([new File([b], f.name, { type: "image/jpeg" })]);
       F.save([f], m === "zip" ? "files" : m).then(function (r) { if (r && r.method !== "cancel") plog("cam.save", { count: 1, method: r.method === "files" ? "single" : r.method }); }, function () {
-        A.toast(L("Det gick int' att spara bilden.", "Could not save the photo."), { err: true });
+        A.toast(L("Det gick inte att spara bilden.", "Could not save the photo."), { err: true });
       });
     });
   }
@@ -803,12 +816,12 @@
     return (P.groups || []).filter(function (x) { return (x.group_n | 0) > 0 && (x.left | 0) > 0 && (x.group_n | 0) < 60; })
       .sort(function (a, b) { return (Date.parse(b.first_at) || 0) - (Date.parse(a.first_at) || 0); });
   }
-  function gName(x) { return (x && x.group_name) || L("Gänget", "The gang"); }
+  function gName(x) { return (x && x.group_name) || L("Gruppen", "The group"); }
   function chipHTML() {
     var lg = liveGroups(); if (!lg.length) return "";
     var esc = U.esc, x = lg[0], one = lg.length === 1;
-    var txt = one ? L("Gänget fotar", "The gang shoots") : L(lg.length + " gäng fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
-    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " gäng fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
+    var txt = one ? L("Gruppen fotar", "The group shoots") : L(lg.length + " grupper fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
+    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " grupper fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
       : L(". Tryck för att välja grupp.", ". Tap to pick a group."));
     return '<button type="button" class="hx-chip fm-chip" data-hx="film" aria-label="' + esc(aria) + '"><span aria-hidden="true">📸</span><span class="fm-cn" aria-hidden="true">' +
       esc(txt) + "</span>" + (one ? '<b class="fm-ck" aria-hidden="true">' + (x.left | 0) + "</b>" : "") + "</button>";
@@ -850,17 +863,14 @@
       if (camRoot && camRoot.g.id === gid && document.body.contains(camRoot.root)) drawCam(camRoot.root, camRoot.g, Object.assign({}, camRoot.d, { left: x.left | 0, mine: x.mine | 0, group_n: x.group_n | 0 }));
     },
     openCam: openCam, openRoll: openRoll, albumExtra: albumExtra,   // cm: albumExtra (Kvällsrepris tile)
-    openFilmLink: openFilmLink, addToStory: addToStory, _url: photoUrl, _texts: T,
+    openFilmLink: openFilmLink, addToStory: addToStory, _url: photoUrl, _texts: T, _cam: camLoad,   // _cam: tests
     init: function (api) {
       A = api;
-      try { if (window.FILMCAM) window.FILMCAM.init(api); } catch (e) {}
       /* ⚡ SPEED: no own resume poll (app.js polls once after the session refresh; onPoll does the rest) */
     },
     onAuthed: function () {
       load(true); var id = linkFromUrl(); if (id) { openFilmLink(id, linkCam); return; }
-      if (window.FILMCAM && window.FILMCAM.onAuthed) { try { window.FILMCAM.onAuthed(); } catch (e) {} return; }
-      var p = null; try { p = JSON.parse(localStorage.getItem("olnu.fmPick") || "null"); localStorage.removeItem("olnu.fmPick"); } catch (e) {}
-      if (p && p.g && Date.now() - (p.t || 0) < 5 * 60e3) { setTimeout(function () { openCam({ id: String(p.g), name: String(p.n || "") }); }, 800); setTimeout(function () { A.toast(L('📷 Telefonen startade om appen medan kameran var öppen. Försök igen – eller ta bilden först och välj den sen.', '📷 The phone restarted the app while the camera was open. Try again – or take the photo first and pick it after.'), { ms: 8000, urgent: true }); }, 1500); }
+      camResume();
     },
     onReadyShow: function () { var id = linkFromUrl(); if (id) { openFilmLink(id, linkCam); return "film"; } return ""; },
     hudChipsHTML: function () { return chipHTML(); },

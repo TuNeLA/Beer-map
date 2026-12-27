@@ -55,7 +55,7 @@ test("gameshell: fun titles come from the scores only (no drink, no penalty word
 
 test("split: one file per game, loaded by the room loaders and named in index.html; no emoji strings in the game files", () => {
   const html = rd("docs/index.html");
-  for (const f of SPEL.concat(PARTY, ["gameshell.js"])) assert.match(html, new RegExp('<script type="text/x-lazy" src="\\./js/' + f.replace(/[.-]/g, "\\$&") + '"></script>'), f);
+  for (const f of SPEL.concat(PARTY, ["gameshell.js"])) assert.match(html, new RegExp('<script type="text/x-lazy" data-demand="1" src="\\./js/' + f.replace(/[.-]/g, "\\$&") + '"></script>'), f);
   assert.match(html, /<link rel="x-lazy-css" href="\.\/gameshell\.css">/);
   const sj = rd("docs/js/spel.js"), pj = rd("docs/js/party.js");
   for (const f of SPEL.concat(["gameshell.js"])) assert.ok(sj.includes('"' + f + '"'), "spel.js loads " + f);

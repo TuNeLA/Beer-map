@@ -1545,9 +1545,9 @@
   var COLOR_OF = { hc: ["hx", HAIRC], uc: ["ux", TOPC] };   // palette slot → its "egen färg" key
   var KEEP_LINK = { hc: ["hx", "h2", "ht"], uc: ["ux"], bg: ["bx"] };
   function tileVB(k) { for (var i = 0; i < TABS.length; i++) for (var j = 0; j < TABS[i][3].length; j++) if (TABS[i][3][j][0] === k) return TABS[i][3][j][3] && TABS[i][3][j][3] !== "sw" ? TABS[i][3][j][3] : ""; return ""; }
-  var SAVE_SV = ["Snyggt! Nu känner gänget igen dä.", "Sparat. Spegeln säger tack.", "Uniformen sitter. Ut å visa dä!",
-    "Klart! Nu ä du snyggast på kartan.", "Sparad, soldat. Lagom stilig.", "Ny look inskriven i liggaren.", "Dä va fint, dä. Sparat!"];
-  var DICE_SV = ["Tärningen har talat!", "Slumpen ä din stylist ikväll.", "Ny agent, samma törst.", "Hemlig identitet: klar.", "Inkognito? Ja, typ."];
+  var SAVE_SV = ["Snyggt! Nu känner gänget igen dig.", "Sparat. Spegeln säger tack.", "Uniformen sitter. Ut och visa den!",
+    "Klart! Nu är du snyggast på kartan.", "Sparad, soldat. Lagom stilig.", "Ny look inskriven i liggaren.", "Det var fint, det. Sparat!"];
+  var DICE_SV = ["Tärningen har talat!", "Slumpen är din stylist ikväll.", "Ny agent, samma törst.", "Hemlig identitet: klar.", "Inkognito? Ja, typ."];
   var lastSave = -1, lastDice = -1;
   function pickLine(a, last) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last) i = (i + 1) % a.length; return i; }
   function lsGet(k, d) { try { return U.ls.getJSON(k, d); } catch (e) { return d; } }
@@ -1594,7 +1594,7 @@
   function openEditor(opts) {
     if (off || !A || !A.openSheet) return;
     var go = function () {
-      if (!me) { A.toast(L("Kunde int' hämta din avatar. Prova igen.", "Could not load your avatar."), { err: true }); return; }
+      if (!me) { A.toast(L("Kunde inte hämta din karaktär. Försök igen.", "Could not load your character."), { err: true }); return; }
       if (!me.spec && !(opts && opts.full) && window.AVWIZ && window.AVWIZ.open) { window.AVWIZ.open(); return; }   // v3
       A.openSheet(L("Min karaktär", "My character"), build);
     };
@@ -1816,7 +1816,7 @@
       sec.appendChild(row);
       var mine = (f.m || []).filter(mdShow);
       if (!mine.length) {
-        var p0 = document.createElement("p"); p0.className = "muted ave-note"; p0.textContent = L("Inga medaljer än. Ut å förtjäna dom!", "No medals yet."); sec.appendChild(p0);
+        var p0 = document.createElement("p"); p0.className = "muted ave-note"; p0.textContent = L("Inga medaljer än. Ut och förtjäna dem!", "No medals yet."); sec.appendChild(p0);
         return sec;
       }
       if (draft.ms === 0) return sec;
@@ -1861,7 +1861,7 @@
       setSpec(spec).then(function (r) {
         if (r.error) {
           var c = codeOf(r.error);
-          A.toast(c === "locked" ? L("Dä där ä låst än. Samla fler meriter!", "That item is still locked.") : c === "slow_down" ? L("Lugna dä, prova igen om en sekund.", "Slow down, try again.") : L("Kunde int' spara. Prova igen.", "Could not save. Try again."), { err: true });
+          A.toast(c === "locked" ? L("Det där är låst än. Samla fler poäng!", "That item is still locked.") : c === "slow_down" ? L("Lugn, försök igen om en sekund.", "Slow down, try again.") : L("Kunde inte spara. Försök igen.", "Could not save. Try again."), { err: true });
           saved = ""; paintPrev(); return;
         }
         var d = parse(r.data);

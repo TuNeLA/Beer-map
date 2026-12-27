@@ -87,10 +87,10 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
           res.push(items.map((x) => x.text));
         }
         const all = [].concat.apply([], res);
-        return { bad: all.filter((t) => bad.test(t)), hint: res.every((l) => l.some((t) => /^7 ute – gå med i ett gäng för att se namn$/.test(t))), first: res.map((l) => l[0]) };
+        return { bad: all.filter((t) => bad.test(t)), hint: res.every((l) => l.some((t) => /^7 ute – gå med i en grupp för att se namn$/.test(t))), first: res.map((l) => l[0]) };
       });
       ok("N P1-5 header says 7 ute → no 'nobody here' line in the ticker (8 builds)", r.bad.length === 0, r.bad.slice(0, 4));
-      ok("N P1-5 no named pins → '7 ute – gå med i ett gäng för att se namn' in every build", r.hint, r.first);
+      ok("N P1-5 no named pins → '7 ute – gå med i en grupp för att se namn' in every build", r.hint, r.first);
       await ctx.close();
     }
 
@@ -123,7 +123,7 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
           sw: document.documentElement.scrollWidth, vw: innerWidth, card: !!card };
       });
       await shot(page, "J-joined-" + w);
-      ok("J P1-6 joined, primary 'Till kartan – se gänget' visible in view (" + w + ")", st.joined && st.go === "Till kartan – se gänget" && st.goVis && st.primary && st.goInView, st);
+      ok("J P1-6 joined, primary 'Till kartan – se gruppen' visible in view (" + w + ")", st.joined && st.go === "Till kartan – se gruppen" && st.goVis && st.primary && st.goInView, st);
       ok("J P1-6 install guide is optional: folded, not shown (" + w + ")", st.folded && !st.guideShown, st);
       ok("J P1-6 no horizontal scroll (" + w + ")", st.sw <= st.vw, st);
       if (w === 390) {

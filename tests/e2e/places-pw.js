@@ -194,7 +194,7 @@ const lbInfo = (page) => page.evaluate(() => { const b = document.querySelector(
       let { ctx, page, errs, net } = await open(browser, { home: HOME_G, routes: async (p) => { await p.route(/functions\/v1\/lastbus/, (r) => J(r, BUS(52, 22))); } });
       await hem(page);
       let b = await lbInfo(page);
-      ok("E3 first time: the card asks first (rounded home zone, Trafiklab, nothing stored) + 'Visa tider' ≥ 44 px", !!b && /Sista bussen hem/.test(b.text) && /avrundad/.test(b.text) && b.go && b.goH >= 44, b);
+      ok("E3 first time: the card asks first (rounded home zone, Trafiklab, nothing stored) + 'Visa tider' ≥ 44 px", !!b && /Sista bussen hem/.test(b.text) && /avrundat/.test(b.text) && b.go && b.goH >= 44, b);
       ok("E3 nothing is sent before the yes", net.fn.length === 0, net.fn);
       if (want("shots") || process.env.PLACES_SHOTS) await page.screenshot({ path: SHOTS + "after-e3-ask.png" });
       await page.evaluate(() => document.querySelector("#bh-ov .lb-go").click()); await wait(page, 1200);

@@ -228,7 +228,7 @@ async function evSheet(page, w) {
         if (m.x && m.x.hud) console.log("  note: " + W + " " + cn + " " + pn + ": a map HUD control (" + m.x.hud + ") is over the popup's close button");
         if (pn === "centre") console.log("  " + W + " " + cn + ": card " + m.w + " px, sheet=" + m.sheet + ", scroll=" + m.scroll + ", gutter=" + m.gutter + ", ev=" + m.ev.length + ", x=" + JSON.stringify(m.x && m.x.off));
       }
-      ok(!bad.broken.length, W + " " + cn + ": B1 no word is broken mid-word (e.g. 'Visar dom sport här?')", bad.broken);
+      ok(!bad.broken.length, W + " " + cn + ": B1 no word is broken mid-word (e.g. 'Visar de sport här?')", bad.broken);
       ok(!bad.wrapped.length && !bad.act.length, W + " " + cn + ": B2 every button is on one line, the action buttons have equal height", { wrapped: bad.wrapped, act: bad.act });
       ok(!bad.x.length, W + " " + cn + ": X1 the close button is visible (44 px, icon), on top, inside the rounded card", bad.x);
       ok(!bad.over.length && !bad.ev.length, W + " " + cn + ": O1/E1 no horizontal overflow (card, event line, page)", { over: bad.over, ev: bad.ev });

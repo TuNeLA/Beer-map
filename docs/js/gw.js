@@ -97,7 +97,7 @@
     var list = h("div", { class: "ds-list" });
     var r = swRow("Fråga mig fre + lör kl 20", sub, ikvP.on === true, function (nv, sw) {
       call("ikvall_prompt_set", { p_on: nv }).then(function (res) {
-        if (res.error) { sw.setAttribute("aria-checked", String(!nv)); toast(code(res.error) === "slow_down" ? "Lugn, en sekund." : "Det gick int'. Försök igen.", { err: true }); return; }
+        if (res.error) { sw.setAttribute("aria-checked", String(!nv)); toast(code(res.error) === "slow_down" ? "Lugn, en sekund." : "Det gick inte. Försök igen.", { err: true }); return; }
         ikvP.on = nv; ikvP.at = Date.now();
         toast(nv ? "Klart. Vi frågar fre och lör kl 20." : "Okej. Ingen fråga på helgen.");
       });
@@ -124,7 +124,7 @@
     var faces = h("div", { class: "gw-ikv-blur", "aria-hidden": "true" });
     for (var i = 0; i < Math.max(3, Math.min(6, n)); i++) faces.appendChild(h("span", { class: "gw-ikv-ph" }));
     return h("section", { class: "ds-section gw-ikv-lock" }, [
-      h("h3", { class: "ds-section-h", text: "Dina vänner och gänget" }),
+      h("h3", { class: "ds-section-h", text: "Dina vänner och gruppen" }),
       h("div", { class: "ds-card gw-ikv-lockc" }, [faces,
         h("p", { class: "gw-ikv-lockt" }, [h("b", { text: "Svara för att se" }), h("span", { text: n ? (n === 1 ? "1 har svarat ikväll." : n + " har svarat ikväll.") : "Bli först att svara ikväll." })])])]);
   }
@@ -187,7 +187,7 @@
     call("knuff_send", { p_beer_id: id }).then(function (r) {
       knuffBusy = false;
       var d = data(r);
-      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma gäng." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick int'. Försök igen.", { err: true }); return; }
+      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma grupp." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick inte. Försök igen.", { err: true }); return; }
       if (d && d.ok === false) {
         btn.disabled = false;
         toast("Du knuffade " + nm + " nyss. Vänta " + dur((d.wait_s | 0) * 1000) + ".", { urgent: true });
@@ -227,7 +227,7 @@
       if (!live) { wt.pick = m; return; }
       if (!m) { if (cur) call("walk_timer_ok", { p_walk_id: mine.id }).then(function () { cur = null; wt.mine = null; paint(); toast("Larmet är av."); }); return; }
       call("walk_timer_set", { p_walk_id: mine.id, p_minutes: m }).then(function (r) {
-        var d = data(r); if (r.error || !d) { toast("Det gick int'. Försök igen.", { err: true }); return; }
+        var d = data(r); if (r.error || !d) { toast("Det gick inte. Försök igen.", { err: true }); return; }
         cur = wt.mine = d; paint(); schedule(); toast("Larm kl " + hm(d.due_at) + ".");
       });
     });
@@ -239,7 +239,7 @@
     if (!m || !m.id || !wt.pick) return;
     var mins = wt.pick; wt.pick = 0;
     call("walk_timer_set", { p_walk_id: m.id, p_minutes: mins }).then(function (r) {
-      var d = data(r); if (r.error || !d) { toast("Larmet gick int' att sätta. Följ mig hem är på ändå.", { err: true }); return; }
+      var d = data(r); if (r.error || !d) { toast("Larmet gick inte att sätta. Följ mig hem är på ändå.", { err: true }); return; }
       wt.mine = d; schedule();
       toast("Larm kl " + hm(d.due_at) + " om du inte hört av dig.", { ms: 5000 });
     });
@@ -352,7 +352,7 @@
     var thumbs = h("div", { class: "gw-al-th", "aria-hidden": "true" });
     for (var i = 0; i < Math.min(4, x.n | 0); i++) thumbs.appendChild(h("span", { class: "gw-al-ph" }));
     var card = h("button", { type: "button", class: "ds-card gw-album", "aria-label": "Gårdagens bilder är framkallade. " + x.n + " bilder. Öppna filmen." }, [
-      h("span", { class: "gw-album-t" }, [h("b", { text: "Gårdagens bilder är framkallade 📸" }), h("small", { text: (x.n | 0) + " bilder från " + (x.group_name || g.name || "gänget") })]),
+      h("span", { class: "gw-album-t" }, [h("b", { text: "Gårdagens bilder är framkallade 📸" }), h("small", { text: (x.n | 0) + " bilder från " + (x.group_name || g.name || "gruppen") })]),
       thumbs, h("span", { class: "new gw-album-new", "aria-hidden": "true" }), h("span", { class: "ds-chev", "aria-hidden": "true" })]);   // .new = "hot": gpage.js keeps it on the page
     card.addEventListener("click", function () { try { W("FILM").openRoll({ id: g.id, name: g.name }, x.night); } catch (e) {} });
     var anchor = wrap.querySelector(":scope > .gpg-now") || wrap.firstElementChild;
@@ -410,7 +410,7 @@
       loadPlaces(true).then(function (d) {
         if (!document.body.contains(box)) return;
         box.innerHTML = "";
-        if (!d) { box.appendChild(h("p", { class: "muted", text: I18N.L("Det gick int' att hämta just nu.", "Could not load it right now.") })); return; }
+        if (!d) { box.appendChild(h("p", { class: "muted", text: I18N.L("Det gick inte att hämta just nu.", "Could not load it right now.") })); return; }
         var dn = Math.min(d.dalarna_n | 0, d.dalarna_goal | 0 || 3), goal = d.dalarna_goal | 0 || 3;
         box.appendChild(h("div", { class: "gw-pl-tiles" }, [
           h("div", { class: "ds-card gw-pl-tile" }, [h("b", { text: String(d.bars_n | 0) }), h("small", { text: (d.bars_n | 0) === 1 ? I18N.L("krog", "bar") : I18N.L("krogar", "bars") })]),
@@ -419,7 +419,7 @@
           h("div", { class: "ds-card gw-pl-goal" }, [
             h("div", { class: "gw-pl-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(goal), "aria-valuenow": String(dn), "aria-label": dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") },
               [h("i", { style: "width:" + Math.round(100 * dn / goal) + "%" })]),
-            h("small", { text: dn >= goal ? I18N.L("Klart! Märket är ditt.", "Done! The badge is yours.") : dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") })])]);
+            h("small", { text: dn >= goal ? I18N.L("Klart! Medaljen är din.", "Done! The medal is yours.") : dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") })])]);
         box.appendChild(dal);
         var towns = d.towns || [];
         if (towns.length) {

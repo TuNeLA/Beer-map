@@ -23,7 +23,7 @@ function sview(o = {}, me = {}) {   // olnu_spel_view (0554 + 0557 keys)
     me: Object.assign({ k: "me", name: "Anton", score: 0, status: "in", seat: "play", hand: [], judge: false, mine: null, can_force: false }, me),
     players: [P("me", "Anton"), P("l", "Lisa"), P("o", "Oskar"), P("i", "Ida")] }, o);
 }
-const Q4 = { q: "Vem i gänget har flest meriter?", o: ["Anton", "Lisa", "Oskar", "Ida"] };
+const Q4 = { q: "Vem i gänget har flest poäng i appen?", o: ["Anton", "Lisa", "Oskar", "Ida"] };
 // a question that opened 5 s ago with a 20 s deadline (0559 pub.qt / pub.dl)
 const voteV = (o = {}, me = {}) => sview(Object.assign({ v: 2, phase: "vote", round: 1, pub: { round: 1, q: Q4, t0: iso(-5000), qt: 20, dl: iso(15000), goal: 5 } }, o), me);
 // a closed round (0559 res.pts: points, rank, move)

@@ -71,7 +71,7 @@ async function openGroup(page) {
     // c35fix: Gängkamp (purple tile) is hidden by default since I-41 (PN_CFG.gangkamp off). The fixture group's own colour is blue
     // (sa-gpcol-0 = chat accent), so the visible page has Om gruppen + Chatten in blue and Ikväll in green. Intent kept: every tile is
     // tinted (none in the plain grey), at least 2 accents, and 3 when the Gängkamp row shows.
-    ok(g.tiles.length >= 3 && !g.tiles.includes(g.grey) && new Set(g.tiles).size >= (g.gk ? 3 : 2), "group: tinted accent icon tiles (no grey tile, ≥ 2 accents, ≥ 3 with Gängkamp)", g);
+    ok(g.tiles.length >= 3 && !g.tiles.includes(g.grey) && new Set(g.tiles).size >= (g.gk ? 3 : 2), "group: tinted accent icon tiles (no grey tile, ≥ 2 accents, ≥ 3 with Gruppkamp)", g);
     await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 80; }); await wait(page, 300);
     ok(await page.evaluate(() => document.getElementById("sheet").classList.contains("pn-scrolled") && /gradient/.test(getComputedStyle(document.getElementById("sheet-body")).webkitMaskImage || getComputedStyle(document.getElementById("sheet-body")).maskImage || "")),
       "group: scrolled body fades under the header (mask)");
@@ -160,7 +160,7 @@ async function openGroup(page) {
     await page.evaluate(() => { const b = document.querySelector(".leaflet-popup .ci-btn"); if (b) b.click(); });
     await page.waitForFunction(() => !!document.querySelector(".leaflet-popup .ci-out[data-ciout]"), null, { timeout: 12000 }).catch(() => {});
     const co = await page.evaluate(() => { const p = document.querySelector(".leaflet-popup"); return { out: !!(p && p.querySelector(".ci-out[data-ciout]")), dead: !!(p && [...p.querySelectorAll(".ci-btn")].some((b) => /incheckad/i.test(b.textContent))) }; });
-    ok(co.out && !co.dead, "check-in: the button becomes 'Checka ut' at once (no dead 'Du ä incheckad här')", co);
+    ok(co.out && !co.dead, "check-in: the button becomes 'Checka ut' at once (no dead 'Du är incheckad här')", co);
     await ctx.close();
   }
   {
@@ -169,21 +169,14 @@ async function openGroup(page) {
     const gs = await page.evaluate(() => { const m = document.querySelector(".pn-gp-mem"), vis = m && !m.hidden && m.getClientRects().length > 0;
       return { vis, n: m ? m.querySelectorAll(".pn-gp-mi").length : 0, first: m && m.querySelector(".pn-gp-mn") && m.querySelector(".pn-gp-mn").textContent, beer: !!(m && m.querySelector(".pn-gp-mc.has svg.pi-beer")),
         line: (document.querySelector(".gmain .gsub") || {}).textContent || "" }; });
-    ok(gs.vis && gs.n === 12 && gs.first === "Milos" && gs.beer, "group: Gänget ikväll strip (faces, live first, count + beer glyph)", gs);
+    ok(gs.vis && gs.n === 12 && gs.first === "Milos" && gs.beer, "group: Gruppen ikväll strip (faces, live first, count + beer glyph)", gs);
     ok(/1 av 15/.test(gs.line), "group: status line from group_now (one source)", gs.line);
     await clickJS(page, ".gpg-dots"); await wait(page, 600);
     const ci = await page.evaluate(() => { const c = document.querySelector(".gpg .chief-gi"), w = document.querySelector(".gpg"); return c ? Math.round(c.getBoundingClientRect().width / w.getBoundingClientRect().width * 100) : -1; });
     ok(ci === -1 || ci >= 95, "group info: chief card spans the full width", ci);
     await ctx.close();
   }
-  {
-    const { ctx, page } = await start(browser);
-    await clickJS(page, "#btn-groups"); await wait(page, 1500);
-    const had = await page.evaluate(() => { const c = document.querySelector("[data-pnout]"); if (c) c.click(); return !!c; }); await wait(page, 1200);
-    const t = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll(".pn-un-row")].map((r) => r.textContent), ikv: !!document.querySelector(".pn-un-ikv") }));
-    ok(had && t.title === "Ute nu" && t.rows.some((x) => /Milos/.test(x)) && t.ikv, "Grupper: 'N vänner ute nu' opens who is out (Ikväll? optional row)", t);
-    await ctx.close();
-  }
+  // r-clean: the "N vänner ute nu" card in Grupper and its sheet "Ute nu" are gone (R-24: the line under the title says it; r-group-pw.js checks it)
   {
     const { ctx, page } = await start(browser);
     await page.evaluate(() => { window.SOCIAL && 0; }); await clickJS(page, "#btn-groups"); await wait(page, 1200);

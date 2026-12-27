@@ -168,7 +168,7 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
       await shot(page, "event-detail");
       await page.evaluate(() => { const b = document.querySelector("#sheet-body .evs-detail .evs-inv"); if (b) b.click(); }); await wait(page, 500);
       const inv = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-d-invrow button")].map((x) => { const r = x.getBoundingClientRect(); return { t: x.textContent.trim(), h: r.height }; }));
-      ok("T-38 'Bjud in' holds 'Bjud in gänget' + 'Välj vänner' (44 px)", inv.length === 2 && inv[0].t === "Bjud in gänget" && inv[1].t === "Välj vänner" && inv.every((x) => x.h >= 44), inv);
+      ok("T-38 'Bjud in' holds 'Bjud in gruppen' + 'Välj vänner' (44 px)", inv.length === 2 && inv[0].t === "Bjud in gruppen" && inv[1].t === "Välj vänner" && inv.every((x) => x.h >= 44), inv);
       await shot(page, "event-invite");
       await page.evaluate(() => document.getElementById("pn-back").click()); await wait(page, 900);
       const back = await page.evaluate(() => ({ det: !!document.querySelector("#sheet-body .evs-detail"), list: document.querySelectorAll("#sheet-body .evs-hero, #sheet-body .evs-row").length, open: !document.getElementById("sheet").hidden }));
