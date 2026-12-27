@@ -136,4 +136,5 @@ release 0590   # r-join (I-167 R-11): the "Öppna i Safari" move ticket lives 10
 release 0600   # r-games (review 26 Dec, R-44): quiz_asked + quiz_own, quiz_pool / quiz_asked_add / quiz_own_add / quiz_own_gone (Gängkollen: no repeats, "Vem sa det?", own questions); NEW functions only; AFTER 0557 + 0559 + 0560; additive
 release 0616   # r-map R-32: Följ mig hem starts without a saved home (walk_start: both home values may be null); same signature; before the r-map client goes live; additive
 release 0619   # r-group R-27: knuff_member (Vinka to a group-mate who is not out); new function, same table and limits as 0312; the client works without it; additive
+release 0628   # r-clean R-74: the switches of 4 removed features go OFF for good (pn_bump, pn_bump_test, game_push, gang_streak, send_time); updates only; no order rule with the client
 release 0436
