@@ -1,6 +1,7 @@
 // Lane r-clean (I-167, 27 Dec): R-65 parts that load on the first tap, R-72 fixes, R-74 removals. node r-clean-pw.js <port> [part,part]
 // Parts: start (what the page asks for at the start), tap (games + camera: ONE tap), fail (a failed load, then one more tap), offline (service
-// worker, no network, first tap), replay (no home marks in the saved film), skal (texts, amber Skicka, whole title), gone (no shake, one door home).
+// worker, no network, first tap), replay (no home marks in the saved film), skal (texts, amber Skicka, whole title), moments (nothing
+// lies on the answers), gone (no shake, one door home).
 process.argv[2] = process.argv[2] || "8990";
 const PORT = process.argv[2], ONLY = (process.argv[3] || "").split(",").filter(Boolean), part = (n) => !ONLY.length || ONLY.includes(n);
 const { ctxFor, boot, wait, GID } = require("./ds-helpers.js");
@@ -134,6 +135,23 @@ const camOpen = () => { const f = document.querySelector("#sheet-body .fm-cam .f
       const send = await page.evaluate(() => { const b = document.querySelector(".sk-send"), c = getComputedStyle(b), r = b.getBoundingClientRect(), m = (c.backgroundImage + c.backgroundColor).match(/rgba?\((\d+), (\d+), (\d+)/); return { t: b.textContent, rgb: m && m.slice(1).map(Number), h: r.height, one: r.height < 64 }; });
       ok(send.t === "Skicka" && send.rgb && send.rgb[0] > 220 && send.rgb[1] > 130 && send.rgb[2] < 120 && send.h >= 44, "R-72 Skåltimmen: Skicka is the amber button", send);
       await page.screenshot({ path: SHOTS + "skal-send.png" });
+      await ctx.close();
+    }
+    if (part("moments")) {
+      const { ctx, page } = await ctxFor(browser, VP, { empty: true }); const soon = (m) => new Date(Date.now() + m * 60e3).toISOString(), N = { aaaaaaaaaaaa: "Anton", bbbbbbbbbbbb: "Oskar", cccccccccccc: "Lisa", dddddddddddd: "Sara" };
+      const base = (o) => Object.assign({ group_id: GID, group_name: "Ludvika Lager", me: "aaaaaaaaaaaa", asked: true, names: N, n_picks: 0, n_who: 4, picks: null, answer: null, mine: null, closes_at: soon(50), night: soon(400), opts: [], q: "", phase: "open" }, o);
+      const vad = base({ id: 101, kind: "vad", q: "first_home", opts: Object.keys(N).map((v) => ({ v })) }), halv = base({ id: 102, kind: "halvtid", q: "last_home_t", opts: [{ v: "f01" }, { v: "01_02" }, { v: "e02" }] }), bord = base({ id: 103, kind: "bord", bar_name: "Pitchers", mission: 3 });
+      let rounds = [vad];
+      await page.route(/rest\/v1\/rpc\/(after_flags_get|moments_poll)$/, (r) => J(r, /after_flags/.test(r.request().url()) ? { v: 1, flags: { moments: true, push_ev: true } } : { v: 1, on: true, rounds }));
+      await boot(page, { clean: true });
+      ok(await has(page, () => !!document.querySelector("#toasts .mo-toast"), 25000), "R-72 moments: on the map one pop-up asks the question");
+      await page.evaluate(() => document.querySelector("#toasts .mo-toast button").click()); await wait(page, 900);
+      const free = () => page.evaluate(() => { const bs = [...document.querySelectorAll("#sheet-body .mo button")].filter((b) => b.getClientRects().length); return { n: bs.length, toasts: document.querySelectorAll("#toasts .toast").length,
+        covered: bs.filter((b) => { const r = b.getBoundingClientRect(); return [[.1, .5], [.5, .5], [.9, .5], [.5, .1], [.5, .9]].some(([x, y]) => { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return r.bottom < innerHeight && !(e && b.contains(e)); }); }).length }; });
+      const a = await free(); ok(a.n === 4 && a.covered === 0 && a.toasts === 0, "R-72 moments: the pop-up goes when its card opens; every answer is free", a);
+      rounds = [vad, halv, bord]; await page.evaluate(() => window.MOMENTS.poll()); await wait(page, 2500);
+      const b = await free(); ok(b.n === 4 && b.covered === 0 && await page.evaluate(() => window.MOMENTS._rounds().length === 3), "R-72 moments: two new questions come while the card is open: no pop-up lies on the answers", b);
+      await page.screenshot({ path: SHOTS + "moments-card.png" });
       await ctx.close();
     }
     if (part("gone")) {
