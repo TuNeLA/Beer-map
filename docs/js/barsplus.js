@@ -450,6 +450,8 @@
         P.open({ el: strip, slim: slim, full: function () { showStrip(0, ""); }, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
           names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2 || ""); } }, q || "");
         strip.hidden = false;
+        // while it slides in it passes over Annat: a tap in that moment is meant for the button below, not for the strip
+        strip.style.pointerEvents = "none"; setTimeout(function () { if (strip) strip.style.pointerEvents = ""; }, 350);
         stripOpened();
         try { document.documentElement.style.setProperty("--bp-strip-h", (strip.offsetHeight + 18) + "px"); } catch (e) {}
       }, function () { gateUntil = 0; });
