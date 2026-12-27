@@ -194,7 +194,8 @@ const seen = async (page, re) => { await page.waitForFunction((x) => (window.__t
       // R-20 (r-prof, 27 Dec): a line with a button that nobody tapped for waits for its turn (one pop-up at a time, a calm map)
       await pollFeed(page, 61000); await seen(page, /hemlig agent i Ludvika Lager/i);
       const ts0 = await toasts(page);
-      ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1, ts0);
+      ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1,
+        { ts0, q: await page.evaluate(() => [PN.popq._state(), PN.popq._log.map((x) => x.t + " " + x.key.slice(0, 30) + " " + x.prio), [...document.querySelectorAll("#toasts > *")].map((e) => e.textContent.slice(0, 40))]) });
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
       const sec = await texts(page, "#sheet-body .gm-secret");
       ok("T13-05 the agent sees the secret card + 'Uppdrag klart'", sec.length === 1 && /Uppdrag klart/.test(sec[0]), sec);
