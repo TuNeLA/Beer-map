@@ -113,7 +113,7 @@
     var x = q[0];
     if (!allowed(x)) {   // the highest waits first: a lower item never jumps in front of it
       // except a LIVE item (a game invite, a ride: it is worth nothing in a minute) behind a card that only waits for a calm moment
-      x = x.idle ? q.filter(function (y) { return y.p === PRIO.live && allowed(y); })[0] : null;
+      x = x.idle ? q.filter(function (y) { return y.live && allowed(y); })[0] : null;
       if (!x) return;
     }
     q.splice(q.indexOf(x), 1); run(x);
