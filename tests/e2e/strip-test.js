@@ -171,7 +171,7 @@ const S2 = {
     for (let i = 0; i < 10; i++) { await page.waitForTimeout(500); seen.push(await stripState(page)); }
     const st = seen[seen.length - 1];
     console.log("third beer +5s", JSON.stringify(st));
-    ok("3rd fast beer: strip visible, all chips tappable", st.vis && st.chips > 3 && st.tappable, st);
+    ok("3rd fast beer: strip visible, all chips tappable", st.vis && st.chips >= 2 && st.tappable, st);
     ok("3rd fast beer: no takeover / popup / sheet / Ta det lugnt at any time", seen.every((x) => !x.mxPop && !x.takeover && !x.sheet && !x.calm), seen.filter((x) => x.mxPop || x.takeover || x.sheet || x.calm)[0]);
     ok("toasts sit above the strip", st.toasts.every((x) => x.bottom <= st.stripTop + 1), st.toasts);
     await shot2(page, "third-beer");

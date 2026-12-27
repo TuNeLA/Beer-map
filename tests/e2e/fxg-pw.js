@@ -41,7 +41,7 @@ async function openGroup(page) {
     });
     ok(r && r.root, "bar: ds07 code runs without window.__map (pn-bs7-root)", r);
     ok(r && r.xsvg && r.xtop && r.xw === 44 && r.xr >= 14 && r.xr <= 18, "bar: ✕ is the x icon, 44 px, on top (no dark arc), 16 px from the edge", r);
-    ok(r && /Milos/.test(r.fr) && /1/.test(r.fr) && /ikväll/.test(r.fr) && r.frBeer && !r.oldFr, "bar: friend row = name + '1 [beer] ikväll' (no initials line)", r);
+    ok(r && /Milos/.test(r.fr) && /Kom \d\d:\d\d/.test(r.fr) && !r.frBeer && !r.oldFr, "bar: friend row = name + 'Kom HH:MM', no beer count (R-25; no initials line)", r);
     ok(r && r.frChat && r.frSkal, "bar: friend quick actions Chatta + Skål", r);
     ok(r && r.clock && r.thumbs === 2, "bar: info rows use PNI (clock, thumb-up/down)", r);
     const emo = (await page.evaluate(SCAN)).filter((x) => !/ticker|tk-|dl-cap|ute-wx/.test(x));

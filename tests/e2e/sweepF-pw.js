@@ -171,7 +171,7 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
       ok("T-38 'Bjud in' holds 'Bjud in gänget' + 'Välj vänner' (44 px)", inv.length === 2 && inv[0].t === "Bjud in gänget" && inv[1].t === "Välj vänner" && inv.every((x) => x.h >= 44), inv);
       await shot(page, "event-invite");
       await page.evaluate(() => document.getElementById("pn-back").click()); await wait(page, 900);
-      const back = await page.evaluate(() => ({ det: !!document.querySelector("#sheet-body .evs-detail"), list: document.querySelectorAll("#sheet-body .evs-row").length, open: !document.getElementById("sheet").hidden }));
+      const back = await page.evaluate(() => ({ det: !!document.querySelector("#sheet-body .evs-detail"), list: document.querySelectorAll("#sheet-body .evs-hero, #sheet-body .evs-row").length, open: !document.getElementById("sheet").hidden }));
       ok("T-38 header ‹ goes back to the list (sheet stays open)", !back.det && back.list > 0 && back.open, back);
       ok("event: no page errors", errs.length === 0, errs);
       await ctx.close();

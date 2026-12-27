@@ -142,7 +142,7 @@ async function openUi(browser, o = {}) {
       const detail = async (title) => {
         await page.evaluate(() => { const c = document.getElementById("sheet-close"), s = document.getElementById("sheet"); if (s && !s.hidden && c) c.click(); }); await wait(page, 500);
         await page.evaluate("window.EVSHEET.open()"); await wait(page, 1500);
-        await page.evaluate((t) => { const r = [...document.querySelectorAll(".evs-row")].find((x) => x.textContent.indexOf(t) >= 0); if (r) r.click(); }, title); await wait(page, 800);
+        await page.evaluate((t) => { const r = [...document.querySelectorAll(".evs-hero, .evs-row")].find((x) => x.textContent.indexOf(t) >= 0); if (r) r.click(); }, title); await wait(page, 800);
         await page.evaluate(() => { const b = document.querySelector(".evs-dgar"); if (b) b.click(); }); await wait(page, 1500);
         await noToasts(page);
         return page.evaluate(() => document.querySelectorAll(".evs-tell .evs-tell-g").length);

@@ -474,6 +474,8 @@ details.pn-codefold[open]>summary::after{transform:rotate(90deg) !important}
 .sheet .btn-small,.leaflet-popup .btn-small{min-height:44px;border-radius:var(--r-md) !important}
 .sheet-body>.row,.sheet-body .ds-card>.row,.inv-pane>.row{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .sheet-body>.row>.btn,.sheet-body .ds-card>.row>.btn,.inv-pane>.row>.btn{flex:1 1 calc(50% - 4px);min-width:0}
+.sheet-body>.row.bi-krrow{flex-wrap:nowrap;align-items:center}   /* R-37: the price form (js/barinfo.js) = −5 · number · kr · +5 in ONE row */
+.sheet-body>.row.bi-krrow>.btn{flex:0 0 64px;padding:0 !important}
 .btn.pn-demote{background:var(--ds-raised) !important;color:var(--ds-text) !important;border:1px solid var(--ds-border-2) !important;box-shadow:none !important}
 /* 7 · bottom: 16 px + the home indicator; the sheet reaches the screen bottom */
 .sheet{padding-bottom:calc(var(--sab) + var(--sp-4)) !important}

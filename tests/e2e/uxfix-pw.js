@@ -238,6 +238,8 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
       // back closes the strip (one history step, the page stays)
       const url0 = page.url();
       await page.evaluate(() => window.BARSPLUS.onBeerAccepted({ beer_count: 2 })); await wait(page, 1800);
+      // R-29 (I-167): the slim line blocks nothing and takes no history step; the full panel ("Sök") does
+      await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); }); await wait(page, 400);
       const up2 = await page.evaluate(() => { const s = document.querySelector(".bp-strip"); return !!s && !s.hidden; });
       await page.evaluate(() => history.back()).catch(() => {}); await wait(page, 900);
       const b2 = await page.evaluate(() => { const s = document.querySelector(".bp-strip"); return { closed: !s || s.hidden, url: location.href }; }).catch(() => ({ closed: false, url: "gone" }));
