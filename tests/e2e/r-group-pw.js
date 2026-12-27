@@ -125,7 +125,7 @@ const S = {
     }
     ok("R-34 the selected tab is whole on the screen for each of the 6 pages (360 px)", !bad.length, bad);
     const a = await ev(page, "return{n:[...document.querySelectorAll('.gg-tab')].map(T),loose:V(document.querySelector('.gg-top .btn')),sq:[...document.querySelectorAll('.gg-pick')].map((e)=>getComputedStyle(e).borderTopLeftRadius)}"), t = await title(page);
-    ok("R-34 title Gänget + the group's name on green, no loose \"← Grupper\", round lists", t.t === "Gänget" && t.sub === G.name && t.area && !a.loose && a.sq.length > 0 && a.sq.every((x) => parseInt(x) >= 12), { t, a });
+    ok("R-34 title Gruppen + the group's name on green, no loose \"← Grupper\", round lists", t.t === "Gruppen" && t.sub === G.name && t.area && !a.loose && a.sq.length > 0 && a.sq.every((x) => parseInt(x) >= 12), { t, a });
     ok("R-67 there is no Skulder tab", a.n.length === 6 && !a.n.some((x) => /Skuld/.test(x)), a.n);
     await ev(page, "document.getElementById('pn-back').click()"); await wait(page, 1500);
     ok("R-34 ‹ goes to the group's page (it skipped it)", await ev(page, "return !!document.querySelector('#sheet-body .gpg')") && (await title(page)).t === G.name, await title(page));

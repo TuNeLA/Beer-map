@@ -122,7 +122,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SH
         return { n: rows.length, h: rows.map((r) => Math.round(r.getBoundingClientRect().height)), svg: rows.every((r) => r.querySelector(".pn-ggs-i svg")), txt: s.textContent,
           after: !!cards && s.getBoundingClientRect().top >= cards.getBoundingClientRect().bottom - 1, head: (s.querySelector(".pn-ggs-h") || {}).textContent, w: Math.round(s.getBoundingClientRect().width), vw: innerWidth };
       });
-      ok(`${P} Spel hub: a "Gänget" section under the games with the 7 fun-pack rows`, !!gg && gg.n === 7 && gg.head === "Gänget" && gg.after && /Citatboken/.test(gg.txt) && /Morgontidningen/.test(gg.txt), gg);
+      ok(`${P} Spel hub: a "Gruppen" section under the games with the 7 fun-pack rows`, !!gg && gg.n === 7 && gg.head === "Gruppen" && gg.after && /Citatboken/.test(gg.txt) && /Morgontidningen/.test(gg.txt), gg);
       ok(`${P} Spel hub Gänget: rows ≥ 44 px, PNI icons, no emoji, fits the width`, !!gg && gg.h.every((x) => x >= 44) && gg.svg && !EMOJI.test(gg.txt) && gg.w <= gg.vw - 30, gg);
       if (w === 390) {
         await page.evaluate(() => { const b = document.querySelector(".sp-hub .sp-body"); if (b) b.scrollTop = 99999; }); await wait(page, 300);
@@ -130,7 +130,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SH
         await page.evaluate(() => { const b = document.querySelector('.sp-hub .pn-ggs-r[data-gg="citat"]'); if (b) b.click(); });
         await wait(page, 2200);
         const st = await page.evaluate(() => ({ sp: document.documentElement.classList.contains("sp-on"), title: (document.getElementById("sheet-title") || {}).textContent || "", open: !document.getElementById("sheet").hidden, gg: !!document.querySelector("#sheet-body .gg") }));
-        ok(`${P} Spel hub Gänget: Citatboken closes the hub and opens the Gänget sheet`, !st.sp && st.open && st.gg && /Gänget/.test(st.title), st);
+        ok(`${P} Spel hub Gruppen: Citatboken closes the hub and opens the Gruppen sheet`, !st.sp && st.open && st.gg && /Gruppen/.test(st.title), st);
       }
       ok(`${P} home is calm: ≤ 9 blocks, no Spel / kamera / Gruppkamp row; sheet body ≤ ${Math.round(h * 1.3)} px`, home.length <= 9 && homeH <= Math.round(h * 1.3), { n: home.length, homeH });
       ok(`${P} no page errors`, errs.length === 0, errs);

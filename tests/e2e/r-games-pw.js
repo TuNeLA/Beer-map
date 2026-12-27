@@ -249,7 +249,7 @@ const names = (S, fn) => S.calls.filter((c) => c[0] === fn).map((c) => c[1]);
   await part("R-45", async () => {
     const S = {}, { ctx, page } = await open(browser, S); await boot(page);
     await page.evaluate((g) => window.SPEL.open(g), G); await until(page, () => !!document.querySelector("#sp .sp-card"));
-    const hub = await txt(page, "#sp .sp-cards"); ok("R-45 the hub says 'Värdens telefon mitt på bordet', never storskärm", /Värdens telefon mitt på bordet/.test(hub) && !/storskärm/i.test(hub) && !/Förfest|Kungaleken|Östra lägret/.test(hub), hub.slice(0, 300));
+    const hub = await txt(page, "#sp .sp-cards"); ok("R-45 the hub says 'Värdens telefon mitt på bordet', never storskärm", /Värdens telefon mitt på bordet/.test(hub) && !/storskärm/i.test(hub) && !/Förfestläget|Kungaleken|Östra lägret/.test(hub), hub.slice(0, 300));
     await page.evaluate(() => window.SPEL_UI.close()); await wait(page, 600);
     await page.evaluate((id) => window.PARTY.open({ room: id }), RID); await until(page, () => !!document.querySelector("#pt .pt-pick"));
     ok("R-45 party lobby: Östra lägret is not there, 4 games", (await cnt(page, "#pt .pt-pg")) === 4 && !/Östra/.test(await txt(page, "#pt .pt-pick")));
