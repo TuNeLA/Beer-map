@@ -91,6 +91,7 @@
   function pushOk() { try { return "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; } }
   function ikvPromptNode() {
     if (!authed() || off.ikvall_prompt_get) return null;
+    var pk = W("PNIKV"), an = pk && pk.askNode ? pk.askNode() : null; if (an) return an;   // R-18 (0580): Thu-Sat 16, the same switch as in Min kväll (pnikv.js)
     var sec = h("section", { class: "ds-section gw-ikvp" }, [h("h3", { class: "ds-section-h", text: "Varje helg" })]);
     var sub = pushOk() ? "En notis fre och lör kl 20: Ute ikväll?" : "Kräver notiser. Slå på dem i Inställningar → Notiser & ljud.";
     var list = h("div", { class: "ds-list" });

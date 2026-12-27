@@ -325,10 +325,12 @@ run dating2    $B dating2-pw.js    # dating2 (P-088): Öppen ikväll for two use
 run bold-krog   $B bold-krog-pw.js    # bd: Krogrundan card (bold lane, 9 Nov)
 run bold-replay $B bold-replay-pw.js  # bd: night replay film
 run bold-skal   $B bold-skal-pw.js    # bd: Skål moments
+run r-clean    $B r-clean-pw.js    # lane r-clean (I-167): big parts load on the first tap (one tap, offline too), the saved replay has no home marks, Skåltimmen asks for the place, no shake
 run bold-bump   $B bold-bump-pw.js    # bd: Skål! bump (cifix1: back in CI, chip text after dialekt p2)
 run bold-hem    $B bold-hem-pw.js     # bd: Hem-läge (cifix1: back in CI, history push after close+open)
 run r-map       $A r-map-pw.js        # lane r-map (I-167): area colours, skål chip beside the number, one door home, walk without a home, county names apart; pictures in ui1-shots
 run r-group     $B r-group-pw.js      # lane r-group (I-167): Grupper with my group first, Ute nu = people, the chief card, Gänget pages, one money list, the beer button in a chat; pictures in ui1-shots
+run r-prof      $B r-prof-pw.js       # lane r-prof (I-167): one pop-up at a time, the question Ute ikväll?, medal page, small texts; pictures in ui1-shots
 run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker, in-app shot, album save / share / ZIP
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk

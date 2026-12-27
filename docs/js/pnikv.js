@@ -13,7 +13,10 @@
    "Ikväll" = events, games and my night in one sheet, in the place of "Exakt plats". The location choice stays under the eye
    (js/pnvis.js) and the sheet has a row to it. ON when OLNU_CONFIG.ikvTab or PN_CFG.ikvTab is true, or on one phone with
    localStorage "olnu.ikvTab" = "1". OFF = the dock is as before.
-   window.PNIKV = { open, close, openHome, count, paint, isOpen, _menu }. */
+   r-prof R-18 (I-167): "Ute ikväll?" Thu–Sat from 16: ONE question per day and person, as a push (notify-group) or as a card here, never
+   both. The server decides (0580 ikvall_prompt_get .ask: has a group, no answer tonight, not in Spöke, not out already). Off with one
+   tap on the card ("Fråga inte mer") or with the switch in Min kväll. An old server (v 1) = no card and no switch.
+   window.PNIKV = { open, close, openHome, count, paint, isOpen, askNode, _menu }. */
 (function () {
   "use strict";
   function L(s, e) { return window.I18N && window.I18N.lang === "en" ? e : s; }   // E8: sv / en (the language is fixed per page load)
@@ -109,6 +112,7 @@
     }
     list.appendChild(row("route-home", L("Ta dig hem", "Get home"), w ? L("Följ mig hem på · ", "Walk me home on · ") + (w.watching | 0) + L(" följer", " watching") : L("Taxi, Följ mig hem, 112 och SOS", "Taxi, Walk me home, 112 and SOS"), function () { openHome(); }, null, "pn-ikm-home"));
     if (!hemOn() && W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
+    var ar = askRow(); if (ar) list.appendChild(ar); else if (askS.v == null) askGet().then(function () { if (askS.v >= 2 && isOpen()) fill(); });
     try { if (W("BOLD") && W("BOLD").menuRows) W("BOLD").menuRows(function (i, t, s, f) { return row(i, t, s, f); }, function () {}).forEach(function (x) { list.appendChild(x); }); } catch (x) {}   // bold: Skål!, Hem-läge (their open() closes this sheet itself, after its history step)
     try { var GI = W("GAMEINVITE"), gr = GI && GI.ikvRow ? GI.ikvRow(row, closeThen) : null; if (gr) list.appendChild(gr); } catch (x) {}   // a2deliv T20-01: Spel from the map
     try { var GM = W("GAMES"), gr2 = GM && GM.ikvRow ? GM.ikvRow(row, closeThen) : null; if (gr2) list.appendChild(gr2); } catch (x) {}   // blek T13-13: Kvällens spår row (lekar live in Ikväll)
@@ -195,13 +199,110 @@
     });
   }
 
+  /* ---------- R-18: the question "Ute ikväll?" ---------- */
+  var askS = { v: null, on: null, ask: false, at: 0 }, askEl = null, ASK_KEY = "olnu.askOutNight";
+  function askNight() { return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }   // a new question can come after 05
+  function askTime() {   // Thu, Fri, Sat 16:00-21:59 in Sweden (the server has the same rule and the last word)
+    try {
+      var p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Stockholm", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      return /Thu|Fri|Sat/.test(p.weekday) && +p.hour >= 16 && +p.hour < 22;
+    } catch (e) { return false; }
+  }
+  function askData(r) { var d = r && !r.error ? r.data : null; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } } return d; }
+  function askGet() {
+    var A = api(); if (!live() || !A.rpc) return Promise.resolve();
+    askS.at = Date.now();
+    return A.rpc("ikvall_prompt_get", {}).then(function (r) { var d = askData(r); if (!d) return; askS.v = d.v | 0; askS.on = !!d.on; askS.ask = askS.v >= 2 && d.on && d.ask === true; }, function () {});
+  }
+  function askSet(on) {
+    return api().rpc("ikvall_prompt_set", { p_on: on }).then(function (r) { if (!r || r.error) throw new Error("ask"); askS.on = on; askS.ask = false; });
+  }
+  function say(m, o) { var A = api(); if (A && A.toast) A.toast(m, o || {}); }
+  function askErr() { say(L("Det gick inte att spara. Försök igen.", "Could not save. Try again."), { err: true, id: "askout" }); }
+  function askOff() {
+    askSet(false).then(function () {
+      say(L("Okej, vi frågar inte mer.", "OK, we will not ask again."), { id: "askout", ok: true, action: { label: L("Ångra", "Undo"), fn: function () { askSet(true).catch(askErr); } } });
+    }).catch(askErr);
+  }
+  // the push has a button "Fråga inte mer" (/?askoff=1): the app was closed (the address) or open (a message from sw.js)
+  var OFF_RX = /[?&]askoff=1(&|$)/, offAsked = OFF_RX.test(location.search);
+  if (offAsked) try { history.replaceState(history.state, "", location.pathname + (location.search.replace(/([?&])askoff=1(&|$)/, "$1").replace(/[?&]$/, "")) + location.hash); } catch (e) {}
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-open" && OFF_RX.test(String(d.url || "").split("#")[0])) offAsked = true; });
+  // called each second (cheap): reads the clock, asks the server at most every 10 min, and only when a card could show
+  function askTick() {
+    if (offAsked && live()) { offAsked = false; askOff(); return; }
+    if (askEl) { if (mine() || !live()) askClose(); return; }
+    if (document.hidden || Date.now() - askS.at < 600000 || !live() || mine() || !askTime()) return;
+    try { if (localStorage.getItem(ASK_KEY) === askNight()) return; } catch (e) {}
+    askGet().then(function () {
+      var P = window.PN && window.PN.popq; if (!askS.ask || !P) return;
+      P.offer({ key: "askout", prio: 1.4, idle: true, cap: false, wait: 9 * 60000, ms: 15000, what: "ask out", show: askShow });
+    });
+  }
+  function askClose() { if (askEl) askEl.remove(); askEl = null; document.documentElement.classList.remove("pn-askout"); }
+  function askCss() {
+    if (document.getElementById("pn-ask-css")) return;
+    var st = document.createElement("style"); st.id = "pn-ask-css";
+    st.textContent = ".pn-ask{position:fixed;z-index:1004;left:calc(var(--sal,0px) + var(--pn-edge,12px));right:calc(var(--sar,0px) + var(--pn-edge,12px));bottom:var(--pn-ban-b,calc(var(--dock-h,180px) + 24px));max-width:420px;margin:0 auto;" +
+      "box-sizing:border-box;overflow:hidden;background:var(--ds-sheet);border:1px solid var(--area-line);border-radius:var(--r-lg);box-shadow:var(--ds-sh-1);color:var(--ds-text)}" +
+      ".pn-ask-h{display:flex;align-items:center;gap:var(--sp-2);min-height:52px;padding:0 var(--sp-1) 0 var(--sp-4)}.pn-ask-h>svg{width:24px;height:24px;flex:none}" +
+      ".pn-ask-h h2{flex:1 1 auto;margin:0;font:400 var(--ds-fs-22)/var(--ds-lh-22) var(--ds-stencil);color:inherit}" +
+      ".pn-ask-x{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:var(--r-pill)}.pn-ask-x svg{width:20px;height:20px}" +
+      ".pn-ask-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);padding:var(--sp-4) var(--sp-4) var(--sp-3)}" +
+      ".pn-ask-a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);min-height:72px;padding:var(--sp-2) var(--sp-1);border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}" +
+      ".pn-ask-a svg{width:24px;height:24px}.pn-ask-a[data-st=ute] svg{color:var(--ds-green)}.pn-ask-a[data-st=kanske] svg{color:var(--ds-amber-t)}.pn-ask-a[data-st=hemma] svg{color:var(--area-safe-line)}" +
+      ".pn-ask-f{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:0 var(--sp-4) var(--sp-2);font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-muted)}" +
+      ".pn-ask-off{flex:none;min-height:44px;padding:0;border:0;background:none;color:var(--ds-text);font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}" +
+      ".pn-ask button:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}html.pn-askout .pn-me-card{display:none}" +
+      "@media (prefers-reduced-motion:no-preference){.pn-ask{animation:pnAskIn var(--m-4) var(--e-in)}}@keyframes pnAskIn{from{opacity:0;transform:translateY(12px)}}";
+    document.head.appendChild(st);
+  }
+  function askShow() {
+    var ban = [].some.call(document.querySelectorAll(".gi-ban,.hf-banner,.sk-banner,.fm-banner"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
+    if (askEl || mine() || !askTime() || ban) return false;
+    askCss();
+    var c = askEl = el("section", "pn-ask area-me"), A = api(), q = L("Ute ikväll?", "Out tonight?");
+    c.setAttribute("role", "dialog"); c.setAttribute("aria-label", q);
+    c.innerHTML = '<div class="pn-ask-h area-top">' + ic("night-out") + "<h2>" + q + '</h2><button type="button" class="pn-ask-x" aria-label="' + L("Stäng", "Close") + '">' + ic("x") + "</button></div>" +
+      '<div class="pn-ask-b">' + Object.keys(ST).map(function (k) { return '<button type="button" class="pn-ask-a" data-st="' + k + '">' + ic(ST[k][0]) + "<span>" + ST[k][1] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="pn-ask-f"><span>' + L("Gänget och dina vänner ser svaret.", "The crew and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
+    c.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var b = e.target.closest("button"); if (!b) return;
+      var k = b.getAttribute("data-st"), P = W("PNUI");
+      askClose();
+      if (k && P && P.setIkv) {
+        P.setIkv(k); sig = ""; paint();
+        say(L("Ditt svar: ", "Your answer: ") + ST[k][1] + ".", { id: "askout", ok: true });
+      } else if (b.classList.contains("pn-ask-off")) {
+        askOff();
+      }
+    });
+    document.body.appendChild(c); document.documentElement.classList.add("pn-askout");
+    try { localStorage.setItem(ASK_KEY, askNight()); } catch (e) {}
+    askS.ask = false;
+    A.rpc("ikvall_prompt_seen", {}).then(function () {}, function () {});   // the server: asked today, so no push after the card
+    return c;
+  }
+  function askRow() {
+    if (!(askS.v >= 2)) return null;
+    var b = row("bell", L("Fråga mig: ute ikväll?", "Ask me: out tonight?"), L("Torsdag till lördag kl 16, högst en gång per dag", "Thursday to Saturday at 16:00, at most once a day"), function (e) {
+      e.stopPropagation(); var on = !askS.on; b.disabled = true;
+      askSet(on).catch(askErr).then(function () { b.disabled = false; b.setAttribute("aria-checked", String(askS.on)); b.querySelector(".switch").setAttribute("aria-checked", String(askS.on)); });
+    }, '<span class="switch" aria-hidden="true" aria-checked="' + askS.on + '"></span>', "pn-ikm-sw pn-ikm-ask");
+    b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(askS.on));
+    return b;
+  }
+  // for the sheet "Gänget ikväll" (gw.js ikvPromptNode): the same switch
+  function askNode() { var x = askRow(); if (!x) return null; var s = el("section", "ds-section gw-ikvp"), l = el("div", "ds-list pn-list"); l.appendChild(x); s.appendChild(l); return s; }
+
   function start() {
     paint(); paintTab();
-    var keep = function () { paint(); paintTab(); };   // cheap: reads state, writes on change
+    var keep = function () { paint(); paintTab(); askTick(); };   // cheap: reads state, writes on change
     if (window.PN && PN.idle) PN.idle.every(keep, 1000); else setInterval(keep, 1000);   // timers B10: sleeps while the map is out of sight
     if (window.MutationObserver) new MutationObserver(function () { ensureChip(); }).observe(document.body, { childList: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
-  window.PNIKV = { open: open, close: close, openHome: openHome, count: count, isOpen: isOpen, label: label, openTonight: openTonight,
+  window.PNIKV = { open: open, close: close, openHome: openHome, count: count, isOpen: isOpen, label: label, openTonight: openTonight, askNode: askNode, _ask: { get: askGet, tick: function () { askS.at = 0; askTick(); }, state: askS },
     paint: function () { sig = ""; paint(); }, _menu: function () { return isOpen() ? box : null; } };
 })();

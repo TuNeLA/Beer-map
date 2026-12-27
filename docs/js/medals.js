@@ -318,7 +318,7 @@
   function badgeColour(id) { var f = famOf[id] || { c: FALLBACK[hashId(id) % FALLBACK.length] }; return f.c[1]; }
   function inkOf(bg) { var l = lum(bg); return ratio(l, INK_D) >= ratio(l, INK_L) ? "d" : "l"; }
   function badgeHTML(id, locked) {
-    var P = window.PNI, g = GLYPH[id] && P && P.has(GLYPH[id]) ? GLYPH[id] : "medal", bg = badgeColour(id);
+    var P = window.PNI, u = GLYPH[id] ? null : unlockCat().filter(function (c) { return c.id === id; })[0], gl = GLYPH[id] || (u && u.icon), g = gl && P && P.has(gl) ? gl : "medal", bg = badgeColour(id);
     var svg = P ? P.svg(g, "md-g") : "";
     return '<span class="md-bd' + (locked ? " md-lock" : " md-ink-" + inkOf(bg)) + '" data-g="' + g + '"' + (locked ? "" : ' style="--md-bg:' + bg + '"') + ">" + svg +
       (locked && P ? '<span class="md-lk">' + P.svg("lock", "") + "</span>" : "") + "</span>";
@@ -335,6 +335,115 @@
     var list = sortedEarned(m), shown = list.slice(0, max || 8), more = list.length - shown.length;
     if (!list.length) return "";
     return shown.map(function (x) { return ribbonHTML(x, tap); }).join("") + (more > 0 ? '<span class="md-more">+' + more + "</span>" : "");
+  }
+  /* ---------- R-35 (I-167): the medal page. The 3 closest medals with progress, then groups (closed). It was one list of 124 rows. ---------- */
+  function card(id, name, text, count, soft) {   // an earned medal
+    var el = A.el;
+    return el("li", { class: "medal on" + (soft ? " soft" : ""), "data-md": id }, [
+      el("span", { class: "md-e md-e2", "aria-hidden": "true" }, [el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(id) }), el("span", { class: "md-em", html: badgeHTML(id, false) })]),
+      el("span", { class: "md-n", text: name + (count > 1 ? " ×" + count : "") }), el("span", { class: "md-d", text: text })]);
+  }
+  function lockedCard(c) {
+    var el = A.el;
+    return el("li", { class: "medal" }, [el("span", { class: "md-e md-e2", "aria-hidden": "true", html: badgeHTML(c[0], true) }),
+      el("span", { class: "md-n", text: c[2] }), el("span", { class: "md-d", text: c[4] })]);   // sweepD T-50: the lock is drawn on the badge (no "🔒" text)
+  }
+  // A medal that nobody can get any more shows only to the people who have it.
+  function retired(c) { return /^Delas (int'|inte) ut/.test(c[4]); }
+  function groupNames() {
+    return [["out", L("Kvällar ute", "Nights out")], ["bars", L("Krogar och städer", "Bars and towns")], ["crew", L("Gänget och skål", "The crew and cheers")], ["care", L("Omtanke", "Looking out")],
+      ["games", L("Spel", "Games")], ["days", L("Högtider och dagar", "Holidays and days")], ["cer", L("Medaljceremonin", "The medal ceremony")], ["rest", L("Övrigt", "Other")]];
+  }
+  var FAM_GROUP = ["rest", "out", "bars", "crew", "crew", "care", "days", "rest", "games", "rest", "rest"];   // same order as FAM
+  var ID_GROUP = { m1: "out", oraklet: "games", kompisvakt: "care", guldhast: "bars", sommelier: "rest", jul: "days", fettis: "days", pask: "days", advent: "days", fredag13: "days", halloween: "days", kraftskiva: "days" };
+  var KEY_GROUP = { pass: "bars", town: "bars", lan: "bars", ci: "bars", price: "bars", gang: "crew", event: "crew", host: "crew", photo: "crew", skal: "crew", play: "games", win: "games",
+    home: "care", escort: "care", buddy: "care", ride: "care", driver: "care", water: "care", lask: "care", lucia: "days", jul: "days", nyar: "days", mids: "days" };
+  function unlockCat() { try { return (window.PN && window.PN.unlockData && window.PN.unlockData.CAT) || []; } catch (e) { return []; } }
+  function groupOf(id) {
+    if (ID_GROUP[id]) return ID_GROUP[id];
+    if (/^cer_/.test(id)) return "cer";
+    if (/^pl_/.test(id)) return "bars";
+    var u = unlockCat().filter(function (c) { return c.id === id; })[0]; if (u) return KEY_GROUP[u.key] || "rest";
+    for (var i = 0; i < FAM.length; i++) if (FAM[i][0].indexOf(id) >= 0) return FAM_GROUP[i];
+    return "rest";
+  }
+  // The closest medals. Only counts of places, people, games and care: never drinks, cheers or a date (no push to drink more).
+  var NEAR_OLD = { riksturne: ["town", 5], samman: ["gang", 5], krigsfoto: ["photo", 25], faltskar: ["buddy", 5], b15: ["pass", 15], b40: ["pass", 40] };
+  var prog = null, progAt = 0;
+  function progress() {
+    if (prog && Date.now() - progAt < 60000) return Promise.resolve(prog);
+    return call("my_unlock_progress").then(function (r) {
+      var d = r && !r.error ? r.data : null; if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }
+      if (d && d.c) { prog = d.c; progAt = Date.now(); }
+      return prog;
+    }, function () { return null; });
+  }
+  function nearest(c, m) {
+    var by = {};
+    function add(id, key, need, name, how) {
+      var n = c[key]; if (m[id] || n == null || n >= need || /^(skal|lucia|jul|nyar|mids)$/.test(key)) return;
+      var x = { id: id, n: n | 0, need: need, name: name, how: how };
+      if (!by[key] || by[key].need > need) by[key] = x;   // one per kind of thing: the next step
+    }
+    unlockCat().forEach(function (u) { add(u.id, u.key, u.need, L(u.name[0], u.name[1]), L(u.how[0], u.how[1])); });
+    Object.keys(NEAR_OLD).forEach(function (id) { var x = info(id); add(id, NEAR_OLD[id][0], NEAR_OLD[id][1], x.name, x.how); });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n / b.need - a.n / a.need || a.need - a.n - (b.need - b.n); }).slice(0, 3);
+  }
+  function nearRow(x) {
+    var el = A.el, pct = Math.round(100 * x.n / x.need);
+    return el("li", { class: "md-near", "data-near": x.id }, [
+      el("span", { class: "md-ring", "aria-hidden": "true", style: "--md-p:" + pct + "%", html: badgeHTML(x.id, false) }),
+      el("span", { class: "md-nt" }, [el("b", { text: x.name }), el("small", { text: x.how })]),
+      el("span", { class: "md-nn", role: "img", "aria-label": x.n + L(" av ", " of ") + x.need, text: x.n + "/" + x.need })]);
+  }
+  function nearBox(body, m) {
+    var el = A.el, ul = el("ul", { class: "md-nears" }), box = el("section", { class: "md-nbox" }, [el("h3", { text: L("Närmast nu", "Closest now") }), ul]), i;
+    for (i = 0; i < 3; i++) ul.appendChild(el("li", { class: "md-near md-wait", "aria-hidden": "true" }));   // keeps the place while the numbers load
+    body.appendChild(box);
+    progress().then(function (c) {
+      var list = c ? nearest(c, m) : [];
+      if (!list.length) { box.remove(); return; }
+      ul.innerHTML = ""; list.forEach(function (x) { ul.appendChild(nearRow(x)); });
+    });
+  }
+  var openGroups = {};
+  function groupBox(g, on, locked, open) {
+    var el = A.el, ul = el("ul", { class: "medal-grid", id: "md-g-" + g[0] }), n = on.length, all = n + locked.length;
+    on.forEach(function (x) { ul.appendChild(card(x.m.id, x.m.name, x.m.line, x.count, x.m.secret)); });
+    locked.forEach(function (c) { ul.appendChild(lockedCard(c)); });
+    var faces = on.map(function (x) { return x.m.id; }).slice(0, 3).map(function (id) { return badgeHTML(id, false); }).join("") || badgeHTML(locked[0][0], true);
+    var hd = el("button", { type: "button", class: "md-fh", "aria-controls": ul.id, html: '<span class="md-ff" aria-hidden="true">' + faces + '</span><span class="md-ft"><b></b><small></small></span>' + (window.PNI ? window.PNI.svg("chev-down", "md-fc") : "") });
+    hd.querySelector("b").textContent = g[1]; hd.querySelector("small").textContent = locked.length || !n ? n + L(" av ", " of ") + all : n === 1 ? L("1 medalj", "1 medal") : n + L(" medaljer", " medals");
+    var set = function (v) { ul.hidden = !v; hd.setAttribute("aria-expanded", String(v)); };
+    hd.addEventListener("click", function () { var v = ul.hidden; set(v); openGroups[g[0]] = v; });
+    set(open);
+    return el("section", { class: "md-fam" }, [hd, ul]);
+  }
+  // The ribbons of the uniform. Tap one → its medal card (with the story): the group opens and the page goes there.
+  function rack(body, m, n) {
+    var box = A.el("div", { class: "uni-ribbon md-rack", role: "group", "aria-label": L("Medaljer", "Medals"),
+      html: n ? medalRowHTML(m, 99, true) : '<span class="muted">' + esc(L("Inga medaljer än. Uniformen är ren och fin.", "No medals yet.")) + "</span>" });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-md]"); if (!b) return;
+      var card = body.querySelector('.medal[data-md="' + b.getAttribute("data-md").replace(/["\\]/g, "") + '"]'); if (!card) return;
+      var grp = card.closest(".md-fam"), hd = grp && grp.querySelector(".md-fh"); if (hd && hd.getAttribute("aria-expanded") !== "true") hd.click();
+      card.scrollIntoView({ block: "center", behavior: window.FX && window.FX.reduced && window.FX.reduced() ? "auto" : "smooth" });
+      card.classList.remove("md-hl"); void card.offsetWidth; card.classList.add("md-hl");
+    });
+    body.appendChild(box);
+  }
+  function medalLists(body, o, m, earned) {
+    var el = A.el, all = CAT.filter(function (c) { return m[c[0]] || (!c[6] && !storeHidden(c[0]) && !retired(c)); });
+    if (o.isMe) nearBox(body, m);
+    body.appendChild(el("h3", { text: o.isMe ? L(earned.length + " av " + all.length + " medaljer", earned.length + " of " + all.length + " medals") : earned.length === 1 ? L("1 medalj", "1 medal") : earned.length + L(" medaljer", " medals") }));
+    rack(body, m, earned.length);
+    var few = !o.isMe && earned.length <= 8, wrap = el("div", { class: "md-fams" });
+    groupNames().forEach(function (g) {
+      var on = earned.filter(function (x) { return groupOf(x.m.id) === g[0]; });
+      var locked = o.isMe ? all.filter(function (c) { return !m[c[0]] && groupOf(c[0]) === g[0]; }) : [];   // someone else: only what they have
+      if (on.length || locked.length) wrap.appendChild(groupBox(g, on, locked, few || (o.isMe && !!openGroups[g[0]])));
+    });
+    body.appendChild(wrap);
   }
   // o: {name, isMe, total (lifetime beers or null), meriter (v26, or null on an old server), medals {id:{count,at}}, back: fn|null}
   function showUniform(o) {
@@ -366,41 +475,14 @@
           (o.isMe && window.MERITER ? '<div class="uni-how"><button type="button" class="btn btn-small mer-how" data-merhow="1">' + esc(L("❓ Hur får jag meriter?", "❓ How do I earn merits?")) + "</button></div>" : "");
       }
       var m = keep(o.medals || {}), earned = sortedEarned(m);
-      h += '<div class="uni-ribbon" role="group" aria-label="' + esc(L("Medaljer", "Medals")) + '">' + (earned.length ? medalRowHTML(m, 99, true) : '<span class="muted">' + esc(L("Inga medaljer än. Uniformen är ren och fin.", "No medals yet.")) + "</span>") + "</div>";
       box.innerHTML = h;
-      // Tap a ribbon → its medal card (with the emoji and the story) below.
-      box.addEventListener("click", function (e) {
-        if (e.target.closest && e.target.closest("[data-merhow]")) { try { window.MERITER.explain(); } catch (x) {} return; }
-        var b = e.target.closest && e.target.closest("[data-md]"); if (!b) return;
-        var card = body.querySelector('.medal[data-md="' + b.getAttribute("data-md").replace(/["\\]/g, "") + '"]'); if (!card) return;
-        card.scrollIntoView({ block: "center", behavior: window.FX && window.FX.reduced && window.FX.reduced() ? "auto" : "smooth" });
-        card.classList.remove("md-hl"); void card.offsetWidth; card.classList.add("md-hl");
-      });
-
-      var visible = CAT.filter(function (c) { return (!c[6] || m[c[0]]) && !storeHidden(c[0]); });
-      body.appendChild(el("h3", { text: L(earned.length + " av " + visible.length + " medaljer", earned.length + " of " + visible.length + " medals") }));
-      var grid = el("ul", { class: "medal-grid" });
-      earned.forEach(function (x) {
-        var me = el("span", { class: "md-e md-e2", "aria-hidden": "true" }, [el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(x.m.id) }), el("span", { class: "md-em", html: badgeHTML(x.m.id, false) })]);
-        grid.appendChild(el("li", { class: "medal on" + (x.m.secret ? " soft" : ""), "data-md": x.m.id }, [
-          me,
-          el("span", { class: "md-n", text: x.m.name + (x.count > 1 ? " ×" + x.count : "") }),
-          el("span", { class: "md-d", text: x.m.line })
-        ]));
-      });
-      CAT.forEach(function (c) {
-        if (m[c[0]] || c[6] || storeHidden(c[0])) return;
-        grid.appendChild(el("li", { class: "medal" }, [
-          el("span", { class: "md-e md-e2", "aria-hidden": "true", html: badgeHTML(c[0], true) }),
-          el("span", { class: "md-n", text: c[2] }),
-          el("span", { class: "md-d", text: c[4] })   // sweepD T-50: the lock is drawn on the badge (no "🔒" text)
-        ]));
-      });
-      body.appendChild(grid);
+      box.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-merhow]")) { try { window.MERITER.explain(); } catch (x) {} } });
+      medalLists(body, o, m, earned);
       if (o.isMe) body.appendChild(el("p", { class: "muted", style: "margin-top:10px", text: L("Medaljerna syns för dina gruppkompisar. Inga medaljer för att dricka snabbt — bara för att vara med.", "Your group-mates can see your medals. No medals for drinking fast.") }));
     });
   }
   function showMine() {
+    openGroups = {};
     if (!A || !A.LIVE || !A.authed() || off.my_medals) { if (window.EXTRAS && window.EXTRAS.showBadgesLegacy) window.EXTRAS.showBadgesLegacy(); return; }
     var st = window.SOCIAL && window.SOCIAL.stats && window.SOCIAL.stats();
     var mr = null; try { mr = window.RANKICO ? window.RANKICO.mine() : null; } catch (e) {}   // d-profile: the same rank as Profil (small fix 6)
@@ -411,8 +493,8 @@
     }).then(function (m) {
       if (off.my_medals) return;
       // Repaint only if this sheet is still the uniform.
-      var h = document.querySelector(".uni-box");
-      if (h && document.body.contains(h)) { me.medals = m || {}; showUniform(me); }
+      var h = document.querySelector(".uni-box"), sig = function (x) { return Object.keys(x || {}).sort().map(function (k) { return k + x[k].count; }).join(); };
+      if (h && document.body.contains(h) && sig(m) !== sig(me.medals)) { me.medals = m || {}; showUniform(me); }   // R-35: no new medals = no second paint
     });
   }
 
@@ -453,7 +535,7 @@
     // Wait for the HOT STREAK / MEDEVAC takeover to finish. uxfix P1-3: also while a sheet is open, during the 10 s after a
     // beer and while medal toasts still wait (they go first).
     var shOpen = document.getElementById("sheet"); shOpen = !!(shOpen && !shOpen.hidden);
-    if (document.querySelector(".takeover, #toasts .medal-toast") || shOpen || Date.now() - beerAt < CALM_MS || tq.length || tqT) { popQ.unshift(o); setTimeout(nextPop, 900); return; }
+    if (document.querySelector(".takeover, #toasts .medal-toast, #toasts [data-news]") || shOpen || Date.now() - beerAt < CALM_MS || tq.length || tqT) { popQ.unshift(o); setTimeout(nextPop, 900); return; }
     // Never on top of the beer-type strip (js/barsplus.js): wait until it closes.
     if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { popQ.unshift(o); window.OLNU_STRIP.after(nextPop); return; }
     popOpen = true;
