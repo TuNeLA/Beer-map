@@ -372,10 +372,12 @@
     var stage = st.closeIn <= 10 ? 10 : 20, base = String(bar.id) + "|" + evening(), key = base + "|" + stage, seen = lsGet(SEEN_KEY, "");
     if (seen === key || (stage === 20 && seen === base + "|10")) return;
     lsSet(SEEN_KEY, key);
-    var txt = fill(sv() ? pick("close" + stage, stage === 10 ? TOAST10 : TOAST20) : "⏰ {bar} closes in {min}. Time to plan the way home 🚕",
-      { bar: bar.name || L("Krogen", "The bar"), min: dur(st.closeIn) });
+    var line = sv() ? pick("close" + stage, stage === 10 ? TOAST10 : TOAST20) : "⏰ {bar} closes in {min}. Time to plan the way home 🚕";
+    // the line can wait for its turn (R-20, max 5 min): its minutes are counted when it shows; "" = closed by then
+    var txt = function () { var s = barStatus(bar); return s && s.open && s.closeIn > 0 ? fill(line, { bar: bar.name || L("Krogen", "The bar"), min: dur(s.closeIn) }) : ""; };
     var show = function () {
-      A.toast(txt, { id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Hemfärd", "🏠 Way home"), fn: function () { hemfardSheet(bar); } } });
+      var t0 = txt(); if (!t0) return;
+      A.toast(t0, { fresh: txt, id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Hemfärd", "🏠 Way home"), fn: function () { hemfardSheet(bar); } } });
     };
     if (window.OLNU_STRIP && window.OLNU_STRIP.after) window.OLNU_STRIP.after(show); else show();
   }
