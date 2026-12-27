@@ -128,7 +128,7 @@ const bar = (page) => page.evaluate(() => { const A = window.BOLD.api(); A.openB
   if (part("texts")) await run("texts", async () => {
     const W = { kind: "year", from: "2026-01-01", nights: 23, beers: 61, others: 4, bars: 9, towns: 3, skal_given: 5, skal_got: 7, fav_bar_name: "Pitchers", fav_bar_nights: 6, best_evening: "2026-08-14", top_type: "ipa", top_type_n: 9, title: "Löjtnant Lager" };
     const fresh = () => { localStorage.setItem("olnu.railNights", "[]"); };
-    const { ctx, page } = await open(browser, VPS[1], { init: fresh, rpc: { my_wrapped: () => W, ikvall_status: () => ({ night: "2026-11-07", mine: null, people: [], counts: { ute: 0, kanske: 0, hemma: 0 } }) } });
+    const { ctx, page } = await open(browser, VPS[1], { init: fresh, rpc: { my_wrapped: () => W, ikvall_status: () => ({ night: "2026-11-07", mine: null, people: [{ name: "Lisa", st: "ute" }], counts: { ute: 1, kanske: 0, hemma: 0 } }) } });
     const rail = (p) => p.evaluate(() => { const l = document.querySelector("#btn-more .mn-rail-l"); if (!l) return null; return { t: l.textContent, after: getComputedStyle(l, "::after").content, fs: parseFloat(getComputedStyle(l).fontSize) }; });
     let r = await rail(page); await shot(page, "7-rail");
     ok(r && r.t === "Karta" && !/Lager/.test(r.after) && r.fs >= 11, "fault 7: the word under the map button is Karta", r);
@@ -138,9 +138,11 @@ const bar = (page) => page.evaluate(() => { const A = window.BOLD.api(); A.openB
     await page.evaluate(() => AFTER.openWrapped("year", 0)); await until(page, () => !document.getElementById("sheet").hidden); await wait(page, 900); await shot(page, "6-tillbakablick");
     const t = await page.evaluate(() => { const c = document.querySelector("#sheet-body canvas"); return { title: document.getElementById("sheet-title").textContent, aria: c ? c.getAttribute("aria-label") : "" }; });
     ok(/Tillbakablick · 2026/.test(t.title) && !/Wrapped/i.test(t.title + t.aria), "fault 6: the sheet and the picture say Tillbakablick", t); await closeSheet(page);
-    await page.evaluate(() => PNUI.openIkvall()); await until(page, () => document.querySelector(".pn-ikv-b")); await wait(page, 700); await shot(page, "14-gruppen-ikvall");
+    await page.evaluate(() => PNUI.openIkvall()); await until(page, () => document.querySelector("#sheet-body .pn-ikv")); await wait(page, 900);
+    const gh = await page.evaluate(() => { const g = document.querySelector(".pn-ikv-gh"), a = document.createElement("i"); a.innerHTML = PNI.svg("night-out"); return !!g && !!g.querySelector("svg") && g.querySelector("svg").innerHTML === a.firstChild.innerHTML; });
+    await page.evaluate(() => { if (!document.querySelector(".pn-ikv-b")) PNUI.setIkv("ute"); }); await until(page, () => document.querySelector(".pn-ikv-b")); await wait(page, 700); await shot(page, "14-gruppen-ikvall");
     const ic = await page.evaluate(() => { const g = (e) => (e && e.querySelector("svg") ? e.querySelector("svg").innerHTML : "-"), a = document.createElement("i"); a.innerHTML = PNI.svg("night-out"); return { ute: g(document.querySelector(".pn-ikv-b.pn-ute")) === g(a), t: (document.querySelector(".pn-ikv-b.pn-ute") || {}).textContent }; });
-    ok(ic.ute, "fault 14: Ute has the walking person", ic); await closeSheet(page);
+    ok(ic.ute && gh, "fault 14: Ute has the walking person (my answer, the list of friends)", { ic, gh }); await closeSheet(page);
     const d = await page.evaluate(async () => { DIALEKT.setMode("auto"); DIALEKT.preview("sv-dalarna"); await new Promise((res) => { let n = 0; const iv = setInterval(() => { if ((DIALEKT._packs()["sv-dalarna"] || {})["ci.toast"] || ++n > 60) { clearInterval(iv); res(); } }, 200); });
       const T = I18N.t; return { pack: !!DIALEKT._packs()["sv-dalarna"]["ci.toast"], ci: T("ciDone"), side: T("otherInfo"), far: DIALEKT.v("loc.far", 0, null, "Du är för långt bort."), fun: DIALEKT.v("grp.empty", 0, null, "x", 8) }; });
     ok(d.pack && d.ci === "✅ Du är incheckad här" && /^Räknas inte som öl\..*inga medaljer/.test(d.side) && d.far === "Du är för långt bort." && d.fun !== "x", "R-51: Dialekt on in Dalarna: status texts are standard Swedish, fun lines are not", d);
@@ -151,6 +153,7 @@ const bar = (page) => page.evaluate(() => { const A = window.BOLD.api(); A.openB
   if (part("looks")) for (const vp of VPS) await run("looks", async () => {
     const w = vp.width, G5 = ["Anton", "Oskar", "Nisse", "Ida", "Lisa"];
     const { ctx, page, errs } = await open(browser, vp, { rpc: { group_friend_states: () => ({ states: G5.map((n, i) => ({ k: "m" + i, name: n, s: "none" })) }), group_status_v3: () => G5.map((n, i) => ({ k: "m" + i, name: n, live: i > 2 })),
+      post_beer_v2: (b) => ({ accepted: true, beer_count: 3, drinks: 3, lat: b.p_lat, lng: b.p_lng, precise: true, expires_at: new Date(Date.now() + 216e5).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 12e4).toISOString() }), set_beer_type: () => ({ ok: true }),
       city_league: () => [{ rank: 1, town: "Ludvika", is_mine: true, users: 8, nights: 8, home: 0, points: 13 }] } });
     /* 12 */
     await clear(page); await page.evaluate(() => __map.setView([60.1506, 15.1874], 16, { animate: false })); await wait(page, 1500); await shot(page, "12-label-" + w);

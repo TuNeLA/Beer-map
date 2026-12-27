@@ -104,11 +104,12 @@ const ovInfo = (page) => page.evaluate(() => {
     ok(!!(await page.$("#bh-ov")), "Ta dig hem → Hem-läge");
     await page.evaluate(() => window.BOLD_HEM.close()); await wait(page, 400);
     // 9. suggestion once per night (01:40, out tonight: seeded check-in)
-    await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); window.BOLD.api().setLastLoc(60.14997, 15.18679); window.BOLD_HEM._suggest(); }); await wait(page, 600);
+    await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); window.BOLD.api().setLastLoc(60.14997, 15.18679); PN.popq._reset(); PN.popq._idle(60000); window.BOLD_HEM._suggest(); });   // r-last: the card waits its turn in PN.popq (idle map, one at a time)
+    await page.waitForFunction(() => document.querySelector(".bh-sug"), null, { timeout: 12000 }).catch(() => {}); await wait(page, 400);
     ok(!!(await page.$(".bh-sug")), "suggestion card shows at 01:40", await page.evaluate(() => window.BOLD_HEM._state()));
     await shot(page, "4-suggest");
     await page.click(".bh-sug .bh-sug-no"); await wait(page, 400);
-    await page.evaluate(() => window.BOLD_HEM._suggest()); await wait(page, 400);
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.BOLD_HEM._suggest(); }); await wait(page, 1200);
     ok(!(await page.$(".bh-sug:not(.bh-out)")), "Inte nu = not again tonight");
     // 10. never in the home zone / when driving / when Ikväll = Hemma
     await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); localStorage.setItem("olnu.home", JSON.stringify({ lat: 60.14997, lng: 15.18679, r: 300, at: Date.now() })); });

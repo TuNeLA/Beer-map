@@ -327,6 +327,7 @@ run bold-krog   $B bold-krog-pw.js    # bd: Krogrundan card (bold lane, 9 Nov)
 run bold-replay $B bold-replay-pw.js  # bd: night replay film
 run bold-skal   $B bold-skal-pw.js    # bd: Skål moments
 run r-clean    $B r-clean-pw.js    # lane r-clean (I-167): big parts load on the first tap (one tap, offline too), the saved replay has no home marks, Skåltimmen asks for the place, no shake
+run r-last     $B r-last-pw.js     # lane r-last (I-167): nothing lies on buttons (also 01-05), the host switches the game, one name / one colour, whole texts, status texts without dialect
 run bold-bump   $B bold-bump-pw.js    # bd: Skål! bump (cifix1: back in CI, chip text after dialekt p2)
 run bold-hem    $B bold-hem-pw.js     # bd: Hem-läge (cifix1: back in CI, history push after close+open)
 run r-map       $A r-map-pw.js        # lane r-map (I-167): area colours, skål chip beside the number, one door home, walk without a home, county names apart; pictures in ui1-shots
