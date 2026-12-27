@@ -816,6 +816,41 @@
     {"t": "🍹 Grogg. Läsken va på extrapris. Logiskt.", "only": ["sv-smaland"]},
     {"mix": 0.1}
   ],
+  "level.het.lines": [
+    "💧 Nr 5. Truppen har utsett en vattenbärare.",
+    {"t": "🥨 Nr 5. Proviantdags. En soldat på tom mage e en soldat i trubbel. Äggakaka?", "not": ["sv-smaland"]},
+    "🌭 Nr 5. Korvkiosken har skickat en spanare. Den vill att du äter nåt.",
+    {"t": "🥚 Nr 5. Fältkocken ropar: äggakaka i magen, soldat. Det e en order.", "not": ["sv-smaland"]},
+    {"t": "🫡 Nr 5. Mat i magen och ett glas vatten. Vattnet e gratis.", "only": ["sv-smaland"]},
+    {"mix": 0.25}
+  ],
+  "level.blaljus.lines": [
+    "🚑 Nr 10. Vatten, mat och en kompis nära nu.",
+    "🥙 Nr 10. Falafelläget e nått. Maten e ente valfri, det e en order.",
+    "💧 Nr 10. Vattenbäraren har slutat skämta. Drick vatten nu, hörru.",
+    "🚑 Nr 10. Sjukvårdaren har tagit fram en filt och en macka. Ta båda, hörru.",
+    {"t": "💧 Nr 10. Vattnet e gratis. Det e det bästa erbjudandet ikväll. Ta det.", "only": ["sv-smaland"]},
+    {"mix": 0.1}
+  ],
+  "level.kolla.lines": [
+    "🧭 Nr 13. Kompassen snurrar som en vindsnurra. Håll dig nära truppen.",
+    "🌭 Nr 13. Korvkiosken har ringt och frågat efter daj. Personligen.",
+    "🫡 Nr 13. Sjukvårdaren har satt sig bredvid daj. Bara för säkerhets skull.",
+    {"mix": 0.25}
+  ],
+  "level.hemat.lines": [
+    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Det e en order.",
+    "🧭 Nr 15. Kartläsaren pekar åt ett enda håll: hemåt, ente förbi nästa krog.",
+    "🚕 Nr 15. Eskorten e beställd. Taxi över slätten, och du sitter bak med en macka.",
+    "📻 Nr 15. Radion: \"Alla enheter, följ soldaten hem.\" Truppen svarar ja, hörru.",
+    {"mix": 0.1}
+  ],
+  "level.basta.lines": [
+    "🫶 Nr 20. Truppen ser daj. Nån följer daj hem nu. Säg ja.",
+    "🛏️ Nr 20. Sängen har skickat en egen taxi. Den kör hela vägen över slätten.",
+    "🫡 Nr 20. Högkvarteret avslutar uppdraget. Gänget följer daj hem, säg ja.",
+    {"mix": 0.1}
+  ],
   "medal.levelup": [
     "⬆️ Du har levlat! Nu e du {ny}.",
     "📈 +1 i Charm. +1 i Tålamod mot blåst. −1 i Balans.",
@@ -1213,6 +1248,13 @@
     "STILLHET ÖVER {town}: MÅSARNA TOG ÖVER TORGET"
   ],
   "gang.paper.none": {"t": "Ingen tidning idag. Gänget va ente ute igår, och redaktionen åt äggakaka.", "not": ["sv-smaland"]},
+  "level.blaljus.names": [
+    "Förstärkning på väg, på cykel",
+    {"mix": 0.1}
+  ],
+  "level.kolla.names": "Truppen kollar läget, hörru",
+  "level.hemat.names": "Truppen tar över, hela vägen hem",
+  "level.basta.names": "Hemma nu, i värmen",
   "bar.type.apa": [
     {"t": "🍊 APA! Som IPA, fast med semester på Österlen.", "not": ["sv-smaland"]},
     "🍊 APA. Lagom bitter, lagom glad, sjukt god.",

@@ -3738,6 +3738,18 @@
     "🌡️ Ljummen och glad. Bästa läget i hela Dalarna.",
     "🌡️ Uppvärmningsrundan ä klar. Pistvakten ger tummen upp."
   ],
+  "level.het.lines": [
+    "💧 Nr 5. Truppen har utsett en vattenbärare. Han ä redan på väg, la.",
+    "🥨 Nr 5. Proviantdags. En soldat på tom mage ä en soldat i trubbel.",
+    "🧢 Nr 5. Högkvarteret noterar. Ett glas vatten nu, så pratar vi int' mer om dä.",
+    "🌭 Nr 5. Korvkiosken har skickat en spanare. Han vill att du äter nåt.",
+    "💧 Nr 5. Bastun ä varm. Skopan ska ha vatten, och du med.",
+    "🫡 Nr 5. Fältkocken ropar: mat i magen, soldat. Dä ä en order.",
+    "🧭 Nr 5. Kartläsaren räknar huvuden. Alla i truppen ska med hem.",
+    "🥤 Nr 5. Ett glas vatten emellan. Sergeanten har talat.",
+    "🍞 Nr 5. Mackan ä din bästa kompis just nu. Efter oss, förstås.",
+    "📻 Nr 5. Radion knastrar: 'Vattenbäraren, gå fram.' Han går fram."
+  ],
   "level.hojt.names": [
     "Ute på hojten",
     "Nu ä dä fest, dä",
@@ -3785,6 +3797,47 @@
     "🤘 Sju! Mössan sitter fel. Rätta den och drick lite vatten.",
     "🤘 Sju stycken. Du har börjat säga 'dä' mer än vanligt.",
     "🤘 Hojtläget ä på. Grannbyn har börjat sjunga med."
+  ],
+  "level.blaljus.lines": [
+    "🚑 Nr 10. Sjukvårdare till plats 3! Förstärkning på väg: vatten, mat och en kompis.",
+    "🗺️ Nr 10. Kartläsaren ritar planen hem. Taxi, kompis eller båda?",
+    "📻 Nr 10. Radion säger: 'Soldaten har gjort sitt för ikväll.' Lyssna på radion.",
+    "🥙 Nr 10. Kebabläget ä nått. Kebaben ä int' valfri, dä ä en order.",
+    "🚑 Nr 10. Sjukvårdaren har tagit fram en filt och en macka. Ta båda.",
+    "💧 Nr 10. Vattenbäraren har slutat skämta. Drick vatten nu, la.",
+    "🫡 Nr 10. Truppen tar hand om sina. Säg till nån var du ä.",
+    "🧭 Nr 10. Kompassen snurrar. Håll dig nära gänget.",
+    "🚕 Nr 10. Taxin ä int' ett nederlag. Den ä ett taktiskt drag.",
+    "🛏️ Nr 10. Sängen har skickat ett vänligt brev. Den saknar dig."
+  ],
+  "level.kolla.lines": [
+    "🧭 Nr 13. Kompassen snurrar som en fläkt. Håll dig nära truppen.",
+    "🌭 Nr 13. Korvkiosken har ringt och frågat efter dig. Personligen.",
+    "💧 Nr 13. Vattenposten ä bemannad. Du står först i kön, la.",
+    "📡 Nr 13. Högkvarteret vill ha en lägesrapport. Ring en kompis.",
+    "🫡 Nr 13. Sjukvårdaren har satt sig bredvid dig. Bara för säkerhets skull.",
+    "🚕 Nr 13. Taxichauffören har slutat fråga vart. Han vet.",
+    "🧥 Nr 13. Var ä jackan? Hitta den nu, innan den hittar en ny ägare.",
+    "🍞 Nr 13. Brödfronten öppnar. Mat och vatten, sen ser vi."
+  ],
+  "level.hemat.lines": [
+    "🛟 Nr 15. Truppen tar över härifrån. Vatten, sen hem. Dä ä en order, la.",
+    "🛏️ Nr 15. Kvällen har gjort sitt. Nu får sängen vinna en gång.",
+    "🚕 Nr 15. Eskorten ä beställd. Du sitter bak och håller i kebaben.",
+    "📻 Nr 15. Radion: 'Alla enheter, följ soldaten hem.' Truppen svarar ja.",
+    "🧭 Nr 15. Kartläsaren pekar åt ett enda håll: hemåt.",
+    "💧 Nr 15. Vattenbäraren har tagit fram den stora flaskan. Drick, sen hem.",
+    "🫡 Nr 15. Sergeanten ger sista ordern för ikväll: hem, vatten, säng.",
+    "🏠 Nr 15. Dörren hemma står och väntar. Den ä snällare än baren nu."
+  ],
+  "level.basta.names": "Hemma nu, la",
+  "level.basta.lines": [
+    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu – säg ja.",
+    "🛏️ Nr 20. Sängen har skickat en egen taxi. Den väntar utanför.",
+    "💧 Nr 20. Vatten, mat, hem. I den ordningen. Ingen diskussion.",
+    "📞 Nr 20. Ring en kompis och säg var du ä. Nu, la.",
+    "🫡 Nr 20. Högkvarteret avslutar uppdraget. Bra att du har gänget nära.",
+    "🏠 Nr 20. Hemma ä bästa krogen just nu. Gratis vatten och ingen kö."
   ],
   "level.gag": [
     "🚒 Brandkåren i Ludvika har ställt sig i beredskap.",

@@ -547,6 +547,22 @@
     {"mix": 0.1}
   ],
   "rank.max": "Högsta rang. Asså, du är Ölguden.",
+  "level.het.lines": [
+    "💧 Nr 5. Truppen har utsett en vattenbärare. Typ du.",
+    {"mix": 0.25}
+  ],
+  "level.blaljus.lines": [
+    "🚑 Nr 10. Vatten, käk och en kompis nära nu.",
+    {"mix": 0.1}
+  ],
+  "level.hemat.lines": [
+    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Det är en order, brorsan.",
+    {"mix": 0.1}
+  ],
+  "level.basta.lines": [
+    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
+    {"mix": 0.1}
+  ],
   "medal.levelup": [
     "⬆️ Du har levlat! Nu är du {ny}. Asså, fett.",
     "📈 +1 i Charm. +1 i Köstå. −1 i Plånbok.",
@@ -861,11 +877,22 @@
     {"mix": 0.1}
   ],
   "gang.paper.none": "Ingen tidning idag. Gänget var inte ute igår. Kvällsposten tog en brunch.",
+  "level.kolla.lines": [
+    "🧭 Nr 13. Du har gått åt fel håll på Slussen. Alla gör det. Håll dig nära truppen.",
+    "🌭 Nr 13. Korvkiosken vid Medis har frågat efter dig. Ät nåt, brorsan.",
+    "💧 Nr 13. Vattenposten är bemannad. Gratis, till och med i Stockholm.",
+    "📡 Nr 13. Högkvarteret vill ha en lägesrapport. Ring en kompis, typ nu.",
+    {"mix": 0.25}
+  ],
   "level.varm.names": [
     "Tuben har gått",
     "Varm som Söder i juli",
     "Lagom, typ",
     {"mix": 0.1}
+  ],
+  "level.blaljus.names": [
+    "Sjukvårdare till Stureplan",
+    "Förstärkning med tuben"
   ],
   "drink.grogg": [
     "🍹 Grogg! På Östermalm heter det highball och kostar 185.",
@@ -874,6 +901,7 @@
     "🍹 En grogg i handen. Stureplan nickar, Söder fnissar.",
     {"mix": 0.1}
   ],
+  "level.kolla.names": "Truppen kollar läget, typ",
   "side.toast.rom": [
     "🏴‍☠️ Rom? Har du köpt segelbåt på Saltsjöbaden nu, typ?",
     "🥃 Rom registrerad. Skärgårdspiraten har vaknat.",

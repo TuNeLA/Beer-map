@@ -729,6 +729,27 @@
     "Högsta rang. Du ä Ölguden. Int' illa.",
     "Högsta rang. Du ä Ölguden. Säg \"jo\" och fortsätt vara snäll."
   ],
+  "level.het.lines": [
+    "💧 Nr 5. Truppen har utsett en vattenbärare. Jo.",
+    "💧 Nr 5. Vatten nu. Hä ä smart.",
+    "💧 Nr 5. Truppen har en vattenbärare. Det ä du ikväll.",
+    {"mix": 0.25}
+  ],
+  "level.blaljus.lines": [
+    "🚑 Nr 10. Vatten, tunnbröd och en kompis nära nu.",
+    "🚑 Nr 10. Vatten, mat och en kompis. Ingen går hem ensam i kylan.",
+    {"mix": 0.1}
+  ],
+  "level.hemat.lines": [
+    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Hä ä en order.",
+    "🛟 Nr 15. Truppen tar över. Mössa, vatten, hem.",
+    {"mix": 0.1}
+  ],
+  "level.basta.lines": [
+    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
+    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem i värmen nu. Säg \"jo\".",
+    {"mix": 0.1}
+  ],
   "medal.levelup": [
     "⬆️ Du har levlat. Nu ä du {ny}. Int' illa.",
     "📈 +1 i Charm. +1 i Köldtålighet. −1 i Balans.",
@@ -1057,6 +1078,18 @@
     "🍾 Bubbel. Fint värre. Jo.",
     {"mix": 0.1}
   ],
+  "level.kolla.lines": [
+    "🧭 Nr 13. Håll dig nära truppen. Hemvägen ä lång och kall.",
+    "💧 Nr 13. Vatten och en macka nu. Det ä int' förhandlingsbart.",
+    "📡 Nr 13. Ring en kompis och kolla läget. Jo, nu.",
+    {"mix": 0.25}
+  ],
+  "level.blaljus.names": [
+    "Sjukvårdare till plats 3. Jo.",
+    {"mix": 0.1}
+  ],
+  "level.kolla.names": "Truppen kollar läget. Jo.",
+  "level.basta.names": "Hemma nu. I värmen.",
   "side.toast.rom": [
     "🏴‍☠️ Rom? Pirat i täckbyxor. Jo.",
     "🏴‍☠️ Rom. Skeppet ä infruset. Ölguden suckar.",

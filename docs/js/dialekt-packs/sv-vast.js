@@ -713,6 +713,30 @@
     "Högsta rang. Du är Ölguden. Gôtt.",
     "Högsta rang. Du ä Ölguden. Måsarna bugar."
   ],
+  "level.het.lines": [
+    "💧 Nr 5. Truppen har utsett en vattenbärare. Gôtt med vatten.",
+    "🥨 Nr 5. Proviantdags. En räkmacka på magen gör underverk.",
+    "🧢 Nr 5. Fyren noterar. Ett glas vatten nu, sen pratar vi inte mer om det.",
+    {"mix": 0.25}
+  ],
+  "level.blaljus.lines": [
+    "🚑 Nr 10. Vatten, en räkmacka och en kompis nära nu.",
+    "🗺️ Nr 10. Kartläsaren ritar planen hem. Taxi, sista vagnen eller en kompis?",
+    "📻 Nr 10. Fyren säger: ”Soldaten har gjort sitt för ikväll.” Lyssna på fyren.",
+    {"mix": 0.1}
+  ],
+  "level.hemat.lines": [
+    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Det är en order, tjommen.",
+    "🛏️ Nr 15. Kvällen har gjort sitt. Nu får sängen vinna. Skeppet styr mot hamn.",
+    "🚕 Nr 15. Eskorten ä beställd. Du sitter bak och håller i korven med mos.",
+    {"mix": 0.1}
+  ],
+  "level.basta.lines": [
+    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
+    "🛏️ Nr 20. Sängen har skickat en egen taxi. Den står och väntar i regnet.",
+    "💧 Nr 20. Vatten, mat, hem. I den ordningen. Ingen diskussion, tjommen.",
+    {"mix": 0.1}
+  ],
   "medal.levelup": [
     "⬆️ Du har levlat! Nu är du {ny}. Gôtt.",
     "📈 +1 i Charm. +1 i Regntålighet. −1 i Balans.",
@@ -1088,11 +1112,20 @@
     {"mix": 0.1}
   ],
   "gang.paper.none": "Ingen tidning idag. Gänget var inte ute igår – redaktionen tog en räkmacka i stället.",
+  "level.kolla.lines": [
+    "🧭 Nr 13. Kompassen snurrar som en vindflöjel på Hisingen. Håll dig nära truppen.",
+    "🌭 Nr 13. Korvkiosken vid hållplatsen har frågat efter dig. Ät nåt nu.",
+    "📡 Nr 13. Fyren blinkar: ring en kompis och avlägg rapport.",
+    {"mix": 0.25}
+  ],
   "level.varm.names": [
     "Ljummen som Västerhavet i juli",
     "Varm i kinderna, kall om fötterna",
     {"mix": 0.1}
   ],
+  "level.blaljus.names": "Lotsen ä tillkallad",
+  "level.hemat.names": "Truppen styr hem till hamn",
+  "level.basta.names": "I hamn nu",
   "side.toast.rom": [
     "🏴‍☠️ Rom?! Har du mönstrat på i hamnen, tjommen?",
     "🥃 Rom registrerad. Måsarna har redan börjat sjunga sjömansvisor.",

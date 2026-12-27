@@ -12,6 +12,7 @@ function pack(name) {   // { key: value } of one region file
 }
 // R-51: these keys are a button, a status, an error, a safety or a privacy text, or a step of a game. They have NO region line, so the plain
 // Swedish text of the call site shows, also with Dialekt on. A "." at the end = the whole family.
+// Not in the list on purpose: the full-screen level lines (level.het / blaljus / kolla / hemat / basta). The owner chose them (safe-pw.js "owner lines").
 const PLAIN = [
   "after.med.cap", "after.MED_ASK", "after.mikrofonen_a_redo", "after.r2.ghost", "after.r2.ready", "after.safeHome.missing", "after.safeHome.home",
   "bar.offer.blocked", "bar.offer.own", "bar.offer.slow", "bar.offer.toast", "bar.tip.toast", "bar.stats.none", "bar.owner.mine", "barsplus.mineArr",
@@ -27,9 +28,9 @@ const PLAIN = [
   "film.film_empty", "film.film_full", "film.ingen_ser_bilderna", "film.not_member", "film.empty", "film.full", "games.agentActive",
   "games.agentStartHint", "games.agentStarted", "games.agentYouToast", "games.sugen", "games.sugenOut", "gang.brunchClosed", "gang.dAllEven",
   "gang.not_food", "gang.tPaper", "gang.quoteSaved", "gang.debtPaid", "ghost.ci", "ghost.toast", "grp.none", "grp.come.sent", "jam.bad", "lask.aria",
-  "league.empty", "level.med", "level.med.sub", "level.med.title", "level.n5", "level.n10", "level.hot.sub", "level.het.lines", "level.kolla.lines",
-  "level.kolla.names", "level.blaljus.lines", "level.blaljus.names", "level.hemat.lines", "level.hemat.names", "level.basta.lines",
-  "level.basta.names", "level.friend.at5", "level.friend.at10", "live.medevac", "loc.far", "meriter.ACTS", "near.build.vanner_ser_ditt",
+  "league.empty", "level.med", "level.med.sub", "level.med.title", "level.n5", "level.n10", "level.hot.sub", 
+  
+  "level.friend.at5", "level.friend.at10", "live.medevac", "loc.far", "meriter.ACTS", "near.build.vanner_ser_ditt",
   "near.name_vill_int", "near.pa_till_kl", "near.findAuto", "near.findIn", "near.friendAdded", "near.friendGone", "near.friendNow", "near.waitPos",
   "night.none", "party.resume", "party_ui.", "pnui.MORE", "rally.closed", "rally.nobody", "rally.ph", "rally.sent", "rally.slow", "rally.yes",
   "rundan.balNone", "rundan.swishOk", "rundan.GOT_TOASTS", "rundan.PAID_TOASTS", "rundan.POST_TOASTS", "side.info", "side.wait", "skal.not_member",
@@ -44,7 +45,7 @@ test("R-51: no region pack has a line for a button, a status, an error or a safe
   assert.ok(start && !/"loc\.far"/.test(start), "the starter lines in dialekt.js");
 });
 test("R-51: the fun lines are still there", () => {
-  for (const n of PACKS) for (const k of ["grp.empty", "ci.toast", "side.toast", "toast.skal", "drink.shot"]) assert.ok(pack(n)[k], n + " " + k);
+  for (const n of PACKS) for (const k of ["grp.empty", "ci.toast", "side.toast", "toast.skal", "drink.shot", "level.hemat.lines"]) assert.ok(pack(n)[k], n + " " + k);
 });
 test("fault 10: a number of beers gets no praise", () => {
   const bad = [], SAFE = /^📺 \{name\} (är|ä) på \{n\} öl\. (Det är|Dä ä) bra jobbat/u;   // lane r-safe has already replaced this line (branch coord/sec); after that merge take SAFE out
