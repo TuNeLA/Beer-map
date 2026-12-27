@@ -493,14 +493,13 @@
     return PH_RE.test(body) ? body.replace(/^📷 ?/, "") || L("Bild", "Photo") : body;
   }
   function hero(g, open) {
-    var sub = h("div", { class: "gout", html: subHTML(g) });
     var faces = h("span", { class: "grp-faces", "aria-hidden": "true" }), out = [];
-    var say = h("button", { type: "button", class: "grp-say", "aria-label": L("Öppna chatten", "Open the chat"), onclick: function () { openChat(g); } }, [h("span", { class: "grp-line muted", text: "" })]);
+    var say = h("div", { class: "grp-say" }, [h("span", { class: "grp-line muted", text: "" })]);
     var act = function (cls, icon, label, fn) { return h("button", { type: "button", class: "btn " + cls, onclick: fn }, [icon ? h("span", { class: "grp-i", "aria-hidden": "true", html: ic(icon) }) : null, h("span", { text: label })]); };
     var go = act("grp-b grp-go", "walk", L("Dit", "Go"), function () { if (!showOnMap(out.filter(function (p) { return !p.me; }))) nowSheet(g, out, null); });
     go.hidden = !(g.active_count | 0);
     var li = h("li", { class: "gitem gcard grp" }, [
-      h("div", { class: "grp-top" }, [h("div", { class: "gcard-main" }, [h("div", { class: "gname", text: g.name }), sub]), faces]), say,
+      h("div", { class: "grp-top" }, [h("div", { class: "gcard-main" }, [h("div", { class: "gname", text: g.name }), h("div", { class: "gout", html: subHTML(g) })]), faces]), say,
       h("div", { class: "grp-acts" }, [act("btn-amber ds-btn-primary grp-open", "", L("Öppna", "Open"), open), act("grp-b grp-chat", "chat", L("Chatt", "Chat"), function () { openChat(g); }), go])]);
     li.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("button")) open(); });
     li.__hero = {
@@ -509,7 +508,6 @@
         faces.innerHTML = ""; o2.slice(0, 3).forEach(function (p) { faces.appendChild(face(p.name, true, 32)); });
         if (o2.length > 3) faces.appendChild(h("span", { class: "grp-more", text: "+" + (o2.length - 3) }));
         go.hidden = !o2.length;
-        if (d && d.members) { g.member_count = d.members; g.active_count = out.length; sub.innerHTML = subHTML(g); }
       },
       group_msgs: function (rows) {
         var m = (Array.isArray(rows) ? rows : []).slice().sort(function (a, b) { return a.id - b.id; }).pop(); if (m && m.id === say.__id) return;
