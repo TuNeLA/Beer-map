@@ -222,7 +222,7 @@
     if (!LIVE || !GI || !GI.mute || !GI.muted || !g || !g.id) return;
     var sw = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "true", "aria-label": en ? "Game invites from this group" : "Spelinbjudningar från gruppen" });
     var row = el("div", { class: "toggle-row g-acts g-gmute", hidden: "" }, [el("span", {}, [en ? "Game invites" : "Spelinbjudningar",
-      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när nån öppnar ett spel." })]), sw]);
+      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när någon öppnar ett spel." })]), sw]);
     sw.addEventListener("click", function () {
       var on = sw.getAttribute("aria-checked") !== "true";
       sw.setAttribute("aria-checked", String(on));

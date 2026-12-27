@@ -15,18 +15,18 @@
     sv: {
       // Worldwide + all drinks (owner decisions G, H)
       live: function (n) { return "<b>" + n + "</b> ute i världen just nu"; },
-      outsideServer: "Servern tar int' emot öl utanför Sverige än – snart!",
+      outsideServer: "Appen räknar bara öl i Sverige än så länge.",
       tonight: "Ikväll", beerNo: function (n) { return n + " 🍺 ikväll"; },
       lvlN: function (n) { return "Nr " + n + " ikväll. Skål!"; },
       // Undo
       undoBtn: "ÅNGRA", undoBusy: "Ångrar…",
       undoReported: function (n) { return "🍺 Nr " + n + " rapporterad"; },
-      undoToasts: ["↩️ Ölen ä ogjord. Ölguden låtsas att han int' såg.", "↩️ Spolat tillbaka. Den ölen fanns aldrig.",
+      undoToasts: ["↩️ Ölen är ogjord. Ölguden låtsas att han inte såg.", "↩️ Spolat tillbaka. Den ölen fanns aldrig.",
         "↩️ Ångrat! Kapsylen sitter på igen.", "↩️ Okej, vi säger att du bara höll i den åt en kompis.",
-        "↩️ Borta. Bartendern har redan glömt den.", "↩️ Felklick? Inga problem, soldat. Ölen ä struken.",
-        "↩️ Tidsmaskinen funkar. Ölen ä tillbaka i kylen.", "↩️ Struken ur protokollet. Ingen såg nåt.",
-        "↩️ Ölen avbokad. Glaset ä fullt igen – i teorin.", "↩️ Backat! Räkneverket står där det stod."],
-      undoTooLate: "För sent att ångra – ölen ä redan i historieböckerna.",
+        "↩️ Borta. Bartendern har redan glömt den.", "↩️ Felklick? Inga problem, soldat. Ölen är struken.",
+        "↩️ Tidsmaskinen funkar. Ölen är tillbaka i kylen.", "↩️ Struken ur protokollet. Ingen såg något.",
+        "↩️ Ölen avbokad. Glaset är fullt igen – i teorin.", "↩️ Backat! Räkneverket står där det stod."],
+      undoTooLate: "För sent att ångra – ölen är redan i historieböckerna.",
       undoLimit: "Max 3 ångra per kväll. Den här får stå kvar.",
       undoNone: "Det finns ingen öl att ångra.", undoFail: "Kunde inte ångra. Försök igen.",
       // Var dricker du?
@@ -46,7 +46,7 @@
       privBtn: "🔒 Integritet", privTitle: "🔒 Integritet",
       privIntro: "Kort och ärligt: vad PintsNow sparar, varför, vem som ser det och hur länge. PintsNow drivs av en privatperson i Ludvika (Anton Larsson, TuNeLA).",
       privWhatH: "Vad sparas?",
-      privWhat: ["Ett konto-id. Kontot ä anonymt tills du själv sparar det med e-post (frivilligt, inloggning med engångskod).",
+      privWhat: ["Ett konto-id. Kontot är anonymt tills du själv sparar det med e-post (frivilligt, inloggning med engångskod).",
         "E-post – bara om du sparar kontot. Den används bara för inloggning, aldrig för reklam.",
         "Ditt namn och din avatar, när du sätter dem eller går med i en grupp.",
         "Ålder: bara att du är 18 år eller äldre och datumet du svarade. Inte födelseåret.",
@@ -61,7 +61,7 @@
       privSee: ["Dina grupper: ditt namn, din avatar, din exakta pin, hur många du loggat ikväll, din incheckning och chatten.",
         "Alla andra: bara krogen eller ett område på ~500 m. Inget namn och inget antal. Tiden avrundas till 15 min och pinnen byter id var 10:e minut, så ingen kan följa dig.",
         "👻 Spökläge: ingen ser din pin. 🏠 Hemzon: nära hemmet visas bara ett område. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m, till dem du väljer), skjuts hem (exakt, bara den som kör dig ser den), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
-        "🚫 Blockerar du nån ser ni int' varandras chatt, bilder, röstklipp eller pin."],
+        "🚫 Blockerar du någon ser ni inte varandras chatt, bilder, röstklipp eller pin."],
       privWhyH: "Varför får vi spara det?",
       privWhy: ["Kartan, grupperna och chatten: för att ge dig tjänsten du bett om (avtal, GDPR art. 6.1 b).",
         "E-post, notiser, Swish-nummer, bilder och röst: bara när du själv lägger in eller skickar dem (samtycke, art. 6.1 a). Du kan ta bort dem när du vill.",
@@ -78,7 +78,7 @@
         "GitHub Pages – visar själva appen och ser din IP-adress.",
         "Google Workspace – e-posten till och från " + SUPPORT + ".",
         "Push-tjänsterna i din telefon (Google, Apple, Mozilla) – bara om du slår på notiser. Reservkartan (Esri/Carto) och Google Fonts ser din IP-adress."],
-      privNoH: "Det gör vi int'",
+      privNoH: "Det gör vi inte",
       privNo: ["Ingen reklam. Ingen spårning mellan appar. Vi säljer ingen data."],
       privDelH: "Radera",
       privDel: "Inställningar → Konto → Radera mitt konto: namn, avatar, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och själva kontot raderas. Delade saker, som en grupp du skapat, blir kvar för de andra – utan dig. Har du tappat appen? Gå till pintsnow.com/radera.",
@@ -88,15 +88,15 @@
       // Delete all (v2: real deletion, 0209)
       delBtn: "🗑️ Radera mitt konto",
       delQ1: "Vill du radera ditt konto och allt om dig?",
-      delInfo: "Allt om dig raderas: namn, avatar, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och kontot. Du lämnar alla grupper. Det går int' att ångra. Telefonen rensas och appen startar om som ny.",
-      delYes1: "Ja, radera", delQ2: "Helt säker? Det går int' att ångra.", delYes2: "🗑️ Radera nu",
-      delBusy: "Raderar…", delDone: "🗑️ Ditt konto ä raderat. Appen startar om.",
-      delMissing: "Servern kan int' radera än. Mejla " + SUPPORT + " så raderar vi åt dig.", delFail: "Det gick int' att radera. Försök igen, eller mejla " + SUPPORT + ".",
+      delInfo: "Allt om dig raderas: namn, avatar, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och kontot. Du lämnar alla grupper. Det går inte att ångra. Telefonen rensas och appen startar om som ny.",
+      delYes1: "Ja, radera", delQ2: "Helt säker? Det går inte att ångra.", delYes2: "🗑️ Radera nu",
+      delBusy: "Raderar…", delDone: "🗑️ Ditt konto är raderat. Appen startar om.",
+      delMissing: "Det gick inte att radera i appen. Mejla " + SUPPORT + " så raderar vi åt dig.", delFail: "Det gick inte att radera. Försök igen, eller mejla " + SUPPORT + ".",
       // Home zone
       homeH: "🏠 Min hemzon",
-      homeInfo: "Öl inom 300 m från hemmet visas alltid som ungefärlig plats (om du int' väljer en krog). Sparas på din telefon.",
-      homeSet: "📍 Sätt hemzon här", homeClear: "Ta bort hemzonen", homeSaved: "🏠 Hemzonen ä sparad.",
-      homeCleared: "Hemzonen ä borttagen.", homeIsOn: "🏠 Hemzon på (300 m)", homeIsOff: "Ingen hemzon satt."
+      homeInfo: "Öl inom 300 m från hemmet visas alltid som ungefärlig plats (om du inte väljer en krog). Sparas på din telefon.",
+      homeSet: "📍 Sätt hemzon här", homeClear: "Ta bort hemzonen", homeSaved: "🏠 Hemzonen är sparad.",
+      homeCleared: "Hemzonen är borttagen.", homeIsOn: "🏠 Hemzon på (300 m)", homeIsOff: "Ingen hemzon satt."
     }
   });
 

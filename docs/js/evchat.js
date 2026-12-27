@@ -126,7 +126,7 @@
     if (btn) btn.disabled = true;
     A.rpc("invite_answer", { p_id: +c.invite_id, p_answer: a }).then(function (r) {
       if (btn) btn.disabled = false;
-      if (r.error) { A.toast(L("Hä gick int'. Försök igen.", "That failed. Try again."), { err: true }); return; }
+      if (r.error) { A.toast(L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true }); return; }
       var d = A.parseData(r.data);
       try { if (d.push_yes && A.PUSH_ON && A.invoke) A.invoke("notify-group", { event: "invite_yes", invite_id: +c.invite_id }); } catch (e) {}
       try { window.FX.vibrate([20, 40, 20]); } catch (e) {}
@@ -213,7 +213,7 @@
     var s = state(c);
     var b = A.el("button", { type: "button", class: "btn btn-block evc-big" + (s === "open" ? " btn-amber" : ""),
       html: U.esc(L("💬 Chatt", "💬 Chat")) + badge(c.unread | 0) +
-        '<small class="evc-big-s">' + U.esc(s === "open" ? (c.can_write ? L("Snacka mä truppen", "Talk to the crew") : L("Läs mä – svara för att skriva", "Read along – answer to write")) : statusText(c)) + "</small>" });
+        '<small class="evc-big-s">' + U.esc(s === "open" ? (c.can_write ? L("Snacka med truppen", "Talk to the crew") : L("Läs med – svara för att skriva", "Read along – answer to write")) : statusText(c)) + "</small>" });
     b.addEventListener("click", function () { open(c); });
     wrap.appendChild(b);
     if (window.EVGROUP && window.EVGROUP.open) wrap.appendChild(A.btn(L("🎉 Förfest, spel & nota", "🎉 Pre-party, games & tab"), "btn-small btn-block evg-invbtn", function () { window.EVGROUP.open(c); }));   // evx

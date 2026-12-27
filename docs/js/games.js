@@ -45,7 +45,7 @@
       noGroup: "Gå med i en grupp för krogrunda, bingo och hemlig agent.",
       noGroup2: "Gå med i ett gäng för krogrunda och bingo.",
       vfT: "Vem fixar nästa?", vfSub: "Snurran väljer vem som hämtar", vfPick: "🎡 Vem fixar nästa? Välj gäng",
-      vfNone: "Gå med i ett gäng först – snurran behöver folk.", vfFail: "Kunde int' ladda gängen. Kolla nätet.",
+      vfNone: "Gå med i ett gäng först – snurran behöver folk.", vfFail: "Kunde inte ladda gängen. Kolla nätet.",
       back: "← Tillbaka",
       tabs: { runda: "🗺️ Runda", bingo: "🎱 Bingo", agent: "🕵️ Agent" },
       // Krogrunda
@@ -54,7 +54,7 @@
       crawlDraw: "🗺️ Rita krogrunda",
       crawlNew: "✏️ Ny runda",
       crawlEnd: "Avsluta rundan",
-      crawlEnded: "Krogrundan ä avslutad.",
+      crawlEnded: "Krogrundan är avslutad.",
       crawlShow: "📍 Visa på kartan",
       crawlBy: "Ritad av {0}",
       crawlProg: "{0}/{1} stopp",
@@ -116,10 +116,10 @@
       agentVotes2: "{0}/{1} har röstat. Svaret kommer när alla som var ute har röstat, senast 12:00.",
       errs: {
         not_member: "Du är inte med i gruppen.", slow_down: "Lugn i stormen. Vänta en stund.", not_enough: null,
-        no_agent: "Ingen agent att gissa på.", is_agent: "Du var ju agenten själv!", invalid_suspect: "Välj nån annan.",
+        no_agent: "Ingen agent att gissa på.", is_agent: "Du var ju agenten själv!", invalid_suspect: "Välj någon annan.",
         too_late: "Gissningen stängde 21:00.", invalid_guess: "Skriv ett tal mellan 0 och 20000.", outside_sweden: "Bara i Sverige.",
         invalid_crawl: "Välj 2–6 olika krogar.", no_card: "Öppna bingon igen.", crawl_not_found: "Rundan finns inte längre.", is_yours: "Det är din egen bock.", no_claim: "Bocken finns inte längre.",
-        error: "Nåt gick fel. Försök igen."
+        error: "Något gick fel. Försök igen."
       }
     },
     en: {

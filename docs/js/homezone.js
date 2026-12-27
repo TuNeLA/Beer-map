@@ -166,14 +166,14 @@
       var save = A.btn(L("💾 Spara hemzonen", "💾 Save home zone"), "btn-amber btn-block hz2-save", function () {
         if (st.lat == null) { A.toast(L("Välj en plats först.", "Pick a spot first."), { err: true }); return; }
         U.ls.setJSON(KEY, { lat: st.lat, lng: st.lng, r: Math.max(st.r, PRIV_MIN), ar: st.r, at: Date.now() });
-        A.toast(L("Hemzonen ä sparad (" + st.r + " m). Hemma ä du bara ett område.", "Home zone saved (" + st.r + " m)."), {});
+        A.toast(L("Hemzonen är sparad (" + st.r + " m). Hemma är du bara ett område.", "Home zone saved (" + st.r + " m)."), {});
         A.closeSheet();
         if (typeof opts.then === "function") setTimeout(function () { try { opts.then(); } catch (e) {} }, 320);   // ds39
       });
       var act = el("div", { class: "hz2-act" }, [save]);
       if (h) {
         var clr = el("button", { type: "button", class: "hz2-del", text: L("Ta bort", "Remove"), "aria-label": L("Ta bort hemzonen", "Remove home zone") });
-        clr.addEventListener("click", function () { U.ls.del(KEY); A.toast(L("Hemzonen ä borttagen.", "Home zone removed."), {}); A.closeSheet(); });
+        clr.addEventListener("click", function () { U.ls.del(KEY); A.toast(L("Hemzonen är borttagen.", "Home zone removed."), {}); A.closeSheet(); });
         act.appendChild(clr);
       }
       box.appendChild(act);

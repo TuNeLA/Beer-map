@@ -256,7 +256,7 @@
       return;
     }
     if (st.placeBusy) { say(tl("Söker platser …", "Searching places …")); return; }
-    if (st.placeErr) { say(tl("Sökningen gick int'. Försök igen.", "Search failed. Try again."), "bs-err"); }
+    if (st.placeErr) { say(tl("Sökningen gick inte. Försök igen.", "Search failed. Try again."), "bs-err"); }
     if (liveEngine() || st.q.length < 3) { if (!st.own.length && st.q.length < 3) say(tl("Skriv minst 3 tecken.", "Type at least 3 letters.")); return; }
     var b = mk("button", "bs-more"); b.type = "button";
     b.innerHTML = ic("search") + "<span></span>"; b.lastChild.textContent = tl("Sök bland platser: “" + st.q + "”", "Search places: “" + st.q + "”");

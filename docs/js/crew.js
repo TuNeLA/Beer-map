@@ -56,7 +56,7 @@
       board_full: L("🚌 Tavlan är full (4 avgångar).", "🚌 The board is full (4 departures)."),
       invalid_dates: L("🗓️ Välj 2–5 kvällar.", "🗓️ Pick 2–5 evenings."),
       too_far: T("danceFar"), torch_pending: L("🔥 Facklan är redan på väg.", "🔥 The torch is already on its way."),
-      no_offer: L("🔥 Erbjudandet hann gå ut.", "🔥 The offer ran out."), not_out: L("🔥 Nån i gruppen måste vara ute i stan.", "🔥 Someone in the group must be out in town."),
+      no_offer: L("🔥 Erbjudandet hann gå ut.", "🔥 The offer ran out."), not_out: L("🔥 Någon i gruppen måste vara ute i stan.", "🔥 Someone in the group must be out in town."),
       no_town: L("📍 Checka in eller släpp en pin först.", "📍 Check in or drop a pin first."),
       invalid_target: L("🔥 Den gruppen är inte ute längre.", "🔥 That group is not out any more.")
     }[c];
@@ -456,7 +456,7 @@
   }
 
   /* --- 3 👋 Ingen lämnas kvar + 7 💬 Hur mår truppen? --- */
-  var ST = { out: ["🟢", "ute", "out"], left: ["👋", "drog", "left"], home: ["🏠", "hemma", "home"], quiet: ["💤", "tyst", "quiet"], none: ["⚪", "int' ute", "not out"] };
+  var ST = { out: ["🟢", "ute", "out"], left: ["👋", "drog", "left"], home: ["🏠", "hemma", "home"], quiet: ["💤", "tyst", "quiet"], none: ["⚪", "inte ute", "not out"] };
   function paneLaget(p, g) {
     if (g.alone) {
       p.appendChild(el("div", { class: "cr-alone big", role: "status", text: hug(g.alone.is_me ? pick("aloneMe") :
@@ -520,7 +520,7 @@
     var tot = (md.bra | 0) + (md.snurr | 0) + (md.hem | 0);
     if (tot) {
       var k = md.snurr ? "moodSum.snurr" : md.hem ? "moodSum.hem" : md.bra === tot ? "moodSum.allBra" : "moodSum.mixed";
-      box.appendChild(el("div", { class: "cr-msum", text: pick(k, { n: md.snurr ? md.snurr : md.hem }) + (md.waiting ? " · " + md.waiting + L(" har int' svarat", " not answered") : "") }));
+      box.appendChild(el("div", { class: "cr-msum", text: pick(k, { n: md.snurr ? md.snurr : md.hem }) + (md.waiting ? " · " + md.waiting + L(" har inte svarat", " not answered") : "") }));
     }
     var ans = md.answers || [];
     if (ans.length) box.appendChild(el("div", { class: "cr-mans", text: ans.map(function (a) {
@@ -558,7 +558,7 @@
   function paneTorch(p, t) {
     var gid = view.gid;
     if (!t) { p.appendChild(el("p", { class: "muted cr-wait", text: L("Letar efter facklan …", "Looking for the torch …") })); return; }
-    if (t.error) { p.appendChild(el("p", { class: "muted", text: t.missing ? L("Facklan finns inte på servern än.", "The torch is not on the server yet.") : L("Kunde int' hämta facklan.", "Could not load the torch.") })); return; }
+    if (t.error) { p.appendChild(el("p", { class: "muted", text: t.missing ? L("Facklan finns inte på servern än.", "The torch is not on the server yet.") : L("Kunde inte hämta facklan.", "Could not load the torch.") })); return; }
     p.appendChild(el("p", { class: "cr-sub", text: L("En fackla per stad och kväll. Ge den till en annan grupp som är ute — de har 10 min att ta emot, annars vandrar den vidare själv.",
       "One torch per town per night. Pass it to another group that is out — they have 10 min to accept, or it wanders on.") }));
     if (t.no_town) { p.appendChild(el("div", { class: "cr-torch none", text: L("📍 Checka in eller släpp en pin så vet vi vilken stad du är i.", "📍 Check in or drop a pin so we know your town.") })); return; }
@@ -575,7 +575,7 @@
           loadTorchView(view); soon();
         });
       }));
-      else p.appendChild(el("p", { class: "muted", text: fill(L("Nån i gruppen måste vara ute i {stad} (incheckad eller med pin).", "Someone in the group must be out in {stad} (checked in or with a pin)."), { stad: stad }) }));
+      else p.appendChild(el("p", { class: "muted", text: fill(L("Någon i gruppen måste vara ute i {stad} (incheckad eller med pin).", "Someone in the group must be out in {stad} (checked in or with a pin)."), { stad: stad }) }));
       return;
     }
     var holderMine = t.holder_group === gid;

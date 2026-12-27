@@ -387,7 +387,7 @@
     body = body || $("sheet-body"); if (!body) return;
     body.innerHTML = "";
     body.appendChild(h("div", { class: "pn-fail", role: "alert" }, [
-      h("p", { text: I18N.L("Det här gick int' att öppna just nu.", "This could not open right now.") }),
+      h("p", { text: I18N.L("Det här gick inte att öppna just nu.", "This could not open right now.") }),
       h("p", { class: "muted", text: I18N.L("Uppdatera appen och försök igen.", "Update the app and try again.") }),
       h("button", { type: "button", class: "btn btn-amber", text: I18N.L("Uppdatera appen", "Update the app"), onclick: hardUpdate })
     ]));
@@ -483,7 +483,7 @@
       try { localStorage.setItem("olnu.ghostMode", on ? "1" : "0"); } catch (e) {}
       var A = window.PNDS && window.PNDS._A && window.PNDS._A();
       try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
-      try { if (A && A.toast) A.toast(on ? "Spökläge på: ölen räknas, men du syns int' på kartan." : "Spökläge av: du syns på kartan igen.", { ms: 3500 }); } catch (e) {}
+      try { if (A && A.toast) A.toast(on ? "Spökläge på: ölen räknas, men du syns inte på kartan." : "Spökläge av: du syns på kartan igen.", { ms: 3500 }); } catch (e) {}
       paintRail();
     });
     var ev = $("btn-evs");
@@ -521,7 +521,7 @@
   function paintRail() {
     try { railLabels(); } catch (e) {}
     var g = $("pn-ghost");
-    if (g && !g.hasAttribute("data-vis")) { var on = ghostOn(); g.setAttribute("aria-pressed", String(on)); g.title = on ? I18N.L("Spökläge på (du syns int')", "Ghost mode on (you are hidden)") : I18N.L("Spökläge av", "Ghost mode off"); g.setAttribute("aria-label", g.title); }
+    if (g && !g.hasAttribute("data-vis")) { var on = ghostOn(); g.setAttribute("aria-pressed", String(on)); g.title = on ? I18N.L("Spökläge på (du syns inte)", "Ghost mode on (you are hidden)") : I18N.L("Spökläge av", "Ghost mode off"); g.setAttribute("aria-label", g.title); }
     var e = $("pn-evs"), b = document.querySelector("#btn-evs .evs-badge");
     if (e) { var d = e.querySelector(".pn-rail-dot"); if (d) d.hidden = !(b && !b.hidden && (b.textContent || "0") !== "0"); }
   }

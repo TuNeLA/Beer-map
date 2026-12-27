@@ -27,15 +27,15 @@
   /* ---------- UI strings ---------- */
   var S = {
     sv: {
-      btn: "🍻 Gänget", sheet: "Gänget", loading: "Laddar…", fail: "Kunde int’ ladda. Försök igen.",
+      btn: "🍻 Gänget", sheet: "Gänget", loading: "Laddar…", fail: "Kunde inte ladda. Försök igen.",
       you: "Du", someone: "Någon",
       tabs: { citat: "Citat", mt: "Mest troligt", vart: "Vart?", brunch: "Brunch", tidning: "Tidning", kebab: "Kebab" },
       chip: { vart: "🗳️ Rösta!", mt: "🤔 Rösta!", brunch: "🥞 Brunch?", paper: "📰" },
-      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen ä klar" },
+      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen är klar" },
       // Citat
       qYday: "📖 Gårdagens citat", qAdd: "+ Citat", qWho: "Vem sa det?", qWhoPh: "Namn", qBody: "Vad sa hen?", qBodyPh: "Max 140 tecken",
       qSave: "📖 Spara i citatboken", get qPending() { return DIALEKT.v("gang.qPending", 0, null, "🔒 {0} hemliga citat avslöjas {1}."); }, qWhen: "imorgon kl. 10:00", qWhenToday: "idag kl. 10:00",
-      qEmpty: "Boken är tom. Nån säger nåt dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet ä gömt.",
+      qEmpty: "Boken är tom. Någon säger något dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet är gömt.",
       qLocked: "🔒 avslöjas {0}", qChatHint: "Tips: håll inne på ett meddelande i chatten → 📖.", qPick: "📖 Citat", qPickAria: "Spara som citat",
       // Mest troligt
       mtHead: "🤔 Mest troligt", mtIntro: "En fråga åt gången. Alla röstar på en i gruppen. Inga dryckesregler – bara heder och ära.",
@@ -53,7 +53,7 @@
       // Brunch
       bHead: "🥞 Bakisbrunchen", bWhere: "Var?", bWherePh: "Eller skriv ett ställe", bWhen: "När?", bNow: "Nu",
       bSend: "🥞 Brunch? Fråga gänget", bCall: "{0}: brunch på {1}{2}?", bAt: " kl. {0}",
-      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen ä inställd.",
+      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen är inställd.",
       bNoPlaces: "Inga kaféer i närheten på kartan. Skriv ett ställe.", bHours: "Öppettider: kolla innan ni går.",
       bNeedPlace: "Välj eller skriv ett ställe.",
       // Kebab
@@ -72,12 +72,12 @@
         quote_not_found: "Citatet finns inte längre.", not_yours: "Det får bara den det gäller göra.", round_open: "En fråga pågår redan. Rösta klart först!",
         not_enough: "Det behövs minst 2 i gruppen.", round_not_found: "Rundan finns inte längre.", round_done: "Rundan är redan klar.",
         invalid_member: "Den personen är inte med längre.", invalid_poll: "Välj 2–4 olika krogar.", poll_open: "En omröstning pågår redan.",
-        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen ä slut.", invalid_option: "Välj en krog.",
-        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Nån har redan bjudit in till brunch. Svara på den!",
-        brunch_not_found: "Brunchen ä inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
+        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen är slut.", invalid_option: "Välj en krog.",
+        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Någon har redan bjudit in till brunch. Svara på den!",
+        brunch_not_found: "Brunchen är inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
         not_food: "Kebabtoppen är bara för matställen.", invalid_stars: "Välj 1–5 stjärnor.", invalid_tag: "Välj en av taggarna.",
-        too_far: "Du måste vara nära stället (2 km).", invalid_action: "Det gick int’.",
-        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Nåt gick fel. Försök igen."
+        too_far: "Du måste vara nära stället (2 km).", invalid_action: "Det gick inte.",
+        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Något gick fel. Försök igen."
       }
     },
     en: {

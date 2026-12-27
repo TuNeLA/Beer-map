@@ -23,8 +23,8 @@
   var HEADS = {
     sv: {
       1: ["Förstärkning begärd", "En soldat kallar på hjälp", "Truppen behöver folk", "Ensam vid fronten – kom!",
-        "Signal från fältet", "Nån behöver sällskap", "Radion sprakar: förstärkning", "En tropp söker manskap",
-        "Lägesrapport: ensam soldat på post", "Det behövs en till", "Flaggan ä hissad", "Posten är bemannad – av en",
+        "Signal från fältet", "Någon behöver sällskap", "Radion sprakar: förstärkning", "En tropp söker manskap",
+        "Lägesrapport: ensam soldat på post", "Det behövs en till", "Flaggan är hissad", "Posten är bemannad – av en",
         "Kallelse till fronten", "Uppdrag: anslut", "Lugnt läge, men kom gärna", "Spaning: en vän väntar"],
       2: ["Två trupper kallar – det brinner", "Dubbel inkallelse – nu är det allvar", "Två flaggor på samma ställe",
         "Andra signalen – det händer grejer", "Två röster i radion – kom nu", "Det är två som ropar, soldat",

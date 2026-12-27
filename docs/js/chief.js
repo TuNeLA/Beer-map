@@ -50,7 +50,7 @@
     late: DIALEKT.list("chief.late", ["⏰ Sent, men in. Bättre sent än saknad i strid.", "⏰ Rapporten kom efter gonggongen. Den räknas ändå i hjärtat.",
       "⏰ För sent för medalj, inte för ära.", "⏰ Efter klockan, men chefen är glad ändå."], {n: 4}),
     missing: DIALEKT.list({0: "chief.missing#0#7", 1: "chief.missing#1#7", 3: "chief.missing#2#7", 5: "chief.missing#3#7", 7: "chief.missing#4#7", 8: "chief.missing#5#7", 9: "chief.missing#6#7"}, ["Saknas i strid. Sist sedd nära korvkiosken.", "Saknas i strid. Antagligen i kön till toaletten.",
-      "Saknas i strid. Radion svarar int'.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
+      "Saknas i strid. Radion svarar inte.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
       "Saknas i strid. Mobilen ligger säkert i jackan.", "Saknas i strid. Kanske på dansgolvet, kanske i en taxi.",
       "Saknas i strid. Ingen fara – vi kollar läget sen.", "Saknas i strid. Antagligen upptagen med att ha kul.",
       "Saknas i strid. Brevduvan är på väg."]),
@@ -74,9 +74,9 @@
     status_not_found: ["Lägesrapporten finns inte längre.", "The status report is gone."],
     status_closed: ["För sent – rapporten är stängd (60 min).", "Too late – the report is closed."],
     status_answered: ["Du har redan rapporterat. Bra jobbat!", "You already reported."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
-    invalid_msg: ["Texten ä för lång (max 100 tecken).", "Text too long (max 100)."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
+    invalid_msg: ["Texten är för lång (max 100 tecken).", "Text too long (max 100)."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
@@ -176,7 +176,7 @@
       }
       // The report is ready: once per request for everyone in the group.
       if (r.done && (r.by_me || r.mine) && !seenOnce("done:" + r.id)) {
-        A.toast(L("📋 Lägesrapporten ä klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
+        A.toast(L("📋 Lägesrapporten är klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
           { ms: 8000, action: { label: L("Visa", "Show"), fn: function () { openReport(r.id); } } });
       }
     });
@@ -286,7 +286,7 @@
     window.PHOTO._shrink(file).then(function (s) {
       if (closed) return;
       shot = s; img.src = URL.createObjectURL(s.blob); wait.remove(); send.disabled = false;
-    }, function () { if (!closed) wait.textContent = L("Bilden gick int' att öppna. Prova en annan.", "Could not open the photo."); });
+    }, function () { if (!closed) wait.textContent = L("Bilden gick inte att öppna. Prova en annan.", "Could not open the photo."); });
     startTick();
     function go() {
       if (!shot || busy2) return;
@@ -360,7 +360,7 @@
     var inTime = answers.filter(function (a) { return a.in_time; }), late = answers.filter(function (a) { return !a.in_time; });
     var head = el("div", { class: "cr-head" + (done ? " done" : "") }, [
       el("div", { class: "cr-g", text: (r.group_name || "") + " · " + L("begärd av ", "asked by ") + (r.by_me ? L("dig", "you") : (r.by || "?")) + " " + U.timeHM(r.created_at) }),
-      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten ä klar", "🎖️ Report complete") })
+      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten är klar", "🎖️ Report complete") })
         : el("div", { class: "cr-state" }, [document.createTextNode(L("⏱️ Tid kvar ", "⏱️ Time left ")), el("b", { class: "cb-cd", "data-cd": String(Date.parse(r.ends_at)), text: U.mmss(msLeft(r)) })]),
       el("div", { class: "cr-n", text: fill(spick("w" + r.id, T.chiefWait), { n: r.answered | 0, m: r.needed | 0 }) })
     ]);

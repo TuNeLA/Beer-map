@@ -52,44 +52,44 @@
   var T = {
     preT: ["📸 Kameran behöver lov", "📸 Linsen vill ha tillstånd", "📸 Fotografen behöver papper"],
     pre: ["Engångskameran knäpper bilderna här inne i appen. Då behöver PintsNow få använda kameran – telefonen frågar strax, tryck Tillåt.",
-      "För att du int' ska bli utkastad till kameraappen (där bilderna försvinner) tar vi bilden här i appen. Telefonen frågar om lov – tryck Tillåt.",
+      "För att du inte ska bli utkastad till kameraappen (där bilderna försvinner) tar vi bilden här i appen. Telefonen frågar om lov – tryck Tillåt.",
       "Kameran öppnas bara när du själv trycker på den, och bilden går rakt in på gruppens film. Telefonen frågar strax – tryck Tillåt."],
-    preSub: "🔒 Ingen ser bilderna – int' ens du – förrän kl 10. Kameran stängs när du stänger.",
+    preSub: "🔒 Ingen ser bilderna – inte ens du – förrän kl 10. Kameran stängs när du stänger.",
     starting: ["Laddar filmen…", "Vevar fram linsen…", "Putsar linsen…"],
-    click: ["📸 Klick! Bilden ä på filmen.", "📸 Knäpp! Ingen ser den förrän kl 10.", "📸 Fångad. Mörkrummet tar hand om resten.",
-      "📸 Klick-klick! Rullen snurrar vidare.", "📸 I lådan. Int' ens du får se den nu.", "📸 Säkrad på filmen. Spänning till i morron!",
-      "📸 Knäpp! Dä där blir en klassiker.", "📸 Klick. Sanningen kommer kl 10.", "📸 Ett bevis till på rullen.",
-      "📸 Fotolabbet tackar för bidraget.", "📸 Knäpp! Hoppas tummen int' va' framför.", "📸 Klick. Minnet ä sparat, du får glömma nu."],
-    sent: ["📸 Bilden ä på rullen. Framkallas kl 10.", "📸 Säkrad på filmen, soldat. Kl 10 får ni se.", "📸 Bilden kom fram. Mörkrummet har'n nu.",
+    click: ["📸 Klick! Bilden är på filmen.", "📸 Knäpp! Ingen ser den förrän kl 10.", "📸 Fångad. Mörkrummet tar hand om resten.",
+      "📸 Klick-klick! Rullen snurrar vidare.", "📸 I lådan. Inte ens du får se den nu.", "📸 Säkrad på filmen. Spänning till i morron!",
+      "📸 Knäpp! Det där blir en klassiker.", "📸 Klick. Sanningen kommer kl 10.", "📸 Ett bevis till på rullen.",
+      "📸 Fotolabbet tackar för bidraget.", "📸 Knäpp! Hoppas tummen inte var framför.", "📸 Klick. Minnet är sparat, du får glömma nu."],
+    sent: ["📸 Bilden är på rullen. Framkallas kl 10.", "📸 Säkrad på filmen, soldat. Kl 10 får ni se.", "📸 Bilden kom fram. Mörkrummet har den nu.",
       "📸 Inlämnad till fotolabbet. Över och ut.", "📸 På filmen! Ingen tjuvkik förrän kl 10."],
     wind: ["▸▸ vevar filmen…", "▸▸ rullen snurrar…", "▸▸ klick… vev… vev…"],
-    last: ["🎞️ Sista bilden! Filmen ä slut för ikväll.", "🎞️ Rullen ä full. Framkallas kl 10.", "🎞️ Tio av tio. Du ä en riktig krigsfotograf."],
+    last: ["🎞️ Sista bilden! Filmen är slut för ikväll.", "🎞️ Rullen är full. Framkallas kl 10.", "🎞️ Tio av tio. Du är en riktig krigsfotograf."],
     empty: "Filmen slut",   // followups R1-29: sentence case
     hint: ["Rikta. Andas. Knäpp.", "Ingen förhandsvisning. Som förr i tiden.", "Tummen bort från linsen, soldat.", "Tio bilder. Välj med hjärtat.",
-      "Ingen ser bilden förrän kl 10 – int' ens du.", "Dalarnas modernaste engångskamera."],
-    denT: "📵 Kameran ä avstängd för PintsNow",
-    den: ["Telefonen säger nej till kameran. Slå på den så här:", "Kameran ä spärrad. Så här låser du upp'n:"],
+      "Ingen ser bilden förrän kl 10 – inte ens du.", "Dalarnas modernaste engångskamera."],
+    denT: "📵 Kameran är avstängd för PintsNow",
+    den: ["Telefonen säger nej till kameran. Slå på den så här:", "Kameran är spärrad. Så här låser du upp den:"],
     denHow: "Android: tryck på 🔒 / ⓘ vid adressen (eller håll på app-ikonen → Appinfo) → Behörigheter → Kamera → Tillåt.\niPhone: Inställningar → Safari → Kamera → Fråga/Tillåt (hemskärmsappen frågar igen nästa gång).",
-    errT: "📷 Kameran ville int' starta",
-    err: ["Linsen krånglar. Prova igen – eller ta bilden med telefonens kamera.", "Kameran svarar int'. Kanske upptagen av en annan app? Stäng den och prova igen."],
+    errT: "📷 Kameran ville inte starta",
+    err: ["Linsen krånglar. Prova igen – eller ta bilden med telefonens kamera.", "Kameran svarar inte. Kanske upptagen av en annan app? Stäng den och prova igen."],
     restT: "📷 Telefonen stängde appen",
-    rest: ["Telefonen stängde PintsNow medan kameraappen va öppen, så bilden kom int' fram. Den ligger nog i Galleriet – välj den här.",
-      "Mitt i knäppet la telefonen ner appen. Bilden ä int' på filmen än – men den finns nog i Galleriet."],
-    restSub: "Tips: använd appens egen kamera, så händer det int' igen.",
-    old: "🎞️ Den bilden ä för gammal. Engångskameran tar bara kvällens bilder.",
-    lost: "⚠️ {n} från engångskameran hann int' fram innan natten tog slut.",
+    rest: ["Telefonen stängde PintsNow medan kameraappen var öppen, så bilden kom inte fram. Den ligger nog i Galleriet – välj den här.",
+      "Mitt i knäppet la telefonen ner appen. Bilden är inte på filmen än – men den finns nog i Galleriet."],
+    restSub: "Tips: använd appens egen kamera, så händer det inte igen.",
+    old: "🎞️ Den bilden är för gammal. Engångskameran tar bara kvällens bilder.",
+    lost: "⚠️ {n} från engångskameran hann inte fram innan natten tog slut.",
     waitN: "⏳ {n} skickas…",
     failN: "⚠️ {n} väntar på täckning",
     retry: "🔁 Försök igen",
     resume: "📸 {n} från engångskameran skickas nu…"
   };
   var ERR = {
-    not_member: ["Du ä int' med i gruppen längre. Bilden slängdes.", "You are not in this group. The photo was dropped."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo. Take a new one."],
-    film_empty: ["🎞️ Filmen ä slut! Bilden fick int' plats (framkallas kl 10).", "Out of film. The photo did not fit."],
-    film_full: ["🎞️ Gruppens film ä full för ikväll (60 bilder).", "The group's roll is full."]
+    not_member: ["Du är inte med i gruppen längre. Bilden slängdes.", "You are not in this group. The photo was dropped."],
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo. Take a new one."],
+    film_empty: ["🎞️ Filmen är slut! Bilden fick inte plats (framkallas kl 10).", "Out of film. The photo did not fit."],
+    film_full: ["🎞️ Gruppens film är full för ikväll (60 bilder).", "The group's roll is full."]
   };
-  function errText(c) { var e = ERR[c] || ["Det gick int'. Försök igen.", "That did not work. Try again."]; return L(e[0], e[1]); }
+  function errText(c) { var e = ERR[c] || ["Det gick inte. Försök igen.", "That did not work. Try again."]; return L(e[0], e[1]); }
   function codeOf(e) {
     var m = String((e && (e.message || e.details || e.hint)) || "");
     for (var i = 0; i < CODES.length; i++) if (m.indexOf(CODES[i]) >= 0) return CODES[i];
@@ -339,11 +339,11 @@
     cur = c;
   }
   function fallbackCard(c, why) {
-    card(L(T.errT, "📷 The camera did not start"), [why === "nogum" ? L("Den här webbläsaren kan int' öppna kameran inne i appen. Ta bilden med telefonens kamera.", "This browser cannot open the camera inside the app.") : pick("err", T.err)], [
+    card(L(T.errT, "📷 The camera did not start"), [why === "nogum" ? L("Den här webbläsaren kan inte öppna kameran inne i appen. Ta bilden med telefonens kamera.", "This browser cannot open the camera inside the app.") : pick("err", T.err)], [
       why === "nogum" ? null : { label: L("🔁 Prova igen", "🔁 Try again"), cls: "btn-amber fc-go", fn: function () { view(c); } },
       { label: L("📷 Använd telefonens kameraapp", "📷 Use the phone's camera app"), cls: (why === "nogum" ? "btn-amber " : "btn-ghost ") + "fc-alt", fn: function () { close(); pickFile(c.g, false); } },
       { label: L("Avbryt", "Cancel"), cls: "btn-ghost fc-no", fn: close }
-    ], L("Bilden sparas i appen tills den ä uppe på filmen.", "The photo stays in the app until it is on the roll."));
+    ], L("Bilden sparas i appen tills den är uppe på filmen.", "The photo stays in the app until it is on the roll."));
     cur = c;
   }
 
@@ -570,7 +570,7 @@
     var c = inl.ctx; if (!c || !c.vf || !c.vf.isConnected) return false;
     var left = Math.max(0, (c.d.left | 0) - pendingFor(c.g.id)), max = c.max || 10, used = max - left;
     try { if (c.lcd) c.lcd.textContent = ("0" + left).slice(-2); } catch (e) {}
-    try { if (c.leftEl) c.leftEl.textContent = left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen ä slut", "Out of film"); } catch (e) {}
+    try { if (c.leftEl) c.leftEl.textContent = left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen är slut", "Out of film"); } catch (e) {}
     try { if (c.frames) Array.prototype.forEach.call(c.frames.children, function (s, i) { s.classList.toggle("used", i < used); }); } catch (e) {}
     var full = (c.d.group_n | 0) + pendingFor(c.g.id) >= (c.d.group_max | 0 || 60);
     if (c.shutter) c.shutter.disabled = inl.busy || left <= 0 || full;
@@ -592,7 +592,7 @@
       inlAttach(c);
     }, function (e) {
       if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) { inl.denied = true; lsSet(OK_KEY, null); }
-      if (tip) tip.textContent = L("📷 Kameran startade int'", "📷 The camera did not start");
+      if (tip) tip.textContent = L("📷 Kameran startade inte", "📷 The camera did not start");
       if (sub) sub.textContent = L("Tryck på den röda knappen för fler val.", "Tap the red button for more options.");
     });
   }

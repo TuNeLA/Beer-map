@@ -215,7 +215,7 @@
      Ta dig hem; Något knas? = Inställningar › Hjälp oss; Event = rail; Ställen nära dig = Sök). The layer rows left Inställningar.
      Each switch presses the module's OWN switch (logic in one place). Rail: eye · calendar · Sök · Lager (pnds.css "sweepE T-30"). */
   var MORE = [["btn-heat", "fire", I18N.L("Värme", "Heat"), I18N.L("Var det är mest folk", "Where most people are")],
-    ["btn-ghostpins", "history", I18N.L("Senaste dagarna", "Last few days"), I18N.L("Var folk va förra helgen", "Where people were last weekend")]];
+    ["btn-ghostpins", "history", I18N.L("Senaste dagarna", "Last few days"), I18N.L("Var folk var förra helgen", "Where people were last weekend")]];
   function pni(n) { try { return W("PNI") ? W("PNI").svg(n) : ""; } catch (e) { return ""; } }
   function moreBtn() {
     if (document.getElementById("btn-more")) return;
@@ -437,7 +437,7 @@
     call("ikvall_set", { p_st: nxt }).then(function (r) {
       if (r.error) {
         ikv.d.mine = prev; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet();
-        toast(errCode(r.error) === "slow_down" ? I18N.L("Lugn, korpral. Vänta en sekund.", "Easy, corporal. Wait a second.") : I18N.L("Det gick int'. Försök igen.", "That did not work. Try again."), { err: true });
+        toast(errCode(r.error) === "slow_down" ? I18N.L("Lugn, korpral. Vänta en sekund.", "Easy, corporal. Wait a second.") : I18N.L("Det gick inte. Försök igen.", "That did not work. Try again."), { err: true });
       }
     });
   }
@@ -463,7 +463,7 @@
     var ppl = d.people || [];
     var sec = h("section", { class: "ds-section pn-ikv-ppl" });
     sec.appendChild(h("h3", { class: "ds-section-h", text: I18N.L("Dina vänner och gänget", "Your friends and the crew") }));
-    if (!ppl.length) sec.appendChild(h("p", { class: "pn-empty-l", text: ikv.at ? I18N.L("Ingen har sagt nåt än. Bli först, då.", "Nobody has said anything yet. Be the first.") : "…" }));
+    if (!ppl.length) sec.appendChild(h("p", { class: "pn-empty-l", text: ikv.at ? I18N.L("Ingen har sagt något än. Bli först, då.", "Nobody has said anything yet. Be the first.") : "…" }));
     IKV.forEach(function (x) {
       var g = ppl.filter(function (p) { return p.st === x[0]; });
       if (!g.length) return;
@@ -538,7 +538,7 @@
             Promise.resolve(W("SAFETY") && W("SAFETY").ensureTerms ? W("SAFETY").ensureTerms() : true).then(function (okT) { return okT ? call("create_group", { p_name: n, p_display_name: myName() }) : null; }).then(function (r) {   // storefinalrev: Regler first, once
               go.disabled = false; if (!r) return;
               var g = data(r);
-              if (r.error || !g) { toast(safe(function () { return A.errMsg(r.error); }, "Det gick int'. Försök igen."), { err: true }); return; }
+              if (r.error || !g) { toast(safe(function () { return A.errMsg(r.error); }, "Det gick inte. Försök igen."), { err: true }); return; }
               lsSet("olnu.pnAha", "1"); vib(15);
               try { A.refresh(); } catch (e) {}
               if (W("JOIN") && W("JOIN").openGroup) W("JOIN").openGroup(g, true); else A.showGroups();
@@ -563,10 +563,10 @@
           A.withName(function () {
             call("join_group", { p_code: c, p_display_name: myName() }).then(function (r) {
               go.disabled = false;
-              if (r.error) { toast(safe(function () { return A.errMsg(r.error); }, "Hittade int' gruppen."), { err: true }); return; }
+              if (r.error) { toast(safe(function () { return A.errMsg(r.error); }, "Hittade inte gruppen."), { err: true }); return; }
               var g = data(r) || {};
               lsSet("olnu.pnAha", "1"); vib(15);
-              toast(I18N.L("Du ä med i ", "You are in ") + (g.name || I18N.L("gänget", "the crew")) + " 🎉");
+              toast(I18N.L("Du är med i ", "You are in ") + (g.name || I18N.L("gänget", "the crew")) + " 🎉");
               try { A.refresh(); } catch (e) {}
               A.showGroups();
               // scout #3: right after joining a group = the moment to ask for the home screen (once)
@@ -644,7 +644,7 @@
     if (cards && !ls("olnu.pnAcct") && ac && safe(function () { return ac.on() && !ac.saved(); }, false)) {
       lsSet("olnu.pnAcct", String(Date.now()));
       var c = h("div", { class: "ds-card pn-nudge pn-acct" }, [h("span", { class: "pn-nudge-i", html: ic("shield-check") }),
-        h("div", { class: "pn-nudge-t" }, [h("b", { text: I18N.L("Spara kontot", "Save the account") }), h("small", { text: I18N.L("Med e-post tappar du int' gänget om du byter telefon.", "With e-mail you keep the crew when you change phones.") })]),
+        h("div", { class: "pn-nudge-t" }, [h("b", { text: I18N.L("Spara kontot", "Save the account") }), h("small", { text: I18N.L("Med e-post tappar du inte gänget om du byter telefon.", "With e-mail you keep the crew when you change phones.") })]),
         h("button", { type: "button", class: "btn btn-small", text: I18N.L("Spara", "Save"), onclick: function () { try { ac.openSave(); } catch (e) {} } }),
         h("button", { type: "button", class: "pn-x", "aria-label": I18N.L("Stäng", "Close"), html: ic("x"), onclick: function () { c.remove(); } })]);
       if (first) pane.insertBefore(c, first); return;
@@ -769,8 +769,8 @@
         go.disabled = true;
         call("submit_feedback", { p_kind: "bug", p_text: (/^beta /.test(m.v) ? "[" + m.v.split(" · ")[0] + "] " : "") + t, p_meta: cb.checked ? m : {} }).then(function (r) {
           go.disabled = false;
-          if (r.error) { toast(r.off ? "Det går inte att skicka än." : errCode(r.error) === "slow_down" ? "Vänta en stund innan du skickar igen." : "Det gick int'. Försök igen.", { err: true }); return; }
-          vib(15); A.closeSheet(); toast("Tack! Felet ä rapporterat. Vi kollar på det. 🐞");
+          if (r.error) { toast(r.off ? "Det går inte att skicka än." : errCode(r.error) === "slow_down" ? "Vänta en stund innan du skickar igen." : "Det gick inte. Försök igen.", { err: true }); return; }
+          vib(15); A.closeSheet(); toast("Tack! Felet är rapporterat. Vi kollar på det. 🐞");
         });
       });
       body.appendChild(h("div", { class: "row", style: "margin-top:16px" }, [go]));
@@ -779,7 +779,7 @@
   }
 
   /* ---------- the morning after (optional, one question) ---------- */
-  var MQ = [["kompisar", "Fler kompisar på kartan"], ["enklare", "Att det va enklare"], ["mer_att_gora", "Mer att göra"], ["inget", "Inget, det va bra"]];
+  var MQ = [["kompisar", "Fler kompisar på kartan"], ["enklare", "Att det var enklare"], ["mer_att_gora", "Mer att göra"], ["inget", "Inget, det var bra"]];
   function wasOutLastNight() {
     var at = +ls("olnu.pnOutNight", "0") || 0;            // nightEnd() of the last night with a beer
     return at && Date.now() > at && Date.now() - at < 10 * 3600e3;   // 05:00–15:00 the day after
@@ -803,7 +803,7 @@
         list.appendChild(b);
       });
       body.appendChild(list);
-      body.appendChild(h("label", { class: "fld", for: "pn-mq-t", text: "Nåt annat? (valfritt)" }));
+      body.appendChild(h("label", { class: "fld", for: "pn-mq-t", text: "Något annat? (valfritt)" }));
       more = h("textarea", { class: "inp pn-ta", id: "pn-mq-t", rows: "2", maxlength: "500" });
       body.appendChild(more);
       var send = h("button", { type: "button", class: "btn btn-amber btn-block", text: "Skicka", disabled: true });
@@ -811,7 +811,7 @@
         send.disabled = true;
         call("submit_feedback", { p_kind: "morning", p_answer: picked, p_text: String(more.value || "").trim() || null, p_meta: { v: meta().v } }).then(function (r) {
           A.closeSheet();
-          toast(r.error ? "Det gick int' att skicka. Tack ändå!" : "Tack! Det hjälper oss mycket. ☀️");
+          toast(r.error ? "Det gick inte att skicka. Tack ändå!" : "Tack! Det hjälper oss mycket. ☀️");
         });
       });
       body.appendChild(h("div", { class: "row", style: "margin-top:16px" }, [send]));

@@ -134,8 +134,8 @@
 
   /* ---------- 9. check out ---------- */
   var OUT_OK = [
-    "🚪 Utcheckad från {0}. Tack för i kväll, soldat.", "🚪 Du ä utcheckad från {0}. Ut ur zonen – snyggt jobbat.",
-    "🚪 {0}: utcheckad. Gänget ser att du dragit vidare.", "🚪 Lämnat {0}. Uppdraget fortsätter nån annanstans?",
+    "🚪 Utcheckad från {0}. Tack för i kväll, soldat.", "🚪 Du är utcheckad från {0}. Ut ur zonen – snyggt jobbat.",
+    "🚪 {0}: utcheckad. Gänget ser att du dragit vidare.", "🚪 Lämnat {0}. Uppdraget fortsätter någon annanstans?",
     "🚪 Utcheckad. {0} får klara sig utan dig ett tag."];
   var OUT_EN = ["🚪 Checked out of {0}.", "🚪 Out of {0}. Nice work, soldier."];
   function checkOut(btn) {
@@ -153,11 +153,11 @@
         try { A.refresh(); } catch (e) {}
       } else if (btn) { btn.disabled = false; btn.textContent = L("🚪 Checka ut", "🚪 Check out"); }
     };
-    if (outOff) { A.toast(L("Utcheckning funkar int' än – servern ä gammal.", "Check-out is not available yet."), { err: true }); fin(false); return; }
+    if (outOff) { A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out is not available yet."), { err: true }); fin(false); return; }
     A.rpc("check_out").then(function (r) {
       if (r.error) {
-        if (U.missing && U.missing(r.error)) { outOff = true; A.toast(L("Utcheckning funkar int' än – servern ä gammal.", "Check-out is not available yet."), { err: true }); }
-        else A.toast(L("Kunde int' checka ut. Försök igen.", "Could not check out. Try again."), { err: true });
+        if (U.missing && U.missing(r.error)) { outOff = true; A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out is not available yet."), { err: true }); }
+        else A.toast(L("Kunde inte checka ut. Försök igen.", "Could not check out. Try again."), { err: true });
         fin(false); return;
       }
       fin(true);   // ok=false = nothing active on the server: the phone forgets it too

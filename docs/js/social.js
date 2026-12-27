@@ -13,9 +13,9 @@
   var KS = {
     sv: { keepLabel: "Spara chatten efter kl 05", keepInfo: "Meddelanden, bilder och röstskål ligger kvar för alltid i gruppen.",
       keepNote: "💾 Sparas i gruppen.", keepAdmin: "Bara den som skapade gruppen kan ändra det.",
-      keepOnToasts: ["💾 Sparat för evigheten! Nu ä varje dumhet historia.", "💾 Arkivet ä öppet. Ölguden för protokoll från och med nu.",
-        "💾 Chatten sparas. Tänk på barnbarnen när du skriver.", "💾 Klart! Inget försvinner kl 05 längre – int' ens det du ångrar."],
-      keepOffToasts: ["🧹 Okej, kl 05 städar vi som förr. Det som sägs i natt stannar i natt.", "🧹 Chatten försvinner kl 05 igen. Bevisen ä snart borta.",
+      keepOnToasts: ["💾 Sparat för evigheten! Nu är varje dumhet historia.", "💾 Arkivet är öppet. Ölguden för protokoll från och med nu.",
+        "💾 Chatten sparas. Tänk på barnbarnen när du skriver.", "💾 Klart! Inget försvinner kl 05 längre – inte ens det du ångrar."],
+      keepOffToasts: ["🧹 Okej, kl 05 städar vi som förr. Det som sägs i natt stannar i natt.", "🧹 Chatten försvinner kl 05 igen. Bevisen är snart borta.",
         "🧹 Tillbaka till engångschatt. Ölguden glömmer allt i gryningen."],
       older: "⬆️ Visa äldre", olderNone: "Inga äldre meddelanden." },
     en: { keepLabel: "Keep the chat after 05:00", keepInfo: "Messages, photos and voice cheers stay in the group forever.",

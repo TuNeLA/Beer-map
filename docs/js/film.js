@@ -47,7 +47,7 @@
     hint: ["Ingen förhandsvisning. Som förr i tiden.", "Det du fotar ser ingen förrän kl 10 – inte ens du.", "Tio bilder. Välj med hjärtat.",
       "Varje knäpp är en överraskning i morron.", "Dalarnas modernaste engångskamera.", "Tummen bort från linsen, soldat."],
     devBody: ["{n} bilder från igår väntar.", "Mörkrummet är klart. {n} bilder.", "Gårdagens bevis är framkallade.", "Kom och se vad ni gjorde i natt.",
-      "Fotolabbet har jobbat hela natten.", "{n} bilder. Ingen kan förneka nåt nu.", "Rullen är tillbaka från framkallningen."],
+      "Fotolabbet har jobbat hela natten.", "{n} bilder. Ingen kan förneka något nu.", "Rullen är tillbaka från framkallningen."],
     rollHead: ["🎞️ Gårdagens rulle", "🎞️ Från mörkrummet", "🎞️ Framkallat & klart", "🎞️ Bildbevisen", "🎞️ Kvällen i bilder"],
     waiting: ["⏳ Filmen ligger i framkallningen. Kl 10:00 ser ni allt.", "⏳ Mörkrummet jobbar. Kom tillbaka kl 10.", "⏳ Ingen tjuvkik! Klockan 10 vet ni."],
     none: DIALEKT.list("film.none", ["Inga framkallade filmer än. Ta första bilden ikväll!", "Rullen är tom. Någon måste börja knäppa."], {n: 2}),
@@ -55,13 +55,13 @@
   };
   var ERR = {
     not_member: ["Du är inte med i gruppen.", "You are not in this group."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
     slow_down: ["Lugn, fotografen. Vänta en sekund.", "Easy. Wait a second."],
     film_empty: ["Filmen är slut! Framkallas kl 10.", "Out of film. Developed at 10:00."],
     film_full: ["Gruppens film är full för ikväll (60 bilder).", "The group's roll is full."],
-    photo_not_found: ["Bilden ä borta.", "The photo is gone."],
-    invalid_emoji: ["Den reaktionen finns int'.", "Unknown reaction."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    photo_not_found: ["Bilden är borta.", "The photo is gone."],
+    invalid_emoji: ["Den reaktionen finns inte.", "Unknown reaction."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
@@ -230,7 +230,7 @@
       el("div", { class: "fm-top" }, [el("span", { class: "fm-brand", text: "PINTSNOW · ENGÅNGS 27" }), el("span", { class: "fm-flash", text: "⚡" })]),
       vf,
       el("div", { class: "fm-bottom" }, [lcd, el("div", { class: "fm-count" }, [
-        el("b", { class: "fm-left", text: left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen ä slut", "Out of film") }),
+        el("b", { class: "fm-left", text: left > 0 ? left + L(" bilder kvar", " shots left") : L("Filmen är slut", "Out of film") }),
         frames]), shutter])
     ]);
     root.appendChild(cam);
@@ -278,8 +278,8 @@
       root.appendChild(A.btn("🎞️ " + dayLbl(x.evening) + " · " + (x.alive | 0) + L(" bilder", " photos") + ((x.alive | 0) < (x.n | 0) ? L(" (resten utgångna)", " (rest expired)") : ""),
         "btn-block fm-roll-btn" + (has(SEEN_KEY, rollKey(g.id, x.night)) ? "" : " new"), function () { openRoll(g, x.night); }));
     });
-    root.appendChild(el("p", { class: "fm-note muted", text: d.keeps ? L("💾 Gruppen sparar chatten: filmerna ligger kvar i 30 dar.", "💾 Kept 30 days.")
-      : L("Filmerna ligger kvar i 7 dar efter framkallningen.", "Rolls stay 7 days after developing.") }));
+    root.appendChild(el("p", { class: "fm-note muted", text: d.keeps ? L("💾 Gruppen sparar chatten: filmerna ligger kvar i 30 dagar.", "💾 Kept 30 days.")
+      : L("Filmerna ligger kvar i 7 dagar efter framkallningen.", "Rolls stay 7 days after developing.") }));
   }
   function flash(cam) {
     try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
@@ -654,7 +654,7 @@
       }, function (e) {
         main.disabled = false;
         plog("cam.save", { count: 0, method: "fail", err: String((e && e.name) || "error").slice(0, 24) });
-        A.toast(L("Det gick int' att spara. Prova igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
+        A.toast(L("Det gick inte att spara. Prova igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
         ready();
       });
     }
@@ -733,7 +733,7 @@
         gone(id, closeV); A.toast(L("Tack. Bilden är dold för dig. Vi tittar på den.", "Thanks. The photo is hidden for you."), { cls: "fm-own", ms: 5000 });
       });
     };
-    miniSheet(L("Anmäl bilden", "Report the photo"), L("Vad är fel? Den du anmäler får int' veta att det var du.", "What is wrong? The person does not learn it was you."), [
+    miniSheet(L("Anmäl bilden", "Report the photo"), L("Vad är fel? Den du anmäler får inte veta att det var du.", "What is wrong? The person does not learn it was you."), [
       { label: L("Naket eller sexuellt", "Nude or sexual"), fn: function () { send("sex"); } },
       { label: L("Hot eller kränkning", "Threat or abuse"), fn: function () { send("hot"); } },
       { label: L("Någon under 18", "Someone under 18"), fn: function () { send("minor"); } },
@@ -753,7 +753,7 @@
       // No await before share(): iOS needs the tap. The bytes were stripped when the photo loaded.
       var f = { name: save.download, blob: b }, m = F.saveMethod([new File([b], f.name, { type: "image/jpeg" })]);
       F.save([f], m === "zip" ? "files" : m).then(function (r) { if (r && r.method !== "cancel") plog("cam.save", { count: 1, method: r.method === "files" ? "single" : r.method }); }, function () {
-        A.toast(L("Det gick int' att spara bilden.", "Could not save the photo."), { err: true });
+        A.toast(L("Det gick inte att spara bilden.", "Could not save the photo."), { err: true });
       });
     });
   }

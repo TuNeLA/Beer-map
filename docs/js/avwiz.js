@@ -61,14 +61,14 @@
   var NONE_P = { fh: 0.5, gl: 0.6, hw: 0.5 };
   // hotfix1 I-64: "Form" alone read as "shape of what?" → "Ansiktsform" (as the step title); up "Kläder" stays
   var QUICK = { sk: "Hud", fs: "Ansiktsform", hr: "Hår", ey: "Ögon", br: "Bryn", mt: "Mun", fh: "Skägg", up: "Kläder", gl: "Glasögon", hw: "Huvud", hi: "Hand", bg: "Bakgrund" };
-  var PICK_LINES = ["Snyggt val!", "Den sitter.", "Klockrent.", "Ja, dä ä du.", "Stilpoäng!"];
+  var PICK_LINES = ["Snyggt val!", "Den sitter.", "Klockrent.", "Ja, det är du.", "Stilpoäng!"];
 
   /* ---------- the wizard ---------- */
   function open(opts) {
     opts = opts || {};
     var av = AV(); if (!av || !A || !A.openSheet) return;
     var go = function () {
-      var me = av.meRaw(); if (!me) { A.toast("Kunde int' hämta din karaktär. Prova igen.", { err: true }); return; }
+      var me = av.meRaw(); if (!me) { A.toast("Kunde inte hämta din karaktär. Prova igen.", { err: true }); return; }
       var had = !!me.spec;
       var st = { i: opts.from || me.spec ? 1 : 0, base: null, draft: JSON.parse(JSON.stringify(opts.from || me.spec || BASES[2].spec)), had: had, saving: false };
       cur = st;
@@ -256,7 +256,7 @@
       if (!reduced()) for (var i = 0; i < 18; i++) conf.appendChild(h("i", { style: "--i:" + i }));
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });
       pane.appendChild(h("div", { class: "avw-done" }, [conf, big,
-        h("p", { class: "avw-done-l", text: "Snyggt! Dä här ä du nu." }),
+        h("p", { class: "avw-done-l", text: "Snyggt! Det här är du nu." }),
         h("p", { class: "avw-note", text: "Gänget ser din karaktär i chatten, i medlemslistan och på kartan. " + unl + " av " + tot + " specialgrejer upplåsta – fler kommer med meriter." }),
         h("div", { class: "avw-done-b" }, [
           h("button", { type: "button", class: "btn btn-amber btn-block avw-ok", text: "Klar", onclick: function () { A.closeSheet(); } }),
@@ -271,7 +271,7 @@
         st.saving = false;
         if (cur !== st || !document.body.contains(wrap)) return;
         if (!r.ok) {
-          A.toast(r.code === "locked" ? "Nåt av det där ä låst än. Välj nåt annat." : r.code === "slow_down" ? "Lugn, prova igen om en sekund." : "Kunde int' spara. Prova igen.", { err: true });
+          A.toast(r.code === "locked" ? "Något av det där är låst än. Välj något annat." : r.code === "slow_down" ? "Lugn, prova igen om en sekund." : "Kunde inte spara. Prova igen.", { err: true });
           paint(); return;
         }
         st.had = true; st.i = STEPS.length - 1; paint();

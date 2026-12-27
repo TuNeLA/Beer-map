@@ -36,10 +36,10 @@
     row: ["🍽️ Visa restauranger", "🍽️ Show restaurants"],
     note: ["Små prickar för restauranger, kaféer och gatukök från zoom 16. Krogarna går alltid först.",
       "Small dots for restaurants, cafés and fast food from zoom 16. Bars always come first."],
-    onT: [["🍽️ Restaurangerna ä tillbaka på kartan. Spaningen fortsätter.", "🍽️ Matställena ä inne i rapporten igen.",
-      "🍽️ Käket ä kartlagt. Truppen marscherar på magen."], ["🍽️ Restaurants are back on the map."]],
-    offT: [["🍽️ Restaurangerna gömda. Bara krogarna kvar – som Dalregementet vill ha't.", "🍽️ Matställena ä bortplockade. Kartan andas ut.",
-      "🍽️ Käket ä av kartan. Nu ä hä bara öl som gäller."], ["🍽️ Restaurants hidden. Only bars left."]]
+    onT: [["🍽️ Restaurangerna är tillbaka på kartan. Spaningen fortsätter.", "🍽️ Matställena är inne i rapporten igen.",
+      "🍽️ Käket är kartlagt. Truppen marscherar på magen."], ["🍽️ Restaurants are back on the map."]],
+    offT: [["🍽️ Restaurangerna gömda. Bara krogarna kvar – som Dalregementet vill ha't.", "🍽️ Matställena är bortplockade. Kartan andas ut.",
+      "🍽️ Käket är av kartan. Nu är det bara gatorna kvar."], ["🍽️ Restaurants hidden. Only bars left."]]
   };
   function two(k) { return sv() ? T[k][0] : T[k][1]; }
   var CSS =

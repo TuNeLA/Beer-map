@@ -124,7 +124,7 @@
     switchG: L("↔ Byt spel", "↔ Other game"), here: L("Här nu", "Here now"), goalK: L("Först till", "First to"), goalP: L("Rundor", "Rounds"),
     pts: L("poäng", "points"), judge: L("⚖️ DOMARE", "⚖️ JUDGE"), pickN: L("Välj {0} kort", "Pick {0} card(s)"), pick2: L("Välj 2 kort – i ordning", "Pick 2 cards – in order"),
     play: L("🃏 LÄGG KORTET", "🃏 PLAY THE CARD"), play2: L("🃏 LÄGG KORTEN", "🃏 PLAY THE CARDS"), change: L("Ändra", "Change"),
-    played: [L("✅ Lagt! Nu ä det domarens tur snart.", "✅ Played! The judge is up soon."), L("✅ Kortet ä lagt. Håll pokeransiktet.", "✅ Card played. Keep a poker face."), L("✅ Skickat till fronten.", "✅ Sent to the front.")],
+    played: [L("✅ Lagt! Nu är det domarens tur snart.", "✅ Played! The judge is up soon."), L("✅ Kortet är lagt. Håll pokeransiktet.", "✅ Card played. Keep a poker face."), L("✅ Skickat till fronten.", "✅ Sent to the front.")],
     waitN: L("Väntar på {0} till…", "Waiting for {0} more…"), youJudge: L("Du är domare! Läs upp kortet högt.", "You are the judge! Read the card out loud."),
     force: L("⏩ Kör med de svar som finns", "⏩ Go with the answers we have"),
     pickWin: L("Välj vinnaren", "Pick the winner"), crown: L("🏆 KORA VINNAREN", "🏆 CROWN THE WINNER"),
@@ -143,7 +143,7 @@
     err: { too_few: L("För få spelare här. Be gänget öppna 🎉 Spel.", "Too few players here."), slow_down: L("Lugn i stormen – vänta lite.", "Easy – wait a bit."),
       room_closed: L("Spelet är slut. Starta ett nytt.", "The game is over. Start a new one."), not_member: L("Du är inte med i gruppen.", "You are not in the group."),
       too_late: L("Tiden var ute. Svaret hann inte räknas.", "Time was up. The answer did not count."), net: L("Dåligt nät. Försök igen.", "Bad network. Try again."),
-      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Nåt gick fel. Försök igen.", "Something went wrong. Try again."),
+      invalid_cards: L("Fel kort – välj igen.", "Wrong cards – pick again."), x: L("Något gick fel. Försök igen.", "Something went wrong. Try again."),
       room_full: L("Spelet är fullt.", "The game is full."), room_exists: L("Ett annat spel pågår redan i gruppen. Hoppa in där.", "Another game is already on in the group. Join that one."),
       not_host: L("Bara värden kan göra det.", "Only the host can do that."), too_many: L("För många spelare för det här spelet.", "Too many players for this game."),
       not_available: L("Du kan inte gå med i det här spelet just nu.", "You cannot join this game now.") },
@@ -153,7 +153,7 @@
     unan: L("Enigt! Hela gänget tycker lika – ingen tar straffet.", "Unanimous! Everyone agrees – nobody takes the penalty."),   // gmspel GR-12: no toast text in any pack
     allVem: L("ENHÄLLIGT! {0} {k2}! {mark}{mark}", "UNANIMOUS! {0} {k2}! {mark}{mark}"),
     alone: L("{0} är ensam om det! Berätta historien – eller {K2}.", "{0} is the only one! Tell the story – or {K2}."),
-    call: L("📣 Kalla in gänget", "📣 Call the gang"), called: L("📣 Skickat i chatten. Nu kommer dom!", "📣 Sent in the chat."),
+    call: L("📣 Kalla in gänget", "📣 Call the gang"), called: L("📣 Skickat i chatten. Nu kommer de!", "📣 Sent in the chat."),
     calledWait: L("Du kallade nyss. Vänta lite.", "You just called. Wait a bit."),
     callMsg: L("🎉 {0} startar {1}! Hoppa in: Grupper → gruppen → 🎉 Spel", "🎉 {0} starts {1}! Jump in: Groups → the group → 🎉 Games"),
     askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Be om att hoppa in – eller vänta tills spelet är slut.", "{0} is on. Ask to join – or wait until it ends."),
@@ -162,7 +162,7 @@
     hostKept: L("Bara värden ({0}) byter spel – du hoppade in i {1}.", "Only the host ({0}) switches games – you joined {1}."),
     swT: L("Byt spel för alla", "Switch game for everyone"), swP: L("Alla i rummet hamnar i lobbyn för det nya spelet.", "Everyone in the room goes to the lobby of the new game."),
     youHost: L("👑 Du är värd nu. Du väljer spel och startar.", "👑 You host now. You pick the game and start."),
-    qFew: L("Gänget behöver lite mer historia först. Gör nåt ihop ikväll och försök igen!", "The gang needs more history first."),
+    qFew: L("Gänget behöver lite mer historia först. Gör något ihop ikväll och försök igen!", "The gang needs more history first."),
     qRight: L("✅ Rätt: {0}", "✅ Right: {0}"), qWrong: L("Fel: {0}", "Wrong: {0}"), qNone: L("Ingen hade rätt. Skäms, gänget!", "Nobody was right."),
     qAll: L("Alla hade rätt! Ni känner varandra för bra.", "Everyone was right!"), qYou: L("Du hade RÄTT! +1", "You were RIGHT! +1"), qYouNo: L("Fel den här gången. Inga poäng.", "Wrong this time. No points."),
     leaveT: L("Lämna spelet?", "Leave the game?"), leaveP: L("Spelet fortsätter för de andra. Vill du tillbaka släpper värden in dig igen.", "The game goes on for the others. To come back, the host lets you in again."),
@@ -184,7 +184,7 @@
     liveLobby: L("{0} · lobby", "{0} · lobby"), liveLobbyS: L("{0} väntar på spelare ({1}/{2})", "{0} waits for players ({1}/{2})"),
     liveRun: L("{0} · runda {1}", "{0} · round {1}"), liveRunS: L("Pågår · be om att hoppa in", "On · ask to join"), liveIn: L("Du är med · tillbaka in", "You are in · go back"),
     goBack: L("TILLBAKA IN ›", "GO BACK IN ›"), askGo: L("FRÅGA ›", "ASK ›"),
-    partyLive: L("🎲 {0} pågår · kod {1}", "🎲 {0} is on · code {1}"), partyHost: L("{0} ä värd · {1} med", "{0} hosts · {1} in"),
+    partyLive: L("🎲 {0} pågår · kod {1}", "🎲 {0} is on · code {1}"), partyHost: L("{0} är värd · {1} med", "{0} hosts · {1} in"),
     load: [L("Laddar ammunition…", "Loading ammo…"), L("Blandar korten…", "Shuffling…"), L("Kallar in trupperna…", "Calling in the troops…")]
   };
   function F(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, i) { var v = a[+i + 1]; return v == null ? "" : v; }); }
@@ -535,7 +535,7 @@
     // ds19: no answer in 12 s → say so, with a way on (retry) and a way out (back to the games)
     setTimeout(function () {
       if (!root || !box.isConnected || root.lastChild !== box) return;
-      var p = box.querySelector(".sp-muted"); if (p) p.textContent = L("Spelet svarar int'. Kolla nätet och försök igen.", "The game does not answer. Check the network and try again.");
+      var p = box.querySelector(".sp-muted"); if (p) p.textContent = L("Spelet svarar inte. Kolla nätet och försök igen.", "The game does not answer. Check the network and try again.");
       box.appendChild(el("div", { class: "pn-sp-fail" }, [
         el("button", { type: "button", class: "sp-main", text: L("Försök igen", "Try again"), onclick: function () { if (st && st.room) { loadingScreen(gm); poll(true); } else if (st && st.lastLaunch) { var l = st.lastLaunch; toHub(); launch(l[0], true, l[1]); } else toHub(); } }),
         el("button", { type: "button", class: "sp-sec", text: L("Tillbaka", "Back"), onclick: function () { toHub(); } })]));

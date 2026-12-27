@@ -214,9 +214,9 @@
     function set(m) {
       seg.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
       A.rpc("bold_skal_mode_set", { p_group_id: g.id, p_mode: m }).then(function (r) {
-        if (r.error) { A.toast("Det gick int' att ändra just nu.", { err: true }); load(); return; }
+        if (r.error) { A.toast("Det gick inte att ändra just nu.", { err: true }); load(); return; }
         var x = A.parseData(r.data) || {}; paint(x.mode, true);
-        A.toast(x.mode === "helg" ? DIALEKT.v("bold_skal.skaltimmen_kommer_i", 0, {}, "🎲 Skåltimmen kommer i helgen. Ingen vet när!") : x.mode === "alla" ? DIALEKT.v("bold_skal.skaltimmen_kan_komma", 0, {}, "🎲 Skåltimmen kan komma vilken kväll som helst.") : "🎲 Slumpen ä avstängd.", { cls: "skal", ms: 4500 });
+        A.toast(x.mode === "helg" ? DIALEKT.v("bold_skal.skaltimmen_kommer_i", 0, {}, "🎲 Skåltimmen kommer i helgen. Ingen vet när!") : x.mode === "alla" ? DIALEKT.v("bold_skal.skaltimmen_kan_komma", 0, {}, "🎲 Skåltimmen kan komma vilken kväll som helst.") : "🎲 Slumpen är avstängd.", { cls: "skal", ms: 4500 });
         log("mode", { m: x.mode });
       });
     }

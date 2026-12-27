@@ -147,7 +147,7 @@
         return l;
       }, function () {
         if (my !== seq) return []; if (o.onBusy) o.onBusy(false); st.hits = null; paint();
-        say(live ? (sv() ? "Förslagen gick int'. Tryck Sök." : "No suggestions. Press Search.") : (sv() ? "Sökningen gick int'. Försök igen." : "Search failed. Try again.")); return [];
+        say(live ? (sv() ? "Förslagen gick inte. Tryck Sök." : "No suggestions. Press Search.") : (sv() ? "Sökningen gick inte. Försök igen." : "Search failed. Try again.")); return [];
       });
     }
     function submit() {   // Sök / Enter: a list already shown for this text → the first result; else search

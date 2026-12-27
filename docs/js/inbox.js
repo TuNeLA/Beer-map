@@ -231,7 +231,7 @@
       tap = function () { openInv(x.id); };
     } else if (x.type === "status") {
       ico = "camera"; acc = "cam"; title = L("Lägesrapport! " + (x.from || L("Chefen", "The chief")) + " vill se läget", "Status report! " + (x.from || "The chief") + " wants a photo");
-      sub = (x.group_name || "") + " · " + L("svara mä ett foto", "answer with a photo");
+      sub = (x.group_name || "") + " · " + L("svara med ett foto", "answer with a photo");
       acts = [act(L("Svara", "Answer"), "yes", function () { if (window.CHIEF && window.CHIEF.openStatusLink) window.CHIEF.openStatusLink(x.id); })];
     } else if (x.type === "rally") {
       ico = "megaphone"; acc = "safe"; title = (x.name || "?") + ": " + (x.body || L("Kom hit!", "Come here!"));
@@ -260,12 +260,12 @@
   }
   function cleanT(t, place) { try { if (window.INVITE && window.INVITE.cleanTitle) return window.INVITE.cleanTitle(t, place); } catch (e) {} return String(t || ""); }
   function gone(x) { answered[x.k] = Date.now(); items = items.filter(function (y) { return y.k !== x.k; }); paintBadge(); if (pane) render(pane, false); setTimeout(function () { load(true); }, 1500); }
-  function err(r) { A.toast(A.errMsg ? A.errMsg(r.error) : L("Dä gick int'. Försök igen.", "That failed. Try again."), { err: true }); }
+  function err(r) { A.toast(A.errMsg ? A.errMsg(r.error) : L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true }); }
   function friend(x, yes, b) {
     b.disabled = true;
     A.rpc("friend_answer", { p_id: +x.id, p_accept: !!yes, p_name: A.getName ? A.getName() || null : null }).then(function (r) {
       if (r.error) { b.disabled = false; err(r); return; }
-      A.toast(yes ? L(pick("fy", ["🤝 Nu ä ni vänner, " + (x.name || "") + " och du!", "🤝 Vänskap bekräftad. Skål på't!", "🤝 Ny kamrat i leden!"]), "🤝 You are friends now!") : L("Okej, nej tack.", "Okay, declined."), { id: "ib" });
+      A.toast(yes ? L(pick("fy", ["🤝 Nu är ni vänner, " + (x.name || "") + " och du!", "🤝 Vänskap bekräftad. Skål på det!", "🤝 Ny kamrat i leden!"]), "🤝 You are friends now!") : L("Okej, nej tack.", "Okay, declined."), { id: "ib" });
       gone(x);
       if (yes) friendsAgain();
     });
@@ -302,7 +302,7 @@
       // 12 s) does not hide it; that old toast for this duel goes away, it is answered.
       try { [].forEach.call(document.querySelectorAll("#toasts .toast"), function (t) { if (/utmanar|challenges/.test(t.textContent) && (!x.opp || t.textContent.indexOf(x.opp) >= 0)) t.remove(); }); } catch (e) {}
       var openG = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };
-      A.toast(yes ? L(pick("dy", ["⚔️ Duellen ä igång! Drick för gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Varje öl räknas till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
+      A.toast(yes ? L(pick("dy", ["⚔️ Duellen är igång! För gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Varje öl räknas till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
         yes && x.group_id && window.DUEL && window.DUEL.open ? { id: "ib", ms: 6000, action: { label: L("Öppna", "Open"), fn: openG } } : { id: "ib" });
       gone(x);
     });
@@ -326,7 +326,7 @@
         if (r.error) { lsSet("olnu.jn.pending", null); err(r); render(pane, false); return; }
         var g = A.parseData(r.data) || {};
         lsSet("olnu.jn.done", x.code); lsSet("olnu.jn.pending", null);
-        A.toast(L("✅ Du ä med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
+        A.toast(L("✅ Du är med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
         try { A.refresh(); } catch (e) {}
         A.showGroups();
       });

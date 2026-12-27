@@ -34,9 +34,9 @@
   var ERR = {
     room_not_found: "Hittar inte rummet. Kolla koden (4 bokstäver).", invalid_name: "Skriv ditt namn först.",
     too_few: "För få spelare. Minst 3.", votes_missing: L("Alla har inte röstat än.", "Not everyone has voted yet."), clue_is_word: L("Säg inte ordet själv!", "Do not say the word itself!"), slow_down: "Lugn i stormen! Vänta lite.",
-    not_host: "Bara värden kan göra det.", room_full: "Rummet ä fullt (16).", room_closed: "Rummet ä stängt.",
+    not_host: "Bara värden kan göra det.", room_full: "Rummet är fullt (16).", room_closed: "Rummet är stängt.",
     own_answer: "Du kan inte rösta på ditt eget svar!", invalid_vote: "Den rösten går inte.", is_truth: "Det är sanningen! Hitta på något annat.", invalid_answer: "Skriv ett svar först.",
-    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde int' laddas.",
+    not_in_room: "Du är inte med i rummet längre.", not_member: "Du är inte med i gruppen.", not_available: "Du kan inte gå med i det här spelet just nu.", invalid_content: "Innehållet kunde inte laddas.",
     not_your_turn: "Inte din tur än.", busy: "Prova igen.",
     room_exists: "Gänget har redan ett rum igång. Hoppa in med koden i stället.",
     too_many: L("För många spelare för det här spelet. Ta bort någon eller välj ett annat spel.", "Too many players for this game. Remove someone or pick another game."),
@@ -129,7 +129,7 @@
     var box = el("div", { class: "pt-ask", role: "alertdialog", "aria-modal": "true", "aria-label": "Lämna spelet?" });
     var card = el("div", { class: "pt-ask-c" }, [
       el("h2", { class: "pt-h2", text: "Lämna spelet?" }),
-      el("p", { class: "pt-p pt-mute", text: R.d.me.is_host ? "Spelet fortsätter för de andra. Nån annan blir värd." : "Spelet fortsätter för de andra. Du kan hoppa in igen med koden " + R.d.code + "." }),
+      el("p", { class: "pt-p pt-mute", text: R.d.me.is_host ? "Spelet fortsätter för de andra. Någon annan blir värd." : "Spelet fortsätter för de andra. Du kan hoppa in igen med koden " + R.d.code + "." }),
       btn("Stanna kvar", "pt-go pt-xl", function () { box.remove(); }),
       btn("🚪 Lämna spelet", "pt-alt", function () { box.remove(); act("leave").then(function () { close(); }); })
     ]);
@@ -167,7 +167,7 @@
     renderLoading();
     A.rpc("party_join", { p_code: code, p_name: name || myName() || null }).then(function (r) {
       if (!isOpen() || R) return;
-      if (r.error) { var c = errCode(r.error); if (c === "not_member") { renderNoMember(code); return; } if (c !== "invalid_name") toast(ERR[c] || "Gick int' att gå med.", { err: true, id: "party-err" }); renderStart(group, code, c === "invalid_name"); return; }
+      if (r.error) { var c = errCode(r.error); if (c === "not_member") { renderNoMember(code); return; } if (c !== "invalid_name") toast(ERR[c] || "Gick inte att gå med.", { err: true, id: "party-err" }); renderStart(group, code, c === "invalid_name"); return; }
       var d = A.parseData(r.data); (d && d.req ? attachReq : attachView)(d);
     });
   }
@@ -177,7 +177,7 @@
       if (!isOpen() || R) return;
       var c = r.error ? errCode(r.error) : "", d = r.error ? null : A.parseData(r.data);
       if (c === "room_exists" && group && group.id && window.PARTY) { window.PARTY.open({ group: group, pick: true }); return; }   // 0440: the group's room
-      if (r.error) { if (c !== "invalid_name") toast(ERR[c] || "Gick int' att skapa rummet.", { err: true, id: "party-err" }); renderStart(group, null, c === "invalid_name"); return; }
+      if (r.error) { if (c !== "invalid_name") toast(ERR[c] || "Gick inte att skapa rummet.", { err: true, id: "party-err" }); renderStart(group, null, c === "invalid_name"); return; }
       setPref("game", game); attachView(d); announce(d);
     });
   }
@@ -372,7 +372,7 @@
     topBar(body, null);
     body.appendChild(el("div", { class: "pt-center" }, [
       el("div", { class: "pt-big-emo", text: "🏁" }),
-      el("h2", { class: "pt-h", text: d && d.expired ? "Rummet har gått ut (3 timmar)." : "Rummet ä stängt." }),
+      el("h2", { class: "pt-h", text: d && d.expired ? "Rummet har gått ut (3 timmar)." : "Rummet är stängt." }),
       el("p", { class: "pt-p", text: "Tack för spelet, soldat. Starta ett nytt när truppen vill." }),
       btn("🎲 Nytt rum", "pt-go", function () { renderStart(g, null); }),
       btn("Stäng", "pt-ghost", function () { close(); })
@@ -403,7 +403,7 @@
     var join = function () {
       var n = nm(); if (n === null) return;
       var c = codeInp.value.replace(/[^A-Za-z]/g, "").toUpperCase();
-      if (c.length !== 4) { toast("Koden ä 4 bokstäver.", { err: true, id: "party-err" }); codeInp.focus(); return; }
+      if (c.length !== 4) { toast("Koden är 4 bokstäver.", { err: true, id: "party-err" }); codeInp.focus(); return; }
       quickJoin(c, group, n);
     };
     var jb = btn(code ? "🔑 GÅ MED I " + code : "🔑 Gå med", code ? "pt-go pt-xl" : "pt-alt", join);
@@ -697,7 +697,7 @@
             var txt = "Hoppa in i partyrum " + d.code + " 🎲", copy = function () { try { A.copyText(txt + " " + link); } catch (e) {} toast("📋 Länken är kopierad. Klistra in den i er chatt.", { id: "party-copy" }); };
             if (navigator.share) navigator.share({ title: "PintsNow Partyspel", text: txt, url: link }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); }); else copy();
           }),
-          btn("📋 Kopiera länk", "pt-small", function () { try { A.copyText(link); } catch (e) {} toast("📋 Länken ä kopierad.", { id: "party-copy" }); })
+          btn("📋 Kopiera länk", "pt-small", function () { try { A.copyText(link); } catch (e) {} toast("📋 Länken är kopierad.", { id: "party-copy" }); })
         ])
       ]), qr, jl.g ? el("p", { class: "pt-jg", text: F(L("Kompis utan appen? Skanna. Hen går med i {0} och hamnar direkt i spelet.", "A friend without the app? Scan. They join {0} and land in the game."), jl.g) }) : null
     ]));

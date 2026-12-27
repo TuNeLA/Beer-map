@@ -77,7 +77,7 @@
     if (m === "spoke" && A && A.rpc && A.LIVE) { try { A.rpc("stop_beer").then(function () { try { if (A.refresh) A.refresh(); } catch (e) {} }); A.rpc("check_out"); } catch (e) {} }
     if (m !== "spoke") ls(KEY, m);
     if (srv && A && A.rpc) A.rpc("set_visibility", { p_friends_only: m === "vanner" }).then(function (r) {
-      if (r && r.error) { ls(KEY, prev === "vanner" ? "vanner" : "alla"); paint(); try { A.toast(I18N.L("Det gick int' att ändra. Försök igen.", "Could not change it. Try again."), { err: true }); } catch (e) {} }
+      if (r && r.error) { ls(KEY, prev === "vanner" ? "vanner" : "alla"); paint(); try { A.toast(I18N.L("Det gick inte att ändra. Försök igen.", "Could not change it. Try again."), { err: true }); } catch (e) {} }
     });
     try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
     try { if (A && A.toast) A.toast(m === "spoke" ? I18N.L("Spöke: ingen ser dig. Ölen räknas ändå.", "Ghost: nobody sees you. Your beers still count.") : prev === "spoke" ? I18N.L("Synlig igen. Din pin syns från nästa ÖL!", "Visible again. Your pin shows from the next BEER!") : m === "vanner" ? I18N.L("Bara gänget och vänner ser dig nu.", "Only the crew and friends see you now.") : I18N.L("Alla ser ditt område igen. Gänget ser din pin.", "Everyone sees your area again. The crew sees your pin."), { id: "pn-vis", ms: 3000 }); } catch (e) {}

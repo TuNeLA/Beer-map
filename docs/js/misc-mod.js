@@ -102,7 +102,7 @@
     var first = h("button", { type: "button", class: "btn btn-danger btn-block mm-del-go", text: "Radera kontot" });
     first.addEventListener("click", function () {
       step.textContent = "";
-      step.appendChild(h("p", { class: "mm-del-q", role: "alert", text: "Säker? Om 7 dagar ä allt borta för gott." }));
+      step.appendChild(h("p", { class: "mm-del-q", role: "alert", text: "Säker? Om 7 dagar är allt borta för gott." }));
       var no = h("button", { type: "button", class: "btn btn-ghost mm-del-no", text: "Avbryt" });
       var yes = h("button", { type: "button", class: "btn btn-danger mm-del-yes", text: "Ja, radera" });
       no.addEventListener("click", function () { fillDelete(body); });
@@ -121,7 +121,7 @@
       if (r.error) {
         b.disabled = false;
         if (missing(r.error)) { off.del = true; oldFlow(); return; }
-        toast(code(r.error) === "slow_down" ? "Lugn, soldat. Vänta en stund och försök igen." : "Det gick int' att radera. Försök igen, eller mejla " + SUPPORT + ".", { err: true });
+        toast(code(r.error) === "slow_down" ? "Lugn, soldat. Vänta en stund och försök igen." : "Det gick inte att radera. Försök igen, eller mejla " + SUPPORT + ".", { err: true });
         return;
       }
       setDel(data(r));
@@ -135,11 +135,11 @@
     rpc("cancel_account_deletion").then(function (r) {
       if (r.error) {
         if (b) b.disabled = false;
-        toast("Det gick int' att ångra. Försök igen, eller mejla " + SUPPORT + ".", { err: true });
+        toast("Det gick inte att ångra. Försök igen, eller mejla " + SUPPORT + ".", { err: true });
         return;
       }
       setDel(data(r));
-      toast("Skönt! Kontot ä kvar.", { ms: 4000 });
+      toast("Skönt! Kontot är kvar.", { ms: 4000 });
       if (body && body.isConnected) fillDelete(body);
     });
   }
@@ -220,7 +220,7 @@
     ovEl = h("div", { class: "mm-ov" }, [card]);
     ovEl.addEventListener("click", function (e) { if (e.target === ovEl) closeOv(); });
     card.appendChild(h("h2", { class: "mm-card-t", text: "Blockera den som tog bilden?" }));
-    card.appendChild(h("p", { class: "mm-card-p", text: "Ni ser int' varandra i gänget, chatten, Ikväll eller på kartan. Personen får int' veta det. Ångra under Inställningar → Integritet & synlighet → Blockerade." }));
+    card.appendChild(h("p", { class: "mm-card-p", text: "Ni ser inte varandra i gänget, chatten, Ikväll eller på kartan. Personen får inte veta det. Ångra under Inställningar → Integritet & synlighet → Blockerade." }));
     var yes = h("button", { type: "button", class: "btn btn-danger btn-block mm-block-yes", text: "Blockera" });
     var no = h("button", { type: "button", class: "btn btn-ghost btn-block mm-block-no", text: "Avbryt", onclick: closeOv });
     yes.addEventListener("click", function () {
@@ -229,13 +229,13 @@
         if (r.error) {
           yes.disabled = false;
           var c = code(r.error);
-          toast(missing(r.error) ? "Blockera finns int' på servern än." : c === "own_content" ? "Dä ä din egen bild, kompis." :
-            c === "photo_not_found" ? "Bilden finns int' kvar." : "Det gick int' att blockera. Försök igen.", { err: true });
+          toast(missing(r.error) ? "Det går inte att blockera just nu. Försök igen senare." : c === "own_content" ? "Det är din egen bild, kompis." :
+            c === "photo_not_found" ? "Bilden finns inte kvar." : "Det gick inte att blockera. Försök igen.", { err: true });
           return;
         }
         closeOv();
         var d = data(r) || {};
-        toast("Blockerad" + (d.name ? ": " + d.name : "") + ". Ni ser int' varandra längre.", { ms: 4500 });
+        toast("Blockerad" + (d.name ? ": " + d.name : "") + ". Ni ser inte varandra längre.", { ms: 4500 });
         try { if (done) done(d); } catch (e) {}
         if (A && A.refresh) setTimeout(function () { A.refresh(); }, 300);
       });

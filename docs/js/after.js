@@ -584,7 +584,7 @@
       y += 172;
     });
     c.fillStyle = "#6f7d4f"; c.font = '600 30px "Chakra Petch", sans-serif'; c.textAlign = "center";
-    c.fillText("💧 " + L("Lagom ä ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
+    c.fillText("💧 " + L("Lagom är ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
   }
   function openWrapped(kind, offset) {
     if (!A || !A.LIVE || off.my_wrapped) return;
@@ -873,7 +873,7 @@
       if (b.disabled) return;   // already checked in here
       A.getPosition().then(function (pos) {
         var d = U.haversine(pos.coords.latitude, pos.coords.longitude, bar.lat, bar.lng);
-        if (d > 300) { A.toast(L("📍 Du ä " + Math.round(d / 10) * 10 + " m bort. Kom närmare (300 m) för att checka in via QR.", "📍 You're " + Math.round(d) + " m away (max 300 m)."), { ms: 6000 }); return; }
+        if (d > 300) { A.toast(L("📍 Du är " + Math.round(d / 10) * 10 + " m bort. Kom närmare (300 m) för att checka in via QR.", "📍 You're " + Math.round(d) + " m away (max 300 m)."), { ms: 6000 }); return; }
         var btn = document.querySelector('.ci-btn[data-ci="' + pc.id.replace(/["\\]/g, "") + '"]') || b;
         if (!btn.disabled) btn.click();
       }, function (err) { A.locError(err); });
@@ -890,7 +890,7 @@
     var top = null, me = null;
     r.rows.forEach(function (x) { if ((x.rank | 0) === 1 && (x.nights | 0) >= 2) top = x; if (x.is_me) me = x; });
     var h = "";
-    if (top) h += '<div class="af-stam-l">👑 ' + esc(top.is_me ? L("Du ä stammis här", "You're the regular here") : L("Stammis: ", "Regular: ") + (top.name || L("en hemlig agent", "a secret agent"))) +
+    if (top) h += '<div class="af-stam-l">👑 ' + esc(top.is_me ? L("Du är stammis här", "You're the regular here") : L("Stammis: ", "Regular: ") + (top.name || L("en hemlig agent", "a secret agent"))) +
       " (" + esc(String(top.nights | 0) + L(" kvällar", " nights")) + ")</div>";
     if (me && !(top && top.is_me)) h += '<div class="af-stam-me muted">🪑 ' + esc(L("Du: " + (me.nights | 0) + (me.nights === 1 ? " kväll" : " kvällar") + " här senaste 30 dagarna", "You: " + (me.nights | 0) + " nights here (30 days)")) + "</div>";
     return h;
@@ -1004,7 +1004,7 @@
     var p = here();
     A.openSheet(L("🌯 Öppet nu", "🌯 Open now"), function (body) {
       var el = A.el, list = el("ul", { class: "af-kebab" });
-      body.appendChild(el("p", { class: "muted", text: L("Mat nära dig (2,5 km) från OpenStreetMap. Öppettider kan vara fel: ring om du ä osäker.", "Food near you (2.5 km) from OpenStreetMap.") }));
+      body.appendChild(el("p", { class: "muted", text: L("Mat nära dig (2,5 km) från OpenStreetMap. Öppettider kan vara fel: ring om du är osäker.", "Food near you (2.5 km) from OpenStreetMap.") }));
       body.appendChild(list);
       if (!p) { list.appendChild(el("li", { class: "muted", text: L("Ingen position. Tryck 📍 först.", "No position yet.") })); return; }
       function render(all, final) {
@@ -1049,7 +1049,7 @@
   var KEBAB_NEWS = [
     "🌯 Kebabradarn är på: tryck 🚕 och 🌯 Öppet nu för mat nära dig.",
     "🌯 Klockan är mycket. Kebaben ringer. Svara.",
-    "🍔 Nattmat-rapport: grillen är varm nånstans nära dig. Kolla 🌯 Öppet nu.",
+    "🍔 Nattmat-rapport: grillen är varm någonstans nära dig. Kolla 🌯 Öppet nu.",
     "🌯 Underrättelse: en falafel har setts i närheten. Öppet nu-listan vet mer."
   ];
   function newsTemplates() {

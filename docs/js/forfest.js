@@ -38,7 +38,7 @@
       hetNote: "Het = flört, dejter och pinsamma frågor. Alla vid bordet ska vara med på det. Säg pass när du vill.",
       go: "Kör! · {0} nya kort kvar", goKung: "Kör! · Kungen", allSeen: "Ni har sett alla kort på den här nivån.", reset: "Blanda om allt",
       resume: "Fortsätt förra spelet", resumeSub: "{0} · {1} kort spelade",
-      fine: "Ingen måste göra nåt: säg pass. Ta vatten emellan. 18+.",
+      fine: "Ingen måste göra något: säg pass. Ta vatten emellan. 18+.",
       loading: "Laddar korten…", loadFail: "Korten kunde inte laddas. Öppna appen med nät en gång, sen funkar det utan.",
       next: "Nästa ›", prev: "‹ Förra", pass: "Passa", ban: "Visa aldrig igen", hint: "Tryck eller svep för nästa kort", back: "Tillbaka", close: "Stäng",
       awake: "Skärmen hålls vaken", left: "{0} kvar", virusLeft: "{0} kort kvar", svOnly: "", rules: "Regler i spel", drop: "Ta bort",

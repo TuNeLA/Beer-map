@@ -148,7 +148,7 @@
   function render() {
     var root = document.getElementById("ps-root"); if (!root) return;
     killMap();
-    if (!data) { root.innerHTML = '<p class="muted">' + esc(L("Passet gick int' att hämta.", "Could not load the passport.")) + "</p>"; return; }
+    if (!data) { root.innerHTML = '<p class="muted">' + esc(L("Passet gick inte att hämta.", "Could not load the passport.")) + "</p>"; return; }
     var d = data, name = (A.getName && A.getName()) || L("Hemlig agent", "Secret agent");
     var h = INK_SVG + '<div class="ps-cover"><div class="ps-crest" aria-hidden="true">🍺</div><div class="ps-ct">' +
       esc(L("ÖLPASS", "BEER PASSPORT")) + '</div><div class="ps-cs">' + esc(L("KONUNGARIKET DALARNA · PINTSNOW", "KINGDOM OF DALARNA · PINTSNOW")) + "</div>" +
@@ -157,7 +157,7 @@
       "</span><span><b>" + d.countries.length + "</b>" + esc(d.countries.length === 1 ? L("land", "country") : L("länder", "countries")) +
       "</span><span><b>" + d.nights + "</b>" + esc(d.nights === 1 ? L("kväll", "night") : L("kvällar", "nights")) + "</span></div></div>";
     if (!d.bars.length && !d.towns.length) {
-      h += '<p class="ps-empty">' + esc(L("Passet ä tomt än. Checka in på en krog så får du din första stämpel!", "The passport is empty. Check in at a bar to get your first stamp!")) + "</p>";
+      h += '<p class="ps-empty">' + esc(L("Passet är tomt än. Checka in på en krog så får du din första stämpel!", "The passport is empty. Check in at a bar to get your first stamp!")) + "</p>";
       root.innerHTML = h; return;
     }
     var geo = d.bars.filter(function (b) { return b.lat != null && b.lng != null; });
@@ -175,7 +175,7 @@
     h += '<h4 class="ps-h">' + esc(L("Krogar", "Bars")) + '</h4><div class="ps-page">' + shown.map(function (b) {
       return stampHTML("bar", b.name, b.first, b.nights | 0, "b:" + b.id, b.se ? null : b.country.toUpperCase());
     }).join("") + "</div>" + (bars.length > shown.length ? '<p class="muted ps-more">+' + (bars.length - shown.length) + " " + esc(L("stämplar till", "more stamps")) + "</p>" : "");
-    h += '<p class="ps-fine muted">' + esc(L("Stämplar från incheckningar och öl vid en krog. Bara du ser ditt pass. Länder utomlands ä en grov gissning.",
+    h += '<p class="ps-fine muted">' + esc(L("Stämplar från incheckningar och öl vid en krog. Bara du ser ditt pass. Länder utomlands är en grov gissning.",
       "Stamps come from check-ins and drinks at a bar. Only you see your passport. Countries abroad are a rough guess.")) + "</p>";
     root.innerHTML = h;
     if (geo.length) setTimeout(function () { drawMap(geo); }, 60);

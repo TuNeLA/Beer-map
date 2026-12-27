@@ -93,15 +93,15 @@
     call("set_home_town", { p_town: t }).then(function (r) {
       if (r.error) {
         var c = U.errCode(r.error);
-        A.toast(c === "invalid_town" ? L("Den stan känner vi int' igen. Prova en annan stavning.", "That town name is not valid.")
-          : c === "slow_down" ? L("Lugn, en sak i taget.", "Easy, one at a time.") : L("Det gick int'. Försök igen.", "That did not work."), { err: true });
+        A.toast(c === "invalid_town" ? L("Den stan känner vi inte igen. Prova en annan stavning.", "That town name is not valid.")
+          : c === "slow_down" ? L("Lugn, en sak i taget.", "Easy, one at a time.") : L("Det gick inte. Försök igen.", "That did not work."), { err: true });
         return;
       }
       var d = A.parseData(r.data);
       mine = d.town || null; loaded = true;
       try { if (mine) U.ls.set(LS_TOWN, mine); else localStorage.removeItem(LS_TOWN); } catch (e) {}
       try { U.ls.set(LS_ASKED, "1"); } catch (e) {}
-      A.toast(mine ? L("📍 Sparat! Nu vet gänget att du ä " + label(mine) + ".", "📍 Saved: " + mine + ".") : L("📍 Hemstaden ä borttagen.", "📍 Home town cleared."), { ms: 4000 });
+      A.toast(mine ? L("📍 Sparat! Nu vet gänget att du är " + label(mine) + ".", "📍 Saved: " + mine + ".") : L("📍 Hemstaden är borttagen.", "📍 Home town cleared."), { ms: 4000 });
       try { window.FX.vibrate(15); } catch (e) {}
       if (done) done(mine);
     });
@@ -284,7 +284,7 @@
       var t = mine || "";
       box.appendChild(el("div", { class: "ht-set-row" }, [
         el("span", { class: "ht-set-l", text: L("📍 Hemstad: ", "📍 Home town: ") }),
-        el("b", { class: "ht-set-v", text: t ? t + (label(t) && sv() ? " · " + label(t) : "") : L("int' vald", "not set") }),
+        el("b", { class: "ht-set-v", text: t ? t + (label(t) && sv() ? " · " + label(t) : "") : L("inte vald", "not set") }),
         A.btn(t ? L("Ändra", "Change") : L("Välj", "Pick"), "btn-small ht-set-b", function () { open(); })
       ]));
     }
@@ -310,7 +310,7 @@
       // Wait for the BEFORDRAN popup / takeover; never over the beer-type strip.
       if ((document.querySelector(".mx-pop, .takeover") && tries++ < 30)) { promptTimer = setTimeout(show, 2000); return; }
       if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(show); return; }
-      A.toast(L("📍 Ny grad! Var är du mest baserad? Visa gänget om du ä Ludvikabo eller Göteborgare.",
+      A.toast(L("📍 Ny grad! Var är du mest baserad? Visa gänget om du är Ludvikabo eller Göteborgare.",
         "📍 New rank! Where are you based? Show your groups your home town."),
         { ms: 9000, action: { label: L("📍 Välj", "📍 Pick"), fn: function () { open(); } } });
     }

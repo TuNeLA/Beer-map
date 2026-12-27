@@ -21,7 +21,7 @@
     sv: { tile: "🎲 Partyspel", tileSub: "Imposter, Bluffen, Flocken… alla på sin egen lur",
       live: "🎲 Partyspel pågår · {0}", liveSub: "{0} är värd · {1} med · Tryck för att hoppa in",
       lobby: "Lobby · {0} väntar på spelare ({1} med)", run: "Pågår · runda {2} · {0} är värd · tryck för att be om plats",
-      lek: "🎲 Partyspel (alla på sin lur)", load: "Laddar partyspelen…", fail: "Partyspelen kunde int' laddas. Kolla nätet.",
+      lek: "🎲 Partyspel (alla på sin lur)", load: "Laddar partyspelen…", fail: "Partyspelen kunde inte laddas. Kolla nätet.",
       resume: "🎲 Du är med i partyrum {0}", back: "Tillbaka" },
     en: { tile: "🎲 Party games", tileSub: "Imposter, The bluff, The herd… everyone on their own phone",
       live: "🎲 Party game on · {0}", liveSub: "{0} is host · {1} in · Tap to jump in",

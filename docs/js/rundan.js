@@ -53,10 +53,10 @@
       spinGo: "🎲 Snurra!", spinNeed: "Minst två måste vara med.", again: "🔁 Snurra igen", toChat: "💬 Till chatten", iPaidNow: "💸 Lägg in rundan",
       odds: "{0} %",
       errs: { not_member: "Du är inte med i gruppen längre.", slow_down: "Lugna ner dig, korpral! Vänta en liten stund.",
-        invalid_split: "Det där gick int' ihop. Kolla beloppen.", invalid_member: "Någon har lämnat gruppen. Ladda om.",
+        invalid_split: "Det där gick inte ihop. Kolla beloppen.", invalid_member: "Någon har lämnat gruppen. Ladda om.",
         invalid_amount: "Fel belopp.", expense_not_found: "Den utgiften finns inte längre.", payment_not_found: "Betalningen finns inte längre.",
         not_yours: "Det får bara den det gäller göra.", too_late: "För sent att ändra.", invalid_swish: "Skriv ett svenskt mobilnummer: 07x-xxx xx xx.",
-        invalid_spin: "Minst två måste vara med.", fail: "Det gick int'. Försök igen." },
+        invalid_spin: "Minst två måste vara med.", fail: "Det gick inte. Försök igen." },
       split: "🚕 Dela taxin", pickGroup: "Vilken grupp delar taxin?", taxiNoGroup: "Gå med i en grupp först, så kan ni dela taxin.",
       // d-home (I-114, proposal 03): the "Ta dig hem" sheet. Plain Swedish, no jokes, no emoji (a care screen).
       hsLead: "Lämna bilen. Ring en taxi, eller låt gänget se dig hela vägen hem.", hsLeadTaxi: "Lämna bilen. Ring en taxi.",
@@ -126,7 +126,7 @@
   var FAIR_LINES = DIALEKT.list("rundan.FAIR_LINES", ["⚖️ Rättvis snurr, och lotten föll på {n}. Bjud nu, soldat!",
     "⚖️ Rättvisan har talat: {n} bjuder. Kvittot går till historien.", "⚖️ Vägd och klar: {n} står för nästa runda!",
     "⚖️ Den rättvisa snurren pekar på {n}. Inte gnälla, bara bjuda."], {n: 4});
-  var POST_TOASTS = DIALEKT.list({0: "rundan.POST_TOASTS#0#5", 2: "rundan.POST_TOASTS#1#5", 3: "rundan.POST_TOASTS#2#5", 4: "rundan.POST_TOASTS#3#5", 5: "rundan.POST_TOASTS#4#5"}, ["💸 Rundan är registrerad. Nu kan gänget swisha tillbaka!", "💸 Notan ä uppdaterad. Ingen slipper undan, soldat.",
+  var POST_TOASTS = DIALEKT.list({0: "rundan.POST_TOASTS#0#5", 2: "rundan.POST_TOASTS#1#5", 3: "rundan.POST_TOASTS#2#5", 4: "rundan.POST_TOASTS#3#5", 5: "rundan.POST_TOASTS#4#5"}, ["💸 Rundan är registrerad. Nu kan gänget swisha tillbaka!", "💸 Notan är uppdaterad. Ingen slipper undan, soldat.",
     "💸 Inskrivet i krigsdagboken. Gänget får en Swish-knapp.", "💸 Klart! Pengarna hittar hem till dig.",
     "💸 Snyggt bjudit! Nu får de andra göra rätt för sig.", "💸 Rundan är loggad. Ölguden ser allt."]);
   var PAID_TOASTS = DIALEKT.list({1: "rundan.PAID_TOASTS#0#4", 2: "rundan.PAID_TOASTS#1#4", 3: "rundan.PAID_TOASTS#2#4", 4: "rundan.PAID_TOASTS#3#4"}, ["✅ Betalt! Hedersknyffel.", "✅ Skulden är betald. Du är en sann kamrat.", "✅ Klart! Nu kan du se {0} i ögonen igen.",
@@ -337,7 +337,7 @@
     box.appendChild(swishCtl(to, amount, msg, "btn btn-amber btn-block rnd-swish rnd-swbig", [el("span", { class: "rnd-sw-logo", "aria-hidden": "true", text: "S" }), el("span", { text: (sv() ? "Swisha " : "Swish ") + kr(amount) + " kr" })], function () { haptic(12); }));
     box.appendChild(el("div", { class: "rnd-fb" }, [
       el("span", { class: "rnd-num", text: prettyNum(to.swish) }),
-      el("button", { type: "button", class: "rnd-link", text: sv() ? "Kopiera numret" : "Copy number", onclick: function (e) { e.stopPropagation(); copy(to.swish); A.toast(sv() ? "📋 Numret ä kopierat." : "📋 Copied."); } }),
+      el("button", { type: "button", class: "rnd-link", text: sv() ? "Kopiera numret" : "Copy number", onclick: function (e) { e.stopPropagation(); copy(to.swish); A.toast(sv() ? "📋 Numret är kopierat." : "📋 Copied."); } }),
       swishPlatform() === "desktop" ? null : el("a", { class: "rnd-link", href: swishApp(to.swish, amount, msg), text: sv() ? "Öppnas inte Swish?" : "Swish didn't open?" })]));
     return box;
   }
@@ -449,7 +449,7 @@
           if (!d.my_swish) hero.appendChild(bt(sv() ? "📱 Spara ditt Swish-nummer" : "📱 Save your Swish number", "btn-block btn-amber", function () { openSwish(null, function () { openNota(g); }); }));
         } else {
           hero.appendChild(el("p", { class: "rnd-hero-k", text: ex.length ? (sv() ? "Klart" : "Done") : (sv() ? "Inga utgifter än" : "No expenses yet") }));
-          hero.appendChild(el("p", { class: "rnd-hero-v" }, [el("b", { text: ex.length ? (sv() ? "✅ Du ä kvitt" : "✅ You're even") : "🍺" })]));
+          hero.appendChild(el("p", { class: "rnd-hero-v" }, [el("b", { text: ex.length ? (sv() ? "✅ Du är kvitt" : "✅ You're even") : "🍺" })]));
           hero.appendChild(el("p", { class: "rnd-fine", text: ex.length ? T("balNone") : (sv() ? "Bjöd du på en runda? Lägg in den, så räknar notan ut vem som ska swisha vem." : "Bought a round? Add it and the tab works out who pays who.") }));
         }
         waitMine.slice(0, 3).forEach(function (p) {

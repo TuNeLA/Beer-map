@@ -49,7 +49,7 @@
     try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(null, fb); } catch (e) {}
     return fb();
   }
-  var COPIED = ["📋 Kvällskoden ä kopierad. Klistra in i chatten!", "📋 Kopierat! Nu kan gänget gissa resten.", "📋 Koden ä i urklippet. Skicka till truppen."];
+  var COPIED = ["📋 Kvällskoden är kopierad. Klistra in i chatten!", "📋 Kopierat! Nu kan gänget gissa resten.", "📋 Koden är i urklippet. Skicka till truppen."];
   function button(container, opts) {
     if (!A || !A.LIVE || off || !container || container.querySelector(".kd-btn")) return null;
     opts = opts || {};
@@ -61,7 +61,7 @@
       b.disabled = true;
       call().then(function (d) {
         b.disabled = false;
-        if (!d) { A.toast(L("Kvällskoden gick int' att hämta.", "Could not get the night code."), { err: true }); return; }
+        if (!d) { A.toast(L("Kvällskoden gick inte att hämta.", "Could not get the night code."), { err: true }); return; }
         var s = text(d);
         if (!box) {
           box = A.el("div", { class: "kd-box", role: "group", "aria-label": L("Kvällskoden", "Night code") });

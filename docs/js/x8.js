@@ -28,10 +28,10 @@
   var MAX = 5, TTL = 90 * 60e3, LEASE = 20e3, COOL = 10 * 60e3, SKEW_OK = 5e3, SNAP_MS = 3 * 3600e3, SNAP_EVERY = 60e3;
   var P = {
     "x8.pending": "🍺 Skål! Ölen räknas…",
-    "x8.queued": "📡 Ölen ä sparad. Skickas när du har täckning.",
+    "x8.queued": "📡 Ölen är sparad. Skickas när du har täckning.",
     "x8.queuedN": "📡 {n} öl sparade. Skickas när du har täckning.",
     "x8.full": "📡 Fem öl väntar redan på täckning. Ta det lugnt en stund!",
-    "x8.sent": "📡 Ölen från {time} ä skickad",
+    "x8.sent": "📡 Ölen från {time} är skickad",
     // review13 T-40 (UX-16, DR-19): "Senast uppdaterad" read like news; it shows only when the data is > 2 min old
     "x8.stale": "Data från {time} · uppdaterar…",
     "x8.off": "Offline · data från {time}",   // uifix4 (design review small fix 26): offline says so

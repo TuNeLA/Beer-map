@@ -97,7 +97,7 @@
     var list = h("div", { class: "ds-list" });
     var r = swRow("Fråga mig fre + lör kl 20", sub, ikvP.on === true, function (nv, sw) {
       call("ikvall_prompt_set", { p_on: nv }).then(function (res) {
-        if (res.error) { sw.setAttribute("aria-checked", String(!nv)); toast(code(res.error) === "slow_down" ? "Lugn, en sekund." : "Det gick int'. Försök igen.", { err: true }); return; }
+        if (res.error) { sw.setAttribute("aria-checked", String(!nv)); toast(code(res.error) === "slow_down" ? "Lugn, en sekund." : "Det gick inte. Försök igen.", { err: true }); return; }
         ikvP.on = nv; ikvP.at = Date.now();
         toast(nv ? "Klart. Vi frågar fre och lör kl 20." : "Okej. Ingen fråga på helgen.");
       });
@@ -187,7 +187,7 @@
     call("knuff_send", { p_beer_id: id }).then(function (r) {
       knuffBusy = false;
       var d = data(r);
-      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma gäng." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick int'. Försök igen.", { err: true }); return; }
+      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma gäng." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick inte. Försök igen.", { err: true }); return; }
       if (d && d.ok === false) {
         btn.disabled = false;
         toast("Du knuffade " + nm + " nyss. Vänta " + dur((d.wait_s | 0) * 1000) + ".", { urgent: true });
@@ -410,7 +410,7 @@
       loadPlaces(true).then(function (d) {
         if (!document.body.contains(box)) return;
         box.innerHTML = "";
-        if (!d) { box.appendChild(h("p", { class: "muted", text: I18N.L("Det gick int' att hämta just nu.", "Could not load it right now.") })); return; }
+        if (!d) { box.appendChild(h("p", { class: "muted", text: I18N.L("Det gick inte att hämta just nu.", "Could not load it right now.") })); return; }
         var dn = Math.min(d.dalarna_n | 0, d.dalarna_goal | 0 || 3), goal = d.dalarna_goal | 0 || 3;
         box.appendChild(h("div", { class: "gw-pl-tiles" }, [
           h("div", { class: "ds-card gw-pl-tile" }, [h("b", { text: String(d.bars_n | 0) }), h("small", { text: (d.bars_n | 0) === 1 ? I18N.L("krog", "bar") : I18N.L("krogar", "bars") })]),

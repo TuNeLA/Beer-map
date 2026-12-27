@@ -19,10 +19,10 @@
 
   function sv() { return !I || I.lang !== "en"; }
   var S = {
-    sv: { rally: "📤 Dela inkallelsen", duel: "📤 Dela ställningen", wait: "Gör länken…", copied: "📋 Länken ä kopierad",
+    sv: { rally: "📤 Dela inkallelsen", duel: "📤 Dela ställningen", wait: "Gör länken…", copied: "📋 Länken är kopierad",
       rallyText: ["🪖 Inkallelse! Häng med:", "🪖 Alla man till pumparna:", "🪖 Uppställning, nu:"],
       duelText: ["⚔️ Duellen pågår:", "⚔️ Läget i duellen:", "⚔️ Så här ligger vi till:"],
-      paperText: ["📰 Nattens tidning:", "📰 Morgontidningen ä här:"] },
+      paperText: ["📰 Nattens tidning:", "📰 Morgontidningen är här:"] },
     en: { rally: "📤 Share call-out", duel: "📤 Share the score", wait: "Making the link…", copied: "📋 Link copied",
       rallyText: ["🪖 Call-out! Join us:", "🪖 All hands on deck:"],
       duelText: ["⚔️ The duel is on:", "⚔️ Duel score:"],
@@ -100,7 +100,7 @@
       prep(kind, gid, ref).then(function (u) {
         b.disabled = false; b.textContent = label;
         if (u) { if (A.copyText) A.copyText(one(textKey) + " " + u); }
-        else if (A.toast) A.toast(sv() ? "Kunde int’ göra länken. Försök igen." : "Could not make the link. Try again.", { err: true });
+        else if (A.toast) A.toast(sv() ? "Kunde inte göra länken. Försök igen." : "Could not make the link. Try again.", { err: true });
       });
     });
     prep(kind, gid, ref);

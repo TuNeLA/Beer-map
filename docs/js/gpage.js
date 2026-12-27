@@ -58,7 +58,7 @@
     none: [DIALEKT.list({0: "grp.empty#0#5"}, ["Ingen ute än. Bli först, kompis!", "Nobody out yet. Be the first!"]), DIALEKT.list({0: "grp.empty#1#5"}, ["Tyst i leden. Nån måste börja.", "All quiet. Someone has to start."]),
       DIALEKT.list({0: "grp.empty#2#5"}, ["Kasernen sover. Väck den med en öl.", "The barracks sleep. Wake them with a beer."]), DIALEKT.list({0: "grp.empty#3#5"}, ["Inga soldater i fält än. Generalen har börjat lägga patiens.", "No troops in the field tonight – yet."]),
       DIALEKT.list({0: "grp.empty#4#5"}, ["Lugnt läge. Det är du som bestämmer när det smäller.", "Calm. You decide when it kicks off."])],
-    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag ä ute", "I'm out"], ["syns för gänget", "the gang sees you"], ["säg till gänget", "tell the gang"]],
+    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag är ute", "I'm out"], ["syns för gänget", "the gang sees you"], ["säg till gänget", "tell the gang"]],
     plus: ["＋", "＋"], plusAria: ["Mer att göra", "More to do"], moreAria: ["Info om gruppen", "Group info"],
     chatH: ["💬 Chatten", "💬 Chat"], chatOpen: ["Öppna", "Open"], chatPh: ["Skriv till gänget…", "Message the gang…"],
     chatEmpty: [DIALEKT.list({0: "gpage.chatEmpty#0#2"}, ["Tyst i radion. Säg nåt!", "Radio silence. Say something!"]), DIALEKT.list({0: "gpage.chatEmpty#1#2"}, ["Ingen har sagt nåt än ikväll.", "Nobody said anything yet tonight."])],
@@ -69,8 +69,8 @@
     invite: ["➕ Bjud in", "➕ Invite"], status: ["📸 Begär lägesrapport", "📸 Ask for a status report"], statusSub: ["gruppchefen", "the chief"],
     event: ["📨 Skapa event", "📨 Make an event"], eventSub: ["Bjud in gänget", "Invite the gang"],
     out1: ["{n} ute nu", "{n} out now"], last: ["Senast:", "Latest:"], at: ["på", "at"],
-    ci: ["checkade in", "checked in"], fail: ["Kunde int' skicka. Försök igen.", "Could not send. Try again."],
-    slow: ["Lugn i stormen – vänta nån sekund.", "Easy – wait a few seconds."],
+    ci: ["checkade in", "checked in"], fail: ["Kunde inte skicka. Försök igen.", "Could not send. Try again."],
+    slow: ["Lugn i stormen – vänta någon sekund.", "Easy – wait a few seconds."],
     out0: ["Ingen ute nu", "Nobody out now"], gang: ["Gänget ikväll", "The gang tonight"],
     sending: ["Skickar…", "Sending…"], notSent: ["Inte skickat – tryck för att försöka igen", "Not sent – tap to try again"]
   };
@@ -763,7 +763,7 @@
           });
           b2.appendChild(l);
         });
-      }, function () { A.toast(L("Dä gick int'. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
+      }, function () { A.toast(L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
     });
     var sec = h("section", { class: "ds-section sa-gk-sec" }, [h("h3", { class: "ds-section-h", text: L("Gäng mot gäng", "Gang vs gang") }), h("div", { class: "ds-list" }, [row])]);
     body.appendChild(sec);
@@ -904,7 +904,7 @@
   // One fun hub: spel-ui.js renderHub appends GPAGE.spelGang(g, closeHub) under the games. A row closes the hub, then opens
   // GANG.openGang(g, tab) on that tab (the sheet opens after the hub's history step has landed). Hidden when gang.js is off.
   function ggRows() {   // tab, icon, name, line under it
-    return [["citat", "chat", L("Citatboken", "Quote book"), L("Det dumma nån sa", "The silly things said")],
+    return [["citat", "chat", L("Citatboken", "Quote book"), L("Det dumma någon sa", "The silly things said")],
       ["mt", "users", L("Mest troligt", "Most likely"), L("Vem i gänget…?", "Who in the gang…?")],
       ["vart", "compass", L("Vart ska vi?", "Where to?"), L("Rösta om stället", "Vote on the place")],
       ["brunch", "sun", L("Bakisbrunchen", "Hangover brunch"), L("Dagen efter, 06–14", "The day after, 06–14")],

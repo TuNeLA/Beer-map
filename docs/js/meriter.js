@@ -256,7 +256,7 @@
       "📨 Inbjudan hedrad. Generalen noterar.",
       "📨 Ordet hållet – du dök upp. Merit!",
       "📨 Ja betyder ja. Du är på plats.",
-      "📨 Anmäld och närvarande. Så ska dä se ut.",
+      "📨 Anmäld och närvarande. Så ska det se ut.",
       "📨 Uppställd i tid. Truppen tackar.",
       "📨 Du kom som du lovade. Skål på dig!",
       "📨 Du sa ja och du kom. Pålitlig soldat!",
@@ -410,7 +410,7 @@
       }
       var dp = drinkPts(), cap = drinkCap();   // tx02: what the server gives per drink right now (my_meriter)
       h += '<p class="mer-lead">' + esc(L("Graderna tjänas in med meriter. Varje öl räknas" + (cap ? " (de första " + cap + " varje kväll)" : "") +
-        ", men mest får du när truppen ä ute tillsammans, när du checkar in och när du ser efter dina kompisar.",
+        ", men mest får du när truppen är ute tillsammans, när du checkar in och när du ser efter dina kompisar.",
         "Ranks are earned with merits. Every beer counts" + (cap ? " (the first " + cap + " each night)" : "") +
         ", but you get the most when the squad is out together, when you check in and when you look after your friends.")) + "</p>";
       h += '<ul class="mer-list">' + ACTS.map(function (a) {

@@ -228,7 +228,7 @@
     hide.addEventListener("click", function () {
       if (!gid) return; hide.disabled = true;
       A.rpc("bold_replay_hide_me", { p_group_id: gid, p_on: true }).then(function (r) {
-        if (r.error) { hide.disabled = false; A.toast("Det gick int' just nu. Prova igen.", { err: true }); return; }
+        if (r.error) { hide.disabled = false; A.toast("Det gick inte just nu. Prova igen.", { err: true }); return; }
         log("hide"); A.toast(DIALEKT.v("bold_replay.du_syns_int", 0, {}, "👻 Du syns inte i gruppens repris från igår.")); close(); start(gid);
       });
     });
@@ -236,7 +236,7 @@
       if (!P || P.rec) return;
       if (!rt) { P.ms = TOTAL; draw(cx, M, v, P.bg, TOTAL); cv.toBlob(function (b) { if (b) saveBlob(b, "kvallsrepris.png"); }, "image/png"); log("save", { k: "png" }); return; }
       var chunks = [], st = cv.captureStream(30), rec;
-      try { rec = new MediaRecorder(st, { mimeType: rt, videoBitsPerSecond: 4e6 }); } catch (e) { A.toast("Video gick int' att spela in här.", { err: true }); return; }
+      try { rec = new MediaRecorder(st, { mimeType: rt, videoBitsPerSecond: 4e6 }); } catch (e) { A.toast("Video gick inte att spela in här.", { err: true }); return; }
       P.rec = rec; save.disabled = true; save.querySelector("span").textContent = "Spelar in… 15 s"; pp.disabled = true; sl.disabled = true;
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
@@ -256,7 +256,7 @@
     if (!on() || !A || !gid) return false;
     Promise.all([A.rpc("crew_replay", { p_group_id: gid }), A.rpc("bold_replay_photos", { p_group_id: gid })]).then(function (rs) {
       var r = rs[0], d = r && !r.error ? A.parseData(r.data) || {} : null;
-      if (!d) { A.toast("Det gick int' att hämta reprisen.", { err: true }); return; }
+      if (!d) { A.toast("Det gick inte att hämta reprisen.", { err: true }); return; }
       if (!d.available) { A.toast(d.empty ? DIALEKT.v("bold_replay.inga_spar_fran", 0, {}, "📼 Inga spår från gruppen igår. Ingen film att visa.") : "📼 Reprisen öppnar 05:00 dagen efter och är öppen till 18:00."); return; }
       var ph = rs[1] && !rs[1].error ? (A.parseData(rs[1].data) || {}).photos || [] : [];
       try { A.closeSheet(); } catch (e) {}

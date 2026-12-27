@@ -19,9 +19,9 @@
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
   function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   var T = {
-    found: ["📍 {n} ä hä · {d} {pil} {dir}", "📍 Spaning: {n} {d} {pil} {dir}", "📍 Målet lokaliserat: {n}, {d} {pil} {dir}", "📍 Där ä {n}! {d} {pil} {dir}"],
-    approx: ["📍 {n} ä ungefär hä (bara område)", "📍 {n} visar bara området – ungefär hä nånstans", "📍 Ungefärlig position för {n}"],
-    ask: ["👀 {n} delar int' platsen just nu. Vi frågar – hen får en knuff.", "👀 Ingen pin på {n}. Skickar en försiktig knuff…", "👀 {n} syns int' på kartan. Vi pingar hen."]
+    found: ["📍 {n} är här · {d} {pil} {dir}", "📍 Spaning: {n} {d} {pil} {dir}", "📍 Målet lokaliserat: {n}, {d} {pil} {dir}", "📍 Där är {n}! {d} {pil} {dir}"],
+    approx: ["📍 {n} är ungefär här (bara område)", "📍 {n} visar bara området – någonstans här", "📍 Ungefärlig position för {n}"],
+    ask: ["👀 {n} delar inte platsen just nu. Vi frågar – hen får en knuff.", "👀 Ingen pin på {n}. Skickar en försiktig knuff…", "👀 {n} syns inte på kartan. Vi pingar hen."]
   };
   var DIRS = [["norr", "north"], ["nordost", "northeast"], ["öster", "east"], ["sydost", "southeast"], ["söder", "south"], ["sydväst", "southwest"], ["väster", "west"], ["nordväst", "northwest"]];
   var ARROWS = ["⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️"];
@@ -90,7 +90,7 @@
       body.appendChild(ul);
       var keys = {};
       others.forEach(function (p) {
-        var b = A.btn(L("🔍 Var ä du, ", "🔍 Where are you, ") + p.name + "?", "btn-block ht-b", function () {
+        var b = A.btn(L("🔍 Var är du, ", "🔍 Where are you, ") + p.name + "?", "btn-block ht-b", function () {
           var k = keys[p.name];
           if (k) where("g" + g.id + ":" + k, p.name); else { var pin = pinOf(p.name); if (pin) where(null, p.name); }
         });
