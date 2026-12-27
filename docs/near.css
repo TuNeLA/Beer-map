@@ -35,7 +35,7 @@
 .nr-tile{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:6px 10px;
   border:1px solid var(--line-soft,#2a3550);border-left:3px solid var(--olive,#6f7d4f);border-radius:var(--r-m,10px);background:rgba(111,125,79,.08)}
 .nr-tile-t{display:flex;flex-direction:column;min-width:0}
-.nr-tile-t small{font-size:var(--fs-xs,11px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nr-tile-t small{font-size:var(--ds-fs-14);line-height:20px}
 .nr-tile .btn{flex:0 0 auto}
 .nr-pick{display:flex;flex-wrap:wrap;gap:8px}
 

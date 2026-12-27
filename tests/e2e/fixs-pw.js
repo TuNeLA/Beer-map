@@ -270,7 +270,7 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await page.waitForSelector(".gpg", { timeout: 15000 }).catch(() => {}); await settle(page, 3500);
     const c = await page.evaluate(() => ({ about: (document.querySelector(".gpg-dots .pn-gp-tx small") || {}).textContent, sub: (document.querySelector(".gpg .gmain .gsub") || {}).textContent,
       mem: ((document.querySelector(".gpg-info .sa-gpg-n") || {}).textContent || "").trim() }));
-    ok("[390] T-16 open group page: 4 members (from the member list, the list object said 0)", /^4 medlemmar/.test(c.about || "") && /av 4 dricker nu/.test(c.sub || "") && c.mem === "4" && !/av 0 /.test(c.sub || ""), c);
+    ok("[390] T-16 open group page: 4 members (from the member list, the list object said 0)", /^4 medlemmar/.test(c.about || "") && /av 4 är ute/.test(c.sub || "") && c.mem === "4" && !/av 0 /.test(c.sub || ""), c);
     await shot(page, "group-count", 390);
     await ctx.close();
   }

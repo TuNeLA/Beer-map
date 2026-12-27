@@ -29,6 +29,8 @@ async function open(b, vp, o = {}) {
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: o.raster ? "" : (TOKEN || STUB_TOKEN) }));
   await page.route(/rest\/v1\/rpc\/zone_counts/, (r) => J(r, ZC));
   await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins)\b/, (r) => J(r, /live_beers/.test(r.request().url()) ? (o.pins || PINS) : []));
+  // R-24: the faces on the group card are the group's own people who are out (group_now)
+  await page.route(/rest\/v1\/rpc\/group_now\b/, (r) => J(r, { v: 1, now: new Date().toISOString(), members: 4, out: ["Enberg", "Ida"].map((n) => ({ name: n, place: null, bar_id: null, drinks: 1, at: new Date().toISOString(), me: false })), last: null }));
   await page.route(/rest\/v1\/rpc\/avatars_for\b/, (r) => J(r, { v: 1, people: [{ k: "me", name: "Anton", is_me: true },
     { k: "k-enberg", name: "Enberg", is_me: false, seed: "0b77aa10", a: SPEC, r: 13, md: [] }, { k: "k-ida", name: "Ida", is_me: false }, { k: "k-kalle", name: "Kalle", is_me: false }] }));
   if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url())
@@ -149,11 +151,12 @@ function friendsShown(page) {
       const { ctx, page, errs } = await open(b, { width: 390, height: 844 });
       await view(page, LUD, 15, 3500);   // the map pins load the characters (avpins)
       await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 2200);
-      const r = await page.evaluate(() => { const c = document.querySelector("#inv-pane-g > .pn-out"); if (!c) return null; const f = [...c.querySelectorAll(".pn-out-faces > span")];
+      const r = await page.evaluate(() => { const c = document.querySelector("#inv-pane-g .grp"); if (!c) return null; const f = [...c.querySelectorAll(".grp-faces > span")];   // R-24: the faces are on the first group's card now
+
         return { t: c.textContent.replace(/\s+/g, " ").trim().slice(0, 60), faces: f.map((s) => s.querySelector("img") ? "img" : s.querySelector("svg") ? "svg" : s.querySelector(".pnav") ? "pnav" : "?"), w: f[0] ? Math.round(f[0].getBoundingClientRect().width) : 0 }; });
       console.log("I-85 " + JSON.stringify(r));
       await page.screenshot({ path: shotDir + "nightmap-" + TAG + "-i85-grupper.png" });
-      ok(!!r && /vänner ute nu/.test(r.t) && r.faces.filter((x) => x === "img").length === 1 && (r.faces.includes("svg") || r.faces.includes("pnav")), "I-85 'vänner ute nu': Enberg = his character image, the others the letter (sweepD T-33: PN.pnav, was a cap) " + JSON.stringify(r));
+      ok(!!r && /är ute/.test(r.t) && r.faces.filter((x) => x === "img").length === 1 && (r.faces.includes("svg") || r.faces.includes("pnav")), "I-85 the group card: Enberg = his character image, the others the letter (sweepD T-33: PN.pnav, was a cap) " + JSON.stringify(r));
       ok(errs.length === 0, "I-85 no page errors " + JSON.stringify(errs.slice(0, 3)));
       await closeCounted(ctx, page, "nightmap-" + TAG + "-i85");
     }

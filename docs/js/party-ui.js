@@ -116,11 +116,11 @@
     root.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); var a = root.querySelector(".pt-ask"); if (a) a.remove(); else safeClose(); } });
     return root;
   }
-  window.addEventListener("popstate", function () {
-    if (!root || root.hidden || closing) return;
-    if (midGame()) { try { history.pushState({ pt: 1 }, ""); } catch (e) {} var a = root.querySelector(".pt-ask"); if (a) a.remove(); else safeClose(); return; }
-    close(true);
-  });
+  var nav = null;   // our step in the back stack (sheetnav.js); true = stay
+  function onBack() {
+    if (midGame()) { var a = root.querySelector(".pt-ask"); if (a) a.remove(); else safeClose(); return true; }
+    nav = null; close();
+  }
   // gm04: mid-game = a running round in my room. Then ✕ / Esc / Android back ask "Lämna spelet?" first.
   function midGame() { return !!(R && R.d && R.d.phase !== "lobby" && R.d.phase !== "end" && R.d.me && R.d.me.status !== "left"); }
   function safeClose() {
@@ -145,16 +145,15 @@
     return !me && was === (d && d.id) && !d.closed;
   }
   function inMark(id) { try { if (id) sessionStorage.setItem("olnu.party.in", JSON.stringify({ room: id, t: Date.now() })); else sessionStorage.removeItem("olnu.party.in"); } catch (e) {} }
-  var closing = false;
   function isOpen() { return !!(root && !root.hidden); }
   function open(api, opts) {
     if (window.PN && PN.gameshell) PN.gameshell.css();   // b0shell: the shared game look + its icons
     A = api; C = window.PARTY_CONTENT || { cats: [], lines: {} };
     ensureRoot();
     var was = isOpen();
-    root.hidden = false; closing = false;
+    root.hidden = false;
     document.documentElement.classList.add("pt-on");
-    if (!was) { try { history.pushState({ pt: 1 }, ""); } catch (e) {} }
+    if (!was && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "party");
     opts = opts || {};
     R = null; stopPoll();
     if (opts.room) { attach(opts.room); return; }
@@ -181,16 +180,15 @@
       setPref("game", game); attachView(d); announce(d);
     });
   }
-  function close(fromPop) {
+  function close() {
     inMark(null);
-    if (!fromPop) { try { if (history.state && history.state.pt) { closing = true; history.back(); } } catch (e) {} }
+    if (nav) { nav.done(); nav = null; }
     stopPoll(); lockOff(); Object.keys(mods).forEach(function (k) { if (mods[k].stop) mods[k].stop(); });
     if (rotT) { clearInterval(rotT); rotT = null; }
     if (R && R.anim && R.anim.timer) clearTimeout(R.anim.timer);
     R = null;
     if (root) { root.hidden = true; root.innerHTML = ""; root.className = "pt"; }
     document.documentElement.classList.remove("pt-on");
-    setTimeout(function () { closing = false; }, 400);
   }
 
   /* ---------- wake lock: js/wakelock.js (a2deliv T18-02: takes it again on show; no lock = one "Autolås" line) ---------- */
@@ -262,6 +260,7 @@
   var KEEP = { answer: 1, vote: 1, best: 1, guess: 1, clue: 1, ready: 1, done: 1 };
   function act(a, val, data) {
     if (!R || R.busy) return Promise.resolve(null);
+    if (a === "next" && !data && R.d) data = { at: [R.d.phase, R.d.round, R.d.step].join(":") };   // R-70 (0621): two "Nästa" at once = one step
     R.busy = true; if (root) root.classList.add("pt-busy");
     var id = R.id, S = window.PN && PN.gameshell, tries = 0, key = rkey(R.d), pd = KEEP[a] && S && S.sure ? (R.pend = { a: a, val: val, slow: false }) : null;
     var free = function () { R.busy = false; if (root) root.classList.remove("pt-busy"); };

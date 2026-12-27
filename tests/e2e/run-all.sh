@@ -213,6 +213,7 @@ run blek       $B blek-pw.js       # lane blek (games Wave B): Kvällens spår (
 run blek-wk    $B blek-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
 run r-games     $B r-games-pw.js     # lane r-games (review 26 Dec, R-38..R-45): right rules in 3 lobbies, 3 taps from the map to a lobby with 2 groups, "Spela?" card, QR = group then room, bad network visible + no lost answer (12 s), Förfest one tap / no group / offline / Avsluta, everybody in the end list, Gängkollen 0 repeats, Östra lägret hidden
 run r-games-wk  $B r-games-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
+run r-ci        $B r-ci-pw.js        # lane r-ci (I-167 R-64): one owner of Back: close + open 50 times with 80 ms, panels over a sheet, never out of the app
 run bforfest    $B bforfest-pw.js    # lane bforfest (games Wave B): Förfest = one pass-the-phone game (Mix / Armé / Kungen), levels, honest counts, no repeats, pass, end summary, Kungen rules strip
 run bforfest-wk $B bforfest-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run bkort      $B bkort-pw.js      # lane bkort (I-164 Wave B): Skämskort judge reveal one by one + reactions, Vem skrev vad?, Skriv egna kort (moderation, report), Swedish in the filled sentence, Kvällens bästa svar
@@ -329,6 +330,8 @@ run bold-skal   $B bold-skal-pw.js    # bd: Skål moments
 run bold-bump   $B bold-bump-pw.js    # bd: Skål! bump (cifix1: back in CI, chip text after dialekt p2)
 run bold-hem    $B bold-hem-pw.js     # bd: Hem-läge (cifix1: back in CI, history push after close+open)
 run r-map       $A r-map-pw.js        # lane r-map (I-167): area colours, skål chip beside the number, one door home, walk without a home, county names apart; pictures in ui1-shots
+run r-group     $B r-group-pw.js      # lane r-group (I-167): Grupper with my group first, Ute nu = people, the chief card, Gänget pages, one money list, the beer button in a chat; pictures in ui1-shots
+run r-prof      $B r-prof-pw.js       # lane r-prof (I-167): one pop-up at a time, the question Ute ikväll?, medal page, small texts; pictures in ui1-shots
 run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker, in-app shot, album save / share / ZIP
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk

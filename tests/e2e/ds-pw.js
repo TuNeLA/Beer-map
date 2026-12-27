@@ -92,9 +92,9 @@ const dock = (page) => page.evaluate(() => {
       // ---- 4. Grupper: header rule + "Ute ikväll" card + back from the game hub (owner #3, #1) ----
       await clickJS(page, "#btn-groups"); await wait(page, 1500); await noToasts(page);
       const g1 = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, x: getComputedStyle(document.getElementById("sheet-close")).visibility, back: !document.getElementById("pn-back").hidden,
-        out: (document.querySelector("#inv-pane-g > .pn-out") || {}).textContent || null }));
+        out: (document.querySelector("#sheet .area-sub") || {}).textContent || null }));
       ok(g1.title === "Grupper" && g1.x === "visible" && !g1.back, "Grupper (first screen): ✕ shows, no ‹", g1);
-      ok(!!g1.out && /ute|ska ut|Ingen/.test(g1.out), "Grupper: one calm 'Ute ikväll' card at the top", g1.out);
+      ok(!!g1.out && /ute/.test(g1.out), "Grupper: one calm line under the title says who is out (R-24: was a card)", g1.out);
       await shot(page, "grupper");
       await page.waitForSelector(".glist .gcard", { timeout: 15000 }).catch(() => {});
       await page.evaluate(() => document.querySelector(".glist .gcard").click()); await wait(page, 1600); await noToasts(page);

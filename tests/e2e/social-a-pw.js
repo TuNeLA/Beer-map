@@ -127,7 +127,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     const gc = await page.evaluate(() => [...document.querySelectorAll(".glist .gcard")].map((c) => ({ before: getComputedStyle(c, "::before").content, svg: !!c.querySelector(".sa-gc-ti svg"),
       go: (c.querySelector(".gcard-go") || c).textContent.trim() === "" && !!(c.querySelector(".gcard-go svg")) })));
     ok(`[${w}] G4 group tiles: PNI icon tile, no 🍺 ::before`, gc.length >= 2 && gc.every((x) => x.svg && (x.before === "none" || x.before === "normal")), gc);
-    ok(`[${w}] R1-24 group cards: the chevron is an icon (no "›" glyph)`, gc.length >= 2 && gc.every((x) => x.go), gc);
+    ok(`[${w}] R1-24 group cards: the chevron is an icon (no "›" glyph)`, gc.length >= 2 && gc.slice(1).every((x) => x.go), gc);   // R-24: the first card has three buttons, no chevron
     // G3 Tidigare event in Grupper: one list, PNI icons, place once
     const gp = await page.evaluate(() => { const d = document.querySelector("#inv-pane-g details.evg-fold"); if (!d) return null; d.open = true;
       const rows = [...d.querySelectorAll(".evg-prow")]; return { inPane: !!d.closest("#inv-pane-g"), n: rows.length, emo: rows.some((r) => /\p{Extended_Pictographic}/u.test(r.textContent)) || /\p{Extended_Pictographic}/u.test(d.querySelector("summary").textContent),

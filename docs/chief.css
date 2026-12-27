@@ -15,17 +15,27 @@
 .hx-chief b{font-family:var(--hud,monospace);font-variant-numeric:tabular-nums}
 .hx-chief.hx-urgent{border-color:var(--amber,#f5a623);color:var(--amber-2,#ffd27a)}
 
-/* Groups sheet */
-.chief-gi{margin-top:8px;padding:8px 10px;border:1px solid var(--line-soft,#2a3550);border-left:3px solid var(--amber,#f5a623);background:rgba(245,166,35,.05)}
-.chief-line{display:flex;align-items:center;gap:6px;min-height:36px}
-.chief-badge{font-size:var(--fs-18)}
-.chief-name{flex:1 1 auto;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chief-hand{flex:0 0 auto;min-height:36px;padding:0 10px;cursor:pointer;background:transparent;border:1px solid var(--line-soft,#2a3550);color:var(--muted,#9aa6bd);font:600 var(--fs-14) var(--body,inherit)}
-.chief-rq{display:block;width:100%;margin:6px 0;padding:8px 10px;min-height:44px;text-align:left;cursor:pointer;background:rgba(255,255,255,.04);
-  border:1px solid var(--line-soft,#2a3550);color:var(--text,#fff);font:inherit;font-size:var(--fs-14)}
-.chief-rq.live{border-color:var(--amber,#f5a623)}
-.chief-req{margin-top:6px}
-.chief-help{font-size:var(--fs-12);margin:4px 0 0}
+/* Group page: the chief card (R-33): head line, the running report, ONE big button, one line of help */
+.chief-gi{margin-top:var(--ds-2);padding:var(--ds-4);border:1px solid var(--ds-border);border-radius:var(--ds-r-2);background:var(--ds-card)}
+#sheet .gpg .chief-line{display:flex;flex-wrap:nowrap !important;align-items:center;gap:var(--ds-3);min-height:44px}
+.chief-i{display:grid;place-items:center;flex:none}
+.chief-i svg{display:block;width:20px;height:20px}
+.chief-line>.chief-i{width:40px;height:40px;border-radius:var(--ds-r-1);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.chief-who{flex:1 1 auto;min-width:0}
+.chief-name{display:block;font:600 var(--ds-fs-16)/22px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
+.chief-sub{display:block;margin:0;font:400 var(--ds-fs-14)/20px var(--ds-sans);color:var(--ds-muted);overflow-wrap:anywhere}
+.chief-hand{flex:none;min-height:44px;padding:0 var(--ds-4);cursor:pointer;background:var(--ds-raised);border:0;border-radius:var(--ds-r-1);color:var(--ds-text);font:600 var(--ds-fs-14)/20px var(--ds-sans)}
+.chief-rq{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-3);width:100%;margin:var(--ds-3) 0 0;padding:var(--ds-2) var(--ds-4);min-height:56px;text-align:left;cursor:pointer;
+  background:var(--ds-raised);border:1px solid transparent;border-radius:var(--ds-r-1);color:var(--ds-text);font:400 var(--ds-fs-16)/22px var(--ds-sans)}
+.chief-rq.live{border-color:var(--ds-amber)}
+.chief-rq-t b{display:block;font-weight:600}
+.chief-rq-t small{display:block;font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-text-2)}
+.chief-rq>.cb-cd{font:600 var(--ds-fs-18)/24px var(--ds-sans);font-variant-numeric:tabular-nums;color:var(--ds-amber-t)}
+.chief-show{font-weight:600;color:var(--ds-amber-t)}
+#sheet .chief-big{display:flex;align-items:center;justify-content:center;gap:var(--ds-2);width:100%;min-height:52px !important;margin:var(--ds-3) 0 0 !important;border-radius:var(--ds-r-1) !important;font:600 var(--ds-fs-16)/22px var(--ds-sans)}
+#sheet .gpg .chief-big.btn-amber{background:var(--ds-amber) !important;border-color:var(--ds-amber) !important;color:var(--ds-on-amber) !important}
+.chief-help{font-size:var(--ds-fs-14);line-height:20px;margin:var(--ds-2) 0 0}
+.chief-acting{color:var(--ds-text-2)}
 .chief-pick .chip-btn{min-height:44px}
 
 /* Report sheet */
