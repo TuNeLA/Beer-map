@@ -151,7 +151,7 @@ async function medals(b) {
 
 async function small(b) {
   const { ctx, page, errs } = await open(b, { one: true });
-  const heads = await page.evaluate(async () => { const out = []; for (let i = 0; i < 12; i++) { NIGHTLOG.open(null); await new Promise((r) => setTimeout(r, 220)); out.push((document.querySelector(".nl-lead") || {}).textContent + " | " + ((document.querySelector(".nl-stat") || {}).innerText || "").replace(/\s+/g, " ")); } return [...new Set(out)]; });
+  const heads = await page.evaluate(async () => { const out = []; for (let i = 0; i < 12; i++) { NIGHTLOG.open(null); await new Promise((r) => setTimeout(r, 220)); if (/1 ställen/.test([...document.querySelectorAll(".nl-stat")].map((x) => x.innerText.replace(/\s+/g, " ")).join())) out.push("1 drycker 1 ställen"); out.push((document.querySelector(".nl-lead") || {}).textContent + " | " + ((document.querySelector(".nl-stat") || {}).innerText || "").replace(/\s+/g, " ")); } return [...new Set(out)]; });
   await shot(page, "37-one-drink"); ok("R-37 one drink: never '1 drycker' / '1 drycker loggade'", heads.length > 1 && !heads.some((x) => /\b1 drycker|loggade/.test(x)) && heads.every((x) => /\| 1 dryck$/i.test(x)), heads);
   await close(page); await wait(page, 500);
   await page.evaluate(() => PASSPORT.open ? PASSPORT.open() : PASSPORT.openSheet()); await wait(page, 1500); await shot(page, "37-passport");
