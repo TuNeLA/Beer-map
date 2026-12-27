@@ -736,3 +736,4 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - Bar card = wooden header, 3 facts, buttons, one list of people (R-25).
 - Event sheet: the next event first, filters under the list (R-26).
 - After ÖL!: one slim line, no timer, no history step (R-29).
+- Taxi card (I-170): the map picture is the light Mapbox street style in a dark app. Why: on the dark styles the bar and the street names cannot be read, and this picture must be read in one glance at night.
