@@ -35,7 +35,8 @@ const snap = (page) => page.evaluate(() => {
     callHref: call[0] && call[0].getAttribute("href"), callText: call[0] && call[0].textContent.replace(/\s+/g, " ").trim(), callTarget: call[0] && call[0].getAttribute("target"),
     rows: [...b.querySelectorAll(".hs .hs-list .hs-row")].map(row), safe: [...b.querySelectorAll(".hs-safe .hs-row")].map(row),
     safeH: (b.querySelector("h3.hs-h") || {}).textContent || "", old: b.querySelectorAll(".rnd-taxirow, .hf-taxi-row, details.rnd-more, .sf-112-btn, .taxi-row").length,
-    looks: [...new Set([...b.querySelectorAll("a,button")].filter(vis).map((e) => e.classList.contains("hs-row") ? "row" : e.classList.contains("hs-call") ? "call" : "other:" + e.className))],
+    // I-170: the "Du är här" card (.pu, js/pickup-here.js) stands above this sheet's rows with its own small buttons (r-taxi-pw.js tests them)
+    looks: [...new Set([...b.querySelectorAll("a,button")].filter((e) => vis(e) && !e.closest(".pu")).map((e) => e.classList.contains("hs-row") ? "row" : e.classList.contains("hs-call") ? "call" : "other:" + e.className))],
     emoji: (text.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{20E3}]/gu) || []).join(""), text: text.replace(/\s+/g, " ").slice(0, 400),
     small: tap.filter((x) => x.h < 44 || x.w < 44), out: tap.filter((x) => x.l < 0 || x.r > innerWidth), hscroll: [b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - innerWidth] };
 });
