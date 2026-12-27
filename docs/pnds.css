@@ -893,7 +893,8 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 #pn-ikv2[aria-expanded="true"] .pn-ikv2-c{transform:rotate(180deg)}
 #pn-ikv2:active{transform:scale(.96)}
 #pn-ikv2:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
-.hud-left:has(>#pn-ikv2:not([hidden]))>.hud-x{max-width:calc(100vw - var(--sal,0px) - var(--sar,0px) - 2 * var(--pn-edge,12px) - var(--pn-rail,44px) - 8px - 8px - 118px) !important;min-width:0}
+/* the urgent chip takes what is left of the row and ends with …: the Ute chip is wider since its mug (I-169), so no fixed width here */
+.hud-left:not(.open):has(>#pn-ikv2:not([hidden]))>.hud-x{flex:0 1 auto !important;max-width:none !important;min-width:0}
 .pn-ikm{position:fixed;z-index:1500;max-width:calc(100vw - 24px);box-sizing:border-box;padding:var(--sp-3);border-radius:var(--r-lg);
   background:var(--ds-sheet);border:1px solid var(--ds-border-2);box-shadow:var(--ds-sh-2);color:var(--ds-text);
   animation:pnIkmIn var(--m-4,200ms) var(--e-in,cubic-bezier(.05,.7,.1,1)) backwards}

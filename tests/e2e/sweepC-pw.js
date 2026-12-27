@@ -30,6 +30,9 @@ async function open(browser) {
     if (fn === "beerlib_rate") return J(rt, { stars: b.p_stars, n: 3, avg: null });
     return J(rt, { mode: b.p_mode || "friends" });
   });
+  // Pitchers has real hours in docs/hours.json since 26 Dec 2026 (R-46). The P-06 checks are about a bar with NO hours, so this
+  // test takes only that bar out of the file. A bar that has no hours today can get hours tomorrow.
+  await page.route(/\/hours\.json(\?|$)/, (rt) => { const h = JSON.parse(fs.readFileSync(path.join(__dirname, "../../docs/hours.json"), "utf8")); delete h.bars[PITCHERS]; delete (h.chk || {})[PITCHERS]; return J(rt, h); });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
   await page.evaluate(() => document.querySelectorAll(".toast, .dl-cap").forEach((t) => t.remove()));

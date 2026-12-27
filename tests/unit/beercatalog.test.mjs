@@ -176,7 +176,9 @@ test("photo key and path (Open Food Facts image URL rule)", () => {
 test("load files: every catalogue beer once, EAN + other EANs, photo kind, base64 only (no SQL words from beer names)", () => {
   const rows = serverRows();
   // R-49 (26 Dec): the load also carries the hand list of Swedish beers (se.json), source "brewery"
-  const n = core.rows.length + Object.values(chunks).reduce((s, c) => s + c.rows.length, 0) + rdj("se.json").rows.length;
+  // r-fix (27 Dec): a hand beer that is already in core.json has the SAME id there (one beer = one row), so it is not loaded twice
+  const lib = new Set(core.rows.concat(...Object.values(chunks).map((c) => c.rows)).map((r) => r[0]));
+  const n = core.rows.length + Object.values(chunks).reduce((s, c) => s + c.rows.length, 0) + rdj("se.json").rows.filter((r) => !lib.has(r[0])).length;
   assert.equal(rows.length, n);
   assert.equal(new Set(rows.map((r) => r.id)).size, n);
   const bg = rows.find((r) => r.id === "5701598035874");

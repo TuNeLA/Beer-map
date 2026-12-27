@@ -28,6 +28,7 @@ async function setup(browser, o = {}) {
   });
   if (o.geo) await ctx.setGeolocation({ latitude: o.geo[0], longitude: o.geo[1], accuracy: 10 });
   if (o.extra) await ctx.addInitScript(o.extra);
+  if (o.oldDock) await require("./ikvtab-off.js").ikvTabOff(ctx);
   await H.boot(page);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
   return { ctx, page, srv };
@@ -40,7 +41,7 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
 
   // ---------- 1. main screen geometry: ANNAT, ⓘ, the precision bubble, toasts (360 / 390 / 430) ----------
   for (const [w, h] of [[390, 844], [360, 780], [430, 932]]) {
-    const t = await setup(browser, { w, h, ikv: "ute" });
+    const t = await setup(browser, { w, h, ikv: "ute", oldDock: true });   // the precision bubble exists only in the old dock
     const p = t.page;
     const an = await p.evaluate(() => {
       const b = document.getElementById("btn-other"), l = b && b.querySelector(".ol-t"), s = b && b.querySelector("svg"); if (!b || !l) return null;

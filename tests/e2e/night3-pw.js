@@ -67,18 +67,23 @@ const calls = (page, fn) => page.__calls.filter((c) => c.fn === fn);
     const beers = [B(9801, 60.48761, 15.43531, { friend_name: "Kalle", bar_id: "n3911317766", snap: "bar" }),            // AT O'Learys; the server said Pitcher's
       B(9802, 60.48733, 15.43488, { bar_id: "n3911317766", snap: "bar" }),                                                  // a stranger 20 m from Pitcher's
       B(9803, 60.1505, 15.1872, { is_mine: true, created_at: now(60) }),                                                  // I-99: my beer in Ludvika (older)
+      B(9805, 60.48700, 15.43650, { friend_name: "Nisse", bar_id: "n3911317766", snap: "bar" }),                          // AT a place that is no bar in the data
       B(9804, 60.1520, 15.1900, { friend_name: "Lisa", created_at: now(70) })];                                            // I-99: Lisa's beer in Ludvika (older)
-    const cis = [{ id: 7801, bar_id: "pl_6048761_1543531", bar_name: "O'Learys", lat: 60.48761, lng: 15.43531, is_friend: true, is_mine: false, name: "Kalle", created_at: now(40) },
+    // O'Learys Borlänge is a bar (x-olearys-borlange) since 26 Dec 2026 (R-47), the check-in still has the old place id: the beer must
+    // follow to the bar. "Gatuköket Test" keeps the first case of I-98: a place (pl_*) that the app does not know yet.
+    const cis = [{ id: 7804, bar_id: "pl_6048700_1543650", bar_name: "Gatuköket Test", lat: 60.48700, lng: 15.43650, is_friend: true, is_mine: false, name: "Nisse", created_at: now(40) },
+      { id: 7801, bar_id: "pl_6048761_1543531", bar_name: "O'Learys", lat: 60.48761, lng: 15.43531, is_friend: true, is_mine: false, name: "Kalle", created_at: now(40) },
       { id: 7802, bar_id: "n3911317766", bar_name: "Pitcher’s i Borlänge", lat: 60.48715, lng: 15.43488, is_mine: true, name: "Anton", created_at: now(10) },
       { id: 7803, bar_id: "n3911317766", bar_name: "Pitcher’s i Borlänge", lat: 60.48715, lng: 15.43488, is_friend: true, name: "Lisa", created_at: now(12) }];
     const { ctx, page } = await setup(browser, null, { live: { beers, cis } });
     await page.waitForFunction(() => PN.s.beers.some((b) => b.id === 9801) && PN.s.checkins.length > 0, null, { timeout: 30000 }).catch(() => console.log("no beers / check-ins"));
     await page.evaluate(() => __map.setView([60.48740, 15.43510], 17, { animate: false })); await wait(page, 3000);
-    const r = await page.evaluate(() => { const per = BARS.assign(PN.s.beers).perBar, ids = (k) => (per[k] ? per[k].beers.map((b) => b.id) : []);
+    const r = await page.evaluate(() => { const per = BARS.assign(PN.s.beers).perBar, OL = BARS.canonId("pl_6048761_1543531"), ids = (k) => (per[k] ? per[k].beers.map((b) => b.id) : []);
       const mk = (id) => { const e = document.querySelector('.cm[data-bar="' + id + '"]'); return e ? e.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : null; };
-      return { rest: BARS.assign(PN.s.beers).rest.map((b) => b.id), ol: ids("pl_6048761_1543531"), pit: ids("n3911317766"), olName: per["pl_6048761_1543531"] && per["pl_6048761_1543531"].bar.name, olMk: mk("pl_6048761_1543531"), pitMk: mk("n3911317766") }; });
+      return { rest: BARS.assign(PN.s.beers).rest.map((b) => b.id), ol: ids(OL), pit: ids("n3911317766"), plc: ids("pl_6048700_1543650"), olId: OL, olName: per[OL] && per[OL].bar.name, olMk: mk(OL), pitMk: mk("n3911317766") }; });
     if (OUT) await page.screenshot({ path: OUT + "/i98-borlange-390.png" });
-    ok(r.ol.includes(9801) && !r.pit.includes(9801) && /O.Learys/.test(r.olName || ""), "I-98 Kalle (checked in at O'Learys, a place) drinks there: his beer is on O'Learys, not Pitcher's", r);
+    ok(r.ol.includes(9801) && !r.pit.includes(9801) && /O.Learys/.test(r.olName || ""), "I-98 Kalle (checked in at O'Learys, by its old place id) drinks there: his beer is on O'Learys, not Pitcher's", r);
+    ok(r.plc.includes(9805) && !r.pit.includes(9805), "I-98 Nisse (checked in at a place) drinks there: his beer is on the place, not Pitcher's", r);
     ok(r.pit.includes(9802), "I-98 a beer 20 m from Pitcher's (no check-in) still snaps to Pitcher's", r);
     ok(r.pit.includes(9803) && !r.rest.includes(9803), "I-99 my older beer pin in Ludvika + my check-in at Pitcher's i Borlänge = I am drawn at Pitcher's (no Ludvika pin)", r);
     ok(r.pit.includes(9804) && !r.rest.includes(9804), "I-99 the same for a friend (Lisa): drawn at her check-in, not at her older Ludvika pin", r);

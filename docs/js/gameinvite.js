@@ -364,11 +364,15 @@
     }, function () { return null; });
   }
 
+  // A forced ask (a push came, the app was opened from a notice) while the map poll is on its way: that answer can be older than
+  // the invite, so ask once more after it. It was dropped before: the pop-up came up to 20 s late.
+  var flight = null, again = null;
   function poll(force) {
-    if (!A || !A.rpc || off || !authed || A.LIVE === false || busy || document.hidden) return Promise.resolve(null);
+    if (!A || !A.rpc || off || !authed || A.LIVE === false || document.hidden) return Promise.resolve(null);
+    if (busy) return !force ? Promise.resolve(null) : again || (again = flight.then(function () { again = null; return poll(true); }));
     if (!force && now() - lastPoll < POLL_MS - 1000) return Promise.resolve(null);
     busy = true; lastPoll = now();
-    return Promise.resolve(A.rpc("game_invites_for_me")).then(function (r) {
+    return flight = Promise.resolve(A.rpc("game_invites_for_me")).then(function (r) {
       busy = false;
       if (r && r.error) { if (missing(r.error)) off = true; return null; }
       var d = data(r) || {}, list = Array.isArray(d.list) ? d.list : [];

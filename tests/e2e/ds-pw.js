@@ -23,6 +23,7 @@ async function open(browser, vp, o = {}) {
   const { ctx, page } = await ctxFor(browser, vp, Object.assign({ ua: "ios" }, o));
   if (o.standalone) await page.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  if (o.oldDock) await require("./ikvtab-off.js").ikvTabOff(ctx);
   await routes(page); await boot(page); await noToasts(page);
   return { ctx, page, errs };
 }
@@ -34,7 +35,7 @@ const dock = (page) => page.evaluate(() => {
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
   // ---- 1. ÖL! centred, precision control fixed size (owner #2, #7) ----
   for (const w of [320, 360, 390, 430]) {
-    const { ctx, page, errs } = await open(browser, { width: w, height: 800 }, { standalone: w === 390 });
+    const { ctx, page, errs } = await open(browser, { width: w, height: 800 }, { standalone: w === 390, oldDock: true });   // the precision control exists only in the old dock
     const a = await dock(page);
     await page.evaluate(() => { const b = document.querySelector('#prec-seg [aria-checked="false"]'); b.click(); }); await wait(page, 400);
     const b = await dock(page);
