@@ -329,11 +329,13 @@ async function partF(browser) {
 async function partH(browser) {
   const T0 = Date.now(), evs = { v: 1, server_time: new Date(T0).toISOString(), events: [{ id: 501, title: "Quiz", type: "quiz", starts_at: new Date(T0 + 60 * 60e3).toISOString(), place: "Pitchers", town: "Ludvika", km: 0.2, going: 0 }, { id: 502, title: "Ludvika HF - Borlänge", type: "hockey", starts_at: new Date(T0 + 30 * 60e3).toISOString(), place: "Hitachi Arena", town: "Ludvika", km: 1, going: 0 }] };
   const open = async (on) => {
-    const { ctx, page } = await ctxFor(browser, VP, { noSW: true }); if (on) await ctx.addInitScript(() => localStorage.setItem("olnu.ikvTab", "1"));
+    const { ctx, page } = await ctxFor(browser, VP, { noSW: true });
+    // The switch is ON in docs/config.js since the merge (27 Dec 2026), so "off" sets the config value to false: both states stay tested.
+    if (!on) await require("./ikvtab-off.js").ikvTabOff(ctx);
     await page.route(/rpc\/events_near[23]?$/, (r) => J(r, evs)); await boot(page); await wait(page, 2500); return { ctx, page };
   };
   let x = await open(false);
-  ok("H1 switch off: the dock is as before", await vis(x.page, "#prec-seg") && !(await x.page.locator("#btn-ikv").count())); await shot(x.page, "dock-before"); await x.ctx.close();
+  ok("H1 switch off (config ikvTab false): the dock is as before", await vis(x.page, "#prec-seg") && !(await x.page.locator("#btn-ikv").count())); await shot(x.page, "dock-before"); await x.ctx.close();
   x = await open(true); const p = x.page;
   const g = await p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, w: q.width, h: q.height }; }; return { i: r("#btn-ikv"), g: r("#btn-groups"), b: r("#btn-beer"), w: innerWidth }; });
   ok("H2 switch on: 'Ikväll' has the thumb place, as big as Grupper, clear of ÖL!", !!g.i && !(await vis(p, "#prec-seg")) && Math.abs(g.i.w - g.g.w) < 2 && Math.abs(g.i.h - g.g.h) < 2 && Math.abs((g.w - g.i.r) - g.g.l) < 2 && g.i.l > g.b.r, g);

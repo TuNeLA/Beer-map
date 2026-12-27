@@ -139,7 +139,7 @@
     var st = beerStyle(b), big = /\bbl-big\b/.test(cls || ""), alt = big ? b.name : "";   // BM-18: the beer page photo says the beer's name
     // I-142: the big picture (cls "bl-big") gets a blurred copy of the same file behind it (one download: same URL)
     var bg = big && hasPic(b) ? '<img class="bl-pic-bg" src="' + photoUrl(b, big) + '" alt="" aria-hidden="true" decoding="async">' : "";
-    if (hasPic(b)) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b, big) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async"' +
+    if (hasPic(b)) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b, big) + '" alt="' + esc(alt) + '" loading="' + (big ? "eager" : "lazy") + '" decoding="async"' +   // the big photo is at the top of its page: never lazy
       (b.photo ? "" : ' referrerpolicy="no-referrer"') + ' data-bl-st="' + esc(st ? st.id : "") + '"></span>';
     if (st) return '<span class="bl-pic ' + (cls || "") + '">' + styleImg(st.id, "") + "</span>";
     return '<span class="bl-pic ' + (cls || "") + '" aria-hidden="true">' + ic("beer") + "</span>";

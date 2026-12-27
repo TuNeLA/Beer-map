@@ -20,25 +20,86 @@
    app.js hooks (patch ux3/01): willOpen(title, build, opts, isOpen) → null | [title, build, opts]; didOpen(title,
    build, opts); willClose(reason) → true = handled (went back a step); didClose().
    5. I-139: from(reopen) = the next fresh open came from a panel outside the sheet; its bottom level "ext" goes back to it.
-   Public: window.SHEETNAV = { init, willOpen, didOpen, willClose, didClose, back, sub, from, depth, retitle, _levels }. */
+   6. R-64 (26 Dec 2026): ONE owner of the browser history. No other file calls pushState / back / go. A full-screen panel, a
+      game or a small menu that Android back must close asks for a layer: var lay = SHEETNAV.layer(onBack, "name"). Back calls
+      onBack() (return true = stay open, e.g. "Lämna spelet?"); the panel calls lay.done() when it closes by itself.
+      How: the app has N steps open (levels + layers), the browser stands on step `pos`. sync() moves the browser to N. history.go()
+      is slow (async): while one move is on its way, nothing else touches the history; when it lands, sync() looks again. Before, a
+      close + open within 80 ms pushed a new step in the middle of the move, and Back then left the app.
+   Public: window.SHEETNAV = { init, willOpen, didOpen, willClose, didClose, back, layer, sub, from, depth, retitle, _levels, _nav }. */
 (function () {
   "use strict";
   var A = null;
   var levels = [], cur = null;            // cur = [title, build, opts] of the sheet on screen
-  var ignorePop = 0, pendingUnwind = 0, replay = false, closingNav = false;
+  var replay = false, closingNav = false;
   var backIntent = false, tabIntent = false, restoring = false;
   function $(id) { return document.getElementById(id); }
   function sheet() { return $("sheet"); }
   function sbody() { return $("sheet-body"); }
   function isOpen() { var s = sheet(); return !!(s && !s.hidden); }
-  function push() {
-    try { history.pushState({ olnuNav: levels.length }, ""); } catch (e) {}
+
+  /* ---------- the one owner of the browser history (R-64) ---------- */
+  var layers = [], seq = 0;               // open panels outside the sheet; n = the order in which things opened
+  var pos = 0, moving = null, popping = false, laterT = null;   // pos = the step the browser stands on; moving = { to, at, t }
+  var MOVE_MS = 2500;                     // a browser that never answers a move: look at history.state and go on
+  function hstate() { try { return history.state; } catch (e) { return null; } }
+  function step(st) { return st && typeof st.olnuNav === "number" ? st.olnuNav : null; }
+  function want() { return levels.length + layers.length; }
+  function stamp(n) {   // other files clean the address with replaceState(null): the number must be there before the next push
+    var st = hstate(), o = {}; if (step(st) === n) return;
+    Object.keys(st || {}).forEach(function (k) { o[k] = st[k]; }); o.olnuNav = n;
+    try { history.replaceState(o, ""); } catch (e) {}
   }
-  function unwind(n) {
-    if (n <= 0) return;
-    ignorePop++;
-    try { history.go(-n); } catch (e) { ignorePop--; }
+  function sync() {
+    if (moving || popping) return;
+    if (want() > pos) {
+      stamp(pos);
+      while (pos < want()) { try { history.pushState({ olnuNav: pos + 1 }, ""); } catch (e) { return; } pos++; }
+    } else if (want() < pos && !laterT) laterT = setTimeout(shrink, 0);   // a close + open in one task costs no move at all
   }
+  function shrink() {
+    laterT = null;
+    if (moving || popping || want() >= pos) { sync(); return; }
+    stamp(pos);
+    moving = { to: want(), at: Date.now(), t: setInterval(look, 200) };
+    try { history.go(moving.to - pos); } catch (e) { landed(pos); }
+  }
+  function look() {   // no popstate (yet): did the browser arrive without telling?
+    if (!moving) return;
+    var d = step(hstate());
+    if (d === moving.to) landed(d); else if (Date.now() - moving.at > MOVE_MS) landed(d == null ? moving.to : d);
+  }
+  function landed(d) { clearInterval(moving.t); moving = null; pos = d; sync(); }
+  function top() {
+    var a = levels[levels.length - 1], b = layers[layers.length - 1];
+    return !a ? b : !b ? a : b.n > a.n ? b : a;
+  }
+  function add(lv) { lv.n = ++seq; levels.push(lv); return lv; }
+  function reset(lv) { lv.n = ++seq; levels = [lv]; }
+  // Something outside the sheet that Back must close. onBack() === true: it stays open (its step comes back).
+  function layer(onBack, name) {
+    var l = { kind: "layer", name: name || "", onBack: onBack, n: ++seq };
+    layers.push(l); sync();
+    return { done: function () { var i = layers.indexOf(l); if (i >= 0) { layers.splice(i, 1); sync(); } } };
+  }
+  window.addEventListener("popstate", function (e) {
+    var d = step(e.state);
+    if (d == null) { stamp(pos); return; }   // a #link in the page made its own step: not ours
+    var to = moving ? moving.to : -1;
+    if (moving) { clearInterval(moving.t); moving = null; }
+    pos = d;
+    if (to >= 0 && d >= to) { sync(); return; }   // our own move
+    var n = Math.min(want(), 20) - d; popping = true;   // the user's Back (or a long press: several steps)
+    while (n-- > 0 && want() > 0) {
+      var t = top();
+      if (t.kind !== "layer") { back(); continue; }
+      layers.splice(layers.indexOf(t), 1);
+      var stay = false; try { stay = t.onBack && t.onBack() === true; } catch (x) {}
+      if (stay) { t.n = ++seq; layers.push(t); break; }
+    }
+    popping = false; sync();
+  });
+
   function gvWrap() { var b = sbody(); return b ? b.querySelector("[data-gv]") : null; }
   function topLevel() { return levels[levels.length - 1] || null; }
 
@@ -47,37 +108,31 @@
     if (replay) return null;
     var ext = takeFrom();
     if (!open) {
-      // A fresh open. A sheet that closed in this same task (close → open) keeps one of its history entries.
-      if (pendingUnwind > 0) { var keep = pendingUnwind; pendingUnwind = 0; levels = [{ kind: "base" }]; unwind(keep - 1); }
-      else if (levels.length === 1 && levels[0].kind === "popup") levels = [{ kind: "base" }];   // the bar sheet's entry is reused
-      else { levels = [{ kind: "base" }]; push(); }
-      if (ext) levels[0] = { kind: "ext", reopen: ext };   // I-139: the bottom level remembers the panel it came from
+      reset(ext ? { kind: "ext", reopen: ext } : { kind: "base" }); sync();   // I-139: "ext" remembers the panel it came from
       return null;
     }
-    if (levels.length === 0) { levels = [{ kind: "base" }]; push(); }   // opened before this module started
+    if (levels.length === 0) { reset({ kind: "base" }); sync(); }   // opened before this module started
     if (backIntent) {
       backIntent = false;
-      var n = 0;
-      while (levels.length > 1 && topLevel().kind === "sub") { levels.pop(); n++; }
+      while (levels.length > 1 && topLevel().kind === "sub") levels.pop();
+      sync();
       if (levels.length > 1 && topLevel().kind === "sheet") {
-        var lv = levels.pop(); n++;
-        unwind(n);
+        var lv = levels.pop();
         pendingRestore = lv;
         var o = {}; Object.keys(lv.entry[2] || {}).forEach(function (k) { o[k] = lv.entry[2][k]; }); o.now = true;
         return [lv.entry[0], lv.entry[1], o];
       }
-      unwind(n);
       return null;   // nothing to go back to: the button does what it says, in place
     }
     if (tabIntent || same(cur, title, build)) {
       // In place: a tab or a refresh of the same sheet. Its own sub-views end.
-      var k = 0; while (levels.length > 1 && topLevel().kind === "sub") { levels.pop(); k++; }
-      unwind(k);
+      while (levels.length > 1 && topLevel().kind === "sub") levels.pop();
+      sync();
       return null;
     }
     for (var i = levels.length - 1; i >= 1; i--) {
       if (levels[i].kind === "sheet" && same(levels[i].entry, title, build)) {
-        var m = levels.length - i; levels.length = i; unwind(m);
+        levels.length = i; sync();
         return null;
       }
     }
@@ -85,8 +140,8 @@
     if (cur && FORMS.test(String(cur[0] || ""))) { cur = null; return null; }
     if (cur) {
       var w = gvWrap(), b = sbody();
-      levels.push({ kind: "sheet", entry: cur, gv: w ? w.getAttribute("data-gv") : null, scroll: b ? b.scrollTop : 0 });
-      push();
+      add({ kind: "sheet", entry: cur, gv: w ? w.getAttribute("data-gv") : null, scroll: b ? b.scrollTop : 0 });
+      sync();
     }
     return null;
   }
@@ -122,19 +177,14 @@
   }
   function willClose() {
     if (closingNav) return false;
-    if (backIntent && levels.length > 1) { backIntent = false; back(false); return true; }
+    if (backIntent && levels.length > 1) { backIntent = false; back(); return true; }
     return false;
   }
   function didClose() {
     var s = sheet(); if (s) s.classList.remove("sn-tall");
     cur = null;
-    if (closingNav) { levels = []; return; }
-    var n = levels.filter(function (l) { return l.kind !== "popup"; }).length;
-    levels = levels.filter(function (l) { return l.kind === "popup"; });
-    if (n > 0) {
-      pendingUnwind += n;
-      setTimeout(function () { if (pendingUnwind > 0) { var x = pendingUnwind; pendingUnwind = 0; unwind(x); } }, 0);
-    }
+    levels = closingNav ? [] : levels.filter(function (l) { return l.kind === "popup"; });
+    sync();
   }
 
   /* ---------- I-139: a sheet opened from a panel OUTSIDE the sheet ---------- */
@@ -148,18 +198,11 @@
     var f = fromNext; fromNext = null;
     return f && Date.now() - f.at < FROM_MS ? f.fn : null;
   }
-  // after our own history.back(): the panel pushes its own history step, so it must open after that back has landed
-  function afterPop(fn, fromPop) {
-    if (fromPop) { setTimeout(fn, 0); return; }
-    var done = false, go = function () { if (done) return; done = true; window.removeEventListener("popstate", go); setTimeout(fn, 0); };
-    window.addEventListener("popstate", go); setTimeout(go, 450);
-  }
 
   /* ---------- one step back ---------- */
-  function back(fromPop) {
+  function back() {
     var t = levels.pop();
     if (!t) return false;
-    if (!fromPop) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
     if (t.kind === "sub") {
       restoring = true;
       try {
@@ -180,30 +223,23 @@
       closingNav = true;
       try { A.closeSheet("cancel"); } catch (e) {}
       closingNav = false;
-      if (t.kind === "ext") afterPop(function () { try { t.reopen(); } catch (e) {} }, fromPop);
+      if (t.kind === "ext") setTimeout(function () { try { t.reopen(); } catch (e) {} }, 0);
     } else if (t.kind === "popup") {
       try { if (A.map && A.map.closePopup) A.map.closePopup(); } catch (e) {}
     }
+    sync();
     return true;
   }
-  window.addEventListener("popstate", function (e) {
-    if (ignorePop > 0) { ignorePop--; return; }
-    var d = e.state && typeof e.state.olnuNav === "number" ? e.state.olnuNav : 0;
-    var guard = 20;
-    while (levels.length > d && guard-- > 0) back(true);
-  });
 
   /* ---------- sub-views ---------- */
   // Generic: a module panel inside the sheet. Returns done() for when the panel closes by itself.
   function sub(undo) {
     if (!isOpen()) return function () {};
-    if (levels.length === 0) { levels = [{ kind: "base" }]; push(); }
-    var lv = { kind: "sub", undo: undo };
-    levels.push(lv); push();
+    if (levels.length === 0) reset({ kind: "base" });
+    var lv = add({ kind: "sub", undo: undo }); sync();
     return function done() {
       var i = levels.indexOf(lv); if (i < 0) return;
-      if (i === levels.length - 1) { levels.pop(); ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
-      else lv.undo = function () {};
+      levels.splice(i, 1); sync();
     };
   }
   var gvObs = null;
@@ -214,10 +250,10 @@
       ms.forEach(function (m) {
         var w = m.target, v = w.getAttribute("data-gv"), old = m.oldValue;
         if (old == null || v === old) return;
-        if (v !== "home" && old === "home") { levels.push({ kind: "sub", wrap: w }); push(); }
+        if (v !== "home" && old === "home") { add({ kind: "sub", wrap: w }); sync(); }
         else if (v === "home") {
           var t = topLevel();
-          if (t && t.kind === "sub" && !t.undo) { levels.pop(); ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
+          if (t && t.kind === "sub" && !t.undo) { levels.pop(); sync(); }
         }
       });
     });
@@ -302,13 +338,13 @@
       if (isOpen()) return;
       var t = topLevel(); if (t && t.kind === "popup") return;
       if (levels.length) return;
-      levels.push({ kind: "popup" }); push();
+      add({ kind: "popup" }); sync();
     });
     m.on("popupclose", function () {
       setTimeout(function () {
         var t = topLevel(); if (!t || t.kind !== "popup") return;
         if (document.querySelector(".leaflet-popup")) return;   // a redraw reopened it
-        levels.pop(); ignorePop++; try { history.back(); } catch (e) { ignorePop--; }
+        levels.pop(); sync();
       }, 160);
     });
   }
@@ -316,9 +352,10 @@
   window.SHEETNAV = {
     init: function (api) { A = api; initDrag(); try { initPopup(); } catch (e) {} watchGv(); },
     willOpen: willOpen, didOpen: didOpen, willClose: willClose, didClose: didClose,
-    back: function () { return back(false); }, sub: sub, from: from,
+    back: back, layer: layer, sub: sub, from: from,
     depth: function () { return levels.length; }, cur: function () { return cur; },
     retitle: function (t) { if (cur) cur = [t, cur[1], cur[2]]; },   // sweepA AN-01: a pane swap in place (Profil | Inställningar) renames this level
+    _nav: function () { return { want: want(), pos: pos, moving: !!moving, layers: layers.map(function (l) { return l.name; }) }; },
     _levels: function () { return levels.map(function (l) { return l.kind + (l.entry ? ":" + l.entry[0] : ""); }); }
   };
 })();

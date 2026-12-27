@@ -94,8 +94,9 @@ const lbInfo = (page) => page.evaluate(() => { const b = document.querySelector(
     if (want("e4")) {
       let { ctx, page, errs, net } = await open(browser);
       await barSheet(page);
+      // Pitchers has real hours in docs/hours.json since 26 Dec 2026 (R-46). This check is about a bar with none: empty the list first
+      await page.evaluate((id) => { window.OPPET._set({ bars: {} }); window.BARINFO._refresh(id); }, PITCHERS); await wait(page, 300);
       let h = await hvInfo(page);
-      // Pitchers has no OpenStreetMap hours (data-sources.md: Ludvika 0 of 1): the row asks for them
       ok("E4 no hours known: 'Vet du öppettiderna?' [Lägg till tider]", !!h && /Vet du öppettiderna\?/.test(h.text) && h.btns.map((b) => b.a).join() === "fix", h);
       // with OpenStreetMap hours (hours.json row for the bar): Ja / Nej / Rätta
       await page.evaluate((id) => { window.OPPET._set({ bars: { [id]: ["", "", "960-1440", "960-1440", "960-1560", "720-1560", ""] } }); window.BARINFO._refresh(id); }, PITCHERS);

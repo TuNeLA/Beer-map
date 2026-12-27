@@ -16,17 +16,28 @@ export function slug(name) {
 }
 export function readList(text) {
   return String(text).split("\n").filter((l) => l.trim() && !l.startsWith("#")).map((l) => {
-    const [name, brewery, style, abv, src] = l.split("|");
+    const [name, brewery, style, abv, src, ean] = l.split("|");
     const k = src.slice(0, src.indexOf(":")), tail = src.slice(k.length + 1);
-    return { id: slug(name), name, brewery, style, abv: abv === "" ? null : Number(abv), url: BASE[k] ? BASE[k] + (tail && k !== "C" ? tail + "/" : "") : "" };
+    return { id: ean || slug(name), ean: ean || "", name, brewery, style, abv: abv === "" ? null : Number(abv), url: BASE[k] ? BASE[k] + (tail && k !== "C" ? tail + "/" : "") : "" };
   });
 }
-export function build(list) {
+// core = docs/data/beer/core.json: a row with a bar code is the same beer as a row there and keeps its id and its photo
+export function build(list, core) {
+  const at = (c) => core.cols.indexOf(c), by = new Map(core.rows.map((r) => [String(r[0]), r]));
+  const lib = (b) => {
+    const r = b.ean ? by.get(b.ean) : null;
+    if (b.ean && !r) throw new Error(b.name + ": bar code " + b.ean + " is not in core.json");
+    const o = r ? { photo: r[at("photo")], credit: r[at("credit")], img: r[at("img")] } : { photo: 0, credit: "", img: "" };
+    // the brewery states no style: keep the style of the library row, with its own (lower) certainty
+    o.style = b.style || (r ? r[at("style")] : ""); o.conf = b.style ? 3 : o.style ? r[at("conf")] : 0;
+    return o;
+  };
   return { v: 1, src: "Bryggeriernas egna sidor, kollat 2026-12-26 (scripts/beer/se-beers.txt)", cols: COLS,
-    rows: list.map((b) => [b.id, b.name, b.brewery, b.style, b.style ? 3 : 0, b.abv, b.abv != null && b.abv <= 0.5 ? 1 : 0, 0, "", 0, 0, "SE", ""]) };
+    rows: list.map((b) => { const p = lib(b); return [b.id, b.name, b.brewery, p.style, p.conf, b.abv, b.abv != null && b.abv <= 0.5 ? 1 : 0, p.photo, p.credit, 0, 0, "SE", p.img]; }) };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const out = build(readList(readFileSync(resolve(HERE, "se-beers.txt"), "utf8")));
+  const core = JSON.parse(readFileSync(resolve(HERE, "../../docs/data/beer/core.json"), "utf8"));
+  const out = build(readList(readFileSync(resolve(HERE, "se-beers.txt"), "utf8")), core);
   writeFileSync(resolve(HERE, "../../docs/data/beer/se.json"), JSON.stringify(out) + "\n");
   console.log("se.json: " + out.rows.length + " beers");
 }

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const rd = (f) => readFileSync(root + f, "utf8");
@@ -84,4 +85,20 @@ test("moments.js: push link goes to gameinvite.route, room param removed, roomCa
   assert.match(m, /window\.PN\.gameinvite\.route\(url\)\) return true;/);
   assert.match(m, /if \(q0\.get\("mgame"\)\) q0\.delete\("room"\);/);
   assert.match(m, /ask\("spel_group"/); assert.match(m, /ask\("party_group"/);
+});
+// lane r-fix: a2deliv T14-01 / T15-01 were red now and then (CI 26 Dec): poll() was thrown away while the map poll was in flight
+test("a forced poll during a running poll asks once more after it (old code: it was dropped)", async () => {
+  const el = () => ({ classList: { add() {}, remove() {}, contains: () => false }, style: {}, setAttribute() {}, appendChild() {}, querySelector: () => null, addEventListener() {} });
+  const win = { localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, I18N: { lang: "sv" }, PN: { mod() {} } };
+  const doc = { hidden: false, documentElement: el(), head: el(), body: el(), createElement: el, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {} };
+  vm.runInNewContext(rd("docs/js/gameinvite.js"), { window: win, document: doc, navigator: {}, localStorage: win.localStorage, location: { href: "https://x.test/" }, URL, Promise, setTimeout: () => 0, clearTimeout() {}, console, PN: win.PN });
+  const wait = [], G = win.GAMEINVITE;
+  G.init({ rpc: () => new Promise((r) => wait.push(r)), LIVE: true }); G.onAuthed();
+  G.onPoll(); assert.equal(wait.length, 1);
+  const a = G.poll(), b = G.poll(); G.onPoll();
+  assert.equal(wait.length, 1);                                   // never two at the same time
+  wait[0]({ data: { list: [], reqs: [] } }); await new Promise((r) => setImmediate(r));
+  assert.equal(wait.length, 2);                                   // one new ask, not two
+  wait[1]({ data: { list: [], reqs: [] } });
+  assert.equal(JSON.stringify([await a, await b]), "[[],[]]"); assert.equal(wait.length, 2);
 });

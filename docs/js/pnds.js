@@ -378,7 +378,7 @@
       if (r2) { var v = Math.round(r2) + "px"; if (root.style.getPropertyValue("--pn-r2") !== v) root.style.setProperty("--pn-r2", v); }
       var b = $("install-banner"), ban = vis(b) ? Math.round(b.getBoundingClientRect().height) + 8 + "px" : "0px";
       if (root.style.getPropertyValue("--pn-ban") !== ban) root.style.setProperty("--pn-ban", ban);
-      var pr = $("prec-seg");   // locate: right side, 12 px above the dock's right box (owner: thumb reach)
+      var pr = vis($("btn-ikv")) ? $("btn-ikv") : $("prec-seg");   // locate: right side, 12 px above the dock's right box (owner: thumb reach); "Ikväll" (R-36) or "Exakt plats"
       if (vis(pr)) { var lb = Math.round(innerHeight - pr.getBoundingClientRect().top + 12) + "px"; if (root.style.getPropertyValue("--pn-loc-b") !== lb) root.style.setProperty("--pn-loc-b", lb); }
       document.querySelectorAll(".hx-chip.af-chip-med").forEach(function (c) {
         var t = [].filter.call(c.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); }).pop();
@@ -501,7 +501,7 @@
       // ≥ 8 px clear of the side box on that side (Grupper / precision), so it reads as a pair with ÖL!.
       var side = parseFloat(getComputedStyle(root).getPropertyValue("--pn-annat-side")) || 1;
       var ring = b.width / 2, me = (ow.offsetWidth || 60) / 2, d = ring + 8 + me;
-      var box = side < 0 ? $("btn-groups") : $("prec-seg"), br = box && box.getClientRects().length ? box.getBoundingClientRect() : null;
+      var box = side < 0 ? $("btn-groups") : $("btn-ikv") || $("prec-seg"), br = box && box.getClientRects().length ? box.getBoundingClientRect() : null;
       var cx, cy, deg;
       for (deg = 50; deg <= 88; deg++) {
         var a = deg * Math.PI / 180; cx = b.width / 2 + side * d * Math.cos(a); cy = b.height / 2 - d * Math.sin(a);
