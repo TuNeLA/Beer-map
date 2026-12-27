@@ -38,7 +38,7 @@ ui-08      ^(lateadd|lateadd-wk|maplabels|maplabels-wk|telem3-wk|c1menus|c5extra
 ui-14      ^(ds-motion-wk|ds-layout-wk|avwiz-ios-wk|sweepd-wk|nights2-wk|sweepf-wk|sweep13c-wk|sweepb-wk|sweepB2-wk|sweepH-wk|sweepG-wk|sweepE-wk|growth1-wk|fixj2-wk|fixk-wk|gmparty-wk|gmspel-wk|b0shell-wk|r-taxi-wk)$   chromium webkit
 ui-09      ^(uifix|dialekt|ui1|after2|bold-skal|cam|i18n|fixB)$
 ui-10      ^(systemet|f13|safe|ds-sheet|rpc-cover|social-a|ride3|left|fixj|fixj2|fixk|bmui)$
-ui-11      ^(menufix|tickerfix|fxg|nf|autoci|fxm|dm|ride|bump|btndress|olbtn|blek|r-map|r-group|r-taxi|r-games)$
+ui-11      ^(menufix|tickerfix|fxg|nf|autoci|fxm|dm|ride|btndress|olbtn|blek|r-map|r-group|r-taxi|r-games)$
 ui-12      ^(nightmap|polishA|d2group|calm2|feat|ds|gw|a4rel|misc|a2ui|polish3|dprofile|timers|bquiz|bflock|bimp)$
 ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layout|ds-motion|placesearch|d1settings|icons|c3chat|friends2|heat|unlocks|kpi|bold-krog|bold-replay|c4drinks|evsearch|dhome|hockeybuild|bgissa|bforfest-wk|bimp-wk|bradar-wk)$   chromium webkit
 

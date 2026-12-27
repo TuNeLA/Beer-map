@@ -9,7 +9,7 @@
       Sends the normal friend_request(p_group_id, p_k) + push {event:"friend"}; the other person answers in 🔔 Inkorg.
    3. Vänner rows: "⋯" (near.js friendRow → FRIENDS2.menu) or a long-press (FRIENDS2.decorate) → "🗑️ Ta bort vän"
       → confirm → friend_remove. No notice to the other person. They do not come back by themselves (shared group or not).
-   Hooks (app.js mods): init. Public: statusRow(g, m, row), nowRow(g, p, li), menu(li, f, onChange),
+   Hooks (app.js mods): init. Public: statusRow(g, m, row), menu(li, f, onChange),
    decorate(li, f, onChange), ownsAdd(), states(gid, force). Missing RPC (old server) → the buttons hide. */
 (function () {
   "use strict";
@@ -108,16 +108,6 @@
       if (!d || !document.body.contains(row) || row.querySelector(".f2-slot")) return;
       var x = d.byK[m.k]; if (!x) return;
       mount(g.id, x, row.querySelector(".st-main") || row);
-    });
-  }
-  // 🟢 NU person sheet row (hitta.js nowSheet): match by the group display name.
-  function nowRow(g, p, li) {
-    if (off || !A || !A.LIVE || !g || !g.id || !p || p.me || !p.name || !li) return;
-    states(g.id).then(function (d) {
-      if (!d || !document.body.contains(li) || li.querySelector(".f2-slot")) return;
-      var x = d.byName[p.name]; if (!x) return;
-      li.classList.add("f2-nowrow");
-      mount(g.id, x, li);
     });
   }
 
@@ -226,7 +216,6 @@
   window.FRIENDS2 = {
     init: function (api) { A = api; },
     statusRow: function (g, m, row) { try { statusRow(g, m, row); } catch (e) {} },
-    nowRow: function (g, p, li) { try { nowRow(g, p, li); } catch (e) {} },
     menu: menu, decorate: decorate,
     ownsAdd: function () { return !off && !!A && !!A.LIVE; },
     states: states, _T: T

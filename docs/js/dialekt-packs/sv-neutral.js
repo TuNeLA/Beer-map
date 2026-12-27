@@ -817,8 +817,6 @@
   "bold_replay.reprisen_oppnar_dagen": "📼 Reprisen öppnar 05:00 dagen efter och är öppen till 18:00.",
   "bold_skal.skaltimmen_min_visa": "Skåltimmen! 3 min – visa var ni är",
   "bold_skal.off": "Ingen slumpad skåltimme. Chefen blåser själv.",
-  "bold_skal.skaltimmen_kommer_i": "🎲 Skåltimmen kommer i helgen. Ingen vet när!",
-  "bold_skal.skaltimmen_kan_komma": "🎲 Skåltimmen kan komma vilken kväll som helst.",
   "bold_skal.sla_pa_skaltimmen": "🎲 Slå på Skåltimmen i helgen för {g}? En hemlig tid, alla visar var dom är.",
   "bold_skal.fn.klart_skaltimmen_kommer": "🎲 Klart! Skåltimmen kommer i helgen.",
   "ceremony.CATS": [
@@ -7268,7 +7266,7 @@
   "skal.skal_posted": "Du har redan visat ditt glas. Skål!",
   "skal.bara_gruppen_ser": "🔒 Bara gruppen ser bilden – och bara dom som själva har postat.",
   "skal.klockan_har_gatt": "⏰ Klockan har gått. Bilden räknas som sen (inga meriter).",
-  "skal.inga_glas_an": "Inga glas än. Truppen letar efter kameran…",
+  "skal.inga_glas_an": "Inga bilder än. Truppen letar efter kameran…",
   "skal.bilderna_syns_bara": "Bilderna syns bara i gruppen och försvinner kl 12 dan efter. Ingen straffas för en missad skål.",
   "skal.max_max_skaltimmar": "🍻 Max {max} skåltimmar ikväll",
   "skal.nasta_skaltimme_om": "🍻 Nästa skåltimme om {ceil} min",

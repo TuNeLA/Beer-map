@@ -9,12 +9,10 @@
    3. Navigation: a full-screen game / förfest / party overlay that was opened from a sheet goes BACK to that sheet
       (and its group view) when it closes. The hub's top-left button is ‹ "Tillbaka till gruppen". In #sheet, ✕ shows
       only on the first screen (pnds.css; ‹ = one step back on the others).
-   4. Grupper: one calm "Ute ikväll" card at the top (friends out + who said Ute), tap = the Ikväll? sheet. The map has no
-      friends strip any more.
    5. Inställningar: iOS-style groups (pnds.css) + Trygghet rows move to "Integritet & säkerhet", the notification types
       fold behind one "Välj notiser" row (a back step), exact duplicate rows hide.
    6. A sheet that failed to build shows a finished error state with "Uppdatera appen" (never an empty sheet).
-   Public: PNDS = { init, onPoll, groupsSheet, settingsSheet, profileSheet, sheetFail, iconize, outCard }. */
+   Public: PNDS = { init, onPoll, settingsSheet, profileSheet, sheetFail, iconize }. */
 (function () {
   "use strict";
   var A = null;
@@ -272,59 +270,6 @@
     ["sp", "ff", "pt"].forEach(function (id) { watchOverlay($(id)); });
   }
 
-  /* ---------- 4. Grupper: "Ute ikväll" ---------- */
-  function evening() { try { if (localStorage.getItem("olnu.pnEve") === "1") return true; } catch (e) {} var x = new Date().getHours(); return x >= 16 || x < 5; }
-  function outPeople() {
-    var seen = {}, out = [];
-    (safe(function () { return A.beers(); }, []) || []).forEach(function (b) {
-      var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; out.push({ name: nm, live: true, n: b.beer_count | 0, lat: b.lat, lng: b.lng });   // ds57: + count, pin
-    });
-    var ik = safe(function () { return W("PNUI")._ikv().d; }, null);
-    var plan = [];
-    if (ik && ik.people) ik.people.forEach(function (p) { if (p.st === "ute" && !seen[p.name]) { seen[p.name] = 1; plan.push({ name: p.name, live: false }); } });
-    return { live: out, plan: plan, mine: ik ? ik.mine : null, kanske: ik && ik.counts ? ik.counts.kanske | 0 : 0 };
-  }
-  function names(list) {
-    var n = list.map(function (p) { return p.name; });
-    if (n.length <= 2) return n.join(I18N.L(" och ", " and "));
-    return n.slice(0, 2).join(", ") + " +" + (n.length - 2);   // ds23: short, fits one line at 360 px
-  }
-  function outCard() {
-    var o = outPeople(), all = o.live.concat(o.plan), cap = W("PNUI") && W("PNUI").capSVG;
-    var faces = h("span", { class: "pn-out-faces", "aria-hidden": "true" });
-    all.slice(0, 4).forEach(function (p) {
-      var PV = window.PN && window.PN.pnav;   // sweepD T-33: the ONE person token (no bottle caps: IC-03 "six looks for one person")
-      var img = window.ZONES && window.ZONES.avatarHTML ? window.ZONES.avatarHTML(p.name, 32) : "";   // the character (I-85) when known
-      var av = img || (PV ? PV.html({ name: p.name, out: o.live.indexOf(p) >= 0 ? true : undefined }, 32) : "");
-      faces.appendChild(h("span", { html: av || (cap ? cap(p.name, 32) : "") })); });   // nightmap I-85: the real character, the initial cap as fallback
-    var t, s;
-    if (o.live.length) { t = o.live.length === 1 ? I18N.L("1 vän ute nu", "1 friend out now") : o.live.length + I18N.L(" vänner ute nu", " friends out now"); s = names(o.live) + (o.plan.length ? " · " + o.plan.length + I18N.L(" ska ut", " going out") : ""); }
-    else if (o.plan.length) { t = o.plan.length + I18N.L(" ska ut ikväll", " going out tonight"); s = names(o.plan); }
-    else { t = I18N.L("Ingen ute än", "Nobody out yet"); s = evening() ? I18N.L("Säg om du ska ut ikväll", "Say if you are going out tonight") : I18N.L("Dina vänner syns här när de är ute", "Your friends show here when they are out"); }
-    var me = o.mine === "ute" ? I18N.L("Du: Ute", "You: Out") : o.mine === "kanske" ? I18N.L("Du: Kanske", "You: Maybe") : o.mine === "hemma" ? I18N.L("Du: Hemma", "You: Home") : "";
-    var b = h("button", { type: "button", class: "pn-out" + (all.length ? "" : " pn-none"), "data-pnout": "1", "aria-label": t + ". " + s + I18N.L(". Ikväll?", ". Tonight?") }, [
-      h("span", { class: "pn-out-dot", "aria-hidden": "true" }),
-      h("span", { class: "pn-out-t" }, [h("b", { text: t }), h("small", { text: me ? s + " · " + me : s })]),
-      all.length ? faces : null,
-      h("span", { html: ic("chev-right") })
-    ]);
-    b.addEventListener("click", function () {
-      if (all.length && window.PNDS && window.PNDS.outSheet && window.PNDS.outSheet(o)) return;   // ds57: who is out (Ikväll? optional, last row)
-      try { W("PNUI").openIkvall(); } catch (e) {}
-    });
-    return b;
-  }
-  function paintOut(body) {
-    body = body || $("sheet-body");
-    var pane = body && body.querySelector("#inv-pane-g"); if (!pane) return;
-    var old = pane.querySelector(":scope > .pn-out"), nb = outCard();
-    if (old) { if (old.textContent !== nb.textContent || old.querySelectorAll("img").length !== nb.querySelectorAll("img").length) old.replaceWith(nb); }   // nightmap I-85: + characters that loaded later
-    else pane.insertBefore(nb, pane.firstChild);
-    // the card says who is out: the "Mina grupper · N vänner dricker nu" heading does not repeat it
-    var hh = pane.querySelector(":scope > h3"), tn = hh && [].filter.call(hh.childNodes, function (c) { return c.nodeType === 3 && / · \d+ vänner dricker nu/.test(c.nodeValue); })[0];
-    if (tn) tn.nodeValue = tn.nodeValue.replace(/ · \d+ vänner dricker nu/, "");
-  }
-
   /* ---------- 5. Inställningar ---------- */
   function txt(n) { return (n && n.textContent || "").replace(/\s+/g, " ").trim(); }
   function tidySettings(body) {
@@ -411,12 +356,11 @@
       hookClose(); watchIcons(); watchLive(); watchPrec(); beerName(); watchOverlaysGone(); watchEmpty(); fixChrome();
       setTimeout(fixChrome, 600);
     },
-    onPoll: function () { fixChrome(); var t = $("sheet-title"); if (sheetOpen() && t && /^Grupper$/.test(txt(t))) paintOut(); },
-    groupsSheet: function (body) { [60, 700].forEach(function (ms) { setTimeout(function () { if (body && body.isConnected) paintOut(body); }, ms); }); },
+    onPoll: function () { fixChrome(); },
     settingsSheet: settingsSheet,
     _tidy: tidySettings,   // ds20: run at once on the tab switch
     profileSheet: function (body) { [150, 900].forEach(function (ms) { setTimeout(function () { if (body && body.isConnected) iconize(body); }, ms); }); },
-    sheetFail: sheetFail, iconize: iconize, outCard: outCard, _ret: function () { return ret; }, _A: function () { return A; }   // _A: tests only
+    sheetFail: sheetFail, iconize: iconize, _ret: function () { return ret; }, _A: function () { return A; }   // _A: tests only
   };
 })();
 /* ds05 layout START — main screen geometry: --pn-r2 (bottom of row 2: ticker / kaos / call-out), --pn-ban (install
@@ -1495,58 +1439,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 /* ds56 emoji END */
-/* ds57 social START — "Ute nu" sheet (who is out) */
-(function () {
-  "use strict";
-  var A = null, P = window.PNDS = window.PNDS || {};
-  var init0 = P.init; P.init = function (api) { A = api; return init0 ? init0.apply(this, arguments) : undefined; };
-  function ic(n, c) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n, c) : ""; } catch (e) { return ""; } }
-  function h(tag, attrs, kids) {
-    var n = document.createElement(tag);
-    Object.keys(attrs || {}).forEach(function (k) {
-      var v = attrs[k]; if (v == null || v === false) return;
-      if (k === "text") n.textContent = v; else if (k === "html") n.innerHTML = v;
-      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
-    });
-    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
-    return n;
-  }
-  function face(name) {
-    // the friend's own character when one is saved (AVATAR caches, by name), else the cap, else the initial
-    var AV = window.AVATAR, s = "";
-    try { (AV && AV._caches ? AV._caches() : []).some(function (c) { var p = c && c.byName && c.byName[name]; if (p && p.a && !p.is_me) { s = AV.svg(p.a, { r: p.r, md: p.md, small: true }); return true; } return false; }); } catch (e) {}
-    var cap = window.PNUI && window.PNUI.capSVG; if (!s && cap) s = cap(name, 40);
-    return h("span", { class: "pn-un-av", "aria-hidden": "true", html: s || String(name || "?").charAt(0).toUpperCase() });
-  }
-  // 1. Ute nu: who is out, from the same pins as the map (friends only get counts)
-  P.outSheet = function (o) {
-    if (!A || !A.openSheet || !o) return false;
-    A.openSheet("Ute nu", function (body) {
-      var sec = function (title, list, live) {
-        if (!list.length) return;
-        body.appendChild(h("h3", { class: "ds-section-h pn-un-h", text: title }));
-        var ul = h("div", { class: "ds-list pn-un-list" });
-        list.forEach(function (p) {
-          var sub = live ? (p.n > 0 ? '<b>' + p.n + "</b>" + ic("beer") + "<span>" + I18N.L("ikväll", "tonight") + "</span>" : "<span>" + I18N.L("Ute nu", "Out now") + "</span>") : "<span>" + I18N.L("Ska ut ikväll", "Going out tonight") + "</span>";
-          var row = h("button", { type: "button", class: "ds-row pn-row pn-un-row" + (live ? " live" : ""), "aria-label": p.name + (live ? (p.n > 0 ? ", " + p.n + I18N.L(" öl ikväll", " beers tonight") : I18N.L(", ute nu", ", out now")) : I18N.L(", ska ut ikväll", ", going out tonight")) }, [
-            face(p.name), h("span", { class: "ds-row-t" }, [h("span", { text: p.name }), h("small", { html: sub })]), live && p.lat != null ? h("span", { class: "ds-chev" }) : null]);
-          if (live && p.lat != null) row.addEventListener("click", function () { try { A.closeSheet(); A.map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
-          ul.appendChild(row);
-        });
-        body.appendChild(ul);
-      };
-      sec("Ute nu", o.live, true);
-      sec("Ska ut ikväll", o.plan, false);
-      if (!o.live.length && !o.plan.length) body.appendChild(h("p", { class: "muted pn-un-empty", text: I18N.L("Ingen av dina vänner är ute just nu.", "None of your friends are out right now.") }));
-      var ik = h("button", { type: "button", class: "ds-row pn-row pn-un-ikv" }, [h("span", { class: "ds-row-i", html: ic("moon") }),
-        h("span", { class: "ds-row-t" }, [h("span", { text: I18N.L("Ikväll?", "Tonight?") }), h("small", { text: o.mine ? I18N.L("Du har svarat. Ändra här.", "You have answered. Change it here.") : I18N.L("Säg om du ska ut (valfritt)", "Say if you are going out (optional)") })]), h("span", { class: "ds-chev" })]);
-      ik.addEventListener("click", function () { try { window.PNUI.openIkvall(); } catch (e) {} });
-      body.appendChild(h("div", { class: "ds-list pn-un-list pn-un-ikvl" }, [ik]));
-    });
-    return true;
-  };
-})();
-/* ds57 social END */
 /* ds58 nav START — my own avatar (Medlemmar, Gänget ikväll) opens the character editor */
 (function () {
   "use strict";

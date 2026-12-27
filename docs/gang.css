@@ -157,7 +157,6 @@
    Grupper (R-24) and Ute nu (R-27), I-167. Markup: js/gpage.js hero() / nowSheet(), js/app-groups.js showGroups().
    The group I use most is one big card; the others are rows; two small buttons under them. Colours: ds.css + area-group.
    ========================================================================== */
-#inv-pane-g>.pn-out{display:none}   /* "N vänner ute nu" is the line under the title now; the people are in Vänner */
 #sheet-body .glist .gitem.gcard.grp{display:flex;flex-direction:column;align-items:stretch;gap:var(--ds-3);padding:var(--ds-4);background:var(--ds-card);border:1px solid var(--area-group-line) !important;border-radius:var(--ds-r-2);cursor:pointer}
 .grp>.sa-gc-ti,.grp>.jn-cardbtn{display:none !important}
 #sheet .glist .gcard.grp:active{transform:none;filter:none}

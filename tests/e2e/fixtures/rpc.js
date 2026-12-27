@@ -139,7 +139,7 @@ function build(now) {
     after_report2: () => ({ v: 1, empty: true, night: nightEnd(now - 24 * 3600e3), evening: null, groups: [] }),   // after2.js
     moments_poll: () => ({ v: 1, on: false, rounds: [] }),                                     // moments.js (flag off)
     moments_report: () => ({ v: 1, rounds: [] }),                                              // moments.js via after2.js
-    after_flags_get: () => ({ v: 1, flags: { morning_push: false, push_ev: false, moments: false, moment_push: false, game_push: false } }),   // moments.js
+    after_flags_get: () => ({ v: 1, flags: { morning_push: false, push_ev: false, moments: false, moment_push: false } }),   // moments.js
     game_invites_for_me: () => ({ v: 1, list: [] }),                                          // gameinvite.js (0556: no invite open)
     game_invite: () => ({ ok: false, reason: "no_room" }),                                     // gameinvite.js announce (0556)
     game_mute: () => ({ ok: true, muted: false }),

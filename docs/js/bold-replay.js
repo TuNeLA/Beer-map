@@ -174,6 +174,9 @@
       cx.textAlign = "left"; cx.globalAlpha = 1;
     }
   }
+  // r-clean (R-72): the film that LEAVES the group (Spara som video / Spara bild) has no home marks: no "Hemma" / "Förfest" circle, no
+  // trail or person at one, and the map is framed without them. Data without those points = the same drawing code cannot show them.
+  function publicData(d) { return Object.assign({}, d, { points: (d.points || []).filter(function (p) { return p.kind !== "area"; }) }); }
   function hexA(h, a) { var n = parseInt(h.slice(1), 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
   function lighten(h) { var n = parseInt(h.slice(1), 16), f = function (c) { return Math.round(c + (255 - c) * 0.55); }; return "rgb(" + f(n >> 16 & 255) + "," + f(n >> 8 & 255) + "," + f(n & 255) + ")"; }
 
@@ -198,7 +201,7 @@
   function play(d, photos, gid) {
     close();
     var M = model(d, photos); if (!M.order.length) { A.toast(DIALEKT.v("bold_replay.inga_spar_fran", 0, {}, "📼 Inga spår från gruppen igår. Ingen film att visa.")); return; }
-    var v = view(M.pts);
+    var v = view(M.pts), S = model(publicData(d), photos), sv = S.order.length ? view(S.pts) : null, sbg = null;   // S, sv, sbg: the film to save
     var ov = el("div", "brp-ov"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Kvällsrepris");
     var cv = el("canvas", "brp-cv"); cv.width = W0 * SC; cv.height = H0 * SC; cv.setAttribute("role", "img");
     cv.setAttribute("aria-label", "Kvällsrepris: " + M.order.map(function (k) { return M.mem[k].name; }).join(", "));
@@ -208,16 +211,16 @@
     var rt = recType(), save = el("button", "brp-save btn btn-amber", ic(rt ? "download" : "image", "") + "<span>" + (rt ? "Spara som video" : "Spara bild") + "</span>"); save.type = "button";
     var hide = el("button", "brp-hide", "Ta bort mig från reprisen"); hide.type = "button";
     var row = el("div", "brp-row"); row.appendChild(pp); row.appendChild(sl);
-    ctl.appendChild(row); ctl.appendChild(save); ctl.appendChild(hide);
+    ctl.appendChild(row); if (sv) ctl.appendChild(save); ctl.appendChild(hide);   // nobody at a bar = nothing to save
     ov.appendChild(cv); ov.appendChild(x); ov.appendChild(ctl);
     document.body.appendChild(ov); document.body.classList.add("brp-on");
     var cx = cv.getContext("2d");
     P = { ov: ov, raf: 0, ms: 0, playing: true, last: performance.now(), bg: null, rec: null, M: M, v: v };
-    loadBg(bgUrl(v)).then(function (img) { if (P && P.ov === ov) { P.bg = img; draw(cx, M, v, img, P.ms); } });
+    loadBg(bgUrl(v)).then(function (img) { if (P && P.ov === ov) { P.bg = img; draw(cx, P.M, P.v, img, P.ms); } });
     function frame(now) {
       if (!P || P.ov !== ov) return;
       if (P.playing) { P.ms = Math.min(TOTAL, P.ms + Math.max(0, now - P.last)); sl.value = String(Math.round(P.ms / TOTAL * 1000)); }
-      P.last = now; draw(cx, M, v, P.bg, P.ms);
+      P.last = now; draw(cx, P.M, P.v, P.rec ? sbg : P.bg, P.ms);
       if (P.ms >= TOTAL && P.playing && !P.rec) { P.playing = false; setPP(); }
       P.raf = requestAnimationFrame(frame);
     }
@@ -234,21 +237,28 @@
     });
     save.addEventListener("click", function () {
       if (!P || P.rec) return;
-      if (!rt) { P.ms = TOTAL; draw(cx, M, v, P.bg, TOTAL); cv.toBlob(function (b) { if (b) saveBlob(b, "kvallsrepris.png"); }, "image/png"); log("save", { k: "png" }); return; }
+      save.disabled = true;
+      loadBg(bgUrl(sv)).then(function (img) { if (P && P.ov === ov && !P.rec) { sbg = img; record(); } });
+    });
+    function record() {
+      if (!rt) {   // its own canvas: the film on the screen stays as it is
+        var c2 = el("canvas"); c2.width = cv.width; c2.height = cv.height; draw(c2.getContext("2d"), S, sv, sbg, TOTAL);
+        c2.toBlob(function (b) { if (b) saveBlob(b, "kvallsrepris.png"); }, "image/png"); save.disabled = false; log("save", { k: "png" }); return;
+      }
       var chunks = [], st = cv.captureStream(30), rec;
-      try { rec = new MediaRecorder(st, { mimeType: rt, videoBitsPerSecond: 4e6 }); } catch (e) { A.toast("Video gick int' att spela in här.", { err: true }); return; }
-      P.rec = rec; save.disabled = true; save.querySelector("span").textContent = "Spelar in… 15 s"; pp.disabled = true; sl.disabled = true;
+      try { rec = new MediaRecorder(st, { mimeType: rt, videoBitsPerSecond: 4e6 }); } catch (e) { save.disabled = false; A.toast("Video gick int' att spela in här.", { err: true }); return; }
+      P.rec = rec; P.M = S; P.v = sv; save.querySelector("span").textContent = "Spelar in… 15 s"; pp.disabled = true; sl.disabled = true;
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
         var b = new Blob(chunks, { type: rt.split(";")[0] });
-        if (P && P.ov === ov) { P.rec = null; save.disabled = false; save.querySelector("span").textContent = "Spara som video"; pp.disabled = false; sl.disabled = false; setPP(); }
+        if (P && P.ov === ov) { P.rec = null; P.M = M; P.v = v; save.disabled = false; save.querySelector("span").textContent = "Spara som video"; pp.disabled = false; sl.disabled = false; setPP(); }
         try { window.__brpLast = b; } catch (e) {}
         log("save", { k: rt.split(";")[0], kb: Math.round(b.size / 1024) });
         saveBlob(b, "kvallsrepris." + (/mp4/.test(rt) ? "mp4" : "webm"));
       };
-      P.ms = 0; P.playing = true; P.last = performance.now(); setPP(); rec.start(500);
+      P.ms = 0; P.playing = true; P.last = performance.now(); setPP(); draw(cx, S, sv, sbg, 0); rec.start(500);   // the first frame of the file is clean too
       setTimeout(function () { try { if (rec.state !== "inactive") rec.stop(); } catch (e) {} }, TOTAL + 400);
-    });
+    }
     P.raf = requestAnimationFrame(frame);
     log("play", { n: M.order.length, pts: M.pts.length, ph: M.photos.length });
   }
@@ -292,6 +302,6 @@
   }
   var feat = { key: KEY, init: function (api) { A = api; }, onAuthed: function () { setTimeout(openLink, 1500); },
     onFlags: function () { if (!on()) close(); else setTimeout(openLink, 500); } };
-  window.BOLD_REPLAY = { start: start, morningButton: morningButton, close: close, _play: function (d, ph, gid) { play(d, ph, gid); }, _model: model, _view: view };
+  window.BOLD_REPLAY = { start: start, morningButton: morningButton, close: close, _play: function (d, ph, gid) { play(d, ph, gid); }, _model: model, _view: view, _publicData: publicData };
   if (W("BOLD")) W("BOLD").add(feat);
 })();

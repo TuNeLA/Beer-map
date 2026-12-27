@@ -74,7 +74,6 @@
         ]));
         body.appendChild(el("button", { type: "button", class: "btn pn-textlink grp-code", text: gtx("Har du en kod? Gå med", "Have a code? Join"), onclick: function () { showJoin(""); } }));
         mods("groupsSheet", body);   // "Kom hit!"
-        var q = body.querySelector(".inv-q"); if (q) q.remove();   // R-24: the big invite card (invite.js quickBox) is now the button "Bjud in"
         topLine();
         list.appendChild(el("li", { class: "muted", text: "…" }));
         groupsList = list;   // cifix3: set at once: a fresh answer that lands before the cached rows are drawn is kept (list.__fresh) and patched in

@@ -641,7 +641,10 @@
     },
     hudClick: function (action) {
       if (action === "badges") showBadges();
-      else if (action === "taxi") showTaxi();
+      else if (action === "taxi") {   // r-clean: with "Hem nu?" on (bold_hemlage) the chip opens that screen (one door home)
+        var B = window.BOLD, H = window.BOLD_HEM;
+        if (!(B && B.on && B.on("bold_hemlage") && H && H.open({ via: "chip" }))) showTaxi();
+      }
     },
     medevacExtraHTML: function () { return taxiHTML("to-taxi"); },
     stopSheet: function (body) {

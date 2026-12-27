@@ -34,7 +34,7 @@
   function signIn() { return PN.signIn.apply(null, arguments); }
   PN.put({
     tickCooldown: tickCooldown, drinkFx: drinkFx, resumeNotify: resumeNotify, undoSync: undoSync,
-    beerFromBump: beerFromBump, showStopSheet: showStopSheet, hidePin: hidePin
+    showStopSheet: showStopSheet, hidePin: hidePin
   });
   // </split:imports>
 
@@ -522,11 +522,6 @@
       try { console.warn("olnu beerDone " + where, e); } catch (x) {}
       try { if (window.PNLOG && window.PNLOG.event) window.PNLOG.event("err.js", { m: String((e && e.message) || e).slice(0, 120), f: "app-beer.js:beerDone:" + where }); } catch (x) {}
     }
-  }
-  // lane bump: a beer the server logged after a phone skål (0509 bump_finish / bump_wait → post_beer_v2). Same UI as a tap.
-  function beerFromBump(d, spot, ghost) {
-    var before = U.drinks(PN.s.meState || myBeer() || {});   // meState is not refreshed yet = drinks before this beer
-    beerDone(d, { v2: true }, spot, ghost, before, null); tickCooldown(); updateCounts();
   }
   // Push to the group. Fully silent: no push keys, no function deployed, network error → nothing happens.
   function notifyGroup() {

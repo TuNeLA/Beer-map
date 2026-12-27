@@ -108,7 +108,7 @@
       } catch (x) {}
     }
     list.appendChild(row("route-home", L("Ta dig hem", "Get home"), w ? L("Följ mig hem på · ", "Walk me home on · ") + (w.watching | 0) + L(" följer", " watching") : L("Taxi, Följ mig hem, 112 och SOS", "Taxi, Walk me home, 112 and SOS"), function () { openHome(); }, null, "pn-ikm-home"));
-    if (W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
+    if (!hemOn() && W("SKJUTS") && W("SKJUTS").openPickup) list.appendChild(row("pickup", L("Hämta mig", "Pick me up"), L("Kan nån hämta mig?", "Can someone pick me up?"), closeThen(function () { try { W("SKJUTS").openPickup({}); } catch (x) {} }), null, "pn-ikm-pick"));
     try { if (W("BOLD") && W("BOLD").menuRows) W("BOLD").menuRows(function (i, t, s, f) { return row(i, t, s, f); }, function () {}).forEach(function (x) { list.appendChild(x); }); } catch (x) {}   // bold: Skål!, Hem-läge (their open() closes this sheet itself, after its history step)
     try { var GI = W("GAMEINVITE"), gr = GI && GI.ikvRow ? GI.ikvRow(row, closeThen) : null; if (gr) list.appendChild(gr); } catch (x) {}   // a2deliv T20-01: Spel from the map
     try { var GM = W("GAMES"), gr2 = GM && GM.ikvRow ? GM.ikvRow(row, closeThen) : null; if (gr2) list.appendChild(gr2); } catch (x) {}   // blek T13-13: Kvällens spår row (lekar live in Ikväll)
@@ -137,6 +137,8 @@
       if (nightInto(root)) body.appendChild(root);
     }, { onClose: function () { box = null; if (chip) chip.setAttribute("aria-expanded", "false"); } });
   }
+  // r-clean: with "Hem nu?" on (bold_hemlage) the row "Hämta mig" goes: that screen holds it (one door home)
+  function hemOn() { try { return !!(W("BOLD") && W("BOLD").on("bold_hemlage")); } catch (e) { return false; } }
   function close() { var A = api(); if (isOpen() && A && A.closeSheet) A.closeSheet(); }
   // "Ta dig hem": the one safety sheet (extras.js showTaxi → rundan.js taxiSheet + safety.js: call, Följ mig hem, 112, SOS)
   function openHome() {

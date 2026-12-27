@@ -28,7 +28,6 @@ bold-replay    45
 bold-skal      49
 btndress       91
 bugsnet        72
-bump           94
 bundle-smoke   22
 c1menus        24
 c2speed        43
