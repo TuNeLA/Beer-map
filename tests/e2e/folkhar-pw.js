@@ -209,7 +209,7 @@ const sheetOpen = (page) => page.evaluate(() => !!document.querySelector(".leafl
     {
       const t = await open(browser, "me"); const p = t.page; await frame(p);
       const w = await wall(p);
-      ok("me alone: my face, the line, and 'Bjud hit gänget' (data-invbar)", w && w.alone && /Bara du här just nu/.test(w.text) && /Bjud hit gänget/.test(w.inv || ""), w);
+      ok("me alone: my face, the line, and 'Bjud hit gruppen' (data-invbar)", w && w.alone && /Bara du här just nu/.test(w.text) && /Bjud hit gruppen/.test(w.inv || ""), w);
       ok("me alone: targets >= 44", w && !w.small.length, w && w.small);
       await shot(p, "5-bara-du");
       await t.ctx.close();

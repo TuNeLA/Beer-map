@@ -118,7 +118,7 @@ const calls = (page, re) => page.__calls.filter((c) => re.test(c.fn));
     ok(!(r.sheet && /Sluta dricka/.test(r.title)), "2 Göm min pin does NOT open the Sluta dricka sheet", r);
     ok(calls(page, /^stop_beer$/).length === 1, "2 Göm min pin hides the pin (stop_beer once)", calls(page, /./).map((c) => c.fn));
     ok(!calls(page, /notify-group/).length, "2 no group notice (notify-group not called)");
-    ok(/gömd/i.test(r.toast) && /Visa igen/.test(r.toast), "2 toast 'Pinnen ä gömd' with 'Visa igen'", r.toast);
+    ok(/gömd/i.test(r.toast) && /Visa igen/.test(r.toast), "2 toast 'Pinnen är gömd' with 'Visa igen'", r.toast);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#toasts .toast button")].find((x) => /Visa igen/.test(x.textContent)); if (b) b.click(); }); await wait(page, 1000);
     ok(calls(page, /^show_pin$/).length === 1, "2 Visa igen calls show_pin", calls(page, /show_pin/).length);
     // "Sluta dricka" is still its own choice

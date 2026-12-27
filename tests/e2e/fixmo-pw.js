@@ -292,7 +292,7 @@ const REPORT = { v: 1, night: NIGHT.toISOString(), evening: at(18, 0).slice(0, 1
         await wait(page, 500);
         const p0 = S.posts[0] || {};
         const t = await page.evaluate(() => (window.__t || []).join(" | "));
-        ok(S.posts.length === 1 && p0.p_group_id === GID && String(p0.p_b64 || "").length > 2000 && p0.p_w <= 1024 && p0.p_h <= 1024 && /Kvällsrapporten/.test(p0.p_caption || ""),
+        ok(S.posts.length === 1 && p0.p_group_id === GID && String(p0.p_b64 || "").length > 2000 && p0.p_w <= 1024 && p0.p_h <= 1024 && /Kvällens rapport/.test(p0.p_caption || ""),
           "N-14 'Skicka till gruppchatten' = post_photo in the group (JPEG ≤ 1024 px + the share text)", { n: S.posts.length, g: p0.p_group_id, b64: String(p0.p_b64 || "").length, w: p0.p_w, h: p0.p_h, cap: p0.p_caption });
         ok(/chatten hos Grabbarna Grus|Skickat till Grabbarna Grus/.test(t) && !(await page.evaluate(() => !!document.querySelector(".a2-sh"))), "N-14 toast 'in the group chat', the share sheet closes", t.slice(0, 200));
         await ctx.close();

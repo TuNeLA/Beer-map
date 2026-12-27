@@ -147,7 +147,7 @@ async function partC(browser) {
     await shot(page, "joined"); await tap(page, ".jn-tomap"); n++;        // 6 Till kartan
     const free = await until(page, () => { const i = document.getElementById("intro"); return !document.getElementById("jn-wel") && i.hidden; }, null, 3000);
     ok("C1 link to map = " + n + " steps, no intro card and no location screen in between", free && n === 6, { n, intro: await text(page, "#intro-body") });
-    const up = await until(page, () => /Välkommen i gänget/.test(document.getElementById("sheet-title").textContent) && !document.getElementById("sheet").hidden, null, 8000);
+    const up = await until(page, () => /Välkommen i gruppen/.test(document.getElementById("sheet-title").textContent) && !document.getElementById("sheet").hidden, null, 8000);
     const rows = await page.locator(".sg-meet").count();
     ok("C2 the friends card comes at once: 3 people who are not friends yet, all ticked", up && rows === 3 && /Lägg till 3 vänner/.test(await text(page, ".sg-meet-go")), { rows, t: await text(page, "#sheet-body") });
     await wait(page, 600); await shot(page, "friends-card");
@@ -249,7 +249,7 @@ async function partE(browser) {
   const sec = (link.match(/pn=([^&]*)/) || [])[1];
   ok("E5 the key is gone from the address and was in no request", !/pn=/.test(await s.page.evaluate(() => location.href)) && !urls.some((x) => x.indexOf(sec) >= 0), await s.page.evaluate(() => location.hash));
   ok("E6 the group is there: the card says so", /Du (ä|är) med i/.test(await text(s.page, ".jn-donebox")), await text(s.page, "#jn-wel"));
-  ok("E7 Hemzon came along (inside the locked box)", await s.page.evaluate(() => /60\.1/.test(localStorage.getItem("olnu.home") || "")));
+  ok("E7 Hemma-område came along (inside the locked box)", await s.page.evaluate(() => /60\.1/.test(localStorage.getItem("olnu.home") || "")));
   await shot(s.page, "safari-after");
   const x = await phone(browser, S, IPH); await x.page.goto(BASE + link.slice(link.indexOf("?"))); await wait(x.page, 5000);
   ok("E8 the link works one time", (await auth(x.page)) !== u && /gått ut eller är redan använd/.test(await text(x.page, "#toasts")), await text(x.page, "#toasts")); await x.ctx.close();
@@ -276,10 +276,10 @@ async function partG(browser) {
   await page.evaluate(() => { const w = Array(7).fill("600-1440"), all = {}; BARS.around(60.1505, 15.1872, 2000).bars.slice(0, 4).forEach((x) => { OPPET.setFix(String(x.bar.id), w, "crowd"); }); PN.mapEmpty._reset(); PN.mapEmpty.check(); }); await wait(page, 500);
   const st = () => page.evaluate(() => { const c = document.querySelector(".pn-me-card"); if (!c || c.hidden) return null; const v = (s) => { const e = c.querySelector(s); return e && e.getClientRects().length ? { t: e.innerText.replace(/\s+/g, " ").trim(), h: e.getBoundingClientRect().height } : null; }; return { t: c.querySelector(".pn-me-t").textContent, ev: v(".pn-me-ev"), bars: v(".pn-me-bars"), ask: v(".pn-me-ask"), b: c.getBoundingClientRect().bottom, dock: document.querySelector(".dock").getBoundingClientRect().top }; });
   let c = await st(); await shot(page, "quiet-map");
-  ok("G1 the quiet map card has 3 things to do: tonight's event, open bars, ask the crew", !!c && /Lugnt på kartan/.test(c.t) && c.ev && /^Quiz \d\d:\d\d Pitchers/.test(c.ev.t) && c.bars && /krogar är öppna nu/.test(c.bars.t) && c.ask && /Fråga gänget: ute ikväll\?/.test(c.ask.t), c);
+  ok("G1 the quiet map card has 3 things to do: tonight's event, open bars, ask the crew", !!c && /Lugnt på kartan/.test(c.t) && c.ev && /^Quiz \d\d:\d\d Pitchers/.test(c.ev.t) && c.bars && /krogar är öppna nu/.test(c.bars.t) && c.ask && /Fråga gruppen: ute ikväll\?/.test(c.ask.t), c);
   ok("G2 every row is 44 px or more and the card is above the dock", !!c && c.ev && c.bars && c.ask && c.ev.h >= 44 && c.bars.h >= 44 && c.ask.h >= 44 && c.b <= c.dock + 1, c);
   await tap(page, ".pn-me-ask"); await wait(page, 1200); await shot(page, "ask-crew");
-  ok("G3 the button shows who gets the question before it is sent", /Fråga gänget/.test(await text(page, "#sheet-title")) && /3 personer får frågan/.test(await text(page, "#sheet-body")) && !posts.length, await text(page, "#sheet-body"));
+  ok("G3 the button shows who gets the question before it is sent", /Fråga gruppen/.test(await text(page, "#sheet-title")) && /3 personer får frågan/.test(await text(page, "#sheet-body")) && !posts.length, await text(page, "#sheet-body"));
   await tap(page, ".pn-ask-g"); await wait(page, 1500);
   ok("G4 one tap on the group sends one line to its chat", posts.length === 1 && posts[0].p_group_id === GID && posts[0].p_body === "Ute ikväll?" && /Frågan är skickad till Ludvika Lager/.test(await text(page, "#toasts")), { posts, t: await text(page, "#toasts") });
   await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; PN.mapEmpty._reset(); PN.mapEmpty.check(); }); await wait(page, 400);

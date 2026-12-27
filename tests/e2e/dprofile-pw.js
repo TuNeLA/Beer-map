@@ -219,12 +219,12 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
         (p.fav ? p.heroB <= p.fav.t && p.fav.t - p.heroB <= 40 && p.fav.b <= p.vsmT && p.vsmT - p.fav.b <= 40 : p.heroB <= p.vsmT && p.vsmT - p.heroB <= 40) &&
         p.vsmT < p.mittT && p.name && /pf-top/.test(p.first), { cls: p.cls, secs: p.secs, heroB: p.heroB, vsmT: p.vsmT, mittT: p.mittT, fav: p.fav });
       ok("C no drink goal on Profil (no \"öl kvar\", no \"kvar till\")", !/öl kvar|kvar till|beers left/i.test(p.text), (/.{0,80}(öl kvar|kvar till|beers left).{0,40}/i.exec(p.text) || [])[0]);
-      ok("C rank block: icon (≥ 20 px) + name, bar and text in MERITS: \"12 meriter till Premiärlöjtnant Pilsner\", bar 40 %",
-        !!p.rank && p.rank.title === "Löjtnant Lager" && p.rank.ico === "11" && p.rank.icoW >= 20 && p.rank.bar === "40%" && p.rank.n === "12 meriter till Premiärlöjtnant Pilsner" && !p.rank.m && p.rank.h >= 44 && /12 meriter till/.test(p.rank.aria), p.rank);
+      ok("C rank block: icon (≥ 20 px) + name, bar and text in MERITS: \"12 poäng till Premiärlöjtnant Pilsner\", bar 40 %",
+        !!p.rank && p.rank.title === "Löjtnant Lager" && p.rank.ico === "11" && p.rank.icoW >= 20 && p.rank.bar === "40%" && p.rank.n === "12 poäng till Premiärlöjtnant Pilsner" && !p.rank.m && p.rank.h >= 44 && /12 poäng till/.test(p.rank.aria), p.rank);
       ok("C the character invite is one row (no long text)", !p.cta || (p.cta.h <= 64 && p.cta.h >= 44 && !p.cta.small), p.cta);
       // sweepE T-07 / T-31 (review13, owner O-8, 14 Dec): "Vem ser mig" = ONE row "Synlighet: Alla ›" that opens the eye sheet,
       // the only home of Spöke / Exakt plats / Hemzon (was 4 rows here = a 3rd privacy door). The controls: tests/e2e/sweepE-pw.js.
-      ok("C \"Vem ser mig\": one row Synlighet (Alla), 44 px; no Spökläge / Exakt plats / Hemzon copies",
+      ok("C \"Vem ser mig\": one row Synlighet (Alla), 44 px; no Spökläge / Exakt plats / Hemma-område copies",
         !!p.vsm && p.vsm.head === "Vem ser mig" && p.vsm.rows.length === 1 && p.vsm.rows[0].t === "Synlighet" && p.vsm.rows[0].v === "Alla" && p.vsm.rows[0].h >= 44, p.vsm);
       await page.evaluate(() => document.querySelector("#sheet-body .pn-vsm-vis").click()); await wait(page, 1500);
       const v = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, ctl: !!document.querySelector("#sheet-body #pn-vis .pn-vis-seg") }));
@@ -236,11 +236,11 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       const u = await page.evaluate(() => { const b = document.getElementById("sheet-body"), ic = b.querySelector(".uni-ico svg.rk-ico"), bar = b.querySelector(".uni-box .rank-bar > span");
         return { rank: (b.querySelector(".uni-rank") || {}).textContent, ico: ic && ic.getAttribute("data-rk"), icoW: ic && ic.getBoundingClientRect().width, next: (b.querySelector(".uni-next") || {}).textContent,
           bar: bar && bar.style.width, text: b.textContent, chev: !!b.querySelector(".uni-chev") }; });
-      ok("C Min uniform: the same rank name and icon as Profil, the icon at 48 px, progress in merits", u.rank === p.rank.title && u.ico === p.rank.ico && u.icoW === 48 && u.next === "12 meriter till Premiärlöjtnant Pilsner" && u.bar === "40%" && !u.chev && !/kvar till/.test(u.text), u);
+      ok("C Min uniform: the same rank name and icon as Profil, the icon at 48 px, progress in merits", u.rank === p.rank.title && u.ico === p.rank.ico && u.icoW === 48 && u.next === "12 poäng till Premiärlöjtnant Pilsner" && u.bar === "40%" && !u.chev && !/kvar till/.test(u.text), u);
       await page.evaluate(() => window.MERITER.explain()); await wait(page, 900);
       const mx = await page.evaluate(() => { const b = document.getElementById("sheet-body"), r = b.querySelector(".mer-me .mer-rank");
         return { rank: r && r.textContent, ico: r && r.querySelector("svg.rk-ico") && r.querySelector("svg.rk-ico").getAttribute("data-rk"), next: (b.querySelector(".mer-me .mer-next") || {}).textContent }; });
-      ok("C Meriter sheet: the same rank, icon and wording", mx.rank === "Löjtnant Lager" && mx.ico === "11" && mx.next === "12 meriter till Premiärlöjtnant Pilsner", mx);
+      ok("C Meriter sheet: the same rank, icon and wording", mx.rank === "Löjtnant Lager" && mx.ico === "11" && mx.next === "12 poäng till Premiärlöjtnant Pilsner", mx);
       ok("C no page errors", errs.length === 0, errs);
       await ctx.close();
     }

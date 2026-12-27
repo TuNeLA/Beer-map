@@ -135,7 +135,7 @@ async function settings(page) {
         }
         await ctx.close();
       }
-      /* ================= G: Vem fixar nästa? Välj gäng ================= */
+      /* ================= G: Vem fixar nästa? Välj grupp ================= */
       if (ONLY.test("G")) {
         const { ctx, page } = await H.ctxFor(browser, { width: w, height: HT[w] });
         await page.route(/rest\/v1\/rpc\/my_groups\b/, (r) => J(r, [{ id: "g1", name: "TPM" }, { id: "g2", name: "Vänner" }, { id: "g3", name: "Test" }]));

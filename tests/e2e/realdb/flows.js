@@ -21,7 +21,7 @@ const F = {
     const a = await L.person(++seq, "Anton"), b = await L.person(++seq, "Lisa"), A = await L.phone(br, a);
     // a new person gets the "Kartan är roligast med gänget" sheet by itself; else Grupper → Skapa
     if (!(await A.evaluate(() => !document.getElementById("sheet").hidden))) { await A.click("#btn-groups", { timeout: 8000 }); await A.waitForTimeout(1500); }
-    ok("'Skapa gänget' is on the screen", await A.press("Skapa (gänget|en grupp|grupp)|Ny grupp"), await A.text());
+    ok("'Skapa gruppen' is on the screen", await A.press("Skapa (gänget|en grupp|grupp)|Ny grupp"), await A.text());
     await A.type("#sheet input", "Fredagsgänget"); await A.press("^\\s*(Skapa|Klart|Nästa)", { after: 2500 });
     const g = (await L.sql("select g.id, g.name, g.code from public.groups g join public.group_members m on m.group_id=g.id where m.user_id=$1", [a.uid]))[0];
     ok("the group is in the database", g && g.name === "Fredagsgänget", { g, screen: await A.text() }); if (!g) return [A];

@@ -214,7 +214,7 @@ async function openGroup(page) {
       // receiver
       S.poll = { v: 1, mine: null, driving: false, incoming: [{ id: 900, kind: "hamta", name: "Oskar", live: true, lat: 60.1499, lng: 15.1868, acc: 12, pos_at: iso(1), created_at: iso(1), ends_at: inMin(59), my_ans: null, coming: 0 }] };
       await page.evaluate(() => { document.getElementById("sheet-close") && document.getElementById("sheet-close").click(); window.SKJUTS._force(); }); await wait(page, 900);
-      ok("receiver: alarm toast '🆘 Oskar: Kan nån hämta mig?'", /Oskar: Kan nån hämta mig/.test(await toastText(page)), await toastText(page));
+      ok("receiver: alarm toast '🆘 Oskar: Kan någon hämta mig?'", /Oskar: Kan någon hämta mig/.test(await toastText(page)), await toastText(page));
       await shot(page, "15-hamta-alarm", true);
       await page.evaluate(() => { const t = [...document.querySelectorAll(".toast button")].find((b) => /Visa/.test(b.textContent)); if (t) t.click(); }); await wait(page, 700);
       ok("receiver sheet: map, directions, Jag kommer, 112", await page.evaluate(() => !!document.querySelector(".pk-map") && /maps\/dir/.test(document.querySelector(".pk-dir").href) && !!document.querySelector(".pk-yes") && !document.querySelector(".pk .sf-112") && !!document.querySelector("#sheet-body > .pk-112 a[href='tel:112']")));
@@ -284,12 +284,12 @@ async function openGroup(page) {
       ok("25 min left: no toast yet", !/stänger om/.test(await toastText(page)));
       await setClose(18); await wait(page, 900);
       const t20 = await toastText(page);
-      ok("20-min heads-up: care text + Hemfärd", /stänger|Om 18 min/.test(t20) && /hemfärd|hem/i.test(t20) && /Hemfärd/.test(t20), t20);
+      ok("20-min heads-up: care text + Ta dig hem", /stänger|Om 18 min/.test(t20) && /hemfärd|hem/i.test(t20) && /Ta dig hem/.test(t20), t20);
       ok("no 'nearest open bar' in the toast", !/Närmast öppet/.test(t20));
       await shot(page, "22-stanger-20", true);
       ok("close_remind_set sent for Pitchers", calls.some((c) => c.fn === "close_remind_set" && c.body.p_bar_id === "n3472634175"));
-      await page.evaluate(() => { const b = [...document.querySelectorAll(".toast button")].find((x) => /Hemfärd/.test(x.textContent)); if (b) b.click(); }); await wait(page, 700);
-      ok("Hemfärd sheet: Följ mig hem, Hämta mig, Taxi", await page.evaluate(() => { const t = (document.querySelector(".hf2") || {}).textContent || ""; return /Följ mig hem/.test(t) && /Hämta mig/.test(t) && /Taxi/.test(t); }));
+      await page.evaluate(() => { const b = [...document.querySelectorAll(".toast button")].find((x) => /Ta dig hem/.test(x.textContent)); if (b) b.click(); }); await wait(page, 700);
+      ok("Ta dig hem sheet: Följ mig hem, Hämta mig, Taxi", await page.evaluate(() => { const t = (document.querySelector(".hf2") || {}).textContent || ""; return /Följ mig hem/.test(t) && /Hämta mig/.test(t) && /Taxi/.test(t); }));
       await shot(page, "23-hemfard");
       await page.evaluate(() => document.getElementById("sheet-close") && document.getElementById("sheet-close").click()); await wait(page, 400);
       await page.evaluate(() => { const w = window.OPPET.wall(Date.now()), d = ["", "", "", "", "", "", ""]; d[w.dow] = "0-" + (w.min + 8);

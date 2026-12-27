@@ -54,7 +54,7 @@
   // the hint's number = others out (the header's number without my own pin), 0 while I am in a gang. ONE rule: NEWS.hintN
   // (news.js), also used by the "Ingen data här" toast (pnds.js).
   function namesHintN() { try { return window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hdrOut(), PN.s.beers, groupRows.length) : 0; } catch (e) { return 0; } }
-  var HINT_RX = / – gå med i ett gäng för att se namn$/, HINT_GAP = 6, sinceHint = 99, hdrWas = null;
+  var HINT_RX = / – gå med i (en grupp|ett gäng) för att se namn$/, HINT_GAP = 6, sinceHint = 99, hdrWas = null;
   function isHint(x) { return !!x && (x.k === "townNames" || HINT_RX.test(String(x.text || ""))); }
   function quietItem() {
     var n = hdrOut(), h = namesHintN();

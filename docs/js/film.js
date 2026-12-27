@@ -158,7 +158,7 @@
       var tn = !fr && pg && (pg.group_n | 0) > 0 && (pg.left | 0) > 0 && !nightOver();   // 0195
       b.classList.toggle("fm-tonight", !!tn);
       if (fr) sub.textContent = L("🎞️ Ny film! " + fr.n + " bilder", "🎞️ New roll! " + fr.n);
-      else if (tn) sub.textContent = L(DIALEKT.v("film.ganget_fotar_ikvall", 0, {left: pg.left}, "🔴 Gänget fotar ikväll · {left} kvar för dig"), "🔴 Shooting tonight · " + pg.left + " left for you");
+      else if (tn) sub.textContent = L(DIALEKT.v("film.ganget_fotar_ikvall", 0, {left: pg.left}, "🔴 Gruppen fotar ikväll · {left} kvar för dig"), "🔴 Shooting tonight · " + pg.left + " left for you");
       else if (pg) sub.textContent = pg.left > 0 ? L(pg.left + " bilder kvar", pg.left + " shots left") : L("Filmen slut · kl 10", "Out of film · 10:00");
       else sub.textContent = L("10 bilder per kväll", "10 shots per night");
     }
@@ -807,8 +807,8 @@
   function chipHTML() {
     var lg = liveGroups(); if (!lg.length) return "";
     var esc = U.esc, x = lg[0], one = lg.length === 1;
-    var txt = one ? L("Gruppen fotar", "The group shoots") : L(lg.length + " grupp fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
-    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " grupp fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
+    var txt = one ? L("Gruppen fotar", "The group shoots") : L(lg.length + " grupper fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
+    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " grupper fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
       : L(". Tryck för att välja grupp.", ". Tap to pick a group."));
     return '<button type="button" class="hx-chip fm-chip" data-hx="film" aria-label="' + esc(aria) + '"><span aria-hidden="true">📸</span><span class="fm-cn" aria-hidden="true">' +
       esc(txt) + "</span>" + (one ? '<b class="fm-ck" aria-hidden="true">' + (x.left | 0) + "</b>" : "") + "</button>";

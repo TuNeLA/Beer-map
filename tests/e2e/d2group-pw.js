@@ -51,7 +51,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SH
       const has = (re) => home.some((x) => re.test(x.c));
       ok(`${P} home: the Spel card is there (fixD P-09: the one way into the games; was: only while a game runs)`, has(/^sp-gi$/), home);
       ok(`${P} home: no Engångskamera row`, !has(/^fm-gi$/), home);
-      ok(`${P} home: no Gängkamp row`, !has(/^sa-gk$/), home);
+      ok(`${P} home: no Gruppkamp row`, !has(/^sa-gk$/), home);
       ok(`${P} home: no old Chatt button row`, !home.some((x) => x.c === "row" && /^(Chatt|Chat)$/.test(x.t)), home);
       ok(`${P} home: top card, chat, Om gruppen and the Ikväll button are there`, has(/^gmain$/) && has(/^gpg-chat$/) && has(/^gpg-dots$/) && has(/^gpg-bar$/), home);
       const top = await page.evaluate(() => {
@@ -132,7 +132,7 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SH
         const st = await page.evaluate(() => ({ sp: document.documentElement.classList.contains("sp-on"), title: (document.getElementById("sheet-title") || {}).textContent || "", open: !document.getElementById("sheet").hidden, gg: !!document.querySelector("#sheet-body .gg") }));
         ok(`${P} Spel hub Gänget: Citatboken closes the hub and opens the Gänget sheet`, !st.sp && st.open && st.gg && /Gänget/.test(st.title), st);
       }
-      ok(`${P} home is calm: ≤ 9 blocks, no Spel / kamera / Gängkamp row; sheet body ≤ ${Math.round(h * 1.3)} px`, home.length <= 9 && homeH <= Math.round(h * 1.3), { n: home.length, homeH });
+      ok(`${P} home is calm: ≤ 9 blocks, no Spel / kamera / Gruppkamp row; sheet body ≤ ${Math.round(h * 1.3)} px`, home.length <= 9 && homeH <= Math.round(h * 1.3), { n: home.length, homeH });
       ok(`${P} no page errors`, errs.length === 0, errs);
       await ctx.close();
     }

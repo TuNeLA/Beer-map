@@ -76,7 +76,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       const grp = await txt(page, "#sp .sp-grp");
       // R-39: 2 headings; how you play it stands on each card (R-45: "Värdens mobil mitt på bordet", was "En storskärm i mitten")
       const how = await txt(page, "#sp .sp-card-m");
-      ok("hub: 'Börja här' + 'Fler spel'; each card says how it is played", (await cnt(page, "#sp .sp-grp")) === 2 && /Börja här/.test(grp) && /Fler spel/.test(grp) && /egna telefoner/.test(how) && /Värdens mobil mitt på bordet/.test(how) && /går runt/.test(how) && !/storskärm|Hela kvällen/.test(grp + how), grp + how);
+      ok("hub: 'Börja här' + 'Fler spel'; each card says how it is played", (await cnt(page, "#sp .sp-grp")) === 2 && /Börja här/.test(grp) && /Fler spel/.test(grp) && /egna telefoner/.test(how) && /Värdens telefon mitt på bordet/.test(how) && /går runt/.test(how) && !/storskärm|Hela kvällen/.test(grp + how), grp + how);
       await shot(page, "1-hub");
       await page.evaluate(() => document.querySelector('#sp .sp-card[data-g="gissa"]').click()); await wait(page, 400);
       const modes = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-modebox .sp-mode")].map((b) => b.getAttribute("data-g")));

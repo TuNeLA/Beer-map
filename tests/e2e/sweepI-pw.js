@@ -31,7 +31,7 @@ async function open(browser, vp, o = {}) {
 
 (async () => {
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME });
-  if (WK) {   // WebKit: page.route does not see the service worker's requests (the mocks were skipped: "Kunde int' hämta loggen"); same fix as sweep13c-pw.js
+  if (WK) {   // WebKit: page.route does not see the service worker's requests (the mocks were skipped: "Kunde inte hämta loggen"); same fix as sweep13c-pw.js
     const orig = browser.newContext.bind(browser);
     browser.newContext = (o) => orig(Object.assign({}, o, { serviceWorkers: "block" }));
   }

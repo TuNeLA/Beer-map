@@ -106,7 +106,7 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
         here: !!o.querySelector(".bh-here"), before: o.querySelector(".bh-here") && !!(o.querySelector(".bh-here").compareDocumentPosition(o.querySelector(".bh-list")) & 4) }; });
     await shot(page, "32-hem-nu");
     const has = (re) => !!ways && ways.t.some((x) => re.test(x));
-    ok(has(/Följ mig hem/) && has(/taxi/i) && has(/Hämta mig/) && has(/Lisa kör ikväll/) && has(/Fler sätt hem/) && has(/112/), "R-32 tap 1 opens Hem nu? with every way home (tap 2)", ways);
+    ok(has(/Följ mig hem/) && has(/taxi/i) && has(/Hämta mig/) && has(/Lisa kör ikväll/) && has(/Fler sätt hem/) && has(/112/), "R-32 tap 1 opens Ta dig hem with every way home (tap 2)", ways);
     ok(ways && !ways.small && ways.w <= 0 && ways.here && ways.before, "R-32 all targets are 44 px, no sideways scroll, the place for the 'Du är här' card is above the ways", ways);
     // the card of lane r-taxi: a stand-in takes the hook; it keeps its node when the screen is painted again
     const hook = await page.evaluate(async () => { BOLD_HEM.close(); const real = PN.pickup, got = []; PN.pickup = { into: (h, m) => { got.push([h.className, m]); const i = document.createElement("i"); i.id = "tst-pu"; h.appendChild(i); } };
@@ -125,7 +125,7 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
     await page.evaluate(() => document.querySelector("#bh-ov .bh-pri").click()); await wait(page, 1800);
     const w0 = await page.evaluate(() => { const c = document.querySelector("#sheet-body .hf-people input[data-k]"); if (c) c.click(); const g = document.querySelector("#sheet-body .hf-go"); return { people: !!c, go: !!g && !g.disabled, txt: document.getElementById("sheet-body").innerText }; });
     await shot(page, "32-walk-no-home");
-    ok(w0.people && w0.go && /trycker på Hemma/.test(w0.txt) && /Spara hemadress/.test(w0.txt), "R-32 Följ mig hem can start without a saved home", w0);
+    ok(w0.people && w0.go && /trycker på Hemma/.test(w0.txt) && /Sätt hemma-område/.test(w0.txt), "R-32 Följ mig hem can start without a saved home", w0);
     await page.evaluate(() => { const g = document.querySelector("#sheet-body .hf-go"); if (g) g.click(); }); await wait(page, 2500);
     const bn = await page.evaluate(() => { const x = document.getElementById("hf-banner"); return x && !x.hidden ? x.innerText.replace(/\n+/g, " | ") : null; });
     await shot(page, "32-walk-banner");
@@ -172,7 +172,7 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
     const sos = await page.evaluate(async () => { const b = document.querySelector("#bh-ov .bh-112"), box = document.querySelector("#bh-ov .bh-box"), add = document.createElement("div"); add.style.cssText = "flex:none;height:300px"; box.insertBefore(add, box.children[1]);   // as long as with the "Du är här" card
       box.scrollTop = 0; const r = b.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const o = { long: box.scrollHeight > box.clientHeight, b: r.bottom, h: innerHeight, top: !!(t && b.contains(t)) }; add.remove(); return o; });
     ok(sos.long && sos.b <= sos.h && sos.top, "R-32 'Ring 112' stays on the screen when the list is long", sos);
-    ok(/Home now\?/.test(en.t) && /Pick me up/.test(en.t) && /More ways home/.test(en.t) && !/[åäö]/i.test(en.t.replace(/Ludvika\w*|gänget|Lägret/gi, "")) && en.w <= 0, "R-32 English at 360 px: all texts in English, no sideways scroll", en);
+    ok(/Get home\?/.test(en.t) && /Pick me up/.test(en.t) && /More ways home/.test(en.t) && !/[åäö]/i.test(en.t.replace(/Ludvika\w*|gänget|Lägret/gi, "")) && en.w <= 0, "R-32 English at 360 px: all texts in English, no sideways scroll", en);
     await ctx.close();
     /* ---------- the flag off = as before ---------- */
     ({ ctx, page } = await open(b, { flag: false }));

@@ -87,7 +87,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
         precT: [...document.querySelectorAll("#sheet-body [data-prec]")].map((x) => x.textContent.trim()) }));
       const t = await title(page);
       ok("T-07/T-32 the eye opens a sheet 'Synlighet' (not a popover)", t === "Synlighet" && e.inSheet && !e.pop, { t, e });
-      ok("T-07 the sheet has Alla/Vänner/Spöke + Exakt/Område + Hemzon", e.seg >= 2 && e.prec === 2 && e.home, e);
+      ok("T-07 the sheet has Alla/Vänner/Spöke + Exakt/Område + Hemma-område", e.seg >= 2 && e.prec === 2 && e.home, e);
       ok("T-07 the place choice says 'Exakt plats' | 'Bara område' (words, not keys)", e.precT.join("|") === "Exakt plats|Bara område", e.precT);
       ok("T-07 no SOS and no 'Alla inställningar' in the eye sheet", !e.sos && !e.all, e);
       await shot(page, "eye");
@@ -121,7 +121,7 @@ const rowTexts = (page) => page.evaluate(() => [...document.querySelectorAll("#s
       await closeSheet(page);
       await page.evaluate(() => PNUI.openIkvall()); await wait(page, 1200);
       const gi = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return { st: b.querySelectorAll(".pn-ikv-seg, [data-st]").length, drv: /Jag kör/.test(b.textContent), row: !!b.querySelector(".pn-ikv-tomk") }; });
-      ok("T-35 'Gänget ikväll' (was Ikväll?) = who is out; no 2nd status control / Jag kör", (await title(page)) === "Gänget ikväll" && gi.st === 0 && !gi.drv && gi.row, gi);
+      ok("T-35 'Gruppen ikväll' (was Ikväll?) = who is out; no 2nd status control / Jag kör", (await title(page)) === "Gruppen ikväll" && gi.st === 0 && !gi.drv && gi.row, gi);
       await closeSheet(page);
     });
 

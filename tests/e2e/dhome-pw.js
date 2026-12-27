@@ -151,7 +151,7 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
     // storefinalrev 23 Dec: only a rounded home leaves the phone (3 decimals, about 100 m), never the exact point of Hemzon
     const priv = await page.evaluate(() => (document.querySelector("#sheet-body .hf-priv") || {}).textContent || "");
     ok("walk_start sends the home rounded to 3 decimals, not the exact point", !!walkBody && walkBody.p_home_lat === 60.145 && walkBody.p_home_lng === 15.18, walkBody);
-    ok("the sheet says that a rounded home is sent, and does not say that it stays on the phone only", /avrundad till ungefär 100 m/.test(priv) && /exakta adressen stannar på telefonen/.test(priv) && !/raderas när du ä hemma/.test(priv), priv);
+    ok("the sheet says that a rounded home is sent, and does not say that it stays on the phone only", /avrundad till ungefär 100 m/.test(priv) && /exakta adressen stannar på telefonen/.test(priv) && !/raderas när du är hemma/.test(priv), priv);
     // closed while waiting = no walk starts behind my back
     await wait(page, 600);
     const again2 = await page.evaluate(() => { const g = document.querySelector("#sheet-body .hf-go"); if (!g) return "no button"; g.disabled = false; g.click(); return "ok"; }); await wait(page, 300);

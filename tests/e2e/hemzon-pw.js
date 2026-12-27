@@ -19,7 +19,7 @@ async function open(browser, vp, o = {}) {
   const { ctx, page } = await H.ctxFor(browser, vp, { checkin: o.checkin });
   const errs = [], reqs = { mb: [], nom: [] };
   page.on("pageerror", (e) => errs.push(e.message));
-  if (o.gl) {   // the token before boot: the app map AND the Hemzon map run on (mocked) Mapbox GL
+  if (o.gl) {   // the token before boot: the app map AND the Hemma-område map run on (mocked) Mapbox GL
     await ctx.addInitScript((t) => { try { localStorage.setItem("olnu.mbToken", t); } catch (e) {} }, TOK);
     await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 3, support: "x", visning: "off", terms_ver: 1, store_mode: "off", mapbox_token: TOK }));
   }
@@ -44,7 +44,7 @@ async function open(browser, vp, o = {}) {
 }
 const openHz = async (p) => { await p.evaluate(() => window.HOMEZONE.open()); await p.waitForSelector("#sheet-body .hz-map", { timeout: 8000 }).catch(() => {}); await wait(p, 1500); };
 const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("olnu.home") || "null"));
-const clickSave = (p) => p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemzonen/.test(b.textContent)).click());
+const clickSave = (p) => p.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemma-området/.test(b.textContent)).click());
 const hits = (p) => p.evaluate(() => [...document.querySelectorAll("#sheet-body .ps-hit")].map((b) => b.textContent.trim()));
 const glOn = (p) => p.waitForFunction(() => { const m = (window.MBX._maps || []).find((x) => x.getContainer().classList.contains("hz-map")); return m && m.isGL() && m.getMapboxMap().loaded(); }, null, { timeout: 15000 }).then(() => true, () => false);
 
@@ -111,7 +111,7 @@ const RING = (sel) => {
         logo: !!el.querySelector(".mapboxgl-ctrl-logo") && getComputedStyle(el.querySelector(".mapboxgl-ctrl-logo")).display !== "none",
         scripts: [...document.scripts].filter((s) => /mapbox-gl/.test(s.src)).length, touch: mm ? mm.touchZoomRotate.isEnabled() : false };
     });
-    ok("B1 Hemzon map = a Mapbox GL map in the app's style (not the raster mini map)", gl && g.engine === "gl" && g.canvas && g.isGL && g.notMain && g.style === "hemzon-test", g);
+    ok("B1 Hemma-område map = a Mapbox GL map in the app's style (not the raster mini map)", gl && g.engine === "gl" && g.canvas && g.isGL && g.notMain && g.style === "hemzon-test", g);
     ok("B2 the circle is drawn on the GL map, the pin is there, pinch zoom on, one copy of GL, Mapbox logo shown", g.shapes >= 1 && g.pin && g.touch && g.scripts === 1 && g.logo, g);
     const box = await page.$eval("#sheet-body .hz-map", (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     await page.mouse.click(box.x + box.w * 0.25, box.y + box.h * 0.7); await wait(page, 800);
@@ -144,7 +144,7 @@ const RING = (sel) => {
       const f = await page.evaluate(() => {
         const b = document.getElementById("sheet-body"), br = b.getBoundingClientRect(), bot = Math.min(br.bottom, innerHeight) + 0.5;
         const vis = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= br.top - 0.5 && r.bottom <= bot; };
-        const save = [...b.querySelectorAll("button")].find((x) => /Spara hemzonen/.test(x.textContent)), del = b.querySelector(".hz2-del");
+        const save = [...b.querySelectorAll("button")].find((x) => /Spara hemma-området/.test(x.textContent)), del = b.querySelector(".hz2-del");
         return { scroll: b.scrollHeight - b.clientHeight, save: vis(save), del: vis(del), q: vis(b.querySelector(".hz-q")), map: vis(b.querySelector(".hz-map")), r: vis(b.querySelector("#hz-r")),
           mapH: Math.round(b.querySelector(".hz-map").getBoundingClientRect().height), info: b.querySelector(".hz2-line") && b.querySelector(".hz2-line").getBoundingClientRect().height };
       });

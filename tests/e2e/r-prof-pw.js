@@ -81,7 +81,7 @@ async function popups(b) {
   }
   // 5. another person's Hämta mig over my own ride sheet: an alarm still shows, and not on a button
   await sheet(page, "Kör inte ikväll", ROWS); await wait(page, 700); await calm(page); await later(page);
-  await page.evaluate(() => PN.toast("Oskar: Kan nån hämta mig?", { id: "pk-in-9", cls: "pk-toast", ms: 9000, urgent: true, action: { label: "Visa", fn() {} } })); await wait(page, 700);
+  await page.evaluate(() => PN.toast("Oskar: Kan någon hämta mig?", { id: "pk-in-9", cls: "pk-toast", ms: 9000, urgent: true, action: { label: "Visa", fn() {} } })); await wait(page, 700);
   t = await tips(page); let u = await under(page); await shot(page, "20-alarm-over-sheet");
   ok("R-20 an alarm shows over another sheet", t.length === 1, t); ok("R-20 … and it lies on no button", u.on.length === 0, u);
   await calm(page); await page.evaluate(() => PN.toast("Det gick inte. Försök igen.", { err: true, ms: 9000 })); await wait(page, 700);
@@ -163,7 +163,7 @@ async function small(b) {
     stops: [0, 1, 2].map((i) => ({ k: "k" + i, at: at(20 + i * 20), bar_id: "n3472634175", name: "Pitchers", lat: 60.14997, lng: 15.18679 })), homes: [], prev: null, ghost_me: false, bets: [], missions: [], agent: null }));
   await page.evaluate(() => AFTER2.openFor("11111111-2222-3333-4444-555555555555")); await wait(page, 1800);
   let ring = null; for (let i = 0; i < 12 && !ring; i++) { ring = await page.evaluate(() => { const a = document.querySelector(".a2-card .a2-av-big"); if (!a) return null; const q = a.getBoundingClientRect(), c = a.closest(".a2-card").getBoundingClientRect(); return { left: q.left - c.left, top: q.top - c.top, x: q.left }; }); if (!ring) { await page.evaluate(() => { const n = document.querySelector('.a2 [data-a2="next"]'); if (n) n.click(); }); await wait(page, 500); } }
-  await shot(page, "37-ring"); ok("R-37 Kvällsrapporten: the ring (7 px) round the avatar is not cut", !!ring && ring.left >= 7 && ring.x >= 7, ring);
+  await shot(page, "37-ring"); ok("R-37 Kvällens rapport: the ring (7 px) round the avatar is not cut", !!ring && ring.left >= 7 && ring.x >= 7, ring);
   ok("no page errors (small)", errs.length === 0, errs); await ctx.close();
 }
 

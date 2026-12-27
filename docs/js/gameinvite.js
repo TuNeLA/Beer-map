@@ -33,16 +33,16 @@
     sv: { pop: "{0} öppnade {1}", popOn: "{0} spelar {1}", join: "Gå med", no: "Inte nu", game: "ett spel", party: "Partyspel",
       cardT: "Spel · {0}", lobby: "Lobby – väntar på spelare · {0} med · Gå med", on: "Pågår – runda {1} · {0} med · Gå med",
       banT: "{0} väntar i {1}", banOn: "{0} spelar {1}", banLobby: "Spel i {0} · lobby öppen", banRun: "Spel i {0} · pågår", banX: "Inte för det här spelet",
-      req: "{0} vill vara med i {1}", see: "Visa", cap: "Inbjudan skickades inte: gänget har öppnat många spel i kväll.",
+      req: "{0} vill vara med i {1}", see: "Visa", cap: "Inbjudan skickades inte: gruppen har öppnat många spel i kväll.",
       muteQ: "Tysta spel från {0}?", mute: "Tysta", muted: "Spel från {0} är tystade. Slå på igen under Om gruppen.",
-      endT: "Spelet är slut", endP: "Inbjudan gäller inte längre. Spelet har stängt.", mapT: "Spel", mapSub: "Spela med gänget", toGroup: "Till grupperna", openGames: "Öppna spel", ok: "OK", gang: "gänget",
+      endT: "Spelet är slut", endP: "Inbjudan gäller inte längre. Spelet har stängt.", mapT: "Spel", mapSub: "Spela med gruppen", toGroup: "Till grupperna", openGames: "Öppna spel", ok: "OK", gang: "gruppen",
       playT: "Spela?", playS: "{0} och {1} är också på {2}.", playM: "{0} och {1} till är också på {2}.", playB: "Spela", playX: "Inte nu" },
     en: { pop: "{0} opened {1}", popOn: "{0} is playing {1}", join: "Join", no: "Not now", game: "a game", party: "Party game",
       cardT: "Game · {0}", lobby: "Lobby – waiting for players · {0} in · Join", on: "Playing – round {1} · {0} in · Join",
       banT: "{0} is waiting in {1}", banOn: "{0} is playing {1}", banLobby: "Game in {0} · lobby open", banRun: "Game in {0} · playing", banX: "Not for this game",
-      req: "{0} wants to join {1}", see: "Show", cap: "Invite not sent: the gang has opened many games tonight.",
+      req: "{0} wants to join {1}", see: "Show", cap: "Invite not sent: the group has opened many games tonight.",
       muteQ: "Mute games from {0}?", mute: "Mute", muted: "Games from {0} are muted. Turn them on again under About the group.",
-      endT: "The game is over", endP: "The invite is no longer valid. The game has closed.", mapT: "Games", mapSub: "Play with the gang", toGroup: "To the groups", openGames: "Open games", ok: "OK", gang: "the gang",
+      endT: "The game is over", endP: "The invite is no longer valid. The game has closed.", mapT: "Games", mapSub: "Play with the group", toGroup: "To the groups", openGames: "Open games", ok: "OK", gang: "the group",
       playT: "Play?", playS: "{0} and {1} are at {2} too.", playM: "{0} and {1} more are at {2} too.", playB: "Play", playX: "Not now" }
   };
   var NAMES = {

@@ -204,7 +204,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const opened = await page.evaluate(() => !!(window.PNIKV && window.PNIKV.open && window.PNIKV.open()));
       await until(page, () => !!document.querySelector("#sheet [data-gi-spel]"), null, 5000);
       const row = await page.evaluate(() => { const r = document.querySelector("#sheet [data-gi-spel]"); return r ? { t: r.innerText.replace(/\s+/g, " "), h: Math.round(r.getBoundingClientRect().height) } : null; });
-      ok("T20-01: 'Spel · Spela med gänget' row in Min kväll (the map's top-left chip), 44 px+", opened && !!row && /^Spel/.test(row.t) && /Spela med gänget/.test(row.t) && row.h >= 44, { opened, row });
+      ok("T20-01: 'Spel · Spela med gruppen' row in Min kväll (the map's top-left chip), 44 px+", opened && !!row && /^Spel/.test(row.t) && /Spela med gruppen/.test(row.t) && row.h >= 44, { opened, row });
       await shot(page, "min-kvall-spel");
       ok("no page errors (4)", errs.length === 0, errs);
       await ctx.close();
