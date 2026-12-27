@@ -18,8 +18,8 @@
     "vis.alla": "Alla", "vis.vanner": "Vänner", "vis.spoke": "Spöke",
     // fixS T-09: honest per group of people (server rule 0340, unchanged): your groups see the pin + name; a friend
     // outside your groups and strangers see only the area (or the bar), no name.
-    "vis.allaNote": "Gruppen ser din pin och ditt namn. Vänner utanför gruppen och alla andra ser bara området eller krogen, utan namn.",
-    "vis.vannerNote": "Gruppen ser din pin och ditt namn. Vänner utanför gruppen ser bara området. Andra ser ingenting.",
+    "vis.allaNote": "Gänget ser din pin och ditt namn. Vänner utanför gänget och alla andra ser bara området eller krogen, utan namn.",
+    "vis.vannerNote": "Gänget ser din pin och ditt namn. Vänner utanför gänget ser bara området. Andra ser ingenting.",
     "vis.spokeNote": "Ingen ser dig på kartan. Dina öl räknas ändå.",
     "vis.lblAlla": "Syns: Alla", "vis.lblVanner": "Syns: Vänner", "vis.lblSpoke": "Spöke",
     "vis.hide": "Göm min pin", "vis.hideSub": "Ta bort pinnen från kartan ikväll",
@@ -32,11 +32,11 @@
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("sv-neutral", P); } catch (e) {}
   // E8 (lane i18n): the English pack (DIALEKT.t reads "en-neutral" when the app is in English; js/lang.js)
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("en-neutral", { "vis.head": "Who sees you?", "vis.alla": "Everyone", "vis.vanner": "Friends only", "vis.spoke": "Ghost",
-    "vis.allaNote": "The group sees your pin and your name. Friends outside the group and everyone else see only the area or the bar, no name.",
-    "vis.vannerNote": "The group sees your pin and your name. Friends outside the group see only the area. Others see nothing.",
+    "vis.allaNote": "The crew sees your pin and your name. Friends outside the crew and everyone else see only the area or the bar, no name.",
+    "vis.vannerNote": "The crew sees your pin and your name. Friends outside the crew see only the area. Others see nothing.",
     "vis.spokeNote": "Nobody sees you on the map. Your beers still count.", "vis.lblAlla": "Visible", "vis.lblVanner": "Friends", "vis.lblSpoke": "Ghost",
-    "vis.hide": "Hide my pin", "vis.hideSub": "Remove the pin from the map tonight", "vis.home": "Home area", "vis.homeOn": "On · {r} m · at home only an area shows",
-    "vis.homeOff": "Off · set your home", "vis.sos": "SOS to the group", "vis.sosSub": "Send your exact position to the group", "vis.sosTitle": "SOS",
+    "vis.hide": "Hide my pin", "vis.hideSub": "Remove the pin from the map tonight", "vis.home": "Home zone", "vis.homeOn": "On · {r} m · at home only an area shows",
+    "vis.homeOff": "Off · set your home", "vis.sos": "SOS to the crew", "vis.sosSub": "Send your exact position to the group", "vis.sosTitle": "SOS",
     "vis.sosLead": "Only when something is wrong. In danger: call 112.", "vis.all": "All settings", "vis.allSub": "Privacy, place and safety", "vis.setHead": "Visibility & safety" }); } catch (e) {}
   // sweepE T-07: the texts of the one privacy sheet (sv + en twin)
   var XT = {"vis.title": ["Synlighet", "Visibility"], "vis.precHead": ["Plats för nya öl", "Place for new beers"], "vis.exact": ["Exakt plats", "Exact spot"], "vis.area": ["Bara område", "Area only"], "vis.precExact": ["Nya öl visar din exakta plats för den som får se dig.", "New beers show your exact spot to those who may see you."], "vis.precArea": ["Nya öl visar bara området.", "New beers show only the area."], "vis.precSpoke": ["Spöke: ingen pin syns. Valet gäller när du syns igen.", "Ghost: no pin shows. The choice holds when you are visible again."]};

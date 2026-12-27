@@ -27,7 +27,7 @@
     "Det är du, det. Kartans stoltaste prick.",
     "Hemlig agent. Öppen plånbok. Ibland.",
     "Uppdraget: en till. Sen hem. Kanske.",
-    "Rapporterar från fronten, är allt lugnt?",
+    "Rapporterar från fronten, ä allt lugnt?",
     "Bärs i blodet, Dalarna i hjärtat.",
     "Specialstyrka: hittar baren i mörker.",
     "Kodnamn hemligt. Törsten ä int' dä.",

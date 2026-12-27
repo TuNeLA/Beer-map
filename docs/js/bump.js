@@ -142,7 +142,7 @@
     if (/slow_down/.test(m)) return "Lugnt! En skål i taget.";
     if (/bump_limit/.test(m)) return "Nog med skålar för ikväll.";
     if (/feature_off/.test(m)) return "Skåla med telefonen är inte på än.";
-    return "Det gick inte. Försök igen.";
+    return "Det gick inte. Prova igen.";
   }
   function cssOnce() {
     var l = [].filter.call(document.querySelectorAll('link[rel="x-lazy-css"]'), function (x) { return /bump\.css/.test(x.getAttribute("href") || ""); })[0];
@@ -268,7 +268,7 @@
           }, function () { if (++tries >= CFG.pollMax) miss(); else wait(); });
         }, CFG.pollMs);
       })();
-    }, function () { miss("Ingen täckning. Försök igen."); });
+    }, function () { miss("Ingen täckning. Prova igen."); });
   }
   function miss(text) {
     if (!st) return;

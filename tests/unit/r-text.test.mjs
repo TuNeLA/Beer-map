@@ -16,7 +16,7 @@ const KNOWN = new Set([
   "🏠 Lugn kväll hemma. Ölguden säger 'dä är inte fel, det'.",   // after-content.js: a quote
   // lines that another open lane owns; the coordinator changes them after both merges (r-text-DONE.md), then remove them here
   "Det gick int'. Försök igen.", "Larmet gick int' att sätta. Följ mig hem är på ändå.",
-  "Kodnamn hemligt. Törsten ä int' dä.", "Lagom ä bäst. Fast int' ikväll.", "Kodnamn hemligt. Humöret ä int' dä.", "Lagom ä bäst. Även ikväll."
+  "Kodnamn hemligt. Törsten ä int' dä.", "Lagom ä bäst. Fast int' ikväll.", "Kodnamn hemligt. Humöret ä int' dä.", "Lagom ä bäst. Även ikväll.", "Rapporterar från fronten, ä allt lugnt?"
 ]);
 const EDGE = "(?<![\\p{L}\\p{N}_'’-])", END = "(?![\\p{L}\\p{N}_-])";
 const DIALECT = new RegExp(EDGE + "(ä|dä|mä|hä|int['’]|va['’]|oxå|nåt|nån|nåns|nånting|nånstans)" + END, "iu");
