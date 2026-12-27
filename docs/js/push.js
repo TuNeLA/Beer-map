@@ -151,13 +151,13 @@
     ["ute", "🍺 Vänner går ut", "Första ölen, incheckning, Kom hit, ETA"],
     ["chat", "💬 Gruppchatt", "Samlas i en notis per grupp"],
     ["dm", "🔒 Privata meddelanden", ""],
-    ["plan", "📅 Inbjudningar och inkallelser", "Svar, påminnelser, lägesrapport, skåltimmen"],
+    ["plan", "📅 Inbjudningar och samlingar", "Svar, påminnelser, lägesrapport, skåltimmen"],
     ["vanner", "🤝 Vänförfrågningar", ""],
     ["bar", "🏰 Krogtips och övertag", ""],
     ["kaos", "🔥 Kaos i stan", "Max en per kväll"],
     ["kul", "⬆️ Befordringar, helgstreak, film", ""],
-    ["film", "📸 Engångskameran", "När gänget börjar fota, och när filmen är framkallad"],   // 0195 (only when the server lists it)
-    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När någon i gänget öppnar ett spel", "When someone in the gang opens a game")]   // a2deliv / 0556 (only when the server lists it)
+    ["film", "📸 Engångskameran", "När gruppen börjar fota, och när filmen är framkallad"],   // 0195 (only when the server lists it)
+    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När någon i gruppen öppnar ett spel", "When someone in the group opens a game")]   // a2deliv / 0556 (only when the server lists it)
   ];
   var QUIET = [["", "Av"], ["23-8", "23–08"], ["0-9", "00–09"], ["1-10", "01–10"], ["2-11", "02–11"], ["3-12", "03–12"], ["8-17", "08–17 (jobbtid)"]];
   var CAPS = [[0, "4 (standard)"], [5, "5"], [10, "10"], [20, "20"], [99, "Obegränsat"]];   // gw: v28 default 4 per night
@@ -398,7 +398,7 @@
     css();
     var g = o.group ? String(o.group).slice(0, 40) : "";
     var box = mk("div", { class: "pn-prime", role: "dialog", "aria-label": "Notiser" }, [
-      mk("div", { class: "pn-prime-t", text: "🔔 Vet när " + (g || "gänget") + " drar ut" }),
+      mk("div", { class: "pn-prime-t", text: "🔔 Vet när " + (g || "gruppen") + " drar ut" }),
       mk("div", { class: "pn-prime-s", text: "Max 4 notiser per kväll. Aldrig mitt i natten." })
     ]);
     var yes = mk("button", { type: "button", class: "ds-btn ds-btn-primary", "data-prime": "yes", text: "Slå på" });
@@ -540,11 +540,11 @@
   /* ---------- F. settings v2: 5 rows + Mer + Färre notiser ---------- */
   var ROWS2 = [
     ["ute", "🍺 Vänner ute", "När en vän drar ut eller checkar in. En notis per kväll som uppdateras.", ["ute"]],
-    ["ikvall", "🌙 Ikväll?", "Fre och lör, när minst två i gänget ska ut. Max en i veckan.", ["ikvall"]],
-    ["film", "📸 Bilder", "När gänget börjar fota och när filmen är framkallad.", ["film"]],
+    ["ikvall", "🌙 Ikväll?", "Fre och lör, när minst två i gruppen ska ut. Max en i veckan.", ["ikvall"]],
+    ["film", "📸 Bilder", "När gruppen börjar fota och när filmen är framkallad.", ["film"]],
     ["plan", "📅 Event och planer", "Inbjudningar, påminnelse en timme innan, skjuts och stängning.", ["plan"]],
-    ["gang", "👥 Gänget", "Helger i rad, krogar ni tar över och befordringar.", ["gang", "kul", "bar"]],
-    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När någon i gänget öppnar ett spel. Tysta en grupp under Om gruppen.", "When someone in the gang opens a game. Mute one group under About the group."), ["spel"]]   // a2deliv: kind 'spel' (0556)
+    ["gang", "👥 Gruppen", "Helger i rad, krogar ni tar över och befordringar.", ["gang", "kul", "bar"]],
+    ["spel", L2("Spelinbjudningar", "Game invites"), L2("När någon i gruppen öppnar ett spel. Tysta en grupp under Om gruppen.", "When someone in the group opens a game. Mute one group under About the group."), ["spel"]]   // a2deliv: kind 'spel' (0556)
   ];
   var MORE2 = [
     ["chat", "💬 Meddelanden", "Gruppchatt och privata. Samlas i en notis.", ["chat", "dm"]],
@@ -612,7 +612,7 @@
     cs.addEventListener("change", function () { st.cap = +cs.value || 0; save(); });
     box.appendChild(mk("h3", { text: "🍺 Max per kväll" }));
     box.appendChild(mk("p", { class: "muted", style: "font-size:var(--fs-14);margin:0 0 6px",
-      text: "Gäller vänner ute, Ikväll?, bilder och gänget. Chatt och planer räknas inte. Den sista platsen sparas till det viktigaste." + (d.tonight ? " Ikväll: " + d.tonight + " st." : "") }));
+      text: "Gäller vänner ute, Ikväll?, bilder och gruppen. Chatt och planer räknas inte. Den sista platsen sparas till det viktigaste." + (d.tonight ? " Ikväll: " + d.tonight + " st." : "") }));
     box.appendChild(cs);
     box.hidden = false;
     css();

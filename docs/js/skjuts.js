@@ -320,7 +320,7 @@
       if (r.error) { A.toast(errText(r.error), { err: true }); return; }
       P = P || { incoming: [] }; P.driving = !!on;
       drv = {};   // group lists reload
-      A.toast(on ? "🚗 Du kör ikväll. Gänget ser 🚗 vid ditt namn." : "🚗 Av. Du kör inte ikväll.", { ms: 3500 });
+      A.toast(on ? "🚗 Du kör ikväll. Gruppen ser 🚗 vid ditt namn." : "🚗 Av. Du kör inte ikväll.", { ms: 3500 });
       paintIkv(); refreshGroups(); fastLoop();   // ride3: a driver who turns "Jag kör" on starts the 5 s offer check
       try { if (window.LASK && window.LASK.sync) window.LASK.sync(); } catch (e) {}   // ride3: LÄSK! / ANNAT hidden at once
       try { if (A.updateCounts) A.updateCounts(); } catch (e) {}
@@ -341,7 +341,7 @@
     var sw = h("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(on), "aria-label": "Jag kör ikväll" });
     sw.addEventListener("click", function () { setDriver(!driving(), sw); });
     ikvEl.appendChild(h("div", { class: "toggle-row pk-ikv-row" }, [h("span", { class: "pk-ikv-t" }, [h("b", { text: "🚗 Jag kör ikväll" }),
-      h("small", { text: "Gänget ser 🚗 vid ditt namn och kan fråga om skjuts. Räknas aldrig som dryck. Nollställs kl 05." })]), sw]));
+      h("small", { text: "Gruppen ser 🚗 vid ditt namn och kan fråga om skjuts. Räknas aldrig som dryck. Nollställs kl 05." })]), sw]));
     try { var ex = RD() && RD().ikvExtra(on); if (ex) ikvEl.appendChild(ex); } catch (e) {}   // lane ride: car note + the ÖL! rule
   }
 

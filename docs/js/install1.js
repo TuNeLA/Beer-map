@@ -25,13 +25,13 @@
   // stay only where they name the menu item as Chrome / Samsung Internet write it (inst.and2s, inst.sam2s).
   var P = {
     "inst.title": "Installera appen",
-    "inst.lead": "Då startar PintsNow som en riktig app, och du får notiser när gänget drar ut. Tar 10 sekunder.",
+    "inst.lead": "Då startar PintsNow som en riktig app, och du får notiser när gruppen drar ut. Tar 10 sekunder.",
     "inst.lead2": "Andra kvällen! På hemskärmen startar appen snabbare, och du missar inga notiser.",
     "inst.ios1": "Tryck på {i} Dela", "inst.ios1s": "Nere i mitten av Safari",
     "inst.ios1n": "Tryck på {i} nere till höger", "inst.ios1ns": "Sen på Dela",
     "inst.ios2": "Välj {i} Lägg till på hemskärmen", "inst.ios2s": "Scrolla ner i listan om du inte ser den",
     "inst.ios3": "Tryck Lägg till", "inst.ios3s": "Öppna sen PintsNow från hemskärmen",
-    "inst.ios4": L("Öppna PintsNow från hemskärmen", "Open PintsNow from the home screen"), "inst.ios4s": L("Frågar appen efter en flyttkod? Tryck Klistra in.", "Does the app ask for a move code? Tap Paste."),
+    "inst.ios4": L("Öppna PintsNow från hemskärmen", "Open PintsNow from the home screen"), "inst.ios4s": L("Frågar appen efter en kod till ny telefon? Tryck Klistra in.", "Does the app ask for a transfer code? Tap Paste."),
     "inst.iospush": "På iPhone kommer notiser bara när appen ligger på hemskärmen.",
     "inst.and1": "Tryck på {i} uppe till höger", "inst.and1s": "Menyn i Chrome",
     "inst.and2": "Välj {i} Installera app", "inst.and2s": "Eller Lägg till på startskärmen",
@@ -44,7 +44,7 @@
     "inst.inapp": "Den här appen kan inte installera PintsNow. Öppna länken i {b}:",
     "inst.inapp1": "Tryck på {i} uppe i hörnet", "inst.inapp2": "Välj Öppna i webbläsaren",
     "inst.copy": "Kopiera länk", "inst.copied": "Kopierad!",
-    "inst.desk": "PintsNow bor i mobilen", "inst.deskp": "Skanna koden med mobilkameran. Funkar på iPhone och Android.",
+    "inst.desk": "PintsNow bor i telefonen", "inst.deskp": "Skanna koden med telefonens kamera. Funkar på iPhone och Android.",
     "inst.skip": "Fortsätt utan att installera"
   };
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("sv-neutral", P); } catch (e) {}

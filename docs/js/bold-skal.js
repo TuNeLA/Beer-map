@@ -192,7 +192,7 @@
 
   /* ---------- group mode: Av · Helg · Varje kväll ---------- */
   var MODES = [["off", "Av"], ["helg", "Helg"], ["alla", "Varje kväll"]];
-  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gänget är ute.",
+  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gruppen är ute.",
     alla: "En hemlig tid varje kväll 20–01. Ingen vet när – inte ens chefen." };
   function modeRow(root, g, d, oldRow) {
     if (!on() || !A || !root || !g) return false;

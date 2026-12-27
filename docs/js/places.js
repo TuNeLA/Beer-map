@@ -34,8 +34,8 @@
   var T = {
     head: ["🍽️ Restauranger på kartan", "🍽️ Restaurants on the map"],
     row: ["🍽️ Visa restauranger", "🍽️ Show restaurants"],
-    note: ["Små prickar för restauranger, kaféer och gatukök från zoom 16. Krogarna går alltid först.",
-      "Small dots for restaurants, cafés and fast food from zoom 16. Bars always come first."],
+    note: ["Små prickar för restauranger, kaféer och gatukök när du zoomar in. Krogarna går alltid först.",
+      "Small dots for restaurants, cafés and fast food when you zoom in. Bars always come first."],
     onT: [["🍽️ Restaurangerna är tillbaka på kartan. Spaningen fortsätter.", "🍽️ Matställena är inne i rapporten igen.",
       "🍽️ Käket är kartlagt. Truppen marscherar på magen."], ["🍽️ Restaurants are back on the map."]],
     offT: [["🍽️ Restaurangerna gömda. Bara krogarna kvar – som Dalregementet vill ha't.", "🍽️ Matställena är bortplockade. Kartan andas ut.",

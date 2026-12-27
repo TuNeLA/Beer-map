@@ -16,13 +16,13 @@
   function sv() { return !I || I.lang !== "en"; }
   var S = {
     sv: {
-      btn: "💡 Önska en feature", chip: "💡 Önska", chipAria: "Önska en ny funktion", title: "💡 Önska en feature",
+      btn: "💡 Önska en funktion", chip: "💡 Önska", chipAria: "Önska en ny funktion", title: "💡 Önska en funktion",
       intro: "Vad saknar du i PintsNow? Skriv det här. Ägaren läser allt och bygger det som flest vill ha.",
       label: "Din önskan", ph: "T.ex. \"Ett läge där man ser vilka krogar som har uteservering\"",
       cat: "Vad gäller det? (valfritt)", cats: { kartan: "🗺️ Kartan", grupper: "👥 Grupper", chatt: "💬 Chatt", lek: "🎲 Lek", texter: "✍️ Texter", annat: "✨ Annat" },
       showName: "Visa mitt namn ({0})", send: "💡 Skicka önskan", top: "🔥 Mest önskat", empty: "Inga önskningar än. Bli först!",
       me2: "👍 Jag vill också", me2on: "👍 Du vill också", mine: "din", left: "Du kan skicka {0} till idag.", noneLeft: "Max 5 önskningar per dag. Kom tillbaka imorgon!",
-      need: "Skriv minst 3 tecken.", load: "Kunde inte hämta listan.", fail: "Något gick fel. Försök igen.",
+      need: "Skriv minst 3 tecken.", load: "Kunde inte hämta listan. Försök igen.", fail: "Något gick fel. Försök igen.",
       status: { ny: "", planerad: "📌 Planerad", byggs: "🔨 Byggs", klar: "✅ Klar", nej: "🚫 Blir inte", dold: "🙈 Dold" },
       get dup() { return DIALEKT.v("wish.dup", 0, null, "Nån har redan önskat samma sak – din röst är tillagd! 👍"); },
       voteOn: DIALEKT.list("wish.voteOn", ["👍 Noterat! En röst till.", "👍 Röst lagd. Stark i flocken.", "👍 Ni blir fler. Ägaren ser det.", "👍 Plus ett!", "👍 Räknat och klart."], {n: 5}),
@@ -37,7 +37,7 @@
       cat: "What is it about? (optional)", cats: { kartan: "🗺️ Map", grupper: "👥 Groups", chatt: "💬 Chat", lek: "🎲 Games", texter: "✍️ Texts", annat: "✨ Other" },
       showName: "Show my name ({0})", send: "💡 Send wish", top: "🔥 Most wanted", empty: "No wishes yet. Be the first!",
       me2: "👍 Me too", me2on: "👍 You too", mine: "yours", left: "You can send {0} more today.", noneLeft: "Max 5 wishes per day. Come back tomorrow!",
-      need: "Write at least 3 characters.", load: "Could not load the list.", fail: "Something went wrong. Try again.",
+      need: "Write at least 3 characters.", load: "Could not load the list. Try again.", fail: "Something went wrong. Try again.",
       status: { ny: "", planerad: "📌 Planned", byggs: "🔨 Building", klar: "✅ Done", nej: "🚫 Not planned", dold: "🙈 Hidden" },
       dup: "Someone already wished for that – your vote is added! 👍",
       voteOn: ["👍 Noted! One more vote.", "👍 Vote added."], voteOff: ["Vote removed."],

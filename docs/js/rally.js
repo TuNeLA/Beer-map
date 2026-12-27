@@ -26,13 +26,13 @@
         "Signal från fältet", "Någon behöver sällskap", "Radion sprakar: förstärkning", "En tropp söker manskap",
         "Lägesrapport: ensam soldat på post", "Det behövs en till", "Flaggan är hissad", "Posten är bemannad – av en",
         "Kallelse till fronten", "Uppdrag: anslut", "Lugnt läge, men kom gärna", "Spaning: en vän väntar"],
-      2: ["Två trupper kallar – det brinner", "Dubbel inkallelse – nu är det allvar", "Två flaggor på samma ställe",
+      2: ["Två trupper kallar – det brinner", "Dubbel samling – nu är det allvar", "Två flaggor på samma ställe",
         "Andra signalen – det händer grejer", "Två röster i radion – kom nu", "Det är två som ropar, soldat",
         "Två trupper håller ställningen", "Förstärkning ×2 begärd", "Läget trappas upp – två kallar",
         "Andra vågen kallar", "Två soldater, en krog – häng på", "Dubbelt upp på fronten", "Två larm på samma plats",
         "Det växer det – två kallar", "Två mot världen – kom och jämna ut", "Andra trumpeten har blåst"],
       3: ["LARM: hela plutonen behövs", "Trefaldigt larm – alla man till posten", "Tre trupper kallar – stridsberedskap",
-        "Röd flagg: tre inkallelser", "Plutonen samlas – är du med?", "Larmet går! Tre ropar på samma ställe",
+        "Röd flagg: tre samlingar", "Plutonen samlas – är du med?", "Larmet går! Tre ropar på samma ställe",
         "Högsta beredskap i kvarteret", "Tre man på radion – nu gäller det", "Allvar nu: plutonen kallas in",
         "Sirenerna tjuter – tre kallar", "Tredje signalen – ingen sitter hemma", "Krigsrådet har talat: kom",
         "Fältet brinner – plutonen behövs", "Tre flaggor i backen – mönstra på", "LARM LARM – samling vid flaggan",
@@ -46,8 +46,8 @@
     },
     en: {
       1: ["Back-up requested", "One soldier calls for help", "The squad needs people", "Alone at the front – come!", "Signal from the field", "Someone wants company"],
-      2: ["Two squads calling – it's on fire", "Double call-out – this is serious", "Two flags on one spot", "Second signal – things are happening", "Two voices on the radio – come now", "Back-up ×2 requested"],
-      3: ["ALARM: the whole platoon is needed", "Triple alarm – all hands to the post", "Three squads calling – battle stations", "Red flag: three call-outs", "Sirens wailing – three calling", "The platoon assembles – are you in?"],
+      2: ["Two squads calling – it's on fire", "Double gathering – this is serious", "Two flags on one spot", "Second signal – things are happening", "Two voices on the radio – come now", "Back-up ×2 requested"],
+      3: ["ALARM: the whole platoon is needed", "Triple alarm – all hands to the post", "Three squads calling – battle stations", "Red flag: three gatherings", "Sirens wailing – three calling", "The platoon assembles – are you in?"],
       4: ["TOTAL MOBILISATION", "GENERAL MOBILISATION – all of Dalarna", "CODE RED: all troops here", "The whole army is called in", "Every soldier to the front", "Headquarters pressed the red button"]
     }
   };

@@ -44,7 +44,7 @@
         main.appendChild(el("div", { class: "pt-chips" }, inPlayers(d).map(function (p) { return el("span", { class: "pt-chip ok", "data-gi": "fire", text: p.name }); })));
         foot.appendChild(btn("Till omröstningen ›", "pt-go pt-xl", function () { act("next"); }, { "data-gi": "ballot" }));
       } else if (d.phase === "vote") {
-        main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "fire" }), H("RÅDSLAG: RÖSTA UT NÅGON", "xl"), P("Hemlig röst på er lur.")]));
+        main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "fire" }), H("RÅDSLAG: RÖSTA UT NÅGON", "xl"), P("Hemlig röst på er telefon.")]));
         main.appendChild(progress(d));
         foot.appendChild(btn("Räkna rösterna ›", "pt-go pt-xl", function () { act("next"); }));
       } else if (d.phase === "result") {

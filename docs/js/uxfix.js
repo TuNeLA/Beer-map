@@ -153,10 +153,10 @@
         try { A.refresh(); } catch (e) {}
       } else if (btn) { btn.disabled = false; btn.textContent = L("🚪 Checka ut", "🚪 Check out"); }
     };
-    if (outOff) { A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out is not available yet."), { err: true }); fin(false); return; }
+    if (outOff) { A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out does not work right now. Try again later."), { err: true }); fin(false); return; }
     A.rpc("check_out").then(function (r) {
       if (r.error) {
-        if (U.missing && U.missing(r.error)) { outOff = true; A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out is not available yet."), { err: true }); }
+        if (U.missing && U.missing(r.error)) { outOff = true; A.toast(L("Utcheckning fungerar inte just nu. Försök igen senare.", "Check-out does not work right now. Try again later."), { err: true }); }
         else A.toast(L("Kunde inte checka ut. Försök igen.", "Could not check out. Try again."), { err: true });
         fin(false); return;
       }

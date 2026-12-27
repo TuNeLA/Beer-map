@@ -31,13 +31,13 @@
   /* ---------- The meriter table (same numbers as migration 0036 and CONTRACT.md v26) ---------- */
   var ACTS = [
     // [kind, emoji, points, sv name, en name, sv cap, en cap]
-    ["squad", "🪖", 10, "Natt med truppen", "Night with the squad", "1 gång per natt. En kompis ur gruppen inom 150 m (pin eller incheckning).", "Once a night. A group-mate within 150 m (pin or check-in)."],
+    ["squad", "🪖", 10, "Natt med gruppen", "Night with the group", "1 gång per natt. En kompis ur gruppen inom 150 m (pin eller incheckning).", "Once a night. A group-mate within 150 m (pin or check-in)."],
     ["duel_win", "⚔️", 15, "Vinna en gruppduell", "Win a group duel", "Varje medlem som drack i duellen.", "Every member who drank in the duel."],
     ["duel", "🛡️", 5, "Vara med i en duell", "Take part in a duel", "Per duell.", "Per duel."],
-    ["rally_yes", "✅", 5, "Svara ✅ Kommer på en inkallelse", "Answer ✅ Coming to a call-out", "Max 3 per natt.", "Max 3 a night."],
+    ["rally_yes", "✅", 5, "Svara ✅ Kommer på en samling", "Answer ✅ Coming to a gathering", "Max 3 per natt.", "Max 3 a night."],
     ["invite_show", "📨", 3, "Säga ✅ Kommer på en inbjudan och dyka upp (±2 h)", "Say ✅ Coming to an invite and show up (±2 h)", "Max 2 per natt.", "Max 2 a night."],
     ["arrive", "🏃", 5, "Komma fram dit (ETA eller incheckning inom 2 h)", "Actually arrive (ETA or check-in within 2 h)", "Max 3 per natt.", "Max 3 a night."],
-    ["callout", "📯", 5, "Kom hit! eller en inkallelse med 2+ svar", "Come here! or a call-out with 2+ answers", "Max 2 per natt.", "Max 2 a night."],
+    ["callout", "📯", 5, "Kom hit! eller en samling med 2+ svar", "Come here! or a gathering with 2+ answers", "Max 2 per natt.", "Max 2 a night."],
     ["buddy", "🚑", 5, "Kolla läget med en kompis på 10+", "Check on a friend at 10+", "Max 2 per natt.", "Max 2 a night."],
     ["home", "🏠", 5, "Trycka ”Jag är hemma”", "Tap \"I'm home\"", "1 gång per natt.", "Once a night."],
     ["status", "📸", 5, "Svara på lägesrapporten i tid", "Answer the status report in time", "Max 3 per natt.", "Max 3 a night."],
@@ -62,11 +62,11 @@
   var LINES = {
     // 0345: points an earlier action could not give (one rank per action) are paid out at the next action.
     carry: DIALEKT.list("meriter.carry", [
-      "⭐ Innestående meriter från förra uppdraget. Nu är de dina.",
-      "⭐ Kvartermästaren har räknat klart. Resten av meriterna är utbetalda.",
+      "⭐ Innestående poäng från förra uppdraget. Nu är de dina.",
+      "⭐ Kvartermästaren har räknat klart. Resten av poängen är utbetalda.",
       "⭐ En befordran i taget, soldat. Här kommer resten.",
-      "⭐ Staben har stämplat papperen. Sparade meriter levererade.",
-      "⭐ Meriter i reserv har ryckt in."
+      "⭐ Staben har stämplat papperen. Sparade poäng levererade.",
+      "⭐ Poäng i reserv har ryckt in."
     ], {n: 5}),
     squad: DIALEKT.list("meriter.squad", [
       "🪖 Truppen är samlad. Generalstaben gråter av lycka.",
@@ -105,7 +105,7 @@
       "🍻 En skål i rätt tid är värd en medalj. Nästan.",
       "🍻 Du spred lite värme. Truppen märker sånt.",
       "🍻 Skål! Moralen höjs med en hel procent.",
-      "🍻 Ge en skål, få en merit. Så funkar armén."
+      "🍻 Ge en skål, få ett poäng. Så funkar armén."
     ], {n: 10}),
     skal_get: DIALEKT.list("meriter.skal_get", [
       "🥂 Nån skålade för dig. Du är omtyckt!",
@@ -120,13 +120,13 @@
       "🥂 Du är populär i kväll. Skål tillbaka?"
     ], {n: 10}),
     rally_yes: DIALEKT.list("meriter.rally_yes", [
-      "✅ Du svarade på inkallelsen. En sann soldat.",
+      "✅ Du svarade på samlingen. En sann soldat.",
       "✅ ”Kommer!” Det är vad kompisar säger.",
       "✅ Inryckning bekräftad. Marschera!",
       "✅ Truppen räknar med dig nu. Bra!",
-      "✅ Du ställde upp. Det ger meriter.",
+      "✅ Du ställde upp. Det ger poäng.",
       "✅ Förstärkning på väg. Det var du.",
-      "✅ Ja på inkallelsen. Kaptenen ler.",
+      "✅ Ja på samlingen. Kaptenen ler.",
       "✅ Du sa ja. Inga ursäkter, bara stövlar.",
       "✅ Signalen hördes och du svarade. Bra soldat.",
       "✅ Kommer! Det enklaste ordet i armén."
@@ -145,8 +145,8 @@
     ]),
     callout: DIALEKT.list("meriter.callout", [
       "📯 Du blåste till samling och folk kom. Ledarskap!",
-      "📯 Inkallelsen fick svar. Du är en riktig befälhavare.",
-      "📯 Truppen lyssnar på dig. Det ger meriter.",
+      "📯 Samlingen fick svar. Du är en riktig befälhavare.",
+      "📯 Truppen lyssnar på dig. Det ger poäng.",
       "📯 Du samlade gänget. Det är inte alla som klarar det.",
       "📯 Kom hit! Och folk tänkte komma. Bra.",
       "📯 Befälet har talat. Soldaterna svarade.",
@@ -160,7 +160,7 @@
       "🚑 Sjukvårdare i fält. Tack för att du bryr dig.",
       "💚 Du tog hand om en vän. Det är värt mer än alla öl.",
       "🚑 Ingen lämnas kvar. Du såg till det.",
-      "💚 Omtanke är också en merit. Den största.",
+      "💚 Omtanke ger också poäng. De finaste.",
       "🚑 Kompisvakt i tjänst. Bra jobbat.",
       "💚 Du ställde upp när det behövdes. Respekt.",
       "🚑 Fältskären kollar läget. Det var du.",
@@ -223,7 +223,7 @@
       "🛡️ Du höll linjen. Bra jobbat.",
       "🛡️ Kamp är kamp. Du var där.",
       "🛡️ Duellveteran. Det låter bra.",
-      "🛡️ Du kämpade för fanan. Merit!",
+      "🛡️ Du kämpade för fanan. Poäng!",
       "🛡️ Med i matchen. Det är det som gäller.",
       "🛡️ En till duell i loggboken."
     ]),
@@ -235,7 +235,7 @@
       "🎲 Bingo, uppdrag eller orakel – du fixade det.",
       "🎲 Strateg i fält. Bra spelat.",
       "🎲 Du vann. Lagom kaxigt nu.",
-      "🎲 Leken ger meriter. Vem visste?",
+      "🎲 Leken ger poäng. Vem visste?",
       "🎲 Taktiskt geni. Nästan.",
       "🎲 Spelet är vunnet. Truppen applåderar."
     ]),
@@ -243,24 +243,24 @@
       "🎲 Partyspel avklarat. Truppen leker, truppen lever.",
       "🎲 Ett spel i rummet. Generalen gillar lagövningar.",
       "🎲 Lekstuga godkänd av högkvarteret.",
-      "🕵️ Imposter eller inte, du var med. Merit!",
-      "🎩 Lapparna är dragna. Meriten är din.",
+      "🕵️ Imposter eller inte, du var med. Poäng!",
+      "🎩 Lapparna är dragna. Poängen är dina.",
       "🔥 Östra lägret överlevde kvällen. Du med.",
       "🎲 Övning i samarbete och lögner. Godkänd.",
       "🐑 Flocken tackar för insatsen.",
-      "🔮 Spelat och klart. Siarna ser fler meriter.",
+      "🔮 Spelat och klart. Siarna ser fler poäng.",
       "🎲 Ett spel till i krigsdagboken."
     ], {n: 10}),
     invite_show: DIALEKT.list({0: "meriter.invite_show#0#7", 2: "meriter.invite_show#1#7", 3: "meriter.invite_show#2#7", 5: "meriter.invite_show#3#7", 6: "meriter.invite_show#4#7", 7: "meriter.invite_show#5#7", 9: "meriter.invite_show#6#7"}, [
       "📨 Du sa ja och du kom. Pålitlig soldat!",
       "📨 Inbjudan hedrad. Generalen noterar.",
-      "📨 Ordet hållet – du dök upp. Merit!",
+      "📨 Ordet hållet – du dök upp. Poäng!",
       "📨 Ja betyder ja. Du är på plats.",
       "📨 Anmäld och närvarande. Så ska det se ut.",
       "📨 Uppställd i tid. Truppen tackar.",
       "📨 Du kom som du lovade. Skål på dig!",
       "📨 Du sa ja och du kom. Pålitlig soldat!",
-      "📨 Inbjudan + incheckning = merit. Matematik.",
+      "📨 Inbjudan + incheckning = poäng. Matematik.",
       "📨 Där sa du ja, och där står du. Snyggt."
     ]),
     party_win: DIALEKT.list({0: "meriter.party_win#0#8", 1: "meriter.party_win#1#8", 2: "meriter.party_win#2#8", 3: "meriter.party_win#3#8", 4: "meriter.party_win#4#8", 5: "meriter.party_win#5#8", 7: "meriter.party_win#6#8", 8: "meriter.party_win#7#8"}, [
@@ -276,7 +276,7 @@
       "👑 Triumf vid bordet. Dalarna minns."
     ]),
     drink: DIALEKT.list("meriter.drink", [
-      "🍺 Noterat i liggaren. Störst meriter finns bland vännerna.",
+      "🍺 Noterat i liggaren. Mest poäng finns bland vännerna.",
       "🍺 Inskrivet. Checka in på krogen så hittar gänget dig.",
       "🍺 Noterat. Öl är bra, kamrater är bättre.",
       "🍺 Bokfört. Truppen ger mer än glaset.",
@@ -375,7 +375,7 @@
   // d-profile (I-114, 06): "8 meriter till <next rank>" (owner wording; a count, no "kvar"); the same words as Profil and Min uniform
   function nextText(c) {
     var n = Math.max(1, (c.nextAt || 0) - c.m);
-    return c.next && c.nextAt ? L(n + (n === 1 ? " merit" : " meriter") + " till " + c.next, n + (n === 1 ? " merit" : " merits") + " to " + c.next)
+    return c.next && c.nextAt ? L(n + (n === 1 ? " poäng" : " poäng") + " till " + c.next, n + (n === 1 ? " point" : " points") + " to " + c.next)
       : L(DIALEKT.v("meriter.hogsta_grad_olguden", 0, {}, "Högsta grad. Ölguden själv."), "Highest rank.");
   }
   function rankHTML(c) {   // the rank name with its icon (js/rankico.js)
@@ -399,26 +399,26 @@
   function explain() {
     if (!A) return;
     var el = A.el;
-    A.openSheet(L("🎖️ Hur får jag meriter?", "🎖️ How do I earn merits?"), function (body) {
+    A.openSheet(L("🎖️ Hur får jag poäng?", "🎖️ How do I earn points?"), function (body) {
       var c = cur();
       var box = el("div", { class: "mer-ex" });
       var h = "";
       if (c) {
         h += '<div class="mer-me">' + rankHTML(c) + '<div class="mer-sub">' +
-          esc(L("Grad ", "Rank ") + c.idx + "/" + c.n + " · " + c.m + L(" meriter", " merits") + (c.tonight ? L(" · +" + c.tonight + " ikväll", " · +" + c.tonight + " tonight") : "")) +
+          esc(L("Grad ", "Rank ") + c.idx + "/" + c.n + " · " + c.m + L(" poäng", " points") + (c.tonight ? L(" · +" + c.tonight + " ikväll", " · +" + c.tonight + " tonight") : "")) +
           "</div>" + barHTML(c, "mer-bar-big") + '<div class="mer-next">' + esc(nextText(c)) + "</div></div>";
       }
       var dp = drinkPts(), cap = drinkCap();   // tx02: what the server gives per drink right now (my_meriter)
-      h += '<p class="mer-lead">' + esc(L("Graderna tjänas in med meriter. Varje öl räknas" + (cap ? " (de första " + cap + " varje kväll)" : "") +
-        ", men mest får du när truppen är ute tillsammans, när du checkar in och när du ser efter dina kompisar.",
-        "Ranks are earned with merits. Every beer counts" + (cap ? " (the first " + cap + " each night)" : "") +
-        ", but you get the most when the squad is out together, when you check in and when you look after your friends.")) + "</p>";
+      h += '<p class="mer-lead">' + esc(L("Graderna tjänas in med poäng. Drycker räknas lite" + (cap ? " (de första " + cap + " varje kväll)" : "") +
+        ", men mest får du när gruppen är ute tillsammans, när du checkar in och när du ser efter dina kompisar.",
+        "Ranks are earned with points. Drinks count a little" + (cap ? " (the first " + cap + " each night)" : "") +
+        ", but you get the most when the group is out together, when you check in and when you look after your friends.")) + "</p>";
       h += '<ul class="mer-list">' + ACTS.map(function (a) {
         return '<li class="mer-row"><span class="mer-e" aria-hidden="true">' + actIcon(a) + '</span><span class="mer-main"><span class="mer-name">' +
           esc(sv() ? a[3] : a[4]) + '</span><span class="mer-cap">' + esc(capOf(a, dp)) + '</span></span><span class="mer-pts">+' + (a[0] === "drink" ? dp : a[2]) + "</span></li>";
       }).join("") + "</ul>";
-      h += '<p class="muted mer-care">' + esc(L("Natten räknas 05–05. Drick lagom, ta vatten och kom hem säkert – det ger också meriter.",
-        "The night runs 05–05. Drink sensibly, have water and get home safe – that earns merits too.")) + "</p>";
+      h += '<p class="muted mer-care">' + esc(L("Natten räknas 05–05. Drick lagom, ta vatten och kom hem säkert – det ger också poäng.",
+        "The night runs 05–05. Drink sensibly, have water and get home safe – that earns points too.")) + "</p>";
       box.innerHTML = h;
       body.appendChild(box);
     });
@@ -462,8 +462,8 @@
   function boardSection() {
     var el = A.el;
     var sec = el("section", { class: "mer-board" });
-    var head = el("h3", { text: L("🎖️ Meriter", "🎖️ Merits") });
-    var how = A.btn(L("❓ Hur får jag meriter?", "❓ How do I earn merits?"), "btn-small mer-how", explain);
+    var head = el("h3", { text: L("🎖️ Poäng", "🎖️ Points") });
+    var how = A.btn(L("❓ Hur får jag poäng?", "❓ How do I earn points?"), "btn-small mer-how", explain);
     // R1-25 (social-b): the one segmented control (DESIGN ds-seg), not 3 rows of outlined buttons; the groups row scrolls
     var scopes = el("div", { class: "ds-seg mer-seg mer-tabs", role: "tablist", "aria-label": L("Vilka", "Who") });
     var periods = el("div", { class: "ds-seg mer-seg mer-tabs", role: "tablist", "aria-label": L("När", "When") });
@@ -509,12 +509,12 @@
           if (r.error) {
             if (U.missing(r.error)) { boardOff = true; sec.remove(); return; }
             var code = U.errCode(r.error);
-            list.appendChild(el("li", { class: "muted", text: code === "slow_down" ? L("Lugn i stormen – vänta en minut.", "Easy – wait a minute.") : L("Kunde inte hämta listan.", "Could not load the list.") }));
+            list.appendChild(el("li", { class: "muted", text: code === "slow_down" ? L("Lugn i stormen – vänta en minut.", "Easy – wait a minute.") : L("Kunde inte hämta listan. Försök igen.", "Could not load the list. Try again.") }));
             return;
           }
           var rows = r.data || [];
           if (!rows.length || rows.every(function (x) { return !(x.meriter > 0); })) {
-            list.appendChild(el("li", { class: "muted top-empty", text: L(DIALEKT.v("meriter.go.inga_meriter_har", 0, {}, "Inga meriter här än. Samla truppen!"), "No merits here yet. Gather the squad!") }));
+            list.appendChild(el("li", { class: "muted top-empty", text: L(DIALEKT.v("meriter.go.inga_meriter_har", 0, {}, "Inga poäng här än. Samla truppen!"), "No points here yet. Gather the group!") }));
           }
           rows.forEach(function (x) {
             if (!(x.meriter > 0) && !x.is_me) return;
@@ -543,7 +543,7 @@
       };
       if (bScope === "group") {
         loadGroups().then(function (gs) {
-          if (!gs.length) { list.innerHTML = ""; list.appendChild(el("li", { class: "muted", text: L("Gå med i en grupp för att se gruppens meriter.", "Join a group to see its merits.") })); return; }
+          if (!gs.length) { list.innerHTML = ""; list.appendChild(el("li", { class: "muted", text: L("Gå med i en grupp för att se gruppens poäng.", "Join a group to see its points.") })); return; }
           var g = gs.filter(function (x) { return x.id === bGroup; })[0] || gs[0];
           bGroup = g.id;
           if (my !== seq) return;
@@ -568,7 +568,7 @@
     if (!me) return;
     var c = cur(); if (!c) return;
     me.innerHTML = rankHTML(c) + '<div class="mer-sub">' +
-      esc(L("Grad ", "Rank ") + c.idx + "/" + c.n + " · " + c.m + L(" meriter", " merits") + (c.tonight ? L(" · +" + c.tonight + " ikväll", " · +" + c.tonight + " tonight") : "")) +
+      esc(L("Grad ", "Rank ") + c.idx + "/" + c.n + " · " + c.m + L(" poäng", " points") + (c.tonight ? L(" · +" + c.tonight + " ikväll", " · +" + c.tonight + " tonight") : "")) +
       "</div>" + barHTML(c, "mer-bar-big") + '<div class="mer-next">' + esc(nextText(c)) + "</div>";
   }
 
@@ -596,8 +596,8 @@
       // The rank chip (social.js) shows the total + progress bar; this one shows tonight and opens the explainer.
       var c = cur(); if (!c) return "";
       return '<button type="button" class="hx-chip hx-mer" data-hx="meriter" aria-label="' +
-        esc(L("Meriter ikväll: " + c.tonight + ". Hur får jag meriter?", "Merits tonight: " + c.tonight + ". How do I earn merits?")) + '">⭐ ' +
-        esc("+" + c.tonight + L(" meriter ikväll", " merits tonight")) + '<span class="mer-q" aria-hidden="true">?</span></button>';
+        esc(L("Poäng ikväll: " + c.tonight + ". Hur får jag poäng?", "Points tonight: " + c.tonight + ". How do I earn points?")) + '">⭐ ' +
+        esc("+" + c.tonight + L(" poäng ikväll", " points tonight")) + '<span class="mer-q" aria-hidden="true">?</span></button>';
     },
     hudClick: function (action) { if (action === "meriter") explain(); },
     // sweepE T-37 (review 13 Dec, A4): Meriter = my rank, so it lives in Profil (row "Meriter" → this sheet: group | town).
@@ -605,7 +605,7 @@
     topSheet: function () {},
     openMine: function () {
       if (!A || !A.LIVE || boardOff || !A.openSheet) return false;
-      return A.openSheet(L("Meriter", "Merits"), function (body) { var sec = boardSection(), hh = sec.querySelector(":scope > h3"); if (hh) hh.remove(); body.appendChild(sec); });
+      return A.openSheet(L("Poäng", "Points"), function (body) { var sec = boardSection(), hh = sec.querySelector(":scope > h3"); if (hh) hh.remove(); body.appendChild(sec); });
     }
   };
 })();

@@ -32,7 +32,7 @@
   /* ---------- copy (sv-neutral; the dialect lane adds regions) ---------- */
   var P = {
     "ride.title": "Hämta mig", "ride.title.drive": "Du kör", "ride.title.offer": "Skjuts?",
-    "ride.lead": "Frågan går till alla i dina gäng och vänner som kör ikväll. Ingen som tryckt ÖL! får den.",
+    "ride.lead": "Frågan går till alla i dina grupper och vänner som kör ikväll. Ingen som tryckt ÖL! får den.",
     "ride.where": "Var är du?", "ride.here": "Där jag är", "ride.pick": "Välj på kartan", "ride.pax": "Hur många?",
     "ride.note": "Något mer?", "ride.note.ph": "t.ex. vid kebaben", "ride.send": "Skicka", "ride.sending": "Skickar…",
     "ride.priv": "Bara den som tar körningen ser exakt var du är och vart du ska. Bilens position syns bara för dig, bara under körningen.",
@@ -40,7 +40,7 @@
     "ride.pick.lead": "Dra kartan så nålen står där du ska hämtas.", "ride.pick.ok": "Hämta mig här", "ride.pick.cancel": "Avbryt",
     "ride.dest": "Vart ska du?", "ride.dest.opt": "Valfritt", "ride.dest.home": "Hem", "ride.dest.other": "Annan plats",
     "ride.dest.q": "Sök plats eller adress", "ride.dest.qb": "Sök", "ride.dest.map": "Välj på kartan", "ride.dest.clear": "Ta bort målet",
-    "ride.dest.nohome": "Ingen hemzon än. Sätt den, så räcker ett tryck nästa gång.", "ride.dest.none": "Hittade inget. Prova med ort, eller välj på kartan.",
+    "ride.dest.nohome": "Inget hemma-område än. Sätt det, så räcker ett tryck nästa gång.", "ride.dest.none": "Hittade inget. Prova med ort, eller välj på kartan.",
     "ride.dest.searching": "Söker…", "ride.dest.pick.lead": "Dra kartan så nålen står där du ska.", "ride.dest.pick.ok": "Hit ska jag",
     "ride.dest.point": "Punkt på kartan", "ride.from": "Från {x}", "ride.from.area": "Hämtning i {x}", "ride.from.none": "Hämtning", "ride.to": "Till {x}", "ride.to.none": "Inget mål angivet",
     "ride.trip": "Resa ca {km} km · {m} min", "ride.away": "{km} km bort · ca {m} min dit",

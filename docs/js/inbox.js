@@ -62,7 +62,7 @@
   }
 
   /* ---------- texts ---------- */
-  var HEAD = [["Allt som väntar på dig. Svara direkt här.", "Everything waiting for you. Answer right here."], ["Order, förfrågningar och inkallelser – på ett ställe.", "Orders, requests and call-outs – in one place."]];
+  var HEAD = [["Allt som väntar på dig. Svara direkt här.", "Everything waiting for you. Answer right here."], ["Order, förfrågningar och samlingar – på ett ställe.", "Orders, requests and gatherings – in one place."]];
   function P(a) { var x = pick(a[0][0], a); return sv() ? x[0] : x[1]; }
 
   /* ---------- data ---------- */
@@ -241,7 +241,7 @@
         act("", "x", function (b) { rally(x, "no", b); }, NO)];
     } else if (x.type === "duel") {
       ico = "swords"; acc = "games"; title = L((x.opp || "?") + " utmanar " + (x.group_name || "er") + "!", (x.opp || "?") + " challenges " + (x.group_name || "you") + "!");
-      sub = L("Gängkamp ikväll. Svara innan " + (x.answer_by ? U.timeHM(x.answer_by) : "kl 05"), "Gang battle tonight. Answer before " + (x.answer_by ? U.timeHM(x.answer_by) : "05:00"));
+      sub = L("Gruppkamp ikväll. Svara innan " + (x.answer_by ? U.timeHM(x.answer_by) : "kl 05"), "Group battle tonight. Answer before " + (x.answer_by ? U.timeHM(x.answer_by) : "05:00"));
       tap = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };   // fixS T-13: the Gängkamp sheet
       acts = [act(L("Anta", "Accept"), "yes", function (b) { duel(x, true, b); }), act("", "x", function (b) { duel(x, false, b); }, NO)];
     } else if (x.type === "join") {
@@ -302,7 +302,7 @@
       // 12 s) does not hide it; that old toast for this duel goes away, it is answered.
       try { [].forEach.call(document.querySelectorAll("#toasts .toast"), function (t) { if (/utmanar|challenges/.test(t.textContent) && (!x.opp || t.textContent.indexOf(x.opp) >= 0)) t.remove(); }); } catch (e) {}
       var openG = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };
-      A.toast(yes ? L(pick("dy", ["⚔️ Duellen är igång! För gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Varje öl räknas till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
+      A.toast(yes ? L(pick("dy", ["⚔️ Duellen är igång! För gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Duellen håller till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
         yes && x.group_id && window.DUEL && window.DUEL.open ? { id: "ib", ms: 6000, action: { label: L("Öppna", "Open"), fn: openG } } : { id: "ib" });
       gone(x);
     });
@@ -339,10 +339,10 @@
     var i = h("span", { class: "ds-estate-i", "aria-hidden": "true" }); i.innerHTML = ic("inbox");
     box.appendChild(i);
     box.appendChild(h("b", { text: L("Inget väntar på dig", "Nothing is waiting for you") }));
-    box.appendChild(h("p", { text: L("Inbjudningar och frågor från gänget hamnar här. Du svarar direkt i listan.", "Invites and questions from your friends land here. You answer right in the list.") }));
+    box.appendChild(h("p", { text: L("Inbjudningar och frågor från gruppen hamnar här. Du svarar direkt i listan.", "Invites and questions from your friends land here. You answer right in the list.") }));
     if (window.INVITE && window.INVITE.openCreate) {
       var b = h("button", { type: "button", class: "ds-estate-a ib-none-inv", onclick: function () { try { window.INVITE.openCreate({}); } catch (e) {} } });
-      b.innerHTML = ic("user-plus") + "<span>" + esc(L("Bjud in gänget", "Invite your friends")) + "</span>";
+      b.innerHTML = ic("user-plus") + "<span>" + esc(L("Bjud in gruppen", "Invite your friends")) + "</span>";
       box.appendChild(b);
     }
     return box;

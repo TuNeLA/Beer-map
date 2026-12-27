@@ -189,7 +189,7 @@
     var root = document.getElementById("cer-root"); if (!root) return;
     var el = A.el;
     root.innerHTML = "";
-    if (!d) { root.appendChild(el("p", { class: "muted", text: err || L("Det gick inte.", "Failed.") })); return; }
+    if (!d) { root.appendChild(el("p", { class: "muted", text: err || L("Det gick inte. Försök igen.", "That did not work. Try again.") })); return; }
     var gn = d.group_name || view.name || "";
     root.appendChild(el("div", { class: "cer-head" }, [
       el("div", { class: "cer-kick", text: L("Gårdagens kväll · ", "Last night · ") + dayLabel(d.evening) }),

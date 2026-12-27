@@ -30,7 +30,7 @@
     show: ["📍 Visa på kartan", "📍 Show on the map"], ticket: ["🎟️ Biljett", "🎟️ Tickets"], inv: ["📨 Bjud in", "📨 Invite"], go: ["🪖 Vi går!", "🪖 We're going!"],
     gar: ["Jag går", "I'm going"],   // review13 T-40 (UX-16): "Går" read as "walks"
     garOn: ["✓ Jag går", "✓ I'm going"], garBig: ["Jag går", "I'm going"], garBigOn: ["✓ Jag går", "✓ I'm going"],
-    invGang: ["Bjud in gänget", "Invite the crew"], invPick: ["Välj vänner", "Pick friends"], back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
+    invGang: ["Bjud in gruppen", "Invite the group"], invPick: ["Välj vänner", "Pick friends"], back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
     tip: ["➕ Tipsa om ett event", "➕ Add an event"], friends: ["👥 Vänner går", "👥 Friends going"],
     tvFold: ["📺 {n} matcher på TV {nar}", "📺 {n} matches on TV {nar}"], tvFoldDay: ["📺 {n} matcher på TV", "📺 {n} matches on TV"], tvPubs: ["📺 Visas på: {list}", "📺 Showing at: {list}"],
     // evsearch I-73 / I-74: search box + "go to the game"

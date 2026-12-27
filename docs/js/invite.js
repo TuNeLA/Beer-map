@@ -60,7 +60,7 @@
     no: ["❌ Kan inte. Inga sura miner – nästa gång!", "❌ Avböjt. Fronten klarar sig, men saknar dig.", "❌ Noterat. Vila är också bra.",
       "❌ Okej, du stannar i baracken den här gången."],
     added: ["📨 {n} till är inbjudna. Ju fler desto roligare.", "📨 Förstärkning kallad: {n} till.", "📨 {n} nya namn på listan."],
-    cancelled: ["Inställd. Truppen är underrättad i appen.", "Inbjudan är inställd. Inga problem, soldat."],
+    cancelled: ["Inställd. Gruppen är underrättad i appen.", "Inbjudan är inställd. Inga problem, soldat."],
     inviteIn: ["📨 {namn} bjöd in dig: {titel}, {nar}", "📨 Ny inbjudan från {namn}: {titel}, {nar}", "📨 {namn} vill ha med dig: {titel}, {nar}"],
     // ticker: events (tonight / tomorrow / later / quiet) + invites (private, only participants see them)
     tkTonight: ["📅 Ikväll {tid}: {title} på {bar}", "📅 Ikväll kl {tid} kör {bar} {title}. Det är bara att gå.",
@@ -429,7 +429,7 @@
   var QS = {
     g: [["Häng med i {g} på PintsNow. Ett tryck så ser du gänget på kartan:", "Join {g} on PintsNow. One tap and you see the gang on the map:"],
       ["{g} söker förstärkning. Tryck på länken så är du med:", "{g} needs backup. Tap the link and you are in:"],
-      ["Inkallelse till {g}! Länken här, inga frågor:", "You are drafted into {g}! Link here, no questions asked:"],
+      ["Samling i {g}! Länken här, inga frågor:", "You are drafted into {g}! Link here, no questions asked:"],
       ["Gänget i {g} är på kartan. Kom med:", "The {g} gang is on the map. Come along:"]],
     a: [["Kolla PintsNow – kartan som visar var kompisarna är ikväll:", "Check out PintsNow – the map that shows where your friends are tonight:"],
       ["Rekrytering pågår! PintsNow, kartan för gänget:", "Recruiting now! PintsNow, the map for the gang:"]],
@@ -490,7 +490,7 @@
   }
   function quickBox(gPane) {
     if (qObs) { try { qObs.disconnect(); } catch (e) {} qObs = null; }
-    var qr = A.el("button", { type: "button", class: "inv-q-qr", "aria-label": L("Visa QR-kod och gruppkod", "Show QR code and group code"), title: L("QR-kod", "QR code"), html: saIc("qr"),
+    var qr = A.el("button", { type: "button", class: "inv-q-qr", "aria-label": L("Visa QR-kod och gruppens kod", "Show QR code and group code"), title: L("QR-kod", "QR code"), html: saIc("qr"),
       onclick: function () { var J = window.JOIN; if (!J) return; if (QG[0]) J.openGroup(QG[0], false); else J.openApp(); } });
     qBox = A.el("section", { class: "inv-q", "aria-label": L("Bjud in", "Invite") }, [
       A.el("div", { class: "inv-q-h" }, [A.el("span", { class: "inv-q-i", "aria-hidden": "true", html: saIc("user-plus") }),
@@ -528,7 +528,7 @@
       var q = String(search.value || "").toLowerCase().trim();
       list.innerHTML = "";
       var rows = people.filter(function (p) { return !q || String(p.name || "").toLowerCase().indexOf(q) >= 0; });
-      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med vänkod.", "No friends yet.") })); return; }
+      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med en kompis kod.", "No friends yet.") })); return; }
       rows.forEach(function (p) {
         var id = "inv-pk-" + p.key;
         var cb = A.el("input", { type: "checkbox", id: id, value: p.key });

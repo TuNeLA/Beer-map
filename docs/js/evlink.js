@@ -51,7 +51,7 @@
   } catch (e) {}
 
   var SHARE = ["🍺 Häng med! Tryck på länken och svara – ingen app behövs:", "📨 Du är bjuden! Ett tryck så är du med:",
-    "🪖 Uppställning! Svara här (funkar direkt i mobilen):", "🍻 Kom med! Säg ja här, appen kan du fixa sen:"];
+    "🪖 Uppställning! Svara här (funkar direkt i telefonen):", "🍻 Kom med! Säg ja här, appen kan du fixa sen:"];
   var SHARE_EN = ["🍺 Join us! Tap the link and answer – no app needed:", "📨 You're invited! One tap and you're in:"];
   var YES = ["✅ Du är med! Vi ses där.", "✅ Anmäld till fronten. Bra jobbat, soldat!", "✅ Klart! Gänget vet att du kommer.", "✅ Noterat i loggboken: du kommer."];
   var MAYBE = ["🤔 Kanske, alltså. Vi håller en plats varm.", "🤔 Okej, en kanske. Bättre än ett nej!"];

@@ -368,7 +368,7 @@
         placeholder: L("t.ex. K7Q2MXA", "e.g. K7Q2MXA"), "aria-label": L("Klistra in länken eller skriv koden", "Paste the link or type the code") });
       var go = A.btn(L("Lägg till", "Add"), "btn-amber btn-block sa-add-go", function () { send(codeFrom(inp.value)); });
       function send(c) {
-        if (c.length < 5) { A.toast(L("Skriv väns kod (7 tecken) eller klistra in länken.", "Type the friend code or paste the link."), { err: true }); return; }
+        if (c.length < 5) { A.toast(L("Skriv väns kod (7 tecken) eller klistra in länken.", "Type the code or paste the link."), { err: true }); return; }
         go.disabled = true;
         sendRequest({ p_code: c }, function (d) { go.disabled = false; if (d) { inp.value = ""; try { if (after) after(); } catch (e) {} back(); } });
       }
@@ -389,7 +389,7 @@
         sb.insertAdjacentHTML("afterbegin", icon("camera"));
         body.appendChild(sb);
         body.appendChild(cam);
-      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Har kompisen en QR-kod? Skanna den med mobilens kamera, så öppnas appen och ni blir vänner.", "Has your friend a QR code? Scan it with the phone camera.") }));
+      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Har kompisen en QR-kod? Skanna den med telefonens kamera, så öppnas appen och ni blir vänner.", "Has your friend a QR code? Scan it with the phone camera.") }));
       body.appendChild(el("p", { class: "sa-hint", text: L("Eller från en grupp: Om gruppen → Medlemmar → Lägg till vän.", "Or from a group: About the group → Members → Add friend.") }));
       setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 120);
     });
@@ -538,7 +538,7 @@
     if (off.set_find_share || off.near_poll) return;
     var s = (P && P.share) || {};
     box.appendChild(el("h3", { text: L("Låt mig hittas ikväll", "Let me be found tonight") }));
-    box.appendChild(el("p", { class: "muted nr-hint", text: L("Påslaget kan gänget/vännerna starta kompassen mot dig utan att fråga – till kl 05 eller tills du slår av. Din exakta position skickas bara när DIN kompass är öppen.",
+    box.appendChild(el("p", { class: "muted nr-hint", text: L("Påslaget kan gruppen/vännerna starta kompassen mot dig utan att fråga – till kl 05 eller tills du slår av. Din exakta position skickas bara när DIN kompass är öppen.",
       "When on, your groups/friends can start the compass to you without asking – until 05:00 or until you switch off. Your exact position is only sent while YOUR compass is open.") }));
     // social-a: a change repaints the two rows in place (the switch elements stay, so a 2nd tap and the row tap keep working)
     var rows = [];
@@ -591,7 +591,7 @@
     if (!A || !A.LIVE || !g || !g.id || off.squad_group) return;
     var el = A.el;
     var tile = el("div", { class: "nr-tile" }, [el("span", { class: "nr-tile-t", text: L("Nätter tillsammans", "Nights together") })]);
-    var findB = off.find_request ? null : A.btn(L("🧭 Hitta någon", "🧭 Find someone"), "btn-small nr-tile-find", function () { pickMember(g); });
+    var findB = off.find_request ? null : A.btn(L("🧭 Hitta kompis", "🧭 Find a friend"), "btn-small nr-tile-find", function () { pickMember(g); });
     if (findB) tile.appendChild(findB);
     wrap.appendChild(tile);
     squadGroup(g.id).then(function (d) {
@@ -659,11 +659,11 @@
   function chipHTML() {
     var u = urgentFind(); if (!u) return "";
     var nm = esc(u.r.name || L("Någon", "Someone"));
-    return '<button type="button" class="hx-chip hx-urgent nr-chip" data-hx="near" aria-label="' + esc(L("Hitta kompisen: ", "Find friend: ") + (u.r.name || "")) + '">🧭 ' +
+    return '<button type="button" class="hx-chip hx-urgent nr-chip" data-hx="near" aria-label="' + esc(L("Hitta kompis: ", "Find a friend: ") + (u.r.name || "")) + '">🧭 ' +
       (u.kind === "ask" ? L(nm + " söker dig", nm + " looks for you") : L(nm + " letar", nm + " is looking")) + "</button>";
   }
   function askFind(r) {
-    A.openSheet(L("🧭 Hitta kompisen", "🧭 Find a friend"), function (body) {
+    A.openSheet(L("🧭 Hitta kompis", "🧭 Find a friend"), function (body) {
       var el = A.el;
       body.appendChild(el("p", {}, [el("b", { text: r.name || L("Någon", "Someone") }),
         document.createTextNode(L(" vill hitta dig i vimlet" + (r.group_name ? " (" + r.group_name + ")" : "") + ".", " wants to find you in the crowd."))]));
@@ -887,7 +887,7 @@
     call("friend_code_info", { p_code: code }).then(function (r) {
       if (r.error) { A.toast(r.off ? errText("error") : errText(codeOf(r.error)), { err: true }); return; }
       var d = A.parseData(r.data);
-      if (d.mine) { A.toast(L("Det är din egen vänkod. Skicka den till någon annan!", "That is your own code.")); return; }
+      if (d.mine) { A.toast(L("Det är din egen kod. Skicka den till någon annan!", "That is your own code.")); return; }
       A.withName(function () {
         A.openSheet(L("🤝 Bli vänner?", "🤝 Be friends?"), function (body) {
           var el = A.el, dem = demonym(d.home_town);

@@ -28,7 +28,7 @@
   var T = {
     shared: ["🌍 Delad med alla på krogen i 7 dagar. Inget namn syns.", "🌍 Ute i världen! Bilden syns på krogen i en vecka, utan namn.",
       "🌍 Uppladdat till krogens anslagstavla. Anonymt, 7 dagar.", "🌍 Nu kan alla på krogen se den. Ditt namn stannar hemma."],
-    unshared: ["🔒 Bilden är privat igen. Bara gänget ser den.", "🔒 Indragen! Nu ser bara gruppen den.", "🔒 Tillbaka i kassaskåpet."],
+    unshared: ["🔒 Bilden är privat igen. Bara gruppen ser den.", "🔒 Indragen! Nu ser bara gruppen den.", "🔒 Tillbaka i kassaskåpet."],
     reported: ["🚩 Tack! Bilden är dold för dig. Generalen tittar på den.", "🚩 Anmäld och dold. Vi tar hand om det.",
       "🚩 Borta ur din vy. Tre anmälningar så försvinner den för alla."],
     err: { photo_not_found: ["Bilden finns inte kvar.", "Photo is gone."], not_allowed: ["Den bilden får inte delas.", "This photo can't be shared."],
@@ -68,7 +68,7 @@
   function stripHTML(id) {
     var list = items(id), g = list.filter(function (x) { return !x.pub; }).length;
     if (!list.length) return '<div class="ev-line bf-line" data-bf="' + esc(id) + '" hidden></div>';
-    var head = g ? L("📸 Gänget här", "📸 Your crew here") : L("🌍 Gästernas bilder", "🌍 Guests' photos");
+    var head = g ? L("📸 Gruppen här", "📸 Your group here") : L("🌍 Gästernas bilder", "🌍 Guests' photos");
     var th = list.slice(0, MAX).map(function (x) {
       var u = imgs[x.key];
       return '<button type="button" class="bf-th' + (x.pub ? " bf-pub" : "") + (x.shared ? " bf-shared" : "") + '"' + (x.is_me ? ' data-bfme="1"' : "") + ' data-bfk="' + esc(x.key) + '" data-bfb="' + esc(id) + '" aria-label="' +

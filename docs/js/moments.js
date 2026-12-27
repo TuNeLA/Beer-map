@@ -25,7 +25,7 @@
     "mom.q.last_home_t": "När är sista person hemma?",
     "mom.o.1": "1 krog", "mom.o.2": "2 krogar", "mom.o.3+": "3 eller fler", "mom.o.ja": "Ja", "mom.o.nej": "Nej",
     "mom.o.0_9": "0–9", "mom.o.10_25": "10–25", "mom.o.26": "26 eller fler", "mom.o.f01": "Före 01", "mom.o.01_02": "01–02", "mom.o.e02": "Efter 02",
-    "mom.closes": "Stänger {t}", "mom.closed": "Vadet är stängt", "mom.wait": "Svaret kommer när natten avgör. Morgonrapporten vet.",
+    "mom.closes": "Stänger {t}", "mom.closed": "Vadet är stängt", "mom.wait": "Svaret kommer när natten avgör. Kvällens rapport vet.",
     "mom.mine": "Ditt tips: {v}", "mom.picks": "{n} av {m} har tippat", "mom.hidden": "Tippa själv så ser du vad de andra tror.",
     "mom.right": "{names} hade rätt!", "mom.noright": "Ingen hade rätt. Framtiden är svår.", "mom.answer": "Svar: {v}",
     "mom.none": "Ingen", "mom.you": "Du",

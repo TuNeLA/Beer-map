@@ -44,11 +44,11 @@
     pending: ["⏳ väntar på godkännande", "⏳ waiting for approval"],
     open: ["🌐 Läs mer", "🌐 More"],
     goBody: ["📅 {title} {tid}", "📅 {title} {tid}"],
-    goOk: DIALEKT.list({0: "events.goOk#0#4", 1: "events.goOk#1#4", 3: "events.goOk#2#4", 4: "events.goOk#3#4"}, ["🪖 Inkallelsen är ute! Truppen marscherar mot {bar}.", "🪖 Kallat! Nu vet gänget var striden står: {bar}.",
-      "📯 Samling vid {bar}! Inkallelsen gick ut.", "🪖 Order skickad: {bar}, {tid}. Den som kommer sist bjuder på vatten.",
+    goOk: DIALEKT.list({0: "events.goOk#0#4", 1: "events.goOk#1#4", 3: "events.goOk#2#4", 4: "events.goOk#3#4"}, ["🪖 Samlingen är ute! Truppen marscherar mot {bar}.", "🪖 Kallat! Nu vet gänget var striden står: {bar}.",
+      "📯 Samling vid {bar}! Samlingen gick ut.", "🪖 Order skickad: {bar}, {tid}. Den som kommer sist bjuder på vatten.",
       "🥁 Trumman går! Gänget är kallat till {bar}."]),
     pickGroup: ["Vilken grupp kallar du?", "Which group?"],
-    noGroup: ["Du behöver en grupp för att kalla in folk. 👥 Grupper → skapa en.", "You need a group to call people. 👥 Groups → create one."],
+    noGroup: ["Du behöver en grupp för att samla folk. 👥 Grupper → skapa en.", "You need a group to call people. 👥 Groups → create one."],
     sent: DIALEKT.list("events.sent", ["📅 Tack! Tipset är hos högkvarteret. Syns för alla när det är godkänt.", "📅 Inrapporterat! Generalstaben granskar och godkänner.",
       "📅 Mottaget, soldat. Eventet syns för dig nu och för alla efter godkännande.", "📅 Tack för spaningen! Godkännande pågår."], {n: 4}),
     sentEn: ["📅 Thanks! It shows for everyone once approved."],
@@ -193,7 +193,7 @@
     Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return okT ? A.rpc("create_rally", params) : { tx: 1 }; }).then(function (r) {   // left T-05b
       if (b) b.disabled = false;
       if (r.tx) return;
-      if (r.error) { var c = U.errCode(r.error); A.toast(c === "slow_down" ? L("Lugn – en inkallelse per 3 min.", "Easy – one call-out per 3 min.") : errText("error"), { err: true }); return; }
+      if (r.error) { var c = U.errCode(r.error); A.toast(c === "slow_down" ? L("Lugn – en samling per 3 min.", "Easy – one gathering per 3 min.") : errText("error"), { err: true }); return; }
       var j = A.parseData(r.data);
       if (j && j.id) A.invoke("notify-group", { event: "rally", rally_id: j.id });
       A.toast(fill(pick("goOk", sv() ? T.goOk : ["🪖 Called! The squad marches to {bar}."]), { bar: bar, tid: tid }));

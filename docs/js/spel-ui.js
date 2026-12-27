@@ -40,7 +40,7 @@
   var GAMES = [
     { id: "kort", ic: "🃏", name: "Skämskort", sub: "Fyll luckan med det sjukaste kortet du har. Domaren väljer vinnaren.", n: "3–10", mode: "own", tag: "NYTT", col: "#14161c",
       one: "Domaren läser det svarta kortet. Alla andra lägger sitt roligaste vita kort – domaren väljer vinnaren.",
-      how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin lur och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
+      how: ["Varje runda har en domare (byts varje gång).", "Alla andra har 7 kort på sin telefon och lägger det roligaste i luckan.", "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner."] },
     { id: "vem", hide: 1, mode2: "gissa", ic: "👉", name: "Vem i gänget?", sub: L("Svara i hemlighet vem som passar. Gissa vem gänget väljer.", "Pick in secret who fits. Guess whom the gang picks."), n: "3–16", mode: "own", tag: "NYTT", col: "#3b1f6b",
       one: L("Läs frågan. Tryck på den som passar bäst. Gissa sen vem gänget väljer. Rätt gissning = poäng.", "Read the question. Tap the one who fits best. Then guess whom the gang picks. A right guess = a point."),
       how: [L("En fråga: \"Vem i gänget… somnar först?\"", "A question: \"Who in the gang… falls asleep first?\""), L("Alla röstar i hemlighet och gissar vem gänget väljer.", "Everyone votes in secret and guesses whom the gang picks."), L("Rätt gissning ger 1 poäng. Ingen tar straff.", "A right guess gives 1 point. Nobody takes a penalty.")] },
@@ -56,7 +56,7 @@
       one: L("Quiz om ert eget gäng. Svara rätt och snabbt på din telefon.", "A quiz about your own gang. Answer right and fast on your phone."),
       how: [L("Frågorna handlar om er: grader, medaljer, ställen, citat och det ni skriver själva. Några är allmänbildning.", "The questions are about you: ranks, medals, places, quotes and what you write yourselves. A few are general knowledge."), L("Alla svarar samtidigt, på tid. Första svaret gäller.", "Everybody answers at the same time, against the clock. The first answer counts."), L("Rätt svar ger 500–1000 poäng: ju snabbare, desto fler. Fel ger 0. Inga straff.", "A right answer gives 500–1000 points: the faster, the more. Wrong gives 0. No penalties.")] },
     { id: "kung", hide: 1, mode2: "forfest", ic: "👑", name: "Förfest · Kungen", sub: "En vanlig kortlek med våra egna regler. Dra ett kort, gör vad det säger. Fjärde kungen avgör.", n: "3–12", mode: "one", tag: "NYTT", col: "#4a1a1a",
-      one: "Luren ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
+      one: "Telefonen ligger mitt på bordet. Dra ett kort var, varvet runt, och gör vad kortet säger." },
     { id: "imposter", ic: "🕵️", name: "Imposter", sub: "Alla utom en ser det hemliga ordet. Hitta impostern!", n: "3–16", mode: "tv", party: 1, col: "#5a1730",
       one: "Alla utom en får ett hemligt ord. Säg ett ord var om det – och rösta ut den som bluffar." },
     { id: "hatten", ic: "🤫", name: "Bluffen", sub: "Skriv en påhittad bluff. Hitta sanningen bland bluffarna.", n: "3–16", mode: "tv", party: 1, col: "#6b4a10",
@@ -64,7 +64,7 @@
     { id: "flocken", ic: "🐑", name: "Flocken", sub: "Svara som de flesta. Den ensamma får 🥾 Kängan.", n: "3–16", mode: "tv", party: 1, col: "#2f5a1c",
       one: "Skriv det svar du tror att DE FLESTA skriver. Den som står ensam får 🥾 Kängan." },
     { id: "forfest", ic: "🍻", name: "Förfest", sub: L("Läs kortet, gör vad det säger, skicka vidare. Funkar utan nät och utan grupp.", "Read the card, do what it says, pass it on. Works with no network and no group."), self: 1, n: "2–12", mode: "one", col: "#8a3d10",
-      one: "En lur går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
+      one: "En telefon går runt. Läs kortet högt, gör vad det säger och tryck för nästa kort." },
     { id: "vagen", ic: "📡", name: "Radarn", sub: "Siaren ger en ledtråd. Laget vrider EN radar tillsammans.", n: "3–12", mode: "tv", party: 1, col: "#0d4f5c",
       one: "En siare ser målet på en skala och säger en ledtråd. Alla drar reglaget dit de tror." },
     { id: "survivor", hide: 1, ic: "🔥", name: "Östra lägret", sub: "Rösta ut en i taget. Juryn korar vinnaren.", n: "3–16", mode: "tv", party: 1, col: "#2a2f45",
@@ -77,7 +77,7 @@
       one: "Utmana ett annat gäng. Det gäng som gör mest ihop ikväll (incheckningar, skål, foton) vinner." }
   ];
   var MODES = {
-    own: L("📱 Allas egna telefoner", "📱 Everyone's phone"), tv: L("📱 Värdens mobil mitt på bordet", "📱 The host's phone in the middle of the table"),
+    own: L("📱 Allas egna telefoner", "📱 Everyone's phone"), tv: L("📱 Värdens telefon mitt på bordet", "📱 The host's phone in the middle of the table"),
     one: L("📱 En telefon går runt", "📱 One phone goes round"), night: L("🌙 Hela kvällen", "🌙 All evening")
   };
   var ROOM_GAMES = { kort: 1, vem: 1, aldrig: 1, hellre: 1, quiz: 1 };
@@ -153,7 +153,7 @@
     unan: L("Enigt! Hela gänget tycker lika – ingen tar straffet.", "Unanimous! Everyone agrees – nobody takes the penalty."),   // gmspel GR-12: no toast text in any pack
     allVem: L("ENHÄLLIGT! {0} {k2}! {mark}{mark}", "UNANIMOUS! {0} {k2}! {mark}{mark}"),
     alone: L("{0} är ensam om det! Berätta historien – eller {K2}.", "{0} is the only one! Tell the story – or {K2}."),
-    call: L("📣 Kalla in gänget", "📣 Call the gang"), called: L("📣 Skickat i chatten. Nu kommer de!", "📣 Sent in the chat."),
+    call: L("📣 Samla gruppen", "📣 Gather the group"), called: L("📣 Skickat i chatten. Nu kommer de!", "📣 Sent in the chat."),
     calledWait: L("Du kallade nyss. Vänta lite.", "You just called. Wait a bit."),
     callMsg: L("🎉 {0} startar {1}! Hoppa in: Grupper → gruppen → 🎉 Spel", "🎉 {0} starts {1}! Jump in: Groups → the group → 🎉 Games"),
     askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Be om att hoppa in – eller vänta tills spelet är slut.", "{0} is on. Ask to join – or wait until it ends."),
@@ -170,7 +170,7 @@
     stay: L("Stanna kvar", "Stay"), leaveGo: L("Lämna spelet", "Leave the game"),
     endT: L("Avsluta spelet för alla?", "End the game for everyone?"), endP: L("Alla ser slutresultatet direkt.", "Everyone sees the final result now."), endGo: L("🏁 Avsluta för alla", "🏁 End for everyone"), stopL: L("🏁 Avsluta", "🏁 End"),
     howH: L("Så spelar ni", "How to play"), howGo: L("▶ Kör", "▶ Play"), howBack: L("Tillbaka", "Back"), inGame: L("Med i spelet", "In the game"),
-    needMore: L("Väntar på {0} till. Tryck 📣 Kalla in gänget – de hoppar in från 🎉 Spel.", "Waiting for {0} more. Tap 📣 Call the gang."),
+    needMore: L("Väntar på {0} till. Tryck 📣 Samla gruppen – de hoppar in från 🎉 Spel.", "Waiting for {0} more. Tap 📣 Gather the group."),
     needMoreG: L("Väntar på {0} till. Säg till gänget.", "Waiting for {0} more. Tell the gang."),   // gmspel GR-20: a guest has no call button
     // gmspel (standard flow): join request, watcher, host-only steps, early end
     reqT: L("Du har bett om att få hoppa in", "You asked to join"), reqP: L("{0} pågår. Väntar på att {1} släpper in dig. Du spelar från nästa runda.", "{0} is on. Waiting for {1} to let you in. You play from the next round."),

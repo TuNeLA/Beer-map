@@ -93,7 +93,7 @@
     }
     box.appendChild(h("p", { class: "mm-del-lead", text: "Vi raderar allt om dig om 7 dagar. Ångrar du dig innan dess räcker det med ett tryck på Ångra." }));
     box.appendChild(h("ul", { class: "mm-del-list" }, [
-      "Namn, avatar och e-post",
+      "Namn, karaktär och e-post",
       "Chatt, bilder, röstklipp och meddelanden",
       "Platser, notiser och Swish-nummer",
       "Du lämnar alla grupper. En grupp du skapat blir kvar för de andra."
@@ -220,7 +220,7 @@
     ovEl = h("div", { class: "mm-ov" }, [card]);
     ovEl.addEventListener("click", function (e) { if (e.target === ovEl) closeOv(); });
     card.appendChild(h("h2", { class: "mm-card-t", text: "Blockera den som tog bilden?" }));
-    card.appendChild(h("p", { class: "mm-card-p", text: "Ni ser inte varandra i gänget, chatten, Ikväll eller på kartan. Personen får inte veta det. Ångra under Inställningar → Integritet & synlighet → Blockerade." }));
+    card.appendChild(h("p", { class: "mm-card-p", text: "Ni ser inte varandra i gruppen, chatten, Ikväll eller på kartan. Personen får inte veta det. Ångra under Inställningar → Integritet & synlighet → Blockerade." }));
     var yes = h("button", { type: "button", class: "btn btn-danger btn-block mm-block-yes", text: "Blockera" });
     var no = h("button", { type: "button", class: "btn btn-ghost btn-block mm-block-no", text: "Avbryt", onclick: closeOv });
     yes.addEventListener("click", function () {

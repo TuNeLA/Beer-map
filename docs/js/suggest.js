@@ -173,7 +173,7 @@
   }
   function meetSheet(gid, name, list, info) {
     return new Promise(function (done) {
-      A.openSheet(L("Välkommen i gänget!", "Welcome to the crew!"), function (body) {
+      A.openSheet(L("Välkommen i gruppen!", "Welcome to the group!"), function (body) {
         body.classList.add("sg-meet-b");
         body.appendChild(h("p", { class: "sg-meet-p", text: L("Bli vän med alla i ", "Be friends with everybody in ") + name + L(", så ser ni varandra även utanför gruppen.", ", then you see each other outside the group too.") }));
         var box = h("div", { class: "sg-meet-l" });

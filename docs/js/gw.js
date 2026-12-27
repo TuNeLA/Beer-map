@@ -124,7 +124,7 @@
     var faces = h("div", { class: "gw-ikv-blur", "aria-hidden": "true" });
     for (var i = 0; i < Math.max(3, Math.min(6, n)); i++) faces.appendChild(h("span", { class: "gw-ikv-ph" }));
     return h("section", { class: "ds-section gw-ikv-lock" }, [
-      h("h3", { class: "ds-section-h", text: "Dina vänner och gänget" }),
+      h("h3", { class: "ds-section-h", text: "Dina vänner och gruppen" }),
       h("div", { class: "ds-card gw-ikv-lockc" }, [faces,
         h("p", { class: "gw-ikv-lockt" }, [h("b", { text: "Svara för att se" }), h("span", { text: n ? (n === 1 ? "1 har svarat ikväll." : n + " har svarat ikväll.") : "Bli först att svara ikväll." })])])]);
   }
@@ -187,7 +187,7 @@
     call("knuff_send", { p_beer_id: id }).then(function (r) {
       knuffBusy = false;
       var d = data(r);
-      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma gäng." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick inte. Försök igen.", { err: true }); return; }
+      if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma grupp." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick inte. Försök igen.", { err: true }); return; }
       if (d && d.ok === false) {
         btn.disabled = false;
         toast("Du knuffade " + nm + " nyss. Vänta " + dur((d.wait_s | 0) * 1000) + ".", { urgent: true });
@@ -352,7 +352,7 @@
     var thumbs = h("div", { class: "gw-al-th", "aria-hidden": "true" });
     for (var i = 0; i < Math.min(4, x.n | 0); i++) thumbs.appendChild(h("span", { class: "gw-al-ph" }));
     var card = h("button", { type: "button", class: "ds-card gw-album", "aria-label": "Gårdagens bilder är framkallade. " + x.n + " bilder. Öppna filmen." }, [
-      h("span", { class: "gw-album-t" }, [h("b", { text: "Gårdagens bilder är framkallade 📸" }), h("small", { text: (x.n | 0) + " bilder från " + (x.group_name || g.name || "gänget") })]),
+      h("span", { class: "gw-album-t" }, [h("b", { text: "Gårdagens bilder är framkallade 📸" }), h("small", { text: (x.n | 0) + " bilder från " + (x.group_name || g.name || "gruppen") })]),
       thumbs, h("span", { class: "new gw-album-new", "aria-hidden": "true" }), h("span", { class: "ds-chev", "aria-hidden": "true" })]);   // .new = "hot": gpage.js keeps it on the page
     card.addEventListener("click", function () { try { W("FILM").openRoll({ id: g.id, name: g.name }, x.night); } catch (e) {} });
     var anchor = wrap.querySelector(":scope > .gpg-now") || wrap.firstElementChild;
@@ -419,7 +419,7 @@
           h("div", { class: "ds-card gw-pl-goal" }, [
             h("div", { class: "gw-pl-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(goal), "aria-valuenow": String(dn), "aria-label": dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") },
               [h("i", { style: "width:" + Math.round(100 * dn / goal) + "%" })]),
-            h("small", { text: dn >= goal ? I18N.L("Klart! Märket är ditt.", "Done! The badge is yours.") : dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") })])]);
+            h("small", { text: dn >= goal ? I18N.L("Klart! Medaljen är din.", "Done! The medal is yours.") : dn + I18N.L(" av ", " of ") + goal + I18N.L(" städer i Dalarna", " towns in Dalarna") })])]);
         box.appendChild(dal);
         var towns = d.towns || [];
         if (towns.length) {

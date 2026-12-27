@@ -34,7 +34,7 @@
     if (/slow_down/.test(m)) return "Lugn! Ett skål i taget.";
     if (/bump_limit/.test(m)) return "40 skål ikväll. Glasen behöver vila.";
     if (/feature_off/.test(m)) return DIALEKT.v("bold_bump.skal_a_int", 0, {}, "Skål! är inte på än.");
-    return "Det gick inte. Prova igen.";
+    return "Det gick inte. Försök igen.";
   }
 
   /* ---------- position ---------- */
@@ -144,7 +144,7 @@
           }, function () { if (++tries >= 12) { busy = false; nope(); } else wait(); });
         }, 350);
       })();
-    }, function () { busy = false; b.classList.remove("bb-tilt"); msg("Ingen täckning. Prova igen.", "bb-err"); });
+    }, function () { busy = false; b.classList.remove("bb-tilt"); msg("Ingen täckning. Försök igen.", "bb-err"); });
   }
   function nope() {
     if (!ov) return;
@@ -160,7 +160,7 @@
     try { if (FX()) FX().sound.clink(); } catch (e) {}
     vib([40, 40, 80]);
     var who = names.length > 1 ? names.slice(0, -1).join(", ") + " och " + names[names.length - 1] : names[0] || "kompisen";
-    msg("SKÅL med " + who + "!" + ((d.pts | 0) > 0 ? " +" + d.pts + " meriter" : (d.new_pairs | 0) === 0 ? " Redan skålat ikväll – räknas en gång per natt." : ""), "bb-ok");
+    msg("SKÅL med " + who + "!" + ((d.pts | 0) > 0 ? " +" + d.pts + " poäng" : (d.new_pairs | 0) === 0 ? " Redan skålat ikväll – räknas en gång per natt." : ""), "bb-ok");
     stats(d.stats);
     ov.__match = Math.round(performance.now() - t0);
     log("match", { n: names.length, ms: ov.__match, pts: d.pts | 0 });

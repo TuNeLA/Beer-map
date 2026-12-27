@@ -168,7 +168,7 @@
   "🏠 Hemma igår. Högkvarteret kallar det strategisk reserv."
 ],
   "after.wrapped": [
-  "🎁 Öl Wrapped: din bas var {favBar}. Personalen vet vad du heter nu.",
+  "🎁 Tillbakablick: din bas var {favBar}. Personalen vet vad du heter nu.",
   "🎁 Du var ute {nights} kvällar. Kartan minns varenda en.",
   "🎁 Din favoritsort: {topType}. Ölguden nickar uppskattande.",
   "🎁 Bästa kvällen: {bestNight}. Den pratas det om fortfarande.",
@@ -182,7 +182,7 @@
   "🎁 Din stamkrog: {favBar}. Stolen där har nästan ditt namn på sig.",
   "🎁 {topType} i topp. Du är en vanemänniska, och det är fint.",
   "🎁 {nights} utekvällar. Soffan har skrivit ett argt brev.",
-  "🎖️ Wrapped-rapport: {total} öl, {nights} kvällar, graden {rank}.",
+  "🎖️ Rapport: {total} öl, {nights} kvällar, graden {rank}.",
   "🎁 Kvällen {bestNight} toppade allt. Ölguden höll andan.",
   "🎁 Mest besökt: {favBar}. Där vet bartendern redan vad du vill ha.",
   "🎁 Din smak: {topType}. Stadig och pålitlig, som en gammal traktor.",
@@ -190,7 +190,7 @@
   "🎁 {total} öl på {nights} kvällar. Lagom är ett fint svenskt ord.",
   "🎁 {favBar} toppade din karta. Andra krogar är lite svartsjuka.",
   "🎁 {bestNight} var kvällen alla pratade om dagen efter.",
-  "🎖️ Öl Wrapped meddelar: grad {rank}, favorit {topType}.",
+  "🎖️ Tillbakablicken meddelar: grad {rank}, favorit {topType}.",
   "🎁 Ute {nights} kvällar, och varje gång kom du hem. Det är det viktigaste.",
   "🎁 {topType} var ditt val. Ölguden har skrivit upp det i sin bok.",
   "🎁 Din bas {favBar} har sett dig oftare än tandläkaren har.",
@@ -198,7 +198,7 @@
   "🎁 {bestNight}: kvällen då allt stämde. Skålen flög, stämningen satt.",
   "🎁 Grad {rank}. Nästa grad kommer med tiden, inte med tempot.",
   "🎁 {nights} kvällar på kartan. Du har varit en trogen soldat.",
-  "🎖️ Wrapped: {favBar} var ditt fäste, {topType} din ammunition.",
+  "🎖️ Tillbakablick: {favBar} var ditt fäste, {topType} din ammunition.",
   "🎁 Höjdpunkten: {bestNight}. Högkvarteret har sparat den i arkivet.",
   "🎁 {total} öl loggade. Ölguden säger: 'kvalitet före kvantitet, polarn'.",
   "🎖️ {rank} med {nights} uppdrag i fält. Respekt.",
@@ -211,7 +211,7 @@
   "🎁 {bestNight}: där satt den. Ölguden ler fortfarande.",
   "🎁 {total} öl. Och hur många vatten? Det vet bara du och kranen.",
   "🎁 {favBar} har blivit ditt andra vardagsrum. Ta med tofflor nästa gång.",
-  "🎖️ Wrapped-utmärkelse: Trogen {topType}-soldat.",
+  "🎖️ Utmärkelse: Trogen {topType}-soldat.",
   "🎁 Ute {nights} kvällar och lika glad varje gång. Det är stort.",
   "🎁 Graden {rank} betyder att du får berätta krigshistorier nu.",
   "🎁 {bestNight} stack ut. Dom andra var också fina, men den där, alltså.",
@@ -224,7 +224,7 @@
   "🎁 {bestNight} blev din bästa kväll. Hoppas du minns den.",
   "🎁 Hälsning från högkvarteret: {favBar} är din plats på jorden.",
   "🎖️ Grattis till graden {rank}. Nu börjar ett nytt kapitel.",
-  "🎁 Ölguden har läst din Wrapped. Han är stolt, särskilt över vattnet."
+  "🎁 Ölguden har läst din tillbakablick. Han är stolt, särskilt över vattnet."
 ],
   "after.holidays.valborg.theme.note": "Brasorange och vårgrönt, gnistor som flyger över kartan.",
   "after.holidays.valborg.lines": [
@@ -636,17 +636,17 @@
   "after.bra_du_kollar": "💚 Bra. Du kollar på {friend_name}. Ta med ett glas vatten.",
   "after.du_kollar_redan": "Du kollar redan på {friend_name}. 💚",
   "after.d_kollar_redan": "💚 {d} kollar redan på {friend_name}.",
-  "after.bakisrapporten_ar_klar": "🤕 Bakisrapporten är klar.",
+  "after.bakisrapporten_ar_klar": "🤕 Dagen efter: din rapport är klar.",
   "after.cards.hemma_sakert_d": " hemma säkert · {d} krogar",
   "after.cards.ingen_stamkrog_an": "Ingen stamkrog än. Kartan ligger öppen.",
   "after.cards.skalen_flog_det": "Skålen flög. Det är det som räknas.",
   "after.cards.total_ol_loggade": "{total} öl loggade. Statistik, inte tävling.",
   "after.ol_wrapped_per": [
-  "🎁 Öl Wrapped · {per}",
-  "🎁 Öl Wrapped {per}: {map}"
+  "🎁 Tillbakablick · {per}",
+  "🎁 Tillbakablick {per}: {map}"
 ],
-  "after.din_ol_wrapped": "🎁 Din Öl Wrapped för {year} är klar!",
-  "after.your_ol_wrapped": "🎁 Your Öl Wrapped is ready!",
+  "after.din_ol_wrapped": "🎁 Din tillbakablick för {year} är klar!",
+  "after.your_ol_wrapped": "🎁 Your look back is ready!",
   "after.den_har_telefonen": "🔇 Den här telefonen kan inte spela det ljudformatet.",
   "after.rostskalen_har_gatt": "Röstskålen har gått ut (05:00).",
   "after.hall_inne_for": "Håll inne för röstskål (max 5 s)",
@@ -659,7 +659,7 @@
   "after.KEBAB_NEWS": [
   "🌯 Kebabradarn är på: tryck 🚕 och 🌯 Öppet nu för mat nära dig.",
   "🌯 Klockan är mycket. Kebaben ringer. Svara.",
-  "🍔 Nattmat-rapport: grillen är varm nånstans nära dig. Kolla 🌯 Öppet nu.",
+  "🍔 Nattmat-rapport: grillen är varm någonstans nära dig. Kolla 🌯 Öppet nu.",
   "🌯 Underrättelse: en falafel har setts i närheten. Öppet nu-listan vet mer."
 ],
   "after.oppet_nu_mat": "🌯 Öppet nu: mat nära dig",
@@ -781,7 +781,7 @@
   "boards.toggleNote": "Av = du syns som \"Hemlig agent\". Ingen plats visas, bara antal.",
   "boards.slow": "Lugn i stormen – vänta en minut.",
   "boards.care": "Allt räknas: öl, vin, grogg och resten. Drick lagom och ta vatten mellan varven.",
-  "boards.wallNote": "All-time-rekord inom 2 mil. Bara de som valt det syns med namn.",
+  "boards.wallNote": "Rekord genom tiderna inom 2 mil. Bara de som valt det syns med namn.",
   "boards.tonight": [
   "Ingen har druckit nåt än ikväll. Konstigt.",
   "Tomt på listan. Hela stan sitter visst hemma och stickar.",
@@ -801,7 +801,7 @@
   "bold_bump.skal_ikvall_glasen": "40 skål ikväll. Glasen behöver vila.",
   "bold_bump.skal_a_int": "Skål! är inte på än.",
   "bold_bump.ingen_skalade_tillbaka": "Ingen skålade tillbaka. Tryck samtidigt!",
-  "bold_bump.skal_med_who": "SKÅL med {who}! meriter",
+  "bold_bump.skal_med_who": "SKÅL med {who}! poäng",
   "bold_bump.skal_med_who.d": "SKÅL med {who}! +",
   "bold_hem.sub": [
   "Basen väntar. Ingen brådska.",
@@ -829,7 +829,7 @@
   "Bästa citatet. Det kommer tryckas på t-shirts.",
   "Ankaret! Du fick hem truppen. Generalstaben bugar.",
   "Ledde anfallet på dansgolvet.",
-  "Dansgolvets general. Fötterna har fått medalj, resten av dig oxå.",
+  "Dansgolvets general. Fötterna har fått medalj, resten av dig också.",
   "Kvällens filosof. Ingen förstod, alla nickade.",
   "Hittade käket när magen skrek.",
   "Kebabgeneralen! Truppen marscherar på magen – och du ledde den.",
@@ -943,7 +943,7 @@
   "chief.slow_down": "Lugn nu. Max 20 utplockningar i timmen.",
   "chief.invalid_member": "Den personen är inte med i gruppen längre.",
   "chief.status_slow": "Lugn, chefen. Max en lägesrapport per 20 min.",
-  "chief.status_limit": "Max 6 lägesrapporter per kväll. Låt truppen ha kul.",
+  "chief.status_limit": "Max 6 lägesrapporter per kväll. Låt gruppen ha kul.",
   "chief.status_not_found": "Lägesrapporten finns inte längre.",
   "chief.status_closed": "För sent – rapporten är stängd (60 min).",
   "chief.status_answered": "Du har redan rapporterat. Bra jobbat!",
@@ -1187,10 +1187,10 @@
   "crew.m.valj_en_tid": "⏰ Välj en tid inom 12 timmar.",
   "crew.m.tavlan_a_full": "🚌 Tavlan är full (4 avgångar).",
   "crew.m.facklan_a_redan": "🔥 Facklan är redan på väg.",
-  "crew.m.nan_i_gruppen": "🔥 Nån i gruppen måste vara ute i stan.",
+  "crew.m.nan_i_gruppen": "🔥 Någon i gruppen måste vara ute i stan.",
   "crew.m.checka_in_eller": "📍 Checka in eller släpp en pin först.",
   "crew.m.den_gruppen_a": "🔥 Den gruppen är inte ute längre.",
-  "crew.fredag_eller_lordag": "Fredag eller lördag? Lägg ut 2–5 kvällar och låt truppen rösta.",
+  "crew.fredag_eller_lordag": "Fredag eller lördag? Lägg ut 2–5 kvällar och låt gruppen rösta.",
   "crew.omrostningen_a_ute": "🗓️ Omröstningen är ute. Nu väntar vi på truppen.",
   "crew.hej_da_jag": "👋 Hej då – jag drar hem",
   "crew.fragan_a_ute": "📻 Frågan är ute. Svara själv också!",
@@ -1200,7 +1200,7 @@
   "crew.text.a.near": "😵 {You} @  · nära: ",
   "crew.checka_in_eller": "📍 Checka in eller släpp en pin så vet vi vilken stad du är i.",
   "crew.nan_hann_fore": "🔥 Nån hann före! Facklan brinner redan.",
-  "crew.stopSheet.sag_hej_da": "👋 Säg hej då till truppen",
+  "crew.stopSheet.sag_hej_da": "👋 Säg hej då till gruppen",
   "delight.ev.alg.cap": [
   "⚠️ ÄLGVARNING – sektor {sektor}. Kontakten är stor, brun och har företräde.",
   "🫎 Älg på kartan! Han har inte sökt tillstånd. Ingen har vågat säga nåt.",
@@ -2159,12 +2159,12 @@
 ],
   "events.pending": "⏳ väntar på godkännande",
   "events.goOk": [
-  "🪖 Inkallelsen är ute! Truppen marscherar mot {bar}.",
+  "🪖 Samlingen är ute! Truppen marscherar mot {bar}.",
   "🪖 Kallat! Nu vet gänget var striden står: {bar}.",
   "🪖 Order skickad: {bar}, {tid}. Den som kommer sist bjuder på vatten.",
   "🥁 Trumman går! Gänget är kallat till {bar}."
 ],
-  "events.noGroup": "Du behöver en grupp för att kalla in folk. 👥 Grupper → skapa en.",
+  "events.noGroup": "Du behöver en grupp för att samla folk. 👥 Grupper → skapa en.",
   "events.sent": [
   "📅 Tack! Tipset är hos högkvarteret. Syns för alla när det är godkänt.",
   "📅 Inrapporterat! Generalstaben granskar och godkänner.",
@@ -2250,7 +2250,7 @@
   "📣 Sagt till {grupp}!",
   "📣 {grupp} har fått veta. Nu finns ingen ursäkt."
 ],
-  "evsheet.noGroup": "Du är inte med i nån grupp än.",
+  "evsheet.noGroup": "Du är inte med i någon grupp än.",
   "evsheet.whoNone": [
   "Ingen i gänget har sagt Jag går än – bli först!",
   "Inte en kotte från gänget än. Visa vägen!"
@@ -2259,7 +2259,7 @@
   "🗺️ {n} event på kartan. Stäng av med 📅-knappen eller chipet.",
   "🗺️ {n} event utplacerade på kartan. Spana!"
 ],
-  "evsheet.mapNone": "Inga av dom här eventen har en plats på kartan.",
+  "evsheet.mapNone": "Inga av de här eventen har en plats på kartan.",
   "evsheet.gone": "🔗 Hittade inte det eventet – det har nog gått ut.",
   "evsheet.slow": "Lugn i leden – vänta en sekund.",
   "extras.otherQueued": "📡 Ingen täckning – drinken skickas när du är online igen",
@@ -2302,7 +2302,7 @@
   "Gårdagens bevis är framkallade.",
   "Kom och se vad ni gjorde i natt.",
   "Fotolabbet har jobbat hela natten.",
-  "{n} bilder. Ingen kan förneka nåt nu.",
+  "{n} bilder. Ingen kan förneka något nu.",
   "Rullen är tillbaka från framkallningen."
 ],
   "film.waiting": [
@@ -2468,12 +2468,12 @@
   "game.mission.m046": "Fyra meddelanden i chatten utan att nämna jobbet. Svårt, men inte omöjligt.",
   "game.mission.m047": "Föreslå nästa krog i chatten. Skriv sen ett till när ingen svarar.",
   "game.mission.m048": "Chattgeneral: 10 meddelanden ikväll. Högkvarteret köper mer bandbredd.",
-  "game.mission.m049": "Svara ja på en Kalla in. När trumpeten ljuder, kommer soldaten.",
+  "game.mission.m049": "Svara ja på en samling. När trumpeten ljuder, kommer soldaten.",
   "game.mission.m050": "Säg ja till ett upprop ikväll. Ingen gillar en vägrare, kompis.",
-  "game.mission.m051": "Svara ja på 2 Kalla in. Du är en lojal själ.",
-  "game.mission.m052": "Uppdrag Rycka ut: svara ja på en Kalla in under kvällen.",
-  "game.mission.m053": "Om nån kallar in, svara ja. Om ingen kallar in, kalla in själv. Typ.",
-  "game.mission.m054": "Var kvällens förstärkning. Ett ja på en Kalla in räcker.",
+  "game.mission.m051": "Svara ja på 2 samlingar. Du är en lojal själ.",
+  "game.mission.m052": "Uppdrag Rycka ut: svara ja på en samling under kvällen.",
+  "game.mission.m053": "Om nån samlar gruppen, svara ja. Om ingen gör det, samla själv. Typ.",
+  "game.mission.m054": "Var kvällens förstärkning. Ett ja på en samling räcker.",
   "game.mission.m055": "Svara ja på 3 upprop. Högkvarteret ger dig smeknamnet Bumerangen.",
   "game.mission.m056": "Få ut 3 i gruppen samtidigt. En pluton börjar med tre, enligt reglementet.",
   "game.mission.m057": "Fyra från gruppen ute samtidigt. Det kallas trupp, kompis.",
@@ -2959,8 +2959,8 @@
   "games.waterMax": "💧 Tio vatten ikväll. Du är officiellt ett vattenverk.",
   "games.allDone": "🏅 Alla tre uppdrag klara! Generalstaben tar av sig mössan.",
   "games.noGroup": "Gå med i en grupp för krogrunda, bingo och hemlig agent.",
-  "games.noGroup2": "Gå med i ett gäng för krogrunda och bingo.",
-  "games.vfPick": "🎡 Vem fixar nästa? Välj gäng",
+  "games.noGroup2": "Gå med i en grupp för krogrunda och bingo.",
+  "games.vfPick": "🎡 Vem fixar nästa? Välj grupp",
   "games.sugen": "🍺 Du är sugen! Gruppen ser det.",
   "games.inte": "🛋️ Soffan vinner ikväll. Gruppen ser det.",
   "games.sugenOut": "Du är redan ute ikväll. 🍺",
@@ -3135,7 +3135,7 @@
   "🗳️ Valet är ditt. Konsekvenserna är allas."
 ],
   "gang.pollWinner": [
-  "🏆 Det blir {bar}! Inkallelsen är ute.",
+  "🏆 Det blir {bar}! Samlingen är ute.",
   "🏆 Folket valde {bar}. Mot nya äventyr!",
   "🏆 Rösterna är räknade: {bar}. Framåt marsch!"
 ],
@@ -3225,7 +3225,7 @@
 ],
   "gang.paper.big.rally": [
   "{name} BLÅSTE TILL SAMLING – TRUPPEN KOM",
-  "INKALLELSE! {name} SAMLADE GÄNGET",
+  "SAMLING! {name} SAMLADE GÄNGET",
   "{name} KALLADE IN FÖRSTÄRKNING"
 ],
   "gang.paper.big.crawl": "RUNDAN SOM GICK TILL HISTORIEN",
@@ -3340,7 +3340,7 @@
   "gang.story.big.rally": [
   "FÖRSTÄRKNING TILLKALLADES – {yes} SVARADE",
   "{by} BLÅSTE TILL SAMLING – {yes} KOM",
-  "INKALLELSEN SOM FUNKADE: {yes} PÅ VÄG",
+  "SAMLINGEN SOM FUNKADE: {yes} PÅ VÄG",
   "{yes} MAN SVARADE PÅ {by}S ROP",
   "GENERALEN {by} KALLADE – TRUPPEN LYDDE",
   "TRUPPEN STRÖMMADE TILL {place}",
@@ -3552,7 +3552,7 @@
   "gang.story.line.rally": [
   "Förstärkning tillkallades – {yes} svarade",
   "{by} blåste till samling – {yes} kom",
-  "Inkallelse till {place}: {yes} sa ja",
+  "Samling vid {place}: {yes} sa ja",
   "{by} kallade på truppen: {yes} svarade",
   "Mobilisering mot {place} – {yes} på väg",
   "SOS från {by}: {yes} svarade ja",
@@ -3565,10 +3565,10 @@
   "gang.story.line.rallyQuiet": [
   "{by} kallade in förstärkning – tystnad i luren",
   "{by} ropade på hjälp – ingen svarade",
-  "Inkallelse till {place} – eko",
+  "Samling vid {place} – eko",
   "{by} blåste i luren – bara syrsor svarade",
   "{by} begärde förstärkning – fick vänta",
-  "Ensam inkallelse från {by}",
+  "Ensam kallelse från {by}",
   "{by} skickade order – truppen sov",
   "Larm från {by} – ingen ryckte ut",
   "{by} väntade vid {place} – länge",
@@ -3691,7 +3691,7 @@
 ],
   "gang.qPending": "🔒 {0} hemliga citat avslöjas {1}.",
   "gang.qChatHint": "Tips: håll inne på ett meddelande i chatten → 📖.",
-  "gang.vRallyOk": "🪖 Inkallelse skickad till gänget!",
+  "gang.vRallyOk": "🪖 Samlingen är skickad till gänget!",
   "gang.kNone": "Inga matställen nära dig. Gå närmare kebaben 🌯",
   "gang.dAllEven": "Alla är kvitt. Vänskapen blomstrar. 🌸",
   "gang.dSwishHead": "📱 Mitt Swish-nummer i den här gruppen",
@@ -3722,7 +3722,7 @@
 ],
   "golden.gone": "🐴 Guldhästen galopperade vidare från {bar}. Ingen hann. Nästa vecka!",
   "golden.head": "🐴 Den gyllene dalahästen",
-  "golden.sWait": "Den gyllene dalahästen dyker upp i {stad} nån kväll den här veckan (ons–lör). Vid en hemlig krog. Håll utkik!",
+  "golden.sWait": "Den gyllene dalahästen dyker upp i {stad} någon kväll den här veckan (ons–lör). Vid en hemlig krog. Håll utkik!",
   "golden.sLive": "Hästen står vid {bar} JUST NU. Först att checka in där vinner!",
   "golden.sClaim": "Fångad vid {bar} av {namn}. Nästa häst kommer nästa vecka.",
   "golden.sMine": "Du fångade veckans häst vid {bar}! 🐴 i 7 dagar.",
@@ -3751,7 +3751,7 @@
   "Tyst i radion. Säg nåt!",
   "Ingen har sagt nåt än ikväll."
 ],
-  "gpage.slow": "Lugn i stormen – vänta nån sekund.",
+  "gpage.slow": "Lugn i stormen – vänta någon sekund.",
   "gpage.ikvall_jag_kor": "Ikväll: Jag kör, Följ mig hem, Skåltimmen och mer",
   "gpage.jag_kor_folj": "Jag kör, Följ mig hem, Skåltimmen…",
   "gw.s_annars_far": " s. Annars får dina vänner ett larm med din senaste plats.",
@@ -3810,7 +3810,7 @@
 ],
   "bar.queue.short": [
   "🟡 Kort kö. En cigg och lite småprat, sen är du inne.",
-  "🟡 Kort kö. Perfekt tid att kolla frisyren i mobilen.",
+  "🟡 Kort kö. Perfekt tid att kolla frisyren i telefonen.",
   "🟡 Lite kö. Ragge säger att det är ett gott tecken.",
   "🟡 Kort kö. Precis lagom lång för att låtsas att man inte väntar.",
   "🟡 Kort kö. Hinner precis bestämma vad du ska beställa.",
@@ -4001,8 +4001,8 @@
   "chat.empty": "Tyst i chatten. Den som skriver första ”haha” vinner.",
   "chat.slow": "Lugn i stormen! Max 10 meddelanden på 20 sekunder.",
   "grp.come.sent": "📍 Gruppen har fått en kallelse",
-  "grp.none": "Du är inte med i nån grupp än.",
-  "rank.max": "Högsta rang. Du är Ölguden.",
+  "grp.none": "Du är inte med i någon grupp än.",
+  "rank.max": "Högsta grad. Du är Ölguden.",
   "rank.up": "⬆️ Befordrad till {x}!",
   "rank.ladderNew": "🎖️ Armén har fått nya grader! Din grad: {x}",
   "toast.water": [
@@ -4023,7 +4023,7 @@
   "Drack nåt annat än öl. Ölguden såg det."
 ],
   "night.none": "Inget loggat än. Lugn kväll eller på väg ut?",
-  "side.info": "Räknas inte som öl. Ingen streak, inga märken. Ölguden ser dig ändå.",
+  "side.info": "Räknas inte som öl. Ingen streak, inga medaljer. Ölguden ser dig ändå.",
   "side.toast": [
   "🥃 Sidospår! Ölguden är besviken.",
   "🥃 {d}? På riktigt? Okej då.",
@@ -4078,13 +4078,13 @@
 ],
   "side.wait": "Lugn, soldat. Nästa sidospår om {m}.",
   "rally.ph": "Alla till skyttegraven!",
-  "rally.sent": "🪖 Inkallelsen är skickad! Nu får vi se vilka som är riktiga soldater.",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min.",
+  "rally.sent": "🪖 Samlingen är skickad! Nu får vi se vilka som är riktiga soldater.",
+  "rally.slow": "Lugn, generalen. Max en samling per 3 min.",
   "rally.yes": "✅ Du är på väg! Spring, soldat.",
   "rally.maybe": "🤔 Kanske? Ölguden noterar tvekan.",
   "rally.no": "❌ Desertör! Nåja, vila du.",
   "rally.nobody": "Ingen på väg än. Bli den första!",
-  "rally.closed": "Inkallelsen är stängd. Vila i frid, skyttegraven.",
+  "rally.closed": "Samlingen är stängd. Vila i frid, skyttegraven.",
   "toast.cooldown": "Paus. {m} kvar.",
   "level.n1": "Uppdrag startat. Skål!",
   "level.n5": "💧 Nr 5. Vattenbärare utsedd.",
@@ -5247,8 +5247,8 @@
   "medal.sg100.line": "Hundra skål! Kvällens värd, varje kväll.",
   "medal.sr10.line": "Tio skål till dig. Folket älskar dig.",
   "medal.sr100.line": "100 skål. Glasen dras till dig.",
-  "medal.inryckt.line": "Du svarade ja på en inkallelse. Plikten kallade!",
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitlig som kyrkklockan.",
+  "medal.inryckt.line": "Du svarade ja på en samling. Plikten kallade!",
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitlig som kyrkklockan.",
   "medal.trumslag.line": "Du blåste till samling. Folket kom.",
   "medal.hemvarn.line": "Du sa ”jag är hemma”. Klokt, soldat.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen.",
@@ -5337,9 +5337,9 @@
   "1 gång per natt. En kompis ur gruppen inom 150 m (pin eller incheckning).",
   "Varje medlem som drack i duellen.",
   "Vara med i en duell",
-  "Svara ✅ Kommer på en inkallelse",
+  "Svara ✅ Kommer på en samling",
   "Säga ✅ Kommer på en inbjudan och dyka upp (±2 h)",
-  "Kom hit! eller en inkallelse med 2+ svar",
+  "Kom hit! eller en samling med 2+ svar",
   "Kolla läget med en kompis på 10+",
   "Trycka ”Jag är hemma”",
   "1 gång per natt.",
@@ -5349,11 +5349,11 @@
   "En öl (eller annan dryck)"
 ],
   "meriter.carry": [
-  "⭐ Innestående meriter från förra uppdraget. Nu är de dina.",
-  "⭐ Kvartermästaren har räknat klart. Resten av meriterna är utbetalda.",
+  "⭐ Innestående poäng från förra uppdraget. Nu är de dina.",
+  "⭐ Kvartermästaren har räknat klart. Resten av poängen är utbetalda.",
   "⭐ En befordran i taget, soldat. Här kommer resten.",
-  "⭐ Staben har stämplat papperen. Sparade meriter levererade.",
-  "⭐ Meriter i reserv har ryckt in."
+  "⭐ Staben har stämplat papperen. Sparade poäng levererade.",
+  "⭐ Poäng i reserv har ryckt in."
 ],
   "meriter.squad": [
   "🪖 Truppen är samlad. Generalstaben gråter av lycka.",
@@ -5391,7 +5391,7 @@
   "🍻 En skål i rätt tid är värd en medalj. Nästan.",
   "🍻 Du spred lite värme. Truppen märker sånt.",
   "🍻 Skål! Moralen höjs med en hel procent.",
-  "🍻 Ge en skål, få en merit. Så funkar armén."
+  "🍻 Ge en skål, få ett poäng. Så funkar armén."
 ],
   "meriter.skal_get": [
   "🥂 Nån skålade för dig. Du är omtyckt!",
@@ -5406,13 +5406,13 @@
   "🥂 Du är populär i kväll. Skål tillbaka?"
 ],
   "meriter.rally_yes": [
-  "✅ Du svarade på inkallelsen. En sann soldat.",
+  "✅ Du svarade på samlingen. En sann soldat.",
   "✅ ”Kommer!” Det är vad kompisar säger.",
   "✅ Inryckning bekräftad. Marschera!",
   "✅ Truppen räknar med dig nu. Bra!",
-  "✅ Du ställde upp. Det ger meriter.",
+  "✅ Du ställde upp. Det ger poäng.",
   "✅ Förstärkning på väg. Det var du.",
-  "✅ Ja på inkallelsen. Kaptenen ler.",
+  "✅ Ja på samlingen. Kaptenen ler.",
   "✅ Du sa ja. Inga ursäkter, bara stövlar.",
   "✅ Signalen hördes och du svarade. Bra soldat.",
   "✅ Kommer! Det enklaste ordet i armén."
@@ -5429,8 +5429,8 @@
 ],
   "meriter.callout": [
   "📯 Du blåste till samling och folk kom. Ledarskap!",
-  "📯 Inkallelsen fick svar. Du är en riktig befälhavare.",
-  "📯 Truppen lyssnar på dig. Det ger meriter.",
+  "📯 Samlingen fick svar. Du är en riktig befälhavare.",
+  "📯 Truppen lyssnar på dig. Det ger poäng.",
   "📯 Du samlade gänget. Det är inte alla som klarar det.",
   "📯 Kom hit! Och folk tänkte komma. Bra.",
   "📯 Befälet har talat. Soldaterna svarade.",
@@ -5444,7 +5444,7 @@
   "🚑 Sjukvårdare i fält. Tack för att du bryr dig.",
   "💚 Du tog hand om en vän. Det är värt mer än alla öl.",
   "🚑 Ingen lämnas kvar. Du såg till det.",
-  "💚 Omtanke är också en merit. Den största.",
+  "💚 Omtanke ger också poäng. De finaste.",
   "🚑 Kompisvakt i tjänst. Bra jobbat.",
   "💚 Du ställde upp när det behövdes. Respekt.",
   "🚑 Fältskären kollar läget. Det var du.",
@@ -5500,7 +5500,7 @@
   "🛡️ Du höll linjen. Bra jobbat.",
   "🛡️ Kamp är kamp. Du var där.",
   "🛡️ Duellveteran. Det låter bra.",
-  "🛡️ Du kämpade för fanan. Merit!",
+  "🛡️ Du kämpade för fanan. Poäng!",
   "🛡️ Med i matchen. Det är det som gäller.",
   "🛡️ En till duell i loggboken."
 ],
@@ -5519,17 +5519,17 @@
   "🎲 Partyspel avklarat. Truppen leker, truppen lever.",
   "🎲 Ett spel i rummet. Generalen gillar lagövningar.",
   "🎲 Lekstuga godkänd av högkvarteret.",
-  "🕵️ Imposter eller inte, du var med. Merit!",
-  "🎩 Lapparna är dragna. Meriten är din.",
+  "🕵️ Imposter eller inte, du var med. Poäng!",
+  "🎩 Lapparna är dragna. Poängen är dina.",
   "🔥 Östra lägret överlevde kvällen. Du med.",
   "🎲 Övning i samarbete och lögner. Godkänd.",
   "🐑 Flocken tackar för insatsen.",
-  "🔮 Spelat och klart. Siarna ser fler meriter.",
+  "🔮 Spelat och klart. Siarna ser fler poäng.",
   "🎲 Ett spel till i krigsdagboken."
 ],
   "meriter.invite_show": [
   "📨 Du sa ja och du kom. Pålitlig soldat!",
-  "📨 Ordet hållet – du dök upp. Merit!",
+  "📨 Ordet hållet – du dök upp. Poäng!",
   "📨 Ja betyder ja. Du är på plats.",
   "📨 Uppställd i tid. Truppen tackar.",
   "📨 Du kom som du lovade. Skål på dig!",
@@ -5546,7 +5546,7 @@
   "🐑 Flockledare. Alla följde dig."
 ],
   "meriter.drink": [
-  "🍺 Noterat i liggaren. Störst meriter finns bland vännerna.",
+  "🍺 Noterat i liggaren. Mest poäng finns bland vännerna.",
   "🍺 Inskrivet. Checka in på krogen så hittar gänget dig.",
   "🍺 Noterat. Öl är bra, kamrater är bättre.",
   "🍺 Bokfört. Truppen ger mer än glaset.",
@@ -5560,7 +5560,7 @@
   "meriter.hogsta_grad_olguden": "Högsta grad. Ölguden själv.",
   "meriter.per_ol_de": "Per öl, de första {cap} varje kväll. Sen räknas kvällen i skål och kompisar.",
   "meriter.per_ol_kvallar": "Per öl. Kvällar och kompisar ger mer.",
-  "meriter.go.inga_meriter_har": "Inga meriter här än. Samla truppen!",
+  "meriter.go.inga_meriter_har": "Inga poäng här än. Samla truppen!",
   "near.squadFlavor": [
   "Hela plutonen på samma plätt. Generalen gråter av lycka.",
   "Uppställning klar! Nu är det fest i skyttegraven.",
@@ -6039,7 +6039,7 @@
   "📺 {town} mitt i natten. {k} pers. Korvkiosken är sista bastionen.",
   "📡 {k} signaler i {town} efter ett. Glöm inte jackan.",
   "🌙 {town}: {k} ute. Månen tittar. Vattenflaskan också.",
-  "🎖️ {k} veteraner kvar i {town}. Hemfärden sker med taxi, inte moped."
+  "🎖️ {k} veteraner kvar i {town}. Färden hem sker med taxi, inte moped."
 ],
   "live.townEarly": [
   "📺 Tidigt i {town}: redan {k} ute. Förfesten startade efter fikat.",
@@ -6208,7 +6208,7 @@
   "📺 Från högkvarteret: telefonen laddad? Bra. Fortsätt.",
   "📺 PintsNow-nytt: skål räknas, kompisar räknas, glas räknas inte.",
   "📺 Kvällens tre V: vänner, vatten, vägen hem.",
-  "📺 Staben meddelar: den som kollar läget med en kompis får meriter. Och ett tack.",
+  "📺 Staben meddelar: den som kollar läget med en kompis får poäng. Och ett tack.",
   "📺 Generalen tipsar: Följ mig hem finns för en anledning.",
   "📺 Från redaktionen: ni är bäst när ni är tillsammans.",
   "📺 PintsNow-tips: tryck ”Jag är hemma” när du är hemma. Gänget sover bättre då.",
@@ -7004,26 +7004,26 @@
   "🥾 Klampa på, {n} – Kängan är din."
 ],
   "party_ui.how": [
-  "Alla ser ordet på sin lur, utom impostern.",
+  "Alla ser ordet på sin telefon, utom impostern.",
   "Säg ETT ord var om ordet, i tur och ordning. 1–3 varv.",
-  "Rösta på lurarna. Åker impostern dit får hen en chans att gissa ordet och stjäla segern.",
+  "Rösta på telefonerna. Åker impostern dit får hen en chans att gissa ordet och stjäla segern.",
   "Hemlig röst: en åker ut.",
   "Sista två: juryn väljer.",
   "Storskärmen visar en fråga.",
   "Alla skriver ett påhittat svar på sin lur.",
   "Lapparna dras en och en. Rösta på bästa svaret, poäng till den som skrev.",
   "Värden visar en fråga, t.ex. \"Bästa ölen?\"",
-  "Alla skriver ETT svar på sin lur.",
+  "Alla skriver ETT svar på sin telefon.",
   "Störst grupp får +1. Den enda som svarade annorlunda får Kängan och kan inte vinna.",
   "En siare per runda ser var målet ligger mellan två ytterligheter (Kallt–Varmt).",
   "Siaren säger EN ledtråd högt.",
-  "Alla andra drar reglaget på sin lur. Närmast målet får mest poäng."
+  "Alla andra drar reglaget på sin telefon. Närmast målet får mest poäng."
 ],
   "party_ui.sub": "Svara som de flesta. Flocken får poäng, den ensamma får 🥾 Kängan.",
   "party_ui.du_a_vard": "👑 Du är värd nu. Din lur är storskärmen – ställ den mitt på bordet.",
   "party_ui.text": [
   "Tack för spelet, soldat. Starta ett nytt när truppen vill.",
-  "⭐ Meriter: +2 per spel, +3 per vinst (max 3 per natt). Ta vatten emellanåt. 18+.",
+  "⭐ Till din grad: +2 poäng per spel, +3 per vinst (max 3 per natt). Ta vatten emellanåt. 18+.",
   "📡 Värden {d} verkar borta. Du kan styra.",
   "📺 Min lur är bara storskärmen",
   "🔥 ÖSTRA LÄGRET · RUNDA {round}",
@@ -7049,11 +7049,11 @@
   "party_ui.text.pub": "🐑 Runda {round}/? · Tänk som flocken!",
   "party_ui.flocken.kangan_cow_name": "🥾 Kängan: {cow_name} (den med Kängan kan inte vinna)",
   "party_ui.p.last_pa_mine": "🔒 Låst på {mine} · Ändra",
-  "party.lek": "🎲 Partyspel (alla på sin lur)",
+  "party.lek": "🎲 Partyspel (alla på sin telefon)",
   "party.resume": "🎲 Du är med i partyrum {0}",
   "pnui.MORE": [
   "Var det är mest folk",
-  "Var folk va förra helgen"
+  "Var folk var förra helgen"
 ],
   "pnui.plats_for_nasta": "Plats för nästa öl (tryck för att byta)",
   "pnui.lugn_korpral_vanta": "Lugn, korpral. Vänta en sekund.",
@@ -7061,8 +7061,8 @@
   "pnui.krogarna_du_har": "Krogarna du har besökt",
   "pnui.MQ": [
   "Fler kompisar på kartan",
-  "Att det va enklare",
-  "Inget, det va bra"
+  "Att det var enklare",
+  "Inget, det var bra"
 ],
   "pnui.tack_det_hjalper": "Tack! Det hjälper oss mycket. ☀️",
   "rally.HEADS": [
@@ -7074,7 +7074,7 @@
   "Lugnt läge, men kom gärna",
   "Spaning: en vän väntar",
   "Två trupper kallar – det brinner",
-  "Dubbel inkallelse – nu är det allvar",
+  "Dubbel samling – nu är det allvar",
   "Två flaggor på samma ställe",
   "Andra signalen – det händer grejer",
   "Två röster i radion – kom nu",
@@ -7089,7 +7089,7 @@
   "Andra trumpeten har blåst",
   "LARM: hela plutonen behövs",
   "Trefaldigt larm – alla man till posten",
-  "Röd flagg: tre inkallelser",
+  "Röd flagg: tre samlingar",
   "Larmet går! Tre ropar på samma ställe",
   "Högsta beredskap i kvarteret",
   "Tre man på radion – nu gäller det",
@@ -7112,12 +7112,12 @@
   "rundan.iPaid": "💸 Jag bjöd på en runda",
   "rundan.balNone": "Alla är kvitt. Rent mjöl i påsen! 🤝",
   "rundan.swishNone": "📱 Mitt Swish-nummer: inte sparat ›",
-  "rundan.swishOk": "📱 Swish-numret är sparat. Nu kan gänget betala tillbaka.",
+  "rundan.swishOk": "📱 Swish-numret är sparat. Nu kan gruppen betala tillbaka.",
   "rundan.round": "💸 Jag bjöd på en runda",
   "rundan.waitConf": "⏳ Väntar på att {0} bekräftar.",
   "rundan.allPaid": "✅ Alla har betalat. Snyggt jobbat, soldater!",
   "rundan.slow_down": "Lugna ner dig, korpral! Vänta en liten stund.",
-  "rundan.taxiSaveInfo": "Sparas på din telefon. Samma som 🏠 Hemzon i ⚙️.",
+  "rundan.taxiSaveInfo": "Sparas på din telefon. Samma som 🏠 Hemma-område i ⚙️.",
   "rundan.SPIN_LINES": [
   "{n} bjuder på nästa runda! Ödet har talat, soldat.",
   "Tärningen är kastad: {n} langar fram plånboken!",
@@ -7205,19 +7205,19 @@
   "🥇 Först! Det kallas beredskap."
 ],
   "skal.inTime": [
-  "🍻 Bildbevis säkrat. +5 meriter.",
-  "🍻 Snyggt glas, soldat. +5 meriter.",
+  "🍻 Bildbevis säkrat. +5 poäng.",
+  "🍻 Snyggt glas, soldat. +5 poäng.",
   "🍻 I tid! Nu får du se dom andras.",
   "🍻 Klart! Ditt glas är med i rullan. +5",
-  "🍻 Godkänt av skålkommittén. +5 meriter.",
-  "🍻 Fint fångat! +5 meriter.",
+  "🍻 Godkänt av skålkommittén. +5 poäng.",
+  "🍻 Fint fångat! +5 poäng.",
   "🍻 Mottaget. Lås upp och kika på dom andra.",
-  "🍻 Glaset är inrapporterat. +5 meriter.",
+  "🍻 Glaset är inrapporterat. +5 poäng.",
   "🍻 Snabbt och snyggt. +5"
 ],
   "skal.late": [
   "⏰ Sent, men in! Bättre sent än saknad i strid.",
-  "⏰ Efter gonggongen. Inga meriter, men ära.",
+  "⏰ Efter gonggongen. Inga poäng, men ära.",
   "⏰ För sent för medalj, inte för skål.",
   "⏰ Tåget gick, men du sprang ikapp.",
   "⏰ Sen, men glaset räknas i hjärtat.",
@@ -7249,7 +7249,7 @@
   "📭 Tomt i rullan. Skålpipan får blåsa igen."
 ],
   "skal.locked": [
-  "🔒 Visa din dricka först – sen ser du dom andras.",
+  "🔒 Visa din dricka först – sen ser du de andras.",
   "🔒 Inga tjuvkikar! Skicka ditt glas först.",
   "🔒 Bilderna är låsta tills du har postat.",
   "🔒 BeReal-regeln: ingen bild, ingen titt.",
@@ -7266,19 +7266,19 @@
   "skal.skal_not_found": "Skåltimmen finns inte längre.",
   "skal.skal_closed": "För sent – skåltimmen är stängd (60 min).",
   "skal.skal_posted": "Du har redan visat ditt glas. Skål!",
-  "skal.bara_gruppen_ser": "🔒 Bara gruppen ser bilden – och bara dom som själva har postat.",
-  "skal.klockan_har_gatt": "⏰ Klockan har gått. Bilden räknas som sen (inga meriter).",
+  "skal.bara_gruppen_ser": "🔒 Bara gruppen ser bilden – och bara de som själva har postat.",
+  "skal.klockan_har_gatt": "⏰ Klockan har gått. Bilden räknas som sen (inga poäng).",
   "skal.inga_glas_an": "Inga glas än. Truppen letar efter kameran…",
   "skal.bilderna_syns_bara": "Bilderna syns bara i gruppen och försvinner kl 12 dan efter. Ingen straffas för en missad skål.",
   "skal.max_max_skaltimmar": "🍻 Max {max} skåltimmar ikväll",
   "skal.nasta_skaltimme_om": "🍻 Nästa skåltimme om {ceil} min",
-  "skal.skaltimmen_larma_truppen": "🍻 Skåltimmen! Larma truppen",
+  "skal.skaltimmen_larma_truppen": "🍻 Skåltimmen! Larma gruppen",
   "skal.slumpad_skaltimme_a": "🎲 Slumpad skåltimme är på. Ingen vet när. Var beredd!",
   "skal.slumpen_a_avstangd": "🎲 Slumpen är avstängd. Chefen bestämmer igen.",
   "skal.slumpen_a_pa": "🎲 Slumpen är på i den här gruppen.",
   "spel_ui.how": [
   "Varje runda har en domare (byts varje gång).",
-  "Alla andra har 7 kort på sin lur och lägger det roligaste i luckan.",
+  "Alla andra har 7 kort på sin telefon och lägger det roligaste i luckan.",
   "Domaren ser svaren anonymt och korar vinnaren. Först till målet vinner.",
   "En fråga: \"Vem i gänget… somnar först?\"",
   "Alla röstar i hemlighet på sin lur.",
@@ -7289,7 +7289,7 @@
   "Två val: \"Hellre A eller B?\"",
   "Alla väljer på sin lur.",
   "Den sida som är minst {k1}. Lika = alla klarar sig.",
-  "Frågorna byggs av gängets egen statistik: meriter, grader, öl genom tiderna, ikväll och mer.",
+  "Frågorna byggs av gängets egen statistik: poäng, grader, öl genom tiderna, ikväll och mer.",
   "Alla svarar på sin lur. Snabbt – ingen väntar på dig."
 ],
   "spel_ui.one": [
@@ -7298,7 +7298,7 @@
   "Utmana ett annat gäng. Det gäng som gör mest ihop ikväll (incheckningar, skål, foton) vinner."
 ],
   "spel_ui.sub": [
-  "Hur bra känner ni varandra? Frågor om gängets egna meriter, öl och grader.",
+  "Hur bra känner ni varandra? Frågor om gängets egna poäng, öl och grader.",
   "Svara som de flesta. Den ensamma får 🥾 Kängan.",
   "Utmaningar, kategorier, virus och order. En lur går runt.",
   "Uppdrag, krogrunda och bingo."
@@ -7313,10 +7313,10 @@
   "spel_ui.err.for_fa_spelare": "För få spelare här. Be gänget öppna 🎉 Spel.",
   "spel_ui.unan.enigt_hela_ganget": "🤝 Enigt! Hela gänget tycker lika – alla skålar.",
   "spel_ui.unan.alla_pa_samma": "🤝 Alla på samma sida. Skål för sammanhållningen!",
-  "spel_ui.TX.skickat_i_chatten": "📣 Skickat i chatten. Nu kommer dom!",
+  "spel_ui.TX.skickat_i_chatten": "📣 Skickat i chatten. Nu kommer de!",
   "spel_ui.TX.du_a_vard": "👑 Du är värd nu. Du väljer spel och startar.",
   "spel_ui.TX.spelet_fortsatter_for": "Spelet fortsätter för de andra. Du kan hoppa in igen från 🎉 Spel.",
-  "spel_ui.TX.vantar_pa_till": "Väntar på {0} till. Tryck 📣 Kalla in gänget – de hoppar in från 🎉 Spel.",
+  "spel_ui.TX.vantar_pa_till": "Väntar på {0} till. Tryck 📣 Samla gruppen – de hoppar in från 🎉 Spel.",
   "spel_ui.vantar_pa_varden": [
   "⏳ Väntar på värden ({0}) – hen startar spelet.",
   "⏳ Väntar på värden ({0}) – kör igen eller byt spel."
@@ -7330,7 +7330,7 @@
   "När är PintsNow-natten slut och allt börjar om?",
   "Vad händer om du använder 👻 Spökläge?",
   "Din pin syns inte på kartan",
-  "Du får dubbla meriter",
+  "Du får dubbla poäng",
   "Gänget får en push"
 ],
   "spel_ui.vem_har_druckit": "Vem har druckit flest öl genom tiderna?",

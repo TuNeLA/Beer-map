@@ -86,7 +86,7 @@
   function wrapHTML() {
     var y = lastYear(), af = W("AFTER"); if (!y || !af || !af.openWrapped) return "";
     return '<button type="button" class="pf-wrap" data-pf="wrap"><span class="pf-wrap-i" aria-hidden="true">' + pni("calendar") + '</span><span class="pf-wrap-t"><b>' + esc(L("Ditt ", "Your ") + y) + "</b><small>" +
-      esc(L("Kvällarna, krogarna och gänget", "The nights, the bars and the crew")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
+      esc(L("Kvällarna, krogarna och gruppen", "The nights, the bars and the group")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
   }
   // The look-backs in one place (Mitt › Tillbakablick, js/pnui.js): last month, this month, this year, last year in January.
   function openLookBack() {

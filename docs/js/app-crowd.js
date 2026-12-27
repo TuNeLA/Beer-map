@@ -241,7 +241,7 @@
       h += '<div class="pn-fh-top">' + top + "</div><div class=\"pn-fh-alone\">" + fhTile(mine) + "<p>" + U.esc(tl("Bara du här just nu.", "Only you here right now.")) + "<br>" +
         U.esc(tl("Dina vänner ser att du är här.", "Your friends can see that you are here.")) + "</p></div>";
       if (barId != null) h += '<button type="button" class="pn-fh-inv" data-invbar="' + U.esc(barId) + '"><span class="pn-fh-it">' + fhIc("user-plus") + "</span>" +
-        U.esc(tl("Bjud hit gänget", "Invite the gang here")) + '<span class="pn-fh-ch">' + fhIc("chev-right") + "</span></button>";
+        U.esc(tl("Bjud hit gruppen", "Invite the group here")) + '<span class="pn-fh-ch">' + fhIc("chev-right") + "</span></button>";
     } else if (!named.length) {   // only strangers: bigger grey faces, 5 a row
       h += '<div class="pn-fh-top"><span class="pn-fh-sub">' + U.esc(tl(anon.length + " här just nu", anon.length + " here right now")) + "</span>" + hint + "</div>";
       h += '<div class="pn-fh-anon">' + anon.slice(0, 15).map(fhStranger).join("") + (anon.length > 15 ? fhMore(anon.length - 15, barId) : "") + "</div>";

@@ -34,7 +34,7 @@
       cashGot: "💵 Fick kontant", iSwished: "✅ Jag har betalat", undo: "Ångra",
       swishH: "📱 Mitt Swish-nummer", swishNone: "📱 Mitt Swish-nummer: inte sparat ›", swishRow: "📱 Mitt Swish-nummer: {0} ›",
       swishInfo: "Sparas en gång på servern. Syns bara för folk i dina grupper, så de kan swisha dig tillbaka.",
-      swishPh: "07x-xxx xx xx", save: "💾 Spara", clear: "Ta bort numret", swishOk: "📱 Swish-numret är sparat. Nu kan gänget betala tillbaka.",
+      swishPh: "07x-xxx xx xx", save: "💾 Spara", clear: "Ta bort numret", swishOk: "📱 Swish-numret är sparat. Nu kan gruppen betala tillbaka.",
       swishGone: "Swish-numret är borttaget.", swishBad: "Skriv ett svenskt mobilnummer: 07x-xxx xx xx.",
       addTitle: { round: "💸 Jag bjöd på en runda", taxi: "🚕 Dela taxin", other: "🧾 Annan utgift" },
       kRound: "🍺 Runda", kTaxi: "🚕 Taxi", kOther: "🧾 Annat",
@@ -45,7 +45,7 @@
       itemsL: "Antal öl (valfritt)", whatL: "Vad? (valfritt)", whatPh: { round: "Rundan", taxi: "Taxin hem", other: "Pizza, inträde …" },
       prev: "{0} · {1}", prevPer: "{0} kr var", prevTot: "{0} kr totalt", prevEach: "{0} swishar {1}",
       send: "📤 Skicka till chatten", needWho: "Välj minst en kompis.", needAmt: "Skriv ett belopp.", tooMuch: "Delarna blir mer än totalen.",
-      needSwish: "Spara ditt Swish-nummer först, annars vet inte gänget vart pengarna ska.",
+      needSwish: "Spara ditt Swish-nummer först, annars vet inte gruppen vart pengarna ska.",
       card: { pay: "📱 Swisha {0} {1} kr", alt: "Öppnas inte Swish? Prova här", copy: "📋 Kopiera", paid: "✅ Betalt",
         noSwish: "{0} har inte sparat Swish-nummer. Fråga efter numret.", waitConf: "⏳ Väntar på att {0} bekräftar.", conf: "✅ {0} har fått pengarna.",
         waitFor: "Väntar på: {0}", get allPaid() { return DIALEKT.v("rundan.allPaid", 0, null, "✅ Alla har betalat. Snyggt jobbat, soldater!"); }, by: "{0} betalade", you: "du" },
@@ -59,11 +59,11 @@
         invalid_spin: "Minst två måste vara med.", fail: "Det gick inte. Försök igen." },
       split: "🚕 Dela taxin", pickGroup: "Vilken grupp delar taxin?", taxiNoGroup: "Gå med i en grupp först, så kan ni dela taxin.",
       // d-home (I-114, proposal 03): the "Ta dig hem" sheet. Plain Swedish, no jokes, no emoji (a care screen).
-      hsLead: "Lämna bilen. Ring en taxi, eller låt gänget se dig hela vägen hem.", hsLeadTaxi: "Lämna bilen. Ring en taxi.",
+      hsLead: "Lämna bilen. Ring en taxi, eller låt gruppen se dig hela vägen hem.", hsLeadTaxi: "Lämna bilen. Ring en taxi.",
       hsCall: "Ring {0}", hsFind: "Hitta taxi nära dig", hsFindSub: "Öppnar kartan",
       hsUber: "Uber hem", hsUberSub: "Öppnar Uber med din hemadress", hsUberFew: "Finns bara i en del städer",
       hsBolt: "Bolt", hsBoltSub: "Skriv in Hem i appen",
-      hsSplit: "Dela taxin", hsSplitSub: "Dela kostnaden med gänget",
+      hsSplit: "Dela taxin", hsSplitSub: "Dela kostnaden med gruppen",
       hsSave: "Spara hemadress", hsSaveSub: "Sparas på din telefon", hsChange: "Ändra hemadress", hsDist: "Hem: {0} fågelvägen",
       hsMore: "Fler taxibolag", hsMoreSub: "Nära dig"
     },
@@ -89,7 +89,7 @@
       itemsL: "Number of beers (optional)", whatL: "What? (optional)", whatPh: { round: "The round", taxi: "Taxi home", other: "Pizza, entry …" },
       prev: "{0} · {1}", prevPer: "{0} kr each", prevTot: "{0} kr total", prevEach: "{0} pay {1}",
       send: "📤 Send to the chat", needWho: "Pick at least one friend.", needAmt: "Type an amount.", tooMuch: "The parts add up to more than the total.",
-      needSwish: "Save your Swish number first, so the gang knows where to send it.",
+      needSwish: "Save your Swish number first, so the group knows where to send it.",
       card: { pay: "📱 Swish {0} {1} kr", alt: "Swish didn't open? Try this", copy: "📋 Copy", paid: "✅ Paid",
         noSwish: "{0} has no Swish number saved. Ask for it.", waitConf: "⏳ Waiting for {0} to confirm.", conf: "✅ {0} got the money.",
         waitFor: "Waiting for: {0}", allPaid: "✅ Everyone has paid.", by: "{0} paid", you: "you" },
@@ -204,7 +204,7 @@
     var link = swishHttps(to.swish, amount, msg), qr = el("div", { class: "rnd-qr", "aria-label": "QR Swish" });
     try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 168, height: 168, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
     return el("div", { class: "rnd-swqr", "data-sw": "desktop", "data-link": link }, [qr,
-      el("p", { class: "rnd-note", text: sv() ? "Skanna med Swish i mobilen. Beloppet och numret fylls i." : "Scan with Swish on your phone. Amount and number are filled in." })]);
+      el("p", { class: "rnd-note", text: sv() ? "Skanna med Swish i telefonen. Beloppet och numret fylls i." : "Scan with Swish on your phone. Amount and number are filled in." })]);
   }
   function swishApp(num, amt, msg) {
     return "swish://payment?data=" + encodeURIComponent(JSON.stringify({ version: 1, payee: { value: swish46(num) }, amount: { value: +amt }, message: { value: swishSafe(msg), editable: false } }));
@@ -473,7 +473,7 @@
         // Everyone
         var nz = (d.members || []).slice().sort(function (a, b) { return (b.net | 0) - (a.net | 0); });
         if (ex.length && nz.length) {
-          root.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Alla i gänget" : "Everyone" }));
+          root.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Alla i gruppen" : "Everyone" }));
           var bl = el("ul", { class: "rnd-bal2" });
           nz.forEach(function (m) {
             var n = m.net | 0;
@@ -735,7 +735,7 @@
               send.disabled = false;
               if (r.error) { A.toast(errText(r.error), { err: true }); return; }
               haptic(20);
-              A.toast(pick(sv() ? POST_TOASTS : ["💸 Saved. The gang can pay you back now."]), { ms: 4000 });
+              A.toast(pick(sv() ? POST_TOASTS : ["💸 Saved. The group can pay you back now."]), { ms: 4000 });
               if (cache[g.id]) cache[g.id].at = 0;
               try { A.invoke("notify-group", { event: "msg", group_id: g.id }); } catch (e) {}
               openNota(g);   // ui-build: back to the nota, not the chat

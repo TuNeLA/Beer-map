@@ -36,9 +36,9 @@
     DIALEKT.list({3: "medal.sg100.line"}, ["sg100", "🎉", "Skålkanonen", "Hundra skål! Kvällens värd, varje kväll.", "Skåla med andra 100 gånger."]),
     DIALEKT.list({3: "medal.sr10.line"}, ["sr10", "🍻", "Folkkär", "Tio skål till dig. Folket älskar dig.", "Få 10 skål."]),
     DIALEKT.list({3: "medal.sr100.line"}, ["sr100", "🧲", "Skålmagneten", "100 skål. Glasen dras till dig.", "Få 100 skål."]),
-    DIALEKT.list({3: "medal.inryckt.line"}, ["inryckt", "🪖", "Inryckt", "Du svarade ja på en inkallelse. Plikten kallade!", "Svara ja på en inkallelse."]),
-    DIALEKT.list({3: "medal.alltid.line"}, ["alltid", "🫡", "Alltid redo", "Tio inkallelser, tio ja. Pålitlig som kyrkklockan.", "Svara ja på 10 inkallelser."]),
-    DIALEKT.list({3: "medal.trumslag.line"}, ["trumslag", "📯", "Trumslagaren", "Du blåste till samling. Folket kom.", "Skicka en inkallelse."]),
+    DIALEKT.list({3: "medal.inryckt.line"}, ["inryckt", "🪖", "Inryckt", "Du svarade ja på en samling. Plikten kallade!", "Svara ja på en samling."]),
+    DIALEKT.list({3: "medal.alltid.line"}, ["alltid", "🫡", "Alltid redo", "Tio samlingar, tio ja. Pålitlig som kyrkklockan.", "Svara ja på 10 samlingar."]),
+    DIALEKT.list({3: "medal.trumslag.line"}, ["trumslag", "📯", "Trumslagaren", "Du blåste till samling. Folket kom.", "Samla gruppen en gång."]),
     DIALEKT.list({3: "medal.hemvarn.line"}, ["hemvarn", "🏠", "Hemvärnet", "Du sa ”jag är hemma”. Klokt, soldat.", "Tryck ”Jag är hemma” en kväll.", 1]),
     DIALEKT.list({3: "medal.komhem.line"}, ["komhem", "🛡️", "Kom hem säkert", "Fem kvällar hem i god ordning. Finaste medaljen.", "Tryck ”Jag är hemma” 5 kvällar.", 1]),
     DIALEKT.list({3: "medal.vatten.line"}, ["vatten", "💧", "Vattenbäraren", "Du laddade superkraften med vatten. Snyggt, soldat.", "Tryck ”💧 Druckit vatten” när bränsle-toasten dyker upp.", 1]),
@@ -351,7 +351,7 @@
   // A medal that nobody can get any more shows only to the people who have it.
   function retired(c) { return /^Delas (int'|inte) ut/.test(c[4]); }
   function groupNames() {
-    return [["out", L("Kvällar ute", "Nights out")], ["bars", L("Krogar och städer", "Bars and towns")], ["crew", L("Gänget och skål", "The crew and cheers")], ["care", L("Omtanke", "Looking out")],
+    return [["out", L("Kvällar ute", "Nights out")], ["bars", L("Krogar och städer", "Bars and towns")], ["crew", L("Gruppen och skål", "The group and cheers")], ["care", L("Omtanke", "Looking out")],
       ["games", L("Spel", "Games")], ["days", L("Högtider och dagar", "Holidays and days")], ["cer", L("Medaljceremonin", "The medal ceremony")], ["rest", L("Övrigt", "Other")]];
   }
   var FAM_GROUP = ["rest", "out", "bars", "crew", "crew", "care", "days", "rest", "games", "rest", "rest"];   // same order as FAM
@@ -469,10 +469,10 @@
         h += (R ? '<div class="uni-ico">' + R.plate(r.idx, 48) + "</div>" : "") +
           '<div class="uni-rank">' + esc(r.title) + "</div>" +
           '<div class="uni-sub">' + esc((U.n1 || String)(L("Grad ", "Rank ") + (r.idx + 1) + "/" + r.n + " · " + total +
-            (hasM ? L(" meriter", " merits") + (o.total != null ? L(" · " + (o.total | 0) + " drycker totalt", " · " + (o.total | 0) + " drinks total") : "") : L(" öl totalt", " beers total")))) + "</div>" +
+            (hasM ? L(" poäng", " points") + (o.total != null ? L(" · " + (o.total | 0) + " drycker totalt", " · " + (o.total | 0) + " drinks total") : "") : L(" öl totalt", " beers total")))) + "</div>" +
           (hasM && r.next ? '<div class="rank-bar"><span style="width:' + r.pct + '%"></span></div>' : "") +
           (prog ? '<div class="uni-next">' + esc(prog) + "</div>" : "") +
-          (o.isMe && window.MERITER ? '<div class="uni-how"><button type="button" class="btn btn-small mer-how" data-merhow="1">' + esc(L("❓ Hur får jag meriter?", "❓ How do I earn merits?")) + "</button></div>" : "");
+          (o.isMe && window.MERITER ? '<div class="uni-how"><button type="button" class="btn btn-small mer-how" data-merhow="1">' + esc(L("❓ Hur får jag poäng?", "❓ How do I earn points?")) + "</button></div>" : "");
       }
       var m = keep(o.medals || {}), earned = sortedEarned(m);
       box.innerHTML = h;
@@ -632,9 +632,9 @@
       title: L("Befordrad!", "Promoted!"),   // R1-15: no ALL CAPS
       html: '<div class="mx-ranks">' + (oldTitle ? '<span class="mx-old">' + esc(oldTitle) + '</span><span class="mx-arrow" aria-hidden="true">➜</span>' : "") +
         '<span class="mx-new">' + esc(newTitle) + "</span></div>" +
-        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + " vid " + r.nextAt + " meriter", "Next: " + r.next + " at " + r.nextAt + " merits")) + "</div>" : "") +
+        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + " vid " + r.nextAt + " poäng", "Next: " + r.next + " at " + r.nextAt + " points")) + "</div>" : "") +
         (ht ? '<div class="mx-ht">' + (window.PNI && PNI.svg ? PNI.svg("pin", "mx-ht-i") : "") + '<span class="mx-ht-t">' +
-          esc(L("Var bor du mest? Visa gänget din hemstad.", "Where are you based? Show your groups your home town.")) +
+          esc(L("Var bor du mest? Visa gruppen din hemstad.", "Where are you based? Show your groups your home town.")) +
           '</span><button type="button" class="btn btn-small mx-ht-b">' + esc(L("Välj", "Pick")) + "</button></div>" : ""),
       onShow: ht ? function (wrap, close) {
         if (!H.wantAsk()) { var x = wrap.querySelector(".mx-ht"); if (x) x.remove(); return; }

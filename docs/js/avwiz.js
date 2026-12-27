@@ -68,7 +68,7 @@
     opts = opts || {};
     var av = AV(); if (!av || !A || !A.openSheet) return;
     var go = function () {
-      var me = av.meRaw(); if (!me) { A.toast("Kunde inte hämta din karaktär. Prova igen.", { err: true }); return; }
+      var me = av.meRaw(); if (!me) { A.toast("Kunde inte hämta din karaktär. Försök igen.", { err: true }); return; }
       var had = !!me.spec;
       var st = { i: opts.from || me.spec ? 1 : 0, base: null, draft: JSON.parse(JSON.stringify(opts.from || me.spec || BASES[2].spec)), had: had, saving: false };
       cur = st;
@@ -246,7 +246,7 @@
           var lg = h("div", { class: "avw-grid avw-grid-lock" });
           show.forEach(function (i) { lg.appendChild(tile(k, i, s, true)); });
           pane.appendChild(lg);
-          pane.appendChild(h("p", { class: "avw-note", text: "Samla meriter och gå upp i grad så öppnas fler." + (more > 0 ? " (+" + more + " till, bl.a. säsongsgrejer.)" : "") }));
+          pane.appendChild(h("p", { class: "avw-note", text: "Samla poäng och gå upp i grad så öppnas fler." + (more > 0 ? " (+" + more + " till, bl.a. säsongsgrejer.)" : "") }));
         }
       }
     }
@@ -257,7 +257,7 @@
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });
       pane.appendChild(h("div", { class: "avw-done" }, [conf, big,
         h("p", { class: "avw-done-l", text: "Snyggt! Det här är du nu." }),
-        h("p", { class: "avw-note", text: "Gänget ser din karaktär i chatten, i medlemslistan och på kartan. " + unl + " av " + tot + " specialgrejer upplåsta – fler kommer med meriter." }),
+        h("p", { class: "avw-note", text: "Gruppen ser din karaktär i chatten, i medlemslistan och på kartan. " + unl + " av " + tot + " specialgrejer upplåsta – fler kommer med poäng." }),
         h("div", { class: "avw-done-b" }, [
           h("button", { type: "button", class: "btn btn-amber btn-block avw-ok", text: "Klar", onclick: function () { A.closeSheet(); } }),
           h("button", { type: "button", class: "btn btn-block avw-full", text: "🎨 Finjustera allt", onclick: function () { try { window.AVATAR.openEditor({ full: true }); } catch (e) {} } })
@@ -271,7 +271,7 @@
         st.saving = false;
         if (cur !== st || !document.body.contains(wrap)) return;
         if (!r.ok) {
-          A.toast(r.code === "locked" ? "Något av det där är låst än. Välj något annat." : r.code === "slow_down" ? "Lugn, prova igen om en sekund." : "Kunde inte spara. Prova igen.", { err: true });
+          A.toast(r.code === "locked" ? "Något av det där är låst än. Välj något annat." : r.code === "slow_down" ? "Lugn, försök igen om en sekund." : "Kunde inte spara. Försök igen.", { err: true });
           paint(); return;
         }
         st.had = true; st.i = STEPS.length - 1; paint();
@@ -325,7 +325,7 @@
       if (card) return;
       card = h("button", { type: "button", class: "avw-cta", "data-av-edit": "1" }, [
         h("span", { class: "avw-cta-ic", html: SIL }),
-        h("span", { class: "avw-cta-t" }, [h("b", { text: I18N.L("Skapa din karaktär", "Create your character") }), h("small", { text: I18N.L("Steg för steg, tar en minut. Gänget ser den i chatten och på kartan.", "Step by step, takes a minute. The crew sees it in the chat and on the map.") })]),
+        h("span", { class: "avw-cta-t" }, [h("b", { text: I18N.L("Skapa din karaktär", "Create your character") }), h("small", { text: I18N.L("Steg för steg, tar en minut. Gruppen ser den i chatten och på kartan.", "Step by step, takes a minute. The group sees it in the chat and on the map.") })]),
         h("span", { class: "avw-cta-go", "aria-hidden": "true", text: "›" })]);
       top.parentNode.insertBefore(card, top.nextSibling);
     });
@@ -348,7 +348,7 @@
     if (days < 3 || nd.n >= 3 || Date.now() - (nd.at || 0) < 4 * 86400000) return;
     try { if (A.sheetOpen && A.sheetOpen()) return; } catch (e) {}
     lsSet("olnu.avwNudge", { n: (nd.n | 0) + 1, at: Date.now() });
-    A.toast("👤 " + I18N.L("Skapa din karaktär? Då känner gänget igen dig i chatten och på kartan.", "Create your character? Then the crew knows you in the chat and on the map."), { id: "avw-nudge", ms: 9000, action: { label: I18N.L("Skapa", "Create"), fn: function () { open(); } } });
+    A.toast("👤 " + I18N.L("Skapa din karaktär? Då känner gruppen igen dig i chatten och på kartan.", "Create your character? Then the group knows you in the chat and on the map."), { id: "avw-nudge", ms: 9000, action: { label: I18N.L("Skapa", "Create"), fn: function () { open(); } } });
   }
 
   window.AVWIZ = {

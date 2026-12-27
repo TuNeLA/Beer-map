@@ -29,7 +29,7 @@
   function zoneR(h) { return h ? +(h.ar || h.r) || R0 : R0; }   // the radius the user chose (old saves: r)
   function label() {
     var h = home();
-    return h ? L("🏠 Hemzon: på · ", "🏠 Home zone: on · ") + zoneR(h) + " m" : L("🏠 Hemzon: av – sätt din hemadress", "🏠 Home zone: off – set your home");
+    return h ? L("🏠 Hemma-område: på · ", "🏠 Home area: on · ") + zoneR(h) + " m" : L("🏠 Hemma-område: av", "🏠 Home area: off");
   }
   function row(body) {
     var b = A.btn(label() + " ›", "btn-block hz-row", function () { open(); });
@@ -117,14 +117,14 @@
     css();
     var h = home(), picked = false, rTouched = !!h, dSeq = 0, mini = null, circ = null, pin = null;
     var st = { lat: h ? h.lat : null, lng: h ? h.lng : null, r: zoneR(h) };
-    A.openSheet(L("🏠 Hemzon", "🏠 Home zone"), function (body) {
+    A.openSheet(L("🏠 Hemma-område", "🏠 Home area"), function (body) {
       var el = A.el, box = el("div", { class: "hz2" });
       body.appendChild(box);
       // one short line + (i) → the full text (owner: "stupid to have this small text at the top")
-      var more = el("p", { class: "muted hz2-more", id: "hz2-more", text: L("En öl inom hemzonen (minst 100 m) visas alltid som ungefärlig plats (som ”Bara område”), så ingen ser exakt var du bor. Väljer du en krog gäller krogen. Auto hemma använder radien du väljer. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m), skjuts hem (exakt, till den som kör), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
-        "A drink inside the zone (at least 100 m) always shows as an approximate area, so nobody sees where you live. Picking a bar uses the bar. Auto home uses the radius you choose. The address is kept on this phone. It is sent only when you use it yourself: Walk me home (rounded to about 100 m), a ride home (exact, to your driver), the last bus (rounded to about 500 m) and Uber home (exact, to Uber).") });
+      var more = el("p", { class: "muted hz2-more", id: "hz2-more", text: L("En öl inom hemma-området (minst 100 m) visas alltid som ungefärlig plats (som ”Bara område”), så ingen ser exakt var du bor. Väljer du en krog gäller krogen. Auto hemma använder radien du väljer. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m), skjuts hem (exakt, till den som kör), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
+        "A drink inside the home area (at least 100 m) always shows as an approximate area, so nobody sees where you live. Picking a bar uses the bar. Auto home uses the radius you choose. The address is kept on this phone. It is sent only when you use it yourself: Walk me home (rounded to about 100 m), a ride home (exact, to your driver), the last bus (rounded to about 500 m) and Uber home (exact, to Uber).") });
       more.hidden = true;
-      var ib = el("button", { type: "button", class: "hz2-i", "aria-expanded": "false", "aria-controls": "hz2-more", "aria-label": L("Mer om hemzonen", "More about the home zone"), html: ic("info") || "i" });
+      var ib = el("button", { type: "button", class: "hz2-i", "aria-expanded": "false", "aria-controls": "hz2-more", "aria-label": L("Mer om hemma-området", "More about the home area"), html: ic("info") || "i" });
       ib.addEventListener("click", function () { more.hidden = !more.hidden; ib.setAttribute("aria-expanded", String(!more.hidden)); });
       box.appendChild(el("div", { class: "hz2-info" }, [el("p", { class: "muted hz2-line", text: L("Din öl hemma visas bara som område.", "A drink at home shows only as an area.") }), ib]));
       box.appendChild(more);
@@ -163,17 +163,17 @@
       rng.addEventListener("input", function () { rTouched = true; st.r = STEPS[+rng.value] || R0; rText(); draw(); });
       rText();
       box.appendChild(el("div", { class: "hz2-rad" }, [el("label", { class: "hz2-rl", for: "hz-r", text: L("Radie", "Radius") }), rng, rv]));
-      var save = A.btn(L("💾 Spara hemzonen", "💾 Save home zone"), "btn-amber btn-block hz2-save", function () {
+      var save = A.btn(L("💾 Spara hemma-området", "💾 Save home area"), "btn-amber btn-block hz2-save", function () {
         if (st.lat == null) { A.toast(L("Välj en plats först.", "Pick a spot first."), { err: true }); return; }
         U.ls.setJSON(KEY, { lat: st.lat, lng: st.lng, r: Math.max(st.r, PRIV_MIN), ar: st.r, at: Date.now() });
-        A.toast(L("Hemzonen är sparad (" + st.r + " m). Hemma är du bara ett område.", "Home zone saved (" + st.r + " m)."), {});
+        A.toast(L("Hemma-området är sparat (" + st.r + " m). Hemma är du bara ett område.", "Home area saved (" + st.r + " m)."), {});
         A.closeSheet();
         if (typeof opts.then === "function") setTimeout(function () { try { opts.then(); } catch (e) {} }, 320);   // ds39
       });
       var act = el("div", { class: "hz2-act" }, [save]);
       if (h) {
-        var clr = el("button", { type: "button", class: "hz2-del", text: L("Ta bort", "Remove"), "aria-label": L("Ta bort hemzonen", "Remove home zone") });
-        clr.addEventListener("click", function () { U.ls.del(KEY); A.toast(L("Hemzonen är borttagen.", "Home zone removed."), {}); A.closeSheet(); });
+        var clr = el("button", { type: "button", class: "hz2-del", text: L("Ta bort", "Remove"), "aria-label": L("Ta bort hemma-området", "Remove home area") });
+        clr.addEventListener("click", function () { U.ls.del(KEY); A.toast(L("Hemma-området är borttaget.", "Home area removed."), {}); A.closeSheet(); });
         act.appendChild(clr);
       }
       box.appendChild(act);

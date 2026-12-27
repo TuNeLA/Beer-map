@@ -111,7 +111,7 @@
     var box = ov.querySelector(".bh-box"), net = online(), drv = driving(), w = walk(), town = townName();
     box.innerHTML = "";
     var head = el("div", "bh-head area-top area-safe");
-    head.appendChild(el("h2", "bh-t", esc(drv ? L("Kör försiktigt", "Drive safely") : L("Hem nu?", "Home now?"))));
+    head.appendChild(el("h2", "bh-t", esc(drv ? L("Kör försiktigt", "Drive safely") : L("Ta dig hem", "Get home"))));
     head.appendChild(el("p", "bh-s", esc(hhmm() + (town ? " · " + town : "") + ". " + (drv ? L("Du kör ikväll. Ingen brådska.", "You drive tonight. No rush.") : L.apply(null, ov.__sub)))));
     var x = el("button", "bh-x", ic("x", "")); x.type = "button"; x.setAttribute("aria-label", L("Stäng", "Close")); x.addEventListener("click", function () { close(); });
     head.appendChild(x);
@@ -121,7 +121,7 @@
     var list = el("div", "bh-list");
     var hasH = W("HEMFOLJ") && W("HEMFOLJ").open;
     if (hasH) {
-      var fb = btn("bh-pri", "home", w ? L("Följ mig hem: på", "Walk me home: on") : L("Följ mig hem", "Walk me home"), !net ? L("Ingen täckning just nu", "No signal right now") : w ? (w.watching | 0) + L(" följer dig", " watching you") : L("Gänget ser dig tills du är hemma", "Your crew sees you until you are home"),
+      var fb = btn("bh-pri", "home", w ? L("Följ mig hem: på", "Walk me home: on") : L("Följ mig hem", "Walk me home"), !net ? L("Ingen täckning just nu", "No signal right now") : w ? (w.watching | 0) + L(" följer dig", " watching you") : L("Gruppen ser dig tills du är hemma", "Your group sees you until you are home"),
         then(function () { W("HEMFOLJ").open({}); }));
       if (!net) fb.disabled = true;
       list.appendChild(fb);
@@ -136,14 +136,14 @@
       if (net) drivers().then(function (ds) {
         if (!ov || !document.body.contains(drvBox)) return;
         ds.forEach(function (x) {
-          var row = el("div", "bh-drv", ic("car", "bh-i") + '<span class="bh-l"><b>' + esc((x.d.name || "?") + L(" kör ikväll", " drives tonight")) + "</b><small>" + esc(L("Nykter · ", "Sober · ") + (x.g.name || L("gänget", "the crew"))) + "</small></span>");
+          var row = el("div", "bh-drv", ic("car", "bh-i") + '<span class="bh-l"><b>' + esc((x.d.name || "?") + L(" kör ikväll", " drives tonight")) + "</b><small>" + esc(L("Nykter · ", "Sober · ") + (x.g.name || L("gruppen", "the group"))) + "</small></span>");
           var ask = el("button", "bh-ask", L("Skjuts?", "Ride?")); ask.type = "button"; ask.setAttribute("aria-label", L("Fråga " + (x.d.name || "") + " om skjuts", "Ask " + (x.d.name || "") + " for a ride"));
           ask.addEventListener("click", function () { log("ride"); try { W("SKJUTS").rideAsk(x.g, x.d, ask); } catch (e) {} });
           row.appendChild(ask); drvBox.appendChild(row);
         });
       });
       if (W("SKJUTS") && W("SKJUTS").openPickup) {
-        var pb = btn("", "pickup", L("Hämta mig", "Pick me up"), net ? L("Skicka var du är till gänget", "Send your place to the crew") : L("Ingen täckning just nu", "No signal right now"), then(function () { W("SKJUTS").openPickup({}); }));
+        var pb = btn("", "pickup", L("Hämta mig", "Pick me up"), net ? L("Skicka var du är till gruppen", "Send your place to the group") : L("Ingen täckning just nu", "No signal right now"), then(function () { W("SKJUTS").openPickup({}); }));
         if (!net) pb.disabled = true;
         list.appendChild(pb);
       }
@@ -192,7 +192,7 @@
     hideSug();
     if (ov) { paint(); return; }
     ov = el("div", "bh-ov"); ov.id = "bh-ov";
-    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", L("Hem nu?", "Home now?"));
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", L("Ta dig hem", "Get home"));
     ov.__sub = pick(lines.sub); ov.__at = Date.now();
     ov.appendChild(el("div", "bh-box")); ov.__here = el("div", "bh-here");
     document.body.appendChild(ov); document.body.classList.add("bh-on");
@@ -262,7 +262,7 @@
     if (sug) return;
     markSuggested();
     sug = el("div", "bh-sug"); sug.setAttribute("role", "status");
-    sug.innerHTML = ic("home", "bh-i") + '<span class="bh-l"><b>' + esc(L("Hem nu?", "Home now?")) + "</b><small>" + esc(reason === "left" ? L("Du har lämnat krogen. Allt du behöver på ett ställe.", "You left the bar. All you need in one place.") : L("Sent ute. Allt för hemvägen på ett ställe.", "It is late. The whole way home in one place.")) + "</small></span>";
+    sug.innerHTML = ic("home", "bh-i") + '<span class="bh-l"><b>' + esc(L("Ta dig hem?", "Get home?")) + "</b><small>" + esc(reason === "left" ? L("Du har lämnat krogen. Allt du behöver på ett ställe.", "You left the bar. All you need in one place.") : L("Sent ute. Allt för hemvägen på ett ställe.", "It is late. The whole way home in one place.")) + "</small></span>";
     var go = el("button", "bh-sug-go", L("Öppna", "Open")); go.type = "button";
     go.addEventListener("click", function () { hideSug(); open({ via: "suggest" }); });
     var no = el("button", "bh-sug-no", L("Inte nu", "Not now")); no.type = "button";
@@ -294,7 +294,7 @@
     if (!want) { if (door) door.hidden = true; return; }
     if (!door) {
       door = el("button", "bh-door", ic("route-home", "bh-i") + "<span>" + esc(L("Hem", "Home")) + "</span>"); door.id = "bh-door"; door.type = "button";
-      door.setAttribute("aria-label", L("Hem: alla sätt att ta dig hem", "Home: every way to get home"));
+      door.setAttribute("aria-label", L("Ta dig hem: alla sätt", "Get home: every way"));
       door.addEventListener("click", function (e) { e.stopPropagation(); open({ via: "map" }); });
     }
     if (door.parentNode !== hud) hud.appendChild(door);

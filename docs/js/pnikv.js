@@ -90,11 +90,11 @@
       seg.appendChild(b);
     });
     box.appendChild(seg);
-    box.appendChild(el("p", "pn-vis-note pn-ikm-note", esc(L("Gänget och dina vänner ser ditt svar. Det nollställs kl 05.", "The crew and your friends see your answer. It resets at 05:00."))));
+    box.appendChild(el("p", "pn-vis-note pn-ikm-note", esc(L("Gruppen och dina vänner ser ditt svar. Det nollställs kl 05.", "The group and your friends see your answer. It resets at 05:00."))));
     var list = el("div", "ds-list pn-list pn-ikm-list");
     if (W("SKJUTS") && W("SKJUTS").setDriver) {
       var sw = '<span class="switch" aria-hidden="true" aria-checked="' + drv + '"></span>';
-      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), (drv ? L("Gänget ser att du kör", "The crew sees that you drive") : L("Visa gänget att du kör", "Show the crew that you drive")) + L(". Räknas aldrig som dryck.", ". Never counts as a drink."), function (e) {
+      var dr = row("car", L("Jag kör ikväll", "I drive tonight"), (drv ? L("Gruppen ser att du kör", "The group sees that you drive") : L("Visa gruppen att du kör", "Show the group that you drive")) + L(". Räknas aldrig som dryck.", ". Never counts as a drink."), function (e) {
         e.stopPropagation(); var on = !driving(); dr.disabled = true; try { W("SKJUTS").setDriver(on, dr); } catch (x) {}
         setTimeout(function () { dr.disabled = false; sig = ""; paint(); fill(); }, 900);
       }, sw, "pn-ikm-sw");
@@ -263,7 +263,7 @@
     c.setAttribute("role", "dialog"); c.setAttribute("aria-label", q);
     c.innerHTML = '<div class="pn-ask-h area-top">' + ic("night-out") + "<h2>" + q + '</h2><button type="button" class="pn-ask-x" aria-label="' + L("Stäng", "Close") + '">' + ic("x") + "</button></div>" +
       '<div class="pn-ask-b">' + Object.keys(ST).map(function (k) { return '<button type="button" class="pn-ask-a" data-st="' + k + '">' + ic(ST[k][0]) + "<span>" + ST[k][1] + "</span></button>"; }).join("") + "</div>" +
-      '<div class="pn-ask-f"><span>' + L("Gänget och dina vänner ser svaret.", "The crew and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
+      '<div class="pn-ask-f"><span>' + L("Gruppen och dina vänner ser svaret.", "The group and your friends see the answer.") + '</span><button type="button" class="pn-ask-off">' + L("Fråga inte mer", "Do not ask again") + "</button></div>";
     c.addEventListener("click", function (e) {
       e.stopPropagation();
       var b = e.target.closest("button"); if (!b) return;

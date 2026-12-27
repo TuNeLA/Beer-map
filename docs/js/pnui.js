@@ -219,7 +219,7 @@
   function pni(n) { try { return W("PNI") ? W("PNI").svg(n) : ""; } catch (e) { return ""; } }
   function moreBtn() {
     if (document.getElementById("btn-more")) return;
-    var b = h("button", { id: "btn-more", class: "locate-btn pn-more", type: "button", "aria-label": I18N.L("Lager: vad kartan visar", "Layers: what the map shows"), title: I18N.L("Lager", "Layers"), html: pni("layers") + '<i class="pn-more-dot" hidden></i>' });
+    var b = h("button", { id: "btn-more", class: "locate-btn pn-more", type: "button", "aria-label": I18N.L("Visa på kartan: välj vad som syns", "Show on the map: choose what you see"), title: I18N.L("Visa på kartan", "Show on the map"), html: pni("layers") + '<i class="pn-more-dot" hidden></i>' });
     b.addEventListener("click", openMore);
     var loc = document.getElementById("btn-locate");
     if (loc && loc.parentNode) loc.parentNode.insertBefore(b, loc); else document.body.appendChild(b);
@@ -243,7 +243,7 @@
       list.appendChild(swRow(m[1], m[2], m[3], src.getAttribute("aria-pressed") === "true", "pn-lg-" + m[0], function () { src.click(); return src.getAttribute("aria-pressed") === "true"; }));
     });
     [["PLACEPINS", ".pl-switch", "food", I18N.L("Restauranger", "Restaurants"), I18N.L("Matställen på kartan", "Places to eat on the map")],
-      ["BARINFO", ".bi-switch", "tag", I18N.L("Ölpriser", "Beer prices"), I18N.L("Pris på stor stark, från zoom 14", "Price of a large beer, from zoom 14")],
+      ["BARINFO", ".bi-switch", "tag", I18N.L("Ölpriser", "Beer prices"), I18N.L("Pris på en stor stark", "Price of a large beer")],
       ["ALIVE", ".al-sw", "sparkle", I18N.L("Levande karta", "Living map"), I18N.L("Små rörelser på kartan", "Small moves on the map")]].forEach(function (x) {
       var sw = proxySw(x[0], x[1]); if (!sw) return;
       var cur = sw.getAttribute("aria-checked") === "true";   // an off-screen copy may not repaint itself: the row keeps the state
@@ -257,7 +257,7 @@
     }, "pn-lg-style"));
   }
   function openMore() {
-    A.openSheet(I18N.L("Lager", "Layers"), function (body) {
+    A.openSheet(I18N.L("Visa på kartan", "Show on the map"), function (body) {
       var list = h("div", { class: "ds-list pn-list pn-lager" });
       lagerRows(list);
       body.appendChild(list);
@@ -422,7 +422,7 @@
   var IKV = [["ute", "🍺", I18N.L("Ute", "Out"), I18N.L("Jag ska ut", "I am going out")], ["kanske", "🤔", I18N.L("Kanske", "Maybe"), I18N.L("Vi får se", "We will see")], ["hemma", "🛋️", I18N.L("Hemma", "Home"), I18N.L("Inte ikväll", "Not tonight")]];
   var ikvBox = null;
   function openIkvall() {
-    A.openSheet(I18N.L("Gänget ikväll", "The crew tonight"), function (body) {   // sweepE T-35: "Ikväll" named 4 things; this = who is out
+    A.openSheet(I18N.L("Gruppen ikväll", "The group tonight"), function (body) {   // sweepE T-35: "Ikväll" named 4 things; this = who is out
       ikvBox = h("div", { class: "pn-ikv" });
       body.appendChild(ikvBox);
       paintIkvSheet();
@@ -462,7 +462,7 @@
     try { var gsum = gw && gw.ikvSummary ? gw.ikvSummary(d) : ""; if (gsum) ikvBox.appendChild(h("p", { class: "gw-ikv-sum", text: gsum })); } catch (e) {}
     var ppl = d.people || [];
     var sec = h("section", { class: "ds-section pn-ikv-ppl" });
-    sec.appendChild(h("h3", { class: "ds-section-h", text: I18N.L("Dina vänner och gänget", "Your friends and the crew") }));
+    sec.appendChild(h("h3", { class: "ds-section-h", text: I18N.L("Dina vänner och gruppen", "Your friends and the group") }));
     if (!ppl.length) sec.appendChild(h("p", { class: "pn-empty-l", text: ikv.at ? I18N.L("Ingen har sagt något än. Bli först, då.", "Nobody has said anything yet. Be the first.") : "…" }));
     IKV.forEach(function (x) {
       var g = ppl.filter(function (p) { return p.st === x[0]; });
@@ -508,7 +508,7 @@
       '<path d="M61 50 H99 L97 84 H63 Z" fill="#f5a623" opacity=".9"/><path d="M60 50 q6 -7 12 -3 q7 -6 13 -1 q7 -6 14 1 v5 H60 Z" fill="#f3ecd9"/>' +
       '<g transform="translate(14 46) scale(.7)">' + capSVG("O", 50).replace(/<svg[^>]*>|<\/svg>/g, "") + '</g><g transform="translate(112 40) scale(.7)">' + capSVG("L", 50).replace(/<svg[^>]*>|<\/svg>/g, "") + "</g></svg>";
   }
-  function genitive(n) { n = String(n || "").trim(); if (!n) return I18N.L("Gänget", "The crew"); if (I18N.lang === "en") return n + (/s$/i.test(n) ? "' crew" : "'s crew"); return /[sxz]$/i.test(n) ? n + " gäng" : n + "s gäng"; }
+  function genitive(n) { n = String(n || "").trim(); if (!n) return I18N.L("Gruppen", "The group"); if (I18N.lang === "en") return n + (/s$/i.test(n) ? "' crew" : "'s crew"); return /[sxz]$/i.test(n) ? n + " gäng" : n + "s gäng"; }
   function openOnboard() {
     lsSet("olnu.pnOb", String(Date.now()));
     A.openSheet(I18N.L("Vem går du ut med?", "Who do you go out with?"), function (body) {
@@ -517,22 +517,22 @@
       function step1() {
         box.innerHTML = "";
         box.appendChild(h("div", { class: "pn-ob-art", html: glassArt() }));
-        box.appendChild(h("h3", { class: "pn-ob-h", text: I18N.L("Kartan är roligast med gänget", "The map is most fun with your crew") }));
-        box.appendChild(h("p", { class: "pn-lead", text: I18N.L("Skapa ert gäng och skicka länken i gruppchatten. Då ser ni varandra på kartan ikväll.", "Make your crew and send the link in the group chat. Then you see each other on the map tonight.") }));
-        box.appendChild(h("button", { type: "button", class: "btn btn-amber btn-block pn-ob-make", html: ic("users-three") + "<span>" + I18N.L("Skapa gänget", "Make the crew") + "</span>", onclick: step2 }));
+        box.appendChild(h("h3", { class: "pn-ob-h", text: I18N.L("Kartan är roligast med gruppen", "The map is most fun with your group") }));
+        box.appendChild(h("p", { class: "pn-lead", text: I18N.L("Skapa er grupp och skicka länken i gruppchatten. Då ser ni varandra på kartan ikväll.", "Make your group and send the link in the group chat. Then you see each other on the map tonight.") }));
+        box.appendChild(h("button", { type: "button", class: "btn btn-amber btn-block pn-ob-make", html: ic("users-three") + "<span>" + I18N.L("Skapa gruppen", "Make the group") + "</span>", onclick: step2 }));
         box.appendChild(h("button", { type: "button", class: "btn btn-block pn-ob-code", html: ic("link") + "<span>" + I18N.L("Jag har en länk eller kod", "I have a link or code") + "</span>", onclick: stepCode }));
         box.appendChild(h("button", { type: "button", class: "pn-textbtn pn-ob-skip", text: I18N.L("Bara kika runt", "Just look around"), onclick: function () { A.closeSheet(); } }));
       }
       function step2() {
         box.innerHTML = "";
-        box.appendChild(h("label", { class: "fld", for: "pn-ob-name", text: I18N.L("Vad heter gänget?", "What is the crew called?") }));
+        box.appendChild(h("label", { class: "fld", for: "pn-ob-name", text: I18N.L("Vad heter gruppen?", "What is the group called?") }));
         var inp = h("input", { class: "inp", id: "pn-ob-name", maxlength: "40", enterkeyhint: "go", value: genitive(myName()) });
         box.appendChild(inp);
         box.appendChild(h("p", { class: "pn-note", text: I18N.L("Du kan byta namn sen.", "You can change the name later.") }));
         var go = h("button", { type: "button", class: "btn btn-amber btn-block", html: ic("share-network") + "<span>" + I18N.L("Skapa och dela länken", "Make and share the link") + "</span>" });
         go.addEventListener("click", function () {
           var n = String(inp.value || "").trim();
-          if (n.length < 1 || n.length > 40) { toast("Skriv ett namn på gänget.", { err: true }); return; }
+          if (n.length < 1 || n.length > 40) { toast("Skriv ett namn på gruppen.", { err: true }); return; }
           go.disabled = true;
           A.withName(function () {
             Promise.resolve(W("SAFETY") && W("SAFETY").ensureTerms ? W("SAFETY").ensureTerms() : true).then(function (okT) { return okT ? call("create_group", { p_name: n, p_display_name: myName() }) : null; }).then(function (r) {   // storefinalrev: Regler first, once
@@ -566,7 +566,7 @@
               if (r.error) { toast(safe(function () { return A.errMsg(r.error); }, "Hittade inte gruppen."), { err: true }); return; }
               var g = data(r) || {};
               lsSet("olnu.pnAha", "1"); vib(15);
-              toast(I18N.L("Du är med i ", "You are in ") + (g.name || I18N.L("gänget", "the crew")) + " 🎉");
+              toast(I18N.L("Du är med i ", "You are in ") + (g.name || I18N.L("gruppen", "the group")) + " 🎉");
               try { A.refresh(); } catch (e) {}
               A.showGroups();
               // scout #3: right after joining a group = the moment to ask for the home screen (once)
@@ -644,7 +644,7 @@
     if (cards && !ls("olnu.pnAcct") && ac && safe(function () { return ac.on() && !ac.saved(); }, false)) {
       lsSet("olnu.pnAcct", String(Date.now()));
       var c = h("div", { class: "ds-card pn-nudge pn-acct" }, [h("span", { class: "pn-nudge-i", html: ic("shield-check") }),
-        h("div", { class: "pn-nudge-t" }, [h("b", { text: I18N.L("Spara kontot", "Save the account") }), h("small", { text: I18N.L("Med e-post tappar du inte gänget om du byter telefon.", "With e-mail you keep the crew when you change phones.") })]),
+        h("div", { class: "pn-nudge-t" }, [h("b", { text: I18N.L("Spara kontot", "Save the account") }), h("small", { text: I18N.L("Med e-post tappar du inte gruppen om du byter telefon.", "With e-mail you keep the group when you change phones.") })]),
         h("button", { type: "button", class: "btn btn-small", text: I18N.L("Spara", "Save"), onclick: function () { try { ac.openSave(); } catch (e) {} } }),
         h("button", { type: "button", class: "pn-x", "aria-label": I18N.L("Stäng", "Close"), html: ic("x"), onclick: function () { c.remove(); } })]);
       if (first) pane.insertBefore(c, first); return;
@@ -716,7 +716,7 @@
     if (nl && nl.open) l1.appendChild(rowBtn("clock", I18N.L("Mina kvällar", "My nights"), I18N.L("Din kväll och dagen efter", "Your night and the day after"), function () { nl.open(); })); if (af && af.openWrapped && window.PROFIL && window.PROFIL.openLookBack) l1.appendChild(rowBtn("calendar", I18N.L("Tillbakablick", "Look back"), I18N.L("Månaden och året", "The month and the year"), function () { window.PROFIL.openLookBack(); }, "pf-back-row"));   // r-join R-14: one row = one place (the old row promised Wrapped and opened only Min kväll)
     // sweepE T-31: Profil = only me (Vänner = Gänget; Önska + Något knas? = Inställningar › Hjälp oss; Konto = Inställningar). Meriter = my rank (T-37).
     var MER = W("MERITER");
-    if (MER && MER.openMine) l1.appendChild(rowBtn("trophy", I18N.L("Meriter", "Merits"), I18N.L("Din rang i stan och i gänget", "Your rank in town and in the crew"), function () { MER.openMine(); }, "pn-meriter-row"));
+    if (MER && MER.openMine) l1.appendChild(rowBtn("trophy", I18N.L("Poäng", "Points"), I18N.L("Din grad i stan och i gruppen", "Your rank in town and in the group"), function () { MER.openMine(); }, "pn-meriter-row"));
     mitt.appendChild(l1);
     box.appendChild(mitt);
     // The rest (name, hemstad) folds away behind one row. The other module rows there are copies of Inställningar: hidden (pnui.css .pn-pfmode).

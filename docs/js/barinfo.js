@@ -316,7 +316,7 @@
     });
     body.appendChild(el("div", { class: "toggle-row" }, [el("span", { text: L("💰 Visa ölpriser på kartan", "💰 Show beer prices on the map") }), sw]));
     body.appendChild(el("p", { class: "muted", text: L("En liten prislapp (stor stark) på krogarna när du zoomar in. Priserna rapporteras av användarna och är bara info.",
-      "A small price tag (large beer) on bars from zoom 14. Prices come from users and are info only.") }));
+      "A small price tag (large beer) on the bars when you zoom in. Prices come from users and are info only.") }));
   }
 
 

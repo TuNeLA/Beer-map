@@ -170,12 +170,12 @@
       if (pub.pk !== "b") { legacyH(main, d, foot); return; }
       if (d.phase === "write") {
         main.appendChild(el("div", { class: "pt-stage" }, [kick(d, true), el("p", { class: "pt-prompt xl", text: pub.prompt || "" }),
-          P(L("Skriv en bluff på er lur. Sedan ska alla hitta sanningen.", "Write a bluff on your phone. Then everybody looks for the truth."), "pt-mute")]));
+          P(L("Skriv en bluff på er telefon. Sedan ska alla hitta sanningen.", "Write a bluff on your phone. Then everybody looks for the truth."), "pt-mute")]));
         var t = timerBox(d, true); if (t) main.appendChild(t);
         main.appendChild(progress(d));
         goBtn(d, foot, L("Till omröstningen", "To the vote"), "ballot");
       } else if (d.phase === "vote") {
-        main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d, true), el("p", { class: "pt-prompt", text: pub.prompt || "" }), H(L("Vad är sant? Välj på er lur.", "What is true? Pick on your phone."), "xl", "ballot")]));
+        main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d, true), el("p", { class: "pt-prompt", text: pub.prompt || "" }), H(L("Vad är sant? Välj på er telefon.", "What is true? Pick on your phone."), "xl", "ballot")]));
         var t2 = timerBox(d, true); if (t2) main.appendChild(t2);
         var list = el("div", { class: "pt-slips" });
         (pub.choices || []).forEach(function (c, i) { list.appendChild(el("div", { class: "pt-sl" }, [el("span", { class: "pt-sli", text: String(i + 1) }), el("span", { class: "pt-slt", text: c.t })])); });

@@ -1594,7 +1594,7 @@
   function openEditor(opts) {
     if (off || !A || !A.openSheet) return;
     var go = function () {
-      if (!me) { A.toast(L("Kunde inte hämta din avatar. Prova igen.", "Could not load your avatar."), { err: true }); return; }
+      if (!me) { A.toast(L("Kunde inte hämta din karaktär. Försök igen.", "Could not load your character."), { err: true }); return; }
       if (!me.spec && !(opts && opts.full) && window.AVWIZ && window.AVWIZ.open) { window.AVWIZ.open(); return; }   // v3
       A.openSheet(L("Min karaktär", "My character"), build);
     };
@@ -1861,7 +1861,7 @@
       setSpec(spec).then(function (r) {
         if (r.error) {
           var c = codeOf(r.error);
-          A.toast(c === "locked" ? L("Det där är låst än. Samla fler meriter!", "That item is still locked.") : c === "slow_down" ? L("Lugn, försök igen om en sekund.", "Slow down, try again.") : L("Kunde inte spara. Prova igen.", "Could not save. Try again."), { err: true });
+          A.toast(c === "locked" ? L("Det där är låst än. Samla fler poäng!", "That item is still locked.") : c === "slow_down" ? L("Lugn, försök igen om en sekund.", "Slow down, try again.") : L("Kunde inte spara. Försök igen.", "Could not save. Try again."), { err: true });
           saved = ""; paintPrev(); return;
         }
         var d = parse(r.data);

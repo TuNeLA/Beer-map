@@ -71,7 +71,7 @@
     den: ["Telefonen säger nej till kameran. Slå på den så här:", "Kameran är spärrad. Så här låser du upp den:"],
     denHow: "Android: tryck på 🔒 / ⓘ vid adressen (eller håll på app-ikonen → Appinfo) → Behörigheter → Kamera → Tillåt.\niPhone: Inställningar → Safari → Kamera → Fråga/Tillåt (hemskärmsappen frågar igen nästa gång).",
     errT: "📷 Kameran ville inte starta",
-    err: ["Linsen krånglar. Prova igen – eller ta bilden med telefonens kamera.", "Kameran svarar inte. Kanske upptagen av en annan app? Stäng den och prova igen."],
+    err: ["Linsen krånglar. Försök igen – eller ta bilden med telefonens kamera.", "Kameran svarar inte. Kanske upptagen av en annan app? Stäng den och försök igen."],
     restT: "📷 Telefonen stängde appen",
     rest: ["Telefonen stängde PintsNow medan kameraappen var öppen, så bilden kom inte fram. Den ligger nog i Galleriet – välj den här.",
       "Mitt i knäppet la telefonen ner appen. Bilden är inte på filmen än – men den finns nog i Galleriet."],
@@ -331,7 +331,7 @@
   }
   function deniedCard(c) {
     card(L(T.denT, "📵 The camera is blocked for PintsNow"), [pick("den", T.den)], [
-      { label: L("🔁 Prova igen", "🔁 Try again"), cls: "btn-amber fc-go", fn: function () { view(c); } },
+      { label: L("🔁 Försök igen", "🔁 Try again"), cls: "btn-amber fc-go", fn: function () { view(c); } },
       { label: L("📷 Använd telefonens kameraapp", "📷 Use the phone's camera app"), cls: "btn-ghost fc-alt", fn: function () { close(); pickFile(c.g, false); } },
       { label: L("🖼️ Välj från Galleriet", "🖼️ Pick from the Gallery"), cls: "btn-ghost fc-gal", fn: function () { close(); pickFile(c.g, true); } },
       { label: L("Avbryt", "Cancel"), cls: "btn-ghost fc-no", fn: close }
@@ -340,7 +340,7 @@
   }
   function fallbackCard(c, why) {
     card(L(T.errT, "📷 The camera did not start"), [why === "nogum" ? L("Den här webbläsaren kan inte öppna kameran inne i appen. Ta bilden med telefonens kamera.", "This browser cannot open the camera inside the app.") : pick("err", T.err)], [
-      why === "nogum" ? null : { label: L("🔁 Prova igen", "🔁 Try again"), cls: "btn-amber fc-go", fn: function () { view(c); } },
+      why === "nogum" ? null : { label: L("🔁 Försök igen", "🔁 Try again"), cls: "btn-amber fc-go", fn: function () { view(c); } },
       { label: L("📷 Använd telefonens kameraapp", "📷 Use the phone's camera app"), cls: (why === "nogum" ? "btn-amber " : "btn-ghost ") + "fc-alt", fn: function () { close(); pickFile(c.g, false); } },
       { label: L("Avbryt", "Cancel"), cls: "btn-ghost fc-no", fn: close }
     ], L("Bilden sparas i appen tills den är uppe på filmen.", "The photo stays in the app until it is on the roll."));
@@ -710,9 +710,9 @@
     var at = "10";
     try { var dd = cur && cur.d && cur.d.develop_at ? new Date(cur.d.develop_at) : null; if (dd && !isNaN(dd)) at = String(dd.getHours()); } catch (e) {}
     var rows = [
-      ["users", L("Bara gänget ser bilderna. Ingen annan.", "Only the group sees the photos. Nobody else.")],
+      ["users", L("Bara gruppen ser bilderna. Ingen annan.", "Only the group sees the photos. Nobody else.")],
       ["clock", L("Ingen ser dem – inte ens du – förrän i morgon kl " + at + ".", "Nobody sees them – not even you – until " + at + ":00 tomorrow.")],
-      ["flag", L("Fel bild? Den som tog den kan ta bort den. Alla i gänget kan anmäla den.", "A bad photo? The one who took it can remove it. Everyone can report it.")],
+      ["flag", L("Fel bild? Den som tog den kan ta bort den. Alla i gruppen kan anmäla den.", "A bad photo? The one who took it can remove it. Everyone can report it.")],
       ["lock", L("Bilden sparas utan plats (GPS) och försvinner efter 7 dagar.", "No location (GPS) is saved. Photos go after 7 days.")]
     ];
     var ok = el("button", { type: "button", class: "btn btn-amber btn-block fc-r-ok", text: L("Jag förstår", "I understand") });

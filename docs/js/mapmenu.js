@@ -153,7 +153,7 @@
           go.disabled = false;
           if (r.error) {
             var m = String(r.error.message || "");
-            A.toast(r.off ? L("Det går inte att lägga till ställen just nu. Försök igen senare.", "Not on the server yet.") : /slow_down/.test(m) ? L("Lugn – max 5 ställen om dan.", "Max 5 a day.") :
+            A.toast(r.off ? L("Det går inte att lägga till ställen just nu. Försök igen senare.", "That does not work right now. Try again later.") : /slow_down/.test(m) ? L("Lugn – max 5 ställen om dan.", "Max 5 a day.") :
               /invalid_place/.test(m) ? L("Kolla namnet (2–60 tecken, inga länkar).", "Check the name.") : L("Det gick inte. Försök igen.", "That did not work."), { err: true });
             return;
           }
@@ -177,7 +177,7 @@
       list.appendChild(el("li", { class: "muted", text: "…" }));
       call("my_place_suggestions", {}).then(function (r) {
         list.innerHTML = "";
-        if (r.error) { list.appendChild(el("li", { class: "muted", text: r.off ? L("Listan kommer snart. Försök igen senare.", "Not on the server yet.") : L("Det gick inte. Försök igen.", "That did not work.") })); return; }
+        if (r.error) { list.appendChild(el("li", { class: "muted", text: r.off ? L("Listan kommer snart. Försök igen senare.", "That does not work right now. Try again later.") : L("Det gick inte. Försök igen.", "That did not work.") })); return; }
         var rows = A.parseData(r.data);
         if (!Array.isArray(rows) || !rows.length) { list.appendChild(el("li", { class: "muted", text: L("Inga förslag än. Håll inne på kartan där stället ligger.", "No suggestions yet.") })); return; }
         rows.forEach(function (x) {

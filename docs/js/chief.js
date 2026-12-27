@@ -41,7 +41,7 @@
       "Fotospaning beordrad. Klicka av läget", "Lägesrapport begärd. Visa vad som händer", "Kameran fram, soldat. Läget, tack",
       "Order från chefen: fota där du är"],
     bannerEn: ["Status report! Take a photo of what is happening", "The chief wants to see the scene. Snap it", "Recon order: one photo of the scene"],
-    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Truppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
+    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Gruppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
     sent1: DIALEKT.list("chief.sent1", ["🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Blixtsnabbt, soldat. Guldmedalj i fotospaning.",
       "🥇 Först! Du hann före ölen hann bli varm.", "🥇 Ettan in. Det kallas beredskap."], {n: 5}),
     sent: DIALEKT.list({0: "chief.sent#0#6", 1: "chief.sent#1#6", 2: "chief.sent#2#6", 5: "chief.sent#3#6", 6: "chief.sent#4#6", 7: "chief.sent#5#6"}, ["📸 Rapport inlämnad. Över och ut.", "📸 Bilden är hos chefen. Snyggt, menig.", "📸 Lägesbild mottagen. Truppen tackar.",
@@ -70,7 +70,7 @@
     slow_down: ["Lugn nu. Max 20 utplockningar i timmen.", "Easy. Max 20 removals per hour."],
     invalid_member: ["Den personen är inte med i gruppen längre.", "That person left the group."],
     status_slow: ["Lugn, chefen. Max en lägesrapport per 20 min.", "Easy, chief. Max one report per 20 min."],
-    status_limit: ["Max 6 lägesrapporter per kväll. Låt truppen ha kul.", "Max 6 status reports per night."],
+    status_limit: ["Max 6 lägesrapporter per kväll. Låt gruppen ha kul.", "Max 6 status reports per night."],
     status_not_found: ["Lägesrapporten finns inte längre.", "The status report is gone."],
     status_closed: ["För sent – rapporten är stängd (60 min).", "Too late – the report is closed."],
     status_answered: ["Du har redan rapporterat. Bra jobbat!", "You already reported."],
@@ -618,7 +618,7 @@
       });
       var c = el("div", { class: "confirm" }, [
         el("p", {}, [el("b", { text: L("Säker? " + (m.name || "Personen") + " åker ut ur " + (g.name || "gruppen"), "Sure? " + (m.name || "This person") + " leaves " + (g.name || "the group")) })]),
-        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppkoden.", "They can only come back with the group code.") }),
+        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppens kod.", "They can only come back with the group code.") }),
         el("div", { class: "row" }, [A.btn(L("Avbryt", "Cancel"), "btn-small", function () { c.remove(); }), yes])
       ]);
       box.appendChild(c);

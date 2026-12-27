@@ -57,7 +57,7 @@
     ["Vilket land kommer pilsnern ifrån?", "Tjeckien", ["Tyskland", "Belgien", "Danmark"], 1],
     ["Vad är humle?", "En klätterväxt", ["En sorts jäst", "Ett korn", "En ölmätare"], 1],
     ["När är PintsNow-natten slut och allt börjar om?", "Kl 05:00", ["Kl 03:00", "Kl 00:00", "Kl 07:00"]],
-    ["Vad händer om du använder Spökläget?", "Din pin syns inte på kartan", ["Du får dubbla meriter", "Gänget får en push", "Du försvinner ur gänget"]],
+    ["Vad händer om du använder Spökläget?", "Din pin syns inte på kartan", ["Du får dubbla poäng", "Gänget får en push", "Du försvinner ur gänget"]],
     ["Hur stark får lättöl vara?", "Högst 2,25 %", ["Högst 3,5 %", "Högst 1 %", "Högst 4,5 %"], 1],
     ["Vilken veckodag är midsommarafton?", "Alltid en fredag", ["Alltid en lördag", "Alltid den 24 juni", "Alltid en torsdag"]],
     ["Var görs de flesta dalahästar?", "I Nusnäs vid Mora", ["I Falun", "I Rättvik", "I Ludvika"]],
@@ -68,7 +68,7 @@
     ["How old must you be to buy at Systembolaget?", "20", ["18", "21", "19"]], ["What is folköl?", "Beer with 3.5% alcohol at most", ["Beer sold at midsummer only", "Beer without hops", "Beer with at least 5%"]],
     ["Which country does pilsner come from?", "Czechia", ["Germany", "Belgium", "Denmark"]], ["What are hops?", "A climbing plant", ["A kind of yeast", "A grain", "A beer gauge"]],
     ["When does the PintsNow night end and everything start over?", "05:00", ["03:00", "00:00", "07:00"]],
-    ["What happens when you use Ghost mode?", "Your pin is not on the map", ["You get double merits", "The gang gets a push", "You leave the gang"]],
+    ["What happens when you use Ghost mode?", "Your pin is not on the map", ["You get double points", "The gang gets a push", "You leave the gang"]],
     ["How strong may lättöl be?", "2.25% at most", ["3.5% at most", "1% at most", "4.5% at most"]], ["Which weekday is Midsummer's Eve?", "Always a Friday", ["Always a Saturday", "Always 24 June", "Always a Thursday"]],
     ["Where are most Dala horses made?", "In Nusnäs near Mora", ["In Falun", "In Rättvik", "In Ludvika"]], ["When is Sweden's national day?", "6 June", ["1 May", "24 June", "6 July"]],
     ["Which of these towns is in Dalarna?", "Ludvika", ["Västerås", "Gävle", "Örebro"]]
@@ -277,7 +277,7 @@
       ps.forEach(function (p) { var x = val(p[0]), y = val(p[1]); if (n >= 12 || x == null || y == null || x === y) return; n++;
         var w = x > y ? p[0] : p[1], l = x > y ? p[1] : p[0]; add(qOf(F(text, p[0].name, p[1].name), w.name, [l.name]), id + ":" + pairKey(p[0].name, p[1].name), "pair"); });
     }
-    sort("pm", function (x) { return x.meriter | 0; }, L("Vem har flest meriter: {0} eller {1}?", "Who has more merits: {0} or {1}?"));
+    sort("pm", function (x) { return x.meriter | 0; }, L("Vem har flest poäng i appen: {0} eller {1}?", "Who has more points in the app: {0} or {1}?"));
     sort("pr", function (x) { return x.rank == null ? null : x.rank | 0; }, L("Vem har högst grad: {0} eller {1}?", "Who has the higher rank: {0} or {1}?"));
     sort("pj", function (x) { var t = Date.parse(x.joined_at || ""); return isFinite(t) ? -t : null; }, L("Vem gick med i gänget först: {0} eller {1}?", "Who joined the gang first: {0} or {1}?"));
     var n = 0, bars = (more.bars || []).filter(function (b) { return b && b.name; });
@@ -289,7 +289,7 @@
     var byK = {}; m.forEach(function (x) { byK[x.k] = x; });
     var asked = {};   // T05-12: one "who has the most …" answer per person, so two questions never have the same answer
     function topQ(q, t, key) { if (!t || !byK[t.k] || asked[t.k]) return; asked[t.k] = 1; add(qOf(q, byK[t.k].name, others(m, byK[t.k])), key); }
-    topQ(L("Vem i gänget har flest meriter?", "Who in the gang has the most merits?"), topBy(m, "meriter"), "top:meriter");
+    topQ(L("Vem i gänget har flest poäng i appen?", "Who in the gang has the most points in the app?"), topBy(m, "meriter"), "top:meriter");
     topQ(L("Vem har högst grad i gänget?", "Who has the highest rank in the gang?"), topBy(m, "rank"), "top:rank");
     var t = topBy(m, "rank", true);
     if (t) add(qOf(L("Vem är gängets menigaste menig (lägst grad)?", "Who has the lowest rank in the gang?"), t.name, others(m, t)), "low:rank");
@@ -305,7 +305,7 @@
     // T05-07: "Högre eller lägre?" instead of a number nobody can know
     var hm = shuffle(m.filter(function (x) { return (x.meriter | 0) > 0; }));
     var ha = hm[0], hb = hm.filter(function (x) { return (x.meriter | 0) !== (ha && ha.meriter | 0); })[0];
-    if (ha && hb) add(qOf(F(L("{0} har {1} meriter. Har {2} fler eller färre?", "{0} has {1} merits. Does {2} have more or fewer?"), ha.name, ha.meriter | 0, hb.name),
+    if (ha && hb) add(qOf(F(L("{0} har {1} poäng i appen. Har {2} fler eller färre?", "{0} has {1} points in the app. Does {2} have more or fewer?"), ha.name, ha.meriter | 0, hb.name),
       (hb.meriter | 0) > (ha.meriter | 0) ? L("Fler", "More") : L("Färre", "Fewer"), [(hb.meriter | 0) > (ha.meriter | 0) ? L("Färre", "Fewer") : L("Fler", "More")]), "hl:" + pairKey(ha.name, hb.name));
     var out = named(f.out).filter(function (x) { return x.place; });
     if (out.length) {

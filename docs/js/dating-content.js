@@ -71,7 +71,7 @@
     bothWanted: "Ni båda ville", stepOf: function (s, n) { return "Steg " + s + " av 3 · " + n; },
     stepNames: { 1: "åldersgrupp", 2: "förnamn", 3: "bild" },
     rNick: "Smeknamn", rAge: "Åldersgrupp", rName: "Förnamn", rPic: "Bild", shownNow: "Visas nu", later: "Senare",
-    noName: "Inget namn", picNote: "Avataren i appen. Inga riktiga foton.",
+    noName: "Inget namn", picNote: "Karaktären i appen. Inga riktiga foton.",
     nextRound: "Nästa runda", chat: "Chatta", end: "Avsluta",
     // chat
     chatSub: "Chatten stängs när krogkvällen slutar",
@@ -184,7 +184,7 @@
     bothWanted: "You both wanted", stepOf: function (s, n) { return "Step " + s + " of 3 · " + n; },
     stepNames: { 1: "age group", 2: "first name", 3: "picture" },
     rNick: "Nickname", rAge: "Age group", rName: "First name", rPic: "Picture", shownNow: "Shown now", later: "Later",
-    noName: "No name", picNote: "The avatar in the app. No real photos.",
+    noName: "No name", picNote: "The character in the app. No real photos.",
     nextRound: "Next round", chat: "Chat", end: "End",
     chatSub: "The chat closes when the bar night ends",
     chatFirst: "You both wanted to go on. Be nice – Stop is always there.",

@@ -32,23 +32,23 @@
       // Var dricker du?
       whereCancel: "Ingen öl rapporterad.", wherePlaces: "🍽️ Restauranger & caféer",
       whereArea: "📍 Bara område (ingen krog)", whereExact: "📌 Exakt här",
-      homeNote: "🏠 Hemzon: ungefärlig plats",
+      homeNote: "🏠 Hemma: bara området",
       // Own pin
       hidePin: "🙈 Göm min pin",
       placeTypes: { restaurant: "Restaurang", fast_food: "Snabbmat", cafe: "Café" },
       // Session repair
       reauthTitle: "Din inloggning gick ut",
-      reauthText: "Appen kan inte nå ditt konto. Om du fortsätter får du ett nytt, tomt konto och tappar dina grupper och din statistik. Har du en flyttkod från en annan app/telefon? Klistra in den i stället.",
-      reauthNew: "Fortsätt med nytt konto", reauthFlytt: "📥 Jag har en flyttkod", reauthRetry: "🔄 Försök igen",
+      reauthText: "Appen kan inte nå ditt konto. Om du fortsätter får du ett nytt, tomt konto och tappar dina grupper och din statistik. Har du en kod från din andra telefon eller app? Klistra in den i stället.",
+      reauthNew: "Fortsätt med nytt konto", reauthFlytt: "📥 Jag har en kod till ny telefon", reauthRetry: "🔄 Försök igen",
       // 18+
       ageTitle: "En sak till", ageText: "PintsNow är en app för kvällar ute med kompisar. Den är bara för dig som är 18 år eller äldre.",
       // Privacy page (SAFE 2026-11-07: must be true – e-mail login, Swish, speed data, retention, processors, contact)
       privBtn: "🔒 Integritet", privTitle: "🔒 Integritet",
       privIntro: "Kort och ärligt: vad PintsNow sparar, varför, vem som ser det och hur länge. PintsNow drivs av en privatperson i Ludvika (Anton Larsson, TuNeLA).",
       privWhatH: "Vad sparas?",
-      privWhat: ["Ett konto-id. Kontot är anonymt tills du själv sparar det med e-post (frivilligt, inloggning med engångskod).",
+      privWhat: ["Ett konto-id. Kontot är anonymt tills du själv sparar det med e-post (frivilligt, inloggning med en kod från mejlet).",
         "E-post – bara om du sparar kontot. Den används bara för inloggning, aldrig för reklam.",
-        "Ditt namn och din avatar, när du sätter dem eller går med i en grupp.",
+        "Ditt namn och din karaktär, när du sätter dem eller går med i en grupp.",
         "Ålder: bara att du är 18 år eller äldre och datumet du svarade. Inte födelseåret.",
         "Drycker: antal, tid och plats (krogen eller ett område).",
         "Plats: din pin, incheckningar och – bara när du startar dem – \"Följ mig hem\" och \"Hitta kompis\".",
@@ -58,9 +58,9 @@
         "Snabbhetsdata: telefonmodell, webbläsare, appversion, laddtid och fel. För att hitta buggar.",
         "Anmälningar och blockeringar som du gör, och anmälningar om dina inlägg."],
       privSeeH: "Vem ser vad?",
-      privSee: ["Dina grupper: ditt namn, din avatar, din exakta pin, hur många du loggat ikväll, din incheckning och chatten.",
+      privSee: ["Dina grupper: ditt namn, din karaktär, din exakta pin, hur många du loggat ikväll, din incheckning och chatten.",
         "Alla andra: bara krogen eller ett område på ~500 m. Inget namn och inget antal. Tiden avrundas till 15 min och pinnen byter id var 10:e minut, så ingen kan följa dig.",
-        "👻 Spökläge: ingen ser din pin. 🏠 Hemzon: nära hemmet visas bara ett område. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m, till dem du väljer), skjuts hem (exakt, bara den som kör dig ser den), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
+        "👻 Spökläge: ingen ser din pin. 🏠 Hemma-område: nära hemmet visas bara ett område. Adressen sparas på telefonen. Den skickas bara när du själv använder den: Följ mig hem (avrundad till ungefär 100 m, till dem du väljer), skjuts hem (exakt, bara den som kör dig ser den), sista bussen (avrundad till ungefär 500 m) och Uber hem (exakt, till Uber).",
         "🚫 Blockerar du någon ser ni inte varandras chatt, bilder, röstklipp eller pin."],
       privWhyH: "Varför får vi spara det?",
       privWhy: ["Kartan, grupperna och chatten: för att ge dig tjänsten du bett om (avtal, GDPR art. 6.1 b).",
@@ -70,7 +70,7 @@
       privLong: ["Pins, chatt, bilder, röstklipp och incheckningar försvinner ur appen kl 05:00 (en grupp kan välja att spara sin chatt).",
         "Exakta platser tas bort ur databasen efter 30 dagar. Kvar blir bara ett grovt område (~5 km) för statistik och medaljer. Varför 30 dagar: \"Mina kvällar\" visar 30 dagar bakåt, och vi behöver tid att hantera anmälningar. Följ mig hem: vännerna ser dig tills delningen slutar (max 2 timmar). Hemmets avrundade plats tas bort senast efter 30 dagar. Med larm på sparas också din senaste plats, så att vännerna kan hitta dig om du inte svarar.",
         "Telefonmodell och webbläsare tas bort efter 30 dagar.",
-        "Medaljer, meriter och kvällsstatistik finns kvar så länge kontot finns.",
+        "Medaljer, poäng och kvällsstatistik finns kvar så länge kontot finns.",
         "Raderar du kontot försvinner allt om dig direkt (se nedan)."],
       privWhoH: "Vilka hjälper oss?",
       privWho: ["Supabase – databas och inloggning (servrar i EU, Paris).",
@@ -81,22 +81,22 @@
       privNoH: "Det gör vi inte",
       privNo: ["Ingen reklam. Ingen spårning mellan appar. Vi säljer ingen data."],
       privDelH: "Radera",
-      privDel: "Inställningar → Konto → Radera mitt konto: namn, avatar, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och själva kontot raderas. Delade saker, som en grupp du skapat, blir kvar för de andra – utan dig. Har du tappat appen? Gå till pintsnow.com/radera.",
+      privDel: "Inställningar → Konto → Radera mitt konto: namn, karaktär, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och själva kontot raderas. Delade saker, som en grupp du skapat, blir kvar för de andra – utan dig. Har du tappat appen? Gå till pintsnow.com/radera.",
       privAge: "🔞 PintsNow är för dig som är 18 år eller äldre.",
       privContactH: "Frågor?",
       privContact: "Vill du se din data, rätta den eller klaga? Mejla " + SUPPORT + ". Du kan också klaga hos Integritetsskyddsmyndigheten (imy.se).",
       // Delete all (v2: real deletion, 0209)
       delBtn: "🗑️ Radera mitt konto",
       delQ1: "Vill du radera ditt konto och allt om dig?",
-      delInfo: "Allt om dig raderas: namn, avatar, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och kontot. Du lämnar alla grupper. Det går inte att ångra. Telefonen rensas och appen startar om som ny.",
+      delInfo: "Allt om dig raderas: namn, karaktär, e-post, chatt, bilder, röstklipp, meddelanden, Swish-nummer, platser, notiser och kontot. Du lämnar alla grupper. Det går inte att ångra. Telefonen rensas och appen startar om som ny.",
       delYes1: "Ja, radera", delQ2: "Helt säker? Det går inte att ångra.", delYes2: "🗑️ Radera nu",
       delBusy: "Raderar…", delDone: "🗑️ Ditt konto är raderat. Appen startar om.",
       delMissing: "Det gick inte att radera i appen. Mejla " + SUPPORT + " så raderar vi åt dig.", delFail: "Det gick inte att radera. Försök igen, eller mejla " + SUPPORT + ".",
       // Home zone
-      homeH: "🏠 Min hemzon",
+      homeH: "🏠 Mitt hemma-område",
       homeInfo: "Öl inom 300 m från hemmet visas alltid som ungefärlig plats (om du inte väljer en krog). Sparas på din telefon.",
-      homeSet: "📍 Sätt hemzon här", homeClear: "Ta bort hemzonen", homeSaved: "🏠 Hemzonen är sparad.",
-      homeCleared: "Hemzonen är borttagen.", homeIsOn: "🏠 Hemzon på (300 m)", homeIsOff: "Ingen hemzon satt."
+      homeSet: "📍 Sätt hemma-område här", homeClear: "Ta bort hemma-området", homeSaved: "🏠 Hemma-området är sparat.",
+      homeCleared: "Hemma-området är borttaget.", homeIsOn: "🏠 Hemma-område på (300 m)", homeIsOff: "Inget hemma-område satt."
     }
   });
 

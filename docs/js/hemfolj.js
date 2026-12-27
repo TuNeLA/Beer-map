@@ -40,7 +40,7 @@
     homeOther: ["✅ {n} är hemma! 🏠", "✅ {n} har landat hemma.", "✅ {n} är i säkerhet. Bra eskortat!", "✅ {n} är hemma. Du kan sova lugnt."],
     stop: ["🏁 Delningen är avslutad. Ingen ser dig längre.", "🏁 Eskorten avlöst.", "🏁 Hemmarschen avbruten. Nu ser ingen var du är."],
     err: { no_viewers: ["Välj minst en kompis.", "Pick at least one friend."], too_many: ["Max 30 personer.", "Max 30 people."],
-      invalid_home: ["Spara din hemadress först (🏠 Hemzon).", "Save your home first."], slow_down: ["Lugn – vänta lite och försök igen.", "Slow down – try again soon."] }
+      invalid_home: ["Spara din hemadress först (🏠 Hemma-område).", "Save your home first."], slow_down: ["Lugn – vänta lite och försök igen.", "Slow down – try again soon."] }
   };
   function codeOf(err) { var m = String((err && (err.message || err.details || err.hint)) || ""); for (var i = 0; i < CODES.length; i++) if (m.indexOf(CODES[i]) >= 0) return CODES[i]; return "error"; }
   function errText(c) { var x = T.err[c]; return x ? x[sv() ? 0 : 1] : L("Något gick fel. Försök igen.", "Something went wrong."); }
@@ -299,7 +299,7 @@
       if (window.SAFETY && window.SAFETY.sos112) window.SAFETY.sos112(body);   // SAFE: 📞 Ring 112 first
       if (/iPhone|iPad|iPod/.test(navigator.userAgent || "")) body.appendChild(el("p", { class: "hf-warn hf-ios", text: L("iPhone: håll skärmen på och appen öppen hela vägen. När skärmen låser sig stannar GPS:en, och kompisarna ser dig inte röra dig.",
         "iPhone: keep the screen on and the app open. When the screen locks, GPS stops.") }));   // ds42 (ux3): the web limit, said up front
-      body.appendChild(el("p", { class: "hf-lead", text: !h ? L("Dina valda kompisar ser dig på kartan tills du trycker på Hemma, i högst 2 timmar.", "The friends you pick see you on the map until you tap Home, for 2 hours at most.") : L("Dina valda kompisar ser dig röra dig på kartan tills du är hemma. Når du hemzonen skickas \"Hemma!\" och delningen slutar av sig själv (max 2 timmar).",
+      body.appendChild(el("p", { class: "hf-lead", text: !h ? L("Dina valda kompisar ser dig på kartan tills du trycker på Hemma, i högst 2 timmar.", "The friends you pick see you on the map until you tap Home, for 2 hours at most.") : L("Dina valda kompisar ser dig röra dig på kartan tills du är hemma. När du är framme skickas \"Hemma!\" och delningen slutar av sig själv (max 2 timmar).",
         "The friends you pick see you move on the map until you are home. At home a \"Home!\" goes out and sharing stops (max 2 hours).") }));
       body.appendChild(el("p", { class: "hf-warn", text: L("Håll appen öppen med skärmen på hela vägen hem. " + (window.OLNU_SHELL ? "Appen" : "En webbapp") + " får ingen GPS i bakgrunden" + (window.OLNU_SHELL ? "." : " (iPhone stänger av direkt, Android efter en stund).") +
         (navigator.wakeLock ? " Vi håller skärmen vaken åt dig." : " Sätt skärmlåset på \"Aldrig\" en stund."),
@@ -315,9 +315,9 @@
       body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [go]));
       if (!h) {
         // R-32: no saved home is no stop. Late at night nobody wants to fill in an address first.
-        body.appendChild(el("p", { class: "muted hf-nohome", text: L("Vill du att delningen slutar av sig själv hemma? Spara din hemadress. Den exakta adressen stannar på telefonen.",
+        body.appendChild(el("p", { class: "muted hf-nohome", text: L("Vill du att delningen slutar av sig själv hemma? Sätt ditt hemma-område. Den exakta adressen stannar på telefonen.",
           "Do you want sharing to end by itself at home? Save your home. The exact address stays on this phone.") }));
-        body.appendChild(el("div", { class: "row hf-nohome" }, [A.btn(L("🏠 Spara hemadress", "🏠 Save home"), "btn-small", function () {
+        body.appendChild(el("div", { class: "row hf-nohome" }, [A.btn(L("🏠 Sätt hemma-område", "🏠 Save home"), "btn-small", function () {
           if (window.HOMEZONE && window.HOMEZONE.open) window.HOMEZONE.open({ then: function () { openStart(opts); } }); })]));   // ds39: back to Följ mig hem
       }
       body.appendChild(el("p", { class: "muted hf-priv", text: !h ? L("Bara de du väljer ser dig. Vägen du går sparas inte, och din plats tas bort när delningen slutar.", "Only the people you pick see you. The way you walk is not saved, and your place is removed when sharing ends.") : L("Bara de du väljer ser dig. När du startar skickas hemmets plats avrundad till ungefär 100 m, så att de ser vart du ska. Den exakta adressen stannar på telefonen. När du är hemma slutar delningen. Vägen du gick sparas inte, och hemmets avrundade plats tas bort senast efter 30 dagar.",

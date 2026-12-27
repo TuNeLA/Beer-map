@@ -237,7 +237,7 @@
     try { filmRow(root, g, d, cam); } catch (e) {}   // cm
     root.appendChild(el("p", { class: "fm-dev", text: L("🔒 Ingen ser bilderna – inte ens du – förrän kl 10:00 i morron. Då framkallas filmen.",
       "🔒 Nobody sees the photos – not even you – until 10:00 tomorrow.") }));
-    root.appendChild(el("p", { class: "fm-grp muted", text: L("Gänget har tagit " + (d.group_n | 0) + " bilder ikväll" + ((d.shooters | 0) ? " (" + d.shooters + " fotografer)" : "") + ".",
+    root.appendChild(el("p", { class: "fm-grp muted", text: L("Gruppen har tagit " + (d.group_n | 0) + " bilder ikväll" + ((d.shooters | 0) ? " (" + d.shooters + " fotografer)" : "") + ".",
       "The group took " + (d.group_n | 0) + " shots tonight.") }));
     shutter.disabled = left <= 0 || (d.group_n | 0) >= (d.group_max | 0 || 60);
     var busy2 = false, inl = null;
@@ -524,7 +524,7 @@
       nm.textContent = filmName(film);
       if (brand) brand.textContent = "PintsNow · " + filmName(film);
       var locked = !st || !!st.locked || (d.group_n | 0) > 0;
-      sub.textContent = !st ? F.line(film) : locked ? L("Låst. Gänget har börjat fota.", "Locked. The group has started.") : (st.film ? F.line(film) : L("Standard. Byt innan första bilden.", "Default. Change it before the first photo."));
+      sub.textContent = !st ? F.line(film) : locked ? L("Låst. Gruppen har börjat fota.", "Locked. The group has started.") : (st.film ? F.line(film) : L("Standard. Byt innan första bilden.", "Default. Change it before the first photo."));
       btn.hidden = locked || off.film_set_stock;
       box.classList.toggle("locked", locked); box.setAttribute("data-st", st ? "ok" : "wait");
       // Developed rolls in this sheet: add the film name.
@@ -538,7 +538,7 @@
       var st = (stocks[g.id] || {}).d || {}, cur = F.has(st.film) ? st.film : F.DEFAULT, sel = cur;
       panel.innerHTML = ""; panel.hidden = false;
       panel.appendChild(el("h3", { class: "fm-pick-h", text: L("Välj kvällens film", "Pick tonight's film") }));
-      panel.appendChild(el("p", { class: "fm-pick-p", text: L("En film för hela gänget. Ingen ser resultatet förrän bilderna är framkallade.", "One film for the whole group. Nobody sees the result until the photos are developed.") }));
+      panel.appendChild(el("p", { class: "fm-pick-p", text: L("En film för hela gruppen. Ingen ser resultatet förrän bilderna är framkallade.", "One film for the whole group. Nobody sees the result until the photos are developed.") }));
       var grid = el("div", { class: "fm-stocks", role: "radiogroup", "aria-label": L("Filmer", "Films") });
       var vid = root.querySelector(".fm-vf video"), src = null;
       try { if (vid && vid.videoWidth) { src = document.createElement("canvas"); var k = 320 / Math.max(vid.videoWidth, vid.videoHeight); src.width = Math.round(vid.videoWidth * k); src.height = Math.round(vid.videoHeight * k); src.getContext("2d").drawImage(vid, 0, 0, src.width, src.height); } } catch (e) { src = null; }
@@ -654,7 +654,7 @@
       }, function (e) {
         main.disabled = false;
         plog("cam.save", { count: 0, method: "fail", err: String((e && e.name) || "error").slice(0, 24) });
-        A.toast(L("Det gick inte att spara. Prova igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
+        A.toast(L("Det gick inte att spara. Försök igen – eller spara en bild i taget.", "Could not save. Try again, or save one photo at a time."), { err: true, ms: 6000 });
         ready();
       });
     }
@@ -716,7 +716,7 @@
     try { closeV(); } catch (e) {}
   }
   function askRemove(id, closeV) {
-    miniSheet(L("Ta bort bilden?", "Remove the photo?"), L("Den försvinner för hela gänget. Det går inte att ångra.", "It goes for the whole group. You cannot undo this."), [
+    miniSheet(L("Ta bort bilden?", "Remove the photo?"), L("Den försvinner för hela gruppen. Det går inte att ångra.", "It goes for the whole group. You cannot undo this."), [
       { label: L("Ta bort för alla", "Remove for everyone"), cls: "btn-danger", fn: function () {
         call("film_remove", { p_photo_id: +id }).then(function (r) {
           if (r.error) { A.toast(errText(codeOf(r.error)), { err: true, cls: "fm-own" }); return; }
@@ -803,12 +803,12 @@
     return (P.groups || []).filter(function (x) { return (x.group_n | 0) > 0 && (x.left | 0) > 0 && (x.group_n | 0) < 60; })
       .sort(function (a, b) { return (Date.parse(b.first_at) || 0) - (Date.parse(a.first_at) || 0); });
   }
-  function gName(x) { return (x && x.group_name) || L("Gänget", "The gang"); }
+  function gName(x) { return (x && x.group_name) || L("Gruppen", "The group"); }
   function chipHTML() {
     var lg = liveGroups(); if (!lg.length) return "";
     var esc = U.esc, x = lg[0], one = lg.length === 1;
-    var txt = one ? L("Gänget fotar", "The gang shoots") : L(lg.length + " gäng fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
-    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " gäng fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
+    var txt = one ? L("Gruppen fotar", "The group shoots") : L(lg.length + " grupp fotar", lg.length + " groups shoot");   // short: the one chip slot is narrow
+    var aria = L("Engångskameran: ", "Disposable camera: ") + (one ? L(gName(x) + " fotar ikväll", gName(x) + " is shooting tonight") : L(lg.length + " grupp fotar ikväll", lg.length + " groups are shooting tonight")) + (one ? L(". Du har " + (x.left | 0) + " bilder kvar. Tryck för att fota.", ". You have " + (x.left | 0) + " shots left. Tap to shoot.")
       : L(". Tryck för att välja grupp.", ". Tap to pick a group."));
     return '<button type="button" class="hx-chip fm-chip" data-hx="film" aria-label="' + esc(aria) + '"><span aria-hidden="true">📸</span><span class="fm-cn" aria-hidden="true">' +
       esc(txt) + "</span>" + (one ? '<b class="fm-ck" aria-hidden="true">' + (x.left | 0) + "</b>" : "") + "</button>";

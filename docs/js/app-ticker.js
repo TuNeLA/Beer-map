@@ -58,7 +58,7 @@
   function isHint(x) { return !!x && (x.k === "townNames" || HINT_RX.test(String(x.text || ""))); }
   function quietItem() {
     var n = hdrOut(), h = namesHintN();
-    if (h > 0 && sinceHint >= HINT_GAP) return { text: h + " ute – gå med i ett gäng för att se namn", cls: "", k: "townNames" };
+    if (h > 0 && sinceHint >= HINT_GAP) return { text: h + " ute – gå med i en grupp för att se namn", cls: "", k: "townNames" };
     if (n > 0) return { text: t("chaosOut", n), cls: "" };
     var f = null; try { f = window.NEWS && window.NEWS.quietOk && !window.NEWS.quietOk() && window.NEWS.funLine ? window.NEWS.funLine() : null; } catch (e) { f = null; }   // tickerfix2 I-71: a fun line, not a 2nd quiet one
     return f || { text: t("tickQuiet"), cls: "tk-quiet" };

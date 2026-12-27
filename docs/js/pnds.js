@@ -1383,7 +1383,7 @@
       var b = m.getBounds(), any = (A.beers() || []).some(function (x) { return isFinite(x.lat) && b.contains([x.lat, x.lng]); });
       seen[k] = 1;
       var lc = document.getElementById("live-count"), hn = lc ? +(lc.getAttribute("data-out") || 0) || 0 : 0;   // uxfix P1-5: one count source (the header's "N ute")
-      if (hn > 0) { var hk = 0; try { hk = window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hn, A.beers() || [], 0) | 0 : 0; } catch (x) { hk = 0; } if (hk > 0) A.toast(hk + " ute – gå med i ett gäng för att se namn", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); return; }   // tickerfix 1: others out (not me), only when I am in no gang (NEWS.hintN, news.js)
+      if (hn > 0) { var hk = 0; try { hk = window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hn, A.beers() || [], 0) | 0 : 0; } catch (x) { hk = 0; } if (hk > 0) A.toast(hk + " ute – gå med i en grupp för att se namn", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); return; }   // tickerfix 1: others out (not me), only when I am in no gang (NEWS.hintN, news.js)
       if (!any) A.toast("Ingen data här ikväll än: ingen har tryckt ÖL! i närheten. Bli först!", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" });
     } catch (e) {}
   }
@@ -1440,7 +1440,7 @@
       if (n <= 1 && document.querySelector("#toasts .toast")) return;   // uxfix P1-3: the 1st beer = the beer toast + "Vilken sort?" only (max 2 things)
       var old = document.querySelector(".pn-beerok"); if (old) old.remove();
       var c = document.createElement("div"); c.className = "pn-beerok"; c.setAttribute("role", "status");
-      c.innerHTML = (window.PNI ? window.PNI.svg("check", "") : "") + "<span>" + (n ? I18N.L("Öl #", "Beer #") + n + I18N.L(" registrerad", " logged") : I18N.L("Öl registrerad", "Beer logged")) + "</span><small>" + (ghost ? I18N.L("spökläge", "ghost mode") : I18N.L("syns för gänget", "the crew sees it")) + "</small>";
+      c.innerHTML = (window.PNI ? window.PNI.svg("check", "") : "") + "<span>" + (n ? I18N.L("Öl #", "Beer #") + n + I18N.L(" registrerad", " logged") : I18N.L("Öl registrerad", "Beer logged")) + "</span><small>" + (ghost ? I18N.L("spökläge", "ghost mode") : I18N.L("syns för gruppen", "the group sees it")) + "</small>";
       document.body.appendChild(c); setTimeout(function () { c.remove(); }, 2300);
     } catch (e) {}
   };
