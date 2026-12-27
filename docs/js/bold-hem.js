@@ -109,6 +109,7 @@
     var x = el("button", "bh-x", ic("x", "")); x.type = "button"; x.setAttribute("aria-label", "Stäng Hem-läge"); x.addEventListener("click", function () { close(); });
     head.appendChild(x);
     box.appendChild(head);
+    try { if (!drv && window.PN && window.PN.pickup) window.PN.pickup.into(box, "taxi", null); } catch (e) {}   // I-170: the address to say to the taxi (js/pickup-here.js)
     box.appendChild(el("div", "bh-gap"));
     var list = el("div", "bh-list");
     var hasH = W("HEMFOLJ") && W("HEMFOLJ").open;
