@@ -13,7 +13,7 @@
    instead), the care card (extras.js), and the auto-suggest: ONE calm card per night "Hem nu?" when (a) it is 01:00–05:00 and I was out tonight and
    the app is in front, or (b) after 23:30 I left my last bar (checked out, or 2 fixes ≥ 2 min apart > 150 m from it).
    Never when: Följ mig hem is on, Ikväll = Hemma, auto-hemma fired, I am in my home zone, Jag kör is on, a sheet / camera /
-   banner is up. "Inte nu" = not again tonight. Offline: Följ mig hem / Skjuts? / Hämta mig are grey ("Ingen täckning");
+   banner is up. It waits its turn in PN.popq and goes away when a sheet or a bar card opens. "Inte nu" = not again tonight. Offline: Följ mig hem / Skjuts? / Hämta mig are grey ("Ingen täckning");
    taxi and 112 still work (no server needed). Driving myself: title "Kör försiktigt", only Följ mig hem + 112.
    Public: BOLD_HEM = { open(o) → true when shown (flag on), close(), _suggest(force), _state() }. */
 (function () {
@@ -56,7 +56,8 @@
   function busyScreen() {
     if (ov) return true;
     try { if (A.sheetOpen && A.sheetOpen()) return true; } catch (e) {}
-    return !!document.querySelector(".fm-ov, .ph-ov, .sk-ov, .pn-ikm, #sk-banner:not([hidden])");
+    // the cards at the bottom of the map have the same place (.pn-me-card, .pn-ask, .pn-loc, .gi-ban) and the beer line stands there too
+    return [].some.call(document.querySelectorAll(".fm-ov, .ph-ov, .sk-ov, .pn-ikm, #sk-banner, .leaflet-popup, .pn-me-card, .pn-ask, .pn-loc, .gi-ban, .hf-banner, .bp-strip"), function (e) { return !e.hidden && e.getClientRects().length > 0; });
   }
 
   /* ---------- taxi (verified only) ---------- */
@@ -244,10 +245,28 @@
     else if (Date.now() - far.at >= LEFT_GAP) far.n = 2;
     check();
   }
-  function hideSug() { if (sug) { var s = sug; sug = null; s.classList.add("bh-out"); setTimeout(function () { s.remove(); }, 200); } }
+  // r-last fault 1 (I-167): the card is ONE of the pop-ups that PN.popq hands out (idle map, one at a time) and lives on the free map only:
+  // gone when a sheet or a bar card opens, at the latest after SUG_MS. "Hem" on the map stays. Seen for less than SEEN_MS = it may come again.
+  var SUG_MS = 45000, SEEN_MS = 5000, sugT = 0, sugIv = 0, sugAt = 0;
+  function hideSug() {
+    var P = window.PN && window.PN.popq; if (P) P.drop("bh-sug");
+    if (!sug) return;
+    var s = sug; sug = null; clearTimeout(sugT); clearInterval(sugIv);
+    s.classList.add("bh-out"); setTimeout(function () { s.remove(); }, 200);
+  }
+  function sugAway() {   // something else took the screen
+    if (!sug) return;
+    if (Date.now() - sugAt < SEEN_MS) try { localStorage.removeItem(SUG_KEY); } catch (e) {}
+    hideSug();
+  }
+  function watchScreen() {
+    var sh = document.getElementById("sheet");
+    if (sh && window.MutationObserver) new MutationObserver(function () { if (!sh.hidden) sugAway(); }).observe(sh, { attributes: true, attributeFilter: ["hidden"] });
+    try { if (A.map) A.map.on("popupopen", sugAway); } catch (e) {}
+  }
   function showSug(reason) {
-    if (sug) return;
-    markSuggested();
+    if (sug) return sug;
+    markSuggested(); sugAt = Date.now();
     sug = el("div", "bh-sug"); sug.setAttribute("role", "status");
     sug.innerHTML = ic("home", "bh-i") + '<span class="bh-l"><b>' + esc(L("Ta dig hem?", "Get home?")) + "</b><small>" + esc(reason === "left" ? L("Du har lämnat krogen. Allt du behöver på ett ställe.", "You left the bar. All you need in one place.") : L("Sent ute. Allt för hemvägen på ett ställe.", "It is late. The whole way home in one place.")) + "</small></span>";
     var go = el("button", "bh-sug-go", L("Öppna", "Open")); go.type = "button";
@@ -256,15 +275,21 @@
     no.addEventListener("click", function () { log("sug_no"); hideSug(); });
     var row = el("span", "bh-sug-btns"); row.appendChild(no); row.appendChild(go); sug.appendChild(row);
     document.body.appendChild(sug);
+    sugT = setTimeout(hideSug, SUG_MS);
+    sugIv = setInterval(function () { if (busyScreen()) sugAway(); }, 500);   // a banner, a question or the beer line came: they stand in the same place
     log("sug", { why: reason });
+    return sug;
   }
   function check(force) {
     if (sug || ov || document.hidden) return;
     trackCi();
     if (!force && blocked()) return;
-    var r = force ? "late" : why();
+    var r = force ? "late" : why(), P = window.PN && window.PN.popq;
     if (!r || busyScreen()) return;
-    showSug(r);
+    if (!P) { showSug(r); return; }
+    if (P.waiting("bh-sug")) return;
+    P.offer({ key: "bh-sug", prio: "mine", idle: true, cap: false, wait: 5 * 60000, ms: SUG_MS, what: "Ta dig hem?",
+      show: function () { return ov || busyScreen() || (!force && (blocked() || !why())) ? false : showSug(r); } });
   }
 
   /* ---------- the door on the map + "Ta dig hem" (R-32) ---------- */
@@ -278,6 +303,7 @@
   }
   function paintDoor() {
     var hud = document.querySelector(".hud-left"), want = !!hud && doorOn();
+    document.documentElement.classList.toggle("bh-door-on", want);   // r-last fault 3: the captions of the same column start under the door (bold.css --pn-door)
     if (!want) { if (door) door.hidden = true; return; }
     if (!door) {
       door = el("button", "bh-door", ic("route-home", "bh-i") + "<span>" + esc(L("Hem", "Home")) + "</span>"); door.id = "bh-door"; door.type = "button";
@@ -299,6 +325,7 @@
       A = api;
       try { if (W("AUTOCI") && W("AUTOCI").listen) W("AUTOCI").listen(onFix); } catch (e) {}
       document.addEventListener("click", onTaxi, true);
+      watchScreen();
       setTimeout(paintDoor, 1500);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(function () { check(); paintDoor(); }, 1500); });
     },

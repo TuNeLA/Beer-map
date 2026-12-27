@@ -33,12 +33,6 @@
     {"t": "⬆️ {x} nu. Gôrbra jobbat.", "only": ["sv-varmland"]},
     "⬆️ Befordrad till {x}! Måsarna gör honnör."
   ],
-  "loc.far": [
-    "📍 Du är för långt bort. Gå närmare krogen änna.",
-    "🔭 Spaning från andra sidan älven räknas inte. Max 300 m, soldat.",
-    {"t": "🚋 Du står närmare en spårvagnshållplats än krogen. Gå dit först.", "not": ["sv-varmland"]},
-    "🚶 Du står för långt bort. Gå dit först, regnet ä bara vatten."
-  ],
   "live.checkin": [
     "📍 {name} har klivit in på {bar}. Gôtt.",
     "📺 {name} är på {bar}. Personalen säger: välkommen, sätt dig och tjöta.",
@@ -587,12 +581,6 @@
     "🏰 Ni har tagit {bar}! Flaggan vajar i blåsten.",
     {"mix": 0.1}
   ],
-  "bar.tip.toast": [
-    "📣 Tipset är skickat! Gruppen är varnad, tjommen.",
-    "📣 Budet har gått ut. Nu får vi se vem som trotsar regnet.",
-    "📣 Skickat! Halva gänget har redan tagit på sig regnjackan.",
-    {"mix": 0.1}
-  ],
   "ci.toast": [
     "📍 Incheckad på {b}. Gôtt, gruppen vet.",
     "📍 Du har anlänt till {b}. Paraplyet kan vila.",
@@ -605,18 +593,6 @@
     "💧 Specialstyrkans hemliga vapen: kranvatten. Det finns gott om vatten här.",
     "💧 Bränslepaus, legend. Havet ä salt, kranen ä gratis.",
     {"mix": 0.1}
-  ],
-  "toast.cooldown": [
-    "Paus. {m} kvar, tjommen.",
-    "Paus. {m} kvar. Ta ett glas vatten under tiden."
-  ],
-  "stop.home.toast": [
-    "🏠 Välkommen hem, tjommen. Gruppen vet att du är hemma.",
-    "🏠 I hamn! Gruppen vet att du är hemma. Gôtt."
-  ],
-  "stop.pause.toast": [
-    "🥀 Paus. Gôtt så. Din pin är borta från kartan.",
-    "🥀 Paus. Lyssna på regnet en stund."
   ],
   "lask.toast": [
     "Skål i läsk, chaufför! Gänget kommer hem tack vare dig. Gôtt jobbat.",
@@ -679,14 +655,6 @@
     "Tyst i leden. Skriv första meddelandet och tjöta lite!",
     "Tyst i leden. Släpp en göteborgsvits och se vad som händer."
   ],
-  "rally.nobody": [
-    "Ingen på väg än, tjommen. Bli den första!",
-    "Ingen på väg än. Regnet skrämmer bara de svaga. Bli först!"
-  ],
-  "grp.none": [
-    "Du är inte med i nån grupp än, tjommen.",
-    "Du ä inte med i nån grupp än. Ensam i regnet ä inget kul."
-  ],
   "drink.rom": [
     "🏴‍☠️ Rom? Har du mönstrat på ett piratskepp i hamnen?",
     "🏴‍☠️ Rom i {stad}? Hamnen ä nära, men Karibien ä långt bort.",
@@ -745,43 +713,6 @@
     "Högsta rang. Du är Ölguden. Gôtt.",
     "Högsta rang. Du ä Ölguden. Måsarna bugar."
   ],
-  "level.hot.sub": [
-    "Nr 5 ikväll. Ett glas vatten nu, tjommen.",
-    "Nr 5 ikväll. Ett glas vatten nu. Det finns gott om det här."
-  ],
-  "level.med": [
-    "🚑 Nr {n} ikväll. Vatten och en kompis nära, tjommen.",
-    "🚑 Nr {n} ikväll. Vatten, en räkmacka och en kompis nära."
-  ],
-  "level.het.lines": [
-    "💧 Nr 5. Truppen har utsett en vattenbärare. Gôtt med vatten.",
-    "🥨 Nr 5. Proviantdags. En räkmacka på magen gör underverk.",
-    "🧢 Nr 5. Fyren noterar. Ett glas vatten nu, sen pratar vi inte mer om det.",
-    {"mix": 0.25}
-  ],
-  "level.blaljus.lines": [
-    "🚑 Nr 10. Vatten, en räkmacka och en kompis nära nu.",
-    "🗺️ Nr 10. Kartläsaren ritar planen hem. Taxi, sista vagnen eller en kompis?",
-    "📻 Nr 10. Fyren säger: ”Soldaten har gjort sitt för ikväll.” Lyssna på fyren.",
-    {"mix": 0.1}
-  ],
-  "level.hemat.lines": [
-    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Det är en order, tjommen.",
-    "🛏️ Nr 15. Kvällen har gjort sitt. Nu får sängen vinna. Skeppet styr mot hamn.",
-    "🚕 Nr 15. Eskorten ä beställd. Du sitter bak och håller i korven med mos.",
-    {"mix": 0.1}
-  ],
-  "level.basta.lines": [
-    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
-    "🛏️ Nr 20. Sängen har skickat en egen taxi. Den står och väntar i regnet.",
-    "💧 Nr 20. Vatten, mat, hem. I den ordningen. Ingen diskussion, tjommen.",
-    {"mix": 0.1}
-  ],
-  "level.friend.at5": [
-    "💧 {name} är på 5. Vem är vattenbärare ikväll, tjommen?",
-    "🥨 {name} ä på 5. Nån som har en räkmacka över?",
-    {"mix": 0.1}
-  ],
   "medal.levelup": [
     "⬆️ Du har levlat! Nu är du {ny}. Gôtt.",
     "📈 +1 i Charm. +1 i Regntålighet. −1 i Balans.",
@@ -810,10 +741,6 @@
     "🥃 Whisky! Du har blivit en gammal sjöbjörn på en sekund.",
     {"mix": 0.1}
   ],
-  "side.wait": [
-    "Lugn, tjommen. Nästa sidospår om {m}.",
-    "Lugn, soldat. Nästa sidospår om {m}. Kolla regnet så länge."
-  ],
   "bar.type.lager": [
     "🍺 Lager! Klassiskt som en Volvo från Torslanda.",
     "🍺 Lager. Ingen krångel, bara öl. Gôtt.",
@@ -839,12 +766,8 @@
     "💧 Alkoholfri. Du är kvällens klokaste soldat, tjommen.",
     {"mix": 0.1}
   ],
-  "bar.owner.mine": [
-    "Det är ni! Håll krogen, tjommen.",
-    "Det ä ni! Håll krogen som en fyr håller kursen."
-  ],
   "after.hangover.headline": [
-    "📋 Bakisrapporten: {beers} öl, {bars} krogar, hemma {home}. Läget är gôtt änna.",
+    "📋 Dagen efter: {beers} öl, {bars} krogar, hemma {home}. Läget är gôtt änna.",
     "📋 Gårdagen: {beers} öl, {skal} skål. Ta det lugnt idag, tjommen.",
     "📋 Sjörapporten från igår: {beers} öl, {bars} krogar, i hamn {home}. Lugnt hav idag.",
     "📋 Skadeinventering: {beers} öl, {skal} skål och ett paraply som saknas.",
@@ -869,20 +792,7 @@
   "after.hangover.stayedHome": [
     "🏠 Du var hemma igår. Gôtt med en vilodag.",
     "🏠 Ingen öl igår. Du vaknade pigg och lyssnade på regnet.",
-    "🏠 Bakisrapporten är tom. Bästa sortens rapport, tjommen.",
-    {"mix": 0.25}
-  ],
-  "after.safeHome.home": [
-    "🏠 {name} är hemma. Basen är säkrad. Gôtt.",
-    "🏠 {name} ä hemma. Skeppet ä i hamn.",
-    "🏠 {name} har lagt till vid hemmabryggan {time}. Högkvarteret andas ut.",
-    "🏠 {name} ä torr och hemma. Bästa sortens rapport.",
-    {"mix": 0.25}
-  ],
-  "after.safeHome.missing": [
-    "🌅 God morgon! {names} har inte bockat av sig. Nån som vet, tjommen?",
-    "📡 Fyren saknar en hemrapport från {names}. Nån som har koll?",
-    "🌅 {names} har inte tryckt Jag ä hemma. Säkert bara glömt i regnet, men hör av er.",
+    "🏠 Rapporten är tom. Bästa sortens rapport, tjommen.",
     {"mix": 0.25}
   ],
   "after.cityVsCity": [
@@ -908,14 +818,6 @@
     "🏁 Alla {total} stopp avklarade. Tryck Jag ä hemma när du ä i hamn.",
     "🎖️ Rundan genomförd. {total} krogar, en trupp, inga förluster, ett paraply kvar.",
     {"mix": 0.1}
-  ],
-  "rally.sent": [
-    "🪖 Samlingen är skickad! Nu får vi se vilka som är riktiga soldater, tjommen.",
-    "🪖 Samlingen ä skickad! Nu får vi se vilka som trotsar regnet."
-  ],
-  "rally.yes": [
-    "✅ Du ä på väg! Spring, soldat. Ta paraply.",
-    "✅ Du ä på väg! Spring, soldat. Hoppa över vattenpölarna."
   ],
   "rally.no": [
     "❌ Desertör! Nåja, vila du, tjommen.",
@@ -1017,21 +919,9 @@
     "🌌 Klart över {town}, {t}°. Ingen regnjacka i kväll. Göteborgarna vet int' vad de ska göra med händerna.",
     {"mix": 0.1}
   ],
-  "live.medevac": [
-    "🚁 MEDEVAC {where}! {who} har druckit 10. Vatten och en kompis nära, tjommen.",
-    "🚁 MEDEVAC {where}! {who} har druckit 10. Fyren lyser: vatten, mat och hem."
-  ],
   "bar.lost.toast": [
     "🏳️ Ni tappade {bar}. Sicken otur. Ta tillbaka den!",
     "🏳️ Ni tappade {bar}. Ta tillbaka den, som ett derby i retur!"
-  ],
-  "bar.offer.toast": [
-    "✅ Tack, erbjudandet är rapporterat. Gôtt jobbat.",
-    {"mix": 0.1}
-  ],
-  "ghost.toast": [
-    "👻 Spökläge: ölen räknas, men du syns inte. Som solen i november.",
-    "👻 Spökläge: ölen räknas, men du syns inte. Som dimman över älven."
   ],
   "mom.toast.vad": [
     "Gänget ska ut. Kvällens vad: {q} Gôtt!",
@@ -1054,14 +944,6 @@
     "👑 Ingen kung i veckan. Tronen är ledig. Gôtt läge!",
     "👑 Ingen kung i veckan. Tronen ä ledig. Kronan ligger på kajen."
   ],
-  "league.empty": [
-    "Ingen liga än. Skapa en grupp med kompisarna, tjommen!",
-    "Ingen liga än. Samla tjommarna och skapa en grupp!"
-  ],
-  "night.none": [
-    "Inget loggat än. Lugn kväll eller på väg ut, tjommen?",
-    "Inget loggat än. Lugn kväll eller på väg ut i regnet?"
-  ],
   "after.r2.empty": [
     "Ingen rapport från igår. Soffan vann. Gôtt änna.",
     "Inget att rapportera. Kasernen var tyst, bara regnet trummade."
@@ -1073,10 +955,6 @@
   "level.n1": [
     "Uppdrag startat. Skål, tjommen!",
     "Uppdrag startat. Skål, och ta det lugnt!"
-  ],
-  "level.n5": [
-    "💧 Nr 5. Vattenbärare utsedd. Gôtt med vatten.",
-    "💧 Nr 5. Vattenbärare utsedd. Det ä västkusten, vatten finns."
   ],
   "rank.ladderNew": [
     "🎖️ Armén har fått nya grader! Din grad: {x}. Gôtt.",
@@ -1210,29 +1088,11 @@
     {"mix": 0.1}
   ],
   "gang.paper.none": "Ingen tidning idag. Gänget var inte ute igår – redaktionen tog en räkmacka i stället.",
-  "bar.stats.none": "Inga ölsorter än. Bli först, tjommen: välj sort efter ÖL!",
-  "ci.done": "✅ Du är incheckad här. Gôtt.",
-  "level.kolla.lines": [
-    "🧭 Nr 13. Kompassen snurrar som en vindflöjel på Hisingen. Håll dig nära truppen.",
-    "🌭 Nr 13. Korvkiosken vid hållplatsen har frågat efter dig. Ät nåt nu.",
-    "📡 Nr 13. Fyren blinkar: ring en kompis och avlägg rapport.",
-    {"mix": 0.25}
-  ],
   "level.varm.names": [
     "Ljummen som Västerhavet i juli",
     "Varm i kinderna, kall om fötterna",
     {"mix": 0.1}
   ],
-  "level.friend.at10": [
-    "🚑 {name} ä på 10. Vem tar vatten, en räkmacka och ett stadigt grepp?",
-    "📻 Fyren rapporterar: {name} ä på 10. Truppen, kolla läget.",
-    {"mix": 0.1}
-  ],
-  "level.blaljus.names": "Lotsen ä tillkallad",
-  "level.n10": "🚑 Nr 10. Sjukvårdare till plats 3! Vatten och nåt att äta.",
-  "level.med.sub": "Nr 10. Förstärkning på väg: vatten, mat och en kompis. Gôtt.",
-  "level.hemat.names": "Truppen styr hem till hamn",
-  "level.basta.names": "I hamn nu",
   "side.toast.rom": [
     "🏴‍☠️ Rom?! Har du mönstrat på i hamnen, tjommen?",
     "🥃 Rom registrerad. Måsarna har redan börjat sjunga sjömansvisor.",
@@ -1247,7 +1107,6 @@
     "🥤 Nåt annat? Vi frågar inte. Sicken mystik.",
     {"mix": 0.1}
   ],
-  "side.info": "Räknas inte som öl. Ingen streak, inga märken. Ölguden ser dig änna.",
   "bar.type.apa": [
     "🍊 APA! Fruktigt som en sommar i Bohuslän.",
     "🍊 APA. Lagom bitter, lagom glad, lagom blöt om fötterna.",
@@ -1276,9 +1135,6 @@
     "🎁 Bästa kvällen: {bestNight}. Måsarna minns den fortfarande.",
     {"mix": 0.1}
   ],
-  "bar.offer.blocked": "🚫 Inga länkar, telefonnummer eller fula ord. Håll det snyggt, som Feskekörka en söndag.",
-  "bar.offer.slow": "✋ Max 2 erbjudanden per kväll, tjommen. Låt nån annan också spana.",
-  "bar.offer.own": "🙂 Du kan inte rösta på ditt eget erbjudande. Snyggt försök änna.",
   "after.voiceMsg": [
     "🎙️ {name} skickade ett röstskål. Det blåser i bakgrunden.",
     "🎙️ Radio {name} sänder live från krogen. Regnet står för ljudeffekterna.",
@@ -1341,8 +1197,6 @@
   "medal.lekledare.line": "Tio partyspel. Du är anledningen till att alla skrattar. Lattjo.",
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du öppnade kvällen, tjommen.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Västkustens mest sociala soldat.",
-  "after.med.cap": "{name} är på 10+. Nån som kollar läget, tjommen?",
-  "after.r2.ready": "{group}: rapporten ä klar. Läs den med en räkmacka.",
   "after.r2.intro.head": "Rapporten ä klar. Regnet har räknat med.",
   "after.r2.intro.line": "Läs högt för truppen. Det är tradition nu, tjommen.",
   "after.r2.num.line": "{km} km till fots. I motvind räknas det dubbelt.",
@@ -1372,10 +1226,7 @@
     "🗺️ {bar} avbockat, {n} av {total}. Paraplyet håller än.",
     {"mix": 0.1}
   ],
-  "rally.ph": "Behöver folk till kajen!",
-  "rally.slow": "Lugn, generalen. Max en samling per 3 min, tjommen.",
   "rally.maybe": "🤔 Kanske? Det beror väl på vädret.",
-  "rally.closed": "Samlingen ä stängd. Skyttegraven har gått i hamn.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Truppen ä informerad, paraplyet med.",
     {"t": "🚋 Avgång {tid} mot {bar}. Till skillnad från vagnen går vi i tid.", "not": ["sv-varmland"]},
@@ -1417,18 +1268,8 @@
     "🙋 Du är med! Ställ dig i ledet, tjommen.",
     {"mix": 0.1}
   ],
-  "crew.alone": [
-    "🫂 {namn} är sista soldaten på {bar}. Nån som tar ett tjöt eller följer hem?",
-    "🪖 Ingen lämnas kvar på kajen: {namn} ä ensam på {bar}. Vem kollar läget?",
-    {"mix": 0.1}
-  ],
   "crew.moodAsk": [
     "💬 {namn} undrar: hur mår truppen? Gôtt, snurrigt eller hem snart?",
-    {"mix": 0.1}
-  ],
-  "crew.snurrTips": [
-    "🍞 Ät nåt. Korv, macka, räkmacka. Allt räknas.",
-    "🪑 Sätt dig en stund, gärna ute i havsluften.",
     {"mix": 0.1}
   ],
   "crew.torch.lit": [
@@ -1450,10 +1291,6 @@
   ],
   "crew.datesWin": [
     "🏆 Det blir {dag}! Skriv in det i almanackan. Paraplyet också.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSnurr": [
-    "😵 Okej, snurrigt. Vatten, nåt att äta och en stol. Truppen ser dig, tjommen.",
     {"mix": 0.1}
   ],
   "crew.torch.held": [
@@ -1478,14 +1315,6 @@
     "🙅 Ingen fara. Vila är också en order, tjommen.",
     {"mix": 0.1}
   ],
-  "crew.aloneMe": [
-    "🫂 Du ä sist kvar ute. Ring en kompis eller ta taxi, och kom hem torr.",
-    {"mix": 0.1}
-  ],
-  "crew.moodHem": [
-    "🏠 Hem snart, noterat. Ta taxi om det ä långt eller blött.",
-    {"mix": 0.25}
-  ],
   "crew.torch.lonely": [
     "🌙 Tomt på grupper i stan. Bara regnet ä ute. Facklan vilar hos er.",
     {"mix": 0.1}
@@ -1494,22 +1323,11 @@
     "👍 Gôtt! Fortsätt så, men glöm inte vattnet.",
     {"mix": 0.1}
   ],
-  "crew.moodSum.allBra": [
-    "👍 Alla mår bra. Truppen är i toppform, gôtt.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSum.snurr": [
-    "🫂 {n} snurrig i ledet. Kolla till dem, bjud på vatten, tjommen.",
-    {"mix": 0.1}
-  ],
   "crew.danceThanks": [
     "🕺 Tack! Nu vet stan hur golvet mår. Lattjo.",
     {"mix": 0.1}
   ],
-  "crew.depNone": "Ingen avgång satt. Vem tar befälet, tjommen?",
-  "crew.byeUndo": "↩️ Okej, du är kvar ute. Gôtt!",
   "crew.danceNone": "Ingen har rapporterat dansgolvet än. Bli först, tjommen.",
-  "chat.slow": "Lugn i stormen, tjommen! Max 10 meddelanden på 20 sekunder.",
   "gang.quoteHeaders": [
     "📖 Citatboken – det som tjötades, stannar här",
     "📖 Protokoll från nattens stormöte i blåsten",
@@ -1622,10 +1440,6 @@
     "Börsen: räkmackor upp, sömn ner",
     {"mix": 0.1}
   ],
-  "gang.quoteSaved": [
-    "📖 Sparat i citatboken! Avslöjas imorgon kl. 10:00. Tyst som en mussla. 🤫",
-    {"mix": 0.1}
-  ],
   "gang.kebabLines": [
     "🌯 Betygsätt nattens räddare, tjommen. Folket behöver veta.",
     "🌯 Kebab eller räkmacka? Båda räknas som middag efter midnatt.",
@@ -1662,10 +1476,6 @@
     "🏆 Folket valde {bar}. Gôtt val.",
     {"mix": 0.1}
   ],
-  "gang.debtPaid": [
-    "✅ Betalt! Vänskapen är räddad. Gôtt.",
-    {"mix": 0.1}
-  ],
   "gang.paper.big.kebab": [
     "{name} SÅGS VID {place} – KORVEN MED MOS BEKRÄFTAD",
     {"mix": 0.1}
@@ -1691,7 +1501,6 @@
     {"mix": 0.1}
   ],
   "gang.mtNoVotes": "Ingen röstade. Frågan hänger kvar i luften som dimma över älven.",
-  "gang.brunchClosed": "🥞 Bakisbrunchen öppnar kl. 06. Sov gôtt, soldat.",
   "gang.paper.slogans": "Västkustens mest lästa tidning (i gänget)",
   "gang.paper.big.crawl": "RUNDAN SOM GICK TILL HISTORIEN – I MOTVIND",
   "gang.story.awards.fast": "SNABBAST TILL FRONTEN, SNABBARE ÄN VAGNEN",
@@ -1974,20 +1783,9 @@
     "13:37 – hackertid. Lunchölen ä inte rekommenderad. Räkmackan ä det.",
     {"mix": 0.1}
   ],
-  "ghost.ci": "👻 Spökläge ä på. Ingen incheckning, ingen vet var du ä. Som dimman.",
   "king.you": "👑 Du är kung av {bar}! Sicken tron.",
-  "jam.bad": "Det där är inte en Spotify-länk, tjommen.",
-  "grp.come.sent": "📍 Gruppen har fått en kallelse. Paraplyet medtaget.",
-  "lask.aria": "LÄSK! Du kör ikväll. Ingen öl räknas. Gôtt jobbat.",
-  "mom.q.last_home": "Vem stänger dörren sist ikväll?",
-  "mom.q.bars": "Hur många krogar hinner gänget, trots regnet?",
-  "mom.q.first_out": "Vem kliver ut i blåsten först?",
-  "mom.wait": "Svaret kommer när natten avgör. Morgonrapporten vet, tjommen.",
   "mom.noright": "Ingen hade rätt. Framtiden ä svårare än väderleken.",
-  "mom.ag.only": "Bara du ser det här. Avslöja dig inte, tjommen!",
   "mom.ag.won": "Ingen såg nåt. Agenten smälte in som dimma.",
-  "mom.late": "För sent, tjommen. Vadet är stängt.",
-  "mom.rep.bordNot": "Uppdraget hann gå ut. Ingen skam, gôtt änna.",
   "party.lines.out": [
     "Du ä utslagen. Sätt dig på bryggan och drick vatten.",
     "Stupad i strid. Sjöräddningen kommer snart.",

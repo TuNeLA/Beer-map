@@ -67,7 +67,7 @@ if (!json) {
 // placesdata: keep the raw Overpass answer for scripts/build-placeinfo.mjs (place cards), no extra Overpass call
 if (process.env.OSM_RAW_DIR) { await mkdir(process.env.OSM_RAW_DIR, { recursive: true }); await writeFile(resolve(process.env.OSM_RAW_DIR, "bars.json"), JSON.stringify(json)); }
 // R-47: names that OpenStreetMap has wrong
-const fixName = (n) => (n ? n.replace(/^(The )?Bishop Arms/, "The Bishops Arms") : n);
+const fixName = (n) => (n ? n.replace(/^(The )?Bishop('?s|s')? Arms/i, "The Bishops Arms") : n);
 // Places we know are closed (OSM is not always up to date). Edit docs/bars-closed.json to add more.
 let closed = new Set();
 try {

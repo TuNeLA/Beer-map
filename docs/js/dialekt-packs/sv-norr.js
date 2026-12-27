@@ -26,12 +26,6 @@
     "⬆️ Befordrad till {x}. Hä ä det finaste vi säger här.",
     "⬆️ Befordrad till {x}. Säg \"jo\" och ta emot."
   ],
-  "loc.far": [
-    "📍 Du ä för långt bort. Gå närmare krogen först.",
-    "🔭 Spaning över halva sjön räknas int'. Max 300 m.",
-    "🛷 Du ä en skotertur bort. Gå till krogen först.",
-    "📍 Du ä för långt bort. Här ä det långt till allt, men krogen ä 300 m."
-  ],
   "live.checkin": [
     "📍 {name} har kommit in på {bar}. Knackade av snön först.",
     "📺 {name} ä på {bar}. Jo, nu ä kvällen igång.",
@@ -619,12 +613,6 @@
     "👑 {grupp} har en ny provins: {bar}. Int' illa.",
     {"mix": 0.1}
   ],
-  "bar.tip.toast": [
-    "📣 Tipset ä skickat. Gruppen ä varnad. Jo.",
-    "📣 Skickat. Nån har redan dragit på sig täckbyxorna.",
-    "📣 Tipset ä ute. Nu ska vi se vem som kommer.",
-    {"mix": 0.1}
-  ],
   "ci.toast": [
     "📍 Incheckad på {b}. Gruppen vet. Jo.",
     "📍 Incheckad på {b}. Stampa av snön. Gruppen vet.",
@@ -636,18 +624,6 @@
     "💧 Vatten. Int' illa.",
     "💧 Vattenpaus. Hela fjället dricker vatten. Gör det du med.",
     {"mix": 0.1}
-  ],
-  "toast.cooldown": [
-    "Paus. {m} kvar. Jo.",
-    "Paus. {m} kvar. Sätt på kaffe så länge."
-  ],
-  "stop.home.toast": [
-    "🏠 Välkommen hem. Gruppen vet. Bra gjort.",
-    "🏠 Välkommen hem. I värmen. Gruppen vet. Jo."
-  ],
-  "stop.pause.toast": [
-    "🥀 Paus. Din pin ä borta från kartan. Jo.",
-    "🥀 Paus. Ta en kopp kaffe."
   ],
   "lask.toast": [
     "Skål i läsk, chaufför. Gänget kommer hem tack vare dig. Int' illa.",
@@ -706,11 +682,6 @@
     "Tyst i leden. Typiskt. Skriv nåt. Ett \"tjena\" räcker.",
     "Tyst i chatten. Skriv nåt. Ett ”jo” räcker. Två ”jo” ä en fest."
   ],
-  "grp.none": "Du ä int' med i nån grupp än.",
-  "rally.nobody": [
-    "Ingen på väg än. Nån måste ju börja.",
-    "Ingen på väg än. Folk drar på sig kläderna. Det tar en stund här."
-  ],
   "drink.rom": [
     "🏴‍☠️ Rom? Har du blivit pirat nu? Jo.",
     "🏴‍☠️ Rom. Piratskeppet ä fastfruset. Kommer loss i maj.",
@@ -758,36 +729,6 @@
     "Högsta rang. Du ä Ölguden. Int' illa.",
     "Högsta rang. Du ä Ölguden. Säg \"jo\" och fortsätt vara snäll."
   ],
-  "level.med": [
-    "🚑 Nr {n} ikväll. Vatten och en kompis nära. Jo.",
-    "🚑 Nr {n} ikväll. Vatten, mat och en kompis. Ingen går ensam i kylan."
-  ],
-  "level.het.lines": [
-    "💧 Nr 5. Truppen har utsett en vattenbärare. Jo.",
-    "💧 Nr 5. Vatten nu. Hä ä smart.",
-    "💧 Nr 5. Truppen har en vattenbärare. Det ä du ikväll.",
-    {"mix": 0.25}
-  ],
-  "level.blaljus.lines": [
-    "🚑 Nr 10. Vatten, tunnbröd och en kompis nära nu.",
-    "🚑 Nr 10. Vatten, mat och en kompis. Ingen går hem ensam i kylan.",
-    {"mix": 0.1}
-  ],
-  "level.hemat.lines": [
-    "🛟 Nr 15. Truppen tar över. Vatten, sen hem. Hä ä en order.",
-    "🛟 Nr 15. Truppen tar över. Mössa, vatten, hem.",
-    {"mix": 0.1}
-  ],
-  "level.basta.lines": [
-    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem nu. Säg ja.",
-    "🫶 Nr 20. Truppen ser dig. Nån följer dig hem i värmen nu. Säg \"jo\".",
-    {"mix": 0.1}
-  ],
-  "level.friend.at5": [
-    "🥨 {name} ä på 5. Nån som har tunnbröd över?",
-    "🧢 {name} på 5. Håll ett vänligt öga. Jo.",
-    {"mix": 0.1}
-  ],
   "medal.levelup": [
     "⬆️ Du har levlat. Nu ä du {ny}. Int' illa.",
     "📈 +1 i Charm. +1 i Köldtålighet. −1 i Balans.",
@@ -805,10 +746,6 @@
     "🥃 Whisky. Brasan ä tänd, rutiga skjortan på. Jo.",
     {"mix": 0.1}
   ],
-  "side.wait": [
-    "Lugn. Nästa sidospår om {m}. Jo.",
-    "Lugn. Nästa sidospår om {m}. Sätt på kaffe."
-  ],
   "bar.type.lager": [
     "🍺 Lager. Klassiskt. Int' illa.",
     {"mix": 0.1}
@@ -825,14 +762,10 @@
     "💧 Alkoholfri. Smart. Skotern ska köras i morgon.",
     {"mix": 0.1}
   ],
-  "bar.owner.mine": [
-    "Det ä ni. Håll krogen. Jo.",
-    "Det ä ni. Håll krogen. Och dörren stängd, hä drar."
-  ],
   "after.hangover.headline": [
-    "📋 Bakisrapporten: {beers} öl, {bars} krogar, hemma {home}. Int' illa.",
+    "📋 Dagen efter: {beers} öl, {bars} krogar, hemma {home}. Int' illa.",
     "📋 Gårdagen: {beers} öl, {skal} skål. Hä ä vad hä ä.",
-    "📋 Bakisrapporten: {beers} öl, {skal} skål, hemma {home}. Kaffet ä på.",
+    "📋 Dagen efter: {beers} öl, {skal} skål, hemma {home}. Kaffet ä på.",
     "📋 Gårdagen i siffror: {bars} krogar, hemma {home}. Snön ligger kvar.",
     "🩹 Lägesrapport: {bars} krogar, {beers} öl. Mössan hittades. Bra.",
     "📋 Igår: {beers} öl, {bars} krogar. Idag: vatten, tunnbröd och soffan.",
@@ -857,17 +790,9 @@
   ],
   "after.hangover.stayedHome": [
     "🏠 Du var hemma igår. Ids int' ibland. Hä ä klokt.",
-    "🏠 Du var hemma igår. Bakisrapporten ä tom. Bästa sortens rapport. Jo.",
+    "🏠 Du var hemma igår. Rapporten ä tom. Bästa sortens rapport. Jo.",
     "🏠 Ingen öl igår. Bastu, mat och tv. Int' illa.",
     "🏠 Hemma igår. Mörkt ute, varmt inne. Rätt val.",
-    {"mix": 0.25}
-  ],
-  "after.safeHome.missing": [
-    "🌅 God morgon. {names} har int' bockat av sig. Nån som vet?",
-    "🌅 {names} har int' tryckt Jag ä hemma. Säkert glömt. Men hör av er.",
-    "📡 Högkvarteret saknar en hemrapport från {names}. Nån som vet? Hä ä kallt ute.",
-    "🌅 God morgon. Vi väntar på {names}. Ett \"jo\" räcker.",
-    "🌅 {names} ä int' avbockade än. Ring en gång. Ett \"jo\" räcker.",
     {"mix": 0.25}
   ],
   "after.cityVsCity": [
@@ -879,14 +804,6 @@
     "⚔️ {town} slår {rival} med {n}. Alla vet. Ingen nämner det vid kaffet.",
     "📊 {town} leder ligan. {rival} säger att vintern ä lång. Hä stämmer.",
     {"mix": 0.1}
-  ],
-  "rally.sent": [
-    "🪖 Samlingen ä skickad. Nu ska vi se vilka som kommer.",
-    "🪖 Samlingen ä skickad. Nu ska vi se vilka som drar på sig täckbyxorna."
-  ],
-  "rally.yes": [
-    "✅ Du ä på väg. Bra. Ta mössa.",
-    "✅ Du ä på väg. Gå, spring int'. Det ä halt."
   ],
   "rally.no": [
     "❌ Desertör. Ids du int'? Nåja, vila du.",
@@ -986,17 +903,13 @@
     "🌤️ {t}° i {town}. Mildt. Norrlänningarna har tagit av mössan. Ingen har sett deras hår sen oktober.",
     {"mix": 0.1}
   ],
-  "live.medevac": "🚁 MEDEVAC {where}! {who} har druckit 10. Vatten och en kompis nära. Nu.",
   "bar.lost.toast": "🏳️ Ni tappade {bar}. Hä händer. Ta tillbaka den.",
-  "ghost.toast": "👻 Spökläge: ölen räknas, men du syns int'. Som solen i december.",
   "mom.toast.vad": "Gänget ska ut. Kvällens vad: {q} Nu ska vi se.",
   "mom.toast.agent": "Du ä kvällens hemliga agent. Säg ingenting. Hä kan du.",
   "mom.toast.vote": "Vem ä agenten? Rösta nu. Jo.",
   "crew.torch.none": "🔥 Ingen fackla tänd i {stad} än. Nån måste ju börja.",
   "forfest.empty": "Leken ä slut. Varenda kort ä draget. Generalen säger: int' illa.",
   "king.none": "👑 Ingen kung i veckan. Tronen ä ledig. Jo.",
-  "league.empty": "Ingen liga än. Skapa en grupp med kompisarna. Nu ska vi se.",
-  "night.none": "Inget loggat än. Lugn kväll? Hä ä också bra.",
   "after.r2.empty": "Ingen rapport från igår. Soffan vann. Ids int' alltid.",
   "level.varm.names": [
     "Tinad efter kylan",
@@ -1007,8 +920,6 @@
     {"mix": 0.1}
   ],
   "level.n1": "Uppdrag startat. Skål. Jo.",
-  "level.n5": "💧 Nr 5. Vattenbärare utsedd. Hä ä smart.",
-  "level.n10": "🚑 Nr 10. Sjukvårdare till plats 3. Nu.",
   "rank.ladderNew": "🎖️ Armén har fått nya grader. Din grad: {x}. Int' illa.",
   "side.toast.shot": [
     "🥃 Shot. Grimasen av. Legendmasken på. Jo.",
@@ -1118,10 +1029,6 @@
     "📺 {n} person ute ikväll. Norrland håller ställningarna. Ensam.",
     {"mix": 0.1}
   ],
-  "bar.offer.toast": [
-    "✅ Tack. Erbjudandet ä rapporterat. Jo.",
-    {"mix": 0.1}
-  ],
   "mom.toast.bord": "{n} i plutonen på {bar}. Uppdrag. Nu ska vi se.",
   "mom.toast.right": "{names} hade rätt i Kvällens vad. Int' illa.",
   "game.secretAgent.nobody": [
@@ -1137,7 +1044,6 @@
     {"mix": 0.1}
   ],
   "gang.paper.none": "Ingen tidning idag. Gänget var hemma igår. Hä ä också bra.",
-  "bar.stats.none": "Inga ölsorter än. Nu ska vi se vem som börjar. Välj sort efter ÖL!",
   "drink.drink": [
     "🍸 En drink? Med paraply? Hä snöar ju.",
     "🍹 Drink med frukt. I {stad}. I december. Imponerande.",
@@ -1151,25 +1057,6 @@
     "🍾 Bubbel. Fint värre. Jo.",
     {"mix": 0.1}
   ],
-  "level.kolla.lines": [
-    "🧭 Nr 13. Håll dig nära truppen. Hemvägen ä lång och kall.",
-    "💧 Nr 13. Vatten och en macka nu. Det ä int' förhandlingsbart.",
-    "📡 Nr 13. Ring en kompis och kolla läget. Jo, nu.",
-    {"mix": 0.25}
-  ],
-  "level.friend.at10": [
-    "🚑 {name} ä på 10. Vem tar vatten, mat och följer hem i kylan?",
-    "📻 {name} på 10. Truppen kollar läget. Mössa och hem snart.",
-    {"mix": 0.1}
-  ],
-  "level.blaljus.names": [
-    "Sjukvårdare till plats 3. Jo.",
-    {"mix": 0.1}
-  ],
-  "level.hot.sub": "Nr 5 ikväll. Ett glas vatten nu. Jo.",
-  "level.med.sub": "Nr 10. Vatten, tunnbröd och en kompis. Nu.",
-  "level.kolla.names": "Truppen kollar läget. Jo.",
-  "level.basta.names": "Hemma nu. I värmen.",
   "side.toast.rom": [
     "🏴‍☠️ Rom? Pirat i täckbyxor. Jo.",
     "🏴‍☠️ Rom. Skeppet ä infruset. Ölguden suckar.",
@@ -1214,7 +1101,6 @@
     "❓ Okänd sort. Kan vara från en mikrobryggare i fjällen.",
     {"mix": 0.1}
   ],
-  "bar.offer.blocked": "🚫 Inga länkar, telefonnummer eller fula ord. Håll det snyggt. Jo.",
   "after.wrapped": [
     "🎁 Tillbakablick: din bas var {favBar}. Personalen vet vad du heter. Och vad du ska ha.",
     "🎁 Ute {nights} kvällar. I mörker, snö och myggtid. Int' illa.",
@@ -1227,15 +1113,6 @@
     "🎁 Du har gått så långt till krogen i år att du kunde ha nått fjällen.",
     "🎁 {nights} kvällar ute. Hälften i minusgrader. Int' illa.",
     {"mix": 0.1}
-  ],
-  "after.safeHome.home": [
-    "🏠 {name} ä hemma. Mössan på hyllan, skorna på mattan. Bra.",
-    "🏠 {name} har kommit in i värmen. Högkvarteret andas ut.",
-    "🏠 {name} ä hemma {time}. Ingen sträcka var för lång. Jo.",
-    "🏠 {name} hemma. Snön utanför, täcket innanför. Sov gott.",
-    "🏠 {name} ä hemma. Kängorna av, mössan på hyllan. Jo.",
-    "🏠 {name} ä hemma. Täcket ä varmt. Högkvarteret släcker lampan.",
-    {"mix": 0.25}
   ],
   "after.voiceMsg": [
     "🎙️ {name} skickade ett röstskål. Tre sekunder långt. \"Skål. Jo.\"",
@@ -1301,8 +1178,6 @@
   "medal.riksturne.line": "Fem olika städer. Mil efter mil. Du har sett Norrland från krogfönstret.",
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du skottade upp kvällen.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stans mest sociala. Här uppe ä det mycket.",
-  "after.med.cap": "{name} ä på 10+. Nån som kollar läget? Jo, nu.",
-  "after.r2.ready": "Kvällens rapport från {group} ä klar. Int' illa.",
   "after.r2.intro.head": [
     "Högkvarteret har räknat. Jo.",
     "Natten ä över. Snön ligger kvar. Siffrorna med."
@@ -1369,10 +1244,7 @@
     "📡 Sekretessen hävd: agent {name}. Uppdrag: {m} Snyggt utfört. Tyst och lugnt.",
     {"mix": 0.1}
   ],
-  "rally.ph": "Behöver folk till skyttegraven. Ta mössa.",
-  "rally.slow": "Lugn, generalen. Max en samling per 3 min. Jo.",
   "rally.maybe": "🤔 Kanske? Hä ä ett norrländskt ja. Noterat.",
-  "rally.closed": "Samlingen ä stängd. Alla ä hemma i värmen.",
   "crew.depSet": [
     "🚌 Avgång {tid} mot {bar}. Värm bilen. Nej, ta taxi.",
     "📋 Marschorder: {tid}, {bar}. Täckbyxor valfritt.",
@@ -1397,7 +1269,6 @@
     "📋 {namn}: {tid} mot {bar}. Mössa obligatoriskt.",
     {"mix": 0.1}
   ],
-  "crew.depNone": "Ingen avgång satt än. Nu ska vi se vem som tar befälet.",
   "crew.bye": [
     "👋 Hej då. Skriv \"hemma\" när du ä framme i värmen.",
     "🫡 Avtackad. Raka vägen hem. Halt ute, ta det lugnt.",
@@ -1409,13 +1280,11 @@
     "🏠 {namn} ä på väg hem ({tid}). Mössan på, hoppas vi.",
     {"mix": 0.1}
   ],
-  "crew.byeUndo": "↩️ Okej, du ä kvar ute. Int' illa.",
   "crew.replayEnd": [
     "📼 Kvällen ä återspelad. Ingen sa mycket. Alla hade kul.",
     "🎬 SLUT. Regissör: Ölguden. Kulisser: snö och mörker.",
     {"mix": 0.1}
   ],
-  "crew.replayEmpty": "📼 Inga incheckningar från gruppen igår. Ingen film. Soffan vann. Jo.",
   "crew.medJa": [
     "🙋 Du ä med. Jo. Ställ dig i ledet.",
     "✅ Inskriven. Ta mössa.",
@@ -1426,49 +1295,16 @@
     "🫡 Okej, du stannar i värmen.",
     {"mix": 0.1}
   ],
-  "crew.alone": [
-    "🫂 {namn} ä sist kvar på {bar}. Nån som följer hem i kylan?",
-    "🪖 Ingen lämnas kvar: {namn} ä ensam på {bar}. Hemvägen ä lång. Vem går med?",
-    "📻 {namn} ä ensam kvar på {bar}. Förstärkning eller hemfölje? Hä ä kallt i natt.",
-    {"mix": 0.1}
-  ],
-  "crew.aloneMe": [
-    "🫂 Du ä sist kvar ute. Ring en kompis eller ta taxi. Gå int' ensam i kylan.",
-    "🪖 Alla andra har dragit. Hem nu, säkert och varmt. Jo.",
-    {"mix": 0.1}
-  ],
-  "crew.aloneNoBar": "🫂 {namn} ä sist ute. Nån som ringer eller följer hem? Hä ä kallt.",
-  "crew.aloneToast": "🫂 {namn} ä ensam kvar på {bar}. Kolla läget? Jo.",
   "crew.moodAsk": [
     "💬 {namn} undrar: hur mår truppen? Ett \"jo\" räcker.",
     "📻 {namn} vill ha en lägesrapport. Bra, snurrigt eller hem snart?",
     "💬 {namn} gör mönstring: bra, snurrigt eller hem till värmen?",
     {"mix": 0.1}
   ],
-  "crew.snurrTips": [
-    "💧 Ett stort glas vatten nu. Ett till om en kvart. Jo.",
-    "🍞 Ät nåt. Tunnbröd, korv, pizza. Allt räknas.",
-    "🚕 Ta taxi hem om det ä långt. Gå int' ensam i kylan.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSnurr": [
-    "😵 Snurrigt. Vatten, nåt att äta och en stol. Truppen ser dig.",
-    "😵 Noterat. Sätt dig. Vatten. Hä ä ingen tävling.",
-    {"mix": 0.1}
-  ],
-  "crew.moodHem": [
-    "🏠 Bra beslut. Säg hej då och dra på dig mössan.",
-    "🏠 Hem snart. Ta taxi om det ä långt. Hä ä ofta långt.",
-    {"mix": 0.25}
-  ],
   "crew.moodBra": [
     "👍 Bra. Int' illa, alltså. Glöm int' vattnet.",
     {"mix": 0.1}
   ],
-  "crew.moodSum.allBra": "💪 Hela truppen mår bra. Int' illa.",
-  "crew.moodSum.snurr": "😵 {n} känner sig snurrig. Vatten, mat och sällskap. Ingen går ensam i kylan.",
-  "crew.moodSum.hem": "🏠 {n} drar hem snart. Gå tillsammans. Hä ä mörkt.",
-  "crew.moodSum.mixed": "📻 Läget ä blandat. Den som mår bäst kollar på resten. Jo.",
   "crew.torch.lit": [
     "🔥 Facklan ä tänd i {stad}. Den värmer. Bär den väl.",
     "🔥 {grupp} tände kvällens fackla. Den syns långt i mörkret.",
@@ -1513,7 +1349,6 @@
     "Domen ä fallen: {name}. Int' illa.",
     {"mix": 0.1}
   ],
-  "chat.slow": "Lugn i stormen. Max 10 meddelanden på 20 sekunder. Hä ä mycket här.",
   "gang.quoteHeaders": [
     "📖 Citatboken. Det som sas, stannar här. Det var int' mycket, men det var bra.",
     "📖 Gängets samlade visdom. Mest \"jo\".",
@@ -1665,10 +1500,6 @@
     "Insändare: \"Mer snöröjning åt folket\"",
     {"mix": 0.1}
   ],
-  "gang.quoteSaved": [
-    "📖 Sparat i citatboken. Avslöjas imorgon kl. 10:00. Säg ingenting. Hä kan du.",
-    {"mix": 0.1}
-  ],
   "gang.kebabLines": [
     "🌯 Betygsätt nattens räddare. Ett \"int' illa\" ä fem stjärnor här.",
     "🌯 Kebab efter kylan. Värmen kommer inifrån.",
@@ -1705,10 +1536,6 @@
   "gang.pollWinner": [
     "🏆 Det blir {bar}. Mössan på, samlingen ä ute.",
     "🏆 Folket valde {bar}. Ingen protesterade. Typiskt.",
-    {"mix": 0.1}
-  ],
-  "gang.debtPaid": [
-    "✅ Betalt. Vänskapen ä räddad. Int' illa.",
     {"mix": 0.1}
   ],
   "gang.paper.big.mt": [
@@ -1756,7 +1583,6 @@
     {"mix": 0.1}
   ],
   "gang.mtNoVotes": "Ingen röstade. Frågan hänger kvar som dimma över älven.",
-  "gang.brunchClosed": "🥞 Bakisbrunchen öppnar kl. 06. Sov gott. Jo.",
   "gang.paper.slogans": "Norrlands mest lästa tidning (i gänget)",
   "gang.paper.big.crawl": "RUNDAN SOM GICK TILL HISTORIEN – INGA FÖRFRUSNA TÅR",
   "gang.story.awards.fast": "SNABBAST GENOM SNÖN",
@@ -2166,28 +1992,11 @@
   ],
   "delight.shake.denied.sv": "📳 Telefonen sa nej till rörelse. Okej då. Jo.",
   "delight.greet.late.sv": "Klockan ä mycket. Natten ä lång här uppe. Gå hem tillsammans.",
-  "ghost.ci": "👻 Spökläge ä på. Ingen incheckning. Du syns lika lite som solen i december.",
   "king.you": "👑 Du ä kung av {bar}. Int' illa.",
-  "jam.bad": "Det där ä int' en Spotify-länk. Jo, vi kollade.",
-  "grp.come.sent": "📍 Gruppen har fått en kallelse. Nu ska vi se vilka som kommer.",
-  "mom.q.first_home": "Vem går hem först? In i värmen.",
-  "mom.q.bars": "Hur många krogar hinner gänget med i kylan?",
-  "mom.q.all_come": "Kommer alla som sa \"jo\"?",
-  "mom.q.first_out": "Vem ä först ute i snön?",
-  "mom.wait": "Svaret kommer när natten avgör. Morgonrapporten vet. Jo.",
-  "mom.hidden": "Tippa själv så ser du vad de andra tror. Säg ingenting.",
   "mom.right": "{names} hade rätt. Int' illa.",
   "mom.noright": "Ingen hade rätt. Framtiden ä svår. Hä ä vad hä ä.",
-  "mom.bord.expired": "Uppdraget gick ut. Nästa gång. Jo.",
-  "mom.ag.you": "Du ä kvällens hemliga agent. Säg int' mycket. Hä kan du.",
-  "mom.ag.only": "Bara du ser det här. Avslöja dig int'. Tystnad ä din styrka.",
-  "mom.ag.doneMe": "Uppdraget ä klart. Håll masken till 23:00. Jo.",
-  "mom.ag.when": "Avslöjas {t}. Håll ögonen öppna. Och munnen stängd.",
-  "mom.ag.vote": "Vem ä agenten? En röst var. Nu ska vi se.",
   "mom.ag.won": "Ingen såg nåt. Agenten vann. Typiskt.",
   "mom.ag.lost": "Avslöjad. {n} av {m} gissade rätt. Int' illa av dem.",
-  "mom.late": "För sent. Vadet ä stängt. Hä ä vad hä ä.",
-  "mom.rep.bordNot": "Uppdraget hann gå ut. Ingen skam. Jo.",
   "party.lines.out": [
     "Du ä utslagen. Sätt dig vid elementet och drick vatten.",
     "Ute ur leken. Värm händerna och döm de andra med blicken.",

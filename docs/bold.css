@@ -50,16 +50,18 @@
   border:2px solid var(--ds-red);color:var(--ds-red-t);font-weight:700;font-size:var(--fs-16);text-decoration:none}
 .bh-112 svg{width:20px;height:20px}
 body.bh-on{overflow:hidden}
-/* the door on the map: under the Ute chip, same floating look, 44 px high */
-.hud-left>.bh-door{position:absolute;left:0;top:52px;display:inline-flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border-radius:var(--r-pill);
+/* the door on the map: under the chip row (and the install banner), same floating look, 44 px high. The captions of this column (care line, beta
+   notice, "Senast uppdaterad": pnds.css) start under it: --pn-door */
+html.bh-door-on{--pn-door:calc(var(--pn-rail,44px) + var(--pn-gap,8px))}
+.hud-left>.bh-door{position:absolute;left:0;top:calc(100% + var(--pn-gap,8px) + var(--pn-ban,0px));display:inline-flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 var(--sp-4) 0 var(--sp-3);border-radius:var(--r-pill);
   border:1px solid var(--area-safe-line);background:var(--pn-float,var(--ds-sheet));color:var(--ds-text);box-shadow:var(--ds-sh-1);font:600 var(--fs-14)/20px var(--ds-sans);pointer-events:auto;cursor:pointer}
 .hud-left>.bh-door[hidden]{display:none}
 .bh-door .bh-i{width:20px;height:20px;color:var(--area-safe-line)}
 .bh-door:active{transform:scale(.96)}
 .bh-door:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 body.barsheet-open .bh-door,body.ba-edit .bh-door{visibility:hidden}
-/* the once-a-night suggestion card */
-.bh-sug{position:fixed;left:var(--sp-4);right:var(--sp-4);bottom:calc(env(safe-area-inset-bottom,0px) + 136px);z-index:9000;
+/* the once-a-night suggestion card: on the free map only, above Annat / locate / the map credits, under every sheet, card and dialog */
+.bh-sug{position:fixed;left:calc(var(--sal,0px) + var(--pn-edge,12px));right:calc(var(--sar,0px) + var(--pn-edge,12px));max-width:420px;margin:0 auto;bottom:var(--pn-toast-b,var(--pn-ban-b,calc(var(--dock-h,212px) + 54px)));z-index:1003;
   display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-l);
   background:var(--pn-float-2,var(--ds-sheet));box-shadow:var(--ds-sh-2);color:var(--ds-text);animation:bh-in var(--m-4) var(--e-std)}
 .bh-sug.bh-out{opacity:0;transition:opacity var(--m-4) var(--e-std)}

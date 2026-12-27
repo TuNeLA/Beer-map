@@ -105,11 +105,11 @@
       tx("Tider från OpenStreetMap, röda dagar inräknade. En enskild butik kan skilja.", "Hours from OpenStreetMap, public holidays included. A single store may differ.")) + "</div></div>";
     return h;
   }
-  function phone() { return !!(window.matchMedia && window.matchMedia("(max-width: 600px)").matches); }
   function openCard(s) {
     if (!map || !L) return;
     try { if (window.FX && FX.haptic) FX.haptic(8); } catch (e) {}
-    popup = L.popup({ className: "olnu-bar sb-pop", offset: L.point(0, -12), autoPan: !phone(), maxWidth: Math.min(300, (window.innerWidth || 360) - 40) })
+    // r-last fault 11: this card is not lifted into a sheet, so it must fit LEFT of the round buttons (64 px, the pan padding of app-map.js), X included
+    popup = L.popup({ className: "olnu-bar sb-pop", offset: L.point(0, -12), autoPan: true, maxWidth: Math.min(300, (window.innerWidth || 360) - 104) })
       .setLatLng([s.lat, s.lng]).setContent(cardHTML(s)).openOn(map);
     popup._sbKey = key(s);   // A2b: the store whose card is open (onPreclick: a tap on it again = close only)
   }

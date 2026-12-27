@@ -23,7 +23,7 @@ window.NEWS_GT = [
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 18, {n: d.n, group: d.group, k: d.k}, "📺 Gruppchattens räknare står på {n}. {group} kör vidare med {k} man.", 40); } },
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 19, {group: d.group, n: d.n, k: d.k}, "🎖️ {group} rapporterar stridsvärde: {n} öl. Moralen är hög.", 40); } },
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 20, {group: d.group, n: d.n, k: d.k}, "📺 {group} har druckit {n} öl ikväll. Bryggeriet har skickat ett tackkort.", 40); } },
-    { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 21, {k: d.k, group: d.group, n: d.n}, "📺 {k} ur {group} är ute och har hunnit {n} öl. Lugnt tempo, bra jobbat.", 40); } },
+    { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 21, {k: d.k, group: d.group, n: d.n}, "📺 {k} ur {group} är ute ikväll. Ingen har bråttom.", 40); } },
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 22, {group: d.group, n: d.n, k: d.k}, "🕵️ Läckt dokument: {group} på {n} öl. Stämpel: HEMLIGT. Alla vet ändå.", 40); } },
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 23, {group: d.group, n: d.n, k: d.k}, "📺 {group} meddelar {n} öl. Nästa mål: att alla kommer hem.", 40); } },
     { k: "groupTotal", f: function (d) { return DIALEKT.v("live.groupTotal", 24, {group: d.group, n: d.n, k: d.k}, "📡 {group} sänder från fältet: {n} öl, {k} man, en kebab i sikte.", 40); } },

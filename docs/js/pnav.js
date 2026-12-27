@@ -11,7 +11,7 @@
    opts = { tap: true } makes the token a 44 px button that opens the person's profile (js/profilecard.js PROFCARD.open, or a
    PN.openProfile hook when that exists). Without opts.tap the token is decoration (aria-hidden) and the row around it owns the tap.
    PN.pnav.adopt(root): avatar.js placeholders (.av.av-ph: chat, Medlemmar, faces) get the same colour (an observer does it).
-   Public: PN.pnav = { html, el, open, initial, col, avk, adopt, SIZES } (no window global). Styles: injected below (tokens in :root). */
+   Public: PN.pnav = { html, el, open, initial, col, hex, avk, adopt, SIZES } (no window global). Styles: injected below (tokens in :root). */
 (function () {
   "use strict";
   var SIZES = [22, 32, 40, 72];
@@ -99,6 +99,7 @@
     var k = e.getAttribute("data-avk") || "", p = k.split("|");
     if (k === "me") return null;
     if (p[0] === "g" && p[2] === "n") return p.slice(3).join("|");
+    if (p[0] === "f" || (p[0] === "g" && p[2] === "k")) return e.getAttribute("data-avi") || k;   // r-last fault 16: avatar.js puts the whole name there. The colour is the person's name everywhere, never the key
     return k || e.getAttribute("data-avi") || null;
   }
   function adopt(root) {
@@ -126,6 +127,6 @@
     ".pnav-tap:focus-visible{outline:2px solid var(--ds-blue);outline-offset:2px}";
   function addCss() { if (document.getElementById("pnav-css")) return; var st = document.createElement("style"); st.id = "pnav-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
   if (document.head) addCss(); else document.addEventListener("DOMContentLoaded", addCss);
-  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, avk: avk, adopt: adopt, SIZES: SIZES };   // no window global (quality rule)
+  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, hex: function (name) { return COLS[col(name)]; }, avk: avk, adopt: adopt, SIZES: SIZES };   // no window global (quality rule)
   if (window.PN.mod) window.PN.mod("pnav");
 })();

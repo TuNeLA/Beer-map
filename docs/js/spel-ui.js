@@ -158,6 +158,8 @@
     callMsg: L("🎉 {0} startar {1}! Hoppa in: Grupper → gruppen → 🎉 Spel", "🎉 {0} starts {1}! Jump in: Groups → the group → 🎉 Games"),
     askT: L("{0} väntar redan i {1}", "{0} already waits in {1}"), askRun: L("{0} pågår. Be om att hoppa in – eller vänta tills spelet är slut.", "{0} is on. Ask to join – or wait until it ends."),
     askJoin: L("HOPPA IN DÄR ›", "JUMP IN THERE ›"), askSwitch: L("Byt till {0} för alla", "Switch to {0} for everyone"), askNo: L("Avbryt", "Cancel"),
+    askHostT: L("Byt till {0}?", "Switch to {0}?"), askHostP: L("Du är värd i {0}. Alla i rummet följer med när du byter.", "You host {0}. Everyone in the room comes along when you switch."),
+    askHostRun: L("Du är värd i {0}, och spelet pågår. Avsluta det först, sen kan du byta.", "You host {0}, and the game is on. End it first, then you can switch."), askBack: L("Tillbaka till {0}", "Back to {0}"),
     onlyHost: L("Bara värden byter spel. Hoppa in och tjata på värden.", "Only the host switches games. Jump in and nag the host."),
     hostKept: L("Bara värden ({0}) byter spel – du hoppade in i {1}.", "Only the host ({0}) switches games – you joined {1}."),
     swT: L("Byt spel för alla", "Switch game for everyone"), swP: L("Alla i rummet hamnar i lobbyn för det nya spelet.", "Everyone in the room goes to the lobby of the new game."),
@@ -426,11 +428,27 @@
     box.appendChild(card); root.appendChild(box);
     try { card.querySelector(".sp-main").focus(); } catch (e) {}
   }
+  // r-last fault 5: am I the host of the group's room? (spel_group gives the host's name only to people who may see it; the server checks again)
+  function hostHere(room) {
+    var me = ""; try { me = String((A.getName && A.getName()) || "").trim().toLowerCase(); } catch (e) {}
+    return !!(me && room.is_in && String(room.host_name || "").trim().toLowerCase() === me);
+  }
+  function askHost(gm, room, box) {   // the host picks another game in the list: the switch itself, not "nag the host"
+    var cur = game(room.game) || {}, free = room.phase === "lobby" || room.phase === "end", shut = function () { box.remove(); };
+    return el("div", { class: "sp-ask-c" }, [
+      el("div", { class: "sp-big-ic", text: (free ? gm.ic : cur.ic) || "" }),
+      free ? el("h3", { text: F(TX.askHostT, gm.name) }) : null,
+      el(free ? "p" : "h3", { class: free ? "sp-muted" : "", text: F(free ? TX.askHostP : TX.askHostRun, cur.name || "") }),
+      free ? el("button", { type: "button", class: "sp-main sp-ask-sw", text: F(TX.askHostT, gm.name).replace("?", ""), onclick: function () { shut(); launch(gm.id, true, false); } }) : null,
+      el("button", { type: "button", class: free ? "sp-sec" : "sp-main", text: F(TX.askBack, cur.name || ""), onclick: function () { shut(); launch(room.game, true, true); } }),
+      el("button", { type: "button", class: "sp-sec sp-ask-no", text: TX.askNo, onclick: shut })
+    ]);
+  }
   function askFirst(gm, room) {
     var cur = game(room.game) || {}, canSwitch = room.phase === "lobby" || room.phase === "end";   // GM2: the switch is the host's (in the room)
     var who = (room.names || []).slice(0, 3).join(", ") || "Gänget";
     var box = el("div", { class: "sp-ask", role: "alertdialog", "aria-modal": "true" });
-    var card = el("div", { class: "sp-ask-c" }, [
+    var card = hostHere(room) ? askHost(gm, room, box) : el("div", { class: "sp-ask-c" }, [
       el("div", { class: "sp-big-ic", text: cur.ic || "🎉" }),
       el("h3", { text: canSwitch ? F(TX.askT, who, cur.name || "") : F(TX.askRun, (cur.ic || "") + " " + (cur.name || "")) }),
       canSwitch || room.is_in ? null : el("p", { class: "sp-muted", text: TX.askReqP }),
