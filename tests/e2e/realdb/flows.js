@@ -90,7 +90,7 @@ const F = {
   async nota(br) {
     const { a, b, g } = await pair(), A = await L.phone(br, a);
     await A.evaluate((g) => RUNDAN.openNota(g), g); await A.waitForTimeout(1800); await A.press("Lägg till en utgift|Lägg till");
-    await A.press("^Totalt"); await A.type("#rnd-amt", "120"); await A.waitForTimeout(400); await A.press("Lägg till på notan", { after: 2500 });
+    await A.press("^\\W*Lisa", { sel: "#sheet .rnd-pp[aria-pressed=false]" }); await A.press("^Totalt"); await A.type("#rnd-amt", "120"); await A.type("#sheet .rnd-swinp", "0701740605"); await A.waitForTimeout(400); await A.press("Lägg till på notan", { after: 2500 });
     const n = (await L.must(a, "rnd_group", { p_group_id: g.id }));
     ok("the bill is on the server: 120 kr", JSON.stringify(n).includes("120"), { n, t: await A.text() });
     const B = await L.phone(br, b); await B.evaluate((g) => RUNDAN.openNota(g), g);
