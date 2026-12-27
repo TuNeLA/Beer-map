@@ -590,16 +590,16 @@
   function groupItem(g, wrap) {
     if (!A || !A.LIVE || !g || !g.id || off.squad_group) return;
     var el = A.el;
-    var tile = el("div", { class: "nr-tile" }, [el("span", { class: "nr-tile-t", text: L("🪖 Nätter tillsammans: …", "🪖 Nights together: …") })]);
+    var tile = el("div", { class: "nr-tile" }, [el("span", { class: "nr-tile-t", text: L("Nätter tillsammans", "Nights together") })]);
     var findB = off.find_request ? null : A.btn(L("🧭 Hitta nån", "🧭 Find someone"), "btn-small nr-tile-find", function () { pickMember(g); });
     if (findB) tile.appendChild(findB);
     wrap.appendChild(tile);
     squadGroup(g.id).then(function (d) {
       var tt = tile.querySelector(".nr-tile-t");
-      if (!d) { if (off.squad_group) tile.remove(); else tt.textContent = L("🪖 Nätter tillsammans", "🪖 Nights together"); return; }
+      if (!d) { if (off.squad_group) tile.remove(); else return; }
       var last = (d.last || [])[0], n = d.nights | 0;
       tt.innerHTML = "";
-      tt.appendChild(el("b", { text: L("🪖 Nätter tillsammans: ", "🪖 Nights together: ") + n }));
+      tt.appendChild(el("b", { text: n + (n === 1 ? L(" natt tillsammans", " night together") : L(" nätter tillsammans", " nights together")) }));
       var sub = !last ? L("3 man inom 50 m så smäller det.", "3 members within 50 m and it pops.")
         : L("Senast ", "Last ") + (placePhrase(last) ? placePhrase(last) + ", " : "") + (last.n | 0) + L(" man", " strong") + " · " + dayText(last.at);
       tt.appendChild(el("small", { class: "muted", text: sub }));

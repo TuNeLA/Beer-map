@@ -235,14 +235,14 @@ const src = async (p) => { try { const r = await fetch(BASE + p); return r.ok ? 
     const { ctx, page, st } = await app(browser, w, { groups: true, mc: 1 });
     await page.click("#btn-groups").catch(() => {}); await settle(page, 1500);
     await clickJS(page, '.inv-tabs button[data-t="g"]'); await wait(page, 800);
-    const t0 = await page.evaluate(() => (document.querySelector(".glist .gcard .gsub") || {}).textContent);
+    const t0 = await page.evaluate(() => (document.querySelector(".glist .gcard .gout") || {}).textContent);
     await clickJS(page, "#sheet-close"); await settle(page, 1200);
     st.mc = 4; st.ac = 1;   // 3 people joined, one is out
     await wait(page, 16000);   // the cached answer is older than 15 s → warm.js asks again in the background
     await page.click("#btn-groups").catch(() => {}); await settle(page, 4000);
     await clickJS(page, '.inv-tabs button[data-t="g"]'); await wait(page, 500);
-    const t1 = await page.evaluate(() => (document.querySelector(".glist .gcard .gsub") || {}).textContent);
-    ok(`[${w}] N-17 one group: the row said "${t0}", after 3 joins it says "1 av 4 dricker nu" without a reopen`, /av 1 /.test(t0 || "") && /1 av 4 dricker nu/.test(t1 || ""), { t0, t1, mg: n(st, "my_groups").length });
+    const t1 = await page.evaluate(() => (document.querySelector(".glist .gcard .gout") || {}).textContent);
+    ok(`[${w}] N-17 one group: the row said "${t0}", after 3 joins it says "1 av 4 är ute" (R-24) without a reopen`, /av 1 /.test(t0 || "") && /1 av 4 är ute/.test(t1 || ""), { t0, t1, mg: n(st, "my_groups").length });
     await shot(page, "group-row", w);
     await ctx.close();
   }

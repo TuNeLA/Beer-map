@@ -341,11 +341,46 @@
       swishPlatform() === "desktop" ? null : el("a", { class: "rnd-link", href: swishApp(to.swish, amount, msg), text: sv() ? "Öppnas inte Swish?" : "Swish didn't open?" })]));
     return box;
   }
+  // R-67: Skuldboken (gang.js) is closed: one money list. Debts that people wrote there stay readable here until they are paid.
+  // The same server functions as before (gang_group, settle_debt, set_swish); nothing new can be added. box = one node that draw() keeps.
+  function oldDebts(g, box) {
+    var again = function () { oldDebts(g, box); };
+    A.rpc("gang_group", { p_group_id: g.id }).then(function (r) {
+      var d = r.error ? null : A.parseData(r.data), db = d && d.debts || {}, open = db.open || [], mine = (db.swish || []).filter(function (x) { return x.is_me && x.number; })[0];
+      box.innerHTML = "";
+      if (!open.length && !mine) return;
+      box.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Gamla skulder" : "Old debts" }));
+      var ul = el("ul", { class: "rnd-old" }), act = function (id, a, b) {
+        b.disabled = true;
+        return A.rpc("settle_debt", { p_debt_id: id, p_action: a }).then(function (x) {
+          b.disabled = false;
+          if (x.error) { A.toast(errText(x.error), { err: true }); return; }
+          if (a === "paid") A.toast(sv() ? "Skulden är betald." : "The debt is paid.", { id: "rnd-old", ms: 6000, action: { label: T("undo"), fn: function () { act(id, "unpaid", b); } } });
+          again();
+        });
+      };
+      open.forEach(function (x) {
+        var en = !sv(), from = x.i_owe ? (en ? "You" : "Du") : x.debtor_name, to = x.owed_me ? (en ? "you" : "dig") : x.creditor_name, day = "";
+        try { day = new Date(x.created_at).toLocaleDateString(en ? "en-GB" : "sv-SE", { day: "numeric", month: "long" }); } catch (e) {}
+        var b = el("button", { type: "button", class: "btn btn-small rnd-oldp", text: en ? "Paid" : "Betald" });
+        b.addEventListener("click", function () { act(x.id, "paid", b); });
+        ul.appendChild(el("li", {}, [el("span", { class: "rnd-oldt" }, [el("b", { text: from + (en ? (x.i_owe ? " owe " : " owes ") : " är skyldig ") + to + " " + x.amount + " kr" }),
+          el("small", { text: [x.what, day].filter(Boolean).join(" · ") })]), b]));
+      });
+      if (open.length) { box.appendChild(ul); box.appendChild(el("p", { class: "rnd-note", text: sv() ? "De är från Skuldboken. Nya utgifter skriver ni i notan." : "They are from the debt book. New expenses go in the tab." })); }
+      if (mine) {
+        var rm = el("button", { type: "button", class: "rnd-link", text: sv() ? "Ta bort" : "Remove" });
+        rm.addEventListener("click", function () { rm.disabled = true; A.rpc("set_swish", { p_group_id: g.id, p_number: "" }).then(function (x) { rm.disabled = false; if (x.error) A.toast(errText(x.error), { err: true }); else again(); }); });
+        box.appendChild(el("p", { class: "rnd-note rnd-olds" }, [(sv() ? "Gruppen ser ditt gamla Swish-nummer " : "The group sees your old Swish number ") + prettyNum(mine.number) + ". ", rm]));
+      }
+    });
+  }
   function openNota(g) {
     A.openSheet(sv() ? "Kvällens nota" : "Tonight's tab", function (body) {
-      var root = el("div", { class: "rnd rnd-v2" });
+      var root = el("div", { class: "rnd rnd-v2" }), oldBox = el("div", { class: "rnd-oldbox" });
       top(body);
-      body.appendChild(el("p", { class: "rnd-sub", text: g.name || "" }));
+      if (window.DS && window.DS.area) window.DS.area("group", g.name || ""); else body.appendChild(el("p", { class: "rnd-sub", text: g.name || "" }));
+      oldDebts(g, oldBox);
       body.appendChild(root);
       root.appendChild(el("div", { class: "rnd-skel", "aria-hidden": "true" }, [el("i"), el("i"), el("i")]));
       var timer = null, last = "";
@@ -434,6 +469,7 @@
         }
         // Add (primary when I owe nothing)
         root.appendChild(el("div", { class: "rnd-acts" }, [bt(sv() ? "➕ Lägg till en utgift" : "➕ Add an expense", (myOut.length || toConf.length ? "" : "btn-amber ") + "btn-block rnd-addb", function () { openAdd(g, "round"); })]));
+        root.appendChild(oldBox);
         // Everyone
         var nz = (d.members || []).slice().sort(function (a, b) { return (b.net | 0) - (a.net | 0); });
         if (ex.length && nz.length) {

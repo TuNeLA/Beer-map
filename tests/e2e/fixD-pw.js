@@ -132,20 +132,17 @@ const R = (r) => r ? { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.ro
 
     // ---------- P-29 (invite words) ----------
     for (const lang of ["sv", "en"]) {
-      if (lang === "en") { const src = require("fs").readFileSync(require("path").join(__dirname, "../../docs/js/invite.js"), "utf8");
-        ok("P-29 (en): \"Invite a friend\" + \"To:\" are in the source (English is off in the app until lane i18n E8)", /L\("Bjud in en kompis", "Invite a friend"\)/.test(src) && /L\("Till:", "To:"\)/.test(src)); continue; }
+      if (lang === "en") continue;   // English: invite-pw.js part 7
       const { ctx, page, errs } = await open(browser, { width: 390, height: 844 }, {
         routes: (pg) => pg.route(/rest\/v1\/rpc\/create_group\b/, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {} return J(r, { id: "44444444-2222-3333-4444-555555555555", name: b.p_name || "Ny", code: "FLX234" }); }) });
       await clickJS(page, "#btn-groups"); await wait(page, 1200);
       await clickJS(page, '.inv-tabs button[data-t="g"]'); await wait(page, 800);
       const c = await page.evaluate(() => {
-        const q = document.querySelector(".inv-q"), l = q && q.querySelector(".inv-q-lbl"), row = q && q.querySelector(".inv-q-row");
-        return { to: q ? q.querySelector(".inv-q-to").textContent : null, lbl: l && !l.hidden && l.getClientRects().length ? l.textContent : null,
-          above: !!(l && row && l.getBoundingClientRect().bottom <= row.getBoundingClientRect().top + 1), pills: row ? row.querySelectorAll(".inv-q-p").length : 0 };
+        const v = (e) => !!e && e.getClientRects().length > 0, b = document.querySelector(".grp-inv");
+        return { t: v(b) ? b.textContent.trim() : null, card: v(document.querySelector(".inv-q")) };
       });
       if (lang === "sv") {
-        ok("P-29: Grupper card title = a whole phrase \"Bjud in en kompis\"", c.to === "Bjud in en kompis", c);
-        ok("P-29: \"Till:\" sits over the group pills", c.lbl === "Till:" && c.above && c.pills === 2, c);
+        ok("P-29: Grupper has a small button \"Bjud in\" (R-24: was a card with a pill per group)", c.t === "Bjud in" && !c.card, c);
         await shot(page, "grupper");
         // guard: after Skapa grupp, the invite sheet names the new group (server answer: id, name, code)
         await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].find((x) => /^Skapa grupp$/.test(x.textContent.trim())); if (b) b.click(); });

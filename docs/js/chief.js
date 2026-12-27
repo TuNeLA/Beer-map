@@ -461,50 +461,44 @@
   }
   function badgeEls(m) { return badges(m).map(function (b) { return el("span", { class: "role-b " + b.c, text: b.t }); }); }
   function nm(m) { return m.is_me ? L("Du", "You") : (m.name || L("Någon", "Someone")); }
+  // R-33: an ordinary card: who is the chief, the roles on one line, the running report, then ONE big button.
+  function icn(n) { return el("span", { class: "chief-i", "aria-hidden": "true", html: window.PNI && window.PNI.has(n) ? window.PNI.svg(n) : "" }); }
   function fillGroup(box2, g, d) {
     box2.innerHTML = "";
-    var mem = d.members || [];
+    var mem = d.members || [], vices = d.vices || [], you = L("Du", "You");
     var chief = null; mem.forEach(function (m) { if (m.is_chief) chief = m; });
-    var chiefHome = homeLbl(d.chief_home);
-    var top = el("div", { class: "chief-line" }, [
-      el("span", { class: "chief-badge", text: "🎖️" }),
-      el("span", { class: "chief-name", text: L("Gruppchef: ", "Chief: ") + (d.is_chief ? L("Du", "You") : (d.chief_name || L("ingen än", "none yet"))) }),
-      chiefHome ? el("span", { class: "ht-tag", text: chiefHome }) : null
-    ]);
-    if (d.can_hand && mem.length > 1) {
-      top.appendChild(el("button", { type: "button", class: "chief-hand", text: L("Roller", "Roles"), onclick: function () { handSheet(g, d); } }));
+    var chiefHome = homeLbl(d.chief_home), roles = [];
+    // owner + vices (v25 fields; an old server sends none and this line stays away)
+    if (d.owner_name) roles.push(chief && chief.is_owner ? L("Äger också gruppen", "Also owns the group") : L("Ägare: ", "Owner: ") + (d.is_owner ? you : d.owner_name));
+    if (vices.length) roles.push(L("Vice: ", "Vice: ") + vices.map(nm).join(", "));
+    box2.appendChild(el("div", { class: "chief-line" }, [icn("medal"),
+      el("span", { class: "chief-who" }, [
+        el("span", { class: "chief-name", text: L("Gruppchef: ", "Chief: ") + (d.is_chief ? you : (d.chief_name || L("ingen än", "none yet"))) }),
+        chiefHome ? el("span", { class: "ht-tag", text: chiefHome }) : null,
+        roles.length ? el("small", { class: "chief-sub", text: roles.join(" · ") }) : null
+      ]),
+      d.can_hand && mem.length > 1 ? el("button", { type: "button", class: "chief-hand", text: L("Roller", "Roles"), onclick: function () { handSheet(g, d); } }) : null]));
+    if (d.acting_name) box2.appendChild(el("p", { class: "chief-help chief-acting", text: (d.is_acting ? you : d.acting_name) + L(" är chef just nu. Chefen har varit borta i 12 timmar.", d.is_acting ? " are the chief now. The chief has been away for 12 hours." : " is the chief now. The chief has been away for 12 hours.") }));
+    var rq = d.req, live = !!rq && !rq.done && msLeft(rq) > 0, big = function (label, cls, fn) {
+      var b = el("button", { type: "button", class: "btn btn-block chief-big " + cls }, [icn("camera"), el("span", { text: label })]);
+      b.addEventListener("click", function () { fn(b); }); box2.appendChild(b); return b;
+    };
+    if (rq) box2.appendChild(el("button", { type: "button", class: "chief-rq" + (live ? " live" : ""), onclick: function () { openReport(rq.id); } }, [
+      el("span", { class: "chief-rq-t" }, [el("b", { text: L("Lägesrapport ", "Status report ") + U.timeHM(rq.created_at) }),
+        el("small", { text: (rq.answered | 0) + L(" av ", " of ") + (rq.needed | 0) + L(" har svarat", " answered") })]),
+      live ? el("b", { class: "cb-cd", "data-cd": String(Date.parse(rq.ends_at)), text: U.mmss(msLeft(rq)) }) : el("span", { class: "chief-show", text: L("Visa", "Show") })]));
+    if (live) {   // a report runs: my photo is the only thing to do (a new report is not possible now)
+      if (!rq.mine && !rq.by_me) big(L("Skicka min rapport", "Send my report"), "btn-amber", function () { shoot(rq); });
+      return;
     }
-    box2.appendChild(top);
-    // 👑 owner + 🎗️ vices (v25 fields; an old server sends none and this line stays away)
-    var parts = [];
-    if (d.owner_name && !(chief && chief.is_owner)) parts.push(el("span", {}, [document.createTextNode(L("👑 Ägare: ", "👑 Owner: ")), el("b", { text: d.is_owner ? L("Du", "You") : d.owner_name })]));
-    else if (d.owner_name) parts.push(el("span", {}, [document.createTextNode(L("👑 Ägare + chef", "👑 Owner + chief"))]));
-    var vices = d.vices || [];
-    if (vices.length) parts.push(el("span", {}, [document.createTextNode(L("🎗️ Vice: ", "🎗️ Vice: ")), el("b", { text: vices.map(nm).join(", ") })]));
-    if (d.acting_name) parts.push(el("span", { class: "chief-acting" }, [document.createTextNode(L("🎗️ ", "🎗️ ")), el("b", { text: d.is_acting ? L("Du", "You") : d.acting_name }),
-      document.createTextNode(L(" tjänstgör som chef (chefen har varit borta 12 h)", " is acting chief (chief away 12 h)"))]));
-    if (parts.length) box2.appendChild(el("div", { class: "chief-roles" }, parts));
-    var rq = d.req;
-    if (rq) {
-      var live = !rq.done && msLeft(rq) > 0;
-      var line = el("button", { type: "button", class: "chief-rq" + (live ? " live" : ""), onclick: function () { openReport(rq.id); } }, [
-        document.createTextNode((live ? "📸 " : "📋 ") + L("Lägesrapport ", "Status report ") + U.timeHM(rq.created_at) + " · " + (rq.answered | 0) + "/" + (rq.needed | 0) + " "),
-        live ? el("b", { class: "cb-cd", "data-cd": String(Date.parse(rq.ends_at)), text: U.mmss(msLeft(rq)) }) : el("span", { text: L("· Visa", "· Show") })
-      ]);
-      box2.appendChild(line);
-      if (live && !rq.mine && !rq.by_me) box2.appendChild(A.btn(L("📸 Skicka min rapport", "📸 Send my report"), "btn-small btn-amber btn-block", function () { shoot(rq); }));
-    }
-    if (d.can_req != null ? d.can_req : d.is_chief) {
-      var wait = Date.parse(d.next_at) - now(), used = d.used | 0, max = d.max | 0 || 6;
-      var label = used >= max ? L("📸 Max " + max + " rapporter ikväll", "📸 Max " + max + " reports tonight")
-        : wait > 1000 ? L("📸 Nästa lägesrapport om " + Math.ceil(wait / 60000) + " min", "📸 Next report in " + Math.ceil(wait / 60000) + " min")
-        : L("📸 Begär lägesrapport", "📸 Ask for status report");
-      var b = A.btn(label, "btn-small btn-block chief-req" + (used >= max || wait > 1000 ? "" : " btn-amber"), function () { request(g, b, box2); });
-      b.disabled = used >= max || wait > 1000;
-      box2.appendChild(b);
-      box2.appendChild(el("p", { class: "chief-help muted", text: L("Alla får en push och 10 min att skicka ett foto. " + used + "/" + max + " ikväll" + (d.is_vice ? " (delas med chefen)." : "."),
-        "Everyone gets a push and 10 min to send a photo. " + used + "/" + max + " tonight.") }));
-    }
+    if (!(d.can_req != null ? d.can_req : d.is_chief)) return;
+    var wait = Date.parse(d.next_at) - now(), used = d.used | 0, max = d.max | 0 || 6, no = used >= max || wait > 1000;
+    var b = big(used >= max ? L("Max " + max + " rapporter ikväll", "Max " + max + " reports tonight")
+      : wait > 1000 ? L("Nästa rapport om " + Math.ceil(wait / 60000) + " min", "Next report in " + Math.ceil(wait / 60000) + " min")
+      : L("Begär lägesrapport", "Ask for a status report"), "chief-req" + (no ? "" : " btn-amber"), function (x) { request(g, x, box2); });
+    b.disabled = no;
+    box2.appendChild(el("p", { class: "chief-help muted", text: L("Alla får en notis och 10 minuter att skicka ett foto. " + used + " av " + max + " ikväll" + (d.is_vice ? ", delas med chefen." : "."),
+      "Everyone gets a push and 10 minutes to send a photo. " + used + " of " + max + " tonight.") }));
   }
   function request(g, b, box2) {
     if (b.disabled) return;

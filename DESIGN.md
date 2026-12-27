@@ -737,3 +737,6 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - Event sheet: the next event first, filters under the list (R-26).
 - After ÖL!: one slim line, no timer, no history step (R-29).
 - Taxi card (I-170): the map picture is the light Mapbox street style in a dark app. Why: on the dark styles the bar and the street names cannot be read, and this picture must be read in one glance at night.
+- Grupper: my group first as a card with faces, last message and buttons; "Bjud in" is a small button under the list (R-24). Texts say "är ute", not "dricker nu".
+- Ute nu: one row per person with chat and "Dit"; who is not out gets "Vinka" (same limits and push as Knuff) (R-27).
+- One money list: "Kvällens nota". Old debts are read-only rows at the end (R-67).
