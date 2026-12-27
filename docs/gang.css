@@ -165,7 +165,7 @@
 #sheet .glist .grp .gname{font:600 var(--ds-fs-18)/24px var(--ds-sans) !important;color:var(--ds-text)}
 .gcard .gout{font:400 var(--ds-fs-14)/20px var(--ds-sans);color:var(--ds-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grp .gout:has(.on){color:var(--ds-green-t)}
-.gout .gcard-live{font-size:10px;vertical-align:1px}
+.gout .gcard-live{font-size:var(--ds-fs-12);vertical-align:1px}
 .grp-face{display:grid;place-items:center;flex:none;border-radius:50%;overflow:hidden}
 .grp-face>*{display:block}
 .grp-faces{display:flex;flex:none}
@@ -184,8 +184,8 @@
 .grp-i svg{width:20px;height:20px}
 .grp-two{display:flex;gap:var(--ds-2);margin-top:var(--ds-3)}
 #sheet .grp-two>.btn{background:transparent;border:1px solid var(--ds-border-2);color:var(--ds-text)}
-#sheet .grp-none+.grp-two>.grp-new{background:var(--ds-amber);border-color:var(--ds-amber);color:var(--ds-on-amber)}
-.grp-code{margin-top:var(--ds-2)}
+#sheet .grp-none~.grp-two>.grp-new{background:var(--ds-amber);border-color:var(--ds-amber);color:var(--ds-on-amber)}
+#sheet .grp-code{display:block;width:auto;min-height:44px;margin:var(--ds-2) auto 0}
 
 .un-list{list-style:none;margin:0 0 var(--ds-4);padding:0 var(--ds-4);background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--ds-r-2)}
 .un-row{display:flex;align-items:center;gap:var(--ds-2);min-height:72px}

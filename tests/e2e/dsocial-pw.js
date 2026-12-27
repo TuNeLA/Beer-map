@@ -100,9 +100,9 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("grp order on the page: top card, the one card, …, chat, Om gruppen (the bar floats)", G.order.indexOf("gpg-now") > G.order.indexOf("gmain") && G.order.indexOf("gpg-now") < G.order.indexOf("gpg-chat") && G.order.indexOf("gpg-chat") < G.order.indexOf("gpg-dots"), G.order);
       await shot(page, "group");
       // the Nu text is still a way to "show them"; the arrow opens Medlemmar
-      const tap = await page.evaluate(() => { let n = 0; const k = window.HITTA && window.HITTA.nowSheet; if (window.HITTA) window.HITTA.nowSheet = function () { n++; return true; };
-        document.querySelector(".gpg-now-b").click(); if (window.HITTA) window.HITTA.nowSheet = k; return n; });
-      ok("grp a tap on the Nu text still opens 'who is out' (HITTA.nowSheet)", tap === 1, tap);
+      const tap = await page.evaluate(async () => { document.querySelector(".gpg-now-b").click(); await new Promise((r) => setTimeout(r, 900));
+        const n = document.querySelectorAll("#sheet-body .un-row").length; document.getElementById("pn-back").click(); await new Promise((r) => setTimeout(r, 1200)); return [n, !!document.querySelector("#sheet-body .gpg")]; });
+      ok("grp a tap on the Nu text opens 'who is out' (R-27: one row per person), ‹ goes back to the page", tap[0] > 0 && tap[1], tap);
       ok("grp no page errors", errs.length === 0, errs);
       await ctx.close();
     });

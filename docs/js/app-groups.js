@@ -72,7 +72,7 @@
           el("button", { type: "button", class: "btn grp-new", onclick: showCreate }, [icon("plus"), el("span", { text: t("create") })]),
           el("button", { type: "button", class: "btn grp-inv", onclick: function () { inviteWhere(list.__gs || []); } }, [icon("qr"), el("span", { text: gtx("Bjud in", "Invite") })])
         ]));
-        body.appendChild(el("button", { type: "button", class: "pn-textbtn grp-code", text: gtx("Har du en kod? Gå med", "Have a code? Join"), onclick: function () { showJoin(""); } }));
+        body.appendChild(el("button", { type: "button", class: "btn pn-textlink grp-code", text: gtx("Har du en kod? Gå med", "Have a code? Join"), onclick: function () { showJoin(""); } }));
         mods("groupsSheet", body);   // "Kom hit!"
         var q = body.querySelector(".inv-q"); if (q) q.remove();   // R-24: the big invite card (invite.js quickBox) is now the button "Bjud in"
         topLine();

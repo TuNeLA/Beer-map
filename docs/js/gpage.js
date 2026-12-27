@@ -522,6 +522,8 @@
     if (A && A.LIVE && g.id) Object.keys(li.__hero).forEach(function (fn) {
       A.rpc(fn, fn === "group_now" ? { p_group_id: g.id } : { p_group_id: g.id, p_after_id: 0 }).then(function (r) { if (!r.error) li.__hero[fn](fn === "group_now" ? A.parseData(r.data) : r.data); });
     });
+    // the page behind "Öppna" shows who is out at once (group_now is known now): its member faces must be there in the same frame
+    if (A && A.LIVE && g.id && window.WARM && window.WARM.get) A.rpc("group_status_v3", { p_group_id: g.id });
     return li;
   }
   function subHTML(g) { return ((g.active_count | 0) ? '<span class="gcard-live">● </span>' : "") + outText(g.active_count, g.member_count); }

@@ -29,6 +29,8 @@ async function open(b, vp, o = {}) {
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: o.raster ? "" : (TOKEN || STUB_TOKEN) }));
   await page.route(/rest\/v1\/rpc\/zone_counts/, (r) => J(r, ZC));
   await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins)\b/, (r) => J(r, /live_beers/.test(r.request().url()) ? (o.pins || PINS) : []));
+  // R-24: the faces on the group card are the group's own people who are out (group_now)
+  await page.route(/rest\/v1\/rpc\/group_now\b/, (r) => J(r, { v: 1, now: new Date().toISOString(), members: 4, out: ["Enberg", "Ida"].map((n) => ({ name: n, place: null, bar_id: null, drinks: 1, at: new Date().toISOString(), me: false })), last: null }));
   await page.route(/rest\/v1\/rpc\/avatars_for\b/, (r) => J(r, { v: 1, people: [{ k: "me", name: "Anton", is_me: true },
     { k: "k-enberg", name: "Enberg", is_me: false, seed: "0b77aa10", a: SPEC, r: 13, md: [] }, { k: "k-ida", name: "Ida", is_me: false }, { k: "k-kalle", name: "Kalle", is_me: false }] }));
   if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url())
