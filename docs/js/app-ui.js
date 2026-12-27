@@ -101,7 +101,12 @@
     var d = el._olnuT, o = d.opts;
     held = held.filter(function (x) { return x._olnuT.news !== d.news; }).concat(el);
     window.PN.popq.offer({ key: d.news, prio: NEWS, idle: true, cap: false, wait: 5 * 60000, what: el.textContent, ms: o.ms || 7000,
-      show: function () { held = held.filter(function (x) { return x !== el; }); toastShow(el, o); return el; } });
+      show: function () {
+        held = held.filter(function (x) { return x !== el; });
+        var tx = o.fresh ? o.fresh() : null; if (o.fresh && !tx) return false;   // a line with minutes in it: the text of NOW, or nothing when it is over
+        if (tx) el.querySelector("span").textContent = tx;
+        toastShow(el, o); return el;
+      } });
   }
   // 3. Over a sheet or a dialog a toast never lies on a button: its normal place at the bottom (js/pnui.js), else the top of the screen,
   //    else under the sheet's title: the first place with no button under it, or the one with the fewest. Chosen once per toast, so it

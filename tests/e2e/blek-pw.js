@@ -86,6 +86,9 @@ const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
 // onPoll with the clock moved on (the feed's 60 s throttle); the map is idle (no sheet open)
 const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.now = () => D() + m; try { window.GAMES.onPoll(); } finally { Date.now = D; } }, ms);
 
+// wait until a toast with this text has shown (max 30 s), then 1.5 s more: a second copy would show too
+const seen = async (page, re) => { await page.waitForFunction((x) => (window.__toasts || []).some((t) => new RegExp(x[0], x[1]).test(t)), [re.source, re.flags], { timeout: 30000 }).catch(() => {}); await wait(page, 1500); };
+
 (async () => {
   const browser = await pw[ENGINE].launch(ENGINE === "chromium" ? { executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] } : {});
   try {
@@ -188,7 +191,8 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await wait(page, 1500);
       await page.evaluate(() => window.GAMES.onPoll()); await wait(page, 500);   // the app's own first poll (CI: it comes early)
       ok("perf: no lek_feed in the sign-in burst (the first one waits 25 s)", called(S, "lek_feed").length === 0, S.calls.map((c) => c[0]));
-      await pollFeed(page, 61000); await wait(page, 1500);
+      // R-20 (r-prof, 27 Dec): a line with a button that nobody tapped for waits for its turn (one pop-up at a time, a calm map)
+      await pollFeed(page, 61000); await seen(page, /hemlig agent i Ludvika Lager/i);
       const ts0 = await toasts(page);
       ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1, ts0);
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
@@ -216,7 +220,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await page.evaluate(() => { window.__toasts = []; });
       // the map is idle and I am out tonight: onPoll asks the feed (60 s throttle → force the clock)
       const before = called(S, "lek_feed").length;
-      await pollFeed(page, 200000); await wait(page, 5500);   // the toast queue shows one toast at a time
+      await pollFeed(page, 200000); await seen(page, /Oskar bockade/);   // the toast queue shows one toast at a time (R-20: when the map is calm)
       ok("light poll: map idle + out tonight → lek_feed", called(S, "lek_feed").length === before + 1, called(S, "lek_feed").length);
       const ts = await toasts(page);
       ok("a new tick by Oskar → ONE toast 'Oskar bockade …' with a 'Stämmer?' action", ts.filter((t) => /Oskar bockade/.test(t) && /Stämmer\?/.test(t)).length === 1, ts);
