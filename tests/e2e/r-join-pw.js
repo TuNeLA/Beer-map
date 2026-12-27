@@ -331,7 +331,7 @@ async function partH(browser) {
   const open = async (on) => {
     const { ctx, page } = await ctxFor(browser, VP, { noSW: true });
     // The switch is ON in docs/config.js since the merge (27 Dec 2026), so "off" sets the config value to false: both states stay tested.
-    if (!on) await ctx.addInitScript(() => { let v; Object.defineProperty(window, "OLNU_CONFIG", { configurable: true, get: () => v, set: (x) => { v = Object.assign({}, x, { ikvTab: false }); } }); });
+    if (!on) await require("./ikvtab-off.js").ikvTabOff(ctx);
     await page.route(/rpc\/events_near[23]?$/, (r) => J(r, evs)); await boot(page); await wait(page, 2500); return { ctx, page };
   };
   let x = await open(false);

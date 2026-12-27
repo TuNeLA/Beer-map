@@ -34,6 +34,7 @@ async function setup(browser, w, o = {}) {
   await page.route(/rest\/v1\/rpc\/(events_near2|events_near3)\b/, (r) => J(r, { v: 1, server_time: new Date().toISOString(), events: EV }));
   if (o.routes) await o.routes(page);
   if (o.init) await ctx.addInitScript(o.init);
+  if (o.oldDock) await require("./ikvtab-off.js").ikvTabOff(ctx);
   if (o.url) { await page.goto(`http://127.0.0.1:${process.argv[2]}/${o.url}`); await page.waitForFunction(() => window.PNI && window.PNDS, null, { timeout: 30000 }).catch(() => {}); await wait(page, o.settle || 3500); }
   else await H.boot(page);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
@@ -367,7 +368,7 @@ function noJump(fr, w0, h0, moveMax) {
   // ================= B12 precision bubble =================
   for (const w of W3) {
     const first = () => { try { if (!sessionStorage.getItem("ui1b12")) { sessionStorage.setItem("ui1b12", 1); localStorage.removeItem("olnu.night"); localStorage.removeItem("olnu.pnBeer1"); } } catch (e) {} };
-    const { ctx, page } = await setup(browser, w, { init: first, checkin: false });
+    const { ctx, page } = await setup(browser, w, { init: first, checkin: false, oldDock: true });   // the bubble exists only in the old dock
     const samp = [];
     for (let i = 0; i < 16; i++) { samp.push(await page.evaluate(() => { const h = document.getElementById("prec-hint"); return { s: h.classList.contains("pn-show"), o: +getComputedStyle(h).opacity, first: document.body.classList.contains("pn-first") }; })); await wait(page, 300); }
     const shown = samp.filter((x) => x.s || x.o > 0.05);
