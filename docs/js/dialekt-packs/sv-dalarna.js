@@ -3044,7 +3044,7 @@
     "🚨 Rörelse på kartan: {name} har tagit öl nr {n}.",
     "📺 {name} har tagit öl nr {n}. Dalmålet blir tydligare för varje klunk.",
     "🎖️ {name} har slutfört etapp {n}. Fortsätter framåt.",
-    "📺 {name} ä på {n} öl. Kranvattnet ä gratis i hela stan, dä.",
+    "📺 {name} ä på {n} öl. Dä ä bra jobbat, dä.",
     "🍺 {name} har sagt skål och tagit öl nr {n}.",
     "📺 Uppdatering: {name}, öl nr {n}. Mer info vid nästa klunk.",
     "🚨 {name} har nått öl nr {n}. Ingen panik, bara öl.",

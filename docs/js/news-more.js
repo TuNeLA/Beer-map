@@ -204,7 +204,7 @@
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 27, {name: d.name, n: d.n}, "🚨 Rörelse på kartan: {name} har tagit öl nr {n}.", 75); } },
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 28, {name: d.name, n: d.n}, "📺 {name} har tagit öl nr {n}. Dalmålet blir tydligare för varje klunk.", 75); } },
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 29, {name: d.name, n: d.n}, "🎖️ {name} har slutfört etapp {n}. Fortsätter framåt.", 75); } },
-      { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 30, {name: d.name, n: d.n}, "📺 {name} är på {n} öl. Kranvattnet är gratis i hela stan.", 75); } },
+      { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 30, {name: d.name, n: d.n}, "📺 {name} är på {n} öl. Det är bra jobbat.", 75); } },
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 31, {name: d.name, n: d.n}, "🍺 {name} har sagt skål och tagit öl nr {n}.", 75); } },
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 32, {name: d.name, n: d.n}, "📺 Uppdatering: {name}, öl nr {n}. Mer info vid nästa klunk.", 75); } },
       { k: "friendBeer", f: function (d) { return DIALEKT.v("live.friendBeer", 33, {name: d.name, n: d.n}, "🚨 {name} har nått öl nr {n}. Ingen panik, bara öl.", 75); } },
