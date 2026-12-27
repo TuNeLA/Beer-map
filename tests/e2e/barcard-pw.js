@@ -25,6 +25,7 @@ async function open(browser, o = {}) {
   await ctx.addInitScript(([bars]) => { const f = window.fetch; window.fetch = function (u) {
     if (/\/data\/beer\/taps\.json/.test(String(u && u.url || u))) return Promise.resolve(new Response(JSON.stringify({ v: 1, bars }), { status: 200, headers: { "Content-Type": "application/json" } }));
     return f.apply(this, arguments); }; }, [{ [PARMA]: { beers: [BEER], updated: "2026-11-20" } }]);
+  await page.route(/rest\/v1\/rpc\/bar_hours_fixes\b/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ id: PARMA, w: WEEK, src: "crowd", at: new Date().toISOString() }]) }));   // R-25: the hours fact follows the server's fixes
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
   await page.waitForFunction(() => window.PN && PN.barcard && window.PNDS && PNDS._A && PNDS._A(), null, { timeout: 15000 }).catch(() => console.log("no PN.barcard"));
@@ -71,7 +72,7 @@ const facts = (page) => page.evaluate(() => {
   o.edge = !!q(".pn-bc-edge path"); o.photo = q(".pn-bc-photo") ? { ok: q(".pn-bc-photo").naturalWidth > 0, cred: (q(".pn-bc-cred") || {}).textContent } : null;
   o.bandR = R(band); o.wrap = R(wr); o.crestR = R(crest);
   o.close = xr ? { w: Math.round(xr.w), h: Math.round(xr.h), right: Math.round(R(wr).r - xr.r), cy: xr.t + xr.h / 2, top: xr.t, onTop: !!(hit && (hit === x || x.contains(hit))) } : null;
-  o.order = ["head", ".bs-head", ".pn-bs-hero", ".pp-act", ".pn-bs-info", "details[data-fold=mer]"].slice(1).map((s) => (R(q(s)) || { t: null }).t);
+  o.order = ["head", ".bs-head", ".pp-act", ".pn-bs-hero", ".pn-bs-info", "details[data-fold=mer]"].slice(1).map((s) => (R(q(s)) || { t: null }).t);
   const act = [...pop.querySelectorAll(".pp-act .ci-btn, .pp-act .ci-out, .pp-act .eta-go")].filter((e) => e.getClientRects().length);
   o.actFree = act.length > 0 && act.every((e) => { const r = R(e), h = document.elementFromPoint(r.l + r.w / 2, r.t + r.h / 2); return h && (h === e || e.contains(h)); });
   o.mini = q(".pn-bc-mini") ? { vis: getComputedStyle(q(".pn-bc-mini")).visibility, r: R(q(".pn-bc-mini")), pos: getComputedStyle(q(".pn-bc-mini")).position, txt: q(".pn-bc-mini").textContent } : null;
@@ -95,14 +96,15 @@ const shot = (page, n) => page.screenshot({ path: SP + n + ".png" });
     if (!f || !f.band) { await ctx.close(); throw new Error("no band: stop"); }
     ok("A q2: crest with the initials 'LP' in a drawn shape", f.crest === "LP" && f.crestSvg, f.crest);
     ok("A: kind chip says 'Pub'", f.chips[0] === "Pub", f.chips);
-    ok("A: the name + hours are in the band; hours from OPPET ('Öppet till 01:00'), no 'Pub' repeated", f.title.inBand && f.metaInBand && /Öppet till 01:00|Stängt · öppnar 11:00/.test(f.meta) && !/^Pub/.test(f.meta), f.meta);   // sweepD: the fixture is 11:00-01:00, so a run 01:00-11:00 Swedish time reads "Stängt · öppnar 11:00" (CI 49177259295 at 01:14)
+    const fact = await page.evaluate(() => { const e = document.querySelector(".leaflet-popup .pn-bf-t"); return e ? e.textContent : ""; });
+    ok("A: the name is in the band, no 'Pub' repeated; the hours from OPPET are the first fact under it (R-25: 'Öppet till 01:00')", f.title.inBand && f.metaInBand && !/Öppet till/.test(f.meta) && /^(Öppet till01:00|Stängt till11:00)$/.test(fact) && !/^Pub/.test(f.meta), [f.meta, fact]);   // sweepD: the fixture is 11:00-01:00, so a run 01:00-11:00 Swedish time reads "Stängt · öppnar 11:00" (CI 49177259295 at 01:14)
     ok("A: title stays Black Ops One 22 amber", f.title.ff === "Black Ops One" && Math.round(parseFloat(f.title.fs)) === 22 && /255, 194, 77/.test(f.title.col), f.title);
     ok("A: the band is full width and starts at the sheet top", Math.abs(f.bandR.w - f.wrap.w) <= 2 && Math.abs(f.bandR.t - f.wrap.t) <= 2, { b: f.bandR, w: f.wrap });
     ok("A: header is about 70 px taller than before: band 150-215 px", f.bandR.h >= 150 && f.bandR.h <= 215, f.bandR.h);
     ok("A: ✕ round 44, 16 px from the edge, on top, in the crest row", f.close && f.close.w === 44 && f.close.h === 44 && Math.abs(f.close.right - 16) <= 1 && f.close.onTop && Math.abs(f.close.cy - (f.crestR.t + 22)) <= 6, f.close);
     ok("A: the picture never sits behind the chips or the title", f.motL >= f.chipR - 2 && f.motFade <= f.title.t + 3, { motL: f.motL, chipR: f.chipR, fade: f.motFade, title: f.title.t });
     ok("A: pattern (mask) + shaped edge are drawn", f.pat !== "none" && f.edge, f.pat);
-    ok("A: the old parts follow in order: header < crowd hero < actions < Info < Mer", f.order.every((v, i, a) => v != null && (i === 0 || a[i - 1] < v)), f.order);
+    ok("A: the old parts follow in order (R-25): header < actions < people < Info < Mer", f.order.every((v, i, a) => v != null && (i === 0 || a[i - 1] < v)), f.order);
     ok("A: Checka in / På väg are not covered by anything", f.actFree);
     // mapfix I-108 / I-110 (CI run 45405541593): the sheet keeps today's height, so the hidden rail buttons stay under it and a
     // tap in the map strip that closes the card cannot land on ⋯ when it comes back

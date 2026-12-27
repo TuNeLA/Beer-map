@@ -178,7 +178,8 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
         });
       } });
       await page.evaluate("window.EVSHEET.open()"); await wait(page, 1500);
-      await page.evaluate(() => { const r = document.querySelector(".evs-row"); if (r) r.click(); }); await wait(page, 800);
+      await page.evaluate(() => { const r = document.querySelector(".evs-hero, .evs-row"); if (r) r.click();   // R-26: the next event is the big card
+      }); await wait(page, 800);
       await page.evaluate(() => { const b = document.querySelector(".evs-dgar"); if (b) b.click(); }); await wait(page, 1500);
       await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
       ok('tell setup: "Säg till gruppen?" with my groups is in the event detail', await page.evaluate(() => document.querySelectorAll(".evs-tell .evs-tell-g").length >= 1));
@@ -224,7 +225,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const evx = await page.evaluate(() => { const V = (e) => !!e && e.getClientRects().length > 0; return { chips: [...document.querySelectorAll("#sheet-body .evs-chip")].filter(V).length, sw: [...document.querySelectorAll("#sheet-body .evs-maptg")].filter(V).length,
         tips: [...document.querySelectorAll("#sheet-body button")].filter((b) => V(b) && /Tipsa om ett event/.test(b.textContent)).length, seg: [...document.querySelectorAll("#sheet-body .evs-time button")].filter(V).length }; });
       ok('empty Event: ONE card, one sentence "Inga event den närmaste månaden" (fixD P-21: nothing in 31 days is said at once), one help line, one button, no emoji', ev.cards === 1 && ev.b.length === 1 && ev.b[0] === "Inga event den närmaste månaden" && ev.p.length === 1 && ev.btns.length === 1 && ev.btns[0].h >= 44 && ev.emoji === false, ev);
-      ok('empty Event fix 7: no single "Alla" chip, no disabled "Visa på kartan" switch, no disabled control, no dashed joke box, ONE "Tipsa" button', evx.chips === 0 && evx.sw === 0 && ev.disabled.length === 0 && ev.dashed.length === 0 && evx.tips === 1 && evx.seg === 4, { evx, ev });
+      ok('empty Event fix 7: no single "Alla" chip, no disabled "Visa på kartan" switch, no disabled control, no dashed joke box, ONE "Tipsa" button', evx.chips === 0 && evx.sw === 0 && ev.disabled.length === 0 && ev.dashed.length === 0 && evx.tips === 1 && evx.seg === 3, { evx, ev });
       const tipN = await page.evaluate(() => { let n = 0; const k = window.EVENTS.tip; window.EVENTS.tip = function () { n++; }; document.querySelector("#sheet-body .ds-estate button").click(); window.EVENTS.tip = k; return n; });
       ok("empty Event: the button works (opens the tip form: EVENTS.tip)", tipN === 1, tipN);
       await page.evaluate(() => document.querySelector('#sheet-body .evs-time button[data-t="weekend"]').click()); await wait(page, 500);

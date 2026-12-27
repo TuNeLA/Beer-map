@@ -374,25 +374,32 @@
   /* Strip gate (owner: "kan inte välja ölsort"): while the strip is up (or about to show after ÖL!), no
      takeover, level popup, sheet or map event may open on top of it. They wait in this queue and run
      one by one after the strip closes (chip picked, ✕ or timeout). window.OLNU_STRIP = { up, after }. */
-  var gateQ = [], gateUntil = 0, gateTimer = null;
-  function stripUp() { return !!(strip && !strip.hidden) || Date.now() < gateUntil; }
+  // R-29 (I-167): after ÖL! the strip is ONE SLIM LINE (last beer, two kinds, "Sök"); the full panel opens on a tap. The line may stay
+  // for a long time (no timer: WCAG 2.2.1), so it holds the gate only SLIM_HOLD ms (the calm minute after a beer). After that a waiting (or new) pop-up takes
+  // its place: the line closes first, then the pop-up runs. Nothing waiting = the line stays.
+  var gateQ = [], gateUntil = 0, gateTimer = null, slim = false, slimAt = 0, SLIM_HOLD = 60000;
+  function shown() { return !!(strip && !strip.hidden); }
+  function stripUp() { return (shown() && !(slim && Date.now() - slimAt > SLIM_HOLD)) || Date.now() < gateUntil; }
   function afterStrip(fn) {
     if (typeof fn !== "function") return;
-    if (!stripUp()) { fn(); return; }
+    if (!stripUp()) { if (shown()) hideStrip(); fn(); return; }
     gateQ.push(fn);
     if (!gateTimer) gateTimer = setTimeout(gateCheck, 1000);   // safety net if the strip never showed
   }
   function gateCheck() {
     gateTimer = null;
     if (stripUp()) { gateTimer = setTimeout(gateCheck, 1000); return; }
+    if (shown() && !gateQ.length) return;   // R-29: a quiet line nobody waits for
+    if (shown()) { hideStrip(); return; }   // comes back here at once, with the line closed
     var q = gateQ; gateQ = [];
     q.forEach(function (f, i) { setTimeout(function () { try { f(); } catch (e) {} }, 350 + i * 300); });
   }
-  window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
+  window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp() || shown()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
   // uxfix P1-3: back (Android gesture / button), Escape and a map tap close the strip. The strip owns ONE history entry
   // (like bold-hem.js); a close by ✕ / a pick / the timer takes it back only when it is still on top.
   var stripNav = null, stripKeysOn = false;
   function stripKey(e) { if (e.key === "Escape" && strip && !strip.hidden) hideStrip(); }
+  function slimGone() { var s = document.getElementById("sheet"); if (slim && shown() && (document.querySelector(".leaflet-popup .bs") || (s && !s.hidden))) hideStrip(); }   // R-29: I opened a sheet or a bar: the line is over
   function stripMapTap() { if (strip && !strip.hidden) hideStrip(); }
   // fixB P-02 (polish sweep 24 Nov): "Ångra" took the beer away, but "Vilken sort?" stayed open (or opened 900 ms later) and
   // asked the kind of a beer that is gone. Undo (app-beer.js doUndo → mods "onBeerUndone") cancels a strip that is on its way
@@ -400,7 +407,9 @@
   var stripGen = 0;
   function stripCancel() { stripGen++; hideStrip(); }
   function stripOpened() {
-    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); try { A.map.on("click", stripMapTap); } catch (e) {} }
+    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); try { A.map.on("click", stripMapTap); A.map.on("popupopen", slimGone); } catch (e) {}
+      try { new MutationObserver(slimGone).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] }); } catch (e) {} }
+    if (slim) return;   // the line takes no history step: it blocks nothing, and it goes away under a sheet
     if (!stripNav && window.SHEETNAV && window.SHEETNAV.layer) stripNav = window.SHEETNAV.layer(function () { stripNav = null; hideStrip(); }, "strip");
   }
   function hideStrip() {
@@ -421,6 +430,7 @@
     if (!ld) return Promise.reject(new Error("no loader"));
     return ld(n ? n.getAttribute("src") : "./js/beerlib-pick.js", { test: function () { return !!window.BEERPICK; } }).then(function () { return window.BEERPICK.css(); }).then(function () { return window.BEERPICK; });
   }
+  // q: undefined = the slim line (after ÖL!); a text ("" too) = the full panel (a tap on "Sök", back from a beer page)
   function showStrip(delay, q) {
     // Old server (0014 missing): bar_status is known missing by now -> no strip at all.
     if (off.set_beer_type || state === "missing" || !A || !A.authed()) return;
@@ -435,8 +445,9 @@
         if (gen !== stripGen) return;
         if (!strip) { strip = document.createElement("div"); strip.className = "bp-strip bmp"; document.body.appendChild(strip); }
         var last = U.ls.get(TYPE_KEY, "");
-        P.open({ el: strip, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
-          names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2); } }, q || "");
+        slim = q === undefined; slimAt = Date.now();
+        P.open({ el: strip, slim: slim, full: function () { showStrip(0, ""); }, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
+          names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2 || ""); } }, q || "");
         strip.hidden = false;
         stripOpened();
         try { document.documentElement.style.setProperty("--bp-strip-h", (strip.offsetHeight + 18) + "px"); } catch (e) {}
@@ -621,7 +632,7 @@
      uses BARSPLUS.eta. One group_etas() call per poll (max every 25 s). Missing RPC → no ETA UI at all. */
   var ETX = {
     sv: {
-      head: "🏃 På väg hit", btn: "🏃 Jag är på väg", q: "Hur långt bort är du?", chip: "{n} min",
+      head: "🏃 På väg hit", btn: "🏃 På väg", q: "Hur långt bort är du?", chip: "{n} min",
       mine: "⏱️ Du är framme om ", get mineLate() { return DIALEKT.v("barsplus.mineLate", 0, null, "⏱️ ETA:n har passerat – är du framme?"); }, mineElse: "Du är på väg till {bar} ({min}).",
       get mineArr() { return DIALEKT.v("barsplus.mineArr", 0, null, "✅ Du är framme. Bra marscherat, soldat!"); }, arrived: "✅ {namn} ä framme", soon: "snart",
       here: "✅ Framme!", cancel: "✖️ Avbryt", wait: "Lugn i stegen! Ny ETA om {s} s.",
@@ -743,7 +754,7 @@
       ])
     },
     en: {
-      head: "🏃 On the way here", btn: "🏃 I'm on my way", q: "How far away are you?", chip: "{n} min",
+      head: "🏃 On the way here", btn: "🏃 On my way", q: "How far away are you?", chip: "{n} min",
       mine: "⏱️ You arrive in ", mineLate: "⏱️ Your ETA has passed – are you there?", mineElse: "You're on your way to {bar} ({min}).",
       mineArr: "✅ You made it. Well marched, soldier!", arrived: "✅ {namn} is here", soon: "soon",
       here: "✅ I'm here!", cancel: "✖️ Cancel", wait: "Easy! New ETA in {s} s.",

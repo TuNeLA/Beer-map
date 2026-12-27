@@ -164,7 +164,7 @@ const RING = (sel) => {
     };
     await field("hemzon", "window.HOMEZONE.open()", "#sheet-body .hz-q");
     await field("chat", `window.SOCIAL.openChat({ id: "${H.GID}", name: "Ludvika Lager" })`, "#sheet-body .chat-input textarea, #sheet-body .chat-input input");
-    await field("kvall", "window.EVSHEET.open()", "#sheet-body .evs-q");
+    await field("kvall", "window.EVSHEET.open()", "#sheet-body .evs-q", "document.querySelector('#sheet-body .evs-sopen').click()");   // R-26: the search opens from "Sök eller tipsa"
     await field("invite", "window.INVITE.openCreate({})", "#sheet-body .inv-form input.inp, #sheet-body input.inp");
     // ride destination: the ride v2 sheet needs the ride server (ride-pw.js); here its field (same classes, full width) in a sheet
     await field("ride", "window.HOMEZONE.open()", "#sheet-body .rd-dq", "(() => { const d = document.createElement('div'); d.className = 'rd'; d.innerHTML = '<div class=\"rd-say\"><input type=\"search\" class=\"rd-in rd-dq\"></div>'; document.getElementById('sheet-body').prepend(d); })()");

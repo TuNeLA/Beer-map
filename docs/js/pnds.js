@@ -674,7 +674,7 @@
     });
     (cis || []).forEach(function (c) { var n = String(c.name).trim(); if (n && !by[n]) { by[n] = { _ci: 1, beer_count: 0 }; order.push(n); } });   // fixMo N-09
     if (!order.length) return null;
-    order.sort(function (a, c) { return (by[c].beer_count | 0) - (by[a].beer_count | 0); });
+    order.sort(function (a, c) { return (Date.parse(by[a].created_at) || Infinity) - (Date.parse(by[c].created_at) || Infinity) || 0; });   // R-25: who came first, never by number of beers
     var box = mk("div", "pn-bs-frs");
     order.slice(0, 3).forEach(function (n) {
       var b = by[n], k = b.beer_count | 0, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0);

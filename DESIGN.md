@@ -731,3 +731,8 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - 2026-12-13 — Bar card crest: two initials stay (A34 q2); a ONE-letter name shows the bar-type glyph (a lone "P" in a shield reads as parking in Sweden); the type glyph shows once per header (review13 IC-12). Exception to the reviewer's "glyph always": owner choice A34 kept.
 - 2026-12-13 — One person token PN.pnav (js/pnav.js): character, else initial (stencil, 55 %) on the chat colour; ring green = out, grey = not out, amber = me; sizes 22/32/40/72 (review13 IC-03).
 - 2026-12-13 — "Vem är du ute med?" card after the 1st drink of a night without a group (js/firstnight.js): top of the map, opaque `--ds-sheet`, one primary, it is the ONE answer of that tap (no strip, no fact toast, no other prompt); 7 days quiet, max 2 per phone — logs2 item 1 (0 of 56 people without a group came back), coordinator brief.
+
+## Decisions of 27 December 2026 (I-167, owner: "Implement all improvements")
+- Bar card = wooden header, 3 facts, buttons, one list of people (R-25).
+- Event sheet: the next event first, filters under the list (R-26).
+- After ÖL!: one slim line, no timer, no history step (R-29).
