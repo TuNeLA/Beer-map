@@ -199,6 +199,18 @@
     try { if (camG && camG.id) localStorage.setItem("olnu.fmPick", JSON.stringify({ g: camG.id, n: camG.name || "", t: Date.now() })); } catch (e) {}   // review2
     fileInp.click();
   }
+  // r-clean (R-65): the camera (js/filmcam.js) and the film looks (js/filmfx.js) load when a film sheet opens, next to its data: one tap.
+  // They also load at the start when a photo waits in the camera's queue (olnu.fmQ, set by filmcam.js) or the phone closed the app under the camera.
+  function camLoad() { return PN.need(["filmfx.js", "filmcam.js"]).then(function () { window.FILMCAM.init(A); }); }
+  function camReady(p) { return Promise.all([p, camLoad().catch(function () {})]).then(function (r) { return r[0]; }); }
+  function camResume() {
+    var go = function () { camLoad().then(function () { window.FILMCAM.onAuthed(); }, function () {}); }, q = U.ls.get("olnu.fmQ", "");
+    if (q === "1" || U.ls.get("olnu.fmPick", "")) { go(); return; }
+    if (q === "0" || !window.indexedDB) return;
+    // no mark yet (first start with this version): look once if the old queue exists
+    if (!indexedDB.databases) { go(); return; }
+    indexedDB.databases().then(function (l) { if (l.some(function (d) { return d.name === "olnu-film-q"; })) go(); else U.ls.set("olnu.fmQ", "0"); }, go);
+  }
   function openCam(g) {
     camG = g;
     try { stockOf(g.id, true); } catch (e) {}   // cm: the film, in parallel with film_state
@@ -206,8 +218,9 @@
       var root = el("div", { class: "fm-sheet" });
       body.appendChild(root);
       root.appendChild(el("p", { class: "muted", text: L("Laddar filmen…", "Loading the film…") }));
-      camState(g.id, true).then(function (d) {
+      camReady(camState(g.id, true)).then(function (d) {
         if (!document.body.contains(root)) return;
+        var sk = stocks[g.id]; if (sk && sk.d && FX()) FX().setRoll(g.id, sk.d.film);   // the answer came before the film looks
         if (!d) { root.innerHTML = ""; root.appendChild(el("p", { class: "muted", text: errText("error") })); return; }
         drawCam(root, g, d);
       });
@@ -294,7 +307,7 @@
       var root = el("div", { class: "fm-sheet" });
       body.appendChild(root);
       root.appendChild(el("p", { class: "muted", text: L("Hämtar från mörkrummet…", "Fetching from the darkroom…") }));
-      call("film_roll", { p_group_id: g.id, p_night: night || null }).then(function (r) {
+      camReady(call("film_roll", { p_group_id: g.id, p_night: night || null })).then(function (r) {
         if (!document.body.contains(root)) return;
         root.innerHTML = "";
         if (r.error) { root.appendChild(el("p", { class: "muted", text: errText(codeOf(r.error)) })); return; }
@@ -426,7 +439,7 @@
     id = String(id);
     if (urls[id]) return Promise.resolve(urls[id]);
     if (loading[id]) return loading[id];
-    loading[id] = call("film_photo", { p_photo_id: +id }).then(function (r) {
+    loading[id] = camReady(call("film_photo", { p_photo_id: +id })).then(function (r) {   // stripJpeg below is in filmfx.js
       delete loading[id];
       if (r.error) throw new Error(codeOf(r.error));
       var x = A.parseData(r.data), bin = atob(x.b64), a = new Uint8Array(bin.length);
@@ -850,17 +863,14 @@
       if (camRoot && camRoot.g.id === gid && document.body.contains(camRoot.root)) drawCam(camRoot.root, camRoot.g, Object.assign({}, camRoot.d, { left: x.left | 0, mine: x.mine | 0, group_n: x.group_n | 0 }));
     },
     openCam: openCam, openRoll: openRoll, albumExtra: albumExtra,   // cm: albumExtra (Kvällsrepris tile)
-    openFilmLink: openFilmLink, addToStory: addToStory, _url: photoUrl, _texts: T,
+    openFilmLink: openFilmLink, addToStory: addToStory, _url: photoUrl, _texts: T, _cam: camLoad,   // _cam: tests
     init: function (api) {
       A = api;
-      try { if (window.FILMCAM) window.FILMCAM.init(api); } catch (e) {}
       /* ⚡ SPEED: no own resume poll (app.js polls once after the session refresh; onPoll does the rest) */
     },
     onAuthed: function () {
       load(true); var id = linkFromUrl(); if (id) { openFilmLink(id, linkCam); return; }
-      if (window.FILMCAM && window.FILMCAM.onAuthed) { try { window.FILMCAM.onAuthed(); } catch (e) {} return; }
-      var p = null; try { p = JSON.parse(localStorage.getItem("olnu.fmPick") || "null"); localStorage.removeItem("olnu.fmPick"); } catch (e) {}
-      if (p && p.g && Date.now() - (p.t || 0) < 5 * 60e3) { setTimeout(function () { openCam({ id: String(p.g), name: String(p.n || "") }); }, 800); setTimeout(function () { A.toast(L('📷 Telefonen startade om appen medan kameran var öppen. Försök igen – eller ta bilden först och välj den sen.', '📷 The phone restarted the app while the camera was open. Try again – or take the photo first and pick it after.'), { ms: 8000, urgent: true }); }, 1500); }
+      camResume();
     },
     onReadyShow: function () { var id = linkFromUrl(); if (id) { openFilmLink(id, linkCam); return "film"; } return ""; },
     hudChipsHTML: function () { return chipHTML(); },

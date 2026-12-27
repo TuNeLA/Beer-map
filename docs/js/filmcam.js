@@ -120,8 +120,10 @@
       });
     });
   }
+  // r-clean (R-65): olnu.fmQ tells film.js at the start if this file must load (a photo waits to be sent)
+  function qMark() { qAll().then(function (rows) { lsSet("olnu.fmQ", rows.length ? "1" : "0"); }); }
   function qPut(e) {
-    memQ[e.k] = e;
+    memQ[e.k] = e; lsSet("olnu.fmQ", "1");
     return tx("readwrite", function (st, res) {
       if (!st) return true;
       var r = st.put(e, e.k); r.onsuccess = function () { res(true); }; r.onerror = function () { res(false); };
@@ -131,7 +133,7 @@
     delete memQ[k]; delete info[k];
     return tx("readwrite", function (st, res) {
       if (!st) return true;
-      var r = st["delete"](k); r.onsuccess = function () { res(true); }; r.onerror = function () { res(false); };
+      var r = st["delete"](k); r.onsuccess = function () { res(true); qMark(); }; r.onerror = function () { res(false); };
     });
   }
   function qAll() {
@@ -907,6 +909,7 @@
   }
   function onAuthed() {
     qAll().then(function (rows) {
+      if (!rows.length) lsSet("olnu.fmQ", "0");
       rows.forEach(function (r) { if (!info[r.k]) info[r.k] = { gid: r.gid, state: "wait" }; });
       if (rows.length) toast(fillN(L(T.resume, "📸 Sending {n} from the camera…"), rows.length), { ms: 4000 });
       changed(); flush();

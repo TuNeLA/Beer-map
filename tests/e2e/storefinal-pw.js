@@ -80,7 +80,7 @@ async function annat(page) {   // log a glass of wine the way a person does; wha
     const w = await annat(page);
     ok("web: Annat clinks and has a line about the drink (as before)", w.clink > 0 && w.said.length > 0 && !w.said.some((s) => /^Vin loggat$/.test(s)), w);
     const wt = await page.evaluate(() => ({ g: window.I18N.t("drinkingOf", 3, 4).replace(/<[^>]+>/g, ""), sk: JSON.stringify(window.SKAL._texts), lock: window.AVATAR.lockText(window.AVATAR.LOCKS["nk:10"]), how: window.MEDALS.info("spoke").how }));
-    ok("web: '3 av 4 dricker nu', the Skåltimmen texts, the medal lock 'Tian' and the medal texts are unchanged", /dricker nu/.test(wt.g) && /dricka/.test(wt.sk) && /Tian/.test(wt.lock) && /^Drick en öl/.test(wt.how), wt);
+    ok("web: '3 av 4 dricker nu', the medal lock 'Tian' and the medal texts are unchanged; Skåltimmen asks for the place, not the drink (r-clean R-72: one copy for web and store)", /dricker nu/.test(wt.g) && !/dricka/.test(wt.sk) && /Tian/.test(wt.lock) && /^Drick en öl/.test(wt.how), wt);
     await page.evaluate(() => window.PRIVACY.showPrivacy()); await wait(page, 1200);
     ok("web: the privacy sheet is unchanged (no extra link)", !/pintsnow\.com\/regler/.test(await body(page)));
     ok("web: the privacy sheet still names the speed data that the web app may keep", /Snabbhetsdata: telefonmodell/.test(await body(page)) && /GitHub Pages/.test(await body(page)));

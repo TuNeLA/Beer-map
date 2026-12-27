@@ -328,8 +328,9 @@
 <script defer src="./js/nearplaces.js"></script>
 <script defer src="./js/hometown.js"></script>
 <script defer src="./js/skal.js"></script>
-<script defer src="./js/filmfx.js"></script>
-<script defer src="./js/filmcam.js"></script>
+<!-- data-demand (r-clean, R-65): the camera and the film looks; js/film.js loads them when a film sheet opens (PN.need, js/boot.js). -->
+<script type="text/x-lazy" data-demand="1" src="./js/filmfx.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/filmcam.js"></script>
 <script defer src="./js/film.js"></script>
 <script defer src="./js/events.js"></script>
 <script defer src="./js/golden.js"></script>
@@ -353,7 +354,7 @@
 <script defer src="./js/delight-more.js"></script>
 <script defer src="./js/near.js"></script>
 <script defer src="./js/meriter.js"></script>
-<script type="text/x-lazy" src="./js/forfest-content.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/forfest-content.js"></script>
 <script defer src="./js/forfest.js"></script>
 <script defer src="./js/ceremony.js"></script>
 <script defer src="./js/helg.js"></script>
@@ -363,28 +364,29 @@
 <script defer src="./js/gpage.js"></script>
 <script defer src="./js/polish2.js"></script>
 <script defer src="./js/ds.js"></script>
+<!-- data-demand (r-clean, R-65): no game file loads before the first tap on a game (ensure() in js/party.js, js/spel.js, js/forfest.js). -->
 <!-- js/gameshell.js + gameshell.css (b0shell, games Wave B): ONE look and ONE set of helpers for every game (top bar, lobby seats, timer,
      staged reveal on every phone, results, waits, sound, haptics). js/party-<game>.js and js/spel-<game>.js = one file per game. -->
-<script type="text/x-lazy" src="./js/gameshell.js"></script>
-<script type="text/x-lazy" src="./js/party-content.js"></script>
-<script type="text/x-lazy" src="./js/party-ui.js"></script>
-<script type="text/x-lazy" src="./js/party-imposter.js"></script>
-<script type="text/x-lazy" src="./js/party-imposter-words.js"></script>
-<script type="text/x-lazy" src="./js/party-survivor.js"></script>
-<script type="text/x-lazy" src="./js/party-hatten.js"></script>
-<script type="text/x-lazy" src="./js/party-flocken.js"></script>
-<script type="text/x-lazy" src="./js/party-flocken-q.js"></script>
-<script type="text/x-lazy" src="./js/party-bluffen-q.js"></script>
-<script type="text/x-lazy" src="./js/party-vagen.js"></script>
-<script type="text/x-lazy" src="./js/party-vagen-pairs.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/gameshell.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-content.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-ui.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-imposter.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-imposter-words.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-survivor.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-hatten.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-flocken.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-flocken-q.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-bluffen-q.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-vagen.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/party-vagen-pairs.js"></script>
 <script defer src="./js/party.js"></script>
-<script type="text/x-lazy" src="./js/spel-cards.js"></script>
-<script type="text/x-lazy" src="./js/spel-ui.js"></script>
-<script type="text/x-lazy" src="./js/spel-quiz.js"></script>
-<script type="text/x-lazy" src="./js/spel-kort.js"></script>
-<script type="text/x-lazy" src="./js/spel-gissa.js"></script>
-<script type="text/x-lazy" src="./js/spel-gissa-cards.js"></script>
-<script type="text/x-lazy" src="./js/spel-kung.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-cards.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-ui.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-quiz.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-kort.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-gissa.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-gissa-cards.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/spel-kung.js"></script>
 <script defer src="./js/spel.js"></script>
 <!-- js/gameinvite.js (gminvite, I-161): a friend opens a game → in-app pop-up + push to the gang; push link straight into the room -->
 <script defer src="./js/gameinvite.js"></script>
