@@ -192,8 +192,12 @@ const seen = async (page, re) => { await page.waitForFunction((x) => (window.__t
       await page.evaluate(() => window.GAMES.onPoll()); await wait(page, 500);   // the app's own first poll (CI: it comes early)
       ok("perf: no lek_feed in the sign-in burst (the first one waits 25 s)", called(S, "lek_feed").length === 0, S.calls.map((c) => c[0]));
       // R-20 (r-prof, 27 Dec): a line with a button that nobody tapped for waits for its turn (one pop-up at a time, a calm map)
+      await page.evaluate(() => { window.__pj = []; const n = () => Math.round(performance.now());
+        ["pointerdown","keydown","touchstart","wheel","click","pointerup"].forEach((e) => document.addEventListener(e, (x) => window.__pj.push([n(), e, x.isTrusted, (x.target && (x.target.id || x.target.className || x.target.tagName)) + ""]), true));
+        const v = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+        setInterval(() => window.__pj.push([n(), PN.popq.idle(), "in:" + PN.popq.inCtx(), "sheet:" + !document.getElementById("sheet").hidden, "act:" + (document.activeElement && (document.activeElement.id || document.activeElement.tagName)), "strip:" + !!(window.OLNU_STRIP && OLNU_STRIP.up()), "intro:" + !(document.getElementById("intro") || { hidden: true }).hidden, "vis:" + document.visibilityState, [...document.querySelectorAll(".leaflet-popup, .mapboxgl-popup, [role=dialog]:not(#sheet), [role=alertdialog]")].filter(v).map((e) => (e.id || e.className) + "|" + e.textContent.slice(0, 40))]), 2500); });
       await pollFeed(page, 61000); await seen(page, /hemlig agent i Ludvika Lager/i);
-      const ts0 = await toasts(page);
+      const ts0 = await toasts(page); (await page.evaluate(() => window.__pj)).forEach((x) => console.log("STATE", JSON.stringify(x)));
       ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1,
         { ts0, q: await page.evaluate(() => [PN.popq._state(), PN.popq._log.map((x) => x.t + " " + x.key.slice(0, 30) + " " + x.prio), [...document.querySelectorAll("#toasts > *")].map((e) => e.textContent.slice(0, 40))]) });
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
