@@ -211,7 +211,7 @@ function report() {
     if (ONLY.test("J22")) {
       const { ctx, page } = await H.ctxFor(browser, { width: 390, height: 844 }, {});
       await H.boot(page);
-      const u = await page.evaluate(() => window.U && window.U.n1 ? ["Riksläget: 1 prickar på kartan", "1 poäng kvar till Fänrik", "1 drycker totalt", "Max: 1 skål utdelade", "21 prickar", "1,5 drycker", "11 kvällar"].map(window.U.n1) : null);
+      const u = await page.evaluate(() => window.U && window.U.n1 ? ["Riksläget: 1 prickar på kartan", "1 meriter kvar till Fänrik", "1 drycker totalt", "Max: 1 skål utdelade", "21 prickar", "1,5 drycker", "11 kvällar"].map(window.U.n1) : null);
       ok("J22 U.n1: '1 prick', '1 merit kvar', '1 dryck totalt', '1 skål utdelad'; 21 / 1,5 / 11 unchanged", !!u && u[0] === "Riksläget: 1 prick på kartan" && u[1] === "1 merit kvar till Fänrik" && u[2] === "1 dryck totalt" && u[3] === "Max: 1 skål utdelad" && u[4] === "21 prickar" && u[5] === "1,5 drycker" && u[6] === "11 kvällar", u);
       const tick = await page.evaluate(() => {
         const bad = [];
