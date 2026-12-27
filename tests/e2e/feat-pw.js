@@ -282,9 +282,16 @@ async function openGroup(page) {
       }, min);
       await setClose(25); await wait(page, 800);
       ok("25 min left: no toast yet", !/stänger om/.test(await toastText(page)));
-      await setClose(18); await wait(page, 900);
+      // R-20 (r-prof, 27 Dec): a line that nobody tapped for waits for its turn. Here a sheet is open first and three minutes go by:
+      // the line shows after the sheet closes, with the minutes of that moment (15, not 18).
+      await page.evaluate(() => PN.openSheet("Provblad", (b) => { b.textContent = "x"; })); await wait(page, 600);
+      await setClose(18); await wait(page, 1500);
+      ok("R-20 the closing line does not cover an open sheet", !/stänger|Om 18 min/.test(await toastText(page)), await toastText(page));
+      await page.evaluate(() => { const w = window.OPPET.wall(Date.now()), d = ["", "", "", "", "", "", ""]; d[w.dow] = "0-" + (w.min + 15); window.OPPET._set({ v: 1, bars: { n3472634175: d } }); PN.closeSheet(); });
+      await page.waitForFunction(() => [...document.querySelectorAll(".toast")].some((t) => /Ta dig hem/.test(t.textContent)), null, { timeout: 40000 }).catch(() => {});
       const t20 = await toastText(page);
-      ok("20-min heads-up: care text + Ta dig hem", /stänger|Om 18 min/.test(t20) && /hemfärd|hem/i.test(t20) && /Ta dig hem/.test(t20), t20);
+      ok("a line that waited says the minutes of now (15 or 14, not 18)", /1[45] min/.test(t20) && !/18 min/.test(t20), t20);
+      ok("20-min heads-up: care text + Ta dig hem", /stänger/.test(t20) && /hemfärd|hem/i.test(t20) && /Ta dig hem/.test(t20), t20);
       ok("no 'nearest open bar' in the toast", !/Närmast öppet/.test(t20));
       await shot(page, "22-stanger-20", true);
       ok("close_remind_set sent for Pitchers", calls.some((c) => c.fn === "close_remind_set" && c.body.p_bar_id === "n3472634175"));

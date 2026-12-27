@@ -102,12 +102,15 @@ const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min
     ok(door && door.vis && door.h >= 44 && door.w >= 44 && !door.on.length && door.top, "R-32 the Hem button is on the map, 44 px, on nothing else", door);
     if (door) { await page.touchscreen.tap(door.l + door.w / 2, door.t + door.h / 2); await wait(page, 1500); }
     const ways = await page.evaluate(() => { const o = document.getElementById("bh-ov"); if (!o) return null;
-      return { t: [...o.querySelectorAll(".bh-b, .bh-drv, .bh-112")].map((x) => x.textContent.trim()), small: [...o.querySelectorAll("button, a")].filter((x) => x.getBoundingClientRect().height < 44).length, w: o.querySelector(".bh-box").scrollWidth - o.querySelector(".bh-box").clientWidth,
+      return { t: [...o.querySelectorAll(".bh-b, .bh-drv, .bh-112")].map((x) => x.textContent.trim()), 
+        // I-170: the "Du är här" card keeps buttons that are hidden until they are needed (no box): only what is on screen counts
+        small: [...o.querySelectorAll("button, a")].filter((x) => x.getClientRects().length && x.getBoundingClientRect().height < 44).map((x) => x.className + " " + Math.round(x.getBoundingClientRect().height)),
+        hid: [...o.querySelectorAll("button, a")].filter((x) => !x.getClientRects().length).map((x) => x.className + (x.closest("[hidden]") ? " [hidden]" : " ?")), w: o.querySelector(".bh-box").scrollWidth - o.querySelector(".bh-box").clientWidth,
         here: !!o.querySelector(".bh-here"), before: o.querySelector(".bh-here") && !!(o.querySelector(".bh-here").compareDocumentPosition(o.querySelector(".bh-list")) & 4) }; });
     await shot(page, "32-hem-nu");
     const has = (re) => !!ways && ways.t.some((x) => re.test(x));
     ok(has(/Följ mig hem/) && has(/taxi/i) && has(/Hämta mig/) && has(/Lisa kör ikväll/) && has(/Fler sätt hem/) && has(/112/), "R-32 tap 1 opens Ta dig hem with every way home (tap 2)", ways);
-    ok(ways && !ways.small && ways.w <= 0 && ways.here && ways.before, "R-32 all targets are 44 px, no sideways scroll, the place for the 'Du är här' card is above the ways", ways);
+    ok(ways && !ways.small.length && ways.hid.every((x) => /hidden/.test(x)) && ways.w <= 0 && ways.here && ways.before, "R-32 all targets are 44 px, no sideways scroll, the place for the 'Du är här' card is above the ways", ways);
     // the card of lane r-taxi: a stand-in takes the hook; it keeps its node when the screen is painted again
     const hook = await page.evaluate(async () => { BOLD_HEM.close(); const real = PN.pickup, got = []; PN.pickup = { into: (h, m) => { got.push([h.className, m]); const i = document.createElement("i"); i.id = "tst-pu"; h.appendChild(i); } };
       await new Promise((r) => setTimeout(r, 500)); BOLD_HEM.open({}); const a = document.getElementById("tst-pu"); dispatchEvent(new Event("offline")); const same = a && a === document.getElementById("tst-pu"); PN.pickup = real; BOLD_HEM.close(); return { got, same }; });
