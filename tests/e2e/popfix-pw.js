@@ -133,7 +133,7 @@ function measure(page) {
       }
     }
     // B2: buttons on one line (text nodes of the button: one line box)
-    const wrapped = [], btns = [...card.querySelectorAll("button, a.btn, .btn")].filter((b) => vis(b) && !b.closest(".pp-sec-mer"));   // Mer: 2-column grid of 2-line buttons (design)
+    const wrapped = [], btns = [...card.querySelectorAll("button, a.btn, .btn")].filter((b) => vis(b) && !b.closest(".pp-sec-mer, .pn-bf-t, .pn-bf-evo"));   // Mer: 2-column grid of 2-line buttons (design); R-25: a fact (label + value) and the event row have 2 lines by design
     btns.forEach((b) => {
       const lines = [], t = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
       for (let n = t.nextNode(); n; n = t.nextNode()) {

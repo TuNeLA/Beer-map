@@ -52,7 +52,8 @@ async function setup(browser, vp, o = {}) {
   await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
   return { ctx, page };
 }
-const openEv = async (page) => { await page.waitForFunction(() => window.EVSHEET && EVSHEET._cache().rows.length > 0, null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1200); };
+const openEv = async (page) => { await page.waitForFunction(() => window.EVSHEET && EVSHEET._cache().rows.length > 0, null, { timeout: 15000 }).catch(() => {}); await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1200);
+  await page.evaluate(() => { const b = document.querySelector("#sheet-body .evs-sopen"); if (b) b.click(); }); await wait(page, 300); };   // R-26: the search opens from "Sök eller tipsa"
 const calls = (page, fn) => page.__calls.filter((c) => c.fn === fn);
 
 (async () => {
@@ -126,13 +127,13 @@ const calls = (page, fn) => page.__calls.filter((c) => c.fn === fn);
     const { ctx, page } = await setup(browser, null, { slow: 1800, ev: { rows: EVROWS } });
     await page.evaluate(() => { PN.s.lastLoc = { lat: 60.1496, lng: 15.1878 }; });   // my real position: Ludvika
     await openEv(page);
-    const before = await page.evaluate(() => ({ chips: document.querySelectorAll("#sheet-body .evs-chips:not([hidden]) .evs-chip").length, bar: document.querySelector("#sheet-body .evs-bar").getBoundingClientRect().height, list: document.querySelector("#sheet-body .evs-list").getBoundingClientRect().height }));
+    const before = await page.evaluate(() => ({ chips: document.querySelectorAll("#sheet-body .evs-chips:not([hidden]) .evs-chip").length, bar: document.querySelector("#sheet-body .evs-time").getBoundingClientRect().height + document.querySelector("#sheet-body .evs-chips").getBoundingClientRect().height, list: document.querySelector("#sheet-body .evs-list").getBoundingClientRect().height }));
     await page.fill("#sheet-body .evs-q", "Le"); await wait(page, 700);
     ok(before.chips >= 2, "I-96 before the search: the chip row shows 'Alla' + the types (" + before.chips + " chips)", before);
     ok(calls(page, "events_search").length === 0, "I-96 2 characters ('Le', not a town) = no search yet", calls(page, "events_search").map((c) => c.body));
     await page.fill("#sheet-body .evs-q", "Lud"); await wait(page, 800);   // the debounce has passed, the RPC is still slow
     const mid = await page.evaluate(() => { const seg = document.querySelector("#sheet-body .evs-time"), ch = document.querySelector("#sheet-body .evs-chips"), lb = document.querySelector("#sheet-body .evs-list");
-      return { bar: document.querySelector("#sheet-body .evs-bar").getBoundingClientRect().height, seg: getComputedStyle(seg).display, chips: getComputedStyle(ch).display,
+      return { bar: document.querySelector("#sheet-body .evs-time").getBoundingClientRect().height + document.querySelector("#sheet-body .evs-chips").getBoundingClientRect().height, seg: getComputedStyle(seg).display, chips: getComputedStyle(ch).display,
         list: lb.getBoundingClientRect().height, busy: lb.classList.contains("evs-busy"), skel: lb.querySelectorAll(".evs-skel").length, kids: lb.children.length }; });
     if (OUT) await page.screenshot({ path: OUT + "/i96-loading-390.png" });
     ok(calls(page, "events_search").length === 1 && mid.seg !== "none" && mid.chips !== "none" && Math.abs(mid.bar - before.bar) < 2,

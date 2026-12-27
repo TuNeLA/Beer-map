@@ -151,7 +151,7 @@ const SHEETS = [
     ok(!m.thin.length, n + " no text squeezed into a thin box (the 'Nytt i appen' p.pn-p bug)", m.thin);
     if (m.bar) {
       const b = m.bar;
-      ok(b.head < b.hero && b.hero < b.act && b.act < b.info && b.info < b.mer, n + " order: header < hero < actions < Info < Mer", b);
+      ok(b.head < b.act && b.act < b.hero && b.hero < b.info && b.info < b.mer, n + " order (R-25): header < actions < people < Info < Mer", b);
       ok(b.btn.length && b.btn.every((x) => x.h === 48), n + " action buttons 48 high", b.btn);
       // fixC P-07 (polish sweep 24 Nov): checked in, "Checka ut" is an outline button (the loudest action is not leaving): 0 amber then
       ok(b.btn.filter((x) => /245, 166, 35/.test(x.bg)).length === (b.btn.some((x) => /ci-out/.test(x.c)) ? 0 : 1), n + " exactly one amber action (none when the only action is Checka ut)", b.btn);

@@ -51,6 +51,7 @@ async function open(browser, o = {}) {
     ok(await page.evaluate((T) => { const K = window.PNI.KIND; return T.every((k) => K[k] && /^k-/.test(K[k]) && window.PNI.has(K[k]) && /<(path|rect|circle)/.test(window.PNI.kind(k))) && new Set(T.map((k) => K[k])).size === T.length; }, TYPES), "every beer style has its own PNI icon");
     /* ---- I-35: the picker: icons, no emoji, buttons >= 44 px ---- */
     await page.evaluate(() => window.BARSPLUS.onBeerAccepted({ beer_count: 4 })); await wait(page, 2000);
+    await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); }); await wait(page, 500);   // R-29: the slim line first; "Sök" = the full panel
     const p = await page.evaluate(() => {
       const bs = [...document.querySelectorAll(".bp-strip .bp-tc")];
       return { n: bs.length, h: bs.map((b) => Math.round(b.getBoundingClientRect().height)), w: bs.map((b) => Math.round(b.getBoundingClientRect().width)),

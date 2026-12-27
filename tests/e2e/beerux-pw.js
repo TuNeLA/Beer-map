@@ -210,6 +210,7 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     const mini = await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.beer.favMini") || "null"));
     ok("I-143 the library keeps a small copy of my favourites with their strip kind", !!mini && mini.l.map((x) => x.id + ":" + x.t).join(",") === BLANC + ":vete," + KRON + ":lager," + MARI + ":lager", mini);
     await page.evaluate(() => document.getElementById("btn-beer").click());
+    await page.waitForSelector(".bp-strip:not([hidden]) [data-bmp-full]", { timeout: 6000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });   // R-29: the slim line first; "Sök" = the full panel
     await page.waitForSelector(".bp-strip:not([hidden]) .bp-st-fav", { timeout: 6000 }).catch(() => {});
     const fv = await page.evaluate(() => {
       const s = document.querySelector(".bp-strip:not([hidden])"); if (!s) return null;
@@ -235,7 +236,8 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     ({ ctx, page, errs, calls } = await open(browser, { favs: [] }));
     await page.evaluate(() => PN.beerlib().then((B) => B.favs(true))); await wait(page, 800);
     await page.evaluate(() => document.getElementById("btn-beer").click());
-    await page.waitForSelector(".bp-strip:not([hidden]) [data-bpt]", { timeout: 6000 }).catch(() => {});
+    await page.waitForSelector(".bp-strip:not([hidden]) [data-bmp-full]", { timeout: 6000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });   // R-29: the slim line first; "Sök" = the full panel
+    await wait(page, 300);
     const nf = await page.evaluate(() => { const s = document.querySelector(".bp-strip:not([hidden])"); return s ? { fav: s.querySelectorAll(".bp-st-fav").length, kinds: s.querySelectorAll("[data-bpt]").length } : null; });
     ok("I-143 no favourites: no favourites row, the 10 kinds as before", !!nf && nf.fav === 0 && nf.kinds === 10, nf);
     ok("I-143 (none) no page errors", errs.length === 0, errs);
