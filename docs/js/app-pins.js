@@ -38,7 +38,7 @@
     var html = U.pillHTML(n, U.level(n), { friend: !!b.friend_name, mine: !!b.is_mine, approx: !b.precise, label: label });
     var avi = window.AVPINS ? window.AVPINS.img(b) : "";   // 👤 the person's character in the pin (js/avpins.js)
     if (avi) html = html.replace(/^(<div class="pill[^"]*">)/, "$1" + avi);
-    if (old) avi = window.PNI ? window.PNI.svg("beer", "") : "";
+    if (old) avi = '<span class="pn-last" aria-hidden="true"></span>';   // a clock drawn by CSS (beerui.css): no inline SVG in pins
     // mbx (owner: "no long pills: avatar + small badge count"): a round face + the count badge (js/mapart.js)
     if (window.PNPINS && window.PNPINS.personHTML) html = window.PNPINS.personHTML({ n: n, lvl: U.level(n), friend: !!b.friend_name, mine: !!b.is_mine,
       approx: !b.precise, avatar: avi, name: b.friend_name || (old ? I18N.L("Senaste", "Last") : b.is_mine ? t("you") : ""), nc: !!b._nc,
@@ -524,7 +524,7 @@
   /* owner 31 Dec 2026 ("I see myself twice"): my live marker (blue) and the pin of my last drink were both my face with "Du".
      - I am still about there (60 m, or the accuracy of the fix up to 100 m; an approximate pin: 500 m): ONE marker, my drink
        pin (count, tap = its card), drawn at my live position. The blue marker hides while that pin is really on the map.
-     - I have moved on: the blue marker is me; the old pin is a beer icon with "Senaste" (where I last logged), not a second me. */
+     - I have moved on: the blue marker is me; the old pin is a clock with "Senaste" (where I last logged), not a second me. */
   function meFix() { var l = PN.s.lastLoc; return l && window.GLBARS && window.GLBARS.on && window.GLBARS.on() && l.acc != null && l.acc <= 100 ? l : null; }
   function ownNear(b) { var l = meFix(); return l && U.haversine(l.lat, l.lng, +b.lat, +b.lng) <= (b.precise ? Math.max(60, l.acc) : 500) ? l : null; }
   function meMerged() {   // glmap.js meDraw(): is my own pin on the map, by itself, at my position?

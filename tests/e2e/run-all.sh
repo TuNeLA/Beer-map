@@ -161,6 +161,7 @@ run olbtn     $B olbtn-pw.js      # lane olbtn (24 Nov): I-144 snow look of the 
 run tilt      $A tilt-pw.js       # lane tilt (owner 15 Nov, I-115/I-117 M4): '3D' button above Locate, pitch 50 + two-finger tilt, stored choice, flat when zoomed far out, bounds/fitBounds/clusters when tilted, GL bar tap + one click router, pins on top, reduced = jump, raster = no tilt, aurora night = 62 + 3D tree, frame time flat vs tilted (stub Mapbox without a token)
 run consent   $A consent-pw.js    # lane consent: real app (live site / store) sends no diagnostics before "Ja"; beta + test builds keep them; errors without device fields
 NEEDS_MAPBOX=1 run ui1-map    $A ui1-map-pw.js   # ui1 B5 Ölpasset map style + B10 real zone pill at 360 px
+NEEDS_MAPBOX=1 run houses-map  $A houses-map-pw.js   # owner 31 Dec 2026: Mapbox's own houses at opacity 0 where Lantmateriet houses are loaded, no draw errors
 NEEDS_MAPBOX=1 run barcard-map $A barcard-map-pw.js   # lane barcard I-133: the 9 bar card themes over the light (Skymning) and dark (Natt) GL map + a tap on the open bar's own pin only closes
 # --- UI (mocked Supabase). GATING in CI ---
 run ux3        $B ux3-pw.js

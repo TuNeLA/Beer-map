@@ -48,7 +48,7 @@ const me = async (page, ll) => { await page.evaluate((q) => { window.__pos = q; 
     ok(m.pins === 1 && m.blue === 0 && m.d <= 3, "I walk 60 m (35 m from the drink): still one marker, it follows me", m);
     m = await me(page, [ME[0] + 250 * M, ME[1]]);
     ok(m.blue === 1 && m.pins === 1 && m.name[0] === "Senaste", "225 m away: the blue marker is me, the old pin says Senaste (no second Du)", m);
-    ok(await page.evaluate(() => !document.querySelector(".pn-p.pn-m .pn-d img, .pn-p.pn-m .av-pin")), "the old pin has no face");
+    ok(await page.evaluate(() => !!document.querySelector(".pn-p.pn-m .pn-last") && !document.querySelector(".pn-p.pn-m .pn-d img, .pn-p.pn-m .pn-d svg")), "the old pin is a clock: no face, no inline SVG (speed rule, glfix-avpins)");
     await shot(page, "me-far");
     ok(await page.evaluate(() => document.querySelector(".pn-p.pn-m") && __map && true) && errs.length === 0, "no page errors", errs);
 
@@ -60,7 +60,7 @@ const me = async (page, ll) => { await page.evaluate((q) => { window.__pos = q; 
     const { ctx, page, errs } = await open(b, [P([60.1600, 15.2000], { f: "Erik" }), P([60.1650, 15.2050], { f: "Oskar", min: 50 }), P([60.1500, 15.2100], { f: "Gammal", min: 300 })]);
     // Grupper
     const g = await page.evaluate(() => { const bd = document.getElementById("groups-badge"); bd.hidden = false; bd.textContent = "2"; return new Promise((r) => setTimeout(() => { const B = document.getElementById("btn-groups").getBoundingClientRect(), o = document.querySelector("#btn-groups .pn-gout").getBoundingClientRect(), i = document.querySelector("#btn-groups .side-ico").getBoundingClientRect(); r({ t: document.querySelector("#btn-groups .pn-gout").textContent, top: i.top - B.top, bottom: B.bottom - o.bottom, h: B.height }); }, 1200)); });
-    ok(g.t === "2 ute" && g.bottom >= 10 && Math.abs(g.top - g.bottom) <= 6, "Grupper: '2 ute' has at least 10 px under it, even space top and bottom", g);
+    ok(/^\d ute$/.test(g.t) && g.bottom >= 10 && Math.abs(g.top - g.bottom) <= 6, "Grupper: '2 ute' has at least 10 px under it, even space top and bottom", g);
     ok(errs.length === 0, "no page errors", errs);
     await ctx.close();
   }

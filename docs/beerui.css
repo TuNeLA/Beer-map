@@ -133,3 +133,8 @@ html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-labe
 html body .dock-row>#btn-groups{padding:10px 4px 0 !important;gap:0;line-height:1}
 #btn-groups .pn-gout:not([hidden]){display:flex;align-items:center;justify-content:center;gap:var(--sp-1);height:16px;line-height:16px;overflow:hidden}
 #btn-groups .pn-gout::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+/* "Senaste": the pin of my last drink after I moved on = a small clock (no face: I am the blue marker). */
+.pn-last{position:relative;width:18px;height:18px;border:2px solid var(--ds-amber-t);border-radius:50%}
+.pn-last::before,.pn-last::after{content:"";position:absolute;left:6px;background:var(--ds-amber-t)}
+.pn-last::before{top:2px;width:2px;height:6px}
+.pn-last::after{top:6px;width:5px;height:2px}

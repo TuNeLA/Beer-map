@@ -398,22 +398,26 @@
   /* owner 31 Dec 2026 ("there is some overlap with the old ones"): where Lantmäteriet's houses are loaded they are ALL the
      houses, so Mapbox's own (another outline of the same house, in another colour) step aside. The centre rule below could
      not see two outlines that only partly overlap. Per view: my tile + at least 2 of its 4 neighbours are in the set. */
-  var MB_BLD = ["3d-building", "2d-building", "2d-building-outline"], mbHid = null;
+  var MB_BLD = { "3d-building": "fill-extrusion-opacity", "2d-building": "fill-opacity", "2d-building-outline": "line-opacity" }, mbHid = null, mbOp = {};
   function lmHere() {
     if (!lix || !lix.lm || map.getZoom() < 13.9) return false;
     var c = map.getCenter(), y = Math.floor(c.lat / lix.d[0]), x = Math.floor(c.lng / lix.d[1]), me = ltiles[y + "_" + x];
     if (!me || me.state !== "done") return false;
     return [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(function (d) { return lix.t[(y + d[0]) + "_" + (x + d[1])]; }).length >= 2;
   }
+  // By opacity, not visibility: "visible" on a layer that the style had off broke Mapbox's draw loop (CI, 1 Jan 2027).
   function mbHouses(m) {
-    var hid = cur() !== "mb-sat" && lmHere(), fr = null; if (hid === mbHid) return;
-    try { fr = isStd(m) ? m.style.getFragmentStyle("basemap") : null; } catch (e) {}
-    try {
-      if (fr && fr._layers) MB_BLD.forEach(function (id) { if (fr._layers[id]) fr.setLayoutProperty(id, "visibility", hid ? "none" : "visible"); });
-      else if (m.getLayer("olnu-mb3d")) m.setLayoutProperty("olnu-mb3d", "visibility", hid ? "none" : "visible");
-      else return;
-      mbHid = hid; m.triggerRepaint();
-    } catch (e) {}
+    var hid = cur() !== "mb-sat" && lmHere(), st = null; if (hid === mbHid || (!hid && mbHid === null)) return;
+    try { st = isStd(m) ? m.style.getFragmentStyle("basemap") : null; } catch (e) {}
+    var has = function (id) { return st && st._layers ? st._layers[id] : m.getLayer(id); }, own = st && st._layers ? MB_BLD : { "olnu-mb3d": "fill-extrusion-opacity" }, w = st && st._layers ? st : m;
+    Object.keys(own).forEach(function (id) {
+      try {
+        var l = has(id), k = own[id]; if (!l) return; if (id === "2d-building-outline" && l.type === "fill") k = "fill-opacity";
+        if (hid) { mbOp[id] = w.getPaintProperty(id, k); w.setPaintProperty(id, k, 0); }
+        else w.setPaintProperty(id, k, mbOp[id] === undefined ? null : mbOp[id]);
+      } catch (e) {}
+    });
+    mbHid = hid; m.triggerRepaint();
   }
   var GC = [0.0005, 0.001];
   function gridOf(feats) {
@@ -449,7 +453,7 @@
     if (!m) { setOn(false); return; }
     if (m !== hookedMap) {
       hookedMap = m;
-      m.on("style.load", function () { if (glMap() === m) { dirtyB = dirtyH = true; mbStates = []; mbHasBar = {}; mbH = {}; mbSig = ""; mbGrid = null; mbHid = null; setTimeout(sync, 0); } });
+      m.on("style.load", function () { if (glMap() === m) { dirtyB = dirtyH = true; mbStates = []; mbHasBar = {}; mbH = {}; mbSig = ""; mbGrid = null; mbHid = null; mbOp = {}; setTimeout(sync, 0); } });
       m.on("idle", function () { clearTimeout(idleT); idleT = setTimeout(onIdle, 250); });
     }
     gm = m;
