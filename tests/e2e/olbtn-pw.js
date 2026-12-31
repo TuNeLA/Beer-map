@@ -140,7 +140,7 @@ async function a18(b) {
   const r = await page.evaluate(() => {
     const box = document.createElement("div"); box.style.cssText = "position:fixed;left:0;top:0;z-index:99999;color:#f5a623"; document.body.appendChild(box);
     const out = [];
-    for (const size of [16, 20, 24, 32, 48]) for (const i of [0, 1, 2, 3, 4, 5]) {
+    for (const size of [16, 20, 24, 32, 36]) for (const i of [0, 1, 2, 3, 4, 5]) {
       // sweepD T-56 (13 Dec): under 28 px the svg is crest (in a scaled <g>) + a count badge, 38 x 24 box: measure the crest inside
       // that <g> (its own 24-grid units) and compare the HEIGHT with the size (the small icon is wider on purpose)
       box.innerHTML = RANKICO.svg(i, size); const s = box.firstChild, cg = s.classList.contains("rk-s") ? s.querySelector("g") : s,
@@ -152,7 +152,10 @@ async function a18(b) {
     box.remove(); return out;
   });
   ok(r.every((x) => x.paths === 2 && x.subs === 1), "A18 ranks 1-6: the cap = a top disc + ONE joined skirt outline (the old cap had 6 loose crimp pieces = rays)", r.filter((x) => !(x.paths === 2 && x.subs === 1)).slice(0, 3));
-  ok(r.every((x) => x.w / x.h >= 1.25 && x.h >= 8 && Math.abs(x.px - x.size) < 0.5), "A18: wider than high (a cap from the side, not a round sun) at 16, 20, 24, 32 and 48 px", r.slice(0, 2));
+  ok(r.every((x) => x.w / x.h >= 1.25 && x.h >= 8 && Math.abs(x.px - x.size) < 0.5), "A18: wider than high (a cap from the side, not a round sun) at 16, 20, 24, 32 and 36 px", r.slice(0, 2));
+  // 31 Dec 2026: from 40 px the rank is the colour badge (96 grid, its own frame); the amber marks above stay for the small sizes
+  const big = await page.evaluate(() => [0, 1, 2, 3, 4, 5].map((i) => { const h = RANKICO.svg(i, 48); return /rk-c/.test(h) && /viewBox="0 0 96 96"/.test(h) && !/NaN|undefined/.test(h); }));
+  ok(big.every(Boolean), "ranks 1-6 at 48 px = the colour badge", big);
   ok(errs.length === 0, "a18: no page error", errs);
   await ctx.close();
 }
