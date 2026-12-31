@@ -1,48 +1,55 @@
 /* PintsNow — rank insignia (lane d-profile, owner I-114: "an icon per rank so that each rank feels more unique").
-   ONE function gives the SVG for rank index N (0 = the first rank). No emoji, no images, no text. Every rank of the ladder
-   (SOCIAL.TITLES, 42 today) and every future rank gets its own icon:
-     crest = floor(N / 6): 0 kapsyl (bottle cap) · 1 flaska (bottle) · 2 glas · 3 sejdel (tankard) · 4 fat (barrel) ·
-             5 krona (crown) · 6 strålkrona (tall crown, sun rays) · 7 closed crown with a star · 8+ = crest 7 + one more jewel per
-             step of 6 ranks (colour: small jewel = 1, big jewel = 5, in the rim; one colour: dots)
+   ONE function gives the SVG for rank index N (0 = the first rank). No emoji, no images: amber marks (currentColor) on
+   the navy of the app. Every rank of the ladder (SOCIAL.TITLES, 42 today) and every future rank gets its own icon:
+     crest = floor(N / 6): a beer mark that grows with the rank
+             0 kapsyl (bottle cap) · 1 flaska (bottle) · 2 glas · 3 sejdel (tankard) · 4 fat (barrel) · 5 krona (crown) ·
+             6 strålkrona (crown with rays) · 7+ = strålkrona + one more dot per step of 6 ranks
      pips  = N % 6: 1, 2, 3 chevrons, then 1, 2, 3 stars
-   Three layouts, chosen by the size:
-     from 40 px  COLOUR badge, 96 x 96 box: the object on enamel in a metal frame that grows with the crest (bronze disc, copper
-                 hexagon, brass shield, silver shield + hop leaves, gold + barley, star, sun, sun + barley) + the rank plate
-                 with the pips. Class rk-c. Every svg has its own gradient ids (uid), so two calls give different strings.
-     28–39 px    ONE colour (currentColor), 24 x 24 box: the crest in the top half, the pips under it.
-     under 28 px ONE colour, 38 x 24 box: the crest + a count badge (sweepD T-56). Class rk-s.
+   24 x 24 box: the crest in the top half, the pips under it. From 28 px. Under 28 px: crest + a count badge (sweepD T-56).
    Also the one place that turns a rank value into a rank (index, title, next rank, progress), so Profil and Min uniform
    always show the same rank name, and the one wording of the progress: "N meriter till <next rank>" (a count is
    information only; no "kvar", no push).
+   From 40 px (Min uniform): a badge in full colour, frame and metal grow with the crest. Under 40 px: the amber marks.
    Public: window.RANKICO = { svg(n, size, cls), plate(n, size), info(value), mine(), indexOf(title), progText(r), count() }. */
 (function () {
   "use strict";
   var W = window;
   var C = 'fill="currentColor"', ST = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"';
   function num(v) { return String(Math.round(v * 100) / 100); }
-  /* ---------- one-colour crests (24 box, crest in y 0.5–13): solid shapes with clean cuts of 1 unit, no hairlines ---------- */
-  function f(d) { return '<path ' + C + ' fill-rule="evenodd" d="' + d + '"/>'; }
-  function l(d, w) { return '<path ' + ST + ' stroke-width="' + w + '" d="' + d + '"/>'; }
-  function dot(x, y, r) { return '<circle cx="' + num(x) + '" cy="' + num(y) + '" r="' + r + '" ' + C + '/>'; }
-  function cap() {   // the disc (a ring) and under it ONE crimped skirt that follows its curve
-    var rx = 7.8, ry = 4.1, cy = 4.8, K = 7, d, i;
-    function P(t, g, h) { return num(12 - (rx + g) * Math.cos(t)) + " " + num(cy + (ry + g * .6) * Math.sin(t) + h); }
-    d = "M" + P(0, .1, 1.3);
-    for (i = 1; i <= 16; i++) d += "L" + P(i * Math.PI / 16, .1, 1.2);
-    d += "L" + P(Math.PI, .7, 3.2);
-    for (i = K; i > 0; i--) d += "L" + P(Math.PI * (i - .5) / K, .9, 4.6) + "L" + P(Math.PI * (i - 1) / K, .5, i === 1 ? 3.2 : 2.7);
-    return f("M4.2 4.8a7.8 4.1 0 1 0 15.6 0a7.8 4.1 0 1 0-15.6 0zM6.6 4.7a5.4 2.3 0 1 1 10.8 0a5.4 2.3 0 1 1-10.8 0z") + f(d + "z");
+  var CROWN = '<path ' + C + ' stroke="currentColor" stroke-width=".9" stroke-linejoin="round" d="M6.7 11.4 5.7 4.1l3.5 2.8L12 2l2.8 4.9 3.5-2.8-1 7.3z"/>';
+  var RAYS = '<path ' + C + ' stroke="currentColor" stroke-width=".8" stroke-linejoin="round" d="M7.5 11.6 6.7 6.7l2.8 2L12 5.3l2.5 3.4 2.8-2-.8 4.9z"/>' +
+    '<path ' + ST + ' stroke-width="1.4" d="M12 .9v1.9M7.7 1.9l.9 1.6M16.3 1.9l-.9 1.6M4.2 4.9l1.5 1M19.8 4.9l-1.5 1"/>';
+  // kapsyl (uifix4 + lane olbtn 24 Nov, owner A18 "the cap looks a bit like a sun at small size": redraw with clearer ridges).
+  // A crown cap seen from the side and a little above: a flat top disc (rim ring cut out, even-odd), then ONE solid skirt
+  // (a band that follows the curve of the cap) with deep V crimps cut up from its bottom edge. The skirt is joined at the
+  // top, so the crimps read as the folds of one cap and not as separate rays (the uifix4 cap was 6 loose flared pieces).
+  // Readable at 16-48 px (lane olbtn sheet A18-caps-*.png).
+  function ell(cy, rx, ry) { return "M" + num(12 - rx) + " " + num(cy) + "a" + num(rx) + " " + num(ry) + " 0 1 0 " + num(2 * rx) + " 0a" + num(rx) + " " + num(ry) + " 0 1 0 " + num(-2 * rx) + " 0z"; }
+  function cap() {
+    var cy = 3.5, rx = 6.6, ry = 2.4, gap = 0.85, H = 4.6, fl = 0.55, K = 6, deep = 2.3, d = "", i;
+    function P(t, f, dy) { return num(12 - (rx + f) * Math.cos(t)) + " " + num(cy + gap + ry * Math.sin(t) + dy); }
+    d = "M" + P(0, 0, 0);
+    for (i = 1; i <= 24; i++) d += "L" + P(i * Math.PI / 24, 0, 0);   // top edge of the skirt: the lower half of the disc
+    // the bottom edge back from right to left: crimp tips (odd i) and V notches (even i). Each inner notch goes on up the
+    // skirt as a thin slot (a fold line), so the ridges stay clear at 32-48 px; at 16 px the slots close and the V's remain.
+    for (i = 2 * K; i >= 0; i--) {
+      var t = i * Math.PI / (2 * K), w = .045 * Math.sin(t) + .018;
+      if (i % 2) d += "L" + P(t, fl, H);
+      else if (i === 0 || i === 2 * K) d += "L" + P(t, fl * .6, H - .4);
+      else d += "L" + P(t + w, fl * .6, H - deep) + "L" + P(t + w, 0, 1.3) + "L" + P(t - w, 0, 1.3) + "L" + P(t - w, fl * .6, H - deep);
+    }
+    d += "z";
+    return '<path ' + C + ' fill-rule="evenodd" d="' + ell(cy, rx, ry) + ell(cy, 5.3, 1.75) + ell(cy, 4.3, 1.2) + '"/><path ' + C + ' d="' + d + '"/>';
   }
-  var BAND = "M6.4 10.7h11.2l-.3 2.3H6.7z", IMP = "M12 2.7C16.4 1 20.5 4.4 18 9.7H6C3.5 4.4 7.6 1 12 2.7zM11.2 4.5C8.6 3.6 6.2 5 7.4 8.2l1.7-2.1 2.1 2.1zM12.8 4.5C15.4 3.6 17.8 5 16.6 8.2l-1.7-2.1-2.1 2.1z";
   var CREST = [
     cap(),
-    f("M10.3.4h3.4v1.7h-3.4zM10.6 2.9h2.8c0 2.3 2.4 2.5 2.4 4.9V12a1 1 0 0 1-1 1H9.2a1 1 0 0 1-1-1V7.8c0-2.4 2.4-2.6 2.4-4.9zM8.2 7.9v2.7h5V7.9z"),
-    '<g transform="translate(1.8 0) scale(.85 1)">' + f("M6.9 4.7h10.2l-1.3 7.4a1.1 1.1 0 0 1-1.1.9H9.3a1.1 1.1 0 0 1-1.1-.9zM8.9 6l.8 5h1.4l-.6-5z") + f("M6.7 3.7L6.5 2.3C6.8.9 8.6.4 9.6 1.1 10.9.2 13.1.2 14.4 1.1 15.4.4 17.2.9 17.5 2.3l-.2 1.4z") + "</g>",
-    f("M5.6 5.4h9v6.4a1.2 1.2 0 0 1-1.2 1.2H6.8a1.2 1.2 0 0 1-1.2-1.2zM7.6 7v4.2h1.2V7zM11.4 7v4.2h1.2V7z") + f("M5.7 4.4A2 2 0 0 1 5.6 1a2.8 2.8 0 0 1 4.6-.4 2.4 2.4 0 0 1 3.7.8 1.6 1.6 0 0 1 .7 3z") + l("M15.2 6.6h1.4a1.8 1.8 0 0 1 1.8 1.8v1a1.8 1.8 0 0 1-1.8 1.8h-1.4", 1.6),
-    f("M7.7.5h8.6q.9 1.2 1.4 2.6H6.3Q6.8 1.7 7.7.5zM6 4.1h3.1v5.3H6q-.6-2.7 0-5.3zM10.1 4.1h3.8v5.3h-3.8zM14.9 4.1H18q.6 2.6 0 5.3h-3.1zM6.3 10.4h11.4q-.5 1.4-1.4 2.6H7.7Q6.8 11.8 6.3 10.4z"),
-    f("M6.3 9.7L4.9 3.9l3.8 2.2L12 1.7l3.3 4.4 3.8-2.2-1.4 5.8z") + f(BAND) + dot(4.8, 3.3, 1.2) + dot(12, 1.6, 1.3) + dot(19.2, 3.3, 1.2),
-    f("M6.8 9.8L5.4 5.2l3.8 1.7L12 3.2l2.8 3.7 3.8-1.7-1.4 4.6z") + f("M6.9 10.8h10.2l-.3 2.2H7.2z") + l("M12 .8v.9M7.7 1.4l.6 1.4M16.3 1.4l-.6 1.4M3.3 2.6l1.1 1M20.7 2.6l-1.1 1M2.2 7.2h1.5M21.8 7.2h-1.5", 1.4),
-    f(IMP) + f(BAND) + dot(12, 1.5, 1.3) + l("M3.2 2.2l1.2 1M20.8 2.2l-1.2 1M1.8 6.8h1.4M22.2 6.8h-1.4", 1.4)
+    '<path ' + C + ' d="M10.8 1h2.4v3.3c0 1 2 1.6 2 3.5v3.6a1 1 0 0 1-1 1H9.8a1 1 0 0 1-1-1V7.8c0-1.9 2-2.5 2-3.5z"/>',
+    '<path ' + ST + ' stroke-width="1.5" d="M8.2 1.6h7.6l-1 10.4H9.2z"/><path ' + C + ' d="M8.7 5.6h6.6l-.6 6H9.3z"/>',
+    '<rect x="6.6" y="4.4" width="7.8" height="7.6" rx="1.2" ' + C + '/><path ' + ST + ' stroke-width="1.5" d="M14.6 6.1h1.2a1.9 1.9 0 0 1 1.9 1.9v.7a1.9 1.9 0 0 1-1.9 1.9h-1.2"/>' +
+      '<circle cx="7.8" cy="3.8" r="1.7" ' + C + '/><circle cx="10.5" cy="3.1" r="1.9" ' + C + '/><circle cx="13.2" cy="3.8" r="1.7" ' + C + '/>',
+    '<path ' + ST + ' stroke-width="1.5" d="M8.4 1.9h7.2c1.9 3.3 1.9 6.7 0 10H8.4c-1.9-3.3-1.9-6.7 0-10z"/><path ' + ST + ' stroke-width="1.3" d="M7.4 5.1h9.2M7.4 8.7h9.2"/>',
+    CROWN,
+    RAYS
   ];
   function star(cx, cy, R) {
     var p = [], r = R * 0.42;
@@ -52,37 +59,29 @@
   function pips(step) {
     var n = step % 3 + 1, out = "", i;
     if (step < 3) {   // 1–3 chevrons, stacked
-      var y0 = 14.8 + (3 - n) * 1.5;
-      for (i = 0; i < n; i++) out += '<path fill="none" stroke="currentColor" stroke-width="1.75" d="M5.6 ' + num(y0 + i * 3 + 2.3) + 'L12 ' + num(y0 + i * 3) + 'l6.4 2.3"/>';
+      var y0 = 14.2 + (3 - n) * 1.5;
+      for (i = 0; i < n; i++) out += '<path ' + ST + ' stroke-width="1.7" d="M6.2 ' + num(y0 + i * 3 + 3) + 'L12 ' + num(y0 + i * 3) + 'l5.8 3"/>';
       return out;
     }
-    var xs = n === 1 ? [12] : n === 2 ? [7.8, 16.2] : [4.2, 12, 19.8];   // 1–3 stars, in a row
-    for (i = 0; i < n; i++) out += star(xs[i], 19.2, n === 1 ? 4.6 : n === 2 ? 4.2 : 3.9);
+    var xs = n === 1 ? [12] : n === 2 ? [8.2, 15.8] : [4.9, 12, 19.1];   // 1–3 stars, in a row
+    for (i = 0; i < n; i++) out += star(xs[i], 18.6, n === 1 ? 3.9 : 3.3);
     return out;
   }
   function crest(tier) {
     if (tier < CREST.length) return CREST[tier];
-    var extra = tier - (CREST.length - 1), out = '<g transform="translate(1.3 0) scale(.89)">' + CREST[CREST.length - 1] + "</g>", gap = Math.min(2.6, 18 / extra);   // future ranks: one more dot per tier
-    for (var i = 0; i < extra; i++) out += '<circle cx="' + num(12 + (i - (extra - 1) / 2) * gap) + '" cy="12.9" r="' + num(Math.min(0.9, gap / 3)) + '" ' + C + '/>';
+    var extra = tier - (CREST.length - 1), out = RAYS, gap = Math.min(2.4, 16 / extra);   // future ranks: one more dot per tier
+    for (var i = 0; i < extra; i++) out += '<circle cx="' + num(12 + (i - (extra - 1) / 2) * gap) + '" cy="13.1" r="' + num(Math.min(0.8, gap / 3)) + '" ' + C + '/>';
     return out;
   }
   // sweepD T-56 (review13 IC-15): under 28 px the 3 stars / chevrons are 4 px blobs. Small = the crest alone (1.5x, centred in the
   // 24 box) + a count badge to its right: the number (11 px, 700) and ONE drawn mark (star or chevron). The svg gets wider
   // (viewBox 38 x 24); the height stays the size the caller asked for. Same rank = same picture; no emoji, no <text>.
-  var SMALL = 28, COLOUR = 40, SZ = [1.22, 1.32, 1.32, 1.3, 1.32, 1.22];   // SZ: crest scale in the small layout, so that no crest touches the count
+  var SMALL = 28;
   function badge(step) {
     var n = step % 3 + 1, mark = step < 3 ? '<path ' + ST + ' stroke-width="2.2" d="M30.4 15.2L34 11.8l3.6 3.4"/>' : star(34, 12.4, 4);
     // the number is drawn (paths, not <text>: an svg text node would join the row's textContent, e.g. "3Löjtnant Lager")
     var D = { 1: "M24.2 10.9l2.4-1.9v8.2", 2: "M23.6 11a2.4 2.4 0 0 1 4.7.8c0 1.7-1.7 2.8-4.7 5.4h4.9", 3: "M23.7 9.2h4.4l-2.5 3.1a2.4 2.4 0 1 1-2 3.8" };
     return '<path ' + ST + ' stroke-width="2" d="' + D[n] + '"/>' + mark;
-  }
-  function svg(n, size, cls) {
-    n = Math.max(0, n | 0); size = size || 24;
-    if (size >= COLOUR) return '<svg class="rk-ico rk-c' + (cls ? " " + cls : "") + '" data-rk="' + n + '" width="' + size + '" height="' + size + '" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' + colour(n) + "</svg>";
-    var small = size < SMALL, vw = small ? 38 : 24, tier = Math.floor(n / 6), z = tier > 5 ? 1.04 : SZ[tier];
-    return '<svg class="rk-ico' + (small ? " rk-s" : "") + (cls ? " " + cls : "") + '" data-rk="' + n + '" width="' + (small ? Math.round(size * vw / 24) : size) + '" height="' + size +
-      '" viewBox="0 0 ' + vw + ' 24" aria-hidden="true" focusable="false">' +
-      (small ? '<g transform="translate(' + num(11 - 12 * z) + " " + num(12 - 6.8 * z) + ") scale(" + z + ')">' + crest(tier) + "</g>" + badge(n % 6) : crest(Math.floor(n / 6)) + pips(n % 6)) + "</svg>";
   }
   /* ---------- colour version (from 40 px): badge in a 96 x 96 box ---------- */
   // Medallion (y 2–62, the object of the crest) + rank plate (y 57–95, always the same place: the count is easy to read).
@@ -308,6 +307,15 @@
     return K.defs() + body;
   }
 
+  var COLOUR = 40;
+  function svg(n, size, cls) {
+    n = Math.max(0, n | 0); size = size || 24;
+    if (size >= COLOUR) return '<svg class="rk-ico rk-c' + (cls ? " " + cls : "") + '" data-rk="' + n + '" width="' + size + '" height="' + size + '" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' + colour(n) + "</svg>";
+    var small = size < SMALL, vw = small ? 38 : 24;
+    return '<svg class="rk-ico' + (small ? " rk-s" : "") + (cls ? " " + cls : "") + '" data-rk="' + n + '" width="' + (small ? Math.round(size * vw / 24) : size) + '" height="' + size +
+      '" viewBox="0 0 ' + vw + ' 24" aria-hidden="true" focusable="false">' +
+      (small ? '<g transform="translate(-5.2 2.9) scale(1.32)">' + crest(Math.floor(n / 6)) + "</g>" + badge(n % 6) : crest(Math.floor(n / 6)) + pips(n % 6)) + "</svg>";
+  }
   function plate(n, size) { return '<span class="rk-plate" aria-hidden="true">' + svg(n, size || 48) + "</span>"; }
 
   /* ---------- rank value → rank ---------- */
