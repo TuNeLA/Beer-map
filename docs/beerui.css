@@ -122,3 +122,10 @@ html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-labe
 .la-foot{position:sticky;bottom:0;padding:var(--sp-3) 0;background:var(--ds-sheet)}
 .la-save{width:100%;min-height:48px}
 .nl-late{width:100%;margin:var(--sp-3) 0}
+/* nycount (owner 31 Dec 2026): New Year countdown. Under the LIVE line, between the "Ute" chip and the map buttons. */
+.ny-chip{position:fixed;z-index:1001;left:50%;top:calc(env(safe-area-inset-top,0px) + 100px);transform:translateX(-50%);padding:var(--sp-2) var(--sp-3);border:1px solid var(--ds-amber-t);border-radius:var(--r-pill);background:var(--ds-sheet);color:var(--ds-amber-t);font:700 var(--fs-16)/20px var(--ds-sans);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.ny-big{position:fixed;z-index:1200;left:0;right:0;top:32%;text-align:center;color:var(--ds-amber-t);font-weight:700;font-family:var(--ds-sans);text-shadow:0 4px 24px var(--ds-sheet),0 0 4px var(--ds-sheet);pointer-events:none}
+.ny-num{font-size:160px;line-height:1;animation:nyPop var(--m-5) var(--e-std) both}
+.ny-hny{font-size:48px;line-height:1.1;animation:nyPop var(--m-5) var(--e-std) both}
+@keyframes nyPop{from{transform:scale(1.5);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.ny-num,.ny-hny{animation:none}}
