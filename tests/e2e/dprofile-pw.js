@@ -236,7 +236,7 @@ const scrollTo = async (page, y, sel) => { await page.evaluate(([y, sel]) => { c
       const u = await page.evaluate(() => { const b = document.getElementById("sheet-body"), ic = b.querySelector(".uni-ico svg.rk-ico"), bar = b.querySelector(".uni-box .rank-bar > span");
         return { rank: (b.querySelector(".uni-rank") || {}).textContent, ico: ic && ic.getAttribute("data-rk"), icoW: ic && ic.getBoundingClientRect().width, next: (b.querySelector(".uni-next") || {}).textContent,
           bar: bar && bar.style.width, text: b.textContent, chev: !!b.querySelector(".uni-chev") }; });
-      ok("C Min uniform: the same rank name and icon as Profil, the icon at 48 px, progress in merits", u.rank === p.rank.title && u.ico === p.rank.ico && u.icoW === 48 && u.next === "12 meriter till Premiärlöjtnant Pilsner" && u.bar === "40%" && !u.chev && !/kvar till/.test(u.text), u);
+      ok("C Min uniform: the same rank name and icon as Profil, the icon at 120 px (colour badge), progress in merits", u.rank === p.rank.title && u.ico === p.rank.ico && u.icoW === 120 && u.next === "12 meriter till Premiärlöjtnant Pilsner" && u.bar === "40%" && !u.chev && !/kvar till/.test(u.text), u);
       await page.evaluate(() => window.MERITER.explain()); await wait(page, 900);
       const mx = await page.evaluate(() => { const b = document.getElementById("sheet-body"), r = b.querySelector(".mer-me .mer-rank");
         return { rank: r && r.textContent, ico: r && r.querySelector("svg.rk-ico") && r.querySelector("svg.rk-ico").getAttribute("data-rk"), next: (b.querySelector(".mer-me .mer-next") || {}).textContent }; });

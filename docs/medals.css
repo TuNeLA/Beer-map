@@ -86,7 +86,7 @@
 .uni-box{border:1px solid var(--ds-border,rgba(255,255,255,.1));border-radius:var(--r-lg);overflow:hidden}
 /* R1-06: the medals = ONE grouped list of rows (iOS / DESIGN list card); words never break inside */
 .medal-grid{grid-template-columns:minmax(0,1fr);gap:0;background:var(--ds-card,#19233a);border-radius:var(--r-lg);overflow:hidden}
-.medal-grid .medal,.medal-grid .medal.on,.medal-grid .medal.on.soft{grid-template-columns:36px minmax(0,1fr);column-gap:var(--ds-3,12px);row-gap:2px;
+.medal-grid .medal,.medal-grid .medal.on,.medal-grid .medal.on.soft{grid-template-columns:56px minmax(0,1fr);column-gap:var(--ds-3,12px);row-gap:2px;
   min-height:56px;padding:var(--ds-3,12px) var(--ds-4,16px);border:0;border-radius:0;background:transparent;box-shadow:none}
 .medal-grid .medal+.medal{box-shadow:inset 0 1px 0 var(--ds-border,rgba(255,255,255,.1))}
 .medal-grid .md-n,.medal-grid .md-d{overflow-wrap:normal;word-break:normal}
@@ -120,3 +120,12 @@
 .md-bd .md-lk svg{width:13px;height:13px}
 .medal .md-e2 .rb-hang+.md-em{margin-top:-1px}
 :root{--md-foam:#fffaf0;--md-sh:rgba(0,0,0,.35)}
+/* drawn medal art (img/medals): the frame shape shows the family, the metal shows the level. Locked = grey, dim, with the lock. */
+.md-bd.md-pic,.md-bd.md-pic.md-lock{width:56px;height:56px;border-radius:0;background:none;box-shadow:none}
+.md-pic img{display:block;width:56px;height:56px}
+.md-pic.md-lock img{filter:grayscale(.9) brightness(1.1)}
+.md-bd.md-pic .md-lk{right:0;bottom:0}
+.medal-grid .medal:has(.md-pic) .md-n{align-self:end}
+.medal-grid .medal:has(.md-pic) .md-d{align-self:start}
+/* the colour rank badge has its own frame: no navy plate around it */
+.uni-ico .rk-plate{width:120px;height:120px;border:0;background:none;box-shadow:none}

@@ -167,10 +167,10 @@ const head = (page) => page.evaluate(() => {
       const cr = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
       const out = { n: lis.length, on: 0, locked: 0, emoji: [], noSvg: [], lowContrast: [], lockNoIcon: [], lockText: [] };
       lis.forEach((li) => {
-        const e = li.querySelector(".md-e"), bd = e && e.querySelector(".md-bd"), g = bd && bd.querySelector("svg.md-g"), name = (li.querySelector(".md-n") || {}).textContent;
+        const e = li.querySelector(".md-e"), bd = e && e.querySelector(".md-bd"), g = bd && bd.querySelector("svg.md-g, img[src*='img/medals/']"), name = (li.querySelector(".md-n") || {}).textContent;
         if (e && EMO.test(e.textContent)) out.emoji.push(name);
         if (!g) { out.noSvg.push(name); return; }
-        if (li.classList.contains("on")) { out.on++; const c = cr(getComputedStyle(g).color, getComputedStyle(bd).backgroundColor); if (c < 3) out.lowContrast.push([name, c.toFixed(2)]); }
+        if (li.classList.contains("on")) { out.on++; if (g.tagName === "IMG") { if (!g.naturalWidth && g.complete) out.noSvg.push(name); return; } const c = cr(getComputedStyle(g).color, getComputedStyle(bd).backgroundColor); if (c < 3) out.lowContrast.push([name, c.toFixed(2)]); }
         else { out.locked++; if (!bd.querySelector(".md-lk svg.pi-lock")) out.lockNoIcon.push(name); }
         const d = li.querySelector(".md-d"); if (d && /^\s*\p{Extended_Pictographic}/u.test(d.textContent)) out.lockText.push(name);
       });
@@ -179,7 +179,7 @@ const head = (page) => page.evaluate(() => {
       return out;
     });
     ok("T-51: Min uniform lists medals (earned + locked)", m.n > 4 && m.on > 0 && m.locked > 0, m);
-    ok("T-51: every medal is a drawn badge (PNI glyph in a disc), no OS emoji", m.emoji.length === 0 && m.noSvg.length === 0, { emoji: m.emoji.slice(0, 5), noSvg: m.noSvg.slice(0, 5) });
+    ok("T-51: every medal is a drawn badge (medal art or a PNI glyph in a disc), no OS emoji", m.emoji.length === 0 && m.noSvg.length === 0, { emoji: m.emoji.slice(0, 5), noSvg: m.noSvg.slice(0, 5) });
     ok("T-51: earned badge glyph vs its disc colour >= 3:1", m.lowContrast.length === 0, m.lowContrast);
     ok("T-50: locked medal = a drawn lock on the badge, no '🔒' text", m.lockNoIcon.length === 0 && m.lockText.length === 0, { lockNoIcon: m.lockNoIcon.slice(0, 5), lockText: m.lockText.slice(0, 5) });
     ok("T-56: rank icon under 28 px = crest + count badge (a drawn 3 + mark, no <text>); 48 px keeps the full insignia; height = the size asked", m.rank.small && m.rank.h20 === "20", m.rank);

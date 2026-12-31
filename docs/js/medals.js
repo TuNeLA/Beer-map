@@ -315,7 +315,11 @@
   function ratio(a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
   function badgeColour(id) { var f = famOf[id] || { c: FALLBACK[hashId(id) % FALLBACK.length] }; return f.c[1]; }
   function inkOf(bg) { var l = lum(bg); return ratio(l, INK_D) >= ratio(l, INK_L) ? "d" : "l"; }
+  // Drawn medal art (img/medals/<id>.svg, one file per medal, ribbon included). A new medal without a file keeps the disc + glyph.
+  var ART = {}; "advent alltid b15 b40 b5 bingo cer_ankaret cer_citat cer_clown cer_comeback cer_dansgolv cer_filosof cer_hjalte cer_kebab cer_stil chauffor dagsljus detektiv erovrare eskort faltresa faltskar fettis fortrupp fredag13 guldhast halloween hemmarsch hemvarn het inryckt jul komhem kompani kompisvakt kospanare kraftskiva krigsfoto krogrunda kung lekledare liga lucia m1 m10 m100 m1000 m250 m50 m500 medevac midsommar n100 n25 n5 nyar orakel oraklet pask pl_dalarna pl_ny pl_stad pluton punktlig raddare radio riksturne runda samman sg10 sg100 sidospar signal skalrunda sommelier spion spoke sr10 sr100 stammis tipsare tisdag trumslag tuppen u_buddy3 u_ci1 u_ci25 u_driver3 u_escort3 u_event1 u_event5 u_gang1 u_gang20 u_gang5 u_home1 u_home10 u_host u_jul u_lan3 u_lan8 u_lask5 u_lucia u_mids u_nyar u_pass10 u_pass25 u_pass5 u_photo10 u_play1 u_play10 u_price1 u_price10 u_ride1 u_ride5 u_skal1 u_skal10 u_town10 u_town2 u_town5 u_water5 u_win5 uggla uppdrag uppdrag3 valborg vatten".split(" ").forEach(function (k) { ART[k] = 1; });
   function badgeHTML(id, locked) {
+    if (ART[id]) return '<span class="md-bd md-pic' + (locked ? " md-lock" : "") + '"><img src="./img/medals/' + id + '.svg" width="56" height="56" alt="" loading="lazy" decoding="async">' +
+      (locked && window.PNI ? '<span class="md-lk">' + PNI.svg("lock", "") + "</span>" : "") + "</span>";
     var P = window.PNI, g = GLYPH[id] && P && P.has(GLYPH[id]) ? GLYPH[id] : "medal", bg = badgeColour(id);
     var svg = P ? P.svg(g, "md-g") : "";
     return '<span class="md-bd' + (locked ? " md-lock" : " md-ink-" + inkOf(bg)) + '" data-g="' + g + '"' + (locked ? "" : ' style="--md-bg:' + bg + '"') + ">" + svg +
@@ -355,7 +359,7 @@
           pct: r0.nextAt ? Math.max(0, Math.min(100, Math.round(100 * (total - st0) / Math.max(1, r0.nextAt - st0)))) : 100 }; }
         r.mer = hasM;
         var prog = R ? R.progText(r) : "";
-        h += (R ? '<div class="uni-ico">' + R.plate(r.idx, 48) + "</div>" : "") +
+        h += (R ? '<div class="uni-ico">' + R.plate(r.idx, 120) + "</div>" : "") +
           '<div class="uni-rank">' + esc(r.title) + "</div>" +
           '<div class="uni-sub">' + esc((U.n1 || String)(L("Grad ", "Rank ") + (r.idx + 1) + "/" + r.n + " · " + total +
             (hasM ? L(" meriter", " merits") + (o.total != null ? L(" · " + (o.total | 0) + " drycker totalt", " · " + (o.total | 0) + " drinks total") : "") : L(" öl totalt", " beers total")))) + "</div>" +
@@ -379,7 +383,7 @@
       body.appendChild(el("h3", { text: L(earned.length + " av " + visible.length + " medaljer", earned.length + " of " + visible.length + " medals") }));
       var grid = el("ul", { class: "medal-grid" });
       earned.forEach(function (x) {
-        var me = el("span", { class: "md-e md-e2", "aria-hidden": "true" }, [el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(x.m.id) }), el("span", { class: "md-em", html: badgeHTML(x.m.id, false) })]);
+        var me = el("span", { class: "md-e md-e2", "aria-hidden": "true" }, [ART[x.m.id] ? null : el("span", { class: "rb rb-hang", style: "background:" + ribbonBg(x.m.id) }), el("span", { class: "md-em", html: badgeHTML(x.m.id, false) })]);
         grid.appendChild(el("li", { class: "medal on" + (x.m.secret ? " soft" : ""), "data-md": x.m.id }, [
           me,
           el("span", { class: "md-n", text: x.m.name + (x.count > 1 ? " ×" + x.count : "") }),

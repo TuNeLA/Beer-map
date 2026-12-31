@@ -527,6 +527,12 @@ safety in their own group; blocked users under privacy).
 - Emoji map additions: 👍 👎, 🪖 / 🎗️ → `medal`, every clock face → `clock`.
 <!-- ds50 icons END -->
 
+## Medal, rank and beer art (31 Dec 2026)
+- Medals: one file per medal, `docs/img/medals/<id>.svg` (96 grid, ribbon included), 56 px in the list. The frame shape = the family
+  (coin, crescent, pub sign, flower, shield, clover, sun, order star, hexagon, octagon, oval). The metal = the level. Locked = grey + lock.
+  A new medal without a file shows the old disc + PNI glyph until its art is there.
+- Ranks: `js/rankico.js`. From 40 px a colour badge (no plate around it), under 40 px one colour (`currentColor`).
+
 <!-- ds51 bar START -->
 ## Krogkortet, friends here (ds51)
 
