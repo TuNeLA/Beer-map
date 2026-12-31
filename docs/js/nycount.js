@@ -13,7 +13,7 @@
   function two(n) { return (n < 10 ? "0" : "") + n; }
   function show(t, cls) {
     if (!big) big = make("ny-big"); if (last === t) return; last = t;
-    big.className = "ny-big " + cls; big.textContent = t; big.style.animation = "none"; void big.offsetWidth; big.style.animation = "";
+    big.className = "ny-big"; big.classList.add(cls); big.textContent = t; big.style.animation = "none"; void big.offsetWidth; big.style.animation = "";
   }
   function tick() {
     clearTimeout(tm);
@@ -21,7 +21,7 @@
     if ((S && S.off && S.off()) || left > 6 * 36e5 || left < -8000) { drop(); if (left > 6 * 36e5) tm = setTimeout(tick, Math.min(left - 6 * 36e5 + 50, 6e5)); else tm = setTimeout(tick, 6e5); return; }
     if (left <= 0) {
       if (chip) { chip.remove(); chip = null; }
-      if (last !== "ny") { show(L("Gott nytt år!", "Happy New Year!"), "ny-hny"); last = "ny"; try { S.check(); W.PNSkyFx._maybe(S.now()); } catch (e) {} }
+      if (last !== "hny") { show(L("Gott nytt år!", "Happy New Year!"), "ny-hny"); last = "hny"; try { S.check(); W.PNSkyFx._maybe(S.now()); } catch (e) {} }
     } else if (s <= 10) { if (chip) { chip.remove(); chip = null; } show(String(s), "ny-num"); }
     else {
       if (!chip) chip = make("ny-chip");

@@ -901,12 +901,12 @@
   }
   function meDraw(m) {
     if (!m || !m.getSource || !m.getSource(SRC_ME)) return;
-    var z = map.getZoom();
+    var z = map.getZoom(), mrg = false; try { mrg = !!(window.PN && PN.meMerged && PN.meMerged()); } catch (e) {}   // my own drink pin IS me (app-pins.js)
     if (meCov && meLL) {   // the icon I stood beside is gone, or I have walked away from it: at once (the full check follows)
       var p0 = map.latLngToContainerPoint(meLL), p1 = map.latLngToContainerPoint(meCov.ll), far = Math.sqrt((p0.x - p1.x) * (p0.x - p1.x) + (p0.y - p1.y) * (p0.y - p1.y));
       if (far > (meCov.r * (meCov.sz || 1) + meR * 1.05) * zk(z) + 2 || (!/^(pl|cl):/.test(meCov.id) && !shownPart(meCov.id, z))) meCov = null;
     }
-    var at = meAt && shownPart(meAt.id, z) ? meAt : meCov, ll = at ? at.ll : meLL || (meAt ? meAt.ll : null), f = [], off = [0, 0];
+    var at = meAt && shownPart(meAt.id, z) ? meAt : meCov, ll = mrg ? null : at ? at.ll : meLL || (meAt ? meAt.ll : null), f = [], off = [0, 0];
     if (ll) {
       var img = meImage(m, !!(at || meAt));
       // beside the icon: a PAINT translate in screen px (a layout offset made GL show the old feature with the new offset

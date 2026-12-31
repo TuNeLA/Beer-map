@@ -25,22 +25,23 @@
   PN.put({
     lvlClass: lvlClass, lvOf: lvOf, lvName: lvName, streakToastText: streakToastText, skalCount: skalCount,
     skalBtn: skalBtn, beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup,
-    render: render, openBarById: openBarById, openBar: openBar
+    meMoved: meMoved, render: render, openBarById: openBarById, openBar: openBar
   });
   // </split:imports>
 
   function lvlClass(l) { return l === 2 ? " medevac" : l === 1 ? " hot" : ""; }
   // Single pin: compact pill "N 🍺". Streak shows only as the pill border.
   function beerIcon(b) {
-    var n = Math.max(1, U.drinks(b));
+    var n = Math.max(1, U.drinks(b)), old = b.is_mine && meFix() && !ownNear(b);   // old = I have moved on (see ownNear)
     var label = b.friend_name ? '<span class="bm-name">' + U.esc(b.friend_name) + "</span>" :
       b.is_mine ? '<span class="bm-name bm-me">' + U.esc(t("you")) + "</span>" : "";
     var html = U.pillHTML(n, U.level(n), { friend: !!b.friend_name, mine: !!b.is_mine, approx: !b.precise, label: label });
     var avi = window.AVPINS ? window.AVPINS.img(b) : "";   // 👤 the person's character in the pin (js/avpins.js)
     if (avi) html = html.replace(/^(<div class="pill[^"]*">)/, "$1" + avi);
+    if (old) avi = window.PNI ? window.PNI.svg("beer", "") : "";
     // mbx (owner: "no long pills: avatar + small badge count"): a round face + the count badge (js/mapart.js)
     if (window.PNPINS && window.PNPINS.personHTML) html = window.PNPINS.personHTML({ n: n, lvl: U.level(n), friend: !!b.friend_name, mine: !!b.is_mine,
-      approx: !b.precise, avatar: avi, name: b.friend_name || (b.is_mine ? t("you") : ""), nc: !!b._nc,
+      approx: !b.precise, avatar: avi, name: b.friend_name || (old ? I18N.L("Senaste", "Last") : b.is_mine ? t("you") : ""), nc: !!b._nc,
       beer: window.MYBEER && (b.is_mine || b.friend_name) ? window.MYBEER.forPin(b) : "" });   // lane mybeer I-146: my / a group mate's beer
     return L.divIcon({ html: html, className: b.friend_name || b.is_mine ? "pp-f" : "", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -18] });
   }
@@ -520,18 +521,36 @@
      pin and cluster and made new ones: on the map that was a blink of all people at each poll and at the z 11 / z 16
      zoomend. Now a pin with the same key keeps its element; only its icon / place / order changes when the data changed. */
   var peopleMk = {};
+  /* owner 31 Dec 2026 ("I see myself twice"): my live marker (blue) and the pin of my last drink were both my face with "Du".
+     - I am still about there (60 m, or the accuracy of the fix up to 100 m; an approximate pin: 500 m): ONE marker, my drink
+       pin (count, tap = its card), drawn at my live position. The blue marker hides while that pin is really on the map.
+     - I have moved on: the blue marker is me; the old pin is a beer icon with "Senaste" (where I last logged), not a second me. */
+  function meFix() { var l = PN.s.lastLoc; return l && window.GLBARS && window.GLBARS.on && window.GLBARS.on() && l.acc != null && l.acc <= 100 ? l : null; }
+  function ownNear(b) { var l = meFix(); return l && U.haversine(l.lat, l.lng, +b.lat, +b.lng) <= (b.precise ? Math.max(60, l.acc) : 500) ? l : null; }
+  function meMerged() {   // glmap.js meDraw(): is my own pin on the map, by itself, at my position?
+    try { return Object.keys(peopleMk).some(function (k) { var m = peopleMk[k]; return m.options.mine && ownNear(m.options.olnuB) && clusters.getVisibleParent(m) === m; }); } catch (e) { return false; }
+  }
+  PN.meMerged = meMerged;
+  function meMoved() {   // app-map.js showMe(): a new position (glmap.js draws the blue marker after this)
+    Object.keys(peopleMk).forEach(function (k) {
+      var m = peopleMk[k], b = m.options.olnuB; if (!m.options.mine || !b) return;
+      var l = ownNear(b) || b, p = m.getLatLng(), ic = beerIcon(b);
+      if (p.lat !== +l.lat || p.lng !== +l.lng) m.setLatLng([l.lat, l.lng]);
+      if (iconSig(m.options.icon) !== iconSig(ic)) m.setIcon(ic);
+    });
+  }
   function iconSig(ic) { var o = (ic && ic.options) || {}; return (o.html || "") + "|" + (o.className || "") + "|" + String(o.iconSize) + "|" + String(o.iconAnchor); }
   function peoplePins(rest) {
     var want = {}, add = [], gone = [];
     rest.forEach(function (b) {
-      var l = U.level(U.drinks(b)), k = "b" + b.id, ic = beerIcon(b), m = peopleMk[k], zo = (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300;
+      var at = b.is_mine && ownNear(b) || b, l = U.level(U.drinks(b)), k = "b" + b.id, ic = beerIcon(b), m = peopleMk[k], zo = (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300;
       if (m && clusters.hasLayer(m)) {
         if (iconSig(m.options.icon) !== iconSig(ic)) m.setIcon(ic);
-        var ll = m.getLatLng(); if (ll.lat !== +b.lat || ll.lng !== +b.lng) m.setLatLng([b.lat, b.lng]);
+        var ll = m.getLatLng(); if (ll.lat !== +at.lat || ll.lng !== +at.lng) m.setLatLng([at.lat, at.lng]);
         if (m.options.zIndexOffset !== zo) m.setZIndexOffset(zo);
         Object.assign(m.options, { friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b });
       } else {
-        m = L.marker([b.lat, b.lng], { icon: ic, friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b,
+        m = L.marker([at.lat, at.lng], { icon: ic, friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b,
           zIndexOffset: zo, keyboard: false, olnuKey: k });
         (function (mk) { mk.bindPopup(function () { return beerPopup(mk.options.olnuB); }); })(m);
         add.push(m);

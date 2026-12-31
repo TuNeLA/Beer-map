@@ -285,7 +285,7 @@
     var s = g.querySelector(".pn-gout");
     if (!s) { s = h("span", { class: "pn-gout" }); var lb = document.getElementById("groups-label"); if (lb && lb.parentNode) lb.parentNode.insertBefore(s, lb.nextSibling); else g.appendChild(s); }
     var n = bd && !bd.hidden ? +bd.textContent || 0 : 0;
-    s.textContent = n ? "● " + n + I18N.L(" ute", " out") : ""; s.hidden = !n;
+    s.textContent = n ? n + I18N.L(" ute", " out") : ""; s.hidden = !n;   // the green dot is CSS
   }
   function avatarBtn() {
     var b = document.getElementById("btn-settings");

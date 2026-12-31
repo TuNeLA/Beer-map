@@ -11,6 +11,7 @@
   function rpc() { return PN.rpc.apply(null, arguments); }
   function toast() { return PN.toast.apply(null, arguments); }
   function closeSheet() { return PN.closeSheet.apply(null, arguments); }
+  function meMoved() { return PN.meMoved.apply(null, arguments); }
   function renderTickerItemsOnly() { return PN.renderTickerItemsOnly.apply(null, arguments); }
   function evalChaos() { return PN.evalChaos.apply(null, arguments); }
   function beerById() { return PN.beerById.apply(null, arguments); }
@@ -471,7 +472,7 @@
     if (PUSH_ON && PN.s.authed) window.PUSH.setLocation(rpc, lat, lng);
     if (PN.s.chaosRes) evalChaos(false);
     if (PN.s.newsNoCenter) { PN.s.newsNoCenter = false; try { if (PN.s.tickerKey) renderTickerItemsOnly(); } catch (e) {} }
-    meLayer.clearLayers();
+    meLayer.clearLayers(); meMoved();
     if (acc && acc < 2000) L.circle([lat, lng], { radius: acc, className: "me-acc", interactive: false, stroke: false }).addTo(meLayer);
     // a1map I-28: the bar icons are drawn OVER my dot: in GL (glmap.js draws it under the bar layers) or, without GL, in a pane under the bar panes
     if (window.GLBARS && window.GLBARS.me) try { if (exact) window.GLBARS.me(lat, lng); else window.GLBARS.me(null, null); } catch (e) {}
