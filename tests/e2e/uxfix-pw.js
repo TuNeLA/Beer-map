@@ -228,7 +228,8 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
       ok("F P1-3 Escape closes the 'Vilken sort?' strip", await page.evaluate(() => { const s = document.querySelector(".bp-strip"); return !s || s.hidden; }));
       // uifix: the calm window after a beer is 60 s now (uifix-pw.js checks it in real time): jump the page clock past it here
       await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 52000; });
-      await wait(page, 16000);   // uifix: one at a time: the 2 medal toasts (5 s each), then the card
+      // uifix: one at a time. Lane messages (1 Jan 2027): first the line of the beer (4 s or more), then a quiet moment, then the card: about 22 s
+      await page.waitForFunction(() => window.__seen.pop != null, null, { timeout: 40000, polling: 250 }).catch(() => {});
       const later = await page.evaluate(() => Object.assign({}, window.__seen));
       // calm2 (owner 13 Nov, POPUP-RULES): the medals are ONE quiet line when idle on the map (shown, or still waiting: not lost)
       const mq1 = await page.evaluate(() => window.CALM && CALM._news ? CALM._news().news : 0);

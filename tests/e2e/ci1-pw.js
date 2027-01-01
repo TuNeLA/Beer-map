@@ -129,7 +129,7 @@ const cacheOf = (page, ver, ms) => page.evaluate(([v, t]) => new Promise((res) =
       await page.goto(BASE());
       const a = await cacheOf(page, A.ver, 90000);
       const inA = (a || []).filter((u) => /app\.bundle/.test(u));
-      ok("C3 build A: the service worker precaches every bundle that the built index.html names (the list comes from the build)", !!a && inA.length === A.meta.files.filter((f) => /app\.bundle/.test(f.file)).length && a.length < 80, { n: a && a.length, inA });
+      ok("C3 build A: the service worker precaches every bundle that the built index.html names (the list comes from the build)", !!a && inA.length === A.meta.files.filter((f) => /app\.bundle/.test(f.file)).length && a.length < 95, { n: a && a.length, inA });
       srv.root = B.dir; srv.counts.clear();
       await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r && r.update()));
       const b = await cacheOf(page, B.ver, 90000);

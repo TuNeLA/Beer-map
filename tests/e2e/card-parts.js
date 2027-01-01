@@ -16,7 +16,8 @@ exports.card = async (b) => {
     ok(P + "the card takes at most " + (vp && vp.height < 800 ? 52 : 46) + " % of the screen: the map stays in sight", c.sheetH / c.H <= (vp && vp.height < 800 ? 0.52 : 0.46) && c.map, [c.sheetH, c.H]);
     ok(P + "the name stands once", c.names === 1, c.names);
     const tt = await page.evaluate(() => new Promise((res) => { PN.toast("Ida: var är ni?", { ms: 3000, err: true }); setTimeout(() => { const t = document.querySelector("#toasts .toast"), a = document.querySelector(".fc-ans"), q = t && t.getBoundingClientRect(), s = document.getElementById("sheet").getBoundingClientRect(); res(q && a ? { b: Math.round(q.bottom), top: Math.round(s.top), t: Math.round(q.top) } : null); }, 700); }));
-    ok(P + "a toast stands over the map, above the card: never over the answers", tt && tt.b <= tt.top && tt.t > 100, tt); await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
+    ok(P + "a toast stands over the map, above the card: never over the answers", tt && tt.b <= tt.top && (WK || tt.t > 100), tt);   // in WebKit the header lies under the dark layer: nothing to tap there, so the message takes that free strip (js/msgs.js)
+    await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
     const at = c.skal && c.skal.t;
     await openFriend(page, 104); c = await card(page);
     ok(P + "the next card (a free friend) has Skål at the same place", c.name === "Robban" && /Ute i Ludvika/.test(c.line) && c.skal && near(c.skal.t, at, 1), { c, at });

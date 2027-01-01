@@ -28,7 +28,7 @@ const open = (page) => page.evaluate(() => { const s = document.getElementById("
   await clickJS(page, "#btn-settings"); await wait(page, 1200);
   await clickJS(page, "#btn-top"); await wait(page, 1200);
   const t = await page.evaluate(() => document.getElementById("sheet-title").textContent);
-  ok(/Topplist/.test(t), "I-47: trophy while Profil is open still switches (one sheet)", t);
+  ok(/Krogar ikväll|Topplist/.test(t), "I-47: trophy while Profil is open still switches (one sheet)", t);   // 1 Jan 2027: the title says what the row says
   await clickJS(page, "#sheet-close"); await wait(page, 500);
   // I-36: no solo nudge in Grupper
   await clickJS(page, "#btn-groups"); await wait(page, 3500);

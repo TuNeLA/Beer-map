@@ -91,7 +91,9 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       ok("T15-01: the invite pops up at once while the user types, although a social pop-up waits first (own prio 'live')", !!p && p.t === "Anton öppnade Skämskort" &&
         !(await page.evaluate(() => window.__toasts.some((t) => /3 nya medaljer/.test(t)))), { p, st: await page.evaluate(() => window.PN.popq._state()) });
       await page.evaluate(() => { const i = document.getElementById("fake-typing"); if (i) i.remove(); });
-      ok("T15-01: the pop-up is on top of a game room screen (Gå med can be tapped)", !!p && p.onTop, p);
+      // lane messages (1 Jan 2027): a box that comes takes no tap in its first 350 ms (pn-arm), so nobody hits it by mistake
+      await until(page, () => !document.querySelector("#toasts .gi-pop.pn-arm"), null, 3000); const p2 = await popInfo(page);
+      ok("T15-01: the pop-up is on top of a game room screen (Gå med can be tapped)", !!p2 && p2.onTop, p2);
       await shot(page, "popup-over-room");
       ok("T15-03: the OS notice of the same room is closed when the pop-up shows", await page.evaluate(() => window.__closed.indexOf("olnu-spel-5ec0c0de-0558-4aaa-8bbb-000000000001") >= 0), await page.evaluate(() => window.__closed));
       await page.evaluate(() => { const r = document.getElementById("fake-room"); if (r) r.remove(); });

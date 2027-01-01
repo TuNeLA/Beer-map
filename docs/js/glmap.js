@@ -943,7 +943,7 @@
   function strictHit(m, p, z, pop) {   // relfix: tap rules 1-2 + the 44 px areas (not with a pop-up open); onPreclick + tapThrough. p = GL px
     var hit = null, how = "", g44 = null, B = TAP_NEAR + 6, near = {}; var lays = [L_FULL, L_FRI].concat(z >= DOT_Z || cl.on ? (cl.on ? [L_DOT, L_DOTE, L_CDOT, L_CDOTE, L_CDOTF] : [L_DOT, L_DOTE]) : []).filter(function (l) { return m.getLayer(l); });   // near: bar id -> { f, d (px from its icon centre), r (disc radius) }; a full pill beats its own dot
     m.queryRenderedFeatures([[p.x - B, p.y - B], [p.x + B, p.y + B]], { layers: lays }).forEach(function (f) {
-      if (f.layer.id === L_FRI) f = { properties: f.properties, geometry: f.geometry, source: f.source, layer: { id: L_FULL } };   // (a friends' pill = a full pill)
+      if (!f.layer) return; if (f.layer.id === L_FRI) f = { properties: f.properties, geometry: f.geometry, source: f.source, layer: { id: L_FULL } };   // (a friends' pill = a full pill)
       if (f.layer.id !== L_FULL && z < DOT_Z && f.source !== SRC_CL) return; var id = String(f.properties.id); if (!byId[id]) return;   // hidden by the zoom rule
       var q = m.project(f.geometry.coordinates), d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y)), o = near[id];
       if (!o || (f.layer.id === L_FULL && o.f.layer.id !== L_FULL)) near[id] = { f: f, d: d, r: icoR(id) };

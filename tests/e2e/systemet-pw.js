@@ -68,18 +68,19 @@ const today = (page, h) => page.evaluate((h) => { const d = new Intl.DateTimeFor
       const sets0 = await page.evaluate(() => { window.__sd = 0; const s = BASEMAP.mapbox().getMapboxMap().getSource("pn-sb"), f = s.setData.bind(s); s.setData = (d) => { window.__sd++; return f(d); }; return 0; });
       for (const z of [13, 14.5, 12.6, 16]) await view(page, FREE, z, true);
       ok((await page.evaluate(() => window.__sd)) === 0, "GL: zooming never calls setData on the store source");
+      // (the free store of this part stands 540 m south of the bars: the rows of friends at Pitchers are bigger since 1 Jan 2027 and come first)
       // lower priority than bars: a synthetic store exactly under La Parma's icon is hidden at z16; the real Ludvika store stays
-      await page.evaluate(([w, p]) => { const b0 = BARS.byId(p); OPPET._set(null, { stores: [["Systembolaget Test", b0.lat, b0.lng, w, 0], ["Systembolaget", 60.14856, 15.18689, w, 0, "Storgatan 5, Ludvika"]] }); }, [W, PARMA]);
+      await page.evaluate(([w, p]) => { const b0 = BARS.byId(p); OPPET._set(null, { stores: [["Systembolaget Test", b0.lat, b0.lng, w, 0], ["Systembolaget", 60.14516, 15.18689, w, 0, "Storgatan 5, Ludvika"]] }); }, [W, PARMA]);
       await wait(page, 600); await view(page, LUD, 16, true);
       const bp = await page.evaluate((p) => { const v = GLBARS._view().find((x) => x.id === p); return v ? { x: v.x, y: v.y, shown: v.shown } : null; }, PARMA);
       pins = await glPins(page);
       const under = pins.filter((p) => bp && Math.hypot(p.x - bp.x, p.y - bp.y) < 6);
       ok(!!bp && bp.shown && !under.length, "GL: a store under a drawn bar icon is hidden (bars first) (bar " + JSON.stringify(bp) + ", pins there " + under.length + ")");
       await page.evaluate(() => { SYSTEMET._gl().sig = ""; SYSTEMET._update(); });
-      await view(page, [60.14856, 15.18689], 15, true);
-      pins = await glPins(page); ok(pins.some((p) => p.k === "60.14856,15.18689"), "GL: the free store still draws at z15 (" + pins.length + ")");
+      await view(page, [60.14516, 15.18689], 15, true);
+      pins = await glPins(page); ok(pins.some((p) => p.k === "60.14516,15.18689"), "GL: the free store still draws at z15 (" + pins.length + ")");
       // tap: a click on the pin opens the card
-      const pt = pins.find((p) => p.k === "60.14856,15.18689");
+      const pt = pins.find((p) => p.k === "60.14516,15.18689");
       if (pt) { const r = await page.evaluate(() => { const c = __map.getContainer().getBoundingClientRect(); return { l: c.left, t: c.top }; }); await page.mouse.click(r.l + pt.x, r.t + pt.y); await wait(page, 500); }
       const card = await page.evaluate(() => { const e = document.querySelector(".sb-card"); return e ? e.innerText : ""; });
       ok(/Systembolaget/.test(card) && /(Stänger om|Öppet till|Stängt)/.test(card), "GL: a tap on the pin opens the card: " + JSON.stringify(card.slice(0, 120)));
@@ -87,16 +88,16 @@ const today = (page, h) => page.evaluate((h) => { const d = new Intl.DateTimeFor
       // filter: default ON, the switch turns the layer off
       const sw = await page.evaluate(() => { const d = document.createElement("div"); document.body.appendChild(d); SYSTEMET.settingsSheet(d); const s = d.querySelector(".sb-switch"); const was = s.getAttribute("aria-checked"); s.click(); const g = BASEMAP.mapbox().getMapboxMap(); return { was, now: s.getAttribute("aria-checked"), vis: g.getLayoutProperty("pn-sb-pin", "visibility"), ls: localStorage.getItem("olnu.sb") }; });
       ok(sw.was === "true" && sw.now === "false" && sw.vis === "none" && sw.ls === "0", "GL: filter default ON; switch off = layer hidden " + JSON.stringify(sw));
-      await view(page, [60.14856, 15.18689], 15, true); pins = await glPins(page);
+      await view(page, [60.14516, 15.18689], 15, true); pins = await glPins(page);
       ok(pins.length === 0, "GL: filter off = no pin drawn (" + pins.length + ")");
       await page.evaluate(() => { document.querySelector(".sb-switch").click(); });
-      await view(page, [60.14856, 15.18689], 15, true); pins = await glPins(page);
+      await view(page, [60.14516, 15.18689], 15, true); pins = await glPins(page);
       ok(pins.length > 0, "GL: filter on again = pins back (" + pins.length + ")");
       // R10 item 18: closed for the night = no pin; the search still finds it (its pin shows while the card is open)
-      await today(page, { closed: true }); await view(page, [60.14856, 15.18689], 15, true); pins = await glPins(page);
+      await today(page, { closed: true }); await view(page, [60.14516, 15.18689], 15, true); pins = await glPins(page);
       ok(pins.length === 0, "GL: closed for the night = no pin (" + pins.length + ")");
-      await page.evaluate(() => SYSTEMET.openNearest({ lat: 60.14856, lng: 15.18689 })); await idle(page, 900); pins = await glPins(page);
-      ok(pins.some((p) => p.k === "60.14856,15.18689") && await page.evaluate(() => !!document.querySelector(".sb-card")), "GL: the search opens the card of a closed shop, with its pin (" + pins.length + ")");
+      await page.evaluate(() => SYSTEMET.openNearest({ lat: 60.14516, lng: 15.18689 })); await idle(page, 900); pins = await glPins(page);
+      ok(pins.some((p) => p.k === "60.14516,15.18689") && await page.evaluate(() => !!document.querySelector(".sb-card")), "GL: the search opens the card of a closed shop, with its pin (" + pins.length + ")");
       await page.evaluate(() => __map.closePopup()); await idle(page, 900); pins = await glPins(page); ok(pins.length === 0, "GL: the pin goes away with the card (" + pins.length + ")");
       ok(errs.length === 0, "GL: no page errors " + JSON.stringify(errs.slice(0, 3)));
       await page.screenshot({ path: SP + "logs/systemet-" + TAG + "-gl.png" }).catch(() => {});

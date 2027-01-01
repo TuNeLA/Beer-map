@@ -123,7 +123,7 @@ const fitAll = async () => {
     ok("3 a tap after 400 ms closes the card", !s.tk, s);
     ok("1 Ångra shows when the card is closed, still no 2nd text", s.undo && s.toasts.length === 0 && s.more.length === 0, s);
     ok("1 no floating undo button (Annat stays free)", await page.evaluate(() => !document.querySelector(".undo-fab")));
-    await wait(page, 400);   // d-beer: the first 0.5 s of the Ångra state take no tap (the tap that closed the card)
+    await wait(page, 2300);   // the first 2.5 s of the Ångra state take no tap (lane messages, 1 Jan 2027; was 0.5 s): the tap that closed the card, or a second fast tap
     await page.evaluate(() => { const u = document.querySelector("#btn-beer.undo"); if (u) u.click(); });
     await wait(page, 600);
     ok("1 Ångra works (undo_beer sent)", calls.includes("undo_beer"), calls);

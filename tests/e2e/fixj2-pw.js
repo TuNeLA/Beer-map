@@ -125,7 +125,7 @@ async function suggest(page, id) {
 
   // ---------- K58b + K58c · an open bar card follows at once; a server "no" takes it back with one line ----------
   for (const refuse of [false, true]) {
-    const t = await open(browser, { slow: 1500, refuse });
+    const t = await open(browser, { slow: 1500, refuse, geo: { latitude: 60.15205, longitude: 15.18059 } });   // lane bars (1 Jan 2027): far away the big button is "Visa vägen"; here I stand at Grekiska
     await t.page.evaluate((id) => window.PN.openBar(window.BARS.byId(id)), GREK);
     await wait(t.page, 1800);
     const before = await card(t.page);

@@ -19,9 +19,10 @@
 .pf-hero .pf-av.av-pf.fig-w svg{border-radius:0}
 .pf-hero .pf-av.av-pf.fig-w:active{transform:none}
 .pf-hero .pf-av.av-pf.fig-w.av-new{outline:0}
-.pf-hero .pf-av.av-pf.fig-w .av-pen{right:-8px !important;bottom:-8px !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;overflow:visible !important;line-height:36px !important;text-align:center}
-.pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:9px;top:9px}
-.pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:-4px}
+/* the button itself is 44 px (a finger); the disc that you see in it is 36 px */
+.pf-hero .pf-av.av-pf.fig-w .av-pen{right:-12px !important;bottom:-12px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;overflow:visible !important;line-height:44px !important;text-align:center;background:none !important;box-shadow:none !important}
+.pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:13px;top:13px;z-index:1}
+.pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--ds-amber);box-shadow:0 0 0 3px var(--ds-card)}
 .pf-hero:has(.fig-w){display:grid;grid-template-columns:132px minmax(0,1fr);grid-auto-rows:auto;gap:var(--sp-3) 20px;align-items:start}
 .pf-hero:has(.fig-w)>*{grid-column:1 / -1}
 .pf-hero:has(.fig-w)>.pf-top{display:contents}
@@ -75,6 +76,14 @@
 #sheet .gb .pn-gp-mn{margin-top:var(--sp-2);max-width:100%;font:600 var(--fs-14)/18px var(--ds-sans);color:var(--gb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .gb .pn-gp-mc{color:var(--gb-ink2);line-height:18px}
 #sheet .gb .pn-gp-mc b{color:var(--gb-ink)}
+/* a small phone (360 px): the people stand 30 px lower, so the group page stays calm (at most 1.3 screens) and the chat keeps its five lines */
+@media (max-width:379px){
+  #sheet .pn-gp-mem-l.gb{margin-top:0;padding:4px 6px var(--sp-1);
+    background:radial-gradient(70% 76px at 50% 58px,var(--gb-lamp),transparent 70%),linear-gradient(transparent 79px,var(--gb-snow) 80px,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 80px)}
+  #sheet .gb .pn-gp-mi>.gpg-face.gb-f{height:80px !important}
+  #sheet .gb .gb-f>svg{width:40.4px;height:80px;margin-left:-20.2px}
+  #sheet .gb .pn-gp-mn{margin-top:var(--sp-1)}
+}
 /* "Dela bild": on the title line, left of the arrow to Medlemmar (social2.css .pn-gp-mem-more) */
 #sheet .gpg-now>.pn-gp-mem-h{position:relative}
 #sheet .pn-gp-mem-h>.gb-share{position:absolute;top:calc(-1 * var(--sp-2));right:32px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ds-amber-t);cursor:pointer}

@@ -295,8 +295,8 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
       return { tag: tag ? tag.textContent : null, svg: !!(tag && tag.querySelector("svg")), roleb: !!(tag && tag.classList.contains("role-b")), emoji: /🚗|🚕/.test(li.textContent),
         btn: btn ? btn.textContent : null, h: r ? Math.round(r.height) : 0, border: cs ? cs.borderTopWidth : "", old: !!li.querySelector(".skj-ask-s, .skj-tag") };
     });
-    ok("R1-30 member row: role pill 'Kör ikväll' (PNI icon, role-b), no emoji, 'Skjuts?' text button ≥ 44 px without border, no old blue pill",
-      row.tag === "Kör ikväll" && row.svg && row.roleb && !row.emoji && row.btn === "Skjuts?" && row.h >= 44 && row.border === "0px" && !row.old, row);
+    ok("R1-30 member row: role pill 'Kör ikväll' (PNI icon, role-b), no emoji, 'Skjuts?' ≥ 44 px with the thin grey edge of a button (lane groupslib, 1 Jan 2027), no old blue pill",
+      row.tag === "Kör ikväll" && row.svg && row.roleb && !row.emoji && row.btn === "Skjuts?" && row.h >= 44 && row.border === "1px" && !row.old, row);
     for (const w of W) { await R.page.setViewportSize({ width: w, height: 844 }); await wait(R.page, 200); await R.page.screenshot({ path: OUT + "8-member-row-" + w + ".png" }); }
 
     const errs = [].concat(R.page.__errs, D1.page.__errs, D2.page.__errs), dl = [].concat(R.page.__dialogs, D1.page.__dialogs, D2.page.__dialogs);

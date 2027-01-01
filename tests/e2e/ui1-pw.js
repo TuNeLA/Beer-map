@@ -301,7 +301,7 @@ function noJump(fr, w0, h0, moveMax) {
       const f = () => { if (!g) g = [...document.querySelectorAll("body > .toast[aria-hidden=true]")][0] || null;
         if (g && !g.isConnected) return res(out);
         if (g) { const r = g.getBoundingClientRect(), cs = getComputedStyle(g); out.push({ w: +r.width.toFixed(1), h: +r.height.toFixed(1), x: r.left, y: r.top, o: +cs.opacity, bg: cs.backgroundColor, cls: g.className }); }
-        if (performance.now() - t0 > 2200) return res(out); requestAnimationFrame(f); };
+        if (performance.now() - t0 > 9000) return res(out); requestAnimationFrame(f); };   // lane messages (1 Jan 2027): a message stays 4 s at least
       f(); }));
     const tj = t0 ? noJump(tf, t0.w, t0.h, 12) : { ok: false };
     ok(t0 && tf.length > 0 && tj.ok, "B6 toast fade-out copy keeps the toast size (" + tf.length + " frames, " + (tf[0] && tf[0].cls) + ")", { t0, tj, f: tf.slice(0, 2) });

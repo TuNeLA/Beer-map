@@ -31,7 +31,7 @@ const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".toast
           { id: 1, name: "Lisa", body: "Va ä ni?", created_at: day(3, 21), is_me: false },
           { id: 2, name: "Oskar", body: "La Parma!", created_at: day(3, 22), is_me: false },
           { id: 3, name: "Anton", body: "Kommer", created_at: day(1, 20), is_me: true },
-          { id: 4, name: "Oskar", body: "🚁🚁🚁", created_at: day(0, 0), is_me: false }]);
+          { id: 4, name: "Oskar", body: "🚁🚁🚁", created_at: day(0, 18), is_me: false }]);
         case "check_out": outDone = true; return J(r, { ok: true, bar_id: "n3472634175", bar_name: "Pitchers" });
         case "live_checkins": return J(r, outDone ? [] : [{ bar_id: "n3472634175", bar_name: "Pitchers", lat: 60.14997, lng: 15.18679, name: "Anton", is_mine: true, is_friend: false, created_at: new Date(Date.now() - 90 * 60e3).toISOString() }]);
         case "my_friends": return J(r, { code: "K7Q2MXA", friends: [], incoming: [], outgoing: [] });
