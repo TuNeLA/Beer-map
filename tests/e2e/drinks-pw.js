@@ -116,7 +116,8 @@ const P = {
     await shot(page, "10-knapp-ol", DOCK);
     await js(page, "#btn-other"); await wait(page, 900); await page.evaluate(() => { const c = document.querySelector(".mk-card"); if (c) c.scrollIntoView({ block: "end" }); }); await wait(page, 200); await shot(page, "11-fragan-i-annat");
     ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
-    await js(page, ".mk-yes"); await wait(page, 900); let g = await big(page);
+    if (!(await js(page, ".mk-yes"))) await js(page, "#sheet-close");   // old code: no question; go on, for the "before" pictures
+    await wait(page, 900); let g = await big(page);
     ok("main: 'Ja, byt' = the button says CIDER! (name 'Logga en cider')", g.t === "CIDER!" && g.aria === "Logga en cider", g); await clean(page); await wait(page, 200); await shot(page, "12-knapp-cider", DOCK);
     await page.click("#btn-beer"); await wait(page, 420); await shot(page, "13a-cider-tryck"); await wait(page, 1300); g = await big(page); await shot(page, "13b-cider-angra", DOCK);
     ok("main: one press = the number at once + 'Ångra' on the big button, no beer, no pop-up", await chip(page) === "2" && g.t === "Ångra" && /^Ångra cidern, 0:0\d kvar$/.test(g.aria) && n(calls, "post_beer_v2") === 0 && (await toasts(page)).length === 0, { g, c: await chip(page), t: await toasts(page) });
@@ -177,12 +178,15 @@ const P = {
     ok("wait: no page errors", errs.length === 0, errs); await ctx.close();
   },
   async store(b) {
-    const { ctx, page, errs, calls } = await open(b, { beers: 1, store: true, ls: { "olnu.mainkind": "cider" } });
+    const { ctx, page, errs, calls } = await open(b, { beers: 1, store: true });
+    // first the end of the pause, while no "Ångra" is open: the old code let foam run over the rim in the store build too (pintSpill)
+    await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"), q = document.getElementById("btn-beer"); new MutationObserver(() => window.__c.push(w.className + "|" + q.className)).observe(w, { attributes: true, subtree: true, attributeFilter: ["class"] }); });
+    await clock(page, 1400); await wait(page, 2600); const cs = await page.evaluate(() => window.__c.join(" "));
+    ok("store: no foam at the end of the pause", /cooldown/.test(cs) && !/spill|ready-pop/.test(cs), cs.slice(-240));
+    await page.evaluate(() => window.MAINKIND && window.MAINKIND.choose("cider")); await wait(page, 300);
     await page.click("#btn-beer"); await wait(page, 600); const t = await toasts(page), burst = await page.evaluate(() => document.querySelectorAll(".pm-burst, .jc-cv").length); await shot(page, "30-store-cider");
     ok("store: one plain fact 'Cider loggad.', no number that flies, no bubbles", t.join("|") === "Cider loggad." && burst === 0, { t, burst });
-    await wait(page, 6000); ok("store: one call", n(calls, "post_other_v2") === 1, calls); await clock(page, 1200); await page.evaluate(() => window.MAINKIND && window.MAINKIND.choose("ol")); await wait(page, 300);
-    await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"); new MutationObserver(() => window.__c.push(w.className)).observe(w, { attributes: true }); }); await wait(page, 2000);
-    ok("store: no foam at the end of the pause", !/spill/.test(await page.evaluate(() => window.__c.join(" ")))); ok("store: no page errors", errs.length === 0, errs); await ctx.close();
+    await wait(page, 6000); ok("store: one call", n(calls, "post_other_v2") === 1, calls); ok("store: no page errors", errs.length === 0, errs); await ctx.close();
   }
 };
 (async () => {
