@@ -3,7 +3,10 @@
    THE SENDER (3 steps: the row in Ta dig hem, this card with "Skicka SOS", "SOS nådde 4 telefoner"):
    - The place = the newest exact thing that the phone knows (place()): a fix now, the last fix, my check-in, my pin. At most 6 h old,
      and its time always goes with it. A rough fix (> 100 m) is never an exact point: it goes as an area. Nothing known = "unknown".
-   - It waits at most 3 s for a new fix, then it goes. A better fix that comes later is sent after it, as a chat line with its push.
+   - It waits at most 3 s for a new fix, then it goes. A better fix that comes later is sent after it: at once as a chat line with its push,
+     and as a new alarm when the first one sent them to an other place (better(); the server takes one alarm in 3 minutes). The friend's
+     open card follows it. At home the line says "hemma hos mig": no place in the chat, but never the old bar as the last word.
+   - All times are in the clock of the server (now()): a phone clock can be hours wrong.
    - The server (notify-group "sos") takes only numbers: lat, lng. So the kind of place is in the decimals (code() / read()):
      5 decimals = exact, a coarse step (GRID) = rough, 0,0 = the place is unknown.
    - One chat line in each group (max 6) says it in words: "Jag checkade in på Pitchers kl 00:40". It starts with the same four
@@ -21,7 +24,7 @@
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
   var HEAD = String.fromCodePoint(0x1F198) + " SOS. ", LINK = "https://maps.google.com/?q=";
-  var MAX_AGE = 6 * 3600e3, NOW_MS = 2 * 60e3, EXACT_M = 100, WAIT_MS = 3000, TRY_MS = 10000;
+  var MAX_AGE = 6 * 3600e3, NOW_MS = 2 * 60e3, EXACT_M = 100, WAIT_MS = 3000, TRY_MS = 10000, AGAIN_MS = 185e3;
   var A = null, me = null, fr = null, fixes = [], asked = 0;
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
@@ -33,6 +36,8 @@
   function num(x) { return typeof x === "number" && isFinite(x); }
   function hhmm(ms) { return PN.home ? PN.home.hhmm(ms) : ""; }
   function offline() { return W.X8 && W.X8.off ? W.X8.off() : navigator.onLine === false; }   // for the WORDS only. The flag can be wrong, so no call waits for it
+  function skew() { return safe(function () { return +W.X8.server().skew; }, 0) || 0; }   // server - phone, ms (the last map poll)
+  function now() { return Date.now() + skew(); }
   function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
   function how(m) { return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1).replace(".", L(",", ".")) + " km"; }
   function row(icon, text, cls) { var r = el("p", "so-row" + (cls ? " " + cls : "")), i = el("span", "so-ri"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); r.appendChild(i); r.appendChild(el("span", "", text)); return r; }
@@ -88,13 +93,15 @@
   }
 
   function gather() {
-    var a = api(), list = fixes.slice(), F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords, ci = safe(function () { return a.myCheckin(); }, null), b = safe(function () { return a.myBeer(); }, null);
+    var a = api(), sk = skew(), t1 = now(), list = fixes.slice(), F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords, ci = safe(function () { return a.myCheckin(); }, null), b = safe(function () { return a.myBeer(); }, null);
     if (c) list.push({ lat: c.latitude, lng: c.longitude, acc: +c.accuracy, at: F.at });
     var t = safe(function () { return W.HEMFOLJ._track().fix; }, null); if (t) list.push({ lat: t.lat, lng: t.lng, acc: +t.acc, at: t.at });
     var l = safe(function () { return W.U.ls.getJSON("olnu.lastFix", null); }, null); if (l) list.push({ lat: +l.lat, lng: +l.lng, acc: l.acc == null ? NaN : +l.acc, at: +l.at });
-    var n = safe(function () { return W.U.ls.getJSON("olnu.night", null); }, null);
-    return { now: Date.now(), fixes: list, ci: ci ? { lat: +ci.lat, lng: +ci.lng, name: ci.name, at: +ci.at } : null,
-      pin: b ? { lat: +b.lat, lng: +b.lng, at: n && +n.lastTap ? +n.lastTap : Date.parse(b.created_at), acc: b.precise === false ? 600 : 50 } : null };
+    list = list.map(function (f) { return { lat: f.lat, lng: f.lng, acc: f.acc, at: f.at + sk }; });   // these have the clock of the phone
+    // My pin stands where the last beer THAT THE SERVER GOT was. Not olnu.night.lastTap: a tap with no signal, or with no place, does not move the pin.
+    var pinAt = safe(function () { return PN.s.meState.beer_at; }, "") || (b && b.created_at);
+    return { now: t1, fixes: list, ci: ci ? { lat: +ci.lat, lng: +ci.lng, name: ci.name, at: +ci.at > t1 + 60000 ? +ci.at + sk : +ci.at } : null,   // a check-in of this minute still has the clock of the phone
+      pin: b ? { lat: +b.lat, lng: +b.lng, at: Date.parse(pinAt), acc: b.precise === false ? 600 : 50 } : null };
   }
   function here() { return place(gather()); }
   function atHome(p) { return p.kind !== "none" && p.kind !== "area" && !!safe(function () { return W.PRIVACY.inHome(p.lat, p.lng); }, false); }
@@ -103,7 +110,7 @@
     var g = navigator.geolocation; if (!g || (Date.now() - asked < 8000 && before)) return;
     var ask = function () {
       asked = Date.now();
-      g.getCurrentPosition(function (p) { fixes.push({ lat: p.coords.latitude, lng: p.coords.longitude, acc: +p.coords.accuracy, at: Date.now() }); cb(); }, function () {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      g.getCurrentPosition(function (p) { fixes.push({ lat: p.coords.latitude, lng: p.coords.longitude, acc: +p.coords.accuracy, at: Date.now() }); cb(); }, cb, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
     };
     if (!before || (W.FASTPOS && W.FASTPOS.last)) { ask(); return; }
     safe(function () { navigator.permissions.query({ name: "geolocation" }).then(function (s) { if (s.state === "granted") ask(); }, function () {}); });
@@ -123,22 +130,38 @@
     paintMe(); locate(true, moved);
     PN.home.groups().then(function (g) { if (!me || !g) return; me.groups = g; if (me.step === "ask") paintMe(); });   // no answer: never say "no group"
   }
-  function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); me.off(); me = null; }
-  function moved() {   // a new fix came
+  function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); clearTimeout(me.more); me.off(); me = null; }
+  function moved() {   // a new fix came, or the phone found none
     if (!me) return;
-    var p = here(), was = me.p; me.p = p;
-    if (me.step === "ask") paintMe();
-    else if (me.step === "sent" && p.kind === "now" && was.kind !== "now" && !me.better) {   // the first SOS had an old place or none
-      me.better = true; me.told = p;
-      PN.home.tell(HEAD + L("Nu är jag här: ", "Now I am here: ") + (atHome(p) ? "" : LINK + code(p).join(",")) + L(" Ring mig.", " Call me."));
-      paintMe();
-    }
+    var S = me, p = S.p = here();
+    if (S.step === "ask") { paintMe(); return; }
+    if (S.step !== "sent") return;
+    if (better(p, S.told)) update(S, p);
+    if (p.kind !== "now" && (S.looks = (S.looks | 0) + 1) < 8) setTimeout(function () { if (me === S) locate(false, moved); }, 5000);   // it goes on looking: 8 tries of at most 20 s
+  }
+  // Is p better than what the friends got? now > area > the last place or my check-in > nothing. An area is better than an old place only
+  // because place() says it then: I have moved since.
+  function better(p, t) { var r = { none: 0, last: 1, bar: 1, area: 2, now: 3 }; return !!t && r[p.kind] > r[t.kind]; }
+  function update(S, p) {
+    var t = S.told, home = atHome(p), far = t.kind === "none" || dist(t, p) > 150 + (+p.acc || 0), bar = t.kind === "bar" && t.name ? L(", inte på ", ", not at ") + String(t.name).slice(0, 28).trim() : "";
+    S.told = p; S.words = home; log({ act: "better", p: p.kind });
+    PN.home.tell(HEAD + (home ? L("Jag behöver hjälp hemma hos mig", "I need help at my home") + bar + "." : (p.kind === "area" ? L("Nu är jag ungefär här: ", "Now I am about here: ") : L("Nu är jag här: ", "Now I am here: ")) + LINK + code(p).join(",")) + L(" Ring mig.", " Call me."));
+    if (far) { clearTimeout(S.more); S.more = setTimeout(function () { again(S, 0); }, Math.max(0, S.sosAt + AGAIN_MS - Date.now())); }
+    paintMe();
+  }
+  function again(S, n) {   // the alarm itself once more, with the right place
+    if (me !== S || S.step !== "sent") return;
+    var c = code(S.told); S.sosAt = Date.now();
+    api().invoke("notify-group", { event: "sos", lat: c[0], lng: c[1] }).then(function (r) {
+      if (me !== S) return;
+      if (verdict(r).ok) { S.words = false; paintMe(); } else if (n < 5) S.more = setTimeout(function () { again(S, n + 1); }, 30000);
+    });
   }
   function placeText(p, sent) {
     if (p.kind === "now") return sent ? L("De ser var du är.", "They see where you are.") : L("De får se var du är nu.", "They get to see where you are now.");
     if (p.kind === "bar") return L("Din incheckning: " + p.name + " kl " + hhmm(p.at) + ".", "Your check-in: " + p.name + " at " + hhmm(p.at) + ".");
     if (p.kind === "last") return L("Din senaste plats, kl " + hhmm(p.at) + ".", "Your last place, at " + hhmm(p.at) + ".");
-    if (p.kind === "area") return L("Bara ungefär var du är.", "Only about where you are.");
+    if (p.kind === "area") return sent ? L("De ser ungefär var du är.", "They see about where you are.") : L("Bara ungefär var du är.", "Only about where you are.");
     return L("Telefonen vet inte var du är. De får veta det.", "The phone does not know where you are. They are told that.");
   }
   function who() {
@@ -153,10 +176,13 @@
   function paintMe() {
     var s = me.step, o = null;
     if (s === "ask" && me.groups && !me.groups.length) { me.step = s = "none"; me.why = "nogroup"; }
+    if (s === "ask" && me.card) {   // only the words change: the button is never replaced under a finger that is on it
+      me.card.querySelector(".al-s").textContent = who(); me.card.querySelector(".so-row").lastElementChild.textContent = placeText(me.p); return;
+    }
     if (s === "ask") o = { kind: "sos", icon: "sos", title: L("Skicka SOS?", "Send an SOS?"), sub: who(), body: [row("pin", placeText(me.p))],
       btns: [{ t: L("Skicka SOS", "Send SOS"), icon: "sos", cls: "hot big", fn: send }, c112(), { t: L("Avbryt", "Cancel"), cls: "txt", fn: shutMe }] };
     else if (s === "send") o = { kind: "sos", icon: "sos", title: L("Skickar SOS …", "Sending SOS …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
-    else if (s === "sent") o = { kind: "sos", icon: "check", title: reached(), sub: L("Kl ", "At ") + hhmm(me.at) + ". " + placeText(me.told || me.p, true), body: [feed()],
+    else if (s === "sent") o = { kind: "sos", icon: "check", title: reached(), sub: L("Kl ", "At ") + hhmm(me.at) + ". " + (me.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(me.told || me.p, true)), body: [feed()],
       btns: [c112(), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: okay }, { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
     else o = nobody();
     var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
@@ -210,14 +236,14 @@
       a.invoke("notify-group", { event: "sos", lat: c[0], lng: c[1] }).then(function (r) {
         if (me !== S) return;
         var v = verdict(r);
-        if (v.ok) { S.busy = false; S.n = v.n; S.people = v.people; S.at = Date.now(); S.step = "sent"; log({ act: "sent", n: v.n }); safe(function () { navigator.vibrate([80, 40, 80]); }); paintMe(); listen(S); if (p.kind !== "now") locate(false, moved); return; }
+        if (v.ok) { S.busy = false; S.n = v.n; S.people = v.people; S.at = now(); S.sosAt = Date.now(); S.step = "sent"; log({ act: "sent", n: v.n }); safe(function () { navigator.vibrate([80, 40, 80]); }); paintMe(); listen(S); if (p.kind !== "now") locate(false, moved); return; }
         if (v.why === "slow" && S.n > 0) { S.busy = false; S.step = "sent"; paintMe(); return; }
         // the SOS push did not work: the chat push is the second way
         chat.then(function (n) {
           if (!n || v.why === "nogroup") { fail(v.why); return; }
           Promise.all((S.groups || []).map(function (g) { return a.invoke("notify-group", { event: "msg", group_id: g.id }).then(function (x) { return x && x.data ? +x.data.sent || 0 : 0; }, function () { return 0; }); })).then(function (l) {
             var k = l.reduce(function (x, y) { return x + y; }, 0); if (me !== S) return;
-            if (k > 0) { S.busy = false; S.n = k; S.people = false; S.at = Date.now(); S.step = "sent"; paintMe(); listen(S); } else fail(v.why === "slow" ? "zero" : v.why);
+            if (k > 0) { S.busy = false; S.n = k; S.people = false; S.at = now(); S.sosAt = Date.now(); S.step = "sent"; paintMe(); listen(S); } else fail(v.why === "slow" ? "zero" : v.why);
           });
         });
       });
@@ -311,7 +337,7 @@
   function wayHref(p) { return "https://www.google.com/maps/dir/?api=1&destination=" + p.lat.toFixed(5) + "," + p.lng.toFixed(5) + "&travelmode=walking"; }
   function whenText(at) {
     if (!at) return "";
-    var m = Math.max(0, Math.round((Date.now() - at) / 60000));
+    var m = Math.max(0, Math.round((now() - at) / 60000));
     return m >= 60 ? L("Larmet är från kl ", "The alarm is from ") + hhmm(at) + "." : L("Larm kl ", "Alarm at ") + hhmm(at) + (m < 1 ? L(", nyss.", ", just now.") : L(", för " + m + " min sedan.", ", " + m + " min ago."));
   }
   function paintFr() {
@@ -359,14 +385,14 @@
       return Promise.all((gs || []).map(function (g) { return msgs(g.id, 0).then(function (l) { return l.map(function (m) { m._g = g; return m; }); }); }));
     }).then(function (all) {
       if (fr !== f) return;
-      var l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && Date.now() - Date.parse(m.created_at) < MAX_AGE; }).sort(function (x, y) { return Date.parse(y.created_at) - Date.parse(x.created_at); });
+      var l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && now() - Date.parse(m.created_at) < MAX_AGE; }).sort(function (x, y) { return Date.parse(y.created_at) - Date.parse(x.created_at); });
       var hit = l.filter(function (m) { return f.p.kind !== "none" && m.body.indexOf(f.s.replace(/0+(?=,|$)/g, "").split(",")[0]) >= 0; })[0] || l.filter(function (m) { return f.name && m.name === f.name; })[0] || (f.name ? null : one(l));
       if (hit) { f.name = f.name || hit.name; f.at = f.at || Date.parse(hit.created_at); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(); watch(f); phone(f); }
       else if (n < 3) setTimeout(function () { find(f, n + 1); }, 4000);   // the line can come a second after the push
     });
   }
   // No name from the push and no line with that place: the newest line counts only when ONE person sent an SOS in the last 15 min. Else "En vän": never a wrong name.
-  function one(l) { var n = l.filter(function (m) { return Date.now() - Date.parse(m.created_at) < 15 * 60e3; }); return n.length && n.every(function (m) { return m.name === n[0].name; }) ? n[0] : null; }
+  function one(l) { var n = l.filter(function (m) { return now() - Date.parse(m.created_at) < 15 * 60e3; }); return n.length && n.every(function (m) { return m.name === n[0].name; }) ? n[0] : null; }
   function watch(f) {
     clearInterval(f.iv);
     var ask = function () {
@@ -432,7 +458,7 @@
   function waiting() {   // the app was opened by its icon, not by the push: the SOS must still be seen
     kept().then(function (k) {
       var u = k && /[?&]sos=([-\d.]+,[-\d.]+)/.exec(String(k.url || "")), i = fromPush(k);
-      if (u && Date.now() - (i.at || 0) > 3600e3) { forget(); return; }
+      if (u && now() - (i.at || 0) > 3600e3) { forget(); return; }
       if (!u || seenList().indexOf(seenKey(i.at, u[1])) >= 0 || (fr && fr.s === u[1])) return;
       safe(function () { W.SOCIAL.showSosLink(u[1]); });
     });

@@ -40,6 +40,35 @@ test("a rough fix is never sent as an exact point", async () => {
   const p = await send(phone({ fix: { lat: 60.15112, lng: 15.18761, acc: 600 }, beer: null, ci: null, count: 0 }));
   assert.deepEqual([p.pushes("sos")[0].body.lat, p.pushes("sos")[0].body.lng], [60.15, 15.19]); assert.match(p.lines()[0], /Jag är ungefär här/);
 });
+// the GPS answers when the test says so
+const gps = () => { const g = { wait: [], getCurrentPosition: (ok, no) => g.wait.push([ok, no]), fix: (o) => { const l = g.wait; g.wait = []; l.forEach((x) => x[0]({ coords: { latitude: o.lat, longitude: o.lng, accuracy: o.acc } })); } }; return g; };
+const sent = async (o) => { const geo = gps(), p = phone({ beer: null, fix: null, geo, ...o }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) }; await send(p); await p.run(2000); return { p, geo }; };
+const spots = (p) => p.pushes("sos").map((c) => c.body.lat.toFixed(4) + "," + c.body.lng.toFixed(4));
+test("the first place was my old check-in and the GPS then says 'at home': the friends are told at once, and the alarm goes again with the right place", async () => {
+  const { p, geo } = await sent(); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/); geo.fix({ ...HOME, acc: 12 }); await p.settle();
+  const l = p.lines().slice(2); assert.equal(l.length, 2); for (const x of l) { assert.match(x, /Jag behöver hjälp hemma hos mig, inte på Pitchers\. Ring mig\./); assert.doesNotMatch(x, /http|60\.15/, "no home in a chat"); }
+  assert.match(p.card().textContent, /De vet att du är hemma/); assert.doesNotMatch(p.card().textContent, /De ser var du är/); await p.run(4 * 60e3);
+  assert.deepEqual(spots(p), ["60.1500,15.1868", "60.1580,15.1900"]); assert.match(p.card().textContent, /De ser var du är/);
+});
+test("a better fix near the first place: one more line, no second alarm; a rough one far away goes as an area, never as a point", async () => {
+  const a = await sent(); a.geo.fix({ lat: 60.1501, lng: 15.1869, acc: 15 }); await a.p.run(5 * 60e3); assert.equal(a.p.pushes("sos").length, 1); assert.equal(a.p.lines().length, 4); assert.match(a.p.lines()[2], /Nu är jag här: http/);
+  const b = await sent(); b.geo.fix({ lat: 60.17012, lng: 15.23034, acc: 600 }); await b.p.run(4 * 60e3); assert.match(b.p.lines()[2], /Nu är jag ungefär här: https:\/\/maps\.google\.com\/\?q=60\.17,15\.23 /); assert.equal(b.p.PN.sos.read(spots(b.p)[1]).kind, "area");
+  b.geo.fix({ lat: 60.17312, lng: 15.23134, acc: 15 }); await b.p.settle(); assert.match(b.p.lines()[4], /Nu är jag här: .*60\.17312,15\.23134/, "it goes on looking until the exact place is out");
+});
+test("my pin has the time of the last beer that the server got, not of a tap with no signal at an other place", async () => {
+  const o = { ci: null, fix: null, store: { "olnu.night": JSON.stringify({ count: 6, lastTap: NOW - 7 * 60e3, expires: NOW + 3e7 }) } }, p = phone(o); p.PN.s.meState = { beer_at: new Date(NOW - 130 * 60e3).toISOString() };
+  await send(p); assert.match(p.lines()[0], /Jag var här kl 23:22:/); assert.doesNotMatch(p.lines()[0], /01:25/);
+});
+test("the clock of the phone is hours wrong: the check-in still counts, with the right time", async () => {
+  for (const h of [7, -2]) {
+    const p = phone({ now: NOW + h * H, beer: null, fix: null, ci: { id: "b1", name: "Pitchers", lat: 60.14997, lng: 15.18679, at: NOW - 50 * 60e3 } }); p.w.X8 = { off: () => false, server: () => ({ skew: -h * H }) };
+    await send(p); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/, h + " h"); assert.match(p.card().textContent, /Kl 01:3\d\. Din incheckning: Pitchers kl 00:42/);
+  }
+});
+test("the button 'Skicka SOS' is never replaced under the finger: only the words around it change", async () => {
+  const geo = gps(), p = phone({ beer: null, fix: null, geo, groups: [{ id: "g1", name: "Gänget" }] }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) }; p.PN.sos.open(); const b = p.btn(/^Skicka SOS/);
+  await p.settle(); assert.match(p.card().textContent, /Vi larmar alla i Gänget/); geo.fix({ ...OUTSIDE, acc: 10 }); await p.settle(); assert.match(p.card().textContent, /De får se var du är nu/); assert.ok(b.isConnected);
+});
 test("at my own home the chat line has no map link (the alarm itself has the place)", async () => {
   const p = await send(phone({ fix: { ...HOME, acc: 10 } }));
   assert.ok(Math.abs(p.pushes("sos")[0].body.lat - HOME.lat) < 2e-5); for (const l of p.lines()) { assert.doesNotMatch(l, /http|60\.15/); assert.match(l, /Platsen finns i larmet/); }
