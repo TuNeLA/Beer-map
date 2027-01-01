@@ -606,8 +606,10 @@
           CL() ? CL().quote(m.body, list) : null, CL() ? CL().fill(el("div", { class: "cm-body" }), m.body) : el("div", { class: "cm-body", text: String(m.body || "") }),
           jamLink(m.body) ? el("a", { class: "btn btn-block jam-btn", href: jamLink(m.body), target: "_blank", rel: "noopener noreferrer", text: t("jamJoin") }) : null,
           reactRow(m)
-        ]), anchor || null);
+        ]), anchor || byTime(m.created_at));
       }
+      // A voice clip comes with its own call and can be first. A text line that is older goes above it (it stood at the top of the chat: review 1 Jan 2027).
+      function byTime(at) { var t = Date.parse(at || "") || 0, n = null, x = list.lastElementChild; while (t && x && x.classList.contains("af-voice") && Date.parse(x.getAttribute("data-at") || "") > t) { n = x; x = x.previousElementSibling; } return n; }
       // Reactions (0020): long-press or double-tap a message → 🍻 😂 🔥 ❤️. Only used emojis are shown.
       var REACTS = ["🍻", "😂", "🔥", "❤️"], reactRows = {}, chatMsgs = {}, reactsOff = false, reactBusy = {}, picker = null, pickerAt = 0;
       function reactRow(m) { chatMsgs[m.id] = m; return (reactRows[m.id] = el("div", { class: "cm-reacts" })); }   // v19: GANG quote option needs the message

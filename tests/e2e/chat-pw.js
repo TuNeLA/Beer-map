@@ -4,10 +4,11 @@
 //   line   answer to ONE line (menu, swipe), the signs of the answer, "Skickar…", the jump; links; the field stays over the keyboard
 //   live   a group line arrives at once (fake socket), also on the group page; a refused socket = the timer as before
 //   warm   a chat that opens from the phone's old copy asks the server now, not after 7 s
+//   voice  a voice clip that comes before the lines of text stands at its own time
 //   late   my numbers come late (slow network): a tap on the chat opens it at once
 //   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll; an empty chat
 //   plan   the plan of tonight on the group page: answer there, send it to Messenger / Snap in 2 taps
-// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,late,small,plan]   (wk = WebKit, the iPhone engine)
+// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,late,voice,small,plan]   (wk = WebKit, the iPhone engine)
 //   CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
 const pw = require("playwright"), WK = process.argv[3] === "wk";
@@ -225,6 +226,18 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("late: my numbers have not come yet, and a tap on the chat opens it at once with its lines", got && asked > 0 && S.late, { got, asked, ms: Date.now() - t0 });
       S.late = false; await wait(page, 1500); ok("late: then the numbers come, the chat stays open, no errors", await page.evaluate(() => !!document.getElementById("chat-inp")) && !errs.length, errs);
       await ctx.close();
+    });
+
+    // a voice clip has its own call and can be here before the lines of text: each thing stands at its own time (independent review, 1 Jan 2027: the clip of 21:21 stood above the line of 20:53)
+    await sect("voice", async () => {
+      const S = makeServer(), { ctx, page, errs } = await open(browser, S); let first = 0, lines = 0;
+      await page.route(/rest\/v1\/rpc\/group_voices\b/, (r) => { const b = JSON.parse(r.request().postData() || "{}"); if (b.p_group_id === GID && !(b.p_after_id | 0)) { first = first || Date.now(); return J(r, [{ id: 71, name: "Oskar", is_me: false, dur_ms: 4000, mime: "audio/webm", created_at: iso(20) }]); } return J(r, []); });
+      await page.route(/rest\/v1\/rpc\/group_msgs\b/, async (r) => { const t = Date.now(); while (!first && Date.now() - t < 6000) await new Promise((res) => setTimeout(res, 50)); await new Promise((res) => setTimeout(res, 700)); lines = lines || Date.now(); return r.fallback(); });
+      await page.evaluate((g) => { try { Object.keys(localStorage).filter((k) => /chat|msgs/i.test(k) && k !== "olnu.chSeen").forEach((k) => localStorage.removeItem(k)); } catch (e) {} window.SOCIAL.openChat({ id: g, name: "Ludvika Lager" }); }, GID);
+      await until(page, () => document.querySelector(".chat-list li.af-voice") && document.querySelectorAll(".chat-list li[data-mid]").length >= 6, null, 15000);
+      const at = await page.evaluate(() => [...document.querySelectorAll(".chat-list li.chat-msg[data-at]")].map((l) => Date.parse(l.getAttribute("data-at")))), n = await page.evaluate(() => [...document.querySelectorAll(".chat-list li.chat-msg")].findIndex((l) => l.classList.contains("af-voice")));
+      ok("voice: the clip came first, and it still stands between the lines of its own time", first > 0 && lines > first && at.length === 7 && at.every((t, i) => !i || t >= at[i - 1]) && n === 3, { first, lines, n, order: at.map((t) => Math.round((Date.now() - t) / 60e3)) });
+      ok("voice: no errors", !errs.length, errs); await ctx.close();
     });
 
     await sect("small", async () => {
