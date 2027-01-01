@@ -77,6 +77,9 @@ To run only some tests: locally `bash scripts/dev/quick.sh <names>` (guards + th
    it returns as soon as the UI is still (the number is only the cap). Keep `wait()` for app timers and "nothing happens" checks.
 6. Push to `ci/<agent>-<n>` and check that it is green.
 
+## Weather, northern lights and map tiles are fixed (1 Jan 2027)
+`tests/e2e/outside.js` answers open-meteo, NOAA, the raster tile servers and overpass for every test: 6 degrees, cloudy, dry, dark, no snow. So a test gives the same result on a snow day.
+Another weather in your test: your own `page.route(...)` wins, or use `?wx=snow` / `PNSeason._force`. `PN_OUTSIDE=real` = the real services, `PN_OUTSIDE_LOG=1` = list the other hosts that a test asks.
 ## Run only your tests (1 Jan 2027)
 Put a file `.ci-only` in the root of your ci/ branch (it is in .gitignore: add it with `git add -f .ci-only`) with one TEST name per line (a name of `run-all.sh`, e.g. `mapfix`, `d-beer`, `bimp-wk`). Only these tests run, in about 1-4 minutes. Name the tests that your change can break, max about 8. A shard name (`gate-a`) also works, but the names `ui-01`, `map-02` change with each plan: do not use them. No runner starts for the other e2e shards. The guards and the schema job always run. A wrong name or an empty file fails the plan job. `.ci-only` is read only on `ci/` branches; never merge it (the unit job fails on other branches if it exists).
 ## Backup proof run (C11, 19 Nov)

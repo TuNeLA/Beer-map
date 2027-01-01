@@ -54,6 +54,7 @@ if (!global.__pnFixedClock) {
         P._innerNewContext = async function (...a) {
           const ctx = await inner.apply(this, a);
           await ctx.addInitScript({ content: src });
+          await require("./outside.js").guard(ctx);   // T16: fixed weather, aurora and map tiles too
           return ctx;
         };
         P._innerNewContext.__pnFixed = true;
@@ -65,6 +66,7 @@ if (!global.__pnFixedClock) {
         BT.launchPersistentContext = async function (...a) {
           const ctx = await persist.apply(this, a);
           await ctx.addInitScript({ content: src });
+          await require("./outside.js").guard(ctx);
           for (const pg of ctx.pages()) await pg.evaluate(src).catch(() => {});   // the first page is already open
           return ctx;
         };

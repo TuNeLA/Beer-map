@@ -144,7 +144,7 @@ jobs:
         run: |
           if [ -n "$PW_IMAGE" ]; then
             docker run --rm --init --ipc=host --network host -v "$PWD:/w" -w /w \
-              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e PLAIN_PORT -e FLAKE_GATE -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e PLAIN_PORT -e FLAKE_GATE -e PN_OUTSIDE -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
               "$PW_IMAGE" bash -c "command -v curl >/dev/null || { echo 'no curl in the image'; exit 3; }; git config --global --add safe.directory /w 2>/dev/null; bash tests/e2e/run-all.sh 8793 8871 '${{ matrix.filter }}'" || rc=$?
             # the container writes tests/e2e/out as root: give it back, so the next steps can keep the flaky list (flake gate)
             sudo chown -R "$(id -u):$(id -g)" tests/e2e/out 2>/dev/null || true
