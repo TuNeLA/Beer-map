@@ -66,7 +66,8 @@ const parts = {
     const c = await card(page);
     ok("1 January: the door 'Ditt 2026' stands on the first screen of my profile, 44 px or higher", /^Ditt 2026/.test(c.door) && c.bottom <= c.vh && c.h >= 44, c);
     ok("1 January: the card counts 2026 (31 nights, Pitchers), not an empty 2027", c.tiles.some((t) => /31 kvällar 2026/.test(t)) && /Stamkrog 2026: Pitchers/.test(c.fav) && !c.tiles.some((t) => /i år/.test(t)), c);
-    let t = await story(page, "#sheet-body .pf-wrap"); await shot(page, "02-the-story"); ok("the door opens 2026", is26(t) && /31/.test(t), t.slice(0, 200)); await close(page);
+    let t = await story(page, "#sheet-body .pf-wrap"); await shot(page, "02-the-story"); ok("the door opens 2026, and it stays open", is26(t) && /Ditt 2026|Ditt år/.test(t), t.slice(0, 200));
+    await page.goBack(); await settle(page, 900); ok("Android back closes the story, the app stays", await page.evaluate(() => !document.querySelector(".a2:not([hidden])") && !!document.getElementById("map")), await reads(page));
     await prof(page); t = await story(page, '#sheet-body .pf-tile[data-pf="wrap"]'); await shot(page, "02-the-tile"); ok("the tile '31 kvällar 2026' opens 2026", is26(t), t.slice(0, 200)); await close(page);
     await prof(page); await page.evaluate(() => { const r = document.querySelector("#sheet-body .pn-pf"); if (r) r.scrollIntoView({ block: "center" }); }); await wait(page, 400); await shot(page, "03-rows");
     await js(page, "#sheet-body .pf-back-row"); await settle(page, 900); await shot(page, "03b-look-back");

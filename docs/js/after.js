@@ -417,7 +417,7 @@
   }
   function showWrapped(d) {
     if (!(d.nights | 0)) A.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 });
-    else { if (d.kind === "year") yearSeen = true; window.PN.yearStory.show(d); }
+    else { if (d.kind === "year") yearSeen = true; afterSheet(function () { window.PN.yearStory.show(d); }); }
   }
   // Automatic: once on the 1st–3rd of a month (January: the year).
   function autoWrapped() {
@@ -437,6 +437,12 @@
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
     });
+  }
+  // From Profil: the sheet goes first. Its own step back in the history comes late and closed the full-screen story at once (run ci/rewards-2).
+  function afterSheet(open) {
+    if (!A.sheetOpen()) { open(); return; }
+    var n = 0, land = function () { if (n++) return; window.removeEventListener("popstate", land); setTimeout(open, 0); };
+    window.addEventListener("popstate", land); A.closeSheet(); setTimeout(land, 450);
   }
   // Never an empty year (lane rewards, 1 Jan 2027): before the first night out of this year, every door to "the year" opens last year.
   function thisYear() {
