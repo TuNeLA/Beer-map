@@ -112,3 +112,15 @@ test("logout and account deletion take the new data away too (x8.js wipe)", () =
   for (const f of ["hemma.js", "sos.js"]) for (const m of fs.readFileSync(DOCS + "/js/" + f, "utf8").matchAll(/"(olnu\.(?:home|sos)[A-Z]\w*)"/g)) assert.ok(ls.includes('"' + m[1] + '"'), m[1] + " (" + f + ") stays on the phone after logout");
   assert.match(pend, /\|sos\)/, "the kept SOS push (a friend's name and place)");
 });
+test("Ångra after Följ mig hem: it says that the sharing (and the alarm) is off, with a button to start it again", async () => {
+  const p = phone({ walk: { id: 5, live: false, group_id: "g1" } }); p.PN.home.done("walk", { walk: true, auto: true }); await p.settle(); assert.match(p.text(), /De som följde dig vet att du är hemma/);
+  p.btn(/Ångra/).click(); await p.settle(); assert.match(p.toasts[0].t, /Delningen är av/); assert.match(p.toasts[0].action.label, /Följ mig hem/); assert.equal(p.toasts.length, 1); assert.equal(p.lines().length, 2, "the groups are told");
+});
+test("a server that always fails: 4 quick tries, then only the minute poll; the card says the truth", async () => {
+  const p = phone({ rpc: { mark_home: { error: { message: "500" } } } }); p.PN.home.door().click(); await p.settle(); assert.match(p.text(), /Ingen kontakt med servern\. Vi försöker igen\./); await p.run(10 * 60e3); assert.equal(p.rpcs("mark_home").length, 4);
+  p.PN.home.onPoll(); await p.settle(); assert.equal(p.rpcs("mark_home").length, 5);
+});
+test("the question without a saved home does not say that we cannot see you when we can", async () => {
+  const p = phone({ home: null, ci: null, fix: { ...FAR, acc: 15 } }); p.w.PNUI.setIkv("hemma"); await p.settle(); assert.match(p.card().textContent, /^Är du hemma nu\?Säger du ja får gruppen veta/);
+  const q = phone({ home: null, ci: null, fix: null }); q.w.PNUI.setIkv("hemma"); await q.settle(); assert.match(q.card().textContent, /Vi kan inte se var du är\. Säger du ja/);
+});

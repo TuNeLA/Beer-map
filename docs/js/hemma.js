@@ -82,8 +82,8 @@
     var b = bar(), w = walk();
     var t = why === "bar" ? L("Telefonen tror att du är kvar på " + (b && b.name || "krogen") + ".", "The phone thinks that you are still at " + (b && b.name || "the bar") + ".")
       : why === "far" ? L("Telefonen tror att du inte är hemma än.", "The phone thinks that you are not home yet.")
-      : L("Vi kan inte se var du är.", "We can not see where you are.");
-    t += " " + (w ? L("Säger du ja slutar dina vänner följa dig, och larmet stängs av.", "If you say yes, your friends stop following you and the alarm goes off.")
+      : fix() ? "" : L("Vi kan inte se var du är.", "We can not see where you are.");   // a good position but no saved home: no first sentence
+    t += (t ? " " : "") + (w ? L("Säger du ja slutar dina vänner följa dig, och larmet stängs av.", "If you say yes, your friends stop following you and the alarm goes off.")
       : L("Säger du ja får gruppen veta att du är hemma.", "If you say yes, the group is told that you are home."));
     return PN.alarm.ask({ key: "home-sure", icon: "home", title: L("Är du hemma nu?", "Are you home now?"), text: t, yes: L("Ja, jag är hemma", "Yes, I am home"), yesIcon: "home", no: L("Nej, inte än", "No, not yet") });
   }
@@ -166,7 +166,8 @@
       if (!s.hooks && l.indexOf("mark") < 0) { s.hooks = 1; ls(KEY, s); safe(function () { PN.mods("onStopped", "home", { one: true }); }); }   // medals, points, the squad, the games
       safe(function () { a.updateCounts(); a.refresh(); });
       paintCard();
-      if (n) setTimeout(flush, 20000);
+      s.fails = n ? (s.fails | 0) + 1 : 0;
+      if (n && s.fails < 4) setTimeout(flush, 20000);   // then onPoll tries once a minute, and "online" at once
     }
   }
 
@@ -227,6 +228,10 @@
     }, function () {});
     told = told && !o.quiet;   // "Ut igen" is no mistake: my new answer and my pin tell it
     if (told) tell(L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake."));
+    if (s.via === "walk" && !o.quiet) {   // the walk has ended and its alarm is off: say it, with the way back in one tap
+      a.toast(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), { id: "home-undo", kind: "safety", ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } });
+      return;
+    }
     if (!o.silent) a.toast(told ? L("Ångrat. Vi har sagt till gruppen att du inte är hemma.", "Undone. We told the group that you are not home.") : L("Ångrat. Du är ute igen.", "Undone. You are out again."), { id: "home-undo", kind: "safety", ms: 5000 });
   }
 
