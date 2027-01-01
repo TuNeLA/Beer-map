@@ -253,7 +253,7 @@
     var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st) { W.PNMapObj.hide("lanterns"); return; }
     var P = walk(T.st.ls, 30 * k, 900).filter(function (q) { return clearOf(q.p, T.bars, 22); }).map(function (q) { return { p: q.p, a: Math.atan2(q.dy, q.dx) * 180 / PI + 90 }; });
     var key = [T.st.key, Math.round(T.st.score), k].join("|"); if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
-    W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });
+    W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, warm: 1, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });
   }
   var lanternKey = "";
   function thrown() { try { return W.localStorage.getItem("pn.knut") === String(cur.p.y); } catch (e) { return false; } }   // the tree is out (this phone, this year)

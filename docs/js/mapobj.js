@@ -43,7 +43,7 @@
       advent: [[["adventstar", 0, 0]], 122, 125, BIG, [L("Första advent", "First Advent"), L("Andra advent", "Second Advent"), L("Tredje advent", "Third Advent"), L("Fjärde advent", "Fourth Advent")][n - 1] + L(". Trevlig söndag!", ". Have a nice Sunday!")],
       lucia: [[["lucia", 0, 0]], 95, 98, BIG, L("Lucia! Ljuset är på väg tillbaka.", "Lucia! The light is on its way back.")]
     }[id];
-    return q && { id: id, items: q[0], box: [q[1], q[2]], widths: q[3], tap: q[4] || function () { return W.PNHoliday && W.PNHoliday.tap(id); }, burst: id === "year", cal: 1 };
+    return q && { id: id, items: q[0], box: [q[1], q[2]], widths: q[3], tap: q[4] || function () { return W.PNHoliday && W.PNHoliday.tap(id); }, burst: id === "year", cal: 1, warm: id === "lunar" };
   }
   function plan(s, view) { return W.PNCal.signs(s, s.env, view).map(function (id) { return spec(id, s.p); }).filter(Boolean).slice(0, MAX_SIGNS); }
 
@@ -63,13 +63,14 @@
     L.star.places.forEach(function (s, j) { var q = 0.16 * s[2]; add(L.star, [[[0, s[2]], [-q, q], [-s[2], 0], [-q, -q], [0, -s[2]], [q, -q], [s[2], 0], [q, q]].map(function (p) { return [p[0] + s[0], p[1] + s[1]]; })], null, 1 + j % 3); });
     return out;
   }
-  function light(c) { return "#" + [1, 3, 5].map(function (i) { var v = parseInt(c.substr(i, 2), 16); return ("0" + Math.round(v + (255 - v) * 0.55).toString(16)).slice(-2); }).join(""); }
+  // a lamp that is lit: lighter. warm = a lantern: the red one glows orange (towards white it became pink)
+  function light(c, warm) { return "#" + [1, 3, 5].map(function (i, k) { var v = parseInt(c.substr(i, 2), 16), t = warm ? [255, 190, 80][k] : 255; return ("0" + Math.round(v + (t - v) * 0.55).toString(16)).slice(-2); }).join(""); }
   // places = [{ p: [lng, lat], a: degrees }], s = metres per unit. Heights are multiplied with s too
   function geo(o, places, s) {
     var f = [], id = 0;
     places.forEach(function (pl) { var X = kx(pl.p[1]); o.items.forEach(function (it, k) {
       var q = (it[3] || 1) * s, t = ((it[4] || 0) + (pl.a || 0)) * PI / 180, ca = Math.cos(t), sa = Math.sin(t), c0 = Math.cos((pl.a || 0) * PI / 180), s0 = Math.sin((pl.a || 0) * PI / 180), dx = (it[1] * c0 - it[2] * s0) * s, dy = (it[1] * s0 + it[2] * c0) * s;
-      o.data[k].forEach(function (p) { f.push({ type: "Feature", id: ++id, properties: { o: o.id, x: p.x || 0, b: +(p.b * q + (o.lift || 0)).toFixed(2), h: +(p.h * q + (o.lift || 0)).toFixed(2), c: p.c, c2: p.x ? light(p.c) : p.c, e: p.e, fg: +((p.fg || 0) * q).toFixed(1), fw: +((p.fw || 0) * q).toFixed(1) },
+      o.data[k].forEach(function (p) { f.push({ type: "Feature", id: ++id, properties: { o: o.id, x: p.x || 0, b: +(p.b * q + (o.lift || 0)).toFixed(2), h: +(p.h * q + (o.lift || 0)).toFixed(2), c: p.c, c2: p.x ? light(p.c, o.warm) : p.c, e: p.e, fg: +((p.fg || 0) * q).toFixed(1), fw: +((p.fw || 0) * q).toFixed(1) },
         geometry: { type: "Polygon", coordinates: p.r.map(function (r) { var z = r.map(function (v) { return [+(pl.p[0] + (dx + (v[0] * ca - v[1] * sa) * q) / X).toFixed(7), +(pl.p[1] + (dy + (v[0] * sa + v[1] * ca) * q) / KY).toFixed(7)]; }); z.push(z[0].slice()); return z; }) } }); });
     }); });
     return { type: "FeatureCollection", features: f };
@@ -196,7 +197,7 @@
     try { full = W.BARLIGHT._state().lit.filter(function (x) { return x.lv >= 3; }).sort(function (a, b) { return b.n - a.n; }); } catch (e) {}
     var b = full[0] && W.BARS && W.BARS.byId && W.BARS.byId(full[0].id), cur = on.disco;
     if (!b) { if (cur) hide("disco"); return; } if (cur && (cur.bar === b.id || Date.now() - ballAt <= 6e5)) return;
-    if (cur) drop("disco"); ballAt = Date.now(); show({ id: "disco", bar: b.id, items: [["disco", 0, 0]], box: [73, 73], scale: 1, fx: "fast", at: [+b.lng, +b.lat], north: 30, tap: function () { if (A.openBar) A.openBar(b); } });
+    if (cur) drop("disco"); ballAt = Date.now(); show({ id: "disco", bar: b.id, items: [["disco", 0, 0]], box: [73, 73], scale: 1.5, fx: "fast", at: [+b.lng, +b.lat], north: 30, tap: function () { if (A.openBar) A.openBar(b); } });
   }
   function hook() {
     var m = glm(); if (!m || hooked === m) return !!m; hooked = m; var t = 0, zt = 0;
