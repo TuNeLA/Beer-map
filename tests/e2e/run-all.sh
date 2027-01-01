@@ -305,6 +305,7 @@ run bmui-wk    $B bmui-pw.js wk    # the same in WebKit (iPhone UA, 428x926)
 run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run chat       $B chat-pw.js       # lane chat 1 Jan 2027 (R5): new lines in the group chat (number, "3 nya", "Nytt", button down), answer to one line, links, live group lines, a chat from the phone's old copy, the small repairs, tonight's plan on the group page
+run chat-wk    $B chat-pw.js wk new,line   # the same in WebKit (the iPhone engine): new lines, answer to one line, the field over the keyboard
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast

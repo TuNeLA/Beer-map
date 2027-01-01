@@ -6,13 +6,14 @@
 //   warm   a chat that opens from the phone's old copy asks the server now, not after 7 s
 //   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll; an empty chat
 //   plan   the plan of tonight on the group page: answer there, send it to Messenger / Snap in 2 taps
-// Usage: node chat-pw.js <port> [new,line,live,warm,small,plan]     CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
+// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,small,plan]   (wk = WebKit, the iPhone engine)
+//   CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
-const { chromium } = require("playwright");
-const ONLY = (process.argv[3] || "").split(",").filter(Boolean), want = (k) => !ONLY.length || ONLY.includes(k);
+const pw = require("playwright"), WK = process.argv[3] === "wk";
+const ONLY = (process.argv[WK ? 4 : 3] || "").split(",").filter(Boolean), want = (k) => !ONLY.length || ONLY.includes(k);
 const PICS = process.env.CHAT_PICS || "", TAG = process.env.CHAT_TAG || "after", GID2 = "22222222-2222-3333-4444-555555555555";
 let pass = 0, fail = 0;
-const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 500)); };
+const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 500)); };
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
 const iso = (m) => new Date(Date.now() - m * 60e3).toISOString();
 const pic = async (page, name) => { if (PICS) await page.screenshot({ path: `${PICS}/${name}-${TAG}.png` }); };
@@ -85,7 +86,9 @@ const text = (page, sel) => page.evaluate((s) => { const e = document.querySelec
 const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch (e) { fail++; console.log("FAIL " + k + " stopped by an exception:", String(e.message).split("\n")[0].slice(0, 220)); } };
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
+  const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
+  if (WK) { const orig = browser.newContext.bind(browser); browser.newContext = (o) => orig(Object.assign({}, o, { serviceWorkers: "block" })); }   // page.route does not see the worker's requests (sweepI-pw.js)
+  if (PICS) require("fs").mkdirSync(PICS, { recursive: true });
   try {
     await sect("new", async () => {
       const S = makeServer(), { ctx, page, errs } = await open(browser, S);
