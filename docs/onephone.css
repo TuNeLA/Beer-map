@@ -196,6 +196,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-mash { position: relative; display: block; width: min(112vw, 480px); margin: -12px -10vw -8px; animation: mo-hit var(--m-5) var(--e-pop) both; } .op-mash.q { animation: none; } .op-mash svg { display: block; width: 100%; height: auto; }
 .op-mash b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font: 400 clamp(72px, 24vw, 108px)/1 var(--ds-stencil); color: var(--mo-ink); }
 .op-mos .op-mash:not(:has(+ p)) { width: min(76vw, 320px); margin: -12px 0 -12px; } .op-mos .op-mash:not(:has(+ p)) b { font-size: clamp(48px, 16vw, 72px); }
+.op-tight .op-mash { width: min(84vw, 300px); margin: -10px 0 -8px; } .op-tight .op-mash b { font-size: clamp(54px, 18vw, 84px); }
 .mo-1 { fill: var(--mo-1); } .mo-2 { fill: var(--mo-2); } .mo-eye path, .mo-mouth { fill: none; stroke: var(--mo-ink); stroke-width: 7; stroke-linecap: round; } .mo-tg { fill: var(--sn-red); } .mo-bu { fill: var(--mo-bu); } .mo-bu2 { fill: var(--mo-bu2); }
 @keyframes mo-hit { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 
