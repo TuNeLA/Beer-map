@@ -137,6 +137,8 @@ const nLoads = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem("
 // in the background.
 async function idleWorkers(ctx, page) { try { const c = await ctx.newCDPSession(page); await c.send("ServiceWorker.enable"); await c.send("ServiceWorker.stopAllWorkers"); await c.detach(); return true; } catch (e) { console.log("  (stopAllWorkers: " + String(e.message || e).slice(0, 80) + ")"); return false; } }
 const buildIs = (page, tag, ms) => until(page, (tag) => (document.querySelector('meta[name="pn-build"]') || {}).content === tag && !!(window.PN && PN.s && PN.s.firstLoadDone), tag, ms);
+// polish2 (owner I-195): a version that waits comes in by itself when nobody has a hand on the app. "In use" = a touch every 2 s (a reload ends it)
+const inUse = (page, on) => page.evaluate((on) => { clearInterval(window.__use); if (on) window.__use = setInterval(() => document.dispatchEvent(new Event("pointerdown")), 2000); }, on !== false);
 const waitingNow = (page) => until(page, () => navigator.serviceWorker.getRegistration().then((r) => !!(r && r.waiting && !r.installing)));
 const firstLoad = (page, ms) => page.waitForFunction(() => window.PN && PN.s && PN.s.firstLoadDone, null, { timeout: ms || 40000 }).then(() => true, () => false);
 // the active worker's VERSION + the caches on the phone
@@ -363,7 +365,7 @@ const mapState = (page) => page.evaluate(() => {
       await page.reload(); await firstLoad(page); await wait(page, 500);
 
       // --- the update is found while the app is open and in use
-      srv.sw = null;
+      srv.sw = null; await inUse(page);
       const boot0 = (await swInfo(page)).boot, loads0 = await nLoads(page);
       await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
       const found = await waitingNow(page);
@@ -378,8 +380,8 @@ const mapState = (page) => page.evaluate(() => {
         const n = Date.now; Date.now = () => n() + min * 60e3;
         set(false); document.dispatchEvent(new Event("visibilitychange"));
       }, min);
-      await hideFor(page, 5); await wait(page, 2500);
-      ok("U4 back after 5 min in the background: still no reload", (await nLoads(page)) === loads0 && (await swInfo(page)).build === "A", { loads: (await nLoads(page)) - loads0 });
+      await hideFor(page, 1); await wait(page, 2500);
+      ok("U4 back after 1 min in the background, in use: still no reload", (await nLoads(page)) === loads0 && (await swInfo(page)).build === "A", { loads: (await nLoads(page)) - loads0 });
 
       // --- cold start: close the app, open it again
       await page.close(); await new Promise((r) => setTimeout(r, 1500));
@@ -391,6 +393,7 @@ const mapState = (page) => page.evaluate(() => {
 
       // --- a start on the OLD worker while a new version waits (reload / second tab): at most one reload, under the splash
       srv.root = A.dir;   // "build A" is now the newer deploy
+      await inUse(page);
       await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
       await waitingNow(page);
       let l0 = await nLoads(page);
@@ -427,14 +430,14 @@ const mapState = (page) => page.evaluate(() => {
       i = await swInfo(page);
       ok("U8 loop guard: a second new version inside 10 min does not reload this tab again (it keeps waiting)", (await nLoads(page)) - l0 === 1 && i.build === "A" && i.waiting && i.upd.asked === "", { loads: (await nLoads(page)) - l0, build: i.build, waiting: i.waiting, asked: i.upd.asked });
 
-      // --- back after 30 min in the background: not while a sheet is open, else one reload
+      // --- back from the background: not while a sheet is open, else one reload
       await page.evaluate(() => sessionStorage.removeItem("pn.upd.at"));
-      l0 = await nLoads(page);
+      l0 = await nLoads(page); await inUse(page);
       await page.evaluate(() => document.getElementById("btn-settings").click()); await wait(page, 800);
-      await hideFor(page, 31); await wait(page, 2500);
+      await hideFor(page, 10); await wait(page, 2500);
       const busy = { loads: (await nLoads(page)) - l0, build: (await swInfo(page)).build, asked: (await swInfo(page)).upd.asked };
       await page.evaluate(() => { const b = document.getElementById("sheet-close"); if (b) b.click(); }); await wait(page, 800);
-      ok("U9 back after 31 min with a sheet open: no reload, nothing asked (never under the user's hands)", busy.loads === 0 && busy.build === "A" && busy.asked === "", busy);
+      ok("U9 back after 10 min with a sheet open: no reload, nothing asked (never under the user's hands)", busy.loads === 0 && busy.build === "A" && busy.asked === "", busy);
       await idleWorkers(ctx, page);   // 30 min in the background: the workers are stopped
       await page.evaluate(() => window.UPD0 && UPD0._back(31 * 60e3));
       const backOk = await buildIs(page, "B", 30000);
@@ -465,6 +468,22 @@ const mapState = (page) => page.evaluate(() => {
       ok("U11 'Uppdatera nu' with a version waiting: the new build runs at once with ONE page load; the new worker is asked to take over and does, with no second load",
         tapped && manual && (st1.ver === A.ver || st1.upd.asked === "manual") && i.build === "A" && i.ver === A.ver && !i.waiting && (await nLoads(page)) - l0 === 1 && !i.upd.mixed, { tapped, build: i.build, ver: i.ver, waiting: i.waiting, loads: (await nLoads(page)) - l0, asked: st1.upd.asked, mixed: i.upd.mixed });
       ok("U12 … and its cache is complete again (the button deletes the app caches): the next start works offline", healed, { healed });
+      // --- polish2, owner I-195 ("I don't see the 3D button ... Let's refresh. Okay, now it works"): nobody helps, nobody touches
+      await page.evaluate(() => sessionStorage.removeItem("pn.upd.at"));
+      srv.root = B.dir; l0 = await nLoads(page);
+      const t14 = Date.now(); await page.reload();   // a plain start: the phone still has A, the server has B
+      const own = await buildIs(page, "B", 60000), ms14 = Date.now() - t14;
+      const at14 = await page.evaluate(() => { const o = JSON.parse(sessionStorage.getItem("t.or") || "[]"), at = +sessionStorage.getItem("pn.upd.at") || 0; return at && o.length > 1 ? Math.round(at - o[o.length - 2]) : -1; });
+      await wait(page, 4000); i = await swInfo(page);
+      ok("U14 a start with a newer version on the server: it comes by itself, one extra load, no touch (right: under the same splash, before 6 s)", own && i.ver === B.ver && (await nLoads(page)) - l0 === 2, { own, ms: ms14, reloadAtMs: at14, loads: (await nLoads(page)) - l0 });
+      // a tab that stays open (a computer): the 10 min look finds a newer version, nobody has a hand on the app
+      await page.evaluate(() => sessionStorage.removeItem("pn.upd.at"));
+      srv.root = A.dir; l0 = await nLoads(page);
+      await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      let tab = await buildIs(page, "A", 45000);
+      if (!tab) { await idleWorkers(ctx, page); tab = await buildIs(page, "A", 45000); }   // Chromium keeps the old worker busy on a slow machine: "mixed", then the next quiet moment
+      await wait(page, 2000); i = await swInfo(page);
+      ok("U15 a tab that stays open gets the new version by itself: one load, nobody pressed refresh", tab && i.ver === A.ver && (await nLoads(page)) - l0 === 1, { tab, ver: i.ver, loads: (await nLoads(page)) - l0, upd: i.upd });
       ok("U13 no page errors in the whole update run", page.errs.length === 0, page.errs.slice(0, 4));
       await ctx.close();
     }

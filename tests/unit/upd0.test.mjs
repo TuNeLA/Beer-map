@@ -45,6 +45,7 @@ function world(o = {}) {
 }
 
 test("OLD RED: a start shows the newest version: one reload under the same splash, within a few seconds, no help from the user", async () => {
+  const all = world({ found: 300, inst: 2200 }); await all.run(60e3); assert.equal(all.log.length, 1, "a minute after the start the newest version is there");
   const w = world({ found: 300, inst: 2200 }); await w.run(1900);
   assert.equal(w.W.UPD0.holding(), true); assert.ok(w.E["pn-splash"], "the splash is still there: nobody sees the old version"); assert.equal(w.E["pn-splash"]._small.textContent, "Hämtar nya versionen…");
   await w.run(30e3);

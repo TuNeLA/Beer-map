@@ -143,6 +143,7 @@ async function rawRun(mode, A, B) {
     await send("Page.navigate", { url: BASE() }, sid); await sleep(5000);
     const ctl = await until("!!navigator.serviceWorker.controller", 20000);
     srv.root = B.dir;
+    await ev("window.__use = setInterval(() => document.dispatchEvent(new Event('pointerdown')), 2000), 1");   // polish2: in use, else the new version comes in by itself before this test asks for it
     await ev("navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => 1, () => 0)");
     const waiting = await until("navigator.serviceWorker.getRegistration().then((r) => !!(r && r.waiting && !r.installing))", 60000);
     const was = await ev("(document.querySelector('meta[name=pn-build]') || {}).content");
@@ -152,7 +153,7 @@ async function rawRun(mode, A, B) {
     if (mode === "reload") send("Page.reload", {}, sid);
     else await ev(`(function () {
       const hit = () => { fetch("https://swfix-poll.invalid/rpc?" + Math.random()).catch(() => {}); fetch("./manifest.webmanifest?p=" + Math.random()).catch(() => {}); };
-      hit(); UPD0._back(31 * 60e3);
+      clearInterval(window.__use); hit(); UPD0._back(31 * 60e3);
       let n = 0; const t = setInterval(() => { hit(); if (++n > 25) { clearInterval(t); setInterval(hit, 4000); } }, 80); return 1; })()`);
     while (Date.now() - t0 < 30000) { if (await ev(IS_B).catch(() => false)) { out.ms = Date.now() - t0; break; } await sleep(250); }
     await sleep(1500);
