@@ -249,7 +249,7 @@ async function run(b, mode) {
       const s3 = await st(page);
       const ev3 = noRedraw(s3.ev);
       ok(!s3.open && s3.clicks === 0 && ev3.join() === "close:" + (ev3[0] || "").slice(6), W + "I-110 a tap on the empty map closes the sheet; no map click listener can open it again", s3);
-      await tap(page, cdp, e.x, e.y); await wait(page, 900);
+      await tap(page, cdp, e.x, e.y); await page.waitForFunction(() => __mf.clicks > 0, null, { timeout: 8000 }).catch(() => {}); await wait(page, 600);   // wait for the click, not for a time: the cloud draws the new roofs without a graphics card
       const s4 = await st(page);
       ok(s4.clicks === 1, W + "I-110 guard: with no pop-up open the same tap is a normal map click", s4);
     }
@@ -264,7 +264,7 @@ async function run(b, mode) {
       if (b && s) __map.panBy([0, -Math.round(s.getBoundingClientRect().top - 32 - b.y)], { animate: false, olnuSheet: true }); }, PARMA); await wait(page, 1200); await page.evaluate(() => __mf.ev.splice(0)); };
     await lower();
     const s0 = await st(page);
-    const pick = await page.evaluate(([A, top]) => { const bars = __mf.bars(), out = [];
+    const findPick = () => page.evaluate(([A, top]) => { const bars = __mf.bars(), out = [];
       bars.filter((b) => b.id !== A && b.y > 60 && b.y < (top || 220) - 6).forEach((b) => {
         const d = b.icoW / 2 + 6 + 3; if (d > 27) return;   // off its disc (+ 6 px), inside the 28 px "near" rule
         [[1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0, 1], [0.7, -0.7], [-0.7, -0.7], [0, -1], [-0.92, 0.38], [-0.92, -0.38], [0.38, -0.92], [-0.38, -0.92]].forEach((v) => { const x = b.x + v[0] * d, y = b.y + v[1] * d;
@@ -277,6 +277,7 @@ async function run(b, mode) {
             return im.parts.some((q) => q.sel !== ".bar-ico" && dx >= q.bb[0] - 4 && dx <= q.bb[2] + 4 && dy >= q.bb[1] - 4 && dy <= q.bb[3] + 4); })) return;
           out.push({ id: b.id, x, y, bx: b.x, by: b.y, onFree: __mf.free(b.x, b.y), d }); }); });
       return out.sort((a, b) => (b.onFree ? 1 : 0) - (a.onFree ? 1 : 0))[0] || null; }, [LOBBY, s0.top]);
+    let pick = await findPick(); for (let i = 0; !pick && i < 8; i++) { await wait(page, 900); pick = await findPick(); }   // the bars of the moved view may come later
     if (!s0.open || !pick) ok(false, W + "I-110 setup: another bar above the sheet with a free spot near it", { s0, pick });
     else {
       await tap(page, cdp, pick.x, pick.y); await wait(page, 1800);

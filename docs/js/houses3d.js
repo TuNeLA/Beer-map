@@ -182,7 +182,7 @@
 
   /* ---------- feed: only the houses around the middle of the view, again after a real move ---------- */
   // metres for [roofs, windows and shadows]. A phone that asks for calm graphics (js/seasonclock.js light()) gets less.
-  function radius(z) { var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : [700, 500], k = 1; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {} return [r[0] * k, r[1] * k]; }
+  function radius(z) { var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : z < 16.7 ? [700, 500] : [450, 380], k = 1; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {} return [r[0] * k, r[1] * k]; }
   // true = the view has moved so far (or the data changed: key) that a new set is needed
   function due(c, z, key) {
     if (!fed || fed.key !== key) return true;
