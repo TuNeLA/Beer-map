@@ -15,6 +15,6 @@ gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gat
 timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$   par=1 split=2
 # map drawing in software: heavy, 2 at once. All tests with NEEDS_MAPBOX=1 + these (they draw the stub map the same way). Not beside the others:
 # a heavy map test took the frames of its neighbour (sweepA-wk was red two times beside popfix-gl, trial 1)
-map*       ^(map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl|mapzoom|maplabels|maplight|nightmap|seasons|systemet|bugsnet|townfix|polish)$   mapbox par=2 split=4
+map*       ^(map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl|mapzoom|maplabels|maplight|nightmap|seasons|systemet|bugsnet|townfix)$   mapbox par=2 split=4
 # everything else
 ui*        rest                                                 chromium webkit par=2 split=12
