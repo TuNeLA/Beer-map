@@ -360,19 +360,8 @@
     txt = med10(txt);
     if (D && D.caption) D.caption({ text: txt, cls: "af-med-cap", ms: 6000, onTap: function () { openMedSheet(b); } });
   }
-  function openMedSheet(m) {
-    if (!m) return;
-    A.openSheet(L("🚑 Kompisvakt", "🚑 Buddy check"), function (body) {
-      body.appendChild(A.el("p", { class: "af-lead", text: med10(fill(pick(medAsk()), { name: m.friend_name })) }));
-      body.appendChild(A.el("p", { class: "muted", text: L("Gå dit, ta ett snack, bjud på vatten. Den som trycker först har koll. Gruppen får veta.", "Go there, talk, bring water. First to tap owns it.") }));
-      body.appendChild(A.el("div", { class: "row", style: "margin-top:10px" }, [
-        A.btn(L("🚑 Jag kollar", "🚑 I'll check"), "btn-amber btn-block", function () { A.closeSheet(); claim(m); })]));
-      body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
-        A.btn(L("📍 Visa på kartan", "📍 Show on map"), "btn-block", function () { A.closeSheet(); A.flyTo(m.lat, m.lng, 17, m.id); })]));
-      // P-19: ONE filled button ("Jag kollar"); the taxi row is outline here (.af-med-taxi, barsplus.css)
-      if (window.EXTRAS && window.EXTRAS.taxiHTML) body.appendChild(A.el("div", { class: "af-med-taxi", html: window.EXTRAS.taxiHTML("btn btn-small taxi-btn") }));
-    });
-  }
+  // lane home (R8 6.E): "Går hen att väcka?" comes first. The sheet is js/care.js; mine = I have said "Jag kollar"
+  function openMedSheet(m, mine) { if (m) window.PN.care.sheet(m, { A: A, claim: claim, mine: !!mine }); }
   function openMed() {
     for (var i = 0; i < medPins.length; i++) if (!checkFor(medPins[i].id)) return medPins[i];
     return null;
@@ -384,13 +373,12 @@
       if (button) button.disabled = false;
       if (r.error) {
         var c = codeOf(r.error);
-        A.toast(c === "beer_not_found" ? L("Pinnen finns inte längre. Bra tecken, kanske.", "That pin is gone.") : L("Det gick inte just nu. Försök igen.", "Could not do that now."), { err: true });
+        A.toast(c === "beer_not_found" ? L("Pinnen är borta. Ring eller gå dit.", "The pin is gone. Call or go there.") : L("Det gick inte just nu. Försök igen.", "Could not do that now."), { err: true });
         return;
       }
       var d = A.parseData(r.data);
       if (d.ok) {
-        A.toast(L(DIALEKT.v("after.bra_du_kollar", 0, {friend_name: b.friend_name}, "💚 Bra. Du kollar på {friend_name}. Ta med ett glas vatten."), "💚 Good. You're checking on " + b.friend_name + "."), { cls: "water", ms: 6000 });
-        window.FX && window.FX.sound && window.FX.sound.clink && window.FX.sound.clink();
+        openMedSheet(b, true);   // the card again, for the moment when I stand there (no toast, no clink)
         invoke({ event: "medevac_check", check_id: d.id });
         setTimeout(function () { if (window.MEDALS && window.MEDALS.award) window.MEDALS.award(null, true); }, 1500);
       } else if (d.mine) A.toast(L(DIALEKT.v("after.du_kollar_redan", 0, {friend_name: b.friend_name}, "Du kollar redan på {friend_name}. 💚"), "You're already on it. 💚"));

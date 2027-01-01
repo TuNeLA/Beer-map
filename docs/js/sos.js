@@ -430,7 +430,7 @@
     navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-push" && /^olnu-sos-/.test(String(d.tag || ""))) setTimeout(waiting, 50); });
   });
   D.addEventListener("visibilitychange", function () { if (!D.hidden) { waiting(); safe(function () { if (W.GW._wt().mine) W.GW._tick(); }); } });
-  PN.sos = { open: open, link: link, silent: silent, place: place, code: code, read: read, blur: blur, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _fr: function () { return fr; }, _waiting: waiting, _wait: function (ms) { WAIT_MS = ms; } };
+  PN.sos = { open: open, link: link, silent: silent, place: place, code: code, read: read, blur: blur, words: words, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _fr: function () { return fr; }, _waiting: waiting, _wait: function (ms) { WAIT_MS = ms; } };
   W.PNSOS = { init: function (a) { A = a; }, onAuthed: function () { setTimeout(waiting, 1200); }, openWalkLink: function () { safe(function () { W.GW._tick(); }); } };   // ?walk=ID&chk=1 in an open app: ask the alarm clock at once, 30 s are short
   if (PN.mod) PN.mod("PNSOS");
 })();
