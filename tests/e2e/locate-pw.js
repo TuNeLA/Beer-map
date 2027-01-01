@@ -20,13 +20,14 @@ function phone(o) {
     to(la, ln, acc) { g.pos = g.fix(la, ln, acc == null ? 12 : acc); if (g.mode === "ok") Object.values(g.w).forEach((f) => f.ok(g.pos)); },
     watches() { return Object.keys(g.w).length; } };
   if (o.at) g.pos = g.fix(o.at[0], o.at[1], o.at[2] == null ? 12 : o.at[2]);
+  const late = (err, opt, still) => { if (opt && opt.timeout && isFinite(opt.timeout)) setTimeout(() => { if (g.mode === "never" && (!still || still())) err && err({ code: 3 }); }, opt.timeout); };   // no answer: the browser says "time-out", as a phone does
   const ans = (ok, err, t) => setTimeout(() => {
     if (g.mode === "ok" && g.pos) { const p = g.fix(g.pos.coords.latitude, g.pos.coords.longitude, g.pos.coords.accuracy); ok && ok(p); }
     else if (g.mode === "deny") err && err({ code: 1 }); else if (g.mode === "fail") err && err({ code: 3 });
   }, t);
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
-    getCurrentPosition(ok, err) { g.asks++; ans(ok, err, 30); },
-    watchPosition(ok, err) { const id = ++g.n; g.w[id] = { ok, err }; ans((p) => { if (g.w[id]) ok(p); }, err, 60); return id; },
+    getCurrentPosition(ok, err, opt) { g.asks++; ans(ok, err, 30); late(err, opt); },
+    watchPosition(ok, err, opt) { const id = ++g.n; g.w[id] = { ok, err }; ans((p) => { if (g.w[id]) ok(p); }, err, 60); late(err, opt, () => !!g.w[id]); return id; },
     clearWatch(id) { delete g.w[id]; } } });
   try { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = (d) => d && d.name === "geolocation" ? Promise.resolve({ state: o.perm || "granted", onchange: null }) : q(d); } catch (e) {}
   const DO = window.DeviceOrientationEvent || function () {}; window.__comp = { asks: 0, on: null };
@@ -48,6 +49,7 @@ async function open(b, o = {}) {
   if (o.face !== false) await page.route(/rest\/v1\/rpc\/my_avatar\b/, (r) => J(r, { v: 1, spec: { v: 1, sk: 2, fs: 1, ey: 1, br: 1, mt: 0, hr: 2, hc: 1, fh: 1, hw: 0, gl: 0, up: 0, uc: 0, bg: 1 }, seed: "5e3a91c2", facts: { r: 8, m: [] } }));
   if (!o.people) await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
   if (o.beers) await page.route(/rest\/v1\/rpc\/live_beers/, (r) => J(r, o.beers));
+  if (o.noci) await page.route(/rest\/v1\/rpc\/live_checkins/, (r) => J(r, []));   // the test data has me checked in at Pitchers for 90 min
   await page.route(/rest\/v1\/rpc\/zone_counts/, (r) => J(r, ZC));
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN || "pk.mapstubmapstubmapstubmapstub.stub" }));
   if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url()) ? J(r, { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND[LOOK] } }] })
@@ -194,7 +196,10 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     for (const [n, ll, z] of [["10-names-z4.6", [61, 15], 4.6], ["11-zoom-5.2", [61.5, 15.5], 5.21], ["12-zoom-8", [60.3, 15.3], 8], ["13-zoom-9.5", LUD, 9.5], ["14-zoom-10.3", LUD, 10.3], ["15-zoom-10.3-stockholm", [59.33, 18.06], 10.3], ["16-zoom-11", LUD, 11]]) {
       await view(page, ll, z); await idle(); await page.waitForTimeout(900);
       if (z === 10.3) { const q = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return { chip: g.queryRenderedFeatures({ layers: ["olnu-zk-lbl"].filter((l) => g.getLayer(l)) }).map((f) => f.properties.k), pins: [...document.querySelectorAll(".pn-cl,.pn-p")].filter((e) => e.getBoundingClientRect().width).length }; });
-        ok(q.chip.includes(ll === LUD ? "2085" : "0180") && q.pins === 0, "zoom 10.3 " + (ll === LUD ? "Ludvika" : "Stockholm") + ": ONE number for the town, the kommun chip (old: gone from 10.1, and loose pins)", q); }
+        ok(q.chip.includes(ll === LUD ? "2085" : "0180") && q.pins === 0, "zoom 10.3 " + (ll === LUD ? "Ludvika" : "Stockholm") + ": ONE number for the town, the kommun chip (old: gone from 10.1, and loose pins)", q);
+        // the faces of my friends stand on the same point: they may not lie on the chip
+        const over = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), cv = g.getCanvas().getBoundingClientRect(), on = []; document.querySelectorAll(".nm-fd").forEach((e) => { const r = e.getBoundingClientRect(); for (let y = r.top + 2; y < r.bottom; y += 4) for (let x = r.left + 2; x < r.right; x += 6) if (g.queryRenderedFeatures([x - cv.left, y - cv.top], { layers: ["olnu-zk-lbl"] }).length) { on.push([e.textContent, Math.round(y - r.top)]); return; } }); return { n: document.querySelectorAll(".nm-fd").length, on }; });
+        if (ll === LUD) ok(over.n > 0 && over.on.length === 0, "zoom 10.3 Ludvika: the faces stand under the chip, not on it", over); }
       if (SHOTS) await shot(page, n + "-" + tag);
     }
     // the strongest number at every zoom (what the real GL layers say)
@@ -206,9 +211,31 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     ok(lang.l === "sv" && lang.c === "Karta", "map names in Swedish, and 'Karta' for a screen reader (old: English names, 'Map')", lang);
     ok(errs.length === 0, "no page errors", errs); await ctx.close();
   }
+  if (ONLY.test("left")) {   // I am checked in at Pitchers since 90 min, and I stand 240 m away: "find me" shows where I am (old: my face stayed at the bar, the map flew to an empty street)
+    const { ctx, page, errs } = await open(b, { at: ME, people: true }); await view(page, ME, 17);
+    const at = () => page.evaluate((me) => { const g = BASEMAP.mapbox().getMapboxMap(), o = GLBARS._me(), c = __map.latLngToContainerPoint(me); let f = null; try { f = g.querySourceFeatures("olnu-me")[0]; } catch (e) {} return { ci: !!(PN.myCheckin && PN.myCheckin()), bar: o.at && o.at.id, px: o.px && [Math.round(o.px.x - c.x), Math.round(o.px.y - c.y)], k: f && f.properties.k, s: LOCATE && LOCATE.state() }; }, ME);
+    await tap(page); await page.waitForTimeout(1800); await still(page); await page.waitForTimeout(900); const a = await at();
+    ok(a.ci && a.px && Math.abs(a.px[0]) < 6 && Math.abs(a.px[1]) < 6, "checked in, but 240 m away: my face stands where I am", a); await shot(page, "05-left-the-bar-after");
+    // back at the bar: my face goes back to its sign
+    await page.evaluate(() => __geo.to(60.14999, 15.1868, 10)); await page.waitForTimeout(1800); const c = await at();
+    ok(c.ci && (!c.px || Math.hypot(c.px[0], c.px[1]) > 60), "back at Pitchers: my face stands at the bar again", c); ok(errs.length === 0, "no page errors", errs); await ctx.close();
+  }
+  if (ONLY.test("here")) {   // "Hämta mig" with a phone that gives no place, and a place from yesterday (research T17, spec B)
+    const t0 = new Date("2026-11-12T19:00:00Z").getTime(), sent = [], run = async (min, text, where) => {
+      const { ctx, page } = await open(b, { at: ME, mode: "never", noci: 1, people: true, beers: [], ls: { "olnu.lastFix": JSON.stringify({ lat: ME[0], lng: ME[1], acc: 20, at: t0 - min * MIN }) } });
+      await page.route(/rest\/v1\/rpc\/(friend_list|pickup_start|pickup_poll)\b/, (r) => { const fn = /rpc\/(\w+)/.exec(r.request().url())[1]; if (fn === "friend_list") return J(r, { v: 1, people: [{ key: "k1", name: "Lisa", groups: [] }], groups: [] });
+        if (fn === "pickup_poll") return J(r, { v: 1, mine: null, incoming: [], driving: false }); const q = JSON.parse(r.request().postData() || "{}"); sent.push(q); return J(r, { id: 7, kind: "hamta", live: true, created_at: new Date(t0).toISOString(), ends_at: new Date(t0 + 36e5).toISOString(), n: 1, has_pos: q.p_lat != null, answers: [] }); });
+      await page.evaluate(() => { localStorage.removeItem("olnu.checkin"); SKJUTS.openPickup({}); }); await page.waitForSelector(".pk-chip", { timeout: 8000 }).catch(() => {});
+      await page.evaluate(() => { document.querySelector(".pk-chip").click(); document.querySelector(".pk-go").click(); }).catch(() => {}); const n = sent.length;
+      for (let i = 0; i < 40 && sent.length === n; i++) await page.waitForTimeout(300); await page.waitForTimeout(500);
+      const q = sent[n] || null, t = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((e) => e.textContent).join(" | ")); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
+      if (!where) await shot(page, "06-hamta-mig-no-place"); await ctx.close();
+    };
+    await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Håll appen öppen/, true);
+  }
   if (SHOTS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
     const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")], last = (min) => ({ "olnu.lastFix": JSON.stringify({ lat: ME[0], lng: ME[1], acc: 20, at: t0 - min * MIN }) });
-    const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", ls: last(180) }, 15, 5200], ["03-gps-fails-12min", { at: ME, mode: "never", ls: last(12) }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400] }, 16.4, 4800]];
+    const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", ls: last(180), noci: 1 }, 15, 13200], ["03-gps-fails-12min", { at: ME, mode: "never", ls: last(12), noci: 1 }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400], noci: 1 }, 16.4, 4800]];
     for (const [n, o, z, ms] of list) {
       const { ctx, page } = await open(b, { ...o, people: true, beers: fr }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
       await view(page, north(ME, 70), z); await page.waitForTimeout(900); if (z === 18) await shot(page, n + "-0-start"); await tap(page); await page.waitForTimeout(ms); await shot(page, n + "-" + tag); await ctx.close();
