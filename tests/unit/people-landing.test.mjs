@@ -30,6 +30,14 @@ test("the first data is no news; the friend who is new at a bar in the next poll
   assert.equal(w.PN.since.map({ b: w.PN.s.beers[1], name: "Ida", ci: null }, w.st.clock), "nyss", "this phone saw her come: the time at the place is known without a check-in");
   w.L.go(); assert.deepEqual(w.poll(w.PN.s.beers.slice()), [], "the same people again: nothing");
 });
+test("[bug] the friends come first, the list of bars a little later: nobody moved, so nobody 'arrives' and no face is held back", () => {
+  const w = world(), full = w.W.BARS.assign, all = () => [w.pin("Ida", BARS.pit, 60), w.pin("Oskar", BARS.pit, 50), w.pin("Lisa", BARS.pit, 40)], ci = () => [{ bar_id: "pit", name: "Lisa", is_friend: true, lat: BARS.pit.lat, lng: BARS.pit.lng, created_at: new Date(Date.parse("2027-01-15T19:30:00Z")).toISOString() }];
+  w.W.BARS.assign = (l) => ({ perBar: {}, rest: l }); assert.deepEqual(w.poll(all(), ci()), []);
+  w.W.BARS.assign = full; assert.deepEqual(w.poll(all(), ci(), 26e3), [], "26 s later the bars are known"); assert.equal(w.held(), ""); assert.ok(!w.L.did("Ida"));
+  w.W.BARS.assign = (l) => ({ perBar: {}, rest: l }); assert.deepEqual(w.poll(all(), ci()), []); w.W.BARS.assign = full; w.poll(all(), ci());
+  assert.deepEqual(w.poll([w.pin("Ida", BARS.par, 60), ...all().slice(1)], ci()), ["Ida@par"], "a real move is still news");
+  const v = world(); v.poll([v.pin("Ida", FREE, 60)]); assert.deepEqual(v.poll([v.pin("Ida", FREE, 60)], [{ bar_id: "pit", name: "Ida", is_friend: true, lat: BARS.pit.lat, lng: BARS.pit.lng, created_at: v.ago(0) }]).length, 0, "her pin stays on the street: no landing at the bar from a check-in alone");
+});
 test("from one bar to an other = a landing at the new bar; from a bar to the street = no landing (the map's own fade)", () => {
   const w = world(); w.poll([w.pin("Ida", BARS.pit), w.pin("Oskar", BARS.pit)]); assert.deepEqual(w.poll([w.pin("Ida", BARS.par), w.pin("Oskar", BARS.pit)]), ["Ida@par"]);
   assert.equal(w.held(), "par|ida"); assert.deepEqual(w.poll([w.pin("Ida", FREE), w.pin("Oskar", BARS.pit)]), []); assert.equal(w.held(), "", "a landing that never started does not keep her out of the row");

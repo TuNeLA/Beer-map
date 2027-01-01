@@ -111,7 +111,7 @@ const still = (page) => page.waitForFunction(() => { const s = document.getEleme
 const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 300); await still(page); await wait(page, 250); };
 const skals = (S) => S.calls.filter((c) => c[0] === "skal");
 
-module.exports = { open, shot, card, close, openFriend, facePt, skals, wait, ok, scene, CIS, pin, PARMA, PIT, prof, SPEC, ago, J, WK, SHOTS, TAG, PORT, sum: () => ({ pass, fail }) };
+module.exports = { open, shot, card, close, still, openFriend, facePt, skals, wait, ok, scene, CIS, pin, PARMA, PIT, prof, SPEC, ago, J, WK, SHOTS, TAG, PORT, sum: () => ({ pass, fail }) };
 if (require.main === module) (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : launchOpts());
   const P = require("./card-parts.js");

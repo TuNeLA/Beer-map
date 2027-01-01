@@ -41,10 +41,10 @@ exports.card = async (b) => {
     ok(P + "10 drinks: no Skål, 'Hör av dig till Robban'", c.skal && /Hör av dig till Robban/.test(c.skal.txt), c); await count(1);
     await close(page);
     // the whole profile: one tap, and back
-    await openFriend(page, 101); await tap(page, ".fc-more"); await wait(page, 700); c = await card(page);
+    await openFriend(page, 101); await tap(page, ".fc-more"); await wait(page, 300); await T.still(page); await wait(page, 300); c = await card(page);
     const full = await page.evaluate(() => { const v = (q) => { const e = document.querySelector("#sheet-body .pc-page " + q); return !!(e && e.getClientRects().length); }; return { rank: v(".pc-rank"), medals: v(".pc-medals"), groups: v(".pc-groups"), more: v(".pc-more-b"), vis: getComputedStyle(document.getElementById("backdrop")).backgroundColor }; });
     ok(P + "'Visa hela profilen': rank, medals, groups and '...' are there, the answers stay, the normal sheet is back", c.full && full.rank && full.medals && full.groups && full.more && c.skal && !c.map, { c, full });
-    await tap(page, ".fc-more"); await wait(page, 700); c = await card(page);
+    await tap(page, ".fc-more"); await wait(page, 300); await T.still(page); await wait(page, 300); c = await card(page);
     ok(P + "'Visa mindre': the small card over the map again", !c.full && c.map, c);
     ok(P + "one server read for the person, no second poll for the card", S.calls.filter((q) => q[0] === "profile" && q[1] === "Lisa").length <= 2, S.calls);
     // a group mate who is not a friend yet: "Lägg till" stands beside the door to the profile

@@ -87,7 +87,7 @@ async function sheets(b) {
   await game("potatis"); await page.evaluate(() => { const c = document.querySelector("#op .op-tcard, #op [data-cat], #op .op-main button"); if (c) c.click(); }); await until(page, () => /Tänd spisen/.test(document.getElementById("op").textContent), null, 6000); await wait(page, 500); await shot(page, "game-potatis");
   const g1 = await btns(); ok("[bug] Heta potatisen: our own flame on the amber button, no phone emoji on any button", g1.length > 1 && !g1.some((x) => x.e) && g1.some((x) => /Tänd spisen/.test(x.t) && x.svg === 1), g1);
   await page.evaluate(() => PN.onephone.close()); await wait(page, 700);
-  await page.evaluate(() => { const A = PN.gameshell; window.__f = ["Lisa", "Kalle", "Anton"].map((n) => { const e = A.avatar(n); document.body.appendChild(e); return e; }); }); await wait(page, 200);
+  await page.evaluate(() => { const A = PN.gameshell; window.__f = ["Lisa", "Kalle", "Anton"].map((n) => { const e = A.avatar(n); document.body.appendChild(e); return e; }); }); await until(page, () => !!__f[0].querySelector("svg") && !!__f[2].querySelector("svg"), null, 8000);
   const fc = await page.evaluate(() => { const r = window.__f.map((e) => !!e.querySelector("svg")); window.__f.forEach((e) => e.remove()); return r; });
   ok("[bug] a game round one phone: my friend and I have our faces, a guest has the letter", fc[0] && !fc[1] && fc[2], fc);
   ok("no page errors", !errs.length, errs); await ctx.close();
@@ -99,7 +99,7 @@ async function map(b) {
   const box = (id, sel) => page.evaluate(([id, sel]) => { const p = GLBARS._parts(id), o = __map.getContainer().getBoundingClientRect(); return p ? { t: p.t, l: p.parts.filter((x) => x.sel.indexOf(sel) >= 0).map((x) => [x.l + o.left, x.t + o.top, x.r + o.left, x.b + o.top]) } : null; }, [id, sel]);
   const hit = (a, c) => a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1];
   for (const z of [16, 17]) {
-    await view([60.1510, 15.1874], z); await until(page, () => !!document.querySelector(".al-skal"), null, 9000); await wait(page, 500); await shot(page, "map-z" + z);
+    await view([60.1510, 15.1874], z); await until(page, () => !!document.querySelector(".al-skal"), null, 9000); await until(page, () => { const p = GLBARS._parts("x-la-parma-ludvika"); return !!p && p.parts.filter((x) => x.sel.indexOf("data-fi") >= 0).length === 3; }, null, 12000); await wait(page, 500); await shot(page, "map-z" + z);
     const g = await page.evaluate(() => [...document.querySelectorAll(".al-skal")].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), n = await box("x-la-parma-ludvika", ".pill"), d = await box("x-la-parma-ludvika", ".bar-ico");
     ok("[bug] z" + z + ": the glasses stand over the sign, not on the number of people", g.length > 0 && n && n.l.length === 1 && g.every((c) => !hit(c, n.l[0]) && !hit(c, [d.l[0][0] + 2, d.l[0][1] + 2, d.l[0][2] - 2, d.l[0][3] - 2])), { g, n, d });
     const lo = await box("x-lobbybaren-ludvika", ".pill"), fr = await box("x-la-parma-ludvika", "data-fi"), pi = await box("n3472634175", ".pill");
@@ -123,6 +123,7 @@ async function map(b) {
   await until(page, () => window.__asked > 0 && !GLBARS._me().busy, null, 12000); await wait(page, 300);
   const st = await page.evaluate(() => { const m = GLBARS._me(), p = BASEMAP.mapbox().getMapboxMap().project([m.ll[1], m.ll[0]]); return { asked: window.__asked, cov: m.cov, off: m.px && [Math.round(m.px.x - p.x), Math.round(m.px.y - p.y)] }; });
   ok("[bug] zoom 8: a food icon that is not on the map any more does not push my face away from my place", st.asked > 0 && !st.cov && st.off && Math.abs(st.off[0]) <= 1 && Math.abs(st.off[1]) <= 1, st);
+  ok("[bug] nobody 'arrives' when only our list of bars came in (30 s after each start: three friends fell on the map, 'Oskar +2 är här')", await page.evaluate(() => PN.landing.stats.landed === 0 && PN.landing.stats.tags === 0), await page.evaluate(() => PN.landing.stats));
   ok("no page errors", !errs.length, errs); await ctx.close();
 }
 

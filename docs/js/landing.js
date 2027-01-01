@@ -67,9 +67,12 @@
     queue.forEach(release); queue = [];   // a render that stopped half way: nobody stays away from his row
     last = { at: t, map: cur }; if (!prev) return;   // the first data: nobody "comes"
     var saw = t - prev.at <= SAW_MS;
-    Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && !o.two && (!c || c.pl !== o.pl)) leaveBar(o); });
+    // the same pin on the same spot and no new check-in: nobody moved, only our list of bars came in (at the start the friends come first, the bars a
+    // little later: 30 s after each start all friends at a bar "arrived" one more time, and their faces were gone for 0.6 s)
+    var same = function (o, c) { return !!(o && c && o.b && c.b && o.b.id === c.b.id && +o.b.lat === +c.b.lat && +o.b.lng === +c.b.lng && !(c.ci && Date.parse(c.ci.created_at) >= prev.at - 60e3)); };
+    Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && !o.two && !same(o, c) && (!c || c.pl !== o.pl)) leaveBar(o); });
     Object.keys(cur).forEach(function (k) {
-      var c = cur[k], o = prev.map[k], g = gone[k]; if (c.two || (o && (o.two || o.pl === c.pl))) return;
+      var c = cur[k], o = prev.map[k], g = gone[k]; if (c.two || (o && (o.two || o.pl === c.pl || same(o, c)))) return;
       if (!o && g) { delete gone[k]; if (t - g.at < BACK_MS && g.pl === c.pl) return; }   // a poll missed the pin, or she was hidden for a moment: no news
       if (c.b && !c.b.precise && !c.pl) return;   // a rough place: the map's own fade
       // did it happen now? She was at another place in the last poll, or came back, or her pin is new since then. A pin of 19:10 that shows up

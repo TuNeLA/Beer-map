@@ -15,4 +15,4 @@ gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gat
 timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon|locate(-b)?|motion|maplight|tilt-perf)$   par=1 split=3
 # everything else, 3 at once on each machine: ONE heavy test and two others. Heavy = it draws the map in software (all tests with NEEDS_MAPBOX=1 + the
 # names here) or runs in WebKit (-wk): 2-4 CPUs each. Two heavy ones at once took two times as long, and sweepA-wk lost its frames beside popfix-gl.
-all*       rest   chromium webkit mapbox par=3 split=15 heavy=^(.*-wk|map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl2?|mapzoom|maplabels|nightmap|seasons|systemet|bugsnet|townfix|trees)$
+all*       rest   chromium webkit mapbox par=3 split=15 heavy=^(.*-wk|map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl2?|mapzoom|maplabels|nightmap|seasons|systemet|bugsnet|townfix|trees|people|card|polish)$
