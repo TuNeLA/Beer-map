@@ -58,6 +58,7 @@ test("kinds and words: sv and en for each state, plain, no shout, no code, no bl
 test("the eleven places ask before they say 'empty' or 'Laddar…'", () => {
   const at = (f, a, b) => { const s = src("js/" + f), i = s.indexOf(a); assert.ok(i >= 0, f + ": " + a); assert.ok(s.slice(Math.max(0, i - 900), i + 900).includes(b), f + ": " + b); };
   at("safety.js", 'window.PN.fill(ul, { get: function () { return rpc("my_blocks"); }', "Du har inte blockerat någon."); at("inbox.js", 'fill.empty(box, ["my_inbox"]', "emptyState);"); at("evsheet.js", '["events_near2", "events_near3"]', "emptyState);"); at("invite.js", 'fill.bad("friend_list")', "Inga vänner än. Gå med i en grupp eller");
-  at("evgroup.js", '["my_past_events"]', 'tx("pastEmpty")'); at("nearplaces.js", "B.placesIn(pos.lat", "emptyInto(list, step, function"); at("zones.js", "window.X8.stale()", "Ingen av dina vänner är ute just nu."); at("barinfo.js", "Kunde inte hämta priset.", 'L("Laddar…", "Loading…")'); at("games.js", '["game_poll"]', 'T("loading")'); at("helg.js", '["helg_state"]', 'text: "…"'); at("gang.js", '["gang_group"]', 'T("loading")');
+  at("evgroup.js", '["my_past_events"]', 'tx("pastEmpty")'); at("nearplaces.js", "B.placesIn(pos.lat", "emptyInto(list, step, function"); at(fs.existsSync(DOCS + "js/friendlist.js") ? "friendlist.js" : "zones.js", "X8.stale()", "Ingen av dina vänner är ute just nu.");   // lane card moved "Ute nu" to js/friendlist.js
+   at("barinfo.js", "Kunde inte hämta priset.", 'L("Laddar…", "Loading…")'); at("games.js", '["game_poll"]', 'T("loading")'); at("helg.js", '["helg_state"]', 'text: "…"'); at("gang.js", '["gang_group"]', 'T("loading")');
   assert.match(src("js/app-net.js"), /PN\.fill\.watch\(name, p\)/);
 });
