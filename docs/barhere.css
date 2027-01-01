@@ -58,7 +58,8 @@
 /* an element alone on its row fills it */
 .pn-bs7 .pp-act[data-near="in"]:not([data-inv]):not(:has(.eta-go))>.ci-btn,.pn-bs7 .pp-act[data-near="shut"]:not([data-inv])>.bhr-way,.pn-bs7 .pp-act[data-near="far"]:not([data-inv])>.bhr-way{grid-column:1 / -1}
 /* "Bjud in hit" stands beside the main button now: not a second time in Mer */
-.pn-bs7:has(>.pp-act>.bhr-inv) .pp-sec-mer .pn-bs-inv{display:none !important}
+.pn-bs7 .pp-act[data-near]:not(.pn-bs-in)>.bhr-later{display:none}
+.pn-bs7:has(>.pp-act>.bhr-inv:not(.bhr-later)) .pp-sec-mer .pn-bs-inv,.pn-bs7:has(>.pp-act.pn-bs-in>.bhr-inv) .pp-sec-mer .pn-bs-inv{display:none !important}
 /* the choice of minutes: a question that one can read (gallery bar-17) */
 .pn-bs7 .pn-bs-act .eta-q{margin:var(--sp-1) 0 var(--ds-2);font:600 var(--ds-fs-14)/1.42 var(--ds-sans);letter-spacing:0;color:var(--ds-text-2)}
 .pn-bs7 .pn-bs-act .eta-me{border:0;border-radius:0;box-shadow:none;padding:0;background:none;font:600 var(--ds-fs-16)/1.5 var(--ds-sans);color:var(--ds-green-t)}

@@ -38,9 +38,9 @@ test("'På väg' says the minutes that the friends get: my time on foot, up to t
   const h = (d, min) => ({ d, min });
   const t = load().partsHTML("out", PARMA, h(600, 10), HAS);
   assert.match(t, /data-bhr="eta" data-min="10"[^>]*>.*<span>På väg · 10 min<\/span>/);
-  assert.deepEqual(keys(t), ["eta", "way", "time", "ci"]);
+  assert.deepEqual(keys(t), ["eta", "way", "time", "ci", "parma"]); assert.match(t, /class="bhr-b bhr-inv bhr-later" data-invbar="parma"/);   // "Bjud in hit" waits, hidden, for the check-in
   assert.match(load({ lang: "en" }).partsHTML("out", PARMA, h(600, 10), HAS), /Coming · 10 min/);
-  assert.deepEqual(keys(load().partsHTML("out", PARMA, h(4000, null), HAS)), ["time", "way", "ci"]);   // too far to walk: the person picks the time
+  assert.deepEqual(keys(load().partsHTML("out", PARMA, h(4000, null), HAS)), ["time", "way", "ci", "parma"]);   // too far to walk: the person picks the time
 });
 
 test("every card outside the door has the way there; iPhone = Apple Maps", () => {

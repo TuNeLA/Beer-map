@@ -94,7 +94,7 @@
     if (s === "far") return wayHTML(bar, h, true) + inv + lowHTML(has.eta ? [["time", L("Jag är på väg", "I'm on my way")]] : []);
     if (!has.eta) return wayHTML(bar, h, true) + inv + lowHTML(ciLow);   // out, and nobody to tell
     var t = L("På väg", "Coming") + (h.min ? " · " + h.min + " min" : "");
-    return btn("bhr-amber bhr-main", h.min ? "eta" : "time", ico("walk"), esc(t), h.min ? ' data-min="' + h.min + '"' : "") + wayHTML(bar, h) + lowHTML((h.min ? [["time", L("Annan tid", "Other time")]] : []).concat(ciLow));
+    return btn("bhr-amber bhr-main", h.min ? "eta" : "time", ico("walk"), esc(t), h.min ? ' data-min="' + h.min + '"' : "") + wayHTML(bar, h) + lowHTML((h.min ? [["time", L("Annan tid", "Other time")]] : []).concat(ciLow)) + inv.replace("bhr-inv", "bhr-inv bhr-later");   // after "Checka in ändå" it stands beside Checka ut
   }
 
   /* ---------- lines: what is coming, a red day, "Ring" ---------- */
