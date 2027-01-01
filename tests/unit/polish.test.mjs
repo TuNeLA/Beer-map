@@ -94,7 +94,8 @@ test("a bar beside my friends keeps its number: where it has room, else on the o
   assert.equal(ask([row, [0, 0, 99, 99]]), null, "both sides are taken"); assert.equal(ask([[95, 95, 105, 105]]), null, "something stands on the disc itself");
   assert.equal(B.numberSide({ s: { k: "pub" }, mode: "f", p, k: 1, q: 2, ex: () => ({}), free: () => true }), null, "nobody there: no number to save");
   const near = [num[2] - 4, num[1], num[2] + 60, num[3]], off = [num[2] + 1, num[1], num[2] + 60, num[3]];   // 4 px on the number: to the left; then 1 px beside it: it stays there, no jumping on a small zoom
-  assert.equal(ask([near], "a").left, 1); assert.equal(ask([off], "a").left, 1, "it stays"); assert.equal(ask([off], "b").left, 0, "a bar that was never left stays right"); assert.equal(ask([], "a").left, 0, "much room: back to the normal place");
+  assert.equal(ask([near], "a").left, 1); assert.equal(B.numLeft("a"), true, "the map asks again as long as the number stands at the left"); assert.equal(ask([off], "a").left, 1, "it stays"); assert.equal(ask([off], "b").left, 0, "a bar that was never left stays right"); assert.equal(ask([], "a").left, 0, "much room: back to the normal place"); assert.equal(B.numLeft("a"), false);
+  assert.match(read("js/glmap.js"), /!room \|\| \(BD\(\) && BD\(\)\.numLeft\(id\)\)/, "js/glmap.js sync() asks also when the whole picture has room");
 });
 test("'Fågelvägen' never lies on one of the two ends", () => {
   const A = loadScript("js/airline.js", { PN: {} }).PN.airline, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

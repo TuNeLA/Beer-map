@@ -513,7 +513,7 @@
         x.ex = pl.ex; x.im = image(m, x.s, xlo ? "x" : "f", hi, x.ex); if (!away) pl.boxes.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(id); return; }
       x.im = image(m, x.s, xlo ? "x" : "f", hi, ext(x)); if (away) return;
       var bs = [boxOf(p, x.im, k, q)], free = function (b) { var hit = function (o) { return String(o.id) !== id && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; }; return !placed.some(hit) && !discs.some(hit); };
-      if (!x.sel && !free(bs[0])) { var nr = BD() ? BD().numberSide({ id: id, s: x.s, mode: xlo ? "x" : "f", hi: hi, p: p, k: k, q: q, ex: function () { return ext(x); }, free: free }) : null; if (!nr) { x.full = false; demoted++; return; } x.im = image(m, x.s, xlo ? "x" : "f", hi, nr.ex); bs = nr.boxes; }   // a1map I-08: + another bar's icon · lane polish: its number may still have room
+      var room = free(bs[0]); if (!x.sel && (!room || (BD() && BD().numLeft(id)))) { var nr = BD() ? BD().numberSide({ id: id, s: x.s, mode: xlo ? "x" : "f", hi: hi, p: p, k: k, q: q, ex: function () { return ext(x); }, free: free }) : null; if (!nr && !room) { x.full = false; demoted++; return; } if (nr) { x.im = image(m, x.s, xlo ? "x" : "f", hi, nr.ex); bs = nr.boxes; } }   // a1map I-08: + another bar's icon · lane polish: its number may still have room
       bs.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(id);
     });
     list.forEach(function (x) {
