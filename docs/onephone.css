@@ -228,3 +228,12 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-poster ol { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-direction: column; } .op-poster li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: 10px 0; border-top: 2px dashed rgba(26, 16, 22, .18); font: 700 var(--fs-22)/1.25 var(--ds-sans); }
 .op-poster li small { flex: 0 0 auto; font: 600 var(--fs-16)/1.2 var(--ds-sans); opacity: .7; } .op-poster.pop li { animation: op-in var(--m-5) var(--e-in) both; animation-delay: calc(350ms + var(--i, 0) * 500ms); }
 .op-sell .gs-timer { width: 100%; max-width: 300px; }
+
+/* Smygjakten (js/op-smyg.js) */
+.op-word.mis { font-size: var(--fs-28); line-height: 1.25; text-wrap: balance; }
+.op-sgo .sn-pic { width: 120px; height: 120px; }
+.op-steps { margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-7); border-radius: var(--r-xl); background: var(--op-veil); text-align: left; display: flex; flex-direction: column; gap: var(--sp-2); font: 600 var(--fs-16)/1.4 var(--ds-sans); }
+.op-rk .grow { flex: 1 1 auto; min-width: 0; font: 700 var(--fs-22)/1.2 var(--ds-sans); overflow: hidden; text-overflow: ellipsis; } .op-shome .op-rkv b { font-size: var(--fs-28); color: var(--ds-amber-t); }
+.op-plus1 { font: 400 72px/1 var(--ds-stencil); color: var(--ds-amber-t); animation: op-pop var(--m-6) var(--e-pop) both; }
+.op-stell .gs-av.op-avx, .op .op-stell .gs-av.op-avx { width: 104px; height: 104px; font-size: 52px; }
+.op-send .op-main { justify-content: flex-start; } .op-pod .gs-hero { background: var(--op-veil); } .op-pod .gs-pod { background: var(--op-veil); }

@@ -102,7 +102,7 @@
     }
     function cold() { var s = K.s; if (!s) return; s.phase = "cold"; K.save(); K.screen({ cls: "op-coldp", main: [art(1), K.big(L("Potatisen kallnade", "The potato went cold"), { fit: "40,36,32", lines: 2 }), p(L("Telefonen somnade mitt i. Tänd spisen igen.", "The phone fell asleep. Light the stove again."), "op-small")], foot: [K.main(L("Kör om", "Try again"), function () { s.phase = "cat"; K.save(); draw(); })] }); }
     function draw() { var ph = K.s.phase; if (ph === "mos") sMos(true); else if (ph === "hot" || ph === "cold") cold(); else if (ph === "task") next(); else sCat(); }
-    return { start: start, resume: draw, hide: function () { if (run) { run = null; K.still(); cold(); } },
+    return { start: start, resume: draw, again: function () { if (K.s.phase === "cat") draw(); else next(); }, hide: function () { if (run) { run = null; K.still(); cold(); } },
       who: function () { K.who({ min: 3, max: 10, force: true, ok: function (n, names) { var s = K.s; if (!s) { start(); return; } s.n = n; s.names = names; s.mash = []; if (s.phase === "hot") s.phase = "cat"; K.save(); draw(); } }); },
       _run: function () { return run; }, how: [["Säg ett ord i kategorin och ge telefonen till nästa.", "Say a word in the category and hand the phone to the next one."], ["Inget ord två gånger. Inget långt öh. Bordet bestämmer.", "No word twice. No long um. The table decides."], ["Den som håller i telefonen när det blir mos förlorar rundan.", "Who holds the phone when it turns to mash loses the round."]] };
   }

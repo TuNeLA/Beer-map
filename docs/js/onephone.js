@@ -46,7 +46,9 @@
     return m;
   }
   function put(fn) { var m = mem(); fn(m); lsSet(KEY, m); }
-  function save() { if (st) put(function (m) { if (st.s) m.games[st.id] = { at: Date.now(), s: st.s }; else delete m.games[st.id]; }); }
+  function save() { if (st) put(function (m) { var o = m.games[st.id]; if (st.s) m.games[st.id] = { at: Date.now(), s: st.s, mid: !!(o && o.mid) }; else delete m.games[st.id]; }); }
+  // mid = the phone stands in the middle of a round: only then the tile in the sheet says "Fortsätt"
+  function midway(v) { put(function (m) { var o = m.games[st.id]; if (o && o.mid !== v) o.mid = v; }); }
   function drop() { if (!st) return; st.s = null; save(); }
   function card(deck, ids) {   // the next card of a deck; the phone remembers what it has shown
     var id = drawCard(ids, mem().cards[deck] || {});
@@ -142,8 +144,9 @@
       if (!st || st.id !== id) return;
       root.hidden = false; document.documentElement.classList.add("op-on"); W.addEventListener("devicemotion", noShake, true);
       if (PN.wakelock) PN.wakelock.on("onephone", { note: true });
-      var sv = mem().games[id], g = game();
-      if (o.resume && sv && sv.s) { st.s = sv.s; log("op.back", { g: id }); g.resume(st.s); } else g.start(o);
+      // the same people, under 3 hours ago: the score goes on. In the middle of a round = the same screen; after a round = a new round.
+      var sv = mem().games[id], g = game(), t = table();
+      if (sv && sv.s && (sv.s.on || Date.now() - sv.at < 3 * 3600e3 && (sv.mid || !t || !sv.s.n || t.n === sv.s.n))) { st.s = sv.s; log("op.back", { g: id }); if (!sv.mid && g.again) g.again(); else g.resume(st.s); } else g.start(o);
       try { root.focus({ preventScroll: true }); } catch (e) {}
       if (!nav) { if (o.settle) o.settle(pushNav); else pushNav(); }
     };
@@ -170,7 +173,7 @@
   // o = {cls, title, sub, bare: no top bar, busy: a running round (back asks), main: [nodes], foot: [nodes], chip: false = no people chip}
   function screen(o) {
     still(); secret = null;
-    st.busy = !!o.busy; st.t0 = Date.now();
+    st.busy = !!o.busy; st.t0 = Date.now(); midway(st.busy);
     root.className = "op op-" + st.id + (o.cls ? " " + o.cls : "");
     root.setAttribute("aria-label", o.title || PN.spelnu.game(st.id).name);
     root.innerHTML = "";

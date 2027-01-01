@@ -122,7 +122,7 @@
       var b = K.panel("op-catp", [el("h2", { class: "op-q", text: L("Välj kategori", "Pick a category") }), el("div", { class: "op-chips" }, C().map(function (c) { return el("button", { type: "button", class: "op-chip" + (K.s.cat === c.id ? " on" : ""), text: K.tx(c.t), onclick: function () { b.shut(); round(c.id); } }); }))], L("Välj kategori", "Pick a category"));
     }
     function draw() { ({ show: sShow, who: sWho, sell: sSell, vote: sVote, end: sEnd }[K.s.phase] || sShow)(); }
-    return { start: start, resume: draw, who: function () { K.who({ min: TW.n, max: 6, force: true, note: L("Fler än sex? Spela i par.", "More than six? Play in pairs."), ok: begin }); },
+    return { start: start, resume: draw, again: function () { if (K.s.phase === "end") round(K.card("tjugan", C().map(function (c) { return c.id; }))); else draw(); }, who: function () { K.who({ min: TW.n, max: 6, force: true, note: L("Fler än sex? Spela i par.", "More than six? Play in pairs."), ok: begin }); },
       how: [["Ni har 20 låtsaskronor var. Ställ ner glaset, båda händerna behövs.", "You have 20 pretend kronor each. Put the glass down, you need both hands."], ["En sak kommer upp. 3, 2, 1: visa med fingrarna vad du bjuder, 0 till 10.", "One thing comes up. 3, 2, 1: show with your fingers what you bid, 0 to 10."],
         ["Högsta budet får saken. Är du full tar du ner händerna, men du får prata.", "The highest bid gets it. When you are full your hands go down, but you may talk."], ["Sist säljer alla in sin lista. Peka på den bästa, inte din egen.", "At the end all sell their list. Point at the best one, not your own."]] };
   }

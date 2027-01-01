@@ -131,7 +131,7 @@
       }))], L("Välj kategori", "Pick a category"));
     }
     function draw() { ({ deal: sDeal, talk: sTalk, who: sWho, out: function () { sOut(true); }, guess: sGuess, end: sEnd }[K.s.phase] || sDeal)(); }
-    return { start: start, resume: draw, who: function () { K.who({ min: 3, max: 10, force: true, ok: begin }); },
+    return { start: start, resume: draw, again: function () { if (K.s.phase === "end") next(); else draw(); }, who: function () { K.who({ min: 3, max: 10, force: true, ok: begin }); },
       how: [["Alla utom en får samma hemliga ord. Håll fingret på kortet för att se det.", "Everybody but one gets the same secret word. Hold your finger on the card to see it."], ["Säg ett ord var om det. Gå två varv runt bordet.", "Say one word each about it. Go round the table twice."],
         ["Räkna ner och peka på den som bluffar.", "Count down and point at the bluffer."], ["Tog ni rätt? Då får impostern en sista chans att gissa ordet.", "Got the right one? Then the imposter gets one last guess."]] };
   }

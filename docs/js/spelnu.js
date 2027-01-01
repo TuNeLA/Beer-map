@@ -87,9 +87,9 @@
     if (c.bar) return { k: "one", id: oldest(["potatis", "imposter", "tio", "tjugan"], c.last) };
     return { k: "one", id: oldest((c.names >= 2 && c.h < 23 ? ["forfest"] : []).concat(["tjugan", "imposter", "potatis", "tio"]), c.last) };
   }
-  // an open game: the newest one that is not finished (Smygjakten runs all evening: it has its own line)
+  // an open game: the phone left it in the middle of a round, under 3 hours ago (Smygjakten runs all evening: it has its own line)
   function openGame(m) {
-    var ids = Object.keys(m.games).filter(function (id) { return id !== "smyg" && game(id) && m.games[id] && m.games[id].s; });
+    var ids = Object.keys(m.games).filter(function (id) { return id !== "smyg" && game(id) && m.games[id] && m.games[id].s && m.games[id].mid && Date.now() - (m.games[id].at || 0) < 3 * 3600e3; });
     return ids.sort(function (a, b) { return (m.games[b].at || 0) - (m.games[a].at || 0); })[0] || null;
   }
   function ctx(lobby) {
