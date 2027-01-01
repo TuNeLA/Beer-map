@@ -22,6 +22,7 @@ html.pn-lh body :is(.hud-left,.hud-left.open,#install-banner,.banner,.dl-cap,.mn
 html.pn-lh body .x8-stale{left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap))}
 html.pn-lh body .bm-mblogo{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
 html.pn-lh body #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) + 67px) !important;width:44px !important;bottom:calc(var(--pn-logo-b, 172px) - 12px) !important}
+html.pn-lh body:not(:has(.bm-mblogo:not([hidden]))) #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) - 8px) !important}   /* no logo (the map did not come): the (i) stands at the edge, not under Hitta mig */
 html.pn-lh body .attrib-pop{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
 
 /* 4 · a button that can not work yet: the grey look of .btn:disabled (ds.css), but it takes the tap and says what is missing */
