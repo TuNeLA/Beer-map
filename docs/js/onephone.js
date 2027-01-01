@@ -181,6 +181,7 @@
     var main = el("div", { class: "op-main" }, o.main), foot = o.foot && o.foot.length ? el("div", { class: "op-foot" }, o.foot) : null;
     root.appendChild(main); if (foot) root.appendChild(foot);
     fit();
+    try { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); } catch (e) {}   // Escape and a screen reader stay in the game
     return main;
   }
   function topBar(o) {
@@ -277,6 +278,7 @@
       if (on) o.face().forEach(function (n) { if (n) face.appendChild(n); });
       else { var s = el("span", { class: "op-seal" }); s.innerHTML = SEAL; face.appendChild(s); face.appendChild(el("span", { class: "op-sealt", text: b.classList.contains("broken") ? (o.small ? L("Bara du tittar", "Only you look") : L("Sigillet är brutet", "The seal is broken")) : L("Sigillet är helt", "The seal is whole") })); }
       b.classList.toggle("shown", on); b.setAttribute("aria-pressed", String(on)); root.classList.toggle("op-dark", on);
+      b.setAttribute("aria-label", on ? Array.prototype.map.call(face.children, function (x) { return x.textContent; }).join(". ") : L("Hemligt kort. Håll nere för att se.", "Secret card. Hold to see."));
     }
     function hide() { clearTimeout(t); clearTimeout(t2); t = t2 = null; if (!on) return; on = false; paint(); if (seen && o.seen) { var f = o.seen; o.seen = null; f(); } }
     function show() {
