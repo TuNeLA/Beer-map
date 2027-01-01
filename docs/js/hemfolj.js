@@ -138,6 +138,7 @@
 
   /* ---------- walker ---------- */
   function onMine(m) {
+    if (m && m.live && window.LATER && window.LATER.has("walk:" + m.id)) m = null;   // lane offline: I have said "Hemma", it waits for the net; the sharing is over here
     mine = m;
     if (m && m.live) { U.ls.setJSON(LS_MINE, { id: m.id, at: Date.now() }); if (!track) startTrack(); }
     else {
@@ -212,7 +213,7 @@
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: sv() ? pick("hm", T.homeMsg) : "✅ {n} is home! 🏠" }).then(function (r) {
       if (mine) mine._ending = false;
-      if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
+      if (r.error) { if (!keepHome(id, r)) A.toast(errText(codeOf(r.error)), { err: true }); return; }
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
       onMine(A.parseData(r.data));
@@ -222,6 +223,15 @@
       try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
       poll(true);
     });
+  }
+  // lane offline (1 Jan 2027): "Hemma" on a bad network was a red line for 4 s and then forgotten. The friends went on seeing a person
+  // who walks, and the walk alarm could start. Now it stays on this phone until the server says yes (js/later.js). A text message
+  // needs no data network.
+  function keepHome(id, r) {
+    var K = window.LATER; if (!K || !K.isNet(r)) return false;
+    K.put("walk", { id: id }); onMine(null);
+    A.toast(K.text("walk"), { id: "hf-kept", ms: 12000, urgent: 1, kind: "safety", action: { label: L("Skicka sms", "Send a text"), fn: K.sms } });
+    return true;
   }
   function stopWalk() {
     if (!mine || !mine.live) return;

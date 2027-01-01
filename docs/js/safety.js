@@ -308,9 +308,31 @@
       c.appendChild(h("button", { type: "button", class: "btn btn-block btn-ghost", text: "Avbryt", onclick: closeOverlay }));
     }, { label: "Blockera" });
   }
+  // lane offline (1 Jan 2027): a block works on THIS phone at once, also with no network (hideHere), and it stays here until the
+  // server says yes (js/later.js). "är blockerad" is said only after that yes.
+  function hideHere(name) {
+    if (!name) return;
+    document.querySelectorAll(".chat-msg:not(.me)").forEach(function (x) { if (authorOf(x) === name) x.remove(); });
+    try {
+      var s = window.PN.s, gone = function (l, k) { for (var i = (l || []).length - 1; i >= 0; i--) if (l[i] && l[i][k] === name && !l[i].is_mine) l.splice(i, 1); };
+      gone(s.beers, "friend_name"); gone(s.checkins, "name"); window.PN.render(); window.PN.updateCounts();
+    } catch (e) {}
+  }
+  function afterBlock() {
+    try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}   // fixS T-01: no cached read shows the person again
+    if (A && A.refresh) setTimeout(function () { A.refresh(); }, 300);
+    try { if (window.SUGGEST && window.SUGGEST.refresh) window.SUGGEST.refresh(); } catch (e) {}   // fixS T-01: "Du kanske känner" again
+  }
   function doBlock(t) {
-    rpc("block_user", { p_kind: t.kind === "event" ? "person" : t.kind, p_ref: t.ref == null ? null : String(t.ref), p_group: t.group || null, p_k: t.k || null, p_on: true })
-      .then(function (r) {
+    var job = { kind: t.kind === "event" ? "person" : t.kind, ref: t.ref, group: t.group || null, k: t.k || null, name: t.name || "" };
+    var asked = window.LATER ? window.LATER.put("block", job) : rpc("block_user", { p_kind: job.kind, p_ref: t.ref == null ? null : String(t.ref), p_group: job.group, p_k: job.k, p_on: true });
+    hideHere(t.name);
+    asked.then(function (r) {
+        if (r.state === "kept") {
+          toast(window.LATER.text("block", t.name), { id: "sf-kept", ms: 10000, urgent: 1, kind: "safety" });
+          try { if (typeof t.onDone === "function") t.onDone({ name: t.name }); } catch (e) {}
+          return;
+        }
         if (r.error) {
           if (missing(r.error)) { toast("Blockera finns inte på servern än.", { err: true }); return; }
           toast(code(r.error) === "slow_down" ? "Vänta en minut och försök igen." : "Det gick inte att blockera. Försök igen.", { err: true });
@@ -320,10 +342,8 @@
         toast((d.name || t.name || "Personen") + " är blockerad.", { ms: 4500 });   // fixS: same line as the DM block
         // rows already on screen go now; the server leaves them out from the next load
         var nm = d.name || t.name || "";
-        if (nm) document.querySelectorAll(".chat-msg:not(.me)").forEach(function (x) { if (authorOf(x) === nm) x.remove(); });
-        try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}   // fixS T-01: no cached read shows the person again
-        if (A && A.refresh) setTimeout(function () { A.refresh(); }, 300);
-        try { if (window.SUGGEST && window.SUGGEST.refresh) window.SUGGEST.refresh(); } catch (e) {}   // fixS T-01: "Du kanske känner" again
+        if (nm !== t.name) hideHere(nm);
+        afterBlock();
         try { if (typeof t.onDone === "function") t.onDone(d); } catch (e) { try { console.warn("olnu safety onDone", e); } catch (x) {} }
       });
   }
@@ -398,6 +418,7 @@
         var add = list[i].addedNodes;
         for (var j = 0; j < add.length; j++) {
           var n = add[j]; if (n.nodeType !== 1) continue;
+          if (window.LATER && n.classList.contains("chat-msg") && !n.classList.contains("me") && window.LATER.hides(authorOf(n))) { n.remove(); continue; }   // a block that waits for the net
           if (n.classList.contains("cm-picker")) onPicker(n);
           else if (n.querySelector) { var p = n.querySelector(".cm-picker"); if (p) onPicker(p); }
           if (n.matches && (n.matches(".inv-view, .evs-detail, .bp-of") || n.querySelector(".inv-view, .evs-detail, .bp-of"))) decorate(n.parentNode || document);
@@ -470,6 +491,7 @@
   /* ---------- 🔢 own group sees counts; strangers never see a number ---------- */
   function maskPins(list) {
     if (!Array.isArray(list)) return list;
+    if (window.LATER && window.LATER.waiting("block")) list = list.filter(function (p) { return !p || p.is_mine || !window.LATER.hides(p.friend_name); });   // a block that waits for the net
     list.forEach(function (p) {
       if (!p || p.is_mine || p.friend_name || p._demo) return;
       var n = (p.beer_count | 0) + (p.other_count | 0);
@@ -603,9 +625,12 @@
       A = api;
       if (store()) document.documentElement.classList.add("olnu-store");
       watch(); wrapSos();
+      if (window.LATER) window.LATER.on(function (ev, job) { if (ev === "later" && job.kind === "block") afterBlock(); });
       if (under18()) setTimeout(showUnder18, 50);
     },
     onAuthed: function () { wrapSos(); loadState(); },
+    onPollData: function () { if (window.LATER) window.LATER.list().forEach(function (j) { if (j.kind === "block") hideHere(j.d && j.d.name); }); },   // a block that waits: this poll may still have the person
+    hideHere: hideHere,
     settingsSheet: settingsSheet,
     ageWidget: ageWidget, ensureTerms: ensureTerms, showRules: showRules, rulesBody: rulesBody,
     report: reportSheet, block: blockSheet, contact: contactSheet, actions: actions, personActions: personActions,

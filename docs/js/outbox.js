@@ -263,7 +263,9 @@
 
   // the queue is empty: "4 kom fram" with a check on the line, for 5 s from the moment the person looks
   function finish() {
-    if (!came || count()) return;
+    if (count()) return;
+    if (PN.later && PN.later.list().length) PN.later.flush("drinks");   // "Hemma" waits for my drinks
+    if (!came) return;
     var n = came; came = 0;
     seen(function () { doneN = n; cap(); clearTimeout(doneT); doneT = setTimeout(function () { doneN = 0; cap(); }, DONE_MS); });
   }

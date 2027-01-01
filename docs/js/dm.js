@@ -489,8 +489,9 @@
       if (!on) full = isFull();
       blockB.disabled = true;
       // on + full: block_user first (the person), then the thread flag. off: both off (a full block made here or elsewhere).
-      var first = full ? rpc("block_user", { p_kind: "person", p_ref: null, p_group: g.id, p_k: null, p_on: !!on }) : Promise.resolve({});
+      var first = full ? (on && window.LATER ? window.LATER.put("block", { kind: "person", group: g.id, name: nm }) : rpc("block_user", { p_kind: "person", p_ref: null, p_group: g.id, p_k: null, p_on: !!on })) : Promise.resolve({});
       first.then(function (r0) {
+        if (r0 && r0.state === "kept") { try { window.SAFETY.hideHere(nm); } catch (e) {} A.closeSheet(); A.toast(window.LATER.text("block", nm), { id: "dm-block", ms: 10000, urgent: 1, kind: "safety" }); return; }   // lane offline: no net, the block waits here
         if (on && full && r0 && r0.error) { blockB.disabled = false; A.toast(missing(r0.error) ? L("Blockera finns inte på servern än.", "Block is not on the server yet.") : errText(codeOf(r0.error)), { err: true }); return; }
         rpc("dm_block", { p_group_id: g.id, p_on: on }).then(function (r) {
           blockB.disabled = false;

@@ -39,7 +39,7 @@
     "x8.busyNow": "Servern är seg. Försöker igen…",
     "x8.retry": "Försök nu",
     // lane offline: the line also says what waits on this phone, what just arrived, and whose fault it is
-    "x8.wait1": "1 dryck väntar på nät", "x8.wait": "{n} drycker väntar på nät", "x8.age": "data från {time}",
+    "x8.wait": "{what} väntar på nät", "x8.age": "data från {time}",
     "x8.came1": "1 dryck kom fram", "x8.came": "{n} drycker kom fram",
     "x8.down": "Servern är nere. Drycker sparas.", "x8.down1": "Servern är nere. 1 dryck är sparad.", "x8.downN": "Servern är nere. {n} drycker är sparade.",
     "x8.weak": "Dåligt nät · data från {time}"
@@ -57,7 +57,7 @@
     "x8.busy": "Server is slow. Again in {s} s",
     "x8.busyNow": "The server is slow. Trying again…",
     "x8.retry": "Try now",
-    "x8.wait1": "1 drink waits for signal", "x8.wait": "{n} drinks wait for signal", "x8.age": "data from {time}",
+    "x8.wait": "{what} waiting for signal", "x8.age": "data from {time}",
     "x8.came1": "1 drink got through", "x8.came": "{n} drinks got through",
     "x8.down": "Our server is down. Drinks are saved.", "x8.down1": "Our server is down. 1 drink is saved.", "x8.downN": "Our server is down. {n} drinks are saved.",
     "x8.weak": "Weak signal · data from {time}"
@@ -119,19 +119,20 @@
   var fails = 0, lastGood = 0, staleOn = false, capEl = null, hideT = 0, snapOn = false, snapTime = 0;
   (function () { var l = lsGet(LAST); if (l && isFinite(l.at)) lastGood = +l.at; })();
   // The ONE line on the map: my own drinks first (arrived, waiting: js/outbox.js), then whose fault it is, then the age of the data.
-  // o = { came, wait, why, own, busy, s, off, stale, time }. Pure: tests/unit/offline-line.test.mjs.
+  // o = { came, wait (drinks), taps (["Hemma"], js/later.js), why, own, busy, s, off, stale, time }. Pure: tests/unit/offline-line.test.mjs.
   function line(o) {
+    var what = (o.taps || []).concat(o.wait ? [lang() === "en" ? o.wait + (o.wait === 1 ? " drink" : " drinks") : o.wait + (o.wait === 1 ? " dryck" : " drycker")] : []).join(lang() === "en" ? " and " : " och ");
     if (o.came) return say(o.came === 1 ? "x8.came1" : "x8.came", { n: o.came });
     if (o.why === "down") return o.own || say(o.wait === 1 ? "x8.down1" : o.wait ? "x8.downN" : "x8.down", { n: o.wait });
     if (o.busy) return o.s > 0 ? say("x8.busy", { s: o.s }) : say("x8.busyNow");
-    if (o.wait) return say(o.wait === 1 ? "x8.wait1" : "x8.wait", { n: o.wait }) + (o.time && (o.stale || o.off) ? " · " + say("x8.age", { time: o.time }) : "");
+    if (what) return say("x8.wait", { what: what }) + (o.time && (o.stale || o.off) ? " · " + say("x8.age", { time: o.time }) : "");
     if (!o.time) return say(o.off ? "x8.offnone" : "x8.nonet");
     return say(o.off ? "x8.off" : o.why === "weak" ? "x8.weak" : "x8.stale", { time: o.time });   // uifix4: with no network it says "Offline" itself
   }
-  function mine() { var q = window.OUTBOX; return { wait: q ? q.count() : 0, came: q ? q.done() : 0 }; }
+  function mine() { var q = window.OUTBOX, k = window.LATER; return { wait: q ? q.count() : 0, came: q ? q.done() : 0, taps: k ? k.words() : [] }; }
   function capText() {
     var at = snapOn ? snapTime : lastGood, m = mine();   // snapshot pins on the map: the time of THAT data
-    return line({ came: m.came, wait: m.wait, why: why, own: own, busy: busyN >= 2, s: Math.ceil((busyUntil - now()) / 1000), off: offNow(), stale: staleOn, time: at ? hhmm(at) : "" });
+    return line({ came: m.came, wait: m.wait, taps: m.taps, why: why, own: own, busy: busyN >= 2, s: Math.ceil((busyUntil - now()) / 1000), off: offNow(), stale: staleOn, time: at ? hhmm(at) : "" });
   }
   // T-40: while the server is slow the line counts down (1 s) and has "Försök nu" (a probe now). Else no button.
   var busyTick = 0, retryEl = null;
@@ -174,7 +175,7 @@
   var capIcon = "";
   function cap() {
     if (!live) return;
-    var m = mine(), on = staleOn || m.wait > 0 || m.came > 0, ic = m.came ? "check" : why === "down" ? "warn" : "clock";
+    var m = mine(), on = staleOn || m.wait > 0 || m.came > 0 || m.taps.length > 0, ic = m.came ? "check" : why === "down" ? "warn" : "clock";
     if (!capEl) {
       if (!on) return;
       capEl = document.createElement("p"); capEl.id = "x8-stale"; capEl.className = "x8-stale"; capEl.setAttribute("role", "status");
@@ -216,7 +217,8 @@
   }
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)
   function pollOk(info) {
-    fails = 0; lastGood = lastAnswer = now(); lsSet(LAST, { at: lastGood });
+    var was = fails; fails = 0; lastGood = lastAnswer = now(); lsSet(LAST, { at: lastGood });
+    if (was) try { document.dispatchEvent(new Event("pn:net")); } catch (e) {}   // the net is back: lists that show a fault ask again (js/pnfill.js)
     why = own = ""; askAt = 0;
     busyEnd();
     snapHide();   // start1: live pins replaced the snapshot
@@ -311,10 +313,10 @@
     if (!o) return null;
     var age = now() - o.at;
     if (!Array.isArray(o.pins) || !isFinite(o.at) || !o.u || o.u !== who() || age < -60e3 || nightOf(o.at) !== nightOf(now())) { lsSet(SNAP, null); return null; }
-    var fresh = age <= SNAP_MS, near = age <= SNAP_NEAR;
+    var fresh = age <= SNAP_MS, near = age <= SNAP_NEAR, hid = function (n) { return !!(window.LATER && window.LATER.hides(n)); };   // a block that waits for the net (js/later.js)
     return { at: +o.at, age: age,
-      pins: o.pins.filter(function (p) { return p && (p.is_mine || (fresh && (p.friend_name || near))); }),
-      checkins: (o.checkins || []).filter(function (c) { return c && (c.is_mine || (fresh && (c.is_friend || near))); }),
+      pins: o.pins.filter(function (p) { return p && !hid(p.friend_name) && (p.is_mine || (fresh && (p.friend_name || near))); }),
+      checkins: (o.checkins || []).filter(function (c) { return c && !hid(c.name) && (c.is_mine || (fresh && (c.is_friend || near))); }),
       live_total: near ? o.live_total : null };
   }
   // app-poll.js x8Snap(): snapshot pins are on the map now → dim the people pins + ONE calm caption with the snapshot's time
