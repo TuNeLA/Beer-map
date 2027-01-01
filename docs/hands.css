@@ -49,7 +49,7 @@ html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !i
 @media (prefers-reduced-motion:reduce){.vr-dot,.vr-bar::after{animation:none}}
 
 /* 6 · small ones */
-.pn-arm .btn{pointer-events:none}   /* a new pop-up text: its button takes no tap in the first 350 ms (app-ui.js) */
+.pn-arm .btn{pointer-events:none}   /* a button that has just come takes no tap in its first 350 ms: a new pop-up text (app-ui.js), the voice line (voicerec.js) */
 .hd-do{flex:0 0 auto;margin-left:auto;padding:var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-pill);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}   /* "Göm": the row acts at once, a chevron would say "opens more" */
 html body .olnu-lp .lp-menu{gap:var(--sp-2)}
 html body .olnu-lp .lp-b{min-height:52px}   /* the menu after a hold on the map: you press it at night */

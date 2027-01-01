@@ -169,7 +169,7 @@ async function voice(b) {
   const recOn = () => page.waitForFunction(() => document.querySelector(".af-mic").classList.contains("rec"), null, { timeout: 6000 }).catch(() => console.log("  no recording"));
   // 1. hold, slide 80 px up, lift
   await t("touchStart"); await recOn(); await wait(page, 700); const v0 = await look(); await t("touchMove", at.x, at.y - 30); await t("touchMove", at.x, at.y - 80); await wait(page, 150); const v1 = await look(); await t("touchEnd"); await wait(page, 900); const v2 = await look();
-  ok("hold: a line over the field says how to throw it away", /Dra bort för att slänga/.test(v0.bar) && /\d s/.test(v0.bar), v0);
+  ok("hold: a line over the field says how to throw it away", /Dra för att slänga/.test(v0.bar) && /\d s/.test(v0.bar), v0);
   ok("80 px away: the button is a bin and the line says 'Släpp för att slänga'", v1.bin && /Släpp för att slänga/.test(v1.bar), v1);
   ok("lift out there: NOTHING is sent, 'Slängt.', the line is gone", posts() === 0 && /Slängt/.test(v2.toast) && !v2.bar && !v2.rec, { n: posts(), v2 });
   // 2. slide out and back, lift on the button
@@ -177,7 +177,7 @@ async function voice(b) {
   ok("slide out and back: it records on, and the lift on the button sends it once", !v3.bin && v3.rec && posts() === 1, { n: posts(), v3 });
   // 3. a short tap = two buttons; Släng, then Skicka
   await clear(); await t("touchStart"); await wait(page, 70); await t("touchEnd"); await recOn(); await wait(page, 400); const v4 = await look();
-  ok("a short tap: it records on with Släng and Skicka (44 px), nothing is sent", v4.btn.length === 2 && /^Släng 4[4-9]/.test(v4.btn[0]) && /^Skicka 4[4-9]/.test(v4.btn[1]) && posts() === 1, v4);
+  ok("a short tap: it records on with Släng and Skicka (44 px); the click of that same tap presses none of them, nothing is sent", v4.btn.length === 2 && /^Släng 4[4-9]/.test(v4.btn[0]) && /^Skicka 4[4-9]/.test(v4.btn[1]) && posts() === 1, v4);
   await page.click(".vr-no").catch(() => {}); await wait(page, 700); ok("… Släng: nothing is sent", posts() === 1 && !(await look()).bar, { n: posts() });
   await clear(); await t("touchStart"); await wait(page, 70); await t("touchEnd"); await recOn(); await wait(page, 900); await page.click(".vr-yes").catch(() => {}); await wait(page, 1200); ok("… Skicka: it is sent once", posts() === 2, { n: posts() });
   // 4. the phone takes the finger away (a call comes in)
@@ -222,10 +222,11 @@ async function small(b) {
   ok("Göm min pin acts at once: no chevron, the word 'Göm'; a row that opens more keeps its chevron", g.row && !g.chev && g.word === "Göm" && g.home, g);
   await page.evaluate(() => document.getElementById("sheet-close").click()); await wait(page, 600);
   // a new pop-up text: no tap in the first 350 ms; Ångra stays 10 s
-  const pop = (label, ms) => page.evaluate(([label, ms]) => { window.__hit = 0; document.getElementById("toasts").innerHTML = ""; PN.toast("Text " + Math.random(), { id: "t" + Math.random(), ms, action: { label, fn: () => { window.__hit++; }, stay: true } }); }, [label, ms]);
+  const pop = (label, ms) => page.evaluate(([label, ms]) => { window.__hit = 0; document.getElementById("toasts").innerHTML = ""; PN.toast("Text " + Math.random(), { id: "t" + Math.random(), ms, action: { label, fn: () => { window.__hit++; }, stay: true } });
+    const b = document.querySelector("#toasts .toast .btn"), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!(e && e.closest(".btn") === b); }, [label, ms]);   // does a tap hit its button right now?
   const where = () => page.evaluate(() => { const r = document.querySelector("#toasts .toast .btn").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
-  await pop("Visa", 9000); const p0 = await where(); await page.mouse.click(p0[0], p0[1]); const h0 = await page.evaluate(() => window.__hit); await wait(page, 600); const p1 = await where(); await page.mouse.click(p1[0], p1[1]); const h1 = await page.evaluate(() => window.__hit);
-  ok("a pop-up text that has just come takes no tap; 0.6 s later it does", h0 === 0 && h1 === 1, { h0, h1 });
+  const h0 = await pop("Visa", 9000); await wait(page, 600); const p1 = await where(); await page.mouse.click(p1[0], p1[1]); const h1 = await page.evaluate(() => window.__hit);
+  ok("a pop-up text that has just come takes no tap; 0.6 s later it does", h0 === false && h1 === 1, { h0, h1 });
   await page.evaluate(() => { window.__tm = []; const s = window.setTimeout; window.setTimeout = function (f, ms) { window.__tm.push(ms); return s.apply(window, arguments); }; }); await pop("Ångra", 5000); await pop("Visa", 5000);
   const tm = await page.evaluate(() => window.__tm.filter((x) => x === 10000 || x === 5000)); ok("Ångra stays 10 s, another button as long as its caller says", tm.indexOf(10000) >= 0 && tm.indexOf(5000) > tm.indexOf(10000), tm);
   // the red numbers are said aloud
