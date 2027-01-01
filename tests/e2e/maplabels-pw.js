@@ -97,6 +97,7 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
       const state = async () => page.evaluate(() => { const o = {}; (GLBARS._view() || []).forEach((v) => { const p = v.full && GLBARS._parts(v.id), n = p && p.parts.find((q) => q.sel === ".pill"); o[v.id] = v.full ? (n && (n.l + n.r) / 2 < p.x ? 3 : 1) : v.dem ? 2 : 0; }); return o; });
       let prev = null, hit = null;
       // from z17.6 (was 16.0): the rows of friends need more room now (lane people 1 Jan 2027), so the bar between them is a dot at z16 already
+      await view(page, 17.65, 250); await page.evaluate(() => { try { PN.bordet._reset(); } catch (e) {} });   // forget the side from the first zoom of the page: every number starts at the right
       for (let z = 17.6; z >= 14.0 - 1e-9 && !hit; z -= 0.05) {
         const zz = +z.toFixed(2); await view(page, zz, 250); const s = await state();
         if (prev) Object.keys(s).forEach((id) => { if (!hit && prev[id] === 1 && s[id] > 1) hit = { id, zd: zz, s: s[id] }; });

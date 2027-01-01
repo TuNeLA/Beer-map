@@ -150,7 +150,7 @@
     [0, 1].forEach(function (i) {   // 0 = at the right (the normal place), 1 = at the left
       if (r) return; var e = o.ex(); if (i) { e.cl = 1; e.fk = (e.fk || "") + "cl"; }
       var ps = P.barOps(o.s, o.mode, o.hi, e).parts, box = function (x, q) { var b = x.bb; return [o.p.x + b[0] * o.k + q, o.p.y + b[1] * o.k + q, o.p.x + b[2] * o.k - q, o.p.y + b[3] * o.k - q]; };
-      if (ps.every(function (x) { return o.free(box(x, o.q - (i !== was && x.sel !== ".bar-ico" ? 5 : 0))); })) r = { ex: e, boxes: ps.map(function (x) { return box(x, o.q); }), left: i };
+      if (ps.every(function (x) { return o.free(box(x, o.q - (i !== was && x.sel !== ".bar-ico" ? (was ? 10 : 5) : 0))); })) r = { ex: e, boxes: ps.map(function (x) { return box(x, o.q); }), left: i };
     });
     if (r && r.left) numL[o.id] = 1; else delete numL[o.id];
     return r;
