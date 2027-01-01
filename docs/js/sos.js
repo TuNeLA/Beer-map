@@ -294,9 +294,10 @@
     return p.kind !== "exact";
   }
   function wrongBy(r) { return L("Ungefärlig plats. Den kan vara ", "A rough place. It can be ") + how(r).replace(".0 ", " ").replace(",0 ", " ") + L(" fel.", " wrong."); }
+  function tok(n) { return safe(function () { return getComputedStyle(D.documentElement).getPropertyValue(n).trim(); }, "") || "red"; }   // the map wants a real colour, no var()
   function area(p) {   // about here: a circle, never a dot
     safe(function () {
-      var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, className: "so-ring", weight: 2, interactive: false }).addTo(m);
+      var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, className: "so-ring", color: tok("--ds-red-t"), weight: 2, dashArray: "6 6", fillColor: tok("--ds-red"), fillOpacity: 0.12, interactive: false }).addTo(m);
       m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3);
     });
   }
@@ -415,7 +416,7 @@
     gid.then(function (g) { if (g && a.name) numberOf(g, a.name, function (n, t) { if (!gone) draw(n, t); }); });
     return function () { gone = true; off(); };
   }
-  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", weight: 3, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
+  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", color: tok("--ds-red-t"), weight: 3, fillColor: tok("--ds-red"), fillOpacity: 0.12, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
   function walkOf(a) { return safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null) || null; }
   function groupOf(a) {   // the group that we share: the one of the walk, else one where somebody has that name
     var w = walkOf(a);

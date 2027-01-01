@@ -83,6 +83,7 @@
   var ROUGH_M = 100;
   function isRough(acc) { return acc != null && !(acc <= ROUGH_M); }
   function soft(f) { if (!isRough(f.acc)) return f; var b = window.PN.sos.blur(f.lat, f.lng, f.acc); return { lat: b.lat, lng: b.lng, acc: f.acc, at: f.at }; }
+  function ringOf(w) { var b = window.PN.sos.blur(w.lat, w.lng, w.acc); b.dy = b.r / 111320; b.dx = b.dy / Math.max(0.1, Math.cos(b.lat * Math.PI / 180)); return b; }   // + the half size of the ring in degrees
   function softPos(pos) {   // the same for a GeolocationPosition
     var c = pos && pos.coords; if (!c || !isRough(c.accuracy)) return pos;
     var s = soft({ lat: c.latitude, lng: c.longitude, acc: c.accuracy }); return { coords: { latitude: s.lat, longitude: s.lng, accuracy: s.acc } };
@@ -98,7 +99,7 @@
       live[w.id] = 1;
       var rough = isRough(w.acc), g = layers[w.id], pos = [w.lat, w.lng], hm = w.home_lat != null ? [w.home_lat, w.home_lng] : null, stale = (w.age_s | 0) > 180;
       if (g && g.rough !== rough) { try { g.grp.remove(); } catch (e) {} delete layers[w.id]; g = null; }   // pin <-> ring: draw it new
-      var ring = rough ? window.PN.sos.blur(w.lat, w.lng, w.acc) : null; if (ring) pos = [ring.lat, ring.lng];   // an old app sent the exact numbers: round them here too
+      var ring = rough ? ringOf(w) : null; if (ring) pos = [ring.lat + ring.dy, ring.lng];   // an old app sent the exact numbers: round them here too. The words stand at the top of the ring, clear of the bars
       if (!g) {
         g = layers[w.id] = { grp: Lf.layerGroup().addTo(A.map), rough: rough };
         if (hm) {
@@ -106,14 +107,14 @@
           g.homeM = Lf.marker(hm, { interactive: false, keyboard: false, icon: Lf.divIcon({ className: "hf-home", html: "🏠", iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(g.grp);
           if (!rough) g.line = Lf.polyline([pos, hm], { color: "#7fd1ff", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false }).addTo(g.grp);
         }
-        if (rough) g.area = Lf.circle(pos, { radius: ring.r, className: "hf-ring", weight: 2, interactive: false }).addTo(g.grp);
-        g.pin = Lf.marker(pos, { keyboard: false, zIndexOffset: 900, title: w.name,
+        if (rough) g.area = Lf.circle([ring.lat, ring.lng], { radius: ring.r, className: "hf-ring", color: "#7fd1ff", weight: 2, opacity: 0.9, dashArray: "6 6", fillColor: "#7fd1ff", fillOpacity: 0.1, interactive: false }).addTo(g.grp);
+        g.pin = Lf.marker(pos, { keyboard: false, zIndexOffset: rough ? 5000 : 900, title: w.name,
           icon: rough ? Lf.divIcon({ className: "hf-about", html: "<span>" + esc(w.name + L(" · ungefär här", " · about here")) + "</span>", iconSize: [0, 0] })
             : Lf.divIcon({ className: "hf-pin", html: '<b>' + esc(initial(w.name)) + '</b><i aria-hidden="true">🚶</i>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g.grp);
         g.pin.on("click", function () { info(w.id); });
       } else {
         g.pin.setLatLng(pos);
-        if (g.area) g.area.setLatLng(pos).setRadius(ring.r);
+        if (g.area) g.area.setLatLng([ring.lat, ring.lng]).setRadius(ring.r);
         if (g.line && hm) g.line.setLatLngs([pos, hm]);
       }
       var el = g.pin.getElement && g.pin.getElement();
@@ -132,8 +133,9 @@
   function fly(w) {
     if (!w || w.lat == null || !A.map) return;
     try { A.closeSheet(); } catch (e) {}
+    if (isRough(w.acc)) { var q = ringOf(w); A.map.flyToBounds([[q.lat - q.dy, q.lng - q.dx], [q.lat + q.dy, q.lng + q.dx]], { padding: [20, 30], maxZoom: 16, duration: 0.9 }); return; }   // the whole ring
     var pts = [[w.lat, w.lng]]; if (w.home_lat != null) pts.push([w.home_lat, w.home_lng]);
-    if (pts.length > 1) A.map.flyToBounds(pts, { padding: [70, 70], maxZoom: isRough(w.acc) ? 14 : 17, duration: 0.9 }); else A.map.flyTo(pts[0], isRough(w.acc) ? 14 : 16, { duration: 0.9 });
+    if (pts.length > 1) A.map.flyToBounds(pts, { padding: [70, 70], maxZoom: 17, duration: 0.9 }); else A.map.flyTo(pts[0], 16, { duration: 0.9 });
   }
   function notify() {
     var s = seenGet();

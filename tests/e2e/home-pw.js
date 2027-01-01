@@ -122,9 +122,10 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
     /* ---------- C. the alarms lie over every screen + the walk ---------- */
     {
       const walk = { id: 9, live: true, n: 3, watching: 2, ends_at: iso(-100), started_at: iso(20), group_id: G };
-      const { ctx, page, errs } = await open(b, { fake: true, home: { ...AWAY }, rpc: { walk_poll: () => ({ v: 1, now: new Date().toISOString(), mine: null, watching: [] }), walk_timer_tick: { v: 1, mine: null, alerts: [], push: [] }, walk_ping: () => walk, walk_end: () => ({ ...walk, live: false, end_reason: "home" }) } });
-      await page.evaluate(() => { try { window.BOLD_HEM.open(); } catch (e) {} }); await wait(page, 700);
-      const under = await page.evaluate(() => { const e = document.elementFromPoint(195, 420); return e ? (e.closest("body > *") || e).id || (e.closest("body > *") || e).className : ""; });
+      const { ctx, page, errs } = await open(b, { fake: true, home: { ...AWAY }, rpc: { bold_flags_get: { bold_hemlage: true }, walk_poll: () => ({ v: 1, now: new Date().toISOString(), mine: null, watching: [] }), walk_timer_tick: { v: 1, mine: null, alerts: [], push: [] }, walk_ping: () => walk, walk_end: () => ({ ...walk, live: false, end_reason: "home" }) } });
+      await page.evaluate(() => window.BOLD.refresh()); await wait(page, 600); await page.evaluate(() => window.BOLD_HEM.open({})); await wait(page, 900);
+      const under = await page.evaluate(() => { const o = document.getElementById("bh-ov"), e = document.elementFromPoint(195, 420); return { open: !!o, top: !!o && !!e && o.contains(e) }; });
+      ok("C (the test itself) the Hem screen is open and covers the map", under.open && under.top, under);
       const late = { walk_id: 12, name: "Lisa", due_at: iso(3), alert_at: iso(0.2), last_lat: 60.1489, last_lng: 15.1801, last_at: iso(6), ok_at: null };
       RPC.walk_timer_tick = { v: 1, mine: null, push: [], alerts: [late] }; await page.evaluate(() => window.GW._tick()); await wait(page, 500);
       const before = await page.evaluate(() => /a12@/.test(localStorage.getItem("olnu.gwAlertSeen") || "")); await wait(page, 1700); let c = await card(page); const after = await page.evaluate(() => /a12@/.test(localStorage.getItem("olnu.gwAlertSeen") || ""));
@@ -151,7 +152,7 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       await wait(page, 500); await tap(page, "^Godnatt"); await wait(page, 300);
       // a friend that I follow: a rough place is a ring, never a pin
       const w = { id: 12, name: "Lisa", live: true, lat: 60.14971, lng: 15.18263, acc: 15, age_s: 5, pos_at: iso(0), home_lat: 60.146, home_lng: 15.175, ends_at: iso(-60), started_at: iso(10), group_name: "Gänget" };
-      const see = async (acc) => { RPC.walk_poll = { v: 1, now: new Date().toISOString(), mine: null, watching: [{ ...w, acc }] }; await page.evaluate(() => window.HEMFOLJ.openWalkLink("0")); await wait(page, 900); return page.evaluate(() => ({ pin: document.querySelectorAll(".hf-pin").length, about: (document.querySelector(".hf-about") || {}).textContent || "", ring: document.querySelectorAll(".hf-ring").length })); };
+      const see = async (acc) => { RPC.walk_poll = { v: 1, now: new Date().toISOString(), mine: null, watching: [{ ...w, acc }] }; await page.evaluate(() => window.HEMFOLJ.openWalkLink("0")); await wait(page, 900); return page.evaluate(() => ({ pin: document.querySelectorAll(".hf-pin").length, about: (document.querySelector(".hf-about") || {}).textContent || "", ring: (() => { let n = 0; window.__map.eachLayer((l) => { if (l.options && l.options.className === "hf-ring") n++; }); return n; })() })); };
       const good = await see(15), bad = await see(400); ok("SAFETY the friend's map: ±15 m = a pin, ±400 m = a ring with 'ungefär här' and no pin", good.pin === 1 && good.ring === 0 && bad.pin === 0 && bad.ring === 1 && /Lisa · ungefär här/.test(bad.about), { good, bad });
       ok("C no page errors", errs.length === 0, errs); await ctx.close();
     }

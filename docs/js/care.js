@@ -27,10 +27,13 @@
     alone: ["Lämna inte hen ensam.", "Do not leave them alone."],                                                                  // [1] [2]
     warm: ["Ta med hen in i värmen.", "Take them inside, into the warmth."],                                                       // [3] alcohol makes the body lose heat
     worse: ["Går hen inte att väcka, eller är hen frusen och förvirrad? Ring 112.", "Can they not be woken, or are they cold and confused? Call 112."],   // [2] [3]
-    unsure: ["Osäker? Ring 1177. Giftinformation, inte akut: 010-456 67 00.", "Not sure? Call 1177. Poison information, not urgent: 010-456 67 00."]      // [1] [7]
+    unsure: ["Osäker? ", "Not sure? "], care: ["Ring 1177", "Call 1177"],                                                            // [1] [7]
+    poison: ["Förgiftning, inte akut: ", "Poisoning, not urgent: "]                                                                 // [1] Giftinformationscentralen
   };
   function T(k) { return L(LINES[k][0], LINES[k][1]); }
   function line(icon, text, cls) { var p = el("p", "ca-l" + (cls ? " " + cls : "")), i = el("span", "ca-i"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); p.appendChild(i); p.appendChild(el("span", "", text)); return p; }
+  function num(k, label, tel) { var p = el("p", "ca-un", T(k)), a = el("a", "ca-t", label); a.href = "tel:" + tel; p.appendChild(a); return p; }
+  function numbers(box) { box.appendChild(num("unsure", T("care"), "1177")); box.appendChild(num("poison", "010\u2011456\u00a067\u00a000", "0104566700")); }   // one tap, nobody types a number at night
   // For the 112 call: only MY own place now (I stand beside the friend), at most 5 min old and 100 m or better. Never the friend's old pin.
   function mine() {
     var F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords; if (!c || Date.now() - F.at > 5 * 60e3 || !(c.accuracy <= 100)) return "";
@@ -45,7 +48,7 @@
     box.appendChild(el("h3", "ca-q", T("q")));
     var two = el("div", "ca-two"), yes = el("button", "ca-b", T("yes")), no = el("button", "ca-b ca-no", T("no"));
     [yes, no].forEach(function (b) { b.type = "button"; b.setAttribute("aria-pressed", "false"); two.appendChild(b); });
-    box.appendChild(two); box.appendChild(ans); box.appendChild(el("p", "ca-un", T("unsure")));
+    box.appendChild(two); box.appendChild(ans); numbers(box);
     function pick(b) { [yes, no].forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); ans.textContent = ""; box.classList.toggle("ca-bad", b === no); }
     no.addEventListener("click", function () {
       pick(no); log("no"); ans.appendChild(call112("ca-112")); ans.appendChild(line("user", T("stay")));
