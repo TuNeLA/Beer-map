@@ -72,12 +72,12 @@ run1() {   # seq name port file [args…]
   local st="" p=0 fl=0 rc=0 t0 note=""
   for try in 1 2; do
     t0=$(date +%s); note=""
-    (cd $D && timeout $TO node $f $port "$@" > $LOG/$n.$try.log 2>&1); rc=$?
+    TIMEFORMAT='%U %S'; { time (cd $D && timeout $TO node $f $port "$@" > $LOG/$n.$try.log 2>&1); } 2> $LOG/$n.$try.cpu; rc=$?
     p=$(grep -c '^PASS' $LOG/$n.$try.log); fl=$(grep -cE '^FAIL( |$)' $LOG/$n.$try.log)
     [ $rc = 124 ] && note="TIMEOUT" && fl=$((fl+1))
     [ $rc != 0 ] && [ $fl = 0 ] && fl=1 && note="${note:-exit $rc}"
     [ $p = 0 ] && [ $fl = 0 ] && fl=1 && note="no PASS lines"
-    echo "$(date +%T) $n try$try pass=$p fail=$fl rc=$rc $note ($(( $(date +%s)-t0 ))s)" | tee -a $LOG/summary.txt
+    echo "$(date +%T) $n try$try pass=$p fail=$fl rc=$rc $note ($(( $(date +%s)-t0 ))s) cpu=$(tail -1 $LOG/$n.$try.cpu | tr ' ' +)" | tee -a $LOG/summary.txt
     if [ $fl = 0 ]; then [ $try = 2 ] && st="flaky" || st="ok"; echo "$n $(( $(date +%s)-t0 ))" >> $LOG/durations.txt; break; fi
     # show why (CI logs are easier to read than the artifact): FAIL lines + last lines of the log
     { grep -E '^FAIL' $LOG/$n.$try.log | cut -c1-400 | head -20; [ $rc != 0 ] && tail -n 15 $LOG/$n.$try.log; } | sed "s/^/    [$n] /"
