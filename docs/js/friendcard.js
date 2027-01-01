@@ -267,6 +267,7 @@
   }
   function say(c, text, kind, keep) {
     if (!c || cur !== c) return;
+    safe(function () { W.FX.feel(kind === "bad" ? "stop" : "sent"); });   // lane hands: the tick says the same as the line
     clearTimeout(c.sayT); c.line.innerHTML = ""; c.line.className = "fc-line say " + (kind || "");
     c.line.appendChild(h("span", { class: "fc-w" }, [h("span", { class: "fc-say-i", "aria-hidden": "true", html: ic(kind === "bad" ? "info" : "check") }), h("span", { text: text })]));
     if (!keep) c.sayT = setTimeout(function () { if (cur === c) lineFill(c); }, 7000);

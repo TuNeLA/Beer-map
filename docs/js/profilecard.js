@@ -155,7 +155,11 @@
 
   /* ---------- the parts of the page ---------- */
   function paintAv(v, d) {
-    if (v.fc) { FC().person(v.fc, d); return; }   // the saved character, else the letter: the same face as on the map and in every list
+    if (v.fc) {   // the saved character, else the letter: the same face as on the map and in every list
+      FC().person(v.fc, d);
+      try { if (d && d.a && window.PN.figureUI) window.PN.figureUI.page(v, d.a, d); } catch (e) {}   // lane figure: the whole person, in "Visa hela profilen"
+      return;
+    }
     try {
       var AV = window.AVATAR; if (!AV || !AV.svg || !d) return;
       var spec = d.a || (AV.defaultSpec ? AV.defaultSpec(d.seed || "n:" + (d.name || v.o.name), d.r) : null); if (!spec) return;

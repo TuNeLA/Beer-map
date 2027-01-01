@@ -132,7 +132,7 @@
   function skalFeel(o) {
     var F = window.FX; if (!F || o.silent) return;
     if (!(F.store && F.store()) && !o.mute) F.sound.clink();
-    F.vibrate(o.calm ? 18 : [18, 40, 18]);
+    if (F.feel) F.feel("sent"); else F.vibrate(o.calm ? 18 : [18, 40, 18]);   // feel = lane hands: one tick with one meaning, "it went to other people"
   }
   function skalText(r, row) {   // the server's no in words: what happened + what to do (row = the short form for one line in a list)
     return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") :
