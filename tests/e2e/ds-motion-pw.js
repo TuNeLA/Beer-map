@@ -70,8 +70,8 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     await page.waitForFunction(() => window.__map && window.__map.setView, null, { timeout: 20000 }).catch(() => {});
     await page.evaluate(() => window.__map.setView([60.14997, 15.18679], 17, { animate: false })); await wait(page, 1500);
     await page.evaluate(() => { let m = null; window.__map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (!m && c && c.bar && String(c.bar.id) === "n3472634175") m = l; }); if (m) m.fire("click"); }); await wait(page, 1500);
-    const sp = await page.evaluate(() => { const w = document.querySelector(".olnu-sheet .leaflet-popup-content-wrapper"); const c = w && getComputedStyle(w); return c ? c.animationName + " " + c.animationTimingFunction.slice(0, 12) : "no sheet"; });
-    ok(/smSheetIn cubic-bezier\(0?\.05/.test(sp.replace(/0\.05/, ".05")), "bar sheet opens with --e-in, like the other sheets (T6 S6: was a linear() spring on the main thread)", sp);
+    const sp = await page.evaluate(() => { const w = document.querySelector(".leaflet-popup.olnu-sheet"); const c = w && getComputedStyle(w); return c ? c.animationName + " " + c.animationTimingFunction.slice(0, 20) : "no sheet"; });
+    ok(/pnCardIn cubic-bezier\(0?\.05/.test(sp), "bar sheet opens as one piece with --e-in, like the other sheets (T6 S6: was a linear() spring on the inner box)", sp);
     const bg = await page.evaluate(async () => { const x = document.querySelector(".olnu-sheet .leaflet-popup-close-button"); if (!x) return "no sheet"; x.click(); await new Promise((r) => setTimeout(r, 40)); return { ghost: !!document.querySelector(".pn-bs-ghost"), sheet: !!document.querySelector(".olnu-sheet") }; });
     ok(bg.ghost && !bg.sheet, "bar sheet close: slides down (ghost, not findable as .olnu-sheet)", bg);
     await wait(page, 400);

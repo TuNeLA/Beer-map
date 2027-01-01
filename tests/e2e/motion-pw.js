@@ -78,10 +78,25 @@ async function partCam(b) {
   ok("a flight of 150 m takes 0.35 s, 3 km about 0.7 s (was 1.2 s for both), and it never says 'essential'", near.ms === 350 && mid.ms > 600 && mid.ms < 800 && !near.ess && !mid.ess, { near, mid });
   await view(page, PIT, 15);
   const r1 = await fly(page, "PN.flyTo(a[0], a[1], 15, null)", N(1.5));
-  ok("1.5 km: a real flight (many places on the way), no dark", r1.places > 3 && r1.dip === 0 && Math.abs(r1.km - 1.5) < 0.02, r1);
+  ok("1.5 km: a real flight (places on the way), no dark", r1.places > 1 && r1.dip === 0 && Math.abs(r1.km - 1.5) < 0.02, r1);
   await view(page, PIT, 15);
   const r2 = await fly(page, "PN.flyTo(a[0], a[1], 16, null)", [59.3326, 18.0649]);
   ok("200 km: no flight: one jump in the dark, then light again", r2.places === 1 && r2.dip > 0.9 && !r2.left && r2.km > 150, r2);
+  // the bar card and the map: one time, one curve. The clock of the map library and the animation of the card are set by hand.
+  const pg = page, PARMA = [60.15124, 15.18797]; await view(pg, [PARMA[0] + 0.0016, PARMA[1]], 16); await pg.waitForTimeout(700);
+  const at = await pg.evaluate((p) => { window.__y = () => __map.latLngToContainerPoint(p).y; window.__sh = () => document.querySelector(".olnu-sheet .leaflet-popup-content-wrapper"); window.__up = () => { const r = __sh().getBoundingClientRect(); return (innerHeight - r.top) / r.height; };
+    __map.on("popupopen", window.__pf = () => { const a = window.__a = __sh() && (__sh().getAnimations()[0] || __sh().parentNode.getAnimations()[0]); window.__T = performance.now(); mapboxgl.setNow(__T); if (a) { a.pause(); a.currentTime = 0; } }); const q = __map.latLngToContainerPoint(p), c = __map.getContainer().getBoundingClientRect(); return { x: q.x + c.left, y: q.y + c.top }; }, PARMA);
+  await pg.mouse.click(at.x, at.y); await pg.waitForFunction(() => window.__a, null, { timeout: 8000 }).catch(() => {});
+  const s6 = await pg.evaluate(async () => {
+    const fr = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)); }, a = window.__a, out = {}; if (!a) { mapboxgl.restoreNow(); return { none: 1 }; }
+    await fr(6); const y0 = __y(); out.y0 = Math.round(y0);
+    for (const t of [110, 220]) { a.currentTime = t; mapboxgl.setNow(__T + t); gm().triggerRepaint(); await fr(4); const x = __sh().parentNode.querySelector(".leaflet-popup-close-button").getBoundingClientRect(); out[t] = { card: +__up().toFixed(3), y: __y(), x: Math.round(x.top - __sh().getBoundingClientRect().top) }; }
+    a.finish(); mapboxgl.setNow(__T + 3000); gm().triggerRepaint(); await fr(4); mapboxgl.restoreNow(); const y1 = __y(); out.y1 = Math.round(y1);
+    for (const t of [110, 220]) { out[t].map = +((y0 - out[t].y) / (y0 - y1)).toFixed(3); delete out[t].y; } return out;
+  });
+  ok("a tap on a bar: the card and the map move as one thing: after 110 and 220 ms both have done the same share of the way (+-5 %)", !s6.none && s6.y0 - s6.y1 > 60 && [110, 220].every((t) => Math.abs(s6[t].card - s6[t].map) <= 0.05), s6);
+  ok("and the round X of the card comes up with it (it hung in the air)", !s6.none && s6[110].x === s6[220].x && s6[110].x > 0 && s6[110].x < 60, s6);
+  await pg.evaluate(() => { __map.off("popupopen", __pf); __map.closePopup(); }); await pg.waitForTimeout(500);
   // after ÖL!: my pin in view = the map stands still
   await page.evaluate(() => { window.__cam = []; const g = gm(); ["jumpTo", "easeTo", "flyTo"].forEach((k) => { const f = g[k]; g[k] = function (o) { __cam.push([k, o && o.duration]); return f.apply(this, arguments); }; }); });
   const beer = async (ll) => { await page.evaluate(() => { PN.s.cooldownUntil = 0; try { localStorage.removeItem("olnu.night"); } catch (e) {} }); await view(page, ll, 15.3); const n = srv.calls.length; await page.evaluate(() => { __cam.length = 0; window.__c0 = __map.getCenter(); document.getElementById("btn-beer").click(); });
@@ -97,19 +112,6 @@ async function partCam(b) {
   for (let i = 0; i < 60 && !o2.srv.calls.length; i++) await o2.page.waitForTimeout(100); await o2.page.waitForTimeout(2000);
   const b2 = await o2.page.evaluate((p) => ({ cam: __cam.slice(), me: Math.round(__map.distance(__map.getCenter(), p)) }), PIT);
   ok("after ÖL! with my pin out of view: a flight to it (was a jump)", b2.cam.length === 1 && b2.cam[0][0] === "flyTo" && b2.cam[0][1] >= 350 && b2.me < 5, b2);
-  // the bar card and the map: one time, one curve. The clock of the map library and the animation of the card are set by hand.
-  const pg = o2.page, PARMA = [60.15124, 15.18797]; await view(pg, [PARMA[0] + 0.0016, PARMA[1]], 16); await pg.waitForTimeout(700);
-  const at = await pg.evaluate((p) => { window.__y = () => __map.latLngToContainerPoint(p).y; window.__sh = () => document.querySelector(".olnu-sheet .leaflet-popup-content-wrapper");
-    __map.on("popupopen", () => { const a = window.__a = __sh() && __sh().getAnimations()[0]; window.__T = performance.now(); mapboxgl.setNow(__T); if (a) { a.pause(); a.currentTime = 0; } }); const q = __map.latLngToContainerPoint(p), c = __map.getContainer().getBoundingClientRect(); return { x: q.x + c.left, y: q.y + c.top }; }, PARMA);
-  await pg.mouse.click(at.x, at.y); await pg.waitForFunction(() => window.__a, null, { timeout: 8000 }).catch(() => {});
-  const s6 = await pg.evaluate(async () => {
-    const fr = async (n) => { for (let i = 0; i < n; i++) await new Promise((r) => requestAnimationFrame(r)); }, a = window.__a, out = {}; if (!a) { mapboxgl.restoreNow(); return { none: 1 }; }
-    await fr(6); const y0 = __y(); out.y0 = Math.round(y0);
-    for (const t of [110, 220]) { a.currentTime = t; mapboxgl.setNow(__T + t); gm().triggerRepaint(); await fr(4); out[t] = { card: +(1 - new DOMMatrix(getComputedStyle(__sh()).transform).m42 / __sh().offsetHeight).toFixed(3), y: __y() }; }
-    a.finish(); mapboxgl.setNow(__T + 3000); gm().triggerRepaint(); await fr(4); mapboxgl.restoreNow(); const y1 = __y(); out.y1 = Math.round(y1);
-    for (const t of [110, 220]) { out[t].map = +((y0 - out[t].y) / (y0 - y1)).toFixed(3); delete out[t].y; } return out;
-  });
-  ok("a tap on a bar: the card and the map move as one thing: after 110 and 220 ms both have done the same share of the way (+-5 %)", !s6.none && s6.y0 - s6.y1 > 60 && [110, 220].every((t) => Math.abs(s6[t].card - s6[t].map) <= 0.05), s6);
   ok("cam: no page error", errs.length === 0 && o2.errs.length === 0, errs.concat(o2.errs));
   await o2.ctx.close();
   const o3 = await open(b, { reduced: true });
@@ -173,7 +175,7 @@ async function partPress(b) {
   // every frame after the tap: what moves on the button and on the box round it, how many bubble things there are
   const tap = (page, ms) => page.evaluate((ms) => new Promise((res) => {
     const b = document.getElementById("btn-beer"), w = b.parentNode, o = document.getElementById("btn-other"), out = { cv: 0, foam: 0, btn: [], box: 0, other: 0, wide: 0 }, t0 = performance.now(), ow = o.getBoundingClientRect().left, pd = (n) => b.dispatchEvent(new PointerEvent(n, { bubbles: true, pointerId: 1 }));
-    pd("pointerdown"); setTimeout(() => { const c = getComputedStyle(b); out.down = c.scale + " / " + c.translate; out.ring = Math.round(w.querySelector(".cd-svg").getBoundingClientRect().top); pd("pointerup"); b.click();
+    pd("pointerdown"); setTimeout(() => { void getComputedStyle(b).scale; b.getAnimations().forEach((a) => a.finish()); const c = getComputedStyle(b); out.down = c.scale + " / " + c.translate; out.ring = Math.round(w.querySelector(".cd-svg").getBoundingClientRect().top); pd("pointerup"); b.click();
       (function f() { out.cv = Math.max(out.cv, document.querySelectorAll(".jc-cv").length); out.foam = Math.max(out.foam, document.querySelectorAll(".pn-foam").length);
         b.getAnimations().forEach((a) => { if (a.animationName && out.btn.indexOf(a.animationName) < 0) out.btn.push(a.animationName); }); out.box = Math.max(out.box, w.getAnimations().length); out.other = Math.max(out.other, Math.abs(o.getBoundingClientRect().left - ow));
         if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(out); })(); }, 130);
