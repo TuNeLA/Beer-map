@@ -165,8 +165,10 @@ async function open(browser, o = {}) {
       const fp = await page.evaluate(() => { const A = window.GW._A(); const b = A.beers().filter((x) => x.friend_name === "Robban")[0]; if (!b) return false; A.flyTo(b.lat, b.lng, 17, b.id); return true; });
       await wait(page, 2600);
       await wait(page, 1500);
-      const ft = await page.evaluate(() => { const g = document.querySelector(".gw-fr"); return g ? g.textContent : ""; });
-      ok("4 friend pin: 'Ute i …' + Knuffa Robban", fp && /Ute i \d/.test(ft) && /Knuffa Robban/.test(ft), ft);
+      // lane card (1 Jan 2027, R4 6.1): a friend's pin opens the friend card, not the old pop-up; Knuffa waits under "Visa hela profilen"
+      const ft = await page.evaluate(() => { const p = document.querySelector("#sheet-body .pc-page"), m = p && p.querySelector(".fc-more"), t = p ? p.innerText.replace(/\s+/g, " ") : ""; if (m) m.click(); return t; });
+      await page.waitForSelector(".pc-acts .gw-knuff", { timeout: 8000 }).catch(() => {});
+      ok("4 friend pin: the card says who, where and since when; 'Knuffa Robban' in the whole profile", fp && /Robban/.test(ft) && /sedan \d\d:\d\d/.test(ft) && /Knuffa Robban/.test(await page.evaluate(() => (document.querySelector(".pc-acts .gw-knuff") || {}).textContent || "")), ft);
       await shot(page, "gw-4-friend-knuff");
       await page.click(".gw-knuff"); await wait(page, 1000);
       ok("4 Knuff → knuff_send(beer id) + 'Knuff skickad'", called("knuff_send", (b) => b.p_beer_id > 0) && /Knuff skickad/.test(await page.textContent(".gw-knuff")));

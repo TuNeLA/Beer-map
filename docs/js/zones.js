@@ -3,7 +3,7 @@
    - Leaflet zoom < 6.6: the 21 län · 6.6 – 10.5: the 290 kommuner (fade out 9.5 → 10.5, the bar pills / heat take over from 11).
      Colour = people out tonight (absolute steps, same for everyone): 0 · några (1–2) · 3–9 · 10–24 · 25+; a calm static glow
      on the border of a zone with 10+ (no pulse: no per-frame work, ≤ 2 Hz rule kept).
-   - Labels (images, like the GL bar names): län = name · "47 ute" / "några ute" (people glyph) / "lugnt" · "👑 Ludvika" (busiest kommun);
+   - Labels (images, like the GL bar names): län = name · "🍺 47 ute" / "🍺 några ute" / "lugnt" · "👑 Ludvika" (busiest kommun);
      kommun (only where someone is out) = name · count · "👑 Pitchers" (busiest bar, ≥ 3 there). GL collision: busiest first.
    - Top bar: #live-count shows the zone under the map centre ("Dalarna · 47 ute ikväll", "Sverige · …" when the whole
      country is in view); app.js updateCounts() asks ZONES.pill(). Zoomed in = the normal world counter.
@@ -20,7 +20,7 @@
   var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden", nyss: "just now" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige", nyss: "nyss" };
   var A = null, map = null, gm = null, hooked = null, ready = false;
   var Z_OFF = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
-  /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 23 ute", people glyph), the län chips
+  /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 🍺 23 ute"), the län chips
      only from 4.8. Aggregate only, the same small-number rule (< 3 = "några"), no chip for a country with nobody out.
      Data: zone_counts total (Sweden). A drinks total (" · 340 öl") and other countries show when the server sends
      counts.drinks / counts.countries [{c, n, d, x, y}] (not in 0221: owner decision, see a1map DONE.md). */
@@ -128,8 +128,7 @@
      zone pill. Now no people marker is drawn over the zones (CSS: html[data-zones] hides people pins + clusters); the friends
      are IN the pill instead: a row of up to 3 green initial discs + "Oskar" / "Oskar +2" (the clearest at city zoom: Snap Map
      and Zenly show friends as faces, never on top of a place name). The 🍺 / 👑 emoji are our glyphs now (PNGLYPHS pub /
-     crown). Every pill is sized to its text: never cut.
-     R-31 (I-167): the sign before "47 ute" is the people glyph. It was the mug: a mug next to a number read as beers. */
+     crown). Every pill is sized to its text: never cut. */
   function countLine(c) { return !c ? ZW.lugnt : c.some || !c.n ? ZW.nagra + " " + ZW.ute : nf(c.n) + " " + ZW.ute; }
   function gl(g, name, x, y, s, col) {   // a PNGLYPHS glyph (24 grid) with its top-left at x, y
     try { var G = window.PNGLYPHS && window.PNGLYPHS.G[name]; if (!G) return; g.save(); g.translate(x, y); g.scale(s / 24, s / 24);
@@ -146,14 +145,14 @@
     var w = Math.ceil(Math.max(tw(name, f1), w2, w3, w4)) + (quiet ? 10 : 16), h = quiet ? 20 : 6 + 16 + 15 + (line3 ? 14 : 0) + (ft ? 20 : 0) + 4;
     var cv = document.createElement("canvas"); cv.width = (w + 4) * R; cv.height = (h + 4) * R;
     var g = cv.getContext("2d"); g.scale(R, R); g.translate(2, 2);
-    rr(g, 0, 0, w, h, quiet ? 7 : 9); g.fillStyle = quiet ? "rgba(10,15,36,.82)" : "rgba(10,15,36,.9)"; g.fill();
-    g.lineWidth = 1; g.strokeStyle = ft ? "rgba(61,220,132,.9)" : hot ? "rgba(255,194,77,.85)" : quiet ? "rgba(255,250,240,.3)" : "rgba(245,166,35,.55)"; g.stroke();
+    rr(g, 0, 0, w, h, quiet ? 7 : 9); g.fillStyle = quiet ? "rgba(10,15,36,.55)" : "rgba(10,15,36,.9)"; g.fill();
+    g.lineWidth = 1; g.strokeStyle = ft ? "rgba(61,220,132,.9)" : hot ? "rgba(255,194,77,.85)" : quiet ? "rgba(255,250,240,.18)" : "rgba(245,166,35,.55)"; g.stroke();
     g.textBaseline = "middle";
-    g.textAlign = "center"; g.font = f1; g.fillStyle = quiet ? "rgba(255,246,229,.92)" : "#FFF6E5"; g.fillText(name, w / 2, quiet ? h / 2 + 0.5 : 6 + 8);
+    g.textAlign = "center"; g.font = f1; g.fillStyle = quiet ? "rgba(255,246,229,.78)" : "#FFF6E5"; g.fillText(name, w / 2, quiet ? h / 2 + 0.5 : 6 + 8);
     var y = 6 + 16;
     if (line2) {
       g.font = f2; g.fillStyle = line2 === ZW.lugnt ? "#E9D9BA" : "#FFC24D"; g.textAlign = "left";
-      var x2 = (w - w2) / 2; if (line2 !== ZW.lugnt) { gl(g, "people", x2, y + 1, GW, "#FFC24D"); x2 += GW + 3; } g.fillText(line2, x2, y + 8); y += 15;
+      var x2 = (w - w2) / 2; if (line2 !== ZW.lugnt) { gl(g, "pub", x2, y + 1, GW, "#FFC24D"); x2 += GW + 3; } g.fillText(line2, x2, y + 8); y += 15;
     }
     if (line3) { g.font = f3; g.fillStyle = "#E9D9BA"; g.textAlign = "left"; var x3 = (w - w3) / 2; gl(g, "crown", x3, y + 1, GW - 2, "#FFC24D"); g.fillText(line3, x3 + GW + 3, y + 7); y += 14; }
     if (ft) {   // the friends row: initial discs + "Oskar +2"
@@ -178,7 +177,7 @@
     rr(g, 0, 0, w, h, 11); g.fillStyle = "rgba(10,15,36,.9)"; g.fill(); g.lineWidth = 1; g.strokeStyle = nf0 ? "rgba(61,220,132,.9)" : "rgba(245,166,35,.6)"; g.stroke();
     g.textBaseline = "middle"; g.textAlign = "left";
     g.font = f1; g.fillStyle = "#FFF6E5"; g.fillText(name, 7, h / 2 + 0.5);
-    gl(g, "people", 11 + w1, h / 2 - 6, 12, "#FFC24D"); g.font = f2; g.fillStyle = "#FFC24D"; g.fillText(t, 11 + w1 + 15, h / 2 + 0.5);
+    gl(g, "pub", 11 + w1, h / 2 - 6, 12, "#FFC24D"); g.font = f2; g.fillStyle = "#FFC24D"; g.fillText(t, 11 + w1 + 15, h / 2 + 0.5);
     if (nf0) { var xf = 11 + w1 + w2 + 8; g.beginPath(); g.arc(xf + 7, h / 2, 7, 0, 6.2832); g.fillStyle = "#3DDC84"; g.fill(); gl(g, "person", xf + 2, h / 2 - 5, 10, "#00260F");
       g.fillStyle = "#3DDC84"; g.fillText(String(nf0), xf + 17, h / 2 + 0.5); }
     var data = g.getImageData(0, 0, cv.width, cv.height), id = "zn" + (++stats.labels);
@@ -245,11 +244,9 @@
       var above = m.getLayer("olnu-place") ? "olnu-place" : null;   // over the heat, under every GL bar layer (glmap.js)
       // busy län first: placement goes layer by layer (top first), the sort key only orders WITHIN a tile, so quiet names
       // get their own layer under the busy one (a quiet name never hides a busy label)
-      // R-37: a SHORT fade in (0.18 zoom) of their own. js/mapfade.js gave them 0.5 zoom: at the whole-Sweden view (z 5) the quiet
-      // names stood at a third of their strength all the time ("faint")
-      var lp = function (lo) { return { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], lo, 0, lo + 0.18, 1, Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] }; };
-      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp(Z_CTRY - 1) }, above);
-      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp(Z_SWE - 1) }, above);
+      var lp = { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] };
+      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp }, above);
+      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp }, above);
       addL(m, { id: L_LC, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_SWE - 1, filter: ["all", ["==", ["get", "q"], 0], VIS],
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
@@ -358,34 +355,29 @@
       if (only && only !== true && only !== src) return;
       var fs = lastF[src], s = m.getSource(src); if (!fs || !s) return;
       if (!rs) { rs = uiRects(); cv = m.getCanvas(); fr = fdRects(); }
-      var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, chips = src === SLL && z < Z_SWE, sig = "";
+      var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, key = src === SLL && z < Z_SWE ? "ci" : "img", sig = "";
       // busiest first (the GL placement order): a label that steps aside may not land on a better label either
       var hits = function (b, list) { for (var j = 0; j < list.length; j++) if (b.l < list[j].r && b.r > list[j].l && b.t < list[j].b && b.b > list[j].t) return true; return false; };
       var done = [], order = fs.map(function (f, i) { return i; }).sort(function (a, b) { var A = fs[a].properties, B = fs[b].properties; return ((A.q || 0) - (B.q || 0)) || ((A.sk || 0) - (B.sk || 0)); });
       order.forEach(function (ix) {
-        var f = fs[ix], pr = f.properties, wh = imgWH[chips && !pr.q ? pr.ci : pr.img] || [90, 44], q = m.project(f.geometry.coordinates), an = "bottom", hid = 0, nb = 0;
-        // R-37 (I-167): below z 5.2 a QUIET name keeps its own size (it is no chip; the wrong size let names lie on each other)
+        var f = fs[ix], pr = f.properties, wh = imgWH[pr[key]] || [90, 44], q = m.project(f.geometry.coordinates), an = "bottom", hid = 0;
         if (q.x > -200 && q.y > -200 && q.x < W + 200 && q.y < H + 200) {   // off screen: as before
-          var free = null, noLbl = null, noUi = null;
+          var free = null, noUi = null;
           for (var i = 0; i < SIDES.length && !free; i++) {
             var b = sideBox(q, wh, SIDES[i]), vis = Math.max(0, (Math.min(W, b.r) - Math.max(0, b.l)) / (b.r - b.l)) * Math.max(0, (Math.min(H, b.b) - Math.max(0, b.t)) / (b.b - b.t));
             if (vis < 0.97 || hits(b, rs)) continue;   // map 24: not all on screen / on the app UI: try the next side
             if (!noUi) noUi = SIDES[i];
-            if (hits(b, done)) continue;
-            if (!noLbl) noLbl = SIDES[i];
-            if (!hits(b, fr)) free = SIDES[i];
+            if (!hits(b, done) && !hits(b, fr)) free = SIDES[i];
           }
-          an = free || noLbl;   // a friend dot in the way: the name still shows (iosperf)
-          // R-37: a name with no free side is hidden HERE. GL collision did it before, but it fades: for a moment (or on a slow
-          // phone much longer) two half-visible names lay on each other. nb = a neighbour is in the way, not the app UI (uiWatch).
-          if (!an) { an = noUi || "bottom"; hid = 1; nb = noUi ? 1 : 0; } else done.push(sideBox(q, wh, an));
+          an = free || noUi;   // only labels in the way: GL collision decides, as before
+          if (!an) { an = "bottom"; hid = 1; } else done.push(sideBox(q, wh, an));
         }
-        pr.an = an; pr.hid = hid; pr.nb = nb;
+        pr.an = an; pr.hid = hid;
       });
       fs.forEach(function (f) { sig += f.properties.an + f.properties.hid + ","; });
       if (only === src || only === true || sig !== sideSig[src]) { sideSig[src] = sig; try { s.setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
     });
-    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid && !f.properties.nb; }); })); }
+    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid; }); })); }
   }
   /* sweepG (iosperf handover, nightmap I-83 flaky): a label that the app UI covered on all sides (the start strip, a toast,
      a caption) was hidden for good: nothing placed it again when that box went away (only the next poll, ~30 s). Now, while
@@ -652,7 +644,8 @@
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
-    if (g.ps.length === 1) { var p = g.ps[0]; try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
+    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name, friends: true }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
+      try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
     fitPins(g.ps);
   }
   function fdDraw() {
@@ -689,9 +682,7 @@
     cls(); pill(true);
   }
   // ds41: no people marker over the zones: pins + clusters hide while zones show (friends are in the pills)
-  var CSS = ".zn-un-li{display:flex;align-items:center;gap:var(--ds-2)}.zn-un-li>.pn-un-row{flex:1 1 auto;min-width:0}" +   // sweepG: Ute nu row + its map button
-    ".zn-un-map{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ds-border-strong);background:var(--ds-raised);color:var(--ds-text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}" +
-    ".zn-un-map svg{width:20px;height:20px}" +
+  var CSS = ".fl+.zn-out{margin-top:var(--sp-5)}" +
     "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
@@ -728,7 +719,7 @@
   }
 
   /* fixM T-15 OUT START — tap on the top bar pill = "Ute nu": the area and its count (the pill's own number), the busiest bar,
-     the friends out (tap = fly there), one plain line on what is counted, the whole country. Same classes as the ds57 sheet. */
+     the friends out FIRST (js/friendlist.js: Skål in the row, tap = the friend card), one plain line on what is counted, the whole country. Same classes as the ds57 sheet. */
   function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   function icon(n) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n) : ""; } catch (e) { return ""; } }
   function countWords(n, some) { return n ? nf(n) + " " + ZW.ute + " " + ZW.ikv : some ? ZW.nagra + " " + ZW.ute + " " + ZW.ikv : ZW.lugnt + " " + ZW.ikv; }
@@ -738,6 +729,8 @@
     ask(false);
     var ar = areaNow();
     return A.openSheet("Ute nu", function (body) {
+      var FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
+      if (fr.length) FL.fill(body, fr); else if (FL && A.authed && A.authed()) FL.empty(body);
       var list = mk("div", "ds-list pn-un-list zn-out");
       var head = mk("div", "ds-row pn-row zn-out-area");
       var hi = mk("span", "ds-row-i"); hi.innerHTML = icon(ar.k ? "area" : "globe"); head.appendChild(hi);
@@ -749,34 +742,6 @@
         list.appendChild(br);
       }
       body.appendChild(list);
-      // friends out (the same pins as the map; strangers never named)
-      var seen = {}, fr = [];
-      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng, id: b.id }); }); } catch (e) {}
-      if (fr.length) {
-        body.appendChild(mk("h3", "ds-section-h pn-un-h", "Vänner ute"));
-        var ul = mk("div", "ds-list pn-un-list");
-        fr.slice(0, 12).forEach(function (p) {
-          // sweepG (review13 UX-01 "Ute nu row: sheet closes, map pans, no highlight"): the row = the person's profile (PROFCARD);
-          // the map is its own 44 px button beside it ("Visa på kartan"). PN.pnav = the one person look.
-          var li = mk("div", "zn-un-li");
-          var row = mk("button", "ds-row pn-row pn-un-row live"); row.type = "button";
-          var av = mk("span", "pn-un-av"); av.setAttribute("aria-hidden", "true");
-          try { var PV = window.PN && window.PN.pnav; av.innerHTML = PV && PV.html ? PV.html({ name: p.name, out: true }, 40) : window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
-          if (!av.innerHTML) av.textContent = String(p.name).charAt(0).toUpperCase();
-          var t = mk("span", "ds-row-t"); t.appendChild(mk("span", null, p.name)); t.appendChild(mk("small", null, p.n > 0 ? p.n + " öl ikväll" : "Ute nu"));
-          row.appendChild(av); row.appendChild(t); row.appendChild(mk("span", "ds-chev"));
-          row.setAttribute("aria-label", tl("Visa profil: ", "Show profile: ") + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
-          row.addEventListener("click", function () { try { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ pin: p.id != null ? String(p.id) : null, name: p.name, is_me: false, live: true, n: p.n }); } catch (e) {} });
-          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", tl("Visa på kartan: ", "Show on the map: ") + p.name); go.title = tl("Visa på kartan", "Show on the map");
-          go.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
-          li.appendChild(row); li.appendChild(go);
-          ul.appendChild(li);
-        });
-        body.appendChild(ul);
-      } else if (A.authed && A.authed()) {   // lane offline: with no fresh map we do not know. Never "nobody is out" from old data
-        if (window.X8 && (window.X8.off() || window.X8.stale())) window.PN.fill.say(body.appendChild(mk("div")), window.X8.off() ? "off" : "slow", { t: ["Vi vet inte vilka som är ute just nu", "We do not know who is out right now"], fn: function () { Promise.resolve(window.PN.refresh()).then(function () { if (body.isConnected) openOut(); }); } });
-        else body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));
-      }
       var note = mk("p", "muted zn-out-note", "Siffran = alla som har tryckt ÖL! eller ANNAT ikväll i " + (ar.k ? ar.name : "Sverige") + ". Spöken räknas inte. " + (wanted() ? "Den uppdateras varje minut." : "Den uppdateras var 5:e minut och när du öppnar den här."));   // fixMo N-19: the true refresh (AGE_MS / AGE_IN)
       body.appendChild(note);
       if (ar.k && counts) body.appendChild(mk("p", "muted zn-out-swe", "Hela Sverige: " + countWords(counts.total, counts.some)));

@@ -214,6 +214,7 @@
     if (!$("sheet").hidden) closeSheet();
     var c = q.get("chat"), r = q.get("rally"), b = q.get("bar"), f = q.get("focus"), so = q.get("sos"), st = q.get("status");
     var nfi = q.get("find"), nfr = q.get("friend");
+    if (PN.friendCard && PN.friendCard.route(q)) return;   // lane card: a friend push opens the friend card; two or more friends = "Ute nu"
     var inv = q.get("inv");   // v28 invite push (?invite=1 is the old app-share link)
     if (inv) { if (LIVE) mods("openInviteLink", inv, q.get("ans")); return; }
     var wlk = q.get("walk");   // 🏠 Följ mig hem push (hemfolj.js)

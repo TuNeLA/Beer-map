@@ -11,7 +11,10 @@
    a town or a count. A server without 0539 (PGRST202) = the old card's reads (group_friend_states, avatars_for, beerlib_favs_for).
    The page: big avatar (the character in its uniform), name, rank, medals, ONE friend control, Skriv / Bjud in / Hitta,
    shared groups, favourite beers (beerlib privacy), and "⋯" = Ta bort vän / Anmäl / Blockera. Me: the same page + Redigera.
-   Strangers (an event chat, a DM): name, avatar, rank. Blocked by me: name + Häv blockering. Styles: social2.css (pc-*). */
+   Strangers (an event chat, a DM): name, avatar, rank. Blocked by me: name + Häv blockering. Styles: social2.css (pc-*).
+   Lane card (1 Jan 2027, R4 6.1): the first thing on the page is the friend card (js/friendcard.js): face, name, place, time and
+   three answers (Skål, Jag kommer, Skriv). A friend who is OUT = a small card over the live map; all that stands below here (rank,
+   medals, groups, beers, "⋯") comes with "Visa hela profilen". Not out = the same answers on top of the whole page. */
 (function () {
   "use strict";
   var I = window.I18N, A = null, seq = 0, cur = null, fnOff = false;
@@ -60,35 +63,64 @@
   function open(o) {
     if (!o || !A || !A.openSheet) return false;
     o.name = o.name || L("Någon", "Someone");
-    A.openSheet(o.name, function (body) { build(body, o); }, { now: true });
+    A.openSheet(o.name, function (body) { build(body, o); }, { now: true, onClose: function () { var F = FC(); if (F) F.closed(); } });
     return true;
   }
+  function FC() { return (window.PN && window.PN.friendCard) || null; }
   function build(body, o) {
-    var v = { o: o, seq: ++seq };
+    var v = { o: o, seq: ++seq, body: body };
     var page = h("div", { class: "pc-page pc-card", "data-pc": o.is_me ? "me" : "loading", "aria-busy": "true" });
     v.page = page; cur = v;
+    var F = FC(), c = F ? F.top(v) : null, small = !!(c && (c.b || c.ci || c.quick)) && !o.full;   // null = my own page
     // Back = the header ‹ (js/pnui.js syncBack, one back per screen, DESIGN ds14): it shows when SHEETNAV has a level to go back to.
-    var av = h("span", { class: "av av-face pc-av" + (o.live ? " on" : ""), "aria-hidden": "true", "data-avk": avKey(o), "data-avi": o.name.charAt(0).toUpperCase(), text: o.name.charAt(0).toUpperCase() });
     v.more = h("button", { type: "button", class: "pc-more-b", hidden: true, "aria-expanded": "false", "aria-label": L("Mer för ", "More for ") + o.name, html: ic("dots", "") });
     v.rank = h("p", { class: "pc-rank", hidden: true });
-    v.hero = h("div", { class: "pc-hero" }, [av, h("h2", { class: "pc-name", text: o.is_me ? o.name + " (" + L("du", "you") + ")" : o.name }), v.rank, v.more]);
-    v.av = av;
-    page.appendChild(v.hero);
-    if (o.live != null || o.n != null) {
-      var n = Math.max(0, o.n | 0), parts = [o.live ? L("Ute nu", "Out now") : L("Inte ute nu", "Not out now")];
-      if (o.n != null) parts.push(n ? n + " " + L(n === 1 ? "dryck ikväll" : "drycker ikväll", n === 1 ? "drink tonight" : "drinks tonight") : L("Inga drycker ikväll", "No drinks tonight"));
-      page.appendChild(h("p", { class: "pc-status" + (o.live ? " on" : ""), "data-live": o.live ? "1" : "0" }, [h("span", { class: "pc-dot", "aria-hidden": "true" }), h("span", { text: parts.join(" · ") })]));
+    v.hero = h("div", { class: "pc-hero" }, []);
+    if (c) { v.av = c.her; v.hero.appendChild(v.rank); v.hero.appendChild(v.more); }
+    else {
+      v.av = h("span", { class: "av av-face pc-av" + (o.live ? " on" : ""), "aria-hidden": "true", "data-avk": avKey(o), "data-avi": o.name.charAt(0).toUpperCase(), text: o.name.charAt(0).toUpperCase() });
+      [v.av, h("h2", { class: "pc-name", text: o.is_me ? o.name + " (" + L("du", "you") + ")" : o.name }), v.rank, v.more].forEach(function (x) { v.hero.appendChild(x); });
     }
     v.medals = h("div", { class: "pc-medals", hidden: true });
     v.menu = h("div", { class: "pc-menu", hidden: true, role: "group", "aria-label": L("Val för ", "Options for ") + o.name });
     v.friend = h("div", { class: "pc-friend" });
     v.acts = h("div", { class: "pc-acts" });
     v.info = h("div", { class: "pc-info" });
-    [v.menu, v.friend, v.acts, v.medals, v.info].forEach(function (x) { page.appendChild(x); });   // the friend state first, then what to do
+    v.full = h("div", { class: "pc-full", hidden: small, id: "pc-full" });
+    if (small || (c && o.full)) { v.foot = h("div", { class: "fc-foot" }, [moreBtn(v), v.friend]); page.appendChild(v.foot); }   // "+ Lägg till" stands beside the door to the whole profile
+    (v.foot ? [v.hero, v.menu, v.acts, v.medals, v.info] : [v.hero, v.menu, v.friend, v.acts, v.medals, v.info]).forEach(function (x) { v.full.appendChild(x); });   // the friend state first, then what to do
+    page.appendChild(v.full);
     v.more.addEventListener("click", function () { toggleMenu(v); });
+    if (F && c) F.swipe(page);
     body.appendChild(page);
+    // The small card is ready in its first frame: its server reads start AFTER the sheet is on screen (js/warm.js holds a sheet
+    // that reads while it is built: grey rows instead of the friend). The whole page reads now, as before.
+    if (!small) { start(v); return; }
+    Promise.resolve().then(function () { if (!live(v)) return; F.mapOn(c, true); start(v); });
+  }
+  function start(v) {
+    var o = v.o;
     try { if (window.AVATAR && window.AVATAR.repaint) window.AVATAR.repaint(); if (o.key && window.AVATAR && window.AVATAR.forFriends) window.AVATAR.forFriends(); else if (o.g && o.g.id && window.AVATAR && window.AVATAR.forGroup) window.AVATAR.forGroup(o.g.id); } catch (e) {}
     load(v);
+  }
+  // "Visa hela profilen": the card grows to the normal page (sheet title, dark cover) and back
+  function moreBtn(v) {
+    var b = v.moreB = h("button", { type: "button", class: "fc-more", "aria-expanded": "false", "aria-controls": "pc-full" }, [h("span", { text: L("Visa hela profilen", "Show full profile") }), h("span", { class: "pc-act-i", "aria-hidden": "true", html: ic("chev-down", "") })]);
+    b.addEventListener("click", function () { expand(v, v.full.hidden); });
+    return b;
+  }
+  function expand(v, on) {
+    var F = FC(), fl = window.SMOOTH && window.SMOOTH.flip ? window.SMOOTH.flip() : null;
+    v.o.full = on; v.full.hidden = !on;
+    v.moreB.setAttribute("aria-expanded", String(on)); v.moreB.firstChild.textContent = on ? L("Visa mindre", "Show less") : L("Visa hela profilen", "Show full profile");
+    if (F && v.fc) { if (on) F.mapOff(); else F.mapOn(v.fc, true); }
+    if (fl) fl();
+  }
+  // js/friendcard.js: the next friend in the same sheet (one level in the back stack, the same o)
+  function swap(v, o) {
+    var t = document.getElementById("sheet-title"); if (t) t.textContent = o.name;
+    try { if (window.SHEETNAV && window.SHEETNAV.retitle) window.SHEETNAV.retitle(o.name); } catch (e) {}
+    v.body.innerHTML = ""; build(v.body, o);
   }
   function load(v) {
     var o = v.o, p = who(o);
@@ -96,6 +128,7 @@
     if (!A.LIVE || !A.rpc) { done(v, "offline"); return; }
     if (o.is_me && !p) { drawMe(v, null); return; }
     if (!p && o.g && o.g.id) { keyOf(o).then(function (k) { if (!live(v)) return; if (k) { o.k = k; load(v); } else legacy(v); }); return; }
+    if (!p && o.ci && !v.keyT && FC()) { v.keyT = 1; FC().keyFor(o.name).then(function (k) { if (!live(v)) return; if (k) o.key = k; load(v); }); return; }   // lane card: a friend that the map knows by a check-in only
     if (!p || fnOff) { legacy(v); return; }
     A.rpc("person_profile", p).then(function (r) {
       if (!live(v)) return;
@@ -122,6 +155,11 @@
 
   /* ---------- the parts of the page ---------- */
   function paintAv(v, d) {
+    if (v.fc) {   // the saved character, else the letter: the same face as on the map and in every list
+      FC().person(v.fc, d);
+      try { if (d && d.a && window.PN.figureUI) window.PN.figureUI.page(v, d.a, d); } catch (e) {}   // lane figure: the whole person, in "Visa hela profilen"
+      return;
+    }
     try {
       var AV = window.AVATAR; if (!AV || !AV.svg || !d) return;
       var spec = d.a || (AV.defaultSpec ? AV.defaultSpec(d.seed || "n:" + (d.name || v.o.name), d.r) : null); if (!spec) return;
@@ -154,7 +192,8 @@
   function friendCtl(v, d) {
     var box = v.friend, o = v.o; box.innerHTML = "";
     var st = d.fr || "none";
-    if (st === "friend") { box.appendChild(chip("check", L("Vänner", "Friends"), "ok")); return; }
+    var old = v.hero.querySelector(".pc-chip.ok"); if (old) old.remove();
+    if (st === "friend") { if (v.fc) v.hero.insertBefore(chip("check", L("Vän", "Friend"), "ok"), v.more); else box.appendChild(chip("check", L("Vänner", "Friends"), "ok")); return; }
     if (st === "out") { box.appendChild(chip("hourglass", L("Väntar på svar", "Waiting for an answer"), "wait")); return; }
     if (st === "in" && d.fid != null) {
       var yes = h("button", { type: "button", class: "btn btn-amber btn-block pc-add", html: ic("user-plus", "") + "<span>" + L("Acceptera vän", "Accept friend") + "</span>" });
@@ -190,11 +229,13 @@
   function actions(v, d) {
     var o = v.o, box = v.acts; box.innerHTML = "";
     var dmP = d.key ? { p_key: d.key } : o.g && o.g.id && o.k ? { p_group_id: o.g.id, p_k: o.k } : o.pin != null ? { p_pin: String(o.pin) } : null;
-    if (d.dm && !o.noMsg && dmP && window.DM && window.DM.openWith) box.appendChild(act("chat", L("Skriv", "Message"), function (e) { window.DM.openWith(dmP, o.name, e.currentTarget); }, "pc-dm"));
+    if (!v.fc && d.dm && !o.noMsg && dmP && window.DM && window.DM.openWith) box.appendChild(act("chat", L("Skriv", "Message"), function (e) { window.DM.openWith(dmP, o.name, e.currentTarget); }, "pc-dm"));
     if (d.key && window.INVITE && window.INVITE.openCreate) box.appendChild(act("mail", L("Bjud in", "Invite"), function () { window.INVITE.openCreate({ keys: [d.key], who: o.name }); }, "pc-inv"));
     if (d.find_key && (window.HITTA && window.HITTA.where || window.NEAR && window.NEAR.openFinder)) box.appendChild(act("compass", L("Hitta", "Find"), function () {
       if (window.HITTA && window.HITTA.where) window.HITTA.where(d.find_key, o.name); else window.NEAR.openFinder(d.find_key, o.name);
     }, "pc-find"));
+    // "Knuffa" (js/gw.js) stood in the old pin pop-up, which the friend card replaced: it waits here, in the whole profile
+    try { var kn = v.fc && v.fc.b && window.GW && window.GW.beerPopupHTML ? window.GW.beerPopupHTML(v.fc.b) : ""; if (kn) box.insertAdjacentHTML("beforeend", kn); } catch (e) {}
     box.hidden = !box.children.length;
   }
   // Group admin (js/chief.js memberPanel: chef / vice / ta bort ur gruppen), only when I have those powers in this group.
@@ -285,8 +326,9 @@
 
   /* ---------- the four pages ---------- */
   function drawPerson(v, d) {
-    var o = v.o;
+    var o = v.o; v.d = d;
     paintAv(v, d); rankLine(v, d.r);
+    if (v.fc) FC().known(v.fc, d);
     if (d.known) {
       var all = o.g && o.g.id && window.MEDALS && window.MEDALS.openMember ? function () { window.MEDALS.openMember(o.g, { name: o.name, is_me: false, k: o.k || null }, null); } : null;
       medalsRow(v, d.md || [], all);
@@ -318,6 +360,7 @@
   }
   function drawBlocked(v, d) {
     var o = v.o, nm = d.name || o.name;
+    if (v.fc) { FC().bare(v.fc); v.full.hidden = false; }
     v.av.removeAttribute("data-avk"); v.av.innerHTML = ""; v.av.classList.add("av-ph"); v.av.appendChild(h("span", { html: ic("block", "") }));
     v.friend.appendChild(h("p", { class: "pc-note pc-blk-t", text: L("Du har blockerat " + nm + ". Ni ser inte varandra i appen.", "You blocked " + nm + ". You do not see each other in the app.") }));
     if (d.bid) {
@@ -337,6 +380,7 @@
     done(v, "blocked");
   }
   function gone(v) {
+    if (v.fc && !v.fc.b) FC().bare(v.fc);
     v.info.appendChild(h("p", { class: "muted pc-note pc-gone", text: L("Den här profilen går inte att visa.", "This profile cannot be shown.") }));
     done(v, "gone");
   }
@@ -353,7 +397,8 @@
     var o = v.o, g = o.g && o.g.id ? o.g : null;
     if (o.is_me) { drawMe(v, null); return; }
     if (g && !o.k && !v.kTried) { v.kTried = true; keyOf(o).then(function () { if (live(v)) legacy(v); }); return; }
-    var d = { known: true, key: o.key || null, dm: !!(o.key || (g && o.k)) };
+    var d = v.d = { known: true, key: o.key || null, dm: !!(o.key || (g && o.k) || o.pin != null) };
+    if (v.fc) FC().known(v.fc, d);
     if (g && window.FRIENDS2 && window.FRIENDS2.statusRow && o.k) { try { window.FRIENDS2.statusRow(g, { k: o.k, name: o.name }, v.friend); } catch (e) {} }
     if (g && window.MEDALS && window.MEDALS.openMember) {
       v.medals.appendChild(act("medal", L("Uniform och medaljer", "Uniform and medals"), function () { window.MEDALS.openMember(g, { name: o.name, is_me: false, k: o.k || null }, null); }, "pc-uni"));
@@ -374,7 +419,7 @@
       return window.PN.beerlib().then(function (B) {
         return B.load().then(function () {
           if (!live(v) || !B.friendFavs(box, v.o.name, d)) return;
-          v.page.appendChild(box);
+          v.full.appendChild(box);
           box.addEventListener("click", function (e) {
             var t = e.target && e.target.closest ? e.target.closest("[data-bl-beer]") : null; if (!t) return;
             cur = null; B.beer(t.getAttribute("data-bl-beer"));   // a new sheet level: back = this profile
@@ -399,8 +444,9 @@
   });
 
   window.PROFCARD = {
-    open: open, close: close, isOpen: isOpen,
-    init: function (api) { A = api; },
+    open: open, close: close, isOpen: isOpen, _swap: swap,
+    init: function (api) { A = api; var F = FC(); if (F) F.boot(); },   // a push may open the friend card now, before the first poll
+    onPollData: function () { var F = FC(); if (F) F.onPoll(); },   // at once after the poll (onPoll comes in waves, up to 3 s later)
     onAuthed: function () {},
     beerPopupHTML: function (b) { try { return pinHTML(b); } catch (e) { return ""; } }
   };

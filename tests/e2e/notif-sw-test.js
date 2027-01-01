@@ -78,7 +78,8 @@ const push = (d) => fire("push", { data: { json: () => d, text: () => JSON.strin
   const f2 = shown[shown.length - 1];
   ok("v2: 2nd friend folds into ONE notice '2 vänner ute ikväll 🍻'", f2.title === "2 vänner ute ikväll 🍻" && notifs.filter((n) => n.tag === "olnu-fold-ute-2026-11-07").length === 1, f2.title);
   ok("v2: folded body lists both, newest last", /Lisa · Pitchers · 21:04\nOskar · Tegera · 21:04$/.test(f2.body), f2.body);
-  ok("v2: folded notice opens the map, no per-friend buttons", f2.data.url === "/" && (!f2.actions || f2.actions.length === 0), f2.data);
+  // lane card (1 Jan 2027, R4 6.2 + 6.4): two or more friends out = the list "Ute nu" with Skål in each row (was: the empty map)
+  ok("v2: folded notice opens the list 'Ute nu', no per-friend buttons", f2.data.url === "/?ute=1" && (!f2.actions || f2.actions.length === 0), f2.data);
   ok("v2: unknown face → app icon", /icon-192/.test(f2.icon), f2.icon);
   await push({ title: "Gårdagens film är framkallad 📸", body: "3 bilder", url: "/?film=g1", tag: "olnu-film-g1", k: "film", v: "fi.1", image: "./icons/ntf-film.png?v=1" });
   ok("v2: film image (own icons only)", shown[shown.length - 1].image === "./icons/ntf-film.png?v=1");
@@ -94,6 +95,20 @@ const push = (d) => fire("push", { data: { json: () => d, text: () => JSON.strin
   await fire("notificationclick", { action: "", notification: { data: f2.data, close() {} } });
   ok("v2: plain tap queues push.open", q().some((x) => x.n === "push.open" && x.k === "ute"), q().slice(-1));
   ok("v2: old payloads (no k) are not logged", !q().some((x) => x.k === ""));
+  // lane card: a push about ONE friend parks who + place + time for the card; the address holds no name
+  delete store["./__quick"]; const n0 = opened.length;
+  await push({ title: "Lisa har dragit ut", body: "Pitchers sedan 21:04. Tryck Kommer! så vet Lisa.", url: "/?focus=81", tag: "olnu-81-f1", k: "ute", v: "fo.2", dg: "Lisa på Pitchers", actions: [{ action: "skal", title: "Skål", url: "/?focus=81&act=skal" }] });
+  const lq = shown[shown.length - 1];
+  await fire("notificationclick", { action: "", notification: { data: lq.data, close() {} } });
+  const qk = JSON.parse(store["./__quick"] || "{}");
+  ok("card: a tap parks { id, who, place, since } in ./__quick", qk.id === "81" && qk.who === "Lisa" && qk.place === "Pitchers" && qk.since === "21:04" && Math.abs(Date.now() - qk.at) < 5000, qk);
+  ok("card: the address holds no name and no place", opened[n0] === "https://pintsnow.example/?focus=81", opened[n0]);
+  delete store["./__quick"]; await fire("notificationclick", { action: "skal", notification: { data: lq.data, close() {} } });
+  ok("card: the button 'Skål' parks it too", JSON.parse(store["./__quick"] || "{}").who === "Lisa" && /focus=81&act=skal/.test(opened[opened.length - 1]), opened.slice(-1));
+  delete store["./__quick"]; await push({ title: "x", body: "Sedan 22:10.", url: "/?focus=82", tag: "olnu-82-f1", dg: "Erik är ute" }); await fire("notificationclick", { action: "", notification: { data: shown[shown.length - 1].data, close() {} } });
+  const q2 = JSON.parse(store["./__quick"] || "{}"); ok("card: 'Erik är ute' = who, and no place", q2.who === "Erik" && q2.place === "" && q2.since === "22:10", q2);
+  delete store["./__quick"]; for (const d of [{ title: "y", url: "/?chat=g1", dg: "Lisa på Pitchers" }, { title: "y", url: "/?focus=83", dg: "Oskar på 10 öl" }]) { await push({ tag: "olnu-y", ...d }); await fire("notificationclick", { action: "", notification: { data: shown[shown.length - 1].data, close() {} } }); }
+  ok("card: an other push, or a line that is no place, parks nothing", !store["./__quick"], store["./__quick"]);
   for (let i = 0; i < 70; i++) await push({ title: "t" + i, url: "/", tag: "olnu-z" + i, k: "kaos", v: "k" });
   ok("v2: the queue keeps max 60", q().length === 60, q().length);
   console.log(`\n${pass} PASS, ${fail} FAIL`);
