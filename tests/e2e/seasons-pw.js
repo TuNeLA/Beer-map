@@ -77,12 +77,13 @@ const inter = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 async function runUI(b) {
   if (ONLY.test("cal")) {
     const { ctx, page, errs } = await open(b, "fb", { query: "?date=2026-12-13T20:00" });
-    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, sub: PNDress.state().sub, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, fire: s.map.fire, cls: document.body.className }; });
+    const st = () => page.evaluate(() => { const s = PNSeason.now(); return { key: s.key, tap: s.tap, dress: PNDress.state().dress, color: PNDress.state().color, glogg: PNDress.state().glogg, label: PNDress.state().label, sub: PNDress.state().sub, lucia: s.map.lucia, adv: s.map.advent, fw: s.map.fireworks, show: !!PNSkyFx._slot(PNSeason.clock()), fire: s.map.fire, cls: document.body.className }; });
     let s = await st();
     ok(s.key === "lucia" && s.lucia && s.adv === 3 && s.dress === "santa" && s.glogg && s.label === "ÖL!" && s.sub === "GLÖGG" && /ss-c-xmas/.test(s.cls), "?date=2026-12-13T20:00: Lucia, 3rd Advent, Santa hat, the Christmas colour, ÖL! + GLÖGG line (sweepC T-19)", s);
     const C = [["2026-11-30T23:00", { key: "normal", dress: "", color: "", glogg: false, label: "ÖL!" }], ["2026-12-01T00:30", { key: "xmas", dress: "santa", glogg: true }],
       ["2026-12-27T20:00", { key: "xmas", dress: "santa", glogg: false, label: "ÖL!" }], ["2026-12-31T18:30", { key: "newyear", dress: "party", color: "newyear", glogg: false }],
-      ["2027-01-01T00:05", { key: "newyear", fw: true }], ["2027-01-01T03:05", { key: "newyear", fw: false }], ["2027-01-01T18:00", { key: "newyear", fw: true }], ["2027-01-02T03:05", { key: "xmas", fw: false }],   // owner 1 Jan 2027: all of New Year's Day, fireworks 00-03 and 17-24
+      ["2027-01-01T00:05", { key: "newyear", fw: true, show: true }], ["2027-01-01T03:05", { key: "newyear", fw: false, show: false }], ["2027-01-01T14:55", { key: "newyear", show: false }], ["2027-01-01T15:05", { key: "newyear", show: true }],   // owner 1 Jan 2027: all of New Year's Day, fireworks 00-03 and 15-24 (show = js/seasonfw.js, from dusk; fw = the flag of the clock, from 17)
+      ["2027-01-01T18:00", { key: "newyear", fw: true, show: true }], ["2027-01-02T03:05", { key: "xmas", fw: false, show: false }], ["2027-01-02T19:00", { key: "xmas", show: true }], ["2027-01-04T19:00", { key: "xmas", show: false }],
       ["2027-01-14T20:00", { key: "winter", dress: "", tap: "normal" }],
       ["2027-04-30T19:00", { key: "valborg", dress: "cap", color: "valborg", fire: true, tap: "valborg" }], ["2027-05-02T20:00", { key: "spring", dress: "", tap: "spring" }],
       ["2027-06-25T22:00", { key: "midsummer", dress: "crown", color: "midsummer", tap: "midsummer" }], ["2026-10-10T20:00", { key: "autumn", dress: "leaves", color: "autumn", tap: "autumn" }]];
