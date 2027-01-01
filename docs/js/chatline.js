@@ -6,8 +6,10 @@
       The old text is never copied, it is read from the chat on this phone: a line of a person I have blocked, or a line that
       is gone at 05:00, is only "ett äldre meddelande".
    2. LINKS. Only https (and www.). The link shows the real address, nothing is fetched. A PintsNow link opens in the app.
-   3. plain(text): the text without the codes that only the app reads (the beer tip "[öl:id]", the answer signs). For lists,
-      toasts and missed notifications. sw.js has its own copy for the push.
+   3. plain(text): the text without the codes that only the app reads (the beer tip "[öl:id]", the answer signs); brief(text):
+      the same with short addresses. For lists, toasts and missed notifications. sw.js has its own copy for the push.
+   4. AN EMPTY GROUP CHAT (every evening: the lines go at 05:00) gives three ways to start. A tap puts the words in the field,
+      nothing is sent.
    The text of .cm-body in the page is always exactly the text of the server (what is not shown stands in hidden spans), so the
    modules that read it (live.js, beerlib.js, rundan.js, spel.js, dm.js) work as before.
    Called by social.js (add, menu, go, post) and live.js (the "Skickar…" line). No window global: PN.chatline. */
@@ -212,13 +214,13 @@
     list.addEventListener("click", function (e) { if (Date.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
-  // social.js openChat: one open chat
-  // 4. An EMPTY group chat (every evening: the lines go at 05:00): three ways to start. A tap puts the words in the field, nothing is sent.
+  /* ---------- an empty group chat ---------- */
   function starts(row, inp) {
     row.parentNode.insertBefore(h("div", { class: "cl-start", role: "group", "aria-label": L("Förslag", "Suggestions") }, [L("Var är ni?", "Where are you?"), L("Jag kommer", "On my way"), L("Vi sitter …", "We're at …")].map(function (s) {
       return h("button", { type: "button", text: s, onclick: function () { inp.value = s.replace("…", ""); inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true })); } });
     })), row);
   }
+  // social.js openChat: one open chat
   function chat(g, ctx) {
     var row = ctx.input, st = cur = { g: g, list: ctx.list, row: row, inp: row && row.querySelector("#chat-inp"), to: 0, bar: null, alive: ctx.alive };
     if (!st.inp) return st;
