@@ -51,11 +51,7 @@ const tap = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...documen
 // the card: hold (mouse down) and read; let go. gs-thump / pn-press = short tap animations (WebKit timing): not part of the look
 async function card(page) {
   return page.evaluate(() => { const c = document.querySelector("#pt .pt-secret"); if (!c) return null; const cs = getComputedStyle(c);
-<<<<<<< HEAD
-    return { cls: c.className.split(/\s+/).filter((x) => !/^(gs-thump|pn-press)$/.test(x)).sort().join(" "), text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: c.offsetHeight }; });   // the laid-out height: the press animation scales the picture of the card (WebKit: 2 runs red at the first try)
-=======
     return { cls: c.className.split(/\s+/).filter((x) => !/^(gs-thump|pn-press)$/.test(x)).sort().join(" "), text: c.innerText.replace(/\s+/g, " "), bg: cs.backgroundImage + "|" + cs.backgroundColor, border: cs.borderColor, h: Math.round(c.getBoundingClientRect().height), oh: c.offsetHeight }; });
->>>>>>> opsbak/codelane/coord-r26
 }
 async function blk(name, fn) { try { await fn(); } catch (e) { ok(name + ": exception " + e.message.split("\n")[0], false); } }
 async function hold(page) {
