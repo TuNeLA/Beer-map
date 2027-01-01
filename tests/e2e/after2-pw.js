@@ -142,14 +142,17 @@ const ONLY = process.argv[4] || "";
       // one award per person, from the data; no drink award
       const m = await page.evaluate(() => window.AFTER2._st().m.people.map((p) => ({ n: p.name, a: p.aw.id, t: p.aw.name })));
       const by = Object.fromEntries(m.map((x) => [x.n, x.a]));
-      ok("A2 every person has exactly one award", m.length === 5 && m.every((x) => x.a && x.t), m);
-      ok("A2 awards come from the data (kapten = first out, sist = last home, hoppare = most bars, chaufför, spöke)",
-        by.Anton === "kapten" && by.Oskar === "sist" && by.Lisa === "hopp" && by.Sara === "chauf" && by.Jonte === "spoke", by);
+      // lane pages (1 Jan 2027, T15 3.5 A): Jonte said yes and stayed home. He is not in the report: nobody gets a title for not coming
+      ok("A2 every person who was out has exactly one award, who stayed home is not in it", m.length === 4 && m.every((x) => x.a && x.t) && !by.Jonte, m);
+      ok("A2 awards come from the data (kapten = first out, sist = last home, hoppare = with the gang at most places, chaufför)",
+        by.Anton === "kapten" && by.Oskar === "sist" && by.Lisa === "hopp" && by.Sara === "chauf", by);
       const txt = (await allCardText(page)).join("\n");
       ok("A2 no 'Snabbaste pinten' and no drink counts in any card", !/Snabbast|pint|öl per|antal öl/i.test(txt.replace(/inga öl per person/i, "")), txt.slice(0, 300));
-      ok("A2 compare card: later home than last time", /senare än förra gången|tidigare än förra gången/.test(txt), txt.slice(-600));
-      ok("A2 story card: the night minute by minute", /öppnade kvällen på Pitchers/.test(txt) && /drog vidare till Lobbybaren/.test(txt) && /släckte lyset/.test(txt), txt);
-      ok("A2 numbers card: bars, km, hours, skål", /krogar/.test(txt) && /km marsch/.test(txt) && /timmar i fält/.test(txt), txt.slice(0, 400));
+      // lane pages (T15 3.5 A): no person's times and places; "Ni var 3 på Pitchers", a rounded half hour, only for 3 or more
+      ok("A2 compare: how many we were last time, never when somebody went home", /Förra gången \([^)]+\) var ni 3\./.test(txt) && !/Hemma \d/.test(txt), txt.slice(-600));
+      ok("A2 together: two places where 3 or more were, each with a half hour", /3\s+på Pitchers\s+vid 21:30/.test(txt) && /3\s+på Lobbybaren\s+vid 22:30/.test(txt) && !/Bryggeriet/.test(txt), txt);
+      ok("A2 no card has the name of a person together with a clock time", txt.split(/(?=Kväll|Ni var|Sist|Bar-)/).every((c) => !(/Anton|Oskar|Lisa|Sara|Jonte/.test(c) && /\d\d:\d\d/.test(c))), txt);
+      ok("A2 numbers card: how many, places together, hours together, skål", /ställen ihop/.test(txt) && /timmar? ihop/.test(txt) && /skål/.test(txt), txt.slice(0, 400));
       // navigation: back, tap zones, Escape, Android back
       await page.evaluate(() => window.AFTER2.open(null, null)); await wait(page, 600);
       const nav = await page.evaluate(async () => {
@@ -177,18 +180,18 @@ const ONLY = process.argv[4] || "";
         const cv = document.querySelector(".a2-sh-cv"); if (!cv) return null;
         const px = (c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007; return s; };
         const a = px(cv);
-        document.querySelector('.a2-sw-row[data-k="names"]').click();
+        document.querySelector('.a2-sw-row[data-k="places"]').click();
         return { w: cv.width, h: cv.height, a, sw: document.querySelectorAll(".a2-sw-row").length, pri: !!document.querySelector('.a2-sh [data-a2="send"].a2-pri'), cvRef: true };
       });
-      await wait(page, 900);
+      await wait(page, 1600);
       const after = await page.evaluate(() => { const c = document.querySelector(".a2-sh-cv"); const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) % 1000000007; return s; });
       ok("A2 share card is a 1080 x 1920 (9:16) image", sh && sh.w === 1080 && sh.h === 1920 && sh.a > 0, sh);
-      ok("A2 share sheet: Visa namn + Visa kartlinjen switches, one primary", sh && sh.sw === 2 && sh.pri, sh);
-      ok("A2 'Visa namn' off redraws the card without names", sh && after !== sh.a, { before: sh && sh.a, after });
+      ok("A2 share sheet: two switches (the name of the group, the places), none for names of people, one primary", sh && sh.sw === 2 && sh.pri, sh);
+      ok("A2 'Visa ställena' off redraws the picture without the places", sh && after !== sh.a, { before: sh && sh.a, after });
       await shot(page, "a2-share-390");
-      // privacy of the image: no home point is drawn as a pin (homes are rings only) — the model keeps only grid areas
-      const pr = await page.evaluate(() => { const m = window.AFTER2._st().m; return { homes: m.homes.length, routeBars: m.route.map((s) => s.name) }; });
-      ok("A2 the route is bars only (homes = rings, never on the line)", pr.routeBars.join(",") === "Pitchers,Lobbybaren,Bryggeriet" && pr.homes === 2, pr);
+      // privacy of the picture: only places where 3 or more were; the model keeps no home at all
+      const pr = await page.evaluate(() => { const m = window.AFTER2._st().m; return { homes: m.homes, places: m.tog.map((s) => s.name) }; });
+      ok("A2 the picture knows only the places where 3 or more were, and no home", pr.places.join(",") === "Pitchers,Lobbybaren" && pr.homes === undefined, pr);
       await c.close();
     }
     // screenshots of the share card and sheet at 360 / 430 too
@@ -209,9 +212,9 @@ const ONLY = process.argv[4] || "";
       const { ctx: c, page } = await ctx(browser, 390, { report: report() });
       await boot(page);
       await page.evaluate(() => window.AFTER2.open(null, null)); await wait(page, 600);
-      const png = await page.evaluate(async () => { const cv = document.createElement("canvas"); await document.fonts.ready; window.AFTER2._drawShare(cv, window.AFTER2._st().m, { names: true, route: true }); return cv.toDataURL("image/png"); });
+      const png = await page.evaluate(async () => { const cv = document.createElement("canvas"); await document.fonts.ready; const m = window.AFTER2._st().m; await window.AFTER2._paint(cv, window.AFTER2._picFor(m, m.cards.length - 1, { places: true, group: true })); return cv.toDataURL("image/png"); });
       fs.writeFileSync(DIR + TAG + "-a2-share-image.png", Buffer.from(png.split(",")[1], "base64"));
-      const one = await page.evaluate(async () => { const cv = document.createElement("canvas"); const st = window.AFTER2._st(); window.AFTER2._drawCard(cv, st.m.cards[1], st.m); return cv.toDataURL("image/png"); });
+      const one = await page.evaluate(async () => { const cv = document.createElement("canvas"); const st = window.AFTER2._st(); await window.AFTER2._paint(cv, window.AFTER2._picFor(st.m, 1, { places: true })); return cv.toDataURL("image/png"); });
       fs.writeFileSync(DIR + TAG + "-a2-card2-image.png", Buffer.from(one.split(",")[1], "base64"));
       ok("A2 card images render", png.length > 20000 && one.length > 20000, [png.length, one.length]);
       await c.close();
@@ -278,7 +281,7 @@ const ONLY = process.argv[4] || "";
       await wait(page, 500); await shot(page, "a2-end-12-360");
       r.over = await page.evaluate(() => { const a = document.querySelector(".a2"), c = document.querySelector(".a2-card"); return a.scrollWidth > a.clientWidth + 1 || c.scrollWidth > c.clientWidth + 1; });
       r.names = await page.evaluate(() => [...document.querySelectorAll(".a2-aw-x b")].map((b) => b.textContent));
-      ok("A2 12 people incl. a very long name: one award each, no overflow at 360", r.n === 12 && r.all && !r.over, r);
+      ok("A2 11 people incl. a very long name: one award each, no overflow at 360", r.n === 11 && r.all && !r.over, r);   // the twelfth was not out
       ok("A2 the fallback award names take turns (no two the same in a row)", r.names.every((x, i) => i === 0 || x !== r.names[i - 1] || !/Lugna|Stabil|Fotfolket/.test(x)), r.names);
       await c.close();
     }

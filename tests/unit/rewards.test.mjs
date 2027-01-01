@@ -86,7 +86,7 @@ async function hero(iso, years, lang) {
   sb.PROFIL.profileHead(sb.el("div")); const first = { door: /class="pf-wrap"/.test(html) && !gone }; await tock();
   const tap = (k) => { opened.length = 0; click({ target: { closest: () => ({ disabled: false, getAttribute: () => k }) } }); return opened[0] || null; };
   const tile = /data-pf="(\w+)"[^>]*><b>(\d+)<\/b><span>((?:kväll|night)[^<]*)</.exec(html) || [];
-  return { first, door: /class="pf-wrap"/.test(html) && !gone, title: (/pf-wrap-t"><b>([^<]*)/.exec(html) || [])[1], tile: [tile[2], tile[3]], opens: tile[1] ? tap(tile[1]) : null, doorOpens: tap("wrap"), fav: (/class="pf-fav">[^<]*<b>/.exec(html) || [""])[0], sb };
+  return { first, door: /class="pf-wrap"/.test(html) && !gone, title: (/pf-wrap-t"><b>([^<]*)/.exec(html) || [])[1], tile: [tile[2], tile[3]], opens: tile[1] ? tap(tile[1]) : null, doorOpens: tap("wrap"), fav: (/class="pf-fav">[^<]*<b>/.exec(html) || [""])[0], html, sb };
 }
 test("A: 1, 10 and 31 January: the profile has the door 'Ditt 2026', the numbers are 2026 and the tile opens 2026", async () => {
   for (const d of ["2027-01-01T00:30:00+01:00", "2027-01-10T12:00:00+01:00", "2027-01-31T23:30:00+01:00"]) {
@@ -95,6 +95,16 @@ test("A: 1, 10 and 31 January: the profile has the door 'Ditt 2026', the numbers
     assert.deepEqual(p.tile, ["31", "kvällar 2026"], d); assert.deepEqual(p.opens, ["year", 1], d + ": the tile opens the year that it counts"); assert.match(p.fav, /Stamkrog 2026: /);
   }
   assert.deepEqual((await hero("2027-01-10T12:00:00+01:00", null, "en")).tile, ["31", "nights in 2026"]);
+});
+test("A: who opened the year from the profile does not get the message about it afterwards", async () => {
+  const x = after("2027-01-10T12:00:00+01:00"); x.sb.AFTER.onAuthed(); await x.sb.go(0);
+  x.sb.AFTER.openWrapped("year", 1); await tock(); await x.sb.go(4000); await x.sb.go(60000);
+  assert.equal(x.shown.length, 1); assert.deepEqual(x.toasts.filter(([m]) => /2026/.test(m)), [], JSON.stringify(x.toasts));
+  const y = after("2027-01-10T12:00:00+01:00"); y.sb.AFTER.onAuthed(); await y.sb.go(4000); await y.sb.go(60000);
+  assert.equal(y.toasts.filter(([m]) => /2026/.test(m)).length, 1, "who did not: one message"); y.toasts.find(([m]) => /2026/.test(m))[1].action.fn(); assert.equal(y.years().at(-1), "2026");
+});
+test("the line under my name never asks for one more drink", async () => {
+  for (const lang of [null, "en"]) for (let i = 0; i < 60; i++) { const p = await hero("2026-12-12T21:00:00+01:00", null, lang), t = (/class="pf-line">([^<]*)/.exec(p.html) || [])[1]; assert.ok(t); assert.doesNotMatch(t, /en till|int(&#39;|')? ikväll|one more/i); }
 });
 test("A: from 1 February the card is as before: this year, no door", async () => {
   const p = await hero("2027-02-01T00:10:00+01:00", { 2027: { nights: 4, fav_bar_name: "Pitchers" }, 2026: YEAR[2026] });
@@ -157,7 +167,7 @@ function year(d, lang) {
 test("B, C10: no number of beers in 'Ditt 2026', with 1, 3, 5 and 31 nights, Swedish and English", () => {
   for (const lang of [null, "en"]) for (const nights of [1, 3, 5, 31]) for (let i = 0; i < 40; i++) {   // the funny lines are picked by chance: many tries
     const { all } = year(Object.assign({}, YEAR[2026], { nights, beers: 96, others: 11, fav_bar_nights: Math.ceil(nights / 3) }), lang);
-    assert.doesNotMatch(all.replace(/Ölgud\w*/g, ""), GLASS, all); assert.doesNotMatch(all, /\b96\b/, all); assert.match(all, lang ? /Your 2026/ : /Ditt 2026/);
+    assert.doesNotMatch(all.replace(/Ölgud\w*/g, ""), GLASS, all); assert.doesNotMatch(all, /\b96\b/, all); assert.match(all, /\b2026\b/);
   }
 });
 test("A: a small year has fewer pages and right words; 'hemma säkert' of 2026 is not shown (the button had no door)", () => {

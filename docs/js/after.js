@@ -355,10 +355,11 @@
       return true;
     });
   }
-  function morningBakis() {
+  function morningBakis() { return morningNow(false); }
+  function morningNow(any) {   // any = at any hour (tests)
     if (!A || !A.LIVE || !A.authed()) return Promise.resolve(false);
     var s = sthlm();
-    if (s.h < 5 || s.h >= 15) return Promise.resolve(false);
+    if (!any && (s.h < 5 || s.h >= 15)) return Promise.resolve(false);
     var key = ymd(s.y, s.m, s.d);
     if (U.ls.get(BAKIS_KEY, "") === key) return Promise.resolve(false);
     return Promise.all([bakisData(), missingMates()]).then(function (res) {
@@ -406,7 +407,7 @@
   }
 
   /* ---------- 4. Ditt 2026 and the month (was Öl Wrapped): the pages are js/yearstory.js ---------- */
-  var WRAP_KEY = "olnu.afWrapped";
+  var WRAP_KEY = "olnu.afWrapped", yearSeen = false;   // yearSeen: I opened my year from the profile, so the message about it does not come after it
   function openWrapped(kind, offset) {
     if (!A || !A.LIVE || off.my_wrapped) return; if (kind === "year" && offset === 0) { thisYear(); return; }
     call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
@@ -416,7 +417,7 @@
   }
   function showWrapped(d) {
     if (!(d.nights | 0)) A.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 });
-    else window.PN.yearStory.show(d);
+    else { if (d.kind === "year") yearSeen = true; window.PN.yearStory.show(d); }
   }
   // Automatic: once on the 1st–3rd of a month (January: the year).
   function autoWrapped() {
@@ -431,6 +432,7 @@
       U.ls.set(WRAP_KEY, key);
       if (!(d.nights | 0)) return;
       whenSheetFree(function () {
+        if (kind === "year" && yearSeen) return;
         A.toast(kind === "year" ? L("Ditt " + String(d.from).slice(0, 4) + " är klart.", "Your " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + "."),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
@@ -901,7 +903,7 @@
   window.AFTER = {
     holidayOf: holidayOf, holiday: function () { applyHoliday(); }, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
     chatOpen: chatOpen, statusRow: statusRow, checkOf: checkFor, claimCheck: claim,   // lane card: "Jag kollar läget" on the friend card
-    openBakis: function () { openBakis(); },
+    openBakis: function () { openBakis(); }, morningNow: function () { return morningNow(true); },   // morningNow: tests
     init: function (api) {
       A = api;
       try { if (window.AFTER2) window.AFTER2.init(api); } catch (e) {}   // lane:after A2 (AFTER2 / MOMENTS ride on our app.js hooks)

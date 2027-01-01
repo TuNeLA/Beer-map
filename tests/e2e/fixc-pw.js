@@ -274,7 +274,7 @@ const src = async (p) => { try { const r = await fetch(BASE + p); return r.ok ? 
     ok("N-19 ticker: no capital after a quoted question (\"”Ikväll?” till gänget\"), sentences still start with a capital", out === "Perfekt tid att skicka ”Ikväll?” till gänget. Nu kör vi! Ja", out);
     const pr = await src("js/profile.js"), a2 = await src("js/after2.js"), ps = await src("js/passport.js"), pu = await src("js/pnui.js"), gw = await src("js/gw.js"), av = await src("js/avatar.js");
     ok("T-22 Profil \"Stamkrog i år: … · 1 kväll\" (U.pl)", /U\.pl\(y\.fav_bar_nights, "kväll", "kvällar"\)/.test(pr));
-    ok("T-22 morning report numbers card \"1 krog\"", /\(m\.bars \| 0\) === 1 \? String\(U\.n1\("1 " \+ T\("after\.r2\.num\.bars"\)\)\)/.test(a2));
+    ok("T-22 morning report numbers card \"1 ställe ihop\" (lane pages 1 Jan 2027: places together, not every bar of every person)", /"after\.r2\.num\.places" \+ \(m\.tog\.length === 1 \? "1" : ""\)/.test(a2));
     ok("T-22 Ölpasset / Profil rows / Hemma-stan / avatar unlock: 1 krog, 1 medalj", /U\.pl\(data\.bars\.length, "krog", "krogar"\)/.test(ps) && /U\.pl\(nBars, I18N\.L\("krog", "bar"\), I18N\.L\("krogar", "bars"\)\)/.test(pu) && /U\.pl\(nMed, I18N\.L\("medalj", "medal"\), I18N\.L\("medaljer", "medals"\)\)/.test(pu) && /U\.n1\(\(t\.visited \| 0\) \+ I18N\.L\(" av ", " of "\)/.test(gw) && /U\.n1\(lk\.b \+ " krogar"\)/.test(av));
     const { ctx, page } = await app(browser, 390);
     const rt = await page.evaluate(() => ({ a: window.U.pl(1, "kväll", "kvällar"), b: window.U.n1("1 av 1 krogar"), c: window.U.pl(2, "vald", "valda") }));

@@ -24,6 +24,7 @@ const REPLAY = { available: true, night: at(600), evening: new Date(base).toISOS
     { k: "b", at: at(120), lat: B.parma[0], lng: B.parma[1], kind: "ci", bar_name: "La Parma Pub & Restaurang" },
     { k: "b", at: at(330), lat: 60.1425, lng: 15.174, kind: "area", bar_name: "🏠 Hemma" },
     { k: "c", at: at(10), lat: 60.1605, lng: 15.18, kind: "area", bar_name: "🏠 Hemma" },
+    { k: "c", at: at(140), lat: B.parma[0], lng: B.parma[1], kind: "ci", bar_name: "La Parma Pub & Restaurang" },   // lane pages: a, b and c are at La Parma
     { k: "c", at: at(200), lat: 60.1605, lng: 15.18, kind: "area", bar_name: "🏠 Hemma" }],
   summary: { members_out: 3, bars: 3, checkins: 4, points: 8 } };
 async function routes(page, flagOn) {
@@ -64,8 +65,9 @@ async function start(browser, flagOn) {
     const end = await page.evaluate(() => { const c = document.querySelector(".brp-cv"), d = c.getContext("2d").getImageData(360, 600, 1, 1).data; return [d[0], d[1], d[2]]; });
     ok(end[0] < 90 && end[2] < 90, "end card darkens the film", end);
     // the home area is a soft circle around the area point, not a pin: the model keeps 'area' points out of the bar list
-    const bars = await page.evaluate((d) => Object.keys(window.BOLD_REPLAY._model(d, []).bars), REPLAY);
-    ok(bars.length === 3 && !bars.some((b) => /🏠/.test(b)), "home areas are never drawn as bars/pins", bars);
+    // lane pages (1 Jan 2027, T15 3.5 A): one traveller, only the place where 3 or more were, no name, no home
+    const bars = await page.evaluate((d) => { const m = window.BOLD_REPLAY._model(window.PN.we.film(d), []); return { bars: Object.keys(m.bars), who: m.order.map((k) => m.mem[k].name) }; }, REPLAY);
+    ok(bars.bars.join() === "La Parma Pub & Restaurang" && bars.who.join() === "Ni", "the film has one traveller and only the place where 3 or more were, no home", bars);
     // record a video
     const canRec = await page.evaluate(() => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream));
     await page.click(".brp-save"); await wait(page, 1000);

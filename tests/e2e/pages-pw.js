@@ -39,7 +39,7 @@ async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, o.vp || (WK ? { width: 428, height: 926 } : { width: 390, height: 844 }), WK ? { noSW: true, checkin: false } : { checkin: false }), S = { errs: [], calls: [], rpc: RPC(o.rpc) };
   await ctx.route(/supabase\.(co|in)\//, (r) => J(r, []));   // the last net: what no stub below answers never leaves this computer
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.calls.push(fn); return S.rpc[fn] ? J(r, S.rpc[fn](body)) : r.fallback(); });
-  await ctx.addInitScript(() => { try { localStorage.setItem("olnu.figHi", "1"); } catch (e) {} if (navigator.serviceWorker) try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch (e) {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem("olnu.figHi", "1"); } catch (e) {} });
   page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) S.errs.push(e.message.slice(0, 200)); });
   await H.boot(page); await page.addStyleTag({ content: "#toasts,.dl-cap{display:none !important}" }); page.S = S; return { ctx, page, S };
 }
@@ -107,7 +107,7 @@ const parts = {
       const { ctx, page } = await open(b, vp ? { vp } : {}); await page.evaluate(() => AFTER.openWrapped("year", 1)); await up(page); const l = await walk(page, "year" + (vp ? "-320" : ""), !vp), all = l.map((p) => p.text).join(" || ");
       good("year " + (vp ? "320x568" : "390 px"), l); if (vp) { await ctx.close(); continue; }
       ok("year: seven pages, my own character on each page that has a person", l.map((p) => p.type).join() === "cover,one,one,one,one,one,sum" && l.slice(0, 6).every((p) => p.people >= 1), l.map((p) => [p.type, p.people]));
-      ok("year: a Swedish name, no emoji", /Ditt 2026/.test(all) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: no count of beers on any page", !/96|\böl\b/i.test(all.replace(/Ölgud\w*/g, "")), all);
+      ok("year: a Swedish name, no emoji", /Ditt 2026/.test(await page.evaluate(() => document.querySelector(".a2-brand").textContent)) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: no count of beers on any page", !/96|\böl\b/i.test(all.replace(/Ölgud\w*/g, "")), all);
       const pic = await drawn(page); save(pic, "year-picture"); ok("year: the picture has nights, places and skål. No beers, no name, no place", pic && /Mitt 2026/.test(pic.words) && /31/.test(pic.words) && !/96|öl|Anton|Parma/i.test(pic.words), pic && pic.words);
       // the phone says no (too long after the tap): the picture goes to the files and the app says so. I close the share sheet: nothing
       const say = await page.evaluate(async () => { const t = [], T = PN.toast; let how = "NotAllowedError"; navigator.canShare = () => true; navigator.share = () => Promise.reject(Object.assign(new Error("x"), { name: how })); const seen = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((n) => t.push(n.textContent)))); seen.observe(document.getElementById("toasts"), { childList: true });
@@ -119,8 +119,10 @@ const parts = {
   },
   async paper(b) {
     const { ctx, page } = await open(b, { rpc: { after_report2: () => ({ v: 1, empty: true, groups: [] }), home_status: () => [{ group_id: GID, name: "Nisse", is_me: false, was_out: true, home: false, home_at: null, live: false }] } });
-    await page.evaluate(() => PN.home && PN.home.uses); const r = await page.evaluate(() => { PN.openSheet("x", (b) => {}); return 1; }).catch(() => 0);
-    ok("paper: the app is up", r === 1); noErr(page, "paper"); await ctx.close();
+    // Saturday morning, no report of the group, Nisse never pressed "Jag är hemma": that question stands alone on the screen, my own night comes after it
+    await page.evaluate(() => { try { localStorage.removeItem("olnu.afBakis"); } catch (e) {} PN.home.missing = () => ["Nisse"]; AFTER.morningNow(); }); await page.waitForSelector(".af-missing", { timeout: 9000 }).catch(() => {}); await wait(page, 500); await shot(page, "missing");
+    const r = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return { t: b.innerText, story: !!AFTER2._st() }; }); ok("paper: who is not home yet comes first and alone", /Nisse/.test(r.t) && !r.story, r);
+    await page.evaluate(() => { [...document.querySelectorAll("#sheet-body button")].find((b) => /Min egen kväll/.test(b.textContent)).click(); }); await up(page); ok("paper: then my own night", await page.evaluate(() => !!AFTER2._st() && /God morgon/.test(document.querySelector(".a2-card").innerText))); noErr(page, "paper"); await ctx.close();
   },
   async trail(b) {
     const { ctx, page } = await open(b); const box = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetWidth).map((e) => { const c = getComputedStyle(e); return { r: parseFloat(c.borderTopLeftRadius), fs: parseFloat(c.fontSize), t: e.textContent.slice(0, 40), cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 }; }), sel);

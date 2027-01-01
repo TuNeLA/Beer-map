@@ -30,7 +30,7 @@
     var per = year ? String(d.from || "").slice(0, 4) : cap(date(d.from, { month: "long" }));
     var best = d.best_evening ? cap(date(d.best_evening, year ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "long", day: "numeric" })) : "";
     var v = { nights: nights, favBar: d.fav_bar_name || "", bestNight: best.toLowerCase(), rank: d.title || "", topType: TYPE[d.top_type] || "" };
-    var c = [{ type: "cover", sky: "dawn", pose: "vinka", mood: "jubel", kick: year ? "PintsNow" : L("Din månad", "Your month"), title: year ? L("Ditt ", "Your ") + per : per, sub: L("Så här blev ", "This was ") + (year ? L("ditt år ute", "your year out") : L("din månad ute", "your month out")), big: 1 }];
+    var c = [{ type: "cover", sky: "dawn", pose: "vinka", mood: "jubel", kick: year ? L("Ditt år", "Your year") : L("Din månad", "Your month"), title: per, sub: year ? L("Så här blev kvällarna", "This is how your nights were") : L("Så här blev din månad ute", "This is how your month was"), big: 1 }];
     c.push({ type: "one", sky: "night", pose: "ga", mood: "glad", icon: "moon", kick: L("Kvällarna", "The nights"), title: n1(nights, L("kväll ute", "night out"), L("kvällar ute", "nights out")),
       sub: home ? L(n1(home, "gång", "gånger") + " sa du: jag är hemma", n1(home, "time", "times") + " you said: I am home") : "", punch: nights === 1 ? L("En kväll. Alla börjar någonstans.", "One night. Everybody starts somewhere.") : line(["nights"], v) });
     if (d.fav_bar_id && d.fav_bar_name && (d.fav_bar_nights | 0) > 1) c.push({ type: "one", sky: "lamp", pose: "hoft", mood: "glad", crowd: 4, icon: "pin", kick: L("Stamkrogen", "Your regular"), title: d.fav_bar_name,
