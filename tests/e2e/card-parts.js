@@ -177,7 +177,7 @@ exports.push = async (b) => {
   let o = await open(b, { raw: true, hold: 6000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }), { ctx, page, errs, S } = o;
   const early = await upTo(page, () => { const e = document.querySelector("#sheet-body .pc-page .fc-skal"); return !!e && e.getClientRects().length > 0 && !(window.PN && PN.s && PN.s.firstLoadDone); }, 20000);
   let c = await card(page); const t = await page.evaluate(() => Math.round(performance.now()));
-  ok("a push: the card stands before the first poll (at " + t + " ms), with who, where and when", early && c.kind === "quick" && c.name === "Lisa" && /La Parma Pub/.test(c.line) && /18:40/.test(c.line) && c.come, c);
+  ok("a push: the card stands before the first poll (at " + t + " ms), with who, where and when", early && c.kind === "quick" && c.name === "Lisa" && /La Parma/.test(c.line) && !/Restaurang/.test(c.line) && /18:40/.test(c.line) && c.come, c);
   await shot(page, "push-0");
   ok("the address holds no name", !/Lisa/.test(await page.evaluate(() => location.href)));
   await tap(page, ".fc-skal"); await wait(page, 250); const c1 = await card(page);

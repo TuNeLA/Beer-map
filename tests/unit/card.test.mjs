@@ -73,7 +73,7 @@ test("where: a check-in counts only where the pin stands now (Maja has gone on f
 test("since when: with lane people's PN.since its words stand in the card too (one answer in the whole app)", () => {
   w.BARS = { assign: () => ({ perBar: { b1: { bar: { id: "b1", name: "La Parma Pub & Restaurang" } } } }), describe: () => ({ kind: "town", name: "Ludvika" }) };
   const got = []; let say = (x, p) => p + " · sen 21:35"; w.PN.since = { list: (x, p) => { got.push(x.name); return say(x, p); } };
-  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "La Parma Pub", since: "sen 21:35", exact: true }); assert.equal(got[0], "Maja");
+  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "La Parma", since: "sen 21:35", exact: true }); assert.equal(got[0], "Maja");
   say = () => "ungefär här · ute sen 19:10"; assert.deepEqual(plain(F.lineOf(pin(1, "Maja", { precise: false }), null)), { place: "Ute i Ludvika", since: "sen 19:10", exact: false });
   say = (x, p) => p; assert.equal(F.lineOf(pin(1, "Maja"), null).since, "", "no valid time = no text");
   w.PN.since = undefined;
@@ -95,8 +95,8 @@ test("'Jag kommer': the words say only what is true (F1: it said 'vet att du kom
   assert.match(F.comeText(null, { message: "timeout" }, "Lisa").text, /Försök igen/);
 });
 test("the bar name: a list of kinds after the name goes, the name itself never", () => {
-  assert.equal(F.shortBar("La Parma Pub & Restaurang"), "La Parma Pub"); assert.equal(F.shortBar("Lobbybaren (Grand Hotel Elektra)"), "Lobbybaren");
-  for (const n of ["Pitchers", "The Bar", "Öl & Mat", "Kök & Bar Nobel", "Bar Nobel"]) assert.equal(F.shortBar(n), n);
+  assert.equal(F.shortBar("La Parma Pub & Restaurang"), "La Parma"); assert.equal(F.shortBar("Lobbybaren (Grand Hotel Elektra)"), "Lobbybaren");
+  for (const n of ["Pitchers", "The Bar", "Öl & Mat", "Kök & Bar Nobel", "Bar Nobel", "Grekiska Grill & Bar", "Bar & Kök"]) assert.equal(F.shortBar(n), n);
 });
 
 const fx = loadScript("js/skalfx.js").PN.skalfx;

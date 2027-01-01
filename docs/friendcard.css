@@ -89,6 +89,7 @@ button.fc-w::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:
 .pc-page.fc .pc-hero{position:static;padding:0;justify-content:center;animation:fcFade var(--m-4) var(--e-in)}   /* "..." stands at the top right of the page */
 .pc-hero .pc-chip.ok{min-height:28px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);font-size:var(--fs-14,14px)}
 .pc-hero .pc-chip.ok .pi{width:16px;height:16px}
+.pc-page.fc .pc-rank-n::before{content:none}   /* a long rank wraps: "· Grad 9" began the second line with a dot */
 /* one amber button on a page: a group mate who is not my friend yet has "Lägg till vän" */
 #sheet-body .pc-page.fc:has(.pc-full .pc-add) .fc-b.fc-talk{background:var(--ds-raised);color:var(--ds-text);border-color:var(--ds-border-2)}
 /* "Knuffa" from js/gw.js looks like the other rows here */

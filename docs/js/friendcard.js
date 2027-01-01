@@ -95,11 +95,13 @@
     var per = safe(function () { return W.BARS.assign([b]).perBar; }, null), k = per && Object.keys(per)[0];
     return k ? per[k].bar : null;
   }
-  // "La Parma Pub & Restaurang" -> "La Parma Pub", "Lobbybaren (Grand Hotel)" -> "Lobbybaren": a list of kinds after the name is not needed next to a face
-  var KINDS = /\s*(?:,|&|\+|\boch\b|\band\b)\s*(?:(?:pub|bar|restaurang|restaurant|kök|krog|café|cafe|pizzeria|nattklubb|hotell|,|&|\+|och|and)\s*)+$/i;
+  // the same short name as under the faces on the map (lane people, js/bordet.js shortName): "La Parma Pub & Restaurang" -> "La Parma",
+  // "Lobbybaren (Grand Hotel)" -> "Lobbybaren". What is left must still be a name: "Grekiska Grill & Bar" and "Bar & Kök" stay
+  var KIND = "(?:pub|bar|restaurang|restaurant|krog|kök|matsal|kafé|café|cafe|grill|pizzeria|nattklubb|ölhall|vinbar|steakhouse)", PAIR = new RegExp("[\\s,]+" + KIND + "\\s*(?:&|och|and|\\+)\\s*" + KIND + "\\s*$", "i");   // i18n: keys
   function shortBar(n) {
-    var s = String(n || "").trim(), x = s.replace(/\s*\([^)]*\)\s*$/, "").replace(KINDS, "").trim();
-    return x.length >= 3 ? x : s;
+    if (PN.bordet && PN.bordet.shortName) return PN.bordet.shortName(n);
+    var s = String(n || "").trim(), x = s.replace(/\s*\([^)]*\)\s*$/, "").trim() || s, a = x.replace(PAIR, "").trim();
+    return a !== x && (/\s/.test(a) || a.length >= 6) && !/^(grekiska|italienska|turkiska|kinesiska|svenska|lilla|stora|gamla|nya)$/i.test(a) ? a : x;
   }
   // the newest check-in of this friend that stands where the pin stands now (a check-in at the bar before this one says nothing any more)
   function ciAt(b) {
