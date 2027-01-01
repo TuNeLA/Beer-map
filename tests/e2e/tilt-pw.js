@@ -136,7 +136,8 @@ async function runGL(b) {
     ok(zt.z >= 13.95 && zt.p === 50, "tap '3D' while zoomed far out: zoom in to the town view and tilt", zt);
     // a jump right after the tap (another module's setView) must not leave the map half tilted
     await page.evaluate(() => { PNTILT.set(false); __gm().jumpTo({ pitch: 0 }); }); await wait(page, 300);
-    await page.evaluate(() => { PNTILT.set(true); setTimeout(() => __map.setView([60.1505, 15.1872], 16, { animate: false }), 120); }); await wait(page, 400); await settleCam(page); await wait(page, 300);
+    await page.evaluate(() => { PNTILT.set(true); setTimeout(() => __map.setView([60.1505, 15.1872], 16, { animate: false }), 120); }); await wait(page, 400);
+    await page.waitForFunction(() => Math.abs(__gm().getPitch() - 50) < 0.6, null, { timeout: 8000, polling: 100 }).catch(() => {}); await wait(page, 300);   // the end counts: between the jump and the new ease the map stands still for a moment (read there: 47, red on 1 January)
     const pj = await pitch(page);
     ok(Math.abs(pj - 50) < 0.6, "a jump during the tilt ease (setView of another module) does not leave the map half tilted (" + pj + ")", pj);
     // a reload keeps the choice (the same browser storage)
@@ -178,10 +179,16 @@ async function runGL(b) {
       const s1 = await page.evaluate(() => { const e = document.querySelector(".olnu-sheet .bs, .leaflet-popup .bs"); const h = e && (e.querySelector("h2, h3, .bs-title, .pp-title") || e); return e ? h.textContent.trim().slice(0, 60) : null; });
       ok(!!s1 && (!t.name || s1.indexOf(t.name.slice(0, 8)) >= 0), "tilted: a tap on a GL bar opens THAT bar's sheet (" + s1 + ", want " + t.name + ")", { t, s1 });
       // one click router: a tap on the map that closes the sheet must not open / select anything
+      // (the card moves the map: wait for its end, then a place with no sign near it. A tap ON another sign opens that bar, and that is right.)
+      await settleCam(page); await wait(page, 700); await settleCam(page);
+      const free = await page.evaluate(() => { const g = __gm(), cv = g.getCanvas().getBoundingClientRect(), sh = document.querySelector(".olnu-sheet"), low = Math.min(innerHeight, sh ? sh.getBoundingClientRect().top : innerHeight) - 12, lay = (g.getStyle().layers || []).map((l) => l.id).filter((i) => /^olnu-(bar|place|me)/.test(i));
+        let best = null; for (let y = 104; y < low; y += 8) for (let x = 30; x < innerWidth - 90; x += 15) { const e = document.elementFromPoint(x, y); if (!e || !document.getElementById("map").contains(e) || e.closest("button, .leaflet-marker-icon, .olnu-sheet")) continue;
+          const p = [x - cv.left, y - cv.top]; if (g.queryRenderedFeatures([[p[0] - 34, p[1] - 34], [p[0] + 34, p[1] + 34]], { layers: lay }).length) continue; const d = low - y; if (!best || d < best.d) best = { x, y, d }; } return best; });
+      ok(!!free, "tilted: a place with no sign over the open card", free); if (!free) return;
       await page.evaluate(() => { window.__pe2 = 0; __map.on("popupopen", () => window.__pe2++); });
-      await page.touchscreen.tap(195, 330); await wait(page, 1500);
-      const s2 = await page.evaluate(() => ({ open: !!document.querySelector(".olnu-sheet .bs, .leaflet-popup .bs"), opened: window.__pe2 }));
-      ok(s2.opened === 0, "tilted: the tap that closes the bar sheet selects nothing (one click router)", s2);
+      await page.touchscreen.tap(free.x, free.y); await wait(page, 1500);
+      const s2 = await page.evaluate(() => ({ open: !!document.querySelector(".olnu-sheet .bs, .leaflet-popup .bs"), opened: window.__pe2, last: GLBARS.stats && GLBARS.stats.lastTap, how: GLBARS.stats && GLBARS.stats.tapHow })); s2.at = free;
+      ok(s2.opened === 0 && !s2.open, "tilted: the tap on the map beside the card closes the card and selects nothing (one click router)", s2);   // (before 1 January this tap hit the card itself, at y 330)
     } else ok(false, "tilted: no GL bar in a fair spot to tap");
     await view(page, [60.1522, 15.1905], 16, 1500); await settleCam(page); await wait(page, 800);   // Robban's pin (a friend, not at a bar) near the middle
     const pp = await page.evaluate(() => { const g = __gm(), out = [];

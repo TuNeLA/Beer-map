@@ -116,6 +116,13 @@ async function map(b) {
     return { seen, chips: [...document.querySelectorAll(".nm-fd")].map(R), labels: L.map((x) => [x.k, [x.b.l + cv.left, x.b.t + cv.top, x.b.r + cv.left, x.b.b + cv.top]]), me: me && me.px ? [me.px.x - me.px.r + cv.left, me.px.y - me.px.r + cv.top, me.px.x + me.px.r + cv.left, me.px.y + me.px.r + cv.top] : null, dots: [...document.querySelectorAll(".leaflet-mypins-pane .mp-dot")].filter((e) => e.getClientRects().length).length }; });
   ok("[bug] zoom 8: my own kommun (Ludvika) and the next one (Smedjebacken) show their number", zn.seen.includes("2085") && zn.seen.includes("2061"), zn);
   ok("[bug] zoom 8: no number lies under the chip of my friends or under my face, and no lone amber dot is on it", zn.labels.length >= 2 && zn.chips.length > 0 && zn.labels.every((l) => zn.chips.every((c) => !hit(l[1], c)) && (!zn.me || !hit(l[1], zn.me))) && zn.dots === 0, zn);
+  // GL answers with what it drew last. On a slow phone that is a food icon of the street view: my face stood 31 px (9 km) north of my place, on the number of my town (red on GitHub, 1 January)
+  await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), q = g.queryRenderedFeatures.bind(g); window.__asked = 0;
+    g.queryRenderedFeatures = (b, o) => { if (o && o.layers && o.layers.indexOf("olnu-place") >= 0) { window.__asked++; return [{ layer: { id: "olnu-place" }, properties: { id: "gone" }, geometry: { type: "Point", coordinates: [15.1849, 60.1484] } }]; } return q(b, o); };
+    const m = GLBARS._me(); GLBARS.me(m.ll[0], m.ll[1]); });
+  await until(page, () => window.__asked > 0 && !GLBARS._me().busy, null, 12000); await wait(page, 300);
+  const st = await page.evaluate(() => { const m = GLBARS._me(), p = BASEMAP.mapbox().getMapboxMap().project([m.ll[1], m.ll[0]]); return { asked: window.__asked, cov: m.cov, off: m.px && [Math.round(m.px.x - p.x), Math.round(m.px.y - p.y)] }; });
+  ok("[bug] zoom 8: a food icon that is not on the map any more does not push my face away from my place", st.asked > 0 && !st.cov && st.off && Math.abs(st.off[0]) <= 1 && Math.abs(st.off[1]) <= 1, st);
   ok("no page errors", !errs.length, errs); await ctx.close();
 }
 
