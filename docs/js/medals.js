@@ -461,7 +461,7 @@
     var wrap = document.createElement("div");
     wrap.className = "mx-pop " + (o.cls || "");
     wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "false"); wrap.setAttribute("aria-label", o.title || "");
-    wrap.innerHTML = '<div class="mx-card"><div class="mx-icon" aria-hidden="true">' + esc(o.icon || "🎖️") + "</div>" +
+    wrap.innerHTML = '<div class="mx-card"><div class="mx-icon" aria-hidden="true">' + (o.iconHTML || esc(o.icon || "🎖️")) + "</div>" +
       '<div class="mx-title">' + esc(o.title || "") + "</div>" + (o.html || "") +
       '<div class="mx-line">' + esc(o.line || "") + '</div><div class="mx-btns"></div></div>';
     var btns = wrap.querySelector(".mx-btns"), timer = null;
@@ -542,16 +542,16 @@
   ], {n: 44});
   function levelUp(oldTitle, newTitle, total) {
     if (!A || !newTitle) return;
-    var line = freshLine("olnu.lvlSeen", LEVEL_LINES).replace(/\{ny\}/g, newTitle).replace(/\{gammal\}/g, oldTitle || "");
-    var r = rankOf(total | 0);
+    var line = freshLine("olnu.lvlSeen", LEVEL_LINES).replace(/\{ny\}/g, newTitle).replace(/\{gammal\}/g, oldTitle || "").replace(/^[^\p{L}\p{N}"”'(]+/u, "");   // no emoji in front
+    var r = rankOf(total | 0), RK = window.RANKICO, at = RK && RK.indexOf ? RK.indexOf(newTitle) : -1, R2 = window.AFTER2 && window.AFTER2.art;
     // uifix: "Ny grad! Var är du mest baserad?" (hometown.js) is a row in this card now, not its own toast (one item, not two)
     var H = window.HOMETOWN, ht = !!(H && H.wantAsk && H.wantAsk());
     popup({
-      cls: "mx-level", icon: "⬆️", delay: 2600, ms: 10000,
+      cls: "mx-level", iconHTML: R2 ? '<span class="mx-me">' + R2.mine({ pose: "vinka", mood: "jubel" }) + (at >= 0 ? RK.plate(at, 44) : "") + "</span>" : at >= 0 ? RK.plate(at, 64) : "", delay: 2600, ms: 10000,
       title: L("Befordrad!", "Promoted!"),   // R1-15: no ALL CAPS
       html: '<div class="mx-ranks">' + (oldTitle ? '<span class="mx-old">' + esc(oldTitle) + '</span><span class="mx-arrow" aria-hidden="true">➜</span>' : "") +
         '<span class="mx-new">' + esc(newTitle) + "</span></div>" +
-        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + " vid " + r.nextAt + " meriter", "Next: " + r.next + " at " + r.nextAt + " merits")) + "</div>" : "") +
+        (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + ". Du har " + (total | 0) + " av " + r.nextAt + " meriter.", "Next: " + r.next + ". You have " + (total | 0) + " of " + r.nextAt + " merits.")) + "</div>" : "") +
         (ht ? '<div class="mx-ht">' + (window.PNI && PNI.svg ? PNI.svg("pin", "mx-ht-i") : "") + '<span class="mx-ht-t">' +
           esc(L("Var bor du mest? Visa gänget din hemstad.", "Where are you based? Show your groups your home town.")) +
           '</span><button type="button" class="btn btn-small mx-ht-b">' + esc(L("Välj", "Pick")) + "</button></div>" : ""),
@@ -561,8 +561,8 @@
         var b = wrap.querySelector(".mx-ht-b"); if (b) b.addEventListener("click", function (e) { e.stopPropagation(); close(); H.open(); });
       } : null,
       line: line,
-      ok: L("Givakt! 🫡", "Salute! 🫡"),
-      buttons: [{ label: L("🎖️ Uniform", "🎖️ Uniform"), fn: showMine }],
+      ok: L("Givakt!", "Salute!"),
+      buttons: [{ label: "Uniform", fn: showMine }],
       fx: function () {
         window.FX.unlock(); window.FX.sound.hot(); setTimeout(function () { window.FX.sound.clink(); }, 450);
         window.FX.vibrate([60, 40, 60, 40, 160]);

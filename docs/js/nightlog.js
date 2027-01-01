@@ -28,6 +28,7 @@
     vin: ["🍷", "Vin", "Wine"], rom: ["🏴‍☠️", "Rom", "Rum"], whisky: ["🥃", "Whisky", "Whisky"], grogg: ["🍹", "Grogg", "Highball"],
     bubbel: ["🍾", "Bubbel", "Bubbly"], annat: ["🥤", "Annat", "Other"], unknown: ["🍻", "Dryck", "Drink"], checkin: ["🚪", "Incheckning", "Check-in"]
   };
+  function pni(n) { return window.PNI ? window.PNI.svg(n) : ""; }
   function kname(k) { var x = KIND[k] || KIND.unknown; return sv() ? x[1] : x[2]; }
   function kemo(k) { return (KIND[k] || KIND.unknown)[0]; }
   // c4drinks I-33: the same PNI drink icon as everywhere (PNI.kind); the emoji only without the icon file.
@@ -97,7 +98,7 @@
       ["{n} drycker loggade.", "{n} drinks logged."], ["{n} drycker den här kvällen.", "{n} drinks this night."],
       ["Spaningsrapport: {n} drycker sen start.", "Recon report: {n} drinks so far."]],
     legacy: ["Äldre kväll: bara tiderna finns sparade. Sort och ställe loggas från 7/11.", "Older night: only the times are saved. Kind and place are logged from 7 Nov."],
-    ghost: ["👻 = spökläge (bara du ser)", "👻 = ghost mode (only you see it)"]
+    ghost: ["Ögat med streck = spökläge. Bara du ser raden.", "The crossed eye = ghost mode. Only you see the row."]
   };
   function tx(key, v) {
     var a = TX[key], s = Array.isArray(a[0]) ? pick(key, a) : a;
@@ -211,14 +212,14 @@
           if (it.ghost) ghost = true;
           var bw = it.kind === "beer" ? beerOf(it) : null;   // fixJ I-157: which beer
           var label = it.kind === "checkin" ? L("Checkade in", "Checked in") + (place ? (sv() ? " på " : " at ") + place : "") : bw ? bw.label : kname(it.kind);
-          var sub = [bw && bw.sub, it.late ? L("Tillagd i efterhand", "Added afterwards") : it.kind !== "checkin" && place ? "📍 " + place : ""].filter(Boolean).join(" · ");
+          var at = it.late || it.kind === "checkin" ? "" : place, sub = [bw && bw.sub, it.late ? L("Tillagd i efterhand", "Added afterwards") : at].filter(Boolean).join(" · ");
           var nth = 0; for (var j = 0; j <= i; j++) if (items[j].kind !== "checkin") nth++;
           var ico = bw ? { html: bw.pic } : kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) };
           ul.appendChild(el("li", { class: "nl-it" + (it.kind === "checkin" ? " nl-ci" : "") + (bw ? " nl-beer" : "") }, [
             el("span", { class: "nl-t", text: it.late ? "–" : hm(it.at) }),
             el("span", Object.assign({ class: "nl-e" + (bw && bw.photo ? " nl-ph" : ""), "aria-hidden": "true" }, ico)),
-            el("span", { class: "nl-x" }, [el("b", Object.assign({ text: label + (it.ghost ? " 👻" : "") }, bw && bw.need ? { "data-nl-lib": it.beer, "data-nl-t": label } : {})),
-              sub ? el("small", { class: "nl-sub", text: sub }) : null]),
+            el("span", { class: "nl-x" + (it.ghost ? " nl-gh" : "") }, [el("b", Object.assign({ text: label }, bw && bw.need ? { "data-nl-lib": it.beer, "data-nl-t": label } : {})),
+              sub ? el("small", { class: "nl-sub", html: (at ? pni("pin") : "") + U.esc(sub) }) : null, it.ghost ? el("i", { class: "nl-ghi", "aria-hidden": "true", html: pni("eye-off") }) : null]),
             it.kind !== "checkin" ? el("span", { class: "nl-n", text: "#" + nth }) : null
           ]));
         });

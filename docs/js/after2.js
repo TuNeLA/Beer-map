@@ -210,7 +210,7 @@
       else if (act === "send") sendShare(false, b);
       else if (act === "nshare") sendShare(false, null, true);   // fixMo N-14: the native share sheet / download (other apps)
       else if (act === "save") sendShare(true);
-      else if (act === "own") { close(); setTimeout(function () { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); }
+      else if (act === "own") { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else { close(); setTimeout(function () { if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); } }   // js/morningpaper.js: the same screen, my own pages
       else if (act === "grp") { var g = b.getAttribute("data-g"); if (g && st && g !== st.m.gid) openFor(g, st.night, true); }
       else if (act === "sw") { var k = b.getAttribute("data-k"); st.opt[k] = !st.opt[k]; b.setAttribute("aria-checked", String(st.opt[k])); drawPreview(); }
       else if (st && st.m.act) st.m.act(act, b);
@@ -294,6 +294,7 @@
     return (back ? row(list.slice(0, back), " a2-back" + (cls || "")) : "") + row(list.slice(back), cls || "");
   }
   function badge(ic) { return '<span class="a2-medal"><i></i><b>' + pni(ic) + "</b></span>"; }
+  function tiles(l) { return '<div class="a2-stats" data-n="' + l.length + '">' + l.map(function (s) { return '<div class="a2-stat">' + pni(s[2]) + "<b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>"; }
   function picHTML(c, m) {
     if (c.type === "intro") return rowOf(m.people.slice(0, 7).map(function (p, i) { return figure(p, m, { pose: ["sta", "vinka", "ficka", "hoft", "sta", "ficka", "sta"][i], mood: i % 2 ? "glad" : undefined }); }));
     if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))), " a2-dark");
@@ -316,8 +317,7 @@
     } else if (c.type === "hero") {
       h += '<h2 class="a2-name">' + esc(c.title) + '</h2><div class="a2-sub">' + esc(c.sub) + '</div><p class="a2-punch">' + esc(c.punch) + "</p>";
     } else if (c.type === "num") {
-      h += '<div class="a2-stats" data-n="' + c.stats.length + '">' + c.stats.map(function (s) { return '<div class="a2-stat">' + pni(s[2]) + "<b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>" +
-        (c.punch ? '<p class="a2-punch">' + esc(c.punch) + "</p>" : "") + (c.line ? '<p class="a2-note">' + esc(c.line) + "</p>" : "");
+      h += tiles(c.stats) + (c.punch ? '<p class="a2-punch">' + esc(c.punch) + "</p>" : "") + (c.line ? '<p class="a2-note">' + esc(c.line) + "</p>" : "");
     } else if (c.type === "list") {
       var l = c.lines || [];
       pic = badge(c.icon || "sparkle");
@@ -330,13 +330,18 @@
     }
     return (pic ? '<div class="a2-pic' + (c.type === "list" ? " a2-pic-i" : "") + '" aria-hidden="true">' + pic + "</div>" : "") + '<div class="a2-txt">' + h + "</div>";
   }
+  function lamps() {   // a string of lamps over the evening
+    var h = '<svg class="a2-lamps" viewBox="0 0 390 64" preserveAspectRatio="xMidYMid slice"><path d="M-10 4 Q195 76 400 4"/>', i, u, x, y;
+    for (i = 0; i < 9; i++) { u = (i + 0.5) / 9; x = Math.round(-10 + 410 * u); y = Math.round(4 * (1 - u) * (1 - u) + 152 * u * (1 - u) + 4 * u * u + 6); h += '<circle class="g" cx="' + x + '" cy="' + y + '" r="11"/><circle cx="' + x + '" cy="' + y + '" r="4.5"/>'; }
+    return h + "</svg>";
+  }
   function paint() {
     if (!st || !root) return;
     var m = st.m, c = m.cards[st.i], n = m.cards.length, last = st.i === n - 1, can = !!picOf(st.i);
     var bars = "";
     for (var i = 0; i < n; i++) bars += '<span class="a2-seg' + (i < st.i ? " done" : i === st.i ? " on" : "") + '"></span>';
     root.setAttribute("data-sky", c.sky || "dawn");
-    root.innerHTML = '<div class="a2-sky" aria-hidden="true"></div>' +
+    root.innerHTML = '<div class="a2-sky" aria-hidden="true">' + (/^(dawn|lamp)$/.test(c.sky || "dawn") ? lamps() : "") + "</div>" +
       '<div class="a2-top"><div class="a2-bars" aria-hidden="true">' + bars + "</div>" +
       '<div class="a2-head"><span class="a2-brand">' + esc(m.brand || "PintsNow · " + m.group) + "</span>" +
       (can ? '<button type="button" class="a2-x" data-a2="share1" aria-label="' + esc(T("after.r2.share1")) + '">' + pni("share") + "</button>" : "") +
@@ -629,7 +634,9 @@
     init: function (api) { A = api; },
     onAuthed: function () { if (deep) { var x = deep; deep = null; setTimeout(function () { openFor(x.g, x.n); }, 600); } },
     // test hooks
-    story: open, closeStory: close, mine: function (o) { return figure({ name: o && o.name || "", me: true, k: "me" }, { gid: "" }, o); }, when: clock,   // js/yearstory.js: the same pages for an other story
+    when: clock,
+    // the same full-screen pages for an other story (js/yearstory.js, js/morningpaper.js): open(m) above, and the drawing
+    story: open, closeStory: close, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, crowd: crowd, medal: badge, tiles: tiles, ic: pni },
     _model: model, _awards: function (ps) { return awards(people({ people: ps })).map(function (p) { return { k: p.k, id: p.aw.id, name: p.aw.name }; }); },
     _card: cardHTML, _picFor: picFor, _paint: paintPic, _st: function () { return st; }
   };

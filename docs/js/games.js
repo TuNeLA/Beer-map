@@ -549,7 +549,7 @@
     }, function () { feedBusy = false; return feed; });
   }
   function evText(e, g) {
-    var X = T("ev") || {}, sq = e.sq != null ? squareText(e.sq) : "";
+    var X = T("ev") || {}, sq = e.sq != null ? plain(squareText(e.sq)) : "";   // no emoji in the middle of a sentence
     switch (e.t) {
       case "tick": return fill(e.is_me ? X.tickMe : X.tick, { 0: e.name || "?", 1: sq });
       case "line": return fill(X.line, { 0: e.n | 0 });
@@ -894,6 +894,9 @@
     });
   }
 
+  // the texts of the squares start with an emoji. On the screen: our own icon over the words
+  function plain(t) { return String(t || "").replace(/^[^\p{L}\p{N}"”'(]+/u, ""); }
+  function squareIcon(sq) { var P = window.PNI, m = /^(\S+)\s/.exec(squareText(sq) || ""), n = P && m && (P.EMOJI[m[1]] || P.EMOJI[m[1].replace(/\uFE0F/g, "")]); return n ? P.svg(n) : ""; }
   function tabBingo(view, d, pane) {
     var b = d.bingo, fb = view.feed && view.feed.bingo, g = view.feed || view.g;
     pane.appendChild(el("h3", { text: T("bingoHead") }));
@@ -907,7 +910,8 @@
       var t = ticks[i], c = t ? null : claimOf(g, i);
       grid.appendChild(el("button", { type: "button", class: "gm-sq" + (t ? " on" : c ? " wait" : "") + ((t && t.is_me) || (c && c.is_me) ? " me" : ""),
         "aria-pressed": String(!!t), onclick: function (e) { tick(view, i, t, c, e.currentTarget); } }, [
-        el("span", { class: "gm-sqt", text: squareText(sq) }),
+        el("span", { class: "gm-sqi", "aria-hidden": "true", html: squareIcon(sq) }),
+        el("span", { class: "gm-sqt", text: plain(squareText(sq)) }),
         t ? el("span", { class: "gm-sqw", text: "✓ " + (t.name || "?") }) : c ? el("span", { class: "gm-sqw gm-sqp", text: (c.is_me ? T("you") : c.name || "?") + " · " + T("bingoWait") }) : null
       ]));
     });
@@ -979,7 +983,7 @@
           if (m.is_me) return;
           var nm = String(m.name || "?");
           vg.appendChild(el("button", { type: "button", class: "gm-vb gm-face", "aria-label": T("vote") + ": " + nm, onclick: function (e) { vote(view, m.k, e.currentTarget); } }, [
-            el("span", { class: "gm-av", "aria-hidden": "true", text: (Array.from(nm.trim())[0] || "?").toUpperCase() }),
+            window.PN.pnav.el({ name: nm, g: view.g.id, k: m.k }, 40),
             el("span", { class: "gm-avn", text: nm })
           ]));
         });
@@ -992,7 +996,7 @@
       if (a.is_me) {
         var done = !!(fa && fa.done);
         pane.appendChild(el("div", { class: "gm-secret" }, [
-          el("div", { class: "gm-sec-h", text: "🕵️ " + T("agentYouCard") }),
+          el("div", { class: "gm-sec-h", html: (window.PNI ? window.PNI.svg("spy") : "") + "<span>" + U.esc(T("agentYouCard")) + "</span>" }),
           el("div", { class: "gm-sec-m", text: agentText(a.mission) }),
           el("div", { class: "gm-note", text: T("agentYouOnly") }),
           done ? el("div", { class: "gm-done", text: T("agentDoneMark") }) : A.btn(T("agentDoneBtn"), "btn-amber btn-block gm-agdone", function (e) { agentDone(view, e.currentTarget); })

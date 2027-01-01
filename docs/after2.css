@@ -9,6 +9,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2[data-sky="day"]{--a2-s1:#16336b;--a2-s2:#2f69ae;--a2-s3:#8cc4ea}
 .a2[data-sky="sea"]{--a2-s1:#0d2b48;--a2-s2:#115061;--a2-s3:#0b1224}
 .a2[data-sky="night"]{--a2-s1:#0a0f2c;--a2-s2:#1f2a66;--a2-s3:#5a55a8}
+.a2[data-sky="late"]{--a2-s1:#0a0f2c;--a2-s2:#1b2458;--a2-s3:#0b1224}
 .a2[data-sky="green"]{--a2-s1:#0c2f33;--a2-s2:#1a6a55;--a2-s3:#7cc98a}
 .a2[data-sky="plum"]{--a2-s1:#2a1446;--a2-s2:#6a2f7d;--a2-s3:#d9799a}
 .a2[data-sky="gold"]{--a2-s1:#3a2608;--a2-s2:#241a14;--a2-s3:#0b1224}
@@ -16,9 +17,11 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-sky{position:absolute;inset:0;background:linear-gradient(180deg,var(--a2-s1) 0,var(--a2-s2) 38%,var(--a2-s3) 70%)}
 .a2[data-sky="dawn"] .a2-sky::before,.a2[data-sky="lamp"] .a2-sky::before{top:58%;opacity:.55}
 .a2-sky::before{content:"";position:absolute;left:50%;top:38%;width:min(86vw,360px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,var(--a2-lamp) 0,transparent 68%);opacity:.3}
-.a2[data-sky="lamp"] .a2-sky::after,.a2[data-sky="dawn"] .a2-sky::after{content:"";position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 92px);height:28px;
-  background:radial-gradient(circle at 50% 50%,var(--a2-lamp) 0 4px,transparent 5px) 0 0/40px 28px repeat-x;opacity:.85}
-.a2[data-sky="night"] .a2-sky::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 16%,var(--ds-text) 0 1.5px,transparent 2px),radial-gradient(circle at 34% 27%,var(--ds-text) 0 1px,transparent 1.6px),
+.a2-lamps{position:absolute;left:0;width:100%;top:calc(env(safe-area-inset-top,0px) + 76px);height:64px;overflow:visible}
+.a2-lamps path{fill:none;stroke:var(--a2-ground);stroke-width:2;vector-effect:non-scaling-stroke}
+.a2-lamps circle{fill:var(--a2-lamp)}
+.a2-lamps circle.g{opacity:.28}
+.a2:is([data-sky="night"],[data-sky="late"]) .a2-sky::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 16%,var(--ds-text) 0 1.5px,transparent 2px),radial-gradient(circle at 34% 27%,var(--ds-text) 0 1px,transparent 1.6px),
   radial-gradient(circle at 78% 19%,var(--ds-text) 0 1.5px,transparent 2px),radial-gradient(circle at 62% 12%,var(--ds-text) 0 1px,transparent 1.6px),radial-gradient(circle at 90% 34%,var(--ds-text) 0 1px,transparent 1.6px),radial-gradient(circle at 9% 38%,var(--ds-text) 0 1px,transparent 1.6px);opacity:.8}
 .a2[data-sky="sea"] .a2-sky::before,.a2[data-sky="gold"] .a2-sky::before{top:22%;opacity:.14}
 .a2-top{position:relative;flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + var(--sp-3)) var(--sp-4) 0}
@@ -90,6 +93,22 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-stat .pi{width:var(--pn-ic);height:var(--pn-ic);color:var(--ds-amber-t)}
 .a2-stat b{font-family:var(--ds-stencil);font-weight:400;font-size:var(--fs-44);line-height:48px;color:var(--ds-text)}
 .a2-stat span{font-size:var(--fs-16);line-height:22px;color:var(--ds-text-2)}
+/* my own night (js/morningpaper.js): only I see it */
+.a2-t-mine .a2-txt,.a2-t-sum .a2-txt{flex:1 1 auto;background:none;padding-top:var(--sp-4)}
+.a2-t-mine .a2-txt>:first-child,.a2-t-sum .a2-txt>:first-child{margin-top:auto}
+.a2-t-mine .a2-txt>:last-child,.a2-t-sum .a2-txt>:last-child{margin-bottom:auto}
+.a2-mine{list-style:none;margin:var(--sp-3) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-3);text-align:left}
+.a2-mine li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:var(--sp-3);align-items:center;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:rgba(255,255,255,.08)}
+.a2-mine .a2-aw-i{grid-row:1 / span 2}
+.a2-mine b{font-size:var(--fs-18);line-height:24px;font-weight:700;color:var(--ds-text);overflow-wrap:anywhere}
+.a2-mine b:last-child{grid-row:1 / span 2}
+.a2-mine small{font-size:var(--fs-16);line-height:22px;color:var(--ds-text-2);overflow-wrap:anywhere}
+.a2-note .pi{width:var(--pn-ic-s);height:var(--pn-ic-s);vertical-align:-.2em;margin-right:var(--sp-1)}
+/* the year story (js/yearstory.js): I stand in front of the others */
+.a2-behind{position:absolute;left:0;right:0;bottom:22px;width:auto;z-index:0;opacity:.9}
+.a2-behind~.a2-solo{z-index:1}
+.a2-rank b{color:var(--ds-on-amber)}
+.a2-rank svg{width:46px;height:46px}
 /* medals */
 .a2-aws{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2);text-align:left}
 .a2-aw{display:flex;align-items:center;gap:var(--sp-3);min-height:64px;padding:var(--sp-2) var(--sp-3);background:rgba(255,255,255,.08);border-radius:var(--r-lg)}

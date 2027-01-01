@@ -92,9 +92,9 @@
 
   /* ---------- Milestones ---------- */
   var MILES = [
-    ["b5", 5, "🎫", "Krogvisum", "Bar visa", "5 krogar"], ["b10", 10, "🎟️", "Tiokortet", "Ten pass", "10 krogar"],
-    ["b25", 25, "🛂", "Diplomatpass", "Diplomatic passport", "25 krogar"], ["b50", 50, "🌐", "Ölambassadör", "Beer ambassador", "50 krogar"],
-    ["abroad", 0, "✈️", "Första utlandsresan", "First trip abroad", "En krog utomlands"]
+    ["b5", 5, "ticket", "Krogvisum", "Bar visa", "5 krogar"], ["b10", 10, "star", "Tiokortet", "Ten pass", "10 krogar"],
+    ["b25", 25, "passport", "Diplomatpass", "Diplomatic passport", "25 krogar"], ["b50", 50, "crown", "Ölambassadör", "Beer ambassador", "50 krogar"],
+    ["abroad", 0, "globe", "Första utlandsresan", "First trip abroad", "En krog utomlands"]
   ];
   function reached(m, d) { return m[0] === "abroad" ? d.abroad : d.bars.length >= m[1]; }
   var MILE_LINES = ["🛂 Nytt visum i Ölpasset: {m}!", "🛂 Stämpel! {m} – passet blir tjockare.", "🛂 {m}! Tullen vinkar igenom dig."];
@@ -106,7 +106,7 @@
     U.ls.setJSON(MILES_KEY, have);
     if (first || !fresh.length) return;
     var m = fresh[fresh.length - 1];
-    A.toast(pick(MILE_LINES).replace("{m}", m[2] + " " + L(m[3], m[4])), { cls: "skal", ms: 6000, action: { label: L("🛂 Passet", "🛂 Passport"), fn: openSheet } });
+    A.toast(pick(MILE_LINES).replace("{m}", L(m[3], m[4])), { cls: "skal", ms: 6000, action: { label: L("🛂 Passet", "🛂 Passport"), fn: openSheet } });
   }
 
   /* ---------- Stamps ---------- */
@@ -118,13 +118,16 @@
     var mo = sv() ? ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"] : ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
     return (+p[2]) + " " + mo[(+p[1]) - 1] + " " + p[0];
   }
+  function ico(n) { return window.PNI && window.PNI.svg ? window.PNI.svg(n) : ""; }
   function stampHTML(kind, name, ev, n, seed, extra) {
     var h = hash(seed), ink = INKS[h % INKS.length], shape = kind === "town" ? (h % 2 ? "circ" : "dbl") : SHAPES[(h >> 3) % SHAPES.length];
     var rot = ((h >> 7) % 25) - 12;
     var nm = String(name || L("Okänd krog", "Unknown bar")).toUpperCase();
-    return '<div class="ps-stamp ps-' + kind + " ps-" + shape + '" style="--ink:' + ink + ";--rot:" + rot + 'deg">' +
+    // the stamp is as wide as its longest word, so no word breaks ("STOCKHOL / M") and no name is cut
+    var long = Math.max.apply(null, nm.split(/[\s/-]+/).map(function (w) { return w.length; })), px = Math.min(184, Math.round(long * 10 + (shape === "circ" || shape === "oval" ? 44 : 30)));
+    return '<div class="ps-stamp ps-' + kind + " ps-" + shape + '" style="--ink:' + ink + ";--rot:" + rot + "deg;--w:" + Math.max(shape === "circ" ? 104 : 100, px) + 'px">' +
       '<span class="ps-top">' + esc(kind === "town" ? L("STAD", "TOWN") : (extra || L("KROG", "BAR"))) + "</span>" +
-      '<span class="ps-name">' + esc(nm.length > 22 ? nm.slice(0, 21) + "…" : nm) + "</span>" +
+      '<span class="ps-name">' + esc(nm) + "</span>" +
       '<span class="ps-date">' + esc(fmtDate(ev)) + "</span>" +
       (n > 1 ? '<span class="ps-n">×' + n + "</span>" : "") + "</div>";
   }
@@ -150,7 +153,7 @@
     killMap();
     if (!data) { root.innerHTML = '<p class="muted">' + esc(L("Passet gick int' att hämta.", "Could not load the passport.")) + "</p>"; return; }
     var d = data, name = (A.getName && A.getName()) || L("Hemlig agent", "Secret agent");
-    var h = INK_SVG + '<div class="ps-cover"><div class="ps-crest" aria-hidden="true">🍺</div><div class="ps-ct">' +
+    var h = INK_SVG + '<div class="ps-cover"><div class="ps-crest" aria-hidden="true">' + ico("passport") + '</div><div class="ps-ct">' +
       esc(L("ÖLPASS", "BEER PASSPORT")) + '</div><div class="ps-cs">' + esc(L("KONUNGARIKET DALARNA · PINTSNOW", "KINGDOM OF DALARNA · PINTSNOW")) + "</div>" +
       '<div class="ps-holder">' + esc(name) + "</div>" +
       '<div class="ps-stats"><span><b>' + d.bars.length + "</b>" + esc(L("krogar", "bars")) + "</span><span><b>" + d.towns.length + "</b>" + esc(L("städer", "towns")) +
@@ -164,10 +167,10 @@
     if (geo.length && (window.L || window.mapboxgl)) h += '<div class="ps-map" id="ps-map" role="img" aria-label="' + esc(L("Karta med dina stämplar", "Map of your stamps")) + '"></div>';
     h += '<h4 class="ps-h">' + esc(L("Visum", "Visas")) + '</h4><div class="ps-miles">' + MILES.map(function (m) {
       var ok = reached(m, d);
-      return '<div class="ps-mile' + (ok ? " ok" : "") + '"><span class="ps-me" aria-hidden="true">' + m[2] + "</span><b>" + esc(L(m[3], m[4])) + "</b><small>" +
+      return '<div class="ps-mile' + (ok ? " ok" : "") + '"><span class="ps-me" aria-hidden="true">' + ico(ok ? m[2] : "lock") + "</span><b>" + esc(L(m[3], m[4])) + "</b><small>" +
         esc(ok ? (m[0] === "abroad" ? fmtDate(d.first_abroad) : L("klart", "done")) : (m[0] === "abroad" ? L("en krog utomlands", "a bar abroad") : d.bars.length + "/" + m[1])) + "</small></div>";
     }).join("") + "</div>";
-    if (d.countries.length) h += '<div class="ps-flags">🌍 ' + esc(d.countries.join(" · ")) + "</div>";
+    if (d.countries.length) h += '<div class="ps-flags">' + ico("globe") + esc(d.countries.join(" · ")) + "</div>";
     var towns = d.towns.slice().sort(function (a, b) { return String(b.first).localeCompare(String(a.first)); });
     h += '<h4 class="ps-h">' + esc(L("Städer", "Towns")) + '</h4><div class="ps-page">' + towns.map(function (t) { return stampHTML("town", t.town, t.first, t.nights | 0, "t:" + t.town); }).join("") + "</div>";
     var bars = d.bars.slice().sort(function (a, b) { return String(b.last).localeCompare(String(a.last)); });
@@ -237,7 +240,7 @@
       });
       // the zoom numbers here are GL zoom (Leaflet zoom − 1): 13 / 14 on the old raster map
       if (geo.length === 1) m.jumpTo({ center: [+geo[0].lng, +geo[0].lat], zoom: 12 });
-      else m.fitBounds(bounds, { padding: 28, maxZoom: 13, duration: 0 });
+      else m.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });   // 48 px: no pin is cut at the edge
       m.on("error", function (e) {
         var c = e && e.error && e.error.status;
         if ((c === 401 || c === 403) && mini === m) { try { m.remove(); } catch (x) {} mini = null; drawRaster(box, geo); }
