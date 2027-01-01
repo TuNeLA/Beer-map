@@ -175,7 +175,7 @@
           var on = Date.parse(n.night) === Date.parse(curNight);
           var tonight = String(n.evening || "").slice(0, 10) === eveNow();
           var b = el("button", { type: "button", role: "tab", class: "nl-night" + (on ? " on" : ""), "aria-selected": String(on) }, [
-            el("span", { text: dayLabel(n, tonight) }), (n.drinks | 0) ? el("b", { text: String(n.drinks | 0) }) : null]);
+            el("span", { text: dayLabel(n, tonight) })]);   // no number here: "Fre 15/1 4" read as a broken date, and nights are not ranked by drinks
           b.addEventListener("click", function () { if (!on) { root.innerHTML = '<p class="muted">…</p>'; draw(root, n.night); } });
           row.appendChild(b);
         });
@@ -193,7 +193,7 @@
       var grid = el("div", { class: "nl-grid nl-g3" });
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
       [[String(n), L("drycker", "drinks")],
-        [span, last ? L("sista ", "last ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
+        [span, last ? L("till ", "until ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
         grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
       });
       root.appendChild(grid);
