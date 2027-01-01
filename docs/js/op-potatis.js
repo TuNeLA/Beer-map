@@ -59,7 +59,7 @@
     function next() { var s = K.s; s.round++; pick(); s.twist = twistOn(s.round) ? +K.card("potatis-t", TWISTS.map(function (x, i) { return i; })) : null; s.phase = "cat"; K.save(); draw(); }
     function count() {   // the time on the stove depends on how many you are: − 5 +
       var s = K.s, num = el("b", { text: K.F(L("{0} personer", "{0} people"), s.n) }), step = function (d) { s.n = Math.max(3, Math.min(10, s.n + d)); num.textContent = K.F(L("{0} personer", "{0} people"), s.n); K.setTable({ n: s.n, names: null }); s.names = null; K.save(); K.S.feel("tap"); };
-      return el("div", { class: "op-step", role: "group", "aria-label": L("Hur många är ni?", "How many are you?") }, [el("button", { type: "button", text: "−", "aria-label": L("En färre", "One less"), onclick: function () { step(-1); } }), num, el("button", { type: "button", text: "+", "aria-label": L("En fler", "One more"), onclick: function () { step(1); } })]);
+      return el("div", { class: "op-step", role: "group", "aria-label": L("Hur många är ni?", "How many players?") }, [el("button", { type: "button", text: "−", "aria-label": L("En färre", "One less"), onclick: function () { step(-1); } }), num, el("button", { type: "button", text: "+", "aria-label": L("En fler", "One more"), onclick: function () { step(1); } })]);
     }
     function title(big) { return K.big(K.tx(CATS[K.s.cat]), { fit: big || "52,46,40,36,32", lines: 3 }); }
     function twist() { return K.s.twist == null ? null : el("div", { class: "op-twist", "data-gi": "dice", text: K.tx(TWISTS[K.s.twist]) }); }
@@ -100,7 +100,7 @@
       var s = K.s; s.mash[i] = (s.mash[i] | 0) + 1;
       if (s.mash[i] >= 3) { s.mash[i] = 0; s.phase = "task"; K.save(); K.forfeit({ i: i, on: next }); } else next();
     }
-    function cold() { var s = K.s; if (!s) return; s.phase = "cold"; K.save(); K.screen({ cls: "op-coldp", main: [art(1), K.big(L("Potatisen kallnade", "The potato went cold"), { fit: "40,36,32", lines: 2 }), p(L("Telefonen somnade mitt i. Tänd spisen igen.", "The phone fell asleep. Light the stove again."), "op-small")], foot: [K.main(L("Kör om", "Try again"), function () { s.phase = "cat"; K.save(); draw(); })] }); }
+    function cold() { var s = K.s; if (!s) return; s.phase = "cold"; K.save(); K.screen({ cls: "op-coldp", main: [art(1), K.big(L("Potatisen kallnade", "The potato went cold"), { fit: "40,36,32", lines: 2 }), p(L("Telefonen somnade mitt i. Tänd spisen igen.", "The phone fell asleep. Light the stove again."), "op-small")], foot: [K.main(L("Kör igen", "Try again"), function () { s.phase = "cat"; K.save(); draw(); })] }); }
     function draw() { var ph = K.s.phase; if (ph === "mos") sMos(true); else if (ph === "hot" || ph === "cold") cold(); else if (ph === "task") next(); else sCat(); }
     return { start: start, resume: draw, again: function () { if (K.s.phase === "cat") draw(); else next(); }, hide: function () { if (run) { run = null; K.still(); cold(); } },
       who: function () { K.who({ min: 3, max: 10, force: true, ok: function (n, names) { var s = K.s; if (!s) { start(); return; } s.n = n; s.names = names; s.mash = []; if (s.phase === "hot") s.phase = "cat"; K.save(); draw(); } }); },

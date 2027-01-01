@@ -76,7 +76,7 @@
       var s = K.s, row = el("div", { class: "op-order", "aria-label": L("Turordning", "Order") });
       for (var i = 0; i < s.n; i++) { var j = (s.start + i) % s.n; row.appendChild(el("span", { class: i ? "" : "on" }, [K.av(j, "op-avs"), el("small", { text: K.nm(j) })])); }
       K.screen({ cls: "op-talk", busy: true, sub: F(L("Runda {0}", "Round {0}"), s.round), main: [el("div", { class: "op-pill", "data-gi": "c-" + s.cw.id, text: catT() }), K.both(F(L("{0} börjar", "{0} starts"), K.nm(s.start)), { cls: "op-st", fit: "52,46,40,34,28", lines: 2 }),
-        p(L("Säg ett ord var om det hemliga ordet. Gå två varv.", "Say one word each about the secret word. Go round twice.")), p(s.imps.length > 1 ? L("Två av er bluffar.", "Two of you bluff.") : L("En av er bluffar.", "One of you bluffs."), "op-small"), row],
+        p(L("Säg ett ord var om det hemliga ordet. Gå två varv.", "Say one word each about the secret word. Go round twice.")), p(s.imps.length > 1 ? L("Två av er bluffar.", "Two of you are bluffing.") : L("En av er bluffar.", "One of you is bluffing."), "op-small"), row],
         foot: [K.main(L("Peka ut impostern", "Point at the imposter"), vote, { "data-gi": "point" }), K.sec(L("Glömt ordet?", "Forgot the word?"), forgot)] });
     }
     function forgot() {

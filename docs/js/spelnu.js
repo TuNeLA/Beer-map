@@ -26,7 +26,7 @@
   /* ---------- the games ---------- */
   // min / max = people, m = minutes (0 = all evening), f = the files of the game (after onephone.js). Förfest has its own screen.
   var GAMES = [
-    { id: "imposter", name: L("Imposter", "Imposter"), min: 3, max: 10, m: 5, f: ["party-imposter-words.js", "op-imp.js"], one: L("Alla utom en får samma ord. Vem bluffar?", "Everybody but one gets the same word. Who bluffs?") },
+    { id: "imposter", name: L("Imposter", "Imposter"), min: 3, max: 10, m: 5, f: ["party-imposter-words.js", "op-imp.js"], one: L("Alla utom en får samma ord. Vem bluffar?", "Everybody but one gets the same word. Who is bluffing?") },
     { id: "potatis", name: L("Heta potatisen", "Hot potato"), min: 3, max: 10, m: 3, f: ["op-potatis.js"], one: L("Säg ett ord och skicka vidare. Snabbt!", "Say a word and pass it on. Fast!") },
     { id: "tio", name: L("Tio blankt", "Ten flat"), min: 1, max: 10, m: 3, f: ["op-tio.js"], one: L("Stoppa den gömda klockan på 10,00.", "Stop the hidden clock on 10.00.") },
     { id: "tjugan", name: L("Tjugan", "The twenty"), min: 2, max: 6, m: 5, f: ["op-tjugan-c.js", "op-tjugan.js"], one: L("Tjugo låtsaskronor. Bjud med fingrarna.", "Twenty pretend kronor. Bid with your fingers.") },
@@ -168,7 +168,7 @@
     var x = mem().games.smyg; if (!x || !x.s || !x.s.on) return null;
     var pts = (x.s.names || []).map(function (n, i) { return [n, (x.s.pts || [])[i] | 0]; }).sort(function (a, b) { return b[1] - a[1]; }).filter(function (q) { return q[1] > 0; }).slice(0, 2);
     return el("button", { type: "button", class: "sn-hunt", "data-g": "smyg", onclick: function () { play("smyg", { resume: true, g: o && o.g, settle: o && o.settle }); } }, [pic("smyg"),
-      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has made it yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
+      el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has scored yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
   }
   function box(p, o) {
     var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(title(here().names), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];

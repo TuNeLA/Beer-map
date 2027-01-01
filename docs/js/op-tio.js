@@ -31,7 +31,7 @@
     function sReady(note) {
       var s = K.s, first = s.r === 0 && s.at === 0;
       var b = el("button", { type: "button", class: "op-round go", onclick: K.guard(function () { go(); }) }, [el("b", { text: L("Starta", "Start") })]);
-      K.screen({ cls: "op-tio1", chip: s.n ? undefined : false, busy: !first, sub: sub(), main: [el("div", { class: "op-to" }, [p(s.names ? L("Nu kör", "Now playing") : first ? L("Du som håller i telefonen är", "You who hold the phone are") : s.r ? L("Nu kör", "Now playing") : L("Skicka till vänster. Du är", "Pass it to the left. You are"), "op-kick"), who(s.at)]),
+      K.screen({ cls: "op-tio1", chip: s.n ? undefined : false, busy: !first, sub: sub(), main: [el("div", { class: "op-to" }, [p(s.names ? L("Nu kör", "Now playing") : first ? L("Du som håller i telefonen är", "You hold the phone. You are") : s.r ? L("Nu kör", "Now playing") : L("Skicka till vänster. Du är", "Pass it to the left. You are"), "op-kick"), who(s.at)]),
         el("div", { class: "op-goal" }, [el("small", { text: L("Stanna på", "Stop at") }), digits(T(GOAL), "nat")]), note ? p(note, "op-small") : first ? p(L("Klockan syns i tre sekunder. Resten räknar du i huvudet.", "You see the clock for three seconds. Count the rest in your head."), "op-small") : null, b] });
     }
     function go() {

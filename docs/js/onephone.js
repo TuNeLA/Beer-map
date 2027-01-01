@@ -247,9 +247,9 @@
   function done(o, n, names) { setTable({ n: n, names: names || null }); o.ok(n, names || null); }
   function head() { var g = PN.spelnu.game(st.id); return el("div", { class: "op-head" }, [PN.spelnu.pic(g.id, "big"), el("h1", { class: "op-name", text: g.name }), p(g.one, "op-rule")]); }
   function numScreen(o) {
-    var t = table(), h = PN.spelnu.here().names.length, guess = t ? t.n : h > 1 ? h + 1 : 0, grid = el("div", { class: "op-nums", role: "group", "aria-label": L("Hur många är ni?", "How many are you?") });
+    var t = table(), h = PN.spelnu.here().names.length, guess = t ? t.n : h > 1 ? h + 1 : 0, grid = el("div", { class: "op-nums", role: "group", "aria-label": L("Hur många är ni?", "How many players?") });
     for (var n = o.min; n <= o.max; n++) grid.appendChild(numBtn(n, n === guess, o));
-    screen({ cls: "op-who", chip: false, main: [head(), el("h2", { class: "op-q", text: L("Hur många är ni?", "How many are you?") }), grid, o.note ? p(o.note, "op-small") : null],
+    screen({ cls: "op-who", chip: false, main: [head(), el("h2", { class: "op-q", text: L("Hur många är ni?", "How many players?") }), grid, o.note ? p(o.note, "op-small") : null],
       foot: [sec(L("Skriv namn i stället", "Type names instead"), function () { nameScreen(o); }, { class: "gs-sec op-sec op-names" })] });
   }
   function numBtn(n, on, o) { return el("button", { type: "button", class: "op-num" + (on ? " on" : ""), "data-n": n, text: String(n), onclick: guard(function () { S().feel("tap"); var t = table(); done(o, n, t && t.names && t.names.length === n ? t.names : null); }) }); }
@@ -315,7 +315,7 @@
   // "Ge telefonen till Lisa": one person, one secret card. o = {i, first, kick, face, ms, open, broke: fn(), done: label, last, onDone, redo: fn, more: [buttons]}
   function pass(o) {
     var names = st.s && st.s.names, go = main(o.done || L("Klar, skicka vidare", "Done, pass it on"), function () { o.onDone(); }, { disabled: !o.open || null, "data-gia": o.last ? null : "right" });
-    var kick = o.kick || (names ? (o.first ? L("Den här är till", "This one is for") : L("Ge telefonen till", "Give the phone to")) : o.first ? L("Du som håller i telefonen är", "You who hold the phone are") : L("Skicka till vänster. Du är", "Pass it to the left. You are"));
+    var kick = o.kick || (names ? (o.first ? L("Den här är till", "This one is for") : L("Ge telefonen till", "Give the phone to")) : o.first ? L("Du som håller i telefonen är", "You hold the phone. You are") : L("Skicka till vänster. Du är", "Pass it to the left. You are"));
     var h = hold({ face: o.face, ms: o.ms, open: o.open, broke: o.broke, seen: function () { go.disabled = false; } });
     screen({ cls: "op-pass", busy: true, sub: o.sub, main: [el("div", { class: "op-to" }, [p(kick, "op-kick"), el("div", { class: "op-toname" }, [av(o.i, "op-avl"), big(nm(o.i), { fit: "48,42,36,30,26,22", lines: 1 })])]), h,
       o.redo ? el("button", { type: "button", class: "op-link", text: L("Var sigillet redan brutet? Dela om", "Was the seal broken already? Deal again"), onclick: guard(o.redo) }) : null], foot: [go].concat(o.more || []) });
@@ -388,7 +388,7 @@
       ["Titta på den mitt emot i tio sekunder utan att le.", "Look at the person across for ten seconds without a smile."], ["Byt namn med den till höger tills någon förlorar igen.", "Swap names with the person on your right until somebody loses again."],
       ["Skriv ditt namn med fel hand.", "Write your name with the wrong hand."], ["Säg \"pling\" varje gång någon skrattar, till nästa förlorare.", "Say \"ping\" each time somebody laughs, until the next loser."]],
     home: [["Ha jackan bak och fram tills någon förlorar igen.", "Wear your jacket back to front until somebody loses again."], ["Gå ut och gör en ny entré, med ljudeffekt.", "Go out and make a new entrance, with a sound effect."], ["Håll ett invigningstal för kylskåpet.", "Give an opening speech for the fridge."],
-      ["Gå modevisning till köket och tillbaka.", "Do a catwalk to the kitchen and back."], ["Servera snacks som en butler.", "Serve snacks like a butler."], ["Diska ett glas, med kommentatorsröst.", "Wash a glass and comment it like a sports match."], ["Välj nästa låt och försvara valet.", "Pick the next song and defend it."], ["Gör vågen ensam, tre gånger.", "Do the wave alone, three times."]],
+      ["Gå modevisning till köket och tillbaka.", "Do a catwalk to the kitchen and back."], ["Servera snacks som en butler.", "Serve snacks like a butler."], ["Diska ett glas, med kommentatorsröst.", "Wash a glass with a sports commentary."], ["Välj nästa låt och försvara valet.", "Pick the next song and defend it."], ["Gör vågen ensam, tre gånger.", "Do the wave alone, three times."]],
     all: [["Starta vågen runt bordet.", "Start the wave round the table."], ["Nynna en låt tills alla hänger på.", "Hum a song until everybody joins."], ["Hitta på ett handslag som alla lär sig.", "Invent a handshake that everybody learns."], ["Klappa en takt som växer. Alla hänger på.", "Clap a beat that grows. Everybody joins."],
       ["Räkna till tio ihop utan att två säger samma siffra.", "Count to ten together, never two people at the same time."]]
   };
