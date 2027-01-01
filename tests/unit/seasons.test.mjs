@@ -3,17 +3,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadScript } from "./load.mjs";
 
-const SC = () => loadScript("js/seasonclock.js").PNSeason;
-const S = SC();
-const at = (iso) => S._at(S._sthlmMs(iso));   // iso = Stockholm wall time
+// 1 Jan 2027: the days moved to js/seasoncal.js (window.PNCal) and the time is the phone's own. These tests are a phone in Stockholm
+// (the test hook tz); the zones, the new days and the movable dates: tests/unit/seasoncal.test.mjs
+const CAL = loadScript("js/seasoncal.js").PNCal;
+const clock = (extra) => loadScript("js/seasonclock.js", { PNCal: CAL, ...(extra || {}) }).PNSeason;
+const LOCAL = { location: { hostname: "localhost", pathname: "/", search: "" } };
+const S = clock(LOCAL); S._force({ tz: "Europe/Stockholm", langs: ["sv"] });
+const at = (iso) => S._at(S._wallMs(iso));
 
 test("seasons: Advent Sundays 2026 = 29 Nov, 6, 13, 20 Dec; 2027 = 28 Nov, 5, 12, 19 Dec; 2025 = 30 Nov", () => {
-  assert.deepEqual({ ...S._advent1(2026) }, { mo: 11, d: 29 });
-  assert.deepEqual({ ...S._advent1(2027) }, { mo: 11, d: 28 });
-  assert.deepEqual({ ...S._advent1(2025) }, { mo: 11, d: 30 });
-  assert.deepEqual({ ...S._advent1(2022) }, { mo: 11, d: 27 });   // 24 Dec 2022 = Saturday: Advent 4 = 18 Dec
-  assert.deepEqual({ ...S._advent1(2028) }, { mo: 12, d: 3 });    // 24 Dec 2028 = Sunday: Advent 4 = 24 Dec itself
-  const n = (mo, d, y = 2026) => S._adventN(y, mo, d);
+  const a1 = (y) => new Date(CAL.day("A+0", y) * 864e5).toISOString().slice(0, 10);
+  assert.equal(a1(2026), "2026-11-29"); assert.equal(a1(2027), "2027-11-28"); assert.equal(a1(2025), "2025-11-30");
+  assert.equal(a1(2022), "2022-11-27");   // 24 Dec 2022 = Saturday: Advent 4 = 18 Dec
+  assert.equal(a1(2028), "2028-12-03");   // 24 Dec 2028 = Sunday: Advent 4 = 24 Dec itself
+  const n = (mo, d, y = 2026) => CAL.adventN(y, mo, d);
   assert.equal(n(11, 28), 0); assert.equal(n(11, 29), 1); assert.equal(n(12, 5), 1); assert.equal(n(12, 6), 2);
   assert.equal(n(12, 12), 2); assert.equal(n(12, 13), 3); assert.equal(n(12, 20), 4); assert.equal(n(12, 24), 4);
   assert.equal(n(12, 26), 4); assert.equal(n(12, 27), 0); assert.equal(n(1, 2), 0);
@@ -33,8 +36,8 @@ test("seasons: Christmas 1 Dec – 13 Jan, glögg 1 – 26 Dec only, Lucia 13 De
   const d1 = at("2026-12-01T00:01"); assert.equal(d1.key, "xmas"); assert.equal(d1.glogg, true); assert.equal(d1.dress, "santa"); assert.equal(d1.tap, "xmas");
   assert.equal(at("2026-12-26T22:00").glogg, true);
   const d27 = at("2026-12-27T12:00"); assert.equal(d27.glogg, false); assert.equal(d27.key, "xmas"); assert.equal(d27.map.tree, true);
-  assert.equal(at("2027-01-13T22:00").key, "xmas");
-  assert.equal(at("2027-01-14T00:01").key, "winter");
+  assert.equal(at("2027-01-13T17:59").key, "xmas");   // from 18:00 it is Knut: the goat hat, and the tree lies on the street (seasoncal.test.mjs)
+  assert.equal(at("2027-01-14T05:00").key, "winter");
   const lu = at("2026-12-13T20:00"); assert.equal(lu.map.lucia, true); assert.equal(lu.map.advent, 3);
   assert.equal(at("2026-12-12T20:00").map.lucia, false);
   assert.equal(at("2026-11-29T18:00").map.advent, 1);   // 1st Advent before Christmas starts: candles only
@@ -45,11 +48,11 @@ test("seasons: New Year 31 Dec 18:00 – 1 Jan 03:00; fireworks from 00:00, no g
   assert.equal(at("2026-12-31T17:59").key, "xmas");
   const e = at("2026-12-31T18:00"); assert.equal(e.key, "newyear"); assert.equal(e.dress, "party"); assert.equal(e.glogg, false); assert.equal(e.map.fireworks, false);
   const m = at("2027-01-01T00:00"); assert.equal(m.map.fireworks, true); assert.equal(m.tap, "newyear");
-  assert.equal(m.map.fwStart, S._sthlmMs("2027-01-01T00:00"));
-  const late = at("2027-01-01T02:59"); assert.equal(late.map.fireworks, true); assert.equal(late.map.fwStart, S._sthlmMs("2027-01-01T00:00"));
+  assert.equal(m.map.fwStart, S._wallMs("2027-01-01T00:00"));
+  const late = at("2027-01-01T02:59"); assert.equal(late.map.fireworks, true); assert.equal(late.map.fwStart, S._wallMs("2027-01-01T00:00"));
   // owner 1 Jan 2027 ("You can still have some fireworks"): New Year's Day keeps the party look, and the fireworks come back 17-24
   const after = at("2027-01-01T03:00"); assert.equal(after.key, "newyear"); assert.equal(after.map.fireworks, false);
-  const eve = at("2027-01-01T17:05"); assert.equal(eve.map.fireworks, true); assert.equal(eve.map.fwStart, S._sthlmMs("2027-01-01T17:00"));
+  const eve = at("2027-01-01T17:05"); assert.equal(eve.map.fireworks, true); assert.equal(eve.map.fwStart, S._wallMs("2027-01-01T17:00"));
   const d2 = at("2027-01-02T00:00"); assert.equal(d2.key, "xmas"); assert.equal(d2.map.fireworks, false);
 });
 
@@ -66,8 +69,8 @@ test("seasons: Valborg 30 Apr all day (fires 18:00 – 01:00), spring April + Ma
 });
 
 test("seasons: Stockholm wall time across summer time (CEST +2 / CET +1)", () => {
-  assert.equal(S._sthlmMs("2027-06-25T21:00"), Date.parse("2027-06-25T19:00:00Z"));
-  assert.equal(S._sthlmMs("2026-12-13T20:00"), Date.parse("2026-12-13T19:00:00Z"));
+  assert.equal(S._wallMs("2027-06-25T21:00"), Date.parse("2027-06-25T19:00:00Z"));
+  assert.equal(S._wallMs("2026-12-13T20:00"), Date.parse("2026-12-13T19:00:00Z"));
   const p = S._parts(Date.parse("2026-12-31T23:30:00Z")); assert.equal(p.d, 1); assert.equal(p.mo, 1); assert.equal(p.h, 0);
 });
 
@@ -84,9 +87,9 @@ test("seasons: weather codes → snow / rain / fog levels; snow has fallen over 
 });
 
 test("seasons: the test hook works only in a test build (never on the live config)", () => {
-  const live = loadScript("js/seasonclock.js", { OLNU_CONFIG: { SUPABASE_URL: "https://wcdskpcevbhouvbytkhv.supabase.co" }, location: { hostname: "pintsnow.com", pathname: "/", search: "?season=xmas" } }).PNSeason;
+  const live = clock({ OLNU_CONFIG: { SUPABASE_URL: "https://wcdskpcevbhouvbytkhv.supabase.co" }, location: { hostname: "pintsnow.com", pathname: "/", search: "?season=xmas" } });
   assert.equal(live.testBuild(), false); assert.equal(live._force({ season: "xmas" }), false); assert.equal(live.now().forced, false);
-  const stg = loadScript("js/seasonclock.js", { OLNU_CONFIG: { SUPABASE_URL: "https://staging.supabase.co" }, location: { hostname: "tunela.github.io", pathname: "/Beer-map/", search: "?season=lucia&wx=snow3" } }).PNSeason;
+  const stg = clock({ OLNU_CONFIG: { SUPABASE_URL: "https://staging.supabase.co" }, location: { hostname: "tunela.github.io", pathname: "/Beer-map/", search: "?season=lucia&wx=snow3" } });
   assert.equal(stg.testBuild(), true); const s = stg.now(); assert.equal(s.map.lucia, true); assert.equal(s.wx.snow, 3); assert.equal(s.snowcap, true);
 });
 
@@ -107,13 +110,13 @@ test("seasons I-144: the snow look is the same all day, never the same two days 
   assert.equal(repeats, 0, "never the same look two days in a row");
   Object.values(count).forEach((n) => assert.ok(Math.abs(n - 730 / 4) <= 2, "even share: " + JSON.stringify(count)));
   // the same all day: 00:05, 12:00 and 23:55 Stockholm time give the same look (through the live state, snow weather)
-  const day = (iso) => { const w = loadScript("js/seasonclock.js", { location: { hostname: "localhost", pathname: "/", search: "" } }).PNSeason; w._force({ date: iso, wx: "snow" }); return w.now(); };
+  const day = (iso) => { const w = clock(LOCAL); w._force({ date: iso, wx: "snow" }); return w.now(); };
   const a = day("2027-02-11T00:05"), b = day("2027-02-11T12:00"), c = day("2027-02-11T23:55"), n = day("2027-02-12T00:05");
   assert.equal(a.snowlook, b.snowlook); assert.equal(b.snowlook, c.snowlook); assert.notEqual(c.snowlook, n.snowlook);
   assert.equal(a.snowlook, L(2027, 2, 11, false));
   // Christmas (Santa hat): no beanie; no snow = no look
   const x = day("2026-12-06T20:00"); assert.equal(x.dress, "santa"); assert.ok(!/beanie/.test(x.snowlook) && x.snowlook, x.snowlook);
-  const w = loadScript("js/seasonclock.js", { location: { hostname: "localhost", pathname: "/", search: "" } }).PNSeason;
+  const w = clock(LOCAL);
   w._force({ date: "2027-02-11T20:00", wx: "clear" }); assert.equal(w.now().snowlook, "");
   // the test hook: snow=beanie on a hat day = flakes; "" = back to the daily pick
   w._force({ date: "2026-12-06T20:00", wx: "snow", snow: "frost+beanie" }); assert.equal(w.now().snowlook, "frost+flakes");

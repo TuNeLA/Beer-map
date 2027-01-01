@@ -2,7 +2,7 @@
    init, onAuthed, onPoll, hudChipsHTML (max ONE chip), hudClick, barPopupHTML. Client only: no migration, no push, no new button.
    - Weather: Open-Meteo forecast API (free, no key, CC BY 4.0, non-commercial use; attribution in the sheet). One call per
      ~0.1° cell (≈ 10 km, the user's town) per 30 min, cached in localStorage olnu.ute.wx. Nothing is sent but the rounded point.
-     Not fetched 02:00–09:00 or while the tab is hidden.
+     Not fetched 05:00–09:00 or while the tab is hidden.
    - Uteväder = no rain now (precipitation 0, weather code < 51) and no rain likely in the next 2 h (probability < 50 %), and
      ≥ 14 °C, or a sunny evening (clear sky, after 16:00, daylight, ≥ 11 °C).
    - Uteservering = bars.json `outdoor: 1` (OSM outdoor_seating / beer_garden, scripts/fetch-bars.mjs) or type biergarten.
@@ -71,7 +71,7 @@
   }
   function load(force) {
     var p = here(), cell = cellOf(p), h = hourNow();
-    if (!p || busy || document.hidden || (h >= 2 && h < 9)) return;
+    if (!p || busy || document.hidden || (h >= 5 && h < 9)) return;
     if (!force && cached(cell)) return;
     if (Date.now() - lastTry < 60000) return;
     lastTry = Date.now(); busy = true;
@@ -85,7 +85,7 @@
       if (d) { wx = { cell: cell, at: Date.now(), d: d }; U.ls.setJSON(WX_KEY, wx); changed(); }
     }).catch(function () {}).then(function () { clearTimeout(tm); busy = false; });
   }
-  function changed() { try { A.updateCounts(); } catch (e) {} }
+  function changed() { try { A.updateCounts(); } catch (e) {} try { window.PNSeason && window.PNSeason.check(); } catch (e) {} }   // the snow look comes with the answer, not up to a minute later
   function current() { var p = here(); return p ? cached(cellOf(p)) : null; }
   function isDry(d) { return d && d.pr <= 0 && d.code < 51 && d.p2 < 50; }
   function sunnyEve(d) { return d && d.code <= 1 && d.day && hourNow() >= 16 && d.t >= 11; }
@@ -190,7 +190,7 @@
         (right ? '<span class="ute-wx">' + esc(right) + "</span>" : "") + "</div>";
     },
     // tests / other modules
-    good: good, isOutdoor: isOut, nearOut: nearOut, current: current, sheet: sheet,
+    good: good, isOutdoor: isOut, nearOut: nearOut, current: current, sheet: sheet, cell: function () { return cellOf(here()); },   // js/seasonclock.js
     _set: function (d, cell) { wx = { cell: cell || cellOf(here()), at: Date.now(), d: d }; chipCache.key = ""; changed(); }
   };
 })();

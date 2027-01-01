@@ -350,7 +350,9 @@
     normal: ["o1", "o2", "o3", "o4", "o5"].concat(COOL)
   };
   // the ring / edge colour and the calm mark of each family
-  var MARK = { xmas: ["snowflake", {}], newyear: ["twinkle", {}], midsummer: ["flower", { n: 9, c: "#ffffff" }], valborg: ["tussilago", {}], spring: ["tussilago", {}], autumn: ["maple", {}], normal: ["star", {}] };
+  var MARK = { xmas: ["snowflake", {}], newyear: ["twinkle", {}], midsummer: ["flower", { n: 9, c: "#ffffff" }], valborg: ["tussilago", {}], spring: ["tussilago", {}], autumn: ["maple", {}], normal: ["star", {}],
+    star: ["paperstar", {}], goat: ["horns", {}], lantern: ["redlantern", {}], semla: ["semla", {}], heart: ["heart", {}] };   // js/seasoncal.js, 1 Jan 2027
+  ["star", "goat", "lantern", "semla", "heart"].forEach(function (k) { FAM[k] = FAM.normal; });
 
   /* ---------- engine ---------- */
   var last = {}, running = [], stats = { plays: 0, frames: 0, last: "", fam: "", marks: 0 };

@@ -1,4 +1,5 @@
-# Usage: python3 objs.py <out folder>   (needs shapely; only for making the files, not for the app)
+# Usage: python3 scripts/objs.py docs/season/obj   (needs shapely; only for making the files, not for the app)
+# It writes only the objects whose file is already there (or all: --all), so the app holds no file that nothing shows.
 # All map objects as prisms (fill-extrusion). Two kinds: "lie" = a layered picture on the ground (100 units high), "stack" = slices of a real body (metres).
 # x right (east), y up (north). part = (geometry, base, height, colour, emissive, fx). fx: 0 still, 1-3 = twinkle groups.
 import math, json, random, sys, os
@@ -14,7 +15,7 @@ def rect(x0, y0, x1, y1, r=0):
     return box(x0 + r, y0 + r, x1 - r, y1 - r).buffer(r, quad_segs=4) if r else box(x0, y0, x1, y1)
 def poly(*p): return Polygon(p).buffer(0)
 def line(p, w, cap="round"): return LineString(p).buffer(w / 2, quad_segs=5, cap_style=cap, join_style="round")
-def taper(p, w0, w1): return unary_union([Polygon([(0, 0)])] if 0 else [LineString([p[i], p[i + 1]]).buffer((w0 + (w1 - w0) * i / (len(p) - 2)) / 2, quad_segs=4) for i in range(len(p) - 1)])
+def taper(p, w0, w1): return unary_union([Polygon([(0, 0)])] if 0 else [LineString([p[i], p[i + 1]]).buffer((w0 + (w1 - w0) * i / max(1, len(p) - 2)) / 2, quad_segs=4) for i in range(len(p) - 1)])
 def arc(cx, cy, rx, ry, a0, a1, n=18): return [(cx + rx * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + ry * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 def star(n, R, r, rot=90, x=0, y=0): return Polygon([(x + math.cos(math.radians(rot + i * 180 / n)) * (r if i % 2 else R), y + math.sin(math.radians(rot + i * 180 / n)) * (r if i % 2 else R)) for i in range(2 * n)])
 def smooth(g, a): return g.buffer(a, quad_segs=5).buffer(-2 * a, quad_segs=5).buffer(a, quad_segs=5)
@@ -49,16 +50,58 @@ def halves(o, cx, cy, n, R, r, rot, b, h, light, dark, fx=0, e=0.9):   # star po
 # ---------- 1. Orthodox Christmas (6-7 January) ----------
 o = O["zirka"] = Obj("lie", "The eight-point star that carol singers carry on a pole (Ukraine, Serbia, Romania, Russia)").coin()
 o.add(rect(-2.2, -60, 2.2, -10), 2, 6, "#8a5a2b", 0.6)
-for s_, c_ in ((-1, RED), (1, "#3f86f0")): o.add(line([(s_ * 5, -18), (s_ * 13, -30), (s_ * 9, -40), (s_ * 17, -52)], 5.5, "flat"), 2, 5, c_)
-halves(o, 0, 9, 4, 37, 19, 45, 2, 9, "#7db8ff", "#3f7ae2"); halves(o, 0, 9, 4, 46, 18, 90, 2, 12, "#ffd95e", "#e0941a")
-for i in range(8): a = math.radians(90 + 45 * i); q = 47 if i % 2 == 0 else 38; o.add(circ(q * math.cos(a), 9 + q * math.sin(a), 3.4, 3), 2, 13.5, RED, 0.9)
-o.add(circ(0, 9, 18), 12, 14, RED); o.add(circ(0, 9, 18).difference(circ(0, 9, 15)), 14, 15.2, GOLD, 0.95); o.add(star(8, 13, 6, 90, 0, 9), 14, 16, GOLD3, 1, 1); o.add(circ(0, 9, 3.6, 4), 16, 17.2, "#ffffff", 1)
+for s_, c_ in ((-1, RED), (1, "#2f9a4c")): o.add(line([(s_ * 5, -18), (s_ * 13, -30), (s_ * 9, -40), (s_ * 17, -52)], 5.5, "flat"), 2, 5, c_)
+# gold, red and green: blue + gold reads as a flag, blue + red + white as an other one, and this star belongs to many countries
+halves(o, 0, 9, 4, 37, 19, 45, 2, 9, "#ff6a55", "#b81f2b"); halves(o, 0, 9, 4, 46, 18, 90, 2, 12, "#ffd95e", "#e0941a")
+for i in range(8): a = math.radians(90 + 45 * i); q = 47 if i % 2 == 0 else 38; o.add(circ(q * math.cos(a), 9 + q * math.sin(a), 3.4, 3), 2, 13.5, ("#ffffff", "#3fb35c")[i % 2], 0.9)
+o.add(circ(0, 9, 18), 12, 14, "#1f6b3f"); o.add(circ(0, 9, 18).difference(circ(0, 9, 15)), 14, 15.2, RED, 0.95); o.add(star(8, 13, 6, 90, 0, 9), 14, 16, GOLD3, 1, 1); o.add(circ(0, 9, 3.6, 4), 16, 17.2, "#ffffff", 1)
 o = O["candles"] = Obj("lie", "Thin honey-wax candles in a round tray with sand, as in an Orthodox church").coin()
 o.add(ell(0, 6, 40, 34), 2, 2.5, "#2a2350", 0.9); o.add(ell(0, 10, 27, 24), 2.5, 3.0, "#4a3050", 0.95)
 for x, y, hh in ((-24, -24, 22), (-12, -26, 33), (0, -27, 42), (12, -26, 29), (24, -24, 37)):
     o.add(rect(x - 2.6, y, x + 2.6, y + hh, 1), 3, 8, "#e0a63c", 0.8); o.add(rect(x - 2.6, y + 1, x - 0.9, y + hh - 1), 8, 8.6, "#f7cf7a", 0.95); top = y + hh + 1
     o.add(flame(x, top, 9.5, 16), 8, 10, "#ff8a1e", 1, 1 + (int(x) // 12) % 3); o.add(flame(x, top + 1, 6, 11), 10, 11.5, "#ffd257", 1); o.add(flame(x, top + 1.5, 3, 6), 11.5, 12.4, "#fffbe6", 1)
 bowl = ell(0, -24, 38, 24).intersection(box(-60, -60, 60, -24)); o.puff(bowl, 2, 11, "#8a5a0c", "#e5a52a"); o.add(ell(0, -24, 38, 6), 3, 9.5, "#d8c08c", 0.8); o.add(rect(-12, -52, 12, -46.5, 2), 2, 8, "#c98a16")
+
+# ---------- 1b. Tjugondag Knut (13 January, Sweden and Finland): the straw goat, and the tree that goes out ----------
+STR, STR2, STR3 = "#f2c860", "#a06a1a", "#ffe9a8"
+def band(o, a, b, w, z, c=RED): o.add(line([a, b], w, "flat"), z, z + 1.8, c, 0.95); o.add(line([a, b], w * 0.3, "flat"), z + 1.8, z + 2.2, "#ff9a8f", 1)
+o = O["bock"] = Obj("lie", "The Christmas goat of straw with red ribbons (Sweden, Finland)").coin(plate="#14351f")
+o.add(circ(0, 0, 61.5, 12).intersection(unary_union([ell(-16, -62, 60, 21), ell(32, -62, 46, 19)])), 2, 3.4, "#dfe9ff", 0.9)
+for x0, x1, k in ((-20, -26, 0.9), (17, 13, 0.9), (-27, -34, 1), (24, 27, 1)):   # the two far legs first
+    b_ = 2 if k < 1 else 4; o.puff(taper([(x0, 0), ((x0 + x1) / 2, -22), (x1, -45)], 9.5, 6.4), b_, b_ + 9, STR2, STR if k == 1 else "#d9a640", 1.0); m_ = ((x0 + x1) / 2, -24); band(o, (m_[0] - 4.2, m_[1]), (m_[0] + 4.2, m_[1]), 3.4, b_ + 9)
+tail = unary_union([taper([(-32, 6), (-40, 12 + i * 4), (-46 + i * 2.4, 18 + i * 5.5)], 5, 1.6) for i in range(4)]); o.puff(tail, 4, 12, STR2, STR3, 0.7)
+bundle = smooth(unary_union([ell(-3, 3, 33, 14), rect(-32, -8, 27, 14, 8)]), 2); o.puff(bundle, 2, 16, STR2, STR, 1.6)
+for i in range(6): o.add(line([(-31 + i, -6 + i * 3.7), (26 - i * 0.6, -6.5 + i * 3.9)], 0.9, "flat").intersection(bundle.buffer(-2.4)), 16, 16.6, "#c48a2c" if i % 2 else STR3, 0.95)
+neck = taper([(20, 4), (28, 18), (33, 30)], 17, 12); o.puff(neck, 4, 17, STR2, STR, 1.4)
+head = smooth(unary_union([ell(37, 32, 9.5, 7.6, -12), taper([(38, 32), (50, 26)], 12, 7.4)]), 1); o.puff(head, 6, 19, STR2, STR3, 1.3)
+def sh(r, w0, w1, dx=0, dy=0): return taper([(17 + dx + r * 1.12 * math.cos(math.radians(a)), 33 + dy + r * math.sin(math.radians(a))) for a in range(4, 190, 11)], w0, w1)
+o.puff(sh(20, 7, 3, -4, 1.5), 8, 14, STR2, "#d9a640", 0.9); HN = sh(20, 7.4, 3); o.puff(HN, 10, 19, STR2, STR, 0.9)
+for a in (28, 62, 96, 130): r_ = math.radians(a); band(o, (17 + 15.6 * 1.12 * math.cos(r_), 33 + 15.6 * math.sin(r_)), (17 + 24.4 * 1.12 * math.cos(r_), 33 + 24.4 * math.sin(r_)), 3.6, 19)
+o.puff(smooth(poly((30, 36), (20, 33.5), (19, 29), (31, 31)), 0.8), 14, 21, STR2, STR3, 0.8)
+for i in range(4): o.add(taper([(43 - i * 2.2, 23 - i * 0.4), (42 - i * 2.6, 14), (39 - i * 3, 6 - (i % 2) * 2)], 2.6, 1), 8, 15, STR3 if i % 2 else "#e0b24a", 0.95)
+o.add(circ(40, 33.6, 1.7, 4), 19, 20, "#3a2410", 0.9); o.add(line([(48.6, 24.6), (52, 25.8)], 1.1), 19, 19.8, "#7a4a12", 0.9)
+for x_ in (-22, -3, 15): band(o, (x_, -12), (x_, 18), 4.6, 16)
+band(o, (18.5, 18), (34.5, 9.5), 4.8, 17)
+for s_ in (-1, 1): o.add(smooth(poly((27, 13.5), (27 + s_ * 11, 20), (27 + s_ * 12.5, 8)), 0.9), 18, 21.5, RED, 0.95); o.add(taper([(27, 12), (27 + s_ * 4, 2), (27 + s_ * 7, -6)], 3.4, 3.4), 18, 20.5, "#b81f2b", 0.95)
+o.add(circ(27, 13.5, 3, 4), 20, 23, "#ff6a55", 1); o.add(circ(27, 4.6, 2.9, 4), 19, 23, GOLD, 1, 1)
+for x, y, f in ((-44, 34, 1), (-20, 47, 2), (47, -22, 3), (-48, -6, 2), (4, -38, 1)): o.add(star(6, 2.6, 1.1, 90, x, y), 2, 5, "#ffffff", 1, f)
+
+o = O["gran"] = Obj("lie", "Knut: the tree is thrown out. It lies in the snow, the star fell off, needles all round").coin(plate="#1b2450")
+o.add(ell(-2, -14, 56, 30, 0, 10), 2, 3.2, "#c3d2f5", 0.9); o.add(ell(-4, -12, 50, 25, 0, 10), 3.2, 4, "#eef4ff", 0.95)
+ROT = -72; TR = lambda g: A.translate(A.rotate(g, ROT, origin=(0, 0)), -2, 0)
+o.puff(TR(rect(-4, -54, 4, -36, 1)), 4, 10, "#4a2c12", "#8a5a2b", 1)
+T_ = ((-38, 30, 27), (-20, 25, 24), (-2, 20, 21), (14, 14.5, 19))   # from the foot to the top: y, half width, height
+for i, (y, w, h_) in enumerate(T_):
+    n_ = 6 - i // 2; edge = [(-w + 2 * w * k / n_, y + (0 if k % 2 == 0 else 4.4)) for k in range(n_ + 1)]
+    g = Polygon([(0, y + h_ + 6)] + [(-w * 0.52, y + h_ * 0.5)] + edge + [(w * 0.52, y + h_ * 0.5)]).buffer(0); z = 4 + i * 3; o.puff(TR(smooth(g, 0.8)), z, z + 8, "#0f3f22", ("#1f7a3c", "#25893f")[i % 2], 1.6)
+    o.add(TR(Polygon([(0, y + h_ + 5), (-w * 0.5, y + h_ * 0.5), (-w * 0.8, y + 4.5), (-w * 0.2, y + h_ * 0.42)]).buffer(0)).intersection(TR(g.buffer(-2.2))), z + 8, z + 8.7, "#3fae58", 0.95)
+for x, y, c, f in ((-12, -24, "#ff5a4a", 1), (11, -8, "#ffd257", 2), (-5, 8, "#6fc3ff", 3)): p_ = TR(Point(x, y)); o.add(circ(p_.x, p_.y, 3.4, 4), 14, 22, c, 1, f); o.add(circ(p_.x - 1, p_.y + 1, 1.1, 3), 22, 22.8, "#ffffff", 1)
+for x, y, c in ((-30, -34, "#ff5a4a"), (30, -30, "#ffd257")): o.add(circ(x, y, 3.6, 4), 4, 9, c, 1); o.add(circ(x - 1, y + 1.1, 1.1, 3), 9, 9.8, "#ffffff", 1)
+o.add(A.rotate(star(5, 10.5, 4.6, 90, 40, 27), 16, origin=(40, 27)), 2, 8, "#e08a14", 0.8); o.add(A.rotate(star(5, 8.6, 3.7, 90, 40, 27), 16, origin=(40, 27)), 8, 9.6, "#ffd95e", 1, 2)
+rn = random.Random(3)
+for i in range(30):
+    a = rn.uniform(0, TAU); r_ = rn.uniform(0.62, 1.0); x, y = -2 + 50 * r_ * math.cos(a), -14 + 25 * r_ * math.sin(a); q = rn.uniform(0, math.pi); o.add(line([(x - 2.1 * math.cos(q), y - 2.1 * math.sin(q)), (x + 2.1 * math.cos(q), y + 2.1 * math.sin(q))], 1.1), 4, 5, ("#1f7a3c", "#2c9a4c")[i % 2], 0.9)
+for k in range(3): o.add(line(arc(-4, 4, 40 + k * 7, 34 + k * 5, 112 - k * 2, 138 - k * 4, 6), 1.7), 2, 4, "#8fa6e8", 0.9)   # it just landed
 
 # ---------- 2. Lunar New Year (from 6 February 2027, year of the goat) ----------
 o = O["lantern"] = Obj("stack", "One hanging lantern, real metres. It floats: base 4.2 m. A string = many of them")
@@ -263,7 +306,7 @@ if __name__ == "__main__":
             P = Polygon(p["r"][0], p["r"][1:])
             if not P.is_valid or P.area <= 0 or p["b"] >= p["h"]: bad += 1; print("  BAD", n, p["c"], p["b"], p["h"], P.is_valid, round(P.area, 2))
         print("%-11s %5d %6d %6d %6.1f  %s" % (n, len(d["parts"]), pts, tr, len(json.dumps(d, separators=(",", ":"))) / 1024, d["box"]))
-    print("bad parts:", bad); out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/t8/season/obj"; os.makedirs(out, exist_ok=True)
-    for n, d in D.items(): open(os.path.join(out, n + ".json"), "w").write(json.dumps(d, separators=(",", ":"), ensure_ascii=False))
-    json.dump(D, open("/tmp/t8/objs.json", "w"), separators=(",", ":")) if os.path.isdir("/tmp/t8") else None
+    print("bad parts:", bad); out = sys.argv[1] if len(sys.argv) > 1 else "docs/season/obj"; os.makedirs(out, exist_ok=True)
+    for n, d in D.items():
+        if os.path.exists(os.path.join(out, n + ".json")) or "--all" in sys.argv: open(os.path.join(out, n + ".json"), "w").write(json.dumps(d, separators=(",", ":"), ensure_ascii=False))
     sys.exit(1 if bad else 0)

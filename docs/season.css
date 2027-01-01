@@ -10,6 +10,11 @@
   --ss-vb-1: #ffb15a; --ss-vb-2: #f0601e; --ss-vb-3: #9c2a06; --ss-vb-ink: #2a0b00; --ss-vb-rim: #fff1d6; --ss-vb-glow: rgba(255,110,30,.45);
   --ss-ms-1: #c8f07a; --ss-ms-2: #5cbf3a; --ss-ms-3: #2a7a1e; --ss-ms-ink: #0d2806; --ss-ms-rim: #fffbe0; --ss-ms-glow: rgba(150,230,90,.4);
   --ss-au-1: #ffb766; --ss-au-2: #e2681c; --ss-au-3: #8a3006; --ss-au-ink: #2a0f00; --ss-au-rim: #ffe9c8; --ss-au-glow: rgba(240,120,30,.42);
+  /* January and February 2027: spruce green + gold (the star days), lantern red (Lunar New Year), cream (Fettisdagen), pink (14 February) */
+  --ss-ep-1: #5fb37a; --ss-ep-2: #1f6b3f; --ss-ep-3: #0b2f1c; --ss-ep-ink: #fff1c4; --ss-ep-rim: #ffd87a; --ss-ep-glow: rgba(120,200,140,.38);
+  --ss-ln-1: #ff7a4d; --ss-ln-2: #c81e14; --ss-ln-3: #6e0a06; --ss-ln-ink: #ffe9a8; --ss-ln-rim: #ffc93c; --ss-ln-glow: rgba(255,120,60,.42);
+  --ss-se-1: #fff6e0; --ss-se-2: #f1d9a8; --ss-se-3: #a8702e; --ss-se-ink: #4a2508; --ss-se-rim: #ffffff; --ss-se-glow: rgba(255,226,170,.4);
+  --ss-he-1: #ff9dbb; --ss-he-2: #cf1a55; --ss-he-3: #7a0c34; --ss-he-ink: #fff0f4; --ss-he-rim: #ffd3df; --ss-he-glow: rgba(255,90,140,.4);
   --ss-dark: rgba(10,15,28,.9); --ss-shade: rgba(0,0,0,.35);
   /* I-144 snow (frost rim, knit beanie, flakes): ice blues, navy knit with the amber band, a cream pompom */
   --ss-snow: #ffffff; --ss-ice-1: #e9f6ff; --ss-ice-2: #a9d8ff; --ss-ice-3: #6fb7ef; --ss-flake-edge: rgba(10,15,28,.38);
@@ -38,6 +43,16 @@
 .ss-dress.ss-down{transform:translateY(3px) scale(.95)}   /* set by js/seasondress.js on pointerdown (no :has(:active): it re-checks styles on every tap anywhere) */
 .ss-dress.ss-hop .ss-d,.ss-dress.ss-hop .ss-fl-hat{animation:ssHop var(--m-7) var(--e-pop)}
 @keyframes ssHop{0%{translate:0 0}35%{translate:0 -9px}62%{translate:0 1px}100%{translate:0 0}}
+/* 1 Jan 2027: with the hop after a tap the star turns a quarter (it looks the same then), the lion blinks and moves its ears, the hearts wobble */
+.ss-dress .ss-turn,.ss-dress .ss-eyes,.ss-dress .ss-ear{transform-box:fill-box;transform-origin:center}
+.ss-dress .ss-wob{transform-box:fill-box;transform-origin:50% 100%}
+.ss-dress.ss-hop .ss-turn{animation:ssTurn var(--m-7) var(--e-out)}
+.ss-dress.ss-hop .ss-eyes{animation:ssBlink var(--m-7) var(--e-std)}
+.ss-dress.ss-hop .ss-ear,.ss-dress.ss-hop .ss-wob1{animation:ssWob var(--m-7) var(--e-std)}
+.ss-dress.ss-hop .ss-wob2{animation:ssWob var(--m-7) var(--e-std) reverse}
+@keyframes ssTurn{to{rotate:90deg}}
+@keyframes ssBlink{0%,70%,100%{scale:1 1}35%{scale:1 .1}}
+@keyframes ssWob{0%,100%{rotate:0deg}25%{rotate:-12deg}50%{rotate:10deg}75%{rotate:-6deg}}
 /* T-19 (review 13 Dec, FX-10; replaces OWNER-INPUTS A37 "the hat stays"): in "Ångra" and the wait the hat lifts away (fade 150 ms)
    so the whole Ångra / timer ring shows; it comes back when ÖL! is ready. Reduced motion: no fade (see the end of the file). */
 .beer-wrap.ud .ss-dress,.beer-wrap.cd .ss-dress{z-index:4;opacity:0}
@@ -47,6 +62,10 @@
 
 /* ---------- the button colour per season (at rest only: the wait and "Ångra" keep their own look) ---------- */
 body.ss-c-xmas #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-xmas-1);--ss-2:var(--ss-xmas-2);--ss-3:var(--ss-xmas-3);--ss-ink:var(--ss-xmas-ink);--ss-rim:var(--ss-xmas-rim);--ss-glow:var(--ss-xmas-glow)}
+body.ss-c-ep #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ep-1);--ss-2:var(--ss-ep-2);--ss-3:var(--ss-ep-3);--ss-ink:var(--ss-ep-ink);--ss-rim:var(--ss-ep-rim);--ss-glow:var(--ss-ep-glow)}
+body.ss-c-ln #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ln-1);--ss-2:var(--ss-ln-2);--ss-3:var(--ss-ln-3);--ss-ink:var(--ss-ln-ink);--ss-rim:var(--ss-ln-rim);--ss-glow:var(--ss-ln-glow)}
+body.ss-c-semla #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-se-1);--ss-2:var(--ss-se-2);--ss-3:var(--ss-se-3);--ss-ink:var(--ss-se-ink);--ss-rim:var(--ss-se-rim);--ss-glow:var(--ss-se-glow)}
+body.ss-c-heart #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-he-1);--ss-2:var(--ss-he-2);--ss-3:var(--ss-he-3);--ss-ink:var(--ss-he-ink);--ss-rim:var(--ss-he-rim);--ss-glow:var(--ss-he-glow)}
 body.ss-c-newyear #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ny-1);--ss-2:var(--ss-ny-2);--ss-3:var(--ss-ny-3);--ss-ink:var(--ss-ny-ink);--ss-rim:var(--ss-ny-rim);--ss-glow:var(--ss-ny-glow)}
 body.ss-c-valborg #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-vb-1);--ss-2:var(--ss-vb-2);--ss-3:var(--ss-vb-3);--ss-ink:var(--ss-vb-ink);--ss-rim:var(--ss-vb-rim);--ss-glow:var(--ss-vb-glow)}
 body.ss-c-midsummer #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ms-1);--ss-2:var(--ss-ms-2);--ss-3:var(--ss-ms-3);--ss-ink:var(--ss-ms-ink);--ss-rim:var(--ss-ms-rim);--ss-glow:var(--ss-ms-glow)}
@@ -97,8 +116,45 @@ body.ss-glogg .beer-btn.cooldown:not(.undo){background:
 .pm-burst[data-fam="spring"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-sp),inset 0 0 160px 60px var(--ss-edge-sp)}
 .pm-burst[data-fam="autumn"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-au),inset 0 0 160px 60px var(--ss-edge-au)}
 
+/* ---------- the holiday card and its sheet (js/seasoncard.js, 1 Jan 2027) ---------- */
+:root{--hol-night-1:#0f1a3f;--hol-night-2:#2f4690;--hol-red-1:#e5392c;--hol-red-2:#b3150d;--hol-red-3:#6e0a06;--hol-gold:#ffc93c;--hol-gold-2:#ffe9a8;--hol-paper:#fff6e2;--hol-ink:#7a0c07}
+.dl-cap.hol-m{padding-left:64px !important;min-height:64px;box-sizing:border-box}
+.dl-cap.hol-m::before{content:"";position:absolute;left:12px;top:calc(50% - 20px);width:40px;height:40px;background:var(--hol-mark) center/contain no-repeat}
+.hol{display:grid;gap:var(--sp-3)}
+.hol-pic{display:block;width:100%;height:196px;border-radius:var(--r-lg);background:linear-gradient(180deg,var(--hol-night-1),var(--hol-night-2))}
+.hol p{margin:0}
+.hol .hol-li{font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.hol .hol-h{margin-top:var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.hol-hi li{display:block}
+.hol-hi li+li{border-top:1px solid var(--ds-border)}
+.hol-hi .ds-row{text-align:left;cursor:pointer}
+.hol-hi-t{display:grid;flex:1 1 auto;min-width:0}
+.hol-hi-t b{font:600 var(--fs-18)/26px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
+.hol-hi-t b[dir="rtl"]{text-align:left}
+.hol-hi-t span{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.hol-hi-i{flex:0 0 20px;width:20px;height:20px;color:var(--ds-amber-t)}
+.hol-hi-i svg{display:block;width:20px;height:20px}
+.hol .hol-go{width:100%}
+/* the red envelope: the flap opens, the wish of the day comes up and stands in front */
+.hol-env{position:relative;display:block;width:100%;height:236px;padding:0;border:0;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;color:var(--hol-ink);background:radial-gradient(circle at 50% 38%,var(--hol-red-1),var(--hol-red-2) 46%,var(--hol-red-3) 100%)}
+.hol-env>span{position:absolute;left:50%}
+.hol-env-body{top:30px;width:124px;height:160px;margin-left:-62px;z-index:2;border-radius:var(--r-sm);background:linear-gradient(160deg,var(--hol-red-1),var(--hol-red-2));box-shadow:0 0 0 2px var(--hol-gold),0 10px 24px rgba(0,0,0,.4)}
+.hol-env-flap{top:30px;width:124px;height:58px;margin-left:-62px;z-index:3;border-radius:var(--r-sm) var(--r-sm) 0 0;background:linear-gradient(180deg,var(--hol-red-2),var(--hol-red-1));clip-path:polygon(0 0,100% 0,62% 92%,50% 100%,38% 92%);transform-origin:50% 0;transition:transform var(--m-5) var(--e-std)}
+.hol-env-coin{top:78px;width:56px;height:56px;margin-left:-28px;z-index:4;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--hol-gold-2),var(--hol-gold));box-shadow:0 2px 6px rgba(0,0,0,.35);transition:opacity var(--m-3) var(--e-std)}
+.hol-env-card{top:44px;width:176px;min-height:128px;margin-left:-88px;box-sizing:border-box;padding:14px 10px;z-index:1;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;border-radius:var(--r-md);background:var(--hol-paper);box-shadow:0 0 0 2px var(--hol-gold),0 12px 26px rgba(0,0,0,.45);transform:scale(.62);opacity:0}
+.hol-env-card b{font:700 var(--fs-34)/42px system-ui,sans-serif;color:var(--hol-red-2)}
+.hol-env-card i{font:400 var(--fs-14)/20px var(--ds-sans)}
+.hol-env-card span{font:600 var(--fs-16)/22px var(--ds-sans)}
+.hol-env-hint{bottom:12px;width:100%;margin-left:-50%;z-index:6;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--hol-gold-2);text-align:center}
+.hol-env.on .hol-env-flap{transform:scaleY(-.72);z-index:0}
+.hol-env.on .hol-env-coin{opacity:0}
+.hol-env.on .hol-env-card{transform:none;opacity:1;z-index:5;animation:holCard var(--m-8) var(--e-std)}
+@keyframes holCard{0%{transform:scale(.62);opacity:0;z-index:1}20%{transform:scale(.62);opacity:1;z-index:1}60%{transform:translateY(-44px) scale(.66);z-index:1}61%{z-index:5}100%{transform:none;z-index:5}}
+
 @media (prefers-reduced-motion:reduce){
-  .ss-dress.ss-hop .ss-d,.ss-dress.ss-hop .ss-fl-hat{animation:none}
+  .hol-env-flap,.hol-env-coin{transition:none}
+  .hol-env.on .hol-env-card{animation:none}
+  .ss-dress.ss-hop .ss-d,.ss-dress.ss-hop .ss-fl-hat,.ss-dress.ss-hop .ss-turn,.ss-dress.ss-hop .ss-eyes,.ss-dress.ss-hop .ss-ear,.ss-dress.ss-hop .ss-wob{animation:none}
   .ss-dress.ss-down{transform:none}
   .ss-dress{transition:none}
 }
