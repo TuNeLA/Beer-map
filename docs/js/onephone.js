@@ -249,7 +249,7 @@
     list = list || (t && t.names ? t.names.slice() : sug.slice(0, 1).concat(PN.spelnu.here().names.map(clean).filter(function (x) { return sug.indexOf(x) > 0; }))).slice(0, o.max);
     function add(x) { x = clean(x); if (x && list.length < o.max && !list.some(function (y) { return y.toLowerCase() === x.toLowerCase(); })) list.push(x); nameScreen(o, list); var i = root.querySelector(".op-in"); if (i) i.focus(); }
     var chips = el("div", { class: "op-chips", role: "list" }, list.map(function (x, i) {
-      return el("button", { type: "button", role: "listitem", class: "op-chip on", "aria-label": F(L("Ta bort {0}", "Remove {0}"), x), onclick: function () { list.splice(i, 1); nameScreen(o, list); } }, [S().avatar(x, "sm"), el("b", { text: x }), el("span", { class: "op-x", "aria-hidden": "true" })]);
+      return el("button", { type: "button", role: "listitem", class: "op-chip on", "aria-label": F(L("Ta bort {0}", "Remove {0}"), x), onclick: function () { list.splice(i, 1); nameScreen(o, list); } }, [av(i, "sm", list), el("b", { text: x }), el("span", { class: "op-x", "aria-hidden": "true" })]);
     }));
     var more = sug.filter(function (x) { return !list.some(function (y) { return y.toLowerCase() === x.toLowerCase(); }); });
     var inp = el("input", { class: "op-in", type: "text", maxlength: "14", placeholder: L("Nästa namn", "Next name"), "aria-label": L("Nästa namn", "Next name"), enterkeyhint: "next", autocomplete: "off", autocapitalize: "words" });
@@ -318,13 +318,14 @@
   }
 
   /* ---------- pick a person ---------- */
-  // o = {skip: [i], n, sub(i) → small text, on(i)}
+  // o = {skip: [i], n, sub(i) → small text, on(i), big: nothing else stands on the screen, so up to 4 people get large cards}
   function people(o) {
-    var n = o.n || st.s.n, box = el("div", { class: "op-people" + (n > 6 ? " many" : ""), role: "group" });
-    for (var i = 0; i < n; i++) if ((o.skip || []).indexOf(i) < 0) box.appendChild(person(i, o));
+    var n = o.n || st.s.n, l = []; for (var i = 0; i < n; i++) if ((o.skip || []).indexOf(i) < 0) l.push(i);
+    var tall = !!o.big && l.length <= 4, box = el("div", { class: "op-people" + (n > 6 ? " many" : tall ? " tall" : ""), role: "group" });
+    l.forEach(function (i) { box.appendChild(person(i, o, tall)); });
     return box;
   }
-  function person(i, o) { var s = o.sub ? o.sub(i) : ""; return el("button", { type: "button", class: "op-pers", "data-i": i, disabled: o.off && o.off(i) ? true : null, onclick: guard(function () { S().feel("vote"); o.on(i); }) }, [av(i), el("span", {}, [el("b", { text: nm(i) }), s ? el("small", { text: s }) : null])]); }
+  function person(i, o, tall) { var s = o.sub ? o.sub(i) : ""; return el("button", { type: "button", class: "op-pers", "data-i": i, disabled: o.off && o.off(i) ? true : null, onclick: guard(function () { S().feel("vote"); o.on(i); }) }, [av(i, tall ? "op-avl" : ""), el("span", {}, [el("b", { text: nm(i), "data-fit": tall ? "30,26,22,18" : null, "data-lines": "1" }), s ? el("small", { text: s }) : null])]); }
 
   /* ---------- panels over the screen ---------- */
   function panel(cls, kids, label) {
@@ -353,12 +354,14 @@
   /* ---------- after a game ---------- */
   function began(n) { put(function (m) { m.last[st.id] = Date.now(); }); st.at = Date.now(); log("op.start", { g: st.id, n: n | 0 }); }
   function ended(n) { log("op.end", { g: st.id, n: n | 0, min: Math.round((Date.now() - st.at) / 60000) }); drop(); }
-  // podium from the shell; the animals keep their pictures
+  // podium from the shell; the animals keep their pictures and the people the colour of their seat
   function podium(body, foot, o) {
     S().results(body, foot, Object.assign({ host: true, hostName: "", onSwitch: others, cls: { again: "op-go", sw: "op-sec" } }, o));
-    if (o.names) return;
+    var all = o.players.map(function (x) { return x.name; });
     Array.prototype.forEach.call(body.querySelectorAll(".gs-pod"), function (d) {
-      var b = d.querySelector("b"), a = d.querySelector(".gs-av"), i = ANIMALS.map(tx).indexOf(b ? b.textContent : ""); if (a && i >= 0) { a.textContent = ""; a.classList.add("op-an"); a.setAttribute("data-gi", "an" + i); }
+      var b = d.querySelector("b"), a = d.querySelector(".gs-av"), i = (o.names ? all : ANIMALS.map(tx)).indexOf(b ? b.textContent : ""); if (!a || i < 0) return;
+      if (o.names) { a.className = a.className.replace(/gs-av-\d/, "gs-av-" + (i % 6)); return; }
+      a.textContent = ""; a.classList.add("op-an"); a.setAttribute("data-gi", "an" + i);
     });
   }
 

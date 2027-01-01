@@ -63,7 +63,7 @@
     function bid() { K.s.seen = 1; K.save(); K.count({ word: L("VISA!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
     function sWho() {
       var g = K.s.g;
-      K.screen({ cls: "op-auc2", busy: true, title: K.tx(cat().t), sub: thing(g.deck[g.at]), main: [el("h1", { class: "op-q", text: L("Vem bjöd högst?", "Who bid the most?") }), K.people({ n: g.n, sub: purse, off: function (i) { return open(g).indexOf(i) < 0; }, on: price })],
+      K.screen({ cls: "op-auc2", busy: true, title: K.tx(cat().t), sub: thing(g.deck[g.at]), main: [el("h1", { class: "op-q", text: L("Vem bjöd högst?", "Who bid the most?") }), K.people({ big: true, n: g.n, sub: purse, off: function (i) { return open(g).indexOf(i) < 0; }, on: price })],
         foot: [el("div", { class: "op-row" }, [K.sec(L("Det blev lika", "It was a tie"), tie), K.sec(L("Ingen bjöd", "Nobody bid"), nobody)])] });
     }
     function price(i) {
@@ -99,7 +99,7 @@
     function coin() {
       var g = K.s.g, on = [], go = K.main(L("Singla slant", "Toss a coin"), function () {
         var i = on[Math.floor(Math.random() * on.length)]; K.buzz([20, 60, 20, 60, 20, 60, 120]); price(i);
-      }, { disabled: true }), list = K.people({ n: g.n, sub: purse, off: function (i) { return open(g).indexOf(i) < 0; }, on: function (i) { var k = on.indexOf(i), b = list.querySelector('[data-i="' + i + '"]'); if (k < 0) on.push(i); else on.splice(k, 1); b.classList.toggle("on", k < 0); b.setAttribute("aria-pressed", String(k < 0)); go.disabled = on.length < 2; } });
+      }, { disabled: true }), list = K.people({ big: true, n: g.n, sub: purse, off: function (i) { return open(g).indexOf(i) < 0; }, on: function (i) { var k = on.indexOf(i), b = list.querySelector('[data-i="' + i + '"]'); if (k < 0) on.push(i); else on.splice(k, 1); b.classList.toggle("on", k < 0); b.setAttribute("aria-pressed", String(k < 0)); go.disabled = on.length < 2; } });
       K.screen({ cls: "op-coin", busy: true, title: K.tx(cat().t), main: [el("h1", { class: "op-q", text: L("Lika igen. Vilka då?", "A tie again. Who?") }), list], foot: [go] });
     }
     function poster(i, anim) {
@@ -112,7 +112,7 @@
         foot: [K.main(last ? L("3, 2, 1, peka på den bästa!", "3, 2, 1, point at the best!") : L("Nästa lista", "Next list"), function () { if (!last) { s.sell = i + 1; K.save(); draw(); return; } s.sell = 0; s.phase = "vote"; K.save(); K.count({ word: L("PEKA!", "POINT!"), sub: L("Peka på den bästa listan. Inte din egen.", "Point at the best list. Not your own."), on: draw }); })] });
       var pops = s.g.got[i].length; for (var k = 0; k < pops; k++) K.after(350 + k * 500, function () { K.buzz(10); K.tone([[620, 0, 0.05]]); });
     }
-    function sVote() { K.screen({ cls: "op-vote", busy: true, title: K.tx(cat().t), main: [el("h1", { class: "op-q", text: L("Vem byggde bäst?", "Who built the best?") }), K.people({ on: function (i) { K.s.win = i; K.s.phase = "end"; K.buzz([20, 40, 20, 40, 120]); K.S.sound.play("win"); K.save(); draw(); } })], foot: [K.sec(L("Visa listorna igen", "Show the lists again"), function () { K.s.sell = 0; set("sell"); })] }); }
+    function sVote() { K.screen({ cls: "op-vote", busy: true, title: K.tx(cat().t), main: [el("h1", { class: "op-q", text: L("Vem byggde bäst?", "Who built the best?") }), K.people({ big: true, on: function (i) { K.s.win = i; K.s.phase = "end"; K.buzz([20, 40, 20, 40, 120]); K.S.sound.play("win"); K.save(); draw(); } })], foot: [K.sec(L("Visa listorna igen", "Show the lists again"), function () { K.s.sell = 0; set("sell"); })] }); }
     function sEnd() {
       var s = K.s, i = s.win;
       K.screen({ cls: "op-tend op-good", title: K.tx(cat().t), main: [el("div", { class: "op-win" }, [K.av(i, "op-avx"), K.big(F(L("{0} vann!", "{0} won!"), K.nm(i)), { cls: "op-st op-in1", fit: "48,42,36,30", lines: 2 })]), poster(i, false)],

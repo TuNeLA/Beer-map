@@ -80,14 +80,14 @@
         foot: [K.main(L("Peka ut impostern", "Point at the imposter"), vote, { "data-gi": "point" }), K.sec(L("Glömt ordet?", "Forgot the word?"), forgot)] });
     }
     function forgot() {
-      K.screen({ cls: "op-forgot", busy: true, main: [K.el("h1", { class: "op-q", text: L("Vem har glömt?", "Who forgot?") }), K.people({ on: function (i) {
+      K.screen({ cls: "op-forgot", busy: true, main: [K.el("h1", { class: "op-q", text: L("Vem har glömt?", "Who forgot?") }), K.people({ big: true, on: function (i) {
         var h = K.hold({ face: face(i), small: true, ms: 5000 });
         K.screen({ cls: "op-pass", busy: true, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "48,42,36,30", lines: 1 })])]), h], foot: [K.main(L("Klart", "Done"), draw)] });
       } })], foot: [K.sec(L("Tillbaka", "Back"), draw)] });
     }
     function vote() { K.s.phase = "who"; K.save(); K.count({ word: L("PEKA!", "POINT!"), sub: L("Alla pekar samtidigt på den som bluffar", "Everybody points at the bluffer, all at once"), on: draw }); }
     function sWho() {
-      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem fick flest fingrar?", "Who got the most fingers?") }), K.people({ on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
+      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem fick flest fingrar?", "Who got the most fingers?") }), K.people({ big: true, on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
         foot: [K.sec(L("Det blev lika. Peka igen", "It was a tie. Point again"), vote)] });
     }
     // the verdict comes slowly: a heart beat, then the truth

@@ -80,6 +80,8 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-pers small { font: 600 var(--fs-16)/1.2 var(--ds-sans); color: var(--ds-amber-t); }
 .op-people > .op-pers:last-child:nth-child(odd) { grid-column: span 2; justify-content: center; }
 .op-people:not(.many) .op-pers { min-height: 84px; } .op-people:not(.many) .op-pers b { font-size: var(--fs-22); }
+.op-people.tall .op-pers { flex-direction: column; justify-content: center; gap: var(--sp-2); min-height: clamp(116px, 18vh, 156px); padding: var(--sp-3) var(--sp-2); text-align: center; }   /* read at 1 m */
+.op-people.tall .op-pers > span:last-child { width: 100%; align-items: center; } .op-people.tall .op-pers b { width: 100%; white-space: nowrap; }
 .op-people.many .op-pers { min-height: 60px; } .op-people.many .gs-av { width: 40px; height: 40px; font-size: var(--fs-22); }
 
 /* the secret card: a wax seal (the first look breaks it), the finger below, the secret above the finger */
@@ -220,7 +222,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-purse .op-avs { width: 36px; height: 36px; font-size: 20px; } .op-purse b { font: 400 var(--fs-18)/1.1 var(--ds-stencil); white-space: nowrap; } .op-purse .full { opacity: .45; }
 .op-dots { display: flex; gap: 3px; } .op-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--sn-bill); box-sizing: border-box; } .op-dots i.on { background: var(--sn-bill); }
 .op-told { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 var(--sp-2); font: 600 var(--fs-16)/1.35 var(--ds-sans); color: var(--op-soft); }
-.op-nums.six { grid-template-columns: repeat(4, 1fr); } .op-num:disabled { opacity: .25; }
+.op-nums.six { grid-template-columns: repeat(4, 1fr); } .op-nums.six .op-num:last-child { grid-column: span 2; } .op-num:disabled { opacity: .25; }
 .op-pers.on { border-color: var(--ds-amber); background: var(--ds-amber-soft); }
 .op-stamp { display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) var(--sp-5); border: 5px solid var(--ds-amber); border-radius: var(--r-md); color: var(--ds-amber-t); transform: rotate(-5deg); animation: op-stamp var(--m-5) var(--e-pop) both; } .op-stamp small { font: 700 var(--fs-18)/1.2 var(--ds-sans); } .op-stamp b { font: 400 var(--fs-44)/1.05 var(--ds-stencil); }
 @keyframes op-stamp { from { opacity: 0; transform: rotate(-5deg) scale(1.8); } to { opacity: 1; transform: rotate(-5deg); } }
