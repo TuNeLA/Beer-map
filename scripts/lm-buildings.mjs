@@ -119,21 +119,21 @@ export function osmTypeOf(c, andamal) {
 }
 
 /* ---------- read the GeoPackage (only the columns we need) ---------- */
-async function openDb(file) {
+export async function openDb(file) {
   const warn = process.emitWarning;   // node:sqlite prints an "experimental" warning: not useful here
   process.emitWarning = (w, ...a) => (/SQLite/.test(String(w)) ? undefined : warn.call(process, w, ...a));
   const { DatabaseSync } = await import("node:sqlite");
   process.emitWarning = warn;
   try { return new DatabaseSync(file, { readOnly: true }); } catch { return new DatabaseSync(file); }
 }
-const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-function layers(db) {
+export const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+export function layers(db) {
   const rows = db.prepare("SELECT g.table_name AS t, g.column_name AS c, g.geometry_type_name AS gt, g.srs_id AS srs, " +
     "s.organization AS org, s.organization_coordsys_id AS code FROM gpkg_geometry_columns g LEFT JOIN gpkg_spatial_ref_sys s ON s.srs_id = g.srs_id").all();
   return rows.map((r) => ({ ...r, cols: db.prepare("PRAGMA table_info(" + q(r.t) + ")").all().map((x) => x.name) }));
 }
-const col = (L, name) => L.cols.find((c) => c.toLowerCase() === name) || null;
-function srsOk(L) { return Number(L.code) === 3006 || Number(L.srs) === 3006; }
+export const col = (L, name) => L.cols.find((c) => c.toLowerCase() === name) || null;
+export function srsOk(L) { return Number(L.code) === 3006 || Number(L.srs) === 3006; }
 
 export async function readLm(file) {
   const db = await openDb(file), ls = layers(db);
