@@ -1,7 +1,7 @@
 // locate-pw.js — lane locate (1 Jan 2027, research T9-maps): the locate button and the truth about my place on the map.
 // A fake GPS (found, refused, never, rough, wobbling, walking) and a fake compass (Android, iPhone), stub Mapbox style, real mapbox-gl.
-// Usage: node locate-pw.js <port> [part regex]   env SHOTS=<dir>: pictures · PICS=1: also the before / after pictures of a failed GPS · LOOK=mb-night · MAPBOX_TEST_TOKEN: the real map (pictures in CI)
-const { H, launchOpts, TOKEN } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
+// Usage: node locate-pw.js <port> [part regex] [webkit]   env SHOTS=<dir>: pictures · PICS=1: also the before / after pictures of a failed GPS · LOOK=mb-night · MAPBOX_TEST_TOKEN: the real map (pictures in CI)
+const { H, launchOpts, TOKEN } = require("./map3-lib.js"); const { chromium, webkit } = require("playwright"); const fs = require("fs");
 const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || (TOKEN ? require("./env.js").OUT + "ui1-shots/" : ""), LOOK = process.env.LOOK || "mb-dusk";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -82,7 +82,7 @@ const btnClip = async (p) => { const r = await p.evaluate(() => { const q = docu
 const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
 
 (async () => {
-  const b = await chromium.launch(launchOpts());
+  const b = process.argv[4] === "webkit" ? await webkit.launch() : await chromium.launch(launchOpts());   // webkit = the iPhone engine
   if (ONLY.test("walk")) {   // found → follows a person who walks → a drag ends it; direction; the watch is never left on
     const { ctx, page, errs } = await open(b, { at: ME });
     await view(page, north(ME, 60), 18); let s = await S(page);
