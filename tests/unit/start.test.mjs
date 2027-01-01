@@ -127,6 +127,7 @@ test("more friends: the newest first, 'och N till'; who has had 10 or more gets 
 test("nobody is out: the page says so after the server's answer, and 'Säg hej i gruppen'; no answer in 6 s = no claim at all", () => {
   let p = joined(); p.place(); p.move(600); p.poll([]); p.move(400); assert.equal(p.w.PN.joinFirst.state(), "look", "a second answer may still come"); p.move(1600);
   assert.equal(p.text(), "Ingen i Ludvika Lager är ute just nu."); assert.match(p.act.querySelector(".jf-hi").textContent, /Säg hej i gruppen/); assert.ok(p.go.classList.contains("btn-amber")); assert.equal(p.big(), null);
+  p = joined(); p.place({ out: 2 }); p.move(600); p.poll([]); p.move(2000); assert.equal(p.w.PN.joinFirst.state(), "dunno", "the top of the page says '2 ute nu': never 'Ingen är ute' under it");
   p = joined(); p.place(); p.move(7000); assert.equal(p.w.PN.joinFirst.state(), "dunno"); assert.doesNotMatch(p.act.textContent, /Ingen|ingen/); assert.equal(p.act.querySelector(".jf-hi"), null);
 });
 test("no name before the 18+ answer, nothing for a game link; an old member gets the group by its code", async () => {
@@ -146,12 +147,16 @@ function guide(o) {
   return { w, offers, store, fire: (n, d) => (w.document._l[n] || []).forEach((f) => f({ type: n, detail: d })), start: () => later.filter((x) => x[1] === 3000).forEach((x) => x[0]()), up: () => w.document.getElementById("ux-inst") };
 }
 test("invited people get the guide too: owed from the join, and the first skål brings it once, with the group as the reason", () => {
-  const p = guide({ handled: true, store: { "olnu.jn.done": "ABC234" } }); p.fire("pn:skal", { id: "1", on: true }); assert.equal(p.offers.length, 0, "nothing is owed before the join");
+  const p = guide({ handled: true, store: { "olnu.jn.done": "ABC234" } });
   p.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(p.offers.length, 0, "not at the join itself"); p.fire("pn:skal", { id: "1", on: false }); assert.equal(p.offers.length, 0, "a skål that was taken back"); p.fire("pn:skal", { id: "1", on: true });
   assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Vet när Ludvika Lager går ut");
   assert.match(g.textContent, /Notiser på iPhone kräver att appen ligger på hemskärmen\. Fem tryck\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
   p.fire("pn:skal", { id: "2", on: true }); assert.equal(p.offers.length, 1, "once");
   assert.match(rd("js/drinks.js"), /INSTALL1\.onBeerAccepted\(\)/, "after Annat too: who drinks cider or nothing gets the same question");
+});
+test("'Skåla med Lisa' on the invite page comes before the join event (her card is open first): the guide comes all the same", () => {
+  const p = guide(); p.fire("pn:skal", { id: "1", on: true }); assert.equal(p.offers.length, 0); p.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(p.offers.length, 1);
+  const q = guide(); q.fire("pn:skal", { id: "1", on: true }); q.fire("pn:skal", { id: "1", on: false }); q.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(q.offers.length, 0, "the server said no to that skål");
 });
 test("never: installed, a desktop, or while the invite page is open; not in the same visit as the question about notices", () => {
   const run = (o) => { const p = guide(o); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { id: "1", on: true }); return p; };

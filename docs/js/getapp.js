@@ -118,6 +118,7 @@
       clearTimeout(t); t = 0;
       if (can) { again(); say(and ? L("Webbläsaren öppnades inte. Gör så här:", "Your browser did not open. Do this:") : L("Safari öppnades inte. Gör så här:", "Safari did not open. Do this:")); }
       if (planB.firstChild) return;
+      if (can) box.querySelector(".ga-why").hidden = true;
       address(true);
       var ol = h("ol", "mn-inst-steps"), here = o.app ? L("Menyn i " + o.app, "The menu in " + o.app) : "";
       [[L("Tryck på {dots} uppe i hörnet", "Tap {dots} in the top corner"), here], [L("Välj Öppna i " + br, "Choose Open in " + br), L("Det kan också stå Öppna i webbläsaren.", "It can also say Open in browser.")]].forEach(function (x, i) { ol.appendChild(row(and ? [x[0], i ? "" : x[1]] : x, i)); });

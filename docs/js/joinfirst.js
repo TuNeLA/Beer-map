@@ -74,11 +74,11 @@
     var now = Date.now(), l = c.gid ? outOf(c.gid) : [];
     if (l.length) { set(c, "out", l); return; }
     if (c.gid && !c.polled && PN.s && PN.s.lastPollAt > c.t0) c.polled = now;
-    if (c.polled && now - c.polled >= GRACE) { set(c, "none"); return; }   // one answer of the server after the join, and a second one had its time
+    if (c.polled && now - c.polled >= GRACE) { set(c, c.o.out > 0 ? "dunno" : "none"); return; }   // one answer of the server after the join, and a second one had its time. The top of the page says "2 ute nu"? Then never "Ingen är ute"
     if (now - c.t0 >= MAX) { set(c, "dunno"); return; }
     setTimeout(function () { tick(c); }, EVERY);
   }
-  // o = { act, id, code, name, adult, close, api }. id = join_group; a member who opens the link again: my_groups knows it by the code
+  // o = { act, id, code, name, out (the number at the top of the page), adult, close, api }. id = join_group; a member who opens the link again: my_groups knows it by the code
   function place(o) {
     var go = o.act && o.act.querySelector(".jn-tomap"); if (!go || !o.adult || PN.gameLink || !F()) return;   // a game link opens its game by itself
     if (!cur) {

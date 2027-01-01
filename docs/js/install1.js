@@ -241,7 +241,7 @@
      their next start). It is owed from the join, and it comes after the first ÖL! / Annat or the first skål, in a calm moment. Who comes back
      on an other day and has done nothing yet: once, as a tip. Never while the invite page is open, never when the app is installed, and not in
      the same visit as the question about notices. */
-  var KW = "olnu.i1wait", KD = "olnu.i1day", grp = "";
+  var KW = "olnu.i1wait", KD = "olnu.i1day", grp = "", cheered = false;
   function owe() { if (lsGet(KW) !== "1") lsSet(KD, nightKey()); lsSet(KW, "1"); }
   function gate() {
     if (!want()) return Promise.resolve();
@@ -250,9 +250,9 @@
   }
   document.addEventListener("pn:group-joined", function (e) {
     grp = (e && e.detail && e.detail.name) || grp;
-    if (!standalone() && kind() !== "desktop" && !state()) owe();
+    if (!standalone() && kind() !== "desktop" && !state()) { owe(); if (cheered) onBeerAccepted(); }   // "Skåla med Lisa" on the invite page comes before this event (js/joinfirst.js holds it until her card is closed)
   });
-  document.addEventListener("pn:skal", function (e) { if (e && e.detail && e.detail.on) onBeerAccepted(); });
+  document.addEventListener("pn:skal", function (e) { if (e && e.detail) { cheered = !!e.detail.on; if (cheered) onBeerAccepted(); } });
   function cameBack() {   // an other night, and still owed
     if (lsGet(KW) !== "1") return;
     if (!lsGet(KD)) { lsSet(KD, nightKey()); return; }   // owed by an older version: count from today

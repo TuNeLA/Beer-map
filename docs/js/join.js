@@ -632,7 +632,7 @@
       act.appendChild(h("p", { class: "jn-then muted", text: L("Funkar på iPhone och Android.", "Works on iPhone and Android.") }));
     }
     foldAfterJoin();
-    if (ARR.kind === "join" && joined && window.PN && window.PN.joinFirst) window.PN.joinFirst.place({ act: act, id: joinedId, code: ARR.code, name: gname, adult: adult(), close: close, api: A });   // lane start 6.5: "Lisa är ute", "Skåla med Lisa"
+    if (ARR.kind === "join" && joined && window.PN && window.PN.joinFirst) window.PN.joinFirst.place({ act: act, id: joinedId, code: ARR.code, name: gname, out: outNow, adult: adult(), close: close, api: A });   // lane start 6.5: "Lisa är ute", "Skåla med Lisa"
   }
   // uxfix P1-6 (blind test: 5 screens, the only exit under a long install guide): after a join the map is the next step.
   // One primary "Till kartan – se gänget" right under the done line; the install guide folds into an optional <details>.
