@@ -1,0 +1,34 @@
+// The map's ground colours (js/basemap.js LIST, js/seasonmap.js PAL). Lane ground, 1 Jan 2027, research T9-maps.
+// Rule: amber is our colour for life and needs a dark ground. Streets stay in order, water is the darkest, no area shouts.
+// Red on the colours of 31 Dec 2026: amber on land 2.6:1 (Skymning), 3.6 (Natt), 2.0 with snow; footpaths 4.5-6.2 against main roads 3.0.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { DOCS } from "./load.mjs";
+
+const cut = (f, a, b) => { const s = fs.readFileSync(DOCS + "/js/" + f, "utf8"), i = s.indexOf(a), j = s.indexOf(b, i); assert.ok(i > 0 && j > i, f + ": " + a); return s.slice(i, j); };
+const LIST = vm.runInNewContext(cut("basemap.js", "var STD =", "var BY = {}") + ";LIST").filter((s) => s.mb);
+const PAL = vm.runInNewContext(cut("seasonmap.js", "var PAL =", "function palette(") + ";PAL");
+const HOUSE = vm.runInNewContext(cut("map3d.js", "var HOUSE =", "var DARKISH") + ";HOUSE");
+const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const AMBER = "#f5a623", GREEN = "#3ddc84";
+
+const looks = [];
+for (const s of LIST) { looks.push([s.id, s.look, s.cfg]); for (const k of Object.keys(PAL)) looks.push([s.id + " " + k, s.look, Object.assign({}, s.cfg, PAL[k][s.id])]); }
+
+test("two styles, each with snow, autumn and spring colours", () => { assert.equal(LIST.length, 2); assert.equal(looks.length, 8); });
+for (const [name, look, c] of looks) test(name + ": dark ground for the amber, streets in order, quiet areas", () => {
+  assert.ok(con(AMBER, c.colorLand) >= 4.4, "amber on land " + con(AMBER, c.colorLand).toFixed(2));
+  assert.ok(con(GREEN, c.colorLand) >= 5, "friend green on land " + con(GREEN, c.colorLand).toFixed(2));
+  assert.ok(con(AMBER, c.colorWater) >= 7, "amber on water"); assert.ok(lum(c.colorWater) < lum(c.colorLand), "water is darker than land");
+  assert.ok(con(c.colorRoadLabels, c.colorRoads) >= 3, "street name on its street " + con(c.colorRoadLabels, c.colorRoads).toFixed(2));
+  assert.ok(con(c.colorPlaceLabels, c.colorLand) >= 7, "town name on land");
+  const main = con(look.amber[0], c.colorLand), street = con(c.colorRoads, c.colorLand), path = con(look.path, c.colorLand);
+  assert.ok(main > street && street >= path && path > 1.12, `main road ${main.toFixed(2)} > street ${street.toFixed(2)} >= footpath ${path.toFixed(2)}`);
+  for (const k of ["colorIndustrial", "colorCommercial", "colorEducation", "colorMedical"]) assert.ok(con(c[k], c.colorLand) <= 1.16, k + " " + con(c[k], c.colorLand).toFixed(2));
+});
+test("our houses have the same colour as the map's own houses, a little lighter than the land", () => {
+  for (const s of LIST) { assert.equal(HOUSE[s.id], s.cfg.colorBuildings); const x = con(HOUSE[s.id], s.cfg.colorLand); assert.ok(x > 1.3 && x < 2, s.id + " " + x.toFixed(2)); }
+});
