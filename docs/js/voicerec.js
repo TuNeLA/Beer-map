@@ -32,8 +32,8 @@
       var r = o.row.getBoundingClientRect(), m = mic.getBoundingClientRect();   // the line ends left of the finger; under 361 px the button stands over the row
       bar.style.right = mode !== "lock" && m.width && m.top > r.top - 20 ? Math.max(0, Math.round(r.right - m.left + 6)) + "px" : "0px";
       if (mode === "lock" && !bar.querySelector("button")) {
-        [["vr-no", L("Släng", "Delete"), "throw", "btn btn-ghost"], ["vr-yes", L("Skicka", "Send"), "send", "btn btn-amber"]].forEach(function (x) {
-          var b = D.createElement("button"); b.type = "button"; b.className = x[3] + " " + x[0]; b.textContent = x[1]; b.addEventListener("click", function () { decide(x[2]); }); bar.appendChild(b);
+        [["vr-no", L("Släng", "Delete"), "throw"], ["vr-yes", L("Skicka", "Send"), "send"]].forEach(function (x) {
+          var b = D.createElement("button"); b.type = "button"; b.className = "btn " + x[0]; b.textContent = x[1]; b.addEventListener("click", function () { decide(x[2]); }); bar.appendChild(b);
         });
         var now = bar; now.classList.add("pn-arm"); setTimeout(function () { now.classList.remove("pn-arm"); }, 350);   // they come right under the finger: the click at the end of this same tap must not press one (hands.css)
       }

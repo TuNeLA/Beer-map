@@ -43,7 +43,8 @@ html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !i
 .vr-bar.vr-full .vr-dot,.vr-bar.vr-away .vr-dot{animation:none;background:var(--ds-muted)}
 .vr-bar.vr-away .vr-t{color:var(--ds-text)}
 .vr-bar.vr-lock{padding:0 0 0 var(--sp-3)}
-.chat-input .vr-bar .btn{flex:0 0 auto;min-height:44px;margin:0;padding:0 var(--sp-4);border-radius:var(--r-pill) !important}
+.chat-input .vr-bar .btn.btn{flex:0 0 auto;width:auto;min-height:44px;margin:0;padding:0 var(--sp-4);border-radius:var(--r-pill) !important;background:transparent;border-color:var(--ds-border-2);color:var(--ds-text)}
+.chat-input .vr-bar .btn.vr-yes{background:var(--ds-amber);border-color:transparent;color:var(--ds-on-amber);font-weight:700}   /* not .btn-amber: pnds.js keeps one amber button in a sheet, and that is the send button under this line */
 .chat-input .af-mic.vr-away{background:var(--ds-raised) !important;border-color:var(--ds-border-2) !important}
 .chat-input .af-mic.vr-away>:not(.vr-bin){visibility:hidden}
 .vr-bin{position:absolute;inset:0;display:grid;place-items:center;color:var(--ds-red-t)}

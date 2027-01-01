@@ -33,7 +33,8 @@ async function open(b, o = {}) {
     try { const x = await fetch("http://127.0.0.1:" + PORT + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
   });
   const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); });
-  await page.goto("https://tunela.github.io/Beer-map/" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: 60000 });
+  const go = (ms) => page.goto("https://tunela.github.io/Beer-map/" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: ms });
+  await go(35000).catch(() => go(60000));   // the first page of a browser can hang on a busy machine: once more
   return { ctx, page, errs, calls };
 }
 const mapOn = (page) => page.waitForFunction((wk) => (wk || (window.GLBARS && GLBARS.on() && document.getElementById("pn-tilt") && !document.getElementById("pn-tilt").hidden)) && document.getElementById("pn-search") &&
@@ -170,7 +171,7 @@ async function voice(b) {
   await page.evaluate((g) => { localStorage.setItem("olnu.terms", "1"); if (window.SAFETY) SAFETY.needTerms = () => false; SOCIAL.openChat({ id: g, name: "Ludvika Lager" }); }, GID); await page.waitForSelector(".af-mic", { timeout: 15000 }).catch(() => {}); await wait(page, 900);
   const at = await page.evaluate(() => { const r = document.querySelector(".af-mic").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), cdp = await ctx.newCDPSession(page);
   const t = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" || type === "touchCancel" ? [] : [{ x: x == null ? at.x : x, y: y == null ? at.y : y }] });
-  const posts = () => (calls.post_voice || []).length, look = () => page.evaluate(() => { const r = document.querySelector(".vr-bar"), m = document.querySelector(".af-mic"); return { bar: r ? r.innerText.replace(/\s+/g, " ").trim() : "", btn: r ? [...r.querySelectorAll("button")].map((x) => x.textContent + " " + Math.round(x.getBoundingClientRect().height)) : [], rec: m.classList.contains("rec"), bin: !!m.querySelector(".vr-bin svg"), toast: [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.trim()).join(" | ") }; });
+  const posts = () => (calls.post_voice || []).length, look = () => page.evaluate(() => { const r = document.querySelector(".vr-bar"), m = document.querySelector(".af-mic"); return { bar: r ? r.innerText.replace(/\s+/g, " ").trim() : "", btn: r ? [...r.querySelectorAll("button")].map((x) => x.textContent + " " + Math.round(x.getBoundingClientRect().height) + (x.scrollWidth > x.clientWidth + 1 ? " cut" : "") + (/^rgb\(245, 166, 35\)/.test(getComputedStyle(x).backgroundColor) ? " amber" : "")) : [], rec: m.classList.contains("rec"), bin: !!m.querySelector(".vr-bin svg"), toast: [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.trim()).join(" | ") }; });
   const clear = () => page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; });
   const recOn = () => page.waitForFunction(() => document.querySelector(".af-mic").classList.contains("rec"), null, { timeout: 6000 }).catch(() => console.log("  no recording"));
   // 1. hold, slide 80 px up, lift
@@ -183,7 +184,7 @@ async function voice(b) {
   ok("slide out and back: it records on, and the lift on the button sends it once", !v3.bin && v3.rec && posts() === 1, { n: posts(), v3 });
   // 3. a short tap = two buttons; Släng, then Skicka
   await clear(); await t("touchStart"); await wait(page, 70); await t("touchEnd"); await recOn(); await wait(page, 400); const v4 = await look();
-  ok("a short tap: it records on with Släng and Skicka (44 px); the click of that same tap presses none of them, nothing is sent", v4.btn.length === 2 && /^Släng 4[4-9]/.test(v4.btn[0]) && /^Skicka 4[4-9]/.test(v4.btn[1]) && posts() === 1, v4);
+  ok("a short tap: it records on with Släng and Skicka (44 px, the words are not cut, Skicka is amber); the click of that same tap presses none of them, nothing is sent", v4.btn.length === 2 && /^Släng 4[4-9]$/.test(v4.btn[0]) && /^Skicka 4[4-9] amber$/.test(v4.btn[1]) && posts() === 1, v4);
   await page.click(".vr-no").catch(() => {}); await wait(page, 700); ok("… Släng: nothing is sent", posts() === 1 && !(await look()).bar, { n: posts() });
   await clear(); await t("touchStart"); await wait(page, 70); await t("touchEnd"); await recOn(); await wait(page, 900); await page.click(".vr-yes").catch(() => {}); await wait(page, 1200); ok("… Skicka: it is sent once", posts() === 2, { n: posts() });
   // 4. the phone takes the finger away (a call comes in)
