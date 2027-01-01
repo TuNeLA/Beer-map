@@ -1,0 +1,166 @@
+/* Öl Nu — 👤 AVATAR (js/avatar.js). ds.css tokens only. */
+.av{display:inline-grid;place-items:center;flex:0 0 auto;border-radius:50%;overflow:hidden;background:var(--ds-raised,#222e48);color:var(--ds-text-2,#c9d0cd);
+  font:700 var(--ds-fs-14,14px)/1 var(--ds-sans,system-ui);-webkit-tap-highlight-color:transparent}
+.av svg{display:block;width:100%;height:100%}
+.av.av-live{box-shadow:0 0 0 2px var(--ds-green,#3ddc84)}
+.av.av-me{box-shadow:0 0 0 2px var(--ds-amber,#f5a623)}
+.av-40{width:40px;height:40px}
+
+/* Chat: avatar left of the first bubble of each sender run (others only; mine stay right) */
+.chat-msg.av-on{position:relative;margin-left:40px;overflow:visible}
+.chat-msg.av-on > .av-pic{position:absolute;left:-40px;top:0;width:32px;height:32px;cursor:pointer}
+.chat-msg.av-cont{margin-top:calc(-1 * var(--ds-1,4px))}
+.chat-msg.av-cont .cm-name,.chat-msg.av-cont .cm-tags{display:none}
+
+/* Medlemmar + Vänner rows */
+.st-row.av-row .st-dot,.nr-frow.av-row > .st-dot{display:none}
+.st-row.av-row > .av,.nr-frow.av-row > .av{margin-right:var(--ds-1,4px)}
+
+/* NU strip faces keep their 32 px circles from social2.css */
+.gpg-face.av-face{padding:0;overflow:hidden;background:var(--ds-raised,#222e48)}
+.gpg-face.av-face svg{width:100%;height:100%}
+
+/* Profil hero */
+.pf-hero .pf-av.av-pf{position:relative;overflow:visible;padding:0;width:64px;height:64px;background:var(--ds-raised,#222e48);text-align:center;
+  border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.pf-av.av-pf svg{border-radius:50%;overflow:hidden}
+.pf-av.av-pf:active{transform:scale(.97)}
+.pf-av.av-pf .av-pen{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:var(--ds-fs-12,12px);
+  background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);box-shadow:0 0 0 2px var(--ds-card,#19233a)}
+.pf-av.av-pf:focus-visible{outline:2px solid var(--ds-amber-t,#ffc24d);outline-offset:3px}
+
+/* Editor sheet */
+.ave{display:flex;flex-direction:column;gap:var(--ds-4,16px);padding-bottom:var(--ds-2,8px)}
+.ave-top{position:relative;display:flex;justify-content:center;padding-top:var(--ds-2,8px)}
+.ave-prev{width:168px;height:168px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--ds-amber-soft,rgba(245,166,35,.14)),var(--ds-sh-2,0 8px 24px rgba(0,0,0,.4))}
+.ave-prev svg{width:100%;height:100%;display:block}
+.ave-dice{position:absolute;right:calc(50% - 132px);bottom:0;width:48px;height:48px;border-radius:50%;border:1px solid var(--ds-border,rgba(255,255,255,.1));
+  background:var(--ds-raised,#222e48);font-size:22px;line-height:1;cursor:pointer}
+.ave-dice:active{transform:scale(.97);background:var(--ds-card,#19233a)}
+.ave-rank{margin:0;text-align:center;font-size:var(--ds-fs-14,14px);color:var(--ds-muted,#a7b0ac)}
+.ave-rank b{color:var(--ds-text,#eef0ec);font-weight:600}
+.ave-tabs{position:sticky;top:calc(-1 * var(--ds-4,16px));z-index:5;display:flex;flex-wrap:wrap;gap:var(--ds-2,8px);padding:var(--ds-2,8px) 0;background:var(--ds-sheet,#121a2a)}
+.ave-tab{min-height:36px;padding:0 var(--ds-3,12px);border-radius:var(--ds-r-pill,999px);border:1px solid var(--ds-border,rgba(255,255,255,.1));background:var(--ds-card,#19233a);
+  color:var(--ds-text-2,#c9d0cd);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans,system-ui);cursor:pointer}
+.ave-tab.on{background:var(--ds-amber-soft,rgba(245,166,35,.14));border-color:var(--ds-amber,#f5a623);color:var(--ds-amber-t,#ffc24d)}
+.ave-body{display:flex;flex-direction:column;gap:var(--ds-5,24px);min-height:320px;animation:ave-in var(--m-2) var(--e-in)}
+@keyframes ave-in{from{opacity:.4}to{opacity:1}}
+.ave-sec h3{margin:0 0 var(--ds-2,8px)}
+.ave-note{margin:0 0 var(--ds-2,8px);font-size:var(--ds-fs-14,14px)}
+.ave-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--ds-2,8px)}
+.ave-grid-sw{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}
+.ave-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--ds-1,4px);min-height:48px;padding:var(--ds-1,4px) 2px var(--ds-2,8px);
+  border-radius:var(--ds-r-1,12px);border:2px solid transparent;background:var(--ds-card,#19233a);color:var(--ds-text-2,#c9d0cd);cursor:pointer;font:inherit;min-width:0}
+.ave-tile:active{transform:scale(.97)}
+.ave-tile.on{border-color:var(--ds-amber,#f5a623);background:var(--ds-amber-soft,rgba(245,166,35,.14))}
+.ave-tile:focus-visible{outline:2px solid var(--ds-amber-t,#ffc24d);outline-offset:2px}
+.ave-art{width:100%;max-width:72px;aspect-ratio:1;border-radius:50%;overflow:hidden}
+.ave-art svg{width:100%;height:100%;display:block}
+.ave-nm{font-size:var(--ds-fs-12,12px);line-height:16px;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ave-tile.locked .ave-art,.ave-tile.locked .ave-sw{opacity:.38;filter:grayscale(.7)}
+.ave-tile.locked .ave-nm{color:var(--ds-muted,#a7b0ac)}
+.ave-lk{position:absolute;top:2px;right:4px;font-size:14px}
+.ave-tile.sw{padding:var(--ds-1,4px)}
+.ave-sw{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ave-tile.sw .ave-nm{display:none}
+.ave-tile.sw.locked .ave-nm{display:block}
+.ave-ms{padding:0}
+.ave-medals{display:flex;flex-wrap:wrap;gap:var(--ds-2,8px)}
+.ave-md{display:inline-flex;align-items:center;gap:var(--ds-2,8px);min-height:40px;padding:0 var(--ds-3,12px);border-radius:var(--ds-r-pill,999px);
+  border:1px solid var(--ds-border,rgba(255,255,255,.1));background:var(--ds-card,#19233a);color:var(--ds-text-2,#c9d0cd);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans,system-ui);cursor:pointer}
+.ave-md.on{border-color:var(--ds-amber,#f5a623);background:var(--ds-amber-soft,rgba(245,166,35,.14));color:var(--ds-amber-t,#ffc24d)}
+.ave-rb{width:22px;height:9px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.ave-bar{position:sticky;bottom:calc(-1 * var(--ds-4,16px));z-index:5;padding:var(--ds-3,12px) 0 var(--ds-4,16px);background:var(--ds-sheet,#121a2a);
+  box-shadow:0 -8px 12px -8px rgba(0,0,0,.5)}
+.ave-save[disabled]{opacity:.55}
+@media (prefers-reduced-motion:reduce){.ave-body{animation:none}.ave-tile:active,.ave-dice:active,.pf-av.av-pf:active{transform:none}}
+.pf-av.av-pf .av-pf-in{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.pf-av.av-pf.av-ph .av-pf-in{background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);font:700 26px/1 var(--ds-sans,system-ui)}
+.ave-grid-sw{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ave-tile.sw .ave-nm{display:block;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+.ave-nm{overflow-wrap:normal;word-break:normal;hyphens:auto}
+
+/* v2 editor: category chips (one scroll row) + sub-tabs, lazy tiles, rarity gem, season badge, "Nytt" dot, 🎲 keep, colour rows */
+.ave-nav{position:sticky;top:calc(-1 * var(--ds-4,16px));z-index:5;display:flex;flex-direction:column;gap:var(--ds-2,8px);padding:var(--ds-2,8px) 0;background:var(--ds-sheet,#121a2a)}
+.ave-nav .ave-tabs{position:static;flex-wrap:nowrap;overflow-x:auto;padding:0 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.ave-nav .ave-tabs::-webkit-scrollbar{display:none}
+.ave-tab{position:relative;flex:0 0 auto;scroll-snap-align:start;white-space:nowrap}
+.ave-subs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--ds-1,4px);scrollbar-width:none}
+.ave-subs::-webkit-scrollbar{display:none}
+.ave-subs[hidden]{display:none}
+.ave-sub{position:relative;flex:0 0 auto;min-height:32px;padding:0 var(--ds-3,12px);border-radius:var(--ds-r-pill,999px);border:0;background:transparent;color:var(--ds-muted,#a7b0ac);
+  font:600 var(--ds-fs-14,14px)/1 var(--ds-sans,system-ui);cursor:pointer}
+.ave-sub.on{background:var(--ds-raised,#222e48);color:var(--ds-text,#eef0ec)}
+.ave-dot{display:none;position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--ds-green,#3ddc84);box-shadow:0 0 0 2px var(--ds-sheet,#121a2a)}
+.has-new > .ave-dot,.ave-tile.is-new > .ave-dot{display:block}
+.ave-tile.is-new > .ave-dot{top:4px;left:4px;right:auto}
+.ave-hd{display:flex;align-items:center;justify-content:space-between;gap:var(--ds-2,8px);margin:0 0 var(--ds-2,8px)}
+.ave-hd h3{margin:0}
+.ave-keep{flex:0 0 auto;min-height:32px;padding:0 var(--ds-3,12px);border-radius:var(--ds-r-pill,999px);border:1px solid var(--ds-border,rgba(255,255,255,.1));background:transparent;
+  color:var(--ds-muted,#a7b0ac);font:600 var(--ds-fs-12,12px)/1 var(--ds-sans,system-ui);cursor:pointer}
+.ave-keep.on{border-color:var(--ds-amber,#f5a623);color:var(--ds-amber-t,#ffc24d);background:var(--ds-amber-soft,rgba(245,166,35,.14))}
+.ave-grid{contain:layout paint}
+.ave-tile{content-visibility:auto;contain-intrinsic-size:auto 104px}
+.ave-art:empty{background:var(--ds-raised,#222e48)}
+.ave-gem{position:absolute;top:5px;right:5px;width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:var(--ds-green)}
+.ave-tile.r2 .ave-gem{background:var(--ds-blue)}.ave-tile.r3 .ave-gem{background:#b26bff}.ave-tile.r4 .ave-gem{background:var(--ds-amber-t);box-shadow:0 0 6px var(--ds-amber-t)}
+.ave-tile.locked .ave-gem{opacity:.6}
+.ave-tile.locked .ave-lk{top:auto;bottom:24px;right:auto;left:50%;transform:translateX(-50%)}
+.ave-sz{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:12px;line-height:1}
+.ave-cols{margin:0 0 var(--ds-3,12px)}
+.ave-cols h4{margin:var(--ds-3,12px) 0 var(--ds-2,8px);font-size:var(--ds-fs-14,14px);color:var(--ds-text-2,#c9d0cd)}
+.ave-colrow{display:flex;gap:var(--ds-2,8px);overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
+.ave-colrow::-webkit-scrollbar{display:none}
+.ave-cs{position:relative;flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);cursor:pointer;padding:0;
+  display:grid;place-items:center;font-size:13px;color:#fff;background:var(--ds-raised,#222e48)}
+.ave-cs.on{border-color:var(--ds-amber,#f5a623);box-shadow:0 0 0 2px var(--ds-sheet,#121a2a) inset}
+.ave-cs.locked{opacity:.5}
+.ave-cs.ave-none{width:auto;padding:0 var(--ds-3,12px);border-radius:var(--ds-r-pill,999px);font:600 var(--ds-fs-12,12px)/1 var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd)}
+.ave-own{overflow:hidden;background:conic-gradient(#ff5a5a,#ffd36b,var(--ds-green),var(--ds-blue),#b26bff,#ff5a5a)}
+.ave-own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.ave-grid .ave-own{width:44px;height:44px;margin:auto}
+.ave-tile:focus-visible,.ave-cs:focus-visible,.ave-sub:focus-visible,.ave-keep:focus-visible{outline:2px solid var(--ds-amber-t,#ffc24d);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ave-nav .ave-tabs{scroll-behavior:auto}}
+/* avt01 avatar START */
+/* neckwear layer: Utanpå / Instoppad (the one segmented control) */
+.ave-layer{margin:0 0 var(--ds-3,12px)}
+.ave-layer[hidden]{display:none}
+.ave-seg{max-width:320px}
+/* avatars are vectors: keep them sharp when scaled (no blurry bitmaps) */
+.av svg,.ave-prev svg,.ave-art svg,.avw-art svg,.avw-prev svg{shape-rendering:geometricPrecision}
+/* avt01 avatar END */
+/* avt07 editor START */
+/* header: preview, then ONE row of two normal buttons (no floating circles) */
+.ave .ave-top{padding-top:0}
+.ave .ave-acts{display:flex;gap:var(--ds-2,8px);margin-top:calc(-1 * var(--ds-2,8px))}
+.ave .ave-acts .btn{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:var(--ds-2,8px);min-height:44px;margin:0;padding:0 var(--ds-3,12px);
+  position:static;width:auto;height:auto;border-radius:var(--r-md,12px);border:1px solid var(--ds-border-2,rgba(255,255,255,.16));background:var(--ds-card,#19233a);
+  color:var(--ds-text,#eef0ec);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans,system-ui);box-shadow:none}
+.ave .ave-acts .ave-ic{width:20px;height:20px;flex:0 0 20px}
+.ave .ave-rank{margin-top:calc(-1 * var(--ds-2,8px))}
+/* one row of parts; the second row is gone */
+.ave .ave-subs{display:none}
+.ave .ave-tab{min-height:40px}
+/* "Nytt" written out instead of a green dot */
+.ave .has-new > .ave-dot{position:static;display:inline-block;width:auto;height:auto;margin-left:6px;padding:1px 6px;border-radius:var(--r-pill,999px);background:var(--ds-green,#3ddc84);box-shadow:none;vertical-align:1px}
+.ave .has-new > .ave-dot::before{content:"Nytt";font:700 10px/14px var(--ds-sans,system-ui);font-style:normal;color:#0b2a17}
+.ave-bar[hidden]{display:none}
+/* avt07 editor END */
+
+/* social-b S1 START — focus pill on the editor preview ("Visa allt" / "Dölj tillbehör") */
+.av-acc{position:absolute;left:50%;z-index:1;display:inline-flex;align-items:center;gap:6px;height:32px;min-height:0;margin:0;padding:0 12px;
+  transform:translateX(-50%);border-radius:var(--r-pill,999px);border:1px solid var(--ds-border-2,rgba(255,255,255,.16));
+  background:var(--ds-raised,#222e48);color:var(--ds-text,#eef0ec);font:600 var(--ds-fs-12,12px)/1 var(--ds-sans,system-ui);white-space:nowrap;cursor:pointer;
+  box-shadow:var(--ds-sh-1,0 4px 12px rgba(0,0,0,.3));-webkit-tap-highlight-color:transparent}
+.av-acc::after{content:"";position:absolute;inset:-6px -4px}
+.av-acc[hidden]{display:none}
+.av-acc .av-acc-i{width:16px;height:16px;flex:0 0 16px}
+.av-acc[aria-pressed="true"]{color:var(--ds-amber-t,#ffc24d);border-color:color-mix(in srgb,var(--ds-amber,#f5a623) 55%,transparent)}
+.av-acc:focus-visible{outline:3px solid var(--ds-blue,#4aa3ff);outline-offset:2px}
+/* 32 px pill, 44 px hit area (::after); beats the sheet's 44 px button min-height (pnds.css #sheet-body button) */
+#sheet-body .ave-top button.av-acc.ave-acc{bottom:4px;min-height:0;height:32px}
+.avw-prevw{position:relative;display:flex;padding-bottom:14px}
+.avw-prevw .avw-prev{margin-top:0}
+#sheet-body .avw-prevw button.av-acc.avw-acc{bottom:0;min-height:0;height:28px;padding:0 10px}
+#sheet-body .avw-prevw button.av-acc.avw-acc::after{inset:-8px -4px}
+/* social-b S1 END */
