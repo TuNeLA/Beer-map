@@ -345,52 +345,91 @@
     if (parts) parts.push({ sel: ".pill", bb: bb });
     return bb;
   }
-  // ds31: friends here → ONE chip under the disc: green friend badge + their night total(s) + a beer glyph. Ink body, green ring.
-  // maplight: faces = the friends' faces (at most 2, overlapping) in place of the green person badge; x0 = left edge (none = centred)
-  function ftChip(ops, parts, cy, t, x0, faces) {
-    t = String(t).slice(0, 14); faces = (faces || []).slice(0, 2);
-    var h = 20, fw = faces.length ? CHIP_FACE + (faces.length - 1) * CHIP_STEP : 16, tw_ = Math.ceil(tw(t, 12, 700)), w = 2 + fw + (faces.length ? 3 : 4) + tw_ + 3 + 12 + (faces.length ? 5 : 7), x = x0 == null ? Math.round(-w / 2) : Math.round(x0), y = Math.round(cy - h / 2), i;
-    rrect(ops, x - 1, y - 1, w + 2, h + 2, h / 2 + 1, { fill: K.edge, sh: true });
-    rrect(ops, x, y, w, h, h / 2, { fill: K.ink });
-    rrect(ops, x + 1, y + 1, w - 2, h - 2, h / 2 - 1, { fill: "none", stroke: K.green, sw: 2 });
-    if (faces.length) { for (i = faces.length - 1; i >= 0; i--) face(ops, x + 1 + CHIP_FACE / 2 + i * CHIP_STEP, y + h / 2, CHIP_FACE, faces[i]); }
-    else badge(ops, x + 2 + 8, y + h / 2, 16, K.green, "person", K.greenInk);
-    var tx = x + 2 + fw + (faces.length ? 3 : 4);
-    text(ops, tx, y + h / 2, t, 12, 700, K.foam);
-    glyph(ops, "pub", tx + tw_ + 3 + 6, y + h / 2, 12, K.amberHi, K.ink);
-    parts.push({ sel: ".pill", bb: [x - 1, y - 1, x + w + 1, y + h + 1] });   // tap = Folk här (the friends' rows)
-  }
   /* maplight (owner 15 Nov 2026, I-115) — ONE rule for the bar disc:
      - ring + body = the crowd: quiet = foam ring on navy · somebody there (1-2 people, or check-ins only) = amber ring on navy ·
        3-7 / 8-14 / 15+ people = the lantern steps (extra.lv 1-3, PNTOKENS.lantern). No green ring on the disc (it fought the
        lantern colours) and NO foam bumps on the disc (they sat in front of a dot and behind a full pin: "makes no sense").
-     - friends at the bar = their faces (green ring) in the row UNDER the disc, before their totals chip: at most 3 faces,
-       then "+N". extra.faces = [{ img }] (img = a loaded avatar image or null = the person glyph), extra.more = N. The left
-       side stays free: my own marker stands there (glmap's top layer, never hidden; above the disc when the left is taken). */
-  var FACE = 22, FACE_STEP = 15, CHIP_FACE = 20, CHIP_STEP = 9;   // (the chip's faces: the marker stays < 85 px wide, mbx rule)
+     - friends at the bar = their faces (green ring) in the row UNDER the disc (friendRow below). My own marker stands left of the
+       disc or above it (glmap's top layer, never hidden), or it is the first face of the row (js/bordet.js). */
+  /* lane people (1 Jan 2027, research R1 6.1 "Vännerna först": a friend at a bar was the smallest thing on the map, 17 px): ONE size
+     table for a row of friends: the GL picture (barOps, crowdOps), the DOM row of friends who stand close together (rowHTML) and the tap
+     areas all read it. Image px at zoom >= 16; glmap.js zk() scales them (x 0.83 at zoom 14). n = people in the row (me too) →
+     d = face Ø, step = centre to centre, faces = drawn, rest = "+N" (never "+1": the 4th face has room), w = row width.
+     This is the ONE place for a face on the map: a full figure (zoom >= 16) can take over in face() / rowHTML() later. */
+  var ROW = [null, [44, 0], [38, 34], [34, 24], [30, 18]], TABLE_H = 5;
+  function faceGeo(n) {
+    n = Math.max(0, n | 0); if (!n) return { d: 0, step: 0, faces: 0, rest: 0, w: 0 };
+    var k = n > 4 ? 3 : n, r = ROW[k];
+    return { d: r[0], step: r[1], faces: k, rest: n - k, w: r[0] + (k - 1) * r[1] };
+  }
   function face(ops, cx, cy, d, f) {
-    circle(ops, cx, cy, d / 2 + 1, { fill: K.edge, sh: true });
+    var rw = d >= 38 ? 2.5 : 2;
+    circle(ops, cx, cy, d / 2 + 1.5, { fill: K.ink, sh: true });   // the dark gap also parts two faces that overlap
+    if (f && f.me) circle(ops, cx, cy, d / 2 + 1, { fill: "#FFFFFF" });   // me: white edge + blue ring, as my own marker
     circle(ops, cx, cy, d / 2, { fill: f && f.me ? K.blue : K.green });
-    circle(ops, cx, cy, d / 2 - 2, { fill: K.navy2 });
-    if (f && f.img) ops.push({ o: "i", img: f.img, x: cx, y: cy, r: d / 2 - 2 });
+    circle(ops, cx, cy, d / 2 - rw, { fill: K.navy2 });
+    if (f && f.img) ops.push({ o: "i", img: f.img, x: cx, y: cy, r: d / 2 - rw, al: f.pale ? 0.55 : 1 });   // pale = no sign for 3 h (js/sincewhen.js "last")
     else glyph(ops, "person", cx, cy + 0.5, Math.round(d * 0.54), "rgba(255,250,240,0.88)", K.navy2);
   }
-  // the friends row under a disc: faces (overlapping), "+N", then the totals chip (ds31) when there is one. It starts at the
-  // disc's left edge and runs to the right (left of the disc is where my own marker stands; a row out to the left also hit
-  // the next bar's icon there and turned the busy pin into a dot)
-  function friendRow(ops, parts, cy, faces, more, ft, r) {
-    var n = faces.length, fw = n ? FACE + (n - 1) * FACE_STEP : 0, mt = more > 0 ? "+" + (more > 99 ? 99 : more) : "", mw = mt ? Math.ceil(tw(mt, 11, 700)) + 11 : 0;
-    var cw = 0, gap = 3, W = fw + (mw ? (fw ? gap : 0) + mw : 0) + (cw ? (fw || mw ? gap : 0) + cw : 0), x = r == null ? Math.round(-W / 2) : Math.round(-r - 2), xl = x, i;
-    for (i = n - 1; i >= 0; i--) face(ops, x + FACE / 2 + i * FACE_STEP, cy, FACE, faces[i]);
-    x += fw;
-    if (mw) {
-      x += fw ? gap : 0; var h = 18, y = Math.round(cy - h / 2);
-      rrect(ops, x - 1, y - 1, mw + 2, h + 2, h / 2 + 1, { fill: K.edge, sh: true });
-      rrect(ops, x, y, mw, h, h / 2, { fill: K.ink });
-      rrect(ops, x + 1, y + 1, mw - 2, h - 2, h / 2 - 1, { fill: "none", stroke: K.green, sw: 1.5 });
-      text(ops, x + 5, cy, mt, 11, 700, K.foam); x += mw;
+  // a friend's own count (owner A13), zoom >= 16 only: mug + number on ink, top right of the face (amber body + people sign = people)
+  function faceCount(ops, cx, cy, d, n) {
+    var t = cnt(n), h = 17, w = 15 + Math.ceil(tw(t, 12, 700)) + 5, x = Math.round(cx + d * 0.36 - 7), y = Math.round(cy - d * 0.36 - h + 6);
+    rrect(ops, x - 1, y - 1, w + 2, h + 2, h / 2 + 1, { fill: "rgba(255,250,240,0.55)" }); rrect(ops, x, y, w, h, h / 2, { fill: K.ink });
+    glyph(ops, "pub", x + 9, y + h / 2, 11, K.amberHi, K.ink); text(ops, x + 15, y + h / 2, t, 12, 700, K.foam);
+  }
+  /* The row: y0 = its upper edge (below the disc) or, with o.up, its lower edge (above the disc). faces = [{ img, me, n }] (drawn ones),
+     more = "+N". o.lines = [[name, time]] = the name tag (1 or 2 friends; like the "Du" tag on my own marker). From 3 people:
+     "Bordet" = a table edge in front of them and the warm light of the sign that falls on it. All of it stays inside the row's box
+     (the name of the bar comes right under it). */
+  function friendRow(ops, parts, y0, faces, more, o) {
+    o = o || {};
+    var n = faces.length, N = n + (more | 0), g = faceGeo(N), lines = o.lines || [], tab = N >= 3, th = lines.length ? lines.length * 17 + 3 : 0;
+    var fy = o.up ? y0 - g.d - (tab ? 3 : 0) - (th ? th - 5 : 0) : y0, cy = fy + g.d / 2, x0 = -g.w / 2, ty = fy + g.d - TABLE_H + 2, i, x;
+    if (tab) lamp(ops, o.up ? fy - 6 : y0 - 8, ty, g.w, o.up);
+    for (i = n - 1; i >= 0; i--) {
+      x = x0 + g.d / 2 + i * g.step; face(ops, x, cy, g.d, faces[i]);
+      if (o.counts && faces[i].n > 0 && N < 3) faceCount(ops, x, cy, g.d, faces[i].n);
     }
-    if (parts && (n || mw)) parts.push({ sel: ".pill", bb: [xl, cy - FACE / 2 - 1, x, cy + FACE / 2 + 1] });   // tap = Folk här (the friends' rows)
+    if (tab) { rrect(ops, x0 - 4, ty - 1, g.w + 8, TABLE_H + 2, TABLE_H / 2 + 1, { fill: K.ink, sh: true }); rrect(ops, x0 - 3, ty, g.w + 6, TABLE_H, TABLE_H / 2, { fill: K.amber }); }
+    if (parts) for (i = n - 1; i >= 0; i--) { x = x0 + i * g.step; parts.push({ sel: faces[i].me ? ".cm-me" : '.cm-faces [data-fi="' + (faces[i].fi == null ? i : faces[i].fi) + '"]', bb: [x, fy, x + g.d, fy + g.d], pri: 1 }); }
+    if (more > 0) {
+      var mt = "+" + Math.min(99, more), mh = 20, mw = Math.max(mh, Math.ceil(tw(mt, 13, 700)) + 11), mx = Math.round(x0 + g.w - mw / 2 - 3), my = Math.round(fy + g.d - mh + 5);
+      rrect(ops, mx - 1.5, my - 1.5, mw + 3, mh + 3, mh / 2 + 1.5, { fill: K.ink, sh: true }); rrect(ops, mx, my, mw, mh, mh / 2, { fill: K.green }); rrect(ops, mx + 2, my + 2, mw - 4, mh - 4, mh / 2 - 2, { fill: K.navy });
+      text(ops, mx + mw / 2, my + mh / 2, mt, 13, 700, K.foam, { align: "center" });
+      if (parts) parts.push({ sel: ".cm-faces .cm-more", bb: [mx, my, mx + mw, my + mh], pri: 2 });
+    }
+    if (th) { var tg = nameTag(ops, fy + g.d - 5, lines, th); if (parts) tagParts(parts, tg, faces, lines.length); } else if (n && faces[0].me && faces[0].tag) duTag(ops, x0 + g.d / 2 - 2, Math.round(fy + g.d - 9), faces[0].tag);
+    if (o.name) barName(ops, parts, o.name, o.up ? { b: R_SIGN + 3, r: R_SIGN + 3, y: 0 } : { b: fy + g.d + (th ? th - 3 : tab ? (more > 0 ? 8 : 6) : 4), r: g.w / 2 + 6, y: cy - 9 });
+    return g;
+  }
+  // the bar's name as a part of a friends' picture: under the row (or the sign), or beside it (n.pos "b" | "r" | "l")
+  var R_SIGN = S.fullHi / 2;
+  function barName(ops, parts, n, at) {
+    var L = labelOps(n.t, false, n.at, n.tone), w = L.bbox[2], dx = n.pos === "r" ? at.r + w : n.pos === "l" ? -at.r - w : 0, dy = n.pos === "b" ? at.b : at.y;
+    L.ops.forEach(function (q) { var c = Object.assign({}, q); if (c.o === "p") c.tf = [1, dx, dy]; else { c.x += dx; c.y += dy; } ops.push(c); });
+    if (parts) parts.push({ sel: ".cm-lbl", bb: [L.bbox[0] + dx, dy, L.bbox[2] + dx, L.bbox[3] + dy] });
+  }
+  // the name tag answers as the face(s): one friend = all of it, two on one line = left / right half, two lines = upper / lower
+  function tagParts(parts, b, faces, nl) {
+    var sel = function (f, i) { return f.me ? ".cm-me" : '.cm-faces [data-fi="' + (f.fi == null ? i : f.fi) + '"]'; }, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
+    if (faces.length < 2) { parts.push({ sel: sel(faces[0], 0), bb: b }); return; }
+    parts.push({ sel: sel(faces[0], 0), bb: nl > 1 ? [b[0], b[1], b[2], my] : [b[0], b[1], mx, b[3]] }); parts.push({ sel: sel(faces[1], 1), bb: nl > 1 ? [b[0], my, b[2], b[3]] : [mx, b[1], b[2], b[3]] });
+  }
+  // the small blue "Du" tag on my own face in a row without names (as on my own marker)
+  function duTag(ops, cx, y, t) {
+    var w = Math.ceil(tw(t, 10, 700)) + 10, h = 14, x = Math.round(cx - w / 2);
+    rrect(ops, x - 1.5, y - 1.5, w + 3, h + 3, h / 2 + 1.5, { fill: "#FFFFFF", sh: true }); rrect(ops, x, y, w, h, h / 2, { fill: ME_BLUE }); text(ops, cx, y + h / 2, t, 10, 700, "#FFFFFF", { align: "center" });
+  }
+  // the light over the table: a soft cone from the sign (or from above) down to the table edge
+  function lamp(ops, y0, y1, w, up) { ops.unshift({ o: "cn", y0: y0, w0: up ? w * 0.5 : 24, y1: y1, w1: w + 8, rgb: "255,194,77", a: 0.8 }); }
+  // the name tag "Lisa · 20 min" over the lower edge of the face(s), y = its top, h = its height (17 px for each line + 3)
+  function nameTag(ops, y, lines, h) {
+    var px = 14, w = 0, m = lines.map(function (l) { var a = String(l[0] || ""), t = l[1] ? (a ? " · " : "") + l[1] : "", wa = tw(a, px, 600), wt = t ? tw(t, px, 600) : 0; w = Math.max(w, wa + wt); return [a, t, wa, wt]; });
+    w = Math.ceil(w) + 14; var x = Math.round(-w / 2);
+    rrect(ops, x - 1, y - 1, w + 2, h + 2, 11, { fill: "rgba(61,220,132,0.75)", sh: true }); rrect(ops, x, y, w, h, 10, { fill: K.ink });
+    m.forEach(function (l, j) { var lx = -(l[2] + l[3]) / 2, ly = y + 2 + j * 17 + 8;
+      text(ops, lx, ly, l[0], px, 600, K.foam); if (l[1]) text(ops, lx + l[2], ly, l[1], px, 600, "#A9E5C2"); });
+    return [x, y, x + w, y + h];
   }
   function barOps(s, mode, hi, extra) {
     var ops = [], parts = [], full = mode !== "d", k = cat(s.k), busy = !!(s.p || s.hot), lit = !busy && !!s.lit;
@@ -418,10 +457,8 @@
     if (king) { crown(ops, -r * 0.45, -r + 3, 14); parts.push({ sel: ".cm-king", bb: [-r - 4, -r - 9, 2, -r + 3] }); }
     if (s.p && !s.p.q) countBadge(ops, parts, r * 0.78, -r * 0.78, s.p, true);
     else if (s.p && s.p.f && !hasF) badge(ops, r * 0.78, -r * 0.78, 14, K.green, "person", K.greenInk);   // gw: < 3 people = no number; a friend keeps the dot
-    var ft = s.p && s.p.ft ? s.p.ft : "", rowY = Math.round(r + 3 + (s.tg && hi && mode !== "x" ? S.tagH + 3 : 0) + 11);
-    // maplight: friends with night totals = their faces inside the totals chip (ds31); faces without totals = faces + "+N"
-    if (ft) ftChip(ops, parts, rowY - 1, ft, faces.length ? -r - 2 : null, faces);
-    else if (hasF) friendRow(ops, parts, rowY, faces, extra.more | 0, "", r);
+    // lane people: my friends here = a row of faces 2 px under the disc (or above it, extra.up: another bar stands in the way below)
+    if (hasF) friendRow(ops, parts, extra.up ? -r - 12 : r + 3, faces, extra.more | 0, extra);
     if (mode === "x") return { ops: ops, parts: parts };
     if (s.ev) { badge(ops, -bo - 1, bo + 1, 15, K.ink, evGlyph(s.ev), K.foam); parts.push({ sel: ".bi-ev", bb: [-bo - 10, bo - 8, -bo + 8, bo + 10] }); }
     if (s.rl) chip(ops, parts, ".cm-rally", r + 4, s.p ? 6 : 0, "helmet", s.rl[0], s.rl[1] ? K.green : "#FF8A1F", { gcol: s.rl[1] ? K.green : "#FFB36B" });
@@ -448,7 +485,7 @@
       if (w > 2 * r - 9) { rrect(ops, x - 6, -r, w + 12, 2 * r, r, { fill: body }); }   // 3 digits: the body grows sideways under the text
       glyph(ops, "people", x + g / 2, 0, g, fg, body); text(ops, x + g + 2, 0, t, px, 700, fg);
     } else glyph(ops, "people", 0, 0, 14, fg, body);
-    if ((extra.faces && extra.faces.length) || extra.more) friendRow(ops, null, r + 14, extra.faces || [], extra.more | 0, "");
+    if ((extra.faces && extra.faces.length) || extra.more) friendRow(ops, parts, r + 3, extra.faces || [], extra.more | 0, extra);
     return { ops: ops, parts: parts, r: r };
   }
   /* maplight — my own marker ("I am ALWAYS visible", owner 15 Nov): my face (the character from js/avatar.js) in a blue
@@ -458,7 +495,7 @@
   function meOps(o) {
     o = o || {}; var ops = [], rad;
     if (o.img) {
-      rad = 18;
+      rad = 22;   // lane people: as big as a friend (was 18)
       circle(ops, 0, 0, rad + 1, { fill: K.edge, sh: true }); circle(ops, 0, 0, rad, { fill: "#FFFFFF" }); circle(ops, 0, 0, rad - 1.5, { fill: K.blue });
       circle(ops, 0, 0, rad - 4.5, { fill: K.navy2 }); ops.push({ o: "i", img: o.img, x: 0, y: 0, r: rad - 4.5 });
     } else {
@@ -637,6 +674,7 @@
       else if (o.o === "rr") add(o.x - sh - sw, o.y - sh - sw, o.x + o.w + sh + sw, o.y + o.h + sh + sw + 1);
       else if (o.o === "g") add(o.x, o.y, o.x + o.s, o.y + o.s);
       else if (o.o === "i") add(o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r);
+      else if (o.o === "cn") add(-o.w1 / 2, o.y0, o.w1 / 2, o.y1);
       else if (o.o === "t") { var w = tw(o.t, o.px, o.wt) + (o.haloW || 0) * 2, x0 = o.align === "center" ? o.x - w / 2 : o.x - (o.haloW || 0); add(x0, o.y - o.px * 0.7, x0 + w, o.y + o.px * 0.7); }
       else if (o.o === "p") { var nums = String(o.d).match(/-?\d+(\.\d+)?/g) || [], tf = o.tf || [1, 0, 0];
         for (var i = 0; i + 1 < nums.length; i += 2) add(+nums[i] * tf[0] + tf[1] - 3, +nums[i + 1] * tf[0] + tf[2] - 3, +nums[i] * tf[0] + tf[1] + 3, +nums[i + 1] * tf[0] + tf[2] + 4); }
@@ -664,8 +702,14 @@
         var gl = GL.G[o.n] || GL.G.pub, sc = o.s / 24;
         g.translate(o.x, o.y); g.scale(sc, sc);
         gl.forEach(function (L) { g.fillStyle = L.k === "b" ? (o.bg || K.ink) : o.fg; g.fill(p2d(L.d)); });
+      } else if (o.o === "cn") {   // lane people: the light of a lamp: a soft cone from w0 wide at y0 to w1 wide at y1 (3 layers = soft edges)
+        for (var ci = 0; ci < 3; ci++) {
+          var ca = o.w0 / 2 - ci * 2, cb = o.w1 / 2 - ci * 4, lg = g.createLinearGradient(0, o.y0, 0, o.y1);
+          lg.addColorStop(0, "rgba(" + o.rgb + "," + o.a / 3 + ")"); lg.addColorStop(1, "rgba(" + o.rgb + "," + o.a / 8 + ")");
+          g.fillStyle = lg; g.beginPath(); g.moveTo(-ca, o.y0); g.lineTo(ca, o.y0); g.lineTo(cb, o.y1); g.lineTo(-cb, o.y1); g.closePath(); g.fill();
+        }
       } else if (o.o === "i") {   // maplight: a round face (an avatar image), clipped to its circle
-        try { g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); g.drawImage(o.img, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); } catch (e) {}
+        try { if (o.al) g.globalAlpha = o.al; g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); g.drawImage(o.img, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); } catch (e) {}
       } else if (o.o === "t") {
         g.font = o.wt + " " + o.px + "px " + FONT; g.textBaseline = "middle"; g.textAlign = o.align || "left";
         if (o.halo) { g.lineJoin = "round"; g.lineWidth = o.haloW; g.strokeStyle = o.halo; g.strokeText(o.t, o.x, o.y + 0.5); }
@@ -715,48 +759,73 @@
   /* ---------- people pins + people clusters (DOM markers, mbx) ----------
      Owner (2026-11-07): "no long pills: avatar + small badge count". A round face (the AVATAR character for me / friends,
      a person glyph for others) with the same count badge as the bars at its top-right. Name only at zoom ≥ 16 (CSS). */
+  // lane people (1 Jan 2027, R1 6.1): a friend and me = the same face as in a bar's row (ROW[1] = 44 px at zoom >= 16, 38 in the streets, 34 in
+  // the town view) with the name tag from zoom 14.5 and the time + the own count from zoom 16. A stranger = a small dot (44 px to tap).
   var PCSS =
-    ".pn-p{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;box-sizing:border-box;" +
+    ".pn-p{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;box-sizing:border-box;" +
       "background:linear-gradient(#1E2B66,#152050);border:2px solid #FFFAF0;box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 3px rgba(0,0,0,.5);display:grid;place-items:center;cursor:pointer}" +
-    ".pn-p.pn-f{width:32px;height:32px;border-color:#3DDC84}.pn-p.pn-m{width:32px;height:32px;border-color:#F5A623}" +
+    ".pn-p.pn-f,.pn-p.pn-m{width:38px;height:38px;border:2.5px solid #3DDC84;box-shadow:0 0 0 1.5px #0A0F24,0 2px 5px rgba(0,0,0,.55)}.pn-p.pn-m{border-color:#4AA3FF;box-shadow:0 0 0 1.5px #FFFFFF,0 0 0 2.5px rgba(4,7,20,.62),0 2px 5px rgba(0,0,0,.55)}" +
+    ".olnu-zxlo .pn-p:is(.pn-f,.pn-m){width:34px;height:34px}.tz-hi .pn-p:is(.pn-f,.pn-m){width:44px;height:44px}" +
     ".pn-p.pn-a{border-style:dashed}" +
     ".pn-p>.pn-d{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center}" +
-    ".pn-p>.pn-d>svg{width:15px;height:15px;fill:rgba(255,250,240,.88)}.pn-p.pn-f>.pn-d>svg,.pn-p.pn-m>.pn-d>svg{width:18px;height:18px}" +
+    ".pn-p.pn-s>.pn-d{display:none}.pn-p.pn-f>.pn-d>svg,.pn-p.pn-m>.pn-d>svg{width:54%;height:54%;fill:rgba(255,250,240,.88)}" +
     ".pn-p>.pn-d>img{width:100%;height:100%;display:block;border-radius:50%}" +
+    ".pn-p>.pn-d>.pnav.pnav,.pn-rf>.pnav.pnav{width:100%;height:100%;box-shadow:none;display:grid;place-items:center;font-size:20px}" +
     ".pn-c{position:absolute;right:-9px;top:-7px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#F5A623;color:#241300;" +
       "font:700 11px/17px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 2px rgba(0,0,0,.5)}" +
     ".pn-p.lv1 .pn-c{background:#FF8A1F;color:#1A0B00}.pn-p.lv2 .pn-c{background:#FF5A4E;color:#fff;box-shadow:0 0 0 2px #FFFAF0,0 1px 3px rgba(0,0,0,.6)}" +
-    ".pn-p.pn-f .pn-c{box-shadow:0 0 0 1.5px #3DDC84,0 1px 2px rgba(0,0,0,.5)}" +
-    ".pn-nm{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;display:none;" +
-      "font:600 11px/1.2 var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFF6E5;text-shadow:0 0 3px rgba(8,12,30,.95),0 1px 2px #000;pointer-events:none}" +
-    ".tz-hi .pn-nm{display:block}" +
-    // people cluster: one round count bubble (stack cue = a second ring), faces of friends / me in front
+    // my friend's / my own count: only from zoom 16, mug + number on ink (faceCount above), so it is never read as people
+    ".pn-p:is(.pn-f,.pn-m) .pn-c{display:none}.tz-hi .pn-p:is(.pn-f,.pn-m) .pn-c{display:flex;align-items:center;right:-13px;top:-6px;padding:0 5px 0 3px;gap:1px;background:#0A0F24;color:#FFFAF0;font-size:12px;box-shadow:0 0 0 1px rgba(255,250,240,.55),0 1px 2px rgba(0,0,0,.5)}" +
+    ".pn-p:is(.pn-f,.pn-m) .pn-c::before{content:\"\";width:11px;height:11px;background:var(--pn-mug) center/contain no-repeat}" +
+    // the name tag: over the lower edge of the face, like the tag in the GL row
+    ".pn-tag{position:absolute;left:50%;top:calc(100% - 4px);transform:translateX(-50%);display:none;padding:1px 7px 2px;border-radius:10px;background:#0A0F24;box-shadow:0 0 0 1px rgba(61,220,132,.75),0 1px 3px rgba(0,0,0,.5);" +
+      "font:600 13px/16px var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFFAF0;white-space:nowrap;text-align:center;pointer-events:none}" +
+    ".pn-m>.pn-tag{background:#2B6FD6;box-shadow:0 0 0 1.5px #FFFFFF,0 1px 3px rgba(0,0,0,.5)}.olnu-znm .pn-tag{display:block}" +
+    ".pn-nm{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis}.pn-tm{display:none;color:#A9E5C2;font-size:12px;line-height:14px}.pn-tm::after{content:attr(data-t)}.tz-hi .pn-tm{display:block}" +
+    ".pn-p.pn-old>.pn-d,.pn-rf.old>*{opacity:.55}" +   // no sign for 3 h: pale
+    // strangers close together: one round count bubble (stack cue = a second ring)
     ".pn-cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#0A0F24;" +
       "border:2px solid #F5A623;box-shadow:3px -3px 0 -1px rgba(30,43,102,.95),3px -3px 0 0 rgba(255,250,240,.5),0 1px 3px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;gap:2px;" +
       "font:700 12px/1 var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFFAF0;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}" +
-    ".pn-cl.lv1{border-color:#FF8A1F}.pn-cl.lv2{border-color:#FF5A4E}.pn-cl.pn-f{border-color:#3DDC84}" +
-    ".pn-cl>img{width:20px;height:20px;border-radius:50%;margin-left:-8px;box-shadow:0 0 0 1.5px #3DDC84}.pn-cl>img:first-child{margin-left:-4px}.pn-cl>img+b{margin-left:2px}" +
+    ".pn-cl.lv1{border-color:#FF8A1F}.pn-cl.lv2{border-color:#FF5A4E}" +
+    // friends close together (not at a bar): the same row of faces as at a bar, with no sign (rowHTML). --d / --st = ROW px, --pk = the zoom step
+    ":root{--pn-pk:.875}.olnu-zxlo{--pn-pk:.78}.tz-hi{--pn-pk:1}" +
+    ".pn-cl.pn-mates{min-width:0;height:calc(var(--d)*var(--pn-pk));width:calc(var(--w)*var(--pn-pk));padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:block}" +
+    ".pn-rf{position:absolute;top:0;left:calc(var(--i)*var(--st)*var(--pn-pk));width:calc(var(--d)*var(--pn-pk));height:calc(var(--d)*var(--pn-pk));box-sizing:border-box;border-radius:50%;border:2px solid #3DDC84;background:#1E2B66;box-shadow:0 0 0 1.5px #0A0F24,0 2px 4px rgba(0,0,0,.5);overflow:hidden;display:grid;place-items:center}" +
+    ".pn-rf.ap{border-style:dashed}.pn-rf.me{border-color:#4AA3FF;box-shadow:0 0 0 1.5px #FFFFFF,0 2px 4px rgba(0,0,0,.5)}.pn-rf>img{width:100%;height:100%;display:block}.pn-rf>svg{width:54%;height:54%;fill:rgba(255,250,240,.88)}" +
+    ".pn-mates>.pn-tbl{position:absolute;left:-4px;right:-4px;bottom:-2px;height:5px;z-index:8;border-radius:3px;background:#F5A623;box-shadow:0 0 0 1px #0A0F24,0 2px 3px rgba(0,0,0,.45)}" +
+    ".pn-mates>.pn-rn{position:absolute;right:-8px;bottom:-6px;z-index:9;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;border:2px solid #3DDC84;background:#152050;box-shadow:0 0 0 1.5px #0A0F24;font:700 12px/16px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center}" +
+    ".pn-mates>.pn-tag{z-index:9}" +
     "@media (prefers-reduced-motion:no-preference){.pn-p,.pn-cl{transition:transform var(--m-2) var(--e-std)}.leaflet-marker-icon:active>.pn-p,.leaflet-marker-icon:active>.pn-cl{transform:translate(-50%,-50%) scale(.92)}}";
   var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + GL.G.person.map(function (L) { return L.d; }).join("") + '"/></svg>';
-  function pcss() { if (typeof document === "undefined" || document.getElementById("pn-people-css")) return; var st = document.createElement("style"); st.id = "pn-people-css"; st.textContent = PCSS; (document.head || document.documentElement).appendChild(st); }
+  function pcss() { if (typeof document === "undefined" || document.getElementById("pn-people-css")) return; var st = document.createElement("style"), mug = []; glyph(mug, "pub", 0, 0, 24, K.amberHi, K.ink);
+    st.id = "pn-people-css"; st.textContent = PCSS + ":root{--pn-mug:url(\"data:image/svg+xml," + encodeURIComponent(toSVG(mug, [-12, -12, 12, 12])) + "\")}"; (document.head || document.documentElement).appendChild(st); }
   function hesc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function cnt(n) { n = Math.max(0, n | 0); return n > 99 ? "99+" : String(n); }
-  // o = { n, lvl, friend, mine, approx, avatar (an <img> html or ""), name, nc (no number for strangers: SAFE),
+  // the name tag: name from zoom 14.5, the time under it from zoom 16
+  function tagHTML(name, time) { return name ? '<span class="pn-tag"><span class="pn-nm">' + hesc(name) + "</span>" + (time ? '<span class="pn-tm" data-t="' + hesc(time) + '"></span>' : "") + "</span>" : ""; }
+  // o = { n, lvl, friend, mine, approx, avatar (an <img> html or ""), name, time ("ute sen 19:10"; CSS text, so a new time is not a new pin: pnds.js pinKey), old (pale), nc (no number for strangers: SAFE),
   //       beer (lane mybeer I-146: the mini bottle html from js/mybeer.js forPin; only for me or a group mate, never a stranger) }
   function personHTML(o) {
     pcss(); o = o || {};
-    var cls = "pn-p lv" + (o.lvl | 0) + (o.mine ? " pn-m" : o.friend ? " pn-f" : " pn-s") + (o.approx ? " pn-a" : "");
+    var cls = "pn-p lv" + (o.lvl | 0) + (o.mine ? " pn-m" : o.friend ? " pn-f" : " pn-s") + (o.approx ? " pn-a" : "") + (o.old ? " pn-old" : "");
     var face = o.avatar ? String(o.avatar) : PERSON;
     return '<div class="' + cls + '"><span class="pn-d">' + face + "</span>" + (o.nc ? "" : '<b class="pn-c">' + cnt(o.n) + "</b>") +
-      (o.name ? '<span class="pn-nm">' + hesc(o.name) + "</span>" : "") + (o.beer && (o.mine || o.friend) ? String(o.beer) : "") + "</div>";
+      tagHTML(o.name, o.time) + (o.beer && (o.mine || o.friend) ? String(o.beer) : "") + "</div>";
   }
   function clusterHTML(o) {
     pcss(); o = o || {};
-    var cls = "pn-cl lv" + (o.lvl | 0) + (o.friend || o.mine ? " pn-f" : "");
-    return '<div class="' + cls + '">' + (o.faces || "") + "<b>" + (o.n >= 1000 ? (Math.floor(o.n / 100) / 10).toString().replace(".", ",") + "k" : cnt(o.n)) + "</b></div>";
+    return '<div class="pn-cl lv' + (o.lvl | 0) + '"><b>' + (o.n >= 1000 ? (Math.floor(o.n / 100) / 10).toString().replace(".", ",") + "k" : cnt(o.n)) + "</b></div>";
+  }
+  // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place), old (pale), k (the friend) }] in the drawn order, name = the tag for 1-2 people
+  function rowHTML(list, name) {
+    pcss(); var g = faceGeo(list.length), h = "", i;
+    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" data-k="' + hesc(list[i].k) + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
+    return '<div class="pn-cl pn-mates pn-f" style="--d:' + g.d + "px;--st:" + g.step + "px;--w:" + g.w + 'px">' + h + (list.length > 2 ? '<i class="pn-tbl"></i>' : "") +
+      (g.rest ? '<b class="pn-rn" data-ri="-1">+' + Math.min(99, g.rest) + "</b>" : "") + (list.length < 3 ? tagHTML(name) : "") + "</div>";
   }
 
-  root.PNPINS = { personHTML: personHTML, clusterHTML: clusterHTML, countText: countText, barOps: barOps, crowdOps: crowdOps, meOps: meOps, labelOps: labelOps, meDotOps: meDotOps, clusterOps: clusterOps, personOps: personOps, strangerOps: strangerOps,
+  root.PNPINS = { personHTML: personHTML, clusterHTML: clusterHTML, rowHTML: rowHTML, countText: countText, barOps: barOps, crowdOps: crowdOps, faceGeo: faceGeo, meOps: meOps, labelOps: labelOps, meDotOps: meDotOps, clusterOps: clusterOps, personOps: personOps, strangerOps: strangerOps,
     mypinOps: mypinOps, arenaOps: arenaOps, arenaDiscOps: arenaDiscOps, placeOps: placeOps, inviteOps: inviteOps, pillBgOps: pillBgOps,
     chipBgOps: chipBgOps, badgeOps: badgeOps, raster: raster, toSVG: toSVG, discSVG: discSVG, bboxOf: bboxOf, build: build, buildLabel: buildLabel,
     setRatio: function (r) { R2 = r; }, cat: cat, _tw: tw };

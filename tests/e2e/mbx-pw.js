@@ -76,8 +76,9 @@ async function view(page, ll, z) { await page.evaluate(([ll, z]) => { __map.clos
   await view(page, LUD, 15.5);
   const pp = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-pane .pn-p")].map((e) => { const r = e.getBoundingClientRect(), c = e.querySelector(".pn-c"), cr = c && c.getBoundingClientRect();
     return { w: Math.round(r.width), cls: e.className, n: c ? c.textContent : null, badgeTR: cr ? cr.left > r.left + r.width / 2 && cr.top < r.top + r.height / 2 : null }; }));
-  ok(pp.length > 0 && pp.every((x) => x.w <= 34), "people pins = a round face ≤ 34 px (no pill)", pp.slice(0, 6));
-  ok(pp.filter((x) => x.n).every((x) => x.badgeTR), "people count = a small badge at the face's top-right", pp.filter((x) => x.n).slice(0, 4));
+  // lane people (1 Jan 2027, R1 6.1): a friend = 38 px here (34 before), a stranger = a dot of 18 px; the own count shows only from zoom 16
+  ok(pp.length > 0 && pp.every((x) => x.w <= (/pn-s/.test(x.cls) ? 18 : 38)), "people pins = a round face ≤ 38 px (no pill), a stranger a dot of 18 px", pp.slice(0, 6));
+  ok(pp.filter((x) => x.n && !/pn-[fm]/.test(x.cls)).every((x) => x.badgeTR), "people count = a small badge at the face's top-right", pp.filter((x) => x.n).slice(0, 4));
   ok(pp.some((x) => /pn-s/.test(x.cls)) && (pp.some((x) => /pn-f|pn-m/.test(x.cls)) || !!(await page.$(".pn-cl.pn-f"))), "friends / me pins are their own look (pn-f / pn-m)", pp.map((x) => x.cls).slice(0, 6));
   await view(page, LUD, 12);
   const cl = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-pane .pn-cl")].map((e) => ({ w: Math.round(e.getBoundingClientRect().width), t: e.textContent })));

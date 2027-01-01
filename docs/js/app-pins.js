@@ -38,10 +38,12 @@
     var html = U.pillHTML(n, U.level(n), { friend: !!b.friend_name, mine: !!b.is_mine, approx: !b.precise, label: label });
     var avi = window.AVPINS ? window.AVPINS.img(b) : "";   // 👤 the person's character in the pin (js/avpins.js)
     if (avi) html = html.replace(/^(<div class="pill[^"]*">)/, "$1" + avi);
+    if (!avi && b.friend_name) avi = PN.bordet.avHTML(b);   // lane people: no saved character = the initial on the person's colour (one look for a person)
     if (old) avi = '<span class="pn-last" aria-hidden="true"></span>';   // a clock drawn by CSS (beerui.css): no inline SVG in pins
     // mbx (owner: "no long pills: avatar + small badge count"): a round face + the count badge (js/mapart.js)
     if (window.PNPINS && window.PNPINS.personHTML) html = window.PNPINS.personHTML({ n: n, lvl: U.level(n), friend: !!b.friend_name, mine: !!b.is_mine,
       approx: !b.precise, avatar: avi, name: b.friend_name || (old ? I18N.L("Senaste", "Last") : b.is_mine ? t("you") : ""), nc: !!b._nc,
+      time: b.friend_name ? PN.since.map(b) : "", old: !!b.friend_name && PN.since.of(b).kind === "last",   // lane people: since when (js/sincewhen.js)
       beer: window.MYBEER && (b.is_mine || b.friend_name) ? window.MYBEER.forPin(b) : "" });   // lane mybeer I-146: my / a group mate's beer
     return L.divIcon({ html: html, className: b.friend_name || b.is_mine ? "pp-f" : "", iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, -18] });
   }
@@ -221,17 +223,12 @@
         (quiet ? " cm-quiet" : "") + (!list.length && c.cis.length ? " cm-lit" : "") + (lv ? " cm-lv" + lv : ""),
       iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -20] });
   }
-  // maplight: my friends at this bar as faces left of the disc (max 3, then "+N").
+  // maplight: my friends at this bar as faces left of the disc (raster map; the GL map draws the row under the sign itself).
   // sweepG T-18 (review13 DR-09, owner: "a face is not a target"): each face = its own tap target (44 px, barlight.css) →
   // the person profile; 3+ friends or "+N" = the "Här nu" list (app-crowd.js mapFaces). A face without a character = the
   // PN.pnav initial on the person's colour (one look per person). GL draws its own faces (glmap.js); its tap comes here too
   // (glmap dispatches the click on the face node of this hidden marker), so both engines share ONE router.
-  function friendsAt(c) {
-    var seen = {}, fr = [];
-    c.beers.forEach(function (b) { if (b && b.friend_name && !b.is_mine) { var k = String(b.friend_name).trim().toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push({ name: b.friend_name, b: b }); } } });
-    c.cis.forEach(function (q) { if (q && q.is_friend && !q.is_mine && q.name) { var k = String(q.name).trim().toLowerCase(); if (!seen[k]) { seen[k] = 1; fr.push({ name: q.name, ci: q }); } } });
-    return fr;
-  }
+  function friendsAt(c) { return PN.bordet.friends(c); }   // lane people: one list and one order for the GL row, this DOM twin and the tap (js/bordet.js)
   function faceAv(x) {
     var av = window.AVPINS && window.AVPINS.img(x.b || { friend_name: x.name });
     if (av) return av;
@@ -240,10 +237,12 @@
   }
   function facesHTML(c) {
     var fr = friendsAt(c); if (!fr.length) return "";
-    var h = fr.slice(0, 3).map(function (x, i) {
-      return '<span class="cm-face" data-fi="' + i + '" role="button" aria-label="' + U.esc(tl("Visa profil: ", "Show profile: ") + x.name) + '">' + faceAv(x) + "</span>";
+    // up to 4 faces, from 5 friends 3 + "+N" (mapart.js faceGeo). "+N" has the index after the last friend (app-crowd.js mapFaces = the list);
+    // with 4 friends it stands ready but hidden: when I sit in the GL row too, that row shows "+N"
+    var n = Math.min(4, fr.length), h = fr.slice(0, n).map(function (x, i) {
+      return '<span class="cm-face" data-fi="' + i + '" role="button"' + (i === 3 && fr.length > 4 ? " hidden" : "") + ' aria-label="' + U.esc(tl("Visa profil: ", "Show profile: ") + x.name) + '">' + faceAv(x) + "</span>";
     }).join("");
-    return '<span class="cm-faces">' + (fr.length > 3 ? '<b class="cm-more" data-fi="3" role="button" aria-label="' + U.esc(tl("Här nu: ", "Here now: ") + fr.length) + '">+' + (fr.length - 3) + "</b>" : "") + h + "</span>";
+    return '<span class="cm-faces">' + (fr.length > 3 ? '<b class="cm-more" data-fi="' + fr.length + '" role="button"' + (fr.length === 4 ? " hidden" : "") + ' aria-label="' + U.esc(tl("Här nu: ", "Here now: ") + fr.length) + '">+' + Math.max(1, fr.length - 3) + "</b>" : "") + h + "</span>";
   }
   // a tap on a face (DOM marker, or GL through glmap.js): never the bar card (capture phase: the marker's own click never runs)
   function faceTap(e) {
@@ -529,8 +528,8 @@
      - I have moved on: the blue marker is me; the old pin is a clock with "Senaste" (where I last logged), not a second me. */
   function meFix() { var l = PN.s.lastLoc; return l && window.GLBARS && window.GLBARS.on && window.GLBARS.on() && l.acc != null && l.acc <= 100 ? l : null; }
   function ownNear(b) { var l = meFix(); return l && U.haversine(l.lat, l.lng, +b.lat, +b.lng) <= (b.precise ? Math.max(60, l.acc) : 500) ? l : null; }
-  function meMerged() {   // glmap.js meDraw(): is my own pin on the map, by itself, at my position?
-    try { return Object.keys(peopleMk).some(function (k) { var m = peopleMk[k]; return m.options.mine && ownNear(m.options.olnuB) && clusters.getVisibleParent(m) === m; }); } catch (e) { return false; }
+  function meMerged() {   // glmap.js meDraw(): is my own pin on the map at my position?
+    try { return Object.keys(peopleMk).some(function (k) { var m = peopleMk[k]; return m.options.mine && ownNear(m.options.olnuB) && !!clusters.getVisibleParent(m); }); } catch (e) { return false; }   // (by itself, or the first face in a row of friends: js/bordet.js)
   }
   PN.meMerged = meMerged;
   function meMoved() {   // app-map.js showMe(): a new position (glmap.js draws the blue marker after this)
@@ -548,7 +547,7 @@
       var at = b.is_mine && ownNear(b) || b, l = U.level(U.drinks(b)), k = "b" + b.id, ic = beerIcon(b), m = peopleMk[k], zo = (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300;
       if (m && clusters.hasLayer(m)) {
         if (iconSig(m.options.icon) !== iconSig(ic)) m.setIcon(ic);
-        var ll = m.getLatLng(); if (ll.lat !== +at.lat || ll.lng !== +at.lng) m.setLatLng([at.lat, at.lng]);
+        var ll = m.getLatLng(); if (ll.lat !== +at.lat || ll.lng !== +at.lng) PN.landing.glide(m, [+at.lat, +at.lng], b);   // lane people: a friend who moves glides (js/landing.js)
         if (m.options.zIndexOffset !== zo) m.setZIndexOffset(zo);
         Object.assign(m.options, { friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b });
       } else {
@@ -562,11 +561,13 @@
     });
     Object.keys(peopleMk).forEach(function (k) { if (!want[k]) gone.push(peopleMk[k]); });
     peopleMk = want;
+    gone.forEach(PN.landing.leave);   // lane people: a friend who goes fades away
     if (gone.length) clusters.removeLayers(gone);
     if (add.length) clusters.addLayers(add); else clusters.refreshClusters();   // a kid's icon / place may have changed
   }
   function render() {
     var z = map.getZoom(), keep = openKey;
+    PN.landing.data();   // lane people: who came, moved or went since the last poll (js/landing.js)
     redrawing = true;
     hotLayer.clearLayers(); PN.s.markerById = {}; hotBarIds = {}; compIds = {};
     var split = z >= HOT_ZOOM ? window.BARS.assign(PN.s.beers) : { perBar: {}, rest: PN.s.beers };
@@ -593,6 +594,7 @@
     updateCounts();
     renderTicker();
     labelsSoon();
+    PN.landing.go();
   }
   function renderPlainBars(force) {
     var wasRedrawing = redrawing, keep = openKey;
