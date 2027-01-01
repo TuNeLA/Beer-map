@@ -121,12 +121,13 @@ const REPORT = { v: 1, night: NIGHT.toISOString(), evening: at(18, 0).slice(0, 1
         /* N-07: every moment of the night in the morning report */
         const n = await page.evaluate(() => {
           const set = (o) => Object.assign({ names: { a1: "Anton", b2: "Oskar" }, picks: [{ k: "a1", pick: "f01", right: true }] }, o);
-          const rs = [set({ kind: "vad", q: "first_home", answer: { v: "a1" } }), set({ kind: "halvtid", q: "last_home_t", answer: { v: "f01" } }),
+          const rs = [set({ kind: "vad", q: "first_home", answer: { v: "a1" } }), set({ kind: "halvtid", q: "skal_n", answer: { v: "10_25" } }),
+            set({ id: 9, kind: "halvtid", q: "last_home_t", answer: { v: "f01" } }),   // lane pages (trust): this answer is the time that one person came home: it does not come into the report
             set({ kind: "bord", bar_name: "Pitchers", mission: 2, done_at: new Date().toISOString(), done_by: "Oskar" }), set({ kind: "bord", bar_name: "Lobbybaren", mission: 4 }),
             set({ kind: "agent", agent_k: "b2", mission: 3, answer: { v: "b2", done: true, won: true, votes: 2, right: 0 } })];
           return window.MOMENTS.reportCards({ d: { moments: rs } }).map((c) => c.kick);
         });
-        ok(n.length === 5 && n.includes("Halvtid") && n.includes("Hemlig agent"), "N-07 morning report: all 5 moments (Halvtid + agent no longer dropped)", n);
+        ok(n.length === 5 && n.includes("Halvtid") && n.includes("Hemlig agent"), "N-07 morning report: all 5 moments (Halvtid + agent no longer dropped), not the one that tells a time home", n);
         await ctx.close();
       }
     }

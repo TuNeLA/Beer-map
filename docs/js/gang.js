@@ -803,8 +803,7 @@
       var list = (d && d.list) || [];
       if (d && d.town) box.querySelector("h4").textContent = T("kTop", d.town);
       if (!list.length) { ol.appendChild(el("li", { class: "gg-note", text: T("kTopNone", (d && d.town) || town) })); return; }
-      list.forEach(function (x, i) {
-        if (!x.rank) x.rank = i + 1;
+      list.forEach(function (x, i) { x.rank = x.rank || i + 1;
         var tag = null; (C.kebabTags || []).forEach(function (t) { if (t[0] === x.tag) tag = t[1]; });
         var li = el("li", { class: x.rank === 1 ? "king" : "" }, [
           el("span", x.rank === 1 && window.PNI ? { class: "gg-kr", "aria-label": "1", html: window.PNI.svg("crown") } : { class: "gg-kr", text: String(x.rank) }),
