@@ -143,9 +143,12 @@
   /* ---------- the tile ---------- */
   function meta(g) { return (g.min < 2 ? "1–" + g.max : g.min + "–" + g.max) + L(" personer", " people") + " · " + (g.m ? g.m + " min" : L("hela kvällen", "all evening")); }
   // "Spela nu med Lisa och Oskar": my friends who are checked in at the same bar (I see them on the map anyway); pure
-  function title(names) {
-    var n = (names || []).map(function (x) { return String(x).slice(0, 14); }), a = L("Spela nu med ", "Play now with "), och = L(" och ", " and ");
-    return !n.length ? L("Spela nu", "Play now") : n.length === 1 ? a + n[0] : n.length === 2 ? a + n[0] + och + n[1] : a + n[0] + ", " + n[1] + och + (n.length - 2) + L(" till", " more");
+  function title(names) { return names && names.length ? L("Spela nu med ", "Play now with ") + list(names, 2) : L("Spela nu", "Play now"); }
+  // "Lisa", "Lisa och Oskar", "Lisa, Oskar och Ida"; more than max people: "Lisa, Oskar och 2 till"
+  function list(names, max) {
+    var n = names.map(function (x) { return String(x).slice(0, 14); }), over = n.length - max;
+    if (over > 0) n = n.slice(0, max).concat([over + L(" till", " more")]);
+    return n.length < 2 ? n[0] || "" : n.slice(0, -1).join(", ") + L(" och ", " and ") + n[n.length - 1];
   }
   function heading(t, sub) { return el("div", { class: "sn-h", role: "heading", "aria-level": "3" }, [el("b", { text: t }), sub ? el("span", { text: sub }) : null]); }
   function tileBtn(p, o) {
@@ -204,7 +207,7 @@
     return b;
   }
 
-  var api = { GAMES: GAMES, game: game, pick: pick, title: title, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
+  var api = { GAMES: GAMES, game: game, pick: pick, title: title, list: list, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
   W.SPELNU = api; PN.spelnu = api;
   if (PN.mod) PN.mod("SPELNU");
 })();

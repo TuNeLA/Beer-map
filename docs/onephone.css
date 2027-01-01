@@ -50,6 +50,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-who .op-q { font-size: var(--fs-22); margin-top: var(--sp-2); }
 .op-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 420px; }
 .op-num { min-height: 72px; border-radius: var(--r-lg); border: 2px solid var(--op-veil2); background: var(--op-veil); color: var(--ds-text); font: 400 var(--fs-34)/1 var(--ds-stencil); transition: transform var(--m-2) var(--e-std); }
+.op-us { font-size: var(--fs-18); line-height: 1.25; }
 .op-num.on { border-color: var(--ds-amber); background: var(--ds-amber-soft); color: var(--ds-amber-t); }
 .op-num:active { transform: scale(.94); }
 .op-namescr .op-main { justify-content: flex-start; padding-top: var(--sp-4); }

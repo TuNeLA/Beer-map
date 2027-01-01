@@ -253,10 +253,12 @@
   function backTo(o) { return o.force && st.s ? function () { game().resume(st.s); } : null; }   // asked from the menu in a game: back = the game again
   function head() { var g = PN.spelnu.game(st.id); return el("div", { class: "op-head" }, [PN.spelnu.pic(g.id, "big"), el("h1", { class: "op-name", text: g.name }), p(g.one, "op-rule")]); }
   function numScreen(o) {
+    // the phone knows who sits here (the names of this evening, or my friends at this bar): one tap starts with the names, nobody types
+    var us = PN.spelnu.known().map(clean).filter(Boolean), ok = us.length >= Math.max(2, o.min) && us.length <= o.max;
     var t = table(), h = PN.spelnu.here().names.length, guess = t ? t.n : h > 1 ? h + 1 : 0, grid = el("div", { class: "op-nums", role: "group", "aria-label": L("Hur många är ni?", "How many players?") });
     for (var n = o.min; n <= o.max; n++) grid.appendChild(numBtn(n, n === guess, o));
     screen({ cls: "op-who", chip: false, cancel: backTo(o), main: [head(), el("h2", { class: "op-q", text: L("Hur många är ni?", "How many players?") }), grid, o.note ? p(o.note, "op-small") : null],
-      foot: [sec(L("Skriv namn i stället", "Type names instead"), function () { nameScreen(o); }, { class: "gs-sec op-sec op-names" })] });
+      foot: [ok ? main(F(L("Kör med {0}", "Go with {0}"), PN.spelnu.list(us, 4)), function () { done(o, us.length, us); }, { class: "gs-main op-go op-us" }) : null, sec(L("Skriv namn i stället", "Type names instead"), function () { nameScreen(o); }, { class: "gs-sec op-sec op-names" })] });
   }
   function numBtn(n, on, o) { return el("button", { type: "button", class: "op-num" + (on ? " on" : ""), "data-n": n, text: String(n), onclick: guard(function () { S().feel("tap"); var t = table(); done(o, n, t && t.names && t.names.length === n ? t.names : null); }) }); }
   function clean(s) { return String(s || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 14); }

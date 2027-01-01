@@ -22,7 +22,7 @@ function seeded(s) { return () => { s = (s * 1664525 + 1013904223) % 4294967296;
 test("the heading names the friends at my bar: Spela nu med Lisa och Oskar", () => {
   const t = PN.spelnu.title, e = ctx({ lang: "en" }).PN.spelnu.title;
   assert.equal(t([]), "Spela nu"); assert.equal(t(["Lisa"]), "Spela nu med Lisa"); assert.equal(t(["Lisa", "Oskar"]), "Spela nu med Lisa och Oskar");
-  assert.equal(t(["Lisa", "Oskar", "Ida", "Bo"]), "Spela nu med Lisa, Oskar och 2 till"); assert.equal(e(["Lisa", "Oskar", "Ida"]), "Play now with Lisa, Oskar and 1 more");
+  assert.equal(t(["Lisa", "Oskar", "Ida", "Bo"]), "Spela nu med Lisa, Oskar och 2 till"); assert.equal(PN.spelnu.list(["Anton", "Lisa", "Oskar", "Ida"], 4), "Anton, Lisa, Oskar och Ida"); assert.equal(e(["Lisa", "Oskar", "Ida"]), "Play now with Lisa, Oskar and 1 more");
 });
 test("Spela nu: the tile follows the evening (10 cases)", () => {
   const P = (o) => J(PN.spelnu.pick(Object.assign({ h: 20, net: true, lobby: null, resume: null, here: 0, bar: false, names: 0, last: {} }, o)));

@@ -36,7 +36,9 @@ async function door(page) {
   ok(await ev(page, () => !!document.getElementById("map") && !document.documentElement.classList.contains("op-on")), "the map is back");
 }
 async function imposter(page) {
-  await table(page, null); await play(page, "imposter"); ok(await until(page, ".op-nums"), "Imposter: the only question is how many"); await shot(page, "imp-1"); await page.context().setOffline(true);   // no network from here: the whole game must work
+  await table(page, null); await play(page, "imposter"); ok(await until(page, ".op-nums"), "Imposter: the only question is how many"); await shot(page, "imp-1");
+  ok(/^Kör med Anton, (Lisa och Oskar|Oskar och Lisa)$/.test(await txt(page, ".op-us")), "my two friends at this bar: one button starts with our names", await txt(page, ".op-foot")); await tap(page, ".op-us"); await until(page, ".op-hold"); ok((await S(page)).names.slice().sort().join() === "Anton,Lisa,Oskar" && /Anton/.test(await txt(page, ".op-toname")), "nobody typed a name, and the first card is for Anton"); await close(page);
+  await table(page, null); await play(page, "imposter"); await until(page, ".op-nums"); await page.context().setOffline(true);   // no network from here: the whole game must work
   await tap(page, '.op-num[data-n="4"]'); await until(page, ".op-hold");
   const words = [], looks = [];
   for (let i = 0; i < 4; i++) {
