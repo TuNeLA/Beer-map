@@ -81,8 +81,8 @@
       K.screen({ cls: "op-shome", chip: false, title: "Smygjakten", sub: L("Pågår", "Now on"), main: [el("div", { class: "op-ranks", role: "list" }, l.map(function (i, k) { return el("div", { role: "listitem", class: "op-rk" + (!k && s.pts[i] ? " first" : ""), style: "--i:0" }, [K.av(i, "op-avs"), el("span", { class: "grow", text: nm(i) }), el("span", { class: "op-rkv" }, [el("b", { text: String(s.pts[i]) })])]); }))],
         foot: [K.main(L("Jag lyckades!", "I did it!"), won, { "data-gi": "target" }), K.sec(L("Jag blev genomskådad", "Somebody saw through me"), seen), el("div", { class: "op-row" }, [K.sec(L("Glömt uppdraget?", "Forgot it?"), forgot), K.sec(L("Avsluta och avslöja", "End and reveal"), finish)])] });
     }
-    function pickOne(q, on, skip) { var s = K.s, no = s.gone.map(function (g, i) { return g ? i : -1; }).filter(function (i) { return i >= 0; }).concat(skip || []); K.screen({ cls: "op-spick", busy: true, chip: false, main: [el("h1", { class: "op-q", text: q }), K.people({ big: true, skip: no, on: on })], foot: [K.sec(L("Tillbaka", "Back"), home)] }); }
-    function shown(i, kids, foot) { K.screen({ cls: "op-sshow", busy: true, chip: false, main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]), p(L("Uppdraget var", "The mission was"), "op-kick"), K.big(text(i), { fit: "40,34,30,26", lines: 4, tag: "h2" })].concat(kids), foot: foot }); }
+    function pickOne(q, on, skip) { var s = K.s, no = s.gone.map(function (g, i) { return g ? i : -1; }).filter(function (i) { return i >= 0; }).concat(skip || []); K.screen({ cls: "op-spick", busy: true, cancel: home, chip: false, main: [el("h1", { class: "op-q", text: q }), K.people({ big: true, skip: no, on: on })], foot: [K.sec(L("Tillbaka", "Back"), home)] }); }
+    function shown(i, kids, foot) { K.screen({ cls: "op-sshow", busy: true, cancel: home, chip: false, main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]), p(L("Uppdraget var", "The mission was"), "op-kick"), K.big(text(i), { fit: "40,34,30,26", lines: 4, tag: "h2" })].concat(kids), foot: foot }); }
     function won() {
       pickOne(L("Vem lyckades?", "Who did it?"), function (i) {
         var b = K.s.tgt[i];
@@ -101,13 +101,13 @@
     }
     function forgot() {
       pickOne(L("Vem har glömt?", "Who forgot?"), function (i) {
-        K.screen({ cls: "op-pass", busy: true, chip: false, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30,26,22", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
+        K.screen({ cls: "op-pass", busy: true, cancel: home, chip: false, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30,26,22", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
       });
     }
     function people() {   // somebody goes home, somebody comes late
       var s = K.s, inp = el("input", { class: "op-in", type: "text", maxlength: "14", placeholder: L("En som kom sent", "A late friend"), "aria-label": L("En som kom sent", "A late friend"), enterkeyhint: "done", autocomplete: "off", autocapitalize: "words" }), f = el("form", { class: "op-form" }, [inp, el("button", { type: "submit", class: "gs-sec op-add", text: L("Lägg till", "Add") })]);
       f.addEventListener("submit", function (e) { e.preventDefault(); var v = inp.value.replace(/[<>]/g, "").trim().slice(0, 14); if (!v || alive(s).length >= 10 || s.names.some(function (x) { return x.toLowerCase() === v.toLowerCase(); })) return; s.names.push(v); s.queue = [join(s)]; s.phase = "deal"; s.open = false; K.save(); draw(); });
-      K.screen({ cls: "op-who op-namescr", chip: false, main: [el("h1", { class: "op-q", text: L("Vilka är kvar?", "Who is still here?") }), p(L("Tryck på den som har gått hem.", "Tap the one who went home."), "op-small"), K.people({ skip: s.gone.map(function (g, i) { return g ? i : -1; }), on: function (i) {
+      K.screen({ cls: "op-who op-namescr", cancel: home, chip: false, main: [el("h1", { class: "op-q", text: L("Vilka är kvar?", "Who is still here?") }), p(L("Tryck på den som har gått hem.", "Tap the one who went home."), "op-small"), K.people({ skip: s.gone.map(function (g, i) { return g ? i : -1; }), on: function (i) {
         if (alive(s).length <= 3) { K.ask({ title: L("Ni måste vara minst tre", "You must be at least three"), text: L("Avsluta och avslöja i stället, så får ni veta allt.", "End and reveal instead, then you get to know it all."), yes: L("Okej", "OK") }); return; }
         K.ask({ title: F(L("Har {0} gått hem?", "Did {0} go home?"), nm(i)), yes: L("Ja, ta bort", "Yes, remove"), no: L("Nej", "No"), onYes: function () { s.queue = leave(s, i); s.phase = s.queue.length ? "deal" : "on"; s.open = false; K.save(); draw(); } });
       } }), f], foot: [K.sec(L("Tillbaka", "Back"), home)] });

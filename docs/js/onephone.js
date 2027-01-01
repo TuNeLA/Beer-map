@@ -136,6 +136,7 @@
   function onBack() {
     if (!st || !root) return false;
     var p = root.querySelector(".op-ask"); if (p) { p.remove(); return true; }
+    if (st.cancel) { st.cancel(); return true; }   // a side screen (Ändra spelare, Glömt ordet): one step back, not out of the game
     if (st.busy) { ask({ title: L("Lämna spelet?", "Leave the game?"), text: L("Spelet sparas. Tryck på Fortsätt under Spela nu när ni vill tillbaka.", "The game is saved. Tap Continue under Play now to come back."), yes: L("Stanna kvar", "Stay"), no: L("Lämna", "Leave"), onNo: close }); return true; }
     close(); return false;
   }
@@ -174,10 +175,10 @@
   W.addEventListener("resize", function () { if (st) fit(); });
 
   /* ---------- one screen ---------- */
-  // o = {cls, title, sub, bare: no top bar, busy: a running round (back asks), main: [nodes], foot: [nodes], chip: false = no people chip}
+  // o = {cls, title, sub, bare: no top bar, busy: a running round (back asks), cancel: fn = back goes there, main: [nodes], foot: [nodes], chip: false = no people chip}
   function screen(o) {
     still(); secret = null;
-    st.busy = !!o.busy; st.t0 = Date.now(); midway(st.busy);
+    st.cancel = o.cancel || null; st.busy = !!o.busy; st.t0 = Date.now(); if (!st.cancel) midway(st.busy);
     root.className = "op op-" + st.id + (o.cls ? " " + o.cls : "");
     root.setAttribute("aria-label", o.title || PN.spelnu.game(st.id).name);
     root.innerHTML = "";
@@ -193,10 +194,13 @@
     var menu = [me.how ? { text: L("Så spelar ni", "How to play"), gi: "scroll", onClick: function () { how(); } } : null,
       me.who ? { text: L("Ändra spelare", "Change players"), gi: "people", cls: "op-mi-who", onClick: function () { me.who(); } } : null,
       { text: loud() ? L("Stäng av ljudet", "Sound off") : L("Sätt på ljudet", "Sound on"), gi: loud() ? "mute" : "sound", onClick: function () { S().sound.set(!loud()); if (loud()) tone([[880, 0, 0.08], [1320, 0.1, 0.12]]); } },
-      o.busy || st.s ? { text: L("Börja om", "Start again"), gi: "again", onClick: function () { drop(); me.start({}); } } : null,
+      o.busy || st.s ? { text: L("Börja om", "Start again"), gi: "again", cls: "op-mi-re", onClick: restart } : null,
       { text: L("Byt spel", "Another game"), gi: "cards", cls: "op-mi-sw", onClick: function () { others(); } }];
     return S().topBar({ title: o.title || g.name, sub: o.sub || "", onBack: onBack, backLabel: L("Tillbaka", "Back"),
       chip: o.chip === false || !t ? null : { text: F(L("{0} spelare", "{0} players"), t.n) }, menu: menu, cls: { bar: "op-top", back: "op-back", menuBtn: "op-mb" } });
+  }
+  function restart() {
+    ask({ title: L("Börja om?", "Start again?"), text: L("Ställningen nollställs.", "The score goes back to zero."), yes: L("Spela vidare", "Keep playing"), no: L("Börja om", "Start again"), onNo: function () { drop(); game().start({}); } });
   }
   // text as big as the box allows: data-fit = "56,48,40,34" (px): the largest that fits in width and data-lines. Is the screen still too
   // high (a small phone, eight people, a long name)? Then the largest texts go down one step at a time. Last: the class op-tight (closer
@@ -246,11 +250,12 @@
     if (o.named) nameScreen(o); else numScreen(o);
   }
   function done(o, n, names) { setTable({ n: n, names: names || null }); o.ok(n, names || null); }
+  function backTo(o) { return o.force && st.s ? function () { game().resume(st.s); } : null; }   // asked from the menu in a game: back = the game again
   function head() { var g = PN.spelnu.game(st.id); return el("div", { class: "op-head" }, [PN.spelnu.pic(g.id, "big"), el("h1", { class: "op-name", text: g.name }), p(g.one, "op-rule")]); }
   function numScreen(o) {
     var t = table(), h = PN.spelnu.here().names.length, guess = t ? t.n : h > 1 ? h + 1 : 0, grid = el("div", { class: "op-nums", role: "group", "aria-label": L("Hur många är ni?", "How many players?") });
     for (var n = o.min; n <= o.max; n++) grid.appendChild(numBtn(n, n === guess, o));
-    screen({ cls: "op-who", chip: false, main: [head(), el("h2", { class: "op-q", text: L("Hur många är ni?", "How many players?") }), grid, o.note ? p(o.note, "op-small") : null],
+    screen({ cls: "op-who", chip: false, cancel: backTo(o), main: [head(), el("h2", { class: "op-q", text: L("Hur många är ni?", "How many players?") }), grid, o.note ? p(o.note, "op-small") : null],
       foot: [sec(L("Skriv namn i stället", "Type names instead"), function () { nameScreen(o); }, { class: "gs-sec op-sec op-names" })] });
   }
   function numBtn(n, on, o) { return el("button", { type: "button", class: "op-num" + (on ? " on" : ""), "data-n": n, text: String(n), onclick: guard(function () { S().feel("tap"); var t = table(); done(o, n, t && t.names && t.names.length === n ? t.names : null); }) }); }
@@ -273,7 +278,7 @@
     var form = el("form", { class: "op-form" }, [inp, el("button", { type: "submit", class: "gs-sec op-add", text: L("Lägg till", "Add") })]);
     form.addEventListener("submit", function (e) { e.preventDefault(); if (clean(inp.value)) add(inp.value); });
     var ok = list.length >= o.min;
-    screen({ cls: "op-who op-namescr", chip: false, main: [el("h2", { class: "op-q", text: L("Vilka spelar?", "Who plays?") }), p(L("Skriv dem i den ordning ni sitter.", "Type them in the order you sit."), "op-small"), chips, form,
+    screen({ cls: "op-who op-namescr", chip: false, cancel: o.named ? backTo(o) : function () { numScreen(o); }, main: [el("h2", { class: "op-q", text: L("Vilka spelar?", "Who plays?") }), p(L("Skriv dem i den ordning ni sitter.", "Type them in the order you sit."), "op-small"), chips, form,
       more.length ? el("div", { class: "op-chips op-sug" }, more.map(function (x) { return el("button", { type: "button", class: "op-chip", "aria-label": F(L("Lägg till {0}", "Add {0}"), x), onclick: function () { add(x); } }, [el("span", { class: "op-plus", "aria-hidden": "true" }), el("b", { text: x })]); })) : null, o.note ? p(o.note, "op-small") : null],
       foot: [main(ok ? F(L("Kör med {0}", "Go with {0}"), list.length) : F(L("Minst {0} personer", "At least {0} people"), o.min), function () { done(o, list.length, list.slice()); }, { disabled: !ok || null })] });
     st.t0 = 0;   // typing is fast: no double-tap guard here
