@@ -198,16 +198,21 @@ const P = {
     await wait(page, 6000); ok("store: one call", n(calls, "post_other_v2") === 1, calls); ok("store: no page errors", errs.length === 0, errs); await ctx.close();
   },
   async lost(b) {
-    let { ctx, page, errs, calls, srv } = await open(b, { beers: 1, gps: "deny" });
-    await js(page, "#btn-other"); await wait(page, 900); await js(page, '.kind-btn[data-kind="vin"]'); await wait(page, 1200); const up = await chip(page); await wait(page, 6500); const t = await toasts(page); await shot(page, "40-utan-plats");
-    ok("lost: location is switched off: a wine counts all the same, and one line says so", up === "2" && srv.others === 1 && n(calls, "post_other_v2") === 0 && t.length === 1 && /^Räknad utan plats\. Ingen pin på kartan\./.test(t[0]), { up, t, calls: calls.map((c) => c[0]), srv });
-    ok("lost: the number stays", await chip(page) === "2", await chip(page)); ok("lost: no page errors (1)", errs.length === 0, errs); await ctx.close();
+    let ctx, page, errs, calls, srv;
+    for (const ci of [true, false]) {   // location is switched off: checked in at Pitchers = it counts there; not checked in = it counts with no pin. One line says so
+      ({ ctx, page, errs, calls, srv } = await open(b, { beers: 1, gps: "deny", checkin: ci }));
+      if (!ci) { await page.route(/rest\/v1\/rpc\/live_checkins\b/, (r) => J(r, [])); await page.evaluate(() => { localStorage.removeItem("olnu.checkin"); window.PN.s.checkins = []; }); }
+      await js(page, "#btn-other"); await wait(page, 900); await js(page, '.kind-btn[data-kind="vin"]'); await wait(page, 1200); const up = await chip(page); await wait(page, 6500); const t = await toasts(page); await shot(page, ci ? "40-utan-gps-incheckad" : "41-utan-plats");
+      ok(`lost: location is switched off${ci ? ", checked in" : ""}: a wine counts all the same, and one line says so`, up === "2" && srv.others === 1 && n(calls, ci ? "post_other_v2" : "add_late_drinks") === 1 && n(calls, ci ? "add_late_drinks" : "post_other_v2") === 0 && t.length === 1
+        && (ci ? /^Räknad på Pitchers\. Telefonen hittar dig inte just nu\./ : /^Räknad utan plats\. Ingen pin på kartan\./).test(t[0]), { up, t, calls: calls.map((c) => c[0]), srv });
+      ok("lost: the number stays", await chip(page) === "2", await chip(page)); ok("lost: no page errors (1)", errs.length === 0, errs); await ctx.close();
+    }
     ({ ctx, page, errs, calls, srv } = await open(b, { beers: 0, gps: "never", ls: { "olnu.night": { count: 0, expires: Date.now() + 6 * 3600e3, lastTap: 0 } } }));
     await js(page, "#btn-other"); await wait(page, 900); await js(page, '.kind-btn[data-kind="vin"]'); await wait(page, 700); await js(page, "#btn-beer"); await wait(page, 700);
     // the page dies here (an iPhone in the pocket). Two minutes go: the tap gets older
     const paper = await page.evaluate(() => ["olnu.otherHold", "olnu.beerHold"].map((k) => { const h = JSON.parse(localStorage.getItem(k) || "null"); if (h) { h.at -= 120000; h.tap -= 120000; localStorage.setItem(k, JSON.stringify(h)); } return !!h; }));
     ok("lost: both taps stand on paper before the place is known, nothing is sent", paper.join() === "true,true" && srv.beers + srv.others === 0, { paper, srv });
-    await page.reload(); await page.waitForFunction(() => window.PN && window.OUTBOX && window.DRINKS, null, { timeout: 15000 }).catch(() => {}); for (let i = 0; i < 40 && srv.beers + srv.others < 2; i++) await wait(page, 500); await wait(page, 2500); await shot(page, "41-nasta-start");
+    await page.reload(); await page.waitForFunction(() => window.PN && window.OUTBOX && window.DRINKS, null, { timeout: 15000 }).catch(() => {}); for (let i = 0; i < 40 && srv.beers + srv.others < 2; i++) await wait(page, 500); await wait(page, 2500); await shot(page, "42-nasta-start");
     ok("lost: the next start counts both, one time, with no pin", srv.beers === 1 && srv.others === 1 && n(calls, "post_other_v2") + n(calls, "post_beer_v2") === 0, { srv, calls: calls.map((c) => c[0]) });
     ok("lost: nothing is left on paper", await page.evaluate(() => !localStorage.getItem("olnu.otherHold") && !localStorage.getItem("olnu.beerHold") && window.OUTBOX.count() === 0)); ok("lost: no page errors (2)", errs.length === 0, errs); await ctx.close();
   }
