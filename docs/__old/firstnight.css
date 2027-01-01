@@ -1,0 +1,40 @@
+/* nights2 (logs2 item 1 + 4): "Vem är du ute med?" card (js/firstnight.js) + "Missade notiser" in Inkorg (js/inbox.js).
+   Tokens only (DESIGN.md). The card floats at the top of the map (same place as the push ask, .pn-prime), never over ÖL!. */
+.fn2{position:fixed;left:calc(var(--sal,0px) + var(--sp-3));right:calc(var(--sar,0px) + var(--sp-3));top:calc(env(safe-area-inset-top,0px) + 64px);
+  z-index:1200;max-width:460px;margin:0 auto;padding:var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-3);
+  background:var(--ds-sheet);color:var(--ds-text);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);box-shadow:var(--ds-sh-2);
+  font-family:var(--ds-sans);animation:fn2-in var(--m-4) var(--e-in) both}
+.fn2.fn2-out{animation:fn2-out var(--m-3) var(--e-out) both}
+@keyframes fn2-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes fn2-out{from{opacity:1}to{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.fn2,.fn2.fn2-out{animation:none}}
+.fn2-h{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;column-gap:var(--sp-3);align-items:start}
+.fn2-i{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.fn2-i .pi{width:24px;height:24px}
+.fn2-ht{min-width:0;padding-top:var(--sp-0)}
+.fn2 .fn2-t{margin:0;font:700 var(--fs-18)/24px var(--ds-sans);color:var(--ds-text);letter-spacing:0;text-transform:none}
+.fn2 .fn2-s{margin:var(--sp-1) 0 0;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.fn2-x{display:grid;place-items:center;width:44px;height:44px;margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0 0;padding:0;border:0;border-radius:var(--r-pill);
+  background:transparent;color:var(--ds-muted);cursor:pointer}
+.fn2-x .pi{width:20px;height:20px}
+.fn2 .ds-btn{min-height:48px;margin:0;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.fn2 .fn2-inv{width:100%;font-weight:700}
+.fn2 .fn2-inv .pi{width:20px;height:20px}
+.fn2 .fn2-inv[aria-busy]{opacity:.7}
+.fn2-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.fn2-row .ds-btn{width:100%;padding:0 var(--sp-3)}
+.fn2-push{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:var(--sp-3);align-items:center;padding-top:var(--sp-3);border-top:1px solid var(--ds-border)}
+.fn2-pi{display:grid;place-items:center;color:var(--ds-text-2)}
+.fn2-pi .pi{width:20px;height:20px}
+.fn2-pt{min-width:0;display:flex;flex-direction:column}
+.fn2-pt b{font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text)}
+.fn2-pt small{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
+.fn2 .fn2-pb{min-height:44px;padding:0 var(--sp-4)}
+.fn2-push.fn2-on .fn2-pi{color:var(--ds-green)}
+.fn2 button:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+
+/* Inkorg: "Missade notiser" (what push held back: 1 "ute" push per night, the weekly digest) */
+#sheet-body .ib-feed{margin-top:var(--sp-5)}
+#sheet-body .ib-feed>.ib-fh{margin:0 0 var(--sp-1)}
+#sheet-body .ib-feed>.ib-fs{margin:0 0 var(--sp-3);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+#sheet-body .ib-flist .ib-main{cursor:pointer;min-height:44px;justify-content:center}
