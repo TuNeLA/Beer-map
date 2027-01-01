@@ -143,3 +143,26 @@ test("events: one family of icons, every kind has a picture of ours, no emoji", 
   const src = read("js/evsheet.js"), ICON = (0, eval)("(" + /var ICON = (\{[^\n]*?\});/.exec(src)[1] + ")");
   for (const [k, v] of Object.entries(Object.assign({ tv: "tv" }, ICON))) assert.ok(c.PNI.has(v) && /<svg/.test(c.PNI.svg(v)), k + " -> " + v);
 });
+test("invitation: the number of people has a drawn icon from the first paint, and again after a new count", () => {
+  const mem = { textContent: "👥 6 i gänget redan", innerHTML: "", words: "", querySelector() { return this.innerHTML ? {} : null; }, appendChild(n) { this.words += n.t; } };
+  const big = { getAttribute: () => "", setAttribute() {}, appendChild() {}, innerHTML: "", textContent: "" };
+  const root = { querySelector: (s) => (s === ".jn-card > .jn-big" ? big : s === ".jn-mem" ? mem : null), classList: { contains: () => false } };
+  let again = null;
+  const W = { PNI: { svg: (n) => "<svg data-i=" + n + ">" }, MutationObserver: class { constructor(f) { again = f; } observe() {} }, document: { createTextNode: (t) => ({ t }), addEventListener() {} } }; W.window = W;
+  vm.runInNewContext(read("js/joinlook.js"), W);
+  W.JOINLOOK.paint(root, { faces: [], by: "" });
+  assert.match(mem.innerHTML, /data-i=users/); assert.equal(mem.words, " 6 i gänget redan");
+  Object.assign(mem, { textContent: "👥 7 i gänget", innerHTML: "", words: "" }); again();   // js/join.js writes the whole line again
+  assert.match(mem.innerHTML, /data-i=users/); assert.equal(mem.words, " 7 i gänget");
+});
+test("Öppen ikväll: the last buttons of a long page are a fixed foot, and Stopp + Anmäl are in it", () => {
+  const src = read("js/dating-ui.js"), line = (k) => src.split("\n").find((l) => l.includes(k));
+  assert.match(src, /class: "oi-foot", "data-sheet-foot": ""/); assert.match(src, /if \(p\) head\(f, p, true\);/);
+  for (const k of ["oi-next", "oi-okgo"]) assert.match(line(k), /root\.appendChild\(foot\(.*, p\)\);$/, k);
+  assert.match(line('T("justStop")'), /foot\(btns\(/); assert.match(line("oi-step-yes"), /foot\(btns\(/);
+  assert.match(read("js/sheetfade.js"), /SOLID = "[^"]*\[data-sheet-foot\]/, "the soft edge ends above the foot");
+});
+test("Kvällens spår: no emoji inside the quotation marks", () => {
+  const { evText } = loadFunctions(["evText"], { T: () => ({ tick: "{0} bockade \"{1}\"" }), squareText: () => "🌯 Kebab efter 01", fill: (s, o) => s.replace(/\{(\d)\}/g, (m, i) => o[i]), missionText: () => "" }, "js/games.js");
+  assert.equal(evText({ t: "tick", name: "Lisa", sq: 1 }), "Lisa bockade \"Kebab efter 01\"");
+});
