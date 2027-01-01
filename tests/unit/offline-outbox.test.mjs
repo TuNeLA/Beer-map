@@ -4,6 +4,7 @@
 // The same test on the old code:  PN_DOCS=/path/to/old/docs node --test tests/unit/offline-outbox.test.mjs   (the first tests are red there)
 import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import fs from "node:fs"; import path from "node:path";
 import { fileURLToPath } from "node:url"; import { makeWin } from "./minidom.mjs";
+process.env.TZ = "Europe/Stockholm";   // the texts show the clock of the phone; GitHub runs in UTC
 const DOCS = process.env.PN_DOCS || fileURLToPath(new URL("../../docs", import.meta.url)), MIN = 60e3;
 const src = (f) => { const p = path.join(DOCS, f); return fs.existsSync(p) ? fs.readFileSync(p, "utf8") : ""; };
 const T0 = Date.parse("2027-01-08T22:30:00Z");   // 23:30 in Ludvika

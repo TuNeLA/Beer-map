@@ -104,9 +104,14 @@ NEEDS_MAPBOX=1 run barzoom    $A barzoom-pw.js   # ds44: no glow circle over a l
 NEEDS_MAPBOX=1 run glfix-avpins $A glfix-avpins-pw.js mbx
 NEEDS_MAPBOX=1 run zones      $A zones-pw.js mbx
 NEEDS_MAPBOX=1 run mbx        $A mbx-pw.js mbx
-run map        $A map-pw.js t '^(b9|sh|m2)$'             # map lane part 1: B9 icon size, shots, M2 fade (stub Mapbox without a token). ci1: split in two (501 s in one run)
+run map        $A map-pw.js t '^(b9-1|b9-2)$'            # map lane: B9 one icon size at 160 screen places, z18 (stub Mapbox without a token). T16: one line for each part, no test over 4 min
+run map-b9c    $A map-pw.js t '^(b9-3)$'                 # B9 at z16
+run map-m2     $A map-pw.js t '^(m2)$'                   # M2: no size jump in a zoom sweep, symbols fade   (`sh` = pictures with no check: by hand)
 run map-c      $A map-pw.js t '^(br1|r1)$'               # map lane part 3: BR1 bar types, R1
-run map-b      $A map-pw.js t '^(tz|b8|b8c|m1|m3|m3sw|m4)$'  # map lane part 2: town zoom, B8 tap, B8c tap under the caption card (relfix), M1 kommun lines, M3 UI-safe, M4 no demo. c4fix: split, one run was ~830-1000 s on CI (TO 900)
+run map-b      $A map-pw.js t '^(tz)$'                   # town zoom
+run map-b8     $A map-pw.js t '^(b8|b8c)$'               # B8 a tap goes to the nearest bar, B8c a tap under the caption card (relfix)
+run map-m1     $A map-pw.js t '^(m1|m4)$'                # M1 no all-kommun lines, M4 no demo crowd
+run map-m3     $A map-pw.js t '^(m3|m3sw)$'              # M3 pills / markers out of the UI-safe areas. c4fix: split, one run was ~830-1000 s on CI (TO 900)
 NEEDS_MAPBOX=1 run ownerfix-map $A ownerfix-map-pw.js   # lane ownerfix 3: food icons +20 % on the real map, no overlap, tap box, shots z15-17
 run c2speed    $A c2speed-pw.js    # lane c2speed: I-45 locate-me < 1 s, I-56 food list at once, I-50 food icons from z14, I-51 bars at city zoom
 run alive      $A alive-pw.js      # lane alive: Levande karta (clink, event pulse, sparks, night glow; cap 12, pause on move, reduced motion, raster fallback)

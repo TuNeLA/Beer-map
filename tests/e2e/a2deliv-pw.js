@@ -61,8 +61,12 @@ async function phone(browser, S) {
   return { ctx, page, errs };
 }
 const calls = (S, fn) => S.calls.filter((c) => c.fn === fn);
-// the screen can open a moment before its request is on the wire (WebKit): wait for the request itself
-const asked = async (page, S, fn, n0, ms = 5000) => { for (const end = Date.now() + ms; calls(S, fn).length <= n0 && Date.now() < end;) await wait(page, 50); return calls(S, fn).length > n0; };
+// Close the sheet and wait until its step in the browser history has landed (popstate; 2 s at most). A game that opens before that is closed again by
+// this late step: in WebKit (iPhone) 3 of 10 times. That is a fault of the app in a window of about 0.1-0.3 s; coord-r26 repairs it (R-64, one owner of Back).
+const closeSheet = (page) => page.evaluate(() => new Promise((done) => {
+  const c = document.getElementById("sheet-close"), s = document.getElementById("sheet"); if (!c || !s || s.hidden) { done(); return; }
+  const end = () => setTimeout(done, 100); addEventListener("popstate", end, { once: true }); setTimeout(end, 2000); c.click();
+}));
 const popInfo = (page) => page.evaluate(() => { const e = document.querySelector("#toasts .gi-pop"); if (!e) return null;
   const b = e.querySelector(".btn:not(.gi-no)"), q = b ? b.getBoundingClientRect() : null, hit = q ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null;
   return { t: (e.querySelector("span") || e).textContent, onTop: !!(hit && b && (hit === b || b.contains(hit))), hit: hit ? (hit.id || hit.className || hit.tagName) : null,
@@ -160,19 +164,18 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const st = await page.evaluate(() => ({ t: (document.getElementById("sheet-title") || {}).textContent, b: document.getElementById("sheet-body") ? document.getElementById("sheet-body").innerText.replace(/\s+/g, " ") : "", spel: !!(window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen()) }));
       ok("T15-07: Spel push for a closed room → 'Spelet är slut' + Öppna spel (no hub, no room)", /Spelet är slut/.test(st.t || "") && /Öppna spel/.test(st.b) && !st.spel, st);
       await shot(page, "spelet-ar-slut");
-      await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); });
-      await wait(page, 600);
+      await closeSheet(page);
       await page.evaluate(() => window.PN.gameinvite.route("/?party=QQQQ"));
       await until(page, () => { const t = document.getElementById("sheet-title"); return !!t && /Spelet är slut/.test(t.textContent) && !document.getElementById("sheet").hidden; }, null, 8000);
       const pt = await page.evaluate(() => ({ t: (document.getElementById("sheet-title") || {}).textContent, pt: document.documentElement.classList.contains("pt-on") }));
       ok("T15-07: Party push for a code that is gone → 'Spelet är slut' (no party game picker)", /Spelet är slut/.test(pt.t || "") && !pt.pt, pt);
       // a live room still opens (guard)
-      await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); });
+      await closeSheet(page);
       S.spelRoom = { id: RID, game: "kort", phase: "lobby", round: 0, n: 2, names: ["Anton", "Ida"], is_in: false };
       const n0 = calls(S, "spel_open").length;
       await page.evaluate(([g, r]) => window.PN.gameinvite.route("/?mgame=" + g + "&room=" + r), [GID, RID]);
       await until(page, () => window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen(), null, 25000);
-      ok("T15-07: a live room still opens straight in", await asked(page, S, "spel_open", n0), calls(S, "spel_open"));
+      ok("T15-07: a live room still opens straight in", calls(S, "spel_open").length > n0, { calls: calls(S, "spel_open"), open: await page.evaluate(() => !!(window.SPEL_UI && window.SPEL_UI.isOpen())), h: await page.evaluate(() => history.state) });
       ok("no page errors (3)", errs.length === 0, errs);
       await ctx.close();
     }
