@@ -22,6 +22,7 @@ import argparse, json
 import numpy as np
 from pyproj import Transformer
 from scipy import ndimage as nd
+from scipy.spatial import cKDTree
 
 PINE, SPRUCE, BIRCH, LEAF = 0, 1, 2, 3
 # NMD class -> share of [pine, spruce, birch, other leaf]. 11x = dry ground, 12x = wet ground.
@@ -87,7 +88,16 @@ def kinds(B, bx, by, px, X, Y):
     p = np.where(sure[:, None], own + 1e-6, np.where(forest[:, None], own + 0.3 * p, p))
     p = np.cumsum(p / p.sum(1, keepdims=True), axis=1)
     q = np.where(noise(X, Y, 1, 3.1) < 0.45, noise(X, Y, 1, 7.7), noise(X, Y, 45, 1.3))     # neighbours often have the same kind
-    return (q[:, None] > p).sum(1).clip(0, 3), code
+    k = (q[:, None] > p).sum(1).clip(0, 3)
+    guess = np.nonzero(~sure)[0]                                                            # a guess follows its neighbours: a row along a street is one kind
+    P = np.column_stack([X, Y])[guess]
+    _, nb = cKDTree(P).query(P, k=7, distance_upper_bound=20)
+    votes = np.zeros((len(guess), 4))
+    for j in range(7):
+        ok = nb[:, j] < len(guess)
+        votes[np.nonzero(ok)[0], k[guess][nb[ok, j]]] += 1.0 if j else 1.2
+    k[guess] = votes.argmax(1)
+    return k, code
 
 
 def main():
