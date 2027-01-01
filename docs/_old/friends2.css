@@ -1,0 +1,92 @@
+/* Öl Nu — 🤝 VÄNNER 2 (js/friends2.js). Scoped to f2-* classes; no global sheet rules, no animation loops. */
+.f2-slot { display: block; margin-top: 4px; }
+.f2-slot .btn.f2-add { min-height: 36px; padding: 4px 12px; font-size: var(--fs-14); }
+.f2-chip { display: inline-block; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; line-height: 1.4;
+  background: var(--ds-raised, rgba(255,255,255,.08)); color: var(--ds-text-2, #c9d0cd); }
+.f2-chip.ok { background: rgba(61,220,132,.14); color: var(--ds-green, #3ddc84); }
+.f2-nowrow .f2-slot { margin-top: 6px; }
+.nr-flist .f2-menu { list-style: none; padding: 8px 0 10px; border-bottom: 1px solid var(--line-soft, rgba(255,255,255,.1)); }
+.nr-flist .f2-menu.confirm { margin-top: 0; padding: 12px; border: 1px solid var(--red, #ff3b3b); background: rgba(255,59,59,.08); border-radius: var(--r-md); }
+.f2-menu .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.f2-menu .btn { min-height: 44px; }
+.f2-menu .f2-q { margin: 0 0 4px; overflow-wrap: anywhere; }
+.f2-menu .f2-note { margin: 0 0 10px; font-size: var(--fs-14); overflow-wrap: anywhere; }
+.nr-frow .nr-more-b { font-weight: 700; letter-spacing: 1px; }
+.nr-frow.f2-gone { opacity: .35; transition: opacity var(--m-4) var(--e-std); }
+.nr-frow { -webkit-touch-callout: none; }
+@media (prefers-reduced-motion: reduce) { .nr-frow.f2-gone { transition: none; } }
+/* d-social (design 10, I-114; replaces the I-90 "actions under the text" layout of 13 Nov): one friend = ONE 64 px row:
+   avatar (ring = out), the name, ONE status line (the state first), then Hitta + "⋯" at the right. The name keeps its
+   words (2 lines when it is long: I-90 "names cut"), the status line is one line. Skriv + Bjud in are the row's 2nd line
+   (.nr-xacts, with their words); it shows while the row's "⋯" menu (friends2.js li.f2-menu) is open. */
+#sheet-body .nr-flist > .nr-frow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:var(--sp-3);row-gap:0;
+  min-height:64px;padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4)}
+#sheet-body .nr-flist > .nr-frow > .st-dot{grid-column:1;margin:0 var(--sp-1)}
+#sheet-body .nr-flist > .nr-frow.av-row > .av{grid-column:1;width:40px;height:40px;margin:0}
+#sheet-body .nr-flist > .nr-frow > .nr-fmain{grid-column:2;min-width:0;display:flex;flex-direction:column;gap:0}
+#sheet-body .nr-flist > .nr-frow .nr-fmain > b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;
+  font:600 var(--ds-fs-16,16px)/22px var(--ds-sans,inherit);color:var(--ds-text)}
+#sheet-body .nr-flist > .nr-frow .nr-finfo,#sheet-body .nr-flist > .nr-frow .nr-fmain > small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font:400 var(--ds-fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+#sheet-body .nr-flist > .nr-frow .nr-finfo > small{display:inline;font:inherit;color:inherit;white-space:nowrap}
+#sheet-body .nr-flist > .nr-frow .nr-finfo > small + small::before{content:" · "}
+#sheet-body .nr-flist > .nr-frow.out .nr-fmain small{color:var(--ds-muted)}   /* only the state is green (pnds.css 1177 made the whole line green) */
+#sheet-body .nr-flist > .nr-frow.out .nr-st{color:var(--ds-green-t)}
+#sheet-body .nr-flist > .nr-frow > .btn{grid-row:1;width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill) !important;background:var(--ds-raised);color:var(--ds-text)}
+#sheet-body .nr-flist > .nr-frow > .btn.nr-find-b{grid-column:3}
+#sheet-body .nr-flist > .nr-frow > .btn.nr-rm-b{grid-column:4;margin-left:calc(-1 * var(--sp-2));background:transparent;color:var(--ds-muted)}
+#sheet-body .nr-flist > .nr-frow > .btn svg{width:20px;height:20px}
+#sheet-body .nr-flist > .nr-frow > .nr-xacts{display:none;grid-column:2 / -1;grid-row:2;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) 0 var(--sp-1)}
+#sheet-body .nr-flist > .nr-frow:has(+ .f2-menu) > .nr-xacts{display:flex}
+#sheet-body .nr-flist > .nr-frow > .nr-xacts > .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);width:auto;min-width:0;height:44px;min-height:44px;margin:0;padding:0 var(--sp-4);
+  border:0;border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--ds-fs-16,16px)/1 var(--ds-sans,inherit)}
+#sheet-body .nr-flist > .nr-frow > .nr-xacts > .btn svg{width:20px;height:20px;flex:0 0 20px;color:var(--ds-amber-t)}
+#sheet-body .nr-flist > .f2-menu{padding:var(--sp-1) var(--sp-4) var(--sp-3);border-bottom:0}
+#sheet-body .sg-list{container-type:inline-size}
+#sheet-body .sg-row{flex-wrap:wrap;align-items:flex-start;column-gap:10px;row-gap:6px;min-height:0}
+#sheet-body .sg-row > .sg-face{flex:0 0 36px;margin-top:2px}
+#sheet-body .sg-row > .sg-main{flex:1 1 calc(100% - 48px);min-width:0;gap:2px}
+#sheet-body .sg-row > .sg-main > small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal;word-break:normal;overflow-wrap:normal;font:400 var(--ds-fs-14,14px)/18px var(--ds-sans,inherit)}
+#sheet-body .sg-row > .sg-main + .btn{margin-left:46px}
+#sheet-body .sg-row .sa-sg-add,#sheet-body .sg-row .sg-x{min-height:44px;height:44px}
+#sheet-body .sg-row .sg-x{flex:0 0 44px;width:44px;min-width:44px;margin-left:auto}
+@container (min-width: 560px){
+  #sheet-body .sg-row{flex-wrap:nowrap;align-items:center}
+  #sheet-body .sg-row > .sg-main{flex:1 1 auto}
+  #sheet-body .sg-row > .sg-main + .btn{margin-left:0}
+}
+/* I-89 profile card: every friend state (➕ Lägg till vän · ⏳ Skickad · ✓ Vän · ✅ Acceptera) is a 44 px pill like the other
+   card buttons, label centred both ways, no extra top margin. */
+.pc-card .pc-friend .f2-slot{margin:0;display:flex;justify-content:center}
+.pc-card .pc-friend .f2-chip,.pc-card .pc-friend .btn.f2-add{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;
+  height:44px;min-height:44px;margin:0;padding:0 16px;border-radius:var(--r-pill,999px);font:600 var(--fs-16,16px)/20px var(--ds-sans,inherit);text-align:center}
+.pc-card .pc-friend .f2-chip .pi,.pc-card .pc-friend .f2-add .pi{width:20px;height:20px;margin:0;flex:0 0 auto}
+/* I-91 DM header: the avatar + name is a button (opens the profile card) */
+.dm-cwho.dm-cwho-tap{cursor:pointer;border-radius:var(--r-md,12px);min-height:44px}
+.dm-cwho.dm-cwho-tap:focus-visible{outline:2px solid var(--ds-amber);outline-offset:2px}
+/* sweepH (review13 T-32 / DR-07): the friend "⋯" = ONE action sheet (js/friends2.js menu). A panel at the bottom over a dim
+   layer, full-width 52 px rows with a drawn icon, Avbryt at the end. Tokens only. Reduced motion = still. */
+.f2-as-ov{position:fixed;inset:0;z-index:3100;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim);
+  padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + var(--sab,0px))}
+.f2-as{box-sizing:border-box;width:100%;max-width:440px;max-height:calc(100vh - 40px);overflow-y:auto;padding:var(--sp-2);
+  border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border-2);box-shadow:var(--ds-sh-2);color:var(--ds-text)}
+.f2-as-h{margin:var(--sp-2) var(--sp-3) var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);text-align:center;overflow-wrap:anywhere}
+.f2-as-list{display:flex;flex-direction:column;gap:var(--sp-1)}
+.f2-as .f2-as-row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;margin:0;padding:0 var(--sp-4);border:0;
+  border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left;box-shadow:none}
+.f2-as .f2-as-row .pi{width:22px;height:22px;flex:0 0 22px;color:var(--ds-text-2)}
+.f2-as .f2-as-row.f2-rm,.f2-as .f2-as-row.f2-blk{color:var(--ds-red-t)}
+.f2-as .f2-as-row.f2-rm .pi,.f2-as .f2-as-row.f2-blk .pi{color:var(--ds-red-t)}
+.f2-as .f2-as-cancel{display:block;width:100%;min-height:52px;margin:var(--sp-2) 0 0;border:1px solid var(--ds-border-2);border-radius:var(--r-md);
+  background:transparent;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);box-shadow:none}
+.f2-as.confirm{padding:var(--sp-4)}
+.f2-as .f2-q{margin:0 0 var(--sp-1);overflow-wrap:anywhere}
+.f2-as .f2-note{margin:0 0 var(--sp-3);font-size:var(--fs-14);overflow-wrap:anywhere}
+.f2-as-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+.f2-as-two .btn{min-height:48px;margin:0;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1)}
+.f2-as .f2-as-row:focus-visible,.f2-as .f2-as-cancel:focus-visible,.f2-as-two .btn:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.f2-as-ov{animation:f2AsFade var(--m-3,150ms) var(--e-in,ease) backwards}
+  .f2-as{animation:f2AsUp var(--m-4,200ms) var(--e-in,ease) backwards}}
+@keyframes f2AsFade{from{opacity:0}}
+@keyframes f2AsUp{from{transform:translateY(24px);opacity:0}}
+.f2-as:focus{outline:none}

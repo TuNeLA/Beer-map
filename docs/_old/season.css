@@ -1,0 +1,104 @@
+/* PintsNow — SEASONS (lane seasons, owner 15 Nov 2026, I-115 / I-117; lane btndress I-134 19 Nov: hats on the head;
+   lane olbtn I-144 24 Nov: the snow look of the day = clean / frost rim / knit beanie + flakes, in place of the white hair). The ÖL! button dress (js/seasondress.js), the season
+   button colours, GLÖGG, the tap effect canvas (js/seasontap.js) and the map season canvas (js/seasonsky.js).
+   Colours are tokens (custom properties) here; no raw hex in rules. Contrast of the label on the season colour (middle stop):
+   Christmas cream on red 5.6:1 · New Year gold on navy 9.6:1 · Valborg ink on fire 5.7:1 · Midsummer ink on green 6.8:1 ·
+   Autumn ink on rust 5.5:1 (all >= 4.5:1). */
+:root{
+  --ss-xmas-1: #ff5a5f; --ss-xmas-2: #c4162b; --ss-xmas-3: #6e0714; --ss-xmas-ink: #fff4e2; --ss-xmas-rim: #ffe2a0; --ss-xmas-glow: rgba(255,70,70,.35);
+  --ss-ny-1: #4a5cb0; --ss-ny-2: #1d2a64; --ss-ny-3: #0b1230; --ss-ny-ink: #ffd66b; --ss-ny-rim: #f2c14e; --ss-ny-glow: rgba(242,193,78,.4);
+  --ss-vb-1: #ffb15a; --ss-vb-2: #f0601e; --ss-vb-3: #9c2a06; --ss-vb-ink: #2a0b00; --ss-vb-rim: #fff1d6; --ss-vb-glow: rgba(255,110,30,.45);
+  --ss-ms-1: #c8f07a; --ss-ms-2: #5cbf3a; --ss-ms-3: #2a7a1e; --ss-ms-ink: #0d2806; --ss-ms-rim: #fffbe0; --ss-ms-glow: rgba(150,230,90,.4);
+  --ss-au-1: #ffb766; --ss-au-2: #e2681c; --ss-au-3: #8a3006; --ss-au-ink: #2a0f00; --ss-au-rim: #ffe9c8; --ss-au-glow: rgba(240,120,30,.42);
+  --ss-dark: rgba(10,15,28,.9); --ss-shade: rgba(0,0,0,.35);
+  /* I-144 snow (frost rim, knit beanie, flakes): ice blues, navy knit with the amber band, a cream pompom */
+  --ss-snow: #ffffff; --ss-ice-1: #e9f6ff; --ss-ice-2: #a9d8ff; --ss-ice-3: #6fb7ef; --ss-flake-edge: rgba(10,15,28,.38);
+  --ss-knit-1: #2c3f69; --ss-knit-2: #1f2d4d; --ss-knit-rib: #16213a; --ss-knit-band: #f5a623; --ss-pom-1: #f3ecd9; --ss-pom-2: #d9cfb4;
+  /* glögg in the glass while you wait: deep red wine, a warm spice line on top (no foam) */
+  --ss-glogg-deep: #5a0612; --ss-glogg: #a3192c; --ss-glogg-top: #e8a050; --ss-glogg-line: #f6d7a0; --ss-glass: #2b1416; --ss-glass-2: #0e0405;
+  /* ring + edge of the count burst per family */
+  --ss-ring-xmas: rgba(255,90,90,.9); --ss-ring-ny: rgba(242,193,78,.95); --ss-ring-ms: rgba(140,220,90,.9); --ss-ring-vb: rgba(255,140,50,.9);
+  --ss-ring-sp: rgba(170,230,110,.9); --ss-ring-au: rgba(240,120,30,.9);
+  --ss-edge-xmas: rgba(220,40,50,.5); --ss-edge-ny: rgba(242,193,78,.5); --ss-edge-ms: rgba(120,200,70,.45); --ss-edge-vb: rgba(255,110,30,.55);
+  --ss-edge-sp: rgba(150,220,90,.45); --ss-edge-au: rgba(230,100,20,.5)
+}
+
+/* ---------- the dress (I-134): a hat that sits ON the button like on a head; I-144: the snow look of the day ----------
+   Each piece (.ss-p) is drawn in button units (centre 0 0, radius 50; js/seasondress.js) and mapped onto the button box
+   with --x0 --y0 --w --h, so it scales with the button. The hat flops / tilts away from Annat (.ss-flip = Annat on the right). */
+.ss-dress{position:absolute;z-index:4;left:var(--ss-bx,0);top:var(--ss-by,0);width:var(--ss-bw,106px);height:var(--ss-bw,106px);pointer-events:none;
+  transition:transform var(--m-1,90ms) var(--e-out,ease-out),opacity var(--m-3,150ms) var(--e-out,ease-out)}
+.ss-dress[hidden]{display:none}
+.ss-dress i{position:absolute;display:block;font-style:normal;pointer-events:none}
+.ss-dress .ss-p{left:calc(50% + var(--ss-bw,106px) * var(--x0) / 100);top:calc(50% + var(--ss-bw,106px) * var(--y0) / 100);
+  width:calc(var(--ss-bw,106px) * var(--w) / 100);height:calc(var(--ss-bw,106px) * var(--h) / 100)}
+.ss-dress svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1.5px var(--ss-shade))}
+.ss-dress.ss-flip .ss-d svg,.ss-dress.ss-flip .ss-fl-hat svg{transform:scaleX(-1)}   /* the viewBox is symmetric round x = 0: the mirror keeps it centred */
+/* pressed: the piece goes down with the button; after the tap the hat (and the flakes on it) hops once; frost and rim stay still */
+.ss-dress.ss-down{transform:translateY(3px) scale(.95)}   /* set by js/seasondress.js on pointerdown (no :has(:active): it re-checks styles on every tap anywhere) */
+.ss-dress.ss-hop .ss-d,.ss-dress.ss-hop .ss-fl-hat{animation:ssHop var(--m-7) var(--e-pop)}
+@keyframes ssHop{0%{translate:0 0}35%{translate:0 -9px}62%{translate:0 1px}100%{translate:0 0}}
+/* T-19 (review 13 Dec, FX-10; replaces OWNER-INPUTS A37 "the hat stays"): in "Ångra" and the wait the hat lifts away (fade 150 ms)
+   so the whole Ångra / timer ring shows; it comes back when ÖL! is ready. Reduced motion: no fade (see the end of the file). */
+.beer-wrap.ud .ss-dress,.beer-wrap.cd .ss-dress{z-index:4;opacity:0}
+/* I-144: the frost rim and the rim flakes are for the button at rest; they would lie on the 10 s ring and the wait ring */
+.beer-wrap.cd .ss-frost,.beer-wrap.cd .ss-fl-rim{display:none}
+.ss-dress .ss-frost svg{filter:none}
+
+/* ---------- the button colour per season (at rest only: the wait and "Ångra" keep their own look) ---------- */
+body.ss-c-xmas #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-xmas-1);--ss-2:var(--ss-xmas-2);--ss-3:var(--ss-xmas-3);--ss-ink:var(--ss-xmas-ink);--ss-rim:var(--ss-xmas-rim);--ss-glow:var(--ss-xmas-glow)}
+body.ss-c-newyear #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ny-1);--ss-2:var(--ss-ny-2);--ss-3:var(--ss-ny-3);--ss-ink:var(--ss-ny-ink);--ss-rim:var(--ss-ny-rim);--ss-glow:var(--ss-ny-glow)}
+body.ss-c-valborg #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-vb-1);--ss-2:var(--ss-vb-2);--ss-3:var(--ss-vb-3);--ss-ink:var(--ss-vb-ink);--ss-rim:var(--ss-vb-rim);--ss-glow:var(--ss-vb-glow)}
+body.ss-c-midsummer #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-ms-1);--ss-2:var(--ss-ms-2);--ss-3:var(--ss-ms-3);--ss-ink:var(--ss-ms-ink);--ss-rim:var(--ss-ms-rim);--ss-glow:var(--ss-ms-glow)}
+body.ss-c-autumn #btn-beer:not(.cooldown):not(.soon){--ss-1:var(--ss-au-1);--ss-2:var(--ss-au-2);--ss-3:var(--ss-au-3);--ss-ink:var(--ss-au-ink);--ss-rim:var(--ss-au-rim);--ss-glow:var(--ss-au-glow)}
+body[class*="ss-c-"]:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon){background:radial-gradient(circle at 35% 30%,var(--ss-1) 0%,var(--ss-2) 30%,var(--ss-2) 60%,var(--ss-3) 100%) !important;
+  border-color:var(--ss-rim) !important;box-shadow:0 0 0 3px var(--ss-dark),0 8px 26px var(--ss-glow),0 0 34px var(--ss-glow),inset 0 -8px 16px var(--ss-shade) !important}
+body[class*="ss-c-"]:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon) #beer-label{color:var(--ss-ink) !important}
+body.ss-c-xmas:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon) #beer-label,body.ss-c-newyear:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon) #beer-label{text-shadow:0 2px 0 var(--ss-shade),0 0 10px var(--ss-shade)}
+/* lane olbtn (A3 + LÄSK!): "Jag kör ikväll" keeps its own soda-can look on season days (pnds.css body.mn-lask). The season
+   colour was painted over it before (red LÄSK! at Christmas); the driver's button must read as soda, never as a drink.
+   The hats stay (look only). The GLÖGG mug and its label size never show on LÄSK! (no glögg sign on the driver's button). */
+body.mn-lask #btn-beer>.ss-mug{display:none}
+
+/* ---------- GLÖGG (1 - 26 Dec): a small steaming mug above the word; still one drink ---------- */
+#btn-beer>.ss-mug{position:absolute;z-index:2;left:50%;top:17px;width:30px;height:22px;transform:translateX(-50%);color:var(--ss-xmas-ink);pointer-events:none}
+.ss-mug[hidden],#btn-beer.cooldown .ss-mug,#btn-beer.soon .ss-mug{display:none}
+.ss-mug svg{display:block;width:100%;height:100%}
+/* T-19 (O-4): the label stays "ÖL!"; "GLÖGG" is a small sub-line under it (.ss-sub, js/seasondress.js) */
+/* sweepC2 (olbtn A3 on CI: 3.7:1): with "ÖL!" lower and bigger than the old "GLÖGG", its glyphs reached the light spot of the
+   red button. In the glögg days the light spot sits higher (behind the mug), so the label stays on the deep red (>= 4.5:1). */
+body.ss-glogg.ss-c-xmas:where(:not(.mn-lask)) #btn-beer:not(.cooldown):not(.soon):not(.mb-on){background:radial-gradient(circle at 35% 14%,var(--ss-1) 0%,var(--ss-2) 26%,var(--ss-2) 60%,var(--ss-3) 100%) !important}
+/* sweepC2 (a2ui / ds red: the label moved when the glögg look came, CLS > 0): the label keeps the SAME size and place as on a
+   normal day; the glass and the GLÖGG line are absolute (above and under it), so the glögg look never moves the label. */
+body.ss-glogg #btn-beer>.ss-mug{top:9px;width:26px;height:19px}
+#btn-beer>.ss-sub{position:absolute;left:0;right:0;bottom:13px;text-align:center;z-index:2;font:700 var(--fs-12)/1 var(--ds-sans,var(--body));letter-spacing:.1em;color:var(--ss-ink,var(--ss-xmas-ink));pointer-events:none;white-space:nowrap}
+.ss-sub[hidden],#btn-beer.cooldown .ss-sub,#btn-beer.soon .ss-sub,body.mn-lask #btn-beer>.ss-sub,body.pn-mybeer #btn-beer.mb-on>.ss-sub{display:none}
+@media (max-width:380px){ body.ss-glogg #btn-beer>.ss-mug{top:8px;width:24px;height:17px} #btn-beer>.ss-sub{bottom:11px} }
+/* the wait in the glögg month: the glass fills with glögg (dark red) under a warm spice line */
+body.ss-glogg .beer-btn.cooldown:not(.undo){background:
+    linear-gradient(102deg,transparent 20%,rgba(255,255,255,.09) 26%,transparent 33%),
+    linear-gradient(to top,var(--ss-glogg-deep) 0,var(--ss-glogg) calc(var(--fill,0%) - 5px),var(--ss-glogg-top) calc(var(--fill,0%) - 4px),var(--ss-glogg-line) calc(var(--fill,0%) + 1px),transparent calc(var(--fill,0%) + 1.5px)),
+    radial-gradient(circle at 35% 30%,var(--ss-glass),var(--ss-glass-2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
+
+/* ---------- the tap effect canvas: inside the burst, after the dark backdrop = behind the number ---------- */
+.ss-tap{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none}
+.ss-tap.ss-tap-out{z-index:2399}
+.pm-sub .ss-mark{display:inline-block;width:22px;height:22px;margin-left:8px;vertical-align:-2px}
+.pm-burst[data-fam="xmas"] .pm-ring{border-color:var(--ss-ring-xmas)}
+.pm-burst[data-fam="newyear"] .pm-ring{border-color:var(--ss-ring-ny)}
+.pm-burst[data-fam="midsummer"] .pm-ring{border-color:var(--ss-ring-ms)}
+.pm-burst[data-fam="valborg"] .pm-ring{border-color:var(--ss-ring-vb)}
+.pm-burst[data-fam="spring"] .pm-ring{border-color:var(--ss-ring-sp)}
+.pm-burst[data-fam="autumn"] .pm-ring{border-color:var(--ss-ring-au)}
+.pm-burst[data-fam="xmas"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-xmas),inset 0 0 160px 60px var(--ss-edge-xmas)}
+.pm-burst[data-fam="newyear"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-ny),inset 0 0 160px 60px var(--ss-edge-ny)}
+.pm-burst[data-fam="midsummer"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-ms),inset 0 0 160px 60px var(--ss-edge-ms)}
+.pm-burst[data-fam="valborg"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-vb),inset 0 0 160px 60px var(--ss-edge-vb)}
+.pm-burst[data-fam="spring"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-sp),inset 0 0 160px 60px var(--ss-edge-sp)}
+.pm-burst[data-fam="autumn"] .pm-edge{box-shadow:inset 0 0 90px 30px var(--ss-edge-au),inset 0 0 160px 60px var(--ss-edge-au)}
+
+@media (prefers-reduced-motion:reduce){
+  .ss-dress.ss-hop .ss-d,.ss-dress.ss-hop .ss-fl-hat{animation:none}
+  .ss-dress.ss-down{transform:none}
+  .ss-dress{transition:none}
+}

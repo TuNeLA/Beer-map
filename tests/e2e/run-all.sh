@@ -156,13 +156,16 @@ run fixA     $B fixA-pw.js       # lane fixA (24 Nov polish sweep A): P-03 one p
 run fixE     $B fixE-pw.js       # lane fixE (24 Nov polish sweep E): P-13 no Dalarna words with no region + Dalarna ticker one form, P-15 Sök round ✕ + scanner title, P-18 Levande karta row on Karta, Kontakt on Om, Konto sub, usage opt-in for new installs, P-24 light = dark, P-30 hemskärmen, P-31 intro makes the app inert
 run townfix   $A townfix-pw.js   # lane townfix (owner A19, 16 Nov): a people cluster never covers a town lantern or my marker (moved aside); a re-added cluster under a friends chip is hidden before its first paint (stub Mapbox without a token)
 run seasons   $A seasons-pw.js    # lane seasons (owner 15 Nov, I-117): season calendar, ÖL! dress + colours + GLÖGG (one drink), Ångra / timer / Annat while dressed, tap effects (families, behind the number, no repeat, calm, reduced, store), map decorations never on a pin, snow holes, 3D tree tilt only, Levande karta off, every motion ends (stub Mapbox without a token)
-run party     $A party-pw.js      # lane party (1 Jan 2027): the same fireworks on two phones, the flash rule on the pixels, pins stay free, one confetti and drawn effects for people (never the ÖL! tap), the ceremony opens one medal at a time, everybody is home
+SHOTS=$LOG/shots-new run party $A party-pw.js
 run party-wk  $A party-pw.js gl wk   # the chip programs of the fireworks in WebKit (iPhone engine)
 run btndress  $B btndress-pw.js   # lane btndress (owner 19 Nov, I-134): every season hat sits CENTRED on the ÖL! button like on a head (brim on the rim, tip away from Annat), snow look of the day (olbtn I-144: frost rim, knit beanie, flakes), never on the label / mug / timer / Ångra / Annat, inside a 360 px screen, taps unchanged, reduced = still (pixel mask)
 run olbtn     $B olbtn-pw.js      # lane olbtn (24 Nov): I-144 snow look of the day (B4: one look per Stockholm day, hat days keep the hat + flakes, no white hair, frost off the Ångra / wait ring), A2 GLÖGG only 1-26 Dec + no mug on LÄSK!, A3 season colour never over LÄSK! + label contrast >= 4.5:1 on the real pixels, A18 joined rank cap 16-48 px, store + reduced = still
-run tilt      $A tilt-pw.js       # lane tilt (owner 15 Nov, I-115/I-117 M4): '3D' button above Locate, pitch 50 + two-finger tilt, stored choice, flat when zoomed far out, bounds/fitBounds/clusters when tilted, GL bar tap + one click router, pins on top, reduced = jump, raster = no tilt, aurora night = 62 + 3D tree, frame time flat vs tilted (stub Mapbox without a token)
+run tilt $A tilt-pw.js season
 run consent   $A consent-pw.js    # lane consent: real app (live site / store) sends no diagnostics before "Ja"; beta + test builds keep them; errors without device fields
 NEEDS_MAPBOX=1 run ui1-map    $A ui1-map-pw.js   # ui1 B5 Ölpasset map style + B10 real zone pill at 360 px
+NEEDS_MAPBOX=1 run party-pics $A party-pics-pw.js
+run party-perf $A party-perf-pw.js
+SHOTS=$LOG/shots-old run party-old $A party-old-pw.js
 NEEDS_MAPBOX=1 run houses-map  $A houses-map-pw.js   # owner 31 Dec 2026: Mapbox's own houses at opacity 0 where Lantmateriet houses are loaded, no draw errors
 run roofs     $A roofs-pw.js      # owner 1 Jan 2027: every Lantmäteriet house is drawn, with a roof, windows and a shadow; no roof generator = plain blocks (stub map, real generator)
 NEEDS_MAPBOX=1 run yearsign-map $A yearsign-map-pw.js   # owner 1 Jan 2027: the golden 2027 on the lake, 1-3 January, tap = salute
@@ -282,7 +285,7 @@ run b1people   $B b1people-pw.js   # lane b1people: Blockerade row, one fold sty
 run sec        $B sec-pw.js        # lane sec: Spöke also ends the check-in and the pin (H2)
 run x8         $B x8-pw.js         # lane x8: weak signal: ÖL! outbox (offline / slow 3G / lost answer, no double log), 'Senast uppdaterad' + poll back-off, LÄSK!/spökläge
 run start1     $B start1-pw.js     # lane start1 (I-107 "the app opened twice"): saved map first on every start (dimmed + 'Senast uppdaterad'), new version waits (no reload under the user; real service-worker update cycle on temp copies of docs/), version-mix fix, tiles kept, no double download, wipe at logout / deletion
-run swfix      $B swfix-pw.js      # lane swfix (A4b part 2 + B9): a new version takes over within 6 s at a restart and after 31 min in the background (no-DevTools Chromium, two stamped builds, slow old worker), Supabase/Mapbox calls bypass the worker; canvas effects never draw a negative radius after a slow tap (all tap effects x seeds, ÖL! burst, sky scenes, small and 0-size screens)
+run swfix $B swfix-pw.js fx
 run iosperf    $B iosperf-pw.js    # lane iosperf (logs2 item 5, iPhone start): the Supabase client + session restore start early (js/authearly.js, before DOMContentLoaded), one client, the account-move flows keep the old order, a refused session still wipes
 run iosperf-wk $B iosperf-pw.js wk   # the same in WebKit (iPhone engine)
 run perfchat   $B perf-pw.js --part chat   # lane fixP: sign-in burst ≤ 12 / 15 s, chat tick = 1 request (7 → 15 → 30 s), hidden 0, old server (no 0466), flag cache

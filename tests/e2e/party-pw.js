@@ -27,7 +27,7 @@ async function open(b, o = {}) {
   await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url()) ? J(r, STYLE) : r.fulfill({ status: 204, body: "" }));
   await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {
     const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
-    try { const x = await fetch("http://127.0.0.1:" + PORT + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
+    try { const x = await fetch("http://127.0.0.1:" + PORT + (/^.(config\.js|bars\.json|places)/.test(p) ? "" : process.env.PRE || "") + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
   });
   // CDN_CACHE=<dir>: the map library comes from the disk (a busy machine with a slow network; CI does not set it)
   if (process.env.CDN_CACHE) await page.route(/^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//, async (r) => {
