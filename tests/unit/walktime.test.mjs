@@ -61,12 +61,14 @@ test("honest words in sv and en", () => {
   assert.equal(load({ lang: "en" }).W.short(PARMA), "about 9 min");
 });
 
-test("near(): bars within 10 min, nearest first, at most 5, the bar you stand in is left out", () => {
+// lane bars 1 Jan 2027 (R10 6.2): before, the bar that you stand at was left out of "Inom 10 min promenad"
+test("near(): bars within 10 min, nearest first, at most 5, the bar beside you is the first row", () => {
   const bars = [PARMA, { id: "a", name: "A", lat: 60.1560, lng: 15.1960 }, { id: "here", name: "Here", lat: 60.15451, lng: 15.19601 },
     { id: "far", name: "Far", lat: 60.1620, lng: 15.1960 }, { id: "b", name: "B", lat: 60.1535, lng: 15.1960 }];
   const r = load({ bars }).W.near();
-  assert.deepEqual([...r.map((x) => x.bar.id)], ["b", "a", "x-la-parma-ludvika"]);
-  assert.equal(r[0].label, "ca 2 min");   // 111 m -> 1.8 min
+  assert.deepEqual([...r.map((x) => x.bar.id)], ["here", "b", "a", "x-la-parma-ludvika"]);
+  assert.equal(r[0].label, "precis här");
+  assert.equal(r[1].label, "ca 2 min");   // 111 m -> 1.8 min
   assert.equal(load({ bars, fix: { accuracy: 300 } }).W.near().length, 0);
 });
 

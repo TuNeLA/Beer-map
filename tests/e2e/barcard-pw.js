@@ -188,11 +188,11 @@ const shot = (page, n) => page.screenshot({ path: SP + n + ".png" });
     c = await facts(page);
     ok("q5: no brand data (today) = no photo", !c.photo, c.photo);
 
-    // ---------- 8. places keep today's plain header ----------
+    // ---------- 8. food places have a band of their own (lane bars, 1 Jan 2027; before: the plain header = two card styles) ----------
     await page.evaluate((ll) => { window.__map.closePopup(); L.popup({ className: "olnu-bar" }).setLatLng(ll).setContent(PNDS._A().barPopup({ id: "x-bc-pizza", name: "Pizzeria Test", type: "restaurant", place: 1, lat: ll[0], lng: ll[1] }, [])).openOn(window.__map); }, LL);
     await wait(page, 900);
     c = await facts(page);
-    ok("places: a restaurant card keeps the plain sticky header (no band)", c && !c.band && c.headPos === "sticky", c);
+    ok("places: a restaurant card has its own band (look 'mat', label 'Restaurang')", c && c.band && c.look === "mat" && c.chips[0] === "Restaurang", c);
     ok("1: no page errors", errs.length === 0, errs);
     await ctx.close();
 

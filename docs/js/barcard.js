@@ -8,7 +8,8 @@
      A chain look never shifts. "1 av 14 ställen" is text only (no list, no rank).
    - The header is always dark (art, like a photo): own text tokens, no light version. No motion (reduced motion = still).
    - Nothing about drinking: no counts, no praise. Fine in store builds (window.OLNU_STORE).
-   - Arenas and places (restaurants) keep today's plain header. Any error = today's header (never breaks the card). */
+   - Lane bars (1 Jan 2027): restaurants, cafés, fast food and arenas get a band too (4 more themes, the same map tints). Before, a
+     restaurant card looked like a card of another app. Any error = the plain header (never breaks the card). */
 (function () {
   "use strict";
   var I = window.I18N;
@@ -19,13 +20,16 @@
   // venue kind (PNVTYPE keys) -> theme
   var THEME = { pub: "pub", nation: "pub", bar: "bar", cocktail: "cocktail", vinbar: "cocktail", sportbar: "sportbar", spelbar: "sportbar",
     nattklubb: "nattklubb", karaoke: "nattklubb", livescen: "nattklubb", olbar: "olbar", restbar: "restbar", hotellbar: "hotellbar",
-    oltradgard: "olhall", olhall: "olhall" };
+    oltradgard: "olhall", olhall: "olhall", restaurant: "mat", cafe: "kafe", fastfood: "snabbmat", kebab: "snabbmat", arena: "arena" };
+  var OWN = { restaurant: ["Restaurang", "Restaurant"], cafe: ["Café", "Café"], fastfood: ["Snabbmat", "Fast food"], kebab: ["Kebab", "Kebab"], arena: ["Arena", "Arena"] };
+  var PLACE = { restaurant: "restaurant", cafe: "cafe", fast_food: "fastfood" };   // the row's type (docs/places) -> kind
   var EN = { pub: "Pub", bar: "Bar", cocktail: "Cocktail bar", vinbar: "Wine bar", olbar: "Beer bar / brewery", nattklubb: "Nightclub", sportbar: "Sports bar",
     karaoke: "Karaoke", livescen: "Live music", restbar: "Food & bar", hotellbar: "Hotel bar", oltradgard: "Beer garden", olhall: "Beer hall",
     spelbar: "Games bar", nation: "Student pub / nation" };
   // per theme: crest shape + bottom edge
   var LOOK = { pub: ["shield", "arch"], bar: ["circle", "flat"], cocktail: ["diamond", "deco"], sportbar: ["roundel", "centre"], nattklubb: ["hex", "slant"],
-    olbar: ["barrel", "wave"], restbar: ["plate", "scallop"], hotellbar: ["arch", "awning"], olhall: ["banner", "bunting"], chain: ["chain", "arch"] };
+    olbar: ["barrel", "wave"], restbar: ["plate", "scallop"], hotellbar: ["arch", "awning"], olhall: ["banner", "bunting"], chain: ["chain", "arch"],
+    mat: ["plate", "scallop"], kafe: ["circle", "wave"], snabbmat: ["banner", "flat"], arena: ["hex", "centre"] };
 
   // ---- the picture (motif) per theme: viewBox 0 0 180 110, stroke = the accent (currentColor) ----
   var M = {
@@ -53,6 +57,15 @@
     olhall: '<path d="M58 14Q120 34 182 12"/><path d="M66 17L74 36L82 21M92 24L100 43L108 27M118 28L126 47L134 29M144 27L152 46L160 25M168 20L176 38L182 17" fill="currentColor" fill-opacity=".25"/>' +
       '<g transform="translate(0 -34)"><path d="M70 120H182" stroke-width="3"/><path d="M82 120V140M170 120V140"/><rect x="92" y="98" width="14" height="20" rx="2"/><rect x="122" y="96" width="14" height="22" rx="2"/><rect x="152" y="98" width="14" height="20" rx="2"/>' +
       '<path d="M106 103h3a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-3M136 101h3a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-3M166 103h3a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-3"/></g>',
+    mat: '<circle cx="130" cy="17" r="5" stroke-width="2.5"/><path d="M92 62a38 38 0 0 1 76 0" stroke-width="2.5"/><path d="M82 62H178" stroke-width="3"/><path d="M103 55a27 27 0 0 1 17-18" opacity=".6"/><path d="M90 72H170M104 81H156" opacity=".6"/>' +
+      '<path d="M66 24l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5zM176 20l1.8 4 4 1.8-4 1.8-1.8 4-1.8-4-4-1.8 4-1.8z" stroke-width="1.5"/>',
+    kafe: '<path d="M94 38H156V56a22 22 0 0 1-22 22H116a22 22 0 0 1-22-22Z" stroke-width="2.5"/><path d="M156 44h7a10 10 0 0 1 0 20h-9" stroke-width="2.5"/><path d="M84 88H168" stroke-width="3"/>' +
+      '<path d="M112 30q-6-6 0-12t0-12M125 30q-6-6 0-12t0-12M138 30q-6-6 0-12t0-12" opacity=".75"/><path d="M103 50H147" opacity=".55"/>',
+    snabbmat: '<path d="M90 42Q94 12 130 12Q166 12 170 42Z" stroke-width="2.5"/><path d="M88 50q7 8 14 0t14 0t14 0t14 0t14 0t14 0" stroke-width="2.5"/><rect x="90" y="58" width="80" height="10" rx="5" stroke-width="2.5"/>' +
+      '<path d="M92 76H168V80a9 9 0 0 1-9 9H101a9 9 0 0 1-9-9Z" stroke-width="2.5"/><path d="M112 27l5-2M129 22h5M146 28l5 2M122 34h4M138 35h4"/>',
+    arena: '<rect x="74" y="8" width="30" height="18" rx="3" stroke-width="2.5"/><rect x="148" y="8" width="30" height="18" rx="3" stroke-width="2.5"/><path d="M84 17h.5M94 17h.5M158 17h.5M168 17h.5" stroke-width="5"/>' +
+      '<path d="M89 26V70M163 26V70" stroke-width="2.5"/><path d="M78 26L60 96H118L100 26Z" fill="currentColor" stroke="none" opacity=".13"/><path d="M152 26L134 96H192L174 26Z" fill="currentColor" stroke="none" opacity=".13"/>' +
+      '<path d="M62 74Q126 44 190 74M66 88Q126 60 186 88" stroke-width="2.5"/>',
     chain: '<path d="M110 40H150L146 50Q160 54 160 70V110Q160 120 150 120H110Q100 120 100 110V70Q100 54 114 50Z" stroke-width="2.5"/>' +
       '<path d="M160 66H168Q178 66 178 78V92Q178 104 166 104H160" stroke-width="2.5"/><path d="M108 82H152" opacity=".6"/><path d="M106 40Q130 26 154 40" opacity=".6"/>'
   };
@@ -93,15 +106,26 @@
     return (a + b).toUpperCase();
   }
 
+  // a food place or an arena: the kind word in the name says nothing in the crest ("Hitachi Arena" = the arena glyph, not "H")
+  var KINDW = /^(steakhouse|pizzeria|pizza|grill|grillen|café|cafe|kafé|konditori|kök|köket|sushi|thai|kebab|kiosk|kiosken|gatukök|arena|arenan|ishall|ishallen|idrottsplats|ip|hallen)$/i;
+  function crestOf(t, name) {
+    if (!OWN[t.k]) return initials(name);
+    var w = String(name || "").split(/\s+/).filter(function (x) { return !KINDW.test(x.replace(/[^\p{L}]/gu, "")); });
+    return w.length ? initials(w.join(" ")) : "?";   // "?" is one sign: the glyph takes its place
+  }
+  function signName(n) { var K = window.PN && window.PN.barkit; return K ? K.short(n) : String(n || ""); }
   function kind(bar) {
-    if (!bar || bar.arena || bar.place) return null;
+    if (!bar) return null;
+    if (bar.arena || bar.type === "arena") return "arena";
+    if (bar.place) return PLACE[bar.type] || "restaurant";
     var V = window.PNVTYPE, k = bar.vt || (V && V.of ? V.of(bar) : null);
     // A34 q4: bars.json rows made before the "olhall" kind say olbar; the name decides until the next fetch (scripts/fetch-bars.mjs)
     if (k === "olbar" && /(ölhall|bierhalle|beer ?hall)/i.test(String(bar.name || ""))) k = "olhall";
-    return THEME[k] ? k : (k ? null : "bar");   // a restaurant / cafe row keeps the plain header
+    return THEME[k] ? k : (k ? null : "bar");
   }
   function label(k) {
     var V = window.PNVTYPE;
+    if (OWN[k]) return OWN[k][sv() ? 0 : 1];
     return sv() ? (V && V.LABEL && V.LABEL[k]) || (k === "olhall" ? "Ölhall" : "Bar") : EN[k] || "Bar";
   }
 
@@ -149,8 +173,8 @@
     var e = edge(look[1]), crest;
     if (ch) crest = ch.mark ? '<img class="pn-bc-mark" alt="" src="' + esc(ch.mark) + '">' :
       '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR.chain + "</svg><b>" + esc(initials(ch.name)) + "</b>";
-    else crest = '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR[look[0]] + "</svg>" + crestMark(t, initials(name), "pn-bc-cg");
-    var crestGl = !ch && oneLetter(initials(name)) && !!glyph(t.k);
+    else crest = '<svg viewBox="0 0 48 48" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2">' + CR[look[0]] + "</svg>" + crestMark(t, crestOf(t, name), "pn-bc-cg");
+    var crestGl = !ch && oneLetter(crestOf(t, name)) && !!glyph(t.k);
     var art = t.photo ? '<img class="pn-bc-photo" alt="" src="' + esc(t.photo.u) + '"><span class="pn-bc-cred">' + esc(L("Foto: krogen", "Photo: the bar")) + "</span>" : '<div class="pn-bc-pat"></div>';
     var mot = t.photo ? "" : '<span class="pn-bc-motw" aria-hidden="true"><svg class="pn-bc-mot" viewBox="0 0 180 110" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (M[t.look] || M.bar) + "</svg></span>";
     return '<div class="pn-bc pn-bc--' + t.look + (t.photo ? " pn-bc-ph" : "") + '" data-bc="' + esc(t.look) + '" data-kind="' + esc(t.k) + '" style="' + st + '">' + art +
@@ -190,8 +214,8 @@
       // the compact name bar: sticky, shows when the band has scrolled away (a scroll listener sets .pn-bc-stuck on .bs)
       var mini = document.createElement("div"); mini.className = "pn-bc-mini pn-bc--" + t.look; mini.setAttribute("aria-hidden", "true");
       mini.setAttribute("style", band.getAttribute("style"));
-      var mi = t.chain ? initials(t.chain.name) : initials(name), mg = !t.chain && oneLetter(mi) ? glyph(t.k, "pn-bc-cg") : "";
-      mini.innerHTML = (mg ? '<span class="pn-bc-mi">' + mg + "</span>" : '<b class="pn-bc-mi">' + esc(mi) + "</b>") + '<span class="pn-bc-mn">' + esc(name) + "</span>";
+      var mi = t.chain ? initials(t.chain.name) : crestOf(t, name), sn = signName(name), mg = !t.chain && oneLetter(mi) ? glyph(t.k, "pn-bc-cg") : "";
+      mini.innerHTML = (mg ? '<span class="pn-bc-mi">' + mg + "</span>" : '<b class="pn-bc-mi">' + esc(mi) + "</b>") + '<span class="pn-bc-mn' + (sn.length > 24 ? " pn-bc-ml" : "") + '">' + esc(sn) + "</span>";   // the name on the sign: never "Restaur…"
       bs.insertBefore(mini, head);
       bs.classList.add("pn-bc-bs");
       return bs.outerHTML;

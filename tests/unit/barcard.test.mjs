@@ -18,7 +18,7 @@ function load(lang) {
 }
 const B = load();
 const css = fs.readFileSync(new URL("barcard.css", DOCS), "utf8");
-const THEMES = ["pub", "bar", "cocktail", "sportbar", "nattklubb", "olbar", "restbar", "hotellbar", "olhall"];
+const THEMES = ["pub", "bar", "cocktail", "sportbar", "nattklubb", "olbar", "restbar", "hotellbar", "olhall", "mat", "kafe", "snabbmat", "arena"];
 
 test("A34 q4: beer halls are their own kind 'olhall' (map glyph = beer garden), breweries stay olbar", () => {
   const V = art.PNVTYPE;
@@ -29,14 +29,18 @@ test("A34 q4: beer halls are their own kind 'olhall' (map glyph = beer garden), 
   assert.equal(art.PNTOKENS.typeMap.olhall, "biergarten");
 });
 
-test("15 venue kinds -> 9 themes; arenas, places and restaurants keep the plain header", () => {
+// lane bars 1 Jan 2027: restaurants, cafés, fast food and arenas have a band too (before: two card styles, gallery bar-09, bar-10, event-01)
+test("15 venue kinds -> 9 themes; food places and arenas have their own 4", () => {
   const want = { pub: "pub", nation: "pub", bar: "bar", cocktail: "cocktail", vinbar: "cocktail", sportbar: "sportbar", spelbar: "sportbar",
     nattklubb: "nattklubb", karaoke: "nattklubb", livescen: "nattklubb", olbar: "olbar", restbar: "restbar", hotellbar: "hotellbar", oltradgard: "olhall", olhall: "olhall" };
   for (const k of art.PNVTYPE.ORDER) assert.equal(B.theme({ id: "x", name: "X", vt: k }).theme, want[k], k);
   assert.equal(new Set(Object.values(want)).size, 9);
-  assert.equal(B.theme({ id: "a", name: "Tunet", arena: 1 }), null);
-  assert.equal(B.theme({ id: "p", name: "Pizzeria", place: 1 }), null);
-  assert.equal(B.theme({ id: "r", name: "Blackstone", vt: "restaurant" }), null);
+  assert.equal(B.theme({ id: "a", name: "Tunet", arena: 1 }).theme, "arena");
+  assert.equal(B.theme({ id: "p", name: "Pizzeria", place: 1 }).theme, "mat");
+  assert.equal(B.theme({ id: "p", name: "Kringlan", place: 1, type: "cafe" }).theme, "kafe");
+  assert.equal(B.theme({ id: "p", name: "Grillen", place: 1, type: "fast_food" }).theme, "snabbmat");
+  assert.equal(B.theme({ id: "r", name: "Blackstone", vt: "restaurant" }).theme, "mat");
+  assert.equal(load("en").theme({ id: "r", name: "Blackstone", vt: "restaurant" }).label, "Restaurant");
   assert.equal(B.theme({ id: "u", name: "Okänd", type: "bar" }).theme, "bar");
   // an old bars.json row (vt olbar) with a beer-hall name: the card says Ölhall already
   const t = B.theme({ id: "n932352673", name: "Varbergs Ölhall", type: "pub", vt: "olbar" });
@@ -96,7 +100,7 @@ const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(
 
 test("tokens: every theme + chain has an accent and a band; the accent is the map pin tint of that family", () => {
   for (const t of THEMES.concat("chain")) assert.ok(tok["bc-" + t + "-acc"] && tok["bc-" + t + "-band"], t);
-  const tint = art.PNTOKENS.tint, cat = { pub: "pub", bar: "bar", cocktail: "cocktail", sportbar: "sportsbar", nattklubb: "nightclub", olbar: "olbar", restbar: "restbar", hotellbar: "hotellbar", olhall: "biergarten" };
+  const tint = art.PNTOKENS.tint, cat = { pub: "pub", bar: "bar", cocktail: "cocktail", sportbar: "sportsbar", nattklubb: "nightclub", olbar: "olbar", restbar: "restbar", hotellbar: "hotellbar", olhall: "biergarten", mat: "restaurant", kafe: "cafe", snabbmat: "fastfood", arena: "sportsbar" };   // an arena = the blue of the sports family (its pin is white)
   for (const t of THEMES) assert.equal(tok["bc-" + t + "-acc"].toLowerCase(), tint[cat[t]].toLowerCase(), t);
   for (const t of THEMES.concat("chain")) assert.ok(css.includes(".pn-bc--" + t + "{") && css.includes(".pn-bc--" + t + " .pn-bc-pat{"), t + " class + pattern");
 });

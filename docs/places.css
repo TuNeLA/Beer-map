@@ -56,6 +56,9 @@
   color:#fff;background:hsl(var(--h,200) 45% 36%);border:2px solid var(--ds-card);margin-left:-6px}
 .evs-face:first-child{margin-left:0}
 .evs-face-me{background:var(--ds-amber);color:var(--ds-on-amber)}
+.evs-face.evs-face-av{background:var(--ds-raised);overflow:hidden}   /* the friend's own character (js/barkit.js face) */
+.evs-face.evs-face-av svg{width:100%;height:100%;display:block}
+.evs-d-who .evs-face{width:32px;height:32px}
 /* rows: time · title · Går */
 .evs-row{display:grid !important;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:var(--ds-3);padding:10px 12px;cursor:pointer;text-align:left}
 .evs-row:focus-visible{outline:2px solid var(--ds-amber);outline-offset:2px}
@@ -64,12 +67,13 @@
 .evs-tl{display:flex;align-items:baseline;gap:6px;min-width:0}
 .evs-row .evs-ic{width:auto;height:auto;background:none;font-size:var(--fs-16);display:inline}
 .evs-row .evs-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.evs-row .evs-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evs-row .evs-sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word}   /* lane bars: a place name goes on to a second line, no "Resta…" */
+.evs-row .evs-cd:empty,.evs-detail .evs-d-cd:empty{display:none}
 .evs-fr{display:flex;align-items:center;gap:6px;font-size:var(--ds-fs-12);font-weight:700;color:var(--ds-green-t);margin-top:2px}
 .evs-row.evs-going{border-color:var(--ds-green)}
 .evs-gar{min-width:64px;min-height:44px;padding:0 12px;border-radius:var(--ds-r-pill);border:1px solid var(--ds-border);background:var(--ds-raised);
   color:var(--ds-text);font:700 var(--ds-fs-14)/1 var(--ds-sans);cursor:pointer;white-space:nowrap}
-.evs-gar.evs-on{background:var(--ds-green);border-color:var(--ds-green);color:var(--ds-on-green)}
+.evs-gar.evs-on{background:var(--ds-green-soft);border-color:var(--ds-green);color:var(--ds-green-t)}   /* lane bars: "done" is calm; the ONE filled colour for "do this" is amber */
 .evs-gar:active{transform:scale(.96)}
 /* 📺 fold */
 .evs-tvfold{display:flex;flex-direction:column;gap:var(--ds-2)}
@@ -104,8 +108,8 @@
 .evs-d-who{display:flex;align-items:center;gap:var(--ds-2);flex-wrap:wrap;padding:10px 12px;border-radius:var(--ds-r-1);background:var(--ds-card);border:1px solid var(--ds-border)}
 .evs-d-wt{font-size:var(--ds-fs-14);font-weight:600}
 .evs-d-tot{font-size:var(--ds-fs-12);color:var(--ds-muted)}
-.evs-detail .evs-dgar{width:100%;min-height:52px;font-family:var(--ds-stencil) !important;font-weight:400;font-size:var(--ds-fs-18);letter-spacing:.06em}
-.evs-dgar.evs-on{background:var(--ds-green) !important;border-color:var(--ds-green) !important;color:var(--ds-on-green) !important}
+.evs-detail .evs-dgar{width:100%;min-height:52px;font-family:var(--ds-sans) !important;font-weight:700;font-size:var(--ds-fs-18);letter-spacing:0}   /* the letters of every other button */
+.evs-dgar.evs-on{background:var(--ds-green-soft) !important;border:1px solid var(--ds-green) !important;color:var(--ds-green-t) !important;box-shadow:none !important}
 .evs-d-rem{margin:-6px 0 0;font-size:var(--ds-fs-12);color:var(--ds-muted);text-align:center}
 .evs-tell{display:flex;flex-direction:column;gap:var(--ds-2);padding:10px 12px;border-radius:var(--ds-r-1);border:1px dashed var(--ds-amber);background:var(--ds-amber-soft)}
 .evs-tell-row{display:flex;flex-wrap:wrap;gap:6px}
@@ -113,6 +117,9 @@
 .evs-d-acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-2)}
 .evs-d-acts .ds-btn{min-height:48px;font-size:var(--ds-fs-14);white-space:nowrap}
 .evs-d-acts a.ds-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.evs-d-acts>.evs-cal{display:flex;align-items:center;justify-content:center;gap:var(--ds-2)}
+.evs-d-acts>.evs-cal:nth-child(odd):last-child{grid-column:1 / -1}   /* alone on its row: the whole row */
+.evs-cal svg{width:20px;height:20px;flex:none}
 .evs-tip{margin-top:var(--ds-3)}
 /* HUD chip while the events are on the map */
 .hx-chip.evs-mapchip{border-color:var(--ds-amber)}

@@ -857,7 +857,7 @@
         var t = g.firstChild; if (t && t.nodeType === 3 && /^Kod [A-Z0-9]{6} · /.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(/^Kod [A-Z0-9]{6} · /, "");
       });
       var st = document.getElementById("sheet-title");
-      if (st && /^Topplista ikväll$/.test(st.textContent || "")) st.textContent = "Topplistor";   // spec 5.9
+      if (st && /^Topplista ikväll$/.test(st.textContent || "")) st.textContent = "Krogar ikväll";   // spec 5.9
       var sb = document.getElementById("sheet-body");
       if (sb) { var pf = !!sb.querySelector(":scope > .pn-pf"); sb.classList.toggle("pn-pfmode", pf); if (!pf) sb.classList.remove("pn-pfopen"); else hideLang(sb); }
     }, 30); });

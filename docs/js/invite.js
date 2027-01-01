@@ -535,7 +535,7 @@
         cb.checked = !!sel[p.key];
         cb.addEventListener("change", function () { sel[p.key] = cb.checked; upd(); });
         list.appendChild(A.el("li", { class: "inv-pk-row" + (p.out ? " out" : "") }, [
-          A.el("label", { for: id }, [cb, A.el("span", { class: "inv-pk-main" }, [A.el("b", { text: p.name || "?" }),
+          A.el("label", { for: id }, [cb, window.PN && PN.pnav ? PN.pnav.el({ name: p.name, key: p.key, out: !!p.out }, 40) : null, A.el("span", { class: "inv-pk-main" }, [A.el("b", { text: p.name || "?" }),
             A.el("small", { class: "muted", text: statusText(p) + ((p.groups || []).length ? " · " + p.groups.map(function (g) { return g.name; }).slice(0, 2).join(", ") : "") })])])
         ]));
       });

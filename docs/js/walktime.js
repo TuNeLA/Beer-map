@@ -49,6 +49,10 @@
   function round(m) { var n = Math.max(1, Math.round(m)); return n > 15 ? Math.round(n / 5) * 5 : n; }
   function longText(n) { return tl("ca " + n + " min promenad", "about " + n + " min walk"); }
   function shortText(n) { return tl("ca " + n + " min", "about " + n + " min"); }
+  // lane bars (gallery bar-08): checked in at this bar = no "ca 2 min promenad" next to "Du är incheckad här"
+  function inHere(bar) {
+    try { var P = W.PN, c = P && P.myCheckin && P.myCheckin(), k = function (x) { return W.BARS && W.BARS.canonId ? String(W.BARS.canonId(String(x))) : String(x); }; return !!c && k(c.id) === k(bid(bar)); } catch (e) { return false; }
+  }
   function bid(bar) { return String(bar.id != null ? bar.id : (+bar.lat).toFixed(5) + "," + (+bar.lng).toFixed(5)); }
 
   /* ---------- route time (OFF unless OLNU_CONFIG.walkRoute === "mapbox") ---------- */
@@ -138,7 +142,7 @@
     if (!els.length) { if (tick) { clearInterval(tick); tick = 0; } return; }
     if (D.hidden) return;
     var o = here();
-    [].forEach.call(els, function (el) { var b = barOf(el); fill(el, info(b, o)); if (o && b.id) want(b, o); });
+    [].forEach.call(els, function (el) { var b = barOf(el); fill(el, inHere(b) ? null : info(b, o)); if (o && b.id) want(b, o); });
   }
   function ensureTick() { if (!tick) tick = setInterval(paintAll, TICK_MS); }
 
@@ -149,7 +153,7 @@
       var tp = D.createElement("template"); tp.innerHTML = html;
       var bs = tp.content.firstElementChild, meta = bs && bs.querySelector(".bs-head .bs-meta");
       if (!meta || meta.querySelector(".pn-wt")) return html;
-      var o = here(), inf = info(bar, o);
+      var o = here(), inf = inHere(bar) ? null : info(bar, o);
       var el = D.createElement("span");
       el.className = "pn-wt" + (meta.textContent.trim() ? "" : " pn-wt-1");
       el.setAttribute("data-wt", bid(bar)); el.setAttribute("data-wt-ll", (+bar.lat).toFixed(6) + "," + (+bar.lng).toFixed(6));
@@ -177,12 +181,16 @@
   // "ca 8 min" for a list row, or "" (no good position / too near / too far). Estimate only: a list never calls the API.
   function short(bar) { var m = estimate(here(), bar); return m == null ? "" : shortText(round(m)); }
   // bars within NEAR_MIN minutes on foot: [{ bar, n, label }], nearest first, at most NEAR_N. [] without a good position.
+  // Lane bars (1 Jan 2027): the bar beside you (under MIN_M) is the first row, "precis här". Before, it was left out: 20 m from the fullest bar
+  // in town the list did not have it.
   function near(maxMin) {
     var o = here(), B = W.BARS, lim = maxMin || NEAR_MIN, out = [];
     if (!o || !B || !B.around) return out;
     var r = B.around(o.lat, o.lng, lim * M_PER_MIN / DETOUR);
     (r && r.bars || []).forEach(function (x) {
-      var m = estimate(o, x.bar); if (m == null || round(m) > lim) return;
+      var m = estimate(o, x.bar), d = m == null ? dist(o, x.bar) : 0;
+      if (m == null && d < MIN_M) { out.push({ bar: x.bar, n: 0, m: d / 1000, label: inHere(x.bar) ? tl("du är här", "you are here") : tl("precis här", "right here") }); return; }
+      if (m == null || round(m) > lim) return;
       out.push({ bar: x.bar, n: round(m), m: m, label: shortText(round(m)) });
     });
     out.sort(function (a, b) { return a.m - b.m; });
@@ -190,7 +198,7 @@
   }
 
   W.WALKTIME = {
-    estimate: estimate, round: round, info: info, short: short, near: near, here: here, cell: cell,
+    estimate: estimate, round: round, info: info, short: short, near: near, here: here, dist: dist, cell: cell,
     text: longText, decorate: decorate, paintAll: paintAll,
     _cfg: { DETOUR: DETOUR, M_PER_MIN: M_PER_MIN, MIN_M: MIN_M, MAX_MIN: MAX_MIN, CELL_M: CELL_M, PAUSE_MS: PAUSE_MS },
     _want: want, _reset: function () { cache = {}; pending = {}; pausedAt = 0; }
