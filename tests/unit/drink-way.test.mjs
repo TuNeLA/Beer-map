@@ -37,6 +37,9 @@ both("location is switched off, the net is good: it counts with no pin, and one 
 both("no GPS but checked in: it counts at my bar, and the line says so", async (d) => {
   const s = server(), w = life(s, { gps: { err: 3, ms: 14500 }, ci: true }); w.poll(); d.tap(w); await w.tick(25e3); assert.equal(d.n(s), 1); assert.equal(s.pin.lat, BAR.lat); assert.equal(s.pin.seen, true); assert.deepEqual(w.toasts, ["Räknad på Pitchers. Telefonen hittar dig inte just nu."]);
 });
+both("no GPS, checked in, and I chose 'Område': the pin stays rough (review fault 12)", async (d) => {
+  for (const [prec, exact] of [["area", false], ["exact", true]]) { const s = server(), w = life(s, { gps: { err: 3, ms: 2000 }, ci: true }); w.PN.s.prec = prec; w.poll(); d.tap(w); await w.tick(9000); assert.equal(d.n(s), 1); assert.equal(s.pin.exact, exact, prec); }
+});
 both("the phone sleeps with the tap open and wakes up at home 90 minutes later: the time of the tap, and never a pin at home", async (d) => {
   const s = server(), o = { gps: { ms: 2000 } }, w = life(s, o); w.poll(); d.tap(w); await w.tick(200); await w.lock(); await w.sleep(90 * 60e3); o.where = HOME; await w.open(); await w.tick(9000); await w.use(3);
   assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(Math.abs(shownAt(s, w)[0]) <= 2, "the tap was 22:04: " + shownAt(s, w)); assert.ok(!s.pin || !s.pin.seen || s.pin.lat !== HOME.lat, JSON.stringify(s.pin));

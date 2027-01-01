@@ -179,7 +179,7 @@
   function noGpsSpot(err) {
     if (postV2 === "missing") { locError(err); return Promise.resolve({ _skip: true }); }
     var ci = myCheckin(), h = U.ls.getJSON("olnu.home", null), p = ci || PN.s.lastLoc || (h && isFinite(h.lat) ? h : null) || { lat: 59.3326, lng: 18.0649 };
-    return Promise.resolve({ lat: +p.lat, lng: +p.lng, precise: !!ci, _nopin: !ci, _noGps: { err: err, text: ci ? tl("Räknad på " + ci.name + ". Telefonen hittar dig inte just nu.", "Counted at " + ci.name + ". The phone cannot find you now.")
+    return Promise.resolve({ lat: +p.lat, lng: +p.lng, precise: !!ci && PN.s.prec === "exact", _nopin: !ci, _noGps: { err: err, text: ci ? tl("Räknad på " + ci.name + ". Telefonen hittar dig inte just nu.", "Counted at " + ci.name + ". The phone cannot find you now.")
       : tl("Räknad utan plats. Ingen pin på kartan.", "Counted without a place. No pin on the map.") } });
   }
   /* ---------- Post: post_beer_v2 (v13) with fallback to post_beer ---------- */
