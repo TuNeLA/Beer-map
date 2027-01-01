@@ -45,6 +45,13 @@
 /* a friend's page */
 .fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}
 .fig-page+.pc-av[hidden]{display:none}
+/* the friend page of js/friendcard.js. Out now: the small card with the round face first, the person below in "Visa hela profilen".
+   Not out: one picture, not two: the whole person stands at the top in the place of the round face, the rank under the person */
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) :is(.pc-full:not([hidden]),.pc-hero){display:contents}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .fc-stage{display:none}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>:is(.fig-page,.pc-rank,.pc-chip){order:-1;align-self:center;margin-top:var(--sp-2)}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>.fig-page{margin-top:34px}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-full>:not(.pc-hero){margin-top:20px}
 @media (prefers-reduced-motion:reduce){.fig-pick:active{transform:none}}
 /* the guide (js/avwiz.js): clothes from the neck to the shoes, and the whole person at the end */
 .avw-tile[data-k="up"] .avw-art{border-radius:0;overflow:visible}

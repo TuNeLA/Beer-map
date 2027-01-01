@@ -132,6 +132,7 @@
     if (!on() || !spec || !v || !v.av || !d || !d.a) return false;
     var nm = (d.name || (v.o && v.o.name) || ""), el = v.fig;
     if (!el) { el = v.fig = document.createElement("div"); el.className = "fig-page"; (v.fc ? v.hero : v.av.parentNode).insertBefore(el, v.fc ? v.hero.firstChild : v.av); if (!v.fc) v.av.hidden = true; }
+    if (v.fc && v.page) v.page.classList.add("has-fig");   // js/friendcard.js: a friend who is not out = the whole person in the place of the round face (figure.css)
     mount(el, { a: spec, r: d.r }, { name: d.me ? "" : nm, quiet: true });
     return true;
   }
