@@ -167,7 +167,7 @@ function year(d, lang) {
 test("B, C10: no number of beers in 'Ditt 2026', with 1, 3, 5 and 31 nights, Swedish and English", () => {
   for (const lang of [null, "en"]) for (const nights of [1, 3, 5, 31]) for (let i = 0; i < 40; i++) {   // the funny lines are picked by chance: many tries
     const { all } = year(Object.assign({}, YEAR[2026], { nights, beers: 96, others: 11, fav_bar_nights: Math.ceil(nights / 3) }), lang);
-    assert.doesNotMatch(all.replace(/Ölgud\w*/g, ""), GLASS, all); assert.doesNotMatch(all, /\b96\b/, all); assert.match(all, /\b2026\b/);
+    assert.doesNotMatch(all.replace(/Ölgud\w*/g, ""), GLASS, all); assert.doesNotMatch(all, /\b96\b/, all); assert.doesNotMatch(all, /(^|\| )\p{Ll}/u, "a sentence begins with a capital letter: " + all); assert.match(all, /\b2026\b/);
   }
 });
 test("A: a small year has fewer pages and right words; 'hemma säkert' of 2026 is not shown (the button had no door)", () => {

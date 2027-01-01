@@ -74,7 +74,7 @@ button.switch::before{inset:-8px 0 -8px -8px}
 
 /* ---------- "Ditt 2026" in January (lane rewards, 1 Jan 2027): the door has the look of the story behind it (js/yearstory.js: dawn sky, stencil title) ---------- */
 .pf-hero{--pf-dawn-1:#131c42;--pf-dawn-2:#4b3466;--pf-dawn-3:#b0602b}
-#sheet-body .pf-hero .pf-wrap{min-height:72px;margin-top:0;padding:var(--sp-3) var(--sp-4);border-color:rgba(255,194,77,.45);border-radius:var(--r-lg);
+#sheet-body .pf-hero .pf-wrap{min-height:72px;margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-color:rgba(255,194,77,.45);border-radius:var(--r-lg);
   background:linear-gradient(100deg,var(--pf-dawn-1) 0,var(--pf-dawn-2) 58%,var(--pf-dawn-3) 125%)}
 #sheet-body .pf-hero .pf-wrap:active{background:linear-gradient(100deg,var(--pf-dawn-2) 0,var(--pf-dawn-2) 40%,var(--pf-dawn-3) 110%)}
 .pf-wrap .pf-wrap-i svg{width:28px;height:28px}

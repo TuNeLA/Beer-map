@@ -116,12 +116,12 @@ const parts = {
         .replace("if (!m || !window.OLNU_STORE) return m;", "if (!m) return m;").replace("return (!c[6] || m[c[0]]) && !storeHidden(c[0]);", "return (m[c[0]] || (!c[6] && !OLDM[c[0]])) && !storeHidden(c[0]);")
         .replace("if (m[c[0]] || c[6] || storeHidden(c[0])) return;", "if (m[c[0]] || c[6] || OLDM[c[0]] || storeHidden(c[0])) return;").replace(/\(o\.total != null \? L\(" · "[^)]*\)[^)]*\)[^)]*\) : ""\)/, '""'),
       "profile.js": (t) => t.replace(/    if \(st\) tiles\.push\(tile\("total"[^\n]*\n/, "") };
-    const crop = {}, ring = (page, q) => page.evaluate((q) => { const e = [...document.querySelectorAll(q)]; e.forEach((x) => { x.style.outline = "3px solid #ff5a5a"; x.style.outlineOffset = "3px"; x.style.borderRadius = "10px"; }); return e.length; }, q);
+    const crop = {}, ring = (page, q) => page.evaluate((q) => { const e = [...document.querySelectorAll(q)]; e.forEach((x) => { x.style.outline = "3px solid #ff5a5a"; x.style.outlineOffset = "-3px"; x.style.setProperty("border-radius", "14px", "important"); }); return e.length; }, q);
     for (const k of ["now", "new"]) {
       const { ctx, page } = await open(b, "2026-12-12T15:00:00+01:00", k === "new" ? { change } : {});
       await prof(page); if (k === "now") await ring(page, '#sheet-body .pf-tile[data-pf="total"]'); crop[k + 1] = (await (await page.$("#sheet-body .pf-hero")).screenshot()).toString("base64");
       await page.evaluate(() => window.MEDALS.showMine()); await page.waitForSelector("#sheet-body .uni-ribbon .rb", { timeout: 9000 }).catch(() => {}); await settle(page, 1800);
-      await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 0; const t = [...document.querySelectorAll(".uni-box *")].find((x) => /drycker totalt/.test(x.textContent) && !x.children.length); if (t) t.innerHTML = t.textContent.replace(/ · (\d+ drycker totalt)/, ' · <span style="outline:3px solid #ff5a5a;outline-offset:3px;border-radius:6px">$1</span>'); });
+      await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 0; const t = [...document.querySelectorAll(".uni-box *")].find((x) => /drycker totalt/.test(x.textContent) && !x.children.length); const u = document.querySelector(".uni-sub"); if (u) u.style.padding = "9px 0"; if (t) t.innerHTML = t.textContent.replace(/ · (\d+ drycker totalt)/, ' · <span style="outline:3px solid #ff5a5a;outline-offset:3px;border-radius:6px">$1</span>'); });
       crop[k + 4] = (await (await page.$("#sheet-body .uni-sub")).screenshot()).toString("base64");
       if (k === "now") await page.evaluate(() => { const r = [...document.querySelectorAll(".uni-ribbon .rb, .uni-ribbon [data-md]")].filter((x) => /^(het|medevac)$/.test(x.getAttribute("data-md") || "")); r.forEach((x) => { x.style.outline = "3px solid #fff"; x.style.outlineOffset = "-3px"; x.style.zIndex = 2; }); });
       crop[k + 2] = (await (await page.$("#sheet-body .uni-ribbon")).screenshot()).toString("base64");
