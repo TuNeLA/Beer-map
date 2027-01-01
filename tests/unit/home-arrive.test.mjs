@@ -81,4 +81,5 @@ test("the friend's alarm 'har inte svarat': a rough last place is 'ungefär', wi
 });
 test("a live walk: auto-home does not switch the alarm off from 150 m (autohome.js)", () => {
   const a = fs.readFileSync(DOCS + "/js/autohome.js", "utf8"); const { walkOn } = loadFunctions(["walkOn"], { window: { HEMFOLJ: { _mine: () => ({ live: true }) } } }, "autohome.js"); assert.equal(walkOn(), true); assert.match(a, /if \(walkOn\(\)\) \{ st\.run = null; st\.why = "walk"; return; \}/);
+  assert.match(a, /if \(saidHome\(\)\) \{ st\.run = null; st\.why = "said"; return; \}/, "and no second 'Välkommen hem' after my own tap");
 });
