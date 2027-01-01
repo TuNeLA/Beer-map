@@ -61,7 +61,7 @@ async function server(page, S) {
 // before the app loads: what I have seen, a fake socket, a share sheet that only writes down what it gets
 const before = ({ seen, live, refuse, noSeen }) => {
   try { if (!sessionStorage.getItem("cn0")) { sessionStorage.setItem("cn0", "1"); if (!noSeen) localStorage.setItem("olnu.chSeen", JSON.stringify(seen)); } sessionStorage.removeItem("olnu.liveBad"); } catch (e) {}
-  try { localStorage.setItem("olnu.logNote", "1"); } catch (e) {}   // the beta notice was read before (it lies over the map in the pictures)
+  try { localStorage.setItem("olnu.logNote", "1"); localStorage.setItem("olnu.installSeen", String(Date.now())); } catch (e) {}   // the beta notice and the install hint were read before (they lie over the map in the pictures)
   window.__shares = []; navigator.share = (d) => { window.__shares.push(d); return Promise.resolve(); };
   window.__ons = {}; window.__left = 0;
   const fake = (gid, on) => { window.__ons[gid] = on; setTimeout(() => on.state(refuse ? "err" : "up", refuse ? { message: "Unauthorized" } : undefined), 30); return { leave() { window.__left++; delete window.__ons[gid]; } }; };
