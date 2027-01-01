@@ -69,6 +69,7 @@ test("a typing error: bars, a need and a town", async () => {
   const z = await a.ask("piza"); assert.match(z.msg, /Visar träffar för “Pizza”/); assert.match(z.heads[0], /^Pizza nära dig/);
   const t = await a.ask("smedjebaken"); assert.match(t.heads[0], /Smedjebacken/);
   const n = await a.ask("bishop arms falun"); assert.match(n.rows[0].t, /Bishops? Arms/); assert.match(n.rows[0].s, /Falun/);
+  for (const [q, re] of [["la prama", /^La Parma/], ["grekska", /^Grekiska/], ["blackstoen", /^Blackstone/], ["lobybaren", /^Lobbybaren/], ["engleska", /^Engelska/], ["olerys", /^O'Learys/], ["bishop ams", /Bishops? Arms/]]) { const r = await a.ask(q); assert.match((r.rows[0] || {}).t || "", re, q); assert.match(r.heads[0], /^Menade du /); }
   const g = await a.ask("storgatan"); assert.equal(g.heads.length, 0, "a street name is no typing error: " + g.heads);
 });
 

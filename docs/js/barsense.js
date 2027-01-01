@@ -74,8 +74,8 @@
   }
   function slack(n) { return n >= 7 ? 2 : n >= 4 ? 1 : 0; }
   // how far a typed word is from the nearest of these words: 0 = it starts one of them, Infinity = no
-  function wordGap(t, words) {
-    var best = Infinity, m = slack(t.length), i; for (i = 0; i < words.length; i++) {
+  function wordGap(t, words, more) {   // more = other typed words stand beside it ("bishop ams"): then also 3 letters may have 1 error
+    var best = Infinity, m = slack(t.length) || (more && t.length === 3 ? 1 : 0), i; for (i = 0; i < words.length; i++) {
       var w = words[i]; if (w.indexOf(t) === 0) return 0;
       if (!m || w.length < 4) continue;
       var e = edits(t, w, m), s = w.length > t.length + 1 ? edits(t, w.slice(0, t.length), 1) : 2;   // "lobyb" is the start of "lobbybaren"
@@ -87,7 +87,7 @@
   function nameGap(qt, name, townN) {
     var ws = name.split(" "), tw = townN ? townN.split(" ") : [], sum = 0, hit = 0;
     for (var i = 0; i < qt.length; i++) {
-      var g = wordGap(qt[i], ws); if (g === Infinity) { if (wordGap(qt[i], tw) === Infinity) return Infinity; } else { sum += g; if (qt[i].length >= 4) hit++; }
+      var g = wordGap(qt[i], ws, qt.length > 1); if (g === Infinity) { if (wordGap(qt[i], tw) === Infinity) return Infinity; } else { sum += g; if (qt[i].length >= 4) hit++; }
     }
     return hit ? sum : Infinity;
   }
