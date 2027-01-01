@@ -22,8 +22,17 @@
   }
   // the words have an emoji of the phone in them (js/join.js). js/pnds.js changes it into a drawn icon a moment later; here it goes at once
   function bare(e) { [].forEach.call((e && e.childNodes) || [], function (n) { if (n.nodeType === 3 && /\p{Extended_Pictographic}/u.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/\s*\p{Extended_Pictographic}\uFE0F?\s*/gu, " "); }); }
+  // "N i gänget redan": js/join.js writes an emoji of the phone before the number. The drawn icon stands there at once (and again after each new count)
+  function memIcon(m) {
+    var go = function () {
+      var t = m.textContent, x = t.replace(/^[^\p{L}\p{N}]+/u, ""); if (!W.PNI || x === t || m.querySelector("svg")) return;
+      m.innerHTML = W.PNI.svg("users", "pi-lead"); m.appendChild(D.createTextNode(" " + x));
+    };
+    go(); if (!m._jl && W.MutationObserver) { m._jl = 1; new MutationObserver(go).observe(m, { childList: true, characterData: true, subtree: true }); }
+  }
   function paint(root, d) {
     var big = root && root.querySelector(".jn-card > .jn-big"); if (!big) return;
+    var mm = root.querySelector(".jn-mem"); if (mm) memIcon(mm);
     var now = root.querySelector(".jn-ev-n"); bare(root.querySelector(".jn-sub")); bare(now); if (now && d.out) now.setAttribute("data-n", d.out | 0);   // data-n: the green dot
     // a signed-in phone asks again and gets only letters (join_preview): keep the names that we have
     var f = d.faces || [];

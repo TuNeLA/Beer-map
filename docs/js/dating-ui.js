@@ -45,6 +45,8 @@
     root.querySelector(".oi-rep span").textContent = T("report");
   }
   function btns(a, b) { return el("div", { class: "oi-btns" }, [a, b]); }
+  // the main button of a long page: a foot that stays at the bottom of the sheet (it stood half hidden in the soft edge before). The last child of the page
+  function foot(row) { row.className += " oi-foot"; row.setAttribute("data-sheet-foot", ""); return row; }
   function btn(text, cls, fn) { return el("button", { type: "button", class: "btn " + (cls || ""), text: text, on: { click: fn } }); }
   function act(fn, args, after) {
     return C.rpc(fn, args).then(function (r) {
@@ -275,8 +277,8 @@
   function decide(root, p, step) {
     summary(root, p, p.round);
     var stop = function () { act("oi_step", { p_pair: p.id, p_yes: false }); C.S.local.selfEnd = p.id; C.saveLocal(); };
-    root.appendChild(btns(btn(T("enough"), "", stop), btn((T("stepAsk") || {})[step], "btn-amber oi-step-yes", function (e) { e.currentTarget.disabled = true; act("oi_step", { p_pair: p.id, p_yes: true }); })));
     root.appendChild(el("p", { class: "oi-note oi-center", text: T("stepHint") }));
+    root.appendChild(foot(btns(btn(T("enough"), "", stop), btn((T("stepAsk") || {})[step], "btn-amber oi-step-yes", function (e) { e.currentTarget.disabled = true; act("oi_step", { p_pair: p.id, p_yes: true }); }))));
   }
 
   /* ---------- reveal: Ni båda ville ---------- */
@@ -303,7 +305,7 @@
         row(T("rName"), step >= 2 ? rv.name || T("noName") : T("later"), step >= 2), row(T("rPic"), step >= 3 ? T("shownNow") : T("later"), step >= 3)]));
       head(root, p, true);
       var next = function () { C.S.local.seenStep = step; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); };
-      root.appendChild(btns(btn(T("end"), "", function () { stopConfirm(); }), btn(step >= 3 ? T("chat") : T("nextRound"), "btn-amber oi-next", next)));
+      root.appendChild(foot(btns(btn(T("end"), "", function () { stopConfirm(); }), btn(step >= 3 ? T("chat") : T("nextRound"), "btn-amber oi-next", next))));
     });
   }
 
@@ -381,7 +383,7 @@
         el("div", { class: "oi-row" }, [el("span", { class: "oi-i", "aria-hidden": "true", html: ic("taxi", "") }),
           el("span", { class: "oi-t" }, [el("b", { text: T("home") }), el("small", { text: T("homeSub") })])])]));
       head(root, p, true);
-      root.appendChild(el("div", { class: "oi-btns oi-btns-1" }, [btn(T("okGo"), "btn-amber oi-okgo", function () { C.S.local.codeSeen = true; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); })]));
+      root.appendChild(foot(el("div", { class: "oi-btns oi-btns-1" }, [btn(T("okGo"), "btn-amber oi-okgo", function () { C.S.local.codeSeen = true; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); })])));
     });
   }
 
@@ -431,7 +433,7 @@
       root.appendChild(el("a", { class: "oi-danger", href: "tel:112" }, [el("span", { class: "oi-i", "aria-hidden": "true", html: ic("sos", "") }), el("span", { text: T("danger") })]));
       var msg = el("p", { class: "oi-msg", role: "status", "aria-live": "polite" });
       root.appendChild(msg);
-      root.appendChild(btns(btn(T("justStop"), "", function () { C.S.local.selfEnd = id; C.saveLocal(); C.rpc("oi_stop", { p_pair: id }).then(function () { stoppedBanner(); C.poll(); }); }),
+      root.appendChild(foot(btns(btn(T("justStop"), "", function () { C.S.local.selfEnd = id; C.saveLocal(); C.rpc("oi_stop", { p_pair: id }).then(function () { stoppedBanner(); C.poll(); }); }),
         btn(T("send"), "btn-amber oi-rep-send", function (e) {
           if (!reason) { msg.textContent = T("pickReason"); return; }
           var b = e.currentTarget; b.disabled = true;
@@ -440,7 +442,7 @@
             if (r.code && r.code !== "gone") { b.disabled = false; msg.textContent = C.errText(r.code); return; }
             reportDone(); C.poll();
           });
-        })));
+        }))));
     }, "report", base);
   }
   function reportDone() {

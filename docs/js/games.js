@@ -979,8 +979,9 @@
         (d.members || []).forEach(function (m) {
           if (m.is_me) return;
           var nm = String(m.name || "?");
+          var fc = window.PN && PN.pnav && PN.pnav.el ? PN.pnav.el({ name: nm, g: view.g.id, known: true }, 32) : null;   // the real face (js/pnav.js); the letter when the phone does not have it
           vg.appendChild(el("button", { type: "button", class: "gm-vb gm-face", "aria-label": T("vote") + ": " + nm, onclick: function (e) { vote(view, m.k, e.currentTarget); } }, [
-            el("span", { class: "gm-av", "aria-hidden": "true", text: (Array.from(nm.trim())[0] || "?").toUpperCase() }),
+            el("span", { class: "gm-av", "aria-hidden": "true" }, [fc || document.createTextNode((Array.from(nm.trim())[0] || "?").toUpperCase())]),
             el("span", { class: "gm-avn", text: nm })
           ]));
         });
