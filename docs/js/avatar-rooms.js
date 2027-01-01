@@ -140,9 +140,8 @@
       b.setAttribute("aria-label", s.saving || !fit ? L("Spara kläderna som ", "Save these clothes as ") + nm : L("Ta på ", "Put on ") + nm);
       if (b.__sig !== sig) { b.__sig = sig; b.firstElementChild.innerHTML = fit ? mini(s, fit) : ic("plus"); }
     });
-    s.fits.classList.toggle("saving", !!s.saving); s.keep.setAttribute("aria-pressed", s.saving ? "true" : "false"); s.keep.hidden = !any;
-    s.hint.textContent = s.saving ? L("Välj var kläderna ska sparas.", "Choose where to save the clothes.") : any ? "" : L("Spara det du har på dig. Byt sen med ett tryck.", "Save what you wear. Change later with one tap.");
-    s.hint.hidden = !s.hint.textContent;
+    var mine = FITS.some(function (x) { return all[x[0]] && same(all[x[0]], s.draft); });   // what I wear is saved already
+    s.fits.classList.toggle("saving", !!s.saving); s.keep.setAttribute("aria-pressed", s.saving ? "true" : "false"); s.keep.hidden = !s.saving && mine; s.keep.disabled = !any;   // nothing saved yet: the button is only the words before the three places
   }
   function tapFit(s, id, nm) {
     var all = store(), fit = all[id];
@@ -153,9 +152,9 @@
   function fitRow(s) {
     var box = el("div", "rm-fits"), row = el("div", "rm-fit-r");
     box.setAttribute("role", "group"); box.setAttribute("aria-label", L("Mina kläder", "My clothes"));
-    s.keep = btn("rm-keep", ic("save") + "<span>" + L("Spara kläderna", "Save clothes") + "</span>"); s.keep.addEventListener("click", function () { s.saving = !s.saving; fits(s); });
+    s.keep = btn("rm-keep", L("Spara som", "Save as")); row.appendChild(s.keep); s.keep.addEventListener("click", function () { s.saving = !s.saving; fits(s); });
     box.__b = FITS.map(function (x) { var nm = x[1](), b = btn("rm-fit", '<span class="rm-fit-a" aria-hidden="true"></span><span class="rm-fit-n">' + nm + "</span>"); b.addEventListener("click", function () { tapFit(s, x[0], nm); }); row.appendChild(b); return b; });
-    row.appendChild(s.keep); box.appendChild(row); s.hint = el("p", "muted rm-hint"); box.appendChild(s.hint);
+    box.appendChild(row);
     return box;
   }
 

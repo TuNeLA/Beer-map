@@ -33,10 +33,10 @@
 .fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
 .fig-start small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
-.fig-row{display:flex;gap:var(--sp-2);margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:2px var(--sp-4) 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.fig-row{display:flex;gap:var(--sp-2);margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:2px var(--sp-4) 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-left:var(--sp-4)}
 .fig-row::-webkit-scrollbar{display:none}
 .pf-hero .fig-pick{flex:0 0 84px;height:124px;display:grid;place-items:end center;overflow:hidden;scroll-snap-align:start;border-radius:var(--r-lg);background:var(--ds-raised);border:1px solid var(--ds-border-2)}
-.fig-pick img{display:block;width:110px;height:118px;max-width:none;margin:0 -13px 2px}
+.fig-pick img{display:block;width:118px;height:126px;max-width:none;margin:0 -17px -2px}
 .fig-pick:active{transform:scale(.97)}
 /* a friend's page */
 .fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}
@@ -70,11 +70,12 @@
 .gb-sw b{display:block;font:600 var(--fs-16)/22px var(--ds-sans)}
 .gb-sw small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 /* ---------- the character editor in four rooms (js/avatar-rooms.js). The person stays on the screen while you choose ---------- */
-.ave.rm{--rm-h:clamp(148px,25vh,216px);--rm-w:180px;gap:var(--sp-3)}
+.ave.rm{--rm-h:clamp(148px,24vh,208px);--rm-w:176px;gap:var(--sp-2)}
 .ave.rm .ave-top{position:sticky;top:calc(-1 * var(--sp-4));z-index:6;display:grid;grid-template-columns:minmax(0,1fr) var(--rm-w) minmax(0,1fr);align-items:center;justify-items:center;
-  height:calc(var(--rm-h) + var(--sp-2));margin:0;padding:0 0 var(--sp-2);background:var(--ds-sheet)}
+  height:calc(var(--rm-h) + var(--sp-4));margin:calc(-1 * var(--sp-2)) 0 0;padding:var(--sp-2) 0;background:var(--ds-sheet)}
+#sheet-body:has(>.ave.rm){--sf-t:0px !important}   /* js/sheetfade.js: no fade over the rooms, they have their own soft edge below */
 .rm .rm-plate,.rm .ave-prev{grid-area:1/2;position:relative;width:var(--rm-w);height:var(--rm-h);border-radius:var(--r-lg);overflow:hidden}
-.rm .rm-plate{background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
+.rm .rm-plate{isolation:isolate;background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
 .rm .rm-plate svg{display:block;width:100%;height:100%}
 .rm .rm-plate::before,.rm .rm-plate::after{content:"";position:absolute;inset:0;transition:opacity var(--m-5) var(--e-std)}
 .rm .rm-plate::before{z-index:1;background:radial-gradient(72% 52% at 50% 34%,rgba(255,255,255,.24),transparent 72%)}
@@ -85,7 +86,7 @@
 .rm-cam.fig{--fh:var(--rm-h);position:absolute;inset:0;width:auto;height:auto;margin:0;transform-origin:50% 27.6%;transition:transform var(--m-6) var(--e-io)}
 .rm .ave-top[data-cam="head"] .rm-cam{transform:translateY(22.4%) scale(2.05)}
 .rm .ave-top[data-cam="hat"] .rm-cam{transform:translateY(24%) scale(1.7)}
-.rm .ave-top[data-cam="bust"] .rm-cam{transform:translateY(-12%) scale(1.9)}
+.rm .ave-top[data-cam="bust"] .rm-cam{transform:translateY(-15%) scale(2.3)}
 /* ribbons and the frame: the round picture, as the others see it on the map */
 .rm .ave-top[data-cam="ring"] .rm-plate{visibility:hidden}
 .rm .ave-top[data-cam="ring"] .ave-prev{width:calc(var(--rm-h) - var(--sp-4));max-width:168px;height:auto;aspect-ratio:1;border-radius:50%;cursor:default;box-shadow:0 0 0 3px var(--ds-amber-soft)}
@@ -101,31 +102,39 @@
 .rm .rm-ic{width:22px;height:22px}
 .rm .rm-b:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 /* the rooms */
-.ave.rm .ave-nav{top:calc(var(--rm-h) + var(--sp-2) - var(--sp-4));gap:var(--sp-2);padding:0 0 var(--sp-2)}
+.ave.rm .ave-nav{top:var(--rm-h);margin-top:calc(-1 * var(--sp-2));gap:var(--sp-2);padding:0 0 var(--sp-1)}
+.ave.rm .ave-nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp-2);background:linear-gradient(var(--ds-sheet),transparent);pointer-events:none}
 .rm .rm-seg>button{position:relative;font-size:var(--fs-14)}
 .rm .rm-seg>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--ds-green)}
 .rm .ave-tab[hidden]{display:none}
 .rm .ave-tab[data-t="uni-up"]{order:-1}
 .rm .ave-tile[data-k="up"] .ave-art{border-radius:0;overflow:visible}
 .rm .ave-tile[data-k="up"] .ave-art:empty{border-radius:var(--r-md)}
+.rm .ave-hd{min-height:32px;margin:0}
+.rm .ave-hd h3{margin:0}
+.rm .ave-body,.rm .ave-sec{gap:var(--sp-2)}
+.rm .ave-cols{margin:0 0 var(--sp-1)}
+#sheet-body .rm .ave-keep{margin:-6px 0;padding:0 0 0 var(--sp-3);border:0;background:none}
 .rm .ave-keep .ave-ic{width:16px;height:16px;margin-right:var(--sp-1);vertical-align:-3px}
-/* Mina kläder */
-.rm-fits{display:flex;flex-direction:column;gap:var(--sp-1)}
-.rm-fits[hidden],.rm-hint[hidden]{display:none}
-.rm-fit-r{display:flex;gap:var(--sp-2);margin:0 calc(-1 * var(--sp-4));padding:2px var(--sp-4);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* the lock stands on the picture of a tile, never on its name */
+.rm .ave-tile.locked .ave-lk{top:50px;bottom:auto}
+.rm .ave-tile.sw.locked .ave-lk{top:12px}
+/* Mina kläder: three places for clothes, in one row */
+.rm-fits[hidden]{display:none}
+.rm-fit-r{display:flex;align-items:center;gap:var(--sp-2);padding:2px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rm-fit-r::-webkit-scrollbar{display:none}
-.rm button.rm-fit{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);height:52px;margin:0;padding:0 var(--sp-3) 0 var(--sp-2);border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);
+.rm button.rm-fit{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);height:48px;margin:0;padding:0 var(--sp-3) 0 var(--sp-1);border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);
   color:var(--ds-text);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
 .rm .rm-fit.on{border-color:var(--ds-amber);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
-.rm .rm-fit.empty{border-style:dashed;border-color:var(--ds-border-2);background:none;color:var(--ds-text-2)}
-.rm-fit-a{display:grid;place-items:center;width:40px;height:44px;color:var(--ds-amber-t)}
-.rm-fit-a svg{display:block;width:44px;height:44px}
-.rm-fit.empty .rm-fit-a{width:24px}
-.rm-fit.empty .rm-fit-a svg{width:20px;height:20px}
+.rm .rm-fit.empty{padding-left:var(--sp-2);border-style:dashed;border-color:var(--ds-border-2);background:none;color:var(--ds-text-2)}
+.rm-fit-a{display:grid;place-items:center;width:38px;height:42px;color:var(--ds-amber-t)}
+.rm-fit-a svg{display:block;width:42px;height:42px}
+.rm-fit.empty .rm-fit-a{width:20px}
+.rm-fit.empty .rm-fit-a svg{width:18px;height:18px}
 .rm .rm-fits.saving .rm-fit{border-style:dashed;border-color:var(--ds-amber)}
-.rm button.rm-keep{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);height:52px;margin:0;padding:0 var(--sp-3);border:0;background:none;color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm button.rm-keep{flex:0 0 auto;height:48px;margin:0;padding:0 var(--sp-1) 0 0;border:0;background:none;color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm button.rm-keep:disabled{color:var(--ds-muted);cursor:default;opacity:1}
 .rm button.rm-keep[hidden]{display:none}
-.rm .rm-hint{margin:0;font:400 var(--fs-14)/20px var(--ds-sans)}
 .ave.rm .ave-acts{margin:0}
 .ave.rm .ave-acts .btn{flex:0 1 auto;margin:0 auto}
 .ave.rm .ave-rank{margin:0}
