@@ -68,6 +68,11 @@ test("one person = one face: a pin and a check-in of the same friend; strangers 
   assert.equal(f.length, 2); assert.equal(f.filter((x) => x.key === "oskar").length, 1); assert.ok(f.find((x) => x.key === "oskar").ci);
 });
 
+test("two friends with the same name at one bar are two faces (a person has one pin for a night)", () => {
+  const { B } = load(), f = B.friends({ bar, beers: [pin("Lisa", 30), pin("Lisa", 50), pin("Oskar", 20)], cis: [ci("Lisa", 10)] });
+  assert.equal(f.length, 3); assert.equal(f.filter((x) => x.name === "Lisa").length, 2); assert.equal(f.filter((x) => x.ci).length, 1);
+});
+
 test("I sit in the row with my friends, not alone, and not when I have moved on", () => {
   const c = (me) => ({ bar, beers: [pin("Oskar", 30)], cis: me ? [ci("Anton", 5, { mine: 1 })] : [] });
   assert.equal(keys(load().B.rowOf(c(1))), "me oskar");

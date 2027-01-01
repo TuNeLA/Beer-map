@@ -40,7 +40,7 @@
   function now() { return Date.now(); }
   function read() {   // friend → where: { key, name, b, ci, pl: bar id or "", bar }
     var out = {}, sp = W.BARS.assign(PN.s.beers || []);
-    var put = function (b, pl, bar) { var k = b && b.friend_name && !b.is_mine ? key(b.friend_name) : ""; if (k && !out[k]) out[k] = { key: k, name: b.friend_name, b: b, ci: null, pl: pl, bar: bar }; };
+    var put = function (b, pl, bar) { var k = b && b.friend_name && !b.is_mine ? key(b.friend_name) : ""; if (k && out[k]) out[k].two = 1; else if (k) out[k] = { key: k, name: b.friend_name, b: b, ci: null, pl: pl, bar: bar }; };   // two = two friends with this name: we cannot say who moved, so no news about them
     Object.keys(sp.perBar).forEach(function (id) { var a = sp.perBar[id]; a.beers.forEach(function (b) { put(b, String(id), a.bar); }); });
     sp.rest.forEach(function (b) { put(b, "", null); });
     (PN.s.checkins || []).forEach(function (c) {
@@ -67,9 +67,9 @@
     queue.forEach(release); queue = [];   // a render that stopped half way: nobody stays away from his row
     last = { at: t, map: cur }; if (!prev) return;   // the first data: nobody "comes"
     var saw = t - prev.at <= SAW_MS;
-    Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && (!c || c.pl !== o.pl)) leaveBar(o); });
+    Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && !o.two && (!c || c.pl !== o.pl)) leaveBar(o); });
     Object.keys(cur).forEach(function (k) {
-      var c = cur[k], o = prev.map[k], g = gone[k]; if (o && o.pl === c.pl) return;
+      var c = cur[k], o = prev.map[k], g = gone[k]; if (c.two || (o && (o.two || o.pl === c.pl))) return;
       if (!o && g) { delete gone[k]; if (t - g.at < BACK_MS && g.pl === c.pl) return; }   // a poll missed the pin: no news
       if (c.b && !c.b.precise && !c.pl) return;   // a rough place: the map's own fade
       if (saw && c.b && (c.pl || !o)) PN.since.saw(c.name, c.b.id, o ? t : Math.min(t, Date.parse(c.b.created_at) || t));   // now we know the time at this place, also with no check-in

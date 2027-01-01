@@ -32,7 +32,7 @@
     if (!c) return []; if (c._bdFr) return c._bdFr;
     var by = {}, out = [];
     (c.beers || []).forEach(function (b) {
-      if (!b || !b.friend_name || b.is_mine) return; var k = key(b.friend_name); if (by[k]) return;
+      if (!b || !b.friend_name || b.is_mine) return; var k = key(b.friend_name); if (by[k]) k += "#" + b.id; if (by[k]) return;   // one pin = one person and night: two friends with one name are two faces
       out.push(by[k] = { key: k, name: b.friend_name, b: b, ci: null, n: drinks(b), g: !!(b.shared_groups && b.shared_groups.length), row: { friend_name: b.friend_name } });
     });
     (c.cis || []).forEach(function (q) {

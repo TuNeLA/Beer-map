@@ -62,6 +62,10 @@ test("out of the screen or far out (under zoom 11): nothing plays", () => {
 test("reduced motion and store builds: no face is held back (nothing falls), the tag may still come", () => {
   for (const o of [{ reduced: true }, { store: true }]) { const w = world(o); w.poll([]); assert.deepEqual(w.poll([w.pin("Ida", BARS.pit, 0.2)]), ["Ida@pit"]); assert.equal(w.held(), ""); }
 });
+test("two friends with the same name: nobody can say who moved, so the map tells no news about them", () => {
+  const w = world(), L = (id, at) => Object.assign(w.pin("Lisa", at, 60), { id }); w.poll([L(1, BARS.pit), L(2, BARS.par)]); assert.deepEqual(w.poll([L(2, BARS.par)]), [], "the first Lisa went home: the other one did not 'come' to La Parma");
+  assert.deepEqual(w.poll([L(2, BARS.par), L(3, BARS.pit)]), []);
+});
 test("the tag says who and where, in a few words", () => {
   const who = (...n) => n.map((x) => ({ name: x, bar: BARS.pit })), sv = world().L._text, en = world({ lang: "en" }).L._text, X = (w, n1) => ({ who: w, n1, bar: null });
   assert.equal(sv(X(who("Lisa"), 1), {}), "Lisa på Pitchers"); assert.equal(sv(X(who("Lisa", "Erik"), 2), {}), "Lisa och Erik på Pitchers"); assert.equal(sv(X(who("Lisa", "Erik", "Ida"), 3), {}), "Lisa +2 på Pitchers");
