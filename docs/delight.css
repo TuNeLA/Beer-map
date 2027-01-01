@@ -269,7 +269,7 @@
 .dl-caps{padding-bottom:6px}
 .dl-reveal{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 14px;margin-bottom:10px;border-bottom:1px solid var(--line-soft,rgba(255,255,255,.1))}
 .dl-reveal.dl-anim .dl-capx{animation:dlPop var(--m-8) var(--e-pop) both}
-@keyframes dlPop{0%{transform:scale(.2) rotate(-200deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes dlPop{0%{transform:scale(.2) rotate(-200deg);opacity:0}60%{transform:scale(1.07) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
 .dl-rv-n{font:400 var(--fs-22)/1.2 var(--display,Impact);color:var(--amber-2,#ffc24d);margin-top:12px}
 .dl-rv-r{font:400 var(--fs-12)/1.4 var(--hud,monospace);letter-spacing:.16em;text-transform:none;color:var(--muted,#9aa3a0)}
 .dl-rr-r{color:#81d4fa}

@@ -132,7 +132,7 @@ html.sp-on, html.sp-on body { overflow: hidden; }
 .sp-rv .sp-brow { animation: spIn var(--m-6) var(--e-in) both; animation-delay: calc(var(--i, 0) * var(--m-2) + var(--m-4)); }
 .sp-rv .sp-bar i { animation: spGrow var(--m-8) var(--e-in) both; animation-delay: calc(var(--i, 0) * var(--m-2) + var(--m-5)); transform-origin: left; }
 .sp-rv .sp-twist { animation: spPop var(--m-6) var(--e-std) var(--m-6) both; }
-@keyframes spPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes spPop { from { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.06); opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes spIn { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes spGrow { from { transform: scaleX(0); } to { transform: none; } }
 .sp-burst { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
