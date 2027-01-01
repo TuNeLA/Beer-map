@@ -1231,9 +1231,7 @@
     getAllChildMarkers: function () { return this._kids.slice(); },
     getChildCount: function () { return this._kids.length; },
     getBounds: function () { var b = new LatLngBounds(); this._kids.forEach(function (k) { b.extend(k.getLatLng()); }); return b; },
-    zoomToBounds: function (o) { var m = this._group._map; if (!m) return; var b = this.getBounds(); if (!b.isValid()) return; var z = m.getBoundsZoom(b, false, point((o && o.padding) || [40, 40]).multiplyBy(2));
-      if (z <= m.getZoom()) z = m.getZoom() + 1; m.flyTo(b.getCenter(), Math.min(m.getMaxZoom(), z)); },
-    spiderfy: function () {}, unspiderfy: function () {}
+    spiderfy: function () {}, unspiderfy: function () {}   // zoomToBounds (a tap on a bubble): js/mapfeel.js
   });
   var MarkerClusterGroup = FeatureGroup.extend({
     options: { maxClusterRadius: 80, iconCreateFunction: null, spiderfyOnMaxZoom: false, showCoverageOnHover: false, zoomToBoundsOnClick: true, disableClusteringAtZoom: null },
@@ -1258,11 +1256,11 @@
     onRemove: function (m) { m.off("zoomend", this._onZoom, this); m.off("moveend", this._onMoveEnd, this); var self = this;
       Object.keys(this._shown).forEach(function (id) { m.removeLayer(self._kids[id]); }); Object.keys(this._clusters).forEach(function (k) { m.removeLayer(self._clusters[k]); }); this._shown = {}; this._clusters = {}; this._parent = {}; this._map = null; },
     _onZoom: function () { if (this._map && Math.abs(this._map.getZoom() - this._z) >= 0.2) this._run(false); },
-    _onMoveEnd: function () { if (this._map && (this._z == null || Math.abs(this._map.getZoom() - this._z) >= 0.2 || (W.PNTILT && (W.PNTILT.pitched(this._map) || this._tp)))) this._run(false); this._tp = !!(this._map && W.PNTILT && W.PNTILT.pitched(this._map)); },
+    _onMoveEnd: function () { this._zt = 0; if (this._map && (this._z == null || Math.abs(this._map.getZoom() - this._z) >= 0.2 || (W.PNTILT && (W.PNTILT.pitched(this._map) || this._tp)))) this._run(false); this._tp = !!(this._map && W.PNTILT && W.PNTILT.pitched(this._map)); },
     _soon: function () { var self = this; if (!this._t) this._t = setTimeout(function () { self._t = 0; self._run(true); }, 0); },
-    _run: function (force) {
+    _run: function (force, zt) {   // zt = the zoom that a tapped bubble flies to: its groups are made NOW, before the flight (js/mapfeel.js); _zt holds it until the map stands still
       var m = this._map; if (!m) return;
-      var t0 = performance.now(), z = m.getZoom(), tp = !!(W.PNTILT && W.PNTILT.pitched(m)), o = this.options, R = typeof o.maxClusterRadius === "function" ? o.maxClusterRadius(z) : o.maxClusterRadius;
+      var t0 = performance.now(), z = (this._zt = zt || this._zt) || m.getZoom(), tp = !!(W.PNTILT && W.PNTILT.pitched(m)), o = this.options, R = typeof o.maxClusterRadius === "function" ? o.maxClusterRadius(z) : o.maxClusterRadius;
       this._z = z;
       var kids = this.eachLayer ? this.getLayers() : [], cells = {}, groups = [], cs = Math.max(1, R);
       var noCl = o.disableClusteringAtZoom != null && z >= o.disableClusteringAtZoom;
@@ -1277,7 +1275,7 @@
         if (best) { best.kids.push(k); best.sx += x; best.sy += y; }
         else { var ng = { x: x, y: y, gx: gx, gy: gy, sx: x, sy: y, kids: [k] }; groups.push(ng); (cells[cx + "_" + cy] = cells[cx + "_" + cy] || []).push(ng); }
       }
-      var shown = {}, clusters = {}, parent = {}, self = this;
+      var shown = {}, clusters = {}, parent = {}, self = this, nIn = 0;
       groups.forEach(function (g) {
         if (g.kids.length === 1) { shown[stamp(g.kids[0])] = g.kids[0]; return; }
         var key = g.kids.map(function (k) { return stamp(k); }).sort(function (a, b) { return a - b; }).join(",");
@@ -1286,9 +1284,9 @@
         else { cm = new ClusterMarker(self, g.kids, ll); cm.on("click", function (e) { self.fire("clusterclick", extend({}, e, { layer: cm })); }); }
         clusters[key] = cm; g.kids.forEach(function (k) { parent[stamp(k)] = cm; });
       });
-      Object.keys(this._clusters).forEach(function (k) { m.removeLayer(self._clusters[k]); });
+      Object.keys(this._clusters).forEach(function (k) { if (zt) MBX.bubbleOut(m, self._clusters[k]); else m.removeLayer(self._clusters[k]); });
       Object.keys(this._shown).forEach(function (id) { if (!shown[id] && self._kids[id]) m.removeLayer(self._kids[id]); else if (!shown[id] && self._shown[id]) m.removeLayer(self._shown[id]); });
-      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon; el.classList.add("mbx-in"); el.addEventListener("animationend", function () { el.classList.remove("mbx-in"); }, { once: true }); } };   // maplabels: new = fade in
+      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon, cl = zt ? "mbx-open" : "mbx-in"; el.style.setProperty("--i", Math.min(7, nIn++)); el.classList.add(cl); el.addEventListener("animationend", function () { el.classList.remove(cl); }, { once: true }); } };   // maplabels: new = fade in; out of a tapped bubble = a small pop, one after the other
       Object.keys(shown).forEach(function (id) { if (!m.hasLayer(shown[id])) fadeIn(shown[id]); }); Object.keys(clusters).forEach(function (k) { if (!m.hasLayer(clusters[k])) fadeIn(clusters[k]); }); this._ran = true;
       this._shown = shown; this._clusters = clusters; this._parent = parent;
       var ms = performance.now() - t0; stats.clusterRuns++; stats.clusterMs += ms; stats.lastCluster = { n: kids.length, groups: groups.length, ms: +ms.toFixed(2) };
@@ -1343,7 +1341,7 @@
     Rectangle: Rectangle, rectangle: function (b, o) { return new Rectangle(b, o); },
     CircleMarker: CircleMarker, circleMarker: function (ll, o) { return new CircleMarker(ll, o); }, Circle: Circle, circle: function (ll, o, x) { return new Circle(ll, o, x); },
     TileLayer: TileLayer, tileLayer: function (u, o) { return new TileLayer(u, o); },
-    MarkerClusterGroup: MarkerClusterGroup, markerClusterGroup: function (o) { return new MarkerClusterGroup(o); },
+    ClusterMarker: ClusterMarker, MarkerClusterGroup: MarkerClusterGroup, markerClusterGroup: function (o) { return new MarkerClusterGroup(o); },
     heatLayer: function (l, o) { return new HeatLayer(l, o); },
     svg: function (o) { return { options: o || {}, _mbx: "svg" }; }, canvas: function (o) { return { options: o || {}, _mbx: "canvas" }; },
     Browser: { mobile: /Mobi|Android/i.test(navigator.userAgent || ""), touch: true, retina: (W.devicePixelRatio || 1) > 1, pointer: !!W.PointerEvent }

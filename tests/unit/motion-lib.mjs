@@ -12,7 +12,7 @@ export function page({ still = false, ua = "", supports = false } = {}) {
   const timers = []; let now = 0;
   const el = (tag) => {
     const cls = new Set();
-    const e = { tagName: String(tag).toUpperCase(), style: {}, childNodes: [], parentNode: null, attrs: {}, clientWidth: 390, clientHeight: 844, offsetWidth: 1, listeners: {},
+    const e = { tagName: String(tag).toUpperCase(), style: { setProperty(k, v) { e.style[k] = v; } }, childNodes: [], parentNode: null, attrs: {}, clientWidth: 390, clientHeight: 844, offsetWidth: 1, listeners: {},
       classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) },
       appendChild(c) { c.parentNode = e; e.childNodes.push(c); return c; }, insertBefore(c) { c.parentNode = e; e.childNodes.unshift(c); return c; },
       removeChild(c) { e.childNodes = e.childNodes.filter((x) => x !== c); c.parentNode = null; },

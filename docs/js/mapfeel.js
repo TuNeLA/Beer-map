@@ -27,6 +27,24 @@
   // { easing: "--e-in" } → the curve of that token for the map library (js/mo.js); nothing = the library's own slow in, slow out
   MBX.easeOf = function (o) { var f = o && o.easing && W.PN && W.PN.mo ? W.PN.mo.curve(o.easing) : null; return f ? { easing: f } : {}; };
 
+  /* ---------- a bubble opens WHILE the map zooms (T6 S5) ---------- */
+  // Before: the flight, then the faces. Now the groups of the zoom we fly to are made at the tap (js/mbx.js _run with zt): the faces come out
+  // of the bubble, and the zoom itself pulls them apart. No second drawing at the end (the same zoom = the same groups). Tilted map: as before.
+  L.ClusterMarker.include({
+    zoomToBounds: function (o) {
+      var g = this._group, m = g._map, b = this.getBounds(), z; if (!m || !b.isValid()) return;
+      z = m.getBoundsZoom(b, false, L.point((o && o.padding) || [40, 40]).multiplyBy(2));
+      z = Math.min(m.getMaxZoom(), z <= m.getZoom() ? m.getZoom() + 1 : z);
+      if (m._gl && !(W.PNTILT && W.PNTILT.pitched(m))) g._run(false, z);
+      m.flyTo(b.getCenter(), z);
+    }
+  });
+  // the tapped bubble goes out in 150 ms (it still moves with the map), then it is gone
+  MBX.bubbleOut = function (m, c) {
+    if (!c._icon || !c._mounted || still()) { m.removeLayer(c); return; }
+    c._icon.classList.add("mbx-out"); setTimeout(function () { m.removeLayer(c); }, 170);
+  };
+
   /* ---------- the finger ---------- */
   var SLIP = 10;
   function ios27() {
