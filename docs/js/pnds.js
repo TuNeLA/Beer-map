@@ -1365,7 +1365,7 @@
   function wrap() {
     var D = window.DELIGHT; if (wrapped || !D || typeof D.caption !== "function") return; wrapped = true;
     orig = D.caption.bind(D);
-    D.caption = function (o) { if (!o) return; if (busy() || q.length || (rowUp() && !care(o))) { if (care(o)) q.unshift(o); else if (q.length < 3) q.push(o); return; } return orig(o); };
+    D.caption = function (o) { if (!o) return; if (care(o)) o.now = true; if (busy() || q.length || (rowUp() && !care(o))) { if (care(o)) q.unshift(o); else if (q.length < 3) q.push(o); return; } return orig(o); };
   }
   function start() {
     wrap(); setTimeout(wrap, 2000);
