@@ -7,7 +7,7 @@
 .af-hol-e{position:absolute;right:-6px;top:-4px;z-index:3;min-width:30px;height:30px;padding:0 5px;display:grid;place-items:center;font-size:var(--fs-16);line-height:1;
   background:var(--night-2);border:2px solid var(--af-hol,var(--amber));border-radius:var(--r-lg);pointer-events:none;white-space:nowrap;
   box-shadow:0 0 10px var(--af-hol,var(--amber))}
-@media (prefers-reduced-motion:no-preference){.af-hol-e{animation:af-bob 3.2s var(--e-std) infinite}}
+@media (prefers-reduced-motion:no-preference){.af-hol-e{animation:af-bob 3.2s var(--e-io) infinite}}
 @keyframes af-bob{50%{transform:translateY(-3px)}}
 /* f13: Fredag 13 scene (cat + crystal ball, js/after.js f13Scene). It sits up and right of the ÖL! ring; only painted shapes take taps,
    so the ring corner under the box stays ÖL!. Motion only under no-preference; html.map-moving pauses it. */
@@ -25,10 +25,10 @@
 .af-f13 .f13-mist{transform-box:view-box;transform-origin:15px 22px}
 @media (prefers-reduced-motion:no-preference){
   .af-f13 .f13-mist{animation:f13-mist 7s var(--e-lin) infinite}
-  .af-f13 .f13-shine{animation:f13-shine 3.6s var(--e-std) infinite}
-  .af-f13 .f13-star{animation:f13-twinkle 2.8s var(--e-std) infinite}
+  .af-f13 .f13-shine{animation:f13-shine 3.6s var(--e-io) infinite}
+  .af-f13 .f13-star{animation:f13-twinkle 2.8s var(--e-io) infinite}
   .af-f13 .f13-s2{animation-delay:-1.4s}
-  .af-f13 .f13-eyes{animation:f13-glow 3s var(--e-std) infinite}
+  .af-f13 .f13-eyes{animation:f13-glow 3s var(--e-io) infinite}
   .af-f13.f13-hop .f13-cat{animation:f13-hop var(--m-7) var(--e-std)}
   .af-f13.f13-flick .f13-tail,.af-f13.f13-hop .f13-tail{animation:f13-flick var(--m-7) var(--e-std)}
   .af-f13.f13-blink .f13-eyes{animation:f13-blink 1.4s var(--e-std)}
@@ -46,7 +46,7 @@
 
 /* HUD chip (max one): 🚑 buddy check / 🌯 kebab */
 .af-chip-med{border-color:var(--red) !important;color:#fff !important;background:rgba(179,18,27,.55) !important}
-@media (prefers-reduced-motion:no-preference){.af-chip-med{animation:af-pulse 1.6s var(--e-std) 3}}   /* lane:after R1-11: 3 pulses, then still (ds10) */
+@media (prefers-reduced-motion:no-preference){.af-chip-med{animation:af-pulse 1.6s var(--e-io) 3}}   /* lane:after R1-11: 3 pulses, then still (ds10) */
 @keyframes af-pulse{50%{box-shadow:0 0 0 4px rgba(255,59,59,.25)}}
 
 /* 1. Kom hem säkert */

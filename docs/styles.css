@@ -18,6 +18,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--text);font-family:var(--body);-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior:none}
 button{font:inherit;color:inherit}
+button,.btn,[role=button],summary{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* T1-buttons 14: a slow press never marks the word on a button (iPhone) */
 [hidden]{display:none !important}
 #map{position:fixed;inset:0;background:#0b0f18}
 
@@ -65,7 +66,7 @@ button{font:inherit;color:inherit}
    LIVE is always red with a white dot, on every holiday (state rules: pnui.css .pn-held, pnds.css KAOS, reduced motion). */
 .tk-live{flex:0 0 auto;font-family:var(--body);font-weight:700;font-size:var(--fs-xs);letter-spacing:.12em;color:var(--ds-on-red);background:var(--ds-red);height:100%;
   display:flex;align-items:center;gap:4px;padding:0 10px}
-.tk-live::before{content:"●";color:var(--ds-on-red);animation:livePulse 2s var(--e-std) infinite}
+.tk-live::before{content:"●";color:var(--ds-on-red);animation:livePulse 2s var(--e-io) infinite}
 @keyframes livePulse{50%{opacity:.35}}
 @keyframes blink{50%{opacity:0}}
 .tk-viewport{flex:1;overflow:hidden;height:100%;position:relative;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
@@ -112,8 +113,7 @@ button{font:inherit;color:inherit}
   transition:transform var(--m-2) var(--e-std),filter var(--m-4) var(--e-std)}
 .beer-label{font-family:var(--display);font-size:var(--fs-34);line-height:1;letter-spacing:1px}
 .beer-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-12);margin-top:3px;opacity:.85}
-.beer-btn:active{transform:scale(.94)}
-.beer-btn.busy .beer-label{animation:pulse 1s var(--e-std) infinite}
+.beer-btn.busy .beer-label{animation:pulse 1s var(--e-io) infinite}
 .beer-btn.cooldown{filter:saturate(.35) brightness(.7);border-color:rgba(255,250,240,.5);cursor:not-allowed}
 /* the wait shows only m:ss in the glass, and "Ångra" for 10 s after a beer: beerui.css (d-beer, I-114) */
 @keyframes pulse{50%{opacity:.45}}
@@ -230,7 +230,7 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
 .pill.p2.pf{box-shadow:inset 0 0 0 2px var(--green),0 0 0 2px #fff,0 0 10px 3px rgba(255,59,59,.75)}
 /* Review: the pulse is an opacity animation on a pseudo layer (compositor), not a box-shadow animation (repaint). */
 .pill.p1::after,.pill.p2::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;opacity:0}
-.pill.p1::after{box-shadow:0 0 8px 3px rgba(255,170,40,.85),0 0 16px 5px rgba(255,90,20,.45);animation:pillglow 1.2s var(--e-std) infinite}
+.pill.p1::after{box-shadow:0 0 8px 3px rgba(255,170,40,.85),0 0 16px 5px rgba(255,90,20,.45);animation:pillglow 1.2s var(--e-io) infinite}
 .pill.p2::after{box-shadow:0 0 0 2px var(--red),0 0 14px 5px rgba(255,255,255,.45);animation:pillglow var(--m-8) steps(1) infinite}
 @keyframes pillglow{50%{opacity:1}}
 @keyframes pillfire{
@@ -257,7 +257,7 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
   display:grid;place-items:center;font-size:var(--fs-18);background:rgba(10,15,28,.92);border:1px solid var(--line);color:var(--amber-2);
   clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
 .locate-btn:active{transform:scale(.95)}
-.locate-btn.busy span{animation:pulse 1s var(--e-std) infinite}
+.locate-btn.busy span{animation:pulse 1s var(--e-io) infinite}
 .me-dot{width:16px;height:16px;border-radius:50%;background:var(--water);border:3px solid #fff;box-shadow:0 0 0 4px rgba(74,163,255,.3),0 2px 6px #000a}
 .me-acc{fill:var(--water);fill-opacity:.12}
 .offline-banner{position:fixed;z-index:1500;left:calc(var(--sal) + 10px);right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 214px);
@@ -384,7 +384,7 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
   display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;color:#fff;
   background:repeating-linear-gradient(135deg,rgba(255,194,77,.07) 0 8px,transparent 8px 16px),linear-gradient(90deg,rgba(179,18,27,.96),rgba(110,14,20,.94));
   border:1px solid var(--red);border-left:4px solid var(--amber);box-shadow:0 0 16px rgba(255,59,59,.45);
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);animation:chaospulse 2.4s var(--e-std) infinite}
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);animation:chaospulse 2.4s var(--e-io) infinite}
 @keyframes chaospulse{50%{box-shadow:0 0 26px rgba(255,59,59,.75);border-color:var(--amber-2)}}
 .chaos-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
 .chaos-head{font-weight:700;font-size:var(--fs-14);line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -417,7 +417,7 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
 .guide-steps li{padding-left:4px}
 .guide-ico{display:inline-block;padding:0 4px;border-radius:var(--r-sm);background:rgba(255,255,255,.08)}
 .guide-arrow{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;
-  font-size:var(--fs-44);line-height:1;color:var(--amber,#f5a623);text-shadow:0 0 12px rgba(245,166,35,.8);pointer-events:none;animation:guideBounce 1s var(--e-std) infinite}
+  font-size:var(--fs-44);line-height:1;color:var(--amber,#f5a623);text-shadow:0 0 12px rgba(245,166,35,.8);pointer-events:none;animation:guideBounce 1s var(--e-io) infinite}
 @keyframes guideBounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
 @media (prefers-reduced-motion:reduce){.guide-arrow{animation:none}}
 
@@ -472,7 +472,7 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px))
 .other-btn .ol-t{font-family:var(--body);font-weight:600;font-size:var(--fs-12);letter-spacing:.04em;margin-top:2px}
 .other-btn.cooldown{filter:saturate(.4) brightness(.75)}
 .other-btn.cooldown .ol-t{font-size:var(--fs-12);margin:0}
-.other-btn.busy{animation:pulse 1s var(--e-std) infinite}
+.other-btn.busy{animation:pulse 1s var(--e-io) infinite}
 .pill .po{font-size:13px;color:var(--other);margin-left:2px}
 .kind-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:10px}
 .kind-btn{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;
@@ -550,7 +550,7 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px))
 @keyframes sosring{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
 
 /* ---------- v9: toasts, badges, rank, night card, taxi ---------- */
-.toast.promo{border-color:var(--gold);border-left-color:var(--gold);color:var(--gold);box-shadow:0 0 22px rgba(255,224,138,.45);animation:drop var(--m-4) var(--e-in),promo 1.2s var(--e-std) 2}
+.toast.promo{border-color:var(--gold);border-left-color:var(--gold);color:var(--gold);box-shadow:0 0 22px rgba(255,224,138,.45);animation:drop var(--m-4) var(--e-in),promo 1.2s var(--e-io) 2}
 @keyframes promo{50%{box-shadow:0 0 34px rgba(255,224,138,.8)}}
 .toast.badge-toast{border-color:var(--gold);border-left-color:var(--gold)}
 .toast.water{border-color:var(--water);border-left-color:var(--water);color:#cfe6ff}
@@ -855,7 +855,7 @@ body:has(#sheet:not([hidden])) .tk-track,body:has(#sheet:not([hidden])) .chaos{a
   box-shadow:0 0 0 3px rgba(10,15,28,.9),0 8px 24px rgba(245,166,35,.2),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -8px 16px rgba(0,0,0,.28)}
 /* cooldown bubbles: .pn-cdbub in the button (pnds.css "ds21 motion"), they move with transform */
 /* d-beer (I-114): no box around the time and no "Nästa öl om" line: the figures stand in the glass (beerui.css) */
-.beer-wrap.cd .cd-ring{opacity:0}
+.beer-wrap.cd .cd-ring{opacity:0;transition:none}   /* T6 item 17: it moved on for 8 minutes, and nobody could see it */
 /* ready: the foam spills over the rim once */
 .beer-wrap.spill::after{content:"";position:absolute;z-index:3;left:50%;top:4px;width:112px;height:26px;pointer-events:none;transform:translateX(-50%);
   background:radial-gradient(circle at 12% 70%,var(--foam) 0 9px,transparent 10px),radial-gradient(circle at 30% 45%,#fff 0 12px,transparent 13px),
@@ -865,7 +865,7 @@ body:has(#sheet:not([hidden])) .tk-track,body:has(#sheet:not([hidden])) .chaos{a
   box-shadow:83px 6px 0 -1px var(--foam),70px -4px 0 -2px var(--foam);pointer-events:none;animation:drip 1.1s var(--e-out) forwards}
 @keyframes spill{0%{transform:translate(-50%,14px) scaleY(.3);opacity:0}30%{transform:translate(-50%,-6px) scaleY(1.1);opacity:1}70%{opacity:1}100%{transform:translate(-50%,0) scaleY(.9);opacity:0}}
 @keyframes drip{0%,25%{transform:translateY(-8px);opacity:0}40%{opacity:1}100%{transform:translateY(34px);opacity:0}}
-.beer-btn.ready-pop{animation:readypop var(--m-6) var(--e-pop)}
+.beer-btn.ready-pop{animation:readypop var(--m-6) var(--e-io)}
 @keyframes readypop{40%{transform:scale(1.07)}}
 /* group card: actions on their own row; Lämna is a quiet text button at the bottom, behind a confirm */
 .g-acts{display:flex;gap:8px;margin-top:8px}
@@ -991,7 +991,7 @@ body:has(#rally:not([hidden])) .chaos{top:calc(var(--sat) + 104px) !important}
 /* ---------- v22: stacked call-outs (rally.js stacksOf). More call-outs on one place = hotter colours. Glow ≤ 1 Hz. ---------- */
 .rally.rl-lv2{border-left-color:var(--amber)}
 .rally.rl-lv3{border-left-color:#ff7a1a;background:linear-gradient(90deg,rgba(70,40,14,.97),rgba(34,22,10,.95))}
-.rally.rl-lv4{border-left-color:var(--red);background:linear-gradient(90deg,rgba(80,18,18,.97),rgba(36,12,12,.95));animation:rlGlow 1.6s var(--e-std) infinite}
+.rally.rl-lv4{border-left-color:var(--red);background:linear-gradient(90deg,rgba(80,18,18,.97),rgba(36,12,12,.95));animation:rlGlow 1.6s var(--e-io) infinite}
 .rl-txt .rl-head{font-weight:700;letter-spacing:.02em;color:var(--amber-2,#ffd27a)}
 .rally.rl-lv4 .rl-txt .rl-head{color:#fff}
 @keyframes rlGlow{0%,100%{box-shadow:0 4px 18px #000a}50%{box-shadow:0 0 0 2px rgba(255,59,59,.55),0 4px 22px rgba(255,59,59,.35)}}
@@ -1012,7 +1012,7 @@ body:has(#rally:not([hidden])) .chaos{top:calc(var(--sat) + 104px) !important}
 .rl-pin-n{font-style:normal;font-weight:700;font-size:12px;color:var(--amber-2,#ffd27a)}
 .rl-pin.rl-n2{border-color:var(--amber)}
 .rl-pin.rl-n3{border-color:#ff7a1a;background:rgba(70,40,14,.96)}
-.rl-pin.rl-n4{border-color:var(--red);background:rgba(80,18,18,.96);animation:rlGlow 1.6s var(--e-std) infinite}
+.rl-pin.rl-n4{border-color:var(--red);background:rgba(80,18,18,.96);animation:rlGlow 1.6s var(--e-io) infinite}
 .rl-pin.rl-n2::after{border-top-color:var(--amber)}
 .rl-pin.rl-n3::after{border-top-color:#ff7a1a}
 .rl-pin.rl-n4::after{border-top-color:var(--red)}

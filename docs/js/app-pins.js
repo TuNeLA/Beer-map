@@ -414,7 +414,7 @@
       var ll = pp.getLatLng(); if (!ll) return;
       var p = map.latLngToContainerPoint(ll), top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16;
       var want = Math.max(top, Math.min(bottom, (top + bottom) / 2));
-      if (p.y > bottom || p.y < top) map.panBy([0, Math.round(p.y - want)], { animate: true, duration: 0.3, olnuSheet: true });
+      if (p.y > bottom || p.y < top) map.panBy([0, Math.round(p.y - want)], { animate: true, duration: (window.SMOOTH && SMOOTH.ms ? SMOOTH.ms("--m-6", 450) : 450) / 1000, easing: "--e-in", olnuSheet: true });   // T6 S6: card and map = one motion
     });
   });
   map.on("popupclose", function (e) {
@@ -738,7 +738,7 @@
       var top = 150, bottom = window.innerHeight - root.getBoundingClientRect().height - 16, want = Math.max(top, Math.min(bottom, (top + bottom) / 2)), q = map.project(to, z);
       to = map.unproject([q.x, q.y + (map.getSize().y / 2 - want)], z); flyAt = performance.now();
     }
-    map.flyTo(to, z, { duration: ms / 1000 });
+    map.flyTo(to, z, { sync: ms, easing: "--e-in" });   // T6 S6: a near bar = the time and the curve of the card; far = by distance (mbx.js _fly)
   }
   function openCard(bar, id) {
     var m = plainBarMarkers[id] || null;

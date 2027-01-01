@@ -21,7 +21,7 @@ body.mn-rail-lbl #pn-mine{padding:0 !important;top:calc(var(--pn-r2, calc(var(--
 .pm-num>span{grid-area:1/1;font:400 150px/1 var(--display,Impact,system-ui);color:var(--pm-amber);
   -webkit-text-stroke:5px var(--pm-ink);paint-order:stroke fill;
   text-shadow:0 6px 0 var(--pm-ink),0 0 28px rgba(255,170,40,.75),0 0 70px rgba(255,120,20,.45)}
-.pm-new{animation:pmSlam var(--m-5,300ms) var(--e-spring,cubic-bezier(.2,1.4,.4,1)) both}
+.pm-new{animation:pmSlam var(--m-5,300ms) var(--e-spring,ease-out) both}
 .pm-old{animation:pmRoll var(--m-4,200ms) var(--e-out,ease-in) both;color:var(--pm-cream) !important}
 /* d-beer (I-114): a soft dark round backdrop (no box, no edge) behind the number and "ikväll": they read over pins and
    pin labels (motion audit 6: "the IKVÄLL label lands on top of map pin labels"). Fades in with the number, out with the fly. */

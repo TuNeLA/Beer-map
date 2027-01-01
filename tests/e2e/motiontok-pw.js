@@ -77,10 +77,10 @@ function stillReport() {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, { ua: "ios" });
     await boot(page); await wait(page, 800);
     const tk = await page.evaluate(() => { const c = getComputedStyle(document.documentElement), g = (k) => c.getPropertyValue(k).trim();
-      return { m: ["--m-1", "--m-2", "--m-3", "--m-4", "--m-5", "--m-6", "--m-7", "--m-8"].map(g), io: g("--e-io"), pop: g("--e-pop"), lin: g("--e-lin"), spring: g("--e-spring").slice(0, 12),
+      return { m: ["--m-1", "--m-2", "--m-3", "--m-4", "--m-5", "--m-6", "--m-7", "--m-8"].map(g), io: g("--e-io"), pop: g("--e-pop"), lin: g("--e-lin"), spring: g("--e-spring"),
         js: window.SMOOTH && SMOOTH.ms ? [SMOOTH.ms("--m-5", -1), SMOOTH.ms("--m-8", -1), SMOOTH.ease("--e-in", "x")] : null }; });
     ok(tk.m.join() === "50ms,100ms,150ms,200ms,300ms,450ms,600ms,900ms", "A tokens: --m-1..8 = 50/100/150/200/300/450/600/900 ms", tk.m);
-    ok(tk.io === "cubic-bezier(.42,0,.58,1)" && tk.pop === "cubic-bezier(.2,1.4,.4,1)" && tk.lin === "linear" && /^(linear\(|cubic)/.test(tk.spring), "A tokens: --e-io, --e-pop, --e-lin, --e-spring", tk);
+    ok(tk.io === "cubic-bezier(.42,0,.58,1)" && tk.pop === "cubic-bezier(.16,1,.3,1)" && tk.lin === "linear" && tk.spring === "cubic-bezier(.16,1,.3,1)", "A tokens: --e-io, --e-pop, --e-lin, --e-spring (no linear(), no value over 1: an iPhone runs those on the main thread, T6 2.2)", tk);
     ok(tk.js && tk.js[0] === 300 && tk.js[1] === 900 && tk.js[2] === "cubic-bezier(.05,.7,.1,1)", "A Web Animations read the tokens (SMOOTH.ms / SMOOTH.ease)", tk.js);
     // open the screens so their JS-injected CSS is in, then read every sheet
     await clickJS(page, "#btn-more"); await wait(page, 900);
