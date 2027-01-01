@@ -72,10 +72,12 @@
   /* ---------- what I said tonight (on this phone) ---------- */
   function night() { return safe(function () { return +api().nightEnd(); }, 0) || 0; }
   function said() {
-    if (mem === undefined) { mem = ls(KEY); if (mem && mem.undone) mem = null; }   // .undone = takeBack() has that one
-    if (mem && !(mem.n > Date.now())) { mem = null; ls(KEY, null); }   // after 05:00 a new night
+    if (mem === undefined) { mem = ls(KEY); if (mem && (mem.undone || mem.over)) mem = null; }   // .undone = takeBack() has that one
+    if (mem && !(mem.n > Date.now())) { ls(KEY, { over: 1, n: mem.n, via: mem.via }); mem = null; }   // after 05:00 a new night; what stays is for byItself()
     return mem || null;
   }
+  function own() { var s = said(); return s && s.via !== "auto" ? s : null; }   // I said it myself. After auto-home the button stays: nobody has been told
+  function byItself() { var r = said() || ls(KEY); return !!(r && !r.undone && r.via === "auto" && r.n > Date.now() - 24 * 3600e3); }   // tonight, or the night that has just ended
   function save(x) { mem = x || null; ls(KEY, mem); paintDoors(); }
   function state() { var s = said(); return { out: out(), home: !!s, at: s ? s.at : null, pend: !!(s && waits(s)), via: s ? s.via : "" }; }
   function walkWaits(s) { return !!(s && s.wid) && safe(function () { return W.LATER.has("walk:" + s.wid); }, false); }
@@ -102,7 +104,7 @@
   function arrived(via, o) {
     o = o || {};
     if (!out() && !walk()) { quietIkv(IN); return Promise.resolve(false); }   // at home all evening: only my answer, no push
-    if (said() && !walk() && !bar() && !safe(function () { return !!api().myBeer(); }, false)) { showCard({}); return Promise.resolve(true); }   // said before: the card again, no second push
+    if (own() && !walk() && !bar() && !safe(function () { return !!api().myBeer(); }, false)) { showCard({}); return Promise.resolve(true); }   // said before: the card again, no second push
     var why = o.sure ? "" : doubt(facts(via));
     log({ act: "tap", via: via, why: why });
     if (!why || !PN.alarm) return Promise.resolve(go(via));
@@ -333,7 +335,7 @@
   function strong() { var f = fix(), h = homeAt(); return late() || !!walk() || !!(f && h && dist(f, h) <= NEAR_M); }
   function door() {   // the top of Min kväll. null = not out tonight
     if (!live()) return null;
-    var s = said();
+    var s = own() || (out() || walk() ? null : said());
     if (s) {
       var d = el("div", "hm1-done"); d.innerHTML = '<span class="hm1-i" aria-hidden="true">' + ic("home") + "</span>";
       var t = el("span", "hm1-t"); t.appendChild(el("b", "", L("Du är hemma", "You are home")));
@@ -352,7 +354,7 @@
   // Ta dig hem (rundan.js): one row in the sheet's own look. FIRST (top = true) when the phone is at my home or a walk is on. Else LAST
   // (false), under its own heading: I am still out then, and "Ring 112" + SOS must stay where they were. "any" = the Hem screen.
   function row(make, top) {
-    if (!live() || said() || (!out() && !walk())) return null;
+    if (!live() || own() || (!out() && !walk())) return null;
     var f = fix(), h = homeAt(), there = !!walk() || !!(f && h && dist(f, h) <= NEAR_M); if (top !== "any" && there !== !!top) return null;
     return make({ icon: "home", cls: "hs-athome", title: L("Jag är hemma", "I am home"), sub: L("Gruppen får veta", "Your group is told"), fn: function () { arrived("hs"); } });
   }
@@ -363,9 +365,10 @@
     var l = el("div", "ds-list hs-list hs-there"); l.appendChild(r); body.appendChild(el("h3", "hs-h", L("När du är framme", "When you are there"))); body.appendChild(l);
   }
   /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------
-     A name shows only when somebody ELSE in that group pressed "Jag är hemma" that night. If nobody did, the group does not use the
-     button, and the list named people who slept safely at home (R8 2.2). Pure. list = the rows of home_status. */
-  function uses(list) { var u = {}; list.forEach(function (x) { if (!x.is_me && x.home) u[x.group_id] = 1; }); return u; }
+     A name shows only when somebody in that group said "hemma" that night. If nobody did, the group does not use the button, and the list
+     named people who slept safely at home (R8 2.2). My own tap counts: in a group of two it is the only one that can show it, and the other
+     one is the person who is missing (review 1 Jan 2027, fault 9). Auto-home is no tap. list = the rows of home_status. */
+  function uses(list) { var u = {}, auto = byItself(); list.forEach(function (x) { if (x.home && !(x.is_me && auto)) u[x.group_id] = 1; }); return u; }
   function missing(list) {
     var u = uses(list), names = [];
     list.forEach(function (x) { if (u[x.group_id] && !x.is_me && x.was_out && !x.home && x.name && names.indexOf(x.name) < 0) names.push(x.name); });

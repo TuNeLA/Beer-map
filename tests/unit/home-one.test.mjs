@@ -6,7 +6,7 @@ import { phone, world, HOME, LA_PARMA } from "./home-rig.mjs";
 import fs from "node:fs";
 import { loadFunctions, DOCS } from "./load.mjs";
 
-const FAR = { lat: 60.1562, lng: 15.1795 };   // 600 m from home, no bar there
+const H1 = 3600e3, FAR = { lat: 60.1562, lng: 15.1795 };   // 600 m from home, no bar there
 
 test("one tap at home: my answer is Hemma, the group list, the pin, the check-in and ONE push", async () => {
   const p = phone();
@@ -166,9 +166,14 @@ test("Kom alla hem?: a name only where somebody else in the group used the butto
   const x = (group_id, name, home, o) => ({ group_id, name, was_out: true, home, is_me: false, ...o });
   assert.deepEqual([...missingOf([x("a", "Lisa", false), x("a", "Oskar", false)])], [], "nobody in the group uses the button: no names");
   assert.deepEqual([...missingOf([x("a", "Lisa", true), x("a", "Oskar", false)])], ["Oskar"]);
-  assert.deepEqual([...missingOf([x("a", "Jag", true, { is_me: true }), x("a", "Oskar", false)])], [], "my own tap does not count");
+  assert.deepEqual([...missingOf([x("a", "Jag", true, { is_me: true }), x("a", "Oskar", false)])], ["Oskar"], "a group of two: only my own tap can show that the group uses the button (changed on purpose, review fault 9)");
 });
-test("the group list: 'ej hemma än' only where somebody else used the button, and never 'hemma' about a person who is out again", async () => {
+test("auto-home is no tap: it does not say that my group uses the button, also not the next morning; and my own tap after it still tells the group", async () => {
+  const rows = [{ group_id: "a", name: "Jag", was_out: true, home: true, is_me: true }, { group_id: "a", name: "Oskar", was_out: true, home: false, is_me: false }], see = (p) => [...p.PN.home.missing(rows)];
+  const p = phone(); p.PN.home.done("auto", { auto: true }); await p.settle(); assert.deepEqual(see(p), []); await p.run(9 * H1); assert.equal(p.PN.home.state().home, false); assert.deepEqual(see(p), [], "the next morning");
+  const q = phone(); q.PN.home.done("auto", { auto: true }); await q.settle(); assert.match(q.PN.home.door().textContent, /Jag är hemmaGruppen får veta/); q.PN.home.door().click(); await q.settle(); assert.equal(q.pushes("home").length, 1); assert.match(q.PN.home.door().textContent, /Du är hemma/); assert.deepEqual(see(q), ["Oskar"]); await q.run(9 * H1); assert.deepEqual(see(q), ["Oskar"]);
+});
+test("the group list: 'ej hemma än' only where somebody used the button, and never 'hemma' about a person who is out again", async () => {
   const say = async (list, name) => {
     const out = [], row = { querySelector: () => null, appendChild: (e) => out.push(e.text) }, scope = { A: { LIVE: true, el: (t, o) => o }, off: {}, document: { body: { contains: () => true } }, loadHome: () => Promise.resolve(list), L: (s) => s, hm: () => "01:20", window: { PN: phone().PN } };
     loadFunctions(["statusRow"], scope).statusRow({ id: "a" }, { name }, row); await Promise.resolve(); await Promise.resolve(); return out.join("");
