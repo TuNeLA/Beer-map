@@ -24,7 +24,8 @@ function load() {
     document: { addEventListener() {}, documentElement: { lang: "sv" } }, addEventListener() {} };
   w.window = w;
   const c = vm.createContext(w);
-  for (const f of ["js/after-content.js", "js/after2.js"]) {
+  for (const f of ["js/after-content.js", "js/wedid.js", "js/after2.js"]) {
+    if (f === "js/wedid.js" && !fs.existsSync(path.join(process.env.PAGES_DOCS || DOCS, f))) continue;   // the old code
     let src = fs.readFileSync(path.join(process.env.PAGES_DOCS || DOCS, f), "utf8");
     if (f === "js/after-content.js") src = src.slice(src.indexOf("/* lane:after A2 (10 Nov)"));   // only the texts of the report
     vm.runInContext(src, c, { filename: f });
@@ -79,4 +80,39 @@ test("trust: a friend's page has no picture to share, and the other pictures hav
     assert.ok(!NAMES.test(t) && !/\böl\b|hem \d|Ludvika Lager/i.test(t), c.type + ": " + t);
   });
   assert.equal(A._picFor(m, m.cards.findIndex((c) => c.type === "hero" && c.p.name === "Oskar")), null, "Oskar is on that page: no picture");
+});
+
+/* ---------- the other doors to the same night: the film, the group's paper, the page of an old event ---------- */
+const read = (f) => fs.readFileSync(path.join(process.env.PAGES_DOCS || DOCS, f), "utf8");
+test("trust: the night film has one traveller (the gang) and only places where 3 or more were", () => {
+  const w = {}; w.window = w; vm.runInContext(read("js/wedid.js"), vm.createContext(Object.assign(w, { Date, Math, Object, String })), { filename: "wedid.js" });
+  const d = night(), pts = d.stops.map((s) => ({ k: s.k, at: s.at, lat: s.lat, lng: s.lng, bar_name: s.name, kind: "ci" })).concat([{ k: "k-Lisa", at: at(0, 30), lat: 60.15, lng: 15.17, bar_name: "Hemma", kind: "area" }]);
+  const f = w.PN.we.film({ available: true, evening: d.evening, group_name: "Ludvika Lager", members: d.people.map((p) => ({ k: p.k, name: p.name, is_me: p.is_me, home_at: p.home_at })), points: pts, summary: { members_out: 4, bars: 3, first_at: at(20, 47), last_at: at(2, 10), torch: 2 } });
+  const t = JSON.stringify(f);
+  assert.ok(!NAMES.test(t) && !/home_at|Hemma|Pitchers|Lobbybaren/.test(t), t);
+  assert.equal(f.members.length, 1); assert.deepEqual(JSON.parse(JSON.stringify(f.points.map((p) => p.bar_name))), ["La Parma"]);
+  assert.equal(w.PN.we.film({ available: true, members: [], points: [] }).available, false);   // nothing together = no film
+  for (const file of ["js/bold-replay.js", "js/crew.js"]) {   // each reader of crew_replay goes through the filter
+    const src = read(file), calls = src.split(/rpc\("crew_replay"|call\("crew_replay"/).length - 1, safe = src.split("PN.we.film(").length - 1;
+    assert.ok(calls > 0 && safe >= calls, file + ": " + calls + " calls, " + safe + " with the filter");
+  }
+});
+function gang() {
+  const w = { localStorage: { getItem: () => null, setItem() {} }, location: { search: "", hash: "" }, navigator: {}, console, Intl, Date, Math, setTimeout, clearTimeout, document: { addEventListener() {}, documentElement: {}, readyState: "complete" }, addEventListener() {},
+    DIALEKT: { list: (k, d) => d, v: (k, i, v, d) => d, register() {}, t: (k, v, d) => d } };
+  w.window = w; w.U = { ls: { get: (k, d) => d, set() {}, getJSON: (k, d) => d, setJSON() {} }, esc: String, timeHM: (x) => x.slice(11, 16), TOWN_DEFAULT: null, townName: () => "Ludvika" };
+  const c = vm.createContext(w); vm.runInContext(read("js/gang-content.js"), c); vm.runInContext(read("js/gang.js"), c); return w.GANG;
+}
+test("trust: the group's paper (a picture that can be shared) has no name, no time and no number of drinks, on 40 nights", () => {
+  const G = gang();
+  for (let i = 0; i < 40; i++) {
+    const m = G._paperModel({ night: new Date(Date.UTC(2027, 0, 1 + i, 4)).toISOString(), town: "Ludvika", group_name: "Ludvika Lager", out_n: 4, quotes: [{ body: "Jag tar bara en", who: "Oskar" }], mt: [{ names: ["Ida"], q: "x" }],
+      members: [["Anton", 2], ["Oskar", 11], ["Ida", 4], ["Lisa", 0]].map(([name, drinks], k) => ({ name, out: true, drinks, bars: 2 + k, bar_names: ["La Parma", k ? "Lobbybaren" : "Pitchers"], skal: 3, eta_max: 40, rallies: 1, kebab: "Grekiska Grill", first_at: at(20, 47 + k), home_at: at(0, 40 + k) })) }, { id: "g1", name: "Ludvika Lager" });
+    const t = [m.big].concat(m.small).join(" | ");
+    assert.ok(!/Anton|Oskar|Ida|Lisa/i.test(t) && !CLOCK.test(t) && !/Ludvika Lager|dryck/i.test(t), t);
+  }
+});
+test("trust: the page of an old event does not rank people by drinks and tells no time of a person", () => {
+  const src = read("js/evgroup.js"), recap = src.slice(src.indexOf("function drawRecap"), src.indexOf("function blob("));
+  assert.ok(recap.length > 500 && !/drinks|home_at|first_at/.test(recap), "drawRecap reads " + (recap.match(/\.(drinks|home_at|first_at)/g) || []).join(" "));
 });

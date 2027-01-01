@@ -773,7 +773,7 @@
     "after.r2.allHome": "alla hemma",
     "after.r2.intro.kick": "Kvällsrapport",
     "after.r2.intro.sub": "{n} ute · {date}",
-    "after.r2.intro.line": ["Läs högt för truppen. Det ä tradition nu.", "Natten ä över. Det här gjorde ni ihop."],
+    "after.r2.intro.we": ["Natten ä över. Det här gjorde ni ihop.", "Läs högt för truppen. Det ä tradition nu."],
     // what 3 or more did together: how many, where, a rounded time. Never a name (T15 3.5 A)
     "after.r2.we.kick": "Ni var tillsammans",
     "after.r2.we.line": "Ni var {n} på {place} vid {t}",
@@ -838,7 +838,7 @@
     "after.r2.shareAll": "Send to the group chat", "after.r2.save": "Save picture", "after.r2.shareOther": "Share in another app", "after.r2.sent": "The picture is in the chat of {group}.",
     "after.r2.sendFail": "The chat did not answer. Share the picture instead.", "after.r2.inFiles": "The picture is in your files.", "after.r2.own": "Your own night",
     "after.r2.ownSub": "Your times and places. Only you see them.", "after.r2.midnight": "midnight", "after.r2.allHome": "everybody home", "after.r2.intro.kick": "Night report",
-    "after.r2.intro.sub": "{n} out · {date}", "after.r2.intro.line": "The night is over. This is what you did together.", "after.r2.we.kick": "You were together",
+    "after.r2.intro.sub": "{n} out · {date}", "after.r2.intro.we": "The night is over. This is what you did together.", "after.r2.we.kick": "You were together",
     "after.r2.we.line": "{n} of you were at {place} around {t}", "after.r2.we.at": "at {place}", "after.r2.we.t": "around {t}", "after.r2.num.kick": "The night in numbers", "after.r2.num.out": "out",
     "after.r2.num.places": "places together", "after.r2.num.places1": "place together", "after.r2.num.h": "hours together", "after.r2.num.skal": "cheers", "after.r2.num.line": "{km} km on foot.",
     "after.r2.cmp.last": "Last time ({date}) you were {p}.", "after.r2.end.kick": "The medals of the night", "after.r2.sh.lead": "This is the picture. No names, no homes.",

@@ -688,7 +688,7 @@
     if (window.BOLD_REPLAY && window.BOLD_REPLAY.start(gid)) return;   // bold: Kvällsrepris 2.0
     call("crew_replay", { p_group_id: gid }).then(function (r) {
       if (r.error) return err(r);
-      var d = r.data || {};
+      var d = window.PN.we.film(r.data || {});   // trust (T15 3.5 A): only what 3 or more did together (js/wedid.js)
       if (!d.available) { A.toast(d.empty ? T("replayEmpty") : T("replayClosed")); return; }
       A.closeSheet();
       runReplay(d);

@@ -3,7 +3,7 @@
    group chat. Data: ONE RPC after_report2(p_group_id, p_night) (migration 0450). Old server (missing RPC) → off: after.js
    keeps the old Bakisrapporten exactly as before.
    Trust (1 Jan 2027, research T15 3.5 A; the owner lives in a small town): the report tells what WE did, never where one person was.
-   - A place comes only when 3 or more were there at the same time: how many, where, and a rounded half hour (together()). No name on it.
+   - A place comes only when 3 or more were there at the same time: how many, where, and a rounded half hour (js/wedid.js). No name on it.
    - No person's time, place or way home for the others: not in a medal, not in a line, not by adding two cards. My own night = Min kväll.
    - Nobody gets a title for not coming (the card "Spöket" is gone). Who said yes and stayed home is simply not in the report.
    - A picture that can be shared has no name, no face of a friend, no home and no number of drinks. Only my own medal can show me.
@@ -57,7 +57,7 @@
   }
   // Every person exactly one award. Order = priority. A title goes to its true winner; a winner with a title already keeps
   // the higher one and the next title goes to the best person WITHOUT one (its fact line is always true for that person).
-  // tog = together(): "Bar-hopparen" counts only the places where the others saw the person too.
+  // tog = PN.we.together() (js/wedid.js): "Bar-hopparen" counts only the places where the others saw the person too.
   function awards(ps, tog) {
     var out = ps.filter(function (p) { return p.out; });
     function free(list) { return list.filter(function (p) { return !p.aw; }); }
@@ -100,52 +100,6 @@
     });
     return ps;
   }
-  /* What WE did: each place where 3 or more were at the same time (the moment with the most people), oldest first →
-     { name, n, t (a half hour), lat, lng, ok, who (only for counting, never shown) }. A person is at a place from the first sign there
-     until the next place, the way home or the last sign of the night. Also hours(): how long 3 or more were together. */
-  var MANY = 3, HALF = 30 * 60000, STAY = 20 * 60000;
-  function stays(ps, stops) {
-    var per = {}, bars = {};
-    ps.forEach(function (p) { if (p.out) per[p.k] = { p: p, l: [] }; });
-    (stops || []).forEach(function (s) {
-      var id = String(s.bar_id || s.name || ""), t = ts(s.at), x = per[String(s.k)];
-      if (!id || t == null || !x) return;
-      x.l.push({ id: id, t: t });
-      bars[id] = bars[id] || { id: id, name: String(s.name || ""), lat: +s.lat, lng: +s.lng, ok: s.lat != null && s.lng != null && isFinite(+s.lat) && isFinite(+s.lng), iv: [] };
-    });
-    Object.keys(per).forEach(function (k) {
-      var x = per[k]; x.l.sort(function (a, b) { return a.t - b.t; });
-      x.l.forEach(function (s, i) {
-        var nx = x.l[i + 1], end = nx ? nx.t : Math.max(s.t + STAY, x.p.last || 0);
-        if (x.p.home != null && x.p.home > s.t) end = Math.min(end, x.p.home);
-        bars[s.id].iv.push({ k: k, a: s.t, b: end });
-      });
-    });
-    return Object.keys(bars).map(function (id) { return bars[id]; });
-  }
-  function hereAt(b, t) { var who = {}; b.iv.forEach(function (q) { if (q.a <= t && q.b > t) who[q.k] = Math.max(who[q.k] || 0, q.b); }); return who; }
-  // a rounded time: the first half hour while all of them were there, else the nearest one. Never the minute when somebody came
-  function halfHour(a, b) { var up = Math.ceil(a / HALF) * HALF; return up <= b ? up : Math.round(a / HALF) * HALF; }
-  function together(ps, stops) {
-    return stays(ps, stops).map(function (b) {
-      var top = null;
-      b.iv.forEach(function (o) {
-        var who = hereAt(b, o.a), ks = Object.keys(who), end = Math.min.apply(null, ks.map(function (k) { return who[k]; }));
-        if (ks.length >= MANY && (!top || ks.length > top.n || (ks.length === top.n && o.a < top.a))) top = { n: ks.length, a: o.a, b: end, who: ks };
-      });
-      return top && { id: b.id, name: b.name, lat: b.lat, lng: b.lng, ok: b.ok, n: top.n, t: halfHour(top.a, top.b), who: top.who };
-    }).filter(Boolean).sort(function (a, b) { return a.t - b.t; });
-  }
-  function hours(ps, stops) {   // how long 3 or more of us were at one place, in half hours
-    var marks = [], bars = stays(ps, stops), sum = 0;
-    bars.forEach(function (b) { b.iv.forEach(function (q) { marks.push(q.a, q.b); }); });
-    marks.sort(function (a, b) { return a - b; });
-    for (var i = 1; i < marks.length; i++) {
-      var mid = (marks[i - 1] + marks[i]) / 2;
-      if (marks[i] > marks[i - 1] && bars.some(function (b) { return Object.keys(hereAt(b, mid)).length >= MANY; })) sum += marks[i] - marks[i - 1];
-    }
-    return Math.round(sum / HALF) / 2;
-  }
   function routeKm(r) {
     var sum = 0, prev = null;
     r.forEach(function (s) { if (!s.ok) return; if (prev) sum += km(prev, s); prev = s; });
@@ -160,9 +114,9 @@
   }
   function model(d) {
     var all = people(d).filter(function (p) { return p.out || p.driver; });   // who was not out is not in the report: nobody is told that somebody stayed home
-    var tog = together(all, d.stops), ps = awards(all, tog), out = ps.filter(function (p) { return p.out; });
+    var tog = window.PN.we.together(all, d.stops), ps = awards(all, tog), out = ps.filter(function (p) { return p.out; });
     var m = { d: d, gid: d.group && d.group.id, group: (d.group && d.group.name) || "", night: d.night, date: dayLabel(d.evening),
-      people: ps, out: out, nOut: out.length, tog: tog, km: routeKm(tog), hours: hours(all, d.stops), skal: ps.reduce(function (s, p) { return s + p.skal; }, 0),
+      people: ps, out: out, nOut: out.length, tog: tog, km: routeKm(tog), hours: window.PN.we.hours(all, d.stops), skal: ps.reduce(function (s, p) { return s + p.skal; }, 0),
       allHome: out.length > 0 && out.every(function (p) { return p.home != null; }), ghostMe: !!d.ghost_me, groups: d.groups || [], bets: d.bets || [], missions: d.missions || [], agent: d.agent || null };
     m.cmp = compare(d.prev);
     m.cards = cards(m);
@@ -173,7 +127,7 @@
     function hero(p, sky) { return { type: "hero", p: p, kick: p.aw.name, title: p.name, sub: p.aw.fact, punch: p.aw.line, icon: p.aw.icon, sky: sky }; }
     function one(re, not) { return ps.filter(function (p) { return p !== not && re.test(p.aw.id); })[0]; }
     c.push({ type: "intro", kick: T("after.r2.intro.kick"), title: m.group, sub: T("after.r2.intro.sub", { n: m.nOut, date: m.date }) + (m.allHome ? " · " + T("after.r2.allHome") : ""),
-      punch: m.ghostMe ? T("after.r2.ghost") : T("after.r2.intro.line"), icon: "moon", sky: "dawn" });
+      punch: m.ghostMe ? T("after.r2.ghost") : T("after.r2.intro.we"), icon: "moon", sky: "dawn" });
     if (m.tog.length) c.push({ type: "we", kick: T("after.r2.we.kick"), items: m.tog.slice(0, 4), icon: "users", sky: "lamp" });
     var top = one(/^(jarn|kapten)$/); if (top) c.push(hero(top, "day"));
     var st4 = [[String(m.nOut), T("after.r2.num.out"), "users"]];
@@ -323,18 +277,26 @@
     o = Object.assign({ shadow: false, dry: 2 }, o || {});
     return x ? F.svg(x.a, Object.assign({ r: x.r }, o)) : F.blank({ c: nav ? INK[nav.col(p.name)] : INK[1], letter: initial(p.name), shadow: false });
   }
-  function crowd(n) { var F = window.PN && window.PN.figure, h = []; for (var i = 0; F && window.AVATAR && i < Math.min(n, 9); i++) h.push(F.blank({ c: ["#33467c", "#41558f", "#2b3c6c"][i % 3], shadow: false })); return h; }   // nobody: just how many
+  // nobody we know: n ready-made people (js/avatar-looks.js) in the dark against the light (.a2-dark). They say how many, never who
+  function crowd(n) {
+    var PN = window.PN || {}, F = PN.figure, L = PN.looks && PN.looks.PEOPLE, h = [], q = ["sta", "ficka", "vinka", "hoft", "sta", "dansa", "ficka", "sta", "hoft"];
+    for (var i = 0; F && window.AVATAR && i < Math.min(n, 9); i++) h.push(L && L.length ? F.svg(L[(i * 5 + 1) % L.length].a, { pose: q[i], dry: 2, shadow: false }) : F.blank({ c: "#33467c", shadow: false }));
+    return h;
+  }
   function face(p, m, sz) {
     var nav = window.PN && window.PN.pnav;
     return nav ? nav.html({ name: p.name, me: p.me, myName: p.me ? p.name : "", g: m.gid, k: p.k }, sz) : '<span class="a2-av" aria-hidden="true">' + esc(initial(p.name)) + "</span>";
   }
-  function rowOf(list) {
-    return '<div class="a2-figs" style="--n:' + Math.max(1, list.length) + '">' + list.map(function (h, i) { return '<span class="a2-fig" style="--i:' + i + '">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>";
+  // up to 5 = one row. More = two rows, like a team picture
+  function rowOf(list, cls) {
+    function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, l.length) + '">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
+    var back = list.length > 5 ? Math.floor(list.length / 2) : 0;
+    return (back ? row(list.slice(0, back), " a2-back" + (cls || "")) : "") + row(list.slice(back), cls || "");
   }
-  function badge(ic) { return '<span class="a2-medal">' + pni(ic) + "</span>"; }
+  function badge(ic) { return '<span class="a2-medal"><i></i><b>' + pni(ic) + "</b></span>"; }
   function picHTML(c, m) {
     if (c.type === "intro") return rowOf(m.people.slice(0, 7).map(function (p, i) { return figure(p, m, { pose: ["sta", "vinka", "ficka", "hoft", "sta", "ficka", "sta"][i], mood: i % 2 ? "glad" : undefined }); }));
-    if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))));
+    if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))), " a2-dark");
     if (c.type === "hero") { var z = POSE[c.p.aw.id] || POSE.lugn; return '<div class="a2-solo">' + figure(c.p, m, { pose: z[0], mood: z[1], prop: z[2] }) + "</div>" + badge(c.icon); }
     return "";
   }
@@ -394,7 +356,20 @@
      270 px at the top and 340 px at the bottom stay free: there a story app puts its own buttons. */
   var W = 1080, H = 1920, TOP = 300, END = 1580;
   var F_UI = '"Chakra Petch", system-ui, sans-serif', F_ST = '"Black Ops One", Impact, sans-serif';
-  function col(name, def) { try { var v = getComputedStyle(root || document.documentElement).getPropertyValue(name).trim(); if (v && /^(#|rgb)/.test(v)) return v; } catch (e) {} return def; }
+  // the colours of a sky (after2.css), also when an other page is open
+  function colours(sky) {
+    var e = document.createElement("div"), o = {}; e.className = "a2"; e.hidden = true; e.setAttribute("data-sky", sky); document.body.appendChild(e);
+    var cs = getComputedStyle(e);
+    [["s1", "--a2-s1", "#142250"], ["s2", "--a2-s2", "#5b4a92"], ["s3", "--a2-s3", "#f29a6b"], ["ground", "--a2-ground", "#0b1224"], ["lamp", "--a2-lamp", "#ffdf9a"], ["text", "--ds-text", "#eef0ec"], ["text2", "--ds-text-2", "#c9d0cd"],
+      ["amber", "--ds-amber", "#f5a623"], ["on", "--ds-on-amber", "#241300"]].forEach(function (k) { var v = cs.getPropertyValue(k[1]).trim(); o[k[0]] = /^(#|rgb)/.test(v) ? v : k[2]; });
+    e.remove(); return o;
+  }
+  // one person in the dark against the light: the same as .a2-dark on the page (Safari has no filter on a canvas)
+  function dark(im, w, h, ink) {
+    var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.round(w); c.height = Math.round(h);
+    x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-atop"; x.globalAlpha = 0.84; x.fillStyle = ink; x.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
   function fontsReady() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     var p = Promise.all(['80px "Black Ops One"', '600 40px "Chakra Petch"', '700 40px "Chakra Petch"', '400 40px "Chakra Petch"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
@@ -438,7 +413,7 @@
   function picFor(m, i, opt) {
     var c = m.cards[i], o = opt || { places: true }; if (!c) return null;
     if (m.html) return m.pic ? m.pic(c, m) : null;
-    if (c.type === "hero") return c.p.me ? { title: c.kick, sub: c.sub, rows: [], figs: [figure(c.p, m, { pose: (POSE[c.p.aw.id] || POSE.lugn)[0], mood: "glad" })], solo: 1, medal: c.icon } : null;
+    if (c.type === "hero") return c.p.me ? { title: c.kick, sub: c.sub, rows: [], figs: [figure(c.p, m, { pose: (POSE[c.p.aw.id] || POSE.lugn)[0], mood: "glad" })], solo: 1, medal: c.icon, sky: c.sky } : null;
     if (!/^(we|num|end)$/.test(c.type)) return null;
     var d = new Date(Date.parse(String(m.d.evening || "") + "T12:00:00Z")).getUTCDay();
     return { title: o.group ? m.group : T("after.r2.sh.our" + (isFinite(d) ? d : 5)), sub: [longDate(m.d.evening), T("after.r2.sh.out", { n: m.nOut }), m.allHome ? T("after.r2.allHome") : ""].filter(Boolean).join(" · "),
@@ -446,29 +421,32 @@
       figs: crowd(m.nOut) };
   }
   function paintPic(cv, x) {
-    var n = Math.max(1, x.figs.length), cw = x.solo ? 720 : Math.min(200, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
+    var n = Math.max(1, x.figs.length), cw = x.solo ? 720 : Math.min(300, 1180 / (n + 0.4)), step = x.solo ? 0 : Math.min(230, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
     return Promise.all([fontsReady()].concat(x.figs.map(function (f) { return img(x.solo ? f : f.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"'), Math.round(cw), ch); }))).then(function (r) {
-      var c = cv.getContext("2d"), ims = r.slice(1), rows = x.rows || [], base = Math.min(1210, END - 200 - rows.length * 104), i;
-      var ground = col("--a2-ground", "#0b1224"), text = col("--ds-text", "#eef0ec"), text2 = col("--ds-text-2", "#c9d0cd"), amber = col("--ds-amber", "#f5a623"), lamp = col("--a2-lamp", "#ffdf9a");
+      var c = cv.getContext("2d"), ims = r.slice(1), rows = x.rows || [], base = Math.min(1210, END - 200 - rows.length * 104), i, K = colours(x.sky || "lamp");
       cv.width = W; cv.height = H;
       var g = c.createLinearGradient(0, 0, 0, base + 40);
-      g.addColorStop(0, col("--a2-s1", "#142250")); g.addColorStop(0.55, col("--a2-s2", "#5b4a92")); g.addColorStop(1, col("--a2-s3", "#f29a6b"));
+      g.addColorStop(0, K.s1); g.addColorStop(0.55, K.s2); g.addColorStop(1, K.s3);
       c.fillStyle = g; c.fillRect(0, 0, W, H);
-      c.globalAlpha = 0.22; c.fillStyle = lamp; [330, 240].forEach(function (q) { c.beginPath(); c.arc(W / 2, base - 220, q, 0, 7); c.fill(); }); c.globalAlpha = 1;   // one warm light behind the people
-      c.strokeStyle = ground; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 440); c.quadraticCurveTo(W / 2, 600, W + 10, 440); c.stroke();
-      for (i = 0; i < 10; i++) { var u = (i + 0.5) / 10, yy = 440 + 320 * u * (1 - u) + 20; c.fillStyle = lamp; c.globalAlpha = 0.3; c.beginPath(); c.arc(u * W, yy, 30, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(u * W, yy, 12, 0, 7); c.fill(); }
-      c.fillStyle = ground; c.beginPath(); c.moveTo(0, base + 24); c.quadraticCurveTo(W / 2, base - 52, W, base + 24); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-      ims.forEach(function (im, k) { if (im) c.drawImage(im, W / 2 + (k - (n - 1) / 2) * cw - cw / 2, base - ch * 0.962 - (k % 2 && !x.solo ? 16 : 0), cw, ch); });
-      if (x.medal) { c.fillStyle = amber; c.beginPath(); c.arc(W * 0.8, base - 420, 84, 0, 7); c.fill(); c.strokeStyle = lamp; c.lineWidth = 8; c.stroke(); icon(c, x.medal, W * 0.8 - 46, base - 466, 92, col("--ds-on-amber", "#241300"), 2); }
+      g = c.createRadialGradient(W / 2, base - 180, 40, W / 2, base - 180, 560); g.addColorStop(0, K.lamp); g.addColorStop(1, "rgba(255,223,154,0)");   // one warm light behind the people
+      c.globalAlpha = 0.5; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
+      c.strokeStyle = K.ground; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 440); c.quadraticCurveTo(W / 2, 600, W + 10, 440); c.stroke();
+      for (i = 0; i < 10; i++) { var u = (i + 0.5) / 10, yy = 440 + 320 * u * (1 - u) + 20; c.fillStyle = K.lamp; c.globalAlpha = 0.3; c.beginPath(); c.arc(u * W, yy, 30, 0, 7); c.fill(); c.globalAlpha = 1; c.beginPath(); c.arc(u * W, yy, 12, 0, 7); c.fill(); }
+      c.fillStyle = K.ground; c.beginPath(); c.moveTo(0, base + 24); c.quadraticCurveTo(W / 2, base - 52, W, base + 24); c.lineTo(W, H); c.lineTo(0, H); c.fill();
+      ims.forEach(function (im, k) {
+        if (!im) return; var mx = W / 2 + (k - (n - 1) / 2) * step, t = mx / W, foot = (1 - t) * (1 - t) * (base + 24) + 2 * t * (1 - t) * (base - 52) + t * t * (base + 24) + 8;   // they stand on the hill
+        c.drawImage(x.solo ? im : dark(im, cw, ch, K.ground), mx - cw / 2, foot - ch * 0.962, cw, ch);
+      });
+      if (x.medal) { c.fillStyle = K.amber; c.beginPath(); c.arc(W * 0.8, base - 470, 84, 0, 7); c.fill(); c.strokeStyle = K.lamp; c.lineWidth = 8; c.stroke(); icon(c, x.medal, W * 0.8 - 46, base - 516, 92, K.on, 2); }
       c.textAlign = "center"; c.textBaseline = "alphabetic";
-      line(c, "PintsNow", W / 2, TOP + 40, 64, F_ST, amber, 800); line(c, "pintsnow.com", W / 2, TOP + 90, 36, F_UI, text, 800, 600);
-      line(c, x.title, W / 2, base + 120, 108, F_ST, text, W - 120); line(c, x.sub, W / 2, base + 184, 44, F_UI, text2, W - 120, 600);
+      line(c, "PintsNow", W / 2, TOP + 40, 64, F_ST, K.amber, 800); line(c, "pintsnow.com", W / 2, TOP + 90, 36, F_UI, K.text, 800, 600);
+      line(c, x.title, W / 2, base + 120, 108, F_ST, K.text, W - 120); line(c, x.sub, W / 2, base + 184, 44, F_UI, K.text2, W - 120, 600);
       rows.forEach(function (q, k) {
         var y = base + 262 + k * 104, t = q[1] + (q[2] ? " " + q[2] : "");
         c.font = "600 48px " + F_UI; var tw = Math.min(c.measureText(t).width, 760), x0 = (W - tw - 116) / 2;
-        c.fillStyle = amber; c.beginPath(); c.arc(x0 + 42, y, 42, 0, 7); c.fill();
-        line(c, q[0], x0 + 42, y + 17, 48, F_ST, col("--ds-on-amber", "#241300"), 74);
-        c.textAlign = "left"; line(c, t, x0 + 112, y + 16, 48, F_UI, text, 780, 600); c.textAlign = "center";
+        c.fillStyle = K.amber; c.beginPath(); c.arc(x0 + 42, y, 42, 0, 7); c.fill();
+        line(c, q[0], x0 + 42, y + 17, 48, F_ST, K.on, 74);
+        c.textAlign = "left"; line(c, t, x0 + 112, y + 16, 48, F_UI, K.text, 780, 600); c.textAlign = "center";
       });
       return cv;
     });
