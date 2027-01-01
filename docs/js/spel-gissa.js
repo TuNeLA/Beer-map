@@ -50,6 +50,7 @@
     gHellre: L("Vad väljer de flesta?", "What do most pick?"), gAldrig: L("Hur många av er {0} har gjort det?", "How many of you {0} have done it?"),
     gVem: L("Vem tror du att gänget väljer?", "Who do you think the gang picks?"), skip: L("Hoppa över gissningen", "Skip the guess"),
     you: L("Du", "You"), myGuess: L("Din gissning: {0}", "Your guess: {0}"), noGuess: L("Ingen gissning", "No guess"),
+    sending: L("Skickar ditt svar…", "Sending your answer…"),
     sent: L("Klart! Du kan ändra tills alla svarat.", "Done! You can change until everyone has answered."),
     rightPts: L("Rätt gissning ger 1 poäng. Inga straff.", "A right guess gives 1 point. No penalties."),
     // reveal A
@@ -88,12 +89,17 @@
     var o = loc(d), A = K.A;
     o.ans = ans; o.g = g; o.edit = false; o.picked = false; o.gs = g != null ? 1 : 0; save(o);
     feel("vote");
-    var first = g != null && gissaOn(d) && A && A.rpc ? A.rpc("gissa_guess", { p_room: d.id, p_val: String(g) }).then(function (r) {
+    // R-41: both requests go again until the server has them (S().sure), as long as this round is open. "Klart!" comes from the
+    // server's view only (me.mine). sid = this answer: a newer one stops the older retries.
+    var sid = o.sid = (o.sid | 0) + 1, open = function () { var c = K.st && K.st.d; return !!c && rkey(c) === o.k && c.phase === "vote" && o.sid === sid; };
+    var sure = S() && S().sure ? function (fn) { return S().sure(fn, open, function () { if (K.netSlow) K.netSlow(); }); } : function (fn) { return fn(); };
+    var first = g != null && gissaOn(d) && A && A.rpc ? sure(function () { return A.rpc("gissa_guess", { p_room: d.id, p_val: String(g) }); }).then(function (r) {
+      if (!r) return;
       if (r && r.error) { if (missing(r.error) && K.st) K.st.noGissa = true; o.g = null; o.gs = 0; save(o); }
     }, function () { o.g = null; o.gs = 0; save(o); }) : Promise.resolve();
     o.sending = true; K.render();   // at once: "Ditt svar" + "Din gissning" (two short requests follow)
-    var done = function () { o.sending = false; };
-    return first.then(function () { return act("vote", ans); }).then(done, function () { done(); K.render(); });
+    var done = function () { if (o.sid === sid) o.sending = false; };
+    return first.then(function () { return open() ? act("vote", ans) : null; }).then(function () { done(); if (K.st && K.st.view === "room" && K.st.d && rkey(K.st.d) === o.k && K.st.d.phase === "vote") K.render(); }, function () { done(); K.render(); });
   }
   // after a reload: ask the server for my guess once (gissa_guess with no value = read)
   function fetchGuess(d, o) {
@@ -127,6 +133,7 @@
   }
 
   /* ---------- the answer phase ---------- */
+  function ab(i) { return el("i", { class: "gg-ab gg-ab-" + (i ? "b" : "a"), "aria-hidden": "true", text: i ? "B" : "A" }); }   // the reveal says who picked A and who B
   function cardTop(body, d) {
     var pr = prompt(d);
     if (d.game === "hellre") {
@@ -167,7 +174,7 @@
     if (d.game === "hellre") {
       var two = el("div", { class: "sp-two" });
       ["a", "b"].forEach(function (k, i) {
-        two.appendChild(el("button", { type: "button", class: "sp-opt sp-opt-" + k + (cur === k ? " on" : ""), "aria-pressed": String(cur === k), onclick: function () { choose(d, o, on, k); } }, [el("span", { text: pr[i] })]));
+        two.appendChild(el("button", { type: "button", class: "sp-opt sp-opt-" + k + (cur === k ? " on" : ""), "aria-pressed": String(cur === k), onclick: function () { choose(d, o, on, k); } }, [ab(i), el("span", { text: pr[i] })]));
         if (!i) two.appendChild(el("span", { class: "sp-or", text: TX.or }));
       });
       body.appendChild(two);
@@ -199,7 +206,7 @@
       box.appendChild(el("p", { class: "sp-kicker", text: T.gHellre }));
       var two = el("div", { class: "sp-two gg-two" });
       ["a", "b"].forEach(function (k, i) {
-        two.appendChild(el("button", { type: "button", class: "sp-opt gg-g sp-opt-" + k, "data-g": k, onclick: function () { go(k); } }, [el("span", { text: pr[i] })]));
+        two.appendChild(el("button", { type: "button", class: "sp-opt gg-g sp-opt-" + k, "data-g": k, onclick: function () { go(k); } }, [ab(i), el("span", { text: pr[i] })]));
         if (!i) two.appendChild(el("span", { class: "sp-or", text: TX.or }));
       });
       box.appendChild(two);
@@ -221,11 +228,12 @@
     body.appendChild(box);
   }
   function doneView(body, d, mine, o, on) {
+    var wait = !!o.sending;   // R-41: not "Klart!" and no green tick before the server has the answer
     cardTop(body, d);
-    body.appendChild(el("div", { class: "gg-done", role: "status" }, [
-      el("p", { class: "sp-ok", "data-gi": "ok", text: F(T.yours, ansText(d, mine)) }),
-      on ? el("p", { class: "sp-ok gg-myguess", "data-gi": "target", text: F(T.myGuess, guessText(d, o.g)) }) : null,
-      el("p", { class: "sp-muted", text: on ? T.sent : TX.voted })]));
+    body.appendChild(el("div", { class: "gg-done" + (wait ? " gg-sending" : ""), role: "status" }, [
+      el("p", { class: wait ? "gg-w" : "sp-ok", "data-gi": wait ? "wait" : "ok", text: F(T.yours, ansText(d, mine)) }),
+      on ? el("p", { class: (wait ? "gg-w" : "sp-ok") + " gg-myguess", "data-gi": "target", text: F(T.myGuess, guessText(d, o.g)) }) : null,
+      el("p", { class: "sp-muted", text: wait ? T.sending : on ? T.sent : TX.voted })]));
     body.appendChild(el("button", { type: "button", class: "sp-sec gg-change", text: T.change, onclick: function () { o.edit = true; o.picked = false; o.ans = mine; K.render(); } }));
   }
 
@@ -238,7 +246,7 @@
       var win = na > nb ? pr[0] : nb > na ? pr[1] : null, one = n > 1 && (na === 0 || nb === 0);
       return [{ k: "build", text: T.bHellre },
         { k: "focus", kick: one ? T.unan : win ? T.most : "", text: win || T.tie, sub: one ? T.unanS : win ? F(T.ofN, Math.max(na, nb), n) : T.tieS },
-        { k: "bars", rows: [{ name: pr[0], n: na }, { name: pr[1], n: nb }] },
+        { k: "bars", rows: [{ name: "A · " + pr[0], n: na }, { name: "B · " + pr[1], n: nb }] },
         { k: "chips", title: T.soAns, items: a.map(function (p) { return { from: p.name, to: "A" }; }).concat(b.map(function (p) { return { from: p.name, to: "B" }; })) }
       ].concat(pass ? [{ k: "line", text: F(T.passN, pass) }] : []);
     }

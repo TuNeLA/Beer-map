@@ -140,12 +140,12 @@ function rowGeo(page, key, re) {
         const { ctx, page } = await H.ctxFor(browser, { width: w, height: HT[w] });
         await H.boot(page);
         const CASES = [
-          ["konto", /^Logga ut$/, /^Jag har en flyttkod$/],
+          ["konto", /^Logga ut$/, /^Jag har en kod till ny telefon$/],
           ["notis", /^Röst som säger skål$/, /^Ljud när du tar en öl$/],
           ["notis", /^Vibration$/, /^Ljud när du tar en öl$/],
           ["notis", /^Notiser om vänner och kaos$/, /^Ljud när du tar en öl$/],
           // sweepE T-30: "Systembolaget på kartan" / "Visa restauranger" left Inställningar (map layers = Lager, one row builder with PNI icons)
-          ["hjalp", /^Önska en feature$/, /^Något knas\?$/],
+          ["hjalp", /^Önska en funktion$/, /^Något knas\?$/],
         ];
         let open = "";
         for (const [pg, re, ref] of CASES) {

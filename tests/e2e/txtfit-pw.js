@@ -35,7 +35,7 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
   }, { sel, parentSel, texts, build });
 
   // 1. rank chip in the open HUD panel — "🎖️ <rank> · 1234 meriter"; ellipsis is the design; the new ladder must not cut more than the old
-  const chip = (list) => measure(".hx-title", ".hud-left", list, { tag: "button", cls: "hx-chip hx-title hx-title-m", pre: "🎖️ ", post: " · 1234 meriter", open: 1, hOnly: 1 });
+  const chip = (list) => measure(".hx-title", ".hud-left", list, { tag: "button", cls: "hx-chip hx-title hx-title-m", pre: "🎖️ ", post: " · 1234 poäng", open: 1, hOnly: 1 });
   let m = await chip(titles), mo = await chip(OLD);
   const cn = m.out.filter((x) => x.cut || x.off), co = mo.out.filter((x) => x.cut || x.off);
   console.log("info chip (open panel): ellipsis=" + m.ell + " cut new " + cn.length + "/42, old " + co.length + "/42", JSON.stringify(cn.map((x) => x.t)));

@@ -37,7 +37,7 @@ async function open(b, vp, o = {}) {
   const url = "https://tunela.github.io/Beer-map/" + (o.q || "");
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(async (e) => { console.log("goto retry: " + e.message.split("\n")[0]); await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 }); });
   await page.waitForFunction(() => window.GLBARS && GLBARS.on() && window.BASEMAP && BASEMAP.isMapbox(), null, { timeout: 45000 }).catch(() => console.log("GL not on"));
-  await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
+  await page.addStyleTag({ content: "#toasts,.pn-me-card{display:none !important}" }).catch(() => {});   // r-join R-17: the quiet-map card lies over the middle of an empty map; these checks tap the map there
   await page.evaluate(() => {
     window.__mpw = {
       gm: () => BASEMAP.mapbox().getMapboxMap(),

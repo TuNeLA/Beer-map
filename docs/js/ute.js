@@ -28,20 +28,20 @@
   function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : ""; }); }
 
   var T = {
-    chip: ["☀️ Uteväder! {t}° – uteserveringar nära: {list}", "😎 Solen ä framme, {t}°! Sitt ute: {list}",
+    chip: ["☀️ Uteväder! {t}° – uteserveringar nära: {list}", "😎 Solen är framme, {t}°! Sitt ute: {list}",
       "☀️ {t}° och torrt. Spaning: uteservering på {list}", "🍺 {t}° ute! Uteserveringar i närheten: {list}",
       "☀️ Uteväder, {t}°. Generalen pekar mot: {list}"],
     chipEve: ["🌅 Kvällssol, {t}°! Ta ölen ute: {list}", "🌇 Sol i kväll, {t}°. Uteservering på {list}",
       "🌅 Solnedgång + öl = {list}", "🌅 Kvällssolen kallar, {t}°: {list}"],
-    flavor: ["Generalen beordrar: frisk luft och kall öl.", "Int' sitta inne när solen skiner, dä ä ju synd å skam.",
-      "Spaningen visar sol. Målet ä uteserveringen.", "Solbrillor på, jackan i handen – marsch!",
-      "Ute ä inne ikväll, pojkar.", "Dalarna i sol. Sånt får man int' slösa bort.",
+    flavor: ["Generalen beordrar: frisk luft och kall öl.", "Inte sitta inne när solen skiner, det är ju synd och skam.",
+      "Spaningen visar sol. Målet är uteserveringen.", "Solbrillor på, jackan i handen – marsch!",
+      "Ute är inne ikväll.", "Dalarna i sol. Sådant får man inte slösa bort.",
       "Väderrapport från fältet: torrt och skönt. Över.", "Ta med en tröja. Solen gömmer sig fortare än du tror.",
-      "Uteservering ä kvällens taktiska läge.", "Inga moln i sikte. Inga ursäkter heller."],
+      "Uteservering är kvällens taktiska läge.", "Inga moln i sikte. Inga ursäkter heller."],
     flavorEn: ["Patio weather. Go outside.", "Sun is out – so are we.", "Dry and warm. Find a terrace."],
-    none: ["Inga uteserveringar i kartdatat nära dig. OpenStreetMap vet int' allt – säg till krogen!",
+    none: ["Inga uteserveringar i kartdatat nära dig. OpenStreetMap vet inte allt – säg till krogen!",
       "Spaningen hittar ingen uteservering inom 3 km. Kanske en balkong då?"],
-    bad: ["Int' uteväder just nu. Sitt inne och värm dig.", "Regnet vinner idag. Uteserveringen får vänta."]
+    bad: ["Inte uteväder just nu. Sitt inne och värm dig.", "Regnet vinner idag. Uteserveringen får vänta."]
   };
 
   /* ---------- weather ---------- */

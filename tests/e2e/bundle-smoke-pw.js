@@ -73,6 +73,8 @@ async function boot(browser, port, o = {}) {
   ok("B2 same computed styles on the main screen (" + Object.keys(ps).length + " element kinds)", diff.length === 0, diff.slice(0, 5));
   const lazyOk = (page) => page.evaluate(() => Promise.race([window.OLNU_LAZY_NOW ? window.OLNU_LAZY_NOW() : window.OLNU_LAZY, new Promise((r) => setTimeout(r, 25000))]));
   await Promise.all([lazyOk(P.page), lazyOk(B.page)]); await wait(B.page, 1000);
+  // r-clean R-65: the game files load on the first tap (data-demand): ask for them the way the app does, on both sites
+  await Promise.all([P.page, B.page].map((p) => p.evaluate(() => window.PN.need(["party-content.js", "party-ui.js", "spel-cards.js", "spel-ui.js"])).catch(() => {})));
   const LZ = () => ({ mods: Object.keys(window).filter((k) => /^[A-Z][A-Z0-9_]{1,}$/.test(k) && window[k] != null).sort(),
     lazy: [...document.querySelectorAll('script[type="text/x-lazy"]:not([data-demand])')].map((n) => n.getAttribute("src"))
       .filter((u) => !document.querySelector('script[src="' + u + '"]:not([type="text/x-lazy"])')),

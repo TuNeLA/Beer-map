@@ -53,15 +53,15 @@ const closeAll = (page) => page.evaluate(() => {
               left: hitIs(br.l + 2, cy, id), right: hitIs(br.r - 2, cy, id) };   // 44 px wide at the word's line
           }) };
         }, ids);
-        ok(P + " R rail words are on (first night)", g.on && g.out.map((x) => x.word).join(",") === "Syns: Alla,Event,Mer", g);   // fixA P-05: was "Synlig"
+        ok(P + " R rail words are on (first night)", g.on && g.out.map((x) => x.word).join(",") === "Syns: Alla,Event,Karta", g);   // fixA P-05: was "Synlig"
         ok(P + " R P2-2 a tap on each word hits its button", g.out.every((x) => x.mid), g.out);
         ok(P + " R P2-2 no dead gap between button and word, and the word line is 44 px wide", g.out.every((x) => x.gap && x.left && x.right), g.out);
         ok(P + " R buttons stay 44 × 44 (no layout shift)", g.out.every((x) => Math.round(x.w) === 44 && Math.round(x.h) === 44), g.out.map((x) => [x.w, x.h]));
         // real taps on the words
         const tapWord = async (id) => { const c = await page.evaluate((id) => { const l = document.querySelector("#" + id + " .mn-rail-l"); if (!l) return null; const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id); if (c) await page.touchscreen.tap(c.x, c.y); return !!c; };
         await tapWord("btn-more"); await wait(page, 900);
-        const mer = await page.evaluate(() => { const s = document.getElementById("sheet"); return !!(s && !s.hidden && /^Lager$/.test((document.getElementById("sheet-title") || s).textContent)); });
-        ok(P + " R tap on the word under ⋯ opens 'Lager' (sweepE T-30: Mer = Lager)", mer);
+        const mer = await page.evaluate(() => { const s = document.getElementById("sheet"); return !!(s && !s.hidden && /^Visa på kartan$/.test((document.getElementById("sheet-title") || s).textContent)); });
+        ok(P + " R tap on the word under ⋯ opens 'Visa på kartan' (sweepE T-30: Mer = Lager)", mer);
         await closeAll(page); await wait(page, 700);
         await tapWord("pn-ghost"); await wait(page, 700);
         ok(P + " R tap on 'Synlig' opens the Synlighet menu", await page.evaluate(() => !!document.getElementById("pn-vis")));

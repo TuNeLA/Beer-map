@@ -133,7 +133,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const { ctx, page, errs } = await phone(browser, S);
       S.reqs = [{ sys: "party", room: PRID, code: "WXYZ", group_id: GID, group_name: "Ludvika Lager", game: "imposter", k: "n", name: "Nisse", at: new Date().toISOString() }];
       await page.evaluate(() => window.PN.gameinvite.poll());
-      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 15000);
+      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 25000);   // popq: 10 s quiet after the start + one other line (8 s) can come first
       const pr = await page.evaluate(() => { const t = [...document.querySelectorAll("#toasts .toast")].find((x) => /Nisse vill vara med/.test(x.textContent)); return t ? { t: t.textContent, b: [...t.querySelectorAll("button")].map((b) => b.textContent) } : null; });
       ok("T14-01: party host on the map gets 'Nisse vill vara med i Imposter · Visa'", !!pr && pr.b.indexOf("Visa") >= 0, pr);
       await shot(page, "host-request-party");
@@ -204,7 +204,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const opened = await page.evaluate(() => !!(window.PNIKV && window.PNIKV.open && window.PNIKV.open()));
       await until(page, () => !!document.querySelector("#sheet [data-gi-spel]"), null, 5000);
       const row = await page.evaluate(() => { const r = document.querySelector("#sheet [data-gi-spel]"); return r ? { t: r.innerText.replace(/\s+/g, " "), h: Math.round(r.getBoundingClientRect().height) } : null; });
-      ok("T20-01: 'Spel · Spela med gänget' row in Min kväll (the map's top-left chip), 44 px+", opened && !!row && /^Spel/.test(row.t) && /Spela med gänget/.test(row.t) && row.h >= 44, { opened, row });
+      ok("T20-01: 'Spel · Spela med gruppen' row in Min kväll (the map's top-left chip), 44 px+", opened && !!row && /^Spel/.test(row.t) && /Spela med gruppen/.test(row.t) && row.h >= 44, { opened, row });
       await shot(page, "min-kvall-spel");
       ok("no page errors (4)", errs.length === 0, errs);
       await ctx.close();

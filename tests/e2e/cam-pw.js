@@ -51,7 +51,7 @@ const sheet = (page) => page.evaluate(() => ({ open: !document.getElementById("s
       await extra(page, log, { calm: true, groups: [grp(G, "Ludvika Lager", 5, 8), grp(G2, "Jobbet", 0, 10)] });
       await boot(page); await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
       const c = await chip(page);
-      ok(vp.width + ": 📸 chip shows on the main map (closed Ikväll row)", c && c.vis && c.urgent && /Gänget fotar/.test(c.text) && /8$/.test(c.text) && /Ludvika Lager fotar ikväll/.test(c.aria), c);
+      ok(vp.width + ": 📸 chip shows on the main map (closed Ikväll row)", c && c.vis && c.urgent && /Gruppen fotar/.test(c.text) && /8$/.test(c.text) && /Ludvika Lager fotar ikväll/.test(c.aria), c);
       ok(vp.width + ": chip alone on the left (Ikväll pill hidden by design), clear of the right rail", c && c.right <= vp.width - 56 && c.sw <= c.iw, c);
       ok(vp.width + ": aria says shots left", c && /8 bilder kvar/.test(c.aria), c && c.aria);
       ok(vp.width + ": amber, not the red alarm colour", c && !/rgba?\(90, 14, 20/.test(c.bg), c && c.bg);
@@ -72,7 +72,7 @@ const sheet = (page) => page.evaluate(() => ({ open: !document.getElementById("s
         await page.evaluate((G) => window.FILM._shot(G, { left: 8, mine: 1, group_n: 14 }), G); await wait(page, 400);
         ok("my first shot when the group already shot 14 → no call", log.filter((x) => x[0] === "fn" && x[1].event === "film_start").length === 1);
         const c2 = await chip(page);
-        ok("after my shot in Jobbet: chip counts 2 groups", c2 && /2 gäng fotar/.test(c2.text), c2 && c2.text);
+        ok("after my shot in Jobbet: chip counts 2 groups", c2 && /2 grupper fotar/.test(c2.text), c2 && c2.text);
         await page.click("#hud-x .fm-chip"); await wait(page, 900);
         const picks = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .fm-pick")].map((b) => b.textContent));
         ok("2 groups → chooser with both", picks.length === 2 && picks.some((t) => /Jobbet/.test(t)) && picks.some((t) => /Ludvika Lager/.test(t)), picks);
@@ -90,7 +90,7 @@ const sheet = (page) => page.evaluate(() => ({ open: !document.getElementById("s
           return { gm: t.getAttribute("data-gm"), gv: wrap && wrap.getAttribute("data-gv"), vis: t.getClientRects().length > 0 && getComputedStyle(t).display !== "none", text: t.textContent, tonight: !!t.querySelector(".fm-tonight") };
         });
         ok("group page: 📸 tile in Ikväll (+) (d2group AUDIT-NAV Q5: not on the calm home view)", tile && /plus/.test(tile.gm), tile);
-        ok("group page tile: '🔴 Gänget fotar ikväll · 8 kvar för dig'", tile && tile.tonight && /Gänget fotar ikväll · 8 kvar för dig/.test(tile.text), tile && tile.text);
+        ok("group page tile: '🔴 Gruppen fotar ikväll · 8 kvar för dig'", tile && tile.tonight && /Gruppen fotar ikväll · 8 kvar för dig/.test(tile.text), tile && tile.text);
         await page.evaluate(() => document.querySelector("#sheet-body .fm-gi").scrollIntoView({ block: "center" })); await wait(page, 300);
         await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
         await shot(page, "group-tile");

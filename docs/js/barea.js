@@ -39,8 +39,8 @@
     undo: ["↶ Ångra", "↶ Undo"], clear: ["🗑️ Rensa", "🗑️ Clear"], cancel: ["✕ Avbryt", "✕ Cancel"], done: ["✅ Klar", "✅ Done"],
     sending: ["Skickar…", "Sending…"],
     title: ["✏️ Krogens yta", "✏️ Bar area"],
-    max: ["Max 40 hörn. Hä ä ingen slottsritning.", "Max 40 corners."],
-    sentPend: ["✏️ Ritningen ä inne hos högkvarteret. Du ser den streckad tills den ä godkänd.",
+    max: ["Max 40 hörn. Det är ingen slottsritning.", "Max 40 corners."],
+    sentPend: ["✏️ Ritningen är inne hos högkvarteret. Du ser den streckad tills den är godkänd.",
       "✏️ Mottaget, kartograf! Syns för dig nu, för alla efter godkännande.",
       "✏️ Ritningen ligger på generalens bord. Streckad tills han stämplat den.",
       "✏️ Tack, soldat! Lantmäteriet i Ludvika granskar ritningen."],
@@ -53,10 +53,10 @@
       area_size: ["Ytan måste vara 20–3000 m². Kolla hörnen.", "The area must be 20–3000 m²."],
       self_cross: ["Kanterna korsar varann. Flytta ett hörn så det blir en ren form.", "The edges cross. Move a corner."],
       slow_down: ["Lugn i stormen – max 10 ritningar om dan.", "Easy – max 10 drawings a day."],
-      unknown_bar: ["Den krogen hittar servern int'.", "The server does not know this bar."],
-      invalid_area: ["Ritningen gick int' att läsa. Försök igen.", "Could not read the drawing."],
+      unknown_bar: ["Den krogen hittar servern inte.", "The server does not know this bar."],
+      invalid_area: ["Ritningen gick inte att läsa. Försök igen.", "Could not read the drawing."],
       offline: ["Ingen kontakt med servern. Försök igen.", "No connection. Try again."],
-      error: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."]
+      error: ["Något gick fel. Försök igen.", "Something went wrong. Try again."]
     }
   };
   function two(k) { return T(X[k][0], X[k][1]); }

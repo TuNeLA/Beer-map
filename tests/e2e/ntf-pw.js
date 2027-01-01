@@ -127,7 +127,7 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
       await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await wait(page, 600);
       await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: location.origin + "/?hemfard=1" } })));
       await wait(page, 1500);
-      ok("D: ⏰ stänger push while open → Hemfärd sheet", /Hemfärd/.test(await sheetTitle(page)), await sheetTitle(page));
+      ok("D: ⏰ stänger push while open → Ta dig hem sheet", /Ta dig hem/.test(await sheetTitle(page)), await sheetTitle(page));
       await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await wait(page, 400);
       // E) the queue the service worker writes
       log.length = 0;

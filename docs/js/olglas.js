@@ -81,7 +81,7 @@
   };
   var UI = {
     sv: { log: "🍺 Logga som öl?", close: "Stäng ölglaset", snd: "Ljud", hint: "Luta glaset för att hälla ut · mot munnen = drick · håll 1 s = stäng",
-      hintDesk: "Dra / pilar = luta och häll · uppåt = drick · S = skaka · håll 1 s = stäng", wait: "⏳ Glaset ä tomt men ÖL!-timern int'. Vänta lite.",
+      hintDesk: "Dra / pilar = luta och häll · uppåt = drick · S = skaka · håll 1 s = stäng", wait: "⏳ Glaset är tomt men ÖL!-timern inte. Vänta lite.",
       glugg: ["glugg", "glugg glugg", "GLUGG", "klunk"] },
     en: { log: "🍺 Log as a beer?", close: "Close the beer glass", snd: "Sound", hint: "Tilt the glass to pour · to your mouth = drink · hold 1 s = close",
       hintDesk: "Drag / arrows = tilt and pour · up = drink · S = shake · hold 1 s = close", wait: "⏳ The glass is empty, the ÖL! timer is not. Wait a bit.",

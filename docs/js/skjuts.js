@@ -26,8 +26,8 @@
   var POLL_MS = 45000, FAST_MS = 10000, PING_MS = 30000, BUSY_MS = 20000;
   var ERR = {
     no_viewers: "Välj minst en kompis eller grupp.", too_many: "Max 30 personer åt gången.",
-    slow_down: "Vänta en liten stund innan du frågar igen.", not_driving: "Hen kör int' längre ikväll.",
-    ended: "Förfrågan ä redan avslutad.", not_found: "Förfrågan finns int' längre.", not_member: "Du ä int' med i gruppen.",
+    slow_down: "Vänta en liten stund innan du frågar igen.", not_driving: "Hen kör inte längre ikväll.",
+    ended: "Förfrågan är redan avslutad.", not_found: "Förfrågan finns inte längre.", not_member: "Du är inte med i gruppen.",
     invalid_answer: "Välj ett svar.", drinking: "Du har loggat dryck ikväll. Då kör du inte bil."   // fixB P-01 (0538 driver_set)
   };
   function esc(s) { return U.esc(s); }
@@ -39,7 +39,7 @@
   // refreshes the session (reauth) and says so (sv + en), instead of "try again", which can never work.
   function errText(e) {
     try { if (U.errCode(e) === "not_authenticated" && A && A.errMsg) return A.errMsg(e); } catch (x) {}
-    return ERR[codeOf(e)] || "Det gick int'. Försök igen.";
+    return ERR[codeOf(e)] || "Det gick inte. Försök igen.";
   }
   function call(name, params) {
     if (!A || !A.rpc) return Promise.resolve({ data: null, error: { message: "no_api" } });
@@ -142,7 +142,7 @@
     incomingLive().forEach(function (x) {
       if (seen["i" + x.id]) return; seen["i" + x.id] = now; ch = true;
       if (x.my_ans) return;
-      var txt = x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🚘 " + x.name + ": Kan nån hämta mig?";
+      var txt = x.kind === "skjuts" ? "🚗 " + x.name + " undrar: Skjuts?" : "🚘 " + x.name + ": Kan någon hämta mig?";
       A.toast(txt, { id: "pk-in-" + x.id, ms: 12000, urgent: true, cls: "pk-toast", action: { label: "Visa", fn: function () { incomingSheet(x); } } });
       try { if (window.FX && window.FX.vibrate) window.FX.vibrate([30, 60, 30]); } catch (e) {}
     });
@@ -150,7 +150,7 @@
     if (m && m.live) (m.answers || []).forEach(function (a) {
       var key = "a" + m.id + ":" + a.name + ":" + a.ans; if (seen[key]) return; seen[key] = now; ch = true;
       if (a.ans === "kommer") A.toast("🙋 " + a.name + " kommer" + (m.kind === "skjuts" ? " och kör dig!" : " och hämtar dig!"), { id: "pk-ans", ms: 8000, urgent: true });
-      else if (m.kind === "skjuts") A.toast("✋ " + a.name + " kan int' köra just nu.", { id: "pk-ans", ms: 6000 });
+      else if (m.kind === "skjuts") A.toast("✋ " + a.name + " kan inte köra just nu.", { id: "pk-ans", ms: 6000 });
     });
     if (ch) lsSet("olnu.pkSeen", seen);
   }
@@ -164,7 +164,7 @@
     A.openSheet("🚘 Hämta mig", function (body) {
       var box = h("div", { class: "pk" });
       body.appendChild(box); foot112(body);
-      box.appendChild(h("p", { class: "pk-lead", text: "Skickar \"Kan nån hämta mig?\" och var du ä till dem du väljer. De kan svara \"Jag kommer\"." }));
+      box.appendChild(h("p", { class: "pk-lead", text: "Skickar \"Kan någon hämta mig?\" och var du är till dem du väljer. De kan svara \"Jag kommer\"." }));
       box.appendChild(h("h3", { class: "pk-h", text: "Vem ska få frågan?" }));
       var pick = h("div", { class: "pk-pick" }, [h("p", { class: "pk-muted", text: "…" })]);
       box.appendChild(pick);
@@ -178,7 +178,7 @@
       box.appendChild(seg);
       var go = h("button", { type: "button", class: "btn btn-amber btn-block pk-go", text: "🚘 Välj minst en", disabled: true });
       box.appendChild(go);
-      box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Bara de du väljer ser var du ä. Positionen raderas när du stoppar eller när tiden ä slut." }));
+      box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Bara de du väljer ser var du är. Positionen raderas när du stoppar eller när tiden är slut." }));
       var sel = {}, people = [], groups = [];
       if (opts.group) sel["g:" + opts.group.id] = true;
       function n() {
@@ -194,7 +194,7 @@
       }
       call("friend_list", { p_name: myName() }).then(function (r) {
         pick.innerHTML = "";
-        var d = data(r); if (!d) { pick.appendChild(h("p", { class: "pk-muted", text: "Kunde int' hämta dina kompisar." })); return; }
+        var d = data(r); if (!d) { pick.appendChild(h("p", { class: "pk-muted", text: "Kunde inte hämta dina kompisar." })); return; }
         people = d.people || []; groups = d.groups || [];
         // ds60: the group you came from is always there; a group with people is never "inga vänner"
         if (opts.group && opts.group.id && !groups.some(function (x) { return String(x.id) === String(opts.group.id); })) groups.unshift({ id: opts.group.id, name: opts.group.name || "Gruppen" });
@@ -234,7 +234,7 @@
     var ul = h("ul", { class: "pk-ans" });
     var a = m.answers || [];
     if (!a.length) ul.appendChild(h("li", { class: "pk-muted", text: "Väntar på svar…" }));
-    a.forEach(function (x) { ul.appendChild(h("li", { class: x.ans === "kommer" ? "yes" : "no", text: (x.ans === "kommer" ? "🙋 " : "✋ ") + x.name + (x.ans === "kommer" ? ": Jag kommer" : ": Kan int'") + " · " + ago(x.at) })); });
+    a.forEach(function (x) { ul.appendChild(h("li", { class: x.ans === "kommer" ? "yes" : "no", text: (x.ans === "kommer" ? "🙋 " : "✋ ") + x.name + (x.ans === "kommer" ? ": Jag kommer" : ": Kan inte") + " · " + ago(x.at) })); });
     return ul;
   }
   var openBox = null;
@@ -250,13 +250,13 @@
     var m = P && P.mine; box.innerHTML = "";
     if (!m) return;
     if (m.live) {
-      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
+      box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga är skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));
     } else {
-      box.appendChild(h("p", { class: "pk-lead", text: "Avslutad. Positionen ä raderad." }));
+      box.appendChild(h("p", { class: "pk-lead", text: "Avslutad. Positionen är raderad." }));
       box.appendChild(answersEl(m));
     }
   }
@@ -283,7 +283,7 @@
     var x = (P && P.incoming || []).filter(function (y) { return y.id === openBox.id; })[0]; if (!x) return;
     box.innerHTML = "";
     if (!x.live) { box.appendChild(h("p", { class: "pk-lead", text: x.name + " har stoppat frågan." })); return; }
-    box.appendChild(h("p", { class: "pk-lead", text: x.kind === "skjuts" ? x.name + " undrar om du kan köra. Svara så ser hen det direkt." : x.name + " frågar om nån kan hämta. Svara så ser hen det direkt." }));
+    box.appendChild(h("p", { class: "pk-lead", text: x.kind === "skjuts" ? x.name + " undrar om du kan köra. Svara så ser hen det direkt." : x.name + " frågar om någon kan hämta. Svara så ser hen det direkt." }));
     if (x.lat != null) {
       box.appendChild(h("p", { class: "pk-muted", text: "Position " + (x.pos_at ? ago(x.pos_at) : "") + (x.acc ? " · ±" + x.acc + " m" : "") }));
       box.appendChild(h("div", { class: "pk-row" }, [
@@ -292,7 +292,7 @@
     } else box.appendChild(h("p", { class: "pk-muted", text: "Ingen position skickad. Skriv till " + x.name + " i chatten." }));
     if ((x.coming | 0) > 0) box.appendChild(h("p", { class: "pk-coming", text: x.coming + (x.coming === 1 ? " kommer redan" : " kommer redan") }));
     var yes = h("button", { type: "button", class: "btn btn-amber pk-yes" + (x.my_ans === "kommer" ? " on" : ""), "aria-pressed": String(x.my_ans === "kommer"), text: "🙋 Jag kommer" });
-    var no = h("button", { type: "button", class: "btn pk-no" + (x.my_ans === "kan_inte" ? " on" : ""), "aria-pressed": String(x.my_ans === "kan_inte"), text: "✋ Kan int'" });
+    var no = h("button", { type: "button", class: "btn pk-no" + (x.my_ans === "kan_inte" ? " on" : ""), "aria-pressed": String(x.my_ans === "kan_inte"), text: "✋ Kan inte" });
     yes.addEventListener("click", function () { answer(x, "kommer", yes); });
     no.addEventListener("click", function () { answer(x, "kan_inte", no); });
     box.appendChild(h("div", { class: "pk-row pk-answer" }, [yes, no]));
@@ -320,7 +320,7 @@
       if (r.error) { A.toast(errText(r.error), { err: true }); return; }
       P = P || { incoming: [] }; P.driving = !!on;
       drv = {};   // group lists reload
-      A.toast(on ? "🚗 Du kör ikväll. Gänget ser 🚗 vid ditt namn." : "🚗 Av. Du kör int' ikväll.", { ms: 3500 });
+      A.toast(on ? "🚗 Du kör ikväll. Gruppen ser 🚗 vid ditt namn." : "🚗 Av. Du kör inte ikväll.", { ms: 3500 });
       paintIkv(); refreshGroups(); fastLoop();   // ride3: a driver who turns "Jag kör" on starts the 5 s offer check
       try { if (window.LASK && window.LASK.sync) window.LASK.sync(); } catch (e) {}   // ride3: LÄSK! / ANNAT hidden at once
       try { if (A.updateCounts) A.updateCounts(); } catch (e) {}
@@ -341,7 +341,7 @@
     var sw = h("button", { type: "button", class: "switch", role: "switch", "aria-checked": String(on), "aria-label": "Jag kör ikväll" });
     sw.addEventListener("click", function () { setDriver(!driving(), sw); });
     ikvEl.appendChild(h("div", { class: "toggle-row pk-ikv-row" }, [h("span", { class: "pk-ikv-t" }, [h("b", { text: "🚗 Jag kör ikväll" }),
-      h("small", { text: "Gänget ser 🚗 vid ditt namn och kan fråga om skjuts. Räknas aldrig som dryck. Nollställs kl 05." })]), sw]));
+      h("small", { text: "Gruppen ser 🚗 vid ditt namn och kan fråga om skjuts. Räknas aldrig som dryck. Nollställs kl 05." })]), sw]));
     try { var ex = RD() && RD().ikvExtra(on); if (ex) ikvEl.appendChild(ex); } catch (e) {}   // lane ride: car note + the ÖL! rule
   }
 

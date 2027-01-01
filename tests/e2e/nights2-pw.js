@@ -86,7 +86,7 @@ async function card1(browser) {
   ok("[bug] 1st drink of the night, no group: the card 'Vem är du ute med?' shows", c.up && c.title === "Vem är du ute med?" && c.role === "dialog", c);
   ok("[bug] the card is on screen, above ÖL! (never over it), max 460 px wide", c.up && c.box.l >= 0 && c.box.r <= c.vw && c.box.b < c.beer.t && c.box.w <= 460, c);
   ok("[bug] one primary button; every button >= 44 px", c.up && c.primary === 1 && c.btns.every((b) => b.h >= 44 && b.w >= 44), c.btns);
-  ok("[bug] buttons: Bjud in gänget, Jag har en kod, Jag är själv, ✕ Stäng", c.up && ["Bjud in gänget", "Jag har en kod", "Jag är själv"].every((t) => c.btns.some((b) => b.x === t)) && c.btns.some((b) => b.a === "Stäng"), c.btns);
+  ok("[bug] buttons: Bjud in gruppen, Jag har en kod, Jag är själv, ✕ Stäng", c.up && ["Bjud in gruppen", "Jag har en kod", "Jag är själv"].every((t) => c.btns.some((b) => b.x === t)) && c.btns.some((b) => b.a === "Stäng"), c.btns);
   ok("[bug] the push question is in the card (push works, not answered)", c.push, c);
   const t1 = await toasts(page), s1 = await stripUp(page);
   ok("[bug] one answer per tap: no 'Vilken sort?' strip, no 'Öl nr' toast", !s1 && !/Öl nr/.test(t1), { s1, t1 });
@@ -106,7 +106,7 @@ async function card1(browser) {
   const g = await page.evaluate(() => ({ card: !!document.querySelector(".fn2"), sheet: !!document.querySelector(".jn-inv"), share: !!document.querySelector(".jn-share"),
     txt: (document.querySelector(".jn-inv") || {}).innerText || "" }));
   await shot(page, "after-invite-sheet");
-  ok("[bug] 'Bjud in gänget' makes the group 'Antons gäng' and opens the invite sheet (QR, code, Dela länk)",
+  ok("[bug] 'Bjud in gruppen' makes the group 'Antons gäng' and opens the invite sheet (QR, code, Dela länk)",
     st.created && st.created.p_name === "Antons gäng" && !g.card && g.sheet && g.share && /QWE234/.test(g.txt), { created: st.created, g });
   await page.evaluate(() => { const b = document.getElementById("sheet-close"); if (b) b.click(); });
   await wait(page, 600);

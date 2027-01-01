@@ -137,7 +137,9 @@ const R = {};   // numbers for DONE.md
     /* ---------- fixP (test teams round 2, N-01 / N-02 / N-21): only with --part chat (own CI shard "perfchat") ---------- */
     /* 6. N-01 sign-in burst: a phone with no account (lazy start) taps a button → the account is made → ≤ 12 requests in 15 s */
     if (!MEASURE && PART === "chat") try {
-      const S = { mode: "new", bundles: [] };
+      // r-fix (27 Dec): mode "n66" = the live server (0466 is live since November). In mode "new" (before 0466) the server refuses
+      // group_status_v3 in a bundle; the group card asks it since R-24, so it went alone and the count was 13.
+      const S = { mode: "n66", bundles: [] };
       const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, { clean: true });
       await ctx.addInitScript(() => { if (sessionStorage.getItem("pf.si")) return; sessionStorage.setItem("pf.si", "1");
         ["olnu.age18", "olnu.intro", "olnu.newsPn", "olnu.notifAsked", "olnu.installSeen", "olnu.locOk"].forEach((k) => localStorage.setItem(k, "1"));

@@ -4,7 +4,6 @@
 .f2-chip { display: inline-block; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: 600; line-height: 1.4;
   background: var(--ds-raised, rgba(255,255,255,.08)); color: var(--ds-text-2, #c9d0cd); }
 .f2-chip.ok { background: rgba(61,220,132,.14); color: var(--ds-green, #3ddc84); }
-.f2-nowrow .f2-slot { margin-top: 6px; }
 .nr-flist .f2-menu { list-style: none; padding: 8px 0 10px; border-bottom: 1px solid var(--line-soft, rgba(255,255,255,.1)); }
 .nr-flist .f2-menu.confirm { margin-top: 0; padding: 12px; border: 1px solid var(--red, #ff3b3b); background: rgba(255,59,59,.08); border-radius: var(--r-md); }
 .f2-menu .row { display: flex; flex-wrap: wrap; gap: 8px; }

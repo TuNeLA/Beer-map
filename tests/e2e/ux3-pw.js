@@ -28,7 +28,7 @@ const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".toast
         case "my_groups": return J(r, [{ id: G, name: "Ludvika Lager", code: "ABC234", member_count: 4, active_count: 3 }, { id: "22222222-2222-3333-4444-555555555555", name: "Jobbet", code: "XYZ789", member_count: 9, active_count: 0 }]);
         case "group_status_v3": case "group_status_v2": return J(r, [{ name: "Anton", k: "k0", is_me: true, beers: 3, others: 0, live: true, total: 40, meriter: 12 }, { name: "Lisa", k: "k1", is_me: false, beers: 2, others: 0, live: true, total: 18, meriter: 5 }]);
         case "group_msgs": return J(r, b.p_after_id > 0 ? [] : [
-          { id: 1, name: "Lisa", body: "Va ä ni?", created_at: day(3, 21), is_me: false },
+          { id: 1, name: "Lisa", body: "Va är ni?", created_at: day(3, 21), is_me: false },
           { id: 2, name: "Oskar", body: "La Parma!", created_at: day(3, 22), is_me: false },
           { id: 3, name: "Anton", body: "Kommer", created_at: day(1, 20), is_me: true },
           { id: 4, name: "Oskar", body: "🚁🚁🚁", created_at: day(0, 0), is_me: false }]);

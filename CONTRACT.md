@@ -2250,11 +2250,14 @@ No new map buttons. A missing RPC (old server) = that part hides.
   lat, lng, acc, pos_at, start_dist, notified, home_notified, msg_id)` (ONE position per walk, overwritten, cleared at the end) · `walk_views(walk_id, user_id, seen_at)`.
 | name | params | returns | errors |
 |---|---|---|---|
-| `walk_start` | `p_home_lat, p_home_lng, p_keys text[] (friend_list keys), p_group_ids uuid[], p_group_id (where ✅ is posted), p_lat, p_lng, p_acc, p_name` | mine json `{id, live, started_at, ends_at, ended_at, end_reason, group_id, group_name, n, watching, seen_by, pos_at, msg_id}` | `invalid_home`, `no_viewers`, `too_many` (30), `slow_down` (1 / 10 s, 8 / 12 h) |
+| `walk_start` | `p_home_lat, p_home_lng (0616: both may be null = a walk without a home point), p_keys text[] (friend_list keys), p_group_ids uuid[], p_group_id (where ✅ is posted), p_lat, p_lng, p_acc, p_name` | mine json `{id, live, started_at, ends_at, ended_at, end_reason, group_id, group_name, n, watching, seen_by, pos_at, msg_id}` | `invalid_home`, `no_viewers`, `too_many` (30), `slow_down` (1 / 10 s, 8 / 12 h) |
 | `walk_ping` | `p_id, p_lat, p_lng, p_acc` (max every 2 s) | mine json + `ok` | `walk_not_found`, `invalid_position` |
 | `walk_end` | `p_id, p_reason home\|stop, p_line` ({n} = name, ≤ 120, no links) | mine json + `group_id`; `home` inserts "✅ {n} ä hemma! 🏠" into the walk's group chat | `walk_not_found` |
 | `walk_poll` | – | `{v, now, mine (live or ended < 10 min), watching:[{id, name, group_name, live, lat, lng, acc (only while live), pos_at, age_s, home_lat, home_lng, start_dist, started_at, ends_at, ended_at, end_reason}]}` (live or ended < 15 min); marks me as watching | – |
 - Viewers = friends + group-mates only (`olnu_inv_resolve`). Every walk RPC ends walks past 2 h (`timeout`). Erase sweep → trigger `walks_anon` ends and clears.
+  The phone sends the home with 3 decimals already. 0568: trigger `walks_end_clear` clears `home_lat` / `home_lng` at every end (home, stop, replaced, timeout);
+  `gw_walk_timers.last_lat` / `last_lng` (0313) go away with OK / cancel, or after 24 h with no answer.
+  0569: the 30-day job `olnu_retention_run` (0210, flag `retention`) also clears places, place names and the note of rides (`pickup_reqs`); area names stay.
 - notify-group: `{event:"walk", walk_id}` → viewers, claim `notified` (caller's, live, < 5 min), title 1 of 6 ("🏠 {namn} går hem – följ med på kartan"), url `/?walk=<id>`,
   tag `olnu-walk-<id>`, TTL 30 min. `{event:"walk_home", walk_id}` → same viewers, claim `home_notified` (ended home < 10 min), "✅ {namn} ä hemma! 🏠", same tag, TTL 1 h.
   Reasons `no_walk`, `no_viewers`.
@@ -3179,11 +3182,12 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
   manifest link is added when the beta page has none. `?v=<hash>` files: cache first. Others: network first. A beta 404 /
   network error for a file → the stable answer; beta page unreachable and not cached → the stable app (choice stays).
   sw.js itself always stays the stable one (the launcher). Supabase, tiles, CDNs: untouched → same account.
-- **Safety net**: js/kanal.js posts `pn-kanal-alive` when it runs and `pn-kanal-ok` from `mods("init")`. No ok within
-  12 s (25 s after alive) while the page is open and visible → stable at once (`fell`), open pages are reloaded, the stable
-  app shows "Betan kunde inte starta – du kör vanliga versionen" once (`fellShown`). A beta start that never answered
-  (worker stopped) counts as a crash; 2 crashes → stable. `?kanal=stabil` in any page URL → stable (toast "Du kör vanliga
-  versionen.", the URL is cleaned).
+- **Safety net** (I-168, 26 Dec: it never turns the choice off): js/kanal.js posts `pn-kanal-alive` when it runs and `pn-kanal-ok`
+  from `mods("init")`. No ok within 12 s (25 s after alive; each beta file that arrives restarts the clock, max 60 s) while the
+  page is visible → the stable app now, and a pause: `rest` = the time of the next try (1 min, 10 min, 1 h, 6 h, 12 h; `falls` counts,
+  an ok clears it). Only a navigation ends a pause. A beta start that never answered counts as a crash; 2 crashes = a pause too.
+  The stable app says it once (`fellShown`). Old records `{ch:"stable", by:"timeout"|"crash"}` and a lost record (localStorage
+  `olnu.kanal` = "beta") turn the beta on again. Off only by the user's switch or `?kanal=stabil`. Test: tests/e2e/kanal-pw.js.
 - **Version tag**: the beta build's own fixed "BETA <sha>" badge (`#olnu-beta`). Beta code is detected by `window.PN_BETA`
   (beta.js) or that badge.
 - **Rapportera fel**: in beta code the text starts with "[beta <sha>] " and meta `v` = "beta <sha> · <app.js v>".

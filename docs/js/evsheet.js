@@ -1,8 +1,8 @@
 /* Öl Nu — 📅 EVENT-KNAPPEN + EVENT-ARKET 2 (CONTRACT "SPORT + 📅 EVENT-KNAPPEN", "📅 EVENT MÅNAD", "📅 EVENT-ARKET 2").
-   The round 📅 button (badge = events tonight) opens the "📅 Event" sheet: ONE segmented control Ikväll · Helgen · 7 dagar · Månad
-   (Månad = events_near3, 31 days, on demand), ONE scroll row of type chips with counts, "👥 Vänner går" (events_going, 0127),
-   "🗺️ Visa på kartan" (pins on the main map; HUD chip "📅 ✕", off after 2 h), rows under sticky day headers with ONE "Jag går"
-   toggle (event_go + a ⏰ push 1 h before + one "📣 Säg till gruppen?" offer), TV matches of a day folded into one row.
+   The round 📅 button (badge = events tonight) opens the event sheet (R-26, I-167, picture designs/2). Top to bottom: plum top "Ikväll i
+   Ludvika · 3 saker händer" · the NEXT event as a big card (who goes, "Jag går") · the other rows (8, then "Visa fler"; TV matches of a day
+   fold) · Ikväll / Helgen / Månad (31 days, on demand; always in view at the bottom edge) · type chips with counts · "Visa på kartan"
+   (pins on the main map; HUD chip, off after 2 h) · "Sök eller tipsa" (opens the search field on top). "Jag går" = event_go + a push 1 h before.
    Tap a row → detail view in the same sheet (a SHEETNAV level: header ‹): who goes, JAG GÅR, Visa på kartan, Biljett,
    Bjud in (→ Bjud in gänget = EVENTS.go rally · Välj vänner = INVITE.openCreate), "📺 Visas på" (SPORT.pubs) for TV.
    Data: events_near2(lat, lng, 7) at sign-in, max every 10 min, and when the sheet opens (cache 2 min). Old database: EVENTS'
@@ -23,74 +23,63 @@
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   /* ---------- texts (dalmål + military, ä for é) ---------- */
   var T = {
-    title: ["📅 Event", "📅 Events"],
-    btn: ["Event", "Events"],
-    times: [["tonight", "Ikväll", "Tonight"], ["weekend", "Helgen", "Weekend"], ["week", "7 dagar", "7 days"], ["month", "Månad", "Month"]],
-    types: [["all", "Alla", "All"], ["quiz", "🎤 Quiz", "🎤 Quiz"], ["live", "🎸 Live", "🎸 Live"], ["fotboll", "⚽ Fotboll", "⚽ Football"],
+    title: ["📅 Event", "📅 Events"], btn: ["Event", "Events"], times: [["tonight", "Ikväll", "Tonight"], ["weekend", "Helgen", "Weekend"], ["month", "Månad", "Month"]],
+    heads: { tonight: ["Ikväll", "Tonight"], weekend: ["Helgen", "The weekend"], month: ["Månaden", "The month"], week: ["Veckan", "The week"] },
+    types: [["all", "Alla", "All"], ["kvall"].concat(["Kväll", "Night out"]), ["quiz", "🎤 Quiz", "🎤 Quiz"], ["live", "🎸 Live", "🎸 Live"], ["fotboll", "⚽ Fotboll", "⚽ Football"],
       ["hockey", "🏒 Hockey", "🏒 Hockey"], ["tv", "📺 På TV", "📺 On TV"], ["fest", "🎉 Fest", "🎉 Party"]],
     show: ["📍 Visa på kartan", "📍 Show on the map"], ticket: ["🎟️ Biljett", "🎟️ Tickets"], inv: ["📨 Bjud in", "📨 Invite"], go: ["🪖 Vi går!", "🪖 We're going!"],
     gar: ["Jag går", "I'm going"],   // review13 T-40 (UX-16): "Går" read as "walks"
     garOn: ["✓ Jag går", "✓ I'm going"], garBig: ["Jag går", "I'm going"], garBigOn: ["✓ Jag går", "✓ I'm going"],
-    invGang: ["Bjud in gänget", "Invite the crew"], invPick: ["Välj vänner", "Pick friends"],
-    back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
-    tip: ["➕ Tipsa om ett event", "➕ Add an event"],
-    friends: ["👥 Vänner går", "👥 Friends going"],
-    tvFold: ["📺 {n} matcher på TV {nar}", "📺 {n} matches on TV {nar}"], tvFoldDay: ["📺 {n} matcher på TV", "📺 {n} matches on TV"],
-    tvPubs: ["📺 Visas på: {list}", "📺 Showing at: {list}"],
+    invGang: ["Bjud in gruppen", "Invite the group"], invPick: ["Välj vänner", "Pick friends"], back: ["‹ Tillbaka", "‹ Back"], mapTg: ["🗺️ Visa på kartan", "🗺️ Show on map"],
+    tip: ["➕ Tipsa om ett event", "➕ Add an event"], friends: ["👥 Vänner går", "👥 Friends going"],
+    tvFold: ["📺 {n} matcher på TV {nar}", "📺 {n} matches on TV {nar}"], tvFoldDay: ["📺 {n} matcher på TV", "📺 {n} matches on TV"], tvPubs: ["📺 Visas på: {list}", "📺 Showing at: {list}"],
     // evsearch I-73 / I-74: search box + "go to the game"
     sPh: ["Sök ort eller event", "Search a town or event"], sClr: ["Rensa sökningen", "Clear search"],
     sBusy: ["Söker…", "Searching…"], sPlaces: ["{n} platser", "{n} places"], sNear: ["närmast {t}", "nearest {t}"],   // night3 I-96
      sN: ["{n} träffar för \u201d{q}\u201d · 30 dagar", "{n} results for \u201c{q}\u201d · 30 days"],
     sNone: ["Inga event för \u201d{q}\u201d de närmaste 30 dagarna.", "No events for \u201c{q}\u201d in the next 30 days."],
     venue: ["På plats: {plats} · {tid}", "At the arena: {plats} · {tid}"], buy: ["Köp biljett", "Buy tickets"],
-    gameLink: ["Matchsidan", "Match page"], arenaShow: ["Visa arenan", "Show the arena"],
-    tvNoPub: ["📺 Ingen krog är flaggad för sport än. Tryck 👍 i krogens ruta när du ser en storbild!",
+    gameLink: ["Matchsidan", "Match page"], arenaShow: ["Visa arenan", "Show the arena"], tvNoPub: ["📺 Ingen krog är flaggad för sport än. Tryck 👍 i krogens ruta när du ser en storbild!",
       "📺 No pub flagged for sports yet. Tap 👍 in a bar's sheet when you see a big screen!"],
     noPubAct: ["📺 Ingen sportkrog i närheten än. Flagga en med 👍 i krogens ruta.", "📺 No sports pub nearby yet. Flag one with 👍 in a bar's sheet."],
     now: ["pågår nu", "on now"], starting: ["börjar nu", "starting now"],
-    inMin: ["om {n} min", "in {n} min"], inH: ["om {n} tim", "in {n} h"], tomorrow: ["i morgon", "tomorrow"], inD: ["om {n} dar", "in {n} days"],
-    pending: ["⏳ väntar på godkännande", "⏳ waiting for approval"],
-    src: ["Matchdata: stats.swehockey.se · TheSportsDB · Football data provided by the Football-Data.org API",
+    inMin: ["om {n} min", "in {n} min"], inH: ["om {n} tim", "in {n} h"], tomorrow: ["i morgon", "tomorrow"], inD: ["om {n} dagar", "in {n} days"],
+    pending: ["⏳ väntar på godkännande", "⏳ waiting for approval"], src: ["Matchdata: stats.swehockey.se · TheSportsDB · Football data provided by the Football-Data.org API",
       "Match data: stats.swehockey.se · TheSportsDB · Football data provided by the Football-Data.org API"],
-    nGo: ["{n} går", "{n} going"], nAll: ["{n} går totalt", "{n} going in total"],
-    remind: ["⏰ Vi pockar på dig 1 tim innan.", "⏰ We'll remind you 1 h before."],
+    nGo: ["{n} går", "{n} going"], nAll: ["{n} går totalt", "{n} going in total"], remind: ["⏰ Vi pockar på dig 1 tim innan.", "⏰ We'll remind you 1 h before."],
     // d-social (design 09): the ONE empty state: a fact, what the screen shows, one action. {vad} = the filter, {nar} = the time
-    none: ["Inga {vad} {nar}", "No {vad} {nar}"],
-    noneHelp: ["Vet du något som händer? Tipsa, så ser hela stan det.", "Do you know of something? Add it, and the whole town sees it."],
-    noneAct: ["Tipsa om ett event", "Add an event"],
-    tellTo: ["Till {grupp}", "To {grupp}"], tellSending: ["Skickar…", "Sending…"], tellSent: ["Skickat", "Sent"],
+    none: ["Inga {vad} {nar}", "No {vad} {nar}"], noneHelp: ["Vet du något som händer? Tipsa, så ser hela stan det.", "Do you know of something? Add it, and the whole town sees it."],
+    noneAct: ["Tipsa om ett event", "Add an event"], tellTo: ["Till {grupp}", "To {grupp}"], tellSending: ["Skickar…", "Sending…"], tellSent: ["Skickat", "Sent"],
     tellFail: ["Inte skickat – tryck för att försöka igen", "Not sent – tap to try again"],
     jumped: DIALEKT.list("evsheet.jumped", ["Ikväll är det dödtyst, så det är helgen istället.", "Ikväll händer inget – spaningen visar helgen.", "Tomt ikväll. Vi hoppade fram till helgen åt dig."], {n: 3}),
-    jumpedEn: ["Nothing tonight – here's the weekend instead."],
+    jumpedEn: ["Nothing tonight – here's the weekend instead."], jumpedSoon: ["Inget ikväll eller i helgen. Här är det som kommer.", "Nothing tonight or this weekend. Here is what comes next."],
+    sOpen: ["Sök eller tipsa", "Search or add"], sOpenSub: ["Ort, quiz, konsert, match", "Town, quiz, concert, match"], sClose: ["Stäng sökningen", "Close the search"],
     jumpedMonth: ["Inget den närmaste veckan. Här är resten av månaden.", "Nothing this week. Here is the rest of the month."], noneDays: ["de närmaste {n} dagarna", "in the next {n} days"],   // fixD P-21
     next: ["Nästa: {nar} · {titel}", "Next: {nar} · {titel}"], nextAct: ["Visa nästa event", "Show the next event"],
     whenTxt: { tonight: ["ikväll", "tonight"], tomorrow: ["i morron", "tomorrow"], weekend: ["i helgen", "this weekend"], week: ["den här veckan", "this week"], month: ["den närmaste månaden", "this month"] },
-    whatTxt: { all: ["event", "events"], quiz: ["quiz", "quizzes"], live: ["livespelningar", "live gigs"], fotboll: ["fotbollsmatcher", "football matches"],
+    whatTxt: { all: ["event", "events"], kvall: ["kvällsevent", "night-out events"], quiz: ["quiz", "quizzes"], live: ["livespelningar", "live gigs"], fotboll: ["fotbollsmatcher", "football matches"],
       hockey: ["hockeymatcher", "hockey games"], tv: ["TV-matcher", "TV matches"], fest: ["fester", "parties"] },
     goOk: DIALEKT.list({0: "evsheet.goOk#0#4", 2: "evsheet.goOk#1#4", 3: "evsheet.goOk#2#4", 4: "evsheet.goOk#3#4"}, ["✓ Du går på {titel}. Anteckna i krigsdagboken!", "✓ Anmäld till {titel}. Uppställning {nar}!", "✓ {titel} – du är på listan. Ingen återvändo nu.",
       "✓ Klart: {titel} {nar}. Ta på dig dom bra byxorna.", "✓ Du går! {titel} {nar}. Truppen ser att du kommer."]),
     goOkEn: ["✓ You're going to {titel}."],
     goOff: DIALEKT.list({1: "evsheet.goOff#0#2", 2: "evsheet.goOff#1#2"}, ["Avanmäld från {titel}. Vi säger inget till nån.", "Okej, du går inte på {titel}. Soffan vinner idag.", "Struken från listan: {titel}."]),
-    goOffEn: ["Not going to {titel} any more."],
-    tellAsk: ["📣 Säg till gruppen?", "📣 Tell your group?"], tellNo: ["Nä tack", "No thanks"],
+    goOffEn: ["Not going to {titel} any more."], tellAsk: ["📣 Säg till gruppen?", "📣 Tell your group?"], tellNo: ["Nä tack", "No thanks"],
     tellMsg: DIALEKT.list({0: "evsheet.tellMsg#0#4", 1: "evsheet.tellMsg#1#4", 3: "evsheet.tellMsg#2#4", 4: "evsheet.tellMsg#3#4"}, ["📅 Jag går på {titel} {nar} ({plats}). Hänger nån med?", "📅 {titel} {nar} på {plats} – jag är där. Vem mer?",
-      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ mä!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
+      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ med!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
       "📅 Ska på {titel} {nar} ({plats}). Den som följer med får en kall."]),
     tellMsgEn: ["📅 I'm going to {titel} {nar} ({plats}). Who's in?"],
     tellOk: DIALEKT.list("evsheet.tellOk", ["📣 Sagt till {grupp}!", "📣 {grupp} har fått veta. Nu finns ingen ursäkt."], {n: 2}), tellOkEn: ["📣 Told {grupp}!"],
-    tellDone: ["Gruppen vet redan 👍", "The group already knows 👍"],
-    noGroup: ["Du är inte med i nån grupp än.", "You're not in a group yet."],
+    tellDone: ["Gruppen vet redan 👍", "The group already knows 👍"], noGroup: ["Du är inte med i någon grupp än.", "You're not in a group yet."],
     whoNone: DIALEKT.list({0: "evsheet.whoNone#0#2", 1: "evsheet.whoNone#1#2"}, ["Ingen i gänget har sagt Jag går än – bli först!", "Inte en kotte från gänget än. Visa vägen!", "Inga kompisar anmälda. Någon måste ju gå först."]),
     whoNoneEn: ["None of your friends is going yet – be the first!"],
     mapOn: DIALEKT.list("evsheet.mapOn", ["🗺️ {n} event på kartan. Stäng av med 📅-knappen eller chipet.", "🗺️ {n} event utplacerade på kartan. Spana!"], {n: 2}),
-    mapOnEn: ["🗺️ {n} events on the map."],
-    mapNone: ["Inga av dom här eventen har en plats på kartan.", "None of these events has a spot on the map."],
-    mapChip: ["📅 ✕ {n} på kartan", "📅 ✕ {n} on map"],
-    gone: ["🔗 Hittade inte det eventet – det har nog gått ut.", "🔗 Could not find that event – it has probably ended."],
+    mapOnEn: ["🗺️ {n} events on the map."], mapNone: ["Inga av de här eventen har en plats på kartan.", "None of these events has a spot on the map."],
+    mapChip: ["📅 ✕ {n} på kartan", "📅 ✕ {n} on map"], gone: ["🔗 Hittade inte det eventet – det har nog gått ut.", "🔗 Could not find that event – it has probably ended."],
     slow: ["Lugn i leden – vänta en sekund.", "Easy – wait a second."],
-    err: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."]
+    err: ["Något gick fel. Försök igen.", "Something went wrong. Try again."]
   };
-  var ICON = { quiz: "🎤", karaoke: "🎤", live: "🎸", dj: "🎧", standup: "🎭", party: "🎉", other: "📅", fotboll: "⚽", hockey: "🏒", sport: "🏟️" };
+  var ICON = { quiz: "mic", karaoke: "mic", live: "music", dj: "speaker", standup: "mic", party: "party", fotboll: "ball", sport: "trophy" };   // app icons (R-26: no emoji)
+  var STICK = '<svg class="evs-pi pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3l6 14h6v3h-7.5L10 17.5"/><path d="M4 20h3.5"/></svg>';
   /* ---------- time ---------- */
   var TZ = "Europe/Stockholm";
   function hhmm(iso) {
@@ -148,12 +137,22 @@
   function isSport(e) { return e.kind === "sport" || !!e.sport; }
   function inType(e, t) {
     if (t === "all") return true;
+    if (t === "kvall") return isNight(e);
     if (t === "quiz") return e.kind === "quiz" || e.kind === "karaoke";
     if (t === "live") return e.kind === "live" || e.kind === "standup";
     if (t === "fest") return e.kind === "party" || e.kind === "dj";
     return t === "tv" ? !!e.tv : sportOf(e) === t;
   }
-  function icon(e) { return e.tv ? "📺" : ICON[sportOf(e) || ""] || ICON[e.kind] || "📅"; }
+  var FILM = /\((tal|text|txt)\s*:|\b(dubbad|dubbat|sv\.? tal|svenskt tal)\b|\b(bio|biograf|biosalongen|filmstaden|julbio|utebio|sommarbio)\b/i;   // R-48: cinema and children's events never show (same words as scripts/ev-night.mjs)
+  var KIDS = /(^|[^a-zåäö])(barn|barnen|barnens|barnteater|barnföreställning|barndisco|familjeföreställning|familjedag|sagostund|babblarna|bamse|pippi)(?![a-zåäö])/i;
+  function notForNight(e) { var t = String(e.title || ""); return !e.tv && (FILM.test(t) || FILM.test(String(e.place || "")) || KIDS.test(t)); }
+  function isNight(e) {   // the "Kväll" chip: starts 17:00–04:59, and a night-out kind or anything else at a bar
+    var h = +hhmm(e.starts_at).slice(0, 2); return !e.tv && !isSport(e) && (h >= 17 || h < 5) && (/^(quiz|karaoke|live|standup|dj|party)$/.test(e.kind || "") || !!e.bar_id);
+  }
+  function kindOf(e) { return sportOf(e) || (e.tv ? "tv" : e.kind) || "other"; }
+  function icon(e) { var k = kindOf(e); return k === "hockey" ? STICK : pni(k === "tv" ? "tv" : ICON[k] || "calendar"); }
+  function tile(e, cls) { return A.el("span", { class: "evs-k" + (cls ? " " + cls : ""), "data-k": isSport(e) ? "sport" : kindOf(e), "aria-hidden": "true", html: icon(e) }); }
+  function noEmo(s) { return String(s || "").replace(/^[^\p{L}\p{N}"“”'(]+/u, ""); }
   /* ---------- data ---------- */
   function where() {
     var p = null;
@@ -210,10 +209,10 @@
     if (busy) { wantMore = Math.max(wantMore, days); return loadP ? loadP.then(null, function () { return cache.rows; }) : Promise.resolve(cache.rows); }
     busy = true;
     var done = function (rows, v2, d) {
-      busy = false; cache = { at: Date.now(), key: key, rows: dedupe(rows || []), v2: v2, days: d || 7 }; badge();
+      busy = false; cache = { at: Date.now(), key: key, rows: dedupe(rows || []).filter(function (e) { return e && !notForNight(e); }), v2: v2, days: d || 7 }; badge();
       setTimeout(dueCheck, 0);
       var w = Math.min(wantMore, maxDays()); wantMore = 0;
-      if (w > cache.days) setTimeout(function () { load(true, w).then(function () { if (listBox && document.body.contains(listBox)) draw(); }); }, 0);
+      if (w > cache.days) setTimeout(function () { load(true, w).then(function () { if (live()) draw(); }); }, 0);
       return cache.rows;
     };
     if (off) return (loadP = fallback().then(function (rows) { return done(rows, false, 7); }));
@@ -350,7 +349,7 @@
       if (!groups.length) { A.toast(two("noGroup"), { err: true }); return; }
       if (groups.length === 1) { tell(e, groups[0]); return; }
       tellFor = String(e.id); groupsCache = groups;
-      if (listBox && document.body.contains(listBox)) openDetail(e.id); else { open(); setTimeout(function () { openDetail(e.id); }, 50); }
+      if (live()) openDetail(e.id); else { open(); setTimeout(function () { openDetail(e.id); }, 50); }
     });
   }
   var groupsCache = null, groupsBusy = false;
@@ -469,62 +468,75 @@
   try { var saved = JSON.parse(localStorage.getItem(FILTER_KEY) || "null"); if (saved && saved.type) st.type = saved.type; } catch (e) {}
   function save() { try { localStorage.setItem(FILTER_KEY, JSON.stringify({ type: st.type })); } catch (e) {} }
   function two(k) { return L(T[k][0], T[k][1]); }
-  var listBox = null, bodyEl = null, segEl = null, chipsEl = null, toolsEl = null, frEl = null, tipEl = null, detailEl = null, detailId = null, detailTimer = 0;
+  var sWrap = null, noteEl = null, heroEl = null, listBox = null, bodyEl = null, segEl = null, chipsEl = null, toolsEl = null, frEl = null, tipEl = null, detailEl = null, detailId = null, detailTimer = 0;
   var tvOpen = {}, jumpedOnce = false, jumpNote = "", userTime = false, emptyAsked = false;   // fixD P-21: userTime = the user picked a range
   function open() {
     if (!A) return;
-    A.openSheet(two("title"), function (body) {
-      bodyEl = body; detailEl = null; detailId = null; tvOpen = {}; emptyAsked = false;
-      sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false;   // evsearch: a new sheet starts without a search
+    A.openSheet(headTxt(), function (body) {
+      bodyEl = body; detailEl = null; detailId = null; tvOpen = {}; emptyAsked = false; shown = FIRST;
+      sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false; sq.open = false;   // evsearch: a new sheet starts without a search
       body.classList.remove("evs-in-detail");   // ownerfix 1: a detail view left over on the shared #sheet-body hid the list
       body.classList.add("evs-body");
-      var bar = A.el("div", { class: "evs-bar" });
-      bar.appendChild(searchBox());
+      var add = function (e) { body.appendChild(e); return e; };
+      sWrap = add(A.el("div", { class: "evs-swrap", hidden: "" })); sWrap.appendChild(searchBox());
+      sWrap.appendChild(tipEl = A.btn(two("tip"), "ds-btn ds-btn-ghost btn-block evs-tip", tip));
+      noteEl = add(A.el("p", { class: "evs-sum", hidden: "" }));
+      heroEl = add(A.el("div", { class: "evs-herobox", hidden: "" }));
+      listBox = add(A.el("div", { class: "evs-list", "aria-live": "polite" }));
+      frEl = add(A.el("div", { class: "evs-friends", hidden: "" }));
+      var bar = add(A.el("div", { class: "evs-bar evs-foot" })), sw = A.el("div", { class: "evs-segw" });
       segEl = A.el("div", { class: "ds-seg evs-time", role: "tablist", "aria-label": L("När", "When") });
       T.times.forEach(function (t) {
-        var b = A.el("button", { type: "button", role: "tab", "data-t": t[0], "aria-selected": String(st.time === t[0]), onclick: function () {
-          setTime(t[0], true);
-        } });
-        b.appendChild(A.el("span", { class: "evs-seg-l", text: L(t[1], t[2]) }));
-        b.appendChild(A.el("b", { class: "evs-seg-n" }));
+        var b = A.el("button", { type: "button", role: "tab", "data-t": t[0], "aria-selected": String(st.time === t[0]), onclick: function () { setTime(t[0], true); } });
+        b.appendChild(A.el("span", { class: "evs-seg-l", text: L(t[1], t[2]) })); b.appendChild(A.el("b", { class: "evs-seg-n" }));
         segEl.appendChild(b);
       });
       chipsEl = A.el("div", { class: "evs-chips", role: "group", "aria-label": L("Vad", "What") });
       chipsEl.addEventListener("scroll", function () { chipFades(chipsEl); }, { passive: true });   // ui1 B4
-      bar.appendChild(segEl); bar.appendChild(chipsEl);
-      body.appendChild(bar);
-      requestAnimationFrame(function () { stickTop(body, bar); });
-      // ui1 B3: the chip row / counts change height after the data comes → keep the day headers right under the bar
-      try { if (window.ResizeObserver) { var ro = new ResizeObserver(function () { stickTop(body, bar); chipFades(chipsEl); }); ro.observe(bar); body.__evsRO = ro; } } catch (e) {}
-      toolsEl = A.el("div", { class: "evs-tools" });
-      body.appendChild(toolsEl);
-      frEl = A.el("div", { class: "evs-friends", hidden: "" });
-      body.appendChild(frEl);
-      listBox = A.el("div", { class: "evs-list", "aria-live": "polite" });
-      body.appendChild(listBox);
-      tipEl = A.btn(two("tip"), "ds-btn ds-btn-ghost btn-block evs-tip", tip);
-      body.appendChild(tipEl);
-      body.appendChild(A.el("p", { class: "evs-src", text: two("src") }));
+      sw.appendChild(segEl); bar.appendChild(sw); bar.appendChild(chipsEl);
+      toolsEl = add(A.el("div", { class: "evs-tools" }));
+      var so = add(A.el("button", { type: "button", class: "evs-sopen", onclick: function () { searchOpen(true); } }));
+      so.innerHTML = '<span class="evs-k" data-k="find" aria-hidden="true">' + pni("search") + '</span><span class="evs-txt"><b>' + U.esc(two("sOpen")) + "</b><small>" + U.esc(two("sOpenSub")) + "</small></span>" + pni("chev-right");
+      add(A.el("p", { class: "evs-src", text: two("src") }));
       var first = load(false, st.time === "month" ? 31 : 7);   // asked before the first draw: draw() knows an answer is on its way
       draw();
-      try { if (window.SPORT && window.SPORT.load) window.SPORT.load(false).then(function () { if (listBox && document.body.contains(listBox)) repaint(); }); } catch (e) {}
+      try { if (window.SPORT && window.SPORT.load) window.SPORT.load(false).then(function () { if (live()) repaint(); }); } catch (e) {}
       first.then(function () {
-        if (!listBox || !document.body.contains(listBox)) return;
+        if (!live()) return;
         autoJump(); draw();
-        loadGoing(false).then(function () { if (listBox && document.body.contains(listBox)) repaint(); });
+        loadGoing(false).then(function () { if (live()) repaint(); });
       });
-    }, { onClose: function () { try { if (bodyEl && bodyEl.__evsRO) { bodyEl.__evsRO.disconnect(); bodyEl.__evsRO = null; } } catch (e) {}
-      try { if (bodyEl) bodyEl.classList.remove("evs-in-detail", "evs-body"); } catch (e) {}   // ownerfix 1: #sheet-body is shared by every sheet
+    }, { onClose: function () { try { if (bodyEl) bodyEl.classList.remove("evs-in-detail", "evs-body", "evs-sopened"); } catch (e) {}   // ownerfix 1: #sheet-body is shared by every sheet
       listBox = null; bodyEl = null; tipEl = null; detailEl = null; detailId = null; tellFor = null; if (tl && tl.st === "ok") tl = null; clearInterval(detailTimer); clearTimeout(sq.t); sq.seq++; } });
+  }
+  function live() { return !!(listBox && document.body.contains(listBox)); }
+  // R-26: the title says the range and the town, the small line how many ("Ikväll i Ludvika" · "3 saker händer")
+  function headTxt() {
+    var h = T.heads[st.time] || T.heads.tonight, p = where(), t = null;
+    try { t = window.CITIES.nearest(p.lat, p.lng); if (U.haversine(p.lat, p.lng, t.lat, t.lng) > 30000) t = null; } catch (e) { t = null; }   // no load: the title is right in the first frame; the events are within about 30 km
+    return L(h[0], h[1]) + (t && t.name ? L(" i ", " in ") + t.name : "");
+  }
+  function head(n) {
+    if (n != null) head.n = n;
+    var h = document.getElementById("sheet-title"), t = headTxt(), k = head.n || 0;
+    if (h && h.textContent !== t) h.textContent = t;
+    if (window.DS && DS.area) DS.area("event", k && !detailOpen() ? k + L(k === 1 ? " sak händer" : " saker händer", k === 1 ? " thing is on" : " things are on") : "");
+  }
+  function searchOpen(on) {
+    sq.open = on; if (!live()) return;
+    sWrap.hidden = !on; bodyEl.classList.toggle("evs-sopened", on);
+    if (!on) { clearQ(); return; }
+    bodyEl.scrollTop = 0; sq.x.hidden = false;
+    try { sq.inp.focus({ preventScroll: true }); } catch (e) {}
   }
   function tip() { try { if (window.EVENTS && window.EVENTS.tip) window.EVENTS.tip(null); } catch (e) {} }
   function setTime(t, user) {
     if (user) { leaveQ(); userTime = true; }
-    st.time = t; shown = 80; jumpNote = user ? "" : jumpNote;
+    st.time = t; shown = FIRST; jumpNote = user ? "" : jumpNote;
     if (segEl) segEl.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-selected", String(x.getAttribute("data-t") === st.time)); });
     draw();
     try { if (bodyEl) bodyEl.scrollTop = 0; } catch (x) {}
-    if (st.time === "month") load(false, 31).then(function () { if (listBox && document.body.contains(listBox)) { draw(); loadGoing(false).then(repaint); } });
+    if (st.time === "month") load(false, 31).then(function () { if (live()) { draw(); loadGoing(false).then(repaint); } });
   }
   // Research 3.3: never show an empty "Ikväll" first when the weekend / week has something (once per page life).
   function autoJump() {
@@ -532,19 +544,19 @@
     jumpedOnce = true;
     var c = function (t) { return cache.rows.filter(function (e) { return inTime(e, t) && inType(e, st.type); }).length; };
     if (c("tonight")) return;
-    var to = c("weekend") ? "weekend" : c("week") ? "week" : null;
+    var to = c("weekend") ? "weekend" : c("week") ? "month" : null;
     if (!to) { jumpMonth(c); return; }
-    jumpNote = sv() ? pick("jumped", T.jumped) : T.jumpedEn[0];
+    jumpNote = to === "month" ? two("jumpedSoon") : sv() ? pick("jumped", T.jumped) : T.jumpedEn[0];
     setTime(to, false);
   }
   // fixD P-21: nothing in 7 days → ask for the month (events_near3), show it at once when it has something (not after a user pick)
   function jumpMonth(c) {
-    if (maxDays() >= 31 && listBox) load(false, 31).then(function () { if (!listBox || !document.body.contains(listBox) || userTime || st.time !== "tonight" || searching()) return;
+    if (maxDays() >= 31 && listBox) load(false, 31).then(function () { if (!live() || userTime || st.time !== "tonight" || searching()) return;
       if (c("month")) { jumpNote = two("jumpedMonth"); setTime("month", false); } else draw(); }); }
   function rangeOf(e) { for (var i = 0; i < T.times.length; i++) if (inTime(e, T.times[i][0])) return T.times[i][0]; return null; }
   function nextAfter() { var now = Date.now(); return sorted(cache.rows.filter(function (e) { return e && !e.pending && now < endMs(e) && !inTime(e, st.time) && inType(e, st.type) && rangeOf(e); }))[0] || null; }
   function counts() {
-    var per = { all: 0 }, tt = { tonight: 0, weekend: 0, week: 0, month: 0 };
+    var per = { all: 0 }, tt = { tonight: 0, weekend: 0, month: 0 };
     cache.rows.forEach(function (e) {
       T.times.forEach(function (t) { if (inTime(e, t[0])) tt[t[0]]++; });
       if (!inTime(e, st.time)) return;
@@ -597,16 +609,13 @@
     if (!again) { requestAnimationFrame(function () { chipInView(c, true); }); setTimeout(function () { if (c.isConnected) chipInView(c, true); }, 260); }
   }
   function filtered() { return sorted(cache.rows.filter(function (e) { return inTime(e, st.time) && inType(e, st.type); })); }
+  function note(t, cls) { if (!noteEl) return; noteEl.className = "evs-sum" + (cls || ""); noteEl.textContent = t || ""; noteEl.hidden = !t; }
   function drawTools(all) {
     if (!toolsEl) return;
     toolsEl.innerHTML = "";
-    var sum = jumpNote || (all.length ? fill(L("{n} event", "{n} events"), { n: all.length }) : "");
-    var txt = A.el("span", { class: "evs-sum", text: sum });
-    toolsEl.appendChild(txt);
-    var onMap = !!mapFocus();
-    var pinable = all.filter(hasSpot).length;
-    toolsEl.hidden = !sum && !pinable && !onMap;
-    if (!pinable && !onMap) return;   // design2 small fix 7: nothing to show on the map = no switch (it was a disabled one)
+    var onMap = !!mapFocus(), pinable = all.filter(hasSpot).length;
+    toolsEl.hidden = !pinable && !onMap;
+    if (toolsEl.hidden) return;   // design2 small fix 7: nothing to show on the map = no switch (it was a disabled one)
     var tg = A.el("button", { type: "button", class: "evs-maptg", role: "switch", "aria-checked": String(onMap), onclick: function () { toggleMap(); } });
     tg.appendChild(A.el("span", { text: two("mapTg") }));
     tg.appendChild(A.el("i", { class: "evs-sw", "aria-hidden": "true" }));
@@ -614,23 +623,18 @@
   }
   function drawFriends() {
     if (!frEl) return;
-    var fr = gs.friends.filter(function (e) { var s = goState(e.id) || e; return s && (s.who || []).some(function (p) { return !p.me; }); });
-    frEl.innerHTML = "";
-    frEl.hidden = !fr.length;
+    var fr = gs.friends.filter(function (e) { if (inTime(e, st.time)) return false; var s = goState(e.id) || e; return s && (s.who || []).some(function (p) { return !p.me; }); });
+    frEl.innerHTML = ""; frEl.hidden = !fr.length;
     if (!fr.length) return;
-    frEl.appendChild(A.el("div", { class: "evs-fr-h", text: two("friends") }));
-    var row = A.el("div", { class: "evs-fr-row" });
+    frEl.appendChild(A.el("div", { class: "evs-fr-h", text: two("friends") })); var row = A.el("div", { class: "evs-fr-row" });
     fr.slice(0, 10).forEach(function (e) {
       var s = goState(e.id) || e;
       var c = A.el("button", { type: "button", class: "evs-frc" + (s.mine ? " evs-frc-me" : ""), "data-evs": String(e.id), onclick: function () { openDetail(e.id); } });
-      var top = A.el("span", { class: "evs-frc-top" });
-      top.appendChild(facesEl((s.who || []).filter(function (p) { return !p.me; }), 3));
+      var top = A.el("span", { class: "evs-frc-top" }); top.appendChild(facesEl((s.who || []).filter(function (p) { return !p.me; }), 3));
       var others = (s.who || []).filter(function (p) { return !p.me; }).length;
-      top.appendChild(A.el("b", { class: "evs-frc-n", text: String(Math.max(others, (s.n || 0) - (s.mine ? 1 : 0))) }));
-      c.appendChild(top);
-      c.appendChild(A.el("b", { class: "evs-frc-t", text: icon(e) + " " + String(e.title || "") }));
-      c.appendChild(A.el("span", { class: "evs-frc-s", text: [whenText(e.starts_at), e.tv ? "" : placeOf(e)].filter(Boolean).join(" · ") }));
-      row.appendChild(c);
+      top.appendChild(A.el("b", { class: "evs-frc-n", text: String(Math.max(others, (s.n || 0) - (s.mine ? 1 : 0))) })); c.appendChild(top);
+      c.appendChild(A.el("b", { class: "evs-frc-t", text: noEmo(e.title) }));
+      c.appendChild(A.el("span", { class: "evs-frc-s", text: [whenText(e.starts_at), e.tv ? "" : placeOf(e)].filter(Boolean).join(" · ") })); row.appendChild(c);
     });
     frEl.appendChild(row);
   }
@@ -640,19 +644,52 @@
     if (bodyEl) bodyEl.classList.toggle("evs-searching", searching());
     if (searching()) { drawSearch(); return; }
     drawBar();
-    listBox.innerHTML = "";
-    var all = filtered();
+    listBox.innerHTML = ""; heroEl.innerHTML = "";
+    var all = filtered(), top = heroOf(all), rest = all.filter(function (e) { return e !== top; }), rows = rest.slice(0, shown);
+    head(all.length); note(jumpNote);
     drawTools(all); drawFriends();
-    var rows = all.slice(0, shown);
-    if (tipEl) tipEl.hidden = !rows.length;   // the empty state has the ONE action
-    if (!rows.length) {
+    heroEl.hidden = !top; if (top) heroEl.appendChild(heroCard(top));
+    if (!all.length) {
       if (busy && !cache.at) return;   // the first answer is on its way: no "Inga event" before it
       listBox.appendChild(emptyState());
       return;
     }
-    drawGroups(rows, all, st.type === "tv", null);
-    if (all.length > rows.length) listBox.appendChild(A.btn(fill(L("Visa fler ({n} till)", "Show more ({n} more)"), { n: all.length - rows.length }),
+    drawGroups(rows, rest, st.type === "tv", null);
+    if (rest.length > rows.length) listBox.appendChild(A.btn(fill(L("Visa fler ({n} till)", "Show more ({n} more)"), { n: rest.length - rows.length }),
       "ds-btn ds-btn-secondary btn-block evs-more", function () { shown += 80; draw(); }));
+  }
+  // R-26: the next event = not started yet, not only on TV; friends who go on the same evening win. Else what is on now, then TV.
+  function heroOf(all) {
+    var now = Date.now(), ok = all.filter(function (e) { return !e.pending; }), next = ok.filter(function (e) { return Date.parse(e.starts_at) > now; });
+    var own = next.filter(function (e) { return !e.tv; }), day = own.length ? eveKey(new Date(own[0].starts_at)) : "";
+    return own.filter(function (e) { var s = goState(e.id); return eveKey(new Date(e.starts_at)) === day && s && (s.who || []).some(function (p) { return !p.me; }); })[0] ||
+      own[0] || ok.filter(function (e) { return !e.tv; })[0] || next[0] || ok[0] || null;
+  }
+  function startsIn(e) {
+    var m = Math.round((Date.parse(e.starts_at) - Date.now()) / 60000), dd = eveDiff(e.starts_at), h = Math.round(m / 60);
+    if (m <= 0) return L("Pågår nu", "On now");
+    if (m < 60) return L("Börjar om " + m + " min", "Starts in " + m + " min");
+    if (dd <= 0) return L("Börjar om " + h + (h === 1 ? " timme" : " timmar"), "Starts in " + h + (h === 1 ? " hour" : " hours"));
+    return headOf(dd, e.starts_at);
+  }
+  function heroCard(e) {
+    var s = goState(e.id), who = whoText(s), pub = e.tv ? pubsFor()[0] : null, pl = e.tv ? (pub ? L("Visas på ", "Showing at ") + pub.name : L("På TV", "On TV")) : placeOf(e), w = "";
+    var c = A.el("div", { class: "evs-hero area-hero area-event" + (s && s.mine ? " evs-going" : ""), "data-evs": String(e.id), role: "button", tabindex: "0", "aria-label": noEmo(e.title) + ", " + whenText(e.starts_at) });
+    try { w = !e.tv && e.lat != null && window.WALKTIME ? WALKTIME.short({ id: e.bar_id || "ev" + e.id, lat: +e.lat, lng: +e.lng }).replace(/^ca\s+/, "") : ""; } catch (x) { w = ""; }
+    if (!w && !e.tv && e.km > 1.5) w = String(e.km).replace(".", ",") + " km";
+    var name = noEmo(e.title), low = name.toLowerCase(), bit = function (i, t) { return t ? "<span>" + (i ? pni(i) : "") + U.esc(t) + "</span>" : ""; };
+    c.innerHTML = '<small class="evs-h-in">' + U.esc(startsIn(e)) + '</small><b class="evs-h-t">' + U.esc(name) + '</b><span class="evs-h-f">' + bit("clock", hhmm(e.starts_at)) + bit("walk", w) +
+      (pl && low.indexOf(pl.toLowerCase()) < 0 ? bit("pin", pl) : "") + "</span>";
+    var f = A.el("div", { class: "evs-h-b" });
+    if (who) { f.appendChild(facesEl(s.who, 3)); f.appendChild(A.el("span", { class: "evs-h-w", text: who })); }
+    else if (s && s.total) f.appendChild(A.el("span", { class: "evs-h-w", text: fill(two("nGo"), { n: s.total }) }));
+    if (canGo(e) && (!gs.goOff || window.EVENTS)) f.appendChild(garBtn(e, false));
+    c.appendChild(f); opens(c, e);
+    return c;
+  }
+  function opens(el, e) {
+    el.addEventListener("click", function (ev) { if (ev.target && ev.target.closest && ev.target.closest(".evs-gar")) return; openDetail(e.id); });
+    el.addEventListener("keydown", function (ev) { if (ev.target === el && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); openDetail(e.id); } });
   }
   // d-social (design 09, I-114): the ONE empty state (ds.css .ds-estate): what is missing, what the screen shows, one action.
   // fixD P-21: a later event → "Nästa: lör 29/11 19:00 · Pubquiz" + "Visa nästa event" (its tab); none in all that is loaded → the text names
@@ -660,7 +697,7 @@
   function emptyState() {
     var w = T.whenTxt[st.time], v = T.whatTxt[st.type] || T.whatTxt.all;
     var nx = nextAfter(), days = cache.days || 7, full = days >= maxDays();
-    if (!nx && !full && !busy && !emptyAsked) { emptyAsked = true; load(false, 31).then(function () { if (listBox && document.body.contains(listBox) && !searching()) draw(); }); }
+    if (!nx && !full && !busy && !emptyAsked) { emptyAsked = true; load(false, 31).then(function () { if (live() && !searching()) draw(); }); }
     var nar = !nx && full && st.time !== "month" ? (days >= 31 ? L(T.whenTxt.month[0], T.whenTxt.month[1]) : fill(two("noneDays"), { n: days })) : L(w[0], w[1]);
     var box = A.el("div", { class: "ds-estate evs-empty" });
     box.appendChild(A.el("span", { class: "ds-estate-i", "aria-hidden": "true", html: pni("calendar") }));
@@ -668,7 +705,7 @@
     if (nx) {
       box.appendChild(A.el("p", { class: "evs-next", text: fill(two("next"), { nar: whenText(nx.starts_at), titel: nx.title || "" }) }));
       var go = A.el("button", { type: "button", class: "ds-estate-a evs-next-go", "data-t": rangeOf(nx), html: pni("calendar") + "<span>" + U.esc(two("nextAct")) + "</span>", onclick: function () { setTime(go.getAttribute("data-t"), true); } });
-      box.appendChild(go); if (tipEl) tipEl.hidden = false;   // the box's ONE action = "Visa nästa event"; Tipsa stays as the ghost button below
+      box.appendChild(go);   // the box's ONE action; "Sök eller tipsa" is the row below
       return box;
     }
     box.appendChild(A.el("p", { text: two("noneHelp") }));
@@ -684,12 +721,12 @@
     rows.forEach(function (e) { var k = gk(e); if (!by[k]) { by[k] = { k: k, iso: e.starts_at, rows: [] }; groups.push(by[k]); } by[k].rows.push(e); });
     var per = {}; all.forEach(function (e) { var k = gk(e); per[k] = (per[k] || 0) + 1; });
     groups.forEach(function (g) {
-      var h = A.el("div", { class: "evs-day" + (g.k === "now" ? " evs-day-now" : ""), role: "heading", "aria-level": "3", "data-day": g.k });
+      var only = groups.length === 1 && g.k === "now", h = A.el("div", { class: "evs-day" + (g.k === "now" ? " evs-day-now" : ""), role: "heading", "aria-level": "3", "data-day": g.k });
       h.appendChild(A.el("span", { text: headOf(eveDiff(g.iso), g.iso) }));
       h.appendChild(A.el("b", { class: "evs-day-n", text: String(per[g.k] || "") }));
       // ui1 B3: the header is sticky INSIDE its own day group, so the next day's header pushes it out (never stacks over it)
       var dg = A.el("section", { class: "evs-dg", "data-day": g.k });
-      dg.appendChild(h);
+      if (!only) dg.appendChild(h);   // R-26: the title says "Ikväll" already
       listBox.appendChild(dg);
       var tv = noFold ? [] : g.rows.filter(function (e) { return e.tv; });
       var fold = tv.length >= 2;
@@ -702,7 +739,7 @@
   // night3 I-96: from 3 characters (2 only when it is a town name in the list: "Ed")
   function searching() { var n = sq.q.length; return n >= 3 || (n === 2 && townHit(sq.q)); }
   function townHit(q) { q = q.toLowerCase(); try { return cache.rows.some(function (e) { return String(e.town || "").toLowerCase() === q; }); } catch (e) { return false; } }
-  function leaveQ() { if (!sq.q && !(sq.inp && sq.inp.value)) return; clearTimeout(sq.t); sq.seq++; sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false; if (sq.inp) sq.inp.value = ""; if (sq.x) sq.x.hidden = true; }
+  function leaveQ() { if (!sq.q && !(sq.inp && sq.inp.value)) return; clearTimeout(sq.t); sq.seq++; sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false; if (sq.inp) sq.inp.value = ""; }
   function pni(n) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n, "evs-pi") : ""; } catch (e) { return ""; } }
   function searchBox() {
     var box = A.el("div", { class: "evs-search", role: "search" });
@@ -711,8 +748,7 @@
       placeholder: two("sPh"), "aria-label": two("sPh"), oninput: function () { onQ(sq.inp.value); },
       onkeydown: function (ev) { if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(sq.t); if (searching()) runSearch(); try { sq.inp.blur(); } catch (x) {} } else if (ev.key === "Escape" && sq.inp.value) { ev.stopPropagation(); clearQ(); } } });
     sq.inp.value = sq.q;
-    sq.x = A.el("button", { type: "button", class: "evs-qx", "aria-label": two("sClr"), html: pni("x") || "x", onclick: function () { clearQ(); try { sq.inp.focus(); } catch (x) {} } });
-    sq.x.hidden = !sq.q;
+    sq.x = A.el("button", { type: "button", class: "evs-qx", "aria-label": two("sClose"), html: pni("x") || "x", onclick: function () { if (!sq.inp.value) { searchOpen(false); return; } clearQ(); try { sq.inp.focus(); } catch (x) {} } });   // R-26: text = clear it; empty = close
     box.appendChild(sq.inp); box.appendChild(sq.x);
     return box;
   }
@@ -720,7 +756,7 @@
   function onQ(v) {
     sq.q = String(v || "").replace(/\s+/g, " ").trim().slice(0, 60);
     clearTimeout(sq.t); sq.seq++;
-    if (sq.x) sq.x.hidden = !(sq.inp && sq.inp.value);
+    if (sq.x) sq.x.setAttribute("aria-label", two(sq.inp && sq.inp.value ? "sClr" : "sClose"));
     if (!searching()) { sq.rows = []; sq.done = false; sq.busy = false; draw(); return; }
     sq.done = false; sq.busy = true; draw();
     sq.t = setTimeout(runSearch, 300);
@@ -732,9 +768,9 @@
   function gotSearch(my, rows) {
     if (my !== sq.seq) return;
     sq.busy = false; sq.done = true; sq.rows = sorted(dedupe(rows || []));
-    if (!listBox || !document.body.contains(listBox)) return;
+    if (!live()) return;
     draw();
-    loadGoing(true).then(function () { if (listBox && document.body.contains(listBox)) repaint(); });
+    loadGoing(true).then(function () { if (live()) repaint(); });
   }
   function runSearch() {
     var q = sq.q, my = ++sq.seq;
@@ -747,7 +783,8 @@
     }, function () { gotSearch(my, localHits(q)); });
   }
   function drawSearch() {
-    if (toolsEl) { toolsEl.innerHTML = ""; toolsEl.appendChild(A.el("span", { class: "evs-sum evs-s-sum", text: sq.done ? fill(two("sN"), { n: sq.rows.length, q: sq.q }) : two("sBusy") })); }
+    if (toolsEl) toolsEl.hidden = true;
+    note(sq.done ? fill(two("sN"), { n: sq.rows.length, q: sq.q }) : two("sBusy"), " evs-s-sum"); heroEl.hidden = true;
     if (!sq.done) { busyList(); return; }   // night3 I-96: keep the old list (faded) or 3 skeleton rows: no jump while it loads
     listBox.innerHTML = "";
     if (frEl) frEl.hidden = true;
@@ -756,8 +793,7 @@
   }
   function busyList() {
     if (!listBox.classList.contains("evs-busy")) {
-      var h = listBox.offsetHeight; if (h) listBox.style.minHeight = Math.min(h, 640) + "px";
-      listBox.classList.add("evs-busy");
+      var h = listBox.offsetHeight; if (h) listBox.style.minHeight = Math.min(h, 640) + "px"; listBox.classList.add("evs-busy");
     }
     if (!listBox.querySelector(".evs-row, .evs-skel, .evs-dg, .evs-hgrp")) {
       listBox.innerHTML = "";
@@ -798,41 +834,33 @@
     return out.sort(cmp);
   }
   function hitGroupEl(it) {
-    var open = !!hitOpen[it.k], e0 = it.rows[0];
-    var box = A.el("div", { class: "evs-tvfold evs-hgrp" + (open ? " evs-open" : ""), "data-n": String(it.rows.length) });
+    var open = !!hitOpen[it.k], e0 = it.rows[0]; var box = A.el("div", { class: "evs-tvfold evs-hgrp" + (open ? " evs-open" : ""), "data-n": String(it.rows.length) });
     var head = A.el("button", { type: "button", class: "ds-card evs-tvh evs-hgh", "aria-expanded": String(open), onclick: function () { hitOpen[it.k] = !hitOpen[it.k]; repaint(); } });
-    head.appendChild(A.el("b", { class: "evs-tvh-t", text: icon(e0) + " " + String(e0.title || "") }));
-    var s = [fill(two("sPlaces"), { n: it.np })];
+    head.appendChild(A.el("b", { class: "evs-tvh-t", text: noEmo(e0.title) })); var s = [fill(two("sPlaces"), { n: it.np })];
     if (it.near) s.push(fill(two("sNear"), { t: it.near })); else s.push(headOf(eveDiff(e0.starts_at), e0.starts_at) + " " + hhmm(e0.starts_at));
-    head.appendChild(A.el("span", { class: "evs-tvh-s", text: s.join(" · ") }));
-    head.appendChild(A.el("i", { class: "evs-chev", "aria-hidden": "true", text: "▾" }));
+    head.appendChild(A.el("span", { class: "evs-tvh-s", text: s.join(" · ") })); head.appendChild(A.el("i", { class: "evs-chev", "aria-hidden": "true", text: "▾" }));
     box.appendChild(head);
     if (open) {
-      var inner = A.el("div", { class: "evs-tvlist" });
-      it.rows.forEach(function (e) { inner.appendChild(rowEl(e, { town: true, day: true })); });
-      box.appendChild(inner);
+      var inner = A.el("div", { class: "evs-tvlist" }); it.rows.forEach(function (e) { inner.appendChild(rowEl(e, { town: true, day: true })); }); box.appendChild(inner);
     }
     return box;
   }
   function repaint() {
+    try { window.dispatchEvent(new Event("pn:evgo")); } catch (e) {}   // R-25: the event row on the bar card (js/placecard.js)
     if (detailOpen()) drawDetail();
-    if (listBox && document.body.contains(listBox)) {
+    if (live()) {
       var y = bodyEl ? bodyEl.scrollTop : 0;
       draw();
       try { if (bodyEl) bodyEl.scrollTop = y; } catch (e) {}
     }
   }
-  var shown = 80;
+  var FIRST = 8, shown = FIRST;   // R-26: the filters are under the list, so the list starts short
   function headOf(dd, iso) {
     if (dd <= 0) return L("Ikväll", "Tonight");
     if (dd === 1) return L("I morgon", "Tomorrow");
     if (!iso) return "d" + dd;
     var d = new Date(eveKey(new Date(iso)) + "T12:00:00Z");
     return WD[sv() ? 0 : 1][d.getUTCDay()] + " " + d.getUTCDate() + "/" + (d.getUTCMonth() + 1);
-  }
-  // The sticky day headers sit right under the sticky chip bar.
-  function stickTop(body, bar) {
-    try { var h = bar.getBoundingClientRect().height; if (h) body.style.setProperty("--evs-bar-h", Math.round(h) + "px"); } catch (e) {}
   }
   function refreshPubs() { repaint(); }
   function pubsFor() { try { return window.SPORT && window.SPORT.pubs ? window.SPORT.pubs(null, null, 6) : []; } catch (e) { return []; } }
@@ -861,22 +889,15 @@
     if (opt && opt.town && e.town && place && place.toLowerCase().indexOf(String(e.town).toLowerCase()) < 0) place += ", " + e.town;
     var card = A.el("div", { class: "ds-card evs-row" + (tv ? " evs-tv" : "") + (e.pending ? " evs-pending" : "") + (s && s.mine ? " evs-going" : ""),
       "data-evs": String(e.id), role: "button", tabindex: "0", "aria-label": String(e.title || "") + ", " + whenText(e.starts_at) });
-    var open1 = function (ev) { if (ev.target && ev.target.closest && ev.target.closest(".evs-gar")) return; openDetail(e.id); };
-    card.addEventListener("click", open1);
-    card.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openDetail(e.id); } });
+    opens(card, e); card.appendChild(tile(e));
     var when = A.el("div", { class: "evs-when" });
     when.appendChild(A.el("b", { class: "evs-hh", text: hhmm(e.starts_at) }));   // the day is in the sticky header
     when.appendChild(A.el("span", { class: "evs-cd", text: countdown(e) }));
-    card.appendChild(when);
     var txt = A.el("div", { class: "evs-txt" });
-    var tl = A.el("span", { class: "evs-tl" });
-    tl.appendChild(A.el("span", { class: "evs-ic", "aria-hidden": "true", text: icon(e) }));
-    tl.appendChild(A.el("b", { class: "evs-t", text: String(e.title || "") }));
-    txt.appendChild(tl);
+    txt.appendChild(when); txt.appendChild(A.el("b", { class: "evs-t", text: noEmo(e.title) }));
     var sub = [];
     if (opt && opt.day) sub.push(headOf(eveDiff(e.starts_at), e.starts_at));   // night3 I-96: search hits are not under day headers
-    if (e.league) sub.push(e.league);
-    if (!tv && place) sub.push(place);
+    if (!tv && place) sub.push(place); else if (e.league) sub.push(e.league);   // R-26: the place first; the league is in the detail
     if (!tv && e.km != null && e.km > 1.5) sub.push(String(e.km).replace(".", ",") + " km");
     if (tv) { var ps = pubsFor(); sub.push(ps.length ? fill(two("tvPubs"), { list: ps.slice(0, 2).map(function (p) { return p.name; }).join(", ") + (ps.length > 2 ? " +" + (ps.length - 2) : "") }) : L("📺 på TV", "📺 on TV")); }
     if (e.pending) sub.push(two("pending"));
@@ -893,20 +914,15 @@
     return card;
   }
   function tvFoldEl(g, tv) {
-    var openNow = !!tvOpen[g.k];
-    var box = A.el("div", { class: "evs-tvfold" + (openNow ? " evs-open" : "") });
-    var nar = g.k === "now" ? L("ikväll", "tonight") : "";
+    var openNow = !!tvOpen[g.k]; var box = A.el("div", { class: "evs-tvfold" + (openNow ? " evs-open" : "") }); var nar = g.k === "now" ? L("ikväll", "tonight") : "";
     var lbl = nar ? fill(two("tvFold"), { n: tv.length, nar: nar }) : fill(two("tvFoldDay"), { n: tv.length });
     var mine = tv.filter(function (e) { var s = goState(e.id); return s && s.mine; }).length;
     var head = A.el("button", { type: "button", class: "ds-card evs-tvh", "aria-expanded": String(openNow), onclick: function () { tvOpen[g.k] = !tvOpen[g.k]; repaint(); } });
     head.appendChild(A.el("b", { class: "evs-tvh-t", text: lbl }));
     head.appendChild(A.el("span", { class: "evs-tvh-s", text: (mine ? "✓ " + mine + " · " : "") + tv.slice(0, 2).map(function (e) { return hhmm(e.starts_at); }).join(", ") + (tv.length > 2 ? "…" : "") }));
-    head.appendChild(A.el("i", { class: "evs-chev", "aria-hidden": "true", text: "▾" }));
-    box.appendChild(head);
+    head.appendChild(A.el("i", { class: "evs-chev", "aria-hidden": "true", text: "▾" })); box.appendChild(head);
     if (openNow) {
-      var inner = A.el("div", { class: "evs-tvlist" });
-      tv.forEach(function (e) { inner.appendChild(rowEl(e)); });
-      box.appendChild(inner);
+      var inner = A.el("div", { class: "evs-tvlist" }); tv.forEach(function (e) { inner.appendChild(rowEl(e)); }); box.appendChild(inner);
     }
     return box;
   }
@@ -925,7 +941,7 @@
     }
     bodyEl.classList.add("evs-in-detail");
     try { bodyEl.scrollTop = 0; } catch (x) {}
-    drawDetail();
+    drawDetail(); head();
     clearInterval(detailTimer);
     detailTimer = setInterval(function () { if (!detailOpen()) { clearInterval(detailTimer); return; } var c = detailEl.querySelector(".evs-d-cd"), ev = evById(detailId); if (c && ev) c.textContent = countdown(ev); }, 30000);
     if (!gs.off && Date.now() - gs.at > 60000) loadGoing(false).then(function () { if (detailOpen()) drawDetail(); });
@@ -948,23 +964,15 @@
   function drawDetail() {
     if (!detailEl) return;
     var e = evById(detailId); if (!e) { closeDetail(); return; }
-    var s = goState(e.id), tv = !!e.tv, pubs = tv ? pubsFor() : [], pub = tv ? pubs[0] || null : null, place = placeOf(e);
-    detailEl.innerHTML = "";
+    var s = goState(e.id), tv = !!e.tv, pubs = tv ? pubsFor() : [], pub = tv ? pubs[0] || null : null, place = placeOf(e); detailEl.innerHTML = "";
     detailEl.setAttribute("data-evid", String(e.id));   // SAFE: 🚩 Anmäl eventet (js/safety.js)
-    detailEl.appendChild(A.btn(two("back"), "ds-btn ds-btn-ghost evs-back", closeDetail));
-    var hd = A.el("div", { class: "evs-d-head" });
-    hd.appendChild(A.el("span", { class: "evs-d-ic", "aria-hidden": "true", text: icon(e) }));
-    var ht = A.el("div", { class: "evs-d-ht" });
-    ht.appendChild(A.el("div", { class: "evs-d-t", role: "heading", "aria-level": "3", text: String(e.title || "") }));
+    detailEl.appendChild(A.btn(two("back"), "ds-btn ds-btn-ghost evs-back", closeDetail)); var hd = A.el("div", { class: "evs-d-head" }); hd.appendChild(tile(e, "evs-d-ic"));
+    var ht = A.el("div", { class: "evs-d-ht" }); ht.appendChild(A.el("div", { class: "evs-d-t", role: "heading", "aria-level": "3", text: String(e.title || "") }));
     if (e.league) ht.appendChild(A.el("span", { class: "evs-d-lg", text: e.league }));
-    hd.appendChild(ht);
-    detailEl.appendChild(hd);
-    var facts = A.el("div", { class: "evs-d-facts" });
-    var tline = A.el("p", { class: "evs-d-when" });
+    hd.appendChild(ht); detailEl.appendChild(hd); var facts = A.el("div", { class: "evs-d-facts" }); var tline = A.el("p", { class: "evs-d-when" });
     tline.appendChild(A.el("b", { text: (eveDiff(e.starts_at) <= 0 ? L("Ikväll", "Tonight") : eveDiff(e.starts_at) === 1 ? L("I morgon", "Tomorrow") : headOf(eveDiff(e.starts_at), e.starts_at)) + " " + hhmm(e.starts_at) }));
-    tline.appendChild(A.el("span", { class: "evs-d-cd", text: countdown(e) }));
-    facts.appendChild(tline);
-    if (!tv && (place || e.km != null)) facts.appendChild(A.el("p", { class: "evs-d-pl", text: "📍 " + [place, e.km != null ? String(e.km).replace(".", ",") + " km" : ""].filter(Boolean).join(" · ") }));
+    tline.appendChild(A.el("span", { class: "evs-d-cd", text: countdown(e) })); facts.appendChild(tline);
+    if (!tv && (place || e.km != null)) facts.appendChild(A.el("p", { class: "evs-d-pl", html: pni("pin") + U.esc([place, e.km != null ? String(e.km).replace(".", ",") + " km" : ""].filter(Boolean).join(" · ")) }));
     if (tv) {
       var pl = A.el("div", { class: "evs-d-pubs" });
       if (pubs.length) {
@@ -978,8 +986,7 @@
     detailEl.appendChild(facts);
     // who goes
     if (!gs.off && canGo(e)) {
-      var who = A.el("div", { class: "evs-d-who" });
-      var wt = whoText(s);
+      var who = A.el("div", { class: "evs-d-who" }); var wt = whoText(s);
       if (s && (s.who || []).length) who.appendChild(facesEl(s.who, 6));
       who.appendChild(A.el("span", { class: "evs-d-wt", text: wt || (sv() ? pick("whoNone", T.whoNone) : T.whoNoneEn[0]) }));
       if (s && s.total && s.total > (s.n || 0)) who.appendChild(A.el("span", { class: "evs-d-tot", text: fill(two("nAll"), { n: s.total }) }));
@@ -991,11 +998,9 @@
     }
     if (tl && tl.ev === String(e.id)) detailEl.appendChild(tellRow(e));
     else if (tellFor === String(e.id) && s && s.mine && !s.told) detailEl.appendChild(tellBox(e));
-    var acts = A.el("div", { class: "evs-d-acts" });
-    acts.appendChild(A.btn(two("show"), "ds-btn ds-btn-secondary evs-show", function () { show(e, pub); }));
+    var acts = A.el("div", { class: "evs-d-acts" }); acts.appendChild(A.btn(two("show"), "ds-btn ds-btn-secondary evs-show", function () { show(e, pub); }));
     if (e.ticket_url && /^https:\/\//.test(e.ticket_url)) acts.appendChild(A.el("a", { class: "ds-btn ds-btn-secondary evs-tk", href: e.ticket_url, target: "_blank", rel: "noopener nofollow", text: two("ticket") }));
-    var inv = invChoices(e, tv, pub); if (inv.length) acts.appendChild(invBtn(inv, acts));
-    detailEl.appendChild(acts);
+    var inv = invChoices(e, tv, pub); if (inv.length) acts.appendChild(invBtn(inv, acts)); detailEl.appendChild(acts);
     if (e.source === "user" && !e.is_mine && !e.pending && !wrongOff) detailEl.appendChild(wrongBtn(e));   // ownerfix 7
   }
   // review13 T-38 (UX-12, I-76 draft): ONE "Jag går". "Vi går!" looked like the same action: now "Bjud in gänget" inside
@@ -1012,8 +1017,7 @@
       var row = acts.parentNode.querySelector(".evs-d-invrow"); b.setAttribute("aria-expanded", String(!row));
       if (row) { row.remove(); return; }
       row = A.el("div", { class: "evs-d-acts evs-d-invrow", role: "group", "aria-label": two("inv") });
-      inv.forEach(function (c) { row.appendChild(A.btn(c[0], "ds-btn ds-btn-secondary " + c[1], c[2])); });
-      acts.parentNode.insertBefore(row, acts.nextSibling);
+      inv.forEach(function (c) { row.appendChild(A.btn(c[0], "ds-btn ds-btn-secondary " + c[1], c[2])); }); acts.parentNode.insertBefore(row, acts.nextSibling);
     });
     b.setAttribute("aria-expanded", "false"); return b;
   }
@@ -1039,7 +1043,7 @@
     if (!d || !d.found || !(d.arena || d.town)) return;
     var at = d.starts_at || e.starts_at, pl = [d.arena, d.town && String(d.arena || "").toLowerCase().indexOf(String(d.town).toLowerCase()) < 0 ? d.town : ""].filter(Boolean).join(", ");
     box.hidden = false;
-    box.appendChild(A.el("p", { class: "evs-d-arena", text: ICON.sport + " " + fill(two("venue"), { plats: pl, tid: hhmm(at) }) }));
+    box.appendChild(A.el("p", { class: "evs-d-arena", text: fill(two("venue"), { plats: pl, tid: hhmm(at) }) }));
     var row = A.el("div", { class: "evs-d-vacts" });
     if (okTicket(d.ticket_url)) {
       var a = A.el("a", { class: "ds-btn ds-btn-secondary evs-buy", href: d.ticket_url, target: "_blank", rel: "noopener noreferrer nofollow" });
@@ -1062,7 +1066,7 @@
           var m = String((r.error && (r.error.message || r.error.details)) || "");
           if (window.U && window.U.missing && window.U.missing(r.error)) { wrongOff = true; b.remove(); A.toast(L("Använd 🚩 Anmäl eventet istället.", "Use 🚩 Report instead."), { ms: 3500 }); return; }
           b.disabled = /own_event/.test(m);
-          A.toast(/slow_down/.test(m) ? L("Lugn – många rapporter idag.", "Many reports today.") : /own_event/.test(m) ? L("Det ä ditt eget tips.", "That is your own tip.") : L("Gick int'. Försök igen.", "Failed. Try again."), { err: true });
+          A.toast(/slow_down/.test(m) ? L("Lugn – många rapporter idag.", "Many reports today.") : /own_event/.test(m) ? L("Det är ditt eget tips.", "That is your own tip.") : L("Gick inte. Försök igen.", "Failed. Try again."), { err: true });
           return;
         }
         try { var l = wrongDone(); if (l.indexOf(id) < 0) l.push(id); localStorage.setItem(WRONG_KEY, JSON.stringify(l.slice(-100))); } catch (x) {}
@@ -1074,21 +1078,16 @@
     return b;
   }
   function tellBox(e) {
-    var box = A.el("div", { class: "evs-tell" });
-    box.appendChild(A.el("b", { text: two("tellAsk") }));
-    var row = A.el("div", { class: "evs-tell-row" });
-    box.appendChild(row);
+    var box = A.el("div", { class: "evs-tell" }); box.appendChild(A.el("b", { text: two("tellAsk") })); var row = A.el("div", { class: "evs-tell-row" }); box.appendChild(row);
     var fillRow = function (groups) {
-      row.innerHTML = "";
-      groups.slice(0, 6).forEach(function (g) { row.appendChild(A.btn("👥 " + g.name, "ds-chip evs-tell-g", function () { tell(e, g); })); });
+      row.innerHTML = ""; groups.slice(0, 6).forEach(function (g) { row.appendChild(A.btn("👥 " + g.name, "ds-chip evs-tell-g", function () { tell(e, g); })); });
       row.appendChild(A.btn(two("tellNo"), "ds-chip evs-tell-no", function () { tellFor = null; drawDetail(); }));
     };
     if (groupsCache) fillRow(groupsCache);
     else if (!groupsBusy) {
       groupsBusy = true;
       A.rpc("my_groups").then(function (r) {
-        groupsBusy = false;
-        groupsCache = Array.isArray(r.data) ? r.data : [];
+        groupsBusy = false; groupsCache = Array.isArray(r.data) ? r.data : [];
         if (!groupsCache.length) { tellFor = null; A.toast(two("noGroup"), { err: true }); }
         if (detailOpen()) drawDetail();
       }, function () { groupsBusy = false; });
@@ -1152,7 +1151,7 @@
       load(false, 31).then(function () { return loadGoing(true); }).then(function () {
         var e = evById(id);
         if (!e) { A.toast(two("gone"), { err: true }); return; }
-        var t = inTime(e, "tonight") ? "tonight" : inTime(e, "week") ? "week" : "month";
+        var t = inTime(e, "tonight") ? "tonight" : "month";
         st.time = t;
         open();
         setTimeout(function () { openDetail(id); }, 30);
@@ -1184,9 +1183,15 @@
     open: open, openDetail: function (id) { if (!listBox) open(); return openDetail(id); }, refreshPubs: refreshPubs,
     // js/arenapin.js: the events chosen with "🗺️ Visa på kartan" ({ids, n, until} or null)
     mapFocus: mapFocus,
+    // R-25: the event row on the bar card. null = not in my list (then the card keeps its plain row)
+    brief: function (id) {
+      var e = A && evById(id), s = e && goState(id); if (!e) return null;
+      return { title: noEmo(e.title), time: hhmm(e.starts_at), day: headOf(eveDiff(e.starts_at), e.starts_at), who: s ? whoText(s) || (s.total ? fill(two("nGo"), { n: s.total }) : "") : "", mine: !!(s && s.mine), can: canGo(e) && !gs.goOff, icon: icon(e) };
+    },
+    go: function (id) { var e = evById(id), s = e && goState(id); if (e) setGo(e, !(s && s.mine), null); },
     // tests / other modules
     _cache: function () { return cache; }, _load: load, _inTime: inTime, _countdown: countdown, T: T, _dayName: dayName,
-    _setTime: function (t) { st.time = t; shown = 80; draw(); }, _head: headOf, _going: function () { return gs; }, _loadGoing: loadGoing,
+    _setTime: function (t) { st.time = t; shown = FIRST; draw(); }, _head: headOf, _going: function () { return gs; }, _loadGoing: loadGoing,
     _setFocus: function (f) { focus = f; mapRedraw(); },
     _search: function (q) { if (sq.inp) sq.inp.value = q; onQ(q); }, _sq: function () { return sq; }, _dedupe: dedupe
   };

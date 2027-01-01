@@ -1,6 +1,6 @@
 /* PintsNow — LATEADD (lane lateadd, owner 26 Dec 2026: "if I hold the beer button I can add extra drinks that I've forgotten
    to add"). window.LATEADD = PN.lateadd. Server: migration 0567 (add_late_drinks, undo_late_drinks, my_night_log.late).
-   1. Hold the big round button 0.5 s → the sheet "Glömt en dryck?": − n + for Öl and each other kind, one button to save.
+   1. Hold the big round button 0.7 s (a ring grows round it) → the sheet "Glömt en dryck?": − n + for Öl and each other kind, one button to save.
       It works in every state of the button (ÖL!, Ångra, the wait timer): the wait is when people remember. The click of
       the same press is eaten, so a hold never logs a beer and never undoes one.
       Same sheet from Min kväll (nightlog.js): the way in for a keyboard, a screen reader and people who do not know the hold.
@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN, U = W.U;
-  var HOLD_MS = 500, MOVE_PX = 16, MAX = 5;
+  var HOLD_MS = 700, MOVE_PX = 16, MAX = 5;
   var FIRST = ["vin", "cider", "drink", "shot"], MORE = ["rom", "whisky", "grogg", "bubbel", "annat"];
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function key() {
@@ -44,7 +44,7 @@
     var o = 0; Object.keys(st.n).forEach(function (k) { if (k !== "ol") o += st.n[k] | 0; });
     return { beers: st.n.ol | 0, others: o, all: (st.n.ol | 0) + o };
   }
-  function build(body) {
+  function build(body, hint) {
     var st = { n: { ol: 1 }, paint: [], busy: false, key: key() };
     var save = PN.el("button", { type: "button", class: "btn btn-amber la-save", onclick: function () { send(st, paint); } });
     function paint() {
@@ -55,15 +55,20 @@
     }
     var more = PN.el("div", { class: "la-more", hidden: true }, MORE.map(function (k) { return row(st, k, paint); }));
     var open = PN.el("button", { type: "button", class: "btn btn-ghost la-open", text: L("Fler sorter", "More kinds"), onclick: function () { more.hidden = false; open.remove(); } });
+    var tip = null, tipTxt = L("Snabbare nästa gång: håll ÖL! intryckt.", "Faster next time: hold the beer button down.");
+    if (hint) tip = PN.el("p", { class: "muted la-hint", text: tipTxt });
     body.appendChild(PN.el("div", { class: "la" }, [
       PN.el("p", { class: "muted", text: L("Räknas till i kväll. Kartan och väntetiden ändras inte.", "Counted for tonight. The map and the wait do not change.") }),
+      tip,
       PN.el("div", { class: "la-list" }, [row(st, "ol", paint)].concat(FIRST.map(function (k) { return row(st, k, paint); }), [more, open])),
       PN.el("div", { class: "la-foot" }, [save])]));
     paint();
   }
-  function openSheet() {
+  function openSheet(e) {   // e = the tap in Min kväll; the hold sends nothing. The tip about the hold comes once per phone.
     if (!PN.LIVE) return;
-    PN.openSheet(L("Glömt en dryck?", "Forgot a drink?"), build, { now: true });
+    var hint = !!e && !U.ls.get("olnu.late.hint");
+    if (hint) U.ls.set("olnu.late.hint", "1");
+    PN.openSheet(L("Glömt en dryck?", "Forgot a drink?"), function (b) { build(b, hint); }, { now: true });
   }
 
   /* ---------- save + undo ---------- */
@@ -76,14 +81,14 @@
   function send(st, paint) {
     var s = sums(st), oth = {}, p = rough();
     if (st.busy || !s.all) return;
-    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
+    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Försök igen när du är online.", "No signal. Try again when you are online.")); return; }
     Object.keys(st.n).forEach(function (k) { if (k !== "ol" && st.n[k] > 0) oth[k] = st.n[k]; });
     st.busy = true; paint();
     Promise.resolve(PN.s.authed ? null : PN.signIn()).then(function () {
       return PN.rpc("add_late_drinks", { p_key: st.key, p_beers: s.beers, p_others: oth, p_lat: p.lat, p_lng: p.lng });
     }).then(function (r) {
       if (r.error) {
-        fail(st, paint, U.missing(r.error) ? L("Det går inte att lägga till i efterhand än.", "Adding afterwards does not work yet.") : PN.errMsg(r.error, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")));
+        fail(st, paint, U.missing(r.error) ? L("Det går inte att lägga till i efterhand än.", "Adding afterwards does not work yet.") : PN.errMsg(r.error, L("Kunde inte lägga till. Försök igen.", "Could not add. Try again.")));
         return;
       }
       var d = PN.parseData(r.data) || {};
@@ -99,7 +104,7 @@
       try { W.FX.vibrate(20); } catch (e) {}
       var say = function () { added(d); };
       if (!PN.drinkFx(d.drinks | 0, d.before | 0, { onClose: say })) say();
-    }).catch(function () { fail(st, paint, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")); });
+    }).catch(function () { fail(st, paint, L("Kunde inte lägga till. Försök igen.", "Could not add. Try again.")); });
   }
   function counts(d) {
     PN.saveNight(d, false);
@@ -116,7 +121,7 @@
   function undo(id) {
     PN.rpc("undo_late_drinks", { p_id: id }).then(function (r) {
       var d = r.error ? null : PN.parseData(r.data);
-      if (!d || !d.ok) { PN.toast(d ? L("Det går inte att ångra längre.", "It is too late to undo.") : L("Kunde inte ångra. Prova igen.", "Could not undo. Try again."), { err: true, id: "late" }); return; }
+      if (!d || !d.ok) { PN.toast(d ? L("Det går inte att ångra längre.", "It is too late to undo.") : L("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "late" }); return; }
       counts(d);
       PN.toast(L("Borttaget. ", "Removed. ") + (d.drinks | 0) + L(" i kväll.", " tonight."), { id: "late", ms: 4000, ok: true });
     });

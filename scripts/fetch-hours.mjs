@@ -13,6 +13,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { parseOH, packW, lateClose } from "./oh-parse.mjs";
+import { applyHand, readHand } from "./hours-hand.mjs";   // R-46: hours read by hand beat OSM
 import { mergeSystembolaget } from "./placeinfo.mjs";   // placesdata: Overture stores + source column
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -58,7 +59,7 @@ for (const [qi, query] of queries.entries()) {
     catch (e) { lastErr = e; console.error(String(e && e.message || e).slice(0, 120)); if (attempt < 5) await new Promise((r) => setTimeout(r, 15000 * (attempt + 1))); }
   }
   if (!got && qi === 1) { console.error("Skipping the optional min_age query."); continue; }
-  if (!got) { console.log("::warning::Overpass unreachable (" + (lastErr && lastErr.message) + "): keeping last week's hours.json / systembolaget.json"); process.exit(0); }
+  if (!got) { console.error("::error::Overpass unreachable (" + (lastErr && lastErr.message) + "): keeping last week's hours.json / systembolaget.json"); process.exit(1); }   // R-68: red, not green: 4 of 9 weeks had no new hours and nobody saw it
   if (cacheFile) await writeFile(cacheFile, JSON.stringify(got)).catch(() => {});
   json.elements.push(...(got.elements || []));
   await new Promise((r) => setTimeout(r, 3000));
@@ -102,7 +103,7 @@ stores.sort((a, b) => a[1] - b[1] || a[2] - b[2]);
 const nb = Object.keys(bars).length;
 console.log(`bars with hours ${nb}, nightclub ages ${Object.keys(age).length}, nattmat ${nm.length}, systembolaget ${stores.length}, unparsed ${bad}`);
 if (nb < 150 || stores.length < 200) { console.error("Too few rows (broken query?): keeping the old files."); process.exit(1); }
-await writeFile(OUT_H, JSON.stringify({ v: 1, at: now.toISOString(), bars, age, nm }));
+await writeFile(OUT_H, JSON.stringify(applyHand({ v: 1, at: now.toISOString(), bars, age, nm }, readHand(), now.toISOString().slice(0, 10))));
 // placesdata: Systembolaget's own location feed (PinMeTo, via Overture Maps, CDLA-Permissive-2.0) adds the stores OSM lacks
 // (no OSM store within 200 m; hours = the normal week, guess = 1); a complete feed also leaves out closed / moved OSM stores.
 // Row [6] = source "osm" | "ovr". OVERTURE_JSON: scripts/overture-se.py.

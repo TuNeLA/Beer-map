@@ -34,6 +34,7 @@ async function setup(browser, w, o = {}) {
   await page.route(/rest\/v1\/rpc\/(events_near2|events_near3)\b/, (r) => J(r, { v: 1, server_time: new Date().toISOString(), events: EV }));
   if (o.routes) await o.routes(page);
   if (o.init) await ctx.addInitScript(o.init);
+  if (o.oldDock) await require("./ikvtab-off.js").ikvTabOff(ctx);
   if (o.url) { await page.goto(`http://127.0.0.1:${process.argv[2]}/${o.url}`); await page.waitForFunction(() => window.PNI && window.PNDS, null, { timeout: 30000 }).catch(() => {}); await wait(page, o.settle || 3500); }
   else await H.boot(page);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
@@ -101,7 +102,8 @@ function noJump(fr, w0, h0, moveMax) {
       for (let y = 0; y <= 1800; y += 23) {
         const r = await page.evaluate((y) => {
           const b = document.getElementById("sheet-body"); b.scrollTop = y;
-          const bar = document.querySelector(".evs-bar").getBoundingClientRect(), br = b.getBoundingClientRect();
+          const br = b.getBoundingClientRect(), bar = { bottom: br.top }, seg = document.querySelector(".evs-segw").getBoundingClientRect();   // R-26: no bar on top any more; the time choice sticks to the bottom edge
+          if (seg.bottom > br.bottom + 1) return { ov: { a: "time choice", b: "sheet edge", px: seg.bottom - br.bottom }, stuck: 0, top: b.scrollTop };
           const hs = [...document.querySelectorAll(".evs-day")].map((e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, txt: e.textContent }; })
             .filter((h) => h.b > bar.bottom + 0.5 && h.t < br.bottom);
           let ov = null;
@@ -116,10 +118,10 @@ function noJump(fr, w0, h0, moveMax) {
         if (r.top < y - 30) break;
       }
       ok(n >= 5 && !worst && !multi, w + ": B3 Månad · Hockey: day headers never stack (one at a time, the next pushes the old one out) over " + steps + " scroll steps", { n, worst, multi });
-      const z = await page.evaluate(() => { const d = document.querySelector(".evs-day"), b = document.querySelector(".evs-bar"); return { day: +getComputedStyle(d).zIndex, bar: +getComputedStyle(b).zIndex, bg: getComputedStyle(d).backgroundColor }; });
-      ok(z.day < z.bar && !/rgba\(0, 0, 0, 0\)/.test(z.bg), w + ": B3 day header is solid and under the chip row", z);
+      const z = await page.evaluate(() => { const d = document.querySelector(".evs-day"), b = document.querySelector(".evs-segw"); return { day: +getComputedStyle(d).zIndex, bar: +getComputedStyle(b).zIndex, bg: getComputedStyle(d).backgroundColor }; });
+      ok(z.day < z.bar && !/rgba\(0, 0, 0, 0\)/.test(z.bg), w + ": B3 day header is solid and under the time choice (R-26: at the bottom edge)", z);
       // B4: fades
-      await page.evaluate(() => { document.getElementById("sheet-body").scrollTop = 0; }); await wait(page, 200);
+      await page.evaluate(() => { document.querySelector(".evs-chips").scrollIntoView({ block: "center" }); }); await wait(page, 200);   // R-26: the chips are under the list
       const f = await page.evaluate(async () => {
         const c = document.querySelector(".evs-chips"), m = () => getComputedStyle(c).webkitMaskImage || getComputedStyle(c).maskImage || "none";
         const fades = (s) => ({ l: /^linear-gradient\(90deg, (transparent|rgba\(0, 0, 0, 0\))/.test(s), r: /(transparent|rgba\(0, 0, 0, 0\))\)$/.test(s) });
@@ -186,7 +188,7 @@ function noJump(fr, w0, h0, moveMax) {
       const { ctx, page } = await setup(browser, w);
       const measure = (name) => page.evaluate((name) => {
         const head = document.querySelector("#sheet .sheet-head"), body = document.getElementById("sheet-body");
-        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg, :scope > .evs-bar .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
+        const t = [...body.querySelectorAll(":scope > .tabs, :scope > .tt-bar, :scope > .ds-seg")].find((e) => e.getClientRects().length);   // sweepE T-37: Topplistor (Krogar only) hides its tab bar
         if (!head || !t) return { name, none: true };
         const hb = head.getBoundingClientRect().bottom, line = parseFloat(getComputedStyle(head).borderBottomWidth);
         const r = t.getBoundingClientRect(), cs = getComputedStyle(t);
@@ -293,7 +295,7 @@ function noJump(fr, w0, h0, moveMax) {
       ok(true, "B6 " + name + " closes (sheet system)", gone);
     }
     // toast: the fade-out copy keeps the toast's size
-    await page.evaluate(() => window.PNDS._A().toast("Skål! Ölen ä räknad.", { ms: 1500, urgent: true })); await wait(page, 600);
+    await page.evaluate(() => window.PNDS._A().toast("Skål! Ölen är räknad.", { ms: 1500, urgent: true })); await wait(page, 600);
     const t0 = await page.evaluate(() => { const t = document.querySelector("#toasts .toast"); if (!t) return null; const r = t.getBoundingClientRect(); return { w: r.width, h: r.height }; });
     const tf = await page.evaluate(() => new Promise((res) => {
       const out = [], t0 = performance.now();
@@ -358,7 +360,7 @@ function noJump(fr, w0, h0, moveMax) {
     await page.waitForFunction(() => { const r = document.getElementById("ps-root"); return r && r.querySelector(".ps-cover"); }, null, { timeout: 15000 }).catch(() => {});
     await wait(page, 500);
     const ps = await page.evaluate(() => { const r = document.getElementById("ps-root"); return { cover: !!(r && r.querySelector(".ps-cover")), map: !!document.getElementById("ps-map"), fail: !!(r && /gick int/.test(r.textContent)), bars: (window.PASSPORT.data() || { bars: [] }).bars.length, api: typeof window.PASSPORT.refresh }; });
-    ok(slow.seen > 0 && ps.cover && ps.map && !ps.fail && ps.bars === 1, "B5 Ölpasset opened while the app's passport load is on the way shows the passport + map (no 'gick int' att hämta')", { seen: slow.seen, ...ps });
+    ok(slow.seen > 0 && ps.cover && ps.map && !ps.fail && ps.bars === 1, "B5 Ölpasset opened while the app's passport load is on the way shows the passport + map (no 'gick inte att hämta')", { seen: slow.seen, ...ps });
     ok(ps.api === "function", "PASSPORT.refresh is still public (B5 hook line had commented it out)", ps.api);
     await shot(page, "B5-passport-slowload-390");
     await ctx.close();
@@ -367,7 +369,7 @@ function noJump(fr, w0, h0, moveMax) {
   // ================= B12 precision bubble =================
   for (const w of W3) {
     const first = () => { try { if (!sessionStorage.getItem("ui1b12")) { sessionStorage.setItem("ui1b12", 1); localStorage.removeItem("olnu.night"); localStorage.removeItem("olnu.pnBeer1"); } } catch (e) {} };
-    const { ctx, page } = await setup(browser, w, { init: first, checkin: false });
+    const { ctx, page } = await setup(browser, w, { init: first, checkin: false, oldDock: true });   // the bubble exists only in the old dock
     const samp = [];
     for (let i = 0; i < 16; i++) { samp.push(await page.evaluate(() => { const h = document.getElementById("prec-hint"); return { s: h.classList.contains("pn-show"), o: +getComputedStyle(h).opacity, first: document.body.classList.contains("pn-first") }; })); await wait(page, 300); }
     const shown = samp.filter((x) => x.s || x.o > 0.05);

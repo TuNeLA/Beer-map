@@ -86,6 +86,9 @@ const called = (S, fn) => S.calls.filter((c) => c[0] === fn);
 // onPoll with the clock moved on (the feed's 60 s throttle); the map is idle (no sheet open)
 const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.now = () => D() + m; try { window.GAMES.onPoll(); } finally { Date.now = D; } }, ms);
 
+// wait until a toast with this text has shown (max 30 s), then 1.5 s more: a second copy would show too
+const seen = async (page, re) => { await page.waitForFunction((x) => (window.__toasts || []).some((t) => new RegExp(x[0], x[1]).test(t)), [re.source, re.flags], { timeout: 30000 }).catch(() => {}); await wait(page, 1500); };
+
 (async () => {
   const browser = await pw[ENGINE].launch(ENGINE === "chromium" ? { executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] } : {});
   try {
@@ -104,7 +107,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       const mini = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-tr-mini span")].map((s) => s.className));
       ok("T13-04 mini card: 1 counted + 2 waiting squares", mini.filter((c) => c === "on").length === 1 && mini.filter((c) => c === "wait").length === 2, mini);
       const ev = await texts(page, "#sheet-body .gm-tr-e .gm-tr-x");
-      ok("T13-01 'I gänget just nu': Lisa's tick, my tick, Oskar's mission, the agent", ev.length === 4 && /^Lisa bockade/.test(ev[0]) && /^Du bockade/.test(ev[1]) && /^Oskar klarade/.test(ev[2]) && /agent/i.test(ev[3]), ev);
+      ok("T13-01 'I gruppen just nu': Lisa's tick, my tick, Oskar's mission, the agent", ev.length === 4 && /^Lisa bockade/.test(ev[0]) && /^Du bockade/.test(ev[1]) && /^Oskar klarade/.test(ev[2]) && /agent/i.test(ev[3]), ev);
       ok("T13-01 the agent event names nobody", !/Anton|Lisa|Oskar/.test(ev[3] || ""), ev[3]);
       const q = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-tr-e")].map((li) => li.querySelectorAll(".gm-tr-cb").length));
       ok("T13-04 'Stämmer?' buttons only on the other's waiting tick (not on mine)", q[0] === 2 && q[1] === 0, q);
@@ -137,7 +140,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       const chk = await texts(page, "#sheet-body .gm-tr-ev .gm-tr-x");
       ok("T13-04 'Att kolla' lists the others' waiting ticks only", chk.length === 1 && /Lisa/.test(chk[0]), chk);
       const hint = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-note")].map((e) => e.textContent).join(" | "));
-      ok("T13-04 hint: a tick counts when 2 more say Stämmer", /2 till i gänget säger/.test(hint), hint);
+      ok("T13-04 hint: a tick counts when 2 more say Stämmer", /2 till i gruppen säger/.test(hint), hint);
       await shot(page, "2-bingo-claims");
       // my claim: tap = take it back (p_on false)
       await page.evaluate(() => document.querySelectorAll("#sheet-body .gm-sq")[2].click()); await wait(page, 1200);
@@ -147,7 +150,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await page.evaluate(() => document.querySelectorAll("#sheet-body .gm-sq")[0].click()); await wait(page, 1200);
       tb = called(S, "tick_bingo");
       const ts = await toasts(page);
-      ok("an empty square: tick_bingo(p_on true) + 'väntar på att gänget säger Stämmer'", tb.length === 2 && tb[1][1].p_on === true && ts.some((t) => /väntar på att gänget/.test(t)), { tb, ts });
+      ok("an empty square: tick_bingo(p_on true) + 'väntar på att gruppen säger Stämmer'", tb.length === 2 && tb[1][1].p_on === true && ts.some((t) => /väntar på att gruppen/.test(t)), { tb, ts });
       // Oskar's counted square: no untick, the toast offers "Stämmer inte"
       await page.evaluate(() => { window.__toasts = []; document.querySelectorAll("#sheet-body .gm-sq")[4].click(); }); await wait(page, 800);
       const t2 = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((t) => t.textContent));
@@ -169,7 +172,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       ok("T13-05 votes needed = the members who were out (feed 'needed' 2, not game_group's 'every member' 4)", /1\/2 har röstat/.test(notes) && /alla som var ute/.test(notes), notes.slice(0, 300));
       ok("T13-05 an auto agent shows no 'Startad av' name", !/Startad av/.test(notes), notes.slice(0, 300));
       const sw = await page.evaluate(() => { const b = document.querySelector("#sheet-body .gm-tr-sw"); return b ? [b.getAttribute("aria-checked"), b.textContent] : null; });
-      ok("T13-05 group switch 'Hemlig agent i gänget: På'", !!sw && sw[0] === "true" && /På/.test(sw[1]), sw);
+      ok("T13-05 group switch 'Hemlig agent i gruppen: På'", !!sw && sw[0] === "true" && /På/.test(sw[1]), sw);
       await shot(page, "3-agent-vote");
       await page.evaluate(() => document.querySelector("#sheet-body .gm-tr-sw").click()); await wait(page, 1200);
       const sa = called(S, "lek_set_agent_auto");
@@ -188,9 +191,11 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await wait(page, 1500);
       await page.evaluate(() => window.GAMES.onPoll()); await wait(page, 500);   // the app's own first poll (CI: it comes early)
       ok("perf: no lek_feed in the sign-in burst (the first one waits 25 s)", called(S, "lek_feed").length === 0, S.calls.map((c) => c[0]));
-      await pollFeed(page, 61000); await wait(page, 1500);
+      // R-20 (r-prof, 27 Dec): a line with a button that nobody tapped for waits for its turn (one pop-up at a time, a calm map)
+      await pollFeed(page, 61000); await seen(page, /hemlig agent i Ludvika Lager/i);
       const ts0 = await toasts(page);
-      ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1, ts0);
+      ok("T13-05 private role: the agent gets ONE toast with the mission", ts0.filter((t) => /hemlig agent i Ludvika Lager/i.test(t)).length === 1,
+        { ts0, q: await page.evaluate(() => [PN.popq._state(), PN.popq._log.map((x) => x.t + " " + x.key.slice(0, 30) + " " + x.prio), [...document.querySelectorAll("#toasts > *")].map((e) => e.textContent.slice(0, 40))]) });
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
       const sec = await texts(page, "#sheet-body .gm-secret");
       ok("T13-05 the agent sees the secret card + 'Uppdrag klart'", sec.length === 1 && /Uppdrag klart/.test(sec[0]), sec);
@@ -216,7 +221,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await page.evaluate(() => { window.__toasts = []; });
       // the map is idle and I am out tonight: onPoll asks the feed (60 s throttle → force the clock)
       const before = called(S, "lek_feed").length;
-      await pollFeed(page, 200000); await wait(page, 5500);   // the toast queue shows one toast at a time
+      await pollFeed(page, 200000); await seen(page, /Oskar bockade/);   // the toast queue shows one toast at a time (R-20: when the map is calm)
       ok("light poll: map idle + out tonight → lek_feed", called(S, "lek_feed").length === before + 1, called(S, "lek_feed").length);
       const ts = await toasts(page);
       ok("a new tick by Oskar → ONE toast 'Oskar bockade …' with a 'Stämmer?' action", ts.filter((t) => /Oskar bockade/.test(t) && /Stämmer\?/.test(t)).length === 1, ts);

@@ -240,7 +240,7 @@ function bars(page) {
       await closeCounted(ctx, page, "mapzoom-" + TAG + "-z10");
     }
 
-    /* ---------- I-06 → I-127: the Hemzon map = a small Mapbox GL map in the app style (raster = the fallback only) ---------- */
+    /* ---------- I-06 → I-127: the Hemma-område map = a small Mapbox GL map in the app style (raster = the fallback only) ---------- */
     if (ONLY.test("z06")) {
       const { ctx, page, errs } = await open(b, { width: 412, height: 860 });
       await idle(page, 1500);
@@ -256,8 +256,8 @@ function bars(page) {
         return { engine: el.getAttribute("data-engine"), gl: !!(m && m.isGL()), own: !!mm && mm !== main, preset: cfg, mainPreset: (() => { try { return main.getConfigProperty("basemap", "lightPreset"); } catch (e) { return null; } })(), loads: BASEMAP.mapboxLoads() }; });
       console.log("I-127 " + JSON.stringify(r));
       await page.screenshot({ path: shotDir + "mapzoom-" + TAG + "-z06-hemzon.png" });
-      ok(!!r && r.engine === "gl" && r.gl && r.own, "I-127 the Hemzon map is its own small Mapbox GL map (" + JSON.stringify(r) + ")");
-      ok(!!r && r.preset && r.preset === r.mainPreset, "I-127 the Hemzon map uses the app map's style config (light preset " + (r && r.preset) + ")");
+      ok(!!r && r.engine === "gl" && r.gl && r.own, "I-127 the Hemma-område map is its own small Mapbox GL map (" + JSON.stringify(r) + ")");
+      ok(!!r && r.preset && r.preset === r.mainPreset, "I-127 the Hemma-område map uses the app map's style config (light preset " + (r && r.preset) + ")");
       ok(!!r && r.loads === loads0, "I-127 the app map is not reloaded (BASEMAP map loads " + loads0 + " → " + (r && r.loads) + ")");
       ok(errs.length === 0, "I-06 no page errors " + JSON.stringify(errs.slice(0, 3)));
       await closeCounted(ctx, page, "mapzoom-" + TAG + "-z06");

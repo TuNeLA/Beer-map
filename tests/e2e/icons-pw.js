@@ -59,12 +59,12 @@ const NEW = ["warn", "siren", "stop", "hourglass", "undo", "save", "age18", "sig
   const c = await page.evaluate(async () => {
     const body = document.getElementById("sheet-body"); const box = document.createElement("div"); box.id = "icons-box";
     box.innerHTML = '<h3>⏳ Väntar</h3><button type="button">💾 Spara bild</button><button type="button">⚔️ Utmana grupp</button><button type="button">🗳️ Starta omröstning</button>' +
-      '<button type="button">📰 Kvällens tidning</button><button type="button">🕵️ Agent</button><h4>⚖️ Rättvis</h4><button type="button">🤕 Bakisrapporten</button>';
+      '<button type="button">📰 Kvällens tidning</button><button type="button">🕵️ Agent</button><h4>⚖️ Rättvis</h4><button type="button">🤕 Dagen efter</button>';
     body.appendChild(box); window.PNDS.iconize(box);
     const r = {}; box.querySelectorAll("h3,h4,button").forEach((e) => { r[e.textContent.trim()] = [(e.querySelector("svg") || {}).getAttribute ? e.querySelector("svg").getAttribute("class").replace(/^pi pi-/, "").split(" ")[0] : "", /\p{Extended_Pictographic}/u.test(e.textContent)]; });
     box.remove(); return r;
   });
-  const want = { "Väntar": "hourglass", "Spara bild": "save", "Utmana grupp": "swords", "Starta omröstning": "vote", "Kvällens tidning": "news", "Agent": "spy", "Rättvis": "scales", "Bakisrapporten": "bandage" };
+  const want = { "Väntar": "hourglass", "Spara bild": "save", "Utmana grupp": "swords", "Starta omröstning": "vote", "Kvällens tidning": "news", "Agent": "spy", "Rättvis": "scales", "Dagen efter": "bandage" };
   Object.keys(want).forEach((k) => ok(c[k] && c[k][0] === want[k] && !c[k][1], "sheet chrome: " + k + " → icon " + want[k] + ", no emoji", c[k]));
 
   /* ---- 4. toasts: the leading emoji becomes the right icon (⚠️ was the generic info icon) ---- */

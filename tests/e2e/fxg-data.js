@@ -11,7 +11,7 @@ const status = () => [
   { name: "Milos", k: "k3", is_me: false, beers: 1, others: 0, live: true, total: 120, meriter: 140, home_town: "Ludvika" },
   ...NAMES.map((n, i) => ({ name: n, k: "kx" + i, is_me: false, beers: 0, others: 0, live: false, total: 50 - i, meriter: 60 - i * 3 }))];
 const msgs = [
-  { id: 11, name: "oggelito", body: "Var ä ni?", created_at: iso(60), is_me: false },
+  { id: 11, name: "oggelito", body: "Var är ni?", created_at: iso(60), is_me: false },
   { id: 12, name: "oggelito", body: "Jag sitter på Pitchers", created_at: iso(59), is_me: false },
   { id: 13, name: "oggelito", body: "Kom nu!!", created_at: iso(58), is_me: false },
   { id: 14, name: "Anton", body: "Kommer om 10", created_at: iso(50), is_me: true },

@@ -72,8 +72,9 @@
   function revealBtn(d, foot) {
     var miss = missing(d), key = d.game_no + ":" + d.round;
     var ask = miss.length && ui.confirm === key;
+    if (ask) foot.appendChild(P(F(L("{0} har inte svarat än.", "{0} has not answered yet."), miss.map(function (p) { return p.name; }).join(", ")), "pt-mute pt-flmiss"));   // review 26 Dec: the toast covered the button it named
     foot.appendChild(btn(ask ? F(L("Visa ändå ({0} saknas)", "Show anyway ({0} missing)"), miss.length) : L("Visa svaren", "Show the answers"), "pt-go pt-xl" + (ask ? " pt-warn" : ""), function () {
-      if (miss.length && ui.confirm !== key) { ui.confirm = key; K.toast(F(L("{0} har inte svarat. Tryck igen för att visa ändå.", "{0} has not answered. Tap again to show anyway."), miss.map(function (p) { return p.name; }).join(", ")), { id: "party-fl-miss", ms: 3500 }); K.render(); return; }
+      if (miss.length && ui.confirm !== key) { ui.confirm = key; K.render(); return; }
       ui.confirm = ""; act("next");
     }, { "data-gia": "right" }));
   }

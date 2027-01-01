@@ -25,13 +25,6 @@
     "⬆️ Befordrad till {x}! Hela slätten har fått veta.",
     "⬆️ {x} nu, hörru. Snyggt jobbat."
   ],
-  "loc.far": [
-    "📍 Du e för långt bort. Gå närmare krogen först.",
-    "🔭 Spaning från andra sidan fältet räknas ente. Max 300 m, soldat.",
-    {"t": "🌉 Du står närmare bron än krogen. Gå dit först.", "not": ["sv-smaland"]},
-    {"t": "🌲 Du står mitt i skogen nånstans. Krogen ligger ente där.", "only": ["sv-smaland"]},
-    "🗺️ Kartan säger att du ente e där. Kartan ljuger sällan."
-  ],
   "live.checkin": [
     "📍 {name} har landat på {bar}. Personalen plockar fram extra glas.",
     "📺 {name} e på plats på {bar}. Stämningen har höjts ett snäpp.",
@@ -682,15 +675,6 @@
     "💧 Specialstyrkans hemliga vapen: kranvatten. Nämen, ta ett glas.",
     {"mix": 0.1}
   ],
-  "ghost.toast": [
-    "👻 Spökläge: ölen räknas, men du syns ente.",
-    "👻 Spökläge: ölen räknas, men du syns ente. Som en mås i dimman."
-  ],
-  "stop.home.toast": [
-    "🏠 Välkommen hem. Gruppen vet att du e hemma.",
-    "🏠 Välkommen hem. Stäng fönstret, det blåser. Gruppen vet att du e hemma.",
-    {"t": "🏠 Välkommen hem. Gratis säng, ingen kö. Gruppen vet.", "only": ["sv-smaland"]}
-  ],
   "lask.toast": [
     "Skål i läsk, chaufför! Gänget kommer hem tack vare daj.",
     "Läsken e din, ratten e din. Respekt, hela vägen över slätten.",
@@ -766,7 +750,6 @@
     "Tyst i leden. Skriv första meddelandet, hörru!",
     "Tyst i chatten. Skriv ”dau”. Mer behövs ente."
   ],
-  "grp.none": "Du e ente med i nån grupp än.",
   "drink.rom": [
     "🏴‍☠️ Rom? Har du blivit pirat nu, hörru?",
     "🥃 Rom i {stad}? Närmaste karibiska strand ligger ente på slätten.",
@@ -833,7 +816,6 @@
     {"t": "🍹 Grogg. Läsken va på extrapris. Logiskt.", "only": ["sv-smaland"]},
     {"mix": 0.1}
   ],
-  "level.hot.sub": "Nr 5 ikväll. Ett glas vatten nu, hörru.",
   "level.het.lines": [
     "💧 Nr 5. Truppen har utsett en vattenbärare.",
     {"t": "🥨 Nr 5. Proviantdags. En soldat på tom mage e en soldat i trubbel. Äggakaka?", "not": ["sv-smaland"]},
@@ -867,18 +849,6 @@
     "🫶 Nr 20. Truppen ser daj. Nån följer daj hem nu. Säg ja.",
     "🛏️ Nr 20. Sängen har skickat en egen taxi. Den kör hela vägen över slätten.",
     "🫡 Nr 20. Högkvarteret avslutar uppdraget. Gänget följer daj hem, säg ja.",
-    {"mix": 0.1}
-  ],
-  "level.friend.at5": [
-    {"t": "🌭 {name} e på 5. Korvkiosken har fått ett tips. Falafel funkar också.", "not": ["sv-smaland"]},
-    "🧢 Högkvarteret: {name} e på 5. Håll ett vänligt öga, och ett glas vatten redo.",
-    {"mix": 0.1}
-  ],
-  "level.friend.at10": [
-    "🚑 {name} e på 10. Vem tar vatten och ett stadigt grepp?",
-    "🗺️ {name} e på 10. Vem ritar planen hem tillsammans?",
-    "🫂 {name} e på 10. Ingen lämnas kvar i blåsten. Vem följer hem?",
-    "📻 Radion: {name} e på 10. Truppen, kolla läget. Nån tar vatten, nån tar en macka.",
     {"mix": 0.1}
   ],
   "medal.levelup": [
@@ -948,7 +918,6 @@
     "🍋 Sour. Surare än en cyklist i motvind.",
     {"mix": 0.1}
   ],
-  "bar.owner.mine": {"t": "Det e ni! Håll krogen, hörru.", "not": ["sv-smaland"]},
   "after.hangover.headline": [
     "📋 Gårdagen i siffror: {beers} öl, {skal} skål. Ta det lugnt idag.",
     {"t": "📺 Stan vaknar. Du med. {beers} öl igår, äggakaka idag.", "not": ["sv-smaland"]},
@@ -976,20 +945,6 @@
     "🏠 Du stannade på basen. Ibland e soffan den smartaste taktiken. Nämen, så e det.",
     {"mix": 0.25}
   ],
-  "after.safeHome.home": [
-    "🏠 Kudden rapporterar: {name} e på plats. Mysigt.",
-    "🏠 {name} har tryckt på knappen. Kvällens viktigaste tryck, hörru.",
-    {"t": "🏠 {name} e hemma. Gick dit. Sparade en taxi. Proffs.", "only": ["sv-smaland"]},
-    {"mix": 0.25}
-  ],
-  "after.safeHome.missing": [
-    "🌅 God morgon! {names} har ente bockat av sig. Nån som vet?",
-    "📡 Morgonkontroll: {names} ente avbockade. Nån som gick hem med dom?",
-    {"t": "🌅 {names} har ente bockat av sig. Ring och kolla. Samtalet e gratis.", "only": ["sv-smaland"]},
-    "🌅 God morgon! {names} har ente bockat av sig. Säkert i en säng nånstans. Kolla gärna.",
-    {"t": "📡 Morgonkontroll: {names} ente avbockade. Säkert hos nån i Lund. Men kolla gärna.", "not": ["sv-smaland"]},
-    {"mix": 0.25}
-  ],
   "after.cityVsCity": [
     "🏆 {town} har vunnit stad mot stad. Segerparad på torget, med cyklar.",
     "🏆 {town} vinner, {rival} tackar för matchen. Så ska det gå till, hörru.",
@@ -1002,7 +957,7 @@
     "🎁 Minnesvärt datum: {bestNight}. Du vet vad du gjorde. Måsarna med.",
     {"t": "🎁 {bestNight}: kvällen då allt stämde. Ente ens Pågatåget va sent.", "not": ["sv-smaland"]},
     {"t": "🎁 Din bas va {favBar}. Stamkund. Snart får du rabatt. Kanske.", "only": ["sv-smaland"]},
-    {"t": "🎁 Öl Wrapped: din bas va {favBar}. Personalen kallar daj påg eller tös nu.", "not": ["sv-smaland"]},
+    {"t": "🎁 Tillbakablick: din bas va {favBar}. Personalen kallar daj påg eller tös nu.", "not": ["sv-smaland"]},
     "🎖️ Du e nu {rank}. Hela slätten har fått veta.",
     {"mix": 0.1}
   ],
@@ -1153,14 +1108,6 @@
     "👑 Du leder kvällen. Huvudet högt, tempot lågt.",
     {"mix": 0.1}
   ],
-  "live.medevac": "🚁 MEDEVAC {where}! {who} har druckit 10. Vatten och en kompis, nu.",
-  "bar.tip.toast": [
-    {"t": "📣 Tipset e skickat! Gruppen e varnad, hela vägen till bron.", "not": ["sv-smaland"]},
-    "📣 Budet har gått ut. Nu får vi se vem som kommer först.",
-    "📣 Tipset e ute. Nu e det upp till dem, hörru.",
-    {"t": "📣 Skickat. Tips e gratis att dela. Det gillar vi.", "only": ["sv-smaland"]},
-    {"mix": 0.1}
-  ],
   "ci.toast": [
     "📍 Incheckad på {b}. Gruppen vet. Nu blir det mysigt.",
     "🪖 {b} e intagen. Positionen säkrad. Nämen, snyggt.",
@@ -1173,11 +1120,6 @@
     "🏳️ Ni tappade {bar}. Ente okej. Ta tillbaka den!",
     {"t": "🏳️ Ni tappade {bar}. Ente okej, hörru. Ta tillbaka den!", "not": ["sv-smaland"]}
   ],
-  "toast.cooldown": [
-    "Paus. {m} kvar.",
-    "Paus. {m} kvar. Ta ett glas vatten under tiden."
-  ],
-  "stop.pause.toast": "🥀 Paus. Lägg daj i lä. Din pin är borta från kartan.",
   "mom.toast.vad": "Gänget ska ut. Kvällens vad: {q} Nämen!",
   "mom.toast.bord": "{n} i plutonen på {bar}. Uppdrag, hörru!",
   "mom.toast.agent": "Du e kvällens hemliga agent. Avslöja daj ente!",
@@ -1188,9 +1130,6 @@
     "Slut på ammunition! Alla kort e spelade. Nämen!"
   ],
   "king.none": "👑 Ingen kung i veckan. Tronen står och blåser. Ta den!",
-  "league.empty": "Ingen liga än. Skapa en grupp med kompisarna, hörru!",
-  "night.none": "Inget loggat än. Lugn kväll, eller e du på väg ut?",
-  "rally.nobody": "Ente en kotte på väg än. Bli den första!",
   "after.r2.empty": [
     "Ingen rapport från igår. Soffan vann, och blåsten med.",
     "Inget att rapportera. Kasernen va tyst, bara måsarna snackade."
@@ -1217,8 +1156,6 @@
   "rank.max": "Högsta rang. Du e Ölguden. Hela slätten bugar.",
   "rank.ladderNew": "🎖️ Armén har fått nya grader, hörru! Din grad: {x}",
   "level.n1": "Uppdrag startat. Skål, och lycka till i blåsten!",
-  "level.n5": "💧 Nr 5. Vattenbärare utsedd, hörru.",
-  "level.med": "🚑 Nr {n} ikväll. Vatten och en kompis nära. Ente ensam nu.",
   "side.toast": [
     "🥃 {d}? Nämen. Ölguden e besviken, men okej.",
     "🥃 {d}?! Bryggeriet på slätten har ringt och frågat va som hänt.",
@@ -1238,7 +1175,6 @@
     "🥃 Pang! En shot. Ölguden blinkade ente ens.",
     {"mix": 0.1}
   ],
-  "side.wait": "Lugn, soldat. Nästa sidospår om {m}. Blåsten väntar också.",
   "bar.type.ipa": [
     "🌿 IPA! Humlen har tagit över din själ, som rapsen tar över maj.",
     "🌿 IPA. Nu säger du \"citrusiga toner\" på riktigt.",
@@ -1306,10 +1242,6 @@
     {"t": "🍾 Korken flög hos {name}. Den har sparats. Man vet aldrig.", "only": ["sv-smaland"]},
     {"mix": 0.1}
   ],
-  "bar.offer.toast": [
-    "✅ Tack, erbjudandet e rapporterat. Det syns till 05:00.",
-    {"t": "✅ Tack! Ett erbjudande. Länet tackar daj.", "only": ["sv-smaland"]}
-  ],
   "mom.toast.right": "{names} hade rätt i Kvällens vad! Nämen!",
   "gang.paper.big.quiet": [
     "LUGN KVÄLL I {town} – BARA BLÅSTEN VAR UTE",
@@ -1323,8 +1255,6 @@
   "level.kolla.names": "Truppen kollar läget, hörru",
   "level.hemat.names": "Truppen tar över, hela vägen hem",
   "level.basta.names": "Hemma nu, i värmen",
-  "level.med.sub": "Nr 10. Förstärkning på väg: vatten, mat och en kompis. Ente ensam nu.",
-  "side.info": "Räknas ente som öl. Ingen streak, inga märken. Ölguden ser daj ändå.",
   "bar.type.apa": [
     {"t": "🍊 APA! Som IPA, fast med semester på Österlen.", "not": ["sv-smaland"]},
     "🍊 APA. Lagom bitter, lagom glad, sjukt god.",
@@ -1340,9 +1270,6 @@
     "❓ Nåt nytt! Upptäckaren i daj lever.",
     {"mix": 0.1}
   ],
-  "bar.offer.blocked": {"t": "🚫 Inga länkar, telefonnummer eller fula ord. Håll det snyggt, som en söndag i Lunds domkyrka.", "not": ["sv-smaland"]},
-  "bar.offer.slow": "✋ Max 2 erbjudanden per kväll. Låt nån annan också spana, hörru.",
-  "bar.offer.own": "🙂 Du kan ente rösta på ditt eget erbjudande. Snyggt försök.",
   "after.voiceMsg": [
     "🎙️ Ljudbevis från {name}: stämningen e god. Måsarna hörs i bakgrunden.",
     "🎙️ Ett röstskål från {name}. Måsarna sjunger med.",
@@ -1365,8 +1292,8 @@
   ],
   "medal.sr10.line": "Tio skål till daj. Folket älskar daj.",
   "medal.sr100.line": "100 skål. Glasen dras till daj som måsar till pommes.",
-  "medal.inryckt.line": {"t": "Du svarade ja på en inkallelse. Ente ens Pågatåget stoppade daj.", "not": ["sv-smaland"]},
-  "medal.alltid.line": "Tio inkallelser, tio ja. Pålitlig som vinden på slätten.",
+  "medal.inryckt.line": {"t": "Du svarade ja på en samling. Ente ens Pågatåget stoppade daj.", "not": ["sv-smaland"]},
+  "medal.alltid.line": "Tio samlingar, tio ja. Pålitlig som vinden på slätten.",
   "medal.trumslag.line": "Du blåste till samling. Folket kom, från hela slätten.",
   "medal.komhem.line": "Fem kvällar hem i god ordning. Finaste medaljen, från sundet till skogen.",
   "medal.vatten.line": "Du laddade superkraften med vatten. Snyggt. Kranvattnet e gott här.",
@@ -1412,9 +1339,6 @@
   "medal.punktlig.line": {"t": "Du sa att du skulle komma, och du kom. Fem gånger. Bättre än Pågatåget.", "not": ["sv-smaland"]},
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du öppnade kvällen. Nämen!",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stans mest sociala soldat. Mysigt.",
-  "after.med.cap": "{name} behöver en kompis nära. Tryck på chippet, hörru.",
-  "after.r2.ready": "{group}: rapporten från fronten e klar. Och från slätten.",
-  "after.r2.ghost": "Du körde spökläge, så du syns ente i rapporten.",
   "after.r2.intro.head": "Högkvarteret har räknat, med fika.",
   "after.r2.intro.line": "Läs högt för truppen. Det e tradition nu, hörru.",
   "after.r2.num.line": [
@@ -1456,7 +1380,6 @@
   "after.aw.klok.line": "Ingen skam, bara strategi. Sjukt klokt.",
   "after.aw.spoke.line": "Ingen skam. Soffan vann. Den e mysig.",
   "after.aw.lugn.line": "Kom, såg, gick hem i tid. Respekt, hörru.",
-  "rally.ph": "Behöver folk till skyttegraven, hörru!",
   "crew.bye": [
     "👋 Hej då! Skriv \"hemma\" när du e framme. Nämen, gör det.",
     "🫡 Avtackad. Gå raka vägen hem, ente via falafeln. Eller okej, via falafeln.",
@@ -1489,18 +1412,8 @@
     "🙋 Med! Ölguden nickar gillande. Nämen, kul!",
     {"mix": 0.1}
   ],
-  "crew.alone": [
-    "🪖 Ingen lämnas kvar i blåsten: {namn} e ensam på {bar}. Vem kollar läget?",
-    {"mix": 0.1}
-  ],
   "crew.moodAsk": [
     "💬 {namn} undrar: hur mår truppen? Ärligt, hörru.",
-    {"mix": 0.1}
-  ],
-  "crew.snurrTips": [
-    "🪑 Sätt dig en stund, gärna ute i friska havsluften.",
-    "🍞 Ät nåt: falafel, macka, pizza. Allt räknas.",
-    "🚕 Ta taxi hem om det e långt. Gå ente ensam över slätten.",
     {"mix": 0.1}
   ],
   "crew.torch.lit": [
@@ -1554,14 +1467,6 @@
     "🏠 {namn} e på väg hem ({tid}). Snyggt och klokt.",
     {"mix": 0.1}
   ],
-  "crew.aloneMe": [
-    "🫂 Alla andra har dragit. Dags att ta sig hem säkert? Ente ensam över slätten.",
-    {"mix": 0.1}
-  ],
-  "crew.moodHem": [
-    "🏠 Bra beslut. Säg hej då till gänget när du drar, hörru.",
-    {"mix": 0.25}
-  ],
   "crew.torch.declined": [
     "🔥 Ni lät facklan gå vidare. Ädelt. Nämen.",
     {"mix": 0.1}
@@ -1579,23 +1484,8 @@
     "👍 Toppen. Du e kvällens moralofficer, hörru.",
     {"mix": 0.1}
   ],
-  "crew.moodSum.allBra": [
-    "💪 Hela truppen e stridsduglig. Ölguden e nöjd. Mysigt värre.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSum.snurr": [
-    "🫂 {n} snurrig i ledet. Kolla till dem, bjud på vatten och en stol.",
-    {"mix": 0.1}
-  ],
-  "crew.moodSum.hem": [
-    "🏠 {n} på väg hem snart. Gå tillsammans, det e tryggare och mysigare.",
-    {"mix": 0.1}
-  ],
   "crew.danceThanks": "🕺 Tack! Nu vet stan hur golvet mår. Sjukt bra.",
-  "crew.depNone": "Ingen avgång satt. Vem tar befälet, hörru?",
-  "crew.byeUndo": "↩️ Okej, du e kvar ute. Kul! Nämen.",
   "crew.danceNone": "Ingen har rapporterat dansgolvet än. Ente en kotte.",
-  "chat.slow": "Lugn i blåsten! Max 10 meddelanden på 20 sekunder.",
   "gang.mtResult": [
     "Folket har talat: {name}. Inget att tillägga, hörru.",
     {"t": "Vi har en vinnare: {name}. Hela slätten meddelas.", "not": ["sv-smaland"]},
@@ -1759,10 +1649,6 @@
     "Förlust mot {opp}, revansch planeras över en fika",
     {"mix": 0.1}
   ],
-  "gang.quoteSaved": [
-    "📖 Bevis säkrat. Avslöjas efter frukost. Äggakaka rekommenderas.",
-    {"mix": 0.1}
-  ],
   "gang.kebabLines": [
     "🌯 Betygsätt nattens räddare. Folket på slätten behöver veta.",
     {"t": "🌯 Falafel e också en näringsdryck. Typ.", "not": ["sv-smaland"]},
@@ -1801,10 +1687,6 @@
   ],
   "gang.pollWinner": [
     "🏆 Folket valde {bar}. Mot nya äventyr, hörru!",
-    {"mix": 0.1}
-  ],
-  "gang.debtPaid": [
-    {"t": "✅ Betalt, på öret. Snyggt. Riktigt snyggt.", "only": ["sv-smaland"]},
     {"mix": 0.1}
   ],
   "gang.paper.big.mt": [
@@ -1853,7 +1735,6 @@
     {"mix": 0.1}
   ],
   "gang.mtNoVotes": {"t": "Ingen röstade. Frågan hänger kvar i luften som dimma över sundet.", "not": ["sv-smaland"]},
-  "gang.brunchClosed": {"t": "🥞 Bakisbrunchen öppnar kl. 06. Sov gott, äggakakan väntar.", "not": ["sv-smaland"]},
   "gang.paper.slogans": "Slättens mest lästa tidning (i gänget)",
   "gang.paper.big.crawl": "RUNDAN SOM GICK TILL HISTORIEN – SLÄTTEN RUNT",
   "gang.paper.small.crowd": "{town} fick besök av {group}. Måsarna klagade",
@@ -2031,25 +1912,9 @@
   "delight.shake.denied.sv": "📳 Telefonen sa nej till rörelse. Okej då. Nämen.",
   "badge.survivor": "Tryckte \"Jag e hemma\". Snyggt, soldat. Fönstret stängt?",
   "badge.side": "Drack nåt annat än öl. Ölguden såg det. Måsarna med.",
-  "ghost.ci": "👻 Spökläge e på. Ingen incheckning. Ingen vet var du e, ente ens måsarna.",
   "king.you": "👑 Du e kung av {bar}! Hela slätten bugar.",
-  "jam.bad": "Det där e ente en Spotify-länk, hörru.",
-  "lask.aria": "LÄSK! Du kör ikväll över slätten. Ingen öl räknas.",
-  "mom.q.first_home": "Vem blåser hem först?",
-  "mom.q.last_home": "Vem e sist kvar i hamnen?",
-  "mom.q.bars": "Hur många krogar blir det för gänget, hörru?",
-  "mom.q.all_come": "Kommer alla som sa Ja? Nämen, vi får se.",
-  "mom.q.skal_n": "Hur många skål blir det för gänget?",
-  "mom.q.first_out": "Vem e först ute ikväll, hörru?",
-  "mom.wait": "Svaret kommer när natten avgör. Morgonrapporten vet, måsarna anar.",
-  "mom.hidden": "Tippa själv så ser du vad de andra tror. Det e gratis.",
   "mom.noright": "Ingen hade rätt. Framtiden e svår. Nämen.",
-  "mom.bord.expired": "Uppdraget gick ut. Nästa gång, hörru.",
-  "mom.ag.only": "Bara du ser det här. Avslöja daj ente!",
-  "mom.ag.doneMe": "Uppdraget e klart. Håll masken till 23:00. Nämen, du klarar det.",
   "mom.ag.won": "Ingen såg nåt. Agenten vann. Ente ens måsarna.",
-  "mom.late": {"t": "För sent. Vadet e stängt, som dörrarna på Pågatåget när du springer.", "not": ["sv-smaland"]},
-  "mom.rep.bordNot": {"t": "Uppdraget hann gå ut. Ingen skam. Som Pågatåget, typ.", "not": ["sv-smaland"]},
   "party.lines.out": [
     "Du e utslagen. Sätt daj i soffan och drick vatten.",
     "Ute ur leken. Hämta vatten åt gänget, hörru.",
@@ -2187,18 +2052,8 @@
     "🧂 Kasta salt över axeln? Nä, strö det på pommesen. Akta måsarna.",
     {"mix": 0.1}
   ],
-  "rally.sent": [
-    "🪖 Inkallelsen e skickad! Nu får vi se vilka som trotsar blåsten.",
-    {"t": "🪖 Inkallelsen e skickad! Gratis att svara ja. Bara så alla vet.", "only": ["sv-smaland"]}
-  ],
-  "rally.yes": [
-    "✅ Du e på väg! Spring, soldat. Nämen, spring!",
-    {"t": "✅ Du e på väg! Snabbare än Pågatåget, i alla fall.", "not": ["sv-smaland"]}
-  ],
   "rally.maybe": "🤔 Kanske? Ölguden noterar tvekan. Nämen, bestäm daj.",
   "rally.no": "❌ Desertör! Nåja, vila du. Det blåser ändå.",
-  "rally.closed": "Inkallelsen e stängd. Vila i frid, skyttegraven. Mysigt.",
-  "rally.slow": "Lugn, generalen. Max en inkallelse per 3 min. Nämen.",
   "medal.m1.line": "Första kvällen ute med appen. Mormor på slätten vore stolt (typ).",
   "medal.orakel.line": "Bäst gissning på hur många som e ute ikväll. Du kan nog spå vädret också.",
   "live.mo2": [
@@ -2206,8 +2061,6 @@
     "❄️ Februari. Snön kom och gick på en dag. Stämningen stannar.",
     {"mix": 0.1}
   ],
-  "level.n10": "🚑 Nr 10. Sjukvårdare till plats 3! Vatten och en kompis, nu.",
-  "bar.stats.none": "Inga ölsorter än. Bli först: välj sort efter ÖL, hörru!",
   "delight.ev.lucia.tap": "🕯️ Du fick en lussekatt. Den e lite bränd. Precis som mormors på slätten.",
   "delight.ev.hare.tap": "🐇 Haren stannade, tittade, och sprang ut över slätten. Åt fel håll. Vi känner igen oss.",
   "delight.eggs.midnight": {"t": "Midnattsrapport: dagen e slut, natten e ung, vattnet e gratis. Även i Skåne.", "not": ["sv-smaland"]},

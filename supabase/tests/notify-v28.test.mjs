@@ -91,7 +91,7 @@ const v2all = () => [
   m.friendOutV2("Lisa", "Pitchers", "21:04", 7, NOW, "a980c8c7ce2e"), m.friendOutV2("Oskar", "", "20:10", 8, NOW),
   m.friendCareV2("Oskar", 9), m.checkinV2("Lisa", "Tegera Arena", "b1", 1, 1, "21:10", NOW), m.checkinV2("Lisa", "Pitchers", "b2", 1, 3, "21:10", NOW),
   m.ikvallProofV2(["Bosse", "Cecilia"], 2, NOW), m.ikvallProofV2(["Bosse", "Cecilia"], 5, NOW), m.filmV2("Gänget", 23, "g1"),
-  m.gangStreakV2("Gänget", 4, "g1"), m.winbackV2("Gänget", ["Lisa", "Oskar"], 4), m.eventDueV2("Hockey", "19:00", "Tegera Arena", 3, 5),
+  m.winbackV2("Gänget", ["Lisa", "Oskar"], 4), m.eventDueV2("Hockey", "19:00", "Tegera Arena", 3, 5),
   m.skalHourV2("Lisa", "Gänget", 3), m.skalBoldV2("Gänget", 4), m.replayReadyV2("Gänget", 4, "g1"), m.replayReadyV2("Gänget", 1, "g1"),
 ];
 const emojiCount = (s) => (s.match(/\p{Extended_Pictographic}/gu) || []).length;

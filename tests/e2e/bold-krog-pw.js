@@ -48,7 +48,7 @@ const popup = (page, id) => page.evaluate((id) => window.BOLD.api().barPopup(win
     await page.screenshot({ path: SHOTS + "krog-1-crown.png" });
     let h = await popup(page, PITCH);
     ok(/Kvällens krog · Ludvika/.test(h) && /14 pers · 6 skål/.test(h) && /Aldrig öl/.test(h), "bar sheet board: people · skål + Aldrig öl", h.match(/bk-box[\s\S]{0,200}/));
-    ok(/Lisa, Ida \+ 1 kompis ä här/.test(h), "friends at this bar", (h.match(/bk-fr[^<]*<[^>]*>[^<]*<\/svg>?[^<]*/) || [""])[0]);
+    ok(/Lisa, Ida \+ 1 kompis är här/.test(h), "friends at this bar", (h.match(/bk-fr[^<]*<[^>]*>[^<]*<\/svg>?[^<]*/) || [""])[0]);
     ok(!/🍺\s*\d|\d+\s*🍺|\böl\b\s*\d/i.test((h.match(/bk-box[\s\S]*?<\/div>/) || [""])[0]), "no drink numbers in the board");
     await page.evaluate((id) => window.BOLD.api().openBar(window.BARS.byId(id)), PITCH); await wait(page, 2200);
     ok(await page.evaluate(() => { const b = document.querySelector(".bk-box"); if (b) b.scrollIntoView({ block: "center" }); return !!b; }), "the board is in the open bar sheet");
@@ -74,7 +74,7 @@ const popup = (page, id) => page.evaluate((id) => window.BOLD.api().barPopup(win
     await page.evaluate(() => { const k = window.NEWS.nightKey(); localStorage.setItem("olnu.nightlog", JSON.stringify({ key: k, beers: 6, others: 1, bars: ["n3472634175"], skal: 5, best: 6, badges: [] })); window.EXTRAS.showNight(); });
     await wait(page, 1500);
     const nl = await page.evaluate(() => { const p = document.querySelector("#sheet .bk-night"); return p ? p.textContent : ""; });
-    ok(/Kvällens krog i Ludvika blev Pitchers\. Du va där!/.test(nl), "Din kväll line", nl);
+    ok(/Kvällens krog i Ludvika blev Pitchers\. Du var där!/.test(nl), "Din kväll line", nl);
     await page.screenshot({ path: SHOTS + "krog-4-dinkvall.png" });
     await ctx.close();
     /* ---------- flag OFF = old behaviour ---------- */

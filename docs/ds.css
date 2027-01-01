@@ -15,7 +15,7 @@
      motion   pnds.css "ds10 motion": --m-1..8, --e-std/in/out/io/pop/spring/lin (old --ds-t-*, --ds-ease = aliases)
    COMPONENTS (class = what new code uses; the selector list after it = existing markup it styles)
      .ds-section .ds-list .ds-row .ds-btn(-primary/-secondary/-ghost/-danger) .ds-seg .ds-toggle-row
-     .ds-card .ds-chip .ds-badge .ds-empty
+     .ds-card .ds-chip .ds-badge .ds-empty · .area-<name> (R-22: the coloured sheet top, see AREA COLOURS)
    SHEET RHYTHM: title · sections 24 px apart · 8 px between items · 16 px side padding · nothing touches.
    ========================================================================== */
 
@@ -89,6 +89,49 @@ body{font-family:var(--ds-sans);font-weight:400;-webkit-font-smoothing:antialias
 /* default rhythm: 8 px between stacked items. :where() = zero specificity, so a module's own spacing still wins */
 :where(#sheet-body,.inv-pane,[role=tabpanel],.nr-in)>*+*{margin-top:var(--ds-2)}
 :where(#sheet-body,.inv-pane)>:where(.row,.btn,.toggle-row,.info,.seg,.tabs,div)+:where(h3){margin-top:var(--ds-5)}
+
+/* ==========================================================================
+   AREA COLOURS (R-22, I-167): the top of a menu says WHERE you are. The body stays dark.
+     group green · event plum · bar wood · safe blue · beer amber · me teal · game red-orange
+   Tokens per area: -bg / -bg2 = the two stops of the top · -fg = title and text on the top (>= 4.5:1 on BOTH stops) ·
+     -line = the edge of a card of this area (>= 3:1 on --ds-card). Only this block defines them.
+   USE  sheet:      DS.area("group", "4 vänner är ute nu")  (js/ds.js) = class area-group on #sheet + the small line under the title
+        other box:  <div class="area-top area-event"> … </div>  (own markup; same colours)
+        big card:   class "area-hero" (white text) · in any rule under the class: var(--area-bg|bg2|fg|line)
+   ========================================================================== */
+:root{
+  --area-group-bg:#0f5a43; --area-group-bg2:#123044; --area-group-fg:#fff1d0; --area-group-line:#3aa576;
+  --area-event-bg:#7a2a63; --area-event-bg2:#33224f; --area-event-fg:#fff1d0; --area-event-line:#cf6bb0;
+  --area-bar-bg:#4a2c14; --area-bar-bg2:#241a18; --area-bar-fg:#ffd27a; --area-bar-line:#b9853f;
+  --area-safe-bg:#1c5488; --area-safe-bg2:#16294a; --area-safe-fg:#eef6ff; --area-safe-line:#5aa9f5;
+  --area-beer-bg:#80500a; --area-beer-bg2:#3b2a18; --area-beer-fg:#fff1d0; --area-beer-line:#e0a02e;
+  --area-me-bg:#0c5a66; --area-me-bg2:#152f4a; --area-me-fg:#e9fbff; --area-me-line:#3fb3bf;
+  --area-game-bg:#8f351b; --area-game-bg2:#43203a; --area-game-fg:#fff1d0; --area-game-line:#ef7f55;
+  --area-event-hero:#8a2f6f; --area-event-hero2:#4b2a6b;
+  --area-btn:rgba(10,15,28,.5);
+}
+.area-group{--area-bg:var(--area-group-bg);--area-bg2:var(--area-group-bg2);--area-fg:var(--area-group-fg);--area-line:var(--area-group-line)}
+.area-event{--area-bg:var(--area-event-bg);--area-bg2:var(--area-event-bg2);--area-fg:var(--area-event-fg);--area-line:var(--area-event-line);
+  --area-hero:var(--area-event-hero);--area-hero2:var(--area-event-hero2)}
+.area-bar{--area-bg:var(--area-bar-bg);--area-bg2:var(--area-bar-bg2);--area-fg:var(--area-bar-fg);--area-line:var(--area-bar-line)}
+.area-safe{--area-bg:var(--area-safe-bg);--area-bg2:var(--area-safe-bg2);--area-fg:var(--area-safe-fg);--area-line:var(--area-safe-line)}
+.area-beer{--area-bg:var(--area-beer-bg);--area-bg2:var(--area-beer-bg2);--area-fg:var(--area-beer-fg);--area-line:var(--area-beer-line)}
+.area-me{--area-bg:var(--area-me-bg);--area-bg2:var(--area-me-bg2);--area-fg:var(--area-me-fg);--area-line:var(--area-me-line)}
+.area-game{--area-bg:var(--area-game-bg);--area-bg2:var(--area-game-bg2);--area-fg:var(--area-game-fg);--area-line:var(--area-game-line)}
+.area-top{background:linear-gradient(160deg,var(--area-bg),var(--area-bg2) 75%);color:var(--area-fg)}
+.area-hero{background:linear-gradient(150deg,var(--area-hero,var(--area-bg)),var(--area-hero2,var(--area-bg2)));color:var(--ds-on-red);border-radius:var(--ds-r-2);padding:var(--ds-4)}
+/* the shared sheet top: the colour runs from the sheet edge (behind the grip) to under the title */
+#sheet[class*="area-"]>.sheet-grip{z-index:1;background:rgba(255,255,255,.45)}
+#sheet[class*="area-"]>.sheet-head{position:relative;isolation:isolate;border-bottom:0 !important}
+#sheet[class*="area-"]>.sheet-head::before{content:"";position:absolute;z-index:-1;top:-18px;bottom:0;left:calc(-1 * (var(--sal) + var(--ds-4)));right:calc(-1 * (var(--sar) + var(--ds-4)));
+  border-radius:var(--r-xl) var(--r-xl) 0 0;background:linear-gradient(160deg,var(--area-bg),var(--area-bg2) 75%);pointer-events:none}
+#sheet[class*="area-"]>.sheet-head>h2{color:var(--area-fg) !important}
+#sheet[class*="area-"]>.sheet-head>.icon-btn,#sheet[class*="area-"]>.sheet-head>#pn-back{background:var(--area-btn) !important;color:var(--ds-on-red) !important}
+.sheet-head>.area-sub{grid-column:1 / 3;grid-row:2;margin:-6px 0 0;font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--area-fg,var(--ds-text-2));overflow-wrap:anywhere}
+.sheet-head:has(>.area-sub)>#sheet-close{grid-row:1 / 3}
+#sheet.pn-has-back>.sheet-head:has(>.area-sub)>h2{text-align:left}
+#sheet.pn-has-back>.sheet-head>.area-sub{grid-column:2}
+#sheet.pn-has-back>.sheet-head:has(>.area-sub)>#pn-back{grid-row:1 / 3}
 
 /* ---------- Sticky segmented tabs (owner screenshot 1) ---------- */
 /* Solid sheet-coloured bar, above every row, pinned at the very top of the scroll area; the list starts below it.

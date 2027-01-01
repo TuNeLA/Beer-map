@@ -19,6 +19,10 @@ concurrency:
 
 jobs:
   remind:
+    # R-69: the database does this job each minute since 0574. When cron_beats is fresh on live, set the repo variable
+    # MINUTE_JOB = on (Settings > Secrets and variables > Actions > Variables): then this starts no runner and costs no minutes.
+    # Remove this file when it has been on for 2 weeks.
+    if: ${{ vars.MINUTE_JOB != 'on' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

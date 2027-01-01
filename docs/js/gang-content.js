@@ -199,7 +199,7 @@
       "🗳️ Valet är ditt. Konsekvenserna är allas."
     ], {n: 4}),
     pollWinner: DIALEKT.list({0: "gang.pollWinner#0#3", 1: "gang.pollWinner#1#3", 3: "gang.pollWinner#2#3"}, [
-      "🏆 Det blir {bar}! Inkallelsen är ute.",
+      "🏆 Det blir {bar}! Samlingen är ute.",
       "🏆 Folket valde {bar}. Mot nya äventyr!",
       "🏆 {bar} vann valet. Packa jackan.",
       "🏆 Rösterna är räknade: {bar}. Framåt marsch!"
@@ -326,7 +326,7 @@
         ], {n: 3}),
         rally: DIALEKT.list("gang.paper.big.rally", [
           "{name} BLÅSTE TILL SAMLING – TRUPPEN KOM",
-          "INKALLELSE! {name} SAMLADE GÄNGET",
+          "SAMLING! {name} SAMLADE GÄNGET",
           "{name} KALLADE IN FÖRSTÄRKNING"
         ], {n: 3}),
         crawl: DIALEKT.list({2: "gang.paper.big.crawl"}, [
@@ -360,7 +360,7 @@
         home: DIALEKT.list("gang.paper.small.home", ["Hemma först: {name} kl. {time}", "{name} tog täcket kl. {time}"], {n: 2}),
         eta: DIALEKT.list({1: "gang.paper.small.eta"}, ["{name}: ”{n} min”. Typ.", "Längsta ETA: {name}, {n} min"]),
         kebab: DIALEKT.list("gang.paper.small.kebab", ["Kebabvittne: {name} på {place}", "{place} räddade natten", "Såsrapport från {place}"], {n: 3}),
-        rally: ["{name} skickade inkallelse", "Samling! {name} kallade"],
+        rally: ["{name} samlade gruppen", "Samling! {name} kallade"],
         crawl: ["Krogrundan: alla stopp klara", "Rundan i hamn"],
         crowd: DIALEKT.list({1: "gang.paper.small.crowd"}, ["{n} ute i {town}", "{town} fick besök av {group}"]),
         first: DIALEKT.list("gang.paper.small.first", ["Först ut: {name} kl. {time}", "{name} startade kvällen {time}"], {n: 2}),
@@ -383,7 +383,7 @@
     //   {answered} {needed} {fast} {sec} {group} {town} {total} {bars}
     story: {
       heads: { timeline: "KVÄLLENS FÖRLOPP", quotes: "CITAT", photos: "BILDBEVIS", awards: "MEDALJREGN", stats: "KVÄLLEN I SIFFROR" },
-      stats: { drinks: "DRYCKER", bars: "KROGAR", skal: "SKÅL", rallies: "INKALLNINGAR", photos: "BILDER" },
+      stats: { drinks: "DRYCKER", bars: "KROGAR", skal: "SKÅL", rallies: "SAMLINGAR", photos: "BILDER" },
       awards: {
         general: "KVÄLLENS GENERAL", late: "LÄNGST UTE", thirsty: "TÖRSTIGAST", skal: "SKÅLMÄSTARE",
         bars: "STIGFINNAREN", photo: "KRIGSFOTOGRAFEN", get fast() { return DIALEKT.v("gang.story.awards.fast", 0, null, "SNABBAST TILL FRONTEN"); }
@@ -450,14 +450,14 @@
         rally: DIALEKT.list({0: "gang.story.big.rally#0#10", 1: "gang.story.big.rally#1#10", 2: "gang.story.big.rally#2#10", 3: "gang.story.big.rally#3#10", 4: "gang.story.big.rally#4#10", 10: "gang.story.big.rally#5#10", 11: "gang.story.big.rally#6#10", 12: "gang.story.big.rally#7#10", 13: "gang.story.big.rally#8#10", 14: "gang.story.big.rally#9#10"}, [
           "FÖRSTÄRKNING TILLKALLADES – {yes} SVARADE",
           "{by} BLÅSTE TILL SAMLING – {yes} KOM",
-          "INKALLELSEN SOM FUNKADE: {yes} PÅ VÄG",
+          "SAMLINGEN SOM FUNKADE: {yes} PÅ VÄG",
           "{yes} MAN SVARADE PÅ {by}S ROP",
           "GENERALEN {by} KALLADE – TRUPPEN LYDDE",
           "LARMET GICK – {yes} RYCKTE UT",
           "{by} RINGDE I KLOCKAN – {yes} KOM SPRINGANDE",
           "MOBILISERING! {yes} SVARADE JA",
           "SAMLING VID {place}: {yes} I LEDET",
-          "{by}S INKALLELSE BLEV SUCCÉ",
+          "{by}S SAMLING BLEV SUCCÉ",
           "TRUPPEN STRÖMMADE TILL {place}",
           "{yes} SOLDATER SVARADE PÅ ORDERN",
           "ORDER FRÅN {by}: ”KOM!” – OCH DET GJORDE DOM",
@@ -635,15 +635,15 @@
           "{other} anslöt på {bar}", "Fredssamtal med {other} på {bar}", "Gänget och {other} intog {bar} ihop"
         ]),
         rally: DIALEKT.list({0: "gang.story.line.rally#0#11", 1: "gang.story.line.rally#1#11", 2: "gang.story.line.rally#2#11", 5: "gang.story.line.rally#3#11", 6: "gang.story.line.rally#4#11", 7: "gang.story.line.rally#5#11", 9: "gang.story.line.rally#6#11", 10: "gang.story.line.rally#7#11", 11: "gang.story.line.rally#8#11", 13: "gang.story.line.rally#9#11", 14: "gang.story.line.rally#10#11"}, [
-          "Förstärkning tillkallades – {yes} svarade", "{by} blåste till samling – {yes} kom", "Inkallelse till {place}: {yes} sa ja",
+          "Förstärkning tillkallades – {yes} svarade", "{by} blåste till samling – {yes} kom", "Samling vid {place}: {yes} sa ja",
           "{by} skickade order – {yes} lydde", "Larmet gick – {yes} ryckte ut", "{by} kallade på truppen: {yes} svarade",
           "Mobilisering mot {place} – {yes} på väg", "SOS från {by}: {yes} svarade ja", "{by} ringde i klockan – {yes} kom",
           "Order: alla till {place}! {yes} lydde", "{by} bad om förstärkning – fick {yes}", "Samlingssignal från {by}: {yes} svar",
-          "Inkallelse! {names} svarade", "{yes} soldater hörsammade {by}", "Förstärkning begärd vid {place} – {yes} kom"
+          "Samling! {names} svarade", "{yes} soldater hörsammade {by}", "Förstärkning begärd vid {place} – {yes} kom"
         ]),
         rallyQuiet: DIALEKT.list({0: "gang.story.line.rallyQuiet#0#14", 1: "gang.story.line.rallyQuiet#1#14", 2: "gang.story.line.rallyQuiet#2#14", 3: "gang.story.line.rallyQuiet#3#14", 4: "gang.story.line.rallyQuiet#4#14", 5: "gang.story.line.rallyQuiet#5#14", 6: "gang.story.line.rallyQuiet#6#14", 7: "gang.story.line.rallyQuiet#7#14", 8: "gang.story.line.rallyQuiet#8#14", 9: "gang.story.line.rallyQuiet#9#14", 10: "gang.story.line.rallyQuiet#10#14", 12: "gang.story.line.rallyQuiet#11#14", 13: "gang.story.line.rallyQuiet#12#14", 14: "gang.story.line.rallyQuiet#13#14"}, [
-          "{by} kallade in förstärkning – tystnad i luren", "{by} ropade på hjälp – ingen svarade", "Inkallelse till {place} – eko",
-          "{by} blåste i luren – bara syrsor svarade", "{by} begärde förstärkning – fick vänta", "Ensam inkallelse från {by}",
+          "{by} kallade in förstärkning – tystnad i luren", "{by} ropade på hjälp – ingen svarade", "Samling vid {place} – eko",
+          "{by} blåste i luren – bara syrsor svarade", "{by} begärde förstärkning – fick vänta", "Ensam kallelse från {by}",
           "{by} skickade order – truppen sov", "Larm från {by} – ingen ryckte ut", "{by} väntade vid {place} – länge",
           "{by} kallade – mobilerna låg i fickan", "Ingen hörde {by}s rop", "{by}: ”kom hit!” – tystnad",
           "Signal från {by} – inget svar från fronten", "{by} försökte mobilisera – resultat: noll", "{by} bjöd in till {place} – ingen nappade"

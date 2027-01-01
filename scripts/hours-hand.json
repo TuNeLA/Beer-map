@@ -1,0 +1,17 @@
+[
+ {"id":"n3472634175","name":"Pitchers Ludvika","w":["660-1320","660-1320","660-1320","660-1320","660-1560","900-1560",""],"src":"https://www.pitchers.se/restauranger/ludvika"},
+ {"id":"n3911317766","name":"Pitcher's Borlänge","w":["900-1260","900-1380","900-1380","900-1380","900-1620","900-1620","900-1260"],"src":"https://www.pitchers.se/borlange"},
+ {"id":"n3717482232","name":"Pitchers Falun (page says closes 'Sent' Mon-Thu and Sun: no hours, hides the old OSM times)","w":null,"src":"https://www.pitchers.se/falun"},
+ {"id":"n5262504842","name":"The Bishops Arms Falun","w":["960-1320","960-1320","960-1440","960-1440","900-1560","780-1560","960-1320"],"src":"https://www.bishopsarms.com/vara-pubar/falun"},
+ {"id":"n2169204396","name":"The Bishops Arms Borlänge","w":["960-1320","960-1320","960-1380","960-1380","960-1440","960-1440","1020-1320"],"src":"https://www.bishopsarms.com/vara-pubar/borlange"},
+ {"id":"n11094397888","name":"The Bishops Arms Mora","w":["960-1320","960-1380","960-1380","960-1380","900-1500","900-1500","960-1320"],"src":"https://www.bishopsarms.com/vara-pubar/mora"},
+ {"id":"n6143680991","name":"Engelska Puben Borlänge","w":["","","1080-1560","1080-1560","1080-1560","1080-1560",""],"src":"https://www.engelskapuben.se/"},
+ {"id":"w87778569","name":"Spruthuset Falun","w":["","1020-1260","1020-1260","1020-1260","1020-1380","720-1380",""],"src":"https://www.spruthuset.se/"},
+ {"id":"n817725867","name":"Fred's Leksand","w":["","","960-1320","960-1320","960-1380","720-1620",""],"src":"https://fredsburger.se/"},
+ {"id":"n12914116501","name":"Strikelounge Rättvik","w":["","","","","960-1440","960-1560",""],"src":"https://www.strikelounge.se/"},
+ {"id":"x-lobbybaren-ludvika","name":"Lobbybaren Ludvika (own list: Fri, Sat; also the last Thursday of a month)","w":["","","","","960-1380","1080-1440",""],"src":"https://www.lobbybaren.com/"},
+ {"id":"x-blackstone-ludvika","name":"Blackstone Steakhouse Ludvika","w":["960-1380","960-1380","960-1380","960-1380","960-1380","960-1380",""],"src":"https://www.blackstonesteakhouse.se/en/restaurants/ludvika/"},
+ {"id":"x-grekiska-grill-bar-ludvika","name":"Grekiska Grill & Bar Ludvika (page: closed 19/12 to 10/1)","from":"2027-01-11","w":["660-1260","660-1260","660-1260","660-1260","660-1440","720-1500","720-1260"],"src":"https://grekiska.se/restauranger/ludvika"},
+ {"id":"x-lodgebaren-salen","name":"Lodgebaren, Experium (season)","until":"2027-04-17","w":["600-1380","600-1380","600-1380","600-1380","600-1380","600-1380","600-1380"],"src":"https://www.skistar.com/sv/experium/mat-noje/lodgebaren/"},
+ {"id":"x-bon-bistro-salen","name":"BON Bistro & Sportsbar, Experium (season)","until":"2027-04-17","w":["660-1380","660-1380","660-1380","660-1380","660-1380","660-1380","660-1380"],"src":"https://www.skistar.com/sv/experium/mat-noje/bon-bistro-bar/"}
+]

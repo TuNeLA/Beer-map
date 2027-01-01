@@ -125,7 +125,10 @@ run i18n      $B i18n-pw.js       # E8 (lane i18n 24 Nov): English behind a test
 run takeover  $B takeover-pw.js   # lane takeover, I-105: the 5/10/15 card fits at 360/390/430 (every pool string), one text (no toast under it, Ångra after it), 400 ms tap guard (motion19b), staggered entrance, store = no celebration
 run motion19b $B motion19b-pw.js   # lane motion19b: takeover 100 ms dim (--m-2, D1) + 400 ms tap guard + 200 ms exit, Hemma end-of-night card, tab marker spring, switch knob + ambient by transform, 44 px hot-pill hit box, bottom dock hit boxes do not overlap
 run storeprep $B storeprep-pw.js  # lane storeprep: F5 (I-100) store builds show no beer-count medal (mine, uniform, member, ribbon row, toast, avatar chest), web keeps them; F4 radera.html shows only the delete text that is live (direct today, del-7d after 0402)
+run storefinal $B storefinal-pw.js  # lane storefinal: store build texts (Annat, care line at 5/10/15, Skåltimmen, A33 avatar items, no hangover report) + the native shell glue (share, save, back, links, iPhone position) with a fake Capacitor
 run dhome     $B dhome-pw.js      # lane d-home, I-114 proposal 03: "Ta dig hem" = one amber call button (tel:), rows of one style, safety group; every entry point, no emoji, 44 px, 360x640, a town without a taxi, fresh fix at walk start
+run r-taxi    $B r-taxi-pw.js     # I-170: the "Du är här" card on Ta dig hem: good / rough / no GPS, no permission, offline, at a bar, long address, large text, moved pin
+run r-taxi-wk $B r-taxi-pw.js webkit   # the same in WebKit (iPhone engine)
 run hockeybuild $B hockeybuild-pw.js   # lane hockeybuild (I-116, A28, A30): hockey shirts in town colours (22 towns, no club names, no crest), old avatars same, old server = saved without tm; new Dalarna taxi numbers
 run d-beer    $B dbeer-pw.js      # lane d-beer, I-114 (proposals 02 + 04): no pop-up after ÖL! (the count burst is the answer), the ÖL! button is 'Ångra' for 10 s (1 s tap guard, Annat never covered) then m:ss in the glass, store = one fact toast, 'Var dricker du?' list with the pinned rounded 'Hemma eller annan plats', Ångra in Min kväll
 run dprofile  $B dprofile-pw.js   # lane d-profile (I-114, 05 + 06): settings pages without the tab strip, one-line title, hints in full, one sheet height; soft scroll edges (fade at the bottom while content goes on, fixed footer never masked); Profil: "Vem ser mig" = the real settings, progress in MERITS, one SVG icon per rank, same rank on Profil / Min uniform; Konto: Swish row, Radera kontot: Avbryt
@@ -211,6 +214,9 @@ run bradar     $B bradar-pw.js     # lane bradar (I-164 Wave B, T10): Radarn tea
 run bradar-wk  $B bradar-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
 run blek       $B blek-pw.js       # lane blek (games Wave B): Kvällens spår (lek_feed), bingo claims + Stämmer?, Hemlig agent back (auto, faces, Uppdrag klart), no drink missions, Ikväll row
 run blek-wk    $B blek-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
+run r-games     $B r-games-pw.js     # lane r-games (review 26 Dec, R-38..R-45): right rules in 3 lobbies, 3 taps from the map to a lobby with 2 groups, "Spela?" card, QR = group then room, bad network visible + no lost answer (12 s), Förfest one tap / no group / offline / Avsluta, everybody in the end list, Gängkollen 0 repeats, Östra lägret hidden
+run r-games-wk  $B r-games-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
+run r-ci        $B r-ci-pw.js        # lane r-ci (I-167 R-64): one owner of Back: close + open 50 times with 80 ms, panels over a sheet, never out of the app
 run bforfest    $B bforfest-pw.js    # lane bforfest (games Wave B): Förfest = one pass-the-phone game (Mix / Armé / Kungen), levels, honest counts, no repeats, pass, end summary, Kungen rules strip
 run bforfest-wk $B bforfest-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run bkort      $B bkort-pw.js      # lane bkort (I-164 Wave B): Skämskort judge reveal one by one + reactions, Vem skrev vad?, Skriv egna kort (moderation, report), Swedish in the filled sentence, Kvällens bästa svar
@@ -224,6 +230,7 @@ run txtfit     $B txtfit-pw.js     # every rank / KAOS / LIVE text fits at 390 p
 run ds-motion  $B ds-motion-pw.js  # ds10 motion rules
 run gw         $B gw-pw.js         # competitor-research build (gw.js): Ute ikväll?, previews, honest crowd, Följ mig hem timer
 run inst       $B inst-pw.js       # screens show at once (no layout shift / late inserts) with slow RPCs (inst-mocks.js)
+run kanal      $B kanal-pw.js      # I-168: the beta choice stays on after an update, a slow or a failed start (own servers, real service workers)
 run social-b   $B social-b-pw.js   # social-b: S3 Betaversion, S4 e-mail login in beta, Dialekt row, S1 avatar focus, R1-06/07/08/15/21/25/28/41/47
 run ui1        $B ui1-pw.js       # ui1 Wave 1: B3 day headers, B4 chip fades, B6 close jumps, B7 bar card, B10 pill, B11 tabs, B12 bubble
 run social-a   $B social-a-pw.js  # social-a Wave 3: G1 Vänner actions, G2 Profil one list style, G3 titles/icons, G4 group tiles + colour, G5 pen badge, Gängkamp, R1-04/09/22/23/24, DM header
@@ -253,6 +260,7 @@ NEEDS_MAPBOX=1 run telem3-gl $A telem3-pw.js GL   # map.hit on a real GL bar (gl
 run fixB       $B fixB-pw.js       # lane fixB (polish sweep 24 Nov): P-01 no driver mode after a drink (sheet + undo; LÄSK! no praise), P-02 Ångra closes Vilken sort?, P-12 strip grid/radius/close, P-17 Vatten + Läsk (post_soft, never a drink; Min kväll line), P-19 Kompisvakt 10+ and outline taxi
 run beerlist   $B beerlist-pw.js   # lane beerlist (I-141): Öl tab = favourites (3 slots, "+ Lägg till" pick mode) + one sideways row per beer family (A1 cards: glow, family line, tags with words, one height); chips, search, camera, I-139 back + sideways place; "A ship full of IPA" says Alkoholfri 0,0 %; empty + error states
 run barcard    $B barcard-pw.js    # lane barcard (owner 24 Nov, I-133 option A, A34 defaults): unique bar card band (9 themes, crest, seeded picture, Ölhall, chain/photo only with brand data), 56 px name bar, old parts kept, map tap closes, store, reduced, desktop
+run r-bar      $B r-bar-pw.js       # I-167 r-bar: R-25 bar card (3 facts, buttons, one list of people), R-26 event sheet (next event first, filters under the list), R-29 slim "Vilken öl?" line, R-37 price form + Min kväll line
 run sweepc     $B sweepC-pw.js     # lane fixC (polish sweep 24 Nov): bar card hours row + Mer scroll + Checka ut outline + one Rapportera fel + care line + phone + friends once (P-06/07/25), Sök nearest bars (P-20), beer dedupe + guess chip (P-11), favourite pick from Profil (P-14), beer page (P-26), Topplista friend tag (P-28)
 # relgreen: sweep13c is a December test (LUCIA page clock + Node mock data from the same night): its test clock = 13 Dec 20:00
 PN_TEST_NOW=2026-12-13T19:00:00Z run sweep13c    $B sweep13c-pw.js     # lane sweepC (review 13 Dec): T-12 one ÖL! decoration at a time + LIVE red, T-19 label/haptic/hat, T-15 undo 2 min, T-14 one answer per tap
@@ -306,6 +314,8 @@ run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens 
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
+run rjoin      $B r-join-pw.js     # lane r-join (I-167): update without net, Ditt <year>, link to map in 6 steps + friends card, account to the home screen / Safari / new phone, quiet map card, Ikväll button (switch)
+run rjoin-wk   $B r-join-pw.js C,D,E wk   # the same account and invite paths in WebKit (iPhone 13 Pro Max)
 run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast
 run a2deliv-wk $B a2deliv-pw.js wk   # the same in WebKit (iPhone UA)
 run ownerfix   $B ownerfix-pw.js   # lane ownerfix (owner live test 11 Nov): Event sheet after Visa, Göm min pin = hide only, food icons, ticker gaps / one speed controller / reduced motion, price confirm + 1 rapport, Kontakt form
@@ -314,14 +324,18 @@ run popfix     $B popfix-pw.js fb  # (ciwork G6: split by path, one run was 540 
 run popfix-gl  $B popfix-pw.js gl  # lane popfix: the same checks on the GL path (real Mapbox in CI)
 run hooks-order $B hooks-order-pw.js   # lane w1-hooks: PN.hookList() order = the old app.js mods() list (85 names), every hooked module reached
 run polish3    $B polish3-pw.js    # lane polish3: I-65 film photo tap = big view / hold = react (no emoji row), I-66 toast exit without the amber border, I-68 Grupper button = Grupper tab, I-69 Mina förslag + owner badge
-run bump       $B bump-pw.js       # lane bump: Skåla med telefonen (flag pn_bump): shake fills, knock on 2 phones = ÖL! for both, tap fallback, pause text, iPhone permission
 run dating2    $B dating2-pw.js    # dating2 (P-088): Öppen ikväll for two users on a fake 0530 server; stable + store load no dating code; every safety rule
 # --- ci1 (code audit A1): tests that were in no CI shard. The two that fail today are in tests/e2e/not-in-ci.txt ---
 run bold-krog   $B bold-krog-pw.js    # bd: Krogrundan card (bold lane, 9 Nov)
 run bold-replay $B bold-replay-pw.js  # bd: night replay film
 run bold-skal   $B bold-skal-pw.js    # bd: Skål moments
+run r-clean    $B r-clean-pw.js    # lane r-clean (I-167): big parts load on the first tap (one tap, offline too), the saved replay has no home marks, Skåltimmen asks for the place, no shake
+run r-last     $B r-last-pw.js     # lane r-last (I-167): nothing lies on buttons (also 01-05), the host switches the game, one name / one colour, whole texts, status texts without dialect
 run bold-bump   $B bold-bump-pw.js    # bd: Skål! bump (cifix1: back in CI, chip text after dialekt p2)
 run bold-hem    $B bold-hem-pw.js     # bd: Hem-läge (cifix1: back in CI, history push after close+open)
+run r-map       $A r-map-pw.js        # lane r-map (I-167): area colours, skål chip beside the number, one door home, walk without a home, county names apart; pictures in ui1-shots
+run r-group     $B r-group-pw.js      # lane r-group (I-167): Grupper with my group first, Ute nu = people, the chief card, Gänget pages, one money list, the beer button in a chat; pictures in ui1-shots
+run r-prof      $B r-prof-pw.js       # lane r-prof (I-167): one pop-up at a time, the question Ute ikväll?, medal page, small texts; pictures in ui1-shots
 run camfilm     $B camfilm-pw.js      # film rolls + Spara alla: 6 films, picker, in-app shot, album save / share / ZIP
 # --- WebKit (iPhone engine). Needs: npx playwright install webkit. CI: the shard with `webkit` in tests/e2e/shards.txt ---
 run ds-motion-wk $B ds-motion-pw.js wk

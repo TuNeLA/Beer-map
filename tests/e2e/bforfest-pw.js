@@ -199,7 +199,7 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
       await ctx.close();
     }
 
-    /* 5. Kungen: the J card takes a typed rule; "Fortsätt" after leaving (T11-14); the hub's Kungaleken mode opens Kungen here */
+    /* 5. Kungen: the J card takes a typed rule; "Fortsätt" after leaving (T11-14); the hub's Förfest card opens here */
     {
       const { ctx, page } = await open(browser);
       await ffOpen(page);
@@ -224,13 +224,13 @@ const goN = (page) => page.evaluate(() => { const b = document.querySelector(".f
       const now = await page.evaluate(() => { const st = window.FORFEST._state(); return { drawn: st.g.drawn, text: document.querySelector(".ff-card").textContent, playing: st.playing }; });
       ok("T11-14 'Fortsätt förra spelet' brings back the same card and deck", /Fortsätt/.test(res) && now.playing && now.drawn === was.drawn && now.text === was.text, { res, was, now });
       await page.evaluate(() => window.FORFEST.close()); await wait(page, 700);
-      // the Spel hub: Förfest card → mode pick → Kungaleken → Förfest with Kungen picked
+      // r-games R-42 (review 26 Dec): the Spel hub's Förfest card = straight into Förfest, no mode pick there; the last mode is picked
       await page.evaluate((g) => window.SPEL.open(g), G);
       await until(page, () => !!document.querySelector('#sp .sp-card[data-g="forfest"]'));
       await page.evaluate(() => document.querySelector('#sp .sp-card[data-g="forfest"]').click()); await wait(page, 300);
-      await page.evaluate(() => { const b = document.querySelector('.sp-modebox [data-g="kung"]'); if (b) b.click(); });
+      ok("R-42 the hub asks no mode question", !(await page.evaluate(() => !!document.querySelector(".sp-modebox"))));
       const hub = await until(page, () => { const r = document.getElementById("ff"); return r && !r.hidden && document.querySelector('.ff-mode.m-kung[aria-checked="true"]'); });
-      ok("the hub's Kungaleken mode opens Förfest with Kungen picked (one game)", hub && await page.evaluate(() => !(window.SPEL_UI && window.SPEL_UI.isOpen())));
+      ok("the hub's Förfest card opens Förfest with the last mode (Kungen) picked (one game)", hub && await page.evaluate(() => !(window.SPEL_UI && window.SPEL_UI.isOpen())));
       await ctx.close();
     }
   } catch (e) { console.log("FAIL crash", e && e.stack || e); fail++; }

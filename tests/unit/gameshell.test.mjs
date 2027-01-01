@@ -55,7 +55,7 @@ test("gameshell: fun titles come from the scores only (no drink, no penalty word
 
 test("split: one file per game, loaded by the room loaders and named in index.html; no emoji strings in the game files", () => {
   const html = rd("docs/index.html");
-  for (const f of SPEL.concat(PARTY, ["gameshell.js"])) assert.match(html, new RegExp('<script type="text/x-lazy" src="\\./js/' + f.replace(/[.-]/g, "\\$&") + '"></script>'), f);
+  for (const f of SPEL.concat(PARTY, ["gameshell.js"])) assert.match(html, new RegExp('<script type="text/x-lazy" data-demand="1" src="\\./js/' + f.replace(/[.-]/g, "\\$&") + '"></script>'), f);
   assert.match(html, /<link rel="x-lazy-css" href="\.\/gameshell\.css">/);
   const sj = rd("docs/js/spel.js"), pj = rd("docs/js/party.js");
   for (const f of SPEL.concat(["gameshell.js"])) assert.ok(sj.includes('"' + f + '"'), "spel.js loads " + f);
@@ -73,7 +73,8 @@ test("split: one file per game, loaded by the room loaders and named in index.ht
 
 test("hub: the line-up of SYNTHESIS §1 (Gissa gänget = 3 modes, Förfest = forfest + kung, Östra lägret parked)", () => {
   const ui = rd("docs/js/spel-ui.js");
-  assert.match(ui, /var LINEUP = \["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest", "lek"\];/);
+  // r-games R-39 (review 26 Dec 2026): Förfest, Skämskort, Imposter first
+  assert.match(ui, /var LINEUP = \["forfest", "kort", "imposter", "quiz", "gissa", "flocken", "hatten", "vagen", "lek"\]/);
   for (const g of ["vem", "aldrig", "hellre"]) assert.match(ui, new RegExp('\\{ id: "' + g + '", hide: 1, mode2: "gissa"'));
   assert.match(ui, /\{ id: "kung", hide: 1, mode2: "forfest"/);
   assert.match(ui, /\{ id: "survivor", hide: 1,/);

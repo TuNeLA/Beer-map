@@ -24,14 +24,14 @@
   // Dalmål one-liners under the name (no two opens in a row the same).
   var LINES_SV = [
     "Agent i tjänst sen första kapsylen.",
-    "Dä ä du, dä. Kartans stoltaste prick.",
+    "Det är du, det. Kartans stoltaste prick.",
     "Hemlig agent. Öppen plånbok. Ibland.",
     "Uppdraget: en till. Sen hem. Kanske.",
-    "Rapporterar från fronten, ä allt lugnt?",
+    "Rapporterar från fronten, är allt lugnt?",
     "Bärs i blodet, Dalarna i hjärtat.",
     "Specialstyrka: hittar baren i mörker.",
-    "Kodnamn hemligt. Törsten ä int' dä.",
-    "Lagom ä bäst. Fast int' ikväll.",
+    "Kodnamn hemligt. Humöret är det inte.",
+    "Lagom är bäst. Även ikväll.",
     "Fältuniformen sitter. Glaset med."
   ];
   var LINES_EN = ["Agent on duty since the first bottle cap.", "That's you. The proudest dot on the map.", "Secret agent. Open wallet. Sometimes.",
@@ -78,6 +78,29 @@
     var lb = safe(function () { return W("HOMETOWN").label(t); }, "");
     return { town: t, label: sv() && lb ? lb : (sv() ? "från " : "from ") + t };
   }
+  // r-join R-14: the whole of January the Profil has one button "Ditt <last year>" (before: only a 15 s message on 1-3 January).
+  function lastYear() {
+    var p = {}; try { new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit" }).formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; }); } catch (e) { return 0; }
+    return p.month === 1 ? p.year - 1 : 0;
+  }
+  function wrapHTML() {
+    var y = lastYear(), af = W("AFTER"); if (!y || !af || !af.openWrapped) return "";
+    return '<button type="button" class="pf-wrap" data-pf="wrap"><span class="pf-wrap-i" aria-hidden="true">' + pni("calendar") + '</span><span class="pf-wrap-t"><b>' + esc(L("Ditt ", "Your ") + y) + "</b><small>" +
+      esc(L("Kvällarna, krogarna och gruppen", "The nights, the bars and the group")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
+  }
+  // The look-backs in one place (Mitt › Tillbakablick, js/pnui.js): last month, this month, this year, last year in January.
+  function openLookBack() {
+    var y = lastYear(), af = W("AFTER"); if (!A || !af || !af.openWrapped) return;
+    A.openSheet(L("Tillbakablick", "Look back"), function (body) {
+      var list = A.el("div", { class: "ds-list" });
+      [y ? [L("Ditt ", "Your ") + y, "year", 1] : null, [L("Förra månaden", "Last month"), "month", 1], [L("Den här månaden", "This month"), "month", 0], [L("Året hittills", "This year so far"), "year", 0]].forEach(function (x) {
+        if (!x) return;
+        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni("calendar") + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
+          onclick: function () { af.openWrapped(x[1], x[2]); } }));
+      });
+      body.appendChild(list);
+    });
+  }
   function medals() { return safe(function () { return W("MEDALS") && W("MEDALS").on() ? W("MEDALS").mine() : null; }, null); }
 
   /* ---------- drawing ---------- */
@@ -95,12 +118,13 @@
       '<div class="pf-who"><div class="pf-name">' + esc(name) + "</div>" +
       '<button type="button" class="pf-town" data-pf="town">' + (dm ? "📍 " + esc(dm.label) : esc(L("📍 Välj hemstad", "📍 Pick home town"))) + "</button>" +
       '<div class="pf-line">' + esc(line()) + "</div></div>" +
-      (saved === null ? "" : '<button type="button" class="pf-acct' + (saved ? " ok" : "") + '" data-pf="acct" aria-label="' + esc(saved ? L("Kontot ä sparat", "Account saved") : L("Kontot ä int' sparat", "Account not saved")) + '">' +
-        (saved ? "🔐 " + esc(L("Sparat", "Saved")) : "⚠️ " + esc(L("Int' sparat", "Not saved"))) + "</button>") + "</div>";
+      (saved === null ? "" : '<button type="button" class="pf-acct' + (saved ? " ok" : "") + '" data-pf="acct" aria-label="' + esc(saved ? L("Kontot är sparat", "Account saved") : L("Kontot är inte sparat", "Account not saved")) + '">' +
+        (saved ? "🔐 " + esc(L("Sparat", "Saved")) : "⚠️ " + esc(L("Inte sparat", "Not saved"))) + "</button>") + "</div>";
     if (r) h += '<button type="button" class="pf-rank" data-pf="rank" aria-label="' + esc(L("Grad: ", "Rank: ") + r.title + (r.text ? ". " + r.text : "")) + '">' +
       '<span class="pf-rank-t">' + r.ico + "<span>" + esc(r.title) + "</span></span>" +
       (r.mer && r.next ? '<span class="pf-bar" aria-hidden="true"><span style="width:' + r.pct + '%"></span></span>' : "") +
       (r.text ? '<span class="pf-rank-n">' + esc(r.text) + "</span>" : "") + "</button>";
+    h += wrapHTML();
     var nMed = md ? Object.keys(md).length : null;
     var streak = hs && hs.me ? hs.me.streak | 0 : null;
     var nFr = fr && Array.isArray(fr.friends) ? fr.friends.length : null;
@@ -157,6 +181,7 @@
     else if (k === "pass") go(function () { W("PASSPORT").open(); });
     else if (k === "streak") go(function () { W("HELG").open(); });
     else if (k === "year") go(function () { if (W("AFTER") && W("AFTER").openWrapped) W("AFTER").openWrapped("year", 0); else W("MEDALS").showMine(); });
+    else if (k === "wrap") go(function () { W("AFTER").openWrapped("year", 1); });
     else if (k === "friends") go(function () { W("NEAR").openFriends(); });
     else if (k === "groups") go(function () { A.showGroups(); });
   }
@@ -267,7 +292,7 @@
   window.PROFIL = {
     init: function (api) { A = api; },
     profileHead: head,
-    visSection: visSection,
+    visSection: visSection, openLookBack: openLookBack,
     refresh: function () { cache.at = 0; return load(true); },
     _cache: function () { return cache; }
   };

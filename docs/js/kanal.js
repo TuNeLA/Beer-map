@@ -131,6 +131,7 @@
     var undo = function (msg) { busy = false; swb.disabled = false; swb.setAttribute("aria-checked", String(on)); if (msg) toast(msg, { err: true, ms: 6000 }); };
     swb.setAttribute("aria-checked", String(!on));
     if (on) {   // → stable
+      remember(false);
       setRec({ ch: "stable", at: Date.now(), by: "user" }).then(function () {
         try { if (window.caches) caches.delete("olnu-beta"); } catch (e) {}
         toast("Du kör vanliga versionen. Laddar om…", { ms: 3000 });
@@ -173,17 +174,25 @@
   /* ---------- after start ---------- */
   function init(api) {
     A = api;
-    if (running()) { setTimeout(function () { post({ type: "pn-kanal-ok", sha: sha() }, 1500); }, 0); return; }
+    if (running()) { remember(true); setTimeout(function () { post({ type: "pn-kanal-ok", sha: sha() }, 1500); }, 0); return; }
     if (direct) return;
-    if (forced) { setTimeout(function () { toast("Du kör vanliga versionen.", { ms: 4000 }); }, 1200); return; }
-    // the worker fell back to stable (safety net): say it once
+    if (forced) { remember(false); setTimeout(function () { toast("Du kör vanliga versionen.", { ms: 4000 }); }, 1200); return; }
+    // I-168: the choice "beta" stays until the user turns it off. The worker may pause it after a slow start; say it once.
     readRec().then(function (rec) {
+      var lost = rec ? rec.ch === "stable" && /^(timeout|crash)$/.test(rec.by || "") : lsGet("olnu.kanal") === "beta";
+      if (lost && BETA) {   // turned off by the old safety net, or the phone cleaned the record: on again from the next start
+        writeRec({ ch: "beta", url: BETA, at: Date.now(), by: "restore", rest: 1 });   // storage only: this page keeps its stable files
+        return;
+      }
       if (!rec || !rec.fell || rec.fellShown) return;
       rec.fellShown = Date.now();
-      setRec(rec);
-      setTimeout(function () { toast("Betan kunde inte starta – du kör vanliga versionen", { err: true, ms: 8000, id: "kanal" }); }, 1500);
+      writeRec(rec);
+      var txt = I18N.L("Betan startade inte i tid. Du kör vanliga versionen nu. Betan är kvar på och provas igen.", "The beta did not start in time. You run the normal version now. The beta stays on and is tried again.");
+      setTimeout(function () { toast(txt, { err: true, ms: 8000, id: "kanal" }); }, 1500);
     });
   }
+  // a copy of the choice in localStorage: a phone can clean Cache Storage alone
+  function remember(on) { try { if (on) localStorage.setItem("olnu.kanal", "beta"); else localStorage.removeItem("olnu.kanal"); } catch (e) {} }
 
   window.KANAL = { init: init, settingsSheet: settingsSheet, sha: function () { return isBetaCode() ? sha() : ""; }, running: running, direct: function () { return direct; } };
 })();
