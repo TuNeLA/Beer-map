@@ -219,6 +219,7 @@
     st.players = out;
   }
   function savePrefs() {
+    if (st.quick) return;   // seatNow(): a start from the tile changes no setting
     var pref = lsGet(LS_KEY, {});
     pref.gid = st.gid || null; pref.nodrink = !!st.nodrink; pref.pack = st.pack || "utm"; pref.mode = st.mode; pref.spice = Math.min(2, st.spice);   // Het is never saved
     pref.guests = st.players.filter(function (p) { return p.guest; }).map(function (p) { return p.name; }).slice(0, 12);
@@ -812,8 +813,12 @@
   }
   function lenOf(parts) { return (parts || []).reduce(function (n, x) { return n + String(x.t || x.name || x.pen || "").length; }, 0); }
 
-  // lane games "Spela nu" (js/spelnu.js): the phone knows who sits at the table, so the last mode starts at once on a real card (no form, no greeting)
+  // lane games "Spela nu" (js/spelnu.js): the phone knows who sits at the table, so the last mode starts at once on a real card (no form, no greeting).
+  // Always the pack without drinks, no group (nothing goes to a server), no setting changes. The same people again = the same game goes on.
   function seatNow(names) {
+    st.quick = true; st.gid = null; st.gname = ""; st.pack = "utm"; st.nodrink = true;
+    var sv = saved(), same = function (l) { return l.slice().sort().join("|"); };
+    if (sv && sv.pack === "utm" && same(sv.names) === same(names)) { resume(sv); return true; }
     st.players.forEach(function (p) { p.on = names.indexOf(p.name) >= 0; });
     names.forEach(function (n) { if (!st.players.some(function (p) { return p.name === n; })) st.players.push({ name: cleanName(n), guest: true, on: true }); });
     start(st.mode); if (st.playing && st.mode !== "kung") next();
