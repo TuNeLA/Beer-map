@@ -10,8 +10,10 @@ const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const OUT = require("./env.js").OUT;
 const PORT = process.argv[2] || 8871;
-// fixP: node perf-pw.js <port> --part chat   = only the sign-in burst / chat tick / flag cache checks (CI shard "perfchat")
-const PART = process.argv[3] === "--part" ? process.argv[4] || "base" : "base";
+// --part NAME = only these sections (1 Jan 2027: no test over 5 minutes, this file counts real seconds and cannot be faster). Without --part = 1-5.
+const PARTS = { base: [1, 2, 3, 4, 5], open: [1], rest: [2, 3, 4, 5], chat: [7], sign: [6, 8] };   // 1 start + 2 min open + hidden + 2nd start · 2 game · 3 busy · 4 old server · 5 no account · 6 sign-in burst · 7 open chat · 8 chat, old server
+const PART = process.argv[3] === "--part" ? process.argv[4] : "base", runs = (n) => PARTS[PART].includes(n);
+if (!PARTS[PART]) { console.log("FAIL perf-pw: no such part: " + PART); process.exit(1); }
 const MEASURE = process.argv[3] === "--measure", DOCS = MEASURE ? process.argv[4] : process.env.PERF_DOCS || null, TAG = MEASURE ? process.argv[5] || "x" : "ci", SRV = MEASURE ? process.argv[6] || "new" : "new";
 let pass = 0, fail = 0;
 const ok = (n, c, i) => { console.log(c ? "PASS" : "FAIL", n, c ? "" : i === undefined ? "" : JSON.stringify(i).slice(0, 600)); c ? pass++ : fail++; };
@@ -134,9 +136,9 @@ const R = {};   // numbers for DONE.md
   const browser = await chromium.launch({ executablePath: require("./env.js").CHROME,
     ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: "<-loopback>,127.0.0.1,localhost" } } : {}), args: ["--ignore-certificate-errors"] });
   try {
-    /* ---------- fixP (test teams round 2, N-01 / N-02 / N-21): only with --part chat (own CI shard "perfchat") ---------- */
+    /* ---------- fixP (test teams round 2, N-01 / N-02 / N-21): only with --part chat or sign ---------- */
     /* 6. N-01 sign-in burst: a phone with no account (lazy start) taps a button → the account is made → ≤ 12 requests in 15 s */
-    if (!MEASURE && PART === "chat") try {
+    if (!MEASURE && runs(6)) try {
       const S = { mode: "new", bundles: [] };
       const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, { clean: true });
       await ctx.addInitScript(() => { if (sessionStorage.getItem("pf.si")) return; sessionStorage.setItem("pf.si", "1");
@@ -168,7 +170,7 @@ const R = {};   // numbers for DONE.md
     } catch (e) { console.log("FAIL sign-in section:", e && e.message); fail++; }
 
     /* 7. N-02 open chat (server with 0466): one tick = one request, 7 → 15 → 30 s, 7 s on a new line, none hidden; N-21 */
-    if (!MEASURE && PART === "chat") try {
+    if (!MEASURE && runs(7)) try {
       const S = { mode: "n66", bundles: [] };
       const { ctx, page, log } = await open(browser, S);
       let newLine = 0, nextId = 90;
@@ -250,7 +252,7 @@ const R = {};   // numbers for DONE.md
     } catch (e) { console.log("FAIL chat section:", e && e.message); fail++; }
 
     /* 8. N-02 old server (0465 + 0480, NO 0466): the chat works, refused names go alone at most once per tick */
-    if (!MEASURE && PART === "chat") try {
+    if (!MEASURE && runs(8)) try {
       const S = { mode: "new", bundles: [] };
       const { ctx, page, log } = await open(browser, S, { init: [() => { try { localStorage.removeItem("olnu.bsrv66"); } catch (e) {} }, null] });
       await wait(page, 20000);
@@ -271,9 +273,8 @@ const R = {};   // numbers for DONE.md
       await ctx.close();
     } catch (e) { console.log("FAIL old-server chat section:", e && e.message); fail++; }
 
-    if (PART !== "chat") {
     /* ---------- 1. cold start + 2 min open ---------- */
-    {
+    if (runs(1)) {
       const S = { mode: SRV, bundles: [] };
       const { ctx, page, log, t0 } = await open(browser, S);
       await wait(page, 20000 - (Date.now() - t0));
@@ -329,7 +330,7 @@ const R = {};   // numbers for DONE.md
     }
 
     /* ---------- 2. game player: spel_state rhythm, hidden = none ---------- */
-    {
+    if (runs(2)) {
       const S = { mode: SRV, bundles: [] };
       const init = [({ gid }) => { if (sessionStorage.getItem("pf.sp")) return; sessionStorage.setItem("pf.sp", "1");
         sessionStorage.setItem("olnu.spel.in", JSON.stringify({ room: "5e1a0000-0000-4000-8000-000000000001", game: "kort", g: { id: gid, name: "Ludvika Lager" }, t: Date.now() })); }, { gid: GID }];
@@ -361,7 +362,7 @@ const R = {};   // numbers for DONE.md
     }
 
     /* ---------- 3. busy back-off (504 PGRST003) ---------- */
-    if (!MEASURE) try {
+    if (!MEASURE && runs(3)) try {
       const S = { mode: "new", bundles: [] };
       const { ctx, page, log } = await open(browser, S);
       await wait(page, 5000);
@@ -407,7 +408,7 @@ const R = {};   // numbers for DONE.md
     } catch (e) { console.log("FAIL busy section:", e && e.message); fail++; }
 
     /* ---------- 4. old server (before 0465): separate calls, no errors ---------- */
-    if (!MEASURE) try {
+    if (!MEASURE && runs(4)) try {
       const S = { mode: "old", bundles: [] };
       const { ctx, page, log, t0 } = await open(browser, S, { init: [() => { try { if (!sessionStorage.getItem("pf.o")) { sessionStorage.setItem("pf.o", "1"); localStorage.setItem("olnu.bsrv", JSON.stringify({ v: "new", at: Date.now() })); } } catch (e) {} }, null] });
       await wait(page, 40000);
@@ -427,7 +428,7 @@ const R = {};   // numbers for DONE.md
       await ctx.close();
     } catch (e) { console.log("FAIL old-server section:", e && e.message); fail++; }
     /* ---------- 5. T-08: no account yet, poll_public overloaded → back-off + caption, no sign-in, no "sover" ticker ---------- */
-    if (!MEASURE) try {
+    if (!MEASURE && runs(5)) try {
       const S = { mode: "new", bundles: [] };
       const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }, { clean: true });
       await ctx.addInitScript(() => { if (sessionStorage.getItem("pf.pub")) return; sessionStorage.setItem("pf.pub", "1");
@@ -451,7 +452,6 @@ const R = {};   // numbers for DONE.md
       ok("T-08 no account: no page errors", !(S.errors || []).length, S.errors);
       await ctx.close();
     } catch (e) { console.log("FAIL T-08 section:", e && e.message); fail++; }
-    }   // PART !== "chat"
   } catch (e) { console.log("FAIL exception", e && e.stack || e); fail++; }
   await browser.close();
   if (MEASURE) { fs.writeFileSync(OUT + "perf-" + TAG + ".json", JSON.stringify(R, null, 1)); console.log("wrote", OUT + "perf-" + TAG + ".json"); }

@@ -25,6 +25,32 @@ const STYLE = { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type
 let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? "PASS " : "FAIL ") + m + (c || d === undefined ? "" : " " + JSON.stringify(d).slice(0, 600))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const wait = (p, ms) => p.waitForTimeout(ms);
+// the bar card is open and STILL: for 500 ms the same place and size, nothing in it changed, no animation runs in it, no question to our server is under way
+// (the facts of a bar come late). 4 s at most: the old fixed sleep was 2.1 s, so a busy machine measured a card that still moved and a quick one slept 43 x 2.1 s.
+async function cardStill(page, cap = 4000) {
+  const end = Date.now() + cap, asks = page.__pfAsks || { size: 0 };
+  for (;;) {
+    const left = end - Date.now(); if (left <= 0) return;
+    const still = await page.evaluate((max) => new Promise((res) => {
+      const t0 = performance.now(); let root = null, box = "", since = t0, mo = null;
+      (function tick() {
+        const now = performance.now(), r = [...document.querySelectorAll(".leaflet-popup")].find((p) => p.querySelector(".bs")) || null;
+        if (r !== root) { if (mo) mo.disconnect(); root = r; since = now; if (r) { mo = new MutationObserver(() => { since = performance.now(); }); mo.observe(r, { subtree: true, childList: true, attributes: true, characterData: true }); } }
+        if (r) {
+          const c = r.querySelector(".leaflet-popup-content-wrapper").getBoundingClientRect(), b = [c.left, c.top, c.width, c.height].map(Math.round).join();
+          const moves = r.getAnimations({ subtree: true }).some((a) => a.playState === "running" && isFinite(a.effect.getComputedTiming().endTime));
+          if (b !== box || moves) { box = b; since = now; }
+        }
+        const ok = !!r && now - since >= 500;
+        if (ok || now - t0 >= max) { if (mo) mo.disconnect(); return res(ok); }
+        setTimeout(tick, 50);
+      })();
+    }), left).catch(() => null);
+    if (still === null) { await wait(page, Math.max(0, end - Date.now())); return; }   // the page was loaded again: the old wait
+    if (!still || !asks.size) return;
+    await wait(page, 50);
+  }
+}
 const PIT = "n3472634175";
 const VPS = [[360, 800], [390, 844], [430, 932], [1280, 800], [1920, 1080], [2543, 1270], [2560, 1440]];
 const POS = [["centre", 0.5, 0.55], ["left", 0.1, 0.55], ["right", 0.9, 0.55], ["top", 0.5, 0.3], ["bottom", 0.5, 0.85]];
@@ -69,11 +95,13 @@ async function setup(browser, vw, vh, mode, o) {
     });
     url = BASE + "?bar=" + PIT;
   }
+  const asks = page.__pfAsks = new Set(), done = (q) => asks.delete(q);
+  page.on("request", (q) => { if (/\/(rest|functions|auth)\/v1\//.test(q.url())) asks.add(q); }); page.on("requestfinished", done); page.on("requestfailed", done);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
   if (mode === "gl") await page.waitForFunction(() => window.BASEMAP && BASEMAP.isMapbox && BASEMAP.isMapbox(), null, { timeout: 45000 }).catch(() => console.log("note: GL not on"));
   await page.waitForFunction(() => window.__map && document.querySelector(".leaflet-popup .bs"), null, { timeout: 45000 }).catch(() => console.log("note: no bar popup after ?bar="));
   await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
-  await wait(page, 2500);
+  await cardStill(page);
   const gl = await page.evaluate(() => !!(window.BASEMAP && BASEMAP.isMapbox && BASEMAP.isMapbox()));
   return { ctx, page, gl };
 }
@@ -97,16 +125,15 @@ async function openAt(page, fx, fy) {
       window.__pfMark = 1; return "ok";
     }, [fx, fy]).catch(() => "reloaded");
     if (st !== "ok") { console.log("note: openAt " + st + " (try " + (a + 1) + ")"); await wait(page, 2500); continue; }
-    await wait(page, 500);
-    const alive = await page.evaluate(() => window.__pfMark === 1 && !!window.__map).catch(() => false);
-    if (!alive) { console.log("note: page reloaded during openAt (try " + (a + 1) + ")"); await wait(page, 2500); continue; }
     await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
     await page.evaluate(() => { const s = window.__pfSrc; if (s && s.openPopup && s.getPopup && s.getPopup()) s.openPopup(); else if (window.__pfPop) window.__pfPop.openOn(window.__map); }).catch(() => {});
-    await wait(page, 1600);
+    await cardStill(page);
+    const alive = await page.evaluate(() => window.__pfMark === 1 && !!window.__map).catch(() => false);
+    if (!alive) { console.log("note: page reloaded during openAt (try " + (a + 1) + ")"); await wait(page, 2500); continue; }
     const has = () => page.evaluate(() => !![...document.querySelectorAll(".leaflet-popup")].find((p) => p.querySelector(".bs"))).catch(() => false);
     if (await has()) return;
     await page.evaluate(() => { try { window.__pfPop.openOn(window.__map); } catch (e) {} }).catch(() => {});
-    await wait(page, 1600);
+    await cardStill(page);
     if (await has()) return;
   }
 }

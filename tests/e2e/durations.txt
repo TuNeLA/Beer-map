@@ -179,8 +179,10 @@ olbtn          60
 ownerfix       146
 ownerfix-map   115
 pack           22
-perf           411
-perfchat       420
+perf           245
+perf-b         195
+perfchat       315
+perfchat-b     110
 pf             93
 placecard      17
 places         82
@@ -189,7 +191,8 @@ polish3        88
 polishA        88
 polishB        40
 popfix         196
-popfix-gl      394
+popfix-gl      200
+popfix-gl2     200
 profile        126
 ride           110
 ride3          136
