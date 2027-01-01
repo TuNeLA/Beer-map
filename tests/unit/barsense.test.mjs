@@ -96,6 +96,7 @@ test("events, the way home, open now and things that are not here: never an empt
   assert.equal(q.heads[0], "Quiz nära dig · 1"); assert.match(q.rows[0].s, /^ikväll 21:00 · Pitchers · \d+ m$/);
   q.rows[0].tap(); await new Promise((x) => setTimeout(x, 20)); assert.deepEqual(a.opened, ["event 7"]);
   const b = await app(), h = await b.ask("taxi"); assert.equal(h.rows[0].t, "Ta dig hem"); h.rows[0].tap(); await new Promise((x) => setTimeout(x, 20)); assert.deepEqual(b.opened, ["home"]);
+  const d = await app(), far = await d.ask("shuffle bar"); assert.ok(far.rows.some((x) => x.t === "Shuffle Bar"), "the very name that was typed is there, however far: " + far.rows.map((x) => x.t));
   const c = await app(), n = await c.ask("sushi"); assert.match(n.says[0], /^Ingen sushi inom 15 km\. Närmast:$/); assert.ok(metres(n.rows[0].s) > 15000);
   for (const w of ["öppet nu", "match", "vin", "systemet", "uteservering", "quiz"]) { const r = await c.ask(w); assert.ok(r.rows.length >= 1, w + ": " + JSON.stringify(r)); }
   const e = await app({ lang: "en" }), t = await e.ask("open now"); assert.ok(!/[åäö]/.test(t.says.concat(t.heads).join()), t.says.concat(t.heads).join());
@@ -115,5 +116,6 @@ test("the rules: two swapped letters are one error; short words must be right; a
   assert.equal(S.edits("prama", "parma", 1), 1); assert.equal(S.edits("pitchers", "picthers", 2), 1); assert.equal(S.edits("abc", "xyz", 1), 2);
   assert.equal(S.needWord("piz"), ""); assert.equal(S.needWord("pizz"), "pizza"); assert.equal(S.needWord("ol"), "beer"); assert.equal(S.needWord("pitchers"), "");
   assert.equal(S.parse("krog köpsmans", n), null); assert.equal(S.parse("The", n), null); assert.equal(S.parse("öppet nu nära mig", n).need, "open"); assert.equal(S.parse("vin borlänge", n).town.name, "Borlänge");
+  assert.deepEqual(["pub quiz", "krog med uteservering", "match på tv", "var finns öppna krogar", "sport bar"].map((q) => (S.parse(q, n) || {}).need), ["quiz", "outdoor", "sport", "open", "sport"]); assert.equal(S.parse("karaoke baren visby", n), null); assert.equal(S.parse("pizza quiz", n), null);
   assert.equal(S.meant("olk", n), null); assert.equal(S.meant("kebba", n).q, "kebab"); assert.equal(S.nameGap(["lobyb"], "lobbybaren grand hotel elektra", ""), 1.5); assert.equal(S.nameGap(["stortorget"], "stortorgskallaren", ""), Infinity);
 });

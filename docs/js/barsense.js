@@ -31,6 +31,7 @@
     wine: "vin vinbar vinbarer wine", cocktail: "cocktail cocktails cocktailbar drink drinkar drinks", beer: "ol ipa stout beer olbar olbarer bryggeri brewery", sb: "systemet systembolaget bolaget", home: "taxi hem hemfard buss nattbuss skjuts bus home"   // i18n: keys
   };
   var SKIP = /^(nu|nara|mig|dig|i|har|ikvall|idag|pa|till|en|ett|bra|basta|var|finns|det|ta|ga|aka|hitta|ha|near|me|now|tonight|in|at|the|a|best|find|where|go)$/, INDEX = {};
+  var PLAIN = /^(pub|pubar|bar|barer|krog|krogar|stalle|stallen|plats|med|som|har|visar|och|for|oppna|with|and|that|bars|pubs|place|places)$/;   // "pub quiz", "krog med uteservering": these words say nothing beside a need
   Object.keys(WORDS).forEach(function (k) { WORDS[k].split(" ").forEach(function (w) { INDEX[w] = k; }); });
   function needWord(t) {
     if (Object.prototype.hasOwnProperty.call(INDEX, t)) return INDEX[t];
@@ -46,11 +47,12 @@
   }
   // "pizza falun" → { need: "pizza", town: Falun } · "falun" → { town } · "pitchers" → null
   function parse(q, norm) {
-    var all = norm(q).split(" ").filter(Boolean), ws = all.filter(function (w) { return !SKIP.test(w); }); if (!ws.length || ws.length > 3) return null;
+    var all = norm(q).split(" ").filter(Boolean), ws = all.filter(function (w) { return !SKIP.test(w); }); if (!ws.length || ws.length > 4) return null;
     var tw = townOf(ws.join(" "), norm, ws.length === 1); if (tw) return { need: "", town: tw };
     var left = ws; if (ws.length > 1) { left = ws.filter(function (w) { var c = !tw && townOf(w, norm); if (c) tw = c; return !c; }); }
-    if (left.length !== 1) return null;
-    var k = needWord(left[0]); return k ? { need: k, word: left[0], town: tw } : null;
+    var r = left.length > 1 ? left.filter(function (w) { return !PLAIN.test(w); }) : left; if (!r.length) r = left;
+    var k = needWord(r[0]);
+    return k && r.every(function (w) { return needWord(w) === k; }) ? { need: k, word: r[0], town: tw } : null;   // "match tv" = one need
   }
 
   /* ---------- typing errors ---------- */
@@ -131,10 +133,11 @@
       if (h.d <= FAR) return true; var k = h.bar._bsN + "|" + K.town(h.bar); if (seen[k]) return false; seen[k] = 1; return true;
     });
   }
-  // the names beside a need or a town: a name that starts with the typed letters themselves ("öl" is not "Old" and not "O'Learys"), not far away, 3 rows
+  // the names beside a need or a town: a name that starts with the typed letters themselves ("öl" is not "Old" and not "O'Learys"), not far away, 3 rows.
+  // The very name that was typed ("shuffle bar") is always there, however far
   function beside(names, q, r) {
     var t = String(q).toLowerCase().trim();
-    return names.filter(function (h) { return h.s === 3 && !r.ids[h.bar.id] && h.d <= (r.n >= 4 ? RAD : FAR) && String(h.bar.name).toLowerCase().indexOf(t) === 0; }).slice(0, 3);
+    return names.filter(function (h) { var n = String(h.bar.name).toLowerCase(); return h.s === 3 && !r.ids[h.bar.id] && (n === t || (h.d <= (r.n >= 4 ? RAD : FAR) && n.indexOf(t) === 0)); }).slice(0, 3);
   }
 
   /* ---------- needs ---------- */
@@ -289,14 +292,15 @@
     var key = p.need + "@" + (+a.c.lat).toFixed(2) + "," + (+a.c.lng).toFixed(2), evs = n.ev ? evHits(n, a.c, K) : null, hits = n.food || n.cu ? load(key, function () { return foodHits(n, a.c, K.norm); }, K.again) : barHits(p.need, n, a.c, K);
     if (!hits) { ul.appendChild(K.head(title())); ul.appendChild(line(L("Letar …", "Looking …"))); r.n = 9; return; }
     if (n.food) a.o.kind = 1;
-    if (n.ev) { paintEvents(K, n, a, title, evs, n.pubs ? pubHits(a.c, hits) : hits, r); return; }
+    if (n.ev) { paintEvents(K, n, p, a, title, evs, n.pubs ? pubHits(a.c, hits) : hits, r); return; }
     if (hits.length) { ul.appendChild(K.head(title(hits.length))); rows(K, hits, r, a.o, "need", TOP); return; }
     none(K, n, p, a, r);
   }
-  function paintEvents(K, n, a, title, evs, hits, r) {
+  function paintEvents(K, n, p, a, title, evs, hits, r) {
     var ul = K.ui.list;
     if (evs.length) { ul.appendChild(K.head(title(evs.length))); evs.forEach(function (h) { ul.appendChild(evRow(K, h)); }); r.n += evs.length; } else ul.appendChild(line(L(n.no[0], n.no[1]) + "."));
     if (n.b && hits.length) { ul.appendChild(K.head(L(n.b[0], n.b[1]) + a.t)); rows(K, hits, r, a.o, "need", 4); }
+    else if (n.b && !evs.length && !p.town) { var x = nearestOf(n, a.c, K); if (x && x.d < 2e5) { ul.appendChild(K.head(L("Närmast", "Nearest"))); ul.appendChild(hitRow(K, x, K.crowd(), { town: 1 })); r.ids[x.bar.id] = 1; } }
     ul.appendChild(act(L("Se allt som händer", "See all events"), "", "calendar", function () { K.close(function () { W.EVSHEET.open(); }); }, "bs-slim"));
   }
   // nothing in reach: one plain sentence, and the nearest one as a row
