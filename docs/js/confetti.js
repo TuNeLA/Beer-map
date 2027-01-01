@@ -2,7 +2,8 @@
    boxes of near.js and the 18 of avwiz.js). Two paper cannons at the lower corners, or one burst from a point.
    Real paper: it shoots up fast, the air stops it, then it falls at an even speed, sways and turns over. The back side is darker.
    A few larger pieces carry the first letters of the people who are part of the moment: the best confetti has a name on it.
-   Called only through PN.celebrate (js/celebrate.js) and by the character editor. NEVER after a drink, never for a medal.
+   Called only through PN.celebrate (js/celebrate.js) and by the character editor. NEVER after a drink, never
+   for a badge of js/medals.js (some of them count drinks). My medal from the group (js/ceremony.js) gets it.
    o = { seed, n (70), letters: ["A", "L"], cols: ["#…"], from: { x, y } (px; else the two corners), sec (3.2) } → true when it plays.
    The same seed = the same pieces. Less motion = nothing. The app hidden = stop. It takes no tap. */
 (function () {

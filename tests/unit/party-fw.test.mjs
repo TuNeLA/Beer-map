@@ -85,6 +85,13 @@ test("fireworks: the nights. New Year, the golden year's last evenings, Lunar Ne
   assert.equal(at("2027-01-02T19:00").f.once, true); assert.ok(!at("2027-01-01T19:00").f.once);
 });
 
+test("the switch for flashing lights stands in Lager only when a night with a show is at most 7 days away", () => {
+  for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-06T19:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
+  for (const d of ["2026-11-12T20:00", "2026-12-20T12:00", "2027-01-04T12:00", "2027-01-20T12:00", "2027-02-08T12:00", "2027-03-20T20:00", "2027-05-01T12:00", "2027-07-10T12:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), false, d);
+  // the visible row = js/pnui.js lagerRows (the settings page hides the rows of the map): it presses the switch that js/alive.js + seasonfw.js build
+  const ui = fs.readFileSync(path.join(DOCS, "js/pnui.js"), "utf8"); assert.match(ui, /\["ALIVE", "\.pn-dimfl button", "sun", I18N\.L\("Dämpa blinkande ljus"/);
+});
+
 test("fireworks: a night that only the season calendar knows gets a show too", () => {
   const w2 = load(), old = w2.PNSeason._at; w2.PNSeason._at = (t) => { const s = old(t); s.map.fireworks = true; s.key = "oldny"; return s; };
   const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "newyear"); assert.equal(at("2027-01-14T00:00"), null);

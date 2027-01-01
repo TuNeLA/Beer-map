@@ -204,10 +204,12 @@
     if (ok && !auroraOn) { auroraOn = true; sky().add(aurora()); } else if (!ok && auroraOn) { auroraOn = false; sky().stop("aurora"); }
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
-  /* ---------- the setting "Dämpa blinkande ljus" (Inställningar › Karta, beside "Levande karta") ----------
-     A web page cannot read the same setting of the iPhone, so the app has its own. js/alive.js settingsSheet puts it under its own row. */
+  /* ---------- the setting "Dämpa blinkande ljus" (the sheet Lager, under "Levande karta") ----------
+     A web page cannot read the same setting of the iPhone, so the app has its own. js/alive.js settingsSheet builds it under its own
+     row, and js/pnui.js lagerRows shows both. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
+  function soon(ms) { var t = ms || S().clock(); for (var i = 0; i < 68; i++) if (nightOf(t + i * 9e6)) return true; return false; }   // a look at each 2.5 hours
   function dimRow(body) {
-    if (!body || body.querySelector(".pn-dimfl")) return;
+    if (!body || body.querySelector(".pn-dimfl") || !S() || !(dim() || soon())) return;
     var en = W.I18N && W.I18N.lang === "en", row = D.createElement("div"), b = D.createElement("button"), P = W.PNI;
     row.className = "row al-row pn-dimfl"; b.type = "button"; b.className = "btn btn-block pn-swb"; b.setAttribute("role", "switch");
     b.innerHTML = (P && P.svg ? P.svg("sun", "pi-lead") : "") + '<span class="pn-sw-l"><span class="al-lab"></span><small class="al-sub"></small></span><span class="switch" aria-hidden="true"></span>';
@@ -217,7 +219,7 @@
     b.addEventListener("click", function () { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} paint(); });
     paint(); row.appendChild(b); body.appendChild(row);
   }
-  W.PNSkyFx = { dimRow: dimRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
+  W.PNSkyFx = { dimRow: dimRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);

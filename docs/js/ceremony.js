@@ -114,10 +114,10 @@
       if (needsVote(g) && !seen("open:" + g.group_id)) {
         shown++;
         A.toast(fill(pick(T.open), { grupp: gn }), { action: { label: L("🎖️ Rösta", "🎖️ Vote"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000 });
-      } else if (g.phase === "done" && g.eligible && !seen("done:" + g.group_id)) {
+      } else if (g.phase === "done" && g.eligible && !seen("done:" + g.group_id) && !(alive() && view.gid === g.group_id)) {
         shown++;
         // lane party: the toast does not say who won (that is for the reveal); the new medal comes after it (reveal() → medal())
-        A.toast(fill(pick(T.done), { grupp: gn }), { action: { label: L("🎖️ Visa", "🎖️ Show"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000 });
+        A.toast(fill(pick(T.done), { grupp: gn }), { id: "cer", action: { label: L("🎖️ Visa", "🎖️ Show"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000 });
       }
     });
   }
@@ -165,6 +165,7 @@
   /* ---------- Sheet ---------- */
   function openSheet(gid, gname) {
     view = { gid: gid, name: gname, d: null, t: null };
+    if (A.toastClear) A.toastClear("cer");   // lane party: "the ceremony is ready" would lie over "Hoppa över"
     A.openSheet(L("🎖️ Medaljceremonin", "🎖️ Medal ceremony"), function (body) {
       var root = A.el("div", { id: "cer-root", class: "cer" }, [A.el("p", { class: "muted", text: "…" })]);
       body.appendChild(root);

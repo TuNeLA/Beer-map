@@ -244,10 +244,10 @@
     });
     [["PLACEPINS", ".pl-switch", "food", I18N.L("Restauranger", "Restaurants"), I18N.L("Matställen på kartan", "Places to eat on the map")],
       ["BARINFO", ".bi-switch", "tag", I18N.L("Ölpriser", "Beer prices"), I18N.L("Pris på stor stark, från zoom 14", "Price of a large beer, from zoom 14")],
-      ["ALIVE", ".al-sw", "sparkle", I18N.L("Levande karta", "Living map"), I18N.L("Små rörelser på kartan", "Small moves on the map")]].forEach(function (x) {
+      ["ALIVE", ".al-sw", "sparkle", I18N.L("Levande karta", "Living map"), I18N.L("Små rörelser på kartan", "Small moves on the map")], ["ALIVE", ".pn-dimfl button", "sun", I18N.L("Dämpa blinkande ljus", "Dim flashing lights"), I18N.L("Fyrverkerier utan blixtar", "Fireworks without flashes"), "dimfl"]].forEach(function (x) {   // dimfl: js/seasonfw.js dimRow, only near a night with a show
       var sw = proxySw(x[0], x[1]); if (!sw) return;
       var cur = sw.getAttribute("aria-checked") === "true";   // an off-screen copy may not repaint itself: the row keeps the state
-      list.appendChild(swRow(x[2], x[3], x[4], cur, "pn-lg-" + x[0].toLowerCase(), function () { sw.click(); cur = !cur; return cur; }));
+      list.appendChild(swRow(x[2], x[3], x[4], cur, "pn-lg-" + (x[5] || x[0].toLowerCase()), function () { sw.click(); cur = !cur; return cur; }));
     });
     sbRow(list);
     // Kartstil: BASEMAP.open when it has it; else its own style choice (the settings block, which left Inställningar) in a sub-sheet
