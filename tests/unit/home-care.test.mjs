@@ -22,6 +22,11 @@ test("the time of the FIRST drink is never the time of the last one: no 'Sist' (
   const t = (m) => { const s = sheet({}, { created_at: "2026-11-20T18:10:00Z", ...m }); return s.body.textContent; };   // first drink 19:10, now 01:32, 11 drinks
   assert.match(t(), /Ute sedan 19:10|ute sedan 19:10/); assert.doesNotMatch(t(), /Sist|kl 19:10/); assert.match(t({ precise: false }), /har loggat 11 drycker\. Ungefär här/); assert.match(t({ created_at: null }), /11 drycker\. Pinnen står vid La Parma, Ludvika\./);
 });
+test("wine and cider count too: the number in the card, and the card itself from 10 drinks (the server counts them the same way)", () => {
+  assert.match(sheet({}, { beer_count: 10, other_count: 4 }).body.textContent, /har loggat 14 drycker/);
+  const scope = { medPins: null, off: { claim_medevac: true }, U: { drinks: (b) => (b.beer_count | 0) + (b.other_count | 0) }, medSeen: () => ({}) }, scan = loadFunctions(["scanMedevac"], scope).scanMedevac, pin = (o) => ({ id: 5, friend_name: "Lisa", ...o });
+  const seen = (b) => { scan([b]); return scope.medPins.length; }; assert.deepEqual([seen(pin({ beer_count: 0, other_count: 10 })), seen(pin({ beer_count: 9, other_count: 0 })), seen(pin({ beer_count: 10 })), seen(pin({ beer_count: 9, other_count: 4, is_mine: true }))], [1, 0, 1, 0]);
+});
 test("No, or not sure: 112 at once, stay, and where WE are (my own good place, never the friend's old pin)", () => {
   const s = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 15 } }); assert.equal(s.link(), undefined, "no 112 button before the answer: one filled button"); s.p.btn(/^Nej, eller jag är osäker/).click();
   assert.match(s.link().textContent, /Ring 112 nu/); assert.match(s.body.textContent, /Stanna kvar hos hen\./); assert.match(s.body.textContent, /Säg var ni är: vid Pitchers, Ludvika\. 60\.14997, 15\.18679/);

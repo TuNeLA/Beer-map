@@ -66,7 +66,7 @@
   /* Kompisvakt (after.js openMedSheet, and again after "Jag kollar": the question is for the moment when I stand beside the friend).
      m = the friend's pin. o = { A, claim(m), mine: I said that I check }. Plain facts, no joke line, no clink. */
   function sheet(m, o) {
-    var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = m.beer_count | 0, w = "", since = "", where;
+    var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = W.U.drinks(m), w = "", since = "", where;
     if (m.precise !== false) try { w = PN.sos.words(+m.lat, +m.lng); } catch (e) {}
     // The pin has one time: the FIRST drink of the night (beers.created_at). "Sist ... kl 19:10" read as "nothing for six hours, she is fine".
     try { since = PN.since.line(m); } catch (e) {}   // js/sincewhen.js: "ute sedan 19:10", or "här sedan 21:35" when we know it
