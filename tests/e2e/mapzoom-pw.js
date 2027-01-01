@@ -158,7 +158,9 @@ function bars(page) {
       });
       // two updates of my marker close together can leave the first one on a slow map; js/glmap.js meVerify sends it again after 0.8 s: wait for that (max 6 s)
       const mine = () => page.waitForFunction(() => { const g = __mz.gm(), me = GLBARS._me(), n = g.getLayer("olnu-me-pin") ? g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length : -1; return !me.busy && (me.img ? n > 0 : n === 0); }, null, { timeout: 6000, polling: 200 }).catch(() => {});
-      await mine(); const r = await state();
+      const DBG = async (n) => { console.log("DBG " + W + " " + n + " " + JSON.stringify(await page.evaluate(() => { const g = __mz.gm(), me = GLBARS._me(); return { z: +g.getZoom().toFixed(2), rf: g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).map((f) => [f.properties, f.geometry.coordinates, f._z, f._x, f._y]), sf: g.querySourceFeatures("olnu-me").map((f) => [f.properties, f.geometry.coordinates, f._z]), data: (g.getSource("olnu-me")._data.features || []).length, fix: GLBARS.stats.meFix, sig: me.sig, row: me.row, busy: me.busy, loaded: g.loaded(), tiles: g.areTilesLoaded() }; }))); await page.screenshot({ path: shotDir + "mapzoom-dbg-" + (ci ? "ci" : "me") + "-" + n + ".png" }); };
+      await DBG(0); await mine(); await DBG(1); const r = await state();
+      if (ci) { await page.waitForTimeout(3000); await DBG(2); await page.evaluate(() => __mz.gm().triggerRepaint()); await page.waitForTimeout(1500); await DBG(3); }
       console.log("I-28 " + W + " " + JSON.stringify(r).slice(0, 400));
       ok(r.over, "I-28 " + W + ": my marker layer is OVER every bar / food icon layer (maplight I-115; at " + r.pin + ")");
       ok(r.old.length === 0, "I-28 " + W + ": no dot under the icons and no ring round an icon any more (" + r.old.join() + ")");
