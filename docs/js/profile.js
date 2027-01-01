@@ -39,7 +39,6 @@
   function line() {
     var a = sv() ? LINES_SV : LINES_EN, i = Math.floor(Math.random() * a.length);
     if (a.length > 1 && i === lastLine) i = (i + 1) % a.length;
-    while (/en till|int' ikväll|one more/i.test(a[i])) i = (i + 1) % a.length;   // lane rewards: never a line that asks for one more drink (take the two lines out of the lists when r26 is merged: its edits stand beside them)
     lastLine = i;
     return a[i];
   }
