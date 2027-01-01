@@ -11,6 +11,9 @@ Input (both in EPSG:3006, metres; a .npz with a = the grid, x0 / y0 = its north-
             stream (curl -r <offset>, zlib raw) and keep your window. Dalarna = 351 MB packed.
   --cover   land cover, 10 m cells, class codes. NMD2023 Basskikt v2.2, Naturvardsverket, CC0.
             https://geodata.naturvardsverket.se/nedladdning/marktacke/NMD2023/Basskikt_v2_x/NMD2023_basskikt_v2_2.zip
+  --forest  (optional) object height, 10 m cells, classes in metres (upper edge 10 15 20 25 30 45). NMD2023 Tillaggsskikt Objekthojd 5-45 m v1.2,
+            Naturvardsverket, CC0. The tree map ends at the edge of the town. Without this the forest stops there like a wall: with it, a
+            ring of --ring metres gets one tree for about every second cell of real forest (real height class, place +-4 m).
 Output: { src, fields, trees: [[lng, lat, height_m, kind, crown_radius_m], ...] }, sorted from the middle of the town out.
   kind: s spruce, p pine, b birch, l other leaf tree. It is the real forest type where the land cover map has one. Elsewhere (streets,
   gardens, mixed forest) it is a steady guess from what grows within about 50 m; a tree at a road is mostly a leaf tree.
@@ -100,10 +103,29 @@ def kinds(B, bx, by, px, X, Y):
     return k, code
 
 
+def forest_ring(F, fx, fy, fpx, cover, X, Y, ring):
+    """real forest outside the tree map: x, y, height, kind, crown"""
+    B, bx, by, bpx = cover
+    r, c = np.nonzero((F >= 10) & (F <= 45))
+    x, y = fx + (c + .5) * fpx, fy - (r + .5) * fpx
+    near = (x > X.min() - ring) & (x < X.max() + ring) & (y > Y.min() - ring) & (y < Y.max() + ring)
+    r, c, x, y = r[near], c[near], x[near], y[near]
+    d, _ = cKDTree(np.column_stack([X, Y])).query(np.column_stack([x, y]))
+    ri, ci = ((by - y) // bpx).astype(int), ((x - bx) // bpx).astype(int)
+    ok = (d > 16) & (d < ring) & (ri >= 0) & (ci >= 0) & (ri < B.shape[0]) & (ci < B.shape[1]) & (noise(x, y, 1, 5.5) < 0.55)
+    ok[ok] = (B[ri[ok], ci[ok]] >= 111) & (B[ri[ok], ci[ok]] <= 127)
+    r, c, x, y = r[ok], c[ok], x[ok], y[ok]
+    mid = {10: 7.5, 15: 12, 20: 16.5, 25: 21, 30: 25, 45: 29}
+    h = np.array([mid[int(v)] for v in F[r, c]]) * (0.92 + 0.16 * noise(x, y, 1, 2.2))
+    x, y = x + (noise(x, y, 1, 8.8) - .5) * 8, y + (noise(x, y, 1, 9.9) - .5) * 8
+    return x, y, h, kinds(B, bx, by, bpx, x, y)[0], np.clip(h * .2, 2.4, 4.5)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--height", required=True), ap.add_argument("--cover", required=True)
     ap.add_argument("--centre", required=True, help="lng,lat"), ap.add_argument("--out", required=True)
+    ap.add_argument("--forest"), ap.add_argument("--ring", type=float, default=700)
     o = ap.parse_args()
     a, x0, y0, px = grid(o.height)
     a = a.astype(np.float32) / 10
@@ -114,6 +136,10 @@ def main():
     k, code = kinds(B, bx, by, bpx, X, Y)
     keep = ~np.isin(code, (61, 62))                                                        # on water: a boat, a mast
     X, Y, h, k, crown = X[keep], Y[keep], h[keep], k[keep], crown[keep]
+    if o.forest:
+        more = forest_ring(*grid(o.forest), (B, bx, by, bpx), X, Y, o.ring)
+        print(len(more[0]), "trees in the ring of forest outside the tree map")
+        X, Y, h, k, crown = (np.concatenate(p) for p in zip((X, Y, h, k, crown), more))
     cx, cy = Transformer.from_crs(4326, 3006, always_xy=True).transform(*map(float, o.centre.split(",")))
     order = np.argsort(np.hypot(X - cx, Y - cy), kind="stable")
     lng, lat = Transformer.from_crs(3006, 4326, always_xy=True).transform(X, Y)
