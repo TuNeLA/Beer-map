@@ -7,8 +7,8 @@
    2. leave(o) = "Öppna i Safari" inside Messenger, Instagram, Facebook: U.leave() opens the phone's own browser. Meta can block that, and a
       page can not see if it worked. So: still here after WAIT_MS = plan B comes up (the menu of that app, or copy the link). We never say
       that it worked. Snapchat and TikTok have no known way: plan B at once.
-      o = { link, app: "Messenger", stay: function () {} }, or make: function () → Promise of the link in place of link (release 26: the first
-      tap makes the ticket of the account, the second tap opens Safari). Such a link is a key for 10 minutes: never log it.
+      o = { link, app: "Messenger", stay: function () {} }, or make: function () → Promise of the link in place of link, and why: the line under the
+      button (release 26: the first tap makes the ticket of the account, the second tap opens Safari). Such a link is a key for 10 minutes: never log it.
    Loads before js/join.js (that page is built at load), so the four pictures of Safari's own buttons are in this file.
    Styles: getapp.css, rows = .mn-inst-* (pnds.css). Tests: tests/unit/start.test.mjs, tests/e2e/start-pw.js. */
 (function () {
@@ -103,6 +103,9 @@
       t = setTimeout(function () { t = 0; if (left || D.hidden) again(); else show(); }, WAIT_MS);
     });
     function off() { left = true; }
+    // "Öppna i webbläsaren" in the menu of that app opens the address of this page, and the app has taken the invite out of it (js/app-core.js).
+    // So it stands there again while this block is on the page. Never a link with a key (make).
+    function address(on) { try { if (!o.make) history.replaceState(history.state, "", on ? link : W.location.pathname); } catch (e) {} }
     function make() {
       go.disabled = true; say(L("Ett ögonblick…", "One moment…"));
       Promise.resolve(o.make()).then(function (x) {
@@ -115,20 +118,22 @@
       clearTimeout(t); t = 0;
       if (can) { again(); say(and ? L("Webbläsaren öppnades inte. Gör så här:", "Your browser did not open. Do this:") : L("Safari öppnades inte. Gör så här:", "Safari did not open. Do this:")); }
       if (planB.firstChild) return;
+      address(true);
       var ol = h("ol", "mn-inst-steps"), here = o.app ? L("Menyn i " + o.app, "The menu in " + o.app) : "";
       [[L("Tryck på {dots} uppe i hörnet", "Tap {dots} in the top corner"), here], [L("Välj Öppna i " + br, "Choose Open in " + br), L("Det kan också stå Öppna i webbläsaren.", "It can also say Open in browser.")]].forEach(function (x, i) { ol.appendChild(row(and ? [x[0], i ? "" : x[1]] : x, i)); });
       cp = button("ga-copy", L("Kopiera länken", "Copy the link"), function () {
         copyText(link).then(function (ok) { said.textContent = ok ? L("Länken är kopierad. Öppna " + br + ", håll fingret på adressfältet och välj Klistra in.", "The link is copied. Open " + br + ", hold the address bar and choose Paste.") :
           L("Det gick inte att kopiera. Använd menyn här ovanför.", "It could not be copied. Use the menu above."); });
       });
-      var said = h("p", "ga-said", L("Finns det inte i menyn? Kopiera länken i stället.", "Not in the menu? Copy the link instead."), { role: "status" });
-      [ol, said, cp].forEach(function (n) { planB.appendChild(n); });
+      var said = h("p", "ga-said", o.make ? L("Kopiera länken och klistra in den i " + br + ".", "Copy the link and paste it in " + br + ".") : L("Finns det inte i menyn? Kopiera länken i stället.", "Not in the menu? Copy the link instead."), { role: "status" });
+      [o.make ? null : ol, said, cp].filter(Boolean).forEach(function (n) { planB.appendChild(n); });
       main(cp, true); main(go, false);
     }
     main(go, true);
-    var box = h("div", "ga-out", [can ? go : null, h("p", "ga-why", L("Där kan appen ligga på hemskärmen och höra av sig.", "There the app can live on your home screen and reach you.")), st, planB]);
+    var box = h("div", "ga-out", [can ? go : null, h("p", "ga-why", o.why || L("Där kan appen ligga på hemskärmen och höra av sig.", "There the app can live on your home screen and reach you.")), st, planB]);
     if (!can) { box.querySelector(".ga-why").textContent = L("Öppna länken i " + br + ". Där kan appen ligga på hemskärmen och höra av sig.", "Open the link in " + br + ". There the app can live on your home screen and reach you."); show(); }
-    if (o.stay) box.appendChild(button("ds-btn-ghost ga-stay", L("Fortsätt här", "Go on here"), o.stay));
+    if (o.stay) box.appendChild(button("ds-btn-ghost ga-stay", L("Fortsätt här", "Go on here"), function () { address(false); o.stay(); }));
+    if (D.readyState === "complete") address(true); else W.addEventListener("load", function () { setTimeout(function () { if (box.isConnected) address(true); }, 0); }, { once: true });
     return box;
   }
 

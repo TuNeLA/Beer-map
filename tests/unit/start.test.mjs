@@ -70,6 +70,12 @@ test("Messenger: one button; still here after 2.5 s = plan B with the copy butto
   go.click(); go.click(); assert.deepEqual(went, [LINK], "one tap = one try"); assert.equal(st.textContent, "Öppnar Safari…"); assert.equal(p.later.filter(Boolean)[0][1], 2500);
   p.run(); assert.equal(st.textContent, "Safari öppnades inte. Gör så här:"); assert.match(n.textContent, /uppe i hörnet.*Menyn i Messenger.*Välj Öppna i Safari/); assert.ok(n.querySelector(".ga-copy").classList.contains("btn-amber")); assert.ok(!go.classList.contains("btn-amber"), "one amber button");
 });
+test("plan B, the menu of Messenger: it opens the address of the page, so the invite stands in it again; a link with a key never does", async () => {
+  const at = [], p = page(MSG, { history: { state: null, replaceState: (a, b, u) => at.push(u) } }); p.w.U.leave = () => false; const n = p.G.leave({ link: LINK, app: "Messenger", stay() {} }); p.w.document.body.appendChild(n);
+  n.querySelector(".ga-go").click(); assert.deepEqual(at, [LINK]); n.querySelector(".ga-stay").click(); assert.deepEqual(at, [LINK, "/"]);
+  at.length = 0; const k = p.G.leave({ make: () => Promise.resolve(LINK + "#pn=KEY&via=app"), why: "Ditt namn följer med." }); p.w.document.body.appendChild(k); assert.match(k.textContent, /Ditt namn följer med/); k.querySelector(".ga-go").click(); await new Promise((r) => setTimeout(r, 0)); k.querySelector(".ga-go").click();
+  assert.deepEqual(at, []); assert.ok(k.querySelector(".ga-copy")); assert.doesNotMatch(k.textContent, /uppe i hörnet/, "the menu would open the page without the account");
+});
 test("Messenger: the page lost the screen = no plan B, no claim; back later the button says 'igen'", () => {
   const p = page(MSG); p.w.U.leave = () => true; const n = p.G.leave({ link: LINK, app: "Messenger" }); p.w.document.body.appendChild(n);
   n.querySelector(".ga-go").click(); p.w._fire("blur"); p.run();
