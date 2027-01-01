@@ -209,7 +209,7 @@
   function allPast() {
     A.openSheet(L("Tidigare event", "Past events"), function (body) {
       var sec = pastBox(body, 50, allPast, false);
-      loadPast(false).then(function (l) { if (!l || !l.length) { sec.hidden = false; sec.appendChild(el("p", { class: "muted", text: tx("pastEmpty") })); } });
+      loadPast(false).then(function (l) { if (!l || !l.length) { sec.hidden = false; window.PN.fill.empty(sec, l ? [] : ["my_past_events"], { what: ["tidigare event", "past events"], fn: allPast }, function () { return el("p", { class: "muted", text: tx("pastEmpty") }); }); } });   // lane offline: a failed answer is not "no events"
     }, { now: true });
   }
 

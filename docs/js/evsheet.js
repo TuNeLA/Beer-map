@@ -651,7 +651,7 @@
     heroEl.hidden = !top; if (top) heroEl.appendChild(heroCard(top));
     if (!all.length) {
       if (busy && !cache.at) return;   // the first answer is on its way: no "Inga event" before it
-      listBox.appendChild(emptyState());
+      window.PN.fill.empty(listBox, cache.rows.length ? [] : ["events_near2", "events_near3"], { what: ["eventen", "the events"], fn: function () { load(true).then(function () { draw(); }); } }, emptyState);   // lane offline: a failed answer is never "Inga event"
       return;
     }
     drawGroups(rows, rest, st.type === "tv", null);

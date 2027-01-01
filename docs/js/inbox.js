@@ -355,7 +355,7 @@
     var list = all().slice().sort(function (a, b) { return (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0); });
     if (list.length || !gotOnce) box.appendChild(h("p", { class: "ib-head muted", text: P(HEAD) }));
     if (!list.length && !gotOnce) { box.appendChild(h("p", { class: "ib-loading muted", role: "status", text: L("Hämtar…", "Loading…") })); return; }
-    if (!list.length && !feed.length) box.appendChild(emptyState());
+    if (!list.length && !feed.length) window.PN.fill.empty(box, ["my_inbox"], { what: ["inkorgen", "the inbox"], fn: function () { load(true).then(function () { render(box, false); }); } }, emptyState);   // lane offline: a failed answer is never "Inget väntar på dig"
     else if (list.length) {
       var ul = h("ul", { class: "ib-list" });
       list.forEach(function (x) { ul.appendChild(row(x, (Date.parse(x.at) || 0) - srvSkew <= before)); });

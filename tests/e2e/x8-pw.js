@@ -25,18 +25,19 @@ const PINS = [];
 // one fake server per page: poll_v2, post_beer_v2 (+ cooldown), pickup_poll (driving), and "no net" for every Supabase call
 async function server(ctx, page, o = {}) {
   const srv = { down: false, pollDown: false, postSlow: 0, postFail: false, loseAnswer: false, noBeerAt: !!o.noBeerAt, drive: !!o.drive,
-    posts: 0, accepted: 0, count: 6, beerAt: 0, polls: 0, pollOk: 0, hidden: [], log: [] };
+    posts: 0, accepted: 0, count: 6, beerAt: 0, polls: 0, pollOk: 0, hidden: [], log: [], late: [] };
   const ans = () => ({ v: 1, server_time: new Date().toISOString(), full: true, bbox: [59.5, 14.5, 60.8, 15.9], pins: PINS, capped: false, pins_in_view: PINS.length, live_total: 12,
     me: Object.assign({ id: 1, beer_count: srv.count, other_count: 0, other_kind: null, hidden: false, ghost: false, expires_at: new Date(Date.now() + 5 * 3600e3).toISOString(),
       wait_seconds: srv.beerAt && Date.now() - srv.beerAt < COOL ? Math.ceil((srv.beerAt + COOL - Date.now()) / 1000) : 0, undo_until: null, undos_left: 3 },
       srv.noBeerAt ? {} : { beer_at: srv.beerAt ? new Date(srv.beerAt).toISOString() : null }),
     checkins: [{ bar_id: "n3472634175", bar_name: "Pitchers", lat: 60.14997, lng: 15.18679, name: "Anton", is_mine: true, is_friend: false, created_at: new Date(Date.now() - 90 * 60e3).toISOString() }] });
   await page.route(/supabase\.co\/(rest|auth|functions)\//, (r) => (srv.down ? r.abort("internetdisconnected") : r.fallback()));
-  await page.route(/rest\/v1\/rpc\/(poll_v2|post_beer_v2|post_beer|pickup_poll|driver_set)\b/, async (r) => {
+  await page.route(/rest\/v1\/rpc\/(poll_v2|post_beer_v2|post_beer|pickup_poll|driver_set|add_late_drinks)\b/, async (r) => {
     if (srv.down) return r.abort("internetdisconnected");
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
     if (fn === "pickup_poll") return J(r, { v: 1, driving: srv.drive, incoming: [], mine: null });
     if (fn === "driver_set") { srv.drive = !!b.p_on; return J(r, { v: 1, ok: true, driving: srv.drive }); }
+    if (fn === "add_late_drinks") { const n = b.p_beers + Object.values(b.p_others || {}).reduce((x, y) => x + y, 0); srv.late.push(b); srv.count += n; return J(r, { ok: true, id: 1, added: n, beer_count: srv.count, other_count: 0, drinks: srv.count, before: srv.count - n, undo_until: new Date(Date.now() + 120e3).toISOString() }); }
     if (fn === "poll_v2") { srv.polls++; srv.log.push(Date.now()); if (srv.pollDown) return r.abort("failed"); srv.pollOk++; return J(r, ans()); }
     // post_beer_v2 / post_beer
     srv.posts++;
@@ -69,7 +70,8 @@ async function open(browser, w, o = {}) {
   await page.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); const s = document.getElementById("sheet"); if (s && !s.hidden && window.PNDS && window.PNDS._A) window.PNDS._A().closeSheet(); });
   return { ctx, page, srv };
 }
-const outbox = (page) => page.evaluate(() => { try { const q = JSON.parse(localStorage.getItem("olnu.x8.outbox") || "[]"); return Array.isArray(q) ? q.length : -1; } catch (e) { return -2; } });
+// lane offline (1 Jan 2027): the queue lives in js/outbox.js ("olnu.outbox": ÖL! and Annat, until 05:00, old drinks in one call)
+const outbox = (page) => page.evaluate(() => window.X8.count());
 const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((t) => t.textContent).join(" | "));
 const redToasts = (page) => page.evaluate(() => document.querySelectorAll("#toasts .toast.err").length);
 const cap = (page) => page.evaluate(() => {
@@ -110,11 +112,12 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     const posts0 = srv.posts, tapAt = Date.now();
     const f = await tapTimed(page);
     ok(f.splash >= 0 && f.splash < 150 && f.toast >= 0 && f.toast < 600, "offline: ÖL! gives feedback at once (splash + toast, no RPC wait)", f);
-    ok(/Skickas när du har täckning/.test(f.text) && !(await redToasts(page)), "offline: the toast says 'Skickas när du har täckning' (no red error)", f.text);
+    ok(/Ölen är sparad\. Den skickas när du har nät/.test(f.text) && !(await redToasts(page)), "offline: the toast says 'Ölen är sparad. Den skickas när du har nät …' (no red error)", f.text);
     ok((await outbox(page)) === 1 && srv.posts === posts0, "offline: the outbox has 1 beer, no beer RPC sent", { outbox: await outbox(page), posts: srv.posts - posts0 });
     const c = await cap(page);
     // uifix4 (design review small fix 26): with no network the caption also says "Offline" (it hides the offline banner)
-    ok(c.on && /^Offline · data från \d\d:\d\d/.test(c.txt) && !c.red, "offline: one calm 'Offline · data från HH:MM' caption (sweepF T-40 words), no red offline banner", c);
+    // lane offline: my own drinks come first on that line
+    ok(c.on && /^1 dryck väntar på nät · data från \d\d:\d\d/.test(c.txt) && !c.red, "offline: one calm '1 dryck väntar på nät · data från HH:MM' caption, no red offline banner", c);
     await shot(page, "offline-390");
     await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
     srv.down = false; await ctx.setOffline(false);
@@ -151,7 +154,7 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     srv.postFail = true;
     await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 1500);
     const t = await toasts(page);
-    ok((await outbox(page)) === 1 && /Skickas när du har täckning/.test(t) && !(await redToasts(page)), "network error on post_beer_v2 → the outbox, calm toast, no red error", { outbox: await outbox(page), t });
+    ok((await outbox(page)) === 1 && /är sparad\. Den skickas när du har nät/.test(t) && !(await redToasts(page)), "network error on post_beer_v2 → the outbox, calm toast, no red error", { outbox: await outbox(page), t });
     srv.postFail = false; const p0 = srv.posts;
     await page.evaluate(() => window.PNDS._A().refresh());
     for (let i = 0; i < 30 && (await outbox(page)) !== 0; i++) await wait(page, 250);
@@ -234,7 +237,7 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     const { ctx, page, srv } = await open(browser, 390, { init: () => { try { localStorage.setItem("olnu.ghostMode", "1"); } catch (e) {} } });
     srv.down = true; await ctx.setOffline(true); await wait(page, 300);
     await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 1200);
-    const q = await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.x8.outbox") || "[]"));
+    const q = await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.outbox") || "[]"));
     srv.down = false; await ctx.setOffline(false);
     for (let i = 0; i < 40 && srv.accepted < 1; i++) await wait(page, 250);
     ok(q.length === 1 && q[0].ghost === true && srv.accepted === 1 && srv.hidden[0] === true, "spökläge: the queued beer keeps spökläge (p_hidden true)", { q: q.length && q[0].ghost, hidden: srv.hidden });
@@ -242,40 +245,39 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
   }
 
   if (PARTS.includes("pace")) {
-    // 2 beers in the outbox (from a long offline stretch): the 1st goes at once, the 2nd waits for the server's 10-min rule
+    // 2 beers from a long offline stretch, kept by the version before (key olnu.x8.outbox): both go at once, in ONE call (0567).
+    // Was: the 1st at once, the 2nd after 10 minutes. With the app closed in those minutes it was lost (lane offline, 1 Jan 2027).
     const init = () => { if (sessionStorage.getItem("x8seed")) return; sessionStorage.setItem("x8seed", "1");
       const it = (m, id) => ({ id: id, at: Date.now() - m * 60e3, lat: 60.14997, lng: 15.18679, precise: true, home: false, ghost: false, sent: 0, tries: 0, next: 0 });
       localStorage.setItem("olnu.x8.outbox", JSON.stringify([it(30, "x8-a"), it(15, "x8-b")])); };
     const { ctx, page, srv } = await open(browser, 390, { init });
-    for (let i = 0; i < 40 && srv.accepted < 1; i++) await wait(page, 250);
+    for (let i = 0; i < 40 && srv.late.length < 1; i++) await wait(page, 250);
     await wait(page, 3000);
-    const q = await page.evaluate(() => JSON.parse(localStorage.getItem("olnu.x8.outbox") || "[]"));
-    const waitMin = q.length ? (q[0].next - Date.now()) / 60e3 : 0;
-    ok(srv.accepted === 1 && srv.posts === 1 && q.length === 1 && q[0].id === "x8-b" && waitMin > 9 && waitMin < 10.2,
-      "pace: 2 queued → the oldest is sent, the 2nd waits ~10 min (server rule), no burst", { accepted: srv.accepted, posts: srv.posts, q: q.map((x) => x.id), waitMin: Math.round(waitMin * 10) / 10 });
+    ok(srv.late.length === 1 && srv.late[0].p_beers === 2 && srv.posts === 0 && (await outbox(page)) === 0,
+      "pace: 2 old beers → one add_late_drinks with both, no beer RPC, the queue is empty", { late: srv.late, posts: srv.posts });
     await ctx.close();
   }
 
   if (PARTS.includes("limits")) {
-    // max 5 in the outbox, 90 min TTL, storage errors never break the tap
+    // max 10 in the queue (the server takes 10 a night), kept until 05:00 (was 5 and 90 min), storage errors never break the tap
     const { ctx, page, srv } = await open(browser, 390);
     srv.down = true; await ctx.setOffline(true); await wait(page, 300);
     const r = await page.evaluate(() => {
-      localStorage.setItem("olnu.x8.outbox", JSON.stringify([{ id: "x8-old", at: Date.now() - 95 * 60e3, lat: 60.15, lng: 15.18, precise: true, sent: 0, tries: 0, next: 0 }]));
-      const ttl = window.X8.count();
-      const adds = []; for (let i = 0; i < 6; i++) adds.push(window.X8.add({ lat: 60.15, lng: 15.18, precise: true }, false));
+      window.X8.add({ lat: 60.15, lng: 15.18, precise: true }, false, Date.now() - 95 * 60e3);
+      const old = window.X8.count();
+      const adds = []; for (let i = 0; i < 10; i++) adds.push(window.X8.add({ lat: 60.15, lng: 15.18, precise: true }, false));
       const set = Storage.prototype.setItem, get = Storage.prototype.getItem;
       Storage.prototype.setItem = function () { throw new Error("QuotaExceededError"); };
       Storage.prototype.getItem = function () { throw new Error("SecurityError"); };
-      let mem = null; try { localStorage.removeItem("olnu.x8.outbox"); } catch (e) {}
+      let mem = null; try { localStorage.removeItem("olnu.outbox"); } catch (e) {}
       try { mem = window.X8.add({ lat: 60.15, lng: 15.18, precise: true }, false); } catch (e) { mem = "threw " + e.message; }
       const memN = window.X8.count();
       Storage.prototype.setItem = set; Storage.prototype.getItem = get;
-      return { ttl, oks: adds.filter((a) => a.ok).length, full: !!adds[5].full, mem, memN };
+      return { old, oks: adds.filter((a) => a.ok).length, full: !!adds[9].full, mem, memN };
     });
-    ok(r.ttl === 0 && r.oks === 5 && r.full, "limits: a 95-min-old beer is dropped (TTL 90 min), max 5 in the outbox", r);
+    ok(r.old === 1 && r.oks === 9 && r.full, "limits: a 95-min-old beer is still there, max 10 in the queue", r);
     ok(r.mem && r.mem.ok && r.memN === 1, "limits: storage blocked → the outbox lives in memory, no crash", r);
-    await page.evaluate(() => localStorage.removeItem("olnu.x8.outbox"));
+    await page.evaluate(() => localStorage.removeItem("olnu.outbox"));
     await ctx.close();
   }
 

@@ -3,12 +3,8 @@
       localStorage "olnu.x8.outbox" (memory fallback when storage fails), max 5 items, each dropped 90 min after the tap,
       and at 05:00 (R-70: a tap from 04:40 must not start the next night). The person is told once (bind({ gone })).
       Item = { id (made on the phone), at (tap time), lat, lng, precise, home, ghost, sent (1st send time), tries, next }.
-      Flush: on 'online', on the next good poll (app.js), on app start (app.js, after sign-in) and on its own timer.
-      One item at a time (oldest first), one tab at a time (20 s lease), never while "Jag kör ikväll" is on (LÄSK!).
-      NO double log: post_beer_v2 takes no client id, so the dedupe is on the phone (no server change):
-        a) poll_v2 "me".beer_at (server clock, skew from server_time) at/after the item's first send → it landed → drop;
-        b) a re-send answered accepted:false (10-min server cooldown) whose last beer is at/after the first send → drop;
-        c) else accepted:false = the server's 10-min rule (another beer) → wait wait_seconds, then send (pacing).
+      1 Jan 2027 (lane offline): the queue moved to js/outbox.js (ÖL! and Annat in ONE queue, kept until 05:00, old drinks in one
+      call, never counted twice). Left here: load() = what an older version kept; bind() gives it to the new queue once.
    2. Stale mode: 2 failed polls in a row, or the browser is offline → the last map, pins and counts stay and ONE calm
       caption "Senast uppdaterad 22:14" shows under the HUD row (p#x8-stale; place + look: pnds.css "lane:x8"). The next good poll hides it. Poll back-off
       (app.js schedulePoll asks delay()): 5, 10, 20, 40, 60 s (+/- 20 %), offline: one try per 60 s. No red banner, no loop.
@@ -26,7 +22,7 @@
 (function () {
   "use strict";
   var KEY = "olnu.x8.outbox", LAST = "olnu.x8.last", SNAP = "olnu.x8.snap";
-  var MAX = 5, TTL = 90 * 60e3, LEASE = 20e3, COOL = 10 * 60e3, SKEW_OK = 5e3, SNAP_MS = 3 * 3600e3, SNAP_EVERY = 60e3;
+  var TTL = 24 * 3600e3, SNAP_MS = 3 * 3600e3, SNAP_EVERY = 60e3;
   var P = {
     "x8.pending": "🍺 Skål! Ölen räknas…",
     "x8.queued": "📡 Ölen är sparad. Skickas när du har täckning.",
@@ -43,7 +39,12 @@
     // (short: the line has about 30 characters next to the button at 390 px)
     "x8.busy": "Servern är seg. Igen om {s} s",   // perf: the server is overloaded (busy back-off)
     "x8.busyNow": "Servern är seg. Försöker igen…",
-    "x8.retry": "Försök nu"
+    "x8.retry": "Försök nu",
+    // lane offline: the line also says what waits on this phone, what just arrived, and whose fault it is
+    "x8.wait": "{what} väntar på nät", "x8.age": "data från {time}",
+    "x8.came1": "1 dryck kom fram", "x8.came": "{n} drycker kom fram",
+    "x8.down": "Servern är nere. Drycker sparas.", "x8.down1": "Servern är nere. 1 dryck är sparad.", "x8.downN": "Servern är nere. {n} drycker är sparade.",
+    "x8.weak": "Dåligt nät · data från {time}"
   };
   var PEN = {
     "x8.pending": "🍺 Cheers! Counting your beer…",
@@ -58,7 +59,11 @@
     "x8.nonet": "No signal right now",
     "x8.busy": "Server is slow. Again in {s} s",
     "x8.busyNow": "The server is slow. Trying again…",
-    "x8.retry": "Try now"
+    "x8.retry": "Try now",
+    "x8.wait": "{what} waiting for signal", "x8.age": "data from {time}",
+    "x8.came1": "1 drink got through", "x8.came": "{n} drinks got through",
+    "x8.down": "Our server is down. Drinks are saved.", "x8.down1": "Our server is down. 1 drink is saved.", "x8.downN": "Our server is down. {n} drinks are saved.",
+    "x8.weak": "Weak signal · data from {time}"
   };
   try { if (window.DIALEKT && window.DIALEKT.register) { window.DIALEKT.register("sv-neutral", P); window.DIALEKT.register("en-neutral", PEN); } } catch (e) {}
   function lang() { try { return window.I18N && window.I18N.lang === "en" ? "en" : "sv"; } catch (e) { return "sv"; } }
@@ -94,95 +99,28 @@
   }
   // memory copy only while storage fails (private mode / quota): the outbox then lives for this page only
   function save(q) { var ok = q.length ? lsSet(KEY, q) : lsSet(KEY, null); mem = ok ? null : q.slice(); }
-  function uid() { return "x8-" + now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
-  // spot = { lat, lng, precise, home }; ghost = spökläge at the tap; at = tap time (default now); sentAt = when the tap's own
-  // post_beer_v2 went out (online network error: the server may have it → dedupe from that time). Returns { ok, n, full, id }.
-  function add(spot, ghost, at, sentAt) {
-    var q = load();
-    if (!spot || !isFinite(spot.lat) || !isFinite(spot.lng)) return { ok: false, n: q.length };
-    if (q.length >= MAX) { log("full", { n: q.length }); return { ok: false, full: true, n: q.length }; }
-    var it = { id: uid(), at: isFinite(at) && at > 0 ? +at : now(), lat: +spot.lat, lng: +spot.lng, precise: !!spot.precise, home: !!spot.home, ghost: !!ghost, sent: 0, tries: 0, next: 0 };
-    if (isFinite(sentAt) && sentAt > 0) { it.sent = +sentAt; it.tries = 1; it.next = now() + backoff(1); it.hold = "net"; }
-    q.push(it); save(q); log("queue", { n: q.length });
-    arm();
-    return { ok: true, n: q.length, id: it.id };
-  }
-  function list() { return load(); }
-  function count() { return load().length; }
-  function drop(id, why) { save(load().filter(function (x) { return x.id !== id; })); log("drop", { why: why }); }
-  function patch(id, f) { var q = load(); q.forEach(function (x) { if (x.id === id) f(x); }); save(q); }
 
   /* ---------- flush ---------- */
   var send = null, gone = null, live = false, busy = false, timer = null, me = null, skew = 0, bootAt = now();
   function driving() { try { return !!(window.SKJUTS && window.SKJUTS.driving && window.SKJUTS.driving()); } catch (e) { return false; } }
-  function serverMs(clientMs) { return clientMs + skew; }
-  // a) the server's last beer (poll "me") is at/after this item's first send → it landed
-  function landed(it) {
-    if (!it.sent || !me || !me.beer_at) return false;
-    var b = Date.parse(me.beer_at);
-    return isFinite(b) && b >= serverMs(it.sent) - SKEW_OK;
-  }
-  function arm() {
-    clearTimeout(timer); timer = null;
-    var q = load(); if (!q.length || !live) return;
-    var t = now(), soon = Infinity;
-    q.forEach(function (x) { soon = Math.min(soon, Math.max(x.next || 0, t + 1500)); });
-    var ms = Math.min(Math.max(1500, soon - t), 5 * 60e3);
-    timer = setTimeout(function () { timer = null; flush("timer"); }, ms);
-  }
-  function backoff(tries) { return Math.min(5 * 60e3, 15e3 * Math.pow(2, Math.max(0, tries - 1))); }
-  function flush(why) {
-    if (!send || !live || busy) return Promise.resolve(false);
-    var q = load();
-    if (!q.length) { save(q); return Promise.resolve(false); }
-    if (navigator.onLine === false || driving()) { arm(); return Promise.resolve(false); }
-    var t = now();
-    q.sort(function (a, b) { return a.at - b.at; });
-    var it = q[0];
-    if (it.lease && it.lease.by !== tab && it.lease.until > t) { arm(); return Promise.resolve(false); }   // another tab sends it
-    // a back-off after a network error ends early when the net is back (online event, good poll); the server's 10-min wait never does
-    if (it.next && it.next > t && (it.hold === "cool" || (why !== "online" && why !== "poll"))) { arm(); return Promise.resolve(false); }
-    if (landed(it)) { drop(it.id, "landed"); arm(); return Promise.resolve(true); }
-    // sent before (answer lost, page reloaded): wait for the first good poll's "me" (max 20 s), so a) can drop it without a call
-    if (it.sent && !me && t - bootAt < 20e3) { arm(); return Promise.resolve(false); }
-    var firstSent = it.sent || 0;
-    patch(it.id, function (x) { x.sent = x.sent || t; x.tries = (x.tries | 0) + 1; x.lease = { by: tab, until: t + LEASE }; });
-    busy = true;
-    var ghost = !!it.ghost;
-    try { if (window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()) ghost = true; } catch (e) {}   // spökläge now OR at the tap
-    var item = { id: it.id, at: it.at, lat: it.lat, lng: it.lng, precise: it.precise, home: it.home, ghost: ghost };
-    log("send", { why: why, tries: (it.tries | 0) + 1 });
-    return Promise.resolve().then(function () { return send(item); }).then(function (res) {
-      busy = false;
-      var k = res && res.kind;
-      if (k === "ok" || k === "refused") {
-        drop(it.id, k);
-        // the next queued beer: after the server's 10-min rule
-        if (k === "ok") { var rest = load(); rest.forEach(function (x) { x.next = Math.max(x.next || 0, now() + COOL + 2000); x.hold = "cool"; }); save(rest); }
-      } else if (k === "cooldown") {
-        var w = Math.max(1, +res.wait || 1) * 1000, last = now() - (COOL - w);
-        // b) sent before, and the server's last beer is at/after that first send → it landed (lost answer, reload)
-        if (firstSent && last >= firstSent - SKEW_OK) drop(it.id, "dedupe");
-        else patch(it.id, function (x) { x.next = now() + w + 1500; x.hold = "cool"; x.lease = null; });
-      } else {   // "net" | "skip": try again later (online / next good poll / back-off timer)
-        patch(it.id, function (x) { x.next = now() + (k === "skip" ? 15e3 : backoff(x.tries | 0)); x.hold = "net"; x.lease = null; });
-      }
-      arm();
-      return k === "ok";
-    }, function () {
-      busy = false;
-      patch(it.id, function (x) { x.next = now() + backoff(x.tries | 0); x.hold = "net"; x.lease = null; });
-      arm();
-      return false;
-    });
+  // What the last good map poll said about me, the clock difference (server - phone, ms) and when it came.
+  function server() { return { me: me, skew: skew, at: lastGood }; }
+  // The truth about the network is an answer, not a flag: some phones say "offline" while the server answers (WebKit bug 227113).
+  // An answer that came AFTER the phone said "offline", in the last minute = the flag is wrong.
+  var lastAnswer = 0, offAt = 0;
+  function offNow() {
+    if (navigator.onLine !== false) { offAt = 0; return false; }
+    if (!offAt) offAt = now();
+    return !(lastAnswer >= offAt && now() - lastAnswer < 60e3);
   }
   // A network failure (the beer may or may not have reached the server) vs a server refusal.
   function isNet(err, status) {
-    if (navigator.onLine === false) return true;
+    if (offNow()) return true;
     if (!err) return false;
     var msg = String((err && (err.message || err.details)) || err), code = String((err && err.code) || "");
     if (/timeout|failed to fetch|fetch|network|load failed|abort|internet|disconnected|ERR_/i.test(msg)) return true;
     if (status === 0 && !code) return true;
+    if (status === 502 || status === 503 || status === 504 || /^PGRST00[0-3]$/.test(code)) return true;   // lane offline: the gateway or a full database ("timed out" in two words): the tap was lost with a red text
     if (status >= 500 && !/^(P0|22|23|42|PGRST)/.test(code)) return true;   // gateway / paused project, not a PG error
     return false;
   }
@@ -190,35 +128,47 @@
   /* ---------- stale mode ---------- */
   var fails = 0, lastGood = 0, staleOn = false, capEl = null, hideT = 0, snapOn = false, snapTime = 0;
   (function () { var l = lsGet(LAST); if (l && isFinite(l.at)) lastGood = +l.at; })();
+  // The ONE line on the map: my own drinks first (arrived, waiting: js/outbox.js), then whose fault it is, then the age of the data.
+  // o = { came, wait (drinks), taps (["Hemma"], js/later.js), why, own, busy, s, off, stale, time }. Pure: tests/unit/offline-line.test.mjs.
+  function line(o) {
+    var what = (o.taps || []).concat(o.wait ? [lang() === "en" ? o.wait + (o.wait === 1 ? " drink" : " drinks") : o.wait + (o.wait === 1 ? " dryck" : " drycker")] : []).join(lang() === "en" ? " and " : " och ");
+    if (o.came) return say(o.came === 1 ? "x8.came1" : "x8.came", { n: o.came });
+    if (o.why === "down") return o.own || say(o.wait === 1 ? "x8.down1" : o.wait ? "x8.downN" : "x8.down", { n: o.wait });
+    if (o.busy) return o.s > 0 ? say("x8.busy", { s: o.s }) : say("x8.busyNow");
+    if (what) return say("x8.wait", { what: what }) + (o.time && (o.stale || o.off) ? " · " + say("x8.age", { time: o.time }) : "");
+    if (!o.time) return say(o.off ? "x8.offnone" : "x8.nonet");
+    return say(o.off ? "x8.off" : o.why === "weak" ? "x8.weak" : "x8.stale", { time: o.time });   // uifix4: with no network it says "Offline" itself
+  }
+  function mine() { var q = window.OUTBOX, k = window.LATER; return { wait: q ? q.count() : 0, came: q ? q.done() : 0, taps: k ? k.words() : [] }; }
   function capText() {
-    var at = snapOn ? snapTime : lastGood;   // snapshot pins on the map: the time of THAT data
-    // uifix4: this chip hides the offline banner (pnds.css body.x8-stale-on), so with no network it says "Offline" itself
-    var off = false; try { off = navigator.onLine === false; } catch (e) {}
-    if (off) return at ? say("x8.off", { time: hhmm(at) }) : say("x8.offnone");
-    if (busyN >= 2) { var s = Math.ceil((busyUntil - now()) / 1000); return s > 0 ? say("x8.busy", { s: s }) : say("x8.busyNow"); }
-    return at ? say("x8.stale", { time: hhmm(at) }) : say("x8.nonet");
+    var at = snapOn ? snapTime : lastGood, m = mine();   // snapshot pins on the map: the time of THAT data
+    return line({ came: m.came, wait: m.wait, taps: m.taps, why: why, own: own, busy: busyN >= 2, s: Math.ceil((busyUntil - now()) / 1000), off: offNow(), stale: staleOn, time: at ? hhmm(at) : "" });
   }
   // T-40: while the server is slow the line counts down (1 s) and has "Försök nu" (a probe now). Else no button.
   var busyTick = 0, retryEl = null;
   function busyUi() {
     if (!capEl) return;
-    var on = busyN >= 2 && staleOn;
+    var on = (busyN >= 2 && staleOn || !!signFn) && !mine().came;
     capEl.classList.toggle("x8-busy", on); document.body.classList.toggle("x8-busy-on", on);
+    if (on) capEl.setAttribute("aria-live", "off"); else capEl.removeAttribute("aria-live");   // the seconds are for eyes: the voice hears the line once
     if (on && !retryEl) {
+      if (window.PN && window.PN.say) window.PN.say(busyN >= 2 ? say("x8.busyNow") : capText());
       retryEl = document.createElement("button"); retryEl.type = "button"; retryEl.className = "x8-retry"; retryEl.textContent = say("x8.retry");
       retryEl.addEventListener("click", retryNow);
       capEl.appendChild(retryEl);
     } else if (!on && retryEl) { retryEl.remove(); retryEl = null; }
     clearInterval(busyTick); busyTick = 0;
     if (on) busyTick = setInterval(function () {
-      if (!capEl || !staleOn || busyN < 2) { busyUi(); return; }
-      capEl.querySelector("span").textContent = capText();
+      if (!capEl || !staleOn || busyN < 2 && !signFn) { busyUi(); return; }
+      capPut();
     }, 1000);
   }
+  function capPut() { var s = capEl.querySelector("span"), x = capText(); if (s.textContent !== x) s.textContent = x; }   // the same words again = the voice reads them again
   function retryNow() {
+    if (signFn) { log("retry", { s: 1 }); signTry(); return; }
     if (busyN < 2) return;
     busyUntil = now(); probeAt = 0;   // hold() lets the next poll through as the probe
-    if (capEl) capEl.querySelector("span").textContent = capText();
+    if (capEl) capPut();
     log("retry", {});
     try { if (window.PN && window.PN.refresh) window.PN.refresh(); } catch (e) {}
   }
@@ -227,27 +177,86 @@
   function staleAfter() { var v = window.X8 && window.X8._staleAfter; return v != null && isFinite(v) ? +v : STALE_MS; }
   function show(quiet) {
     if (!live) return;
-    if (!capEl) {
-      capEl = document.createElement("p"); capEl.id = "x8-stale"; capEl.className = "x8-stale"; capEl.setAttribute("role", "status");
-      var ic = ""; try { ic = window.PNI && window.PNI.svg ? window.PNI.svg("clock", "pi x8-stale-i") : ""; } catch (e) {}
-      capEl.innerHTML = ic + "<span></span>";
-      document.body.appendChild(capEl);
-    }
-    clearTimeout(hideT);
-    capEl.querySelector("span").textContent = capText();
-    capEl.classList.remove("x8-stale-out"); capEl.hidden = false;
-    if (!staleOn) { staleOn = true; document.body.classList.add("x8-stale-on"); if (!quiet) log("stale", { fails: fails }); }
-    busyUi();
+    if (!staleOn) { staleOn = true; if (!quiet) log("stale", { fails: fails }); }
+    cap();
   }
   function hide() {
     if (!staleOn || busyN >= 2) return;
-    staleOn = false; document.body.classList.remove("x8-stale-on"); clearTimeout(staleT);
-    busyUi();
-    if (capEl) { capEl.classList.add("x8-stale-out"); clearTimeout(hideT); hideT = setTimeout(function () { if (capEl && !staleOn) capEl.hidden = true; }, 160); }
+    staleOn = false; clearTimeout(staleT);
+    cap();
   }
+  // draw the line as things are now. It shows when the network is bad (staleOn) and when my own drinks wait or just arrived.
+  var capIcon = "";
+  function cap() {
+    if (!live) return;
+    var m = mine(), on = staleOn || m.wait > 0 || m.came > 0 || m.taps.length > 0, ic = m.came ? "check" : why === "down" ? "warn" : "clock";
+    if (!capEl) {
+      if (!on) return;
+      capEl = document.createElement("p"); capEl.id = "x8-stale"; capEl.className = "x8-stale"; capEl.setAttribute("role", "status");
+      capEl.innerHTML = "<i></i><span></span>"; capEl.firstChild.setAttribute("aria-hidden", "true"); capIcon = "";
+      document.body.appendChild(capEl);
+    }
+    document.body.classList.toggle("x8-stale-on", on);
+    if (on) {
+      clearTimeout(hideT);
+      if (ic !== capIcon) { capIcon = ic; try { capEl.firstChild.innerHTML = window.PNI && window.PNI.svg ? window.PNI.svg(ic, "pi x8-stale-i") : ""; } catch (e) {} }
+      capEl.classList.toggle("x8-came", m.came > 0); capEl.classList.toggle("x8-down", ic === "warn");
+      capPut();
+      capEl.classList.remove("x8-stale-out"); capEl.hidden = false;
+    } else if (!capEl.hidden) {
+      capEl.classList.add("x8-stale-out"); clearTimeout(hideT); hideT = setTimeout(function () { if (capEl && capEl.classList.contains("x8-stale-out")) capEl.hidden = true; }, 160);
+    }
+    busyUi();
+  }
+
+  /* ---------- "is it my network or is it our server?" (lane offline, 1 Jan 2027) ---------- */
+  // The page and the database stand on two hosts. 3 map polls in a row failed: ask our own page for the small file status.json.
+  // It comes = the network works and OUR SERVER is down (the owner can write a text in the file: a planned stop). It does not come
+  // = a weak network. At most once in 2 minutes. sw.js lets this file through, so the app's own memory never answers.
+  var why = "", own = "", askAt = 0;   // why: "down" | "weak" | ""
+  function askPage() {
+    if (now() - askAt < 120e3) return;
+    var my = askAt = now(), tm = setTimeout(function () { end("weak"); }, 6000);
+    function end(w, text) {
+      if (my !== askAt || !tm) return;
+      clearTimeout(tm); tm = 0;
+      if (!fails) return;   // the server came back meanwhile
+      if (w !== why) log("why", { w: w });
+      why = w; own = String(text || "").slice(0, 60); cap();
+    }
+    try {
+      fetch("./status.json?t=" + my, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("status"); return r.json(); })
+        .then(function (d) { end("down", d && d.on ? d[lang()] || d.sv : ""); }).catch(function () { end("weak"); });
+    } catch (e) { end("weak"); }
+  }
+  /* ---------- the sign-in got no answer: the app was opened in a cellar, or our server is down (lane offline, 1 Jan 2027) ---------- */
+  // Before: a red box until the person tapped "Försök igen". The net came back and nothing happened: no friends on the map, and the
+  // drinks from the cellar stayed on the phone. Now: this line, and the sign-in starts again by itself: after 15 s, 30 s, 1 min,
+  // 2 min, when the net is back and when the app is opened. Called by app-account.js signIn().
+  var signFn = null, signN = 0, signT = 0, slowT = 0;
+  function signed() { return !!(window.PN && window.PN.s && window.PN.s.authed); }
+  function noSign() { fails = Math.max(fails, 3); if (!offNow()) askPage(); show(); }
+  function signStart() { clearTimeout(slowT); slowT = setTimeout(function () { if (!signed()) noSign(); }, 10e3); }
+  function signFail(again) {
+    clearTimeout(slowT); clearTimeout(signT); signFn = again; signN++;
+    signT = setTimeout(signTry, Math.round(Math.min(120e3, 15e3 * Math.pow(2, signN - 1)) * (0.9 + Math.random() * 0.2)));
+    log("sign", { n: signN }); noSign();
+  }
+  function signTry() { clearTimeout(signT); var f = signFn; signFn = null; if (f && !signed()) f(); cap(); }
+  // A tap on ÖL! or Annat before the sign-in is ready (p = its promise): 5 s, then the drink is kept with the time of the tap.
+  // No account on this phone: p alone decides (the person may be reading a question about the account).
+  function signWait(p, go, keep) {
+    var at = now(), done = false;
+    function end() { if (done) return; done = true; if (signed()) go(); else keep(at); }
+    p.then(end, end); if (who()) setTimeout(end, 5000);
+  }
+
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)
   function pollOk(info) {
-    fails = 0; lastGood = now(); lsSet(LAST, { at: lastGood });
+    var was = fails; fails = 0; lastGood = lastAnswer = now(); lsSet(LAST, { at: lastGood });
+    if (signed()) { signN = 0; signFn = null; clearTimeout(signT); }
+    if (was) try { document.dispatchEvent(new Event("pn:net")); } catch (e) {}   // the net is back: lists that show a fault ask again (js/pnfill.js)
+    why = own = ""; askAt = 0;
     busyEnd();
     snapHide();   // start1: live pins replaced the snapshot
     if (info && info.me && typeof info.me === "object") {
@@ -256,11 +265,12 @@
       if (isFinite(st)) skew = st - now();
     }
     hide();
-    if (count()) setTimeout(function () { flush("poll"); }, 600);
+    setTimeout(function () { if (window.OUTBOX) window.OUTBOX.flush("poll"); }, 600);
   }
   function pollFail() {
     fails++;
-    if (navigator.onLine === false) show();
+    if (fails >= 3 && !offNow()) askPage();
+    if (offNow()) show();
     else if (fails >= 2) {
       var age = lastGood ? now() - lastGood : Infinity, wait = staleAfter() - age;
       clearTimeout(staleT);
@@ -272,13 +282,13 @@
   // ms until the next poll after failures (null = the normal schedule)
   function delay() {
     if (busyN >= 2) return Math.max(5e3, busyUntil - now());   // perf: busy → the next map poll is the probe, after the back-off
-    if (navigator.onLine === false) return 60e3;
+    if (offNow()) return 60e3;
     if (!fails) return null;
     return Math.round(Math.min(60e3, 5e3 * Math.pow(2, fails - 1)) * (0.8 + Math.random() * 0.4));
   }
-  window.addEventListener("offline", function () { if (live) show(); });
-  window.addEventListener("online", function () { if (staleOn && capEl) capEl.querySelector("span").textContent = capText(); setTimeout(function () { flush("online"); }, 1500); });
-  window.addEventListener("storage", function (e) { if (e && e.key === KEY) arm(); });
+  window.addEventListener("offline", function () { offAt = now(); if (live) show(); });
+  window.addEventListener("online", function () { cap(); setTimeout(signTry, 1000); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(signTry, 1000); });
 
   /* ---------- perf: busy back-off (load REPORT fix 6) ---------- */
   // app.js rpcNet1 calls netSeen(answer) for every request; busyHold(name) asks hold(name) for each background poll.
@@ -302,13 +312,14 @@
     }
     var e = r.error, st = +(r.status || (e && e.status) || 0);
     if (e && (e.code === "busy" || !st || st >= 500)) return;   // no network / odd 5xx: says nothing either way
+    lastAnswer = now();
     busyEnd();
   }
   function busyEnd() {
     if (busyN < 2) { busyN = 0; return; }
     busyN = 0; busyUntil = 0; probeAt = 0; log("calm", {});
     if (staleOn && !fails) hide();
-    else if (capEl && staleOn) capEl.querySelector("span").textContent = capText();
+    else cap();
   }
   function busyMode() { return busyN >= 2; }   // (not "busy": x8 already has a var busy = the outbox flush flag)
   // a background poll while busy: hold it (true), except ONE probe after the back-off (then the answer decides)
@@ -340,10 +351,10 @@
     if (!o) return null;
     var age = now() - o.at;
     if (!Array.isArray(o.pins) || !isFinite(o.at) || !o.u || o.u !== who() || age < -60e3 || nightOf(o.at) !== nightOf(now())) { lsSet(SNAP, null); return null; }
-    var fresh = age <= SNAP_MS, near = age <= SNAP_NEAR;
+    var fresh = age <= SNAP_MS, near = age <= SNAP_NEAR, hid = function (n) { return !!(window.LATER && window.LATER.hides(n)); };   // a block that waits for the net (js/later.js)
     return { at: +o.at, age: age,
-      pins: o.pins.filter(function (p) { return p && (p.is_mine || (fresh && (p.friend_name || near))); }),
-      checkins: (o.checkins || []).filter(function (c) { return c && (c.is_mine || (fresh && (c.is_friend || near))); }),
+      pins: o.pins.filter(function (p) { return p && !hid(p.friend_name) && (p.is_mine || (fresh && (p.friend_name || near))); }),
+      checkins: (o.checkins || []).filter(function (c) { return c && !hid(c.name) && (c.is_mine || (fresh && (c.is_friend || near))); }),
       live_total: near ? o.live_total : null };
   }
   // app-poll.js x8Snap(): snapshot pins are on the map now → dim the people pins + ONE calm caption with the snapshot's time
@@ -445,6 +456,7 @@
       setTimeout(done, 2500);
     });
   }
+  WIPE_LS.push("olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later");   // lane offline: what waits on this phone (js/outbox.js, js/later.js)
   var wiping = null, wipedAt = 0;
   function wipe(why) {
     if (wiping) return wiping;
@@ -479,16 +491,20 @@
     if (typeof o.gone === "function") gone = o.gone;
     if (o.live != null) live = !!o.live;
     A = o.api || A;
-    if (live && navigator.onLine === false) setTimeout(show, 0);
-    arm();
+    if (live && offNow()) setTimeout(show, 0);
+    if (window.OUTBOX) window.OUTBOX.bind({ send: send, live: live, old: function () { var q = load(); save([]); return q; } });
   }
 
   window.X8 = {
-    bind: bind, add: add, list: list, count: count, flush: flush, isNet: isNet, say: say, hhmm: hhmm,
+    bind: bind, isNet: isNet, say: say, hhmm: hhmm, off: offNow, server: server, driving: driving, cap: cap, why: function () { return why; }, _line: line,
+    signStart: signStart, signFail: signFail, signWait: signWait,
+    // the names of the old queue (now js/outbox.js)
+    add: function (s, ghost, at, sentAt, kind, oc) { s = s || {}; return window.OUTBOX.add({ kind: kind, lat: s.lat, lng: s.lng, precise: s.precise, home: s.home, ghost: ghost, at: at, sentAt: sentAt, oc: oc }); },
+    list: function () { return window.OUTBOX.list(); }, count: function () { return window.OUTBOX.count(); }, flush: function (w) { return window.OUTBOX.flush(w); },
     pollOk: pollOk, pollFail: pollFail, stale: function () { return staleOn; }, staleShow: show, delay: delay,
     netSeen: netSeen, busy: busyMode, hold: hold, busyLeft: function () { return busyN >= 2 ? Math.max(0, busyUntil - now()) : 0; },
     _busy: function (o) { if (o && o.min != null) { BUSY_MIN = +o.min; BUSY_JIT = +(o.jit || 0); } return { n: busyN, until: busyUntil, hits: busyHits, probeAt: probeAt }; },
     snapSave: snapSave, snapGet: snapGet, snapShow: snapShow, snapOn: function () { return snapOn; }, persist: persist, wipe: wipe,
-    _s: function () { return { fails: fails, lastGood: lastGood, stale: staleOn, busy: busy, skew: skew, me: me, q: load(), trail: trail.slice() }; }
+    _s: function () { return { fails: fails, lastGood: lastGood, stale: staleOn, busy: busy, skew: skew, me: me, why: why, q: window.OUTBOX ? window.OUTBOX.list() : [], trail: trail.slice() }; }
   };
 })();

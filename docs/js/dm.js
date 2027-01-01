@@ -344,6 +344,18 @@
   // Refresh while the Vänner tab is on screen.
   U.vInterval(function () { if (A && !off && paneOpen() && !document.hidden) poll(false); }, PANE_MS);
 
+  // lane offline (1 Jan 2027): the full block of the person in this chat. No net = the person is hidden on this phone now and the block
+  // waits here until the server says yes (js/later.js); then the chat closes and nothing more happens in it.
+  function blockPerson(gid, nm, on) {
+    if (!on || !window.LATER) return rpc("block_user", { p_kind: "person", p_ref: null, p_group: gid, p_k: null, p_on: !!on });
+    return window.LATER.put("block", { kind: "person", group: gid, name: nm }).then(function (r) {
+      if (r.state !== "kept") return r;
+      try { window.SAFETY.hideHere(nm); } catch (e) {}
+      A.closeSheet(); A.toast(window.LATER.text("block", nm), { id: "dm-block", ms: 10000, urgent: 1, kind: "safety" });
+      return new Promise(function () {});
+    });
+  }
+
   /* ---------- inside the chat (social.js openChat with g.dm) ---------- */
   // s1speed (PN.chatLive, flag dmLive): while the live socket is up the server nudges 's' when the other has seen, and a new
   // line changes maxId: dm_seen goes then (and every 30 s as a safety net), not every 4 s. No socket = every 4 s as before.
@@ -490,7 +502,7 @@
       if (!on) full = isFull();
       blockB.disabled = true;
       // on + full: block_user first (the person), then the thread flag. off: both off (a full block made here or elsewhere).
-      var first = full ? rpc("block_user", { p_kind: "person", p_ref: null, p_group: g.id, p_k: null, p_on: !!on }) : Promise.resolve({});
+      var first = full ? blockPerson(g.id, nm, on) : Promise.resolve({});
       first.then(function (r0) {
         if (on && full && r0 && r0.error) { blockB.disabled = false; A.toast(missing(r0.error) ? L("Det går inte att blockera just nu. Försök igen senare.", "You cannot block right now. Try again later.") : errText(codeOf(r0.error)), { err: true }); return; }
         rpc("dm_block", { p_group_id: g.id, p_on: on }).then(function (r) {

@@ -130,7 +130,7 @@
     if (c && Date.now() - c.at < 30000 && (night || c.n === n0)) return Promise.resolve(c.d);
     return A.rpc("my_night_log", night ? { p_night: night } : {}).then(function (r) {
       if (r.error) { if (missing(r.error)) off = true; return null; }
-      var d = A.parseData(r.data); cache[key] = { at: Date.now(), d: d, n: n0 }; return d;
+      var d = A.parseData(r.data); if (window.OUTBOX) d = window.OUTBOX.times(d); cache[key] = { at: Date.now(), d: d, n: n0 }; return d;
     });
   }
 

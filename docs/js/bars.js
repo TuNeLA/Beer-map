@@ -326,6 +326,13 @@
       })();
     });
   }
+  // lane offline (1 Jan 2027): are the files with the places around this spot here? false = we do not know if there is a place
+  // (nearplaces.js said "Inga ställen inom 2 km" when a file did not come).
+  function placesIn(lat, lng, km) {
+    if (!tIndex) return placesState === "ready";
+    var y = km / 111, x = km / (111 * Math.max(0.2, Math.cos(lat * Math.PI / 180)));
+    return leavesIn(lat - y, lng - x, lat + y, lng + x).every(function (t) { return tState[t.k] === "done"; });
+  }
   // Any radius (nearby() sees only the 3x3 grid ≈ 1 km): { bars: [{bar, d}], places: [{bar, d, place: true}] }, nearest
   // first. Places that are a listed bar's twin or closed are left out.
   function around(lat, lng, maxM) {
@@ -529,7 +536,7 @@
     placeId: placeId,
     placesReady: function () { return placesState === "ready"; },
     ensurePlaces: ensurePlaces,
-    ensurePlacesP: ensurePlacesP, around: around,   // nf 2026-11-07 (NEARPLACES)
+    ensurePlacesP: ensurePlacesP, placesIn: placesIn, around: around,   // nf 2026-11-07 (NEARPLACES)
     // 🍽️ js/places.js: loaded places inside LatLngBounds b (not a bar's twin, not closed), at most max. Empty when far out.
     placesInBounds: function (b, max) {
       var out = [], s = b.getSouth(), n = b.getNorth(), w = b.getWest(), e = b.getEast();

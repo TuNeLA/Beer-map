@@ -394,28 +394,24 @@
     return list[i];
   }
   // QA #19: offline ANNAT → keep it (max 1, max 20 min old) and send it after the next good poll.
-  I.add({ sv: { otherQueued: "📡 Ingen täckning – drinken skickas när du är online igen" }, en: { otherQueued: "📡 No signal – the drink is sent when you are back online" } });
   var OTHERQ_KEY = "olnu.otherQueue", OTHERQ_MAX_MS = 20 * 60 * 1000;
   function otherQueued() {
     var q = U.ls.getJSON(OTHERQ_KEY, null);
     return q && q.at && q.kind && Date.now() - (+q.at) < OTHERQ_MAX_MS && isFinite(q.lat) && isFinite(q.lng) && +U.next5am(new Date(+q.at)) === +U.next5am() ? q : null;   // R-70: not over 05:00
   }
-  function queueOther(kind) {
-    if (otherQueued()) { A.toast(t("otherQueued"), { ms: 6000 }); return; }
-    A.getPosition().then(function (pos) {
-      U.ls.setJSON(OTHERQ_KEY, { at: Date.now(), kind: kind, lat: pos.coords.latitude, lng: pos.coords.longitude });
-      A.toast(t("otherQueued"), { ms: 6000 });
-      window.FX.vibrate(20);
-    }, A.locError);
+  function queueOther(kind, tapped) {   // safe on this phone at once; the place comes after, if the phone finds one
+    var at = tapped > 0 ? tapped : Date.now(), res = window.OUTBOX.add({ kind: kind, noPlace: true, ghost: ghostOn(), at: at });
+    if (res.ok) {
+      U.ls.set(OTHER_CD_KEY, String(at + OTHER_MS)); applyOther(); window.FX.vibrate(20);
+      A.getPosition().then(function (pos) { return window.PN.askWhere(pos, true); }).then(function (p) { window.OUTBOX.place(res.id, p); }).catch(function () {});
+    }
+    otherKept(res);
   }
+  function otherKept(res) { if (res) otherSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo, urgent: 1 }); else otherSayClear(); }
+  // lane offline (1 Jan 2027): "Annat" waits in the one queue for drinks (js/outbox.js). What the version before kept goes there once.
   function flushOtherQueue() {
-    var q = U.ls.getJSON(OTHERQ_KEY, null);
-    if (!q) return;
-    if (!otherQueued()) { U.ls.del(OTHERQ_KEY); return; }
-    if (otherBusy || !A.authed() || navigator.onLine === false) return;   // the next poll tries again
-    U.ls.del(OTHERQ_KEY);
-    if (otherLeft() > 0) return;   // a drink in the last 10 min wins (the server's rule)
-    postOther(q.kind, { coords: { latitude: +q.lat, longitude: +q.lng } });
+    var q = otherQueued(); if (U.ls.getJSON(OTHERQ_KEY, null)) U.ls.del(OTHERQ_KEY);
+    if (q) window.OUTBOX.add({ kind: q.kind, lat: +q.lat, lng: +q.lng, at: +q.at });
   }
   // speed1 (audit speed #2, owner 14 Nov: "When you press it, it's supposed to be immediate. Any loading should be in the
   // background"): the same pattern as ÖL! (I-104). AT THE TAP: clink + buzz, the 10-min ring starts, the count goes +1
@@ -459,8 +455,11 @@
   }
   function postOther(kind, fixedPos) {
     if (otherBusy) return;
-    if (!fixedPos && navigator.onLine === false) { queueOther(kind); return; }
-    if (!A.authed()) { A.toast(t("connecting")); return; }
+    if (!fixedPos && window.X8.off()) { queueOther(kind); return; }
+    if (!A.authed()) {   // no answer in 5 s = the drink is kept with the time of the tap
+      A.toast(I.L("Ansluter… Drycken räknas strax.", "Connecting… Your drink counts in a moment."), { id: "auth" }); otherBusy = true; otherBusyAt = Date.now();
+      window.X8.signWait(A.ensureAccount(), function () { otherBusy = false; postOther(kind, fixedPos); }, function (at) { otherBusy = false; queueOther(kind, at); }); return;
+    }
     otherBusy = true; otherBusyAt = Date.now();
     window.FX.unlock(); window.FX.vibrate(20);
     var kinds = t("kinds") || {};
@@ -476,6 +475,7 @@
     applyOther();
     (fixedPos ? Promise.resolve(fixedPos) : A.getPosition()).then(function (pos) {
       var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: A.prec() === "exact" };
+      var wrote = window.OUTBOX.begin({ kind: kind, lat: prm.p_lat, lng: prm.p_lng, precise: prm.p_precise, ghost: ghostOn(), at: otherBusyAt });   // on paper before it goes out
       // post_other_v2 knows grogg/bubbel (0022). Old server: fall back to post_other ("annat" for the new kinds).
       return A.rpc("post_other_v2", prm).then(function (r) {
         if (r.error && U.missing(r.error)) {
@@ -484,6 +484,8 @@
         }
         return r;
       }).then(function (r) {
+        if (r.error && window.X8.isNet(r.error, r.status)) { state = "kept"; otherKept(window.OUTBOX.keep(wrote)); return; }   // no answer: it waits, nothing is lost
+        window.OUTBOX.end(wrote);
         if (r.error) {
           if (U.missing(r.error)) { otherMissing = true; otherSay(t("postFail"), { err: true }); return; }
           otherSay(U.errCode(r.error) === "invalid_kind" ? t("invalidKind") : A.errMsg(r.error, t("postFail")), { err: true, ms: 6000 });

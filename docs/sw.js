@@ -583,6 +583,7 @@ self.addEventListener("fetch", function route(e) {
   }
   var scopePath = new URL(self.registration.scope).pathname;
   if (url.pathname.indexOf(scopePath) !== 0) return;
+  if (/\/status\.json$/.test(url.pathname)) return;   // lane offline: "is our server down?" (x8.js askPage): only the network may answer
   if (!e.__stable) { e.respondWith(kanalRoute(req, e, url, scopePath, route)); return; }   // 🧪 Betaversion launcher
   if (/\/bars-closed\.json$/.test(url.pathname)) { e.respondWith(networkFirst(req, e)); return; }   // calm: a closed place goes at once
   if (DATA_RE.test(url.pathname)) { e.respondWith(staleWhileRevalidate(req, e)); return; }

@@ -385,7 +385,7 @@
     list.appendChild(A.el("li", { class: "muted", text: "…" }));
     friends(true).then(function (d) {
       list.innerHTML = "";
-      if (!d || !(d.people || []).length) { list.appendChild(A.el("li", { class: "muted", text: L("Inga vänner än. Gå med i en grupp!", "No friends yet.") })); return; }
+      if (!d || !(d.people || []).length) { window.PN.fill.empty(list, d ? [] : ["friend_list"], { what: ["vännerna", "your friends"], fn: function () { box.innerHTML = ""; plainFriends(box); } }, function () { return A.el("li", { class: "muted", text: L("Inga vänner än. Gå med i en grupp!", "No friends yet.") }); }); return; }
       friendsMore(list, [], function () { box.innerHTML = ""; plainFriends(box); }, null);
     });
   }
@@ -463,6 +463,7 @@
     }
     function draw() {
       var q = String(search.value || "").toLowerCase().trim();
+      if (!people.length && window.PN.fill.bad("friend_list")) { window.PN.fill.say(list, window.PN.fill.bad("friend_list"), { what: ["vännerna", "your friends"], fn: function () { ask(true); } }); return; }   // lane offline: a failed answer is never "Inga vänner än"
       list.innerHTML = "";
       var rows = people.filter(function (p) { return !q || String(p.name || "").toLowerCase().indexOf(q) >= 0; });
       if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med en kompis kod.", "No friends yet.") })); return; }
@@ -478,7 +479,8 @@
       });
     }
     search.addEventListener("input", draw);
-    friends(false).then(function (d) {
+    function ask(force) { friends(force).then(got); }
+    function got(d) {
       people = d ? d.people || [] : [];
       gRow.innerHTML = "";
       ((d && d.groups) || []).forEach(function (g) {
@@ -489,7 +491,8 @@
         if (box.__g && String(box.__g.id) === String(g.id)) whole(g, mem, true);   // lane chat F1: opened from a group's page = that group is chosen
       });
       draw(); upd();
-    });
+    }
+    ask(false);
     return {
       keys: function () { return Object.keys(sel).filter(function (k) { return sel[k]; }); },
       groupIds: function () { return Object.keys(gsel).filter(function (g) { return gsel[g]; }); },

@@ -75,7 +75,7 @@
   }
   function renderInto(box) {
     box.innerHTML = "";
-    if (!st || !st.me) { box.appendChild(A.el("p", { class: "muted", text: "…" })); return; }
+    if (!st || !st.me) { window.PN.fill.empty(box, busy ? [] : ["helg_state"], { what: ["helgerna", "your weekends"], fn: function () { var p = load(true); renderInto(box); p.then(function () { renderInto(box); }); } }, function () { return A.el("p", { class: "muted", text: "…" }); }); return; }   // lane offline: the wait ends with words
     var h = meHTML(st.me);
     var gs = (st.groups || []).filter(function (g) { return (g.members | 0) >= 2; });
     if (gs.length) h += '<h4 class="hs-h4">' + esc(L("👥 Gruppstreak (3+ ute en helg)", "👥 Group streak (3+ out on a weekend)")) + '</h4><ul class="hs-groups">' + gs.map(groupRowHTML).join("") + "</ul>";
@@ -86,8 +86,8 @@
   }
   function openSheet() {
     A.openSheet(L("🔥 Helgstreak", "🔥 Weekend streak"), function (body) {
-      var box = A.el("div", { class: "hs", id: "hs-root" }); body.appendChild(box); renderInto(box);
-      load(true).then(function () { var b = document.getElementById("hs-root"); if (b) renderInto(b); });
+      var box = A.el("div", { class: "hs", id: "hs-root" }), p = load(true); body.appendChild(box); renderInto(box);
+      p.then(function () { var b = document.getElementById("hs-root"); if (b) renderInto(b); });
     });
   }
 

@@ -1760,6 +1760,14 @@ body.x8-busy-on{--x8-h:44px}
 .x8-stale.x8-busy{pointer-events:auto;min-height:44px;padding-right:0}
 .x8-retry{min-height:44px;margin:0;padding:0 var(--sp-3);background:none;border:0;border-left:1px solid var(--ds-border);color:var(--ds-amber-t);
   font:inherit;font-weight:700;white-space:nowrap;cursor:pointer;flex:0 0 auto}
+/* lane offline (1 Jan 2027): the same line says "2 drycker väntar på nät", then "2 drycker kom fram" with a green check; "Servern är nere" = amber */
+.x8-stale>i{display:inline-flex;flex:0 0 auto}
+.x8-stale.x8-came{color:var(--ds-text)}
+.x8-stale.x8-came .pi{color:var(--ds-green-t);animation:x8-tick var(--m-5) var(--e-in) both}
+.x8-stale.x8-down .pi{color:var(--ds-amber-t)}
+.x8-stale.x8-busy span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}   /* beside "Försök nu" a long line takes two rows, never "1 dryck är spara…" */
+@keyframes x8-tick{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.x8-stale.x8-came .pi{animation:none}}
 /* lane:x8 END */
 /* lane:popfix START — bar popup on a PC (owner 11 Nov: width changed per open, "Visa / r dom / spo / rt", buttons on 2–3 lines,
    dark cut corner without ✕). Cause: the popup shim (mbx.js Popup._updateLayout, Leaflet-style) measures the content with nowrap and
