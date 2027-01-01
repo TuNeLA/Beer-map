@@ -29,7 +29,8 @@
    (the ONE segmented control, DESIGN.md rule 14) on the real time field, friends as rows with a round check mark. */
 .inv-form .ev-l,.inv-form .inv-pk-head > b{display:block;margin:var(--sp-4) 0 var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .inv-form > .ev-l:first-child{margin-top:0}
-.inv-form .inp{min-height:48px;border-radius:var(--r-md)}
+.inv-form .inp{min-height:48px;border-radius:var(--r-md);background:var(--ds-card);border:1px solid var(--ds-border-2)}   /* lane bars (event-07): fields in the colour of the cards, not black holes */
+.inv-form select.inp{-webkit-appearance:none;appearance:none;padding-right:44px;background:var(--ds-card) var(--inv-chev) right 14px center/18px no-repeat;text-overflow:ellipsis}
 .inv-form .inv-hint{margin:var(--sp-2) 0 0;font:400 var(--fs-14)/20px var(--ds-sans)}
 .inv-form .inv-wq > button{flex:1 1 auto;padding:0 var(--sp-2);font:600 var(--fs-14)/1 var(--ds-sans);white-space:nowrap;overflow:visible;text-overflow:clip}   /* a label is never cut (DESIGN.md): widths follow the words */
 .inv-form .inv-when-f{margin-top:var(--sp-2)}
@@ -41,13 +42,14 @@
 .inv-form .inv-pk-list{margin-top:var(--sp-2);padding:0;overflow:auto;background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--r-lg)}
 .inv-form .inv-pk-row label{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:var(--sp-2) var(--sp-4)}
 .inv-form .inv-pk-main{flex:1 1 auto}
+.inv-form .inv-pk-row .pnav{flex:none}
 .inv-form .inv-pk-main b{font:600 var(--fs-16)/22px var(--ds-sans);overflow-wrap:anywhere}
 .inv-form .inv-pk-main small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .inv-form .inv-pk-row input{-webkit-appearance:none;appearance:none;order:2;flex:0 0 24px;width:24px;height:24px;margin:0 0 0 auto;border:2px solid var(--ds-muted);border-radius:var(--r-pill);background:transparent;cursor:pointer}
 .inv-form .inv-pk-row input:checked{border-color:var(--ds-amber);background:var(--ds-amber) var(--inv-check) center/14px no-repeat}
 .inv-form .inv-pk-row input:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 .inv-form .inv-pk-row:has(input:checked){background:var(--ds-raised)}
-:root{--inv-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0f1c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+:root{--inv-chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9d0cd' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");--inv-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0f1c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 /* invite view */
 .inv-when{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:var(--fs-m,16px)}
 .inv-cd{font-family:var(--hud);color:var(--amber-2)}
@@ -76,6 +78,7 @@
 .inv-up-h{font-size:var(--fs-12);color:var(--muted);font-weight:700}
 .inv-up-r{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--fs-14)}
 .inv-up-r span{overflow-wrap:anywhere}
+.inv-up-r+.inv-up-r{margin-top:var(--sp-2)}   /* lane bars (bar-08): the two envelopes touched */
 .inv-ev{min-width:40px}
 .pl-pend{border-style:dashed}
 /* ⏳ HUD chip */

@@ -112,7 +112,7 @@
     try { cis = (A.checkins && A.checkins()) || []; } catch (e) {}
     return { per: per, cis: cis };
   }
-  function iconOf(b) { return b.place ? "food" : b.arena ? "ticket" : "beer"; }
+  function iconOf(b) { var S = W.PN && W.PN.barsense; return (S && S.icon(b)) || (b.place ? "food" : b.arena ? "ticket" : "beer"); }   // lane bars: the icon of its kind, as on the map
 
   /* ---------- recent picks (this phone only) ---------- */
   function recentGet() {
@@ -187,7 +187,7 @@
   function row(h, sub, icon, tag) {
     var b = mk("button", "bs-hit"); b.type = "button"; b.setAttribute("role", "option");
     var t = mk("span", "bs-ic"); t.innerHTML = ic(icon); t.setAttribute("aria-hidden", "true"); b.appendChild(t);
-    var tx = mk("span", "bs-tx"), nm = mk("b", "bs-t", h.title);
+    var tx = mk("span", "bs-tx"), nm = mk("b", "bs-t", h.title); if (h.bar) nm.setAttribute("lang", "sv");   // a name is Swedish, also in the English app (screen readers, the language test)
     tx.appendChild(nm);
     if (sub || tag) {
       var s = mk("small", "bs-s");
@@ -282,11 +282,19 @@
     var li = mk("li"); li.appendChild(b); ui.list.appendChild(li);
     if (!st.own.length && !st.placeErr) say(tl("Ingen krog i appen med det namnet.", "No bar in the app with that name."));
   }
+  // lane bars (1 Jan 2027): js/barsense.js draws the answers (a need, a town, names, a typing error); these are its tools
+  function kit() {
+    return { ui: ui, st: st, norm: norm, score: score, town: town, origin: origin, dist: dist, km: km, row: row, ownRow: ownRow, head: head, say: say, crowd: crowd, people: peopleNow, places: paintPlaces, again: again, close: close, goTo: goTo,
+      away: typeof away === "function" ? away : null, beer: function (t) { ui.input.value = t; setTab("beer", true); }, ask: function (t) { ui.input.value = t; onType(); } };
+  }
+  function again() { if (ui && st.tab === "bars" && st.q) { var y = ui.list.scrollTop; paint(); ui.list.scrollTop = y; } }   // the same words, more answers: the list stays where it is
+  function sense(q, loose) { var S = W.PN && W.PN.barsense; return S && q ? S.knows(q, norm, loose) : false; }
   function paint() {
     if (!ui) return;
     ui.list.innerHTML = ""; say("");
     ui.clear.hidden = !ui.input.value;
-    if (!st.q) { paintRecent(); fit(); return; }
+    if (!st.q) { paintRecent(); if (W.PN && W.PN.barsense) W.PN.barsense.chips(kit()); fit(); return; }
+    if (W.PN && W.PN.barsense && W.PN.barsense.paint(kit())) { fit(); return; }
     var cr = crowd(), o = origin();
     var hs = st.own.filter(function (x) { return x.here; }).length;   // (the hits where the map is come first: ownHits)
     st.own.forEach(function (x, i) {
@@ -305,15 +313,16 @@
       if (q === st.q && st.own) return;
       st.q = q; st.own = q ? ownHits(q) : []; st.places = null; st.placeErr = false; st.placeBusy = false; seq++;
       paint();
-      if (q.length >= 3 && st.own.length < FEW && liveEngine() && online()) tPlace = setTimeout(function () { runPlaces(q); }, PLACE_MS);
+      if (q.length >= 3 && st.own.length < FEW && !sense(q) && liveEngine() && online()) tPlace = setTimeout(function () { runPlaces(q); }, PLACE_MS);
     }, TYPE_MS);
   }
   function onEnter() {
     clearTimeout(tType);
     if (st.tab === "beer") { clearTimeout(tBeer); paintBeer(); try { ui.input.blur(); } catch (e) {} return; }
     var q = String(ui.input.value || "").trim(); if (!q) return;
-    if (q !== st.q) { st.q = q; st.own = ownHits(q); st.places = null; }
-    var first = st.own[0] ? { bar: st.own[0].bar, title: st.own[0].bar.name, lat: st.own[0].bar.lat, lng: st.own[0].bar.lng } : null;
+    if (q !== st.q) { st.q = q; st.own = ownHits(q); st.places = null; paint(); }
+    if (sense(q, !st.own.length)) { try { ui.input.blur(); } catch (e) {} return; }   // "pizza" + Enter = show the list, not the first place in it
+    var t = st.top || (st.own[0] && st.own[0].bar), first = t ? { bar: t, title: t.name, lat: t.lat, lng: t.lng } : null;
     if (!first && st.places && st.places[0]) first = { title: st.places[0].title, lat: st.places[0].lat, lng: st.places[0].lng };
     if (first) { pick(first); return; }
     runPlaces(q);

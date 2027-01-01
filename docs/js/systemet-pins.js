@@ -133,13 +133,23 @@
     (SB || []).forEach(function (s) { var st = statusOf(s, ms); out.push({ type: "Feature", geometry: { type: "Point", coordinates: [+s.lng, +s.lat] }, properties: { k: key(s), o: st.open ? 1 : 0 } }); });
     return out;
   }
+  // lane bars (R10 item 18): a closed shop is only noise on the map at night. Its pin shows when it is open, opens within 2 h or has unknown hours,
+  // and while its own card is open (search "systemet", "Ställen nära dig")
+  var SOON_MIN = 120, help = { at: 0, by: {} };
+  function helps(s, ms) {   // asked for every shop at every move of the map: one answer a minute is enough
+    var k = key(s), m = Math.floor(ms / 60000); if (popup && popup._sbKey === k && popup.isOpen && popup.isOpen()) return true;
+    if (help.at !== m || help.devs !== devs || help.sb !== SB) help = { at: m, devs: devs, sb: SB, by: {} };
+    if (help.by[k] === undefined) { var st = statusOf(s, ms); help.by[k] = !st.known || st.open || (st.opensIn != null && st.opensIn <= SOON_MIN); }
+    return help.by[k];
+  }
   // cifix4: "bars first" is done HERE (setFilter, no setData) and not by GL collision: with real Mapbox the symbol collision also hit the basemap
   // labels and the invisible bar blockers, so a store in a town never drew (0 features at z15). A store whose 24 px box touches a GL bar box
   // (icon, pill: GLBARS.rects) is left out of the layer filter; the rest always draws.
   function hideUnderBars(m) {
     var rs = []; try { rs = ((window.GLBARS && GLBARS.rects && GLBARS.rects()) || []).filter(function (o) { return !o.lbl; }); } catch (e) {}   // icon / pill boxes, not the name text (same as the DOM fallback)
-    var hid = [];
-    if (rs.length && map.getZoom() >= MIN_Z) (SB || []).forEach(function (s) {
+    var hid = [], now = Date.now(), low = rs.length && map.getZoom() >= MIN_Z;
+    (SB || []).forEach(function (s) {
+      if (!helps(s, now)) { hid.push(key(s)); return; } if (!low) return;
       var pt = map.latLngToContainerPoint([s.lat, s.lng]), b = { l: pt.x - 12, t: pt.y - 12, r: pt.x + 12, b: pt.y + 12 };
       if (rs.some(function (o) { return hit(b, o); })) hid.push(key(s));
     });
@@ -201,7 +211,7 @@
     var z = map.getZoom(); if (!on() || z < MIN_Z) { clearDom(); return; }
     var cont = map.getContainer(), W = cont.clientWidth, H = cont.clientHeight, ob = obstacles(cont), kept = [], want = {}, bnd = map.getBounds().pad(0.1);
     SB.forEach(function (s) {
-      if (!bnd.contains([s.lat, s.lng]) || kept.length >= MAX_DOM) return;
+      if (!bnd.contains([s.lat, s.lng]) || kept.length >= MAX_DOM || !helps(s, Date.now())) return;
       var pt = map.latLngToContainerPoint([s.lat, s.lng]); if (pt.x < -20 || pt.y < -20 || pt.x > W + 20 || pt.y > H + 20) return;
       var box = { l: pt.x - 12, t: pt.y - 12, r: pt.x + 12, b: pt.y + 12 };
       if (ob.some(function (o) { return hit(box, o); })) return;   // a bar (or its pill) is there: bars first
@@ -268,12 +278,12 @@
         if (!s) { if (Date.now() - t0 < 8000) { setTimeout(go, 300); return; } res(null); return; }
         try { map.setView([s.lat, s.lng], Math.max(map.getZoom(), 14), { animate: false }); } catch (e) {}
         update();
-        setTimeout(function () { openCard(s); res(s); }, 120);
+        setTimeout(function () { openCard(s); update(); res(s); }, 120);   // its pin shows while the card is open, also at night
       })();
     });
   }
   window.SYSTEMET = {
-    isOn: on,
+    isOn: on, helps: helps,
     setOn: function (v) { setOn(!!v); if (!v && map && popup) map.closePopup(popup); update(); },
     nearest: nearest, openNearest: openNearest, icon: iconSVG,
     init: function (api) {
@@ -283,6 +293,7 @@
       var st = document.createElement("style"); st.id = "systemet-css"; st.textContent = CSS; document.head.appendChild(st);
       map.on("moveend", function () { soon(150); });
       map.on("zoomend", function () { soon(150); });
+      map.on("popupclose", function (e) { if (e.popup === popup) soon(150); });   // a closed shop goes away with its card
       document.addEventListener("oppet:sb", function () { soon(0); });
       document.addEventListener("glbars:sync", function () { soon(60); });
       var n = 0, iv = setInterval(function () { update(); if (++n > 30 || (SB && (gl.sig || !glOn()))) clearInterval(iv); }, 1500);   // GL layers arrive late

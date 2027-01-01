@@ -175,20 +175,23 @@
     ".cm.cm-quiet .bi-ev{font-size:10px;left:-8px;top:-9px}" +
     ".ev-line.ap-sec{display:block;margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(143,216,255,.07);border:1px solid rgba(143,216,255,.28)}" +
     ".ev-line.ap-sec.ap-sec-fotboll{background:rgba(111,224,122,.07);border-color:rgba(111,224,122,.22)}" +
-    ".ap-sec .ap-h{font-weight:700;font-size:14px;margin:0 0 2px}" +
-    ".ap-sec .ap-k{font-size:12px;color:var(--ds-text-2,#c9d0cd);margin:0 0 8px}" +
+    ".ap-sec .ap-h{font:600 var(--ds-fs-16,16px)/1.4 var(--ds-sans);margin:0 0 2px}" +
+    ".ap-sec .ap-k{font-size:var(--ds-fs-14,14px);line-height:1.4;color:var(--ds-text-2,#c9d0cd);margin:0 0 8px}" +
     ".ap-tab{display:flex;flex-direction:column;gap:8px}" +
     ".ap-row{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}" +
     ".ap-row:first-child{border-top:0;padding-top:0}" +
-    ".ap-when{font-weight:700;font-size:13px;min-width:58px;line-height:1.25}" +
-    ".ap-when small{display:block;font-weight:600;font-size:11px;color:var(--ds-muted,#a7b0ac)}" +
+    ".ap-when{font-weight:700;font-size:var(--ds-fs-16,16px);min-width:58px;line-height:1.3}" +
+    ".ap-when small{display:block;font-weight:400;font-size:var(--ds-fs-14,14px);color:var(--ds-muted,#a7b0ac)}" +
     ".ap-when .ap-lv{color:#ff7b73}" +
-    ".ap-who b{display:block;font-size:14px;line-height:1.3}" +
-    ".ap-who span{font-size:12px;color:var(--ds-muted,#a7b0ac)}" +
+    ".ap-who b{display:block;font-size:var(--ds-fs-16,16px);line-height:1.3}" +
+    ".ap-who span{font-size:var(--ds-fs-14,14px);color:var(--ds-muted,#a7b0ac)}" +
     ".ap-acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}" +
-    ".ap-acts .btn,.ap-acts a.ap-tk{min-height:36px;padding:0 12px;font-size:13px;border-radius:999px;display:inline-flex;align-items:center;text-decoration:none}" +
-    ".ap-acts a.ap-tk{background:var(--ds-amber,#f5a623);color:var(--ds-on-amber,#241300);font-weight:700}" +
-    ".ap-foot{font-size:12px;color:var(--ds-text-2,#c9d0cd);margin-top:8px;display:flex;flex-direction:column;gap:3px}" +
+    /* lane bars (gallery event-01): one look for the buttons of the match box, 44 px; the amber one is "Checka in" below (green was a third main colour) */
+    ".ap-acts .btn,.ap-acts a.ap-tk{flex:1 1 0;min-height:44px !important;margin:0;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none;border-radius:var(--r-md,12px);" +
+    "border:1px solid var(--ds-border-2);background:var(--ds-raised);color:var(--ds-text);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans)}" +
+    ".ap-acts svg{width:18px;height:18px;flex:none}" +
+    ".ap-foot{font-size:var(--ds-fs-14,14px);line-height:1.4;color:var(--ds-text-2,#c9d0cd);margin-top:10px;display:flex;flex-direction:column;gap:6px}" +
+    ".ap-foot span{display:flex;align-items:center;gap:8px}.ap-foot svg{width:18px;height:18px;flex:none;color:var(--ds-amber-t)}" +
     "@media (prefers-reduced-motion:reduce){.leaflet-arenaglow-pane path.ap-g-live,.leaflet-arenaglow-pane path.ap-h-live,.ap-pin.ap-live{animation:none !important}}";
 
   // Glow styles: [halo, outline] per strength; the halo is a wide faint stroke (readable at zoom 12–13).
@@ -285,13 +288,18 @@
   }
 
   /* ---------- the match table (inside the bar sheet) ---------- */
+  // a label with our own icon in place of its emoji ("" = no icon, only the words)
+  function lab(s, icon) {
+    var t = String(s || "").replace(/^[^\p{L}\p{N}]+/u, ""), P = window.PNI;
+    return (icon && P && P.has && P.has(icon) ? P.svg(icon) : "") + "<span>" + esc(t) + "</span>";
+  }
   function evById(id) { id = String(id); return rows().filter(function (e) { return String(e.id) === id; })[0] || null; }
   function tableHTML(a) {
     var now = Date.now(), m = matchMap(now)[a.id], sp = sportOfArena(a, m), h = "";
     if (!m) return '<div class="ev-line ap-sec ap-sec-' + (sp || "hockey") + '"><p class="ap-k">' + esc(two(T.noMatch[0])) + "</p></div>";
     var live = stateOf(m.matches[0], now) === "live";
     h += '<div class="ev-line ap-sec ap-sec-' + (sp || "hockey") + '" data-aparena="' + esc(String(a.id)) + '">';
-    h += '<p class="ap-h">' + esc(two(T.head[sp === "fotboll" ? 1 : 0])) + "</p>";
+    h += '<p class="ap-h">' + lab(two(T.head[sp === "fotboll" ? 1 : 0])) + "</p>";
     h += '<p class="ap-k">' + esc(sv() ? pick(live ? "lk" : "k", (live ? T.liveKick : T.kick).map(function (x) { return x[0]; })) : (live ? T.liveKick : T.kick)[0][1]) + "</p>";
     h += '<div class="ap-tab" role="list">';
     m.matches.slice(0, 6).forEach(function (e) {
@@ -302,17 +310,17 @@
         (st !== "live" ? "<small>" + esc(cdText(e)) + "</small>" : "") + "</div>" +
         '<div class="ap-who"><b>' + esc(who) + "</b><span>" + esc([e.league, e.place].filter(Boolean).join(" · ")) + "</span></div>" +
         '<div class="ap-acts">' +
-        (e.ticket_url && /^https:\/\//.test(e.ticket_url) ? '<a class="ap-tk" href="' + esc(e.ticket_url) + '" target="_blank" rel="noopener nofollow">' + esc(two(T.ticket)) + "</a>" : "") +
-        (window.INVITE && window.INVITE.openCreate ? '<button type="button" class="btn btn-small" data-apinv="' + esc(String(e.id)) + '">' + esc(two(T.inv)) + "</button>" : "") +
-        (window.EVENTS && window.EVENTS.go ? '<button type="button" class="btn btn-small btn-green" data-apgo="' + esc(String(e.id)) + '">' + esc(two(T.go)) + "</button>" : "") +
+        (e.ticket_url && /^https:\/\//.test(e.ticket_url) ? '<a class="ap-tk" href="' + esc(e.ticket_url) + '" target="_blank" rel="noopener nofollow">' + lab(two(T.ticket), "ticket") + "</a>" : "") +
+        (window.INVITE && window.INVITE.openCreate ? '<button type="button" class="btn btn-small" data-apinv="' + esc(String(e.id)) + '">' + lab(two(T.inv), "mail") + "</button>" : "") +
+        (window.EVENTS && window.EVENTS.go ? '<button type="button" class="btn btn-small" data-apgo="' + esc(String(e.id)) + '">' + lab(two(T.go), "users") + "</button>" : "") +
         "</div></div>";
     });
     h += "</div>";
     if (m.matches.length > 6) h += '<p class="ap-k">' + esc(fill(two(T.more), { n: m.matches.length - 6 })) + "</p>";
     var foot = [], pub = nearestPub(a), tv = tvPubs(a);
-    if (pub) foot.push(fill(two(T.pub), { name: pub.bar.name, m: pub.d < 1000 ? Math.round(pub.d / 10) * 10 + " m" : (Math.round(pub.d / 100) / 10).toString().replace(".", ",") + " km" }));
-    if (tv.length) foot.push(fill(two(T.tv), { list: tv.join(", ") }));
-    if (foot.length) h += '<div class="ap-foot">' + foot.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div>";
+    if (pub) foot.push("beer", fill(two(T.pub), { name: window.PN && PN.barkit ? PN.barkit.short(pub.bar.name) : pub.bar.name, m: pub.d < 1000 ? Math.round(pub.d / 10) * 10 + " m" : (Math.round(pub.d / 100) / 10).toString().replace(".", ",") + " km" }));
+    if (tv.length) foot.push("tv", fill(two(T.tv), { list: tv.join(", ") }));
+    if (foot.length) h += '<div class="ap-foot">' + foot.map(function (x, i) { return i % 2 ? "<span>" + lab(x, foot[i - 1]) + "</span>" : ""; }).join("") + "</div>";
     return h + "</div>";
   }
   // Nearest bar / pub (not restaurants, not arenas) within 3 km → { bar, d }

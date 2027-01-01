@@ -18,7 +18,7 @@
   function L(s, e) { return sv() ? s : e; }
   var lastPick = {};
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
-  function fill(s, o) { return String(s || "").replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? String(o[k]) : m; }); }
+  function fill(s, o) { return String(s || "").replace(/\{\+([^}]*)\}/g, function (m, x) { return o && +o.n === 1 ? "" : x; }).replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? String(o[k]) : m; }); }   // "{n} träff{+ar}" = 1 träff, 2 träffar
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   /* ---------- texts (dalmål + military, ä for é) ---------- */
@@ -40,7 +40,7 @@
     // evsearch I-73 / I-74: search box + "go to the game"
     sPh: ["Sök ort eller event", "Search a town or event"], sClr: ["Rensa sökningen", "Clear search"],
     sBusy: ["Söker…", "Searching…"], sPlaces: ["{n} platser", "{n} places"], sNear: ["närmast {t}", "nearest {t}"],   // night3 I-96
-     sN: ["{n} träffar för \u201d{q}\u201d · 30 dagar", "{n} results for \u201c{q}\u201d · 30 days"],
+     sN: ["{n} träff{+ar} för \u201d{q}\u201d · 30 dagar", "{n} result{+s} for \u201c{q}\u201d · 30 days"],
     sNone: ["Inga event för \u201d{q}\u201d de närmaste 30 dagarna.", "No events for \u201c{q}\u201d in the next 30 days."],
     venue: ["På plats: {plats} · {tid}", "At the arena: {plats} · {tid}"], buy: ["Köp biljett", "Buy tickets"],
     gameLink: ["Matchsidan", "Match page"], arenaShow: ["Visa arenan", "Show the arena"],
@@ -112,7 +112,7 @@
     if (Math.abs(m) <= 5) return two("starting");
     var dd = eveDiff(e.starts_at);
     if (dd === 0 || m < 6 * 60) return m < 60 ? fill(two("inMin"), { n: Math.max(1, m) }) : fill(two("inH"), { n: Math.round(m / 60) });
-    return dd === 1 ? two("tomorrow") : fill(two("inD"), { n: dd });
+    return dd === 1 ? "" : fill(two("inD"), { n: dd });   // "I morgon" stands beside it already (day header, search row, event page)
   }
   function inTime(e, t) {
     if (Date.now() >= endMs(e)) return false;
@@ -146,7 +146,7 @@
     return null;
   }
   function isSport(e) { return e.kind === "sport" || !!e.sport; }
-  function inType(e, t) {
+  function inType(e, t) { if (e.kind === "karaoke" && t !== "all" && t !== "kvall") return t === "karaoke";   // karaoke is not a quiz
     if (t === "all") return true;
     if (t === "quiz") return e.kind === "quiz" || e.kind === "karaoke";
     if (t === "live") return e.kind === "live" || e.kind === "standup";
@@ -282,7 +282,7 @@
   function facesEl(who, max) {
     var box = A.el("span", { class: "evs-faces", "aria-hidden": "true" });
     (who || []).slice(0, max || 3).forEach(function (p) {
-      box.appendChild(A.el("i", { class: "evs-face" + (p.me ? " evs-face-me" : ""), style: "--h:" + hue(p.name), text: p.me ? L("DU", "ME") : initials(p.name) }));
+      var f = A.el("i", { class: "evs-face" + (p.me ? " evs-face-me" : ""), style: "--h:" + hue(p.name), text: p.me ? L("DU", "ME") : initials(p.name) }); box.appendChild(f); if (!p.me && window.PN && PN.barkit) { f.setAttribute("data-n", p.name || ""); PN.barkit.face(f, p.name); }
     });
     return box;
   }
@@ -838,7 +838,7 @@
   function pubsFor() { try { return window.SPORT && window.SPORT.pubs ? window.SPORT.pubs(null, null, 6) : []; } catch (e) { return []; } }
   function placeOf(e) {
     var b = null; try { b = e.bar_id && window.BARS && window.BARS.byId(e.bar_id); } catch (x) {}
-    return (b && b.name) || e.place || e.town || "";
+    var n = (b && b.name) || e.place; return (n && window.PN && PN.barkit ? PN.barkit.short(n) : n) || e.town || "";   // the name on the sign: no cut "Resta…"
   }
   function hasSpot(e) { return e && e.lat != null && e.lng != null && isFinite(e.lat) && isFinite(e.lng) && !e.tv; }
   // TV match at a pub → an event-like object with the pub's place (for 📨 / 🪖)

@@ -77,7 +77,7 @@
     var w = o.hoursFor(bar); if (!w) return "";
     var today = o.wall(Date.now()).dow, parts = o.day(w, today);
     var txt = parts.length ? parts.map(function (x) { return o.hhmm(x[0]) + "–" + (x[1] === 1440 ? "24:00" : o.hhmm(x[1])); }).join(", ") : L("stängt", "closed");
-    return '<div class="bi-r">' + esc(L("Idag: ", "Today: ") + txt) + ' <span class="muted">(' + esc(srcTxt(bar)) + ")</span></div>";
+    return '<div class="bi-r">' + esc(L("Idag: ", "Today: ") + txt) + ' <span class="muted">(' + esc(srcTxt(bar)) + ")</span></div>" + (window.PN && PN.barkit ? PN.barkit.weekHTML(bar) : "");   // lane bars (gallery bar-16): the whole week
   }
   // E4: where the hours come from (OPPET.hoursSrc: osm | crowd | owner | me), with the date of a fix
   function srcTxt(bar) {

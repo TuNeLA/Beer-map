@@ -2,6 +2,7 @@
 // Fetch all bars/pubs/nightclubs/biergartens in Sweden from OpenStreetMap (Overpass)
 // and write docs/bars.json as [{id,name,lat,lng,type,outdoor?}]. Node 18+ (global fetch). Run weekly by .github/workflows/bars.yml.
 // outdoor: 1 = OSM outdoor_seating=* (not "no"), beer_garden=yes or a biergarten (☀️ Uteservering, js/ute.js). Missing = unknown.
+import { applyBars } from "./bars-hand.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -89,6 +90,7 @@ for (const el of json.elements || []) {
   if (VT) { row.vt = VT.classify(t, t.name); Object.assign(row, VT.flags(t)); }   // map BR1
   bars.push(row);
 }
+for (const [i, b] of applyBars(bars).entries()) bars[i] = b;   // lane bars: the name on the sign beats OSM (scripts/bars-hand.mjs)
 bars.sort((a, b) => a.lat - b.lat || a.lng - b.lng);
 // Safety: Sweden has thousands of bars. A tiny result means a broken query; keep the old file.
 if (bars.length < 500) {

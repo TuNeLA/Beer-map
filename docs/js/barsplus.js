@@ -870,7 +870,8 @@
     var id = cid(barId);
     return eta.rows.filter(function (r) { return !r.is_me && r.bar_id != null && cid(r.bar_id) === id && (isLive(r) || r.arrived); });
   }
-  function cdText(r) { var ms = msLeft(r); return ms > 0 ? U.mmss(ms) : ex("soon"); }
+  function cdMin(ms) { return Math.max(1, Math.ceil(ms / 60e3)) + " min"; }   // lane bars: "Du är framme om 15:00" read like a time of day
+  function cdText(r) { var ms = msLeft(r); return ms > 0 ? cdMin(ms) : ex("soon"); }
   // Inner HTML of the ETA box in a bar popup.
   function etaInner(bar) {
     var id = String(bar.id), h = "", rows = rowsFor(id), used = {};
@@ -886,7 +887,7 @@
       if (me.arrived) h += '<div class="eta-me arr">' + esc(ex("mineArr")) + "</div>";
       else {
         var late = msLeft(me) <= 0;
-        h += '<div class="eta-me">' + (late ? esc(ex("mineLate")) : esc(ex("mine")) + '<b class="eta-cd" data-until="' + Date.parse(me.eta_at) + '">' + esc(cdText(me)) + "</b>") + "</div>" +
+        h += '<div class="eta-me">' + (late ? esc(ex("mineLate")) : esc(ex("mine").replace(/^[^\p{L}]+/u, "")) + '<b class="eta-cd" data-until="' + Date.parse(me.eta_at) + '">' + esc(cdText(me)) + "</b>") + "</div>" +
           '<div class="eta-acts"><button type="button" class="eta-here" data-eta-act="here">' + esc(ex("here")) + "</button>" +
           '<button type="button" class="eta-x" data-eta-act="cancel">' + esc(ex("cancel")) + "</button></div>";
       }
@@ -922,7 +923,7 @@
     cdTimer = setInterval(function () {
       var els = document.querySelectorAll(".eta-cd[data-until]");
       if (!els.length) { clearInterval(cdTimer); cdTimer = null; return; }
-      els.forEach(function (e) { var ms = +e.getAttribute("data-until") - Date.now(); e.textContent = ms > 0 ? U.mmss(ms) : ex("soon"); });
+      els.forEach(function (e) { var ms = +e.getAttribute("data-until") - Date.now(); e.textContent = ms > 0 ? cdMin(ms) : ex("soon"); });
     }, 1000);
   }
   // target = {bar_id, bar_name, lat, lng}; rallyId optional. Resolves true on success.
@@ -993,7 +994,7 @@
   }
   // For rally.js: live + arrived ETAs of one call-out, mine, chips.
   var etaApi = {
-    on: etaOn,
+    on: etaOn, forBar: rowsFor,   // js/barhere.js: who is on the way to this bar
     MINUTES: ETA_MIN.slice(),
     text: ex, fill: fillE,
     minText: minText, cdText: cdText, msLeft: msLeft, isLive: isLive, nameOf: nameOf,
