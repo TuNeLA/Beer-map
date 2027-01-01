@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { functionSource } from "./load.mjs";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const rd = (f) => readFileSync(root + f, "utf8");
 const sql = rd("supabase/migrations/0567_late_drinks.sql");
@@ -25,4 +27,12 @@ test("one hold gesture on ÖL!: lateadd.js is loaded, the old holds of delight.j
   assert.match(rd("docs/index.html"), /<script defer src="\.\/js\/lateadd\.js"><\/script>/);
   assert.doesNotMatch(rd("docs/js/delight.js"), /hookLongPress|hookGlassPress/);
   assert.match(rd("docs/js/nightlog.js"), /onclick: window\.LATEADD\.open/);
+});
+// lane fixdrinks (review 1 Jan 2027, the same fault as SOS): some phones say "offline" while the server answers (js/x8.js off()). Then "Glömt en dryck?" never went out.
+test("'Glömt en dryck?' goes out when the phone's offline flag is wrong; with no net it says so and nothing goes out", async () => {
+  for (const off of [false, true]) {
+    const calls = [], said = [], W = { X8: { off: () => off } }, PN = { s: { authed: true }, rpc: (n, a) => { calls.push([n, a.p_beers]); return new Promise(() => {}); } };
+    vm.runInNewContext("(" + functionSource(rd("docs/js/lateadd.js"), "send") + ")", { W, PN, U: {}, L: (a) => a, navigator: { onLine: false }, Promise, rough: () => ({ lat: 60, lng: 15 }), sums: () => ({ beers: 1, others: 0, all: 1 }), fail: (st, p, t) => said.push(t) })({ n: { ol: 1 }, key: "k" }, () => {});
+    await new Promise((r) => setImmediate(r)); assert.deepEqual(JSON.stringify(calls), off ? "[]" : '[["add_late_drinks",1]]'); assert.equal(said.length, off ? 1 : 0);
+  }
 });

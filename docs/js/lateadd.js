@@ -76,7 +76,7 @@
   function send(st, paint) {
     var s = sums(st), oth = {}, p = rough();
     if (st.busy || !s.all) return;
-    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
+    if (W.X8 ? W.X8.off() : navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
     Object.keys(st.n).forEach(function (k) { if (k !== "ol" && st.n[k] > 0) oth[k] = st.n[k]; });
     st.busy = true; paint();
     Promise.resolve(PN.s.authed ? null : PN.signIn()).then(function () {
