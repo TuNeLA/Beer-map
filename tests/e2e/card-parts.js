@@ -15,7 +15,7 @@ exports.card = async (b) => {
     ok(P + "Skål is the big one: full width, 56 px; the two others 48 px", c.skal && c.skal.h >= 56 && c.skal.w > 300 && c.come.h >= 48 && c.write.h >= 48, c);
     ok(P + "the card takes at most " + (vp && vp.height < 800 ? 52 : 46) + " % of the screen: the map stays in sight", c.sheetH / c.H <= (vp && vp.height < 800 ? 0.52 : 0.46) && c.map, [c.sheetH, c.H]);
     ok(P + "the name stands once", c.names === 1, c.names);
-    const tt = await page.evaluate(() => new Promise((res) => { PN.toast("Ida: var är ni?", { ms: 3000 }); setTimeout(() => { const t = document.querySelector("#toasts .toast"), a = document.querySelector(".fc-ans"), q = t && t.getBoundingClientRect(), s = document.getElementById("sheet").getBoundingClientRect(); res(q && a ? { b: Math.round(q.bottom), top: Math.round(s.top), t: Math.round(q.top) } : null); }, 700); }));
+    const tt = await page.evaluate(() => new Promise((res) => { PN.toast("Ida: var är ni?", { ms: 3000, action: { label: "Svara", fn: () => {} } }); setTimeout(() => { const t = document.querySelector("#toasts .toast"), a = document.querySelector(".fc-ans"), q = t && t.getBoundingClientRect(), s = document.getElementById("sheet").getBoundingClientRect(); res(q && a ? { b: Math.round(q.bottom), top: Math.round(s.top), t: Math.round(q.top) } : null); }, 700); }));
     ok(P + "a toast stands over the map, above the card: never over the answers", tt && tt.b <= tt.top && tt.t > 100, tt); await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
     const at = c.skal && c.skal.t;
     await openFriend(page, 104); c = await card(page);
@@ -269,4 +269,6 @@ exports.more = async (b) => {
   ok("10+ drinks: no Skål; 'Hör av dig till Robban' + 'Jag kollar läget' (the group sees it)", /Hör av dig till Robban/.test(c.skal.txt) && /Jag kollar läget/.test(((await care()) || {}).t || ""), { c, care: await care() }); await shot(page, "08-care");
   await tap(page, ".fc-care"); await wait(page, 3200); ok("one tap: claim_medevac for this friend, then 'Du kollar läget'", S.calls.some((x) => x[0] === "claim" && x[1] === 104) && /Du kollar läget/.test(((await care()) || {}).t || "") && (await care()).d, { s: S.calls.filter((x) => x[0] === "claim"), care: await care() });
   ok("no page error", !errs.length, errs); await ctx.close();
+  const e = await open(b, { lang: "en" }); await openFriend(e.page, 101); const q = await card(e.page);   // the English words
+  ok("English: 'Cheers to Lisa', 'I'm coming', 'Message', 'since'", q.skal && /^Cheers to Lisa$/.test(q.skal.txt) && /^I'm coming$/.test(q.come.txt) && /^Message$/.test(q.write.txt) && /since \d/.test(q.line) && /1 of 5/.test(q.n), q); await e.ctx.close();
 };

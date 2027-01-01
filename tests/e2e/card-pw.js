@@ -8,12 +8,13 @@
 //   list   D: "Ute nu": friends first, Skål in the row, "Skåla med alla" = one call for each, a failed one goes back alone
 //   push   D: a push opens the card before the first poll; "Jag kommer" says only what is true
 //   more   a friend with only a check-in; a friend at 10+ (care: "Jag kollar läget")
-//   shots, film, next   pictures (CARD_SHOTS=<dir>, CARD_TAG=before | after), the same steps on the old and on the new code
+//   shots, film, next   pictures (CARD_SHOTS=<dir>, CARD_TAG=before | after), the same steps on the old and on the new code (CARD_DOCS=<old docs/>)
 // Old code: card, map, skal, list, push FAIL (no Skål in the profile, a list for 3 faces, the button waits for the server).
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
-const pw = require("playwright"), fs = require("fs");
+const pw = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.argv[2] || 8902, PARTS = (process.argv[3] || "card,map,skal,list,push,more").split(","), WK = process.argv[4] === "wk";
 const SHOTS = process.env.CARD_SHOTS || "", TAG = process.env.CARD_TAG || "";
+const DOCS = process.env.CARD_DOCS || "";   // pictures of an other version: its docs/ folder (config.js still comes from the port: staging)
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 700))); c ? pass++ : fail++; };
 const wait = (p, ms) => p.waitForTimeout(ms);
@@ -68,10 +69,13 @@ async function open(b, o = {}) {
   if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url()) ? J(r, STYLE) : r.fulfill({ status: 204, body: "" }));
   await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {
     const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
+    if (DOCS && p !== "/config.js") { const f = path.join(DOCS, decodeURIComponent(p)); return (fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: "" })).catch(() => {}); }
     try { const res = await fetch("http://127.0.0.1:" + PORT + p + u.search);
       await r.fulfill({ status: res.status, body: Buffer.from(await res.arrayBuffer()), headers: { "content-type": res.headers.get("content-type") || "text/html" } });
     } catch (e) { r.abort().catch(() => {}); }
   });
+  let navs = 0; page.on("framenavigated", (f) => { if (f === page.mainFrame() && navs++) console.log("  NAV " + f.url().slice(0, 200)); });   // the app must never leave its page
+  page.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame() && navs) console.log("  NAV asked: " + r.url().slice(0, 200)); });
   const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); });
   page.on("console", (m) => { if (/olnu (sheet|poll|onPoll)/.test(m.text())) console.log("  log:", m.text().slice(0, 240)); });
   await page.goto("https://tunela.github.io/Beer-map/" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -98,7 +102,8 @@ const card = (page) => page.evaluate(() => {
     line: pg ? (pg.querySelector(".fc-line") || {}).textContent || "" : "", say: !!(pg && pg.querySelector(".fc-line.say")), bad: !!(pg && pg.querySelector(".fc-line.say.bad")), skal: box(".fc-skal"), come: box(".fc-come"), write: box(".fc-write"), more: box(".fc-more"), full: !!(pg && pg.querySelector(".pc-full") && !pg.querySelector(".pc-full").hidden),
     n: pg && pg.querySelector(".fc-n") ? pg.querySelector(".fc-n").textContent : "", two: !!(pg && pg.querySelector(".fc-duo.two")), sheetH: s ? s.offsetHeight : 0, top: s ? Math.round(s.getBoundingClientRect().top) : 0, map: document.documentElement.classList.contains("fc-map"), toasts: [...document.querySelectorAll("#toasts .toast")].map((t) => t.textContent), pop: !!document.querySelector(".leaflet-popup"), title: document.getElementById("sheet-title").textContent, H };
 });
-const close = async (page) => { await page.evaluate(() => { try { PN.closeSheet("cancel"); } catch (e) {} try { __map.closePopup(); } catch (e) {} }); await wait(page, 700); };
+const close = async (page) => { await page.evaluate(() => { try { PN.closeSheet("cancel"); } catch (e) {} try { __map.closePopup(); } catch (e) {} }); await wait(page, 500);
+  await page.waitForFunction(() => !history.state || !history.state.olnuNav, null, { timeout: 4000, polling: 50 }).catch(() => {}); await wait(page, 200); };   // the step back of a closed sheet is async (R-64, repaired in r26): open nothing before it has landed
 const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 900); };
 const skals = (S) => S.calls.filter((c) => c[0] === "skal");
 
