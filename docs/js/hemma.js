@@ -8,8 +8,8 @@
    Rules:
    - The group is told only after MY OWN tap (push). Auto-home and a finished walk tell nobody new (the walk tells the people who
      followed, as before).
-   - Never "X is home" when it is not sure. When the phone says "not home" (far from my saved home, still at the bar where I checked
-     in, or a live walk and no position) ONE question comes first: doubt(). The question never says where my home is.
+   - Never "X is home" when it is not sure. When the phone can not see that I am at my saved home (no home saved, no position, far away, or
+     still at the bar) ONE question comes first: doubt(). The question never says where my home is.
    - It is sent at once (the phone locks in the next second). "Ångra" on the card takes it back AND tells the group, because the push
      can not be called back. That line is tried until it has arrived (takeBack), and the text says "the group knows" only when it does.
    - No network: it is kept on the phone (olnu.homeSaid, .todo) and sent when the signal is back, until 05:00. The card says so.
@@ -17,8 +17,8 @@
      shows my pin again. So "hemma" goes once more when they are in: drinksIn(). A drink that I tap AFTER "hemma" = out again: drank().
    - The end of a live walk never waits in .todo: js/later.js keeps it on its own paper. So a restart of the app, a new drink or a new
      check-in can not lose it. Without it the friends go on following, and their alarm starts for a person in bed.
-   Doors (no new button on the map): Min kväll (amber and first when it is late), Ta dig hem, the Hem screen, the banner of Följ mig hem,
-   and the Ute chip that asks "Hemma?" when it is late and I am not at a bar.
+   Doors (no new button on the map): Min kväll (amber and first from 22:00, near home or on a walk), Ta dig hem, the Hem screen, the banner of
+   Följ mig hem, and the Ute chip that asks "Hemma?" when it is late and I am not at a bar.
    PN.home = { arrived(via), done(via, o), undo(), onIkv(st), door(), row(homeRow, top), chip(), state(), doubt(facts), late(ms) }. */
 (function () {
   "use strict";
@@ -64,14 +64,14 @@
   }
   function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
   function facts(via) { return { via: via || "", walk: !!walk(), home: homeAt(), fix: fix(), bar: bar() }; }
-  /* Pure (tests/unit/home-one.test.mjs). Is there a reason not to believe "I am home"?
-     "" = no · "far" = my saved home is more than 250 m away · "bar" = I still stand at the bar where I checked in ·
-     "unknown" = nothing says it, and the answer is dangerous (a live walk: the alarm goes off) or a small button (seg). */
+  /* Pure (tests/unit/home-one.test.mjs). One tap is enough ONLY when the phone itself sees that I am at my saved home ("").
+     Everything else asks one question first: "bar" = I stand at the bar where I checked in (also when my home is round the corner) ·
+     "far" = my saved home is more than 250 m away · "unknown" = no home is saved, or the phone has no position.
+     Before 2 Jan 2027 a tap with no saved home was believed: one miss in the pub, and four phones read "hemma" (reader "safety" 2). */
   function doubt(x) {
-    var f = x.fix, slack = f ? Math.min(100, f.acc || 0) : 0;
-    if (f && x.home) return dist(f, x.home) <= NEAR_M + slack ? "" : "far";
-    if (f && x.bar && dist(f, x.bar) <= 60 + slack) return "bar";
-    return x.walk || x.via === "seg" ? "unknown" : "";
+    var f = x.fix, slack = f ? Math.min(100, f.acc || 0) : 0, h = f && x.home ? dist(f, x.home) : Infinity, b = f && x.bar ? dist(f, x.bar) : Infinity;
+    if (b <= 60 + slack && b < h) return "bar";
+    return h <= NEAR_M + slack ? "" : h < Infinity ? "far" : "unknown";
   }
 
   /* ---------- what I said tonight (on this phone) ---------- */
@@ -125,7 +125,7 @@
       : L("Säger du ja får gruppen veta att du är hemma.", "If you say yes, the group is told that you are home."));
     return PN.alarm.ask({ key: "home-sure", icon: "home", title: L("Är du hemma nu?", "Are you home now?"), text: t, yes: L("Ja, jag är hemma", "Yes, I am home"), yesIcon: "home", no: L("Nej, inte än", "No, not yet") });
   }
-  // via: night (the button in Min kväll) · seg (the small Hemma in the same sheet) · hs (Ta dig hem) · walk · alarm · stop
+  // via: night (the button in Min kväll) · seg (the small Hemma there, when the button is away) · hs (Ta dig hem) · walk · alarm · stop
   function arrived(via, o) {
     o = o || {};
     if (!out() && !walk()) { quietIkv(IN); return Promise.resolve(false); }   // at home all evening: only my answer, no push
@@ -413,9 +413,11 @@
   }
 
   /* ---------- doors ---------- */
-  // At the right time = it is late, a walk is on, or the phone is at my saved home.
+  // At the right time = it is late (from 22:00), a walk is on, or the phone is at my saved home. Before that the big button is away: at 21:40 it
+  // stood where "Ute" and "Kanske" stand, and a second, small "Hemma" stood just below it (reader "safety", home-a). Then the small one is the
+  // way to say it, and it asks first. While the big one is here the small one is away (js/pnikv.js).
   function strong() { var f = fix(), h = homeAt(); return late() || !!walk() || !!(f && h && dist(f, h) <= NEAR_M); }
-  function door() {   // the top of Min kväll. null = not out tonight
+  function door() {   // the top of Min kväll. null = not out tonight, or too early
     if (!live()) return null;
     var s = own() || (out() || walk() ? null : said());
     if (s) {
@@ -425,26 +427,20 @@
       var u = el("button", "hm1-undo", L("Ut igen", "Out again")); u.type = "button"; u.addEventListener("click", function (e) { e.stopPropagation(); undo({ quiet: true }); }); d.appendChild(u);
       return d;
     }
-    if (!out() && !walk()) return null;
-    var b = el("button", "hm1-b" + (strong() ? " hm1-now" : "")); b.type = "button";
+    if (!out() && !walk() || !strong()) return null;
+    var b = el("button", "hm1-b hm1-now"); b.type = "button";
     b.innerHTML = '<span class="hm1-i" aria-hidden="true">' + ic("home") + "</span>";
     var x = el("span", "hm1-t"); x.appendChild(el("b", "", L("Jag är hemma", "I am home")));
     x.appendChild(el("small", "", L("Gruppen får veta. Din pin försvinner.", "Your group is told. Your pin goes away."))); b.appendChild(x);
     b.addEventListener("click", function (e) { e.stopPropagation(); arrived("night"); });
     return b;
   }
-  // Ta dig hem (rundan.js): one row in the sheet's own look. FIRST (top = true) when the phone is at my home or a walk is on. Else LAST
-  // (false), under its own heading: I am still out then, and "Ring 112" + SOS must stay where they were. "any" = the Hem screen.
+  // Ta dig hem (rundan.js): one row in the sheet's own look. FIRST (top = true) when the phone is at my home or a walk is on. Else (false)
+  // after the ways home: I am still out then. "any" = the Hem screen.
   function row(make, top) {
     if (!live() || own() || (!out() && !walk())) return null;
     var f = fix(), h = homeAt(), there = !!walk() || !!(f && h && dist(f, h) <= NEAR_M); if (top !== "any" && there !== !!top) return null;
     return make({ icon: "home", cls: "hs-athome", title: L("Jag är hemma", "I am home"), sub: L("Gruppen får veta", "Your group is told"), fn: function () { arrived("hs"); } });
-  }
-  function rowLast(body, make) {
-    var s = body.querySelector(".hs-sosrow small"), r = row(make, false);
-    if (s) s.textContent = L("Larmar alla i dina grupper", "Alerts everybody in your groups");   // it goes out without an exact place too (safety.js says "din exakta plats"; that line waits in an other release)
-    if (!r) return;
-    var l = el("div", "ds-list hs-list hs-there"); l.appendChild(r); body.appendChild(el("h3", "hs-h", L("När du är framme", "When you are there"))); body.appendChild(l);
   }
   /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------
      A name shows when somebody in that group is home for sure: a tap, the end of Följ mig hem, or auto-home at the door. If nobody is, the
@@ -472,7 +468,7 @@
   function wake() { setTimeout(function () { if (said()) flush(); else takeBack(); }, 800); }
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
-  var API = PN.home = { arrived: arrived, done: done,  undo: undo, walkGone: walkGone, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+  var API = PN.home = { arrived: arrived, done: done,  undo: undo, walkGone: walkGone, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,

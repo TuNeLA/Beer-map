@@ -873,8 +873,7 @@
     var box = el("section", { class: "rnd rnd-taxi hs" });
     body.appendChild(box);
     paintHome(box);
-    try { if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body, homeRow); } catch (e) {}
-    try { window.PN.home.rowLast(body, homeRow); } catch (e) {}   // else last: 112 and SOS stay in sight
+    try { if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body); } catch (e) {}   // 112 and SOS: two big buttons on top of it all
     // taxi-data.js is a lazy content file: openSheet() starts the load. First open before it is there = the map search
     // is the amber button; the numbers come in when the file has loaded.
     try {
@@ -900,6 +899,7 @@
     if (h) list.appendChild(homeRow({ icon: "taxi", cls: "rnd-uber", href: uberHome(h), ext: true, title: T("hsUber"), sub: T(nearBolt ? "hsUberSub" : "hsUberFew") }));
     if (nearBolt) list.appendChild(homeRow({ icon: "flash", cls: "hs-bolt", href: "https://bolt.eu/", ext: true, title: T("hsBolt"), sub: T("hsBoltSub") }));
     if (on()) list.appendChild(homeRow({ icon: "coins", cls: "hs-split", title: T("hsSplit"), sub: T("hsSplitSub"), fn: splitTaxi }));
+    try { var hl = window.PN.home.row(homeRow, false); if (hl) list.appendChild(hl); } catch (e) {}   // "Jag är hemma": here when I am still out. The address and more taxi firms come last
     if (window.HOMEZONE && window.HOMEZONE.open) {
       list.appendChild(homeRow({ icon: "pin", cls: "rnd-savehome", title: T(h ? "hsChange" : "hsSave"),
         sub: h && c ? fmt(T("hsDist"), km(U.haversine(c.lat, c.lng, h.lat, h.lng))) : T("hsSaveSub"), fn: saveHome }));
