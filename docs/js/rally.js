@@ -209,7 +209,7 @@
       }).join("");
       box.setAttribute("data-id", String(c.id));
       // lane messages (gallery map-18): the face, what he says (two lines), then who · where · how many come. The place stands there only when his words do not
-      // say it. No emoji beside drawn icons. ("Alla till La Parma, quizen börjar …" was cut before the time.)
+      // say it. No emoji beside drawn icons. (It cut the place in the middle and showed a sliver of a third line.)
       var r0 = c.rallies[0], M = window.PN && window.PN.msgs, say = c.n > 1 ? wordsOf(c.head) : r0.body || t("rallyDefault"), pl = String(c.placeText || "");
       var sub = [c.n > 1 ? sendersText(c) : senderName(r0), pl && say.toLowerCase().indexOf(pl.toLowerCase().split(/\s+/).slice(0, 2).join(" ")) < 0 ? pl : "", (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : ""].filter(Boolean).join(" · ");
       box.innerHTML = (M ? M.face(r0.is_mine ? t("you") : r0.name || t("someone")).outerHTML : "") + '<button type="button" class="rl-txt" data-open="1"><b>' +
