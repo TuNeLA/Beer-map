@@ -89,3 +89,9 @@ test("Lisa writes 'Jag är okej nu': the friend's card turns green", async () =>
   let on = false; const p = await friend("60.15110,15.18760", { later: () => (on ? [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: "Jag är okej nu. Tack för att ni kollade." }] : []) });
   on = true; await p.run(12000); assert.match(p.card().textContent, /Lisa är okej nu/); assert.ok(p.card().cls.has("al-okay"));
 });
+test("never a wrong name: two people sent an SOS and nothing says which one this is = 'En vän'", async () => {
+  const two = [sosLine({ id: 41, name: "Ida", body: HEAD + "Jag behöver hjälp. Platsen finns i larmet. Ring mig." }), sosLine({ id: 42, name: "Lisa", body: HEAD + "Jag behöver hjälp. Platsen finns i larmet. Ring mig." })];
+  const see = async (list, k) => { const p = phone({ rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? list : [] }) } }); p.PN.sos.link("60.20000,15.30011", k); await p.run(14000); return p.card().textContent; };
+  assert.match(await see(two), /En vän behöver hjälp/); assert.match(await see([two[1]]), /Lisa behöver hjälp/);
+  assert.match(await see(two, { title: "\u{1F198} Ida behöver hjälp!", tag: "olnu-sos-" + (NOW - 180e3), url: "/?sos=60.20000,15.30011", at: NOW }), /Ida behöver hjälp/, "the push says the name");
+});

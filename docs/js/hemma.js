@@ -305,7 +305,9 @@
     return make({ icon: "home", cls: "hs-athome", title: L("Jag är hemma", "I am home"), sub: L("Gruppen får veta", "Your group is told"), fn: function () { arrived("hs"); } });
   }
   function rowLast(body, make) {
-    var r = row(make, false); if (!r) return;
+    var s = body.querySelector(".hs-sosrow small"), r = row(make, false);
+    if (s) s.textContent = L("Larmar alla i dina grupper", "Alerts everybody in your groups");   // it goes out without an exact place too (safety.js says "din exakta plats"; that line waits in an other release)
+    if (!r) return;
     var l = el("div", "ds-list hs-list hs-there"); l.appendChild(r); body.appendChild(el("h3", "hs-h", L("När du är framme", "When you are there"))); body.appendChild(l);
   }
   /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------

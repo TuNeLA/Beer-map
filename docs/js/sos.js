@@ -357,11 +357,13 @@
     }).then(function (all) {
       if (fr !== f) return;
       var l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && Date.now() - Date.parse(m.created_at) < MAX_AGE; }).sort(function (x, y) { return Date.parse(y.created_at) - Date.parse(x.created_at); });
-      var hit = l.filter(function (m) { return f.p.kind !== "none" && m.body.indexOf(f.s.replace(/0+(?=,|$)/g, "").split(",")[0]) >= 0; })[0] || l.filter(function (m) { return f.name && m.name === f.name; })[0] || l[0];
+      var hit = l.filter(function (m) { return f.p.kind !== "none" && m.body.indexOf(f.s.replace(/0+(?=,|$)/g, "").split(",")[0]) >= 0; })[0] || l.filter(function (m) { return f.name && m.name === f.name; })[0] || (f.name ? null : one(l));
       if (hit) { f.name = f.name || hit.name; f.at = f.at || Date.parse(hit.created_at); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(); watch(f); phone(f); }
       else if (n < 3) setTimeout(function () { find(f, n + 1); }, 4000);   // the line can come a second after the push
     });
   }
+  // No name from the push and no line with that place: the newest line counts only when ONE person sent an SOS in the last 15 min. Else "En vän": never a wrong name.
+  function one(l) { var n = l.filter(function (m) { return Date.now() - Date.parse(m.created_at) < 15 * 60e3; }); return n.length && n.every(function (m) { return m.name === n[0].name; }) ? n[0] : null; }
   function watch(f) {
     clearInterval(f.iv);
     var ask = function () {
