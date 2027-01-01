@@ -43,6 +43,8 @@ async function idle(page, ms) {
 async function view(page, ll, z, gl) { await page.evaluate(([ll, z]) => { __map.closePopup(); __map.setView(ll, z, { animate: false }); }, [ll, z]); if (gl) await idle(page, 1200); else await wait(page, 1500); }
 const glPins = (page) => page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.queryRenderedFeatures({ layers: [SYSTEMET.LAYER] }).map((f) => { const p = g.project(f.geometry.coordinates); return { k: f.properties.k, o: f.properties.o, x: p.x, y: p.y }; }); });
 const ms = (iso) => Date.parse(iso);
+// lane bars (1 Jan 2027, R10 item 18): a closed shop has no pin. The test clock is Thursday 20:00 (closed): today gets its own hours, so the old pin checks hold
+const today = (page, h) => page.evaluate((h) => { const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); SYSTEMET.setDeviations([Object.assign({ date: d }, h)]); }, h || { open: "00:00", close: "23:59" });
 
 (async () => {
   console.log("MODE " + (TOKEN ? "real" : "stub") + " Mapbox");
@@ -53,7 +55,7 @@ const ms = (iso) => Date.parse(iso);
       ok(await page.evaluate(() => !!window.SYSTEMET && SYSTEMET._stores() && SYSTEMET._stores().length > 300), "GL: module loaded, store list > 300 (" + await page.evaluate(() => window.SYSTEMET && SYSTEMET._stores() ? SYSTEMET._stores().length : -1) + ")");
       ok(await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), ly = g.getStyle().layers.map((l) => l.id), i = ly.indexOf(SYSTEMET.LAYER), j = ly.indexOf("olnu-place"); return i >= 0 && j >= 0 && i < j; }), "GL: own layer exists, UNDER the restaurant layer (placed after every bar icon)");
       await page.evaluate(([w, f]) => { OPPET._set(null, { stores: [["Systembolaget", f[0], f[1], w, 0], ["Systembolaget", 60.14856, 15.18689, w, 0, "Storgatan 5, Ludvika"]] }); }, [W, FREE]);
-      await wait(page, 600); await view(page, FREE, 13, true);
+      await today(page); await wait(page, 600); await view(page, FREE, 13, true);
       let pins = await glPins(page);
       ok(pins.some((p) => p.k === FREE.join(",")), "GL: z13 near Ludvika shows a store pin (" + pins.length + " pins)");
       await view(page, LUD, 13, true); pins = await glPins(page);
@@ -90,6 +92,12 @@ const ms = (iso) => Date.parse(iso);
       await page.evaluate(() => { document.querySelector(".sb-switch").click(); });
       await view(page, [60.14856, 15.18689], 15, true); pins = await glPins(page);
       ok(pins.length > 0, "GL: filter on again = pins back (" + pins.length + ")");
+      // R10 item 18: closed for the night = no pin; the search still finds it (its pin shows while the card is open)
+      await today(page, { closed: true }); await view(page, [60.14856, 15.18689], 15, true); pins = await glPins(page);
+      ok(pins.length === 0, "GL: closed for the night = no pin (" + pins.length + ")");
+      await page.evaluate(() => SYSTEMET.openNearest({ lat: 60.14856, lng: 15.18689 })); await idle(page, 900); pins = await glPins(page);
+      ok(pins.some((p) => p.k === "60.14856,15.18689") && await page.evaluate(() => !!document.querySelector(".sb-card")), "GL: the search opens the card of a closed shop, with its pin (" + pins.length + ")");
+      await page.evaluate(() => __map.closePopup()); await idle(page, 900); pins = await glPins(page); ok(pins.length === 0, "GL: the pin goes away with the card (" + pins.length + ")");
       ok(errs.length === 0, "GL: no page errors " + JSON.stringify(errs.slice(0, 3)));
       await page.screenshot({ path: SP + "logs/systemet-" + TAG + "-gl.png" }).catch(() => {});
       await closeCounted(ctx, page, "systemet-" + TAG + "-gl");
@@ -99,7 +107,7 @@ const ms = (iso) => Date.parse(iso);
       const { ctx, page, errs } = await open(b, { width: 412, height: 860 }, { noToken: true });
       ok(await page.evaluate(() => !(window.GLBARS && GLBARS.on())), "FB: GL is off (Leaflet fallback)");
       await page.evaluate(([w, p]) => { const b0 = BARS.byId(p); OPPET._set(null, { stores: [["Systembolaget", 60.14856, 15.18689, w, 0, "Storgatan 5, Ludvika"], ["Systembolaget Test", b0.lat, b0.lng, w, 0], ["Systembolaget", 60.2, 15.35, w, 0]] }); }, [W, PARMA]);
-      await view(page, FREE, 13, false);
+      await today(page); await view(page, FREE, 13, false);
       let d = await page.evaluate(() => Object.keys(SYSTEMET._drawn()));
       ok(d.indexOf(FREE.join(",")) >= 0, "FB: z13 near Ludvika a store marker shows (" + d.length + ")");
       await view(page, LUD, 13, false); d = await page.evaluate(() => Object.keys(SYSTEMET._drawn()));
@@ -115,6 +123,8 @@ const ms = (iso) => Date.parse(iso);
       await wait(page, 500);
       const card = await page.evaluate(() => { const e = document.querySelector(".sb-card"); return e ? e.innerText : ""; });
       ok(clicked && /Systembolaget/.test(card) && /Storgatan 5, Ludvika/.test(card), "FB: tap opens the card with the address: " + JSON.stringify(card.slice(0, 140)));
+      await page.evaluate(() => __map.closePopup()); await today(page, { closed: true }); await view(page, [60.14856, 15.18689], 16, false);
+      ok(await page.evaluate(() => Object.keys(SYSTEMET._drawn()).length === 0), "FB: closed for the night = no marker"); await today(page);
       const sw = await page.evaluate(() => { const dd = document.createElement("div"); document.body.appendChild(dd); SYSTEMET.settingsSheet(dd); const s = dd.querySelector(".sb-switch"); s.click(); return { n: Object.keys(SYSTEMET._drawn()).length, ls: localStorage.getItem("olnu.sb") }; });
       ok(sw.n === 0 && sw.ls === "0", "FB: filter off = markers gone " + JSON.stringify(sw));
       ok(errs.length === 0, "FB: no page errors " + JSON.stringify(errs.slice(0, 3)));

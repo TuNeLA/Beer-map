@@ -75,3 +75,31 @@ test("'Lägg i kalendern': a right calendar file (RFC 5545): UTC times, escaped 
   assert.ok(long.every((x) => Buffer.byteLength(x) <= 75), "a line over 75 bytes"); assert.equal(long.join("\r\n").replace(/\r\n /g, "").includes("SUMMARY:" + "Å".repeat(90)), true);
   assert.equal(kit().ics({ title: "x" }), "");
 });
+
+// ---- R10 item 18, 19 and gallery bar-16
+function hours(now) {
+  class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
+  const win = { I18N: { lang: "sv", add() {} }, PN: { mod() {} }, navigator: {}, location: { search: "" }, localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, matchMedia: () => ({ matches: false }),
+    document: { addEventListener() {}, querySelectorAll: () => [], documentElement: {}, body: {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval, Intl, Date: Clock, console };
+  win.window = win; const ctx = vm.createContext(win); ["js/util.js", "js/oppet.js", "js/barkit.js", "js/systemet-pins.js"].forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
+  return win;
+}
+
+test("R10 item 18: a closed shop has no pin at night; 2 h before it opens it is back; unknown hours keep their pin", () => {
+  const W = ["600-1140", "600-1140", "600-1140", "600-1140", "600-1140", "600-900", ""], s = { lat: 60.1, lng: 15.1, w: W }, at = (iso) => hours(Date.parse(iso)).SYSTEMET.helps(s, Date.parse(iso));
+  assert.equal(at("2026-11-12T13:00:00+01:00"), true); assert.equal(at("2026-11-12T20:00:00+01:00"), false); assert.equal(at("2026-11-13T07:30:00+01:00"), false);
+  assert.equal(at("2026-11-13T08:30:00+01:00"), true); assert.equal(at("2026-11-15T13:00:00+01:00"), false, "Sunday");
+  assert.equal(hours(Date.parse("2026-11-12T20:00:00+01:00")).SYSTEMET.helps({ lat: 1, lng: 1, w: null }, Date.parse("2026-11-12T20:00:00+01:00")), true);
+});
+
+test("gallery bar-16: the hours of the week: equal days together, today marked", () => {
+  const w = hours(Date.parse("2026-11-12T20:00:00+01:00")), K = w.PN.barkit; w.OPPET.hoursFor = () => ["", "", "960-1440", "960-1440", "900-1560", "900-1560", "0-1440"];
+  assert.deepEqual(JSON.parse(JSON.stringify(K.week({ id: 1 }))), [{ d: "mån–tis", t: "stängt", now: false }, { d: "ons–tor", t: "16:00–24:00", now: true }, { d: "fre–lör", t: "15:00–02:00", now: false }, { d: "sön", t: "dygnet runt", now: false }]);
+  assert.match(K.weekHTML({ id: 1 }), /bk-wr bk-now"><span>ons–tor<\/span><span>16:00–24:00/); w.OPPET.hoursFor = () => null; assert.equal(K.weekHTML({ id: 1 }), "");
+});
+
+test("R10 item 19: the name on the sign beats OpenStreetMap, and only for the bars in the list", async () => {
+  const { applyBars, HAND } = await import("../../scripts/bars-hand.mjs"), list = JSON.parse(read("bars.json")), now = applyBars(list), by = (id) => now.find((b) => b.id === id);
+  assert.equal(by("n35137777").name, "S3"); assert.equal(by("n35137777").vt, "olbar"); assert.equal(by("n35176983").name, "Lips Bar"); assert.ok(!("why" in by("n35176983")));
+  assert.equal(now.filter((b, i) => b !== list[i]).length, Object.keys(HAND).length); assert.match(fs.readFileSync(new URL("../../scripts/fetch-bars.mjs", import.meta.url), "utf8"), /applyBars\(bars\)/);
+});

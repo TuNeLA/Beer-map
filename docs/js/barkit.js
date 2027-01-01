@@ -1,8 +1,10 @@
 /* PintsNow — BARKIT (lane bars, 1 Jan 2027): the small parts that the bar card, the search and the event pages share.
-   PN.barkit = { short(name), mins(m), dir(place, metres), face(el, name), ics(event), saveIcs(event), tel(phone) }. No window global, no hook.
+   PN.barkit = { short(name), mins(m), dir(place, metres), face(el, name), ics(event), saveIcs(event), tel(phone), week(bar), weekHTML(bar) }.
+   No window global, no hook.
    - short: ONE rule for a bar's name where the room is small: the name on the sign ("La Parma Pub & Restaurang" → "La Parma",
      "Lobbybaren (Grand Hotel Elektra)" → "Lobbybaren"). Never "Restaur…". The same rule as under the faces on the map (js/bordet.js).
    - dir: the way there in the phone's own map app. Up to 2 km on foot; farther away the map app picks the way to travel.
+   - week: the hours of the whole week, equal days together ("mån–tor 11:00–22:00"), today marked (js/barinfo.js shows it in Mer).
    - face: a friend's own character in a small round face; the letter stays when he has none.
    - ics: a calendar file that is made on the phone. Nothing is sent anywhere. */
 (function () {
@@ -49,6 +51,20 @@
     try { W.AVATAR.forFriends().then(function () { [].forEach.call(D.querySelectorAll(".evs-face[data-n]:not(.evs-face-av)"), function (x) { var q = person(x.getAttribute("data-n")); if (q) paint(x, q); }); }, function () {}); } catch (e) {}
   }
 
+  /* ---------- the hours of the week ---------- */
+  function week(bar) {
+    var O = W.OPPET, w = null, out = []; try { w = O.hoursFor(bar); } catch (e) {} if (!w || w.length !== 7) return out;
+    var day = function (i) { return new Intl.DateTimeFormat(L("sv-SE", "en-GB"), { timeZone: "UTC", weekday: "short" }).format(new Date(Date.UTC(2024, 0, 1 + i))).replace(/^tors$/, "tor"); }, now = O.wall(Date.now()).dow;   // 1 Jan 2024 = a Monday
+    for (var i = 0; i < 7; i++) {
+      var t = O.day(w, i).map(function (x) { return x[1] - x[0] >= 1440 ? L("dygnet runt", "24 hours") : O.hhmm(x[0]) + "–" + (x[1] === 1440 ? "24:00" : O.hhmm(x[1])); }).join(", ") || L("stängt", "closed"), last = out[out.length - 1];
+      if (last && last.t === t) { last.b = i; last.now = last.now || i === now; } else out.push({ a: i, b: i, t: t, now: i === now });
+    }
+    return out.map(function (r) { return { d: day(r.a) + (r.b > r.a ? "–" + day(r.b) : ""), t: r.t, now: r.now }; });
+  }
+  function weekHTML(bar) {
+    var l = week(bar); return l.length ? '<div class="bk-week">' + l.map(function (r) { return '<div class="bk-wr' + (r.now ? " bk-now" : "") + '"><span>' + r.d + "</span><span>" + r.t + "</span></div>"; }).join("") + "</div>" : "";
+  }
+
   /* ---------- a calendar file (RFC 5545) ---------- */
   function utc(ms) { return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""); }
   function text(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
@@ -85,6 +101,6 @@
     } catch (x) { return false; }
   }
 
-  (W.PN = W.PN || {}).barkit = { short: short, mins: mins, dir: dir, tel: tel, face: face, ics: ics, saveIcs: saveIcs, WALK_M: WALK_M };
+  (W.PN = W.PN || {}).barkit = { short: short, mins: mins, dir: dir, tel: tel, face: face, ics: ics, saveIcs: saveIcs, week: week, weekHTML: weekHTML, WALK_M: WALK_M };
   if (W.PN.mod) W.PN.mod("barkit");
 })();

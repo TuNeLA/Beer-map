@@ -239,7 +239,7 @@
     if (s <= Date.now()) return L("pågår nu", "on now");
     if (safe(function () { return E._inTime(e, "tonight"); }, false)) return L("ikväll ", "tonight ") + t;
     if (safe(function () { return E._inTime(e, "tomorrow"); }, false)) return L("i morgon ", "tomorrow ") + t;
-    return new Intl.DateTimeFormat(L("sv-SE", "en-GB"), { timeZone: "Europe/Stockholm", weekday: "short" }).format(new Date(s)) + " " + t;
+    return new Intl.DateTimeFormat(L("sv-SE", "en-GB"), { timeZone: "Europe/Stockholm", weekday: "short" }).format(new Date(s)).replace(/^tors$/, "tor") + " " + t;
   }
   function short(n) { var B = W.PN && W.PN.barkit; return B ? B.short(String(n || "")) : String(n || ""); }
   function evRow(K, h) {

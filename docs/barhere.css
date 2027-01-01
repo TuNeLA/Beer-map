@@ -65,3 +65,7 @@
 .pn-bs7 .pn-bs-act .eta-acts>button{min-height:48px;font-size:var(--ds-fs-16)}
 /* closed: a line that one sees (gallery bar-14: small and pink) */
 .pn-bs7 .bs-head .pn-bs-oh.oh-shut{font-size:var(--ds-fs-16);font-weight:600}
+/* the hours of the week in Mer (js/barkit.js week): equal days together, today marked */
+.bk-week{display:grid;gap:var(--sp-0);max-width:320px;padding:var(--sp-1) 0;font:400 var(--fs-14)/22px var(--ds-sans);color:var(--ds-text-2)}
+.bk-wr{display:grid;grid-template-columns:minmax(84px,auto) 1fr;gap:var(--sp-3)}
+.bk-now{color:var(--ds-text);font-weight:600}
