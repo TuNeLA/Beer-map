@@ -171,7 +171,7 @@
       var q = gps.pf.push({ lat: f.lat, lng: f.lng, acc: f.acc }); if (q) { f.lat = q.lat; f.lng = q.lng; f.acc = q.acc; }
     }
     // somebody else's fix (ÖL!, auto check-in, FASTPOS): it moves my marker, not the map. A rough one changes nothing: nobody asked for a circle
-    if (!on && ((PN.s.lastLoc && PN.s.lastLoc !== st.ref) || !exact(f.acc))) return;
+    if (!on && (!same() || !exact(f.acc))) return;
     if (!better(st.cur, f)) return;
     put(f, st.s === "seek");
     if (!on) return;
@@ -181,6 +181,8 @@
     st.big = false; moved(f);
     if (st.s === "seek") { if (!st.to || dist(st.to, f) > 30) fly(f); ping(); go("fix"); } else follow(f);
   }
+  // is the place that the app uses still the one that I drew? (near places, "Hitta" ... set the same place again, without its time)
+  function same() { var l = PN.s.lastLoc; return !l || l === st.ref || (!!st.cur && dist(l, st.cur) < 150); }
   // my marker moves only for a real step (4 m, or a third of the error): a wobble of the GPS is not a walk
   function put(f, first) {
     var c = st.cur;
@@ -237,7 +239,7 @@
   function beat() {   // my marker gets older by itself; a follow with nobody moving ends
     if (D.hidden || st.gone || now() - st.woke < 5000) return;
     var c = st.cur, t = now();
-    if (c && PN.s.lastLoc === st.ref) { var k = kind(c.acc, t - c.at); if (k !== c.k || (k !== "me" && k !== "none" && minutes(t - c.at) !== c.m)) draw(c); }
+    if (c && same()) { var k = kind(c.acc, t - c.at); if (k !== c.k || (k !== "me" && k !== "none" && minutes(t - c.at) !== c.m)) draw(c); }
     if (runs(st.s) && st.rest && t - st.rest.at > R.REST) go("rest");
   }
 
