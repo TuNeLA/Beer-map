@@ -72,6 +72,7 @@
 #sheet-body .pc-page.fc .fc-b.fc-skal.done{border-width:2px}
 #sheet-body .pc-page.fc .fc-b.wait{opacity:.75;cursor:default}
 #sheet-body .pc-page.fc .fc-b.fc-hint{border:2px solid var(--ds-amber)}
+#sheet-body .pc-page.fc .fc-two>.fc-care{flex:1 1 auto}#sheet-body .pc-page.fc .fc-two:has(>.fc-care)>.fc-come{flex:0 1 auto}   /* "Jag kollar läget" is the longer one: no cut word at 360 px */
 
 /* under the answers: the whole profile, and "Lägg till" for a group mate who is not a friend yet */
 .fc-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2,8px);width:100%;min-height:44px}
@@ -154,8 +155,8 @@ html.fc-map.fc-map body #toasts{bottom:calc(var(--fc-h,380px) + var(--sp-3,12px)
 .fl-empty{margin:0;padding:var(--sp-4,16px);text-align:center;color:var(--ds-muted);font:400 var(--fs-16,16px)/24px var(--ds-sans,inherit)}
 
 /* "Erik skålar med dig": the face of the one who says it */
-.toast.t-face::before{content:none !important}
-.toast.t-face>.fc-face{flex:0 0 40px;width:40px;height:40px;box-shadow:0 0 0 2px var(--ds-amber)}
+html body #toasts>.toast.t-face>.pn-toast-i{display:none}
+html body #toasts>.toast.t-face>span.fc-face{flex:0 0 40px;width:40px;height:40px;box-shadow:0 0 0 2px var(--ds-amber)}
 .toast.t-face .fc-ini{font-size:var(--fs-22,22px)}
 
 @media (prefers-reduced-motion:reduce){

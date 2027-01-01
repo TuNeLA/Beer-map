@@ -105,7 +105,10 @@ const card = (page) => page.evaluate(() => {
 });
 const close = async (page) => { await page.evaluate(() => { try { PN.closeSheet("cancel"); } catch (e) {} try { __map.closePopup(); } catch (e) {} }); await wait(page, 500);
   await page.waitForFunction(() => !history.state || !history.state.olnuNav, null, { timeout: 4000, polling: 50 }).catch(() => {}); await wait(page, 200); };   // the step back of a closed sheet is async (R-64, repaired in r26): open nothing before it has landed
-const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 900); };
+// the sheet has stopped: three looks in a row at the same place, on the screen (a slow machine needs longer than any fixed time)
+const still = (page) => page.waitForFunction(() => { const s = document.getElementById("sheet"), p = document.querySelector("#sheet-body .pc-page"); if (!s || s.hidden || !p) return false;
+  const q = s.getBoundingClientRect(), r = p.getBoundingClientRect(), k = [q.top, q.height, r.left, r.top].map(Math.round).join(); window.__stN = window.__stK === k ? (window.__stN | 0) + 1 : 0; window.__stK = k; return window.__stN >= 3 && q.top < innerHeight - 50; }, null, { timeout: 6000, polling: 80 }).catch(() => {});
+const openFriend = async (page, id) => { await page.evaluate((id) => { const b = PN.s.beers.find((x) => String(x.id) === String(id)); return window.PN.friendCard ? PN.friendCard.open(b) : PROFCARD.open({ pin: String(id), name: b.friend_name, is_me: false, live: true, n: b.beer_count }); }, id); await wait(page, 300); await still(page); await wait(page, 250); };
 const skals = (S) => S.calls.filter((c) => c[0] === "skal");
 
 module.exports = { open, shot, card, close, openFriend, facePt, skals, wait, ok, scene, CIS, pin, PARMA, PIT, prof, SPEC, ago, J, WK, SHOTS, TAG, PORT, sum: () => ({ pass, fail }) };
