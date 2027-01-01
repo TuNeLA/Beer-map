@@ -47,7 +47,10 @@
   // Is a transient pop-up on screen now (ours or one shown outside POPQ)? Kept items (data-keep: alarms that stay) do not count.
   function busy(noToasts) {
     if (cur) {
-      var live = cur.el ? (now() - cur.at < 1000 ? cur.el.isConnected : shown(cur.el)) : true;   // the first second: it may still fade in
+      var vis = !cur.el || shown(cur.el); if (vis) cur.seen = true;
+      // not drawn yet: it fades in, and a slow phone needs more than a second for the first picture. It is still coming, so it holds the slot
+      // (before 1 Jan 2027: 1 s. Then the next pop-up came over it)
+      var live = vis || (!cur.seen && now() - cur.at < 4000 && cur.el.isConnected && !cur.el.hidden);
       if (live && now() - cur.at < cur.ms) return true;
       cur = null;
     }

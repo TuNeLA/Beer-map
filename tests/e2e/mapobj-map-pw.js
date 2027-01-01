@@ -71,7 +71,8 @@ const px = (page, w) => page.evaluate((w) => { const q = BASEMAP.mapbox().getMap
 // Knut: the tree lies on the street; a tap throws it out (on a build without js/mapobj.js: the picture of the lit tree)
 async function tree(X, st, now) {
   const { page, view, shot, T } = X, t = await page.evaluate(() => { const x = PNSeasonMap.feats().filter((f) => /^tree/.test(f.k))[0]; return x && x.p; }); ok(!!t, st + " 0113: the town tree is on the street", t); if (!t) return;
-  await view(TREE, 17.1, 0, 0, 3200); await shot("0113-tree-" + st); if (st !== "dusk" || !now) return; const p = await px(page, t);
+  await view([t[1], t[0]], 17.1, 0, 0, 3200); await shot("0113-tree-" + st);   // where the tree IS: its place depends on the pins at the start (140 m from the old fixed point = not on the screen, 1 Jan 2027)
+  if (st !== "dusk" || !now) return; const p = await px(page, t);
   // for the film the flight stands still at six moments (a slow machine without a graphics card shows only one picture of it)
   if (PICS) await page.evaluate(() => { const add = PNSky.add; window.__T = 0.02; PNSky.add = (sc) => { const d = sc.draw; return add(sc.id === "treeout" ? Object.assign({}, sc, { dur: 60, draw: () => d(window.__T, 1) }) : sc); }; });
   await page.mouse.click(p.x, p.y - 16);
