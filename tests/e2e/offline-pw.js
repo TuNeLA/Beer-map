@@ -1,12 +1,12 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
 // usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, slow, hemma, block, empty, down, voice, text
-// Pictures of a pair: SHOTS=<dir> TAG=before|after (before = the same script against a server on the old code).
+// Pictures: out/ui1-shots/offline (or SHOTS=<dir>). A pair: TAG=before with a server on the old code, TAG=after with the new code.
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
 const H = require("./ds-helpers.js"), pw = require("playwright"), fs = require("fs"), { wait } = H;
 const WK = process.argv.includes("wk"), ARG = process.argv.slice(2).filter((x) => x !== "wk");   // wk = WebKit, the engine of the iPhone
-const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
+const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
-const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); } };
+const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
 const G = "11111111-2222-3333-4444-555555555555";
 
