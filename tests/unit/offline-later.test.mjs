@@ -66,4 +66,8 @@ test("Följ mig hem: the hook stands in call(): 'Hemma' with no answer is kept, 
     return [await Promise.race([w.run("call('walk_end', { p_id: 7, p_reason: '" + reason + "' })").then(() => "answer"), new Promise((r) => setTimeout(() => r("quiet"), 30))]), [...w.run("kept")].join()]; };
   assert.deepEqual(await run("home", { message: "timeout" }), ["quiet", "7"]); assert.deepEqual(await run("stop", { message: "timeout" }), ["answer", ""]); assert.deepEqual(await run("home", { message: "walk_not_found" }), ["answer", ""]);
 });
+test("with lane home in the app the card 'Du är hemma' says it: no second line beside it", async () => {
+  for (const card of [true, false]) { let net = false; const w = phone(() => (net ? ok({ id: 7, live: false }) : dead)), got = []; w.PN.home = { done: (via, o) => { got.push([via, o.walk]); return card; } };
+    await w.LATER.put("walk", { id: 7 }); net = true; await w.LATER.flush("poll"); await w.tick(3000); assert.deepEqual(got, [["walk", true]]); assert.equal(w.toasts.length, card ? 0 : 1); }
+});
 test("PN.later.put('drink') goes into the one queue", async () => { const w = phone(() => dead); let got = null; w.OUTBOX = { add: (o) => { got = o; return { ok: true, n: 1 }; }, flush() {}, count: () => 1 }; const r = await w.LATER.put("drink", { kind: "vin", at: 5 }); assert.equal(r.state, "kept"); assert.equal(got.kind, "vin"); });
