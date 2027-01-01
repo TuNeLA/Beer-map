@@ -50,13 +50,13 @@
     share(box, rows, g);
     return true;
   }
+  // the button "Dela bild" stands on the title line of the card, beside the arrow to Medlemmar: it takes no height from the chat
   function share(box, rows, g) {
-    var card = box.parentNode; if (!card || !card.classList || !card.classList.contains("gpg-now")) return;
-    var b = card.querySelector(":scope > .gb-share"); card.__gb = { g: g, rows: rows };
-    if (b) return;
-    b = el("button", "gb-share", ic("share") + "<span>" + L("Dela bild", "Share picture") + "</span>"); b.type = "button";
-    b.addEventListener("click", function () { open(card.__gb.g, card.__gb.rows); });
-    card.insertBefore(b, box.nextSibling);
+    var card = box.parentNode, h = card && card.classList && card.classList.contains("gpg-now") && card.querySelector(":scope > .pn-gp-mem-h"); if (!h) return;
+    card.__gb = { g: g, rows: rows }; if (h.querySelector(":scope > .gb-share")) return;
+    var b = el("button", "gb-share", ic("share")); b.type = "button"; b.setAttribute("aria-label", L("Dela en bild av gruppen", "Share a picture of the group")); b.title = L("Dela bild", "Share picture");
+    b.addEventListener("click", function (e) { e.stopPropagation(); open(card.__gb.g, card.__gb.rows); });
+    h.insertBefore(b, h.querySelector(":scope > .pn-gp-mem-more"));
   }
 
   /* ---------- 2. the picture ---------- */

@@ -13,8 +13,6 @@
 /* no character yet */
 .fig-none .fig-plate{background:var(--ds-bg);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
 .fig-none .fig-plate::after{content:none}
-.fig-plus{position:absolute;right:-8px;bottom:-8px;width:36px;height:36px;border-radius:50%;background:var(--ds-amber);box-shadow:0 0 0 3px var(--ds-card)}
-.fig-plus::before{content:"";position:absolute;inset:0;background:var(--ds-on-amber);-webkit-mask:var(--sa-plus-img) center/20px no-repeat;mask:var(--sa-plus-img) center/20px no-repeat}
 /* my profile: the plate stands left, name and town beside it */
 .pf-hero .pf-av.av-pf.fig-w{position:relative;display:block;width:124px;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;cursor:default}
 .pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:124px;height:156px;border-radius:0;overflow:visible;background:none;display:block}
@@ -24,11 +22,11 @@
 .pf-hero .pf-av.av-pf.fig-w .av-pen{right:-8px !important;bottom:-8px !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;overflow:visible !important;line-height:36px !important;text-align:center}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:9px;top:9px}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:-4px}
-.pf-hero .pf-av.av-pf.fig-w.av-new .av-pen{display:none !important}
 .pf-hero .pf-top:has(.fig-w){display:grid;grid-template-columns:124px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:20px;row-gap:var(--sp-2);align-items:start}
 .pf-hero .pf-top:has(.fig-w)>.fig-w{grid-row:1 / span 2}
 .pf-hero .pf-top:has(.fig-w)>.pf-who{padding-top:26px}
 .pf-hero .pf-top:has(.fig-w)>.pf-acct{grid-column:2;justify-self:start}
+@media (max-width:379px){.pf-hero .pf-av.av-pf.fig-w,.pf-hero .pf-av.av-pf.fig-w .av-pf-in,.pf-hero .pf-av.av-pf.fig-w .fig{width:112px}.pf-hero .pf-top:has(.fig-w){grid-template-columns:112px minmax(0,1fr);column-gap:var(--sp-4)}}   /* a small phone: the name and its badge need the room */
 /* people to start from */
 .fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
@@ -47,11 +45,11 @@
 .avw-done-art.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0;border-radius:0;overflow:visible;box-shadow:none}
 /* the group in a row (group page, in the card "ute nu"; js/groupic.js) */
 #sheet .pn-gp-mem-l.gb{--gb-sky1:#101a3a;--gb-sky2:#3c3f74;--gb-snow:#35523a;--gb-snow2:#28402d;--gb-lamp:rgba(255,206,120,.34);--gb-ink:#f4f6ef;--gb-ink2:#d3dccd;
-  gap:0;align-items:flex-end;min-height:182px;margin:var(--sp-1) 0 0;padding:20px 6px var(--sp-2);border-radius:var(--r-md);
-  background:radial-gradient(70% 70% at 50% 60%,var(--gb-lamp),transparent 70%),linear-gradient(transparent 70.5%,var(--gb-snow) 71%,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 72%)}
+  gap:0;align-items:flex-end;margin:var(--sp-1) 0 0;padding:6px 6px var(--sp-2);border-radius:var(--r-md);
+  background:radial-gradient(70% 90px at 50% 74px,var(--gb-lamp),transparent 70%),linear-gradient(transparent 97px,var(--gb-snow) 98px,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 98px)}
 #sheet .gb .pn-gp-mi,#sheet .gb .pn-gp-mi[role="button"]{position:relative;flex:1 0 max(50px,calc(100% / var(--gb-n)));max-width:96px;gap:0;min-width:50px}
-#sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:108px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
-#sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:54.5px;height:108px;margin-left:-27.25px;overflow:visible}
+#sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:96px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
+#sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:48.4px;height:96px;margin-left:-24.2px;overflow:visible}
 #sheet .pn-gp-mem-l.gb[data-sea="w"]{--gb-sky1:#111a38;--gb-sky2:#2d4378;--gb-snow:#e4edfa;--gb-snow2:#c9d8ee;--gb-ink:#22305a;--gb-ink2:#41507c}   /* snow */
 #sheet .pn-gp-mem-l.gb[data-sea="s"]{--gb-sky1:#24407c;--gb-sky2:#a8708c;--gb-snow:#36743c;--gb-snow2:#2b5f31}   /* a light summer evening */
 /* the ring on the ground: green = out now, amber = me. Not out = pale and no ring */
@@ -62,7 +60,11 @@
 #sheet .gb .pn-gp-mn{margin-top:var(--sp-2);max-width:100%;font:600 var(--fs-14)/18px var(--ds-sans);color:var(--gb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .gb .pn-gp-mc{color:var(--gb-ink2);line-height:18px}
 #sheet .gb .pn-gp-mc b{color:var(--gb-ink)}
-#sheet .gpg-now>.gb-share{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;margin:0 0 calc(-1 * var(--sp-1));padding:0 var(--sp-3);border:0;background:none;color:var(--ds-amber-t);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
+/* "Dela bild": on the title line, left of the arrow to Medlemmar (social2.css .pn-gp-mem-more) */
+#sheet .gpg-now>.pn-gp-mem-h{position:relative}
+#sheet .pn-gp-mem-h>.gb-share{position:absolute;top:calc(-1 * var(--sp-2));right:32px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ds-amber-t);cursor:pointer}
+#sheet .pn-gp-mem-h>.gb-share:active{background:var(--ds-amber-soft)}
+#sheet .pn-gp-mem-h>.gb-share:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
 .gb-ic{width:20px;height:20px;flex:0 0 20px}
 /* the sheet "Gruppbild" */
 .gb-sheet{display:flex;flex-direction:column;gap:var(--sp-3)}

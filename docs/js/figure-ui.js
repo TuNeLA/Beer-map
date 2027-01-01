@@ -79,11 +79,17 @@
     idle(el, o.blink);
     if (!ls("olnu.figHi") && !still() && !o.quiet) { ls("olnu.figHi", "1"); el.__fig.t.push(setTimeout(function () { if (el.isConnected) wave(el); }, 900)); }   // the very first time it says hello by itself
   }
+  // the small round button on my plate: a plus while there is no character (pnds.css .av-new), else the pen
+  function penSays(box, none) {
+    var pen = box && box.querySelector && box.querySelector(":scope > .av-pen"); if (!pen) return;
+    box.classList.toggle("av-new", none); pen.setAttribute("aria-label", none ? L("Skapa din karaktär", "Create your character") : L("Ändra din karaktär", "Edit your character"));
+  }
   // no character yet: a dashed person with a plus. An <img>, not an <svg>: nobody has drawn this person yet
   function empty(el) {
     calm(el); el.__fig = null;
     el.classList.add("fig", "fig-none"); el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("data-av-edit", "1"); el.setAttribute("aria-label", L("Skapa din karaktär", "Create your character"));
-    el.innerHTML = '<span class="fig-plate" aria-hidden="true"></span><img class="fig-f" alt="" src="' + url(PN.figure.blank({ dash: "#ffc24d" })) + '"><span class="fig-plus" aria-hidden="true"></span>';
+    el.innerHTML = '<span class="fig-plate" aria-hidden="true"></span><img class="fig-f" alt="" src="' + url(PN.figure.blank({ dash: "#ffc24d" })) + '">';
+    penSays(el.parentNode, true);
   }
   function url(svg) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); }
   function tap(e) {
@@ -98,7 +104,7 @@
     if (!on() || !el.hasAttribute("data-fig")) return false;
     if (!p) { if (none) { if (!tgt.classList.contains("fig-none")) empty(tgt); starters(el); } return !!none; }
     var sig = JSON.stringify([p.a, p.r]); if (el.__sig === sig && tgt.__fig) return true;
-    el.__sig = sig; el.classList.remove("av-ph"); mount(tgt, p); starters(el);
+    el.__sig = sig; el.classList.remove("av-ph"); mount(tgt, p); penSays(el, false); starters(el);
     return true;
   }
   // the hero of the profile was just written: draw the person in the same frame, so nothing pops in
