@@ -20,7 +20,7 @@ perf       ^(perf|perfchat)$                                    # request counts
 
 # --- real Mapbox GL (need MAPBOX_TEST_TOKEN) and the map lane ---
 map-gl-1   ^(glmap|tiers2|tiers3|barzoom|zones|map-c|mapcrowd|barcard-map|telem3-gl|sweepG)$
-map-gl-2   ^(houses-map|mapobj-map|map4|glfix-avpins|mbx|ownerfix-map|ui1-map|tilt|mapfix5)$
+map-gl-2   ^(houses-map|map4|glfix-avpins|mbx|ownerfix-map|ui1-map|tilt|mapfix5)$
 map-lane   ^(map|map-b|roofs)$
 
 # --- UI (mocked Supabase), packed by measured time: 2 tests at once, about 7 minutes each (plan.mjs --times) ---
@@ -48,3 +48,4 @@ ui-13      ^(hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layo
 #     hemzon -> timing-2 (runs alone there, the timing tests are not disturbed), dprofile -> ui-12, barsearch + bold-bump -> ui-04,
 #     dsocial -> ui-05, eggs -> ui-07. A NEW test goes in the SHORTEST shard (plan.mjs --times), not here. ---
 ui-design  ^(d-beer|bold-hem|maplight|townfix|folkhar|avwiz-ios|seasons|followups)$
+season-pics ^(mapobj-map)$   par=1
