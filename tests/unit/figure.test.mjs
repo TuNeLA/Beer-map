@@ -101,6 +101,7 @@ test("B: the person in words for somebody who hears the screen: clothes and thin
   const w = load(), F = w.PN.figure, N = w.AVATAR.NAMES;
   assert.equal(F.words({ ...BASE, up: 13, hw: 1, gl: 3, hi: 1 }), [N.hw[1][0], N.up[13][0], N.gl[3][0], N.hi[1][0]].join(", ").toLowerCase());
   assert.equal(F.words({ ...BASE, up: 13, hi: 1 }, 1), N.up[13][0].toLowerCase()); assert.ok(!SKINS.some((i) => F.words({ ...BASE, sk: i }).includes(N.sk[i][0].toLowerCase())));
+  assert.match(F.words({ ...BASE, tm: 17 }), /^leksand \(blå-vit\)$/); for (let tm = 1; tm <= 22; tm++) assert.ok(F.words({ ...BASE, tm }).length > 4);
   w.I18N.lang = "en"; assert.equal(F.words({ ...BASE, up: 13 }), N.up[13][1].toLowerCase());
 });
 test("B: nobody gets a random face: a person with no character = a wooden person with the initial, my own empty place = a dashed line", () => {
