@@ -196,19 +196,22 @@ async function open(browser, o = {}) {
       // time is up: the server says "reminded"
       S.tick = { v: 1, now: new Date().toISOString(), mine: { walk_id: 9, minutes: 20, due_at: iso(0.1), reminded_at: new Date(Date.now() - 2000).toISOString(), alert_at: null, now: new Date().toISOString() }, alerts: [], push: [9] };
       await page.evaluate(() => window.GW._tick()); await wait(page, 1200);
-      const ov = await page.evaluate(() => { const o = document.querySelector(".gw-ov"); return o ? { t: o.innerText, first112: !!o.querySelector(".gw-ov-c > a[href='tel:112']:first-child") } : null; });
-      ok("5 'Är du hemma?' overlay with countdown, 112 first", ov && /Är du hemma\?/.test(ov.t) && /Svara inom \d+ s/.test(ov.t) && ov.first112, ov);
+      // Lane home (1 Jan 2027, research T3 + R8): the card stands in PN.alarm (js/alarm.js: the browser's top layer), no more .gw-ov. The first button is
+      // the answer, "Ja, jag är hemma": no answer in 30 s alarms the friends. "Ring 112" stands on the card too, in red beside "Jag behöver hjälp".
+      const ov = await page.evaluate(() => { const o = document.querySelector("#pn-alarm .al-card:not([hidden])"); return o ? { t: o.innerText, first: o.querySelector(".al-b").textContent, has112: !!o.querySelector("a[href='tel:112']") } : null; });
+      ok("5 'Är du hemma?' card with countdown, the answer first, 112 on it", ov && /Är du hemma\?/.test(ov.t) && /Svara inom \d+ s/.test(ov.t) && /^Ja, jag är hemma/.test(ov.first) && ov.has112, ov);
       await shot(page, "gw-5-are-you-home");
       S.tick = { v: 1, mine: null, alerts: [], push: [] };
-      await page.click(".gw-ov-home"); await wait(page, 1200);
-      ok("5 'Ja, jag är hemma' → walk_timer_ok + overlay gone", called("walk_timer_ok", (b) => b.p_walk_id === 9) && !(await page.$(".gw-ov")));
+      await page.click("#pn-alarm .al-card:not([hidden]) .al-pri"); await wait(page, 1200);
+      ok("5 'Ja, jag är hemma' → walk_timer_ok + the card is gone", called("walk_timer_ok", (b) => b.p_walk_id === 9) && !(await page.$("#pn-alarm .al-card")));
+      await page.evaluate(() => { const b = document.querySelector(".hm1-card .hm-ok"); if (b) b.click(); });   // the calm card "Skönt att du är hemma"
       // viewer side: an alert from Lisa
       S.tick = { v: 1, mine: null, push: [], alerts: [{ walk_id: 12, name: "Lisa", due_at: iso(3), alert_at: iso(0.2), last_lat: 60.1489, last_lng: 15.1801, last_at: iso(6), ok_at: null }] };
       await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await wait(page, 500);
       await page.evaluate(() => window.GW._tick()); await wait(page, 1500);
-      const al = await sheetText(page);
-      first = await page.evaluate(() => { const b = document.getElementById("sheet-body"); return !!(b && b.firstElementChild && b.firstElementChild.matches("a[href='tel:112']")); });
-      ok("5 viewer alert sheet: 'Lisa har inte svarat', last position, 112 first", /Lisa har inte svarat|skulle höra av sig/.test(al) && /Senaste plats kl/.test(al) && first, al);
+      // lane home: the friend's alarm stands in PN.alarm too. It was a sheet: under a photo or the camera nobody saw it, and it was stored as "seen" before it opened.
+      const al = await page.evaluate(() => { const o = document.querySelector("#pn-alarm .al-card:not([hidden])"); return o ? { t: o.innerText, has112: !!o.querySelector("a[href='tel:112']") } : { t: "" }; });
+      ok("5 viewer alarm: 'Lisa har inte svarat', the last place with its time, 112 on it", /Lisa har inte svarat/.test(al.t) && /kl \d\d:\d\d/.test(al.t) && al.has112, al);
       await shot(page, "gw-5-viewer-alert");
       ok("5 no page errors", errs.length === 0, errs);
       await ctx.close();
