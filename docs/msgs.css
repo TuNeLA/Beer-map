@@ -1,0 +1,26 @@
+/* PintsNow — msgs.css: where a short message stands when something is open, and the face of the person it is about (js/msgs.js; lane messages,
+   1 Jan 2027). The normal place over the dock and the look of the box stay in pnds.css ("lane:a2ui toast"). js/msgs.js chooses the place:
+   html.msg-top = a window is open: the first free strip from the top (--msg-y = px below the safe area). html.msg-up = the map, but a card with
+   buttons stands over the dock: the message stands above it (--msg-b). Three times #toasts = it wins over every older place rule (styles,
+   pnds, party, polish2, filmcam, friendcard). Under .gw-ov ("Är du hemma?", 10100) and over every other screen. */
+html.msg-top body #toasts#toasts#toasts{top:calc(var(--sat,0px) + var(--sp-2,8px) + var(--msg-y,0px)) !important;bottom:auto !important;justify-content:flex-start !important;z-index:10090 !important}
+html.msg-up body #toasts#toasts#toasts{bottom:var(--msg-b) !important}
+/* at the top it is a low line: the strip over a tall sheet is about 60 px on a phone with a notch */
+html.msg-top body #toasts>.toast{padding:var(--sp-2,8px) var(--sp-2,8px) var(--sp-2,8px) var(--sp-4,16px) !important;min-height:56px;gap:var(--sp-3,12px);line-height:20px;animation-name:msgIn}
+@keyframes msgIn{from{opacity:0;transform:translateY(-8px)}}
+#toasts.msg-slide{animation:msgSlide var(--m-4,200ms) var(--e-std,ease)}
+#toasts.msg-fade{animation:msgFade var(--m-4,200ms) var(--e-std,ease)}
+@keyframes msgSlide{from{translate:0 var(--msg-dy,0)}}
+@keyframes msgFade{from{opacity:0}}
+
+/* the face: who it is before you read. In the code it is the last child (other files read the first <span> as the text) */
+#toasts>.toast>.msg-face,body>.toast.pn-toast-out>.msg-face{order:-1;flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:var(--pnav-bg,var(--ds-raised));color:var(--ds-on-amber);font:700 var(--fs-18)/1 var(--ds-sans);font-style:normal;box-shadow:0 0 0 2px var(--ds-amber)}
+.msg-face::before{content:attr(data-i)}
+.msg-face.has{background:var(--ds-raised)}
+.msg-face.has::before{content:none}
+.msg-face>.bm-av{display:block;width:40px;height:40px;object-fit:cover}
+#toasts>.toast.msg-who>.pn-toast-i,body>.toast.pn-toast-out.msg-who>.pn-toast-i,#toasts>.toast.t-face>.pn-toast-i,#toasts>.toast.t-face>.msg-face{display:none}
+html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !important}
+
+@media (prefers-reduced-motion:reduce){html.msg-top body #toasts>.toast,#toasts.msg-slide,#toasts.msg-fade{animation:none !important}}

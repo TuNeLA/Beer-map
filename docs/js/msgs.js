@@ -1,0 +1,189 @@
+/* PintsNow — PN.msgs: ONE place and ONE clock for every short message (#toasts). Lane messages, 1 Jan 2027 (research T3, chapter 4).
+   Why: a message lay on the button or on the answers of an open card, a sheet or a game (gallery: game-27, 28, 46, 53-60, bar-18, home-15).
+   js/app-ui.js toast() decides WHICH message shows. This file decides:
+   1. WHERE. Nothing is open: over the dock (pnds.css, --pn-toast-b), and over any card that stands there. A window is open (a sheet, the
+      card of a bar, a game, the camera, a chat): the first free strip from the top of the screen. It asks the screen itself
+      (elementFromPoint), so there is no list of windows to keep up to date: a strip with a button, a field or an answer under it costs the
+      most, then a thing you can tap, then text. The cheapest strip wins, and a higher one wins over a lower one.
+      It looks when a message comes and when a window opens or closes, never while you scroll: a message does not jump.
+   2. HOW LONG. By the number of words: 0.45 s a word at night (20-06), 0.33 s in the day (the speed of subtitles), + 2 s with a button,
+      4 to 14 s, "Ångra" at least 10 s. A time in the call only makes it longer (exact: true = as given). The clock stands while the app is hidden.
+   3. WHO. A message about a friend shows the face first (who: "Oskar" in the call, or the text starts with the name of a friend).
+   4. ONCE. see: "#chief-banner" = the same news stands in that box: when it is in sight, no message.
+   Hooks in js/app-ui.js: opts() at the start of toast(), dress() when it is built, clock() at the end of toastShow().
+   Tests: tests/unit/messages.test.mjs (ms, pick, whoIn, opts, clock), tests/e2e/messages-pw.js (the screen). */
+(function () {
+  "use strict";
+  var PN = window.PN = window.PN || {}, D = document, STEP = 10, COL = 24;
+  function $(id) { return D.getElementById(id); }
+
+  /* ---------- 2. how long ---------- */
+  var UNDO = /^(Ångra|Undo)$/, DONE = /^(Klart|Sparat|Sparad|Kopierat|Kopierad|Skickat|Skickad|Ångrat|Done|Saved|Copied|Sent|Undone)(?=[\s.!,:]|$)/;
+  function plain(s) { return String(s == null ? "" : s).replace(/^[^\p{L}\p{N}]+/u, ""); }
+  function words(s) { var x = String(s == null ? "" : s).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return x ? x.split(" ").length : 0; }
+  function hour() { try { return window.U.hourSthlm(new Date()); } catch (e) { return new Date().getHours(); } }
+  function ms(text, o, h) {
+    o = o || {}; h = h == null ? hour() : h;
+    if (o.ms === 0 || o.exact) return o.ms;
+    var n = words(text), t = (h >= 20 || h < 6 ? 1500 + 450 * n : 1000 + 330 * n) + (o.action ? 2000 : 0);
+    return Math.max(o.ms || (o.action ? 7000 : 4000), o.action && UNDO.test(o.action.label) ? 10000 : 0, Math.min(14000, t));
+  }
+
+  /* ---------- 4. once ---------- */
+  // Texts that the map tells better, or that nobody needs (T3, "✕"): the card of js/mapempty.js says that nobody is out.
+  var GONE = { "pn-nodata": 1 };
+  function sees(sel) {   // is that box in sight now: on the screen, and no window over it?
+    return Array.prototype.filter.call(D.querySelectorAll(sel), function (e) {
+      var r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return false;
+      var t = D.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && e.contains(t);
+    })[0] || null;
+  }
+  // toast(msg, o): the options as they will be used, or null = do not show it
+  function opts(msg, o) {
+    if (GONE[o.id] || (o.see && sees(o.see))) return null;
+    var r = Object.assign({}, o, { ms: ms(msg, o) });
+    if (!r.err && !r.ok && DONE.test(plain(msg))) r.ok = true;   // a done thing has a check, not an "i"
+    return r;
+  }
+
+  /* ---------- 3. who ---------- */
+  var VERB = "är|ä|går|gick|vill|har|klev|behöver|undrar|knuffar|bjöd|letar|startade|frågar|kan|kommer|skålar|skickade|svarade|hämtar|kör|is|wants|has|needs|asks|can|comes|cheers|sent|started|invited|walks|nudges";
+  var ACTS = new RegExp("^(:| (" + VERB + ")(?=[\\s:,.!?]|$))");
+  // the friend that a text is about: "Oskar: var är ni?", "Oskar går hem". Only a name that I know, and only before ":" or a thing that a person does ("Max 5 bilder" is nobody).
+  function whoIn(text, names) {
+    var s = plain(text);
+    return names.filter(function (n) { return n && s.indexOf(n) === 0 && ACTS.test(s.slice(n.length)); }).sort(function (a, b) { return b.length - a.length; })[0] || "";
+  }
+  function friends() {
+    var o = {}, S = PN.s || {};
+    (S.beers || []).forEach(function (b) { if (b && b.friend_name) o[b.friend_name] = 1; });
+    (S.checkins || []).forEach(function (c) { if (c && c.is_friend && c.name) o[c.name] = 1; });
+    try { window.AVATAR._caches().forEach(function (c) { Object.keys((c && c.byName) || {}).forEach(function (n) { o[n] = 1; }); }); } catch (e) {}
+    return Object.keys(o);
+  }
+  function whoOf(text, o) {
+    if (o.who || o.err) return o.err ? "" : o.who;
+    var m = /^(dm|chat)-/.test(o.id || "") && /^([^:]{1,24}): /.exec(plain(text));   // a line of a chat starts with the name
+    return m ? m[1] : whoIn(text, friends());
+  }
+  // The face stands first (css order) but is last in the code: other files read the first <span> as the text. The letter is css too, so nobody hears or copies "O".
+  function dress(el, span, o) {
+    var who = ""; try { who = whoOf(span.textContent, o); } catch (e) {}
+    if (!who) return;
+    var P = PN.pnav, f = D.createElement("i"), img = ""; f.className = "msg-face" + (P && P.col ? " pnav-c" + P.col(who) : ""); f.setAttribute("aria-hidden", "true");
+    f.setAttribute("data-i", P && P.initial ? P.initial(who) : who.charAt(0).toUpperCase());
+    try { img = window.AVPINS.img({ friend_name: who }); } catch (e) {}
+    f.innerHTML = img || ""; if (f.firstChild) f.classList.add("has");
+    el.appendChild(f); el.classList.add("msg-who");
+  }
+
+  /* ---------- 2. the clock stands while the app is hidden ---------- */
+  var clocks = [];
+  function clock(el, hold, go) {
+    clocks = clocks.filter(function (c) { return c[0].isConnected; }); clocks.push([el, hold, go]);
+    if (D.hidden) hold();
+  }
+  D.addEventListener("visibilitychange", function () {
+    clocks.forEach(function (c) { if (c[0].isConnected) c[D.hidden ? 1 : 2](); });
+    if (!D.hidden) soon();
+  });
+
+  /* ---------- 1. where ---------- */
+  // row(i) = what lies under line i: { c: points on a button, field, link, s: points on a thing with a pointer, t: points on text }.
+  // need = lines that the message takes, max = lines on the screen. The cheapest place; equal = the highest.
+  function pick(row, need, max) {
+    var rows = [], best = null;
+    for (var i = 0; i + need <= max; i++) {
+      var c = 0, s = 0, t = 0, far = i * STEP / 12;
+      if (best && far >= best.cost) break;
+      for (var j = i; j < i + need; j++) { var r = rows[j] || (rows[j] = row(j)); c += r.c; s += r.s; t += r.t; }
+      var cost = c * 1000 + s * 20 + t * 3 + far;
+      if (!best || cost < best.cost) best = { i: i, cost: cost, c: c };
+    }
+    return best || { i: 0, cost: 0, c: 0 };
+  }
+  var CTRL = "button,a[href],input,textarea,select,summary,label,[role=button],[role=switch],[role=radio],[role=tab],[role=option],[role=checkbox],[role=slider],[contenteditable=true]";
+  function under(box, x, y) {
+    var e = D.elementFromPoint(x, y);
+    return e && box.contains(e) ? D.elementsFromPoint(x, y).filter(function (n) { return !box.contains(n); })[0] : e;
+  }
+  function line(box, l, r, y) {
+    var o = { c: 0, s: 0, t: 0 };
+    if (y < 0 || y >= innerHeight) { o.c = 9; return o; }
+    for (var x = l + 4; x < r + COL - 4; x += COL) {
+      var e = under(box, Math.min(x, r - 4), y); if (!e || e.id === "backdrop" || e.id === "sheet") continue;
+      var m = e.closest("#map"), p = m && e.closest(".olnu-sheet,.leaflet-popup,.mapboxgl-popup"); if (m && !p) continue;   // the map itself: a pin under a message is fine
+      var b = e.closest(CTRL);
+      if (b && !b.disabled) o.c++;
+      else if (getComputedStyle(e).cursor === "pointer") o.s++;
+      else if (/^(IMG|CANVAS|VIDEO|svg|path)$/.test(e.tagName) || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) o.t++;
+    }
+    return o;
+  }
+  // a window is open: the sheet, the card of a bar, or a full screen / dialog (the same test as js/pnds.js ds40, but now and not at its next tick)
+  function win() {
+    var s = $("sheet"); if (s && !s.hidden) return "sheet";
+    if (D.body.classList.contains("barsheet-open")) return "card";
+    return Array.prototype.some.call(D.querySelectorAll('[aria-modal="true"]'), function (e) {
+      if (e.id === "sheet" || e.id === "pn-splash" || e.hidden || !e.getClientRects().length) return false;
+      var c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden";
+    }) ? "full" : "";
+  }
+  var at = null, tms = [], seenAt = 0;   // at = { win, top } while a message stands on a place that this file chose
+  function setAt(mode, y) {
+    var R = D.documentElement;
+    R.classList.toggle("msg-top", mode === "top"); R.classList.toggle("msg-up", mode === "up");
+    if (mode) R.style.setProperty(mode === "top" ? "--msg-y" : "--msg-b", Math.round(y) + "px");
+  }
+  function free(box, r) { for (var y = r.top + 2; y < r.bottom + STEP; y += STEP) if (line(box, r.left, r.right, Math.min(y, r.bottom - 2)).c) return false; return true; }
+  function place() {
+    var box = $("toasts"); if (!box) return;
+    if (!box.firstElementChild) { at = null; setAt(""); watch(false); return; }
+    watch(true);
+    var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
+    if (at && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) return;   // it stands well: no jump
+    box.style.removeProperty("top"); box.style.removeProperty("bottom");
+    setAt(""); r = box.getBoundingClientRect();
+    if (!w && !free(box, r)) {   // the map, but a card with buttons stands over the dock: go up until it is free
+      for (y0 = r.top - STEP; y0 > innerHeight * 0.3; y0 -= STEP) if (free(box, { top: y0 - 4, bottom: y0 + h + 4, left: r.left, right: r.right })) break;
+      if (y0 > innerHeight * 0.3) setAt("up", innerHeight - y0 - h); else w = "full";
+    }
+    if (w) {
+      setAt("top", 0); r = box.getBoundingClientRect(); h = r.height; y0 = r.top;
+      var b = pick(function (i) { return line(box, r.left, r.right, y0 + i * STEP); }, Math.ceil((h + 4) / STEP) + 1, Math.floor((innerHeight - y0) / STEP));
+      if (b.i) setAt("top", b.i * STEP);
+    }
+    r = box.getBoundingClientRect();
+    var from = at && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height }; seenAt = performance.now();
+    if (from) move(box, from);
+    Array.prototype.forEach.call(box.children, function (t) { var q = t.getBoundingClientRect(); if (q.width) t._pnRect = { left: q.left, top: q.top, width: q.width }; });   // js/pnds.js toastOut: it fades where it stands
+  }
+  // a window opened or closed: a short way is a slide, a long way is a fade (nothing flies over the screen). Motion: msgs.css.
+  function move(box, dy) {
+    box.style.setProperty("--msg-dy", Math.round(dy) + "px");
+    box.classList.remove("msg-slide", "msg-fade"); void box.offsetWidth;
+    box.classList.add(Math.abs(dy) > 120 ? "msg-fade" : "msg-slide");
+  }
+  // before the next paint, and again when a window has slid in and its rows are there. Not later: it must not move while you scroll.
+  function soon() {
+    tms.forEach(clearTimeout); requestAnimationFrame(place);
+    tms = [180, 420, 900].map(function (t) { return setTimeout(place, t); });
+  }
+  var eye = null, looks = false;
+  function watch(on) {   // the page is watched only while a message stands there
+    if (on === looks || !window.MutationObserver) return; looks = on;
+    if (!eye) eye = new MutationObserver(soon);
+    eye.disconnect(); if (!on) return;
+    eye.observe(D.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+    if ($("sheet")) eye.observe($("sheet"), { attributes: true, attributeFilter: ["hidden"] });
+  }
+  function start() {
+    var box = $("toasts"); if (!box || !window.MutationObserver) return;
+    new MutationObserver(soon).observe(box, { childList: true, subtree: true, characterData: true });
+    addEventListener("resize", soon); if (window.visualViewport) window.visualViewport.addEventListener("resize", soon);
+  }
+  if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
+
+  PN.msgs = { opts: opts, dress: dress, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win };
+  if (PN.mod) PN.mod("MSGS");
+})();
