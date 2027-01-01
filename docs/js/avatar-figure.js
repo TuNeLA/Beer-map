@@ -301,7 +301,7 @@
   function words(spec, dry) {
     var AV = A(), s = AV.migrate(JSON.parse(JSON.stringify(spec || {}))), i = window.I18N && window.I18N.lang === "en" ? 1 : 0, o = [], team = s.tm && PN.hockey && PN.hockey.team(s.tm);
     function add(k) { var n = s[k] && AV.NAMES[k] && AV.NAMES[k][s[k]]; if (n) o.push(n[i]); }
-    add("hw"); if (team) o.push(PN.hockey.label(team)); else if (AV.NAMES.up[s.up | 0]) o.push(AV.NAMES.up[s.up | 0][i]);
+    add("hw"); if (team) o.push(PN.hockey.label(team, !i)); else if (AV.NAMES.up[s.up | 0]) o.push(AV.NAMES.up[s.up | 0][i]);
     add("nk"); add("gl"); if (!(dry && (ALCO[s.hi | 0] || dry > 1 && GLASS[s.hi | 0]))) add("hi");
     return o.join(", ").toLowerCase();
   }
