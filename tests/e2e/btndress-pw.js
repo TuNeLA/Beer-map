@@ -19,7 +19,9 @@ const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || ".");
 const BASE = "http://127.0.0.1:" + PORT + "/";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 600))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
-const DRESS = [["xmas", "none", "santa"], ["newyear", "none", "party"], ["valborg", "none", "cap"], ["midsummer", "none", "crown"], ["autumn", "none", "leaves"]];
+const DRESS = [["xmas", "none", "santa"], ["newyear", "none", "party"], ["valborg", "none", "cap"], ["midsummer", "none", "crown"], ["autumn", "none", "leaves"],
+  // 1 Jan 2027, the feasts of January and February (js/seasoncal.js): star singers' star, straw goat, dancing lion, semla, hearts; "seollal" = a phone in Seoul
+  ["star", "none", "star"], ["knut", "none", "goat"], ["lunar", "none", "lion"], ["seollal", "none", "pouch"], ["semla", "none", "semla"], ["heart", "none", "hearts"]];
 
 async function open(b, vp, o = {}) {
   const { ctx, page } = await ctxFor(b, vp, { reduced: !!o.reduced });
@@ -35,7 +37,7 @@ async function open(b, vp, o = {}) {
   return { ctx, page, errs, S };
 }
 // snow = the snow look (I-144); "" = the daily pick. A fixed look keeps the pictures and the checks the same on every day.
-const force = async (page, season, wx, snow) => { await page.evaluate(([s, w, n]) => { PNSeason._force({ season: s, wx: w, snow: n || "" }); PNDress.place(); }, [season, wx, snow]); await wait(page, 500); };
+const force = async (page, season, wx, snow) => { await page.evaluate(([s, w, n]) => { const kr = s === "seollal"; PNSeason._force({ season: s, date: kr ? "2027-02-06T20:00" : undefined, tz: kr ? "Asia/Seoul" : "", langs: kr ? ["ko"] : null, wx: w, snow: n || "" }); PNDress.place(); }, [season, wx, snow]); await wait(page, 500); };
 const rest = (page) => page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m));
   try { PN.s.meState && (PN.s.meState.undo_until = null); } catch (e) {} PN.tickCooldown(); });
 

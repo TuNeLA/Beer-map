@@ -24,9 +24,11 @@ function stubWindow(extra) {
   return Object.assign(w, extra || {});
 }
 
+const FIRST = { "js/seasonclock.js": ["PNCal", "js/seasoncal.js"] };   // this file reads a table from the one before it in index.html
 export function loadScript(rel, extra) {
-  const w = stubWindow(extra);
-  vm.runInNewContext(read(rel), vm.createContext(w), { filename: rel });
+  const w = stubWindow(extra), c = vm.createContext(w), f = FIRST[rel];
+  if (f && !w[f[0]]) vm.runInContext(read(f[1]), c, { filename: f[1] });
+  vm.runInContext(read(rel), c, { filename: rel });
   return w;
 }
 
