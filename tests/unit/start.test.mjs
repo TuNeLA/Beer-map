@@ -206,3 +206,8 @@ test("the whole glass: when it works the old half goes (ios-short), when the hei
   p = glass({ home: true, beta: true }); assert.ok(p.cls.has("ios-short")); p.wait(); assert.ok(p.cls.has("ios-short"), "nothing changed on the phone: the first half stays");
   assert.match(rd("hands.css"), /@media \(display-mode:standalone\) and \(orientation:portrait\)\{html\.ios-full\{min-height:min\(100lvh/);
 });
+test("the queue for calm pop-ups: a tick box that has the focus is no typing (an iPhone leaves it there after the tick of a skål, and then no question ever came)", () => {
+  const a = { tagName: "INPUT", type: "checkbox" }, doc = { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [], body: { className: "" }, activeElement: a, hidden: false };
+  const w = loadScript("js/popq.js", { document: doc, performance: { now: () => 60000 }, getComputedStyle: () => ({}), setInterval: () => 0, clearInterval() {}, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} } });
+  assert.equal(w.PN.popq.idle(), true); doc.activeElement = { tagName: "INPUT", type: "text", getClientRects: () => [1] }; assert.equal(w.PN.popq.idle(), false, "a text field on the screen"); doc.activeElement = doc.body; assert.equal(w.PN.popq.idle(), true);
+});
