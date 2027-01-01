@@ -1,6 +1,6 @@
 /* PintsNow — 🗺️ KARTZONER: kommun / län zones on the zoomed-out map (CONTRACT "KARTZONER"; owner 2026-11-07).
    window.ZONES, app.js mods(): init, onPoll, onPublicPoll. Loaded after glmap.js. Mapbox GL only (the raster fallback has no zones).
-   - Leaflet zoom < 6.6: the 21 län · 6.6 – 10.5: the 290 kommuner (fade out 9.5 → 10.5, the bar pills / heat take over from 11).
+   - Leaflet zoom < 6.6: the 21 län · 6.6 – 11: the 290 kommuner (the colour fades out 8 → 10.5, the number stays until the bars with people take over at 11).
      Colour = people out tonight (absolute steps, same for everyone): 0 · några (1–2) · 3–9 · 10–24 · 25+; a calm static glow
      on the border of a zone with 10+ (no pulse: no per-frame work, ≤ 2 Hz rule kept).
    - Labels (images, like the GL bar names): län = name · "🍺 47 ute" / "🍺 några ute" / "lugnt" · "👑 Ludvika" (busiest kommun);
@@ -10,7 +10,7 @@
    - Tap a zone = zoom in (län → its kommuner, kommun → its bars). A GL bar tap (glmap.js) wins. If GL has not drawn the
      zone layer at the tap yet, the zone is found in JS (zoneAt) from the same border files.
    - Borders: docs/zones/lan.json + kommuner.json (SCB Digitala gränser, CC0, simplified; ~65 KB gzip), fetched only the first
-     time the map is zoomed out below 10.5. Counts: RPC zone_counts (0221, cached 60 s on the server; < 3 = "några", never a
+     time the map is zoomed out below 11. Counts: RPC zone_counts (0221, cached 60 s on the server; < 3 = "några", never a
      position), asked when zones are in view and the last answer is > 60 s old (shared poll + moveend), never while hidden. */
 (function () {
   "use strict";
@@ -27,6 +27,9 @@
   var Z_CTRY = 4.8, SCT = "olnu-zc-pt", L_CT = "olnu-zc-lbl", sigC = "";
   var CTRY = { SE: ["Sverige", "Sweden", 16.2, 62.4] };
   var AGE_IN = 5 * 60e3;   // fixM T-15: zoomed in only the top bar pill needs the counts: every 5 min (lane perf budget; a tap refreshes)
+  // lane locate (T9-maps gap b): the kommun NUMBER stays until the bars with people take over, at zoom 11 (app-core.js HOT_ZOOM). Before, the chip was
+  // gone from 10.1 and the town lantern came at 11: in between no town had a number. Z_OFF = only the COLOUR of the area ends there.
+  var Z_TOWN = 11;
   var SK = "olnu-zk", SL = "olnu-zl", SKL = "olnu-zk-pt", SLL = "olnu-zl-pt";
   var L_LF = "olnu-zl-fill", L_LG = "olnu-zl-glow", L_LL = "olnu-zl-line", L_KF = "olnu-zk-fill", L_KG = "olnu-zk-glow", L_KT = "olnu-zk-lbl", L_LT = "olnu-zl-lbl", L_LQ = "olnu-zl-lblq", L_LC = "olnu-zl-lblc";
   var EMPTY = { type: "FeatureCollection", features: [] };
@@ -43,7 +46,7 @@
 
   function glm() { try { var b = window.BASEMAP; return b && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
   function zoom() { return map ? map.getZoom() : 99; }
-  function wanted() { return !!(map && glm() && zoom() < Z_OFF); }
+  function wanted() { return !!(map && glm() && zoom() < Z_TOWN); }
   function nf(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 
   /* ---------- borders (lazy) ---------- */
@@ -196,13 +199,23 @@
     return out;
   }
   /* ds41 zonefr END */
+  // lane locate: the number of a kommun stands at its TOWN (js/cities.js), where the people are, else at its busiest bar, else in the middle of its
+  // area. The middle is often forest: 17 km from the town in Ludvika, 50 km in Kiruna. So at zoom 10 the number of the town was not in view.
+  function townAt(p, c) {
+    var t = null, b = p.b; try { t = (window.CITIES ? window.CITIES.list : []).filter(function (x) { return x.name === p.n; })[0] || (c && c.bar && window.BARS.byId(c.bar)); } catch (e) {}
+    return t && t.lng > b[0] && t.lat > b[1] && t.lng < b[2] && t.lat < b[3] ? [t.lng, t.lat] : [p.x, p.y];
+  }
   function barName(id) { try { var b = window.BARS && window.BARS.byId && window.BARS.byId(id); return b && b.name ? String(b.name).slice(0, 22) : null; } catch (e) { return null; } }
 
   /* ---------- layers ---------- */
   var VIS = ["!=", ["coalesce", ["get", "hid"], 0], 1];   // map M3: a label with no free side waits for the next move
-  var COL = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, "#2A3557", 1, "#C2650A", 2, "#F5A623", 3, "#FF9A1F", "#FFC24D"];
-  var ALPHA = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, 0.16, 1, 0.26, 2, 0.38, 3, 0.48, 0.58];
-  var ALPHA_K = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, 0, 1, 0.2, 2, 0.3, 3, 0.4, 0.5];   // ds44: kommun = the soft heat only
+  /* lane locate (T9-maps 7 + 12): the steps on the new dark ground (js/basemap.js). Before, the fill was so thin that the ground decided the colour:
+     the same step looked up to 30 apart (CIEDE2000) on land and on forest, two steps only 7. Now a step is at least 11, the ground changes the
+     same step by 14 at most. Light = more people. Test: tests/unit/zonecolours.test.mjs. */
+  var COL = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, "#2A3557", 1, "#8A5A1E", 2, "#C27A1E", 3, "#F0A12A", "#FFD27A"];
+  var ALPHA = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, 0.16, 1, 0.55, 2, 0.6, 3, 0.68, 0.78];
+  var ALPHA_K = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, 0, 1, 0.55, 2, 0.6, 3, 0.68, 0.78];   // ds44: a kommun with nobody out has no fill
+  var ALPHA_N = ["match", ["coalesce", ["feature-state", "lv"], 0], 0, 0, 1, 0.3, 2, 0.32, 3, 0.34, 0.36];   // close in (zoom 9.5) a kommun fills the screen: a quiet tint, the faces and the chip lead
   // Leaflet zoom = GL zoom + 1
   function addL(m, spec, before) { if (m.getLayer(spec.id)) return; try { m.addLayer(spec, before && m.getLayer(before) ? before : undefined); } catch (e) { try { delete spec.slot; m.addLayer(spec); } catch (x) {} } }
   function ensure() {
@@ -226,7 +239,7 @@
       if (m.getSource(SK)) {
         addL(m, { id: L_KF, type: "fill", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_OFF - 1,
           paint: { "fill-color": COL, "fill-emissive-strength": 1,   /* ds44: a kommun with nobody out has no fill */
-            "fill-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ALPHA_K, Z_OFF - 2, ALPHA_K, Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
+            "fill-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ALPHA_K, 7, ALPHA_K, Z_OFF - 2, ALPHA_N, Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
         addL(m, { id: L_KG, type: "line", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_OFF - 1,
           paint: { "line-color": "#FFB43C", "line-width": 6, "line-blur": 6, "line-emissive-strength": 1,
             "line-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_OFF - 2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
@@ -251,8 +264,8 @@
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
         paint: { "icon-emissive-strength": 1 } }, above);   // a1map I-11
-      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_OFF - 1 - 0.4, filter: VIS, layout: lblLay,
-        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1 + 0.25, 1, Z_OFF - 2, 1, Z_OFF - 1 - 0.4, 0] } }, above);
+      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_TOWN - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (cls() takes it away when the map stands still at 11 or more)
+        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1, 1, Z_TOWN - 1, 1, Z_TOWN - 1 + 0.35, 0] } }, above);
       // glmap.js may have added its layers after ours (style reload): keep the labels under the bars
       if (above) [L_LQ, L_LT, L_LC, L_CT, L_KT].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, "olnu-place"); } catch (e) {} });
       ready = true;
@@ -262,7 +275,7 @@
   var sigK = "", sigL = "";
   function paint() {
     var m = gm; if (!ready || !m) return;
-    var frK = geo.k ? friendsBy("k") : {}, frL = geo.l ? friendsBy("l") : {};   // ds41: friends in the pill
+    var frK = geo.k ? friendsBy("k") : {};   // a kommun with friends gets its chip, also when the number is too small to show
     try {
       if (geo.l && m.getSource(SL)) geo.l.features.forEach(function (f) { var c = lc(f.properties.l); m.setFeatureState({ source: SL, id: f.id }, { lv: lvl(c ? c.n : 0, c && c.some) }); });
       var hk = null; try { var hh = window.U && window.U.ls ? window.U.ls.getJSON("olnu.home", null) : null, ll = hh && isFinite(hh.lat) ? hh : (A && A.lastLoc ? A.lastLoc() : null); if (ll && geo.k) hk = zoneAt0("k", +ll.lat, +ll.lng); } catch (e) {}   // ds44: home kommun
@@ -276,8 +289,8 @@
       if (geo.l) {
         var lf = geo.l.features.map(function (f) {
           var p = f.properties, c = lc(p.l), top = c && c.top && byK[c.top] ? byK[c.top].properties.n : null;
-          var img = labelImg(m, p.n, countLine(c), top, true, c && c.n >= 10, frL[p.l]);
-          return { type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] }, properties: { img: img, ci: c ? chipImg(m, p.n, c.some || !c.n ? ZW.nagra : nf(c.n), frL[p.l]) : "", sk: -(c ? (c.n || 1) : 0), l: p.l, q: c ? 0 : 1 } };
+          var img = labelImg(m, p.n, countLine(c), top, true, c && c.n >= 10, null);   // lane locate: no friends row ("Oskar +4"): the faces beside the chip say it (nightmap I-78: "Oskar +3" on the same spot)
+          return { type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] }, properties: { img: img, ci: c ? chipImg(m, p.n, c.some || !c.n ? ZW.nagra : nf(c.n), null) : "", sk: -(c ? (c.n || 1) : 0), l: p.l, q: c ? 0 : 1 } };
         }), s1 = lf.map(function (f) { return f.properties.img; }).join();
         lastF[SLL] = lf; if (s1 !== sigL) { sigL = s1; place(SLL); }   // map M3: place() picks the free side, then setData
       }
@@ -286,8 +299,8 @@
         var kf = [];
         Object.keys(counts.kk).concat(Object.keys(frK).filter(function (k) { return !counts.kk[k]; })).forEach(function (code) {
           var f = byK[code]; if (!f) return; var p = f.properties, c = counts.kk[code] || { n: 0, some: true }, bn = c.bar ? barName(c.bar) : null;
-          kf.push({ type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] },
-            properties: { img: labelImg(m, p.n, countLine(c), bn || null, false, c.n >= 10, frK[p.k]), sk: -(c.n || 1) - (frK[p.k] ? 1000 : 0), k: p.k } });
+          kf.push({ type: "Feature", id: f.id, geometry: { type: "Point", coordinates: townAt(p, c) },
+            properties: { img: labelImg(m, p.n, countLine(c), bn || null, false, c.n >= 10, null), sk: -(c.n || 1) - (frK[p.k] ? 1000 : 0), k: p.k } });
         });
         var s2 = kf.map(function (f) { return f.properties.img; }).join();
         lastF[SKL] = kf; if (s2 !== sigK) { sigK = s2; place(SKL); }
@@ -572,7 +585,7 @@
       if (!isL) { var fp = zonePins(feat); if (fp.length && fitPins(fp)) { stats.fitFr = fp.length; return; } }   // nightmap I-83: its people in view
       if (isL) map.flyTo(bounds.getCenter(), Math.max(Z_KOM + 0.25, Math.min(fz, 9)), { duration: 0.8 });   // into its kommuner
       else if (fz > z + 0.3) map.flyToBounds(bounds, { padding: [12, 12], duration: 0.8 });
-      else map.flyTo(lab ? [feat.properties.y, feat.properties.x] : e.latlng, Math.min(13, Math.max(Z_OFF + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
+      else map.flyTo(lab ? townAt(feat.properties, counts && counts.kk[feat.properties.k]).slice().reverse() : e.latlng, Math.min(13, Math.max(Z_TOWN + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
     } catch (x) { stats.skip = "err: " + String(x && x.message || x).slice(0, 80); }
   }
   // nightmap I-83: the zone chip (GL label) at a tap point: { kind: "k" | "l", f: the zone feature } or null
@@ -640,7 +653,7 @@
     var p = g.ps[0], n = g.ps.length, t = p.name.split(" ")[0] + (n > 1 ? " +" + (n - 1) : "");
     var face = p.av ? '<img alt="" decoding="async" src="' + p.av + '">' : "<i>" + pillEsc(p.name.charAt(0).toUpperCase()) + "</i>";
     var lbl = g.ps.map(function (x) { return x.name; }).join(", ") + (n > 1 ? " är ute" : " är ute");
-    return '<div class="nm-fd' + (p.av ? " nm-fd-av" : "") + '" role="button" tabindex="0" aria-label="' + pillEsc(lbl) + '" data-n="' + n + '"><span class="nm-fd-f">' + face + "</span><b>" + pillEsc(t) + "</b></div>";
+    return '<div class="nm-fd' + (p.av ? " nm-fd-av" : "") + (g.dy ? '" style="margin-top:' + g.dy + "px" : "") + '" role="button" tabindex="0" aria-label="' + pillEsc(lbl) + '" data-n="' + n + '"><span class="nm-fd-f">' + face + "</span><b>" + pillEsc(t) + "</b></div>";
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
@@ -651,8 +664,11 @@
     if (!map || !window.L) return;
     var list = fdOn() ? fdFriends() : [];
     if (!fdLayer) { if (!list.length) return; if (!map.getPane("frdots")) map.createPane("frdots").style.zIndex = 640; fdLayer = L.layerGroup().addTo(map); }
-    var gs = list.length ? fdGroups(list) : [];
-    var sig = Math.round(zoom() * 4) + "|" + gs.map(function (g) { return g.ps.map(function (p) { return p.name + (p.av ? "*" : ""); }).join("+") + "@" + g.at.join(","); }).join(";");
+    var gs = list.length ? fdGroups(list) : [], me = null;
+    // lane locate: my own marker is on the same spot: one under the other, the number chip, me, my friends (before: I was half hidden under them)
+    try { me = window.GLBARS._me(); var mp = me.px, foot = mp.r * (1 + 10 / me.r) + 3;   // (my tag hangs 10 image px under my face)
+      gs.forEach(function (g) { var q = gm.project([g.at[1], g.at[0]]); g.dy = Math.abs(mp.x - q.x) < 40 && Math.abs(mp.y - q.y) < 30 ? Math.max(0, Math.round(mp.y + foot - q.y + 7)) : 0; }); } catch (e) {}
+    var sig = Math.round(zoom() * 4) + "|" + gs.map(function (g) { return (g.dy || 0) + ":" + g.ps.map(function (p) { return p.name + (p.av ? "*" : ""); }).join("+") + "@" + g.at.join(","); }).join(";");
     stats.fd = gs.length;
     if (sig === fdSig) return; fdSig = sig;
     fdLayer.clearLayers();
@@ -686,16 +702,22 @@
     ".zn-un-map svg{width:20px;height:20px}" +
     "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
+  // lane locate (T9-maps 5): in the zones view the chips of js/mypins.js for "my friends are here" / "I am checked in here" / "open" lay on the friend chip and
+  // on "Du": three signs on one spot. They hide here; a place that I am going to (on my way, a call-out, an event) stays.
+  // The faces hang 8 px lower than their point: the chip of the town stands on the same point and ends 10 px over it.
+  CSS += "html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel){display:none}";
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
-    ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-50%);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
+    ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-7px);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
     "height:30px;padding:0 9px 0 2px;border-radius:15px;background:rgba(10,15,36,.92);border:1.5px solid #3DDC84;color:#3DDC84;cursor:pointer;" +
     "box-shadow:0 1px 2px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.35);font:700 12px/1 " + FONT + ";user-select:none;-webkit-user-select:none}" +
     ".nm-fd::after{content:'';position:absolute;left:50%;top:50%;width:max(100% + 8px,44px);height:44px;transform:translate(-50%,-50%)}" +
     ".nm-fd-f{width:24px;height:24px;flex:0 0 24px;border-radius:50%;overflow:hidden;background:#152050;box-shadow:0 0 0 1.5px #3DDC84;display:flex;align-items:center;justify-content:center}" +
     ".nm-fd-f img{width:100%;height:100%;display:block}.nm-fd-f i{font:700 12px/1 " + FONT + ";font-style:normal;color:#3DDC84}";
   function cls() {
-    var v = ready && !!map && !!glm() && zoom() < Z_OFF - 0.9 && !!(geo.l || geo.k), de = document.documentElement;
+    var v = ready && !!map && !!glm() && zoom() < Z_TOWN && !!(geo.l || geo.k), de = document.documentElement;   // lane locate: as long as the number shows (two numbers for one town before)
     if (v !== de.hasAttribute("data-zones")) { if (v) de.setAttribute("data-zones", ""); else de.removeAttribute("data-zones"); }
+    // lane locate: a finger that zooms in over 11 keeps the number (it fades out to 11.35); when the map stands still the lantern is there and the number goes
+    try { if (ready && gm.getLayer(L_KT) && (gm.getLayoutProperty(L_KT, "visibility") === "none") === zoom() < Z_TOWN) gm.setLayoutProperty(L_KT, "visibility", zoom() < Z_TOWN ? "visible" : "none"); } catch (e) {}
     fdSoon();   // nightmap I-78
   }
   var placeT = 0;

@@ -204,7 +204,9 @@ async function runGL(b) {
     ok(aw.drawn === 1 && !aw.cov && aw.k === "me" && here < 1, "me away from every icon: my marker exactly at my own position", [aw, here]);
     // flakefix: a slow phone (6x CPU) for this step: the old code chose the side before GL had placed the names (5 of 6 runs red)
     const cdpX = await ctx.newCDPSession(page); await cdpX.send("Emulation.setCPUThrottlingRate", { rate: 6 });
-    S.checkins = [CI(BAR.pitch, PIT, "Pitchers", { who: "Anton", mine: true, at: iso(20) })]; await poll(page, 800); await meAt(AWAY, 16); await view(page, LUD, 16, 400); await meSettle();
+    // lane locate (1 Jan 2027): checked in just now, and the phone is there. (An exact place that is newer than the check-in and over 80 m away = I have left: locate-pw.js "left")
+    await ctx.setGeolocation({ latitude: BAR.pitch[0], longitude: BAR.pitch[1], accuracy: 10 });
+    S.checkins = [CI(BAR.pitch, PIT, "Pitchers", { who: "Anton", mine: true, at: iso(0) })]; await poll(page, 800); await meAt(AWAY, 16); await view(page, LUD, 16, 400); await meSettle();
     const ci = await me(PIT);
     ok(ci.drawn === 1 && ci.k === "at" && /(Du|You)$/.test(ci.img) && ci.gap > -4, "me checked in at Pitchers (my GPS elsewhere): my marker with the Du tag beside the Pitchers icon", ci);
     const nm = await page.evaluate((id) => { const g = __gm(), m = GLBARS._me().px, r = m ? m.r * 0.8 : 0;

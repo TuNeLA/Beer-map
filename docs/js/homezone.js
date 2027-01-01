@@ -150,6 +150,7 @@
         A.getPosition().then(function (pos) {
           gps.disabled = false; picked = true;
           setPt(+pos.coords.latitude.toFixed(5), +pos.coords.longitude.toFixed(5), true);
+          var er = Math.round(pos.coords.accuracy / 10) * 10; if (er > 50) hint.textContent = L("Osäker plats, ±" + er + " m. Dra pinnen till ditt hus.", "Not exact, ±" + er + " m. Drag the pin to your house.");   // T17 spec B
         }, function (e) { gps.disabled = false; try { A.locError(e); } catch (x) {} });
       });
       box.appendChild(el("div", { class: "hz2-mapw" }, [mapEl, gps]));

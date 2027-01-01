@@ -1,7 +1,7 @@
 // townfix-pw.js — lane townfix (owner item A19, 16 Nov 2026): at town zoom a people cluster (friends away from the bars) sat ON a
 // town lantern and hid its number, and a re-drawn cluster showed for a few frames over a friends chip (CI flake of the map-pw "tz" test).
 //  1  lantern: a people cluster never overlaps a town lantern (disc + friends' faces row) or my own marker; it is still on the map, moved aside
-//  2  chip: a cluster that is re-added (a poll redraw) is hidden BEFORE the next paint where it sits under a friends chip (no flash frame)
+//  2  chip: a cluster that is re-added (a poll redraw) is hidden BEFORE the next paint where it sits under a friends chip (no flash frame; map without GL)
 // Stub GL like maplight-pw.js (real Mapbox when MAPBOX_TEST_TOKEN is set).  usage: node townfix-pw.js <port> [sections: lantern|chip]
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
 const { chromium } = require("playwright");
@@ -101,7 +101,11 @@ const hits = (a, b, m) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m 
     ok(d.ko.some((k) => k.what === "lantern") && d.nCl > 0, "z" + z + ": the lantern and the people cluster are both there (so the check means something)", d);
     ok(d.cl.length > 0 && over.length === 0, "z" + z + ": the visible people cluster covers no town lantern and not my marker, and is not hidden", over.concat(JSON.stringify(d.cl)));
   }
+  ok(errs.length === 0, "townfix: no page error", errs); await ctx.close();
+  // lane locate (1 Jan 2027): on the GL map the zones view goes to zoom 11 and shows the faces and the number chip there, no friends chip. The rule is
+  // tested where the chip still shows at zoom 10.8: on the map without GL.
   if (ONLY.test("chip")) {
+    const { ctx, page, errs } = await open(b, "raster", { extra });
     await view(page, LUD, 10.8, 2500);
     await page.waitForFunction(() => !!document.querySelector(".leaflet-mypins-pane .mp-pin"), null, { timeout: 8000 }).catch(() => {});
     await wait(page, 1700);
@@ -114,9 +118,9 @@ const hits = (a, b, m) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m 
       const ms = PN.clusters.getLayers(), n0 = chips().length; PN.clusters.clearLayers(); PN.clusters.addLayers(ms);
       const seen = []; let i = 0; const tick = () => { seen.push(bad().length); if (++i < 4) requestAnimationFrame(tick); else res({ chips: n0, ms: ms.length, seen, now: bad() }); }; requestAnimationFrame(tick); }));
     ok(r.chips > 0 && r.ms > 0 && r.seen.every((x) => x === 0), "chip: a re-added cluster under a friends chip is hidden before the first paint (4 frames, 0 visible)", r);
+    ok(errs.length === 0, "townfix chip: no page error", errs); await ctx.close();
   }
-  ok(errs.length === 0, "townfix: no page error", errs);
-  await ctx.close(); await b.close();
+  await b.close();
   console.log("\ntownfix-pw: " + pass + " pass, " + fail + " fail");
   process.exit(fail ? 1 : 0);
 })();

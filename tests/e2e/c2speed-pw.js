@@ -88,7 +88,8 @@ function counts(page) {
       const { ctx, page } = await open(b, { width: 390, height: 780 });
       await page.evaluate(() => { Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition() {}, watchPosition() { return 1; }, clearWatch() {} } }); });
       await view(page, LUD, 12, 300);
-      await page.evaluate((ll) => { PN.s.lastLoc = { lat: ll[0], lng: ll[1] }; }, VAS);
+      // lane locate (1 Jan 2027): a place has an accuracy and a time. The newest exact one wins, so the reading from the start of this page (Ludvika) goes away first
+      await page.evaluate((ll) => { const p = { lat: ll[0], lng: ll[1], acc: 20, at: Date.now() - 5 * 60e3 }; FASTPOS.last = null; PN.s.lastLoc = p; localStorage.setItem("olnu.lastFix", JSON.stringify(p)); }, VAS);
       const dt = await page.evaluate((ll) => new Promise((res) => { const t0 = performance.now(); document.getElementById("btn-locate").click();
         const tick = () => { const c = __map.getCenter(); if (Math.abs(c.lat - ll[0]) < 0.02 && Math.abs(c.lng - ll[1]) < 0.02) res(Math.round(performance.now() - t0)); else if (performance.now() - t0 > 15000) res(99999); else requestAnimationFrame(tick); }; tick(); }), VAS);
       const c = await page.evaluate(() => __map.getCenter());
@@ -96,8 +97,8 @@ function counts(page) {
       await wait(page, 5000);
       ok(!(await page.evaluate(() => /för lång tid/.test(document.body.innerText))), "I-45 no timeout error when a position is known");
       // no position at all: the error shows
-      await page.evaluate(() => { PN.s.lastLoc = null; try { localStorage.removeItem("olnu.lastFix"); } catch (e) {}
-        Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); }, watchPosition() { return 1; }, clearWatch() {} } }); });
+      await page.evaluate(() => { PN.s.lastLoc = null; FASTPOS.last = null; if (window.LOCATE) { LOCATE._st.cur = null; if (LOCATE.state() === "seek") LOCATE.tap(); } try { localStorage.removeItem("olnu.lastFix"); } catch (e) {}   // (still searching: a tap would stop that search)
+        Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); }, watchPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); return 1; }, clearWatch() {} } }); });   // lane locate: the button uses a watch too: both say "time-out"
       await page.click("#btn-locate"); await wait(page, 1200);
       ok(await page.evaluate(() => /för lång tid/.test(document.body.innerText)), "I-45 the timeout error shows when there is NO position at all");
       await ctx.close().catch(() => {});

@@ -371,7 +371,8 @@
           minZoom: Math.max(0, map.getMinZoom() - 1), maxZoom: map.getMaxZoom() - 1, attributionControl: false, renderWorldCopies: false,
           pixelRatio: Math.min(window.devicePixelRatio || 1, 2), fadeDuration: 300, antialias: false,   /* map M2: symbols fade (clusters split / merge, pills), no pop; maplabels I-150: 300 = the Mapbox default (180 + the zoom-out speed-up was ~0 ms) */ projection: "mercator",
           crossSourceCollisions: true, performanceMetricsCollection: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
-          bearingSnap: 180, clickTolerance: 4, refreshExpiredTiles: false };
+          bearingSnap: 180, clickTolerance: 4, refreshExpiredTiles: false,
+          language: sv() ? "sv" : "en", locale: { "Map.Title": sv() ? "Karta" : "Map" } };   // lane locate: "Norge", "Danmark" (no language = English names), and the name a screen reader says for the map
         if (st.cfg) opts.config = { basemap: st.cfg };
         var m = new window.mapboxgl.Map(opts); mbLoads++;
         mb = { getMapboxMap: function () { return m; } };

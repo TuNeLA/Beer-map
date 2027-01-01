@@ -262,7 +262,7 @@
       pollV2: function () { return PN.s.pollV2 === "on"; },
       copyText: copyText, beerOnly: beerOnly, othersOn: function () { return PN.s.othersState === "on"; },
       checkins: function () { return PN.s.checkins; }, myCheckin: myCheckin, openBar: openBar, lastLoc: function () { return PN.s.lastLoc; },
-      setLastLoc: function (la, ln) { PN.s.lastLoc = { lat: la, lng: ln }; },
+      setLastLoc: function (la, ln, acc, at) { PN.s.lastLoc = PN.placeOf ? PN.placeOf(la, ln, acc, at) : { lat: la, lng: ln }; },   // js/locate.js: with its accuracy and its time
       sheetOpen: function () { return !$("sheet").hidden; },
       // 🏟️ js/arenapin.js: the normal bar sheet HTML for a spot without a marker (people there from the poll)
       barPopup: function (bar) { var agg = window.BARS.assign(PN.s.beers).perBar[String(bar.id)]; ciBarById[String(bar.id)] = bar; return barPopup(bar, agg ? agg.beers : []); },

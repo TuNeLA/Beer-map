@@ -276,7 +276,7 @@
         else { c = cells[k] = [p.x, p.y, w]; list.push(c); }
       }
       var raw = 0; for (i = 0; i < list.length; i++) if (list[i][2] > raw) raw = list[i][2];
-      this._rawPeak = raw;   // tiers 3: hottest cell (drinks) of this view → heat floor of the next frame
+      this._rawPeak = raw;   // tiers 3: hottest cell (people) of this view → heat floor of the next frame
       var peak = norm;
       if (peak == null) { peak = 0; for (i = 0; i < list.length; i++) if (list[i][2] > peak) peak = list[i][2]; }
       peak = Math.max(HEAT_FLOOR, peak);
@@ -373,10 +373,11 @@
       renderHeat();
     });
   }
-  // Live drinks (weight = the number on the pill, at the marker's spot) + the night's trail at low weight.
+  // Live people (one person = 1, at the marker's spot) + the night's trail at low weight. Lane locate (T9-maps 6): the weight was the
+  // number of DRINKS, so a friend with 8 beers glowed like 8 people, and the switch says "där det är folk". More drinks never glow more.
   function heatData() {
     var out = [];
-    beerOnly().forEach(function (b) { var s = pinSpot(b); out.push([s[0], s[1], Math.max(1, U.drinks(b))]); });
+    beerOnly().forEach(function (b) { var s = pinSpot(b); out.push([s[0], s[1], 1]); });
     if (PN.s.heatPoints) PN.s.heatPoints.forEach(function (p) { out.push([p[0], p[1], p[2] * HEAT_TRAIL_W]); });
     if (window.DEMO) try { window.DEMO.heat(out); } catch (e) {}   // 🎞️ visningsläge
     return out;
@@ -466,21 +467,26 @@
   // mapfix5 B11 (fastpos.js rule): my dot is drawn only for an EXACT fix (accuracy known and <= 100 m). A rough fix (a Wi-Fi /
   // cell fix, an old saved fix with no accuracy) shows only its accuracy circle, never an exact dot (DOM or GL).
   function exactAcc(acc) { return acc != null && acc !== "" && isFinite(+acc) && +acc >= 0 && +acc <= ME_EXACT_M; }
-  function showMe(lat, lng, acc) {
-    var exact = exactAcc(acc);
-    PN.s.lastLoc = { lat: lat, lng: lng, acc: isFinite(+acc) && acc != null ? +acc : null };
-    if (PUSH_ON && PN.s.authed) window.PUSH.setLocation(rpc, lat, lng);
+  // at = when the phone measured it (js/locate.js kind(): under 2 min = me, 2 to 30 min = a grey dot with its age, older = nothing).
+  // redraw = js/locate.js draws a place again: nothing new for the push module.
+  function showMe(lat, lng, acc, at, redraw) {
+    at = at == null ? Date.now() : +at || 0;
+    PN.s.lastLoc = { lat: lat, lng: lng, acc: isFinite(+acc) && acc != null ? +acc : null, at: at };
+    if (!redraw && Date.now() - at < 30 * 60e3 && PUSH_ON && PN.s.authed) window.PUSH.setLocation(rpc, lat, lng);
     if (PN.s.chaosRes) evalChaos(false);
     if (PN.s.newsNoCenter) { PN.s.newsNoCenter = false; try { if (PN.s.tickerKey) renderTickerItemsOnly(); } catch (e) {} }
-    meLayer.clearLayers(); meMoved();
-    if (acc && acc < 2000) L.circle([lat, lng], { radius: acc, className: "me-acc", interactive: false, stroke: false }).addTo(meLayer);
+    meMoved();
+    var k = window.LOCATE ? window.LOCATE.mark(lat, lng, acc, at) : exactAcc(acc) ? "me" : "rough", rough = k === "rough";
+    meLayer.clearLayers();
+    if ((k === "me" && acc) || rough) L.circle([lat, lng], { radius: acc, className: rough ? "me-rough" : "me-acc", interactive: false, stroke: rough, color: "#8cc6ff", weight: 2, opacity: 0.85, fillColor: "#4aa3ff", fillOpacity: 0.1 }).addTo(meLayer);
     // a1map I-28: the bar icons are drawn OVER my dot: in GL (glmap.js draws it under the bar layers) or, without GL, in a pane under the bar panes
-    if (window.GLBARS && window.GLBARS.me) try { if (exact) window.GLBARS.me(lat, lng); else window.GLBARS.me(null, null); } catch (e) {}
-    if (!exact) return;
+    if (window.GLBARS && window.GLBARS.me) try { if (k === "me") window.GLBARS.me(lat, lng); else window.GLBARS.me(null, null); } catch (e) {}
+    if (k !== "me") return;
     if (!map.getPane("mepane")) { map.createPane("mepane"); map.getPane("mepane").style.zIndex = 580; }
     L.marker([lat, lng], { icon: L.divIcon({ html: '<div class="me-dot"></div>', className: "", iconSize: [16, 16], iconAnchor: [8, 8] }),
       interactive: false, keyboard: false, pane: "mepane" }).addTo(meLayer);
   }
+  PN.showMe = showMe;   // js/locate.js
   // v14 worldwide: any valid position (the server may still refuse outside Sweden: outside_sweden toast).
   function inSweden(lat, lng) { return U.validPos(lat, lng); }
   // c2speed I-45: the last known position (PN.s.lastLoc from an earlier fix / poll / beer tap, else the fix saved in this browser)
@@ -496,7 +502,7 @@
     // shows only when there is no position at all.
     var known = lastKnown(), moved = false;
     if (known) {
-      showMe(known.lat, known.lng, known.acc);   // B11: was 0 = always an exact dot
+      showMe(known.lat, known.lng, known.acc, known.at || 0);   // B11: was 0 = always an exact dot. lane locate: with its age (a fix of last week was "Du")
       map.setView([known.lat, known.lng], Math.max(opts.keepZoom ? map.getZoom() : 0, START_ZOOM), { animate: !!opts.animate });
       moved = true;
     }
@@ -520,7 +526,8 @@
       return false;
     }).then(function (ok) { b.classList.remove("busy"); return ok; });
   }
-  $("btn-locate").addEventListener("click", function () { locate({ animate: true, precise: true }); });
+  // lane locate (1 Jan 2027): the button has its own rules (5 states, never zooms out): js/locate.js. locate() above stays for the other callers.
+  $("btn-locate").addEventListener("click", function () { if (window.LOCATE) window.LOCATE.tap(); else locate({ animate: true, precise: true }); });
   function flyTo(lat, lng, z, openId) {
     closeSheet();
     var b = openId == null ? null : beerById(openId);

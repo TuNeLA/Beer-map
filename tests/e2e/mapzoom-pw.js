@@ -142,6 +142,7 @@ function bars(page) {
     if (ONLY.test("z28")) for (const ci of [false, true]) {
       const W = ci ? "checked in at Pitchers" : "not checked in";
       const { ctx, page, errs } = await open(b, { width: 412, height: 860 }, ci ? {} : { noMine: true, h: { checkin: false } });
+      if (ci) await ctx.setGeolocation({ latitude: 60.14997, longitude: 15.18679, accuracy: 10 });   // lane locate: I am there (130 m away with an exact place = I have left: locate-pw.js "left")
       await view(page, [60.14997, 15.18679], 16.5, 2500);
       await page.evaluate(() => { if (PN.locate) PN.locate({}); });
       await wait(page, 2500); await idle(page, 600);

@@ -64,17 +64,24 @@
   function ago(iso) { var m = Math.round((Date.now() - Date.parse(iso)) / 60000); return !isFinite(m) ? "" : m < 1 ? "nyss" : m < 60 ? m + " min sen" : hm(iso); }
   function myName() { try { return (A.getName && A.getName()) || null; } catch (e) { return null; } }
   function sheetOpen() { try { return A.sheetOpen && A.sheetOpen(); } catch (e) { return false; } }
-  // Position: a fresh GPS fix (max 8 s), else the last known one, else none (the request still goes out).
-  function fix(ms) {
+  // Position: a fresh GPS fix (max 8 s), else what knownPlace() says, else none (the request still goes out, and the answer says so).
+  // live = a place that follows me on their map: no exact answer = nothing new goes out (T17 spec B: the car jumped back to an old place).
+  function fix(ms, live) {
     return new Promise(function (res) {
-      var done = false, fin = function (v) { if (!done) { done = true; res(v); } };
-      setTimeout(function () { var l = null; try { l = A.lastLoc && A.lastLoc(); } catch (e) {} fin(l && isFinite(l.lat) ? { lat: l.lat, lng: l.lng, acc: null } : null); }, ms || 8000);
+      var done = false, fin = function (p) { if (!done) { done = true; res(p && !(p.acc > 100) ? p : live ? null : knownPlace(p)); } };
+      setTimeout(function () { fin(null); }, ms || 8000);
       try {
         navigator.geolocation.getCurrentPosition(function (p) { fin({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }); },
-          function () { var l = null; try { l = A.lastLoc && A.lastLoc(); } catch (e) {} fin(l && isFinite(l.lat) ? { lat: l.lat, lng: l.lng, acc: null } : null); },
-          { enableHighAccuracy: true, timeout: (ms || 8000) - 500, maximumAge: 20000 });
+          function () { fin(null); }, { enableHighAccuracy: true, timeout: (ms || 8000) - 500, maximumAge: 20000 });
       } catch (e) { fin(null); }
     });
+  }
+  // No exact GPS answer: where I was in the last 5 min, else the bar where I am checked in (under 3 h), else the rough reading WITH its accuracy.
+  // Never the last place that the phone remembers: it can be from yesterday (T17 spec B, 1 Jan 2027).
+  function knownPlace(rough) {
+    var h0 = null, c = null;
+    try { h0 = window.PN.herePlace({ maxAge: 5 * 60e3 }); if (h0) return h0; c = A.myCheckin && A.myCheckin(); } catch (e) {}
+    return c && Date.now() - c.at < 3 * 3600e3 && (!rough || U.haversine(c.lat, c.lng, rough.lat, rough.lng) < rough.acc + 100) ? { lat: c.lat, lng: c.lng, acc: 50, bar: c.name } : rough;
   }
   function sos112(body) { try { if (window.SAFETY && window.SAFETY.sos112) { window.SAFETY.sos112(body); return; } } catch (e) {}
     body.appendChild(h("div", { class: "sf-112" }, [h("a", { class: "btn btn-danger btn-block sf-112-btn", href: "tel:112", text: "📞 Ring 112" }),
@@ -133,7 +140,7 @@
   function maybePing() {
     var m = mineLive(); if (!m || m.kind !== "hamta" || document.hidden || Date.now() - pingAt < PING_MS) return;
     pingAt = Date.now();
-    fix(6000).then(function (p) { if (p && mineLive()) call("pickup_ping", { p_id: m.id, p_lat: p.lat, p_lng: p.lng, p_acc: p.acc }); });
+    fix(6000, true).then(function (p) { if (p && mineLive()) call("pickup_ping", { p_id: m.id, p_lat: p.lat, p_lng: p.lng, p_acc: p.acc }); });
   }
   // One alarm per new request (seen per id, kept 2 days), "🙋 Lisa kommer!" once per answer for the asker.
   function announce(prev) {
@@ -217,7 +224,7 @@
         var keys = people.filter(function (p) { return sel[p.key]; }).map(function (p) { return p.key; });
         var gids = groups.filter(function (g) { return sel["g:" + g.id]; }).map(function (g) { return g.id; });
         fix(8000).then(function (p) {
-          go.textContent = "Skickar…";
+          go.textContent = "Skickar…"; sentBar = (p && p.bar) || "";
           return call("pickup_start", { p_lat: p ? p.lat : null, p_lng: p ? p.lng : null, p_acc: p ? p.acc : null, p_keys: keys, p_group_ids: gids, p_minutes: mins, p_name: myName() });
         }).then(function (r) {
           if (r.error) { A.toast(errText(r.error), { err: true }); refresh(); return; }
@@ -237,7 +244,7 @@
     a.forEach(function (x) { ul.appendChild(h("li", { class: x.ans === "kommer" ? "yes" : "no", text: (x.ans === "kommer" ? "🙋 " : "✋ ") + x.name + (x.ans === "kommer" ? ": Jag kommer" : ": Kan int'") + " · " + ago(x.at) })); });
     return ul;
   }
-  var openBox = null;
+  var openBox = null, sentBar = "";   // sentBar = the place that went out is the bar where I am checked in (the GPS did not answer)
   function liveSheet() {
     var m = P && P.mine; if (!m) return;
     A.openSheet(m.kind === "skjuts" ? "🚗 Skjuts?" : "🚘 Hämta mig", function (body) {
@@ -252,6 +259,8 @@
     if (m.live) {
       box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
+      if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Skriv var du står.", "We do not know where you are. Write where you stand.")
+        : LL("Platsen är " + sentBar + ", där du checkade in.", "The place is " + sentBar + ", where you checked in.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));
@@ -365,6 +374,7 @@
     if (RD()) { openPickup({ group: g }); return; }   // lane ride: with ride v2 every ask goes to all drivers (Hem-läge row too)
     if (btn) btn.disabled = true;
     fix(5000).then(function (p) {
+      if (p && p.acc > 100) p = null;   // this call has no field for the accuracy: a rough place would look exact
       return call("ride_ask", { p_group_id: g.id, p_k: d.k, p_lat: p ? p.lat : null, p_lng: p ? p.lng : null, p_name: myName() });
     }).then(function (r) {
       if (btn) btn.disabled = false;
