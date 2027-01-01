@@ -99,13 +99,14 @@
      A disc with a drawn icon · two lines · ONE amber button with the time in it · a cross. They had emoji, a clock beside the button and a colour of
      their own each. js/skal.js and js/film.js build the row as before (text button, time, button, cross) and call sign(row, icon, icon of the button). */
   function bare(s) { return String(s || "").replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim(); }
-  function sign(row, pic, act, grp) {   // grp: the title "Skåltimmen! 3 min – visa var ni är" is two lines: the words after the dash stand under it with the name of the group
+  function sign(row, pic, act, grp, who) {   // who = the friend who asks: his face in place of the icon. grp: the title "Skåltimmen! 3 min – visa var ni är" is two lines: the words after the dash stand under it with the name of the group
     var I = window.PNI, ic = function (n) { return n && I && I.has(n) ? I.svg(n) : ""; };
-    var t = row.firstElementChild, b = t && t.querySelector("b"), x = row.lastElementChild, go = x && x.previousElementSibling, cd = row.querySelector("[data-skcd]"), d = D.createElement("i"), w;
+    var t = row.firstElementChild, b = t && t.querySelector("b"), x = row.lastElementChild, go = x && x.previousElementSibling, cd = row.querySelector("[data-skcd]"), d = who ? face(who) : D.createElement("i"), w;
     if (!b || !go || go === t) return;
     row.classList.add("msg-sign"); t.classList.add("sg-t"); go.classList.add("btn", "btn-amber", "sg-go"); x.classList.add("sg-x");
     b.textContent = bare(b.textContent); w = grp && b.textContent.split(" – "); if (w && w[1]) { b.textContent = w[0]; t.lastElementChild.textContent = w[1] + " · " + grp; }
-    d.className = "sg-i"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ic(pic); row.insertBefore(d, t);
+    if (!who) { d.className = "sg-i"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ic(pic); }
+    row.insertBefore(d, t);
     w = bare(go.textContent); go.innerHTML = ic(act) + "<span></span>"; go.lastChild.textContent = w; if (cd) go.lastChild.appendChild(cd);
     x.innerHTML = ic("x") || "&times;";
   }
