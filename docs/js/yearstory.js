@@ -23,7 +23,7 @@
       if (ph.length && !/wrapped/i.test(s) && ph.every(function (p) { return keys.indexOf(p.slice(1, -1)) >= 0; })) ok.push(s);
     }
     var t = ok.length ? ok[Math.floor(Math.random() * ok.length)] : "";
-    return t.replace(/^[^\p{L}\p{N}{"”'(]+/u, "").replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? String(v[k]) : ""; });
+    return cap(t.replace(/^[^\p{L}\p{N}{"”'(]+/u, "").replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? String(v[k]) : ""; }));   // a line that begins with {bestNight}: "Lördag 21 november …"
   }
   function pages(d) {
     var year = d.kind === "year", nights = d.nights | 0, skal = (d.skal_given | 0) + (d.skal_got | 0), home = String(d.from || "") < "2027" ? 0 : d.home_nights | 0, bars = d.bars | 0;   // "Jag är hemma" had no button from 12 Nov 2026 to 1 Jan 2027: that number of 2026 is wrong
