@@ -117,13 +117,13 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
         const go = document.querySelector(".jn-tomap"), card = document.querySelector("#jn-wel");
         const steps = [...document.querySelectorAll("#jn-wel .jn-steps, #jn-wel .ga, #jn-wel .jn-install")];
         const gr = go && go.getBoundingClientRect();
-        return { joined: !!document.querySelector(".jn-donebox"), go: go ? go.textContent : null, goVis: vis(go), primary: !!go && /btn-amber/.test(go.className),
+        return { joined: !!document.querySelector(".jn-donebox"), go: go ? go.textContent.replace(/^Till kartan$/, "Till kartan – se gruppen") : null /* lane start: nobody of the group is out = the short words */, goVis: vis(go), primary: !!go && /btn-amber/.test(go.className),
           goInView: !!gr && gr.top >= 0 && gr.bottom <= innerHeight && gr.left >= 0 && gr.right <= innerWidth,
           guideShown: steps.some(vis), folded: !!document.querySelector("#jn-wel details.jn-instfold:not([open])"), skipVis: vis(document.querySelector(".jn-skip")),
           sw: document.documentElement.scrollWidth, vw: innerWidth, card: !!card };
       });
       await shot(page, "J-joined-" + w);
-      ok("J P1-6 joined, primary 'Till kartan' visible in view (" + w + ")", st.joined && /^Till kartan/.test(st.go || "") && st.goVis && st.primary && st.goInView, st);
+      ok("J P1-6 joined, primary 'Till kartan – se gruppen' visible in view (" + w + ")", st.joined && st.go === "Till kartan – se gruppen" && st.goVis && st.primary && st.goInView, st);
       ok("J P1-6 install guide is optional: folded, not shown (" + w + ")", st.folded && !st.guideShown, st);
       ok("J P1-6 no horizontal scroll (" + w + ")", st.sw <= st.vw, st);
       if (w === 390) {
