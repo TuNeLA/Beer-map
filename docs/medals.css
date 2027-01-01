@@ -56,7 +56,7 @@
 .mx-line{margin:12px 0 14px;font-size:var(--fs-16);line-height:1.4;color:var(--text)}
 .mx-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .mx-btns .btn{flex:1 1 120px}
-.mx-level .mx-card{animation:mxPromo 1.2s var(--e-std) 2}
+.mx-level .mx-card{animation:mxPromo 1.2s var(--e-io) 2}
 
 
 @keyframes mxIn{from{opacity:0}to{opacity:1}}

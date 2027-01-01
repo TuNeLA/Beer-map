@@ -20,11 +20,33 @@ export const LONG_MS = 1000;   // 1 s and more: a loop period or a scene (often 
 export const ALLOW = [
   ["docs/js/pnui.js", "duration: ms", "sheet drag release: a damped spring sampled at 60 Hz, duration = number of frames"],
   ["docs/js/app-ticker.js", "TICK_SPAN_S", "LIVE ticker belt: real-time speed in px per second"],
+  ["docs/bump.css", "pnb-ready", "the file goes away with the release of r-clean R-65"],
+  ["docs/js/mo.js", "duration: s.ms", "PN.mo.go: a spring as a list of stops (spring(d, bounce)); the plain word linear between the stops, so the iPhone runs it outside the page"],
 ];
 const TIME = /^[-+]?(\d*\.)?\d+(ms|s)$/i;
 const EASE_KW = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/i;
 const EASE_FN = /^(cubic-bezier|steps|linear)\(/i;
 const NOT_EASE = /^(none|infinite|alternate|alternate-reverse|reverse|normal|forwards|backwards|both|running|paused|all|initial|inherit|unset|revert)$/i;
+
+// T6-motion (1 Jan 2027), three rules for the curve itself:
+// 1. no linear(…) function: every iPhone (Safari 27.3 too) runs it on the busy main thread of the page, at 60 Hz. The plain word `linear` is fine.
+// 2. no curve that goes past 0 … 1: before Safari 27.3 it runs there too. Overshoot lives in keyframes (pnPop) or in PN.mo (js/mo.js).
+// 3. a loop that goes and comes back needs a curve that is the same both ways (--e-io). CSS runs the curve between EACH pair of keyframes, so a
+//    one-way curve rushes, stops, rushes, stops. Allowed in a loop: --e-io, --e-lin (spin, belt), --e-in (a ring that only goes out), steps().
+export function badCurve(text) {
+  text = text.replace(/@supports[^{]*/g, "");   // a question to the browser is not a use
+  if (/(?<![-\w])linear\(/i.test(text)) return "linear() runs on the main thread of an iPhone";
+  for (const m of text.matchAll(/cubic-bezier\(\s*([^)]+)\)/gi)) { const p = m[1].split(",").map(Number); if (p[1] > 1 || p[3] > 1 || p[1] < 0 || p[3] < 0) return "a curve past 0 … 1: " + m[0]; }
+  return null;
+}
+const LOOP_EASE = /^--e-(io|lin|in)$/;
+// one layer of an `animation` value: does it repeat, and with a wrong curve?
+export function badLoop(layer) {
+  const parts = splitTop(layer, " ");
+  if (!parts.some((p) => /^(infinite|alternate|alternate-reverse)$/i.test(p) || (/^\d+(\.\d+)?$/.test(p) && +p >= 2))) return null;
+  const e = parts.filter((p) => !NOT_EASE.test(p) && easeLike(p));
+  return e.length && e.every((p) => /^steps\(|^step-/i.test(p) || varNames(p).some((n) => LOOP_EASE.test(n))) ? null : "a loop with a one-way curve: " + (e.join(" ") || "(default ease)");
+}
 
 const ms = (t) => { const m = /^([-+]?(?:\d*\.)?\d+)(ms|s)$/i.exec(t); return m ? +m[1] * (m[2].toLowerCase() === "s" ? 1000 : 1) : NaN; };
 // split on a separator at paren depth 0
@@ -76,6 +98,8 @@ export function judgeDecl(prop, value, local) {
     if (times[1]) res.push({ kind: "delay", value: times[1], raw: null });
     const off = TIME.test(dur) && !(ms(dur) > 1);
     if (off) continue;
+    const loop = prop === "animation" ? badLoop(L) : null;
+    if (loop) res.push({ kind: "loop", value: L, raw: loop });
     if (eases.length) for (const e of eases) res.push({ kind: "easing", value: e, raw: judgeEase(e) });
     else res.push({ kind: "easing", value: "(default ease)", raw: "no easing (browser default ease)" });
   }
@@ -93,6 +117,7 @@ export function scanCssText(text, file, base = 1, local) {
     const prop = (m[1] + (m[2] || "")).toLowerCase();
     for (const r of judgeDecl(prop, m[3], local)) out.push({ file, line: base + lineAt(css, m.index) - 1, prop, decl: m[0].trim().slice(0, 160), ...r });
   }
+  const c = badCurve(css); if (c) out.push({ file, line: base + lineAt(css, Math.max(0, css.search(/(?<![-\w])linear\(|cubic-bezier\(/i))) - 1, prop: "curve", decl: c, kind: "curve", value: c, raw: c });
   // custom properties that hold a motion value (a local name for a raw time or curve) count as uses
   for (const m of css.matchAll(CUSTOM)) {
     const name = m[1], val = m[2].replace(/!important/i, "").trim();

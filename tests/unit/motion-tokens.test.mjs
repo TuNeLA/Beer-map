@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { judgeDecl, scanCssText, scanJs, scanRepo, bad, loadAcorn, DUR_TOKENS, EASE_TOKENS } from "../quality/motion.mjs";
+import { judgeDecl, scanCssText, scanJs, scanRepo, bad, badCurve, loadAcorn, DUR_TOKENS, EASE_TOKENS } from "../quality/motion.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const acorn = loadAcorn(REPO);
@@ -27,6 +27,17 @@ test("motion scanner: CSS custom properties and comments", () => {
   assert.deepEqual(raws(scanCssText(".a{--tk-dim:80ms}/* transition: opacity .3s ease */")), ["80ms"]);
   assert.deepEqual(raws(scanCssText("@supports (animation-timing-function:linear(0,1)){.a{color:red}}")), []);
 });
+// T6-motion 2.2 + 2.9 (1 Jan 2027). Red on the code before: 1 linear() token, 2 curves past 1, 67 loops with a one-way curve.
+test("motion scanner: linear(), a curve past 1 and a loop with a one-way curve are found", () => {
+  assert.ok(badCurve(".a{--e-spring:linear(0,.084,1.01,1)}")); assert.ok(badCurve("transition:scale var(--m-4) cubic-bezier(.2,1.4,.4,1)")); assert.ok(badCurve("cubic-bezier(.3,-.2,.4,1)"));
+  assert.equal(badCurve("background:linear-gradient(0deg,red,blue);transition:opacity .2s linear;--e:cubic-bezier(.16,1,.3,1)"), null);
+  assert.ok(raws(scanCssText(":root{--e-spring:linear(0,.5,1)}")).length, "also in the token block itself");
+  const loop = (v) => judgeDecl("animation", v).filter((r) => r.kind === "loop" && r.raw).length;
+  assert.equal(loop("glow 2s var(--e-std) infinite"), 1); assert.equal(loop("breath 1.1s var(--e-std) infinite alternate"), 1); assert.equal(loop("promo 1.2s var(--e-std) 2"), 1); assert.equal(loop("ring 1.2s var(--e-out) 3 both"), 1);
+  assert.equal(loop("glow 2s var(--e-io) infinite"), 0); assert.equal(loop("belt 20s var(--e-lin) infinite"), 0); assert.equal(loop("ring 1.8s var(--e-in) infinite"), 0); assert.equal(loop("blink var(--m-8) steps(2) infinite"), 0);
+  assert.equal(loop("slide var(--m-5) var(--e-std) 1 both"), 0, "one time = no loop");
+  assert.equal(judgeDecl("animation", "drop var(--m-4) var(--e-in),promo 1.2s var(--e-std) 2").filter((r) => r.kind === "loop").length, 1, "the second layer of two");
+});
 test("motion scanner: JS strings, style assignments (both ternary sides) and el.animate()", { skip: !acorn && "no acorn" }, () => {
   const js = 'var s = ".x{transition:opacity .25s ease}";\n' +
     'el.style.transition = ok ? "none" : "transform 220ms cubic-bezier(.2,.9,.3,1.2)";\n' +
@@ -41,10 +52,10 @@ test("D1: no raw duration under 1 s and no raw easing in docs/ (run: node tests/
 });
 test("D1: the token block in pnds.css holds the whole set, and DESIGN.md lists each token", () => {
   const css = fs.readFileSync(path.join(REPO, "docs/pnds.css"), "utf8"), md = fs.readFileSync(path.join(REPO, "DESIGN.md"), "utf8");
-  const block = css.slice(css.indexOf("/* ds10 motion START"), css.indexOf("@supports (animation-timing-function:linear(0,1))"));
+  const block = css.slice(css.indexOf("/* ds10 motion START"), css.indexOf("@keyframes pnPop"));
   const want = { "--m-1": "50ms", "--m-2": "100ms", "--m-3": "150ms", "--m-4": "200ms", "--m-5": "300ms", "--m-6": "450ms", "--m-7": "600ms", "--m-8": "900ms",
     "--e-std": "cubic-bezier(.2,0,0,1)", "--e-in": "cubic-bezier(.05,.7,.1,1)", "--e-out": "cubic-bezier(.3,0,.8,.15)", "--e-io": "cubic-bezier(.42,0,.58,1)",
-    "--e-pop": "cubic-bezier(.2,1.4,.4,1)", "--e-lin": "linear" };
+    "--e-spring": "cubic-bezier(.16,1,.3,1)", "--e-pop": "cubic-bezier(.16,1,.3,1)", "--e-lin": "linear" };   // T6-motion 2.2 (1 Jan 2027): no linear(), nothing past 1
   for (const [k, v] of Object.entries(want)) {
     assert.ok(block.includes(k + ":" + v), k + " = " + v + " in the pnds.css token block");
     assert.ok(md.includes("`" + k + "`"), k + " in DESIGN.md");
