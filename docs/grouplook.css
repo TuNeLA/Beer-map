@@ -51,6 +51,7 @@
 .rl-place svg{flex:0 0 20px;color:var(--ds-amber-t)}
 .rl-answers{display:grid;gap:var(--sp-2);margin:var(--sp-5) 0 0}
 .rl-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+#sheet #sheet-body :is(.rl-send,.rnd-go){min-height:48px}
 #sheet #sheet-body .rl-ans{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:48px;margin:0;font:600 var(--fs-16)/22px var(--ds-sans)}
 #sheet-body .rl-ans-yes.on{background:var(--ds-green) !important;border-color:var(--ds-green) !important;color:var(--on-green) !important}
 #sheet-body .rl-pair>.rl-ans.on{background:var(--ds-amber-soft);border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
@@ -64,7 +65,7 @@
 .rl-names{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2);overflow-wrap:anywhere}
 .rl-row{text-decoration:none;color:var(--ds-text)}
 .rl-row small[hidden]{display:none}
-.rl-rows>.row{margin:0 !important;display:block;background:linear-gradient(var(--ds-border),var(--ds-border)) 52px 0/100% 1px no-repeat}   /* the thin line over the row, like between the rows above */
+.rl-rows>.row{margin:0 !important;display:block}
 #sheet #sheet-body .rl-rows .cd-share{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3);width:100%;min-height:72px;margin:0;padding:0 var(--sp-4);border:0;border-radius:0;background:none;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left}
 #sheet-body .rl-rows .cd-share svg{width:24px;height:24px;margin:0;color:var(--ds-text-2)}
 .rl-eta{margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
@@ -128,7 +129,8 @@
 /* 7 · the card after the fifth drink (js/fx.js, js/extras.js): the taxi buttons have the shape of all other buttons (they were sharp, with a white frame) */
 .takeover .to-taxi{justify-content:center;min-height:48px;border:1px solid transparent;border-radius:var(--r-md);background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));color:var(--ds-on-amber);font:600 var(--fs-16)/22px var(--ds-sans)}
 .takeover .to-taxi.taxi-uber{border-color:var(--ds-border-2);background:transparent;color:var(--ds-text)}
-.takeover.fx-tk.tk-care .to-act.to-act{flex:1 1 140px;min-height:48px;margin:0}   /* two equal buttons, edge to edge like the row over them */
+.takeover.fx-tk.tk-care .taxi-row>.to-taxi{flex:1 1 auto}
+.takeover.fx-tk.tk-care .to-act.to-act{flex:1 1 140px;min-height:48px;margin:0}   /* two equal buttons under the taxi; both rows go from edge to edge */
 
 /* 8 · Medlemmar: one calm row for each person ("Vän" stands at the right, "Skjuts?" is a button), no empty space over the list */
 #sheet-body>.row:first-child:has(+h3+.st-list){display:none}   /* only the old hidden "Tillbaka" is in it: ‹ is in the head */

@@ -623,7 +623,7 @@
       // review13 T-06 (UX-13): my EXACT spot goes to the group only by an act of mine (tick the box, or pick "Hemma hos
       // mig"). Before (QA #10) the box was ticked by default whenever a position was known.
       body.appendChild(el("label", { class: "age-row rl-loc", for: "rally-loc" }, [loc, el("span", { text: t("rallyUseLoc") })]));
-      var go = A.btn(t("rallySend"), "btn-amber btn-block", function () {
+      var go = A.btn(t("rallySend"), "btn-amber btn-block rl-send", function () {
         if (sending) return;
         var text = String(inp.value || "").trim(), pl = !other.hidden ? String(other.value || "").trim() : place;
         if (text.length > 100 || (pl && pl.length > 60)) { A.toast(t("rallyInvalid"), { err: true }); return; }
