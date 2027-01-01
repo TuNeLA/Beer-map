@@ -191,11 +191,16 @@ async function runGL(b) {
       return { top: own[own.length - 1], drawn, px: m.px, img: m.img, k: m.k, cov: m.cov && m.cov.id, ic, gap: ic && m.px ? Math.hypot(m.px.x - ic.x, m.px.y - ic.y) - ic.r - m.px.r : null,
         dom: [...document.querySelectorAll(".me-dot")].filter((e) => e.offsetParent && getComputedStyle(e).display !== "none").length, old: ["olnu-me-dot", "olnu-me-ring", "olnu-me-du"].filter((l) => g.getLayer(l)) }; }, id || null);
     for (const z of [13.5, 16, 17.5]) {
-      await meAt(BAR.pitch, z);
-      const m = await me(PIT);
-      ok(m.top === "olnu-me-pin" && m.drawn === 1 && !!m.px, "me z" + z + ": my position = the Pitchers position: my marker is drawn, in the TOP layer", m);
+      // lane people (1 Jan 2027): Grekiska (strangers only). Where a friend is (Pitchers: Ida) I sit in the row with her: the check after this one
+      await meAt(BAR.grek, z);
+      const m = await me(GREK);
+      ok(m.top === "olnu-me-pin" && m.drawn === 1 && !!m.px, "me z" + z + ": my position = the Grekiska position: my marker is drawn, in the TOP layer", m);
       ok(m.ic && m.gap != null && m.gap > -4, "me z" + z + ": my marker stands beside the icon there, not on it (gap " + (m.gap == null ? "?" : m.gap.toFixed(1)) + " px)", m);
       if (z === 16) await page.screenshot({ path: require("./env.js").OUT + "maplight-me-at-bar.png" }).catch(() => {});
+    }
+    for (const z of [13.5, 16, 17.5]) {
+      await meAt(BAR.pitch, z); const m = await me(PIT), row = await page.evaluate(() => GLBARS._me().row);
+      ok(m.drawn === 0 && !!m.px && (z < 14.5 ? /^cr:/.test(row) : row === PIT), "me z" + z + ": my position = the Pitchers position and Ida is there: one me, in the row of faces of " + (z < 14.5 ? "the town lantern" : "Pitchers"), { m, row });
     }
     const m0 = await me(PIT);
     ok(m0.old.length === 0 && m0.dom === 0, "me: no ring layer round the bar icon any more, no DOM dot over the GL map", m0);
@@ -212,22 +217,26 @@ async function runGL(b) {
       return { names: f.map((x) => x.properties.id), px: m, why: GLBARS._me().why }; }, PIT);
     await cdpX.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     ok(nm.px && (nm.names.length === 0 || nm.why === "both taken"), "me checked in at Pitchers: my marker covers no other bar's name (unless left and above are both taken)", nm);
-    // an icon in the way on the left (my position on La Parma; Lobbybaren is left of it) → above, never right / below
-    S.checkins = []; await poll(page, 800); await meAt(BAR.parma, 16);
-    const up = await page.evaluate((id) => { const m = GLBARS._me(), v = (GLBARS._view() || []).find((x) => x.id === id); return { cov: m.cov && m.cov.id, dx: m.px && v ? Math.round(m.px.x - v.x) : null, dy: m.px && v ? Math.round(m.px.y - v.y) : null }; }, PARMA);
-    ok(up.cov === PARMA && ((up.dx < -20 && Math.abs(up.dy) <= 1) || (Math.abs(up.dx) <= 1 && up.dy < -20)), "me on an icon: I stand left of it or above it, never right of it or below it", up);
-    // friends: faces with a green ring in the row under the disc, then +N; no green ring on the disc or the count badge
-    const fr = await page.evaluate(() => { const K = PNTOKENS.col;
-      const ops = PNPINS.barOps({ k: "pub", p: { n: "9", f: true, ft: "2 · 1" }, hot: true }, "f", true, { lv: 2, faces: [{}, {}], more: 0 }).ops;
-      const ops2 = PNPINS.barOps({ k: "pub", p: { n: "9" }, hot: true }, "f", true, { lv: 2, faces: [{}, {}, {}], more: 2 }).ops, f2 = ops2.filter((o) => o.o === "c" && o.fill === K.green && o.r === 11);
-      const bb = PNPINS.bboxOf(ops);
-      const lit = PNPINS.barOps({ k: "pub", lit: true }, "f", true, {}).ops, badge = PNPINS.barOps({ k: "pub", p: { n: "9", f: true } }, "f", true, { lv: 0 }).ops;
-      const faces = ops.filter((o) => o.o === "c" && o.fill === K.green && o.r === 10);
-      return { faces: faces.length, under: faces.every((o) => o.y > 16), plus: ops2.some((o) => o.o === "t" && o.t === "+2") && f2.length === 3 && f2.every((o) => o.y > 16), w: Math.round(bb[2] - bb[0]),
-        person: ops.some((o) => o.o === "c" && o.fill === K.green && o.r === 8),
+    // my position on an icon with no friends (Lobbybaren) → left or above, never right / below (with friends there: I sit in their row, next check)
+    S.checkins = []; await poll(page, 800); await meAt(BAR.lobby, 16);
+    const up = await page.evaluate((id) => { const m = GLBARS._me(), v = (GLBARS._view() || []).find((x) => x.id === id); return { cov: m.cov && m.cov.id, dx: m.px && v ? Math.round(m.px.x - v.x) : null, dy: m.px && v ? Math.round(m.px.y - v.y) : null }; }, LOBBY);
+    ok(up.cov === LOBBY && ((up.dx < -20 && Math.abs(up.dy) <= 1) || (Math.abs(up.dx) <= 1 && up.dy < -20)), "me on an icon: I stand left of it or above it, never right of it or below it", up);
+    // lane people (1 Jan 2027, R1 6.1 "friends first"): La Parma has 2 friends (Oskar, Lisa) and I stand on its sign: I sit in their row (no
+    // second marker of me). The chip with the totals ("3 · 2 +1") is gone: faces with a green ring, one size table (mapart faceGeo).
+    await meAt(BAR.parma, 16);
+    const st = await page.evaluate((id) => { const m = GLBARS._me(), g = __gm(), im = GLBARS._img(id), me = im && im.parts.find((q) => q.sel === ".cm-me"); return { row: m.row, drawn: g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length, px: m.px, under: me ? me.bb[1] >= 16 : null,
+      faces: im ? im.parts.filter((q) => /data-fi/.test(q.sel) && q.pri === 1).length : 0 }; }, PARMA);
+    ok(st.row === PARMA && st.drawn === 0 && !!st.px && st.under && st.faces === 2, "me at La Parma with 2 friends: I am the first face in their row, no second marker of me", st);
+    const fr = await page.evaluate(() => { const K = PNTOKENS.col, G = PNPINS.faceGeo;
+      const row = (n, more) => PNPINS.barOps({ k: "pub", p: { n: "9", f: true, ft: "2 · 1" }, hot: true }, "f", true, { lv: 2, faces: Array.from({ length: n }, () => ({})), more: more || 0 }).ops;
+      const ring = (ops, d) => ops.filter((o) => o.o === "c" && o.fill === K.green && o.r === d / 2), ops = row(2), ops2 = row(3, 2), bb = PNPINS.bboxOf(ops);
+      const lit = PNPINS.barOps({ k: "pub", lit: true }, "f", true, {}).ops, badge = PNPINS.barOps({ k: "pub", p: { n: "9", f: true } }, "f", true, { lv: 0 }).ops, f = ring(ops, G(2).d), f2 = ring(ops2, G(5).d);
+      return { faces: f.length, under: f.every((o) => o.y > 16), plus: ops2.some((o) => o.o === "t" && o.t === "+2") && f2.length === 3 && f2.every((o) => o.y > 16), w: Math.round(bb[2] - bb[0]), px14: Math.round(G(3).d * 0.833),
+        person: ops.some((o) => o.o === "c" && o.fill === K.green && o.r === 8), tot: ops.some((o) => o.o === "t" && /·/.test(o.t)),
         litGreen: lit.filter((o) => o.fill === K.green && o.o === "c" && o.x === 0 && o.y === 0).length, badgeGreen: badge.filter((o) => o.o === "rr" && o.fill === K.green).length }; });
-    ok(fr.faces === 2 && fr.under && fr.plus, "friends: their faces (green ring) in the row under the disc: inside the totals chip, or 3 faces + \"+2\"", fr);
-    ok(fr.w < 85, "friends: the marker with 2 faces + the totals chip stays < 85 px wide (mbx: no long pill)", fr);
+    ok(fr.faces === 2 && fr.under && fr.plus && !fr.tot, "friends: their faces (green ring) in the row under the disc, 3 faces + \"+2\" from 5 friends, no totals chip", fr);
+    ok(fr.px14 >= 28, "friends: three faces are at least 28 px each at zoom 14 (17 px before)", fr);
+    ok(fr.w < 85, "friends: the marker with 2 faces stays < 85 px wide (mbx: no long pill)", fr);
     ok(fr.litGreen === 0 && fr.badgeGreen === 0, "no green outline: a checked-in bar has no green disc ring, the count badge no green edge", fr);
     const nf = await page.evaluate(() => { const v = GLBARS._view() || []; return v.length; });
     ok(nf > 0 && errs.length === 0, "me: no page error", errs);

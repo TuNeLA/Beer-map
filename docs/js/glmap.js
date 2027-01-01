@@ -534,8 +534,7 @@
       var empty = x.empty, pin = x.pin || !cl.on, rk = rankOf(c.bar, s);   // a1map I-08: + type / open rank (< 1)
       var prio = x.prio + rk + (full ? 10000 : 0) + (sel ? 1e6 : 0), busy = !!(s.p || s.hot);
       if (x.row[0] && x.row[0].me) meRow = id; else if (x.me) meAt = { id: id, ll: [+c.bar.lat, +c.bar.lng], r: 16, sz: sel ? 1.25 : 1 };   // lane people: I sit in the row · I-28: I am checked in here
-      // the name sits 3 px under its own pill image: the pills are GL collision boxes now (mapart P3b), a name that
-      // touched its own pill box was always hidden
+      // the name sits 3 px under its own pill image: the pills are GL collision boxes (mapart P3b), a name that touched its own box was always hidden
       var lblTop = Math.max(18, Math.ceil(im.bottom) + 1);   // just clear of its own image box (GL collision); image px (M2)
       parts[id] = { im: im, sz: sel ? 1.25 : 1, ll: [+c.bar.lat, +c.bar.lng], t: full ? 1 : 0, e: empty ? 1 : 0, s: s, sel: sel, dem: x.full !== (mk._olnuTier === "f"),
         lt: lblTop, lw: 0, lh: 0, pin: pin, lv: x.lv, n: x.n, nf: x.row.length };
