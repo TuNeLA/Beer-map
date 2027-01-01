@@ -10,6 +10,7 @@
       4 to 14 s, "Ångra" at least 10 s. A time in the call only makes it longer (exact: true = as given). The clock stands while the app is hidden.
    3. WHO. A message about a friend shows the face first (who: "Oskar" in the call, or the text starts with the name of a friend).
    4. ONCE. see: "#chief-banner" = the same news stands in that box: when it is in sight, no message (and it goes when the box comes in sight).
+   5. A DOT = something that you have not seen: fresh("olnu.evSeen", ids) (js/evsheet.js, the calendar). It goes when you have looked.
    Hooks in js/app-ui.js: opts() at the start of toast(), dress() when it is built, clock() at the end of toastShow().
    Tests: tests/unit/messages.test.mjs (ms, pick, whoIn, opts, clock), tests/e2e/messages-pw.js (the screen). */
 (function () {
@@ -29,6 +30,12 @@
     if (o.ms === 0 || o.exact) return o.ms;
     var n = words(text), t = (h >= 20 || h < 6 ? 1500 + 450 * n : 1000 + 330 * n) + (o.action ? 2000 : 0);
     return Math.max(o.ms || (o.action ? 7000 : 4000), o.action && UNDO.test(o.action.label) ? 10000 : 0, Math.min(14000, Math.max(4000, t)));
+  }
+
+  /* ---------- 5. a dot: is there one that you have not seen? look = you look now ---------- */
+  function fresh(key, ids, look) {
+    var s = null; try { s = JSON.parse(localStorage.getItem(key) || "[]"); if (look) localStorage.setItem(key, JSON.stringify(ids)); } catch (e) {}
+    return !look && ids.some(function (i) { return !Array.isArray(s) || s.indexOf(i) < 0; });
   }
 
   /* ---------- 4. once ---------- */
@@ -200,6 +207,6 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  PN.msgs = { opts: opts, dress: dress, face: face, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win };
+  PN.msgs = { opts: opts, dress: dress, face: face, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win, fresh: fresh };
   if (PN.mod) PN.mod("MSGS");
 })();
