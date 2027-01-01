@@ -102,13 +102,23 @@ const parts = {
     const dn = await page.evaluate(() => { const e = document.querySelector(".avw-done-art"), f = e && e.querySelector(".fg-f2"); return { fig: !!(e && e.querySelector(".fig-f svg")), smiles: !!f && f.getAttribute("display") !== "none" }; }); ok("none: the last step: the whole new person stands there and waves", dn.fig && dn.smiles, dn); noErr(page, "none"); await ctx.close();
   },
   async friend(b) {
-    const { ctx, page } = await open(b); await page.evaluate((k) => PROFCARD.open({ key: "ik-" + k, name: "Lisa" }), K.Lisa); await settle(page, 1800); await shot(page, "03-friend");
+    const { ctx, page } = await open(b, { rpc: { person_profile: (q) => q.p_key === "ik-berit" ? { v: 1, known: true, name: "Berit", key: "ik-berit", fr: "friend", fid: 9, groups: [], dm: true, seed: "2", a: FACE.Ida, r: 6, md: ["m1"] } : RPC().person_profile(q) } });
+    await page.evaluate((k) => PROFCARD.open({ key: "ik-" + k, name: "Lisa" }), K.Lisa); await settle(page, 1800); await shot(page, "03-friend");
     if (OLD) { await ctx.close(); return; }
     const f = await page.evaluate(() => { const f = document.querySelector(".fig-page"), a = document.querySelector(".pc-av"); return { fig: !!(f && f.querySelector(".fig-f svg")), old: !!(a && a.getClientRects().length), label: f && f.getAttribute("aria-label"), pen: !!document.querySelector(".fig-page .av-pen") }; });
     ok("friend: the whole person, one picture of the person (not two), no pen", f.fig && !f.old && !f.pen && /Lisa/.test(f.label), f);
     await js(page, ".fig-page"); await wait(page, 560); await shot(page, "03b-friend-waves"); ok("friend: a tap = a wave", await page.evaluate(() => document.querySelector(".fig-page .fg-f2").getAttribute("display") !== "none"));
     await wait(page, 1400); await js(page, "#sheet-close"); await wait(page, 500); await page.evaluate((k) => PROFCARD.open({ key: "ik-" + k, name: "Nisse" }), K.Nisse); await settle(page, 1500);
-    ok("friend: no saved character = no invented person in full", await page.evaluate(() => !document.querySelector(".fig-page"))); noErr(page, "friend"); await ctx.close();
+    ok("friend: no saved character = no invented person in full", await page.evaluate(() => !document.querySelector(".fig-page")));
+    if (await page.evaluate(() => !!(window.PN && window.PN.friendCard))) {   // js/friendcard.js (lane card) is in the app: the small card first when the friend is out
+      const see = () => page.evaluate(() => { const v = (q) => { const e = document.querySelector("#sheet " + q), r = e && e.getBoundingClientRect(); return e && r.height > 0 ? [Math.round(r.top), Math.round(r.height)] : null; }; return { kind: document.querySelector(".pc-page").getAttribute("data-fc"), fig: v(".fig-page"), face: v(".fc-her"), line: v(".fc-line"), rank: v(".pc-rank") }; });
+      const to = async (key, name) => { await js(page, "#sheet-close"); await wait(page, 600); await page.evaluate((o) => PROFCARD.open(o), { key: "ik-" + key, name }); await settle(page, 1800); };
+      await to(K.Lisa, "Lisa"); const a = await see(); await js(page, ".fc-more"); await settle(page, 1300); const c = await see(); await shot(page, "03c-friend-card-full");
+      ok("friend card, out now: the round face first, the whole person in 'Visa hela profilen'", a.face && !a.fig && c.face && c.fig && c.fig[1] >= 168, { a, c });
+      await to("berit", "Berit"); const d = await see(); await shot(page, "03d-friend-card-not-out");
+      ok("friend card, not out: one picture, the whole person at the top, then the rank and the line", d.fig && d.fig[1] >= 168 && !d.face && d.fig[0] < d.rank[0] && d.rank[0] < d.line[0], d);
+    }
+    noErr(page, "friend"); await ctx.close();
   },
   async group(b) {
     const { ctx, page } = await open(b, { init: () => { window.__txt = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t) { window.__txt.push(String(t)); return f.apply(this, arguments); }; } });
