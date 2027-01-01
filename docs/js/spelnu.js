@@ -129,13 +129,14 @@
   function myName() { try { return String((A && A.getName && A.getName()) || "").trim(); } catch (e) { return ""; } }
   // the people at this table, if the phone knows them: the names of this evening, else my friends at my bar + me
   function known() { var t = mem().table, h = here().names, me = myName(); return t && t.names ? t.names.slice() : h.length ? (me ? [me] : []).concat(h) : []; }
-  // a room game (needs the group and the other phones): the lobby of the group with most people out
+  // a room game needs the other phones, and it sends an invitation to the whole group. So one group = straight into the game; more
+  // groups = the hub with the name of the group on top, and the person chooses: never an invitation to the wrong group by one tap.
   function playRoom(id) {
-    var go = function (g) { if (W.SPEL) { if (g) W.SPEL.play({ id: g.id, name: g.name || "" }, id); else W.SPEL.open(null); } };
+    var go = function (l) { if (!W.SPEL) return; if (l.length === 1) W.SPEL.play({ id: l[0].id, name: l[0].name }, id); else W.SPEL.open(l[0] ? { id: l[0].id, name: l[0].name } : null, { groups: l }); };
     var run = function () { Promise.resolve(A.rpc("my_groups", {})).then(function (r) {
       var l = r && !r.error ? (A.parseData ? A.parseData(r.data) : r.data) : null;
-      go((Array.isArray(l) ? l : []).filter(function (g) { return g && g.id && !g.dm && !g.is_dm; }).sort(function (a, b) { return (b.active_count | 0) - (a.active_count | 0); })[0]);
-    }, function () { go(null); }); };
+      go((Array.isArray(l) ? l : []).filter(function (g) { return g && g.id && !g.dm && !g.is_dm && !g.hidden; }).map(function (g) { return { id: g.id, name: g.name || "", out: g.active_count | 0 }; }).sort(function (x, y) { return y.out - x.out; }));
+    }, function () { go([]); }); };
     if (W.OLNU_AFTER_SHEET) W.OLNU_AFTER_SHEET(run, "spel"); else run();
   }
 
