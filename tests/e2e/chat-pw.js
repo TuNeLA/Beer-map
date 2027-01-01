@@ -4,11 +4,12 @@
 //   line   answer to ONE line (menu, swipe), the signs of the answer, "Skickar…", the jump; links; the field stays over the keyboard
 //   live   a group line arrives at once (fake socket), also on the group page; a refused socket = the timer as before
 //   warm   a chat that opens from the phone's old copy asks the server now, not after 7 s
+//   sent   what I have sent does not come back in the field; what I have not sent does
 //   voice  a voice clip that comes before the lines of text stands at its own time
 //   late   my numbers come late (slow network): a tap on the chat opens it at once
 //   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll; an empty chat
 //   plan   the plan of tonight on the group page: answer there, send it to Messenger / Snap in 2 taps
-// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,late,voice,small,plan]   (wk = WebKit, the iPhone engine)
+// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,late,voice,sent,small,plan]   (wk = WebKit, the iPhone engine)
 //   CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
 const pw = require("playwright"), WK = process.argv[3] === "wk";
@@ -238,6 +239,17 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const at = await page.evaluate(() => [...document.querySelectorAll(".chat-list li.chat-msg[data-at]")].map((l) => Date.parse(l.getAttribute("data-at")))), n = await page.evaluate(() => [...document.querySelectorAll(".chat-list li.chat-msg")].findIndex((l) => l.classList.contains("af-voice")));
       ok("voice: the clip came first, and it still stands between the lines of its own time", first > 0 && lines > first && at.length === 7 && at.every((t, i) => !i || t >= at[i - 1]) && n === 3, { first, lines, n, order: at.map((t) => Math.round((Date.now() - t) / 60e3)) });
       ok("voice: no errors", !errs.length, errs); await ctx.close();
+    });
+
+    // what I have sent is sent: it must not stand in the field the next time, ready to go out twice (independent review, 1 Jan 2027). Words that I have NOT sent still wait
+    await sect("sent", async () => {
+      const S = makeServer(), { ctx, page, errs } = await open(browser, S), go = async () => { await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Ludvika Lager" }), GID); await until(page, () => { const i = document.getElementById("chat-inp"); return i && i.getClientRects().length > 0 && document.querySelectorAll(".chat-list li[data-mid]").length >= 6; }, null, 15000); };
+      const val = () => page.evaluate(() => document.getElementById("chat-inp").value), shut = async () => { await page.evaluate(() => document.getElementById("sheet-close").click()); await until(page, () => { const i = document.getElementById("chat-inp"); return !i || !i.getClientRects().length; }, null, 4000); };
+      await go(); await page.fill("#chat-inp", "Hej, vi ses snart"); await page.keyboard.press("Enter");
+      const out = await until(page, () => [...document.querySelectorAll(".chat-list li.chat-msg.me .cm-body")].some((b) => /vi ses snart/.test(b.textContent)), null, 9000); await wait(page, 400); await shut(); await go();
+      ok("sent: the message went out one time, and the field is empty when the chat opens again", out && S.posts.length === 1 && await val() === "", { out, posts: S.posts, field: await val() });
+      await page.fill("#chat-inp", "Kommer om"); await wait(page, 200); await shut(); await go(); ok("sent: words that I have not sent still wait for me", await val() === "Kommer om" && S.posts.length === 1, await val());
+      ok("sent: no errors", !errs.length, errs); await ctx.close();
     });
 
     await sect("small", async () => {

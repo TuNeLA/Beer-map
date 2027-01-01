@@ -65,7 +65,7 @@ test("iPhone (no BarcodeDetector): the friend sheet has a scanner, and a scanned
 });
 test("no camera at all: the sheet says what works (the link), not that the phone camera opens the app", () => {
   const p = nearPage({}); p.c.openAdd();
-  assert.equal(p.sheet.querySelector(".sa-add-scan"), null); assert.match(p.sheet.textContent, /Klistra in den här uppe/);
+  assert.equal(p.sheet.querySelector(".sa-add-scan"), null); assert.match(p.sheet.textContent, /Klistra in den i rutan ovanför/);
 });
 
 /* ---------- the reader itself: our ZXing file reads our own QR code ---------- */
@@ -158,7 +158,7 @@ test("chat: typed words wait when the chat closes, one text for each chat; sent,
   assert.equal(open("g2").inp.value, "Hej"); w.PN.draft.wipe(); assert.deepEqual(Object.keys(w.kv), [], "logout: the next person never sees it");
 });
 test("chat: both fields keep the words and both forget them after the send; the log never sees them", () => {
-  assert.match(rd("js/social.js"), /\{ inp\.value = ""; if \(window\.PN\.draft\) window\.PN\.draft\(null, "chat\." \+ g\.id\); \}/);
+  assert.match(rd("js/social.js"), /if \(!left \|\| left === .*\{ inp\.value = ""; if \(window\.PN\.draft\) window\.PN\.draft\(null, "chat\." \+ g\.id\); \}/);
   assert.match(rd("js/gpage.js"), /window\.PN\.draft\(inp, "chat\." \+ g\.id\)/); assert.match(rd("js/gpage.js"), /inp\.value = ""; if \(window\.PN\.draft\) window\.PN\.draft\(null, "chat\." \+ g\.id\)/);
   const no = /var NOKEY = (\/.*\/i);/.exec(rd("js/pnlog-hooks.js"))[1]; assert.ok(vm.runInNewContext(no).test("draft.chat.1"));
 });
