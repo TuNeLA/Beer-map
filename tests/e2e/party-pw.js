@@ -28,8 +28,14 @@ async function open(b, o = {}) {
     const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
     try { const x = await fetch("http://127.0.0.1:" + PORT + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
   });
+  // CDN_CACHE=<dir>: the map library comes from the disk (a busy machine with a slow network; CI does not set it)
+  if (process.env.CDN_CACHE) await page.route(/^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\//, async (r) => {
+    const u = r.request().url(), f = process.env.CDN_CACHE + "/" + u.replace(/[^\w.@-]+/g, "_"); fs.mkdirSync(process.env.CDN_CACHE, { recursive: true });
+    if (!fs.existsSync(f)) { const x = await r.fetch(); if (!x.ok()) return r.abort(); fs.writeFileSync(f, await x.body()); }
+    return r.fulfill({ status: 200, contentType: /\.css/.test(u) ? "text/css" : "text/javascript", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(f) });
+  });
   const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); }); page.on("console", (m) => { if (/pn fwgl|olnu popq/.test(m.text())) errs.push(m.text().slice(0, 200)); });
-  await page.goto("https://tunela.github.io/Beer-map/?light=0" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.goto("https://tunela.github.io/Beer-map/?light=0" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.GLBARS && GLBARS.on() && window.PNSky && window.PNSkyFx && PNSky.ctx(), null, { timeout: 45000 }).catch(() => console.log("GL not on"));
   await page.addStyleTag({ content: "#toasts,#pnlog-note,.dl-cap,#dl-cap{display:none !important}" });
   await page.evaluate((ll) => { __map.setView(ll, 15.4, { animate: false }); }, TOWN); await T(page, 900);

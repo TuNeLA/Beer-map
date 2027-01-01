@@ -96,11 +96,14 @@
   /* ---------- a scene for js/seasonsky.js ---------- */
   var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
   function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
-  function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); } }, 200); }
+  function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); note(); } }, 200); }
+  // one line in the beta log for each show: how smooth it was on this phone (pictures a second, share of slow pictures, steps down)
+  var run = { n: 0, ms: 0, slow: 0 };
+  function note() { var r = run; run = { n: 0, ms: 0, slow: 0 }; if (r.n < 60) return; try { W.PNLOG.event("fw.show", { show: stats.show, fps: Math.round(1000 * r.n / r.ms), slow: Math.round(100 * r.slow / r.n), lod: PN.fwgl.stats.lod, gl: PN.fwgl.stats.gl }); } catch (e) {} }
   // The phone is too slow (half of 40 pictures took over 38 ms): first no smoke and no ground light, then fewer stars. An iPhone in
   // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow.
   function pace(now, sc) {
-    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250 || S().light()) return;
+    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
     gaps.push(d); if (gaps.length < 40) return;
     gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 38 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = [];
   }
