@@ -95,15 +95,22 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
       // state per bar in view: 1 = pill, 2 = dot by the overlap rule (sync demotion), 0 = dot by its tier · lane polish (1 Jan 2027): 3 = pill with its number on
       // the LEFT side (js/bordet.js numberSide): a bar with people steps aside like that first, and is a dot only when both sides are taken. So 1 -> 3 is the overlap rule too
       const state = async () => page.evaluate(() => { const o = {}; (GLBARS._view() || []).forEach((v) => { const p = v.full && GLBARS._parts(v.id), n = p && p.parts.find((q) => q.sel === ".pill"); o[v.id] = v.full ? (n && (n.l + n.r) / 2 < p.x ? 3 : 1) : v.dem ? 2 : 0; }); return o; });
-      let prev = null, hit = null;
+      let prev = null, hit = null; const out = {};
       // from z17.6 (was 16.0): the rows of friends need more room now (lane people 1 Jan 2027), so the bar between them is a dot at z16 already
       await view(page, 17.65, 250); await page.evaluate(() => { try { PN.bordet._reset(); } catch (e) {} });   // forget the side from the first zoom of the page: every number starts at the right
       for (let z = 17.6; z >= 14.0 - 1e-9 && !hit; z -= 0.05) {
         const zz = +z.toFixed(2); await view(page, zz, 250); const s = await state();
         if (prev) Object.keys(s).forEach((id) => { if (!hit && prev[id] === 1 && s[id] > 1) hit = { id, zd: zz, s: s[id] }; });
-        prev = s;
+        prev = out[zz] = s;
       }
-      ok(!!hit, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot, or its number goes to the other side, by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none") + ")");
+      // lane polish: a number that has room beside the row of faces stays now, so nobody may step aside on the whole way out. That is fine too: then the way back must show the same
+      const all = Object.values(out), people = all.length && Object.values(all[0]).filter((v) => v === 1).length, calm = people >= 3 && all.every((o) => Object.values(o).every((v) => v < 2));
+      ok(!!hit || calm, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot, or its number goes to the other side, by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none: " + people + " bars keep their number") + ")");
+      if (!hit) {
+        const diff = [];
+        for (let z = 15.7; z <= 16.5; z += 0.05) { const zz = +z.toFixed(2); await view(page, zz, 250); const s = await state(); Object.keys(s).forEach((id) => { if (out[zz] && out[zz][id] !== s[id]) diff.push(id + " z" + zz + ": " + out[zz][id] + " -> " + s[id]); }); }
+        ok(!diff.length, "hyst: the way back (z15.7 to z16.5) shows the same numbers as the way out " + diff.slice(0, 4).join(" · "));
+      }
       if (hit) {
         const seq = [hit.s];
         for (let i = 0; i < 3; i++) for (const dz of [0.05, 0]) { await view(page, +(hit.zd + dz).toFixed(2), 250); seq.push((await state())[hit.id]); }
