@@ -44,6 +44,7 @@
       groupRowsBusy = false;
       if (r.error) { if (U.missing(r.error)) groupRowsOff = true; return; }
       groupRows = Array.isArray(r.data) ? r.data.filter(function (x) { return x && x.group_id != null; }) : [];
+      if (PN.allHome) PN.allHome.feed(groupRows);   // lane party: "Alla är hemma" (js/allhome.js, behind a switch)
       PN.s.newsDirty = true;
     });
   }

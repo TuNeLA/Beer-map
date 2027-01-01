@@ -683,6 +683,18 @@ chat messages and reactions (user text) · the LIVE ticker lines (fun copy) · g
 Spel hub (🃏 👉 🙊 ⚖️ 🧠 👑) · takeovers, level-up and medal pop-ups (NOT the medal list: drawn badges since 13 Dec, O-12) · the drink picker (ANNAT) art · map pins and
 crowd badges (map agent) · toast body text (fun copy) · flags in place names (🇸🇪) · the "my night" state in the HUD pill.
 
+## Celebrations and fireworks (owner 1 Jan 2027)
+1. Celebrate people, never a drink. The number of drinks never starts or changes an effect. The ÖL! tap stays calm (T-01).
+2. One door: `PN.celebrate({ kind, … })` (js/celebrate.js). A module never makes its own confetti, sparks or sound for a happy moment.
+3. Size = how rare it is x how many people share it: 0 mark (still) · 1 answer (1 s) · 2 moment (3 s) · 3 show (8 s) · 4 the big one (27-36 s).
+4. Names and faces first. A number is never the main word. After a loss, a 0 or an error: nothing happy.
+5. One at a time, and it ends by itself. The last thing is the best thing, then still. Every show has pauses.
+6. A shared moment is the same on every phone (the seed is the time or the group), and it starts by the clock. Late people join in the middle.
+7. Nothing covers a pin, a face or a button, and nothing takes a tap. Under a sheet, a game or an alarm nothing is drawn.
+8. Flashes: at most 3 large ones in a second, light on the ground at most 0.20, never red. tests/e2e/party-pw.js measures it on the pixels.
+9. Reduced motion = one still picture, or the card alone with the same words. "Dämpa blinkande ljus" = no dark map, no flash, no blink.
+10. On our blue map: gold, white, red, green and pink first; blue and purple only as the second colour.
+
 ## Houses on the map (owner 1 Jan 2027)
 - One building = one solid. Parts that share a wall are merged; a lower part (a garage) keeps its height but never stands inside the house.
 - Roofs have the colour of the plain blocks, so the town looks the same far away and near. Walls are darker than the ground, roofs lighter.

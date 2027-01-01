@@ -34,7 +34,7 @@ import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { area, centre, inside, r6, heightOf } from "./buildings-geo.mjs";
-import { mergeParts, openHoles, simplifyRing } from "./lm-merge.mjs";
+import { mergeParts, openHoles, simplifyRing, cleaner, ringGap, inRing } from "./lm-merge.mjs";
 import { roofOf, roofTester, inOneTile, cutByTiles } from "./lm-roofs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -112,7 +112,7 @@ export function osmTypeOf(c, andamal) {
   const a = String(andamal || "").toLowerCase();
   if (c === "b") return /flerfamiljshus/.test(a) ? "apartments" : /småhus/.test(a) ? "house" : "residential";
   if (c === "i") return "industrial";
-  if (c === "s") return /kyrka|kapell|religi/.test(a) ? "church" : /skola|universitet|högskola/.test(a) ? "school" : /sjukhus|vård/.test(a) ? "hospital" : "public";
+  if (c === "s") return /kyrka|kapell|religi|samfund/.test(a) ? "church" : /skola|universitet|högskola/.test(a) ? "school" : /sjukhus|vård/.test(a) ? "hospital" : "public";
   if (c === "v") return "commercial";
   if (c === "k") return "shed";
   return "";   // e (Ekonomibyggnad), o (Övrig): from the area
@@ -178,6 +178,13 @@ function gridOf(list) {
 }
 const near = (g, p) => g.get(cell(p[0], p[1])) || [];
 
+/* ---------- known buildings that one outline cannot show ---------- */
+// Ulrika kyrka is a cross: every roof of that outline is a flat table. Two gabled houses that cross give the real cross roof
+// (the walls inside each other are not visible). Outlines: from Lantmäteriet's own polygon, height measured (NMD): 12 m.
+const SHAPES = [{ name: "Ulrika kyrka", c: "s", at: [15.18817, 60.15327], h: 12, r: 1, rings: [
+  [[15.188082, 60.153381], [15.188099, 60.153148], [15.188264, 60.15315], [15.188247, 60.153384]],
+  [[15.187933, 60.153305], [15.187941, 60.153221], [15.188403, 60.153228], [15.188398, 60.153311]]] }];
+
 /* ---------- build the LM house list (filter, height, merge to solids, roof) ---------- */
 // raw.points = hojd points of the file, pts = measured heights ([[e, n, h]…] from --points), test = roofTester() or null
 export function lmHouses(raw, minM2, pts, test) {
@@ -191,16 +198,28 @@ export function lmHouses(raw, minM2, pts, test) {
   for (const pt of raw.points) put(pt.p, pt.h, "hojd");
   for (const q of pts || []) put(sweref99tmToWgs84(q[0], q[1]), q[2], "mh");
   for (const h of parts) h.h = h.hojd || h.mh || heightOf({ building: h.t }, h.m2);
-  const { solids, stat } = mergeParts(parts), out = [];
+  const { solids, stat } = mergeParts(parts), out = [], cells = new Map(), CELL = 60;
+  for (const s of solids) { const b = s.bb = boxOf(s.g.outer); for (let x = Math.floor(b[0] / CELL); x <= Math.floor(b[2] / CELL); x++) for (let y = Math.floor(b[1] / CELL); y <= Math.floor(b[3] / CELL); y++) (cells.get(x + "_" + y) || cells.set(x + "_" + y, []).get(x + "_" + y)).push(s); }
+  const others = (s) => { const b = s.bb, o = new Set(); for (let x = Math.floor((b[0] - 4) / CELL); x <= Math.floor((b[2] + 4) / CELL); x++) for (let y = Math.floor((b[1] - 4) / CELL); y <= Math.floor((b[3] + 4) / CELL); y++) for (const q of cells.get(x + "_" + y) || []) if (q !== s && q.bb[0] < b[2] + 4 && q.bb[2] > b[0] - 4 && q.bb[1] < b[3] + 4 && q.bb[3] > b[1] - 4) o.add(q); return [...o]; };
   for (const s of solids) {
     const wgs = (r) => { const q = r.map((p) => r6(sweref99tmToWgs84(p[0], p[1]))); q.push(q[0]); return q; };
-    const h = Math.max(2, Math.round(s.h * 2) / 2), make = (ring, holes) => ({ ring, holes, c: s.c, m2: area(ring, ring[0][1]), bb: boxOf(ring), cc: centre(ring), h, n: s.n });
+    const h = Math.max(2, Math.round(s.h * 2) / 2), make = (ring, holes) => ({ ring, holes, c: s.c, t: s.t, m2: area(ring, ring[0][1]), bb: boxOf(ring), cc: centre(ring), h, n: s.n });
     const roof = (o) => { const want = roofOf(o); return !test ? want : test(o, want) ? want : want !== 3 && test(o, 3) ? 3 : 0; };
     // a courtyard: one ring with a thin cut to the street, if the generator can make that house (flat roof); else a plain block with its hole
     const one = (g) => { const o = make(wgs(g.outer), g.holes.map(wgs)); if (!o.holes.length) { o.r = roof(o); return o; } const c = openHoles(g), q = c && make(wgs(c), []); if (q) { q.r = test && !test(q, 3) ? 0 : 3; if (q.r) { stat.opened = (stat.opened || 0) + 1; return q; } } o.r = 0; return o; };
     let o = one(s.g);
     // the generator gives up on a few crooked outlines: the same house with a little simpler outline (at most 1 m) is better than no roof
     for (const tol of [0.4, 0.7, 1]) { if (o.r || o.holes.length || !inOneTile(o.ring)) break; const g = { outer: simplifyRing(s.g.outer, tol), holes: [] }, q = one(g); if (q.r && Math.abs(q.m2 - o.m2) < 0.06 * o.m2) { o = q; stat.simpler = (stat.simpler || 0) + 1; } }
+    const shape = SHAPES.find((x) => x.c === s.c && inRing(x.at, o.ring.slice(0, -1)));
+    if (shape) { for (const r of shape.rings) out.push({ ...make([...r, r[0]], []), h: shape.h, r: shape.r }); stat.shapes = (stat.shapes || 0) + 1; continue; }
+    // a pitched roof that the generator turns into a flat table: try a cleaner outline (not where an other house stands close)
+    if ((o.r === 1 || o.r === 2) && o.m2 >= 60 && test && test.table && test.table(o, o.r) > 0.25) {
+      stat.tables = (stat.tables || 0) + 1; const near = others(s);
+      if (near.every((x) => ringGap(s.g.outer, x.g.outer) > 0.5)) for (const r of cleaner(s.g.outer)) {
+        const q = one({ outer: r, holes: [] }); if (!(q.r === 1 || q.r === 2) || test.table(q, q.r) > 0.25 || !near.every((x) => ringGap(r, x.g.outer) >= 0.3)) continue;
+        o = q; stat.cleaned = (stat.cleaned || 0) + 1; break;
+      }
+    }
     if (!o.r && !inOneTile(o.ring)) {   // over a tile edge: cut it there, flat roofs, wall to wall
       const p = cutByTiles(o.ring, o.holes).map((c) => { const q = make(c.outer, c.holes); q.r = !c.holes.length && (!test || test(q, 3)) ? 3 : 0; return q; });
       if (p.length > 1 && p.every((q) => q.r)) { stat.cut = (stat.cut || 0) + 1; out.push(...p); continue; }
@@ -287,7 +306,7 @@ async function main(argv) {
   checkKommun(lm, kommun);
   const box = dataBox(lm);
   console.log(`Lantmäteriet: ${raw.houses.length} polygons in "${raw.layer}", ${stat.kept} kept (>= ${minM2} m2), ${raw.points.length} hojd points, ${stat.withHojd} houses got a hojd height, ${stat.withPoint} a measured height (--points)`);
-  console.log(`Solids: ${stat.kept} parts -> ${lm.length} solids (${stat.merged} parts joined, ${stat.stepped} solids stand against one of an other height); ${stat.opened || 0} with a courtyard as one ring, ${stat.cut || 0} cut at a tile edge, ${stat.simpler || 0} with a simpler outline; ${stat.plain} stay plain blocks (no roof)${wf ? "" : " - NOT tested with the roof generator, give --wasm"}`);
+  console.log(`Solids: ${stat.kept} parts -> ${lm.length} solids (${stat.merged} parts joined, ${stat.stepped} solids stand against one of an other height); ${stat.opened || 0} with a courtyard as one ring, ${stat.cut || 0} cut at a tile edge, ${stat.simpler || 0} with a simpler outline, ${stat.cleaned || 0} of ${stat.tables || 0} flat tables became real pitched roofs, ${stat.shapes || 0} shape(s) by hand; ${stat.plain} stay plain blocks (no roof)${wf ? "" : " - NOT tested with the roof generator, give --wasm"}`);
   const dry = !!opt("--dry"), put = (f, txt) => (dry ? null : writeFile(join(out, f), txt));
   if (!dry) await mkdir(out, { recursive: true });
   const base = await readSet(out, ""), old = await readSet(out, LM_PRE);

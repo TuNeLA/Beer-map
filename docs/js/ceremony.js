@@ -114,12 +114,10 @@
       if (needsVote(g) && !seen("open:" + g.group_id)) {
         shown++;
         A.toast(fill(pick(T.open), { grupp: gn }), { action: { label: L("🎖️ Rösta", "🎖️ Vote"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000 });
-      } else if (g.phase === "done" && g.eligible && !seen("done:" + g.group_id)) {
+      } else if (g.phase === "done" && g.eligible && !seen("done:" + g.group_id) && !(alive() && view.gid === g.group_id)) {
         shown++;
-        var w = (g.my_wins || [])[0];
-        A.toast(w ? fill(pick(T.won), { cat: cat(w).e + " " + cat(w).name, grupp: gn }) : fill(pick(T.done), { grupp: gn }),
-          { action: { label: L("🎖️ Visa", "🎖️ Show"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000, cls: w ? "skal" : "" });
-        if (w) { try { window.FX.vibrate([30, 60, 30]); } catch (e) {} try { if (window.MEDALS) setTimeout(function () { window.MEDALS.award(null, true); }, 1500); } catch (e) {} }
+        // lane party: the toast does not say who won (that is for the reveal); the new medal comes after it (reveal() → medal())
+        A.toast(fill(pick(T.done), { grupp: gn }), { id: "cer", action: { label: L("🎖️ Visa", "🎖️ Show"), fn: function () { openSheet(g.group_id, gn); } }, ms: 9000 });
       }
     });
   }
@@ -167,6 +165,7 @@
   /* ---------- Sheet ---------- */
   function openSheet(gid, gname) {
     view = { gid: gid, name: gname, d: null, t: null };
+    if (A.toastClear) A.toastClear("cer");   // lane party: "the ceremony is ready" would lie over "Hoppa över"
     A.openSheet(L("🎖️ Medaljceremonin", "🎖️ Medal ceremony"), function (body) {
       var root = A.el("div", { id: "cer-root", class: "cer" }, [A.el("p", { class: "muted", text: "…" })]);
       body.appendChild(root);
@@ -174,7 +173,7 @@
     refresh();
     stop(); view.t = setInterval(function () { if (!alive()) { stop(); return; } if (!document.hidden) refresh(); }, 15000);
   }
-  function stop() { if (view && view.t) { clearInterval(view.t); view.t = null; } }
+  function stop() { if (view && view.t) { clearInterval(view.t); view.t = null; } if (rv) { clearTimeout(rv.t); rv = null; } }
   function alive() { return !!(view && document.getElementById("cer-root")); }
   function refresh() {
     if (!view) return;
@@ -187,6 +186,7 @@
   }
   function render(d, err) {
     var root = document.getElementById("cer-root"); if (!root) return;
+    if (rv && d && d.phase === "done" && document.getElementById("cer-rv")) return;   // the medals are being handed out: the 15 s refresh waits
     var el = A.el;
     root.innerHTML = "";
     if (!d) { root.appendChild(el("p", { class: "muted", text: err || L("Det gick int'.", "Failed.") })); return; }
@@ -196,7 +196,7 @@
       el("div", { class: "cer-gname", text: gn }),
       el("div", { class: "cer-phase", text: phaseLine(d) })
     ]));
-    if (d.phase === "done") { renderResults(root, d); return; }
+    if (d.phase === "done") { if (!(d.results || []).length || reduced() || revealed(d)) renderResults(root, d); else reveal(root, d); return; }
     if (d.phase === "none") {
       root.appendChild(el("p", { class: "cer-note", text: L("Minst två ur gruppen måste ha varit ute igår för en ceremoni. Ses efter nästa kväll ute!",
         "At least two members must have been out last night. See you after the next night out!") }));
@@ -264,6 +264,43 @@
       load(true);
     });
   }
+  /* ---------- the reveal (lane party, 1 Jan 2027; was: all winners in a list at once) ----------
+     The first time one medal at a time: the medal and its name, a short wait, then the face of the winner. My own medal comes LAST,
+     with confetti (js/celebrate.js). "Hoppa över" is always there. After that, and the next time: the list. "Visa igen" plays it again.
+     Less motion = the list at once. */
+  var rv = null, REV_KEY = "olnu.cerRev";   // rv = { t: timer } while it runs
+  function reduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function isMine(r) { return (r.winners || []).some(function (w) { return w.is_me; }); }
+  function revealed(d) { var s = U.ls.getJSON(REV_KEY, {}) || {}, g = view && view.gid, n = String(d.night || ""); if (s[g] === n) return true; s[g] = n; U.ls.setJSON(REV_KEY, s); return false; }
+  function order(res) { return res.filter(function (r) { return !isMine(r); }).concat(res.filter(isMine)); }
+  function face(w) { try { return window.PN.pnav.el({ name: w.name || "?", me: !!w.is_me, myName: w.name, g: view && view.gid }, 72, { noLoad: true }); } catch (e) { return A.el("span", { class: "cer-rv-i", text: String(w.name || "?").charAt(0) }); } }
+  function medal() { try { if (window.MEDALS) setTimeout(function () { window.MEDALS.award(null, true); }, 1500); } catch (e) {} }   // my new group medal: ask for it after the reveal
+  function reveal(root, d) {
+    var el = A.el, list = order(d.results), box = el("div", { id: "cer-rv", class: "cer-rv" }), stage = el("div", { class: "cer-rv-s", "aria-live": "polite" });
+    var dots = el("div", { class: "cer-rv-d", "aria-hidden": "true" }, list.map(function () { return el("i"); })), me = rv = { t: 0 };
+    function end() { clearTimeout(me.t); if (rv === me) rv = null; if (!box.isConnected) return; box.remove(); renderResults(root, d); if (list.some(isMine)) medal(); }
+    function winner(r, who, last) {
+      var ws = r.winners || [], mine = isMine(r);
+      who.appendChild(el("div", { class: "cer-rv-f", "aria-hidden": "true" }, ws.slice(0, 4).map(face)));
+      who.appendChild(el("b", { text: ws.map(function (w) { return w.is_me ? L("Du", "You") : (w.name || L("Någon", "Someone")); }).join(" & ") }));
+      who.appendChild(el("small", { text: (r.votes | 0) + L(r.votes === 1 ? " röst" : " röster", r.votes === 1 ? " vote" : " votes") }));
+      try { window.FX.vibrate(mine ? [20, 50, 30] : 10); } catch (e) {}
+      if (!mine || !last || !window.PN || !PN.celebrate) return;
+      var q = who.firstChild.getBoundingClientRect(), m = ws.filter(function (w) { return w.is_me; })[0];
+      PN.celebrate({ kind: "ceremony", place: "here", tap: true, buzz: false, letters: [String((m && m.name) || "").trim().charAt(0)], at: { x: q.left + q.width / 2, y: q.top + q.height / 2 } });
+    }
+    function step(i) {
+      if (rv !== me || !box.isConnected) return;
+      if (i >= list.length) { end(); return; }
+      var r = list[i], c = cat(r.cat), last = i === list.length - 1, who = el("div", { class: "cer-rv-w" });
+      dots.children[i].className = "on"; stage.innerHTML = "";
+      stage.appendChild(el("div", { class: "cer-rv-c" + (isMine(r) ? " me" : "") }, [el("small", { class: "cer-rv-n", text: L("Medalj ", "Medal ") + (i + 1) + L(" av ", " of ") + list.length }),
+        el("div", { class: "cer-rv-e", "aria-hidden": "true", text: c.e }), el("div", { class: "cer-rv-t", role: "heading", "aria-level": "3", text: c.name }), el("p", { text: c.blurb }), who]));
+      me.t = setTimeout(function () { winner(r, who, last); me.t = setTimeout(function () { step(i + 1); }, last ? 3000 : 1300); }, last ? 1300 : 800);
+    }
+    box.appendChild(stage); box.appendChild(dots); box.appendChild(A.btn(L("Hoppa över", "Skip"), "btn-ghost btn-block cer-rv-skip", end)); root.appendChild(box);
+    step(0);
+  }
   function renderResults(root, d) {
     var el = A.el, res = d.results || [], mine = res.filter(function (r) { return (r.winners || []).some(function (w) { return w.is_me; }); });
     if (mine.length) {
@@ -289,6 +326,7 @@
       ]));
     });
     root.appendChild(list);
+    if (!reduced()) root.appendChild(A.btn(L("Visa igen", "Play it again"), "btn-ghost btn-block cer-again", function () { var h = root.querySelector(".cer-head"); [].slice.call(root.children).forEach(function (x) { if (x !== h) x.remove(); }); reveal(root, d); }));
   }
 
   /* ---------- Medal catalog entries (uniform) ---------- */

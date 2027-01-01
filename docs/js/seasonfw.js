@@ -1,105 +1,156 @@
-/* PintsNow — FIREWORKS + NORTHERN LIGHTS (lane seasons, owner I-117: "I love the effects of the fireworks now." / "I love the
-   northern lights now. Keep the northern lights"). window.PNSkyFx: scenes for the season sky canvas (js/seasonsky.js).
-   Fireworks (New Year, 1 Jan 00:00 – 03:00; js/seasonclock.js map.fireworks):
-   - New Year's Day 17:00 - 24:00 (owner 1 Jan 2027: "You can still have some fireworks"): a show when the map opens, at most
-     once per 45 min. A tap on the big year on the lake (js/yearsign.js) = four small rockets from the sign (opt.from).
-   - At 00:00:00 when the app is open, or when the map opens in that window (at most once per 15 min): the map goes a little
-     dark (a veil) and every burst lights it up; 30 s show with a finale, then 3 late single shells; about 45 s in all.
-   - Real firework physics: a rocket rises with a tail and bursts; 60-120 stars per shell with drag + gravity, colour change,
-     flicker. 5 shell types: peony, ring (+ a small heart of another colour), willow (long hanging gold tails), palm (thick
-     green arms), glitter (white crackle).
-   - Calm version (weak phones, PNSeason.light()): 3 shells, about 40 stars each, no long tails, no veil holes. Reduced motion:
-     ONE still frame (a few open shells), cleared at the end. Pins are never covered (seasonsky.js cuts a hole at each pin).
+/* PintsNow — FIREWORKS + NORTHERN LIGHTS (owner I-117: "I love the effects of the fireworks now." / "I love the northern lights
+   now. Keep the northern lights"; lane party, 1 Jan 2027: one real show for everybody). window.PNSkyFx: scenes for js/seasonsky.js.
+   Fireworks. js/fwplan.js (PN.fw) = the show as numbers, js/fwgl.js (PN.fwgl) = the drawing. Both load on demand.
+   - THE SAME ROCKETS ON EVERY PHONE, BY THE CLOCK. The clock is cut in pieces of 36 s (100 in an hour); each piece of a party
+     night has its own show, and its number is the seed. Two phones side by side show the same star in the same second. Who
+     comes late joins in the middle. At 00:00:00 the big show (36 s), else an evening show (27 s, then dark).
+   - A phone plays one show when the map opens (it waits for the next piece when this one is nearly over), and one at each full
+     quarter of an hour while the map is open (1 January; the other nights at each full hour). Nights: feast() below.
+   - It stands on the map: pan and zoom move it. Pins, faces and buttons stay free. Nothing takes a tap.
+   - Nothing is drawn under a sheet or a game, with the app hidden, with "Levande karta: av", or while a safety function runs
+     (Följ mig hem, an alarm). The clock goes on.
+   - "Dämpa blinkande ljus" (pn_dimflash): no dark veil, no flash, no light on the ground, nothing that blinks.
+   - Reduced motion: one still picture. Weak phone: the same shells with fewer stars, 30 pictures a second. A phone that is too slow steps down by itself.
+   - fireworks({ from: {x, y} }) = four small rockets from a point (the golden year on the lake). show("calm" | "hurra", o) = a moment
+     for people (js/celebrate.js). Never after a drink.
    Northern lights (only in the tilted view, pitch 60+; dark, clear sky, Kp rule of seasonclock.js; NOAA Kp cached 3 h):
    - Green curtains with rays above the horizon line, a violet top, slow. Moves 40 s, then stands still. */
 (function () {
   "use strict";
-  var W = window, D = W.document, PI = Math.PI, TAU = PI * 2;
+  var W = window, D = W.document, PN = W.PN = W.PN || {}, PI = Math.PI, TAU = PI * 2;
   function S() { return W.PNSeason; }
   function sky() { return W.PNSky; }
-  function rnd(a, b) { return a + Math.random() * (b - a); }
-  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function eo(x) { x = cl(x); return 1 - Math.pow(1 - x, 2.4); }
-  function mv(x0, v0, a, d, t) { return d > 0 ? x0 + (v0 - a / d) * (1 - Math.exp(-d * t)) / d + a * t / d : x0 + v0 * t + 0.5 * a * t * t; }
-  var COL = { gold: "255,196,90", red: "255,80,70", pink: "255,110,190", blue: "110,180,255", green: "110,240,150", white: "245,248,255", violet: "190,130,255", silver: "220,228,240" };
-  function sp(c, s) { return W.PNArt.get("spark", s, { c: COL[c] || c }); }
+  function rnd(a, b) { return a + Math.random() * (b - a); }   // northern lights only
+  function glm() { try { return W.BASEMAP.mapbox().getMapboxMap(); } catch (e) { return null; } }
 
-  /* ---------- one shell ---------- */
-  // type: peony | ring | willow | palm | glitter. x, y = burst point (px); t0 = burst time (s). Returns { t0, stars, x, y, c, glowR }
-  function shell(type, x, y, t0, k, light) {
-    var n = Math.round((type === "palm" ? 7 : type === "willow" ? 70 : type === "ring" ? 64 : 96) * k * (light ? 0.4 : 1)), st = [], c1, c2;
-    var pal = [["gold", "red"], ["pink", "violet"], ["blue", "white"], ["green", "gold"], ["white", "silver"], ["red", "gold"]][Math.floor(rnd(0, 6))];
-    c1 = type === "willow" ? "gold" : type === "palm" ? "green" : type === "glitter" ? "white" : pal[0]; c2 = type === "willow" ? "gold" : type === "glitter" ? "silver" : pal[1];
-    var tilt = rnd(0.35, 0.8), rot = rnd(0, PI);
-    for (var i = 0; i < n; i++) {
-      var a = (i / n) * TAU + rnd(-0.05, 0.05), v, vx, vy, life, d = 1.6, g = 70, sz = 22, tail = 5;
-      if (type === "ring") { v = 300; var cx = Math.cos(a) * v, cy = Math.sin(a) * v * tilt; vx = cx * Math.cos(rot) - cy * Math.sin(rot); vy = cx * Math.sin(rot) + cy * Math.cos(rot); life = 1.6; }
-      else if (type === "willow") { v = rnd(180, 290) * Math.sqrt(rnd(0.3, 1)); vx = Math.cos(a) * v; vy = Math.sin(a) * v; d = 1.2; g = 110; life = rnd(2.8, 3.6); sz = 18; tail = light ? 3 : 9; }
-      else if (type === "palm") { v = rnd(300, 350); vx = Math.cos(a) * v; vy = Math.sin(a) * v - 40; d = 1.1; g = 120; life = 2.2; sz = 32; tail = light ? 4 : 12; }
-      else { v = rnd(200, 340) * (type === "glitter" ? 0.9 : 1) * Math.sqrt(rnd(0.55, 1)); vx = Math.cos(a) * v; vy = Math.sin(a) * v; life = rnd(1.5, 2.1); }
-      st.push({ vx: vx, vy: vy, d: d, g: g, life: life, sz: sz, tail: light ? Math.min(tail, 3) : tail, fl: type === "glitter" ? 1 : rnd(0, 0.3), ph: rnd(0, 6) });
-    }
-    if (type === "ring") for (i = 0; i < Math.round(14 * k); i++) { var a2 = rnd(0, TAU), v2 = rnd(30, 70); st.push({ vx: Math.cos(a2) * v2, vy: Math.sin(a2) * v2, d: 1.6, g: 60, life: 1.3, sz: 14, tail: 2, fl: 0, ph: 0, c: pal[1] === "white" ? "pink" : "white" }); }
-    return { type: type, t0: t0, x: x, y: y, st: st, c1: c1, c2: c2, glow: COL[c1] };
+  /* ---------- which night has a show ---------- */
+  var SLOT = 36000, QUARTER = 900000, LAST = 7;   // LAST: with fewer seconds left a phone waits for the next show
+  var LUNAR = { 2027: 206, 2028: 126, 2029: 213, 2030: 203, 2031: 123 };   // Lunar New Year, month * 100 + day (Hong Kong Observatory)
+  // p = the wall clock where the phone is (PNSeason._parts), sec = the second of the minute → { id, pal, fig, txt, big, once, rest } or null
+  // January starts at 15:00: it is dark in Dalarna then (the sun goes down at 15 on 1 January).
+  // once = one show in the evening · rest = with the map open the next one comes after so many pieces (25 = a quarter, else a full hour)
+  function feast(p, sec) {
+    var k = p.mo * 100 + p.d, l = LUNAR[p.y] || 0, y = String(p.y), zero = p.h === 0 && p.mi === 0 && !sec;
+    if (k === 101 && (p.h < 3 || p.h >= 15)) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, big: zero, rest: 25 };
+    if ((k === 102 || k === 103) && p.h >= 15 && p.h < 23) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, once: true };   // the last evenings of the golden year on the lake
+    if ((k === l - 1 && p.h >= 18) || (k === l && (p.h < 1 || (p.h >= 17 && p.h < 23)))) return { id: "lunar", pal: "lunar", fig: ["flower", "heart"], txt: y, big: k === l && zero };
+    if (k === 430 && p.h >= 21) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
+    return null;
   }
-  function drawShell(g, s, t, light) {
-    var u = t - s.t0; if (u < 0) return false;
-    var alive = false, A = W.PNArt;
-    for (var i = 0; i < s.st.length; i++) {
-      var q = s.st[i]; if (u > q.life) continue; alive = true;
-      var k = u / q.life, al = (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3) * (q.fl ? 0.55 + 0.45 * Math.sin(u * 38 + q.ph * 9) : 1), col = q.c || (k < 0.45 ? s.c1 : s.c2);
-      var pc = sp(col, q.sz), n = q.tail;
-      for (var j = n; j >= 0; j--) { var tt = Math.max(0, u - j * 0.035); var x = s.x + mv(0, q.vx, 0, q.d, tt), y = s.y + mv(0, q.vy, q.g, q.d, tt);
-        A.put(g, j ? sp(s.c2 === "gold" || s.type === "willow" ? "gold" : col, Math.max(6, q.sz * 0.6)) : pc, x, y, 0, j ? 1 - j / (n + 1) * 0.7 : 1, al * (j ? 0.5 * (1 - j / (n + 1)) : 1)); }
-    }
-    if (s.type === "glitter" && u > 1.0 && u < 2.0) for (i = 0; i < s.st.length; i += 3) { var q2 = s.st[i]; if (Math.sin(u * 50 + i) > 0.6) A.put(g, sp("white", 8), s.x + mv(0, q2.vx, 0, q2.d, u) + rnd(-4, 4), s.y + mv(0, q2.vy, q2.g, q2.d, u) + rnd(-4, 4), 0, 1, 0.9); }
-    return alive;
+  // the table above, and any other night for which the season calendar (js/seasonclock.js) says "fireworks"
+  function nightOf(ms) {
+    var p = S()._parts(ms), sec = Math.floor(ms / 1000) % 60, f = feast(p, sec), c = null; if (f) return f;
+    try { c = S()._at(ms); } catch (e) {} if (!c || !c.map || !c.map.fireworks) return null;
+    return { id: c.key || "feast", pal: /lunar|valborg/.test(c.key) ? c.key : "newyear", fig: ["heart", "star"], txt: String(p.y), big: p.h === 0 && p.mi === 0 && !sec };
   }
-  function rocket(g, x0, y0, x1, y1, t, t0, t1) {
-    var u = t - t0; if (u < 0 || t > t1) return;
-    var k = eo(u / (t1 - t0)), A = W.PNArt;
-    for (var j = 6; j >= 0; j--) { var kk = eo(Math.max(0, u - j * 0.03) / (t1 - t0)); A.put(g, sp("gold", j ? 10 : 18), x0 + (x1 - x0) * kk + Math.sin((u - j * 0.03) * 30) * 1.5, y0 + (y1 - y0) * kk, 0, 1, j ? 0.6 * (1 - j / 7) : 1); }
+  // the show of this moment → { i (number of the piece), t0 (its start, ms), id, show, f } or null
+  function slot(ms) {
+    var i = Math.floor(ms / SLOT), t0 = i * SLOT, f = nightOf(t0);
+    return f && { i: i, t0: t0, id: f.id + "|" + i, show: f.big ? "big" : "night", f: f };
   }
 
-  /* ---------- the show ---------- */
-  // plan: [{ t (launch s), x, y (burst px), type, k }]
-  function plan(w, h, light, tilt) {
-    var P = [], T = ["peony", "ring", "willow", "palm", "glitter"], top = tilt ? 0.08 : 0.12, bot = tilt ? 0.36 : 0.48;
-    var add = function (t, type, k) { P.push({ t: t, x: rnd(0.16, 0.84) * w, y: rnd(top, bot) * h, type: type || T[Math.floor(rnd(0, 5))], k: k || 1 }); };
-    if (light) { add(0.2, "peony"); add(2.2, "ring"); add(4.4, "willow"); return P; }
-    add(0.1, "peony", 1.2);
-    for (var t = 1.2; t < 23; t += rnd(0.55, 1.25)) { add(t); if (Math.random() < 0.3) add(t + rnd(0.05, 0.3)); }
-    for (t = 23.5; t < 29.5; t += rnd(0.18, 0.4)) add(t, null, 0.9);   // the finale
-    add(33, "willow"); add(37.5, "ring"); add(42, "peony", 1.1);   // three late shells
-    return P;
+  /* ---------- load the two files when they are needed ---------- */
+  var loading = null;
+  function load() {
+    if (PN.fw && PN.fwgl) return Promise.resolve();
+    if (!loading) loading = Promise.all(["fwplan.js", "fwgl.js"].map(function (f) { var n = D.querySelector('script[type="text/x-lazy"][src*="/' + f + '"]'); return PN.load(n ? n.getAttribute("src") : "./js/" + f, { ordered: true }); })).catch(function (e) { loading = null; throw e; });
+    return loading;
   }
-  // opt.from = { x, y } (px on the map): a small salute of four shells that starts there, no dark veil
-  function salute(c, from) {
-    return ["peony", "ring", "glitter", "willow"].map(function (ty, i) { var x = Math.max(50, Math.min(c.w - 50, from.x + [-60, 62, -18, 24][i] + rnd(-12, 12))); return { t: 0.05 + i * 0.5, x: x, y: Math.max(90, from.y - rnd(150, 230)), type: ty, k: 0.62, x0: from.x + [-34, 34, -10, 12][i], y0: from.y }; });
+  function dim() { try { return W.localStorage.getItem("pn_dimflash") === "1"; } catch (e) { return false; } }
+
+  /* ---------- the stage on the map ---------- */
+  function toPx(ll) { try { var m = glm(); if (m) return m.project(ll); var q = PN.map.latLngToContainerPoint([ll[1], ll[0]]); return q; } catch (e) { return null; } }
+  function toLL(x, y) { try { var m = glm(); if (m) { var a = m.unproject([x, y]); return [a.lng, a.lat]; } var b = PN.map.containerPointToLatLng([x, y]); return [b.lng, b.lat]; } catch (e) { return null; } }
+  function zoomNow() { try { var m = glm(); return m ? m.getZoom() : PN.map.getZoom(); } catch (e) { return 0; } }
+  function pitch() { try { return glm().getPitch(); } catch (e) { return 0; } }
+  // c = { w, h, R }; an = { ll, z } (set once). The size follows the zoom, but never under 0.6 or over 1.7
+  function view(an, c) {
+    var p = toPx(an.ll) || { x: c.w * 0.5, y: c.h * 0.62 }, k = Math.min(c.w / 390, c.h / 760);
+    return { x: p.x, y: p.y, k: k * Math.max(0.6, Math.min(1.7, Math.pow(2, zoomNow() - an.z))), w: c.w, h: c.h, R: c.R, tilt: pitch() > 30 };
   }
+  function anchor(c, from) { var x = from ? from.x : c.w * 0.5, y = from ? from.y : c.h * 0.62; return { ll: toLL(x, y) || [0, 0], z: zoomNow(), from: !!from }; }
+  // The golden year on the lake keeps its light when the map goes dark: its corners are read once from the map's own data
+  // (pn-ny = js/yearsign.js, pn-o-year = js/mapobj.js) → boxes on the screen [[left, top, right, bottom]]
+  var box = {};
+  function shine() {
+    var m = glm(), out = []; if (!m) return out;
+    ["pn-ny", "pn-o-year"].forEach(function (id) {
+      try {
+        var s = m.getSource(id), d = s && (s._data && s._data.geojson || s._data), b = box[id]; if (!d || !d.features || !d.features.length) return;
+        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { if (f.geometry.type === "Polygon") f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
+        var p = [[0, 1], [2, 1], [2, 3], [0, 3]].map(function (k) { return m.project([b.q[k[0]], b.q[k[1]]]); }), x = p.map(function (q) { return q.x; }), y = p.map(function (q) { return q.y; });
+        out.push([Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]);
+      } catch (e) {}
+    });
+    return out;
+  }
+  // something lies over the map (a sheet, a game, the camera), or a safety function runs
+  function covered() {
+    var s = D.getElementById("sheet"), m = null; if (s && !s.hidden) return true;
+    if (D.querySelector("#hf-banner:not([hidden]), #pn-alarm .al-card")) return true;
+    try { m = PN.map.getContainer(); } catch (e) {} if (!m || !D.elementFromPoint) return false;
+    var r = m.getBoundingClientRect();
+    return [[0.5, 0.36], [0.28, 0.5]].every(function (q) { var e = D.elementFromPoint(r.left + r.width * q[0], r.top + r.height * q[1]); return !!e && !m.contains(e); });
+  }
+
+  /* ---------- a scene for js/seasonsky.js ---------- */
+  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
+  function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
+  function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); note(); } }, 200); }
+  // one line in the beta log for each show: how smooth it was on this phone (pictures a second, share of slow pictures, steps down)
+  var run = { n: 0, ms: 0, slow: 0 };
+  function note() { var r = run; run = { n: 0, ms: 0, slow: 0 }; if (r.n < 60) return; try { W.PNLOG.event("fw.show", { show: stats.show, fps: Math.round(1000 * r.n / r.ms), slow: Math.round(100 * r.slow / r.n), lod: PN.fwgl.stats.lod, gl: PN.fwgl.stats.gl }); } catch (e) {} }
+  // The phone is too slow (half of 40 pictures took over 38 ms): first no smoke and no ground light, then fewer stars. An iPhone in
+  // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow. The first 2.5 s of a show do not count (the app
+  // can still be starting), and the next show gets one step back (scene(), below): one busy moment does not take the smoke for the whole evening.
+  function pace(now, sc) {
+    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
+    gaps.push(d); if (gaps.length < 40) return;
+    gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 38 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = [];
+  }
+  // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
+  function scene(o) {
+    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, born = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    if (rm) o = Object.assign({}, o, { show: "still" });
+    var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
+      make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
+      draw: function (t, a) {
+        if (!plan || !sky()) return;
+        var c = sky().ctx(), now = W.performance.now(); if (!c) return;
+        var T = sc.fix != null ? sc.fix : rm ? sc.still : o.t0 ? (S().clock() - o.t0) / 1000 : t - t1; stats.t = T; if (sc.fix != null) a = 1;
+        if (now - chk > 250) { chk = now; over = covered(); holes = sky().holes(); lit = shine(); stats.over = over ? 1 : 0; }
+        if (over) { PN.fwgl.hide(); return; }
+        if (!an) an = anchor(c, o.from);
+        var v = view(an, c); if (chk === now) { ax = v.x; ay = v.y; } v.dx = v.x - ax; v.dy = v.y - ay;   // between two looks (250 ms) the pools of light move with the map
+        if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
+        if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
+        if (!born) born = now; if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
+        var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
+        v.lit = lit; sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
+      } };
+    load().then(function () {
+      var st = PN.fwgl.stats; if (st.lod) st.lod--; gaps = [];
+      sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }
+      sc.fin = Math.max(plan.fin, 0.1); sc.fout = plan.fout; stats.plays++; stats.id = plan.id; stats.show = plan.show; watch();
+      if (rm && q) sc.draw(sc.still, 1);
+    }, function () {});
+    return sc;
+  }
+  // fireworks() = a show now (tests, PNSky.start); fireworks({ from }) = the small salute. While a show runs: nothing more (null)
+  var nr = 0;
   function fireworks(opt) {
-    var c = sky() && sky().ctx(); if (!c) return null;
-    var from = opt && opt.from, light = S().light(), m = glm(), tilt = !!(m && m.getPitch() > 30), P = from ? salute(c, from) : plan(c.w, c.h, light, tilt), shells = [], dur = from ? 7.5 : light ? 9 : 46;
-    P.forEach(function (p) { p.t1 = p.t + rnd(1.0, 1.35) * (from ? 0.7 : 1); if (!from) { p.x0 = p.x + rnd(-40, 40); p.y0 = c.h + 10; } shells.push(shell(p.type, p.x, p.y, p.t1, p.k, light)); });
-    return { id: from ? "salute" : "fireworks", dur: dur, fin: from ? 0.1 : 1.2, fout: from ? 1 : 3, still: from ? 2.2 : 6.5, draw: function (t, a) {
-      var g = sky().ctx().g, w = sky().ctx().w, h = sky().ctx().h;
-      // the veil: the map goes a little dark for the show; every young burst lights a hole in it
-      if (!light && !from) {
-        g.fillStyle = "rgba(4,6,18," + (0.42 * a).toFixed(3) + ")"; g.fillRect(0, 0, w, h);
-        g.globalCompositeOperation = "destination-out";
-        shells.forEach(function (s) { var u = t - s.t0; if (u < 0 || u > 1.4) return; var r = 260 * (0.5 + u), al = (1 - u / 1.4) * 0.85; var gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, r); gr.addColorStop(0, "rgba(0,0,0," + al + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(s.x - r, s.y - r, r * 2, r * 2); });
-        g.globalCompositeOperation = "source-over";
-      }
-      g.globalCompositeOperation = "lighter";
-      shells.forEach(function (s) { var u = t - s.t0; if (u >= 0 && u < 0.5) { var r = 160 * (0.4 + u), gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, r); gr.addColorStop(0, "rgba(" + s.glow + "," + (0.4 * (1 - u / 0.5) * a).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + s.glow + ",0)"); g.fillStyle = gr; g.fillRect(s.x - r, s.y - r, r * 2, r * 2); } });
-      P.forEach(function (p) { rocket(g, p.x0, p.y0, p.x, p.y, t, p.t, p.t1); });
-      g.globalAlpha = a; shells.forEach(function (s) { drawShell(g, s, t, light); }); g.globalAlpha = 1;
-      g.globalCompositeOperation = "source-over";
-    } };
+    if (!S() || !sky() || !sky().ctx() || playing()) return null;
+    var f = nightOf(S().clock()) || { pal: "newyear", fig: ["heart", "star"] };
+    if (opt && opt.from) { var c = sky().ctx(), k = Math.min(c.w / 390, c.h / 760), q = opt.from; return scene({ id: "salute|" + (++nr), show: "salute", pal: f.pal, from: q, lean: (Math.max(0.3 * c.w, Math.min(0.62 * c.w, q.x)) - q.x) / k, top: (q.y - 195) / k }); }
+    return scene(Object.assign({ id: "now|" + Math.floor(S().clock() / SLOT), show: "night", pal: f.pal, fig: f.fig, txt: f.txt }, opt));
+  }
+  // a moment for people: "calm" (everybody is home) or "hurra" (own = two colours). → true when it starts
+  function show(kind, o) {
+    if (!S() || !sky() || S().off() || !S().alive() || playing() || covered()) return false;
+    return !!sky().add(scene(Object.assign({ show: kind, pal: "own", id: kind + "|" + (++nr) }, o)));
   }
 
   /* ---------- northern lights ---------- */
-  function glm() { try { return W.BASEMAP.mapbox().getMapboxMap(); } catch (e) { return null; } }
   function horizon(m, h) { try { var y = m.transform && m.transform.horizonLineFromTop ? m.transform.horizonLineFromTop() : null; if (isFinite(y)) return y; } catch (e) {} return h * (0.42 - (m.getPitch() - 60) * 0.012); }
   function aurora() {
     var c = sky() && sky().ctx(), m = glm(); if (!c || !m) return null;
@@ -123,25 +174,54 @@
   }
 
   /* ---------- when ---------- */
-  var lastShow = 0, midT = 0, auroraOn = false;
-  function maybe(s) {
-    if (!sky() || !s || S().off() || !S().alive()) return;
-    var now = S().clock();
-    // fireworks: in the window, at most once per 15 min; and exactly at 00:00:00 if the app is open in the last minute
-    if (s.map.fireworks && now - lastShow > (s.p && s.p.h >= 17 ? 45 : 15) * 60e3) { lastShow = now; sky().add(fireworks()); }
-    var p = s.p; if (p && p.mo === 12 && p.d === 31 && p.h === 23 && p.mi >= 58 && !midT) { var ms = 60e3 - (now % 60e3) + (p.mi === 58 ? 60e3 : 0); midT = W.setTimeout(function () { midT = 0; S().check(); }, ms + 50); }
-    // northern lights: dark, clear, Kp rule; the Kp is read (cached 3 h) only on dark clear nights
-    var m = glm(); if (!m) return;
+  var shows = 0, lastI = -1, lastAt = 0, nextT = 0, auroraOn = false;
+  function onceKey(p) { return p.y + "-" + p.mo + "-" + p.d; }
+  function onceDone(p, set) { try { if (set) W.localStorage.setItem("pn.fw.once", onceKey(p)); return W.localStorage.getItem("pn.fw.once") === onceKey(p); } catch (e) { return false; } }
+  function later(ms) { W.clearTimeout(nextT); nextT = W.setTimeout(function () { nextT = 0; maybe(); }, Math.max(20, ms)); }
+  function ofSlot(s) { return { id: s.id, show: s.show, pal: s.f.pal, fig: s.f.fig, txt: s.f.txt, t0: s.t0 }; }
+  // tests and pictures: hold the show of this moment (or the show o) at the second T. → the scene
+  function fix(T, o) {
+    var s = slot(S().clock()); return load().then(function () { sky().stop("fireworks"); sky().stop("salute"); var sc = scene(o || ofSlot(s)); sc.fix = T; if (!sky().add(sc)) return null; sc.dur = 1e9;
+      return new Promise(function (r) { W.setTimeout(function () { sc.dur = 1e9; r(sc); }, 120); }); });
+  }
+  // is a show due on this phone now? Calls itself again for the next one
+  function fw() {
+    var now = S().clock(), s = slot(now), next = (Math.floor(now / QUARTER) + 1) * QUARTER;
+    if (D.hidden) return;
+    later(next - now + 15); if (slot(next)) load().catch(function () {});   // look again at each full quarter (at New Year's Eve this is 00:00:00)
+    if (!s || playing()) return;
+    var t = (now - s.t0) / 1000, p = S()._parts(s.t0), rest = s.f.rest || 100, due = s.show === "big" || s.i === lastI || s.i % rest === 0 || !shows || now - lastAt > rest * SLOT;
+    if (S().reduced()) due = !shows;
+    if (s.f.once && s.i !== lastI && onceDone(p)) due = false;
+    if (!due || !glm() && !PN.map) return;
+    if (t > DUR[s.show] - LAST && !S().reduced()) { if (s.i !== lastI) later(s.t0 + SLOT - now + 15); return; }
+    if (!sky().add(scene(ofSlot(s)))) return;
+    shows++; lastI = s.i; lastAt = s.t0; if (s.f.once) onceDone(p, true);
+  }
+  function lights() {   // northern lights: dark, clear, Kp rule; the Kp is read (cached 3 h) only on dark clear nights
+    var s = S().now(), now = S().clock(), m = glm(); if (!m) return;
     var c = m.getCenter(), dark = !(W.ALIVE && W.ALIVE._isNight) || W.ALIVE._isNight(now, c.lat, c.lng);
     if (dark && s.wx && s.wx.clear) S().loadKp();
     var ok = dark && S().auroraOK(s.kp, c.lat, s.wx) && m.getPitch() >= 60;
     if (ok && !auroraOn) { auroraOn = true; sky().add(aurora()); } else if (!ok && auroraOn) { auroraOn = false; sky().stop("aurora"); }
   }
-  W.PNSkyFx = { fireworks: fireworks, aurora: aurora, _maybe: maybe, _plan: plan };
+  function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
+  /* ---------- the setting "Dämpa blinkande ljus" (the sheet Lager, under "Levande karta") ----------
+     A web page cannot read the same setting of the iPhone, so the app has its own. js/pnui.js lagerRows calls it with its own builder
+     of a switch row. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
+  function soon(ms) { var t = ms || S().clock(); for (var i = 0; i < 68; i++) if (nightOf(t + i * 9e6)) return true; return false; }   // a look at each 2.5 hours
+  function lagerRow(list, row) {
+    if (!S() || !(dim() || soon())) return; var en = W.I18N && W.I18N.lang === "en";
+    list.appendChild(row("sun", en ? "Dim flashing lights" : "Dämpa blinkande ljus", en ? "Fireworks without flashes" : "Fyrverkerier utan blixtar", dim(), "pn-lg-dimfl", function () {
+      try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim();
+    }));
+  }
+  W.PNSkyFx = { lagerRow: lagerRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);
-    var n = 0, t = W.setInterval(function () { var m = glm(); if (m && W.GLBARS && W.GLBARS.on && W.GLBARS.on()) { W.clearInterval(t); W.setTimeout(function () { maybe(S().now()); }, 1500); m.on("pitchend", function () { maybe(S().now()); }); } else if (++n > 120) W.clearInterval(t); }, 500);
+    D.addEventListener("visibilitychange", function () { if (!D.hidden) W.setTimeout(maybe, 400); });   // back in the app: join the show that runs
+    var n = 0, t = W.setInterval(function () { var m = glm(); if (m && W.GLBARS && W.GLBARS.on && W.GLBARS.on()) { W.clearInterval(t); W.setTimeout(maybe, 1500); m.on("pitchend", maybe); } else if (++n > 120) W.clearInterval(t); }, 500);
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
 })();

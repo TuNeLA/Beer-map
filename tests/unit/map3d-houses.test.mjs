@@ -45,3 +45,15 @@ test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the li
   const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, lmBars: [{ f, pt: [0.5, 0.5] }, { f, pt: [0.2, 0.2] }], window: { HOUSES3D: { barH: (h) => h - 2 } } });
   assert.equal(r.out.length, 1); assert.equal(r.out[0].properties.h, 7); assert.equal(f.properties.h, 9, "the data itself is not changed");
 });
+
+// Found 1 Jan 2027 by the full test run: after a jump of 1.6 km the plain blocks stayed off while the new roofs were made,
+// so the map had no houses for 1 to 3 s on a slow machine.
+test("a long jump: the plain blocks come back at once; a normal move does not touch them", () => {
+  for (const [answer, calls, on] of [["far", [["olnu-houses-far", 24]], false], [true, [], true], [false, [], true]]) {
+    const log = [], m = { getZoom: () => 16, getLayer: () => ({}), setLayerZoomRange: (id, a, b) => log.push([id, b]) };
+    const scope = { roofsOn: true, rfT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
+      map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, feed: () => answer } } };
+    const f = loadFunctions(["roofs", "showRoofs", "roofsIdle"], scope); f.roofs(m);
+    assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);
+  }
+});

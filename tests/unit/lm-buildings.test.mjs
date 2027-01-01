@@ -92,7 +92,7 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   // coordinates land in Ludvika centre (the old far LM house, h 7, is 20 km east)
   for (const f of lm.filter((f) => f.properties.h !== 7)) for (const [x, y] of f.geometry.coordinates[0]) assert.ok(x > 15.17 && x < 15.2 && y > 60.14 && y < 60.15, `${x},${y}`);
   assert.deepEqual(at(E0 + 5, N0 + 6).properties, { h: 6, c: "b", r: 1 }, "p1 Småhus 120 m2: guess rule 6 m");
-  assert.deepEqual(at(E0 + 210, N0 + 20).properties, { h: 31, c: "s", r: 4 }, "p2 church: hojd 31 from the point");
+  assert.deepEqual(at(E0 + 210, N0 + 20).properties, { h: 31, c: "s", r: 1 }, "p2 church: hojd 31 from the point");
   assert.deepEqual(at(E0 - 275, N0 + 140).properties, { h: 12, c: "i", r: 4 }, "p3 industry 4000 m2: 12 m");
   assert.deepEqual(at(E0 + 407, N0 - 185).properties, { h: 12, c: "b", r: 1 }, "p5 Flerfamiljshus: 12 m");
   // owner 1 Jan 2027: "It's not showing all the buildings": a shed of 12 m2 is a building too (only < 5 m2 is left out)

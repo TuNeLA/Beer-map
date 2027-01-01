@@ -319,6 +319,7 @@
     } else foot.appendChild(wait({ text: o.waitText || F(L("Väntar på värden ({0})", "Waiting for the host ({0})"), o.hostName || "?"),
       sub: o.waitSub || L("Hen väljer: kör igen eller byt spel.", "The host picks: play again or another game."), cls: c.wait }));
     if (!o.aborted && !o.calm && top.length && !store()) { feel("win"); sound.play("win"); }
+    if (!o.aborted && !o.calm && top.length && PN.celebrate) PN.celebrate({ kind: "game", key: (o.seed | 0) + "|" + r.map(function (x) { return x.p.name + (x.p.score | 0); }).join(), place: "here", tap: true, buzz: false, letters: top.map(function (x) { return String(x.p.name || "").trim().charAt(0); }) });   // lane party: the one confetti, once for each game
   }
 
   /* ---------- buttons with one look ---------- */
