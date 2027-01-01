@@ -62,7 +62,7 @@
   }
 
   /* ---------- lobby settings (party-ui optionsUI) ---------- */
-  function opts(box, p) {
+  function opts(box, p, n) {
     loadWords();
     var krog = p.impMode === "krog" && !store(), cl = cats(), cat = p.cat || "rnd";
     var sum = [krog ? "Krogspionen" : L("Klassisk", "Classic"), krog ? null : (cl.filter(function (c) { return c.id === cat; })[0] || { name: L("Slump", "Random") }).name,
@@ -89,6 +89,14 @@
     if (K.R && K.R.impSetOpen) det.open = true;
     det.addEventListener("toggle", function () { if (K.R) K.R.impSetOpen = det.open; });
     box.appendChild(det);
+    onePhone(box, n);
+  }
+  // lane games (1 Jan 2027): alone in the lobby, or two? The same words on ONE phone that goes round (js/op-imp.js), no waiting for the others
+  function onePhone(box, n) {
+    if ((n | 0) >= 3 || !(window.PN && PN.spelnu)) return;
+    box.appendChild(el("button", { type: "button", class: "gs-sec imp-one", "data-gi": "phone", text: L("Har inte alla appen? Spela på en telefon", "Not everybody has the app? Play on one phone"), onclick: function () {
+      PN.spelnu.play("imposter", { settle: function (cb) { if (window.PARTY_UI) window.PARTY_UI.close(); setTimeout(cb, 450); } });
+    } }));
   }
 
   // Krogspionen rows: the 6 nearest bars of the map view (public map data) + places of a night out; never in a store build
