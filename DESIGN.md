@@ -634,6 +634,15 @@ Följ mig hem, Skåltimmen …). No ÖL! on the group page: ÖL! lives on the ma
 <!-- ds58 nav END -->
 
 <!-- ds59 join START -->
+## Group views, tick boxes, the year of birth (lane groupslib, 1 Jan 2027)
+- A view names itself: "Ikväll", "Om gruppen" in the title, the name of the group under it (`js/grouplook.js`). The button never repeats the
+  title word for word ("Skapa grupp" → "Skapa").
+- ONE tick box: 24 px, `--r-sm`, amber with a drawn tick, at the right end of a 56 px row that takes the whole tap (`grouplook.css` 1).
+- An answer to a call = one amber button over the full width, the other answers are a pair of equal buttons. A count stands one time.
+- The year of birth = four drawn boxes over one real number field + the page's own button. Nothing decides before the button, and the limit
+  is not on the screen before the answer (`SAFETY.ageWidget`, all four places).
+- A page from a friend's link starts with faces (PN.pnav 72), never with an emoji. Before the 18+ answer only first letters (`js/joinlook.js`).
+
 ## Joining a group (ds59, night-3 sim)
 
 - ONE join form everywhere: "Klistra in länken eller skriv koden" (placeholder "t.ex. ABC234"). A pasted invite link
