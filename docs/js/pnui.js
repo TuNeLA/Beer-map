@@ -758,7 +758,7 @@
     A.openSheet("Rapportera fel", function (body) {
       body.appendChild(h("label", { class: "fld", for: "pn-bug", text: "Vad hände?" }));
       var ta = h("textarea", { class: "inp pn-ta", id: "pn-bug", rows: "4", maxlength: "1000", placeholder: "T.ex. Knappen Checka in gjorde inget på Pitchers." });
-      body.appendChild(ta); PN.draft(ta, "bug");
+      body.appendChild(ta); if (PN.draft) PN.draft(ta, "bug");
       var cb = h("input", { type: "checkbox", id: "pn-bug-meta", checked: true });
       body.appendChild(h("label", { class: "pn-check", for: "pn-bug-meta" }, [cb, h("span", { text: "Skicka med teknisk info" })]));
       body.appendChild(h("p", { class: "pn-meta", text: "Version " + (m.v || "–") + " · " + (/(Android|iPhone|iPad|Windows|Mac)[^;)]*/.exec(m.ua) || ["okänd telefon"])[0] + " · skärm: " + m.screen + (m.err ? " · senaste fel: " + m.err : "") }));
@@ -767,7 +767,7 @@
         var t = String(ta.value || "").trim();
         if (t.length < 3) { toast("Skriv vad som hände.", { err: true }); return; }
         go.disabled = true;
-        call("submit_feedback", { p_kind: "bug", p_text: (/^beta /.test(m.v) ? "[" + m.v.split(" · ")[0] + "] " : "") + t, p_meta: cb.checked ? m : {} }).then(function (r) { if (!r.error) PN.draft(null, "bug");
+        call("submit_feedback", { p_kind: "bug", p_text: (/^beta /.test(m.v) ? "[" + m.v.split(" · ")[0] + "] " : "") + t, p_meta: cb.checked ? m : {} }).then(function (r) { if (!r.error && PN.draft) PN.draft(null, "bug");
           go.disabled = false;
           if (r.error) { toast(r.off ? "Det går inte att skicka än." : errCode(r.error) === "slow_down" ? "Vänta en stund innan du skickar igen." : "Det gick int'. Försök igen.", { err: true }); return; }
           vib(15); A.closeSheet(); toast("Tack! Felet ä rapporterat. Vi kollar på det. 🐞");

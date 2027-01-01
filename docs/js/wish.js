@@ -108,7 +108,7 @@
       var cnt = el("span", { class: "ws-cnt", text: "0/500" });
       ta.addEventListener("input", function () { cnt.textContent = (ta.value || "").length + "/500"; });
       root.appendChild(el("label", { class: "ws-l", for: "ws-ta", text: T("label") }));
-      root.appendChild(ta); root.appendChild(cnt); PN.draft(ta, "wish");
+      root.appendChild(ta); root.appendChild(cnt); if (PN.draft) PN.draft(ta, "wish");
       root.appendChild(el("div", { class: "ws-l", text: T("cat") }));
       var chips = el("div", { class: "ws-chips", role: "group", "aria-label": T("cat") });
       CATS.forEach(function (c) {
@@ -139,7 +139,7 @@
           if (r.tx) return;
           if (r.error) { A.toast(off ? T("fail") : errText(r.error), { err: true }); return; }
           var d = A.parseData(r.data);
-          ta.value = ""; cnt.textContent = "0/500"; PN.draft(null, "wish");
+          ta.value = ""; cnt.textContent = "0/500"; if (PN.draft) PN.draft(null, "wish");
           A.toast(d.dup ? T("dup") : sv() ? pick(THANKS_SV, "olnu.wishThx") : pick(THANKS_EN, "olnu.wishThx"), { ms: 5000 });
           leftNote.textContent = (d.left_today | 0) > 0 ? F(T("left"), d.left_today | 0) : T("noneLeft");
           U.ls.set(SEEN_KEY, String(Date.now()));

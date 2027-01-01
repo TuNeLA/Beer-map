@@ -142,7 +142,7 @@
       body.appendChild(h("p", "mn-knas-lead", T("knas.lead")));
       body.appendChild(h("label", "fld mn-knas-l", T("knas.what"))).setAttribute("for", "mn-knas-ta");
       var ta = h("textarea", "inp pn-ta mn-knas-ta"); ta.id = "mn-knas-ta"; ta.rows = 4; ta.maxLength = 1000; ta.placeholder = T("knas.ph");
-      body.appendChild(ta); PN.draft(ta, "knas");
+      body.appendChild(ta); if (PN.draft) PN.draft(ta, "knas");
       var card = h("div", "mn-knas-card");
       if (url) { var im = h("img", "mn-knas-img"); im.src = url; im.alt = "Skärmbild"; card.appendChild(im); }
       else card.appendChild(h("p", "mn-knas-none", T("knas.noshot")));
@@ -169,7 +169,7 @@
           var e = r && r.error;
           if (e && /slow_down/.test(String(e.message || ""))) { try { localStorage.setItem(DAY, JSON.stringify({ k: dayKey(), n: 5 })); } catch (x) {} A.toast(T("knas.limit"), { id: "mn-knas" }); A.closeSheet(); return; }
           if (e) { A.toast(T("knas.fail"), { err: true, id: "mn-knas" }); return; }
-          PN.draft(null, "knas"); count(); A.closeSheet(); A.toast(T("knas.thanks"), { id: "mn-knas", ms: 3500 });
+          if (PN.draft) PN.draft(null, "knas"); count(); A.closeSheet(); A.toast(T("knas.thanks"), { id: "mn-knas", ms: 3500 });
         });
       });
       body.appendChild(b);

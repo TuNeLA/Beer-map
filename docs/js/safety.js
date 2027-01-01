@@ -556,7 +556,7 @@
       });
       c.appendChild(chips); c.appendChild(hint); hint.hidden = topic !== "anmalan";
       var ta = h("textarea", { class: "sf-note sf-ct-text", maxlength: "800", rows: "4", placeholder: "Vad vill du säga?", "aria-label": "Meddelande" });
-      c.appendChild(ta); PN.draft(ta, "kontakt");
+      c.appendChild(ta); if (PN.draft) PN.draft(ta, "kontakt");
       var mail = h("input", { class: "inp sf-ct-mail", type: "email", inputmode: "email", autocomplete: "email", maxlength: "120", placeholder: "Din e-post (frivilligt, för svar)", "aria-label": "Din e-post (frivilligt)" });
       c.appendChild(mail);
       var send = h("button", { type: "button", class: "btn btn-amber btn-block sf-ct-send", html: icT("mail", "Skicka") });
@@ -576,7 +576,7 @@
           var e = r && r.error, msg = e ? String(e.message || "") : "";
           if (e && /slow_down/.test(msg)) { toast("Du har skickat många meddelanden i dag. Försök igen i morgon.", { err: true, ms: 5000 }); return; }
           if (e) { toast("Det gick inte att skicka. Försök igen, eller mejla oss.", { err: true, ms: 5000 }); return; }
-          closeOverlay(); PN.draft(null, "kontakt");
+          closeOverlay(); if (PN.draft) PN.draft(null, "kontakt");
           toast(m ? "Tack! Vi svarar till " + m + "." : "Tack! Meddelandet har kommit fram.", { ms: 4500 });
         });
       });
