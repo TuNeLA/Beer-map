@@ -193,12 +193,12 @@
   // the picture of my night (lane pages, 1 Jan 2027, research T18 "Remove or simplify" 1): my own character, how many places and skål, the look of the
   // night report (js/after2.js). Before: the number of beers, 330 px high. A number of drinks never leaves the app
   function drawCard(cv, s) {
-    var A2 = window.AFTER2, L = window.I18N.L, d = new Date(Date.parse(String(s.key || "").slice(0, 10) + "T12:00:00Z")).getUTCDay(), rows = [];
+    var A2 = window.AFTER2, L = window.I18N.L, label = nightDateLabel(s.key), day = String(label).split(/[\s,]/)[0], rows = [];
     if (!A2 || !A2.picture) return Promise.resolve(cv);
     if (s.bars) rows.push([String(s.bars), s.bars === 1 ? L("ställe", "place") : L("ställen", "places"), ""]);
     if (s.skal) rows.push([String(s.skal), L("skål", "cheers"), ""]);
-    return A2.picture(cv, { title: isFinite(d) ? L("Min ", "My ") + L(["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]) : L("Min kväll", "My night"),
-      sub: nightDateLabel(s.key), rows: rows, figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" });
+    return A2.picture(cv, { title: /dag$|day$/i.test(day) ? L("Min ", "My ") + day : L("Min kväll", "My night"),
+      sub: label, rows: rows, figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" });
   }
   function showNight(l) {
     var s = summaryOf(l);

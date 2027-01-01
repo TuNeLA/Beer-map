@@ -279,14 +279,16 @@
   }
   // nobody we know: n ready-made people (js/avatar-looks.js) in the dark against the light (.a2-dark). They say how many, never who
   function crowd(n) {
-    var PN = window.PN || {}, F = PN.figure, L = PN.looks && PN.looks.PEOPLE, h = [], q = ["sta", "ficka", "vinka", "hoft", "sta", "dansa", "ficka", "sta", "hoft"];
-    for (var i = 0; F && window.AVATAR && i < Math.min(n, 9); i++) h.push(L && L.length ? F.svg(L[(i * 5 + 1) % L.length].a, { pose: q[i], dry: 2, shadow: false }) : F.blank({ c: "#33467c", shadow: false }));
+    var PN = window.PN || {}, F = PN.figure, L = PN.looks && PN.looks.PEOPLE, h = []; n = Math.min(n, 9);
+    for (var i = 0; F && window.AVATAR && i < n; i++) h.push(L && L.length ? F.svg(L[(i * 5 + 1) % L.length].a, { pose: poseAt(i, n), dry: 2, shadow: false }) : F.blank({ c: "#33467c", shadow: false }));
     return h;
   }
   function face(p, m, sz) {
     var nav = window.PN && window.PN.pnav;
     return nav ? nav.html({ name: p.name, me: p.me, myName: p.me ? p.name : "", g: m.gid, k: p.k }, sz) : '<span class="a2-av" aria-hidden="true">' + esc(initial(p.name)) + "</span>";
   }
+  // who stands at the right end of a row waves: a hand in the middle would cover the face beside it
+  function poseAt(i, n) { var back = n > 5 ? Math.floor(n / 2) : 0; return i === n - 1 || i === back - 1 ? "vinka" : ["sta", "ficka", "hoft", "sta", "ficka"][i % 5]; }
   // up to 5 = one row. More = two rows, like a team picture
   function rowOf(list, cls) {
     function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, Math.ceil(list.length / (list.length > 5 ? 2 : 1))) + '">' + l.map(function (h, i) { return '<span class="a2-fig" style="--i:' + i + '">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
@@ -296,7 +298,7 @@
   function badge(ic) { return '<span class="a2-medal"><i></i><b>' + pni(ic) + "</b></span>"; }
   function tiles(l) { return '<div class="a2-stats" data-n="' + l.length + '">' + l.map(function (s) { return '<div class="a2-stat">' + pni(s[2]) + "<b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>"; }
   function picHTML(c, m) {
-    if (c.type === "intro") return rowOf(m.people.slice(0, 10).map(function (p, i) { return figure(p, m, { pose: ["sta", "vinka", "ficka", "hoft", "sta"][i % 5], mood: i % 2 ? "glad" : undefined }); }));
+    if (c.type === "intro") return rowOf(m.people.slice(0, 10).map(function (p, i, all) { return figure(p, m, { pose: poseAt(i, all.length), mood: i % 2 ? "glad" : undefined }); }));
     if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))), " a2-dark");
     if (c.type === "hero") { var z = POSE[c.p.aw.id] || POSE.lugn; return '<div class="a2-solo">' + figure(c.p, m, { pose: z[0], mood: z[1], prop: z[2] }) + "</div>" + badge(c.icon); }
     return "";
