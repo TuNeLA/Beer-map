@@ -23,6 +23,12 @@ const ago = (m) => new Date(Date.now() - m * 60e3).toISOString();
 async function open(browser, o = {}) {
   const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
   const errs = [], calls = []; page.on("pageerror", (e) => errs.push(e.message));
+  // the times of every request (ms after the page was made): a photo that is not there says in its FAIL line what was in its way
+  const net = new Map(), t0 = Date.now(), at = () => Date.now() - t0;
+  page.on("request", (q) => net.set(q, { u: q.url(), a: at() }));
+  page.on("requestfinished", (q) => { const x = net.get(q); if (x) x.e = at(); }); page.on("requestfailed", (q) => { const x = net.get(q); if (x) { x.e = at(); x.f = (q.failure() || {}).errorText; } });
+  page.netNow = (re) => { const all = [...net.values()], run = all.filter((x) => x.e === undefined), host = {}; run.forEach((x) => { const h = (/^\w+:\/\/([^/]+)/.exec(x.u) || [0, "?"])[1]; host[h] = (host[h] || 0) + 1; });
+    return { now: at(), file: all.filter((x) => re.test(x.u)).map((x) => [x.a, x.e === undefined ? "runs" : x.e, x.f].filter((v) => v !== undefined)), open: host, oldest: run.sort((a, b) => a.a - b.a).slice(0, 4).map((x) => x.a + " " + x.u.replace(/^\w+:\/\/|\?.*$/g, "").slice(0, 50)) }; };
   await page.route(/rest\/v1\/rpc\/(beerlib_\w+|set_beer_type|post_beer_v2)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1];
     let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
@@ -181,7 +187,10 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     ({ ctx, page, errs, calls } = await open(browser));
     await page.evaluate((id) => PN.beerlib().then((B) => B.beer(id)), BLANC);
     await waitTitle(page, /1664 Blanc/);
-    await page.waitForFunction(() => { const i = document.querySelector("#sheet .bl-bh .bl-pic img[data-bl-st]"); return i && i.complete && i.naturalHeight > 0; }, null, { timeout: 10000 }).catch(() => {});
+    // The page draws itself two times: from the phone, then again with the server's answer (a NEW img, for a moment without its picture). The old wait saw
+    // the first one and the checks below measured the second: red in 16 of 62 runs. So: the same img, loaded, for half a second.
+    await page.waitForFunction(() => { const i = document.querySelector("#sheet .bl-bh .bl-pic img[data-bl-st]"), t = performance.now(); if (!i || !i.complete || !i.naturalHeight || window.__ph !== i) { window.__ph = i && i.complete && i.naturalHeight ? i : null; window.__phT = t; return false; } return t - window.__phT > 500; }, null, { timeout: 10000, polling: 50 })
+      .then(() => ok("I-142 the photo file is there within 10 s", true), () => ok("I-142 the photo file is there within 10 s", false, page.netNow(new RegExp("/img/" + BLANC))));
     const ph = await page.evaluate(() => {
       const p = document.querySelector("#sheet .bl-bh .bl-pic"), im = p.querySelector("img[data-bl-st]"), pr = p.getBoundingClientRect(), r = im.getBoundingClientRect(), cs = getComputedStyle(im);
       // the drawn picture inside the img box (object-fit contain): its size from the natural ratio

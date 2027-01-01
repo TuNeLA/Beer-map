@@ -32,8 +32,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0   # the changed-file list needs the commit before the push
+      - name: Times of the last run (they keep the shards equally long; no cache = tests/e2e/durations.txt)
+        uses: actions/cache/restore@v4
+        with:
+          path: tests/e2e/out/flaky-prev
+          key: e2e-memory-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: e2e-memory-${{ github.ref_name }}-
       - id: plan
         env:
+          PN_DURATIONS: tests/e2e/out/flaky-prev/durations.txt
           BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
           GATE: ${{ inputs.gate && '--gate' || '' }}
         run: |
@@ -119,12 +126,13 @@ jobs:
           for p in 8793 8871 8872; do
             for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:$p/index.html && break; sleep 1; done
           done
+      # One list for the whole run (job `memory` below), not one per shard: the computer may put a test in another shard next time.
       - name: Restore last run's flaky list (flake gate)
         uses: actions/cache/restore@v4
         with:
           path: tests/e2e/out/flaky-prev
-          key: flaky-${{ matrix.name }}-${{ github.ref_name }}-${{ github.run_id }}
-          restore-keys: flaky-${{ matrix.name }}-${{ github.ref_name }}-
+          key: e2e-memory-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: e2e-memory-${{ github.ref_name }}-
       - name: Run tests
         env:
           MAPBOX_TEST_TOKEN: ${{ secrets.MAPBOX_TEST_TOKEN }}   # real Mapbox for the map tests; empty = skipped
@@ -136,7 +144,7 @@ jobs:
         run: |
           if [ -n "$PW_IMAGE" ]; then
             docker run --rm --init --ipc=host --network host -v "$PWD:/w" -w /w \
-              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e PLAIN_PORT -e FLAKE_GATE -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e PLAIN_PORT -e FLAKE_GATE -e PN_OUTSIDE -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
               "$PW_IMAGE" bash -c "command -v curl >/dev/null || { echo 'no curl in the image'; exit 3; }; git config --global --add safe.directory /w 2>/dev/null; bash tests/e2e/run-all.sh 8793 8871 '${{ matrix.filter }}'" || rc=$?
             # the container writes tests/e2e/out as root: give it back, so the next steps can keep the flaky list (flake gate)
             sudo chown -R "$(id -u):$(id -g)" tests/e2e/out 2>/dev/null || true
@@ -156,12 +164,43 @@ jobs:
             tests/e2e/out/social-b-shots/
           retention-days: 14
           if-no-files-found: warn
-      - name: Keep this run's flaky list for the next run
+      - name: Hand the flaky list and the times of this shard to the job `memory`
         if: always()
-        run: mkdir -p tests/e2e/out/flaky-prev && cp tests/e2e/out/logs/flaky-now.txt tests/e2e/out/flaky-prev/ 2>/dev/null || true
-      - name: Save flaky list
-        if: always()
-        uses: actions/cache/save@v4
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-mini-${{ matrix.name }}
+          path: |
+            tests/e2e/out/logs/flaky-now.txt
+            tests/e2e/out/logs/durations.txt
+          retention-days: 3
+          if-no-files-found: ignore
+
+  # memory: joins the lists of all shards for the next run of this branch: which tests passed only on the 2nd try (flake gate),
+  # and how long each test took (plan). A test that did not run now keeps its old entry. It can never make a run red.
+  memory:
+    name: flaky list and times for the next run
+    needs: [plan, e2e]
+    if: ${{ !cancelled() && needs.plan.outputs.count != '0' }}
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/cache/restore@v4
         with:
           path: tests/e2e/out/flaky-prev
-          key: flaky-${{ matrix.name }}-${{ github.ref_name }}-${{ github.run_id }}
+          key: e2e-memory-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: e2e-memory-${{ github.ref_name }}-
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-mini-*
+          path: mini
+      - run: |
+          P=tests/e2e/out/flaky-prev; mkdir -p $P; touch $P/flaky-now.txt $P/durations.txt
+          cat mini/*/durations.txt > ran.txt; cat mini/*/flaky-now.txt > new.txt
+          { awk 'NR==FNR{ran[$1]=1;next} !($1 in ran)' ran.txt $P/flaky-now.txt; cat new.txt; } | sort -u > list.txt && mv list.txt $P/flaky-now.txt
+          awk '{if($1 in d)d[$1]=int((d[$1]+$2)/2+.5);else d[$1]=$2} END{for(n in d)print n,d[n]}' $P/durations.txt ran.txt | sort > t.txt && mv t.txt $P/durations.txt
+          echo "tests in this run: $(wc -l < ran.txt), times kept: $(wc -l < $P/durations.txt), flaky now: $(tr '\n' ' ' < $P/flaky-now.txt)"
+      - uses: actions/cache/save@v4
+        with:
+          path: tests/e2e/out/flaky-prev
+          key: e2e-memory-${{ github.ref_name }}-${{ github.run_id }}
