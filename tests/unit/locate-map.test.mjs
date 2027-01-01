@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { DOCS, loadFunctions, loadScript } from "./load.mjs";
+import vm from "node:vm";
+import { DOCS, functionSource, loadFunctions, loadScript } from "./load.mjs";
 
 const read = (f) => fs.readFileSync(path.join(DOCS, f), "utf8");
 
@@ -83,4 +84,32 @@ test("zoom 10 to 11: the kommun number stays until the bars with people come (ol
 test("the map asks for names in the user's language (old: no language = 'Norway', 'Finland')", () => {
   const opts = /var c = map\.getCenter\(\), opts = \{([\s\S]*?)\};/.exec(read("js/basemap.js"))[1];
   assert.match(opts, /language: sv\(\) \? "sv" : "en"/); assert.match(opts, /"Map\.Title": sv\(\) \? "Karta" : "Map"/);
+});
+
+/* ---------- 5. a straight line says that it is one ---------- */
+test("airline: 'Fågelvägen 140 m', thin dashes, and the words stand on the part of the line that is in view", () => {
+  const A = loadScript("js/airline.js", { PN: {} }).PN.airline, E = loadScript("js/airline.js", { PN: {}, I18N: { lang: "en" } }).PN.airline;
+  assert.deepEqual([3, 137, 999, 1249, 12600].map(A.words), ["Fågelvägen 10 m", "Fågelvägen 140 m", "Fågelvägen 1,0 km", "Fågelvägen 1,2 km", "Fågelvägen 13 km"]);
+  assert.equal(E.words(1249), "Straight line 1.2 km");
+  assert.ok(A.LOOK.weight <= 2, "never as thick as a route");
+  const box = [0, 0, 100, 100], m = (p, q) => A._middle(p, q, ...box);
+  assert.deepEqual([m({ x: 20, y: 50 }, { x: 80, y: 50 })].map((r) => [r.x, r.y, r.len])[0], [50, 50, 60], "all in view: the middle");
+  const r = m({ x: 50, y: 50 }, { x: 50, y: 1050 }); assert.ok(Math.abs(r.y - 75) < 0.01 && r.x === 50, "the far end is outside: the middle of the visible part, " + r.y);
+  assert.equal(m({ x: -50, y: 10 }, { x: -50, y: 90 }), null, "nothing of it in view: no words");
+});
+
+/* ---------- 6. search where the map is ---------- */
+const BARS = [["Pub Ett", 60.150, 15.188], ["Pub Två", 60.152, 15.19], ["Söder Pub", 59.317, 18.07], ["Pub Söder Tre", 59.319, 18.075], ["Gubbpubben", 59.318, 18.07], ["Bishops Pub", 57.7, 11.97]].map(([name, lat, lng], i) => ({ id: "b" + i, name, lat, lng }));
+const hav = (a, b, c, d) => Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos(a * Math.PI / 180));
+const inFile = (f, names, scope) => { const src = read(f), ctx = vm.createContext(scope); names.forEach((n) => { const x = functionSource(src, n); if (x) vm.runInContext(x, ctx); }); return ctx; };   // (these names are in other files too)
+const hits = (me, center, zoom) => inFile("js/barsearch.js", ["norm", "startsWord", "score", "town", "origin", "dist", "away", "ownHits"], { Math, String,
+  W: { U: { haversine: hav }, BARS: { each: (f) => BARS.forEach((b) => { delete b._bsRaw; f(b); }) } }, MAX_OWN: 12, FAR_M: 5000, HERE_Z: 9,
+  A: { lastLoc: () => me, map: { getZoom: () => zoom, getCenter: () => ({ lat: center[0], lng: center[1] }), getBounds: () => ({ getWest: () => center[1] - 0.04 }) } } }).ownHits("pub");
+test("search: with the map over Stockholm the pubs of Stockholm come first, then mine (old: mine first)", () => {
+  const me = { lat: 60.15, lng: 15.187 }, sthlm = hits(me, [59.3168, 18.072], 14).map((h) => [h.bar.name, h.here]);
+  assert.equal(sthlm.slice(0, 2).map((x) => x[0]).sort().join(), "Pub Söder Tre,Söder Pub");
+  assert.ok(sthlm.slice(0, 2).every((x) => x[1]) && sthlm.slice(2).every((x) => !x[1]));
+  assert.ok(sthlm.findIndex((x) => x[0] === "Gubbpubben") > 1, "a weak match (inside a word) does not jump the queue");
+  for (const [c, z] of [[[60.151, 15.19], 14], [[59.3168, 18.072], 6]]) assert.ok(hits(me, c, z).every((h) => !h.here), "my own town, or the whole country in view: as before");
+  assert.equal(hits(me, [60.151, 15.19], 14)[0].bar.name, "Pub Ett");
 });

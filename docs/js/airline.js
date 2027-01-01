@@ -7,7 +7,7 @@
   var W = window, PN = W.PN = W.PN || {}, cls = null;
   var LOOK = { color: "#fff6e5", weight: 2, opacity: 0.9, dashArray: "5 6", lineCap: "butt", interactive: false };
   function en() { return W.I18N && W.I18N.lang === "en"; }
-  function far(m) { return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m < 10000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000))).replace(".", en() ? "." : ",") + " km"; }
+  function far(m) { return m < 995 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m < 10000 ? (m / 1000).toFixed(1) : String(Math.round(m / 1000))).replace(".", en() ? "." : ",") + " km"; }
   function words(m) { return (en() ? "Straight line " : "Fågelvägen ") + far(m); }
   // the part of the line that is on the screen (Liang–Barsky): the words stand in the middle of it. null = nothing of it is in view
   function middle(p, q, x0, y0, x1, y1) {
