@@ -113,9 +113,8 @@
   }
   // a rocket: up in s.up seconds, almost still when it opens (d * up = 1.84, see the formula on top)
   function rocket(q, s) { var d = 1.84 / s.up, v = 2.819 * (s.y - s.y0) / s.up; put(q, s.t - s.up, s.up, d, d * 0.18878 * v, s.x0, s.y0, 0, 0.34, (s.x - s.x0) / (0.4572 * s.up), v, 0, 2.5, CI.pale, CI.amber + 0.5, -2, s.seen == null ? 0.3 : s.seen); }
-  // from the ground: comets in a fan, a fountain
+  // from the ground: comets in a fan
   function fan(q, t, x, r, L, c, n) { n = L < 1 ? 5 : n || 9; for (var i = 0; i < n; i++) { var a = (i / (n - 1) - 0.5) * 1.1 - x * 0.0011, v = 440 + 50 * r(); put(q, t + Math.abs(i - (n - 1) / 2) * 0.045, 1.6 + 0.25 * r(), 1.2, 210, x, 0, 0, 0.6, Math.sin(a) * v, Math.cos(a) * v, (r() - 0.5) * 60, 4, CI[c[0]], CI[c[1]] + 0.55, -0.6, r()); } }
-  function fountain(q, t, x, r, L, sec) { var n = Math.round(70 * L); for (var i = 0; i < n; i++) { var a = (r() - 0.5) * 0.5, v = 150 + 70 * r(); put(q, t + sec * i / n, 0.95 + 0.25 * r(), 0.9, 210, x, 0, 0, 0.16, Math.sin(a) * v, Math.cos(a) * v, (r() - 0.5) * 50, 1.7, CI.pale, CI.amber + 0.5, 0, r()); } }
 
   /* ---------- the shows: what opens when ---------- */
   var KINDS = ["peony", "chrys", "willow", "palm", "ring", "cross", "strobe", "many", "heart"];
@@ -123,7 +122,7 @@
     var r = rng(hash(o.id)), sh = [], gr = [], pal = shuffle(PAL[o.pal] || PAL.newyear, r), pi = 0;
     var B = { r: r, sh: sh, gr: gr, pal: function () { return pal[pi++ % pal.length]; }, j: function (v) { return (r() - 0.5) * 2 * v; } };
     B.add = function (t, k, x, y, R, x2) { var s = Object.assign({ t: t, k: k, x: x, y: y, R: R, c: B.pal(), up: 1.05 + 0.2 * r(), x0: x * 0.55 + B.j(16), y0: -6, seed: hash(o.id + "#" + sh.length) }, x2); sh.push(s); return s; };
-    B.fans = function (t, c) { gr.push({ k: "fan", t: t, x: -118, c: c }, { k: "fan", t: t, x: 118, c: c }); };
+    B.fans = function (t, c) { gr.push({ t: t, x: -118, c: c }, { t: t, x: 118, c: c }); };
     return B;
   }
   var PLACE = [[-84, 236], [82, 252], [-10, 214], [88, 212], [-90, 268], [6, 262]];
@@ -153,8 +152,8 @@
       B.add(30.6, "willow", 0, 266, 156, { n: 1.7, up: 1.4, big: 1 });
       return { dur: 36, fin: 0.8, fout: 2.2, veil: 1 };
     },
-    // 3 s: everybody is home. One fountain, one golden crown. Calm: no dark veil, no light on the ground
-    calm: function (B) { B.gr.push({ k: "fountain", t: 0, x: 0, sec: 1.3 }); B.add(1.35, "willow", 0, 196, 76, { up: 1.1, x0: 0, n: 1.1, calm: 1 }); return { dur: 5.2, fin: 0.1, fout: 1.2, veil: 0 }; },
+    // 3 s: everybody is home. One rocket, one golden crown. Calm: no dark veil, no light on the ground
+    calm: function (B) { B.add(1.25, "willow", 0, 196, 88, { up: 1.1, x0: 0, n: 1.2, calm: 1, seen: 0.1 }); return { dur: 5.2, fin: 0.1, fout: 1.2, veil: 0 }; },
     // 8 s: a person or a group. Four small balls = the Swedish four hurrahs; then one golden crown
     hurra: function (B) { B.fans(0, ["own1", "own2"]); [1.6, 2.6, 3.6, 4.6].forEach(function (t, i) { B.add(t, "peony", [-78, 76, -30, 34][i], [206, 216, 244, 232][i], 56, { up: 1 }); }); B.add(6.1, "willow", 0, 244, 98, { up: 1.2, big: 1 }); return { dur: 9.4, fin: 0.4, fout: 1.4, veil: 0.6 }; },
     // from the golden year on the lake (a tap): four small rockets
@@ -168,7 +167,7 @@
   // make({ id, show, pal, fig, txt, own: [[r,g,b],[r,g,b]], light, dim }) → the plan
   function make(o) {
     var B = book(o), m = SHOW[o.show](B, o), L = o.light ? 0.42 : 1, q = [], r = rng(hash(o.id + "+")), lights = [], hearts = [], smoke = [], veil = o.dim ? 0 : m.veil;
-    B.gr.forEach(function (g) { if (g.k === "fan") fan(q, g.t, g.x, r, L, g.c); else fountain(q, g.t, g.x, r, L, g.sec); });
+    B.gr.forEach(function (g) { fan(q, g.t, g.x, r, L, g.c); });
     B.sh.sort(function (a, b) { return a.t - b.t; }).forEach(function (s) {
       if (s.t - s.up > -0.5) rocket(q, s);
       s.dim = !!o.dim; if (o.dim && s.k === "strobe") s.k = "chrys";   // "Dämpa blinkande ljus": nothing blinks
