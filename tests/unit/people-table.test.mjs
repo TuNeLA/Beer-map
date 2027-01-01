@@ -78,6 +78,7 @@ test("I sit in the row with my friends, not alone; my drink pin counts until I h
   for (const o of [{ ci: 1 }, { pin: 1 }]) { assert.equal(keys(load().B.rowOf(c(o))), "me oskar"); assert.equal(keys(load(at(60.1501, 12)).B.rowOf(c(o))), "me oskar"); }
   assert.equal(keys(load(at(60.1520, 12)).B.rowOf(c({ pin: 1 }))), "oskar", "220 m from my last drink: my live marker shows me");
   assert.equal(keys(load(at(60.1520, 12)).B.rowOf(c({ ci: 1 }))), "me oskar", "checked in here (owner 15 Nov, I-115): 'Du' stays at this bar");
+  { const w = load(); w.PN.meAway = (ll) => ll[0] === bar.lat; assert.equal(keys(w.B.rowOf(c({ ci: 1 }))), "oskar", "lane locate is sure that I have left: I do not sit there any more"); }
   assert.equal(keys(load(at(60.1520, 400)).B.rowOf(c({ pin: 1 }))), "me oskar", "a rough fix says nothing (no live marker is drawn for a rough fix)");
   const { B } = load(); assert.deepEqual([[60.15, 15.18], [60.15001, 15.18], [60.1501, 15.18], null, null].map((l) => B.moved(l)), [true, false, true, true, false], "the rows are looked at again after 5 m, not at each GPS step");
   assert.equal(load().B.rowOf({ bar, beers: [], cis: [ci("Anton", 5, { mine: 1 })] }).length, 0, "no friend there: no row, my marker stands beside the sign");

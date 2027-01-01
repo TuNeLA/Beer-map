@@ -42,12 +42,15 @@
     });
     return (c._bdFr = sorted(c.bar && c.bar.id != null ? String(c.bar.id) : "-", out));
   }
+  // lane locate (js/locate.js PN.meAway): checked in here, but the phone is sure that I have left. Without that module the check-in stands
+  function left(p) { try { return !!(PN.meAway && p && PN.meAway([+p.lat, +p.lng])); } catch (e) { return false; } }
   /* Do I sit here too? My check-in decides (owner 15 Nov, I-115: checked in = "Du" at that bar), until it ends. My drink pin counts
      while I have not moved on. (Or my live position stands on the sign: seat() below.) Then my own marker is not drawn a second time:
      I am the first face, blue ring and "Du". Only with a friend there: alone I stand beside the sign as before. Only my own phone draws
      me: this tells nobody where I am. */
   function meHere(c) {
     var mine = function (x) { return x && x.is_mine; }, b = (c.beers || []).filter(mine)[0], ci = (c.cis || []).filter(mine)[0], l = PN.s && PN.s.lastLoc;
+    if (ci && left(c.bar)) ci = null;
     if (!b && !ci) return null;
     if (!ci && l && l.acc != null && l.acc <= 100 && isFinite(l.lat) && isFinite(l.lng) && PN.U.haversine(+l.lat, +l.lng, +c.bar.lat, +c.bar.lng) > ME_M) return null;   // I have moved on: my live marker shows me (a rough fix says nothing about that)
     return me(b, ci);
@@ -72,7 +75,7 @@
   }
   function seat(items, k, pt, at) {
     if (items.some(function (x) { return x[k][0] && x[k][0].me; })) return true;
-    var at0 = items.filter(function (x) { return x.me; })[0]; if (k === "row") ciAt = !!at0;   // I am checked in here: a live position on an other sign does not move me
+    var at0 = items.filter(function (x) { return x.me && !left(x.c ? x.c.bar : x); })[0]; if (k === "row") ciAt = !!at0;   // I am checked in here: a live position on an other sign does not move me
     if (at0) { if (!at0[k].length) return false; at0[k] = [me()].concat(at0[k]); return true; }
     if (k !== "row" && ciAt) return false;   // (the bar of my check-in stands alone, no lantern over it)
     if (!pt || !items.some(function (x) { return x[k].length; })) return false;

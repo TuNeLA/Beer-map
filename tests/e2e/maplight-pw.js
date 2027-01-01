@@ -210,11 +210,13 @@ async function runGL(b) {
     // flakefix: a slow phone (6x CPU) for this step: the old code chose the side before GL had placed the names (5 of 6 runs red)
     const cdpX = await ctx.newCDPSession(page); await cdpX.send("Emulation.setCPUThrottlingRate", { rate: 6 });
     S.checkins = [CI(BAR.pitch, PIT, "Pitchers", { who: "Anton", mine: true, at: iso(20) })]; await poll(page, 800); await meAt(AWAY, 16); await view(page, LUD, 16, 400); await meSettle();
+    const ci = await me(PIT);
     // lane people (1 Jan 2027): the check-in decides where I am, also with the GPS elsewhere. Ida is at Pitchers: I sit in the row with her (one me).
     // At a bar with no friend (Lobbybaren) the old rule stands: my marker with the Du tag beside the icon
-    const ci = await me(PIT), ciRow = await page.evaluate(() => GLBARS._me().row);
+    const ciRow = await page.evaluate(() => GLBARS._me().row);
     ok(ci.drawn === 0 && !!ci.px && ciRow === PIT, "me checked in at Pitchers where Ida is (my GPS elsewhere): I sit in the row of faces there, one me", { ci, ciRow });
-    S.checkins = [CI(BAR.lobby, LOBBY, "Lobbybaren", { who: "Anton", mine: true, at: iso(20) })]; await poll(page, 800); await view(page, LUD, 16, 400); await meSettle();
+    await ctx.setGeolocation({ latitude: BAR.lobby[0], longitude: BAR.lobby[1], accuracy: 10 });
+    S.checkins = [CI(BAR.lobby, LOBBY, "Lobbybaren", { who: "Anton", mine: true, at: iso(0) })]; await poll(page, 800); await view(page, LUD, 16, 400); await meSettle();
     const lo = await me(LOBBY);
     ok(lo.drawn === 1 && lo.k === "at" && /(Du|You)$/.test(lo.img) && lo.gap > -4, "me checked in at Lobbybaren, no friend there (my GPS elsewhere): my marker with the Du tag beside the icon", lo);
     const nm = await page.evaluate((id) => { const g = __gm(), m = GLBARS._me().px, r = m ? m.r * 0.8 : 0;
