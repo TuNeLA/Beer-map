@@ -1,13 +1,13 @@
 /* PintsNow — DRINKS (lane drinks, 1 Jan 2027): the sheet "Annan dryck" and its "Ångra" (js/drinks.js), my word and colour on the big
    button (js/mainkind.js), and the pause with water (js/waterglass.js). Loads after season.css and mybeer.css.
-   Each drink has five colours: 1 the light spot, 2 the body, 3 the edge, ink, rim. Ink on body >= 7:1 (tests/unit/drinks.test.mjs). */
+   Each drink has its colours: 1 the light spot, 2 the body, 3 the edge, d the deep one behind the time, ink, rim. Ink on body >= 7:1 (tests/unit/drinks.test.mjs). */
 :root{
-  --mk-cider-1:#F6F9CF;--mk-cider-2:#DCE07A;--mk-cider-3:#98A234;--mk-cider-ink:#1E2604;--mk-cider-rim:#FBFDE6;--mk-cider-glow:rgba(220,224,122,.42);
-  --mk-vin-1:#B03A60;--mk-vin-2:#7A1F3D;--mk-vin-3:#3D0A1C;--mk-vin-ink:#FFF3E8;--mk-vin-rim:#F2CDD6;--mk-vin-glow:rgba(176,58,96,.45);
-  --mk-drink-1:#FFD0B8;--mk-drink-2:#F08A6B;--mk-drink-3:#B2452C;--mk-drink-ink:#2A0A02;--mk-drink-rim:#FFEADF;--mk-drink-glow:rgba(240,138,107,.42);
+  --mk-cider-1:#F6F9CF;--mk-cider-2:#DCE07A;--mk-cider-3:#98A234;--mk-cider-d:#5C6614;--mk-cider-ink:#1E2604;--mk-cider-rim:#FBFDE6;--mk-cider-glow:rgba(220,224,122,.42);
+  --mk-vin-1:#B03A60;--mk-vin-2:#7A1F3D;--mk-vin-3:#3D0A1C;--mk-vin-d:#3D0A1C;--mk-vin-ink:#FFF3E8;--mk-vin-rim:#F2CDD6;--mk-vin-glow:rgba(176,58,96,.45);
+  --mk-drink-1:#FFD0B8;--mk-drink-2:#F08A6B;--mk-drink-3:#B2452C;--mk-drink-d:#993620;--mk-drink-ink:#2A0A02;--mk-drink-rim:#FFEADF;--mk-drink-glow:rgba(240,138,107,.42);
   --mk-ol0-1:#EFF7FF;--mk-ol0-2:#BFE0FF;--mk-ol0-3:#6BA6DB;--mk-ol0-ink:#05223E;--mk-ol0-rim:#FFFFFF;--mk-ol0-glow:rgba(140,198,255,.42);
   --mk-lask-1:#D9F7A4;--mk-lask-2:#7FE0AE;--mk-lask-3:#2FB9A8;--mk-lask-ink:#04211C;--mk-lask-rim:#EEF0EC;--mk-lask-glow:rgba(63,216,198,.38);
-  --mk-ol-1:#FFC24D;--mk-ol-2:#F5A623;--mk-ol-3:#B86E00;--mk-ol-ink:#1A0F02;--mk-ol-rim:#FFFAF0;--mk-ol-glow:rgba(245,166,35,.4);
+  --mk-ol-1:#FFC24D;--mk-ol-2:#F5A623;--mk-ol-3:#B86E00;--mk-ol-d:#944B05;--mk-ol-ink:#1A0F02;--mk-ol-rim:#FFFAF0;--mk-ol-glow:rgba(245,166,35,.4);
   --mk-bub:rgba(255,255,255,.6);--mk-bub2:rgba(255,255,255,.4);--mk-shade:rgba(0,0,0,.16);--mk-ring:rgba(10,15,28,.9);
   --wg-deep:#1766B8;--wg-water:#3E9BF2;--wg-line:#D4ECFF;--wg-drop:#FFFAF0;--wg-edge:#1A0F02;
   --wg-drop-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c3.8 4.6 6.3 7.5 6.3 10.9a6.3 6.3 0 0 1-12.6 0C5.7 10 8.2 7.1 12 2.5z'/%3E%3C/svg%3E")
@@ -37,6 +37,19 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
     linear-gradient(102deg,transparent 20%,var(--mb-glint) 26%,transparent 33%),
     linear-gradient(to top,var(--k3) 0,var(--k2) calc(var(--fill,0%) - 5px),var(--k1) calc(var(--fill,0%) - 2px),var(--kr) calc(var(--fill,0%) + 1px),transparent calc(var(--fill,0%) + 1.5px)),
     radial-gradient(circle at 35% 30%,var(--mb-glass),var(--mb-glass2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
+
+/* ---------- the pause: figures that one can read at every level (owner I-192: the glass fills up, so its light edge passes behind the time) ----------
+   While that edge passes, the drink has its own deep colour behind the figures (--kd, cream on it >= 4.5:1, tests/unit/drinks2.test.mjs) and the white line ends
+   before them. Only where there is drink: the empty glass stays as it is. --deep = how much (js/app-beer.js). The figures and their dark edge: docs/beerui.css. */
+#btn-beer{--kd:var(--mk-ol-d)}
+body.ss-glogg #btn-beer{--kd:var(--ss-glogg-deep)}
+body.pn-mybeer #btn-beer.mb-on{--kd:color-mix(in srgb,var(--mb-lo) 55%,var(--bu-ink))}
+body.mk-on #btn-beer#btn-beer[data-mk="cider"]{--kd:var(--mk-cider-d)}
+body.mk-on #btn-beer#btn-beer[data-mk="vin"]{--kd:var(--mk-vin-d)}
+body.mk-on #btn-beer#btn-beer[data-mk="drink"]{--kd:var(--mk-drink-d)}
+#btn-beer.cooldown:not(.undo)::before{content:"";position:absolute;inset:-4px;z-index:1;pointer-events:none;opacity:var(--deep,0);
+  background:linear-gradient(to top,var(--kd) calc(var(--fill,0%) - 2px),transparent calc(var(--fill,0%) + 1.5px));
+  -webkit-mask:radial-gradient(64px 36px at 50% 50%,black 50%,transparent 100%);mask:radial-gradient(64px 36px at 50% 50%,black 50%,transparent 100%)}
 
 /* ---------- the pause: water pours in under my drink ---------- */
 .beer-wrap:not(.cd) .cd-ring{opacity:0}   /* the pause is over: no amber dot on the rim while the ring runs empty (it was hidden behind the foam) */

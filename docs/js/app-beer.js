@@ -55,11 +55,13 @@
   function timeHTML(s) {
     s = String(s);
     return '<span class="bt-t' + (s.length > 4 ? " bt-long" : "") + '">' +
-      s.split("").map(function (c) { return '<span class="' + (c === ":" ? "bt-c" : "bt-d") + '">' + U.esc(c) + "</span>"; }).join("") + "</span>";
+      s.split("").map(function (c) { return '<span class="' + (c === ":" ? "bt-c" : "bt-d") + '" data-c="' + U.esc(c) + '">' + U.esc(c) + "</span>"; }).join("") + "</span>";   // data-c: the dark edge, drawn under all figures (beerui.css)
   }
   // The glass fills up with the timer: 14 % at the start, 92 % at the end (owner 2 Jan 2027: "I like it when it fills up gradually with the timer"; lane drinks
   // had it stand still at 62 %). The fill shows the time only: no foam, no sound and no word at the end.
   function fillAt(left) { return (14 + 78 * (1 - Math.min(1, Math.max(0, left) / U.COOLDOWN_MS))).toFixed(1) + "%"; }
+  // The light edge of the drink passes behind the figures from 41 to 62 %: there the drink is deeper, so that the time is easy to read (docs/drinks.css). Before = not, after = a little.
+  function deepAt(fill) { var p = parseFloat(fill); return (p < 41 ? Math.max(0, (p - 36) / 5) : Math.max(0.3, 1 - Math.max(0, p - 62) / 14)).toFixed(2); }
   function tickCooldown() {
     // MK (js/mainkind.js): my button is for cider, wine, a drink, 0,0 or soda: its own word, pause and "Ångra". null = beer.
     var MK = window.MAINKIND ? window.MAINKIND.face() : null, left = MK ? MK.left : cooldownLeft(), btnEl = $("btn-beer"), ring = $("cd-ring"), wrap = btnEl.parentNode;
@@ -101,7 +103,7 @@
       btnEl.setAttribute("aria-label", tl("Paus, " + mmss + " kvar", "Pause, " + mmss + " left"));
       // Server wait may be longer than the local fallback (old server): clamp the ring to 0..1.
       ring.style.strokeDashoffset = String(RING_LEN * (1 - Math.min(1, left / U.COOLDOWN_MS)));
-      btnEl.style.setProperty("--fill", fillAt(left));
+      btnEl.style.setProperty("--fill", fillAt(left)); btnEl.style.setProperty("--deep", deepAt(fillAt(left)));
       if (!PN.s.cdTimer) PN.s.cdTimer = setInterval(tickCooldown, 1000);
     } else {
       if (PN.s.cdTimer) { clearInterval(PN.s.cdTimer); PN.s.cdTimer = null; }

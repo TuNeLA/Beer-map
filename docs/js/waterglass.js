@@ -1,6 +1,6 @@
 /* PintsNow — WATERGLASS (lane drinks, 1 Jan 2027; research R6 6A). window.WATERGLASS = PN.waterglass.
-   The 10-minute pause was a dead button, and its picture (a glass that fills up, foam over the rim at the end) said "your next beer is
-   ready". Now the glass shows what I have in my hand, standing still, and a tap has an answer:
+   The 10-minute pause was a dead button, and at its end foam ran over the rim ("your next beer is ready"). Now the glass fills up with the
+   timer (owner I-192, js/app-beer.js fillAt), nothing happens at the end, and a tap has an answer:
    - one line with the time in the text ("Paus till 21:52.") and water as its button ("Ett glas vatten"). Never "next beer".
    - the button pours: blue water slides up under my drink, one plain line "Vatten loggat · 1 glas ikväll" with "Ångra" (js/drinks.js).
      My drink stays in view above it. The drop in the glass shows how many glasses of water I had tonight.

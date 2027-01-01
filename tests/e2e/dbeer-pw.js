@@ -77,8 +77,8 @@ const timer = (page) => page.evaluate(() => {
   // text = what is SHOWN in the button (the season GLÖGG line of sweepC T-19 is in the DOM but hidden in the wait)
   const shown = [...b.childNodes].filter((n) => n.nodeType !== 1 || (getComputedStyle(n).display !== "none" && !n.hidden)).map((n) => n.textContent).join("").trim();
   return { label: lab.textContent, text: shown, aria: b.getAttribute("aria-label") || "", sub: sub.textContent, subShown: getComputedStyle(sub).display !== "none" && sub.getBoundingClientRect().height > 0,
-    box: boxes.some((x) => x.bw > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(x.bg)), font: cs.fontFamily, size: parseFloat(cs.fontSize), color: cs.color, stroke: cs.webkitTextStrokeColor, strokeW: parseFloat(cs.webkitTextStrokeWidth),
-    paint: cs.paintOrder, fill: b.style.getPropertyValue("--fill"), cells: [...lab.querySelectorAll(".bt-d")].map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10),
+    box: boxes.some((x) => x.bw > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(x.bg)), font: cs.fontFamily, size: parseFloat(cs.fontSize), color: cs.color, edge: ((e) => { const c = e && getComputedStyle(e, "::before"); return c ? { c: c.color, z: c.zIndex, text: c.content, far: Math.max(0, ...[...String(c.textShadow).matchAll(/\)\s*(-?[\d.]+)px\s+(-?[\d.]+)px\s+0px/g)].map((m) => Math.hypot(+m[1], +m[2]))) } : {}; })(lab.querySelector(".bt-d")),
+    deep: parseFloat(b.style.getPropertyValue("--deep")), fill: b.style.getPropertyValue("--fill"), cells: [...lab.querySelectorAll(".bt-d")].map((e) => Math.round(e.getBoundingClientRect().width * 10) / 10),
     mid: Math.abs((lr.left + lr.width / 2) - (br.left + br.width / 2)) < 2 && Math.abs((lr.top + lr.height / 2) - (br.top + br.height / 2)) < 4, inside: lr.left >= br.left + 3 && lr.right <= br.right - 3, dis: b.disabled, cd: b.classList.contains("cooldown") };
 });
 
@@ -231,11 +231,13 @@ const timer = (page) => page.evaluate(() => {
         ok("wait " + name + ": only the time in the button (no 'Nästa öl', no sub line)", re.test(t.label) && t.text === t.label && !/Nästa|Next/i.test(t.text + t.aria) && !t.subShown && t.cd && !t.dis, t);   // lane drinks 1 Jan 2027: not disabled any more, a tap has an answer (js/waterglass.js)
         ok("wait " + name + ": no box around the time (no background, no border)", t.box === false, t);
         ok("wait " + name + ": in the middle of the glass, display font, ≥ 28 px, same width for every figure", t.mid && t.inside && /Black Ops One/.test(t.font) && t.size >= 28 && t.cells.length === 3 && new Set(t.cells).size === 1, t);
-        ok("wait " + name + ": cream figures with a dark outline ≥ 4.5:1 (reads on the empty and on the filled glass)", t.strokeW >= 4 && /stroke/.test(t.paint) && contrast(t.color, t.stroke) >= 4.5, { c: contrast(t.color, t.stroke), w: t.strokeW, paint: t.paint, fill: t.fill });
+        ok("wait " + name + ": cream figures with a dark edge >= 3 px, >= 4.5:1, drawn under all figures (reads on the empty and on the filled glass)", t.edge.far >= 3 && t.edge.z === "-1" && /^"\d"$/.test(t.edge.text) && contrast(t.color, t.edge.c) >= 4.5, { c: contrast(t.color, t.edge.c), edge: t.edge });   // lane drinks2, 2 Jan 2027
         ok("wait " + name + ": aria-label 'Paus, m:ss kvar'", /^Paus, \d:\d\d kvar$/.test(t.aria), t.aria);
       }
       const f = await page.evaluate(() => document.getElementById("btn-beer").style.getPropertyValue("--fill"));
       ok("wait: the glass fills up with the timer: nearly full at 0:30 (owner 2 Jan 2027)", parseFloat(f) > 86 && parseFloat(f) < 92.1, f);
+      await cooldownAt(page, 300000); await wait(page, 200); const half = await timer(page), fld = await page.evaluate(() => { const c = getComputedStyle(document.getElementById("btn-beer"), "::before"); return { op: +c.opacity, bg: c.backgroundImage.slice(0, 60) }; });
+      ok("wait: the white edge of the beer passes behind the time (53 %): the beer is deeper there, the white ends before the figures (owner I-192)", half.deep === 1 && fld.op === 1 && /linear-gradient/.test(fld.bg), { half: half.deep, fld });
       await cooldownAt(page, 600000 + 5000); await wait(page, 200);
       const long = await timer(page);
       ok("wait 10:0x: five figures still fit inside the button", /^10:0\d$/.test(long.label) && long.inside, long);

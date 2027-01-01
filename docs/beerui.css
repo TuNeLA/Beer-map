@@ -4,15 +4,18 @@
    3 "Var dricker du?": a list, "Hemma eller annan plats" always in view (docs/js/app-checkin.js askWhereList)
    4 "Ångra" on the newest beer row in Min kväll                        (docs/js/nightlog.js)
    ID selectors: pnds.css (loaded last) sets the label size with !important. */
-:root{--bu-ink:#1a0f02;--bu-ring-len:351.86px;--bu-edge:rgba(245,166,35,.3);--bu-edge-2:rgba(245,166,35,.16)}
+:root{--bu-ink:#1a0f02;--bu-edge-t:3.5px 0px 0 var(--bu-ink),3.2px 1.3px 0 var(--bu-ink),2.5px 2.5px 0 var(--bu-ink),1.3px 3.2px 0 var(--bu-ink),0px 3.5px 0 var(--bu-ink),-1.3px 3.2px 0 var(--bu-ink),-2.5px 2.5px 0 var(--bu-ink),-3.2px 1.3px 0 var(--bu-ink),-3.5px 0px 0 var(--bu-ink),-3.2px -1.3px 0 var(--bu-ink),-2.5px -2.5px 0 var(--bu-ink),-1.3px -3.2px 0 var(--bu-ink),0px -3.5px 0 var(--bu-ink),1.3px -3.2px 0 var(--bu-ink),2.5px -2.5px 0 var(--bu-ink),3.2px -1.3px 0 var(--bu-ink);--bu-ring-len:351.86px;--bu-edge:rgba(245,166,35,.3);--bu-edge-2:rgba(245,166,35,.16)}
 
 /* ---------- 1 · the wait: the time only ---------- */
 #btn-beer.cooldown #beer-sub{display:none !important}
-/* cream figures with a dark outline: 4.5:1 and more on the empty glass, on the beer and on the foam (the outline is the
-   background of the figures at every fill level) */
+/* cream figures on any glass (owner I-192: the glass fills up with the timer, so its light edge passes behind the figures). Two things hold at every level:
+   a dark edge of 3.5 px, drawn for all figures first and under all of them (no figure cuts its neighbour, round corners), and behind them the drink is its own
+   deep colour (--kd, docs/drinks.css), so the white line of the foam ends before the figures */
 #btn-beer.cooldown:not(.undo) #beer-label{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:var(--fs-34) !important;
-  line-height:1;letter-spacing:0;color:var(--foam);background:none;border:0;padding:0;margin:0;
-  -webkit-text-stroke:6px var(--bu-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--bu-ink),0 0 10px var(--bu-ink)}
+  line-height:1;letter-spacing:0;color:var(--foam);background:none;border:0;padding:0;margin:0}
+#beer-label .bt-t{position:relative;z-index:0}
+#beer-label .bt-t>span{position:relative}
+#beer-label .bt-t>span::before{content:attr(data-c);position:absolute;z-index:-1;inset:0;text-align:center;color:var(--bu-ink);text-shadow:var(--bu-edge-t),0 0 10px var(--bu-ink)}
 #beer-label .bt-t{display:inline-flex;align-items:center;font-variant-numeric:tabular-nums}
 #beer-label .bt-t.bt-long{font-size:var(--fs-28)}   /* 10:00 and more: 5 figures */
 #beer-label .bt-d{display:inline-block;width:.66em;text-align:center}
