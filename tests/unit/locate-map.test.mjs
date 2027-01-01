@@ -1,0 +1,87 @@
+// Lane locate (1 Jan 2027, research T9-maps): the heat counts people, the county colours, and the two zooms where the numbers were gone.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { DOCS, loadFunctions, loadScript } from "./load.mjs";
+
+const read = (f) => fs.readFileSync(path.join(DOCS, f), "utf8");
+
+/* ---------- 1. heat = people ---------- */
+const U = { drinks: (b) => (b.beer_count | 0) + (b.other_count | 0) };
+const heat = (beers, trail) => loadFunctions(["heatData"], { beerOnly: () => beers, pinSpot: (b) => [b.lat, b.lng], U, PN: { s: { heatPoints: trail || null } }, HEAT_TRAIL_W: 0.3, window: {}, Math }).heatData();
+test("heat: a friend with 8 beers glows like one person, not like 8 (old: weight 8)", () => {
+  const one = heat([{ lat: 60, lng: 15, beer_count: 1 }]), eight = heat([{ lat: 60, lng: 15, beer_count: 6, other_count: 2 }]);
+  assert.equal(eight.length, one.length); assert.equal(eight[0][2], one[0][2]);
+  assert.equal(eight[0][2], 1);
+});
+test("heat: three people glow three times one person; the night's trail stays quiet", () => {
+  const sum = (l) => l.reduce((a, p) => a + p[2], 0);
+  assert.equal(sum(heat([1, 2, 9].map((n) => ({ lat: 60, lng: 15, beer_count: n })))), 3);
+  assert.ok(sum(heat([], [[60, 15, 1]])) < 1);
+});
+
+/* ---------- 2. the colour of a county / kommun ---------- */
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lab = (rgb) => { const [R, G, B] = rgb.map(lin), f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); const X = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B), Z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
+function dE(p, q) {   // CIEDE2000
+  const [L1, a1, b1] = lab(p), [L2, a2, b2] = lab(q), r = Math.PI / 180, C = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2, G = 0.5 * (1 - Math.sqrt(C ** 7 / (C ** 7 + 25 ** 7)));
+  const A1 = (1 + G) * a1, A2 = (1 + G) * a2, c1 = Math.hypot(A1, b1), c2 = Math.hypot(A2, b2), ang = (a, b) => (Math.atan2(b, a) / r + 360) % 360, h1 = ang(A1, b1), h2 = ang(A2, b2);
+  let dh = h2 - h1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360;
+  const dL = L2 - L1, dC = c2 - c1, dH = 2 * Math.sqrt(c1 * c2) * Math.sin((dh / 2) * r), Lm = (L1 + L2) / 2, CM = (c1 + c2) / 2, hm = Math.abs(h1 - h2) > 180 ? (h1 + h2 + 360) / 2 : (h1 + h2) / 2;
+  const T = 1 - 0.17 * Math.cos((hm - 30) * r) + 0.24 * Math.cos(2 * hm * r) + 0.32 * Math.cos((3 * hm + 6) * r) - 0.2 * Math.cos((4 * hm - 63) * r);
+  const SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2), SC = 1 + 0.045 * CM, SH = 1 + 0.015 * CM * T, RT = -2 * Math.sqrt(CM ** 7 / (CM ** 7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((hm - 275) / 25) ** 2)) * r);
+  return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
+}
+// the dark ground of lane ground (js/basemap.js, 1 Jan 2027), without and with snow
+const GROUND = { dusk: ["#443f66", "#2f5146"], night: ["#2e3750", "#29463e"], "dusk, snow": ["#484568", "#606383"], "night, snow": ["#343d53", "#4f5b72"] };
+const Z = read("js/zones.js"), arr = (name) => JSON.parse("[" + new RegExp("var " + name + " = \\[(.*)\\];").exec(Z)[1] + "]");
+const steps = (alpha) => { const c = arr("COL"), a = arr(alpha); return [0, 1, 2, 3].map((i) => [hex(i < 3 ? c[5 + 2 * i] : c[c.length - 1]), i < 3 ? a[5 + 2 * i] : a[a.length - 1]]); };
+const on = (g) => ([f, a]) => f.map((x, i) => x * a + hex(g)[i] * (1 - a));
+test("zones: two neighbour steps never look the same, and forest or land does not change the step (old: 7 apart, 30 by the ground)", () => {
+  for (const al of ["ALPHA", "ALPHA_K"]) for (const k of Object.keys(GROUND)) {
+    const [land, park] = GROUND[k], L = steps(al).map(on(land)), P = steps(al).map(on(park));
+    L.forEach((c, i) => assert.ok(dE(c, i ? L[i - 1] : hex(land)) >= 10, al + ", " + k + ": step " + (i + 1) + " is only " + dE(c, i ? L[i - 1] : hex(land)).toFixed(1) + " from the one before"));
+    L.forEach((c, i) => assert.ok(dE(c, P[i]) <= 15, al + ", " + k + ": step " + (i + 1) + " looks " + dE(c, P[i]).toFixed(1) + " different on forest"));
+    L.forEach((c, i) => i && assert.ok(lab(c)[0] > lab(L[i - 1])[0], "light = more people"));
+  }
+});
+
+/* ---------- 3. a number that shows at one zoom shows at the next zoom too ---------- */
+// js/mapfade.js on a small fake map: the two county layers meet at GL 4.2
+function fade(layers) {
+  const w = loadScript("js/mapfade.js", { setTimeout: () => 0, clearTimeout() {}, document: { addEventListener() {}, createElement: () => ({}), head: { appendChild() {} }, documentElement: {} } });
+  const m = { style: {}, getLayer: (id) => layers[id], getPaintProperty: (id) => layers[id].o, setPaintProperty: (id, k, v) => { layers[id].o = v; } };
+  w.MAPFADE.apply(m); w.MAPFADE.apply(m);
+  return layers;
+}
+function at(o, z) {   // the opacity at a zoom (linear between the stops: enough for 0 and 1)
+  if (o == null) return 1; if (typeof o === "number") return o;
+  const s = o.slice(3); if (z <= s[0]) return s[1];
+  for (let i = 2; i < s.length; i += 2) if (z <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (z - s[i - 2]) / (s[i] - s[i - 2]);
+  return s[s.length - 1];
+}
+const inR = (l, z) => z >= (l.minzoom || 0) && z < (l.maxzoom == null ? 24 : l.maxzoom);
+test("zoom 5.2: the county chip hands over to the county label at full strength (old: both 0)", () => {
+  const end = ["interpolate", ["linear"], ["zoom"], 5.35, 1, 5.7, 0], r37 = ["interpolate", ["linear"], ["zoom"], 4.2, 0, 4.38, 1, 5.35, 1, 5.7, 0];   // the label today, and with the waiting release (R-37)
+  for (const own of [end, r37]) {
+    const l = fade({ "olnu-zl-lblc": { type: "symbol", minzoom: 3.8, maxzoom: 4.2, o: undefined }, "olnu-zl-lbl": { type: "symbol", minzoom: 4.2, maxzoom: 5.75, o: own } });
+    for (let z = 4.0; z < 5.3; z += 0.02) {
+      const best = Math.max(...Object.keys(l).filter((k) => inR(l[k], z)).map((k) => at(l[k].o, z)));
+      assert.ok(best > 0.99, "zoom " + (z + 1).toFixed(2) + ": the strongest number is at " + best.toFixed(2));
+    }
+  }
+});
+test("zoom 10 to 11: the kommun number stays until the bars with people come (old: gone from 10.1)", () => {
+  const num = (k, f) => +new RegExp(k + " = ([\\d.]+)").exec(f)[1], off = num("Z_OFF", Z), hot = num("HOT_ZOOM", read("js/app-core.js"));
+  assert.equal(off, hot, "the zones view ends where the bars with people start");
+  const Z_KOM = num("Z_KOM", Z), Z_OFF = off, src = /id: L_KT,[\s\S]*?maxzoom: ([^,]+),[\s\S]*?"icon-opacity": (\[.*?\]) \}/.exec(Z);
+  const ev = (s) => Function("Z_KOM", "Z_OFF", "return " + s)(Z_KOM, Z_OFF), max = ev(src[1]), o = ev(src[2]);
+  for (let z = 7.1; z <= 11; z += 0.05) assert.ok(z - 1 < max && at(o, z - 1) > 0.99, "zoom " + z.toFixed(2) + ": the number is at " + at(o, z - 1).toFixed(2));
+});
+
+/* ---------- 4. names in the user's language ---------- */
+test("the map asks for names in the user's language (old: no language = 'Norway', 'Finland')", () => {
+  const opts = /var c = map\.getCenter\(\), opts = \{([\s\S]*?)\};/.exec(read("js/basemap.js"))[1];
+  assert.match(opts, /language: sv\(\) \? "sv" : "en"/); assert.match(opts, /"Map\.Title": sv\(\) \? "Karta" : "Map"/);
+});

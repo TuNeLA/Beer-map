@@ -138,16 +138,17 @@
     if (st.perm !== "prompt") clock();   // the phone is asking "may PintsNow use your place?": no clock while the person reads (see permit)
     function err(bit) { return function (e) {
       if (e && e.code === 1) { denied(); return; }
-      gps.bad |= bit; gps.code = e && e.code; if (gps.bad === 3 && !gps.n && st.s === "seek") finish();
+      gps.bad |= bit; gps.code = e && e.code; if (gps.n || st.s !== "seek") return;
+      if (gps.bad === 3) finish(); else if (bit === 1 && st.perm === "prompt") clock(R.SOON);   // an iPhone says "prompt" also after a yes; this time-out counts only after the yes
     }; }
     try { if (gps.id == null) gps.id = g.watchPosition(got, err(2), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 }); } catch (e) {}
     // the quick answer (Wi-Fi, cell) while the GPS starts
     try { g.getCurrentPosition(got, err(1), { enableHighAccuracy: false, maximumAge: 60000, timeout: R.SOON }); } catch (e) {}
   }
-  function clock() {
-    clearTimeout(gps.soon); clearTimeout(gps.end);
-    gps.soon = setTimeout(function () { if (st.s === "seek" && !gps.n && st.cur && /old|rough/.test(kind(st.cur.acc, now() - st.cur.at))) sayOld(); }, R.SOON);
-    gps.end = setTimeout(function () { if (st.s === "seek") finish(); }, R.TRY);
+  function clock(done) {   // done = ms that are over already
+    clearTimeout(gps.soon); clearTimeout(gps.end); done = done || 0;
+    gps.soon = setTimeout(function () { if (st.s === "seek" && !gps.n && st.cur && /old|rough/.test(kind(st.cur.acc, now() - st.cur.at))) sayOld(); }, R.SOON - done);
+    gps.end = setTimeout(function () { if (st.s === "seek") finish(); }, R.TRY - done);
   }
   function gpsOff() {
     clearTimeout(gps.soon); clearTimeout(gps.end); clearTimeout(gps.fit);
@@ -169,7 +170,8 @@
     if (on && exact(f.acc) && gps.pf) {   // a phone that lies still jumps about: the mean of the last readings (js/hitta.js posFilter)
       var q = gps.pf.push({ lat: f.lat, lng: f.lng, acc: f.acc }); if (q) { f.lat = q.lat; f.lng = q.lng; f.acc = q.acc; }
     }
-    if (!on && (!st.cur || PN.s.lastLoc !== st.ref)) return;   // somebody else's fix: it moves my marker when it is on the map, nothing more
+    // somebody else's fix (ÖL!, auto check-in, FASTPOS): it moves my marker, not the map. A rough one changes nothing: nobody asked for a circle
+    if (!on && ((PN.s.lastLoc && PN.s.lastLoc !== st.ref) || !exact(f.acc))) return;
     if (!better(st.cur, f)) return;
     put(f, st.s === "seek");
     if (!on) return;

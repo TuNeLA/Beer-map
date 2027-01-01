@@ -276,7 +276,7 @@
         else { c = cells[k] = [p.x, p.y, w]; list.push(c); }
       }
       var raw = 0; for (i = 0; i < list.length; i++) if (list[i][2] > raw) raw = list[i][2];
-      this._rawPeak = raw;   // tiers 3: hottest cell (drinks) of this view → heat floor of the next frame
+      this._rawPeak = raw;   // tiers 3: hottest cell (people) of this view → heat floor of the next frame
       var peak = norm;
       if (peak == null) { peak = 0; for (i = 0; i < list.length; i++) if (list[i][2] > peak) peak = list[i][2]; }
       peak = Math.max(HEAT_FLOOR, peak);
@@ -373,10 +373,11 @@
       renderHeat();
     });
   }
-  // Live drinks (weight = the number on the pill, at the marker's spot) + the night's trail at low weight.
+  // Live people (one person = 1, at the marker's spot) + the night's trail at low weight. Lane locate (T9-maps 6): the weight was the
+  // number of DRINKS, so a friend with 8 beers glowed like 8 people, and the switch says "där det är folk". More drinks never glow more.
   function heatData() {
     var out = [];
-    beerOnly().forEach(function (b) { var s = pinSpot(b); out.push([s[0], s[1], Math.max(1, U.drinks(b))]); });
+    beerOnly().forEach(function (b) { var s = pinSpot(b); out.push([s[0], s[1], 1]); });
     if (PN.s.heatPoints) PN.s.heatPoints.forEach(function (p) { out.push([p[0], p[1], p[2] * HEAT_TRAIL_W]); });
     if (window.DEMO) try { window.DEMO.heat(out); } catch (e) {}   // 🎞️ visningsläge
     return out;

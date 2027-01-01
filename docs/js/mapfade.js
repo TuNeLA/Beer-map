@@ -9,6 +9,9 @@
    2. Hysteresis for the pill <-> dot rule (glmap.js sync): a pill that was shown in the last tier pass may overlap a
       neighbour by KEEP_PX more before it becomes a dot. A dot becomes a pill only with the normal rule. So a small zoom
       back and forth at the edge does not flip a bar between pill and dot.
+   4. HANDOVER (lane locate, T9-maps gap a): where one layer ends and another layer of the SAME thing starts, neither of them fades.
+      The county chip (to zoom 5.2) and the county label (from 5.2) both had a ramp to 0 there: at 5.2 no county had a number. Rule: a number
+      that shows at one zoom shows at the next zoom too. (Gap b, the town number at 10.0 to 11: js/zones.js Z_OFF.)
    Reduced motion: the ramps are a state per zoom, not an animation (a still map shows a still picture). */
 (function () {
   "use strict";
@@ -28,20 +31,23 @@
     for (var i = 4; i < p.length; i += 2) if (p[i] !== 0) return p[i];
     return 0;
   }
-  function ramp(lo, hi, base) {
+  var OVER = { "olnu-zl-lblc": "hi", "olnu-zl-lbl": "lo" };   // 4. the edge where the other layer takes over
+  function ramp(lo, hi, base, over) {
     var both = lo > 0 && hi < 24, w = Math.min(FADE_Z, (hi - lo) / (both ? 3 : 2)), out = ["interpolate", EASE, ["zoom"]];   // stops strictly ascending
-    if (lo > 0) out.push(lo, 0, lo + w, base);
-    if (hi < 24) out.push(hi - w, base, hi, 0);
-    return out;
+    if (lo > 0 && over !== "lo") out.push(lo, 0, lo + w, base);
+    if (hi < 24 && over !== "hi") out.push(hi - w, base, hi, 0);
+    return out.length > 3 ? out : base;
   }
   // a layer with its OWN zoom ramp (plain numbers) that is still cut at an edge: put a 0 stop at that edge, the ramp stays
   function edges(m, id, p, lo, hi) {
     if (p[0] !== "interpolate" || !Array.isArray(p[2]) || p[2][0] !== "zoom") return 0;
     var st = p.slice(3), i; for (i = 0; i < st.length; i++) if (typeof st[i] !== "number") return 0;
     var q = p.slice(0, 3), s = st.slice(), ch = false;
-    if (lo > 0 && s[0] > lo + 0.01 && s[1] > 0) { s = [lo, 0, Math.min(lo + FADE_Z, (lo + s[0]) / 2), s[1]].concat(s); ch = true; }
+    var ov = OVER[id];
+    if (ov === "lo" && s.length > 4 && s[1] === 0 && s[0] <= lo + 0.01) { s = s.slice(2); ch = true; }   // its own ramp from 0 (js/zones.js R-37): not at a handover
+    else if (ov !== "lo" && lo > 0 && s[0] > lo + 0.01 && s[1] > 0) { s = [lo, 0, Math.min(lo + FADE_Z, (lo + s[0]) / 2), s[1]].concat(s); ch = true; }
     var L = s.length;
-    if (hi < 24 && s[L - 2] < hi - 0.01 && s[L - 1] > 0) { s = s.concat([Math.max(hi - FADE_Z, (hi + s[L - 2]) / 2), s[L - 1], hi, 0]); ch = true; }
+    if (ov !== "hi" && hi < 24 && s[L - 2] < hi - 0.01 && s[L - 1] > 0) { s = s.concat([Math.max(hi - FADE_Z, (hi + s[L - 2]) / 2), s[L - 1], hi, 0]); ch = true; }
     if (!ch) return 0;
     try { m.setPaintProperty(id, "icon-opacity", q.concat(s)); stats.layers[id] = [lo, hi]; return 1; } catch (e) { return 0; }
   }
@@ -66,7 +72,7 @@
       if (p != null && !ours(p) && hasZoom(p)) { n += edges(m, id, p, lo, hi); return; }   // its own zoom ramp (zones.js län names): add the missing edge
       var base = baseOf(p); if (base === 0) return;       // an invisible layer (glmap.js blockers)
       bases[id] = typeof base === "number" ? base : 1;
-      var want = ramp(lo, hi, base);
+      var want = ramp(lo, hi, base, OVER[id]);
       if (JSON.stringify(want) === JSON.stringify(p)) return;
       try { m.setPaintProperty(id, "icon-opacity", want); n++; stats.layers[id] = [lo, hi]; } catch (e) {}
     });
