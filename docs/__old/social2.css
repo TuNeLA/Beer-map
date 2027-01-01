@@ -1,0 +1,333 @@
+/* ==========================================================================
+   PintsNow: social2 (2026-10-22) — group page home / + / ⋯ views (js/gpage.js), 🔔 Inkorg (js/inbox.js),
+   👋 Du kanske känner (js/suggest.js), 🔗 event links (js/evlink.js), welcome card answer step (join.js).
+   Tokens from ds.css / polish.css. No flashing, no decorative motion with reduced motion.
+   ========================================================================== */
+
+/* ---------- group page: one view at a time ---------- */
+.gitem:not(.gcard)>div.gp.gpg{position:relative}
+.gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>[data-gm]:not([data-gm~="home"]),
+.gitem:not(.gcard)>div.gp.gpg[data-gv="plus"]>[data-gm]:not([data-gm~="plus"]),
+.gitem:not(.gcard)>div.gp.gpg[data-gv="info"]>[data-gm]:not([data-gm~="info"]){display:none !important}
+.gitem:not(.gcard)>div.gp.gpg[data-gv="plus"]:not(.gpg-open)>[data-gpg-fold]{display:none !important}
+.gitem:not(.gcard)>div.gp.gpg.gpg-open[data-gv="plus"]>[data-gp="5"][data-gm~="plus"]{display:flex !important}
+.gitem:not(.gcard)>div.gp.gpg>.gp-more{display:none !important}
+.gitem:not(.gcard)>div.gp.gpg>[hidden]{display:none !important}
+/* home: header, Nu, live things, chat, bar */
+.gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.gmain{padding-right:52px}
+.gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>[data-gm~="home"]:not(.gmain):not([class*="gpg-"]){order:-1 !important}
+.gpg-now{order:-2;grid-column:1 / -1}
+.gpg-chat{order:2;grid-column:1 / -1}
+.gpg-bar{order:90;grid-column:1 / -1}
+.gpg-ph{order:-4;grid-column:1 / -1}
+.gpg-info{order:-2;grid-column:1 / -1}
+.gpg-fold{order:58;grid-column:1 / -1}
+
+/* ⋯ top right of the header */
+.gpg-dots{position:absolute;top:-2px;right:0;width:44px;height:44px;border-radius:var(--r-pill);border:1px solid var(--hair);background:var(--s3);
+  color:var(--text);font:700 var(--fs-22)/1 var(--body);letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 6px}
+.gitem:not(.gcard)>div.gp.gpg:not([data-gv="home"])>.gpg-dots{display:none !important}
+.gpg-dots:active{background:var(--s2)}
+
+/* 🟢 the ONE "who is out" card (d-social, design 07 / I-114): the Nu text (button) + the Gänget ikväll strip in one card.
+   The card element is .gpg-now.pn-gp-mem (pnds.css gives the card look to both names). Rules below that win over
+   pnds.css use one more class: order (pnds 1198), cursor (1200), ".gmain .gsub" (1871), ".pn-gp-code" top (1819). */
+#sheet .gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.gpg-now.pn-gp-mem{order:-2 !important;cursor:default}
+#sheet .gpg-now>.pn-gp-mem-h{align-items:flex-start;gap:var(--sp-2);cursor:default}
+#sheet .gpg-now-b{flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;margin:0;padding:0;border:0;
+  border-radius:var(--r-sm);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#sheet .gpg-now-t{display:flex;align-items:center;gap:var(--sp-2);max-width:100%}
+#sheet .gpg-now-t>b{font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
+#sheet .gpg-now-main{min-width:0;max-width:100%}
+#sheet .gpg-now-l,#sheet .gpg-now-s{margin:0;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);overflow-wrap:anywhere}   /* DESIGN.md 10: wraps, never cut on one line */
+#sheet .gpg-now-l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sheet .pn-gp-mem-more{flex:0 0 44px;width:44px;height:44px;margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3)) 0 0;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-pill);
+  background:none;color:var(--ds-muted);cursor:pointer}
+#sheet .pn-gp-mem-more svg{width:16px;height:16px}
+#sheet .gpg-now>.pn-gp-mem-l[hidden]{display:none}
+#sheet .gpg-now>.pn-gp-mem-l.pn-gp-mem-wait{min-height:82px}   /* the strip's height before the faces come: no jump */
+#sheet .gpg-now-t>.gpg-dot.on+b{color:var(--ds-text) !important}   /* pnds.css 636 makes the word after a live dot green; here the dot says "live" */
+#sheet .gpg-now-b:focus-visible,#sheet .pn-gp-mem-more:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+#sheet .gitem:not(.gcard)>div.gp.gpg.gpg[data-gv="home"]>.gmain .gsub.gsub{display:none}
+#sheet .gitem:not(.gcard)>div.gp.gpg.gpg[data-gv="home"]>.pn-gp-code.pn-gp-code{top:26px !important}
+.gpg-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:var(--muted);opacity:.6}
+.gpg-dot.on{background:var(--ds-green,#3ddc84);opacity:1;box-shadow:0 0 0 3px rgba(61,220,132,.2)}
+.gpg-face{width:32px;height:32px;margin-left:-8px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--s3);color:var(--text);font:700 var(--fs-14)/1 var(--body);border:2px solid var(--s1);box-shadow:0 0 0 1px var(--hair-2)}
+.gpg-face.on{background:#1d4a33;color:#d9ffe9;box-shadow:0 0 0 2px var(--ds-green,#3ddc84)}
+.gpg-face.me{background:#4a3410;color:#ffe2a8;box-shadow:0 0 0 2px var(--ds-amber,#f5a623)}
+
+/* 💬 chat block */
+.gpg-chat{border-radius:var(--r-m);border:1px solid var(--hair);background:var(--s2);padding:4px 12px 12px}
+.gpg-chat-h{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;background:none;border:0;padding:0;color:var(--text);cursor:pointer;font:inherit}
+.gpg-chat-h b{font-size:var(--fs-xs);letter-spacing:.12em;text-transform:none;color:var(--muted)}
+.gpg-chat-o{color:var(--amber-2);font-weight:700;font-size:var(--fs-s)}
+.gpg-msgs{list-style:none;margin:0 0 10px;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.gpg-msg{font-size:var(--fs-16);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--text-2)}
+.gpg-msg b{color:var(--text)}
+.gpg-msg.me b{color:var(--amber-2)}
+.gpg-msg small{font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.gpg-empty{font-style:normal}
+.gpg-qr{display:flex;gap:8px}
+.gpg-qr .gpg-inp{flex:1 1 auto;min-width:0;min-height:44px;margin:0}
+.gpg-qr .gpg-send{flex:0 0 52px;min-height:44px;padding:0;font-size:var(--fs-18)}
+
+/* d-social: my line shows at the tap ("Skickar…"), then a check mark; a failed send = a 44 px row "Inte skickat – tryck för att försöka igen" */
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-pend{opacity:.72}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-pend.gpg-sent,#sheet .gpg>.gpg-chat .gpg-msg.gpg-pend.gpg-fail{opacity:1}
+#sheet .gpg>.gpg-chat .gpg-msg .gpg-pend-s{display:inline-flex;align-items:center;gap:var(--sp-1);margin-left:var(--sp-2);vertical-align:middle;color:var(--ds-muted)}
+#sheet .gpg>.gpg-chat .gpg-msg .gpg-pend-s .pi{width:14px;height:14px;flex:0 0 14px}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-sent .gpg-pend-s{color:var(--ds-green-t)}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-fail{display:block;overflow:visible;-webkit-line-clamp:unset;min-height:44px;cursor:pointer;border-radius:var(--r-sm)}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-fail .gpg-pend-s{display:flex;margin:2px 0 0;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-red-t)}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-fail .gpg-pend-s .pi{width:16px;height:16px;flex:0 0 16px}
+#sheet .gpg>.gpg-chat .gpg-msg.gpg-fail:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+
+/* design2 small fix 15: my chat bubble colour is a token (was rgba(245,166,35,.18) on the sheet = #3b3329). Wins over pnds.css 1140 with one more class. */
+:root{--pn-chat-me:#3b3329}
+#sheet-body .chat-list>.chat-msg.me.me{background:var(--pn-chat-me) !important}
+/* design2 small fix 14: a chat avatar is a 44 px tap target. The picture stays 32 px: a 6 px clear border around it (wins over
+   pnds.css 1150 with one more class). The chat sheet body and the list get 6 px room on the left (the content stays where it
+   was), so the target is not cut by the two scroll boxes. */
+#sheet-body .chat-list>.chat-msg.av-on>.av-pic.av-pic{box-sizing:content-box;border:6px solid transparent;background-clip:padding-box;left:-46px;bottom:-6px}
+#sheet-body:has(> .chat-list){margin-left:-6px;padding-left:6px}
+#sheet-body>.chat-list{margin-left:-6px;padding-left:6px}
+
+/* bottom bar: + and the ONE main action */
+.gpg-bar{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;align-items:stretch;padding:12px 0 calc(4px + env(safe-area-inset-bottom,0px));margin-top:4px !important;
+  background:linear-gradient(180deg,rgba(18,26,42,0),var(--s1) 34%)}
+.gpg-plus{flex:0 0 64px;height:64px;border-radius:50%;border:1.5px solid rgba(245,166,35,.6);background:var(--s3);color:var(--amber-2);
+  font:400 var(--fs-34)/1 var(--body);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.gpg-plus:active{transform:scale(.95)}
+.gpg-beer{flex:1 1 auto;min-height:64px;border-radius:var(--r-pill) !important;background:linear-gradient(160deg,var(--amber-2),var(--amber)) !important;
+  border:0 !important;color:var(--on-amber) !important;display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.05;box-shadow:var(--sh-1)}
+.gpg-beer b{font-family:var(--display);font-size:var(--fs-22);letter-spacing:.04em;font-weight:400}
+.gpg-beer small{font:700 var(--fs-12)/1.2 var(--body);letter-spacing:.06em;text-transform:none;opacity:.85}
+.gpg-beer:active{transform:scale(.98)}
+
+/* + / ⋯ panel head */
+.gpg-ph{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--hair);margin-bottom:4px !important;position:sticky;top:-1px;z-index:3;background:var(--s1)}
+.gpg-back{min-height:44px;padding:0 12px 0 0;background:none;border:0;color:var(--amber-2);font:700 var(--fs-m) var(--body);cursor:pointer}
+.gpg-ph-t{font-size:var(--fs-m);color:var(--text)}
+.gpg[data-gv="plus"] .gpg-ph-info,.gpg[data-gv="info"] .gpg-ph-plus{display:none}
+
+/* + tiles from groupActions: same look as the polish2 tiles */
+.gitem:not(.gcard)>div.gp>.gpg-ga{display:flex}
+.gitem:not(.gcard)>div.gp>.gpg-ga{grid-column:auto !important}
+/* in + / ⋯ the panel head has its own ‹ Tillbaka: hide "‹ Mina grupper" */
+#sheet-body:has(.gpg[data-gv="plus"]) > .g-back,#sheet-body:has(.gpg[data-gv="info"]) > .g-back{display:none}
+.gitem:not(.gcard)>div.gp>.gpg-ga>.btn{width:100%;min-height:60px !important;border-radius:var(--r-m) !important;background:var(--s3) !important;border:1px solid var(--hair) !important;
+  color:var(--text);box-shadow:none;padding:8px 12px !important;display:flex !important;flex-direction:column;align-items:flex-start !important;justify-content:center !important;gap:2px;
+  line-height:1.2;text-align:left;min-width:0}
+.gpg-ga .gpg-gl{font-weight:700;font-size:var(--fs-16);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpg-ga .gpg-gs{font-size:var(--fs-xs);color:var(--amber-2);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpg-ga.off>.btn{opacity:.6}
+.gpg-fold{min-height:44px;border-radius:var(--r-m);border:1px dashed var(--hair-2);background:transparent;color:var(--text-2);font:600 var(--fs-s) var(--body);cursor:pointer;margin-top:4px !important}
+.gpg-fold[hidden]{display:none}
+/* in + the section heads sit tight */
+.gpg[data-gv="plus"]>.gp-h{margin-top:var(--sp-3) !important}
+
+/* ⋯ info rows */
+.gpg-info{display:flex;flex-direction:column;gap:8px}
+.gpg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;border-radius:var(--r-m);border:1px solid var(--hair);
+  background:var(--s2);color:var(--text);font:600 var(--fs-16)/1.3 var(--body);text-align:left;cursor:pointer;width:100%}
+.gpg-code{cursor:default}
+.gpg-code-b{background:none;border:0;color:var(--text);font:inherit;padding:0;min-height:44px;cursor:pointer;text-align:left}
+.gpg-code-v{font-family:var(--hud,monospace);letter-spacing:.12em;color:var(--amber-2)}
+.gpg-inv{flex:0 0 auto;min-height:40px}
+
+/* ---------- 🔔 Inkorg ---------- */
+#btn-groups .ib-badge{position:absolute;top:-6px;left:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-md);background:var(--ds-red,#c8202a);color:#fff;
+  font:700 var(--fs-12)/20px var(--body);text-align:center;box-shadow:0 0 0 2px var(--s0)}
+#btn-groups .ib-badge[hidden]{display:none}
+.inv-tabs.ib-3 button{padding-left:6px;padding-right:6px}
+.ib-tab .ib-tabn{display:inline-block;margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-sm);background:var(--ds-red,#c8202a);color:#fff;font:700 var(--fs-12)/18px var(--body);vertical-align:1px}
+.ib-tab .ib-tabn[hidden]{display:none}
+.ib-head{margin:6px 0 10px !important;font-size:var(--fs-s)}
+.ib-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ib-item{display:grid;grid-template-columns:32px 1fr auto;column-gap:10px;row-gap:8px;align-items:start;padding:12px;border-radius:var(--r-m);border:1px solid var(--hair);
+  background:var(--s2);box-shadow:inset 3px 0 0 var(--amber)}
+.ib-item.ib-old{opacity:.62;box-shadow:none}
+.ib-ico{font-size:var(--fs-22);line-height:28px;text-align:center}
+.ib-main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ib-main[role="button"]{cursor:pointer}
+.ib-t{font-size:var(--fs-16);line-height:1.3;color:var(--text);overflow-wrap:anywhere}
+.ib-s{font-size:var(--fs-xs);line-height:1.35;overflow-wrap:anywhere}
+.ib-ago{font-size:var(--fs-12);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:3px}
+.ib-acts{grid-column:2 / -1;display:flex;gap:8px;flex-wrap:wrap}
+.ib-acts .ib-b{min-height:40px;padding:0 14px;border-radius:var(--r-pill)}
+.ib-acts .ib-x{background:transparent;border:1px solid var(--hair-2);color:var(--text-2)}
+.ib-rsvp{box-shadow:inset 3px 0 0 var(--ds-green,#3ddc84)}
+.ib-status,.ib-rally{box-shadow:inset 3px 0 0 var(--ds-red-t,#ff7b73)}
+
+/* ---------- 👋 Du kanske känner ---------- */
+.sg-box[hidden]{display:none}
+.sg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sg-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px 8px 12px;border-radius:var(--r-m);border:1px solid var(--hair);background:var(--s2);
+  transition:opacity var(--m-4) var(--e-std),transform var(--m-4) var(--e-std)}
+.sg-row.sg-gone{opacity:0;transform:translateX(12px)}
+.sg-face{flex:0 0 36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--s3);color:var(--text);font:700 var(--fs-16)/1 var(--body);
+  box-shadow:0 0 0 1px var(--hair-2)}
+.sg-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.sg-main b{font-size:var(--fs-16);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-main small{font-size:var(--fs-xs)}
+.sg-add{flex:0 0 auto;min-height:40px;border-radius:var(--r-pill);padding:0 12px}
+.sg-x{flex:0 0 40px;min-height:40px;width:40px;padding:0;border-radius:50%;background:transparent;border:1px solid var(--hair-2);color:var(--text-2)}
+.sg-note{font-size:var(--fs-xs) !important;margin-top:8px !important}
+
+/* ---------- 🔗 event link (invite sheet) + event sheet ---------- */
+.evl-box{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.evl-share{min-height:48px}
+.evl-code{background:none;border:0;padding:4px 0;color:var(--text-2);font:400 var(--fs-xs) var(--body);text-align:left;cursor:pointer}
+.evl-code b{font-family:var(--hud,monospace);letter-spacing:.12em;color:var(--amber-2)}
+.evl-card{border-radius:var(--r-m);border:1px solid var(--hair);background:var(--s2);padding:14px 16px;box-shadow:inset 3px 0 0 var(--amber)}
+.evl-kick{font:700 var(--fs-xs) var(--body);letter-spacing:.12em;text-transform:none;color:var(--amber-2)}
+.sheet-body .evl-title{margin:6px 0 4px;font-size:var(--fs-l);color:var(--text);letter-spacing:0;text-transform:none}
+.sheet-body .evl-title::before{display:none}
+.evl-when,.evl-who{margin:4px 0 !important;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.evl-faces{display:inline-flex;padding-left:8px}
+.evl-ans{margin-top:12px;gap:8px}
+.evl-ans .btn{flex:1 1 0;min-height:48px}
+.evl-ans .btn.on{box-shadow:0 0 0 2px var(--amber)}
+.evl-st{min-height:20px}
+
+/* ---------- welcome card (join.js): answer first ---------- */
+.jn-prev{display:flex;flex-direction:column;gap:4px;align-items:center;margin:8px 0 4px;text-align:center}
+.jn-prev[hidden],.jn-namebox[hidden]{display:none}
+.jn-ev-t{font-size:var(--fs-18);line-height:1.25;color:var(--text)}
+.jn-ev-w{font-size:var(--fs-s);color:var(--text-2)}
+.jn-ev-n{display:flex;align-items:center;justify-content:center;gap:4px;font-size:var(--fs-s);color:var(--text-2);font-weight:600}
+.jn-faces{display:inline-flex;padding-left:8px}
+.jn-face{width:30px;height:30px;margin-left:-8px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--s3);color:var(--text);
+  font:700 var(--fs-14)/1 var(--body);border:2px solid var(--s1)}
+.jn-face.on{background:#1d4a33;color:#d9ffe9;box-shadow:0 0 0 2px var(--ds-green,#3ddc84)}
+.jn-evbtns{display:flex;gap:8px}
+.jn-evbtns .jn-btn{flex:1 1 0}
+.jn-evbtns .jn-evyes{flex:2 1 0}
+.jn-donebox{border-radius:var(--r-m);border:1px solid rgba(61,220,132,.35);background:rgba(61,220,132,.07);padding:10px 12px;margin-bottom:10px;text-align:left}
+.jn-donebox .jn-done-h{margin:0 0 4px;font-weight:700;color:var(--text)}
+.jn-code-fb{display:block;margin-top:6px;text-align:left}
+
+@media (max-width:374px){
+  .gpg-plus{flex-basis:56px;height:56px}
+  .gpg-beer{min-height:56px}
+  .gpg-beer b{font-size:var(--fs-22)}
+}
+@media (prefers-reduced-motion: reduce){ .sg-row,.gpg-plus,.gpg-beer{transition:none} .gpg-plus:active,.gpg-beer:active{transform:none} }
+
+/* fixS (test-team fixes, 11 Nov) ------------------------------------------------------------------------------------ */
+/* T-12: the chat line menu: reactions + a labelled row "Anmäl" + "Blockera" (44 px) for other people's lines */
+.chat-list .cm-picker.cmx-two{flex-wrap:wrap;width:max-content;max-width:min(320px,calc(100vw - 48px));border-radius:var(--ds-r-2,16px);padding:6px 8px 8px}
+.chat-list .cm-picker .cmx-acts{order:10;flex:1 0 100%;display:flex;gap:var(--ds-2,8px);margin-top:2px;padding-top:6px;border-top:1px solid var(--ds-border,rgba(255,255,255,.1))}
+.chat-list .cm-picker .cmx-acts .cmx-act{flex:1 1 0;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
+  border:0;border-radius:var(--ds-r-pill,999px);background:var(--ds-raised,#222e48);color:var(--ds-text,#f3f5f9);font:600 var(--ds-fs-14,14px)/1 var(--ds-sans,inherit);cursor:pointer;white-space:nowrap}
+.chat-list .cm-picker .cmx-acts .cmx-act .pi{width:18px;height:18px;flex:none}
+.chat-list .cm-picker .cmx-acts .sa-cm-blk{color:var(--ds-red-t,#ff8a8a)}
+.chat-list .cm-picker .cmx-acts .cmx-act:active{background:var(--ds-border-2,rgba(255,255,255,.16))}
+.chat-list .cm-picker .cmx-acts .cmx-act:focus-visible{outline:2px solid var(--ds-amber,#f5b82e);outline-offset:2px}
+.cmx-tip{margin:4px 0 0;font-size:var(--ds-fs-14,14px);line-height:var(--ds-lh-14,20px)}
+.cmx-tip[hidden]{display:none}
+/* T-01: the DM block sheet (main = full block, 2nd = only close the chat) */
+.dm-ask .dm-ask-h{margin:0 0 var(--ds-1,4px)}
+.dm-ask .dm-ask-l{margin:0 0 var(--ds-3,12px);padding-left:18px;font-size:var(--ds-fs-14,14px);line-height:var(--ds-lh-14,20px);color:var(--ds-text-2,#c9d0dc)}
+.dm-ask .dm-ask-l li{margin:2px 0;overflow-wrap:anywhere}
+.dm-ask .dm-ask-acts{display:flex;flex-direction:column;gap:var(--ds-2,8px)}
+.dm-ask .dm-ask-acts .btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.dm-ask .dm-ask-acts .pi{width:18px;height:18px}
+/* T-01: friend row menu (Mina vänner): Ta bort vän + Blockera + Stäng */
+.f2-menu .f2-acts .btn{display:inline-flex;align-items:center;gap:6px}
+.f2-menu .f2-acts .pi{width:18px;height:18px}
+.f2-menu .f2-acts .f2-blk{color:var(--ds-red-t,#ff8a8a)}
+/* T-13: an incoming Gängkamp challenge on the group page tile */
+.sa-gk.fs-gk-in .pn-gp-tx small{color:var(--ds-amber-t,#ffd27a);font-weight:600}
+.sa-gk.fs-gk-in .pn-gp-chev{position:relative}
+.sa-gk.fs-gk-in .pn-gp-chev::before{content:"";position:absolute;right:calc(100% + 6px);top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--ds-red,#e5484d)}
+.ib-loading{margin:var(--ds-4,16px) 0;text-align:center}
+
+/* lane:ownerfix 8 — voice clip = the same bubble as text (avatar column via avatar.js runs), PNI play, wave, length */
+.chat-msg.af-voice .cm-body{padding:0}
+.chat-msg.af-voice .af-play.af-play2{display:flex;align-items:center;gap:10px;width:100%;min-width:200px;max-width:280px;min-height:48px;padding:2px 2px 2px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:none}
+.chat-msg.af-voice .af-play2 .af-pi{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ds-amber,var(--ds-amber));color:var(--ds-on-amber,var(--ds-on-amber))}
+.chat-msg.af-voice .af-play2 .af-pi svg{width:20px;height:20px}
+.chat-msg.af-voice .af-play2 .af-vmid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.chat-msg.af-voice .af-play2 .af-vlab{font-size:12px;font-weight:700;color:var(--ds-text-2,rgba(255,255,255,.7));line-height:1}
+.chat-msg.af-voice .af-play2 .af-wave{--af-p:0;display:flex;align-items:center;gap:3px;height:16px}
+.chat-msg.af-voice .af-play2 .af-wave i{display:block;width:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+.chat-msg.af-voice .af-play2.on .af-wave i{background:var(--ds-amber,var(--ds-amber))}
+.chat-msg.af-voice .af-play2 .af-dur{flex:0 0 auto;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ds-text-2,rgba(255,255,255,.7));padding-right:6px}
+.chat-msg.af-voice .af-play2.on{background:none;color:inherit}
+.chat-msg.af-voice .af-play2:focus-visible .af-pi{outline:2px solid var(--ds-amber,var(--ds-amber));outline-offset:2px}
+
+/* lane:ownerfix 9 — DM photo preview card in the token style, PNI icons in the privacy + seen lines */
+.ph-ov .ph-card{border-radius:var(--r-lg,16px);border:1px solid var(--ds-border-2,rgba(255,255,255,.14));background:var(--ds-sheet,var(--night-2))}
+.ph-ov .ph-priv .pi,.chat-list .dm-seen .pi{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+
+/* lane:ownerfix 9b — chat sheets: ONE scroller (the message list); header card + composer stay put; above the keyboard */
+#sheet.sheet:has(> .sheet-body > .chat-list){height:86vh;height:min(86dvh,calc(var(--of-vvh,100dvh) - 8px));bottom:var(--of-kb,0px)}
+#sheet-body:has(> .chat-list){display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+#sheet-body:has(> .chat-list)>*{flex:0 0 auto}
+#sheet-body:has(> .chat-list)>[hidden]{display:none}
+#sheet-body:has(> .chat-list)>.chat-list{flex:1 1 auto;min-height:96px;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* lane:profile START — ONE person profile (owner 13 Dec 2026), a sheet page (js/profilecard.js). Hero: big avatar (the
+   character in its uniform), name, rank; then medals, ONE friend control (the only amber), Skriv / Bjud in / Hitta rows,
+   shared groups, favourite beers. "⋯" = Ta bort vän / Notiser / Anmäl / Blockera. Tokens only (DESIGN.md ds06). */
+.pc-page{display:flex;flex-direction:column;gap:var(--sp-5,24px);padding:0 0 var(--sp-4,16px);text-align:center}
+.pc-page[aria-busy] .pc-acts:empty,.pc-page [hidden]{display:none}
+.pc-hero{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2,8px);padding-top:var(--sp-2,8px)}
+.pc-av{display:grid;place-items:center;width:128px;height:128px;margin:0 auto;border-radius:50%;background:var(--ds-raised);border:2px solid var(--ds-border-2,var(--ds-border));
+  font:700 var(--fs-44,44px)/1 var(--ds-sans,inherit);color:var(--ds-text);overflow:hidden}
+.pc-av.on{border-color:var(--ds-green)}
+.pc-av svg{width:100%;height:100%}
+.pc-av .pi{width:44px;height:44px;color:var(--ds-muted)}
+.pc-name{margin:0;font:700 var(--fs-22,22px)/28px var(--ds-sans,inherit);color:var(--ds-text);overflow-wrap:anywhere}
+.pc-more-b{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--ds-border-2,var(--ds-border));border-radius:50%;
+  background:var(--ds-raised);color:var(--ds-text);cursor:pointer}
+.pc-more-b .pi{width:20px;height:20px}
+.pc-more-b[aria-expanded="true"]{color:var(--ds-amber-t);border-color:var(--ds-amber-t)}
+.pc-more-b:focus-visible,.pc-act:focus-visible,.pc-page .btn:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.pc-rank{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--sp-2,8px);margin:0;font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);color:var(--ds-amber-t)}
+.pc-rank-i{display:inline-flex;color:var(--ds-amber-t)}.pc-rank-i svg{width:28px;height:28px}
+.pc-rank-n{font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+.pc-rank-n::before{content:"·";margin-right:var(--sp-2,8px)}
+.pc-status{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);margin:calc(-1 * var(--sp-4,16px)) 0 0;font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted)}
+.pc-dot{width:8px;height:8px;border-radius:50%;background:var(--ds-muted)}
+.pc-status.on .pc-dot{background:var(--ds-green)}
+#sheet-body .pc-page .pc-h{margin:0 0 var(--sp-2,8px);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-muted);text-align:left}
+.pc-medals .uni-ribbon{justify-content:flex-start;max-width:none;margin:0;padding:0;border-top:0}
+.pc-friend:empty{display:none}
+.pc-friend{display:flex;flex-direction:column;gap:var(--sp-3,12px)}
+.pc-friend .btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px)}
+.pc-friend .btn .pi{width:20px;height:20px}
+.pc-friend .f2-slot{display:flex;justify-content:center}
+.pc-friend .f2-add,.pc-friend .f2-chip{min-height:44px;width:100%}
+.pc-chip{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);min-height:48px;box-sizing:border-box;padding:0 var(--sp-4,16px);border-radius:var(--r-md,12px);
+  background:var(--ds-card);border:1px solid var(--ds-border-2,var(--ds-border));font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);color:var(--ds-text)}
+.pc-chip .pi{width:20px;height:20px}
+.pc-chip.ok{color:var(--ds-green);border-color:var(--ds-green)}
+.pc-chip.wait{color:var(--ds-text-2)}
+.pc-acts,.pc-menu,.pc-medals{display:flex;flex-direction:column;gap:var(--sp-2,8px)}
+.pc-act{display:flex;align-items:center;gap:var(--sp-3,12px);width:100%;min-height:48px;padding:0 var(--sp-4,16px);border:1px solid var(--ds-border-2,var(--ds-border));border-radius:var(--r-md,12px);
+  background:var(--ds-card);color:var(--ds-text);font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit);cursor:pointer;text-align:left}
+.pc-act:disabled{opacity:.5}
+.pc-act-i{display:inline-flex;color:var(--ds-amber-t)}.pc-act-i .pi{width:20px;height:20px}
+.pc-act.on{border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
+.pc-menu{padding:var(--sp-3,12px);border-radius:var(--r-lg,16px);background:var(--ds-card);border:1px solid var(--ds-border-2,var(--ds-border));text-align:left}
+.pc-menu .pc-act{background:var(--ds-raised)}
+.pc-block,.pc-rm,.pc-block .pc-act-i,.pc-rm .pc-act-i{color:var(--ds-red-t)}
+.pc-q,.pc-note{margin:0;font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);overflow-wrap:anywhere}
+.pc-q{font-size:var(--fs-16,16px);color:var(--ds-text)}
+.pc-qrow{display:flex;gap:var(--sp-2,8px)}.pc-qrow .btn{flex:1 1 0;min-height:44px}
+.pc-blk-t{color:var(--ds-text-2)}
+.pc-groups{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px);margin:0;padding:0;list-style:none}
+.pc-grp{display:inline-flex;align-items:center;gap:var(--sp-2,8px);min-height:32px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);
+  background:var(--acc-bg,var(--ds-raised));color:var(--ds-text);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit)}
+.pc-grp i{width:8px;height:8px;border-radius:50%;background:var(--acc,var(--ds-muted))}
+.pc-grp.more{background:var(--ds-raised);color:var(--ds-muted)}
+.pc-pinbtn{display:flex;align-items:center;justify-content:center;gap:var(--sp-2,8px);min-height:44px;margin-top:var(--sp-2,8px)}
+.pc-pinbtn .pi{width:20px;height:20px}
+.pc-adminl{margin:0;padding:0;list-style:none;text-align:left}
+.pc-adminl .row{display:flex;flex-wrap:wrap;gap:var(--sp-2,8px)}.pc-adminl .btn{min-height:44px}
+/* 48 px rows (DESIGN ds06 rule 8); beats pnds.css "#sheet-body button {min-height:44px}" */
+#sheet-body .pc-page.pc-card button.pc-act,#sheet-body .pc-page.pc-card .pc-friend button.btn{min-height:48px}
+/* lane:profile END */
