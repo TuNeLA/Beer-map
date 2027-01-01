@@ -151,3 +151,11 @@
 
 /* 10 · the map after the first start: the word under a round button does not touch the button */
 html body.mn-rail-lbl .mn-rail-l{top:calc(100% + 4px)}
+
+/* 11 · a very narrow phone (320 px; also an iPhone with the zoomed display): nothing lies on a button, no word is cut */
+@media (max-width:350px){
+  #sheet .gpg.gpg.sa-gpc-a[data-gv="home"]>.gmain::before,#sheet .gpg.gpg.sa-gpc-a[data-gv="home"]>.gmain::after{display:none}
+  #sheet .gitem:not(.gcard)>div.gp.gpg.gpg.gpg[data-gv="home"]>.pn-gp-code{left:var(--sp-4)}
+  #sheet .tabs.inv-tabs>button svg{display:none}
+  .jn-evbtns .jn-btn{padding-inline:var(--sp-2)}
+}
