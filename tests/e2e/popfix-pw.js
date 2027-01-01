@@ -25,33 +25,6 @@ const STYLE = { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type
 let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? "PASS " : "FAIL ") + m + (c || d === undefined ? "" : " " + JSON.stringify(d).slice(0, 600))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const wait = (p, ms) => p.waitForTimeout(ms);
-// the bar card is open and STILL: for 500 ms the same place and size, nothing in it changed, no animation runs in it, no question to our server is under way
-// (the facts of a bar come late). 8 s at most. The old fixed sleep of 2.1 s measured the first card of the GL path while its lines still slid in: they come up to
-// 3.5 s after the tap there ("content scrollWidth 372>356", red by chance 1 Jan 2027).
-async function cardStill(page, cap = 8000) {
-  const end = Date.now() + cap, asks = page.__pfAsks || { size: 0 };
-  for (;;) {
-    const left = end - Date.now(); if (left <= 0) return;
-    const still = await page.evaluate((max) => new Promise((res) => {
-      const t0 = performance.now(); let root = null, box = "", since = t0, mo = null;
-      (function tick() {
-        const now = performance.now(), r = [...document.querySelectorAll(".leaflet-popup")].find((p) => p.querySelector(".bs")) || null;
-        if (r !== root) { if (mo) mo.disconnect(); root = r; since = now; if (r) { mo = new MutationObserver(() => { since = performance.now(); }); mo.observe(r, { subtree: true, childList: true, attributes: true, characterData: true }); } }
-        if (r) {
-          const c = r.querySelector(".leaflet-popup-content-wrapper").getBoundingClientRect(), b = [c.left, c.top, c.width, c.height].map(Math.round).join();
-          const moves = r.getAnimations({ subtree: true }).some((a) => a.playState === "running" && isFinite(a.effect.getComputedTiming().endTime));
-          if (b !== box || moves) { box = b; since = now; }
-        }
-        const ok = !!r && now - since >= 500;
-        if (ok || now - t0 >= max) { if (mo) mo.disconnect(); return res(ok); }
-        setTimeout(tick, 50);
-      })();
-    }), left).catch(() => null);
-    if (still === null) { await wait(page, Math.max(0, end - Date.now())); return; }   // the page was loaded again: the old wait
-    if (!still || !asks.size) return;
-    await wait(page, 50);
-  }
-}
 const PIT = "n3472634175";
 const VPS = [[360, 800], [390, 844], [430, 932], [1280, 800], [1920, 1080], [2543, 1270], [2560, 1440]];
 const POS = [["centre", 0.5, 0.55], ["left", 0.1, 0.55], ["right", 0.9, 0.55], ["top", 0.5, 0.3], ["bottom", 0.5, 0.85]];
@@ -96,13 +69,11 @@ async function setup(browser, vw, vh, mode, o) {
     });
     url = BASE + "?bar=" + PIT;
   }
-  const asks = page.__pfAsks = new Set(), done = (q) => asks.delete(q);
-  page.on("request", (q) => { if (/\/(rest|functions|auth)\/v1\//.test(q.url())) asks.add(q); }); page.on("requestfinished", done); page.on("requestfailed", done);
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
   if (mode === "gl") await page.waitForFunction(() => window.BASEMAP && BASEMAP.isMapbox && BASEMAP.isMapbox(), null, { timeout: 45000 }).catch(() => console.log("note: GL not on"));
   await page.waitForFunction(() => window.__map && document.querySelector(".leaflet-popup .bs"), null, { timeout: 45000 }).catch(() => console.log("note: no bar popup after ?bar="));
   await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
-  await cardStill(page);
+  await wait(page, 2500);
   const gl = await page.evaluate(() => !!(window.BASEMAP && BASEMAP.isMapbox && BASEMAP.isMapbox()));
   return { ctx, page, gl };
 }
@@ -123,24 +94,30 @@ async function openAt(page, fx, fy) {
       mp.closePopup();
       const sz = mp.getSize(), pt = mp.latLngToContainerPoint(ll);
       mp.panBy([Math.round(pt.x - sz.x * fx), Math.round(pt.y - sz.y * fy)], { animate: false });
-      window.__pfMark = 1; return "ok";
+      window.__pfMark = 1;
+      // open again in the same step, like a tap on the next pin. 0.16-0.23 s after a close, on a slow machine, it lands in the middle of the app's own step back
+      // (sheetnav.js popupclose) and the next close leaves the app (about:blank): a real fault, 6 of 7 tries on 1 Jan 2027. R-64 in coord-r26 repairs it and has its own test.
+      if (s && s.openPopup && s.getPopup && s.getPopup()) s.openPopup(); else p0.openOn(mp);
+      return "ok";
     }, [fx, fy]).catch(() => "reloaded");
     if (st !== "ok") { console.log("note: openAt " + st + " (try " + (a + 1) + ")"); await wait(page, 2500); continue; }
-    await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
-    await page.evaluate(() => { const s = window.__pfSrc; if (s && s.openPopup && s.getPopup && s.getPopup()) s.openPopup(); else if (window.__pfPop) window.__pfPop.openOn(window.__map); }).catch(() => {});
-    await cardStill(page);
+    await wait(page, 2100);
     const alive = await page.evaluate(() => window.__pfMark === 1 && !!window.__map).catch(() => false);
-    if (!alive) { console.log("note: page reloaded during openAt (try " + (a + 1) + ")"); await wait(page, 2500); continue; }
+    if (!alive) { console.log("note: page reloaded during openAt (try " + (a + 1) + ")"); await wait(page, 2500); await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {}); continue; }
     const has = () => page.evaluate(() => !![...document.querySelectorAll(".leaflet-popup")].find((p) => p.querySelector(".bs"))).catch(() => false);
     if (await has()) return;
     await page.evaluate(() => { try { window.__pfPop.openOn(window.__map); } catch (e) {} }).catch(() => {});
-    await cardStill(page);
+    await wait(page, 1600);
     if (await has()) return;
   }
 }
-function measure(page) {
-  return page.evaluate(() => {
+// The card is measured only when nothing in it moves: looked at in the same step as the measuring. On the real map the last lines of the card come up to
+// 3.5 s after the tap and slide in from 16 px to the right ("content scrollWidth 372>356", red by chance 1 Jan 2027). 6 s at most, then as it is.
+async function measure(page) { for (let i = 0; i < 60; i++) { const m = await measure1(page, i < 59); if (!m || !m.moves) return m; await wait(page, 100); } }
+function measure1(page, calm) {
+  return page.evaluate((calm) => {
     const root = [...document.querySelectorAll(".leaflet-popup")].find((p) => p.querySelector(".bs")); if (!root) return null;
+    if (calm && root.getAnimations({ subtree: true }).some((a) => a.playState === "running" && isFinite(a.effect.getComputedTiming().endTime))) return { moves: true };
     const card = root.querySelector(".leaflet-popup-content-wrapper"), cont = root.querySelector(".leaflet-popup-content");
     const cr = card.getBoundingClientRect(), vw = innerWidth;
     const vis = (e) => { if (!e || !e.getClientRects().length) return false; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
@@ -203,7 +180,7 @@ function measure(page) {
     const ev = [...card.querySelectorAll(".ev-line.sa-evl")].filter(vis).map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim().slice(0, 40), right: Math.round(cr.right - r.right), h: Math.round(r.height) }; });
     return { sheet: root.classList.contains("olnu-sheet"), w: Math.round(cr.width), l: Math.round(cr.left), broken, wrapped: wrapped.slice(0, 8), act, x: xs, over: over.slice(0, 8), ev,
       scroll: cont.scrollHeight > cont.clientHeight + 1, gutter: cont.offsetWidth - cont.clientWidth };
-  });
+  }, calm);
 }
 async function evSheet(page, w) {
   const r = await page.evaluate(async () => {
