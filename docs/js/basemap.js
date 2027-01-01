@@ -49,15 +49,22 @@
   // map4 (owner: "the road is too orange"): amber is kept for OUR data (bars, ÖL!, heat); the base map's main roads are
   // cool slate a step lighter than the minor streets, and main roads are drawn at 80 % width (thin: [factor]).
   // look.amber = [primary, secondary/tertiary] colours (name kept from map3).
-  var LOOK_DUSK = { water: 1, amber: ["#cfcae6", "#c0bbdb"], thin: 0.8, ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
-  var LOOK_NIGHT = { water: 1, amber: ["#9aa6c6", "#8b97b9"], thin: 0.8, ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
+  // Lane ground (1 Jan 2027, research T9-maps): amber is our colour for life, and light needs dark around it. The ground was as light
+  // as a day map (amber on land 2.6:1 on Skymning, 3.6 on Natt; now 4.8 and 5.8), and the footpaths were the brightest lines of the
+  // map. Same hues as before (violet = Skymning, blue = Natt), only darker. Order of the lines: main road > street > footpath.
+  // path = footpaths, steps, cycle tracks (the style has no setting for them). Water and parks: the calm R-23 idea, one step further.
+  // The snow / autumn / spring colours that belong to these: js/seasonmap.js PAL. Test: tests/unit/mapcolours.test.mjs.
+  var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#595479", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
+  var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#414b65", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
   var LIST = [
-    { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#2a78ee", colorGreenspace: "#5aa868", colorLand: "#6a6790",
-      colorMotorways: "#dcd8ef", colorTrunks: "#d6d1ea", colorRoads: "#b3aed0", colorPlaceLabels: "#fff6e6", colorRoadLabels: "#efe8fa", colorBuildings: "#8b87b0" }),
-      chip: ["#5b567a", "#cfcae6"], sv: "Skymning", en: "Dusk" },
-    { id: "mb-night", mb: STD, look: LOOK_NIGHT, cfg: stdCfg("night", "", { colorWater: "#2f6fd8", colorGreenspace: "#5f9e68", colorLand: "#4a5678",
-      colorMotorways: "#b0bbd8", colorTrunks: "#a5b0cf", colorRoads: "#7d8bb0", colorPlaceLabels: "#efe4c8", colorRoadLabels: "#b8c0d6", colorBuildings: "#55618a" }),
-      chip: ["#1c2742", "#9aa6c6"], sv: "Natt", en: "Night" },
+    { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#122750", colorGreenspace: "#2f5146", colorLand: "#443f66",
+      colorIndustrial: "#4b4365", colorCommercial: "#4b4365", colorEducation: "#4b4365", colorMedical: "#4b4365",
+      colorMotorways: "#a8a3c4", colorTrunks: "#a8a3c4", colorRoads: "#726d94", colorPlaceLabels: "#fff3df", colorRoadLabels: "#e1def3", colorBuildings: "#5f5a84" }),
+      chip: ["#443f66", "#9590b5"], sv: "Skymning", en: "Dusk" },
+    { id: "mb-night", mb: STD, look: LOOK_NIGHT, cfg: stdCfg("night", "", { colorWater: "#0f2341", colorGreenspace: "#29463e", colorLand: "#2e3750",
+      colorIndustrial: "#353a51", colorCommercial: "#353a51", colorEducation: "#353a51", colorMedical: "#353a51",
+      colorMotorways: "#8693b3", colorTrunks: "#8693b3", colorRoads: "#576380", colorPlaceLabels: "#f2e9d3", colorRoadLabels: "#cdd4e6", colorBuildings: "#454f6d" }),
+      chip: ["#2e3750", "#7481a2"], sv: "Natt", en: "Night" },
     { id: "classic", hidden: 1, chip: ["#22252b", "#e6e0d2"], sv: "Reserv", en: "Fallback" }
   ];
   var BY = {}; LIST.forEach(function (s) { BY[s.id] = s; });
@@ -294,6 +301,12 @@
       try { fr.setPaintProperty(id, "text-opacity", ["interpolate", ["linear"], ["zoom"], 2, 0.65, 8.8, 0.65, 9.6, 1]); } catch (e) {}
     });
   }
+  // footpaths, steps and cycle tracks: the style has no colour setting for them, so they stayed white = brighter than the main road
+  function paths(fr, c) {
+    if (c) Object.keys(fr._layers).forEach(function (id) {
+      if (fr._layers[id].type === "line" && /path|pedestrian|step|trail|cycle/.test(id)) try { fr.setPaintProperty(id, "line-color", c); } catch (e) {}
+    });
+  }
   function look(m, st) {
     var fr = frag(m); if (!fr || !fr._layers) return;
     var L0 = st.look || {};
@@ -310,6 +323,7 @@
         fr.setPaintProperty(id, "line-color", L0.amber ? amberExpr(o["line-color"], L0.amber) : o["line-color"]);
         if (o["line-width"] != null) fr.setPaintProperty(id, "line-width", L0.thin ? thinExpr(o["line-width"], L0.thin) : o["line-width"]);
       });
+      paths(fr, L0.path);
       buildingsNear(fr);
       zoneLabels(fr);
       if (lookSaved.paint.water) fr.setPaintProperty("water", "fill-color", L0.water ? ["config", "colorWater"] : lookSaved.paint.water["fill-color"]);
