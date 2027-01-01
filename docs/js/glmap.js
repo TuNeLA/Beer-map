@@ -26,7 +26,7 @@
   var A = null, map = null, on = false, gm = null, hooked = null, layersReady = false;
   var SRC_B = "olnu-bars", SRC_H = "olnu-heat", SRC_C = "olnu-clouds";
   var L_PLACE = "olnu-place", L_DOTB1 = "olnu-bar-dotb1", L_DOTB2 = "olnu-bar-dotb2", L_DOT = "olnu-bar-dot", L_DOTE = "olnu-bar-dote", L_LBL = "olnu-bar-lbl", L_FULL = "olnu-bar-full", L_HEAT = "olnu-heat", L_CLOUD = "olnu-clouds";
-  var L_CROWD = "olnu-bar-crowd", L_FRI = "olnu-bar-fri";   // maplight: the town-view "town crowd" lanterns (bars with people that would sit on each other) · lane people: the full pill of a bar where a friend is, above every other bar layer
+  var L_CROWD = "olnu-bar-crowd", L_FRI = "olnu-bar-fri", L_FRB = "olnu-bar-frb";   // maplight: the town-view "town crowd" lanterns (bars with people that would sit on each other) · lane people: the full pill of a bar where a friend is, above every other bar layer
   // maplight (I-115): is the map light on (js/barlight.js; kill switch PN.CFG.barlight / ?barlight=0)? Off = the look before it.
   function BL() { var b = window.BARLIGHT; return b && b.on && b.on() ? b : null; }
   // mbx: images at the phone's own pixel ratio (2 or 3): crisp on 3x screens (was always 2x)
@@ -385,9 +385,9 @@
         layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": false, "symbol-sort-key": ["get", "sk"] }), paint: { "icon-emissive-strength": 1 } });
       clEnsure(m);   // ds30: dot bars cluster when zoomed out
       // maplight: the town-crowd lanterns (zoomed out), over the pills · lane people: they and the bars with my friends stand above
-      // the quiet dots and the cluster capsules too (a capsule "3" lay on the faces); placed first, so a name never touches them
-      if (!m.getLayer(L_FRI)) m.addLayer({ id: L_FRI, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["all", ["==", ["get", "t"], 1], ["==", ["get", "nf"], 1]],
-        layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": false }), paint: { "icon-emissive-strength": 1 } }); else m.moveLayer(L_FRI);
+      // the quiet dots and the cluster capsules too (a capsule "3" lay on the faces). L_FRB = the same picture, not seen, UNDER the dots: a name never touches the faces, but a restaurant beside them keeps its dot (it was gone at zoom 15: review 1 Jan 2027)
+      if (!m.getLayer(L_FRI)) [L_FRB, L_FRI].forEach(function (id) { m.addLayer({ id: id, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["all", ["==", ["get", "t"], 1], ["==", ["get", "nf"], 1]],
+        layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": id === L_FRI }), paint: { "icon-emissive-strength": 1, "icon-opacity": id === L_FRI ? 1 : 0 } }, id === L_FRI ? undefined : L_FULL); }); else m.moveLayer(L_FRI);
       if (m.getLayer(L_CROWD)) m.moveLayer(L_CROWD); else m.addLayer({ id: L_CROWD, type: "symbol", source: SRC_B, minzoom: ZONE_Z - 1, filter: ["==", ["get", "t"], 3],   // zonesfix: not in the zones view
         layout: Object.assign({}, common, { "icon-allow-overlap": true, "icon-ignore-placement": false }), paint: { "icon-emissive-strength": 1 } });
       meEnsure(m);   // a1map I-28 → maplight: my marker, the TOP layer
@@ -564,7 +564,7 @@
     stats.demoted = demoted; stats.crowds = groups.length;
     if (offsDirty) {   // a new offset: the layers' offset tables first (the label layer reads its own row "lo")
       offsDirty = false; lastSig = "";
-      try { var oe = offExpr(); m.setLayoutProperty(L_FULL, "icon-offset", oe); m.setLayoutProperty(L_PLACE, "icon-offset", oe); [L_CROWD, L_FRI].forEach(function (id) { if (m.getLayer(id)) m.setLayoutProperty(id, "icon-offset", oe); });
+      try { var oe = offExpr(); m.setLayoutProperty(L_FULL, "icon-offset", oe); m.setLayoutProperty(L_PLACE, "icon-offset", oe); [L_CROWD, L_FRI, L_FRB].forEach(function (id) { if (m.getLayer(id)) m.setLayoutProperty(id, "icon-offset", oe); });
         m.setLayoutProperty(L_LBL, "icon-offset", JSON.parse(JSON.stringify(oe).replace('["get","oi"]', '["get","lo"]'))); } catch (e) {}
     }
     clSplit(m, cfeats);   // ds30 + a1map I-27
@@ -687,7 +687,7 @@
   var L_BLK = "olnu-bar-blk";   // a1map I-08: invisible pin discs (collision only)
   var CL_IDS = [L_CDOTE, L_CDOT, L_CB1, L_CB2, L_CL, L_BLK];   // cifix3: L_CDOTF is no layer any more (a1map I-27): only real ids here
   // cifix3: ONE list of every GL venue layer: the BAREA editor hide/restore (editVis) and _layers() use it
-  function venueIds() { return [L_PLACE, L_DOT, L_DOTE, L_DOTB1, L_DOTB2, L_LBL, L_FULL, L_FRI, L_CROWD].concat(CL_IDS); }
+  function venueIds() { return [L_PLACE, L_DOT, L_DOTE, L_DOTB1, L_DOTB2, L_LBL, L_FULL, L_FRB, L_FRI, L_CROWD].concat(CL_IDS); }
   // c12fix: CL_MAXZ 13 = clusters up to Leaflet 14 (c2speed had 12): at 12 the overlapping quiet dots at Leaflet 14 hid by collision
   // with no cluster badge, so bars vanished (the owner's I-08). CL_R 30 (c2speed I-51) stays: only overlapping pins merge.
   var CL_MAXZ = 13, CL_MINZ = 9, CL_R = 30;   // c2speed I-51 (was 13 / 52): clusters up to Leaflet 13, one dot per bar from 14; only overlapping pins merge. Was:   // GL zooms (Leaflet = GL + 1): clusters up to Leaflet 14, one dot per bar from Leaflet 15

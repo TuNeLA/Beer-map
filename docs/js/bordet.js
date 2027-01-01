@@ -108,7 +108,7 @@
   // row = rowOf(c) or a town lantern's people; faceOf(row) = glmap.js (the loaded character, or the initial)
   function extra(row, z, faceOf, up) {
     if (!row || !row.length || !W.PNPINS || !W.PNPINS.faceGeo) return null;
-    var g = W.PNPINS.faceGeo(row.length), hi = z >= HI_Z, now = Date.now(), ls = lines(row, z, now);
+    var hi = z >= HI_Z, g = W.PNPINS.faceGeo(row.length, hi), now = Date.now(), ls = lines(row, z, now);
     var faces = row.slice(0, g.faces).map(function (f) { var x = faceOf(f.row) || {}; return { img: x.img, k: x.k, me: !!f.me, tag: f.me ? f.name : "", fi: f.fi, n: hi ? f.n : 0, pale: pale(f, now) }; });
     return { faces: faces, more: g.rest, lines: ls, counts: hi, up: !!up,
       fk: faces.map(function (f) { return f.k + (f.me ? "m" : f.fi) + (f.pale ? "p" : "") + (hi && g.faces < 3 ? "n" + f.n : ""); }).join(".") + "+" + g.rest + (up ? "^" : "") + ls.map(function (l) { return "~" + l.join("·"); }).join("") };

@@ -356,10 +356,11 @@
      table for a row of friends: the GL picture (barOps, crowdOps), the DOM row of friends who stand close together (rowHTML) and the tap
      areas all read it. Image px at zoom >= 16; glmap.js zk() scales them (x 0.83 at zoom 14). n = people in the row (me too) →
      d = face Ø, step = centre to centre, faces = drawn, rest = "+N" (never "+1": the 4th face has room), w = row width.
-     This is the ONE place for a face on the map: a full figure (zoom >= 16) can take over in face() / rowHTML() later. */
-  var ROW = [null, [44, 0], [38, 34], [34, 24], [30, 18]], TABLE_H = 5;
-  function faceGeo(n) {
-    n = Math.max(0, n | 0); if (!n) return { d: 0, step: 0, faces: 0, rest: 0, w: 0 };
+     This is the ONE place for a face on the map: a full figure (zoom >= 16) can take over in face() / rowHTML() later.
+     near = zoom >= 16: there is room, so up to 6 people all show, three quarters of each face free (5 friends were "three faces + 2" with half the screen empty: review 1 Jan 2027). */
+  var ROW = [null, [44, 0], [38, 34], [34, 24], [30, 18]], NEAR = [0, 0, 0, 27, 25, 24, 24], TABLE_H = 5;
+  function faceGeo(n, near) {
+    n = Math.max(0, n | 0); if (!n) return { d: 0, step: 0, faces: 0, rest: 0, w: 0 }; if (near && n > 2 && n < 7) return { d: 32, step: NEAR[n], faces: n, rest: 0, w: 32 + (n - 1) * NEAR[n] };
     var k = n > 4 ? 3 : n, r = ROW[k];
     return { d: r[0], step: r[1], faces: k, rest: n - k, w: r[0] + (k - 1) * r[1] };
   }
@@ -385,15 +386,16 @@
      (the name of the bar comes right under it). */
   function friendRow(ops, parts, y0, faces, more, o) {
     o = o || {};
-    var n = faces.length, N = n + (more | 0), g = faceGeo(N), lines = o.lines || [], tab = N >= 3, th = lines.length ? lines.length * 17 + 3 : 0;
+    var n = faces.length, N = n + (more | 0), g = faceGeo(N, o.counts), lines = o.lines || [], tab = N >= 3, th = lines.length ? lines.length * 17 + 3 : 0;
     var fy = o.up ? y0 - g.d - (tab ? 3 : 0) - (th ? th - 5 : 0) : y0, cy = fy + g.d / 2, x0 = -g.w / 2, ty = fy + g.d - TABLE_H + 2, i, x;
     if (tab) lamp(ops, o.up ? fy - 6 : y0 - 8, ty, g.w, o.up);
-    for (i = n - 1; i >= 0; i--) {
+    var ord = []; for (i = n - 1; i >= 0; i--) if (!faces[i].me) ord.push(i); if (n && faces[0].me) ord.unshift(0);   // the last one lies on top. My own face lies under my friend's: I know where I am (review 1 Jan 2027)
+    ord.forEach(function (i) {
       x = x0 + g.d / 2 + i * g.step; face(ops, x, cy, g.d, faces[i]);
       if (o.counts && faces[i].n > 0 && N < 3) faceCount(ops, x, cy, g.d, faces[i].n, N === 2 && !i);
-    }
+    });
     if (tab) { rrect(ops, x0 - 4, ty - 1, g.w + 8, TABLE_H + 2, TABLE_H / 2 + 1, { fill: K.ink, sh: true }); rrect(ops, x0 - 3, ty, g.w + 6, TABLE_H, TABLE_H / 2, { fill: K.amber }); }
-    if (parts) for (i = n - 1; i >= 0; i--) { x = x0 + i * g.step; parts.push({ sel: faces[i].me ? ".cm-me" : '.cm-faces [data-fi="' + (faces[i].fi == null ? i : faces[i].fi) + '"]', bb: [x, fy, x + g.d, fy + g.d], pri: 1 }); }
+    if (parts) ord.forEach(function (i) { x = x0 + i * g.step; parts.push({ sel: faces[i].me ? ".cm-me" : '.cm-faces [data-fi="' + (faces[i].fi == null ? i : faces[i].fi) + '"]', bb: [x, fy, x + g.d, fy + g.d], pri: 1 }); });
     if (more > 0) {
       var mt = "+" + Math.min(99, more), mh = 20, mw = Math.max(mh, Math.ceil(tw(mt, 13, 700)) + 11), mx = Math.round(x0 + g.w - mw / 2 - 3), my = Math.round(fy + g.d - mh + 5);
       rrect(ops, mx - 1.5, my - 1.5, mw + 3, mh + 3, mh / 2 + 1.5, { fill: K.ink, sh: true }); rrect(ops, mx, my, mw, mh, mh / 2, { fill: K.green }); rrect(ops, mx + 2, my + 2, mw - 4, mh - 4, mh / 2 - 2, { fill: K.navy });
@@ -823,7 +825,7 @@
   // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place), old (pale), k (the friend) }] in the drawn order, name = the tag for 1-2 people
   function rowHTML(list, name) {
     pcss(); var g = faceGeo(list.length), h = "", i;
-    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" data-k="' + hesc(list[i].k) + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
+    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" data-k="' + hesc(list[i].k) + '" style="--i:' + i + ";z-index:" + (list[i].me ? 0 : g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
     return '<div class="pn-cl pn-mates pn-f" style="--d:' + g.d + "px;--st:" + g.step + "px;--w:" + g.w + 'px">' + h + (list.length > 2 ? '<i class="pn-tbl"></i>' : "") +
       (g.rest ? '<b class="pn-rn" data-ri="-1">+' + Math.min(99, g.rest) + "</b>" : "") + (list.length < 3 ? tagHTML(name) : "") + "</div>";
   }

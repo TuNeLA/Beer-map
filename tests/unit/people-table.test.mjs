@@ -41,6 +41,19 @@ test("the row: one part for each face in the order of the friends, +N on top, th
   assert.ok(up.parts.filter((q) => /data-fi/.test(q.sel)).every((q) => q.bb[3] <= -16), "the other side: all faces above the sign");
 });
 
+test("zoom 16 and nearer: up to six people all show, and at least 70 % of each face is free (5 friends were three faces and +2 on an empty screen)", () => {
+  const { P } = load(), g = (n) => P.faceGeo(n, true);
+  for (const n of [3, 4, 5, 6]) { const x = g(n); assert.deepEqual([x.faces, x.rest], [n, 0], n + " people"); assert.ok(x.step / x.d >= 0.7, n + ": " + x.step / x.d); assert.ok(x.w <= 160, "row " + x.w); }
+  assert.deepEqual([1, 2, 7, 20].map((n) => { const x = g(n); return [x.d, x.faces, x.rest]; }), [[44, 1, 0], [38, 2, 0], [34, 3, 4], [34, 3, 17]]);
+});
+
+test("my own face sits in the row but lies UNDER my friend's, and the tap in the overlap is the friend's", () => {
+  const { P, H } = load(), parts = P.barOps({ k: "pub" }, "f", true, { faces: [{ me: true, tag: "Du" }, { fi: 0 }], more: 0 }).parts, two = parts.filter((q) => q.pri === 1);
+  assert.deepEqual(Array.from(two, (q) => q.sel), [".cm-me", '.cm-faces [data-fi="0"]'], "drawn first = under");
+  const me = two[0].bb, fr = two[1].bb; assert.ok(me[0] < fr[0] && me[2] > fr[0], "me at the left, and the two overlap");
+  assert.match(H.partAt(parts, (fr[0] + me[2]) / 2, (me[1] + me[3]) / 2), /data-fi="0"/); assert.equal(H.partAt(parts, me[0] + 6, (me[1] + me[3]) / 2), ".cm-me");
+});
+
 test("a tap on the 2nd face is the 2nd friend, also where two faces overlap; +N wins on its own badge", () => {
   const { P, H } = load();
   const parts = P.barOps({ k: "pub" }, "f", true, { faces: [{ fi: 0 }, { fi: 1 }, { fi: 2 }], more: 4 }).parts, g = P.faceGeo(7);
