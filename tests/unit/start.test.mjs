@@ -31,7 +31,7 @@ test("where Dela is: the real version of Safari, not the number after iPhone OS"
 test("Safari 27 (two of three iPhones in Sweden): three lines left of the address, then Dela, then Lägg till på hemskärmen", () => {
   const { G } = page(S27), l = G.list({}), t = words(l);
   assert.equal(l.getAttribute("data-door"), "menu"); assert.equal(t.length, 4);
-  assert.match(t[0], /Tryck på\s+till vänster om adressen/); assert.match(t[0], /Ser du den inte\? Tryck på adressen först\./); assert.match(t[1], /Tryck på\s+Dela$/);
+  assert.match(t[0], /Tryck på de tre strecken till vänster om adressen/, "a screen reader hears the name of the button"); assert.match(t[0], /Ser du den inte\? Tryck på adressen först\./); assert.match(t[1], /Tryck på\s+Dela$/);
   assert.match(t[2], /Lägg till på hemskärmen.*den runda pilen/); assert.match(t[3], /Tryck Lägg till.*Öppna som webbapp/);
   assert.doesNotMatch(l.textContent, /nere i mitten/, "the button of iOS 18 is not there"); assert.match(l.textContent, /Har din Safari en egen Dela-knapp/);
 });

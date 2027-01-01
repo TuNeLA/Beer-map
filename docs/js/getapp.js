@@ -47,10 +47,12 @@
       L("Frågar appen efter en kod? Tryck Klistra in.", "Does the app ask for a code? Tap Paste.")]);
     return r;
   }
-  // "Tryck på {menu} till vänster om adressen" = the words with a tile that looks like the button of the phone
+  // "Tryck på {menu} till vänster om adressen" = the words with a tile that looks like the button of the phone. A screen reader hears its name.
   function words(text) {
-    var b = h("b", "mn-inst-st");
-    text.split(/\{(\w+)\}/).forEach(function (x, i) { if (i % 2) b.appendChild(pic(x, "mn-inst-key")); else if (x) b.appendChild(D.createTextNode(x)); });
+    var b = h("b", "mn-inst-st"), name = { menu: L("de tre strecken", "the three lines"), dots: L("de tre punkterna", "the three dots") };
+    text.split(/\{(\w+)\}/).forEach(function (x, i) {
+      if (i % 2) { b.appendChild(pic(x, "mn-inst-key")); if (name[x]) b.appendChild(h("span", "sr-only", name[x])); } else if (x) b.appendChild(D.createTextNode(x));
+    });
     return b;
   }
   function row(x, i) { return h("li", "mn-inst-step", [h("span", "mn-inst-n", String(i + 1), { "aria-hidden": "true" }), h("span", "mn-inst-tx", [words(x[0]), x[1] ? h("small", "", x[1]) : null])]); }
@@ -64,8 +66,9 @@
   function back(box) {
     var at = 0;
     D.addEventListener("visibilitychange", function see() {
+      if (at && !box.isConnected) { D.removeEventListener("visibilitychange", see); return; }   // this list is gone
       if (D.hidden) { at = Date.now(); return; }
-      if (!at || Date.now() - at < 4000 || !box.isConnected) return;
+      if (!at || Date.now() - at < 4000) return;
       D.removeEventListener("visibilitychange", see);
       box.insertBefore(h("p", "ga-back", L("Ligger den på hemskärmen nu? Öppna den där.", "Is it on your home screen now? Open it there."), { role: "status" }), box.firstChild);
     });
