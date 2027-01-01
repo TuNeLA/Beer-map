@@ -302,7 +302,7 @@
     if (my >= 0) all.splice(my, 1);   // I am "du", with my own face
     var names = all.slice(0, 12), maybe = 0, row = el("div", { class: "rl-go" + (c.yes | 0 ? "" : " none") });
     c.rallies.forEach(function (r) { maybe = Math.max(maybe, r.maybe | 0); });
-    if (names.length || me) row.appendChild(el("span", { class: "rl-faces" }, names.slice(0, 4).map(function (n) { return face(n, false, c.rallies[0].group_id || c.group_id, 32); }).concat(me ? [face(en() ? "You" : "Du", true, null, 32)] : [])));
+    if (names.length || me) row.appendChild(el("span", { class: "rl-faces" }, names.slice(0, 4).map(function (n) { return face(n, false, c.rallies[0].group_id || c.group_id, 32); }).concat(me ? [face(A.getName && A.getName(), true, null, 32)] : [])));
     row.appendChild(el("span", { class: "rl-go-t" }, [el("b", { class: "rl-big", text: (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : bare(t("rallyNobody")) }),
       names.length || me || maybe ? el("small", { class: "rl-names", text: names.concat(me ? [en() ? "you" : "du"] : []).join(", ") + (maybe ? (names.length || me ? " · " : "") + maybe + (en() ? " maybe" : " kanske") : "") }) : null]));
     return row;
