@@ -167,7 +167,7 @@
       var c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden";
     }) ? "full" : "";
   }
-  var at = null, tms = [], seenAt = 0;   // at = where the message stands: { win: the window then, h, up: above a card on the map (then the place over the dock is tried again) }
+  var at = null, tms = [], seenAt = 0;   // at = where the message stands: { win: the window then, h, el: which message, up: above a card on the map (then the place over the dock is tried again) }
   function setAt(mode, y) {
     var R = D.documentElement;
     R.classList.toggle("msg-top", mode === "top"); R.classList.toggle("msg-up", mode === "up");
@@ -181,7 +181,7 @@
     watch(true);
     var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
     if (!w && window.SMOOTH && window.SMOOTH.closing && window.SMOOTH.closing()) { tms.push(setTimeout(place, 100)); return; }   // the sheet still slides out: look again
-    if (at && !at.up && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) return;   // it stands well: no jump
+    if (at && !at.up && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) { at.el = box.lastElementChild; return; }   // it stands well: no jump
     box.style.removeProperty("top"); box.style.removeProperty("bottom");
     var up = false; setAt(""); r = box.getBoundingClientRect();
     if (!w && !free(box, r)) {   // the map, but a card with buttons stands over the dock: go up until it is free
@@ -196,7 +196,8 @@
       if (b.i) setAt("top", off + b.i * STEP);
     }
     r = box.getBoundingClientRect();
-    var from = at && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up }; seenAt = performance.now();
+    // a message that stands there slides to its new place; a new one comes directly in its place, never over a button first
+    var el = box.lastElementChild, from = at && at.el === el && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up, el: el }; seenAt = performance.now();
     if (Math.abs(from) > 2) move(box, from);
     Array.prototype.forEach.call(box.children, function (t) { var q = t.getBoundingClientRect(); if (q.width) t._pnRect = { left: q.left, top: q.top, width: q.width }; });   // js/pnds.js toastOut: it fades where it stands
   }

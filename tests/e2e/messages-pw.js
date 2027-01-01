@@ -23,7 +23,7 @@ const look = (page) => page.evaluate(() => {
 });
 const clear = (page) => page.evaluate(() => { document.querySelectorAll("#toasts .toast, .dl-cap, #pnlog-note").forEach((t) => t.remove()); });
 // a message as the app sends one that may not wait (urgent: it also shows over a sheet when the waiting release holds the calm ones)
-const say = async (page, t, o) => { await clear(page); await page.evaluate(([t, o]) => { o = Object.assign({ urgent: true, ms: 9000 }, o); if (o.btn) o.action = { label: o.btn, fn() {} }; PN.toast(t, o); }, [t, o || {}]); await until(page, () => !!document.querySelector("#toasts .toast")); await wait(page, 1100); return look(page); };
+const say = async (page, t, o) => { await clear(page); await page.evaluate(([t, o]) => { o = Object.assign({ urgent: true, ms: 9000 }, o); if (o.btn) o.action = { label: o.btn, fn() {} }; PN.toast(t, o); }, [t, o || {}]); await until(page, () => !!document.querySelector("#toasts .toast")); await wait(page, 1100); await until(page, () => { const b = document.getElementById("toasts"); return !b.getAnimations || !b.getAnimations().length; }, null, 3000); return look(page); };
 const close = async (page) => { await page.evaluate(() => { if (!document.getElementById("sheet").hidden) PN.closeSheet(); try { window.__map.closePopup(); } catch (e) {} }); await wait(page, 700); };
 const ROWS = Array.from({ length: 16 }, (_, i) => '<button type="button" class="btn btn-block" style="margin:0 0 8px">Svar ' + (i + 1) + "</button>").join("");
 
