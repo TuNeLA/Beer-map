@@ -26,7 +26,7 @@
   var WORDS = {
     open: "oppet oppna nattoppet krogar barer pubar open bars pubs", food: "mat kak food ata hungrig restaurang restauranger middag restaurant dinner", pizza: "pizza pizzan pizzor pizzeria pizzerior", kebab: "kebab",   // i18n: keys
     burger: "burgare hamburgare burger burgers hamburger", sushi: "sushi", thai: "thai thaimat", asian: "kinamat asiatiskt", indian: "indiskt", mexican: "tacos mexikanskt", fika: "fika kaffe cafe kafe coffee",   // i18n: keys
-    quiz: "quiz pubquiz quizkvall fragesport", karaoke: "karaoke karaokebar", live: "live livemusik trubadur konsert konserter spelning", dj: "dj nattklubb nattklubbar klubb dansa dansgolv disco disko nightclub club", standup: "standup",   // i18n: keys
+    quiz: "quiz pubquiz quizkvall fragesport", karaoke: "karaoke karaokebar", live: "live livemusik musik music trubadur konsert konserter spelning", dj: "dj nattklubb nattklubbar klubb dansa dansgolv disco disko nightclub club", standup: "standup",   // i18n: keys
     sport: "match matcher sport sportbar sportbarer hockey fotboll tv storbild football", outdoor: "uteservering uteserveringar ute sol terrass outdoor", games: "biljard dart shuffle shuffleboard bowling spel flipper games",   // i18n: keys
     wine: "vin vinbar vinbarer wine", cocktail: "cocktail cocktails cocktailbar drink drinkar drinks", beer: "ol ipa stout beer olbar olbarer bryggeri brewery", sb: "systemet systembolaget bolaget", home: "taxi hem hemfard buss nattbuss skjuts bus home"   // i18n: keys
   };
