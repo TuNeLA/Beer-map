@@ -29,8 +29,8 @@ export function server() {
     },
     my_night_log: () => ({ items: s.log.map((x) => ({ ...x })), stats: {} }),
   };
-  // net: "up" | "down" | "lost" (the server has it, the answer never comes)
-  s.rpc = (name, a) => { s.calls.push([name, a || {}, s.now]); if (s.net === "down") return Promise.resolve(lost); const r = ok(fn[name] ? fn[name](a || {}) : {}); return Promise.resolve(s.net === "lost" ? lost : r); };
+  // net: "up" | "down" (an error at once) | "hang" (it never arrives and nobody says so) | "lost" (the server has it, the answer never comes)
+  s.rpc = (name, a) => { s.calls.push([name, a || {}, s.now]); if (s.net === "hang") return new Promise(() => {}); if (s.net === "down") return Promise.resolve(lost); const r = ok(fn[name] ? fn[name](a || {}) : {}); return Promise.resolve(s.net === "lost" ? lost : r); };
   s.n = (name) => s.calls.filter((c) => c[0] === name).length;
   s.kinds = () => s.log.map((x) => x.kind).join();
   return s;
@@ -53,7 +53,8 @@ export function life(s, o = {}) {
   const ask = () => (gps.fresh ? Promise.resolve(fix()) : new Promise((res, rej) => { if (gps.ms !== Infinity) w.setTimeout(() => { if (gps.err) rej({ code: gps.err }); else res(fix()); }, gps.ms); }));
   const ce = w.document.createElement; w.document.createElement = (k) => { const n = ce(k); if (k === "p") { const sp = ce("span"), i = ce("i"), qs = n.querySelector.bind(n); n.querySelector = (x) => (x === "span" ? sp : qs(x)); Object.defineProperty(n, "firstChild", { value: i }); w.line = () => (n.hidden ? "" : sp.textContent); } return n; };   // the line on the map (x8.js cap): the small DOM does not read innerHTML
   w.line = () => ""; const dock = w.document.createElement("div"); dock.className = "dock"; w.document.body.appendChild(dock);
-  w.PN = { LIVE: true, s: { authed: o.authed !== false, busy: false, meState: null, prec: "exact", lastLoc: null }, mod() {}, rpc: (n, a) => (dead ? new Promise(() => {}) : s.rpc(n, a)), parseData: (d) => d, errMsg: (e, x) => x || String(e.message), locError: (e) => w.toasts.push("LOC " + (e && e.code)),
+  // PN.rpc: as app-core.js, every call has an answer after 15 s
+  w.PN = { LIVE: true, s: { authed: o.authed !== false, busy: false, meState: null, prec: "exact", lastLoc: null }, mod() {}, rpc: (n, a) => (dead ? new Promise(() => {}) : new Promise((ok) => { s.rpc(n, a).then(ok); w.setTimeout(() => ok({ data: null, error: { message: "timeout" }, status: 0 }), 15e3); })), parseData: (d) => d, errMsg: (e, x) => x || String(e.message), locError: (e) => w.toasts.push("LOC " + (e && e.code)),
     toast: (m, x = {}) => { if (!dead) { w.toasts.push(m); w.last = x; } return { parentNode: null, remove() {}, querySelector() { return null; } }; }, toastClear() {}, put(x) { Object.assign(w.PN, x); }, el: (tag, at, kids) => { const n = w.document.createElement(tag); Object.entries(at || {}).forEach(([k, v]) => { if (k === "text") n.textContent = v; else if (k !== "onclick" && k !== "html") n.setAttribute(k, v); }); (kids || []).filter(Boolean).forEach((k) => n.appendChild(k)); return n; },
     signIn: () => o.sign || Promise.resolve(), getPosition: ask, myBeer: () => null, myCheckin: () => { const c = ls("olnu.checkin"); return c && t < c.until ? c : null; }, moveCheckin() {}, refresh() {}, tickCooldown() {}, saveNight: (d, yes) => { const m = ls("olnu.night") || {}; m.count = d.beer_count | 0; if (yes) m.lastTap = t; w._store["olnu.night"] = JSON.stringify(m); },
     myNight: () => ls("olnu.night"), drinkFx: () => false, openSheet() {}, closeSheet() {}, tl: (x) => x,

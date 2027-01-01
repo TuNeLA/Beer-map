@@ -29,7 +29,7 @@ export class El {
 
 // o: { now, beers, others, ls, store, lang, server(fn, args, world) → { data } | { error, status } }
 export function world(o = {}) {
-  const w = { now: Date.parse(o.now || "2026-11-13T20:00:00Z"), calls: [], toasts: [], count: [], ls: { ...(o.ls || {}) }, checkins: [], undone: 0, fetches: [], beers: o.beers || 0, others: o.others || 0, soft: { vatten: 0, lask: 0, last: -1e9 }, timers: [], id: 1, held: [], box: [], tapAt: -1e15, tapN: 0, shownFor: -1, shownAt: 0 };
+  const w = { now: Date.parse(o.now || "2026-11-13T20:00:00Z"), calls: [], toasts: [], count: [], ls: { ...(o.ls || {}) }, checkins: [], undone: 0, fetches: [], beers: o.beers || 0, others: o.others || 0, soft: { vatten: 0, lask: 0, last: -1e9 }, timers: [], id: 1, held: [], box: [], sent: [], tapAt: -1e15, tapN: 0, shownFor: -1, shownAt: 0 };
   w.tap = () => { w.tapAt = w.now; w.tapN++; };   // a finger on the screen
   const RD = Date; class D extends RD { constructor(...a) { super(...(a.length ? a : [w.now])); } static now() { return w.now; } }
   const btn = new El("button", { id: "btn-beer" }), body = new El("body"), dock = new El("div", { class: "dock" }); body.appendChild(dock); dock.appendChild(btn);
@@ -59,7 +59,7 @@ export function world(o = {}) {
     U: { ls, mmss: U.mmss, timeHM: (ms) => new RD(ms).toISOString().slice(11, 16), drinks: U.drinks, missing: (e) => /PGRST202/.test(e.code || ""), errCode: (e) => String(e.message || ""), next5am: (d) => next5(d ? d.getTime() : w.now) },
     EXTRAS: { ghostOn: () => !!w.ghost, otherTonight: () => w.others, award() {}, _other: { left: () => Math.max(0, (+w.ls["olnu.otherCd"] || 0) - w.now), set: (e) => { if (e > w.now) w.ls["olnu.otherCd"] = String(e); else delete w.ls["olnu.otherCd"]; }, paint() {}, gone() {}, log() {} } }, 
     // the one queue (js/outbox.js), a small copy: what it got stays in w.box; with a net it sends at once. The real one: drink-way.test.mjs
-    OUTBOX: { add: (x) => { const id = "q" + w.box.length; w.box.push({ ...x, id }); return { ok: true, id, text: "Drycken är sparad.", undo: null }; }, list: () => w.box.filter((x) => !x.gone), flush: () => { if (!w.offline && !o.stuck) w.box.forEach((x) => { x.gone = 1; }); return Promise.resolve(true); } },
+    OUTBOX: { add: (x) => { const id = "q" + w.box.length; w.box.push({ ...x, id }); return { ok: true, id, text: "Drycken är sparad.", undo: null }; }, begin: (x) => { const id = "b" + w.sent.length; w.sent.push({ ...x, id, open: true }); return id; }, end: (id) => { w.sent.find((x) => x.id === id).open = false; }, keep: (id) => { const x = w.sent.find((y) => y.id === id); x.open = false; w.box.push({ ...x, sentAt: x.at }); return { ok: true, id, text: "Drycken är sparad.", undo: null }; }, list: () => w.box.filter((x) => !x.gone), flush: () => { if (!w.offline && !o.stuck) w.box.forEach((x) => { x.gone = 1; }); return Promise.resolve(true); } },
     MYCOUNT: { early: (n) => w.count.push("early " + n), settle: () => w.count.push("settle"), onBeerAccepted: (d, i) => w.count.push("ok " + i.total) }, FX: { unlock() {}, vibrate() {}, sound: { clink() {} }, juice: { press: () => { w.pressed = (w.pressed | 0) + 1; } } },
     X8: { isNet: (e) => /fetch|network/i.test(String(e && e.message)) }, addEventListener: (n, f) => (L["w:" + n] = L["w:" + n] || []).push(f),
     fetch: (u, x) => { w.fetches.push([u, x]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(server(u.split("/rpc/")[1], JSON.parse(x.body), w).data) }); } };

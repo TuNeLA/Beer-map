@@ -223,9 +223,10 @@
     var C = W.OLNU_CONFIG || {}, s = null;
     try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); s = a && (a.currentSession || a); } catch (e) {}
     if (!s || !s.access_token || !C.SUPABASE_URL) return PN.rpc(fn, body);
-    return fetch(C.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body),
+    var late15 = new Promise(function (ok) { setTimeout(function () { ok({ error: { message: "timeout" }, status: 0 }); }, 15e3); });   // as every other call (15 s): a request that hangs never blocks the next drink
+    return Promise.race([late15, fetch(C.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body),
       headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } })
-      .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { return r.ok ? { data: b, status: r.status } : { error: b || { message: "error" }, status: r.status }; }); });
+      .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { return r.ok ? { data: b, status: r.status } : { error: b || { message: "error" }, status: r.status }; }); })]);
   }
   function deliver(hidden) {
     var h = hold; if (!h || !h.on || h.sent) return;
@@ -239,12 +240,13 @@
       if (hidden || h.gps) holdT = setTimeout(function () { if (hold === h && h.due) noPlace(h); }, hidden ? POCKET_MS : PLACE_MS);
       return;
     }
-    clearInterval(tickT); h.sent = Date.now(); save(); repaint();
+    // in the queue before it goes out, as ÖL! (begin / end / keep): a page that dies now loses nothing, and the queue looks up if it arrived
+    clearInterval(tickT); h.sent = Date.now(); h.wrote = W.OUTBOX.begin(Object.assign(item(h), { at: h.sent })); U.ls.del(HKEY); repaint();
     (hidden ? raw("post_other_v2", args(h)) : post(h)).then(function (r) { answer(h, r || {}); }, function () { answer(h, { error: { message: "network" } }); })
       .catch(function () { drop(); repaint(); });
   }
   function settle() { try { W.MYCOUNT.settle(); } catch (e) {} try { PN.updateCounts(); } catch (e) {} }
-  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost, at: h.at, sentAt: h.sent || 0 }; }
+  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost, at: h.at }; }
   // The one queue for drinks (js/outbox.js) takes it: all of them, until 05:00, never twice. With a good net it goes at once: the number stays, and one line says
   // what was special (no place, Spökläge). Else the number goes back to what the server has, and the line says that it is saved.
   function keep(h) {
@@ -264,8 +266,11 @@
   function lineOf(h) { var l = h.line; late(l.text, { ms: 8000, id: "dk", action: l.err && l.err.code === 1 ? { label: L("Slå på plats", "Turn on"), fn: function () { PN.locError(l.err); } } : null }); }
   function answer(h, r) {
     if (hold !== h) return;
+    if (r.error && (isNet(r) || r.status === 401)) {   // no answer (401: the locked phone sent it with an old token). k = null: the phone slept, and the queue has done it already
+      var k = W.OUTBOX.keep(h.wrote); drop(); settle(); if (k) { X().set(h.at + OTHER_MS); late(k.text, { ms: 7000, id: "dk", cls: "x8-q" }); } repaint(); return;
+    }
+    W.OUTBOX.end(h.wrote);
     if (r.error) {
-      if (isNet(r) || r.status === 401) { keep(h); return; }   // 401: the locked phone sent it with an old token
       drop(); back(h);
       if (U.missing(r.error)) X().gone();
       toast(U.errCode(r.error) === "invalid_kind" ? I.t("invalidKind") : PN.errMsg(r.error, L("Det gick inte att spara. Försök igen.", "Not saved. Try again.")), { err: true, ms: 6000 });
@@ -301,8 +306,8 @@
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
     try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: false })) FN.show({}); } catch (e) {}
   }
-  // What a page that died left on paper: a drink of this file, and an ÖL! from the tap until its place was known. The queue counts it with the time of the tap, looks
-  // it up first when it was already sent, and tells when the night is over. OLD_MS: an other open page may still be at work with it; that page asks taken().
+  // What a page that died left on paper: a drink of this file or an ÖL! that had not gone out yet. The queue counts it with the time of the tap, and tells when the
+  // night is over. OLD_MS: an other open page may still be at work with it; that page asks taken().
   function left() {
     [HKEY, BKEY].forEach(function (k) {
       var h = U.ls.getJSON(k, null); if (!h || !h.at || (k === HKEY ? hold : PN.s.busy) || Math.abs(Date.now() - h.at) < OLD_MS) return;

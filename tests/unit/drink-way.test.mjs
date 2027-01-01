@@ -76,6 +76,9 @@ test("Annat: 'Ångra' while the GPS still looks: nothing counts, now and after t
 test("ÖL!: a GPS that never answers: the beer counts after 20 s, the button is free, and the queue does not wait behind it", async () => {
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); w.OUTBOX.add({ kind: "vin", noPlace: true, at: w.now() }); w.BEER(); await w.tick(30e3); await w.use(2); assert.equal(w.PN.s.busy, false); assert.equal(s.kinds(), "beer,vin"); assert.ok(w.toasts.includes(NOPIN));
 });
+test("Annat: locked at once, the request hangs: 15 s later the queue has the drink, and the next one can start", async () => {
+  const s = server(), w = life(s, { gps: { fresh: true } }); w.poll(); w.DRINKS.take("vin"); await w.tick(500); s.net = "hang"; await w.lock(); await w.tick(16e3); await w.open(); s.net = "up"; assert.equal(w.OUTBOX.count(), 1); await w.use(3); assert.equal(s.kinds(), "vin"); await w.tick(10 * 60e3); assert.equal(w.DRINKS.take("cider"), true);
+});
 test("Annat: a GPS that never answers does not block the next drink", async () => {
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); w.DRINKS.take("vin"); await w.tick(40e3); assert.equal(s.others, 1); assert.equal(w.toasts.at(-1), NOPIN); await w.tick(10 * 60e3); assert.equal(w.DRINKS.take("cider"), true); await w.tick(40e3); assert.equal(s.kinds(), "vin,cider");
 });
@@ -109,6 +112,10 @@ both("log-out with a drink on paper: it never goes out on the next account", asy
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
   const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); told(w, five - 2000);
 });
+both("the request never arrived, the app was killed, and a new drink comes right after the restart: both count", async (d) => {
+  const s = server(), w = life(s, { gps: { fresh: true } }); w.poll(); await w.tick(100); s.net = "hang"; d.tap(w); await w.tick(5200); const store = w.kill(); s.net = "up"; assert.equal(s.log.length, 0);
+  const b = life(s, { store, at: s.now + 25 * 60e3, gps: { fresh: true } }); await b.tick(1000); b.poll(); await b.tick(3000); d.tap(b); await b.tick(9000); await b.use(25); assert.equal(d.n(s), 2, "the new one was taken for the old one"); assert.equal(s.log.length, 2);
+});
 both("never opened again that night: the person is told the next day, and nothing counts in the new night", async (d) => {
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const store = w.kill(); const b = await again(s, store, 14 * 60); assert.equal(s.log.length, 0); told(b, T0);
 });
@@ -120,7 +127,7 @@ async function night(seed) {
   let o = opt(), w = life(s, o); w.poll(); const say = (x) => story.push(Math.round((s.now - T0) / 1000) + "s " + x);
   const open = async (store, min) => { o = opt(); w = life(s, { ...o, store, at: s.now + min * 60e3, online: s.net !== "down" }); say("open " + JSON.stringify(o.gps) + (o.ghost ? " ghost" : "") + " net " + s.net); await w.tick(1500); w.poll(); };
   for (let i = 0; i < 4; i++) {
-    const net = r.of(["up", "up", "down", "lost"]); if ((net === "down") !== (s.net === "down")) w.net(net !== "down"); s.net = net; say("net " + net);
+    const net = r.of(["up", "up", "down", "lost", "hang"]); if ((net === "down") !== (s.net === "down")) w.net(net !== "down"); s.net = net; say("net " + net);
     for (const who of r() < 0.5 ? ["ÖL!"] : r() < 0.6 ? ["Annat"] : ["Annat", "ÖL!"]) {
       const yes = who === "ÖL!" ? !w.PN.s.busy && w.beerLeft() === 0 : true, was = s.now, got = DRINKS[who].tap(w); if (who === "ÖL!" ? yes : got) { taps.push([DRINKS[who].kind, was]); say("TAP " + who); } await w.tick(r.of([0, 400, 3000]));
     }
