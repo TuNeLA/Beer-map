@@ -17,7 +17,7 @@
   var view = null;                  // open Gänget sheet: {g, tab, d, pane, timer, quotes, paper, head}
   var statusCache = { at: 0, m: {} }, kebabTopCache = {}, kebabPlaceCache = {};
   var SEEN_KEY = "olnu.gangSeen", TAB_KEY = "olnu.gangTab", PAPER_KEY = "olnu.gangPaper", PUSHED_KEY = "olnu.gangRally";
-  var TABS = ["citat", "mt", "vart", "brunch", "skuld", "tidning", "kebab"];
+  var TABS = ["citat", "mt", "vart", "brunch", "tidning", "kebab"];   // R-67: "skuld" (Skuldboken) lives in Kvällens nota (rundan.js): one money list
   var CODES = ["not_member", "slow_down", "invalid_quote", "quote_not_found", "not_yours", "round_open", "not_enough",
     "round_not_found", "round_done", "invalid_member", "invalid_poll", "poll_open", "poll_not_found", "poll_ended",
     "invalid_option", "not_morning", "invalid_brunch", "brunch_open", "brunch_not_found", "invalid_answer", "invalid_place",
@@ -27,15 +27,15 @@
   /* ---------- UI strings ---------- */
   var S = {
     sv: {
-      btn: "🍻 Gänget", sheet: "🍻 Gänget · {0}", back: "← Grupper", loading: "Laddar…", fail: "Kunde int’ ladda. Försök igen.",
+      btn: "🍻 Gruppen", sheet: "Gruppen", loading: "Laddar…", fail: "Kunde inte ladda. Försök igen.",
       you: "Du", someone: "Någon",
-      tabs: { citat: "📖 Citat", mt: "🤔 Troligt", vart: "🗳️ Vart?", brunch: "🥞 Brunch", skuld: "💸 Skulder", tidning: "📰 Tidning", kebab: "🌯 Kebab" },
+      tabs: { citat: "Citat", mt: "Mest troligt", vart: "Vart?", brunch: "Brunch", tidning: "Tidning", kebab: "Kebab" },
       chip: { vart: "🗳️ Rösta!", mt: "🤔 Rösta!", brunch: "🥞 Brunch?", paper: "📰" },
-      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen ä klar" },
+      chipAria: { vart: "Vart ska vi? Rösta", mt: "Mest troligt: rösta", brunch: "Brunch? Svara", paper: "Morgontidningen är klar" },
       // Citat
       qYday: "📖 Gårdagens citat", qAdd: "+ Citat", qWho: "Vem sa det?", qWhoPh: "Namn", qBody: "Vad sa hen?", qBodyPh: "Max 140 tecken",
       qSave: "📖 Spara i citatboken", get qPending() { return DIALEKT.v("gang.qPending", 0, null, "🔒 {0} hemliga citat avslöjas {1}."); }, qWhen: "imorgon kl. 10:00", qWhenToday: "idag kl. 10:00",
-      qEmpty: "Boken är tom. Nån säger nåt dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet ä gömt.",
+      qEmpty: "Boken är tom. Någon säger något dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet är gömt.",
       qLocked: "🔒 avslöjas {0}", qChatHint: "Tips: håll inne på ett meddelande i chatten → 📖.", qPick: "📖 Citat", qPickAria: "Spara som citat",
       // Mest troligt
       mtHead: "🤔 Mest troligt", mtIntro: "En fråga åt gången. Alla röstar på en i gruppen. Inga dryckesregler – bara heder och ära.",
@@ -43,17 +43,17 @@
       mtClose: "🏁 Visa resultat nu", mtVoted: "Röst lagd! Du kan ändra tills alla röstat.", mtHist: "Tidigare ikväll",
       mtLeft: "{0} kvar", mtNeed2: "Det behövs minst 2 i gruppen.", mtVoteN: "{0} röst(er)",
       // Vart ska vi
-      vHead: "🗳️ Vart ska vi?", vIntro: "Välj 2–4 krogar. Gänget röstar i 15 min. Vinnaren blir en inkallelse 🪖.",
+      vHead: "🗳️ Vart ska vi?", vIntro: "Välj 2–4 krogar. Gruppen röstar i 15 min. Vinnaren blir en samling 🪖.",
       vPick: "Krogar nära dig", vNone: "Inga krogar nära. Flytta kartan till stan (zooma in) och försök igen.",
       vStart: "🗳️ Starta omröstning ({0})", vNeed: "Välj 2–4 krogar.", vEnds: "⏱️ {0} kvar", vEnd: "🏁 Avsluta nu",
-      vWin: "🏆 Det blir {0}!", vNoWin: "Ingen röstade. Ni får bestämma som förr i tiden: högljutt.", vRally: "🪖 Inkallelse skickad.",
-      vRallyBtn: "🪖 Skicka inkallelse", get vRallyOk() { return DIALEKT.v("gang.vRallyOk", 0, null, "🪖 Inkallelse skickad till gänget!"); }, vShow: "📍 Visa på kartan", vNew: "🗳️ Ny omröstning",
+      vWin: "🏆 Det blir {0}!", vNoWin: "Ingen röstade. Ni får bestämma som förr i tiden: högljutt.", vRally: "🪖 Samlingen är skickad.",
+      vRallyBtn: "🪖 Samla gruppen här", get vRallyOk() { return DIALEKT.v("gang.vRallyOk", 0, null, "🪖 Samlingen är skickad till gänget!"); }, vShow: "📍 Visa på kartan", vNew: "🗳️ Ny omröstning",
       vCrowd: "👥 {0} här nu", vCi: "📍 {0} incheckade", vQ: { none: "🚶 Ingen kö", short: "🚶 Kort kö", long: "🚶 Lång kö" },
       vVoteToast: "🗳️ Röst lagd på {0}.", vBy: "Startad av {0}",
       // Brunch
       bHead: "🥞 Bakisbrunchen", bWhere: "Var?", bWherePh: "Eller skriv ett ställe", bWhen: "När?", bNow: "Nu",
-      bSend: "🥞 Brunch? Fråga gänget", bCall: "{0}: brunch på {1}{2}?", bAt: " kl. {0}",
-      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen ä inställd.",
+      bSend: "🥞 Brunch? Fråga gruppen", bCall: "{0}: brunch på {1}{2}?", bAt: " kl. {0}",
+      bJa: "✅ Ja", bKanske: "🤔 Kanske", bNej: "🛌 Nej", bIn: "{0} kommer", bCancel: "Ställ in", bCancelled: "Brunchen är inställd.",
       bNoPlaces: "Inga kaféer i närheten på kartan. Skriv ett ställe.", bHours: "Öppettider: kolla innan ni går.",
       bNeedPlace: "Välj eller skriv ett ställe.",
       // Kebab
@@ -62,17 +62,6 @@
       kTown: "närområdet", kAvg: "★ {0} ({1})", kMine: "Ditt: {0}★", kOnce: "Ett betyg per ställe och natt. Du kan ändra det.",
       kNeedPos: "Slå på platsen så vi vet att du är vid käket.", kPopBtn: "🌯 Betygsätt käket", kFoodOnly: "Bara mat – aldrig alkohol.",
       kRated: "Betygsatt ikväll ✓",
-      // Skulder
-      dHead: "💸 Skuldboken", dNetMe: "Netto: {0}", dOwes: "{0} ä skyldig {1} kr", dGets: "{0} får {1} kr", dEven: "{0} ä kvitt", get dAllEven() { return DIALEKT.v("gang.dAllEven", 0, null, "Alla är kvitt. Vänskapen blomstrar. 🌸"); },
-      dPlan: "Så blir alla kvitt", dPay: "{0} → {1}: {2} kr", dAdd: "+ Skriv in skuld", dWho: "Vem ä skyldig?", dTo: "Till vem?",
-      dAmount: "Belopp (kr)", dWhat: "För vad?", dWhatPh: "t.ex. pizzan", dSave: "💸 Skriv in", dLine: "{0} är skyldig {1} {2} kr för {3}",
-      dPaidBtn: "✅ Betald", dCancelBtn: "✕", dCancelQ: "Ta bort skulden?", dPaidList: "Betalt senaste tiden", dUndo: "Ångra",
-      dSwishHead: "📱 Mitt Swish-nummer i den här gruppen", dSwishPh: "07x-xxx xx xx", dSwishSave: "Spara", dSwishClear: "Ta bort",
-      dSwishInfo: "⚠️ Numret syns för ALLA i gruppen {0} (bara här). Spara det bara om du vill att gänget ska kunna swisha dig.",
-      dSwishOk: "📱 Swish-nummer sparat i {0}.", dSwishGone: "Swish-numret är borttaget.", dSwish: "📱 Swisha {0}", dCopy: "📋 Kopiera nummer",
-      dCopied: "📋 Kopierat: {0}", dNoSwish: "{0} har inte sparat Swish-nummer.", dSwishNote: "Swish öppnas med belopp ifyllt om din telefon stöder det. Annars: kopiera numret.",
-      dNeed: "Välj två olika personer, belopp och vad.",
-      // Tidning
       pHead: "📰 Morgontidningen", pShare: "📤 Dela", pSave: "⬇️ Spara bild", pMaking: "Trycker tidningen…", pShared: "📰 Delad!",
       pDate: "{0}", pExtra: "EXTRA!",
       // Toasts
@@ -83,19 +72,18 @@
         quote_not_found: "Citatet finns inte längre.", not_yours: "Det får bara den det gäller göra.", round_open: "En fråga pågår redan. Rösta klart först!",
         not_enough: "Det behövs minst 2 i gruppen.", round_not_found: "Rundan finns inte längre.", round_done: "Rundan är redan klar.",
         invalid_member: "Den personen är inte med längre.", invalid_poll: "Välj 2–4 olika krogar.", poll_open: "En omröstning pågår redan.",
-        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen ä slut.", invalid_option: "Välj en krog.",
-        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Nån har redan bjudit in till brunch. Svara på den!",
-        brunch_not_found: "Brunchen ä inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
+        poll_not_found: "Omröstningen finns inte längre.", poll_ended: "Omröstningen är slut.", invalid_option: "Välj en krog.",
+        not_morning: "Bakisbrunchen öppnar 06:00 och stänger 14:00.", invalid_brunch: "Kolla stället och tiden.", brunch_open: "Någon har redan bjudit in till brunch. Svara på den!",
+        brunch_not_found: "Brunchen är inställd.", invalid_answer: "Välj Ja, Kanske eller Nej.", invalid_place: "Det stället kändes inte igen.",
         not_food: "Kebabtoppen är bara för matställen.", invalid_stars: "Välj 1–5 stjärnor.", invalid_tag: "Välj en av taggarna.",
-        too_far: "Du måste vara nära stället (2 km).", invalid_debt: "Välj två olika personer, belopp 1–50 000 kr och vad.",
-        debt_not_found: "Skulden finns inte längre.", invalid_action: "Det gick int’.", invalid_swish: "Skriv ett svenskt mobilnummer: 07xxxxxxxx.",
-        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Nåt gick fel. Försök igen."
+        too_far: "Du måste vara nära stället (2 km).", invalid_action: "Det gick inte. Försök igen.",
+        too_late: "För sent att ångra.", outside_sweden: "Ogiltig plats.", error: "Något gick fel. Försök igen."
       }
     },
     en: {
-      btn: "🍻 The gang", sheet: "🍻 Gang · {0}", back: "← Groups", loading: "Loading…", fail: "Could not load. Try again.",
+      btn: "🍻 The group", sheet: "The group", loading: "Loading…", fail: "Could not load. Try again.",
       you: "You", someone: "Someone",
-      tabs: { citat: "📖 Quotes", mt: "🤔 Likely", vart: "🗳️ Where?", brunch: "🥞 Brunch", skuld: "💸 Debts", tidning: "📰 Paper", kebab: "🌯 Kebab" },
+      tabs: { citat: "Quotes", mt: "Most likely", vart: "Where?", brunch: "Brunch", tidning: "Paper", kebab: "Kebab" },
       chip: { vart: "🗳️ Vote!", mt: "🤔 Vote!", brunch: "🥞 Brunch?", paper: "📰" },
       chipAria: { vart: "Where next? Vote", mt: "Most likely: vote", brunch: "Brunch? Answer", paper: "The morning paper is ready" },
       qYday: "📖 Yesterday's quotes", qAdd: "+ Quote", qWho: "Who said it?", qWhoPh: "Name", qBody: "What did they say?", qBodyPh: "Max 140 characters",
@@ -106,28 +94,20 @@
       mtStart: "🤔 Start a round", mtNext: "🤔 Next question", mtQ: "Who is most likely to {0}?", mtVotes: "{0}/{1} voted",
       mtClose: "🏁 Show result now", mtVoted: "Vote cast! You can change it until all have voted.", mtHist: "Earlier tonight",
       mtLeft: "{0} left", mtNeed2: "Needs 2+ members.", mtVoteN: "{0} vote(s)",
-      vHead: "🗳️ Where next?", vIntro: "Pick 2–4 bars. The gang votes for 15 min. The winner becomes a call-out 🪖.",
+      vHead: "🗳️ Where next?", vIntro: "Pick 2–4 bars. The group votes for 15 min. The winner becomes a gathering 🪖.",
       vPick: "Bars near you", vNone: "No bars nearby. Move the map to town (zoom in) and try again.",
       vStart: "🗳️ Start vote ({0})", vNeed: "Pick 2–4 bars.", vEnds: "⏱️ {0} left", vEnd: "🏁 End now",
-      vWin: "🏆 It's {0}!", vNoWin: "Nobody voted.", vRally: "🪖 Call-out sent.", vRallyBtn: "🪖 Send call-out", vRallyOk: "🪖 Call-out sent!",
+      vWin: "🏆 It's {0}!", vNoWin: "Nobody voted.", vRally: "🪖 Gathering sent.", vRallyBtn: "🪖 Gather the group here", vRallyOk: "🪖 Gathering sent!",
       vShow: "📍 Show on map", vNew: "🗳️ New vote", vCrowd: "👥 {0} here now", vCi: "📍 {0} checked in",
       vQ: { none: "🚶 No queue", short: "🚶 Short queue", long: "🚶 Long queue" }, vVoteToast: "🗳️ Voted for {0}.", vBy: "Started by {0}",
       bHead: "🥞 Hangover brunch", bWhere: "Where?", bWherePh: "Or type a place", bWhen: "When?", bNow: "Now",
-      bSend: "🥞 Brunch? Ask the gang", bCall: "{0}: brunch at {1}{2}?", bAt: " at {0}", bJa: "✅ Yes", bKanske: "🤔 Maybe", bNej: "🛌 No",
+      bSend: "🥞 Brunch? Ask the group", bCall: "{0}: brunch at {1}{2}?", bAt: " at {0}", bJa: "✅ Yes", bKanske: "🤔 Maybe", bNej: "🛌 No",
       bIn: "{0} coming", bCancel: "Cancel", bCancelled: "Brunch cancelled.", bNoPlaces: "No cafés nearby on the map. Type a place.",
       bHours: "Opening hours: check before you go.", bNeedPlace: "Pick or type a place.",
       kHead: "🌯 Kebab top", kNear: "Food near you", kNone: "No food places near you.", kRate: "Rate", kStars: "Kebab stars", kTag: "Best at (optional)",
       kSave: "🌯 Save rating", kTop: "Kebab king of {0}", kTopNone: "No ratings in {0} this month. Be the first!", kTown: "the area",
       kAvg: "★ {0} ({1})", kMine: "Yours: {0}★", kOnce: "One rating per place per night. You can change it.", kNeedPos: "Turn on location so we know you're at the place.",
       kPopBtn: "🌯 Rate the food", kFoodOnly: "Food only – never alcohol.", kRated: "Rated tonight ✓",
-      dHead: "💸 Debt book", dNetMe: "Net: {0}", dOwes: "{0} owes {1} kr", dGets: "{0} gets {1} kr", dEven: "{0} is even", dAllEven: "Everyone is even. 🌸",
-      dPlan: "How to settle", dPay: "{0} → {1}: {2} kr", dAdd: "+ Add debt", dWho: "Who owes?", dTo: "To whom?", dAmount: "Amount (kr)", dWhat: "For what?",
-      dWhatPh: "e.g. the pizza", dSave: "💸 Add", dLine: "{0} owes {1} {2} kr for {3}", dPaidBtn: "✅ Paid", dCancelBtn: "✕", dCancelQ: "Remove this debt?",
-      dPaidList: "Paid recently", dUndo: "Undo", dSwishHead: "📱 My Swish number in this group", dSwishPh: "07x-xxx xx xx", dSwishSave: "Save", dSwishClear: "Remove",
-      dSwishInfo: "⚠️ Everyone in the group {0} sees this number (only here). Save it only if you want the gang to Swish you.",
-      dSwishOk: "📱 Swish number saved in {0}.", dSwishGone: "Swish number removed.", dSwish: "📱 Swish {0}", dCopy: "📋 Copy number", dCopied: "📋 Copied: {0}",
-      dNoSwish: "{0} has no Swish number saved.", dSwishNote: "Swish opens with the amount filled in if your phone supports it. Else copy the number.",
-      dNeed: "Pick two different people, amount and what.",
       pHead: "📰 Morning paper", pShare: "📤 Share", pSave: "⬇️ Save image", pMaking: "Printing…", pShared: "📰 Shared!", pDate: "{0}", pExtra: "EXTRA!",
       tMt: "🤔 {0}: new Most likely question. Vote!", tVart: "🗳️ {0}: where next? Vote!", tWin: "🏆 {0} decided: {1}!", tBrunch: "🥞 {0}: brunch at {1}?",
       tPaper: "📰 The morning paper for {0} is out!", open: "Open", vote: "Vote", answer: "Answer", read: "Read",
@@ -263,19 +243,22 @@
   /* ---------- Gänget sheet ---------- */
   function openGang(g, tab) {
     if (!on() || !g || !g.id) return;
+    if (tab === "skuld") { if (window.RUNDAN && window.RUNDAN.openNota) window.RUNDAN.openNota(g); return; }   // R-67: an old link to Skuldboken
     var t0 = tab || U.ls.get(TAB_KEY, "citat");
     if (TABS.indexOf(t0) < 0) t0 = "citat";
     stopTimer();
     view = { g: { id: g.id, name: g.name }, tab: t0, d: null, pane: null, timer: null, quotes: null, head: pick("qh", C.quoteHeaders) };
-    A.openSheet(T("sheet", g.name || ""), function (body) {
+    A.openSheet(T("sheet"), function (body) {
       var root = el("div", { class: "gg" });
-      root.appendChild(el("div", { class: "gg-top" }, [bt(T("back"), "btn-small", function () { stopTimer(); view = null; A.showGroups(); })]));
+      goBack(body, function () { stopTimer(); view = null; if (window.PN && window.PN.groupPage) window.PN.groupPage(g.id); else A.showGroups(); });
+      try { window.DS.area("group", g.name || ""); } catch (e) {}
       var tabs = el("div", { class: "gg-tabs", role: "tablist" });
       TABS.forEach(function (k) {
         var b = el("button", { type: "button", class: "gg-tab", role: "tab", "data-t": k, "aria-selected": String(k === view.tab), text: T("tabs")[k] });
         b.addEventListener("click", function () { setTab(k); });
         tabs.appendChild(b);
       });
+      tabs.addEventListener("scroll", function () { tabEdges(tabs); }, { passive: true });
       root.appendChild(tabs);
       var pane = el("div", { class: "gg-pane", role: "tabpanel" });
       root.appendChild(pane);
@@ -291,15 +274,28 @@
         if (fast || view.tick % 5 === 0) refreshGroup(false);
         else paintClock();
       }, 3000);
-      try { var sel = tabs.querySelector('[aria-selected="true"]'); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest", inline: "center" }); } catch (e) {}
+      showTab(); requestAnimationFrame(showTab); setTimeout(showTab, 400);   // 400: the sheet is up and the fonts are in
     });
+  }
+  // The header's ‹ clicks this (pnui.js inBodyBack); it is never drawn (R-34: was a loose "← Grupper" that skipped the group page).
+  function goBack(body, fn) { body.appendChild(el("button", { type: "button", class: "g-back", tabindex: "-1", text: "‹", onclick: fn })); }
+  // R-34: the selected tab stays in view, in the middle when there is room. Sideways only: the sheet itself never moves.
+  function showTab() {
+    var bar = view && view.tabs, sel = bar && bar.querySelector('[aria-selected="true"]'); if (!sel || !bar.clientWidth) return;
+    var b = bar.getBoundingClientRect(), t = sel.getBoundingClientRect();
+    bar.scrollLeft += t.left + t.width / 2 - (b.left + b.width / 2);
+    tabEdges(bar);
+  }
+  function tabEdges(bar) {   // a soft edge on the side where more tabs are
+    bar.classList.toggle("gg-ml", bar.scrollLeft > 4);
+    bar.classList.toggle("gg-mr", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4);
   }
   function stopTimer() { if (view && view.timer) { clearInterval(view.timer); view.timer = null; } }
   function setTab(k) {
     if (!view) return;
     view.tab = k; U.ls.set(TAB_KEY, k);
     Array.prototype.forEach.call(view.tabs.children, function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-t") === k)); });
-    render();
+    showTab(); render();
     if (k === "vart") loadStatus();
   }
   function refreshGroup(first) {
@@ -313,7 +309,7 @@
         return;
       }
       var d = A.parseData(r.data);
-      var key = JSON.stringify([d.mt, d.poll, d.brunch, d.quotes, d.debts, d.members]);
+      var key = JSON.stringify([d.mt, d.poll, d.brunch, d.quotes, d.members]);
       checkRallyPush(d.poll);
       if (!first && key === view.key) { paintClock(); return; }
       view.key = key; view.d = d;
@@ -329,7 +325,7 @@
     pane.innerHTML = "";
     if (!d && view.tab !== "kebab") { window.PN.fill.empty(pane, ["gang_group"], { what: ["gruppens sidor", "the group's pages"], fn: function () { refreshGroup(true); } }, function () { return el("p", { class: "gg-note", text: T("loading") }); }); return; }   // lane offline: the wait ends with words
     try {
-      ({ citat: renderQuotes, mt: renderMt, vart: renderVart, brunch: renderBrunch, skuld: renderDebts, tidning: renderPaper, kebab: renderKebab })[view.tab](pane, d);
+      ({ citat: renderQuotes, mt: renderMt, vart: renderVart, brunch: renderBrunch, tidning: renderPaper, kebab: renderKebab })[view.tab](pane, d);
     } catch (e) { try { console.warn("olnu gang", e); } catch (x) {} pane.appendChild(el("p", { class: "gg-note", text: T("fail") })); }
     if (openD.length) pane.querySelectorAll("details>summary").forEach(function (x) { if (openD.indexOf(x.textContent.slice(0, 12)) >= 0) x.parentNode.open = true; });
     pane.scrollTop = keep;
@@ -661,7 +657,7 @@
   }
   function rallyFor(w, b) {
     if (b) b.disabled = true;
-    Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return !okT ? { tx: 1 } : A.rpc("create_rally", { p_group_id: view.g.id, p_body: ("🗳️ Gänget har röstat: " + w.name + "!").slice(0, 100), p_place: w.name.slice(0, 60), p_lat: w.lat, p_lng: w.lng }); }).then(function (r) {
+    Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return !okT ? { tx: 1 } : A.rpc("create_rally", { p_group_id: view.g.id, p_body: ("🗳️ Gruppen har röstat: " + w.name + "!").slice(0, 100), p_place: w.name.slice(0, 60), p_lat: w.lat, p_lng: w.lng }); }).then(function (r) {
       if (b) b.disabled = false;
       if (r.tx) return;
       if (r.error) { A.toast(U.errCode(r.error) === "slow_down" ? S.sv.errs.slow_down : S.sv.errs.error, { err: true }); return; }
@@ -777,7 +773,7 @@
     places.forEach(function (pl) {
       var x = el("button", { type: "button", class: "gg-pk" }, [
         el("span", { class: "gg-pkn", text: (pl.type === "fast_food" ? "🌯 " : "🍽️ ") + pl.name }),
-        el("span", { class: "gg-pkd", text: (pl.d < 1000 ? Math.round(pl.d / 10) * 10 + " m" : (pl.d / 1000).toFixed(1) + " km") + " · " + T("kRate") + " ›" })
+        el("span", { class: "gg-pkd", text: (pl.d < 1000 ? Math.round(pl.d / 10) * 10 + " m" : (pl.d / 1000).toFixed(1) + " km") + " · " + T("kRate") })
       ]);
       x.addEventListener("click", function () { rateSheet(pl); });
       ul.appendChild(el("li", {}, [x]));
@@ -819,7 +815,7 @@
     var back = view ? { g: view.g, tab: view.tab } : null;
     A.openSheet(T("kHead"), function (body) {
       var root = el("div", { class: "gg" });
-      root.appendChild(el("div", { class: "gg-top" }, [bt("← " + (back ? T("tabs").kebab : T("kHead")), "btn-small", function () { if (back) openGang(back.g, "kebab"); else A.closeSheet(); })]));
+      if (back) goBack(body, function () { openGang(back.g, "kebab"); });
       root.appendChild(el("h3", { class: "gg-h", text: "🌯 " + pl.name }));
       var info = el("p", { class: "gg-note", text: T("loading") });
       root.appendChild(info);
@@ -881,21 +877,6 @@
     });
   }
 
-  /* ---------- 💸 Skuldboken ---------- */
-  // Fewest transfers: biggest debtor pays biggest creditor, repeat.
-  function settlePlan(net) {
-    var debt = [], cred = [], out = [];
-    (net || []).forEach(function (x) { if (x.net < 0) debt.push({ x: x, v: -x.net }); else if (x.net > 0) cred.push({ x: x, v: x.net }); });
-    debt.sort(function (a, b) { return b.v - a.v; }); cred.sort(function (a, b) { return b.v - a.v; });
-    var i = 0, j = 0;
-    while (i < debt.length && j < cred.length) {
-      var a = Math.min(debt[i].v, cred[j].v);
-      if (a > 0) out.push({ from: debt[i].x, to: cred[j].x, amount: a });
-      debt[i].v -= a; cred[j].v -= a;
-      if (debt[i].v <= 0) i++; if (cred[j].v <= 0) j++;
-    }
-    return out;
-  }
   function swishUrl(num, amount, msg) {
     // Swish app link (same as rundan.js, which owns the platform logic): sw=46…, amount ALWAYS with a decimal point, no cur, no edit
     // (= locked), Swish-safe %20-encoded message. lane c4drinks I-44.
@@ -904,116 +885,6 @@
     var m = String(msg || "").replace(/[–—·•|]/g, "-").replace(/[^0-9A-Za-zÅÄÖåäöÉéÜü !?().,:;\-+'\/&]/g, "").replace(/\s+/g, " ").trim().slice(0, 50);
     var a = +amount, as = (Math.round(a * 100) % 100 === 0) ? a.toFixed(1) : a.toFixed(2);
     return "https://app.swish.nu/1/p/sw/?sw=" + v + "&amt=" + as + "&msg=" + encodeURIComponent(m);
-  }
-  function renderDebts(pane, d) {
-    var db = d.debts || {}, members = d.members || [], net = db.net || [], swish = {};
-    (db.swish || []).forEach(function (s) { swish[s.k] = s; });
-    pane.appendChild(el("h3", { class: "gg-h", text: T("dHead") }));
-    pane.appendChild(el("p", { class: "gg-line", text: spick(rng("dl" + view.g.id + (poll ? poll.night : "")), C.debtLines || []) }));
-    var me = null; net.forEach(function (x) { if (x.is_me) me = x; });
-    var myName = (members.filter(function (m) { return m.is_me; })[0] || {}).name || T("you");
-    pane.appendChild(card("gg-net", [el("div", { class: "gg-bigq", text: T("dNetMe", me ? (me.net < 0 ? T("dOwes", myName, -me.net) : T("dGets", myName, me.net)) : T("dEven", myName)) })]));
-    if (!net.length) pane.appendChild(el("p", { class: "gg-note", text: T("dAllEven") }));
-    else {
-      var plan = settlePlan(net);
-      pane.appendChild(el("h4", { class: "gg-h4", text: T("dPlan") }));
-      var ul = el("ul", { class: "gg-plan" });
-      plan.forEach(function (t) {
-        var li = el("li", {}, [el("span", { class: "gg-pt", text: T("dPay", t.from.is_me ? T("you") : t.from.name, t.to.is_me ? T("you") : t.to.name, t.amount) })]);
-        if (t.from.is_me) {
-          var s = swish[t.to.k];
-          if (s && s.number) {
-            var row = el("div", { class: "gg-row" });
-            var R = window.RUNDAN && window.RUNDAN._swish;
-            var a = R ? R.ctl({ swish: s.number, name: t.to.name }, t.amount, "PintsNow: " + view.g.name, "btn btn-small btn-green", T("dSwish", t.to.name))
-              : el("a", { class: "btn btn-small btn-green", href: swishUrl(s.number, t.amount, "PintsNow: " + view.g.name), text: T("dSwish", t.to.name) });
-            row.appendChild(a);
-            row.appendChild(bt(T("dCopy"), "btn-small", function () { A.copyText(s.number); }));
-            li.appendChild(row);
-            li.appendChild(el("p", { class: "gg-note", text: s.number + " · " + T("dSwishNote") }));
-          } else li.appendChild(el("p", { class: "gg-note", text: T("dNoSwish", t.to.name) }));
-        }
-        ul.appendChild(li);
-      });
-      pane.appendChild(ul);
-    }
-    // Open entries
-    if ((db.open || []).length) {
-      var ol = el("ul", { class: "gg-debts" });
-      db.open.forEach(function (x) {
-        var li = el("li", {}, [el("span", { class: "gg-dt", text: T("dLine", x.i_owe ? T("you") : x.debtor_name, x.owed_me ? (lang() === "en" ? "you" : "dig") : x.creditor_name, x.amount, x.what) }),
-          el("span", { class: "gg-dm", text: (x.by ? x.by + " · " : "") + fmtDate(x.created_at) })]);
-        var row = el("div", { class: "gg-row" });
-        row.appendChild(bt(T("dPaidBtn"), "btn-small btn-green", function (e) { settle(x.id, "paid", e.target); }));
-        if (x.can_cancel) row.appendChild(bt(T("dCancelBtn"), "btn-small gg-x", function (e) { if (window.confirm(T("dCancelQ"))) settle(x.id, "cancel", e.target); }));
-        li.appendChild(row);
-        ol.appendChild(li);
-      });
-      pane.appendChild(ol);
-    }
-    // Add form
-    var debtor = el("select", { class: "inp", "aria-label": T("dWho") }), creditor = el("select", { class: "inp", "aria-label": T("dTo") });
-    members.forEach(function (m, i) {
-      debtor.appendChild(el("option", { value: m.k, text: m.name || "?" }));
-      creditor.appendChild(el("option", { value: m.k, text: m.name || "?" }));
-    });
-    var meM = members.filter(function (m) { return m.is_me; })[0];
-    if (meM) creditor.value = meM.k;
-    var other = members.filter(function (m) { return !m.is_me; })[0]; if (other) debtor.value = other.k;
-    var amount = el("input", { class: "inp", type: "number", inputmode: "numeric", min: "1", max: "50000", step: "1", placeholder: "85", "aria-label": T("dAmount") });
-    var what = el("input", { class: "inp", maxlength: "40", placeholder: T("dWhatPh"), "aria-label": T("dWhat") });
-    var wchips = el("div", { class: "gg-chips" });
-    (C.debtWhat || []).forEach(function (w) {
-      var x = el("button", { type: "button", class: "gg-chip", text: w });
-      x.addEventListener("click", function () { what.value = w.replace(/^\S+\s/, "").toLowerCase(); wchips.querySelectorAll(".gg-chip").forEach(function (y) { y.classList.toggle("on", y === x); }); });
-      wchips.appendChild(x);
-    });
-    var add = bt(T("dSave"), "btn-amber btn-block", function () {
-      var n = Math.round(+amount.value);
-      if (debtor.value === creditor.value || !(n >= 1 && n <= 50000) || !what.value.trim()) { A.toast(T("dNeed"), { err: true }); return; }
-      add.disabled = true;
-      call("add_debt", { p_group_id: view.g.id, p_debtor: debtor.value, p_creditor: creditor.value, p_amount: n, p_what: what.value.trim() }).then(function (r) {
-        add.disabled = false;
-        if (r.error) { fail(r); return; }
-        amount.value = ""; what.value = ""; fx(false); refreshGroup(true); soon(2000);
-      });
-    });
-    pane.appendChild(el("details", { class: "gg-add" }, [el("summary", { text: T("dAdd") }),
-      el("label", { class: "gg-l", text: T("dWho") }), debtor, el("label", { class: "gg-l", text: T("dTo") }), creditor,
-      el("label", { class: "gg-l", text: T("dAmount") }), amount, el("label", { class: "gg-l", text: T("dWhat") }), wchips, what, add]));
-    if ((db.paid || []).length) {
-      var pl = el("ul", { class: "gg-debts paid" });
-      db.paid.forEach(function (x) {
-        var li = el("li", {}, [el("span", { class: "gg-dt", text: "✅ " + T("dLine", x.debtor_name, x.creditor_name, x.amount, x.what) })]);
-        if (x.can_undo) li.appendChild(bt(T("dUndo"), "btn-small", function (e) { settle(x.id, "unpaid", e.target); }));
-        pl.appendChild(li);
-      });
-      pane.appendChild(el("details", { class: "gg-add" }, [el("summary", { text: T("dPaidList") }), pl]));
-    }
-    // My Swish number (this group only)
-    var mine = null; (db.swish || []).forEach(function (s) { if (s.is_me) mine = s.number; });
-    var sw = el("input", { class: "inp", type: "tel", inputmode: "tel", maxlength: "16", placeholder: T("dSwishPh"), value: mine || "", "aria-label": T("dSwishHead") });
-    var swRow = el("div", { class: "gg-row" }, [bt(T("dSwishSave"), "btn-small btn-green", function () { setSwish(sw.value); })]);
-    if (mine) swRow.appendChild(bt(T("dSwishClear"), "btn-small", function () { setSwish(""); }));
-    pane.appendChild(el("details", { class: "gg-add gg-swish" }, [el("summary", { text: T("dSwishHead") + (mine ? " · " + mine : "") }),
-      el("p", { class: "gg-warn", text: T("dSwishInfo", view.g.name || "") }), sw, swRow]));
-  }
-  function settle(id, action, b) {
-    if (b) b.disabled = true;
-    call("settle_debt", { p_debt_id: id, p_action: action }).then(function (r) {
-      if (b) b.disabled = false;
-      if (r.error) { fail(r); return; }
-      if (action === "paid") { A.toast(pick("dp", C.debtPaid)); fx(false); }
-      refreshGroup(true); soon(2000);
-    });
-  }
-  function setSwish(v) {
-    var s = String(v || "").replace(/[\s\-().]/g, "");
-    if (s && !/^(\+46|0046|0)7\d{8}$/.test(s)) { A.toast(S.sv.errs.invalid_swish, { err: true }); return; }
-    call("set_swish", { p_group_id: view.g.id, p_number: s }).then(function (r) {
-      if (r.error) { fail(r); return; }
-      A.toast(s ? T("dSwishOk", view.g.name || "") : T("dSwishGone")); refreshGroup(true);
-    });
   }
 
   /* ---------- 📰 Morgontidningen ---------- */
@@ -1076,7 +947,7 @@
   function storyModel(s, d, g, pm) {
     var ST = C.story || {}, LN = ST.line || {}, BG = ST.big || {};
     var r = rng("story:" + g.id + ":" + s.night), used = {};
-    var group = s.group_name || pm.group || g.name || "Gänget";
+    var group = s.group_name || pm.group || g.name || "Gruppen";
     var town = s.town || (d && d.town) || townName(myPos().lat, myPos().lng) || "Ludvika";
     function shuffled(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (var j = n - 1; j > 0; j--) { var k = Math.floor(r() * (j + 1)); var t = a[j]; a[j] = a[k]; a[k] = t; } return a; }
     function draw(list, v) {
@@ -1182,7 +1053,7 @@
     var SL = ST.stats || {};
     var stats = [
       { n: dr.total | 0, l: SL.drinks || "DRYCKER" }, { n: nb, l: SL.bars || "KROGAR" }, { n: (s.skal || {}).total | 0, l: SL.skal || "SKÅL" },
-      { n: ral.length, l: SL.rallies || "INKALLNINGAR" }, { n: s.photos_n | 0, l: SL.photos || "BILDER" }
+      { n: ral.length, l: SL.rallies || "SAMLINGAR" }, { n: s.photos_n | 0, l: SL.photos || "BILDER" }
     ];
     // Awards
     var AW = ST.awards || {}, WH = ST.why || {}, awards = [];
@@ -1455,7 +1326,7 @@
     var P = (C.paper || {}), r = rng("paper:" + g.id + ":" + d.night);
     var ms = (d.members || []).filter(function (m) { return m.out; });
     var town = d.town || townName(myPos().lat, myPos().lng) || "Ludvika";
-    var group = d.group_name || g.name || "Gänget";
+    var group = d.group_name || g.name || "Gruppen";
     var facts = [];   // {kind, w, v}
     function best(key, min) {
       var top = null; ms.forEach(function (m) { if ((m[key] | 0) >= min && (!top || (m[key] | 0) > (top[key] | 0))) top = m; }); return top;
@@ -1601,7 +1472,6 @@
       if (pg.brunch) sum.push("🥞 " + (pg.brunch.ja | 0));
       if ((pg.quotes_yday | 0) > 0) sum.push("📖 " + pg.quotes_yday);
       else if ((pg.quotes_pending | 0) > 0) sum.push("🔒 " + pg.quotes_pending);
-      if ((pg.debt_net | 0) !== 0) sum.push("💸 " + (pg.debt_net > 0 ? "+" : "") + pg.debt_net + " kr");
       if (pg.paper) sum.push("📰");
     }
     var b = el("button", { type: "button", class: "btn btn-small btn-block gg-gbtn" }, [
@@ -1643,7 +1513,7 @@
     state: function () { return state; },
     data: function () { return poll; },
     openGang: openGang, chatPick: chatPick, openKebab: openKebabSheet,
-    _paperModel: paperModel, _drawPaper: drawPaper, _storyModel: storyModel, _drawStory: drawStory, _settlePlan: settlePlan,
+    _paperModel: paperModel, _drawPaper: drawPaper, _storyModel: storyModel, _drawStory: drawStory,
     init: function (api) {
       A = api;
       /* ⚡ SPEED: no own resume poll (app.js polls once after the session refresh; onPoll does the rest) */

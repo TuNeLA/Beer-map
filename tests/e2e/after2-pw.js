@@ -224,9 +224,10 @@ const ONLY = process.argv[4] || "";
       let calls = 0; page.on("request", (q) => { if (/rpc\/after_report2\b/.test(q.url())) calls++; });
       await page.addInitScript(() => { window.__t = []; document.addEventListener("DOMContentLoaded", () => { const t = document.getElementById("toasts"); if (t) new MutationObserver(() => { window.__t.push(t.textContent); }).observe(t, { childList: true, subtree: true }); }); });
       await boot(page); await wait(page, 2500);
+      await page.clock.setFixedTime(new Date(+t11 + 20000)); await wait(page, 1500);   // R-20: a pop-up nobody tapped for waits for the first 10 s of the app (PN.popq reads the clock, which stands still here)
       await page.evaluate(() => document.getElementById("my-streak").click()); await wait(page, 400);   // the Ikväll panel
-      const r = await page.evaluate(() => ({ toast: (window.__t || []).join(" | "), chip: (document.querySelector(".a2-chip") || {}).textContent || "", bakis: /Bakisrapporten/.test((document.getElementById("sheet-title") || {}).textContent || "") && !document.getElementById("sheet").hidden }));
-      ok("A2 morning: toast 'Kvällsrapporten från … ä klar' + HUD chip, no Bakis sheet on top", /Kvällsrapporten från Grabbarna Grus ä klar|rapporten från fronten ä klar/.test(r.toast) && /Rapporten/.test(r.chip) && !r.bakis, r);
+      const r = await page.evaluate(() => ({ toast: (window.__t || []).join(" | "), chip: (document.querySelector(".a2-chip") || {}).textContent || "", bakis: /Dagen efter/.test((document.getElementById("sheet-title") || {}).textContent || "") && !document.getElementById("sheet").hidden }));
+      ok("A2 morning: toast 'Kvällens rapport från … är klar' + HUD chip, no Bakis sheet on top", /Kvällens rapport från Grabbarna Grus (är|ä) klar|rapporten från fronten (är|ä) klar/.test(r.toast) && /Rapporten/.test(r.chip) && !r.bakis, r);
       await shot(page, "a2-morning-chip-390");
       await page.evaluate(() => { const b = document.querySelector('[data-hx="a2"]'); if (b) b.click(); }); await wait(page, 800);
       ok("A2 morning: the chip opens the cards", await page.evaluate(() => !!window.AFTER2._st()));

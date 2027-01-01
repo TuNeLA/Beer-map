@@ -127,7 +127,7 @@
     if (!r.next || !r.nextAt) return sv() ? "Högsta grad." : "Highest rank.";
     if (!r.mer) return "";
     var n = Math.max(1, r.nextAt - r.v);
-    return sv() ? n + (n === 1 ? " merit" : " meriter") + " till " + r.next : n + (n === 1 ? " merit" : " merits") + " to " + r.next;
+    return sv() ? n + (n === 1 ? " poäng" : " poäng") + " till " + r.next : n + (n === 1 ? " point" : " points") + " to " + r.next;
   }
   W.RANKICO = { svg: svg, plate: plate, info: info, mine: mine, indexOf: indexOf, progText: progText, count: function () { return titles().length; } };
 })();

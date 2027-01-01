@@ -124,7 +124,7 @@ none with reduced motion. No endless animations (skeletons breathe 3 times, then
 1. **Header:** grid 44 px | title | 44 px, 16 px sides, at least 60 px high, 12 px under the grip.
 2. **✕** in the right cell, 16 px from the sheet edge, round 44 px, icon `x`, background `--ds-raised`. Never the character ×.
 3. **‹** in the left cell only on sub-screens. Then the title is centred between ‹ and ✕ (ds55: ✕ stays).
-4. **Title:** one style. Black Ops One 22/28, amber, sentence case. No icon in the title. Subtitle 14 px grey under it.
+4. **Title:** one style. Black Ops One 22/28, amber (on an area colour: its `-fg`, R-22), sentence case. No icon in the title. Subtitle 14 px grey under it.
 5. **Spacing:** 24 px between sections, 8 px between items. Section heading 14 px grey, 8 px under it, no icon.
 6. **One card:** `--ds-card`, radius 16, padding 12/16, 1 px `--ds-border`. No card in a card.
 7. **Rows:** at least 56 px, padding 12/16, icon 20 px, title 16/600, sub 14 grey, ONE chevron (`chev-right` 16 px grey, 16 px from the right).
@@ -568,6 +568,41 @@ Följ mig hem, Skåltimmen …). No ÖL! on the group page: ÖL! lives on the ma
   show the cached answer 4 s after the write and re-fetch it at once (warm.js `STALE_OK`).
 <!-- ds52 group END -->
 
+## Area colours: the top of a menu (R-22, I-167, 2026-12-26)
+
+Every menu used to be the same dark blue box. Now the TOP of a sheet says where you are. The body stays dark.
+One place defines the colours: `docs/ds.css` "AREA COLOURS". No other file defines an area colour.
+
+| Area | Class | Colour | Which menus |
+|---|---|---|---|
+| Group | `area-group` | green | Grupper, Vänner, Inkorg, Ute nu, invite, a group page |
+| Event | `area-event` | plum | Event, Ikväll i … |
+| Bar | `area-bar` | wood | lists and forms about bars. The bar card keeps its own wooden header |
+| Safe | `area-safe` | blue | Hem nu?, Ta dig hem, Följ mig hem, Hämta mig, Kompisvakt |
+| Beer | `area-beer` | amber | Vilken öl?, Annan dryck, Mina öl |
+| Me | `area-me` | teal | Min kväll, Inställningar, Meriter, Ölpasset, character |
+| Game | `area-game` | red-orange | Spel |
+
+- Tokens per area: `--area-<name>-bg`, `-bg2` (the two stops), `-fg` (title + text on the top), `-line` (edge of a card of that
+  area). Under the class: `var(--area-bg)`, `--area-bg2`, `--area-fg`, `--area-line`.
+- How: `DS.area("group", "4 vänner är ute nu")` in the build of the sheet. The second text is the small line under the title.
+  A fixed title (list `AREA_OF` in `js/ds.js`) gets its colour with no call. A new title clears the colour.
+- Own box: `class="area-top area-event"`. Big card: `class="area-hero"` (white text).
+- Contrast: `-fg` ≥ 4.5:1 on both stops, `-line` ≥ 3:1 on `--ds-card` (test: `tests/unit/r-map.test.mjs`).
+- SOS stays red. It is an alarm, not an area. Area colour is never a button colour: amber is still THE action.
+
+## Map: calm ground, one meaning per sign, one door home (I-167, 2026-12-26)
+
+- **Ground (R-23):** Skymning water `#16315f`, parks `#3f6156`; Natt water `#1b3a6e`, parks `#3c5f58` (`js/basemap.js` LIST).
+  People and bars are the bright things on the map, never the water.
+- **Signs (R-31):** mug = beers (or the type sign of ONE pub) · people = a number of people · two pins (`PNGLYPHS.bars`) = many bars.
+  Never a mug before a number of people.
+- **Skål chip (R-30):** 18 px, right of the disc, between the people number and the friends row. It is news: 5 s, then gone.
+  None on a town lantern.
+- **County names (R-37):** a name with no free side is hidden (`js/zones.js` place). Two names never lie on each other.
+- **One door home (R-32, flag `bold_hemlage`):** "Hem" under the Ute chip → "Hem nu?" → the way. "Ta dig hem" opens the same screen. The full
+  sheet (more numbers, Uber, SOS) = "Fler sätt hem". Ring 112 sticks to the bottom. The button shows when I am out or 21–05, not at home.
+
 <!-- ds53 members START -->
 ## Medlemmar (ds53)
 
@@ -703,3 +738,12 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 - 2026-12-13 — Bar card crest: two initials stay (A34 q2); a ONE-letter name shows the bar-type glyph (a lone "P" in a shield reads as parking in Sweden); the type glyph shows once per header (review13 IC-12). Exception to the reviewer's "glyph always": owner choice A34 kept.
 - 2026-12-13 — One person token PN.pnav (js/pnav.js): character, else initial (stencil, 55 %) on the chat colour; ring green = out, grey = not out, amber = me; sizes 22/32/40/72 (review13 IC-03).
 - 2026-12-13 — "Vem är du ute med?" card after the 1st drink of a night without a group (js/firstnight.js): top of the map, opaque `--ds-sheet`, one primary, it is the ONE answer of that tap (no strip, no fact toast, no other prompt); 7 days quiet, max 2 per phone — logs2 item 1 (0 of 56 people without a group came back), coordinator brief.
+
+## Decisions of 27 December 2026 (I-167, owner: "Implement all improvements")
+- Bar card = wooden header, 3 facts, buttons, one list of people (R-25).
+- Event sheet: the next event first, filters under the list (R-26).
+- After ÖL!: one slim line, no timer, no history step (R-29).
+- Taxi card (I-170): the map picture is the light Mapbox street style in a dark app. Why: on the dark styles the bar and the street names cannot be read, and this picture must be read in one glance at night.
+- Grupper: my group first as a card with faces, last message and buttons; "Bjud in" is a small button under the list (R-24). Texts say "är ute", not "dricker nu".
+- Ute nu: one row per person with chat and "Dit"; who is not out gets "Vinka" (same limits and push as Knuff) (R-27).
+- One money list: "Kvällens nota". Old debts are read-only rows at the end (R-67).

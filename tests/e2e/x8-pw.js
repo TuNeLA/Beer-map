@@ -125,7 +125,7 @@ const tapTimed = (page) => page.evaluate(() => new Promise((res) => {
     await wait(page, 2500);
     const t = await toasts(page);
     ok(srv.posts - posts0 === 1 && srv.accepted === 1 && (await outbox(page)) === 0, "back online: exactly 1 beer RPC, outbox empty", { posts: srv.posts - posts0, accepted: srv.accepted, outbox: await outbox(page) });
-    ok(new RegExp("Ölen från " + hhmm(tapAt) + " ä skickad").test(t), "back online: 'Ölen från HH:MM ä skickad' (the tap time)", t);
+    ok(new RegExp("Ölen från " + hhmm(tapAt) + " är skickad").test(t), "back online: 'Ölen från HH:MM är skickad' (the tap time)", t);
     ok(!(await cap(page)).on, "back online: the good poll hides the caption");
     await shot(page, "online-sent-390");
     await ctx.close();

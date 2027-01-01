@@ -230,7 +230,8 @@ const SPORT = { v: 1, bars: [{ bar_id: "n3472634175", name: "Pitchers", lat: 60.
         ok(`T6 R1-38 ${w}: Spel hub ‹ is a PNI icon from the first paint ('Tillbaka till gruppen'), no ✕ in the hub`, hub.first.length >= 1 && hub.first.every((f) => f.svg && !/[‹✕]/.test(f.t)) && hub.back && hub.back.svg && hub.back.l === "Tillbaka till gruppen" && !hub.x, hub);
         ok(`T6 R1-26 ${w}: Spel badges use their own class (.sp-badge), never .sp-tag (the bar sport line)`, hub.tags === 0 && hub.badges.length >= 1, { badges: hub.badges, tags: hub.tags });
         await shot(page, "T6-R1-38-hub-" + w);
-        await page.evaluate(() => { const c = document.querySelector("#sp .sp-card"); if (c) c.click(); }); await wait(page, 1500);
+        // R-39 / R-42 (r-games, 26 Dec): the first card is now Förfest, which has its own screen. This check is about a Spel game: take Kort.
+        await page.evaluate(() => { const c = document.querySelector('#sp .sp-card[data-g="kort"]'); if (c) c.click(); }); await wait(page, 1500);
         // b0shell (T20-04): a game has ONE exit, ‹ (the ✕ is gone); it is a PNI icon from the first paint
         const game = await page.evaluate(() => ({ first: window.__fuFirst.slice(-1), back: !!document.querySelector("#sp .sp-back .pi-chev-left"), x: !!document.querySelector("#sp .sp-x") }));
         ok(`T6 R1-38 ${w}: a game shows ‹ (one exit) as a PNI icon from the first paint, no ✕`, game.back && !game.x && game.first.every((f) => f.svg && !/[‹✕]/.test(f.t)), game);

@@ -7,9 +7,10 @@
   "place": "Pitchers Ludvika",
   "first": "2026-10-22",
   "time": "19:00",
-  "every_weeks": 2,
+  "iso_weeks": "odd",
   "hours": 3,
-  "kind": "quiz"
+  "kind": "quiz",
+  "note": "Every other Thursday, odd ISO weeks, 19:00 (https://www.pitchers.se/restauranger/ludvika, read 2026-12-26). 2026 has 53 weeks, so a plain 14-day step is wrong from January."
  },
  {
   "type": "recurring",

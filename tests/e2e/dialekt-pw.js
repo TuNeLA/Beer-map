@@ -335,6 +335,7 @@ async function fresh(browser, ls, o = {}) {
     await bootAt(page);
     await page.evaluate(() => window.OLNU_LAZY_NOW && window.OLNU_LAZY_NOW());
     if (code !== "sv-neutral") await page.waitForFunction((c) => window.DIALEKT.stats.packs[c] && window.DIALEKT.stats.packs[c + "-lek"], code, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => window.PN && PN.need && PN.need(["spel-cards.js", "forfest-content.js", "party-content.js"])).catch(() => {});   // r-clean R-65: they load on the first tap on a game
     await page.waitForFunction(() => window.NEWS_GT && window.DRINK_LINES && window.SPEL_CARDS && window.FORFEST_CONTENT && window.PARTY_CONTENT, null, { timeout: 15000 }).catch(() => {});
     const r = await page.evaluate(([code, sampleSrc, reSrc, toReSrc]) => {
       const sample = eval("(" + sampleSrc + ")"), regexes = eval("(" + reSrc + ")"), toRe = eval("(" + toReSrc + ")"), D = window.DIALEKT, base = Date.now(), VARS_RE = /\{[A-Za-z_]\w*\}/;
@@ -471,6 +472,7 @@ async function fresh(browser, ls, o = {}) {
     await boot(page);
     await page.evaluate(() => window.OLNU_LAZY_NOW && window.OLNU_LAZY_NOW());
     await page.waitForFunction(() => window.DIALEKT.stats.packs["sv-dalarna"] && window.NEWS && window.NEWS.last, null, { timeout: 20000 }).catch(() => {});
+    await page.evaluate(() => window.PN && PN.need && PN.need(["spel-cards.js", "forfest-content.js", "party-content.js"])).catch(() => {});   // r-clean R-65: they load on the first tap on a game
     await page.waitForFunction(() => window.DRINK_LINES && window.SPEL_CARDS, null, { timeout: 15000 }).catch(() => {});
     const goMap = async (lat, lng, z) => { await page.evaluate(([a, b, z]) => { window.__map.setView([a, b], z, { animate: false }); window.DIALEKT.onPoll && window.DIALEKT.onPoll(); }, [lat, lng, z]); await wait(page, 600); };
     // the ticker builds run in the page; trace = [key, pack that answered | null (= the plain def)] per DIALEKT.v call

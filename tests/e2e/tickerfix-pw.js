@@ -17,7 +17,7 @@ let pass = 0, fail = 0;
 const ok = (m, c, x) => { c = !!c; console.log((c ? "PASS " : "FAIL ") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 600))); c ? pass++ : fail++; };
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
 const shot = (page, name) => page.screenshot({ path: SP + "logs/tickerfix-" + name + ".png" }).catch(() => {});
-const HINT = /gå med i ett gäng för att se namn/;
+const HINT = /gå med i en grupp för att se namn/;
 const EMPTY = /Ingen ute|Inga prickar|Tomt på kartan|Int' en själ|Inte en själ|Lugnt läge|kartan (är|ä) tom|tom karta|Tomt i [A-ZÅÄÖ{]|Ingen på kartan|Ingen fackla|Ingen har tryckt/i;
 const iso = (m) => new Date(Date.now() - m * 60e3).toISOString();
 let pid = 5000;
@@ -95,12 +95,12 @@ async function moveToast(page) {
         const h = await hdr(page);
         ok("H precondition: only my beer → the header says 1 ute (data-out 1)", h.out === "1", h);
         const got = await belt(page, 5000);
-        ok("H 1 only I am out → the ticker never says 'gå med i ett gäng för att se namn'", got.length > 4 && !got.some((t) => HINT.test(t)), got.filter((t) => HINT.test(t)).concat(["n=" + got.length]));
+        ok("H 1 only I am out → the ticker never says 'gå med i en grupp för att se namn'", got.length > 4 && !got.some((t) => HINT.test(t)), got.filter((t) => HINT.test(t)).concat(["n=" + got.length]));
         const qi = await page.evaluate(() => { window.NEWS.build = () => []; (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); return 1; });
         const got2 = await belt(page, 3000);
         ok("H 1 only I am out, no headlines (filler) → still no hint", qi && got2.length > 3 && !got2.some((t) => HINT.test(t)), got2.slice(0, 6));
         const ts = await moveToast(page);
-        ok("H 1 only I am out → no '1 ute – gå med i ett gäng' toast on a map move", !ts.some((t) => HINT.test(t)), ts);
+        ok("H 1 only I am out → no '1 ute – gå med i en grupp' toast on a map move", !ts.some((t) => HINT.test(t)), ts);
         await shot(page, "H1-only-me");
         await ctx.close();
       }
@@ -116,14 +116,14 @@ async function moveToast(page) {
         const gaps = (list) => { const ix = []; list.forEach((t, i) => { if (HINT.test(t)) ix.push(i); }); return ix.slice(1).map((v, i) => v - ix[i]); };
         ok("H 1 the real belt: at least 6 other lines between two hints", gaps(got).every((g) => g >= 7), { gaps: gaps(got), got: got.slice(0, 14) });
         // a short loop (the hint + 2 lines) and an empty build (only the filler): the hint still at most once per 7 lines
-        await page.evaluate(() => { window.NEWS.build = () => [{ text: "2 ute – gå med i ett gäng för att se namn", cls: "", k: "townNames" }, { text: "📺 Rad A", cls: "" }, { text: "📺 Rad B", cls: "" }]; (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); });
+        await page.evaluate(() => { window.NEWS.build = () => [{ text: "2 ute – gå med i en grupp för att se namn", cls: "", k: "townNames" }, { text: "📺 Rad A", cls: "" }, { text: "📺 Rad B", cls: "" }]; (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); });
         const s1 = await belt(page, 4000);
         ok("H 1 a 3-line loop → the hint is not in every loop (≥ 6 lines between two)", s1.length >= 8 && gaps(s1).every((g) => g >= 7), { gaps: gaps(s1), s1: s1.slice(0, 12) });
         await page.evaluate(() => { window.NEWS.build = () => []; (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); });
         const s2 = await belt(page, 4000);
         ok("H 1 no headlines (filler only) → the hint at most once per 7 lines, the rest 'N ute'", s2.length >= 8 && gaps(s2).every((g) => g >= 7) && s2.filter((t) => HINT.test(t)).length <= Math.ceil(s2.length / 7), { gaps: gaps(s2), s2: s2.slice(0, 12) });
         const ts = await moveToast(page);
-        ok("H 1 others out, no gang → the map-move toast says '2 ute – gå med …' (others, not me)", ts.some((t) => /2 ute – gå med i ett gäng/.test(t)) && !ts.some((t) => /3 ute – gå med/.test(t)), ts);
+        ok("H 1 others out, no gang → the map-move toast says '2 ute – gå med …' (others, not me)", ts.some((t) => /2 ute – gå med i en grupp/.test(t)) && !ts.some((t) => /3 ute – gå med/.test(t)), ts);
         await shot(page, "H2-others");
         await ctx.close();
       }
@@ -136,12 +136,12 @@ async function moveToast(page) {
         ok("H precondition: gang_poll knows my gang", g === 1, g);
         await page.evaluate(() => { (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); });
         const got = await belt(page, 5000);
-        ok("H 1 in a gang → the ticker never says 'gå med i ett gäng'", got.length > 4 && !got.some((t) => HINT.test(t)), got.filter((t) => HINT.test(t)));
+        ok("H 1 in a gang → the ticker never says 'gå med i en grupp'", got.length > 4 && !got.some((t) => HINT.test(t)), got.filter((t) => HINT.test(t)));
         await page.evaluate(() => { window.NEWS.build = () => []; (window.PN.s.newsDirty = true, window.PN.s.tickerKey = "", window.PN.renderTicker()); });
         const got2 = await belt(page, 3000);
         ok("H 1 in a gang, filler only → no hint", got2.length > 3 && !got2.some((t) => HINT.test(t)), got2.slice(0, 6));
         const ts = await moveToast(page);
-        ok("H 1 in a gang → no 'gå med i ett gäng' toast on a map move", !ts.some((t) => HINT.test(t)), ts);
+        ok("H 1 in a gang → no 'gå med i en grupp' toast on a map move", !ts.some((t) => HINT.test(t)), ts);
         await ctx.close();
       }
     }

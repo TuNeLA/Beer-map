@@ -1,5 +1,5 @@
 // 🏠 Hem-läge (bd03, flag bold_hemlage). Mocked Supabase (ds-helpers). node bold-hem-pw.js <port> [shotsDir]
-// Fake clock: Saturday 2026-11-08 01:40 Stockholm. Checks: the Ikväll menu row, verified taxi only (else a map search),
+// Fake clock: Saturday 2026-11-08 01:40 Stockholm. Checks: "Ta dig hem" in Min kväll, verified taxi only (else a map search),
 // the sober-friend row + Skjuts?, offline, back button, Hemfärd → Hem-läge, the once-a-night suggestion and its "never" rules,
 // driving mode, tap targets, no horizontal scroll at 320 px, and flag OFF = the old Hemfärd sheet.
 process.argv[2] = process.argv[2] || "8961";
@@ -50,15 +50,15 @@ const ovInfo = (page) => page.evaluate(() => {
     /* ---------- flag ON ---------- */
     let { ctx, page } = await start(browser, { width: 390, height: 844 }, true);
     ok(await page.evaluate(() => window.BOLD.on("bold_hemlage")), "flag read from bold_flags_get");
-    // 1. Ikväll chip menu → Hem-läge row (after 23:00)
+    // 1. Min kväll → "Ta dig hem" (r-map R-32, 26 Dec: one door home. The extra "Hem-läge" row, after 23:00 only, is gone)
     await page.evaluate(() => { const c = document.getElementById("pn-ikv2"); if (c) c.click(); }); await wait(page, 400);
-    const row = await page.evaluate(() => { const r = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].find((x) => /Hem-läge/.test(x.textContent)); if (r) r.click(); return !!r; });
-    ok(row, "Ikväll menu has a Hem-läge row");
+    const row = await page.evaluate(() => { const all = [...document.querySelectorAll("#pn-ikm .pn-ikm-row")], r = all.find((x) => /Ta dig hem/.test(x.textContent)); if (r) r.click(); return !!r && !all.some((x) => /Hem-läge/.test(x.textContent)); });
+    ok(row, "Min kväll has ONE row home: Ta dig hem");
     await wait(page, 1200);
     // the sober-friend rows load in the background (my_groups → drivers_for): wait for them, max 6 s (CI race, 16 Nov)
     await page.waitForFunction(() => document.querySelectorAll("#bh-ov .bh-drv").length > 0, null, { timeout: 6000 }).catch(() => {});
     let i = await ovInfo(page);
-    ok(i && i.title === "Hem nu?", "Hem-läge opens from the menu", i && i.title);
+    ok(i && i.title === "Ta dig hem", "Hem-läge opens from the menu", i && i.title);
     // 2. Ludvika is verified (B2: taxidalarna.se) → its number (or the map search before the first fix), never another number
     ok(i && (i.taxiHref === "tel:+4624013900" || /google\.com\/maps\/search\/taxi/.test(i.taxiHref || "")), "Ludvika → Ludvikataxi or map search, no other number", i && i.taxiHref);
     // 3. sober friend row (Lisa, not me) + Skjuts?
@@ -101,14 +101,15 @@ const ovInfo = (page) => page.evaluate(() => {
     ok(!(await page.$("#bh-ov")), "✕ closes Hem-läge");
     // 8. Hemfärd (oppet.js) opens Hem-läge when the flag is on
     await page.evaluate(() => window.OPPET.hudClick("aio-close")); await wait(page, 800);
-    ok(!!(await page.$("#bh-ov")), "Hemfärd → Hem-läge");
+    ok(!!(await page.$("#bh-ov")), "Ta dig hem → Hem-läge");
     await page.evaluate(() => window.BOLD_HEM.close()); await wait(page, 400);
     // 9. suggestion once per night (01:40, out tonight: seeded check-in)
-    await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); window.BOLD.api().setLastLoc(60.14997, 15.18679); window.BOLD_HEM._suggest(); }); await wait(page, 600);
+    await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); window.BOLD.api().setLastLoc(60.14997, 15.18679); PN.popq._reset(); PN.popq._idle(60000); window.BOLD_HEM._suggest(); });   // r-last: the card waits its turn in PN.popq (idle map, one at a time)
+    await page.waitForFunction(() => document.querySelector(".bh-sug"), null, { timeout: 12000 }).catch(() => {}); await wait(page, 400);
     ok(!!(await page.$(".bh-sug")), "suggestion card shows at 01:40", await page.evaluate(() => window.BOLD_HEM._state()));
     await shot(page, "4-suggest");
     await page.click(".bh-sug .bh-sug-no"); await wait(page, 400);
-    await page.evaluate(() => window.BOLD_HEM._suggest()); await wait(page, 400);
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.BOLD_HEM._suggest(); }); await wait(page, 1200);
     ok(!(await page.$(".bh-sug:not(.bh-out)")), "Inte nu = not again tonight");
     // 10. never in the home zone / when driving / when Ikväll = Hemma
     await page.evaluate(() => { localStorage.removeItem("olnu.bhSug"); localStorage.setItem("olnu.home", JSON.stringify({ lat: 60.14997, lng: 15.18679, r: 300, at: Date.now() })); });
@@ -132,12 +133,12 @@ const ovInfo = (page) => page.evaluate(() => {
     ({ ctx, page } = await start(browser, { width: 390, height: 844 }, false));
     ok((await page.evaluate(() => window.BOLD_HEM.open({}))) === false, "flag off: open() returns false");
     await page.evaluate(() => window.OPPET.hudClick("aio-close"));
-    await page.waitForFunction(() => { const t = document.getElementById("sheet-title"); return t && /Hemfärd/.test(t.textContent); }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { const t = document.getElementById("sheet-title"); return t && /Ta dig hem/.test(t.textContent); }, null, { timeout: 5000 }).catch(() => {});
     const title = await page.evaluate(() => { const t = document.getElementById("sheet-title"); return t ? t.textContent : ""; });
-    ok(/Hemfärd/.test(title) && !(await page.$("#bh-ov")), "flag off: the old Hemfärd sheet", title);
+    ok(/Ta dig hem/.test(title) && !(await page.$("#bh-ov")), "flag off: the old Ta dig hem sheet", title);
     await page.evaluate(() => { const s = document.getElementById("sheet-close"); if (s) s.click(); }); await wait(page, 400);
     await page.evaluate(() => { const c = document.getElementById("pn-ikv2"); if (c) c.click(); }); await wait(page, 400);
-    ok(!(await page.evaluate(() => [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].some((x) => /Hem-läge/.test(x.textContent)))), "flag off: no Hem-läge row");
+    ok(!(await page.evaluate(() => [...document.querySelectorAll("#pn-ikm .pn-ikm-row")].some((x) => /Hem-läge/.test(x.textContent)))), "flag off: no Hem-läge row in Min kväll");
     await ctx.close();
   } catch (e) { fail++; console.log("FAIL exception", e.message); }
   await browser.close();

@@ -80,7 +80,7 @@
     var gs = (st.groups || []).filter(function (g) { return (g.members | 0) >= 2; });
     if (gs.length) h += '<h4 class="hs-h4">' + esc(L("👥 Gruppstreak (3+ ute en helg)", "👥 Group streak (3+ out on a weekend)")) + '</h4><ul class="hs-groups">' + gs.map(groupRowHTML).join("") + "</ul>";
     h += '<details class="hs-how"><summary>' + esc(L("Så funkar det", "How it works")) + "</summary><p>" +
-      esc(L("En vecka räknas när du varit ute minst en kväll fredag–söndag – en öl eller en incheckning räcker. Missar du en helg tar en frysbiljett smällen (du har 2, och får tillbaka en var fjärde vecka). Gruppen får en vecka när minst 3 ur gruppen varit ute samma helg. Vila ä oxå bra – streaken ä bara på skoj.",
+      esc(L("En vecka räknas när du varit ute minst en kväll fredag–söndag – en öl eller en incheckning räcker. Missar du en helg tar en frysbiljett smällen (du har 2, och får tillbaka en var fjärde vecka). Gruppen får en vecka när minst 3 ur gruppen varit ute samma helg. Vila är också bra – streaken är bara på skoj.",
         "A week counts when you were out at least one night Friday–Sunday – one beer or a check-in is enough. Miss a weekend and a freeze pass takes the hit (you have 2 and get one back every 4 weeks). The group gets a week when 3+ members were out the same weekend. Rest is fine too – it is just for fun.")) + "</p></details>";
     box.innerHTML = h;
   }

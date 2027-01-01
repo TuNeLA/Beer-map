@@ -169,7 +169,7 @@
   var AUTO_QUIET = 10000, AUTO_GAP = 120000, AUTO_WIN = 600000, AUTO_MAX = 3, NEWS_IDLE = 4000, NEWS_SETTLE = 2500;
   var news = [], newsFirst = 0, autoAt = [], newsIv = null, unl = { shown: 0, run: null, extra: 0 }, NODATA_KEY = "olnu.calm.nd", SEEN_KEY = "olnu.calm.tx";
   function L2(s, e) { return en() ? e : s; }
-  function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+  function typing() { var P = window.PN && window.PN.popq; return !!(P && P.typing && P.typing()); }   // one rule, js/popq.js
   function toastUp() { var b = document.getElementById("toasts"); return !!(b && Array.prototype.some.call(b.children, function (x) { return !x.hasAttribute("data-keep"); })); }
   function idleMap() {
     return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !toastUp() && now() - lastUser >= NEWS_IDLE &&

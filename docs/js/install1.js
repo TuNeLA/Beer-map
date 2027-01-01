@@ -8,7 +8,9 @@
    iPhone   Dela → Lägg till på hemskärmen → Lägg till (iOS 26: ⋯ → Dela first) + one line: push only works when installed.
    Android  beforeinstallprompt → ONE primary "Installera appen" (prompt() in the tap); no event yet → ⋮ → Installera app
             → Installera (Samsung Internet: ≡ → Lägg till sida på → Startskärm); a later event switches to the button.
-   In-app   (Instagram, Messenger …) → open in Safari/Chrome + Kopiera länk. Desktop (only via show()): the QR code.
+            r-join R-10: with an account here the first step is "Gör klart för hemskärmen" (PN.acct.homeNode): the new icon opens the
+            same account. Before, the new app asked for a move code that this guide never made.
+   In-app   (Instagram, Messenger …) → open in Safari/Chrome; with an account here the link takes it along (R-11, PN.acct.safariNode). Desktop (only via show()): the QR code.
    app.js waits for INSTALL1.gate() after JOIN.gate(), so the intro (age, location) runs inside the installed app.
    localStorage olnu.inst1 = {n: times shown, k: night key, how: open|skip|done}. An old timestamp value = shown, no re-show.
    While the flow owns the device (owns()), pnui's later prompts, the daily install sheet and the top banner stay quiet.
@@ -23,12 +25,13 @@
   // stay only where they name the menu item as Chrome / Samsung Internet write it (inst.and2s, inst.sam2s).
   var P = {
     "inst.title": "Installera appen",
-    "inst.lead": "Då startar PintsNow som en riktig app, och du får notiser när gänget drar ut. Tar 10 sekunder.",
+    "inst.lead": "Då startar PintsNow som en riktig app, och du får notiser när gruppen drar ut. Tar 10 sekunder.",
     "inst.lead2": "Andra kvällen! På hemskärmen startar appen snabbare, och du missar inga notiser.",
     "inst.ios1": "Tryck på {i} Dela", "inst.ios1s": "Nere i mitten av Safari",
     "inst.ios1n": "Tryck på {i} nere till höger", "inst.ios1ns": "Sen på Dela",
     "inst.ios2": "Välj {i} Lägg till på hemskärmen", "inst.ios2s": "Scrolla ner i listan om du inte ser den",
     "inst.ios3": "Tryck Lägg till", "inst.ios3s": "Öppna sen PintsNow från hemskärmen",
+    "inst.ios4": L("Öppna PintsNow från hemskärmen", "Open PintsNow from the home screen"), "inst.ios4s": L("Frågar appen efter en kod till ny telefon? Tryck Klistra in.", "Does the app ask for a transfer code? Tap Paste."),
     "inst.iospush": "På iPhone kommer notiser bara när appen ligger på hemskärmen.",
     "inst.and1": "Tryck på {i} uppe till höger", "inst.and1s": "Menyn i Chrome",
     "inst.and2": "Välj {i} Installera app", "inst.and2s": "Eller Lägg till på startskärmen",
@@ -41,7 +44,7 @@
     "inst.inapp": "Den här appen kan inte installera PintsNow. Öppna länken i {b}:",
     "inst.inapp1": "Tryck på {i} uppe i hörnet", "inst.inapp2": "Välj Öppna i webbläsaren",
     "inst.copy": "Kopiera länk", "inst.copied": "Kopierad!",
-    "inst.desk": "PintsNow bor i mobilen", "inst.deskp": "Skanna koden med mobilkameran. Funkar på iPhone och Android.",
+    "inst.desk": "PintsNow bor i telefonen", "inst.deskp": "Skanna koden med telefonens kamera. Funkar på iPhone och Android.",
     "inst.skip": "Fortsätt utan att installera"
   };
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("sv-neutral", P); } catch (e) {}
@@ -69,7 +72,7 @@
     return { n: 2, how: "old" };   // the old value (a timestamp): shown before, never again by itself
   }
   function save(o) { lsSet(KEY, JSON.stringify(o)); }
-  function appLink() { return location.origin + location.pathname; }
+  function appLink() { return window.OLNU_BASE(); }
   window.addEventListener("beforeinstallprompt", function (e) { try { e.preventDefault(); } catch (x) {} prompt = e; if (root) render(); });
   window.addEventListener("appinstalled", function () { installed = true; prompt = null; mark("done"); if (root) render(); });
 
@@ -97,6 +100,7 @@
       h("span", { class: "mn-inst-tx" }, [withIcon(key, icon, iconCls), sub ? h("small", { text: T(sub) }) : null])]);
   }
   function steps(list) { var ol = h("ol", { class: "mn-inst-steps" }); list.forEach(function (s, i) { ol.appendChild(step(i + 1, s[0], s[1], s[2], s[3])); }); return ol; }
+  function acct() { var a = window.PN && window.PN.acct; try { return a && a.canMove() ? a : null; } catch (e) { return null; } }   // an account here that can come along
   function primary(text, fn) { return h("button", { type: "button", class: "ds-btn ds-btn-primary ds-btn-block mn-inst-go", text: text, onclick: fn }); }
 
   function render() {
@@ -127,12 +131,18 @@
         ? steps([["inst.sam1", "menu", "inst.sam1s"], ["inst.sam2", "plus", "inst.sam2s"], ["inst.sam3", null, "inst.sam3s"]])
         : steps([["inst.and1", "dots", "inst.and1s", "mn-inst-key-v"], ["inst.and2", "download", "inst.and2s"], ["inst.and3", null, "inst.and3s"]]));
     } else if (k === "ios") {
-      var v26 = /OS 26_|Version\/26/.test(ua());
-      act.appendChild(steps([v26 ? ["inst.ios1n", "dots", "inst.ios1ns"] : ["inst.ios1", "share", "inst.ios1s"], ["inst.ios2", "plussq", "inst.ios2s"], ["inst.ios3", null, "inst.ios3s"]]));
+      var v26 = /OS 26_|Version\/26/.test(ua()), ac = acct();
+      var ol = steps([v26 ? ["inst.ios1n", "dots", "inst.ios1ns"] : ["inst.ios1", "share", "inst.ios1s"], ["inst.ios2", "plussq", "inst.ios2s"], ["inst.ios3", null, ac ? null : "inst.ios3s"]].concat(ac ? [["inst.ios4", null, "inst.ios4s"]] : []));
+      if (ac) {   // R-10: the account first, then the taps in Safari (dim until then: the order matters)
+        ol.classList.add("pn-home-wait");
+        act.appendChild(ac.homeNode(function () { ol.classList.remove("pn-home-wait"); if (root) root.classList.add("pn-home-ok"); }));
+      }
+      act.appendChild(ol);
       act.appendChild(h("p", { class: "mn-inst-push" }, [h("span", { class: "mn-inst-push-i", "aria-hidden": "true", html: ic("bell") }), h("span", { text: T("inst.iospush") })]));
       if (root && !root.querySelector(".mn-inst-arrow")) root.appendChild(h("span", { class: "mn-inst-arrow" + (v26 ? " mn-inst-arrow-r" : ""), "aria-hidden": "true", html: ic("chev-down") }));
     } else if (k === "inapp") {
-      var and = /Android/i.test(ua());
+      var and = /Android/i.test(ua()), ap = acct();
+      if (ap) { act.appendChild(ap.safariNode("")); return; }   // R-11: the same account in Safari / Chrome
       act.appendChild(h("p", { class: "mn-inst-sub", text: T("inst.inapp", { b: and ? "Chrome" : "Safari" }) }));
       act.appendChild(steps([["inst.inapp1", "dots", null], ["inst.inapp2", null, null]]));
       act.appendChild(primary(T("inst.copy"), function (e) {

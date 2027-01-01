@@ -221,6 +221,18 @@ function feedPos(feed, ev, bars) {
 }
 // Owner-entered repeating events ("Pubquiz på Pitchers varannan torsdag 19:00"):
 // {"type":"recurring","id":"pitchers-quiz","title":…,"bar_id":…,"first":"2026-10-22","time":"19:00","every_weeks":2,"kind":"quiz","hours":3,"until"?:"2027-06-30"}
+// "iso_weeks":"odd"|"even" = the weekly day, but only in such ISO weeks (then every_weeks is not used). "skip":["2027-05-06"] = dates
+// with no event. A quiz is never made on New Year's Eve unless "nye":true (someone checked it).
+export function isoWeek(date) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+  return 1 + Math.round(((d - Date.UTC(d.getUTCFullYear(), 0, 4, 12)) / 864e5 - 3 + ((new Date(Date.UTC(d.getUTCFullYear(), 0, 4)).getUTCDay() + 6) % 7)) / 7);
+}
+export function skipDate(feed, ds) {
+  if (feed.iso_weeks && isoWeek(ds) % 2 !== (feed.iso_weeks === "odd" ? 1 : 0)) return true;
+  if ((feed.skip || []).includes(ds)) return true;
+  return feed.kind === "quiz" && ds.endsWith("-12-31") && feed.nye !== true;
+}
 // Makes every date in the next 31 days (days_ahead; 📅 Månad), set "until" so a season end shows no wrong dates. Times are Europe/Stockholm (summer/winter time handled).
 function stockholmToUtc(dateStr, timeStr) {
   const [y, mo, d] = dateStr.split("-").map(Number), [h, mi] = timeStr.split(":").map(Number);
@@ -233,17 +245,17 @@ function stockholmToUtc(dateStr, timeStr) {
   }
   return guess;
 }
-function recurring(feed, bars) {
+export function recurring(feed, bars) {
   const out = [], b = feed.bar_id ? bars.get(String(feed.bar_id)) : null;
   const lat = b ? b.lat : +feed.lat, lng = b ? b.lng : +feed.lng;
   if (!feed.first || !feed.time || !feed.title || !isFinite(lat) || !isFinite(lng)) { log("recurring: bad entry", feed.id); return out; }
-  const step = Math.max(1, +feed.every_weeks || 1) * 7, horizon = Date.now() + (+feed.days_ahead || 31) * 864e5, until = feed.until ? Date.parse(feed.until + "T23:59:59Z") : Infinity;
+  const step = (feed.iso_weeks ? 1 : Math.max(1, +feed.every_weeks || 1)) * 7, horizon = Date.now() + (+feed.days_ahead || 31) * 864e5, until = feed.until ? Date.parse(feed.until + "T23:59:59Z") : Infinity;
   const day0 = new Date(feed.first + "T12:00:00Z");
   for (let k = 0; k < 400; k++) {
     const day = new Date(day0.getTime() + k * step * 864e5), ds = day.toISOString().slice(0, 10);
     const st = stockholmToUtc(ds, feed.time);
     if (st > horizon || st > until) break;
-    if (st < Date.now() - 6 * 3600e3) continue;
+    if (st < Date.now() - 6 * 3600e3 || skipDate(feed, ds)) continue;
     out.push({ source: "recurring", source_id: (feed.id || feed.title) + ":" + ds, title: String(feed.title).slice(0, 80), starts_at: new Date(st).toISOString(),
       ends_at: new Date(st + (+feed.hours || 3) * 3600e3).toISOString(), url: feed.link || null, place: String(feed.place || (b && b.name) || "").slice(0, 60) || null,
       lat, lng, kind: feed.kind || null });
@@ -324,6 +336,8 @@ async function main() {
   // 🧹 moved / cancelled hockey games (migration 0291): only after ALL sport rows went in, so a failed import never hides games.
   if (sportOk && retire.length) await retireSwehockey(rpc, retire, log);
   for (let i = 0; i < rows.length; i += 500) log("import:", JSON.stringify(await rpc("import_events", { p_rows: rows.slice(i, i + 500) })));
+  // R-68: the run is red when a part did not go in (the good rows are in by now)
+  if (!sportOk || !(rows.length + sport.length)) { console.error("::error::" + (sportOk ? "no event at all from any source" : "the sport events did not go in")); process.exitCode = 1; }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });

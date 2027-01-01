@@ -9,7 +9,7 @@
       Sends the normal friend_request(p_group_id, p_k) + push {event:"friend"}; the other person answers in 🔔 Inkorg.
    3. Vänner rows: "⋯" (near.js friendRow → FRIENDS2.menu) or a long-press (FRIENDS2.decorate) → "🗑️ Ta bort vän"
       → confirm → friend_remove. No notice to the other person. They do not come back by themselves (shared group or not).
-   Hooks (app.js mods): init. Public: statusRow(g, m, row), nowRow(g, p, li), menu(li, f, onChange),
+   Hooks (app.js mods): init. Public: statusRow(g, m, row), menu(li, f, onChange),
    decorate(li, f, onChange), ownsAdd(), states(gid, force). Missing RPC (old server) → the buttons hide. */
 (function () {
   "use strict";
@@ -21,21 +21,21 @@
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
   function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   var T = {
-    sent: ["🤝 Förfrågan skickad till {n}. Hen svarar i 🔔 Inkorgen.", "🤝 Rekryteringsbrevet till {n} ä postat.", "🤝 {n} har fått din vänförfrågan. Håll ställningarna.",
-      "🤝 Brevduvan flög iväg till {n}.", "🤝 Signal skickad till {n}. Inväntar kvittens.", "🤝 {n} får bestämma själv. Förfrågan ä ute."],
-    now: ["🤝 Nu ä ni vänner, du och {n}!", "🤝 Alliansen med {n} ä spikad.", "🤝 Vänskapsfördrag undertecknat med {n}.", "🤝 {n} ä din vän nu. Skål på't!"],
-    gone: ["🗑️ {n} ä borta ur vänlistan. Inga sura miner.", "🗑️ Klart. {n} ä int' längre i din vänlista.", "🗑️ Avmönstrad: {n}. Hen får ingen avisering.",
-      "🗑️ {n} ä struken ur rullorna. Gruppen ä som förut."],
+    sent: ["🤝 Förfrågan skickad till {n}. Hen svarar i 🔔 Inkorgen.", "🤝 Rekryteringsbrevet till {n} är postat.", "🤝 {n} har fått din vänförfrågan. Håll ställningarna.",
+      "🤝 Brevduvan flög iväg till {n}.", "🤝 Signal skickad till {n}. Inväntar kvittens.", "🤝 {n} får bestämma själv. Förfrågan är ute."],
+    now: ["🤝 Nu är ni vänner, du och {n}!", "🤝 Alliansen med {n} är spikad.", "🤝 Vänskapsfördrag undertecknat med {n}.", "🤝 {n} är din vän nu. Skål på det!"],
+    gone: ["🗑️ {n} är borta ur vänlistan. Inga sura miner.", "🗑️ Klart. {n} är inte längre i din vänlista.", "🗑️ Avmönstrad: {n}. Hen får ingen avisering.",
+      "🗑️ {n} är struken ur rullorna. Gruppen är som förut."],
     ask: ["Ta bort {n} ur vänlistan?", "Stryka {n} ur rullorna?", "Avmönstra {n} som vän?"]
   };
   function errOf(e) {
     var m = String((e && (e.message || e.details)) || e || "");
     var c = ["slow_down", "friend_limit", "not_member", "invalid_member", "friend_req_not_found"].filter(function (x) { return m.indexOf(x) >= 0; })[0];
     if (c === "slow_down") return L("Lugn i stormen. Vänta en stund.", "Easy. Wait a while.");
-    if (c === "friend_limit") return L("Vänlistan ä full (300).", "Friend list is full (300).");
-    if (c === "not_member" || c === "invalid_member") return L("Hen ä int' kvar i gruppen.", "Not in the group any more.");
-    if (c === "friend_req_not_found") return L("Dä ä redan borta.", "Already gone.");
-    return L("Dä gick int'. Försök igen.", "That did not work.");
+    if (c === "friend_limit") return L("Vänlistan är full (300).", "Friend list is full (300).");
+    if (c === "not_member" || c === "invalid_member") return L("Hen är inte kvar i gruppen.", "Not in the group any more.");
+    if (c === "friend_req_not_found") return L("Det är redan borta.", "Already gone.");
+    return L("Det gick inte. Försök igen.", "That did not work.");
   }
   function myName() { try { return (A.getName && A.getName()) || null; } catch (e) { return null; } }
   function push(body) { try { if (A.PUSH_ON && A.invoke) A.invoke("notify-group", body); } catch (e) {} }
@@ -110,29 +110,19 @@
       mount(g.id, x, row.querySelector(".st-main") || row);
     });
   }
-  // 🟢 NU person sheet row (hitta.js nowSheet): match by the group display name.
-  function nowRow(g, p, li) {
-    if (off || !A || !A.LIVE || !g || !g.id || !p || p.me || !p.name || !li) return;
-    states(g.id).then(function (d) {
-      if (!d || !document.body.contains(li) || li.querySelector(".f2-slot")) return;
-      var x = d.byName[p.name]; if (!x) return;
-      li.classList.add("f2-nowrow");
-      mount(g.id, x, li);
-    });
-  }
 
   /* ---------- Vänner row: ⋯ / long-press → an action sheet (sweepH, review13 T-32 / DR-07) ----------
      Was: an inline row under the friend (li.f2-menu). Now ONE action sheet for short menus: a panel at the bottom over a dim
      layer, the friend's name on top, full-width rows (Skriv, Bjud in, Ta bort vän, Blockera), Avbryt at the end. A tap on the
      dim layer, Avbryt or Esc closes it. Skriv / Bjud in are the row's own buttons (invite.js .nr-xacts): the sheet taps them.
      "Ta bort vän" asks in the same panel. z 3100: above the app sheet, under the SAFETY overlay (3200) that Blockera opens. */
-  var asEl = null;
+  var asEl = null, asNav = null;   // asNav: its step in the back stack (sheetnav.js)
   function closeMenus() {
     document.querySelectorAll(".f2-menu").forEach(function (n) { if (!n.closest(".f2-as-ov")) n.remove(); });
+    if (asNav) { var n = asNav; asNav = null; n.done(); }
     if (asEl) { var o = asEl; asEl = null; document.removeEventListener("keydown", asKey, true); if (o.parentNode) o.parentNode.removeChild(o); }
   }
   function asKey(e) { if (e.key === "Escape") { e.stopPropagation(); closeMenus(); } }
-  window.addEventListener("popstate", function () { if (asEl) closeMenus(); });   // Android back: the sheet goes, so does its menu
   function asRow(icon, text, cls, fn) {
     var b = A.btn("", "f2-as-row" + (cls ? " " + cls : ""), function (e) { stop(e); fn(b); });
     b.innerHTML = ic(icon) + "<span></span>"; b.lastChild.textContent = text;
@@ -175,7 +165,7 @@
     function confirm() {
       box.innerHTML = ""; box.classList.add("confirm");
       box.appendChild(A.el("p", { class: "f2-q" }, [A.el("b", { text: sv() ? fill(pick("ask", T.ask), { n: nm }) : "Remove " + nm + "?" })]));
-      box.appendChild(A.el("p", { class: "muted f2-note", text: L("Hen får ingen avisering. \"Låt vännerna hitta mig\" slutar gälla för hen. Delar ni en grupp syns ni fortfarande där – men hen kommer int' tillbaka i vänlistan av sig själv.",
+      box.appendChild(A.el("p", { class: "muted f2-note", text: L("Hen får ingen avisering. \"Låt vännerna hitta mig\" slutar gälla för hen. Delar ni en grupp syns ni fortfarande där – men hen kommer inte tillbaka i vänlistan av sig själv.",
         "They get no notice. \"Let my friends find me\" stops for them. Shared groups stay as they are – but they do not come back to the list by themselves.") }));
       var yes = A.btn(L("Ta bort", "Remove"), "btn-danger f2-yes", function (e) {
         stop(e); yes.disabled = true;
@@ -191,6 +181,7 @@
     }
     first();
     document.body.appendChild(ov); asEl = ov;
+    if (window.SHEETNAV && window.SHEETNAV.layer) asNav = window.SHEETNAV.layer(function () { asNav = null; closeMenus(); }, "friend");
     document.addEventListener("keydown", asKey, true);
     try { box.focus({ preventScroll: true }); } catch (e) {}   // the panel, not a row: a tap shows no focus ring; Tab goes to the rows
   }
@@ -226,7 +217,6 @@
   window.FRIENDS2 = {
     init: function (api) { A = api; },
     statusRow: function (g, m, row) { try { statusRow(g, m, row); } catch (e) {} },
-    nowRow: function (g, p, li) { try { nowRow(g, p, li); } catch (e) {} },
     menu: menu, decorate: decorate,
     ownsAdd: function () { return !off && !!A && !!A.LIVE; },
     states: states, _T: T

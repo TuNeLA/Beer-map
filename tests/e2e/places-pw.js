@@ -94,8 +94,9 @@ const lbInfo = (page) => page.evaluate(() => { const b = document.querySelector(
     if (want("e4")) {
       let { ctx, page, errs, net } = await open(browser);
       await barSheet(page);
+      // Pitchers has real hours in docs/hours.json since 26 Dec 2026 (R-46). This check is about a bar with none: empty the list first
+      await page.evaluate((id) => { window.OPPET._set({ bars: {} }); window.BARINFO._refresh(id); }, PITCHERS); await wait(page, 300);
       let h = await hvInfo(page);
-      // Pitchers has no OpenStreetMap hours (data-sources.md: Ludvika 0 of 1): the row asks for them
       ok("E4 no hours known: 'Vet du öppettiderna?' [Lägg till tider]", !!h && /Vet du öppettiderna\?/.test(h.text) && h.btns.map((b) => b.a).join() === "fix", h);
       // with OpenStreetMap hours (hours.json row for the bar): Ja / Nej / Rätta
       await page.evaluate((id) => { window.OPPET._set({ bars: { [id]: ["", "", "960-1440", "960-1440", "960-1560", "720-1560", ""] } }); window.BARINFO._refresh(id); }, PITCHERS);
@@ -193,7 +194,7 @@ const lbInfo = (page) => page.evaluate(() => { const b = document.querySelector(
       let { ctx, page, errs, net } = await open(browser, { home: HOME_G, routes: async (p) => { await p.route(/functions\/v1\/lastbus/, (r) => J(r, BUS(52, 22))); } });
       await hem(page);
       let b = await lbInfo(page);
-      ok("E3 first time: the card asks first (rounded home zone, Trafiklab, nothing stored) + 'Visa tider' ≥ 44 px", !!b && /Sista bussen hem/.test(b.text) && /avrundad/.test(b.text) && b.go && b.goH >= 44, b);
+      ok("E3 first time: the card asks first (rounded home zone, Trafiklab, nothing stored) + 'Visa tider' ≥ 44 px", !!b && /Sista bussen hem/.test(b.text) && /avrundat/.test(b.text) && b.go && b.goH >= 44, b);
       ok("E3 nothing is sent before the yes", net.fn.length === 0, net.fn);
       if (want("shots") || process.env.PLACES_SHOTS) await page.screenshot({ path: SHOTS + "after-e3-ask.png" });
       await page.evaluate(() => document.querySelector("#bh-ov .lb-go").click()); await wait(page, 1200);

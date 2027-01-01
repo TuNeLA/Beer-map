@@ -51,7 +51,7 @@
   function store() {
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
-      return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "") || ls("olnu.store") === "1";
+      return !!window.Capacitor || /[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "") || ls("olnu.store") === "1";
     } catch (e) { return false; }
   }
 
@@ -180,7 +180,7 @@
   ];
   function rulesBody(c) {
     c.appendChild(h("h2", { html: icT("rules", "Regler i PintsNow") }));
-    c.appendChild(h("p", { text: "Kort och tydligt. Det här gäller chatt, bilder, röstklipp, namn, avatarer, event och tips:" }));
+    c.appendChild(h("p", { text: "Kort och tydligt. Det här gäller chatt, bilder, röstklipp, namn, karaktärer, event och tips:" }));
     c.appendChild(h("ul", { class: "sf-rules" }, RULES.map(function (r) { return h("li", { text: r }); })));
     c.appendChild(h("p", { text: "Ser du något som bryter mot reglerna? Tryck på inlägget → Anmäl, eller Blockera personen. Vi läser varje anmälan inom 24 timmar och tar bort det som bryter mot reglerna. Den som bryter mot dem flera gånger kan stängas av." }));
     var cl = h("p", { class: "muted", html: "Frågor? <a href=\"#\" class=\"sf-ct-link\">Skriv till oss i appen</a> · eller mejla <a href=\"mailto:" + SUPPORT + "\">" + SUPPORT + "</a>" });   // ownerfix 6
@@ -334,7 +334,7 @@
           return;
         }
         if (r.error) {
-          if (missing(r.error)) { toast("Blockera finns inte på servern än.", { err: true }); return; }
+          if (missing(r.error)) { toast("Det går inte att blockera just nu. Försök igen senare.", { err: true }); return; }
           toast(code(r.error) === "slow_down" ? "Vänta en minut och försök igen." : "Det gick inte att blockera. Försök igen.", { err: true });
           return;
         }
@@ -480,7 +480,7 @@
     try { wrapSos(); if (window.SOCIAL && window.SOCIAL.sosBlock) window.SOCIAL.sosBlock(hold); sb = hold.querySelector(".sos-btn"); } catch (e) { sb = null; }
     if (sb) {
       list.appendChild(row({ icon: "sos", cls: "hs-sosrow", title: en ? "SOS to my group" : "SOS till gruppen",
-        sub: en ? "Sends your exact location to your group" : "Skickar din exakta plats till gänget",
+        sub: en ? "Sends your exact location to your group" : "Skickar din exakta plats till gruppen",
         fn: function () { sb.click(); var q = hold.querySelector(".confirm"); try { if (q && q.scrollIntoView) q.scrollIntoView({ block: "nearest" }); } catch (e) {} } }));
     }
     body.appendChild(h("h3", { class: "hs-h", text: en ? "If something happens" : "Om något händer" }));

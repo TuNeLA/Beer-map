@@ -118,7 +118,7 @@
         if (code === "slow_down" && tries++ < 1) { setTimeout(go, 2200); return; }
         if (code === "no_spec") { try { PN.closeSheet(); } catch (e) {} a.openEditor(); return; }
         toast(code === "locked" ? L("Den är inte upplåst än.", "It is not unlocked yet.") : code === "invalid_avatar" ? L("Servern känner inte igen den än. Prova senare.", "The server does not know it yet. Try later.")
-          : L("Gick inte att spara. Prova igen.", "Could not save. Try again."), { err: true });
+          : L("Gick inte att spara. Försök igen.", "Could not save. Try again."), { err: true });
         if (after) after(false);
       });
     };

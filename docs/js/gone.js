@@ -19,16 +19,16 @@
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
   var T = {
     btn: ["🚫 Finns inte längre / Stängt för gott", "🚫 Gone / closed for good"],
-    ask: ["Säker? Stället ä stängt för gott – int' bara ikväll.", "Sure? The place is closed for good – not just tonight."],
+    ask: ["Säker? Stället är stängt för gott – inte bara ikväll.", "Sure? The place is closed for good – not just tonight."],
     yes: ["Ja, stängt för gott", "Yes, closed for good"], no: ["Avbryt", "Cancel"],
-    mineT: ["✓ Du har rapporterat att stället ä stängt. En till behövs.", "✓ You reported it closed. One more report is needed."],
+    mineT: ["✓ Du har rapporterat att stället är stängt. En till behövs.", "✓ You reported it closed. One more report is needed."],
     undo: ["↩️ Ta tillbaka", "↩️ Take it back"],
-    hidden: [["🚫 Rapport mottagen. Stället ä struket från kartan – vila i frid.", "🚫 Högkvarteret bekräftar: stället ä borta. Kartan uppdaterad.",
+    hidden: [["🚫 Rapport mottagen. Stället är struket från kartan – vila i frid.", "🚫 Högkvarteret bekräftar: stället är borta. Kartan uppdaterad.",
       "🚫 Strukit ur registret. Truppen marscherar förbi det härifrån."], ["🚫 Thanks! The place is off the map."]],
-    one: [["🚫 Tack, rapporten ä inne. En kompis till behöver bekräfta innan stället försvinner.", "🚫 Noterat i loggboken. En rapport till, så ä hä borta.",
+    one: [["🚫 Tack, rapporten är inne. En kompis till behöver bekräfta innan stället försvinner.", "🚫 Noterat i loggboken. En rapport till, så är det borta.",
       "🚫 Spaningsrapport mottagen. Väntar på en andra observatör."], ["🚫 Thanks! One more report is needed before it disappears."]],
     back: ["↩️ Rapporten tillbakatagen.", "↩️ Report taken back."],
-    bad: ["Det här stället går int' att rapportera.", "This place can't be reported."],
+    bad: ["Det här stället går inte att rapportera.", "This place can't be reported."],
     slow: ["Lugn i stormen – max 10 rapporter per dygn.", "Easy – max 10 reports a day."]
   };
   function two(k) { return L(T[k][0], T[k][1]); }

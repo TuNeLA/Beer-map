@@ -53,7 +53,7 @@ test("spel-ui / spel-quiz: no phone-side group reads for the quiz, no 'mest skyl
   assert.doesNotMatch(ui, /L\("[^"]*mest skyldiga/);
   assert.match(ui, /function burst\(set\) \{\n\s+if \(store\(\)\) return;/);
   assert.match(rd("docs/js/spel.js"), /spel-quiz\\\.js/);
-  assert.match(rd("docs/index.html"), /<script type="text\/x-lazy" src="\.\/js\/spel-quiz\.js"><\/script>/);
+  assert.match(rd("docs/index.html"), /<script type="text\/x-lazy" data-demand="1" src="\.\/js\/spel-quiz\.js"><\/script>/);
 });
 
 test("0557: SQL rules (additive words, strip_cr at the end, grants, safety block)", () => {

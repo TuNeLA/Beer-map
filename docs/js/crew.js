@@ -56,7 +56,7 @@
       board_full: L("🚌 Tavlan är full (4 avgångar).", "🚌 The board is full (4 departures)."),
       invalid_dates: L("🗓️ Välj 2–5 kvällar.", "🗓️ Pick 2–5 evenings."),
       too_far: T("danceFar"), torch_pending: L("🔥 Facklan är redan på väg.", "🔥 The torch is already on its way."),
-      no_offer: L("🔥 Erbjudandet hann gå ut.", "🔥 The offer ran out."), not_out: L("🔥 Nån i gruppen måste vara ute i stan.", "🔥 Someone in the group must be out in town."),
+      no_offer: L("🔥 Erbjudandet hann gå ut.", "🔥 The offer ran out."), not_out: L("🔥 Någon i gruppen måste vara ute i stan.", "🔥 Someone in the group must be out in town."),
       no_town: L("📍 Checka in eller släpp en pin först.", "📍 Check in or drop a pin first."),
       invalid_target: L("🔥 Den gruppen är inte ute längre.", "🔥 That group is not out any more.")
     }[c];
@@ -209,7 +209,7 @@
       if (pg.replay) sum.push("📼");
     }
     var b = el("button", { type: "button", class: "btn btn-small btn-block cr-gbtn" }, [
-      el("span", { class: "cr-gl", text: L("🎖️ Truppen", "🎖️ Squad") }),
+      el("span", { class: "cr-gl", text: L("🎖️ Gruppen", "🎖️ Group") }),
       sum.length ? el("span", { class: "cr-gs", text: sum.join(" · ") }) : null
     ]);
     b.addEventListener("click", function () { openSheet(g.id, g.name, null); });
@@ -234,7 +234,7 @@
     // c3fix2: the pane is drawn INSIDE the build. openSheet can build later than this call (CALM holds an automatic sheet,
     // the busy / beer-strip queue, warm.js slide-first fills after the first frame, the SHEETNAV back stack builds again).
     // Drawn outside, a late build left an empty pane (no "Hämtar order …", no form) until the 20 s refresh.
-    A.openSheet("🎖️ " + (v.name || L("Truppen", "Squad")), function (body) {
+    A.openSheet("🎖️ " + (v.name || L("Gruppen", "Group")), function (body) {
       view = v;   // the sheet on screen is this one (a replaced Truppen sheet's onClose ran before this build)
       var root = el("div", { class: "cr", id: "cr-root" });
       var tabs = el("div", { class: "cr-tabs", role: "tablist" });
@@ -298,7 +298,7 @@
   }
   function paneDep(p, g) {
     var board = el("div", { class: "cr-board" });
-    board.appendChild(el("div", { class: "cr-board-h", html: "<span>" + esc(L("Avgångar", "Departures")) + "</span><span>" + esc(L("Truppen", "Squad")) + "</span>" }));
+    board.appendChild(el("div", { class: "cr-board-h", html: "<span>" + esc(L("Avgångar", "Departures")) + "</span><span>" + esc(L("Gruppen", "Group")) + "</span>" }));
     var deps = g.deps || [];
     if (!deps.length) board.appendChild(el("div", { class: "cr-board-empty", text: T("depNone") }));
     deps.forEach(function (d) {
@@ -420,7 +420,7 @@
       more.appendChild(datesForm());
       p.appendChild(more);
     } else {
-      p.appendChild(el("p", { class: "cr-sub", text: L("Fredag eller lördag? Lägg ut 2–5 kvällar och låt truppen rösta.", "Friday or Saturday? Pick 2–5 evenings and let the squad vote.") }));
+      p.appendChild(el("p", { class: "cr-sub", text: L("Fredag eller lördag? Lägg ut 2–5 kvällar och låt gruppen rösta.", "Friday or Saturday? Pick 2–5 evenings and let the group vote.") }));
       p.appendChild(datesForm());
     }
   }
@@ -448,7 +448,7 @@
       call("crew_dates_create", { p_group_id: view.gid, p_dates: picked.slice().sort(), p_title: (title.value || "").trim() || null }).then(function (r) {
         if (r.error) return err(r);
         seenAdd("p" + r.data.id);
-        A.toast(L(DIALEKT.v("crew.omrostningen_a_ute", 0, {}, "🗓️ Omröstningen är ute. Nu väntar vi på truppen."), "🗓️ Poll is out. Waiting for the squad."));
+        A.toast(L(DIALEKT.v("crew.omrostningen_a_ute", 0, {}, "🗓️ Omröstningen är ute. Nu väntar vi på truppen."), "🗓️ Poll is out. Waiting for the group."));
         refreshView(); soon();
       });
     }));
@@ -456,7 +456,7 @@
   }
 
   /* --- 3 👋 Ingen lämnas kvar + 7 💬 Hur mår truppen? --- */
-  var ST = { out: ["🟢", "ute", "out"], left: ["👋", "drog", "left"], home: ["🏠", "hemma", "home"], quiet: ["💤", "tyst", "quiet"], none: ["⚪", "int' ute", "not out"] };
+  var ST = { out: ["🟢", "ute", "out"], left: ["👋", "drog", "left"], home: ["🏠", "hemma", "home"], quiet: ["💤", "tyst", "quiet"], none: ["⚪", "inte ute", "not out"] };
   function paneLaget(p, g) {
     if (g.alone) {
       p.appendChild(el("div", { class: "cr-alone big", role: "status", text: hug(g.alone.is_me ? pick("aloneMe") :
@@ -476,7 +476,7 @@
       ul.appendChild(el("li", { class: "st-" + m.state }, [el("span", { class: "cr-me", text: s[0] }),
         el("b", { text: m.is_me ? L("Du", "You") : m.name }), el("span", { class: "cr-ms", text: txt })]));
     });
-    p.appendChild(el("div", { class: "cr-h", text: L("👥 Truppen ikväll", "👥 Squad tonight") + " · " + (g.out_n | 0) + L(" ute", " out") }));
+    p.appendChild(el("div", { class: "cr-h", text: L("👥 Gruppen ikväll", "👥 Group tonight") + " · " + (g.out_n | 0) + L(" ute", " out") }));
     p.appendChild(ul);
     // mood
     p.appendChild(moodBox(g));
@@ -490,9 +490,9 @@
   }
   function moodBox(g) {
     var box = el("div", { class: "cr-mood" }), md = g.mood;
-    box.appendChild(el("div", { class: "cr-h", text: L("💬 Hur mår truppen?", "💬 How's the squad?") }));
+    box.appendChild(el("div", { class: "cr-h", text: L("💬 Hur mår gruppen?", "💬 How's the group?") }));
     if (!md) {
-      box.appendChild(A.btn(L("💬 Fråga truppen", "💬 Ask the squad"), "btn-block", function () {
+      box.appendChild(A.btn(L("💬 Fråga gruppen", "💬 Ask the group"), "btn-block", function () {
         call("crew_mood_start", { p_group_id: view.gid }).then(function (r) {
           if (r.error) return err(r);
           seenAdd("m" + r.data.id);
@@ -520,7 +520,7 @@
     var tot = (md.bra | 0) + (md.snurr | 0) + (md.hem | 0);
     if (tot) {
       var k = md.snurr ? "moodSum.snurr" : md.hem ? "moodSum.hem" : md.bra === tot ? "moodSum.allBra" : "moodSum.mixed";
-      box.appendChild(el("div", { class: "cr-msum", text: pick(k, { n: md.snurr ? md.snurr : md.hem }) + (md.waiting ? " · " + md.waiting + L(" har int' svarat", " not answered") : "") }));
+      box.appendChild(el("div", { class: "cr-msum", text: pick(k, { n: md.snurr ? md.snurr : md.hem }) + (md.waiting ? " · " + md.waiting + L(" har inte svarat", " not answered") : "") }));
     }
     var ans = md.answers || [];
     if (ans.length) box.appendChild(el("div", { class: "cr-mans", text: ans.map(function (a) {
@@ -532,7 +532,7 @@
       dz.forEach(function (a) {
         var near = (a.near || []).filter(function (n) { return n; });
         care.appendChild(el("div", { class: "cr-care-who", text: "😵 " + (a.is_me ? L("Du", "You") : a.name) + (a.bar_name ? " @ " + a.bar_name : "") + " · " +
-          (near.length ? L("nära: ", "near: ") + near.join(", ") : L("ingen i truppen nära", "nobody from the squad near")) }));
+          (near.length ? L("nära: ", "near: ") + near.join(", ") : L("ingen i gruppen nära", "nobody from the group near")) }));
       });
       var tips = el("ul", { class: "cr-tips" });
       (T("snurrTips") || []).forEach(function (t) { tips.appendChild(el("li", { text: t })); });
@@ -558,7 +558,7 @@
   function paneTorch(p, t) {
     var gid = view.gid;
     if (!t) { p.appendChild(el("p", { class: "muted cr-wait", text: L("Letar efter facklan …", "Looking for the torch …") })); return; }
-    if (t.error) { p.appendChild(el("p", { class: "muted", text: t.missing ? L("Facklan finns inte på servern än.", "The torch is not on the server yet.") : L("Kunde int' hämta facklan.", "Could not load the torch.") })); return; }
+    if (t.error) { p.appendChild(el("p", { class: "muted", text: t.missing ? L("Facklan fungerar inte just nu. Försök igen senare.", "The torch does not work right now. Try again later.") : L("Kunde inte hämta facklan.", "Could not load the torch.") })); return; }
     p.appendChild(el("p", { class: "cr-sub", text: L("En fackla per stad och kväll. Ge den till en annan grupp som är ute — de har 10 min att ta emot, annars vandrar den vidare själv.",
       "One torch per town per night. Pass it to another group that is out — they have 10 min to accept, or it wanders on.") }));
     if (t.no_town) { p.appendChild(el("div", { class: "cr-torch none", text: L("📍 Checka in eller släpp en pin så vet vi vilken stad du är i.", "📍 Check in or drop a pin so we know your town.") })); return; }
@@ -575,7 +575,7 @@
           loadTorchView(view); soon();
         });
       }));
-      else p.appendChild(el("p", { class: "muted", text: fill(L("Nån i gruppen måste vara ute i {stad} (incheckad eller med pin).", "Someone in the group must be out in {stad} (checked in or with a pin)."), { stad: stad }) }));
+      else p.appendChild(el("p", { class: "muted", text: fill(L("Någon i gruppen måste vara ute i {stad} (incheckad eller med pin).", "Someone in the group must be out in {stad} (checked in or with a pin)."), { stad: stad }) }));
       return;
     }
     var holderMine = t.holder_group === gid;
@@ -675,8 +675,8 @@
   /* --- 6 📼 Kvällsrepris --- */
   function paneReplay(p, g) {
     p.appendChild(el("div", { class: "cr-rp-intro", html: '<div class="cr-rp-ic" aria-hidden="true">📼</div><div>' +
-      esc(L("Gårdagens kväll som film: truppens incheckningar och pins på kartan, minut för minut. Bara krogpunkter och grova områden — aldrig hem.",
-        "Last night as a film: the squad's check-ins and pins on the map, minute by minute. Bar points and rough areas only — never homes.")) + "</div>" }));
+      esc(L("Gårdagens kväll som film: gruppens incheckningar och pins på kartan, minut för minut. Bara krogpunkter och grova områden — aldrig hem.",
+        "Last night as a film: the group's check-ins and pins on the map, minute by minute. Bar points and rough areas only — never homes.")) + "</div>" }));
     if (g.replay) p.appendChild(A.btn(L("▶️ Spela upp kvällen", "▶️ Play the night"), "btn-amber btn-block cr-play", function () { startReplay(view.gid); }));
     else p.appendChild(el("p", { class: "muted", text: T("replayClosed") }));
   }
@@ -923,7 +923,7 @@
     // "Sluta dricka / Jag är hemma" sheet: one quiet "Hej då" button for the groups.
     stopSheet: function (body) {
       if (!on() || !P || !(P.groups || []).length || (P.me && P.me.bye_at)) return;
-      body.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [A.btn(L("👋 Säg hej då till truppen", "👋 Say bye to the squad"), "btn-block", function () { A.closeSheet(); bye(true); })]));
+      body.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [A.btn(L("👋 Säg hej då till gruppen", "👋 Say bye to the group"), "btn-block", function () { A.closeSheet(); bye(true); })]));
     }
   };
 })();

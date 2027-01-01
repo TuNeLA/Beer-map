@@ -143,7 +143,7 @@
       : (krog ? L("Fråga så att spionen inte fattar.", "Ask so the spy does not get it.") : L("Ledtråd ja, ordet nej.", "Give a clue, not the word.")) }));
   }
   function impCard(d, compact) {
-    var card = el("button", { type: "button", class: "pt-secret imp-card" + (compact ? " compact" : ""), "aria-pressed": "false", style: "touch-action:none",
+    var card = el("button", { type: "button", class: "pt-secret imp-card" + (compact ? " compact" : "") + ((d.pub || {}).hint || (d.pub || {}).mode === "krog" ? " has-h" : ""), "aria-pressed": "false", style: "touch-action:none",
       "aria-label": L("Ditt hemliga kort. Håll nere för att se.", "Your secret card. Hold to see.") });
     var t = null, R = K.R;
     function show(v) {
@@ -339,7 +339,7 @@
     var over = leftMs(d, pub.vote_end) <= 0, all = need.length > 0 && done >= need.length;
     main.appendChild(head(d));
     main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "ballot" }),
-      H(pub.revote ? L("Omröstning mellan de två", "Re-vote between the two") : L("Rösta på era lurar!", "Vote on your phones!"), "xl"),
+      H(pub.revote ? L("Omröstning mellan de två", "Re-vote between the two") : L("Rösta på era telefoner!", "Vote on your phones!"), "xl"),
       P(pub.revote ? (pub.tied || []).map(function (x) { return x.name; }).join(L(" eller ", " or ")) : L("Vem är impostern? Diskutera högt, rösta tyst.", "Who is the imposter? Talk out loud, vote in secret."))]));
     var vc = voteClock(d); if (vc) main.appendChild(vc);
     main.appendChild(progress(d));
@@ -385,7 +385,7 @@
   function h(main, d, foot) {
     if (d.phase === "roles") {
       main.appendChild(head(d));
-      main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "shh" }), H(L("Kolla era lurar i hemlighet!", "Check your phones in secret!"), "xl"),
+      main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "shh" }), H(L("Kolla era telefoner i hemlighet!", "Check your phones in secret!"), "xl"),
         P(L("Håll fingret på kortet för att se det. Visa inte skärmen för någon.", "Hold your finger on the card to see it. Do not show your screen."))]));
       main.appendChild(progress(d));
       foot.appendChild(btn(L("Starta orden", "Start the clues"), "pt-go pt-xl", function () { act("next"); }, { "data-gi": "play" }));

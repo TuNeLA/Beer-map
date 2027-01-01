@@ -1,6 +1,7 @@
 /* PintsNow — X8 weak-signal mode (lane x8, 11 Nov 2026; PLAN-TUESDAY "X8"). Loaded before app.js. window.X8.
    1. ÖL! outbox: a beer tap that can not reach the server (offline, timeout, fetch error, 5xx) is kept here and sent later.
-      localStorage "olnu.x8.outbox" (memory fallback when storage fails), max 5 items, each dropped 90 min after the tap.
+      localStorage "olnu.x8.outbox" (memory fallback when storage fails), max 5 items, each dropped 90 min after the tap,
+      and at 05:00 (R-70: a tap from 04:40 must not start the next night). The person is told once (bind({ gone })).
       Item = { id (made on the phone), at (tap time), lat, lng, precise, home, ghost, sent (1st send time), tries, next }.
       1 Jan 2027 (lane offline): the queue moved to js/outbox.js (ÖL! and Annat in ONE queue, kept until 05:00, old drinks in one
       call, never counted twice). Left here: load() = what an older version kept; bind() gives it to the new queue once.
@@ -24,10 +25,11 @@
   var TTL = 24 * 3600e3, SNAP_MS = 3 * 3600e3, SNAP_EVERY = 60e3;
   var P = {
     "x8.pending": "🍺 Skål! Ölen räknas…",
-    "x8.queued": "📡 Ölen ä sparad. Skickas när du har täckning.",
+    "x8.queued": "📡 Ölen är sparad. Skickas när du har täckning.",
     "x8.queuedN": "📡 {n} öl sparade. Skickas när du har täckning.",
     "x8.full": "📡 Fem öl väntar redan på täckning. Ta det lugnt en stund!",
-    "x8.sent": "📡 Ölen från {time} ä skickad",
+    "x8.sent": "📡 Ölen från {time} är skickad",
+    "x8.night": "Ölen från {time} räknades inte. Natten tog slut klockan 05.",
     // review13 T-40 (UX-16, DR-19): "Senast uppdaterad" read like news; it shows only when the data is > 2 min old
     "x8.stale": "Data från {time} · uppdaterar…",
     "x8.off": "Offline · data från {time}",   // uifix4 (design review small fix 26): offline says so
@@ -50,6 +52,7 @@
     "x8.queuedN": "📡 {n} beers saved. They are sent when you have signal.",
     "x8.full": "📡 Five beers are already waiting for signal. Take it easy for a bit!",
     "x8.sent": "📡 Your beer from {time} is sent",
+    "x8.night": "Your beer from {time} did not count. The night ended at 05:00.",
     "x8.stale": "Data from {time} · updating…",
     "x8.off": "Offline · data from {time}",
     "x8.offnone": "Offline · no signal right now",
@@ -85,14 +88,20 @@
   function load() {
     var q = lsGet(KEY);
     if (!Array.isArray(q)) q = mem ? mem.slice() : [];
-    var t = now();
-    return q.filter(function (x) { return x && x.id && isFinite(x.at) && t - x.at < TTL && t - x.at > -60e3 && isFinite(x.lat) && isFinite(x.lng); });
+    var t = now(), old = [];
+    q = q.filter(function (x) {
+      if (!(x && x.id && isFinite(x.at) && t - x.at < TTL && t - x.at > -60e3 && isFinite(x.lat) && isFinite(x.lng))) return false;
+      if (nightOf(x.at) === nightOf(t)) return true;
+      old.push(x); return false;
+    });
+    if (old.length && live) { save(q); log("drop", { why: "night", n: old.length }); old = old.filter(function (x) { return !x.sent; }); if (old.length && gone) setTimeout(function () { gone(old[0]); }, 0); }
+    return q;
   }
   // memory copy only while storage fails (private mode / quota): the outbox then lives for this page only
   function save(q) { var ok = q.length ? lsSet(KEY, q) : lsSet(KEY, null); mem = ok ? null : q.slice(); }
 
   /* ---------- flush ---------- */
-  var send = null, live = false, busy = false, timer = null, me = null, skew = 0, bootAt = now();
+  var send = null, gone = null, live = false, busy = false, timer = null, me = null, skew = 0, bootAt = now();
   function driving() { try { return !!(window.SKJUTS && window.SKJUTS.driving && window.SKJUTS.driving()); } catch (e) { return false; } }
   // What the last good map poll said about me, the clock difference (server - phone, ms) and when it came.
   function server() { return { me: me, skew: skew, at: lastGood }; }
@@ -478,6 +487,7 @@
   function bind(o) {
     o = o || {};
     if (typeof o.send === "function") send = o.send;
+    if (typeof o.gone === "function") gone = o.gone;
     if (o.live != null) live = !!o.live;
     A = o.api || A;
     if (live && offNow()) setTimeout(show, 0);

@@ -102,6 +102,7 @@
   function tx(key, v) {
     var a = TX[key], s = Array.isArray(a[0]) ? pick(key, a) : a;
     s = sv() ? s[0] : s[1];
+    if (v && +v.n === 1) s = String(s).replace(/\{n\} drycker( loggade)?/, function (m, x) { return L("1 dryck", "1 drink") + (x ? x.slice(0, -1) : ""); }).replace("{n} drinks", "1 drink");   // R-37
     return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
   }
   function hm(iso) {
@@ -146,7 +147,7 @@
     load(night).then(function (d) {
       if (!document.body.contains(root)) return;
       root.innerHTML = "";
-      if (!d) { root.appendChild(el("p", { class: "muted", text: L("Kunde int' hämta loggen. Kolla nätet.", "Could not load the log. Check the network.") })); return; }
+      if (!d) { root.appendChild(el("p", { class: "muted", text: L("Kunde inte hämta loggen. Kolla nätet.", "Could not load the log. Check the network.") })); return; }
       var s = d.stats || {}, items = d.items || [], nights = d.nights || [];
       // night chips (one scroll row)
       var curNight = String(d.night);
@@ -173,13 +174,13 @@
       // the same rule as the ÖL! button and the driver sheet). Before: a small "Ångra" on the newest timeline row, far down.
       var lastI = undoRowAt(d, items);
       if (lastI >= 0) root.appendChild(undoRow(root, night, items[lastI]));
-      root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : tx("empty") }));
+      root.appendChild(el("p", { class: "nl-lead", text: n ? tx("head", { n: n }) : window.OLNU_STORE ? window.I18N.L("Inga drycker loggade ikväll.", "No drinks logged tonight.") : tx("empty") }));
       // stats grid
       var span = s.first_at ? hm(s.first_at) : "–", last = s.last_at && s.last_at !== s.first_at ? hm(s.last_at) : "";
       var grid = el("div", { class: "nl-grid nl-g3" });
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
-      [[String(n), L("drycker", "drinks")],
-        [span, last ? L("sista ", "last ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
+      [[String(n), n === 1 ? L("dryck", "drink") : L("drycker", "drinks")],
+        [span, last ? L("sista ", "last ") + last : L("första", "first")], [String(s.bars | 0), (s.bars | 0) === 1 ? L("ställe", "place") : L("ställen", "places")]].forEach(function (x) {
         grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
       });
       root.appendChild(grid);
@@ -324,7 +325,7 @@
       box.appendChild(el("div", { class: "hm-ic", "aria-hidden": "true", html: ic }));
       box.appendChild(el("h2", { class: "hm-title", text: homePick("title") }));
       box.appendChild(el("p", { class: "hm-line", text: homePick("line") }));
-      if (n > 0) box.appendChild(el("div", { class: "hm-total" }, [el("b", { text: String(n) }), el("span", { text: L("drycker ikväll", "drinks tonight") })]));
+      if (n > 0) box.appendChild(el("div", { class: "hm-total" }, [el("b", { text: String(n) }), el("span", { text: n === 1 ? L("dryck ikväll", "drink tonight") : L("drycker ikväll", "drinks tonight") })]));
       var row = el("div", { class: "hm-row" });
       var ok = el("button", { type: "button", class: "btn btn-amber hm-ok", text: L("Godnatt", "Good night") });
       ok.addEventListener("click", homeClose);

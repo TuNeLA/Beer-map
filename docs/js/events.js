@@ -44,11 +44,11 @@
     pending: ["⏳ väntar på godkännande", "⏳ waiting for approval"],
     open: ["🌐 Läs mer", "🌐 More"],
     goBody: ["📅 {title} {tid}", "📅 {title} {tid}"],
-    goOk: DIALEKT.list({0: "events.goOk#0#4", 1: "events.goOk#1#4", 3: "events.goOk#2#4", 4: "events.goOk#3#4"}, ["🪖 Inkallelsen är ute! Truppen marscherar mot {bar}.", "🪖 Kallat! Nu vet gänget var striden står: {bar}.",
-      "📯 Samling vid {bar}! Inkallelsen gick ut.", "🪖 Order skickad: {bar}, {tid}. Den som kommer sist bjuder på vatten.",
+    goOk: DIALEKT.list({0: "events.goOk#0#4", 1: "events.goOk#1#4", 3: "events.goOk#2#4", 4: "events.goOk#3#4"}, ["🪖 Samlingen är ute! Truppen marscherar mot {bar}.", "🪖 Kallat! Nu vet gänget var striden står: {bar}.",
+      "📯 Samling vid {bar}! Samlingen gick ut.", "🪖 Order skickad: {bar}, {tid}. Den som kommer sist bjuder på vatten.",
       "🥁 Trumman går! Gänget är kallat till {bar}."]),
     pickGroup: ["Vilken grupp kallar du?", "Which group?"],
-    noGroup: ["Du behöver en grupp för att kalla in folk. 👥 Grupper → skapa en.", "You need a group to call people. 👥 Groups → create one."],
+    noGroup: ["Du behöver en grupp för att samla folk. 👥 Grupper → skapa en.", "You need a group to call people. 👥 Groups → create one."],
     sent: DIALEKT.list("events.sent", ["📅 Tack! Tipset är hos högkvarteret. Syns för alla när det är godkänt.", "📅 Inrapporterat! Generalstaben granskar och godkänner.",
       "📅 Mottaget, soldat. Eventet syns för dig nu och för alla efter godkännande.", "📅 Tack för spaningen! Godkännande pågår."], {n: 4}),
     sentEn: ["📅 Thanks! It shows for everyone once approved."],
@@ -60,9 +60,9 @@
     send: ["📤 Skicka tips", "📤 Send"],
     noBars: ["Inga krogar i närheten på kartan. Zooma in där eventet är.", "No bars near the map centre. Zoom in where it is."],
     errs: { invalid_event: ["Kolla titeln (3–80 tecken, inga länkar) och tiden (inom 60 dagar).", "Check the title (3–80 chars, no links) and the time (within 60 days)."],
-      slow_down: ["Lugn i stormen – vänta en halv minut.", "Easy – wait half a minute."], outside_sweden: ["Den platsen hittar vi int'.", "Unknown place."],
+      slow_down: ["Lugn i stormen – vänta en halv minut.", "Easy – wait half a minute."], outside_sweden: ["Den platsen hittar vi inte.", "Unknown place."],
       tip_limit: ["Max 3 tips om dan. Spara resten till i morgon, spanare.", "Max 3 tips a day. Save the rest for tomorrow."],   // ownerfix 7 (0497)
-      error: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."] },
+      error: ["Något gick fel. Försök igen.", "Something went wrong. Try again."] },
     // bar report
     rep: ["🚩 Fel plats / stängt?", "🚩 Wrong place / closed?"],
     repTitle: ["🚩 Rapportera krogen", "🚩 Report this bar"],
@@ -71,7 +71,7 @@
     repNote: ["Kort förklaring (valfri)", "Short note (optional)"],
     repSend: ["📤 Skicka rapport", "📤 Send report"],
     repOk: DIALEKT.list({0: "events.repOk#0#4", 1: "events.repOk#1#4", 2: "events.repOk#2#4", 4: "events.repOk#3#4"}, ["🚩 Tack! Kartografen är underrättad.", "🚩 Rapporten är inne. Vi kollar krogen.", "🚩 Tack! Kartografen är underrättad.",
-      "🚩 Tack för spaningen! Fel på kartan ä fiendens bästa vän.", "🚩 Noterat i liggaren. Tack, soldat."]),
+      "🚩 Tack för spaningen! Fel på kartan är fiendens bästa vän.", "🚩 Noterat i liggaren. Tack, soldat."]),
     repAgain: ["🚩 Du har redan rapporterat den här. Vi uppdaterade din rapport.", "🚩 Updated your earlier report."],
     repErr: { slow_down: ["Lugn – max 10 rapporter om dan.", "Max 10 reports a day."], invalid_msg: ["Max 200 tecken, inga länkar.", "Max 200 chars, no links."] },
     news: DIALEKT.list("events.news", ["📅 Ikväll i {stad}: {title} på {bar} kl {tid}.", "🎤 Underrättelse: {title} vid {bar} {tid}. Klä dig för strid.",
@@ -193,7 +193,7 @@
     Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return okT ? A.rpc("create_rally", params) : { tx: 1 }; }).then(function (r) {   // left T-05b
       if (b) b.disabled = false;
       if (r.tx) return;
-      if (r.error) { var c = U.errCode(r.error); A.toast(c === "slow_down" ? L("Lugn – en inkallelse per 3 min.", "Easy – one call-out per 3 min.") : errText("error"), { err: true }); return; }
+      if (r.error) { var c = U.errCode(r.error); A.toast(c === "slow_down" ? L("Lugn – en samling per 3 min.", "Easy – one gathering per 3 min.") : errText("error"), { err: true }); return; }
       var j = A.parseData(r.data);
       if (j && j.id) A.invoke("notify-group", { event: "rally", rally_id: j.id });
       A.toast(fill(pick("goOk", sv() ? T.goOk : ["🪖 Called! The squad marches to {bar}."]), { bar: bar, tid: tid }));
@@ -287,7 +287,7 @@
           var dd = null; try { dd = A.parseData ? A.parseData(r.data) : r.data; } catch (x) {}
           A.closeSheet();
           // ownerfix 7 (0497): a known bar + a trusted sender (or a 2nd person with the same tip) = on the map at once
-          if (dd && dd.status === "ok") A.toast(dd.dup ? L("📅 Nån annan tipsade samma sak – nu syns det för alla. Tack!", "📅 Someone tipped the same – now everyone sees it. Thanks!") :
+          if (dd && dd.status === "ok") A.toast(dd.dup ? L("📅 Någon annan tipsade samma sak – nu syns det för alla. Tack!", "📅 Someone tipped the same – now everyone sees it. Thanks!") :
             L("📅 Ute på kartan! Alla ser tipset nu.", "📅 On the map! Everyone sees it now."), { ms: 4500 });
           else A.toast(sv() ? pick("sent", T.sent) : T.sentEn[0]);
           load(true, 7);

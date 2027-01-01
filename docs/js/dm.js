@@ -61,11 +61,11 @@
 
   /* ---------- texts (dalmål + spec-ops, many variants) ---------- */
   var T = {
-    empty: ["👋 Säg hej till {namn}! Bara ni två ser dä här.", "📡 Säker linje till {namn} uppkopplad. Skriv nåt.",
-      "🤫 Hemlig kanal mä {namn}. Ingen annan i truppen ser nåt.", "✉️ Tomt än så länge. Skicka en bärs-inbjudan till {namn}?",
+    empty: ["👋 Säg hej till {namn}! Bara ni två ser det här.", "📡 Säker linje till {namn} uppkopplad. Skriv något.",
+      "🤫 Hemlig kanal med {namn}. Ingen annan i gruppen ser något.", "✉️ Tomt än så länge. Skicka en bärs-inbjudan till {namn}?",
       "🪖 Privat radio till {namn}. Över.", "👀 Ingen har sagt nå än. Bryt tystnaden, soldat!"],
     note: ["🔒 Bara ni två ser chatten. Sparas i 7 dagar.", "🔒 Privat linje. Försvinner efter 7 dagar.",
-      "🔒 Ingen annan ser dä här. Meddelanden lever i 7 dagar."],
+      "🔒 Ingen annan ser det här. Meddelanden lever i 7 dagar."],
     // fixS T-23: the blocked side sees exactly what happened (the chat is closed), no "just nu" that promises it opens again
     blockedMe: ["Chatten är stängd. Du kan inte skriva till {namn} här."],
     notFriends: ["Ni är inte vänner längre, så chatten är stängd.", "Ingen gemensam grupp eller vänskap längre. Du kan bara läsa."],
@@ -83,8 +83,8 @@
     muted: ["Notiser av för {namn}."],
     unmuted: ["Notiser på för {namn}."],
     toast: ["💬 {namn}: {text}", "💬 Nytt från {namn}: {text}", "📨 {namn} skriver: {text}", "📡 Privat från {namn}: {text}"],
-    notFriend: ["Ni måste va vänner eller i samma grupp för att skriva.", "Bara vänner och gruppkompisar kan få meddelanden."],
-    fail: ["Hä gick int'. Försök igen.", "Signalen bröts. Försök igen."]
+    notFriend: ["Ni måste vara vänner eller i samma grupp för att skriva.", "Bara vänner och gruppkompisar kan få meddelanden."],
+    fail: ["Det gick inte. Försök igen.", "Signalen bröts. Försök igen."]
   };
   function P(key, o) { return fill(pick(key, T[key]), o || {}); }
   // fixS: the block / safety lines are plain Swedish on purpose (no dialect: they must say exactly what happens)
@@ -156,7 +156,7 @@
     var go = function () {
       rpc("dm_open", p).then(function (r) {
         if (btn) btn.disabled = false;
-        if (r.error) { A.toast(off ? L("Meddelanden finns int' på servern än.", "Messages are not on the server yet.") : errText(codeOf(r.error)), { err: true }); return; }
+        if (r.error) { A.toast(off ? L("Meddelanden fungerar inte just nu. Försök igen senare.", "Messages do not work right now. Try again later.") : errText(codeOf(r.error)), { err: true }); return; }
         var t = A.parseData(r.data);
         if (!t || !t.group_id) { A.toast(pick("fail", T.fail), { err: true }); return; }
         var have = byGid(t.group_id);
@@ -503,7 +503,7 @@
       // on + full: block_user first (the person), then the thread flag. off: both off (a full block made here or elsewhere).
       var first = full ? blockPerson(g.id, nm, on) : Promise.resolve({});
       first.then(function (r0) {
-        if (on && full && r0 && r0.error) { blockB.disabled = false; A.toast(missing(r0.error) ? L("Blockera finns inte på servern än.", "Block is not on the server yet.") : errText(codeOf(r0.error)), { err: true }); return; }
+        if (on && full && r0 && r0.error) { blockB.disabled = false; A.toast(missing(r0.error) ? L("Det går inte att blockera just nu. Försök igen senare.", "You cannot block right now. Try again later.") : errText(codeOf(r0.error)), { err: true }); return; }
         rpc("dm_block", { p_group_id: g.id, p_on: on }).then(function (r) {
           blockB.disabled = false;
           if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }

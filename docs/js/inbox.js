@@ -62,7 +62,7 @@
   }
 
   /* ---------- texts ---------- */
-  var HEAD = [["Allt som väntar på dig. Svara direkt här.", "Everything waiting for you. Answer right here."], ["Order, förfrågningar och inkallelser – på ett ställe.", "Orders, requests and call-outs – in one place."]];
+  var HEAD = [["Allt som väntar på dig. Svara direkt här.", "Everything waiting for you. Answer right here."], ["Order, förfrågningar och samlingar – på ett ställe.", "Orders, requests and gatherings – in one place."]];
   function P(a) { var x = pick(a[0][0], a); return sv() ? x[0] : x[1]; }
 
   /* ---------- data ---------- */
@@ -231,7 +231,7 @@
       tap = function () { openInv(x.id); };
     } else if (x.type === "status") {
       ico = "camera"; acc = "cam"; title = L("Lägesrapport! " + (x.from || L("Chefen", "The chief")) + " vill se läget", "Status report! " + (x.from || "The chief") + " wants a photo");
-      sub = (x.group_name || "") + " · " + L("svara mä ett foto", "answer with a photo");
+      sub = (x.group_name || "") + " · " + L("svara med ett foto", "answer with a photo");
       acts = [act(L("Svara", "Answer"), "yes", function () { if (window.CHIEF && window.CHIEF.openStatusLink) window.CHIEF.openStatusLink(x.id); })];
     } else if (x.type === "rally") {
       ico = "megaphone"; acc = "safe"; title = (x.name || "?") + ": " + (x.body || L("Kom hit!", "Come here!"));
@@ -241,7 +241,7 @@
         act("", "x", function (b) { rally(x, "no", b); }, NO)];
     } else if (x.type === "duel") {
       ico = "swords"; acc = "games"; title = L((x.opp || "?") + " utmanar " + (x.group_name || "er") + "!", (x.opp || "?") + " challenges " + (x.group_name || "you") + "!");
-      sub = L("Gängkamp ikväll. Svara innan " + (x.answer_by ? U.timeHM(x.answer_by) : "kl 05"), "Gang battle tonight. Answer before " + (x.answer_by ? U.timeHM(x.answer_by) : "05:00"));
+      sub = L("Gruppkamp ikväll. Svara innan " + (x.answer_by ? U.timeHM(x.answer_by) : "kl 05"), "Group battle tonight. Answer before " + (x.answer_by ? U.timeHM(x.answer_by) : "05:00"));
       tap = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };   // fixS T-13: the Gängkamp sheet
       acts = [act(L("Anta", "Accept"), "yes", function (b) { duel(x, true, b); }), act("", "x", function (b) { duel(x, false, b); }, NO)];
     } else if (x.type === "join") {
@@ -260,12 +260,12 @@
   }
   function cleanT(t, place) { try { if (window.INVITE && window.INVITE.cleanTitle) return window.INVITE.cleanTitle(t, place); } catch (e) {} return String(t || ""); }
   function gone(x) { answered[x.k] = Date.now(); items = items.filter(function (y) { return y.k !== x.k; }); paintBadge(); if (pane) render(pane, false); setTimeout(function () { load(true); }, 1500); }
-  function err(r) { A.toast(A.errMsg ? A.errMsg(r.error) : L("Dä gick int'. Försök igen.", "That failed. Try again."), { err: true }); }
+  function err(r) { A.toast(A.errMsg ? A.errMsg(r.error) : L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true }); }
   function friend(x, yes, b) {
     b.disabled = true;
     A.rpc("friend_answer", { p_id: +x.id, p_accept: !!yes, p_name: A.getName ? A.getName() || null : null }).then(function (r) {
       if (r.error) { b.disabled = false; err(r); return; }
-      A.toast(yes ? L(pick("fy", ["🤝 Nu ä ni vänner, " + (x.name || "") + " och du!", "🤝 Vänskap bekräftad. Skål på't!", "🤝 Ny kamrat i leden!"]), "🤝 You are friends now!") : L("Okej, nej tack.", "Okay, declined."), { id: "ib" });
+      A.toast(yes ? L(pick("fy", ["🤝 Nu är ni vänner, " + (x.name || "") + " och du!", "🤝 Vänskap bekräftad. Skål på det!", "🤝 Ny kamrat i leden!"]), "🤝 You are friends now!") : L("Okej, nej tack.", "Okay, declined."), { id: "ib" });
       gone(x);
       if (yes) friendsAgain();
     });
@@ -302,7 +302,7 @@
       // 12 s) does not hide it; that old toast for this duel goes away, it is answered.
       try { [].forEach.call(document.querySelectorAll("#toasts .toast"), function (t) { if (/utmanar|challenges/.test(t.textContent) && (!x.opp || t.textContent.indexOf(x.opp) >= 0)) t.remove(); }); } catch (e) {}
       var openG = function () { if (window.DUEL && window.DUEL.open && x.group_id) window.DUEL.open({ id: x.group_id, name: x.group_name || "" }); };
-      A.toast(yes ? L(pick("dy", ["⚔️ Duellen ä igång! Drick för gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Varje öl räknas till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
+      A.toast(yes ? L(pick("dy", ["⚔️ Duellen är igång! För gruppens ära.", "⚔️ Utmaningen antagen. Nu kör vi!", "⚔️ Krig! Duellen håller till kl 05."]), "⚔️ The duel is on!") : L("Duellen avböjd.", "Duel declined."),
         yes && x.group_id && window.DUEL && window.DUEL.open ? { id: "ib", ms: 6000, action: { label: L("Öppna", "Open"), fn: openG } } : { id: "ib" });
       gone(x);
     });
@@ -326,7 +326,7 @@
         if (r.error) { lsSet("olnu.jn.pending", null); err(r); render(pane, false); return; }
         var g = A.parseData(r.data) || {};
         lsSet("olnu.jn.done", x.code); lsSet("olnu.jn.pending", null);
-        A.toast(L("✅ Du ä med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
+        A.toast(L("✅ Du är med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
         try { A.refresh(); } catch (e) {}
         A.showGroups();
       });
@@ -339,10 +339,10 @@
     var i = h("span", { class: "ds-estate-i", "aria-hidden": "true" }); i.innerHTML = ic("inbox");
     box.appendChild(i);
     box.appendChild(h("b", { text: L("Inget väntar på dig", "Nothing is waiting for you") }));
-    box.appendChild(h("p", { text: L("Inbjudningar och frågor från gänget hamnar här. Du svarar direkt i listan.", "Invites and questions from your friends land here. You answer right in the list.") }));
+    box.appendChild(h("p", { text: L("Inbjudningar och frågor från gruppen hamnar här. Du svarar direkt i listan.", "Invites and questions from your friends land here. You answer right in the list.") }));
     if (window.INVITE && window.INVITE.openCreate) {
       var b = h("button", { type: "button", class: "ds-estate-a ib-none-inv", onclick: function () { try { window.INVITE.openCreate({}); } catch (e) {} } });
-      b.innerHTML = ic("user-plus") + "<span>" + esc(L("Bjud in gänget", "Invite your friends")) + "</span>";
+      b.innerHTML = ic("user-plus") + "<span>" + esc(L("Bjud in gruppen", "Invite your friends")) + "</span>";
       box.appendChild(b);
     }
     return box;
