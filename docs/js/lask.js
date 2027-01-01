@@ -34,7 +34,7 @@
       if (b.getAttribute("aria-label") !== T("lask.aria")) b.setAttribute("aria-label", T("lask.aria"));
       l.setAttribute("data-sub", T("lask.sub"));
     } else {   // back to ÖL!: only undo what we wrote
-      if (l.textContent === T("lask.label")) { busyWrite = true; l.textContent = saved && saved !== T("lask.label") ? saved : "ÖL!"; busyWrite = false; }
+      if (l.textContent === T("lask.label") && !(window.MAINKIND && window.MAINKIND.is("lask"))) { busyWrite = true; l.textContent = saved && saved !== T("lask.label") ? saved : "ÖL!"; busyWrite = false; }
       if (b.getAttribute("aria-label") === T("lask.aria")) b.removeAttribute("aria-label");
       l.removeAttribute("data-sub");
     }

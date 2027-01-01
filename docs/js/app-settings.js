@@ -443,6 +443,7 @@
       hub.appendChild(setRow(p[1], p[2], p[0] === "konto" ? kontoSub() : p[3], function () { openPage(p[0]); }, "set-r-" + p[0]));
     });
     hub.insertBefore(setRow("user-plus", I18N.L("Bjud in vänner", "Invite friends"), I18N.L("Länk och QR-kod", "Link and QR code"), showInvite, "set-r-bjud"), hub.querySelector(".set-r-hjalp"));
+    if (LIVE && window.MAINKIND) hub.insertBefore(setRow("beer", I18N.L("Stora knappen", "Big button"), window.MAINKIND.row(), window.MAINKIND.open, "set-r-knapp"), hub.querySelector(".set-r-karta"));   // lane drinks 6C: ÖL!, CIDER!, VIN! …
     function openPage(key) {
       fill();
       hub.hidden = true; if (tabs) tabs.hidden = true; backBtn.hidden = false;

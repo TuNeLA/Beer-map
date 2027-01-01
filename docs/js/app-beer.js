@@ -45,16 +45,6 @@
     if (!m || !m.lastTap) return 0;
     return Math.max(0, m.lastTap + U.COOLDOWN_MS - Date.now());
   }
-  // Ready again: the foam spills over the rim once (not on page load, not with reduced motion).
-  var cdWasOn = false;
-  function pintSpill(btnEl) {
-    var wrap = btnEl.parentNode;
-    if (window.FX && window.FX.reduced && window.FX.reduced()) return;
-    wrap.classList.remove("spill"); btnEl.classList.remove("ready-pop");
-    void wrap.offsetWidth;
-    wrap.classList.add("spill"); btnEl.classList.add("ready-pop");
-    setTimeout(function () { wrap.classList.remove("spill"); btnEl.classList.remove("ready-pop"); }, 1200);
-  }
   // The label of the round button. html = what to draw, text = what it reads as (others write textContent: then we draw again).
   function setLabel(html, text) {
     var lab = $("beer-label");
@@ -67,11 +57,14 @@
     return '<span class="bt-t' + (s.length > 4 ? " bt-long" : "") + '">' +
       s.split("").map(function (c) { return '<span class="' + (c === ":" ? "bt-c" : "bt-d") + '">' + U.esc(c) + "</span>"; }).join("") + "</span>";
   }
+  // R6 6A (lane drinks): the glass shows what I have in my hand. It stands still (62 %): no rising beer, no foam at the end. Both said "your next one is ready".
+  var FILL = "62%";
   function tickCooldown() {
-    var left = cooldownLeft(), btnEl = $("btn-beer"), ring = $("cd-ring"), wrap = btnEl.parentNode;
+    // MK (js/mainkind.js): my button is for cider, wine, a drink, 0,0 or soda: its own word, pause and "Ångra". null = beer.
+    var MK = window.MAINKIND ? window.MAINKIND.face() : null, left = MK ? MK.left : cooldownLeft(), btnEl = $("btn-beer"), ring = $("cd-ring"), wrap = btnEl.parentNode;
     // d-beer: after an accepted beer the button is "Ångra" for 10 s (undoSt.on). uWait = the short time between the server's
     // yes and that state: the pressed ÖL! face stays (no 10:00 flash before "Ångra").
-    var u = undoSt, uOn = !!(u && u.on), uWait = !!(u && !u.on);
+    var u = undoSt || (MK && MK.undo), uOn = !!(u && u.on), uWait = !!(u && !u.on);
     var on = left > 0 && !uWait;
     btnEl.classList.toggle("cooldown", on || uOn);
     btnEl.classList.toggle("undo", uOn);
@@ -94,34 +87,33 @@
       // the time left is drawn by CSS (data-left, beerui.css): the label text stays "Ångra"
       setLabel(undoIc(u.busy ? "hourglass" : "undo") + '<span class="bu-w"' + (u.busy ? "" : ' data-left="' + U.esc(uLeft) + '"') + ">" + U.esc(word) + "</span>", word);
       $("beer-sub").textContent = "";
-      btnEl.setAttribute("aria-label", tl("Ångra senaste ölen, " + uLeft + " kvar", "Undo the last beer, " + uLeft + " left"));
+      btnEl.setAttribute("aria-label", u.the ? tl("Ångra ", "Undo ") + u.the + ", " + uLeft + tl(" kvar", " left") : tl("Ångra senaste ölen, " + uLeft + " kvar", "Undo the last beer, " + uLeft + " left"));
+      if (u.the) wrap.style.setProperty("--bu-ring-ms", (u.end - u.at) + "ms");
       ring.style.strokeDashoffset = "0";   // beerui.css runs the ring down over the 10 s
       if (!PN.s.cdTimer) PN.s.cdTimer = setInterval(tickCooldown, 1000);
     } else if (on) {
       // The wait: only the time, in the middle of the glass (owner 15 Nov: no words before the time, no box around it).
       var mmss = U.mmss(left);
-      btnEl.disabled = true;
+      btnEl.disabled = !!PN.s.busy;   // a tap has an answer: js/waterglass.js (it never logs a drink)
       setLabel(timeHTML(mmss), mmss);
       $("beer-sub").textContent = "";
       btnEl.setAttribute("aria-label", tl("Paus, " + mmss + " kvar", "Pause, " + mmss + " left"));
       // Server wait may be longer than the local fallback (old server): clamp the ring to 0..1.
       ring.style.strokeDashoffset = String(RING_LEN * (1 - Math.min(1, left / U.COOLDOWN_MS)));
-      // Design pass 2: the button fills like a pint (14 % → 92 %), foam head on top, bubbles in the beer.
-      btnEl.style.setProperty("--fill", (14 + 78 * (1 - Math.min(1, left / U.COOLDOWN_MS))).toFixed(1) + "%");
+      btnEl.style.setProperty("--fill", FILL);
       if (!PN.s.cdTimer) PN.s.cdTimer = setInterval(tickCooldown, 1000);
     } else {
       if (PN.s.cdTimer) { clearInterval(PN.s.cdTimer); PN.s.cdTimer = null; }
       btnEl.disabled = !!(PN.s.busy || uWait);
       // T-19 (UX-04): the button never goes without a word. A tap whose answer takes > 0.9 s says "Skickar…" until the answer.
       var sending = !!(PN.s.busy && btnEl.classList.contains("busy"));
-      $("beer-label").textContent = sending ? tl("Skickar…", "Sending…") : t("beer"); $("beer-label")._pnH = "";
+      $("beer-label").textContent = sending ? tl("Skickar…", "Sending…") : MK && MK.word ? MK.word : t("beer"); $("beer-label")._pnH = "";
       btnEl.classList.toggle("sending", sending);
       $("beer-sub").textContent = t("beerSub");
-      btnEl.removeAttribute("aria-label");
+      if (MK && MK.word) btnEl.setAttribute("aria-label", MK.aria); else btnEl.removeAttribute("aria-label");
       ring.style.strokeDashoffset = String(RING_LEN);
-      if (cdWasOn && !uWait) pintSpill(btnEl);
     }
-    cdWasOn = on && !uOn;   // the foam spills when the WAIT ends (not when "Ångra" ends or a beer is undone)
+    if (window.WATERGLASS) window.WATERGLASS.paint(btnEl, on && !uOn ? left : 0, U.COOLDOWN_MS);
     wrap.classList.toggle("cd", on || uOn);
     fitBeerLabel();
   }
@@ -142,13 +134,14 @@
   window.addEventListener("resize", U.debounce(function () { fitKey = ""; fitBeerLabel(); }, 150));
   function setBusy(v) {
     // I-104: the pulsing "busy" look only when the answer takes > 0.9 s (a normal tap feels instant; the tap is blocked at once)
-    PN.s.busy = v; var b = $("btn-beer"); b.disabled = v || (cooldownLeft() > 0 && !(undoSt && undoSt.on));
+    PN.s.busy = v; var b = $("btn-beer"); b.disabled = v;
     clearTimeout(PN.s.busyT); if (v) PN.s.busyT = setTimeout(function () { if (PN.s.busy) { b.classList.add("busy"); tickCooldown(); } }, 900); else b.classList.remove("busy");
     if (!v) setTimeout(drainSheets, 80);
   }
   // E2 / B1 (owner default 24 Nov): the after-beer text is ONE plain fact (the outbox "sent" line used the level name + a
   // joke about the number before). The 5 / 10 / 15 card keeps its own tease + care text (owner 7 Nov).
-  function levelToast(n) { return tl("Öl nr " + n + " ikväll", "Beer no. " + n + " tonight"); }
+  // All beer = "Öl nr 3", else "Dryck nr 3": the number holds cider, wine … too (lane drinks).
+  function levelToast(n) { return othersNow() > 0 ? tl("Dryck nr " + n + " ikväll", "Drink no. " + n + " tonight") : tl("Öl nr " + n + " ikväll", "Beer no. " + n + " tonight"); }
   // v14: all drinks count. Drinks tonight after an accepted beer = beers + other drinks (server "me" or pin).
   function othersNow() {
     var oc = PN.s.meState ? PN.s.meState.other_count | 0 : 0, mine = myBeer();
@@ -174,7 +167,7 @@
     var taxi = "";
     try { taxi = window.EXTRAS && window.EXTRAS.taxiHTML ? window.EXTRAS.taxiHTML("to-taxi") : mods("medevacExtraHTML") || ""; } catch (e) { taxi = ""; }
     window.FX.takeover(at === 5 ? 1 : 2, {
-      title: tl("Öl nr " + total + " ikväll", "Beer no. " + total + " tonight"),
+      title: levelToast(total),
       sub: at === 5 ? tl("Ett glas vatten nu?", "A glass of water now?") : tl("Vatten, mat och någon som följer dig hem.", "Water, food and someone to walk you home."),
       extraHTML: taxi, actions: careActions(), hint: t("tapClose"), onClose: opts.onClose, ms: 9000 });
     return true;
@@ -299,19 +292,20 @@
   // uifix (final check): the PNI undo / hourglass icon, not the ↩️ / ⏳ emoji
   function undoIc(n) { var P = window.PNI; return P && P.svg && (!P.has || P.has(n)) ? P.svg(n, "undo-ic") : ""; }
   var undoing = false;
-  // button = an other control that asked (the "Ångra" row in Min kväll); cb(ok) when the answer is in.
-  function doUndo(button, cb) {
+  // button = an other control that asked (the "Ångra" row in Min kväll); cb(ok) when the answer is in. quiet = no words: js/drinks.js
+  // beerWasFree() says what happened (ÖL! that was alcohol-free).
+  function doUndo(button, cb, quiet) {
     if (undoing) return;
     undoing = true;
     var keep = button ? button.textContent : "";
     if (button) { button.disabled = true; button.textContent = t("undoBusy"); }
-    if (undoSt) { undoSt.busy = true; tickCooldown(); }
+    if (undoSt) { undoSt.busy = true; if (!quiet) tickCooldown(); }
     rpc("undo_beer").then(function (r) {
       undoing = false;
       if (r.error) {
         if (button) { button.disabled = false; button.textContent = keep; }
         if (undoSt) { undoSt.busy = false; if (Date.now() >= undoSt.end) undoSt = null; tickCooldown(); }
-        toast(t("undoFail"), { err: true });
+        if (!quiet) toast(t("undoFail"), { err: true });
         if (cb) cb(false);
         return;
       }
@@ -319,21 +313,19 @@
       clearUndo();
       if (PN.s.meState) PN.s.meState.undo_until = null;
       if (!d.ok) {
-        toast(d.reason === "limit" ? t("undoLimit") : d.reason === "no_beer" ? t("undoNone") : t("undoTooLate"), { ms: 5000 });
+        if (!quiet) toast(d.reason === "limit" ? t("undoLimit") : d.reason === "no_beer" ? t("undoNone") : t("undoTooLate"), { ms: 5000 });
         flushNotify(true);
         if (cb) cb(false);
         return;
       }
       cancelNotify();   // an undone milestone sends no push
-      toast(tl("Ölen togs bort.", "The beer was removed."), { ms: 4000, id: "undo", ok: true });   // ONE calm line: the answer to this tap (fixA P-27: check icon)
-      window.FX.vibrate([15, 30, 15]);
+      if (!quiet) { toast(tl("Ölen togs bort.", "The beer was removed."), { ms: 4000, id: "undo", ok: true }); window.FX.vibrate([15, 30, 15]); }   // ONE calm line: the answer to this tap (fixA P-27: check icon)
       var m = myNight() || {};
       m.count = d.beer_count | 0; m.lastTap = 0;   // the old cooldown comes back with the next poll
       U.ls.setJSON("olnu.night", m);
       if (PN.s.meState) PN.s.meState.beer_count = d.beer_count | 0;
       PN.s.lastAcceptAt = 0;
       mods("onBeerUndone", d);
-      cdWasOn = false;   // ready again without the "foam spills" effect
       tickCooldown(); updateCounts();
       refresh();
       if (cb) cb(true);
@@ -346,6 +338,7 @@
       return !undoing && (undoUntilMs > Date.now() || (isFinite(at) && at > Date.now()));
     },
     run: function (button, cb) { doUndo(button || null, cb); },
+    quiet: function (cb) { doUndo(null, cb, true); },
     drop: function () { if (!undoing) clearUndo(); },   // lateadd.js: a forgotten beer was added, the server's undo window is closed
     state: function () { return undoSt ? { on: undoSt.on, busy: undoSt.busy, left: undoSt.end - Date.now(), guard: undoSt.guard - Date.now() } : null; }
   };
@@ -474,6 +467,7 @@
     }, locError).catch(function () { beerSay(t("postFail"), { err: true }); })
       .then(function () { try { if (window.MYCOUNT && window.MYCOUNT.settle) window.MYCOUNT.settle(); } catch (e) {} setBusy(false); tickCooldown(); updateCounts(); });
   }
+  PN.put({ beerLeft: cooldownLeft, logBeer: beerTap });   // for js/waterglass.js and js/mainkind.js (modules, not app parts)
   // An accepted beer (a tap now, or q = a beer from the x8 outbox). Outbox beers: one calm line, no ÅNGRA, no push, no map jump.
   function beerDone(d, res, spot, ghost, before, q) {
     saveNight(d, true);
@@ -491,7 +485,7 @@
     uiTry("text", function () {
       text = levelToast(total) + (spot.home ? " · " + t("homeNote") : "");
       // the plain fact (store toast, screen readers). Not t("lvlN"): v14.js makes that "Nr N ikväll. Skål!" (a cheer).
-      fact = tl("Öl nr " + total + " ikväll", "Beer no. " + total + " tonight") + (spot.home ? " · " + t("homeNote") : "");
+      fact = levelToast(total) + (spot.home ? " · " + t("homeNote") : "");
     });
     var cls = l === 2 ? "med" : l === 1 ? "hot" : "";
     if (q) {

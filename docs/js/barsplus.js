@@ -480,10 +480,11 @@
     // lane mybeer: a plain kind of ANOTHER sort = not my exact beer any more (the same sort keeps it: a Blanc is still a "vete")
     if (!fromFav) { var cur = myNow(); if (cur && cur.t !== k) try { window.MYBEER.clear(); } catch (e) {} }
     U.ls.set(TYPE_KEY, k);
+    if (k === "alkfri" && window.DRINKS && window.DRINKS.beerWasFree()) return;   // ÖL! that was alcohol-free: it leaves the number (js/drinks.js)
     call("set_beer_type", { p_type: k }).then(function (r) {
       if (r.error) { if (!r.off && codeOf(r.error) !== "no_beer") A.toast(t("bpTypeFail"), { err: true }); return; }
       try { window.FX.vibrate(15); } catch (e) {}
-      if (fromFav) return;
+      if (fromFav || k === "alkfri") return;   // alkfri: js/drinks.js said it in one plain line
       if (window.OLNU_STORE) { A.toast((I.lang === "en" ? "Saved: " : "Sparat: ") + ((t("bpTypes") || {})[k] || k) + ".", { ms: 3000 }); return; }
       var lines = (t("bpTypeLines") || {})[k] || [];
       A.toast(pick("type" + k, lines), { cls: k === "alkfri" ? "water" : "skal", ms: 4500 });

@@ -426,7 +426,7 @@
 
   /* ---------- Categories for the mix ---------- */
   var GENERAL = { random: 1, total: 1, t1: 1, t2: 1, t3: 1, t4: 1, t5: 1, general: 1 };
-  var TOWN = { barReport: 1, barRate: 1, barRateHigh: 1, barStranger: 1, checkinCrowd: 1, anon: 1, anonSidetrack: 1,
+  var TOWN = { barReport: 1, barRate: 1, barRateHigh: 1, barStranger: 1, checkinCrowd: 1, anon: 1, drinkAnon: 1,
     calm: 1, forecast: 1, takeover: 1, queueLong: 1, queueNone: 1, hot: 1, med: 1, chaos: 1 };
   function catOf(x) {
     var cls = " " + (x.cls || "") + " ", k = String(x.k || "");
@@ -543,7 +543,7 @@
     var now = ctx.now || new Date(), prev = ctx.prev || [];
     var bp = window.BARSPLUS, bpTpl = [];
     try { bpTpl = bp && bp.newsTemplates ? bp.newsTemplates() || [] : []; } catch (e) { bpTpl = []; }
-    var tpl = (t("news") || []).concat(moreTemplates()).concat(gtTemplates()).concat(lvFriendTemplates()).concat(bpTpl), byKind = {};
+    var tpl = (t("news") || []).concat(moreTemplates()).concat(gtTemplates()).concat(lvFriendTemplates()).concat(bpTpl).concat((window.DRINKS && window.DRINKS.news) || []), byKind = {};
     lastBeers = beers; lastCtx = ctx;
     tpl.forEach(function (x) {
       if (!x || typeof x.k !== "string" || typeof x.f !== "function") return;
@@ -635,8 +635,8 @@
       var ti = titles[b.id];
       if (ti && friendAtBar(b) && Math.random() < 0.5) add("fTitle", { title: ti, name: b.friend_name, n: b.beer_count | 0 }, 1, "tk-friend");
     });
-    // v9: side tracks (other drinks). ctx.others = all live pins with other_count/other_kind.
-    // A side track is news for ~40 min after the drink (count went up). After that only now and then.
+    // v9: other drinks. ctx.others = all live pins with other_count/other_kind. News for ~40 min after the drink (count went up), after that
+    // only now and then. Since 1 Jan 2027 the lines are plain facts (js/drinks.js news): the 370 "sidetrack" jokes are not used any more.
     var nat = t("drinkNat") || {}, sideAnon = 0, nowT = now.getTime();
     (ctx.others || []).forEach(function (b) {
       if (!b || (b.other_count | 0) < 1) return;
@@ -646,12 +646,11 @@
       if (!seen || (b.other_count | 0) > seen.n) seen = sideSeen[key] = { n: b.other_count | 0, at: nowT };
       var fresh = nowT - seen.at < SIDE_FRESH_MS;
       if (!fresh && Math.random() > 0.12) return;
-      var sk = "sidetrack_" + (b.other_kind || "annat");
-      if (b.is_mine) add("meSidetrack", { drink: drink }, fresh ? 1 : 0, "tk-me");
-      else if (b.friend_name) add(byKind[sk] && Math.random() < 0.5 ? sk : "sidetrack", { name: b.friend_name, drink: drink }, fresh ? 2 : 0, "tk-friend");
+      if (b.is_mine) add("drinkMe", { drink: drink }, fresh ? 1 : 0, "tk-me");
+      else if (b.friend_name) add("drinkFriend", { name: b.friend_name, drink: drink }, fresh ? 2 : 0, "tk-friend");
       else if (sideAnon < 1) {
         var st = townAt(b.lat, b.lng);
-        if (st) { sideAnon++; add("anonSidetrack", { stad: st, anon: pick(anon), drink: drink }, 0); }
+        if (st) { sideAnon++; add("drinkAnon", { stad: st, drink: drink }, 0); }
       }
     });
 

@@ -119,7 +119,7 @@
   }
   function sync() {
     var b = $("btn-beer"), l = $("beer-label"); if (!b || !l || writing) return;
-    var c = current(), on = !!c && live() && !driving();
+    var c = current(), on = !!c && live() && !driving() && !(W.MAINKIND && W.MAINKIND.owns());   // my own button (CIDER! …, js/mainkind.js) wins over my beer
     if (D.body.classList.contains("pn-mybeer") !== on) D.body.classList.toggle("pn-mybeer", on);
     if (b.classList.contains("mb-on") !== on) b.classList.toggle("mb-on", on);
     paintVars(b, on ? c.look : null);

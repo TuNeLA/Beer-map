@@ -264,7 +264,7 @@
     var last = U.ls.getJSON(WHERE_KEY, null), night = myNight();
     var fresh = last && last.until > Date.now();
     var stayed = fresh && U.haversine(lat, lng, last.atLat, last.atLng) <= WHERE_STAY;
-    var first = !night || !(night.count | 0);
+    var first = (!night || !(night.count | 0)) && !(window.EXTRAS && window.EXTRAS.otherTonight && window.EXTRAS.otherTonight());   // lane drinks: a cider is a first drink too
     if (stayed && !first) {   // I-104 (owner 14 Nov: "where are you drinking? No, at home" on every tap): no more random re-ask
       return Promise.resolve(last.bar ? { lat: last.bar.lat, lng: last.bar.lng, precise: true, _ciBar: last.bar } : real);   // fixJ T-07
     }

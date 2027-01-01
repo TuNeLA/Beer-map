@@ -1,0 +1,74 @@
+// A small world for docs/js/drinks.js, waterglass.js and mainkind.js: fake clock, fake server, no browser (tests/unit/drinks.test.mjs).
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { DOCS, loadScript } from "./load.mjs";
+
+const tick = () => new Promise((r) => setImmediate(r));
+// just enough of an element for PN.el, querySelector(".a"), classList, attributes and clicks
+export class El {
+  constructor(tag, at = {}, kids = []) {
+    this.tagName = tag; this.at = {}; this.kids = []; this.on = {}; this.hidden = false; this.disabled = false; this.parent = null; this.style = { setProperty() {}, removeProperty() {} }; this.txt = "";
+    Object.entries(at || {}).forEach(([k, v]) => { if (k === "text") this.txt = String(v); else if (k === "html") this.html = v; else if (k === "onclick") this.on.click = [v]; else if (k === "hidden") this.hidden = !!v; else this.at[k] = String(v); });
+    (kids || []).filter(Boolean).forEach((k) => this.appendChild(k));
+  }
+  get className() { return this.at.class || ""; } set className(v) { this.at.class = v; }
+  get classList() { const s = () => new Set(this.className.split(/\s+/).filter(Boolean)), put = (x) => { this.at.class = [...x].join(" "); };
+    return { contains: (c) => s().has(c), add: (c) => { const x = s(); x.add(c); put(x); }, remove: (c) => { const x = s(); x.delete(c); put(x); }, toggle: (c, on) => { const x = s(), w = on === undefined ? !x.has(c) : on; if (w) x.add(c); else x.delete(c); put(x); return w; } }; }
+  get textContent() { return this.txt + this.kids.map((k) => k.textContent).join(""); } set textContent(v) { this.txt = String(v); this.kids = []; }
+  get innerHTML() { return this.html || ""; } set innerHTML(v) { this.html = v; }
+  get isConnected() { return !this.gone; } get offsetWidth() { return 1; }
+  setAttribute(k, v) { this.at[k] = String(v); } getAttribute(k) { return k in this.at ? this.at[k] : null; } removeAttribute(k) { delete this.at[k]; }
+  appendChild(k) { k.parent = this; this.kids.push(k); return k; } remove() { this.gone = true; if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this); }
+  addEventListener(n, f) { (this.on[n] = this.on[n] || []).push(f); } click() { if (!this.disabled) (this.on.click || []).forEach((f) => f({ target: this })); }
+  all() { return this.kids.flatMap((k) => [k, ...k.all()]); }
+  match(q) { return q.split(",").some((s) => (s.trim().match(/\.[\w-]+|\[[\w-]+(?:="[^"]*")?\]|^#?[\w-]+/g) || []).every((p) => p[0] === "." ? this.classList.contains(p.slice(1)) : p[0] === "#" ? this.at.id === p.slice(1) : p[0] === "[" ? (() => { const m = p.match(/\[([\w-]+)(?:="([^"]*)")?\]/); return m[1] in this.at && (m[2] === undefined || this.at[m[1]] === m[2]); })() : this.tagName === p)); }
+  querySelectorAll(q) { return this.all().filter((k) => k.match(q.trim().split(/\s+/).pop())); } querySelector(q) { return this.querySelectorAll(q)[0] || null; }
+  closest(q) { let n = this; while (n) { if (n.match(q)) return n; n = n.parent; } return null; }
+}
+
+// o: { now, beers, others, ls, store, lang, server(fn, args, world) → { data } | { error, status } }
+export function world(o = {}) {
+  const w = { now: Date.parse(o.now || "2026-11-13T20:00:00Z"), calls: [], toasts: [], count: [], ls: { ...(o.ls || {}) }, checkins: [], undone: 0, fetches: [], beers: o.beers || 0, others: o.others || 0, soft: { vatten: 0, lask: 0, last: -1e9 }, timers: [], id: 1 };
+  const RD = Date; class D extends RD { constructor(...a) { super(...(a.length ? a : [w.now])); } static now() { return w.now; } }
+  const btn = new El("button", { id: "btn-beer" }), body = new El("body"), dock = new El("div", { class: "dock" }); body.appendChild(dock); dock.appendChild(btn);
+  const L = {}, document = { body, readyState: "complete", visibilityState: "visible", createElement: (t) => new El(t), addEventListener: (n, f) => (L[n] = L[n] || []).push(f), querySelector: (q) => body.querySelector(q), getElementById: (i) => body.all().find((e) => e.at.id === i) || null };
+  const STR = { sv: {}, en: {} }, lang = o.lang || "sv";
+  const I18N = { lang, L: (s, e) => (lang === "en" ? e : s), add: (x) => ["sv", "en"].forEach((l) => Object.assign(STR[l], x[l] || {})), t: (k, ...a) => { const v = k in STR[lang] ? STR[lang][k] : STR.sv[k]; return typeof v === "function" ? v(...a) : v; } };
+  I18N.add({ sv: { kinds: { rom: ["", "Rom"], vin: ["", "Vin"], cider: ["", "Cider"], drink: ["", "Drink"], shot: ["", "Shot"], whisky: ["", "Whisky"], grogg: ["", "Grogg"], bubbel: ["", "Bubbel"], annat: ["", "Annat"] },
+    beer: "ÖL!", cooldownToast: (m) => "Paus. " + m + " kvar.", connecting: "Ansluter", postFail: "Fel", ghostToast: "Spökläge", invalidKind: "Okänd" }, en: { beer: "BEER!", cooldownToast: (m) => "Pause. " + m + " left." } });
+  const ls = { get: (k, d) => (k in w.ls ? w.ls[k] : d === undefined ? null : d), set: (k, v) => { w.ls[k] = String(v); }, del: (k) => { delete w.ls[k]; }, getJSON: (k, d) => { try { return k in w.ls ? JSON.parse(w.ls[k]) : d; } catch (e) { return d; } }, setJSON: (k, v) => { w.ls[k] = JSON.stringify(v); } };
+  const server = o.server || ((fn, a) => {
+    if (fn === "post_other_v2") { w.others++; return { data: { accepted: true, beer_count: w.beers, other_count: w.others, drinks: w.beers + w.others, lat: a.p_lat, lng: a.p_lng, wait_seconds: 0 } }; }
+    if (fn === "post_soft") { if (w.now - w.soft.last < 20000) return { error: { message: "slow_down" } }; w.soft.last = w.now; w.soft[a.p_kind]++; return { data: { ok: true, vatten: w.soft.vatten, lask: w.soft.lask } }; }
+    if (fn === "my_soft_tonight") return { data: { vatten: w.soft.vatten, lask: w.soft.lask } };
+    return { data: { ok: true } };
+  });
+  const rpc = (fn, a) => { w.calls.push([fn, a]); const r = server(fn, a, w); return r === "down" ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve(r); };
+  const PN = w.PN = { LIVE: true, s: { authed: true, busy: false, meState: { beer_count: w.beers, other_count: w.others } }, rpc, parseData: (d) => d, errMsg: (e, d) => d, signIn: () => Promise.resolve(), locError: () => w.toasts.push("loc"),
+    el: (t, a, k) => new El(t, a, k), toast: (s, x = {}) => { const el = new El("div", { class: "toast" }, [new El("span", { text: s })]); el.text = s; el.opts = x; w.toasts.push(s); w.toast = el; w.last = x; return el; }, toastClear() {},
+    openSheet: (t, f) => { w.title = t; w.sheet = new El("div"); f(w.sheet); }, closeSheet: () => { w.closed = (w.closed | 0) + 1; }, getPosition: () => Promise.resolve({ coords: { latitude: 60.15, longitude: 15.19, accuracy: 10 } }),
+    askWhere: () => Promise.resolve(w.spot === undefined ? { lat: 60.15, lng: 15.19, precise: true } : w.spot), myBeer: () => null, myCheckin: () => w.checkedIn || null, moveCheckin: (b) => w.checkins.push(b), refresh() {}, updateCounts() {}, tickCooldown() {},
+    drinkFx: () => false, beerLeft: () => w.beerLeft || 0, logBeer: () => { w.beer = (w.beer | 0) + 1; }, mod() {}, beerUndo: { open: () => !!w.undoOpen, state: () => null, quiet: (cb) => { w.undone++; w.beers--; PN.s.meState.beer_count--; cb(w.undoOk !== false); } } };
+  const U = loadScript("js/util.js").U; const next5 = (ms) => { const d = new RD(ms); d.setUTCHours(4, 0, 0, 0); if (d.getTime() <= ms) d.setUTCDate(d.getUTCDate() + 1); return d; };
+  const win = { PN, I18N, OLNU_STORE: !!o.store, OLNU_CONFIG: { SUPABASE_URL: "https://x.supabase.test", SUPABASE_ANON_KEY: "k" }, document,
+    U: { ls, mmss: U.mmss, drinks: U.drinks, missing: (e) => /PGRST202/.test(e.code || ""), errCode: (e) => String(e.message || ""), next5am: (d) => next5(d ? d.getTime() : w.now) },
+    EXTRAS: { ghostOn: () => !!w.ghost, otherTonight: () => w.others, award() {}, _other: { left: () => Math.max(0, (+w.ls["olnu.otherCd"] || 0) - w.now), set: (e) => { if (e > w.now) w.ls["olnu.otherCd"] = String(e); else delete w.ls["olnu.otherCd"]; }, paint() {}, keep: (h) => { w.kept = h; return true; }, gone() {}, log() {} } },
+    MYCOUNT: { early: (n) => w.count.push("early " + n), settle: () => w.count.push("settle"), onBeerAccepted: (d, i) => w.count.push("ok " + i.total) }, FX: { unlock() {}, vibrate() {}, sound: { clink() {} }, juice: { press: () => { w.pressed = (w.pressed | 0) + 1; } } },
+    X8: { add: () => ({ ok: false }), isNet: (e) => /fetch|network/i.test(String(e && e.message)) }, addEventListener: (n, f) => (L["w:" + n] = L["w:" + n] || []).push(f),
+    fetch: (u, x) => { w.fetches.push([u, x]); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(server(u.split("/rpc/")[1], JSON.parse(x.body), w).data) }); } };
+  const add = (f, ms, every) => { const t = { id: w.id++, at: w.now + (ms || 0), f, every: every ? ms : 0 }; w.timers.push(t); return t.id; }, drop = (id) => { w.timers = w.timers.filter((t) => t.id !== id); };
+  const g = { window: win, document, navigator: { get onLine() { return !w.offline; } }, localStorage: { getItem: (k) => (k === "olnu.auth" ? JSON.stringify({ access_token: "t" }) : w.ls[k] || null), setItem: (k, v) => { w.ls[k] = v; } }, Date: D, console, fetch: win.fetch,
+    setTimeout: (f, ms) => add(f, ms), setInterval: (f, ms) => add(f, ms, true), clearTimeout: drop, clearInterval: drop, PN };
+  Object.assign(win, { navigator: g.navigator, localStorage: g.localStorage });
+  const ctx = vm.createContext(g);
+  (o.files || ["drinks", "waterglass", "mainkind"]).forEach((f) => vm.runInContext(fs.readFileSync(path.join(DOCS, "js/" + f + ".js"), "utf8"), ctx, { filename: f }));
+  w.W = win; w.btn = btn; w.STR = STR;
+  w.settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
+  w.go = async (ms) => { const end = w.now + ms; await w.settle(); for (;;) { const t = w.timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; w.now = Math.max(w.now, t.at); if (t.every) t.at += t.every; else drop(t.id); t.f(); await w.settle(); } w.now = end; await w.settle(); };
+  w.hide = async () => { document.visibilityState = "hidden"; (L.visibilitychange || []).forEach((f) => f()); await w.settle(); };
+  w.press = async (down) => { const e = { target: btn, isTrusted: true, stopImmediatePropagation() { this.stopped = true; } }; if (down !== false) (L.pointerdown || []).forEach((f) => f(e)); for (const f of L.click || []) { f(e); if (e.stopped) break; } await w.settle(); return !!e.stopped; };
+  w.down = () => (L.pointerdown || []).forEach((f) => f({ target: btn }));
+  w.n = (fn) => w.calls.filter((c) => c[0] === fn).length;
+  return w;
+}
