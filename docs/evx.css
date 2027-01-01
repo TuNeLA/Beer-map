@@ -20,9 +20,9 @@
 .nl-kind{font-size:var(--fs-14)}
 .nl-hours{display:flex;align-items:flex-end;gap:4px;height:96px;padding:6px 8px 0;background:var(--ds-card,#19233a);border-radius:var(--ds-r-1,12px);border:1px solid var(--ds-border,rgba(255,255,255,.1))}
 .nl-hcol{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
-.nl-hcol i{display:block;width:70%;max-width:26px;background:var(--ds-amber,#f5a623);border-radius:var(--r-xs) var(--r-xs) 0 0;max-height:60px}
-.nl-hcol b{position:absolute;top:0;font:700 var(--fs-12)/14px var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd)}
-.nl-hcol span{font:600 var(--fs-12)/16px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac)}
+.nl-hcol i{display:block;width:70%;max-width:26px;background:var(--ds-amber,#f5a623);border-radius:var(--r-xs) var(--r-xs) 0 0;flex:0 0 auto}   /* T14: the height in px comes from nightlog.js hourCols (no cut: the bars must be in proportion) */
+.nl-hcol b{font:700 var(--fs-12)/14px var(--ds-sans,system-ui);color:var(--ds-text-2,#c9d0cd)}
+.nl-hcol span{align-self:stretch;text-align:center;border-top:1px solid var(--ds-border-2,rgba(255,255,255,.16));font:600 var(--fs-12)/16px var(--ds-sans,system-ui);color:var(--ds-muted,#a7b0ac)}
 .nl-h{margin:4px 0 0;font:700 var(--fs-16)/24px var(--ds-sans,system-ui)}
 .nl-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--ds-border-2,rgba(255,255,255,.16));margin-left:22px}
 .nl-it{display:grid;grid-template-columns:44px 28px minmax(0,1fr) auto;align-items:center;gap:6px;padding:7px 0;margin-left:-23px;min-height:44px}
