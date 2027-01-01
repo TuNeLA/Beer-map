@@ -249,7 +249,7 @@
       var cur = sw.getAttribute("aria-checked") === "true";   // an off-screen copy may not repaint itself: the row keeps the state
       list.appendChild(swRow(x[2], x[3], x[4], cur, "pn-lg-" + x[0].toLowerCase(), function () { sw.click(); cur = !cur; return cur; }));
     });
-    sbRow(list);
+    var F = W("PNSkyFx"); if (F && F.lagerRow) F.lagerRow(list, swRow); sbRow(list);   // "Dämpa blinkande ljus" near a night with a show (js/seasonfw.js, lane party)
     // Kartstil: BASEMAP.open when it has it; else its own style choice (the settings block, which left Inställningar) in a sub-sheet
     var b2 = W("BASEMAP");
     if (b2 && (typeof b2.open === "function" || typeof b2.settingsSheet === "function")) list.appendChild(rowBtn("map", I18N.L("Kartstil", "Map style"), I18N.L("Hur kartan ser ut", "How the map looks"), function () {

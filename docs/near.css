@@ -69,14 +69,7 @@
 .nr-mini-cap{position:absolute;z-index:500;left:0;right:0;bottom:0;font-size:var(--fs-xs,11px);padding:3px 6px;
   background:rgba(10,15,28,.82);color:var(--muted,#9aa3a0);pointer-events:none}
 
-/* Truppen samlad: confetti falls once */
-.near-confetti{position:fixed;inset:0;z-index:1200;pointer-events:none;overflow:hidden}
-.near-confetti i{position:absolute;top:-16px;width:9px;height:14px;opacity:.95;animation-name:nr-fall;animation-timing-function:var(--e-std);animation-fill-mode:both}
-@keyframes nr-fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx,0),105vh) rotate(var(--rot,360deg));opacity:.85}}
-.near-sq-toast{font-weight:700}
-
 @media (prefers-reduced-motion: reduce){
-  .near-confetti{display:none}
   .nr-arrow,.nr-n{transition:none}
 }
 /* cln02: dead rules removed */
