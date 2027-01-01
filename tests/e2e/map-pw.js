@@ -356,7 +356,7 @@ async function closeAll(page) {
         for (const [dx, dy] of [[0, 0], [-7, 0], [-5, 5], [0, 7], [6, -4]]) {
           await closeAll(page);
           await page.waitForFunction((idB) => { try { const g = __mpw.gm(), mk = GLBARS._marker(idB); if (!mk) return false; const ll = mk.getLatLng(), p = g.project([ll.lng, ll.lat]);
-            const lays = GLBARS._layers().filter((l) => /bar-(full|dot|dote|cdot|cdote|cdotf)$/.test(l) && g.getLayer(l));
+            const lays = GLBARS._layers().filter((l) => /bar-(full|fri|dot|dote|cdot|cdote|cdotf)$/.test(l) && g.getLayer(l));
             return g.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: lays }).some((f) => String(f.properties.id) === String(idB)); } catch (e) { return false; } }, idB, { timeout: 10000, polling: 100 }).catch(() => {});   // w1-tests barrier
           const pt = await page.evaluate(([idB, dx, dy]) => { const mk = GLBARS._marker(idB) || null, g = __mpw.gm(), c = g.getCanvas().getBoundingClientRect();
             const ll = mk ? mk.getLatLng() : null, q = ll ? g.project([ll.lng, ll.lat]) : null; return q ? { x: c.left + q.x + dx, y: c.top + q.y + dy } : null; }, [idB, dx, dy]);
@@ -402,7 +402,7 @@ async function closeAll(page) {
       // B's icon right under the card, 80 px in from its right edge (the left part of the card stays free of bars)
       await barTo(page, idB, r.r - 80 - r.cl, (r.t + r.b) / 2 - r.ct);
       await page.waitForFunction((idB) => { try { const g = __mpw.gm(), mk = GLBARS._marker(idB), ll = mk.getLatLng(), p = g.project([ll.lng, ll.lat]);
-        return g.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: GLBARS._layers().filter((l) => /bar-(full|dot|dote|cdot|cdote|cdotf)$/.test(l)) }).some((f) => String(f.properties.id) === idB); } catch (e) { return false; } }, idB, { timeout: 10000, polling: 100 }).catch(() => {});
+        return g.queryRenderedFeatures([[p.x - 3, p.y - 3], [p.x + 3, p.y + 3]], { layers: GLBARS._layers().filter((l) => /bar-(full|fri|dot|dote|cdot|cdote|cdotf)$/.test(l)) }).some((f) => String(f.properties.id) === idB); } catch (e) { return false; } }, idB, { timeout: 10000, polling: 100 }).catch(() => {});
       await page.screenshot({ path: shotDir + "map-" + TAG + "-b8c.png" });
       const got = []; let good = 0, under = 0;
       for (const [dx, dy] of [[0, 0], [-7, 0], [0, 7], [6, -4]]) {

@@ -18,7 +18,7 @@ const ZC = { v: 1, at: new Date().toISOString(), k: 3, total: 23, some: true,
   lan: [{ c: "01", n: 15, top: "0180" }, { c: "14", n: 3, top: "1480" }, { c: "20", n: 8, top: "2085" }] };
 const PIT = "n3472634175", PARMA = "x-la-parma-ludvika", LUD = [60.1505, 15.1872];
 const shotDir = SP + "logs/";
-const BAR_L = /olnu-bar-(full|dot|dote|cdot|cdote|cdotf)$/;   // the drawn bar icons (not the invisible blocker)
+const BAR_L = /olnu-bar-(full|fri|dot|dote|cdot|cdote|cdotf)$/;   // the drawn bar icons (not the invisible blocker)
 
 async function open(b, vp, o = {}) {
   const desk = vp.width > 600;
@@ -108,7 +108,7 @@ function bars(page) {
         await view(page, LUD, z0, 1500);
         const r = await page.evaluate(([z1]) => new Promise((res) => {
           const g = __mz.gm(), lays = GLBARS._layers().filter((l) => __mz.BAR_L.test(l) && g.getLayer(l)), seq = {}, S = g.getCanvas().getBoundingClientRect();
-          const fam = (l) => /bar-full$/.test(l) ? "" : /bar-c/.test(l) ? "c" : "b";
+          const fam = (l) => /bar-(full|fri)$/.test(l) ? "" : /bar-c/.test(l) ? "c" : "b";
           let frames = 0; const sets0 = GLBARS.stats.sets || 0, cl0 = GLBARS.stats.clSets || 0, ids0 = GLBARS._cl().ids;
           const sample = () => { frames++; const by = {};
             g.queryRenderedFeatures([[8, 8], [S.width - 8, S.height - 8]], { layers: lays }).forEach((f) => { const id = String(f.properties.id); by[id] = (by[id] || "") + fam(f.layer.id); });
