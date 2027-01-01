@@ -26,8 +26,9 @@ let pass = 0, fail = 0; const ok = (c, m, d) => { console.log((c ? "PASS " : "FA
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const wait = (p, ms) => p.waitForTimeout(ms);
 // the bar card is open and STILL: for 500 ms the same place and size, nothing in it changed, no animation runs in it, no question to our server is under way
-// (the facts of a bar come late). 4 s at most: the old fixed sleep was 2.1 s, so a busy machine measured a card that still moved and a quick one slept 43 x 2.1 s.
-async function cardStill(page, cap = 4000) {
+// (the facts of a bar come late). 8 s at most. The old fixed sleep of 2.1 s measured the first card of the GL path while its lines still slid in: they come up to
+// 3.5 s after the tap there ("content scrollWidth 372>356", red by chance 1 Jan 2027).
+async function cardStill(page, cap = 8000) {
   const end = Date.now() + cap, asks = page.__pfAsks || { size: 0 };
   for (;;) {
     const left = end - Date.now(); if (left <= 0) return;

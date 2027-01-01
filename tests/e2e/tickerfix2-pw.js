@@ -18,7 +18,9 @@ const ok = (m, c, x) => { c = !!c; console.log((c ? "PASS " : "FAIL ") + m + (c 
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
 const shot = (page, name) => page.screenshot({ path: SP + "logs/tickerfix2-" + name + ".png" }).catch(() => {});
 // quiet / empty-map wording (the packs' calm / emptyFirst / townQuiet lines and the "Lugnt läge" filler)
-const QUIET = /Ingen ute|Inga prickar|Tomt på kartan|Int' en själ|Inte en själ|Lugnt läge|kartan (är|ä) tom|tom karta|Tomt i [A-ZÅÄÖ{]|Ingen på kartan|Ingen fackla|Ingen har tryckt|Lugnt i [A-ZÅÄÖ]|Tyst i [A-ZÅÄÖ]|tumbleweed|Radiotystnad/i;
+const QUIET = /Ingen ute|Inga prickar|Tomt på kartan|Int' en själ|Inte en själ|Lugnt läge|kartan (är|ä) tom|tom karta|Ingen på kartan|Ingen fackla|Ingen har tryckt|(tomt|lugnt|tyst) i stan|tumbleweed|Radiotystnad/i;
+// "Tomt i Ludvika": the capital letter tells the town. With /i the joke "Lugnet i Falun ä int' lugnt i kväll" counted as a second quiet line: red by chance, when the belt drew it
+const QUIET_TOWN = /\b([Tt]omt|[Ll]ugnt|[Tt]yst) i [A-ZÅÄÖ{]/;
 const LUD = { lat: 60.15, lng: 15.19 }, GBG = { lat: 57.70, lng: 11.97 };
 const EVT = "Pubquiz Testlaget";
 // tickfix (16 Nov): the times no longer depend on the hour of the run. Before, the event started at real now + 40 min, so
@@ -161,7 +163,7 @@ async function evNews(page, p) {
     if (ONLY.test("Q")) {
       const { ctx, page } = await phone(browser, { beers: [] });
       await page.evaluate(() => { try { localStorage.removeItem("olnu.tkQuietAt"); } catch (e) {} window.PN.s.newsDirty = true; window.PN.s.tickerKey = ""; window.PN.renderTicker(); });
-      const isQ = (x) => /(^|\s)tk-quiet(\s|$)/.test(x.c) || QUIET.test(x.t);
+      const isQ = (x) => /(^|\s)tk-quiet(\s|$)/.test(x.c) || QUIET.test(x.t) || QUIET_TOWN.test(x.t);
       const a = await belt(page, 14000);
       const qa = a.filter(isQ).map((x) => x.t);
       ok("Q I-71 empty map, a fast belt (many lines) → at most ONE quiet / empty-map line", a.length >= 12 && qa.length <= 1, { n: a.length, quiet: qa.slice(0, 8) });
