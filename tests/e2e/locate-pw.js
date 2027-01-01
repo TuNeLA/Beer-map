@@ -273,6 +273,10 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     ok(q(15.179) === 1 && q(15.199) === 1, "the heat counts people: 8 beers and 1 beer glow the same (old: 8 and 1)", w); await shot(page, "17-heat-" + tag); await ctx.close();
   }
   if (ONLY.test("english")) { const { ctx, page } = await open(b, { at: ME, en: true }); await tap(page); await until(page, "follow"); const s = await S(page); ok(/^The map follows you/.test(s.label), "English labels", s.label);
-    ok(await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.getLanguage() === "en" && g.getCanvas().getAttribute("aria-label") === "Map"; }), "English map names"); await ctx.close(); }
+    ok(await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.getLanguage() === "en" && g.getCanvas().getAttribute("aria-label") === "Map"; }), "English map names");
+    // reduced motion: the map jumps, no ring runs out from my marker
+    await page.emulateMedia({ reducedMotion: "reduce" }); await tap(page); await page.waitForTimeout(200); if ((await S(page)).s !== "free") await tap(page); await view(page, north(ME, 900), 17);
+    const q = await page.evaluate((me) => new Promise((res) => { document.getElementById("btn-locate").click(); const t = setInterval(() => { if (document.getElementById("btn-locate").getAttribute("data-lc") !== "follow") return; clearInterval(t); setTimeout(() => { const c = __map.getCenter(); res({ off: Math.round(Math.abs(c.lat - me[0]) * 111320), ping: document.querySelectorAll(".lc-ping").length, anim: getComputedStyle(document.querySelector("#btn-locate .lc-rg")).animationName }); }, 60); }, 10); setTimeout(() => res(null), 9000); }), ME);
+    ok(q && q.off < 5 && q.ping === 0 && q.anim === "none", "reduced motion: the map is there at once, nothing moves", q); await ctx.close(); }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

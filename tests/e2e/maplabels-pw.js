@@ -74,8 +74,16 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
         });
         return { layers: out, fade: g._fadeDuration != null ? g._fadeDuration : null };
       });
-      const cuts = [];
-      r.layers.forEach((l) => l.e.forEach((e) => { if (!(e.at != null && e.at < 0.1 && e.mid != null && e.mid > 0.3)) cuts.push(l.id + " " + e.edge + " (" + e.at + " → " + e.mid + ")"); }));
+      const cuts = [], hand = [];
+      // lane locate (1 Jan 2027, T9-maps gap a): where one number layer ENDS and the next one BEGINS at the same zoom (country → counties 3.8, chip →
+      // label 4.2) both are at full strength: the sign changes its form (Mapbox fades the new one in, 300 ms). With both ramps at 0 there, the
+      // numbers of all counties were gone between zoom 5 and 5.5. An edge with no partner still goes to 0.
+      const other = (e) => (/^min/.test(e.edge) ? "max" : "min") + e.edge.slice(3);
+      r.layers.forEach((l) => l.e.forEach((e) => {
+        if (e.at != null && e.at < 0.1 && e.mid != null && e.mid > 0.3) return;
+        const next = /^olnu-z[lck]-/.test(l.id) && e.at > 0.95 && r.layers.find((q) => q.id !== l.id && /^olnu-z[lck]-/.test(q.id) && q.e.some((x) => x.edge === other(e) && x.at > 0.95));
+        if (next) hand.push(l.id + " " + e.edge + " ↔ " + next.id); else cuts.push(l.id + " " + e.edge + " (" + e.at + " → " + e.mid + ")"); }));
+      console.log("fade: handovers at full strength: " + (hand.join(" · ") || "none"));
       console.log("fade: " + r.layers.length + " ranged layers: " + r.layers.map((l) => l.id).join(" "));
       ok(r.layers.length >= 8, "fade: the GL bar / place / zone layers with a zoom range are there (" + r.layers.length + ")");
       ok(!cuts.length, "fade: each layer edge goes from ~0 at the edge to its full opacity 0.5 zoom level inside (no one-frame cut) " + (cuts.slice(0, 6).join(" · ") || "all ramped"));
