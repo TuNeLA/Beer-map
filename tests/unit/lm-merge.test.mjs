@@ -1,0 +1,57 @@
+// Owner 1 Jan 2027: "There shouldn't be buildings within buildings. If they are multiple buildings inside of one, they should be a
+// merged solid." scripts/lm-merge.mjs: parts that share a wall become one solid; a real height step stays, without an overlap.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergeParts, multiArea, simplifyRing, ringArea } from "../../scripts/lm-merge.mjs";
+import { roofOf, wallH, boxFill, inOneTile, ROOF } from "../../scripts/lm-roofs.mjs";
+import { loadFunctions } from "./load.mjs";
+
+const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], part = (r, h, c = "b", holes = []) => ({ rings: [r, ...holes], h, c, t: "" });
+const area = (s) => multiArea([s.g]), bb = (r) => [Math.min(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[0])), Math.max(...r.map((p) => p[1]))].map((v) => Math.round(v * 10) / 10);
+
+test("five parts of one mall become one solid: no wall inside it, no lost area", () => {
+  const P = [part(box(0, 0, 40, 30), 10, "v"), part(box(40, 0, 20, 30), 11, "v"), part(box(0, 30, 60, 10), 10, "v"), part(box(20, 10, 5, 5), 10, "v"), part(box(60.1, 0, 10, 40), 9, "v")];
+  const { solids, stat } = mergeParts(P);
+  assert.equal(solids.length, 1); assert.equal(stat.merged, 4); assert.ok(Math.abs(area(solids[0]) - (60 * 40 + 400)) < 6, String(area(solids[0])));
+  assert.equal(solids[0].g.outer.length, 4, "a plain rectangle: no left-over points of the old walls"); assert.equal(solids[0].g.holes.length, 0, "the part inside is not a hole");
+  assert.ok(solids[0].h > 9.5 && solids[0].h < 10.5, "height = the mean by area");
+});
+test("a low garage on a house stays lower: cut at the wall, then a hand's width in under the house (no slit, no roof in a roof)", () => {
+  const { solids } = mergeParts([part(box(0, 0, 10, 12), 7), part(box(10, 0, 6, 6), 3, "k")]);
+  assert.equal(solids.length, 2); const g = solids.find((s) => s.h === 3), v = solids.find((s) => s.h === 7);
+  assert.deepEqual(bb(v.g.outer), [0, 0, 10, 12]); const b = bb(g.g.outer); assert.deepEqual([b[0], b[2]], [9.6, 16]);
+  assert.ok(g.g.outer.every((p) => p[0] < 10.01 || (p[1] >= -0.01 && p[1] <= 6.01)), "outside the house the garage keeps its own size");
+});
+test("a low part in the middle of a big house joins it, whatever its height", () => {
+  const { solids } = mergeParts([part(box(0, 0, 30, 30), 12), part(box(10, 10, 6, 6), 3, "k")]);
+  assert.equal(solids.length, 1); assert.equal(solids[0].h, 12);
+});
+test("houses that only touch at a corner, or stand 1 m apart, are not one house; a courtyard stays open", () => {
+  assert.equal(mergeParts([part(box(0, 0, 10, 10), 6), part(box(10, 10, 10, 10), 6)]).solids.length, 2);
+  assert.equal(mergeParts([part(box(0, 0, 10, 10), 6), part(box(11, 0, 10, 10), 6)]).solids.length, 2);
+  const ring = [part(box(0, 0, 30, 8), 12), part(box(0, 22, 30, 8), 12), part(box(0, 8, 8, 14), 12), part(box(22, 8, 8, 14), 12)], r = mergeParts(ring).solids;
+  assert.equal(r.length, 1); assert.equal(r[0].g.holes.length, 1); assert.ok(Math.abs(Math.abs(ringArea(r[0].g.holes[0])) - 14 * 14) < 2);
+});
+test("overlapping parts: no two solids have a roof at the same place and height", () => {
+  const { solids } = mergeParts([part(box(0, 0, 20, 10), 6), part(box(15, 0, 20, 10), 6), part(box(30, 0, 20, 10), 12)]);
+  assert.deepEqual(solids.map((s) => s.h).sort((a, b) => a - b), [6, 12]);
+});
+test("simplify keeps corners and drops points on a straight wall", () => assert.equal(simplifyRing([[0, 0], [5, 0.05], [10, 0], [10, 10], [0, 10]], 0.22).length, 4));
+
+/* ---------- roofs ---------- */
+const LAT = 60.15, LNG = 15.19, kx = 111320 * Math.cos((LAT * Math.PI) / 180), wgs = (r) => r.map((p) => [LNG + p[0] / kx, LAT + p[1] / 110540]);
+const sol = (w, l, h, c) => ({ ring: wgs(box(0, 0, w, l)), m2: w * l, h, c });
+test("roofs: a villa gets a gable, a shed and a bar box stay flat, a mall gets a rim, a slim school a hip", () => {
+  assert.equal(roofOf(sol(9, 12, 7, "b")), ROOF.gabled); assert.equal(roofOf(sol(4, 5, 3, "k")), ROOF.flat); assert.equal(roofOf(sol(70, 60, 12, "v")), ROOF.parapet); assert.equal(roofOf(sol(12, 50, 8, "s")), ROOF.hipped);
+  assert.ok(boxFill(wgs(box(0, 0, 10, 20)), 200).fill > 0.98);
+});
+test("the top of the roof is the measured height (the generator adds 3.5 m to low walls, 0.5 m to high ones, 1 m for a rim), same rule in the app", () => {
+  const app = loadFunctions(["wallH", "barH"], {});
+  for (const r of [1, 2, 3, 4]) for (const h of [3, 6, 7, 7.5, 9, 12, 27]) assert.equal(wallH(h, r), app.wallH(h, r), h + "/" + r);
+  const top = (b, r) => (r === 1 || r === 2 ? (b < 6.5 ? b + 3.5 : b + 0.5) : r === 4 ? b + 1 : b);
+  for (const r of [1, 2, 3, 4]) for (const h of [6, 7, 7.5, 9, 12, 27]) assert.ok(Math.abs(top(wallH(h, r), r) - h) < 0.01, h + "/" + r + " -> " + top(wallH(h, r), r));
+});
+test("a house over a tile edge gets no roof code (the map layer would skip it without a word)", () => {
+  const edge = (Math.floor(((LNG + 180) / 360) * 2 ** 14) / 2 ** 14) * 360 - 180, at = (x0) => box(0, 0, 80, 20).map((p) => [edge + (p[0] + x0) / kx, LAT + p[1] / 110540]);
+  assert.ok(inOneTile(at(40))); assert.equal(inOneTile(at(-40)), null); assert.ok(inOneTile(at(-12)), "a small part over the edge is allowed");
+});

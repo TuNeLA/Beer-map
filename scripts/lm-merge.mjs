@@ -5,7 +5,7 @@
 // This module makes clean solids from the parts:
 //   1. Parts that share a wall (contact >= MIN_CONTACT metres, gap <= GAP) are neighbours. A touching corner is not a wall.
 //   2. Neighbours of about the same height (difference <= STEP) become ONE solid (union, small gaps closed, one height = the
-//      area-weighted mean). A part that is mostly surrounded (>= ENCLOSED of its wall) always joins its big neighbour.
+//      area-weighted mean). A part that is mostly surrounded (>= ENCLOSED of its wall) or lies half inside always joins its big neighbour.
 //   3. Neighbours that really differ in height (a garage on a villa) stay two solids: the lower one is cut where the higher one
 //      stands, then reaches LAP metres in under it. So two roofs never lie in the same place, and no slit of light shows.
 //   4. Outlines are simplified AFTER the merge (so shared walls cannot drift apart), courtyards stay open as holes.
@@ -54,8 +54,21 @@ export function simplifyRing(r, tol) {
     for (let i = s + 1; i < e; i++) { const d = L ? Math.abs((q[i][0] - A[0]) * dy - (q[i][1] - A[1]) * dx) / L : Math.hypot(q[i][0] - A[0], q[i][1] - A[1]); if (d > md) { md = d; mi = i; } }
     if (md > tol && mi > 0) { keep.add(mi); st.push([s, mi], [mi, e]); }
   }
-  const out = [...keep].sort((x, y) => x - y).map((i) => q[i]);
+  const out = despike([...keep].sort((x, y) => x - y).map((i) => q[i]), tol);
   return out.length >= 3 ? out : r;
+}
+// A spike = the wall goes out and straight back (what is left of a thin slit). It is a wall without a room behind it, and the roof
+// generator gives up on such a house (75 houses on 1 Jan 2027). Also points that lie (nearly) on each other.
+export function despike(r, tol) {
+  for (let again = true; again && r.length > 3;) {
+    again = false;
+    for (let i = 0; i < r.length && r.length > 3; i++) {
+      const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - b[0], vy = c[1] - b[1], lu = Math.hypot(ux, uy), lv = Math.hypot(vx, vy);
+      const thin = Math.abs(ux * vy - uy * vx) / Math.max(lu, lv, 1e-9);   // how far the short leg stands away from the long one
+      if (lu < tol * 0.6 || (ux * vx + uy * vy < 0 && thin < tol)) { r = r.slice(0, i).concat(r.slice(i + 1)); again = true; i--; }
+    }
+  }
+  return r;
 }
 
 /* ---------- which parts share a wall? ---------- */
@@ -71,9 +84,10 @@ function gridPairs(parts, pad) {
   });
   return [...pairs].map((s) => s.split(",").map(Number));
 }
-function contact(a, b) {   // metres of shared wall (0 = none): the overlap of two bands of GAP/2 is about GAP wide
-  const o = [a.bb[0], a.bb[1]], A = offset(toPaths(a.g, o), GAP / 2), B = offset(toPaths(b.g, o), GAP / 2);
-  return pathsArea(treePaths(bool(I, A, B))) / GAP;
+// w = metres of shared wall (0 = none): the overlap of two bands of GAP/2 is about GAP wide. ov = m2 that both parts cover.
+function contact(a, b) {
+  const o = [a.bb[0], a.bb[1]], pa = toPaths(a.g, o), pb = toPaths(b.g, o), ov = pathsArea(treePaths(bool(I, pa, pb)));
+  return { w: Math.max(0, pathsArea(treePaths(bool(I, offset(pa, GAP / 2), offset(pb, GAP / 2)))) - ov) / GAP, ov };
 }
 
 /* ---------- parts -> solids ----------
@@ -87,7 +101,7 @@ export function mergeParts(list) {
   });
   const near = new Map(), root = parts.map((_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
   for (const [i, j] of gridPairs(parts, GAP)) {
-    const w = contact(parts[i], parts[j]); if (w < Math.min(MIN_CONTACT, 0.25 * Math.min(parts[i].per, parts[j].per))) continue;
+    const w = contact(parts[i], parts[j]); if (w.w < Math.min(MIN_CONTACT, 0.25 * Math.min(parts[i].per, parts[j].per)) && w.ov < 0.5) continue;
     (near.get(i) || near.set(i, new Map()).get(i)).set(j, w); (near.get(j) || near.set(j, new Map()).get(j)).set(i, w);
     root[find(i)] = find(j);
   }
@@ -107,13 +121,13 @@ function region(parts, ids) {
 // grow regions: always join the pair with the smallest height difference first
 function regions(parts, ids, near) {
   let regs = ids.map((i) => region(parts, [i]));
-  const wall = (a, b) => a.ids.reduce((s, i) => s + b.ids.reduce((t, j) => t + ((near.get(i) && near.get(i).get(j)) || 0), 0), 0);
+  const wall = (a, b) => { let w = 0, ov = 0, hit = false; for (const i of a.ids) for (const j of b.ids) { const c = near.get(i) && near.get(i).get(j); if (c) { hit = true; w += c.w; ov += c.ov; } } return hit ? { w, ov } : null; };
   for (;;) {
     let best = null;
     for (let a = 0; a < regs.length; a++) for (let b = a + 1; b < regs.length; b++) {
       const w = wall(regs[a], regs[b]); if (!w) continue;
       const sm = regs[a].m2 < regs[b].m2 ? regs[a] : regs[b], per = sm.parts.reduce((s, p) => s + p.per, 0), d = Math.abs(regs[a].h - regs[b].h);
-      const inside = w / per >= ENCLOSED, cost = inside ? -1 : d; if (!inside && d > STEP) continue;
+      const inside = w.w / per >= ENCLOSED || w.ov / sm.m2 >= 0.5, cost = inside ? -1 : d; if (!inside && d > STEP) continue;
       if (!best || cost < best.cost) best = { a, b, cost };
     }
     if (!best) return regs;
@@ -141,4 +155,35 @@ function solids(regs) {
     }
   }
   return out;
+}
+
+/* ---------- outlines that Mapbox's roof layer can draw ---------- */
+const CUT = 0.3;
+function nearest(A, B) {   // shortest line from a point of ring A to a wall of ring B
+  let best = null;
+  for (const p of A) for (let i = 0; i < B.length; i++) {
+    const a = B[i], b = B[(i + 1) % B.length], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    const q = [a[0] + t * dx, a[1] + t * dy], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d < best.d) best = { p, q, d };
+  }
+  return best;
+}
+// A house with a courtyard as ONE ring: a cut of CUT metres from the courtyard to the street (the roof layer skips an outline
+// with a hole, without a word). null = not possible without a loose piece: that house stays a plain block.
+export function openHoles(g) {
+  let m = { outer: open(g.outer), holes: g.holes.map(open) }; const o = m.outer[0];
+  for (let n = 0; m.holes.length; n++) {
+    if (n > 30) return null;
+    let b = null; for (const h of m.holes) for (const x of [nearest(h, m.outer), nearest(m.outer, h)]) if (!b || x.d < b.d) b = x;
+    const d = b.d || 1e-6, ux = (b.q[0] - b.p[0]) / d, uy = (b.q[1] - b.p[1]) / d, e = 0.6, w = CUT / 2, A = [b.p[0] - ux * e, b.p[1] - uy * e], B = [b.q[0] + ux * e, b.q[1] + uy * e];
+    const box = [[A[0] - uy * w, A[1] + ux * w], [A[0] + uy * w, A[1] - ux * w], [B[0] + uy * w, B[1] - ux * w], [B[0] - uy * w, B[1] + ux * w]];
+    const r = fromTree(bool(X, toPaths([m], o), toPaths([{ outer: box, holes: [] }], o)), o).filter((x) => Math.abs(ringArea(x.outer)) > 0.5);
+    if (r.length !== 1 || r[0].holes.length >= m.holes.length) return null;
+    m = r[0];
+  }
+  return m.outer;
+}
+// the part(s) of a house inside a box [x0, y0, x1, y1]: for a house that stands over the edge of two map tiles
+export function clipToBox(g, b) {
+  const m = { outer: open(g.outer), holes: g.holes.map(open) }, o = m.outer[0];
+  return fromTree(bool(I, toPaths([m], o), toPaths([{ outer: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], holes: [] }], o)), o).filter((x) => Math.abs(ringArea(x.outer)) > 1);
 }

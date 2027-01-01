@@ -58,7 +58,7 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   const run = spawnSync(process.execPath, [SCRIPT, gpkg, "--kommun", "2085", "--out", out], { encoding: "utf8" });
   console.log(run.stdout.trim());
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /5 polygons .* 4 kept .* 1 houses got a hojd height/);
+  assert.match(run.stdout, /5 polygons .* 5 kept .* 1 houses got a hojd height/);
   assert.match(run.stdout, /MB/);
 
   // two SEPARATE sets (licences): OSM/Microsoft = index.json + <k>.json, Lantmäteriet = lm-index.json + lm-<k>.json
@@ -79,11 +79,11 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   assert.equal(base.ix.lm, undefined, "no LM flag in the OSM set");
   assert.ok(base.feats.every((f) => f.properties.c === undefined && Object.keys(f.properties).join() === "h"), "OSM set holds no LM house");
   assert.ok(lm.every((f) => typeof f.properties.c === "string"), "LM set holds only LM houses");
-  assert.equal(L.ix.lm.kommun, "2085"); assert.equal(L.ix.lm.n, 4);
+  assert.equal(L.ix.lm.kommun, "2085"); assert.equal(L.ix.lm.n, 5);
   assert.ok(base.ix.towns.ludvika && L.ix.towns["kommun-2085"], "old town kept, kommun box in the LM index");
 
   // only h (+ c for LM) is written; no UUID, name, house number or flag anywhere in the output
-  for (const f of base.feats.concat(lm)) assert.ok(Object.keys(f.properties).every((p) => p === "h" || p === "c"), JSON.stringify(f.properties));
+  for (const f of base.feats.concat(lm)) assert.ok(Object.keys(f.properties).every((p) => p === "h" || p === "c" || p === "r"), JSON.stringify(f.properties));
   const all = fs.readdirSync(out).map((f) => fs.readFileSync(path.join(out, f), "utf8")).join("\n");
   for (const s of SECRET) assert.ok(!all.includes(s), "leaked " + s);
   assert.ok(!/objektidentitet|byggnadsnamn|husnummer|huvudbyggnad|andamal/.test(all));
@@ -91,12 +91,13 @@ test("lm-buildings: converter on a synthetic Ludvika GeoPackage (heights, two se
   const at = (e, n) => { const p = toWgs(e, n); return lm.find((f) => inside(p, f.geometry.coordinates[0])); };
   // coordinates land in Ludvika centre (the old far LM house, h 7, is 20 km east)
   for (const f of lm.filter((f) => f.properties.h !== 7)) for (const [x, y] of f.geometry.coordinates[0]) assert.ok(x > 15.17 && x < 15.2 && y > 60.14 && y < 60.15, `${x},${y}`);
-  assert.deepEqual(at(E0 + 5, N0 + 6).properties, { h: 6, c: "b" }, "p1 Småhus 120 m2: guess rule 6 m");
-  assert.deepEqual(at(E0 + 210, N0 + 20).properties, { h: 31, c: "s" }, "p2 church: hojd 31 from the point");
-  assert.deepEqual(at(E0 - 275, N0 + 140).properties, { h: 12, c: "i" }, "p3 industry 4000 m2: 12 m");
-  assert.deepEqual(at(E0 + 407, N0 - 185).properties, { h: 12, c: "b" }, "p5 Flerfamiljshus: 12 m");
-  assert.equal(at(E0 + 51, N0 + 51), undefined, "p4 shed 12 m2: dropped");
-  assert.equal(lm.length, 5, "4 new LM houses + the old LM house outside the new box");
+  assert.deepEqual(at(E0 + 5, N0 + 6).properties, { h: 6, c: "b", r: 1 }, "p1 Småhus 120 m2: guess rule 6 m");
+  assert.deepEqual(at(E0 + 210, N0 + 20).properties, { h: 31, c: "s", r: 4 }, "p2 church: hojd 31 from the point");
+  assert.deepEqual(at(E0 - 275, N0 + 140).properties, { h: 12, c: "i", r: 4 }, "p3 industry 4000 m2: 12 m");
+  assert.deepEqual(at(E0 + 407, N0 - 185).properties, { h: 12, c: "b", r: 1 }, "p5 Flerfamiljshus: 12 m");
+  // owner 1 Jan 2027: "It's not showing all the buildings": a shed of 12 m2 is a building too (only < 5 m2 is left out)
+  assert.deepEqual(at(E0 + 51, N0 + 51).properties, { h: 3, c: "k", r: 3 }, "p4 shed 12 m2: kept, flat roof");
+  assert.equal(lm.length, 6, "5 new LM houses + the old LM house outside the new box");
 
   // LM wins: the OSM house on top of an LM house leaves the OSM set; OSM where LM has nothing stays; old LM in the box replaced
   assert.ok(!base.feats.some((f) => inside(centre(A), f.geometry.coordinates[0])), "OSM house A (on p1) dropped from the OSM set");

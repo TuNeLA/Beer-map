@@ -32,8 +32,8 @@ import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
 import { area, centre, inside, r6, heightOf } from "./buildings-geo.mjs";
-import { mergeParts } from "./lm-merge.mjs";
-import { roofOf, roofTester } from "./lm-roofs.mjs";
+import { mergeParts, openHoles, simplifyRing } from "./lm-merge.mjs";
+import { roofOf, roofTester, inOneTile, cutByTiles } from "./lm-roofs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const D = [0.02, 0.04];   // tile size (lat, lng), same as town-buildings.mjs
@@ -192,9 +192,17 @@ export function lmHouses(raw, minM2, pts, test) {
   const { solids, stat } = mergeParts(parts), out = [];
   for (const s of solids) {
     const wgs = (r) => { const q = r.map((p) => r6(sweref99tmToWgs84(p[0], p[1]))); q.push(q[0]); return q; };
-    const ring = wgs(s.g.outer), holes = s.g.holes.map(wgs), m2 = area(ring, ring[0][1]), h = Math.max(2, Math.round(s.h * 2) / 2);
-    const o = { ring, holes, c: s.c, m2, bb: boxOf(ring), cc: centre(ring), h, n: s.n };
-    const want = roofOf(o); o.r = holes.length ? 0 : !test ? want : test(o, want) ? want : want !== 3 && test(o, 3) ? 3 : 0;
+    const h = Math.max(2, Math.round(s.h * 2) / 2), make = (ring, holes) => ({ ring, holes, c: s.c, m2: area(ring, ring[0][1]), bb: boxOf(ring), cc: centre(ring), h, n: s.n });
+    const roof = (o) => { const want = roofOf(o); return !test ? want : test(o, want) ? want : want !== 3 && test(o, 3) ? 3 : 0; };
+    // a courtyard: one ring with a thin cut to the street, if the generator can make that house (flat roof); else a plain block with its hole
+    const one = (g) => { const o = make(wgs(g.outer), g.holes.map(wgs)); if (!o.holes.length) { o.r = roof(o); return o; } const c = openHoles(g), q = c && make(wgs(c), []); if (q) { q.r = test && !test(q, 3) ? 0 : 3; if (q.r) { stat.opened = (stat.opened || 0) + 1; return q; } } o.r = 0; return o; };
+    let o = one(s.g);
+    // the generator gives up on a few crooked outlines: the same house with a little simpler outline (at most 1 m) is better than no roof
+    for (const tol of [0.4, 0.7, 1]) { if (o.r || o.holes.length || !inOneTile(o.ring)) break; const g = { outer: simplifyRing(s.g.outer, tol), holes: [] }, q = one(g); if (q.r && Math.abs(q.m2 - o.m2) < 0.06 * o.m2) { o = q; stat.simpler = (stat.simpler || 0) + 1; } }
+    if (!o.r && !inOneTile(o.ring)) {   // over a tile edge: cut it there, flat roofs, wall to wall
+      const p = cutByTiles(o.ring, o.holes).map((c) => { const q = make(c.outer, c.holes); q.r = !c.holes.length && (!test || test(q, 3)) ? 3 : 0; return q; });
+      if (p.length > 1 && p.every((q) => q.r)) { stat.cut = (stat.cut || 0) + 1; out.push(...p); continue; }
+    }
     out.push(o);
   }
   return { houses: out, stat: Object.assign(stat, { withHojd: parts.filter((p) => p.hojd).length, withPoint: parts.filter((p) => !p.hojd && p.mh).length, kept: parts.length, plain: out.filter((o) => !o.r).length }) };
@@ -223,11 +231,15 @@ async function readSet(out, pre) {
   }
   return { ix, tiles };
 }
-// OSM/Microsoft set: drop the houses that overlap an LM house. Returns only the tiles that changed.
+// OSM/Microsoft set: where Lantmäteriet has houses (one within about 160 m) its set is the whole truth, so ours steps aside there:
+// what is left of it in such a place is an old or wrong outline that leans on a real house (owner 31 Dec 2026: "there is some
+// overlap with the old ones"; 885 of 3 033 touched an LM house on 1 Jan 2027). Returns only the tiles that changed.
+const CO = [0.0015, 0.003], cov = (p) => [Math.floor(p[1] / CO[0]), Math.floor(p[0] / CO[1])];
 export function filterBase(base, lm) {
-  const g = gridOf(lm), changed = {}, stat = { kept: 0, dropped: 0 };
+  const g = gridOf(lm), has = new Set(lm.map((h) => cov(h.cc).join("_"))), changed = {}, stat = { kept: 0, dropped: 0 };
+  const known = (p) => { const [y, x] = cov(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (has.has((y + a) + "_" + (x + b))) return true; return false; };
   for (const k of Object.keys(base)) {
-    const keep = base[k].filter((f) => { const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; return !(r && overlaps(g, r)); });
+    const keep = base[k].filter((f) => { const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; return !(r && (known(centre(r)) || overlaps(g, r))); });
     stat.kept += keep.length; stat.dropped += base[k].length - keep.length;
     if (keep.length !== base[k].length) changed[k] = keep;
   }
@@ -273,12 +285,12 @@ async function main(argv) {
   checkKommun(lm, kommun);
   const box = dataBox(lm);
   console.log(`Lantmäteriet: ${raw.houses.length} polygons in "${raw.layer}", ${stat.kept} kept (>= ${minM2} m2), ${raw.points.length} hojd points, ${stat.withHojd} houses got a hojd height, ${stat.withPoint} a measured height (--points)`);
-  console.log(`Solids: ${stat.kept} parts -> ${lm.length} solids (${stat.merged} parts joined, ${stat.stepped} solids stand against one of an other height); ${stat.plain} stay plain blocks (no roof)${wf ? "" : " - NOT tested with the roof generator, give --wasm"}`);
+  console.log(`Solids: ${stat.kept} parts -> ${lm.length} solids (${stat.merged} parts joined, ${stat.stepped} solids stand against one of an other height); ${stat.opened || 0} with a courtyard as one ring, ${stat.cut || 0} cut at a tile edge, ${stat.simpler || 0} with a simpler outline; ${stat.plain} stay plain blocks (no roof)${wf ? "" : " - NOT tested with the roof generator, give --wasm"}`);
   const dry = !!opt("--dry"), put = (f, txt) => (dry ? null : writeFile(join(out, f), txt));
   if (!dry) await mkdir(out, { recursive: true });
   const base = await readSet(out, ""), old = await readSet(out, LM_PRE);
   const fb = filterBase(base.tiles, lm), lt = lmTiles(old.tiles, lm, box);
-  console.log(`OSM/Microsoft set: ${fb.stat.kept} kept, ${fb.stat.dropped} dropped (under an LM house); LM set: ${lt.stat.replaced} old LM replaced, ${lt.stat.keptOld} old LM outside the box kept`);
+  console.log(`OSM/Microsoft set: ${fb.stat.kept} kept, ${fb.stat.dropped} dropped (Lantmäteriet knows that place); LM set: ${lt.stat.replaced} old LM replaced, ${lt.stat.keptOld} old LM outside the box kept`);
   // 1. OSM/Microsoft set (its own files, its own index, the OSM credit in js/barlit.js)
   const bix = Object.assign({ v: 1, d: D, n: 0, towns: {}, t: {} }, base.ix || {});
   bix.t = Object.assign({}, bix.t);

@@ -6,17 +6,18 @@ const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require
 const PORT = process.argv[2], SHOTS = process.env.SHOTS || "", WASM = process.env.ROOF_WASM || "";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
-const STYLE = { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#39426f" } }],
-  lights: [{ id: "a", type: "ambient", properties: { color: "#8f9be0", intensity: 0.55 } }, { id: "d", type: "directional", properties: { color: "#b9c4ff", intensity: 0.45, direction: [210, 40], "cast-shadows": true, "shadow-intensity": 0.6 } }] };
+// like the real map: no 3D light (js/basemap.js look() takes it away) and the real land colours
+const LAND = { "mb-dusk": "#6a6790", "mb-night": "#4a5678" }, styleOf = (k) => ({ version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND[k] } }] });
 async function open(b, o = {}) {
+  const look = o.look || "mb-dusk";
   const { ctx, page } = await H.ctxFor(b, { width: 412, height: 860 }, { checkin: false });
-  await page.addInitScript((z) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", "mb-night"); if (z) localStorage.setItem("pn_roofs", "0"); }, !!o.off);
+  await page.addInitScript(([z, look]) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", look); if (z) localStorage.setItem("pn_roofs", "0"); }, [!!o.off, look]);
   await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "pk.mapstubmapstubmapstubmapstub.stub" }));
   await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => {
     const u = r.request().url();
     if (/building_gen/.test(u)) return o.noWasm ? r.abort() : WASM ? r.fulfill({ status: 200, contentType: "application/wasm", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(WASM) }) : r.continue();
-    return /\/styles\/v1\//.test(u) ? J(r, STYLE) : r.fulfill({ status: 204, body: "" });
+    return /\/styles\/v1\//.test(u) ? J(r, styleOf(look)) : r.fulfill({ status: 204, body: "" });
   });
   await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {
     const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";

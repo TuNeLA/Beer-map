@@ -305,10 +305,9 @@
   }
   /* ---------- roofs (js/houses3d.js): the Lantmäteriet solids near the middle of the view ---------- */
   var lmList = [], lmKey = 0, roofsOn = false;
-  function lit3d(m) { try { return isStd(m) || (m.getLights() || []).length > 1; } catch (e) { return false; } }   // the building layer needs 3D light (ambient + sun)
   function roofs(m) {
-    var H = window.HOUSES3D; if (!H || !lmList.length || cur() === "mb-sat" || !lit3d(m)) return showRoofs(m, false);
-    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !!DARKISH[cur()] })) return showRoofs(m, false);
+    var H = window.HOUSES3D; if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
+    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) return showRoofs(m, false);
     if (m.getZoom() < H.Z_MIN - 0.4) return;
     var c = map.getCenter(); H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey);
   }

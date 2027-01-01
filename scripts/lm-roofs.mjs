@@ -5,6 +5,7 @@
 // So this file runs the SAME generator (WASM) on every house when the tiles are made. What it cannot make gets no roof code and
 // stays a plain block in the app. Nothing of the WASM goes into git or into the app's own files.
 import { readFile } from "node:fs/promises";
+import { clipToBox } from "./lm-merge.mjs";
 
 export const ROOF = { gabled: 1, hipped: 2, flat: 3, parapet: 4 };
 const GEN = { 1: 2, 2: 1, 3: 3, 4: 0 };   // our code -> ROOF_TYPE_* of building_gen
@@ -42,6 +43,18 @@ export function inOneTile(ring) {
   const X = Math.floor(Math.min(...t.map((p) => p[0])) + PAD), Y = Math.floor(Math.min(...t.map((p) => p[1])) + PAD);
   for (const p of t) if (p[0] < X - PAD || p[0] > X + 1 + PAD || p[1] < Y - PAD || p[1] > Y + 1 + PAD) return null;
   return t.map((p) => [Math.round((p[0] - X) * EXTENT), Math.round((p[1] - Y) * EXTENT)]);
+}
+// A house over a tile edge: cut it there. Returns pieces { outer, holes } in lng/lat (each in one tile); they stand wall to wall.
+export function cutByTiles(outer, holes) {
+  const lat0 = outer[0][1], lng0 = outer[0][0], kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110540, to = (r) => r.map((p) => [(p[0] - lng0) * kx, (p[1] - lat0) * ky]);
+  const back = (r) => { const q = r.map((p) => [Math.round((p[0] / kx + lng0) * 1e7) / 1e7, Math.round((p[1] / ky + lat0) * 1e7) / 1e7]); q.push(q[0]); return q; };
+  const lngOf = (x) => (x / N) * 360 - 180, latOf = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / N))) * 180) / Math.PI, g = { outer: to(outer), holes: holes.map(to) };
+  const X = outer.map((p) => Math.floor(tx(p[0]))), Y = outer.map((p) => Math.floor(ty(p[1]))), out = [];
+  for (let x = Math.min(...X); x <= Math.max(...X); x++) for (let y = Math.min(...Y); y <= Math.max(...Y); y++) {
+    const a = to([[lngOf(x), latOf(y + 1)]])[0], b = to([[lngOf(x + 1), latOf(y)]])[0];
+    for (const c of clipToBox(g, [a[0], a[1], b[0], b[1]])) out.push({ outer: back(c.outer), holes: c.holes.map(back) });
+  }
+  return out;
 }
 // file = building_gen_v1.2.6.wasm -> (solid, roof code) => true when the generator makes a mesh. Without a file: only the tile rule.
 export async function roofTester(file, lat) {
