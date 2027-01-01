@@ -7,27 +7,32 @@ if (process.env.PN_TEST_NOW !== T) {
 }
 const H = require("./ds-helpers.js"), { chromium, webkit } = require("playwright"), ARGS = process.argv.slice(3), WK = ARGS.includes("wk"), PORT = process.argv[2] || "8765", BASE = "http://127.0.0.1:" + PORT + "/", wait = H.wait;
 const G = H.GID, iso = (min) => new Date(Date.now() - min * 60e3).toISOString(), HEAD = "\u{1F198} SOS. ";
-let fails = 0, calls = [], RPC = {}, PUSH = null;
+let fails = 0, calls = [], RPC = {}, PUSH = null, DEAD = false;   // DEAD = no call gets an answer (setOffline alone does not stop a mocked call in Chromium)
+const net = async (ctx, on) => { DEAD = !on; await ctx.setOffline(!on); };
 const ok = (n, c, x) => { if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : " " + JSON.stringify(x === undefined ? "" : x).slice(0, 700))); };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const n = (fn, f) => calls.filter((c) => c.fn === fn && (!f || f(c.body))).length, last = (fn, f) => calls.filter((c) => c.fn === fn && (!f || f(c.body))).pop();
 
 async function open(b, o = {}) {
-  calls = []; RPC = o.rpc || {}; PUSH = o.push || (() => ({ sent: 4, failed: 0 }));
+  calls = []; DEAD = false; RPC = o.rpc || {}; PUSH = o.push || (() => ({ sent: 4, failed: 0 }));
   const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, WK ? { ...o, ua: "ios" } : o);
   if (o.geo) await ctx.setGeolocation(o.geo);
   await ctx.addInitScript((x) => {
     try { if (x.home) localStorage.setItem("olnu.home", JSON.stringify(x.home)); } catch (e) {}
     if (x.noGeo) { const no = (a, e) => { setTimeout(() => e && e({ code: 2, message: "x" }), 30); return 1; }; navigator.geolocation.getCurrentPosition = no; navigator.geolocation.watchPosition = no; }
     if (x.fake) { const keep = []; window.__fix = (lat, lng, acc) => keep.slice().forEach((f) => f({ coords: { latitude: lat, longitude: lng, accuracy: acc }, timestamp: Date.now() })); navigator.geolocation.watchPosition = (a) => { keep.push(a); return keep.length; }; }
+    // an old phone (iOS 16, Chrome 113): no popovers, and a CSS rule with an unknown selector in its list is thrown away as a whole
+    if (x.oldPhone) { delete HTMLElement.prototype.showPopover; delete HTMLElement.prototype.hidePopover; delete HTMLElement.prototype.popover;
+      window.addEventListener("load", () => { for (const sh of document.styleSheets) try { for (let i = sh.cssRules.length - 1; i >= 0; i--) if (/:popover-open/.test(sh.cssRules[i].selectorText || "")) sh.deleteRule(i); } catch (e) {} }); }
     if (x.store) { window.OLNU_STORE = true; try { localStorage.setItem("olnu.store", "1"); } catch (e) {} }
-  }, { home: o.home || null, noGeo: !!o.noGeo, fake: !!o.fake, store: !!o.store });
+  }, { home: o.home || null, noGeo: !!o.noGeo, fake: !!o.fake, store: !!o.store, oldPhone: !!o.oldPhone });
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
+    if (DEAD) return r.abort("internetdisconnected");
     if (fn === "rpc_bundle2") return r.fallback();
     calls.push({ fn, body }); const f = RPC[fn]; return f === undefined ? r.fallback() : J(r, typeof f === "function" ? f(body) : f);
   });
-  await page.route(/functions\/v1\/notify-group/, (r) => { let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} calls.push({ fn: "push", body }); return J(r, PUSH(body)); });
+  await page.route(/functions\/v1\/notify-group/, (r) => { if (DEAD) return r.abort("internetdisconnected"); let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} calls.push({ fn: "push", body }); return J(r, PUSH(body)); });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   if (o.url) { await page.goto(BASE + o.url); await wait(page, 4200); } else await H.boot(page);
   return { ctx, page, errs };
@@ -90,11 +95,18 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       let heard = ""; for (let i = 0; i < 24 && !/Jag går till Anton/.test(heard); i++) { await wait(page, 500); heard = ((await card(page)) || { t: "" }).t; }
       ok("B SOS 3: the answer of a friend shows on my card", /Oskar ?Jag går till Anton nu/.test(heard), heard);
       await tap(page, "^Jag är okej nu"); await until(page, () => n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)) === 2); await gone(page); ok("B 'Jag är okej nu' tells the groups and closes", n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)) === 2 && !(await card(page)));
+      // the phone says "offline", but the network works (WebKit bug 227113): the SOS goes out
+      await page.evaluate(() => { Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }); window.PN.sos.open(); }); await cardWith(page, /Skicka SOS/); let was = n("push", (x) => x.event === "sos"); await tap(page, "^Skicka SOS"); c = await cardWith(page, /SOS nådde/);
+      ok("B a wrong offline flag does not stop the SOS", !!c && /SOS nådde 4 telefoner/.test(c.t) && n("push", (x) => x.event === "sos") === was + 1 && await page.evaluate(() => navigator.onLine === false), c);
+      await page.evaluate(() => { delete navigator.onLine; }); await tap(page, "^Stäng"); await gone(page);
       // no network
-      await page.evaluate(() => window.PN.sos.open()); await wait(page, 700); await ctx.setOffline(true); await tap(page, "^Skicka SOS"); c = await cardWith(page, /Inget nät/);
+      await page.evaluate(() => window.PN.sos.open()); await cardWith(page, /Skicka SOS/); await net(ctx, false); await tap(page, "^Skicka SOS"); c = await cardWith(page, /Inget nät/);
       ok("B no network: the truth at once, 112 first, an sms with the place", !!c && /Inget nät/.test(c.t) && /inte skickat/.test(c.t) && c.b[0].href === "tel:112" && c.b.some((x) => /^sms:/.test(x.href) && /maps\.google/.test(decodeURIComponent(x.href))), c);
-      const was = n("push", (x) => x.event === "sos"); await ctx.setOffline(false); await until(page, () => n("push", (x) => x.event === "sos") > was, 12000);
-      ok("B the signal is back: it goes by itself", n("push", (x) => x.event === "sos") === was + 1); await wait(page, 600); await tap(page, "^Stäng"); await wait(page, 400);
+      was = n("push", (x) => x.event === "sos"); await net(ctx, true); await until(page, () => n("push", (x) => x.event === "sos") > was, 15000);
+      ok("B the signal is back: it goes by itself", n("push", (x) => x.event === "sos") === was + 1); await cardWith(page, /SOS nådde/);
+      // "Jag är okej nu" with no network: the friends go on looking, so the card stays and says it
+      await net(ctx, false); await tap(page, "^Jag är okej nu"); c = await cardWith(page, /Gruppen vet det inte än/); ok("B 'Jag är okej nu' does not get through: the card stays, with 'Försök igen nu'", !!c && /De tror att du behöver hjälp/.test(c.t) && c.b.some((x) => /^Försök igen nu/.test(x.t)) && min44(c), c);
+      const okays = () => n("post_group_msg", (x) => /^Jag är okej nu/.test(x.p_body)), ok0 = okays(); await net(ctx, true); await until(page, () => okays() >= ok0 + 2, 15000); ok("B the signal is back: the groups get it, and the card closes", okays() === ok0 + 2 && await gone(page), { ok0, now: okays() });
       ok("B no page errors", errs.length === 0, errs); await ctx.close();
     }
     if (want("E")) {   // a phone without position, no check-in, English, store build
@@ -122,10 +134,34 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("B 'Jag går dit': Lisa and the group are told, the card shows it", n("post_group_msg", (x) => x.p_group_id === G && /^Jag går till Lisa nu/.test(x.p_body)) === 1 && !!c && /Du är på väg/.test(c.t), c);
       RPC.group_msgs = (x) => (x.p_group_id === G ? [{ id: 801, name: "Lisa", is_me: false, created_at: new Date().toISOString(), body: "Jag är okej nu. Tack för att ni kollade." }] : []);
       c = await cardWith(page, /Lisa är okej nu/, 12000);
-      ok("B Lisa says that she is okay: the card says so", !!c && /Lisa är okej nu/.test(c.t), c); await tap(page, "^Skönt"); ok("B 'Skönt' closes it", await gone(page), await page.evaluate(() => ({ s: window.PN.alarm._state(), fr: !!window.PN.sos._fr() })));
+      ok("B Lisa says that she is okay: the card says so", !!c && /Lisa är okej nu/.test(c.t), c); await tap(page, "^Skönt"); ok("B 'Skönt' closes it", await gone(page), await page.evaluate(() => ({ s: window.PN.alarm._state(), fr: window.PN.sos._frs().length })));
       RPC.group_msgs = (x) => (x.p_group_id === G && !x.p_after_id ? [{ ...line, id: 810, created_at: iso(0), body: HEAD + "Jag behöver hjälp. Jag vet inte var jag är. Ring mig." }] : []); await page.evaluate(() => window.SOCIAL.showSosLink("0.00000,0.00000")); c = await cardWith(page, /Lisa behöver hjälp/, 9000);
       ok("B her place is unknown: it says so, no 'Visa vägen' to a false place", !!c && /Platsen är okänd/.test(c.t) && !c.b.some((x) => /Visa vägen/.test(x.t)) && c.b.some((x) => x.href === "tel:112"), c); await tap(page, "^Stäng"); await wait(page, 300);
+      // two friends in the same minute: nobody is thrown away
+      const P = (n, at, s) => ({ title: "\u{1F198} " + n + " behöver hjälp!", tag: "olnu-sos-" + at, url: "/?sos=" + s, at }), t0 = Date.now();
+      await page.evaluate(([a, b]) => { window.PN.sos.link("60.14890,15.18010", a); window.PN.sos.link("60.15110,15.18760", b); }, [P("Lisa", t0 - 60e3, "60.14890,15.18010"), P("Oskar", t0, "60.15110,15.18760")]); await cardWith(page, /Visa larmet från/); c = await until(page, async () => { const x = await card(page); return x && x.in && x.top && /Visa larmet från/.test(x.t) ? x : null; }) || await card(page);   // it is drawn again when her chat line and number come
+      ok("B two SOS: one card on top, a button to the other one", !!c && c.top && c.in && min44(c) && /(Lisa|Oskar) behöver hjälp/.test(c.t) && c.b.some((x) => /^Visa larmet från (Lisa|Oskar)/.test(x.t)) && await page.evaluate(() => window.PN.alarm._state().n) === 2, c);
+      const first = /^(Lisa|Oskar)/.exec(c ? c.t : "") || ["", ""]; await wait(page, 500); await tap(page, "^Visa larmet från"); const other = await cardWith(page, new RegExp("^" + (first[1] === "Lisa" ? "Oskar" : "Lisa") + " behöver hjälp")); await wait(page, 500); await tap(page, "^Stäng"); const back = await cardWith(page, new RegExp("^" + first[1] + " behöver hjälp"));
+      ok("B the button shows the other friend, and 'Stäng' there brings the first one back", !!other && !!back && back.t.startsWith(first[1]), { first: first[1], other: other && other.t.slice(0, 40), back: back && back.t.slice(0, 40) }); await wait(page, 500); await tap(page, "^Stäng"); await gone(page);
       ok("B friend: no page errors", errs.length === 0, errs); await ctx.close();
+    }
+    /* ---------- G. an old phone without popovers: after the alarm the app can be used ---------- */
+    if (want("G")) {
+      const { ctx, page, errs } = await open(b, { oldPhone: true, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
+      await page.evaluate(() => window.PN.sos.open()); const c = await cardWith(page, /Skicka SOS/), nav = () => page.evaluate(() => { const r = document.getElementById("btn-beer").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { pop: typeof document.body.showPopover, over: !!(e && e.closest("#pn-alarm")), hit: e ? e.id || e.className : "" }; });
+      const during = await nav(); await wait(page, 500); await tap(page, "^Avbryt"); await gone(page); await wait(page, 300); const after = await nav();
+      ok("G no popovers: the card works, and after it nothing of ours lies over the app", !!c && c.top && during.pop === "undefined" && during.over && !after.over, { during, after }); ok("G no page errors", errs.length === 0, errs); await ctx.close();
+    }
+    /* ---------- H. Följ mig hem: "hemma" with no network, then the phone kills the app ---------- */
+    if (want("H")) {
+      let over = false; const walk = { id: 9, live: true, n: 3, watching: 2, ends_at: iso(-100), started_at: iso(20), group_id: G };
+      const { ctx, page, errs } = await open(b, { home: { ...HERE, r: 300 }, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 }, rpc: { mark_home: { ok: true }, walk_poll: () => ({ v: 1, now: new Date().toISOString(), mine: over ? null : walk, watching: [] }), walk_end: () => { over = true; return { ...walk, live: false, end_reason: "home" }; } } });
+      await page.evaluate(() => window.HEMFOLJ.openWalkLink("0")); await until(page, () => page.evaluate(() => !!(window.HEMFOLJ._mine() || {}).live)); await net(ctx, false); await page.evaluate(() => window.PN.home.arrived("walk", { sure: true }));
+      const t = () => page.evaluate(() => (document.querySelector(".hm1-card") || {}).textContent || ""), c = await until(page, async () => { const x = await t(); return /Sparat|Ingen kontakt/.test(x) ? x : ""; }, 20000);
+      ok("H 'hemma' with no network: the card says that it waits, with an sms and 'Ångra'", /Skicka sms/.test(c) && /Ångra/.test(c) && n("walk_end") === 0, c);
+      await page.goto("about:blank"); await net(ctx, true); await page.goto(BASE); await until(page, () => n("walk_end") > 0 && n("push", (x) => x.event === "walk_home") > 0, 25000);
+      ok("H the next start: the walk ends and the friends who followed are told (once)", n("walk_end", (x) => x.p_id === 9 && x.p_reason === "home") > 0 && n("push", (x) => x.event === "walk_home" && x.walk_id === 9) === 1, calls.filter((x) => /walk_end|push/.test(x.fn)));
+      const own = errs.filter((e) => !/access control checks|insecure|sessionStorage/.test(e)); ok("H no page errors", own.length === 0, own); await ctx.close();   // what about:blank and a cut connection say
     }
     /* ---------- C. the alarms lie over every screen + the walk ---------- */
     if (want("C")) {

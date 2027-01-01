@@ -71,16 +71,33 @@ test("Är du hemma?: 30 s count down, the answer first, then 15 min more, help a
 });
 test("'På väg, 15 min till' sets the clock again; 'Ja, jag är hemma' stops the alarm and ends the walk", async () => {
   const a = asked(); a.q(); a.p.btn(/^På väg, 15 min till/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x === 'walk_timer_set{"p_walk_id":9,"p_minutes":15}')); assert.match(a.p.toasts[0].t, /Vi frågar igen kl 01:47/); assert.equal(a.p.toasts[0].kind, "safety"); assert.equal(a.p.card(), null);
-  const b = asked(); b.q(); b.p.btn(/^Ja, jag är hemma/).click(); await b.p.settle(); assert.ok(b.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.equal(b.p.S.arrived, 1); assert.equal(b.p.card(), null, "no second question: I said it twice already");
+  const b = asked(); b.q(); b.p.btn(/^Ja, jag är hemma/).click(); await b.p.settle(); assert.ok(b.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.equal(b.p.rpcs("walk_end").length, 1); assert.equal(b.p.card(), null, "no second question: I said it twice already");
 });
 test("no answer in time: the card stays and says it; 'Jag är okej' tells the group; closed once = it does not come back", async () => {
   const a = asked(); a.q(); a.q({ alert_at: "y" }); assert.match(a.p.card().textContent, /Dina vänner har fått ett larm/); assert.match(a.p.card().textContent, /Jag är okej/); assert.ok(a.p.btn(/^Ring 112/));
   a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Larmet var falskt."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
 });
+test("my answer did not go through: the card comes back and says so (the clock on the server still runs); then it goes", async () => {
+  const dead = { error: { message: "Failed to fetch" }, status: 0 };
+  for (const [x, re] of [[undefined, /^På väg, 15 min till/], [{ alert_at: "y" }, /^Jag är okej/]]) {
+    const a = asked(), call = a.g.call; a.q(x); a.g.call = () => Promise.resolve(dead); a.p.btn(re).click(); await a.p.settle();
+    assert.match(a.p.card().textContent, /Ditt svar gick inte fram\. Tryck igen\./); assert.deepEqual(a.p.lines(), []); assert.equal(a.rpc.filter((y) => /^set/.test(y)).length, 0);
+    a.g.call = call; a.p.btn(re).click(); await a.p.settle(); assert.equal(a.p.card(), null);
+  }
+});
+test("'Ja, jag är hemma' right after the app was opened (it does not know the walk yet): the walk ends too", async () => {
+  const a = asked({ walk: null }); a.q(); a.p.btn(/^Ja, jag är hemma/).click(); await a.p.settle(); assert.deepEqual(a.p.rpcs("walk_end").map((c) => c.body.p_id), [9]); assert.equal(a.p.rpcs("mark_home").length, 1);
+});
+test("the walk alarm is off only when the server says so", async () => {
+  const go = async (answer) => { let pick; const said = [], el = () => ({ appendChild() {}, textContent: "" }), wt = { mine: { walk_id: 5, minutes: 20, due_at: "x" } };
+    loadFunctions(["walkTimerNode"], { authed: () => true, off: {}, wt, h: el, MINS: [[0, "Av"], [20, "20 min"]], hm: () => "01:40", seg: (a, b, c, f) => { pick = f; return el(); }, call: () => Promise.resolve(answer), data: (r) => r.data, schedule() {}, toast: (t) => said.push(t), I18N: { L: (s) => s } }).walkTimerNode({ id: 5, live: true }); pick(0); await Promise.resolve(); await Promise.resolve(); return [said[0], !!wt.mine]; };
+  assert.deepEqual(await go({ data: {} }), ["Larmet är av.", false]); const [t, on] = await go({ error: { message: "Failed to fetch" } }); assert.match(t, /Larmet är fortfarande på/); assert.equal(on, true);
+});
 test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { const a = asked(); a.q(); a.p.btn(/^Jag behöver hjälp/).click(); await a.p.settle(); assert.match(a.p.card().textContent, /Skicka SOS\?/); });
 // ---------- "Oskar har inte svarat" (js/sos.js silent) ----------
 const quiet = async (o = {}) => {
   const p = phone({ fix: { lat: 60.148, lng: 15.185, acc: 10 }, rpc: { home_status: { data: [{ is_me: false, name: "Oskar Ek", group_id: "g1" }] }, rnd_group: { data: { members: o.members || [] } } } }); let seen = 0;
+  p.w.HEMFOLJ._poll = () => ({ watching: [{ id: 3, name: o.name || "Oskar", live: true, group_name: "Gänget" }] });   // the walk says who he is: the alarm has only his first name
   const off = p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => seen++); await p.settle(); return { p, off, seen: () => seen };
 };
 test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till Oskar' tells the group", async () => {
@@ -88,9 +105,35 @@ test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till
   a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.deepEqual(a.p.lines(), ["Jag kollar till Oskar nu."]); assert.equal(a.seen(), 1); assert.equal(a.p.card(), null);
 });
 test("Ring Oskar comes first when the group has his number, and never when two people have that name", async () => {
-  const one = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }] }); assert.match(one.p.card().textContent, /Ring Oskar070-123 45 67Jag kollar till Oskar/); assert.equal(one.p.PN.alarm._state().n, 1); assert.equal(one.p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length, 1, "the new card does not buzz again");
-  const two = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
+  const one = await quiet({ members: [{ name: "Oskar", swish: "0701234567" }] }); assert.match(one.p.card().textContent, /Ring Oskar070-123 45 67Jag kollar till Oskar/); assert.equal(one.p.PN.alarm._state().n, 1); assert.equal(one.p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length, 1, "the new card does not buzz again");
+  const two = await quiet({ members: [{ name: "Oskar", swish: "0701234567" }, { name: "Oskar", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
+  const ek = await quiet({ name: "Oskar Ek", members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.match(ek.p.card().textContent, /^Oskar Ek har inte svarat.*Ring Oskar Ek070-123 45 67/, "two with that first name: the whole name says which one");
   one.off(); assert.equal(one.p.card(), null);
+});
+test("never the wrong Oskar: no number and no chat line when it is not sure which one it is", async () => {
+  const H = "Hockeylaget", J = "Jobbet", rows = [{ group_id: "g1", name: "Oskar", is_me: false }, { group_id: "g2", name: "Oskar Nilsson", is_me: false }], rnd = { g1: [{ name: "Oskar", swish: "0701111111" }], g2: [{ name: "Oskar Nilsson", swish: "0702222222" }] };
+  const go = async (walk, members = rnd) => { const p = phone({ groups: [{ id: "g1", name: H }, { id: "g2", name: J }], rpc: { home_status: { data: rows }, rnd_group: (b) => ({ data: { members: members[b.p_group_id] } }) } }); p.w.HEMFOLJ._poll = () => ({ watching: walk ? [{ id: 77, live: true, ...walk }] : [] });
+    p.PN.sos.silent({ walk_id: 77, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x" }, () => {}); await p.settle(); const r = p.btn(/^Ring Oskar/), told = /Gruppen får veta/.test(p.card().textContent); p.btn(/^Jag kollar till Oskar/).click(); await p.settle(); return [r && r.href, told, p.calls.filter((c) => c.rpc === "post_group_msg").map((c) => c.body.p_group_id).join()]; };
+  assert.deepEqual(await go({ name: "Oskar", group_name: "Syjuntan" }), [null, false, ""], "the walk belongs to a group where I am not, and there are two");
+  assert.deepEqual(await go(null), [null, false, ""], "we do not know the walk");
+  assert.deepEqual(await go({ name: "Oskar Nilsson", group_name: "Syjuntan" }), ["tel:0702222222", true, "g2"], "his whole name is enough"); assert.deepEqual(await go({ name: "Oskar", group_name: H }), ["tel:0701111111", true, "g1"]);
+  assert.deepEqual(await go({ name: "Oskar", group_name: H }, { g1: [{ name: "Oskar", swish: "0701111111" }, { name: "Oskar", swish: "" }] }), [null, true, "g1"], "two with that name, and only one of them has saved a number");
+});
+test("'Jag kollar till Oskar' did not reach the group: it says so", async () => {
+  const a = await quiet(); await a.p.online(false); a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.match(a.p.toasts.at(-1).t, /Gruppen fick inte veta att du kollar/);
+});
+test("the metres are real: no fix = no metres, and they come when the GPS answers", async () => {
+  const wait = [], p = phone({ fix: null, geo: { getCurrentPosition: (ok) => wait.push(ok) } }); p.A.lastLoc = () => ({ lat: 60.4856, lng: 15.4371 }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) };   // Borlänge, three days ago
+  p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => {}); await p.settle(); assert.doesNotMatch(p.card().textContent, /från dig/);
+  const b = p.btn(/^Jag kollar till Oskar/); wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(p.card().textContent, /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves");
+});
+test("a phone without popovers (iOS 16): after the last card nothing lies over the app, and the next alarm still comes", async () => {
+  const p = phone(), host = () => p.doc.body.all().find((e) => e.cls.has("al-host")), card = () => p.PN.alarm.card({ kind: "quiet", icon: "bell", title: "Oskar har inte svarat", btns: [{ t: "Stäng", fn() {} }] });
+  const off = p.PN.alarm(card(), { key: "x" }); await p.settle(); assert.ok(host()); off(); await p.settle(); assert.equal(host(), undefined, "an empty dark box at the top of all z-indexes = every tap is dead");
+  p.PN.alarm(card(), { key: "y" }); await p.settle(); assert.ok(host()); assert.match(p.card().textContent, /Oskar har inte svarat/);
+});
+test("CSS: a selector that an old browser does not know stands alone in its rule (one unknown selector makes the whole list invalid)", () => {
+  for (const f of fs.readdirSync(DOCS).filter((x) => x.endsWith(".css"))) for (const m of fs.readFileSync(DOCS + "/" + f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)) if (/:popover-open|::backdrop/.test(m[1])) assert.ok(!m[1].includes(","), f + ": " + m[1].trim());
 });
 test("alarm.css: no class and no animation name of an other file (js/alive.js also had an 'alUp': the card came in at 60 % size and faded out)", () => {
   const mine = fs.readFileSync(DOCS + "/alarm.css", "utf8"), rest = fs.readdirSync(DOCS).filter((f) => f.endsWith(".css") && f !== "alarm.css").map((f) => fs.readFileSync(DOCS + "/" + f, "utf8")).concat(fs.readdirSync(DOCS + "/js").filter((f) => f.endsWith(".js")).map((f) => src(f))).join("\n");

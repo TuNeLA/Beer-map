@@ -172,6 +172,16 @@
       U.ls.del(LS_MINE);
     }
   }
+  // js/hemma.js: my "hemma" waits for the net. ended() = the sharing is over on this phone. goOn(id) = "Ångra" before it went out: as before.
+  // keptId() = the walk of a phone that has just started and has not heard from the server yet: "hemma" must end it all the same.
+  var paused = null;
+  function ended() { paused = mine && mine.live ? mine : null; onMine(null); }
+  function goOn(id) {
+    var m = paused; paused = null; if (mine && mine.live) return;
+    if (m) { m._ending = false; onMine(m); } else U.ls.setJSON(LS_MINE, { id: id, at: Date.now() });
+    poll(true);
+  }
+  function keptId() { var k = mine ? null : U.ls.getJSON(LS_MINE, null); return k && k.id && Date.now() - k.at < 2 * 3600e3 ? k.id : null; }   // 2 h: the server ends a walk then
   function startTrack() {
     if (track || !navigator.geolocation) return;
     track = { watch: null, fix: null, sent: null, sentAt: 0, homeAt: 0, homeLast: 0, closeAt: 0, timer: null, lock: null };
@@ -243,7 +253,7 @@
   function arrive(auto, o) {
     if (!mine || !mine.live || mine._ending) return;
     var H = window.PN && window.PN.home;
-    if (H && !auto && !(o && o.sure)) { H.arrived("walk"); return; }   // lane home: it asks once when the phone says "not home"
+    if (H && !auto) { H.arrived("walk", o); return; }   // lane home: my own tap. It asks once when the phone says "not home", and it is written down before anything goes out: the phone is locked in the next second
     mine._ending = true;
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(function (r) {
@@ -488,6 +498,6 @@
     },
     open: openStart,
     // tests
-    _poll: function () { return P; }, _mine: function () { return mine; }, _arrive: arrive, _track: function () { return track; }
+    _poll: function () { return P; }, _mine: function () { return mine; }, _arrive: arrive, _ended: ended, _goOn: goOn, _keptId: keptId, _track: function () { return track; }
   };
 })();

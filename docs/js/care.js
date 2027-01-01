@@ -66,12 +66,16 @@
   /* Kompisvakt (after.js openMedSheet, and again after "Jag kollar": the question is for the moment when I stand beside the friend).
      m = the friend's pin. o = { A, claim(m), mine: I said that I check }. Plain facts, no joke line, no clink. */
   function sheet(m, o) {
-    var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = m.beer_count | 0, at = Date.parse(m.created_at), w = "";
+    var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = W.U.drinks(m), w = "", since = "", where;
     if (m.precise !== false) try { w = PN.sos.words(+m.lat, +m.lng); } catch (e) {}
+    // The pin has one time: the FIRST drink of the night (beers.created_at). "Sist ... kl 19:10" read as "nothing for six hours, she is fine".
+    // js/sincewhen.js: "ute sedan 19:10", or "här sedan 21:35" when we know it. A rough pin has no place in words here: then only "ute sedan"
+    try { since = PN.since.line(w ? m : Object.assign({}, m, { friend_name: "", precise: true })); } catch (e) {}
+    where = [w ? L("pinnen står ", "the pin is ") + w : "", since].filter(Boolean).join(", ");
     A.openSheet(L("Kompisvakt: ", "Buddy check: ") + nm, function (body) {
       if (o.mine) body.appendChild(line("check", L("Gruppen vet att du kollar till " + nm + ".", "Your group knows that you check on " + nm + "."), "ca-ok"));
       into(body);
-      body.appendChild(el("p", "af-lead ca-lead", nm + L(" har loggat " + n + " drycker. Sist ", " has logged " + n + " drinks. Last ") + [w, at ? L("kl ", "at ") + PN.home.hhmm(at) : ""].filter(Boolean).join(", ") + "."));
+      body.appendChild(el("p", "af-lead ca-lead", nm + L(" har loggat " + n + " drycker.", " has logged " + n + " drinks.") + (where ? " " + where.charAt(0).toUpperCase() + where.slice(1) + "." : "")));
       var acts = el("div", "ca-acts");
       if (!o.mine) {
         var go = A.btn(L("Jag kollar till ", "I check on ") + nm, "btn-amber btn-block", function () { A.closeSheet(); o.claim(m); }); acts.appendChild(go);

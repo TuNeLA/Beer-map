@@ -14,7 +14,8 @@
         last bar a reading was at), so the error circle of the fix does not touch that bar's 40 m.
      4. inside the zone: distance(reading, home) ≤ R (no extra slack). A reading outside resets the run.
      5. time: ≥ 2 such readings, the last one ≥ 2 min after the first (DWELL; it was 10 min before I-127).
-   → act, ONCE per night. One calm toast "Välkommen hem 🏠 — vi satte dig som Hemma" + "Ångra" (back: the check-in and the old status; a
+   → act, ONCE per night = my own answer + the check-out. The friends read "hemma 01:22" (and my pin goes away) only after two good
+     readings in a row at the door, 40 m: tellHome(). One calm toast "Välkommen hem 🏠 — vi satte dig som Hemma" + "Ångra" (back: the check-in and the old status; a
    Följ mig hem that ended stays ended). Pin-follow (pinfolj.js) already stops inside the home zone.
    Log: PNLOG.event("home", {act, d (distance bucket "<50" / "<100" / "<200" / ">200"), n}) — never a coordinate.
    Web limit: only while the app is open and visible (AUTOCI samples once a minute then). Native plan: an OS geofence on the
@@ -24,7 +25,7 @@
   "use strict";
   var U = window.U, KEY = "olnu.autoHome", DONE = "olnu.autoHomeNight", ACT = "olnu.nightAct";
   var BAR_M = 40;
-  var st = { run: null, last: null, why: "", busy: false, undo: null, lastBar: null }, skew = 0, hooked = false;
+  var st = { run: null, last: null, why: "", busy: false, undo: null, lastBar: null, door: 0, owed: false }, skew = 0, hooked = false;
   function now() { return Date.now() + skew; }
   function api() { try { return window.PNDS && window.PNDS._A ? window.PNDS._A() : null; } catch (e) { return null; } }
   function home() { try { var h = window.HOMEZONE && window.HOMEZONE.home ? window.HOMEZONE.home() : U.ls.getJSON("olnu.home", null); return h && isFinite(h.lat) && isFinite(h.lng) ? h : null; } catch (e) { return null; } }
@@ -80,8 +81,9 @@
     if (ghost()) { st.run = null; st.why = "ghost"; return; }
     if (walkOn()) { st.run = null; st.why = "walk"; return; }   // safety (T17): Följ mig hem has its own, stricter rule (40 m from the door). 150 m away for 2 minutes must not switch its alarm off
     if (saidHome()) { st.run = null; st.why = "said"; return; }   // I have said it myself: no second "Välkommen hem"
+    if (r.acc >= 0 && r.acc <= 50) st.door = U.haversine(r.lat, r.lng, h.lat, h.lng) <= DOOR_M ? st.door + 1 : 0;
     var nk = nightKey(A);
-    if (U.ls.get(DONE, "") === nk && nk) { st.why = "done"; return; }
+    if (U.ls.get(DONE, "") === nk && nk) { st.why = "done"; tellHome(); return; }
     if (!active(A)) { st.run = null; st.why = "no_activity"; return; }
     var ci = myCi(A), had = st.run;
     var o = homeStep({ fix: { lat: r.lat, lng: r.lng, acc: r.acc, t: r.t || now() }, home: h, ci: ci && isFinite(ci.lat) ? { lat: +ci.lat, lng: +ci.lng } : null,
@@ -93,6 +95,14 @@
   }
   function saidHome() { try { return window.PN.home.state().home; } catch (e) { return false; } }
   function walkOn() { try { var m = window.HEMFOLJ._mine(); return !!(m && m.live); } catch (e) { return false; } }
+  /* SAFETY (1 Jan 2027, review fault 6b): the zone (up to 200 m) is good enough for my own answer. It is not good enough to tell the friends
+     "hemma" and to take my last pin away: a person who sits down in the snow 140 m from the door looks the same. So that waits for the
+     door, as in Följ mig hem (hemfolj.js arrivedCheck). The phone is read once a minute, so two readings are a minute apart. */
+  var DOOR_M = 40, DOOR_N = 2;
+  function tellHome() {
+    if (!st.owed || st.door < DOOR_N) return;
+    st.owed = false; try { window.PN.home.done("auto", { auto: true }); } catch (e) {}   // lane home: the group list says "hemma", the pin goes away; no push
+  }
   function act(A, d, nk) {
     if (st.busy) return;
     st.busy = true; st.why = "act";
@@ -111,7 +121,7 @@
     if (walk) { try { window.HEMFOLJ._arrive(true); done.push("walk"); } catch (e) {} }   // the normal "Hemma ✓" to the watchers
     Promise.all(steps).then(function () {
       st.busy = false; st.run = null;
-      try { if (!walk) window.PN.home.done("auto", { auto: true }); } catch (e) {}   // lane home: the group list says "hemma", the pin goes away; no push (a walk does it in hemfolj.js)
+      if (!walk) { st.owed = true; tellHome(); }   // (a walk does it in hemfolj.js)
       log("auto", { d: bucket(d), n: done.join(","), ci: ci ? 1 : 0 });
       try { A.toastClear && A.toastClear("ah-home"); } catch (e) {}
       A.toast("Välkommen hem 🏠 — vi satte dig som Hemma", { id: "ah-home", ms: 10000, cls: "ah-toast", action: { label: "Ångra", fn: undo } });
@@ -119,7 +129,7 @@
   }
   function undo() {
     var A = api(), u = st.undo; if (!A || !u) return;
-    st.undo = null;
+    st.undo = null; st.owed = false;
     log("undo", {});
     try { window.PN.home.undo({ quiet: true, st: u.st && u.st !== "hemma" ? u.st : null, silent: true }); } catch (e) {}   // lane home: the pin comes back
     if (u.st !== "hemma") setIkv(u.st || null);

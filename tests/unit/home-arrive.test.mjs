@@ -84,3 +84,13 @@ test("a live walk: auto-home does not switch the alarm off from 150 m (autohome.
   const a = fs.readFileSync(DOCS + "/js/autohome.js", "utf8"); const { walkOn } = loadFunctions(["walkOn"], { window: { HEMFOLJ: { _mine: () => ({ live: true }) } } }, "autohome.js"); assert.equal(walkOn(), true); assert.match(a, /if \(walkOn\(\)\) \{ st\.run = null; st\.why = "walk"; return; \}/);
   assert.match(a, /if \(saidHome\(\)\) \{ st\.run = null; st\.why = "said"; return; \}/, "and no second 'Välkommen hem' after my own tap");
 });
+test("auto-home (nobody tapped): my own answer at the edge of the home zone, but 'hemma' for the friends only after two readings at the door", async () => {
+  const at = (m, acc = 20) => ({ lat: HOME.lat + m * M, lng: HOME.lng, acc });
+  const go = async (...steps) => { const p = phone({ files: ["later", "alarm", "hemma", "sos", "care", "autohome"], home: HOME, fix: null }); for (const s of steps) { p.w.AUTOHOME._fix(s); await p.run(60e3); } return p; };
+  const told = (p) => [p.ikv(), p.rpcs("check_out").length, p.rpcs("mark_home").length, p.rpcs("stop_beer").length, p.pushes("home").length];
+  assert.deepEqual(told(await go(at(140), at(140), at(140), at(138), at(141))), ["hemma", 1, 0, 0, 0], "140 m from the door, still: she may sit in the snow. The friends read 'ej hemma än', and her last pin stays");
+  assert.deepEqual(told(await go(at(140), at(140), at(140), at(20), at(140), at(15), at(139))), ["hemma", 1, 0, 0, 0], "one reading that jumps to the door is not the door");
+  assert.deepEqual(told(await go(at(140), at(140), at(140), at(5, 200), at(5, 200), at(5, 200))), ["hemma", 1, 0, 0, 0], "a bad reading is not the door");
+  assert.deepEqual(told(await go(at(140), at(60), at(10), at(8), at(9))), ["hemma", 1, 1, 1, 0], "at the door: the group list says it, no push");
+  const back = await go(at(140), at(140), at(140)); back.w.AUTOHOME._undo(); await back.settle(); for (let i = 0; i < 3; i++) { back.w.AUTOHOME._fix(at(5)); await back.run(60e3); } assert.equal(back.rpcs("mark_home").length, 0, "Ångra holds");
+});

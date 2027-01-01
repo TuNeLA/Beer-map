@@ -34,7 +34,7 @@
   /* lane card (R4 idea 1 + F2): a skål to me. WHO said it comes from the server when it can tell (my own pin: skal_by = [{ n: name,
      id: that friend's live pin or null }], newest first, only friends and group mates); today it cannot, so the line has the number only.
      A skål that came while the app was closed was never told: the last number of this night's pin is kept on the phone. */
-  var SEEN_K = "olnu.skalSeen";
+  var SEEN_K = "olnu.skalPin";   // not olnu.skalSeen: that is the list of js/skal.js (each one wiped the other: the phone buzzed at every poll)
   function skalNames(l) { return l.length < 3 ? l.join(tl(" och ", " and ")) : l.slice(0, 2).join(", ") + " +" + (l.length - 2); }
   function skalAlert() {
     var m = myBeer(), n = m ? skalCount(m) : null, was = prevMySkal, away = was == null && m ? U.ls.getJSON(SEEN_K, null) : null;

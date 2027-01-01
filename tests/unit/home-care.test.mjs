@@ -4,19 +4,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { phone } from "./home-rig.mjs";
+import { phone, haversine } from "./home-rig.mjs";
 import { DOCS, loadFunctions } from "./load.mjs";
 
 const src = (f) => fs.readFileSync(path.join(DOCS, "js", f), "utf8"), care = () => src("care.js");
 const sheet = (o = {}, m = {}) => {
-  const p = phone(o); let title = ""; const body = p.doc.createElement("div"); p.doc.body.appendChild(body); const A = { openSheet: (t, f) => { title = t; f(body); }, closeSheet() {}, flyTo() {}, btn: (t, c, f) => { const b = p.doc.createElement("button"); b.className = c; b.textContent = t; b.addEventListener("click", f); return b; } };
+  const p = phone({ files: ["later", "alarm", "hemma", "sos", "care", "sincewhen"], ...o }); p.PN.U = { haversine, timeHM: (iso) => p.PN.home.hhmm(Date.parse(iso)) }; let title = ""; const body = p.doc.createElement("div"); p.doc.body.appendChild(body); const A = { openSheet: (t, f) => { title = t; f(body); }, closeSheet() {}, flyTo() {}, btn: (t, c, f) => { const b = p.doc.createElement("button"); b.className = c; b.textContent = t; b.addEventListener("click", f); return b; } };
   const claimed = []; p.PN.care.sheet({ id: 5, friend_name: "Oskar", beer_count: 11, lat: 60.1511, lng: 15.1876, created_at: "2026-11-20T23:52:00Z", ...m }, { A, claim: (x) => claimed.push(x), mine: !!o.mine });
   return { p, body, title, claimed, link: () => body.all().find((e) => e.tagName === "A" && e.href === "tel:112") };
 };
 
 test("the question is the first thing in the sheet, before 'Jag kollar', the map and the taxi", () => {
   const s = sheet(); assert.match(s.title, /Kompisvakt: Oskar/); assert.ok(s.body.children[0].cls.has("ca")); assert.match(s.body.children[0].textContent, /^Går hen att väcka, och andas hen normalt\?JaNej, eller jag är osäker/);
-  assert.match(s.body.textContent, /Oskar har loggat 11 drycker\. Sist vid La Parma, Ludvika, kl 00:52\./); s.p.btn(/^Jag kollar till Oskar/).click(); assert.equal(s.claimed.length, 1);
+  assert.match(s.body.textContent, /Oskar har loggat 11 drycker\. Pinnen står vid La Parma, Ludvika, ute sedan 00:52\./); s.p.btn(/^Jag kollar till Oskar/).click(); assert.equal(s.claimed.length, 1);
+});
+test("the time of the FIRST drink is never the time of the last one: no 'Sist' (review of 1 Jan 2027, fault 4)", () => {
+  const t = (m) => { const s = sheet({}, { created_at: "2026-11-20T18:10:00Z", ...m }); return s.body.textContent; };   // first drink 19:10, now 01:32, 11 drinks
+  assert.match(t(), /Ute sedan 19:10|ute sedan 19:10/); assert.doesNotMatch(t(), /Sist|kl 19:10/); assert.match(t({ precise: false }), /har loggat 11 drycker\. Ute sedan 19:10\./); assert.match(t({ created_at: null }), /11 drycker\. Pinnen står vid La Parma, Ludvika\./);
+});
+test("wine and cider count too: the number in the card, and the card itself from 10 drinks (the server counts them the same way)", () => {
+  assert.match(sheet({}, { beer_count: 10, other_count: 4 }).body.textContent, /har loggat 14 drycker/);
+  const scope = { medPins: null, off: { claim_medevac: true }, U: { drinks: (b) => (b.beer_count | 0) + (b.other_count | 0) }, medSeen: () => ({}) }, run = loadFunctions(["scanMedevac"], scope), pin = (o) => ({ id: 5, friend_name: "Lisa", ...o });
+  const seen = (b) => { run.scanMedevac([b]); return run.ctx.medPins.length; }; assert.deepEqual([seen(pin({ beer_count: 0, other_count: 10 })), seen(pin({ beer_count: 9, other_count: 0 })), seen(pin({ beer_count: 10 })), seen(pin({ beer_count: 9, other_count: 4, is_mine: true }))], [1, 0, 1, 0]);
 });
 test("No, or not sure: 112 at once, stay, and where WE are (my own good place, never the friend's old pin)", () => {
   const s = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 15 } }); assert.equal(s.link(), undefined, "no 112 button before the answer: one filled button"); s.p.btn(/^Nej, eller jag är osäker/).click();

@@ -333,7 +333,7 @@
     });
   }
   function scanMedevac(beers) {
-    medPins = (beers || []).filter(function (b) { return b && b.friend_name && !b.is_mine && (b.beer_count | 0) >= 10 && /^\d+$/.test(String(b.id)); });
+    medPins = (beers || []).filter(function (b) { return b && b.friend_name && !b.is_mine && U.drinks(b) >= 10 && /^\d+$/.test(String(b.id)); });
     if (off.claim_medevac || !medPins.length) return;
     loadChecks(false).then(function () {
       var seen = medSeen(), dirty = false, now = Date.now();
@@ -387,7 +387,7 @@
     });
   }
   function medPopupHTML(b) {
-    if (!b || !b.friend_name || b.is_mine || (b.beer_count | 0) < 10 || off.claim_medevac || !/^\d+$/.test(String(b.id))) return "";
+    if (!b || !b.friend_name || b.is_mine || U.drinks(b) < 10 || off.claim_medevac || !/^\d+$/.test(String(b.id))) return "";
     var c = checkFor(b.id);
     if (c) return '<div class="af-med ok">💚 ' + esc((c.checker_is_me ? L("Du", "You") : c.checker_name || L("En kompis", "A friend")) + L(" kollar läget", " is checking")) + "</div>";
     return '<button type="button" class="af-med-btn" data-afmed="' + esc(String(b.id)) + '">' + esc(L("🚑 Jag kollar läget", "🚑 I'll check on them")) + "</button>";
