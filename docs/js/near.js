@@ -171,33 +171,13 @@
     try { if (window.OLNU_STRIP && window.OLNU_STRIP.after) { window.OLNU_STRIP.after(go); return; } } catch (e) {}
     go();
   }
-  function reduced() { try { return window.FX && window.FX.reduced ? window.FX.reduced() : matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  // lane party (1 Jan 2027): a moment for people (js/celebrate.js): the faces, one line, one confetti with their first letters. It waits
+  // until the map is calm. (Was: 40 falling boxes + the glass sound + a long toast.)
   function celebrate(s) {
-    try { window.FX.vibrate([70, 50, 70, 50, 200]); } catch (e) {}
-    try { if (window.FX && window.FX.sound && window.FX.sound.clink) window.FX.sound.clink(); } catch (e) {}
-    confetti();
-    var flavor = sv() ? pick("sqf", T.squadFlavor) : pick("sqfe", T.squadFlavorEn);
-    var names = (s.names || []).slice(0, 6).join(", ");
-    A.toast(squadHead(s) + " " + flavor + (names ? " (" + names + ")" : ""), { cls: "skal near-sq-toast", urgent: true, ms: 7000 });
-  }
-  // Confetti: ~40 pieces fall once (2.6 s), pointer-events none, no blinking. Off with reduced motion.
-  function confetti() {
-    if (reduced()) return;
-    var box = document.createElement("div");
-    box.className = "near-confetti"; box.setAttribute("aria-hidden", "true");
-    var cols = ["#f5a623", "#ffc24d", "#3ddc84", "#fffaf0", "#ff7a1a", "#6f7d4f"];
-    for (var i = 0; i < 40; i++) {
-      var p = document.createElement("i");
-      p.style.left = (Math.random() * 100).toFixed(1) + "%";
-      p.style.background = cols[i % cols.length];
-      p.style.animationDelay = (Math.random() * 0.5).toFixed(2) + "s";
-      p.style.animationDuration = (1.8 + Math.random() * 0.8).toFixed(2) + "s";
-      p.style.setProperty("--dx", ((Math.random() - 0.5) * 120).toFixed(0) + "px");
-      p.style.setProperty("--rot", (Math.random() * 540 + 180).toFixed(0) + "deg");
-      box.appendChild(p);
-    }
-    document.body.appendChild(box);
-    setTimeout(function () { box.remove(); }, 3600);
+    var me = name(), ns = (s.names || []).slice(0, 5), g = s.group_name || L("Gruppen", "The group"), who = ns.map(function (n) { return n === me ? L("du", "you") : n; }), more = (s.n | 0) - ns.length, p = s.place || "";
+    var line = (more > 0 ? who.concat("+" + more) : who).join(", ").replace(/, ([^,]+)$/, L(" och ", " and ") + "$1");
+    if (window.PN && PN.celebrate) { PN.celebrate({ kind: "gang", key: s.id, g: s.group_id, names: ns, me: me, title: g + L(" är samlade", " is together"), sub: line + (p ? " · " + p : "") }); return; }
+    A.toast(squadHead(s), { ms: 7000 });
   }
   function squadGroup(gid) {
     var c = squadCache[gid];
@@ -314,12 +294,17 @@
     });
     main.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   }
+  // a new friend: our two faces and one line with a drawn season effect round them (js/celebrate.js); else the old toast
+  function newFriend(n, id, toast) {
+    var me = name() || L("Du", "You");
+    if (!(window.PN && PN.celebrate && PN.celebrate({ kind: "friend", key: id || n, tap: true, names: [me, n], me: me, title: L("Du och " + n + " är vänner nu", "You and " + n + " are friends now") }))) toast();
+  }
   function sendRequest(params, done) {
     params.p_name = name();
     call("friend_request", params).then(function (r) {
       if (r.error) { A.toast(r.off ? errText("error") : errText(codeOf(r.error)), { err: true }); if (done) done(null); return; }
       var d = A.parseData(r.data), nm = d.name || L("kamraten", "your friend");
-      if (d.status === "accepted") A.toast(sv() ? fill(pick("fnow", T.friendNow), { namn: nm }) : "🤝 You and " + nm + " are friends now!", { cls: "skal" });
+      if (d.status === "accepted") newFriend(nm, d.id, function () { A.toast(sv() ? fill(pick("fnow", T.friendNow), { namn: nm }) : "🤝 You and " + nm + " are friends now!", { cls: "skal" }); });
       else A.toast(sv() ? (d.already ? DIALEKT.v("near.forfragan_till_nm", 0, {nm: nm}, "🤝 Förfrågan till {nm} väntar redan på svar.") : fill(pick("fadd", T.friendAdded), { namn: nm })) : "🤝 Request sent to " + nm + ".");
       try { window.FX.vibrate(20); } catch (e) {}
       if (d.status === "pending" && !d.already && d.id) push({ event: "friend", friend_id: d.id });
@@ -521,7 +506,7 @@
         function answer(f, yes) {
           call("friend_answer", { p_id: f.id, p_accept: yes, p_name: name() }).then(function (r) {
             if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); load(); return; }
-            if (yes) { A.toast(sv() ? fill(pick("fnow", T.friendNow), { namn: f.name || "" }) : "🤝 Friends now!", { cls: "skal" }); try { window.FX.vibrate([20, 40, 20]); } catch (e) {} }
+            if (yes) newFriend(f.name || "", f.id, function () { A.toast(sv() ? fill(pick("fnow", T.friendNow), { namn: f.name || "" }) : "🤝 Friends now!", { cls: "skal" }); });
             load(); poll(true);
           });
         }

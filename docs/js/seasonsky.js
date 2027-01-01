@@ -153,7 +153,7 @@
       live.push(s);
     });
     scenes = live;
-    punch();
+    if (scenes.some(function (s) { return !s.gl; })) punch();   // sc.gl = the scene has its own canvas and cuts the pins free itself (js/fwgl.js)
     if (!scenes.length) { clear(); return; }
     // a held scene (fog) is still after its time: no more frames, it stays until the next start / stop
     if (scenes.some(function (s) { return !s.rm && (!s.hold || (now - s.t0) / 1000 < s.dur); })) raf = W.requestAnimationFrame(frame);

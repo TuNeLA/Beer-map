@@ -35,6 +35,8 @@ const MARKUP_ATTR = /\b(?:class|id|data-[\w-]+|maxlength|type|role|for|name)\s*=
 const CSS_TOKEN = /var\(--[\w-]+(?:\s*,[^()]*(?:\([^()]*\))?[^()]*)?\)|cubic-bezier\([^)]*\)|calc\([^)]*\)/g;
 // CSS text inside JS (a style sheet string): "a{b:c}" / "x:y;z:w"
 function isCss(s) { return /[a-z-]+\s*:\s*[^;{}]+;|\{[^}]*:[^}]*\}/.test(s) && !/[.!?]\s+[A-ZÅÄÖ]/.test(s); }
+// code for the graphics chip (GLSL, js/fwgl.js): "sin(" is a function there, not a Swedish word
+const isGlsl = (s) => /\b(vec[234]|smoothstep|gl_[A-Z]\w+)\b|^(precision|float) /.test(s) && /[;(){}]/.test(s);
 function keyName(p) { return p && p.key ? (p.key.type === "Identifier" ? p.key.name : p.key.value) : null; }
 function objHas(o, k) { return o && o.type === "ObjectExpression" && o.properties.some((p) => keyName(p) === k); }
 function strOf(n) { return n && n.type === "Literal" && typeof n.value === "string" ? n.value : n && n.type === "TemplateLiteral" ? n.quasis.map((q) => q.value.cooked || "").join(" ") : null; }
@@ -55,7 +57,7 @@ export function scanSource(src) {
     const s = n.type === "Literal" ? (typeof n.value === "string" ? n.value : null) : n.type === "TemplateElement" ? (n.value.cooked || "") : null;
     if (s != null && !(parent && parent.type === "Property" && key === "key") && !keyLines.has(n.loc.start.line)) {
       const w = svWords(s.replace(CSS_TOKEN, " ").replace(MARKUP_ATTR, " "));   // var(--x) etc. are CSS, not the Swedish word "var"
-      if (w.length && !/^[a-z0-9_.:-]*[-_.:][a-z0-9_.:-]*$/.test(s) && !isCss(s)) { const why = cover(stack); out.push({ line: n.loc.start.line, text: s.slice(0, 120), covered: !!why && why !== "skip", why: why || "", skip: why === "skip" }); }
+      if (w.length && !/^[a-z0-9_.:-]*[-_.:][a-z0-9_.:-]*$/.test(s) && !isCss(s) && !isGlsl(s)) { const why = cover(stack); out.push({ line: n.loc.start.line, text: s.slice(0, 120), covered: !!why && why !== "skip", why: why || "", skip: why === "skip" }); }
     }
     for (const k of Object.keys(n)) {
       if (k === "loc" || k === "start" || k === "end") continue;

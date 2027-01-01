@@ -372,7 +372,7 @@
   // tapmix: a shuffle bag per pool. All effects play once (random order) before the bag refills; the first of a new bag
   // is never the one that just played (also after an app start).
   function choose(fam) {
-    var pool = FAM[fam.f].slice(); if (fam.snow) pool.push("x1");   // snow weather: the snowflake burst joins the normal days
+    var pool = /^people:/.test(fam.f) ? people(fam.f.slice(7)) : FAM[fam.f].slice(); if (fam.snow) pool.push("x1");   // snow weather: the snowflake burst joins the normal days
     var k = fam.f + (fam.snow ? "+s" : ""), prev = last[k] || lastGet();
     if (!bag[k] || !bag[k].length) {
       var b = pool.slice();
@@ -401,11 +401,15 @@
     var vw = W.innerWidth || 390, vh = W.innerHeight || 844, ox = vw / 2, oy = vh * 0.42, bxy = btnXY(ox, oy);
     var e = { w: vw, h: vh, bx: bxy[0], by: bxy[1], L: L }, fx;
     try { fx = V[id](e); } catch (x) { return null; }
-    var R = Math.min(2, W.devicePixelRatio || 1), c = D.createElement("canvas");
-    c.className = "ss-tap"; c.width = Math.round(vw * R); c.height = Math.round(vh * R); c.setAttribute("aria-hidden", "true"); c.setAttribute("data-fx", id);
-    var back = host.querySelector(".pm-back"); if (back && back.nextSibling) host.insertBefore(c, back.nextSibling); else host.insertBefore(c, host.firstChild);
-    var g = c.getContext("2d"), dur = fx.dur || 1.5, t0 = W.performance.now(), raf = 0, done = false;
     stats.plays++; stats.last = id; stats.fam = fam.f;
+    return stage(host, id, fx, ox, oy, host.querySelector(".pm-back"), false);
+  }
+  // one canvas that plays the effect fx with its middle at (ox, oy); behind = the element that it lies on top of; top = free on the page
+  function stage(host, id, fx, ox, oy, back, top) {
+    var vw = W.innerWidth || 390, vh = W.innerHeight || 844, R = Math.min(2, W.devicePixelRatio || 1), c = D.createElement("canvas");
+    c.className = "ss-tap" + (top ? " ss-tap-out" : ""); c.width = Math.round(vw * R); c.height = Math.round(vh * R); c.setAttribute("aria-hidden", "true"); c.setAttribute("data-fx", id);
+    if (top) host.appendChild(c); else if (back && back.nextSibling) host.insertBefore(c, back.nextSibling); else host.insertBefore(c, host.firstChild);
+    var g = c.getContext("2d"), dur = fx.dur || 1.5, t0 = W.performance.now(), raf = 0, done = false;
     function stop() { if (done) return; done = true; W.cancelAnimationFrame(raf); if (c.parentNode) c.parentNode.removeChild(c); running = running.filter(function (h) { return h !== H; }); }
     function frame(now) {
       if (done) return;
@@ -421,7 +425,19 @@
     W.setTimeout(stop, dur * 1000 + 600);   // never stuck
     return H;
   }
+  // lane party (1 Jan 2027): the same drawn effects for a moment between PEOPLE (a new friend, a medal from the group, the golden
+  // horse; js/celebrate.js). NEVER for a drink: the five beer pieces are left out and the ÖL! tap has no way in here (T-01 stays).
+  // o = { host (the canvas goes behind its words), x, y (the middle, px), id (tests) } → true when one plays. Less motion = nothing.
+  var BEER = ["o1", "o3", "o4", "o5", "c2"], ANY = ["n4", "n5", "x5", "a3", "v4", "x2"];   // ANY: pieces that fit every season
+  function people(f) { var a = (FAM[f] || FAM.normal).filter(function (id) { return BEER.indexOf(id) < 0; }); return a.length >= 6 ? a : a.concat(ANY.filter(function (id) { return a.indexOf(id) < 0; })); }
+  function moment(o) {
+    if (killed() || S().reduced()) return null;
+    var f = family().f, id = o.id || choose({ f: "people:" + f }), vw = W.innerWidth || 390, vh = W.innerHeight || 844, fx = V[id]({ w: vw, h: vh, bx: 0, by: 260, L: S().light() ? 0.5 : 1 });
+    stats.moments = (stats.moments | 0) + 1; stats.last = id;
+    return stage(o.host || D.body, id, fx, o.x == null ? vw / 2 : o.x, o.y == null ? vh * 0.42 : o.y, o.host ? o.host.querySelector(".pcl-back") : null, !o.host);
+  }
   W.PNTapFx = {
+    moment: function (o) { try { return moment(o || {}); } catch (e) { return null; } }, people: people, BEER: BEER,
     play: function (host, calm) { try { return play(host, calm); } catch (e) { return null; } },
     families: function () { return JSON.parse(JSON.stringify(FAM)); },
     ids: function () { return Object.keys(V); },

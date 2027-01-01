@@ -252,8 +252,7 @@
     }
     function paintDone() {
       var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) });
-      var conf = h("div", { class: "avw-conf", "aria-hidden": "true" });
-      if (!reduced()) for (var i = 0; i < 18; i++) conf.appendChild(h("i", { style: "--i:" + i }));
+      var conf = null;   // lane party: the one confetti (js/confetti.js) comes from save()
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });
       pane.appendChild(h("div", { class: "avw-done" }, [conf, big,
         h("p", { class: "avw-done-l", text: "Snyggt! Dä här ä du nu." }),
@@ -276,6 +275,7 @@
         }
         st.had = true; st.i = STEPS.length - 1; paint();
         try { if (window.FX && window.FX.vibrate) window.FX.vibrate([10, 40, 14]); } catch (e) {}
+        try { var ar = pane.querySelector(".avw-done-art").getBoundingClientRect(); PN.confetti({ n: 48, from: { x: ar.left + ar.width / 2, y: ar.top + ar.height / 2 } }); } catch (e) {}   // lane party: the one confetti (js/confetti.js)
       });
     }
     back.addEventListener("click", function () { if (st.i > 0) { st.i--; paint(); } });
