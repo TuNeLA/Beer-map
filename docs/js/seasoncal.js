@@ -123,7 +123,7 @@
     { key: "lucia", map: "lucia", sign: "lucia", a: ["12-13", 0], b: ["12-14", 0], at: "se.fi.no.dk", prio: 12 },
     /* New Year: each phone has its own midnight */
     { key: "newyear", a: ["12-31", 18], b: ["1-2", 0], prio: 60, look: ["party", "newyear", "newyear"], mid: ["1-1", 6] },
-    { map: "fireworks", a: ["1-1", 0], b: ["1-1", 3] }, { map: "fireworks", a: ["1-1", 17], b: ["1-2", 0] },
+    { map: "fireworks", a: ["1-1", 0], b: ["1-1", 3] }, { map: "fireworks", a: ["1-1", 15], b: ["1-2", 0] },
     { sign: "year", a: ["1-1", 0], b: ["1-4", 0] },
     /* the star: star singers (Epiphany) and Orthodox Christmas */
     { key: "star", a: ["1-5", 15], b: ["1-8", 5], prio: 70, look: ["star", "ep", "star"] },

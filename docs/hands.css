@@ -34,7 +34,7 @@ html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !i
 /* 5 · the voice button in the group chat (js/voicerec.js): a line over the field while it records */
 .vr-bar{position:absolute;left:0;top:var(--ds-2);bottom:0;z-index:4;display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);border-radius:var(--r-pill);overflow:hidden;
   background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
-.vr-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ds-red);animation:vrDot 1s var(--e-std) infinite alternate}
+.vr-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ds-red);animation:vrDot 1s var(--e-io) infinite alternate}
 @keyframes vrDot{to{opacity:.35}}
 .vr-s{flex:0 0 auto;font-variant-numeric:tabular-nums}
 .vr-t{flex:1 1 auto;min-width:0;color:var(--ds-muted)}
