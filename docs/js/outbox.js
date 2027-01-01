@@ -292,7 +292,7 @@
   function bind(o) {
     if (typeof o.send === "function") sendBeer = o.send;
     if (o.live != null) live = !!o.live;
-    if (live && o.old) o.old().forEach(function (x) { var y = make({ kind: "", lat: x.lat, lng: x.lng, precise: x.precise, home: x.home, ghost: x.ghost, at: x.at }); y.told = 1; if (x.sent) { y.sent = y.end = x.sent; } save(all().concat(y)); });
+    if (live && o.old) o.old().forEach(function (x) { var y = make({ kind: "", lat: x.lat, lng: x.lng, precise: x.precise, home: x.home, ghost: x.ghost, at: x.at }); y.id = x.id; y.told = 1; if (x.sent) { y.sent = y.end = x.sent; } save(all().concat(y)); });
     cap(); arm();
   }
 
