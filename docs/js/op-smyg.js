@@ -72,7 +72,7 @@
     function renewM(i) { K.s.mis[i] = mission(K.s); }
     function sGo() {
       K.screen({ cls: "op-sgo", main: [PN.spelnu.pic("smyg", "big"), K.big(L("Stoppa undan telefonen", "Put the phone away"), { cls: "op-st", fit: "44,40,36,32", lines: 2 }), p(L("Jakten är igång. Den märks inte, och den tar inte slut förrän ni säger till.", "The hunt is on. Nobody sees it, and it only ends when you say so.")),
-        el("ol", { class: "op-steps" }, [L("Lyckas du? Säg \"Smyg!\" högt.", "Did it work? Say \"Sneak!\" out loud."), L("Genomskådad? Då får den som såg det poängen.", "Did somebody see through you? They get the point.")].map(function (x) { return el("li", { text: x }); }))],
+        el("ol", { class: "op-steps" }, [L("Lyckas du? Säg \"Smyg!\" högt och ta fram den här telefonen.", "Did it work? Say \"Sneak!\" out loud and take out this phone."), L("Genomskådad? Då får den som såg det poängen.", "Did somebody see through you? They get the point.")].map(function (x) { return el("li", { text: x }); }))],
         foot: [K.main(L("Klart, ner i fickan", "Done, into the pocket"), function () { K.close(); }), K.sec(L("Visa ställningen", "Show the score"), home)] });
     }
     function home() { K.s.phase = "on"; K.save(); draw(); }

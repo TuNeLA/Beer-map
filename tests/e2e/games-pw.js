@@ -109,15 +109,16 @@ async function rest(page) {
   ok(await ev(page, () => JSON.parse(localStorage.getItem("olnu.ff")).pack === "klunk"), "the setting of the other door is not changed"); await ev(page, () => { PN.spelnu.play("forfest"); }); await until(page, "#ff.ff-g .ff-card"); await wait(page, 300); ok((await txt(page, "#ff .ff-card")) === c0, "the same four again: the same card, nothing is lost"); await ev(page, () => FORFEST.close()); await wait(page, 700);
 }
 // every screen of every game on a small phone (360 x 640) with long names and the longest cards: nothing is cut, no scroll, buttons on the screen
-async function small(page) {
-  const L = ["Maximiliana B", "Gustav-Adolf", "Ann-Charlotte", "Per"], A = { n: 4, names: L }, N8 = { n: 8, names: L.concat(["Kristoffer", "Alexandra", "Lovisa", "Bo"]) }, out = [];
-  await page.setViewportSize({ width: 360, height: 640 });
+async function small(page) { for (const lang of ["sv", "en"]) await smallIn(page, lang); }
+async function smallIn(page, lang) {
+  const L = ["Maximiliana B", "Gustav-Adolf", "Ann-Charlotte", "Per"], A = { n: 4, names: L }, N8 = { n: 8, names: L.concat(["Kristoffer", "Alexandra", "Lovisa", "Bo"]) }, out = []; let count = 0;
+  await page.setViewportSize({ width: 360, height: 640 }); await ev(page, (l) => { Object.defineProperty(I18N, "lang", { configurable: true, get: () => l }); }, lang);
   for (const f of ["imposter", "potatis", "tio", "tjugan", "smyg"]) await ev(page, (x) => PN.spelnu.load(x), f);
-  const see = async (id, name, tb, st, step) => {
+  const see = async (id, name, tb, st, step) => { count++;
     await ev(page, ([i, t, s]) => { PN.onephone.close(); const m = { night: PN.spelnu.night(), table: t, games: {} }; if (s) m.games[i] = { at: Date.now(), mid: true, s }; localStorage.setItem("olnu.op", JSON.stringify(m)); PN.onephone.open(i, { resume: true }); }, [id, tb, st]); await wait(page, 420); if (step) { await step(); await wait(page, 420); }
     const bad = await ev(page, () => { const r = [], W = innerWidth, H = innerHeight, m = document.querySelector(".op-main"), f = document.querySelector(".op-foot"); if (!m) return ["no screen"]; if (m.scrollHeight > m.clientHeight + 2) r.push("scroll " + m.scrollHeight + " > " + m.clientHeight); if (f && f.getBoundingClientRect().bottom > H + 1) r.push("foot under the edge");
       for (const e of document.querySelectorAll(".op-main *, .op-foot *")) { if (e.closest(".op-mash, svg, .op-flip")) continue; const q = e.getBoundingClientRect(); if (q.width && (q.right > W + 1 || q.left < -1)) r.push("wide: " + e.className + " " + e.textContent.slice(0, 30)); if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== "hidden" && e.clientWidth) r.push("text wide: " + e.className + " " + e.textContent.slice(0, 30)); if (/^(BUTTON|INPUT)$/.test(e.tagName) && q.height && q.height < 43.5) r.push("small target: " + e.className); } return [...new Set(r)].slice(0, 4); });
-    if (bad.length) { out.push(id + "/" + name + ": " + bad.join("; ")); await shot(page, "small-" + id + "-" + name); }
+    if (bad.length) { out.push(id + "/" + name + ": " + bad.join("; ")); await shot(page, "small-" + lang + "-" + id + "-" + name); }
   };
   const im = (o) => Object.assign({}, A, { round: 3, score: [2, 1], esc: [2], prev: [], cat: "rnd", imps: [1], start: 0, word: "Trädgårdsmästare", cw: { id: "natur", sv: "Natur & väder", en: "x" }, at: 1, open: false, out: 1 }, o);
   for (const ph of ["deal", "talk", "who", "out", "guess", "end"]) await see("imposter", ph, A, im({ phase: ph, won: "gang" })); await see("imposter", "talk8", N8, im(Object.assign({}, N8, { phase: "talk", imps: [1, 4] }))); await see("imposter", "who8", N8, im(Object.assign({}, N8, { phase: "who" }))); await see("imposter", "end8", N8, im(Object.assign({}, N8, { phase: "end", won: "free", imps: [1, 4] })));
@@ -130,7 +131,7 @@ async function small(page) {
   await see("tjugan", "show", A, tj({ phase: "show" })); await see("tjugan", "who", A, tj({ phase: "who" })); await see("tjugan", "price", A, tj({ phase: "who" }), () => page.tap('.op-pers[data-i="1"]')); await see("tjugan", "sell", A, tj({ phase: "sell" }, full)); await see("tjugan", "vote", A, tj({ phase: "vote" }, full)); await see("tjugan", "end", A, tj({ phase: "end" }, full));
   const sm = (o) => Object.assign({}, A, { on: true, tgt: [1, 2, 3, 0], mis: [30, 13, 15, 14], pts: [2, 0, 1, 0], gone: [false, false, false, false], used: [30, 13, 15, 14], fooled: [0, 2, 1, 0], queue: [], open: false }, o);
   await see("smyg", "deal", A, sm({ queue: [1, 2], phase: "deal" })); await see("smyg", "home", A, sm({ phase: "on" })); await see("smyg", "tell", A, sm({ phase: "tell", at: 1 })); await see("smyg", "won", A, sm({ phase: "on" }), async () => { await page.tap(".op-foot .op-go"); await wait(page, 420); await page.tap('.op-pers[data-i="2"]'); }); await see("smyg", "names", null, null);
-  ok(!out.length, "360 x 640, long names, the longest cards: 32 screens with nothing cut, no scroll, targets 44 px", out); await close(page); await page.setViewportSize({ width: 390, height: 844 });
+  ok(!out.length, "360 x 640, " + (lang === "en" ? "English" : "Swedish") + ", long names, the longest cards: " + count + " screens with nothing cut, no scroll, targets 44 px", out); await close(page); await page.setViewportSize({ width: 390, height: 844 }); await ev(page, () => { Object.defineProperty(I18N, "lang", { configurable: true, get: () => "sv" }); });
 }
 (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : { executablePath: require("./env.js").CHROME || undefined });
