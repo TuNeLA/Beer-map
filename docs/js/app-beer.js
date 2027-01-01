@@ -421,9 +421,9 @@
   // ONE drink, never gone with no word (review 1 Jan 2027, tests/unit/drink-way.test.mjs): an ÖL! stands on paper from the tap until the queue has it (the sign-in,
   // the GPS, "Var dricker du?"). What a page that died left here goes to the queue: js/drinks.js left().
   function paper(at) { if (at) U.ls.setJSON("olnu.beerHold", { at: at, tap: at }); else U.ls.del("olnu.beerHold"); }
-  // The phone slept with the tap open, or 05:00 has passed: the tap keeps its time (the queue), and the place of now (my home) is not its place.
+  // The phone slept with the tap open, 05:00 has passed, or I said "Jag är hemma" meanwhile: the tap keeps its time (the queue), and it makes no pin at the place of now.
   function slept(at) {
-    if (Date.now() - at < 60e3 && +U.next5am(new Date(at)) > Date.now()) return false;
+    if (Date.now() - at < 60e3 && +U.next5am(new Date(at)) > Date.now() && !(PN.home && +PN.home.state().at >= at)) return false;
     var r = window.OUTBOX.add({ noPlace: true, at: at }); paper(0); if (!r.ok) toast(r.text, { ms: 7000, urgent: 1 });   // the line on the map says the rest
     return true;
   }

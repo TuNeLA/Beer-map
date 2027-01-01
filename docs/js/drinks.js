@@ -197,6 +197,8 @@
     buzz([15, 30, 15], true);
     return true;
   }
+  // "Jag är hemma" (js/hemma.js) came after this tap: the drink counts, and it never puts my pin up again
+  function homeSince(at) { try { return +PN.home.state().at >= at; } catch (e) { return false; } }
   function drop() { clearTimeout(holdT); clearInterval(tickT); hold = null; save(); try { PN.toastClear("dk"); } catch (e) {} }
   function back(h) {   // the drink did not happen: the count, the clock and my order go back
     X().set(h.cd > Date.now() ? h.cd : 0); unused(h.kind, h.was);
@@ -223,6 +225,7 @@
     var h = hold; if (!h || !h.on || h.sent) return;
     clearTimeout(holdT);
     if (taken(h)) { drop(); settle(); return; }   // an other page of the app has given it to the queue
+    if (homeSince(h.tap)) h.np = 1;
     // the queue: no net · no place, or Spökläge (it counts with no pin: post_other_v2 has no "hidden") · the phone slept or 05:00 has passed (the tap keeps its time)
     if (offline() || h.np || h.ghost || Date.now() - h.at > OTHER_MS || h.night !== night()) { keep(h); return; }
     if (h.lat == null) {   // the GPS is slower than 5 s, or "Var dricker du?" stands open: it goes when the place is known. In the pocket, or with a silent GPS: with no place
@@ -235,7 +238,7 @@
       .catch(function () { drop(); repaint(); });
   }
   function settle() { try { W.MYCOUNT.settle(); } catch (e) {} try { PN.updateCounts(); } catch (e) {} }
-  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: h.lat == null, ghost: !!h.ghost, at: h.at, sentAt: h.sent || 0 }; }
+  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost, at: h.at, sentAt: h.sent || 0 }; }
   // The one queue for drinks (js/outbox.js) takes it: all of them, until 05:00, never twice. With a good net it goes at once: the number stays, and one line says
   // what was special (no place, Spökläge). Else the number goes back to what the server has, and the line says that it is saved.
   function keep(h) {
@@ -285,6 +288,8 @@
     // friends hear about a level (the server decides which). Spökläge never comes here: deliver() gives it to the queue
     if (a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
     if (h.line) lineOf(h);
+    // a drink after "Jag är hemma" = I am out again, as a beer (the hook of the same name). Said while the answer was on its way: the pin goes
+    if (homeSince(h.tap)) PN.rpc("stop_beer"); else [PN.home, W.LATER].forEach(function (m) { try { if (m) m.onBeerAccepted(d, {}); } catch (e) {} });
     if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago

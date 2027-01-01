@@ -81,6 +81,13 @@ test("Annat: the number stays up on the way through the queue (no 3 > 2 > 3)", a
 test("Annat in Spökläge, the phone is locked at once and the app is killed: it counts, and there never was a pin (before: a pin until 05:00)", async () => {
   const s = server(), w = life(s, { ghost: true, gps: { fresh: true } }); w.poll(); w.DRINKS.take("vin"); await w.tick(1000); await w.lock(); await w.tick(50); const store = w.kill(); await again(s, store, 15, { ghost: true }); assert.equal(s.others, 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin)); assert.equal(s.n("post_other_v2"), 0);
 });
+test("Annat after 'Jag är hemma': I am out again, as after a beer (hemma.js and later.js hear it)", async () => {
+  const s = server(), w = life(s, { gps: { fresh: true } }), heard = []; w.poll(); w.PN.home = { state: () => ({ home: true, at: T0 - 60e3 }), onBeerAccepted: (d, o) => heard.push("home " + !!o.queued) }; w.LATER = { onBeerAccepted: () => heard.push("later") };
+  w.DRINKS.take("vin"); await w.tick(9000); assert.equal(s.others, 1); assert.deepEqual(heard, ["home false", "later"]);
+});
+both("'Jag är hemma' a few seconds after the tap: the drink counts and my pin does not come up again", async (d) => {
+  const s = server(), w = life(s, { gps: { ms: 3000 } }); let at = 0; w.PN.home = { state: () => ({ home: !!at, at: at || null }), onBeerAccepted: () => assert.fail("still at home") }; w.poll(); d.tap(w); await w.tick(1000); at = w.now(); w.PN.rpc("stop_beer"); await w.tick(20e3); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin));
+});
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
   const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); assert.ok(w.toasts.some((t) => /från 05:59 räknades inte|från 04:59 räknades inte/.test(t)), String(w.toasts));
 });
