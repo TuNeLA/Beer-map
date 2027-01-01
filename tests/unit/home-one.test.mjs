@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { phone, HOME, LA_PARMA } from "./home-rig.mjs";
-import { loadFunctions } from "./load.mjs";
+import fs from "node:fs";
+import { loadFunctions, DOCS } from "./load.mjs";
 
 const FAR = { lat: 60.1562, lng: 15.1795 };   // 600 m from home, no bar there
 
@@ -105,4 +106,9 @@ test("the group list: 'ej hemma än' only where somebody else used the button, a
   const x = (name, o) => ({ group_id: "a", name, was_out: true, home: false, live: false, is_me: false, ...o }), lisa = x("Lisa", { home: true, home_at: "x" });
   assert.equal(await say([x("Oskar"), x("Ida")], "Oskar"), "", "nobody uses the button"); assert.match(await say([x("Oskar"), lisa], "Oskar"), /ej hemma än/);
   assert.match(await say([lisa], "Lisa"), /hemma 01:20/); assert.equal(await say([{ ...lisa, live: true }], "Lisa"), "");
+});
+test("logout and account deletion take the new data away too (x8.js wipe)", () => {
+  const s = fs.readFileSync(DOCS + "/js/x8.js", "utf8"), ls = s.slice(s.indexOf("var WIPE_LS = ["), s.indexOf("];", s.indexOf("var WIPE_LS = ["))), pend = /var WIPE_PEND = (\/.*?\$\/)/.exec(s)[1];
+  for (const f of ["hemma.js", "sos.js"]) for (const m of fs.readFileSync(DOCS + "/js/" + f, "utf8").matchAll(/"(olnu\.(?:home|sos)[A-Z]\w*)"/g)) assert.ok(ls.includes('"' + m[1] + '"'), m[1] + " (" + f + ") stays on the phone after logout");
+  assert.match(pend, /\|sos\)/, "the kept SOS push (a friend's name and place)");
 });
