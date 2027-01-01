@@ -138,13 +138,15 @@
     return hex(rgb(want).map(function (v, i) { var lit = Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * z, 1 / 2.2); return v / (GLOW.roof + (1 - GLOW.roof) * lit); }));
   }
   // t = colour of a small house (0-2 red, 3-4 ochre, 5-6 white, else plain), w = its windows (0-3 nobody has a lamp on, 4-9 three lamp colours)
-  function paint(base, dark, snow) {
-    var wall = mix(base, C.ink, dark ? 0.16 : 0.08), k = dark ? 0.4 : 0.5, T = ["get", "t"], roof = flatRoof(dark ? blockTop(base) : base);
-    var tint = ["match", T, [0, 1, 2], mix(wall, C.red, k), [3, 4], mix(wall, C.ochre, k * 0.8), [5, 6], mix(wall, C.light, k * 0.7), wall];
-    var tiles = snow ? mix(base, C.snow, dark ? 0.66 : 0.85) : ["match", T, [0, 3, 5], mix(roof, C.tile, 0.3), [1, 6], mix(roof, C.sheet, 0.3), roof];
+  // snow on the ground = snow on the roofs: a calm grey white, near (here) and far (the plain blocks of js/map3d.js use tint() too)
+  function tint(base, dark) { return snowNow() ? mix(base, C.snow, dark ? 0.4 : 0.8) : base; }
+  function paint(base, dark) {
+    var snow = snowNow(), top = tint(base, dark), wall = mix(base, C.ink, dark ? 0.16 : 0.08), k = dark ? 0.4 : 0.5, T = ["get", "t"], roof = flatRoof(dark ? blockTop(top) : top);
+    var walls = ["match", T, [0, 1, 2], mix(wall, C.red, k), [3, 4], mix(wall, C.ochre, k * 0.8), [5, 6], mix(wall, C.light, k * 0.7), wall];
+    var tiles = snow ? roof : ["match", T, [0, 3, 5], mix(roof, C.tile, 0.3), [1, 6], mix(roof, C.sheet, 0.3), roof];
     var glass = mix(wall, C.glass, 0.7), lamp = ["match", ["get", "w"], [0, 1, 2, 3], glass, [4, 5, 6], C.lamp[0], [7, 8], C.lamp[1], C.lamp[2]];
     var on = dark ? ["case", isBar, 1, ["<", ["get", "w"], 4], 0.3, 0.72] : 0.3;
-    return { color: ["match", PART, "roof", tiles, "window", dark ? ["case", isBar, C.bar, lamp] : glass, "door", dark ? C.bar : mix(base, C.ink, 0.5), tint],
+    return { color: ["match", PART, "roof", tiles, "window", dark ? ["case", isBar, C.bar, lamp] : glass, "door", dark ? C.bar : mix(base, C.ink, 0.5), walls],
       glow: dark ? ["match", PART, "window", on, "door", 1, "roof", GLOW.roof, GLOW.wall] : ["match", PART, "window", 0.3, 0.6],
       foot: mix(wall, C.ink, 0.25) };
   }
@@ -156,7 +158,7 @@
   function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), sat }
     if (state !== "ok") return false; if (!sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
     try {
-      var P = paint(o.base, o.dark, snowNow()), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
+      var P = paint(o.base, o.dark), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
       if (!m.getSource(SRC)) { m.addSource(SRC, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); fed = null; }
       if (!m.getSource(RST)) m.addSource(RST, { type: "geojson", data: EMPTY, minzoom: 13, maxzoom: 15, buffer: 32, tolerance: 0.25 });
       add({ id: L_REST, type: "fill-extrusion", source: RST, minzoom: Z_MIN, paint: { "fill-extrusion-color": o.base, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.92,
@@ -173,7 +175,7 @@
         paint: { "building-color": P.color, "building-emissive-strength": P.glow, "building-facade-emissive-chance": lit,
           "building-ambient-occlusion-intensity": 0.35, "building-cast-shadows": false } });
       m.setPaintProperty(L_FOOT, "fill-extrusion-color", P.foot); m.setPaintProperty(L_ROOF, "building-color", P.color); m.setPaintProperty(L_ROOF, "building-emissive-strength", P.glow); m.setPaintProperty(L_ROOF, "building-facade-emissive-chance", lit);
-      m.setPaintProperty(L_REST, "fill-extrusion-color", o.base);
+      m.setPaintProperty(L_REST, "fill-extrusion-color", tint(o.base, o.dark));
       [L_REST, L_SHADE, L_FOOT, L_ROOF].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
       return true;
     } catch (e) { state = "no"; drop(m); try { console.warn("olnu houses3d", e && e.message); } catch (x) {} return false; }
@@ -208,7 +210,7 @@
 
   W.HOUSES3D = {
     SRC: SRC, ROOFS: L_ROOF, Z_MIN: Z_MIN,
-    check: check, ok: function () { return state === "ok"; }, ensure: ensure, feed: feed, verify: verify, barH: barH,
+    check: check, ok: function () { return state === "ok"; }, ensure: ensure, feed: feed, verify: verify, barH: barH, tint: tint,
     reset: function () { fed = null; misses = 0; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: state, fed: fed && { c: fed.c, R: fed.R } }, stats); }
   };
