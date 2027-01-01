@@ -38,8 +38,8 @@
 
   /* ---------- what changed since the last poll ---------- */
   function now() { return Date.now(); }
-  function read() {   // friend → where: { key, name, b, ci, pl: bar id or "", bar }
-    var out = {}, sp = W.BARS.assign(PN.s.beers || []);
+  function read(sp) {   // friend → where: { key, name, b, ci, pl: bar id or "", bar }. sp = BARS.assign of this data, when render() has it already
+    var out = {}; sp = sp || W.BARS.assign(PN.s.beers || []);
     var put = function (b, pl, bar) { var k = b && b.friend_name && !b.is_mine ? key(b.friend_name) : ""; if (k && out[k]) out[k].two = 1; else if (k) out[k] = { key: k, name: b.friend_name, b: b, ci: null, pl: pl, bar: bar }; };   // two = two friends with this name: we cannot say who moved, so no news about them
     Object.keys(sp.perBar).forEach(function (id) { var a = sp.perBar[id]; a.beers.forEach(function (b) { put(b, String(id), a.bar); }); });
     sp.rest.forEach(function (b) { put(b, "", null); });
@@ -57,10 +57,10 @@
     return (s.kind === "place" && now() - s.at <= AGE) || (isFinite(t0) && now() - t0 <= BOOT_AGE);
   }
   // app-pins.js render(), before anything is drawn. New data only (a zoom or a new character is not news)
-  function data() {
+  function data(split) {
     if (!PN.s || (PN.s.beers === beers0 && PN.s.checkins === cis0) || !W.BARS || !W.BARS.assign || !PN.bordet || !PN.since) return;
     beers0 = PN.s.beers; cis0 = PN.s.checkins; hook();
-    try { diff(read()); } catch (e) { try { console.warn("olnu landing", e); } catch (x) {} drop(); }
+    try { diff(read(split)); } catch (e) { try { console.warn("olnu landing", e); } catch (x) {} drop(); }
   }
   function diff(cur) {
     var t = now(), prev = last, came = [], bars = {}, why;

@@ -564,10 +564,10 @@
   }
   function render() {
     var z = map.getZoom(), keep = openKey;
-    PN.landing.data();   // lane people: who came, moved or went since the last poll (js/landing.js)
     redrawing = true;
     hotLayer.clearLayers(); PN.s.markerById = {}; hotBarIds = {}; compIds = {};
     var split = z >= HOT_ZOOM ? window.BARS.assign(PN.s.beers) : { perBar: {}, rest: PN.s.beers };
+    PN.landing.data(z >= HOT_ZOOM ? split : null);   // lane people: who came, moved or went since the last poll (js/landing.js)
     peoplePins(split.rest);
     // Composite bars: people (z ≥ 11), call-outs at the bar (z ≥ 11), check-ins (z ≥ 13).
     var comp = {}, rb = z >= HOT_ZOOM ? rallyBadges(z) : {}, cib = z >= BAR_ZOOM ? checkinsByBar() : {};
