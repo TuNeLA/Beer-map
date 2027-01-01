@@ -68,11 +68,11 @@ function KOM() {   // the kommun number: its zoom range and its opacity, as js/z
   return { off, minzoom: ev(src[1]), maxzoom: ev(src[2]), o: ev(src[3]) };
 }
 const inR = (l, z) => z >= (l.minzoom || 0) && z < (l.maxzoom == null ? 24 : l.maxzoom);
-test("zoom 5.2 and 6.6: county chip, county label, kommun chips: always a number at 75 % or more (old: 0 at 5.2, 30 % at 6.6)", () => {
+test("zoom 4 to 10.9: country, county chip, county label, kommun chips: always a number at 75 % or more (old: 0 at 4.8 and 5.2, 30 % at 6.6)", () => {
   const end = ["interpolate", ["linear"], ["zoom"], 5.35, 1, 5.7, 0], r37 = ["interpolate", ["linear"], ["zoom"], 4.2, 0, 4.38, 1, 5.35, 1, 5.7, 0];   // the label today, and with the waiting release (R-37)
   for (const own of [end, r37]) {
-    const l = fade({ "olnu-zl-lblc": { type: "symbol", minzoom: 3.8, maxzoom: 4.2, o: undefined }, "olnu-zl-lbl": { type: "symbol", minzoom: 4.2, maxzoom: 5.75, o: own }, "olnu-zk-lbl": { type: "symbol", ...KOM() } });
-    for (let z = 4.0; z < 9.9; z += 0.02) {
+    const l = fade({ "olnu-zc-lbl": { type: "symbol", maxzoom: 3.8, o: undefined }, "olnu-zl-lblc": { type: "symbol", minzoom: 3.8, maxzoom: 4.2, o: undefined }, "olnu-zl-lbl": { type: "symbol", minzoom: 4.2, maxzoom: 5.75, o: own }, "olnu-zk-lbl": { type: "symbol", ...KOM() } });
+    for (let z = 3.0; z < 9.9; z += 0.02) {
       const best = Math.max(...Object.keys(l).filter((k) => inR(l[k], z)).map((k) => at(l[k].o, z)));
       assert.ok(best > (z > 5.4 && z < 5.7 ? 0.74 : 0.99), "zoom " + (z + 1).toFixed(2) + ": the strongest number is at " + best.toFixed(2));
     }

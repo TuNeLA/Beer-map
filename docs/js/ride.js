@@ -171,7 +171,7 @@
     areaOf(lat, lng).then(function (a) { if (form && form.lat === lat && a) { form.area = a; paintReq(); } });
   }
   function fromTxt(x) { return x.place ? T("ride.from", { x: x.place }) : x.area ? T("ride.from.area", { x: x.area }) : T("ride.from.none"); }
-  function fix(ms) { return HK.fix ? HK.fix(ms) : Promise.resolve(null); }
+  function fix(ms, live) { return HK.fix ? HK.fix(ms, live) : Promise.resolve(null); }
   // phase: 0 taken · 1 på väg · 2 framme · 3 i bilen · 4 klar (the server status + step_at.picked, 0495)
   function phase(x) {
     if (!x) return -1;
@@ -390,7 +390,7 @@
       var x = R && R.drive; if (!x || !x.live || ghost()) { stopPos(); return; }
       if (document.hidden || posBusy) return;
       posBusy = true;
-      fix(3500).then(function (p) {
+      fix(3500, true).then(function (p) {   // no exact answer = send nothing (T17 spec B)
         if (!p || !(R && R.drive && R.drive.live)) { posBusy = false; return; }
         return call("ride_pos", { p_id: x.id, p_lat: p.lat, p_lng: p.lng }).then(function (r) {
           posBusy = false; var j = data(r);
@@ -440,12 +440,12 @@
   }
   function locate() {
     form.lat = null; form.lng = null; form.place = ""; form.area = ""; form.loading = true; paintReq();
-    var l = null; try { l = A.lastLoc && A.lastLoc(); } catch (e) {}
-    if (l && isFinite(l.lat)) pkSet(l.lat, l.lng, false);
+    var l = null; try { l = window.PN.herePlace({ maxAge: 5 * 60e3 }); } catch (e) {}   // T17 spec B: never the place of yesterday
+    if (l) pkSet(l.lat, l.lng, false);
     fix(8000).then(function (p) {
       form.loading = false;
       if (form.where !== "here") return;
-      if (p) pkSet(p.lat, p.lng, false);
+      if (p && !(p.acc > 100)) pkSet(p.lat, p.lng, false);   // a rough place: "Ingen position. Välj på kartan."
       paintReq();
     });
   }

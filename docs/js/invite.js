@@ -659,6 +659,7 @@
           if (s) s.disabled = true;
           A.getPosition().then(function (pos) {
             gpsBusy = false; if (s) s.disabled = false;
+            if (pos.coords.accuracy > 100) { A.toast(L("Platsen är osäker. Välj krog eller tryck på kartan.", "Not sure where you are. Pick a bar or tap the map."), { err: true }); if (s && k0) s.value = k0; if (then) then(false); return; }   // T17 spec B
             st.lat = +pos.coords.latitude.toFixed(5); st.lng = +pos.coords.longitude.toFixed(5);
             var nn = nearNamed(st.lat, st.lng);
             if (nn && isBar(nn) && nn.id != null) { st.bar = nn; st.label = null; st.spot = "bar"; }

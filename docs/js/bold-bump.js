@@ -47,7 +47,7 @@
   }
   function curFix() {
     if (fix && Date.now() - fix.at < 2 * 60e3) return fix;
-    try { var c = A.lastLoc && A.lastLoc(); if (c && isFinite(c.lat)) return { lat: c.lat, lng: c.lng, acc: 60, at: Date.now() }; } catch (e) {}
+    try { return window.PN.herePlace(); } catch (e) {}   // T17 spec B: with its own accuracy and time (it said 60 m and "now" for any old place)
     return null;
   }
   function onFix(type, x) {

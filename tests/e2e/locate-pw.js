@@ -198,10 +198,10 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       if (SHOTS) await shot(page, n + "-" + tag);
     }
     // the strongest number at every zoom (what the real GL layers say)
-    const gap = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), ids = ["olnu-zl-lblc", "olnu-zl-lbl", "olnu-zk-lbl", "olnu-bar-crowd"].filter((i) => g.getLayer(i)), low = [];
+    const gap = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), ids = ["olnu-zc-lbl", "olnu-zl-lblc", "olnu-zl-lbl", "olnu-zk-lbl", "olnu-bar-crowd"].filter((i) => g.getLayer(i)), low = [];
       const op = (id, z) => { const l = g.getLayer(id); if (z < (l.minzoom || 0) || z >= (l.maxzoom == null ? 24 : l.maxzoom) || (id === "olnu-bar-crowd" && z < 10)) return 0; let o = g.getPaintProperty(id, "icon-opacity"); if (o == null) return 1; if (typeof o === "number") return o; const s = o.slice(3); if (z <= s[0]) return s[1]; for (let i = 2; i < s.length; i += 2) if (z <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (z - s[i - 2]) / (s[i] - s[i - 2]); return s[s.length - 1]; };
-      for (let z = 4; z <= 11.5; z += 0.02) { const m = Math.max(...ids.map((i) => op(i, z))); if (m < (z > 5.4 && z < 5.7 ? 0.75 : 0.95)) low.push([+(z + 1).toFixed(2), +m.toFixed(2)]); } return { ids, n: low.length, low: low.filter((x, i) => i % 5 === 0) }; });
-    ok(gap.ids.length === 4 && gap.n === 0, "zoom 5 to 12.5: there is always a number on the map (old: holes at 5.2 and from 10.1 to 11)", gap);
+      for (let z = 3; z <= 11.5; z += 0.02) { const m = Math.max(...ids.map((i) => op(i, z))); if (m < (z > 5.4 && z < 5.7 ? 0.75 : 0.95)) low.push([+(z + 1).toFixed(2), +m.toFixed(2)]); } return { ids, n: low.length, low: low.filter((x, i) => i % 5 === 0) }; });
+    ok(gap.ids.length === 5 && gap.n === 0, "zoom 4 to 12.5: there is always a number on the map (old: holes at 4.8, at 5.2 and from 10.1 to 11)", gap);
     const lang = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return { l: g.getLanguage(), c: g.getCanvas().getAttribute("aria-label") }; });
     ok(lang.l === "sv" && lang.c === "Karta", "map names in Swedish, and 'Karta' for a screen reader (old: English names, 'Map')", lang);
     ok(errs.length === 0, "no page errors", errs); await ctx.close();
@@ -227,6 +227,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     await page.evaluate(() => __map.setZoom(15.6, { animate: false })); await page.waitForTimeout(900);
     const ln = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), d = (g.getSource("mbx-overlayPane") || {})._data, f = d ? d.features.filter((x) => x.geometry.type === "LineString") : []; return { words: [...document.querySelectorAll(".pn-air")].map((e) => e.textContent), lw: f.map((x) => x.properties.lw), ld: f.map((x) => x.properties.ld), dash: g.getLayer("mbx-overlayPane-line") ? g.getPaintProperty("mbx-overlayPane-line", "line-dasharray") : null }; });
     console.log("line", JSON.stringify(ln)); await shot(page, "21-hitta-" + tag); ok(ln.words.length === 1 && /^Fågelvägen \d/.test(ln.words[0]) && ln.lw.every((w) => w <= 2), "'Hitta " + who + "': a thin line that says 'Fågelvägen' (old: a thick dashed line like a route, no words)", ln);
+    const dx = ln.dash || [], pat = dx[0] === "match" ? (dx[dx.indexOf(ln.ld[0], 2) + 1] || [])[1] : dx[1]; ok(ln.ld[0] > 0 && pat && pat[1] > 0, "the line is dashed on the map (old: every dashed line that came after the start was solid)", { ld: ln.ld, dash: ln.dash });
     // the map shows Stockholm, I am in Ludvika
     await view(page, [59.3168, 18.0720], 14); await page.waitForTimeout(1500); await page.evaluate(() => BARSEARCH.open("bars")); await page.waitForTimeout(900);
     const heads = () => page.evaluate(() => [...document.querySelectorAll("#bs-list .bs-h")].map((e) => e.textContent)); const h0 = await heads(); await shot(page, "22-search-empty-" + tag);

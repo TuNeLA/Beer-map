@@ -42,9 +42,10 @@
   }
   function finder(key, name) { try { if (window.NEAR && window.NEAR.openFinder) window.NEAR.openFinder(key, name); } catch (e) {} }
   function myPos() {
-    try { var l = A.lastLoc && A.lastLoc(); if (l && isFinite(l.lat)) return Promise.resolve(l); } catch (e) {}
+    try { var l = window.PN.herePlace(); if (l) return Promise.resolve(l); } catch (e) {}   // T17 spec B: the metres are counted from where I am, not from where I was
     return new Promise(function (res) {
-      try { A.getPosition().then(function (p) { var o = { lat: p.coords.latitude, lng: p.coords.longitude }; try { A.setLastLoc(o.lat, o.lng); } catch (e) {} res(o); }, function () { res(null); }); }
+      setTimeout(function () { res(null); }, 3000);   // no GPS answer: the name and the place, without a number
+      try { A.getPosition().then(function (p) { var o = { lat: p.coords.latitude, lng: p.coords.longitude }; try { A.setLastLoc(o.lat, o.lng, p.coords.accuracy); } catch (e) {} res(p.coords.accuracy <= 100 ? o : null); }, function () { res(null); }); }
       catch (e) { res(null); }
     });
   }

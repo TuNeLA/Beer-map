@@ -15,6 +15,9 @@
       takes the map away from me, after 10 min without 30 m of movement, and while the app is hidden (back within 10 min = it goes on).
       The compass is read only in dir. Zoom and tilt do not stop anything.
    5. iPhone asks for the compass: only at the second tap, and after a no never again (olnu.compass).
+   6. "HERE" for the rest of the app (T17-location spec B): a place = point + accuracy + time. PN.herePlace({maxAge, maxAcc}) gives my newest
+      exact place (2 min, 100 m), or null. Whoever sends my place to other people, or counts metres from it, uses this and never lastLoc():
+      "Hämta mig" sent the place of yesterday as the place to meet. For a list or a map centre an old place is fine.
    Nothing here is sent to anybody. Ghost mode does not change it. */
 (function () {
   "use strict";
@@ -106,6 +109,28 @@
     if (list.length) return list[0];
     return l && l.acc == null && !(l.at && t - l.at > R.OLD) && W.U.validPos(l.lat, l.lng) ? { lat: l.lat, lng: l.lng, acc: null, at: 0 } : null;   // a place without accuracy: the map may go there, nothing is drawn
   }
+  // the places that this page knows: the newest GPS reading (js/fastpos.js) and the place on the map
+  function known() {
+    var f = W.FASTPOS && W.FASTPOS.last, l = PN.s && PN.s.lastLoc, out = [];
+    if (f && f.pos && f.pos.coords) { var x = fixOf(f.pos); x.at = Math.min(x.at, f.at); out.push(x); }
+    if (l) out.push(l);
+    return out;
+  }
+  PN.herePlace = function (o) {
+    var age = (o && o.maxAge) || R.FRESH, acc = (o && o.maxAcc) || R.EXACT, t = now(), best = null;
+    known().forEach(function (x) {
+      if (!x.at || t - x.at > age || x.acc == null || !(+x.acc >= 0 && +x.acc <= acc) || !W.U.validPos(x.lat, x.lng)) return;
+      if (!best || x.at > best.at) best = x;
+    });
+    return best ? { lat: +best.lat, lng: +best.lng, acc: +best.acc, at: best.at } : null;
+  };
+  // app.js setLastLoc(): a module that sets my place has it from the GPS a moment ago: then the accuracy and the time are known here
+  PN.placeOf = function (la, ln, acc, at) {
+    var p = { lat: la, lng: ln, acc: acc == null || !isFinite(acc) ? null : +acc, at: at || 0 };
+    if (p.acc != null) p.at = p.at || now();
+    else known().some(function (x) { if (x.acc == null || Math.abs(x.lat - la) > 1e-6 || Math.abs(x.lng - ln) > 1e-6) return false; p.acc = +x.acc; p.at = x.at; return true; });
+    return p;
+  };
   function seek() {
     var m = map(); if (!m) return;
     st.z0 = m.getZoom(); st.to = null; st.t0 = now(); st.big = true;
