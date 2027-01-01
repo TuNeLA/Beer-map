@@ -39,10 +39,11 @@ const card = (page) => page.evaluate(() => {
 const tap = (page, re) => page.evaluate((s) => { const x = new RegExp(s), e = [...document.querySelectorAll("#pn-alarm .al-card:not([hidden]) button, #pn-alarm .al-card:not([hidden]) a, .hm1-card button")].find((b) => x.test(b.textContent.trim())); if (e) e.click(); return !!e; }, re);
 // wait for the thing, never for a time (a GitHub machine is slow)
 const until = async (page, f, ms) => { const end = Date.now() + (ms || 9000); let v = await f(); while (!v && Date.now() < end) { await wait(page, 200); v = await f(); } return v; };
-const cardWith = async (page, re, ms) => (await until(page, async () => { const c = await card(page); return c && re.test(c.t) ? c : null; }, ms)) || card(page);
+const still = (page) => page.evaluate(() => { const c = document.querySelector("#pn-alarm .al-card:not([hidden])"); return c ? Promise.all(c.getAnimations().map((a) => a.finished.catch(() => 0))).then(() => 0) : 0; });   // the card slides in: measure it when it stands still
+const cardWith = async (page, re, ms) => { await until(page, async () => { const c = await card(page); return c && re.test(c.t) ? c : null; }, ms); await still(page); return card(page); };
 const gone = (page) => until(page, async () => !(await card(page)), 5000);
 // the clock of the walk alarm asks the server now (again and again: a call that is on its way swallows the next one)
-const tick = (page, re, ms) => until(page, async () => { await page.evaluate(() => window.GW._tick()); await wait(page, 400); const c = await card(page); return c && re.test(c.t) ? c : null; }, ms).then((c) => c || card(page));
+const tick = (page, re, ms) => until(page, async () => { await page.evaluate(() => window.GW._tick()); await wait(page, 400); const c = await card(page); return c && re.test(c.t) ? c : null; }, ms).then(() => still(page)).then(() => card(page));
 const js = (page, s) => page.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
 const taxi = async (page) => { await page.evaluate(() => document.getElementById("btn-taxi").click()); await wait(page, 900); };
 const min44 = (c) => !!c && c.b.length > 0 && c.b.every((x) => x.h >= 44);
