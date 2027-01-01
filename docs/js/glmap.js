@@ -397,7 +397,7 @@
   }
 
   /* ---------- bars ---------- */
-  var byId = {}, lastSig = "", parts = {}, placeFeats = [], placeTap = null, placeById = {}, crowds = {}, crowdOf = {};
+  var peeking = false, byId = {}, lastSig = "", parts = {}, placeFeats = [], placeTap = null, placeById = {}, crowds = {}, crowdOf = {};
   function centred(im) {   // a dot image (canvas fallback when the sprite is not there) re-padded so the bar point is its centre
     if (im.cen) return im.cen;
     var W = im.data.width, H = im.data.height, ax = im.ox * R, ay = im.oy * R, hw = Math.ceil(Math.max(ax, W - ax)), hh = Math.ceil(Math.max(ay, H - ay));
@@ -493,7 +493,7 @@
         var c = mk.options && mk.options.olnuC, io = mk.options && mk.options.icon && mk.options.icon.options; if (!c || !c.bar || !io) return;
         var ic = mk.getElement && mk.getElement(), s = withVt(parse(io.html || "", io.className || ""), c.bar);   // map BR1
         var empty = !((c.beers && c.beers.length) || (c.rallies && c.rallies.length) || (c.cis && c.cis.length));
-        var row = BD() ? BD().rowOf(c) : []; list.push({ mk: mk, c: c, s: s, row: row, me: (c.cis || []).some(function (q) { return q && q.is_mine; }), full: mk._olnuTier === "f" || row.length > 0, sel: !!(ic && ic.classList.contains("cm-sel")), prio: (mk.options.olnuPrio || 0),
+        var row = BD() ? BD().rowOf(c) : []; list.push({ mk: mk, c: c, s: s, row: row, me: (c.cis || []).some(function (q) { return q && q.is_mine; }), full: mk._olnuTier === "f" || (row.length > 0 && !mk._olnuHud), sel: !!(ic && ic.classList.contains("cm-sel")), prio: (mk.options.olnuPrio || 0),
           empty: empty, pin: !empty || !!s.king || !!s.ev,   // a1map I-27: a pin can be a full pill zoomed out: never clustered
           n: lt ? lt.nOf(c.bar.id) : 0, lv: lt ? lt.lvOf(c.bar.id) : 0 });   // maplight: people, crowd step · row = the people I know there (a friend's bar is never a dot)
       });
@@ -533,11 +533,11 @@
       used[im.k] = 1;
       var empty = x.empty, pin = x.pin || !cl.on, rk = rankOf(c.bar, s);   // a1map I-08: + type / open rank (< 1)
       var prio = x.prio + rk + (full ? 10000 : 0) + (sel ? 1e6 : 0), busy = !!(s.p || s.hot);
-      if (x.row[0] && x.row[0].me) meRow = id; else if (x.me) meAt = { id: id, ll: [+c.bar.lat, +c.bar.lng], r: 16, sz: sel ? 1.25 : 1 };   // lane people: I sit in the row · I-28: I am checked in here
+      if (full && x.row[0] && x.row[0].me) meRow = id; else if (x.me) meAt = { id: id, ll: [+c.bar.lat, +c.bar.lng], r: 16, sz: sel ? 1.25 : 1 };   // lane people: I sit in the row · I-28: I am checked in here
       // the name sits 3 px under its own pill image: the pills are GL collision boxes (mapart P3b), a name that touched its own box was always hidden
       var lblTop = Math.max(18, Math.ceil(im.bottom) + 1);   // just clear of its own image box (GL collision); image px (M2)
       parts[id] = { im: im, sz: sel ? 1.25 : 1, ll: [+c.bar.lat, +c.bar.lng], t: full ? 1 : 0, e: empty ? 1 : 0, s: s, sel: sel, dem: x.full !== (mk._olnuTier === "f"),
-        lt: lblTop, lw: 0, lh: 0, pin: pin, lv: x.lv, n: x.n, nf: x.row.length };
+        lt: lblTop, lw: 0, lh: 0, pin: pin, lv: x.lv, n: x.n, nf: x.row.length, row: x.row };
       var at = full && s.name ? attrsOf(c.bar, sun) : "", lim = full ? name(x) : null, li = lim ? lim.k : "";
       if (lim) { parts[id].lw = lim.w; parts[id].lh = lim.h || 18; parts[id].at = at; }
       if (li) used[li] = 1;
@@ -560,7 +560,7 @@
       feats.push({ type: "Feature", id: ++n, geometry: { type: "Point", coordinates: [g.lng, g.lat] },
         properties: { id: g.id, t: 3, dh: 0, img: im.k, di: "", oi: offIndex(-im.ox, -im.oy), sz: 1, e: 0, sk: 20000 + g.n, skf: -20000 - g.n, bf: 0, bs: 1, b2: "", li: "", lo: 0, lv: g.lv } });
     });
-    placeFeats.forEach(function (f) { f.id = ++n; feats.push(f); used[f.properties.img] = 1; });
+    if (peeking) return; placeFeats.forEach(function (f) { f.id = ++n; feats.push(f); used[f.properties.img] = 1; });
     stats.demoted = demoted; stats.crowds = groups.length;
     if (offsDirty) {   // a new offset: the layers' offset tables first (the label layer reads its own row "lo")
       offsDirty = false; lastSig = "";
@@ -1151,7 +1151,7 @@
       });
       return out;
     },
-    _parts: function (id) { var x = parts[String(id)]; if (!x || !map) return null; var p = map.latLngToContainerPoint(x.ll), k = x.sz * zk(map.getZoom()); return { x: p.x, y: p.y, t: x.t, parts: x.im.parts.map(function (q) { return { sel: q.sel, l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k }; }) }; },   // sweepG test hook: one bar's tap parts (map px)
+    _parts: function (id) { var x = parts[String(id)]; if (!x || !map) return null; var p = map.latLngToContainerPoint(x.ll), k = x.sz * zk(map.getZoom()); return { x: p.x, y: p.y, t: x.t, row: x.row || [], parts: x.im.parts.map(function (q) { return { sel: q.sel, l: p.x + q.bb[0] * k, t: p.y + q.bb[1] * k, r: p.x + q.bb[2] * k, b: p.y + q.bb[3] * k }; }) }; },   // sweepG test hook: one bar's tap parts (map px)
     _view: function () {   // test hook: every GL bar in view as the tiers tests need it
       if (!on || !map || !gm) return null;
       var z = map.getZoom(), size = map.getSize(), placed = {};
@@ -1170,8 +1170,7 @@
     _cl: function () { return { on: cl.on, dots: cl.feats.length, ids: cl.feats.map(function (f) { return f.properties.id; }).sort().join(), made: cl.made, maxz: CL_MAXZ + 1, src: SRC_CL, layer: L_CL, step: clStep }; },   // ds30 tests (+ a1map I-09)
     // places.js: the restaurant dots it chose (GL draws them under the bars); false = GL is off (keep the DOM dots)
     places: setPlaces,
-    // map3d.js: a map click right after a GL bar tap (same finger) is that tap, not a tap on the 3D house under it
-    tappedAt: function () { return tapAt; },
+    tappedAt: function () { return tapAt; },   // map3d.js: a map click right after a GL bar tap (same finger) is that tap, not a tap on the 3D house under it
     // mbx: is this bar drawn in GL right now (full, or a dot the zoom rules show)? (mypins.js: else it draws its own chip)
     shown: function (id) {
       var x = parts[String(id)]; if (on && !x && crowdOf[String(id)]) x = parts[crowdOf[String(id)]];   // maplight: inside a town-crowd lantern = drawn (mypins.js draws no chip of its own over it)
@@ -1182,9 +1181,10 @@
     // relfix (CI B8 red, 13 Dec): a card over the map (caption, js/delight.js) took the tap of the bar icon UNDER it (DESIGN rule 9: 44 px). Now the bar gets it when the finger is on its disc / part / 44 px area (exact rules only). true = a bar took it
     tapThrough: function (oe) { try { var c = gm.getCanvas().getBoundingClientRect(), p = { x: oe.clientX - c.left, y: oe.clientY - c.top }; if (!on || !layersReady || !oe.detail || (map._popup && map._popup._map) || p.x < 0 || p.y < 0 || p.x > c.width || p.y > c.height || !strictHit(gm, p, map.getZoom(), null).hit) return false;   // detail 0 = keyboard
       map._click(map._mouseEvent("click", oe)); return !!oe._olnuGl; } catch (e) { return false; } },   // the same router as a map tap: onPreclick picks the same bar
-    // mbx: open a bar's sheet the way a tap on it does (mypins / barlit used to click the DOM marker, which is virtual now)
+    // lane people: the next picture, calculated but not drawn (js/landing.js: where will the newcomer sit?)
+    peek: function () { var s = [byId, parts, meAt, meRow, crowds, crowdOf], o; peeking = true; try { sync(); } finally { peeking = false; } o = { parts: parts, crowds: crowds, crowdOf: crowdOf }; byId = s[0]; parts = s[1]; meAt = s[2]; meRow = s[3]; crowds = s[4]; crowdOf = s[5]; return o; },
     _pkSync: function () { pkSig = "-"; pkSync(); return stats.pickups || 0; },
-    open: function (id, sel) {
+    open: function (id, sel) {   // mbx: open a bar's sheet the way a tap on it does (mypins / barlit used to click the DOM marker, which is virtual now)
       var mk = byId[String(id)], el = mk && mk.getElement && mk.getElement(); if (!el) return false;
       var tgt = el.querySelector(sel || ".bar-ico") || el; synth = true;
       try { var ev = new MouseEvent("click", { bubbles: true, cancelable: true, view: window }); ev._olnuGl = 1; tgt.dispatchEvent(ev); } finally { synth = false; }

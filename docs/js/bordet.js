@@ -140,7 +140,7 @@
   }
   function rowIcon(cluster) {
     var row = kidsRow(cluster.getAllChildMarkers()), ls = lines(row, NAME_Z, 0);
-    return W.L.divIcon({ html: W.PNPINS.rowHTML(row.map(function (f) { return { me: !!f.me, ap: !!f.b && !f.b.precise, old: pale(f), av: avHTML(f.b) }; }), ls.length ? ls[0][0] : ""),
+    return W.L.divIcon({ html: W.PNPINS.rowHTML(row.map(function (f) { return { me: !!f.me, k: f.key, ap: !!f.b && !f.b.precise, old: pale(f), av: avHTML(f.b) }; }), ls.length ? ls[0][0] : ""),
       className: "olnu-cl cl-f pp-f", iconSize: [0, 0], iconAnchor: [0, 0] });
   }
   function rowTap(e) {   // face number i = friend number i; "+N" = the list; my own face = my own pin's card

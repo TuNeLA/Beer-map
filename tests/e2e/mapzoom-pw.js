@@ -145,13 +145,15 @@ function bars(page) {
       await view(page, [60.14997, 15.18679], 16.5, 2500);
       await page.evaluate(() => { if (PN.locate) PN.locate({}); });
       await wait(page, 2500); await idle(page, 600);
+      // lane people (1 Jan 2027): the locate flight can be longer than that on a slow runner: wait until the map and my marker rest
+      await page.waitForFunction(() => !__mz.gm().isMoving() && !document.documentElement.classList.contains("map-moving") && !GLBARS._me().busy && __map.getZoom() >= 15, null, { timeout: 20000 }).catch(() => console.log("map still moves")); await idle(page, 600);
       const state = () => page.evaluate(() => {
         const g = __mz.gm(), ids = (g.getStyle().layers || []).map((l) => l.id), ix = (id) => ids.indexOf(id);
         const barIx = ids.filter((id) => /^olnu-(bar-|place$)/.test(id) && id !== "olnu-bar-blk").map(ix), pin = ix("olnu-me-pin");
         const dom = [...document.querySelectorAll(".me-dot")].filter((e) => e.offsetParent && getComputedStyle(e).display !== "none").length;
         const q = (l) => g.getLayer(l) ? g.queryRenderedFeatures({ layers: [l] }).length : -1, me = GLBARS._me();
         const pit = GLBARS._marker("n3472634175"), pp = pit && g.project([pit.getLatLng().lng, pit.getLatLng().lat]);
-        return { pin, over: pin >= 0 && barIx.every((i) => i < pin), dom, n: q("olnu-me-pin"), k: me.k, img: me.img, cov: me.cov && me.cov.id,
+        return { pin, over: pin >= 0 && barIx.every((i) => i < pin), dom, n: q("olnu-me-pin"), k: me.k, img: me.img, row: me.row || "", cov: me.cov && me.cov.id,
           old: ["olnu-me-dot", "olnu-me-ring", "olnu-me-du"].filter((l) => g.getLayer(l)), gap: pp && me.px ? Math.round(Math.hypot(me.px.x - pp.x, me.px.y - pp.y)) : null };
       });
       const r = await state();
@@ -162,11 +164,14 @@ function bars(page) {
       if (!ci) {
         const at = async (ll) => { await page.evaluate((ll) => { __map.closePopup(); GLBARS.me(ll[0], ll[1]); __map.setView(ll, 16.5, { animate: false }); }, ll); await idle(page, 1200); return state(); };
         const pit = await page.evaluate((id) => { const m = GLBARS._marker(id); return m ? [m.getLatLng().lat, m.getLatLng().lng] : null; }, PIT);
-        const nb = pit ? await at(pit) : {}, aw = await at([60.1452, 15.1745]);
-        ok(nb.n === 1 && nb.cov === PIT && nb.gap > 20, "I-28 not checked in, on the Pitchers icon: my marker is drawn BESIDE the icon " + JSON.stringify(nb));
+        // lane people: where my friend Ida is (Pitchers) I am one of the faces in the row (one me). Beside the icon = on a bar with no friend (Lobbybaren)
+        const sit = pit ? await at(pit) : {}, lob = await page.evaluate(() => { const m = GLBARS._marker("x-lobbybaren-ludvika"); return m ? [m.getLatLng().lat, m.getLatLng().lng] : null; });
+        ok(sit.n === 0 && sit.row === PIT && sit.gap > 20, "I-28 not checked in, on the Pitchers icon where my friend is: I sit in the row with her, one me " + JSON.stringify(sit));
+        const nb = lob ? await at(lob) : {}, aw = await at([60.1452, 15.1745]);
+        ok(nb.n === 1 && nb.cov === "x-lobbybaren-ludvika" && !nb.row, "I-28 not checked in, on the Lobbybaren icon: my marker is drawn BESIDE the icon " + JSON.stringify(nb));
         ok(aw.n === 1 && !aw.cov, "I-28 not checked in, away from the bars: my marker at my position, no ring " + JSON.stringify(aw));
       }
-      else ok(r.n === 1 && r.k === "at" && /(Du|You)$/.test(r.img) && r.gap > 20, "I-28 checked in at Pitchers: one marker with the 'Du' tag beside the Pitchers icon " + JSON.stringify(r));
+      else ok(r.n === 0 && r.row === PIT && r.gap > 20, "I-28 checked in at Pitchers where my friend is: I am the first face in the row, no second marker " + JSON.stringify(r));
       await page.screenshot({ path: shotDir + "mapzoom-" + TAG + "-z28-" + (ci ? "ci" : "me") + ".png" });
       ok(errs.length === 0, "I-28 " + W + " no page errors " + JSON.stringify(errs.slice(0, 3)));
       await closeCounted(ctx, page, "mapzoom-" + TAG + "-z28");

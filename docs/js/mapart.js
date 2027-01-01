@@ -817,10 +817,10 @@
     pcss(); o = o || {};
     return '<div class="pn-cl lv' + (o.lvl | 0) + '"><b>' + (o.n >= 1000 ? (Math.floor(o.n / 100) / 10).toString().replace(".", ",") + "k" : cnt(o.n)) + "</b></div>";
   }
-  // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place), old (pale) }] in the drawn order, name = the tag for 1-2 people
+  // friends (and me) who stand close together, not at a bar: list = [{ av (html), me, ap (rough place), old (pale), k (the friend) }] in the drawn order, name = the tag for 1-2 people
   function rowHTML(list, name) {
     pcss(); var g = faceGeo(list.length), h = "", i;
-    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
+    for (i = 0; i < g.faces; i++) h += '<span class="pn-rf' + (list[i].me ? " me" : "") + (list[i].ap ? " ap" : "") + (list[i].old ? " old" : "") + '" data-ri="' + i + '" data-k="' + hesc(list[i].k) + '" style="--i:' + i + ";z-index:" + (g.faces - i) + '">' + (list[i].av || PERSON) + "</span>";
     return '<div class="pn-cl pn-mates pn-f" style="--d:' + g.d + "px;--st:" + g.step + "px;--w:" + g.w + 'px">' + h + (list.length > 2 ? '<i class="pn-tbl"></i>' : "") +
       (g.rest ? '<b class="pn-rn" data-ri="-1">+' + Math.min(99, g.rest) + "</b>" : "") + (list.length < 3 ? tagHTML(name) : "") + "</div>";
   }

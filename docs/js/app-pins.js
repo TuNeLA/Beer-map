@@ -545,7 +545,7 @@
       var at = b.is_mine && ownNear(b) || b, l = U.level(U.drinks(b)), k = "b" + b.id, ic = beerIcon(b), m = peopleMk[k], zo = (b.is_mine ? 900 : b.friend_name ? 500 : 0) + l * 300;
       if (m && clusters.hasLayer(m)) {
         if (iconSig(m.options.icon) !== iconSig(ic)) m.setIcon(ic);
-        var ll = m.getLatLng(); if (ll.lat !== +at.lat || ll.lng !== +at.lng) m.setLatLng([at.lat, at.lng]);
+        var ll = m.getLatLng(); if (ll.lat !== +at.lat || ll.lng !== +at.lng) PN.landing.glide(m, [+at.lat, +at.lng], b);   // lane people: a friend who moves glides (js/landing.js)
         if (m.options.zIndexOffset !== zo) m.setZIndexOffset(zo);
         Object.assign(m.options, { friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b });
       } else {
@@ -558,11 +558,13 @@
     });
     Object.keys(peopleMk).forEach(function (k) { if (!want[k]) gone.push(peopleMk[k]); });
     peopleMk = want;
+    gone.forEach(PN.landing.leave);   // lane people: a friend who goes fades away
     if (gone.length) clusters.removeLayers(gone);
     if (add.length) clusters.addLayers(add); else clusters.refreshClusters();   // a kid's icon / place may have changed
   }
   function render() {
     var z = map.getZoom(), keep = openKey;
+    PN.landing.data();   // lane people: who came, moved or went since the last poll (js/landing.js)
     redrawing = true;
     hotLayer.clearLayers(); PN.s.markerById = {}; hotBarIds = {}; compIds = {};
     var split = z >= HOT_ZOOM ? window.BARS.assign(PN.s.beers) : { perBar: {}, rest: PN.s.beers };
@@ -589,6 +591,7 @@
     updateCounts();
     renderTicker();
     labelsSoon();
+    PN.landing.go();
   }
   function renderPlainBars(force) {
     var wasRedrawing = redrawing, keep = openKey;
