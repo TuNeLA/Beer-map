@@ -251,7 +251,8 @@
       // labels sit just above the zone's label point (the town's people pins / 📍 chips are DOM, GL cannot dodge them)
       // map M3: the side of the town point comes from place() (an), default above it as before
       var lblLay = { "icon-image": ["get", "img"], "icon-anchor": ["coalesce", ["get", "an"], "bottom"],
-        "icon-offset": ["match", ["coalesce", ["get", "an"], "bottom"], "top", ["literal", [0, 10]], "left", ["literal", [10, 0]], "right", ["literal", [-10, 0]], ["literal", [0, -10]]],
+        "icon-offset": ["case", ["==", ["coalesce", ["get", "far"], 0], 1], ["literal", OFF.far], ["match", ["coalesce", ["get", "an"], "bottom"], "top", ["literal", OFF.top], "left", ["literal", OFF.left], "right", ["literal", OFF.right],
+          "bottom-left", ["literal", OFF["bottom-left"]], "bottom-right", ["literal", OFF["bottom-right"]], "top-left", ["literal", OFF["top-left"]], "top-right", ["literal", OFF["top-right"]], ["literal", OFF.bottom]]],
         "icon-allow-overlap": false, "icon-ignore-placement": false, "icon-padding": 2,
         "symbol-sort-key": ["get", "sk"], "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport" };
       var above = m.getLayer("olnu-place") ? "olnu-place" : null;   // over the heat, under every GL bar layer (glmap.js)
@@ -329,7 +330,10 @@
     if (sg !== sigC) { sigC = sg; try { m.getSource(SCT).setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
   }
   /* ---------- map M3: zone labels out of the UI-safe areas (moveend / new data only, never per frame) ---------- */
-  var lastF = {}, sideSig = {}, SIDES = ["bottom", "top", "right", "left"];
+  /* lane polish (1 Jan 2027): a label has more sides to step to: the corners, and "far" = over my own face (my kommun had no number: my marker and the chip of my
+     friends stood on all four sides of the town). The words = the side of the label that holds the point (GL icon-anchor); OFF = px from the point. */
+  var OFF = { bottom: [0, -10], top: [0, 10], right: [-10, 0], left: [10, 0], "bottom-left": [10, -8], "bottom-right": [-10, -8], "top-left": [10, 8], "top-right": [-10, 8], far: [0, -34] };
+  var lastF = {}, sideSig = {}, SIDES = ["bottom", "top", "right", "left", "far", "bottom-left", "bottom-right", "top-left", "top-right"];
   function uiRects() {   // GL canvas px: the app UI over the map + the 📍 my-pin / invite chips (DOM, GL collision cannot see them)
     var out = [], m = gm; if (!m || !map) return out;
     try {
@@ -352,14 +356,17 @@
         var r = e.getBoundingClientRect(); if (r.width && r.height) out.push({ l: r.left - cv.left - 3, t: r.top - cv.top - 3, r: r.right - cv.left + 3, b: r.bottom - cv.top + 3 });
       });
     } catch (e) {}
+    try { var me = meBox(); if (me) out.push(me); } catch (e) {}   // lane polish: my own marker too (a GL layer over the labels: the number under it was gone)
     return out;
   }
-  function sideBox(q, wh, an) {
-    var w = wh[0], h = wh[1];
-    if (an === "top") return { l: q.x - w / 2, t: q.y + 10, r: q.x + w / 2, b: q.y + 10 + h };
-    if (an === "right") return { l: q.x - 10 - w, t: q.y - h / 2, r: q.x - 10, b: q.y + h / 2 };
-    if (an === "left") return { l: q.x + 10, t: q.y - h / 2, r: q.x + 10 + w, b: q.y + h / 2 };
-    return { l: q.x - w / 2, t: q.y - 10 - h, r: q.x + w / 2, b: q.y - 10 };
+  function meBox() {   // my marker + the tag "Du" under it, GL canvas px; null = not on the map
+    var me = window.GLBARS && window.GLBARS._me ? window.GLBARS._me() : null, p = me && me.px; if (!p) return null;
+    return { l: p.x - p.r - 3, t: p.y - p.r - 3, r: p.x + p.r + 3, b: p.y + p.r * (1 + 10 / me.r) + 3 };
+  }
+  function sideBox(q, wh, an) {   // the box of a label with this side on the point (OFF = the same numbers as the GL layer)
+    var w = wh[0], h = wh[1], o = OFF[an] || OFF.bottom, a = an === "far" ? "bottom" : an, x = q.x + o[0], y = q.y + o[1];
+    var l = /left/.test(a) ? x : /right/.test(a) ? x - w : x - w / 2, t = /top/.test(a) ? y : /bottom/.test(a) ? y - h : y - h / 2;
+    return { l: l, t: t, r: l + w, b: t + h };
   }
   function place(only) {
     var m = gm; if (!ready || !m || !map) return;
@@ -385,9 +392,9 @@
           an = free || noUi;   // only labels in the way: GL collision decides, as before
           if (!an) { an = "bottom"; hid = 1; } else done.push(sideBox(q, wh, an));
         }
-        pr.an = an; pr.hid = hid;
+        pr.an = an === "far" ? "bottom" : an; pr.far = an === "far" ? 1 : 0; pr.hid = hid;
       });
-      fs.forEach(function (f) { sig += f.properties.an + f.properties.hid + ","; });
+      fs.forEach(function (f) { sig += f.properties.an + f.properties.far + f.properties.hid + ","; });
       if (only === src || only === true || sig !== sideSig[src]) { sideSig[src] = sig; try { s.setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
     });
     if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid; }); })); }
@@ -678,6 +685,7 @@
       mk.on("click", function (ev) { if (ev && ev.originalEvent) L.DomEvent.stop(ev.originalEvent); fdGo(g); });
       fdLayer.addLayer(mk);
     });
+    if (ready && wanted()) { clearTimeout(placeT); placeT = setTimeout(function () { placeT = 0; place(false); }, 60); }   // lane polish: the numbers step aside for the chips that stand here now
     // characters load a moment after the first friend pin (avpins.js): look again a few times
     if (!fdLater && fdTries < 4 && gs.some(function (g) { return g.ps.some(function (p) { return !p.av; }); })) { fdTries++; fdLater = setTimeout(function () { fdLater = 0; fdDraw(); }, 2500); }
   }
@@ -704,7 +712,7 @@
   // lane locate (T9-maps 5): in the zones view the chips of js/mypins.js for "my friends are here" / "I am checked in here" / "open" lay on the friend chip and
   // on "Du": three signs on one spot. They hide here; a place that I am going to (on my way, a call-out, an event) stays.
   // The faces hang 8 px lower than their point: the chip of the town stands on the same point and ends 10 px over it.
-  CSS += "html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel){display:none}";
+  CSS += "html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel),html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel)+.mp-dot{display:none}";   // lane polish: + its amber dot (it stood alone on my forehead)
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
     ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-7px);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
     "height:30px;padding:0 9px 0 2px;border-radius:15px;background:rgba(10,15,36,.92);border:1.5px solid #3DDC84;color:#3DDC84;cursor:pointer;" +

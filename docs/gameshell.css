@@ -7,6 +7,9 @@
 [data-gi]:not(:empty)::before { margin-inline-end: .3em; }
 [data-gia]:not(:empty)::after { margin-inline-start: .3em; }
 .gs-gi { display: inline-block; line-height: 1; }
+/* a button has our own icon (js/gameshell.js btnIcon), not the emoji */
+button.gs-ic[data-gi]::before, button.gs-ic[data-gia]::after { content: none; }
+.gs-pi { width: 1.15em; height: 1.15em; margin-inline-end: .4em; vertical-align: -.2em; } .gs-pi.end { margin-inline: .4em 0; }
 [data-gi="shh"]::before, [data-gia="shh"]::after { content: "🤫"; }
 [data-gi="tap"]::before, [data-gia="tap"]::after { content: "👆"; }
 [data-gi="spy"]::before, [data-gia="spy"]::after { content: "🕵️"; }

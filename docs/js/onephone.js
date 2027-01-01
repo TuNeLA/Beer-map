@@ -188,7 +188,7 @@
     if (!o.bare) root.appendChild(topBar(o));
     var main = el("div", { class: "op-main" }, o.main), foot = o.foot && o.foot.length ? el("div", { class: "op-foot" }, o.foot) : null;
     root.appendChild(main); if (foot) root.appendChild(foot);
-    fit();
+    S().icons(root); fit();
     try { if (!root.contains(document.activeElement)) root.focus({ preventScroll: true }); } catch (e) {}   // Escape and a screen reader stay in the game
     return main;
   }
@@ -199,8 +199,10 @@
       { text: loud() ? L("Stäng av ljudet", "Sound off") : L("Sätt på ljudet", "Sound on"), gi: loud() ? "mute" : "sound", onClick: function () { S().sound.set(!loud()); if (loud()) tone([[880, 0, 0.08], [1320, 0.1, 0.12]]); } },
       o.busy || st.s ? { text: L("Börja om", "Start again"), gi: "again", cls: "op-mi-re", onClick: restart } : null,
       { text: L("Byt spel", "Another game"), gi: "cards", cls: "op-mi-sw", onClick: function () { others(); } }];
-    return S().topBar({ title: o.title || g.name, sub: o.sub || "", onBack: onBack, backLabel: L("Tillbaka", "Back"),
-      chip: o.chip === false || !t ? null : { text: F(L("{0} spelare", "{0} players"), t.n) }, menu: menu, cls: { bar: "op-top", back: "op-back", menuBtn: "op-mb" } });
+    var bar = S().topBar({ title: o.title || g.name, sub: o.sub || "", onBack: onBack, backLabel: L("Tillbaka", "Back"),
+      chip: o.chip === false || !t ? null : { text: F(L("{0} spelare", "{0} players"), t.n) }, menu: menu, cls: { bar: "op-top", back: "op-back", menuBtn: "op-mb" } }), b = bar.querySelector(".gs-top-t b");
+    b.setAttribute("data-fit", "18,16,14,13"); b.setAttribute("data-lines", "1");   // "Midsommarbordet" beside "4 spelare": smaller letters, never "Midsommarbo…" (fit)
+    return bar;
   }
   function restart() {
     ask({ title: L("Börja om?", "Start again?"), text: L("Ställningen nollställs.", "The score goes back to zero."), yes: L("Spela vidare", "Keep playing"), no: L("Börja om", "Start again"), onNo: function () { drop(); game().start({}); } });

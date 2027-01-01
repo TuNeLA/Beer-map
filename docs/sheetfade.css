@@ -9,12 +9,12 @@
      --sf-head height of a bar that sticks to the top INSIDE the scroll area (the Profil | Inställningar strip): that zone
                stays crisp, the top fade starts at its bottom edge.
    No class = no mask (content fits, or a floating bar owns the bottom edge). */
-#sheet-body,.olnu-sheet .leaflet-popup-content{--sf-t:0px;--sf-b:0px;--sf-foot:0px;--sf-head:0px}
-:is(#sheet-body,.olnu-sheet .leaflet-popup-content).sf-top:not(.sf-bot){
+#sheet-body,.olnu-sheet .leaflet-popup-content,.bmp-body{--sf-t:0px;--sf-b:0px;--sf-foot:0px;--sf-head:0px}
+:is(#sheet-body,.olnu-sheet .leaflet-popup-content,.bmp-body).sf-top:not(.sf-bot){
   -webkit-mask-image:linear-gradient(to bottom,black 0,black var(--sf-head),transparent var(--sf-head),black calc(var(--sf-head) + var(--sf-t)));mask-image:linear-gradient(to bottom,black 0,black var(--sf-head),transparent var(--sf-head),black calc(var(--sf-head) + var(--sf-t)))}
-:is(#sheet-body,.olnu-sheet .leaflet-popup-content).sf-bot:not(.sf-top){
+:is(#sheet-body,.olnu-sheet .leaflet-popup-content,.bmp-body).sf-bot:not(.sf-top){
   -webkit-mask-image:linear-gradient(to bottom,black 0,black calc(100% - var(--sf-foot) - var(--sf-b)),transparent calc(100% - var(--sf-foot)),black calc(100% - var(--sf-foot)));
   mask-image:linear-gradient(to bottom,black 0,black calc(100% - var(--sf-foot) - var(--sf-b)),transparent calc(100% - var(--sf-foot)),black calc(100% - var(--sf-foot)))}
-:is(#sheet-body,.olnu-sheet .leaflet-popup-content).sf-top.sf-bot{
+:is(#sheet-body,.olnu-sheet .leaflet-popup-content,.bmp-body).sf-top.sf-bot{
   -webkit-mask-image:linear-gradient(to bottom,black 0,black var(--sf-head),transparent var(--sf-head),black calc(var(--sf-head) + var(--sf-t)),black calc(100% - var(--sf-foot) - var(--sf-b)),transparent calc(100% - var(--sf-foot)),black calc(100% - var(--sf-foot)));
   mask-image:linear-gradient(to bottom,black 0,black var(--sf-head),transparent var(--sf-head),black calc(var(--sf-head) + var(--sf-t)),black calc(100% - var(--sf-foot) - var(--sf-b)),transparent calc(100% - var(--sf-foot)),black calc(100% - var(--sf-foot)))}

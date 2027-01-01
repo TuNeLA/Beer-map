@@ -694,10 +694,10 @@
     // ds52: no ÖL! here (it lives on the map). ONE labelled button for tonight's actions.
     // fixD P-08: an ordinary row in the page flow (pnds.css), no longer a dock floating over the chat; so a chevron right.
     // fixD P-09: Spel is its own card on home, so this row names what is left inside.
-    var plus = h("button", { type: "button", class: "gpg-plus pn-gp-ikv", "aria-label": L("Ikväll: Engångskamera, Skåltimmen, Kvällens nota och mer", "Tonight: camera, cheers hour, the tab and more"),
+    var plus = h("button", { type: "button", class: "gpg-plus pn-gp-ikv", "aria-label": L("Ikväll: Engångskamera, Skåltimmen och mer", "Tonight: camera, cheers hour and more"),
       onclick: function () { view(wrap, "plus"); } }, [
       h("span", { class: "pn-gp-ti pn-acc-live", "aria-hidden": "true", html: ic("moon") }),
-      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Ikväll", "Tonight") }), h("small", { text: L("Kamera, Skåltimmen, Kvällens nota…", "Camera, cheers hour, the tab…") })]),
+      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Ikväll", "Tonight") }), h("small", { text: L("Kamera, Skåltimmen och mer", "Camera, cheers hour and more") })]),
       h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]);
     var bar = h("div", { class: "gpg-bar" }, [plus]);
 

@@ -762,14 +762,6 @@ summary:active{transform:none}
 body.chief-on .sk-banner,body.sk-on .fm-banner,body.chief-on:not(.sk-on) .fm-banner,
 body.sk-on .hf-banner,body.chief-on .hf-banner,body.fm-on .hf-banner{bottom:calc(var(--pn-ban-b) + 64px) !important}
 body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--pn-ban-b) + 128px) !important}
-.hf-b-txt{padding:var(--ds-2) var(--ds-3) !important;gap:2px}
-.hf-b-txt b{display:flex;align-items:center;gap:var(--ds-2);font:400 var(--ds-fs-16)/20px var(--ds-stencil) !important;letter-spacing:0 !important}
-.hf-b-txt b svg{width:20px;height:20px;flex:0 0 auto}
-.hf-b-sub{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;font:600 var(--ds-fs-12)/16px var(--ds-sans) !important;opacity:1 !important}
-.hf-b-go{display:flex !important;align-items:center;gap:var(--ds-1);font:600 var(--ds-fs-14)/20px var(--ds-sans) !important}
-.hf-b-go svg{width:18px;height:18px}
-.hf-b-x{display:grid !important;place-items:center}
-.hf-b-x svg{width:20px;height:20px}
 /* ds11 banners END */
 /* ds12 icons START — size of the icons that replace emoji / characters (js "ds12 icons") */
 #btn-other .ol-e svg{width:22px;height:22px;display:block;margin:0 auto}

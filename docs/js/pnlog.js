@@ -752,7 +752,7 @@
       }
       A.toast(v ? I18N.L("På. Vi sparar din position under kvällen (30 dagar).", "On. We keep your position during the night (30 days).") : I18N.L("Av. Din sparade positionslogg är borttagen.", "Off. Your kept position log is removed."), { id: "pnlog-set", ms: 3500 });
     }));
-    body.appendChild(el("p", { class: "muted pnlog-hint", text: (m === "on" ? I18N.L("Under betan: ", "During the beta: ") : "") + I18N.L("din position max 1 gång/min när appen är öppen, och dina in- och utcheckningar. Bara för att göra automatisk incheckning bättre. Sparas 30 dagar. Av = vi tar bort det sparade.", "your position at most once a minute while the app is open, and your check-ins and check-outs. Only to make automatic check-in better. Kept 30 days. Off = we remove what is kept.") }));
+    body.appendChild(el("p", { class: "muted pnlog-hint", text: (m === "on" ? I18N.L("Under betan: din", "During the beta: your") : I18N.L("Din", "Your")) + I18N.L(" position max 1 gång/min när appen är öppen, och dina in- och utcheckningar. Bara för att göra automatisk incheckning bättre. Sparas 30 dagar. Av = vi tar bort det sparade.", " position at most once a minute while the app is open, and your check-ins and check-outs. Only to make automatic check-in better. Kept 30 days. Off = we remove what is kept.") }));
   }
 
   /* ---------- perf ---------- */

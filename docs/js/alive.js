@@ -147,7 +147,9 @@
   // rocking forever (own colours, no meaning, read as emoji litter).
   function cheers() { var P = W.PNI; return P && P.svg && (!P.has || P.has("cheers")) ? P.svg("cheers", "al-ci") : ""; }
   var ICON = {
-    skal: { html: function () { return '<i class="al-chip">' + cheers() + "</i>"; }, size: [20, 20], anchor: [-6, 34] },
+    // lane polish: over the middle of the disc. At the top right ([-6, 34]) it lay on the number of people of the fullest bar; the number can stand
+    // on both sides now (glmap.js countRoom), and the crown stands beside it: only the middle is always free
+    skal: { html: function () { return '<i class="al-chip">' + cheers() + "</i>"; }, size: [20, 20], anchor: [10, 45] },
     event: { html: "<i></i><i></i>", size: [46, 46], anchor: [23, 23] },
     lively: { html: "<i></i><i></i><i></i>", size: [30, 26], anchor: [15, 46] },
     glow: { html: "<i></i>", size: [40, 40], anchor: [20, 20] }

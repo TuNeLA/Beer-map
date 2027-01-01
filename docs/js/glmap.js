@@ -482,6 +482,18 @@
     if (im && !m.hasImage(k)) m.addImage(k, im.data, { pixelRatio: R });
     return im || null;
   }
+  /* lane polish (1 Jan 2027): a bar next to a bar with my friends lost its number: the box round its whole picture touched the row of faces, and
+     it became a plain dot. Now the real parts are asked (the disc, the number): the number stays where it has room, or it goes to the other
+     side of the disc. Only when the disc itself is in the way, or both sides are taken, it is a dot as before. */
+  function countRoom(m, x, p, k, q, mode, hi, free) {
+    var P = art(); if (!P || !P.barOps || !x.s.p || x.s.p.q) return null;
+    for (var i = 0; i < 2; i++) {
+      var e = ext(x); if (i) { e.cl = 1; e.fk = (e.fk || "") + "cl"; }
+      var bx = P.barOps(x.s, mode, hi, e).parts.map(function (o) { var b = o.bb; return [p.x + b[0] * k + q, p.y + b[1] * k + q, p.x + b[2] * k - q, p.y + b[3] * k - q]; });
+      if (bx.every(free)) return { im: image(m, x.s, mode, hi, e), boxes: bx };
+    }
+    return null;
+  }
   function sync() {
     if (!on || !A) return;
     var m = gm; if (!m || !layersReady) return;
@@ -512,9 +524,12 @@
       if (x.row.length) { var pl = BD().place({ id: id, p: p, k: k, s: x.s, mode: xlo ? "x" : "f", hi: hi, z: z, ex: function (o) { return Object.assign(ext(x, o.up), o); }, name: x.s.name, at: attrsOf(x.c.bar, sun), tone: tone(x), placed: away ? [] : placed, discs: away ? [] : discs });
         x.ex = pl.ex; x.im = image(m, x.s, xlo ? "x" : "f", hi, x.ex); if (!away) pl.boxes.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(id); return; }
       x.im = image(m, x.s, xlo ? "x" : "f", hi, ext(x)); if (away) return;
-      var b = boxOf(p, x.im, k, q), hit = function (o) { return String(o.id) !== id && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; };
-      if (!x.sel && (placed.some(hit) || discs.some(hit))) { x.full = false; demoted++; return; }   // a1map I-08: + another bar's icon
-      placed.push(b); if (MF) MF.keep(id);
+      var bs = [boxOf(p, x.im, k, q)], free = function (b) { var hit = function (o) { return String(o.id) !== id && b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]; }; return !placed.some(hit) && !discs.some(hit); };
+      if (!x.sel && !free(bs[0])) {   // a1map I-08: + another bar's icon
+        var room = countRoom(m, x, p, k, q, xlo ? "x" : "f", hi, free); if (!room) { x.full = false; demoted++; return; }
+        x.im = room.im; bs = room.boxes;
+      }
+      bs.forEach(function (b) { placed.push(b); }); if (MF) MF.keep(id);
     });
     list.forEach(function (x) {
       var s = x.s, c = x.c, mk = x.mk, full = x.full, sel = x.sel, mode = full ? (xlo ? "x" : "f") : "d";

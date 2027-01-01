@@ -194,7 +194,7 @@
       preset();
       var minus = A.btn("−5", "btn-small", function () { inp.value = String(Math.max(20, (+inp.value || 0) - 5)); });
       var plus = A.btn("+5", "btn-small", function () { inp.value = String(Math.min(300, (+inp.value || 0) + 5)); });
-      body.appendChild(el("div", { class: "row bi-krrow" }, [minus, inp, el("span", { class: "bi-kr-u", text: "kr" }), plus]));
+      body.appendChild(el("div", { class: "bi-krrow" }, [minus, el("label", { class: "bi-krbox" }, [inp, el("span", { class: "bi-kr-u", text: "kr" })]), plus]));   // not .row: that one wraps, and +5 fell down to a line of its own
       body.appendChild(el("p", { class: "muted", text: L("20–300 kr. En rapport per sort och dag (ny rapport samma dag rättar den gamla). Visas som info, inte som reklam.",
         "20–300 kr. One report per kind and day (a new one the same day corrects it). Shown as info, not as an ad.") }));
       // ownerfix 5: a typo guard. Above 150 kr for a beer / cider (250 kr for a drink) the sheet asks once more.

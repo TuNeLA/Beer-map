@@ -115,6 +115,16 @@
     v.moreB.setAttribute("aria-expanded", String(on)); v.moreB.firstChild.textContent = on ? L("Visa mindre", "Show less") : L("Visa hela profilen", "Show full profile");
     if (F && v.fc) { if (on) F.mapOff(); else F.mapOn(v.fc, true); }
     if (fl) fl();
+    look(v, on);
+  }
+  // lane polish: what you asked for comes into view. Before, the same person stood there two times: the round face, and the whole person under "Visa mindre"
+  function look(v, on) {
+    var sb = document.getElementById("sheet-body"), still = !!(window.SMOOTH && window.SMOOTH.reduced && window.SMOOTH.reduced()); if (!sb || !v.foot) return;
+    setTimeout(function () {
+      if (!v.foot.isConnected || v.full.hidden !== !on) return;
+      var y = on ? sb.scrollTop + v.foot.getBoundingClientRect().top - sb.getBoundingClientRect().top : 0;
+      try { sb.scrollTo({ top: y, behavior: still ? "auto" : "smooth" }); } catch (e) { sb.scrollTop = y; }
+    }, still ? 0 : 260);
   }
   // js/friendcard.js: the next friend in the same sheet (one level in the back stack, the same o)
   function swap(v, o) {
