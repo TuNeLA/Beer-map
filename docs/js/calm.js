@@ -25,8 +25,7 @@
   var RADAR_IDLE_MS = 20000, RADAR_AFTER_MS = 25000, FACT_P = 0.25, MEM_WEEK = 7 * 864e5, KEY = "olnu.calm";
   var t0 = Date.now(), lastUser = 0, lastMove = Date.now(), lastAuto = 0, autoN = 0, A = null, q = [], pumpIv = null, log = [];
   document.addEventListener("visibilitychange", function () { if (!document.hidden && q.length && !pumpIv) pumpIv = setInterval(pump, 1000); });
-  var deep = false;
-  try { deep = /[?&](join|j|inv|invite|i|chat|c|rally|r|bar|b|sos|focus|f|ev|e|g|dm|acct|code)=/.test(location.search); } catch (e) {}
+  var deep = !!(window.PN && PN.fromLink && PN.fromLink());   // a link or a push opened the app (js/links.js: the one list of names): its page is not held
 
   function now() { return Date.now(); }
   function ls() { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } }

@@ -61,7 +61,7 @@
     if (groupsKnown() === true) { lsSet(GKEY, "1"); return false; }
     var s = st();
     if ((s.n | 0) >= MAX_N || (s.at && Date.now() - s.at < WEEK)) return false;
-    if (/[?&](join|j|inv|invite)=/.test(location.search) || lsGet("olnu.jn.pending")) return false;   // a group link is on its way
+    if (PN.fromLink("join", "j", "inv", "invite") || lsGet("olnu.jn.pending")) return false;   // a group link is on its way
     if (!promptFree()) return false;   // another prompt this session: it keeps the slot
     if (groupsKnown() === false) promptTake();   // sure now; else show() takes the slot once my_groups said "no group"
     tapAt = Date.now();
