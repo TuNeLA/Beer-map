@@ -2,7 +2,7 @@
 // Mocked Supabase, raster map (no token). usage: node pages-pw.js <port> [parts, comma list] [wk = WebKit]   pictures: out/ui1-shots/pages-<name>.png
 //   report   trust: no page has a name with a time or a place; whole people, nothing cut (390, 360 and 320 px wide, 568 px high); the picture has no name
 //   mine     "Din egen kväll" opens my own pages: my times stand there, no picture to share; Android back closes
-//   year     Årskrönikan: full screen, no emoji, no English name, the beer count once and never on the picture; the picture reads a real "no" from the phone
+//   year     Ditt 2026: full screen, no emoji, no English name, no count of beers (lane rewards, R9 C10), also not on the picture; the picture reads a real "no" from the phone
 //   paper    Bakisrapporten: no line two times, no count of beers; who is not home yet comes first, alone
 //   trail    Kvällens spår, bingo, agent: rounded surfaces, own icons, real faces, no text under 12 px
 //   lists    locked medals can be read (contrast), stamps keep their words whole, the town list is not cut, the promotion card has no emoji
@@ -107,7 +107,7 @@ const parts = {
       const { ctx, page } = await open(b, vp ? { vp } : {}); await page.evaluate(() => AFTER.openWrapped("year", 1)); await up(page); const l = await walk(page, "year" + (vp ? "-320" : ""), !vp), all = l.map((p) => p.text).join(" || ");
       good("year " + (vp ? "320x568" : "390 px"), l); if (vp) { await ctx.close(); continue; }
       ok("year: seven pages, my own character on each page that has a person", l.map((p) => p.type).join() === "cover,one,one,one,one,one,sum" && l.slice(0, 6).every((p) => p.people >= 1), l.map((p) => [p.type, p.people]));
-      ok("year: a Swedish name, no emoji", /Årskrönikan/.test(all) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: the count of beers stands once, as information", (all.match(/96/g) || []).length === 1 && /Statistik, inte tävling/.test(l[6].text), all);
+      ok("year: a Swedish name, no emoji", /Ditt 2026/.test(all) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: no count of beers on any page", !/96|\böl\b/i.test(all.replace(/Ölgud\w*/g, "")), all);
       const pic = await drawn(page); save(pic, "year-picture"); ok("year: the picture has nights, places and skål. No beers, no name, no place", pic && /Mitt 2026/.test(pic.words) && /31/.test(pic.words) && !/96|öl|Anton|Parma/i.test(pic.words), pic && pic.words);
       // the phone says no (too long after the tap): the picture goes to the files and the app says so. I close the share sheet: nothing
       const say = await page.evaluate(async () => { const t = [], T = PN.toast; let how = "NotAllowedError"; navigator.canShare = () => true; navigator.share = () => Promise.reject(Object.assign(new Error("x"), { name: how })); const seen = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((n) => t.push(n.textContent)))); seen.observe(document.getElementById("toasts"), { childList: true });
