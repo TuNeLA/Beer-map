@@ -227,6 +227,14 @@ async function main(browser) {
   }, codes.map(modules));
   ok("no BarcodeDetector in this browser: the ZXing reader starts (worker from its own URL)", rd.bd === "undefined" && rd.det && /js\/barcode-worker\.js/.test(rd.url), rd);
   codes.forEach((c, i) => ok("the reader decodes EAN-13 " + c, rd.out[i] && rd.out[i][0] && rd.out[i][0].rawValue === c && rd.out[i][0].format === "ean_13", rd.out[i]));
+  // T4 forms: the same reader reads a QR code when it is asked to ("Skanna QR-kod" in Lägg till vän; an iPhone has no BarcodeDetector)
+  const rows = /const ROWS = "([^"]+)"/.exec(require("fs").readFileSync(require("path").join(__dirname, "../unit/forms.test.mjs"), "utf8"))[1].split(" ").map((x) => parseInt(x, 36).toString(2).padStart(33, "0"));
+  const qr = await page.evaluate(async (rows) => {
+    const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = 328; g.fillStyle = "#fff"; g.fillRect(0, 0, 328, 328); g.fillStyle = "#0b1030";
+    rows.forEach((r, y) => [...r].forEach((v, x) => { if (v === "1") g.fillRect((x + 4) * 8, (y + 4) * 8, 8, 8); }));
+    const d = await BARCODE.detector("qr"); return d ? d.detect(c) : null;
+  }, rows);
+  ok("T4: the reader decodes our friend QR code", qr && qr[0] && qr[0].rawValue === "https://tunela.github.io/Beer-map/docs/?friend=K7Q2MXA" && qr[0].format === "qr_code", qr);
 
   // ---------- 8. the scanner with a picture: unknown EAN -> the add form; known EAN -> the beer page ----------
   const scanFile = async (code) => {

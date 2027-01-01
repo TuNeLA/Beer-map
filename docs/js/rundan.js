@@ -167,7 +167,7 @@
   function prettyNum(n) { n = String(n || ""); return /^07\d{8}$/.test(n) ? n.slice(0, 3) + "-" + n.slice(3, 6) + " " + n.slice(6, 8) + " " + n.slice(8) : n; }
   function normSwish(s) {
     var v = String(s || "").replace(/[\s\-().]/g, "");
-    if (/^\+46/.test(v)) v = "0" + v.slice(3); else if (/^0046/.test(v)) v = "0" + v.slice(4);
+    v = v.replace(/^(?:\+|00)460?/, "0");   // T4 forms: also "+46 (0)70-123 45 67", the way numbers stand on web pages
     if (v === "") return "";
     return /^07\d{8}$/.test(v) ? v : null;
   }
@@ -493,7 +493,7 @@
     return el("div", { class: "row rnd-swrow", style: "margin-top:12px" }, [bt(num ? fmt(T("swishRow"), prettyNum(num)) : T("swishNone"), "btn-small btn-block", function () { openSwish(num, back); })]);
   }
   function swishInput(num) {
-    return el("input", { class: "inp rnd-swinp", type: "tel", inputmode: "tel", maxlength: "16", autocomplete: "tel", placeholder: T("swishPh"), value: num ? prettyNum(num) : "", "aria-label": T("swishH") });
+    return el("input", { class: "inp rnd-swinp", type: "tel", inputmode: "tel", maxlength: "24", autocomplete: "tel", placeholder: T("swishPh"), value: num ? prettyNum(num) : "", "aria-label": T("swishH") });
   }
   function saveSwish(v) {
     var n = normSwish(v);

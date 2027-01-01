@@ -106,8 +106,8 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-jl .pt-row{justify-content:center}
 .pt-jk{font-size:var(--fs-14);color:rgba(255,255,255,.7)}
 .pt-bigcode{font-family:var(--display);font-size:clamp(48px,17vw,84px);letter-spacing:.12em;line-height:1;color:var(--amber-2)}
-.pt-qr{flex:0 0 auto;background:#fff;padding:6px;border-radius:var(--r-md);line-height:0}
-.pt-qr img,.pt-qr canvas{width:120px;height:120px}
+.pt-qr{flex:0 0 auto;background:#fff;padding:28px;border-radius:var(--r-md);line-height:0}
+.pt-qr img,.pt-qr canvas{width:200px;height:200px}   /* T4 forms: was 120 px = 2 cm. The phone lies in the middle of the table: 200 px = 3.3 cm reads from 30 cm */
 .pt-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .pt-chips.big{justify-content:flex-start}
 .pt-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--r-pill);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);font-size:var(--fs-16);color:rgba(255,255,255,.75)}

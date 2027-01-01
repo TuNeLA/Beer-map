@@ -514,7 +514,8 @@
     st.pend = st.pend || [];
     if (st.pend.some(function (q) { return q.text === text && q.st === "send"; })) return;   // a double tap = one line
     var p = { text: text, st: "send", id: null };
-    st.pend.push(p); inp.value = ""; paintChat(wrap);   // the line is on the page before any server answer
+    st.pend.push(p); inp.value = ""; if (window.PN.draft) window.PN.draft(null, "chat." + g.id);
+    paintChat(wrap);   // the line is on the page before any server answer
     // fixS T-05: Regler before the post (the RPC timeout must not run while Regler is open → no 2nd copy on a 2nd tap)
     var gate = window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : Promise.resolve(true);
     Promise.resolve(gate).then(function (okT) {
@@ -677,6 +678,7 @@
     var chat = null;
     if (window.SOCIAL && window.SOCIAL.openChat) {
       var inp = h("input", { class: "inp gpg-inp", maxlength: "140", enterkeyhint: "send", autocomplete: "off", placeholder: T("chatPh"), "aria-label": T("chatPh") });
+      if (window.PN.draft) window.PN.draft(inp, "chat." + g.id);   // T4 forms: typed words wait here and in the big chat
       var sb = h("button", { type: "button", class: "btn btn-amber gpg-send", "aria-label": T("send"), html: ic("send-r") || "➤" });   // b1people I-13: PNI send icon, points right
       sb.addEventListener("click", function () { send(wrap, g, inp); });
       inp.addEventListener("keydown", function (e) { window.OLNU_CHAT_AT = Date.now(); if (e.key === "Enter") send(wrap, g, inp); });

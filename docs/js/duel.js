@@ -416,10 +416,11 @@
     box.appendChild(qrWrap);
     // Type a code
     box.appendChild(el("h3", { class: "du-h", text: T("typeHead") }));
-    var inp = el("input", { class: "inp du-code", id: "du-code", maxlength: "8", autocapitalize: "characters", autocomplete: "off", autocorrect: "off",
+    var inp = el("input", { class: "inp du-code", id: "du-code", maxlength: "300", autocapitalize: "characters", autocomplete: "off", autocorrect: "off",
       spellcheck: "false", enterkeyhint: "go", placeholder: T("typePh"), "aria-label": T("typePh") });
     inp.addEventListener("input", function () {
-      var v = String(inp.value || "").toUpperCase().split("").filter(function (c) { return U.CODE_ALPHABET.indexOf(c) >= 0; }).join("").slice(0, 8);
+      var k = /[?&](?:duel|join|id)=([A-Za-z0-9]{6,8})(?![A-Za-z0-9])/i.exec(inp.value);   // T4 forms: a pasted link (with maxlength 8 the browser kept "https://")
+      var v = String(k ? k[1] : inp.value || "").toUpperCase().split("").filter(function (c) { return U.CODE_ALPHABET.indexOf(c) >= 0; }).join("").slice(0, 8);
       if (v !== inp.value) inp.value = v;
     });
     var go = function () {

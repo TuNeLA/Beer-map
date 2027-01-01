@@ -826,7 +826,7 @@
             A.toast(c === "not_member" ? t("chatNotMember") : c === "invalid_msg" ? t("chatInvalid") : c === "slow_down" ? t("chatSlow") : t("chatFail"), { err: true });
             return;
           }
-          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === (CL() ? CL().dec(text).text : text)) inp.value = "";
+          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === (CL() ? CL().dec(text).text : text)) { inp.value = ""; if (window.PN.draft) window.PN.draft(null, "chat." + g.id); }
           A.invoke("notify-group", { event: "msg", group_id: g.id });   // fire-and-forget
           if (window.EXTRAS && window.EXTRAS.award) window.EXTRAS.award("chat");
           fast(); load(); loadStats();

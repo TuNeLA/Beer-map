@@ -208,7 +208,7 @@
   function showCreate() {
     withName(function () {
       openSheet(t("create"), function (body) {
-        var inp = el("input", { class: "inp", id: "gname-inp", maxlength: "40", enterkeyhint: "done", placeholder: I.lang === "en" ? "e.g. The Friday crew" : "t.ex. Fredagsgänget" });
+        var inp = el("input", { class: "inp", id: "gname-inp", maxlength: "40", autocomplete: "off", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", placeholder: I.lang === "en" ? "e.g. The Friday crew" : "t.ex. Fredagsgänget" });
         var go = function () {
           var n = (inp.value || "").trim();
           if (n.length < 1 || n.length > 40) { toast(t("groupNameNeeded"), { err: true }); return; }
@@ -253,7 +253,7 @@
           text: I.lang === "en" ? "Codes have no O, 0, I or 1." : "Koder har inte O, 0, I eller 1." });
         var go = function () {
           var c = U.codeFrom ? U.codeFrom(inp.value) : U.cleanCode(inp.value);   // ds59
-          if (c.length !== 6) { toast(t("codeNeeded"), { err: true }); return; }
+          if (c.length !== 6) { if (!(U.openOwn && U.openOwn(inp.value))) toast(t("codeNeeded"), { err: true }); return; }   // T4 forms: a friend / game link opens what it is
           rpc("join_group", { p_code: c, p_display_name: getName() }).then(function (r) {
             if (r.error && window.EVLINK && /group_not_found/.test(JSON.stringify(r.error))) {   // social2: an event code?
               var e0 = r.error;

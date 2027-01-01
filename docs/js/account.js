@@ -385,7 +385,7 @@
   // ONE real input (autofill + paste + typing) drawn as 6 boxes. onFull(code) fires on the 6th digit.
   function codeInput(onFull) {
     var inp = el("input", { class: "acct-code", type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]*",
-      maxlength: "10", enterkeyhint: "done", "aria-label": T("code"), spellcheck: "false", autocorrect: "off" });
+      maxlength: "200", enterkeyhint: "done", "aria-label": T("code"), spellcheck: "false", autocorrect: "off" });
     var cells = el("div", { class: "acct-cells", "aria-hidden": "true" });
     for (var i = 0; i < CODE_LEN; i++) cells.appendChild(el("span", { class: "acct-cell" }));
     var wrap = el("div", { class: "acct-otp" }, [cells, inp]);
@@ -398,7 +398,8 @@
       });
     }
     function clean() {
-      var v = inp.value.replace(/\D/g, "").slice(0, CODE_LEN);
+      // T4 forms: a pasted line of the mail ("Din kod: 123 456") gives its code (with maxlength 10 the browser kept only "Din kod: 1")
+      var m = /(?:^|\D)(\d{3})[ -]?(\d{3})(?!\d)/.exec(inp.value), v = (m && inp.value.length > CODE_LEN ? m[1] + m[2] : inp.value.replace(/\D/g, "")).slice(0, CODE_LEN);
       if (v !== inp.value) inp.value = v;
       draw();
       if (v.length === CODE_LEN && v !== lastFull) { lastFull = v; try { inp.blur(); } catch (e) {} onFull(v); }   // 6th digit: close the phone keyboard, then check

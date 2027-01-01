@@ -231,6 +231,7 @@
     if (!st.inp) return st;
     if (!g.dm && !g.ev) starts(row, st.inp);
     swipe(st); ["input", "change", "blur", "focus"].forEach(function (ev) { st.inp.addEventListener(ev, function () { left(st); }); });
+    if (PN.draft) PN.draft(st.inp, "chat." + g.id);   // T4 forms: typed words wait when the chat closes (social.js forgets them after the send)
     new MutationObserver(function () {   // the old line can be drawn after its answer (the cached page first, older lines later)
       [].forEach.call(st.list.querySelectorAll(".cl-q.cl-gone"), function (b) { if (findLi(st.list, b.getAttribute("data-to"))) paintQuote(b, st.list); });
     }).observe(st.list, { childList: true });

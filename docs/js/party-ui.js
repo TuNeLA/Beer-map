@@ -372,7 +372,7 @@
       el("p", { class: "pt-tag", text: "Alla spelar på sin egen lur. Värdens lur är storskärmen: ställ den mitt på bordet." })
     ]));
     var showName = !!needName || (!myName() && !(group && group.id));
-    var nameInp = el("input", { class: "pt-inp", type: "text", maxlength: "20", placeholder: "Ditt namn", "aria-label": "Ditt namn", autocomplete: "nickname", enterkeyhint: "done", "data-key": "name" });
+    var nameInp = el("input", { class: "pt-inp", type: "text", maxlength: "20", placeholder: "Ditt namn", "aria-label": "Ditt namn", autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", "data-key": "name" });
     nameInp.value = myName();
     function nm() {
       var n = cleanName(nameInp.value);
@@ -380,9 +380,10 @@
       try { if (n && !myName() && U && U.ls) U.ls.set("olnu.name", n); } catch (e) {}
       return n;
     }
-    var codeInp = el("input", { class: "pt-inp pt-codein", type: "text", maxlength: "4", placeholder: "KOD", "aria-label": "Rumskod", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", enterkeyhint: "go", "data-key": "code" });
+    var codeInp = el("input", { class: "pt-inp pt-codein", type: "text", maxlength: "300", placeholder: "KOD", "aria-label": "Rumskod", autocapitalize: "characters", autocomplete: "off", spellcheck: "false", enterkeyhint: "go", "data-key": "code" });
     if (code) codeInp.value = code;
-    codeInp.addEventListener("input", function () { codeInp.value = codeInp.value.replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 4); });
+    // T4 forms: a pasted link or the whole invite text gives its code (with maxlength 4 the browser kept "http" and the room was HTTP)
+    codeInp.addEventListener("input", function () { var m = /[?&]party=([A-Za-z]{4})(?![A-Za-z])/i.exec(codeInp.value); codeInp.value = (m ? m[1] : codeInp.value.replace(/[^A-Za-z]/g, "")).toUpperCase().slice(0, 4); });
     var join = function () {
       var n = nm(); if (n === null) return;
       var c = codeInp.value.replace(/[^A-Za-z]/g, "").toUpperCase();
@@ -657,7 +658,7 @@
         ])
       ]), qr
     ]));
-    try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 132, height: 132, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); else qr.remove(); } catch (e) { qr.remove(); }
+    try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 400, height: 400, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); else qr.remove(); } catch (e) { qr.remove(); }
 
     var ps = players(d), active = ps.filter(function (p) { return p.status !== "tv"; });
     var sec = el("section", { class: "pt-card" }, [el("h2", { class: "pt-h2", text: "👥 Med i rummet (" + ps.length + ")" })]);

@@ -174,7 +174,8 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
 .gitem .gsub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted)}
 .gitem .gsub .on{color:var(--green)}
 .code-big{font-family:var(--display);font-size:var(--fs-44);letter-spacing:.18em;text-align:center;color:var(--amber-2);margin:6px 0}
-.qr{display:grid;place-items:center;margin:8px auto;padding:12px;background:#fff;width:max-content}
+/* T4 forms: a QR code needs a white border of 4 modules (ISO/IEC 18004), more so on a dark sheet. 32 px fits all our codes (184-232 px, 29+ modules) */
+.qr{--qr-quiet:32px;display:grid;place-items:center;margin:8px auto;padding:var(--qr-quiet);background:#fff;width:max-content}
 .qr img,.qr canvas{display:block}
 .confirm{margin-top:8px;padding:12px;border:1px solid var(--red);background:rgba(255,59,59,.08)}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}

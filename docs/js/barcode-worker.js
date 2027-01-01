@@ -7,8 +7,9 @@
    Privacy: the pixels stay in this worker on the phone. Nothing is sent or kept. */
 "use strict";
 var V = "../vendor/zxing-wasm-3.1.9/";
-var FMT = { EAN13: "ean_13", EAN8: "ean_8", UPCA: "upc_a", UPCE: "upc_e" };
+var FMT = { EAN13: "ean_13", EAN8: "ean_8", UPCA: "upc_a", UPCE: "upc_e", QRCode: "qr_code" };
 var OPTS = { formats: ["EAN13", "EAN8", "UPCA", "UPCE"], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1 };
+var QROPTS = { formats: ["QRCode"], tryHarder: true, tryRotate: true, tryInvert: true, maxNumberOfSymbols: 1 };   // T4 forms: { t: "read", qr: true }
 var prepP = null;
 
 function prep() {
@@ -36,7 +37,7 @@ self.onmessage = function (e) {
   if (m.t === "init") {
     prep().then(function () { self.postMessage({ t: "ready" }); }, function () { self.postMessage({ t: "fail" }); });
   } else if (m.t === "read") {
-    prep().then(function (Z) { return Z.readBarcodes(img(m), OPTS); }).then(function (list) {
+    prep().then(function (Z) { return Z.readBarcodes(img(m), m.qr ? QROPTS : OPTS); }).then(function (list) {
       var codes = (list || []).filter(function (r) { return r && r.isValid !== false && r.text; })
         .map(function (r) { return { rawValue: String(r.text), format: FMT[r.format] || String(r.format || "").toLowerCase() }; });
       self.postMessage({ t: "codes", id: m.id, codes: codes });

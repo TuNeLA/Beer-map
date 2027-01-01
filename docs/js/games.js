@@ -63,7 +63,7 @@
       pickTitle: "Rita krogrunda",
       pickHint: "Välj 2–6 krogar i ordning. Listan visar krogar där kartan står nu.",
       pickSearch: "Sök krog…",
-      pickNone: "Inga krogar här. Stäng, flytta kartan till krogarna (zooma in) och försök igen.",
+      pickNone: "Inga krogar här. Stäng, flytta kartan till krogarna (zooma in) och försök igen.", pickMiss: "Ingen krog som heter ”{0}” där kartan står nu. Flytta kartan dit först.",
       pickSave: "✅ Spara rundan ({0} stopp)",
       pickMax: "Max 6 stopp.",
       pickFlag: "Stopp {0}/{1}",
@@ -158,7 +158,7 @@
       pickTitle: "Draw a pub crawl",
       pickHint: "Pick 2–6 bars in order. The list shows bars in the current map view.",
       pickSearch: "Search bar…",
-      pickNone: "No bars here. Close, move the map to the bars (zoom in) and try again.",
+      pickNone: "No bars here. Close, move the map to the bars (zoom in) and try again.", pickMiss: "No bar called “{0}” where the map is now. Move the map there first.",
       pickSave: "✅ Save crawl ({0} stops)",
       pickMax: "Max 6 stops.",
       pickFlag: "Stop {0}/{1}",
@@ -888,6 +888,7 @@
             el("span", { class: "gm-pd", text: all[i].d < 1000 ? Math.round(all[i].d / 10) * 10 + " m" : (all[i].d / 1000).toFixed(1) + " km" })
           ])]));
         }
+        if (!shown) list.appendChild(el("li", { class: "muted", text: T("pickMiss", q) }));
       }
       inp.addEventListener("input", function () { q = inp.value.trim(); draw(); });
       draw();

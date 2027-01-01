@@ -251,7 +251,7 @@
   function profileTab(body) {
     if (LIVE && myBeer() && !(window.PNVIS && window.PNVIS.settingsRows)) body.appendChild(el("div", { class: "row", style: "margin-bottom:10px" }, [btn(t("hidePin"), "btn-block", hidePin)]));   // ownerfix 2   // lane main S2: Göm min pin is in Inställningar + the rail
     body.appendChild(el("h3", { text: t("yourName") }));
-    var inp = el("input", { class: "inp", id: "set-name", maxlength: "30", value: getName(), autocomplete: "nickname", enterkeyhint: "done", "aria-label": t("yourName"), placeholder: t("namePh") });
+    var inp = el("input", { class: "inp", id: "set-name", maxlength: "30", value: getName(), autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", "aria-label": t("yourName"), placeholder: t("namePh") });
     var saveName = function () {
       var n = validName(inp.value); if (!n) { toast(t("nameNeeded"), { err: true }); return; }
       U.ls.set("olnu.name", n);
