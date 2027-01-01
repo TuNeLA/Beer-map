@@ -35,6 +35,12 @@ test("a villa = one house with walls that get windows, on a stone foot; a shed h
   assert.equal(m.src["olnu-roofs-rest"].data.features.length, 1, "the far one"); assert.equal(m.layers["olnu-roofs-rest"].paint["fill-extrusion-color"], O.base);
   assert.equal(new Set(F.map((f) => f.id)).size, F.length, "each feature has its own id");
 });
+test("feed: nothing new on the spot, a new set after a walk, \"far\" when the old set does not reach the new place at all", async () => {
+  const H = await ready(), m = fakeMap(), L = [house(0, 0, { h: 7, c: "b", r: 1 })], at0 = [15.19, 60.15]; H.ensure(m, O);
+  assert.equal(H.feed(m, L, at0, 16, 1), true); assert.equal(H.feed(m, L, at0, 16, 1), false);
+  assert.equal(H.feed(m, L, [15.19, 60.15 + 400 / 110540], 16, 1), true, "400 m: the old roofs are still there");
+  assert.equal(H.feed(m, L, [15.19 + 1600 / kx, 60.15], 16, 1), "far", "1.6 km: nothing is drawn until the new set is ready");
+});
 test("a house with a bar: flat roof for the lit slab, shop windows only at the bar, normal windows above", async () => {
   const H = await ready(), m = fakeMap(); H.ensure(m, O);
   H.feed(m, [{ f: { properties: { h: 12, c: "b", r: 1 }, geometry: { coordinates: [box(0, 0, 60, 40)] } }, pts: [at(30, -1)] }], [15.19, 60.15], 16, 1);
