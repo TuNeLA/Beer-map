@@ -169,7 +169,7 @@
   function attach(x) {
     st = null; if (!U() || !U().on() || !PN.figure) return false;
     var s = st = { wrap: x.wrap, prev: x.prev, tabs: x.tabs, body: x.body, draft: x.draft, f: x.f, paint: x.paint, cur: JSON.stringify(x.draft), hist: [], own: "", ownT: 0, last: {}, room: "", k: "", bg: "", camNow: "body", hop: 0, saving: false };
-    s.wrap.classList.add("rm"); s.top = s.wrap.querySelector(".ave-top");
+    s.wrap.classList.add("rm"); s.wrap.classList.toggle("rm-store", !!U().store()); s.top = s.wrap.querySelector(".ave-top");
     s.plate = el("div", "rm-plate"); s.plate.setAttribute("aria-hidden", "true"); s.top.insertBefore(s.plate, s.prev);
     s.undo = btn("rm-b rm-undo", "<i>" + ic("undo") + "</i><span>" + L("Ångra", "Undo") + "</span>"); s.undo.addEventListener("click", undo); s.top.insertBefore(s.undo, s.plate);
     s.dice = s.wrap.querySelector(".ave-dice"); s.dice.className = "ave-dice rm-b rm-dice"; s.dice.innerHTML = "<i>" + ic("game") + "</i><span>" + L("Slumpa", "Random") + "</span>"; s.top.appendChild(s.dice);

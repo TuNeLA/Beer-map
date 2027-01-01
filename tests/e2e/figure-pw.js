@@ -161,7 +161,9 @@ const parts = {
     if (OLD) return;
     const { ctx, page } = await open(b, { init: () => { window.OLNU_STORE = true; try { localStorage.setItem("olnu.store", "1"); } catch (e) {} }, rpc: { my_avatar: () => ({ v: 1, spec: Object.assign({}, FACE.Anton, { hi: 1 }), seed: "1", facts: { r: 8, m: [] } }) } }); await prof(page, 1200);
     const r = await page.evaluate(() => { const n = (h) => h.replace(/\bav\d+\w*/g, "i"), me = window.AVATAR.me().spec, F = window.PN.figure; return { glass: /rgba\(220,240,255/.test(document.querySelector(".pf-hero .fig-f").innerHTML), normal: /rgba\(220,240,255/.test(F.svg(me, {})), dry: n(F.svg(me, { dry: 1 })) === n(F.svg(Object.assign({}, me, { hi: 0 }), { dry: 1 })) }; });
-    ok("store: no beer glass in the hand of the figure (the normal build has one)", !r.glass && r.normal && r.dry, r); await ctx.close();
+    ok("store: no beer glass in the hand of the figure (the normal build has one)", !r.glass && r.normal && r.dry, r);
+    await page.evaluate(() => window.AVATAR.openEditor({ full: true })); await page.waitForSelector("#sheet-body .ave-tile", { timeout: 8000 }).catch(() => {}); await settle(page, 900); await page.evaluate(() => document.querySelector('#sheet-body .ave-tab[data-t="hand-hi"]').click()); await settle(page, 700);
+    const hi = await page.evaluate(() => [...document.querySelectorAll('.ave-tile[data-k="hi"]')].filter((t) => t.getClientRects().length).map((t) => +t.getAttribute("data-i"))); ok("store: the editor does not offer a drink with alcohol, coffee and water stay", hi.length >= 9 && ![1, 2, 6, 11, 13, 14].some((i) => hi.includes(i)) && hi.includes(7) && hi.includes(16), hi); await ctx.close();
   },
   async speed(b) {
     if (OLD) return;

@@ -43,12 +43,14 @@
 .fig-page+.pc-av[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.fig-pick:active{transform:none}}
 /* the group in a row (group page, in the card "ute nu"; js/groupic.js) */
-#sheet .pn-gp-mem-l.gb{--gb-sky1:#111a38;--gb-sky2:#2d4378;--gb-snow:#e4edfa;--gb-snow2:#c9d8ee;--gb-lamp:rgba(255,206,120,.34);--gb-ink:#22305a;--gb-ink2:#41507c;
+#sheet .pn-gp-mem-l.gb{--gb-sky1:#101a3a;--gb-sky2:#3c3f74;--gb-snow:#35523a;--gb-snow2:#28402d;--gb-lamp:rgba(255,206,120,.34);--gb-ink:#f4f6ef;--gb-ink2:#d3dccd;
   gap:0;align-items:flex-end;min-height:182px;margin:var(--sp-1) 0 0;padding:20px 6px var(--sp-2);border-radius:var(--r-md);
   background:radial-gradient(70% 70% at 50% 60%,var(--gb-lamp),transparent 70%),linear-gradient(transparent 70.5%,var(--gb-snow) 71%,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 72%)}
-#sheet .gb .pn-gp-mi{position:relative;flex:1 0 max(50px,calc(100% / var(--gb-n)));max-width:96px;gap:0;min-width:50px}
+#sheet .gb .pn-gp-mi,#sheet .gb .pn-gp-mi[role="button"]{position:relative;flex:1 0 max(50px,calc(100% / var(--gb-n)));max-width:96px;gap:0;min-width:50px}
 #sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:108px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
 #sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:54.5px;height:108px;margin-left:-27.25px;overflow:visible}
+#sheet .pn-gp-mem-l.gb[data-sea="w"]{--gb-sky1:#111a38;--gb-sky2:#2d4378;--gb-snow:#e4edfa;--gb-snow2:#c9d8ee;--gb-ink:#22305a;--gb-ink2:#41507c}   /* snow */
+#sheet .pn-gp-mem-l.gb[data-sea="s"]{--gb-sky1:#24407c;--gb-sky2:#a8708c;--gb-snow:#36743c;--gb-snow2:#2b5f31}   /* a light summer evening */
 /* the ring on the ground: green = out now, amber = me. Not out = pale and no ring */
 #sheet .gb .gb-f::before{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:12px;border-radius:50%;background:var(--ds-green-soft);border:2px solid var(--ds-green)}
 #sheet .gb .pn-gp-mi.me .gb-f::before{background:var(--ds-amber-soft);border-color:var(--ds-amber)}
@@ -119,6 +121,8 @@
 /* the lock stands on the picture of a tile, never on its name */
 .rm .ave-tile.locked .ave-lk{top:50px;bottom:auto}
 .rm .ave-tile.sw.locked .ave-lk{top:12px}
+/* store build: the figure never holds something that looks like alcohol (js/avatar-figure.js ALCO), so these things are not offered */
+.rm-store .ave-tile[data-k="hi"]:is([data-i="1"],[data-i="2"],[data-i="6"],[data-i="11"],[data-i="13"],[data-i="14"]){display:none}
 /* Mina kläder: three places for clothes, in one row */
 .rm-fits[hidden]{display:none}
 .rm-fit-r{display:flex;align-items:center;gap:var(--sp-2);padding:2px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}

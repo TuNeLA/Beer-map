@@ -39,7 +39,7 @@
   function row(box, rows, g, ready) {
     if (!F() || !box || !g || !g.id || !W.AVATAR || !W.AVATAR.on()) return false;
     var fs = box.querySelectorAll(".pn-gp-mi>.gpg-face"); if (!fs.length) return false;
-    box.classList.add("gb"); box.style.setProperty("--gb-n", String(Math.min(fs.length, 7)));
+    box.classList.add("gb"); box.style.setProperty("--gb-n", String(Math.min(fs.length, 7))); box.setAttribute("data-sea", season(night(new Date()).getMonth()));
     for (var i = 0; i < fs.length; i++) {
       var p = rows[i], f = fs[i]; if (!p) continue;
       var x = person(g, p), sig = JSON.stringify([x && x.a, x && x.r, p.live, p.name]);
@@ -60,6 +60,7 @@
   }
 
   /* ---------- 2. the picture ---------- */
+  function season(m) { return m === 11 || m < 3 ? "w" : m > 3 && m < 8 ? "s" : "a"; }   // winter (snow), summer, autumn and early spring
   function night(d) { var x = new Date(d.getTime() - 6 * 36e5); return x; }   // before 06:00 it is still yesterday evening
   function dateText() {
     var t; try { t = night(new Date()).toLocaleDateString(L("sv-SE", "en-GB"), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { t = ""; }
@@ -67,7 +68,7 @@
   }
   // the scene: sky, lamps, ground. Winter = snow, autumn = dark grass, spring and summer = a light evening. up = where a back row stands (a small hill), or 0
   function scene(c, m, up) {
-    var win = m === 11 || m < 3, sum = m > 3 && m < 8, g = c.createLinearGradient(0, 0, 0, CH), i, r = rnd(m + 3);
+    var win = season(m) === "w", sum = season(m) === "s", g = c.createLinearGradient(0, 0, 0, CH), i, r = rnd(m + 3);
     (win ? [[0, "#0c1430"], [0.62, "#22386e"], [1, "#3c5a96"]] : sum ? [[0, "#2b4a8c"], [0.5, "#8a6fb0"], [0.8, "#f2a26b"], [1, "#ffd08a"]] : [[0, "#101a3a"], [0.6, "#3a3f78"], [1, "#a0607a"]]).forEach(function (s) { g.addColorStop(s[0], s[1]); });
     c.fillStyle = g; c.fillRect(0, 0, CW, CH);
     g = c.createRadialGradient(CW / 2, 820, 40, CW / 2, 820, 640); g.addColorStop(0, "rgba(255,206,120,.55)"); g.addColorStop(1, "rgba(255,206,120,0)"); c.fillStyle = g; c.fillRect(0, 0, CW, CH);
