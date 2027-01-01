@@ -63,7 +63,8 @@
   var rideSaid = false;
   function rideWords() {
     if (rideSaid || !W.DIALEKT || !othersNow()) return; rideSaid = true;
-    W.DIALEKT.register("sv-neutral", { "ride.drunk": "Du har loggat alkohol ikväll. Kör inte bil.", "ride.err.drinking": "Du har loggat alkohol ikväll. Någon annan får köra." });
+    W.DIALEKT.register("sv-neutral", { "ride.drunk": L("Du har loggat alkohol ikväll. Kör inte bil.", "You logged alcohol tonight. Do not drive."),
+      "ride.err.drinking": L("Du har loggat alkohol ikväll. Någon annan får köra.", "You logged alcohol tonight. Someone else has to drive.") });
   }
   function offline() { return W.X8 && W.X8.off ? !!W.X8.off() : navigator.onLine === false; }   // lane offline: the phone's flag can be wrong
   function store() { return !!W.OLNU_STORE; }
