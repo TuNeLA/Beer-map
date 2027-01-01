@@ -30,7 +30,8 @@ const RPC = (o) => Object.assign({
   person_profile: (b) => { const n = N.find((x) => "ik-" + K[x] === b.p_key || K[x] === b.p_k); return n ? { v: 1, known: true, name: n, key: "ik-" + K[n], fr: "friend", fid: 3, groups: [{ id: GID, name: "Ludvika Lager" }], dm: true, seed: "1", a: FACE[n] || null, r: 4, md: ["m1", "krogrunda"] } : { v: 1, known: false, name: "?", seed: "1", a: null, r: 1 }; }
 }, o || {});
 async function open(b, o = {}) {
-  const { ctx, page } = await H.ctxFor(b, o.vp || (WK ? { width: 428, height: 926 } : { width: 390, height: 844 }), WK ? { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", reduced: !!o.reduced } : { reduced: !!o.reduced });
+  const { ctx, page } = await H.ctxFor(b, o.vp || (WK ? { width: 428, height: 926 } : { width: 390, height: 844 }), WK ? { noSW: true, ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", reduced: !!o.reduced } : { reduced: !!o.reduced });
+  // noSW: in WebKit page.route does not see a request that goes through a service worker (the answers below would be missing)
   const S = { calls: [], errs: [], rpc: RPC(o.rpc) };
   await ctx.route(/supabase\.(co|in)\//, (r) => J(r, []));   // the last net: what no stub below answers never leaves this computer
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.calls.push([fn, body]); return S.rpc[fn] ? J(r, S.rpc[fn](body)) : r.fallback(); });
