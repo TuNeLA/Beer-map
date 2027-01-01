@@ -309,7 +309,9 @@
     var H = window.HOUSES3D; if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
     if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) return showRoofs(m, false);
     if (m.getZoom() < H.Z_MIN - 0.4) return;
-    var c = map.getCenter(); H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey);
+    var c = map.getCenter();
+    // a long jump (search, a friend's pin, the locate button): plain blocks at once, the roofs when they are drawn. Never a time with no houses.
+    if (H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey) === "far" && roofsOn) { showRoofs(m, false); rfN = 0; clearTimeout(rfT); rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 300); }
   }
   // Swap the plain blocks for the roofs as soon as roofs are drawn in this view; go back when none came.
   var rfT = 0, rfN = 0;

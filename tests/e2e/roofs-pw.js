@@ -69,10 +69,15 @@ const PIT = [60.14997, 15.18679];
     await go(page, PIT, 18, 62, 35); await shot(page, "z18-3d");
     await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, "z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, "zoom 16: every house is drawn (" + m.n + ")", m);
     await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, "zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, "z15-2d");
-    // a long walk: the next houses come
-    await go(page, [60.1542, 15.2136], 17, 0, 0); m = await missing(page);
-    for (let i = 0; m.miss && i < 15; i++) { await page.waitForTimeout(1000); m = await missing(page); }   // the files of the new place must load first: wait for the houses, not for a time (red on slow runners, also without this change)
-    ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
+    // a long jump: plain blocks at once (no empty map while the roofs are made), then the roofs. Wait for the houses, not for a time.
+    await go(page, PIT, 17, 0, 0);
+    const jump = await page.evaluate(async (l) => {
+      const g = __gm(), t0 = performance.now(), n = (i) => (g.getLayer(i) ? g.queryRenderedFeatures({ layers: [i] }).length : 0), was = MAP3D._stats().roofsOn; let plain = false; __map.setView(l, 17, { animate: false });
+      while (performance.now() - t0 < 20000) { if (!MAP3D._stats().roofsOn) plain = true; else if (plain && n("olnu-roofs-3d") > 10) break; await new Promise((r) => setTimeout(r, 50)); }
+      return { was, plain, on: MAP3D._stats().roofsOn, drawn: n("olnu-roofs-3d"), ms: Math.round(performance.now() - t0) };
+    }, [60.1542, 15.2136]);
+    ok(jump.was && jump.plain && jump.on && jump.drawn > 10, "a jump of 1.6 km: plain blocks first, then the roofs", jump);
+    m = await missing(page); ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
     s = await st(page); ok(s.bars.filter((x) => /^house/.test(x)).length === 0, "no second outline for a bar's house (the Lantmäteriet solid is the house)", s.bars.slice(0, 8));
     ok(s.roofs.ms < 60, "building the set is quick", s.roofs); ok(errs.length === 0, "no errors", errs); await ctx.close();
   }
