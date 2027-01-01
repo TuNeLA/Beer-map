@@ -2,7 +2,9 @@
 // loaded, Mapbox's own house layers are hidden (docs/js/map3d.js mbHouses + lmHere); everywhere else and on satellite they stay.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadFunctions } from "./load.mjs";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+import { loadFunctions, functionSource, DOCS } from "./load.mjs";
 
 const OP = { "3d-building": "fill-extrusion-opacity", "2d-building": "fill-opacity", "2d-building-outline": "line-opacity" }, IDS = Object.keys(OP);
 function rig(o) {
@@ -44,4 +46,39 @@ test("where Mapbox's houses are faded away every house of ours is drawn, also un
 test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the lit slab", () => {
   const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, lmBars: [{ f, pt: [0.5, 0.5] }, { f, pt: [0.2, 0.2] }], window: { HOUSES3D: { barH: (h) => h - 2 } } });
   assert.equal(r.out.length, 1); assert.equal(r.out[0].properties.h, 7); assert.equal(f.properties.h, 9, "the data itself is not changed");
+});
+
+// Found 1 Jan 2027 by the full test run: after a jump of 1.6 km the plain blocks stayed off while the new roofs were made,
+// so the map had no houses for 1 to 3 s on a slow machine.
+test("a long jump: the plain blocks come back at once; a normal move does not touch them", () => {
+  for (const [answer, calls, on] of [["far", [["olnu-houses-far", 24]], false], [true, [], true], [false, [], true]]) {
+    const log = [], m = { getZoom: () => 16, getLayer: () => ({}), setLayerZoomRange: (id, a, b) => log.push([id, b]) };
+    const scope = { roofsOn: true, rfT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
+      map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, feed: () => answer } } };
+    const f = loadFunctions(["roofs", "showRoofs", "roofsIdle"], scope); f.roofs(m);
+    assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);
+  }
+});
+
+// Found 1 Jan 2027 (houses-map-pw red in 2 of 6 full runs: {"lm":0,"mbHid":true}): mbHouses() hides Mapbox's houses. That change itself makes the style
+// "not loaded" until the next frame. flush() came 60 ms later, gave up and nobody called it again: no houses at all until the next poll (20-30 s).
+function flushRig(notLoaded) {
+  const q = [], sent = []; let id = 0, asks = 0;
+  const m = { isStyleLoaded: () => asks++ >= notLoaded, getSource: (k) => ({ setData: () => sent.push(k) }), once() {}, on() {} };
+  const box = vm.createContext({ on: true, dirtyB: true, dirtyH: true, flushT: 0, flushN: 0, houseSig: "", syncT: 0, syncN: 0, hookedMap: m, gm: m, barHouses: [], lmBars: [], console,
+    setTimeout: (f) => { q.push({ id: ++id, f }); return id; }, clearTimeout: (i) => { const k = q.findIndex((x) => x.id === i); if (k >= 0) q.splice(k, 1); },
+    glMap: () => m, ensure: () => m.isStyleLoaded(), mbHouses() {}, roofs() {}, buildBars: () => ({}), buildHouses: () => ({ fc: {}, changed: false }), update() {} });
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8");   // three names that other files have too: take them from this file
+  vm.runInContext("function setOn(v) { on = v; }\n" + ["soon", "flush", "sync"].map((n) => functionSource(src, n)).join("\n"), box);
+  return { q, sent, box, run(max) { let n = 0; while (q.length && n < max) { n++; q.shift().f(); } return n; } };
+}
+test("the style is 'not loaded' for a moment: our houses come as soon as it is loaded (old code: never, until the next poll)", () => {
+  for (const busy of [0, 1, 5, 60]) { const r = flushRig(busy); r.box.soon(); r.run(500); assert.deepEqual(r.sent, ["olnu-houses", "olnu-bars3d"], busy + " times not loaded"); assert.equal(r.q.length, 0, "no timer stays"); }
+});
+test("a style that never loads: it stops after 60 s (240 looks), a new call starts again", () => {
+  const r = flushRig(1e9); r.box.soon(); const n = r.run(5000); assert.ok(n >= 240 && n <= 242, String(n)); assert.deepEqual(r.sent, []);
+  r.box.soon(); assert.equal(r.q.length, 1);
+});
+test("the start (sync) does not wait for 'idle' (it can take 40 s while the season lights twinkle)", () => {
+  const r = flushRig(3); r.box.on = false; r.box.sync(); r.run(500); assert.ok(r.sent.includes("olnu-houses"), "houses drawn");
 });

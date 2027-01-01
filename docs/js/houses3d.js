@@ -184,19 +184,22 @@
   function drop(m) { [L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; }
 
   /* ---------- feed: only the houses around the middle of the view, again after a real move ---------- */
+  // feed() gives false = nothing new, true = a new set, "far" = a new set after a long jump (js/map3d.js shows the plain blocks until it is drawn)
   // metres for [roofs, windows and shadows]. A phone that asks for calm graphics (js/seasonclock.js light()) gets less.
   function radius(z) { var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : z < 16.7 ? [700, 500] : [450, 380], k = 1; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {} return [r[0] * k, r[1] * k]; }
   // true = the view has moved so far (or the data changed: key) that a new set is needed
+  function away(c) { return Math.max(Math.abs((c[0] - fed.c[0]) * 111320 * Math.cos(c[1] * RAD)), Math.abs((c[1] - fed.c[1]) * KY)); }   // metres from the middle of the set
   function due(c, z, key) {
     if (!fed || fed.key !== key) return true;
-    var R = radius(z), kx = 111320 * Math.cos(c[1] * RAD), d = Math.max(Math.abs((c[0] - fed.c[0]) * kx), Math.abs((c[1] - fed.c[1]) * KY));
+    var R = radius(z), d = away(c);
     return d > (fed.R - Math.min(R[0], fed.R) * 0.55) || fed.R < R[0] * 0.8 || (fed.R > R[0] * 1.4 && d > 300);
   }
   function feed(m, list, c, z, key) {
     if (state !== "ok" || !m.getSource(SRC) || !due(c, z, key)) return false;
+    var far = !!fed && away(c) > fed.R;   // a long jump: the old set does not reach here, no house is drawn until the new one is ready
     var t0 = performance.now(), R = radius(z), fc = build(list, c, R[0], R[1]);
     m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
-    return true;
+    return far ? "far" : true;
   }
   // Is a roof drawn in this view? true = yes, null = wait, false = no: the generator can fail in the worker without a word.
   // Houses in the view, all tiles loaded, 4 s after the feed and still no roof, seen twice = plain blocks again for this visit.

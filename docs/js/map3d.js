@@ -313,7 +313,9 @@
     if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
     if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) return showRoofs(m, false);
     if (m.getZoom() < H.Z_MIN - 0.4) return;
-    var c = map.getCenter(); H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey);
+    var c = map.getCenter();
+    // a long jump (search, a friend's pin, the locate button): plain blocks at once, the roofs when they are drawn. Never a time with no houses.
+    if (H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey) === "far" && roofsOn) { showRoofs(m, false); rfN = 0; clearTimeout(rfT); rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 300); }
   }
   // Swap the plain blocks for the roofs as soon as roofs are drawn in this view; go back when none came.
   var rfT = 0, rfN = 0;
@@ -385,10 +387,15 @@
       return true;
     } catch (e) { try { console.warn("olnu map3d", e && e.message); } catch (x) {} return false; }
   }
-  var flushT = 0, houseSig = "";
-  function soon() { clearTimeout(flushT); flushT = setTimeout(flush, 60); }
+  var flushT = 0, flushN = 0, syncT = 0, syncN = 0, houseSig = "";
+  function soon() { flushN = 0; clearTimeout(flushT); flushT = setTimeout(flush, 60); }
   function flush() {
-    var m = glMap(); if (!on || !m || !ensure(m)) return;
+    var m = glMap(); if (!on || !m) return;
+    // "Style not loaded" is normal for a moment: after each change of the style (mbHouses below makes one) and while a map tile is on its way.
+    // The call was dropped then, and the next one came with the next poll, 20-30 s later: Mapbox's houses hidden and ours not drawn = a town
+    // without houses (found 1 Jan 2027 by houses-map-pw). So look again every 250 ms, 60 s at most.
+    if (!m.isStyleLoaded()) { clearTimeout(flushT); if (++flushN < 240) flushT = setTimeout(flush, 250); return; }
+    if (!ensure(m)) return;
     try {
       if (!dirtyB && !dirtyH) return;
       mbHouses(m);   // first decide who draws the houses here
@@ -519,7 +526,10 @@
       m.on("idle", function () { clearTimeout(idleT); idleT = setTimeout(onIdle, 250); });
     }
     gm = m;
-    if (!m.isStyleLoaded()) { m.once("idle", sync); return; }
+    if (!m.isStyleLoaded()) {   // not only "idle": it can wait 40 s while the season lights twinkle
+      clearTimeout(syncT); if (++syncN < 200) syncT = setTimeout(sync, 300); else m.once("idle", sync); return;
+    }
+    syncN = 0;
     if (!ensure(m)) { setOn(false); return; }
     setOn(true);
     dirtyB = dirtyH = true; update(); flush();

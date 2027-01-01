@@ -151,7 +151,7 @@
   }
   function startTrack() {
     if (track || !navigator.geolocation) return;
-    track = { watch: null, fix: null, sent: null, sentAt: 0, near: 0, timer: null, lock: null };
+    track = { watch: null, fix: null, sent: null, sentAt: 0, homeAt: 0, homeLast: 0, closeAt: 0, timer: null, lock: null };
     try {
       track.watch = navigator.geolocation.watchPosition(function (p) {
         if (!track) return;
@@ -200,19 +200,29 @@
       banner();
     });
   }
+  /* When is the walker home? SAFETY (research T17 spec A, 1 Jan 2027). Before: a BAD reading made the circle around home BIGGER (60 to 150 m) and
+     two readings one second apart were enough. The friends got "Lisa är hemma" 58 m from the door with a good GPS, 187 m with a bad one, and the
+     walk alarm was off. Now: only readings of 50 m or better count, at most 40 m from home, for 20 s. A bad reading says nothing at all.
+     A late "hemma" costs one tap. A wrong "hemma" can cost a life. */
+  var DOOR_M = 40, DOOR_ACC = 50, STAY_MS = 20e3, CLOSE_M = 150, CLOSE_MS = 120e3, GAP_MS = 60e3;
   function arrivedCheck() {
     var h = home(), f = track && track.fix; if (!h || !f || !mine || !mine.live) return;
-    var d = U.haversine(f.lat, f.lng, h.lat, h.lng), r = Math.max(60, Math.min(150, (f.acc || 0) + 25));
-    if (d <= r) track.near++; else track.near = 0;
-    if (track.near >= 2) arrive(true);
+    if (!(f.acc >= 0 && f.acc <= DOOR_ACC)) return;   // not "home", and not "away" either
+    var d = U.haversine(f.lat, f.lng, h.lat, h.lng);
+    if (d > CLOSE_M) track.closeAt = 0; else if (!track.closeAt) track.closeAt = f.at;
+    if (d > DOOR_M) { track.homeAt = 0; return; }
+    if (!track.homeAt || f.at - track.homeLast > GAP_MS) track.homeAt = f.at;   // a long silence: she can have walked on, start over
+    track.homeLast = f.at;
+    if (f.at - track.homeAt >= STAY_MS) arrive(true);
   }
+  function inside() { return !!(track && track.closeAt && Date.now() - track.closeAt >= CLOSE_MS); }   // near home for 2 minutes and no good reading: indoors
   function arrive(auto) {
     if (!mine || !mine.live || mine._ending) return;
     mine._ending = true;
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: sv() ? pick("hm", T.homeMsg) : "✅ {n} is home! 🏠" }).then(function (r) {
       if (mine) mine._ending = false;
-      if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
+      if (r.error) { if (auto) { if (track) track.homeAt = 0; } else A.toast(errText(codeOf(r.error)), { err: true }); return; }   // by itself: it tries again after 20 s, no error line
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
       onMine(A.parseData(r.data));
@@ -269,6 +279,7 @@
     var sub = (d != null ? dist(d) + L(" kvar", " left") : L("Söker GPS…", "Getting GPS…")) + " · " + (mine.watching | 0) + "/" + (mine.n | 0) + L(" tittar", " watching") +
       " · " + (track && track.lock ? L("skärmen hålls vaken", "screen kept on") : L("håll appen öppen", "keep the app open"));
     var pi = function (n, c) { try { return window.PNI ? window.PNI.svg(n, c || "") : ""; } catch (e) { return ""; } };   // ds11: our icons, sentence case
+    if (inside()) sub = L("Inne? Tryck Hemma.", "Inside? Tap Home.");
     var html = '<button type="button" class="hf-b-txt" data-open="1"><b>' + pi("home") + esc(L("Följ mig hem", "Walk me home")) + '</b><span class="hf-b-sub">' + esc(sub) + "</span></button>" +
       '<button type="button" class="hf-b-go" data-home="1">' + pi("check") + esc(L("Hemma", "Home")) + "</button>" +
       '<button type="button" class="hf-b-x" data-stop="1" aria-label="' + esc(L("Avsluta", "End")) + '">' + (pi("x") || "✕") + "</button>";

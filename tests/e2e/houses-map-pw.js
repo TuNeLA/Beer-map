@@ -48,7 +48,8 @@ async function open(b, style, tag) {
   await settle(page, 2500);
   const view = async (ll, z, pitch, bearing, name) => {
     await page.evaluate(([l, q, p, be]) => { __map.setView(l, q, { animate: false }); const g = BASEMAP.mapbox().getMapboxMap(); g.setPitch(p); g.setBearing(be); }, [ll, z, pitch, bearing]);
-    await settle(page, 2500); await page.waitForFunction(() => { const s = MAP3D._stats(); return !s.lm || (s.roofs && s.roofs.state === "no") || s.roofsOn; }, null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(1500);
+    await settle(page, 2500); await page.waitForFunction((lud) => { const s = MAP3D._stats(); return s.lm ? (s.roofs && s.roofs.state === "no") || s.roofsOn : !lud; }, ll[0] > 60, { timeout: 20000 }).catch(() => {});   // in Ludvika our houses must come: wait for them (an empty list was "ready" before)
+    await page.waitForTimeout(1500);
     if (name) await page.screenshot({ path: DIR + "houses-" + tag + "-" + name + ".png" }); return page.evaluate(() => MAP3D._stats());
   };
   const op = () => page.evaluate(() => { const f = BASEMAP.mapbox().getMapboxMap().style.getFragmentStyle("basemap"); return JSON.stringify(f.getPaintProperty("3d-building", "fill-extrusion-opacity")); });

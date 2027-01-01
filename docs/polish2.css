@@ -105,7 +105,8 @@
 .cm-head .role-b{padding:1px 6px;border-radius:var(--r-pill)}
 
 /* ---------- Map: one banner at a time ---------- */
-body:has(#sk-banner:not([hidden])) .dl-cap,body:has(#fm-banner:not([hidden])) .dl-cap{opacity:0 !important;pointer-events:none}
+/* safety (1 Jan 2027, lane messages): the care card "Oskar är på 10+. Någon som kollar läget?" (af-med-cap) is never hidden by Skåltimmen or a film row (up to 20 h) */
+body:has(#sk-banner:not([hidden])) .dl-cap:not(.af-med-cap),body:has(#fm-banner:not([hidden])) .dl-cap:not(.af-med-cap){opacity:0 !important;pointer-events:none}
 .sk-banner,.fm-banner{border-radius:var(--r-m);box-shadow:var(--sh-2)}
 .sk-banner>.sk-cd{font-family:var(--body);font-weight:700;font-variant-numeric:tabular-nums}
 @media (max-width:374px){ .sk-b-sub,.fm-b-sub{display:none} }
