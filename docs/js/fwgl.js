@@ -32,14 +32,14 @@
   var DOT = HEAD + "void main(){float u=T-A.x;c=vec3(0.);gl_PointSize=1.;if(u<0.||u>A.y){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=at(u);" +
     "float b=li(u);if(D.z>0.){float s=fract(u*D.z+D.w);b*=s<.45?1.5:.06;}else if(D.z<-1.5)b*=.8*smoothstep(0.,D.w+.001,u);else b*=.84+.16*sin(u*31.+D.w*44.);" +
     "float y=D.z<-1.5?1.:smoothstep(.02,.18,u);b*=.1+.9*y;gl_PointSize=clamp((8.+C.w*3.6)*(.4+.6*y)*V.z*per(p.z)*R,3.,96.);c=col(u)*b*Q;vec2 o=px(p);if(D.z<-1.5)o.x+=sin(u*30.)*1.1*V.z;gl_Position=clip(o);}";
-  var DOTF = "precision mediump float;varying vec3 c;void main(){vec2 o=gl_PointCoord*2.-1.;float r=dot(o,o);if(r>1.)discard;float n=1.-r,a=n*n*n*n*.62,k=smoothstep(.085,.0,r),m=max(c.r,max(c.g,c.b));" +
+  var DOTF = "precision mediump float;varying vec3 c;void main(){vec2 o=gl_PointCoord*2.-1.;float r=dot(o,o);if(r>1.)discard;float n=1.-r,a=n*n*n*n*.62,k=1.-smoothstep(0.,.085,r),m=max(c.r,max(c.g,c.b));" +
     "gl_FragColor=vec4(c*a+mix(c,vec3(m),.18)*k*1.1,min(1.,(k*.9+a*.55)*m));}";
   var SOFT = "precision highp float;attribute vec2 q;uniform vec4 B;uniform vec2 S;varying vec2 v;void main(){v=q;vec2 p=B.xy+q*B.zw;gl_Position=vec4(p.x/S.x*2.-1.,1.-p.y/S.y*2.,0.,1.);}";
   // M: 0 flat, 1 soft disc, 2 flash, 3 smoke, 4 a box with round corners (H = soft edge, corner)
   var SOFTF = "precision highp float;varying vec2 v;uniform vec4 C,B;uniform vec2 H;uniform float M;" +
     "float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+vec2(1.,1.)),f.x),f.y);}" +
     "void main(){float r=length(v),m=1.;if(M>3.5){vec2 d=max(abs(v)*B.zw-(B.zw-H.x-H.y),0.);m=1.-smoothstep(0.,H.x,length(d)-H.y);}" +
-    "else if(M>2.5){float n=ns(v*2.2+H)*.6+ns(v*4.7+H*1.7)*.4;m=smoothstep(1.,.15,r+(n-.5)*.7)*(.45+.75*n);}" +
+    "else if(M>2.5){float n=ns(v*2.2+H)*.6+ns(v*4.7+H*1.7)*.4;m=(1.-smoothstep(.15,1.,r+(n-.5)*.7))*(.45+.75*n);}" +
     "else if(M>1.5){m=.9*exp(-r*r*46.)+.4*exp(-r*r*4.5)*(1.-smoothstep(.7,1.,r));}else if(M>.5){m=1.-smoothstep(0.,1.,r);m*=m;}" +
     "if(M>.5&&M<1.5)m+=(h1(gl_FragCoord.xy)-.5)*.02*m;gl_FragColor=C*m;}";
 
@@ -64,7 +64,8 @@
       g.bindBuffer(g.ARRAY_BUFFER, buf.strip); g.bufferData(g.ARRAY_BUFFER, new Float32Array(v), g.STATIC_DRAW);
       g.bindBuffer(g.ARRAY_BUFFER, buf.quad); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
       g.enable(g.BLEND); g.disable(g.DEPTH_TEST); g.clearColor(0, 0, 0, 0);
-      c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); drop(); dead = true; });
+      // the phone took the chip away (iPhone: app in the background): plain lines for 10 s, then it may try again
+      c.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (cv !== c) return; drop(); dead = true; W.setTimeout(function () { dead = false; }, 10000); });
       cv = c; cur = null; w = h = 0; pane.appendChild(c); stats.gl = ext ? 1 : 2; return true;
     } catch (e) { dead = true; cv = g = null; try { console.warn("pn fwgl", e && e.message); } catch (x) {} return false; }
   }
@@ -74,7 +75,7 @@
   // the show is over: an empty canvas at once; 5 s later the memory of the chip is free again
   function end() {
     if (!cv) return; hide(); W.clearTimeout(freeT);
-    freeT = W.setTimeout(function () { var x = g && g.getExtension("WEBGL_lose_context"), c = cv; drop(); if (x && c) { try { x.loseContext(); } catch (e) {} } dead = false; }, 5000);
+    freeT = W.setTimeout(function () { var x = g && g.getExtension("WEBGL_lose_context"), c = cv; drop(); if (x && c) { try { x.loseContext(); } catch (e) {} } }, 5000);
   }
 
   /* ---------- one picture ---------- */

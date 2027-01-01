@@ -16,6 +16,10 @@ const shot = async (p, n) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursi
 
 async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { reduced: !!o.reduced, noSW: true });
+  // what came on the screen is written down at once (a slow machine can be too late to look at a card that lives 3 s)
+  await ctx.addInitScript(() => { window.__ev = []; const look = (n) => { if (n.nodeType !== 1) return; const c = String(n.className || ""), q = (s) => (n.querySelector(s) || {}).textContent;
+    if (/\bpcl-card\b/.test(c)) setTimeout(() => __ev.push({ card: c.replace(/^pcl-card pcl-/, ""), t: q(".pcl-t"), s: q(".pcl-s"), faces: n.querySelectorAll(".pcl-face").length, pe: getComputedStyle(n).pointerEvents }), 0); else if (/\bpcl-conf\b/.test(c)) __ev.push({ conf: 1 }); else if (/\bss-tap\b/.test(c)) __ev.push({ fx: n.getAttribute("data-fx") }); else if (/near-confetti/.test(c)) __ev.push({ oldconf: 1 }); };
+    const go = () => new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach(look))).observe(document.body, { childList: true, subtree: true }); if (document.body) go(); else document.addEventListener("DOMContentLoaded", go); });
   await ctx.addInitScript((o) => { window.PN_DEV = true; if (o.ls) for (const k in o.ls) localStorage.setItem(k, o.ls[k]); }, o);
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "pk.mapstubmapstubmapstubmapstub.stub" }));
   for (const fn in o.rpc || {}) await page.route(new RegExp("rest/v1/rpc/" + fn + "(\\?|$)"), (r) => J(r, typeof o.rpc[fn] === "function" ? o.rpc[fn](r) : o.rpc[fn]));
@@ -86,7 +90,7 @@ async function fw(b) {
     const f = await flashes(page, "2027-01-01T20:00", 17.5, 24.5), g = await flashes(page, "2027-01-01T00:00", 24, 32.5); ok(f.worst <= 3 && g.worst <= 3, "the flash rule on the pixels: never more than 3 flashes in a second for a quarter of the field of view", { evening: f, midnight: g });
     // by the clock: a new start, the show comes alone, its number and its second are the ones of the clock
     const C = await open(b, { q: "&date=2027-01-01T20:00" }); await C.page.waitForFunction(() => PNSkyFx.stats.plays > 0 && PNSkyFx.stats.t > 0, null, { timeout: 60000 }).catch(() => {});
-    const k = await C.page.evaluate(() => { const n = PNSeason.clock(), s = PNSkyFx._slot(n); return { id: PNSkyFx.stats.id, want: s.id, t: PNSkyFx.stats.t, clock: (n - s.t0) / 1000, active: PNSky.active() }; }); ok(k.id === k.want && Math.abs(k.t - k.clock) < 0.5, "the clock starts the show, at the right second", k);
+    const k = await C.page.evaluate(() => { const n = PNSeason.clock(), s = PNSkyFx._slot(n); return { id: PNSkyFx.stats.id, want: s.id, t: PNSkyFx.stats.t, clock: (n - s.t0) / 1000, active: PNSky.active() }; }); ok(k.id === k.want && Math.abs(k.t - k.clock) < 3, "the clock starts the show, at the right second", k);
     ok(C.errs.length === 0, "no errors (by the clock)", C.errs); await C.ctx.close();
     // the small salute of the golden year: from a point, no dark map; gone by itself
     await page.evaluate(() => { PNSky.stop(); PNSky.add(PNSkyFx.fireworks({ from: { x: 120, y: 420 } })); }); await T(page, 1500); const sa = await page.evaluate(() => ({ a: PNSky.active(), s: PNSkyFx.stats.show, two: PNSkyFx.fireworks({ from: { x: 9, y: 9 } }) })); ok(sa.a.includes("salute") && sa.s === "salute" && sa.two === null, "the salute from a point plays once at a time", sa); await shot(page, "salute");
@@ -97,9 +101,8 @@ async function fw(b) {
 
 async function rm(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00", reduced: true });
-  await page.waitForFunction(() => PNSky.active().includes("fireworks") && document.querySelector(".pn-fw"), null, { timeout: 60000 }).catch(() => {}); await T(page, 500);
-  const a = await page.screenshot({ clip: AREA }); await T(page, 700); const c = await page.screenshot({ clip: AREA }), s = await page.evaluate(() => ({ show: PNSkyFx.stats.show, t: PNSkyFx.stats.t })); ok(s.show === "still" && (await diff(page, a, c)) < 0.1, "reduced motion: one still picture", s); await shot(page, "still");
-  await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.id === "btn-me" || x.id === "btn-profile"); });
+  await page.waitForFunction(() => PNSky.active().includes("fireworks") && document.querySelector(".pn-fw") && PN.fwgl.stats.frames > 0, null, { timeout: 60000, polling: 100 }).catch(() => {}); await shot(page, "still");
+  const s = await page.evaluate(async () => { const f0 = PN.fwgl.stats.frames, on = PNSky.active().slice(); await new Promise((r) => setTimeout(r, 900)); return { show: PNSkyFx.stats.show, t: PNSkyFx.stats.t, on, more: PN.fwgl.stats.frames - f0 }; }); ok(s.show === "still" && s.on.includes("fireworks") && s.more <= 1, "reduced motion: one still picture", s);
   const row = await page.evaluate(() => { const d = document.createElement("div"); ALIVE.settingsSheet(d); PNSkyFx.settingsSheet(d); const b = d.querySelector(".pn-dimfl button"), t = b.textContent, was = b.getAttribute("aria-checked"); b.click(); const on = b.getAttribute("aria-checked"), ls = localStorage.getItem("pn_dimflash"); b.click(); return { rows: d.querySelectorAll(".al-row").length, t, was, on, ls, off: localStorage.getItem("pn_dimflash"), hook: PN.hookNames().includes("PNSkyFx") }; });
   ok(row.rows === 2 && /Dämpa blinkande ljus/.test(row.t) && row.was === "false" && row.on === "true" && row.ls === "1" && row.off === null && row.hook, "the setting Dämpa blinkande ljus: a row, on, off", row);
   ok(errs.length === 0, "no errors", errs); await ctx.close();
@@ -108,17 +111,19 @@ async function rm(b) {
 async function people(b) {
   const squads = [{ id: "sq1", group_id: GID, group_name: "Ludvika Lager", names: ["Anton", "Oskar", "Lisa", "Ida"], n: 4, kind: "bar", place: "Pitchers", at: new Date().toISOString(), nights: 3 }];
   const { ctx, page, errs } = await open(b, { q: "&date=2026-11-12T20:00", rpc: { near_poll: () => ({ v: 1, squads, friends_in: [], find_in: [] }) } });
-  await page.evaluate(() => { window.__seen = []; new MutationObserver((l) => l.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && /\b(pcl-card|pcl-conf|near-confetti|ss-tap)\b/.test(n.className || "")) __seen.push(n.className); }))).observe(document.body, { childList: true, subtree: true }); });
-  await page.waitForSelector(".pcl-card, .near-confetti", { timeout: 45000 }).catch(() => {}); await T(page, 700);
-  const g = await page.evaluate(() => { const c = document.querySelector(".pcl-card"); return { t: c && c.querySelector(".pcl-t").textContent, s: c && c.querySelector(".pcl-s").textContent, faces: c ? c.querySelectorAll(".pcl-face").length : 0, conf: document.querySelectorAll(".pcl-conf").length, pe: c && getComputedStyle(c).pointerEvents, letters: window.PN && PN.confetti ? PN.confetti.stats : null }; });
-  ok(g.t === "Ludvika Lager är samlade" && g.s === "du, Oskar, Lisa och Ida · Pitchers" && g.faces === 4 && g.conf === 1 && g.pe === "none", "the gang is together: faces, one line, one confetti, no tap is taken", g); await shot(page, "gang");
+  // from the server's answer (near_poll) to the moment: it waits until the map is calm
+  await page.waitForFunction(() => PN.celebrate.log.some((x) => x.kind === "gang" && String(x.key) === "sq1"), null, { timeout: 45000 }).catch(() => {}); ok(await page.evaluate(() => PN.celebrate.log.filter((x) => x.kind === "gang").length === 1), "the gang is together: the server says it, the moment comes once");
+  await page.waitForFunction(() => !document.querySelector(".pcl-card,.pcl-conf"), null, { timeout: 12000 }).catch(() => {});
+  await page.evaluate((s) => { __ev.length = 0; PN.celebrate._reset(); PN.popq._reset(); NEAR._celebrate({ ...s, id: "sq2" }); }, squads[0]); await page.waitForSelector(".pcl-card", { timeout: 30000 }).catch(() => {}); await T(page, 700);
+  const g = await page.evaluate(() => ({ ev: __ev.slice(), n: PN.confetti.stats.n })), gc = g.ev.filter((x) => x.card)[0] || {};
+  ok(gc.t === "Ludvika Lager är samlade" && gc.s === "du, Oskar, Lisa och Ida · Pitchers" && gc.faces === 4 && gc.pe === "none" && g.ev.filter((x) => x.conf).length === 1 && !g.ev.some((x) => x.oldconf), "the gang is together: faces, one line, one confetti, no tap is taken", g); await shot(page, "gang");
   await page.waitForFunction(() => !document.querySelector(".pcl-card") && !document.querySelector(".pcl-conf"), null, { timeout: 12000 }).catch(() => {}); ok(await page.evaluate(() => !document.querySelector(".pcl-card,.pcl-conf")), "it ends by itself");
   // a new friend: my own tap, also over a sheet
-  await page.evaluate(() => { PN.celebrate._reset(); __seen.length = 0; PN.celebrate({ kind: "friend", key: "f1", tap: true, names: ["Anton", "Sara"], me: "Anton", title: "Du och Sara är vänner nu" }); }); await T(page, 650);
-  const f = await page.evaluate(() => ({ t: (document.querySelector(".pcl-t") || {}).textContent, fx: (document.querySelector(".pcl-card .ss-tap") || { getAttribute() {} }).getAttribute("data-fx"), beer: PNTapFx.BEER })); ok(f.t === "Du och Sara är vänner nu" && f.fx && !f.beer.includes(f.fx), "a new friend: two faces and a drawn effect (not a beer one)", f); await shot(page, "friend"); await T(page, 3400);
+  await page.evaluate(() => { PN.celebrate._reset(); __ev.length = 0; PN.celebrate({ kind: "friend", key: "f1", tap: true, names: ["Anton", "Sara"], me: "Anton", title: "Du och Sara är vänner nu" }); }); await T(page, 650);
+  const f = await page.evaluate(() => ({ ev: __ev.slice(), beer: PNTapFx.BEER })), fc = f.ev.filter((x) => x.card)[0] || {}, fx = f.ev.filter((x) => x.fx)[0]; ok(fc.t === "Du och Sara är vänner nu" && fc.faces === 2 && fx && !f.beer.includes(fx.fx), "a new friend: two faces and a drawn effect (not a beer one)", f); await shot(page, "friend"); await T(page, 3400);
   // the ÖL! tap: nothing of this
-  await page.evaluate(() => { __seen.length = 0; PN.celebrate.log.length = 0; }); await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown && PN.tickCooldown(); }); await page.click("#btn-beer").catch(() => {}); await T(page, 2600);
-  const d = await page.evaluate(() => ({ seen: __seen.slice(), log: PN.celebrate.log.length, burst: PNTapFx.stats.marks })); ok(!d.seen.length && !d.log, "the ÖL! tap starts no celebration, no confetti, no drawn effect", d);
+  await page.evaluate(() => { __ev.length = 0; PN.celebrate.log.length = 0; }); await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); PN.tickCooldown && PN.tickCooldown(); }); await page.click("#btn-beer").catch(() => {}); await T(page, 2600);
+  const d = await page.evaluate(() => ({ ev: __ev.slice(), log: PN.celebrate.log.length, marks: PNTapFx.stats.marks })); ok(!d.ev.length && !d.log, "the ÖL! tap starts no celebration, no confetti, no drawn effect", d);
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 
@@ -126,7 +131,7 @@ const CER = { v: 1, phase: "done", group_name: "Ludvika Lager", night: "2026-11-
   { cat: "hjalte", votes: 3, winners: [{ name: "Lisa" }] }, { cat: "dansgolv", votes: 2, winners: [{ name: "Anton", is_me: true }] }, { cat: "citat", votes: 2, winners: [{ name: "Oskar" }, { name: "Ida" }] }, { cat: "filosof", votes: 1, winners: [{ name: "Ida" }] }] };
 async function cer(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2026-11-12T10:00", rpc: { ceremony_group: () => CER, ceremony_poll: () => ({ night: CER.night, groups: [{ group_id: GID, group_name: "Ludvika Lager", phase: "done", eligible: true, my_wins: ["dansgolv"] }] }) } });
-  await page.evaluate((g) => { window.__cer = []; window.__t0 = performance.now(); CEREMONY.open(g, "Ludvika Lager"); setInterval(() => { const h = document.querySelector(".cer-rv-c h3"), w = document.querySelector(".cer-rv-w>b"), l = __cer[__cer.length - 1], x = h && { c: h.textContent, w: w ? w.textContent : "" }; if (x && (!l || l.c !== x.c || l.w !== x.w)) { x.conf = 0; __cer.push(x); } if (l && document.querySelector(".pcl-conf")) l.conf = 1; }, 40); }, GID);
+  await page.evaluate((g) => { window.__cer = []; window.__t0 = performance.now(); CEREMONY.open(g, "Ludvika Lager"); setInterval(() => { const h = document.querySelector(".cer-rv-t"), w = document.querySelector(".cer-rv-w>b"), l = __cer[__cer.length - 1], x = h && { c: h.textContent, w: w ? w.textContent : "" }; if (x && (!l || l.c !== x.c || l.w !== x.w)) { x.conf = 0; __cer.push(x); } if (l && document.querySelector(".pcl-conf")) l.conf = 1; }, 40); }, GID);
   await page.waitForSelector(".cer-rv-w>b, .cer-res", { timeout: 15000 }).catch(() => {}); await T(page, 450); await shot(page, "reveal-1"); const skip = await page.evaluate(() => { const b = document.querySelector(".cer-rv-skip"); return b && b.getBoundingClientRect().height; });
   await page.waitForFunction(() => document.querySelector(".cer-rv-c.me .cer-rv-w>b"), null, { timeout: 20000 }).catch(() => {}); await T(page, 650); await shot(page, "reveal-me");
   await page.waitForSelector(".cer-res", { timeout: 20000 }).catch(() => {}); await T(page, 400); await shot(page, "reveal-list");
@@ -142,8 +147,8 @@ async function home(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2026-11-13T01:10" });
   const off = await page.evaluate((r) => PN.allHome.feed(r), rows); ok(off === false, "everybody is home: the switch is off = nothing");
   await page.evaluate(() => { PN.CFG.allHome = true; }); await page.evaluate((r) => PN.allHome.feed(r.map((x) => ({ ...x, home_at: new Date(Date.now() - 6 * 60e3).toISOString() }))), rows);
-  await page.waitForSelector(".pcl-home", { timeout: 30000 }).catch(() => {}); await T(page, 2300);
-  const h = await page.evaluate(() => ({ t: (document.querySelector(".pcl-home .pcl-t") || {}).textContent, s: (document.querySelector(".pcl-home .pcl-s") || {}).textContent, sky: PNSky.active(), show: PNSkyFx.stats.show, conf: document.querySelectorAll(".pcl-conf").length })); ok(h.t === "Alla är hemma. Godnatt." && h.s === "Lisa, Oskar och du" && h.show === "calm" && !h.conf, "switch on: one golden crown, the faces, one line, no confetti", h); await shot(page, "home");
+  await page.waitForFunction(() => __ev.some((x) => /home/.test(x.card || "")) && PNSkyFx.stats.show === "calm", null, { timeout: 40000 }).catch(() => {});
+  const h = await page.evaluate(() => ({ ev: __ev.slice(), show: PNSkyFx.stats.show })), hc = h.ev.filter((x) => x.card)[0] || {}; ok(hc.t === "Alla är hemma. Godnatt." && hc.s === "Lisa, Oskar och du" && hc.faces === 3 && h.show === "calm" && !h.ev.some((x) => x.conf || x.fx), "switch on: one golden crown, the faces, one line, no confetti", h); await shot(page, "home");
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 

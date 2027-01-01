@@ -47,9 +47,9 @@
 .cer-rv-n{font:600 var(--ds-fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .cer-rv-e{display:grid;place-items:center;width:112px;height:112px;margin:var(--sp-2) 0;border-radius:50%;font-size:60px;line-height:1;
   background:radial-gradient(circle at 50% 34%,var(--cer-gold-1),var(--cer-gold-2) 72%);box-shadow:0 0 0 3px var(--gold),0 0 34px var(--cer-gold-1);animation:cerDrop var(--m-6) var(--e-out) both}
-.cer-rv-c h3{margin:0 !important;font:700 var(--ds-fs-22)/28px var(--ds-sans) !important;color:var(--ds-text) !important;letter-spacing:0 !important}
+.cer-rv-t{font:700 var(--ds-fs-22)/28px var(--ds-sans);color:var(--ds-text)}
 .cer-rv-c p{margin:0;font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted)}
-.cer-rv-w{display:flex;flex-direction:column;align-items:center;min-height:132px;margin-top:var(--sp-3)}
+.cer-rv-w{display:flex;flex-direction:column;align-items:center;min-height:132px;margin-top:var(--sp-4)}
 .cer-rv-f{display:flex;gap:var(--sp-1);margin-bottom:var(--sp-2);animation:cerPop var(--m-5) var(--e-out) both}
 .cer-rv-w>b{font:700 var(--ds-fs-22)/28px var(--ds-sans);color:var(--ds-text);animation:cerIn var(--m-5) var(--m-2) var(--e-out) both}
 .cer-rv-w>small{font-size:var(--ds-fs-14);line-height:20px;color:var(--ds-muted);animation:cerIn var(--m-5) var(--m-3) var(--e-out) both}

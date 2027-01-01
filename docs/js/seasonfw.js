@@ -5,12 +5,12 @@
      night has its own show, and its number is the seed. Two phones side by side show the same star in the same second. Who
      comes late joins in the middle. At 00:00:00 the big show (36 s), else an evening show (27 s, then dark).
    - A phone plays one show when the map opens (it waits for the next piece when this one is nearly over), and one at each full
-     quarter of an hour while the map is open. Nights: feast() below (New Year, Lunar New Year, Valborg).
+     quarter of an hour while the map is open (1 January; the other nights at each full hour). Nights: feast() below.
    - It stands on the map: pan and zoom move it. Pins, faces and buttons stay free. Nothing takes a tap.
    - Nothing is drawn under a sheet or a game, with the app hidden, with "Levande karta: av", or while a safety function runs
      (Följ mig hem, an alarm). The clock goes on.
    - "Dämpa blinkande ljus" (pn_dimflash): no dark veil, no flash, no light on the ground, nothing that blinks.
-   - Reduced motion: one still picture. Weak phone: the same shells with fewer stars, 30 pictures a second. A slow phone steps down by itself.
+   - Reduced motion: one still picture. Weak phone: the same shells with fewer stars, 30 pictures a second. A phone that is too slow steps down by itself.
    - fireworks({ from: {x, y} }) = four small rockets from a point (the golden year on the lake). show("calm" | "hurra", o) = a moment
      for people (js/celebrate.js). Never after a drink.
    Northern lights (only in the tilted view, pitch 60+; dark, clear sky, Kp rule of seasonclock.js; NOAA Kp cached 3 h):
@@ -26,10 +26,11 @@
   /* ---------- which night has a show ---------- */
   var SLOT = 36000, QUARTER = 900000, LAST = 7;   // LAST: with fewer seconds left a phone waits for the next show
   var LUNAR = { 2027: 206, 2028: 126, 2029: 213, 2030: 203, 2031: 123 };   // Lunar New Year, month * 100 + day (Hong Kong Observatory)
-  // p = the wall clock where the phone is (PNSeason._parts), sec = the second of the minute → { id, pal, fig, txt, big } or null
+  // p = the wall clock where the phone is (PNSeason._parts), sec = the second of the minute → { id, pal, fig, txt, big, once, rest } or null
+  // once = one show in the evening · rest = with the map open the next one comes after so many pieces (25 = a quarter, else a full hour)
   function feast(p, sec) {
     var k = p.mo * 100 + p.d, l = LUNAR[p.y] || 0, y = String(p.y), zero = p.h === 0 && p.mi === 0 && !sec;
-    if (k === 101 && (p.h < 3 || p.h >= 17)) return { id: "ny", pal: "ny", fig: [y, "heart", "star"], txt: y, big: zero };
+    if (k === 101 && (p.h < 3 || p.h >= 17)) return { id: "ny", pal: "ny", fig: [y, "heart", "star"], txt: y, big: zero, rest: 25 };
     if ((k === 102 || k === 103) && p.h >= 17 && p.h < 23) return { id: "ny", pal: "ny", fig: [y, "heart", "star"], txt: y, once: true };   // the last evenings of the golden year on the lake
     if ((k === l - 1 && p.h >= 18) || (k === l && (p.h < 1 || (p.h >= 17 && p.h < 23)))) return { id: "lunar", pal: "lunar", fig: ["flower", "heart"], txt: y, big: k === l && zero };
     if (k === 430 && p.h >= 21) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
@@ -80,17 +81,18 @@
   var DUR = { night: 27, big: 36, calm: 5.2, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
   function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
   function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); } }, 200); }
-  // the phone is too slow: first without smoke and ground light, then with fewer stars and every second picture
+  // The phone is too slow (half of 40 pictures took over 38 ms): first no smoke and no ground light, then fewer stars. An iPhone in
+  // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow.
   function pace(now, sc) {
-    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250 || S().light()) return true;
-    gaps.push(d); if (gaps.length >= 40) { gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 26 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = []; }
-    return !(st.lod === 2 && ++sc.odd % 2);
+    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250 || S().light()) return;
+    gaps.push(d); if (gaps.length < 40) return;
+    gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 38 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = [];
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
     var plan = null, an = null, t1 = 0, holes = [], chk = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
-    var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, odd: 0,
+    var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
       draw: function (t, a) {
         if (!plan || !sky()) return;
@@ -101,9 +103,9 @@
         if (!an) an = anchor(c, o.from);
         var v = view(an, c); if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
         if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
-        if (!rm && sc.fix == null && !pace(now, sc)) return;
+        if (!rm && sc.fix == null) pace(now, sc);
         var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
-        if (!PN.fwgl.draw(pane, plan, T, a, v, holes)) PN.fwgl.flat(c.g, plan, T, a, v);
+        sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
       } };
     load().then(function () {
       sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }
@@ -165,7 +167,7 @@
     if (D.hidden) return;
     later(next - now + 15); if (slot(next)) load().catch(function () {});   // look again at each full quarter (at New Year's Eve this is 00:00:00)
     if (!s || playing()) return;
-    var t = (now - s.t0) / 1000, p = S()._parts(s.t0), due = s.show === "big" || s.i === lastI || s.i % 25 === 0 || !shows || now - lastAt > QUARTER;
+    var t = (now - s.t0) / 1000, p = S()._parts(s.t0), rest = s.f.rest || 100, due = s.show === "big" || s.i === lastI || s.i % rest === 0 || !shows || now - lastAt > rest * SLOT;
     if (S().reduced()) due = !shows;
     if (s.f.once && s.i !== lastI && onceDone(p)) due = false;
     if (!due || !glm() && !PN.map) return;
