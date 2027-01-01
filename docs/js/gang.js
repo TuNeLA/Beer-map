@@ -440,7 +440,7 @@
   // Chat long-press menu (social.js): "📖 Citat" next to the reactions.
   function chatPick(picker, g, m, close) {
     if (!on() || !picker || !g || !m || !m.id) return;
-    var b = el("button", { type: "button", class: "cm-pick gg-pickq", role: "menuitem", html: (window.PNI && window.PNI.has("save") ? window.PNI.svg("save", "pi-lead") : "") + window.U.esc(T("qPick")), "aria-label": T("qPickAria"), title: T("qPickAria") });
+    var b = el("button", { type: "button", class: "cm-pick gg-pickq", role: "menuitem", html: (window.PNI && window.PNI.has("book") ? window.PNI.svg("book", "pi-lead") : "") + window.U.esc(T("qPick")), "aria-label": T("qPickAria"), title: T("qPickAria") });
     b.addEventListener("click", function (ev) {
       ev.stopPropagation(); if (close) close();
       call("add_quote", { p_group_id: g.id, p_who: m.name || T("someone"), p_body: String(m.body || "").slice(0, 140), p_msg_id: +m.id }).then(function (r) {

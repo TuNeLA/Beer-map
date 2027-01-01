@@ -166,7 +166,7 @@
     "🎲": "game", "🃏": "cards", "🎮": "game", "🎟️": "ticket", "🎫": "ticket", "📅": "calendar", "🗓️": "calendar", "📆": "calendar", "📺": "tv", "⚽": "ball", "🏒": "tv",
     "🗺️": "map", "🗺": "map", "📍": "pin", "📌": "pin", "🧭": "compass", "🌍": "globe", "🌎": "globe", "🌐": "globe", "🚕": "taxi", "🚖": "taxi", "🚗": "car", "🏃": "walk", "🚶": "walk", "🚪": "door",
     "🔥": "fire", "👻": "ghost", "⏰": "clock", "🕐": "clock", "⏱️": "clock", "🌙": "moon", "🌜": "moon", "☀️": "sun", "🌞": "sun",
-    "🍽️": "food", "🍴": "food", "🌭": "food", "🍕": "food", "🌯": "food", "💰": "tag", "🏷️": "tag", "💸": "coins", "💵": "coins", "🧾": "receipt", "🛂": "passport", "📖": "passport",
+    "🍽️": "food", "🍴": "food", "🌭": "food", "🍕": "food", "🌯": "food", "💰": "tag", "🏷️": "tag", "💸": "coins", "💵": "coins", "🧾": "receipt", "🛂": "passport", "📖": "book",
     "🛡️": "shield", "🛡": "shield", "🔒": "lock", "🔐": "lock", "🔑": "key", "📜": "rules", "📃": "rules", "📄": "rules", "🚫": "block", "⛔": "block", "🚩": "flag", "🗑️": "trash", "🗑": "trash", "🆘": "sos", "❤️": "heart",
     "🏠": "home", "🏡": "home", "⬇️": "download", "📤": "share", "🔗": "link", "📋": "copy", "🔍": "search", "🔎": "search", "ℹ️": "info", "❓": "help", "💡": "bulb", "🐞": "bug", "🐛": "bug",
     "🔄": "refresh", "🔁": "refresh", "✅": "check", "✔️": "check", "❌": "x", "✕": "x", "⇆": "swap", "🏰": "crown", "🏘️": "home", "⬆️": "chev-up",

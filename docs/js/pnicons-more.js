@@ -1,4 +1,4 @@
-/* PintsNow — PNI set 2 (lane icons, 2026-11-13): 25 more own icons + a better emoji → icon map. Same rules as pnicons.js:
+/* PintsNow — PNI set 2 (lane icons, 2026-11-13): 26 more own icons + a better emoji → icon map. Same rules as pnicons.js:
    grid 24 × 24, live area 2…22, stroke 2, round caps + joins, no fill (small dots filled), colour = currentColor.
    Part format: "M…" path, "c x y r" circle, "C x y r" filled dot, "r x y w h rx" rect, "d x y r" dashed circle.
    It adds to PNI._I (so PNI.svg / has / names work for them). Their emoji keys are in PNI.EMOJI (pnicons.js).
@@ -14,6 +14,7 @@
     "hourglass": ["M6.5 3h11", "M6.5 21h11", "M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9", "M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9"],   // ⏳ waiting
     "undo": ["M9 7L4.5 11.5 9 16", "M4.5 11.5H15a5 5 0 0 1 0 10h-3"],                      // ↩ the Ångra step
     "save": ["M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z", "M8 4v5h7V4", "M8 20v-6h8v6"],   // 💾
+    "book": ["M12 7c-2-1.5-5-2-8-1.5v12c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-12c-3-.5-6 0-8 1.5z", "M12 7v12"],   // 📖 the quote book (an open book, as the emoji; before: the passport, and for some hours a floppy disk)
     "age18": ["c 12 12 9", "M7.5 10.2l2-1.2V15.5", "c 14.5 10.6 1.7", "c 14.5 14.2 2"],   // 🔞 18+
     "signal": ["M4.5 19.5v-3", "M9.5 19.5v-6", "M14.5 19.5v-10", "M19.5 19.5V4.5"],         // 📶 network
     "speaker-off": ["M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M16 9.5l5 5", "M21 9.5l-5 5"],      // 🔇

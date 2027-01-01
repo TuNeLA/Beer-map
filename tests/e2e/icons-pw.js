@@ -7,7 +7,7 @@ const path = require("path");
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + m, x === undefined ? "" : JSON.stringify(x).slice(0, 500)); };
 const NEW = ["warn", "siren", "stop", "hourglass", "undo", "save", "age18", "signal", "speaker-off", "ghost", "spy", "party", "gift", "bandage", "palette",
-  "vote", "news", "radio", "scales", "truck", "sunrise", "cloud", "music", "cards", "ball"];
+  "vote", "news", "radio", "scales", "truck", "sunrise", "cloud", "music", "cards", "ball", "book"];
 
 (async () => {
   const src = fs.readFileSync(path.join(__dirname, "../../docs/js/pnicons-more.js"), "utf8");
@@ -34,7 +34,7 @@ const NEW = ["warn", "siren", "stop", "hourglass", "undo", "save", "age18", "sig
     });
     return { n: all.length, miss, bad, dup, area, lab };
   }, NEW);
-  ok(r.miss.length === 0, "all 25 new icons exist in PNI", r.miss);
+  ok(r.miss.length === 0, "all 26 new icons exist in PNI", r.miss);
   ok(r.bad.length === 0, "same viewBox 24, stroke 2, round joins, currentColor", r.bad);
   ok(r.dup.length === 0, "no two icons have the same drawing", r.dup);
   ok(r.area.length === 0, "inside the live area 2…22 and not tiny", r.area);
@@ -44,7 +44,7 @@ const NEW = ["warn", "siren", "stop", "hourglass", "undo", "save", "age18", "sig
   const m = await page.evaluate((NEW) => {
     const E = window.PNI.EMOJI, used = {}; Object.keys(E).forEach((k) => { used[E[k]] = 1; });
     return { unused: NEW.filter((n) => !used[n]), ball: E["⚽"], tv: E["📺"], cards: E["🃏"], dice: E["🎲"], ghost: E["👻"], clock: E["⏰"], party: E["🎉"], spark: E["✨"],
-      vin: E["🍷"], whisky: E["🥃"], warn: E["⚠️"], save: E["💾"], news: E["📰"] };
+      vin: E["🍷"], whisky: E["🥃"], book: E["📖"], pass: E["🛂"], warn: E["⚠️"], save: E["💾"], news: E["📰"] };
   }, NEW);
   ok(m.unused.length === 0, "every new icon is reachable from an emoji", m.unused);
   ok(m.ball === "ball" && m.tv === "tv", "sport = ball, TV = tv (were both tv)", [m.ball, m.tv]);
@@ -53,6 +53,10 @@ const NEW = ["warn", "siren", "stop", "hourglass", "undo", "save", "age18", "sig
   ok(m.party === "party" && m.spark === "sparkle", "party popper ≠ sparkle", [m.party, m.spark]);
   ok(m.vin !== m.whisky, "wine ≠ whisky (were both drink)", [m.vin, m.whisky]);
   ok(m.warn === "warn" && m.save === "save" && m.news === "news", "⚠️ 💾 📰 have icons (were dropped)", m);
+  ok(m.book === "book" && m.pass === "passport", "the quote book is an open book, not a passport", [m.book, m.pass]);
+  // the button "Citat" in the long-press menu of a chat line: the book of the quotes (1 Jan 2027: for some hours a floppy disk)
+  const q = await page.evaluate(() => { const d = document.createElement("div"); document.body.appendChild(d); window.GANG.chatPick(d, { id: "g1", name: "T" }, { id: 5, name: "Ida", body: "hej" }); const s = d.querySelector("svg"); const o = s ? s.getAttribute("class") : d.textContent; d.remove(); return o; });
+  ok(/\bpi-book\b/.test(q || ""), "chat menu: Citat has the open book", q);
 
   /* ---- 3. chrome pass: a leading emoji in a sheet button / heading becomes the icon, no emoji left ---- */
   await clickJS(page, "#btn-settings"); await wait(page, 1200);
