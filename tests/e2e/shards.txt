@@ -13,7 +13,8 @@ gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gat
 gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
 # checks of times (taps < 100 ms, frame budgets): one test at a time
 timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$   par=1 split=2
-# map drawing in software: heavy, 2 at once. All tests with NEEDS_MAPBOX=1 + these (they also run with a stub map)
-map*       ^(map|map-b|map-c|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs)$   mapbox par=2 split=3
+# map drawing in software: heavy, 2 at once. All tests with NEEDS_MAPBOX=1 + these (they draw the stub map the same way). Not beside the others:
+# a heavy map test took the frames of its neighbour (sweepA-wk was red two times beside popfix-gl, trial 1)
+map*       ^(map|map-b|map-c|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl|mapzoom|maplabels|maplight|nightmap|seasons|systemet|bugsnet|townfix)$   mapbox par=2 split=4
 # everything else
-ui*        rest                                                 chromium webkit par=2 split=13
+ui*        rest                                                 chromium webkit par=2 split=12
