@@ -655,6 +655,10 @@ function gameSeen(d) {
     return seen.length > 0;
   }).catch(function () { return false; });
 }
+// lane chat F2: a chat push shows words only. The codes that only the app reads go away: the beer tip "[öl:id]" (also when the
+// server cut the line in the middle of it) and the signs of an answer (= js/chatline.js plain()).
+function plainLine(s) { return String(s || "").replace(/ ?\[öl:[^\]]*(?:\]|$)/g, "").replace(/\u2064[\u200b\u200c\u2060\u2061]*/g, ""); }
+
 // a2deliv (T15-05): the browser renewed or dropped the push subscription. Subscribe again with the same key and park a flag:
 // push.js saves the new endpoint at the next app start (or at once when a window is open). No user token here.
 self.addEventListener("pushsubscriptionchange", function (e) {
@@ -680,6 +684,7 @@ function sosKeep(d) {
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  d.body = plainLine(d.body); [d.stack, d.fold].forEach(function (x) { if (x && x.line) x.line = plainLine(x.line); });   // lane chat F2
   var game = /^olnu-spel-/.test(String(d.tag || ""));
   var title = d.title || "PintsNow 🍺";
   // nf 2026-11-07: ?v=c1 = the C1 icon (navy tile, amber mug) and the white monochrome badge, never an old cached copy.

@@ -101,7 +101,7 @@
     var k = c.classList;
     if (flaggedOff(c)) return "none";
     if (k.contains("gmain")) return "home info";
-    if (k.contains("gpg-now") || k.contains("gpg-chat") || k.contains("gpg-bar") || k.contains("gpg-dots") || k.contains("pn-gp-inv") || k.contains("pn-gp-code")) return "home";
+    if (k.contains("gpg-now") || k.contains("gpg-chat") || k.contains("gpg-bar") || k.contains("gpg-dots") || k.contains("gpg-plan") || k.contains("pn-gp-inv") || k.contains("pn-gp-code")) return "home";
     if (k.contains("pn-gp-mem")) return "home";   // ds58: Gänget ikväll
     // fixD P-09 (polish blind test: nobody found the games 4 levels deep): 🎉 Spel is ONE ordinary card on home again (DESIGN ds52),
     // and the only way in (spel.js has no Ikväll row any more). Was (d2group, AUDIT-NAV move 8): home only while a game runs.
@@ -156,7 +156,7 @@
     groupActions: function (g) {
       var r = [];
       if (window.INVITE && window.INVITE.openCreate) r.push({ id: "gpg-ev", icon: "📨", label: T("event").replace(/^📨 /, ""), sub: T("eventSub"), sect: 1,
-        onClick: function () { try { window.INVITE.openCreate({}); } catch (e) {} } });
+        onClick: function () { try { window.INVITE.openCreate({ g: g }); } catch (e) {} } });
       // sweepE T-35 (AUDIT-NAV Q4, owner yes 14 Nov): "Vem fixar nästa?" lives HERE (the group spins), not in Min kväll
       if (window.GAMES && window.GAMES.openVemFixar && window.RUNDAN && window.RUNDAN.openSpin) r.push({ id: "gpg-vf", icon: "🎲", label: L("Vem fixar nästa?", "Who gets the next round?"),
         sub: L("Snurran väljer vem som hämtar", "The spinner picks who fetches"), sect: 1, onClick: function () { try { window.GAMES.openVemFixar(g); } catch (e) {} } });
@@ -556,6 +556,7 @@
     if (!last.length && !pend.length) ul.appendChild(h("li", { class: "gpg-msg muted gpg-empty", text: T("chatEmpty") }));
     last.forEach(function (m) { ul.appendChild(chatRow(wrap, m)); });
     pend.forEach(function (p) { ul.appendChild(pendRow(wrap, p)); });
+    try { window.PN.chatnew.preview(wrap, ul, last); } catch (e) {}   // lane chat: "3 nya" on the head, the line "Nytt"
   }
   // d-social (speed #14 for this chat): my line shows at the tap as "Skickar…". The real row takes its place when a read
   // returns it (by id, else by text: never two copies). A failed send stays as "Inte skickat – tryck för att försöka
@@ -859,6 +860,7 @@
     var mo = moCard(g), room = null; try { room = window.MOMENTS && window.MOMENTS.roomCard ? window.MOMENTS.roomCard(g) : null; } catch (e) { room = null; }
     [invB, codeB, dots, now, a2, mo, chat, bar, ph, info, fold, gk].forEach(function (x) { if (x) wrap.appendChild(x); });
     if (room) { var sp = wrap.querySelector(":scope > .sp-gi"); wrap.insertBefore(room, sp ? sp.nextSibling : gk); }
+    try { window.PN.gplan.paint(wrap); } catch (e) {}   // lane chat: tonight's plan of this group (js/gplan.js)
     wrap.__moWait = !mo;   // a moment can open later (moments_poll): the tick below puts it in then, under Kvällsrapporten / Nu
     loadMem(wrap, g, memL);   // ds58 / b1people I-12: every member's face + tonight's count, live first (now inside the one card)
 
@@ -876,7 +878,7 @@
     // fixP N-02: the chat lane (app.js): group_msgs, group_now and the members strip of this group go in one request per tick
     if (chat && A.chatLane) A.chatLane(g.id, function () { return document.body.contains(wrap) && wrap.getAttribute("data-gv") === "home"; });
     loadNow(wrap, g);
-    if (chat) loadChat(wrap, g);
+    if (chat) { wrap.__chat.load = function () { loadChat(wrap, g); }; loadChat(wrap, g); }   // lane chat: a live nudge reads at once (PN.chatLive.watch)
     var tick = 0;
     var tm = setInterval(function () {
       if (!document.body.contains(wrap)) { clearInterval(tm); return; }

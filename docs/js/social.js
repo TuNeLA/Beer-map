@@ -430,7 +430,7 @@
       })]));
     });
   }
-  function chatOn() { return v7 === true && !off.group_msgs && !off.post_group_msg; }
+  function chatOn() { return v7 === true && !off.group_msgs && !off.post_group_msg; }   function CL() { return (window.PN && window.PN.chatline) || null; }   // lane chat: js/chatline.js (answer to one line, links)
   function openChat(g) {
     if (!chatOn() || !g || !g.id) return;
     try { if (window.olnuGroupBump) window.olnuGroupBump(g.id, 1); } catch (e) {}
@@ -574,7 +574,7 @@
       try { if (!g.ev && !g.dm && window.RUNDAN && window.RUNDAN.chatOpen) window.RUNDAN.chatOpen(g, { list: list, input: inp.parentNode, alive: alive }); } catch (e) {}   // 💸 Swish cards
       try { if (!g.ev && !g.dm && window.SPEL && window.SPEL.chatOpen) window.SPEL.chatOpen(g, { list: list, alive: alive }); } catch (e) {}   // 🎉 HOPPA IN on "Kalla in gänget" rows
       try { if (g.ev && window.EVCHAT && window.EVCHAT.chatOpen) window.EVCHAT.chatOpen(g, { list: list, input: inp.parentNode, note: note, alive: alive }); } catch (e) {}
-      try { if (g.dm && window.DM && window.DM.chatOpen) window.DM.chatOpen(g, { list: list, input: inp.parentNode, note: note, alive: alive }); } catch (e) {} try { if (window.PN && window.PN.chatLive) window.PN.chatLive.chat(g, { list: list, input: inp.parentNode, alive: alive, reload: function () { fast(); loadLikes(); load(); } }); } catch (e) {}   // 💬 1:1 · s1speed ⚡ PN.chatLive: a Realtime nudge runs the chat tick now (flag dmLive)
+      try { if (g.dm && window.DM && window.DM.chatOpen) window.DM.chatOpen(g, { list: list, input: inp.parentNode, note: note, alive: alive }); } catch (e) {} try { if (window.PN && window.PN.chatLive) window.PN.chatLive.chat(g, { list: list, input: inp.parentNode, alive: alive, reload: function () { fast(); loadLikes(); load(); } }); } catch (e) {} var cnx = { list: list, input: inp.parentNode, alive: alive, reload: function () { fast(); loadLikes(); load(); }, unstick: function () { stickTo = 0; } }, cn = null; try { cn = window.PN.chatnew.chat(g, cnx); } catch (e) {} try { CL().chat(g, cnx); } catch (e) {}   // 💬 1:1 · s1speed ⚡ PN.chatLive: a Realtime nudge runs the chat tick now (flag dmLive) · lane chat: "Nytt", the answer bar, swipe
       function add(m, anchor) {
         if (!m || seen[m.id]) return;
         seen[m.id] = 1;
@@ -603,7 +603,7 @@
           "data-who": m.is_me ? "me" : "n:" + (m.name || "") }, [
           el("div", { class: "cm-head" }, [nmEl, tagEl, nEl,
             el("span", { class: "cm-time", text: U.timeHM(m.created_at) })]),
-          el("div", { class: "cm-body", text: String(m.body || "") }),
+          CL() ? CL().quote(m.body, list) : null, CL() ? CL().fill(el("div", { class: "cm-body" }), m.body) : el("div", { class: "cm-body", text: String(m.body || "") }),
           jamLink(m.body) ? el("a", { class: "btn btn-block jam-btn", href: jamLink(m.body), target: "_blank", rel: "noopener noreferrer", text: t("jamJoin") }) : null,
           reactRow(m)
         ]), anchor || null);
@@ -654,7 +654,7 @@
           }
         } catch (x) {}
         // v19 Citatboken (js/gang.js): "📖 Citat" in the same menu.
-        try { if (!g.ev && !g.dm && window.GANG && window.GANG.chatPick) window.GANG.chatPick(picker, g, chatMsgs[id], closePicker); } catch (x) {}
+        try { if (!g.ev && !g.dm && window.GANG && window.GANG.chatPick) window.GANG.chatPick(picker, g, CL() ? Object.assign({}, chatMsgs[id], { body: CL().plain(chatMsgs[id].body) }) : chatMsgs[id], closePicker); } catch (x) {} try { if (CL()) CL().menu(picker, li, closePicker); } catch (x) {}   // lane chat: "Svara" first
         li.appendChild(picker); pickerAt = Date.now(); pickerLi = li;
         // fixC N-03 (was: absolute in the line, under it near the top of the list = clipped by the 120 px chat box and a tap
         // went to the sheet behind): the menu floats (position:fixed, .cmx-fix, over the sheet). The line is scrolled into
@@ -781,7 +781,7 @@
           if (rows.length) { lastNewAt = Date.now(); window.OLNU_CHAT_AT = lastNewAt; if (!firstPage) fast(); else tickNew = lastNewAt; }   // fixP N-02: a new line → 7 s (the first page is not new)
           if (firstPage && rows.length) { oldestId = rows[0].id; if (rows.length >= 100) showOlder(true); }
           if (!list.children.length) list.appendChild(el("li", { class: "muted chat-empty", text: t("chatEmpty") }));
-          if (rows.length && (nearBottom || rows.length === list.children.length)) toBottom();
+          if (rows.length && (nearBottom || rows.length === list.children.length)) toBottom(); if (cn) cn.page(r);
         });
       }
       // polishB P2-5: stay on the newest line for 2 s while late parts (day line, avatars, photos) still grow the list; a finger or the wheel stops it
@@ -792,7 +792,7 @@
       function go() {
         if (sending) return;
         var text = String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim();
-        if (!text) return;   // QA #17: blank message → nothing, no error toast
+        if (!text) return; if (CL()) text = CL().out(text);   // QA #17: blank message → nothing, no error toast
         if (text.length > 140) { A.toast(t("chatInvalid"), { err: true }); return; }
         sendBtn.removeAttribute("data-send"); sending = true; sendBtn.disabled = true;   // speed1: data-send = the result for the "Skickar…" bubble (live.js)
         // fixS T-05: Regler first (SAFETY.ensureTerms), THEN the post. The 15 s RPC timeout (app.js rpcNet1) used to run
@@ -813,7 +813,7 @@
         });
       }
       function post(text) {
-        var n0 = mineN(text), id0 = lastId;
+        var n0 = mineN(text), id0 = lastId; if (CL()) CL().sent();
         try { if (window.olnuGroupBump) window.olnuGroupBump(g.id, 3); } catch (e) {}
         call("post_group_msg", { p_group_id: g.id, p_body: text }).then(function (r) {
           if (r && r.error && /timeout/i.test(String(r.error.message || ""))) return mine(text, n0, id0).then(function (got) { return got ? { data: null, error: null } : r; });
@@ -826,7 +826,7 @@
             A.toast(c === "not_member" ? t("chatNotMember") : c === "invalid_msg" ? t("chatInvalid") : c === "slow_down" ? t("chatSlow") : t("chatFail"), { err: true });
             return;
           }
-          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === text) inp.value = "";
+          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === (CL() ? CL().dec(text).text : text)) inp.value = "";
           A.invoke("notify-group", { event: "msg", group_id: g.id });   // fire-and-forget
           if (window.EXTRAS && window.EXTRAS.award) window.EXTRAS.award("chat");
           fast(); load(); loadStats();

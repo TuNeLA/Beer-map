@@ -317,6 +317,8 @@ run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens 
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
 run drinks     $B drinks-pw.js     # lane drinks (1 Jan 2027, R6 6A-6D): cider, wine, 0,0 and water get the answer of ÖL! (number, Ångra 5 s, no joke), my own big button, the pause answers with water
 run drinks-wk  $B drinks-pw.js wk  # the same in WebKit (iPhone UA): press, pause, hold, water
+run chat       $B chat-pw.js       # lane chat 1 Jan 2027 (R5): new lines in the group chat (number, "3 nya", "Nytt", button down), answer to one line, links, live group lines, a chat from the phone's old copy, the small repairs, tonight's plan on the group page
+run chat-wk    $B chat-pw.js wk new,line   # the same in WebKit (the iPhone engine): new lines, answer to one line, the field over the keyboard
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run rjoin      $B r-join-pw.js     # lane r-join (I-167): update without net, Ditt <year>, link to map in 6 steps + friends card, account to the home screen / Safari / new phone, quiet map card, Ikväll button (switch)

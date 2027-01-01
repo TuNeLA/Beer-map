@@ -70,7 +70,7 @@
     },
     en: {
       btn: "⚔️ Challenge a group", duels: "⚔️ Duels", sheet: "⚔️ Duel · {0}", vs: "{0} vs {1}",
-      intro: "Which group drinks the most tonight? All drinks count from the start of the duel until 05:00.",
+      intro: "Which group has the most team spirit tonight? Check-ins, cheers and photos count from the start until 05:00. Drinks never count.",
       qrHead: "📱 Show this to the other group", qrNote: "They scan it with the camera and tap once.", qrCode: "Duel code: {0}", qrExp: "Valid until {0}.",
       qrNew: "⚔️ Show challenge code", copyLink: "📋 Copy link", share: "📤 Share", shareText: "⚔️ {0} challenges you to a duel in PintsNow! Tap here:",
       typeHead: "⌨️ Got a code?", typePh: "Duel code (8) or group code (6)", typeGo: "⚔️ Go", typeNote: "Duel code = accept at once. Group code = they get a challenge.",
