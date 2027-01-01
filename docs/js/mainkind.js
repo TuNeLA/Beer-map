@@ -85,7 +85,7 @@
         });
         box.appendChild(b);
       });
-      body.appendChild(PN.el("p", { class: "muted", text: L("Vad dricker du oftast? Knappen säger det, och ett tryck loggar det. Allt annat finns i Annat.", "What do you drink most? The button says it, and one tap logs it. All the rest is in Other.") }));
+      body.appendChild(PN.el("p", { class: "muted", text: L("Vad dricker du oftast? Knappen visar det, och ett tryck loggar det. Allt annat finns under Annat.", "What do you drink most? The button shows it, and one tap logs it. All the rest is under Other.") }));
       body.appendChild(box);
       body.appendChild(PN.el("p", { class: "muted mk-foot", text: L("0,0! och LÄSK! räknas aldrig som alkohol. Bara du ser dem.", "0.0! and SODA! never count as alcohol. Only you see them.") }));
     });
@@ -109,7 +109,7 @@
     U.ls.set(ASK, String(asked() + 1));
     var c = PN.el("div", { class: "mk-card", role: "group" }, [face6(k), PN.el("div", { class: "mk-ct" }, [
       PN.el("b", { text: L("Ska stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
-      PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar i Annat.", "Then one tap logs it. Beer stays in Other.") })]),
+      PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar under Annat.", "Then one tap logs it. Beer stays under Other.") })]),
       PN.el("div", { class: "mk-cb" }, [
         PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { PN.closeSheet(); yes(k); } }),
         PN.el("button", { type: "button", class: "btn btn-small btn-ghost mk-no", text: L("Nej tack", "No thanks"), onclick: function () { U.ls.set(ASK, "9"); c.remove(); } })])]);
