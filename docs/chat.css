@@ -31,6 +31,11 @@
 
 .chat-input[data-left]::before{content:attr(data-left);position:absolute;right:56px;top:-14px;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-sheet);color:var(--ds-amber-t);font:600 var(--fs-12)/18px var(--ds-sans);pointer-events:none}
 
+/* ---------- an empty chat: three ways to start ---------- */
+#sheet-body>.cl-start{display:none}
+#sheet-body>.chat-list:has(>.chat-empty)~.cl-start{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+#sheet-body>.cl-start>button{min-height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-border);border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
+
 /* ---------- the menu of a line: "Svara" and "Citat" first, then "Anmäl" and "Blockera" ---------- */
 .chat-list .cm-picker .cmx-acts.cl-acts{order:5}
 .chat-list .cm-picker .cl-acts>.cm-pick.gg-pickq{flex:1 1 0;min-width:0;height:auto;min-height:44px;margin:0;border:0;border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}

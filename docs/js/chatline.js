@@ -210,9 +210,16 @@
   }
 
   // social.js openChat: one open chat
+  // 4. An EMPTY group chat (every evening: the lines go at 05:00): three ways to start. A tap puts the words in the field, nothing is sent.
+  function starts(row, inp) {
+    row.parentNode.insertBefore(h("div", { class: "cl-start", role: "group", "aria-label": L("Förslag", "Suggestions") }, [L("Var är ni?", "Where are you?"), L("Jag kommer", "On my way"), L("Vi sitter …", "We're at …")].map(function (s) {
+      return h("button", { type: "button", text: s, onclick: function () { inp.value = s.replace("…", ""); inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true })); } });
+    })), row);
+  }
   function chat(g, ctx) {
     var row = ctx.input, st = cur = { g: g, list: ctx.list, row: row, inp: row && row.querySelector("#chat-inp"), to: 0, bar: null, alive: ctx.alive };
     if (!st.inp) return st;
+    if (!g.dm && !g.ev) starts(row, st.inp);
     swipe(st); ["input", "change", "blur", "focus"].forEach(function (ev) { st.inp.addEventListener(ev, function () { left(st); }); });
     new MutationObserver(function () {   // the old line can be drawn after its answer (the cached page first, older lines later)
       [].forEach.call(st.list.querySelectorAll(".cl-q.cl-gone"), function (b) { if (findLi(st.list, b.getAttribute("data-to"))) paintQuote(b, st.list); });

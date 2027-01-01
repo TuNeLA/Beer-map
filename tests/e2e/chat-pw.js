@@ -4,7 +4,7 @@
 //   line   answer to ONE line (menu, swipe), the signs of the answer, "Skickar…", the jump; links; the field stays over the keyboard
 //   live   a group line arrives at once (fake socket), also on the group page; a refused socket = the timer as before
 //   warm   a chat that opens from the phone's old copy asks the server now, not after 7 s
-//   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll
+//   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll; an empty chat
 //   plan   the plan of tonight on the group page: answer there, send it to Messenger / Snap in 2 taps
 // Usage: node chat-pw.js <port> [new,line,live,warm,small,plan]     CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
@@ -225,6 +225,15 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const F = await page.evaluate(() => ({ on: [...document.querySelectorAll(".inv-pk-g")].map((b) => b.textContent + ":" + b.getAttribute("aria-pressed")), n: document.querySelectorAll(".inv-pk-list input:checked").length, send: document.querySelector(".inv-send").textContent.trim(), off: document.querySelector(".inv-send").disabled }));
       ok('small: "Skapa event" on the group page has the group chosen (3 friends), the button is ready', /^Hela Ludvika Lager \(3\):true$/.test(F.on[0]) && /:false$/.test(F.on[1]) && F.n === 3 && /\(3\)/.test(F.send) && !F.off, F);
       await page.evaluate(() => { const b = document.querySelector(".inv-pk"); if (b) b.scrollIntoView({ block: "end" }); }); await wait(page, 300); await pic(page, "09-skapa-event");
+      S.msgs[GID2] = []; await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Jobbet" }), GID2); await wait(page, 1500);
+      const E = await page.evaluate(() => { const b = document.querySelector(".cl-start"); return b && b.getClientRects().length ? [...b.children].map((x) => x.textContent + ":" + Math.round(x.getBoundingClientRect().height)) : null; });
+      ok("small: an empty chat (each evening: the lines go at 05:00) gives three ways to start", !!E && E.length === 3 && E.every((x) => +x.split(":")[1] >= 44), E);
+      await pic(page, "13-tom-chatt"); const n0 = S.posts.length;
+      await page.evaluate(() => { const b = document.querySelectorAll(".cl-start>button")[1]; if (b) b.click(); }); await wait(page, 200);
+      const V = await page.evaluate(() => ({ v: document.getElementById("chat-inp").value, f: document.activeElement && document.activeElement.id }));
+      ok("small: a tap puts the words in the field and sends nothing", V.v === "Jag kommer" && V.f === "chat-inp" && S.posts.length === n0, V);
+      await page.evaluate(() => document.querySelector(".chat-send").click()); await wait(page, 900);
+      ok("small: they are gone when the first line is there", !(await page.evaluate(() => { const b = document.querySelector(".cl-start"); return !b || b.getClientRects().length > 0; })) && S.posts.length === n0 + 1, S.posts);
       ok("small: no page errors", !errs.length, errs); await ctx.close();
     });
 
