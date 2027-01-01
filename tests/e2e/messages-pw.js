@@ -144,6 +144,10 @@ const parts = {
     // walk home = quiet
     const walk = await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); const a = PN.popq.allowed("social"), m = window.HEMFOLJ._mine; window.HEMFOLJ._mine = () => ({ live: true }); const o = { free: a, social: PN.popq.allowed("social"), tip: PN.popq.allowed("tip"), live: PN.popq.allowed("live"), mine: PN.popq.allowed("mine"), safety: PN.popq.allowed("safety") }; window.HEMFOLJ._mine = m; return o; });
     ok("I walk home: no social line, no tip, no game invite; my own result and safety pass", walk.free && !walk.social && !walk.tip && !walk.live && walk.mine && walk.safety, walk);
+    // "Befordrad!" (js/medals.js) had a line of its own and came over everything; it asks the one gate now
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.__mine = HEMFOLJ._mine; HEMFOLJ._mine = () => ({ live: true }); MEDALS.levelUp("Fänrik Fatöl", "Löjtnant Lager", 43); }); await wait(page, 4200);   // it has a delay of 2.6 s
+    const early = await page.evaluate(() => !!document.querySelector(".mx-level .mx-card")); await page.evaluate(() => { HEMFOLJ._mine = window.__mine; PN.popq._reset(); PN.popq._idle(60000); });
+    ok("'Befordrad!' waits while I walk home, and comes when the map is calm again", !early && await until(page, () => !!document.querySelector(".mx-level .mx-card"), null, 8000), { early });
     await ctx.close();
   },
 };
