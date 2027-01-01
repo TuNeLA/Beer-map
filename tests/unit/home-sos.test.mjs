@@ -70,6 +70,15 @@ test("'Jag är okej nu' with no network: the card stays and says that the group 
   assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen nu/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
   await p.online(true); await p.settle(); assert.equal(p.card(), null); assert.match(p.toasts.at(-1).t, /Gruppen vet att du är okej/); assert.ok(p.lines().some((l) => /^Jag är okej nu/.test(l)));
 });
+test("it tries again by itself and the card does not move: 'Ring 112' is never replaced under the finger", async () => {
+  const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p); const b = p.btn(/^Ring 112/), n = p.tries("sos").length; await p.run(35e3); assert.ok(p.tries("sos").length >= n + 3); assert.ok(b.isConnected);
+  const q = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await q.online(false); q.btn(/^Jag är okej nu/).click(); await q.settle(); const c = q.btn(/^Försök igen nu/); await q.run(35e3); assert.ok(c.isConnected); c.click(); await q.settle(); assert.match(q.card().textContent, /Gruppen vet det inte än/);
+});
+test("the better place did not get through: my friends still have the old one, so it goes again until it arrives", async () => {
+  let ok = false; const { p, geo } = await sent({ rpc: { post_group_msg: (b) => (ok || /checkade in/.test(b.p_body) ? { data: { id: 1 } } : { error: { message: "timeout" }, status: 0 }) } });
+  geo.fix({ ...HOME, acc: 12 }); await p.settle(); assert.match(p.card().textContent, /Din incheckning: Pitchers/, "the card does not say that they know"); ok = true; await p.run(6000);
+  assert.ok(p.lines().filter((l) => /hemma hos mig/.test(l)).length >= 2); assert.match(p.card().textContent, /De vet att du är hemma/);
+});
 test("the button 'Skicka SOS' is never replaced under the finger: only the words around it change", async () => {
   const geo = gps(), p = phone({ beer: null, fix: null, geo, groups: [{ id: "g1", name: "Gänget" }] }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) }; p.PN.sos.open(); const b = p.btn(/^Skicka SOS/);
   await p.settle(); assert.match(p.card().textContent, /Vi larmar alla i Gänget/); geo.fix({ ...OUTSIDE, acc: 10 }); await p.settle(); assert.match(p.card().textContent, /De får se var du är nu/); assert.ok(b.isConnected);
