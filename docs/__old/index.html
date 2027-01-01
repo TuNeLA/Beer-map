@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/mapbox-gl@3.32.0/ https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/; object-src 'none'; base-uri 'self'; worker-src 'self' blob:">
+<title>PintsNow</title>
+<meta name="description" content="Live ölkarta. Öppna länken i Safari (iPhone) eller Chrome (Android) och lägg appen på hemskärmen: Dela → Lägg till på hemskärmen.">
+<meta property="og:title" content="PintsNow – häng med ikväll">
+<meta property="og:description" content="Live ölkarta. Öppna i Safari (iPhone) eller Chrome (Android) → Dela → Lägg till på hemskärmen.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PintsNow">
+<meta property="og:locale" content="sv_SE">
+<meta property="og:url" content="https://tunela.github.io/Beer-map/docs/">
+<meta property="og:image" content="https://tunela.github.io/Beer-map/docs/og-image.png?v=pn2">
+<meta property="og:image:secure_url" content="https://tunela.github.io/Beer-map/docs/og-image.png?v=pn2">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PintsNow – live ölkarta. Häng med ikväll.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PintsNow – häng med ikväll">
+<meta name="twitter:description" content="Live ölkarta för dig och kompisarna. Ingen inloggning.">
+<meta name="twitter:image" content="https://tunela.github.io/Beer-map/docs/og-image.png?v=pn2">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PintsNow">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<!-- Perf: connect early to the map tiles, the CDN and the server (the first map tile waits for this). -->
+<link rel="preconnect" href="https://server.arcgisonline.com">
+<!-- iosperf: crossorigin = the CDN files are CORS requests (crossorigin="anonymous"); a preconnect without it opens a connection they cannot use -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<!-- glfix: first map sooner: the Mapbox style / tiles / glyphs host, and the GL script (same URL + version as js/basemap.js MB_VER) -->
+<link rel="preconnect" href="https://api.mapbox.com" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/npm/mapbox-gl@3.32.0/dist/mapbox-gl.js" as="script" integrity="sha384-acS2vHk2htvkMzGXnu5MTQNaFwFexCnoKasF90zPaHihi5xhWMsTcvVvTAJHXuHH" crossorigin="anonymous">
+<link rel="preconnect" href="https://wcdskpcevbhouvbytkhv.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+<!-- Fonts are self-hosted (docs/fonts, from Google Fonts, SIL OFL): no extra origin and no render-blocking font CSS.
+     latin-ext files load only when such a letter is on the page. -->
+<link rel="preload" href="./fonts/chakra-petch-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/black-ops-one-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/chakra-petch-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/chakra-petch-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* ds37 splash: painted before any script; js/pnds.js "ds37" fades it */
+#pn-splash{position:fixed;inset:0;z-index:1990;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a0f1c;pointer-events:none;
+  transition:opacity var(--m-5) var(--e-out);animation:pnSplashSafe var(--m-5) var(--e-std) 4s forwards}
+#pn-splash img{width:96px;height:96px;border-radius:22px}
+#pn-splash b{font:400 28px/32px 'Black Ops One',system-ui,sans-serif;color:#f5a623;letter-spacing:.5px}
+#pn-splash small{font:600 14px/20px 'Chakra Petch',system-ui,sans-serif;color:#a7b0ac}
+@keyframes pnSplashSafe{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#pn-splash{transition:none}}
+</style>
+<style>
+@font-face{font-family:'Black Ops One';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/black-ops-one-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Black Ops One';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/black-ops-one-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/chakra-petch-400-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/chakra-petch-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/chakra-petch-600-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/chakra-petch-600-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/chakra-petch-700-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(./fonts/chakra-petch-700-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mapbox-gl@3.32.0/dist/mapbox-gl.css" data-basemap-mb="1" integrity="sha384-WR3U1V0+1MbG/yqoN2/UUbE92aMWypbO0XZyEPFDxl2zZgg3ppqJGUq3gqgaEZbX" crossorigin="anonymous">
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./fx.css">
+<link rel="stylesheet" href="./takeover.css">
+<link rel="stylesheet" href="./juice.css">
+<link rel="stylesheet" href="./medals.css">
+<link rel="stylesheet" href="./barsplus.css">
+<link rel="stylesheet" href="./v14.css">
+<link rel="stylesheet" href="./safety.css">
+<link rel="stylesheet" href="./skjuts.css">
+<link rel="stylesheet" href="./ride.css">
+<link rel="stylesheet" href="./games.css">
+<link rel="stylesheet" href="./after.css">
+<link rel="stylesheet" href="./alive2.css">
+<link rel="stylesheet" href="./barlight.css">
+<link rel="stylesheet" href="./mycount.css">
+<link rel="stylesheet" href="./barsearch.css">
+<link rel="stylesheet" href="./walktime.css">
+<link rel="stylesheet" href="./beerui.css">
+<link rel="stylesheet" href="./after2.css">
+<link rel="stylesheet" href="./moments.css">
+<link rel="x-lazy-css" data-boot="1" href="./boards.css">
+<link rel="stylesheet" href="./delight.css">
+<link rel="stylesheet" href="./gang.css">
+<link rel="stylesheet" href="./photo.css">
+<link rel="stylesheet" href="./crew.css">
+<link rel="stylesheet" href="./duel.css">
+<link rel="stylesheet" href="./chief.css">
+<link rel="x-lazy-css" data-boot="1" href="./hometown.css">
+<link rel="stylesheet" href="./skal.css">
+<link rel="stylesheet" href="./filmcam.css">
+<link rel="stylesheet" href="./events.css">
+<link rel="stylesheet" href="./nearplaces.css">
+<link rel="stylesheet" href="./near.css">
+<link rel="stylesheet" href="./meriter.css">
+<!-- rel="x-lazy-css": not loaded at start; js/forfest.js adds it on the first open. -->
+<link rel="x-lazy-css" href="./forfest.css">
+<!-- rel="x-lazy-css": not loaded at start; js/barsearch.js adds it when the Öl tab opens (I-132). -->
+<link rel="x-lazy-css" href="./beerlib.css">
+<link rel="x-lazy-css" href="./beerlib-pick.css">
+<!-- rel="x-lazy-css": not loaded at start; js/barsearch.js adds it on the first tap of the camera button in the Öl search (I-140). -->
+<link rel="x-lazy-css" href="./beerscan.css">
+<!-- rel="x-lazy-css": not loaded at start; js/beeradd.js adds it on the first open of the add form (I-160). -->
+<link rel="x-lazy-css" href="./beeradd.css">
+<link rel="stylesheet" href="./ceremony.css">
+<link rel="x-lazy-css" data-boot="1" href="./helg.css">
+<link rel="x-lazy-css" data-boot="1" href="./passport.css">
+<link rel="x-lazy-css" data-boot="1" href="./koden.css">
+<!-- rel="x-lazy-css": not loaded at start; js/delight.js adds it with js/olglas.js on the first shake. -->
+<link rel="x-lazy-css" href="./olglas.css">
+<!-- rel="x-lazy-css": js/bump.js adds it on the first open of "Skåla med telefonen" (flag pn_bump). -->
+<link rel="x-lazy-css" href="./bump.css">
+<!-- rel="x-lazy-css": not loaded at start; js/party.js adds it on the first open. -->
+<link rel="x-lazy-css" href="./party.css">
+<!-- rel="x-lazy-css": not loaded at start; js/spel.js adds it on the first open. -->
+<link rel="x-lazy-css" href="./spel.css">
+<!-- rel="x-lazy-css": not loaded at start; js/gameshell.js adds it when a game opens (b0shell). -->
+<link rel="x-lazy-css" href="./gameshell.css">
+<link rel="stylesheet" href="./evchat.css">
+<link rel="stylesheet" href="./invite.css">
+<link rel="stylesheet" href="./polish.css">
+<link rel="stylesheet" href="./polish2.css">
+<link rel="stylesheet" href="./join.css">
+<link rel="stylesheet" href="./sport.css">
+<link rel="stylesheet" href="./places.css">
+<link rel="stylesheet" href="./oppet.css">
+<link rel="stylesheet" href="./social2.css">
+<link rel="stylesheet" href="./dm.css">
+<link rel="stylesheet" href="./friends2.css">
+<link rel="stylesheet" href="./smooth.css">
+<link rel="stylesheet" href="./ds.css">
+<link rel="stylesheet" href="./rundan.css">
+<link rel="stylesheet" href="./hemute.css">
+<link rel="stylesheet" href="./profile.css">
+<link rel="stylesheet" href="./avatar.css">
+<link rel="stylesheet" href="./avwiz.css">
+<link rel="stylesheet" href="./evx.css">
+<link rel="stylesheet" href="./ux3.css">
+<link rel="stylesheet" href="./pnmove.css">
+<link rel="stylesheet" href="./pnui.css">
+<link rel="stylesheet" href="./gw.css">
+<link rel="stylesheet" href="./bold.css">
+<link rel="stylesheet" href="./misc-mod.css">
+<link rel="stylesheet" href="./pnds.css">
+<link rel="stylesheet" href="./sheetfade.css">
+<link rel="stylesheet" href="./season.css">
+<link rel="stylesheet" href="./mybeer.css">
+<link rel="stylesheet" href="./tilt.css">
+<link rel="stylesheet" href="./barcard.css">
+<link rel="stylesheet" href="./firstnight.css">
+</head>
+<body>
+<div id="pn-splash" aria-hidden="true"><img src="./icons/icon-192.png" alt="" width="96" height="96" decoding="sync"><b>PintsNow</b><small>Laddar PintsNow…</small></div>
+<div id="map" aria-label="Karta"></div>
+<div class="hud-overlay" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-name">PintsNow</span>
+    <span id="soon-chip" class="chip chip-soon" hidden>Snart</span>
+  </div>
+  <div id="live-count" class="live-count" aria-live="polite">🍺 –</div>
+  <button id="btn-top" class="icon-btn" type="button" aria-label="Topplista ikväll">🏆</button>
+  <button id="btn-settings" class="icon-btn" type="button" aria-label="Inställningar" data-i18n-aria="settings">
+    <!-- sweepD T-52: the PNI gear (same drawing as PNI.svg("gear"); was a filled Material gear = a 2nd look until JS ran) -->
+    <svg class="pi pi-gear" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.08 5.18L14.25 2.98A9.3 9.3 0 0 1 16.79 4.03L16.06 6.42A6.9 6.9 0 0 1 17.58 7.94L19.97 7.21A9.3 9.3 0 0 1 21.02 9.75L18.82 10.92A6.9 6.9 0 0 1 18.82 13.08L21.02 14.25A9.3 9.3 0 0 1 19.97 16.79L17.58 16.06A6.9 6.9 0 0 1 16.06 17.58L16.79 19.97A9.3 9.3 0 0 1 14.25 21.02L13.08 18.82A6.9 6.9 0 0 1 10.92 18.82L9.75 21.02A9.3 9.3 0 0 1 7.21 19.97L7.94 17.58A6.9 6.9 0 0 1 6.42 16.06L4.03 16.79A9.3 9.3 0 0 1 2.98 14.25L5.18 13.08A6.9 6.9 0 0 1 5.18 10.92L2.98 9.75A9.3 9.3 0 0 1 4.03 7.21L6.42 7.94A6.9 6.9 0 0 1 7.94 6.42L7.21 4.03A9.3 9.3 0 0 1 9.75 2.98L10.92 5.18A6.9 6.9 0 0 1 13.08 5.18z"/><circle cx="12" cy="12" r="3"/></g></svg>
+  </button>
+</header>
+<div class="ticker hud-panel" role="marquee" aria-live="off">
+  <span class="tk-live" id="tk-live">LIVE</span>
+  <div class="tk-viewport"><div id="ticker-track" class="tk-track"></div></div>
+</div>
+<div id="chaos" class="chaos" role="status" hidden>
+  <div class="chaos-txt"><span id="chaos-head" class="chaos-head"></span><span id="chaos-facts" class="chaos-facts"></span></div>
+  <button id="chaos-show" class="chaos-show" type="button">Visa</button>
+  <button id="chaos-close" class="chaos-x" type="button" aria-label="Dölj kaos-larmet">✕</button>
+</div>
+<div id="rally" class="rally hud-panel" role="status" hidden></div>
+<div class="hud-left">
+  <div id="my-streak" class="my-streak" hidden></div>
+  <div id="hud-x" class="hud-x" hidden></div>
+</div>
+<button id="btn-heat" class="map-chip" type="button" aria-pressed="false" hidden>🔥 Värme</button>
+<button id="btn-ghostpins" class="map-chip ghost-chip" type="button" aria-pressed="false" hidden>👻 Förra veckan</button>
+<button id="btn-attrib" class="attrib-btn" type="button" aria-label="Kartkällor" title="Kartkällor" aria-expanded="false" aria-controls="attrib-pop"><span aria-hidden="true">i</span></button>
+<div id="attrib-pop" class="attrib-pop" role="note" hidden></div>
+<button id="btn-taxi" class="locate-btn taxi-btn" type="button" aria-label="Taxi" title="Taxi"><span aria-hidden="true">🚕</span></button>
+<button id="btn-locate" class="locate-btn" type="button" aria-label="Visa var jag är"><span aria-hidden="true">📍</span></button>
+<div id="offline-banner" class="offline-banner" role="status" hidden><span id="offline-text">Du är offline.</span></div>
+
+<div id="install-banner" class="banner" hidden>
+  <span id="install-text"></span>
+  <button id="install-go" class="btn btn-small btn-amber" type="button" hidden></button>
+  <button id="install-close" class="icon-btn icon-btn-small" type="button" aria-label="Stäng">✕</button>
+</div>
+
+<div class="dock">
+  <div class="dock-top">
+    <button id="btn-stop" class="btn btn-small btn-ghost stop-btn" type="button" hidden></button>
+  </div>
+  <div class="dock-row">
+    <button id="btn-groups" class="side-btn" type="button">
+      <span class="side-ico" aria-hidden="true">👥</span>
+      <span id="groups-label" class="side-label"></span>
+      <span id="groups-badge" class="badge-green" hidden></span>
+    </button>
+    <div class="beer-wrap">
+      <svg class="cd-svg" viewBox="0 0 124 124" aria-hidden="true">
+        <circle class="cd-track" cx="62" cy="62" r="56"/>
+        <circle id="cd-ring" class="cd-ring" cx="62" cy="62" r="56"/>
+      </svg>
+      <button id="btn-beer" class="beer-btn" type="button"><span id="beer-label" class="beer-label">ÖL!</span><span id="beer-sub" class="beer-sub"></span><span class="pn-cdbub" aria-hidden="true"><i></i><i></i><i></i></span></button>
+      <div id="other-wrap" class="other-wrap" hidden>
+        <svg class="ocd-svg" viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="ocd-track" cx="30" cy="30" r="27"/>
+          <circle id="ocd-ring" class="ocd-ring" cx="30" cy="30" r="27"/>
+        </svg>
+        <button id="btn-other" class="other-btn" type="button"><span id="other-label" class="other-label">🥃 ANNAT</span></button>
+      </div>
+    </div>
+    <div class="prec">
+      <div class="seg" role="radiogroup" id="prec-seg">
+        <button type="button" role="radio" data-prec="exact" id="prec-exact"></button>
+        <button type="button" role="radio" data-prec="area" id="prec-area"></button>
+      </div>
+    </div>
+  </div>
+  <div id="prec-hint" class="prec-hint"></div>
+</div>
+
+<div id="backdrop" class="backdrop" hidden></div>
+<section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheet-title"></h2>
+    <button id="sheet-close" class="icon-btn" type="button" aria-label="Stäng">✕</button>
+  </div>
+  <div id="sheet-body" class="sheet-body"></div>
+</section>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+
+<div id="intro" class="intro" role="dialog" aria-modal="true" aria-label="PintsNow" hidden>
+  <div id="intro-body" class="intro-card hud-panel"></div>
+</div>
+
+<script defer src="./config.js"></script>
+<script defer src="./js/upd0.js"></script>
+<script defer src="./js/pn.js"></script>
+<script defer src="./js/privstart.js"></script>
+<script defer src="./js/pnlog.js"></script>
+<script defer src="./js/srcount.js"></script>
+<script defer src="./js/knas.js"></script>
+<script defer src="./js/pnlog-hooks.js"></script>
+<script defer src="./js/handover.js"></script>
+<script defer src="./js/kanal.js"></script>
+<!-- js/dating.js: the Öppen ikväll hook (beta only; it loads the other Öppen ikväll files itself, on demand; P-088). -->
+<script defer src="./js/dating.js"></script>
+<script defer src="./js/smooth.js"></script>
+<script defer src="./js/warm.js"></script>
+<script defer src="./js/boot.js"></script>
+<!-- mbx: ONE Mapbox GL JS map, no Leaflet. js/mbx.js = the map API every module uses (window.L shape) -->
+<script defer src="https://cdn.jsdelivr.net/npm/mapbox-gl@3.32.0/dist/mapbox-gl.js" integrity="sha384-acS2vHk2htvkMzGXnu5MTQNaFwFexCnoKasF90zPaHihi5xhWMsTcvVvTAJHXuHH" crossorigin="anonymous"></script>
+<script defer src="./js/mbx.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script defer src="./js/icons.js"></script>
+<script defer src="./js/tiers.js"></script>
+<script defer src="./js/clouds.js"></script>
+<script defer src="./js/mypins.js"></script>
+<script defer src="./js/dialekt.js"></script>
+<!-- js/lang.js: the app language + the English test flag (E8); it makes window.I18N, i18n.js adds the strings -->
+<script defer src="./js/lang.js"></script>
+<script defer src="./js/i18n.js"></script>
+<script defer src="./js/util.js"></script>
+<script defer src="./js/fastpos.js"></script>
+<!-- js/popq.js: one manager for every pop-up nobody tapped for (review13 T-13, POPUP-RULES 1-6); calm.js and others offer to it -->
+<script defer src="./js/popq.js"></script>
+<script defer src="./js/calm.js"></script>
+<script defer src="./js/chatkb.js"></script>
+<script defer src="./js/town-facts.js"></script>
+<script defer src="./js/bars.js"></script>
+<script defer src="./js/push.js"></script>
+<script defer src="./js/fx.js"></script>
+<script defer src="./js/juice.js"></script>
+<script defer src="./js/cities.js"></script>
+<script defer src="./js/towns.js"></script>
+<script defer src="./js/chaos.js"></script>
+<!-- type="text/x-lazy": not read during start; js/boot.js loads these after the page load event. -->
+<script type="text/x-lazy" src="./js/news-more.js"></script>
+<script defer src="./js/news.js"></script>
+<script defer src="./js/rankico.js"></script>
+<script defer src="./js/medals.js"></script>
+<script defer src="./js/social.js"></script>
+<script type="text/x-lazy" src="./js/drink-lines.js"></script>
+<script type="text/x-lazy" src="./js/taxi-data.js"></script>
+<script defer src="./js/extras.js"></script>
+<script defer src="./js/rally.js"></script>
+<script defer src="./js/barsplus.js"></script>
+<script defer src="./js/v14.js"></script>
+<script defer src="./js/safety.js"></script>
+<script defer src="./js/authearly.js"></script>
+<script type="text/x-lazy" src="./js/games-content.js"></script>
+<script defer src="./js/games.js"></script>
+<script defer src="./js/after-content.js"></script>
+<script defer src="./js/after2.js"></script>
+<script defer src="./js/moments.js"></script>
+<script defer src="./js/after.js"></script>
+<script defer src="./js/boards.js"></script>
+<script defer src="./js/levels-content.js"></script>
+<script type="text/x-lazy" src="./js/news-gt.js"></script>
+<script defer src="./js/delight-content.js"></script>
+<script defer src="./js/delight.js"></script>
+<script type="text/x-lazy" src="./js/gang-content.js"></script>
+<script defer src="./js/gang.js"></script>
+<script defer src="./js/photo.js"></script>
+<script defer src="./js/crew-content.js"></script>
+<script defer src="./js/crew.js"></script>
+<script defer src="./js/duel.js"></script>
+<script defer src="./js/wish.js"></script>
+<script defer src="./js/chief.js"></script>
+<script defer src="./js/nearplaces.js"></script>
+<script defer src="./js/hometown.js"></script>
+<script defer src="./js/skal.js"></script>
+<script defer src="./js/filmfx.js"></script>
+<script defer src="./js/filmcam.js"></script>
+<script defer src="./js/film.js"></script>
+<script defer src="./js/events.js"></script>
+<script defer src="./js/golden.js"></script>
+<!-- type="text/x-lazy" data-demand: only loaded on demand (js/delight.js: first shake / Testa ölglaset). -->
+<script type="text/x-lazy" data-demand="1" src="./js/olglas.js"></script>
+<!-- data-demand: the beer library (I-132); js/barsearch.js PN.beerlib() loads these when the Öl tab opens. -->
+<script type="text/x-lazy" data-demand="1" src="./js/beerlib.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/beerlib-pages.js"></script>
+<!-- data-demand: the "Vilken öl?" panel after ÖL! (lane bmui, I-160); js/barsplus.js loads it after an accepted ÖL!. CSS: beerlib-pick.css. -->
+<script type="text/x-lazy" data-demand="1" src="./js/beerlib-pick.js"></script>
+<!-- data-demand: the beer scanner (I-140); js/barsearch.js loads these on the first tap of the camera button. OCR files: vendor/tesseract/ (only on "Läs texten"). -->
+<script type="text/x-lazy" data-demand="1" src="./js/beerscan-match.js"></script>
+<script type="text/x-lazy" data-demand="1" src="./js/beerscan.js"></script>
+<!-- lane bmadd (I-160): the iPhone barcode reader (ZXing in a worker; vendor/zxing-wasm-3.1.9/), loaded by js/beerscan.js only when there is no BarcodeDetector. -->
+<script type="text/x-lazy" data-demand="1" src="./js/barcode.js"></script>
+<!-- lane bmadd (I-160): PN.beeradd (add a missing beer + its offline queue). Small; loads after the start. CSS: beeradd.css on the first open. -->
+<script type="text/x-lazy" src="./js/beeradd.js"></script>
+<!-- E7: the Swedish town list (SCB tätorter, CC0, ~90 KB). js/towns.js loads it on demand (ride pickup area, home town picker). -->
+<script type="text/x-lazy" data-demand="1" src="./js/towns-data.js"></script>
+<script defer src="./js/delight-more-content.js"></script>
+<script defer src="./js/delight-more.js"></script>
+<script defer src="./js/near.js"></script>
+<script defer src="./js/meriter.js"></script>
+<script type="text/x-lazy" src="./js/forfest-content.js"></script>
+<script defer src="./js/forfest.js"></script>
+<script defer src="./js/ceremony.js"></script>
+<script defer src="./js/helg.js"></script>
+<script defer src="./js/passport.js"></script>
+<script defer src="./js/koden.js"></script>
+<script defer src="./js/cards.js"></script>
+<script defer src="./js/gpage.js"></script>
+<script defer src="./js/polish2.js"></script>
+<script defer src="./js/ds.js"></script>
+<!-- js/gameshell.js + gameshell.css (b0shell, games Wave B): ONE look and ONE set of helpers for every game (top bar, lobby seats, timer,
+     staged reveal on every phone, results, waits, sound, haptics). js/party-<game>.js and js/spel-<game>.js = one file per game. -->
+<script type="text/x-lazy" src="./js/gameshell.js"></script>
+<script type="text/x-lazy" src="./js/party-content.js"></script>
+<script type="text/x-lazy" src="./js/party-ui.js"></script>
+<script type="text/x-lazy" src="./js/party-imposter.js"></script>
+<script type="text/x-lazy" src="./js/party-imposter-words.js"></script>
+<script type="text/x-lazy" src="./js/party-survivor.js"></script>
+<script type="text/x-lazy" src="./js/party-hatten.js"></script>
+<script type="text/x-lazy" src="./js/party-flocken.js"></script>
+<script type="text/x-lazy" src="./js/party-flocken-q.js"></script>
+<script type="text/x-lazy" src="./js/party-bluffen-q.js"></script>
+<script type="text/x-lazy" src="./js/party-vagen.js"></script>
+<script type="text/x-lazy" src="./js/party-vagen-pairs.js"></script>
+<script defer src="./js/party.js"></script>
+<script type="text/x-lazy" src="./js/spel-cards.js"></script>
+<script type="text/x-lazy" src="./js/spel-ui.js"></script>
+<script type="text/x-lazy" src="./js/spel-quiz.js"></script>
+<script type="text/x-lazy" src="./js/spel-kort.js"></script>
+<script type="text/x-lazy" src="./js/spel-gissa.js"></script>
+<script type="text/x-lazy" src="./js/spel-gissa-cards.js"></script>
+<script type="text/x-lazy" src="./js/spel-kung.js"></script>
+<script defer src="./js/spel.js"></script>
+<!-- js/gameinvite.js (gminvite, I-161): a friend opens a game → in-app pop-up + push to the gang; push link straight into the room -->
+<script defer src="./js/gameinvite.js"></script>
+<!-- js/lateadd.js (owner 26 Dec): hold the ÖL! button = add forgotten drinks to tonight -->
+<script defer src="./js/lateadd.js"></script>
+<!-- js/nycount.js (owner 31 Dec): New Year countdown -->
+<script defer src="./js/nycount.js"></script>
+<!-- js/wakelock.js (a2deliv, T18): one screen Wake Lock helper for the game rooms (party now; spel / förfest can use it) -->
+<script defer src="./js/wakelock.js"></script>
+<script defer src="./js/mapmenu.js"></script>
+<script defer src="./js/placesearch.js"></script>
+<script defer src="./js/homezone.js"></script>
+<script defer src="./js/autoci.js"></script>
+<script defer src="./js/autohome.js"></script>
+<script defer src="./js/pinfolj.js"></script>
+<script defer src="./js/evchat.js"></script>
+<script defer src="./js/inbox.js"></script>
+<script defer src="./js/firstnight.js"></script>
+<script defer src="./js/suggest.js"></script>
+<script defer src="./js/dm.js"></script>
+<script defer src="./js/live.js"></script>
+<script defer src="./js/profilecard.js"></script>
+<script defer src="./js/eggs.js"></script>
+<script defer src="./js/friends2.js"></script>
+<script defer src="./js/invite.js"></script>
+<script defer src="./js/barea.js"></script>
+<script defer src="./js/barlit.js"></script>
+<script defer src="./js/basemap.js"></script>
+<script defer src="./js/join.js"></script>
+<script defer src="./js/evlink.js"></script>
+<script defer src="./js/sport.js"></script>
+<script defer src="./js/evsheet.js"></script>
+<script defer src="./js/arenapin.js"></script>
+<script defer src="./js/houses3d.js"></script>
+<script defer src="./js/map3d.js"></script>
+<script defer src="./js/mapart.js"></script>
+<script defer src="./js/barlight.js"></script>
+<script defer src="./js/glhit.js"></script>
+<script defer src="./js/glmap.js"></script>
+<script defer src="./js/mapfade.js"></script>
+<script defer src="./js/mapempty.js"></script>
+<script defer src="./js/zones.js"></script>
+<script defer src="./js/alive.js"></script>
+<script defer src="./js/alive2.js"></script>
+<script defer src="./js/seasonclock.js"></script>
+<script defer src="./js/seasonart.js"></script>
+<script defer src="./js/seasontap.js"></script>
+<script defer src="./js/seasondress.js"></script>
+<script defer src="./js/seasonsky.js"></script>
+<script defer src="./js/seasonfw.js"></script>
+<script defer src="./js/seasonmap.js"></script>
+<script defer src="./js/yearsign.js"></script>
+<script defer src="./js/tilt.js"></script>
+<script defer src="./js/mycount.js"></script>
+<script defer src="./js/barsearch.js"></script>
+<script defer src="./js/speed.js"></script>
+<script defer src="./js/places.js"></script>
+<script defer src="./js/oppet.js"></script>
+<script defer src="./js/systemet-pins.js"></script>
+<script defer src="./js/hoursvote.js"></script>
+<script defer src="./js/barinfo.js"></script>
+<script defer src="./js/placecard.js"></script>
+<script defer src="./js/rundan.js"></script>
+<script defer src="./js/ute.js"></script>
+<script defer src="./js/barfoto.js"></script>
+<script defer src="./js/hemfolj.js"></script>
+<script defer src="./js/ride.js"></script>
+<script defer src="./js/skjuts.js"></script>
+<script defer src="./js/hitta.js"></script>
+<script defer src="./js/account.js"></script>
+<script defer src="./js/profile.js"></script>
+<script defer src="./js/avatar.js"></script>
+<script defer src="./js/hockey-shirts.js"></script>
+<script defer src="./js/avpins.js"></script>
+<script defer src="./js/avwiz.js"></script>
+<script defer src="./js/unlock-parts.js"></script>
+<script defer src="./js/unlocks.js"></script>
+<script defer src="./js/gone.js"></script>
+<script defer src="./js/demo.js"></script>
+<script defer src="./js/vitals.js"></script>
+<script defer src="./js/sheetnav.js"></script>
+<script defer src="./js/uxfix.js"></script>
+<script defer src="./js/install1.js"></script>
+<script defer src="./js/nightlog.js"></script>
+<script defer src="./js/evgroup.js"></script>
+<script defer src="./js/pnmove.js"></script>
+<script defer src="./js/pnui.js"></script>
+<script defer src="./js/pnicons.js"></script>
+<script defer src="./js/pnicons-more.js"></script>
+<script defer src="./js/pnav.js"></script>
+<script defer src="./js/pnikv.js"></script>
+<script defer src="./js/pnvis.js"></script>
+<script defer src="./js/lask.js"></script>
+<script defer src="./js/mybeer-look.js"></script>
+<script defer src="./js/mybeer.js"></script>
+<script defer src="./js/pnds.js"></script>
+<script defer src="./js/barcard.js"></script>
+<script defer src="./js/sheetfade.js"></script>
+<script defer src="./js/gw.js"></script>
+<script defer src="./js/bold-taxi.js"></script>
+<script defer src="./js/bold.js"></script>
+<script defer src="./js/lastbus.js"></script>
+<script defer src="./js/walktime.js"></script>
+<script defer src="./js/bold-hem.js"></script>
+<script defer src="./js/bold-krog.js"></script>
+<script defer src="./js/bold-skal.js"></script>
+<script defer src="./js/bold-replay.js"></script>
+<script defer src="./js/bold-bump.js"></script>
+<script defer src="./js/bump.js"></script>
+<script defer src="./js/misc-mod.js"></script>
+<script defer src="./js/x8.js"></script>
+<script defer src="./js/app-core.js"></script>
+<script defer src="./js/app-net.js"></script>
+<script defer src="./js/app-ui.js"></script>
+<script defer src="./js/app-map.js"></script>
+<script defer src="./js/app-pins.js"></script>
+<script defer src="./js/app-checkin.js"></script>
+<script defer src="./js/app-ticker.js"></script>
+<script defer src="./js/app-crowd.js"></script>
+<script defer src="./js/app-hud.js"></script>
+<script defer src="./js/app-poll.js"></script>
+<script defer src="./js/app-beer.js"></script>
+<script defer src="./js/app-account.js"></script>
+<script defer src="./js/app-groups.js"></script>
+<script defer src="./js/app-settings.js"></script>
+<script defer src="./app.js"></script>
+</body>
+</html>
