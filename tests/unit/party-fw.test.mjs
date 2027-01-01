@@ -88,8 +88,12 @@ test("fireworks: the nights. New Year, the golden year's last evenings, Lunar Ne
 test("the switch for flashing lights stands in Lager only when a night with a show is at most 7 days away", () => {
   for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-06T19:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
   for (const d of ["2026-11-12T20:00", "2026-12-20T12:00", "2027-01-04T12:00", "2027-01-20T12:00", "2027-02-08T12:00", "2027-03-20T20:00", "2027-05-01T12:00", "2027-07-10T12:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), false, d);
-  // the visible row = js/pnui.js lagerRows (the settings page hides the rows of the map): it presses the switch that js/alive.js + seasonfw.js build
-  const ui = fs.readFileSync(path.join(DOCS, "js/pnui.js"), "utf8"); assert.match(ui, /\["ALIVE", "\.pn-dimfl button", "sun", I18N\.L\("Dämpa blinkande ljus"/);
+  // the row itself, and the one line that puts it in the sheet (the settings page hides every row of the map since December)
+  const rows = [], add = { appendChild: (x) => rows.push(x) }, now = w.PNSeason.clock, mem = {}; w.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const go = (d) => { w.PNSeason.clock = () => ms(d); rows.length = 0; w.PNSkyFx.lagerRow(add, (icon, t, sub, on, cls, flip) => ({ t, on, cls, flip })); return rows[0]; };
+  const r = go("2027-01-01T20:00"); assert.equal(r.t, "Dämpa blinkande ljus"); assert.equal(r.on, false); assert.equal(r.flip(), true); assert.equal(mem.pn_dimflash, "1");
+  assert.equal(go("2027-03-20T20:00").on, true, "it stays while it is on"); assert.equal(rows[0].flip(), false); assert.equal(go("2027-03-20T20:00"), undefined); w.PNSeason.clock = now;
+  const ui = fs.readFileSync(path.join(DOCS, "js/pnui.js"), "utf8"), a = ui.indexOf("function lagerRows("), b = ui.indexOf("function openMore("); assert.match(ui.slice(a, b), /F\.lagerRow\(list, swRow\)/);
 });
 
 test("fireworks: a night that only the season calendar knows gets a show too", () => {

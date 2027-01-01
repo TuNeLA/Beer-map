@@ -205,21 +205,16 @@
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
   /* ---------- the setting "Dämpa blinkande ljus" (the sheet Lager, under "Levande karta") ----------
-     A web page cannot read the same setting of the iPhone, so the app has its own. js/alive.js settingsSheet builds it under its own
-     row, and js/pnui.js lagerRows shows both. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
+     A web page cannot read the same setting of the iPhone, so the app has its own. js/pnui.js lagerRows calls it with its own builder
+     of a switch row. It stands there only when it matters: it is on, or a night with a show is at most 7 days away. */
   function soon(ms) { var t = ms || S().clock(); for (var i = 0; i < 68; i++) if (nightOf(t + i * 9e6)) return true; return false; }   // a look at each 2.5 hours
-  function dimRow(body) {
-    if (!body || body.querySelector(".pn-dimfl") || !S() || !(dim() || soon())) return;
-    var en = W.I18N && W.I18N.lang === "en", row = D.createElement("div"), b = D.createElement("button"), P = W.PNI;
-    row.className = "row al-row pn-dimfl"; b.type = "button"; b.className = "btn btn-block pn-swb"; b.setAttribute("role", "switch");
-    b.innerHTML = (P && P.svg ? P.svg("sun", "pi-lead") : "") + '<span class="pn-sw-l"><span class="al-lab"></span><small class="al-sub"></small></span><span class="switch" aria-hidden="true"></span>';
-    b.querySelector(".al-lab").textContent = en ? "Dim flashing lights" : "Dämpa blinkande ljus";
-    b.querySelector(".al-sub").textContent = en ? "Fireworks without flashes, blinking or a dark map." : "Fyrverkerier utan blixtar, blink och mörk karta.";
-    function paint() { var v = String(dim()); b.setAttribute("aria-checked", v); b.querySelector(".switch").setAttribute("aria-checked", v); }
-    b.addEventListener("click", function () { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} paint(); });
-    paint(); row.appendChild(b); body.appendChild(row);
+  function lagerRow(list, row) {
+    if (!S() || !(dim() || soon())) return; var en = W.I18N && W.I18N.lang === "en";
+    list.appendChild(row("sun", en ? "Dim flashing lights" : "Dämpa blinkande ljus", en ? "Fireworks without flashes" : "Fyrverkerier utan blixtar", dim(), "pn-lg-dimfl", function () {
+      try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} return dim();
+    }));
   }
-  W.PNSkyFx = { dimRow: dimRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
+  W.PNSkyFx = { lagerRow: lagerRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix, _soon: soon };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);
