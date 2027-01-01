@@ -117,20 +117,20 @@
     if (nav || !st) return;
     if (back) { again = true; return; }
     if (W.SHEETNAV && W.SHEETNAV.layer) { nav = W.SHEETNAV.layer(onBack, "onephone"); return; }
-    var H = W.history; try { H.pushState({ op: 1 }, ""); nav = { own: true }; } catch (e) {}
+    var H = W.history, id = Date.now() + "-" + Math.random(); try { H.pushState({ op: id }, ""); nav = { own: id }; } catch (e) {}   // id: a page that reloads in a game leaves an old step behind, and Back must not stop at that one
   }
   function landed() { back = false; if (again) { again = false; pushNav(); } }
   W.addEventListener("popstate", function () {
     if (back) { landed(); return; }
     if (!nav || !nav.own) return;
-    var H = W.history; if (H.state && H.state.op) return;
+    var H = W.history; if (H.state && H.state.op === nav.own) return;
     nav = null;
     if (st && onBack()) pushNav();
   });
   function popNav() {
     var n = nav; nav = null; if (!n) return;
     if (n.done) { n.done(); return; }
-    var H = W.history; try { if (H.state && H.state.op) { back = true; H.back(); setTimeout(function () { if (back) landed(); }, 1000); } } catch (e) { back = false; }
+    var H = W.history; try { if (H.state && H.state.op === n.own) { back = true; H.back(); setTimeout(function () { if (back) landed(); }, 1000); } } catch (e) { back = false; }
   }
   // true = stay open
   function onBack() {
