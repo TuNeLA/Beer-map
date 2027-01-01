@@ -1,10 +1,11 @@
 /* PintsNow — MAPFEEL (lane motion, 1 Jan 2027; T6-motion 2.14): how the map moves. Parts of the map class of js/mbx.js, kept apart
    because that file is at its size limit. No RPC, no button, no text.
-   THE CAMERA. The way on the screen gives the time of a flight (flyMs): the next street 0.35 s, 3 km about 1 s, never over 1.4 s. A
+   THE CAMERA. The way on the screen gives the time of a flight (flyMs): up to 1 km 0.35 s, 3 km 0.7 s, never over 1.4 s. A
    duration from the caller is not used any more: 40 places had about 1 s for 100 m and for 200 km.
    Too far to fly (about 20 km, or a dive from the whole country to one street), or a person who asked the phone for less motion: no
    flight, a DIP: the map goes dark, is there, comes back. Never "essential: true" in a camera call: that word switches the phone's own
    setting off, and a full-screen zoom is the strongest trigger for a dizzy person.
+   THE BUBBLES (T6 S5). A bubble of people opens WHILE you zoom, with a tap or with two fingers, and closes the same way.
    THE FINGER (T1-buttons 2). iOS 27 seems to drop the click of a tap when code cancelled a touchmove of this tap, even a move of less than
    1 px (react-remove-scroll #174, maplibre-gl-js #8602, WebKit 322561: read by title only). Mapbox cancels EVERY touchmove. So on iOS 27
    the map library does not see a finger before it has gone SLIP px; then it is a pan and every move passes. Any other phone: no listener,
