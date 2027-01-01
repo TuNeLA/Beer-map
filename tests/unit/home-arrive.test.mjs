@@ -61,7 +61,7 @@ test("SEND: the start of a walk follows the same rule", () => {
 });
 function map(w) {
   const on = []; const thing = (k) => (ll, o) => { const x = { k, ll, o, addTo() { on.push(x); return x; }, on() { return x; }, setLatLng(p) { x.ll = p; return x; }, setRadius(r) { x.o.radius = r; return x; }, setLatLngs() { return x; }, getElement: () => null }; return x; };
-  const layers = {}, scope = { ROUGH_M: rough, A: { map: {} }, P: { watching: [w] }, layers, esc: (s) => s, initial: () => "L", info() {}, L: (s) => s, U: { haversine }, window: { PN: { sos }, L: { circle: thing("circle"), marker: thing("marker"), polyline: thing("line"), divIcon: (o) => o, layerGroup: () => ({ addTo() { return this; }, remove() { on.length = 0; } }) } }, String, Object };
+  const layers = {}, scope = { ROUGH_M: rough, A: { map: {} }, P: { watching: [w] }, layers, esc: (s) => s, initial: () => "L", info() {}, L: (s) => s, U: { haversine }, window: { PN: { sos, airline: (x, y) => thing("line")([x, y]) }, L: { circle: thing("circle"), marker: thing("marker"), polyline: thing("line"), divIcon: (o) => o, layerGroup: () => ({ addTo() { return this; }, remove() { on.length = 0; } }) } }, String, Object };
   const { draw } = loadFunctions(["draw", "isRough", "ringOf"].filter(has), scope); draw(); return { on, draw, scope };
 }
 const lisa = { id: 4, name: "Lisa", live: true, lat: 60.15112, lng: 15.18761, acc: 15, age_s: 3, home_lat: 60.158, home_lng: 15.19 };

@@ -108,7 +108,7 @@
         if (hm) {
           g.homeC = Lf.circle(hm, { radius: 110, color: "#7fd1ff", weight: 1, opacity: 0.6, fillColor: "#7fd1ff", fillOpacity: 0.08, interactive: false }).addTo(g.grp);
           g.homeM = Lf.marker(hm, { interactive: false, keyboard: false, icon: Lf.divIcon({ className: "hf-home", html: "🏠", iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(g.grp);
-          if (!rough) g.line = Lf.polyline([pos, hm], { color: "#7fd1ff", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false }).addTo(g.grp);
+          if (!rough) g.line = window.PN.airline(pos, hm).addTo(g.grp);   // thin dashes and "Fågelvägen 400 m": not a way to walk
         }
         if (rough) g.area = Lf.circle([ring.lat, ring.lng], { radius: ring.r, className: "hf-ring", color: "#7fd1ff", weight: 2, opacity: 0.9, dashArray: "6 6", fillColor: "#7fd1ff", fillOpacity: 0.1, interactive: false }).addTo(g.grp);
         g.pin = Lf.marker(pos, { keyboard: false, zIndexOffset: rough ? 5000 : 900, title: w.name,
