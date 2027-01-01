@@ -33,8 +33,10 @@ async function open(browser, o = {}) {
     return J(r, { accepted: true, beer_count: 7, drinks: 7, lat: b.p_lat || 60.15, lng: b.p_lng || 15.187, precise: true,
       expires_at: new Date(Date.now() + 6 * 3600e3).toISOString(), wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() });
   });
-  await page.route(/rest\/v1\/rpc\/(my_night_log|my_soft_tonight)\b/, (r) => {
-    if (/my_soft_tonight/.test(r.request().url())) return J(r, { vatten: 2, lask: 1 });
+  const soft = { vatten: 1, lask: 1 };   // lane drinks: the server counts (it said 2 glasses before and after the tap): 1 + 1 at the start, one more with each post_soft
+  await page.route(/rest\/v1\/rpc\/(my_night_log|my_soft_tonight|post_soft)\b/, (r) => {
+    if (/post_soft/.test(r.request().url())) { const k = JSON.parse(r.request().postData() || "{}").p_kind; soft[k]++; return J(r, { ok: true, kind: k, n: soft[k], vatten: soft.vatten, lask: soft.lask }); }
+    if (/my_soft_tonight/.test(r.request().url())) return J(r, soft);
     return J(r, { v: 1, night: new Date(Date.now() + 6 * 3600e3).toISOString(), evening: "2026-11-24", tonight: true, source: "log", items: [], nights: [],
       stats: { drinks: 7, logged: 7, beers: 6, others: 1, kinds: { beer: 6, rom: 1 }, bars: 1, checkins: 0, hours: [] } });
   });
@@ -165,7 +167,7 @@ async function p17(browser) {
   const b = { sent, body: (st.rpcs.slice(n0).find((x) => x[0] === "post_soft") || [])[1], t: tw, after: await page.evaluate(() => ({ mc: window.MYCOUNT._state().want, me: window.U.drinks(PN.s.meState) })), burst: await page.evaluate(() => document.querySelectorAll(".pm-burst").length) };
   await shot(page, "p17-water-logged");
   ok("[bug] P-17 Vatten = post_soft {p_kind: vatten}, never post_other", sent.includes("post_soft") && b.body && b.body.p_kind === "vatten" && !sent.some((x) => /^post_other/.test(x)), b);
-  ok("P-17 water is never a drink: count, burst unchanged; plain line, no praise", b.after.mc === before.mc && b.after.me === before.me && b.burst === 0 && /Vatten loggat · 1 glas ikväll/.test(b.t) && !/Skål|hjält/i.test(b.t), { before, b });
+  ok("P-17 water is never a drink: count, burst unchanged; plain line, no praise", b.after.mc === before.mc && b.after.me === before.me && b.burst === 0 && /Vatten loggat · 2 glas ikväll/.test(b.t) && !/Skål|hjält/i.test(b.t), { before, b });
   // the 10-min alcohol wait: the sheet opens, alcohol off, water / soda on
   await page.evaluate(() => { localStorage.setItem("olnu.otherCd", String(Date.now() + 5 * 60e3)); document.getElementById("btn-other").click(); });
   await wait(page, 900);

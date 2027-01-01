@@ -20,7 +20,7 @@ export class El {
   get isConnected() { return !this.gone; } get offsetWidth() { return 1; }
   setAttribute(k, v) { this.at[k] = String(v); } getAttribute(k) { return k in this.at ? this.at[k] : null; } removeAttribute(k) { delete this.at[k]; }
   appendChild(k) { k.parent = this; this.kids.push(k); return k; } remove() { this.gone = true; if (this.parent) this.parent.kids = this.parent.kids.filter((k) => k !== this); }
-  addEventListener(n, f) { (this.on[n] = this.on[n] || []).push(f); } click() { if (!this.disabled) (this.on.click || []).forEach((f) => f({ target: this })); }
+  addEventListener(n, f) { (this.on[n] = this.on[n] || []).push(f); } click() { if (this.disabled) return; let r = this; while (r.parent) r = r.parent; if (r.tap) r.tap(); (this.on.click || []).forEach((f) => f({ target: this })); }
   all() { return this.kids.flatMap((k) => [k, ...k.all()]); }
   match(q) { return q.split(",").some((s) => (s.trim().match(/\.[\w-]+|\[[\w-]+(?:="[^"]*")?\]|^#?[\w-]+/g) || []).every((p) => p[0] === "." ? this.classList.contains(p.slice(1)) : p[0] === "#" ? this.at.id === p.slice(1) : p[0] === "[" ? (() => { const m = p.match(/\[([\w-]+)(?:="([^"]*)")?\]/); return m[1] in this.at && (m[2] === undefined || this.at[m[1]] === m[2]); })() : this.tagName === p)); }
   querySelectorAll(q) { return this.all().filter((k) => k.match(q.trim().split(/\s+/).pop())); } querySelector(q) { return this.querySelectorAll(q)[0] || null; }
@@ -29,7 +29,8 @@ export class El {
 
 // o: { now, beers, others, ls, store, lang, server(fn, args, world) → { data } | { error, status } }
 export function world(o = {}) {
-  const w = { now: Date.parse(o.now || "2026-11-13T20:00:00Z"), calls: [], toasts: [], count: [], ls: { ...(o.ls || {}) }, checkins: [], undone: 0, fetches: [], beers: o.beers || 0, others: o.others || 0, soft: { vatten: 0, lask: 0, last: -1e9 }, timers: [], id: 1 };
+  const w = { now: Date.parse(o.now || "2026-11-13T20:00:00Z"), calls: [], toasts: [], count: [], ls: { ...(o.ls || {}) }, checkins: [], undone: 0, fetches: [], beers: o.beers || 0, others: o.others || 0, soft: { vatten: 0, lask: 0, last: -1e9 }, timers: [], id: 1, held: [], tapAt: -1e15, tapN: 0, shownFor: -1, shownAt: 0 };
+  w.tap = () => { w.tapAt = w.now; w.tapN++; };   // a finger on the screen
   const RD = Date; class D extends RD { constructor(...a) { super(...(a.length ? a : [w.now])); } static now() { return w.now; } }
   const btn = new El("button", { id: "btn-beer" }), body = new El("body"), dock = new El("div", { class: "dock" }); body.appendChild(dock); dock.appendChild(btn);
   const L = {}, document = { body, readyState: "complete", visibilityState: "visible", createElement: (t) => new El(t), addEventListener: (n, f) => (L[n] = L[n] || []).push(f), querySelector: (q) => body.querySelector(q), getElementById: (i) => body.all().find((e) => e.at.id === i) || null };
@@ -46,8 +47,11 @@ export function world(o = {}) {
   });
   const rpc = (fn, a) => { w.calls.push([fn, a]); const r = server(fn, a, w); return r === "down" ? Promise.reject(new Error("Failed to fetch")) : Promise.resolve(r); };
   const PN = w.PN = { LIVE: true, s: { authed: true, busy: false, meState: { beer_count: w.beers, other_count: w.others } }, rpc, parseData: (d) => d, errMsg: (e, d) => d, signIn: () => Promise.resolve(), locError: () => w.toasts.push("loc"),
-    el: (t, a, k) => new El(t, a, k), toast: (s, x = {}) => { const el = new El("div", { class: "toast" }, [new El("span", { text: s })]); el.text = s; el.opts = x; w.toasts.push(s); w.toast = el; w.last = x; return el; }, toastClear() {},
-    openSheet: (t, f) => { w.title = t; w.sheet = new El("div"); f(w.sheet); }, closeSheet: () => { w.closed = (w.closed | 0) + 1; }, getPosition: () => Promise.resolve({ coords: { latitude: 60.15, longitude: 15.19, accuracy: 10 } }),
+    el: (t, a, k) => new El(t, a, k), toast: (s, x = {}) => { const el = new El("div", { class: "toast" }, [new El("span", { text: s })]); el.text = s; el.opts = x;
+      // the rule of js/app-ui.js toast(): a plain line later than 2.5 s after the tap is "news" and waits (held); a tap gets one plain line in 8 s. Errors, buttons and urgent lines always show.
+      if (!x.err && !x.action && !x.urgent && (w.now - w.tapAt >= 2500 || (w.shownFor === w.tapN && w.now - w.shownAt < 8000))) { w.held.push(s); return el; } if (!x.err && !x.action && !x.urgent) { w.shownFor = w.tapN; w.shownAt = w.now; }
+      if (x.action) { const fn = x.action.fn; x.action = { ...x.action, fn: (...a) => { w.tap(); return fn(...a); } }; } w.toasts.push(s); w.toast = el; w.last = x; return el; }, toastClear() {},
+    openSheet: (t, f) => { w.title = t; w.sheet = new El("div"); w.sheet.tap = w.tap; f(w.sheet); }, closeSheet: () => { w.closed = (w.closed | 0) + 1; }, getPosition: () => Promise.resolve({ coords: { latitude: 60.15, longitude: 15.19, accuracy: 10 } }),
     askWhere: () => Promise.resolve(w.spot === undefined ? { lat: 60.15, lng: 15.19, precise: true } : w.spot), myBeer: () => null, myCheckin: () => w.checkedIn || null, moveCheckin: (b) => w.checkins.push(b), refresh() {}, updateCounts() {}, tickCooldown() { w.ticks = (w.ticks | 0) + 1; },
     drinkFx: () => false, beerLeft: () => w.beerLeft || 0, logBeer: () => { w.beer = (w.beer | 0) + 1; }, mod() {}, beerUndo: { open: () => !!w.undoOpen, state: () => null, quiet: (cb) => { w.undone++; w.beers--; PN.s.meState.beer_count--; cb(w.undoOk !== false); } } };
   const U = loadScript("js/util.js").U; const next5 = (ms) => { const d = new RD(ms); d.setUTCHours(4, 0, 0, 0); if (d.getTime() <= ms) d.setUTCDate(d.getUTCDate() + 1); return d; };
@@ -64,10 +68,11 @@ export function world(o = {}) {
   const ctx = vm.createContext(g);
   (o.files || ["drinks", "waterglass", "mainkind"]).forEach((f) => vm.runInContext(fs.readFileSync(path.join(DOCS, "js/" + f + ".js"), "utf8"), ctx, { filename: f }));
   w.W = win; w.btn = btn; w.STR = STR;
+  [["DRINKS", ["take", "soft", "undo", "choose", "open", "beerWasFree"]], ["MAINKIND", ["choose", "open"]]].forEach(([m, l]) => { if (win[m]) l.forEach((k) => { const f = win[m][k]; win[m][k] = (...a) => { w.tap(); return f(...a); }; }); });
   w.settle = async () => { for (let i = 0; i < 6; i++) await tick(); };
   w.go = async (ms) => { const end = w.now + ms; await w.settle(); for (;;) { const t = w.timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; w.now = Math.max(w.now, t.at); if (t.every) t.at += t.every; else drop(t.id); t.f(); await w.settle(); } w.now = end; await w.settle(); };
   w.hide = async () => { document.visibilityState = "hidden"; (L.visibilitychange || []).forEach((f) => f()); await w.settle(); };
-  w.press = async (down) => { const e = { target: btn, isTrusted: true, stopImmediatePropagation() { this.stopped = true; } }; if (down !== false) (L.pointerdown || []).forEach((f) => f(e)); for (const f of L.click || []) { f(e); if (e.stopped) break; } await w.settle(); return !!e.stopped; };
+  w.press = async (down) => { const e = { target: btn, isTrusted: true, stopImmediatePropagation() { this.stopped = true; } }; w.tap(); if (down !== false) (L.pointerdown || []).forEach((f) => f(e)); for (const f of L.click || []) { f(e); if (e.stopped) break; } await w.settle(); return !!e.stopped; };
   w.click = (e) => { for (const f of L.click || []) { f(e); if (e.stopped) break; } };
   w.down = () => (L.pointerdown || []).forEach((f) => f({ target: btn }));
   w.n = (fn) => w.calls.filter((c) => c[0] === fn).length;

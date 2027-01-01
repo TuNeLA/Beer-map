@@ -132,6 +132,9 @@ const P = {
     await js(page, ".set-r-knapp"); await wait(page, 900); await shot(page, "16-valj-knapp");
     const six = await page.evaluate(() => [...document.querySelectorAll(".mk-o")].map((e) => [e.textContent, e.getAttribute("aria-checked"), Math.round(e.getBoundingClientRect().height)]));
     ok("main: six choices with their own button, cider is marked", six.length === 6 && six.filter((x) => x[1] === "true").length === 1 && six[1][1] === "true" && six.every((x) => x[2] >= 52), six);
+    await js(page, '.mk-o[data-mkk="vin"]'); await wait(page, 300); await js(page, "#pn-back"); await wait(page, 900);
+    const bk = await page.evaluate(() => { const h = document.querySelector(".set-hub"); return { hub: !!h && h.getBoundingClientRect().height > 0, row: (document.querySelector(".set-r-knapp") || {}).textContent || "" }; });
+    ok("main: ‹ leads back to Inställningar, and the row says the new word", bk.hub && /Säger VIN!/.test(bk.row), bk);
     await js(page, "#sheet-close"); await wait(page, 500);
     for (const [k, word] of [["vin", "VIN!"], ["drink", "DRINK!"], ["ol0", "0,0!"], ["lask", "LÄSK!"], ["cider", "CIDER!"]]) {
       await page.evaluate((k) => window.MAINKIND && window.MAINKIND.choose(k), k); await wait(page, 350); g = await big(page); const f = await fit(page); ok("main: " + word + " stands on the button and fits in the circle (390)", g.t === word && f.ok, { g: g.t, f }); if (k !== "cider") await shot(page, "12-knapp-" + k, DOCK);

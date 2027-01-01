@@ -380,6 +380,7 @@ async function fresh(browser, ls, o = {}) {
       try { localStorage.removeItem("olnu.otherCd"); } catch (e) {}
       document.querySelectorAll(".toast").forEach((t) => t.remove());
       const b = document.getElementById("btn-other"); if (b) { b.click(); await W(900); const k = document.querySelector('#sheet-body .kind-btn[data-kind="rom"]') || document.querySelector("#sheet-body .kind-btn"); if (k) { k.click(); await W(1500); } }
+      const q = document.querySelector("#sheet-body .wh-home"); if (q) { q.click(); await W(900); }   // a bar is near: "Var dricker du?" comes first, as for ÖL!
       o.toast = [...document.querySelectorAll(".toast")].map((t) => t.textContent).join(" | "); o.undo = (document.getElementById("btn-other") || { getAttribute() {} }).getAttribute("aria-label");
       document.getElementById("sheet-close") && document.getElementById("sheet-close").click(); await W(400);
       return o;

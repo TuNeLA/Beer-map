@@ -69,6 +69,9 @@
   function offline() { return W.X8 && W.X8.off ? !!W.X8.off() : navigator.onLine === false; }   // lane offline: the phone's flag can be wrong
   function store() { return !!W.OLNU_STORE; }
   function toast(s, o) { return PN.toast(s, o || {}); }
+  // The answer to a tap that comes late ("Ångra" 5 s + the server). app-ui.js toast() holds back a plain line that is 2.5 s or more after the
+  // tap ("news that nobody asked for"); urgent = it is shown.
+  function late(s, o) { return toast(s, Object.assign({ urgent: true }, o)); }
   function me() { return PN.s.meState; }
   function othersNow() { var m = me(), n = m ? m.other_count | 0 : 0; try { n = Math.max(n, W.EXTRAS.otherTonight() | 0); } catch (e) {} return n; }
   function drinksNow() { var m = me() || PN.myBeer(); return m ? U.drinks(m) : null; }   // null = not known yet
@@ -204,9 +207,9 @@
   function keep(h) {
     var r = null; if (W.OUTBOX) r = W.OUTBOX.add({ kind: h.kind, lat: h.lat, lng: h.lng, precise: h.precise, home: h.home, noPlace: h.lat == null, ghost: h.ghost, at: h.at, sentAt: h.sent || 0 });
     drop(); back(h); used(h.kind);
-    if (r) { if (r.ok) X().set(h.at + OTHER_MS); toast(r.text || I.t("postFail"), { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }); repaint(); return; }
-    U.ls.setJSON(HKEY, h);
-    toast(I.t("otherQueued"), { ms: 6000, id: "dk" });
+    if (r) { if (r.ok) X().set(h.at + OTHER_MS); late(r.text || I.t("postFail"), { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }); repaint(); return; }
+    var told = h.told; h.told = 1; U.ls.setJSON(HKEY, h);
+    if (!told) late(I.t("otherQueued"), { ms: 6000, id: "dk" });   // said one time, not at each try
   }
   function answer(h, r) {
     if (hold !== h) return;
@@ -221,7 +224,7 @@
     if (d.accepted === false) {
       var w = Math.max(1, d.wait_seconds | 0) * 1000;
       drop(); back(h); X().set(Date.now() + w); repaint();
-      toast(I.t("otherWait", U.mmss(w)), { id: "wait" });
+      late(I.t("otherWait", U.mmss(w)), { id: "wait", ms: 5000 });
       return;
     }
     accepted(h, d);
@@ -235,11 +238,11 @@
     if ((d.wait_seconds | 0) > 0) X().set(Date.now() + (d.wait_seconds | 0) * 1000);
     var big = !!(total > 0 && PN.drinkFx(total, total - 1));
     if (!PN.s.busy) try { W.MYCOUNT.onBeerAccepted(d, { total: total, big: big }); } catch (e) {}   // busy = an ÖL! is on its way: the number is its answer
-    if (store() && W.EXTRAS.storeCare) { var c = W.EXTRAS.storeCare(total, total - 1); if (c) toast(c.text, c.opts); }   // 5 / 10 / 15: the care line of the store build
+    if (store() && W.EXTRAS.storeCare) { var c = W.EXTRAS.storeCare(total, total - 1); if (c) late(c.text, c.opts); }   // 5 / 10 / 15: the care line of the store build
     try { W.EXTRAS.award("side"); if (W.MEDALS && W.MEDALS.noteBeer) W.MEDALS.noteBeer(); } catch (e) {}
     // friends hear about a level (the server decides which); never in Spökläge
     if (!h.ghost && a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
-    if (h.ghost) { toast(I.t("ghostToast"), { id: "ghost" }); PN.rpc("stop_beer").then(function () { PN.refresh(); }); }
+    if (h.ghost) { late(I.t("ghostToast"), { id: "ghost" }); PN.rpc("stop_beer").then(function () { PN.refresh(); }); }
     else if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
@@ -292,7 +295,7 @@
     sh = { kind: kind, at: now, w0: w0, was: { last: was.last, at: was.at } };
     buzz(12, o.via === "main");
     var t = o.text || softText(kind, count(n, kind));
-    toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
+    toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, urgent: !!o.text, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
     say(t);
     clearTimeout(shT); shT = setTimeout(softSend, HOLD_MS);
     repaint();
@@ -309,7 +312,7 @@
   function softSend() {
     clearTimeout(shT); if (!sh) return;
     var q = queue(); q.push({ k: sh.kind, at: sh.at }); U.ls.setJSON(QKEY, q); sh = null;
-    if (offline()) toast(L("Ingen täckning. Det räknas när du är online igen.", "No signal. It counts when you are back online."), { id: "water", cls: "water", ms: 5000 });
+    if (offline()) late(L("Ingen täckning. Det räknas när du är online igen.", "No signal. It counts when you are back online."), { id: "water", cls: "water", ms: 5000 });
     pump();
   }
   var pumpAt = 0;
@@ -322,7 +325,7 @@
     var out = function (drop1) { pumping = false; if (drop1) { var l = queue().filter(function (y) { return y.at !== x.at; }); if (l.length) U.ls.setJSON(QKEY, l); else U.ls.del(QKEY); } };
     PN.rpc("post_soft", { p_kind: x.k === "vatten" ? "vatten" : "lask" }).then(function (r) {
       if (!r.error) { pumpAt = Date.now(); out(true); keepNote(merge(note(), PN.parseData(r.data) || {})); if (queue().length) pump(); return; }
-      if (U.missing(r.error)) { softOff = true; out(true); U.ls.del(QKEY); toast(I.t("softOff"), { ms: 5000 }); return; }
+      if (U.missing(r.error)) { softOff = true; out(true); U.ls.del(QKEY); late(I.t("softOff"), { ms: 5000 }); return; }
       if (U.errCode(r.error) === "slow_down") { pumpAt = Date.now(); out(false); pump(); return; }
       if (isNet(r)) { out(false); return; }   // the next poll tries again
       out(true); var n = note(); add(n, x.k, -1); keepNote(n); repaint();
@@ -344,7 +347,7 @@
     var B = PN.beerUndo;
     if (!B || !B.quiet || !B.open()) { toast(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); return false; }
     B.quiet(function (ok) {
-      if (!ok) { toast(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); PN.rpc("set_beer_type", { p_type: "alkfri" }); return; }
+      if (!ok) { late(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); PN.rpc("set_beer_type", { p_type: "alkfri" }); return; }
       try { var R = W.RIDE && W.RIDE._state && W.RIDE._state(); if (R && !U.drinks(me())) R.drinking = false; } catch (e) {}   // the ride list read "drank tonight" before the undo
       soft("ol0", { force: true, undo: false, action: W.MAINKIND ? W.MAINKIND.offerFree() : null, text: L("Alkoholfri öl. Räknas inte som alkohol.", "Alcohol-free beer. It does not count as alcohol.") });
     });
