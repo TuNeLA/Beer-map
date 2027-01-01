@@ -1,7 +1,8 @@
 /* PintsNow — LANDING (lane people, 1 Jan 2027; research R1-snapmap 6.4 + T6-motion S3). PN.landing (no window global). Styles: landing.css.
    Something happens on the map when something happens in the town. Before: a friend who came out just stood there, one who moved jumped.
    comes to a bar   the GL picture keeps the old row (PN.bordet._held); one DOM face falls on its new place (light, fall, squash, nod);
-                    at the landing the picture is drawn with the new row and the DOM face goes. Tag over the sign: "Lisa på Pitchers"
+                    after the squash (LAND) the picture is drawn with the new row, the others make room, and the DOM face goes (earlier = two
+                    edges of one face). Tag over the sign: "Lisa på Pitchers"
    third at a table the lamp takes one breath, then the light on the table stands still (js/mapart.js lamp). Tag: "Tre vänner på Pitchers"
    comes out (free) the same fall on the pin itself + the name for 4 s
    moves (free)     glides, only an exact pin and 6-300 px on the screen; else it fades
@@ -14,7 +15,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 60e3, QUIET = 10e3, GAP = 450, MAX = 3, LAND = 450, TAG = 620, TAG_MS = 4000, DONE = 1150;
+  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 60e3, QUIET = 10e3, GAP = 450, MAX = 3, LAND = 630, TAG = 620, TAG_MS = 4000, DONE = 1150;
   var beers0 = null, cis0 = null, last = null, gone = {}, queue = [], live = [], did = {}, stats = { landed: 0, tags: 0, lamps: 0, glides: 0, left: 0, skip: "" };
   function T(sv, en) { return W.I18N && W.I18N.lang === "en" ? en : sv; }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -132,7 +133,7 @@
     var known = gid ? p.crowds[gid].known : q.row || [], i = -1; known.forEach(function (f, n) { if (f.key === k) i = gid ? n : f.fi; });   // (a lantern counts its people over all its bars)
     var ps = q.im.parts, hit = ps.filter(function (a) { return a.pri === 1 && a.sel.indexOf('data-fi="' + i + '"') >= 0; })[0] || ps.filter(function (a) { return a.pri === 2; })[0]; if (!hit) return null;
     var z = G.zk(PN.map.getZoom()) * (q.sz || 1), b = hit.bb, all = ps.map(function (a) { return a.bb[1]; });
-    return { ll: q.ll, x: (b[0] + b[2]) / 2 * z, y: (b[1] + b[3]) / 2 * z, d: (b[2] - b[0]) * z, top: Math.min.apply(null, all) * z, me: ps.some(function (a) { return a.sel === ".cm-me"; }), town: !!gid };
+    return { ll: q.ll, x: (b[0] + b[2]) / 2 * z, y: (b[1] + b[3]) / 2 * z, d: (b[2] - b[0]) * z, top: Math.min.apply(null, all) * z, me: !gid && ps.some(function (a) { return a.sel === ".cm-me"; }), town: !!gid };   // (under a lantern I may sit at another bar: then the tag says the name of the bar)
   }
   function landBar(x) {
     var c = x.who[0], at = spot(x.id, c.key), calm = still(); if (!at) { release(x); return; }

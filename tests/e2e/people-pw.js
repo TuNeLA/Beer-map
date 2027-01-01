@@ -116,7 +116,7 @@ async function calm(b) {
   }
 }
 async function moves(b) {
-  const m0 = (ll, o) => [P(10, ll, "Maja", o), P(11, [60.1470, 15.1840], "Elin", { precise: false }), ...folk(PIT, 3, 100)], { ctx, page, errs, S } = await open(b, { beers: m0([60.1483, 15.1850]) }); await view(page, [60.1488, 15.1868], 15.4); await ready(page);
+  const m0 = (ll, o) => [P(10, ll, "Maja", o), P(11, [60.1470, 15.1872], "Elin", { precise: false }), ...folk(PIT, 3, 100)], { ctx, page, errs, S } = await open(b, { beers: m0([60.1478, 15.1840]) }); await view(page, [60.1488, 15.1868], 15.4); await ready(page);
   await page.evaluate(() => { const m = PN.s.markerById[10], r = PN.s.markerById[11]; window.__pos = []; window.__rough = 0; const f = m.setLatLng, g = r.setLatLng; m.setLatLng = function (l) { const a = f.apply(this, arguments), p = __map.latLngToContainerPoint(this.getLatLng()); __pos.push([p.x, p.y]); return a; }; r.setLatLng = function () { __rough++; return g.apply(this, arguments); }; });
   S.beers = m0([60.1490, 15.1885]); S.beers[1].lat += 0.0006; await poll(page, S); await wait(page, 2200);
   const r = await page.evaluate(() => { const p = __pos, d = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])), m = PN.s.markerById[10].getLatLng(); return { n: p.length, far: Math.hypot(p[p.length - 1][0] - p[0][0], p[p.length - 1][1] - p[0][1]), back: p.some((q, i) => i && q[0] < p[i - 1][0] - 0.5), end: [m.lat, m.lng], rough: __rough, gl: PN.landing.stats.glides, maxStep: Math.max(...d) }; });
