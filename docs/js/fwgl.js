@@ -87,8 +87,8 @@
   }
   function inst(from, n) { g.bindBuffer(g.ARRAY_BUFFER, buf.stars); for (var i = 0; i < 4; i++) { g.enableVertexAttribArray(i + 1); g.vertexAttribPointer(i + 1, 4, g.FLOAT, false, F * 4, from * F * 4 + i * 16); div(i + 1, n); } }
   function uni(p, plan, t, a, v) { g.useProgram(p.p); g.uniform1f(p.u.T, t); g.uniform1f(p.u.R, R); g.uniform1f(p.u.Q, a); g.uniform4f(p.u.V, v.x, v.y, v.k, 900); g.uniform2f(p.u.S, w, h); g.uniform3fv(p.u.P, plan.flat); }
-  function pins(holes, edge, pad) { for (var i = 0; i < holes.length; i++) { var q = holes[i], hw = (q[2] - q[0]) / 2 + pad + edge, hh = (q[3] - q[1]) / 2 + pad + edge; soft((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, hw, hh, [0, 0, 0, 1], 4, edge, 10); } }
-  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt }, holes = [[left, top, right, bottom]], a = 0..1 fade
+  function pins(holes, edge, pad, v) { for (var i = 0; i < holes.length; i++) { var q = holes[i], hw = (q[2] - q[0]) / 2 + pad + edge, hh = (q[3] - q[1]) / 2 + pad + edge; soft((q[0] + q[2]) / 2 + (v.dx || 0), (q[1] + q[3]) / 2 + (v.dy || 0), hw, hh, [0, 0, 0, 1], 4, edge, 10); } }
+  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt, lit }, holes = [[left, top, right, bottom]], a = 0..1 fade
   function draw(pane, plan, t, a, v, holes) {
     if (!start(pane)) return false;
     var t0 = W.performance.now(), i, u;
@@ -98,7 +98,7 @@
     g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     if (plan.veil) {
       var ve = 0.46 * a * plan.veil; soft(w / 2, h / 2, w / 2, h / 2, [0.016 * ve, 0.02 * ve, 0.07 * ve, ve], 0);
-      g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); if (stats.lod < 2) pins(holes, 24, 0);
+      g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); if (stats.lod < 2) { pins(holes, 24, 0, v); pins(v.lit || [], 30, -4, v); }   // v.lit = signs that shine (the golden year on the lake)
     }
     if (stats.lod < 1) glow(plan, t, a, v);
     var sp = PN.fw.span(plan, t), n = sp[1] - sp[0]; stats.stars = n; g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
@@ -109,7 +109,7 @@
     }
     useSoft();
     plan.hearts.forEach(function (q) { u = (t - q.t) / 0.3; if (u < 0 || u > 1) return; var c = plan.cols[q.c], f = (1 - u) * (1 - u) * a, r = q.r * (0.75 + 0.5 * u) * v.k * 1.5; soft(v.x + q.x * v.k, v.y - q.y * v.k, r, r, [(0.55 + 0.45 * c[0]) * f, (0.55 + 0.45 * c[1]) * f, (0.55 + 0.45 * c[2]) * f, 0.7 * f], 2); });
-    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, 6, 1); }
+    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, 6, 1, v); }
     i = W.performance.now() - t0; stats.frames++; stats.ms += i; stats.max = Math.max(stats.max, i);
     return true;
   }

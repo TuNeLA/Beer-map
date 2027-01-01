@@ -69,6 +69,21 @@
     return { x: p.x, y: p.y, k: k * Math.max(0.6, Math.min(1.7, Math.pow(2, zoomNow() - an.z))), w: c.w, h: c.h, R: c.R, tilt: pitch() > 30 };
   }
   function anchor(c, from) { var x = from ? from.x : c.w * 0.5, y = from ? from.y : c.h * 0.62; return { ll: toLL(x, y) || [0, 0], z: zoomNow(), from: !!from }; }
+  // The golden year on the lake keeps its light when the map goes dark: its corners are read once from the map's own data
+  // (pn-ny = js/yearsign.js, pn-o-year = js/mapobj.js) → boxes on the screen [[left, top, right, bottom]]
+  var box = {};
+  function shine() {
+    var m = glm(), out = []; if (!m) return out;
+    ["pn-ny", "pn-o-year"].forEach(function (id) {
+      try {
+        var s = m.getSource(id), d = s && (s._data && s._data.geojson || s._data), b = box[id]; if (!d || !d.features || !d.features.length) return;
+        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
+        var p = [[0, 1], [2, 1], [2, 3], [0, 3]].map(function (k) { return m.project([b.q[k[0]], b.q[k[1]]]); }), x = p.map(function (q) { return q.x; }), y = p.map(function (q) { return q.y; });
+        out.push([Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]);
+      } catch (e) {}
+    });
+    return out;
+  }
   // something lies over the map (a sheet, a game, the camera), or a safety function runs
   function covered() {
     var s = D.getElementById("sheet"), m = null; if (s && !s.hidden) return true;
@@ -91,7 +106,7 @@
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
-    var plan = null, an = null, t1 = 0, holes = [], chk = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
     var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
@@ -99,14 +114,15 @@
         if (!plan || !sky()) return;
         var c = sky().ctx(), now = W.performance.now(); if (!c) return;
         var T = sc.fix != null ? sc.fix : rm ? sc.still : o.t0 ? (S().clock() - o.t0) / 1000 : t - t1; stats.t = T; if (sc.fix != null) a = 1;
-        if (now - chk > 250) { chk = now; over = covered(); holes = sky().holes(); stats.over = over ? 1 : 0; }
+        if (now - chk > 250) { chk = now; over = covered(); holes = sky().holes(); lit = shine(); stats.over = over ? 1 : 0; }
         if (over) { PN.fwgl.hide(); return; }
         if (!an) an = anchor(c, o.from);
-        var v = view(an, c); if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
+        var v = view(an, c); if (chk === now) { ax = v.x; ay = v.y; } v.dx = v.x - ax; v.dy = v.y - ay;   // between two looks (250 ms) the pools of light move with the map
+        if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
         if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
         if (!rm && sc.fix == null) pace(now, sc);
         var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
-        sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
+        v.lit = lit; sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
       } };
     load().then(function () {
       sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }
