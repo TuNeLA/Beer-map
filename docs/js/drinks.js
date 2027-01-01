@@ -51,8 +51,8 @@
   var NEWS = [
     { k: "drinkFriend", f: function (d) { return L(d.name + " dricker " + d.drink + " ikväll.", d.name + " is drinking " + d.drink + " tonight."); } },
     { k: "drinkFriend", f: function (d) { return L(d.name + " är ute och har " + d.drink + " i glaset.", d.name + " is out with " + d.drink + " in the glass."); } },
-    { k: "drinkFriend", f: function (d) { return L("Kvällens val för " + d.name + ": " + d.drink + ".", "Tonight's choice for " + d.name + ": " + d.drink + "."); } },
-    { k: "drinkMe", f: function (d) { return L("Du dricker " + d.drink + " ikväll.", "You are drinking " + d.drink + " tonight."); } },
+    { k: "drinkFriend", f: function (d) { return L(d.name + " tar " + d.drink + " ikväll.", d.name + " is having " + d.drink + " tonight."); } },
+    { k: "drinkMe", f: function (d) { return L("Du har " + d.drink + " i glaset ikväll.", "You have " + d.drink + " in your glass tonight."); } },
     { k: "drinkAnon", f: function (d) { return L("Någon i " + d.stad + " dricker " + d.drink + ".", "Someone in " + d.stad + " is drinking " + d.drink + "."); } }
   ];
 
@@ -271,7 +271,7 @@
     };
     W.OUTBOX.flush("tap").then(end, end);
   }
-  function lineOf(h) { var l = h.line; late(l.text, { ms: 8000, id: "dk", action: l.err && l.err.code === 1 ? { label: L("Slå på plats", "Turn on"), fn: function () { PN.locError(l.err); } } : null }); }
+  function lineOf(h) { var l = h.line; late(l.text, { ms: 8000, id: "dk", action: l.err && l.err.code === 1 ? { label: L("Slå på", "Turn on"), fn: function () { PN.locError(l.err); } } : null }); }
   function answer(h, r) {
     if (hold !== h) return;
     if (r.error && (isNet(r) || r.status === 401)) {   // no answer (401: the locked phone sent it with an old token). k = null: the phone slept, and the queue has done it already
@@ -418,9 +418,9 @@
   // true = it is taken care of (js/barsplus.js setType stops). false = too late to undo: the old way, with a true text.
   function beerWasFree() {
     var B = PN.beerUndo;
-    if (!B || !B.quiet || !B.open()) { toast(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); return false; }
+    if (!B || !B.quiet || !B.open()) { toast(L("Ändrad till alkoholfri. Den räknas fortfarande i kvällens antal.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); return false; }
     B.quiet(function (ok) {
-      if (!ok) { late(L("Sparad som alkoholfri. Den är kvar i antalet.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); PN.rpc("set_beer_type", { p_type: "alkfri" }); return; }
+      if (!ok) { late(L("Ändrad till alkoholfri. Den räknas fortfarande i kvällens antal.", "Saved as alcohol-free. It stays in the count."), { ms: 5000, id: "water" }); PN.rpc("set_beer_type", { p_type: "alkfri" }); return; }
       try { var R = W.RIDE && W.RIDE._state && W.RIDE._state(); if (R && !U.drinks(me())) R.drinking = false; } catch (e) {}   // the ride list read "drank tonight" before the undo
       soft("ol0", { force: true, undo: false, action: W.MAINKIND ? W.MAINKIND.offerFree() : null, text: L("Alkoholfri öl. Räknas inte som alkohol.", "Alcohol-free beer. It does not count as alcohol.") });
     });

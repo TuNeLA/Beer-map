@@ -398,7 +398,7 @@
     css();
     var g = o.group ? String(o.group).slice(0, 40) : "";
     var box = mk("div", { class: "pn-prime", role: "dialog", "aria-label": "Notiser" }, [
-      mk("div", { class: "pn-prime-t", text: "🔔 Vet när " + (g || "gänget") + " drar ut" }),
+      mk("div", { class: "pn-prime-t", text: "🔔 Få veta när " + (g || "gänget") + " drar ut" }),
       mk("div", { class: "pn-prime-s", text: I18N.L("Högst 4 per kväll, plus chatt och SOS. Stäng av när du vill.", "At most 4 a night, plus chat and SOS. Turn it off any time.") })
     ]);
     var yes = mk("button", { type: "button", class: "ds-btn ds-btn-primary", "data-prime": "yes", text: "Slå på" });

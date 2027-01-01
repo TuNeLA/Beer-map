@@ -10,7 +10,7 @@
       stand at the left edge. The dock does not turn (ÖL! is in the middle, Grupper is at the left already).
       To try it: open the app with ?hand=left (back: ?hand=right).
    3. No dead grey button (research T1-buttons 15): needs() = grey but alive, say() = one line over the button,
-      askYear() = "Välj året du är född." under the field. */
+      askYear() = "Välj vilket år du är född." under the field. */
 (function () {
   "use strict";
   var W = window, D = document, R = D.documentElement, FIT = "olnu.iosfit", LH = "olnu.lh";
@@ -72,7 +72,7 @@
     var clear = function () { at.classList.remove("hd-miss"); if (msg.classList.contains("hd-say")) { msg.className = "sf-age-msg"; msg.textContent = ""; } };
     [].forEach.call(box.querySelectorAll(".hd-miss"), function (x) { x.classList.remove("hd-miss"); });
     at.classList.add("hd-miss"); msg.className = "sf-age-msg hd-say";
-    msg.textContent = at === bd ? L("Svara om du har fyllt år i år.", "Answer if you have had your birthday this year.") : L("Välj året du är född.", "Choose the year you were born.");
+    msg.textContent = at === bd ? L("Har du fyllt år i år? Tryck Ja eller Nej.", "Answer if you have had your birthday this year.") : L("Välj vilket år du är född.", "Choose the year you were born.");
     sel.addEventListener("change", clear, { once: true, capture: true });   // capture: before safety.js writes its own line
     if (bd) bd.addEventListener("click", clear, { once: true, capture: true });
     try { at.scrollIntoView({ block: "center" }); } catch (e) {}
@@ -112,9 +112,9 @@
   }
   function rows(body) {
     var hub = body && body.querySelector(".set-hub"), om = body && body.querySelector('.set-page[data-pg="om"] .ds-list');
-    if (hub && !hub.querySelector(".hd-lh")) hub.insertBefore(row("hd-lh", "hand", L("Knappar till vänster", "Buttons on the left"), L("Bra i vänster hand", "Good in the left hand"), left,
+    if (hub && !hub.querySelector(".hd-lh")) hub.insertBefore(row("hd-lh", "hand", L("Knappar till vänster", "Buttons on the left"), L("För dig som håller mobilen i vänster hand", "For you who hold the phone in the left hand"), left,
       function (v) { ls(LH, v ? "1" : null); paint(); again(); }), hub.querySelector(".set-r-bjud"));
-    if (om && !om.querySelector(".hd-fit") && hasBug()) om.appendChild(row("hd-fit", "mobile", L("Använd hela skärmen", "Use the whole screen"), L("ÖL!-knappen står längre ner", "The beer button stands lower"), function () { return ls(FIT) !== "0"; },
+    if (om && !om.querySelector(".hd-fit") && hasBug()) om.appendChild(row("hd-fit", "mobile", L("Använd hela skärmen", "Use the whole screen"), L("ÖL!-knappen sitter längre ner", "The beer button stands lower"), function () { return ls(FIT) !== "0"; },
       function (v) { ls(FIT, v ? null : "0"); fit(); again(); }));
   }
 

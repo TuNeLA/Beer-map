@@ -57,7 +57,7 @@
       return H.P("M30,80 C28,68 40,64 50,64 C60,64 72,68 70,80Z", "#747c86") + body(H, g) + H.cel("M22,101 L24,81 C29,78.6 34,77 39.4,75.4 L50,87 L60.6,75.4 C66,77 71,78.6 76,81 L78,101Z", c, { w: [1.6, 1.2], v: [0.8, 0.8] }) +
         H.S("M23.4,87 Q36,91 50,90 Q64,91 76.6,87 M22.6,94.4 Q36,98 50,97.4 Q64,98 77.4,94.4", d, 1.3) + H.S("M50,87 V101", "#c9ced6", 1.2) + H.P("M38,75 C40,86 60,86 62,75 L58,75 C56,81 44,81 42,75Z", "#747c86") + H.S("M47,82 L46.6,89 M53,82 L53.4,89", "#eef0ec", 0.9);
     }],
-    [40, ["Vinterjacka med luvkant", "Winter parka"], function (s, H) {
+    [40, ["Parkas med pälskrage", "Winter parka"], function (s, H) {
       var c = pick(s, H), d = H.shade(c, -0.24), f = "#b99a72";
       return H.cel("M27,84 C22,64 38,59 50,59 C62,59 78,64 73,84Z", c, { w: [1.2, 1], v: [0.6, 0.6] }) + H.S("M29,82 C26,66 39,61.6 50,61.6 C61,61.6 74,66 71,82", f, 5.6) + body(H, c) + H.S("M50,84 V101", d, 3) + H.S("M50,84 V101", "#c9ced6", 0.9) +
         H.S("M30,76.6 C35,86 43,87.6 50,87.6 C57,87.6 65,86 70,76.6", f, 5.6) + H.S("M30,76.6 C35,86 43,87.6 50,87.6 C57,87.6 65,86 70,76.6", H.shade(f, 0.34), 1.9, ' stroke-dasharray=".8 1.8"') + H.S("M6,95 H94", d, 0.9) + H.R(26, 96, 12, 6, 1.6, d) + H.R(62, 96, 12, 6, 1.6, d);
@@ -282,12 +282,12 @@
   };
 
   /* ---------- the new parts of the editor: [tab, key, [sv, en], names, mode]. js/avatar-rooms.js puts them in the rooms Kläder and Extra ---------- */
-  var AUTO = ["Passar till tröjan", "Goes with the top"];
+  var AUTO = ["Matchar tröjan", "Goes with the top"];
   function tabs(A) {
     var B = PN.figure ? PN.figure.BODY.map(function (b) { return b.n; }) : [];
     return [["legs", "bt", ["Byxor", "Trousers"], [AUTO].concat(LEGS.map(function (x) { return x[0]; }))], ["feet", "so", ["Skor", "Shoes"], [AUTO].concat(SHOES.map(function (x) { return x[0]; }))], ["body", "bo", ["Kropp", "Body"], B],
-      ["aid", "ad", ["Hörselhjälp", "Hearing aid"], [["Ingen", "None"], ["Höger öra", "Right ear"], ["Vänster öra", "Left ear"], ["Båda öronen", "Both ears"], ["Implantat, höger", "Implant, right"], ["Implantat, vänster", "Implant, left"], ["Implantat, båda", "Implant, both"]]],
-      ["aidc", "al", ["Hörselhjälpens färg", "Hearing aid colour"], A.NAMES.uc, "sw"], ["seat", "st", ["Rullstol", "Wheelchair"], [["Ingen", "None"], ["Rullstol", "Wheelchair"]]], ["seatc", "sl", ["Rullstolens färg", "Wheelchair colour"], A.NAMES.uc, "sw"]];
+      ["aid", "ad", ["Hörapparat", "Hearing aid"], [["Ingen", "None"], ["Höger öra", "Right ear"], ["Vänster öra", "Left ear"], ["Båda öronen", "Both ears"], ["CI, höger öra", "Cochlear implant, right"], ["CI, vänster öra", "Cochlear implant, left"], ["CI, båda öronen", "Cochlear implant, both"]]],
+      ["aidc", "al", ["Hörapparatens färg", "Hearing aid colour"], A.NAMES.uc, "sw"], ["seat", "st", ["Rullstol", "Wheelchair"], [["Ingen", "None"], ["Rullstol", "Wheelchair"]]], ["seatc", "sl", ["Rullstolens färg", "Wheelchair colour"], A.NAMES.uc, "sw"]];
   }
   /* ---------- into the lists of js/avatar.js. MAX holds the new keys, so the drawing and clean() know them ---------- */
   var KEYS = { bo: 4, bt: LEGS.length, so: SHOES.length, st: 1, sl: 19, ad: 6, al: 19, bc: 22 };

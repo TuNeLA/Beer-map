@@ -201,16 +201,18 @@
       h("div", { class: "mn-inst-act" }, [go, h("p", { class: "mn-inst-sub", text: L("Sen visar vi hur du lägger appen på hemskärmen.", "Next we show you how to put the app on your home screen.") })])
     ]));
   }
-  // the reason is the group: "Vet när Ludvika Lager går ut". A long name: 18 signs, then "…"
-  function title1() {
+  // The title says what to do. The reason stands under it: "Då får du en notis när Ludvika Lager drar ut." (review 1 Jan 2027: "Vet när Ludvika Lager
+  // går ut" read like the best-before date of a beer, and it did not say "install"). A long name: 18 signs, then "…"
+  function title1() { return L("Lägg PintsNow på hemskärmen", "Add PintsNow to your home screen"); }
+  function why1() {
     var c = null; try { c = !grp && window.WARM && window.WARM.get ? window.WARM.get("my_groups", {}) : null; } catch (e) {}
     var g = String(grp || (c && Array.isArray(c.data) && c.data[0] && c.data[0].name) || "").trim(); if (g.length > 18) g = g.slice(0, 18).trim() + "\u2026";
-    return g ? L("Vet när ", "Know when ") + g + L(" går ut", " goes out") : L("Lägg PintsNow på hemskärmen", "Add PintsNow to your home screen");
+    return L("Då får du en notis när " + (g || "vännerna") + " drar ut.", "Then you get a notification when " + (g || "your friends") + (g ? " goes out." : " go out."));
   }
   function lead1(k) {
-    if (k === "ios") { var d = U.iosDoor ? U.iosDoor() : "menu", five = d === "menu" || d === "dots"; return L("Notiser på iPhone kräver att appen ligger på hemskärmen. ", "Notifications on iPhone need the app on the home screen. ") + (five ? L("Fem tryck.", "Five taps.") : L("Fyra tryck.", "Four taps.")); }
+    if (k === "ios") return why1() + " " + L("På iPhone går det bara från hemskärmen.", "On iPhone it only works from the home screen.");
     if (k === "inapp") return L("På hemskärmen startar appen snabbare, och du får notiser.", "From the home screen the app starts faster, and you get notifications.");
-    return prompt ? L("Ett tryck, sen ligger den på hemskärmen.", "One tap, and it is on your home screen.") : L("Tre tryck, sen ligger den på hemskärmen.", "Three taps, and it is on your home screen.");
+    return why1() + " " + (prompt ? L("Ett tryck räcker.", "One tap is enough.") : L("Tre tryck.", "Three taps."));
   }
   function guide(k, n) {
     act = h("div", { class: "mn-inst-act" });

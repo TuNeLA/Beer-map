@@ -394,7 +394,7 @@
     } else {
       p.appendChild(D.createTextNode(L("Du svarade inte i tid. De ser din senaste plats.", "You did not answer in time. They see your last place.")));
       card = PN.alarm.card({ kind: "quiet", icon: "bell", title: L("Dina vänner har fått ett larm", "Your friends got an alarm"), body: [p], btns: [
-        { t: L("Jag är okej", "I am OK"), s: L("Dina vänner får veta.", "Your friends are told."), icon: "check", cls: "pri big", fn: function () { okay(function () { closed(); tellWalk(L("Jag är okej. Larmet var falskt.", "I am OK. It was a false alarm.")); }); } },
+        { t: L("Jag är okej", "I am OK"), s: L("Dina vänner får veta.", "Your friends are told."), icon: "check", cls: "pri big", fn: function () { okay(function () { closed(); tellWalk(L("Jag är okej. Det var falskt larm.", "I am OK. It was a false alarm.")); }); } },
         { t: L("Jag är hemma", "I am home"), icon: "home", fn: function () { closed(); athome(); } }] });
     }
     card.appendChild(two);

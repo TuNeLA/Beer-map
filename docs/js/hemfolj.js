@@ -293,7 +293,7 @@
     call("walk_end", { p_id: mine.id, p_reason: "stop" }).then(function (r) {
       if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
       onMine(A.parseData(r.data));
-      A.toast(L("Delningen är av. Ingen ser dig längre.", "Sharing is off. Nobody sees you any more."), { id: "hf-stop", kind: "safety" });
+      A.toast(L("Följ mig hem är av. Din pin syns som vanligt.", "Follow me home is off. Your pin shows as usual."), { id: "hf-stop", kind: "safety" });
       poll(true);
     });
   }
@@ -502,7 +502,7 @@
       if (!row) return null;
       var on = mine && mine.live;
       return row({ icon: "home", cls: "hf-taxi", title: L("Följ mig hem", "Walk me home"),
-        sub: on ? L("På nu. Tryck för att visa.", "On now. Tap to show.") : L("Vänner ser dig gå hem. Håll skärmen på.", "Friends see you walk home. Keep the screen on."),
+        sub: on ? L("På nu. Tryck för att visa.", "On now. Tap to show.") : L("Vänner ser dig gå hem. Ha skärmen tänd.", "Friends see you walk home. Keep the screen on."),
         fn: function () { openStart({}); } });
     },
     open: openStart,

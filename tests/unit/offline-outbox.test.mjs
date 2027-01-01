@@ -135,7 +135,7 @@ T("a server that answers after 20 seconds: the tap times out, the beer lands lat
 T("the words at the tap: whose fault it is, and no promise that an iPhone cannot keep", async () => {
   const s = server(), w = phone(s); off(s, w); const add = (k) => w.X8.add(spot, false, w.now(), 0, k).text;
   assert.equal(add(""), "Ölen är sparad. Den skickas när du har nät."); assert.equal(add("vin"), "2 drycker är sparade. Öppna appen när du har nät.");
-  w.X8.why = () => "down"; assert.equal(add(""), "3 drycker är sparade. Servern är nere, de skickas sen."); const w2 = phone(server()); w2.X8.why = () => "down"; assert.equal(w2.X8.add(spot, false, w2.now(), 0, "").text, "Ölen är sparad. Servern är nere, den skickas sen.");
+  w.X8.why = () => "down"; assert.equal(add(""), "3 drycker är sparade. Servern är nere, de skickas sen."); const w2 = phone(server()); w2.X8.why = () => "down"; assert.equal(w2.X8.add(spot, false, w2.now(), 0, "").text, "Ölen är sparad. Den räknas så fort servern är igång igen.");
 });
 T("after 05:00: nothing counts in the new night, it is told once; a tap that may have arrived is not told", async () => {
   const s = server(), w = phone(s); off(s, w); await cellar(s, w, ["", "vin"]);

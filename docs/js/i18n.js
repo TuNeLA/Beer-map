@@ -528,7 +528,7 @@
       done: "Klar", show: "Visa kod",
       fail: "Något gick fel. Försök igen.",
       notif: "Notiser om vänner och kaos",
-      notifAskTitle: "🔔 Vet när gänget drar ut", notifAskText: "Få en notis när dina vänner går ut, skriver i chatten eller kallar in dig. Du väljer själv vilka i Inställningar → Notiser & ljud. Max en kaos-notis per kväll.",
+      notifAskTitle: "🔔 Få veta när gänget drar ut", notifAskText: "Få en notis när dina vänner går ut, skriver i chatten eller kallar in dig. Du väljer själv vilka i Inställningar → Notiser & ljud. Max en kaos-notis per kväll.",
       notifBlockedHelp: "Notiser är blockerade. iPhone: Inställningar → Notiser → PintsNow. Android: tryck på låset 🔒 vid adressen → Behörigheter → Notiser.",
       notifOn: "Notiser är på.", notifOff: "Notiser är av.",
       notifDenied: "Notiser är blockerade. Tillåt dem i webbläsarens inställningar.",

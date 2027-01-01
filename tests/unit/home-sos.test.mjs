@@ -29,7 +29,7 @@ test("no position at all: the SOS goes out, says 'unknown', and the card tells m
   const p = await send(phone({ fix: null, beer: null, ci: null, count: 0 }));
   const s = p.pushes("sos"); assert.equal(s.length, 1); assert.deepEqual([s[0].body.lat, s[0].body.lng], [0, 0]);
   assert.equal(p.lines().length, 2); for (const l of p.lines()) { assert.ok(l.startsWith(HEAD)); assert.match(l, /Jag vet inte var jag är\./); assert.doesNotMatch(l, /http/); }
-  assert.match(p.card().textContent, /SOS nådde 4 telefoner/); assert.match(p.card().textContent, /Telefonen vet inte var du är/);
+  assert.match(p.card().textContent, /SOS nådde 4 telefoner/); assert.match(p.card().textContent, /Telefonen hittar dig inte\. Det står i larmet\./);
 });
 test("no position now, but a check-in: the bar and its time go out", async () => {
   const p = await send(phone({ fix: null, beer: null }));

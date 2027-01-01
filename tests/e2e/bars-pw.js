@@ -86,7 +86,7 @@ async function lines(browser, vp) {
   ok("hours unknown: 'Vi vet inte när de har öppet' + Ring (44 px, the bar's number)", l && /Vi vet inte när de har öppet\. Ring/.test(l.t || "") && /^tel:\+?\d{6,}/.test(l.href || "") && l.h >= 44 && !l.out, l);
   const side = await page.evaluate(() => [...document.querySelectorAll(".leaflet-popup .bhr-lines .bhr-l")].map((p) => { const a = p.querySelector("svg").getBoundingClientRect(), b = p.querySelector("span").getBoundingClientRect(); return a.right <= b.left + 1 && a.top < b.bottom && a.bottom > b.top; }));
   ok("the picture of a line stands beside its words, not over them", side.length === 2 && side.every(Boolean), side);
-  ok("a red day says that the hours can be others", l && /I dag är det testdagen\. Tiderna kan vara andra\./.test(l.t || ""), l);
+  ok("a red day says that the hours can be others", l && /I dag är det testdagen\. Öppettiderna kan vara annorlunda\./.test(l.t || ""), l);
   ok(`${w} lines: no page errors`, errs.length === 0, errs); await ctx.close();
 }
 

@@ -41,7 +41,7 @@
     // lane offline: the line also says what waits on this phone, what just arrived, and whose fault it is
     "x8.wait": "{what} väntar på nät", "x8.age": "data från {time}",
     "x8.came1": "1 dryck kom fram", "x8.came": "{n} drycker kom fram",
-    "x8.down": "Servern är nere. Drycker sparas.", "x8.down1": "Servern är nere. 1 dryck är sparad.", "x8.downN": "Servern är nere. {n} drycker är sparade.",
+    "x8.down": "Servern är nere. Det du loggar sparas.", "x8.down1": "Servern är nere. 1 dryck är sparad.", "x8.downN": "Servern är nere. {n} drycker är sparade.",
     "x8.weak": "Dåligt nät · data från {time}"
   };
   var PEN = {

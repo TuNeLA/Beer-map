@@ -2,7 +2,7 @@
    Before: "Till kartan – se gänget", and a new person had to find a face on a map that he or she had never seen. Now the page says who of
    this group is out right now, and the big button says skål to that friend: the friend card (js/friendcard.js) opens with the answer in it.
    js/join.js calls place(o) after each repaint of its page. The row is there from the first moment (64 px), so nothing jumps.
-     look   we ask                                    big: Till kartan – se gruppen
+     look   we ask                                    big: Se gruppen på kartan
      out    "Lisa är ute", the place                  big: Skåla med Lisa      quiet: Till kartan
      none   "Ingen i Ludvika Lager är ute just nu."   big: Till kartan         quiet: Säg hej i gruppen (the words stand in the field, the person sends them)
      dunno  no answer in 6 s                          big: Till kartan         we say nothing that we do not know
@@ -60,7 +60,7 @@
     if (c.st === "none" && !c.hi) c.hi = button("ds-btn-secondary jf-hi", L("Säg hej i gruppen", "Say hi to the group"), "chat", function () { hello(c); });
     at = after(act, at, c.row); if (c.big) at = after(act, at, c.big);
     at = after(act, at, go); if (c.hi) after(act, at, c.hi);
-    go.textContent = c.st === "look" ? L("Till kartan – se gruppen", "To the map – see the group") : L("Till kartan", "To the map");
+    go.textContent = c.st === "look" ? L("Se gruppen på kartan", "To the map – see the group") : L("Till kartan", "To the map");
     // one amber button: the skål, else "Öppna i Safari" (inside Messenger after a join, release 26), else the map
     var saf = act.querySelector(".ga-go"), amber = c.big || saf || go;
     [go, saf].forEach(function (x) { if (!x) return; x.classList.toggle("btn-amber", x === amber); x.classList.toggle("ds-btn-primary", x === amber); x.classList.toggle("ds-btn-secondary", x !== amber); });

@@ -300,7 +300,7 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await shot(page, "settings-vis", w);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="vanner"]'); if (b) b.click(); }, SEG); await wait(page, 600);
     const vn = await page.evaluate((q) => { const s = document.querySelector(q); return s && s.nextElementSibling ? s.nextElementSibling.textContent : null; }, SEG);
-    ok(`[${w}] T-09 Mina grupper note: friends outside the groups see only the area, others nothing`, /Vänner som inte är med i en grupp ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
+    ok(`[${w}] T-09 Mina grupper note: friends outside the groups see only the area, others nothing`, /Vänner utanför dina grupper ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="alla"]'); if (b) b.click(); }, SEG); await wait(page, 400);
     await ctx.close();
   }

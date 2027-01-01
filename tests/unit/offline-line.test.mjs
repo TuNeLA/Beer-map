@@ -21,13 +21,13 @@ test("the words: my own things first, then whose fault, then the age of the data
   const X = phone(json({})).X8._line, b = { time: "21:14", taps: [] };
   const rows = [[{ came: 1 }, "1 dryck kom fram"], [{ came: 4, wait: 0, off: true }, "4 drycker kom fram"], [{ wait: 1, off: true }, "1 dryck väntar på nät · data från 21:14"], [{ wait: 2 }, "2 drycker väntar på nät"],
     [{ wait: 2, taps: ["Hemma"], off: true }, "Hemma och 2 drycker väntar på nät · data från 21:14"], [{ taps: ["Blockeringen"], stale: true }, "Blockeringen väntar på nät · data från 21:14"],
-    [{ why: "down" }, "Servern är nere. Drycker sparas."], [{ why: "down", wait: 2 }, "Servern är nere. 2 drycker är sparade."], [{ why: "down", wait: 1 }, "Servern är nere. 1 dryck är sparad."], [{ why: "down", own: "Vi bygger om. Tillbaka 06:00.", wait: 1 }, "Vi bygger om. Tillbaka 06:00."],
+    [{ why: "down" }, "Servern är nere. Det du loggar sparas."], [{ why: "down", wait: 2 }, "Servern är nere. 2 drycker är sparade."], [{ why: "down", wait: 1 }, "Servern är nere. 1 dryck är sparad."], [{ why: "down", own: "Vi bygger om. Tillbaka 06:00.", wait: 1 }, "Vi bygger om. Tillbaka 06:00."],
     [{ busy: true, s: 20 }, "Servern är seg. Igen om 20 s"], [{ off: true }, "Offline · data från 21:14"], [{ off: true, time: "" }, "Offline · ingen täckning just nu"], [{ why: "weak", stale: true }, "Dåligt nät · data från 21:14"], [{ stale: true }, "Data från 21:14 · uppdaterar…"]];
   for (const [o, text] of rows) assert.equal(X({ ...b, ...o }), text);
   const E = phone(json({}), { lang: "en" }).X8._line; assert.equal(E({ ...b, wait: 2, taps: ["Home"] }), "Home and 2 drinks waiting for signal"); assert.equal(E({ ...b, why: "down" }), "Our server is down. Drinks are saved.");
 });
 test("our page answers and the database does not for 6 minutes: 'Servern är nere', asked at most once in 2 minutes, past every cache", async () => {
-  const w = phone(json({ on: false })); w.poll(); await w.dead(6); assert.equal(w.line(), "Servern är nere. Drycker sparas."); assert.ok(w.asked.length >= 1 && w.asked.length <= 3, String(w.asked.length)); assert.match(w.asked[0][0], /^\.\/status\.json\?t=\d+$/); assert.equal(w.asked[0][1], "no-store");
+  const w = phone(json({ on: false })); w.poll(); await w.dead(6); assert.equal(w.line(), "Servern är nere. Det du loggar sparas."); assert.ok(w.asked.length >= 1 && w.asked.length <= 3, String(w.asked.length)); assert.match(w.asked[0][0], /^\.\/status\.json\?t=\d+$/); assert.equal(w.asked[0][1], "no-store");
 });
 test("a short blip (2 failed polls, data under 2 minutes old) says nothing and asks nothing", async () => { const w = phone(json({})); w.poll(); await w.dead(1); assert.equal(w.line(), ""); assert.equal(w.asked.length, 0); });
 test("our page does not answer either, or hangs: a weak network, not our fault", async () => {
@@ -47,7 +47,7 @@ test("docs/status.json is there, off, and sw.js lets it through to the network",
 // Before: a red box until the person tapped "Försök igen". The net came back and nothing happened, and the drinks stayed on the phone.
 const sign = (w, ok) => { w.PN = { s: { authed: false } }; w.tries = []; w.again = () => { w.tries.push(w.now()); if (ok()) { w.PN.s.authed = true; w.poll(); } else w.X8.signFail(w.again); }; w.X8.signFail(w.again); };
 test("no answer to the sign-in: the calm line, and it tries again by itself, slower and slower", async () => {
-  const w = phone(json({ on: false })); sign(w, () => false); await w.tick(3000); assert.equal(w.line(), "Servern är nere. Drycker sparas."); await w.tick(10 * 60e3);
+  const w = phone(json({ on: false })); sign(w, () => false); await w.tick(3000); assert.equal(w.line(), "Servern är nere. Det du loggar sparas."); await w.tick(10 * 60e3);
   assert.ok(w.tries.length >= 5 && w.tries.length <= 9, w.tries.length + " tries in 10 minutes"); assert.ok(w.tries[0] - T0 < 20e3);
 });
 test("the net is back, or the app is opened again: the sign-in starts at once, then the line goes and it stops", async () => {
@@ -56,7 +56,7 @@ test("the net is back, or the app is opened again: the sign-in starts at once, t
     up = true; w.navigator.onLine = true; wake(w); await w.tick(1500); assert.equal(w.tries.length, 1); await w.tick(10 * 60e3); assert.equal(w.tries.length, 1, "signed in: no more tries"); assert.equal(w.line(), "");
   }
 });
-test("10 seconds of silence at the start: the line says so, before the last try has failed", async () => { const w = phone(json({})); w.PN = { s: { authed: false } }; w.X8.signStart(); await w.tick(9e3); assert.equal(w.line(), ""); await w.tick(3e3); assert.equal(w.line(), "Servern är nere. Drycker sparas."); });
+test("10 seconds of silence at the start: the line says so, before the last try has failed", async () => { const w = phone(json({})); w.PN = { s: { authed: false } }; w.X8.signStart(); await w.tick(9e3); assert.equal(w.line(), ""); await w.tick(3e3); assert.equal(w.line(), "Servern är nere. Det du loggar sparas."); });
 test("a tap on ÖL! before the sign-in is ready: 5 seconds, then it is kept with the time of the tap; in time = the normal tap. Never both", async () => {
   const S = src("js/app-beer.js"); for (const [ms, want, acc] of [[2000, "go", 1], [5600, "keep", 1], [null, "keep", 1], [9000, "go", 0]]) {   // acc 0: no account yet, a question can be on the screen
     const w = phone(json({})); if (acc) w._store["olnu.auth"] = JSON.stringify({ user: { id: "aaaaaaaa-1" } }); w.PN = { s: { authed: false, busy: false } }; let ok; w.signIn = () => new Promise((r) => { ok = r; }); w.got = [];

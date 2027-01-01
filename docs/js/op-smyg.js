@@ -125,7 +125,7 @@
     }
     function draw() { var s = K.s, ph = s.phase; if (ph === "tell") sTell(); else if (ph === "end") sEnd(); else if (s.queue && s.queue.length) sDeal(); else sHome(); }
     return { start: start, resume: draw, who: function () { if (K.s && K.s.on) people(); else K.who({ min: 3, max: 10, named: true, force: true, ok: begin }); },
-      how: [["Alla får ett mål och ett hemligt uppdrag. Håll fingret på kortet för att se ditt.", "Everybody gets a target and a secret mission. Hold your finger on the card to see yours."], ["Lyckas du under kvällen? Säg \"Smyg!\" och öppna Smygjakten. Målet säger ja: en poäng och ett nytt uppdrag.", "Did it work during the evening? Say \"Sneak!\" and open the hunt. The target says yes: one point and a new mission."],
+      how: [["Alla får en person att lura och ett hemligt uppdrag. Håll fingret på kortet för att se ditt.", "Everybody gets a target and a secret mission. Hold your finger on the card to see yours."], ["Lyckas du under kvällen? Säg \"Smyg!\" och öppna Smygjakten. Erkänner personen får du en poäng och ett nytt uppdrag.", "Did it work during the evening? Say \"Sneak!\" and open the hunt. The target says yes: one point and a new mission."],
         ["Märker någon vad du håller på med får den personen poängen.", "If somebody sees what you are up to, that person gets the point."], ["Avsluta och avslöja när ni vill. Då läses alla hemliga uppdrag upp.", "End and reveal whenever you like. Then all secret missions are read out."]] };
   }
   PN.onephone.reg("smyg", make, { MISSIONS: MISSIONS, circle: circle, win: win, caught: caught, leave: leave, join: join, alive: alive, hunters: hunters, mission: mission });

@@ -154,7 +154,7 @@
     live: { l: ["Livemusik", "Live music"], no: ["Ingen livemusik de närmaste 7 dagarna", "No live music in the next 7 days"], ev: ["live"], vt: ["livescen"], b: ["Ställen med livemusik", "Places with live music"] },
     dj: { l: ["Dans och dj", "Clubs and DJs"], no: ["Ingen dj-kväll de närmaste 7 dagarna", "No DJ night in the next 7 days"], ev: ["dj", "party"], vt: ["nattklubb"], b: ["Nattklubbar", "Clubs"] },
     standup: { l: ["Standup", "Standup"], no: ["Ingen standup de närmaste 7 dagarna", "No standup in the next 7 days"], ev: ["standup"] }, sport: { l: ["Matcher", "Matches"], no: ["Ingen match de närmaste 7 dagarna", "No match in the next 7 days"], ev: ["sport"], pubs: 1, vt: ["sportbar"], rx: /sports? ?bar|sports|learys/, b: ["Krogar som visar sport", "Bars that show sports"] },
-    outdoor: { l: ["Uteserveringar", "Outdoor seating"], no: ["Ingen uteservering", "No outdoor seating"], out: 1 }, games: { l: ["Spel och dart", "Games and darts"], no: ["Inget spelställe", "No games bar"], vt: ["spelbar"], rx: /dart|shuffle|bowling|biljard|arcade|\bgame/ },
+    outdoor: { l: ["Uteserveringar", "Outdoor seating"], no: ["Ingen uteservering", "No outdoor seating"], out: 1 }, games: { l: ["Spel och dart", "Games and darts"], no: ["Ingen krog med spel", "No games bar"], vt: ["spelbar"], rx: /dart|shuffle|bowling|biljard|arcade|\bgame/ },
     wine: { l: ["Vinbarer", "Wine bars"], no: ["Ingen vinbar", "No wine bar"], vt: ["vinbar"], rx: /\bvin(bar|bruk|er|o|kiosk|folk|ark|kall|cafe|arium|s\b|e\b| och)|wine/ }, cocktail: { l: ["Cocktailbarer", "Cocktail bars"], no: ["Ingen cocktailbar", "No cocktail bar"], vt: ["cocktail"], rx: /cocktail/ },
     beer: { l: ["Ölbarer", "Beer bars"], no: ["Ingen ölbar", "No beer bar"], vt: ["olbar", "olhall"], rx: /brygg(eri|hus|mast)|brew|tap ?room|olhall|olstug|olcaf|\bbeer\b|\btaps\b/, lib: 1 }, sb: { l: ["Systembolaget", "Systembolaget"], no: ["Inget Systembolag", "No Systembolaget"] }, home: { l: ["Ta dig hem", "Get home"], no: ["", ""] }
   };
@@ -271,7 +271,7 @@
   function area(K, town) {
     var o = K.origin(), w = town ? null : K.away && K.away();
     if (town) return { c: town, t: L(" i ", " in ") + town.name, o: { far: 1 } };
-    if (w) return { c: w, t: L(" där kartan är", " where the map is"), o: { far: 1 } };
+    if (w) return { c: w, t: L(" här på kartan", " where the map is"), o: { far: 1 } };
     return o ? { c: o, t: o.me ? L(" nära dig", " near you") : L(" nära kartans mitt", " near the map centre"), o: { me: o.me } } : null;
   }
   function paintHome(K) {
@@ -329,7 +329,7 @@
   }
   function paintShops(K, a, title, r) {
     var S = W.SYSTEMET, l = (safe(function () { return W.OPPET.sbList(); }, null) || []).map(function (s) { return { s: s, d: K.dist(a.c, s) }; }).filter(function (x) { return x.d <= FAR; }).sort(function (x, y) { return x.d - y.d; }).slice(0, 3);
-    if (!l.length || !S || !S.cardText) { K.ui.list.appendChild(line(L("Hittar inget Systembolag nära.", "No Systembolaget nearby."))); return; }
+    if (!l.length || !S || !S.cardText) { K.ui.list.appendChild(line(L("Hittar inget Systembolag i närheten.", "No Systembolaget nearby."))); return; }
     K.ui.list.appendChild(K.head(title()));
     l.forEach(function (x) { var c = S.cardText(x.s); K.ui.list.appendChild(act(c.title, [c.state, K.km(x.d)].filter(Boolean).join(" · "), "k-vin", function () { K.close(function () { S.openNearest({ lat: x.s.lat, lng: x.s.lng }); }); })); });
     r.n = l.length;

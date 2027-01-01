@@ -122,7 +122,7 @@ const P = {
     let { ctx, page, errs, calls } = await open(b, { beers: 1, ls: { "olnu.kinds": { c: { cider: 3 }, last: "cider", at: Date.now() - 864e5 } } });
     await shot(page, "10-knapp-ol", DOCK);
     await js(page, "#btn-other"); await wait(page, 900); await page.evaluate(() => { const c = document.querySelector(".mk-card"); if (c) c.scrollIntoView({ block: "end" }); }); await wait(page, 200); await shot(page, "11-fragan-i-annat");
-    ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
+    ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska den stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
     if (!(await js(page, ".mk-yes"))) await js(page, "#sheet-close");   // old code: no question; go on, for the "before" pictures
     await wait(page, 900); let g = await big(page);
     ok("main: 'Ja, byt' = the button says CIDER! (name 'Logga en cider')", g.t === "CIDER!" && g.aria === "Logga en cider", g); await clean(page); await wait(page, 200); await shot(page, "12-knapp-cider", DOCK);

@@ -75,7 +75,7 @@ test("'På väg, 15 min till' sets the clock again; 'Ja, jag är hemma' stops th
 });
 test("no answer in time: the card stays and says it; 'Jag är okej' tells the group; closed once = it does not come back", async () => {
   const a = asked(); a.q(); a.q({ alert_at: "y" }); assert.match(a.p.card().textContent, /Dina vänner har fått ett larm/); assert.match(a.p.card().textContent, /Jag är okej/); assert.ok(a.p.btn(/^Ring 112/));
-  a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Larmet var falskt."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
+  a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Det var falskt larm."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
 });
 test("my answer did not go through: the card comes back and says so (the clock on the server still runs); then it goes", async () => {
   const dead = { error: { message: "Failed to fetch" }, status: 0 };

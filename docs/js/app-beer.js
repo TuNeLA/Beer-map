@@ -519,7 +519,7 @@
     // up on the screen with some effects is better" than a pop-up). Store build / no mycount.js: ONE plain fact toast.
     var say = function () {
       var np = spot._noGps;   // no position: say how it was counted; the phone says no to the place = the help is one tap away
-      if (np && !big) { beerSay(np.text, { ms: 8000, action: np.err && np.err.code === 1 ? { label: tl("Slå på plats", "Turn on"), fn: function () { locError(np.err); } } : null }); srSay(fact); return; }
+      if (np && !big) { beerSay(np.text, { ms: 8000, action: np.err && np.err.code === 1 ? { label: tl("Slå på", "Turn on"), fn: function () { locError(np.err); } } : null }); srSay(fact); return; }
       if (big) beerSayClear();
       else if (burstOn()) { beerSayClear(); srSay(fact); }
       else beerSay(fact, { ms: 5000 });

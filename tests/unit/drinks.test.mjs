@@ -65,7 +65,7 @@ test("a refusal by the 10-minute rule gives the time", async () => {
 test("an answer that comes late is still shown (app-ui.js holds back a plain line 2.5 s after the tap): care line, Spökläge, slow undo; 'saved' is said one time", async () => {
   const c = world({ store: true, others: 4 }); c.W.EXTRAS.storeCare = (t, was) => (was < 5 && t >= 5 ? { text: "Ett glas vatten nu?", opts: { cls: "water" } } : null); c.W.DRINKS.take("cider"); await c.go(9000); assert.equal(c.toasts.at(-1), "Ett glas vatten nu?"); assert.deepEqual(c.held, []);
   const g = world(); g.ghost = true; g.W.DRINKS.take("vin"); await g.go(9000); assert.equal(g.toasts.at(-1), "Spökläge"); assert.deepEqual(g.held, []);
-  const u = world(); u.undoOpen = true; let cb = null; u.W.PN.beerUndo.quiet = (f) => { cb = f; }; u.W.DRINKS.beerWasFree(); await u.go(4000); cb(true); assert.equal(u.toasts.at(-1), "Alkoholfri öl. Räknas inte som alkohol."); cb(false); assert.match(u.toasts.at(-1), /kvar i antalet/); assert.deepEqual(u.held, []);
+  const u = world(); u.undoOpen = true; let cb = null; u.W.PN.beerUndo.quiet = (f) => { cb = f; }; u.W.DRINKS.beerWasFree(); await u.go(4000); cb(true); assert.equal(u.toasts.at(-1), "Alkoholfri öl. Räknas inte som alkohol."); cb(false); assert.match(u.toasts.at(-1), /räknas fortfarande i kvällens antal/); assert.deepEqual(u.held, []);
   const d = world({ stuck: true, server: (fn) => (fn === "post_other_v2" ? "down" : { data: {} }) }); d.W.DRINKS.take("cider"); await d.go(9000); for (let i = 0; i < 4; i++) { d.W.DRINKS.onPoll(); await d.go(30000); } assert.equal(d.toasts.filter((t) => /sparad/.test(t)).length, 1); assert.deepEqual(d.held, []);
 });
 test("the place rule of ÖL! holds for every drink: a rough or home place is never exact; Spökläge never makes a pin (before: a pin that a second call took away)", async () => {
@@ -113,7 +113,7 @@ test("the third 'Alkoholfri' after ÖL!: the same toast offers 0,0! on the butto
   w.last.action.fn(); assert.equal(w.W.MAINKIND.own(), "ol0"); assert.equal(w.toasts.at(-1), "Klart. Du kan byta i Inställningar.");
 });
 test("too late to take it back: the text tells the truth", () => {
-  const w = world({ beers: 1 }); w.undoOpen = false; assert.equal(w.W.DRINKS.beerWasFree(), false); assert.deepEqual(w.toasts, ["Sparad som alkoholfri. Den är kvar i antalet."]); assert.equal(w.undone, 0);
+  const w = world({ beers: 1 }); w.undoOpen = false; assert.equal(w.W.DRINKS.beerWasFree(), false); assert.deepEqual(w.toasts, ["Ändrad till alkoholfri. Den räknas fortfarande i kvällens antal."]); assert.equal(w.undone, 0);
 });
 test("barsplus.js: the sort 'Alkoholfri' goes to js/drinks.js first, and there is no second toast", () => {
   const run = (free) => { const out = []; const f = vm.runInNewContext("(" + functionSource(rd("js/barsplus.js"), "setType") + ")", { hideStrip() {}, myNow: () => null, U: { ls: { set() {} } }, TYPE_KEY: "k", A: { toast: (s) => out.push("toast " + s) }, t: () => ({ alkfri: ["x"], ipa: ["y"] }), pick: (k, l) => l[0], I: { lang: "sv" }, codeOf: () => "",

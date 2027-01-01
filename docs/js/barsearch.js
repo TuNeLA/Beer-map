@@ -6,7 +6,7 @@
      Ludvika, also offline) + the loaded place tiles. Case + accent free (ö = o, å = a, é = e), prefix / word prefix
      ("pitch" finds "Pitchers"), several words in any order, a word may name the town ("pitchers stockholm").
      Sort: match quality, then distance (from me, else the map centre). The map shows another town (over 5 km from me, zoom 9 or
-     more) = "Där kartan är" first, then "Andra ställen" (lane locate, 1 Jan 2027: in Stockholm "pub" gave the pubs round my sofa). Row: town · distance · "N här nu" (people now,
+     more) = "Här på kartan" first, then "Andra ställen" (lane locate, 1 Jan 2027: in Stockholm "pub" gave the pubs round my sofa). Row: town · distance · "N här nu" (people now,
      PNCROWD.count, totals only, never names).
    - Few own hits (< 3): places from PN.placeSearch.query (Mapbox live; Nominatim only on a tap / Enter, its usage policy
      forbids search-as-you-type), marked "plats". A "plats" pick flies there, loads the place tiles around it, and opens
@@ -223,7 +223,7 @@
     return spotRows(B.around(w.lat, w.lng, FAR_M).bars.filter(function (x) { return x.bar && x.bar.name && !x.bar.place && !x.bar.arena; })
       .sort(function (a, b) { return a.d - b.d; }).slice(0, max).map(function (x) { return { bar: x.bar, lab: town(x.bar) }; }), HERE());
   }
-  function HERE() { return tl("Där kartan är", "Where the map is"); }
+  function HERE() { return tl("Här på kartan", "Where the map is"); }
   function nearRows(max) {
     if (hereRows(max || 5)) max = 3;
     var nb = [], o = origin(), B = W.BARS, h0 = tl("Inom 10 min promenad", "Within a 10 min walk");

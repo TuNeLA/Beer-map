@@ -33,7 +33,7 @@ both("the sign-in comes in time: one drink, the normal way", async (d) => {
   const s = server(); let yes; const w = life(s, { authed: false, sign: new Promise((r) => { yes = r; }) }); d.tap(w); await w.tick(1500); w.PN.s.authed = true; yes(); await w.tick(9000); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.equal(s.pin.seen, true); assert.equal(w.paper(), 0);
 });
 both("location is switched off, the net is good: it counts with no pin, and one line says so", async (d) => {
-  const s = server(), w = life(s, { gps: { err: 1, ms: 50 } }); w.poll(); d.tap(w); await w.tick(9000); assert.equal(d.n(s), 1, "a person with location off could log beer, never wine"); assert.deepEqual(w.toasts, [NOPIN]); assert.equal(w.last.action.label, "Slå på plats"); assert.ok(!s.pin || !s.pin.seen); await w.use(3); assert.equal(s.log.length, 1);
+  const s = server(), w = life(s, { gps: { err: 1, ms: 50 } }); w.poll(); d.tap(w); await w.tick(9000); assert.equal(d.n(s), 1, "a person with location off could log beer, never wine"); assert.deepEqual(w.toasts, [NOPIN]); assert.equal(w.last.action.label, "Slå på"); assert.ok(!s.pin || !s.pin.seen); await w.use(3); assert.equal(s.log.length, 1);
 });
 both("no GPS but checked in: it counts at my bar, and the line says so", async (d) => {
   const s = server(), w = life(s, { gps: { err: 3, ms: 14500 }, ci: true }); w.poll(); d.tap(w); await w.tick(25e3); assert.equal(d.n(s), 1); assert.equal(s.pin.lat, BAR.lat); assert.equal(s.pin.seen, true); assert.deepEqual(w.toasts, ["Räknad på Pitchers. Telefonen hittar dig inte just nu."]);
@@ -79,7 +79,7 @@ both("a drink that waits: my number, the ring and the line say the same (it coun
   for (const net of ["down", "sick", "off"]) {
     const s = server(), w = life(s, { gps: { fresh: true } }); s.beers = 2; s.others = 1; w.poll(); assert.equal(w.shown, 3); if (net === "off") w.net(false); else s.net = net; const seen = [], f = w.PN.updateCounts; w.PN.updateCounts = () => { f(); seen.push(w.shown); };
     d.tap(w); await w.tick(9000); w.PN.updateCounts(); assert.equal(w.shown, 4, net + ": the number keeps it"); assert.ok(d.kind === "beer" ? w.beerLeft() > 580e3 : w.EXTRAS._other.left() > 580e3, net + ": the ring runs from the tap");
-    const line = w.toasts.find((x) => /sparad/.test(x)); assert.equal(line, (d.kind === "beer" ? "Ölen" : "Drycken") + " är sparad. " + (net === "sick" ? "Servern är nere, den skickas sen." : "Den skickas när du har nät."), net);
+    const line = w.toasts.find((x) => /sparad/.test(x)); assert.equal(line, (d.kind === "beer" ? "Ölen" : "Drycken") + " är sparad. " + (net === "sick" ? "Den räknas så fort servern är igång igen." : "Den skickas när du har nät."), net);
     if (net === "off") w.net(true); s.net = "up"; seen.length = 0; await w.use(3); assert.equal(s.log.length, 1); assert.deepEqual([...new Set(seen)], [4], net + ": " + seen); }
 });
 both("the server had it and the answer got lost: the number never says one too many", async (d) => {

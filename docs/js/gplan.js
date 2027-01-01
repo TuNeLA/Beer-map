@@ -48,7 +48,7 @@
   function share(x, b) {   // runs inside the tap
     var E = W.EVLINK, text = shareText(x), sent = false;
     var go = function (tok) {
-      if (!tok) { A.toast(L("Länken gick inte att göra. Försök igen.", "Could not make the link. Try again."), { err: true }); return; }
+      if (!tok) { A.toast(L("Det gick inte att skapa länken. Försök igen.", "Could not make the link. Try again."), { err: true }); return; }
       var url = E.link(tok), copy = function () { A.copyText(text + " " + url); A.toast(L("Länken är kopierad. Klistra in den i Messenger eller Snap.", "Link copied. Paste it in Messenger or Snap."), { id: "gplan" }); };
       if (!navigator.share) { copy(); return; }
       try { navigator.share({ title: title(x), text: text, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); }); } catch (e) { copy(); }
@@ -63,7 +63,7 @@
       if (r.error) { x.my_answer = was; draw(wrap, x); A.toast(L("Svaret gick inte fram. Försök igen.", "Your answer did not get through. Try again."), { err: true }); return; }
       var d = A.parseData(r.data) || {}; ["yes", "maybe", "no", "my_answer"].forEach(function (k) { if (d[k] != null) x[k] = d[k]; });
       if (d.push_yes) A.invoke("notify-group", { event: "invite_yes", invite_id: x.id });
-      if (a === "no") A.toast(L("Okej, vila gott. Vi ses nästa gång.", "Okay, rest well. See you next time."), { id: "gplan" });
+      if (a === "no") A.toast(L("Okej, vi ses nästa gång.", "Okay, rest well. See you next time."), { id: "gplan" });
       draw(wrap, x); try { W.INVITE._poll(true); } catch (e) {}
     });
   }

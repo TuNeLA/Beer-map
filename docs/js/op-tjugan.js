@@ -60,7 +60,7 @@
       K.screen({ cls: "op-auc", busy: g.at > 0, title: K.tx(cat().t), sub: sub(), main: [first ? p(F(L("Ni har 20 låtsaskronor var och ska köpa {0} saker. Visa med fingrarna vad du bjuder, 0 till 10.", "You have 20 pretend kronor each and buy {0} things. Show with your fingers what you bid, 0 to 10."), need(g.n)), "op-small") : s.told ? told() : null, card("op-in1"), bar()], foot: foot });
     }
     function told() { return el("div", { class: "op-told" }, [el("span", { text: K.s.told }), K.s.last ? el("button", { type: "button", class: "op-link", text: L("Ångra", "Undo"), onclick: K.guard(undo) }) : null]); }
-    function bid() { K.s.seen = 1; K.save(); K.count({ word: L("VISA!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
+    function bid() { K.s.seen = 1; K.save(); K.count({ word: L("Visa!", "SHOW!"), sub: thing(K.s.g.deck[K.s.g.at]), step: 620, wait: 1100, on: function () { set("who"); } }); }
     function sWho() {
       var g = K.s.g;
       K.screen({ cls: "op-auc2", busy: true, title: K.tx(cat().t), sub: thing(g.deck[g.at]), main: [el("h1", { class: "op-q", text: L("Vem bjöd högst?", "Who bid the most?") }), K.people({ big: true, n: g.n, sub: purse, off: function (i) { return open(g).indexOf(i) < 0; }, on: price })],

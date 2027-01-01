@@ -263,7 +263,7 @@
       var drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), parts = window.DRINKS ? window.DRINKS.softParts(s.vatten | 0, s.lask | 0, drv) : [];
       if (!parts.length || !document.body.contains(after)) return;
       var lead = root.querySelector(".nl-lead"), b0 = after.querySelector("b");
-      if (lead && b0 && b0.textContent === "0") lead.textContent = L("Inget med alkohol ikväll.", "Nothing with alcohol tonight.");   // a night with 0,0 is not an empty night
+      if (lead && b0 && b0.textContent === "0") lead.textContent = L("Ingen alkohol ikväll.", "Nothing with alcohol tonight.");   // a night with 0,0 is not an empty night
       var p = el("p", { class: "muted nl-soft", text: L("Utan alkohol ikväll: ", "No alcohol tonight: ") + parts.join(" · ") });
       after.parentNode.insertBefore(p, after.nextSibling);
     }, function () {});

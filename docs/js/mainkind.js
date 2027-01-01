@@ -108,7 +108,7 @@
     var k = offer(u, asked(), own()); if (!k) return null;
     U.ls.set(ASK, String(asked() + 1));
     var c = PN.el("div", { class: "mk-card", role: "group" }, [face6(k), PN.el("div", { class: "mk-ct" }, [
-      PN.el("b", { text: L("Ska stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
+      PN.el("b", { text: L("Ska den stora knappen säga " + word(k), "Should the big button say " + word(k)).replace(/!$/, "") + "?" }),
       PN.el("small", { text: L("Då loggar du med ett tryck. Öl finns kvar under Annat.", "Then one tap logs it. Beer stays under Other.") })]),
       PN.el("div", { class: "mk-cb" }, [
         PN.el("button", { type: "button", class: "btn btn-small btn-amber mk-yes", text: L("Ja, byt", "Yes, change"), onclick: function () { PN.closeSheet(); yes(k); } }),

@@ -82,7 +82,7 @@
   function lowHTML(l) { return l.length ? '<div class="bhr-low">' + l.map(function (x) { return '<button type="button" data-bhr="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" : ""; }
   function nextHTML(h) {
     if (h.home) return btn("bhr-amber bhr-main", "home", ico("home"), esc(L("Ta dig hem", "Get home")));
-    var n = h.next; if (!n) return '<p class="bhr-none">' + esc(L("Inget annat öppet nära.", "Nothing else open nearby.")) + "</p>";
+    var n = h.next; if (!n) return '<p class="bhr-none">' + esc(L("Inget annat är öppet i närheten.", "Nothing else open nearby.")) + "</p>";
     return btn("bhr-amber bhr-main bhr-next", "open", ico("walk"), "<small>" + esc(nextText(n, h.o)) + "</small><b>" + esc(name(n.bar)) + "</b>", ' data-bar="' + esc(n.bar.id) + '"').replace(/<\/button>$/, ico("chev-right") + "</button>");
   }
   // what a card has: { ci: can check in, eta: can say "på väg", inv: can invite, mine }
@@ -122,8 +122,8 @@
   function redText(ms) {
     var O = W.OPPET; if (!O || !O.redDays) return "";
     var t = dayKey(ms - 5 * 3600e3), m = dayKey(ms + 19 * 3600e3), a = safe(function () { return O.redDays(+t.slice(0, 4))[t]; }, null), b = safe(function () { return O.redDays(+m.slice(0, 4))[m]; }, null);
-    if (a) return L("I dag är det " + a.n + ". Tiderna kan vara andra.", "Today is " + a.n + ". The hours may differ.");
-    return b ? L("I morgon är det " + b.n + ". Tiderna kan vara andra.", "Tomorrow is " + b.n + ". The hours may differ.") : "";
+    if (a) return L("I dag är det " + a.n + ". Öppettiderna kan vara annorlunda.", "Today is " + a.n + ". The hours may differ.");
+    return b ? L("I morgon är det " + b.n + ". Öppettiderna kan vara annorlunda.", "Tomorrow is " + b.n + ". The hours may differ.") : "";
   }
   function isBar(bar) { return !bar.place && !bar.arena && /^(bar|pub|nightclub|biergarten)$/.test(String(bar.type || "")); }
   // under the buttons, because the phone number comes a moment after the card: what comes late must not push a button away

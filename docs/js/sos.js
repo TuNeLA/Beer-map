@@ -170,7 +170,7 @@
     if (p.kind === "bar") return L("Din incheckning: " + p.name + " kl " + hhmm(p.at) + ".", "Your check-in: " + p.name + " at " + hhmm(p.at) + ".");
     if (p.kind === "last") return L("Din senaste plats, kl " + hhmm(p.at) + ".", "Your last place, at " + hhmm(p.at) + ".");
     if (p.kind === "area") return sent ? L("De ser ungefär var du är.", "They see about where you are.") : L("Bara ungefär var du är.", "Only about where you are.");
-    return L("Telefonen vet inte var du är. De får veta det.", "The phone does not know where you are. They are told that.");
+    return L("Telefonen hittar dig inte. Det står i larmet.", "The phone cannot find you. The alarm says so.");
   }
   function who() {
     var g = me.groups; if (!g) return L("Vi larmar alla i dina grupper.", "We alert everybody in your groups.");
@@ -390,7 +390,7 @@
     var nm = f.name || L("En vän", "A friend"), body = [], btns = [], p = f.p, at = p.kind === "exact" ? words(p.lat, p.lng) : "", said = short(f.text).replace(/^(Jag behöver hjälp\.|I need help\.)\s*/, "").replace(/:\s+(Ring mig|Call me)/, ". $1"), close = function () { shutFr(f); };
     f.row = f.box = null;
     if (f.ok) {   // she is okay: under the alarm of an other friend that is still open
-      var g = PN.alarm.card({ kind: "help", icon: "check", title: nm + L(" är okej nu", " is OK now"), sub: L("Hen skrev det i gruppen kl ", "They wrote it in the group at ") + hhmm(f.ok) + ".", btns: [{ t: L("Skönt", "Good"), icon: "check", cls: "green big", fn: close }] });
+      var g = PN.alarm.card({ kind: "help", icon: "check", title: nm + L(" är okej nu", " is OK now"), sub: L("Skrev det i gruppen kl ", "Wrote it in the group at ") + hhmm(f.ok) + ".", btns: [{ t: L("Skönt", "Good"), icon: "check", cls: "green big", fn: close }] });
       g.classList.add("al-okay"); f.off = PN.alarm(g, { key: f.key, kind: "quiet" }); return;
     }
     if (p.home) body.push(row("home", nm + L(" skriver att hen är hemma hos sig.", " writes that they are at home."), "so-big"));

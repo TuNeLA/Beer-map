@@ -16,8 +16,8 @@
   function words(T) {
     var q = -1; if (!T || !T.types || T.types.some(function (t, i) { if (t[0] === "quiz") q = i; return t[0] === "karaoke"; })) return false;
     T.inD = ["om {n} dagar", "in {n} days"];
-    T.tvNoPub = ["Ingen krog är flaggad för sport än. Ser du en storbild? Öppna krogens kort och svara Ja.", "No pub is marked for sports yet. Do you see a big screen? Open the bar's card and answer Yes."];
-    T.noPubAct = ["Ingen sportkrog i närheten än. Ser du en storbild? Öppna krogens kort och svara Ja.", "No sports pub nearby yet. Do you see a big screen? Open the bar's card and answer Yes."];
+    T.tvNoPub = ["Ingen har tipsat om en sportkrog här än. Visar en krog matchen på storbild? Öppna krogens kort och svara Ja.", "No pub is marked for sports yet. Do you see a big screen? Open the bar's card and answer Yes."];
+    T.noPubAct = ["Ingen sportkrog i närheten än. Visar en krog matchen på storbild? Öppna krogens kort och svara Ja.", "No sports pub nearby yet. Do you see a big screen? Open the bar's card and answer Yes."];
     if (T.show && T.arenaShow) T.arenaShow = T.arenaShow.map(function (t) { return lead(T.show[0]) + " " + t; });   // "Visa arenan" gets the same pin as "Visa på kartan"
     if (q >= 0) {
       var mic = lead(T.types[q][1]);
@@ -56,7 +56,7 @@
       var ev = {}; for (var k in e) ev[k] = e[k];
       if (place) ev.place = place;   // the whole name in the calendar: nobody has to remember which "La Parma" it was
       if (K && K.saveIcs(ev)) return;
-      b.lastChild.textContent = L("Gick inte. Försök igen.", "That did not work. Try again.");
+      b.lastChild.textContent = L("Det gick inte. Försök igen.", "That did not work. Try again.");
     });
     acts.appendChild(b);
   }

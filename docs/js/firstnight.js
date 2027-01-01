@@ -126,7 +126,7 @@
     var ok = false; try { ok = !!(A.PUSH_ON && P && P.supported && P.supported() && Notification.permission === "default" && (!P.want || P.want() !== "0")); } catch (e) { ok = false; }
     if (!ok) return null;
     var txt = h("span", { class: "fn2-pt" }, [h("b", { text: L("Få en notis när gänget drar ut", "Get a notification when your friends go out") }),
-      h("small", { text: L("Max en per kväll om vänner ute. Stäng av när du vill.", "Max one a night about friends out. Turn it off any time.") })]);
+      h("small", { text: L("Högst en notis per kväll när vänner är ute. Stäng av när du vill.", "Max one a night about friends out. Turn it off any time.") })]);
     var b = h("button", { type: "button", class: "ds-btn ds-btn-secondary fn2-pb", text: L("Slå på", "Turn on") });
     var row = h("div", { class: "fn2-push" }, [h("span", { class: "fn2-pi", "aria-hidden": "true", html: ic("bell") }), txt, b]);
     b.addEventListener("click", function () {

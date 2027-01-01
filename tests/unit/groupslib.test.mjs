@@ -124,7 +124,7 @@ test("Synlighet: the choice says 'Mina grupper' and names them with their size; 
   const packs = {}, V = load("js/viswho.js", { DIALEKT: { register: (l, p) => { packs[l] = p; } } }).VISWHO;
   assert.equal(packs["sv-neutral"]["vis.vanner"], "Mina grupper"); assert.equal(packs["en-neutral"]["vis.vanner"], "My groups");
   const gs = [{ name: "Ludvika Lager", member_count: 6 }, { name: "Jobbet", member_count: 11 }, { name: "Brännboll", member_count: 4 }], line = (m, g, e) => V.words(m, g, e).join("");
-  assert.equal(line("vanner", gs.slice(0, 2)), "Ludvika Lager (6) och Jobbet (11) ser din pin och ditt namn. Vänner som inte är med i en grupp ser bara området eller krogen, utan namn. Andra ser ingenting.");
+  assert.equal(line("vanner", gs.slice(0, 2)), "Ludvika Lager (6) och Jobbet (11) ser din pin och ditt namn. Vänner utanför dina grupper ser bara området eller krogen, utan namn. Andra ser ingenting.");
   assert.match(line("vanner", gs), /^Ludvika Lager \(6\), Jobbet \(11\) och 1 till ser din pin/);
   assert.match(line("vanner", null), /^Dina grupper ser din pin/); assert.match(line("vanner", []), /^Du är inte med i någon grupp\. Ingen ser din pin/);
   assert.match(line("alla", gs.slice(0, 1)), /^Ludvika Lager \(6\) ser din pin och ditt namn\. Alla andra ser bara området eller krogen, utan namn\.$/);

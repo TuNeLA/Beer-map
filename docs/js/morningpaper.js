@@ -24,8 +24,8 @@
     var name = PN.getName ? PN.getName() : "", v = { bars: bars, skal: skal, home: home };
     if (first) rows.push(["flag", L("Kvällen började", "The night began"), first]);
     if (bars) rows.push(["pin", bars === 1 ? L("1 ställe", "1 place") : bars + " " + L("ställen", "places"), d.best_bar ? (bars > 1 ? L("mest på ", "mostly at ") : "") + d.best_bar : ""]);
-    if (skal) rows.push(["cheers", skal + " " + L("skål", "cheers"), L((d.skal_given | 0) + " du gav, " + (d.skal_got | 0) + " du fick", (d.skal_given | 0) + " you gave, " + (d.skal_got | 0) + " you got")]);
-    if (home || d.home) rows.push(["home", L("Hemma tryggt", "Home safe"), home]);
+    if (skal) rows.push(["cheers", skal + " " + L("skål", "cheers"), L("Du gav " + (d.skal_given | 0) + ", du fick " + (d.skal_got | 0), "You gave " + (d.skal_given | 0) + ", you got " + (d.skal_got | 0))]);
+    if (home || d.home) rows.push(["home", L("Tryggt hemma", "Home safe"), home]);
     return [
       { type: "cover", sky: "dawn", pose: "sta", mood: "lugn", kick: "Bakisrapporten", title: L("God morgon", "Good morning") + (name && name.length < 14 ? ", " + name : ""), sub: L("Efter ", "After ") + day(d.evening), punch: line(H.headline, v, L("Lugn start på dagen. Det är den bästa sorten.", "A calm start of the day. The best kind.")) },
       { type: "mine", sky: "late", kick: L("Din kväll", "Your night"), rows: rows, note: L("Bara du ser den här sidan.", "Only you see this page.") },

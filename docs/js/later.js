@@ -108,7 +108,7 @@
   }
   // the words for a tap that waits, and the way around that needs no network
   function text(kind, name) {
-    if (kind === "block") return L((name || "Personen") + " är dold här. Vi blockerar så fort du har nät. Låt appen vara öppen.", (name || "The person") + " is hidden here. We block as soon as you have signal. Keep the app open.");
+    if (kind === "block") return L((name || "Personen") + " är dold för dig. Blockeringen går igenom när du har nät. Låt appen vara öppen.", (name || "The person") + " is hidden here. We block as soon as you have signal. Keep the app open.");
     return L("Hemma. Gruppen får veta det när du har nät. Låt appen vara öppen.", "Home. Your group will know when you have signal. Keep the app open.");
   }
   function sms() { W.location.href = "sms:?&body=" + encodeURIComponent(L("Jag är hemma.", "I am home.")); }

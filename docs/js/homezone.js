@@ -150,7 +150,7 @@
         A.getPosition().then(function (pos) {
           gps.disabled = false; picked = true;
           setPt(+pos.coords.latitude.toFixed(5), +pos.coords.longitude.toFixed(5), true);
-          var er = Math.round(pos.coords.accuracy / 10) * 10; if (er > 50) hint.textContent = L("Osäker plats, ±" + er + " m. Dra pinnen till ditt hus.", "Not exact, ±" + er + " m. Drag the pin to your house.");   // T17 spec B
+          var er = Math.round(pos.coords.accuracy / 10) * 10; if (er > 50) hint.textContent = L("Ungefärlig plats, ±" + er + " m. Dra pinnen dit du bor.", "Not exact, ±" + er + " m. Drag the pin to your home.");   // T17 spec B
         }, function (e) { gps.disabled = false; try { A.locError(e); } catch (x) {} });
       });
       box.appendChild(el("div", { class: "hz2-mapw" }, [mapEl, gps]));
@@ -161,7 +161,7 @@
       var rng = el("input", { type: "range", id: "hz-r", class: "hz-range", min: "0", max: String(STEPS.length - 1), step: "1", value: String(stepOf(st.r)), "data-min-m": String(STEPS[0]), "data-max-m": String(STEPS[STEPS.length - 1]) });
       function rText() { rv.textContent = st.r + " m"; rng.setAttribute("aria-valuetext", st.r + " m"); }
       rng.addEventListener("input", function () { rTouched = true; st.r = STEPS[+rng.value] || R0; rText(); draw(); });
-      rText(); setTimeout(function () { window.HANDS.steps(rng, L("Minska radien", "Smaller radius"), L("Öka radien", "Larger radius")); }, 0);   // − and + at the ends: the exact value
+      rText(); setTimeout(function () { window.HANDS.steps(rng, L("Mindre område", "Smaller area"), L("Större område", "Larger area")); }, 0);   // − and + at the ends: the exact value
       box.appendChild(el("div", { class: "hz2-rad" }, [el("label", { class: "hz2-rl", for: "hz-r", text: L("Radie", "Radius") }), rng, rv]));
       var save = A.btn(L("💾 Spara hemzonen", "💾 Save home zone"), "btn-amber btn-block hz2-save", function () {
         if (st.lat == null) { A.toast(L("Välj en plats först.", "Pick a spot first."), { err: true }); return; }

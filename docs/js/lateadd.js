@@ -112,7 +112,7 @@
     PN.rpc("add_late_drinks", p.a).then(function (r) {
       if (r.error && W.X8 && W.X8.isNet(r.error, r.status)) return;   // the next poll tries again
       U.ls.del(PAPER); var d = r.error ? {} : PN.parseData(r.data) || {};
-      if (d.ok) { counts(d); added(d); } else PN.toast(L("De glömda dryckerna räknades inte. Prova igen.", "The forgotten drinks did not count. Try again."), { err: true, id: "late", ms: 8000 });
+      if (d.ok) { counts(d); added(d); } else PN.toast(L("De glömda dryckerna räknades inte. Försök igen.", "The forgotten drinks did not count. Try again."), { err: true, id: "late", ms: 8000 });
     }, function () {});
   }
   function counts(d) {

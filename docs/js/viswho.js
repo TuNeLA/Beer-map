@@ -22,12 +22,12 @@
     var all = m === "alla", many = gs && gs.length > 1, who = gs && gs.length ? names(gs, e) : "";
     if (gs && !gs.length) {
       return ["", T("Du är inte med i någon grupp. Ingen ser din pin eller ditt namn. ", "You are not in a group. Nobody sees your pin or your name. ") +
-        (all ? T("Alla ser bara området eller krogen.", "Everyone sees only the area or the bar.")
+        (all ? T("Andra ser bara området eller krogen.", "Others see only the area or the bar.")
           : T("Vänner ser bara området eller krogen. Andra ser ingenting.", "Friends see only the area or the bar. Others see nothing."))];
     }
     return [who, (who ? T(" ser", many ? " see" : " sees") : T("Dina grupper ser", "Your groups see")) + T(" din pin och ditt namn. ", " your pin and your name. ") +
       (all ? T("Alla andra ser bara området eller krogen, utan namn.", "Everyone else sees only the area or the bar, no name.")
-        : T("Vänner som inte är med i en grupp ser bara området eller krogen, utan namn. Andra ser ingenting.",
+        : T("Vänner utanför dina grupper ser bara området eller krogen, utan namn. Andra ser ingenting.",
           "Friends who are not in a group see only the area or the bar, no name. Others see nothing."))];
   }
   function groups() {

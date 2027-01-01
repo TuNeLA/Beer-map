@@ -57,7 +57,7 @@
     return far ? L("Ungefär här för " + m + " min sen", "About here " + m + " min ago") : L("Ungefär här", "About here");
   }
   function label(s, compass) {
-    return s === "off" ? L("Plats är avstängd. Tryck för hjälp.", "Location is off. Tap for help.")
+    return s === "off" ? L("Platstjänster är avstängda. Tryck för hjälp.", "Location is off. Tap for help.")
       : s === "seek" ? L("Letar efter dig. Tryck för att sluta.", "Finding you. Tap to stop.")
       : s === "follow" ? (compass ? L("Kartan följer dig. Tryck för riktning.", "The map follows you. Tap for direction.") : L("Kartan följer dig. Tryck för att sluta.", "The map follows you. Tap to stop."))
       : s === "dir" ? L("Visar vart du tittar. Tryck för att sluta.", "Shows where you face. Tap to stop.")

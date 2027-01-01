@@ -387,7 +387,7 @@
         sb.insertAdjacentHTML("afterbegin", icon("camera"));
         body.appendChild(sb);
         body.appendChild(cam);
-      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Be kompisen dela sin länk i chatten. Klistra in den här uppe.", "Ask your friend to share the link in the chat. Paste it above.") }));
+      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Be kompisen skicka sin länk. Klistra in den i rutan ovanför.", "Ask your friend to share the link in the chat. Paste it above.") }));
       body.appendChild(el("p", { class: "sa-hint", text: L("Eller från en grupp: Om gruppen → Medlemmar → Lägg till vän.", "Or from a group: About the group → Members → Add friend.") }));
       setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 120);
     });
@@ -404,7 +404,7 @@
         var qr = el("div", { class: "qr sa-mine-qr", role: "img", "aria-label": L("QR-kod med din vänlänk", "QR code with your friend link") });
         box.appendChild(qr);
         try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 200, height: 200, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
-        box.appendChild(el("p", { class: "sa-hint sa-mine-s", text: L("Har kompisen appen? Lägg till vän → Skanna QR-\u2060kod. Ny i appen? Mobilens kamera räcker.", "Has your friend the app? Add friend → Scan QR code. New here? The phone camera is enough.") }));
+        box.appendChild(el("p", { class: "sa-hint sa-mine-s", text: L("Har kompisen appen: Lägg till vän → Skanna QR-\u2060kod. Annars: öppna mobilens kamera.", "Has your friend the app? Add friend → Scan QR code. New here? The phone camera is enough.") }));
         var cb = el("button", { type: "button", class: "sa-mine-code", "aria-label": L("Kopiera koden ", "Copy the code ") + c,
           onclick: function () { A.copyText(c); A.toast(L("Koden ä kopierad.", "Code copied."), { id: "sa-mine" }); } }, [el("span", { text: L("Din kod", "Your code") }), el("b", { text: c }), el("span", { class: "sa-mine-ci", "aria-hidden": "true", html: icon("copy") })]);
         box.appendChild(cb);

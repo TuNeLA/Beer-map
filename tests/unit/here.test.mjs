@@ -105,7 +105,7 @@ test("invite 'Där jag är nu' with a rough place: says so and saves nothing", a
     const ctx = vm.createContext({ st, gpsBusy: false, L: (s) => s, isBar: () => false, homeLabel: () => "Här", nearNamed: () => null, retitle() {}, drawWhere() {}, A: { toast: (t) => said.push(t), getPosition: () => Promise.resolve({ coords: { latitude: LUD.lat, longitude: LUD.lng, accuracy: acc } }) } });
     vm.runInContext(src, ctx); const ok = await new Promise((res) => ctx.gpsPick(null, null, res)); return { ok, lat: st.lat, said };
   };
-  assert.deepEqual(await run(400), { ok: false, lat: null, said: ["Platsen är osäker. Välj krog eller tryck på kartan."] });
+  assert.deepEqual(await run(400), { ok: false, lat: null, said: ["Vi vet inte exakt var du är. Välj krog eller tryck på kartan."] });
   assert.equal((await run(15)).lat, LUD.lat);
 });
 

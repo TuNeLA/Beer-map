@@ -15,7 +15,7 @@ const sheet = (o = {}, m = {}) => {
 };
 
 test("the question is the first thing in the sheet, before 'Jag kollar', the map and the taxi", () => {
-  const s = sheet(); assert.match(s.title, /Kompisvakt: Oskar/); assert.ok(s.body.children[0].cls.has("ca")); assert.match(s.body.children[0].textContent, /^Går hen att väcka, och andas hen normalt\?JaNej, eller jag är osäker/);
+  const s = sheet(); assert.match(s.title, /Kompisvakt: Oskar/); assert.ok(s.body.children[0].cls.has("ca")); assert.match(s.body.children[0].textContent, /^Går Oskar att väcka\? Andas Oskar normalt\?JaNej, eller jag är osäker/);
   assert.match(s.body.textContent, /Oskar har loggat 11 drycker\. Pinnen står vid La Parma, Ludvika, ute sedan 00:52\./); s.p.btn(/^Jag kollar till Oskar/).click(); assert.equal(s.claimed.length, 1);
 });
 test("the time of the FIRST drink is never the time of the last one: no 'Sist' (review of 1 Jan 2027, fault 4)", () => {
@@ -29,15 +29,15 @@ test("wine and cider count too: the number in the card, and the card itself from
 });
 test("No, or not sure: 112 at once, stay, and where WE are (my own good place, never the friend's old pin)", () => {
   const s = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 15 } }); assert.equal(s.link(), undefined, "no 112 button before the answer: one filled button"); s.p.btn(/^Nej, eller jag är osäker/).click();
-  assert.match(s.link().textContent, /Ring 112 nu/); assert.match(s.body.textContent, /Stanna kvar hos hen\./); assert.match(s.body.textContent, /Säg var ni är: vid Pitchers, Ludvika\. 60\.14997, 15\.18679/);
+  assert.match(s.link().textContent, /Ring 112 nu/); assert.match(s.body.textContent, /Stanna hos Oskar\./); assert.match(s.body.textContent, /Säg var ni är: vid Pitchers, Ludvika\. 60\.14997, 15\.18679/);
   const r = sheet({ fix: { lat: 60.14997, lng: 15.18679, acc: 900 } }); r.p.btn(/^Nej/).click(); assert.ok(r.link()); assert.doesNotMatch(r.body.textContent, /Säg var ni är/, "a rough place would send the ambulance to the wrong street");
 });
 test("Yes: do not leave them, take them into the warmth, and when to call 112", () => {
-  const s = sheet(); s.p.btn(/^Ja$/).click(); for (const t of ["Lämna inte hen ensam.", "Ta med hen in i värmen.", "Går hen inte att väcka, eller är hen frusen och förvirrad? Ring 112."]) assert.ok(s.body.textContent.includes(t), t);
+  const s = sheet(); s.p.btn(/^Ja$/).click(); for (const t of ["Lämna inte Oskar ensam.", "Ta med Oskar in i värmen.", "Går Oskar inte att väcka, eller är Oskar frusen och förvirrad? Ring 112."]) assert.ok(s.body.textContent.includes(t), t);
   s.p.btn(/^Nej/).click(); assert.ok(s.link()); assert.doesNotMatch(s.body.textContent, /Ta med hen in i värmen/, "the other answer takes its place");
 });
 test("after 'Jag kollar' the same card comes again, for the moment when I stand there", () => {
-  const s = sheet({ mine: true }); assert.match(s.body.children[0].textContent, /Gruppen vet att du kollar till Oskar\./); assert.match(s.body.textContent, /Går hen att väcka/); assert.equal(s.p.btn(/^Jag kollar till/), null);
+  const s = sheet({ mine: true }); assert.match(s.body.children[0].textContent, /Gruppen vet att du kollar till Oskar\./); assert.match(s.body.textContent, /Går Oskar att väcka/); assert.equal(s.p.btn(/^Jag kollar till/), null);
   assert.match(src("after.js"), /if \(d\.ok\) \{\s*openMedSheet\(b, true\);/); assert.doesNotMatch(src("after.js"), /Ta med ett glas vatten/);
 });
 test("it works with no network and in English", () => {

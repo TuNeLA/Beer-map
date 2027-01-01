@@ -260,7 +260,7 @@
       box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
       if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Skriv var du står.", "We do not know where you are. Write where you stand.")
-        : LL("Platsen är " + sentBar + ", där du checkade in.", "The place is " + sentBar + ", where you checked in.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
+        : LL("Vi skickar " + sentBar + " som plats. Där checkade du in.", "We send " + sentBar + " as the place. You checked in there.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));

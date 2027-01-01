@@ -19,18 +19,18 @@
   function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function ic(n) { try { return W.PNI.svg(n, ""); } catch (e) { return ""; } }
   var LINES = {
-    q: ["Går hen att väcka, och andas hen normalt?", "Can they be woken, and is the breathing normal?"],                          // [1] [2]
+    q: ["Går {n} att väcka? Andas {n} normalt?", "Can they be woken, and is the breathing normal?"],                          // [1] [2]
     yes: ["Ja", "Yes"], no: ["Nej, eller jag är osäker", "No, or I am not sure"],
     call: ["Ring 112 nu", "Call 112 now"],                                                                                         // [1] [2]
-    stay: ["Stanna kvar hos hen.", "Stay with them."],                                                                             // [1] [2]
+    stay: ["Stanna hos {n}.", "Stay with them."],                                                                             // [1] [2]
     say: ["Säg var ni är: ", "Say where you are: "],
-    alone: ["Lämna inte hen ensam.", "Do not leave them alone."],                                                                  // [1] [2]
-    warm: ["Ta med hen in i värmen.", "Take them inside, into the warmth."],                                                       // [3] alcohol makes the body lose heat
-    worse: ["Går hen inte att väcka, eller är hen frusen och förvirrad? Ring 112.", "Can they not be woken, or are they cold and confused? Call 112."],   // [2] [3]
-    unsure: ["Osäker? ", "Not sure? "], care: ["Ring 1177", "Call 1177"],                                                            // [1] [7]
+    alone: ["Lämna inte {n} ensam.", "Do not leave them alone."],                                                                  // [1] [2]
+    warm: ["Ta med {n} in i värmen.", "Take them inside, into the warmth."],                                                       // [3] alcohol makes the body lose heat
+    worse: ["Går {n} inte att väcka, eller är {n} frusen och förvirrad? Ring 112.", "Can they not be woken, or are they cold and confused? Call 112."],   // [2] [3]
+    unsure: ["Inte akut? ", "Not urgent? "], care: ["Ring 1177", "Call 1177"],                                                            // [1] [7]
     poison: ["Förgiftning, inte akut: ", "Poisoning, not urgent: "]                                                                 // [1] Giftinformationscentralen
   };
-  function T(k) { return L(LINES[k][0], LINES[k][1]); }
+  function T(k, nm) { return L(LINES[k][0], LINES[k][1]).replace(/\{n\}/g, nm || "hen"); }   // nm = the friend's name when we know it
   function line(icon, text, cls) { var p = el("p", "ca-l" + (cls ? " " + cls : "")), i = el("span", "ca-i"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); p.appendChild(i); p.appendChild(el("span", "", text)); return p; }
   function num(k, label, tel) { var p = el("p", "ca-un", T(k)), a = el("a", "ca-t", label); a.href = "tel:" + tel; p.appendChild(a); return p; }
   function numbers(box) {   // one tap: nobody types a number at night
@@ -45,20 +45,20 @@
   function log(a) { try { W.PNLOG.event("care", { act: a }); } catch (e) {} }   // the answer only: no name, no number
   function call112(cls) { var a = el("a", cls); a.href = "tel:112"; var i = el("span", "ca-i"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic("phone"); a.appendChild(i); a.appendChild(el("b", "", T("call"))); return a; }
   // One question, two big buttons. The first thing that the eye meets.
-  function into(body) {
+  function into(body, nm) {
     var box = el("section", "ca"), ans = el("div", "ca-a"); ans.setAttribute("aria-live", "assertive");
-    box.appendChild(el("h3", "ca-q", T("q")));
+    box.appendChild(el("h3", "ca-q", T("q", nm)));
     var two = el("div", "ca-two"), yes = el("button", "ca-b", T("yes")), no = el("button", "ca-b ca-no", T("no"));
     [yes, no].forEach(function (b) { b.type = "button"; b.setAttribute("aria-pressed", "false"); two.appendChild(b); });
     box.appendChild(two); box.appendChild(ans); numbers(box);
     function pick(b) { [yes, no].forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); ans.textContent = ""; box.classList.toggle("ca-bad", b === no); }
     no.addEventListener("click", function () {
-      pick(no); log("no"); ans.appendChild(call112("ca-112")); ans.appendChild(line("user", T("stay")));
+      pick(no); log("no"); ans.appendChild(call112("ca-112")); ans.appendChild(line("user", T("stay", nm)));
       var w = mine(); if (w) ans.appendChild(line("pin", T("say") + w));
     });
     yes.addEventListener("click", function () {
       pick(yes); log("yes");
-      ans.appendChild(line("user", T("alone"))); ans.appendChild(line("home", T("warm"))); ans.appendChild(line("warn", T("worse"), "ca-red"));
+      ans.appendChild(line("user", T("alone", nm))); ans.appendChild(line("home", T("warm", nm))); ans.appendChild(line("warn", T("worse", nm), "ca-red"));
     });
     body.appendChild(box);
     return box;
@@ -74,7 +74,7 @@
     where = [w ? L("pinnen står ", "the pin is ") + w : "", since].filter(Boolean).join(", ");
     A.openSheet(L("Kompisvakt: ", "Buddy check: ") + nm, function (body) {
       if (o.mine) body.appendChild(line("check", L("Gruppen vet att du kollar till " + nm + ".", "Your group knows that you check on " + nm + "."), "ca-ok"));
-      into(body);
+      into(body, nm);
       body.appendChild(el("p", "af-lead ca-lead", nm + L(" har loggat " + n + " drycker.", " has logged " + n + " drinks.") + (where ? " " + where.charAt(0).toUpperCase() + where.slice(1) + "." : "")));
       var acts = el("div", "ca-acts");
       if (!o.mine) {
@@ -95,7 +95,7 @@
     return [L("Sätt dig inne i värmen, där någon ser dig.", "Sit inside where it is warm and somebody sees you."),                 // [3]
       L("Säg till en kompis att du mår dåligt.", "Tell a friend that you feel bad."),
       L("Ta taxi hem. Gå inte ensam.", "Take a taxi home. Do not walk alone."),
-      L("Blir det värre? Ring 112. Osäker? Ring 1177.", "Does it get worse? Call 112. Not sure? Call 1177.")];                       // [1] [7]
+      L("Blir det värre? Ring 112. Inte akut? Ring 1177.", "Does it get worse? Call 112. Not urgent? Call 1177.")];                       // [1] [7]
   }
   PN.care = { sheet: sheet, into: into, short: short, dizzy: dizzy, LINES: LINES, CHECKED: "2027-01-01" };
 })();

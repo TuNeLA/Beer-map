@@ -57,7 +57,7 @@ test("a closed bar names the nearest bar that is open for 45 more minutes, never
   assert.equal(n.bar.id, "parma"); assert.equal(n.me, true); assert.match(B.nextText(n, near), /^Öppet till 01:00 · ca? ?\d+ min$|^Öppet till 01:00 · \d+ min$|precis intill$/);
   B = load({ me: near, st: { parma: OPEN(44), pitch: OPEN(45), lobby: SHUT, grek: OPEN(300) } }); assert.equal(B.nextOpen(LOBBY, near).bar.id, "pitch");
   B = load({ st: { parma: SHUT, pitch: SHUT, lobby: SHUT, grek: OPEN(300) } }); assert.equal(B.nextOpen(LOBBY, null), null);
-  assert.match(B.partsHTML("shut", LOBBY, { d: null, next: null }, HAS), /Inget annat öppet nära\./);
+  assert.match(B.partsHTML("shut", LOBBY, { d: null, next: null }, HAS), /Inget annat är öppet i närheten\./);
   B = load(); n = B.nextOpen(LOBBY, null); assert.equal(n.me, false); assert.match(B.nextText(n, null), /härifrån$/);   // no position: from the closed bar
   const t = B.partsHTML("shut", LOBBY, { d: 20, next: n, o: null }, HAS);
   assert.match(t, /<b>La Parma<\/b>/); assert.deepEqual(keys(t), ["open", "way", "lobby", "ci"]);
@@ -79,9 +79,9 @@ test("what is coming, while it is calm: friends by name, others only from 3, not
 
 test("a red day and the evening before it: the hours can be others (list of js/oppet.js; without it no line)", () => {
   const red = { "2027-01-06": { n: "trettondagen" } }, B = load({ red });
-  assert.equal(B.redText(Date.parse("2027-01-05T20:00:00Z")), "I morgon är det trettondagen. Tiderna kan vara andra.");
-  assert.equal(B.redText(Date.parse("2027-01-06T20:00:00Z")), "I dag är det trettondagen. Tiderna kan vara andra.");
-  assert.equal(B.redText(Date.parse("2027-01-07T01:00:00Z")), "I dag är det trettondagen. Tiderna kan vara andra.");   // the night still belongs to the day before
+  assert.equal(B.redText(Date.parse("2027-01-05T20:00:00Z")), "I morgon är det trettondagen. Öppettiderna kan vara annorlunda.");
+  assert.equal(B.redText(Date.parse("2027-01-06T20:00:00Z")), "I dag är det trettondagen. Öppettiderna kan vara annorlunda.");
+  assert.equal(B.redText(Date.parse("2027-01-07T01:00:00Z")), "I dag är det trettondagen. Öppettiderna kan vara annorlunda.");   // the night still belongs to the day before
   assert.equal(B.redText(Date.parse("2027-01-08T20:00:00Z")), ""); assert.equal(load().redText(Date.parse("2027-01-06T20:00:00Z")), "");
 });
 

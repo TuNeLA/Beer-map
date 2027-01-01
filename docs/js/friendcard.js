@@ -127,7 +127,7 @@
   }
   function awayText(st) {
     return st === "hemma" ? L("Hemma ikväll", "Home tonight") : st === "kanske" ? L("Kanske ut ikväll", "Maybe out tonight") :
-      st === "ute" ? L("Ska ut ikväll", "Going out tonight") : PN.friendList && PN.friendList.old() ? L("Vi vet inte om hen är ute just nu", "We do not know if they are out right now") : L("Inte ute just nu", "Not out right now");
+      st === "ute" ? L("Ska ut ikväll", "Going out tonight") : PN.friendList && PN.friendList.old() ? L("Vi vet inte just nu", "We do not know right now") : L("Inte ute just nu", "Not out right now");
   }
 
   /* ---------- the friends who are out, in the order of the card: the tapped one, the same bar, the nearest, the newest ---------- */
@@ -244,7 +244,7 @@
     return s;
   }
   function side(c, b, d) {
-    var bt = h("button", { type: "button", class: "fc-side " + (d < 0 ? "fc-prev" : "fc-next"), "data-d": String(d), "aria-label": (d < 0 ? L("Förra vännen: ", "Previous friend: ") : L("Nästa vän: ", "Next friend: ")) + b.friend_name,
+    var bt = h("button", { type: "button", class: "fc-side " + (d < 0 ? "fc-prev" : "fc-next"), "data-d": String(d), "aria-label": (d < 0 ? L("Föregående vän: ", "Previous friend: ") : L("Nästa vän: ", "Next friend: ")) + b.friend_name,
       html: '<span class="fc-face">' + faceHTML(b.friend_name) + '</span><span class="fc-side-c">' + ic(d < 0 ? "chev-left" : "chev-right") + "</span>" });
     bt.addEventListener("click", function () { step(d); });
     return bt;

@@ -155,7 +155,7 @@
     st.to = id; st.inp.maxLength = MAX - enc(id).length;
     st.bar = h("div", { class: "cl-bar", role: "status", style: "--cl-c:" + g.col }, [
       h("span", { class: "cl-bar-t" }, [h("b", { text: L("Svar till ", "Reply to ") + (g.who === L("Du", "You") ? L("dig själv", "yourself") : g.who) }), h("span", { text: g.text })]),
-      h("button", { type: "button", class: "cl-x", "aria-label": L("Svara inte på ett meddelande", "Do not reply to a message"), html: ic("x") || "×", onclick: function () { clear(st); st.inp.focus(); } })]);
+      h("button", { type: "button", class: "cl-x", "aria-label": L("Avbryt svaret", "Cancel the reply"), html: ic("x") || "×", onclick: function () { clear(st); st.inp.focus(); } })]);
     st.row.parentNode.insertBefore(st.bar, st.row);
     if (low) st.list.scrollTop = st.list.scrollHeight;
     st.inp.focus({ preventScroll: true });   // in the tap itself: the iPhone opens the keyboard only then

@@ -161,7 +161,7 @@ function told(pin, o = {}) {
   loadFunctions(["skalNames", "skalAlert", "skalTell"], scope).skalAlert(); return { said, store };
 }
 test("a skål to me while the app was closed is told once at the next start (F2: it was never told)", () => {
-  const r = told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }); assert.deepEqual(r.said, ["3 nya skålar sen sist"]); assert.deepEqual(r.store["olnu.skalSeen"], { id: "7", n: 4 });
+  const r = told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }); assert.deepEqual(r.said, ["3 nya skål sen sist"]); assert.deepEqual(r.store["olnu.skalSeen"], { id: "7", n: 4 });
   assert.deepEqual(told({ id: 7, skal_count: 2 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }).said, ["1 ny skål sen sist"]);
   assert.deepEqual(told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 4 } } }).said, [], "nothing new");
   assert.deepEqual(told({ id: 9, skal_count: 2 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }).said, [], "an other night: the old number says nothing");

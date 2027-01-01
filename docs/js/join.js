@@ -10,7 +10,7 @@
                  3 steps with pictures (a later event switches back to the button). Chrome and the installed app share
                  storage on Android (WebAPK uses the Chrome profile), so the browser joins the group itself: at once when
                  the name is known, else when typed, else the installed app finishes it (olnu.jn.pending) after asking the name.
-        ios      no install API: ONE tap "📲 Gör klart för hemskärmen" = name + join + flyttkod (prepareExport, ?flytt= in the
+        ios      no install API: ONE tap "📲 Nästa steg: hemskärmen" = name + join + flyttkod (prepareExport, ?flytt= in the
                  URL, link on the clipboard), then an animated arrow at Safari's ⋯ / Dela button and 3 steps.
         inapp    Instagram / Messenger / Snapchat / TikTok / Android WebView: "Öppna i Chrome/Safari" + 📋 Kopiera länk
                  (+ an intent:// try for Chrome on Android; Instagram may block it, so copy is the main path). No join here.
@@ -544,7 +544,7 @@
     var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE, prep = withGroup && !iosPrepped;
     if (prep) {   // "Gör klart" first: it makes the ticket that the new icon takes along. freshOnce = release 26: the session must be fresh
       var ready = A.authed && A.authed() && A.hasAccount && A.hasAccount() && (typeof freshOnce !== "function" || freshOnce());
-      var pb = bigBtn(ready ? L("Gör klart för hemskärmen", "Get ready for the home screen") : L("Laddar…", "Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
+      var pb = bigBtn(ready ? L("Nästa steg: hemskärmen", "Get ready for the home screen") : L("Laddar…", "Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
       pb.disabled = !ready; act.appendChild(pb);
       act.appendChild(h("p", { class: "jn-then", text: ARR.kind === "ev" ? L("Ett tryck: ditt svar följer med till appen.", "One tap: your answer comes along to the app.") : L("Ett tryck: gruppen följer med till appen.", "One tap: the group comes along to the app.") }));
     } else if (withGroup) act.appendChild(h("p", { class: "jn-then jn-okline", text: L("Klart! Nu stegen i Safari:", "Done! Now the steps in Safari:") }));
@@ -588,7 +588,7 @@
       var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE;
       if (withGroup && !iosPrepped) {
         var ready = A && A.authed && A.authed() && A.hasAccount && A.hasAccount();
-        var pb = bigBtn(ready ? L("📲 Gör klart för hemskärmen", "📲 Get ready for the home screen") : L("⏳ Laddar…", "⏳ Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
+        var pb = bigBtn(ready ? L("📲 Nästa steg: hemskärmen", "📲 Get ready for the home screen") : L("⏳ Laddar…", "⏳ Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
         pb.disabled = !ready;
         act.appendChild(pb);
         act.appendChild(h("p", { class: "jn-then", text: ARR.kind === "ev" ? L("Ett tryck: ditt svar följer med till appen.", "One tap: your answer comes along to the app.") : L("Ett tryck: gruppen följer med till appen.", "One tap: the group comes along to the app.") }));

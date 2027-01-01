@@ -678,7 +678,7 @@
   /* --- 6 📼 Kvällsrepris --- */
   function paneReplay(p, g) {
     p.appendChild(el("div", { class: "cr-rp-intro", html: '<div class="cr-rp-ic" aria-hidden="true">📼</div><div>' +
-      esc(L("Gårdagens kväll som film: från ställe till ställe där ni var minst tre. Inga namn och inga hem.",
+      esc(L("Gårdagens kväll som film, från ställe till ställe. Bara där ni var minst tre. Inga namn, inga adresser.",
         "Last night as a film: from place to place where at least three of you were. No names and no homes.")) + "</div>" }));
     if (g.replay) p.appendChild(A.btn(L("▶️ Spela upp kvällen", "▶️ Play the night"), "btn-amber btn-block cr-play", function () { startReplay(view.gid); }));
     else p.appendChild(el("p", { class: "muted", text: T("replayClosed") }));

@@ -112,7 +112,7 @@ const parts = {
     ok("mine: my own times stand on my own page", /20:47/.test(l[1].text) && /00:40/.test(l[1].text) && /Bara du ser/.test(l[1].text), l[1]);
     ok("paper: no button for a picture, no count of beers, no emoji", !l.some((p) => p.share) && !/\böl\b/i.test(all.replace(/Ölgud\w*/g, "")) && !EMOJI.test(all), all); good("paper", l);
     const words = all.split(/ \|+ /).filter((x) => x.length > 12); ok("paper: no line stands two times", new Set(words).size === words.length, words);
-    const txt = await page.evaluate(() => KODEN.text({ evening: "2027-01-15", out: true, drinks: 11, bars: 3, skal_given: 3, skal_got: 4, home: true })); ok("paper: the text to copy has no count of drinks", txt === "Min fredag: 3 ställen · 7 skål · hemma tryggt · pintsnow.com", txt);
+    const txt = await page.evaluate(() => KODEN.text({ evening: "2027-01-15", out: true, drinks: 11, bars: 3, skal_given: 3, skal_got: 4, home: true })); ok("paper: the text to copy has no count of drinks", txt === "Min fredag: 3 ställen · 7 skål · tryggt hemma · pintsnow.com", txt);
     await page.goBack(); await page.waitForFunction(() => !AFTER2._st(), null, { timeout: 5000 }).catch(() => {}); ok("mine: Android back closes it", await page.evaluate(() => !AFTER2._st() && document.querySelector(".a2").hidden)); noErr(page, "mine"); await ctx.close();
     const x = await open(b, { rpc: { after_report2: () => ({ v: 1, empty: true, groups: [] }) } }); await x.page.evaluate((m) => PN.morningPaper.show(m), Object.assign({}, MINE, { first_at: null, bars: 0, skal_given: 0, skal_got: 0, home_at: null, home: false })); await up(x.page); good("paper with nearly no data", await walk(x.page, "paper-thin")); await x.ctx.close();
   },

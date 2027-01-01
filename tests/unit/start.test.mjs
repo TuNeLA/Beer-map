@@ -33,7 +33,7 @@ test("Safari 27 (two of three iPhones in Sweden): three lines left of the addres
   assert.equal(l.getAttribute("data-door"), "menu"); assert.equal(t.length, 4);
   assert.match(t[0], /Tryck på de tre strecken till vänster om adressen/, "a screen reader hears the name of the button"); assert.match(t[0], /Ser du den inte\? Tryck på adressen först\./); assert.match(t[1], /Tryck på\s+Dela$/);
   assert.match(t[2], /Lägg till på hemskärmen.*den runda pilen/); assert.match(t[3], /Tryck Lägg till.*Öppna som webbapp/);
-  assert.doesNotMatch(l.textContent, /nere i mitten/, "the button of iOS 18 is not there"); assert.match(l.textContent, /Har din Safari en egen Dela-knapp/);
+  assert.doesNotMatch(l.textContent, /nere i mitten/, "the button of iOS 18 is not there"); assert.match(l.textContent, /Ser du en Dela-knapp i Safari/);
 });
 test("Safari 26: three dots right of the address. Safari 18: Dela in the middle. Chrome and iPad: next to the address", () => {
   const first = (ua) => words(page(ua).G.list({}))[0], n = (ua) => words(page(ua).G.list({})).length;
@@ -113,7 +113,7 @@ function joined(o) {
     move: (ms) => { const end = t + ms; for (;;) { const n = q.filter((x) => x && x[0] <= end).sort((a, b) => a[0] - b[0])[0]; if (!n) break; q[q.indexOf(n)] = null; t = Math.max(t, n[0]); n[1](); } t = end; }, poll: (beers) => { if (beers) w.PN.s.beers = beers; w.PN.s.lastPollAt = t; } };
 }
 test("one friend of the group is out: her face, the place and ONE amber button; the tap closes the page and opens her card with the skål, once", () => {
-  const p = joined(); p.place(); assert.equal(p.w.PN.joinFirst.state(), "look"); assert.equal(p.act.childNodes[1].className, "jf jf-look", "the row stands from the start"); assert.equal(p.go.textContent, "Till kartan – se gruppen"); assert.ok(p.go.classList.contains("btn-amber"));
+  const p = joined(); p.place(); assert.equal(p.w.PN.joinFirst.state(), "look"); assert.equal(p.act.childNodes[1].className, "jf jf-look", "the row stands from the start"); assert.equal(p.go.textContent, "Se gruppen på kartan"); assert.ok(p.go.classList.contains("btn-amber"));
   p.move(500); p.poll([live(1, "Lisa", { bar: "Pitchers" }), live(2, "Kalle", { shared_groups: [{ id: "other", name: "Jobbet" }] }), live(3, null)]); p.move(500);
   assert.equal(p.text(), "LLisa är utePitchers"); assert.match(p.big().textContent, /Skåla med Lisa$/); assert.ok(p.big().classList.contains("btn-amber")); assert.ok(!p.go.classList.contains("btn-amber")); assert.equal(p.go.textContent, "Till kartan");
   assert.deepEqual(p.act.children.map((n) => n.className.split(" ")[0]), ["jn-donebox", "jf", "btn", "jn-tomap", "jn-instfold"]); assert.ok(p.act.classList.contains("pn-arm"), "a button that has just come takes no tap"); p.move(600); assert.ok(!p.act.classList.contains("pn-arm"));
@@ -154,8 +154,8 @@ function guide(o) {
 test("invited people get the guide too: owed from the join, and the first skål brings it once, with the group as the reason", () => {
   const p = guide({ handled: true, store: { "olnu.jn.done": "ABC234" } });
   p.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(p.offers.length, 0, "not at the join itself"); p.fire("pn:skal", { id: "1", on: false }); assert.equal(p.offers.length, 0, "a skål that was taken back"); p.fire("pn:skal", { id: "1", on: true });
-  assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Vet när Ludvika Lager går ut");
-  assert.match(g.textContent, /Notiser på iPhone kräver att appen ligger på hemskärmen\. Fem tryck\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
+  assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
+  assert.match(g.textContent, /Då får du en notis när Ludvika Lager drar ut\. På iPhone går det bara från hemskärmen\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
   p.fire("pn:skal", { id: "2", on: true }); assert.equal(p.offers.length, 1, "once");
   assert.match(rd("js/drinks.js"), /INSTALL1\.onBeerAccepted\(\)/, "after Annat too: who drinks cider or nothing gets the same question");
 });

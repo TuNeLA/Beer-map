@@ -3996,7 +3996,7 @@
     "📺 Ölgudens lag, paragraf 3: vatten ä en vän, int' en fiende.",
     "📺 Dalälven rapporterar normalt vattenstånd. Ölståndet ä högre.",
     "📺 Tvättstugan ä bokad imorgon. Finskjortorna har haft en lång kväll.",
-    "🌦️ Kramindex: 8 av 10. Rekommendation: börja med bartendern.",
+    "🌦️ Kramindex: 8 av 10. Rekommendation: börja med den du kom med.",
     "📺 Sägnen om Ölguden: ett skum så vitt att det syntes från kyrktornet.",
     "📺 Korvkiosken har fått slut på senap. Krisläge.",
     "📺 En kapsylöppnare har gått i pension efter 30 års tjänst. Tack för insatsen.",

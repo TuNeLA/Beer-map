@@ -166,7 +166,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
   }
   if (ONLY.test("deny")) {
     const { ctx, page } = await open(b, { at: ME, mode: "deny", perm: "prompt" }); await view(page, ME, 15); await tap(page); await page.waitForTimeout(700); const s = await S(page);
-    ok(s.s === "off" && s.watches === 0 && s.label === "Plats är avstängd. Tryck för hjälp.", "refused: the button is off (a line through it)", s);
+    ok(s.s === "off" && s.watches === 0 && s.label === "Platstjänster är avstängda. Tryck för hjälp.", "refused: the button is off (a line through it)", s);
     ok(s.toast.some((t) => /Plats är avstängd/.test(t) && /Chrome/.test(t)), "and the help for this phone shows", s.toast); await shot(page, "state-0-off", await btnClip(page)); await shot(page, "off-full");
     await page.evaluate((p) => { __geo.mode = "ok"; __geo.to(p[0], p[1]); }, ME); await tap(page); ok(await until(page, "follow"), "turned on in the settings: the next tap works (no reload)"); await ctx.close();
   }
@@ -263,9 +263,9 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     // the map shows Stockholm, I am in Ludvika
     await view(page, [59.3168, 18.0720], 14); await page.waitForTimeout(1500); await page.evaluate(() => BARSEARCH.open("bars")); await page.waitForTimeout(900);
     const heads = () => page.evaluate(() => [...document.querySelectorAll("#bs-list .bs-h")].map((e) => e.textContent)); const h0 = await heads(); await shot(page, "22-search-empty-" + tag);
-    ok(h0[0] === "Där kartan är" && h0.length >= 2, "search with the map over Stockholm: first what is there, then near me (old: only near me)", h0);
+    ok(h0[0] === "Här på kartan" && h0.length >= 2, "search with the map over Stockholm: first what is there, then near me (old: only near me)", h0);
     await page.fill("#bs-q", "pub"); await page.waitForTimeout(900); const own = await page.evaluate(() => BARSEARCH._own("pub")), h1 = await heads(); await shot(page, "23-search-pub-" + tag);
-    ok(own[0] && own[0].here && own[0].d > 150e3 && h1[0] === "Där kartan är" && h1[1] === "Andra ställen", "'pub': the pubs of Stockholm first, then the others (old: the pubs round my sofa)", { own: own.slice(0, 4), h1 });
+    ok(own[0] && own[0].here && own[0].d > 150e3 && h1[0] === "Här på kartan" && h1[1] === "Andra ställen", "'pub': the pubs of Stockholm first, then the others (old: the pubs round my sofa)", { own: own.slice(0, 4), h1 });
     await page.evaluate(() => { BARSEARCH.close(); __map.setView([60.15, 15.187], 14, { animate: false }); }); await page.waitForTimeout(600); ok(await page.evaluate(() => BARSEARCH._own("pub").every((x) => !x.here)), "the map over my own town: as before, no headings");
     ok(errs.length === 0, "no page errors", errs); await ctx.close();
   }

@@ -1737,7 +1737,7 @@
     function keepBtn(k) {
       var on = !!keep[k], b = document.createElement("button");
       b.type = "button"; b.className = "ave-keep" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
-      b.innerHTML = ic(on ? "lock" : "unlock") + esc(on ? L("Behålls vid slump", "Kept when random") : L("Behåll vid slump", "Keep when random"));
+      b.innerHTML = ic(on ? "lock" : "unlock") + esc(on ? L("Slumpas inte", "Kept when random") : L("Slumpa inte den här", "Keep when random"));
       b.addEventListener("click", function () { if (keep[k]) delete keep[k]; else keep[k] = 1; lsSet("olnu.avKeep", keep); paintPane(true); });
       return b;
     }

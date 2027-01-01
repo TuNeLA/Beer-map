@@ -170,9 +170,9 @@ test("B, C10: no number of beers in 'Ditt 2026', with 1, 3, 5 and 31 nights, Swe
     assert.doesNotMatch(all.replace(/Ölgud\w*/g, ""), GLASS, all); assert.doesNotMatch(all, /\b96\b/, all); assert.doesNotMatch(all, /(^|\| )\p{Ll}/u, "a sentence begins with a capital letter: " + all); assert.match(all, /\b2026\b/);
   }
 });
-test("A: a small year has fewer pages and right words; 'hemma säkert' of 2026 is not shown (the button had no door)", () => {
+test("A: a small year has fewer pages and right words; 'tryggt hemma' of 2026 is not shown (the button had no door)", () => {
   const one = year({ nights: 1, bars: 1, home_nights: 1, fav_bar_id: "b", fav_bar_name: "Pitchers", fav_bar_nights: 1, best_evening: "2026-12-12", title: "Menig Mellanöl" });
   assert.ok(!/1 kvällar/.test(one.all) && /1 kväll ute/.test(one.all), one.all); assert.deepEqual(one.kinds.filter((k) => /Stamkrogen|Bästa kvällen/.test(k)), [], "no regular bar and no best night out of one night");
-  const big = year(YEAR[2026]); assert.ok(big.kinds.includes("Stamkrogen") && big.kinds.includes("Bästa kvällen")); assert.doesNotMatch(big.all, /hemma säkert|jag är hemma|27/);
-  assert.match(year(Object.assign({}, YEAR[2026], { from: "2027-01-01" })).all, /27 gånger hemma säkert/, "from 2027 the button works, so the number is right");
+  const big = year(YEAR[2026]); assert.ok(big.kinds.includes("Stamkrogen") && big.kinds.includes("Bästa kvällen")); assert.doesNotMatch(big.all, /tryggt hemma|jag är hemma|27/);
+  assert.match(year(Object.assign({}, YEAR[2026], { from: "2027-01-01" })).all, /27 gånger tryggt hemma/, "from 2027 the button works, so the number is right");
 });

@@ -89,7 +89,7 @@
     }
     function vote() { K.s.phase = "who"; K.save(); K.count({ word: L("PEKA!", "POINT!"), sub: L("Alla pekar samtidigt på den som bluffar", "Everybody points at the bluffer, all at once"), on: draw }); }
     function sWho() {
-      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem fick flest fingrar?", "Who got the most fingers?") }), K.people({ big: true, on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
+      K.screen({ cls: "op-whois", busy: true, main: [el("h1", { class: "op-q", text: L("Vem pekade flest på?", "Who got the most fingers?") }), K.people({ big: true, on: function (i) { K.s.out = i; K.s.phase = "out"; K.save(); sOut(false); } })],
         foot: [K.sec(L("Det blev lika. Peka igen", "It was a tie. Point again"), vote)] });
     }
     // the verdict comes slowly: a heart beat, then the truth
@@ -120,7 +120,7 @@
     }
     function sEnd() {
       var s = K.s, many = s.imps.length > 1, who = s.imps.map(function (i) { return K.nm(i); }).join(L(" och ", " and ")), max = Math.max.apply(null, s.esc.map(function (x) { return x | 0; }).concat([0])), liar = s.esc.map(function (x) { return x | 0; }).indexOf(max);
-      var t = s.won === "gang" ? L("Gänget vann!", "The gang won!") : s.won === "stole" ? L("Segern är stulen!", "The win is stolen!") : many ? L("Impostrarna kom undan!", "The imposters got away!") : L("Impostern kom undan!", "The imposter got away!");
+      var t = s.won === "gang" ? L("Gänget vann!", "The gang won!") : s.won === "stole" ? L("Impostern snodde segern!", "The win is stolen!") : many ? L("Impostrarna kom undan!", "The imposters got away!") : L("Impostern kom undan!", "The imposter got away!");
       K.screen({ cls: "op-end " + (s.won === "gang" ? "op-good" : "op-bad"), sub: F(L("Runda {0}", "Round {0}"), s.round), main: [K.big(t, { cls: "op-st op-in1", fit: "44,40,36,32", lines: 2 }),
         el("div", { class: "op-card2" }, [el("div", { class: "op-imps" }, s.imps.map(function (i) { return K.av(i, "op-avl"); })), p(F(many ? L("Impostrarna var {0}", "The imposters were {0}") : L("Impostern var {0}", "The imposter was {0}"), who)), el("div", { class: "op-wordis" }, [el("small", { text: L("Ordet", "The word") }), el("b", { text: s.word, style: "font-size:" + wsize(s.word) + "px" })])]),
         el("div", { class: "op-score" }, [el("div", { class: s.won === "gang" ? "on" : "" }, [el("small", { text: L("Gänget", "The gang") }), el("b", { text: String(s.score[0]) })]), el("div", { class: s.won === "gang" ? "" : "on" }, [el("small", { text: L("Impostern", "The imposter") }), el("b", { text: String(s.score[1]) })])]),

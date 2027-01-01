@@ -91,7 +91,7 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
       await page.evaluate(() => { window.PUSH.drainLog(); document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: "Gänget" } })); });
       await wait(page, 1800);
       const t = await page.evaluate(() => { const b = document.querySelector(".pn-prime"); return b ? b.textContent : ""; });
-      ok("B: priming card after the first group join, with a one-line value", /Vet när Gänget drar ut/.test(t) && /Högst 4 per kväll, plus chatt och SOS/.test(t), t);
+      ok("B: priming card after the first group join, with a one-line value", /Få veta när Gänget drar ut/.test(t) && /Högst 4 per kväll, plus chatt och SOS/.test(t), t);
       ok("B: buttons ≥ 44 px", await page.evaluate(() => [...document.querySelectorAll(".pn-prime button")].every((b) => b.getBoundingClientRect().height >= 44)));
       await page.screenshot({ path: SP + "ntf-prime.png" });
       await page.evaluate(() => document.querySelector('.pn-prime [data-prime="no"]').click()); await wait(page, 300);

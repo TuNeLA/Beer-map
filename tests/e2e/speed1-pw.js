@@ -173,8 +173,8 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
       r = await run("server error", (q) => J(q, { code: "XX000", message: "boom" }, 500));
       // The drink waits in the one queue (js/outbox.js) and counts from its tap. So the number, the ring (10 minutes) and the line say the same thing, and the line says whose
       // fault it is: the phone has net, our server is down (coordinator 1 Jan 2027; before, the number went back, the ring stayed and the line said "när du har nät")
-      ok("S2 error (the server is down): the count keeps the drink, the ring runs from the tap, one line: 'Drycken är sparad. Servern är nere, den skickas sen.', one drink in the queue",
-        r.b.want === r.before + 1 && !r.b.burst && r.b.cd && r.b.ls && r.b.q === 1 && r.b.toasts.length === 1 && !r.b.toasts[0].err && /^Drycken är sparad\. Servern är nere, den skickas sen\./.test(r.b.toasts[0].t), r);
+      ok("S2 error (the server is down): the count keeps the drink, the ring runs from the tap, one line: 'Drycken är sparad. Den räknas så fort servern är igång igen.', one drink in the queue",
+        r.b.want === r.before + 1 && !r.b.burst && r.b.cd && r.b.ls && r.b.q === 1 && r.b.toasts.length === 1 && !r.b.toasts[0].err && /^Drycken är sparad\. Den räknas så fort servern är igång igen\./.test(r.b.toasts[0].t), r);
     }
 
     /* ---------- S3: ticker ---------- */

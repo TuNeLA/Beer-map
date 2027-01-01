@@ -57,7 +57,7 @@
     DIALEKT.list({3: "medal.lucia.line"}, ["lucia", "🕯️", "Luciatåget", "Ute på Lucia. Ett ljus i mörkret.", "Var ute på Lucia (13 dec).", 1]),
     DIALEKT.list({3: "medal.nyar.line"}, ["nyar", "🎆", "Nyårssmällen", "Nyårsafton i tjänst. Gott nytt öl!", "Var ute på nyårsafton.", 1]),
     DIALEKT.list({3: "medal.faltresa.line"}, ["faltresa", "🚂", "Fältresa", "Öl i en helt annan trakt. Nästan utlandstjänst.", "Ta en öl i en annan trakt (~50 km bort).", 1]),
-    ["sidospar", "🥃", "Egen smak", "Du drack det du ville. Så ska det vara.", "Logga en annan dryck än öl.", 1],   // was "Sidospår" (lane drinks, 1 Jan 2027)
+    ["sidospar", "🥃", "Egen smak", "Du valde något annat än öl. Helt rätt.", "Logga en annan dryck än öl.", 1],   // was "Sidospår" (lane drinks, 1 Jan 2027)
     DIALEKT.list({3: "medal.spoke.line"}, ["spoke", "👻", "Spökpatrullen", "Du drack i hemlighet. Ingen vet. Utom vi.", "Drick en öl i spökläge.", 1]),
     // v12 KROGARNA (0014)
     DIALEKT.list({3: "medal.kospanare.line"}, ["kospanare", "🚶", "Köspanaren", "Fem kö-rapporter. Dörrvakten har sett dig med kikare.", "Rapportera kön på en krog 5 gånger."]),

@@ -41,7 +41,7 @@
     if (inMenu) { r[0].push(L("Ser du den inte? Tryck på adressen först.", "Can\u2019t see it? Tap the address first.")); r.push([L("Tryck på {share} Dela", "Tap {share} Share")]); }
     r.push([L("Tryck på {plussq} Lägg till på hemskärmen", "Tap {plussq} Add to Home Screen"), door === "share" ? L("Scrolla ner i listan.", "Scroll down the list.") :
       L("Syns den inte? Scrolla ner, eller tryck på den runda pilen.", "Not there? Scroll down, or tap the round arrow.")]);
-    r.push([L("Tryck Lägg till", "Tap Add"), L("Låt Öppna som webbapp vara på.", "Keep Open as Web App on.") + (o.open ? "" : " " + L("Öppna sedan PintsNow från hemskärmen.", "Then open PintsNow from the home screen."))]);
+    r.push([L("Tryck Lägg till", "Tap Add"), L("Låt ”Öppna som webbapp” vara på.", "Keep Open as Web App on.") + (o.open ? "" : " " + L("Öppna sedan PintsNow från hemskärmen.", "Then open PintsNow from the home screen."))]);
     if (o.open) r.push([L("Öppna PintsNow från hemskärmen", "Open PintsNow from the home screen"), (o.open === "group" ? L("Namn och grupp följer med.", "Your name and group come along.") :
       o.open === "ev" ? L("Ditt svar följer med.", "Your answer comes along.") : L("Namn och grupper följer med.", "Your name and groups come along.")) + " " +
       L("Frågar appen efter en kod? Tryck Klistra in.", "Does the app ask for a code? Tap Paste.")]);
@@ -78,7 +78,7 @@
     var door = o.door || U.iosDoor(), ol = h("ol", "mn-inst-steps"), box = h("div", "ga", [bar(door), ol], { "data-door": door });
     rows(door, o).forEach(function (x, i) { ol.appendChild(row(x, i)); });
     back(box);
-    if (door === "menu" || door === "dots") box.appendChild(h("p", "ga-note", L("Har din Safari en egen Dela-knapp? Börja där.", "Does your Safari have its own Share button? Start there.")));
+    if (door === "menu" || door === "dots") box.appendChild(h("p", "ga-note", L("Ser du en Dela-knapp i Safari? Tryck på den först.", "Does your Safari have its own Share button? Start there.")));
     return box;
   }
 
@@ -124,7 +124,7 @@
       if (can) box.querySelector(".ga-why").hidden = true;
       address(true);
       var ol = h("ol", "mn-inst-steps"), here = o.app ? L("Menyn i " + o.app, "The menu in " + o.app) : "";
-      [[L("Tryck på {dots} uppe i hörnet", "Tap {dots} in the top corner"), here], [L("Välj Öppna i " + br, "Choose Open in " + br), L("Det kan också stå Öppna i webbläsaren.", "It can also say Open in browser.")]].forEach(function (x, i) { ol.appendChild(row(and ? [x[0], i ? "" : x[1]] : x, i)); });
+      [[L("Tryck på {dots} uppe i hörnet", "Tap {dots} in the top corner"), here], [L("Välj Öppna i " + br, "Choose Open in " + br), L("Det kan också stå ”Öppna i webbläsaren”.", "It can also say Open in browser.")]].forEach(function (x, i) { ol.appendChild(row(and ? [x[0], i ? "" : x[1]] : x, i)); });
       cp = button("ga-copy", L("Kopiera länken", "Copy the link"), function () {
         copyText(link).then(function (ok) { said.textContent = ok ? L("Länken är kopierad. Öppna " + br + ", håll fingret på adressfältet och välj Klistra in.", "The link is copied. Open " + br + ", hold the address bar and choose Paste.") :
           L("Det gick inte att kopiera. Använd menyn här ovanför.", "It could not be copied. Use the menu above."); });
@@ -134,8 +134,8 @@
       main(cp, true); main(go, false);
     }
     main(go, true);
-    var box = h("div", "ga-out", [can ? go : null, h("p", "ga-why", o.why || L("Där kan appen ligga på hemskärmen och höra av sig.", "There the app can live on your home screen and reach you.")), st, planB]);
-    if (!can) { box.querySelector(".ga-why").textContent = L("Öppna länken i " + br + ". Där kan appen ligga på hemskärmen och höra av sig.", "Open the link in " + br + ". There the app can live on your home screen and reach you."); show(); }
+    var box = h("div", "ga-out", [can ? go : null, h("p", "ga-why", o.why || L("Där kan du lägga appen på hemskärmen och få notiser.", "There the app can live on your home screen and reach you.")), st, planB]);
+    if (!can) { box.querySelector(".ga-why").textContent = L("Öppna länken i " + br + ". Där kan du lägga appen på hemskärmen och få notiser.", "Open the link in " + br + ". There the app can live on your home screen and reach you."); show(); }
     if (o.stay) box.appendChild(button("ds-btn-ghost ga-stay", L("Fortsätt här", "Go on here"), function () { address(false); o.stay(); }));
     if (D.readyState === "complete") address(true); else W.addEventListener("load", function () { setTimeout(function () { if (box.isConnected) address(true); }, 0); }, { once: true });
     return box;
