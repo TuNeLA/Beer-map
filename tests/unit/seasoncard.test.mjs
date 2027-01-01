@@ -27,3 +27,7 @@ test("'Dagens order' asks 3 s after the start: on a feast day the one tip of the
   assert.deepEqual(a.shown.map((x) => x[1]), ["Trettondagsafton"]); assert.equal(other.length, 0);
 });
 test("a day without a feast: no card", () => { const a = world("2027-01-20T19:00"); a.run(200000); assert.equal(a.shown.length, 0); });
+test("the greetings stand in the order of the alphabet, the phone's own language first", () => {
+  const a = world("2027-01-07T12:00"), H = a.w.PNHoliday, names = () => Array.from(H._order(H._x.orthojul.hi), (g) => g[1]).join(); assert.equal(names(), "amhariska,arabiska,belarusiska,georgiska,makedonska,ryska,serbiska");
+  a.w.PNSeason.phone = () => CAL.me("Europe/Belgrade", ["sr", "en"]); assert.equal(names().split(",")[0], "serbiska"); assert.equal(names().split(",").length, 7);
+});

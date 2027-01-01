@@ -120,13 +120,15 @@
     var z = add(c, "b", "", hant() ? q[1] : q[0]); z.lang = hant() ? "zh-Hant" : "zh-Hans"; add(c, "i", "", q[2]); add(c, "span", "", q[3]); add(b, "span", "hol-env-body"); var coin = add(b, "span", "hol-env-coin"), g = art("redlantern", 44); if (g) coin.appendChild(g); add(b, "span", "hol-env-flap"); var t = add(b, "span", "hol-env-hint", L("Tryck på kuvertet", "Tap the envelope"));
     b.addEventListener("click", function () { if (!b.classList.contains("on")) { b.classList.add("on"); t.textContent = L("Tryck igen för att skicka önskan", "Tap again to send the wish"); b.setAttribute("aria-label", z.textContent + ". " + q[3] + ". " + t.textContent); } else send(z.textContent + " " + q[3]); });
   }
+  // the phone's own languages first, then by the name of the language: no country comes before an other
+  function order(hi) { var me = phone().langs; function mine(g) { return me.indexOf(g[0].split("-")[0]) >= 0 ? 1 : 0; } return hi.slice().sort(function (a, b) { return mine(b) - mine(a) || a[1].localeCompare(b[1], en() ? "en" : "sv"); }); }
   function sheet(id) {
     var x = X[id]; if (!x || !A || !A.openSheet) return;
     A.openSheet(x.head, function (body) {
       var box = add(body, "div", "hol"); if (x.env) envelope(box); else if (x.pic) picture(box, x.pic);
       x.li.forEach(function (t) { add(box, "p", "hol-li", t); });
       add(box, "p", "hol-h", x.hi.length > 1 ? L("Säg det så här. Tryck för att skicka.", "Say it like this. Tap to send.") : L("Tryck för att skicka till en vän.", "Tap to send to a friend."));
-      var ul = add(box, "ul", "ds-list hol-hi"), me = phone().langs, L0 = x.hi.slice().sort(function (a, b) { return (me.indexOf(b[0].split("-")[0]) >= 0) - (me.indexOf(a[0].split("-")[0]) >= 0); });
+      var ul = add(box, "ul", "ds-list hol-hi"), L0 = order(x.hi);
       L0.forEach(function (g) { var b = add(add(ul, "li"), "button", "ds-row"), m = add(b, "span", "hol-hi-t"), t = add(m, "b", "", hiText(g)); b.type = "button"; t.lang = g[0] === "zh" ? (hant() ? "zh-Hant" : "zh-Hans") : g[0]; if (g[0] === "ar") t.dir = "rtl"; add(m, "span", "", g[1]); if (W.PNI) { var i = add(b, "span", "hol-hi-i"); i.innerHTML = W.PNI.svg("share"); } b.addEventListener("click", function () { send(hiText(g)); }); });
       var at = x.sign && W.PNMapObj && W.PNMapObj.where(x.sign); if (at && A.btn) box.appendChild(A.btn(L("Visa på kartan", "Show on the map"), "btn-amber hol-go", function () { A.closeSheet(); A.map.setView([at[1], at[0]], x.sign === "lanterns" ? 17 : 15.4); }));
     });
@@ -145,6 +147,6 @@
   }
 
   W.PNHoliday = { init: function (api) { A = api; if (!S()) return; S().on(offer); offer(); W.setTimeout(offer, 4000); D.addEventListener("visibilitychange", function () { if (!D.hidden) W.setTimeout(offer, 1500); }); },
-    show: show, tap: tap, piece: piece, sheet: sheet, own: own, _x: X, _piece: PIECE, _wish: wish, _offer: offer, _seen: seen };
+    show: show, tap: tap, piece: piece, sheet: sheet, own: own, _x: X, _order: order, _piece: PIECE, _wish: wish, _offer: offer, _seen: seen };
   if (W.PN && W.PN.mod) W.PN.mod("PNHoliday");
 })();
