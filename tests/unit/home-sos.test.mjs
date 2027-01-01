@@ -20,8 +20,9 @@ test("place(): the newest exact thing wins, a rough fix is an area, and nothing 
 test("the kind of place survives the trip over the server (only two numbers go there)", () => {
   const S = phone().PN.sos, trip = (p) => S.read(S.code(p).map((x) => x.toFixed(5)).join(","));
   assert.equal(trip({ kind: "now", lat: 60.15112, lng: 15.18761 }).kind, "exact"); assert.equal(trip({ kind: "last", lat: 60.15, lng: 15.18 }).kind, "exact", "a round exact place is still exact");
-  assert.deepEqual({ ...trip({ kind: "area", acc: 600, lat: 60.15112, lng: 15.18761 }) }, { kind: "area", lat: 60.15, lng: 15.19, r: 1000 });
-  assert.deepEqual({ ...trip({ kind: "area", acc: 5000, lat: 60.15112, lng: 15.18761 }) }, { kind: "area", lat: 60.2, lng: 15.2, r: 10000 });
+  const area = (acc) => ({ ...trip({ kind: "area", acc, lat: 60.15112, lng: 15.18761 }) });
+  assert.deepEqual(area(150), { kind: "area", lat: 60.151, lng: 15.188, r: 300 }); assert.deepEqual(area(600), { kind: "area", lat: 60.15, lng: 15.19, r: 1000 });
+  assert.deepEqual(area(3000), { kind: "area", lat: 60.16, lng: 15.18, r: 5000 }); assert.deepEqual(area(8000), { kind: "area", lat: 60.2, lng: 15.2, r: 15000 });
   assert.equal(trip({ kind: "none", lat: 0, lng: 0 }).kind, "none"); assert.equal(S.read("abc"), null); assert.equal(S.read("95,10"), null);
 });
 test("no position at all: the SOS goes out, says 'unknown', and the card tells me", async () => {
@@ -36,12 +37,12 @@ test("no position now, but a check-in: the bar and its time go out", async () =>
   assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42: https:\/\/maps\.google\.com/); assert.match(p.card().textContent, /Din incheckning: Pitchers kl 00:42/);
 });
 test("a rough fix is never sent as an exact point", async () => {
-  const p = await send(phone({ fix: { lat: 60.15112, lng: 15.18761, acc: 900 }, beer: null, ci: null, count: 0 }));
+  const p = await send(phone({ fix: { lat: 60.15112, lng: 15.18761, acc: 600 }, beer: null, ci: null, count: 0 }));
   assert.deepEqual([p.pushes("sos")[0].body.lat, p.pushes("sos")[0].body.lng], [60.15, 15.19]); assert.match(p.lines()[0], /Jag är ungefär här/);
 });
 test("at my own home the chat line has no map link (the alarm itself has the place)", async () => {
   const p = await send(phone({ fix: { ...HOME, acc: 10 } }));
-  assert.equal(p.pushes("sos")[0].body.lat, HOME.lat); for (const l of p.lines()) { assert.doesNotMatch(l, /http|60\.15/); assert.match(l, /Platsen finns i larmet/); }
+  assert.ok(Math.abs(p.pushes("sos")[0].body.lat - HOME.lat) < 2e-5); for (const l of p.lines()) { assert.doesNotMatch(l, /http|60\.15/); assert.match(l, /Platsen finns i larmet/); }
 });
 test("no network: the truth and 112 at once, and it goes by itself when the signal is back", async () => {
   const p = phone({ online: false, fix: { ...OUTSIDE, acc: 10 } }); await send(p);

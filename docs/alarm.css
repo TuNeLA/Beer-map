@@ -92,3 +92,11 @@
 .so-send .al-ic{position:relative}
 .so-send .al-ic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent;border-top-color:var(--al-c)}
 @media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:soTurn var(--m-8) var(--e-lin) infinite}@keyframes soTurn{to{transform:rotate(360deg)}}}
+
+/* ---------- a rough place on the map: a ring and words, never a pin (js/hemfolj.js, js/sos.js) ---------- */
+.hf-ring{stroke:var(--ds-blue-t);stroke-opacity:.8;stroke-dasharray:6 6;fill:var(--ds-blue-t);fill-opacity:.1}
+.so-ring{stroke:var(--ds-red-t);stroke-opacity:.9;stroke-dasharray:6 6;fill:var(--ds-red);fill-opacity:.12}
+.hf-about{display:grid;place-items:center;overflow:visible}
+.hf-about span{display:grid;place-items:center;min-height:44px;padding:0 var(--ds-4);border-radius:var(--ds-r-pill);background:var(--ds-sheet);border:1px solid var(--ds-blue-t);color:var(--ds-text);
+  font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);white-space:nowrap;cursor:pointer}
+.hf-about.hf-stale span{opacity:.7}

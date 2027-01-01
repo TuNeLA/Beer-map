@@ -77,6 +77,17 @@
   function seenGet() { return U.ls.getJSON(LS_SEEN, {}) || {}; }
   function seenSet(k) { var s = seenGet(); s[k] = Date.now(); Object.keys(s).forEach(function (x) { if (Date.now() - s[x] > 86400000) delete s[x]; }); U.ls.setJSON(LS_SEEN, s); }
 
+  /* ---------- a rough place is never an exact pin (hard rule in CLAUDE.md; research T17, 1 Jan 2027) ----------
+     A reading worse than 100 m goes out rounded to a grid as coarse as itself (js/sos.js blur), with its accuracy. The friends see a ring and the
+     words "ungefär här", no pin, no line and no distance. Before: ±800 m was an exact pin, and a wrong house. */
+  var ROUGH_M = 100;
+  function isRough(acc) { return acc != null && !(acc <= ROUGH_M); }
+  function soft(f) { if (!isRough(f.acc)) return f; var b = window.PN.sos.blur(f.lat, f.lng, f.acc); return { lat: b.lat, lng: b.lng, acc: f.acc, at: f.at }; }
+  function softPos(pos) {   // the same for a GeolocationPosition
+    var c = pos && pos.coords; if (!c || !isRough(c.accuracy)) return pos;
+    var s = soft({ lat: c.latitude, lng: c.longitude, acc: c.accuracy }); return { coords: { latitude: s.lat, longitude: s.lng, accuracy: s.acc } };
+  }
+
   /* ---------- viewer: map ---------- */
   function initial(n) { var s = String(n || "?").trim(); return (s[0] || "?").toUpperCase(); }
   function draw() {
@@ -85,19 +96,24 @@
     ((P && P.watching) || []).forEach(function (w) {
       if (!w.live || w.lat == null || w.lng == null) return;
       live[w.id] = 1;
-      var g = layers[w.id], pos = [w.lat, w.lng], hm = w.home_lat != null ? [w.home_lat, w.home_lng] : null, stale = (w.age_s | 0) > 180;
+      var rough = isRough(w.acc), g = layers[w.id], pos = [w.lat, w.lng], hm = w.home_lat != null ? [w.home_lat, w.home_lng] : null, stale = (w.age_s | 0) > 180;
+      if (g && g.rough !== rough) { try { g.grp.remove(); } catch (e) {} delete layers[w.id]; g = null; }   // pin <-> ring: draw it new
+      var ring = rough ? window.PN.sos.blur(w.lat, w.lng, w.acc) : null; if (ring) pos = [ring.lat, ring.lng];   // an old app sent the exact numbers: round them here too
       if (!g) {
-        g = layers[w.id] = { grp: Lf.layerGroup().addTo(A.map) };
+        g = layers[w.id] = { grp: Lf.layerGroup().addTo(A.map), rough: rough };
         if (hm) {
           g.homeC = Lf.circle(hm, { radius: 110, color: "#7fd1ff", weight: 1, opacity: 0.6, fillColor: "#7fd1ff", fillOpacity: 0.08, interactive: false }).addTo(g.grp);
           g.homeM = Lf.marker(hm, { interactive: false, keyboard: false, icon: Lf.divIcon({ className: "hf-home", html: "🏠", iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(g.grp);
-          g.line = Lf.polyline([pos, hm], { color: "#7fd1ff", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false }).addTo(g.grp);
+          if (!rough) g.line = Lf.polyline([pos, hm], { color: "#7fd1ff", weight: 3, opacity: 0.85, dashArray: "6 8", interactive: false }).addTo(g.grp);
         }
+        if (rough) g.area = Lf.circle(pos, { radius: ring.r, className: "hf-ring", weight: 2, interactive: false }).addTo(g.grp);
         g.pin = Lf.marker(pos, { keyboard: false, zIndexOffset: 900, title: w.name,
-          icon: Lf.divIcon({ className: "hf-pin", html: '<b>' + esc(initial(w.name)) + '</b><i aria-hidden="true">🚶</i>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g.grp);
+          icon: rough ? Lf.divIcon({ className: "hf-about", html: "<span>" + esc(w.name + L(" · ungefär här", " · about here")) + "</span>", iconSize: [0, 0] })
+            : Lf.divIcon({ className: "hf-pin", html: '<b>' + esc(initial(w.name)) + '</b><i aria-hidden="true">🚶</i>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(g.grp);
         g.pin.on("click", function () { info(w.id); });
       } else {
         g.pin.setLatLng(pos);
+        if (g.area) g.area.setLatLng(pos).setRadius(ring.r);
         if (g.line && hm) g.line.setLatLngs([pos, hm]);
       }
       var el = g.pin.getElement && g.pin.getElement();
@@ -105,9 +121,10 @@
     });
     Object.keys(layers).forEach(function (id) { if (!live[id]) { try { layers[id].grp.remove(); } catch (e) {} delete layers[id]; } });
   }
-  function left(w) { return w && w.lat != null && w.home_lat != null ? U.haversine(w.lat, w.lng, w.home_lat, w.home_lng) : null; }
+  function left(w) { return w && w.lat != null && w.home_lat != null && !isRough(w.acc) ? U.haversine(w.lat, w.lng, w.home_lat, w.home_lng) : null; }
   function info(id) {
     var w = byId(id); if (!w) return;
+    if (isRough(w.acc)) { A.toast(w.name + L(" går hem. Platsen är bara ungefärlig.", " is walking home. The place is only rough."), { id: "hf-info", kind: "safety", ms: 5000 }); return; }
     var age = w.age_s | 0;
     A.toast((age > 180 ? L("📡 Tappad signal – senast för " + Math.round(age / 60) + " min sen. ", "📡 Signal lost – " + Math.round(age / 60) + " min ago. ") : "") +
       "🏠 " + w.name + L(" går hem", " walking home") + (left(w) != null ? " · " + dist(left(w)) + L(" kvar", " left") : ""), { id: "hf-info", ms: 5000 });
@@ -116,7 +133,7 @@
     if (!w || w.lat == null || !A.map) return;
     try { A.closeSheet(); } catch (e) {}
     var pts = [[w.lat, w.lng]]; if (w.home_lat != null) pts.push([w.home_lat, w.home_lng]);
-    if (pts.length > 1) A.map.flyToBounds(pts, { padding: [70, 70], maxZoom: 17, duration: 0.9 }); else A.map.flyTo(pts[0], 16, { duration: 0.9 });
+    if (pts.length > 1) A.map.flyToBounds(pts, { padding: [70, 70], maxZoom: isRough(w.acc) ? 14 : 17, duration: 0.9 }); else A.map.flyTo(pts[0], isRough(w.acc) ? 14 : 16, { duration: 0.9 });
   }
   function notify() {
     var s = seenGet();
@@ -151,7 +168,7 @@
   }
   function startTrack() {
     if (track || !navigator.geolocation) return;
-    track = { watch: null, fix: null, sent: null, sentAt: 0, near: 0, timer: null, lock: null };
+    track = { watch: null, fix: null, sent: null, sentAt: 0, homeAt: 0, homeLast: 0, closeAt: 0, timer: null, lock: null };
     try {
       track.watch = navigator.geolocation.watchPosition(function (p) {
         if (!track) return;
@@ -187,6 +204,7 @@
   function maybePing(timerTick) {
     if (!track || !mine || !mine.live || !track.fix) return;
     var f = track.fix, s = track.sent, now = Date.now();
+    if (isRough(f.acc)) { if (now - track.sentAt < ROUGH_MS) return; f = soft(f); }   // the last good place says more than a bad one; after a minute a ring is better than silence
     var moved = s ? U.haversine(s.lat, s.lng, f.lat, f.lng) : 1e9;
     if (now - track.sentAt < 3000) return;
     if (!(moved >= MOVE_M || now - track.sentAt >= PING_MS - 500)) return;
@@ -200,12 +218,22 @@
       banner();
     });
   }
+  /* When is the walker home? SAFETY (research T17 spec A, 1 Jan 2027). Before: a BAD reading made the circle around home BIGGER (60 to 150 m) and
+     two readings one second apart were enough. The friends got "Lisa är hemma" 58 m from the door with a good GPS, 187 m with a bad one, and the
+     walk alarm was off. Now: only readings of 50 m or better count, at most 40 m from home, for 20 s. A bad reading says nothing at all.
+     A late "hemma" costs one tap. A wrong "hemma" can cost a life. */
+  var DOOR_M = 40, DOOR_ACC = 50, STAY_MS = 20e3, CLOSE_M = 150, CLOSE_MS = 120e3, ROUGH_MS = 60e3, GAP_MS = 60e3;
   function arrivedCheck() {
     var h = home(), f = track && track.fix; if (!h || !f || !mine || !mine.live) return;
-    var d = U.haversine(f.lat, f.lng, h.lat, h.lng), r = Math.max(60, Math.min(150, (f.acc || 0) + 25));
-    if (d <= r) track.near++; else track.near = 0;
-    if (track.near >= 2) arrive(true);
+    if (!(f.acc >= 0 && f.acc <= DOOR_ACC)) return;   // not "home", and not "away" either
+    var d = U.haversine(f.lat, f.lng, h.lat, h.lng);
+    if (d > CLOSE_M) track.closeAt = 0; else if (!track.closeAt) track.closeAt = f.at;
+    if (d > DOOR_M) { track.homeAt = 0; return; }
+    if (!track.homeAt || f.at - track.homeLast > GAP_MS) track.homeAt = f.at;   // a long silence: she can have walked on, start over
+    track.homeLast = f.at;
+    if (f.at - track.homeAt >= STAY_MS) arrive(true);
   }
+  function inside() { return !!(track && track.closeAt && Date.now() - track.closeAt >= CLOSE_MS); }   // near home for 2 minutes and no good reading: indoors
   function arrive(auto, o) {
     if (!mine || !mine.live || mine._ending) return;
     var H = window.PN && window.PN.home;
@@ -214,7 +242,7 @@
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(function (r) {
       if (mine) mine._ending = false;
-      if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
+      if (r.error) { if (auto) { if (track) track.homeAt = 0; } else A.toast(errText(codeOf(r.error)), { err: true }); return; }   // by itself: it tries again after 20 s, no error line
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
       onMine(A.parseData(r.data));
@@ -253,7 +281,7 @@
   // Safety (1 Jan 2027, report T1-buttons): one wrong tap here told the friends "is home", ended the sharing and switched the walk
   // alarm off, also 2 km from home. Close to home it stays one tap; far away, or when we do not know where home is, it asks once.
   function confirmHome(b) {
-    var h = home(), f = track && track.fix, near = !!(h && f && U.haversine(f.lat, f.lng, h.lat, h.lng) <= 250 + Math.min(100, f.acc || 0));
+    var h = home(), f = track && track.fix, near = !!(h && f && (f.acc || 0) <= 100 && U.haversine(f.lat, f.lng, h.lat, h.lng) <= 250 + Math.min(100, f.acc || 0));
     if (near || b.getAttribute("data-sure") === "1") { arrive(false, { sure: true }); return; }
     b.setAttribute("data-sure", "1"); b.textContent = L("Är du hemma? Ja", "Are you home? Yes");
     setTimeout(function () { if (b && b.isConnected && b.getAttribute("data-sure") === "1") { b.removeAttribute("data-sure"); if (box) box.removeAttribute("data-html"); banner(); } }, 5000);
@@ -272,6 +300,7 @@
     var sub = (d != null ? dist(d) + L(" kvar", " left") : L("Söker GPS…", "Getting GPS…")) + " · " + (mine.watching | 0) + "/" + (mine.n | 0) + L(" tittar", " watching") +
       " · " + (track && track.lock ? L("skärmen hålls vaken", "screen kept on") : L("håll appen öppen", "keep the app open"));
     var pi = function (n, c) { try { return window.PNI ? window.PNI.svg(n, c || "") : ""; } catch (e) { return ""; } };   // ds11: our icons, sentence case
+    if (inside()) sub = L("Inne? Tryck Hemma.", "Inside? Tap Home.");
     var html = '<button type="button" class="hf-b-txt" data-open="1"><b>' + pi("home") + esc(L("Följ mig hem", "Walk me home")) + '</b><span class="hf-b-sub">' + esc(sub) + "</span></button>" +
       '<button type="button" class="hf-b-go" data-home="1">' + pi("check") + esc(L("Hemma", "Home")) + "</button>" +
       '<button type="button" class="hf-b-x" data-stop="1" aria-label="' + esc(L("Avsluta", "End")) + '">' + (pi("x") || "✕") + "</button>";
@@ -379,6 +408,7 @@
         var begun = false;
         var begin = function (pos) {
           if (begun) return; begun = true;
+          pos = softPos(pos);   // a rough start is an area too
           if (!document.body.contains(go)) return;   // the sheet was closed while the fix was on its way: no walk starts behind my back
           go.textContent = L("Startar…", "Starting…");
           var c = pos && pos.coords;

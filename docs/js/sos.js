@@ -5,7 +5,7 @@
      and its time always goes with it. A rough fix (> 100 m) is never an exact point: it goes as an area. Nothing known = "unknown".
    - It waits at most 3 s for a new fix, then it goes. A better fix that comes later is sent after it, as a chat line with its push.
    - The server (notify-group "sos") takes only numbers: lat, lng. So the kind of place is in the decimals (code() / read()):
-     5 decimals = exact, 2 = within about 1 km, 1 = within about 10 km, 0,0 = the place is unknown.
+     5 decimals = exact, a coarse step (GRID) = rough, 0,0 = the place is unknown.
    - One chat line in each group (max 6) says it in words: "Jag checkade in på Pitchers kl 00:40". It starts with the same four
      characters as the server's own line, so the server writes no second one. At home the line has no map link (no home in a chat).
    - No network, no group, or no phone reached: the card says so at once, with 112, an sms with the place and "Försök igen". It tries
@@ -54,19 +54,24 @@
     return { kind: "none", lat: 0, lng: 0, at: 0, name: "" };
   }
   function whole(v, k) { return Math.abs(v * k - Math.round(v * k)) < 1e-4; }   // v is a multiple of 1/k
+  /* A rough place (worse than 100 m) never leaves the phone as an exact point: it is rounded to a grid as coarse as itself. So an old app, a
+     push or a log can not point at a wrong house. [steps per degree, up to this accuracy, "can be wrong by" in m, the rounding error in m].
+     The steps lie in each other, so the reader sees from the two numbers alone how rough they are. Also for Följ mig hem (hemfolj.js). */
+  var GRID = [[1000, 250, 300, 62], [200, 700, 1000, 311], [50, 3700, 5000, 1240], [10, 1e9, 15000, 6220]];
+  function gridOf(acc) { return GRID.filter(function (g) { return acc <= g[1]; })[0] || GRID[3]; }
+  function blur(lat, lng, acc) { var g = gridOf(acc); return { lat: Math.round(lat * g[0]) / g[0], lng: Math.round(lng * g[0]) / g[0], r: Math.round((acc > 0 ? Math.min(acc, 9999) : 9999) + g[3]) }; }   // r = the ring on the map
   function code(p) {
     if (p.kind === "none") return [0, 0];
-    if (p.kind === "area") { var k = p.acc <= 1000 ? 100 : 10; return [Math.round(p.lat * k) / k, Math.round(p.lng * k) / k]; }
+    if (p.kind === "area") { var b = blur(p.lat, p.lng, p.acc); return [b.lat, b.lng]; }
     var la = Math.round(p.lat * 1e5) / 1e5, ln = Math.round(p.lng * 1e5) / 1e5;
-    if (whole(la, 100) && whole(ln, 100)) la = Math.round(la * 1e5 + 1) / 1e5;   // 1 m north, so that it is not read as an area
+    if (whole(la, 1000) && whole(ln, 1000)) la = Math.round(la * 1e5 + 1) / 1e5;   // 1 m north, so that it is not read as an area
     return [la, ln];
   }
   function read(s) {   // the link of the push → { kind: exact | area | none, lat, lng, r } or null
     var p = String(s || "").split(","), la = parseFloat(p[0]), ln = parseFloat(p[1]);
     if (p.length !== 2 || !num(la) || !num(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180) return null;
     if (la === 0 && ln === 0) return { kind: "none", lat: 0, lng: 0, r: 0 };
-    if (whole(la, 10) && whole(ln, 10)) return { kind: "area", lat: la, lng: ln, r: 10000 };
-    if (whole(la, 100) && whole(ln, 100)) return { kind: "area", lat: la, lng: ln, r: 1000 };
+    for (var i = 3; i >= 0; i--) if (whole(la, GRID[i][0]) && whole(ln, GRID[i][0])) return { kind: "area", lat: la, lng: ln, r: GRID[i][2] };
     return { kind: "exact", lat: la, lng: ln, r: 0 };
   }
   // The chat line. o = { home: true at my own home (then no link) }
@@ -288,9 +293,10 @@
     if (p.kind === "area") area(p);
     return p.kind !== "exact";
   }
+  function wrongBy(r) { return L("Ungefärlig plats. Den kan vara ", "A rough place. It can be ") + how(r).replace(".0 ", " ").replace(",0 ", " ") + L(" fel.", " wrong."); }
   function area(p) {   // about here: a circle, never a dot
     safe(function () {
-      var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, color: "var(--ds-red-t)", weight: 2, fillColor: "var(--ds-red)", fillOpacity: 0.12, interactive: false }).addTo(m);
+      var m = api().map, l = W.L.circle([p.lat, p.lng], { radius: p.r, className: "so-ring", weight: 2, interactive: false }).addTo(m);
       m.setView([p.lat, p.lng], p.r > 2000 ? 11 : 14, { animate: false }); setTimeout(function () { l.remove(); }, 3600e3);
     });
   }
@@ -313,7 +319,7 @@
     }
     if (p.kind === "none") body.push(row("help", L("Platsen är okänd. Ring " + (f.name || "din vän") + ".", "The place is unknown. Call " + (f.name || "your friend") + "."), "so-big"));
     else body.push(row("pin", [m ? (p.kind === "area" ? L("Ungefär ", "About ") : "") + how(dist(m, p)) + L(" från dig", " from you") : "", at].filter(Boolean).join(" · ") || L("Platsen är på kartan.", "The place is on the map."), "so-big"));
-    if (p.kind === "area") body.push(row("area", L("Platsen är bara ungefärlig, inom ", "The place is only rough, within ") + how(p.r) + ".", ""));
+    if (p.kind === "area") body.push(row("area", wrongBy(p.r), ""));
     if (said) { var q = el("p", "so-quote"); q.appendChild(el("b", "", nm + ":")); q.appendChild(el("span", "", " " + said)); body.push(q); }
     f.box = null; body.push(feed2(f));
     var pri = !f.tel;
@@ -384,9 +390,12 @@
   /* ---------- "Oskar har inte svarat" (Följ mig hem): gw.js paintAlerts hands each new alarm over ---------- */
   // a = { walk_id, name, due_at, alert_at, last_lat, last_lng, last_at }; seen() stores it, only after it was in sight.
   function silent(a, seen) {
-    var nm = a.name || L("Din kompis", "Your friend"), off, m = mine(), has = a.last_lat != null && num(+a.last_lat), p = { lat: +a.last_lat, lng: +a.last_lng }, body = [], gid = null;
-    var close = function () { seen(); off(); }, at = has ? words(p.lat, p.lng) : "";
-    body.push(has ? row("pin", [m ? how(dist(m, p)) + L(" från dig", " from you") : "", at, L("kl ", "at ") + hhmm(Date.parse(a.last_at))].filter(Boolean).join(" · "), "so-big") : row("help", L("Vi har ingen plats.", "We have no place."), "so-big"));
+    var nm = a.name || L("Din kompis", "Your friend"), off, m = mine(), has = a.last_lat != null && num(+a.last_lat), p = { lat: +a.last_lat, lng: +a.last_lng, r: 0 }, body = [];
+    var close = function () { seen(); off(); }, w = walkOf(a), q = has && w && num(w.acc) ? (w.acc > EXACT_M ? { kind: "area", r: gridOf(w.acc)[2] } : null) : has ? read(p.lat + "," + p.lng) : null;
+    if (q && q.kind === "area") p.r = q.r;   // never an exact point for a rough reading
+    var at = has && !p.r ? words(p.lat, p.lng) : "";
+    body.push(has ? row("pin", [m ? (p.r ? L("Ungefär ", "About ") : "") + how(dist(m, p)) + L(" från dig", " from you") : "", at, L("kl ", "at ") + hhmm(Date.parse(a.last_at))].filter(Boolean).join(" · "), "so-big") : row("help", L("Vi har ingen plats.", "We have no place."), "so-big"));
+    if (p.r) body.push(row("area", wrongBy(p.r), ""));
     var go = { t: L("Jag kollar till ", "I check on ") + nm, s: L("Gruppen får veta.", "Your group is told."), icon: "walk", cls: "pri big", fn: function () {
       groupOf(a).then(function (g) { if (g) say(g, L("Jag kollar till " + nm + " nu.", "I am checking on " + nm + " now.")); }); close();
       if (has) show(p, nm); } };
@@ -398,9 +407,10 @@
     off = PN.alarm(c, { key: "silent-" + a.walk_id, kind: "quiet", tones: true, seen: seen });
     return off;
   }
-  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: 40, color: "var(--ds-amber-t)", weight: 3, fill: false, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
+  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", weight: 3, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
+  function walkOf(a) { return safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null) || null; }
   function groupOf(a) {   // the group that we share: the one of the walk, else one where somebody has that name
-    var w = safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null);
+    var w = walkOf(a);
     return PN.home.groups(12).then(function (gs) {
       var g = w && w.group_name && (gs || []).filter(function (x) { return x.name === w.group_name; })[0]; if (g) return g.id;
       return api().rpc("home_status", { p_last: false }).then(function (r) { var h = ((r && r.data) || []).filter(function (x) { return !x.is_me && a.name && (x.name === a.name || String(x.name).indexOf(a.name + " ") === 0); })[0]; return h ? h.group_id : null; }, function () { return null; });
@@ -420,7 +430,7 @@
     navigator.serviceWorker.addEventListener("message", function (e) { var d = e.data || {}; if (d.type === "olnu-push" && /^olnu-sos-/.test(String(d.tag || ""))) setTimeout(waiting, 50); });
   });
   D.addEventListener("visibilitychange", function () { if (!D.hidden) { waiting(); safe(function () { if (W.GW._wt().mine) W.GW._tick(); }); } });
-  PN.sos = { open: open, link: link, silent: silent, place: place, code: code, read: read, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _fr: function () { return fr; }, _waiting: waiting, _wait: function (ms) { WAIT_MS = ms; } };
+  PN.sos = { open: open, link: link, silent: silent, place: place, code: code, read: read, blur: blur, line: line, verdict: verdict, HEAD: HEAD, _me: function () { return me; }, _fr: function () { return fr; }, _waiting: waiting, _wait: function (ms) { WAIT_MS = ms; } };
   W.PNSOS = { init: function (a) { A = a; }, onAuthed: function () { setTimeout(waiting, 1200); }, openWalkLink: function () { safe(function () { W.GW._tick(); }); } };   // ?walk=ID&chk=1 in an open app: ask the alarm clock at once, 30 s are short
   if (PN.mod) PN.mod("PNSOS");
 })();

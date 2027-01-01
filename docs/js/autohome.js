@@ -78,6 +78,7 @@
     var h = home(); if (!h) { st.run = null; st.why = "no_home"; return; }
     if (!on()) { st.run = null; st.why = "setting"; return; }
     if (ghost()) { st.run = null; st.why = "ghost"; return; }
+    if (walkOn()) { st.run = null; st.why = "walk"; return; }   // safety (T17): Följ mig hem has its own, stricter rule (40 m from the door). 150 m away for 2 minutes must not switch its alarm off
     var nk = nightKey(A);
     if (U.ls.get(DONE, "") === nk && nk) { st.why = "done"; return; }
     if (!active(A)) { st.run = null; st.why = "no_activity"; return; }
@@ -89,6 +90,7 @@
     else if (had && !o.run) log("left", { d: bucket(o.d || 0), n: had.n, why: o.why });
     if (o.act) act(A, o.d, nk);
   }
+  function walkOn() { try { var m = window.HEMFOLJ._mine(); return !!(m && m.live); } catch (e) { return false; } }
   function act(A, d, nk) {
     if (st.busy) return;
     st.busy = true; st.why = "act";
