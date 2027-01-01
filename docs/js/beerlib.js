@@ -89,7 +89,7 @@
     if (!o.id || !o.name || data.byId[o.id]) return null;
     o.id = String(o.id); o._nm = norm(o.name); o._br = norm(o.brewery || ""); o._n = (o._nm + " " + o._br).trim();
     if (o.country) o.country = String(o.country).toUpperCase();
-    if (o._br) { var nm1 = data.brn || (data.brn = {}); o.brewery = nm1[o._br] = nm1[o._br] || o.brewery; }   // one brewery, one spelling (the first seen): not "Brutal Brewing" and "Brutal brewing"
+    if (o._br) { var nm1 = data.brn || (data.brn = {}), k1 = o._br.replace(/ /g, ""); o.brewery = nm1[k1] = nm1[k1] || o.brewery; o._br = norm(o.brewery); o._n = (o._nm + " " + o._br).trim(); }   // one brewery, one spelling (the first seen): not "Brutal Brewing" and "Brutal brewing", not "A. Le Coq" and "A.LeCoq"
     data.beers.push(o); data.byId[o.id] = o; return o;
   }
   function addRows(b) {
@@ -505,7 +505,7 @@
       if (b.country) { x._cn++; x._c[b.country] = (x._c[b.country] | 0) + 1; }
     });
     Object.keys(by).forEach(function (k) { var x = by[k]; Object.keys(x._c).forEach(function (c) { if (x._c[c] >= x._cn * 0.8) x.cc = c; }); });
-    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return /^[0-9]/.test(a.k) - /^[0-9]/.test(b.k) || (a.k < b.k ? -1 : 1); });   // A-Ö, then the names that start with a number
   }
   function breweryBeers(k) { return data.beers.filter(function (b) { return b._br === k; }).sort(function (a, b) { return (a.group | 0) - (b.group | 0) || (a._nm < b._nm ? -1 : 1); }); }
 
@@ -588,7 +588,7 @@
       tile("here", "bl-bt-here", tl("Här ikväll", "Here tonight"), esc(here)) +
       tile("styles", "", tl("Stilar", "Styles"), esc(tl(data.styles.length + " stilar · smak", data.styles.length + " styles · taste"))) +
       tile("countries", "", tl("Länder", "Countries"), fl.map(flag).join("") + " " + esc(tl(cs.length + " länder", cs.length + " countries"))) +
-      tile("breweries", "", tl("Bryggerier", "Breweries"), esc(brTop().join(", ") + " …")) + "</div>";
+      tile("breweries", "", tl("Bryggerier", "Breweries"), esc(brTop().join(", "))) + "</div>";
   }
   function canAdd() { return !!(W.PN && W.PN.beeradd && typeof W.PN.beeradd.open === "function"); }
   function addHTML(q) {

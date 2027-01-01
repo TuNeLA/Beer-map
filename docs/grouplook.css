@@ -17,10 +17,14 @@
 #sheet .gitem:not(.gcard)>div.gp.gpg:not([data-gv="home"])>.gpg-ph{display:block !important;position:static;order:-5}
 #sheet .gpg>.gpg-ph .gpg-ph-t{font:600 var(--fs-14)/20px var(--ds-sans) !important;color:var(--ds-muted) !important}
 #sheet .gpg[data-gv="plus"]>.gp-h[data-s="1"]{display:none !important}   /* the title says "Ikväll" */
+#sheet .gpg>.gp-h{padding:0 !important;margin-bottom:var(--sp-1) !important}   /* the labels stand over each other */
+#sheet .gpg[data-gv="plus"]>.fm-gi>.fm-gbtn::after{margin-top:0}   /* its arrow stood 8 px too high */
+#sheet .gpg.sa-gpc-a>.pn-gp-mem{border-top:1px solid var(--ds-border) !important}   /* a loose blue line over "4 ute nu" */
 #sheet .gpg[data-gv="info"]>.gmain{display:none !important}   /* the name stands at the top, the members have their own row */
 #sheet .gitem:not(.gcard)>div.gp.gpg>.g-gmute{grid-column:1 / -1 !important;justify-content:space-between;align-items:center;gap:var(--sp-4);min-height:56px;padding:var(--sp-3) var(--sp-4);background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--r-lg)}   /* the word broke in two: "Spelinbjudning-ar" */
 #sheet .gpg>.g-gmute[hidden]{display:none !important}
-#sheet .gpg>.g-gmute>span{flex:1 1 auto;min-width:0}
+#sheet .gpg>.g-gmute>span{flex:1 1 auto;min-width:0;font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
+#sheet .gpg>.g-gmute small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .gitem:not(.gcard)>div.gp>.chief-gi{display:block;padding:var(--sp-4)}   /* five blocks stood side by side, one syllable on each line, the button lay on the text */
 #sheet .gpg .chief-req{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:52px;margin:var(--sp-3) 0 0;white-space:normal}
 #sheet .gpg .chief-req.btn-amber{background:var(--ds-amber) !important;border-color:var(--ds-amber) !important;color:var(--ds-on-amber) !important}
@@ -34,6 +38,7 @@
 .rl-who small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 #sheet-body .rl-say{margin:var(--sp-1) 0 0;font:600 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
 #sheet-body .many .rl-say{font:400 var(--fs-16)/22px var(--ds-sans)}
+.rl-places .pi-lead{margin-right:0}   /* the chip has its own gap */
 .rl-stack-h{margin:0 0 var(--sp-3);font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-amber-t)}
 .rl-msg-x{display:grid;place-items:center;width:44px;height:44px;margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0 0;padding:0;border:0;background:none;color:var(--ds-muted);cursor:pointer}
 .rl-msg-x svg,.rl-place svg{width:20px;height:20px}
@@ -55,8 +60,8 @@
 .rl-names{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2);overflow-wrap:anywhere}
 .rl-row{text-decoration:none;color:var(--ds-text)}
 .rl-row small[hidden]{display:none}
-.rl-rows>.row{margin:0 !important;display:block}
-#sheet-body .rl-rows .cd-share{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-4);width:100%;min-height:56px;margin:0;padding:0 var(--sp-4);border:0;border-top:1px solid var(--ds-border);border-radius:0;background:none;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left}
+.rl-rows>.row{margin:0 !important;display:block;background:linear-gradient(var(--ds-border),var(--ds-border)) 52px 0/100% 1px no-repeat}   /* the thin line over the row, like between the rows above */
+#sheet-body .rl-rows .cd-share{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3);width:100%;min-height:72px;margin:0;padding:0 var(--sp-4);border:0;border-radius:0;background:none;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left}
 #sheet-body .rl-rows .cd-share svg{width:24px;height:24px;margin:0;color:var(--ds-text-2)}
 .rl-eta{margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
 #sheet-body .rl-eta-list{margin:var(--sp-3) 0 0;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
@@ -64,11 +69,13 @@
 #sheet-body .rl-hint{margin:var(--sp-2) 0 0;font-size:var(--fs-14);line-height:20px}
 
 /* 4 · Skåltimmen and the spinner (js/skal.js, js/rundan.js) */
-.sk-hero.idle .sk-hero-t{display:none}   /* the title of the sheet says it */
-.sk-hero.idle{padding:var(--sp-6) var(--sp-4) var(--sp-5)}
-.sk-hero.idle .sk-hero-s{font:600 var(--fs-16)/24px var(--ds-sans)}
+.sk-hero.idle .sk-hero-t,.sk-hero.idle::before,.sk-hero.idle::after{display:none}   /* the title of the sheet says it */
+.sk-hero.idle{padding:var(--sp-5) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text)}   /* calm: the only amber on the page is the button */
+.sk-hero.idle .sk-hero-k{opacity:1;color:var(--ds-muted);font:600 var(--fs-14)/20px var(--ds-sans);letter-spacing:0}
+.sk-hero.idle .sk-hero-s{margin-top:var(--sp-1);font:400 var(--fs-16)/24px var(--ds-sans)}
+.sk-cap{align-items:center;min-height:32px;line-height:20px}
 .sk-grid:has(>.sk-cell:nth-child(4):last-child),.sk-grid:has(>.sk-cell:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}   /* four photos = two and two, not three and one */
-.sk-hero-k svg,.sk-hero-t svg,.sk-l svg,.sk-rnd-t svg,.rnd-cell svg{width:1.15em;height:1.15em;vertical-align:-.2em}
+.sk-hero-k svg,.sk-hero-t svg,.sk-l svg,.sk-rnd-t svg,.rnd-cell svg,.sk-cap svg{width:1.15em;height:1.15em;margin-right:var(--sp-1);vertical-align:-.2em}
 #sheet-body :is(.sk-start,.sk-last){min-height:56px;border-radius:var(--r-lg);font:600 var(--fs-18)/24px var(--ds-sans);letter-spacing:0}
 #sheet-body .sk-start.ready{background:var(--ds-amber) !important;border-color:var(--ds-amber) !important;color:var(--ds-on-amber) !important}
 .sk-rnd{border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);background:var(--ds-card);border:1px solid var(--ds-border)}
@@ -86,12 +93,16 @@
 .jn-wel .jn-faces,.jn-sub svg,.jn-evmaybe svg{display:none}   /* the faces stand at the top; the words say the rest */
 .jl-facts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--sp-1) var(--sp-4);min-height:24px;color:var(--ds-text-2);font:400 var(--fs-16)/24px var(--ds-sans)}
 .jn-join .jl-facts>.jn-prev,.jn-join .jl-facts>.jn-prev[hidden]{display:contents !important}
-.jl-facts .jn-ev-n{order:1;gap:0;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jl-facts .jn-ev-n{order:1;gap:var(--sp-2);font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
 .jl-facts .jn-ev-n svg{display:none}
 .jl-facts .jn-ev-n:has(svg)::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--ds-green)}
 .jn-join .jl-facts>.jn-mem{order:2;min-height:0;font:inherit;color:inherit}
 .jn-join .jl-facts>.jn-mem[hidden]{display:none !important}
-.jl-facts .jn-mem svg,.jn-ev-w svg{width:18px;height:18px;margin-right:var(--sp-1);vertical-align:-3px;color:var(--ds-muted)}
+.jl-facts .jn-mem svg{width:18px;height:18px;margin-right:var(--sp-1);vertical-align:-3px;color:var(--ds-muted)}
+.jn-wel .jn-ev-w{display:grid;gap:var(--sp-1);margin:var(--sp-1) 0}
+.jl-l{display:flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.jl-l svg{flex:0 0 20px;width:20px;height:20px;color:var(--ds-amber-t)}
+.jn-then,.jn-sub,.jn-priv{text-wrap:balance}   /* no single word on the last line */
 .jl-facts .jn-who{order:3;flex:1 0 100%}
 .jn-wel:not(.jn-join) .jn-prev:not([hidden]){gap:var(--sp-1);margin:0;padding:var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
 .jn-wel .jn-ev-t{font:600 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text)}
@@ -99,6 +110,7 @@
 .jn-wel:not(.jn-join) .jn-ev-n{font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
 .jn-join .jn-18{display:none}   /* the question about your age comes next: no limit on the screen before it */
 .jn-donebox{margin:0;padding:var(--sp-4);border-radius:var(--r-lg)}
+.jn-donebox .jn-done-h svg{margin-right:var(--sp-1)}
 .jn-donebox .jn-done-h{margin:0;font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-green-t)}
 .jn-donebox .jn-code{display:block;width:100%;margin:var(--sp-3) 0 0;padding:var(--sp-3) 0 0;border:0;border-top:1px solid var(--ds-border);border-radius:0;text-align:left;line-height:20px;color:var(--ds-text-2)}
 .jn-join .jn-card:has(.jn-donebox)>.jn-sub{display:none}   /* "Du är med i Ludvika Lager!" says it */
@@ -107,6 +119,7 @@
 #intro .intro-h{font:400 var(--fs-28)/34px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-text)}
 .intro-steps .is-n{width:32px;height:32px;border-radius:var(--r-pill);background:var(--ds-amber);color:var(--ds-on-amber);font:700 var(--fs-16)/1 var(--ds-sans)}
 #intro-body:has(.sf-age)>.intro-big{display:none}
+#intro .intro-privlink{text-decoration:none}   /* the line started under the empty space after the lock */
 
 /* 7 · the card after the fifth drink (js/fx.js, js/extras.js): the taxi buttons have the shape of all other buttons (they were sharp, with a white frame) */
 .takeover .to-taxi{justify-content:center;min-height:52px;border:1px solid var(--ds-amber);border-radius:var(--r-lg);font:600 var(--fs-16)/22px var(--ds-sans)}
@@ -126,3 +139,6 @@
 .evc-row-i{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);background:var(--pn-acc-event-bg);color:var(--pn-acc-event)}
 .evc-row-i svg{width:22px;height:22px;margin:0}
 .evc-row-t small{font-size:var(--fs-14);line-height:20px}
+
+/* 10 · the map after the first start: the word under a round button does not touch the button */
+body.mn-rail-lbl .mn-rail-l{top:calc(100% + 4px)}

@@ -39,6 +39,7 @@ html body .sf-age-bd .btn{width:100%;min-height:52px;margin:0}
 .sf-age-msg.ok{color:var(--ds-green-t)}
 .sf-age-msg:empty,.sf-age-msg:not(:empty)+.sf-age-note{display:none}   /* one line under the boxes: the note, or what is wrong */
 .sf-age-note{font-size:var(--fs-14);line-height:20px;margin:var(--sp-2) 0 0}
+.sf-card:focus,.sf-card:focus-visible{outline:none}   /* the one-time sheet takes the focus itself (no keyboard): no amber frame round the whole card */
 .sf-age-go{margin-top:var(--sp-3)}
 html body .btn.sf-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !important;border:1px solid var(--ds-border) !important;color:var(--ds-muted) !important;box-shadow:none !important}   /* grey, but it answers */
 html body .btn.sf-off{display:none !important}

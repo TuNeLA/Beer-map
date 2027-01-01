@@ -586,9 +586,9 @@
       body.appendChild(el("label", { class: "fld", for: "rally-inp", text: t("rallyWhat") }));
       var inp = el("input", { class: "inp rl-inp", id: "rally-inp", maxlength: "100", enterkeyhint: "send", autocomplete: "off", placeholder: t("rallyPh") });
       body.appendChild(inp);
-      body.appendChild(el("p", { class: "muted rl-hint", text: (en() ? "Empty field = " : "Tomt fält = ") + t("rallyPh") }));
+      body.appendChild(el("p", { class: "muted rl-hint", text: en() ? "Write your own, or send the text as it is." : "Skriv själv, eller skicka texten som den är." }));
       body.appendChild(el("label", { class: "fld", text: t("rallyPlace") }));
-      var pr = el("div", { class: "chips" });
+      var pr = el("div", { class: "chips rl-places" });
       var other = el("input", { class: "inp rl-inp", maxlength: "60", autocomplete: "off", placeholder: t("rallyPlacePh"), "aria-label": t("rallyPlace") });
       other.hidden = true;
       var loc = el("input", { type: "checkbox", id: "rally-loc" });
@@ -657,6 +657,7 @@
           });
         });
       });
+      go.innerHTML = icon("megaphone", "pi-lead") + "<span>" + esc(bare(t("rallySend"))) + "</span>";   // the same icon as the row that opens this page (it was a medal)
       body.appendChild(el("div", { class: "row", style: "margin-top:12px" }, [go]));
       setTimeout(function () { inp.focus(); }, 50);
     });

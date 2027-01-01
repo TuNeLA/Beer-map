@@ -160,9 +160,10 @@ test("breweries: every row has a name, a count and a beer for the picture; more 
   assert.ok(l.filter((x) => x.cc).length > 400, "land on " + l.filter((x) => x.cc).length + " of " + l.length);
 });
 
-test("a brewery has one spelling ('ABRO' and 'Abro' were two rows)", async () => {
-  const d = await lib.load(), by = {};
-  d.beers.forEach((b) => { if (b.brewery) (by[b.brewery.toLowerCase()] = by[b.brewery.toLowerCase()] || new Set()).add(b.brewery); });
+test("a brewery has one spelling (two rows before: 'Brutal Brewing' and 'Brutal brewing', 'A. Le Coq' and 'A.LeCoq'); names that start with a number stand last", async () => {
+  const d = await lib.load(), by = {}, key = (n) => n.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  d.beers.forEach((b) => { const k = b.brewery && key(b.brewery); if (k) (by[k] = by[k] || new Set()).add(b.brewery); });
+  const first = lib.breweryList().findIndex((x) => /^[0-9]/.test(x.name)); assert.ok(first > 500 && lib.breweryList().slice(first).every((x) => /^[0-9]/.test(x.name)), "the first number is row " + first);
   assert.deepEqual(Object.values(by).filter((s) => s.size > 1).map((s) => [...s].join(" / ")), []);
 });
 

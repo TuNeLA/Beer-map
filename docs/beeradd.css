@@ -36,7 +36,7 @@ body.bad-open{overflow:hidden}
 .bad-in{display:block;width:100%;box-sizing:border-box;margin:0;padding:var(--sp-0) 0 0;border:0;outline:0;background:none;
   color:var(--ds-text);font:500 var(--fs-18)/24px var(--ds-sans)}
 /* ONE frame: the box round the field. The app's shared focus ring (ds.css) drew a second, sharp box inside it */
-.bad .bad-in,.bad .bad-in:focus,.bad .bad-in:focus-visible{outline:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;background:transparent !important}
+#bad .bad-in,#bad .bad-in:focus{outline:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;background:transparent !important}
 .bad-in::placeholder{color:var(--ds-muted);opacity:1}
 .bad-f:has(.bad-in[aria-invalid="true"]){border-color:var(--ds-red-t)}
 .bad-ean{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:0 0 0 var(--sp-3);min-height:44px;

@@ -475,7 +475,6 @@
       var parts = [];
       if (d.hour) parts.push("📋 " + U.timeHM(d.hour.created_at));
       else parts.push(spick(g.id, T.tileIdle));
-      if (d.random_on) parts.push("🎲");
       sub.textContent = parts.join(" · ");
     }
     paint(null);

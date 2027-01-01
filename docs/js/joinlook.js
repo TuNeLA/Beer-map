@@ -32,9 +32,21 @@
       if (kids.length) kids.forEach(function (k) { big.appendChild(k); });
       else if (W.PNI) big.innerHTML = '<span class="jl-ic">' + W.PNI.svg(root.classList.contains("jn-join") ? "users" : d.ev !== undefined ? "calendar" : "user-plus", "") + "</span>";
     }
+    lines(root.querySelector(".jn-prev")); watch(root);
     // group link: "3 ute nu" and "6 i gruppen redan" are one line
     var prev = root.querySelector(".jn-card > .jn-prev"), mem = root.querySelector(".jn-card > .jn-mem");
     if (root.classList.contains("jn-join") && prev && mem) { var w = D.createElement("div"); w.className = "jl-facts"; prev.parentNode.insertBefore(w, prev); w.appendChild(prev); w.appendChild(mem); }
+  }
+  // event link: the time and the place are two lines with drawn icons (they were one line that broke in the middle of the name of the bar)
+  function lines(prev) {
+    var w = prev && prev.querySelector(".jn-ev-w"); if (!w || w.firstElementChild || !W.PNI) return;
+    var t = w.textContent.split(" · "), put = function (ic, x) { var l = D.createElement("span"); l.className = "jl-l"; l.innerHTML = W.PNI.svg(ic, "") + "<span></span>"; l.lastChild.textContent = x.replace(/^[^\p{L}\p{N}]+/u, ""); w.appendChild(l); };
+    w.textContent = ""; put("clock", t.shift()); if (t.length) put("pin", t.join(" · "));
+  }
+  // after the join the same people get their real faces (the group is known now)
+  function watch(root) {
+    var act = root.querySelector(".jn-act"); if (!act || act._jl || !W.MutationObserver) return; act._jl = 1;
+    new MutationObserver(function () { var c = W.JOIN && W.JOIN._look && W.JOIN._look(); if (c && c[1].gid) paint(c[0], c[1]); }).observe(act, { childList: true });
   }
   W.JOINLOOK = { paint: paint, people: people };
   if (W.PN) PN.mod("JOINLOOK");
