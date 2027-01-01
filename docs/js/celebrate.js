@@ -42,7 +42,7 @@
     return "";
   }
   function effect(k, o, host) {
-    if (reduced()) return; var n = 0, x = o.at ? o.at.x : W.innerWidth / 2, y = o.at ? o.at.y : W.innerHeight * 0.42;
+    if (reduced()) return; var n = 0, x = o.at ? o.at.x : W.innerWidth / 2, y = o.at ? o.at.y : W.innerHeight * (o.kind === "friend" ? 0.38 : 0.42);   // = the middle of the faces (celebrate.css)
     [k.fx, k.also].forEach(function (f) {
       if (f === "confetti" && PN.confetti) n += PN.confetti({ seed: seed(o), letters: o.letters || initials(o.names), from: o.from }) ? 1 : 0;
       if (f === "drawn" && W.PNTapFx && W.PNTapFx.moment) n += W.PNTapFx.moment({ host: host, x: x, y: y, z: o.z }) ? 1 : 0;
