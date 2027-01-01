@@ -11,7 +11,8 @@
      red in autumn. Snow on the ground (js/seasonclock.js wx.fallen) = snow on the trees. Nothing moves.
    - Bars win: no tree within 20 m of a bar or a restaurant, and no tall tree right in front of one in the tilted view.
    - Cost: only the trees in the view, three levels of detail by size on the screen, never more than MAX_TRI triangles. They grow out
-     of the ground between zoom Z0 and Z1. A weak phone (PNSeason.light()) gets fewer and simpler ones. Data Saver, "Levande karta: av",
+     of the ground between zoom Z0 and Z1. A weak phone (PNSeason.light(), or slow frames while the map moves: frame()) gets fewer and
+     simpler ones. Data Saver, "Levande karta: av",
      localStorage "pn_trees" = "0" or PN.CFG.trees === false = none. */
 (function () {
   "use strict";
@@ -24,7 +25,14 @@
   function S() { return W.PNSeason; }
   function glm() { try { var b = W.BASEMAP; return b && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
   function style() { try { return W.BASEMAP.current(); } catch (e) { return ""; } }
-  function light() { try { return !!(S() && S().light()); } catch (e) { return false; } }
+  function light() { try { if (slow > 1) return true; return !!(S() && S().light()); } catch (e) { return false; } }
+  // No iPhone tells us how strong it is, so we look at the frames while the map moves: 30 of them, the middle one slower than 40 ms (25 a second)
+  // = the trees give way first: half the triangles, next time the version for weak phones. Only down, until the app opens again.
+  var slow = 0, times = [], lastF = 0;
+  function frame() {
+    var t = W.performance.now(), dt = t - lastF; lastF = t; if (slow > 1 || W.__PN_LIGHT === false || dt > 400 || !gm.isMoving()) return;
+    times.push(dt); if (times.length < 30) return; var mid = times.sort(function (a, b) { return a - b; })[15]; times = []; if (mid > 40) { slow++; W.setTimeout(function () { update(true); }, 0); }
+  }
   function allowed() {
     try { if (W.localStorage.getItem("pn_trees") === "0" || (W.PN && W.PN.CFG && W.PN.CFG.trees === false)) return false; } catch (e) {}
     try { var c = W.navigator.connection; if (c && c.saveData) return false; } catch (e) {}
@@ -134,7 +142,7 @@
   function render(gl, M) {
     if (!fed || !fed.n || !gm) return; var z = gm.getZoom(); if (z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; fed = null; return; } }
-    if (G.data !== fed.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, fed.data, gl.DYNAMIC_DRAW); G.data = fed.data; }
+    frame(); if (G.data !== fed.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, fed.data, gl.DYNAMIC_DRAW); G.data = fed.data; }
     var O = fed.O, m = local(M, O, fed.C), c = gm.getCenter(), k = fed.look, t = Math.min(1, (z - Z0) / (Z1 - Z0)), P = gm.getPitch() * RAD, B = gm.getBearing() * RAD, top = Math.max(0, 1 - P / 0.5);   // top = 1: seen from above
     var far = [(mx(c.lng) - O[0]) * fed.C, -(my(c.lat) - O[1]) * fed.C, fed.R, t * t * (3 - 2 * t)], use = function (x) { gl.useProgram(x.p); gl.uniformMatrix4fv(x.u.u_m, false, m); gl.uniform4fv(x.u.u_far, far); return x.u; }, u, e;
     gl.disable(gl.CULL_FACE);
@@ -197,7 +205,7 @@
   function group(cand, f, size) {
     var bare = f.sea.leaf === 0, weak = f.weak, tri, cut = weak ? [1e9, 15] : [22, 9], L, T = MESHN(), i; cand = thin(cand, weak ? 700 : CAP);
     cand.forEach(function (t) { t[5] = size(t[0], t[1], t[2]); t[6] = (t[4] >>> 28) & 3; });
-    for (var n = 0; n < 9; n++) { tri = cand.length * (weak ? 0 : 2); cand.forEach(function (t) { t[7] = t[5] >= cut[0] && !(bare && t[6] > 1 && t[2] < 6) ? 0 : t[5] >= cut[1] ? 1 : 2; var me = t[6] + (bare && t[6] > 1 ? 2 : 0); tri += T[me][t[7]] + (bare && t[6] > 1 ? 2 : 0); }); if (tri <= MAX_TRI * (weak ? 0.35 : 1)) break; cut = [cut[0] * 1.25, cut[1] * 1.2]; }
+    for (var n = 0; n < 9; n++) { tri = cand.length * (weak ? 0 : 2); cand.forEach(function (t) { t[7] = t[5] >= cut[0] && !(bare && t[6] > 1 && t[2] < 6) ? 0 : t[5] >= cut[1] ? 1 : 2; var me = t[6] + (bare && t[6] > 1 ? 2 : 0); tri += T[me][t[7]] + (bare && t[6] > 1 ? 2 : 0); }); if (tri <= MAX_TRI * (weak ? 0.35 : slow ? 0.5 : 1)) break; cut = [cut[0] * 1.25, cut[1] * 1.2]; }
     L = []; for (i = 0; i < 12; i++) L.push([]); cand.forEach(function (t) { L[t[6] * 3 + t[7]].push(t); });
     var data = new Float32Array(cand.length * 6), at = [0, 0, 0, 0], o = 0; f.groups = [];
     L.forEach(function (l, j) { var kind = Math.floor(j / 3); if (j % 3 === 0) at[kind] = o; if (!l.length) return; f.groups.push({ kind: kind, mesh: kind + (bare && kind > 1 ? 2 : 0), lod: j % 3, first: o, n: l.length });
@@ -215,8 +223,8 @@
     var c = m.getCenter(), R = reach(m.getZoom(), light()) + 150, dy = R / 110540, dx = R / (111320 * Math.cos(c.lat * RAD)), want = [];
     for (var y = Math.floor((c.lat - dy) / D[0]); y <= Math.floor((c.lat + dy) / D[0]); y++) for (var x = Math.floor((c.lng - dx) / D[1]); x <= Math.floor((c.lng + dx) / D[1]); x++) if (ix.t[y + "_" + x]) want.push(y + "_" + x);
     want.forEach(function (k) {
-      var i = order.indexOf(k); if (i >= 0) order.splice(i, 1); order.push(k); if (tiles[k]) return; tiles[k] = { a: null };
-      W.fetch("./trees/" + k + ".bin").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!tiles[k]) return; tiles[k].a = new Uint32Array(b, 0, b.byteLength >> 2); credits(); update(true); }).catch(function () { delete tiles[k]; });
+      var i = order.indexOf(k); if (i >= 0) order.splice(i, 1); order.push(k); if (tiles[k] && !(tiles[k].bad && Date.now() - tiles[k].bad > 30000)) return; tiles[k] = { a: null };
+      W.fetch("./trees/" + k + ".bin").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!tiles[k]) return; tiles[k].a = new Uint32Array(b, 0, b.byteLength >> 2); credits(); update(true); }).catch(function () { if (tiles[k]) tiles[k].bad = Date.now(); });   // again after 30 s, not at each move
     });
     while (order.length > MAX_TILES && want.indexOf(order[0]) < 0) delete tiles[order.shift()];
     return want.length;
@@ -236,7 +244,7 @@
       if (isStd(m)) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
     } else if (sig !== sigT) { sigT = sig; try { if (isStd(m)) m.moveLayer(ID); else m.moveLayer(ID, firstSymbol(m)); } catch (e) {} }   // the houses came later: the soft twigs must be drawn after them
   }
-  function key(sea) { return style() + "|" + sea.leaf + "|" + sea.snow + "|" + light(); }
+  function key(sea) { return style() + "|" + sea.leaf + "|" + sea.snow + "|" + light() + "|" + slow; }
   // a new set is needed when a corner of the view leaves the ground that the last set covers, or when sizes change
   function due(m, k) {
     if (!fed || fed.key !== k) return true; var z = m.getZoom(), p = m.getPitch(); if (Math.abs(z - fed.z) > 0.6 || Math.abs(p - fed.pitch) > 12) return true;
@@ -266,11 +274,11 @@
       W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 0); }); W.document.addEventListener("pnseason:change", function () { update(); });
     },
     onPoll: function () { if (fed && bars()) update(true); },   // a bar that came later: its trees step aside
-    _state: function () { return Object.assign({ on: !!(fed && fed.n), tiles: Object.keys(tiles).length, z: fed && fed.z, groups: fed && fed.groups.map(function (g) { return [g.mesh, g.lod, g.n]; }), key: fed && fed.key }, stats); },
+    _state: function () { return Object.assign({ on: !!(fed && fed.n), tiles: Object.keys(tiles).length, z: fed && fed.z, slow: slow, groups: fed && fed.groups.map(function (g) { return [g.mesh, g.lod, g.n]; }), key: fed && fed.key }, stats); },
     _drawn: function () {   // the trees of this view as [lng, lat, height, crown, kind]: for tests
       var o = []; if (fed) fed.groups.forEach(function (g) { for (var i = g.first; i < g.first + g.n; i++) { var x = fed.data[i * 6], y = fed.data[i * 6 + 1]; o.push([(fed.O[0] + x / fed.C - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (fed.O[1] - y / fed.C)))) / RAD, fed.data[i * 6 + 2], fed.data[i * 6 + 3], g.kind]); } }); return o;
     },
-    _leaf: leaf, _shapes: shapes, _look: look, _group: group, _sun: SUN, _shade: SHADE, _update: update
+    _frame: frame, _leaf: leaf, _shapes: shapes, _look: look, _group: group, _sun: SUN, _shade: SHADE, _update: update
   };
   if (W.PN && W.PN.mod) W.PN.mod("TREES3D");
 })();

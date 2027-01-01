@@ -16,7 +16,7 @@ function fakeMap(o) {
   const layers = {}, ev = {}, C = 512 * 2 ** o.z, mx = (l) => l / 360 + 0.5, my = (l) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (l * Math.PI) / 360)) / (2 * Math.PI);
   return { layers, ev, moved: 0, painted: 0, style: {}, getCenter: () => ({ lng: o.c[0], lat: o.c[1] }), getZoom: () => o.z, getPitch: () => o.pitch || 0, getBearing: () => 0, getContainer: () => ({ clientWidth: 390, clientHeight: 844 }),
     unproject: ([x, y]) => ({ lng: (mx(o.c[0]) + (x - 195) / C - 0.5) * 360, lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * (my(o.c[1]) + (y - 422) / C)))) * 180) / Math.PI }),
-    getLayer: (id) => layers[id], addLayer(l) { layers[l.id] = l; }, removeLayer(id) { delete layers[id]; }, moveLayer() { this.moved++; }, getStyle: () => ({ layers: [{ id: "names", type: "symbol" }] }), on(e, f) { ev[e] = f; }, triggerRepaint() { this.painted++; } };
+    getLayer: (id) => layers[id], addLayer(l) { layers[l.id] = l; }, removeLayer(id) { delete layers[id]; }, moveLayer() { this.moved++; }, getStyle: () => ({ layers: [{ id: "names", type: "symbol" }] }), on(e, f) { ev[e] = f; }, triggerRepaint() { this.painted++; }, isMoving: () => false };
 }
 async function start(o = {}) {   // o: z, c, pitch, tiles { key: Uint32Array }, bars [[lng, lat]], date [mo, d], snow, light, alive, extra
   const m = fakeMap({ z: o.z || 16, c: o.c || PIT, pitch: o.pitch }), T = o.tiles || null, credits = {};
@@ -83,6 +83,15 @@ test("snow on the ground = snow on the trees; the colours change, not the shapes
 test("a weak phone gets fewer and simpler trees; Data Saver, a calm map and the switch give none", async () => {
   const full = await start(), weak = await start({ light: true }); assert.ok(weak.st.n > 20 && weak.st.tri < full.st.tri * 0.6, weak.st.tri + " < " + full.st.tri); assert.ok(weak.st.groups.every((g) => g[1] > 0), "never the fine shape");
   for (const o of [{ alive: false }, { ls: ["pn_trees", "0"] }, { extra: { navigator: { connection: { saveData: true } } } }, { extra: { PN: { CFG: { trees: false }, mod() {} } } }]) { const r = await start(o); assert.equal(r.st.n, 0); assert.ok(!r.m.layers["olnu-trees"]); }
+});
+test("slow frames while the map moves: the trees give way in two steps and do not come back; quick frames or a map that stands still change nothing", async () => {
+  const run = async (ms, moving, o = {}) => { let t = 1000; const r = await start({ extra: { performance: { now: () => t }, ...o } }); r.m.isMoving = () => moving; const go = async (n) => { for (let i = 0; i < n; i++) { t += ms; r.T3._frame(); } await new Promise((q) => setTimeout(q, 5)); return r.T3._state(); }; return { a: r.st, b: await go(31), c: await go(31), d: await go(200) }; };
+  const bad = await run(60, true); assert.ok(bad.b.tri <= 26000 && bad.b.slow === 1, JSON.stringify(bad.b)); assert.equal(bad.c.slow, 2); assert.ok(bad.c.tri < bad.a.tri * 0.6 && bad.c.n > 20); assert.equal(bad.d.slow, 2);
+  for (const [ms, mv, o] of [[17, true], [60, false], [60, true, { __PN_LIGHT: false }]]) { const r = await run(ms, mv, o); assert.equal(r.d.slow, 0); assert.equal(r.d.tri, r.a.tri); }
+});
+test("a tile that does not come is asked again after half a minute, not at every move of the map", async () => {
+  let n = 0, now = 1e6; class D extends Date { static now() { return now; } } const r = await start({ extra: { Date: D, fetch: (u) => { if (/\.bin/.test(u)) { n++; return Promise.reject(new Error("offline")); } return Promise.resolve({ ok: true, json: () => Promise.resolve(ix) }); } } });
+  const first = n; assert.ok(first > 0); for (let i = 0; i < 5; i++) { r.T3._update(); await new Promise((q) => setTimeout(q, 2)); } assert.equal(n, first); now += 31000; r.T3._update(); assert.equal(n, first * 2);
 });
 test("the sun of the trees is the sun of the houses, and the shadow falls the same way", async () => {
   const { T3 } = await start(), src = fs.readFileSync(path.join(DOCS, "js/houses3d.js"), "utf8"), m = /SHADE = \[Math\.sin\((\d+) \* RAD\) \* Math\.tan\((\d+) \* RAD\)/.exec(src), R = Math.PI / 180;

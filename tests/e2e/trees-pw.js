@@ -8,7 +8,7 @@ let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FA
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const STYLE = { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#6a6790" } }] };
 async function open(b, real) {
-  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { checkin: false });
+  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { checkin: false, roofs: true, trees: true });
   await page.addInitScript(() => {
     window.PN_DEV = true; window.__PN_LIGHT = false; localStorage.setItem("olnu.mapStyle", "mb-dusk"); window.__tri = 0;
     navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5);

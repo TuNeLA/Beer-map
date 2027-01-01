@@ -160,6 +160,7 @@ async function ctxFor(browser, vp, o = {}) {
   // 1 Jan 2027: the real roofs (js/houses3d.js) are off in the tests: this machine and the cloud draw without a graphics card, a frame
   // takes 0.1-0.3 s, and taps come too late (mapfix was red twice). The roofs have their own tests: roofs-pw, houses-map-pw (o.roofs: true).
   if (!o.roofs) await ctx.addInitScript(() => { try { if (localStorage.getItem("pn_roofs") === null) localStorage.setItem("pn_roofs", "0"); } catch (e) {} });
+  if (!o.trees) await ctx.addInitScript(() => { try { if (localStorage.getItem("pn_trees") === null) localStorage.setItem("pn_trees", "0"); } catch (e) {} });   // the same for the trees (js/trees3d.js): own test trees-pw (o.trees: true)
   await ctx.addInitScript(seed(o), { o, SESSION });
   await ctx.addInitScript(() => {
     let _L;
