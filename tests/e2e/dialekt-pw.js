@@ -327,6 +327,7 @@ async function fresh(browser, ls, o = {}) {
   for (const [town, code, lat, lng] of P2) {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
     await ctx.setGeolocation({ latitude: lat, longitude: lng });
+    await ctx.addInitScript(() => { window.DRINK_LINES = {}; });   // lane drinks (1 Jan 2027): the file with 211 jokes about other drinks is gone; the wait below still names it
     const preq = []; page.on("request", (r) => { if (/dialekt-packs\//.test(r.url())) preq.push(r.url().replace(/^.*\//, "")); });
     const perr = []; page.on("pageerror", (e) => perr.push(e.message));
     await page.route(/rest\/v1\/rpc\/group_now\b/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ v: 1, now: new Date().toISOString(), members: 4, out: [], last: null }) }));
@@ -334,7 +335,7 @@ async function fresh(browser, ls, o = {}) {
     await bootAt(page);
     await page.evaluate(() => window.OLNU_LAZY_NOW && window.OLNU_LAZY_NOW());
     if (code !== "sv-neutral") await page.waitForFunction((c) => window.DIALEKT.stats.packs[c] && window.DIALEKT.stats.packs[c + "-lek"], code, { timeout: 15000 }).catch(() => {});
-    await page.waitForFunction(() => window.NEWS_GT && window.SPEL_CARDS && window.FORFEST_CONTENT && window.PARTY_CONTENT, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => window.NEWS_GT && window.DRINK_LINES && window.SPEL_CARDS && window.FORFEST_CONTENT && window.PARTY_CONTENT, null, { timeout: 15000 }).catch(() => {});
     const r = await page.evaluate(([code, sampleSrc, reSrc, toReSrc]) => {
       const sample = eval("(" + sampleSrc + ")"), regexes = eval("(" + reSrc + ")"), toRe = eval("(" + toReSrc + ")"), D = window.DIALEKT, base = Date.now(), VARS_RE = /\{[A-Za-z_]\w*\}/;
       const o = { region: D.region(), packs: Object.keys(D.stats.packs), hits: { live: 0, toast: 0, card: 0 }, n: {}, vars: [], offEqNeutral: null, offHits: 0 };
@@ -466,12 +467,13 @@ async function fresh(browser, ls, o = {}) {
   // Region share in the ticker >= 80 % over 200 renders (each build's DIALEKT.v calls, keys the region pack has).
   {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });   // geolocation Ludvika
+    await ctx.addInitScript(() => { window.DRINK_LINES = {}; });   // lane drinks (1 Jan 2027): the file with 211 jokes about other drinks is gone; the wait below still names it
     const preq = []; page.on("request", (r) => { if (/dialekt-packs\//.test(r.url())) preq.push(r.url().replace(/^.*\//, "").replace(/\?.*$/, "")); });
     const perr = []; page.on("pageerror", (e) => perr.push(e.message));
     await boot(page);
     await page.evaluate(() => window.OLNU_LAZY_NOW && window.OLNU_LAZY_NOW());
     await page.waitForFunction(() => window.DIALEKT.stats.packs["sv-dalarna"] && window.NEWS && window.NEWS.last, null, { timeout: 20000 }).catch(() => {});
-    await page.waitForFunction(() => window.SPEL_CARDS, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => window.DRINK_LINES && window.SPEL_CARDS, null, { timeout: 15000 }).catch(() => {});
     const goMap = async (lat, lng, z) => { await page.evaluate(([a, b, z]) => { window.__map.setView([a, b], z, { animate: false }); window.DIALEKT.onPoll && window.DIALEKT.onPoll(); }, [lat, lng, z]); await wait(page, 600); };
     // the ticker builds run in the page; trace = [key, pack that answered | null (= the plain def)] per DIALEKT.v call
     const builds = (n) => page.evaluate((n) => {
