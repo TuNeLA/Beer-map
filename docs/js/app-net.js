@@ -505,7 +505,7 @@
     return new Promise(function (resolve) {
       var done = false;
       var ac = null, tm = setTimeout(function () { done = true; try { if (ac) ac.abort(); } catch (e3) {} var to = { data: null, error: { message: "timeout" } }; netSeen(to); resolve(to); }, RPC_TIMEOUT_MS);
-      var finish = function (r) { if (done) return; done = true; clearTimeout(tm); netSeen(r); resolve(r); };
+      var asked = Date.now(), finish = function (r) { if (done) return; done = true; clearTimeout(tm); netSeen(r, asked); resolve(r); };
       try {
         var q = params ? PN.s.client.rpc(name, params) : PN.s.client.rpc(name);
         try { if (q && typeof q.abortSignal === "function" && typeof AbortController === "function") { ac = new AbortController(); q = q.abortSignal(ac.signal); } } catch (e2) { ac = null; }
@@ -514,7 +514,7 @@
       } catch (e) { finish({ data: null, error: e }); }
     });
   }
-  function netSeen(r) { try { if (window.X8 && window.X8.netSeen) window.X8.netSeen(r); } catch (e) {} }   // perf: busy back-off
+  function netSeen(r, asked) { try { if (window.X8 && window.X8.netSeen) window.X8.netSeen(r, asked); } catch (e) {} }   // perf: busy back-off
   function parseData(d) {
     if (typeof d === "string") { try { return JSON.parse(d) || {}; } catch (e) { return {}; } }
     return d || {};

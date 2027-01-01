@@ -197,7 +197,7 @@
       drawPoll(box, prevKey);   // B3: a draw error is logged, it is not "no network" (the poll goes on to onPoll)
       if (!PN.s.firstLoadDone) { PN.s.firstLoadDone = true; pollSafe("focus", handleFocus); }
       else if (PN.s.pendingFocus != null) pollSafe("focus", handleFocus);   // v27: a pin push tapped while the app is open (routeOpen)
-      if (window.X8) { window.X8.pollOk(dv2 ? { me: dv2.me, server_time: dv2.server_time } : null); if (dv2) window.X8.snapSave(dv2); }   // x8: stale off, outbox flush, snapshot
+      if (window.X8) { window.X8.pollOk(dv2 ? { me: dv2.me, server_time: dv2.server_time } : null, startedAt); if (dv2) window.X8.snapSave(dv2); }   // x8: stale off, outbox flush, snapshot
       mods("onPollData", dv2);
       try { persistMaybe(dv2 && dv2.me); } catch (e) {}
       // review2: shared slow lane. Slow-changing modules get onPoll once per 60 s, in the same wave.

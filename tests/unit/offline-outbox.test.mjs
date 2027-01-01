@@ -167,6 +167,12 @@ T("a server without add_late_drinks: one by one, as before", async () => {
   const s = server(), w = phone(s); s.gone = ["add_late_drinks"]; off(s, w); await cellar(s, w, ["", ""]); on(s, w); await w.use(1); assert.equal(s.beers, 1); await w.use(11); assert.equal(s.beers, 2); assert.equal(w.X8.count(), 0);
 });
 T("the phone says offline and the server answers: it goes out", async () => { const s = server(), w = phone(s, { online: false }); w.X8.add(spot, false, w.now(), 0); await w.use(2); assert.equal(s.beers, 1); });
+T("the answer to an old question is no proof: asked before the phone said offline, in after it = still offline; asked after it = the flag is wrong", async () => {
+  const w = phone(server()), t0 = w.now(); await w.tick(1000); w.navigator.onLine = false; w._fire("offline"); await w.tick(200);
+  w.X8.netSeen({ data: {}, error: null, status: 200 }, t0); w.X8.pollOk(null, t0); assert.equal(w.X8.off(), true, "a question from before"); await w.tick(1000); const t1 = w.now(); await w.tick(300);
+  w.X8.netSeen({ data: {}, error: null, status: 200 }, t1); assert.equal(w.X8.off(), false, "a question from after: the server answers, so there is a network");
+  w.navigator.onLine = true; assert.equal(w.X8.off(), false);
+});
 T("a driver: nothing goes out", async () => { const s = server(), w = phone(s); w.SKJUTS = { driving: () => true }; w.X8.add(spot, false, w.now() - 20 * MIN, 0); await w.use(3); assert.equal(s.calls.length, 0); assert.equal(w.X8.count(), 1); });
 T("a weak network for 20 minutes, and a server fault for an hour: a few calls, not a storm", async () => {
   const s = server(), w = phone(s); off(s, w); w.navigator.onLine = true; w.X8.add(spot, false, w.now() - 20 * MIN, 0); await w.use(20); assert.ok(s.n("add_late_drinks") >= 3 && s.n("add_late_drinks") <= 9, String(s.n("add_late_drinks")));

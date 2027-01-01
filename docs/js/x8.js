@@ -97,7 +97,8 @@
   // What the last good map poll said about me, the clock difference (server - phone, ms) and when it came.
   function server() { return { me: me, skew: skew, at: lastGood }; }
   // The truth about the network is an answer, not a flag: some phones say "offline" while the server answers (WebKit bug 227113).
-  // An answer that came AFTER the phone said "offline", in the last minute = the flag is wrong.
+  // An answer to a question that was asked AFTER the phone said "offline", in the last minute = the flag is wrong. (The answer to an older question
+  // can still come in when the net is gone: then the next ÖL! went out into nothing first.) lastAnswer = when that question was asked.
   var lastAnswer = 0, offAt = 0;
   function offNow() {
     if (navigator.onLine !== false) { offAt = 0; return false; }
@@ -246,8 +247,8 @@
   }
 
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)
-  function pollOk(info) {
-    var was = fails; fails = 0; lastGood = lastAnswer = now(); lsSet(LAST, { at: lastGood });
+  function pollOk(info, asked) {
+    var was = fails; fails = 0; lastGood = now(); lastAnswer = Math.max(lastAnswer, asked || lastGood); lsSet(LAST, { at: lastGood });
     if (signed()) { signN = 0; signFn = null; clearTimeout(signT); }
     if (was) try { document.dispatchEvent(new Event("pn:net")); } catch (e) {}   // the net is back: lists that show a fault ask again (js/pnfill.js)
     why = own = ""; askAt = 0;
@@ -293,7 +294,7 @@
     if (code === "busy") return false;   // our own quiet answer
     return st === 504 || st === 503 || code === "PGRST003" || msg === "timeout" || /PGRST003|upstream request timeout|gateway time-?out/i.test(msg);
   }
-  function netSeen(r) {
+  function netSeen(r, asked) {
     if (!r) return;
     if (isBusy(r)) {
       busyN++; probeAt = 0;
@@ -306,7 +307,7 @@
     }
     var e = r.error, st = +(r.status || (e && e.status) || 0);
     if (e && (e.code === "busy" || !st || st >= 500)) return;   // no network / odd 5xx: says nothing either way
-    lastAnswer = now();
+    lastAnswer = Math.max(lastAnswer, asked || now());
     busyEnd();
   }
   function busyEnd() {

@@ -204,6 +204,9 @@ const timer = (page) => page.evaluate(() => {
       await ctx.close();
       // offline at the tap
       ({ ctx, page, errs, calls } = await open(browser));
+      // "Offline" here stops real requests, but our test server went on answering. Then the app thinks, and it is right, that the phone is wrong about being offline
+      // (WebKit bug 227113), and sends the beer: red in 1 of 6 tries on a busy machine, when a poll was asked between "offline" and the tap. So the server is silent too.
+      await ctx.route(/supabase\.co\//, (r) => r.abort("internetdisconnected")); await page.route(/supabase\.co\//, (r) => r.abort("internetdisconnected"));
       await ctx.setOffline(true); await wait(page, 300);
       rows = await watch(page, 1500, true); last = rows[rows.length - 1];
       ok("offline tap: the outbox toast shows, no beer RPC", last.toasts.length === 1 && /är sparad\. Den skickas när du har nät/.test(last.toasts[0]) && n(calls, "post_beer_v2") === 0, { t: last.toasts, calls: calls.length });
