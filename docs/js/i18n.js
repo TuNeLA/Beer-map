@@ -463,7 +463,7 @@
       rallyOnWay: function (n) { return n + " på väg"; },
       rallyYes: "✅ Kommer", rallyMaybe: "🤔 Kanske", rallyNo: "❌ Kan inte",
       get rallyYesToast() { return DIALEKT.v("rally.yes", 0, null, "✅ Du är på väg! Spring, soldat."); }, get rallyMaybeToast() { return DIALEKT.v("rally.maybe", 0, null, "🤔 Kanske? Ölguden noterar tvekan."); },
-      get rallyNoToast() { return DIALEKT.v("rally.no", 0, null, "❌ Desertör! Nåja, vila du."); },
+      rallyNoToast: "Okej, vila gott. Vi ses nästa gång.",   // lane chat F6: plain, the same words everywhere ("rally.no" in the dialect packs is not used any more)
       rallyGoing: function (s) { return "På väg: " + s; }, get rallyNobody() { return DIALEKT.v("rally.nobody", 0, null, "Ingen på väg än. Bli den första!"); },
       rallyCounts: function (y, m, n) { return y + " kommer · " + m + " kanske · " + n + " kan inte"; },
       rallyClose: "Stäng samlingen", get rallyClosed() { return DIALEKT.v("rally.closed", 0, null, "Samlingen är stängd. Vila i frid, skyttegraven."); },
@@ -1104,7 +1104,7 @@
       rallyOnWay: function (n) { return n + " on the way"; },
       rallyYes: "✅ Coming", rallyMaybe: "🤔 Maybe", rallyNo: "❌ Can't",
       rallyYesToast: "✅ You are on the way! Run, soldier.", rallyMaybeToast: "🤔 Maybe? The beer god notes your doubt.",
-      rallyNoToast: "❌ Deserter! Oh well, get some rest.",
+      rallyNoToast: "Okay, rest well. See you next time.",
       rallyGoing: function (s) { return "On the way: " + s; }, rallyNobody: "Nobody on the way yet. Be the first!",
       rallyCounts: function (y, m, n) { return y + " coming · " + m + " maybe · " + n + " can't"; },
       rallyClose: "Close the gathering", rallyClosed: "Gathering closed. Rest in peace, trench.",

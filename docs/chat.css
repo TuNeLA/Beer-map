@@ -1,0 +1,100 @@
+/* PintsNow — chat.css (lane chat, 1 Jan 2027; research R5-groups 6.3).
+   cl- = one line: links, the old line over an answer, the answer bar over the field, swipe (js/chatline.js).
+   cn- = new lines: "3 nya", the line "Nytt", the newest line on a group's row, the button down (js/chatnew.js). */
+
+/* ---------- links ---------- */
+.cl-off{display:none}   /* the exact text of the server stays in the page (live.js, beerlib.js … read it), the eye does not see it */
+.cl-a{color:var(--ds-blue-t);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;padding-block:12px;overflow-wrap:anywhere}   /* the line (21 px) + 2 x 12 = a 44 px target, the line height stays */
+.cl-av::after{content:attr(data-t)}
+.cl-a:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-8px;border-radius:var(--r-sm)}
+
+/* ---------- the old line over an answer ---------- */
+#sheet-body .chat-list .cl-q{display:flex;flex-direction:column;justify-content:center;width:100%;min-width:132px;min-height:44px;margin:var(--sp-0) 0 var(--sp-1);padding:var(--sp-1) var(--sp-3);border:0;border-radius:var(--r-sm);
+  background:rgba(255,255,255,.07);box-shadow:inset 3px 0 0 var(--cl-c,var(--ds-muted));color:var(--ds-text-2);font:400 var(--fs-14)/18px var(--ds-sans);text-align:left;cursor:pointer}
+.cl-q>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-q>b{font:600 var(--fs-12)/16px var(--ds-sans);color:var(--cl-c,var(--ds-text-2))}
+#sheet-body .chat-list .cl-q.cl-gone{cursor:default;color:var(--ds-muted)}
+.cl-q:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.pn-pend>.cl-q{margin-bottom:var(--sp-1)}
+/* the old line lights up after the jump */
+.chat-list .chat-msg.cl-hit::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ds-amber);opacity:0;pointer-events:none;animation:clHit 1.4s var(--e-std)}
+@keyframes clHit{0%{opacity:0}18%{opacity:.34}60%{opacity:.34}100%{opacity:0}}
+
+/* ---------- the answer bar over the field ---------- */
+#sheet-body>.cl-bar{display:flex;align-items:center;gap:var(--sp-2);min-height:52px;margin:var(--sp-2) 0 0;padding-left:var(--sp-4);border-radius:var(--r-md);background:var(--ds-card);box-shadow:inset 4px 0 0 var(--cl-c);overflow:hidden}
+#sheet-body>.cl-bar+.chat-input{margin-top:var(--sp-2)}
+.cl-bar-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.cl-bar-t>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-bar-t>b{font-weight:600;color:var(--cl-c)}
+#sheet-body .cl-x{flex:none;display:grid;place-items:center;width:44px;height:52px;padding:0;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
+.cl-x .pi{width:20px;height:20px}
+
+.chat-input[data-left]::before{content:attr(data-left);position:absolute;right:56px;top:-14px;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-sheet);color:var(--ds-amber-t);font:600 var(--fs-12)/18px var(--ds-sans);pointer-events:none}
+
+/* ---------- an empty chat: three ways to start ---------- */
+#sheet-body>.cl-start{display:none}
+#sheet-body>.chat-list:has(>.chat-empty)~.cl-start{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+#sheet-body>.cl-start>button{min-height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-border);border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
+
+/* ---------- a friend's question on the map ("Svara Oskar · 22:00", invite.js): calm amber. hx-urgent is red for alarms ---------- */
+.hx-chip.inv-q.hx-urgent{border-color:var(--ds-amber);background:var(--pn-float);color:var(--ds-text)}
+.hx-chip.inv-q .pi{color:var(--ds-amber-t)}
+
+/* ---------- the menu of a line: "Svara" and "Citat" first, then "Anmäl" and "Blockera" ---------- */
+.chat-list .cm-picker .cmx-acts.cl-acts{order:5}
+.chat-list .cm-picker .cl-acts>.cm-pick.gg-pickq{flex:1 1 0;min-width:0;height:auto;min-height:44px;margin:0;border:0;border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
+.chat-list .cm-picker .cmx-acts .cmx-act.cl-ans{color:var(--ds-amber-t)}
+
+/* ---------- swipe a line to the right = answer ---------- */
+.chat-list>.chat-msg[data-mid]{touch-action:pan-y}
+.chat-list>.chat-msg.cl-sw{transform:translateX(var(--cl-x,0px))}
+.chat-list>.chat-msg.cl-back{transition:transform var(--m-4) var(--e-std)}
+.cl-arr{position:absolute;top:50%;left:calc(var(--sp-1) - var(--cl-x,0px) - var(--cl-a,0px));display:grid;place-items:center;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:var(--ds-card);color:var(--ds-text-2);opacity:var(--cl-p,0);pointer-events:none}
+.chat-msg.av-on>.cl-arr{--cl-a:40px}
+.cl-arr .pi{width:18px;height:18px}
+.cl-arm>.cl-arr{background:var(--ds-amber);color:var(--ds-on-amber)}
+
+/* ---------- new lines ---------- */
+.cn-chip{flex:none;display:inline-block;height:22px;margin-left:var(--sp-2);padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-amber);color:var(--ds-on-amber);font:700 var(--fs-12)/22px var(--ds-sans);white-space:nowrap;vertical-align:1px}
+.cn-row.cn-has .gname{display:flex;align-items:center}
+.cn-row .gname>.cn-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cn-tabn{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:var(--r-sm);background:var(--ds-red);color:var(--ds-text);font:700 var(--fs-12)/18px var(--ds-sans);vertical-align:1px}
+.inv-tabs .cn-tabn{margin-left:-2px}   /* the tab has its own gap */
+.cn-tabn[hidden]{display:none}
+.cn-say{margin-top:var(--sp-0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-muted);font:400 var(--fs-14)/20px var(--ds-sans)}
+.cn-say b{font-weight:400 !important}
+.cn-has .cn-say{color:var(--ds-text);font-weight:600}
+.cn-has .cn-say b{font-weight:600 !important}
+.cn-new{list-style:none;display:flex;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0;color:var(--ds-amber-t);font:600 var(--fs-12)/16px var(--ds-sans)}
+.cn-new::before,.cn-new::after{content:"";flex:1 1 auto;height:1px;background:currentColor;opacity:.5}
+.gpg-msgs>.cn-new{margin:0}
+/* the button down: it stands on the edge between the list and the field */
+#sheet-body>.cn-downw{position:relative;z-index:3;height:0}
+#sheet-body .cn-down{position:absolute;right:0;bottom:var(--sp-2);display:flex;align-items:center;justify-content:center;gap:var(--sp-1);min-width:44px;height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);box-shadow:var(--ds-sh-1);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
+#sheet-body .cn-down.cn-some{border-color:var(--ds-amber);background:var(--ds-amber);color:var(--ds-on-amber)}
+.cn-down .pi{width:20px;height:20px}
+
+@media (prefers-reduced-motion:reduce){
+  .chat-list .chat-msg.cl-hit::before{animation:none}
+  .chat-list .chat-msg.cl-hit{outline:2px solid var(--ds-amber)}
+  .chat-list>.chat-msg.cl-back{transition:none}
+}
+
+/* ---------- the plan of tonight on the group page (js/gplan.js) ---------- */
+.gpg-plan{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
+#sheet .gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.gpg-plan{order:-2 !important;grid-column:1 / -1;margin:0 !important}
+#sheet .gpl-top{display:flex;align-items:center;gap:var(--sp-2)}
+#sheet .gpl-h{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:0;border:0;background:none;color:var(--ds-text);text-align:left;font:400 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
+.gpl-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.gpl-t>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gpl-t>b{font-weight:600}
+.gpl-t>small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.gpl-t>.gpl-w{color:var(--ds-green-t)}
+#sheet .gpl-s{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:48px;margin:0;border:0;border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans)}
+#sheet .gpl-i{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--ds-raised);color:var(--ds-amber-t);cursor:pointer}
+#sheet .gpl-s[hidden],#sheet .gpl-i[hidden]{display:none}
+.gpl-s .pi,.gpl-i .pi{width:20px;height:20px;color:var(--ds-amber-t)}
+#sheet .gpl-ask{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+#sheet .gpl-ask>.btn{width:auto;min-width:0;min-height:48px;margin:0;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans)}
+#sheet .gpl-ask>.btn:not(.gpl-yes){border:0;background:var(--ds-raised);color:var(--ds-text)}
+#sheet .gpl-ask>.gpl-yes{grid-column:1 / -1;border-color:transparent;background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));color:var(--ds-on-amber);font-weight:700}
