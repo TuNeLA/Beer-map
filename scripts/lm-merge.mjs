@@ -97,7 +97,7 @@ export function mergeParts(list) {
     const r = p.rings.map(open), bb = [1e12, 1e12, -1e12, -1e12];
     for (const q of r[0]) { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); }
     const g = [{ outer: r[0], holes: r.slice(1) }];
-    return { g, bb, h: p.h, c: p.c, m2: multiArea(g), per: perim(r[0]) };
+    return { g, bb, h: p.h, c: p.c, t: p.t || "", m2: multiArea(g), per: perim(r[0]) };
   });
   const near = new Map(), root = parts.map((_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
   for (const [i, j] of gridPairs(parts, GAP)) {
@@ -151,7 +151,7 @@ function solids(regs) {
     const P2 = treePaths(t); taken = taken ? treePaths(bool(U, taken.concat(P2))) : P2;
     for (const g of fromTree(t, o)) {
       const outer = simplifyRing(g.outer, TOL); if (Math.abs(ringArea(outer)) < MIN_PART) continue;
-      out.push({ g: { outer, holes: g.holes.map((h) => simplifyRing(h, TOL)).filter((h) => h.length >= 3 && Math.abs(ringArea(h)) >= MIN_HOLE) }, h: r.h, c: r.c, n: r.parts.length });
+      out.push({ g: { outer, holes: g.holes.map((h) => simplifyRing(h, TOL)).filter((h) => h.length >= 3 && Math.abs(ringArea(h)) >= MIN_HOLE) }, h: r.h, c: r.c, t: r.parts.reduce((a, b) => (b.m2 > a.m2 ? b : a)).t, n: r.parts.length });
     }
   }
   return out;
@@ -186,4 +186,67 @@ export function openHoles(g) {
 export function clipToBox(g, b) {
   const m = { outer: open(g.outer), holes: g.holes.map(open) }, o = m.outer[0];
   return fromTree(bool(I, toPaths([m], o), toPaths([{ outer: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], holes: [] }], o)), o).filter((x) => Math.abs(ringArea(x.outer)) > 1);
+}
+
+/* ---------- a clean outline for a pitched roof ---------- */
+// Porches, bays and steps of 1-3 m in a wall make the roof generator give up: it lays a flat table on the house (30 % of the pitched
+// roofs in the centre of Ludvika, research R2 1 Jan 2027). squareOff takes the small steps out of the walls, boxOff makes a house
+// that nearly is a box into that box. Same area, same place: lm-buildings.mjs uses them only where the roof really gets better.
+const v2 = (a, b) => [a[0] - b[0], a[1] - b[1]], vl = (v) => Math.hypot(v[0], v[1]), cr = (a, b) => a[0] * b[1] - a[1] * b[0], dt = (a, b) => a[0] * b[0] + a[1] * b[1];
+function meet(p, u, q, v) { const d = cr(u, v); if (Math.abs(d) < 1e-6 * vl(u) * vl(v)) return null; const t = cr(v2(q, p), v) / d; return [p[0] + u[0] * t, p[1] + u[1] * t]; }
+function straight(r, deg) {   // points on a straight wall go away
+  const s = Math.sin((deg * Math.PI) / 180), o = [];
+  for (let i = 0; i < r.length; i++) { const a = r[(i + r.length - 1) % r.length], b = r[i], c = r[(i + 1) % r.length], u = v2(b, a), v = v2(c, b), m = vl(u) * vl(v); if (m > 1e-9 && (Math.abs(cr(u, v)) / m > s || dt(u, v) < 0)) o.push(b); }
+  return o.length >= 3 ? o : r;
+}
+const sideOf = (a, b, c) => Math.sign(cr(v2(b, a), v2(c, a)));
+const crosses = (a, b, c, d) => sideOf(a, b, c) !== sideOf(a, b, d) && sideOf(c, d, a) !== sideOf(c, d, b);
+function simple(r) { const n = r.length; for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (!(i === 0 && j === n - 1) && crosses(r[i], r[i + 1], r[j], r[(j + 1) % n])) return false; return true; }
+export function squareOff(ring, S = 1.6, maxArea = 0.06) {
+  const A0 = ringArea(ring); let r = straight(ring.slice(), 3);
+  for (let guard = 0; guard < 60 && r.length > 4; guard++) {
+    const n = r.length, I = (i) => ((i % n) + n) % n, at = (i) => r[I(i)]; let k = -1, L = S;
+    for (let i = 0; i < n; i++) { const d = vl(v2(at(i + 1), at(i))); if (d < L) { L = d; k = i; } }
+    if (k < 0) break;
+    const a = at(k - 1), p = at(k), q = at(k + 1), b = at(k + 2), u = v2(p, a), v = v2(b, q), cs = dt(u, v) / (vl(u) * vl(v) || 1), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const drop = (ids, put) => { const o = []; for (let i = 0; i < n; i++) { const t = ids.indexOf(i); if (t < 0) o.push(r[i]); else if (put[t]) o.push(put[t]); } return o; }; let t = null;
+    if (cs > 0.9) {             // a step in a wall: the longer wall wins, the shorter one moves onto its line
+      if (vl(u) >= vl(v)) { const x = meet(a, u, b, v2(at(k + 3), b)); if (x && vl(v2(x, b)) < S * 2) t = drop([I(k), I(k + 1), I(k + 2)], [null, null, x]); }
+      else { const x = meet(q, v, a, v2(a, at(k - 2))); if (x && vl(v2(x, a)) < S * 2) t = drop([I(k - 1), I(k), I(k + 1)], [x, null, null]); }
+    } else if (cs < -0.9) {     // the end of a thin bay or slot: cut it at the shorter side
+      const lu = vl(u), lv = vl(v); t = lu < lv ? drop([I(k), I(k + 1)], [null, [q[0] + (v[0] / lv) * lu, q[1] + (v[1] / lv) * lu]]) : drop([I(k), I(k + 1)], [[p[0] - (u[0] / lu) * lv, p[1] - (u[1] / lu) * lv], null]);
+    } else { const x = meet(a, u, b, v); t = drop([I(k), I(k + 1)], [x && vl(v2(x, p)) < S * 1.8 && vl(v2(x, q)) < S * 1.8 ? x : mid, null]); }   // a cut corner: make it sharp
+    t = straight(t || drop([I(k), I(k + 1)], [mid, null]), 3);
+    if (t.length < 4 || t.length >= n || !simple(t) || Math.abs(ringArea(t) / A0 - 1) > maxArea) break;
+    r = t;
+  }
+  return r;
+}
+// A house that nearly fills its smallest turned box (fill >= minFill) becomes that box, a little smaller, so the area stays the same.
+export function boxOff(ring, minFill = 0.86) {
+  const A = Math.abs(ringArea(ring)); let best = null;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], l = vl(v2(b, a)); if (l < 2) continue; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], v = [-u[1], u[0]], X = ring.map((p) => dt(p, u)), Y = ring.map((p) => dt(p, v));
+    const e = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)], m = (e[1] - e[0]) * (e[3] - e[2]); if (!best || m < best.m) best = { m, u, v, e };
+  }
+  if (!best || A / best.m < minFill) return null;
+  const { u, v, e } = best, k = Math.sqrt(A / best.m), cx = (e[0] + e[1]) / 2, cy = (e[2] + e[3]) / 2, w = ((e[1] - e[0]) / 2) * k, h = ((e[3] - e[2]) / 2) * k;
+  const r = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => [(cx + x) * u[0] + (cy + y) * v[0], (cx + x) * u[1] + (cy + y) * v[1]]);
+  return ringArea(r) > 0 === ringArea(ring) > 0 ? r : r.reverse();
+}
+function toWall(p, r) { let m = Infinity; for (let i = 0; i < r.length; i++) { const a = r[i], u = v2(r[(i + 1) % r.length], a), l = dt(u, u), t = l ? Math.max(0, Math.min(1, dt(v2(p, a), u) / l)) : 0; m = Math.min(m, Math.hypot(p[0] - a[0] - t * u[0], p[1] - a[1] - t * u[1])); } return m; }
+export function inRing(p, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > p[1] !== r[j][1] > p[1] && p[0] < ((r[j][0] - r[i][0]) * (p[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }
+// metres between two outlines (0 = they touch, cross or one is inside the other)
+export function ringGap(a, b) {
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++) if (crosses(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return 0;
+  if (inRing(a[0], b) || inRing(b[0], a)) return 0;
+  let m = Infinity; for (const p of a) m = Math.min(m, toWall(p, b)); for (const p of b) m = Math.min(m, toWall(p, a)); return m;
+}
+// how far did the outline move? (the largest distance from a corner of one to the walls of the other)
+export const moved = (a, b) => Math.max(...a.map((p) => toWall(p, b)), ...b.map((p) => toWall(p, a)));
+// the outlines to try for a roof without a flat table, the most careful first
+export function cleaner(ring) {
+  const out = [], box = (r, f) => { const b = r.length > 4 && boxOff(r, f); if (b) out.push(b); };
+  for (const [S, A] of [[1.6, 0.06], [2.5, 0.08], [3.5, 0.1]]) { const r = squareOff(ring, S, A); if (r.length < ring.length) out.push(r); box(r, 0.86); }
+  box(ring, 0.8); return out.filter((r) => moved(r, ring) <= 3);
 }

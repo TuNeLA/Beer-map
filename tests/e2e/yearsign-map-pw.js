@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 500))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 async function open(b, date, style) {
-  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, {});
+  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { roofs: true });
   await ctx.addInitScript((s) => { window.PN_DEV = true; try { localStorage.setItem("olnu.mapStyle", s); } catch (e) {} }, style);
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN }));
   await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {

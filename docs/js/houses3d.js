@@ -48,12 +48,13 @@
   }
 
   /* ---------- light ---------- */
-  // dusk: a soft warm sun in the south-west and blue shade. night: a cool moon. Numbers are linear light; the rest of the colour is
+  // A cool light from the south-west, dusk and night. A window without a lamp shows lamp colour x this light: a warm sun made brown
+  // glass, and a house with 30 % lamps looked as if all were on (research R2, 1 Jan 2027). With a cool light it is grey glass. The shade is bluer still, so a roof keeps its hue on the dark side. Numbers are linear light; the rest of the colour is
   // "glow" (emissive) in paint(), so the houses keep the bright look of our map and a dark window still reads as dark. The sun
   // stands high (34 degrees from straight up): the two sides of a gable differ, and a wall in the sun stays calm.
   function dir(az, polar) { var a = (az + 90) * RAD, p = polar * RAD; return [Math.cos(a) * Math.sin(p), Math.sin(a) * Math.sin(p), Math.cos(p)]; }
-  var SUN = { dusk: { u_lighting_ambient_color: [0.03, 0.03, 0.06], u_lighting_directional_color: [0.6, 0.53, 0.55], u_lighting_directional_dir: dir(222, 34), u_ground_radiance: [1, 1, 1] },
-    night: { u_lighting_ambient_color: [0.02, 0.026, 0.06], u_lighting_directional_color: [0.36, 0.42, 0.56], u_lighting_directional_dir: dir(222, 34), u_ground_radiance: [1, 1, 1] } };
+  var SUN = { dusk: { u_lighting_ambient_color: [0.028, 0.034, 0.1], u_lighting_directional_color: [0.26, 0.31, 0.48], u_lighting_directional_dir: dir(222, 34), u_ground_radiance: [1, 1, 1] },
+    night: { u_lighting_ambient_color: [0.02, 0.026, 0.08], u_lighting_directional_color: [0.17, 0.21, 0.38], u_lighting_directional_dir: dir(222, 34), u_ground_radiance: [1, 1, 1] } };
   var light = SUN.dusk, SHADE = [Math.sin(42 * RAD) * Math.tan(34 * RAD), Math.cos(42 * RAD) * Math.tan(34 * RAD)];   // metres east and north for each metre of height: away from the sun at 222 degrees
   // mapbox-gl has no public way to light one layer. Its version is pinned with a hash (js/basemap.js MB_VER), so this inner name is
   // fixed; a build without it = false = plain blocks. A map style that has its own 3D light keeps it.
@@ -127,9 +128,9 @@
   function mix(a, b, k) { var x = rgb(a), y = rgb(b); return hex(x.map(function (v, i) { return v * (1 - k) + y[i] * k; })); }
   // Falu red, ochre yellow, white wood, red tiles, black sheet metal: the houses of Dalarna
   var C = { red: "#8d2f2a", ochre: "#c08a3e", light: "#f4f0e6", tile: "#a4503c", sheet: "#3c3f57", snow: "#f3f6ff", ink: "#101632",
-    bar: "#ffb33f", glass: "#2c3350", lamp: ["#d9c49a", "#c9b083", "#e2d5b4"] };
+    bar: "#ffb33f", glass: "#2c3350", sky: "#a9b6d8", lamp: ["#d9c49a", "#c9b083", "#e2d5b4"] };
   var PART = ["get", "building-part"], isBar = ["==", ["get", "bar"], 1];
-  var GLOW = { roof: 0.5, wall: 0.5 };
+  var GLOW = { roof: 0.4, wall: 0.5 };
   // the colour that mapbox-gl gives the top of a plain block (fill-extrusion without 3D light): what our map shows from far away
   function blockTop(base) { var c = rgb(base), l = (c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722) / 255, k = Math.max(1, 1.5 - l); return hex(c.map(function (v) { return (v + 7.6) * k; })); }
   // the roof colour that gives exactly "want" on a flat roof under our sun, so nothing changes colour when the roofs come (zoom 14.3)
@@ -142,7 +143,7 @@
     var wall = mix(base, C.ink, dark ? 0.16 : 0.08), k = dark ? 0.4 : 0.5, T = ["get", "t"], roof = flatRoof(dark ? blockTop(base) : base);
     var tint = ["match", T, [0, 1, 2], mix(wall, C.red, k), [3, 4], mix(wall, C.ochre, k * 0.8), [5, 6], mix(wall, C.light, k * 0.7), wall];
     var tiles = snow ? mix(base, C.snow, dark ? 0.66 : 0.85) : ["match", T, [0, 3, 5], mix(roof, C.tile, 0.3), [1, 6], mix(roof, C.sheet, 0.3), roof];
-    var glass = mix(wall, C.glass, 0.7), lamp = ["match", ["get", "w"], [0, 1, 2, 3], glass, [4, 5, 6], C.lamp[0], [7, 8], C.lamp[1], C.lamp[2]];
+    var glass = dark ? mix(wall, C.sky, 0.2) : mix(wall, C.glass, 0.7), lamp = ["match", ["get", "w"], [0, 1, 2, 3], glass, [4, 5, 6], C.lamp[0], [7, 8], C.lamp[1], C.lamp[2]];
     var on = dark ? ["case", isBar, 1, ["<", ["get", "w"], 4], 0.3, 0.72] : 0.3;
     return { color: ["match", PART, "roof", tiles, "window", dark ? ["case", isBar, C.bar, lamp] : glass, "door", dark ? C.bar : mix(base, C.ink, 0.5), tint],
       glow: dark ? ["match", PART, "window", on, "door", 1, "roof", GLOW.roof, GLOW.wall] : ["match", PART, "window", 0.3, 0.6],
@@ -181,19 +182,22 @@
   function drop(m) { [L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; }
 
   /* ---------- feed: only the houses around the middle of the view, again after a real move ---------- */
+  // feed() gives false = nothing new, true = a new set, "far" = a new set after a long jump (js/map3d.js shows the plain blocks until it is drawn)
   // metres for [roofs, windows and shadows]. A phone that asks for calm graphics (js/seasonclock.js light()) gets less.
   function radius(z) { var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : z < 16.7 ? [700, 500] : [450, 380], k = 1; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {} return [r[0] * k, r[1] * k]; }
   // true = the view has moved so far (or the data changed: key) that a new set is needed
+  function away(c) { return Math.max(Math.abs((c[0] - fed.c[0]) * 111320 * Math.cos(c[1] * RAD)), Math.abs((c[1] - fed.c[1]) * KY)); }   // metres from the middle of the set
   function due(c, z, key) {
     if (!fed || fed.key !== key) return true;
-    var R = radius(z), kx = 111320 * Math.cos(c[1] * RAD), d = Math.max(Math.abs((c[0] - fed.c[0]) * kx), Math.abs((c[1] - fed.c[1]) * KY));
+    var R = radius(z), d = away(c);
     return d > (fed.R - Math.min(R[0], fed.R) * 0.55) || fed.R < R[0] * 0.8 || (fed.R > R[0] * 1.4 && d > 300);
   }
   function feed(m, list, c, z, key) {
     if (state !== "ok" || !m.getSource(SRC) || !due(c, z, key)) return false;
+    var far = !!fed && away(c) > fed.R;   // a long jump: the old set does not reach here, no house is drawn until the new one is ready
     var t0 = performance.now(), R = radius(z), fc = build(list, c, R[0], R[1]);
     m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
-    return true;
+    return far ? "far" : true;
   }
   // Is a roof drawn in this view? true = yes, null = wait, false = no: the generator can fail in the worker without a word.
   // Houses in the view, all tiles loaded, 4 s after the feed and still no roof, seen twice = plain blocks again for this visit.
