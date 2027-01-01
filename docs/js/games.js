@@ -549,7 +549,7 @@
     }, function () { feedBusy = false; return feed; });
   }
   function evText(e, g) {
-    var X = T("ev") || {}, sq = e.sq != null ? squareText(e.sq) : "";
+    var X = T("ev") || {}, sq = e.sq != null ? squareText(e.sq).replace(/^[^\p{L}\p{N}]+/u, "") : "";   // the words only: no picture inside the quotation marks
     switch (e.t) {
       case "tick": return fill(e.is_me ? X.tickMe : X.tick, { 0: e.name || "?", 1: sq });
       case "line": return fill(X.line, { 0: e.n | 0 });

@@ -45,8 +45,13 @@
     root.querySelector(".oi-rep span").textContent = T("report");
   }
   function btns(a, b) { return el("div", { class: "oi-btns" }, [a, b]); }
-  // the main button of a long page: a foot that stays at the bottom of the sheet (it stood half hidden in the soft edge before). The last child of the page
-  function foot(row) { row.className += " oi-foot"; row.setAttribute("data-sheet-foot", ""); return row; }
+  // the last part of a long page: a foot that stays at the bottom of the sheet (the main button stood half hidden in the soft edge before).
+  // p: Stopp / Anmäl are in the foot too, so they never scroll away
+  function foot(row, p) {
+    var f = el("div", { class: "oi-foot", "data-sheet-foot": "" });
+    if (p) head(f, p, true);
+    f.appendChild(row); return f;
+  }
   function btn(text, cls, fn) { return el("button", { type: "button", class: "btn " + (cls || ""), text: text, on: { click: fn } }); }
   function act(fn, args, after) {
     return C.rpc(fn, args).then(function (r) {
@@ -303,9 +308,8 @@
       };
       root.appendChild(el("div", { class: "oi-list" }, [row(T("rNick"), p.them, true), row(T("rAge"), rv.age ? rv.age.replace("-", "–") : T("later"), step >= 1),
         row(T("rName"), step >= 2 ? rv.name || T("noName") : T("later"), step >= 2), row(T("rPic"), step >= 3 ? T("shownNow") : T("later"), step >= 3)]));
-      head(root, p, true);
       var next = function () { C.S.local.seenStep = step; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); };
-      root.appendChild(foot(btns(btn(T("end"), "", function () { stopConfirm(); }), btn(step >= 3 ? T("chat") : T("nextRound"), "btn-amber oi-next", next))));
+      root.appendChild(foot(btns(btn(T("end"), "", function () { stopConfirm(); }), btn(step >= 3 ? T("chat") : T("nextRound"), "btn-amber oi-next", next)), p));
     });
   }
 
@@ -382,8 +386,7 @@
           el("span", { class: "oi-t" }, [el("b", { text: T("friend") }), el("small", { text: T("friendSub") })]), el("span", { class: "oi-chev", "aria-hidden": "true", html: ic("chev-right", "") })]),
         el("div", { class: "oi-row" }, [el("span", { class: "oi-i", "aria-hidden": "true", html: ic("taxi", "") }),
           el("span", { class: "oi-t" }, [el("b", { text: T("home") }), el("small", { text: T("homeSub") })])])]));
-      head(root, p, true);
-      root.appendChild(foot(el("div", { class: "oi-btns oi-btns-1" }, [btn(T("okGo"), "btn-amber oi-okgo", function () { C.S.local.codeSeen = true; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); })])));
+      root.appendChild(foot(el("div", { class: "oi-btns oi-btns-1" }, [btn(T("okGo"), "btn-amber oi-okgo", function () { C.S.local.codeSeen = true; C.saveLocal(); cur.key = ""; C.refresh(C.S.st); })]), p));
     });
   }
 

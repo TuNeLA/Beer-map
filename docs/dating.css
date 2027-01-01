@@ -48,8 +48,9 @@ button.oi-row:active,a.oi-row:active,.oi-row[role="button"]:active{background:va
 .oi-btns{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-2);margin-top:var(--ds-3)}
 .oi-btns-1{grid-template-columns:1fr}
 .oi-btns .btn{width:100%;min-height:48px}
-/* the main button of a long page stays at the bottom of the sheet (js/dating-ui.js foot(); js/sheetfade.js ends the soft edge above it) */
+/* the main button (and Stopp / Anmäl) of a long page stay at the bottom of the sheet (js/dating-ui.js foot(); js/sheetfade.js ends the soft edge above it) */
 #sheet-body .oi-foot{position:sticky;bottom:calc(-1*var(--sp-4));z-index:2;margin-bottom:calc(-1*var(--sp-4));padding:var(--sp-2) 0 var(--sp-4);background:var(--ds-sheet)}
+.oi-foot>.oi-btns:first-child{margin-top:0}
 .oi-age:empty{display:none}
 
 /* Du ä Gul räv · mot Blå uggla + Stopp / Anmäl */
