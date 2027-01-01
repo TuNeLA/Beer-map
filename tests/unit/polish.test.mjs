@@ -160,6 +160,6 @@ test("Öppen ikväll: the last buttons of a long page are a fixed foot, and Stop
   const src = read("js/dating-ui.js"), line = (k) => src.split("\n").find((l) => l.includes(k));
   assert.match(src, /class: "oi-foot", "data-sheet-foot": ""/); assert.match(src, /if \(p\) head\(f, p, true\);/);
   for (const k of ["oi-next", "oi-okgo"]) assert.match(line(k), /root\.appendChild\(foot\(.*, p\)\);$/, k);
-  assert.match(line('T("justStop")'), /foot\(btns\(/); assert.match(line("oi-step-yes"), /foot\(btns\(/);
+  assert.match(line('T("justStop")'), /foot\(\[sos, msg, btns\(/, "the report: Ring 112 and the message stand over the buttons, always in sight"); assert.match(line("oi-step-yes"), /foot\(btns\(/);
   assert.match(read("js/sheetfade.js"), /SOLID = "[^"]*\[data-sheet-foot\]/, "the soft edge ends above the foot");
 });

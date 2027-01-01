@@ -49,8 +49,13 @@ button.oi-row:active,a.oi-row:active,.oi-row[role="button"]:active{background:va
 .oi-btns-1{grid-template-columns:1fr}
 .oi-btns .btn{width:100%;min-height:48px}
 /* the main button (and Stopp / Anmäl) of a long page stay at the bottom of the sheet (js/dating-ui.js foot(); js/sheetfade.js ends the soft edge above it) */
-#sheet-body .oi-foot{position:sticky;bottom:calc(-1*var(--sp-4));z-index:2;margin-bottom:calc(-1*var(--sp-4));padding:var(--sp-2) 0 var(--sp-4);background:var(--ds-sheet)}
-.oi-foot>.oi-btns:first-child{margin-top:0}
+#sheet-body .oi-foot{display:flex;flex-direction:column;gap:var(--sp-2);position:sticky;bottom:calc(-1*var(--sp-4));z-index:2;margin-bottom:calc(-1*var(--sp-4));padding:var(--sp-2) 0 var(--sp-4);background:var(--ds-sheet)}
+.oi-foot>.oi-btns{margin-top:0}
+/* the report: all of it fits on one screen of 844 px. "Ring 112" is always in sight; the box for the words grows when you write */
+.oi-foot>.oi-danger{min-height:48px;padding:var(--ds-2) var(--ds-4)}
+.oi-rp>.oi-sub{margin-bottom:0}
+.oi-rp>.oi-h3{margin-top:0}
+.oi-rp>.oi-note-in:focus,.oi-rp>.oi-note-in:not(:placeholder-shown){min-height:96px}
 .oi-age:empty{display:none}
 
 /* Du ä Gul räv · mot Blå uggla + Stopp / Anmäl */

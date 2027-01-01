@@ -46,11 +46,11 @@
   }
   function btns(a, b) { return el("div", { class: "oi-btns" }, [a, b]); }
   // the last part of a long page: a foot that stays at the bottom of the sheet (the main button stood half hidden in the soft edge before).
-  // p: Stopp / Anmäl are in the foot too, so they never scroll away
-  function foot(row, p) {
+  // p: Stopp / Anmäl are in the foot too, so they never scroll away. kids: one row or a list (the report: "Ring 112", the message, the buttons)
+  function foot(kids, p) {
     var f = el("div", { class: "oi-foot", "data-sheet-foot": "" });
     if (p) head(f, p, true);
-    f.appendChild(row); return f;
+    [].concat(kids).forEach(function (k) { f.appendChild(k); }); return f;
   }
   function btn(text, cls, fn) { return el("button", { type: "button", class: "btn " + (cls || ""), text: text, on: { click: fn } }); }
   function act(fn, args, after) {
@@ -420,7 +420,7 @@
     if (!id) return;
     var reason = null;
     sheet(T("report"), function (root) {
-      sub(root, T("reportSub", alias || "–"));
+      root.className += " oi-rp"; sub(root, T("reportSub", alias || "–"));
       root.appendChild(el("div", { role: "heading", "aria-level": "3", class: "oi-h3", text: T("what") }));
       var box = el("div", { class: "oi-list oi-reasons", role: "radiogroup", "aria-label": T("what") });
       (T("reasons") || []).forEach(function (r) {
@@ -429,14 +429,13 @@
       });
       box.addEventListener("click", function (e) { var b = e.target.closest(".oi-radio"); if (!b) return; reason = b.getAttribute("data-v"); [].forEach.call(box.children, function (x) { x.setAttribute("aria-checked", String(x === b)); }); msg.textContent = ""; });
       root.appendChild(box);
-      var note = el("textarea", { class: "inp oi-note-in", maxlength: "300", rows: "2", placeholder: T("notePh"), "aria-label": T("notePh") });
+      var note = el("textarea", { class: "inp oi-note-in", maxlength: "300", rows: "1", placeholder: T("notePh"), "aria-label": T("notePh") });
       root.appendChild(note);
       var blk = el("input", { type: "checkbox", class: "oi-cb" }); blk.checked = true;
       root.appendChild(el("label", { class: "oi-check" }, [blk, el("span", { text: T("alsoBlock") })]));
-      root.appendChild(el("a", { class: "oi-danger", href: "tel:112" }, [el("span", { class: "oi-i", "aria-hidden": "true", html: ic("sos", "") }), el("span", { text: T("danger") })]));
+      var sos = el("a", { class: "oi-danger", href: "tel:112" }, [el("span", { class: "oi-i", "aria-hidden": "true", html: ic("sos", "") }), el("span", { text: T("danger") })]);
       var msg = el("p", { class: "oi-msg", role: "status", "aria-live": "polite" });
-      root.appendChild(msg);
-      root.appendChild(foot(btns(btn(T("justStop"), "", function () { C.S.local.selfEnd = id; C.saveLocal(); C.rpc("oi_stop", { p_pair: id }).then(function () { stoppedBanner(); C.poll(); }); }),
+      root.appendChild(foot([sos, msg, btns(btn(T("justStop"), "", function () { C.S.local.selfEnd = id; C.saveLocal(); C.rpc("oi_stop", { p_pair: id }).then(function () { stoppedBanner(); C.poll(); }); }),
         btn(T("send"), "btn-amber oi-rep-send", function (e) {
           if (!reason) { msg.textContent = T("pickReason"); return; }
           var b = e.currentTarget; b.disabled = true;
@@ -445,7 +444,7 @@
             if (r.code && r.code !== "gone") { b.disabled = false; msg.textContent = C.errText(r.code); return; }
             reportDone(); C.poll();
           });
-        }))));
+        }))]));
     }, "report", base);
   }
   function reportDone() {
