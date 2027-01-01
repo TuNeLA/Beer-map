@@ -328,7 +328,7 @@
     var el = A.el, r0 = c.rallies[0], wh = c.where || whereOf(r0);
     body.innerHTML = "";
     var head = el("div", { class: "rl-head-box rl-n" + Math.min(4, c.n) });
-    if (c.n > 1) head.appendChild(el("div", { class: "rl-stack-h", text: c.icon + " " + c.head }));
+    if (c.n > 1) head.appendChild(el("div", { class: "rl-stack-h", text: bare(c.head) }));
     head.appendChild(el("ul", { class: "rl-msgs" + (c.n > 1 ? " many" : "") }, c.rallies.slice().reverse().map(function (r) { return callRow(c, r); })));   // oldest first
     if (c.placeText) { var pl = el("div", { class: "rl-place" }); pl.innerHTML = icon("pin") + "<span>" + esc(c.placeText) + "</span>"; head.appendChild(pl); }
     body.appendChild(head);
