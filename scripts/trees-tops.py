@@ -114,6 +114,11 @@ def forest_ring(F, fx, fy, fpx, cover, X, Y, ring):
     ri, ci = ((by - y) // bpx).astype(int), ((x - bx) // bpx).astype(int)
     ok = (d > 16) & (d < ring) & (ri >= 0) & (ci >= 0) & (ri < B.shape[0]) & (ci < B.shape[1]) & (noise(x, y, 1, 5.5) < 0.55)
     ok[ok] = (B[ri[ok], ci[ok]] >= 111) & (B[ri[ok], ci[ok]] <= 127)
+    # inside the tree map the tree map is right (also where it has no tree): its area = the trees, with every gap under 300 m closed
+    T = np.zeros(B.shape, bool)
+    T[((by - Y) // bpx).astype(int).clip(0, B.shape[0] - 1), ((X - bx) // bpx).astype(int).clip(0, B.shape[1] - 1)] = True
+    area = nd.distance_transform_edt(nd.distance_transform_edt(~T) <= 15) > 15
+    ok[ok] = ~area[ri[ok], ci[ok]]
     r, c, x, y = r[ok], c[ok], x[ok], y[ok]
     mid = {10: 7.5, 15: 12, 20: 16.5, 25: 21, 30: 25, 45: 29}
     h = np.array([mid[int(v)] for v in F[r, c]]) * (0.92 + 0.16 * noise(x, y, 1, 2.2))
