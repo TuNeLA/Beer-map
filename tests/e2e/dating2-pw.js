@@ -425,7 +425,8 @@ const hasStopReport = (p) => p.page.evaluate(() => !!document.querySelector(".oi
     await shot(B, "18-safety");
     await B.page.evaluate(() => { document.querySelector("#sheet-body").scrollTop = 9999; }); await shot(B, "18b-safety-bottom");
     await clickText(B, ".oi-ui .oi-row-go", "Anmäl nån från"); await wait(B.page, 700);
-    ok("recent: the game is in the 7-day list, marked as reported", /Gul räv/.test(await txt(B, ".oi-ui") || "") && /Anmäld/.test(await txt(B, ".oi-ui") || ""), await txt(B, ".oi-ui"));
+    const mot = F.recent.filter((x) => x.k === "B").pop().alias;   // the fake server calls the phone that asked first "Gul räv": now and then that is B
+    ok("recent: the game is in the 7-day list, marked as reported", (await txt(B, ".oi-ui") || "").includes(mot + "2026-11-20 · Anmäld"), [mot, await txt(B, ".oi-ui")]);
     await shot(B, "19-recent");
     await click(B, ".oi-ui .oi-back"); await wait(B.page, 500);   // back to the safety page in place (no sheet close: see DONE "sheetnav")
     ok("recent: '‹ Säkerhet' goes back to the safety page", (await sheetTitle(B)) === "Säkerhet");

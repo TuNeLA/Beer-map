@@ -1078,13 +1078,13 @@
   }
   /* 7. toast out: when a toast is removed / hidden, a copy fades down in 150 ms */
   function toastOut(t) {
-    if (reduced() || !t.classList || !t.classList.contains("toast") || !t.textContent) return;
+    if (reduced() || !t.classList || !t.classList.contains("toast") || t.classList.contains("pn-toast-out") || !t.textContent) return;   // never a copy of a copy
     var r = t.getBoundingClientRect && t._pnRect; if (!r) return;
     var g = t.cloneNode(true); g.removeAttribute("id"); g.classList.add("pn-toast-out"); g.setAttribute("aria-hidden", "true");   // ui1 B6: own class (.pn-out = card style)
     g.style.cssText += ";position:fixed;left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;margin:0;pointer-events:none";
     document.body.appendChild(g); setTimeout(function () { g.remove(); }, 200);
   }
-  function noteToasts() { document.querySelectorAll(".toast").forEach(function (t) { try { var r = t.getBoundingClientRect(); if (r.width) t._pnRect = { left: r.left, top: r.top, width: r.width }; } catch (e) {} }); }
+  function noteToasts() { document.querySelectorAll(".toast:not(.pn-toast-out)").forEach(function (t) { try { var r = t.getBoundingClientRect(); if (r.width) t._pnRect = { left: r.left, top: r.top, width: r.width }; } catch (e) {} }); }
   /* 8. LIVE ticker: a short tap stops it (readable), the next tap starts it; hold-to-pause (pnui) still works */
   function ticker() {
     var tk = document.querySelector("#ticker, .ticker"); if (!tk || tk._pn10) return; tk._pn10 = true;
