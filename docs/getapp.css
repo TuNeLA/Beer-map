@@ -13,6 +13,7 @@
 .ga .mn-inst-key,.ga-b .mn-inst-key{vertical-align:-3px}   /* the tile stands on the middle of the words */
 .jn-instfold>.jn-instsum~*{margin-top:var(--sp-3)}
 .jn-instfold>.jn-okline{text-align:center}
+.jn-instfold>.jn-code{display:block;width:100%;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);text-align:left;line-height:20px}   /* two lines of text do not fit in a pill */
 .ga-note,.ga-why,.ga-said{margin:0;text-align:center;text-wrap:balance;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .ga.jn-dim{opacity:.55}
 .ga-back{margin:0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:var(--ds-green-soft);text-align:center;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
