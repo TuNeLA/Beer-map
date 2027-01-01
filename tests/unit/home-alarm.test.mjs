@@ -119,6 +119,14 @@ test("the metres are real: no fix = no metres, and they come when the GPS answer
   p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => {}); await p.settle(); assert.doesNotMatch(p.card().textContent, /från dig/);
   const b = p.btn(/^Jag kollar till Oskar/); wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(p.card().textContent, /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves");
 });
+test("a phone without popovers (iOS 16): after the last card nothing lies over the app, and the next alarm still comes", async () => {
+  const p = phone(), host = () => p.doc.body.all().find((e) => e.cls.has("al-host")), card = () => p.PN.alarm.card({ kind: "quiet", icon: "bell", title: "Oskar har inte svarat", btns: [{ t: "Stäng", fn() {} }] });
+  const off = p.PN.alarm(card(), { key: "x" }); await p.settle(); assert.ok(host()); off(); await p.settle(); assert.equal(host(), undefined, "an empty dark box at the top of all z-indexes = every tap is dead");
+  p.PN.alarm(card(), { key: "y" }); await p.settle(); assert.ok(host()); assert.match(p.card().textContent, /Oskar har inte svarat/);
+});
+test("CSS: a selector that an old browser does not know stands alone in its rule (one unknown selector makes the whole list invalid)", () => {
+  for (const f of fs.readdirSync(DOCS).filter((x) => x.endsWith(".css"))) for (const m of fs.readFileSync(DOCS + "/" + f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g)) if (/:popover-open|::backdrop/.test(m[1])) assert.ok(!m[1].includes(","), f + ": " + m[1].trim());
+});
 test("alarm.css: no class and no animation name of an other file (js/alive.js also had an 'alUp': the card came in at 60 % size and faded out)", () => {
   const mine = fs.readFileSync(DOCS + "/alarm.css", "utf8"), rest = fs.readdirSync(DOCS).filter((f) => f.endsWith(".css") && f !== "alarm.css").map((f) => fs.readFileSync(DOCS + "/" + f, "utf8")).concat(fs.readdirSync(DOCS + "/js").filter((f) => f.endsWith(".js")).map((f) => src(f))).join("\n");
   for (const m of mine.matchAll(/@keyframes ([\w-]+)/g)) assert.ok(!new RegExp("@keyframes\\s+" + m[1] + "\\b").test(rest), "animation " + m[1]);

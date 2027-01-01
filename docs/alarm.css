@@ -4,7 +4,10 @@
   box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:var(--ds-2);
   padding:calc(env(safe-area-inset-top,0px) + var(--ds-4)) var(--ds-3) calc(env(safe-area-inset-bottom,0px) + var(--ds-3));
   background:linear-gradient(180deg,rgba(4,7,14,.5),rgba(4,7,14,.86) 46%)}
-.al-host[popover]:not(:popover-open),html:not(.pn-alarm-on) .al-host{display:none}
+/* Two rules, never one list: a phone that does not know :popover-open (iOS 16, Chrome 113) throws the whole list away. Then nothing hid the
+   box, and after the first alarm a dark layer lay over the app: every tap was dead. */
+html:not(.pn-alarm-on) .al-host{display:none}
+.al-host[popover]:not(:popover-open){display:none}
 .al-more{order:-1;margin:0;padding:var(--ds-1) var(--ds-3);border-radius:var(--ds-r-pill);background:var(--ds-raised);color:var(--ds-text-2);font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans)}
 .al-more[hidden],.al-card[hidden]{display:none}
 .al-card{--al-c:var(--ds-amber-t);--al-soft:var(--ds-amber-soft);box-sizing:border-box;width:100%;max-width:520px;min-height:0;overflow-y:auto;overscroll-behavior:contain;outline:0;

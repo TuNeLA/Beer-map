@@ -52,6 +52,7 @@
     if (!host) return;
     try { if (shown()) host.hidePopover(); } catch (e) {}
     D.documentElement.classList.remove("pn-alarm-on");
+    if (!host.showPopover) host.remove();   // an old phone: nothing of ours may stay over the app (open() puts it back)
     try { if (PN.wakelock) PN.wakelock.off("alarm"); } catch (e) {}
     var b = back; back = null;
     try { if (b && b.isConnected && b !== D.body) b.focus({ preventScroll: true }); } catch (e) {}
