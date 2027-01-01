@@ -184,9 +184,19 @@
       var at = li.previousElementSibling && li.previousElementSibling.classList.contains("ux-day") ? li.previousElementSibling : li;
       st.list.insertBefore(st.line = newLine(), at);
       var top = st.line.getBoundingClientRect().top - st.list.getBoundingClientRect().top + st.list.scrollTop - 4;
-      if (low && st.list.scrollHeight - top > st.list.clientHeight) { st.ctx.unstick(); st.list.scrollTop = top; }   // they do not fit: start at the first new one
+      if (low && st.list.scrollHeight - top > st.list.clientHeight) { st.ctx.unstick(); st.list.scrollTop = top; hold(st); }   // they do not fit: start at the first new one
     }
     look(st);
+  }
+  // 2 s: names, numbers and pictures come late and push the lines down. Chrome keeps the place by itself, Safari does not. A finger stops it.
+  function hold(st) {
+    var list = st.list, line = st.line, stop = function () { st.till = 0; }; st.till = Date.now() + 2000;
+    ["pointerdown", "touchstart", "wheel"].forEach(function (ev) { list.addEventListener(ev, stop, { passive: true, once: true }); });
+    (function go() {
+      if (Date.now() > st.till || !st.ctx.alive() || !line.isConnected) return;
+      var d = line.getBoundingClientRect().top - list.getBoundingClientRect().top - 4; if (Math.abs(d) > 1) list.scrollTop += d;
+      requestAnimationFrame(go);
+    })();
   }
   function look(st) {
     var list = st.list; if (!st.first || !st.ctx.alive() || document.hidden) return;
@@ -203,7 +213,7 @@
     if (!show) { if (b) { b.parentNode.remove(); st.btn = null; } return; }
     if (!b) {
       b = st.btn = h("button", { type: "button", class: "cn-down", onclick: function () {
-        var still = false; try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+        st.till = 0; var still = false; try { still = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
         st.list.scrollTo({ top: st.list.scrollHeight, behavior: still ? "auto" : "smooth" });
       } });
       st.ctx.input.parentNode.insertBefore(h("div", { class: "cn-downw" }, [b]), st.ctx.input);

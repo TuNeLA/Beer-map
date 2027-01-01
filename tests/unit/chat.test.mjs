@@ -27,7 +27,7 @@ test("F1: \"Skapa event\" on the group page opens the form with the group chosen
 test("F3: the call-out row stays under Ikväll when its emoji has become an icon", () => {
   const ctx = vm.createContext({}), row = (text) => ({ classList: { contains: (c) => c === "row" }, className: "row", textContent: text, querySelector: () => null });
   vm.runInContext(functionSource(rd("js/polish2.js"), "sectOf"), ctx);
-  for (const t of ["🪖 Kalla in", "Kalla in", " Samla gruppen ", "Gather the group"]) assert.equal(ctx.sectOf(row(t))[0], 1, t);
+  for (const t of ["🪖 Kalla in", "Kalla in", " Samla gruppen ", "Gather the group"]) assert.equal(ctx.sectOf(row(t)).join(), "1,2,1", t);   // under Ikväll, after the camera (order 11)
   assert.equal(ctx.sectOf(row("Något nytt"))[0], 4, "an unknown row stays under Gruppen");
 });
 
