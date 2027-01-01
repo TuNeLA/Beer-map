@@ -158,7 +158,7 @@
   function idOf(li) { return +li.getAttribute("data-mid") || 0; }
   function lastSeen(g, gid) { return g.dm ? +g.dm.my_seen_id || 0 : g.ev ? +(U.ls.getJSON("olnu.evSeen", {}) || {})[gid] || 0 : seen(gid); }   // private and event chats keep their own marks
   function chat(g, ctx) {
-    var gid = String(g.id), list = ctx.list, st = open = { g: g, gid: gid, ctx: ctx, list: list, from: lastSeen(g, gid), first: false, max: 0, line: null, btn: null };
+    var gid = String(g.id), list = ctx.list, st = open = { g: g, gid: gid, ctx: ctx, list: list, from: lastSeen(g, gid), first: false, real: false, max: 0, line: null, btn: null };
     var tick = 0, soon = function () { if (!tick) tick = requestAnimationFrame(function () { tick = 0; look(st); }); };
     list.addEventListener("scroll", soon, { passive: true });
     var mo = new MutationObserver(function () { if (!ctx.alive()) { end(); return; } soon(); });
@@ -168,19 +168,22 @@
     st.end = end;
     return { page: function (r) { page(st, r); } };
   }
-  // social.js load(): each answer of the server. The first real one shows where the new lines start.
+  // social.js load(): each answer, until the first one of the server itself. Shows where the new lines start.
+  // The phone's own copy (warm.js, up to 20 min old) counts too. Is it older than 15 s, warm.js asks the server itself (then onWarm);
+  // a younger copy is asked again here, when the tap's 700 ms are over, not at the next tick (7 s). So: one request for each open chat.
   function page(st, r) {
-    if (st.first) return;
-    if (r && r.warm != null && !st.again) { st.again = true; setTimeout(function () { if (st.ctx.alive() && !st.first) st.ctx.reload(); }, 760); return; }   // the phone's own copy (warm.js, up to 20 min old): ask the server now, not at the next tick (7 s)
-    st.first = true;
+    if (st.real) return;
+    var low = !st.first || st.list.scrollHeight - st.list.scrollTop - st.list.clientHeight < 80; st.first = true;   // I have scrolled: the list stays
+    if (!r || r.warm == null) st.real = true;
+    else if (r.warm < 15000 && !st.again) { st.again = true; setTimeout(function () { if (st.ctx.alive() && !st.real) st.ctx.reload(); }, 760); }
     var rs = rowsOf(st.list), own = 0, li = null; if (!rs.length) return;
     rs.forEach(function (x) { if (x.classList.contains("me")) own = Math.max(own, idOf(x)); });
-    if (st.from) li = rs.filter(function (x) { return !x.classList.contains("me") && idOf(x) > st.from && idOf(x) > own; })[0];
+    if (st.from && !st.line) li = rs.filter(function (x) { return !x.classList.contains("me") && idOf(x) > st.from && idOf(x) > own; })[0];
     if (li) {
       var at = li.previousElementSibling && li.previousElementSibling.classList.contains("ux-day") ? li.previousElementSibling : li;
       st.list.insertBefore(st.line = newLine(), at);
       var top = st.line.getBoundingClientRect().top - st.list.getBoundingClientRect().top + st.list.scrollTop - 4;
-      if (st.list.scrollHeight - top > st.list.clientHeight) { st.ctx.unstick(); st.list.scrollTop = top; }   // they do not fit: start at the first new one
+      if (low && st.list.scrollHeight - top > st.list.clientHeight) { st.ctx.unstick(); st.list.scrollTop = top; }   // they do not fit: start at the first new one
     }
     look(st);
   }
@@ -233,7 +236,7 @@
   W.CHATNEW = (W.PN = W.PN || {}).chatnew = {
     total: total, n: count, mark: mark, fresh: fresh, chat: chat, preview: preview, _ask: askAll,
     init: function (api) { A = api; },
-    onPoll: function () { askAll(TOP, ASK_MS); },
+    onPoll: function () { if (!(open && open.ctx.alive())) askAll(TOP, ASK_MS); },   // nobody sees the numbers while a chat is open
     // warm.js showed its copy and the server has a newer page: the open chat reads at once; a whole first page also updates the numbers
     onWarm: function (fn, p, d) {
       if (fn !== "group_msgs" || !p || !Array.isArray(d)) return;
