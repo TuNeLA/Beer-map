@@ -387,7 +387,7 @@
     if (gm) { if (s.map.tree && allowed()) model(gm); palette(gm, s); W.clearTimeout(animT); animT = 0; need(100); }
   }
   W.PNSeasonMap = {
-    rebuild: function () { need(50); },   // js/seasoncard.js: the tree went out
+    rebuild: function (k) { if (k && gm) { feats = feats.filter(function (x) { return x.properties.k !== k; }); cull(gm); } need(50); },   // js/seasoncard.js: piece k (the tree) flies out now: it leaves the map at once
     init: function (api) {
       map = api && api.map; if (!S()) return;
       cur = S().now(); S().on(onSeason);

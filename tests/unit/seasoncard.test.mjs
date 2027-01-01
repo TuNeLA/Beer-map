@@ -22,4 +22,8 @@ test("news of a friend come first: the card waits its two minutes and is not los
   const b = world("2027-01-13T19:00"); b.run(9900);
   b.w.PN.popq.offer({ key: "news", prio: "social", what: "news", ms: 6000, show: () => null }); b.run(100000); assert.equal(b.shown.length, 0, "too early: " + JSON.stringify(b.shown)); b.run(60000); assert.equal(b.shown.length, 1, "the card was dropped"); assert(b.shown[0][0] >= 130, String(b.shown[0][0])); assert.equal(b.shown[0][1], "Tjugondag Knut");
 });
+test("'Dagens order' asks 3 s after the start: on a feast day the one tip of the session is the feast", () => {
+  const a = world("2027-01-05T18:00"), other = []; a.run(3500); a.w.PN.popq.offer({ key: "cap:Dagens order", prio: "tip", wait: 300000, ms: 6500, show: () => { other.push(1); return null; } }); a.run(40000);
+  assert.deepEqual(a.shown.map((x) => x[1]), ["Trettondagsafton"]); assert.equal(other.length, 0);
+});
 test("a day without a feast: no card", () => { const a = world("2027-01-20T19:00"); a.run(200000); assert.equal(a.shown.length, 0); });

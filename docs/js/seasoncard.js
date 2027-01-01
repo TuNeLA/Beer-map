@@ -3,7 +3,8 @@
    greetings with the right letters, ready to send. Which card is on = js/seasoncal.js (`card`). Every decoration on the map answers a tap
    with the same card (js/mapobj.js is the one tap router: bars and people always come first).
    - By itself: at most ONE card a day (a day ends at 05:00), through PN.popq as a tip: only on an idle map, never in the first 10 s. It
-     waits 10 minutes: news of friends come first, and after one of them the next pop-up may come 2 minutes later.
+     asks as soon as the app starts: a session has room for one tip, and "Dagens order" (js/delight.js, 3 s later) took it. It waits
+     10 minutes: news of friends come first, and after one of them the next pop-up may come 2 minutes later.
    - Respect: only greetings and facts with a source (ops repo R3-seasons.md, checked 1 Jan 2027). No flags, no crosses, no joke about a
      faith, no drink in a text. 7 January is "Orthodox Christmas", never the Christmas of one country.
    - Everything happens on the phone: no network but our own picture files, nothing is stored but "the card of this day was shown". */
@@ -91,7 +92,7 @@
   function dayKey() { var p = S()._parts(S().clock() - 5 * 36e5); return p.y + "-" + p.mo + "-" + p.d; }
   function seen() { try { return W.localStorage.getItem(KEY) === dayKey(); } catch (e) { return true; } }
   function offer() {
-    var s = S(), c = s && !s.off() && s.now().cards, P = W.PN && W.PN.popq; if (!c || !c.length || !P || seen() || !X[c[0].id]) return;
+    var s = S(), c = s && !s.off() && s.now().cards, P = W.PN && W.PN.popq; if (!c || !c.length || !P || seen() || !X[c[0].id] || P.waiting("hol")) return;
     P.offer({ key: "hol", prio: "tip", wait: 600000, ms: 8000, what: c[0].id, show: function () { var q = S().now().cards; if (!q.length || seen()) return false; try { W.localStorage.setItem(KEY, dayKey()); } catch (e) {} return show(q[0].id, q[0].mine); } });
   }
 
@@ -133,7 +134,7 @@
 
   /* ---------- Knut: the tree flies out of the picture (1.1 s, one and a half turns, needles fall) and is gone for this year ---------- */
   function throwOut(at) {
-    var K = W.PNSky, im, c; try { W.localStorage.setItem("pn.knut", String(S().now().p.y)); } catch (e) {} if (W.PNSeasonMap && W.PNSeasonMap.rebuild) W.PNSeasonMap.rebuild();
+    var K = W.PNSky, im, c; try { W.localStorage.setItem("pn.knut", String(S().now().p.y)); } catch (e) {} if (W.PNSeasonMap && W.PNSeasonMap.rebuild) W.PNSeasonMap.rebuild("treedown");
     if (!K || !at || S().reduced() || !(im = W.PNArt && W.PNArt.map("treedown", 140, 74, {}))) return;
     c = D.createElement("canvas"); c.width = im.data.width; c.height = im.data.height; c.getContext("2d").putImageData(im.data, 0, 0); var s = at.s || 0.8, N = []; for (var i = 0; i < 14; i++) N.push([(i * 0.37) % 1 - 0.5, 0.2 + (i * 0.21) % 0.8, i * 1.3]);
     K.add({ id: "treeout", dur: 1.5, fin: 0.01, fout: 0.25, still: 0, draw: function (t, a) {
@@ -143,7 +144,7 @@
     } });
   }
 
-  W.PNHoliday = { init: function (api) { A = api; if (!S()) return; S().on(offer); W.setTimeout(offer, 4000); D.addEventListener("visibilitychange", function () { if (!D.hidden) W.setTimeout(offer, 1500); }); },
+  W.PNHoliday = { init: function (api) { A = api; if (!S()) return; S().on(offer); offer(); W.setTimeout(offer, 4000); D.addEventListener("visibilitychange", function () { if (!D.hidden) W.setTimeout(offer, 1500); }); },
     show: show, tap: tap, piece: piece, sheet: sheet, own: own, _x: X, _piece: PIECE, _wish: wish, _offer: offer, _seen: seen };
   if (W.PN && W.PN.mod) W.PN.mod("PNHoliday");
 })();

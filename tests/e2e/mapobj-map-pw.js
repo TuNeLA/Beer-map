@@ -2,12 +2,12 @@
 // prepare for Chinese New Year. You can prepare for the Slavic Christmas"). The golden year lies on the lake 1-3 January (tap = one
 // bounce, one text, a small salute), then the signs of the next weeks: one page, the clock jumps from day to day (PNSeason._force).
 // Each sign stands on water or in a park, near the bars, never on a bar. Needs MAPBOX_TEST_TOKEN (skips without it).
-// usage: node mapobj-map-pw.js <port> [pics]   Mapbox map loads: 3 (pics: 4). Pictures: out/ui1-shots/obj-<day>-<view>-<style>.png.
+// usage: node mapobj-map-pw.js <port> [pics] [regex: year|0104|0105 ... |night|ball|towns]   Mapbox map loads: 3 (pics: 4). Pictures: out/ui1-shots/obj-<day>-<view>-<style>.png.
 // "pics" = every view of every day in two styles, cards, sheets and films (10 minutes); without it only the checks (3 minutes).
 const { chromium } = require("playwright");
 const { H, TOKEN, launchOpts, SP } = require("./map3-lib.js");
 const fs = require("fs");
-const PORT = process.argv[2], PICS = process.argv[3] === "pics", DIR = SP + "ui1-shots/";
+const PORT = process.argv[2], PICS = process.argv[3] === "pics", ONLY = new RegExp(process.argv[4] || "."), DIR = SP + "ui1-shots/";
 fs.mkdirSync(DIR, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 500))); c ? pass++ : fail++; };
@@ -30,7 +30,7 @@ async function open(b, date, style, crowd) {
   const shot = (n) => page.screenshot({ path: DIR + "obj-" + n + ".png" });
   return { ctx, page, errs, view, shot, T };
 }
-const TOWN = [60.1527, 15.1812], STREET = [60.1508, 15.1876], LAKE = [60.15433, 15.17801], LANTERNS = [60.1518, 15.1883];   // LAKE = where the signs lie, for the "near" picture on a build without them
+const TOWN = [60.1527, 15.1812], STREET = [60.1508, 15.1876], LAKE = [60.15433, 15.17801], LANTERNS = [60.1518, 15.1883], TREE = [60.1496, 15.1853];   // LAKE = where the signs lie, for the "near" picture on a build without them
 const CROWD = () => { const b = []; for (let i = 0; i < 17; i++) b.push({ id: 9100 + i, lat: 60.15124, lng: 15.18797, beer_count: 1, precise: true, created_at: new Date(Date.now() - 20 * 60e3).toISOString(), is_mine: false, friend_name: i === 0 ? "Oskar" : null, skal_count: 0, i_skaled: false, shot_count: 0 }); return b; };   // 17 people at one bar
 // one sign: where it lies and what is drawn there (null on a build without js/mapobj.js: then this script only takes the pictures)
 const sign = (page, id) => page.evaluate((id) => { if (!window.PNMapObj) return null; const g = BASEMAP.mapbox().getMapboxMap(), o = PNMapObj._on()[id]; if (!o || !o.spot) return { ids: Object.keys(PNMapObj._on()) };
@@ -71,8 +71,11 @@ const px = (page, w) => page.evaluate((w) => { const q = BASEMAP.mapbox().getMap
 // Knut: the tree lies on the street; a tap throws it out (on a build without js/mapobj.js: the picture of the lit tree)
 async function tree(X, st, now) {
   const { page, view, shot, T } = X, t = await page.evaluate(() => { const x = PNSeasonMap.feats().filter((f) => /^tree/.test(f.k))[0]; return x && x.p; }); ok(!!t, st + " 0113: the town tree is on the street", t); if (!t) return;
-  await view([t[1] + 0.00015, t[0]], 18, 0, 0, 3200); await shot("0113-tree-" + st); if (st !== "dusk" || !now) return; const p = await px(page, t); await page.mouse.click(p.x, p.y - 16);
-  for (let i = 1; i <= (PICS ? 6 : 1); i++) await page.screenshot({ path: DIR + "obj-0113-throw-" + i + ".png", clip: { x: 0, y: 60, width: 390, height: 640 } });
+  await view(TREE, 17.1, 0, 0, 3200); await shot("0113-tree-" + st); if (st !== "dusk" || !now) return; const p = await px(page, t);
+  // for the film the flight stands still at six moments (a slow machine without a graphics card shows only one picture of it)
+  if (PICS) await page.evaluate(() => { const add = PNSky.add; window.__T = 0.02; PNSky.add = (sc) => { const d = sc.draw; return add(sc.id === "treeout" ? Object.assign({}, sc, { dur: 60, draw: () => d(window.__T, 1) }) : sc); }; });
+  await page.mouse.click(p.x, p.y - 16);
+  if (PICS) { for (const [i, t] of [0.08, 0.3, 0.5, 0.7, 0.9, 1.3].entries()) { await page.evaluate((t) => { window.__T = t; }, t); await T(450); await shot("0113-throw-" + (i + 1)); } await page.evaluate(() => PNSky.stop("treeout")); }
   await T(2000); ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out"); await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); });
 }
 // the card of the day over the map, and its sheet (pictures)
@@ -92,7 +95,7 @@ async function night(X) {
   for (let i = 0; i <= 4; i++) { await shot("0220-night-" + i); await T(1800); }
 }
 async function day(X, st, d) {
-  const [n, date, id, text, near] = d, { page, view, shot, T } = X; await view(TOWN, 14.8, 0, 0, 800); await page.evaluate((d) => PNSeason._force({ date: d, wx: "none" }), date); await T(4200); await shot(n + "-flat-" + st);
+  const [n, date, id, text, near] = d, { page, view, shot, T } = X; await view(TOWN, 14.8, 0, 0, 800); await page.evaluate((d) => { localStorage.setItem("pn.show", d.slice(0, 10).split("-").map(Number).join("-") + "star"); PNSeason._force({ date: d, wx: "none" }); }, date); await T(4200); await shot(n + "-flat-" + st);   // the first star has its own film: sky()
   const s = await sign(page, id || "year"); if (n === "0104") { const c = await page.evaluate(() => window.PNMapObj && PNMapObj._view()); ok(c == null || c === "SE", st + ": the map itself says which country the town is in", c); }
   if (!id) ok(!s || !s.on, st + " " + n + ": the year is gone", s); else ok(!s || (s.on && s.bar >= 85 && s.ids.length <= 4), st + " " + n + ": the sign " + id + " stands free, 85 m or more from each bar", s);
   const lan = /^02/.test(n) && (await page.evaluate(() => window.PNMapObj && PNMapObj.where && PNMapObj.where("lanterns"))); if (lan) { X.lan = X.lan || lan; ok(Math.hypot((lan[0] - X.lan[0]) * 55408, (lan[1] - X.lan[1]) * 111400) < 60, st + " " + n + ": the lanterns hang over the same street every day", [lan, X.lan, await page.evaluate(() => PNSeasonMap.stats.street)]); }
@@ -107,10 +110,10 @@ async function day(X, st, d) {
   if (!TOKEN) { console.log("SKIP no MAPBOX_TEST_TOKEN"); process.exit(0); }
   const b = await chromium.launch(launchOpts([])), nc = b.newContext.bind(b); b.newContext = (o) => nc({ ...o, serviceWorkers: "block" });
   for (const style of PICS ? ["mb-dusk", "mb-night"] : ["mb-dusk"]) {
-    const st = style.slice(3), X = st === "dusk" ? await year(b) : await open(b, "2027-01-04T20:00", style);
-    for (const d of DAYS) await day(X, st, d); if (PICS && st === "dusk") await night(X);
+    const st = style.slice(3), X = st === "dusk" && ONLY.test("year") ? await year(b) : await open(b, "2027-01-04T20:00", style);
+    for (const d of DAYS) if (ONLY.test(d[0])) await day(X, st, d); if (PICS && st === "dusk" && ONLY.test("night")) await night(X);
     ok(X.errs.length === 0, st + ": no page errors", X.errs); await X.ctx.close();
   }
-  await ball(b); await towns(b);
+  if (ONLY.test("ball")) await ball(b); if (ONLY.test("towns")) await towns(b);
   console.log("SUMMARY pass " + pass + " fail " + fail); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });
