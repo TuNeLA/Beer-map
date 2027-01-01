@@ -179,6 +179,9 @@
     told(box);
     if (!box.firstElementChild) { at = null; setAt(""); watch(false); return; }
     watch(true);
+    var el = box.lastElementChild, same = !!at && at.el === el;
+    if (!same) box.classList.remove("msg-slide", "msg-fade");   // a new message comes directly in its place: it does not take over the slide of the one before
+    else if (box.getAnimations && box.getAnimations().length) { tms.push(setTimeout(place, 80)); return; }   // it slides now: do not measure on the way
     var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
     if (!w && window.SMOOTH && window.SMOOTH.closing && window.SMOOTH.closing()) { tms.push(setTimeout(place, 100)); return; }   // the sheet still slides out: look again
     if (at && !at.up && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) { at.el = box.lastElementChild; return; }   // it stands well: no jump
@@ -196,8 +199,7 @@
       if (b.i) setAt("top", off + b.i * STEP);
     }
     r = box.getBoundingClientRect();
-    // a message that stands there slides to its new place; a new one comes directly in its place, never over a button first
-    var el = box.lastElementChild, from = at && at.el === el && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up, el: el }; seenAt = performance.now();
+    var from = same && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up, el: el }; seenAt = performance.now();   // only a message that stands there slides
     if (Math.abs(from) > 2) move(box, from);
     Array.prototype.forEach.call(box.children, function (t) { var q = t.getBoundingClientRect(); if (q.width) t._pnRect = { left: q.left, top: q.top, width: q.width }; });   // js/pnds.js toastOut: it fades where it stands
   }
