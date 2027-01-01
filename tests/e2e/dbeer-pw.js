@@ -136,7 +136,9 @@ const timer = (page) => page.evaluate(() => {
       ({ ctx, page, errs, calls } = await open(browser));
       await page.evaluate(() => document.getElementById("btn-beer").click());
       await page.waitForFunction(() => document.getElementById("btn-beer").classList.contains("undo"), null, { timeout: 5000 }).catch(() => {});
-      await wait(page, 1500);
+      // lane messages (T3): a second hard press in the first 2.5 s does not take the beer back (the guard was 1 s)
+      await page.click("#btn-beer"); const g = await page.evaluate(() => ({ st: window.PN.beerUndo.state(), night: JSON.parse(localStorage.getItem("olnu.night")).count })); ok("undo: a double press keeps the beer (the guard is 2.5 s from the tap)", g.st && !g.st.busy && g.st.guard > 0 && g.night === 7, g);
+      await wait(page, 2600);
       const b4 = await page.evaluate(() => ({ night: JSON.parse(localStorage.getItem("olnu.night")).count, me: window.PN.s.meState && window.PN.s.meState.beer_count, open: window.PN.beerUndo.open() }));
       ok("undo: the beer is counted (7) and the undo window is open", b4.night === 7 && b4.open === true, b4);
       await page.click("#btn-beer");   // a real pointer tap on "Ångra"

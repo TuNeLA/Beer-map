@@ -234,10 +234,10 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
     // ÖL! without GPS: the browser denies the position
     await t.ctx.clearPermissions(); await p.evaluate(() => { if (window.FASTPOS) window.FASTPOS.last = null;   /* I-104: no kept fix, else the tap uses it and never asks */ navigator.geolocation.getCurrentPosition = (ok, bad) => setTimeout(() => bad({ code: 1, message: "denied" }), 50); localStorage.removeItem("olnu.checkin"); localStorage.setItem("olnu.night", JSON.stringify({ count: 6, expires: Date.now() + 3600e3, lastTap: Date.now() - 3600e3 })); });
     await p.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((x) => x.remove()));
-    await p.evaluate(() => document.getElementById("btn-beer").click()); await wait(p, 1200);
-    const tb = await p.evaluate(() => [...document.querySelectorAll("#toasts .toast button")].map((b) => b.textContent));
-    ok(tb.some((x) => /Räkna ölen ändå/.test(x)), "ÖL! without GPS: the toast offers 'Räkna ölen ändå' " + JSON.stringify(tb));
-    await p.evaluate(() => { const b = [...document.querySelectorAll("#toasts .toast button")].find((x) => /Räkna ölen ändå/.test(x.textContent)); if (b) b.click(); }); await wait(p, 2500);
+    // lane messages (1 Jan 2027, T3): counted at once. Before: "Räkna ölen ändå?" for 9 s, and with no answer the beer was lost
+    await p.evaluate(() => document.getElementById("btn-beer").click()); await p.waitForFunction(() => /Räknad utan plats/.test(document.getElementById("toasts").textContent), null, { timeout: 8000 }).catch(() => {});
+    const tb = await p.evaluate(() => document.getElementById("toasts").textContent);
+    ok(/Räknad utan plats/.test(tb) && /Slå på plats/.test(tb), "ÖL! without GPS: it counts at once, one line says 'Räknad utan plats' with the help one tap away " + JSON.stringify(tb));
     const pb = calls(t.srv, "post_beer_v2").pop();
     ok(pb && pb.body.p_hidden === true, "ÖL! without GPS: posted with NO pin (p_hidden) " + JSON.stringify(pb && pb.body));
     await t.ctx.close();

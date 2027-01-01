@@ -458,10 +458,13 @@
     btnEl.addEventListener("click", function () { try { if (window.FX && FX.haptic) FX.haptic(10); } catch (e) {} open(); });
     btnEl.hidden = !(A && A.LIVE);
   }
+  // lane messages (T3 chapter 7): the dot on the calendar means "an event of tonight that you have not seen". It goes when the list is opened (it was on all night).
+  function evSeen(all) { var k = "olnu.evSeen", s = []; try { s = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {} if (all) try { localStorage.setItem(k, JSON.stringify(all.map(evKey))); } catch (e) {} return Array.isArray(s) ? s : []; }
+  function evKey(e) { return String(e.id != null ? e.id : e.title + e.starts_at); }
   function badge() {
     if (!btnEl) return;
-    var n = tonightRows().length, b = btnEl.querySelector(".evs-badge");
-    b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
+    var rows = tonightRows(), n = rows.length, seen = evSeen(), b = btnEl.querySelector(".evs-badge");
+    b.hidden = !rows.some(function (e) { return seen.indexOf(evKey(e)) < 0; }); b.textContent = n > 9 ? "9+" : String(n);
     btnEl.setAttribute("aria-label", two("title") + (n ? " – " + n + " " + L("ikväll", "tonight") : ""));
   }
   /* ---------- the sheet ---------- */
@@ -473,6 +476,7 @@
   var tvOpen = {}, jumpedOnce = false, jumpNote = "", userTime = false, emptyAsked = false;   // fixD P-21: userTime = the user picked a range
   function open() {
     if (!A) return;
+    evSeen(tonightRows()); badge();
     A.openSheet(two("title"), function (body) {
       bodyEl = body; detailEl = null; detailId = null; tvOpen = {}; emptyAsked = false;
       sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false;   // evsearch: a new sheet starts without a search

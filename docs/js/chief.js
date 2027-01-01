@@ -64,7 +64,7 @@
   var ERR = {
     not_member: ["Du är inte med i gruppen.", "You are not in this group."],
     not_chief: ["Bara gruppchefen och vice gruppchefer kan begära lägesrapport.", "Only the chief and vice chiefs can ask for a status report."],
-    not_allowed: ["Det får du inte. Bara 👑 ägaren styr roller, och bara ägaren kan plocka ut chefen eller en vice.", "Not allowed. Only the 👑 owner sets roles and can remove the chief or a vice."],
+    not_allowed: ["Bara ägaren ändrar roller.", "Only the owner changes roles."],
     cannot_remove_creator: ["👑 Ägaren kan ingen plocka ut. Det är ju hens grupp.", "Nobody can remove the 👑 owner."],
     cannot_remove_self: ["Du kan inte plocka ut dig själv. Använd Lämna i stället.", "You cannot remove yourself. Use Leave."],
     slow_down: ["Lugn nu. Max 20 utplockningar i timmen.", "Easy. Max 20 removals per hour."],
