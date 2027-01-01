@@ -89,7 +89,7 @@ function counts(page) {
       await page.evaluate(() => { Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition() {}, watchPosition() { return 1; }, clearWatch() {} } }); });
       await view(page, LUD, 12, 300);
       // lane locate (1 Jan 2027): a place has an accuracy and a time. The newest exact one wins, so the reading from the start of this page (Ludvika) goes away first
-      await page.evaluate((ll) => { FASTPOS.last = null; PN.s.lastLoc = { lat: ll[0], lng: ll[1], acc: 20, at: Date.now() - 5 * 60e3 }; }, VAS);
+      await page.evaluate((ll) => { const p = { lat: ll[0], lng: ll[1], acc: 20, at: Date.now() - 5 * 60e3 }; FASTPOS.last = null; PN.s.lastLoc = p; localStorage.setItem("olnu.lastFix", JSON.stringify(p)); }, VAS);
       const dt = await page.evaluate((ll) => new Promise((res) => { const t0 = performance.now(); document.getElementById("btn-locate").click();
         const tick = () => { const c = __map.getCenter(); if (Math.abs(c.lat - ll[0]) < 0.02 && Math.abs(c.lng - ll[1]) < 0.02) res(Math.round(performance.now() - t0)); else if (performance.now() - t0 > 15000) res(99999); else requestAnimationFrame(tick); }; tick(); }), VAS);
       const c = await page.evaluate(() => __map.getCenter());
