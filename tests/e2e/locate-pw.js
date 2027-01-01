@@ -39,6 +39,7 @@ function phone(o) {
     if (o.ios) { e.webkitCompassHeading = h; e.webkitCompassAccuracy = acc == null ? 12 : acc; } else { e.absolute = true; e.alpha = (360 - h) % 360; e.beta = 20; e.gamma = 0; }
     window.dispatchEvent(e); }, 50); };
   if (!o.noCompass) __comp.point(40);
+  if (o.lastMin != null && !sessionStorage.getItem("lm")) { sessionStorage.setItem("lm", "1"); localStorage.setItem("olnu.lastFix", JSON.stringify({ lat: o.lastAt[0], lng: o.lastAt[1], acc: 20, at: Date.now() - o.lastMin * 60e3 })); }   // my last place, on the clock of the page
   if (o.ls && !sessionStorage.getItem("lc")) { sessionStorage.setItem("lc", "1"); for (const k in o.ls) localStorage.setItem(k, o.ls[k]); }
   if (!o.tip) localStorage.setItem("olnu.locTip", "1");
 }
@@ -222,20 +223,20 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
   }
   if (ONLY.test("here")) {   // "Hämta mig" with a phone that gives no place, and a place from yesterday (research T17, spec B)
     const t0 = new Date("2026-11-12T19:00:00Z").getTime(), sent = [], run = async (min, text, where) => {
-      const { ctx, page } = await open(b, { at: ME, mode: "never", noci: 1, people: true, beers: [], ls: { "olnu.lastFix": JSON.stringify({ lat: ME[0], lng: ME[1], acc: 20, at: t0 - min * MIN }) } });
+      const { ctx, page } = await open(b, { at: ME, mode: "never", noci: 1, people: true, beers: [], lastMin: min, lastAt: ME });
       await page.route(/rest\/v1\/rpc\/(friend_list|pickup_start|pickup_poll)\b/, (r) => { const fn = /rpc\/(\w+)/.exec(r.request().url())[1]; if (fn === "friend_list") return J(r, { v: 1, people: [{ key: "k1", name: "Lisa", groups: [] }], groups: [] });
         if (fn === "pickup_poll") return J(r, { v: 1, mine: null, incoming: [], driving: false }); const q = JSON.parse(r.request().postData() || "{}"); sent.push(q); return J(r, { id: 7, kind: "hamta", live: true, created_at: new Date(t0).toISOString(), ends_at: new Date(t0 + 36e5).toISOString(), n: 1, has_pos: q.p_lat != null, answers: [] }); });
       await page.evaluate(() => { localStorage.removeItem("olnu.checkin"); SKJUTS.openPickup({}); }); await page.waitForSelector(".pk-chip", { timeout: 8000 }).catch(() => {});
       await page.evaluate(() => { document.querySelector(".pk-chip").click(); document.querySelector(".pk-go").click(); }).catch(() => {}); const n = sent.length;
       for (let i = 0; i < 40 && sent.length === n; i++) await page.waitForTimeout(300); await page.waitForTimeout(500);
-      const q = sent[n] || null, t = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((e) => e.textContent).join(" | ")); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
+      const q = sent[n] || null, t = await page.evaluate(() => (document.querySelector("#sheet-body .pk") || {}).textContent || ""); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
       if (!where) await shot(page, "06-hamta-mig-" + (await page.evaluate(() => (window.LOCATE ? "after" : "before")))); await ctx.close();
     };
-    await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Håll appen öppen/, true);
+    await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Din position delas till/, true);
   }
   if (SHOTS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
-    const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")], last = (min) => ({ "olnu.lastFix": JSON.stringify({ lat: ME[0], lng: ME[1], acc: 20, at: t0 - min * MIN }) });
-    const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", ls: last(180), noci: 1 }, 15, 13200], ["03-gps-fails-12min", { at: ME, mode: "never", ls: last(12), noci: 1 }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400], noci: 1 }, 16.4, 4800]];
+    const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")];
+    const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", lastMin: 180, lastAt: ME, noci: 1 }, 15, 13200], ["03-gps-fails-12min", { at: ME, mode: "never", lastMin: 12, lastAt: ME, noci: 1 }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400], noci: 1 }, 16.4, 4800]];
     for (const [n, o, z, ms] of list) {
       const { ctx, page } = await open(b, { ...o, people: true, beers: fr }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
       await view(page, north(ME, 70), z); await page.waitForTimeout(900); if (z === 18) await shot(page, n + "-0-start"); await tap(page); await page.waitForTimeout(ms); await shot(page, n + "-" + tag); await ctx.close();

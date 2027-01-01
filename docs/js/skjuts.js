@@ -223,17 +223,15 @@
         go.disabled = true; go.textContent = "📡 Hämtar din position…";
         var keys = people.filter(function (p) { return sel[p.key]; }).map(function (p) { return p.key; });
         var gids = groups.filter(function (g) { return sel["g:" + g.id]; }).map(function (g) { return g.id; });
-        var sent = null;
         fix(8000).then(function (p) {
-          go.textContent = "Skickar…"; sent = p;
+          go.textContent = "Skickar…"; sentBar = (p && p.bar) || "";
           return call("pickup_start", { p_lat: p ? p.lat : null, p_lng: p ? p.lng : null, p_acc: p ? p.acc : null, p_keys: keys, p_group_ids: gids, p_minutes: mins, p_name: myName() });
         }).then(function (r) {
           if (r.error) { A.toast(errText(r.error), { err: true }); refresh(); return; }
           var m = data(r); P = P || { incoming: [] }; P.mine = m;
           push({ event: "pickup", req_id: m.id });
           pingAt = Date.now();
-          A.toast("🚘 Skickat till " + (m.n | 0) + ". " + (!sent ? LL("Vi vet inte var du är. Skriv var du står.", "We do not know where you are. Write where you stand.")
-            : sent.bar ? LL("Platsen är " + sent.bar + ", där du checkade in.", "The place is " + sent.bar + ", where you checked in.") : "Håll appen öppen så ser du svaren."), { ms: sent && !sent.bar ? 5000 : 8000 });
+          A.toast("🚘 Skickat till " + (m.n | 0) + ". Håll appen öppen så ser du svaren.", { ms: 5000 });
           liveSheet(); fastLoop();
         });
       });
@@ -246,7 +244,7 @@
     a.forEach(function (x) { ul.appendChild(h("li", { class: x.ans === "kommer" ? "yes" : "no", text: (x.ans === "kommer" ? "🙋 " : "✋ ") + x.name + (x.ans === "kommer" ? ": Jag kommer" : ": Kan int'") + " · " + ago(x.at) })); });
     return ul;
   }
-  var openBox = null;
+  var openBox = null, sentBar = "";   // sentBar = the place that went out is the bar where I am checked in (the GPS did not answer)
   function liveSheet() {
     var m = P && P.mine; if (!m) return;
     A.openSheet(m.kind === "skjuts" ? "🚗 Skjuts?" : "🚘 Hämta mig", function (body) {
@@ -261,6 +259,8 @@
     if (m.live) {
       box.appendChild(h("p", { class: "pk-lead", text: m.kind === "skjuts" ? "🚗 Du har frågat " + (m.driver || "föraren") + " om skjuts." : "🚘 Din fråga ä skickad till " + (m.n | 0) + (m.n === 1 ? " person." : " personer.") }));
       box.appendChild(h("p", { class: "pk-muted", text: (m.has_pos ? "📍 Din position delas till " : "Gäller till ") + hm(m.ends_at) + "." }));
+      if (m.has_pos === false || sentBar) box.appendChild(h("p", { class: "pk-lead pk-where", text: m.has_pos === false ? LL("Vi vet inte var du är. Skriv var du står.", "We do not know where you are. Write where you stand.")
+        : LL("Platsen är " + sentBar + ", där du checkade in.", "The place is " + sentBar + ", where you checked in.") }));   // T17 spec B (a toast waits behind the sheet: nobody saw it)
       box.appendChild(answersEl(m));
       box.appendChild(h("button", { type: "button", class: "btn btn-block pk-stop", text: m.kind === "skjuts" ? "⏹ Avbryt frågan" : "⏹ Stoppa – jag har skjuts nu", onclick: function (e) { stop(e.currentTarget); } }));
       box.appendChild(h("p", { class: "pk-muted pk-priv", text: "Håll appen öppen så uppdateras din position och du ser svaren." }));

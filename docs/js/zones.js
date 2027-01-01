@@ -653,7 +653,7 @@
     var p = g.ps[0], n = g.ps.length, t = p.name.split(" ")[0] + (n > 1 ? " +" + (n - 1) : "");
     var face = p.av ? '<img alt="" decoding="async" src="' + p.av + '">' : "<i>" + pillEsc(p.name.charAt(0).toUpperCase()) + "</i>";
     var lbl = g.ps.map(function (x) { return x.name; }).join(", ") + (n > 1 ? " är ute" : " är ute");
-    return '<div class="nm-fd' + (p.av ? " nm-fd-av" : "") + '" role="button" tabindex="0" aria-label="' + pillEsc(lbl) + '" data-n="' + n + '"><span class="nm-fd-f">' + face + "</span><b>" + pillEsc(t) + "</b></div>";
+    return '<div class="nm-fd' + (p.av ? " nm-fd-av" : "") + (g.dx ? '" style="margin-left:' + g.dx + "px" : "") + '" role="button" tabindex="0" aria-label="' + pillEsc(lbl) + '" data-n="' + n + '"><span class="nm-fd-f">' + face + "</span><b>" + pillEsc(t) + "</b></div>";
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
@@ -664,8 +664,10 @@
     if (!map || !window.L) return;
     var list = fdOn() ? fdFriends() : [];
     if (!fdLayer) { if (!list.length) return; if (!map.getPane("frdots")) map.createPane("frdots").style.zIndex = 640; fdLayer = L.layerGroup().addTo(map); }
-    var gs = list.length ? fdGroups(list) : [];
-    var sig = Math.round(zoom() * 4) + "|" + gs.map(function (g) { return g.ps.map(function (p) { return p.name + (p.av ? "*" : ""); }).join("+") + "@" + g.at.join(","); }).join(";");
+    var gs = list.length ? fdGroups(list) : [], me = null;
+    // lane locate: my own marker is on the same spot: I stand to the left of my friends, not under them
+    try { me = window.GLBARS._me().px; gs.forEach(function (g) { var q = gm.project([g.at[1], g.at[0]]); g.dx = me && Math.abs(me.x - q.x) < 30 && Math.abs(me.y - q.y) < 24 ? Math.max(0, Math.round(me.x + me.r + 3 - q.x + 15)) : 0; }); } catch (e) {}
+    var sig = Math.round(zoom() * 4) + "|" + gs.map(function (g) { return (g.dx || 0) + ":" + g.ps.map(function (p) { return p.name + (p.av ? "*" : ""); }).join("+") + "@" + g.at.join(","); }).join(";");
     stats.fd = gs.length;
     if (sig === fdSig) return; fdSig = sig;
     fdLayer.clearLayers();
