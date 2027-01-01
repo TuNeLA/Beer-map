@@ -96,7 +96,7 @@ async function routes(page, calls, o) {
       await clickJS(page, '#hud-x [data-hx="nightlog"]'); await wait(page, 900);
       const t = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, items: document.querySelectorAll(".nl-it").length, ci: document.querySelectorAll(".nl-ci").length,
         grid: [...document.querySelectorAll(".nl-stat b")].map((x) => x.textContent), kinds: document.querySelectorAll(".nl-kind").length, cols: document.querySelectorAll(".nl-hcol").length,
-        place: (document.querySelector(".nl-it:not(.nl-ci) small") || {}).textContent, ghost: /👻/.test(document.querySelector(".nl-list").textContent), chips: document.querySelectorAll(".nl-night").length,
+        place: (document.querySelector(".nl-it:not(.nl-ci) small") || {}).textContent, ghost: !!document.querySelector(".nl-list .nl-gh .nl-ghi"), chips: document.querySelectorAll(".nl-night").length,
         overflow: document.querySelector("#sheet-body").scrollWidth > document.querySelector("#sheet-body").clientWidth + 1 }));
       ok("sheet 📊 Min kväll: 8 timeline rows, 2 check-ins", /^(📊 )?Min kväll$/.test(t.title.trim()) && t.items === 8 && t.ci === 2, t);   // suite: pnds titles carry no emoji
       ok("stats grid: 6 drinks, first time, 3 places (sweepI G30: no 'per timme' tile any more, a pace figure reads as a goal)", t.grid.length === 3 && t.grid[0] === "6" && /^\d\d:\d\d$/.test(t.grid[1]) && t.grid[2] === "3", t.grid);
@@ -173,8 +173,10 @@ async function routes(page, calls, o) {
         ph: document.querySelectorAll(".evg-ph img").length, grid: [...document.querySelectorAll(".evg-grid b")].map((x) => x.textContent),
         overflow: document.querySelector("#sheet-body").scrollWidth > document.querySelector("#sheet-body").clientWidth + 1,
         off: (() => { const b = document.querySelector("#sheet-body"), W = b.getBoundingClientRect().right; return [...b.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().right > W + 1).slice(0, 4).map((e) => e.tagName + "." + e.className); })() }));
-      ok("recap: Morgontidningen canvas drawn (GANG._drawStory)", r.img, r);
-      ok("recap: who came (3), quotes, photo, stats", r.who === 3 && r.q >= 1 && r.ph >= 1 && r.grid[0] === "3" && r.grid[1] === "21", r);
+      ok("recap: Morgontidningen canvas drawn (GANG._drawPaper)", r.img, r);
+      // lane pages (1 Jan 2027, T15 3.5 A): who came, no number of drinks (it was "21"), no person's times
+      const wt = await page.evaluate(() => document.querySelector(".evg-who").textContent + " " + document.querySelector(".evg-grid").textContent);
+      ok("recap: who came (3), quotes, photo, stats; no drinks and no clock times of a person", r.who === 3 && r.q >= 1 && r.ph >= 1 && r.grid[0] === "3" && r.grid.length === 3 && !/\d\d:\d\d|dryck|🍺/.test(wt), { r, wt });
       ok("recap: no sideways scroll", !r.overflow);
       await shot(page, "11-recap-paper");
       await page.evaluate(() => document.querySelector("#sheet-body").scrollTo(0, 99999)); await wait(page, 300);

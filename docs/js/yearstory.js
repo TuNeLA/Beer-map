@@ -1,4 +1,4 @@
-/* PintsNow — PN.yearStory: "Årskrönikan" (lane pages, 1 Jan 2027). Before: "Öl Wrapped", a sharp card in half a sheet with big emoji.
+/* PintsNow — PN.yearStory: "Ditt 2026" (lane pages, 1 Jan 2027). Before: "Öl Wrapped", a sharp card in half a sheet with big emoji.
    Full screen like a story, with the pages of the night report (js/after2.js story(), after2.css): the person's own character on each page, one thing
    per page, people first. A year comes by itself on 1 to 3 January, a month on 1 to 3 of each month (js/after.js autoWrapped); also from Profil.
    Data: my_wrapped (only my own numbers). The number of drinks stands once, small, as information, never in a store build and never on the picture.
@@ -30,7 +30,7 @@
     var per = year ? String(d.from || "").slice(0, 4) : cap(date(d.from, { month: "long" }));
     var best = d.best_evening ? cap(date(d.best_evening, year ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "long", day: "numeric" })) : "";
     var v = { nights: nights, favBar: d.fav_bar_name || "", bestNight: best.toLowerCase(), rank: d.title || "", topType: TYPE[d.top_type] || "" };
-    var c = [{ type: "cover", sky: "dawn", pose: "vinka", mood: "jubel", kick: year ? L("Årskrönikan", "Your year") : L("Din månad", "Your month"), title: per, sub: L("Så här blev ", "This was ") + (year ? L("ditt år ute", "your year out") : L("din månad ute", "your month out")), big: 1 }];
+    var c = [{ type: "cover", sky: "dawn", pose: "vinka", mood: "jubel", kick: year ? L("Ditt år", "Your year") : L("Din månad", "Your month"), title: per, sub: year ? L("Så här blev kvällarna", "This is how your nights were") : L("Så här blev din månad ute", "This is how your month was"), big: 1 }];
     c.push({ type: "one", sky: "night", pose: "ga", mood: "glad", icon: "moon", kick: L("Kvällarna", "The nights"), title: n1(nights, L("kväll ute", "night out"), L("kvällar ute", "nights out")),
       sub: home ? L(n1(home, "gång", "gånger") + " sa du: jag är hemma", n1(home, "time", "times") + " you said: I am home") : "", punch: line(["nights"], v) });
     if (d.fav_bar_id && d.fav_bar_name) c.push({ type: "one", sky: "lamp", pose: "hoft", mood: "glad", crowd: 4, icon: "pin", kick: L("Stamkrogen", "Your regular"), title: d.fav_bar_name,
@@ -59,10 +59,10 @@
     var A2 = W.AFTER2, w; if (!A2 || !A2.story || !d) return false;
     w = pages(d);
     if (!(d.nights | 0)) { if (PN.toast) PN.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 }); return false; }
-    var name = w.year ? L("Årskrönikan ", "Your year ") + w.per : L("Din månad: ", "Your month: ") + w.per.toLowerCase(), last = w.cards[w.cards.length - 1];
+    var name = w.year ? L("Ditt ", "Your ") + w.per : L("Din månad: ", "Your month: ") + w.per.toLowerCase(), last = w.cards[w.cards.length - 1];
     A2.story({ label: name, brand: name, cards: w.cards, html: html, file: "pintsnow-" + (w.year ? w.per : "manad"), text: name + " · pintsnow.com",
       foot: function (c) { return c !== last ? "" : '<div class="a2-row"><button type="button" class="a2-btn a2-pri" data-a2="share1">' + A2.art.ic("share") + "<span>" + esc(L("Dela bild", "Share picture")) + '</span></button><button type="button" class="a2-btn a2-sq" data-a2="save1" aria-label="' + esc(L("Spara bild", "Save picture")) + '">' + A2.art.ic("download") + "</button></div>"; },
-      pic: function (c) { return c !== last && c.type !== "cover" ? null : { title: L("Mitt ", "My ") + (w.year ? w.per : w.per.toLowerCase()), sub: w.year ? L("Årskrönikan", "My year out") : L("Min månad ute", "My month out"), rows: last.stats.slice(0, 3).map(function (s) { return [s[0], s[1], ""]; }), figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" }; } });
+      pic: function (c) { return c !== last && c.type !== "cover" ? null : { title: L("Mitt ", "My ") + (w.year ? w.per : w.per.toLowerCase()), sub: w.year ? L("Mitt år ute", "My year out") : L("Min månad ute", "My month out"), rows: last.stats.slice(0, 3).map(function (s) { return [s[0], s[1], ""]; }), figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" }; } });
     return true;
   }
   PN.yearStory = { show: show, pages: pages };

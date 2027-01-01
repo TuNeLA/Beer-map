@@ -1,6 +1,6 @@
 /* Öl Nu v16 EFTERÅT (omgång 3: efteråt, socialt och krogar). window.AFTER, called through mods() in app.js.
    1 Kom hem säkert (✅ hemma in the group view + morning card)   2 🚑 "Jag kollar" (MEDEVAC buddy check)
-   3 Bakisrapporten (my own morning: js/morningpaper.js)          4 Årskrönikan (month / year story: js/yearstory.js)
+   3 Bakisrapporten (my own morning: js/morningpaper.js)          4 Ditt 2026 (month / year story: js/yearstory.js)
    5 🎉 Högtidsläge (theme, ticker lines, medals)                 6 🎙️ Röstskål in the group chat
    7 🏙️ Stad mot stad (weekly town league, poäng, never beers)    8 📲 Krog-QR (qr.html + ?checkin=1&bar=)
    9 👑 Stammis-krona (most NIGHTS at a bar, 30 days)            10 🌯 Kebab-radar (open late-night food)
@@ -355,10 +355,11 @@
       return true;
     });
   }
-  function morningBakis() {
+  function morningBakis() { return morningNow(false); }
+  function morningNow(any) {   // any = at any hour (tests)
     if (!A || !A.LIVE || !A.authed()) return Promise.resolve(false);
     var s = sthlm();
-    if (s.h < 5 || s.h >= 15) return Promise.resolve(false);
+    if (!any && (s.h < 5 || s.h >= 15)) return Promise.resolve(false);
     var key = ymd(s.y, s.m, s.d);
     if (U.ls.get(BAKIS_KEY, "") === key) return Promise.resolve(false);
     return Promise.all([bakisData(), missingMates()]).then(function (res) {
@@ -405,12 +406,12 @@
     });
   }
 
-  /* ---------- 4. Årskrönikan (was Öl Wrapped): the pages are js/yearstory.js ---------- */
+  /* ---------- 4. Ditt 2026 (was Öl Wrapped): the pages are js/yearstory.js ---------- */
   var WRAP_KEY = "olnu.afWrapped";
   function openWrapped(kind, offset) {
     if (!A || !A.LIVE || off.my_wrapped) return;
     call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
-      if (r.error) { if (!r.off) A.toast(L("Årskrönikan gick inte att hämta.", "Could not load your year."), { err: true }); return; }
+      if (r.error) { if (!r.off) A.toast(L("Ditt år gick inte att hämta.", "Could not load your year."), { err: true }); return; }
       showWrapped(A.parseData(r.data));
     });
   }
@@ -431,7 +432,7 @@
       U.ls.set(WRAP_KEY, key);
       if (!(d.nights | 0)) return;
       whenSheetFree(function () {
-        A.toast(kind === "year" ? L("Din årskrönika för " + String(d.from).slice(0, 4) + " är klar.", "Your year " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + "."),
+        A.toast(kind === "year" ? L("Ditt " + String(d.from).slice(0, 4) + " är klart.", "Your " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + "."),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
     });
@@ -894,7 +895,7 @@
   window.AFTER = {
     holidayOf: holidayOf, holiday: function () { applyHoliday(); }, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
     chatOpen: chatOpen, statusRow: statusRow, checkOf: checkFor, claimCheck: claim,   // lane card: "Jag kollar läget" on the friend card
-    openBakis: function () { openBakis(); },
+    openBakis: function () { openBakis(); }, morningNow: function () { return morningNow(true); },   // morningNow: tests
     init: function (api) {
       A = api;
       try { if (window.AFTER2) window.AFTER2.init(api); } catch (e) {}   // lane:after A2 (AFTER2 / MOMENTS ride on our app.js hooks)
@@ -975,7 +976,7 @@
     },
     profileSheet: function (body) {   // 👤 Profil (was settingsSheet)
       if (!A || !A.LIVE || off.my_wrapped) return;
-      body.appendChild(A.el("h3", { text: L("Årskrönikan", "Your year out") }));
+      body.appendChild(A.el("h3", { text: L("Ditt år", "Your year") }));
       body.appendChild(A.el("div", { class: "row", style: "flex-wrap:wrap" }, [
         A.btn(L("Förra månaden", "Last month"), "btn-small", function () { openWrapped("month", 1); }),
         A.btn(L("Den här månaden", "This month"), "btn-small", function () { openWrapped("month", 0); }),
