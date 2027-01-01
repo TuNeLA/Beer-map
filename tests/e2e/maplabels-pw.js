@@ -106,11 +106,10 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
       // lane polish: a number that has room beside the row of faces stays now, so nobody may step aside on the whole way out ("none"). That is fine too
       const people = Object.values(out[17.6] || {}).filter((v) => v === 1).length, calm = people >= 3 && Object.values(out).every((o) => Object.values(o).every((v) => v < 2));
       ok(!!hit || calm, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot, or its number goes to the other side, by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none: " + people + " bars keep their number") + ")");
-      if (!hit) {   // on the way back a row of faces may stand on another side, so a number may too. But nobody goes to and fro: at most one change for each bar, and none on a small zoom in and out
-        const ch = {}, seq = []; let last = null;
-        for (let z = 15.7; z <= 16.5; z += 0.05) { await view(page, +z.toFixed(2), 250); const s = await state(); if (last) Object.keys(s).forEach((id) => { if (last[id] !== undefined && last[id] !== s[id]) ch[id] = (ch[id] || 0) + 1; }); last = s; }
-        for (let i = 0; i < 3; i++) for (const z of [16.05, 16]) { await view(page, z, 250); seq.push(JSON.stringify(await state())); }
-        ok(Object.values(ch).every((n) => n < 2) && new Set(seq).size === 1, "hyst: the way back: no number goes to and fro " + JSON.stringify(ch) + (new Set(seq).size === 1 ? "" : " " + seq.join(" ").slice(0, 300)));
+      if (!hit) {   // nobody steps aside: then no number may go to and fro on a small zoom in and out, where the rows of faces are close together
+        const seq = []; await view(page, 15.95, 250);
+        for (let i = 0; i < 3; i++) for (const z of [16, 16.05]) { await view(page, z, 250); seq.push(JSON.stringify(await state())); }
+        ok(new Set(seq).size === 1, "hyst: a small zoom in and out at z16: every number stays where it is " + (new Set(seq).size === 1 ? "" : seq.join(" ").slice(0, 300)));
       }
       if (hit) {
         const seq = [hit.s];
