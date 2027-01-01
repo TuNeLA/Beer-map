@@ -2,7 +2,7 @@
 // A fake GPS (found, refused, never, rough, wobbling, walking) and a fake compass (Android, iPhone), stub Mapbox style, real mapbox-gl.
 // Usage: node locate-pw.js <port> [part regex]   env SHOTS=<dir>: pictures · LOOK=mb-night · MAPBOX_TEST_TOKEN: the real map (pictures in CI)
 const { H, launchOpts, TOKEN } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
-const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || (TOKEN ? require("./env.js").OUT + "ui1-shots/" : ""), LOOK = process.env.LOOK || "mb-dusk";
+const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || (fs.existsSync("/tmp/locate-only") ? fs.readFileSync("/tmp/locate-only", "utf8").trim() : ".")), SHOTS = process.env.SHOTS || (TOKEN ? require("./env.js").OUT + "ui1-shots/" : ""), LOOK = process.env.LOOK || "mb-dusk";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const LAND = { "mb-dusk": "#443f66", "mb-night": "#2e3750" };
@@ -12,6 +12,7 @@ const ME = [60.1478, 15.1862], M = 1 / 111320, MIN = 60e3;   // a street south o
 const ZC = { v: 1, at: new Date(Date.now()).toISOString(), k: 3, total: 214, some: true,
   kommun: [{ c: "0180", n: 96 }, { c: "2061" }, { c: "2080", n: 12 }, { c: "2081", n: 9 }, { c: "2085", n: 25, bar: "n3472634175" }, { c: "1480", n: 31 }, { c: "1280", n: 22 }, { c: "0380", n: 14 }, { c: "2480", n: 5 }],
   lan: [{ c: "01", n: 96, top: "0180" }, { c: "14", n: 31, top: "1480" }, { c: "20", n: 46, top: "2085" }, { c: "12", n: 22, top: "1280" }, { c: "03", n: 14, top: "0380" }, { c: "24", n: 5, top: "2480" }] };
+const PIN = (id, ll, n, f, min) => { const t = new Date(Date.now() - (min || 40) * MIN).toISOString(); return { id, lat: ll[0], lng: ll[1], beer_count: n, precise: true, created_at: t, updated_at: t, is_mine: false, friend_name: f, skal_count: 0, i_skaled: false, shot_count: 0 }; };
 // the fake phone: __geo.mode = ok | never | deny | fail; __geo.to(lat, lng, acc) = a new reading for every watch
 function phone(o) {
   const g = window.__geo = { mode: o.mode || "ok", pos: null, w: {}, n: 0, asks: 0, log: [],
@@ -199,18 +200,48 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     // the strongest number at every zoom (what the real GL layers say)
     const gap = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), ids = ["olnu-zl-lblc", "olnu-zl-lbl", "olnu-zk-lbl", "olnu-bar-crowd"].filter((i) => g.getLayer(i)), low = [];
       const op = (id, z) => { const l = g.getLayer(id); if (z < (l.minzoom || 0) || z >= (l.maxzoom == null ? 24 : l.maxzoom) || (id === "olnu-bar-crowd" && z < 10)) return 0; let o = g.getPaintProperty(id, "icon-opacity"); if (o == null) return 1; if (typeof o === "number") return o; const s = o.slice(3); if (z <= s[0]) return s[1]; for (let i = 2; i < s.length; i += 2) if (z <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (z - s[i - 2]) / (s[i] - s[i - 2]); return s[s.length - 1]; };
-      for (let z = 4; z <= 11.5; z += 0.02) { const m = Math.max(...ids.map((i) => op(i, z))); if (m < 0.6) low.push([+(z + 1).toFixed(2), +m.toFixed(2)]); } return { ids, n: low.length, low: low.filter((x, i) => i % 5 === 0) }; });
+      for (let z = 4; z <= 11.5; z += 0.02) { const m = Math.max(...ids.map((i) => op(i, z))); if (m < (z > 5.4 && z < 5.7 ? 0.75 : 0.95)) low.push([+(z + 1).toFixed(2), +m.toFixed(2)]); } return { ids, n: low.length, low: low.filter((x, i) => i % 5 === 0) }; });
     ok(gap.ids.length === 4 && gap.n === 0, "zoom 5 to 12.5: there is always a number on the map (old: holes at 5.2 and from 10.1 to 11)", gap);
     const lang = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return { l: g.getLanguage(), c: g.getCanvas().getAttribute("aria-label") }; });
     ok(lang.l === "sv" && lang.c === "Karta", "map names in Swedish, and 'Karta' for a screen reader (old: English names, 'Map')", lang);
     ok(errs.length === 0, "no page errors", errs); await ctx.close();
   }
+  if (SHOTS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
+    const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")], last = (min) => ({ "olnu.lastFix": JSON.stringify({ lat: ME[0], lng: ME[1], acc: 20, at: t0 - min * MIN }) });
+    const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", ls: last(180) }, 15, 5200], ["03-gps-fails-12min", { at: ME, mode: "never", ls: last(12) }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400] }, 16.4, 4800]];
+    for (const [n, o, z, ms] of list) {
+      const { ctx, page } = await open(b, { ...o, people: true, beers: fr }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
+      await view(page, north(ME, 70), z); await page.waitForTimeout(900); if (z === 18) await shot(page, n + "-0-start"); await tap(page); await page.waitForTimeout(ms); await shot(page, n + "-" + tag); await ctx.close();
+    }
+  }
+  if (ONLY.test("misc")) {   // a finger moves the map: the buttons step back · a straight line says so · search where the map is
+    const { ctx, page, errs } = await open(b, { at: ME, people: true }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
+    await view(page, [60.1505, 15.1875], 15); const op = () => page.evaluate(() => { const o = (q) => { let e = document.querySelector(q), v = 1; while (e && e !== document.documentElement) { v *= +getComputedStyle(e).opacity; e = e.parentElement; } return +v.toFixed(2); }; return { loc: o("#btn-locate"), rail: o("#pn-evs"), lager: o("#btn-more"), grp: o("#btn-groups"), annat: o("#btn-other"), ol: o("#btn-beer"), live: o(".ticker"), hand: document.documentElement.classList.contains("map-hand") }; });
+    await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((e) => e.remove()));
+    await page.mouse.move(195, 420); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(195 - i * 7, 420 - i * 4); await page.waitForTimeout(60); } const a = await op(); await shot(page, "20-finger-" + tag); await page.mouse.up();
+    ok([a.loc, a.rail, a.lager, a.grp, a.annat].every((x) => Math.abs(x - 0.4) < 0.05), "a finger moves the map: the buttons are at 40 %", a); ok(a.ol === 1 && a.live === 1, "ÖL! and the LIVE line stay", a);
+    await page.waitForTimeout(1500); const c = await op(); ok([c.loc, c.rail, c.lager, c.grp, c.annat].every((x) => x === 1) && !c.hand, "the finger is up: they are back", c);
+    await page.evaluate(() => __map.flyTo([60.1475, 15.19], 15.4, { duration: 0.9 })); await page.waitForTimeout(400); ok((await op()).loc === 1, "the app moves the map: nothing fades"); await page.waitForTimeout(1200);
+    // "Hitta" a friend whose pin I see
+    const who = await page.evaluate(() => { const b = PN.s.beers.filter((x) => x.friend_name && x.precise !== false).sort((p, q) => q.lat - p.lat)[0]; HITTA.where(null, b.friend_name); return b.friend_name; }); await page.waitForTimeout(2600); await still(page);
+    await page.evaluate(() => __map.setZoom(15.6, { animate: false })); await page.waitForTimeout(900);
+    const ln = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), d = (g.getSource("mbx-overlayPane") || {})._data, f = d ? d.features.filter((x) => x.geometry.type === "LineString") : []; return { words: [...document.querySelectorAll(".pn-air")].map((e) => e.textContent), lw: f.map((x) => x.properties.lw), ld: f.map((x) => x.properties.ld), dash: g.getLayer("mbx-overlayPane-line") ? g.getPaintProperty("mbx-overlayPane-line", "line-dasharray") : null }; });
+    console.log("line", JSON.stringify(ln)); await shot(page, "21-hitta-" + tag); ok(ln.words.length === 1 && /^Fågelvägen \d/.test(ln.words[0]) && ln.lw.every((w) => w <= 2), "'Hitta " + who + "': a thin line that says 'Fågelvägen' (old: a thick dashed line like a route, no words)", ln);
+    // the map shows Stockholm, I am in Ludvika
+    await view(page, [59.3168, 18.0720], 14); await page.waitForTimeout(1500); await page.evaluate(() => BARSEARCH.open("bars")); await page.waitForTimeout(900);
+    const heads = () => page.evaluate(() => [...document.querySelectorAll("#bs-list .bs-h")].map((e) => e.textContent)); const h0 = await heads(); await shot(page, "22-search-empty-" + tag);
+    ok(h0[0] === "Där kartan är" && h0.length >= 2, "search with the map over Stockholm: first what is there, then near me (old: only near me)", h0);
+    await page.fill("#bs-q", "pub"); await page.waitForTimeout(900); const own = await page.evaluate(() => BARSEARCH._own("pub")), h1 = await heads(); await shot(page, "23-search-pub-" + tag);
+    ok(own[0] && own[0].here && own[0].d > 150e3 && h1[0] === "Där kartan är" && h1[1] === "Andra ställen", "'pub': the pubs of Stockholm first, then the others (old: the pubs round my sofa)", { own: own.slice(0, 4), h1 });
+    await page.evaluate(() => { BARSEARCH.close(); __map.setView([60.15, 15.187], 14, { animate: false }); }); await page.waitForTimeout(600); ok(await page.evaluate(() => BARSEARCH._own("pub").every((x) => !x.here)), "the map over my own town: as before, no headings");
+    ok(errs.length === 0, "no page errors", errs); await ctx.close();
+  }
   if (ONLY.test("heat")) {   // one friend with 8 beers and one friend with 1 beer: the same glow
-    const t = new Date(Date.now() - 40 * MIN).toISOString(), P = (id, ll, n, f) => ({ id, lat: ll[0], lng: ll[1], beer_count: n, precise: true, created_at: t, updated_at: t, is_mine: false, friend_name: f, skal_count: 0, i_skaled: false, shot_count: 0 });
-    const { ctx, page } = await open(b, { at: ME, people: true, beers: [P(1, [60.1545, 15.1790], 8, "Robban"), P(2, [60.1545, 15.1990], 1, "Ida")] }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
+    const { ctx, page } = await open(b, { at: ME, people: true, beers: [PIN(1, [60.1545, 15.1790], 8, "Robban"), PIN(2, [60.1545, 15.1990], 1, "Ida")] }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
     await view(page, [60.1535, 15.1890], 13.4); await page.waitForTimeout(2500);
     const w = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), id = Object.keys(g.style._mergedLayers || g.style._layers).find((l) => /^olnu-heat/.test(l)), src = id && g.getLayer(id).source, d = src && g.getSource(src)._data; return d ? d.features.map((f) => [+f.geometry.coordinates[0].toFixed(4), f.properties.w]) : null; });
-    ok(w && w.length >= 2 && w.every((x) => x[1] === w[0][1]), "the heat counts people: 8 beers and 1 beer glow the same (old: 8 and 1)", w); await shot(page, "17-heat-" + tag); await ctx.close();
+    const q = (x) => ((w || []).find((y) => y[0] === x) || [])[1];
+    ok(q(15.179) === 1 && q(15.199) === 1, "the heat counts people: 8 beers and 1 beer glow the same (old: 8 and 1)", w); await shot(page, "17-heat-" + tag); await ctx.close();
   }
   if (ONLY.test("english")) { const { ctx, page } = await open(b, { at: ME, en: true }); await tap(page); await until(page, "follow"); const s = await S(page); ok(/^The map follows you/.test(s.label), "English labels", s.label);
     ok(await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.getLanguage() === "en" && g.getCanvas().getAttribute("aria-label") === "Map"; }), "English map names"); await ctx.close(); }
