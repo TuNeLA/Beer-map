@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 60e3, QUIET = 10e3, GAP = 450, MAX = 3, FALL = 150, LAND = 450, TAG = 620, TAG_MS = 4000, DONE = 1150;
+  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 60e3, QUIET = 10e3, GAP = 450, MAX = 3, LAND = 450, TAG = 620, TAG_MS = 4000, DONE = 1150;
   var beers0 = null, cis0 = null, last = null, gone = {}, queue = [], live = [], did = {}, stats = { landed: 0, tags: 0, lamps: 0, glides: 0, left: 0, skip: "" };
   function T(sv, en) { return W.I18N && W.I18N.lang === "en" ? en : sv; }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -213,5 +213,5 @@
   var hooked = null;
   function hook() { if (hooked === PN.map || !PN.map || !PN.map.on) return; hooked = PN.map; PN.map.on("movestart zoomstart", function () { if (live.length || queue.length) drop(); }); }
   D.addEventListener("visibilitychange", function () { if (D.hidden) drop(); });
-  PN.landing = { data: data, go: go, glide: glide, leave: leave, did: function (id) { return !!did[id]; }, stats: stats, busy: busy, _text: text, _live: function () { return live.length; }, _diff: diff, _reset: function () { last = null; beers0 = cis0 = null; gone = {}; did = {}; } };
+  PN.landing = { data: data, go: go, glide: glide, leave: leave, did: function (id) { return !!did[id]; }, stats: stats, busy: busy, _text: text, _live: function () { return live.length; }, _queue: function () { return queue; }, _diff: diff, _reset: function () { last = null; beers0 = cis0 = null; gone = {}; did = {}; } };
 })();

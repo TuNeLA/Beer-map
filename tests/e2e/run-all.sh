@@ -336,6 +336,7 @@ run sweepE     $B sweepE-pw.js     # lane sweepE (review13 14 Dec, structure): T
 run sweepE-wk  $B sweepE-pw.js wk  # lane sweepE: the same in WebKit (iPhone 13 Pro Max, 428x926)
 run sweepG     $A sweepG-pw.js     # lane sweepG (review13 lane G, map): T-18 map faces -> profile / Här nu, Ute nu row -> profile, T-57 disc ring + map padding + my marker off the bar parts, T-62 card at once, T-20 header nyss, T-60 header at 360, G18 pill corner tap, label re-place (GL stub without a token)
 run sweepG-wk  $A sweepG-pw.js faces,ute,card,head wk   # the same main checks in WebKit (iPhone 13 Pro Max)
+run people     $A people-pw.js     # lane people (1 Jan, R1 6.1/6.3/6.4, T6 S3): friends' faces first (sizes, rows, never a number), a tap on the 2nd face = the 2nd friend, since when, a friend lands / the third friend's lamp / glides / goes, reduced motion + store build still (GL stub without a token)
 run sweepH     $B sweepH-pw.js     # lane sweepH (15 Dec): G19 Inkorg day label, G24 log note lets map taps through, G21 LÄSK! count by the driver, friend ⋯ action sheet, muted 'Har du en kod?', ride note in Min kväll
 run sweepH-wk  $B sweepH-pw.js wk inbox,note,friend   # lane sweepH: the same main checks in WebKit (iPhone 13 Pro Max)
 run sweepI     $B sweepI-pw.js     # lane sweepI (15 Dec): G30 Min kväll neutral texts (no uppdrag / avklarade / per timme), G28 LIVE red once the chaos alert is closed, B7 chat "+" at 360 px + map "i" without a ring
