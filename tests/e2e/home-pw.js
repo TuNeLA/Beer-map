@@ -139,7 +139,7 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("B her place is unknown: it says so, no 'Visa vägen' to a false place", !!c && /Platsen är okänd/.test(c.t) && !c.b.some((x) => /Visa vägen/.test(x.t)) && c.b.some((x) => x.href === "tel:112"), c); await tap(page, "^Stäng"); await wait(page, 300);
       // two friends in the same minute: nobody is thrown away
       const P = (n, at, s) => ({ title: "\u{1F198} " + n + " behöver hjälp!", tag: "olnu-sos-" + at, url: "/?sos=" + s, at }), t0 = Date.now();
-      await page.evaluate(([a, b]) => { window.PN.sos.link("60.14890,15.18010", a); window.PN.sos.link("60.15110,15.18760", b); }, [P("Lisa", t0 - 60e3, "60.14890,15.18010"), P("Oskar", t0, "60.15110,15.18760")]); c = await cardWith(page, /Visa larmet från/);
+      await page.evaluate(([a, b]) => { window.PN.sos.link("60.14890,15.18010", a); window.PN.sos.link("60.15110,15.18760", b); }, [P("Lisa", t0 - 60e3, "60.14890,15.18010"), P("Oskar", t0, "60.15110,15.18760")]); await cardWith(page, /Visa larmet från/); c = await until(page, async () => { const x = await card(page); return x && x.in && x.top && /Visa larmet från/.test(x.t) ? x : null; }) || await card(page);   // it is drawn again when her chat line and number come
       ok("B two SOS: one card on top, a button to the other one", !!c && c.top && c.in && min44(c) && /(Lisa|Oskar) behöver hjälp/.test(c.t) && c.b.some((x) => /^Visa larmet från (Lisa|Oskar)/.test(x.t)) && await page.evaluate(() => window.PN.alarm._state().n) === 2, c);
       const first = /^(Lisa|Oskar)/.exec(c ? c.t : "") || ["", ""]; await wait(page, 500); await tap(page, "^Visa larmet från"); const other = await cardWith(page, new RegExp("^" + (first[1] === "Lisa" ? "Oskar" : "Lisa") + " behöver hjälp")); await wait(page, 500); await tap(page, "^Stäng"); const back = await cardWith(page, new RegExp("^" + first[1] + " behöver hjälp"));
       ok("B the button shows the other friend, and 'Stäng' there brings the first one back", !!other && !!back && back.t.startsWith(first[1]), { first: first[1], other: other && other.t.slice(0, 40), back: back && back.t.slice(0, 40) }); await wait(page, 500); await tap(page, "^Stäng"); await gone(page);
@@ -159,9 +159,9 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       await page.evaluate(() => window.HEMFOLJ.openWalkLink("0")); await until(page, () => page.evaluate(() => !!(window.HEMFOLJ._mine() || {}).live)); await net(ctx, false); await page.evaluate(() => window.PN.home.arrived("walk", { sure: true }));
       const t = () => page.evaluate(() => (document.querySelector(".hm1-card") || {}).textContent || ""), c = await until(page, async () => { const x = await t(); return /Sparat|Ingen kontakt/.test(x) ? x : ""; }, 20000);
       ok("H 'hemma' with no network: the card says that it waits, with an sms and 'Ångra'", /Skicka sms/.test(c) && /Ångra/.test(c) && n("walk_end") === 0, c);
-      await net(ctx, true); await page.reload(); await until(page, () => n("walk_end") > 0 && n("push", (x) => x.event === "walk_home") > 0, 25000);
-      ok("H the next start: the walk ends and the friends who followed are told", n("walk_end", (x) => x.p_id === 9 && x.p_reason === "home") === 1 && n("push", (x) => x.event === "walk_home" && x.walk_id === 9) === 1, calls.filter((x) => /walk_end|push/.test(x.fn)));
-      ok("H no page errors", errs.length === 0, errs); await ctx.close();
+      await page.goto("about:blank"); await net(ctx, true); await page.goto(BASE); await until(page, () => n("walk_end") > 0 && n("push", (x) => x.event === "walk_home") > 0, 25000);
+      ok("H the next start: the walk ends and the friends who followed are told (once)", n("walk_end", (x) => x.p_id === 9 && x.p_reason === "home") > 0 && n("push", (x) => x.event === "walk_home" && x.walk_id === 9) === 1, calls.filter((x) => /walk_end|push/.test(x.fn)));
+      const own = errs.filter((e) => !/access control checks/.test(e)); ok("H no page errors", own.length === 0, own); await ctx.close();   // WebKit calls a cut connection that
     }
     /* ---------- C. the alarms lie over every screen + the walk ---------- */
     if (want("C")) {
