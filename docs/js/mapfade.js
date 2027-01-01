@@ -11,7 +11,7 @@
       back and forth at the edge does not flip a bar between pill and dot.
    4. HANDOVER (lane locate, T9-maps gap a): where one layer ends and another layer of the SAME thing starts, neither of them fades.
       The county chip (to zoom 5.2) and the county label (from 5.2) both had a ramp to 0 there: at 5.2 no county had a number. Rule: a number
-      that shows at one zoom shows at the next zoom too. (Gap b, the town number at 10.0 to 11: js/zones.js Z_OFF.)
+      that shows at one zoom shows at the next zoom too. (Gap b, the town number at 10.0 to 11: js/zones.js Z_TOWN.)
    Reduced motion: the ramps are a state per zoom, not an animation (a still map shows a still picture). */
 (function () {
   "use strict";

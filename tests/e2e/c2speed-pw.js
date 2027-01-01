@@ -97,7 +97,7 @@ function counts(page) {
       ok(!(await page.evaluate(() => /för lång tid/.test(document.body.innerText))), "I-45 no timeout error when a position is known");
       // no position at all: the error shows
       await page.evaluate(() => { PN.s.lastLoc = null; try { localStorage.removeItem("olnu.lastFix"); } catch (e) {}
-        Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); }, watchPosition() { return 1; }, clearWatch() {} } }); });
+        Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); }, watchPosition(a, e) { setTimeout(() => e({ code: 3 }), 200); return 1; }, clearWatch() {} } }); });   // lane locate: the button uses a watch too: both say "time-out"
       await page.click("#btn-locate"); await wait(page, 1200);
       ok(await page.evaluate(() => /för lång tid/.test(document.body.innerText)), "I-45 the timeout error shows when there is NO position at all");
       await ctx.close().catch(() => {});

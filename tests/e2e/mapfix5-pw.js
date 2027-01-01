@@ -57,15 +57,19 @@ async function b11(browser) {
     ok("b11 " + name + ": the map may move there, but NO exact dot (old: .me-dot from lastKnown with accuracy 0)", s.dot === 0 && !s.gl, s);
     await ctx.close();
   }
-  // c) a saved EXACT fix (30 m), no permission: the dot shows at once (c2speed I-45 kept)
-  ({ ctx, page } = await ctxFor(browser, { width: 390, height: 844 }));
-  await ctx.clearPermissions();
-  await ctx.addInitScript((f) => { if (sessionStorage.getItem("m5b")) return; sessionStorage.setItem("m5b", "1"); localStorage.setItem("olnu.lastFix", JSON.stringify(f)); }, { lat: 60.1525, lng: 15.1890, acc: 30, at: now - 600e3 });
-  await boot(page);
-  await page.evaluate(() => PN.locate({ quiet: true })); await wait(page, 1200);
-  s = await meState(page);
-  ok("b11 guard: a saved exact fix (30 m) still shows the dot at once (c2speed I-45)", s.dot === 1, s);
-  await ctx.close();
+  // c) a saved EXACT fix (30 m), no permission: the dot shows at once (c2speed I-45 kept) when it is under 2 min old. Lane locate
+  //    (1 Jan 2027, T9-maps): 10 min old = a grey dot that says so, never the blue "Du" (a fix up to 7 days old was "Du" before)
+  for (const [age, blue] of [[60e3, 1], [600e3, 0]]) {
+    ({ ctx, page } = await ctxFor(browser, { width: 390, height: 844 }));
+    await ctx.clearPermissions();
+    await ctx.addInitScript((f) => { if (sessionStorage.getItem("m5b")) return; sessionStorage.setItem("m5b", "1"); localStorage.setItem("olnu.lastFix", JSON.stringify(f)); }, { lat: 60.1525, lng: 15.1890, acc: 30, at: Date.now() - age });
+    await boot(page);
+    await page.evaluate(() => PN.locate({ quiet: true })); await wait(page, 1200);
+    s = await meState(page);
+    const old = await page.evaluate(() => [...document.querySelectorAll(".lc-old")].map((e) => e.textContent).join());
+    ok("b11 guard: a saved exact fix (30 m), " + age / 60e3 + " min old: " + (blue ? "the dot shows at once (c2speed I-45)" : "grey, with its age"), blue ? s.dot === 1 && !old : s.dot === 0 && !s.gl && /^För 1[01] min sen$/.test(old), { s, old });
+    await ctx.close();
+  }
 
   // d) logout and account deletion: olnu.cam + olnu.lastFix are gone when the next page starts (read before any app code runs)
   for (const part of ["logout", "delete"]) {

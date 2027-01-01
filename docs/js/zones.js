@@ -19,10 +19,7 @@
   function tl(sv, en) { return ZEN ? en : sv; }   // sweepG: sv / en twin (the i18n guard reads a 2-argument tl call as covered)
   var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden", nyss: "just now" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige", nyss: "nyss" };
   var A = null, map = null, gm = null, hooked = null, ready = false;
-  /* lane locate (T9-maps gap b): the kommun number stays until the bars with people take over, at zoom 11 (app-core.js HOT_ZOOM). Before, the chip
-     was gone from 10.1 and the town lantern came at 11: in between no town had a number. Z_FILL = where the colour of the area is gone (as before:
-     close in, one kommun is the whole screen). */
-  var Z_OFF = 11, Z_FILL = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
+  var Z_OFF = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
   /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 🍺 23 ute"), the län chips
      only from 4.8. Aggregate only, the same small-number rule (< 3 = "några"), no chip for a country with nobody out.
      Data: zone_counts total (Sweden). A drinks total (" · 340 öl") and other countries show when the server sends
@@ -30,6 +27,9 @@
   var Z_CTRY = 4.8, SCT = "olnu-zc-pt", L_CT = "olnu-zc-lbl", sigC = "";
   var CTRY = { SE: ["Sverige", "Sweden", 16.2, 62.4] };
   var AGE_IN = 5 * 60e3;   // fixM T-15: zoomed in only the top bar pill needs the counts: every 5 min (lane perf budget; a tap refreshes)
+  // lane locate (T9-maps gap b): the kommun NUMBER stays until the bars with people take over, at zoom 11 (app-core.js HOT_ZOOM). Before, the chip was
+  // gone from 10.1 and the town lantern came at 11: in between no town had a number. Z_OFF = only the COLOUR of the area ends there.
+  var Z_TOWN = 11;
   var SK = "olnu-zk", SL = "olnu-zl", SKL = "olnu-zk-pt", SLL = "olnu-zl-pt";
   var L_LF = "olnu-zl-fill", L_LG = "olnu-zl-glow", L_LL = "olnu-zl-line", L_KF = "olnu-zk-fill", L_KG = "olnu-zk-glow", L_KT = "olnu-zk-lbl", L_LT = "olnu-zl-lbl", L_LQ = "olnu-zl-lblq", L_LC = "olnu-zl-lblc";
   var EMPTY = { type: "FeatureCollection", features: [] };
@@ -46,7 +46,7 @@
 
   function glm() { try { var b = window.BASEMAP; return b && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
   function zoom() { return map ? map.getZoom() : 99; }
-  function wanted() { return !!(map && glm() && zoom() < Z_OFF); }
+  function wanted() { return !!(map && glm() && zoom() < Z_TOWN); }
   function nf(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
 
   /* ---------- borders (lazy) ---------- */
@@ -226,21 +226,21 @@
         addL(m, { id: L_LG, type: "line", source: SL, slot: "middle", maxzoom: Z_KOM - 1 + 0.3,
           paint: { "line-color": "#FFB43C", "line-width": 7, "line-blur": 7, "line-emissive-strength": 1,
             "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.42, 0], Z_KOM - 1 - 0.2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.42, 0], Z_KOM - 1 + 0.2, 0] } });
-        addL(m, { id: L_LL, type: "line", source: SL, slot: "middle", maxzoom: Z_FILL - 1,
+        addL(m, { id: L_LL, type: "line", source: SL, slot: "middle", maxzoom: Z_OFF - 1,
           paint: { "line-color": "#FFFAF0", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 6, 1.4], "line-emissive-strength": 1,
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.5, Z_KOM - 1, 0.5, Z_FILL - 2, 0.35, Z_FILL - 1, 0] } });
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], 2, 0.5, Z_KOM - 1, 0.5, Z_OFF - 2, 0.35, Z_OFF - 1, 0] } });
       }
       if (m.getSource(SK)) {
-        addL(m, { id: L_KF, type: "fill", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_FILL - 1,
+        addL(m, { id: L_KF, type: "fill", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_OFF - 1,
           paint: { "fill-color": COL, "fill-emissive-strength": 1,   /* ds44: a kommun with nobody out has no fill */
-            "fill-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ALPHA_K, 7, ALPHA_K, Z_FILL - 2, ALPHA_N, Z_FILL - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
-        addL(m, { id: L_KG, type: "line", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_FILL - 1,
+            "fill-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ALPHA_K, 7, ALPHA_K, Z_OFF - 2, ALPHA_N, Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
+        addL(m, { id: L_KG, type: "line", source: SK, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_OFF - 1,
           paint: { "line-color": "#FFB43C", "line-width": 6, "line-blur": 6, "line-emissive-strength": 1,
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_FILL - 2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_FILL - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_OFF - 2, ["case", [">=", ["coalesce", ["feature-state", "lv"], 0], 3], 0.38, 0], Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
         // map M1: no line layer for all kommuner (was L_KL, ds44). Version (b): one faint outline, only the kommun you are in
-        if (KOMMUN_OUTLINE === "mine" && m.getSource(SKY)) addL(m, { id: L_KY, type: "line", source: SKY, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_FILL - 1,
+        if (KOMMUN_OUTLINE === "mine" && m.getSource(SKY)) addL(m, { id: L_KY, type: "line", source: SKY, slot: "middle", minzoom: Z_KOM - 1 - 0.3, maxzoom: Z_OFF - 1,
           paint: { "line-color": "#FFFAF0", "line-emissive-strength": 1, "line-width": ["interpolate", ["linear"], ["zoom"], 5.6, 1.4, 9, 2],
-            "line-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, 0.55, Z_FILL - 2, 0.5, Z_FILL - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
+            "line-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.2, 0, Z_KOM - 1 + 0.2, 0.55, Z_OFF - 2, 0.5, Z_OFF - 1, 0] } }, m.getLayer(L_LL) ? L_LL : null);
       }
       // labels sit just above the zone's label point (the town's people pins / 📍 chips are DOM, GL cannot dodge them)
       // map M3: the side of the town point comes from place() (an), default above it as before
@@ -258,8 +258,8 @@
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
         paint: { "icon-emissive-strength": 1 } }, above);   // a1map I-11
-      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_OFF - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (a lantern on the same place hides it at once: GL collision)
-        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1 + 0.25, 1, Z_OFF - 1, 1, Z_OFF - 1 + 0.35, 0] } }, above);
+      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_TOWN - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (a lantern on the same place hides it at once: GL collision)
+        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1 + 0.25, 1, Z_TOWN - 1, 1, Z_TOWN - 1 + 0.35, 0] } }, above);
       // glmap.js may have added its layers after ours (style reload): keep the labels under the bars
       if (above) [L_LQ, L_LT, L_LC, L_CT, L_KT].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, "olnu-place"); } catch (e) {} });
       ready = true;
@@ -579,7 +579,7 @@
       if (!isL) { var fp = zonePins(feat); if (fp.length && fitPins(fp)) { stats.fitFr = fp.length; return; } }   // nightmap I-83: its people in view
       if (isL) map.flyTo(bounds.getCenter(), Math.max(Z_KOM + 0.25, Math.min(fz, 9)), { duration: 0.8 });   // into its kommuner
       else if (fz > z + 0.3) map.flyToBounds(bounds, { padding: [12, 12], duration: 0.8 });
-      else map.flyTo(lab ? [feat.properties.y, feat.properties.x] : e.latlng, Math.min(13, Math.max(Z_OFF + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
+      else map.flyTo(lab ? [feat.properties.y, feat.properties.x] : e.latlng, Math.min(13, Math.max(Z_TOWN + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
     } catch (x) { stats.skip = "err: " + String(x && x.message || x).slice(0, 80); }
   }
   // nightmap I-83: the zone chip (GL label) at a tap point: { kind: "k" | "l", f: the zone feature } or null
@@ -701,7 +701,7 @@
     ".nm-fd-f{width:24px;height:24px;flex:0 0 24px;border-radius:50%;overflow:hidden;background:#152050;box-shadow:0 0 0 1.5px #3DDC84;display:flex;align-items:center;justify-content:center}" +
     ".nm-fd-f img{width:100%;height:100%;display:block}.nm-fd-f i{font:700 12px/1 " + FONT + ";font-style:normal;color:#3DDC84}";
   function cls() {
-    var v = ready && !!map && !!glm() && zoom() < Z_OFF && !!(geo.l || geo.k), de = document.documentElement;   // lane locate: as long as the number shows (two numbers for one town before)
+    var v = ready && !!map && !!glm() && zoom() < Z_TOWN && !!(geo.l || geo.k), de = document.documentElement;   // lane locate: as long as the number shows (two numbers for one town before)
     if (v !== de.hasAttribute("data-zones")) { if (v) de.setAttribute("data-zones", ""); else de.removeAttribute("data-zones"); }
     fdSoon();   // nightmap I-78
   }

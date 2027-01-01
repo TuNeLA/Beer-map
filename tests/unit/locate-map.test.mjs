@@ -73,10 +73,9 @@ test("zoom 5.2: the county chip hands over to the county label at full strength 
   }
 });
 test("zoom 10 to 11: the kommun number stays until the bars with people come (old: gone from 10.1)", () => {
-  const num = (k, f) => +new RegExp(k + " = ([\\d.]+)").exec(f)[1], off = num("Z_OFF", Z), hot = num("HOT_ZOOM", read("js/app-core.js"));
+  const num = (k, f) => +(new RegExp("\\b" + k + " = ([\\d.]+)").exec(f) || [])[1], off = num("Z_TOWN", Z) || num("Z_OFF", Z), hot = num("HOT_ZOOM", read("js/app-core.js"));
   assert.equal(off, hot, "the zones view ends where the bars with people start");
-  const Z_KOM = num("Z_KOM", Z), Z_OFF = off, src = /id: L_KT,[\s\S]*?maxzoom: ([^,]+),[\s\S]*?"icon-opacity": (\[.*?\]) \}/.exec(Z);
-  const ev = (s) => Function("Z_KOM", "Z_OFF", "return " + s)(Z_KOM, Z_OFF), max = ev(src[1]), o = ev(src[2]);
+  const src = /id: L_KT,[\s\S]*?maxzoom: ([^,]+),[\s\S]*?"icon-opacity": (\[.*?\]) \}/.exec(Z), ev = (s) => Function("Z_KOM", "Z_TOWN", "return " + s)(num("Z_KOM", Z), off), max = ev(src[1]), o = ev(src[2]);
   for (let z = 7.1; z <= 11; z += 0.05) assert.ok(z - 1 < max && at(o, z - 1) > 0.99, "zoom " + z.toFixed(2) + ": the number is at " + at(o, z - 1).toFixed(2));
 });
 

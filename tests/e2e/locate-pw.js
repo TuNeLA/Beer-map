@@ -8,6 +8,10 @@ const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", bo
 const LAND = { "mb-dusk": "#443f66", "mb-night": "#2e3750" };
 const ME = [60.1478, 15.1862], M = 1 / 111320, MIN = 60e3;   // a street south of the square: no bar icon under me
 
+// how many are out (the number of a county / kommun on the map)
+const ZC = { v: 1, at: new Date(Date.now()).toISOString(), k: 3, total: 214, some: true,
+  kommun: [{ c: "0180", n: 96 }, { c: "2061" }, { c: "2080", n: 12 }, { c: "2081", n: 9 }, { c: "2085", n: 25, bar: "n3472634175" }, { c: "1480", n: 31 }, { c: "1280", n: 22 }, { c: "0380", n: 14 }, { c: "2480", n: 5 }],
+  lan: [{ c: "01", n: 96, top: "0180" }, { c: "14", n: 31, top: "1480" }, { c: "20", n: 46, top: "2085" }, { c: "12", n: 22, top: "1280" }, { c: "03", n: 14, top: "0380" }, { c: "24", n: 5, top: "2480" }] };
 // the fake phone: __geo.mode = ok | never | deny | fail; __geo.to(lat, lng, acc) = a new reading for every watch
 function phone(o) {
   const g = window.__geo = { mode: o.mode || "ok", pos: null, w: {}, n: 0, asks: 0, log: [],
@@ -40,7 +44,10 @@ async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { checkin: false, lang: o.en ? "en" : "sv", reduced: !!o.reduced, ua: o.ios ? "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1" : undefined });
   await page.addInitScript(phone, o);
   await page.addInitScript((look) => localStorage.setItem("olnu.mapStyle", look), LOOK);
+  if (o.face !== false) await page.route(/rest\/v1\/rpc\/my_avatar\b/, (r) => J(r, { v: 1, spec: { v: 1, sk: 2, fs: 1, ey: 1, br: 1, mt: 0, hr: 2, hc: 1, fh: 1, hw: 0, gl: 0, up: 0, uc: 0, bg: 1 }, seed: "5e3a91c2", facts: { r: 8, m: [] } }));
   if (!o.people) await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
+  if (o.beers) await page.route(/rest\/v1\/rpc\/live_beers/, (r) => J(r, o.beers));
+  await page.route(/rest\/v1\/rpc\/zone_counts/, (r) => J(r, ZC));
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN || "pk.mapstubmapstubmapstubmapstub.stub" }));
   if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url()) ? J(r, { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND[LOOK] } }] })
     : /building_gen/.test(r.request().url()) ? r.abort() : r.fulfill({ status: 204, body: "" }));
@@ -179,6 +186,33 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       await ctx.close();
     }
   }
-  if (ONLY.test("english")) { const { ctx, page } = await open(b, { at: ME, en: true }); await tap(page); await until(page, "follow"); const s = await S(page); ok(/^The map follows you/.test(s.label), "English labels", s.label); await ctx.close(); }
+  if (ONLY.test("zoom")) {   // a number that shows at one zoom shows at the next zoom too; names in Swedish; the heat counts people
+    const { ctx, page, errs } = await open(b, { at: ME, people: true }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before", LUD = [60.15, 15.19];
+    const idle = (ms) => page.evaluate((t) => new Promise((res) => { const g = BASEMAP.mapbox().getMapboxMap(); let d = false; const f = () => { if (!d) { d = true; res(); } }; g.once("idle", f); g.triggerRepaint(); setTimeout(f, t); }), ms || 9000);
+    await view(page, [61.5, 15.5], 5); await page.waitForFunction(() => window.ZONES && ZONES._counts() && ZONES._geo().l && ZONES._geo().k, null, { timeout: 45000 }).catch(() => console.log("no zones")); await idle(); await page.waitForTimeout(1500);
+    for (const [n, ll, z] of [["10-names-z4.6", [61, 15], 4.6], ["11-zoom-5.2", [61.5, 15.5], 5.21], ["12-zoom-8", [60.3, 15.3], 8], ["13-zoom-9.5", LUD, 9.5], ["14-zoom-10.3", LUD, 10.3], ["15-zoom-10.3-stockholm", [59.33, 18.06], 10.3], ["16-zoom-11", LUD, 11]]) {
+      await view(page, ll, z); await idle(); await page.waitForTimeout(900);
+      if (z === 10.3) { const q = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return { chip: g.queryRenderedFeatures({ layers: ["olnu-zk-lbl"].filter((l) => g.getLayer(l)) }).map((f) => f.properties.k), pins: [...document.querySelectorAll(".pn-cl,.pn-p")].filter((e) => e.getBoundingClientRect().width).length }; });
+        ok(q.chip.includes(ll === LUD ? "2085" : "0180") && q.pins === 0, "zoom 10.3 " + (ll === LUD ? "Ludvika" : "Stockholm") + ": ONE number for the town, the kommun chip (old: gone from 10.1, and loose pins)", q); }
+      if (SHOTS) await shot(page, n + "-" + tag);
+    }
+    // the strongest number at every zoom (what the real GL layers say)
+    const gap = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), ids = ["olnu-zl-lblc", "olnu-zl-lbl", "olnu-zk-lbl", "olnu-bar-crowd"].filter((i) => g.getLayer(i)), low = [];
+      const op = (id, z) => { const l = g.getLayer(id); if (z < (l.minzoom || 0) || z >= (l.maxzoom == null ? 24 : l.maxzoom) || (id === "olnu-bar-crowd" && z < 10)) return 0; let o = g.getPaintProperty(id, "icon-opacity"); if (o == null) return 1; if (typeof o === "number") return o; const s = o.slice(3); if (z <= s[0]) return s[1]; for (let i = 2; i < s.length; i += 2) if (z <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (z - s[i - 2]) / (s[i] - s[i - 2]); return s[s.length - 1]; };
+      for (let z = 4; z <= 11.5; z += 0.02) { const m = Math.max(...ids.map((i) => op(i, z))); if (m < 0.6) low.push([+(z + 1).toFixed(2), +m.toFixed(2)]); } return { ids, n: low.length, low: low.filter((x, i) => i % 5 === 0) }; });
+    ok(gap.ids.length === 4 && gap.n === 0, "zoom 5 to 12.5: there is always a number on the map (old: holes at 5.2 and from 10.1 to 11)", gap);
+    const lang = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return { l: g.getLanguage(), c: g.getCanvas().getAttribute("aria-label") }; });
+    ok(lang.l === "sv" && lang.c === "Karta", "map names in Swedish, and 'Karta' for a screen reader (old: English names, 'Map')", lang);
+    ok(errs.length === 0, "no page errors", errs); await ctx.close();
+  }
+  if (ONLY.test("heat")) {   // one friend with 8 beers and one friend with 1 beer: the same glow
+    const t = new Date(Date.now() - 40 * MIN).toISOString(), P = (id, ll, n, f) => ({ id, lat: ll[0], lng: ll[1], beer_count: n, precise: true, created_at: t, updated_at: t, is_mine: false, friend_name: f, skal_count: 0, i_skaled: false, shot_count: 0 });
+    const { ctx, page } = await open(b, { at: ME, people: true, beers: [P(1, [60.1545, 15.1790], 8, "Robban"), P(2, [60.1545, 15.1990], 1, "Ida")] }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
+    await view(page, [60.1535, 15.1890], 13.4); await page.waitForTimeout(2500);
+    const w = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), id = Object.keys(g.style._mergedLayers || g.style._layers).find((l) => /^olnu-heat/.test(l)), src = id && g.getLayer(id).source, d = src && g.getSource(src)._data; return d ? d.features.map((f) => [+f.geometry.coordinates[0].toFixed(4), f.properties.w]) : null; });
+    ok(w && w.length >= 2 && w.every((x) => x[1] === w[0][1]), "the heat counts people: 8 beers and 1 beer glow the same (old: 8 and 1)", w); await shot(page, "17-heat-" + tag); await ctx.close();
+  }
+  if (ONLY.test("english")) { const { ctx, page } = await open(b, { at: ME, en: true }); await tap(page); await until(page, "follow"); const s = await S(page); ok(/^The map follows you/.test(s.label), "English labels", s.label);
+    ok(await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.getLanguage() === "en" && g.getCanvas().getAttribute("aria-label") === "Map"; }), "English map names"); await ctx.close(); }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });
