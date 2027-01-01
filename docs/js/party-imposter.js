@@ -94,7 +94,7 @@
   // lane games (1 Jan 2027): alone in the lobby, or two? The same words on ONE phone that goes round (js/op-imp.js), no waiting for the others
   function onePhone(box, n) {
     if ((n | 0) >= 3 || !(window.PN && PN.spelnu)) return;
-    box.appendChild(el("button", { type: "button", class: "gs-sec imp-one", "data-gi": "phone", text: L("Har inte alla appen? Spela på en telefon", "Not everybody has the app? Play on one phone"), onclick: function () {
+    box.appendChild(el("button", { type: "button", class: "gs-sec imp-one", "data-gi": "phone", text: L("Spela på en telefon i stället", "Play on one phone instead"), onclick: function () {
       PN.spelnu.play("imposter", { settle: function (cb) { if (window.PARTY_UI) window.PARTY_UI.close(); setTimeout(cb, 450); } });
     } }));
   }
