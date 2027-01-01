@@ -120,6 +120,9 @@ async function rm(b) {
 async function people(b) {
   const squads = [{ id: "sq1", group_id: GID, group_name: "Ludvika Lager", names: ["Anton", "Oskar", "Lisa", "Ida"], n: 4, kind: "bar", place: "Pitchers", at: new Date().toISOString(), nights: 3 }];
   const { ctx, page, errs } = await open(b, { q: "&date=2026-11-12T20:00", rpc: { near_poll: () => ({ v: 1, squads, friends_in: [], find_in: [] }) } });
+  if (!(await page.evaluate(() => !!PN.celebrate))) {   // the code before 1 January 2027: a picture of its answer, and red
+    await page.evaluate((s) => { [...document.querySelectorAll("style")].forEach((x) => { if (/#toasts,#pnlog-note/.test(x.textContent)) x.remove(); }); document.querySelectorAll(".toast").forEach((x) => x.remove()); NEAR._celebrate({ ...s, id: "sq2" }); }, squads[0]); await T(page, 1300); await shot(page, "gang"); ok(false, "one door for celebrations of people (none in this code)"); await ctx.close(); return;
+  }
   // from the server's answer (near_poll) to the moment: it waits until the map is calm
   await page.waitForFunction(() => PN.celebrate.log.some((x) => x.kind === "gang" && String(x.key) === "sq1"), null, { timeout: 45000 }).catch(() => {}); ok(await page.evaluate(() => PN.celebrate.log.filter((x) => x.kind === "gang").length === 1), "the gang is together: the server says it, the moment comes once");
   await page.waitForFunction(() => !document.querySelector(".pcl-card,.pcl-conf"), null, { timeout: 12000 }).catch(() => {});
