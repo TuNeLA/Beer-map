@@ -1,4 +1,4 @@
-// The whole way of ONE drink, for ÖL! and for "Annat" (review of 1 January 2027, fault 8 and what stands next to it): tap > number > "Ångra" > GPS or no GPS >
+// The whole way of ONE drink, for ÖL! and for "Annat" (review of 1 January 2027, fault 17 and what stands next to it): tap > number > "Ångra" > GPS or no GPS >
 // net or no net > app killed > app opened again > night over. Each drink arrives ONE time with the time of its tap, or the person is told.
 // The real files and our real server rules: drink-way-rig.mjs. The table with the line of each test: lane DONE file, "Repairs after the review".
 import test from "node:test";
@@ -38,7 +38,7 @@ both("location is switched off, the net is good: it counts with no pin, and one 
 both("no GPS but checked in: it counts at my bar, and the line says so", async (d) => {
   const s = server(), w = life(s, { gps: { err: 3, ms: 14500 }, ci: true }); w.poll(); d.tap(w); await w.tick(25e3); assert.equal(d.n(s), 1); assert.equal(s.pin.lat, BAR.lat); assert.equal(s.pin.seen, true); assert.deepEqual(w.toasts, ["Räknad på Pitchers. Telefonen hittar dig inte just nu."]);
 });
-both("no GPS, checked in, and I chose 'Område': the pin stays rough (review fault 12)", async (d) => {
+both("no GPS, checked in, and I chose 'Område': the pin stays rough (review fault 16)", async (d) => {
   for (const [prec, exact] of [["area", false], ["exact", true]]) { const s = server(), w = life(s, { gps: { err: 3, ms: 2000 }, ci: true }); w.PN.s.prec = prec; w.poll(); d.tap(w); await w.tick(9000); assert.equal(d.n(s), 1); assert.equal(s.pin.exact, exact, prec); }
 });
 both("the phone sleeps with the tap open and wakes up at home 90 minutes later: the time of the tap, and never a pin at home", async (d) => {
