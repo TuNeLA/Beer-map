@@ -41,11 +41,21 @@
   function loud(el) { return !!(el && el.classList && el.classList.contains("err")) || LOUD.test(el ? el.textContent : ""); }
   say.words = words; say.loud = loud;
   PN.say = say;
+  // A text is read when it comes, and again when its words change in place ("Ölen räknas…" becomes the answer: app-beer.js beerSay).
+  // Not when only its icon or its button changes.
+  function read(el) {
+    var s = el.querySelector && el.querySelector("span"), t = clean(s ? s.textContent : el.textContent); if (!t || el.__said === t) return;
+    el.__said = t; say(words(el), loud(el));
+  }
   function watch() {
-    var t = D.getElementById("toasts"); if (!t || !W.MutationObserver) return;
+    var box = D.getElementById("toasts"); if (!box || !W.MutationObserver) return;
     new W.MutationObserver(function (list) {
-      list.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes || [], function (n) { if (n.nodeType === 1) say(words(n), loud(n)); }); });
-    }).observe(t, { childList: true });
+      list.forEach(function (m) {
+        if (m.target === box) { Array.prototype.forEach.call(m.addedNodes || [], function (n) { if (n.nodeType === 1) { n.__said = ""; read(n); } }); return; }
+        var n = m.target; while (n && n.parentNode !== box) n = n.parentNode;
+        if (n) read(n);
+      });
+    }).observe(box, { childList: true, subtree: true, characterData: true });
   }
   if (D.getElementById("toasts")) watch(); else D.addEventListener("DOMContentLoaded", watch);
 })();

@@ -17,9 +17,9 @@ function page(lang) {
   const toast = (text, cls, btns) => {
     const t = d.createElement("div"); t.className = "toast" + (cls ? " " + cls : ""); const s = d.createElement("span"); s.textContent = text; t.appendChild(s);
     (btns || []).forEach((b) => { const e = d.createElement("button"); e.textContent = b; t.appendChild(e); });
-    toasts.appendChild(t); if (cb) cb([{ addedNodes: [t] }]); return t;
+    toasts.appendChild(t); if (cb) cb([{ target: toasts, addedNodes: [t] }]); return t;
   };
-  return { w, d, sheet, toast, of: (id) => d.getElementById(id).textContent };
+  return { w, d, sheet, toast, changed: (n) => cb([{ target: n, addedNodes: [] }]), of: (id) => d.getElementById(id).textContent };
 }
 
 test("a pop-up text goes to the quiet line, without the emoji, and only a moment later (the same words twice are read twice)", async () => {
@@ -39,6 +39,11 @@ test("only a failed act and an alarm interrupt", async () => {
 test("the buttons of the text are named", async () => {
   const p = page(); p.toast("Ölen är sparad.", "", ["Ångra"]); await nap(120); assert.equal(p.of("say"), "Ölen är sparad. Knapp: Ångra");
   const q = page("en"); q.toast("Anton opened a game", "", ["Join", "Not now"]); await nap(120); assert.equal(q.of("say"), "Anton opened a game. Buttons: Join, Not now");
+});
+test("the words of a text change in place ('Ölen räknas…' becomes the answer): read; a new icon or a new button word: not read", async () => {
+  const p = page(), t = p.toast("Ölen räknas…"), s = t.querySelector("span"); await nap(120); assert.equal(p.of("say"), "Ölen räknas…");
+  s.textContent = "Ölen är sparad."; p.changed(s); await nap(120); assert.equal(p.of("say"), "Ölen är sparad.");
+  p.d.getElementById("say").textContent = "x"; const b = p.d.createElement("button"); b.textContent = "Ångra"; t.appendChild(b); p.changed(t); await nap(120); assert.equal(p.of("say"), "x");
 });
 test("drawn again at once = not read again; two texts in the same moment = both are read", async () => {
   const p = page(); p.toast("Sparat"); await nap(120); p.d.getElementById("say").textContent = "x"; p.toast("Sparat"); await nap(120); assert.equal(p.of("say"), "x");
