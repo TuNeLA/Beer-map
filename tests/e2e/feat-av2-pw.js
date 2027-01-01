@@ -41,7 +41,7 @@ async function routes(page, me) {
         return J(r, { v: 1, people: ["anton", "oskar", "lisa"].map((u) => person(u, me, "k-" + u)) });
       case "my_groups": return J(r, [{ id: GID, name: "Ludvika Lager", code: "ABC234", member_count: 3, active_count: 2 }]);
       case "group_msgs": return J(r, body.p_after_id > 0 ? [] : [
-        { id: 1, name: "Lisa", body: "Var ä ni?", created_at: iso(50), is_me: me === "lisa" },
+        { id: 1, name: "Lisa", body: "Var är ni?", created_at: iso(50), is_me: me === "lisa" },
         { id: 2, name: "Oskar", body: "La Parma. Kom nu!", created_at: iso(44), is_me: false },
         { id: 3, name: "Oskar", body: "Bartendern har gett upp", created_at: iso(43), is_me: false },
         { id: 4, name: "Anton", body: "Sitter på Pitchers, kommer efter den här", created_at: iso(40), is_me: me === "anton" },
@@ -200,7 +200,7 @@ async function routes(page, me) {
       await wait(page, 1200);
       if (await page.$(".glist .gcard")) { await page.click(".glist .gcard >> nth=0"); await wait(page, 1500); }
       const fc = await page.evaluate(() => [...document.querySelectorAll(".gpg-now .gpg-face")].filter((f) => f.getAttribute("data-avk") !== "me").map((f) => !!f.querySelector("svg")));   // the other members (the old NU strip had the 2 who are out; my own face comes from my_avatar)
-      ok("NU card faces are avatars (d-social design 07: the faces are the Gänget ikväll strip in the same card)", fc.length >= 2 && fc.every(Boolean), fc);
+      ok("NU card faces are avatars (d-social design 07: the faces are the Gruppen ikväll strip in the same card)", fc.length >= 2 && fc.every(Boolean), fc);
       await shot(page, "group-now");
       await page.click(".gpg-dots").catch(() => {}); await wait(page, 500);
       await page.evaluate(() => { const b = [...document.querySelectorAll(".gpg-info .gpg-row")].find((x) => /Medlemmar/.test(x.textContent)); if (b) b.click(); });

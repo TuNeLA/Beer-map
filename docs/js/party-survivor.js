@@ -20,7 +20,7 @@
           main.appendChild(nameButtons(pub.finalists || [], pr.mine, function (p) { act("vote", p.k); }));
           main.appendChild(P(pr.mine ? "Juryröst lagd. Du kan byta tills alla röstat." : "Juryn bestämmer. Vem förtjänar det?", "pt-mute", pr.mine ? "ok" : null));
         } else {
-          main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "island" }), H("Du ä i FINALEN!"), P("Övertyga juryn. Smicker, mutor och tårar ä tillåtet.")]));
+          main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "island" }), H("Du är i FINALEN!"), P("Övertyga juryn. Smicker, mutor och tårar är tillåtet.")]));
         }
         return;
       }
@@ -31,7 +31,7 @@
       } else if (d.phase === "vote") {
         main.appendChild(H("Vem ska ut ur lägret?", null, "fire"));
         main.appendChild(nameButtons(inPlayers(d).filter(function (p) { return !p.is_me; }), pr.mine, function (p) { act("vote", p.k); }));
-        main.appendChild(P(pr.mine ? "Röst lagd på " + ((byK(d, pr.mine) || {}).name || "?") + ". Hemlig. Du kan byta." : "Rösten ä hemlig.", "pt-mute", pr.mine ? "ok" : null));
+        main.appendChild(P(pr.mine ? "Röst lagd på " + ((byK(d, pr.mine) || {}).name || "?") + ". Hemlig. Du kan byta." : "Rösten är hemlig.", "pt-mute", pr.mine ? "ok" : null));
       } else if (d.phase === "result") {
         lookUp(main, pub.out_k === me.k ? P(K.text.outJury()) : null);
       }
@@ -44,7 +44,7 @@
         main.appendChild(el("div", { class: "pt-chips" }, inPlayers(d).map(function (p) { return el("span", { class: "pt-chip ok", "data-gi": "fire", text: p.name }); })));
         foot.appendChild(btn("Till omröstningen ›", "pt-go pt-xl", function () { act("next"); }, { "data-gi": "ballot" }));
       } else if (d.phase === "vote") {
-        main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "fire" }), H("RÅDSLAG: RÖSTA UT NÅGON", "xl"), P("Hemlig röst på er lur.")]));
+        main.appendChild(el("div", { class: "pt-stage" }, [el("div", { class: "pt-big-emo", "data-gi": "fire" }), H("RÅDSLAG: RÖSTA UT NÅGON", "xl"), P("Hemlig röst på er telefon.")]));
         main.appendChild(progress(d));
         foot.appendChild(btn("Räkna rösterna ›", "pt-go pt-xl", function () { act("next"); }));
       } else if (d.phase === "result") {

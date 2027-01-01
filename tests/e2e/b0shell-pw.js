@@ -62,7 +62,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
 (async () => {
   const browser = await pw[ENG].launch(ENG === "chromium" && require("./env.js").CHROME ? { executablePath: require("./env.js").CHROME } : {});
   try {
-    /* 1. the hub follows the SYNTHESIS §1 line-up, grouped by how you play; Gissa gänget + Förfest = one card with modes */
+    /* 1. the hub line-up (r-games R-39, review 26 Dec 2026: Förfest, Skämskort, Imposter first, then "Fler spel"); Gissa gänget = one card with modes */
     {
       const S = {};
       const { ctx, page } = await open(browser, S);
@@ -70,12 +70,13 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await until(page, () => document.querySelectorAll("#sp .sp-card[data-g]").length > 5);
       await wait(page, 600);
       const ids = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-cards > .sp-card[data-g]")].map((c) => c.getAttribute("data-g")));
-      ok("hub order = the line-up (Gängkollen, Skämskort, Gissa gänget, Imposter, Radarn, Flocken, Bluffen, Förfest; Kvällens lekar lives in Ikväll, blek T13-13)",
-        JSON.stringify(ids) === JSON.stringify(["quiz", "kort", "gissa", "imposter", "vagen", "flocken", "hatten", "forfest"]), ids);
+      ok("hub order = the line-up (Förfest, Skämskort, Imposter, Gängkollen, Gissa gänget, Flocken, Bluffen, Radarn; Kvällens lekar lives in Ikväll, blek T13-13)",
+        JSON.stringify(ids) === JSON.stringify(["forfest", "kort", "imposter", "quiz", "gissa", "flocken", "hatten", "vagen"]), ids);
       ok("hub: no own card for vem / aldrig / hellre / kung, Östra lägret parked (hidden)", !["vem", "aldrig", "hellre", "kung", "survivor", "spin", "duel"].some((g) => ids.includes(g)), ids);
       const grp = await txt(page, "#sp .sp-grp");
-      // blek (T13-13): Kvällens lekar moved to Ikväll, so the "Hela kvällen" group is gone from the hub
-      ok("hub: 3 group headings by how you play (no Hela kvällen: lekar live in Ikväll)", (await cnt(page, "#sp .sp-grp")) === 3 && /egna telefoner/.test(grp) && /storskärm/.test(grp) && /går runt/.test(grp) && !/Hela kvällen/.test(grp), grp);
+      // R-39: 2 headings; how you play it stands on each card (R-45: "Värdens mobil mitt på bordet", was "En storskärm i mitten")
+      const how = await txt(page, "#sp .sp-card-m");
+      ok("hub: 'Börja här' + 'Fler spel'; each card says how it is played", (await cnt(page, "#sp .sp-grp")) === 2 && /Börja här/.test(grp) && /Fler spel/.test(grp) && /egna telefoner/.test(how) && /Värdens telefon mitt på bordet/.test(how) && /går runt/.test(how) && !/storskärm|Hela kvällen/.test(grp + how), grp + how);
       await shot(page, "1-hub");
       await page.evaluate(() => document.querySelector('#sp .sp-card[data-g="gissa"]').click()); await wait(page, 400);
       const modes = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-modebox .sp-mode")].map((b) => b.getAttribute("data-g")));
@@ -86,8 +87,7 @@ const roomIn = (page, game) => page.evaluate(([g, id, gm]) => window.SPEL.play(g
       await page.evaluate((g) => { window.SPEL_UI.close(); }, G); await wait(page, 600);
       await page.evaluate((g) => window.SPEL.open(g), G); await until(page, () => !!document.querySelector('#sp .sp-card[data-g="forfest"]')); await wait(page, 400);
       await page.evaluate(() => document.querySelector('#sp .sp-card[data-g="forfest"]').click()); await wait(page, 400);
-      const fm = await page.evaluate(() => [...document.querySelectorAll("#sp .sp-modebox .sp-mode")].map((b) => b.getAttribute("data-g")));
-      ok("Förfest card covers Förfestläget + Kungaleken", JSON.stringify(fm) === JSON.stringify(["forfest", "kung"]), fm);
+      ok("Förfest card = straight into Förfest, no mode pick in the hub (R-42)", !(await vis(page, "#sp .sp-modebox")) && await until(page, () => { const r = document.getElementById("ff"); return !!r && !r.hidden; }));
       await ctx.close();
     }
     /* 2. host lobby: one exit, rail, seats, "Starta med 3"; the game modules are loaded (one file per game) */

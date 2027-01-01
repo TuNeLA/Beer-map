@@ -34,7 +34,7 @@
   function signIn() { return PN.signIn.apply(null, arguments); }
   PN.put({
     tickCooldown: tickCooldown, drinkFx: drinkFx, resumeNotify: resumeNotify, undoSync: undoSync,
-    beerFromBump: beerFromBump, showStopSheet: showStopSheet, hidePin: hidePin
+    showStopSheet: showStopSheet, hidePin: hidePin
   });
   // </split:imports>
 
@@ -412,7 +412,7 @@
     }, function () { return { kind: "net" }; });
   }
   if (X8) {
-    X8.bind({ send: x8Send, live: LIVE });
+    X8.bind({ send: x8Send, live: LIVE, gone: function (q) { toast(X8.say("x8.night", { time: X8.hhmm(q.at) }), { id: "x8-beer", ms: 8000 }); } });   // R-70
     // a beer the old QA #19 queue kept before this update: move it into the outbox once (same tap time)
     try { var q19 = U.ls.getJSON("olnu.beerQueue", null); U.ls.del("olnu.beerQueue");
       if (q19 && q19.at && Date.now() - (+q19.at) < 20 * 60e3) X8.add({ lat: +q19.lat, lng: +q19.lng, precise: !!q19.precise, home: !!q19.home }, false, +q19.at); } catch (e) {}
@@ -490,7 +490,7 @@
     var say = function () {
       if (big) beerSayClear();
       else if (burstOn()) { beerSayClear(); srSay(fact); }
-      else beerSay(fact, { ms: 5000 });
+      else { var c = isStore() && window.EXTRAS && window.EXTRAS.storeCare ? window.EXTRAS.storeCare(total, Math.max(before, total - 1)) : null; beerSay(c ? fact + ". " + c.text : fact, c ? c.opts : { ms: 5000 }); }   // B2b
     };
     // nights2 (logs2 item 1): the 1st drink of the night without a group → "Vem är du ute med?" (js/firstnight.js) is the ONE
     // answer of this tap (screen readers still get the fact). It falls back to say() when the person has a group after all.
@@ -522,11 +522,6 @@
       try { console.warn("olnu beerDone " + where, e); } catch (x) {}
       try { if (window.PNLOG && window.PNLOG.event) window.PNLOG.event("err.js", { m: String((e && e.message) || e).slice(0, 120), f: "app-beer.js:beerDone:" + where }); } catch (x) {}
     }
-  }
-  // lane bump: a beer the server logged after a phone skål (0509 bump_finish / bump_wait → post_beer_v2). Same UI as a tap.
-  function beerFromBump(d, spot, ghost) {
-    var before = U.drinks(PN.s.meState || myBeer() || {});   // meState is not refreshed yet = drinks before this beer
-    beerDone(d, { v2: true }, spot, ghost, before, null); tickCooldown(); updateCounts();
   }
   // Push to the group. Fully silent: no push keys, no function deployed, network error → nothing happens.
   function notifyGroup() {
@@ -571,7 +566,7 @@
       sb.disabled = false;
       if (r.error) { toast(errMsg(r.error), { err: true }); return; }
       refresh();
-      toast(tl("🙈 Pinnen ä gömd. Ölen räknas ändå, gänget får ingen notis.", "🙈 Pin hidden. Your beers still count, no notice to the group."),
+      toast(tl("🙈 Pinnen är gömd. Ölen räknas ändå, gruppen får ingen notis.", "🙈 Pin hidden. Your beers still count, no notice to the group."),
         { ms: 8000, id: "of-hide", cls: "of-hide", action: { label: tl("Visa igen", "Show again"), fn: showPinAgain } });
     });
   }

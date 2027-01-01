@@ -107,7 +107,7 @@ const bannerText = (page) => page.evaluate(() => { const b = document.getElement
     /* ---------- flag OFF = old behaviour ---------- */
     ({ ctx, page } = await start(browser, false));
     t = await bannerText(page);
-    ok(/visa din dricka/.test(t), "flag off: the old banner copy", t.slice(0, 80));
+    ok(/visa var ni är/.test(t), "flag off: the same copy, no drink (r-clean R-72)", t.slice(0, 80));
     await page.evaluate(() => { window.__picked = 0; HTMLInputElement.prototype.click = function () { if (this.type === "file") window.__picked++; }; });
     await page.evaluate(() => { const b = document.querySelector("#sk-banner [data-shoot]"); if (b) b.click(); }); await wait(page, 1200);
     ok((await page.evaluate(() => window.__picked)) === 1 && !(await page.$(".bsk-cam")), "flag off: the old file picker");

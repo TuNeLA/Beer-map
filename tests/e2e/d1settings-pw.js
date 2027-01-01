@@ -18,7 +18,7 @@ const OLD = [
   ["Notiser", "notis"], ["Välj notiser", "notis"], ["Ljud", "notis"],
   ["Något knas", "hjalp"],
   ["Betaversion", "om"], ["Uppdatera nu", "om"], ["Introduktionen|introduktionen", "om"],
-  ["Swish-nummer", "konto"], ["Flytta till annan", "konto"], ["Jag har en flyttkod", "konto"], ["Radera mitt konto", "konto"], ["Vad vi sparar och varför", "om"]
+  ["Swish-nummer", "konto"], ["Flytta till annan", "konto"], ["Jag har en kod till ny telefon", "konto"], ["Radera mitt konto", "konto"], ["Vad vi sparar och varför", "om"]
 ];
 (async () => {
   const browser = await chromium.launch({ executablePath: require("./env.js").CHROME });
@@ -54,12 +54,12 @@ const OLD = [
     const txt = await page.evaluate(() => { const o = {}; document.querySelectorAll(".set-page").forEach((p) => { o[p.getAttribute("data-pg")] = (p.textContent || "").replace(/\s+/g, " "); }); return o; });
     OLD.forEach(([re, pg]) => ok("old setting still reachable: " + re.split("|")[0] + " -> " + pg, new RegExp(re).test(txt[pg] || ""), (txt[pg] || "").slice(0, 200)));
     // move 9: ONE Hem row, no "Ställ in hem", no Hemzon row in Synlighet
-    const home = await page.evaluate(() => { const rows = [...document.querySelectorAll(".set-page .ds-item, .set-page .ds-row")].filter((e) => !e.classList.contains("pn-gone") && !e.closest(".pn-gone") && /^\s*(Hem\b|Hemzon|Ställ in hem)/.test(e.textContent)); return { n: document.querySelectorAll(".set-page .set-home").length, rows: rows.map((e) => e.textContent.trim().slice(0, 30)), synl: /Hemzon/.test((document.querySelector('.set-page[data-pg="synl"]') || { textContent: "" }).textContent) }; });
-    ok("one Hem row in Plats & hem (no Ställ in hem, no Hemzon in Synlighet)", home.n === 1 && !home.synl && !home.rows.some((x) => /Ställ in hem/.test(x)), home);
+    const home = await page.evaluate(() => { const rows = [...document.querySelectorAll(".set-page .ds-item, .set-page .ds-row")].filter((e) => !e.classList.contains("pn-gone") && !e.closest(".pn-gone") && /^\s*(Hem\b|Hemma-område|Ställ in hem)/.test(e.textContent)); return { n: document.querySelectorAll(".set-page .set-home").length, rows: rows.map((e) => e.textContent.trim().slice(0, 30)), synl: /Hemma-område/.test((document.querySelector('.set-page[data-pg="synl"]') || { textContent: "" }).textContent) }; });
+    ok("one Hem row in Plats & hem (no Ställ in hem, no Hemma-område in Synlighet)", home.n === 1 && !home.synl && !home.rows.some((x) => /Ställ in hem/.test(x)), home);
     // Hem row opens the Hemzon sheet
     await page.evaluate(() => document.querySelector(".set-r-plats").click()); await wait(page, 400);
     await page.evaluate(() => document.querySelector(".set-home").click()); await wait(page, 900);
-    ok("Hem row opens the Hemzon sheet", await page.evaluate(() => /Hemzon/.test(document.getElementById("sheet-title").textContent)), await page.evaluate(() => document.getElementById("sheet-title").textContent));
+    ok("Hem row opens the Hemma-område sheet", await page.evaluate(() => /Hemma-område/.test(document.getElementById("sheet-title").textContent)), await page.evaluate(() => document.getElementById("sheet-title").textContent));
     // Konto page rows + Profil link row
     await page.evaluate(() => document.getElementById("btn-settings").click()); await wait(page, 1200);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet [role=tab]")].find((x) => /Profil/.test(x.textContent)); b && b.click(); }); await wait(page, 2500);
@@ -68,7 +68,7 @@ const OLD = [
     await page.evaluate(() => document.querySelector(".pf-konto-row").click()); await wait(page, 900);
     const kt = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll('.set-page[data-pg="konto"] .ds-row')].map((r) => r.querySelector(".ds-row-t > span").textContent), vis: !document.querySelector('.set-page[data-pg="konto"]').hidden }));
     ok("Profil Konto row opens Inställningar > Konto", kt.vis && /Konto/.test(kt.title), kt);
-    ok("Konto rows in the order: save/login, flytta, flyttkod, (logga ut), radera", kt.rows.length >= 3 && kt.rows[kt.rows.length - 1] === "Radera mitt konto" && kt.rows.indexOf("Flytta till annan app/telefon") < kt.rows.indexOf("Jag har en flyttkod"), kt.rows);
+    ok("Konto rows in the order: save/login, flytta, flyttkod, (logga ut), radera", kt.rows.length >= 3 && kt.rows[kt.rows.length - 1] === "Radera mitt konto" && kt.rows.indexOf("Flytta till annan app/telefon") < kt.rows.indexOf("Jag har en kod till ny telefon"), kt.rows);
     await page.screenshot({ path: require("./env.js").OUT + "d1settings-konto.png" }).catch(() => {});
     await ctx.close();
   }

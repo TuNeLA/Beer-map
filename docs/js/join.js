@@ -64,7 +64,7 @@
     return "desktop";
   }
   function iosVer() { var m = ua().match(/OS (\d+)_/); return m ? +m[1] : 0; }
-  function appBase() { return location.origin + location.pathname; }
+  function appBase() { return window.OLNU_BASE(); }
   function plainLink(kind, code, by) {
     var q = kind === "join" ? "?join=" + encodeURIComponent(code) : kind === "ev" ? "?ev=" + encodeURIComponent(code) : "?invite=1";
     return appBase() + q + (by ? "&by=" + encodeURIComponent(by) : "");
@@ -113,9 +113,9 @@
   /* ---------- 1. the invite sheet (one flow for group + app) ---------- */
   var SHARE_G = [
     "🍺 Häng med i {g} på PintsNow! Tryck på länken:",
-    "🪖 Inkallelse till {g}! Tryck här så ä du med:",
+    "🪖 Samling i {g}! Tryck här så är du med:",
     "🍻 {g} behöver förstärkning. Gå med här:",
-    "📡 {g} söker rekryter. Ett tryck så ä du inne:"
+    "📡 {g} söker rekryter. Ett tryck så är du inne:"
   ];
   var SHARE_A = [
     "🍺 Kolla PintsNow – live-ölkartan för oss. Häng med:",
@@ -136,14 +136,14 @@
       body.classList.add("jn-sheet-body");
       var box = h("div", { class: "jn-inv" });
       box.appendChild(h("p", { class: "jn-to", text: isG ? L("Bjud in till ", "Invite to ") + (g.name || "") : L("Bjud in en kompis till PintsNow", "Invite a friend to PintsNow") }));
-      if (isNew) box.appendChild(h("div", { class: "ds-card jn-new", html: "<b>🎉 " + esc(L("Gruppen ", "") + (g.name || "") + L(" ä skapad!", " is ready!")) + "</b><br>" +
-        esc(L("Nu fixar vi gänget. Visa koden eller skicka länken.", "Now get the gang in. Show the code or send the link.")) }));
+      if (isNew) box.appendChild(h("div", { class: "ds-card jn-new", html: "<b>🎉 " + esc(L("Gruppen ", "") + (g.name || "") + L(" är skapad!", " is ready!")) + "</b><br>" +
+        esc(L("Nu fixar vi gruppen. Visa koden eller skicka länken.", "Now get the group in. Show the code or send the link.")) }));
       var qbox = h("div", { class: "qr jn-qr", id: "qr", "aria-hidden": "true" });
       box.appendChild(h("div", { class: "jn-qr-wrap" }, [qbox]));
       var capEl = h("p", { class: "jn-qr-cap muted", text: L("📷 Kompisen bredvid dig? Låt hen skanna koden.", "📷 Friend next to you? Let them scan it.") });
       box.appendChild(capEl);
       var share = bigBtn(L("📤 Dela länk", "📤 Share link"), "btn-amber ds-btn-primary jn-share", function () {
-        var copied = function () { say(L("📋 Länken ä kopierad – klistra in den i chatten", "📋 Link copied – paste it in the chat")); };
+        var copied = function () { say(L("📋 Länken är kopierad – klistra in den i chatten", "📋 Link copied – paste it in the chat")); };
         if (navigator.share) {
           try {
             navigator.share({ title: "PintsNow", text: text, url: shareUrl }).catch(function (e) {
@@ -155,14 +155,14 @@
         copy(text + " " + shareUrl, copied);
       });
       var cp = bigBtn(L("📋 Kopiera länk", "📋 Copy link"), "ds-btn-secondary jn-copy", function () {
-        copy(shareUrl, function () { say(L("📋 Länken ä kopierad", "📋 Link copied")); });
+        copy(shareUrl, function () { say(L("📋 Länken är kopierad", "📋 Link copied")); });
       });
       box.appendChild(share); box.appendChild(cp);
-      box.appendChild(h("p", { class: "jn-how", text: L("Kompisen öppnar länken → appen frågar om hemskärmen → klart.", "Your friend opens the link → the app asks about the home screen → done.") }));
+      box.appendChild(h("p", { class: "jn-how", text: window.OLNU_SHELL ? L("Kompisen öppnar länken → går med → klart.", "Your friend opens the link → joins → done.") : L("Kompisen öppnar länken → appen frågar om hemskärmen → klart.", "Your friend opens the link → the app asks about the home screen → done.") }));
       if (isG) {
         var cb = h("button", { type: "button", class: "jn-code", "aria-label": L("Kopiera koden ", "Copy the code ") + code, onclick: function () {
-          copy(code, function () { say(L("📋 Koden ä kopierad", "📋 Code copied")); });
-        } }, [h("span", { class: "muted", text: L("Gruppkod ", "Group code ") }), h("b", { class: "jn-code-v", text: code })]);
+          copy(code, function () { say(L("📋 Koden är kopierad", "📋 Code copied")); });
+        } }, [h("span", { class: "muted", text: L("Gruppens kod ", "Group code ") }), h("b", { class: "jn-code-v", text: code })]);
         box.insertBefore(cb, capEl.nextSibling);   // ds57: the code as text right under the QR
         box.appendChild(h("p", { class: "jn-code-help muted", text: L("Grupper → Gå med → skriv koden.", "Groups → Join → type the code.") }));
       }
@@ -176,7 +176,7 @@
   // No Web Share (desktop, some in-app browsers) or a share error: the link is copied AND the invite sheet opens (QR + code).
   // Cancel in the share sheet = nothing. Returns "share" | "copy" (test seam).
   function shareText(g) {
-    return L("Gå med i ", "Join ") + (g.name || "") + L(" på PintsNow. Då ser du var gänget är ikväll.", " on PintsNow to see where the gang is tonight.");   // the name stays outside L (DIALEKT)
+    return L("Gå med i ", "Join ") + (g.name || "") + L(" på PintsNow. Då ser du var gruppen är ikväll.", " on PintsNow to see where the group is tonight.");   // the name stays outside L (DIALEKT)
   }
   function groupShareUrl(g) {
     var code = U.cleanCode(g.code), by = myName(), cards = window.CARDS;
@@ -203,10 +203,10 @@
   /* ---------- 2. arrival card ---------- */
   var plat = platform();
   var root = null, act = null, subEl = null, memEl = null, statEl = null, nameInp = null;
-  var state = "", bip = null, waitT = null, gname = "", members = 0;
+  var state = "", bip = null, waitT = null, gname = "", gid = "", members = 0;
   var joined = false, joining = false, handledFlag = false, iosPrepped = false;
   // fixJ T-04: answer buttons built once (ansNodes) + a tap that came before the session (joinQ / evQ, given up after 15 s)
-  var ansNodes = null, joinQ = 0, evQ = null, qT = 0;
+  var outG = false, safN = null, ansNodes = null, joinQ = 0, evQ = null, qT = 0;
   // social2: answer first. evd = ev_preview data, evAns = my answer on this card ("yes" | "maybe" | "").
   var evd = null, evAns = "", faces = [], outNow = 0, prevEl = null, whoLine = "";   // gw: whoLine = first names (link_preview)
   var gateRes = null, gate = Promise.resolve();
@@ -226,9 +226,9 @@
     }
     if (inv) return BY ? BY + L(" har bjudit in dig till PintsNow 🍺", " invited you to PintsNow 🍺") : L("Du är inbjuden till PintsNow 🍺", "You're invited to PintsNow 🍺");
     if (BY && g) return L(BY + " har bjudit in dig till " + g + " 🍺", BY + " invited you to " + g + " 🍺");
-    if (BY) return L(BY + " har bjudit in dig till gänget 🍺", BY + " invited you to the gang 🍺");
+    if (BY) return L(BY + " har bjudit in dig till gruppen 🍺", BY + " invited you to the group 🍺");
     if (g) return L("Du är inbjuden till ", "You're invited to ") + g + " 🍺";
-    return L("Du är inbjuden till ett gäng på PintsNow 🍺", "You're invited to a gang on PintsNow 🍺");
+    return L("Du är inbjuden till en grupp på PintsNow 🍺", "You're invited to a group on PintsNow 🍺");
   }
   function needName() { return ARR && (ARR.kind === "join" || ARR.kind === "ev") && !myName(); }
   function typedName() {
@@ -242,14 +242,25 @@
     statEl.textContent = txt || ""; statEl.hidden = !txt;
     statEl.className = "jn-stat" + (kind ? " " + kind : "");
   }
+  // join_group can answer removed_member: say who can help (no retry)
+  function isRemoved(r) { return !!r && /removed_member/.test(JSON.stringify(r.error || r.data || "")); }
+  function askChief() { return L("Du är borttagen ur gruppen. Fråga chefen om att få komma in igen.", "You were removed from this group. Ask the owner to let you in again."); }
   function joinable() { return ARR && ARR.kind === "join" && plat !== "standalone"; }
+  // r-games R-40: a game link (?join=CODE&party=ABCD or &spel=1; PN.gameLink = js/party.js / js/spel.js): once I am in the group the
+  // card closes by itself and the room opens (SPEL.afterJoin). The install guide is not in the way of a running game.
+  function gameGo() {
+    if (!(window.PN && window.PN.gameLink) || !root) return false;
+    status(L("Du är med! Spelet öppnas…", "You are in! Opening the game…"), "ok");
+    setTimeout(close, 900);
+    return true;
+  }
   function tryJoin() {
     if (!joinable() || joined || joining) return;
     var n = typedName(); if (!n) return;
     if (noAcct()) {   // gw: the tap makes the account, then joins
       joining = true; status(L("⏳ Ett ögonblick…", "⏳ One moment…"));
-      A.ensureAccount().then(function () { joining = false; if (A.authed && A.authed()) tryJoin(); else status(L("Kunde int' gå med. Försök igen.", "Could not join. Try again."), "err"); },
-        function () { joining = false; status(L("Kunde int' gå med. Försök igen.", "Could not join. Try again."), "err"); });
+      A.ensureAccount().then(function () { joining = false; if (A.authed && A.authed()) tryJoin(); else status(L("Kunde inte gå med. Försök igen.", "Could not join. Try again."), "err"); },
+        function () { joining = false; status(L("Kunde inte gå med. Försök igen.", "Could not join. Try again."), "err"); });
       return;
     }
     if (!A || !A.LIVE || !A.authed || !A.authed()) { lsSet("olnu.jn.pending", ARR.code); queueTap("join"); return; }
@@ -257,11 +268,12 @@
     joining = true;
     status(L("⏳ Skriver in dig i ", "⏳ Adding you to ") + (gname || L("gruppen", "the group")) + "…");
     A.rpc("join_group", { p_code: ARR.code, p_display_name: n }).then(function (r) {
+      if (isRemoved(r)) { tryJoin.__fixing = false; joining = false; lsSet("olnu.jn.pending", null); renderAct(); status(askChief(), "err"); return; }
       if (r.error && !/group_not_found/.test(JSON.stringify(r.error)) && !tryJoin.__fixing) {   // ds59: member already? else retry once
         tryJoin.__fixing = true;
         return A.rpc("my_groups", {}).then(function (q) {
           var gs = q && !q.error ? A.parseData(q.data) : null, mine = Array.isArray(gs) ? gs.filter(function (x) { return U.cleanCode(x.code) === ARR.code; })[0] : null;
-          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); return; }
+          if (mine) { joining = false; tryJoin.__fixing = false; joined = true; gname = mine.name || gname; gid = mine.id || gid; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null); status(""); try { A.refresh(); } catch (e) {} renderAct(); gameGo(); return; }
           setTimeout(function () { joining = false; tryJoin(); }, 1500);
         });
       }
@@ -270,16 +282,18 @@
       if (r.error) {
         try { act.querySelectorAll(".jn-joinbtn").forEach(function (b) { b.disabled = false; }); } catch (e) {}   // ds59: never a dead button
         var m = A.errMsg ? A.errMsg(r.error) : "";
-        status(/group_not_found/.test(JSON.stringify(r.error)) ? L("🤷 Koden funkar int'. Be om en ny länk.", "🤷 That code doesn't work. Ask for a new link.") : (m || L("Kunde int' gå med. Försök igen.", "Could not join. Try again.")), "err");
+        status(/group_not_found/.test(JSON.stringify(r.error)) ? L("🤷 Koden funkar inte. Be om en ny länk.", "🤷 That code doesn't work. Ask for a new link.") : (m || L("Kunde inte gå med. Försök igen.", "Could not join. Try again.")), "err");
         return;
       }
       var g = A.parseData(r.data) || {};
+      if (g.id) gid = g.id;
       if (g.name) { gname = g.name; if (subEl) subEl.textContent = subText(); }
       if (memEl && members) { members += 1; paintMembers(members, true); }   // fixJ: I count now (fixC: one painter)
       joined = true; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null);
       status("");
       try { A.refresh(); } catch (e) {}
       renderAct();
+      gameGo();
     });
   }
   // fixC N-15: ONE place paints the member line. n = the server count; mine = that count has me in it.
@@ -287,7 +301,7 @@
   function paintMembers(n, mine) {
     n = n | 0; if (!memEl || n < 1) return;
     if (joined && !mine) n += 1;   // an answer from before my join: add me
-    memEl.textContent = joined || mine ? L("👥 " + n + " i gänget", "👥 " + n + " in the gang") : L("👥 " + n + " i gänget redan", "👥 " + n + " in the gang already");
+    memEl.textContent = joined || mine ? L("👥 " + n + " i gruppen", "👥 " + n + " in the group") : L("👥 " + n + " i gruppen redan", "👥 " + n + " in the group already");
     memEl.hidden = false;
   }
   // ds60: the member count is asked again while the card is open (people join right now)
@@ -300,7 +314,10 @@
     A.rpc("join_preview", { p_code: ARR.code }).then(function (r) {
       if (r.error) return;
       var d = A.parseData(r.data) || {};
-      if (!d.ok) { if (d.why === "group_not_found") status(L("🤷 Koden funkar int'. Be om en ny länk.", "🤷 That code doesn't work. Ask for a new link."), "err"); return; }
+      if (!d.ok) { if (d.why === "group_not_found") status(L("🤷 Koden funkar inte. Be om en ny länk.", "🤷 That code doesn't work. Ask for a new link."), "err"); return; }
+      if (outG && !d.removed) status("");   // let in again while the card is open
+      outG = !!d.removed;
+      if (outG) { gname = d.name || gname; renderAct(); status(askChief(), "err"); return; }   // say it before the tap
       if ((joined || joining) !== j0 && !d.member) return;   // fixC N-15: asked before my join, came after it: old count
       gname = d.name || gname;
       if (d.member) joined = true;
@@ -310,6 +327,7 @@
       faces = Array.isArray(d.faces) ? d.faces.slice(0, 4) : []; outNow = d.out | 0;
       if (d.member) { joined = true; lsSet("olnu.jn.done", ARR.code); }
       paintPrev(); renderAct();
+      if (d.member) gameGo();
     });
   }
   // social2: the event behind ?ev=CODE
@@ -318,7 +336,7 @@
     A.rpc("ev_preview", { p_token: ARR.code }).then(function (r) {
       if (r.error) return;
       var d = A.parseData(r.data) || {};
-      if (!d.ok) { status(L("🤷 Länken funkar int' längre. Be om en ny.", "🤷 This link doesn't work any more. Ask for a new one."), "err"); return; }
+      if (!d.ok) { status(L("🤷 Länken funkar inte längre. Be om en ny.", "🤷 This link doesn't work any more. Ask for a new one."), "err"); return; }
       evd = d; faces = Array.isArray(d.faces) ? d.faces.slice(0, 4) : [];
       if (d.member && d.my_answer && d.my_answer !== "none" && d.my_answer !== "no") evAns = d.my_answer;
       if (subEl) subEl.textContent = subText();
@@ -347,14 +365,14 @@
   function applyPreview(d) {
     if (!d || !root || !ARR) return;
     if (!d.ok) {
-      if (d.why === "not_found") status(ARR.kind === "ev" ? L("🤷 Länken funkar int' längre. Be om en ny.", "🤷 This link doesn't work any more.") : L("🤷 Koden funkar int'. Be om en ny länk.", "🤷 That code doesn't work."), "err");
+      if (d.why === "not_found") status(ARR.kind === "ev" ? L("🤷 Länken funkar inte längre. Be om en ny.", "🤷 This link doesn't work any more.") : L("🤷 Koden funkar inte. Be om en ny länk.", "🤷 That code doesn't work."), "err");
       return;
     }
     var nm = (d.faces || []).map(function (f) { return f && f.n; }).filter(Boolean), who = window.GW && window.GW.whoText ? window.GW.whoText : function (x) { return x.join(", "); };
     if (d.kind === "join" && ARR.kind === "join") {
       gname = d.name || gname; outNow = d.ute | 0; faces = nm.slice(0, 4);
       if (!joined && !joining) { members = d.members | 0; paintMembers(members, false); }   // fixC N-15: the anon preview never counts me
-      whoLine = nm.length ? L("I gänget: ", "In the gang: ") + who(nm, members) : "";
+      whoLine = nm.length ? L("I gruppen: ", "In the group: ") + who(nm, members) : "";
     } else if (d.kind === "ev" && ARR.kind === "ev") {
       evd = Object.assign({}, evd || {}, d); faces = nm.slice(0, 4);
       whoLine = nm.length ? who(nm, d.yes | 0) + L(" hänger med", " are in") : "";
@@ -395,8 +413,8 @@
     if (!n) { nameHint(); return; }
     if (noAcct()) {   // gw: the tap makes the account, then answers
       if (b) b.disabled = true; status(L("⏳ Ett ögonblick…", "⏳ One moment…"));
-      A.ensureAccount().then(function () { if (b) b.disabled = false; if (A.authed && A.authed()) evJoin(a, b); else status(L("Kunde int' svara. Försök igen.", "Could not answer. Try again."), "err"); },
-        function () { if (b) b.disabled = false; status(L("Kunde int' svara. Försök igen.", "Could not answer. Try again."), "err"); });
+      A.ensureAccount().then(function () { if (b) b.disabled = false; if (A.authed && A.authed()) evJoin(a, b); else status(L("Kunde inte svara. Försök igen.", "Could not answer. Try again."), "err"); },
+        function () { if (b) b.disabled = false; status(L("Kunde inte svara. Försök igen.", "Could not answer. Try again."), "err"); });
       return;
     }
     if (!A || !A.LIVE || !A.authed || !A.authed()) { queueTap(a); return; }
@@ -407,8 +425,8 @@
       if (b) b.disabled = false;
       if (r.error) {
         var c = U.errCode ? U.errCode(r.error) : "";
-        status(c === "invite_over" ? L("Eventet ä över.", "The event is over.") : c === "too_many" ? L("Fullt – max 60 personer.", "Full – max 60 people.")
-          : c === "invite_not_found" ? L("🤷 Länken funkar int' längre.", "🤷 This link doesn't work any more.") : L("Kunde int' svara. Försök igen.", "Could not answer. Try again."), "err");
+        status(c === "invite_over" ? L("Eventet är över.", "The event is over.") : c === "too_many" ? L("Fullt – max 60 personer.", "Full – max 60 people.")
+          : c === "invite_not_found" ? L("🤷 Länken funkar inte längre.", "🤷 This link doesn't work any more.") : L("Kunde inte svara. Försök igen.", "Could not answer. Try again."), "err");
         return;
       }
       var d = A.parseData(r.data) || {};
@@ -443,7 +461,7 @@
     if (what === "join") joinQ = 1; else evQ = what;
     status(L("⏳ Ett ögonblick…", "⏳ One moment…"));
     clearTimeout(qT);
-    qT = setTimeout(function () { if (joinQ || evQ) { joinQ = 0; evQ = null; status(L("Kunde int' nå servern. Försök igen.", "Could not reach the server. Try again."), "err"); } }, 15000);
+    qT = setTimeout(function () { if (joinQ || evQ) { joinQ = 0; evQ = null; status(L("Kunde inte nå servern. Försök igen.", "Could not reach the server. Try again."), "err"); } }, 15000);
   }
   function flushQ() {
     if (!(joinQ || evQ) || !isReady() || !root) return;
@@ -472,7 +490,7 @@
     // in place: the same nodes keep the tap; only the busy state changes (a tap while loading is queued, not lost)
     var busy = !isReady();
     act.querySelectorAll(".jn-joinbtn, .jn-evyes, .jn-evmaybe").forEach(function (b) {
-      if (b.classList.contains("jn-joinbtn")) b.disabled = joining;
+      if (b.classList.contains("jn-joinbtn")) b.disabled = joining || outG;
       b.setAttribute("aria-busy", busy ? "true" : "false");
     });
     flushQ();
@@ -480,13 +498,13 @@
   // Above the install guide once answered: what happened + the code to type in the app.
   function doneBox() {
     var ev = ARR.kind === "ev";
-    var t = ev ? (evAns === "yes" ? L("✅ Du ä anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
-      : L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gänget", "the gang")) + "!";
+    var t = ev ? (evAns === "yes" ? L("✅ Du är anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
+      : L("✅ Du är med i ", "✅ You're in ") + (gname || L("gruppen", "the group")) + "!";
     var box = h("div", { class: "jn-donebox" }, [h("p", { class: "jn-done-h", text: t }),
-      h("p", { class: "jn-then", text: L("Vill du ha appen på hemskärmen? Då får du push när gänget drar ut. Valfritt:", "Want the app on your home screen? You get a push when the gang heads out. Optional:") })]);
-    var code = h("button", { type: "button", class: "jn-code jn-code-fb", onclick: function () { copy(ARR.code, function () { status(L("📋 Koden ä kopierad", "📋 Code copied"), "ok"); }); } },
+      h("p", { class: "jn-then", text: L("Vill du ha appen på hemskärmen? Då får du push när gruppen drar ut. Valfritt:", "Want the app on your home screen? You get a push when the group heads out. Optional:") })]);
+    var code = h("button", { type: "button", class: "jn-code jn-code-fb", onclick: function () { copy(ARR.code, function () { status(L("📋 Koden är kopierad", "📋 Code copied"), "ok"); }); } },
       [h("span", { class: "muted", text: L("Din kod: ", "Your code: ") }), h("b", { class: "jn-code-v", text: ARR.code }),
-       h("span", { class: "muted", text: L(" · syns int' " + (ev ? "eventet" : "gruppen") + " i appen? Grupper → Gå med → skriv koden.", " · not in the app? Groups → Join → type the code.") })]);
+       h("span", { class: "muted", text: L(" · syns inte " + (ev ? "eventet" : "gruppen") + " i appen? Grupper → Gå med → skriv koden.", " · not in the app? Groups → Join → type the code.") })]);
     box.appendChild(code);
     return box;
   }
@@ -537,7 +555,7 @@
     } else if (state === "wait") {
       act.appendChild(h("p", { class: "jn-wait", role: "status", text: L("📲 Gör i ordning appen…", "📲 Getting the app ready…") }));
     } else if (state === "dismissed" || state === "manual") {
-      if (state === "dismissed") act.appendChild(h("p", { class: "jn-then", text: L("Ingen fara! Gör så här när du ä redo:", "No worries! Do this when you're ready:") }));
+      if (state === "dismissed") act.appendChild(h("p", { class: "jn-then", text: L("Ingen fara! Gör så här när du är redo:", "No worries! Do this when you're ready:") }));
       act.appendChild(h("ol", { class: "jn-steps" }, [
         step(1, samsung ? L("Tryck <b>≡</b> längst ner", "Tap <b>≡</b> at the bottom") : L("Tryck <b>⋮</b> uppe till höger", "Tap <b>⋮</b> at the top right"), picMenuDots(samsung)),
         step(2, samsung ? L("<b>Lägg till sida på</b> → <b>Startskärm</b>", "<b>Add page to</b> → <b>Home screen</b>") : L("Tryck <b>Installera app</b> (eller <b>Lägg till på startskärmen</b>)", "Tap <b>Install app</b> (or <b>Add to Home screen</b>)"), picMenu(samsung)),
@@ -551,7 +569,7 @@
       var v26 = iosVer() >= 26 || iosVer() === 0;
       var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE;
       if (withGroup && !iosPrepped) {
-        var ready = A && A.authed && A.authed() && A.hasAccount && A.hasAccount();
+        var ready = A && A.authed && A.authed() && A.hasAccount && A.hasAccount() && freshOnce();
         var pb = bigBtn(ready ? L("📲 Gör klart för hemskärmen", "📲 Get ready for the home screen") : L("⏳ Laddar…", "⏳ Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
         pb.disabled = !ready;
         act.appendChild(pb);
@@ -564,16 +582,21 @@
         step(2, v26 ? L("<b>Dela</b> → <b>Lägg till på hemskärmen</b> ➕", "<b>Share</b> → <b>Add to Home Screen</b> ➕") : L("Scrolla ner → <b>Lägg till på hemskärmen</b> ➕", "Scroll down → <b>Add to Home Screen</b> ➕")),
         step(3, L("Låt <b>Öppna som webbapp</b> vara <b>på</b> → <b>Lägg till</b>", "Keep <b>Open as Web App</b> <b>on</b> → <b>Add</b>"))
       ]);
-      if (withGroup) ol.appendChild(step(4, ARR.kind === "ev" ? L("Öppna <b>PintsNow</b> från hemskärmen → <b>📋 Klistra in flyttkod</b>. Då följer ditt svar med.", "Open <b>PintsNow</b> from the home screen → <b>📋 Paste transfer code</b>. Your answer comes along.")
-        : L("Öppna <b>PintsNow</b> från hemskärmen → <b>📋 Klistra in flyttkod</b>. Då följer gruppen med.", "Open <b>PintsNow</b> from the home screen → <b>📋 Paste transfer code</b>. The group comes along.")));
+      if (withGroup) ol.appendChild(step(4, ARR.kind === "ev" ? L("Öppna <b>PintsNow</b> från hemskärmen → <b>📋 Klistra in koden</b>. Då följer ditt svar med.", "Open <b>PintsNow</b> from the home screen → <b>📋 Paste transfer code</b>. Your answer comes along.")
+        : L("Öppna <b>PintsNow</b> från hemskärmen → <b>📋 Klistra in koden</b>. Då följer gruppen med.", "Open <b>PintsNow</b> from the home screen → <b>📋 Paste transfer code</b>. The group comes along.")));
       act.appendChild(ol);
       if (!withGroup || iosPrepped) {
         var ar = h("div", { class: "jn-arrow" + (v26 ? " jn-arrow-r" : ""), "aria-hidden": "true", text: "⬇" });
         document.body.appendChild(ar);
       }
+    } else if (state === "inapp" && window.PN && window.PN.acct && window.PN.acct.canMove()) {
+      // r-join R-11: this in-app browser has the account now (the join made it). A plain link opened a 2nd account in Safari.
+      act.appendChild(h("p", { class: "jn-then", text: L(inAppName() + " glömmer dig när du stänger. Fortsätt i webbläsaren med samma konto:", inAppName() + " forgets you when you close it. Go on in the browser with the same account:") }));
+      if (!safN) safN = window.PN.acct.safariNode(ARR.kind === "ev" ? "ev=" + ARR.code : ARR.kind === "join" ? "join=" + ARR.code : "invite=1");
+      act.appendChild(safN);   // one node: a repaint of the card never loses a link that is ready
     } else if (state === "inapp") {
       var app = inAppName(), link = plainLink(ARR.kind, ARR.code, BY), and = /Android/i.test(ua());
-      act.appendChild(h("p", { class: "jn-then", text: L(app + " kan int' lägga appar på hemskärmen. Öppna länken i " + (and ? "Chrome" : "Safari") + " i stället:",
+      act.appendChild(h("p", { class: "jn-then", text: L(app + " kan inte lägga appar på hemskärmen. Öppna länken i " + (and ? "Chrome" : "Safari") + " i stället:",
         app + " can't put apps on the home screen. Open the link in " + (and ? "Chrome" : "Safari") + " instead:") }));
       act.appendChild(h("ol", { class: "jn-steps" }, [
         step(1, L("Tryck <b>⋯</b> eller <b>⋮</b> uppe i hörnet", "Tap <b>⋯</b> or <b>⋮</b> in the top corner")),
@@ -589,7 +612,7 @@
       }
     } else if (state === "desktop") {
       var dl = plainLink(ARR.kind, ARR.code, BY);
-      act.appendChild(h("p", { class: "jn-then", text: L("PintsNow ä gjord för mobilen. Skanna koden med kameran 📷", "PintsNow is made for your phone. Scan the code with the camera 📷") }));
+      act.appendChild(h("p", { class: "jn-then", text: L("PintsNow är gjord för telefonen. Skanna koden med kameran 📷", "PintsNow is made for your phone. Scan the code with the camera 📷") }));
       var qb = h("div", { class: "qr jn-qr", "aria-hidden": "true" });
       act.appendChild(h("div", { class: "jn-qr-wrap" }, [qb]));
       qr(qb, dl, 220);
@@ -602,14 +625,17 @@
   function foldAfterJoin() {
     if (!(ARR && ARR.kind === "join" && joined) || !act) return;
     var done = act.querySelector(".jn-donebox"), rest = [].slice.call(act.children).filter(function (n) { return n !== done; });
-    var go = bigBtn(L("Till kartan – se gänget", "To the map – see the gang"), "btn-amber ds-btn-primary jn-tomap", close);
+    var go = bigBtn(L("Till kartan – se gruppen", "To the map – see the group"), "btn-amber ds-btn-primary jn-tomap", close);
     var det = h("details", { class: "jn-instfold" }, [h("summary", { class: "jn-instsum", text: L("Lägg appen på hemskärmen (valfritt)", "Add the app to your home screen (optional)") })]);
     rest.forEach(function (n) { det.appendChild(n); });
     if (done) { var hint = done.querySelector(".jn-then"); if (hint) hint.remove(); }
     act.insertBefore(go, done ? done.nextSibling : act.firstChild);
+    if (state === "inapp") { go.textContent = L("Till kartan här", "To the map here"); go.classList.remove("btn-amber", "ds-btn-primary"); go.classList.add("ds-btn-secondary"); rest.forEach(function (n) { act.insertBefore(n, go); }); rest = []; }   // R-11: Safari is the next step
+    det.open = iosPrepped;   // R-10: after "Gör klart" the steps are what comes next (the rebuilt fold was closed: the steps were gone)
     if (rest.length) act.appendChild(det);
     var sk = root && root.querySelector(".jn-skip"); if (sk) sk.hidden = true;
-    try { go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    try { if (iosPrepped) det.scrollIntoView({ block: "end" }); else { go.focus({ preventScroll: true }); go.scrollIntoView({ block: "nearest" }); } } catch (e) {}
+    if (!iosPrepped) document.querySelectorAll(".jn-arrow").forEach(function (a) { a.remove(); });
   }
   function install() {
     var e = bip;
@@ -621,6 +647,9 @@
       setState(c && c.outcome === "accepted" ? "installed" : (bip ? "bip" : "dismissed"));
     });
   }
+  // iPhone: the session must be fresh before the key is made (a refresh under way would kill it). Once per card.
+  var freshP = null;
+  function freshOnce() { if (!freshP && window.PN && window.PN.acct) { freshP = window.PN.acct.freshSession().then(function () { freshP.done = true; if (root) renderAct(); }); } return !freshP || !!freshP.done; }
   function iosPrep() {
     var n = typedName();
     if (needName() && !n) { nameHint(); return; }
@@ -651,9 +680,13 @@
     document.body.classList.remove("jn-on");
     clearTimeout(waitT);
     if (gateRes) { var r = gateRes; gateRes = null; r(); }
-    if (joined && A && A.toast) A.toast(L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
-    if (joined) { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "" } })); } catch (e) {} }   // ntf: calm notification ask
-    else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du ä anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
+    if (joined) afterJoin();
+    else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du är anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
+  }
+  // r-join R-16: "Bli vän med alla" (js/suggest.js) first, then the calm notification ask (push.js listens for the event)
+  function afterJoin() {
+    var next = function (shown) { if (shown !== true && A && A.toast) A.toast(L("✅ Du är med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" }); try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "", id: gid || "", asked: true } })); } catch (e) {} };
+    var S = window.SUGGEST; if (S && S.afterJoin) S.afterJoin({ id: gid, name: gname, code: ARR && ARR.code }).then(next, next); else next();
   }
   function build() {
     gate = new Promise(function (r) { gateRes = r; });
@@ -668,7 +701,7 @@
         placeholder: L("Ditt namn, t.ex. Kalle", "Your name, e.g. Sam") });
       nameInp.addEventListener("keydown", function (e) { if (e.key === "Enter") { nameInp.blur(); } });
       nameInp.addEventListener("change", function () { if (typedName()) status(""); });
-      nameBox = h("div", { class: "jn-namebox" }, [h("label", { class: "fld", for: "jn-name", text: L("Vad ska gänget kalla dig?", "What should the gang call you?") }), nameInp]);
+      nameBox = h("div", { class: "jn-namebox" }, [h("label", { class: "fld", for: "jn-name", text: L("Vad ska gruppen kalla dig?", "What should the group call you?") }), nameInp]);
       if (window.ACCOUNT) window.ACCOUNT.entry(nameBox, "name", { query: ARR && ARR.kind === "join" ? "join=" + ARR.code : "invite=1" });   // 🔐 account.js
     }
     root = h("div", { id: "jn-wel", class: "jn-wel" + (ARR && ARR.kind === "join" ? " jn-join" : "") /* ds60: keeps the preview space */, role: "dialog", "aria-modal": "true", "aria-labelledby": "jn-h", "data-plat": plat }, [
@@ -678,7 +711,9 @@
         h("h2", { class: "jn-h", id: "jn-h", text: L("Välkommen!", "Welcome!") }),
         subEl, (prevEl = h("div", { class: "jn-prev", hidden: true })), memEl, nameBox, act, statEl,
         h("button", { type: "button", class: "jn-skip ds-btn-secondary", text: L("Bara titta på kartan", "Just look at the map"), onclick: close }),
-        h("p", { class: "jn-18 muted", text: L("🔞 Bara för dig som fyllt 18.", "🔞 18+ only.") })
+        h("p", { class: "jn-18 muted", text: L("🔞 Bara för dig som fyllt 18.", "🔞 18+ only.") }),
+        // R-19: this card replaces the intro for a friend with a link, so the privacy line is here too
+        ARR && ARR.kind === "join" ? h("p", { class: "jn-priv muted" }, [L("Ingen reklam. Bara vänner och gruppen ser dig, som ett område.", "No ads. Only friends and the group see you, as an area.") + " ", h("a", { href: "./integritet.html", target: "_blank", rel: "noopener", text: L("Integritet", "Privacy") })]) : null
       ])
     ]);
     document.body.appendChild(root);
@@ -707,10 +742,11 @@
         joining = true;
         A.rpc("join_group", { p_code: c, p_display_name: A.getName() }).then(function (r) {
           joining = false;
+          if (isRemoved(r)) { lsSet("olnu.jn.pending", null); say(askChief(), true); return; }
           if (r.error) { lsSet("olnu.jn.pending", null); return; }
           var g = A.parseData(r.data) || {};
           lsSet("olnu.jn.done", c); lsSet("olnu.jn.pending", null);
-          A.toast(L("✅ Du ä med i ", "✅ You're in ") + (g.name || L("gruppen", "the group")) + "!", { id: "jn" });
+          A.toast(L("✅ Du är med i ", "✅ You're in ") + (g.name || L("gruppen", "the group")) + "!", { id: "jn" });
           try { A.refresh(); } catch (e) {}
         });
       });

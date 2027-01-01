@@ -38,11 +38,13 @@ async function open(browser, o = {}) {
     window.__awards = 0; if (window.MEDALS && MEDALS.award) { const a = MEDALS.award; MEDALS.award = function () { window.__awards++; return a.apply(this, arguments); }; } });
   return { ctx, page, errs, calls };
 }
+// R-29 (I-167): after ÖL! the panel starts as one slim line; "Sök" opens the full panel (r-bar-pw.js tests the line)
+const openFull = async (page) => { await page.waitForFunction(() => { const s = document.querySelector(".bp-strip.bmp"); return s && !s.hidden && s.querySelector("[data-bmp-full]"); }, null, { timeout: 10000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector(".bp-strip [data-bmp-full]"); if (b) b.click(); }); };
 const panelUp = (page) => page.waitForFunction(() => { const s = document.querySelector(".bp-strip.bmp"); return s && !s.hidden && s.querySelector(".bmp-q"); }, null, { timeout: 10000 }).catch(() => {});
 const panelClosed = (page) => page.waitForFunction(() => { const s = document.querySelector(".bp-strip"); return !s || s.hidden; }, null, { timeout: 6000 }).catch(() => {});
-const tapBeer = async (page) => { await page.evaluate(() => document.getElementById("btn-beer").click()); await panelUp(page); await wait(page, 400); };
+const tapBeer = async (page) => { await page.evaluate(() => document.getElementById("btn-beer").click()); await openFull(page); await panelUp(page); await wait(page, 400); };
 // the panel again after the same beer (a 2nd ÖL! tap would be ÅNGRA): barsplus's own hook, as app-beer.js calls it
-const again = async (page) => { await page.evaluate(() => window.BARSPLUS.onBeerAccepted({ beer_count: 7 }, {})); await panelUp(page); await wait(page, 400); };
+const again = async (page) => { await page.evaluate(() => window.BARSPLUS.onBeerAccepted({ beer_count: 7 }, {})); await openFull(page); await panelUp(page); await wait(page, 400); };
 const type = (page, sel, v) => page.evaluate(([s, x]) => { const i = document.querySelector(s); i.value = x; i.dispatchEvent(new Event("input", { bubbles: true })); }, [sel, v]);
 const recent = (ids) => ids.map((x, i) => ({ id: x[0], n: x[1], t: x[2], at: Date.now() - (i + 1) * 864e5, p: 1 }));
 

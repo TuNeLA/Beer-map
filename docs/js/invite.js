@@ -50,39 +50,39 @@
     ["party", "🎉 Fest", "🎉 Party"], ["quiz", "🧠 Quiz", "🧠 Quiz"], ["sport", "📺 Sport", "📺 Sports"], ["karaoke", "🎤 Karaoke", "🎤 Karaoke"],
     ["other", "📅 Annat", "📅 Other"]];
   var T = {
-    sent: ["📨 Inbjudan ä ute! Nu väntar vi på svar från fronten.", "📨 Brevduvorna ä släppta. {n} kamrater har fått ordern.",
-      "📨 Skickat till {n} st. Generalstaben ä nöjd.", "📨 Kallelsen gick ut till {n}. Den som kommer sist bjuder.",
-      "📨 Ute hos {n} soldater. Håll ställningarna tills svaren kommer.", "📨 Order utskickad. {n} man ä underrättade."],
-    yes: ["✅ Du kommer! Truppen räknar med dig.", "✅ Anmäld till tjänstgöring. Skål!", "✅ Noterat i liggaren: du ä med.",
-      "✅ Bra soldat. Vi ses där!", "✅ Ja-svaret ä skickat. Putsa kängorna."],
-    maybe: ["🤔 Kanske, alltså. Generalen tar det som ett halvt ja.", "🤔 Ett kanske ä bättre än inget. Vi håller en stol varm.",
+    sent: ["📨 Inbjudan är ute! Nu väntar vi på svar från fronten.", "📨 Brevduvorna är släppta. {n} kamrater har fått ordern.",
+      "📨 Skickat till {n} st. Generalstaben är nöjd.", "📨 Kallelsen gick ut till {n}. Den som kommer sist bjuder.",
+      "📨 Ute hos {n} soldater. Håll ställningarna tills svaren kommer.", "📨 Order utskickad. {n} kamrater är underrättade."],
+    yes: ["✅ Du kommer! Truppen räknar med dig.", "✅ Anmäld till tjänstgöring. Skål!", "✅ Noterat i liggaren: du är med.",
+      "✅ Bra soldat. Vi ses där!", "✅ Ja-svaret är skickat. Putsa kängorna."],
+    maybe: ["🤔 Kanske, alltså. Generalen tar det som ett halvt ja.", "🤔 Ett kanske är bättre än inget. Vi håller en stol varm.",
       "🤔 Noterat: kanske. Bestäm dig före start, korpral.", "🤔 Halvvägs ute. Vi får se."],
-    no: ["❌ Kan int'. Inga sura miner – nästa gång!", "❌ Avböjt. Fronten klarar sig, men saknar dig.", "❌ Noterat. Vila ä oxå bra.",
+    no: ["❌ Kan inte. Inga sura miner – nästa gång!", "❌ Avböjt. Fronten klarar sig, men saknar dig.", "❌ Noterat. Vila är också bra.",
       "❌ Okej, du stannar i baracken den här gången."],
-    added: ["📨 {n} till ä inbjudna. Ju fler desto roligare.", "📨 Förstärkning kallad: {n} till.", "📨 {n} nya namn på listan."],
-    cancelled: ["Inställd. Truppen ä underrättad i appen.", "Inbjudan ä inställd. Inga problem, soldat."],
+    added: ["📨 {n} till är inbjudna. Ju fler desto roligare.", "📨 Förstärkning kallad: {n} till.", "📨 {n} nya namn på listan."],
+    cancelled: ["Inställd. Gruppen är underrättad i appen.", "Inbjudan är inställd. Inga problem, soldat."],
     inviteIn: ["📨 {namn} bjöd in dig: {titel}, {nar}", "📨 Ny inbjudan från {namn}: {titel}, {nar}", "📨 {namn} vill ha med dig: {titel}, {nar}"],
     // ticker: events (tonight / tomorrow / later / quiet) + invites (private, only participants see them)
-    tkTonight: ["📅 Ikväll {tid}: {title} på {bar}", "📅 Ikväll kl {tid} kör {bar} {title}. Hä ä bara å gå.",
+    tkTonight: ["📅 Ikväll {tid}: {title} på {bar}", "📅 Ikväll kl {tid} kör {bar} {title}. Det är bara att gå.",
       "🎺 Signal: {title} på {bar} ikväll {tid}. Uppställning i tid!", "📻 Radion sprakar: {title} på {bar}, {tid}. Över.",
-      "🪖 Kvällens uppdrag: {title} på {bar} kl {tid}.", "📅 Tyst i stan? Int' på {bar} – {title} kl {tid}.",
-      "🥁 Trumman går för {title} på {bar} {tid}. Dalregementet ä kallat."],
+      "🪖 Kvällens uppdrag: {title} på {bar} kl {tid}.", "📅 Tyst i stan? Inte på {bar} – {title} kl {tid}.",
+      "🥁 Trumman går för {title} på {bar} {tid}. Dalregementet är kallat."],
     tkTomorrow: ["📅 I morgon: {title} på {bar}", "📅 I morron {tid}: {title} på {bar}. Spara krafterna, soldat.",
       "🗓️ Underrättelse för i morron: {bar} kör {title} kl {tid}.", "📅 Planera fälttåget: {title} på {bar} i morron {tid}."],
     tkLater: ["📅 {Dag}: {title} på {bar} kl {tid}", "🗓️ I almanackan: {title} på {bar}, {dag} {tid}.",
-      "📅 Kommande: {title} på {bar} {dag}. Skriv upp dä i kalendern.", "🔭 Spaning framåt: {dag} blir dä {title} på {bar}."],
-    tkQuiet: ["📅 Lugnt ikväll? {dag} smäller dä: {title} på {bar}.", "🦗 Tomt på stan nu, men {dag} {tid} ä dä {title} på {bar}."],
+      "📅 Kommande: {title} på {bar} {dag}. Skriv upp det i kalendern.", "🔭 Spaning framåt: {dag} blir det {title} på {bar}."],
+    tkQuiet: ["📅 Lugnt ikväll? {dag} smäller det: {title} på {bar}.", "🦗 Tomt på stan nu, men {dag} {tid} är det {title} på {bar}."],
     tkInvG: ["📨 {n} i {grupp} ska till {bar} {dag}", "📨 {grupp} samlas {dag} {tid} vid {bar}. {n} har anmält sig."],
     tkInv: ["📨 {n} har sagt ja till {title} {dag}. Ska du med?", "📨 Inbjudan: {title} {dag} {tid} – {n} kommer, {m} kanske.",
-      "📨 {title} {dag}: {n} soldater anmälda. Ä du en av dom?", "📨 {bar} {dag} {tid}: {n} ur gänget ä på väg.",
+      "📨 {title} {dag}: {n} soldater anmälda. Är du en av dem?", "📨 {bar} {dag} {tid}: {n} ur gänget är på väg.",
       "📨 {n} ska till {bar} {dag}. Generalen har godkänt."],
     tkSoon: ["⏳ Om {om}: {title}. {n} kommer."]
   };
   function errText(c) {
     var s = { invalid_invite: "Kolla titeln, tiden (inom 30 dagar) och platsen. Inga länkar.", no_invitees: "Välj minst en kompis att bjuda in.",
-      too_many: "Max 60 inbjudna per inbjudan. Generalen har int' plats för fler.", slow_down: "Lugn i stormen – max 30 inbjudningar om dan.",
-      invite_not_found: "Den inbjudan finns int' (eller så ä du int' med i den).", invite_over: "Inbjudan ä slut eller inställd.",
-      not_member: "Du ä int' med i den gruppen.", error: "Dä gick int'. Försök igen." };
+      too_many: "Max 60 inbjudna per inbjudan. Generalen har inte plats för fler.", slow_down: "Lugn i stormen – max 30 inbjudningar om dan.",
+      invite_not_found: "Den inbjudan finns inte (eller så är du inte med i den).", invite_over: "Inbjudan är slut eller inställd.",
+      not_member: "Du är inte med i den gruppen.", error: "Det gick inte. Försök igen." };
     var e = { invalid_invite: "Check title, time (within 30 days) and place.", no_invitees: "Pick at least one friend.", too_many: "Max 60 people per invite.",
       slow_down: "Easy – max 30 invites a day.", invite_not_found: "That invite is gone.", invite_over: "That invite is over.", error: "That did not work." };
     return sv() ? s[c] || s.error : e[c] || e.error;
@@ -293,7 +293,7 @@
     return flP;
   }
   // d-social (design 10 + 11, I-114): ONE status line, the state first, no emoji (the avatar ring / dot says "out" too).
-  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : L("Int' ute", "Not out"); }
+  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : L("Inte ute", "Not out"); }
   function statusEl(p) {
     var dem = demonym(p.home_town);
     return A.el("small", { class: "muted" }, [A.el("span", { class: "nr-st", text: statusText(p) }), dem ? " · " + dem : null]);
@@ -412,7 +412,6 @@
     });
     body.appendChild(bar); body.appendChild(gPane); body.appendChild(fPane);
     show(tab);
-    quickBox(gPane);
   }
   function openFriendsTab() {
     if (!A || !A.LIVE || !A.showGroups) return false;
@@ -421,87 +420,14 @@
     return true;
   }
 
-  /* ---------- E1 quick invite: map → Grupper → a group pill → the app in the share sheet = 3 taps (was 5) ----------
-     The SAME links as the JOIN sheet (join.js openInvite): the link card when CARDS is on, else ?join=CODE / ?invite=1,
-     plus &by=<my name>. Old and new app versions read these links, so an invite works on both. The QR + the group code
-     stay one tap away (the QR button opens the JOIN sheet). No navigator.share → copy the text + link, one toast. */
-  var QG = [], qBox = null, qObs = null;
-  var QS = {
-    g: [["Häng med i {g} på PintsNow. Ett tryck så ser du gänget på kartan:", "Join {g} on PintsNow. One tap and you see the gang on the map:"],
-      ["{g} söker förstärkning. Tryck på länken så ä du med:", "{g} needs backup. Tap the link and you are in:"],
-      ["Inkallelse till {g}! Länken här, inga frågor:", "You are drafted into {g}! Link here, no questions asked:"],
-      ["Gänget i {g} ä på kartan. Kom med:", "The {g} gang is on the map. Come along:"]],
-    a: [["Kolla PintsNow – kartan som visar var kompisarna ä ikväll:", "Check out PintsNow – the map that shows where your friends are tonight:"],
-      ["Rekrytering pågår! PintsNow, kartan för gänget:", "Recruiting now! PintsNow, the map for the gang:"]],
-    sub: [["Ensam på kartan? Kalla in förstärkning.", "Alone on the map? Call in backup."], ["Fler kompisar, roligare karta.", "More friends, a better map."],
-      ["Rekrytera en kompis. Ingen mönstring krävs.", "Recruit a friend. No medical exam needed."]]
-  };
-  function qPick(key) { var x = pick("q" + key, QS[key]); return L(x[0], x[1]); }
+  // The SAME link as the JOIN sheet (join.js openInvite): the link card when CARDS is on, else ?join=CODE / ?invite=1, plus &by=<my name>.
   function cleanBy(s) { return String(s || "").replace(/[<>"'&\\\/]/g, "").replace(/\s+/g, " ").trim().slice(0, 24); }   // = join.js cleanBy
   function quickLink(g) {
     var code = g && g.code ? U.cleanCode(g.code) : "", by = cleanBy(myName() || U.ls.get("olnu.name", "")), C = window.CARDS, card = "";
     try { if (C && C.on && C.on()) card = code ? C.joinUrl(code) : C.inviteUrl(); } catch (e) {}
-    var u = card || (location.origin + location.pathname + (code ? "?join=" + encodeURIComponent(code) : "?invite=1"));
+    var u = card || (window.OLNU_BASE() + (code ? "?join=" + encodeURIComponent(code) : "?invite=1"));
     u = by ? u + (u.indexOf("?") >= 0 ? "&" : "?") + "by=" + encodeURIComponent(by) : u;
     return u + (u.indexOf("?") >= 0 ? "&" : "?") + "src=invite";   // growth1: = join.js withSrc (counted by js/srcount.js, 0550)
-  }
-  function qCopy(text, done) {
-    var fb = function () {
-      try {
-        var t = A.el("textarea", { readonly: "", style: "position:fixed;top:-100px;opacity:0" }); t.value = text; document.body.appendChild(t);
-        t.select(); var r = document.execCommand("copy"); t.remove(); if (r) done();
-      } catch (e) {}
-    };
-    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fb); return; } } catch (e) {}
-    fb();
-  }
-  // navigator.share runs inside the tap (iOS needs that): the link is built synchronously.
-  function quickShare(g) {
-    var url = quickLink(g), text = g ? fill(qPick("g"), { g: g.name || "PintsNow" }) : qPick("a");
-    var copied = function () { try { A.toast(L("Länken ä kopierad. Klistra in den i chatten.", "Link copied. Paste it in the chat."), { id: "jn" }); } catch (e) {} };
-    if (navigator.share) {
-      try { navigator.share({ title: "PintsNow", text: text, url: url }).catch(function (e) { if (!e || e.name !== "AbortError") qCopy(text + " " + url, copied); }); return; } catch (e) {}
-    }
-    qCopy(text + " " + url, copied);
-  }
-  function qCollect() {
-    var list = qBox && qBox.parentNode ? qBox.parentNode.querySelector(".glist") : null;
-    if (!list) return;
-    var cards = list.querySelectorAll(".gcard");
-    if (!cards.length && list.children.length === 1 && list.textContent.trim() === "…") return;   // still loading: keep the last groups
-    QG = [].map.call(cards, function (li) { return li.__invG || li.__g; }).filter(function (g) { return g && g.code; });
-    qDraw();
-  }
-  function qDraw() {
-    if (!qBox) return;
-    var gs = QG.slice(0, 4), row = qBox.querySelector(".inv-q-row");
-    // fixD P-29: the title is a whole phrase; "Till:" sits over the group pills (was "Bjud in en kompis till" + pills, read as cut off)
-    qBox.querySelector(".inv-q-to").textContent = L("Bjud in en kompis", "Invite a friend");
-    var lbl = qBox.querySelector(".inv-q-lbl");
-    if (lbl) { lbl.textContent = L("Till:", "To:"); lbl.hidden = !gs.length; }
-    row.innerHTML = "";
-    (gs.length ? gs : [null]).forEach(function (g) {
-      var name = g ? g.name || L("gruppen", "the group") : L("Dela länken till appen", "Share the app link");
-      var b = A.el("button", { type: "button", class: "inv-q-p", "data-code": g ? U.cleanCode(g.code) : "",
-        "aria-label": g ? L("Bjud in till ", "Invite to ") + name : L("Bjud in en kompis till PintsNow", "Invite a friend to PintsNow"),
-        onclick: function () { quickShare(g); } }, [A.el("span", { class: "inv-q-pi", "aria-hidden": "true", html: saIc("share") }), A.el("span", { class: "inv-q-pt", text: name })]);
-      row.appendChild(b);
-    });
-  }
-  function quickBox(gPane) {
-    if (qObs) { try { qObs.disconnect(); } catch (e) {} qObs = null; }
-    var qr = A.el("button", { type: "button", class: "inv-q-qr", "aria-label": L("Visa QR-kod och gruppkod", "Show QR code and group code"), title: L("QR-kod", "QR code"), html: saIc("qr"),
-      onclick: function () { var J = window.JOIN; if (!J) return; if (QG[0]) J.openGroup(QG[0], false); else J.openApp(); } });
-    qBox = A.el("section", { class: "inv-q", "aria-label": L("Bjud in", "Invite") }, [
-      A.el("div", { class: "inv-q-h" }, [A.el("span", { class: "inv-q-i", "aria-hidden": "true", html: saIc("user-plus") }),
-        A.el("span", { class: "inv-q-t" }, [A.el("b", { class: "inv-q-to" }), A.el("small", { text: qPick("sub") })]), window.JOIN ? qr : null]),
-      A.el("p", { class: "inv-q-lbl", hidden: "" }), A.el("div", { class: "inv-q-row" })]);
-    var h3 = gPane.querySelector("h3");
-    gPane.insertBefore(qBox, h3 || gPane.firstChild);
-    qDraw();
-    var list = gPane.querySelector(".glist");
-    if (list && window.MutationObserver) { qObs = new MutationObserver(qCollect); qObs.observe(list, { childList: true }); }
-    qCollect();
   }
 
   /* ---------- friend picker ---------- */
@@ -528,7 +454,7 @@
       var q = String(search.value || "").toLowerCase().trim();
       list.innerHTML = "";
       var rows = people.filter(function (p) { return !q || String(p.name || "").toLowerCase().indexOf(q) >= 0; });
-      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med vänkod.", "No friends yet.") })); return; }
+      if (!rows.length) { list.appendChild(A.el("li", { class: "muted", text: people.length ? L("Ingen med det namnet.", "No match.") : L("Inga vänner än. Gå med i en grupp eller lägg till med en kompis kod.", "No friends yet.") })); return; }
       rows.forEach(function (p) {
         var id = "inv-pk-" + p.key;
         var cb = A.el("input", { type: "checkbox", id: id, value: p.key });
@@ -801,7 +727,7 @@
     // Answer
     if (j.live && j.status === "open" && !j.mine) {
       var seg = el("div", { class: "tabs inv-ans", role: "radiogroup", "aria-label": L("Ditt svar", "Your answer") });
-      [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["no", L("❌ Kan int'", "❌ Can't")]].forEach(function (a) {
+      [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["no", L("❌ Kan inte", "❌ Can't")]].forEach(function (a) {
         seg.appendChild(el("button", { type: "button", role: "radio", "aria-checked": String(j.my_answer === a[0]), "aria-selected": String(j.my_answer === a[0]),
           "data-a": a[0], text: a[1], onclick: function (ev) { doAnswer(j, a[0], false, ev.currentTarget); } }));
       });
@@ -810,7 +736,7 @@
     try { if (window.EVCHAT && window.EVCHAT.inviteBox) window.EVCHAT.inviteBox(box, j); } catch (e) {}
     try { if (window.EVLINK && window.EVLINK.inviteBox) window.EVLINK.inviteBox(box, j); } catch (e) {}   // social2
     // People
-    var groups = [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["none", L("⏳ Int' svarat", "⏳ No answer")], ["no", L("❌ Kan int'", "❌ Can't")]];
+    var groups = [["yes", L("✅ Kommer", "✅ Coming")], ["maybe", L("🤔 Kanske", "🤔 Maybe")], ["none", L("⏳ Inte svarat", "⏳ No answer")], ["no", L("❌ Kan inte", "❌ Can't")]];
     groups.forEach(function (g) {
       var ps = (j.people || []).filter(function (p) { return p.answer === g[0]; });
       if (!ps.length) return;
@@ -858,7 +784,7 @@
         go.disabled = true;
         call("invite_add", { p_id: j.id, p_keys: pk.keys(), p_group_ids: pk.groupIds(), p_name: myName() }).then(function (r) {
           go.disabled = false;
-          if (r.error) { var c = codeOf(r.error); A.toast(c === "no_invitees" ? L("Dom ä redan inbjudna.", "Already invited.") : errText(c), { err: true }); return; }
+          if (r.error) { var c = codeOf(r.error); A.toast(c === "no_invitees" ? L("De är redan inbjudna.", "Already invited.") : errText(c), { err: true }); return; }
           var d = A.parseData(r.data);
           push({ event: "invite", invite_id: j.id });
           A.toast(sv() ? fill(pick("add", T.added), { n: d.added || 0 }) : "📨 " + (d.added || 0) + " more invited.");
@@ -1001,7 +927,7 @@
     d.innerHTML = "<b>" + esc(L("Kartan", "The map")) + "</b>" +
       '<span><i class="lg-pin" aria-hidden="true"></i>' + esc(L("Pins = folk som dricker just nu", "Pins = people drinking now")) + "</span>" +
       '<span><i class="lg-heat" aria-hidden="true"></i>' + esc(L("Gul–röd glöd = värme ikväll (live + kvällens spår, försvinner kl 05)", "Glow = heat tonight (live + tonight's trail, gone at 05:00)")) + "</span>" +
-      '<span><i class="lg-ghost" aria-hidden="true"></i>' + esc(L("Grå moln = senaste dagarna, int' live (bleknar på 3 dar; syns när dä ä lugnt, eller i Spökläge).",
+      '<span><i class="lg-ghost" aria-hidden="true"></i>' + esc(L("Grå moln = senaste dagarna, inte live (bleknar på 3 dagar; syns när det är lugnt, eller i Spökläge).",
         "Grey clouds = the last few days, not live (they fade over 3 days).")) + "</span>" +
       // followups (R1-36): no emoji in the legend; the invite line gets the PNI envelope (the map pin itself keeps its art)
       "<span>" + (window.PNI && window.PNI.has("mail") ? window.PNI.svg("mail", "lg-inv") : '<i class="lg-inv" aria-hidden="true"></i>') +
@@ -1055,7 +981,7 @@
     applyText: function () { var l = document.querySelector("#attrib-pop .inv-legend"); if (l) { l.remove(); legend(); } },
     groupsSheet: function (body) { groupsSheet(body); },
     groupCard: function (g, li) { if (li && g) li.__invG = g; },   // E1: the quick invite pills read the drawn group cards
-    quickShare: function (g) { if (A) quickShare(g || null); }, quickLink: function (g) { return quickLink(g || null); },
+    quickLink: function (g) { return quickLink(g || null); },
     hudChipsHTML: function () { return chipHTML(); },
     hudClick: function (action, b) {
       if (action !== "inv") return;

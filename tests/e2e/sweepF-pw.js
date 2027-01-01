@@ -168,10 +168,10 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
       await shot(page, "event-detail");
       await page.evaluate(() => { const b = document.querySelector("#sheet-body .evs-detail .evs-inv"); if (b) b.click(); }); await wait(page, 500);
       const inv = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .evs-d-invrow button")].map((x) => { const r = x.getBoundingClientRect(); return { t: x.textContent.trim(), h: r.height }; }));
-      ok("T-38 'Bjud in' holds 'Bjud in gänget' + 'Välj vänner' (44 px)", inv.length === 2 && inv[0].t === "Bjud in gänget" && inv[1].t === "Välj vänner" && inv.every((x) => x.h >= 44), inv);
+      ok("T-38 'Bjud in' holds 'Bjud in gruppen' + 'Välj vänner' (44 px)", inv.length === 2 && inv[0].t === "Bjud in gruppen" && inv[1].t === "Välj vänner" && inv.every((x) => x.h >= 44), inv);
       await shot(page, "event-invite");
       await page.evaluate(() => document.getElementById("pn-back").click()); await wait(page, 900);
-      const back = await page.evaluate(() => ({ det: !!document.querySelector("#sheet-body .evs-detail"), list: document.querySelectorAll("#sheet-body .evs-row").length, open: !document.getElementById("sheet").hidden }));
+      const back = await page.evaluate(() => ({ det: !!document.querySelector("#sheet-body .evs-detail"), list: document.querySelectorAll("#sheet-body .evs-hero, #sheet-body .evs-row").length, open: !document.getElementById("sheet").hidden }));
       ok("T-38 header ‹ goes back to the list (sheet stays open)", !back.det && back.list > 0 && back.open, back);
       ok("event: no page errors", errs.length === 0, errs);
       await ctx.close();
@@ -231,8 +231,9 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
         const keep = window.OLNU_PEN; window.OLNU_PEN = null;
         window.FORFEST.open(null);
         const out = []; for (let i = 0; i < 40; i++) for (const k of ["k1", "k2", "d3"]) out.push(JSON.stringify(window.FORFEST._pen(k)));
-        window.OLNU_PEN = keep; window.FORFEST.close && window.FORFEST.close();
-        return { nodrink: window.FORFEST._state().nodrink, klunk: out.filter((x) => /klunk(?! vatten)|klunkar/.test(x)).length, n: out.length };   // "en klunk vatten" = water
+        window.OLNU_PEN = keep; const nodrink = window.FORFEST._state().nodrink;   // read before close: since R-64 the game closes at once
+        window.FORFEST.close && window.FORFEST.close();
+        return { nodrink, klunk: out.filter((x) => /klunk(?! vatten)|klunkar/.test(x)).length, n: out.length };   // "en klunk vatten" = water
       });
       ok("T-02 Förfest without the penalty table: 'Utan dricka' on from the start, never a drink 'klunk' (water is fine)", !ff.none && ff.nodrink === true && ff.klunk === 0 && ff.n === 120, ff);
       await ctx.close();

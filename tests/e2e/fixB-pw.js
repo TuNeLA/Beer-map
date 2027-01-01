@@ -101,6 +101,7 @@ async function p02p12(browser) {
   // P-12 first: the strip after an accepted ÖL!
   await page.evaluate(() => document.getElementById("btn-beer").click());
   await page.waitForFunction(() => { const s = document.querySelector(".bp-strip"); return s && !s.hidden; }, null, { timeout: 8000 }).catch(() => {});
+  await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });   // R-29: the slim line first; "Sök" = the full panel
   await wait(page, 500);
   await shot(page, "p12-strip");
   const s = await page.evaluate(() => {
@@ -138,6 +139,7 @@ async function p02p12(browser) {
   await boot(c2.page);
   await c2.page.evaluate(() => document.getElementById("btn-beer").click());
   await c2.page.waitForFunction(() => { const s = document.querySelector(".bp-strip"); return s && !s.hidden; }, null, { timeout: 8000 }).catch(() => {});
+  await c2.page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); });
   await wait(c2.page, 500);
   if (SHOTS) await c2.page.screenshot({ path: SHOTS + "p12-strip-360.png" });
   const o360 = await c2.page.evaluate(() => { const st = document.querySelector(".bp-strip"); if (!st || st.hidden) return { up: false };

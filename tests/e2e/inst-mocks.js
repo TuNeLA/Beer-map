@@ -16,7 +16,7 @@ function data(fn, body, st) {
       { name: "Oskar", k: "k2", is_me: false, beers: 5 + st.bump, others: 0, live: true, total: 120, meriter: 30 },
       { name: "Nisse", k: "k3", is_me: false, beers: 0, others: 0, live: false, total: 3, meriter: 1 }];
     case "group_msgs": return body.p_after_id > 0 ? [] : [
-      { id: 1, name: "Lisa", body: "Va ä ni?", created_at: iso(50), is_me: false },
+      { id: 1, name: "Lisa", body: "Va är ni?", created_at: iso(50), is_me: false },
       { id: 2, name: "Oskar", body: "La Parma!", created_at: iso(40), is_me: false },
       { id: 3, name: "Anton", body: "Kommer", created_at: iso(30), is_me: true }];
     case "group_now": return { v: 1, now: new Date().toISOString(), members: 5, out: [

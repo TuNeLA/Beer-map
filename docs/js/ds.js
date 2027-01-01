@@ -9,7 +9,9 @@
       Profil · Kompisar & pass · Din statistik · Notiser & ljud · Integritet & säkerhet · Karta ·
       Skoj & överraskningar · Om & hjälp (· Mer for an unknown future block).
       Each block becomes one .ds-item row in a .ds-list card. Late blocks (async hooks) are sorted the same way.
-   Missing parts = no change. Public: window.DS = { organizeSettings }. */
+   6. R-22: the top of a sheet has the colour of its area (ds.css "AREA COLOURS"). The title decides (AREA_OF below); a module
+      says it itself with DS.area("group", "small line under the title"). A new title (another sheet) clears it.
+   Missing parts = no change. Public: window.DS = { organizeSettings, keepLast, area }. */
 (function () {
   "use strict";
   var sv = function () { try { return (localStorage.getItem("olnu.lang") || "sv") !== "en"; } catch (e) { return true; } };
@@ -40,7 +42,7 @@
     if (/namn|name|hemstad|home ?town|språk|language/i.test(t)) return "profil";
     if (/notis|notif|ljud|sound/i.test(t)) return "notis";
     if (/social|säkerhet|safety|topplist|top ?list|leaderboard|integritet|privacy|spök|ghost/i.test(t)) return "integ";
-    if (/wrapped|bakis|hangover|statistik|stats/i.test(t)) return "stat";
+    if (/tillbakablick|look back|dagen efter|day after|wrapped|bakis|statistik|stats/i.test(t)) return "stat";
     if (/skoj|fun|överrask|surprise/i.test(t)) return "skoj";
     if (/kartstil|map style|karta|\bmap\b/i.test(t)) return "karta";
     if (/kompis|vänner|friend|pass/i.test(t)) return "vanner";
@@ -70,9 +72,9 @@
     if (/göm min pin|hide my pin|spökläge|ghost/i.test(t)) return "integ";
     if (/radera|delete/i.test(t)) return "integ";
     if (/integritet|privacy/i.test(t) && has(n, ".btn")) return "integ";
-    if (/flytta|flyttkod|move|transfer/i.test(t)) return "konto";
+    if (/flytta|kod till ny telefon|flyttkod|move|transfer/i.test(t)) return "konto";
     if (/introduktion|intro/i.test(t)) return "om";
-    if (/uniform|din kväll|your night|bakis|hangover|wrapped|månaden|month|året|year/i.test(t)) return "stat";
+    if (/uniform|din kväll|your night|dagen efter|day after|tillbakablick|look back|bakis|wrapped|månaden|month|året|year/i.test(t)) return "stat";
     if (/kapsyl|överrask|skaka|surprise|shake|bottle ?cap/i.test(t)) return "skoj";
     return hs || "mer";
   }
@@ -110,7 +112,7 @@
       var head = null, headUsed = false, cur = null, curSec = null, pend = [];
       function newItem(el, key) {
         var it = document.createElement("div"); it.className = "ds-item";
-        var block = has(el, "#set-name, .seg") || (el.classList.contains("row") && el.querySelectorAll(".btn").length > 1 && head && /wrapped/i.test(txt(head)));
+        var block = has(el, "#set-name, .seg") || (el.classList.contains("row") && el.querySelectorAll(".btn").length > 1 && head && /tillbakablick|look back|wrapped/i.test(txt(head)));
         if (block) it.classList.add("ds-blk");
         if (has(el, ".bm-seg")) it.classList.add("ds-karta");
         if (has(el, ".btn-danger") && !has(el, ".sos-block")) it.classList.add("ds-danger");
@@ -155,6 +157,45 @@
     return true;
   }
 
+  /* ---------- 6. area colours (R-22) ---------- */
+  // The whole title must match: a group called "Event" is rare, a bar or a group name with one of these words in it is not.
+  var AREA_OF = [
+    ["group", /^(grupper|groups|vänner|friends|skapa grupp|gå med|inkorg|inbox|ute nu( i .+)?|out now( in .+)?|bjud in( fler)?|invite( more)?|lägg till vän|add friend|gruppen ikväll|the group tonight)$/i],
+    ["event", /^(event|events|ikväll|tonight|ikväll i .+|tonight in .+|tidigare event|past events)$/i],
+    ["bar", /^(ställen nära dig|öppet nu|open now|nattmat öppet nu|late-night food open now|systemet|systembolaget|rapportera pris|report a price|lägg till ställe här|add a place here|rätta öppettiderna|fix the opening hours|när stänger de ikväll\?|when do they close tonight\?)$/i],
+    ["safe", /^(hem|home|ta dig hem|get home( safe)?|följ mig hem|walk me home|hämta mig|pick me up|kompisvakt|buddy check|kom alla hem\?|did everyone get home\?|kör inte ikväll|do not drive tonight|hemma område|home area|ingen fick ditt sos|nobody got your sos|ditt sos gick inte iväg|your sos was not sent|sos nådde .+|sos reached .+)$/i],
+    ["beer", /^(vilken öl\?|which beer\?|mina öl|my beers|annan dryck|other drink|glömt en dryck\?|forgot a drink\?)$/i],
+    ["me", /^(min kväll|my night|din kväll|your night|inställningar|settings|min karaktär|my character|garderob|wardrobe|ölpasset|beer passport|poäng|points|min uniform|my uniform|min kod & qr|my code & qr)$/i],
+    ["game", /^(spel|games)$/i]
+  ];
+  var said = null, areaMo = null;   // said = { name, sub, title } from DS.area
+  function plain(s) { return String(s || "").replace(/[^\p{L}\p{N}?&]+/gu, " ").trim().toLowerCase(); }
+  function areaOf(title) {
+    var s = plain(title), hit = null;
+    AREA_OF.some(function (a) { if (a[1].test(s)) { hit = a[0]; return true; } return false; });
+    return hit;
+  }
+  function paintArea() {
+    var sh = document.getElementById("sheet"), t = document.getElementById("sheet-title");
+    if (!sh || !t) return;
+    if (said && said.title !== plain(txt(t))) said = null;
+    var name = said ? said.name : areaOf(txt(t));
+    [].slice.call(sh.classList).forEach(function (c) { if (c.indexOf("area-") === 0 && c !== "area-" + name) sh.classList.remove(c); });
+    if (name) sh.classList.add("area-" + name);
+    var sub = t.parentNode.querySelector(":scope > .area-sub"), s = said && said.sub;
+    if (!s) { if (sub) sub.remove(); return; }
+    if (!sub) { sub = document.createElement("p"); sub.className = "area-sub"; t.parentNode.insertBefore(sub, t.nextSibling); }
+    if (sub.textContent !== s) sub.textContent = s;
+  }
+  // DS.area("event", "3 saker händer"): call it in the build of a sheet, or again when the number changes. DS.area(null) = no colour.
+  function area(name, sub) {
+    var t = document.getElementById("sheet-title");
+    if (!t) return;
+    if (areaMo) areaMo.takeRecords();
+    said = { name: name || null, sub: sub ? String(sub) : "", title: plain(txt(t)) };
+    paintArea();
+  }
+
   /* ---------- wiring ---------- */
   function scan() {
     var body = document.getElementById("sheet-body");
@@ -182,7 +223,8 @@
       scan();
     }
     var t = document.getElementById("sheet-title");
-    if (t) { new MutationObserver(title).observe(t, { childList: true, characterData: true, subtree: true }); title(); }
+    if (t) { new MutationObserver(title).observe(t, { childList: true, characterData: true, subtree: true }); title();
+      areaMo = new MutationObserver(paintArea); areaMo.observe(t, { childList: true, characterData: true, subtree: true }); paintArea(); }
     document.addEventListener("click", function (e) {
       var row = e.target && e.target.closest && e.target.closest(".toggle-row");
       if (!row || e.target.closest("button, a, input, select, textarea, label")) return;
@@ -190,6 +232,6 @@
       if (sw && !sw.disabled) sw.click();
     });
   }
-  window.DS = { organizeSettings: organizeSettings, keepLast: keepLast };
+  window.DS = { organizeSettings: organizeSettings, keepLast: keepLast, area: area, areaOf: areaOf };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

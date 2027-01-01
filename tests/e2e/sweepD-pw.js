@@ -137,13 +137,13 @@ const head = (page) => page.evaluate(() => {
     ok("no page errors (iconizer)", errs.length === 0, errs);
     await ctx.close();
   }
-  // ---------- 4. Grupper + Vänner: one person token (T-33): the "vänner ute nu" card and every Vänner row have a face ----------
+  // ---------- 4. Grupper + Vänner: one person token (T-33): the first group's card and every Vänner row have a face ----------
   {
     const { ctx, page, errs } = await open(browser);
     await page.evaluate(() => document.getElementById("btn-groups").click()); await wait(page, 2200);
-    const g = await page.evaluate(() => { const f = [...document.querySelectorAll(".pn-out .pn-out-faces > span")];
+    const g = await page.evaluate(() => { const f = [...document.querySelectorAll(".grp .grp-faces > span")];
       return f.map((s) => (s.querySelector("img") ? "img" : s.querySelector(".pnav") ? "pnav" : s.querySelector("svg") ? "cap" : "?")); });
-    ok("T-33: Grupper 'vänner ute nu' faces = character image or PN.pnav (no bottle caps)", g.length > 0 && g.every((x) => x === "img" || x === "pnav"), g);
+    ok("T-33: the faces on the first group's card (R-24) = character image or PN.pnav (no bottle caps)", g.length > 0 && g.every((x) => x === "img" || x === "pnav"), g);
     await page.evaluate(() => { const b = document.querySelector('.inv-tabs button[data-t="f"]'); if (b) b.click(); });
     await page.waitForSelector("#sheet-body .nr-flist > .nr-frow .nr-fmain", { timeout: 15000 }).catch(() => {});
     await wait(page, 800);

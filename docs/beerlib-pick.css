@@ -77,3 +77,18 @@
 .bmp-none{margin:var(--sp-3) 0;color:var(--ds-muted);font:400 var(--fs-16)/22px var(--ds-sans)}
 .bmp .bl-cf{margin-right:var(--sp-1)}
 @media (prefers-reduced-motion: reduce){.bp-strip.bmp{animation:none}}
+
+/* R-29 (I-167): the slim line after ÖL!, above "Annat" and the round map buttons */
+.bp-strip.bmp.bp-slim{left:var(--ds-3);right:var(--ds-3);margin:0;max-width:400px;max-height:none;border-radius:var(--ds-r-2)}
+.bmp-line{display:flex;flex-direction:column;padding:0 var(--ds-3) var(--ds-3)}
+.bmp-lh{display:flex;align-items:center;justify-content:space-between;margin-right:calc(-1 * var(--ds-3))}
+.bmp-lt{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.bp-strip.bmp .bp-st-x.bmp-lx{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
+.bmp-lx svg{width:18px;height:18px}
+.bmp-lr{display:flex;flex-wrap:wrap;gap:var(--ds-2)}
+.bmp-lc{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);min-width:44px;min-height:44px;margin:0;padding:0 var(--ds-3);border:0;border-radius:var(--ds-r-1);
+  background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.bmp-lc.bmp-lmy{flex:1 1 0;min-width:76px;background:var(--area-beer-bg);color:var(--area-beer-fg)}
+.bmp-lmy>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bmp-lc svg{width:18px;height:18px;flex:none}
+.bmp-lc:focus-visible,.bmp-lx:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}

@@ -125,7 +125,7 @@
     var P = W("PUSH");
     var ok = false; try { ok = !!(A.PUSH_ON && P && P.supported && P.supported() && Notification.permission === "default" && (!P.want || P.want() !== "0")); } catch (e) { ok = false; }
     if (!ok) return null;
-    var txt = h("span", { class: "fn2-pt" }, [h("b", { text: L("Få en notis när gänget drar ut", "Get a notification when your friends go out") }),
+    var txt = h("span", { class: "fn2-pt" }, [h("b", { text: L("Få en notis när gruppen drar ut", "Get a notification when your friends go out") }),
       h("small", { text: L("Max en per kväll om vänner ute. Aldrig mitt i natten.", "Max one a night about friends out. Never in the middle of the night.") })]);
     var b = h("button", { type: "button", class: "ds-btn ds-btn-secondary fn2-pb", text: L("Slå på", "Turn on") });
     var row = h("div", { class: "fn2-push" }, [h("span", { class: "fn2-pi", "aria-hidden": "true", html: ic("bell") }), txt, b]);
@@ -139,7 +139,7 @@
         row.innerHTML = "";
         row.appendChild(h("span", { class: "fn2-pi", "aria-hidden": "true", html: ic(on ? "check" : "bell-off") }));
         row.appendChild(h("span", { class: "fn2-pt", role: "status" }, [h("b", { text: on ? L("Notiser är på", "Notifications are on") : L("Notiser är av", "Notifications are off") }),
-          h("small", { text: on ? L("Du får veta när gänget drar ut.", "You will know when your friends go out.") : L("Du kan slå på dem i Inställningar.", "You can turn them on in Settings.") })]));
+          h("small", { text: on ? L("Du får veta när gruppen drar ut.", "You will know when your friends go out.") : L("Du kan slå på dem i Inställningar.", "You can turn them on in Settings.") })]));
       }, function () { b.disabled = false; });
     });
     return row;
@@ -148,9 +148,9 @@
     var x = h("button", { type: "button", class: "fn2-x", "aria-label": L("Stäng", "Close"), html: ic("x"), onclick: function () { close("close"); } });
     var head = h("div", { class: "fn2-h" }, [h("span", { class: "fn2-i", "aria-hidden": "true", html: ic("users") }),
       h("div", { class: "fn2-ht" }, [h("h2", { class: "fn2-t", id: "fn2-t", text: L("Vem är du ute med?", "Who are you out with?") }),
-        h("p", { class: "fn2-s", text: L("Bjud in gänget, så ser ni varandra på kartan.", "Invite your friends, then you see each other on the map.") })]), x]);
+        h("p", { class: "fn2-s", text: L("Bjud in gruppen, så ser ni varandra på kartan.", "Invite your friends, then you see each other on the map.") })]), x]);
     var inv = h("button", { type: "button", class: "ds-btn ds-btn-primary fn2-inv", html: ic("user-plus") + "<span></span>" });
-    inv.querySelector("span").textContent = L("Bjud in gänget", "Invite your friends");
+    inv.querySelector("span").textContent = L("Bjud in gruppen", "Invite your friends");
     inv.addEventListener("click", function () { create(inv); });
     var code = h("button", { type: "button", class: "ds-btn ds-btn-secondary fn2-code", text: L("Jag har en kod", "I have a code"),
       onclick: function () { close("code"); try { if (window.PN && PN.showJoin) PN.showJoin(); else if (A.showGroups) A.showGroups(); } catch (e) {} } });

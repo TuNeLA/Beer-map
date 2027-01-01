@@ -17,7 +17,7 @@
     "knas.what": "Vad hände?", "knas.ph": "T.ex. Checka in gjorde inget på Pitchers.",
     "knas.shot": "Skicka med skärmbilden", "knas.log": "Skicka med loggen",
     "knas.noshot": "Ingen skärmbild den här gången.", "knas.send": "Skicka", "knas.short": "Skriv vad som hände.",
-    "knas.thanks": "Tack! Vi kollar på det.", "knas.limit": "Max 5 om dagen. Tack för hjälpen, soldat!", "knas.fail": "Det gick int' att skicka. Försök igen.",
+    "knas.thanks": "Tack! Vi kollar på det.", "knas.limit": "Max 5 om dagen. Tack för hjälpen, soldat!", "knas.fail": "Det gick inte att skicka. Försök igen.",
     "knas.taking": "Tar en bild av skärmen …", "knas.left": "{n} kvar idag"
   };
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("sv-neutral", P); } catch (e) {}

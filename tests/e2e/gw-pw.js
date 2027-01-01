@@ -114,7 +114,7 @@ async function open(browser, o = {}) {
       const txt = await page.textContent("#jn-wel").catch(() => "");
       ok(kind + " 2 link_preview called", called("link_preview", (b) => b.p_kind === kind));
       ok(kind + " 2 no account before the tap", auth.length === 0 && !called(kind === "join" ? "join_preview" : "ev_preview"), auth);
-      ok(kind + " 2 card shows who + count", kind === "join" ? !/I gänget: Anton/.test(txt) && /2 ute nu/.test(txt) && /5 i gänget/.test(txt)   // ds59: names only after 18+
+      ok(kind + " 2 card shows who + count", kind === "join" ? !/I gruppen: Anton/.test(txt) && /2 ute nu/.test(txt) && /5 i gruppen/.test(txt)   // ds59: names only after 18+
         : /Pubquiz/.test(txt) && !/Lisa, Ida och Anton hänger med/.test(txt) && /3 kommer/.test(txt), txt);   // ds59: names only after 18+
       const btn = kind === "join" ? ".jn-joinbtn" : ".jn-evyes";
       ok(kind + " 2 big 'Jag hänger med', enabled", await page.evaluate((s) => { const b = document.querySelector(s); return !!b && /Jag hänger med/.test(b.textContent) && !b.disabled; }, btn));
@@ -123,7 +123,7 @@ async function open(browser, o = {}) {
       if (kind === "join") {   // ds59: 18+ before the join; the names show once 18+ is known
         ok("join 2 18+ asked before the join (no join_group yet)", await page.evaluate(() => !!document.querySelector(".jn-age")) && !called("join_group", () => true));
         await page.selectOption("#sf-age-year", "1990"); await wait(page, 300);
-        ok("join 2 names show after 18+", /I gänget: Anton, Lisa, Oskar och 2 till/.test(await page.textContent("#jn-wel")));
+        ok("join 2 names show after 18+", /I gruppen: Anton, Lisa, Oskar och 2 till/.test(await page.textContent("#jn-wel")));
         await page.click(".jn-age-go");
       }
       await wait(page, 2500);

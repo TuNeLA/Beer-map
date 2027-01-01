@@ -17,7 +17,7 @@
 // Body events (v16 EFTERÅT): {event:"medevac_check", check_id} -> "🚑 Lisa kollar på Oskar", {event:"voice", voice_id} -> röstskål.
 // Body events (v18 ETA): {event:"eta", eta_id} -> "🪖 Anton ä på marsch mot Pitchers. ETA 7 min." to mates already there.
 // Body events (v22 GRUPPCHEF): {event:"status_req", req_id} -> "📸 Lägesrapport! {namn} vill se läget – 10 min" to the group.
-// Body events (v27 SKÅLTIMMEN): {event:"skal_hour", hour_id} -> "🍻 SKÅLTIMMEN! 3 min – visa din dricka!" to the group;
+// Body events (v27 SKÅLTIMMEN): {event:"skal_hour", hour_id} -> "🍻 SKÅLTIMMEN! 3 min – visa var ni är" to the group;
 //   {event:"film", group_id, night} -> "Filmen är framkallad! 📸" to the group (engångskameran, 10:00).
 // 0195 📸 FILMSTART: {event:"film_start", group_id} -> "📸 Lisa har börjat fota med engångskameran – hoppa in!" to the
 //   group, once per group per night (film_starts claim). Push kind "film" (also the 10:00 roll), noisy.
@@ -621,7 +621,7 @@ export function helgRemindPayload(idx: number, streak: number, week: string) {
 // ---- v27 SKÅLTIMMEN + ENGÅNGSKAMERAN ----
 export const SKAL_HOUR_TITLE = "Skål! 3 min";
 export const SKAL_HOUR_BODIES: string[] = [
-  "Visa din dricka.",
+  "Visa var ni är.",   // r-clean (R-72): the place, never a drink
 ];
 export function skalHourPayload(idx: number, namn: string, groupName: string, hourId: number) {
   return {
@@ -678,7 +678,7 @@ export function pushCat(tag: string): string {
   if (/^olnu-(title|helg)-/.test(t)) return "kul";
   if (/^olnu-film(start)?-/.test(t)) return "film";   // 0195
   if (/^olnu-friend-/.test(t)) return "vanner";
-  if (/^olnu-(gang|winback)-/.test(t)) return "gang";   // ntf v2 (0390): gang streak + win-back
+  if (/^olnu-(gang|winback)-/.test(t)) return "gang";   // ntf v2 (0390): win-back (olnu-gang-: old pushes)
   if (/^olnu-spel-/.test(t)) return "spel";   // gminvite (0556): a game invite (direct, not paced, own off switch)
   if (/^olnu-(after|mom|game)-/.test(t)) return "kul";   // lane-after-0450: morning report, moments, game start
   if (/^olnu-skal2-/.test(t)) return "ute";   // bold: Skåltimmen v2 (paced, in the 4/night budget)
@@ -1173,19 +1173,6 @@ export function filmV2(groupName: string, n: number, groupId: string) {
       { v: "fi.4", title: "Mörkrummet är klart 📸", body: `${k} bilder från ${g} väntar på dig.` },
     ],
     url: `/?film=${groupId}`, tag: `olnu-film-${groupId}`, image: "./icons/ntf-film.png?v=1",
-  };
-}
-/** 🔥 Celebration of a group that met up N weekends in a row (never a "streak at risk" push). */
-export function gangStreakV2(groupName: string, streak: number, groupId: string) {
-  const g = nm(groupName, "Gänget"), s = Math.max(3, streak | 0);
-  return {
-    title: `${g}: ${s} helger i rad 🔥`, body: "Minst tre av er har setts varje helg. Snyggt.",
-    alts: [
-      { v: "gs.1", title: `${g}: ${s} helger i rad 🔥`, body: "Minst tre av er har setts varje helg. Snyggt." },
-      { v: "gs.2", title: `Ni har setts ${s} helger i rad`, body: `${g} håller ihop. Se historiken.` },
-      { v: "gs.3", title: `${s} helger i rad för ${g} 🔥`, body: "Ni ses mer än de flesta gäng. Bra jobbat." },
-    ],
-    url: "/?helg=1", tag: `olnu-gang-${groupId}`.slice(0, 120), dg: `${g}: ${s} helger i rad`,
   };
 }
 /** 👋 Win-back: once, only with real news from the gang. Honest: "we ask only once". */
@@ -1886,16 +1873,15 @@ async function v2Sent(admin: Admin, jobs: Job[]) {
   try { await admin.rpc("push_stats_sent", { p_rows: rows }); } catch (e) { console.warn("push_stats_sent", String(e)); }
 }
 type V2Ikv = { uid: string; names: string[] | null; n_ute: number; has_sub: boolean };
-type V2Gang = { uid: string; group_id: string; group_name: string | null; streak: number; has_sub: boolean };
 type V2Win = { uid: string; group_name: string | null; names: string[] | null; n_active: number };
-/** Cron (x-olnu-cron): Ikväll? with social proof, gang streak, win-back — each behind its own flag (the SQL checks too). */
+/** Cron (x-olnu-cron): Ikväll? with social proof, win-back — each behind its own flag (the SQL checks too). */
 async function v2Cron(admin: Admin, key: string) {
-  const res = { ikvall: 0, gang: 0, winback: 0, feed: 0, replay: 0 };
+  const res = { ikvall: 0, winback: 0, feed: 0, replay: 0 };
   await v2Load(admin);
   res.replay = await v2ReplayCron(admin, key);   // bold §3.7 (own flag bold_replay)
   if (!V2.on) return res;
   const now = Date.now();
-  const run = async (fnName: string, build: (r: Record<string, unknown>) => Record<string, unknown>, field: "ikvall" | "gang" | "winback") => {
+  const run = async (fnName: string, build: (r: Record<string, unknown>) => Record<string, unknown>, field: "ikvall" | "winback") => {
     try {
       const c = await keyRpc(key, fnName, { p_limit: 500 });
       const rows = (c.ok && Array.isArray(c.data) ? c.data : []) as Record<string, unknown>[];
@@ -1910,7 +1896,6 @@ async function v2Cron(admin: Admin, key: string) {
     } catch (e) { console.error("v2 cron", fnName, e); }
   };
   if (V2.flags.ikvall_proof) await run("ikvall_proof_claim", (r) => { const x = r as unknown as V2Ikv; return ikvallProofV2(x.names ?? [], Number(x.n_ute) || 2, now); }, "ikvall");
-  if (V2.flags.gang_streak) await run("gang_streak_claim", (r) => { const x = r as unknown as V2Gang; return gangStreakV2(x.group_name ?? "", Number(x.streak) || 3, x.group_id); }, "gang");
   if (V2.flags.winback) await run("winback_claim", (r) => { const x = r as unknown as V2Win; return winbackV2(x.group_name ?? "", x.names ?? [], Number(x.n_active) || 2); }, "winback");
   return res;
 }

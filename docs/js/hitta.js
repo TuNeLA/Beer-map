@@ -19,9 +19,9 @@
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
   function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   var T = {
-    found: ["📍 {n} ä hä · {d} {pil} {dir}", "📍 Spaning: {n} {d} {pil} {dir}", "📍 Målet lokaliserat: {n}, {d} {pil} {dir}", "📍 Där ä {n}! {d} {pil} {dir}"],
-    approx: ["📍 {n} ä ungefär hä (bara område)", "📍 {n} visar bara området – ungefär hä nånstans", "📍 Ungefärlig position för {n}"],
-    ask: ["👀 {n} delar int' platsen just nu. Vi frågar – hen får en knuff.", "👀 Ingen pin på {n}. Skickar en försiktig knuff…", "👀 {n} syns int' på kartan. Vi pingar hen."]
+    found: ["📍 {n} är här · {d} {pil} {dir}", "📍 Spaning: {n} {d} {pil} {dir}", "📍 Målet lokaliserat: {n}, {d} {pil} {dir}", "📍 Där är {n}! {d} {pil} {dir}"],
+    approx: ["📍 {n} är ungefär här (bara område)", "📍 {n} visar bara området – någonstans här", "📍 Ungefärlig position för {n}"],
+    ask: ["👀 {n} delar inte platsen just nu. Vi frågar – hen får en knuff.", "👀 Ingen pin på {n}. Skickar en försiktig knuff…", "👀 {n} syns inte på kartan. Vi pingar hen."]
   };
   var DIRS = [["norr", "north"], ["nordost", "northeast"], ["öster", "east"], ["sydost", "southeast"], ["söder", "south"], ["sydväst", "southwest"], ["väster", "west"], ["nordväst", "northwest"]];
   var ARROWS = ["⬆️", "↗️", "➡️", "↘️", "⬇️", "↙️", "⬅️", "↖️"];
@@ -77,34 +77,6 @@
     clearTimeout(lineTm);
     line = Lf.polyline([[me.lat, me.lng], [pin.lat, pin.lng]], { color: "#ffd23f", weight: 3, opacity: 0.9, dashArray: "4 8", interactive: false }).addTo(A.map);
     lineTm = setTimeout(function () { try { if (line) line.remove(); } catch (e) {} line = null; }, 30000);
-  }
-  // group page 🟢 NU strip: returns true when it handled the tap.
-  function nowSheet(g, out, showAll) {
-    if (!A || !A.LIVE || !g || !g.id) return false;
-    var others = (out || []).filter(function (p) { return !p.me && p.name; });
-    if (!others.length) return false;
-    A.openSheet(L("🟢 Ute nu i ", "🟢 Out now in ") + (g.name || L("gruppen", "the group")), function (body) {
-      var el = A.el;
-      body.appendChild(el("div", { class: "row" }, [A.btn(L("🗺️ Visa alla på kartan (", "🗺️ Show all on the map (") + (out || []).length + ")", "btn-block", function () { showAll(); })]));
-      var ul = el("ul", { class: "ht-list" });
-      body.appendChild(ul);
-      var keys = {};
-      others.forEach(function (p) {
-        var b = A.btn(L("🔍 Var ä du, ", "🔍 Where are you, ") + p.name + "?", "btn-block ht-b", function () {
-          var k = keys[p.name];
-          if (k) where("g" + g.id + ":" + k, p.name); else { var pin = pinOf(p.name); if (pin) where(null, p.name); }
-        });
-        var li = el("li", {}, [b, el("small", { class: "muted", text: (p.place ? "📍 " + p.place + " · " : "") + (p.at ? ago(p.at) : "") })]);
-        ul.appendChild(li);
-        try { if (window.FRIENDS2 && window.FRIENDS2.nowRow) window.FRIENDS2.nowRow(g, p, li); } catch (e) {}   // friends2
-      });
-      body.appendChild(el("p", { class: "muted", text: L("🔒 Syns bara om kompisen delar sin pin. Annars får hen en försiktig knuff och kan välja själv.",
-        "🔒 Only when your friend shares the pin. Otherwise they get a gentle ping and choose.") }));
-      A.rpc("group_status_v2", { p_group_id: g.id }).then(function (r) {
-        ((r && r.data) || []).forEach(function (m) { if (m && m.name && m.k && !m.is_me) keys[m.name] = m.k; });
-      });
-    });
-    return true;
   }
   /* hitta2 (I-92, I-93): calm compass helpers for the finder sheet (near.js openFinder uses HITTA.calm).
      heading(e, so): one tilt-compensated compass heading from a deviceorientation(absolute) event, or null.
@@ -278,6 +250,6 @@
   CALM.finder = calmFinder;
   window.HITTA = {
     init: function (api) { A = api; },
-    where: where, nowSheet: nowSheet, _pinOf: pinOf, calm: CALM
+    where: where, _pinOf: pinOf, calm: CALM
   };
 })();

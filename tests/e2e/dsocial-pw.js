@@ -81,7 +81,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const B = BEFORE.group;
       ok(`grp exactly ONE "who is out" card on the group page (before: ${B.whoCards.length}: ${B.whoCards.join(", ")})`, G.n === 1 && /gpg-now/.test(G.cls[0]) && /pn-gp-mem/.test(G.cls[0]), { n: G.n, cls: G.cls });
       ok("grp the card says who is out now, where, and the newest one", /^3 ute nu$/.test(G.title) && /La Parma/.test(G.where) && /Pitchers/.test(G.where) && /^Senast: Oskar · \d+ min$/.test(G.last), { t: G.title, w: G.where, l: G.last });
-      ok("grp the card keeps tonight's drink counts in the Gänget ikväll strip (4 faces)", G.faces.length === 4 && G.faces[0] === "Oskar:11" && G.faces.some((f) => /^Du:7$/.test(f)) && G.faces.some((f) => /^Nisse:–$/.test(f)), G.faces);
+      ok("grp the card keeps tonight's drink counts in the Gruppen ikväll strip (4 faces)", G.faces.length === 4 && G.faces[0] === "Oskar:11" && G.faces.some((f) => /^Du:7$/.test(f)) && G.faces.some((f) => /^Nisse:–$/.test(f)), G.faces);
       ok("grp the Nu text and the Medlemmar arrow are 44 px targets", G.nbH >= 44 && G.moreW >= 44 && G.moreH >= 44, { nbH: G.nbH, moreW: G.moreW, moreH: G.moreH });
       const upChat = (B.chatTop - B.wrapTop) - (G.chatTop - G.wrapTop), upMsgs = (B.msgsTop - B.wrapTop) - (G.msgsTop - G.wrapTop);
       console.log(`     chat block top: before ${B.chatTop} px, now ${G.chatTop} px (page top ${B.wrapTop} / ${G.wrapTop}); first chat line: before ${B.msgsTop} px, now ${G.msgsTop} px`);
@@ -100,9 +100,9 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("grp order on the page: top card, the one card, …, chat, Om gruppen (the bar floats)", G.order.indexOf("gpg-now") > G.order.indexOf("gmain") && G.order.indexOf("gpg-now") < G.order.indexOf("gpg-chat") && G.order.indexOf("gpg-chat") < G.order.indexOf("gpg-dots"), G.order);
       await shot(page, "group");
       // the Nu text is still a way to "show them"; the arrow opens Medlemmar
-      const tap = await page.evaluate(() => { let n = 0; const k = window.HITTA && window.HITTA.nowSheet; if (window.HITTA) window.HITTA.nowSheet = function () { n++; return true; };
-        document.querySelector(".gpg-now-b").click(); if (window.HITTA) window.HITTA.nowSheet = k; return n; });
-      ok("grp a tap on the Nu text still opens 'who is out' (HITTA.nowSheet)", tap === 1, tap);
+      const tap = await page.evaluate(async () => { document.querySelector(".gpg-now-b").click(); await new Promise((r) => setTimeout(r, 900));
+        const n = document.querySelectorAll("#sheet-body .un-row").length; document.getElementById("pn-back").click(); await new Promise((r) => setTimeout(r, 1200)); return [n, !!document.querySelector("#sheet-body .gpg")]; });
+      ok("grp a tap on the Nu text opens 'who is out' (R-27: one row per person), ‹ goes back to the page", tap[0] > 0 && tap[1], tap);
       ok("grp no page errors", errs.length === 0, errs);
       await ctx.close();
     });
@@ -178,7 +178,8 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
         });
       } });
       await page.evaluate("window.EVSHEET.open()"); await wait(page, 1500);
-      await page.evaluate(() => { const r = document.querySelector(".evs-row"); if (r) r.click(); }); await wait(page, 800);
+      await page.evaluate(() => { const r = document.querySelector(".evs-hero, .evs-row"); if (r) r.click();   // R-26: the next event is the big card
+      }); await wait(page, 800);
       await page.evaluate(() => { const b = document.querySelector(".evs-dgar"); if (b) b.click(); }); await wait(page, 1500);
       await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove()));
       ok('tell setup: "Säg till gruppen?" with my groups is in the event detail', await page.evaluate(() => document.querySelectorAll(".evs-tell .evs-tell-g").length >= 1));
@@ -224,7 +225,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const evx = await page.evaluate(() => { const V = (e) => !!e && e.getClientRects().length > 0; return { chips: [...document.querySelectorAll("#sheet-body .evs-chip")].filter(V).length, sw: [...document.querySelectorAll("#sheet-body .evs-maptg")].filter(V).length,
         tips: [...document.querySelectorAll("#sheet-body button")].filter((b) => V(b) && /Tipsa om ett event/.test(b.textContent)).length, seg: [...document.querySelectorAll("#sheet-body .evs-time button")].filter(V).length }; });
       ok('empty Event: ONE card, one sentence "Inga event den närmaste månaden" (fixD P-21: nothing in 31 days is said at once), one help line, one button, no emoji', ev.cards === 1 && ev.b.length === 1 && ev.b[0] === "Inga event den närmaste månaden" && ev.p.length === 1 && ev.btns.length === 1 && ev.btns[0].h >= 44 && ev.emoji === false, ev);
-      ok('empty Event fix 7: no single "Alla" chip, no disabled "Visa på kartan" switch, no disabled control, no dashed joke box, ONE "Tipsa" button', evx.chips === 0 && evx.sw === 0 && ev.disabled.length === 0 && ev.dashed.length === 0 && evx.tips === 1 && evx.seg === 4, { evx, ev });
+      ok('empty Event fix 7: no single "Alla" chip, no disabled "Visa på kartan" switch, no disabled control, no dashed joke box, ONE "Tipsa" button', evx.chips === 0 && evx.sw === 0 && ev.disabled.length === 0 && ev.dashed.length === 0 && evx.tips === 1 && evx.seg === 3, { evx, ev });
       const tipN = await page.evaluate(() => { let n = 0; const k = window.EVENTS.tip; window.EVENTS.tip = function () { n++; }; document.querySelector("#sheet-body .ds-estate button").click(); window.EVENTS.tip = k; return n; });
       ok("empty Event: the button works (opens the tip form: EVENTS.tip)", tipN === 1, tipN);
       await page.evaluate(() => document.querySelector('#sheet-body .evs-time button[data-t="weekend"]').click()); await wait(page, 500);
@@ -280,7 +281,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("van fix 27: friends who are out come first (Oskar, Ida), then the others in the server order (Lisa, Maximilian)", R.map((x) => x.n.split(" ")[0]).join(",") === "Oskar,Ida,Lisa,Maximilian" && R[0].out && R[1].out && !R[2].out, R.map((x) => x.n + ":" + x.out));
       ok(`van one friend = one 64 px row (± 2; before ${BEFORE.vannerRowH.join(" / ")} px)`, short.length === 3 && short.every((x) => Math.abs(x.h - 64) <= 2), R.map((x) => x.n + ":" + x.h));
       ok("van a long name keeps its words on 2 lines (not cut), the row is still under 90 px", R[3].nameLines === 2 && !R[3].nameCut && R[3].h <= 90, R[3]);
-      ok("van each row: an avatar, ONE status line (the state first), no emoji", R.every((x) => x.av && x.infoLines === 1 && !x.emoji) && /^Ute ikväll i Ludvika · Göteborgare/.test(R[0].info) && /^Int' ute · /.test(R[2].info), R.map((x) => x.info + " (" + x.infoLines + ")"));
+      ok("van each row: an avatar, ONE status line (the state first), no emoji", R.every((x) => x.av && x.infoLines === 1 && !x.emoji) && /^Ute ikväll i Ludvika · Göteborgare/.test(R[0].info) && /^Inte ute · /.test(R[2].info), R.map((x) => x.info + " (" + x.infoLines + ")"));
       ok("van each row shows Hitta + ⋯ at the right (2 buttons, 44 px), nothing under the name", R.every((x) => x.btns.length === 2 && /nr-find-b/.test(x.btns[0].c) && /nr-more-b/.test(x.btns[1].c) && x.btns.every((b) => b.w >= 44 && b.h >= 44)), R.map((x) => x.btns));
       await shot(page, "vanner");
       // sweepH (sweepE leftover, review13 T-32 / DR-07): ⋯ = ONE action sheet at the bottom (was: the row opened inline with

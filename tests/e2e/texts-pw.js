@@ -34,7 +34,7 @@ const clearToasts = (page) => page.evaluate(() => document.querySelectorAll("#to
       ok("B3 new user: visible to friends and groups only (Bara vänner)", s.vis === "vanner" && s.mode === "vanner", s);
       ok("B3 new user: position log off (olnu.logLoc = 0, PNLOG loc off)", s.log === "0" && s.loc === false, s);
       const intro = await page.evaluate(() => (document.querySelector(".intro-priv") || {}).textContent || "");
-      ok("B3 new user: the intro text matches the start state (friends + groups, area)", /vänner och gänget/.test(intro) && !/Okända ser bara ungefär/.test(intro), intro);
+      ok("B3 new user: the intro text matches the start state (friends + groups, area)", /vänner och gruppen/.test(intro) && !/Okända ser bara ungefär/.test(intro), intro);
       await shot(page, "01-new-user-intro");
       // past the intro (18+ answered): the map of a new user
       await page.evaluate(() => { localStorage.setItem("olnu.intro", "1"); localStorage.setItem("olnu.age18", "1"); localStorage.setItem("olnu.locOk", "1"); });
@@ -72,7 +72,7 @@ const clearToasts = (page) => page.evaluate(() => document.querySelectorAll("#to
       // E2: rank line, cooldown, labels (the app runs in Swedish only, I18N "SAFE"; the en strings are checked by tests/unit/nopush)
       const tx = await page.evaluate(() => { const T = (k, ...a) => window.I18N.t(k, ...a);
         return { next: T("titleNext", 9, "Kapten Kagge"), cd: T("cooldownToast", "9:59"), chaos: T("chaosHot", 3), lvl5: T("lvl5"), hot: T("hot"), med: T("medTitle") }; });
-      ok("E2 rank line: no 'N öl kvar till', the rank name only", tx.next === "Nästa rang: Kapten Kagge", tx);
+      ok("E2 rank line: no 'N öl kvar till', the rank name only", tx.next === "Nästa grad: Kapten Kagge", tx);
       ok("E2 cooldown, chaos facts and labels are information only", !BANNED.test(JSON.stringify(tx)) && /^Paus\./.test(tx.cd) && !/hot streak/i.test(tx.chaos), tx);
       await ctx.close();
     }

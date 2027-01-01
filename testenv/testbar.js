@@ -28,7 +28,7 @@
     { k: "sodermalm", name: "Stockholm Södermalm", lat: 59.3149, lng: 18.0716 }
   ];
   var FLAGS = [
-    ["moments", "Moment (spel som kommer till dig)"], ["moment_push", "Moment-push"], ["game_push", "Spel-push"],
+    ["moments", "Moment (spel som kommer till dig)"], ["moment_push", "Moment-push"],
     ["morning_push", "Morgonrapport-push"], ["ride_v2", "Ride v2 (Hämta mig)"], ["ride_v2_more", "Ride v2 extra (Fråga fler, taxi)"],
     ["bold_hemlage", "Hem-läge"], ["bold_krog", "Kvällens krog"], ["bold_skal_v2", "Skåltimmen v2"], ["bold_replay", "Kvällsrepris 2.0"],
     ["bold_bump", "Skål! bump"], ["ntf_v2", "Notiser v2"], ["email_login", "E-postinloggning"]

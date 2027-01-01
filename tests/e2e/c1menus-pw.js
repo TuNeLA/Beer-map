@@ -36,10 +36,10 @@ const open = (page) => page.evaluate(() => { const s = document.getElementById("
   ok(n.list && !n.nudge && !n.txt, "I-36: no 'Bara du i …' nudge card in Grupper", n);
   // I-41: Gängkamp hidden everywhere without the flag
   const g = await page.evaluate(() => ({ cfg: !!(window.PN_CFG && window.PN_CFG.gangkamp), gk: document.querySelectorAll(".sa-gk, .sa-gk-top").length }));
-  ok(!g.cfg && g.gk === 0, "I-41: no Gängkamp row in Grupper list (flag off)", g);
+  ok(!g.cfg && g.gk === 0, "I-41: no Gruppkamp row in Grupper list (flag off)", g);
   await clickJS(page, "#sheet-close"); await wait(page, 400);
   await clickJS(page, "#btn-top"); await wait(page, 2000);
-  ok(await page.evaluate(() => document.querySelectorAll(".sa-gk-top").length === 0 && !/Gängkamp/.test(document.getElementById("sheet-body").textContent)), "I-41: no Gängkamp row in Topplistor");
+  ok(await page.evaluate(() => document.querySelectorAll(".sa-gk-top").length === 0 && !/Gruppkamp/.test(document.getElementById("sheet-body").textContent)), "I-41: no Gruppkamp row in Topplistor");
   await clickJS(page, "#sheet-close"); await wait(page, 400);
   const inb = await page.evaluate(() => { try { const D = window.DUEL; return { duel: !!D, items: window.INBOX && window.INBOX.items ? window.INBOX.items().filter((x) => x.type === "duel").length : "n/a" }; } catch (e) { return String(e); } });
   ok(inb.items === 0 || inb.items === "n/a", "I-41: Inkorg shows no duel item", inb);

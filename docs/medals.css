@@ -120,3 +120,36 @@
 .md-bd .md-lk svg{width:13px;height:13px}
 .medal .md-e2 .rb-hang+.md-em{margin-top:-1px}
 :root{--md-foam:#fffaf0;--md-sh:rgba(0,0,0,.35)}
+
+/* ---------- R-35 (I-167): the 3 closest medals (ring = progress), then closed groups ---------- */
+.md-nears{list-style:none;margin:0;padding:0;background:linear-gradient(150deg,var(--area-me-bg),var(--area-me-bg2));border-radius:var(--r-lg);overflow:hidden;color:var(--area-me-fg)}
+.md-near{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:var(--ds-3);min-height:80px;box-sizing:border-box;padding:var(--ds-3) var(--ds-4)}
+.md-near+.md-near{box-shadow:inset 0 1px 0 var(--ds-border-2)}
+.md-ring{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;
+  background:radial-gradient(circle,var(--area-me-bg2) 0 23px,transparent 23.5px),conic-gradient(var(--ds-amber) var(--md-p),var(--area-btn) 0)}
+.md-ring .md-bd{width:38px;height:38px;box-shadow:none}
+.md-nt b{display:block;font-weight:600;font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.md-nt small{display:block;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}
+.md-nn{font-weight:700;font-size:var(--ds-fs-16);line-height:var(--ds-lh-16);font-variant-numeric:tabular-nums}
+.uni-ribbon.md-rack{justify-content:flex-start;max-width:none;margin:0 0 var(--ds-3);padding:0;border:0}
+.md-fams{background:var(--ds-card);border-radius:var(--r-lg);overflow:hidden}
+.md-fam+.md-fam{box-shadow:inset 0 1px 0 var(--ds-border)}
+.md-fh{display:grid;grid-template-columns:72px minmax(0,1fr) 20px;align-items:center;gap:var(--ds-3);width:100%;min-height:64px;padding:var(--ds-2) var(--ds-4);border:0;background:none;color:var(--ds-text);
+  font:inherit;text-align:left;cursor:pointer}
+.md-fh:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
+.md-ff{display:flex}
+.md-ff .md-bd{width:32px;height:32px;box-shadow:0 0 0 2px var(--ds-card)}
+.md-ff .md-bd+.md-bd{margin-left:-12px}
+.md-ff .md-bd .md-g{width:18px;height:18px}
+.md-ff .md-lk{display:none}
+.md-ft b{display:block;font-weight:600;font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.md-ft small{display:block;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-muted)}
+.md-fc{width:20px;height:20px;color:var(--ds-muted)}
+.md-fh[aria-expanded="true"] .md-fc{transform:rotate(180deg)}
+.md-fams .medal-grid{border-radius:0;box-shadow:inset 0 1px 0 var(--ds-border)}
+.medal-grid[hidden]{display:none}
+/* a locked medal: grey badge, readable text (the whole row had opacity .55: under 4.5:1) */
+.medal-grid .medal{opacity:1}
+.medal-grid .medal:not(.on) .md-n{color:var(--ds-text-2);font-weight:600}
+.medal-grid .medal:not(.on) .md-d{color:var(--ds-muted)}
+@media (prefers-reduced-motion:no-preference){.md-fc{transition:transform var(--m-3) var(--e-std)}}
