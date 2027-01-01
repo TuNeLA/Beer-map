@@ -238,11 +238,13 @@
   function isStd(m) { try { return !!(m.style && m.style.getFragmentStyle && m.style.getFragmentStyle("basemap")); } catch (e) { return false; } }
   function firstSymbol(m) { var ls = m.getStyle().layers || []; for (var i = 0; i < ls.length; i++) if (ls[i].type === "symbol" || ls[i].type === "circle") return ls[i].id; return undefined; }
   function ensure(m) {   // after the houses in slot "middle": under every bar, pin and name
-    var sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-tree3d", "olnu-landmarks"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
+    var std = isStd(m), sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-park", "pn-ss-tree3d", "olnu-landmarks"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
     if (!m.getLayer(ID)) {
       var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: free };
-      if (isStd(m)) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
-    } else if (sig !== sigT) { sigT = sig; try { if (isStd(m)) m.moveLayer(ID); else m.moveLayer(ID, firstSymbol(m)); } catch (e) {} }   // the houses came later: the soft twigs must be drawn after them
+      if (std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
+    } else if (sig !== sigT) {   // the houses (or the flowers of js/seasonmap.js on the grass) came later: the landmarks and the soft twigs must be drawn after them
+      sigT = sig; ["olnu-landmarks", ID].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, std ? undefined : firstSymbol(m)); } catch (e) {} });
+    }
   }
   function key(sea) { return style() + "|" + sea.leaf + "|" + sea.snow + "|" + light() + "|" + slow; }
   // a new set is needed when a corner of the view leaves the ground that the last set covers, or when sizes change
