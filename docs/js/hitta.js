@@ -75,7 +75,7 @@
     var Lf = window.L; if (!Lf || !A.map) return;
     try { if (line) line.remove(); } catch (e) {}
     clearTimeout(lineTm);
-    line = Lf.polyline([[me.lat, me.lng], [pin.lat, pin.lng]], { color: "#ffd23f", weight: 3, opacity: 0.9, dashArray: "4 8", interactive: false }).addTo(A.map);
+    line = window.PN.airline([me.lat, me.lng], [pin.lat, pin.lng]).addTo(A.map);   // lane locate: "Fågelvägen 140 m" (js/airline.js)
     lineTm = setTimeout(function () { try { if (line) line.remove(); } catch (e) {} line = null; }, 30000);
   }
   // group page 🟢 NU strip: returns true when it handled the tap.

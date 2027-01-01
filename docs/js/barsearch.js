@@ -61,16 +61,24 @@
     try { var c = A.map.getCenter(); return { lat: c.lat, lng: c.lng, me: false }; } catch (e) { return null; }
   }
   function dist(o, b) { return o && W.U ? W.U.haversine(o.lat, o.lng, b.lat, b.lng) : 0; }
+  // lane locate (T9-maps 11): the map shows another town (its middle is more than 5 km from me): the spots THERE come first, under their own
+  // heading. Before, a search with the map over Stockholm gave the bars round my sofa first. Far out (the whole county) the middle says nothing.
+  var FAR_M = 5000, HERE_Z = 9;
+  function away() {
+    var o = origin(), m = A && A.map, c; if (!o || !o.me || !m) return null;
+    try { c = m.getCenter(); return m.getZoom() < HERE_Z || dist(o, c) <= FAR_M ? null : { lat: c.lat, lng: c.lng, r: Math.max(FAR_M, Math.min(25000, dist({ lat: c.lat, lng: m.getBounds().getWest() }, c))) }; } catch (e) { return null; }
+  }
   // our own spots that match q: [{ bar, s, d }], best first
   function ownHits(q) {
     var B = W.BARS, out = [], qn = norm(q); if (!B || !B.each || !qn) return out;
-    var qt = qn.split(" "), o = origin(), seen = {};
+    var qt = qn.split(" "), o = origin(), w = away(), seen = {};
     B.each(function (b) {
       if (b._bsRaw !== b.name) { b._bsRaw = b.name; b._bsN = norm(b.name); }
       var s = score(b._bsN, qn, qt, qt.length > 1 ? norm(town(b)) : ""); if (!s) return;
-      out.push({ bar: b, s: s, d: dist(o, b) });
+      var c = w ? dist(w, b) : 0, here = !!w && s > 1 && c <= w.r;
+      out.push({ bar: b, s: s, d: dist(o, b), here: here, k: here ? c : dist(o, b) });   // k = what "nearest" means in its group
     });
-    out.sort(function (a, b) { return b.s - a.s || a.d - b.d; });
+    out.sort(function (a, b) { return (b.here ? 1 : 0) - (a.here ? 1 : 0) || b.s - a.s || a.k - b.k; });
     return out.filter(function (h) {   // the same name at the same spot twice (a bar + a place tile): once
       var k = h.bar._bsN + "@" + Math.round(h.bar.lat * 1000) + "," + Math.round(h.bar.lng * 1000);
       if (seen[k]) return false; seen[k] = 1; return true;
@@ -162,7 +170,7 @@
   function runPlaces(q) {
     var p = PS(); q = String(q || "").trim();
     if (!p || !p.query || q.length < 3 || !online()) return;
-    var my = ++seq, o = origin();
+    var my = ++seq, o = away() || origin();
     st.placeQ = q; st.placeBusy = true; st.placeErr = false; st.places = null; paint();
     p.query(q, { center: o ? { lat: o.lat, lng: o.lng } : null }).then(function (l) {
       if (my !== seq || !ui) return;
@@ -209,7 +217,14 @@
   // fixC P-20 + lane walktime (E6): an empty field is not a dead end. With a good position: "Inom 10 min promenad" (walktime's
   // on-phone estimate); else "Nära dig" / "Nära kartans mitt" by distance. Each row: crowd word · open / closed · ca N min or
   // distance. max 5 on an empty field, 3 under "Senaste".
+  function hereRows(max) {   // the map shows another town: what is there?
+    var w = away(), B = W.BARS; if (!w || !B || !B.around) return 0;
+    return spotRows(B.around(w.lat, w.lng, FAR_M).bars.filter(function (x) { return x.bar && x.bar.name && !x.bar.place && !x.bar.arena; })
+      .sort(function (a, b) { return a.d - b.d; }).slice(0, max).map(function (x) { return { bar: x.bar, lab: town(x.bar) }; }), HERE());
+  }
+  function HERE() { return tl("Där kartan är", "Where the map is"); }
   function nearRows(max) {
+    if (hereRows(max || 5)) max = 3;
     var nb = [], o = origin(), B = W.BARS, h0 = tl("Inom 10 min promenad", "Within a 10 min walk");
     try { nb = W.WALKTIME && W.WALKTIME.near ? W.WALKTIME.near() || [] : []; } catch (e) { nb = []; }
     var l = nb.map(function (x) { return { bar: x.bar, lab: x.label }; });
@@ -218,7 +233,9 @@
         .sort(function (a, b) { return a.d - b.d; }).map(function (x) { return { bar: x.bar, lab: km(x.d) }; });
       h0 = o.me ? tl("Nära dig", "Near you") : tl("Nära kartans mitt", "Near the map centre");
     }
-    l = l.slice(0, max || 5);
+    return spotRows(l.slice(0, max || 5), h0);
+  }
+  function spotRows(l, h0) {
     if (!l.length) return 0;
     var cr = crowd();
     ui.list.appendChild(head(h0));
@@ -270,7 +287,11 @@
     ui.clear.hidden = !ui.input.value;
     if (!st.q) { paintRecent(); fit(); return; }
     var cr = crowd(), o = origin();
-    st.own.forEach(function (x) { ui.list.appendChild(ownRow(x, cr, o)); });
+    var hs = st.own.filter(function (x) { return x.here; }).length;   // (the hits where the map is come first: ownHits)
+    st.own.forEach(function (x, i) {
+      if (hs && (i === 0 || i === hs)) ui.list.appendChild(head(i ? tl("Andra ställen", "Other places") : HERE()));
+      ui.list.appendChild(ownRow(x, cr, o));
+    });
     if (st.own.length < FEW) paintPlaces();
     fit();
   }
@@ -511,7 +532,7 @@
     init: function (api) { A = api; start(); W.addEventListener("popstate", onPop); },
     open: open, close: close,
     // tests
-    _norm: norm, _own: function (q) { return ownHits(q).map(function (h) { return { name: h.bar.name, s: h.s, d: Math.round(h.d), id: String(h.bar.id) }; }); },
+    _norm: norm, _own: function (q) { return ownHits(q).map(function (h) { return { name: h.bar.name, s: h.s, d: Math.round(h.d), id: String(h.bar.id), here: !!h.here }; }); },
     _state: function () { return { open: !!ui, q: st.q, own: st.own.length, places: st.places ? st.places.length : null, recent: recentGet(), mark: !!mark, tab: st.tab }; }
   };
   if (W.PN) PN.mod("BARSEARCH");

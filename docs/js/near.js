@@ -849,7 +849,7 @@
       if (st.tgt) {
         var tg = [st.tgt.lat, st.tgt.lng];
         if (!st.miniT) st.miniT = Lf.circleMarker(tg, { radius: 8, color: "#241300", weight: 2, fillColor: "#f5a623", fillOpacity: 1 }).addTo(st.mini); else st.miniT.setLatLng(tg);
-        if (!st.miniLine) st.miniLine = Lf.polyline([me, tg], { color: "#ffc24d", weight: 3, dashArray: "6 6" }).addTo(st.mini); else st.miniLine.setLatLngs([me, tg]);
+        if (!st.miniLine) st.miniLine = window.PN.airline(me, tg, { words: false }).addTo(st.mini); else st.miniLine.setLatLngs([me, tg]);
         if (!st.miniFit || Date.now() - st.miniFit > 15000) { st.miniFit = Date.now(); st.mini.fitBounds(Lf.latLngBounds([me, tg]).pad(0.4), { maxZoom: 19 }); }
       } else st.mini.setView(me, st.mini.getZoom());
       setTimeout(function () { try { st.mini && st.mini.invalidateSize(); } catch (e) {} }, 60);

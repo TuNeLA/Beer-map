@@ -44,3 +44,12 @@
   .lc-cone{transition:none}
   .lc-ping{display:none}
 }
+
+/* ---------- a straight line (js/airline.js) ---------- */
+.pn-air b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;padding:0 var(--sp-2);border-radius:var(--r-pill);font:600 var(--fs-14)/22px var(--ds-sans,system-ui,sans-serif);
+  background:var(--pn-float);color:var(--ds-text)}
+
+/* ---------- a finger moves the map: the buttons step back, ÖL! stays (js/maphand.js) ---------- */
+html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){opacity:.4;transition:opacity var(--m-4) var(--e-std) var(--m-2)}
+html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:opacity var(--m-4) var(--e-std)}
+@media (prefers-reduced-motion:reduce){html.map-hand :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg),html.map-back :is(.pn-rail,#btn-more,#btn-locate,#other-wrap,#btn-groups,#prec-seg){transition:none}}
