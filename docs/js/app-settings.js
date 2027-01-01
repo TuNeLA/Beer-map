@@ -104,7 +104,7 @@
   }
   function inAppBrowser() {
     var ua = navigator.userAgent || "";
-    return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter/i.test(ua);
+    return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|WhatsApp\//i.test(ua);
   }
   function showInstallGuide() {
     if (U.isStandalone()) return;

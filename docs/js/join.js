@@ -34,9 +34,10 @@
 
   /* ---------- arrival (read before app.js strips the query) ---------- */
   function cleanBy(s) { return String(s || "").replace(/[<>"'&\\\/]/g, "").replace(/\s+/g, " ").trim().slice(0, 24); }
-  var ARR = null, BY = "";
+  var ARR = null, BY = "", GAME = "";
   try {
     var q = new URLSearchParams(location.search);
+    ["party", "spel"].forEach(function (k) { var v = q.get(k); if (v && /^[\w-]{1,24}$/.test(v)) GAME += "&" + k + "=" + v; });   // lane start: a game link keeps its room on the way to Safari
     BY = cleanBy(q.get("by"));
     if (q.has("join")) { var c0 = U.cleanCode(q.get("join") || ""); if (c0.length === 6) ARR = { kind: "join", code: c0 }; }
     else if (q.has("ev")) { var e0 = U.cleanCode(q.get("ev") || ""); if (e0.length === 6) ARR = { kind: "ev", code: e0 }; }   // social2: event link
@@ -52,6 +53,7 @@
     if (/FBAN|FBAV|FB_IAB/i.test(u)) return "Facebook";
     if (/Snapchat/i.test(u)) return "Snapchat";
     if (/TikTok|musical_ly|BytedanceWebview/i.test(u)) return "TikTok";
+    if (/WhatsApp\//.test(u)) return "WhatsApp";   // lane start 6.3: WhatsApp builds an own browser for links (R11 T7). "WhatsApp/" = the name with a version, not a word in a text
     if (/LinkedInApp|Line\/|Twitter/i.test(u)) return L("appen", "the app");
     if (/Android/i.test(u) && /; wv\)/.test(u)) return L("appen", "the app");
     return "";
@@ -453,7 +455,19 @@
     if (joinQ) { joinQ = 0; tryJoin(); }
     else { var a = evQ; evQ = null; evJoin(a, act && act.querySelector(a === "yes" ? ".jn-evyes" : ".jn-evmaybe")); }
   }
+  // lane start 6.3: the browser inside Messenger forgets a person. So the way out stands first, and the name is typed once, in Safari.
+  // "Fortsätt här" = the name field as before. Snapchat and TikTok have no one-tap way: the name field at once.
+  var stayIn = false, outN = null;
+  function outFirst() {
+    var G = window.PN && window.PN.getapp, link = outLink(), on = plat === "inapp" && !stayIn && !!G && !hasKey() && !!U.leaveUrl(link);
+    [".jn-namebox", ".jn-skip"].forEach(function (c) { var e = root && root.querySelector(c); if (e && (on || outN)) e.hidden = on; });
+    if (!on) { outN = null; return false; }
+    if (!outN) outN = G.leave({ link: link, app: inAppName(), stay: function () { stayIn = true; renderAct(); if (nameInp) nameInp.focus(); } });
+    if (!act.contains(outN)) { act.innerHTML = ""; act.appendChild(outN); }
+    return true;
+  }
   function renderAnswer() {
+    if (outFirst()) return;
     if (!ansNodes) {
       if (ARR.kind === "join") {
         var jb = bigBtn(L("Jag hänger med", "I'm in"), "btn-amber ds-btn-primary jn-joinbtn", function () {
@@ -520,9 +534,10 @@
       : [h("span", { text: "‹ ›" }), h("span", { class: "jn-pic-hot", text: "⬆️" }), h("span", { text: "📖 ⧉" })]);
   }
 
-  /* lane start (1 Jan 2027, R11-start 6.1) */
+  /* lane start (1 Jan 2027, R11-start 6.1, 6.3) */
   function ownCard() {
     var G = window.PN && window.PN.getapp; if (!G) return false;
+    if (state === "inapp" && !hasKey()) { act.appendChild(outN || (outN = G.leave({ link: outLink(), app: inAppName() }))); return true; }   // one node: a repaint keeps what it shows
     if (state !== "ios") return false;
     var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE, prep = withGroup && !iosPrepped;
     if (prep) {   // "Gör klart" first: it makes the ticket that the new icon takes along. freshOnce = release 26: the session must be fresh
@@ -534,6 +549,8 @@
     var l = G.list({ open: withGroup ? (ARR.kind === "ev" ? "ev" : "group") : "" }); if (prep) l.classList.add("jn-dim");
     act.appendChild(l); return true;
   }
+  function hasKey() { return !!ls("olnu.auth", ""); }   // an account lives in this browser: a plain link would make a second one
+  function outLink() { return plainLink(ARR.kind, ARR.code, BY) + GAME + "&src=saf"; }   // src: js/srcount.js counts it, no person in it
   function setState(s) { state = s; if (root) renderAct(); }
   function renderAct() {
     if (!act) return;
@@ -547,7 +564,7 @@
       var nbx = root && root.querySelector(".jn-namebox"); if (nbx && myName()) nbx.hidden = true;   // the name is saved now
     }
     var samsung = /SamsungBrowser/i.test(ua());
-    if (ownCard()) {   // lane start: the steps of this iPhone (js/getapp.js). The old branch "ios" below waits for the merge with release 26
+    if (ownCard()) {   // lane start: the steps of this iPhone, the way out of Messenger (js/getapp.js). The two old branches below ("ios", "inapp" with no account) wait for the merge with release 26
     } else if (state === "bip") {
       act.appendChild(bigBtn(L("📲 Installera PintsNow", "📲 Install PintsNow"), "btn-amber ds-btn-primary jn-install", install));
       act.appendChild(h("p", { class: "jn-then", text: L("Sen öppnar du PintsNow från hemskärmen. Klart!", "Then open PintsNow from your home screen. Done!") }));

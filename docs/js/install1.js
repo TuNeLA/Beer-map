@@ -51,7 +51,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function standalone() { try { return U && U.isStandalone ? U.isStandalone() : false; } catch (e) { return false; } }
   function isIOS() { try { return U && U.isIOS ? U.isIOS() : /iPad|iPhone|iPod/.test(ua()); } catch (e) { return false; } }
-  function inApp() { return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|; wv\)/i.test(ua()); }
+  function inApp() { return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|WhatsApp\/|; wv\)/i.test(ua()); }
   function kind() {
     if (inApp()) return "inapp";
     if (isIOS()) return "ios";

@@ -1,5 +1,5 @@
 // lane start (1 Jan 2027, research R11-start 6.1 to 6.5): the first minutes of a new person.
-// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list). The same in a browser: tests/e2e/start-pw.js.
+// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave). The same in a browser: tests/e2e/start-pw.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -52,4 +52,35 @@ test("one list for every place: no own copy of the steps and no jumping arrow in
   assert.doesNotMatch(rd("js/i18n.js"), /guideIos|Tryck på Dela → Lägg till/); assert.doesNotMatch(rd("js/app-settings.js"), /guide-arrow|guideIos/); assert.doesNotMatch(rd("js/install1.js"), /mn-inst-arrow/);
   for (const f of ["join.css", "pnds.css", "styles.css"]) assert.doesNotMatch(rd(f), /jn-arrow|mn-inst-arrow|guide-arrow/, f);
   const html = rd("index.html"); assert.ok(html.indexOf("./js/getapp.js") > html.indexOf("./js/util.js") && html.indexOf("./js/getapp.js") < html.indexOf("./js/join.js"), "the invite card is built when join.js loads");
+});
+
+/* ---------- 2. out of Messenger ---------- */
+test("the address that opens the phone's own browser, 9 names", () => {
+  assert.equal(U.leaveUrl(LINK, MSG), "x-safari-https://tunela.github.io/Beer-map/?join=ABC234&by=Lisa&src=saf"); assert.equal(U.leaveUrl(LINK, FB), U.leaveUrl(LINK, MSG));
+  assert.equal(U.leaveUrl(LINK, INSTA), "instagram://extbrowser/?url=" + encodeURIComponent(LINK));
+  assert.equal(U.leaveUrl(LINK, AMSG), "intent://tunela.github.io/Beer-map/?join=ABC234&by=Lisa&src=saf#Intent;scheme=https;S.browser_fallback_url=" + encodeURIComponent(LINK) + ";end", "no package: the person's own browser, not always Chrome");
+  for (const ua of [SNAP, TIK, S27, CHROME, ""]) assert.equal(U.leaveUrl(LINK, ua), "", ua || "no name");
+  assert.equal(U.leaveUrl(LINK + "#pn=KEY&via=app", AMSG), "", "Android: a # would break the intent address, so the copy steps"); assert.match(U.leaveUrl(LINK + "#pn=KEY&via=app", MSG), /^x-safari-https:.*#pn=KEY&via=app$/);
+  assert.equal(U.leaveUrl("javascript:alert(1)", MSG), ""); assert.equal(U.leaveUrl("", MSG), "");
+});
+test("Messenger: one button; still here after 2.5 s = plan B with the copy button, and never a word that it worked", () => {
+  const p = page(MSG), went = []; p.w.U.leave = (x) => { went.push(x); return true; };
+  const n = p.G.leave({ link: LINK, app: "Messenger", stay() {} }); p.w.document.body.appendChild(n);
+  const go = n.querySelector(".ga-go"), st = n.querySelector(".ga-st"); assert.equal(go.textContent, "Öppna i Safari"); assert.ok(go.classList.contains("btn-amber")); assert.equal(n.querySelector(".ga-copy"), null); assert.equal(n.querySelector(".ga-stay").textContent, "Fortsätt här");
+  go.click(); go.click(); assert.deepEqual(went, [LINK], "one tap = one try"); assert.equal(st.textContent, "Öppnar Safari…"); assert.equal(p.later.filter(Boolean)[0][1], 2500);
+  p.run(); assert.equal(st.textContent, "Safari öppnades inte. Gör så här:"); assert.match(n.textContent, /uppe i hörnet.*Menyn i Messenger.*Välj Öppna i Safari/); assert.ok(n.querySelector(".ga-copy").classList.contains("btn-amber")); assert.ok(!go.classList.contains("btn-amber"), "one amber button");
+});
+test("Messenger: the page lost the screen = no plan B, no claim; back later the button says 'igen'", () => {
+  const p = page(MSG); p.w.U.leave = () => true; const n = p.G.leave({ link: LINK, app: "Messenger" }); p.w.document.body.appendChild(n);
+  n.querySelector(".ga-go").click(); p.w._fire("blur"); p.run();
+  assert.equal(n.querySelector(".ga-st").textContent, ""); assert.equal(n.querySelector(".ga-go").textContent, "Öppna i Safari igen"); assert.equal(n.querySelector(".ga-copy"), null); assert.doesNotMatch(n.textContent, /öppnades/);
+});
+test("Snapchat and TikTok: no known way out, so the copy steps stand there at once", () => {
+  for (const ua of [SNAP, TIK]) { const n = page(ua).G.leave({ link: LINK, app: "Snapchat" }); assert.equal(n.querySelector(".ga-go"), null); assert.ok(n.querySelector(".ga-copy")); assert.match(n.textContent, /Menyn i Snapchat/); assert.doesNotMatch(n.textContent, /öppnades inte/, "nobody tried"); }
+});
+test("release 26: the first tap makes the link, the second opens Safari; a link that could not be made says so", async () => {
+  const p = page(MSG), went = []; p.w.U.leave = (x) => { went.push(x); return true; };
+  let n = p.G.leave({ make: () => Promise.resolve(LINK + "#pn=KEY&via=app") }); p.w.document.body.appendChild(n); const go = n.querySelector(".ga-go");
+  go.click(); assert.ok(go.disabled); await new Promise((r) => setTimeout(r, 0)); assert.equal(go.textContent, "Öppna Safari nu"); assert.equal(went.length, 0); go.click(); assert.deepEqual(went, [LINK + "#pn=KEY&via=app"]);
+  n = p.G.leave({ make: () => Promise.reject({ code: "net" }) }); n.querySelector(".ga-go").click(); await new Promise((r) => setTimeout(r, 0)); assert.match(n.textContent, /Det gick inte just nu/); assert.ok(!n.querySelector(".ga-go").disabled);
 });

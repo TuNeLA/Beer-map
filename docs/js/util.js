@@ -102,6 +102,20 @@
     if (/iPad|Macintosh/.test(ua) || OTHER_IOS.test(ua)) return "top";
     var n = U.iosMajor(ua); return n === 0 || n >= 27 ? "menu" : n === 26 ? "dots" : "share";
   };
+  // R11-start 6.3: the address that opens the phone's own browser from inside an app. "" = no known way: show the copy steps.
+  U.leaveUrl = function (link, ua) {
+    ua = uaOf(ua);
+    if (!/^https:/.test(link || "") || /Snapchat|TikTok|musical_ly|Bytedance/i.test(ua)) return "";
+    if (/Android/i.test(ua)) return /#/.test(link) ? "" : "intent://" + link.slice(8) + "#Intent;scheme=https;S.browser_fallback_url=" + encodeURIComponent(link) + ";end";
+    if (/Instagram/i.test(ua)) return "instagram://extbrowser/?url=" + encodeURIComponent(link);
+    return /Messenger|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|WhatsApp/i.test(ua) ? link.replace(/^https:/, "x-safari-https:") : "";
+  };
+  // Only inside a tap. true = the phone was asked. It never means that the browser opened: a page can not see that.
+  U.leave = function (link) {
+    var ua = uaOf(), u = U.leaveUrl(link); if (!u) return false;
+    try { if (U.isIOS() && /FBAN|FBAV/i.test(ua) && !/Messenger|Instagram/i.test(ua)) window.open(u, "_blank"); else location.href = u; } catch (e) { return false; }
+    return true;
+  };
   // Streak level: 0 normal, 1 HOT STREAK (5–9), 2 MEDEVAC (10+).
   U.level = function (n) { n = n | 0; return n >= 10 ? 2 : n >= 5 ? 1 : 0; };
   // Client-side fallbacks only. The server's wait_seconds is always the authority.

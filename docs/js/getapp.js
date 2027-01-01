@@ -1,14 +1,19 @@
-/* PintsNow — PN.getapp: the app onto the home screen of an iPhone (lane start, 1 Jan 2027; research R11-start 6.1).
-   list(o)  = THE steps, for every place: the invite card (js/join.js), the guide (js/install1.js), Inställningar (js/app-settings.js).
+/* PintsNow — PN.getapp: the app onto the home screen of an iPhone, and one tap out of Messenger (lane start, 1 Jan 2027; research R11-start 6.1, 6.3).
+   1. list(o)  = THE steps, for every place: the invite card (js/join.js), the guide (js/install1.js), Inställningar (js/app-settings.js).
       Before: four own copies, and on two of three iPhones they named a button that is not there, because Safari 26 and 27 still write
       "iPhone OS 18" in their name. U.iosDoor() (js/util.js) says where "Dela" is on this phone. Over the steps stands a small drawing of
       Safari's bar with that button in a ring. No arrow that jumps any more: with the bars of today it pointed at the wrong place.
       o.open = "group" | "ev" | "me": the account comes along (the cookie ticket of js/handover.js), so a last row says what to open.
+   2. leave(o) = "Öppna i Safari" inside Messenger, Instagram, Facebook: U.leave() opens the phone's own browser. Meta can block that, and a
+      page can not see if it worked. So: still here after WAIT_MS = plan B comes up (the menu of that app, or copy the link). We never say
+      that it worked. Snapchat and TikTok have no known way: plan B at once.
+      o = { link, app: "Messenger", stay: function () {} }, or make: function () → Promise of the link in place of link (release 26: the first
+      tap makes the ticket of the account, the second tap opens Safari). Such a link is a key for 10 minutes: never log it.
    Loads before js/join.js (that page is built at load), so the four pictures of Safari's own buttons are in this file.
    Styles: getapp.css, rows = .mn-inst-* (pnds.css). Tests: tests/unit/start.test.mjs, tests/e2e/start-pw.js. */
 (function () {
   "use strict";
-  var W = window, D = document, U = W.U, PN = W.PN = W.PN || {};
+  var W = window, D = document, U = W.U, PN = W.PN = W.PN || {}, WAIT_MS = 2500;
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function svg(d) { return '<svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
   var IC = {   // as Apple draws them
@@ -27,7 +32,7 @@
   }
   function pic(name, cls) { var n = h("span", cls, null, { "aria-hidden": "true" }); n.innerHTML = IC[name]; return n; }
 
-  /* ---------- the steps ---------- */
+  /* ---------- 1. the steps ---------- */
   function rows(door, o) {
     var inMenu = door === "menu" || door === "dots", r = [
       door === "menu" ? [L("Tryck på {menu} till vänster om adressen", "Tap {menu} to the left of the address")] :
@@ -63,5 +68,58 @@
     return box;
   }
 
-  PN.getapp = { list: list, rows: rows };
+  /* ---------- 2. out of Messenger ---------- */
+  function copyText(t) {
+    var old = function () {
+      var x = h("textarea", "ga-clip", null, { readonly: "", "aria-hidden": "true" }), ok = false; x.value = t; D.body.appendChild(x);
+      try { x.select(); x.setSelectionRange(0, t.length); ok = D.execCommand("copy"); } catch (e) {} x.remove(); return ok;
+    };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, old); } catch (e) {}
+    return Promise.resolve(old());
+  }
+  function button(cls, text, fn) { var b = h("button", "btn ds-btn ds-btn-block " + cls, text, { type: "button" }); b.addEventListener("click", fn); return b; }
+  function main(b, on) { ["btn-amber", "ds-btn-primary"].forEach(function (c) { b.classList.toggle(c, on); }); b.classList.toggle("ds-btn-secondary", !on); }
+  function leave(o) {
+    var and = /Android/i.test(navigator.userAgent || ""), br = and ? L("webbläsaren", "your browser") : "Safari", link = o.link || "", can = !!o.make || !!U.leaveUrl(link), t = 0, left = false;
+    var st = h("p", "ga-st", null, { role: "status" }), planB = h("div", "ga-b"), cp = null;
+    var say = function (x) { st.textContent = x; };
+    var go = button("ga-go", and ? L("Öppna i webbläsaren", "Open in your browser") : L("Öppna i Safari", "Open in Safari"), function () {
+      if (t) return;
+      if (!link) { make(); return; }
+      left = false; say(and ? L("Öppnar webbläsaren…", "Opening your browser…") : L("Öppnar Safari…", "Opening Safari…"));
+      ["blur", "pagehide"].forEach(function (n) { W.addEventListener(n, off, { once: true }); });
+      if (!U.leave(link)) { show(); return; }
+      t = setTimeout(function () { t = 0; if (left || D.hidden) again(); else show(); }, WAIT_MS);
+    });
+    function off() { left = true; }
+    function make() {
+      go.disabled = true; say(L("Ett ögonblick…", "One moment…"));
+      Promise.resolve(o.make()).then(function (x) {
+        link = x; go.disabled = false; can = !!U.leaveUrl(link); if (!can) { show(); return; }
+        say(L("Klart. Tryck en gång till.", "Ready. Tap once more.")); go.textContent = and ? L("Öppna webbläsaren nu", "Open your browser now") : L("Öppna Safari nu", "Open Safari now");
+      }, function () { go.disabled = false; say(L("Det gick inte just nu. Försök igen.", "That did not work. Try again.")); });
+    }
+    function again() { say(""); go.textContent = and ? L("Öppna i webbläsaren igen", "Open in your browser again") : L("Öppna i Safari igen", "Open in Safari again"); }
+    function show() {   // plan B, in the same place: the menu of this app, or the link by hand
+      clearTimeout(t); t = 0;
+      if (can) { again(); say(and ? L("Webbläsaren öppnades inte. Gör så här:", "Your browser did not open. Do this:") : L("Safari öppnades inte. Gör så här:", "Safari did not open. Do this:")); }
+      if (planB.firstChild) return;
+      var ol = h("ol", "mn-inst-steps"), here = o.app ? L("Menyn i " + o.app, "The menu in " + o.app) : "";
+      [[L("Tryck på {dots} uppe i hörnet", "Tap {dots} in the top corner"), here], [L("Välj Öppna i " + br, "Choose Open in " + br), L("Det kan också stå Öppna i webbläsaren.", "It can also say Open in browser.")]].forEach(function (x, i) { ol.appendChild(row(and ? [x[0], i ? "" : x[1]] : x, i)); });
+      cp = button("ga-copy", L("Kopiera länken", "Copy the link"), function () {
+        copyText(link).then(function (ok) { said.textContent = ok ? L("Länken är kopierad. Öppna " + br + ", håll fingret på adressfältet och välj Klistra in.", "The link is copied. Open " + br + ", hold the address bar and choose Paste.") :
+          L("Det gick inte att kopiera. Använd menyn här ovanför.", "It could not be copied. Use the menu above."); });
+      });
+      var said = h("p", "ga-said", L("Finns det inte i menyn? Kopiera länken i stället.", "Not in the menu? Copy the link instead."), { role: "status" });
+      [ol, said, cp].forEach(function (n) { planB.appendChild(n); });
+      main(cp, true); main(go, false);
+    }
+    main(go, true);
+    var box = h("div", "ga-out", [can ? go : null, h("p", "ga-why", L("Där kan appen ligga på hemskärmen och höra av sig.", "There the app can live on your home screen and reach you.")), st, planB]);
+    if (!can) { box.querySelector(".ga-why").textContent = L("Öppna länken i " + br + ". Där kan appen ligga på hemskärmen och höra av sig.", "Open the link in " + br + ". There the app can live on your home screen and reach you."); show(); }
+    if (o.stay) box.appendChild(button("ds-btn-ghost ga-stay", L("Fortsätt här", "Go on here"), o.stay));
+    return box;
+  }
+
+  PN.getapp = { list: list, rows: rows, leave: leave };
 })();

@@ -12,3 +12,13 @@
 .ga .mn-inst-step,.ga-b .mn-inst-step{min-height:56px;box-sizing:border-box}
 .ga-note,.ga-why,.ga-said{margin:0;text-align:center;text-wrap:balance;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .ga.jn-dim{opacity:.55}
+
+/* 2 · "Öppna i Safari" */
+.ga-out{display:grid;gap:var(--sp-3);text-align:left}
+.ga-go,.ga-copy{min-height:56px;font-size:var(--fs-18)}
+.ga-why{color:var(--ds-text-2)}
+.ga-st{margin:0;text-align:center;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.ga-st:empty,.ga-b:empty{display:none}
+.ga-b{display:grid;gap:var(--sp-3)}
+.ga-stay{min-height:44px;background:transparent;border-color:transparent;color:var(--ds-text-2)}
+.ga-clip{position:fixed;top:-100px;opacity:0}
