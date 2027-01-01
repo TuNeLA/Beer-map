@@ -36,7 +36,7 @@
     // 2 = alarm (medevac, undo, level pop, kaos), 1 = the answer to a tap (within 2.5 s), 0 = calm news (polls, kings,
     // medals). A toast replaces the visible one only with an equal or higher rank (the old one then waits); calm
     // toasts also wait while a sheet is open. A newer toast replaces a waiting one of the same or lower rank.
-    var rank = opts.err || opts.action ? 3 : opts.urgent || /\b(med|undo|lv-pop|chaos-toast|promo)\b/.test(opts.cls || "") ? 2 : Date.now() - lastTap < 2500 ? 1 : 0;
+    var rank = opts.err || opts.action ? 3 : opts.urgent || opts.kind === "safety" || /\b(med|undo|lv-pop|chaos-toast|promo)\b/.test(opts.cls || "") ? 2 : Date.now() - lastTap < 2500 ? 1 : 0;
     el._olnuT = { opts: opts, rank: rank };
     // calm2: ONE toast per tap. The first answer to a tap wins; a later non-urgent toast in the 8 s after it (same tap) is
     // dropped, not queued (no 2nd / 3rd toast in a row). A toast nobody tapped for: the same text max once per night.
@@ -77,8 +77,9 @@
   // calm2 fix1: a tap = its own number (pointerdown / key; a click without a pointerdown just before it = a new tap too), so a
   // fixed clock never makes two taps look like one. performance.now() for the 8 s "one toast per tap" window.
   function pnow() { try { return performance.now(); } catch (e) { return Date.now(); } }
-  var SAFE_RX = /Följ mig hem|går hem|är hemma|hemma!|medevac|hämtning|hämtar dig|SOS|larm|walking home|is home|pick ?up|Follow me home/i;
-  function calmSafe(msg, o) { return !!(o.err || o.action || o.urgent || o.keep || /\b(med|hf|gw|ride|rd|sos|pick)\b|^(hf|gw|ride|rd|sos)-/.test((o.id || "") + " " + (o.cls || "")) || SAFE_RX.test(String(msg))); }
+  // lane home (T3): a safety line is known by a FLAG in the call (kind: "safety", or the id / class of a safety module), never by its words:
+  // "Oskar har svarat: allt OK." was held for minutes, and the joke "Larm från stallet" passed as an alarm.
+  function calmSafe(msg, o) { return !!(o.err || o.action || o.urgent || o.keep || (window.PN.popq && window.PN.popq.flagged(o))); }
   ["pointerdown", "keydown", "click"].forEach(function (ev) { document.addEventListener(ev, function (e) {
     lastTap = Date.now();
     if (e && (e.type !== "click" || pnow() - tapDownAt > 800)) tapN++;

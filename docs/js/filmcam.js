@@ -765,6 +765,7 @@
       ms.forEach(function (m) {
         Array.prototype.forEach.call(m.addedNodes, function (n) {
           if (!n.classList || !n.classList.contains("toast") || n._fmHeld || n.classList.contains("fm-own") || n.getAttribute("data-keep")) return;
+          if (n._olnuT && window.PN && PN.popq && PN.popq.flagged(n._olnuT.opts)) return;   // lane home: the camera never takes a safety line off the screen
           var o = n._olnuT && n._olnuT.opts; n.remove();
           held.push({ el: n, ms: o && o.ms }); if (held.length > 3) held.shift();
           holdStart();
