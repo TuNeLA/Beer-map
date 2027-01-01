@@ -78,7 +78,7 @@
     function home() { K.s.phase = "on"; K.save(); draw(); }
     function sHome() {
       var s = K.s, l = alive(s).sort(function (a, b) { return s.pts[b] - s.pts[a] || a - b; });
-      K.screen({ cls: "op-shome", chip: false, title: "Smygjakten", sub: L("Pågår", "Now on"), main: [el("div", { class: "op-ranks", role: "list" }, l.map(function (i, k) { return el("div", { role: "listitem", class: "op-rk" + (!k && s.pts[i] ? " first" : ""), style: "--i:0" }, [K.av(i, "op-avs"), el("span", { class: "grow", text: nm(i) }), el("span", { class: "op-rkv" }, [el("b", { text: String(s.pts[i]) })])]); }))],
+      K.screen({ cls: "op-shome", chip: false, sub: L("Pågår", "Now on"), main: [el("div", { class: "op-ranks", role: "list" }, l.map(function (i, k) { return el("div", { role: "listitem", class: "op-rk" + (!k && s.pts[i] ? " first" : ""), style: "--i:0" }, [K.av(i, "op-avs"), el("span", { class: "grow", text: nm(i) }), el("span", { class: "op-rkv" }, [el("b", { text: String(s.pts[i]) })])]); }))],
         foot: [K.main(L("Jag lyckades!", "I did it!"), won, { "data-gi": "target" }), K.sec(L("Jag blev genomskådad", "Somebody saw through me"), seen), el("div", { class: "op-row" }, [K.sec(L("Glömt uppdraget?", "Forgot it?"), forgot), K.sec(L("Avsluta och avslöja", "End and reveal"), finish)])] });
     }
     function pickOne(q, on, skip) { var s = K.s, no = s.gone.map(function (g, i) { return g ? i : -1; }).filter(function (i) { return i >= 0; }).concat(skip || []); K.screen({ cls: "op-spick", busy: true, cancel: home, chip: false, main: [el("h1", { class: "op-q", text: q }), K.people({ big: true, skip: no, on: on })], foot: [K.sec(L("Tillbaka", "Back"), home)] }); }
@@ -121,7 +121,7 @@
     function sEnd() {
       var s = K.s, body = el("div", { class: "op-pod" }), foot = el("div", { class: "op-foot" }), max = Math.max.apply(null, s.fooled.concat([0])), who = s.fooled.indexOf(max), pl = s.names.map(function (n, i) { return { k: String(i), name: n, score: s.pts[i] | 0 }; });
       K.ended(s.n); K.podium(body, foot, { names: true, players: pl, seed: s.used.length, calm: !pl.some(function (x) { return x.score > 0; }), onAgain: start, againText: L("Ny jakt", "New hunt") });
-      K.screen({ cls: "op-send", chip: false, title: "Smygjakten", main: [body, max > 0 ? p(F(L("Gick på flest uppdrag: {0}. Tack för att du är så snäll.", "Fell for the most missions: {0}. Thank you for being so kind."), s.names[who]), "op-small") : null], foot: Array.prototype.slice.call(foot.childNodes) });
+      K.screen({ cls: "op-send", chip: false, main: [body, max > 0 ? p(F(L("Gick på flest uppdrag: {0}. Tack för att du är så snäll.", "Fell for the most missions: {0}. Thank you for being so kind."), s.names[who]), "op-small") : null], foot: Array.prototype.slice.call(foot.childNodes) });
     }
     function draw() { var s = K.s, ph = s.phase; if (ph === "tell") sTell(); else if (ph === "end") sEnd(); else if (s.queue && s.queue.length) sDeal(); else sHome(); }
     return { start: start, resume: draw, who: function () { if (K.s && K.s.on) people(); else K.who({ min: 3, max: 10, named: true, force: true, ok: begin }); },
