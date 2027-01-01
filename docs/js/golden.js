@@ -117,6 +117,7 @@
     var close = function () { wrap.remove(); };
     wrap.addEventListener("click", close);
     document.body.appendChild(wrap);
+    if (window.PN && PN.celebrate) PN.celebrate({ kind: "horse", key: d.id, place: "here", tap: true, host: wrap, at: { x: innerWidth / 2, y: innerHeight * 0.4 } });   // lane party
     setTimeout(close, 12000);
     try { if (window.MEDALS && window.MEDALS.award) window.MEDALS.award(null, true); } catch (e) {}
   }
