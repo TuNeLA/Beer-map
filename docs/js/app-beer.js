@@ -228,6 +228,24 @@
     if (Date.now() - at < 4 * 60e3) notifyGroup();   // notify-group needs a beer from the last 5 min
   }
   function cancelNotify() { U.ls.del(NOTIFY_KEY); clearTimeout(notifyTimer); notifyTimer = null; }
+  // 1 Jan 2027 (research R13; owner 31 Dec: "make it faster and easier to react to friends when they have started drinking"): the
+  // 2-minute timer above lives in this page, and a phone stops a page that is not on the screen. Press ÖL!, lock, pocket = the
+  // friends were never told. Who puts the phone away has meant the drink, so the push goes at that moment, in a way that survives
+  // the page (keepalive). Ångra still works after it; only the push is not called back. The server tells each level one time.
+  function notifyOnHide() {
+    var at = +U.ls.get(NOTIFY_KEY, "0") || 0;
+    if (document.visibilityState !== "hidden" || !at || undoing) return;
+    U.ls.del(NOTIFY_KEY); clearTimeout(notifyTimer); notifyTimer = null;
+    if (Date.now() - at >= 4 * 60e3 || !PUSH_ON) return;
+    var C = window.OLNU_CONFIG || {}, s = null;
+    try { var a = JSON.parse(localStorage.getItem("olnu.auth") || "null"); s = a && (a.currentSession || a); } catch (e) {}
+    if (!s || !s.access_token || !C.SUPABASE_URL) { notifyGroup(); return; }
+    try {
+      fetch(C.SUPABASE_URL + "/functions/v1/notify-group", { method: "POST", keepalive: true, credentials: "omit", body: "{}",
+        headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } }).catch(function () {});
+    } catch (e) { notifyGroup(); }
+  }
+  document.addEventListener("visibilitychange", notifyOnHide);
   function resumeNotify() {
     var at = +U.ls.get(NOTIFY_KEY, "0") || 0;
     if (!at) return;
