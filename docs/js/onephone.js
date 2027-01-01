@@ -211,7 +211,7 @@
       var x = { n: n, s: n.getAttribute("data-fit").split(",").map(Number), i: 0 }, lines = +n.getAttribute("data-lines") || 3;
       for (;; x.i++) {
         n.style.fontSize = x.s[x.i] + "px";
-        if (x.i >= x.s.length - 1 || n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= Math.ceil(lines * x.s[x.i] * 1.14) + 2) return x;
+        if (x.i >= x.s.length - 1 || n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= Math.ceil((lines * 1.14 + 0.2) * x.s[x.i]) + 2) return x;
       }
     });
     while (m && m.scrollHeight > m.clientHeight + 1) {
