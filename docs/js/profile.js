@@ -4,7 +4,7 @@
    rank icon + rank + progress to the next rank in MERITS (js/rankico.js), a stat grid (drinks, nights this year, bars in the passport, weekend streak,
    medals, friends), the regular bar this year, the medal ribbon and my groups. Every number comes from data other
    modules already hold (SOCIAL.stats, MERITER.cur, PASSPORT.data, HELG.data, MEDALS.mine, HOMETOWN.mine) plus three
-   reads on open, cached 60 s: my_wrapped('year', 0), my_groups, my_friends. No new RPC, no migration, no button on
+   reads on open, cached 60 s: my_wrapped('year', 0; January: last year), my_groups, my_friends. No new RPC, no migration, no button on
    the map. The rows below the hero are the modules' own "profileSheet" hooks (moved from "settingsSheet", not
    copied): Ölpasset, Vänner & Hitta (+ Låt mig hittas), Konto, Swish, Spökläge, Topplistan, Wrapped, SOS.
    A missing module or RPC hides its tile. Styles: profile.css. Public: window.PROFIL.
@@ -55,7 +55,7 @@
     cache.at = Date.now();
     var name = A.getName ? A.getName() : "";
     return Promise.all([
-      offY ? null : call("my_wrapped", { p_kind: "year", p_offset: 0 }).then(function (r) { if (r.off) offY = true; if (!r.error) cache.year = A.parseData(r.data); }),
+      offY ? null : call("my_wrapped", { p_kind: "year", p_offset: lastYear() ? 1 : 0 }).then(function (r) { if (r.off) offY = true; if (!r.error) cache.year = A.parseData(r.data); }),
       call("my_groups").then(function (r) { if (!r.error && Array.isArray(r.data)) cache.groups = r.data; }),
       offF ? null : call("my_friends", { p_name: name }).then(function (r) { if (r.off) offF = true; if (!r.error) cache.friends = A.parseData(r.data); })
     ]).catch(function () {});
@@ -77,6 +77,29 @@
     if (!t) return null;
     var lb = safe(function () { return W("HOMETOWN").label(t); }, "");
     return { town: t, label: sv() && lb ? lb : (sv() ? "från " : "from ") + t };
+  }
+  // r-join R-14: the whole of January the Profil has one button "Ditt <last year>" (before: only a 15 s message on 1-3 January).
+  function lastYear() {
+    var p = {}; try { new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit" }).formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; }); } catch (e) { return 0; }
+    return p.month === 1 ? p.year - 1 : 0;
+  }
+  function wrapHTML() {
+    var y = lastYear(), af = W("AFTER"); if (!y || !af || !af.openWrapped) return "";
+    return '<button type="button" class="pf-wrap" data-pf="wrap"><span class="pf-wrap-i" aria-hidden="true">' + pni("calendar") + '</span><span class="pf-wrap-t"><b>' + esc(L("Ditt ", "Your ") + y) + "</b><small>" +
+      esc(L("Kvällarna, krogarna och gruppen", "The nights, the bars and the group")) + '</small></span><span class="pf-wrap-c" aria-hidden="true">' + pni("chev-right") + "</span></button>";
+  }
+  // The look-backs in one place (Mitt › Tillbakablick, js/pnui.js): last month, this month, this year, last year in January.
+  function openLookBack() {
+    var y = lastYear(), af = W("AFTER"); if (!A || !af || !af.openWrapped) return;
+    A.openSheet(L("Tillbakablick", "Look back"), function (body) {
+      var list = A.el("div", { class: "ds-list" });
+      [y ? [L("Ditt ", "Your ") + y, "year", 1] : null, [L("Förra månaden", "Last month"), "month", 1], [L("Den här månaden", "This month"), "month", 0], [L("Året hittills", "This year so far"), "year", 0]].forEach(function (x) {
+        if (!x) return;
+        list.appendChild(A.el("button", { type: "button", class: "ds-row pn-row pf-back", html: '<span class="ds-row-i" aria-hidden="true">' + pni("calendar") + '</span><span class="ds-row-t"><span>' + esc(x[0]) + '</span></span><span class="ds-chev" aria-hidden="true"></span>',
+          onclick: function () { af.openWrapped(x[1], x[2]); } }));
+      });
+      body.appendChild(list);
+    });
   }
   function medals() { return safe(function () { return W("MEDALS") && W("MEDALS").on() ? W("MEDALS").mine() : null; }, null); }
 
@@ -101,19 +124,21 @@
       '<span class="pf-rank-t">' + r.ico + "<span>" + esc(r.title) + "</span></span>" +
       (r.mer && r.next ? '<span class="pf-bar" aria-hidden="true"><span style="width:' + r.pct + '%"></span></span>' : "") +
       (r.text ? '<span class="pf-rank-n">' + esc(r.text) + "</span>" : "") + "</button>";
+    h += wrapHTML();
     var nMed = md ? Object.keys(md).length : null;
     var streak = hs && hs.me ? hs.me.streak | 0 : null;
     var nFr = fr && Array.isArray(fr.friends) ? fr.friends.length : null;
     var tiles = [];
     // fixJ T-22: the label follows the number (1 dryck / 1 kväll / 1 krog)
     if (st) tiles.push(tile("total", String(st.total | 0), (st.total | 0) === 1 ? L("dryck totalt", "drink total") : L("drycker totalt", "drinks total"), true));
-    if (y) tiles.push(tile("year", String(y.nights | 0), (y.nights | 0) === 1 ? L("kväll i år", "night this year") : L("kvällar i år", "nights this year"), true));
+    var ly = lastYear();   // lane rewards (1 Jan 2027): in January the tile and the regular bar say last year, and the tile opens it ("0 kvällar i år" opened an empty 2027)
+    if (y) tiles.push(tile(ly ? "wrap" : "year", String(y.nights | 0), ((y.nights | 0) === 1 ? L("kväll ", "night ") : L("kvällar ", "nights ")) + (ly ? L("", "in ") + ly : L("i år", "this year")), true));
     if (ps) tiles.push(tile("pass", String((ps.bars || []).length), (ps.bars || []).length === 1 ? L("krog i passet", "bar in passport") : L("krogar i passet", "bars in passport"), true));
     if (streak != null) tiles.push(tile("streak", "🔥 " + streak, L("helger i rad", "weekends in a row"), true));
     if (nMed != null) tiles.push(tile("medals", String(nMed), L("medaljer", "medals"), true));
     if (nFr != null) tiles.push(tile("friends", String(nFr), nFr === 1 ? L("vän", "friend") : L("vänner", "friends"), true));
     if (tiles.length) h += '<div class="pf-grid' + (tiles.length === 2 || tiles.length === 4 ? " pf-g2" : "") + '">' + tiles.join("") + "</div>";
-    if (y && y.fav_bar_name) h += '<p class="pf-fav">🪑 ' + esc(L("Stamkrog i år: ", "Regular bar this year: ")) + "<b>" + esc(y.fav_bar_name) + "</b>" +
+    if (y && y.fav_bar_name) h += '<p class="pf-fav">🪑 ' + esc(ly ? L("Stamkrog ", "Regular bar ") + ly + ": " : L("Stamkrog i år: ", "Regular bar this year: ")) + "<b>" + esc(y.fav_bar_name) + "</b>" +
       (y.fav_bar_nights ? " · " + L(U.pl(y.fav_bar_nights, "kväll", "kvällar"), (y.fav_bar_nights | 0) + " nights") : "") + "</p>";
     if (md && nMed) {
       var row = safe(function () { return W("MEDALS").medalRowHTML(md, 7, false); }, "");
@@ -127,11 +152,18 @@
     var oldAv = box.querySelector(".pf-av") || lastAv, oldCta = box.querySelector(":scope > .avw-cta");
     box.innerHTML = h;
     keepNodes(box, oldAv, oldCta);
+    yearDoor(box, y, ly);
     // social-a (misc F4): "Grundare" badge next to the name; MISC.founderBadge() stays hidden until the owner sets the cutoff
     try {
       var nm = box.querySelector(".pf-name");
       if (nm && window.MISC && window.MISC.founderBadge) { var fb = window.MISC.founderBadge(); if (fb) { nm.classList.add("sa-pf-name"); nm.appendChild(fb); } }
     } catch (e) {}
+  }
+  // No night out last year = no door to an empty year. The phone remembers it, so the door never comes and goes.
+  function yearDoor(box, y, ly) {
+    var b = box.querySelector(".pf-wrap"), K = "olnu.pfYear"; if (!b) return;
+    if (y) U.ls.set(K, ly + ":" + (y.nights | 0));
+    if (offY || U.ls.get(K, "") === ly + ":0") b.remove();   // offY: an old server has no story
   }
   // sweepA (review13 AN-04): a 2nd paint (the data came) or a new open never re-draws the avatar or the "Skapa din karaktär"
   // card: the painted nodes stay (the avatar SVG came 30 ms later and the card was removed + put back: every row below
@@ -158,6 +190,7 @@
     else if (k === "pass") go(function () { W("PASSPORT").open(); });
     else if (k === "streak") go(function () { W("HELG").open(); });
     else if (k === "year") go(function () { if (W("AFTER") && W("AFTER").openWrapped) W("AFTER").openWrapped("year", 0); else W("MEDALS").showMine(); });
+    else if (k === "wrap") go(function () { W("AFTER").openWrapped("year", 1); });
     else if (k === "friends") go(function () { W("NEAR").openFriends(); });
     else if (k === "groups") go(function () { A.showGroups(); });
   }
@@ -268,7 +301,7 @@
   window.PROFIL = {
     init: function (api) { A = api; },
     profileHead: head,
-    visSection: visSection,
+    visSection: visSection, openLookBack: openLookBack,
     refresh: function () { cache.at = 0; return load(true); },
     _cache: function () { return cache; }
   };

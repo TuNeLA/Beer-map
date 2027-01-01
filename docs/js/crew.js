@@ -678,8 +678,8 @@
   /* --- 6 📼 Kvällsrepris --- */
   function paneReplay(p, g) {
     p.appendChild(el("div", { class: "cr-rp-intro", html: '<div class="cr-rp-ic" aria-hidden="true">📼</div><div>' +
-      esc(L("Gårdagens kväll som film: truppens incheckningar och pins på kartan, minut för minut. Bara krogpunkter och grova områden — aldrig hem.",
-        "Last night as a film: the squad's check-ins and pins on the map, minute by minute. Bar points and rough areas only — never homes.")) + "</div>" }));
+      esc(L("Gårdagens kväll som film: från ställe till ställe där ni var minst tre. Inga namn och inga hem.",
+        "Last night as a film: from place to place where at least three of you were. No names and no homes.")) + "</div>" }));
     if (g.replay) p.appendChild(A.btn(L("▶️ Spela upp kvällen", "▶️ Play the night"), "btn-amber btn-block cr-play", function () { startReplay(view.gid); }));
     else p.appendChild(el("p", { class: "muted", text: T("replayClosed") }));
   }
@@ -688,7 +688,7 @@
     if (window.BOLD_REPLAY && window.BOLD_REPLAY.start(gid)) return;   // bold: Kvällsrepris 2.0
     call("crew_replay", { p_group_id: gid }).then(function (r) {
       if (r.error) return err(r);
-      var d = r.data || {};
+      var d = window.PN.we.film(r.data || {});   // trust (T15 3.5 A): only what 3 or more did together (js/wedid.js)
       if (!d.available) { A.toast(d.empty ? T("replayEmpty") : T("replayClosed")); return; }
       A.closeSheet();
       runReplay(d);

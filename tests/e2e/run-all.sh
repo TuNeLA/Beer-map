@@ -300,6 +300,8 @@ run c3chat     $B c3chat-pw.js     # lane c3chat: DM list fills the sheet, voice
 run friends2   $B friends2-pw.js   # lane friends2: I-90 Vänner rows full width + real avatars, I-89 card friend button centred, I-91 DM header = profile card
 run figure     $B figure-pw.js     # lane figure (owner 1 Jan 2027, customisable character and clothes): the whole person on my profile, a friend's page, the group page and the editor; the wave; Gruppbild (privacy); store; speed
 run figure-wk $B figure-pw.js profile,still,none,friend,group,editor wk   # the same in WebKit (iPhone 13 Pro Max)
+run rewards    $B rewards-pw.js    # lane rewards (1 Jan 2027): "Ditt 2026" on the profile all January, no way into an empty 2027, the message of the year; no points message and no buzz for a beer
+run rewards-wk $B rewards-pw.js door,late wk   # the same in WebKit (iPhone 13 Pro Max)
 run profile    $B profile-pw.js    # lane profile (owner 13 Dec): ONE person page from Vänner, Medlemmar, chat, Folk här, map pin, Inkorg, my top-list row; privacy levels friend / group mate / stranger / blocked / me / gone / old server
 run b1people   $B b1people-pw.js   # lane b1people: Blockerade row, one fold style, unblock opens the DM, mute bell state, profile card, group top card + chat card
 run sec        $B sec-pw.js        # lane sec: Spöke also ends the check-in and the pin (H2)
@@ -341,6 +343,8 @@ run drinks     $B drinks-pw.js     # lane drinks (1 Jan 2027, R6 6A-6D): cider, 
 run drinks-wk  $B drinks-pw.js wk  # the same in WebKit (iPhone UA): press, pause, hold, water
 run games      $B games-pw.js      # lane games 1 Jan 2027: "Spela nu" (2 taps to the first card) + the five games on ONE phone, each played from start to end by 4 pretend players
 run games-wk   $B games-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)
+run pages      $B pages-pw.js      # lane pages 1 Jan 2027: the morning report tells only what 3 or more did together; my own morning; "Ditt 2026"; trail, bingo, agent, medals, passport, towns, promotion
+run pages-wk   $B pages-pw.js report,mine,year wk   # the same in WebKit (iPhone engine)
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run hands      $B hands-pw.js      # lane hands 1 Jan 2027: touch area of the round map buttons, left hand, the real iPhone screen, start buttons that answer, the ÖL! clock answers, voice (slide away / lock), Checka in with Ångra, links open at once

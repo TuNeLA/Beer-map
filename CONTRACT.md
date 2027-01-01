@@ -492,6 +492,7 @@ Rules:
 - **Kom hem säkert**: client calls `mark_home()` on "Jag är hemma" (hook `onStopped("home")`; also sets `medal_nights.home`). Group view shows "✅ hemma 01:32" / "🌙 ej hemma än". Morning (05:00–15:00, first open): mates who were out last night and never pressed home → in-app card only (`safeHome.missing` lines). NO automatic morning push. The existing `notify-group {event:"home"}` push (once per night) now also uses the 40 `safeHome.home` lines (some with "kl. {tid}").
 - **Jag kollar**: a friend pin with ≥ 10 beers → toast "🚑 Oskar é på 10. Vem kollar läget?" + button (+ the one HUD chip "🚑 Oskar"). First tap owns it; everyone sees "💚 Lisa kollar på Oskar". Medal `kompisvakt` (stacks).
 - **Bakisrapporten / Wrapped**: server facts only (`medal_nights`, `medal_checkins`, `after_nights`, `beer_types`). Best night = most social (bars×3 + skål + home safe), never most beers. Wrapped opens itself once on the 1st–3rd of a month (January: the year), else from settings.
+  (1 Jan 2027, lane pages: changed on the screen. Only what 3 or more did together, no names and no drinks on a picture. See DESIGN.md "Story pages".)
 - **Stad mot stad** (law: no competition drinking — total beers never count): per user and night in a town: 1 night out + 1 home safe + 0.5 per check-in (max 5) + 0.25 per skål given (max 10); `points = round(10 × sum / active users)`. Ranked only with ≥ 3 active users; week = Monday 00:00 Europe/Stockholm.
 - **Stammis-krona**: most distinct NIGHTS at the bar in 30 days (check-ins + king taps via `medal_checkins`), min 2. Names only for self / group-mates (else "en hemlig agent"). `bar_kings` stays for old apps.
 - **Holiday medals** (`olnu_medal_eval_after`, ids stable): `jul`, `fettis`, `pask` (Fri–Sun), `advent` (1st Sunday of Advent), `fredag13` (per date), `halloween` (31 Oct), `kraftskiva` (Fridays in August) — per year; `kompisvakt`. `olnu_holiday(date)` = same rules as `AFTER.holidayOf()`.
@@ -705,6 +706,7 @@ Rules:
 - **🌯 Kebabtoppen** (food only): place = `bars_lite` row with type fast_food/restaurant (bars/pubs → `not_food`) or a `pl_<lat*1e5>_<lng*1e5>` id; caller position within 2 km; one rating per place per night (a second call changes it); tags whitelist `sas storst snabbast krispigast trevligast prisvard starkast raddare`. Town = `olnu_town_of` (else a ~50 km cell; `town:null`). Monthly list (Europe/Stockholm calendar month) uses each user's latest rating per place; rank avg desc, n desc, first rating.
 - **💸 Skuldboken**: debts between current members only; net = Σ owed to − Σ owes (open). `paid` by debtor/creditor/writer, `unpaid` within 24 h, `cancel` by writer/creditor. Swish number: Swedish mobile `07xxxxxxxx` (+46/0046/spaces accepted), stored per group, visible to that group only (the UI says so), 20 changes. Client: "📱 Swisha" opens `swish://payment?data=<json {version:1,payee,amount,message}>` (widely used but not publicly documented) plus "📋 Kopiera nummer".
 - **📰 Morgontidningen**: facts of last night only from the group's current members. The client draws a 1080×1350 canvas ("<TOWN> KVÄLLSPOST", 1 big + 3 small headlines from 80 templates, seeded by group+night so everyone sees the same paper) with Web Share (files) / download. Never drink counts; tease kindly.
+  (1 Jan 2027, lane pages: changed on the screen. Only what 3 or more did together, no names and no drinks on a picture. See DESIGN.md "Story pages".)
 
 ### Frontend (gang.js)
 - ONE HUD chip `data-hx="gang"`: "🗳️ Rösta!" (open poll, not voted) › "🤔 Rösta!" › "🥞 Brunch?" (06–14, not answered) › "📰" (05–15, paper of last night not opened; `olnu.gangPaper`).
@@ -876,6 +878,7 @@ Rules:
 - **duel.js**: group row button (`groupItem`) "⚔️ Utmana grupp" / "⚔️ Dueller" + summary. Sheet per group: pick cards (member of both), duel table when 3+ live/done duels, one card per duel (score, tug-of-war bar, 42 commentary lines (start/lead/behind/tied/big) — rivalry only, never "drink more/faster", drinks/members/Truppanda rows, time left, wins), pending answer/cancel, winner card with 🥇. Challenge: "⚔️ Visa utmaningskod" (QR + code + copy/share), type a code (8 = duel token → accept sheet, 6 = group code → challenge), "📍 Grupper nära er ikväll" + "Låt grupper nära oss utmana oss". HUD chip (`data-hx="duel"`): incoming › pick side › winner card › live score. Toasts once per event (`olnu.duelSeen`). `duel_poll` on auth and with the app poll (max every 30 s; every 15 s while the sheet shows a live duel). Deep link `?duel=TOKEN` is read and removed by duel.js; it opens the accept sheet after sign-in and the intro.
 
 ## v24 KVÄLLENS FÖRLOPP (Morgontidningen story; additive)
+(1 Jan 2027, lane pages: changed on the screen. Only what 3 or more did together, no names and no drinks on a picture. See DESIGN.md "Story pages".)
 Migration `supabase/migrations/0032_night_story.sql` (applied on the server 2026-10-18 as `0032_night_story`; also appended to `setup.sql`). Needs 0001–0031. Read only: no new tables, two new indexes (`crew_tracks (night, bar_id, at)`, `duel_log (kind, user_id, at)`). Client: `docs/js/gang.js` (`renderPaper`, `storyModel`, `drawStory`) + texts in `docs/js/gang-content.js` (`GANG_CONTENT.story`). A missing RPC (old database, PGRST202) or a thin night = the classic 1080×1350 paper from `gang_paper`.
 
 ### RPCs (authenticated only, SECURITY DEFINER, members only via `olnu_uid()`)
@@ -1114,6 +1117,7 @@ Frontend: section "🔥 Helgstreak" in the 🏆 sheet (`topSheet`: big number, 8
 Frontend: "🛂 Ölpasset" button in the 🏆 sheet and in ⚙️. Sheet: passport cover (bars · towns · countries · nights), a small Leaflet map (Esri dark tiles) with round ink pins, visa row, country list, ink stamps (paper page, rotated, 6 inks, 5 shapes, SVG turbulence for the ink edge) for towns and up to 60 bars. The map is removed when the sheet closes.
 
 ### 🟨 Kvällskoden (0053)
+(1 Jan 2027, lane pages: changed on the screen. Only what 3 or more did together, no names and no drinks on a picture. See DESIGN.md "Story pages".)
 | name | params | returns |
 |---|---|---|
 | `my_night_code` | `p_last bool default true` | jsonb `{v, night, evening, out, drinks, bars, checkins, skal, skal_given, skal_got, rallies_sent, rallies_yes, water, home, medals}` |

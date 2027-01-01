@@ -124,17 +124,15 @@ test("ticker: the lines about a stranger have no number in them (sv, en, all pac
     }
   }
 });
-test("group paper: no award for the most drinks (the other awards stay)", () => {
+// Lane pages, 1 Jan 2027: the long newspaper (timeline + awards per person, `_storyModel`) is gone: it told who was where and when. So no award at all now.
+test("group paper: no award for the most drinks, no award for one person at all", () => {
   const U = loadScript("js/util.js").U, I18N = { lang: "sv", t: (k) => k, L: (x) => x }, DIALEKT = { v: (k, i, v, def) => String(def), list: (k, a) => a, t: (k) => k };
-  const GANG_CONTENT = loadScript("js/gang-content.js", { DIALEKT, I18N }).GANG_CONTENT;
-  const at = (h) => "2027-01-02T" + h + ":00Z", G = loadScript("js/gang.js", { U, I18N, DIALEKT, GANG_CONTENT, APP: {} }).GANG;
-  const night = { night: "2027-01-02", group_name: "Gänget", town: "Ludvika", drinks: { total: 9 },
-    members: [{ name: "Kim", drinks: 7, bars: 1, first_at: at("19:00"), last_at: at("23:50") }, { name: "Lo", drinks: 2, bars: 3, first_at: at("20:00"), last_at: at("23:10") }],
-    rallies: [{ at: at("18:50"), by: "Lo", place: "Pitchers", yes_names: ["Kim"] }],
-    arrivals: [{ at: at("19:10"), n: 2, names: ["Kim", "Lo"], bar: "Pitchers" }, { at: at("20:10"), n: 1, names: ["Lo"], bar: "Bakfickan" }, { at: at("21:10"), n: 2, names: ["Kim", "Lo"], bar: "Rex", from_bar: "Bakfickan" }] };
-  const m = G._storyModel(night, {}, { id: "g1", name: "Gänget" }, { small: [], big: "X" });
-  assert.ok(m && m.awards.length >= 2, "the other awards stay");
-  for (const a of m.awards) assert.ok(!/drycker|törstig|undefined/i.test(a.title + " " + a.why), "an award for drinks: " + a.title + " | " + a.name + " | " + a.why);
+  const GANG_CONTENT = loadScript("js/gang-content.js", { DIALEKT, I18N }).GANG_CONTENT, G = loadScript("js/gang.js", { U, I18N, DIALEKT, GANG_CONTENT, APP: {} }).GANG;
+  assert.equal(G._storyModel, undefined, "the long paper with its awards is back"); assert.equal(GANG_CONTENT.story, undefined, "its texts are back");
+  const night = { night: "2027-01-02T04:00:00Z", group_name: "Gänget", town: "Ludvika", out_n: 3,
+    members: [["Kim", 7], ["Lo", 2], ["Bo", 1]].map(([name, drinks]) => ({ name, out: true, drinks, bars: 1, bar_names: ["Pitchers"], skal: 2 })) };
+  const m = G._paperModel(night, { id: "g1", name: "Gänget" }), t = [m.big].concat(m.small).join(" | ");
+  assert.ok(m.big && !/drycker|törstig|undefined/i.test(t) && !/\b(Kim|Lo|Bo)\b/i.test(t) && !/\b7\b/.test(t), t);
 });
 test("ticker: the jokes about other drinks stay unused", () => {
   const src = read(path.join(JS, "news.js"));

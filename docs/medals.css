@@ -28,11 +28,13 @@
 
 .medal-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .medal{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:8px 10px;
-  background:var(--night);border:1px solid var(--line-soft);opacity:.55;min-width:0}
+  background:var(--night);border:1px solid var(--line-soft);min-width:0}
 .medal .md-e{grid-row:1 / span 2;font-size:var(--fs-28);filter:grayscale(1)}
 .medal .md-n{font-weight:700;font-size:var(--fs-14);overflow-wrap:anywhere}
 .medal .md-d{font-size:var(--fs-14);color:var(--muted);overflow-wrap:anywhere}
-.medal.on{opacity:1;border-color:var(--line);border-left:3px solid var(--gold)}
+.medal:not(.on) .md-n{color:var(--ds-text-2)}
+.medal:not(.on) .md-d{color:var(--ds-muted)}   /* locked = the grey badge with the lock. The words stay easy to read in a dark bar (they were at 55 %) */
+.medal.on{border-color:var(--line);border-left:3px solid var(--gold)}
 .medal.on .md-e{filter:none}
 .medal.on .md-n{color:var(--gold)}
 .medal.on.soft{border-left-color:var(--olive)}
@@ -47,12 +49,16 @@
 .mx-card{position:relative;width:min(420px,100%);padding:18px 16px 14px;text-align:center;background:var(--night-2);
   border:1px solid var(--line);border-top:3px solid var(--gold);box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 30px rgba(255,224,138,.25)}
 .mx-icon{font-size:var(--fs-44);line-height:1}
+/* a new rank: the person, with the sign of the new rank */
+.mx-me{position:relative;display:block;width:150px;height:160px;margin:0 auto var(--sp-2)}
+.mx-me>svg{display:block;width:100%;height:100%}
+.mx-me .rk-plate{position:absolute;right:-18px;bottom:0;display:grid;place-items:center;width:64px;height:64px;border-radius:var(--r-lg);background:var(--ds-bg);color:var(--ds-amber-t);box-shadow:0 0 0 2px var(--ds-amber)}
 .mx-title{font-family:var(--display);font-size:var(--fs-28);color:var(--gold);letter-spacing:1.5px;margin-top:6px}
 .mx-ranks{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin:10px 0 4px}
 .mx-old{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);text-decoration:line-through}
 .mx-arrow{color:var(--amber)}
 .mx-new{font-family:var(--display);font-size:var(--fs-18);color:var(--amber-2);overflow-wrap:anywhere}
-.mx-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted)}
+.mx-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);text-wrap:balance}
 .mx-line{margin:12px 0 14px;font-size:var(--fs-16);line-height:1.4;color:var(--text)}
 .mx-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .mx-btns .btn{flex:1 1 120px}

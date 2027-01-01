@@ -45,7 +45,7 @@
     "mom.err": "Det gick int' just nu. Försök igen.", "mom.late": "För sent. Vadet ä stängt.",
     "mom.room.party": "Partyspel pågår · {game}", "mom.room.spel": "Spel pågår", "mom.room.sub": "{host} ä värd · {n} med · Hoppa in",
     "mom.rep.vad": "Kvällens vad", "mom.rep.halvtid": "Halvtid", "mom.rep.bord": "Uppdrag vid bordet", "mom.rep.agent": "Hemlig agent",
-    "mom.rep.bordDone": "Klart {t} · {name} tryckte", "mom.rep.bordNot": "Uppdraget hann gå ut. Ingen skam."
+    "mom.rep.bordOk": "Klart. Hela bordet hjälptes åt.", "mom.rep.bordNot": "Uppdraget hann gå ut. Ingen skam."
   };
   var AGENT = ["Få någon att säga \"absolut\" tre gånger.", "Säg \"som min farfar brukade säga…\" och hitta på ett ordspråk. Två gånger.",
     "Nämn en påhittad kompis, \"Gunnar från Grängesberg\", tills någon frågar vem det ä.", "Använd ordet \"logistik\" i tre olika meningar.",
@@ -328,13 +328,15 @@
   function reportCards(m) {
     var out = [], rs = (m && m.d && m.d.moments) || [];
     rs.forEach(function (r) {
+      // trust (T15 3.5 A): with the medal "Sist kvar på skeppet" the answer "01 till 02" would say when that person went home, and "Nej" that somebody did not come
+      if (r.q === "last_home_t" || r.q === "all_come") return;
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer) {
         var rn = rightNames(Object.assign({}, r, { me: "" }));
         out.push({ type: "list", kick: T("mom.rep." + r.kind), sub: T("mom.q." + r.q), icon: "sparkle",
           lines: [T("mom.answer", { v: optLabel(Object.assign({}, r, { me: "" }), r.answer.v) }), rn.length ? T("mom.right", { names: joinNames(rn) }) : T("mom.noright")] });
       } else if (r.kind === "bord") {
-        out.push({ type: "list", kick: T("mom.rep.bord"), sub: r.bar_name || "", icon: "users",
-          lines: [T("mom.bord.m" + (r.mission || 1)), r.done_at ? T("mom.rep.bordDone", { t: hm(r.done_at), name: r.done_by || "" }) : T("mom.rep.bordNot")] });
+        out.push({ type: "list", kick: T("mom.rep.bord"), sub: "", icon: "users",   // trust (T15 3.5 A): no bar, no time and no name here: a table can be two persons
+          lines: [T("mom.bord.m" + (r.mission || 1)), r.done_at ? T("mom.rep.bordOk") : T("mom.rep.bordNot")] });
       } else if (r.kind === "agent" && r.answer) {
         var a = r.answer, rr = Object.assign({}, r, { me: "" });
         out.push({ type: "list", kick: T("mom.rep.agent"), icon: "eye-off",

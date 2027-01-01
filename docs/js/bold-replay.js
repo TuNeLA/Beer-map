@@ -1,6 +1,8 @@
 /* PintsNow — 📼 KVÄLLSREPRIS 2.0 (agent bold, owner OK 2026-11-08, flag bold_replay, migrations 0382 + 0385). window.BOLD_REPLAY.
-   The group's night as a 15-second film the morning after (05:00–18:00, like crew.js): glowing trails between bars, fuzzy
-   "🏠 Förfest / Hemma" circles (never a pin), bars lighting up, photo pops, a clock, and an end card. "Spara som video"
+   Trust (1 Jan 2027, T15 3.5 A): the film shows WHAT WE DID. One traveller ("Ni") goes between the places where 3 or more were at the same
+   time (js/wedid.js). No person's trail, name or way home. Before: each member had an own line, a name and a clock.
+   The group's night as a 15-second film the morning after (05:00–18:00, like crew.js): a glowing trail between bars,
+   bars lighting up, photo pops, a clock, and an end card. "Spara som video"
    records the canvas (MediaRecorder: MP4 on iPhone 14.3+ / new Chrome, else WebM) and opens the share sheet; without
    MediaRecorder "Spara bild" saves the end card. "Ta bort mig" hides my trail for this night (bold_replay_hide_me).
    Data: crew_replay (SAFE points only, server side: bars exact, the rest on a 500 m grid, nothing near start/end homes, no
@@ -158,7 +160,7 @@
     var lx = 16, ly = H0 - 50; cx.font = "600 12px 'Chakra Petch', sans-serif";
     M.order.slice(0, 6).forEach(function (k) { var m = M.mem[k], w = cx.measureText(m.name).width; if (lx + w + 24 > W0 - 16) { lx = 16; ly += 18; }
       cx.fillStyle = m.color; cx.beginPath(); cx.arc(lx + 5, ly - 4, 5, 0, Math.PI * 2); cx.fill(); cx.fillStyle = "#eef0ec"; cx.fillText(m.name, lx + 14, ly); lx += w + 26; });
-    cx.fillStyle = "rgba(238,240,236,.55)"; cx.font = "600 10px 'Chakra Petch', sans-serif"; cx.fillText("PintsNow · bara gruppen · aldrig hemadresser", 16, H0 - 20);
+    cx.fillStyle = "rgba(238,240,236,.55)"; cx.font = "600 10px 'Chakra Petch', sans-serif"; cx.fillText("PintsNow · ställen där ni var minst tre", 16, H0 - 20);
     // end card
     if (ms > NIGHT_MS) {
       var a = Math.min(1, (ms - NIGHT_MS) / 500); cx.fillStyle = "rgba(10,15,28," + (0.82 * a) + ")"; cx.fillRect(0, 0, W0, H0);
@@ -255,10 +257,10 @@
   function start(gid) {
     if (!on() || !A || !gid) return false;
     Promise.all([A.rpc("crew_replay", { p_group_id: gid }), A.rpc("bold_replay_photos", { p_group_id: gid })]).then(function (rs) {
-      var r = rs[0], d = r && !r.error ? A.parseData(r.data) || {} : null;
+      var r = rs[0], d = r && !r.error ? window.PN.we.film(A.parseData(r.data) || {}) : null;   // trust (T15 3.5 A): only what 3 or more did together
       if (!d) { A.toast("Det gick int' att hämta reprisen.", { err: true }); return; }
       if (!d.available) { A.toast(d.empty ? DIALEKT.v("bold_replay.inga_spar_fran", 0, {}, "📼 Inga spår från gruppen igår. Ingen film att visa.") : "📼 Reprisen öppnar 05:00 dagen efter och är öppen till 18:00."); return; }
-      var ph = rs[1] && !rs[1].error ? (A.parseData(rs[1].data) || {}).photos || [] : [];
+      var ph = rs[1] && !rs[1].error ? window.PN.we.shots((A.parseData(rs[1].data) || {}).photos) : [];
       try { A.closeSheet(); } catch (e) {}
       setTimeout(function () { play(d, ph, gid); }, 200);
     });
@@ -272,7 +274,7 @@
       (function next(i) {
         if (i >= gs.length) return;
         A.rpc("crew_replay", { p_group_id: gs[i].id }).then(function (q) {
-          var d = q && !q.error ? A.parseData(q.data) || {} : {};
+          var d = q && !q.error ? window.PN.we.film(A.parseData(q.data) || {}) : {};
           if (!d.available) return next(i + 1);
           if (!document.body.contains(row)) return;
           var b = el("button", "btn btn-amber brp-morning", ic("play", "") + "<span>Spela gårdagens kväll</span>"); b.type = "button";

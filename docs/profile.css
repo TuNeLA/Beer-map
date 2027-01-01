@@ -34,6 +34,14 @@ button.switch::before{inset:-8px 0 -8px -8px}
   background:rgba(255,122,26,.14);color:#ffb37a;border:1px solid rgba(255,122,26,.4);white-space:nowrap}
 .pf-hero .pf-acct.ok{background:var(--ds-green-soft,rgba(61,220,132,.12));color:var(--ds-green-t,#4fe08f);border-color:rgba(61,220,132,.4)}
 .pf-hero .pf-rank{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:var(--ds-r-1,12px);background:var(--ds-raised,#222e48);min-width:0}
+/* r-join R-14: "Ditt 2026", the whole of January */
+#sheet-body .pf-hero .pf-wrap{display:flex;align-items:center;gap:var(--sp-3,12px);width:100%;min-height:56px;margin-top:var(--sp-3,12px);padding:var(--sp-2,8px) var(--sp-3,12px);border-radius:var(--r-md,12px);
+  background:var(--ds-amber-soft,rgba(245,166,35,.14));border:1px solid var(--ds-amber-t);color:var(--ds-text);text-align:left}
+.pf-wrap-i,.pf-wrap-c{flex:none;display:grid;place-items:center;color:var(--ds-amber-t)}
+.pf-wrap-i svg{width:24px;height:24px}.pf-wrap-c svg{width:16px;height:16px}
+.pf-wrap-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.pf-wrap-t b{font:700 var(--fs-16)/22px var(--ds-sans,system-ui)}
+.pf-wrap-t small{font:400 var(--fs-14)/20px var(--ds-sans,system-ui);color:var(--ds-text-2)}
 .pf-rank-t{font:700 var(--ds-fs-16,16px)/1.25 var(--ds-sans,system-ui);color:var(--ds-amber-t,#ffc24d);overflow-wrap:anywhere}
 .pf-rank-m,.pf-rank-n{font-size:var(--ds-fs-12,12px);line-height:1.35;color:var(--ds-muted,#a7b0ac)}
 .pf-bar{display:block;height:8px;border-radius:var(--r-pill);background:var(--ds-border);overflow:hidden}
@@ -63,3 +71,12 @@ button.switch::before{inset:-8px 0 -8px -8px}
 .ds-set .ds-item>.acct-sect>h3{margin:0 0 4px !important}
 .ds-set .ds-item>.acct-sect .row{margin-top:8px}
 .ds-set .ds-item>.rnd-set{padding:8px 12px}
+
+/* ---------- "Ditt 2026" in January (lane rewards, 1 Jan 2027): the door has the look of the story behind it (js/yearstory.js: dawn sky, stencil title) ---------- */
+.pf-hero{--pf-dawn-1:#131c42;--pf-dawn-2:#4b3466;--pf-dawn-3:#b0602b}
+#sheet-body .pf-hero .pf-wrap{min-height:72px;margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-color:rgba(255,194,77,.45);border-radius:var(--r-lg);
+  background:linear-gradient(100deg,var(--pf-dawn-1) 0,var(--pf-dawn-2) 58%,var(--pf-dawn-3) 125%)}
+#sheet-body .pf-hero .pf-wrap:active{background:linear-gradient(100deg,var(--pf-dawn-2) 0,var(--pf-dawn-2) 40%,var(--pf-dawn-3) 110%)}
+.pf-wrap .pf-wrap-i svg{width:28px;height:28px}
+.pf-wrap .pf-wrap-t b{font:400 var(--fs-22)/28px var(--ds-stencil);color:var(--ds-amber-t)}
+.pf-wrap .pf-wrap-t small{color:var(--ds-text)}

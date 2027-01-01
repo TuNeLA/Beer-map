@@ -163,7 +163,7 @@ const pollFeed = (page, ms) => page.evaluate((m) => { const D = Date.now; Date.n
       await page.evaluate((g) => window.GAMES.openGroup(g, "agent"), G); await wait(page, 1800);
       const btns = await texts(page, "#sheet-body .gm-pane button");
       ok("T13-05 no 'Starta hemlig agent' button", !btns.some((t) => /Starta|Start secret/.test(t)), btns);
-      const faces = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-face")].map((b) => [b.querySelector(".gm-av").textContent, b.querySelector(".gm-avn").textContent]));
+      const faces = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .gm-face")].map((b) => [b.querySelector(".pnav").textContent, b.querySelector(".gm-avn").textContent]));
       ok("T13-05 morning vote: faces (initial + name), not me", JSON.stringify(faces) === JSON.stringify([["L", "Lisa"], ["O", "Oskar"]]), faces);
       const notes = await page.evaluate(() => document.querySelector("#sheet-body .gm-pane").textContent);
       ok("T13-05 votes needed = the members who were out (feed 'needed' 2, not game_group's 'every member' 4)", /1\/2 har röstat/.test(notes) && /alla som var ute/.test(notes), notes.slice(0, 300));

@@ -7,7 +7,7 @@
      · still NOT a group: no group_members row, so friend lists, duels, leagues, boards, crew, gang, skål … are unchanged.
      · after the night it is saved like a night out: "🗂️ Tidigare event" (Grupper fold + 👤 Profil) → the recap
        (EVGROUP.recap): who came, drinks, places, chat quotes, photos, and the same 📰 Morgontidningen as a group night
-       (event_story = group_night_story json → GANG._storyModel / _drawStory).
+       (trust, 1 Jan 2027: the recap says who came and what you did together; the paper = GANG._paperModel, no names, no times, no drinks).
    Ways in (no new map buttons): the "📨 Kvällens event" rows in Grupper and the invite sheet (evchat.js patches call
    EVGROUP.open), a "🎉 Eventgruppen" button in the event chat header, Tidigare event in Grupper / Profil.
    Hooks (app.js mods): init, groupsSheet, profileSheet. Public: open(c), openById(gid), recap(gid, back), pastBox(body, n).
@@ -242,50 +242,41 @@
     }, { now: true });
   }
   function drawRecap(root, gid, s) {
-    var ev = s.event || {}, mem = s.members || [], dr = s.drinks || {}, chat = s.chat || {};
+    var ev = s.event || {}, mem = s.members || [], chat = s.chat || {};
     root.appendChild(el("div", { class: "ds-card evg-head" }, [
       el("span", { class: "evg-ico sa-evg-ico", "aria-hidden": "true", html: kic(ev.kind, "history") }),
       el("div", { class: "evg-ht" }, [el("b", { text: ctitle(ev.title || s.group_name, ev.place) }),
         el("small", { text: dayOf(ev.starts_at) + " " + hm(ev.starts_at) + (ev.place ? " · " + ev.place : "") })])
     ]));
-    var bars = {}; (s.arrivals || []).forEach(function (a) { bars[a.bar_id || a.bar] = 1; });
+    // trust (1 Jan 2027, T15 3.5 A): who came, and what you did together. Never how much, where or when one person was; the paper has no names
+    var bars = {}; (s.arrivals || []).forEach(function (a) { bars[a.bar] = Math.max(bars[a.bar] || 0, a.n | 0); });
     var grid = el("div", { class: "nl-grid evg-grid" });
-    [[String(mem.length), L("kom", "came")], [String(dr.total | 0), L("drycker", "drinks")], [String(Object.keys(bars).length), L("ställen", "places")],
-      [String(s.photos_n | 0), L("bilder", "photos")]].forEach(function (x) { grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { text: x[0] }), el("span", { text: x[1] })])); });
+    [[String(mem.length), L("kom", "came")], [String(Object.keys(bars).length), L("ställen", "places")], [String(s.photos_n | 0), L("bilder", "photos")]].forEach(function (x) {
+      grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { text: x[0] }), el("span", { text: x[1] })])); });
     root.appendChild(grid);
-    // the paper (same drawing as the group's Morgontidningen)
-    var paper = el("div", { class: "evg-paper" });
+    var paper = el("div", { class: "evg-paper" }), G = window.GANG;
     root.appendChild(paper);
-    var G = window.GANG;
-    if (s.ready && G && G._storyModel && G._drawStory && G._paperModel) {
+    if (s.ready && G && G._paperModel && mem.length >= 3) {
       paper.appendChild(el("p", { class: "muted", text: L("Trycker förstasidan…", "Printing the front page…") }));
       gangReady().then(function () {
-        var g = { id: gid, name: ev.title || s.group_name };
-        var base = { night: s.night, town: s.town, group_name: ev.title || s.group_name, members: [] };
-        var sm = null;
-        try { var pm = G._paperModel(base, g); sm = G._storyModel(s, base, g, pm); } catch (e) { sm = null; }
-        if (!sm) { paper.innerHTML = ""; paper.appendChild(el("p", { class: "muted", text: tx("recapThin") })); return; }
-        return G._drawStory(sm).then(function (cv) {
+        var pm = G._paperModel({ night: s.night, town: s.town, members: [], out_n: mem.length, we: Object.keys(bars).map(function (x) { return { bar: x, n: bars[x] }; }) }, { id: gid, name: ev.title || s.group_name });
+        return G._drawPaper(pm).then(function (cv) {
           if (!document.body.contains(paper)) return;
           paper.innerHTML = "";
-          paper.appendChild(el("img", { class: "evg-pimg", alt: sm.alt || sm.big, src: cv.toDataURL("image/png") }));
+          paper.appendChild(el("img", { class: "evg-pimg", alt: pm.big, src: cv.toDataURL("image/png") }));
           var row = el("div", { class: "row", style: "flex-wrap:wrap;margin-top:8px" });
-          if (navigator.share && navigator.canShare) row.appendChild(A.btn(L("📤 Dela", "📤 Share"), "btn-amber btn-small", function () { share(cv, sm.big); }));
-          row.appendChild(A.btn(L("💾 Spara", "💾 Save"), "btn-small", function () { save(cv); }));
+          if (navigator.share && navigator.canShare) row.appendChild(A.btn(L("Dela", "Share"), "btn-amber btn-small", function () { share(cv, pm.big); }));
+          row.appendChild(A.btn(L("Spara bild", "Save picture"), "btn-small", function () { save(cv); }));
           paper.appendChild(row);
         });
       }).catch(function () { paper.innerHTML = ""; });
-    } else {
-      paper.appendChild(el("p", { class: "muted", text: tx("recapThin") }));
-    }
-    // who came
+    } else paper.appendChild(el("p", { class: "muted", text: tx("recapThin") }));
+    // who came: the names, me first, then from A to Ö
     if (mem.length) {
-      root.appendChild(el("h3", { class: "evg-h", text: L("👥 Vilka kom", "👥 Who came") }));
+      root.appendChild(el("h3", { class: "evg-h", text: L("Vilka kom", "Who came") }));
       var ul = el("ul", { class: "evg-who" });
-      mem.slice().sort(function (a, b) { return (b.drinks | 0) - (a.drinks | 0); }).forEach(function (m) {
-        ul.appendChild(el("li", {}, [el("span", { text: (m.is_me ? L("Du", "You") : m.name) + (m.creator ? " ⭐" : "") }),
-          el("small", { text: ((m.drinks | 0) ? "🍺 " + m.drinks : L("ingen dryck loggad", "no drinks logged")) + ((m.bars | 0) ? " · 📍 " + m.bars : "") +
-            (m.first_at ? " · " + L("första ", "first ") + hm(m.first_at) : "") + (m.home_at ? " · 🏠 " + hm(m.home_at) : "") })]));
+      mem.slice().sort(function (a, b) { return (b.is_me ? 1 : 0) - (a.is_me ? 1 : 0) || String(a.name).localeCompare(String(b.name), "sv"); }).forEach(function (m) {
+        ul.appendChild(el("li", {}, [el("span", { text: (m.is_me ? L("Du", "You") : m.name) + (m.creator ? " · " + L("värd", "host") : "") })]));
       });
       root.appendChild(ul);
     }
@@ -295,7 +286,7 @@
       root.appendChild(el("h3", { class: "evg-h", text: L("💬 Snackisar", "💬 Chat highlights") }));
       top.forEach(function (q) {
         root.appendChild(el("blockquote", { class: "evg-q" }, [el("p", { text: "”" + q.body + "”" }),
-          el("small", { text: "– " + q.name + " " + hm(q.at) + ((q.reacts | 0) ? " · " + (q.emoji || "❤️") + " " + q.reacts : "") })]));
+          el("small", { text: "– " + q.name + ((q.reacts | 0) ? " · " + (q.emoji || "❤️") + " " + q.reacts : "") })]));
       });
     }
     // photos
@@ -305,7 +296,7 @@
       var strip = el("div", { class: "evg-photos" });
       root.appendChild(strip);
       ph.forEach(function (p) {
-        var fig = el("figure", { class: "evg-ph" }, [el("figcaption", { text: p.by + " " + hm(p.at) })]);
+        var fig = el("figure", { class: "evg-ph" }, [el("figcaption", { text: p.by })]);
         strip.appendChild(fig);
         photoUrl(p.id).then(function (u) {
           if (!u) { fig.remove(); return; }
