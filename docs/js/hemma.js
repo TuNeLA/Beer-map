@@ -1,0 +1,349 @@
+/* PintsNow — PN.home (lane home, 1 January 2027; research R8 2.2 + 6.A): ONE "I am home" for the whole app.
+   Before: five signals that did not know each other, and "Jag är hemma" had no door since 12 November (commit 1f81680b). So the
+   box "Kom alla hem?" the next morning named friends who slept safely at home.
+   Now every signal ends in done(): "Jag är hemma" + Hemma in Min kväll (pnikv.js, pnui.js setIkv), the alarm "Är du hemma?" (gw.js),
+   the end of Följ mig hem (hemfolj.js arrive) and auto-home (autohome.js act).
+   done() = my answer is Hemma, the group list says "hemma 01:20" (mark_home), my pin goes away (stop_beer), I am checked out
+   (check_out), and the group gets one push, once a night.
+   Rules:
+   - The group is told only after MY OWN tap (push). Auto-home and a finished walk tell nobody new (the walk tells the people who
+     followed, as before).
+   - Never "X is home" when it is not sure. When the phone says "not home" (far from my saved home, still at the bar where I checked
+     in, or a live walk and no position) ONE question comes first: doubt(). The question never says where my home is.
+   - It is sent at once (the phone locks in the next second). "Ångra" on the card takes it back AND tells the group, because the push
+     can not be called back.
+   - No network: it is kept on the phone (olnu.homeSaid, .todo) and sent when the signal is back, until 05:00. The card says so.
+   Doors (no new button on the map): Min kväll (amber and first when it is late), Ta dig hem, the Hem screen, the banner of Följ mig hem,
+   and the Ute chip that asks "Hemma?" when it is late and I am not at a bar.
+   PN.home = { arrived(via), done(via, o), undo(), onIkv(st), door(), row(homeRow, top), chip(), state(), doubt(facts), late(ms) }. */
+(function () {
+  "use strict";
+  var W = window, D = document, PN = W.PN = W.PN || {};
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, ownIkv = false, cardUi = null;
+  var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
+  var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
+
+  function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
+  function safe(f, d) { try { var v = f(); return v === undefined ? d : v; } catch (e) { return d; } }
+  function ls(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; }
+  function el(tag, cls, text) { var e = D.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function ic(n) { return safe(function () { return W.PNI.svg(n, ""); }, ""); }
+  function log(x) { safe(function () { W.PNLOG.event("home", x); }); }   // never a place
+  function api() { return A || (A = safe(function () { return W.PNDS._A(); }, null)); }
+  function live() { var a = api(); return !!(a && a.LIVE && (!a.authed || a.authed())); }
+  function hhmm(ms) { return safe(function () { return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(ms)); }, ""); }
+  function minute(ms) { var p = hhmm(ms == null ? Date.now() : ms).split(":"); return (+p[0] || 0) * 60 + (+p[1] || 0); }
+  function late(ms) { var m = minute(ms); return m >= 22 * 60 || m < 6 * 60; }
+
+  /* ---------- what the phone knows ---------- */
+  function walk() { return safe(function () { var m = W.HEMFOLJ._mine(); return m && m.live ? m : null; }, null); }
+  function ikv() { return safe(function () { var k = W.PNUI._ikvRaw(); return k && k.d ? k.d.mine || null : null; }, null); }
+  function bar() { var c = safe(function () { return api().myCheckin(); }, null); return c && isFinite(c.lat) && isFinite(c.lng) ? c : null; }
+  function out() {   // a drink, a check-in or a pin tonight
+    var a = api(); if (!a) return false;
+    if (safe(function () { return !!a.myBeer(); }, false) || bar()) return true;
+    var n = safe(function () { return a.myNight(); }, null);
+    return !!(n && (n.count | 0) > 0 && (!n.expires || n.expires > Date.now()));
+  }
+  function homeAt() { var h = safe(function () { return W.HOMEZONE.home(); }, null); return h && isFinite(h.lat) && isFinite(h.lng) ? h : null; }
+  function fix() {   // the newest own position, at most 5 min old; a rough one (> 150 m) says nothing here
+    var b = null, t = safe(function () { return W.HEMFOLJ._track().fix; }, null), F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords;
+    if (t && isFinite(t.lat)) b = { lat: t.lat, lng: t.lng, acc: +t.acc || 0, at: t.at };
+    if (c && (!b || F.at > b.at)) b = { lat: c.latitude, lng: c.longitude, acc: +c.accuracy || 0, at: F.at };
+    return b && Date.now() - b.at <= FIX_MS && b.acc <= ROUGH_M ? b : null;
+  }
+  function dist(a, b) { return W.U.haversine(a.lat, a.lng, b.lat, b.lng); }
+  function facts(via) { return { via: via || "", walk: !!walk(), home: homeAt(), fix: fix(), bar: bar() }; }
+  /* Pure (tests/unit/home-one.test.mjs). Is there a reason not to believe "I am home"?
+     "" = no · "far" = my saved home is more than 250 m away · "bar" = I still stand at the bar where I checked in ·
+     "unknown" = nothing says it, and the answer is dangerous (a live walk: the alarm goes off) or a small button (seg). */
+  function doubt(x) {
+    var f = x.fix, slack = f ? Math.min(100, f.acc || 0) : 0;
+    if (f && x.home) return dist(f, x.home) <= NEAR_M + slack ? "" : "far";
+    if (f && x.bar && dist(f, x.bar) <= 60 + slack) return "bar";
+    return x.walk || x.via === "seg" ? "unknown" : "";
+  }
+
+  /* ---------- what I said tonight (on this phone) ---------- */
+  function night() { return safe(function () { return +api().nightEnd(); }, 0) || 0; }
+  function said() {
+    if (mem === undefined) mem = ls(KEY);
+    if (mem && !(mem.n > Date.now())) { mem = null; ls(KEY, null); }   // after 05:00 a new night
+    return mem || null;
+  }
+  function save(x) { mem = x || null; ls(KEY, mem); paintDoors(); }
+  function state() { var s = said(); return { out: out(), home: !!s, at: s ? s.at : null, pend: !!(s && s.todo && s.todo.length), via: s ? s.via : "" }; }
+  function again() {   // a new drink or a new check-in after "home" = I am out again
+    var s = said(), c = bar(); if (s && c && +c.at > s.at + 60000) save(null);
+  }
+
+  /* ---------- I said it ---------- */
+  function ask(why) {
+    var b = bar(), w = walk();
+    var t = why === "bar" ? L("Telefonen tror att du är kvar på " + (b && b.name || "krogen") + ".", "The phone thinks that you are still at " + (b && b.name || "the bar") + ".")
+      : why === "far" ? L("Telefonen tror att du inte är hemma än.", "The phone thinks that you are not home yet.")
+      : fix() ? "" : L("Vi kan inte se var du är.", "We can not see where you are.");   // a good position but no saved home: no first sentence
+    t += (t ? " " : "") + (w ? L("Säger du ja slutar dina vänner följa dig, och larmet stängs av.", "If you say yes, your friends stop following you and the alarm goes off.")
+      : L("Säger du ja får gruppen veta att du är hemma.", "If you say yes, the group is told that you are home."));
+    return PN.alarm.ask({ key: "home-sure", icon: "home", title: L("Är du hemma nu?", "Are you home now?"), text: t, yes: L("Ja, jag är hemma", "Yes, I am home"), yesIcon: "home", no: L("Nej, inte än", "No, not yet") });
+  }
+  // via: night (the button in Min kväll) · seg (the small Hemma in the same sheet) · hs (Ta dig hem) · walk · alarm · stop
+  function arrived(via, o) {
+    o = o || {};
+    if (!out() && !walk()) { quietIkv(IN); return Promise.resolve(false); }   // at home all evening: only my answer, no push
+    if (said() && !walk() && !bar() && !safe(function () { return !!api().myBeer(); }, false)) { showCard({}); return Promise.resolve(true); }   // said before: the card again, no second push
+    var why = o.sure ? "" : doubt(facts(via));
+    log({ act: "tap", via: via, why: why });
+    if (!why || !PN.alarm) return Promise.resolve(go(via));
+    return ask(why).then(function (yes) { log({ act: yes ? "yes" : "no", via: via, why: why }); return yes ? go(via) : false; });
+  }
+  function go(via) {
+    closeSheets();
+    if (walk() && W.HEMFOLJ && W.HEMFOLJ._arrive && navigator.onLine !== false) { W.HEMFOLJ._arrive(false, { sure: true }); return true; }   // its end calls done("walk")
+    return done(via, { push: true });
+  }
+  function closeSheets() { var a = api(); safe(function () { if (a.sheetOpen()) a.closeSheet(); }); safe(function () { W.BOLD_HEM.close(); }); }
+  function quietIkv(st) {   // PNUI.setIkv is a switch: only when it changes something. null = no answer
+    var now = ikv(); if (now === (st || null)) return;
+    ownIkv = true; safe(function () { W.PNUI.setIkv(st || now); }); ownIkv = false;
+  }
+  // PNUI.setIkv asks here first: "Hemma" while I am out tonight = the real thing. true = handled here.
+  function onIkv(st) {
+    if (ownIkv) return false;
+    if (st === IN && ikv() !== IN && (out() || walk())) { arrived("seg"); return true; }
+    if (st === OUT && said()) { undo({ quiet: true, st: OUT }); return true; }
+    return false;
+  }
+
+  /* ---------- the one end of all signals ---------- */
+  // o = { push: tell the group, auto: nobody tapped, walk: a walk just ended (its viewers know) }
+  function done(via, o) {
+    o = o || {};
+    var a = api(); if (!a) return false;
+    qClose();
+    var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
+    var todo = ["mark"];
+    if (navigator.onLine === false && walk()) todo.push("walk");
+    if (was.pin) todo.push("pin"); if (b) todo.push("ci"); if (o.push && !o.walk) todo.push("push");
+    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null });
+    quietIkv(IN);
+    log({ act: "home", via: via, n: todo.join(",") });
+    flush(true);
+    if (!o.auto || o.walk) showCard(o);
+    return true;
+  }
+  var STEP = {
+    mark: function (a) { return a.rpc("mark_home").then(chk); },
+    pin: function (a) { return a.rpc("stop_beer").then(chk); },
+    ci: function (a) { return a.rpc("check_out").then(chk).then(function () { safe(function () { W.U.ls.del("olnu.checkin"); }); }); },
+    walk: function (a) {   // only after a tap with no network; else hemfolj.js arrive() ends the walk
+      var m = walk(); if (!m) return Promise.resolve();
+      return a.rpc("walk_end", { p_id: m.id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(chk).then(function () {
+        safe(function () { if (a.PUSH_ON) a.invoke("notify-group", { event: "walk_home", walk_id: m.id }); });
+        safe(function () { W.GW.walkHome(m.id); }); safe(function () { W.HEMFOLJ.onPoll(); });
+      });
+    },
+    push: function (a) {
+      if (!a.PUSH_ON) return Promise.resolve();
+      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r.error; var d = (r && r.data) || {}, s = said(); if (s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; ls(KEY, s); } });
+    }
+  };
+  function chk(r) { if (r && r.error && !(W.U.missing && W.U.missing(r.error))) throw r.error; return r; }   // an old server without the function: nothing to send
+  // Sends what is left, one step after the other. A step that fails stays in the list. fresh = right after the tap.
+  function flush(fresh) {
+    var s = said(), a = api();
+    if (!s || !s.todo || !s.todo.length || sending || !live()) { if (fresh) paintCard(); return; }
+    if (navigator.onLine === false) { paintCard(); return; }
+    sending = true;
+    var left = [], i = 0, list = s.todo.slice();
+    (function next() {
+      if (i >= list.length || said() !== s) { sending = false; if (said() === s) end(left.length, left); return; }
+      var k = list[i++];
+      Promise.resolve().then(function () { return STEP[k] ? STEP[k](a) : null; }).then(next, function () { left.push(k); next(); });
+    })();
+    function end(n, l) {
+      s.todo = l; save(s);
+      if (!s.hooks && l.indexOf("mark") < 0) { s.hooks = 1; ls(KEY, s); safe(function () { PN.mods("onStopped", "home", { one: true }); }); }   // medals, points, the squad, the games
+      safe(function () { a.updateCounts(); a.refresh(); });
+      paintCard();
+      s.fails = n ? (s.fails | 0) + 1 : 0;
+      if (n && s.fails < 4) setTimeout(flush, 20000);   // then onPoll tries once a minute, and "online" at once
+    }
+  }
+
+  /* ---------- the card + undo ---------- */
+  function lineNow(o) {
+    var s = said(); if (!s) return "";
+    if (s.todo.length && navigator.onLine === false) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
+    if (o.walk) return L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well.");
+    if (s.todo.length) return sending ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
+    if (s.told > 0) return L("Gruppen vet att du är hemma. Sov gott.", "Your group knows that you are home. Sleep well.");
+    return s.told === 0 ? L("Det syns för gruppen att du är hemma. Sov gott.", "Your group can see that you are home. Sleep well.") : L("Sov gott.", "Sleep well.");
+  }
+  // ONE calm card (the look of the old night card, fx.css .hm-*). Plain words; it says only what is true right now.
+  function showCard(o) {
+    cardClose();
+    D.querySelectorAll("#toasts .toast:not(.err):not([data-keep])").forEach(function (x) { if (!x.querySelector("button")) x.remove(); });   // the card is the one answer of this tap
+    var c = el("div", "hm-card hm1-card"), b = el("div", "hm-box"), i = el("div", "hm-ic"), line = el("p", "hm-line", lineNow(o)), n = safe(function () { return W.FX.store() ? 0 : W.MYCOUNT._state().want | 0; }, 0);
+    b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-label", L("Hemma", "Home"));
+    i.setAttribute("aria-hidden", "true"); i.innerHTML = ic("home"); line.setAttribute("aria-live", "polite");
+    b.appendChild(i); b.appendChild(el("h2", "hm-title", L("Skönt att du är hemma", "Good that you are home"))); b.appendChild(line);
+    if (n > 0) b.appendChild(el("p", "hm1-n", n === 1 ? L("1 dryck ikväll", "1 drink tonight") : n + L(" drycker ikväll", " drinks tonight")));
+    var r = el("div", "hm-row"), ok = el("button", "btn btn-amber hm-ok", L("Godnatt", "Good night")); ok.type = "button"; ok.addEventListener("click", cardClose); r.appendChild(ok); b.appendChild(r);
+    var u = el("button", "hm1-wrong"); u.type = "button"; u.appendChild(el("span", "", L("Inte hemma?", "Not home?"))); u.appendChild(el("b", "", L("Ångra", "Undo")));
+    u.addEventListener("click", function () { cardClose(); undo(); }); b.appendChild(u);
+    c.appendChild(b); c.addEventListener("click", function (e) { if (e.target === c) cardClose(); });
+    cardUi = { o: o, el: c, line: line, key: function (e) { if (e.key === "Escape") cardClose(); } };
+    D.addEventListener("keydown", cardUi.key); D.body.appendChild(c);
+    safe(function () { ok.focus({ preventScroll: true }); });
+  }
+  function cardClose() {
+    var u = cardUi; if (!u) return; cardUi = null;
+    D.removeEventListener("keydown", u.key); u.el.classList.add("hm-out"); setTimeout(function () { u.el.remove(); }, 220);
+  }
+  function paintCard() { if (cardUi) { var t = lineNow(cardUi.o); if (t && cardUi.line.textContent !== t) cardUi.line.textContent = t; } }
+  function groups(max) {   // null = we do not know (no network, no answer). [] = the server says: no group
+    var a = api();
+    return a.rpc("my_groups").then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data.filter(function (g) { return g && g.id && !g.dm && !g.ev && !g.evg; }).slice(0, max || MAX_GROUPS) : null; }, function () { return null; });
+  }
+  // One plain line in each of my groups + its chat push. Never stops for "Regler" (an unread rules sheet must not hold a safety line).
+  function tell(text, o) {
+    var a = api(), quiet = !!(o && o.noPush);
+    if (!live() || safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return Promise.resolve(0);
+    return groups().then(function (gs) {
+      return Promise.all((gs || []).map(function (g) {
+        return a.rpc("post_group_msg", { p_group_id: g.id, p_body: text }).then(function (r) { if (!r || r.error) return 0; safe(function () { if (a.PUSH_ON && !quiet) a.invoke("notify-group", { event: "msg", group_id: g.id }); }); return 1; }, function () { return 0; });
+      }));
+    }).then(function (l) { return l.reduce(function (x, y) { return x + y; }, 0); });
+  }
+  function undo(o) {
+    o = o || {};
+    var s = said(), a = api(); if (!s || !a) return;
+    var told = s.told > 0 || s.via === "walk", was = s.was || {};
+    save(null); log({ act: "undo", via: s.via });
+    quietIkv(o.st || (was.st && was.st !== IN ? was.st : OUT));
+    if (was.pin) a.rpc("show_pin").then(function () { a.refresh(); }, function () {});
+    if (was.ci && !o.quiet) a.rpc("check_in", { p_bar_id: was.ci.id, p_bar_name: String(was.ci.name || "").slice(0, 60), p_lat: was.ci.lat, p_lng: was.ci.lng }).then(function (r) {
+      if (r && !r.error) { safe(function () { W.U.ls.setJSON("olnu.checkin", { id: was.ci.id, name: was.ci.name, lat: was.ci.lat, lng: was.ci.lng, at: Date.now() - 1000, until: a.nightEnd() }); a.updateCounts(); a.refresh(); }); }
+    }, function () {});
+    told = told && !o.quiet;   // "Ut igen" is no mistake: my new answer and my pin tell it
+    if (told) tell(L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake."));
+    if (s.via === "walk" && !o.quiet) {   // the walk has ended and its alarm is off: say it, with the way back in one tap
+      a.toast(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), { id: "home-undo", kind: "safety", ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } });
+      return;
+    }
+    if (!o.silent) a.toast(told ? L("Ångrat. Vi har sagt till gruppen att du inte är hemma.", "Undone. We told the group that you are not home.") : L("Ångrat. Du är ute igen.", "Undone. You are out again."), { id: "home-undo", kind: "safety", ms: 5000 });
+  }
+
+  /* ---------- the alarm "Är du hemma?" (Följ mig hem, gw.js paintMine hands it over) ----------
+     The server asked me and waits 30 s. No answer = the friends who follow get an alarm with my last place. It stands in PN.alarm,
+     over everything, with sound. After the 30 s the card stays: "Dina vänner har fått ett larm", until I say that I am okay. */
+  var q = null;   // { id, kind, off, iv }
+  function qClose() { if (!q) return; clearInterval(q.iv); q.off(); q = null; }
+  // m = the timer of my walk or null; g = gw.js { skew(m), tick(), call, data, set(timer) }
+  function question(m, g) {
+    var kind = m && m.alert_at ? "late" : m && m.reminded_at ? "ask" : "";
+    if (!kind || !PN.alarm) { qClose(); return; }
+    if (q && q.id === m.walk_id && q.kind === kind) return;
+    if (kind === "late" && ls("olnu.homeLate") === m.walk_id + "@" + m.alert_at) return;   // closed by me before
+    qClose();
+    var id = m.walk_id, num = el("b", "al-n", "30"), p = el("p", "al-s");
+    var okay = function () {   // I answered: the alarm is off, the walk goes on
+      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function () { g.set(null); });
+    };
+    var help = { t: L("Jag behöver hjälp", "I need help"), icon: "sos", cls: "red", fn: function () { qClose(); if (PN.sos) PN.sos.open({ via: "alarm" }); } };
+    var two = el("div", "al-two"); two.appendChild(PN.alarm.btn(help)); two.appendChild(PN.alarm.btn(PN.alarm.call112()));
+    var yes = { t: L("Ja, jag är hemma", "Yes, I am home"), icon: "home", cls: "pri big", fn: function () { okay(); arrived("alarm", { sure: true }); } }, card;
+    if (kind === "ask") {
+      p.appendChild(D.createTextNode(L("Svara inom ", "Answer within "))); p.appendChild(num); p.appendChild(D.createTextNode(L(" s. Annars får dina vänner ett larm med din senaste plats.", " s. If not, your friends get an alarm with your last place.")));
+      card = PN.alarm.card({ kind: "ask", icon: "home", title: L("Är du hemma?", "Are you home?"), body: [p], btns: [yes,
+        { t: L("På väg, 15 min till", "On my way, 15 more min"), s: L("Allt är bra. Vi frågar igen.", "All is well. We ask again."), icon: "clock", fn: function () {
+          qClose(); g.call("walk_timer_set", { p_walk_id: id, p_minutes: 15 }).then(function (r) { var d = g.data(r); if (d) { g.set(d); api().toast(L("Vi frågar igen kl ", "We ask again at ") + hhmm(Date.parse(d.due_at)) + ".", { id: "gw-more", kind: "safety", ms: 5000 }); } else g.tick(); });
+        } }] });
+    } else {
+      p.textContent = L("Du svarade inte i tid. De ser din senaste plats.", "You did not answer in time. They see your last place.");
+      card = PN.alarm.card({ kind: "quiet", icon: "bell", title: L("Dina vänner har fått ett larm", "Your friends got an alarm"), body: [p], btns: [
+        { t: L("Jag är okej", "I am OK"), s: L("Dina vänner får veta.", "Your friends are told."), icon: "check", cls: "pri big", fn: function () { ls("olnu.homeLate", id + "@" + m.alert_at); okay(); tellWalk(L("Jag är okej. Larmet var falskt.", "I am OK. It was a false alarm.")); } },
+        { t: L("Jag är hemma", "I am home"), icon: "home", fn: function () { ls("olnu.homeLate", id + "@" + m.alert_at); okay(); arrived("alarm", { sure: true }); } }] });
+    }
+    card.appendChild(two);
+    q = { id: id, kind: kind, off: PN.alarm(card, { key: "walk-ask", kind: "ask", tones: true }), iv: 0 };
+    if (kind === "ask") {
+      var left = function () {
+        var s = Math.max(0, Math.ceil((Date.parse(m.reminded_at) + 30000 - (Date.now() + g.skew(m))) / 1000)); num.textContent = String(s);
+        if (!s && q && q.id === id) { clearInterval(q.iv); setTimeout(function () { g.tick(); }, 1200); }
+      };
+      q.iv = setInterval(left, 1000); left();
+    }
+  }
+  function tellWalk(text) {   // the group that the walk belongs to
+    var a = api(), m = walk(), gid = m && m.group_id; if (!gid || safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return;
+    a.rpc("post_group_msg", { p_group_id: gid, p_body: text }).then(function (r) { if (r && !r.error && a.PUSH_ON) a.invoke("notify-group", { event: "msg", group_id: gid }); }, function () {});
+  }
+
+  /* ---------- doors ---------- */
+  // At the right time = it is late, a walk is on, or the phone is at my saved home.
+  function strong() { var f = fix(), h = homeAt(); return late() || !!walk() || !!(f && h && dist(f, h) <= NEAR_M); }
+  function door() {   // the top of Min kväll. null = not out tonight
+    if (!live()) return null;
+    var s = said();
+    if (s) {
+      var d = el("div", "hm1-done"); d.innerHTML = '<span class="hm1-i" aria-hidden="true">' + ic("home") + "</span>";
+      var t = el("span", "hm1-t"); t.appendChild(el("b", "", L("Du är hemma", "You are home")));
+      t.appendChild(el("small", "", s.todo.length ? L("Sparat. Skickas när du har täckning.", "Saved. It is sent when you have signal.") : L("Sedan ", "Since ") + hhmm(s.at))); d.appendChild(t);
+      var u = el("button", "hm1-undo", L("Ut igen", "Out again")); u.type = "button"; u.addEventListener("click", function (e) { e.stopPropagation(); undo({ quiet: true }); }); d.appendChild(u);
+      return d;
+    }
+    if (!out() && !walk()) return null;
+    var b = el("button", "hm1-b" + (strong() ? " hm1-now" : "")); b.type = "button";
+    b.innerHTML = '<span class="hm1-i" aria-hidden="true">' + ic("home") + "</span>";
+    var x = el("span", "hm1-t"); x.appendChild(el("b", "", L("Jag är hemma", "I am home")));
+    x.appendChild(el("small", "", L("Gruppen får veta. Din pin försvinner.", "Your group is told. Your pin goes away."))); b.appendChild(x);
+    b.addEventListener("click", function (e) { e.stopPropagation(); arrived("night"); });
+    return b;
+  }
+  // Ta dig hem (rundan.js): one row in the sheet's own look. FIRST (top = true) when the phone is at my home or a walk is on. Else LAST
+  // (false), under its own heading: I am still out then, and "Ring 112" + SOS must stay where they were. "any" = the Hem screen.
+  function row(make, top) {
+    if (!live() || said() || (!out() && !walk())) return null;
+    var f = fix(), h = homeAt(), there = !!walk() || !!(f && h && dist(f, h) <= NEAR_M); if (top !== "any" && there !== !!top) return null;
+    return make({ icon: "home", cls: "hs-athome", title: L("Jag är hemma", "I am home"), sub: L("Gruppen får veta", "Your group is told"), fn: function () { arrived("hs"); } });
+  }
+  function rowLast(body, make) {
+    var s = body.querySelector(".hs-sosrow small"), r = row(make, false);
+    if (s) s.textContent = L("Larmar alla i dina grupper", "Alerts everybody in your groups");   // it goes out without an exact place too (safety.js says "din exakta plats"; that line waits in an other release)
+    if (!r) return;
+    var l = el("div", "ds-list hs-list hs-there"); l.appendChild(r); body.appendChild(el("h3", "hs-h", L("När du är framme", "When you are there"))); body.appendChild(l);
+  }
+  /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------
+     A name shows only when somebody ELSE in that group pressed "Jag är hemma" that night. If nobody did, the group does not use the
+     button, and the list named people who slept safely at home (R8 2.2). Pure. list = the rows of home_status. */
+  function uses(list) { var u = {}; list.forEach(function (x) { if (!x.is_me && x.home) u[x.group_id] = 1; }); return u; }
+  function missing(list) {
+    var u = uses(list), names = [];
+    list.forEach(function (x) { if (u[x.group_id] && !x.is_me && x.was_out && !x.home && x.name && names.indexOf(x.name) < 0) names.push(x.name); });
+    return names;
+  }
+  // The Ute chip asks "Hemma?" from 00:30 to 05:00 when I was out, said nothing, no walk is on and I do not stand at a bar.
+  var chipAt = 0, chipWas = "";
+  function chip() { if (Date.now() - chipAt > 15000) { chipAt = Date.now(); chipWas = chipNow(); } return chipWas; }
+  function chipNow() {
+    var m = minute(); if (!(m >= 30 && m < 300) || said() || walk() || !live() || !out() || ikv() === IN) return "";
+    var f = fix(), b = bar();
+    if (f && (b && dist(f, b) <= 60 + Math.min(100, f.acc) || safe(function () { return W.BARS.around(f.lat, f.lng, 40).bars.length > 0; }, false))) return "";
+    if (!f && m < 120) return "";   // no position: wait until the bars have closed
+    return L("Hemma?", "Home?");
+  }
+  function paintDoors() { chipAt = 0; safe(function () { W.PNIKV.paint(); }); }
+
+  function wake() { if (said() && said().todo.length) setTimeout(flush, 800); }
+  W.addEventListener("online", wake);
+  D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
+  var API = PN.home = { arrived: arrived, done: done, undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+    _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = false; chipAt = 0; cardClose(); },
+    init: function (a) { A = a; }, onAuthed: wake,
+    onPoll: function () { again(); if (said() && said().todo.length) flush(); },
+    onBeerAccepted: function (d, o) { if (said() && !(o && o.queued)) save(null); } };
+  W.PNHOME = API;   // for the hook list (js/pn.js)
+  if (PN.mod) PN.mod("PNHOME");
+})();

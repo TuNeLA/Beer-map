@@ -48,7 +48,7 @@
   var call = U.rpcCall(function () { return A; }, off, { safe: true });   // cln: the shared guarded RPC caller (util.js)
   function data(r) { return r && !r.error ? safe(function () { return A.parseData(r.data); }, r.data) : null; }
   function code(e) { try { return U.errCode ? U.errCode(e) : String((e && e.message) || ""); } catch (x) { return ""; } }
-  function toast(m, o) { try { A.toast(m, o); } catch (e) {} }
+  function toast(m, o) { try { A.toast(m, Object.assign({ kind: "safety" }, o)); } catch (e) {} }   // lane home: the lines of the walk alarm are safety lines; the calm ones say kind: "info"
   function authed() { return !!(A && A.LIVE && safe(function () { return A.authed(); }, false)); }
   function push(body) { try { if (A.PUSH_ON && A.invoke) A.invoke("notify-group", body); } catch (e) {} }
   function hm(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }); }
@@ -98,7 +98,7 @@
       call("ikvall_prompt_set", { p_on: nv }).then(function (res) {
         if (res.error) { sw.setAttribute("aria-checked", String(!nv)); toast(code(res.error) === "slow_down" ? "Lugn, en sekund." : "Det gick int'. Försök igen.", { err: true }); return; }
         ikvP.on = nv; ikvP.at = Date.now();
-        toast(nv ? "Klart. Vi frågar fre och lör kl 20." : "Okej. Ingen fråga på helgen.");
+        toast(nv ? "Klart. Vi frågar fre och lör kl 20." : "Okej. Ingen fråga på helgen.", { kind: "info" });
       });
     });
     list.appendChild(r); sec.appendChild(list);
@@ -190,7 +190,7 @@
       if (r.error) { btn.disabled = false; var c = code(r.error); toast(c === "not_friends" ? "Ni måste vara vänner eller i samma gäng." : c === "beer_not_found" ? nm + " är inte ute längre." : "Det gick int'. Försök igen.", { err: true }); return; }
       if (d && d.ok === false) {
         btn.disabled = false;
-        toast("Du knuffade " + nm + " nyss. Vänta " + dur((d.wait_s | 0) * 1000) + ".", { urgent: true });
+        toast("Du knuffade " + nm + " nyss. Vänta " + dur((d.wait_s | 0) * 1000) + ".", { urgent: true, kind: "info" });
         return;
       }
       if (d && d.id) push({ event: "knuff", knuff_id: +d.id });
@@ -206,7 +206,7 @@
     call("knuff_inbox").then(function (r) {
       var d = data(r); if (!Array.isArray(d) || !d.length) return;
       var names = []; d.forEach(function (k) { if (k.name && names.indexOf(k.name) < 0) names.push(k.name); });
-      toast((names.length ? whoText(names, names.length) : "En kompis") + " knuffar dig 👋", { ms: 6000, urgent: true });
+      toast((names.length ? whoText(names, names.length) : "En kompis") + " knuffar dig 👋", { ms: 6000, urgent: true, kind: "info" });
     });
   }
 
@@ -275,6 +275,7 @@
   // Walker: "Är du hemma?" with a 30 s count-down (server decides; this only shows it).
   function paintMine() {
     var m = wt.mine;
+    if (window.PN && PN.home && PN.alarm) { PN.home.question(m, { skew: skew, tick: function () { tick(true); }, call: call, data: data, set: function (d) { wt.mine = d; schedule(); } }); return; }   // lane home: the card stands in PN.alarm, over everything (js/hemma.js)
     if (!m || !m.reminded_at || m.alert_at) { if (!m || m.alert_at) closeOv(); if (m && m.alert_at) alertSentOv(m); return; }
     if (wt.ov && wt.ov.getAttribute("data-k") === "chk") { cnt(); return; }
     closeOv();
@@ -313,7 +314,23 @@
     toast("Dina vänner har fått ett larm. Säg att du är OK i Följ mig hem.", { ms: 9000, urgent: true });
   }
   // Viewer: one dialog per alert (plus a quiet line when the walker answered later).
+  // lane home (T3): a friend's alarm stands in PN.alarm, over everything (js/sos.js silent), and it is stored as "seen" only after it was
+  // really in sight. Before: stored one line before the sheet opened, so under a game or a photo it was lost for good.
+  var frOpen = {};
+  function friendAlarms() {
+    var now = {};
+    (wt.alerts || []).forEach(function (a) { now["a" + a.walk_id + "@" + a.alert_at] = 1; });
+    Object.keys(frOpen).forEach(function (k) { if (!now[k]) { frOpen[k](); delete frOpen[k]; } });   // old (3 h): the server took it off the list
+    (wt.alerts || []).forEach(function (a) {
+      var k = "a" + a.walk_id + "@" + a.alert_at, mark = function (x) { if (wt.seenAlert[x]) return; wt.seenAlert[x] = Date.now(); lsSet("olnu.gwAlertSeen", JSON.stringify(wt.seenAlert)); };
+      if (a.ok_at) {
+        if (frOpen[k]) { frOpen[k](); delete frOpen[k]; }
+        if (wt.seenAlert[k] && !wt.seenAlert[k + "ok"]) { mark(k + "ok"); toast((a.name || I18N.L("Din kompis", "Your friend")) + I18N.L(" har svarat: allt är okej.", " has answered: all is OK."), { ms: 7000 }); }
+      } else if (!wt.seenAlert[k] && !frOpen[k]) frOpen[k] = PN.sos.silent(a, function () { mark(k); });
+    });
+  }
   function paintAlerts() {
+    if (window.PN && PN.sos && PN.alarm) { friendAlarms(); return; }
     (wt.alerts || []).forEach(function (a) {
       var k = "a" + a.walk_id + "@" + a.alert_at;
       if (a.ok_at) { var k2 = k + "ok"; if (!wt.seenAlert[k2] && wt.seenAlert[k]) { wt.seenAlert[k2] = Date.now(); lsSet("olnu.gwAlertSeen", JSON.stringify(wt.seenAlert)); toast((a.name || "Din kompis") + " har svarat: allt OK.", { ms: 7000 }); } return; }
