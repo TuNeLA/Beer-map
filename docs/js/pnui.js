@@ -596,7 +596,7 @@
         if (r.error || !Array.isArray(gs)) return;
         if (gs.length) { lsSet("olnu.pnOb", "had"); lsSet("olnu.pnAha", "1"); return; }
         if (sheetOpen()) { lsSet("olnu.pnOb", null); return; }   // try again next start
-        if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { if (!sheetOpen()) openOnboard(); }); return; } openOnboard();   // lane polish: never over "Vilken öl?": one question at a time
+        if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { if (!sheetOpen() && !document.querySelector(".fn2-x")) openOnboard(); }); return; } if (!document.querySelector(".fn2-x")) openOnboard();   // lane polish: never over "Vilken öl?" or the card "Vem är du ute med?" (js/firstnight.js): one question at a time
       });
     }, 900);
     return true;

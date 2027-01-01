@@ -87,12 +87,14 @@ test("the glasses on the map: free of the disc, of the number on either side and
 });
 test("a bar beside my friends keeps its number: where it has room, else on the other side of the disc; no room at all = a dot", () => {
   const w = loadScript("js/bordet.js", { PNPINS: art, PN: {} }), B = w.PN.bordet, s = busy(4), p = { x: 100, y: 100 };
-  const ask = (blocks) => B.numberSide({ s, mode: "f", hi: true, p, k: 1, q: 2, ex: () => ({}), free: (b) => !blocks.some((c) => touch(b, c)) });
+  const ask = (blocks, id = Math.random()) => B.numberSide({ id, s, mode: "f", hi: true, p, k: 1, q: 2, ex: () => ({}), free: (b) => !blocks.some((c) => touch(b, c)) });
   const right = ask([]); assert.ok(!right.ex.cl, "free: the number stays at the right");
   const num = right.boxes[1], row = [118, num[1], num[2] + 60, num[3] + 40];   // a row of faces: it starts 2 px beside the disc
   const left = ask([row]); assert.equal(left.ex.cl, 1); assert.ok(left.boxes[1][2] < 100, "the number stands left of the middle"); assert.match(left.ex.fk, /cl$/, "an other picture, so an other key");
   assert.equal(ask([row, [0, 0, 99, 99]]), null, "both sides are taken"); assert.equal(ask([[95, 95, 105, 105]]), null, "something stands on the disc itself");
   assert.equal(B.numberSide({ s: { k: "pub" }, mode: "f", p, k: 1, q: 2, ex: () => ({}), free: () => true }), null, "nobody there: no number to save");
+  const near = [num[2] - 4, num[1], num[2] + 60, num[3]], off = [num[2] + 1, num[1], num[2] + 60, num[3]];   // 4 px on the number: to the left; then 1 px beside it: it stays there, no jumping on a small zoom
+  assert.equal(ask([near], "a").left, 1); assert.equal(ask([off], "a").left, 1, "it stays"); assert.equal(ask([off], "b").left, 0, "a bar that was never left stays right"); assert.equal(ask([], "a").left, 0, "much room: back to the normal place");
 });
 test("'Fågelvägen' never lies on one of the two ends", () => {
   const A = loadScript("js/airline.js", { PN: {} }).PN.airline, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

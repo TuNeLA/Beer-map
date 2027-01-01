@@ -42,7 +42,7 @@
 
 /* ---------- the menu of a line: "Svara" and "Citat" first, then "Anmäl" and "Blockera" ---------- */
 .chat-list .cm-picker .cmx-acts.cl-acts{order:5}
-.chat-list .cm-picker .cl-acts>.cm-pick.gg-pickq{flex:1 1 0;min-width:0;height:auto;min-height:44px;margin:0;border:0;border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
+.chat-list .cm-picker .cl-acts>.cm-pick.gg-pickq{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;height:auto;min-height:44px;margin:0;border:0;border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
 .chat-list .cm-picker .cmx-acts .cmx-act.cl-ans{color:var(--ds-amber-t)}
 
 /* ---------- swipe a line to the right = answer ---------- */

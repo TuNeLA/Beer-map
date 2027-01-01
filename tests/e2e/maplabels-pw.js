@@ -92,22 +92,23 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
 
     /* ---------- hyst: at the edge where a pill became a dot, a small zoom back and forth does not flip it ---------- */
     if (ONLY.test("hyst")) {
-      // state per bar in view: 1 = pill, 2 = dot by the overlap rule (sync demotion), 0 = dot by its tier
-      const state = async () => page.evaluate(() => { const o = {}; (GLBARS._view() || []).forEach((v) => { o[v.id] = v.full ? 1 : v.dem ? 2 : 0; }); return o; });
+      // state per bar in view: 1 = pill, 2 = dot by the overlap rule (sync demotion), 0 = dot by its tier · lane polish (1 Jan 2027): 3 = pill with its number on
+      // the LEFT side (js/bordet.js numberSide): a bar with people steps aside like that first, and is a dot only when both sides are taken. So 1 -> 3 is the overlap rule too
+      const state = async () => page.evaluate(() => { const o = {}; (GLBARS._view() || []).forEach((v) => { const p = v.full && GLBARS._parts(v.id), n = p && p.parts.find((q) => q.sel === ".pill"); o[v.id] = v.full ? (n && (n.l + n.r) / 2 < p.x ? 3 : 1) : v.dem ? 2 : 0; }); return o; });
       let prev = null, hit = null;
       // from z17.6 (was 16.0): the rows of friends need more room now (lane people 1 Jan 2027), so the bar between them is a dot at z16 already
       for (let z = 17.6; z >= 14.0 - 1e-9 && !hit; z -= 0.05) {
         const zz = +z.toFixed(2); await view(page, zz, 250); const s = await state();
-        if (prev) Object.keys(s).forEach((id) => { if (!hit && prev[id] === 1 && s[id] === 2) hit = { id, zd: zz }; });
+        if (prev) Object.keys(s).forEach((id) => { if (!hit && prev[id] === 1 && s[id] > 1) hit = { id, zd: zz, s: s[id] }; });
         prev = s;
       }
-      ok(!!hit, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none") + ")");
+      ok(!!hit, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot, or its number goes to the other side, by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none") + ")");
       if (hit) {
-        const seq = [2];
+        const seq = [hit.s];
         for (let i = 0; i < 3; i++) for (const dz of [0.05, 0]) { await view(page, +(hit.zd + dz).toFixed(2), 250); seq.push((await state())[hit.id]); }
         const flips = seq.filter((v, i) => i && (v === 1) !== (seq[i - 1] === 1)).length;
         console.log("hyst: " + hit.id + " demoted at z" + hit.zd + "; back and forth z" + hit.zd + " <-> z" + (hit.zd + 0.05).toFixed(2) + ": states " + seq.join(""));
-        ok(flips === 0, "hyst: zoom back and forth by 0.05 at that edge: the bar stays a dot, no pill <-> dot flicker (flips " + flips + ", states " + seq.join("") + ")");
+        ok(flips === 0, "hyst: zoom back and forth by 0.05 at that edge: the bar stays as it is, no flicker (flips " + flips + ", states " + seq.join("") + ")");
       }
     }
 
