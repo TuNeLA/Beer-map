@@ -119,7 +119,8 @@
     if (W.SHEETNAV && W.SHEETNAV.layer) { nav = W.SHEETNAV.layer(onBack, "onephone"); return; }
     var H = W.history, id = Date.now() + "-" + Math.random(); try { H.pushState({ op: id }, ""); nav = { own: id }; } catch (e) {}   // id: a page that reloads in a game leaves an old step behind, and Back must not stop at that one
   }
-  function landed() { back = false; if (late) { late = false; if (!st && root) root.hidden = true; } if (again) { again = false; pushNav(); } }
+  function gone() { if (late) { late = false; if (!st && root) root.hidden = true; } }
+  function landed() { back = false; gone(); if (again) { again = false; pushNav(); } }
   W.addEventListener("popstate", function () {
     if (back) { landed(); return; }
     if (!nav || !nav.own) return;
@@ -165,8 +166,9 @@
     if (PN.wakelock) PN.wakelock.off("onephone");
     W.removeEventListener("devicemotion", noShake, true);
     document.documentElement.classList.remove("op-on");
-    // hidden = the app opens the sheet again that the game came from (pnds.js watchOverlay: back is ONE step). So: only when our own step back has landed
-    if (root) { root.innerHTML = ""; root.className = "op op-gone"; if (back) late = true; else root.hidden = true; }
+    // hidden = the app opens the sheet again that the game came from (pnds.js watchOverlay: back is ONE step). So: only when our own step
+    // back has landed, and not when another game opens in the same moment
+    if (root) { root.innerHTML = ""; root.className = "op op-gone"; late = true; if (!back) setTimeout(gone, 0); }
   }
   function game(id) { id = id || st.id; return made[id] || (made[id] = defs[id].make(K)); }
   document.addEventListener("visibilitychange", function () {
