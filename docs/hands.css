@@ -22,3 +22,35 @@ html.pn-lh body .x8-stale{left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail)
 html.pn-lh body .bm-mblogo{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
 html.pn-lh body #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) + 67px) !important;width:44px !important;bottom:calc(var(--pn-logo-b, 172px) - 12px) !important}
 html.pn-lh body .attrib-pop{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
+
+/* 4 · a button that can not work yet: the grey look of .btn:disabled (ds.css), but it takes the tap and says what is missing */
+html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !important;border:1px solid var(--ds-border) !important;color:var(--ds-muted) !important;box-shadow:none !important}
+.hd-miss{outline:2px solid var(--ds-amber-t);outline-offset:2px;border-radius:var(--r-md)}
+.sf-age-msg.hd-say{color:var(--ds-amber-t)}
+.hd-over{margin:var(--sp-3) 0 var(--sp-2);font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-amber-t)}
+
+/* 5 · the voice button in the group chat (js/voicerec.js): a line over the field while it records */
+.vr-bar{position:absolute;left:0;top:var(--ds-2);bottom:0;z-index:4;display:flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);border-radius:var(--r-pill);overflow:hidden;
+  background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
+.vr-dot{flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:var(--ds-red);animation:vrDot 1s var(--e-std) infinite alternate}
+@keyframes vrDot{to{opacity:.35}}
+.vr-s{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.vr-t{flex:1 1 auto;min-width:0;color:var(--ds-muted)}
+.vr-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ds-red);transform-origin:left;animation:vrLeft 5s var(--e-lin) forwards}   /* 5 s = VOICE_MAX_MS */
+@keyframes vrLeft{to{transform:scaleX(0)}}
+.vr-bar.vr-full .vr-dot,.vr-bar.vr-away .vr-dot{animation:none;background:var(--ds-muted)}
+.vr-bar.vr-away .vr-t{color:var(--ds-text)}
+.vr-bar.vr-lock{padding:0 0 0 var(--sp-3)}
+.chat-input .vr-bar .btn{flex:0 0 auto;min-height:44px;margin:0;padding:0 var(--sp-4);border-radius:var(--r-pill) !important}
+.chat-input .af-mic.vr-away{background:var(--ds-raised) !important;border-color:var(--ds-border-2) !important}
+.chat-input .af-mic.vr-away>:not(.vr-bin){visibility:hidden}
+.vr-bin{position:absolute;inset:0;display:grid;place-items:center;color:var(--ds-red-t)}
+@media (prefers-reduced-motion:reduce){.vr-dot,.vr-bar::after{animation:none}}
+
+/* 6 · small ones */
+.pn-arm .btn{pointer-events:none}   /* a new pop-up text: its button takes no tap in the first 350 ms (app-ui.js) */
+.hd-do{flex:0 0 auto;margin-left:auto;padding:var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-pill);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}   /* "Göm": the row acts at once, a chevron would say "opens more" */
+html body .olnu-lp .lp-menu{gap:var(--sp-2)}
+html body .olnu-lp .lp-b{min-height:52px}   /* the menu after a hold on the map: you press it at night */
+.hz2 .hz2-rad .hz2-rl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* "150 m" and the circle say it; the word stays for a screen reader */
+.hz2 .hz2-rad .hd-step{flex:0 0 44px}

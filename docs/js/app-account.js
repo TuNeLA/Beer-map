@@ -568,12 +568,11 @@
         body.innerHTML = "";
         var cb = el("input", { type: "checkbox", id: "age-cb" });
         var go = btn(t("introGo"), "btn-amber btn-block", function () {
-          if (!cb.checked) { toast(t("ageNeeded"), { err: true, id: "age" }); return; }
+          if (!cb.checked) { if (!window.HANDS.askYear(go)) toast(t("ageNeeded"), { err: true, id: "age" }); return; }   // T1-buttons 15: the line under the year says what is missing
           U.ls.set(AGE_KEY, "1"); toastClear("age");
           root.hidden = true; body.innerHTML = ""; resolve();
         });
-        go.disabled = true;
-        cb.addEventListener("change", function () { go.disabled = !cb.checked; });
+        window.HANDS.needYear(go, cb);   // grey, but alive
         body.appendChild(el("div", { class: "intro-big", text: "🔞" }));
         body.appendChild(el("h2", { class: "intro-h", text: t("ageTitle") }));
         body.appendChild(el("p", { class: "intro-p", text: t("ageText") }));
@@ -611,19 +610,18 @@
         ]);
         var cb = el("input", { type: "checkbox", id: "age-cb" });
         var go = btn(t("introGo"), "btn-amber btn-block", function () {
-          if (!cb.checked) { toast(t("ageNeeded"), { err: true, id: "age" }); return; }
+          if (!cb.checked) { if (!window.HANDS.askYear(go)) toast(t("ageNeeded"), { err: true, id: "age" }); return; }   // T1-buttons 15: the line under the year says what is missing
           U.ls.set(INTRO_KEY, "1"); U.ls.set(AGE_KEY, "1");
           toastClear("age");
           if (again || U.ls.get("olnu.locOk", "") === "1") close(); else stepLoc();
         });
-        go.disabled = true;
-        cb.addEventListener("change", function () { go.disabled = !cb.checked; });
+        var grey = window.HANDS.needYear(go, cb);   // grey, but alive
         // SAFE: Swedish only, no SV/EN buttons.
         body.appendChild(el("div", { class: "intro-brand", text: "PintsNow" }));
         body.appendChild(el("p", { class: "intro-tag", text: t("introTag") }));
         // uifix4 B5: the install pitch just showed these 3 lines in this page load (js/install1.js) → no repeat here
         if (!(window.INSTALL1 && window.INSTALL1.pitched && window.INSTALL1.pitched())) body.appendChild(steps);
-        if (ageOk()) { cb.checked = true; go.disabled = false; }   // fixJ T-03: 18+ already answered (join card) → no 2nd year question
+        if (ageOk()) { cb.checked = true; grey(); }   // fixJ T-03: 18+ already answered (join card) → no 2nd year question
         else body.appendChild(window.SAFETY && window.SAFETY.ageWidget ? window.SAFETY.ageWidget(cb) : el("label", { class: "age-row", for: "age-cb" }, [cb, el("span", { text: t("age18") })]));   // SAFE 🔞
         body.appendChild(go);
         body.appendChild(el("p", { class: "intro-priv", text: introPrivShort() }));   // sweepB T-04: 2 lines + the Integritet link (was 6–7 lines)
