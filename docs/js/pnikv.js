@@ -54,6 +54,7 @@
     c.setAttribute("aria-label", NAME + ": " + (s ? s[1] : L("inget svar än", "no answer yet")) + (n > 0 ? ", " + n + L(" drycker ikväll", " drinks tonight") : "") +
       (drv ? L(", du kör", ", you drive") : "") + (w ? L(", Följ mig hem på", ", Walk me home on") : "") + L(". Öppna", ". Open"));
     if (isOpen()) fill();
+    if (hemmaQ()) { try { c.querySelector(".pn-ikv2-i").outerHTML = ic("home", "pn-ikv2-i"); c.setAttribute("aria-label", hemmaQ() + " " + c.getAttribute("aria-label")); } catch (e) {} }   // lane home: the chip asks
   }
   function count(x) { x = Math.max(0, x | 0); if (x === n) return; n = x; sig = ""; paint(); }
 

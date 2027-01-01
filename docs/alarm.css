@@ -76,7 +76,8 @@
 .hm1-wrong{display:flex;align-items:center;gap:var(--ds-2);min-height:48px;padding:0 var(--ds-3);border:0;background:none;color:var(--ds-muted);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}
 .hm1-wrong b{color:var(--ds-amber-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* the Ute chip asks */
-.pn-ikv2[data-ask="1"]{border-color:var(--ds-amber);color:var(--ds-amber-t);font-weight:700}
+.hud-left>#pn-ikv2[data-ask="1"]{border-color:var(--ds-amber);color:var(--ds-amber-t);font-weight:700}
+.hud-left>#pn-ikv2[data-ask="1"] .pn-ikv2-i{color:var(--ds-amber-t)}
 
 /* ---------- SOS (js/sos.js) ---------- */
 .so-row{display:flex;align-items:center;gap:var(--ds-3);margin:0;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text)}
