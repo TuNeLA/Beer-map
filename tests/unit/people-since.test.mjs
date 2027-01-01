@@ -35,7 +35,8 @@ test("English and the list row", () => {
   const E = load([ci(PARMA, "21:35")], "en"); assert.equal(E.map(pin(), at("21:36")), "just now"); assert.equal(E.list(pin(), "La Parma", at("22:30")), "La Parma · since 21:35");
   assert.equal(load([ci(PARMA, "21:35")]).list(pin(), "La Parma", at("22:30")), "La Parma · sen 21:35"); assert.equal(load([]).list(pin(), "La Parma", at("22:30")), "La Parma · ute sen 19:10");
 });
-test("no screen says the first drink as the time at the place any more", () => {
+test("no list says 'here since' + the first drink of the night any more (gw.js took the first check-in it found, also of another bar)", () => {
   const src = (f) => fs.readFileSync(DOCS + "/js/" + f, "utf8");
-  assert.ok(!/"här sedan "/.test(src("app-crowd.js")), "app-crowd.js: 'här sedan' + created_at"); assert.ok(!/t\("since", U\.timeHM\(b\.created_at\)\)(?! :)/.test(src("app-pins.js").replace(/PN\.since[^;]*;/g, "")));
+  assert.ok(!/"här sedan "/.test(src("app-crowd.js")), "app-crowd.js: 'här sedan' + created_at");
+  assert.ok(/function friendSince\(b\) \{\s*var S = W\("PN"\)/.test(src("gw.js")), "gw.js asks PN.since");
 });
