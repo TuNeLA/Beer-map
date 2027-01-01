@@ -46,6 +46,9 @@
   // a code that was cut at the end of a push ("[öl:falcon…") goes too
   function plain(s) { return dec(s).text.replace(/ ?\[öl:[^\]]*(?:\]|$)/g, "").replace(/\u2064[\u200b\u200c\u2060\u2061]*/g, ""); }
 
+  // for one short line in a list, a toast or the group page: the words, and "laparma.se/meny" in place of the whole address
+  function brief(s) { return parts(plain(s)).map(function (p) { return p.show || p.t; }).join(""); }
+
   /* ---------- links (pure) ---------- */
   var URL_RE = /(?:https:\/\/|www\.)[^\s<>"\u2064]+/gi;
   function safeUrl(s) {
@@ -227,5 +230,5 @@
     return st;
   }
 
-  PN.chatline = { enc: enc, dec: dec, plain: plain, parts: parts, inApp: inApp, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); var st = cur; if (st && st.inp) setTimeout(function () { left(st); }, 90); } };
+  PN.chatline = { enc: enc, dec: dec, plain: plain, brief: brief, parts: parts, inApp: inApp, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); var st = cur; if (st && st.inp) setTimeout(function () { left(st); }, 90); } };
 })();

@@ -83,6 +83,7 @@ test("links: the stop of the sentence stays outside, the text is kept exactly", 
 });
 test("links: the eye sees the real address", () => {
   const show = (t) => Array.from(CL.parts(t)).find((p) => p.href).show;
+  assert.equal(CL.brief("Menyn: https://www.laparma.se/meny. Öltips: Falcon [öl:falcon]" + CL.enc(812)), "Menyn: laparma.se/meny. Öltips: Falcon", "lists and toasts: words, a short address, no codes");
   assert.equal(show("https://www.laparma.se/meny"), "laparma.se/meny");
   assert.equal(show("https://www.svt.se/nyheter/lokalt/dalarna/en-mycket-lang-rubrik-om-ol"), "svt.se/…");
   assert.equal(show("https://ölbutiken.se/"), "ölbutiken.se");

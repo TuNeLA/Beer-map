@@ -223,7 +223,7 @@
     if (cls) cls.split(" ").forEach(function (c) { e.classList.add(c); });
     return e;
   }
-  function plain(b) { var C = window.PN && window.PN.chatline; return C ? C.plain(b) : String(b || "").replace(/ ?\[öl:[^\]]*(?:\]|$)/g, ""); }   // lane chat F2: lists and toasts show words, not the app's codes
+  function plain(b) { var C = window.PN && window.PN.chatline; return C ? C.brief(b) : String(b || "").replace(/ ?\[öl:[^\]]*(?:\]|$)/g, ""); }   // lane chat F2: lists and toasts show words, not the app's codes
   function preview(t) {
     if (t.blocked_by_me) return L("Blockerad", "Blocked");
     if (!t.last_id) return L("Inga meddelanden än", "No messages yet");

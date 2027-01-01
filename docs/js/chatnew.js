@@ -31,7 +31,7 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
     return e;
   }
-  function plain(s) { var C = W.PN && W.PN.chatline; return C ? C.plain(s) : String(s || ""); }
+  function plain(s) { var C = W.PN && W.PN.chatline; return C ? C.brief(s) : String(s || ""); }
   function newText(n) { return (n > 9 ? "9+" : String(n)) + (sv() ? (n === 1 ? " ny" : " nya") : " new"); }
 
   /* ---------- what I have seen ---------- */
@@ -137,6 +137,7 @@
     var news = fresh(st.msgs, wrap.__cnFrom), head = wrap.querySelector(".gpg-chat-h > b");
     if (head) chip(head, news.length);
     wrap.__cnShown = shown.length;
+    shown.forEach(function (m, i) { var x = ul.children[i] && ul.children[i].querySelector("span:not([class])"); if (x && /https:|www\./i.test(x.textContent)) x.textContent = plain(x.textContent); });   // a short address: one row, not two
     for (var i = 0; i < shown.length && news.length; i++) if (news.indexOf(shown[i]) >= 0) { ul.insertBefore(newLine(), ul.children[i]); break; }
     later(wrap, gid);
   }

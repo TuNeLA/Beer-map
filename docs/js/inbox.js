@@ -138,7 +138,7 @@
     var li = h("li", { class: "ib-item sa-ib ib-ntf" + (x.seen ? " ib-old" : "") });
     var ti = h("span", { class: "ib-ico sa-ib-ti pn-acc-group", "aria-hidden": "true" }); ti.innerHTML = ic("bell");
     var main = h("div", { class: "ib-main sa-ib-main", role: "button", tabindex: "0" }, [h("b", { class: "ib-t", text: String(x.title || "") }),
-      h("small", { class: "ib-s", text: window.PN && window.PN.chatline ? window.PN.chatline.plain(x.body) : String(x.body || "") })]);   // lane chat F2: no "[öl:id]"
+      h("small", { class: "ib-s", text: window.PN && window.PN.chatline ? window.PN.chatline.brief(x.body) : String(x.body || "") })]);   // lane chat F2: no "[öl:id]"
     main.addEventListener("click", function () { feedOpen(x); });
     main.addEventListener("keydown", function (e) { if (e.key === "Enter") feedOpen(x); });
     li.appendChild(ti); li.appendChild(main); li.appendChild(h("small", { class: "ib-ago muted", text: ago(x.at) }));

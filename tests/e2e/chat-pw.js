@@ -35,7 +35,7 @@ function makeServer() {
 }
 async function server(page, S) {
   await page.route(/functions\/v1\/([\w-]+)/, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.fns.push(b); return J(r, {}); });
-  await page.route(/rest\/v1\/rpc\/(group_msgs|post_group_msg|my_groups|friend_list|my_invites|invite_get|invite_answer|ev_link|answer_rally|group_keep_history|event_chat|my_past_events)\b/, async (r) => {
+  await page.route(/rest\/v1\/rpc\/(group_msgs|post_group_msg|my_groups|friend_list|my_invites|invite_get|invite_answer|ev_link|answer_rally|group_keep_history|event_chat|my_past_events|live_beers)\b/, async (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
     S.calls.push([fn, b, Date.now()]);
     switch (fn) {
@@ -53,6 +53,7 @@ async function server(page, S) {
       case "ev_link": return J(r, { token: "ABC234", expires_at: new Date(Date.now() + 9e6).toISOString() });
       case "answer_rally": return J(r, { yes: 2, no: 1, maybe: 1, mine: b.p_answer });
       case "group_keep_history": return J(r, false);
+      case "live_beers": return S.beers ? J(r, S.beers) : r.fallback();
     }
     return r.fallback();
   });
@@ -106,6 +107,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       await groupPage(page);
       const P = await page.evaluate(() => { const ul = document.querySelector(".gpg-msgs"), k = [...ul.children], i = k.findIndex((x) => x.classList.contains("cn-new")); return { head: document.querySelector(".gpg-chat-h").textContent, i, after: i >= 0 ? k[i + 1].textContent : "", before: i > 0 ? k[i - 1].textContent : "" }; });
       ok('new: the chat card says "3 nya", and "Nytt" stands before the first new line', /3 nya/.test(P.head) && P.i > 0 && /Du Sitter på Pitchers/.test(P.before) && /Oskar Vi sitter längst in/.test(P.after), P);
+      ok("new: an address in the small card is short (one row)", /Menyn: laparma\.se\/meny/.test(await text(page, ".gpg-msgs") || ""), await text(page, ".gpg-msgs"));
       await page.evaluate(() => { const sb = document.getElementById("sheet-body"), c = document.querySelector(".gpg-chat"); sb.scrollTop += c.getBoundingClientRect().top - sb.getBoundingClientRect().top - 8; });
       await wait(page, 500); await pic(page, "03-gruppsidan");
       await until(page, () => (document.getElementById("ib-badge") || {}).textContent === "1", null, 5000);
@@ -214,7 +216,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
     });
 
     await sect("small", async () => {
-      const S = makeServer(), { ctx, page, errs } = await open(browser, S, { rally: true });
+      const S = makeServer(); S.msgs[GID2] = []; const { ctx, page, errs } = await open(browser, S, { rally: true });   // nobody has written in "Jobbet" since 05:00
       const ral = await until(page, () => !!document.querySelector('#rally [data-ans="no"]'), null, 15000); await noToasts(page);
       if (!ral) console.log("     no call-out banner:", await page.evaluate(() => [window.RALLY && window.RALLY.list().length, document.getElementById("rally").outerHTML.slice(0, 300)]), S.calls.map((c) => c[0]).filter((c) => /rall/.test(c)));
       await page.evaluate(() => { const b = document.querySelector('#rally [data-ans="no"]'); if (b) b.click(); }); await wait(page, 900);
@@ -228,7 +230,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const F = await page.evaluate(() => ({ on: [...document.querySelectorAll(".inv-pk-g")].map((b) => b.textContent + ":" + b.getAttribute("aria-pressed")), n: document.querySelectorAll(".inv-pk-list input:checked").length, send: document.querySelector(".inv-send").textContent.trim(), off: document.querySelector(".inv-send").disabled }));
       ok('small: "Skapa event" on the group page has the group chosen (3 friends), the button is ready', /^Hela Ludvika Lager \(3\):true$/.test(F.on[0]) && /:false$/.test(F.on[1]) && F.n === 3 && /\(3\)/.test(F.send) && !F.off, F);
       await page.evaluate(() => { const b = document.querySelector(".inv-pk"); if (b) b.scrollIntoView({ block: "end" }); }); await wait(page, 300); await pic(page, "09-skapa-event");
-      S.msgs[GID2] = []; await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Jobbet" }), GID2); await wait(page, 1500);
+      await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Jobbet" }), GID2); await wait(page, 1500);
       const E = await page.evaluate(() => { const b = document.querySelector(".cl-start"); return b && b.getClientRects().length ? [...b.children].map((x) => x.textContent + ":" + Math.round(x.getBoundingClientRect().height)) : null; });
       ok("small: an empty chat (each evening: the lines go at 05:00) gives three ways to start", !!E && E.length === 3 && E.every((x) => +x.split(":")[1] >= 44), E);
       await pic(page, "13-tom-chatt"); const n0 = S.posts.length;
@@ -244,7 +246,9 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const S = makeServer(), at = new Date(Date.now() + 120 * 60e3).toISOString();
       S.invites = [{ id: 9, title: "\u{1F37A} Pitchers", kind: "beer", bar_id: "n3472634175", place: "Pitchers", lat: 60.14997, lng: 15.18679, starts_at: at, ends_at: new Date(Date.now() + 9 * 36e5).toISOString(), group_name: "Ludvika Lager",
         creator_name: "Oskar", mine: false, my_answer: "none", yes: 2, maybe: 1, no: 0, none: 1, n: 4, live: true, status: "open", can_add: true, reminded: true }];
-      const { ctx, page, errs } = await open(browser, S, { empty: true });   // no friend at 10 drinks: "Kolla till Oskar" comes before a plan (app-hud.js)
+      // a calm night: no friend at 10 drinks ("Kolla till Oskar" comes before a plan, app-hud.js)
+      S.beers = [[.14997, .18679, 3, "Oskar"], [.14999, .18672, 2, "Lisa"], [.14994, .18684, 1], [.1512, .1875, 2], [.15123, .18742, 4], [.15117, .18757, 1]].map(([a, b, n, f], i) => ({ id: 900 + i, lat: 60 + a, lng: 15 + b, beer_count: n, precise: true, created_at: iso(20 + i), is_mine: false, friend_name: f || null, skal_count: 0, i_skaled: false, shot_count: 0 }));
+      const { ctx, page, errs } = await open(browser, S);
       await until(page, () => !!document.querySelector(".inv-chip"), null, 9000); await wait(page, 300);
       const Q = await page.evaluate(() => { const c = document.querySelector(".inv-chip"); if (!c) return null; const r = c.getBoundingClientRect(); return { t: c.textContent.trim(), h: Math.round(r.height), right: Math.round(r.right), rail: Math.round(document.querySelector(".map-rail, .pn-rail, #btn-ghost") ? document.querySelector(".map-rail, .pn-rail, #btn-ghost").getBoundingClientRect().left : 340) }; });
       ok("plan: a friend's question for tonight stays on the map until I answer (before: a line for 10 s)", !!Q && /^Svara Oskar · 22:\d\d$/.test(Q.t) && Q.h >= 44 && Q.right <= Math.max(330, Q.rail), Q);
