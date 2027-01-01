@@ -23,7 +23,7 @@
     return { size: size, k: k, edge: edge, x0: x0, w: Math.ceil((200 - 2 * x0) * k + 2 * edge + 2), h: Math.ceil(foot + 14 * k + 1.2), foot: foot, rx: 50 * k, ry: 14 * k, small: size < 52, ratio: Math.max(2, Math.min(3, Math.ceil(W.devicePixelRatio || 2))) };
   }
   function hash(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-  function id(spec, pose, size, o) { var p = typeof pose === "string" ? { pose: pose } : pose || {}; return "fig-" + hash(JSON.stringify([spec, p.pose, p.mood, p.prop, size, o && o.ring, o && o.r, W.OLNU_STORE ? 1 : 0])); }
+  function id(spec, pose, size, o) { var p = typeof pose === "string" ? { pose: pose } : pose || {}; return "fig-" + hash(JSON.stringify([spec, p.pose, p.mood, p.prop, p.hi, size, o && o.ring, o && o.r, W.OLNU_STORE ? 1 : 0])); }
 
   function load(svg, w, h) {
     return new Promise(function (ok, no) {
@@ -45,7 +45,7 @@
     var P = plan(size), p = typeof pose === "string" ? { pose: pose } : pose, key = id(spec, p, P.size, o);
     if (kept[key]) return kept[key];
     var job = chain.then(function () {
-      return load(F.svg(spec, { pose: p.pose, mood: p.mood, prop: p.prop, r: o.r, small: P.small, dry: W.OLNU_STORE ? 1 : 0, shadow: false }), Math.round(200 * P.k * P.ratio), Math.round(P.size * P.ratio));
+      return load(F.svg(spec, { pose: p.pose, mood: p.mood, prop: p.prop, hi: p.hi, r: o.r, small: P.small, dry: W.OLNU_STORE ? 1 : 0, shadow: false }), Math.round(200 * P.k * P.ratio), Math.round(P.size * P.ratio));
     }).then(function (im) {
       var c = paint(im, P, o.ring || "#3ddc84"); return { id: key, data: c.getContext("2d").getImageData(0, 0, c.width, c.height), canvas: c, ratio: P.ratio, w: P.w, h: P.h, foot: P.foot };
     }).catch(function () { delete kept[key]; return null; });

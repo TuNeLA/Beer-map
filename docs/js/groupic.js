@@ -28,7 +28,7 @@
     return x && x.a ? x : null;
   }
   // everybody stands in an own way, the same way every time
-  function stand(p, i) { var a = ["sta", "ficka", "sta", "hoft", "vinka"]; return p.live ? a[(hash(p.name) + i) % a.length] : "sta"; }
+  function stand(p, i, x) { var a = ["sta", "ficka", "sta", "hoft", "vinka"]; return p.live && !(x && x.a.hi) ? a[(hash(p.name) + i) % a.length] : "sta"; }
   function draw(x, p, o) {
     if (x) return F().svg(x.a, Object.assign({ r: x.r, dry: W.OLNU_STORE ? 1 : 0 }, o || {}));
     return F().blank({ c: colour(p.name), letter: letter(p.me && PN.getName ? PN.getName() || p.name : p.name), shadow: o && o.shadow });
@@ -45,7 +45,7 @@
       var x = person(g, p), sig = JSON.stringify([x && x.a, x && x.r, p.live, p.name]);
       f.classList.add("gb-f"); f.parentNode.classList.toggle("gb-off", !p.live); if (!x && !ready) { f.innerHTML = ""; continue; }
       if (f.__gb === sig && f.firstElementChild) continue;
-      f.__gb = sig; f.innerHTML = draw(x, p, { pose: stand(p, i), shadow: false }).replace(/viewBox="[^"]*"/, 'viewBox="46 -14 108 214"');   // cut at the hands, so the row is not wider than its people
+      f.__gb = sig; f.innerHTML = draw(x, p, { pose: stand(p, i, x), shadow: false }).replace(/viewBox="[^"]*"/, 'viewBox="46 -14 108 214"');   // cut at the hands, so the row is not wider than its people
     }
     share(box, rows, g);
     return true;

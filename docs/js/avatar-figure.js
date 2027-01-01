@@ -210,7 +210,9 @@
     var skin = AV.PAL.SKIN[s.sk | 0], team = s.tm && PN.hockey && PN.hockey.team(s.tm), f = team ? hockey(team) : TOPS[s.up | 0] || (X && X.TOPS && X.TOPS[s.up | 0]) || {};
     var c = team ? team.c[0] : AV.topMain(s) || skin, sc = f.sc || (f.yoke ? c : c), bare = f.len === 0, b = BODY[s.bo | 0] || BODY[0], w = wear(s, f, bare ? H.TOPC[s.uc | 0] : c, own);
     var prop = PROP[o.prop] || (s.hi === 5 ? PROP.gitarr : null), pn = POSE[o.pose] ? o.pose : "sta"; if (pn === "sta" && (s.hi || prop)) pn = prop === PROP.gitarr ? "gitarr" : "haller"; if (prop === PROP.gitarr && pn !== "gitarr") prop = null;
-    var seat = s.st && X && X.SEAT, ps = POSE[pn], lg = LEGS[seat ? "sitt" : ps[2]], dy = lg.down || 0, id = "__ID__f", fat = f.fat || 0, T = torso(b, f.hem || 128, fat), sx = b.sw - 5 + fat * 0.4, sy = 90.6, lite = H.lite();
+    var seat = s.st && X && X.SEAT, ps = POSE[pn], has = prop || s.hi && s.hi !== 5;
+    if (has && !/^(skal|haller|gitarr)$/.test(pn)) ps = pn === "vinka" ? ["vink", "hall", ps[2], -ps[3], -ps[4]] : [ps[0], "hall", ps[2], ps[3], ps[4]];   // one hand holds the thing, the other hand does the pose
+    var lg = LEGS[seat ? "sitt" : ps[2]], dy = lg.down || 0, id = "__ID__f", fat = f.fat || 0, T = torso(b, f.hem || 128, fat), sx = b.sw - 5 + fat * 0.4, sy = 90.6, lite = H.lite();
     var aw = b.aw + (f.sw || 0), len = f.len == null ? 1 : f.len, bands = f.bands === "collar" ? [[0.4, 0.46, lum(c) > 0.62 ? H.shade(c, -0.35) : WHITE]] : f.bands || [];
     function arm(side, k, kind) {
       var out = k[1][1] > 0 ? b.out : 0, j = [100 + side * sx, sy], p = [j, [j[0] + side * (k[0][0] + out), sy + k[0][1]], [j[0] + side * (k[1][0] + out), sy + k[1][1]]];
@@ -235,7 +237,7 @@
       if (f.leg && !lite) h += f.leg(H, t, side);
       var e = t.at(1); return h + '<g transform="translate(' + f1(e.x) + " " + f1(e.y) + ") scale(" + ft + ' 1)">' + w.shoe[2](H, lum(c) > 0.9 ? "#c9ced6" : c) + "</g>";
     }
-    var g = w.legs, k0 = ps[0], k1 = ps[1], item = prop ? prop(H) : s.hi && s.hi !== 5 && !seat ? '<g transform="scale(.95) translate(-21 -86)">' + AV.held(s.hi, s, skin) + "</g>" : "";
+    var g = w.legs, k0 = ps[0], k1 = ps[1], item = prop ? prop(H) : s.hi && s.hi !== 5 ? '<g transform="scale(.95) translate(-21 -86)">' + AV.held(s.hi, s, skin) + "</g>" : "";
     var hipw = b.hp + fat * 0.4, hips = dy ? "" : H.P("M" + f1(100 - hipw) + ",119 H" + f1(100 + hipw) + " L" + f1(100 + hipw - 0.6) + ",128 Q" + f1(100 + hipw - 3) + ",137 104,137.4 Q100,134 96,137.4 Q" + f1(100 - hipw + 3) + ",137 " + f1(100 - hipw + 0.6) + ",128Z", g.c);
     var legs = leg(-1, lg.l, lg.f[0]) + leg(1, lg.r, lg.f[1]) + hips + (g.skirt && !f.skirt && !seat && !dy ? g.skirt(H, c, b) : "");
     var big = "M0,40H200V200H0Z", sh = lite ? "" : '<path d="' + big + T + '" transform="translate(-2.4 -1.6)" fill="' + INK + '" opacity=".17" fill-rule="evenodd"/><path d="' + big + T + '" transform="translate(1.3 1.1)" fill="#fff" opacity=".13" fill-rule="evenodd"/>';
@@ -290,8 +292,8 @@
   function poseFor(q) {
     q = q || {};
     if (q.approx || q.ghost) return null;
-    if (q.home) return { pose: "sitta", mood: "lugn" };
-    if (q.walkHome) return { pose: "ga", mood: "spanar" };
+    if (q.home) return { pose: "sitta", mood: "lugn", hi: 0 };
+    if (q.walkHome) return { pose: "ga", mood: "spanar", hi: 0 };   // on the way home: nothing in the hand
     if (q.driver) return { pose: "haller", prop: "nyckel" };
     if (q.toast) return { pose: "skal", mood: "jubel" };
     if (q.arrivedMin != null && q.arrivedMin >= 0 && q.arrivedMin < 10) return { pose: "vinka", mood: "jubel" };

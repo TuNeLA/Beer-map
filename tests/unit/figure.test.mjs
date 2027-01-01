@@ -85,6 +85,12 @@ test("B: the trousers and the shoes belong to the clothes: no mood, pose or hat 
     assert.equal(low(F.svg({ ...s, hw: 3, gl: 2 }, { pose: "vinka" })), one, "top " + up + " with a hat and glasses");
   }
 });
+test("B: one hand holds the thing and the other hand does the pose (a pint was drawn in the pocket)", () => {
+  const F = load().PN.figure, arms = (o, s) => F.make({ ...BASE, hi: 1, ...s }, o).arms, K = F.ARMS;
+  for (const pose of ["sta", "ficka", "hoft", "ga", "dansa", "sitta", "vinka"]) assert.equal(arms({ pose })[1], K.hall, pose + ": the right hand holds the glass");
+  assert.equal(arms({ pose: "vinka" })[0], K.vink, "the other hand waves"); assert.equal(arms({ pose: "hoft" })[0], K.hoft); assert.equal(arms({ pose: "skal" })[1], K.upp);
+  assert.equal(arms({ pose: "ficka" }, { hi: 0 })[1], K.ficka, "nothing in the hand: both hands in the pockets"); assert.equal(arms({ pose: "ficka", dry: 1 })[1], K.ficka, "store build: no glass, so no holding hand");
+});
 test("B: store build and shared picture: no alcohol in the hand, and no glass at all on a shared picture", () => {
   const F = load().PN.figure, same = (hi, dry) => norm(F.svg({ ...BASE, hi }, { dry })) === norm(F.svg({ ...BASE, hi: 0 }, { dry }));
   for (const hi of [1, 2, 6, 11, 13, 14]) { assert.ok(same(hi, 1), "store: item " + hi + " is gone"); assert.ok(same(hi, 2), "shared picture: item " + hi + " is gone"); assert.ok(!same(hi, 0), "normal: item " + hi + " is there"); }
@@ -94,7 +100,7 @@ test("B: store build and shared picture: no alcohol in the hand, and no glass at
 test("B: what a friend does -> the pose: a rough position has no figure, safety comes before party, a pose is never saved", () => {
   const P = load().PN.figure.poseFor;
   assert.equal(P({ approx: true, toast: true }), null); assert.equal(P({ ghost: true, arrivedMin: 1 }), null);
-  assert.equal(P({ home: true, toast: true }).pose, "sitta"); assert.equal(P({ walkHome: true, toast: true }).pose, "ga"); assert.equal(P({ driver: true, toast: true }).prop, "nyckel");
+  assert.equal(P({ home: true, toast: true }).pose, "sitta"); assert.equal(P({ walkHome: true, toast: true }).pose, "ga"); assert.equal(P({ walkHome: true }).hi, 0, "nothing in the hand on the way home"); assert.equal(P({ home: true }).hi, 0); assert.equal(P({ driver: true, toast: true }).prop, "nyckel");
   assert.equal(P({ toast: true }).pose, "skal"); assert.equal(P({ arrivedMin: 3 }).pose, "vinka"); assert.equal(P({ arrivedMin: 30, seed: 1 }).pose, "ficka"); assert.equal(P({}).pose, "sta");
 });
 test("B: the person in words for somebody who hears the screen: clothes and things, never the skin or the body; store: no drink", () => {
