@@ -2,7 +2,7 @@
 // M1 no all-kommun border lines (counts stay), M3 pills / markers out of the UI-safe areas, M4 no simulated crowd.
 // Real Mapbox when MAPBOX_TEST_TOKEN is set. Without it: a STUB Mapbox (fake pk token; api.mapbox.com answered here with a
 // blank style), so the SAME GL bar / zone layers run on any machine (no basemap tiles, no Mapbox load counted).
-// node map-pw.js <port> [tag] [only: regex of sections b9|b8|m1|m3|m4]
+// node map-pw.js <port> [tag] [only: regex of sections b9|b8|m1|m3|m4]   b9 = b9-1 (quiet bar, z18) + b9-2 (busy bar, z18, when the mock has one) + b9-3 (the first of them, z16)
 const { H, TOKEN, launchOpts, closeCounted, SP } = require("./map3-lib.js");
 const { chromium } = require("playwright");
 const PORT = process.argv[2], TAG = process.argv[3] || "t", ONLY = new RegExp(process.argv[4] || ".");
@@ -83,6 +83,19 @@ async function barTo(page, id, x, y) {
   }, [id, x, y]);
   await idle(page, 380);   // > the 300 ms symbol fade (M2; maplabels I-150: 180 -> 300): a tier change cross-fades pill and dot
 }
+// the same for many points in one go inside the page (barTo + idle + drawn): each point has the same rule and the same 380 ms, without 4 round trips
+// to the browser and 2-3 more slow frames (software GL: 0.1-0.3 s each). 480 points took 10 of the 11 minutes of this test.
+const sweepTo = (page, id, pts) => page.evaluate(async ([id, pts]) => {
+  const g = __mpw.gm(), raf = () => new Promise((r) => requestAnimationFrame(r)), out = [];
+  for (const [x, y] of pts) {
+    const mk = GLBARS._marker(id);
+    if (mk) { const p = __map.latLngToContainerPoint(mk.getLatLng()), s = __map.getSize(); __map.setView(__map.containerPointToLatLng([s.x / 2 + (p.x - x), s.y / 2 + (p.y - y)]), __map.getZoom(), { animate: false }); }
+    const t0 = performance.now(); do await raf(); while ((!g.loaded() || g.isMoving()) && performance.now() - t0 < 20000);
+    await raf(); await new Promise((r) => setTimeout(r, 380)); await raf();
+    out.push(__mpw.drawn(id));
+  }
+  return out;
+}, [id, pts]);
 async function closeAll(page) {
   await page.evaluate(() => { try { const c = document.querySelector("#sheet-close"); if (c && c.offsetParent) c.click(); } catch (e) {} __map.closePopup(); });
   await wait(page, 500);
@@ -93,7 +106,8 @@ async function closeAll(page) {
   const b = await chromium.launch(launchOpts([]));
   try {
     /* ---------- B9: one bar panned across the whole viewport keeps one icon size (± 1 px) ---------- */
-    if (ONLY.test("b9")) for (const vp of [{ width: 390, height: 844 }]) {
+    const B9 = [0, 1, 2].filter((i) => ONLY.test("b9") || ONLY.test("b9-" + (i + 1)));
+    if (B9.length) for (const vp of [{ width: 390, height: 844 }]) {
       const { ctx, page, errs } = await open(b, vp);
       // the bars to pan: one quiet and one busy bar that are NOT "mine" (my / friends' bars always get the full pill)
       await view(page, LUD, 17, 2500);
@@ -105,7 +119,7 @@ async function closeAll(page) {
       });
       console.log("B9 bars " + JSON.stringify(pick));
       ok(pick.length >= 1, "B9 found a quiet / busy bar that is not mine in Ludvika (" + pick.join(", ") + ")");
-      for (const [id, z] of pick.map((id) => [id, 18]).concat(pick.slice(0, 1).map((id) => [id, 16]))) {
+      for (const [id, z] of [[pick[0], 18], [pick[1], 18], [pick[0], 16]].filter((v, i) => v[0] && B9.includes(i))) {
         await view(page, LUD, z, 1500);
         await page.waitForFunction((id) => !!GLBARS._marker(id), id, { timeout: 15000 }).catch(() => {});
         const S = await page.evaluate(() => { const s = __map.getSize(); return { w: s.x, h: s.y }; });
@@ -114,9 +128,8 @@ async function closeAll(page) {
           const xs = []; for (let x = 16; x <= S.w - 16; x += 38) xs.push(x);
           if ((rows.length & 1)) xs.reverse();   // a slow zig-zag pan over the whole screen
           let line = "";
-          for (const x of xs) {
-            await barTo(page, id, x, y);
-            const d = await page.evaluate((id) => __mpw.drawn(id), id); n++;
+          for (const d of await sweepTo(page, id, xs.map((x) => [x, y]))) {
+            n++;
             if (d.kind === "none") { none++; line += "  -- "; continue; }
             lo = Math.min(lo, d.d); hi = Math.max(hi, d.d); seen[d.kind + ":" + d.d] = (seen[d.kind + ":" + d.d] || 0) + 1;
             line += String(Math.round(d.d)).padStart(4) + (d.kind === "full" ? "f" : "d");

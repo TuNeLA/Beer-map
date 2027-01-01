@@ -6,6 +6,8 @@
 // The SAME offset is used in Node (mock data made with Date.now() in d2-helpers / ds-helpers) and in every page (an init
 // script on each new browser context, registered first, so a test's own Date override, ?date= or page.clock still wins).
 // Loaded by: run-all.sh (NODE_OPTIONS --require) and env.js / d2-helpers.js / ds-helpers.js (direct runs). Loads once.
+// Also in the init script: the browser's own notice "ResizeObserver loop completed with undelivered notifications." is not reported as a page
+// error (a size changed inside a size callback, the rest comes in the next frame: no fault; 25 tests had their own filter, 100 had none).
 // A test about a season sets its own date (?date=… test hook, PNSeason._force, page.clock). PN_TEST_NOW=real = the real clock.
 // 1 Jan 2027 (lane season): no real weather either. js/ute.js asks Open-Meteo, and the season clock uses the answer at once now: on a
 // snow day in Ludvika the ÖL! button got snow in the middle of a test. A test sets its own weather: ?wx=snow, PNSeason._force, UTE._set.
@@ -49,7 +51,8 @@ if (!global.__pnFixedClock) {
         const f = g.fetch; if (!f || f.__pnDry) return;
         g.fetch = function (u, o) { return /^https:\/\/api\.open-meteo\.com\//.test(String((u && u.url) || u)) ? Promise.resolve(new g.Response("{}")) : f.call(this, u, o); };
         g.fetch.__pnDry = true;
-      }.toString() + ")(globalThis);";
+      }.toString() + ")(globalThis);" +
+         'if (typeof addEventListener === "function") addEventListener("error", function (e) { if (/^ResizeObserver loop /.test(e.message || "")) e.preventDefault(); }, true);';
       const pw = require("playwright");
       const patchBrowser = (br) => {
         const P = Object.getPrototypeOf(br), inner = P && P._innerNewContext;
@@ -57,6 +60,7 @@ if (!global.__pnFixedClock) {
         P._innerNewContext = async function (...a) {
           const ctx = await inner.apply(this, a);
           await ctx.addInitScript({ content: src });
+          await require("./outside.js").guard(ctx);   // T16: fixed weather, aurora and map tiles too
           return ctx;
         };
         P._innerNewContext.__pnFixed = true;
@@ -68,6 +72,7 @@ if (!global.__pnFixedClock) {
         BT.launchPersistentContext = async function (...a) {
           const ctx = await persist.apply(this, a);
           await ctx.addInitScript({ content: src });
+          await require("./outside.js").guard(ctx);
           for (const pg of ctx.pages()) await pg.evaluate(src).catch(() => {});   // the first page is already open
           return ctx;
         };
