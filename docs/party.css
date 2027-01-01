@@ -243,7 +243,6 @@ html.pt-on,html.pt-on body{overscroll-behavior:none}
 .pt-chosen{margin-top:6px}
 /* gms04 END */
 /* gmparty (I-161/I-162): join request (asker + host card), host "your turn" bar, early end, icons in CSS (no emoji in JS) */
-html.pt-on body #toasts{z-index:2600 !important;bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important}
 .pt-req{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;padding:12px;border-radius:var(--r-lg);background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.6)}
 .pt-reqt{font-weight:800;font-size:var(--fs-18)}
 .pt-reqt::before{content:"🙋 "}
