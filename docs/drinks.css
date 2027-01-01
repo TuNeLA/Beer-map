@@ -57,6 +57,10 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
 #btn-beer.wg-off>.wg{display:none}
 @media (max-width:380px){.wg>u{bottom:7px}#btn-beer>.wg::before{bottom:5px}#btn-beer.wg-on>.wg::after{bottom:6px}}
 
+/* ---------- the line after a drink without alcohol: a blue icon, and a drop for water ---------- */
+html body #toasts>.toast.water>.pn-toast-i,body>.toast.pn-toast-out.water>.pn-toast-i{color:var(--ds-blue-t)}
+html body #toasts>.toast.dk-w>.pn-toast-i,body>.toast.pn-toast-out.dk-w>.pn-toast-i{background:var(--ds-blue-t);-webkit-mask:var(--wg-drop-img) center/22px no-repeat;mask:var(--wg-drop-img) center/22px no-repeat}
+
 /* ---------- Annat: 5 s "Ångra" on the small button ---------- */
 .other-wrap.ol-ud #btn-other .ol-e,.other-wrap.ol-ud #btn-other .ol-t{color:var(--ds-amber-t)}
 .other-wrap.ol-ud .ocd-ring{stroke:var(--ds-amber-t);transition:none;animation:dkRing 5s var(--e-lin) both}

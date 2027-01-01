@@ -290,7 +290,7 @@
     sh = { kind: kind, at: now, w0: w0, was: { last: was.last, at: was.at } };
     buzz(12);
     var t = o.text || softText(kind, count(n, kind));
-    toast(t, { id: "water", cls: "water", ms: HOLD_MS, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
+    toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
     say(t);
     clearTimeout(shT); shT = setTimeout(softSend, HOLD_MS);
     repaint();
