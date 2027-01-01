@@ -144,5 +144,6 @@ test("no game tells anybody to drink, and no text calls a person drunk or sober"
   for (const f of ["onephone", "spelnu", "op-imp", "op-potatis", "op-tio", "op-tjugan", "op-tjugan-c", "op-smyg"]) {
     const src = rd("docs/js/" + f + ".js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n"]*$/gm, "");
     assert.doesNotMatch(src, /drick |dricker|klunk|skåla|svep|botten upp|full som|berusad|nykter|drunk|sober|take a sip|shots?\b/i, f);
+    assert.doesNotMatch(src, /"Full"|([Ää]r|[Bb]lir|[Bb]lev) (du |ni |hen |\{0\} )?full[^a-zåäö]/, f + ": \"full\" about a person means drunk; a finished list is \"klar\"");
   }
 });

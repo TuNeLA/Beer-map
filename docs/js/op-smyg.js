@@ -19,7 +19,7 @@
     ["prova din mössa eller jacka", "try on your hat or jacket"], ["säga ett ord på finska", "say a word in Finnish"], ["hämta vatten till er båda", "get water for you both"], ["berätta om sin sämsta frisyr", "talk about a worst haircut"], ["säga \"jag ger mig\"", "say \"I give up\""], ["titta upp i taket", "look up at the ceiling"],
     ["säga siffran sjutton", "say the number seventeen"], ["dansa sittande i fem sekunder", "dance in the chair for five seconds"], ["säga ditt efternamn", "say your surname"], ["berätta om en lärare från skolan", "talk about a teacher from school"], ["knacka på bordet", "knock on the table"], ["säga ordet \"faktiskt\" två gånger", "say the word \"actually\" twice"],
     ["säga emot dig om något helt oviktigt", "disagree with you about something that does not matter"], ["räkna stolarna i rummet", "count the chairs in the room"], ["visa hur man går på is", "show how to walk on ice"], ["tipsa dig om en film", "recommend you a film"], ["gissa hur lång du är", "guess how tall you are"], ["säga namnet på en fågel", "say the name of a bird"],
-    ["peka ut var norr är", "point out where north is"], ["förklara en regel i en sport", "explain a rule in a sport"], ["säga \"hur menar du?\"", "say \"what do you mean?\""], ["berätta vad hen gjorde i morse", "tell you about this morning"]
+    ["peka ut var norr är", "point out where north is"], ["förklara en regel i en sport", "explain a rule in a sport"], ["säga \"hur menar du?\"", "say \"what do you mean?\""], ["berätta om sin morgon", "tell you about this morning"]
   ];
 
   /* ---------- rules (pure). s = {n, tgt: [], mis: [], pts: [], gone: [], used: [], fooled: []} ---------- */

@@ -94,7 +94,7 @@
       var foot = s.names ? [K.main(L("Nästa kategori", "Next category"), next)] : [K.main(L("Nästa kategori", "Next category"), next), K.sec(L("Ge den som höll i den ett uppdrag", "A task for the one who held it"), function () { s.phase = "task"; K.save(); K.forfeit({ on: next }); })];
       K.screen({ cls: "op-mos", chip: false, busy: false, sub: K.tx(CATS[s.cat]), main: [m, s.names ? el("h2", { class: "op-q", text: L("Vem höll i den?", "Who held it?") }) : p(L("Den som höll i den startar nästa runda.", "The one who held it starts the next round.")),
         s.names ? K.people({ sub: function (i) { var k = s.mash[i] | 0; return k ? K.F(L("{0} av 3 mos", "{0} of 3 mash"), k) : ""; }, on: held }) : null], foot: foot });
-      if (s.names) { var f = K.root.querySelector(".op-foot .op-go"); f.className = "gs-sec op-sec"; f.textContent = L("Ingen räknar", "We do not count"); }
+      if (s.names) { var f = K.root.querySelector(".op-foot .op-go"); f.className = "gs-sec op-sec"; f.textContent = L("Vi räknar inte", "We do not count"); }
     }
     function held(i) {   // three mash = two small tasks to choose from, then the count starts again
       var s = K.s; s.mash[i] = (s.mash[i] | 0) + 1;

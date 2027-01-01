@@ -44,7 +44,7 @@
     function snap() { K.s.last = JSON.stringify(K.s.g); }
     function undo() { var s = K.s; s.g = JSON.parse(s.last); s.last = null; s.told = null; set("show"); }
     function sub() { var g = K.s.g, t = g.n * need(g.n), d = g.got.reduce(function (a, x) { return a + x.length; }, 0); return F(L("{0} av {1} sålda", "{0} of {1} sold"), d, t); }
-    function purse(i) { var g = K.s.g, left = need(g.n) - g.got[i].length; return left ? kr(g.money[i]) + " · " + g.got[i].length + "/" + need(g.n) : L("Full", "Full"); }
+    function purse(i) { var g = K.s.g, left = need(g.n) - g.got[i].length; return left ? kr(g.money[i]) + " · " + g.got[i].length + "/" + need(g.n) : L("Klar", "Done"); }
     function bar() {   // everybody's money, always in sight
       var g = K.s.g, row = el("div", { class: "op-purse", role: "list" });
       for (var i = 0; i < g.n; i++) row.appendChild(el("div", { role: "listitem", class: open(g).indexOf(i) < 0 ? "full" : "" }, [K.av(i, "op-avs"), el("b", { text: kr(g.money[i]) }), el("span", { class: "op-dots", "aria-label": F(L("{0} av {1} saker", "{0} of {1} things"), g.got[i].length, need(g.n)) }, Array.apply(null, Array(need(g.n))).map(function (x, k) { return el("i", { class: k < g.got[i].length ? "on" : "" }); }))]));
@@ -124,7 +124,7 @@
     function draw() { ({ show: sShow, who: sWho, sell: sSell, vote: sVote, end: sEnd }[K.s.phase] || sShow)(); }
     return { start: start, resume: draw, again: function () { if (K.s.phase === "end") round(K.card("tjugan", C().map(function (c) { return c.id; }))); else draw(); }, who: function () { K.who({ min: TW.n, max: 6, force: true, note: L("Fler än sex? Spela i par.", "More than six? Play in pairs."), ok: begin }); },
       how: [["Ni har 20 låtsaskronor var. Ställ ner glaset, båda händerna behövs.", "You have 20 pretend kronor each. Put the glass down, you need both hands."], ["En sak kommer upp. 3, 2, 1: visa med fingrarna vad du bjuder, 0 till 10.", "One thing comes up. 3, 2, 1: show with your fingers what you bid, 0 to 10."],
-        ["Högsta budet får saken. Är du full tar du ner händerna, men du får prata.", "The highest bid gets it. When you are full your hands go down, but you may talk."], ["Sist säljer alla in sin lista. Peka på den bästa, inte din egen.", "At the end all sell their list. Point at the best one, not your own."]] };
+        ["Högsta budet får saken. När din lista är klar tar du ner händerna, men du får prata.", "The highest bid gets it. When your list is done your hands go down, but you may talk."], ["Sist säljer alla in sin lista. Peka på den bästa, inte din egen.", "At the end all sell their list. Point at the best one, not your own."]] };
   }
   PN.onephone.reg("tjugan", make, { need: need, fresh: fresh, open: open, max: max, over: over, sell: sell, toss: toss, lucky: lucky });
 })();
