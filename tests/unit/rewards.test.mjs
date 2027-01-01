@@ -35,7 +35,7 @@ function server(sb, years, calls) {
   return (fn, p) => {
     calls.push([fn, p]);
     if (fn !== "my_wrapped") return Promise.resolve({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
-    const y = new sb.Date().getFullYear() - p.p_offset, d = p.p_kind === "year" ? Object.assign({ kind: "year", from: y + "-01-01", nights: 0 }, years[y]) : { kind: "month", from: "2026-12-01", nights: 2 };
+    const y = +new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric" }).format(new sb.Date()) - p.p_offset, d = p.p_kind === "year" ? Object.assign({ kind: "year", from: y + "-01-01", nights: 0 }, years[y]) : { kind: "month", from: "2026-12-01", nights: 2 };
     return Promise.resolve({ data: d, error: null });
   };
 }
