@@ -154,3 +154,23 @@ test("skål: the app is still starting (a push opened the card): sent when the s
 test("skål: a store build makes no clink", async () => {
   const c = crowd(() => Promise.resolve({ data: {} }), { store: true }); await c.f.skalSend(c.b, {}); assert.ok(!c.log.includes("clink"));
 });
+// a skål to me: the number from the server, the names as soon as the server sends them (my own pin: skal_by)
+function told(pin, o = {}) {
+  const said = [], store = o.store || {}, scope = { prevMySkal: o.prev === undefined ? null : o.prev, SEEN_K: "olnu.skalSeen", myBeer: () => pin, skalCount: (b) => b.skal_count | 0, beerById: (id) => (o.pins || []).find((x) => String(x.id) === String(id)) || null,
+    U: { ls: { getJSON: (k, d) => (k in store ? store[k] : d), setJSON: (k, v) => { store[k] = plain(v); } } }, tl: (sv) => sv, t: (k, n) => k + ":" + n, toast: (m, q) => { said.push(m + (q && q.action ? " [" + q.action.label + "]" : "")); return null; }, PN: { s: { firstLoadDone: true } }, window: { FX: { vibrate() {} } } };
+  loadFunctions(["skalNames", "skalAlert", "skalTell"], scope).skalAlert(); return { said, store };
+}
+test("a skål to me while the app was closed is told once at the next start (F2: it was never told)", () => {
+  const r = told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }); assert.deepEqual(r.said, ["3 nya skålar sen sist"]); assert.deepEqual(r.store["olnu.skalSeen"], { id: "7", n: 4 });
+  assert.deepEqual(told({ id: 7, skal_count: 2 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }).said, ["1 ny skål sen sist"]);
+  assert.deepEqual(told({ id: 7, skal_count: 4 }, { store: { "olnu.skalSeen": { id: "7", n: 4 } } }).said, [], "nothing new");
+  assert.deepEqual(told({ id: 9, skal_count: 2 }, { store: { "olnu.skalSeen": { id: "7", n: 1 } } }).said, [], "an other night: the old number says nothing");
+  assert.deepEqual(told({ id: 7, skal_count: 3 }).said, [], "the first start with this version");
+});
+test("a skål to me: today only the number; with skal_by the name, and 'Skåla tillbaka' when that friend is out and I have not said skål", () => {
+  const lisa = { id: 101, friend_name: "Lisa" };
+  assert.deepEqual(told({ id: 7, skal_count: 2 }, { prev: 1 }).said, ["skalUp:1"]);
+  assert.deepEqual(told({ id: 7, skal_count: 2, skal_by: [{ n: "Lisa", id: 101 }] }, { prev: 1, pins: [lisa] }).said, ["Lisa skålar med dig [Skåla tillbaka]"]);
+  assert.deepEqual(told({ id: 7, skal_count: 2, skal_by: [{ n: "Lisa", id: 101 }] }, { prev: 1, pins: [{ ...lisa, i_skaled: true }] }).said, ["Lisa skålar med dig"]);
+  assert.deepEqual(told({ id: 7, skal_count: 3, skal_by: [{ n: "Lisa", id: null }, { n: "Oskar", id: null }, { n: "Ida", id: null }] }, { prev: 1 }).said, ["Lisa och Oskar skålar med dig"], "only the new ones");
+});

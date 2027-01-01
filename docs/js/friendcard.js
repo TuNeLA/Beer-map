@@ -349,7 +349,7 @@
   });
 
   /* "Jag kommer": a push to the friend. We say only what is true: the server answers how many phones got it (R4 F1).
-     comeText() is also used by the push button (app-poll.js pushAct). */
+     A button of a push ("Jag kommer" in the notice) goes the same way: act() below presses the same button of the card. */
   var came = {};
   function comeText(d, err, name, mins) {
     var n = name || L("Din vän", "Your friend");

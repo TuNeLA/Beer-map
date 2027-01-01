@@ -45,7 +45,7 @@
   }
   function skalTell(by, d, away) {
     window.FX.vibrate(25);
-    if (!by.length) { toast(away ? tl(d + " nya skål sen sist", d + " new cheers since last time") : t("skalUp", d), { cls: "skal", id: "skal" }); return; }
+    if (!by.length) { toast(away ? tl(d === 1 ? "1 ny skål sen sist" : d + " nya skålar sen sist", d + " new cheers since last time") : t("skalUp", d), { cls: "skal", id: "skal" }); return; }
     var pins = by.map(function (x) { return x.id != null ? beerById(x.id) : null; }).filter(function (b) { return b && !b.i_skaled; });
     var tb = toast(skalNames(by.map(function (x) { return x.n; })) + tl(" skålar med dig", by.length > 1 ? " cheer you" : " cheers you"), { cls: "skal", id: "skal", ms: 7000,
       action: pins.length ? { label: tl("Skåla tillbaka", "Cheers back"), fn: function () { pins.forEach(function (b, i) { skalSend(b, { calm: true, silent: i > 0 }); }); if (PN.friendCard && pins.length === 1) PN.friendCard.open(pins[0], { from: "back" }); } } : null });
