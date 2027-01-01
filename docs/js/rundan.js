@@ -113,10 +113,10 @@
   // Dalmål lines. {n} = the winner's name (the server puts it in). Keep the ORDER, add at the end.
   var SPIN_LINES = DIALEKT.list("rundan.SPIN_LINES", [
     "{n} bjuder på nästa runda! Ödet har talat, soldat.", "Tärningen är kastad: {n} langar fram plånboken!",
-    "{n}! Högkvarteret har beslutat. Till baren, marsch!", "Det blev {n}. Inte mycket och säga om det – bjud nu!",
-    "{n} drog nitlotten. Eller vinstlotten, beroende på hur man ser det.", "Uppdrag tilldelat: {n} köper rundan. Utför!",
+    "{n}! Högkvarteret har beslutat. Överklagan avslås.", "Det blev {n}. Inte mycket och säga om det – bjud nu!",
+    "{n} drog nitlotten. Eller vinstlotten, beroende på hur man ser det.", "Uppdrag tilldelat: {n} fixar nästa. Mackor räknas.",
     "{n} bjuder! Det är bara att gilla läget.", "{n} bjuder på nästa runda! Ödet har talat, soldat.",
-    "{n} – fram med Swishen! Gänget är törstigt.", "Order från ovan: {n} står för nästa omgång.",
+    "{n} – fram med Swishen! Gänget tackar och bugar.", "Order från ovan: {n} står för nästa omgång.",
     "{n} bjuder, och vi andra skålar för {n}! 🍻", "Lotten föll på {n}. Ingen överklagan, ingen nåd.",
     "{n} är kvällens sponsor. Applåder, tack!", "Det är {n} som bjuder. Det hörde vi allihopa.",
     "Generalen pekar på {n}. Lyd order!", "{n}! Ölguden har valt dig. Bär det med stolthet.",

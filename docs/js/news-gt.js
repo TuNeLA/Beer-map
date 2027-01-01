@@ -51,7 +51,7 @@ window.NEWS_GT = [
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 5, {group: d.group, k: d.k}, "🚨 {group} komplett! {k} man. Det har inte hänt sen förra fredan.", 20); } },
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 6, {group: d.group, k: d.k}, "🎖️ Generalen gör honnör: {group} har mönstrat alla {k}.", 20); } },
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 7, {group: d.group, k: d.k}, "📺 Rapport: varenda en i {group} är ute. Grannarna undrar vad som är på gång.", 20); } },
-    { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 8, {k: d.k, group: d.group}, "📺 Alla {k} i {group} är ute. Nån får la ta första rundan.", 20); } },
+    { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 8, {k: d.k, group: d.group}, "📺 Alla {k} i {group} är ute. Nån får la ta gruppbilden.", 20); } },
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 9, {group: d.group, k: d.k}, "🕵️ Underrättelse: {group} har inte en enda reserv kvar hemma.", 20); } },
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 10, {group: d.group, k: d.k}, "📺 {group} fullt bemannat. {k} man, ett uppdrag: ha kul och ta sig hem.", 20); } },
     { k: "groupAllOut", f: function (d) { return DIALEKT.v("live.groupAllOut", 11, {group: d.group, k: d.k}, "🚨 Larm: {group} är ute i full styrka. Bartendrarna har tagit fram extra glas.", 20); } },
@@ -125,9 +125,9 @@ window.NEWS_GT = [
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 4, {group: d.group}, "📺 {group} vilar ikväll. Klokt.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 5, {group: d.group}, "🕵️ Spanare rapporterar: {group} har inte lämnat basen. Mössorna hänger kvar.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 6, {group: d.group}, "📺 Inte en enda från {group} ute än. Vem tar första steget?", 28); } },
-    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 7, {group: d.group}, "🚨 Krisläge i {group}: alla är hemma. Nån måste trycka på knappen.", 28); } },
+    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 7, {group: d.group}, "🚨 Läget i {group}: alla är hemma. Mjukisbyxorna har tagit befälet.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 8, {group: d.group}, "📺 {group} meddelar: inget. Tre har skrivit ”kanske”. Det är gruppens högsta beredskap.", 28); } },
-    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 9, {group: d.group}, "🎖️ Order till {group}: mönstra! Kranen kan inte vänta för evigt.", 28); } },
+    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 9, {group: d.group}, "🎖️ Order till {group}: mönstra! Svar från soffan: nej.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 10, {group: d.group}, "📺 {group} har gått i ide. Det är för tidigt för björnar, kompis.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 11, {group: d.group}, "📡 {group} är osynliga på kartan. Antingen ninjor eller i soffan.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 12, {group: d.group}, "📺 Tyst som i kyrkan i {group}. Och det är inte söndag.", 28); } },
@@ -146,8 +146,8 @@ window.NEWS_GT = [
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 23, {group: d.group}, "🕵️ Nån i {group} har tittat på jackan tre gånger. Det är nära nu.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 24, {group: d.group}, "📺 {group} ute: 0. Kebabkiosken har inte fått nån varning än.", 28); } },
     { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 25, {group: d.group}, "📡 Kartan har plats för {group}. Den är tom och längtar.", 28); } },
-    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 26, {group: d.group}, "📺 {group}, en enda knapptryckning. Sen är kvällen igång.", 28); } },
-    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 27, {group: d.group}, "🚨 {group} är kvar på basen. Tryck på knappen, ta på jackan, kör.", 28); } },
+    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 26, {group: d.group}, "📺 {group}, ett enda ”ska vi?” i chatten. Sen är kvällen igång.", 28); } },
+    { k: "groupQuiet", f: function (d) { return DIALEKT.v("live.groupQuiet", 27, {group: d.group}, "🚨 {group} är kvar på basen. Jackorna hänger i hallen och undrar.", 28); } },
     { k: "groupSameBar", f: function (d) { return DIALEKT.v("live.groupSameBar", 0, {k: d.k, group: d.group, bar: d.bar}, "📺 {k} man från {group} på {bar}. Bordet har blivit för litet.", 24); } },
     { k: "groupSameBar", f: function (d) { return DIALEKT.v("live.groupSameBar", 1, {group: d.group, k: d.k, bar: d.bar}, "🎖️ {group} har samlat {k} man på {bar}. Frontlinjen är stabil.", 24); } },
     { k: "groupSameBar", f: function (d) { return DIALEKT.v("live.groupSameBar", 2, {k: d.k, group: d.group, bar: d.bar}, "🚨 Truppsamling: {k} ur {group} på {bar}. Bartendern drar fram en extra stol.", 24); } },
@@ -446,7 +446,7 @@ window.NEWS_GT = [
     { k: "general", f: function () { return DIALEKT.v("live.general", 15, {}, "📺 Ny forskning: skum på överläppen ger +10 i karisma.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 16, {}, "📺 En pantburk från 1987 har hittats i ett dike. Den vill ha 50 öre.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 17, {}, "🕵️ Ett ensamt ölunderlägg har hittats på torget. Det har förhörts.", 82); } },
-    { k: "general", f: function () { return DIALEKT.v("live.general", 18, {}, "📺 Dalmålsskolan, lektion 1: är betyder är. Lektion 2: inte betyder inte.", 82); } },
+    { k: "general", f: function () { return DIALEKT.v("live.general", 18, {}, "📺 Dalmålsskolan, lektion 1: ”sulla” betyder spilla. Lektion 2: torka upp.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 19, {}, "📺 Bartendern minns alla beställningar. Utom sin egen.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 20, {}, "🛻 Raggarbilen har stannat vid stationen. Ronny skyller på vädret.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 21, {}, "📺 Ragge har bjudit på en runda. Historiker kallar det en vändpunkt.", 82); } },
@@ -484,7 +484,7 @@ window.NEWS_GT = [
     { k: "general", f: function () { return DIALEKT.v("live.general", 53, {}, "🚨 Larm: krogen har fått slut på jordnötter. Ragge tar det tungt.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 54, {}, "📺 Diskmaskinen har diskat 300 glas. Den kallas härmed Generalen.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 55, {}, "🎖️ Ölgudens lag, paragraf 7: säg tack till chauffören.", 82); } },
-    { k: "general", f: function () { return DIALEKT.v("live.general", 56, {}, "📺 Ronny har frågat Ölguden om han får ta en cider. Svaret var tystnad.", 82); } },
+    { k: "general", f: function () { return DIALEKT.v("live.general", 56, {}, "📺 Ronny har tagit en cider. Ölguden bad att få smaka.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 57, {}, "📺 Ölguden gillar inte spill. Torka upp, soldat.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 58, {}, "📺 Raggarbilarna har kört sista varvet för kvällen. Motorerna sover.", 82); } },
     { k: "general", f: function () { return DIALEKT.v("live.general", 59, {}, "📺 Pantburkarna i påsen klirrar i takt. Det låter som dansband.", 82); } },
@@ -605,7 +605,7 @@ window.NEWS_GT = [
       "📅 Onsdag. Fotbollen är på tv och alla är förbundskaptener."
     ]),
     wd4: DIALEKT.list("live.wd4", [
-      "📅 Torsdag. Lillördag, säger kartan. Kartan har rätt.",
+      "📅 Torsdag. Lillördag var i går. Kartan försov sig.",
       "📅 Torsdag: studenter och tidiga helgfirare i rörelse.",
       "📅 Torsdag. Helgen knackar på. Öppna lagom mycket.",
       "📅 Torsdagsrapport: förväntan stiger. Planerna likaså.",
@@ -725,8 +725,8 @@ window.NEWS_GT = [
       "📈 {stad}-index: {n} på kartan. Trenden pekar uppåt.",
       "🌦️ Kvällsprognos {stad}: {n} ute, lokalt kraftig allsång.",
       "📡 Radarn över {stad} visar {n} prickar. Glada prickar.",
-      "🌤️ {stad}: {n} ute. Risk för nya vänskaper {p}%.",
-      "🌈 Prognos {stad}: {n} ute, chans till kvällens bästa historia {p}%.",
+      "🌤️ {stad}: {n} ute. Risk för nya vänskaper {p} %.",
+      "🌈 Prognos {stad}: {n} ute, chans till kvällens bästa historia {p} %.",
       "📈 {n} ute i {stad}. Meteorologerna kallar det ”trevligt tryck”.",
       "🌦️ Väder i {stad}: {n} ute, spridda skratt, lätta skål."
     ], {n: 12, o: 4}),
@@ -1099,7 +1099,7 @@ window.NEWS_GT = [
       "Klockan rör sig. Sakta, men den rör sig. Det är vetenskap."
     ],
     funEve: [
-      "Någonstans sitter en man på ett kontor och drömmer om ölen du ska dricka ikväll.",
+      "Någonstans sitter en man på ett kontor och drömmer om helgen. Han har möte till fem.",
       "Kvällen har börjat. Soffan och krogen tävlar om dig. Båda är bra val.",
       "Ikväll: samma stad, nya historier. Ingen vet vilka än.",
       "Kvällsläge. Någon har just bestämt sig för att ta på sig den fina tröjan.",
@@ -1141,7 +1141,7 @@ window.NEWS_GT = [
       "Det är {hel} idag. Ha det fint, vad du än gör."
     ],
     funSys: [
-      "{tid} tills Systembolaget stänger. Köerna växer. Hinner alla?",
+      "{tid} tills Systembolaget stänger. Det öppnar igen. Det har det alltid gjort.",
       "Systembolaget stänger om {tid}. Kassorna piper i takt.",
       "Om {tid} släcker Systembolaget lamporna. Ingen panik, bara information.",
       "Systembolaget: {tid} kvar. Kundvagnarna rör sig snabbare än vanligt."

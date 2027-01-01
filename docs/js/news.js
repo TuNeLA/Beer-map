@@ -92,7 +92,7 @@
      ("{who} har haft en lång kväll. Kompisar: kolla läget!"). Every build, not only store builds. People and bar counts
      ("12 ute", "3 krogar") are not drink counts and stay. */
   var COUNT_KEY = { hot: ["n"], med: ["n"], friendOut: ["n"], friendBeer: ["n"], meN: ["n"], fTitle: ["n"], groupTotal: ["n"],
-    groupLeader: ["n"], friendLv5: ["n", 5], friendLv10: ["n", 10] };
+    groupLeader: ["n"], friendLv5: ["n", 5], friendLv10: ["n", 10], barStranger: ["n"], anon: ["n"] };
   var COUNT_WORDS = /kebabläget|kebab ?level/i, LEVEL_WORDS = /(^|[^a-zåäö])(fem|tio|five|ten)([^a-zåäö]|$)/i, NUM_EDGE = "[^0-9\\p{L}]";
   function countOk(k, tx, d) {
     var t = String(tx || "");
@@ -693,16 +693,15 @@
       });
       rate = Math.round(rate);
       if (rate >= 4) add(rate >= 30 ? "barRateHigh" : "barRate", { bar: a.bar.name, r: rate, k: a.k }, rate >= 30 ? 2 : 1);
-      var str = a.beers.filter(function (b) { return !b.is_mine && !b.friend_name; })
-        .sort(function (x, y) { return (y.beer_count | 0) - (x.beer_count | 0); })[0];
-      if (str) add("barStranger", { bar: a.bar.name, n: str.beer_count | 0, anon: pick(anon) }, 0);
+      // R15: a stranger never has a number here (the mask in safety.js made every one "öl nr 1": false, and still a claim about one person)
+      if (a.beers.some(function (b) { return !b.is_mine && !b.friend_name; })) add("barStranger", { bar: a.bar.name, anon: pick(anon) }, 0);
     });
 
-    // A stranger with a few beers, in a town (never a place for one person).
-    var lone = beers.filter(function (b) { return !b.is_mine && !b.friend_name && !busyBar[b.id] && (b.beer_count | 0) >= 2 && U.level(b.beer_count) === 0; });
+    // A stranger in a town (never a place for one person, never a number: R15).
+    var lone = beers.filter(function (b) { return !b.is_mine && !b.friend_name && !busyBar[b.id]; });
     if (lone.length) {
       var lb = pick(lone), lt = townAt(lb.lat, lb.lng);
-      if (lt) add("anon", { anon: pick(anon), stad: lt, n: lb.beer_count | 0 }, 0);
+      if (lt) add("anon", { anon: pick(anon), stad: lt }, 0);
     }
 
     groupTownCands(beers, ctx, now, per, add); funCands(now, add);   // tickerfix2 I-71: fun lines that need no live people
