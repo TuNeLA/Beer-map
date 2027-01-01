@@ -6,14 +6,14 @@
    - a 2 px status ring: green = out now, grey = not out, amber = me, none = not known.
    Sizes: 22 (map stack), 32 (chat), 40 (rows), 72 (profile). A smaller size never drops the ring or the initial.
    person = { name, me, out, key (friend_list key) | g (group id) + k (member key) | g + name | known + name (+ g) }
-   known = a friend or a group mate of whom we have only the name: the character by name from the loaded caches (js/avatar.js byName;
+   known = a friend or a group mate of whom we have only the name: the character by name from the loaded caches (byName below;
    two people with one name = the letter). Never set it for a stranger.
    opts = { cls: "x y" } adds classes; { data: {name: value} } adds data-* attributes (pnds.js paintFav finds data-pnav).
    opts = { noLoad: true } paints from the loaded avatar caches only (no avatars_for call: lists with many groups).
    opts = { tap: true } makes the token a 44 px button that opens the person's profile (js/profilecard.js PROFCARD.open, or a
    PN.openProfile hook when that exists). Without opts.tap the token is decoration (aria-hidden) and the row around it owns the tap.
    PN.pnav.adopt(root): avatar.js placeholders (.av.av-ph: chat, Medlemmar, faces) get the same colour (an observer does it).
-   Public: PN.pnav = { html, el, open, initial, col, avk, adopt, SIZES } (no window global). Styles: injected below (tokens in :root). */
+   Public: PN.pnav = { html, el, open, initial, col, avk, byName, adopt, SIZES } (no window global). Styles: injected below (tokens in :root). */
 (function () {
   "use strict";
   var SIZES = [22, 32, 40, 72];
@@ -41,6 +41,18 @@
     if (p.known && p.name) return "n|" + (p.g == null ? "" : p.g) + "|" + p.name;
     if (p.g != null && p.name) return "g|" + p.g + "|n|" + p.name;
     return "";
+  }
+  /* a person that the app knows only by name (the message list, a review, a game round one phone): among my friends and my groups, cs = the loaded
+     lists of js/avatar.js (friends first). Two people with that name = nobody: the letter, never the wrong face (c.n = how many have the name,
+     also those with no character). The caller asks only for somebody I know, never for a stranger. */
+  function byName(name, cs) {
+    var hit = null, sig = null, two = false;
+    (cs || []).forEach(function (c) {
+      var n = (c && c.n && c.n[name]) | 0, x = n ? c.byName[name] : null, s = x && x.a ? JSON.stringify(x.a) : ""; if (!n) return;
+      if (n > 1 || sig !== null && s !== sig) two = true;   // one person has the same character (or none) in every list
+      sig = s; hit = hit || (s ? x : null);
+    });
+    return two ? null : hit;
   }
   function size(n) { n = +n || 40; for (var i = 0; i < SIZES.length; i++) if (n <= SIZES[i]) return SIZES[i]; return 72; }
   function ring(p) { return p.me ? "pnav-me" : p.out === true ? "pnav-out" : p.out === false ? "pnav-in" : ""; }
@@ -130,6 +142,6 @@
     ".pnav-tap:focus-visible{outline:2px solid var(--ds-blue);outline-offset:2px}";
   function addCss() { if (document.getElementById("pnav-css")) return; var st = document.createElement("style"); st.id = "pnav-css"; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
   if (document.head) addCss(); else document.addEventListener("DOMContentLoaded", addCss);
-  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, avk: avk, adopt: adopt, SIZES: SIZES };   // no window global (quality rule)
+  (window.PN = window.PN || {}).pnav = { html: html, el: el, open: open, initial: initial, col: col, avk: avk, byName: byName, adopt: adopt, SIZES: SIZES };   // no window global (quality rule)
   if (window.PN.mod) window.PN.mod("pnav");
 })();

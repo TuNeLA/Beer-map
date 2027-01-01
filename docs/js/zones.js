@@ -811,6 +811,9 @@
     // test hooks
     _counts: function () { return counts; },
     _ctry: function () { return { z: Z_CTRY, layer: L_CT, rows: ctryRows() }; },   // a1map I-11 tests
+    _boxes: function () {   // test hook: the kommun labels that may show and their boxes, GL canvas px
+      return ready && gm ? (lastF[SKL] || []).filter(function (f) { return !f.properties.hid; }).map(function (f) { var p = f.properties; return { k: String(p.k), b: sideBox(gm.project(f.geometry.coordinates), imgWH[p.img] || [90, 44], p.far ? "far" : p.an) }; }) : [];
+    },
     _zoneAt: function (lat, lng) { var k = zoneAt("k", lat, lng), l = zoneAt("l", lat, lng); return { k: k && k.properties.n, l: l && l.properties.n }; },
     _layers: function () { return [L_LF, L_LG, L_LL, L_KF, L_KG, L_KY, L_KT, L_LQ, L_LT, L_LC]; },
     _outline: function () { return KOMMUN_OUTLINE; },   // map M1: "none" | "mine"

@@ -330,7 +330,7 @@
     if (!n && o) n = o;
     return n > 99 ? "99+" : String(Math.max(1, n));
   }
-  // left (lane polish) = on the other side of the disc: a row of friends of the bar beside it stands on the right (glmap.js countRoom)
+  // left (lane polish) = on the other side of the disc: a row of friends of the bar beside it stands on the right (js/bordet.js numberSide)
   function countBadge(ops, parts, cx, cy, p, hi, left) {
     // pf01: the badge counts PEOPLE at the bar → a small people glyph before the number (never read as "drinks")
     // The left edge stays where it was (top-right of the disc); the badge grows to the right only (owner: "no long pills").

@@ -203,7 +203,7 @@
       var box = el("div", { class: "crowd" }), X = PN.friendList;
       box.appendChild(el("p", { class: "crowd-where", html: fhIc("pin") + "<span>" + U.esc(where) + "</span>" }));
       if (me) box.appendChild(crowdMe(me));
-      // at ONE bar the place stands over the list: the row says the group that we share in its place
+      // at ONE bar the place stands over the list: the row says since when, and the group that we share beside the name
       if (fr.length && X) X.fill(box, fr.map(function (b) { var g = fhGroups(b); return { name: b.friend_name, b: b, here: bar ? (g.length ? fhLabel(g) : "") : null }; }), { title: tl("Vänner här", "Friends here"), cls: "crowd-fr" });
       if (anon.length) box.appendChild(crowdAnon(anon, me || fr.length));
       body.appendChild(box);

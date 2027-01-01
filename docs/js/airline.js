@@ -21,10 +21,9 @@
   // where the words stand. Lane polish (1 Jan 2027): never on one of the two ends ("Fågelvägen 150 m" lay on the face that I looked for): a row of faces hangs
   // under the sign of a bar, with the name of the bar under it = 75 px, and half a line of words. First the middle of what is free above a message over the dock; too near an end =
   // the middle of all that is in view down to the dock; a very short line = under my own marker, on the line but behind me (p = me, q = the other one).
-  var AWAY = 90;
   function spot(p, q, w, h) {
-    var far = function (m) { return Math.min(Math.hypot(m.x - p.x, m.y - p.y), Math.hypot(m.x - q.x, m.y - q.y)); }, a = middle(p, q, 40, 150, w - 60, Math.max(220, h - 345)); if (a && far(a) >= AWAY) return a;
-    var b = middle(p, q, 40, 150, w - 60, Math.max(220, h - 215)); if (b && far(b) >= AWAY) return b;
+    var free = function (m) { return !!m && Math.hypot(m.x - q.x, m.y - q.y) >= 90 && Math.hypot(m.x - p.x, m.y - p.y) >= 50; }, a = middle(p, q, 40, 150, w - 60, Math.max(220, h - 345)); if (free(a)) return a;
+    var b = middle(p, q, 40, 150, w - 60, Math.max(220, h - 215)); if (free(b)) return b;
     if (!b || b.len < 24) return a;
     var d = Math.hypot(q.x - p.x, q.y - p.y) || 1, e = { x: p.x + (p.x - q.x) / d * 62, y: p.y + (p.y - q.y) / d * 62, len: b.len };
     return e.x > 70 && e.x < w - 70 && e.y > 150 && e.y < h - 200 ? e : b;

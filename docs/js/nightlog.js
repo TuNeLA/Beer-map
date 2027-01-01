@@ -223,7 +223,7 @@
           if (it.ghost) ghost = true;
           var bw = it.kind === "beer" ? beerOf(it) : null;   // fixJ I-157: which beer
           var label = it.kind === "checkin" ? L("Checkade in", "Checked in") + (place ? (sv() ? " på " : " at ") + place : "") : bw ? bw.label : kname(it.kind);
-          var sub = [bw && bw.sub, it.late ? L("Tillagd i efterhand", "Added afterwards") : it.kind !== "checkin" && place ? "📍 " + place : ""].filter(Boolean).join(" · ");
+          var sub = [bw && bw.sub, it.late ? L("Tillagd i efterhand", "Added afterwards") : it.kind !== "checkin" && place ? place : ""].filter(Boolean).join(" · ");
           var nth = 0; for (var j = 0; j <= i; j++) if (items[j].kind !== "checkin") nth++;
           var ico = bw ? { html: bw.pic } : kico(it.kind) ? { html: kico(it.kind) } : { text: kemo(it.kind) };
           ul.appendChild(el("li", { class: "nl-it" + (it.kind === "checkin" ? " nl-ci" : "") + (bw ? " nl-beer" : "") }, [

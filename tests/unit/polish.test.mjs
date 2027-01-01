@@ -3,12 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { loadScript, loadFunctions, DOCS } from "./load.mjs";
 
 const read = (f) => fs.readFileSync(path.join(DOCS, f), "utf8");
 
-/* ---------- a face by name (js/avatar.js byName + js/pnav.js known) ---------- */
-const { index, byName } = loadFunctions(["index", "byName"], { caches: () => [] });
+/* ---------- a face by name (js/pnav.js byName + known; js/avatar.js index, lookup) ---------- */
+const pnav = loadScript("js/pnav.js", { document: { addEventListener() {}, getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } }, setTimeout: () => 0 }).PN.pnav;
+const { index } = loadFunctions(["index"], {}), byName = pnav.byName;
 const ida = { a: { hr: 1 }, k: "k1", name: "Ida" }, ida2 = { a: { hr: 9 }, k: "k2", name: "Ida" };
 test("face by name: a friend, then a group mate; the same person in both lists is one person", () => {
   const friends = index([ida, { a: { hr: 2 }, k: "k3", name: "Oskar" }]), grp = index([{ ...ida, k: "g7" }, { a: { hr: 3 }, k: "g8", name: "Robban" }]);
@@ -23,7 +25,7 @@ test("face by name: two people with one name = the letter, never the wrong face 
   assert.equal(byName("Ida", [index([ida, { is_me: true, a: { hr: 5 }, name: "Ida" }])]).a.hr, 1, "my own name does not count");
 });
 test("face by name: only for somebody I know; the key has the chat's own group first", () => {
-  const P = loadScript("js/pnav.js", { document: { addEventListener() {}, getElementById: () => null, createElement: () => ({}), head: { appendChild() {} } }, setTimeout: () => 0 }).PN.pnav;
+  const P = pnav;
   assert.equal(P.avk({ name: "Ida" }), "", "a name alone is never enough");
   assert.equal(P.avk({ name: "Ida", known: true }), "n||Ida");
   assert.equal(P.avk({ name: "Ida", g: "d1", known: true }), "n|d1|Ida");
@@ -67,4 +69,70 @@ test("the crowd list: only strangers, and more than 40 of them", () => {
 });
 test("no emoji in the title of the crowd list (sv + en)", () => {
   for (const m of read("js/i18n.js").matchAll(/crowdTitle: function \(n\) \{ return ([^;]*);/g)) assert.doesNotMatch(m[1], /\p{Extended_Pictographic}/u);
+});
+
+/* ---------- no badge on a number ---------- */
+const ctx2d = new Proxy({}, { get: (_, k) => k === "measureText" ? (t) => ({ width: String(t).length * 7 }) : () => {}, set: () => true });
+const art = loadScript("js/mapart.js", { document: { addEventListener() {}, documentElement: { lang: "sv" }, createElement: () => ({ getContext: () => ctx2d }) } }).PNPINS;
+const busy = (n, x) => Object.assign({ k: "pub", name: "", p: { n, l: 2 } }, x), part = (ops, sel) => ops.parts.filter((p) => p.sel === sel).map((p) => p.bb)[0];
+const touch = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+test("the glasses on the map: free of the disc, of the number on either side and of the crown", () => {
+  const m = /skal: \{[^\n]*size: \[(\d+), (\d+)\], anchor: \[(-?\d+), (-?\d+)\]/.exec(read("js/alive.js")).slice(1).map(Number), chip = [-m[2], -m[3], m[0] - m[2], m[1] - m[3]];
+  for (const n of [4, 16, 120]) for (const cl of [0, 1]) for (const king of [0, 1]) {
+    const o = art.barOps(busy(n, { king }), "f", true, { cl, lv: 3 }), cy = (chip[1] + chip[3]) / 2, r = (chip[2] - chip[0]) / 2;
+    assert.ok(cy + r <= part(o, ".bar-ico")[1], "over the disc");
+    const b = part(o, ".pill"), dx = Math.max(b[0], Math.min(0, b[2])), dy = Math.max(b[1], Math.min(cy, b[3]));   // the chip is round: the nearest point of the number
+    assert.ok(Math.hypot(dx, dy - cy) >= r - 1, `n ${n} side ${cl}: ${Math.hypot(dx, dy - cy).toFixed(1)} px from the middle of the chip`);
+  }
+});
+test("a bar beside my friends keeps its number: where it has room, else on the other side of the disc; no room at all = a dot", () => {
+  const w = loadScript("js/bordet.js", { PNPINS: art, PN: {} }), B = w.PN.bordet, s = busy(4), p = { x: 100, y: 100 };
+  const ask = (blocks) => B.numberSide({ s, mode: "f", hi: true, p, k: 1, q: 2, ex: () => ({}), free: (b) => !blocks.some((c) => touch(b, c)) });
+  const right = ask([]); assert.ok(!right.ex.cl, "free: the number stays at the right");
+  const num = right.boxes[1], row = [118, num[1], num[2] + 60, num[3] + 40];   // a row of faces: it starts 2 px beside the disc
+  const left = ask([row]); assert.equal(left.ex.cl, 1); assert.ok(left.boxes[1][2] < 100, "the number stands left of the middle"); assert.match(left.ex.fk, /cl$/, "an other picture, so an other key");
+  assert.equal(ask([row, [0, 0, 99, 99]]), null, "both sides are taken"); assert.equal(ask([[95, 95, 105, 105]]), null, "something stands on the disc itself");
+  assert.equal(B.numberSide({ s: { k: "pub" }, mode: "f", p, k: 1, q: 2, ex: () => ({}), free: () => true }), null, "nobody there: no number to save");
+});
+test("'Fågelvägen' never lies on one of the two ends", () => {
+  const A = loadScript("js/airline.js", { PN: {} }).PN.airline, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const me = { x: 76, y: 652 }, lisa = { x: 185, y: 415 }, s = A._spot(me, lisa, 390, 844);   // friend-05 of the gallery: 42 px from her bar before
+  assert.ok(d(s, lisa) >= 90 && d(s, me) >= 50, JSON.stringify(s));
+  const near = A._spot({ x: 200, y: 400 }, { x: 200, y: 330 }, 390, 844); assert.ok(near.y > 440, "a very short line: under my own marker, " + near.y);
+  const far = A._spot({ x: 200, y: 300 }, { x: 200, y: -900 }, 390, 844); assert.ok(far.y >= 150 && far.y <= 300, "the friend is outside: on the part that is in view");
+});
+test("the numbers of the kommuner: a label can stand at a corner or over my own face; the box is the one that the map draws", () => {
+  const src = read("js/zones.js"), OFF = (0, eval)("(" + /var OFF = (\{[^\n]*\});/.exec(src)[1] + ")"), { sideBox } = loadFunctions(["sideBox"], { OFF }), q = { x: 100, y: 100 }, wh = [80, 44];
+  const b = (a) => { const r = sideBox(q, wh, a); return [r.l, r.t, r.r, r.b]; };
+  assert.deepEqual(b("bottom"), [60, 46, 140, 90]); assert.deepEqual(b("top"), [60, 110, 140, 154]); assert.deepEqual(b("right"), [10, 78, 90, 122]); assert.deepEqual(b("left"), [110, 78, 190, 122], "the four old sides did not move");
+  assert.deepEqual(b("bottom-left"), [110, 48, 190, 92]); assert.ok(b("far")[3] <= 100 - 30, "over a marker of 40 px");
+  for (const k of Object.keys(OFF)) assert.ok(k === "bottom" || new RegExp(k === "far" ? "OFF\\.far" : 'OFF(\\.' + k + '|\\["' + k + '"\\])').test(src.slice(src.indexOf('"icon-offset"'))), "the map layer knows " + k);
+});
+
+/* ---------- rows, icons, words ---------- */
+test("the card 'Dagens order': words only, the punctuation stays", () => {
+  const plain = loadFunctions(["capWords"], {}).capWords;
+  assert.equal(plain("😎 Fredag. Ölguden har tagit på sig solglasögonen."), "Fredag. Ölguden har tagit på sig solglasögonen.");
+  assert.equal(plain("🛋️ Söndag. Soffan har ringt."), "Söndag. Soffan har ringt."); assert.equal(plain("Vi ses 🎉!"), "Vi ses!"); assert.equal(plain("Kl 22, 3 st. 50 %"), "Kl 22, 3 st. 50 %");
+});
+test("the name of a beer on a card: no word breaks without a hyphen", () => {
+  const { cardName } = loadFunctions(["cardName"], { esc: (s) => String(s) });
+  assert.equal(cardName("Kronenbourg 1664"), '<span class="bp-tn">Kronenbourg 1664</span>');
+  assert.match(cardName("Weihenstephaner Hefe"), /class="bp-tn long">Weihenste\u00adphaner Hefe</); assert.match(cardName("Spaten Münchner Hell"), /class="bp-tn">/);
+});
+test("the price level alone on its line has words; beside the kind of food only the signs", () => {
+  const scope = { L: (s) => s, esc: (s) => String(s), cuisineHTML: (i) => (i && i.c ? "PIZZA" : ""), hoursHTML: (x) => x, hoursText: () => "", statusFor: () => null, DOT: "·" }, f = loadFunctions(["priceHTML", "priceWords", "lineInner"], scope);
+  const lv = { lvl: 2, sym: "$$", med: 78 };
+  assert.match(f.lineInner({}, null, lv, false), /\$\$.*Stor stark: nära snittet här \(78 kr\)/); assert.doesNotMatch(f.lineInner({}, { c: "pizza" }, lv, false), /Stor stark: nära/);
+});
+test("game buttons: every icon name of the one-phone games has a picture of ours, or the button has only its words", () => {
+  const c = vm.createContext({}); c.window = c; for (const f of ["js/pnicons.js", "js/pnicons-more.js"]) vm.runInContext(read(f), c, { filename: f });
+  const P = c.PNI, src = read("js/gameshell.js"), ICON = (0, eval)("(" + /var ICON = (\{[\s\S]*?\});/.exec(src)[1] + ")");
+  for (const [k, v] of Object.entries(ICON)) assert.ok(P.has(v), k + " -> " + v);
+  const used = ["onephone", "op-imp", "op-potatis", "op-smyg", "op-tio", "op-tjugan"].flatMap((f) => [...read("js/" + f + ".js").matchAll(/(?:"data-gia?"|gi): (?:loud\(\) \? )?"([a-z]+)"/g)].map((m) => m[1]));
+  for (const n of ["fire", "again", "point", "hand", "ok", "no", "right"]) assert.ok(used.includes(n) && ICON[n], n);
+});
+test("a help text begins with a capital letter when nothing stands before it", () => {
+  const m = /m === "on" \? I18N\.L\("([^"]+)", "([^"]+)"\) : I18N\.L\("([^"]+)", "([^"]+)"\)\) \+ I18N\.L\("([^"]+)", "([^"]+)"/.exec(read("js/pnlog.js")).slice(1);
+  assert.match(m[0] + m[4], /^Under betan: din position max/); assert.match(m[2] + m[4], /^Din position max/); assert.match(m[3] + m[5], /^Your position at most/);
 });

@@ -1263,24 +1263,11 @@
     });
     return friends.data ? Promise.resolve(friends.data) : friends.p;
   }
-  /* a person that the app knows only by name (the message list, a review, a game round one phone): among my friends and my groups.
-     Two people with that name = nobody: the letter, never the wrong face. The caller asks only for somebody I know, never for a stranger. */
-  function byName(name, cs) {
-    var hit = null, sig = null, two = false;
-    (cs || caches()).forEach(function (c) {
-      var n = (c && c.n && c.n[name]) | 0, x = n ? c.byName[name] : null, s = x && x.a ? JSON.stringify(x.a) : ""; if (!n) return;
-      if (n > 1 || sig !== null && s !== sig) two = true;   // one person has the same character (or none) in every list
-      sig = s; hit = hit || (s ? x : null);
-    });
-    return two ? null : hit;
-  }
   function caches() { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; }
-  // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>" | "n|<gid or nothing>|<name>" (the group itself when it is loaded, else by name)
-  function lookup(avk) {
+  function lookup(avk) {   // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>" | "n|<gid or nothing>|<name>" (the group itself when it is loaded, else by name)
     if (!avk) return null;
     if (avk === "me") return me ? mePerson() : null;
-    var p = avk.split("|");
-    if (p[0] === "n") { var own = p[1] && groups[p[1]] && groups[p[1]].data, nm = p.slice(2).join("|"); return own ? own.byName[nm] || null : byName(nm); }
+    var p = avk.split("|"), PV = window.PN && window.PN.pnav; if (p[0] === "n") { var own = p[1] && groups[p[1]] && groups[p[1]].data, nm = p.slice(2).join("|"); return own ? own.byName[nm] || null : PV && PV.byName ? PV.byName(nm, caches()) : null; }
     if (p[0] === "f") { var f = friends && friends.data; return f ? f.byK[p[1]] || null : null; }
     if (p[0] === "g") {
       var d = groups[p[1]] && groups[p[1]].data; if (!d) return null;
@@ -1911,7 +1898,7 @@
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
     openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
-    _caches: caches, byName: byName,
+    _caches: caches,
     init: function (api) { A = api; },
     onAuthed: function () { loadMe(true); setTimeout(retryLoads, 0); },
     onPoll: function () { retryLoads(); }

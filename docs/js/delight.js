@@ -350,7 +350,7 @@
   // I-31: never over the ✕ of a bar popup. While one is open the caption waits (a few tries, then it is dropped).
   function barOpen() { try { return document.body.classList.contains("barsheet-open") || !!document.querySelector(".leaflet-popup.olnu-bar"); } catch (e) { return false; } }
   // lane polish: the card has one drawn icon in its head; the line under it is words ("😎 Fredag. …" had the phone's own emoji)
-  function plain(s) { return String(s == null ? "" : s).replace(/(?:\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?\s*/gu, "").replace(/\s+([.,!?])/g, "$1").trim(); }
+  function capWords(s) { return String(s == null ? "" : s).replace(/(?:\p{Extended_Pictographic}(?:\uFE0F|\u20E3|[\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2})\uFE0F?\s*/gu, "").replace(/\s+([.,!?])/g, "$1").trim(); }
   function capShow(o) {
     if (barOpen()) { o._w = (o._w | 0) + 1; if (o._w <= 6) later(function () { capShow(o); }, 1500); else capNext(); return; }
     var box = $("dl-cap");
@@ -369,7 +369,7 @@
     capCur = o;
     box.className = "dl-cap " + (o.cls || "") + (o.onTap ? " dl-cap-tap" : "");
     var ico = o.icon && window.PNI && window.PNI.has(o.icon) ? window.PNI.svg(o.icon, "pi-lead") : "";   // followups: a PNI icon, never an emoji
-    box.innerHTML = (o.head ? '<div class="dl-cap-h">' + ico + esc(o.head) + "</div>" : "") + '<div class="dl-cap-t">' + esc(plain(o.text)) + "</div>" +
+    box.innerHTML = (o.head ? '<div class="dl-cap-h">' + ico + esc(o.head) + "</div>" : "") + '<div class="dl-cap-t">' + esc(capWords(o.text)) + "</div>" +
       (o.onTap ? '<div class="dl-cap-more" aria-hidden="true">' + (en() ? "TAP ▸" : "TRYCK ▸") + "</div>" : "");
     box.hidden = false;
     capPlace(box);
