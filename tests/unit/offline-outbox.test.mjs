@@ -127,8 +127,9 @@ T("the app dies in the middle of the late call: the next start sends the same ke
   assert.deepEqual([s.beers, s.keys.size, w2.X8.count()], [2, 1, 0]);
 });
 T("a server that answers after 20 seconds: the tap times out, the beer lands late, it counts once", async () => {
-  const s = server(), w = phone(s); await w.use(1); const id = w.OUTBOX.begin({ ...spot, at: w.now() }); await w.tick(15e3); w.OUTBOX.keep(id); await w.tick(5e3); s.beer({ p_lat: 60.1 }); await w.use(15);
-  assert.deepEqual([s.beers, w.X8.count()], [1, 0]);
+  const s = server(), w = phone(s), seen = []; await w.use(1); const cap = w.X8.cap; w.X8.cap = () => { seen.push(w.OUTBOX.done()); cap(); };
+  const id = w.OUTBOX.begin({ ...spot, at: w.now() }); await w.tick(15e3); assert.match(w.OUTBOX.keep(id).text, /^Ölen är sparad/); await w.tick(5e3); s.beer({ p_lat: 60.1 }); await w.use(15);
+  assert.deepEqual([s.beers, w.X8.count()], [1, 0]); assert.ok(seen.includes(1), "it said 'sparad', so it also says '1 dryck kom fram'");
 });
 T("after 05:00: nothing counts in the new night, it is told once; a tap that may have arrived is not told", async () => {
   const s = server(), w = phone(s); off(s, w); await cellar(s, w, ["", "vin"]);

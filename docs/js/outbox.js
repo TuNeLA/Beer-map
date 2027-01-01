@@ -64,7 +64,7 @@
   function add(o) {
     sweep();
     if (count() >= MAX) { log("full", {}); return { ok: false, full: true, n: MAX, text: L("10 drycker väntar redan. Fler går inte att spara.", "10 drinks are waiting already. No more can be saved.") }; }
-    var x = make(o);
+    var x = make(o); x.told = 1;   // the person has read "sparad": when it arrives, he hears that too
     if (o.sentAt > 0) { x.sent = +o.sentAt; x.end = now(); x.tries = 1; x.next = now() + backoff(1); x.hold = "net"; }
     save(all().concat(x)); tapped(x.k, x.at); log("keep", { k: x.k, n: count() });
     return kept(x);
@@ -94,7 +94,7 @@
   function end(id) { if (id && all().some(function (x) { return x.id === id; })) drop(id, "done"); }
   function keep(id) {
     var x = all().filter(function (y) { return y.id === id; })[0]; if (!x) return null;   // judged meanwhile (the phone slept): nothing to say
-    patch(id, function (y) { delete y.fly; y.end = now(); y.tries = 1; y.next = now() + backoff(1); y.hold = "net"; });
+    patch(id, function (y) { delete y.fly; y.end = now(); y.tries = 1; y.next = now() + backoff(1); y.hold = "net"; y.told = 1; });
     tapped(x.k, x.at); log("keep", { k: x.k, n: count(), sent: 1 });
     return kept(x);
   }
@@ -211,8 +211,9 @@
     var s = srv(), b = s.me && !x.k ? Date.parse(s.me.beer_at || "") - s.skew : NaN;
     return b >= x.sent - SKEW_OK && b <= (x.end || x.sent) + 60e3;
   }
+  function there(xs, why) { came += xs.filter(function (x) { return x.told; }).length; drop(xs.map(function (x) { return x.id; }), why); }   // it had arrived: "1 dryck kom fram"
   function judge(xs) {
-    var hit = xs.filter(landed); if (hit.length) { drop(hit.map(function (x) { return x.id; }), "landed"); return true; }
+    var hit = xs.filter(landed); if (hit.length) { there(hit, "landed"); return true; }
     var t = now(), wait = Math.max.apply(null, xs.map(function (x) { return (x.end || x.sent) + SETTLE - t; }));
     if (wait > 0) { later(xs, "srv", wait); return false; }   // a slow server may still be writing it
     if (noLog) { xs.forEach(function (x) { patch(x.id, function (y) { y.sent = 0; }); }); return true; }
@@ -221,9 +222,9 @@
       var it = ((PN.parseData(r.data) || {}).items || []).filter(function (i) { return i && i.kind !== "checkin" && !i.late; }), sk = srv().skew, got = [];
       xs.forEach(function (x) {
         var j = it.findIndex(function (i) { var a = Date.parse(i.at) - sk; return (i.kind === "beer") === !x.k && a >= x.sent - SKEW_OK && a <= (x.end || x.sent) + 60e3; });
-        if (j >= 0) { it.splice(j, 1); got.push(x.id); } else patch(x.id, function (y) { y.sent = 0; });
+        if (j >= 0) { it.splice(j, 1); got.push(x); } else patch(x.id, function (y) { y.sent = 0; });
       });
-      if (got.length) drop(got, "landed");
+      if (got.length) there(got, "landed");
       return true;
     });
   }
@@ -232,7 +233,7 @@
   function flushFresh(q, t, why) {
     var x = [q.filter(function (y) { return !y.k; })[0], q.filter(function (y) { return y.k; })[0]].filter(function (y) { return y && !held(y, t, why); })[0];
     if (!x) return false;
-    if (landed(x)) { drop(x.id, "landed"); return true; }
+    if (landed(x)) { there([x], "landed"); return true; }
     if (x.sent && !srv().me && t - bootAt < 20e3) return false;   // the page just opened: wait for the first map poll, it may know
     var first = x.sent, ghost = !!x.ghost; mark(x, t);
     try { if (W.EXTRAS.ghostOn()) ghost = true; } catch (e) {}
@@ -245,7 +246,7 @@
       if (k === "skip") { patch(x.id, function (y) { y.sent = first; }); later([x], "net", 15e3); return false; }   // it did not go out at all
       if (k !== "cooldown") { noAnswer(x); return false; }
       var w = Math.max(1, +r.wait || 1) * 1000, last = now() - (COOL - w);
-      if (first && last >= first - SKEW_OK) { drop(x.id, "dedupe"); return true; }   // it did arrive: the answer got lost
+      if (first && last >= first - SKEW_OK) { there([x], "dedupe"); return true; }   // it did arrive: the answer got lost
       later([x], "cool", w + 1500); patch(x.id, function (y) { y.sent = 0; }); return false;   // a clear "not now": it is not there
     }, function () { noAnswer(x); return false; });
   }
@@ -291,7 +292,7 @@
   function bind(o) {
     if (typeof o.send === "function") sendBeer = o.send;
     if (o.live != null) live = !!o.live;
-    if (live && o.old) o.old().forEach(function (x) { var y = make({ kind: "", lat: x.lat, lng: x.lng, precise: x.precise, home: x.home, ghost: x.ghost, at: x.at }); if (x.sent) { y.sent = y.end = x.sent; } save(all().concat(y)); });
+    if (live && o.old) o.old().forEach(function (x) { var y = make({ kind: "", lat: x.lat, lng: x.lng, precise: x.precise, home: x.home, ghost: x.ghost, at: x.at }); y.told = 1; if (x.sent) { y.sent = y.end = x.sent; } save(all().concat(y)); });
     cap(); arm();
   }
 
