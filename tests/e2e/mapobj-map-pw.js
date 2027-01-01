@@ -65,6 +65,7 @@ const DAYS = [["0104", "2027-01-04T20:00", ""], ["0105", "2027-01-05T20:00", "st
     for (const [day, date, id] of DAYS) {
       await view(TOWN, 14.8, 0, 0, 800); await page.evaluate((d) => PNSeason._force({ date: d, wx: "none" }), date); await T(4200); await shot(day + "-flat-" + st);
       const s = await sign(page, id || "year");
+      if (day === "0104") { const c = await page.evaluate(() => window.PNMapObj && PNMapObj._view()); ok(c == null || c === "SE", st + ": the map itself says which country the town is in", c); }
       if (!id) ok(!s || !s.on, st + " " + day + ": the year is gone", s); else ok(!s || (s.on && s.bar >= 85 && s.ids.length <= 4), st + " " + day + ": the sign " + id + " stands free, 85 m or more from each bar", s);
       await view(TOWN, 14.8, 55); await shot(day + "-tilt-" + st); const q = id && (await sign(page, id)); await view(q && q.p ? [q.p[1], q.p[0]] : LAKE, 16.2, 52, -12); await shot(day + "-near-" + st);
       await view(STREET, 17.2, 58, 0, 3200); await shot(day + "-street-" + st);

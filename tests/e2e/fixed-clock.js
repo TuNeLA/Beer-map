@@ -7,6 +7,8 @@
 // script on each new browser context, registered first, so a test's own Date override, ?date= or page.clock still wins).
 // Loaded by: run-all.sh (NODE_OPTIONS --require) and env.js / d2-helpers.js / ds-helpers.js (direct runs). Loads once.
 // A test about a season sets its own date (?date=… test hook, PNSeason._force, page.clock). PN_TEST_NOW=real = the real clock.
+// 1 Jan 2027 (lane season): no real weather either. js/ute.js asks Open-Meteo, and the season clock uses the answer at once now: on a
+// snow day in Ludvika the ÖL! button got snow in the middle of a test. A test sets its own weather: ?wx=snow, PNSeason._force, UTE._set.
 "use strict";
 const DEFAULT_NOW = "2026-11-12T19:00:00Z";
 if (!global.__pnFixedClock) {
@@ -43,7 +45,11 @@ if (!global.__pnFixedClock) {
     // every browser context gets the same offset first. newContext and newPage both go through Browser._innerNewContext
     // (playwright 1.56). The client classes are not exported: patch the Browser prototype from the first launched browser.
     try {
-      const src = "(" + install.toString() + ")(globalThis, " + off + ");";
+      const src = "(" + install.toString() + ")(globalThis, " + off + ");" + "(" + function (g) {
+        const f = g.fetch; if (!f || f.__pnDry) return;
+        g.fetch = function (u, o) { return /^https:\/\/api\.open-meteo\.com\//.test(String((u && u.url) || u)) ? Promise.resolve(new g.Response("{}")) : f.call(this, u, o); };
+        g.fetch.__pnDry = true;
+      }.toString() + ")(globalThis);";
       const pw = require("playwright");
       const patchBrowser = (br) => {
         const P = Object.getPrototypeOf(br), inner = P && P._innerNewContext;

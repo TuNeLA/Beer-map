@@ -8,7 +8,7 @@
 //  days   the looks of each day; the semla and the hearts; a phone in Moscow and one in Seoul; reduced motion; Levande karta off
 // Stub Mapbox (no token) + the __PN_SEASON_TILES hook. usage: node seasoncard-pw.js <port> [sections regex]   env SHOTS=<dir>: pictures
 const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
-const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || "";
+const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || (process.env.CI ? require("./env.js").OUT + "ui1-shots" : "");
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) }), wait = (p, ms) => p.waitForTimeout(ms);
 const STYLE = { version: 8, name: "stub", sources: { lake: { type: "geojson", data: { type: "Polygon", coordinates: [[[15.165, 60.1496], [15.1795, 60.1496], [15.1812, 60.1526], [15.1806, 60.1562], [15.165, 60.1562], [15.165, 60.1496]]] } } }, layers: [{ id: "bg", type: "background", paint: { "background-color": "#6a6790" } }, { id: "lake", type: "fill", source: "lake", paint: { "fill-color": "#2a78e8" } }] };
@@ -45,7 +45,9 @@ async function star(b) {
   const { ctx, page, errs, go } = await open(b, "?date=2027-01-06T20:00&wx=none&light=0"); await view(page, TOWN, 14.8);
   const d = await page.evaluate(() => PNDress.state()); ok(d.dress === "star" && d.color === "ep" && d.label === "ÖL!", "6 January: the star hat and the green button, the label stays ÖL!", d);
   ok(await put(page, "orthojul"), "the sign lies on the water near the bars"); await wait(page, 1800); await shot(page, "star-town");
-  await page.waitForFunction(() => { const c = document.getElementById("dl-cap"); return c && c.classList.contains("dl-cap-hol") && c.classList.contains("dl-in"); }, null, { timeout: 30000 }).catch(() => {}); const c1 = await cardNow(page), t = await page.evaluate(() => Math.round(performance.now()));
+  const up = () => page.waitForFunction(() => { const c = document.getElementById("dl-cap"); return c && c.classList.contains("dl-cap-hol") && c.classList.contains("dl-in"); }, null, { timeout: 20000 }).catch(() => {}); await up();
+  if (!(await cardNow(page))) { const q = await page.evaluate(() => ({ s: PN.popq._state(), log: PN.popq._log.map((x) => x.key + "@" + x.t) })); console.log("popq", JSON.stringify(q)); ok(q.s.auto > 0 && q.s.q.includes("hol:0"), "news of friends came first: the card waits for its turn", q);   // the next one may come 2 minutes later: the test does not wait for that
+    await calm(page); await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await up(); } const c1 = await cardNow(page), t = await page.evaluate(() => Math.round(performance.now()));
   ok(/Ortodox julafton/.test(c1) && /Första stjärnan är tänd/.test(c1) && t > 10000, "one card comes by itself, not in the first 10 s", { c1, t }); await wait(page, 400); await shot(page, "star-card");
   ok(await page.evaluate(() => /^url\("?data:image\/png/.test(getComputedStyle(document.getElementById("dl-cap"), "::before").backgroundImage)), "the card has its small picture"); await page.evaluate(() => PNHoliday.show("orthoeve", false)); await wait(page, 400);
   await page.click("#dl-cap"); await page.waitForSelector(".hol-hi .ds-row", { timeout: 6000 }).catch(() => {}); await wait(page, 900);

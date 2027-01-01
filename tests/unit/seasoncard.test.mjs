@@ -1,0 +1,25 @@
+// js/seasoncard.js + the real js/popq.js on a fake clock: when the holiday card comes by itself (owner 1 Jan 2027: cards for the
+// feasts, but "a lot of pop-ups you just don't want"). One card a day, never in the first 10 s, and friends' news go first. No browser.
+import fs from "node:fs"; import vm from "node:vm"; import test from "node:test"; import assert from "node:assert"; import { loadScript, DOCS } from "./load.mjs";
+const CAL = loadScript("js/seasoncal.js").PNCal, read = (f) => fs.readFileSync(DOCS + "/js/" + f, "utf8");
+function world(date, store = {}) {
+  let T = 0, id = 0, timers = []; const shown = [], tab = {}, cap = { nodeType: 1, isConnected: true, hidden: false, classList: { contains: () => true } }, ls = (o) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); }, removeItem: (k) => { delete o[k]; } });
+  class FD extends Date { constructor(...a) { super(...(a.length ? a : [T])); } static now() { return T; } }
+  const env = CAL.me("Europe/Stockholm", ["sv"]), t0 = CAL.msOf(date, env.tz), clock = () => t0 + T;
+  const d = { hidden: false, readyState: "complete", body: null, activeElement: null, documentElement: { style: { setProperty() {} } }, addEventListener() {}, createElement: () => ({ style: {}, setAttribute() {}, getContext: () => ({ drawImage() {} }), toDataURL: () => "data:," }), getElementById: (i) => (i === "dl-cap" && shown.length ? cap : null), querySelectorAll: () => [], querySelector: () => null };
+  const w = { document: d, Date: FD, Math, JSON, String, Array, Object, Promise, console, performance: { now: () => T }, getComputedStyle: () => ({ display: "", visibility: "", opacity: "1" }), localStorage: ls(store), sessionStorage: ls(tab),
+    setTimeout: (f, ms) => { timers.push({ id: ++id, f, at: T + (ms || 0) }); return id; }, clearTimeout: (i) => { timers = timers.filter((t) => t.id !== i); }, setInterval: (f, ms) => { timers.push({ id: ++id, f, at: T + ms, every: ms }); return id; }, clearInterval: (i) => { timers = timers.filter((t) => t.id !== i); },
+    I18N: { lang: "sv", L: (a) => a }, PNCal: CAL, DELIGHT: { caption: (o) => shown.push([Math.round(T / 1000), o.head]) }, PNSeason: { off: () => false, on() {}, clock, phone: () => env, now: () => CAL.at(clock(), env), _parts: (ms) => CAL.parts(ms, env.tz) } };
+  w.window = w; vm.createContext(w); vm.runInContext(read("popq.js"), w); vm.runInContext(read("seasoncard.js"), w); w.PNHoliday.init({ toast() {}, map: {} });
+  const run = (ms) => { const end = T + ms; while (T < end) { T += 100; for (const t of [...timers]) if (timers.includes(t) && t.at <= T) { if (t.every) t.at += t.every; else timers = timers.filter((x) => x !== t); t.f(); } } };
+  return { w, shown, store, run };
+}
+test("5 January: the card comes by itself after the quiet start, once", () => {
+  const a = world("2027-01-05T18:00"); a.run(9000); assert.equal(a.shown.length, 0); a.run(20000); assert.equal(a.shown.length, 1, JSON.stringify(a.shown)); assert.equal(a.shown[0][1], "Trettondagsafton"); assert(a.shown[0][0] >= 10); a.run(900000); assert.equal(a.shown.length, 1);
+  const b = world("2027-01-05T22:00", a.store); b.run(60000); assert.equal(b.shown.length, 0, "not again on the same day"); const c = world("2027-01-06T18:00", a.store); c.run(60000); assert.equal(c.shown.length, 1, "the next day has its own card");
+});
+test("news of a friend come first: the card waits its two minutes and is not lost", () => {
+  const b = world("2027-01-13T19:00"); b.run(9900);
+  b.w.PN.popq.offer({ key: "news", prio: "social", what: "news", ms: 6000, show: () => null }); b.run(100000); assert.equal(b.shown.length, 0, "too early: " + JSON.stringify(b.shown)); b.run(60000); assert.equal(b.shown.length, 1, "the card was dropped"); assert(b.shown[0][0] >= 130, String(b.shown[0][0])); assert.equal(b.shown[0][1], "Tjugondag Knut");
+});
+test("a day without a feast: no card", () => { const a = world("2027-01-20T19:00"); a.run(200000); assert.equal(a.shown.length, 0); });

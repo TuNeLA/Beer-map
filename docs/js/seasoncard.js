@@ -2,7 +2,8 @@
    window.PNHoliday. One card says what the decoration of today is; a tap on the card opens a sheet: a picture, three lines, and the
    greetings with the right letters, ready to send. Which card is on = js/seasoncal.js (`card`). Every decoration on the map answers a tap
    with the same card (js/mapobj.js is the one tap router: bars and people always come first).
-   - By itself: at most ONE card a day (a day ends at 05:00), through PN.popq as a tip: only on an idle map, never in the first 10 s.
+   - By itself: at most ONE card a day (a day ends at 05:00), through PN.popq as a tip: only on an idle map, never in the first 10 s. It
+     waits 10 minutes: news of friends come first, and after one of them the next pop-up may come 2 minutes later.
    - Respect: only greetings and facts with a source (ops repo R3-seasons.md, checked 1 Jan 2027). No flags, no crosses, no joke about a
      faith, no drink in a text. 7 January is "Orthodox Christmas", never the Christmas of one country.
    - Everything happens on the phone: no network but our own picture files, nothing is stored but "the card of this day was shown". */
@@ -91,7 +92,7 @@
   function seen() { try { return W.localStorage.getItem(KEY) === dayKey(); } catch (e) { return true; } }
   function offer() {
     var s = S(), c = s && !s.off() && s.now().cards, P = W.PN && W.PN.popq; if (!c || !c.length || !P || seen() || !X[c[0].id]) return;
-    P.offer({ key: "hol", prio: "tip", wait: 120000, ms: 8000, what: c[0].id, show: function () { var q = S().now().cards; if (!q.length || seen()) return false; try { W.localStorage.setItem(KEY, dayKey()); } catch (e) {} return show(q[0].id, q[0].mine); } });
+    P.offer({ key: "hol", prio: "tip", wait: 600000, ms: 8000, what: c[0].id, show: function () { var q = S().now().cards; if (!q.length || seen()) return false; try { W.localStorage.setItem(KEY, dayKey()); } catch (e) {} return show(q[0].id, q[0].mine); } });
   }
 
   /* ---------- the sheet ---------- */

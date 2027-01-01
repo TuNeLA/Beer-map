@@ -129,7 +129,7 @@
   function lionSvg() {
     var fur = "", i, q; for (i = -5; i <= 5; i++) { q = pt(52.5, i * 8.6); fur += dot(q[0], q[1], 6.6, i % 2 ? "#ffffff" : "#ffe7bd"); }
     return wrap("lion", grad("ss-li", ["#ff7a4d", "#d3231a", "#8a0d08"], 1) + grad("ss-lh", ["#fff0a8", "#ffb92e"], 1), shade(45.5, 44, 6),
-      two(function (k) { return '<g class="ss-ear"><g transform="rotate(' + k * 24 + " " + k * 25 + ' -76)"><ellipse cx="' + k * 25 + '" cy="-80" rx="6.4" ry="9.6" fill="#d3231a" stroke="#7a0c07" stroke-width="1"/><ellipse cx="' + k * 25 + '" cy="-79" rx="3.2" ry="5.8" fill="#ffd9c2"/></g></g>'; }) +
+      two(function (k) { return '<g class="ss-ear"><g transform="rotate(' + k * 20 + " " + k * 22.5 + ' -77)"><ellipse cx="' + k * 22.5 + '" cy="-81.5" rx="6" ry="9.4" fill="#d3231a" stroke="#7a0c07" stroke-width="1"/><ellipse cx="' + k * 22.5 + '" cy="-80.5" rx="3" ry="5.6" fill="#ffd9c2"/></g></g>'; }) +
       P("M-31 -43C-34 -74 -19 -95 0 -97C19 -95 34 -74 31 -43Z", "url(#ss-li)", 'stroke="#7a0c07" stroke-width="1.1"') + ln("M-24 -74C-18 -88 -9 -92 -3 -93", "#ffb39a", 2.4, 'opacity=".7"') +
       P("M-6 -93C-5 -106 -2 -113 0 -117C2 -113 5 -106 6 -93Z", "url(#ss-lh)", 'stroke="#a86a00" stroke-width=".9"') + dot(0, -117, 4, "#ffffff") + dot(0, -117, 2.4, "#ff6a55") +
       two(function (k) { return dot(k * 14.5, -94, 4.4, k < 0 ? "#3fb59a" : "#ffc93c") + ln("M" + k * 5 + " -70C" + k * 9 + " -77 " + k * 20 + " -77 " + k * 25 + " -67", "#ffc93c", 3.4) + ln("M" + k * 6 + " -71.5C" + k * 10 + " -78 " + k * 19 + " -78.5 " + k * 24 + " -69.5", "#fff2b8", 1); }) +
