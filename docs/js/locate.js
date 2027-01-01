@@ -24,7 +24,7 @@
   var W = window, D = document, N = W.navigator || {}, PN = W.PN = W.PN || {};
 
   /* ---------- the rules: pure, no clock, no page (tests/unit/locate.test.mjs) ---------- */
-  var R = { EXACT: 100, GOOD: 50, FRESH: 2 * 60e3, OLD: 30 * 60e3, Z: 16, OFF: 0.3, BETTER: 2.5e3, SOON: 4e3, TRY: 12e3, BIG: 2000, REST: 10 * 60e3, REST_M: 30, PAUSE: 10 * 60e3, LEFT: 80 };
+  var R = { EXACT: 100, GOOD: 50, FRESH: 2 * 60e3, OLD: 30 * 60e3, Z: 16, OFF: 0.3, BETTER: 2.5e3, SOON: 4e3, TRY: 12e3, BIG: 2000, REST: 10 * 60e3, REST_M: 30, PAUSE: 10 * 60e3, LEFT: 80, SURE: 250, TWICE: 45e3 };
   var STEP = {
     off: { tap: "seek", yes: "free" },
     free: { tap: "seek", no: "off" },
@@ -66,7 +66,7 @@
   function say(text, o) { try { PN.toast(text, Object.assign({ id: "loc", ms: 6000, mine: 1, calm: 1 }, o || {})); } catch (e) {} }
 
   /* ---------- state ---------- */
-  var st = { s: "free", cur: null, ref: null, perm: "", hid: 0, woke: 0, t0: 0, z0: null, to: null, own: 0, other: false, rest: null, big: false, gone: false };
+  var st = { s: "free", cur: null, ref: null, perm: "", hid: 0, woke: 0, t0: 0, z0: null, to: null, own: 0, other: false, rest: null, big: false, gone: false, far: 0 };
   var gps = { id: null, n: 0, bad: 0, code: 0, soon: 0, end: 0, pf: null, last: null, fit: 0 };
   var ori = { on: false, has: null, abs: false, f: null, h: null, acc: null, at: 0, turn: null, t: 0, seen: 0 };
   function now() { return Date.now(); }
@@ -247,10 +247,15 @@
   }
   // I am checked in at a bar (or I logged a drink there), and an exact place that is newer says that I stand somewhere else: I have left it. Then the
   // map shows where I am. Before, my face stayed at the bar: a walk home with "find me" on moved the map, and nobody was in the middle.
+  // Inside a house ONE reading can be 100 m wrong and say ±30 m. So it counts when I asked "where am I" (the button is on), when it is far
+  // (250 m), or when two readings 45 s apart say the same. st.far = since when (1 = sure).
   PN.meAway = function (ll) {
     var c = st.cur, t = 0; if (!c || !ll || !exact(c.acc)) return false;
     try { var ci = PN.myCheckin && PN.myCheckin(), b = PN.myBeer && PN.myBeer(); t = Math.max((ci && +ci.at) || 0, b ? Date.parse(b.updated_at || b.created_at) || 0 : 0); } catch (e) {}
-    return c.at > t && dist(c, { lat: +ll[0], lng: +ll[1] }) > Math.max(R.LEFT, c.acc || 0);
+    var d = dist(c, { lat: +ll[0], lng: +ll[1] });
+    if (!(c.at > t && d > Math.max(R.LEFT, c.acc || 0))) { st.far = 0; return false; }
+    if (runs(st.s) || d > R.SURE) st.far = 1; else if (!st.far) st.far = c.at;
+    return c.at - st.far >= R.TWICE;
   };
   // app-map.js showMe(): what may be drawn for this place → "me" (then showMe draws my face / the dot) | "old" | "rough" | "none"
   function mark(lat, lng, acc, at) {
