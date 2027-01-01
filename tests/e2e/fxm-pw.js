@@ -78,9 +78,12 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
       // sweepE T-35 (14 Dec, owner O-7): the chip opens the Min kväll SHEET; Följ mig hem is inside "Ta dig hem"; "Vilka ska ut?" = Gänget
       ok(m && m.radios === 3 && m.checked === "Ute" && m.sw && ["Jag kör ikväll", "Ta dig hem", "Hämta mig"].every((x) => m.rows.includes(x)) && !m.rows.includes("Vilka ska ut?"), "Min kväll: Ute / Kanske / Hemma + Jag kör ikväll (switch) + Ta dig hem + Hämta mig " + JSON.stringify(m));
       await p.screenshot({ path: SP + "fxm-shots/t-ikvall-menu-390.png" });
-      await p.click('#pn-ikm [data-st="hemma"]'); await wait(p, 1300);
+      await p.click('#pn-ikm [data-st="hemma"]'); await wait(p, 900);
+      // lane home (1 Jan 2027, safety): I am checked in at a bar and have no saved home = ONE question first, then the one card of "Jag är hemma"
+      const asked = await p.evaluate(() => { const b = [...document.querySelectorAll("#pn-alarm .al-card:not([hidden]) button")].find((e) => /^Ja, jag är hemma/.test(e.textContent.trim())); if (b) b.click(); return !!b; }); await wait(p, 1300);
       const after = await p.evaluate(() => document.getElementById("pn-ikv2").textContent.trim());
-      ok(calls(t.srv, "ikvall_set").some((c) => c.body.p_st === "hemma") && /Hemma/.test(after), "Ikväll menu: Hemma → ikvall_set('hemma') (pnui) and the chip says Hemma");
+      ok(asked && calls(t.srv, "ikvall_set").some((c) => c.body.p_st === "hemma") && /Hemma/.test(after), "Ikväll menu: Hemma → 'Är du hemma nu?' → ikvall_set('hemma') and the chip says Hemma");
+      await p.evaluate(() => { const b = [...document.querySelectorAll(".hm1-card button")].find((e) => /^Godnatt/.test(e.textContent.trim())); if (b) b.click(); }); await wait(p, 400);
       await H.closeSheet(p); await wait(p, 700);
       ok(await p.evaluate(() => !document.getElementById("pn-ikm") || document.getElementById("sheet").hidden), "Min kväll closes (the sheet ✕)");
       await p.click("#pn-ikv2"); await wait(p, 300);

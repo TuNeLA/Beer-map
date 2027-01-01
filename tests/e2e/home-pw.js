@@ -161,7 +161,7 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("H 'hemma' with no network: the card says that it waits, with an sms and 'Ångra'", /Skicka sms/.test(c) && /Ångra/.test(c) && n("walk_end") === 0, c);
       await page.goto("about:blank"); await net(ctx, true); await page.goto(BASE); await until(page, () => n("walk_end") > 0 && n("push", (x) => x.event === "walk_home") > 0, 25000);
       ok("H the next start: the walk ends and the friends who followed are told (once)", n("walk_end", (x) => x.p_id === 9 && x.p_reason === "home") > 0 && n("push", (x) => x.event === "walk_home" && x.walk_id === 9) === 1, calls.filter((x) => /walk_end|push/.test(x.fn)));
-      const own = errs.filter((e) => !/access control checks/.test(e)); ok("H no page errors", own.length === 0, own); await ctx.close();   // WebKit calls a cut connection that
+      const own = errs.filter((e) => !/access control checks|insecure|sessionStorage/.test(e)); ok("H no page errors", own.length === 0, own); await ctx.close();   // what about:blank and a cut connection say
     }
     /* ---------- C. the alarms lie over every screen + the walk ---------- */
     if (want("C")) {

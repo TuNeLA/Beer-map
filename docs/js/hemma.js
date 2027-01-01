@@ -148,7 +148,7 @@
   function done(via, o) {
     o = o || {};
     var a = api(), w = walk(); if (!a) return false;
-    if (o.id && said()) { paintCard(); return !!cardUi; }   // I had said it, all the rest is done or waits in .todo
+    if (o.id && said()) { paintCard(); return !!(cardUi && cardUi.el.isConnected); }   // I had said it, all the rest is done or waits in .todo
     if (o.id && outSince(o.at)) return true;   // out again since that tap: only the walk has ended
     qClose();
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
