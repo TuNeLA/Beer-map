@@ -2,7 +2,9 @@
 // loaded, Mapbox's own house layers are hidden (docs/js/map3d.js mbHouses + lmHere); everywhere else and on satellite they stay.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadFunctions } from "./load.mjs";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+import { loadFunctions, functionSource, DOCS } from "./load.mjs";
 
 const OP = { "3d-building": "fill-extrusion-opacity", "2d-building": "fill-opacity", "2d-building-outline": "line-opacity" }, IDS = Object.keys(OP);
 function rig(o) {
@@ -56,4 +58,27 @@ test("a long jump: the plain blocks come back at once; a normal move does not to
     const f = loadFunctions(["roofs", "showRoofs", "roofsIdle"], scope); f.roofs(m);
     assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);
   }
+});
+
+// Found 1 Jan 2027 (houses-map-pw red in 2 of 6 full runs: {"lm":0,"mbHid":true}): mbHouses() hides Mapbox's houses. That change itself makes the style
+// "not loaded" until the next frame. flush() came 60 ms later, gave up and nobody called it again: no houses at all until the next poll (20-30 s).
+function flushRig(notLoaded) {
+  const q = [], sent = []; let id = 0, asks = 0;
+  const m = { isStyleLoaded: () => asks++ >= notLoaded, getSource: (k) => ({ setData: () => sent.push(k) }), once() {}, on() {} };
+  const box = vm.createContext({ on: true, dirtyB: true, dirtyH: true, flushT: 0, flushN: 0, houseSig: "", syncT: 0, syncN: 0, hookedMap: m, gm: m, barHouses: [], lmBars: [], console,
+    setTimeout: (f) => { q.push({ id: ++id, f }); return id; }, clearTimeout: (i) => { const k = q.findIndex((x) => x.id === i); if (k >= 0) q.splice(k, 1); },
+    glMap: () => m, ensure: () => m.isStyleLoaded(), mbHouses() {}, roofs() {}, buildBars: () => ({}), buildHouses: () => ({ fc: {}, changed: false }), update() {} });
+  const src = readFileSync(DOCS + "/js/map3d.js", "utf8");   // three names that other files have too: take them from this file
+  vm.runInContext("function setOn(v) { on = v; }\n" + ["soon", "flush", "sync"].map((n) => functionSource(src, n)).join("\n"), box);
+  return { q, sent, box, run(max) { let n = 0; while (q.length && n < max) { n++; q.shift().f(); } return n; } };
+}
+test("the style is 'not loaded' for a moment: our houses come as soon as it is loaded (old code: never, until the next poll)", () => {
+  for (const busy of [0, 1, 5, 60]) { const r = flushRig(busy); r.box.soon(); r.run(500); assert.deepEqual(r.sent, ["olnu-houses", "olnu-bars3d"], busy + " times not loaded"); assert.equal(r.q.length, 0, "no timer stays"); }
+});
+test("a style that never loads: it stops after 60 s (240 looks), a new call starts again", () => {
+  const r = flushRig(1e9); r.box.soon(); const n = r.run(5000); assert.ok(n >= 240 && n <= 242, String(n)); assert.deepEqual(r.sent, []);
+  r.box.soon(); assert.equal(r.q.length, 1);
+});
+test("the start (sync) does not wait for 'idle' (it can take 40 s while the season lights twinkle)", () => {
+  const r = flushRig(3); r.box.on = false; r.box.sync(); r.run(500); assert.ok(r.sent.includes("olnu-houses"), "houses drawn");
 });
