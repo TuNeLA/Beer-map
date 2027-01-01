@@ -1422,10 +1422,7 @@
     var cap = document.getElementById("dl-cap"); if (cap && cap.classList.contains("dl-in")) return;   // one at a time
     var o = q.shift(); try { orig(o); } catch (e) {}
   }
-  var orig = null;
-  // lane messages: a friend asks for something (the report, Skåltimmen stand over the dock): the fun waits. "Kolla till Oskar" (af-med-cap) is care: first in the line, never dropped.
-  function rowUp() { return /\b(sk-on|chief-on)\b/.test(document.body.className); }
-  function care(o) { return /\baf-med-cap\b/.test(o.cls || ""); }
+  var orig = null, rowUp = function () { return /\b(sk-on|chief-on)\b/.test(document.body.className); }, care = function (o) { return /\baf-med-cap\b/.test(o.cls || ""); };   // lane messages: a friend asks for something (the report, Skåltimmen): the fun waits. "Kolla till Oskar" is care: first in the line, never dropped
   function wrap() {
     var D = window.DELIGHT; if (wrapped || !D || typeof D.caption !== "function") return; wrapped = true;
     orig = D.caption.bind(D);
