@@ -59,6 +59,7 @@ const chip = (page) => page.evaluate(() => (/· (\d+)$/.exec(((document.querySel
 const big = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer"), l = document.getElementById("beer-label"), w = document.querySelector(".wg");
   return { t: l.textContent, aria: b.getAttribute("aria-label") || "", cls: b.className, dis: b.disabled, fill: b.style.getPropertyValue("--fill"), wet: b.classList.contains("wg-on"), n: w ? w.getAttribute("data-n") : null, bub: getComputedStyle(b.querySelector(".pn-cdbub")).display }; });
 const small = (page) => page.evaluate(() => ({ t: document.getElementById("other-label").textContent, aria: document.getElementById("btn-other").getAttribute("aria-label"), ud: document.getElementById("other-wrap").classList.contains("ol-ud") }));
+const ends = async (page) => { await page.waitForFunction(() => document.getElementById("beer-label").textContent === "ÖL!", null, { timeout: 9000 }).catch(() => {}); await wait(page, 600); };   // the end of the pause itself, not a fixed time (a slow machine stood at 0:01)
 const clock = (page, left) => page.evaluate((left) => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.count = 2; m.expires = Date.now() + 6 * 3600e3; m.lastTap = Date.now() - (window.U.COOLDOWN_MS - left) + 400; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); }, left);
 // the word inside the circle: the corners of the drawn text lie inside the round button
 const fit = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.getElementById("beer-label")); const t = r.getBoundingClientRect(), R = b.width / 2 - 3, cx = b.left + b.width / 2, cy = b.top + b.height / 2, fs = parseFloat(getComputedStyle(document.getElementById("beer-label")).fontSize);
@@ -179,7 +180,7 @@ const P = {
     await wait(page, 5200); ok("wait: one post_soft {vatten}, no drink", n(calls, "post_soft") === 1 && calls[0][1].p_kind === "vatten" && calls.length === 1, calls);
     // the end: no foam, no jump
     await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"), q = document.getElementById("btn-beer"); new MutationObserver(() => window.__c.push(w.className + "|" + q.className)).observe(w, { attributes: true, subtree: true, attributeFilter: ["class"] }); });
-    await clock(page, 1400); await wait(page, 2600); g = await big(page); const cs = await page.evaluate(() => window.__c.join(" "));
+    await clock(page, 1400); await ends(page); g = await big(page); const cs = await page.evaluate(() => window.__c.join(" "));
     ok("wait: it ends in silence: ÖL! is back, no foam over the rim, no jump, no water left", g.t === "ÖL!" && !g.dis && !g.wet && !/spill|ready-pop/.test(cs), { g, cs: cs.slice(-200) });
     // the hold still opens "Glömt en dryck?"
     await clock(page, 400000); const r = await page.evaluate(() => { const q = document.getElementById("btn-beer").getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await clean(page); await page.mouse.move(r[0], r[1]); await page.mouse.down(); await wait(page, 950); await page.mouse.up(); await wait(page, 700);
@@ -190,7 +191,7 @@ const P = {
     const { ctx, page, errs, calls } = await open(b, { beers: 1, store: true });
     // first the end of the pause, while no "Ångra" is open: the old code let foam run over the rim in the store build too (pintSpill)
     await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"), q = document.getElementById("btn-beer"); new MutationObserver(() => window.__c.push(w.className + "|" + q.className)).observe(w, { attributes: true, subtree: true, attributeFilter: ["class"] }); });
-    await clock(page, 1400); await wait(page, 2600); const cs = await page.evaluate(() => window.__c.join(" "));
+    await clock(page, 1400); await ends(page); const cs = await page.evaluate(() => window.__c.join(" "));
     ok("store: no foam at the end of the pause", /cooldown/.test(cs) && !/spill|ready-pop/.test(cs), cs.slice(-240));
     await page.evaluate(() => window.MAINKIND && window.MAINKIND.choose("cider")); await wait(page, 300);
     await page.click("#btn-beer"); await wait(page, 600); const t = await toasts(page), burst = await page.evaluate(() => document.querySelectorAll(".pm-burst, .jc-cv").length); await shot(page, "30-store-cider");
