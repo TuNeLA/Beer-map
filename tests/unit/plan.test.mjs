@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { parseShards, parseOnly, plan, canSkipE2e, suites, durations, wallOf } from "../../scripts/ci/plan.mjs";
+import { parseShards, parseOnly, plan, canSkipE2e, suites, durations, wallOf, expand, members, pack, onlyTests, needMapbox } from "../../scripts/ci/plan.mjs";
 
 const TXT = "# c\nui-1 ^(a|b)$\n\nwebkit ^(w)$ chromium webkit par=1\nmain ^(main|sec)$ site=bundled gate   # the gate\n";
 test("parseShards: name, regex, options (browsers, par, site, gate), comments and blanks skipped", () => {
@@ -57,12 +57,63 @@ test("wallOf: `par` workers take the suites in list order; an unknown suite coun
   assert.equal(wallOf(["a", "x"], d, 1), 160);
 });
 test("the real shards.txt: parses, has the deploy gate on the built site, every regex is anchored", () => {
-  const s = parseShards(readFileSync(new URL("../e2e/shards.txt", import.meta.url), "utf8"));
-  assert.ok(s.length >= 10 && s.length <= 23, "one wave of runners: " + s.length + " shards");
+  const E = (f) => readFileSync(new URL("../e2e/" + f, import.meta.url), "utf8"), su = suites(E("run-all.sh")), all = su.map((x) => x.name);
+  const s = expand(parseShards(E("shards.txt")), all, durations(E("durations.txt")), needMapbox(su));
+  for (const n of needMapbox(su)) assert.match(s.find((x) => new RegExp(x.filter).test(n)).name, /^map-/, n + " needs Mapbox");
+  assert.ok(s.length >= 10 && s.length <= 20, "one wave of runners (GitHub: max 20 jobs at once): " + s.length + " shards");
   assert.ok(s.every((x) => /^\^\(.*\)\$$/.test(x.filter)));
   const g = s.filter((x) => x.gate);
   assert.ok(g.length >= 1 && g.every((x) => x.site === "bundled"));
   assert.ok(g.some((x) => new RegExp(x.filter).test("main")) && g.some((x) => new RegExp(x.filter).test("start1")), "main + start1 gate the deploy");
+});
+// ---- groups (1 Jan 2027): the computer packs the shards
+const GT = "gate ^(main|sec)$ site=bundled gate\nslow* ^(t1|t2)$ par=1 split=2\nui* rest chromium webkit par=2 split=3\n";
+const NAMES = ["a", "main", "b", "t1", "c", "sec", "d", "t2", "e", "f"], DUR = { a: 300, b: 200, c: 100, d: 100, e: 90, f: 10, t1: 50, t2: 70, main: 300, sec: 20 };
+test("group: a new test that no line names goes to the `rest` group; every test is in exactly one shard", () => {
+  const s = expand(parseShards(GT), NAMES.concat("new"), DUR), hit = NAMES.concat("new").map((n) => s.filter((x) => new RegExp(x.filter).test(n)).length);
+  assert.deepEqual(hit, hit.map(() => 1));
+  assert.match(s.find((x) => new RegExp(x.filter).test("new")).name, /^ui-0\d$/);
+  assert.equal(s.length, 1 + 2 + 3);
+});
+test("group: the settings of the line go to each shard; the longest shard is first", () => {
+  const s = expand(parseShards(GT), NAMES, DUR), wall = s.map((x) => wallOf(NAMES.filter((n) => new RegExp(x.filter).test(n)), DUR, x.par));
+  assert.deepEqual(wall, [...wall].sort((a, b) => b - a));
+  assert.ok(s.filter((x) => /^slow-/.test(x.name)).every((x) => x.par === 1) && s.filter((x) => /^ui-/.test(x.name)).every((x) => x.browsers === "chromium webkit"));
+  assert.ok(s.find((x) => x.name === "gate").gate && s.every((x) => !("split" in x) && !("group" in x)));
+});
+test("group with `mapbox`: a test with NEEDS_MAPBOX=1 goes there by itself; a line that names the test wins", () => {
+  const su = suites("run a $B a-pw.js\nNEEDS_MAPBOX=1 run newmap $A n-pw.js mbx\nNEEDS_MAPBOX=1 run t1 $A t-pw.js\nrun map $A map-pw.js t"), nm = su.map((x) => x.name);
+  const m = members(parseShards("slow* ^(t1)$ par=1 split=1\nmap* ^(map)$ mapbox split=1\nui* rest split=1"), nm, needMapbox(su));
+  assert.deepEqual(m, [["t1"], ["newmap", "map"], ["a"]]);
+  assert.throws(() => parseShards("map ^(map)$ mapbox"), /unknown option/);
+});
+test("pack: about the same length, in run order, the same answer each time", () => {
+  const d = {}, n = Array.from({ length: 60 }, (_, i) => "s" + i); n.forEach((x, i) => (d[x] = 20 + (i * 37) % 140));
+  const p = pack(n, d, 2, 6), w = p.map((b) => wallOf(b, d, 2));
+  assert.ok(Math.max(...w) - Math.min(...w) <= 15, "walls " + w);
+  assert.deepEqual(p.flat().sort(), [...n].sort()); assert.deepEqual(pack(n, d, 2, 6), p);
+  p.forEach((b) => assert.deepEqual(b, [...b].sort((x, y) => n.indexOf(x) - n.indexOf(y))));
+});
+test("group: bad lines fail (no split, rest without *, two rest groups, split on a plain line)", () => {
+  assert.throws(() => parseShards("ui* rest"), /needs split/); assert.throws(() => parseShards("ui rest"), /needs a group name/);
+  assert.throws(() => parseShards("a* rest split=2\nb* rest split=2"), /only one group/); assert.throws(() => parseShards("a ^(x)$ split=2"), /unknown option/);
+});
+test(".ci-only with TEST names: only these tests, with the settings of their own line; max 4 shards", () => {
+  const s = onlyTests(parseShards(GT), NAMES, DUR, ["t1", "main", "f"]);
+  assert.deepEqual(s.map((x) => [x.name, x.filter, x.par, x.site || ""]), [["own-gate", "^(main)$", 2, "bundled"], ["own-slow", "^(t1)$", 1, ""], ["own-ui", "^(f)$", 2, ""]]);
+  assert.ok(s.every((x) => !x.gate));
+  assert.ok(onlyTests(parseShards(GT), NAMES, { a: 900, b: 900, c: 900, d: 900, e: 900, f: 900 }, ["a", "b", "c", "d", "e", "f"]).length <= 4);
+});
+test("cli: .ci-only may mix test names and shard names; a typo still fails; on big-update the file is ignored", () => {
+  const ra = NAMES.map((n) => "run " + n + " $B " + n + "-pw.js").join("\n"), dt = Object.entries(DUR).map((x) => x.join(" ")).join("\n");
+  const r = cli("refs/heads/ci/x-1", "t1\ngate\n", { txt: GT, runAll: ra, dur: dt });
+  assert.deepEqual(r.names, ["own-slow", "gate"]);
+  assert.equal(cli("refs/heads/ci/x-1", "t11\n", { txt: GT, runAll: ra, dur: dt }).code, 1);
+  assert.equal(cli("refs/heads/big-update", "t1\n", { txt: GT, runAll: ra, dur: dt }).names.length, 6);
+});
+test("cli --count: the number of shards of a full run (release.sh compares it with the run)", () => {
+  const ra = NAMES.map((n) => "run " + n + " $B " + n + "-pw.js").join("\n");
+  assert.equal(cli("refs/heads/big-update", null, { txt: GT, runAll: ra, args: ["--count"] }).out.trim(), "6");
 });
 test("shard-guard passes on the repo (every *-pw.js in exactly one shard or on not-in-ci.txt)", () => {
   const r = spawnSync("node", [new URL("../../scripts/ci/shard-guard.mjs", import.meta.url).pathname, new URL("../..", import.meta.url).pathname], { encoding: "utf8" });
@@ -75,13 +126,15 @@ function cli(ref, only, o = {}) {
   try {
     mkdirSync(join(d, "tests/e2e"), { recursive: true });
     writeFileSync(join(d, "tests/e2e/shards.txt"), o.txt || TXT);
+    if (o.runAll) writeFileSync(join(d, "tests/e2e/run-all.sh"), o.runAll);
+    if (o.dur) writeFileSync(join(d, "tests/e2e/durations.txt"), o.dur);
     if (only !== null) writeFileSync(join(d, ".ci-only"), only);
     const out = join(d, "out.txt"); writeFileSync(out, "");
     const env = { ...process.env, GITHUB_REF: ref, GITHUB_OUTPUT: out }; delete env.CHANGED_FILES;
     if (o.changed !== undefined) env.CHANGED_FILES = o.changed;
     const r = spawnSync("node", [new URL("../../scripts/ci/plan.mjs", import.meta.url).pathname, d, ...(o.args || [])], { env, encoding: "utf8" });
     const t = readFileSync(out, "utf8"), m = /matrix=(.*)/.exec(t), c = /count=(\d+)/.exec(t);
-    return { code: r.status, m: m ? JSON.parse(m[1]).include : null, names: m ? JSON.parse(m[1]).include.map((x) => x.name) : null, count: c && c[1], err: r.stderr };
+    return { code: r.status, m: m ? JSON.parse(m[1]).include : null, names: m ? JSON.parse(m[1]).include.map((x) => x.name) : null, count: c && c[1], err: r.stderr, out: r.stdout };
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 test("cli: .ci-only is read only on refs/heads/ci/*", () => {
