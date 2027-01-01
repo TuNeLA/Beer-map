@@ -65,7 +65,7 @@ const until = async (page, f, ms = 12000) => { const t = Date.now(); while (Date
 const move = async (page, srv, ms) => { srv.shift += ms; await page.evaluate((x) => window.__move(x), ms); };
 const offline = async (ctx, srv) => { srv.net = "down"; await ctx.setOffline(true); }, online = async (ctx, srv) => { srv.net = "up"; await ctx.setOffline(false); };
 const beer = async (page) => { await page.waitForFunction(() => !document.getElementById("btn-beer").disabled, null, { timeout: 5000 }).catch(() => {}); await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 700); };
-const wine = async (page) => { await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 700); await page.evaluate(() => { const b = document.querySelector('#sheet [data-kind="vin"]'); if (b) b.click(); }); await wait(page, 900); };
+const wine = async (page) => { await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 700); await page.evaluate(() => { const b = document.querySelector('#sheet [data-kind="vin"]'); if (b) b.click(); }); await until(page, async () => /spara/.test(await toasts(page)), 8000); await wait(page, 300); };   // lane drinks: 5 s of "Ångra" first
 
 (async () => {
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
