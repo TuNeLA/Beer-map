@@ -241,7 +241,7 @@
       var s = state(c), n = c.unread | 0;
       var li = A.el("li", { class: "evc-row" + (s !== "open" ? " evc-old" : ""), role: "button", tabindex: "0", "aria-label": c.title + ", " + statusText(c) + (n ? ", " + n + L(" nya", " new") : "") }, [
         A.el("span", { class: "evc-row-i", "aria-hidden": "true", text: "💬" }),
-        A.el("span", { class: "evc-row-t" }, [A.el("b", { text: c.title }), A.el("small", { text: whenLine(c) + " · " + statusText(c) + (s === "open" ? " · ✅ " + (c.members | 0) : "") })]),
+        A.el("span", { class: "evc-row-t" }, [A.el("b", { text: c.title }), A.el("small", { text: whenLine(c) + " · " + statusText(c) + (s === "open" ? " · " + (c.members | 0) + L(" är med", " are in") : "") })]),
         A.el("span", { class: "evc-row-v", html: badge(n) + '<span class="ds-chev" aria-hidden="true"></span>' })
       ]);
       var go = function () { if (window.EVGROUP && window.EVGROUP.open) window.EVGROUP.open(c); else open(c); };   // evx: the event page
