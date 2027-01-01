@@ -20,7 +20,7 @@ test("only in winter and only when snow lies on the ground; the lamps burn in th
 });
 test("the snow melts: the tracks go", async () => { const o = { ...J10 }, a = await app(o); o.snow = false; a.again(); assert.ok(["olnu-ski-line", "olnu-ski-lamp", "olnu-ski-glow"].every((l) => vis(a, l) === "none")); });
 test("under the houses, and never in the colour of a bar", async () => {
-  const a = await app(J10); assert.equal(a.log.length, 3); a.log.forEach((l) => assert.equal(l[1], "olnu-houses-3d")); const src = fs.readFileSync(path.join(DOCS, "js/skitracks.js"), "utf8");
+  const a = await app(J10); assert.equal(a.log.length, 4); a.log.forEach((l) => assert.equal(l[1], "olnu-houses-3d")); const src = fs.readFileSync(path.join(DOCS, "js/skitracks.js"), "utf8");
   (src.match(/"#[0-9a-f]{6}"/g) || []).forEach((c) => assert.ok(parseInt(c.slice(6, 8), 16) >= parseInt(c.slice(2, 4), 16), c + ": cool white, blue is not less than red"));
 });
 test("a lamp for about every 40 m of a lit track, also round a corner", async () => {

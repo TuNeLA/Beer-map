@@ -1,5 +1,5 @@
 /* PintsNow — SKITRACKS: the ski tracks of the town, in winter when snow lies on the ground. window.SKITRACKS. Mapbox only.
-   Two thin lines through the forest, and along a lit track ("elljusspår") small cool white lamps in the evening. It makes the winter map
+   A white band with two grooves through the forest, and along a lit track ("elljusspår") small cool white lamps in the evening. It makes the winter map
    live, and it says nothing more: never that a track is open or prepared (we do not know), no name, no tap.
    - Data: docs/skitracks.json (OpenStreetMap, ODbL, own file; the credit is in the map's (i) box while tracks are drawn).
    - When: js/seasonclock.js says that snow has fallen, 1 December - 15 April. Lamps 15-22 h, one for about 40 m.
@@ -7,7 +7,7 @@
    - "Levande karta: av" or the season switch off = nothing. Nothing moves. */
 (function () {
   "use strict";
-  var W = window, SRC = "olnu-ski", LINE = "olnu-ski-line", GLOW = "olnu-ski-glow", LAMP = "olnu-ski-lamp", LAYERS = [GLOW, LINE, LAMP], STEP = 40, map = null, data = null, asked = false, hooked = null, credit = false;
+  var W = window, SRC = "olnu-ski", LINE = "olnu-ski-line", GROOVE = "olnu-ski-groove", GLOW = "olnu-ski-glow", LAMP = "olnu-ski-lamp", LAYERS = [GLOW, LINE, GROOVE, LAMP], STEP = 40, map = null, data = null, asked = false, hooked = null, credit = false;
   function S() { return W.PNSeason; }
   function K() { return W.TREES3D && W.TREES3D.kit; }
   function season() { try { var s = S(), n = s.now(), p = s._parts(s.clock()), k = p.mo * 100 + p.d; return s.off() || !s.alive() || !n.wx || !n.wx.fallen || (k > 415 && k < 1201) ? "" : p.h >= 15 && p.h < 22 ? "lit" : "on"; } catch (e) { return ""; } }
@@ -28,7 +28,9 @@
     var std = K().std(m), before = m.getLayer("olnu-houses-3d") ? "olnu-houses-3d" : std ? undefined : K().before(m), put = function (l) { if (m.getLayer(l.id)) return; l.source = SRC; if (std) l.slot = "middle"; m.addLayer(l, before); };
     if (!m.getSource(SRC)) m.addSource(SRC, { type: "geojson", data: data, tolerance: 0.2 });
     put({ id: GLOW, type: "line", minzoom: 12, filter: ["==", ["get", "lit"], 1], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#cfe0ff", "line-width": zoom([12, 3, 17, 20]), "line-blur": zoom([12, 3, 17, 18]), "line-opacity": 0.22, "line-emissive-strength": 1 } });
-    put({ id: LINE, type: "line", minzoom: 12, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f4f7ff", "line-width": zoom([12, 0.5, 15, 0.9, 18, 1.5]), "line-gap-width": zoom([14, 0, 18, 4]), "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, ["case", ["==", ["get", "lit"], 1], 0.7, 0.4]], "line-emissive-strength": 1 } });
+    // a white band, 4 m wide like the real one, with two grooves in it when you are near
+    put({ id: LINE, type: "line", minzoom: 12, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#eef3ff", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 12, 0.8, 13, 1.1, 15, 3.4, 18, 26], "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, ["case", ["==", ["get", "lit"], 1], 0.85, 0.6], 15, 0.95], "line-emissive-strength": 1 } });
+    put({ id: GROOVE, type: "line", minzoom: 15, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#9fb0e2", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 0.4, 18, 2.4], "line-gap-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 0.7, 18, 6], "line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.85], "line-emissive-strength": 1 } });
     put({ id: LAMP, type: "circle", minzoom: 12.6, filter: ["==", ["get", "k"], "lamp"], paint: { "circle-color": "#f6f9ff", "circle-radius": zoom([12.6, 0.7, 15, 1.5, 18, 3.4]), "circle-blur": 0.35, "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12.6, 0, 13.2, 0.95], "circle-stroke-color": "#bcd2ff", "circle-stroke-width": zoom([13, 0.6, 18, 5]), "circle-stroke-opacity": 0.22, "circle-pitch-alignment": "map", "circle-emissive-strength": 1 } });
   }
   function update() {
@@ -37,7 +39,7 @@
     if (!want) { LAYERS.forEach(function (l) { if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none"); }); return; }
     if (!asked) { asked = true; W.fetch("./skitracks.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { data = geo(j); update(); }).catch(function () { W.setTimeout(function () { asked = false; }, 60000); }); return; }
     if (!data) return;
-    try { add(m); LAYERS.forEach(function (l) { m.setLayoutProperty(l, "visibility", l === LINE || want === "lit" ? "visible" : "none"); }); } catch (e) { return; }
+    try { add(m); LAYERS.forEach(function (l) { m.setLayoutProperty(l, "visibility", l === LINE || l === GROOVE || want === "lit" ? "visible" : "none"); }); } catch (e) { return; }
     if (!credit && W.BASEMAP && W.BASEMAP.setExtraAttribution) { credit = true; var o = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', L = W.I18N && W.I18N.L ? W.I18N.L : function (sv) { return sv; }; W.BASEMAP.setExtraAttribution(L("Skidspår: " + o, "Ski tracks: " + o), "ski"); }
   }
   W.SKITRACKS = {
