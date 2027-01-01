@@ -31,7 +31,7 @@ ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bqui
 ui-04      ^(nyfix|mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2|bkort)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|b0shell|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
-ui-07      ^(groupslib|uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
+ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
 ui-08      ^(lateadd|lateadd-wk|maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepI-wk|gminvite-wk|a2deliv-wk|bmadd-wk|bmui-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
 # ciwork3 (G26, 15 Dec): ui-08 held 26 suites (13.2 min with setup in plan.mjs --times); its WebKit runs without a time are split:
 #   9 -wk suites moved to ui-14 (same browsers). Measure both from the next full run's job times.
@@ -40,7 +40,7 @@ ui-09      ^(uifix|dialekt|ui1|after2|bold-skal|cam|i18n|fixB)$
 ui-10      ^(systemet|f13|safe|ds-sheet|rpc-cover|social-a|ride3|left|fixj|fixj2|fixk|bmui)$
 ui-11      ^(menufix|tickerfix|fxg|nf|autoci|fxm|dm|ride|bump|btndress|olbtn|blek)$
 ui-12      ^(nightmap|polishA|d2group|calm2|feat|ds|gw|a4rel|misc|a2ui|polish3|dprofile|timers|bquiz|bflock|bimp)$
-ui-13      ^(groupslib-wk|hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layout|ds-motion|placesearch|d1settings|icons|c3chat|friends2|heat|unlocks|kpi|bold-krog|bold-replay|c4drinks|evsearch|dhome|hockeybuild|bgissa|bforfest-wk|bimp-wk|bradar-wk)$   chromium webkit
+ui-13      ^(groupslib|groupslib-wk|hitta2|polishB|consent|placecard|strip|av2-wizard|notif|evx|ds-layout|ds-motion|placesearch|d1settings|icons|c3chat|friends2|heat|unlocks|kpi|bold-krog|bold-replay|c4drinks|evsearch|dhome|hockeybuild|bgissa|bforfest-wk|bimp-wk|bradar-wk)$   chromium webkit
 
 # 19 Nov coordinator: ui-08 hit its 30 min limit (29.4 min on 18 Nov; it runs every test in Chromium AND WebKit) ->
 #   the Chromium-only long tests moved: cam -> ui-09, followups -> ui-design, cln -> ui-05, fixj -> ui-10.
