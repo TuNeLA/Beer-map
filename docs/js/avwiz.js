@@ -252,8 +252,9 @@
     }
     function paintDone() {
       var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) });
+      var conf = null;   // lane party: the one confetti (js/confetti.js) comes from save()
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });
-      pane.appendChild(h("div", { class: "avw-done" }, [big,
+      pane.appendChild(h("div", { class: "avw-done" }, [conf, big,
         h("p", { class: "avw-done-l", text: "Snyggt! Dä här ä du nu." }),
         h("p", { class: "avw-note", text: "Gänget ser din karaktär i chatten, i medlemslistan och på kartan. " + unl + " av " + tot + " specialgrejer upplåsta – fler kommer med meriter." }),
         h("div", { class: "avw-done-b" }, [
