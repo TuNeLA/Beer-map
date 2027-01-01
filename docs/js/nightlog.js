@@ -193,7 +193,7 @@
       var grid = el("div", { class: "nl-grid nl-g3" });
       // sweepI G30: no "per hour" tile (a pace figure reads as a goal); a count is information only
       [[String(n), L("drycker", "drinks")],
-        [span, last ? L("sista ", "last ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
+        [span, last ? L("till ", "until ") + last : L("första", "first")], [String(s.bars | 0), L("ställen", "places")]].forEach(function (x) {
         grid.appendChild(el("div", { class: "nl-stat" }, [el("b", { class: x[0].length > 6 ? "nl-sm" : "", text: x[0] }), el("span", { text: x[1] })]));
       });
       root.appendChild(grid);

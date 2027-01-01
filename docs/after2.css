@@ -56,7 +56,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-fig svg{display:block;width:100%;height:auto}
 .a2-back{position:absolute;left:0;right:0;bottom:22%;width:auto;z-index:0;transform:scale(.9);transform-origin:50% 100%}
 .a2-dark .a2-fig svg{filter:brightness(.2) saturate(.8)}
-.a2-solo{position:relative;height:min(100%,400px);aspect-ratio:200/214}
+.a2-solo{position:relative;height:min(100%,400px,106vw);aspect-ratio:200/214}   /* 106vw: the box is never wider than the screen (360 px: 374 px wide before) */
 .a2-solo>svg{display:block;width:100%;height:100%}
 .a2-solo>.pnav{position:absolute;left:50%;bottom:36px;transform:translateX(-50%) scale(1.7);transform-origin:50% 100%}
 .a2-medal{position:absolute;right:calc(50% - min(44vw,172px));top:clamp(36px,18%,112px);width:76px;height:76px}
