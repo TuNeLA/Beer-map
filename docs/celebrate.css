@@ -1,10 +1,12 @@
 /* PintsNow — PN.celebrate + PN.confetti (js/celebrate.js, js/confetti.js; lane party 1 Jan 2027). A moment for people in the middle of the
    map: faces, one line, one small line. No box and no button. It never takes a tap. Motion: the tokens; less motion = still. */
-:root{--pcl-back: rgba(6,9,22,.8);--pcl-back-2: rgba(6,9,22,.46);--pcl-gold: #ffc24d;--pcl-gold-2: rgba(255,194,77,.55)}
+:root{--pcl-back: rgba(6,9,22,.9);--pcl-back-2: rgba(6,9,22,.56);--pcl-gold: #ffc24d;--pcl-gold-2: rgba(255,194,77,.55)}
 .pcl-conf{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2401;pointer-events:none}
 .pcl-card{position:fixed;left:0;right:0;top:42%;z-index:2400;height:0;pointer-events:none;text-align:center}
-.pcl-card>*{position:absolute;left:50%}
-.pcl-back{top:0;width:440px;height:400px;margin:-190px 0 0 -220px;border-radius:50%;background:radial-gradient(closest-side,var(--pcl-back) 0,var(--pcl-back) 34%,var(--pcl-back-2) 66%,transparent 100%);animation:pclFade var(--m-4) var(--e-out) both}
+/* not the canvas of the drawn effect: it fills the screen */
+.pcl-back,.pcl-faces,.pcl-words{position:absolute;left:50%}
+/* a soft dark cloud behind the faces AND the two lines: they must be readable over pins and names */
+.pcl-back{top:0;width:520px;height:420px;margin:-160px 0 0 -260px;border-radius:50%;background:radial-gradient(closest-side,var(--pcl-back) 0,var(--pcl-back) 48%,var(--pcl-back-2) 72%,transparent 100%);animation:pclFade var(--m-4) var(--e-out) both}
 .pcl-faces{top:0;display:flex;transform:translate(-50%,-50%)}
 .pcl-face{display:block;width:72px;height:72px;margin:0 -9px;border-radius:50%;box-shadow:0 0 0 3px var(--pcl-gold),0 0 26px var(--pcl-gold-2);animation:pclFace var(--m-6) calc(var(--i,0) * 70ms) var(--e-out) both}
 .pcl-face .av{width:72px !important;height:72px !important;margin:0;box-shadow:none}

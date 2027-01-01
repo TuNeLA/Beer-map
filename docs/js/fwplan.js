@@ -152,8 +152,8 @@
       B.add(30.6, "willow", 0, 266, 156, { n: 1.7, up: 1.4, big: 1 });
       return { dur: 36, fin: 0.8, fout: 2.2, veil: 1 };
     },
-    // 3 s: everybody is home. One rocket, one golden crown. Calm: no dark veil, no light on the ground
-    calm: function (B) { B.add(1.25, "willow", 0, 196, 88, { up: 1.1, x0: 0, n: 1.2, calm: 1, seen: 0.1 }); return { dur: 5.2, fin: 0.1, fout: 1.2, veil: 0 }; },
+    // 3 s: everybody is home. The town goes dark slowly, one rocket, one golden crown. Calm: no light on the ground
+    calm: function (B) { B.add(1.25, "willow", 0, 196, 88, { up: 1.1, x0: 0, n: 1.2, calm: 1, seen: 0.1 }); return { dur: 5.6, fin: 0.9, fout: 1.6, veil: 0.8 }; },
     // 8 s: a person or a group. Four small balls = the Swedish four hurrahs; then one golden crown
     hurra: function (B) { B.fans(0, ["own1", "own2"]); [1.6, 2.6, 3.6, 4.6].forEach(function (t, i) { B.add(t, "peony", [-78, 76, -30, 34][i], [206, 216, 244, 232][i], 56, { up: 1 }); }); B.add(6.1, "willow", 0, 244, 98, { up: 1.2, big: 1 }); return { dur: 9.4, fin: 0.4, fout: 1.4, veil: 0.6 }; },
     // from the golden year on the lake (a tap): four small rockets

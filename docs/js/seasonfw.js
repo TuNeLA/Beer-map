@@ -94,7 +94,7 @@
   }
 
   /* ---------- a scene for js/seasonsky.js ---------- */
-  var DUR = { night: 27, big: 36, calm: 5.2, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
+  var DUR = { night: 27, big: 36, calm: 5.6, hurra: 9.4, salute: 6.6, still: 6, one: 6 }, stats = { plays: 0, id: "", show: "", t: 0, over: 0 }, watchT = 0, gaps = [], lastF = 0;
   function playing() { return !!sky() && sky().active().some(function (x) { return x === "fireworks" || x === "salute"; }); }
   function watch() { W.clearInterval(watchT); watchT = W.setInterval(function () { if (!playing()) { W.clearInterval(watchT); watchT = 0; if (PN.fwgl) PN.fwgl.end(); } }, 200); }
   // The phone is too slow (half of 40 pictures took over 38 ms): first no smoke and no ground light, then fewer stars. An iPhone in

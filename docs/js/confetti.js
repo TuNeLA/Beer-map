@@ -30,7 +30,7 @@
     var u = Math.max(0, t - q.t0), d = 3.2, e = (1 - Math.exp(-d * u)) / d;
     return { x: q.x + q.vx * e + q.A * Math.sin(TAU * q.f * u + q.p) * (1 - Math.exp(-2 * u)), y: q.y + (q.vy - q.vt) * e + q.vt * u, flip: Math.cos(TAU * q.q * u + q.p2), rot: q.l ? 0.35 * Math.sin(q.p + u * 2) : q.rot + q.va * u };
   }
-  function dark(c) { var m = /^#(..)(..)(..)$/.exec(c); return m ? "rgb(" + [m[1], m[2], m[3]].map(function (x) { return Math.round(parseInt(x, 16) * 0.72); }).join(",") + ")" : c; }
+  function dark(c) { var m = /^#(..)(..)(..)$/.exec(c); return m ? "rgb(" + [m[1], m[2], m[3]].map(function (x) { return Math.round(parseInt(x, 16) * 0.8); }).join(",") + ")" : c; }
   function paint(g, P, t, sec) {
     for (var i = 0; i < P.length; i++) {
       var q = P[i]; if (t < q.t0) continue;
