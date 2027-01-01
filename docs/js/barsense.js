@@ -295,7 +295,10 @@
     if (!hits) { ul.appendChild(K.head(title())); ul.appendChild(line(L("Letar …", "Looking …"))); r.n = 9; return; }
     if (n.food) a.o.kind = 1;
     if (n.ev) { paintEvents(K, n, p, a, title, evs, n.pubs ? pubHits(a.c, hits) : hits, r); return; }
-    if (hits.length) { ul.appendChild(K.head(title(hits.length))); rows(K, hits, r, a.o, "need", TOP); return; }
+    if (hits.length) {
+      ul.appendChild(K.head(title(hits.length))); var red = p.need === "open" ? safe(function () { return W.PN.barhere.redText(Date.now()); }, "") : ""; if (red) ul.appendChild(line(red));   // a red day: the same sentence as on the card
+      rows(K, hits, r, a.o, "need", TOP); return;
+    }
     none(K, n, p, a, r);
   }
   function paintEvents(K, n, p, a, title, evs, hits, r) {
