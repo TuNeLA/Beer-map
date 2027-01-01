@@ -131,6 +131,11 @@ T("a server that answers after 20 seconds: the tap times out, the beer lands lat
   const id = w.OUTBOX.begin({ ...spot, at: w.now() }); await w.tick(15e3); assert.match(w.OUTBOX.keep(id).text, /^Ölen är sparad/); await w.tick(5e3); s.beer({ p_lat: 60.1 }); await w.use(15);
   assert.deepEqual([s.beers, w.X8.count()], [1, 0]); assert.ok(seen.includes(1), "it said 'sparad', so it also says '1 dryck kom fram'");
 });
+T("the words at the tap: whose fault it is, and no promise that an iPhone cannot keep", async () => {
+  const s = server(), w = phone(s); off(s, w); const add = (k) => w.X8.add(spot, false, w.now(), 0, k).text;
+  assert.equal(add(""), "Ölen är sparad. Den skickas när du har nät."); assert.equal(add("vin"), "2 drycker är sparade. Öppna appen när du har nät.");
+  w.X8.why = () => "down"; assert.equal(add(""), "3 drycker är sparade. Servern är nere, de skickas sen."); const w2 = phone(server()); w2.X8.why = () => "down"; assert.equal(w2.X8.add(spot, false, w2.now(), 0, "").text, "Ölen är sparad. Servern är nere, den skickas sen.");
+});
 T("after 05:00: nothing counts in the new night, it is told once; a tap that may have arrived is not told", async () => {
   const s = server(), w = phone(s); off(s, w); await cellar(s, w, ["", "vin"]);
   const w2 = phone(s, { at: Date.parse("2027-01-09T09:00:00Z"), store: w._store }); on(s, w2); await w2.use(2);

@@ -440,7 +440,7 @@
     if (PN.s.busy || cooldownLeft() > 0) return;
     if (X8 ? X8.off() : navigator.onLine === false) { window.FX.unlock(); if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); } queueBeer(); return; }
     if (!PN.s.authed) {   // ⚡ the 1st action makes the account. lane offline: no answer in 5 s = the beer is kept with the time of the tap, never lost
-      toast(t("connecting"), { id: "auth" }); setBusy(true);
+      toast(tl("Ansluter… Ölen räknas strax.", "Connecting… Your beer counts in a moment."), { id: "auth" }); setBusy(true);
       X8.signWait(signIn(), function () { setBusy(false); beerTap(); }, function (at) { setBusy(false); queueBeer(at); }); return;
     }
     window.FX.unlock();

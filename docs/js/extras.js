@@ -444,7 +444,7 @@
     if (otherBusy) return;
     if (!fixedPos && window.X8.off()) { queueOther(kind); return; }
     if (!A.authed()) {   // no answer in 5 s = the drink is kept with the time of the tap
-      A.toast(t("connecting"), { id: "auth" }); otherBusy = true; otherBusyAt = Date.now();
+      A.toast(I.L("Ansluter… Drycken räknas strax.", "Connecting… Your drink counts in a moment."), { id: "auth" }); otherBusy = true; otherBusyAt = Date.now();
       window.X8.signWait(A.ensureAccount(), function () { otherBusy = false; postOther(kind, fixedPos); }, function (at) { otherBusy = false; queueOther(kind, at); }); return;
     }
     otherBusy = true; otherBusyAt = Date.now();

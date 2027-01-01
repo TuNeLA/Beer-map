@@ -74,6 +74,8 @@
     return { ok: true, n: n, id: x.id, text: savedText(n, x.k), undo: x.sent ? null : { label: L("Ångra", "Undo"), fn: function () { undo(x.id); } } };
   }
   function savedText(n, k) {
+    if (W.X8.why() === "down") return n > 1 ? L(n + " drycker är sparade. Servern är nere, de skickas sen.", n + " drinks saved. Our server is down, they go out later.")
+      : k ? L("Drycken är sparad. Servern är nere, den skickas sen.", "Drink saved. Our server is down, it goes out later.") : L("Ölen är sparad. Servern är nere, den skickas sen.", "Beer saved. Our server is down, it goes out later.");
     if (n > 1) return L(n + " drycker är sparade. Öppna appen när du har nät.", n + " drinks saved. Open the app when you have signal.");   // an iPhone sends nothing while the app is closed
     return k ? L("Drycken är sparad. Den skickas när du har nät.", "Drink saved. It goes out when you have signal.") : L("Ölen är sparad. Den skickas när du har nät.", "Beer saved. It goes out when you have signal.");
   }
