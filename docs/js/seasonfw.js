@@ -101,7 +101,8 @@
   var run = { n: 0, ms: 0, slow: 0 };
   function note() { var r = run; run = { n: 0, ms: 0, slow: 0 }; if (r.n < 60) return; try { W.PNLOG.event("fw.show", { show: stats.show, fps: Math.round(1000 * r.n / r.ms), slow: Math.round(100 * r.slow / r.n), lod: PN.fwgl.stats.lod, gl: PN.fwgl.stats.gl }); } catch (e) {} }
   // The phone is too slow (half of 40 pictures took over 38 ms): first no smoke and no ground light, then fewer stars. An iPhone in
-  // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow.
+  // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow. The first 2.5 s of a show do not count (the app
+  // can still be starting), and the next show gets one step back (scene(), below): one busy moment does not take the smoke for the whole evening.
   function pace(now, sc) {
     var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
     gaps.push(d); if (gaps.length < 40) return;
@@ -109,7 +110,7 @@
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
-    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, born = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
     var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
@@ -123,11 +124,12 @@
         var v = view(an, c); if (chk === now) { ax = v.x; ay = v.y; } v.dx = v.x - ax; v.dy = v.y - ay;   // between two looks (250 ms) the pools of light move with the map
         if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
         if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
-        if (!rm && sc.fix == null) pace(now, sc);
+        if (!born) born = now; if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
         var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
         v.lit = lit; sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
       } };
     load().then(function () {
+      var st = PN.fwgl.stats; if (st.lod) st.lod--; gaps = [];
       sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }
       sc.fin = Math.max(plan.fin, 0.1); sc.fout = plan.fout; stats.plays++; stats.id = plan.id; stats.show = plan.show; watch();
       if (rm && q) sc.draw(sc.still, 1);

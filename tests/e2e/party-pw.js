@@ -46,7 +46,7 @@ async function open(b, o = {}) {
 const hold = (page, t, iso) => page.evaluate(async ([t, iso]) => {
   const old = !PNSkyFx._fix; PNSky.stop();
   if (old) { const sc = PNSkyFx.fireworks(), d = sc.draw; sc.draw = () => d(t, 1); sc.dur = 1e9; PNSky.add(sc); }
-  else { const s = PNSkyFx._slot((PNSeason._sthlmMs || PNSeason._wallMs)(iso)); await PNSkyFx._fix(t, { id: s.id, show: s.show, pal: s.f.pal, fig: s.f.fig, txt: s.f.txt }); }
+  else { const s = PNSkyFx._slot((PNSeason._sthlmMs || PNSeason._wallMs)(iso)); await PNSkyFx._fix(t, { id: s.id, show: s.show, pal: s.f.pal, fig: s.f.fig, txt: s.f.txt }); PN.fwgl.stats.lod = 0; }   // lod 0 = all of it, also on a slow test machine
   await new Promise((r) => setTimeout(r, 500)); return !old;
 }, [t, iso || "2027-01-01T20:00"]);
 // share of pixels that differ by more than 24 of 255 in two pictures of the same place
@@ -80,7 +80,7 @@ const flashes = (page, iso, from, to) => page.evaluate(async ([iso, from, to]) =
 async function fw(b) {
   const A = await open(b, { q: "&date=2027-01-01T20:00" }), B = await open(b, { q: "&date=2027-01-01T20:07" });
   const isNew = await hold(A.page, 7); await hold(B.page, 7);
-  // both shows are held at the second 7, so the rockets stand still; the map under them can still be loading (7.8 % once on GitHub): look again until both maps are ready
+  // both shows are held at the second 7, so the rockets stand still; the map under them can still be loading: look again until both maps are ready
   let d = 100; for (let i = 0; i < 8 && d >= 0.5; i++) { if (i) await T(A.page, 1500); d = await diff(A.page, await A.page.screenshot({ clip: AREA }), await B.page.screenshot({ clip: AREA })); }
   ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)"); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
   const { page, errs, ctx } = A;

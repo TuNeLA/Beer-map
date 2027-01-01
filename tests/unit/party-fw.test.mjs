@@ -101,6 +101,13 @@ test("fireworks: a night that only the season calendar knows gets a show too", (
   const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "newyear"); assert.equal(at("2027-01-14T00:00"), null);
 });
 
+test("fireworks: one busy moment does not take the smoke for the whole evening (the next show gets one step back)", async () => {
+  const w3 = load(), st = { lod: 2, frames: 0, calls: 0 }; loadInto(w3, "js/fwplan.js"); w3.performance = { now: () => 0 };
+  w3.PN.fwgl = { stats: st, end() {}, hide() {}, draw: () => true }; w3.PNSky = { active: () => [], ctx: () => ({ w: 390, h: 844, R: 2 }), holes: () => [], add: (x) => x, stop() {} };
+  for (const want of [1, 0, 0]) { w3.PNSkyFx._scene({ id: "n|1", show: "night", pal: "newyear", fig: ["heart"], txt: "2027" }); await new Promise((r) => setTimeout(r, 5)); assert.equal(st.lod, want); }
+  const src = fs.readFileSync(path.join(DOCS, "js/seasonfw.js"), "utf8"); assert.match(src, /now - born > 2500\) pace\(now, sc\)/);   // the first 2.5 s do not count
+});
+
 test("fireworks: the small salute stays on the screen when the golden year stands at the edge or high up", () => {
   const far = plan({ show: "salute", id: "s", lean: 90, top: 110 }), near = plan({ show: "salute", id: "s" });
   for (const s of far.shells) { assert.ok(s.x >= 90 - 62 - 8 && s.x <= 90 + 64 + 8, String(s.x)); assert.ok(s.y <= 110 && s.y >= 64); assert.ok(Math.abs(s.x0) <= 34, "the rocket still starts at the sign"); }
