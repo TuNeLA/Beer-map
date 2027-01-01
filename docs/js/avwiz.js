@@ -251,7 +251,7 @@
       }
     }
     function paintDone() {
-      var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) }); if (window.PN && PN.figureUI) PN.figureUI.done(big, st.draft, f.r);   // the whole person says hello
+      var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) });
       var conf = h("div", { class: "avw-conf", "aria-hidden": "true" });
       if (!reduced()) for (var i = 0; i < 18; i++) conf.appendChild(h("i", { style: "--i:" + i }));
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });
@@ -261,7 +261,7 @@
         h("div", { class: "avw-done-b" }, [
           h("button", { type: "button", class: "btn btn-amber btn-block avw-ok", text: "Klar", onclick: function () { A.closeSheet(); } }),
           h("button", { type: "button", class: "btn btn-block avw-full", text: "🎨 Finjustera allt", onclick: function () { try { window.AVATAR.openEditor({ full: true }); } catch (e) {} } })
-        ])]));
+        ])])); if (window.PN && PN.figureUI) PN.figureUI.done(pane.querySelector(".avw-done-art"), st.draft, f.r);   // the whole person says hello
     }
     function save() {
       if (st.saving) return;
