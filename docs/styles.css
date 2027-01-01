@@ -724,6 +724,7 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px) 
 .cm .pill.p-bar .pft{position:static;transform:none;height:auto;margin:0 0 0 var(--sp-1);padding:0 0 0 var(--sp-1);border:0;border-left:1px solid var(--ds-border-2);
   border-radius:0;background:transparent;color:var(--foam);gap:3px}
 .cm .pill.p-bar .pft::before{width:8px;height:8px}
+.cm .pill .pft .pi{width:14px;height:14px;margin:0;flex:none;color:var(--ds-amber-t)}   /* the mug: these are drinks, not people (r-last fault 12) */
 .cm .bm-crowd{border-radius:var(--r-pill);padding:1px var(--sp-2);line-height:16px}
 .cm-labels .cm-lbl{display:block}
 .cm-labels .cm-lbl.lbl-hide{display:none}

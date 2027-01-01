@@ -215,3 +215,21 @@
 .pt-waitcard { margin-top: var(--sp-3); }
 .pt .gs-top, .sp .gs-top { padding: 10px 12px; min-height: 60px; }
 .gs-soundrow { display: flex; justify-content: center; margin-top: var(--sp-3); }
+/* r-games (review 26 Dec 2026) */
+/* R-41: the network line under the top bar of a room */
+.gs-net { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) var(--sp-4) 0; padding: var(--sp-2) var(--sp-3); min-height: 44px; border-radius: var(--r-md); background: var(--ds-amber-soft);
+  border: 1px solid var(--ds-amber); color: var(--ds-text); font: 600 var(--fs-14)/1.35 var(--ds-sans); }
+.gs-net i { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--ds-amber); animation: gs-net var(--m-8) var(--e-io) infinite alternate; }
+.gs-net span { display: flex; flex-direction: column; min-width: 0; }
+.gs-net small { font: 400 var(--fs-14)/1.35 var(--ds-sans); color: var(--ds-text-2); }
+.gs-net small:empty { display: none; }
+.pt .gs-net { margin-inline: 0; }
+@keyframes gs-net { from { opacity: 1; } to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .gs-net i { animation: none; } }
+/* the round timer: inside the page margins, with air to the step labels */
+.sp > .gs-timer { padding: var(--sp-2) var(--sp-4) 0; }
+.gs-rail + .gs-timer { margin-top: 2px; }
+.gs-chips .gs-h, .gs-reveal .gs-h { text-align: left; }
+/* long option names in a bar chart wrap to two lines; nobody has to guess the end of the text */
+.gs-bar-n { white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.gs-bar { grid-template-columns: minmax(64px, 38%) 1fr 28px; }

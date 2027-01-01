@@ -165,7 +165,7 @@ async function pic(p, name) { const f = OUT + name + ".png"; await p.screenshot(
     ok("I-124-4 enroute without a position (no eta_min) → 'På väg'", c.vis && c.text === "På väg", c);
     ride.status = "arrived"; ride.step_at.arrived = new Date().toISOString(); await force(R.page);
     c = await chip(R.page);
-    ok("I-124-4 arrived → 'Framme'", c.vis && c.text === "Framme" && /Oskar ä framme/.test(c.aria), c);
+    ok("I-124-4 arrived → 'Framme'", c.vis && c.text === "Framme" && /Oskar är framme/.test(c.aria), c);
     await noUrgent(R.page); await pic(R.page, "4-arrived-390");
 
     /* ---------- 5 reload: the chip comes back from the server, no second auto-open ---------- */

@@ -13,3 +13,4 @@ android/app/src/main/res/xml/config.xml
 *.jks
 *.apk
 *.aab
+smoke-out/

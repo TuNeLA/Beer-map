@@ -15,7 +15,7 @@
   "use strict";
   var P = {
     "lask.label": "LÄSK!", "lask.sub": "chaufför", "lask.aria": "LÄSK! Du kör ikväll. Ingen öl räknas.",
-    "lask.toast": ["Skål i läsk, chaufför! Gänget kommer hem tack vare dig.", "Läsken ä din, ratten ä din. Respekt.", "Chaufförens skål! Ingen öl räknas när du kör."],
+    "lask.toast": ["Skål i läsk, chaufför! Gänget kommer hem tack vare dig.", "Läsken är din, ratten är din. Respekt.", "Chaufförens skål! Ingen öl räknas när du kör."],
     "lask.off": "Jag kör inte", "lask.n": ["{n} läsk ikväll", "{n} läskar ikväll"], "lask.slow": "En läsk i minuten räcker, chaufför."
   };
   try { if (window.DIALEKT && window.DIALEKT.register) window.DIALEKT.register("sv-neutral", P); } catch (e) {}

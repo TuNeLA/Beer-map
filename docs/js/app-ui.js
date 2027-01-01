@@ -40,6 +40,7 @@
     // toasts also wait while a sheet is open. A newer toast replaces a waiting one of the same or lower rank.
     var rank = opts.err || opts.action ? 3 : opts.urgent || /\b(med|undo|lv-pop|chaos-toast|promo)\b/.test(opts.cls || "") ? 2 : Date.now() - lastTap < 2500 ? 1 : 0;
     el._olnuT = { opts: opts, rank: rank };
+    if (opts.action && !opts.err && !opts.calm && !opts.upd && (ownSheet(el, opts) || newsHold(el, opts))) return el;   // R-20
     // calm2: ONE toast per tap. The first answer to a tap wins; a later non-urgent toast in the 8 s after it (same tap) is
     // dropped, not queued (no 2nd / 3rd toast in a row). A toast nobody tapped for: the same text max once per night.
     // nightfix: opts.upd = a later state of the SAME answer (x8: "Ölen från 21:04 ä skickad" replaces "Skickas när du har täckning"):
@@ -63,17 +64,101 @@
     } else if ((!rank || (rank === 2 && !opts.urgent && /\bpromo\b/.test(opts.cls || ""))) && window.CALM && window.CALM.toast(msg, opts)) return el;
     var vis = toastsVisible(), vr = vis.length ? Math.max.apply(null, vis.map(function (x) { return x._olnuT ? x._olnuT.rank : 0; })) : -1;
     if (!vis.length && (rank > 0 || !sheetIsOpen())) toastShow(el, opts);
-    else if (rank >= 2 && vis.every(function (x) { return x._olnuT && x._olnuT.rank >= 2; })) {
+    else if (rank >= 2 && vis.every(function (x) { return x._olnuT && x._olnuT.rank >= 2 && !x._olnuT.news; })) {
       // Two alarms about the same moment (friend at 10: level line + "Jag kollar") may stand together; never more than 2.
       while (vis.length >= 2) vis.shift().remove();
       toastShow(el, opts);
     } else if (vis.length && rank >= 1 && rank >= vr) {
       // sweepA (review13 AN-05): a replaced toast is dropped (it came back ~6 s after its tap: an old answer = one more pop-up
       // nobody asked for). Only an error / a toast with a button (rank 3) may wait and come back.
-      vis.forEach(function (x) { var r = x._olnuT ? x._olnuT.rank : 0; if (r >= 3 && (!toastWait || r >= toastWait._olnuT.rank)) toastWait = x; x.remove(); });
+      vis.forEach(function (x) { var r = x._olnuT ? x._olnuT.rank : 0; if (r && x._olnuT.news) { x.remove(); newsQueue(x); return; } if (r >= 3 && (!toastWait || r >= toastWait._olnuT.rank)) toastWait = x; x.remove(); });
       toastShow(el, opts);
     } else if (!toastWait || rank >= toastWait._olnuT.rank) toastWait = el;
     return el;
+  }
+  /* ---------- R-20 (I-167): a pop-up with a button that nobody tapped for (a ride, a moment, an invite, a vote …) ----------
+     1. Never over its own sheet: not shown when that sheet is open, gone (screen and queue) when that sheet opens.
+     2. Over another sheet or card, or while a pop-up shows, it waits in PN.popq and comes one at a time, max 5 min later.
+     Not held: the answer to a tap (8 s), "Ångra" (the app did something for you), errors, alarms (urgent) and live game invites (gi-, owner rule I-161). opts.news = nobody tapped. */
+  var OWN = [[/^rd-/, "#sheet-body > .rd"], [/\bmo-toast\b/, "#sheet-body .mo[data-mo]"]], held = [], NEWS = 1.5;   // NEWS: before social (1), after live and mine (2): a waiting line never blocks a game invite
+  function plain(x) { return String(x || "").replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function ownSheet(el, o) {
+    if (!sheetIsOpen()) return false;
+    if (OWN.some(function (x) { return (x[0].test(o.id || "") || x[0].test(o.cls || "")) && document.querySelector(x[1]); })) return true;
+    var t = plain($("sheet-title").textContent), m = plain(el.querySelector("span").textContent);
+    if (/^pk-in-/.test(o.id || "")) return !!document.querySelector("#sheet-body > .pk") && m.indexOf(t.split(" ")[0]) === 0;   // skjuts.js: the same person's question
+    return !!el._olnuT.news && t.length >= 5 && m.indexOf(t) >= 0;   // "Lisa bjöd in dig: Förfest, kl 20" and the sheet "Förfest"
+  }
+  function newsHold(el, o) {
+    var P = window.PN.popq, d = el._olnuT;
+    if (!P || o.urgent || o.keep || o.mine || /^gi-/.test(o.id || "") || /^(Ångra|Undo)$/.test(o.action.label)) return false;
+    if (!o.news && !/\bmo-toast\b/.test(o.cls || "") && (Date.now() - lastTap < 8000 || P.acted())) return false;
+    d.news = "act:" + (o.id || String(el.textContent).slice(0, 40)); el.setAttribute("data-news", "1");
+    if (ownSheet(el, o)) return true;
+    if (!P.inCtx() && !toastsVisible().length && P.take({ key: d.news, prio: NEWS, idle: false, cap: false, ms: 1000, what: el.textContent })) return false;
+    newsQueue(el);
+    return true;
+  }
+  function newsQueue(el) {
+    var d = el._olnuT, o = d.opts;
+    held = held.filter(function (x) { return x._olnuT.news !== d.news; }).concat(el);
+    window.PN.popq.offer({ key: d.news, prio: NEWS, idle: true, cap: false, wait: 5 * 60000, what: el.textContent, ms: o.ms || 7000,
+      show: function () {
+        held = held.filter(function (x) { return x !== el; });
+        var tx = o.fresh ? o.fresh() : null; if (o.fresh && !tx) return false;   // a line with minutes in it: the text of NOW, or nothing when it is over
+        if (tx) el.querySelector("span").textContent = tx;
+        toastShow(el, o); return el;
+      } });
+  }
+  // 3. Over a sheet or a dialog a toast never lies on a button: its normal place at the bottom (js/pnui.js), else the top of the screen,
+  //    else under the sheet's title: the first place with no button under it, or the one with the fewest. Chosen once per toast, so it
+  //    does not jump while you scroll.
+  function buttonsAt(box, y, h) {
+    var r = box.getBoundingClientRect(), seen = [], a, b, e, tp;
+    if (y < 0 || y + h > innerHeight) return 99;
+    for (a = r.left + 2; a < r.right + 20; a += 20) for (b = y + 1; b < y + h + 11; b += 12) {   // the last step lands on the edge
+      e = document.elementsFromPoint(Math.min(a, r.right - 2), Math.min(b, y + h - 1)).filter(function (n) { return !box.contains(n); })[0];
+      tp = e && e.closest("button,a[href],input,textarea,select,label,summary,[role=button],[role=switch],[role=radio]");
+      if (tp && !tp.disabled && seen.indexOf(tp) < 0) seen.push(tp);
+    }
+    return seen.length;
+  }
+  function toastSide(off) {
+    var box = $("toasts"), st = box.style; st.removeProperty("top"); st.removeProperty("bottom");
+    if (off === true || !box.firstElementChild) return;
+    var card = document.body.classList.contains("barsheet-open");   // the bar card is a pop-up of the map, not #sheet (r-last fault 2)
+    if (!sheetIsOpen() && !card) {   // on the map: above a card that stands at the bottom (the quiet card, a question)
+      var b0 = box.getBoundingClientRect(), up = innerHeight;
+      document.querySelectorAll(".pn-me-card,.pn-ask,.pn-loc,.gi-ban,.bh-sug").forEach(function (c) { var q = c.getBoundingClientRect(); if (q.height && q.top < b0.bottom && q.bottom > b0.top) up = Math.min(up, q.top); });
+      if (up < innerHeight) { st.setProperty("bottom", Math.round(innerHeight - up + 8) + "px", "important"); return; }
+    }
+    if (!(sheetIsOpen() || card || document.body.classList.contains("pn-modal-on"))) return;
+    var h = 0, low = box.getBoundingClientRect().bottom, best = null, hd = sheetIsOpen() && document.querySelector("#sheet .sheet-head");
+    Array.prototype.forEach.call(box.children, function (x) { h += x.offsetHeight + 8; }); h -= 8;
+    var pr = document.createElement("i"); pr.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)"; document.body.appendChild(pr);
+    var ys = [low - h, pr.offsetHeight + 8]; pr.remove(); if (hd) ys.push(hd.getBoundingClientRect().bottom + 8);
+    ys.some(function (y, i) { var n = buttonsAt(box, y, h); if (!best || n < best.n) best = { n: n, i: i, y: y }; return !n; });
+    for (var y = low - h - 28; best.n && y > 0; y -= 28) { var m = buttonsAt(box, y, h); if (m < best.n) best = { n: m, i: 9, y: y }; }   // a full screen: the lowest free strip
+    if (best.i) { st.setProperty("top", Math.round(best.y) + "px", "important"); st.setProperty("bottom", "auto", "important"); }
+  }
+  // The first pass is before the paint, but a sheet or a card slides in (--m-6) and its rows can come later. So look again: when the pop-up
+  // lies on a button by then, it gets a new place (r-last fault 2). At most 3 times, so it does not jump while you scroll.
+  var sideT = [];
+  function toastPlace() {
+    requestAnimationFrame(toastSide); sideT.forEach(clearTimeout);
+    sideT = [500, 1200, 2500].map(function (ms) { return setTimeout(function () {
+      var box = $("toasts"), r = box.firstElementChild && box.getBoundingClientRect();
+      if (r && (sheetIsOpen() || /barsheet-open|pn-modal-on/.test(document.body.className)) && buttonsAt(box, r.top, r.height)) toastSide();
+    }, ms); });
+  }
+  var cardWas = false;
+  if (window.MutationObserver) new MutationObserver(function () {
+    var c = document.body.classList.contains("barsheet-open"); if (c === cardWas) return; cardWas = c;
+    if ($("toasts").firstElementChild) toastPlace();
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  function ownGone() {   // openSheet: the thing itself is on screen now
+    toastsVisible().forEach(function (x) { var d = x._olnuT; if (d && d.opts.action && !d.opts.err && ownSheet(x, d.opts)) x.remove(); });
+    held = held.filter(function (x) { if (!ownSheet(x, x._olnuT.opts)) return true; window.PN.popq.drop(x._olnuT.news); return false; });
   }
   var toastWait = null, lastTap = 0, lastTapOut = 0, tapShownFor = -1, tapShownAt = 0, tapN = 0, tapDownAt = -9e9;
   // calm2 fix1: a tap = its own number (pointerdown / key; a click without a pointerdown just before it = a new tap too), so a
@@ -95,6 +180,7 @@
   function toastsVisible() { return Array.prototype.filter.call($("toasts").children, function (x) { return !x.hasAttribute("data-keep"); }); }
   function toastShow(el, opts) {
     $("toasts").appendChild(el);
+    toastPlace();   // after js/pnui.js set the place at the bottom, before the paint
     if (opts.ms === 0) return;
     // calm2 (POPUP-RULES 6): 4 s without a button, 7 s with one (when the caller gives no time); the timer pauses while touched
     var left = opts.ms || (opts.action ? 7000 : 4000), t0 = Date.now(), tm = setTimeout(function () { el.remove(); }, left);
@@ -112,6 +198,7 @@
   function toastClear(id) {
     document.querySelectorAll('#toasts [data-id="' + id + '"]').forEach(function (x) { x.remove(); });
     if (toastWait && toastWait.getAttribute("data-id") === id) toastWait = null;
+    if (held.length && window.PN.popq) { held = held.filter(function (x) { return x.getAttribute("data-id") !== id; }); window.PN.popq.drop("act:" + id); }
   }
 
   /* ---------- Error messages ---------- */
@@ -120,6 +207,7 @@
       case "outside_sweden": return t("outsideServer");
       case "invalid_name": return t("invalidName");
       case "group_not_found": return t("notFound");
+      case "removed_member": return I18N.L("Du är borttagen ur gruppen. Fråga chefen.", "You were removed from this group. Ask the owner.");
       case "not_authenticated": reauth(); return t("notAuth");
       case "invalid_subscription": return t("invalidSub");
       case "code_generation_failed": return t("codeGenFail");
@@ -174,6 +262,7 @@
     document.documentElement.classList.add("sheet-open");   // motion19a fix 11: ambient loops pause under a sheet (smooth.css)
     if (fresh) body.scrollTop = 0;   // ds22: again once shown (a hidden scroller ignores scrollTop and keeps its old place)
     if (window.SHEETNAV) { try { window.SHEETNAV.didOpen(title, build, opts); } catch (e) {} }
+    ownGone(); toastPlace();   // R-20
     try { if (window.WARM && !turn) window.WARM.endSheet(body, $("sheet-title").textContent); } catch (e) {}   // inst: a cache hit shows at once; data on its way = skeleton rows (a turn: no hold, the rows stay in sight)
     if (wasHidden) { try { if (window.SMOOTH && window.SMOOTH.stagger) window.SMOOTH.stagger(body, title); } catch (e) {} }   // motion19a fix 3
     return true;
@@ -198,7 +287,7 @@
     if (window.SHEETNAV) { try { window.SHEETNAV.didClose(); } catch (e) {} }
     if (cur && cur.onClose) { try { cur.onClose(typeof reason === "string" ? reason : "cancel"); } catch (e) {} }
     setTimeout(drainSheets, 80);
-    setTimeout(toastPump, 300);   // a calm toast that waited for the sheet
+    toastSide(true); setTimeout(toastPump, 300);   // a calm toast that waited for the sheet
   }
   function drainSheets() {
     if (!sheetQueue.length || PN.s.busy || !$("sheet").hidden || !$("intro").hidden) return;

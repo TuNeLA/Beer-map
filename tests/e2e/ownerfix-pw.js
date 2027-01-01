@@ -60,7 +60,7 @@ const calls = (page, re) => page.__calls.filter((c) => re.test(c.fn));
   if (ONLY.test("1")) for (const w of [360, 390]) {
     const { ctx, page } = await setup(browser, w);
     await page.evaluate(() => window.EVSHEET.open()); await wait(page, 1500);
-    const rows0 = await page.evaluate(() => document.querySelectorAll("#sheet-body .evs-list > *").length);
+    const rows0 = await page.evaluate(() => document.querySelectorAll("#sheet-body .evs-hero, #sheet-body .evs-list > *").length);
     ok(rows0 > 0, w + " 1 event list has rows at first open", rows0);
     await page.evaluate(() => window.EVSHEET.openDetail("9100")); await wait(page, 900);
     const det = await page.evaluate(() => !!document.querySelector("#sheet-body .evs-detail .evs-show"));
@@ -72,9 +72,10 @@ const calls = (page, re) => page.__calls.filter((c) => re.test(c.fn));
     await wait(page, 900);
     await page.evaluate(() => { const b = document.getElementById("btn-evs"); if (b && b.offsetParent) b.click(); else window.EVSHEET.open(); }); await wait(page, 1800);
     const r = await page.evaluate(() => {
-      const b = document.getElementById("sheet-body"), l = b && b.querySelector(".evs-list"), bar = b && b.querySelector(".evs-bar");
+      const b = document.getElementById("sheet-body"), l = b && b.querySelector(".evs-herobox:not([hidden]), .evs-list"), bar = b && b.querySelector(".evs-segw");   // R-26: the next event = the big card; the time choice under the list
+     
       return { title: document.getElementById("sheet-title").textContent, cls: b ? b.className : "", listH: l ? Math.round(l.getBoundingClientRect().height) : -1,
-        barH: bar ? Math.round(bar.getBoundingClientRect().height) : -1, rows: l ? l.querySelectorAll(".evs-dg, .evs-empty").length : 0 };
+        barH: bar ? Math.round(bar.getBoundingClientRect().height) : -1, rows: l ? l.querySelectorAll(".evs-hero, .evs-dg, .evs-empty").length : 0 };
     });
     await shot(page, w + "-1-reopen");
     ok(r.listH > 40 && r.barH > 20 && r.rows > 0, w + " 1 Visa → close → Event again shows the list (not an empty body)", r);
@@ -117,7 +118,7 @@ const calls = (page, re) => page.__calls.filter((c) => re.test(c.fn));
     ok(!(r.sheet && /Sluta dricka/.test(r.title)), "2 Göm min pin does NOT open the Sluta dricka sheet", r);
     ok(calls(page, /^stop_beer$/).length === 1, "2 Göm min pin hides the pin (stop_beer once)", calls(page, /./).map((c) => c.fn));
     ok(!calls(page, /notify-group/).length, "2 no group notice (notify-group not called)");
-    ok(/gömd/i.test(r.toast) && /Visa igen/.test(r.toast), "2 toast 'Pinnen ä gömd' with 'Visa igen'", r.toast);
+    ok(/gömd/i.test(r.toast) && /Visa igen/.test(r.toast), "2 toast 'Pinnen är gömd' with 'Visa igen'", r.toast);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#toasts .toast button")].find((x) => /Visa igen/.test(x.textContent)); if (b) b.click(); }); await wait(page, 1000);
     ok(calls(page, /^show_pin$/).length === 1, "2 Visa igen calls show_pin", calls(page, /show_pin/).length);
     // "Sluta dricka" is still its own choice

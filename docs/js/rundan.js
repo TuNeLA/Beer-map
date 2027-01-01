@@ -34,7 +34,7 @@
       cashGot: "💵 Fick kontant", iSwished: "✅ Jag har betalat", undo: "Ångra",
       swishH: "📱 Mitt Swish-nummer", swishNone: "📱 Mitt Swish-nummer: inte sparat ›", swishRow: "📱 Mitt Swish-nummer: {0} ›",
       swishInfo: "Sparas en gång på servern. Syns bara för folk i dina grupper, så de kan swisha dig tillbaka.",
-      swishPh: "07x-xxx xx xx", save: "💾 Spara", clear: "Ta bort numret", swishOk: "📱 Swish-numret är sparat. Nu kan gänget betala tillbaka.",
+      swishPh: "07x-xxx xx xx", save: "💾 Spara", clear: "Ta bort numret", swishOk: "📱 Swish-numret är sparat. Nu kan gruppen betala tillbaka.",
       swishGone: "Swish-numret är borttaget.", swishBad: "Skriv ett svenskt mobilnummer: 07x-xxx xx xx.",
       addTitle: { round: "💸 Jag bjöd på en runda", taxi: "🚕 Dela taxin", other: "🧾 Annan utgift" },
       kRound: "🍺 Runda", kTaxi: "🚕 Taxi", kOther: "🧾 Annat",
@@ -45,7 +45,7 @@
       itemsL: "Antal öl (valfritt)", whatL: "Vad? (valfritt)", whatPh: { round: "Rundan", taxi: "Taxin hem", other: "Pizza, inträde …" },
       prev: "{0} · {1}", prevPer: "{0} kr var", prevTot: "{0} kr totalt", prevEach: "{0} swishar {1}",
       send: "📤 Skicka till chatten", needWho: "Välj minst en kompis.", needAmt: "Skriv ett belopp.", tooMuch: "Delarna blir mer än totalen.",
-      needSwish: "Spara ditt Swish-nummer först, annars vet inte gänget vart pengarna ska.",
+      needSwish: "Spara ditt Swish-nummer först, annars vet inte gruppen vart pengarna ska.",
       card: { pay: "📱 Swisha {0} {1} kr", alt: "Öppnas inte Swish? Prova här", copy: "📋 Kopiera", paid: "✅ Betalt",
         noSwish: "{0} har inte sparat Swish-nummer. Fråga efter numret.", waitConf: "⏳ Väntar på att {0} bekräftar.", conf: "✅ {0} har fått pengarna.",
         waitFor: "Väntar på: {0}", get allPaid() { return DIALEKT.v("rundan.allPaid", 0, null, "✅ Alla har betalat. Snyggt jobbat, soldater!"); }, by: "{0} betalade", you: "du" },
@@ -53,18 +53,18 @@
       spinGo: "🎲 Snurra!", spinNeed: "Minst två måste vara med.", again: "🔁 Snurra igen", toChat: "💬 Till chatten", iPaidNow: "💸 Lägg in rundan",
       odds: "{0} %",
       errs: { not_member: "Du är inte med i gruppen längre.", slow_down: "Lugna ner dig, korpral! Vänta en liten stund.",
-        invalid_split: "Det där gick int' ihop. Kolla beloppen.", invalid_member: "Någon har lämnat gruppen. Ladda om.",
+        invalid_split: "Det där gick inte ihop. Kolla beloppen.", invalid_member: "Någon har lämnat gruppen. Ladda om.",
         invalid_amount: "Fel belopp.", expense_not_found: "Den utgiften finns inte längre.", payment_not_found: "Betalningen finns inte längre.",
         not_yours: "Det får bara den det gäller göra.", too_late: "För sent att ändra.", invalid_swish: "Skriv ett svenskt mobilnummer: 07x-xxx xx xx.",
-        invalid_spin: "Minst två måste vara med.", fail: "Det gick int'. Försök igen." },
+        invalid_spin: "Minst två måste vara med.", fail: "Det gick inte. Försök igen." },
       split: "🚕 Dela taxin", pickGroup: "Vilken grupp delar taxin?", taxiNoGroup: "Gå med i en grupp först, så kan ni dela taxin.",
       // d-home (I-114, proposal 03): the "Ta dig hem" sheet. Plain Swedish, no jokes, no emoji (a care screen).
-      hsLead: "Lämna bilen. Ring en taxi, eller låt gänget se dig hela vägen hem.", hsLeadTaxi: "Lämna bilen. Ring en taxi.",
+      hsLead: "Lämna bilen. Ring en taxi, eller låt gruppen se dig hela vägen hem.", hsLeadTaxi: "Lämna bilen. Ring en taxi.",
       hsCall: "Ring {0}", hsFind: "Hitta taxi nära dig", hsFindSub: "Öppnar kartan",
       hsUber: "Uber hem", hsUberSub: "Öppnar Uber med din hemadress", hsUberFew: "Finns bara i en del städer",
       hsBolt: "Bolt", hsBoltSub: "Skriv in Hem i appen",
-      hsSplit: "Dela taxin", hsSplitSub: "Dela kostnaden med gänget",
-      hsSave: "Spara hemadress", hsSaveSub: "Sparas bara på din telefon", hsChange: "Ändra hemadress", hsDist: "Hem: {0} fågelvägen",
+      hsSplit: "Dela taxin", hsSplitSub: "Dela kostnaden med gruppen",
+      hsSave: "Spara hemadress", hsSaveSub: "Sparas på din telefon", hsChange: "Ändra hemadress", hsDist: "Hem: {0} fågelvägen",
       hsMore: "Fler taxibolag", hsMoreSub: "Nära dig"
     },
     en: {
@@ -89,7 +89,7 @@
       itemsL: "Number of beers (optional)", whatL: "What? (optional)", whatPh: { round: "The round", taxi: "Taxi home", other: "Pizza, entry …" },
       prev: "{0} · {1}", prevPer: "{0} kr each", prevTot: "{0} kr total", prevEach: "{0} pay {1}",
       send: "📤 Send to the chat", needWho: "Pick at least one friend.", needAmt: "Type an amount.", tooMuch: "The parts add up to more than the total.",
-      needSwish: "Save your Swish number first, so the gang knows where to send it.",
+      needSwish: "Save your Swish number first, so the group knows where to send it.",
       card: { pay: "📱 Swish {0} {1} kr", alt: "Swish didn't open? Try this", copy: "📋 Copy", paid: "✅ Paid",
         noSwish: "{0} has no Swish number saved. Ask for it.", waitConf: "⏳ Waiting for {0} to confirm.", conf: "✅ {0} got the money.",
         waitFor: "Waiting for: {0}", allPaid: "✅ Everyone has paid.", by: "{0} paid", you: "you" },
@@ -106,7 +106,7 @@
       hsUber: "Uber home", hsUberSub: "Opens Uber with your home address", hsUberFew: "Only runs in some cities",
       hsBolt: "Bolt", hsBoltSub: "Type Home in the app",
       hsSplit: "Split the taxi", hsSplitSub: "Split the cost with your group",
-      hsSave: "Save home address", hsSaveSub: "Kept on this phone only", hsChange: "Change home address", hsDist: "Home: {0} as the crow flies",
+      hsSave: "Save home address", hsSaveSub: "Kept on this phone", hsChange: "Change home address", hsDist: "Home: {0} as the crow flies",
       hsMore: "More taxi firms", hsMoreSub: "Near you"
     }
   };
@@ -126,7 +126,7 @@
   var FAIR_LINES = DIALEKT.list("rundan.FAIR_LINES", ["⚖️ Rättvis snurr, och lotten föll på {n}. Bjud nu, soldat!",
     "⚖️ Rättvisan har talat: {n} bjuder. Kvittot går till historien.", "⚖️ Vägd och klar: {n} står för nästa runda!",
     "⚖️ Den rättvisa snurren pekar på {n}. Inte gnälla, bara bjuda."], {n: 4});
-  var POST_TOASTS = DIALEKT.list({0: "rundan.POST_TOASTS#0#5", 2: "rundan.POST_TOASTS#1#5", 3: "rundan.POST_TOASTS#2#5", 4: "rundan.POST_TOASTS#3#5", 5: "rundan.POST_TOASTS#4#5"}, ["💸 Rundan är registrerad. Nu kan gänget swisha tillbaka!", "💸 Notan ä uppdaterad. Ingen slipper undan, soldat.",
+  var POST_TOASTS = DIALEKT.list({0: "rundan.POST_TOASTS#0#5", 2: "rundan.POST_TOASTS#1#5", 3: "rundan.POST_TOASTS#2#5", 4: "rundan.POST_TOASTS#3#5", 5: "rundan.POST_TOASTS#4#5"}, ["💸 Rundan är registrerad. Nu kan gänget swisha tillbaka!", "💸 Notan är uppdaterad. Ingen slipper undan, soldat.",
     "💸 Inskrivet i krigsdagboken. Gänget får en Swish-knapp.", "💸 Klart! Pengarna hittar hem till dig.",
     "💸 Snyggt bjudit! Nu får de andra göra rätt för sig.", "💸 Rundan är loggad. Ölguden ser allt."]);
   var PAID_TOASTS = DIALEKT.list({1: "rundan.PAID_TOASTS#0#4", 2: "rundan.PAID_TOASTS#1#4", 3: "rundan.PAID_TOASTS#2#4", 4: "rundan.PAID_TOASTS#3#4"}, ["✅ Betalt! Hedersknyffel.", "✅ Skulden är betald. Du är en sann kamrat.", "✅ Klart! Nu kan du se {0} i ögonen igen.",
@@ -204,7 +204,7 @@
     var link = swishHttps(to.swish, amount, msg), qr = el("div", { class: "rnd-qr", "aria-label": "QR Swish" });
     try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 168, height: 168, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
     return el("div", { class: "rnd-swqr", "data-sw": "desktop", "data-link": link }, [qr,
-      el("p", { class: "rnd-note", text: sv() ? "Skanna med Swish i mobilen. Beloppet och numret fylls i." : "Scan with Swish on your phone. Amount and number are filled in." })]);
+      el("p", { class: "rnd-note", text: sv() ? "Skanna med Swish i telefonen. Beloppet och numret fylls i." : "Scan with Swish on your phone. Amount and number are filled in." })]);
   }
   function swishApp(num, amt, msg) {
     return "swish://payment?data=" + encodeURIComponent(JSON.stringify({ version: 1, payee: { value: swish46(num) }, amount: { value: +amt }, message: { value: swishSafe(msg), editable: false } }));
@@ -337,15 +337,50 @@
     box.appendChild(swishCtl(to, amount, msg, "btn btn-amber btn-block rnd-swish rnd-swbig", [el("span", { class: "rnd-sw-logo", "aria-hidden": "true", text: "S" }), el("span", { text: (sv() ? "Swisha " : "Swish ") + kr(amount) + " kr" })], function () { haptic(12); }));
     box.appendChild(el("div", { class: "rnd-fb" }, [
       el("span", { class: "rnd-num", text: prettyNum(to.swish) }),
-      el("button", { type: "button", class: "rnd-link", text: sv() ? "Kopiera numret" : "Copy number", onclick: function (e) { e.stopPropagation(); copy(to.swish); A.toast(sv() ? "📋 Numret ä kopierat." : "📋 Copied."); } }),
+      el("button", { type: "button", class: "rnd-link", text: sv() ? "Kopiera numret" : "Copy number", onclick: function (e) { e.stopPropagation(); copy(to.swish); A.toast(sv() ? "📋 Numret är kopierat." : "📋 Copied."); } }),
       swishPlatform() === "desktop" ? null : el("a", { class: "rnd-link", href: swishApp(to.swish, amount, msg), text: sv() ? "Öppnas inte Swish?" : "Swish didn't open?" })]));
     return box;
   }
+  // R-67: Skuldboken (gang.js) is closed: one money list. Debts that people wrote there stay readable here until they are paid.
+  // The same server functions as before (gang_group, settle_debt, set_swish); nothing new can be added. box = one node that draw() keeps.
+  function oldDebts(g, box) {
+    var again = function () { oldDebts(g, box); };
+    A.rpc("gang_group", { p_group_id: g.id }).then(function (r) {
+      var d = r.error ? null : A.parseData(r.data), db = d && d.debts || {}, open = db.open || [], mine = (db.swish || []).filter(function (x) { return x.is_me && x.number; })[0];
+      box.innerHTML = "";
+      if (!open.length && !mine) return;
+      box.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Gamla skulder" : "Old debts" }));
+      var ul = el("ul", { class: "rnd-old" }), act = function (id, a, b) {
+        b.disabled = true;
+        return A.rpc("settle_debt", { p_debt_id: id, p_action: a }).then(function (x) {
+          b.disabled = false;
+          if (x.error) { A.toast(errText(x.error), { err: true }); return; }
+          if (a === "paid") A.toast(sv() ? "Skulden är betald." : "The debt is paid.", { id: "rnd-old", ms: 6000, action: { label: T("undo"), fn: function () { act(id, "unpaid", b); } } });
+          again();
+        });
+      };
+      open.forEach(function (x) {
+        var en = !sv(), from = x.i_owe ? (en ? "You" : "Du") : x.debtor_name, to = x.owed_me ? (en ? "you" : "dig") : x.creditor_name, day = "";
+        try { day = new Date(x.created_at).toLocaleDateString(en ? "en-GB" : "sv-SE", { day: "numeric", month: "long" }); } catch (e) {}
+        var b = el("button", { type: "button", class: "btn btn-small rnd-oldp", text: en ? "Paid" : "Betald" });
+        b.addEventListener("click", function () { act(x.id, "paid", b); });
+        ul.appendChild(el("li", {}, [el("span", { class: "rnd-oldt" }, [el("b", { text: from + (en ? (x.i_owe ? " owe " : " owes ") : " är skyldig ") + to + " " + x.amount + " kr" }),
+          el("small", { text: [x.what, day].filter(Boolean).join(" · ") })]), b]));
+      });
+      if (open.length) { box.appendChild(ul); box.appendChild(el("p", { class: "rnd-note", text: sv() ? "De är från Skuldboken. Nya utgifter skriver ni i notan." : "They are from the debt book. New expenses go in the tab." })); }
+      if (mine) {
+        var rm = el("button", { type: "button", class: "rnd-link", text: sv() ? "Ta bort" : "Remove" });
+        rm.addEventListener("click", function () { rm.disabled = true; A.rpc("set_swish", { p_group_id: g.id, p_number: "" }).then(function (x) { rm.disabled = false; if (x.error) A.toast(errText(x.error), { err: true }); else again(); }); });
+        box.appendChild(el("p", { class: "rnd-note rnd-olds" }, [(sv() ? "Gruppen ser ditt gamla Swish-nummer " : "The group sees your old Swish number ") + prettyNum(mine.number) + ". ", rm]));
+      }
+    });
+  }
   function openNota(g) {
     A.openSheet(sv() ? "Kvällens nota" : "Tonight's tab", function (body) {
-      var root = el("div", { class: "rnd rnd-v2" });
+      var root = el("div", { class: "rnd rnd-v2" }), oldBox = el("div", { class: "rnd-oldbox" });
       top(body);
-      body.appendChild(el("p", { class: "rnd-sub", text: g.name || "" }));
+      if (window.DS && window.DS.area) window.DS.area("group", g.name || ""); else body.appendChild(el("p", { class: "rnd-sub", text: g.name || "" }));
+      oldDebts(g, oldBox);
       body.appendChild(root);
       root.appendChild(el("div", { class: "rnd-skel", "aria-hidden": "true" }, [el("i"), el("i"), el("i")]));
       var timer = null, last = "";
@@ -414,7 +449,7 @@
           if (!d.my_swish) hero.appendChild(bt(sv() ? "📱 Spara ditt Swish-nummer" : "📱 Save your Swish number", "btn-block btn-amber", function () { openSwish(null, function () { openNota(g); }); }));
         } else {
           hero.appendChild(el("p", { class: "rnd-hero-k", text: ex.length ? (sv() ? "Klart" : "Done") : (sv() ? "Inga utgifter än" : "No expenses yet") }));
-          hero.appendChild(el("p", { class: "rnd-hero-v" }, [el("b", { text: ex.length ? (sv() ? "✅ Du ä kvitt" : "✅ You're even") : "🍺" })]));
+          hero.appendChild(el("p", { class: "rnd-hero-v" }, [el("b", { text: ex.length ? (sv() ? "✅ Du är kvitt" : "✅ You're even") : "🍺" })]));
           hero.appendChild(el("p", { class: "rnd-fine", text: ex.length ? T("balNone") : (sv() ? "Bjöd du på en runda? Lägg in den, så räknar notan ut vem som ska swisha vem." : "Bought a round? Add it and the tab works out who pays who.") }));
         }
         waitMine.slice(0, 3).forEach(function (p) {
@@ -434,10 +469,11 @@
         }
         // Add (primary when I owe nothing)
         root.appendChild(el("div", { class: "rnd-acts" }, [bt(sv() ? "➕ Lägg till en utgift" : "➕ Add an expense", (myOut.length || toConf.length ? "" : "btn-amber ") + "btn-block rnd-addb", function () { openAdd(g, "round"); })]));
+        root.appendChild(oldBox);
         // Everyone
         var nz = (d.members || []).slice().sort(function (a, b) { return (b.net | 0) - (a.net | 0); });
         if (ex.length && nz.length) {
-          root.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Alla i gänget" : "Everyone" }));
+          root.appendChild(el("h4", { class: "rnd-h", text: sv() ? "Alla i gruppen" : "Everyone" }));
           var bl = el("ul", { class: "rnd-bal2" });
           nz.forEach(function (m) {
             var n = m.net | 0;
@@ -699,7 +735,7 @@
               send.disabled = false;
               if (r.error) { A.toast(errText(r.error), { err: true }); return; }
               haptic(20);
-              A.toast(pick(sv() ? POST_TOASTS : ["💸 Saved. The gang can pay you back now."]), { ms: 4000 });
+              A.toast(pick(sv() ? POST_TOASTS : ["💸 Saved. The group can pay you back now."]), { ms: 4000 });
               if (cache[g.id]) cache[g.id].at = 0;
               try { A.invoke("notify-group", { event: "msg", group_id: g.id }); } catch (e) {}
               openNota(g);   // ui-build: back to the nota, not the chat
@@ -872,6 +908,8 @@
     if (!A) return;
     var box = el("section", { class: "rnd rnd-taxi hs" });
     body.appendChild(box);
+    // I-170: "Du är här" = the address to say on the phone, above the numbers (js/pickup-here.js). Outside .hs: paintHome repaints that.
+    try { if (window.PN && window.PN.pickup) window.PN.pickup.into(body, "taxi", box); } catch (e) {}
     paintHome(box);
     try { if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body, homeRow); } catch (e) {}
     // taxi-data.js is a lazy content file: openSheet() starts the load. First open before it is there = the map search

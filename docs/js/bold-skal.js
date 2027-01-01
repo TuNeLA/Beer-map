@@ -82,7 +82,7 @@
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Skåltimmen-kamera");
     video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
     var cd = el("b", "bsk-cd sk-cd"); cd.setAttribute("data-skcd", String(Date.parse(h.ends_at)));
-    var top = el("div", "bsk-top", '<span class="bsk-pill">' + ic("camera", "") + "<span>Skåltimmen · " + esc(h.group_name || "") + "</span></span>");
+    var top = el("div", "bsk-top", '<span class="bsk-pill">' + ic("camera", "") + "<span><b>Skåltimmen</b>" + (h.group_name ? "<small>" + esc(h.group_name) + "</small>" : "") + "</span></span>");
     top.appendChild(cd);
     var inset = el("div", "bsk-inset"), lab = el("p", "bsk-lab", "1/2 · Bakkameran: visa var ni är");
     var shut = el("button", "bsk-shut"); shut.type = "button"; shut.setAttribute("aria-label", "Ta bilden");
@@ -192,7 +192,7 @@
 
   /* ---------- group mode: Av · Helg · Varje kväll ---------- */
   var MODES = [["off", "Av"], ["helg", "Helg"], ["alla", "Varje kväll"]];
-  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gänget är ute.",
+  var HELP = { off: "Ingen slumpad skåltimme. Chefen blåser själv.", helg: "En hemlig tid fre + lör 21–00:30. Bara när minst två i gruppen är ute.",
     alla: "En hemlig tid varje kväll 20–01. Ingen vet när – inte ens chefen." };
   function modeRow(root, g, d, oldRow) {
     if (!on() || !A || !root || !g) return false;
@@ -214,9 +214,9 @@
     function set(m) {
       seg.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
       A.rpc("bold_skal_mode_set", { p_group_id: g.id, p_mode: m }).then(function (r) {
-        if (r.error) { A.toast("Det gick int' att ändra just nu.", { err: true }); load(); return; }
+        if (r.error) { A.toast("Det gick inte att ändra just nu.", { err: true }); load(); return; }
         var x = A.parseData(r.data) || {}; paint(x.mode, true);
-        A.toast(x.mode === "helg" ? DIALEKT.v("bold_skal.skaltimmen_kommer_i", 0, {}, "🎲 Skåltimmen kommer i helgen. Ingen vet när!") : x.mode === "alla" ? DIALEKT.v("bold_skal.skaltimmen_kan_komma", 0, {}, "🎲 Skåltimmen kan komma vilken kväll som helst.") : "🎲 Slumpen ä avstängd.", { cls: "skal", ms: 4500 });
+        // r-clean (R-72): no pop-up: the line under the three buttons already says it (the pop-up lay over the buttons)
         log("mode", { m: x.mode });
       });
     }

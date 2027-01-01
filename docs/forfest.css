@@ -183,7 +183,7 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 /* the start button stays in reach (T12 #4: names, level, play): sticky at the bottom of the scrolling start screen */
 .ff-start>.ff-gob,.ff-start>.ff-reset{position:sticky;bottom:4px;z-index:2;box-shadow:0 -8px 24px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.3)}
 .ff-gob,.ff-reset{width:100%;min-height:56px;font-size:var(--fs-18)}
-.ff-gob:disabled{opacity:.5;cursor:default}
+.ff-gob:disabled{background:var(--ds-raised);color:var(--ds-text-2);border-color:var(--ds-border-2);cursor:default}   /* solid: it lies on the cards while they scroll (R-42) */
 .ff-link{align-self:center;min-height:44px;padding:0 14px;border:0;background:none;color:var(--ff-on);font-size:var(--fs-s);font-weight:600;text-decoration:underline}
 .ff-soundrow{display:flex;justify-content:center}
 /* game: foot, pass, never again, timer */
@@ -233,3 +233,18 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 @media (prefers-reduced-motion: no-preference){ .ff.t-kung .ffk-face.last{animation:ffkDrop var(--m-5) var(--e-std) both} }
 @keyframes ffkDrop{from{opacity:0;transform:translateY(-40px) scale(.9)}to{opacity:1;transform:none}}
 @media (max-width:360px){ .ff-seg,.ff-packs{grid-template-columns:1fr} }
+
+/* r-games R-42 (26 Dec 2026): level + penalty folded under "Fler val"; one "Avsluta" in the game */
+.ff-more{background:rgba(255,255,255,.06);border:1px solid var(--ds-border);border-radius:var(--r-lg)}
+.ff-more summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none}
+.ff-more summary::-webkit-details-marker{display:none}
+.ff-more summary b{font-size:var(--fs-16)}
+.ff-more summary span{margin-left:auto;font-size:var(--fs-14);font-weight:600;color:var(--amber-2)}
+.ff-more summary::after{content:"";flex:0 0 auto;width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 0}
+.ff-more[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.ff-more .ff-sec{background:transparent;border:0;border-top:1px solid var(--ds-border);border-radius:0}
+.ff-more .ff-sec h2{margin-bottom:8px}
+.ff-top .ff-back{padding:0;width:44px;font-size:var(--fs-28);line-height:1}
+.ff-top .ff-end{background:rgba(0,0,0,.34)}
+.ff-end[hidden]{display:none}
+.ff.t-end .ff-pass,.ff.t-end .ff-next{visibility:hidden}

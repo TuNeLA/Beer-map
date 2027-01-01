@@ -87,10 +87,10 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
           res.push(items.map((x) => x.text));
         }
         const all = [].concat.apply([], res);
-        return { bad: all.filter((t) => bad.test(t)), hint: res.every((l) => l.some((t) => /^7 ute – gå med i ett gäng för att se namn$/.test(t))), first: res.map((l) => l[0]) };
+        return { bad: all.filter((t) => bad.test(t)), hint: res.every((l) => l.some((t) => /^7 ute – gå med i en grupp för att se namn$/.test(t))), first: res.map((l) => l[0]) };
       });
       ok("N P1-5 header says 7 ute → no 'nobody here' line in the ticker (8 builds)", r.bad.length === 0, r.bad.slice(0, 4));
-      ok("N P1-5 no named pins → '7 ute – gå med i ett gäng för att se namn' in every build", r.hint, r.first);
+      ok("N P1-5 no named pins → '7 ute – gå med i en grupp för att se namn' in every build", r.hint, r.first);
       await ctx.close();
     }
 
@@ -123,7 +123,7 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
           sw: document.documentElement.scrollWidth, vw: innerWidth, card: !!card };
       });
       await shot(page, "J-joined-" + w);
-      ok("J P1-6 joined, primary 'Till kartan – se gänget' visible in view (" + w + ")", st.joined && st.go === "Till kartan – se gänget" && st.goVis && st.primary && st.goInView, st);
+      ok("J P1-6 joined, primary 'Till kartan – se gruppen' visible in view (" + w + ")", st.joined && st.go === "Till kartan – se gruppen" && st.goVis && st.primary && st.goInView, st);
       ok("J P1-6 install guide is optional: folded, not shown (" + w + ")", st.folded && !st.guideShown, st);
       ok("J P1-6 no horizontal scroll (" + w + ")", st.sw <= st.vw, st);
       if (w === 390) {
@@ -131,7 +131,7 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
         await wait(page, 3000);
         const intro = await page.evaluate(() => { const r = document.getElementById("intro"); return { shown: !!r && !r.hidden, card: !!document.getElementById("jn-wel"), steps: [...document.querySelectorAll("#intro .intro-steps li")].map((l) => l.textContent) }; });
         ok("J P1-6 'Till kartan' closes the card", !intro.card, intro);
-        ok("J P1-6 intro after a join: no 'Gå med i en grupp' step", intro.shown && intro.steps.length >= 2 && !intro.steps.some((t) => /Gå med i en grupp/.test(t)), intro);
+        ok("J P1-6 after a join there is no intro card at all: the map is next (r-join R-19; was: the intro without the 'Gå med i en grupp' step)", !intro.shown, intro);
         await page.goto(BASE); await wait(page, 4000);   // the next open (no ?join): intro not finished yet
         const inst = await page.evaluate(() => ({ want: window.INSTALL1 && window.INSTALL1.want ? window.INSTALL1.want() : null, wall: [...document.querySelectorAll("[class*='mn-inst']")].some((e) => e.getClientRects().length > 0) }));
         ok("J P1-6 next open: no install wall after a join", inst.want === false && !inst.wall, inst);
@@ -238,6 +238,8 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
       // back closes the strip (one history step, the page stays)
       const url0 = page.url();
       await page.evaluate(() => window.BARSPLUS.onBeerAccepted({ beer_count: 2 })); await wait(page, 1800);
+      // R-29 (I-167): the slim line blocks nothing and takes no history step; the full panel ("Sök") does
+      await page.evaluate(() => { const b = document.querySelector("[data-bmp-full]"); if (b) b.click(); }); await wait(page, 400);
       const up2 = await page.evaluate(() => { const s = document.querySelector(".bp-strip"); return !!s && !s.hidden; });
       await page.evaluate(() => history.back()).catch(() => {}); await wait(page, 900);
       const b2 = await page.evaluate(() => { const s = document.querySelector(".bp-strip"); return { closed: !s || s.hidden, url: location.href }; }).catch(() => ({ closed: false, url: "gone" }));

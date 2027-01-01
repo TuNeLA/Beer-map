@@ -69,7 +69,7 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
       await play(page, "vem"); await page.waitForSelector(".sp-p-lobby .sp-wait", { timeout: 20000 }).catch(() => {}); await wait(page, 500);
       ok("lobby (guest): no game content and no Start button (guard)", !(await vis(page, ".sp-white, .sp-black, .sp-opt, .sp-qo")) && !(await vis(page, ".sp-p-lobby .sp-main")), await txt(page, ".sp-foot"));
       const w = await txt(page, ".sp-warn");
-      ok("GR-20 guest lobby: 'Säg till gänget', no '📣 Kalla in' (a guest has no such button)", /Säg till gänget/.test(w) && !/Kalla in/.test(w), w);
+      ok("GR-20 guest lobby: 'Säg till gruppen', no '📣 Samla gruppen' (a guest has no such button)", /Säg till gruppen/.test(w) && !/Samla gruppen/.test(w), w);
       const how = await txt(page, ".sp-how");
       // bgissa (I-164 Wave B): Vem is a guess mode now (points for a right guess, no penalty): the rules say so, still no Utmaning variant
       ok("GR-13 lobby rules: guess points, no penalty, not one Utmaning variant", /gissning/.test(how) && /Ingen tar straff/.test(how) && !/knäböj|komplimang|honnör/.test(how), how);

@@ -13,10 +13,13 @@
      legal price level (Foursquare "price" = Premium tier only; Overture and OSM have none; Google Places may not be shown on a
      non-Google map). Restaurants get no $ until we have data.
      LEGAL (Alkohollagen 7 kap.): neutral info on ONE card. No ranking, no "cheapest" list, no filter, no push.
-   - popupHTML: (1) an .ev-line under the title "[food] Pizza · Kebab · $$ · Öppet nu · stänger 22:00" and (2) a block for the
-     Info fold: chips (Avhämtning, Uteservering, diet, wheelchair), website / phone buttons (PNI icons), source line
+   - popupHTML: (1) an .ev-line under the title "[food] Pizza · Kebab · Öppet nu · stänger 22:00" (a bar: only the food, in Info; no
+     "$$" since R-25) and (2) a block for the Info fold: chips (Avhämtning, Uteservering, diet, wheelchair), website / phone buttons (PNI icons), source line
      "Data: © OpenStreetMap" (+ "· Overture Maps" when a field came from there). A tile not loaded yet = the parts fill in a moment later.
    - API for RPC: PN.rpc / PN.parseData / PN.LIVE / PN.s.authed (app-core), or init(api) with the app api.
+   R-25 (I-167, 26 Dec, picture designs/1): the bar card = wooden header, THREE FACTS (Öppet till · Stor stark · Kö), the buttons, ONE
+   list of people, tonight's event, then the rest. arrange() moves the finished parts of PNDS.barSheet (never rebuilds them: the
+   modules repaint their own nodes). A fact is a button: it opens the place where you see more or report it. Look: barcard.css.
    Missing files / RPC = the card hides quietly. Never breaks the map. Classes: plc-* (pc-* belongs to js/profilecard.js).
    I-132 "På kran" (lane beerui): docs/data/beer/taps.json (read once) says which bars have a tap list. Only for such a bar the beer
    library loads (PN.beerlib) and a row goes right under the action row (after the photos) of the card that holds this place's
@@ -227,7 +230,7 @@
   }
   // The popup line under the title. withHours: false when js/barinfo.js shows the hours already.
   function lineInner(place, i, lv, withHours) {
-    return [cuisineHTML(i), priceHTML(lv), withHours ? hoursHTML(hoursText(statusFor(place, i))) : ""].filter(Boolean).join(DOT);
+    return [cuisineHTML(i), priceHTML(lv), withHours && !isDrink(place) ? hoursHTML(hoursText(statusFor(place, i))) : ""].filter(Boolean).join(DOT);
   }
   function barinfoHasHours(place) { try { var o = O(); return !!(o && o.barStatus && o.barStatus(place)); } catch (e) { return false; } }
   function lineHTML(place, i, lv) {
@@ -247,8 +250,8 @@
   }
   function each(sel, fn) { try { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); } catch (e) {} }
   function attr(id) { return '"' + String(id).replace(/["\\]/g, "") + '"'; }
-  function fill(place, i, lv) {
-    each("[data-plc-line=" + attr(place.id) + "]", function (el) { var h = lineInner(place, i, lv, !barinfoHasHours(place)); el.innerHTML = h; el.hidden = !h; });
+  function fill(place, i) {
+    each("[data-plc-line=" + attr(place.id) + "]", function (el) { var h = lineInner(place, i, null, !barinfoHasHours(place)); el.innerHTML = h; el.hidden = !h; });
     each("[data-plc-more=" + attr(place.id) + "]", function (el) { var h = moreInner(place, i); el.innerHTML = h; el.hidden = !h; });
   }
 
@@ -271,9 +274,9 @@
   function popupHTML(place) {
     if (!place || place.id == null || place.arena || !(place.place || DRINK[place.type])) return "";
     css();
-    var i = infoSync(place), lv = priceSync(place), a = app();
-    if (i === undefined || (isDrink(place) && a && a.LIVE && !prices[priceBox(place)])) load(place).then(function (d) { fill(place, d.info, d.price); });
-    return lineHTML(place, i || null, lv) + moreHTML(place, i || null) + tapSlot(place);
+    var i = infoSync(place);
+    if (i === undefined) info(place).then(function (d) { fill(place, d); }, function () {});
+    return lineHTML(place, i || null, null) + moreHTML(place, i || null) + tapSlot(place);
   }
   /* ---------- I-132: På kran ---------- */
   var tapIx = null, tapIxP = null;
@@ -299,7 +302,7 @@
     return null;
   }
   function tapFill(id, n) {
-    var bs = tapCard(id), at = bs && (bs.querySelector(".pn-bs-photos") || bs.querySelector(".pp-act"));
+    var bs = tapCard(id), at = bs && (bs.querySelector(":scope > .pn-bs-photos") || [].slice.call(bs.querySelectorAll(":scope > .sa-evl, :scope > .pn-bs-hero")).pop() || bs.querySelector(".pp-act"));   // R-25: under the people and tonight's event
     if (!bs || !at || !at.parentNode || !window.PN || !PN.beerlib) {
       var marks = document.querySelectorAll("[data-plc-more=" + attr(id) + "]"), done = marks.length > 0 && !bs && Array.prototype.every.call(marks, function (m) { var c = m.closest(".bs"); return !c || c.querySelector("[data-plc-tap]"); });
       if (!done && n < 40) setTimeout(function () { tapFill(id, n + 1); }, 200);   // the card is drawn a moment after popupHTML
@@ -326,6 +329,156 @@
       var st = document.createElement("style"); st.id = "placecard-css"; st.textContent = CSS; document.head.appendChild(st);
     } catch (e) {}
   }
+
+  /* ---------- R-25: three facts, then the buttons, then one list of people ---------- */
+  function kid(p, sel) { for (var c = p && p.firstElementChild; c; c = c.nextElementSibling) if (c.matches(sel)) return c; return null; }
+  function kids(p, sel) { return [].filter.call(p.children, function (c) { return c.matches(sel); }); }
+  function mk(tag, cls, html) { var e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  var ADD = function () { return L("Lägg till", "Add"); }, UNK = function () { return L("Okänt", "Unknown"); };
+  // → { l: label, v: value ("" = unknown), c: class, say: what a tap does }
+  function hoursFact(bar, bs) {
+    var o = O(), st = null; try { st = o && o.barStatus ? o.barStatus(bar) : null; } catch (e) { st = null; }
+    var more = !!bs.querySelector(".bi-info"), say = more ? L("Visa öppettiderna", "Show the opening hours") : "";
+    var f = function (l, v, c) { return { k: "hours", l: l, v: v, c: c || "", say: say }; };
+    if (!st || !st.known) return { k: "hours", l: L("Öppettider", "Hours"), v: "", c: "", say: bs.querySelector('[data-hva="fix"]') ? L("Lägg till öppettider", "Add the opening hours") : "" };
+    if (st.closedTonight) return f(L("Ikväll", "Tonight"), L("Stängt", "Closed"), "pn-bf-shut");
+    if (st.open && st.always) return f(L("Öppet", "Open"), L("Dygnet runt", "24 hours"));
+    if (st.open) return f(L("Öppet till", "Open until"), st.closeAt, st.closeIn <= 30 ? "pn-bf-warn" : "");
+    if (st.opensAt == null) return f(L("Just nu", "Right now"), L("Stängt", "Closed"), "pn-bf-shut");
+    var near = st.opensDay === 0 || (st.opensDay === 1 && st.opensIn < 720);
+    return f(L("Stängt till", "Closed until"), (near ? "" : (sv() ? DSV : DEN)[st.opensDow] + " ") + st.opensAt, "pn-bf-shut");
+  }
+  function priceFact(id, bs) {
+    var c = window.BARINFO && window.BARINFO._cache && window.BARINFO._cache[id], p = c && c.d && c.d.prices && c.d.prices.stor;
+    return { k: "price", l: L("Stor stark", "Large beer"), v: p && p.kr > 0 ? Math.round(p.kr) + " kr" : "", c: "", wait: !c,
+      say: bs.querySelector('[data-bia="price"]') ? L("Rapportera pris", "Report the price") : "" };
+  }
+  function queueFact(id, bs) {
+    var s = null; try { s = window.BARSPLUS && window.BARSPLUS.status ? window.BARSPLUS.status()[id] : null; } catch (e) { s = null; }
+    var v = s && { none: L("Ingen", "None"), short: L("Kort", "Short"), long: L("Lång", "Long") }[s.queue];
+    return { k: "queue", l: L("Kö", "Queue"), v: v || "", c: v ? "pn-bf-q-" + s.queue : "", say: bs.querySelector("[data-bpq]") ? L("Rapportera kön", "Report the queue") : "" };
+  }
+  function factHTML(f) {
+    var b = f.v ? esc(f.v) : f.wait ? "…" : esc(f.say ? ADD() : UNK());
+    var inner = "<small>" + esc(f.l) + "</small><b>" + b + "</b>", cls = "pn-bf-t " + (f.v ? f.c : "pn-bf-none");
+    if (!f.say) return '<div class="' + cls + '">' + inner + "</div>";
+    return '<button type="button" class="' + cls + '" data-bf="' + f.k + '" aria-label="' + esc(f.l + ": " + (f.v || UNK()) + ". " + f.say) + '">' + inner + "</button>";
+  }
+  function factsHTML(bar, bs) { var id = String(bar.id); return factHTML(hoursFact(bar, bs)) + factHTML(priceFact(id, bs)) + factHTML(queueFact(id, bs)); }
+  function smooth(e, block) {
+    var rm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (e) setTimeout(function () { try { e.scrollIntoView({ block: block || "center", behavior: rm ? "auto" : "smooth" }); } catch (x) {} }, 60);
+  }
+  function factTap(k, bs) {
+    var press = bs.querySelector(k === "price" ? '[data-bia="price"]' : k === "hours" && !bs.querySelector(".pn-bf-t:first-child:not(.pn-bf-none)") ? '[data-hva="fix"]' : null || "#none");
+    if (press) { press.click(); return; }
+    var d = bs.querySelector('details[data-fold="' + (k === "queue" ? "bp" : "mer") + '"]'); if (!d) return;
+    d.open = true;
+    smooth(d.querySelector(k === "queue" ? ".bp-qs" : ".bi-info"), k === "queue" ? "center" : "start");
+  }
+  // one list of people: a friend row says when they came (check-in or first pin here), never how many drinks; first here = first
+  function came(bar, list) {
+    var t = {}, cis = [], add = function (n, at) { n = String(n || "").trim(); var d = Date.parse(at); if (n && isFinite(d) && (!t[n] || d < t[n])) t[n] = d; };
+    (list || []).forEach(function (b) { if (b && b.friend_name && !b.is_mine) add(b.friend_name, b.created_at); });
+    try { cis = window.PNCROWD.cisAt(bar, window.PN.s.checkins || []); } catch (e) { cis = []; }
+    cis.forEach(function (c) { if (c && c.is_friend && !c.is_mine) add(c.name, c.created_at); });
+    return t;
+  }
+  function people(bs, hero, bar, list) {
+    var box = kid(hero, ".pn-bs-frs"), rows = box ? kids(box, ".pn-bs-fr2") : [], t = came(bar, list), meter = kid(bs, ".pn-meter") || kid(hero, ".pn-meter");
+    var more = box && kid(box, ".pn-bs-more"), hidden = more ? parseInt(more.textContent.replace(/\D+/g, ""), 10) || 0 : 0;
+    if (more) more.remove();
+    rows.forEach(function (r) {
+      var b = r.querySelector(".pn-bs-ft > b"), s = r.querySelector(".pn-bs-fs"), at = b && t[b.textContent.trim()]; if (!s || !at) return;
+      r._at = at;
+      s.textContent = L("Kom ", "Came ") + (window.U && U.timeHM ? U.timeHM(new Date(at).toISOString()) : ""); s.removeAttribute("aria-label");
+    });
+    rows.sort(function (a, b) { return (a._at || Infinity) - (b._at || Infinity); }).forEach(function (r) { box.appendChild(r); });
+    // everybody else = the last row of the same card (the "Folk här" fold: its wall and its taps stay)
+    var d = bs.querySelector('details.pp-fold[data-fold="here"]'), me = (list || []).some(function (b) { return b && b.is_mine; });
+    if (d) {
+      var n = meter ? +meter.getAttribute("data-n") || (list || []).length : (list || []).length, rest = Math.max(n, (list || []).length) - rows.length - (me ? 1 : 0);
+      var sum = d.querySelector("summary"), num = !!meter;   // no number below 3 people (gw): then the row says "Folk här"
+      if (rest <= 0 && rows.length && !hidden) d.remove();
+      else {
+        var w = L("- En Två Tre Fyra Fem Sex Sju Åtta Nio Tio Elva Tolv", "- One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve").split(" ")[rest] || String(rest), alone = rest <= 0;
+        var ti = !num || alone ? (alone && me ? L("Du är här", "You are here") : L("Folk här", "People here")) : rows.length ? w + L(" till", " more") : w + L(" här", " here");
+        var su = alone && me ? L("Dina vänner ser det", "Your friends see it") : hidden ? L("Vänner och andra", "Friends and others") : L("Inte i dina grupper", "Not in your groups");
+        sum.innerHTML = '<span class="pn-bp-n" aria-hidden="true">' + (num && !alone ? "+" + rest : ico(alone ? "user" : "users")) + '</span><span class="pn-bp-t"><span class="pp-sec-h">' + esc(ti) + "</span><small>" + esc(su) +
+          '</small></span><span class="pf-chev" aria-hidden="true">›</span>';
+        d.classList.add("pn-bp-rest"); hero.appendChild(d);
+      }
+    }
+    if (meter) hero.before(meter);
+    else if (hero.querySelector(".pn-bs-fr2, .pn-bp-rest")) hero.before(mk("h3", "pn-bp-h", esc(L("Här nu", "Here now"))));
+  }
+  // tonight's event: when, who goes, "Jag går" (js/evsheet.js owns the state). An event it does not know keeps its old row.
+  function evRow(row) {
+    var E = window.EVSHEET, b = row.querySelector("[data-evgo]"), id = b ? b.getAttribute("data-evgo") : row.getAttribute("data-bfev"), x = E && E.brief ? E.brief(id) : null;
+    if (!x) return;
+    row.setAttribute("data-bfev", id); row.classList.add("pn-bf-ev", "area-event");
+    row.innerHTML = '<button type="button" class="pn-bf-evo" data-bfevo="' + esc(id) + '"><span class="pn-bf-evi" aria-hidden="true">' + x.icon + '</span><span class="pn-bf-evt"><b>' + esc(x.title) + " " + esc(x.time) +
+      "</b><small>" + esc([x.day, x.who].filter(Boolean).join(" · ")) + "</small></span></button>" + (x.can ? '<button type="button" class="evs-gar' + (x.mine ? " evs-on" : "") + '" data-bfevg="' + esc(id) + '" aria-pressed="' + !!x.mine +
+      '" aria-label="' + esc(L("Jag går", "I'm going") + ": " + x.title) + '">' + (x.mine ? ico("check") : "") + "<span>" + esc(L("Jag går", "I'm going")) + "</span></button>" : "");
+  }
+  var cards = {};   // bar id → the bar of the open card (live() needs the same row that the card was drawn with)
+  function arrange(html, bar, list) {
+    try {
+      if (!bar || bar.id == null || bar.arena) return html;
+      var tp = document.createElement("template"); tp.innerHTML = html;
+      var bs = tp.content.firstElementChild, head = bs && kid(bs, ".bs-head"); if (!head || !bs.classList.contains("pn-bs7") || bs.hasAttribute("data-bfid")) return html;
+      css(); bs.setAttribute("data-bfid", String(bar.id)); cards[String(bar.id)] = bar;
+      var hero = kid(bs, ".pn-bs-hero"), act = kid(bs, ".pp-act"), care = kid(bs, ".pp-care1"), at = head;
+      var put = function (e) { if (e) { at.after(e); at = e; } };
+      if (isDrink(bar)) {
+        bs.classList.add("pn-bf-on");
+        var oh = head.querySelector(".bs-meta .pn-bs-oh"), prev = oh && oh.previousSibling, next = oh && oh.nextSibling;   // the hours are the first fact now
+        if (oh) { if (prev && prev.nodeType === 3 && /^\s*·\s*$/.test(prev.nodeValue)) prev.remove(); else if (next && next.nodeType === 3 && /^\s*·\s*$/.test(next.nodeValue)) next.remove(); oh.remove(); }
+        put(mk("div", "pn-bf", factsHTML(bar, bs)));
+        var food = kid(bs, ".plc-line"), inf = kid(bs, ".pn-bs-info"); if (food && inf) inf.insertBefore(food, inf.firstChild);
+      } else put(kid(bs, ".plc-line"));
+      put(act); put(care);
+      if (!hero) hero = mk("div", "pn-bs-hero");
+      var ic = kid(hero, ".bs-icons"); if (ic) ic.remove();   // king, owner, dance floor and queue: each has its own words in the card
+      put(hero); people(bs, hero, bar, list); if (!hero.children.length) { at = hero.previousElementSibling; hero.remove(); }
+      kids(bs, ".sa-evl").forEach(function (e) { evRow(e); put(e); });
+      kids(bs, ".ev-line:not(.sa-evl):not(.plc-line)").forEach(function (e) { if (!e.classList.contains("pn-bs-photos")) put(e); });
+      put(kid(bs, ".pn-bs-photos"));
+      var folds = kid(bs, ".pp-folds:not(.pn-bs-folds2)"); if (folds && !folds.children.length) folds.remove();
+      setTimeout(watch, 0);
+      return bs.outerHTML;
+    } catch (e) { return html; }
+  }
+  // the modules repaint their own nodes (barinfo: the price answer; hoursvote: new hours): the facts follow
+  function live(root) {
+    [].forEach.call(root.querySelectorAll(".bs[data-bfid]"), function (bs) {
+      var box = kid(bs, ".pn-bf"), id = bs.getAttribute("data-bfid"), bar = box && cards[id]; if (!bar) return;
+      var h = factsHTML(bar, bs); if (box._h !== h) { if (box._h !== undefined || box.innerHTML !== h) box.innerHTML = h; box._h = h; }
+    });
+  }
+  function onCard(e) {
+    var t = e.target && e.target.closest ? e.target : null, bs = t && t.closest(".bs[data-bfid]"), x; if (!bs) return;
+    if ((x = t.closest("[data-bf]"))) { e.stopPropagation(); factTap(x.getAttribute("data-bf"), bs); }
+    else if ((x = t.closest("[data-bfevg]"))) { e.stopPropagation(); window.EVSHEET.go(x.getAttribute("data-bfevg")); }
+    else if ((x = t.closest("[data-bfevo]"))) { e.stopPropagation(); x = x.getAttribute("data-bfevo"); try { window.PN.map.closePopup(); } catch (z) {} window.EVSHEET.openDetail(x); }
+  }
+  function watch() {
+    each(".leaflet-popup:has(.bs[data-bfid])", function (root) {
+      live(root); if (root._bfOn) return; root._bfOn = true;
+      root.addEventListener("click", onCard);
+      var tm = 0; new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(function () { live(root); }, 40); }).observe(root, { childList: true, subtree: true });
+    });
+  }
+  if (window.addEventListener) window.addEventListener("pn:evgo", function () { each(".bs[data-bfid] > .sa-evl", evRow); });
+  function hook() {
+    var P = window.PNDS; if (!P || !P.barSheet) return false;
+    if (P.barSheet._r25) return true;
+    var b0 = P.barSheet, f = function (html, bar, list) { return arrange(b0.call(this, html, bar, list), bar, list); };
+    for (var k in b0) if (Object.prototype.hasOwnProperty.call(b0, k)) f[k] = b0[k];   // keep the marks of barcard / walktime / barinfo
+    f._r25 = true; P.barSheet = f; return true;
+  }
+  // after the other wraps (barcard.js, walktime.js, barinfo.js): they work on the old order, this one is the last
+  (function late() { if (!window.setInterval) return; var n = 0, iv = window.setInterval(function () { if ((document.readyState !== "loading" && hook()) || ++n > 80) window.clearInterval(iv); }, 120); })();
 
   if (window.PN) PN.placecard = {
     render: render, popupHTML: function (bar) { try { return popupHTML(bar); } catch (e) { return ""; } },

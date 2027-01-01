@@ -107,7 +107,7 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       await boot(page); await wait(page, 4000);
       await page.evaluate(() => window.MOMENTS.open(102)); await wait(page, 700);
       const h = await page.evaluate(() => ({ q: document.querySelector(".mo-q").textContent, o: [...document.querySelectorAll(".mo-opt")].map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), Math.round(r.top), r.height >= 55.5, r.right <= innerWidth]; }) }));
-      ok(`GM7 Halvtid: 3 options in one row, ≥ 56 px, inside the screen @${w}`, h.q === "När ä sista person hemma?" && h.o.length === 3 && new Set(h.o.map((x) => x[1])).size === 1 && h.o.every((x) => x[2] && x[3]), h);
+      ok(`GM7 Halvtid: 3 options in one row, ≥ 56 px, inside the screen @${w}`, /^När (är|ä) sista person hemma\?$/.test(h.q) && h.o.length === 3 && new Set(h.o.map((x) => x[1])).size === 1 && h.o.every((x) => x[2] && x[3]), h);
       await shot(page, "halvtid-" + w);
       await page.evaluate(() => window.MOMENTS.open(103)); await wait(page, 700);
       const b = await page.evaluate(() => ({ lead: document.querySelector(".mo-sub").textContent, q: document.querySelector(".mo-q").textContent, btn: !!document.querySelector('.mo [data-mo-a="done"].mo-pri') }));
@@ -124,7 +124,7 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       await boot(page); await wait(page, 4000);
       await page.evaluate(() => window.MOMENTS.open(104)); await wait(page, 700);
       const a = await page.evaluate(() => ({ q: document.querySelector(".mo-q").textContent, m: (document.querySelector(".mo-mission") || {}).textContent, done: !!document.querySelector('.mo [data-mo-a="done"]') }));
-      ok(`GM7 agent: "Du ä kvällens hemliga agent" + the mission + Klart @${w}`, /hemliga agent/.test(a.q) && /Kexchoklad eller Japp/.test(a.m || "") && a.done, a);
+      ok(`GM7 agent: "Du är kvällens hemliga agent" + the mission + Klart @${w}`, /hemliga agent/.test(a.q) && /Kexchoklad eller Japp/.test(a.m || "") && a.done, a);
       await shot(page, "agent-me-" + w);
       await ctx.close();
     }
@@ -137,12 +137,12 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       await shot(page, "agent-secret-390");
       await page.evaluate(() => document.querySelector('.mo [data-mo-a="reveal"]').click()); await wait(page, 800);
       const v = await page.evaluate(() => ({ q: document.querySelector(".mo-q").textContent, faces: [...document.querySelectorAll(".mo-opt")].map((b) => b.textContent.trim()) }));
-      ok("GM7 Avslöja → moment_reveal → vote: the faces without me", S.calls.some((x) => x[0] === "moment_reveal") && /Vem ä agenten/.test(v.q) && v.faces.length === 3 && !v.faces.some((f) => /Anton|Du/.test(f)), v);
+      ok("GM7 Avslöja → moment_reveal → vote: the faces without me", S.calls.some((x) => x[0] === "moment_reveal") && /Vem (är|ä) agenten/.test(v.q) && v.faces.length === 3 && !v.faces.some((f) => /Anton|Du/.test(f)), v);
       await shot(page, "agent-vote-390");
       S.rounds[0] = Object.assign(S.rounds[0], { phase: "done", agent_k: OS, mission: 7, answer: { v: OS, votes: 3, right: 0, done: true, won: true } });
       await page.evaluate(() => window.MOMENTS.poll()); await wait(page, 800);
       const d = await page.evaluate(() => document.querySelector(".mo").innerText);
-      ok("GM7 agent result: 'Agenten var Oskar!' + mission + 'Agenten vann'", /Agenten var Oskar!/.test(d) && /Uppdraget: Säg "det ä fakta"/.test(d) && /Agenten vann/.test(d), d);
+      ok("GM7 agent result: 'Agenten var Oskar!' + mission + 'Agenten vann'", /Agenten var Oskar!/.test(d) && /Uppdraget: Säg "det är fakta"/.test(d) && /Agenten vann/.test(d), d);
       await shot(page, "agent-done-390");
       await ctx.close();
     }
@@ -161,7 +161,7 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       const { ctx, page } = await setup(browser, 390, [], { room: { id: "r1", code: "WXYZ", game: "imposter", host_name: "Oskar", n: 3, is_in: false } });
       await boot(page); await wait(page, 2000);
       const t = await page.evaluate(async () => { const b = window.MOMENTS.roomCard({ id: "11111111-2222-3333-4444-555555555555", name: "Ludvika Lager" }); document.body.appendChild(b); await new Promise((r) => setTimeout(r, 800)); return { t: b.textContent, hidden: b.hidden }; });
-      ok("GM4 room card: 'Partyspel pågår · Imposter' + 'Oskar ä värd · 3 med · Hoppa in'", /Partyspel pågår · Imposter/.test(t.t) && /Oskar ä värd · 3 med · Hoppa in/.test(t.t) && !t.hidden, t);
+      ok("GM4 room card: 'Partyspel pågår · Imposter' + 'Oskar är värd · 3 med · Hoppa in'", /Partyspel pågår · Imposter/.test(t.t) && /Oskar (är|ä) värd · 3 med · Hoppa in/.test(t.t) && !t.hidden, t);
       await ctx.close();
     }
     /* the morning report: the bet card + Oraklet for the right picker */

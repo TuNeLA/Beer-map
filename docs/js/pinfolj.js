@@ -82,7 +82,7 @@
         var nk = String(pin.night || "");
         if (U.ls.get("olnu.pinFolj.told", "") !== nk) {   // one short note per night, the first time
           U.ls.set("olnu.pinFolj.told", nk);
-          A.toast("Din pin flyttade med dig. Bara vänner och gänget ser det.", { id: "pf-moved", ms: 4000 });
+          A.toast("Din pin flyttade med dig. Bara vänner och gruppen ser det.", { id: "pf-moved", ms: 4000 });
         }
         try { A.refresh(); } catch (e) {}
       } else if (d.ok) st.run = null;                                            // the server sees it as near
@@ -100,11 +100,11 @@
       var v = b.getAttribute("aria-checked") !== "true";
       setOn(v); b.setAttribute("aria-checked", String(v));
       var dot = b.querySelector(".switch"); if (dot) dot.setAttribute("aria-checked", String(v));
-      A.toast(v ? I18N.L("Pinnen följer med dig när appen ä öppen.", "The pin follows you while the app is open.") : I18N.L("Pinnen stannar där du loggade senast.", "The pin stays where you last logged."), { id: "pf-set", ms: 3000 });
+      A.toast(v ? I18N.L("Pinnen följer med dig när appen är öppen.", "The pin follows you while the app is open.") : I18N.L("Pinnen stannar där du loggade senast.", "The pin stays where you last logged."), { id: "pf-set", ms: 3000 });
     });
     // under the auto check-in row (same "Karta – incheckning" group) when it is there
     var ac = body.querySelector(".ac-hint");
-    var row = el("div", { class: "row pf-set" }, [b]), hint = el("p", { class: "muted pf-hint", text: I18N.L("Gänget ser var du ä nu. Vänner utanför gänget och andra ser bara området eller krogen, utan namn. Aldrig i spökläge eller hemma.", "The crew sees where you are now. Friends outside the crew and others see only the area or the bar, no name. Never in ghost mode or at home.") });   // fixC N-19: the T-09 rule
+    var row = el("div", { class: "row pf-set" }, [b]), hint = el("p", { class: "muted pf-hint", text: I18N.L("Gruppen ser var du är nu. Vänner utanför gruppen och andra ser bara området eller krogen, utan namn. Aldrig i spökläge eller hemma.", "The group sees where you are now. Friends outside the group and others see only the area or the bar, no name. Never in ghost mode or at home.") });   // fixC N-19: the T-09 rule
     if (ac && ac.parentNode === body) { ac.after(row); row.after(hint); } else { body.appendChild(row); body.appendChild(hint); }
   }
 

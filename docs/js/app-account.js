@@ -142,6 +142,13 @@
       });
     });
   }
+  // R-11: the account came by a code that cannot carry the home zone: one line, once
+  function askHemzon() {
+    if (U.ls.get("olnu.hzAsk", "") !== "1" || !window.HOMEZONE || !window.HOMEZONE.open) return;
+    U.ls.del("olnu.hzAsk");
+    if (U.ls.getJSON("olnu.home", null)) return;
+    toast(I18N.L("Hemma-området följde inte med. Sätt det igen på den här telefonen.", "The home area did not come along. Set it again on this phone."), { id: "hz", ms: 15000, action: { label: I18N.L("Sätt hemma-område", "Set home area"), fn: function () { window.HOMEZONE.open(); } } });
+  }
   function signIn() {
     if (!PN.s.client || PN.s.movedState) return Promise.resolve();
     if (signingIn) return signingIn;
@@ -159,7 +166,7 @@
       PN.s.publicOn = false; clearTimeout(PN.s.pubTimer); PN.s.pubTimer = null;   // ⚡ SPEED: the account exists now
       toastClear("auth");
       var uid = storedUid(); if (uid) U.ls.set("olnu.uid", uid);
-      resumeNotify();
+      resumeNotify(); sendMark(); setTimeout(askHemzon, 4000);
       if (PUSH_ON) window.PUSH.resync(rpc, CFG.VAPID_PUBLIC_KEY).then(function () { if (PN.s.lastLoc) window.PUSH.setLocation(rpc, PN.s.lastLoc.lat, PN.s.lastLoc.lng); });
       startPoll();
       var firstPoll = refresh();   // smooth: pins first, the ~30 module calls after
@@ -196,16 +203,23 @@
     return a && typeof a === "object" && a.refresh_token ? a : null;
   }
   function storedUid() { var a = storedAuth(); return a && a.user && a.user.id ? String(a.user.id) : ""; }
-  function makeFlyttCode() {
+  // r-join R-10 / R-11: kind "home" / "inapp" = this browser keeps the account until the other side has it (settleExport), so the
+  // code has an end (x): a code used after this browser refreshed its session would close the session for both.
+  // Hemzon: the plain code says only "there was one" (hz); its place goes only into the encrypted ticket (sealed = true).
+  var LEFT_MS = 120000, INAPP_MS = 10 * 60000;
+  function sessionEnds(a) { return a && a.expires_at ? a.expires_at * 1000 : 0; }
+  function makeFlyttCode(kind, sealed) {
     var a = storedAuth(); if (!a) return null;
     var p = { v: 1, rt: String(a.refresh_token), u: storedUid() || null, name: getName() || null, ls: {} };
+    if (kind && sessionEnds(a)) p.x = kind === "inapp" ? Math.min(Date.now() + INAPP_MS, sessionEnds(a) - LEFT_MS) : sessionEnds(a) - LEFT_MS;
+    if (U.ls.getJSON("olnu.home", null)) { p.hz = 1; if (sealed) p.ls.home = U.ls.get("olnu.home", ""); }
     var code = b64urlEnc(JSON.stringify(p));
     FLYTT_KEYS.forEach(function (k) {
       var v = U.ls.get("olnu." + k, null);
       if (v == null || v === "") return;
       p.ls[k] = v;
       var c = b64urlEnc(JSON.stringify(p));
-      if (c.length > FLYTT_MAX) delete p.ls[k]; else code = c;
+      if (c.length > FLYTT_MAX + (sealed ? 400 : 0)) delete p.ls[k]; else code = c;
     });
     return code;
   }
@@ -220,7 +234,7 @@
       return p;
     } catch (e) { return null; }
   }
-  function flyttLink(code) { return location.origin + location.pathname + "?flytt=" + code; }
+  function flyttLink(code) { return window.OLNU_BASE() + "?flytt=" + code; }
   // Codes already tried in this browser (a short hash, never the token). A home-screen app that kept
   // ?flytt= in its start URL must not try the same (used) token on every launch.
   function rtHash(rt) { var h = 5381; for (var i = 0; i < rt.length; i++) h = ((h * 33) ^ rt.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -248,12 +262,13 @@
   function stopRefresh() { try { if (PN.s.client && PN.s.client.auth && PN.s.client.auth.stopAutoRefresh) Promise.resolve(PN.s.client.auth.stopAutoRefresh()).catch(function () {}); } catch (e) {} }
 
   // --- Import (new app / phone) ---
-  // Resolves "ok" | "same" | "tried" | "bad" | "net". Never touches the old session on failure.
+  // Resolves "ok" | "same" | "tried" | "late" | "bad" | "net". Never touches the old session on failure.
   function importFlytt(p) {
     if (!PN.s.client || !p) return Promise.resolve("bad");
     var cur = storedUid();
     if (cur && p.u && cur === String(p.u)) return Promise.resolve("same");
     if (flyttTried(p.rt)) return Promise.resolve("tried");
+    if (p.x && Date.now() > p.x) return Promise.resolve("late");
     var backup = U.ls.get(AUTH_KEY, null);
     var restore = function () { if (backup && !U.ls.get(AUTH_KEY, null)) U.ls.set(AUTH_KEY, backup); };
     return new Promise(function (resolve) {
@@ -264,10 +279,11 @@
           flyttMark(p.rt);
           var ls = p.ls && typeof p.ls === "object" ? p.ls : {};
           FLYTT_KEYS.forEach(function (k) { if (typeof ls[k] === "string") U.ls.set("olnu." + k, ls[k]); });
+          if (typeof ls.home === "string") U.ls.set("olnu.home", ls.home); else if (p.hz) U.ls.set("olnu.hzAsk", "1");   // R-11: Hemzon came along, or ask for it again
           if (validName(p.name)) U.ls.set("olnu.name", validName(p.name));
           ["olnu.moved", "olnu.movedTo", "olnu.movedU", "olnu.flyttPending"].forEach(U.ls.del);
           U.ls.set("olnu.flyttAsked", "1");
-          fin("ok"); return;
+          Promise.race([sayMoved(p.rt), wait(3000)]).then(function () { fin("ok"); }); return;
         }
         // A failed refresh makes supabase-js drop the session it had: put the old one back.
         restore();
@@ -285,8 +301,156 @@
   function flyttResultToast(res, hadAccount) {
     if (res === "bad") toast(hadAccount ? t("flyttBad") : t("flyttBadNew"), { err: true, ms: 8000, id: "flytt" });
     else if (res === "net") toast(t("flyttNet"), { err: true, ms: 8000, id: "flytt" });
+    else if (res === "late") toast(LATE(), { err: true, ms: 9000, id: "flytt" });
     else if (res === "same") toast(t("flyttSame"), { id: "flytt" });
   }
+  function LATE() { return I18N.L("Koden har gått ut. Öppna PintsNow där du var förut och gör en ny.", "The code is too old. Open PintsNow where you were before and make a new one."); }
+
+  /* ---------- r-join R-10 / R-11: did the other side take the account? ----------
+     After "Gör klart" (iPhone home screen) or "Öppna i Safari" (Messenger, Instagram) this browser still has the account. Before,
+     10 seconds in another app was enough to call it moved: a person who never finished the install lost the account. Now the side
+     that TOOK the account leaves a mark on the server (handover_put, id = sha256 of the move key, no content), and this side asks
+     for the mark (handover_status, 0175) before it lets go. No new SQL. */
+  function moveId(rt) {
+    var sub = window.crypto && window.crypto.subtle; if (!sub) return Promise.reject({ code: "none" });
+    return sub.digest("SHA-256", new TextEncoder().encode("pn-moved:" + rt)).then(function (h) {
+      var b = "", v = new Uint8Array(h); for (var i = 0; i < v.length; i++) b += String.fromCharCode(v[i]);
+      return btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    });
+  }
+  // the new side. The id waits in olnu.moveMark until the server has it (signIn sends it again).
+  function sayMoved(rt) { return moveId(rt).then(function (id) { U.ls.set("olnu.moveMark", id); return sendMark(); }).catch(function () {}); }
+  function sendMark() {
+    var id = U.ls.get("olnu.moveMark", ""); if (!id || !PN.s.client) return Promise.resolve();
+    return Promise.resolve(PN.s.client.rpc("handover_put", { p_id: id, p_box: "moved-moved-moved-moved-moved", p_src: "moved" })).then(function (r) {
+      if (r && (!r.error || /bad_ticket/.test(String(r.error.message || "")))) U.ls.del("olnu.moveMark");   // bad_ticket = it is there already
+    }).catch(function () {});
+  }
+  // the old side: "yes" | "no" | "net" (no contact) | "?" (this server or browser cannot tell: do as before)
+  function movedThere() {
+    var a = storedAuth(); if (!a) return Promise.resolve("?");
+    return moveId(String(a.refresh_token)).then(function (id) {
+      return Promise.race([fetch(CFG.SUPABASE_URL + "/rest/v1/rpc/handover_status", { method: "POST", body: JSON.stringify({ p_id: id }),
+        headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CFG.SUPABASE_ANON_KEY } }).then(function (r) {
+        if (!r.ok) return r.status >= 500 ? "net" : "?";
+        return r.json().then(function (v) { return v === "unknown" ? "no" : typeof v === "string" ? "yes" : "?"; }, function () { return "?"; });
+      }, function () { return "net"; }), wait(6000).then(function () { return "net"; })]);
+    }, function () { return "?"; });
+  }
+  var settling = null;
+  // last = the session here is about to end: decide now. "no" = nobody took it: the account stays here and the code is dead.
+  function settleExport(last) {
+    if (settling) return settling;
+    settling = movedThere().then(function (r) {
+      settling = null;
+      var pend = U.ls.getJSON("olnu.flyttPending", null); if (!pend || PN.s.movedState) return;
+      if (r === "yes" || r === "?") { finishExport(pend.kind, false); return showMoved().then(signIn); }
+      if (r === "no" && last) cancelExport();
+      if (r === "no" || !last) { startPoll(); refresh(); }
+    });
+    return settling;
+  }
+  function cancelExport() {
+    U.ls.del("olnu.flyttPending"); stripFlytt();
+    try { if (PN.s.client.auth.startAutoRefresh) Promise.resolve(PN.s.client.auth.startAutoRefresh()).catch(function () {}); } catch (e) {}
+  }
+  // The guides call this when they open: a move key lives as long as the session here, so start with a fresh one.
+  function freshSession() {
+    var a = storedAuth();
+    if (!a || !PN.s.client || flyttPendingNow() || sessionEnds(a) - Date.now() > 40 * 60000) return Promise.resolve();
+    return Promise.resolve(PN.s.client.auth.refreshSession()).then(function () {}, function () {});
+  }
+
+  /* ---------- r-join R-11: Messenger / Instagram -> Safari with the same account ----------
+     The link holds a key to the account, so: made only after the tap, in the part after # (never sent to a server, never in a log),
+     encrypted ticket on the server (js/handover.js mint), 10 minutes, one use (SQL 0590). The receiving page takes it out of the
+     address before any other work (below, at load). */
+  var APP_KEY = null;
+  try {
+    var mk = String(location.hash || "").match(/^#pn=([A-Za-z0-9_-]{43})&via=app$/);
+    if (mk) { APP_KEY = mk[1]; history.replaceState(history.state, "", location.pathname + location.search); }
+  } catch (e) {}
+  // query = "join=ABC234" (the invite goes along). Resolves the link; rejects = nothing changed here.
+  function safariLink(query) {
+    var H = window.HANDOVER;
+    if (!H || !H.mint || !storedAuth()) return Promise.reject({ code: "none" });
+    return freshSession().then(function () {
+      stopRefresh();
+      var p = readFlytt(makeFlyttCode("inapp", true)); if (!p) throw { code: "none" };
+      return H.mint(p, storedAuth(), "inapp");
+    }).then(function (sec) {
+      U.ls.setJSON("olnu.flyttPending", { at: Date.now(), kind: "inapp", u: storedUid() });
+      return window.OLNU_BASE() + (query ? "?" + query : "") + "#pn=" + sec + "&via=app";
+    }, function (e) { if (!flyttPendingNow()) cancelExport(); throw e; });
+  }
+  // The receiving side. A browser that already has an account keeps it (the ticket is not used): the invite in the link still works.
+  function takeAppLink(sec) {
+    var got = null, n = 0;
+    if (storedAuth() || !window.HANDOVER || !window.HANDOVER.take) return Promise.resolve();
+    var gone = function () { toast(I18N.L("Länken har gått ut eller är redan använd. Gå tillbaka och tryck Öppna i webbläsaren igen.", "The link is too old or already used. Go back and tap Open in the browser again."), { err: true, ms: 9000, id: "flytt" }); };
+    function go() {
+      return (got ? Promise.resolve(got) : window.HANDOVER.take(sec)).then(function (r) {
+        got = r;
+        return importFlytt(r.payload).then(function (res) {
+          if (res === "net") throw { code: "net" };
+          if (res !== "ok") { gone(); return; }
+          return Promise.race([Promise.resolve(rpcDone(r.id)), wait(3000)]).then(function () {
+            try { sessionStorage.setItem("olnu.flyttOk", validName(r.payload.name) || "-"); } catch (e) {}
+            var j = window.JOIN && window.JOIN.arr ? window.JOIN.arr() : null;   // the invite in this link: open its card again after the reload
+            location.replace(location.pathname + (j && j.code ? "?" + (j.kind === "ev" ? "ev=" : "join=") + j.code : ""));
+            return new Promise(function () {});
+          });
+        });
+      }).catch(function (e) {
+        if (e && e.code === "net" && n < 3) return wait([1000, 3000, 6000][n++]).then(go);
+        if (e && e.code === "net") toast(I18N.L("Ingen kontakt. Öppna länken igen när du har nät.", "No connection. Open the link again when you are online."), { err: true, ms: 9000, id: "flytt" }); else gone();
+      });
+    }
+    return go();
+  }
+  function rpcDone(id) { return PN.s.client.rpc("handover_done", { p_id: id }).then(function () {}, function () {}); }
+  // One block for every place that says "open in Safari" (invite card, install guide, Inställningar): the button, what goes along,
+  // then the two steps. The copy can fail after the server call (iOS wants it inside a tap): then the button copies on the next tap.
+  function safariNode(query) {
+    var app = /Android/i.test(navigator.userAgent || "") ? "Chrome" : "Safari", link = "";
+    var st = el("p", { class: "pn-saf-st", role: "status", hidden: "" });
+    var ol = el("ol", { class: "pn-saf-steps", hidden: "" }, [el("li", { text: I18N.L("Öppna " + app, "Open " + app) }),
+      el("li", { text: I18N.L("Håll fingret på adressfältet och välj Klistra in", "Hold the address bar and choose Paste") })]);
+    var say = function (x, bad) { st.hidden = false; st.textContent = x; st.classList.toggle("err", !!bad); };
+    var copied = function () { say(I18N.L("Länken är kopierad.", "The link is copied.")); ol.hidden = false; b.textContent = I18N.L("Kopiera länken igen", "Copy the link again"); b.classList.remove("btn-amber", "ds-btn-primary"); b.classList.add("ds-btn-secondary"); };
+    var ask = function () { b.textContent = I18N.L("Kopiera länken", "Copy the link"); say(I18N.L("Klart. Tryck en gång till för att kopiera länken.", "Ready. Tap once more to copy the link.")); };
+    var copy = function () {
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(link).then(copied, function () { if (fallbackCopy(link)) copied(); else ask(); }); return; } } catch (e) {}
+      if (fallbackCopy(link)) copied(); else ask();
+    };
+    var b = btn(I18N.L("Öppna i " + app, "Open in " + app), "btn-amber btn-block ds-btn ds-btn-primary ds-btn-block pn-saf-go", function () {
+      if (link) { copy(); return; }
+      b.disabled = true; say(I18N.L("Ett ögonblick…", "One moment…"));
+      safariLink(query).then(function (x) { link = x; b.disabled = false; copy(); }, function () { b.disabled = false; say(I18N.L("Det gick inte just nu. Försök igen.", "That did not work. Try again."), true); });
+    });
+    return el("div", { class: "pn-saf" }, [b, el("p", { class: "pn-saf-p", text: I18N.L("Ditt namn och dina grupper följer med. Länken gäller i 10 minuter, en gång. Skicka den inte till någon.",
+      "Your name and groups come along. The link works for 10 minutes, one time. Do not send it to anyone.") }), st, ol]);
+  }
+  // iPhone "Gör klart för hemskärmen" (guide after the first ÖL!, Inställningar): the account goes along to the new icon. done(ok).
+  function homePrep() {
+    var code = prepareExport("home"); if (!code) return false;
+    try { history.replaceState(null, "", location.pathname + "?flytt=" + code + location.hash); } catch (e) {}
+    copyFlytt(flyttLink(code));   // inside the tap: iOS allows the clipboard only here
+    return true;
+  }
+  function homeNode(done) {
+    var b = btn(I18N.L("Gör klart för hemskärmen", "Get ready for the home screen"), "btn-amber btn-block ds-btn ds-btn-primary ds-btn-block pn-home-go", function () {
+      if (!homePrep()) return;
+      b.disabled = true; b.textContent = I18N.L("Klart! Nu stegen här under", "Done! Now the steps below");
+      if (done) done();
+    });
+    b.disabled = true;   // a refresh under way would kill the code: wait for it (at once when the session is fresh)
+    Promise.race([freshSession(), wait(6000)]).then(function () { b.disabled = false; });
+    return el("div", { class: "pn-home" }, [b, el("p", { class: "pn-saf-p", text: I18N.L("Ditt namn, dina grupper och dina kvällar följer med till appen.", "Your name, groups and nights come along to the app.") })]);
+  }
+  function canMove() { return LIVE && !!storedAuth() && !PN.s.movedState; }
+  PN.acct = { safariNode: safariNode, homeNode: homeNode, freshSession: freshSession, canMove: canMove };   // js/join.js, js/install1.js, app-settings.js
+
   // A code from the URL (link, QR, or the start URL of an iOS home-screen app).
   function runUrlImport(p) {
     stripFlytt();
@@ -369,12 +533,12 @@
   // Step 1 for the iOS guide and the in-app browser: make the code, keep using this session for now
   // (Safari must stay open to add the app), but never refresh it again. Finished later (finishExport).
   function prepareExport(kind) {
-    var code = makeFlyttCode();
+    var code = makeFlyttCode(kind);
     if (!code) { toast(t("flyttNoAcc"), { err: true, id: "flytt" }); return null; }
     stopRefresh();
     U.ls.setJSON("olnu.flyttPending", { at: Date.now(), kind: kind, u: storedUid() });
     // 🚚 iPhone: also a one-time ticket in a cookie; iOS 17+ copies cookies (not localStorage) into the new home-screen app.
-    if (kind === "home" && window.HANDOVER && window.HANDOVER.homeCookie) window.HANDOVER.homeCookie(code, storedAuth());
+    if (kind === "home" && window.HANDOVER && window.HANDOVER.homeCookie) window.HANDOVER.homeCookie(makeFlyttCode(kind, true), storedAuth());
     return code;
   }
   // This browser lets go of the account: no signOut (it would revoke the session for the new app too).
@@ -396,25 +560,15 @@
   // runs out, because supabase-js would then refresh it and burn the token the new app needs.
   function flyttGuard() {
     if (PN.s.movedState) return true;
-    var pend = U.ls.getJSON("olnu.flyttPending", null);
-    if (!pend) return false;
-    var a = storedAuth();
-    if (!a || !a.expires_at || a.expires_at * 1000 - Date.now() < 60000) {
-      finishExport(pend.kind, false);
-      showMoved().then(signIn);
-      return true;
-    }
+    if (!flyttPendingNow()) return false;
+    if (sessionEnds(storedAuth()) - Date.now() < LEFT_MS) { settleExport(true); return true; }
     return false;
   }
-  // Back after the user left this page for ≥ 10 s (opened the home-screen app / Chrome): finish the move.
+  // Back after the user left this page for ≥ 10 s (opened the home-screen app / Safari): did the account go there?
   // (called by the visibilitychange handler of the poll, before it polls)
   function flyttOnVisible() {
-    var pend = U.ls.getJSON("olnu.flyttPending", null);
-    if (pend && PN.s.flyttHiddenAt && Date.now() - PN.s.flyttHiddenAt >= FLYTT_HIDDEN_MS && !PN.s.movedState) {
-      finishExport(pend.kind, false);
-      showMoved().then(signIn);
-      return true;
-    }
+    var last = sessionEnds(storedAuth()) - Date.now() < LEFT_MS;
+    if (flyttPendingNow() && !PN.s.movedState && (last || (PN.s.flyttHiddenAt && Date.now() - PN.s.flyttHiddenAt >= FLYTT_HIDDEN_MS))) { settleExport(last); return true; }
     return PN.s.movedState;
   }
   // Full-screen notice. Resolves when the user picks "Fortsätt här ändå" (fresh anonymous account).
@@ -501,9 +655,18 @@
   function flyttBoot() {
     if (!LIVE) return Promise.resolve();
     var pend = U.ls.getJSON("olnu.flyttPending", null);
-    if (pend && storedAuth()) finishExport(pend.kind, true);
-    else if (pend) U.ls.del("olnu.flyttPending");
+    if (pend && storedAuth()) return movedThere().then(function (r) {   // r-join: only a move that happened ends the account here
+      var over = sessionEnds(storedAuth()) - Date.now() < LEFT_MS;
+      if (r === "yes" || r === "?" || (r === "net" && over)) finishExport(pend.kind, true);
+      else if (over) { U.ls.del("olnu.flyttPending"); stripFlytt(); }
+      return flyttBoot2();
+    });
+    if (pend) U.ls.del("olnu.flyttPending");
+    return flyttBoot2();
+  }
+  function flyttBoot2() {
     makeClient();
+    if (flyttPendingNow()) stopRefresh();
     if (!PN.s.client) return Promise.resolve();
     if (U.ls.get("olnu.moved", "") && storedAuth()) clearMoved();
     // 🚚 PintsNow move (js/handover.js, 0175): #pn=<ticket> from the old address, or the pn_ho cookie Safari copied into
@@ -514,13 +677,14 @@
     var step = hoStep;
     if (code) {
       // The source browser keeps its own code in the URL (iOS may use it as the home-screen start URL).
-      var own = movedNow() && p && p.u && String(p.u) === U.ls.get("olnu.movedU", "");
+      var own = p && p.u && (movedNow() ? String(p.u) === U.ls.get("olnu.movedU", "") : flyttPendingNow() && String(p.u) === storedUid());
       if (!own) step = hoStep.then(function () { return runUrlImport(p); });
     }
+    if (APP_KEY) { var ak = APP_KEY; APP_KEY = null; step = step.then(function () { return takeAppLink(ak); }); }
     return step.then(function () {
       if (movedNow()) return showMoved();
       PN.s.movedState = false;
-      if (U.isStandalone() && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();
+      if (U.isStandalone() && !window.OLNU_SHELL && !storedAuth() && U.ls.get("olnu.flyttAsked", "") !== "1") return askFlytt();   // the native app starts with the intro; a move code goes in under Konto › Jag har en flyttkod
     });
   }
   function makeClient() {
@@ -595,10 +759,13 @@
   // sweepB T-04 / DR-11 (review 13 Dec): the legal line under the age question = 2 short lines; the full text stays behind
   // the Integritet link (stepPriv). It keeps the start state (friends + groups, area) and the opt-in of usage data.
   function introPrivShort() {
-    return I18N.L("Ingen reklam. Nya konton syns bara för vänner och gänget, som ett område. Användning sparas bara om du säger ja.",
+    return I18N.L("Ingen reklam. Nya konton syns bara för vänner och gruppen, som ett område. Användning sparas bara om du säger ja.",
       "No ads. New accounts are seen only by friends and groups, as an area. Usage is kept only if you say yes.");
   }
+  // r-join R-19 (one tap less per screen; link to map was 10 steps): somebody who came by an invite has seen what the app is and
+  // answered 18+ on the invite card (with the privacy line): no second intro card. The place is asked on the map (askPlaceOnMap).
   function showIntro(again) {
+    if (!again && ageOk() && U.ls.get("olnu.jn.done", "")) { U.ls.set(INTRO_KEY, "1"); firstSeen(); askPlaceOnMap(); return Promise.resolve(); }
     return new Promise(function (resolve) {
       var root = $("intro"), body = $("intro-body");
       function close() { root.hidden = true; body.innerHTML = ""; resolve(); }
@@ -614,7 +781,8 @@
           if (!cb.checked) { toast(t("ageNeeded"), { err: true, id: "age" }); return; }
           U.ls.set(INTRO_KEY, "1"); U.ls.set(AGE_KEY, "1");
           toastClear("age");
-          if (again || U.ls.get("olnu.locOk", "") === "1") close(); else stepLoc();
+          if (!again) { firstSeen(); askPlaceOnMap(); }
+          close();
         });
         go.disabled = true;
         cb.addEventListener("change", function () { go.disabled = !cb.checked; });
@@ -639,22 +807,27 @@
         body.appendChild(box);
         body.appendChild(btn(t("back"), "btn-block btn-amber", stepAge));
       }
-      function stepLoc() {
-        body.innerHTML = "";
-        body.appendChild(window.PNI && window.PNI.svg ? el("div", { class: "intro-big mn-intro-pin", "aria-hidden": "true", html: window.PNI.svg("pin", "") }) : el("div", { class: "intro-big", text: "📍" }));   // lane main R1-27: PNI pin, no emoji hero
-        body.appendChild(el("h2", { class: "intro-h", text: t("locTitle") }));
-        body.appendChild(el("p", { class: "intro-p", text: t("locWhy") }));
-        body.appendChild(el("p", { class: "intro-p muted", text: t("locWhy2") }));
-        var allow = btn(t("locAllow"), "btn-amber btn-block", function () {
-          allow.disabled = true;
-          locate({ quiet: false }).then(close);
-        });
-        body.appendChild(allow);
-        body.appendChild(btn(t("locLater"), "btn-block btn-ghost intro-later", close));
-      }
       stepAge();
       root.hidden = false;
     });
+  }
+  function firstSeen() { if (!U.ls.get("olnu.firstAt", "")) U.ls.set("olnu.firstAt", String(Date.now())); }   // "Hjälp till?" (js/pnlog.js) waits for the next day
+  // R-19: "Tillåt plats" was a full screen before the map. Now a small card ON the map, when nothing else is open (PN.popq). "Inte nu"
+  // = no more asking here: ÖL! and the position button ask when the place is needed.
+  function askPlaceOnMap() {
+    if (U.ls.get("olnu.locOk", "") === "1" || U.ls.get("olnu.locAsk", "") === "1") return;
+    var card = null, gone = function () { U.ls.set("olnu.locAsk", "1"); if (card) card.remove(); card = null; };
+    var show = function () {
+      if (U.ls.get("olnu.locOk", "") === "1" || card) return false;
+      var allow = btn(t("locAllow"), "btn-amber ds-btn ds-btn-primary pn-loc-yes", function () { gone(); locate({ quiet: false }); });
+      card = el("div", { class: "pn-loc", role: "dialog", "aria-label": t("locTitle") }, [
+        el("span", { class: "pn-loc-i mn-intro-pin", "aria-hidden": "true", html: window.PNI && window.PNI.svg ? window.PNI.svg("pin", "") : "" }),
+        el("div", { class: "pn-loc-t" }, [el("b", { text: I18N.L("Se vad som händer nära dig", "See what happens near you") }), el("small", { text: I18N.L("Platsen skickas när du trycker ÖL! eller checkar in, och som ett stort område om du har notiser på.", "Your place is sent when you tap BEER! or check in, and as a large area if notifications are on.") })]),
+        el("div", { class: "pn-loc-b" }, [btn(t("locLater"), "ds-btn ds-btn-secondary pn-loc-no", gone), allow])]);
+      document.body.appendChild(card);
+      return card;
+    };
+    var P = PN.popq; if (P) P.offer({ key: "place", prio: "mine", idle: true, cap: false, wait: 15 * 60000, ms: 60000, what: "place ask", show: show }); else setTimeout(show, 3000);
   }
   /* sweepB T-04 / DR-11 (review 13 Dec, SAFETY): no people data on screen before 18+ is confirmed. Before, the live map, its
      pins and the ticker with real names ran behind the dimmed age card. Now html.pn-age-wait hides the map content, the ticker,

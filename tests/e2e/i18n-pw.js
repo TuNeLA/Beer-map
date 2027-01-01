@@ -74,7 +74,8 @@ function collect(sel) {
   for (const root of roots) {
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     // an element marked lang="sv" is Swedish on purpose (the "Svenska" choice of the language switch)
-    const svOk = (e) => { const l = e.closest("[lang]"); return !!l && l !== document.documentElement && l.getAttribute("lang") === "sv"; };
+    // a brewery's own name is not translated ("Åbro": the first beer of the list since the Swedish hand list, R-49)
+    const svOk = (e) => { if (e.closest("[data-bl-brew]")) return true; const l = e.closest("[lang]"); return !!l && l !== document.documentElement && l.getAttribute("lang") === "sv"; };
     for (let n; (n = tw.nextNode());) { const p = n.parentElement; if (p && !p.closest("script,style,svg,canvas,.mapboxgl-ctrl,.maplibregl-ctrl") && !svOk(p) && vis(p)) add(n.nodeValue, p.className && String(p.className).slice(0, 40)); }
     for (const e of [root, ...root.querySelectorAll("*")]) {
       if (e.closest("svg") || svOk(e) || !vis(e)) continue;

@@ -13,6 +13,7 @@
                        vote chips → reactions. o.step (a number from the host / server) = host-driven; none = a timeline
      results(b, f, o)  podium + fun titles + the rest; "Kör igen" / "Byt spel" for the host, a waiting card for guests
      feel(kind, el)    haptics: FX.vibrate (Android vibrate + the iOS switch tick) + a visual thump; reduced motion = no thump
+     netBar / sure     "Dåligt nät, försöker igen" under the top bar; an answer is sent again until the server has it (R-41)
      sound             generated sounds (Web Audio, no files). OFF by default: the app "Ljud" switch (FX, olnu.mute). toggle()
    Pure parts for tests: phaseOf, plan, podium, titles. Store builds: no celebration anywhere in the shell. */
 (function () {
@@ -268,7 +269,7 @@
     second: [["Hack i häl", "Hot on the heels"], ["Nästan där", "Almost there"]],
     third: [["Bronsbjörnen", "The bronze bear"], ["Pallplats", "On the podium"]],
     tie: [["Delad glädje", "Shared joy"]],
-    rest: [["Comeback nästa gång", "Comeback next time"], ["Mörkt häst", "Dark horse"], ["Taktiker", "The tactician"]]
+    rest: [["Comeback nästa gång", "Comeback next time"], ["Mörk häst", "Dark horse"], ["Taktiker", "The tactician"]]
   };
   function titles(list, seed) {
     var r = rank(list), top = r[0] ? r[0].p.score | 0 : 0, nTop = r.filter(function (x) { return (x.p.score | 0) === top; }).length;
@@ -276,7 +277,7 @@
       var set = nTop > 1 && x.place === 1 ? TITLES.tie : x.place === 1 ? TITLES.first : x.place === 2 ? TITLES.second : x.place === 3 ? TITLES.third : TITLES.rest;
       var t = set[Math.abs((seed | 0) + i) % set.length];
       return { k: x.p.k, name: x.p.name, place: x.place, title: L(t[0], t[1]) };
-    }).filter(function () { return top > 0; });
+    }).filter(function (t, i) { return top > 0 && (r[i].p.score | 0) > 0; });   // R-43: 0 points = no title ("Hack i häl" with 0 was wrong)
   }
   // body/foot: where to draw; o = {players: [{k, name, score, me}], aborted, calm, host, hostName, seed, onAgain, onSwitch,
   //   cls: {again, sw, wait, hero, board}, waitText, waitSub, againText, switchText, extra (element after the hero),
@@ -307,9 +308,11 @@
         return el("div", { role: "listitem", class: "gs-title" }, [el("small", { text: t.title }), el("b", { text: t.name })]);
       })));
     }
-    if (!o.calm && r.length > (o.aborted ? 0 : 3)) {
-      var rest = el("div", { class: cx("gs-list", c.board), role: "list" });
-      r.slice(o.aborted ? 0 : 3).forEach(function (x) { rest.appendChild(el("div", { role: "listitem", class: cx("gs-li", x.p.me && "me") }, [el("span", { text: (o.aborted ? "" : x.place + ". ") + x.p.name }), el("b", { text: String(x.p.score | 0) })])); });
+    // r-games R-43: every player who is not ON the podium is in the list, also with 0 points (3-0-0-0-0 = 1 on the podium, 4 here)
+    var left = o.aborted ? r : r.filter(function (x, i) { return i > 2 || (x.p.score | 0) <= 0; });
+    if (!o.calm && left.length) {
+      var rest = el("div", { class: cx("gs-list", c.board), role: "list", "aria-label": L("Alla spelare", "All players") });
+      left.forEach(function (x) { rest.appendChild(el("div", { role: "listitem", class: cx("gs-li", x.p.me && "me") }, [el("span", { text: (o.aborted ? "" : x.place + ". ") + x.p.name }), el("b", { text: String(x.p.score | 0) })])); });
       body.appendChild(rest);
     }
     if (o.host) {
@@ -321,11 +324,49 @@
     if (!o.aborted && !o.calm && top.length && !store()) { feel("win"); sound.play("win"); }
   }
 
+  /* ---------- a bad network is visible, an answer is never lost (r-games R-41) ---------- */
+  // isNet(err) = the request did not reach the server (no answer, timeout, 5xx, busy back-off); a server rule (P0001 …) is not.
+  function isNet(err) {
+    if (!err) return false;
+    var m = String(err.message || err || ""), c = String(err.code || "");
+    if (/^(P0|42|PGRST2|22|23)/.test(c)) return false;
+    return c === "busy" || /^5\d\d$|^PGRST00/.test(c) || /timeout|failed to fetch|load failed|network|fetch|aborted|^error$|^$/i.test(m);
+  }
+  // the one line under the top bar (role status); on = false takes it away. host = the overlay (#sp / #pt)
+  // pend = true: an answer of mine waits on this phone (the line says so)
+  function netBar(host, on, pend) {
+    var b = host && host.querySelector(".gs-net");
+    if (!on) { if (b) b.remove(); return null; }
+    if (!host) return null;
+    var sub = pend ? L("Ditt svar är sparat här och skickas så fort det går.", "Your answer is kept here and goes out as soon as possible.") : "";
+    if (b) { if (b.querySelector("small").textContent !== sub) b.querySelector("small").textContent = sub; return b; }
+    b = el("div", { class: "gs-net", role: "status" }, [el("i", { "aria-hidden": "true" }), el("span", {}, [el("b", { text: L("Dåligt nät, försöker igen", "Bad network, trying again") }), el("small", { text: sub })])]);
+    var at = host.querySelector(".gs-top");
+    if (at && at.parentNode) at.parentNode.insertBefore(b, at.nextSibling); else host.insertBefore(b, host.firstChild);
+    return b;
+  }
+  // sure(call, alive): send until the server has answered. call() → Promise of {data, error}; alive() = the round is still open.
+  // Resolves with the server's answer, or null when the round went on without it.
+  var RETRY = [800, 1500, 2500];
+  function sure(call, alive, onTry) {
+    var n = 0;
+    return new Promise(function (done) {
+      (function go() {
+        Promise.resolve(call()).then(function (r) { return r; }, function (e) { return { data: null, error: e || { message: "network" } }; }).then(function (r) {
+          if (!r || !r.error || !isNet(r.error)) { done(r); return; }
+          if (!alive()) { done(null); return; }
+          if (onTry) try { onTry(n + 1); } catch (e) {}
+          setTimeout(function () { if (alive()) go(); else done(null); }, RETRY[Math.min(n++, RETRY.length - 1)]);
+        });
+      })();
+    });
+  }
+
   /* ---------- buttons with one look ---------- */
   function main(text, onClick, cls, attrs) { return el("button", Object.assign({ type: "button", class: cx("gs-main", cls), text: text, onclick: onClick }, attrs || {})); }
   function sec(text, onClick, cls, attrs) { return el("button", Object.assign({ type: "button", class: cx("gs-sec", cls), text: text, onclick: onClick }, attrs || {})); }
 
   PN.gameshell = { css: css, gi: gi, el: el, L: L, reduced: reduced, store: store, feel: feel, sound: sound, topBar: topBar, rail: rail, phaseOf: phaseOf,
     seats: seats, avatar: avatar, wait: wait, count: count, timer: timer, reveal: reveal, forget: forget, plan: plan, podium: podium, titles: titles,
-    results: results, main: main, sec: sec };
+    results: results, main: main, sec: sec, isNet: isNet, netBar: netBar, sure: sure };
 })();

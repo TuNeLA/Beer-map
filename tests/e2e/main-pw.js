@@ -163,8 +163,8 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       const cut = await page.evaluate(() => [...document.querySelectorAll("#pn-vis .pn-vis-seg, #pn-vis [role=radio]")].filter((e) => e.scrollWidth > e.clientWidth + 1).length);
       ok(cut === 0, "S2 " + w + ": the 3 Synlighet choices are never cut", cut);
       ok(m && m.inSheet && m.title === "Synlighet", "T-07 " + w + ": the eye opens the Synlighet sheet (was a menu by the rail, R1-12)", m && { inSheet: m.inSheet, title: m.title });
-      ok(m && m.radios >= 2 && m.rows.some((x) => /^Göm min pin\|/.test(x)) && m.rows.some((x) => /^Hemzon\|På · 300 m/.test(x)) && !m.rows.some((x) => /^Alla inställningar\||^SOS/.test(x)),
-        "S2 " + w + ": Synlighet = Vem ser dig? + Göm min pin, Hemzon (På · 300 m); no Alla inställningar, no SOS (sweepE)", m && m.rows);
+      ok(m && m.radios >= 2 && m.rows.some((x) => /^Göm min pin\|/.test(x)) && m.rows.some((x) => /^Hemma-område\|På · 300 m/.test(x)) && !m.rows.some((x) => /^Alla inställningar\||^SOS/.test(x)),
+        "S2 " + w + ": Synlighet = Vem ser dig? + Göm min pin, Hemma-område (På · 300 m); no Alla inställningar, no SOS (sweepE)", m && m.rows);
       if (w === 390) {
         await shot(page, "s2-vis-390");
         const open = async (cls) => { await page.evaluate(() => { if (!document.getElementById("pn-vis")) document.getElementById("pn-ghost").click(); }); await wait(page, 700);
@@ -172,8 +172,8 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
           const s = await page.evaluate(() => ({ open: !document.getElementById("sheet").hidden, title: document.getElementById("sheet-title").textContent }));
           await H.closeSheet(page); await wait(page, 600); return s; };
         let s = await open("mn-vis-hide"); const hideT = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((t) => t.textContent).join(" | "));
-        ok(!(s.open && /Sluta dricka/.test(s.title)) && /gömd/i.test(hideT), "S2: Göm min pin → hides the pin only (ownerfix 2: no Sluta dricka sheet, 'Pinnen ä gömd' toast)", { s, hideT });
-        s = await open("mn-vis-home"); ok(s.open && /Hemzon/.test(s.title), "S2: Hemzon → the home zone sheet", s);
+        ok(!(s.open && /Sluta dricka/.test(s.title)) && /gömd/i.test(hideT), "S2: Göm min pin → hides the pin only (ownerfix 2: no Sluta dricka sheet, 'Pinnen är gömd' toast)", { s, hideT });
+        s = await open("mn-vis-home"); ok(s.open && /Hemma-område/.test(s.title), "S2: Hemma-område → the home zone sheet", s);
         const blk = await page.evaluate(() => { const b = window.PNVIS.settingsBlock && window.PNVIS.settingsBlock(); return b ? { h: b.querySelector("h3").textContent, link: b.querySelectorAll(".mn-vis-link").length, seg: b.querySelectorAll("[role=radio]").length } : null; });
         ok(blk && blk.link === 1 && blk.seg === 0, "S2/T-07: PNVIS.settingsBlock() for Inställningar = ONE link row to the eye sheet (no 2nd control)", blk);
       }
@@ -193,7 +193,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
           loc: rr(document.getElementById("btn-locate")), vw: innerWidth };
       });
       const words = g.lbl.map((x) => x && x.t2);
-      ok(g.on && words.join(",") === "Syns: Alla,Event,Mer", "rail " + w + ": a new user's first night = a word under each rail button (fixA P-05: 'Syns: Alla', was 'Synlig')", words);
+      ok(g.on && words.join(",") === "Syns: Alla,Event,Karta", "rail " + w + ": a new user's first night = a word under each rail button (fixA P-05: 'Syns: Alla', was 'Synlig')", words);
       ok(g.btn.every((b) => b && Math.round(b.w) === 44 && Math.round(b.h) === 44), "rail " + w + ": the buttons stay 44 × 44", g.btn.map((b) => b && [b.w, b.h]));
       ok(g.lbl.every((l, i) => l && l.r <= g.vw - 2 && l.t >= g.btn[i].b && (i === 2 || l.b <= g.btn[i + 1].t - 2)), "rail " + w + ": each label is under its button, inside the screen, never on the next button", g.lbl);
       ok(!g.lbl.some((l) => hit(l, g.loc)) && !g.btn.some((b) => hit(b, g.loc)), "rail " + w + ": labels and buttons never over locate");
@@ -377,12 +377,12 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       await page.evaluate(() => { const f = document.querySelector("#sheet-body .pn-fold-t"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }); await wait(page, 700);
       const p = await page.evaluate(() => { const b = document.getElementById("sheet-body"), t = b.textContent;
         return { ghost: [...b.querySelectorAll('[role="switch"]')].some((x) => /spökläge|ghost/i.test(x.getAttribute("aria-label") || "")), sos: !!b.querySelector(".sos-block"),
-          hide: /Göm min pin/.test(t), home: !!b.querySelector(".hz-row, .hz-set") || /Hemzon:/.test(t), sub: (b.querySelector(".pn-fold-t small") || {}).textContent,
+          hide: /Göm min pin/.test(t), home: !!b.querySelector(".hz-row, .hz-set") || /Hemma-område:/.test(t), sub: (b.querySelector(".pn-fold-t small") || {}).textContent,
           vsm: [...b.querySelectorAll(".pn-vsm .ds-row .ds-row-t > span")].map((x) => x.textContent).join("|") }; });
       // d-profile (owner I-114, proposal 06): Profil now has ONE "Vem ser mig" group right under the identity card (Synlighet, Spökläge,
       // Exakt plats, Hemzon: links / switches to the real settings). Still no copy of the old module rows (SOS, Göm min pin, the Hemzon button).
       ok(!p.ghost && !p.sos && !p.hide && !p.home && !/synlighet/.test(p.sub || "") && p.vsm === "Synlighet",   /* sweepE T-07: one row */
-        "S2 " + w + ": Profil = the profile + the \"Vem ser mig\" group (no old Spökläge switch, SOS, Göm min pin or Hemzon button)", p);
+        "S2 " + w + ": Profil = the profile + the \"Vem ser mig\" group (no old Spökläge switch, SOS, Göm min pin or Hemma-område button)", p);
       if (w === 390) await shot(page, "set-profil-390");
       await ctx.close();
     }
@@ -422,9 +422,10 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
         root.querySelectorAll("select").forEach((x) => { if (x.options.length > 1 && !x.value) { x.selectedIndex = Math.max(1, x.options.length - 20); x.dispatchEvent(new Event("change", { bubbles: true })); } }); });
       await wait(f.page, 300);
       await f.page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body .btn-amber:not([disabled]), #intro-body .btn-block:not([disabled])")].find((x) => x.getClientRects().length); if (b) b.click(); });
-      await wait(f.page, 1500);
-      const it = await f.page.evaluate(() => { const b = document.querySelector("#intro-body .intro-big"); const h = document.querySelector("#intro-body .intro-h"); return b ? { svg: !!b.querySelector("svg"), txt: b.textContent, h: h && h.textContent } : null; });
-      ok(it && it.svg && !/\p{Extended_Pictographic}/u.test(it.txt) && /plats/i.test(it.h || ""), "R1-27 " + w + ": 'Tillåt plats' hero is the PNI pin, no emoji", it);
+      // r-join R-19: the place question is a card on the map now (PN.popq: 10 s after the start at the earliest), not a second intro screen
+      await f.page.waitForFunction(() => !!document.querySelector(".pn-loc"), null, { timeout: 20000 }).catch(() => {});
+      const it = await f.page.evaluate(() => { const c = document.querySelector(".pn-loc"), b = c && c.querySelector(".pn-loc-i"), i = document.getElementById("intro"); return b ? { svg: !!b.querySelector("svg"), txt: c.textContent, yes: (c.querySelector(".pn-loc-yes") || {}).textContent, intro: !i.hidden } : null; });
+      ok(it && it.svg && !it.intro && !/\p{Extended_Pictographic}/u.test(it.txt) && /Tillåt plats/.test(it.yes || ""), "R1-27 " + w + ": 'Tillåt plats' is a card on the map with the PNI pin, no emoji", it);
       if (w === 390) await shot(f.page, "r127-intro-390");
       await f.ctx.close();
     }

@@ -15,12 +15,12 @@
   function pick(k, a) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === lastPick[k]) i = (i + 1) % a.length; lastPick[k] = i; return a[i]; }
 
   var T = {
-    yesOk: ["📺 Noterat! Storbildsspaning inrapporterad.", "📺 Tack, soldat. Nu vet truppen var matchen går.", "📺 Hä ä anteckna: dom visar sport här.",
-      "📺 Underrättelsen ä inne. Stammisarna tackar.", "📺 Bra spanat! Nästa match tar vi här."],
-    noOk: ["👎 Noterat. Ingen storbild här, bara ölen.", "👎 Tack! Då vet vi: hit går man för ölen, int' för matchen.", "👎 Inrapporterat. Spaningen fortsätter nån annanstans."],
-    undo: ["↩️ Rösten tillbakadragen.", "↩️ Ångrat. Som om du aldrig sa nåt."],
+    yesOk: ["📺 Noterat! Storbildsspaning inrapporterad.", "📺 Tack, soldat. Nu vet truppen var matchen går.", "📺 Antecknat: de visar sport här.",
+      "📺 Underrättelsen är inne. Stammisarna tackar.", "📺 Bra spanat! Nästa match tar vi här."],
+    noOk: ["👎 Noterat. Ingen storbild här, bara ölen.", "👎 Tack! Då vet vi: hit går man för ölen, inte för matchen.", "👎 Inrapporterat. Spaningen fortsätter någon annanstans."],
+    undo: ["↩️ Rösten tillbakadragen.", "↩️ Ångrat. Som om du aldrig sa något."],
     slow: ["Lugn i stormen – vänta lite mellan rösterna.", "Easy – wait a bit between votes."],
-    err: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."]
+    err: ["Något gick fel. Försök igen.", "Something went wrong. Try again."]
   };
 
   function where() {
@@ -64,11 +64,11 @@
   function tagHTML(barId) {
     var s = info(barId) || { yes: 0, no: 0, shows: false, mine: null, owner: null };
     var shows = !!s.shows, mine = s.mine;
-    var label = shows ? L("📺 Visar sport", "📺 Shows sports") + (s.owner === true ? " ✅" : "") : L("📺 Visar dom sport här?", "📺 Do they show sports?");
+    var label = shows ? L("📺 Visar sport", "📺 Shows sports") + (s.owner === true ? " ✅" : "") : L("📺 Visar de sport här?", "📺 Do they show sports?");
     return '<div class="sp-tag' + (shows ? " sp-on ev-line" : "") + '" data-sptag="' + esc(String(barId)) + '">' +
       '<span class="sp-l">' + esc(label) + "</span>" +
       '<span class="sp-v">' +
-      '<button type="button" class="btn btn-small sp-b" data-spvote="1" data-spbar="' + esc(String(barId)) + '" aria-pressed="' + (mine === true) + '" aria-label="' + esc(L("Ja, dom visar sport", "Yes, they show sports")) + '">👍' + (s.yes ? " " + s.yes : "") + "</button>" +
+      '<button type="button" class="btn btn-small sp-b" data-spvote="1" data-spbar="' + esc(String(barId)) + '" aria-pressed="' + (mine === true) + '" aria-label="' + esc(L("Ja, de visar sport", "Yes, they show sports")) + '">👍' + (s.yes ? " " + s.yes : "") + "</button>" +
       '<button type="button" class="btn btn-small sp-b" data-spvote="0" data-spbar="' + esc(String(barId)) + '" aria-pressed="' + (mine === false) + '" aria-label="' + esc(L("Nej, ingen sport här", "No sports here")) + '">👎' + (s.no ? " " + s.no : "") + "</button>" +
       "</span></div>";
   }

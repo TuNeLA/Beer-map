@@ -59,7 +59,13 @@
     var sel = "#dl-cap.dl-in:not(.af-med-cap), .dl-empty.dl-in, .takeover, .mx-pop";   // i18n: keys
     return Array.prototype.some.call(document.querySelectorAll(sel), shown);
   }
-  function typing() { var a = document.activeElement; return !!(a && a !== document.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+  // Typing = a text field that is on screen has the focus. iPhone (WebKit) leaves the focus on a tick box that was tapped, also after
+  // its card is closed: "typing" was then true for the rest of the visit and no calm pop-up ever showed.
+  function typing() {
+    var a = document.activeElement; if (!a || a === document.body) return false;
+    if (!(/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable || (a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type)))) return false;
+    return !a.getClientRects || a.getClientRects().length > 0;
+  }
   function sheetUp() { var s = $("sheet"); return !!(s && !s.hidden); }
   function stripUp() { try { return !!(window.OLNU_STRIP && window.OLNU_STRIP.up()); } catch (e) { return false; } }
   function introUp() { var i = $("intro"); return !!(i && !i.hidden); }
@@ -114,8 +120,12 @@
     if (!q.length) { clearInterval(pumpIv); pumpIv = null; return; }
     q.sort(function (a, b) { return b.p - a.p || a.at - b.at; });
     var x = q[0];
-    if (!allowed(x)) return;   // the highest waits first: a lower item never jumps in front of it
-    q.shift(); run(x);
+    if (!allowed(x)) {   // the highest waits first: a lower item never jumps in front of it
+      // except a LIVE item (a game invite, a ride: it is worth nothing in a minute) behind a card that only waits for a calm moment
+      x = x.idle ? q.filter(function (y) { return y.live && allowed(y); })[0] : null;
+      if (!x) return;
+    }
+    q.splice(q.indexOf(x), 1); run(x);
   }
   function wake() { if (!pumpIv && !document.hidden) pumpIv = setInterval(pump, PUMP_MS); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden && q.length) wake(); });
@@ -148,7 +158,7 @@
 
   var PN = window.PN = window.PN || {};
   PN.popq = {
-    offer: offer, take: take, busy: busy, idle: idle, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
+    offer: offer, take: take, busy: busy, idle: idle, typing: typing, safe: safe, PRIO: PRIO, QUIET_MS: QUIET_MS,
     inCtx: function () { return sheetUp() || stripUp() || introUp() || typing() || cardUp(); },   // the user is inside a sheet / card / game room: a toast there is in context, not a pop-up by itself
     acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
     allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },

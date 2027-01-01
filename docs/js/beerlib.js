@@ -39,7 +39,9 @@
   // alcohol-free bottle but showed "IPA (amerikansk) · 0,0 %", which read like a normal IPA with a wrong number. A number only
   // when it fits the mark (alcohol-free 0–0,5 %, else 0,6–16 %); scripts/beer/checks.mjs keeps the data clean, this is the second lock.
   function abvText(b) {
-    var a = b.abv, ok = typeof a === "number" && isFinite(a) && (b.af ? a >= 0 && a <= 0.5 : a >= 0.6 && a <= 16);
+    // R-49: a folköl over 3,5 % or a lättöl over 2,25 % is a data fault: show no number
+    var top = b.style === "folkol" ? 3.5 : b.style === "lattol" ? 2.25 : 16;
+    var a = b.abv, ok = typeof a === "number" && isFinite(a) && (b.af ? a >= 0 && a <= 0.5 : a >= 0.6 && a <= top);
     var w = b.af ? tl("Alkoholfri", "Alcohol-free") : "";
     return ok ? (w ? w + " " : "") + num(a) + "\u00a0%" : w;
   }
@@ -73,11 +75,15 @@
     if (dataP) return dataP;
     // lane bmui: core.json (all 1 245 old rows + the best others, same ids) ; the old beers.json only when core.json fails
     var beersP = getJSON(BASE + "core.json").catch(function () { return getJSON(BASE + "beers.json"); });
-    dataP = Promise.all([getJSON(BASE + "styles.json"), beersP]).then(function (r) {
+    // R-49: the hand list of Swedish beers (se.json) goes in first and ranks first in find(); missing file = as before
+    var handP = getJSON(BASE + "se.json").catch(function () { return null; });
+    dataP = Promise.all([getJSON(BASE + "styles.json"), beersP, handP]).then(function (r) {
       var s = r[0], b = r[1], d = { styles: s.styles || [], tags: s.tags || {}, fam: s.families || {}, glasses: s.glasses || {}, st: {}, beers: [], byId: {}, src: b.src || "",
         got: {} };   // got = country chunks already added
       d.styles.forEach(function (x) { x.tags = x.tags || []; x._n = norm(x.sv + " " + x.en + " " + x.id.replace(/-/g, " ")); d.st[x.id] = x; });
-      data = d; addRows(b);
+      data = d;
+      if (r[2]) { addRows(r[2]); d.beers.forEach(function (x) { x.hand = 1; }); }
+      addRows(b);
       mineRows();
       return d;
     });
@@ -133,7 +139,7 @@
     var st = beerStyle(b), big = /\bbl-big\b/.test(cls || ""), alt = big ? b.name : "";   // BM-18: the beer page photo says the beer's name
     // I-142: the big picture (cls "bl-big") gets a blurred copy of the same file behind it (one download: same URL)
     var bg = big && hasPic(b) ? '<img class="bl-pic-bg" src="' + photoUrl(b, big) + '" alt="" aria-hidden="true" decoding="async">' : "";
-    if (hasPic(b)) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b, big) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async"' +
+    if (hasPic(b)) return '<span class="bl-pic ph ' + (cls || "") + '">' + bg + '<img src="' + photoUrl(b, big) + '" alt="' + esc(alt) + '" loading="' + (big ? "eager" : "lazy") + '" decoding="async"' +   // the big photo is at the top of its page: never lazy
       (b.photo ? "" : ' referrerpolicy="no-referrer"') + ' data-bl-st="' + esc(st ? st.id : "") + '"></span>';
     if (st) return '<span class="bl-pic ' + (cls || "") + '">' + styleImg(st.id, "") + "</span>";
     return '<span class="bl-pic ' + (cls || "") + '" aria-hidden="true">' + ic("beer") + "</span>";
@@ -408,8 +414,9 @@
     }
     return 40 - sum * 6 + (inName ? 4 : 0);
   }
+  function handUp(b) { return b.hand && b._s >= 50 ? 1 : 0; }   // R-49: a hand-list beer that really matches goes first
   function tie(a, b) {
-    return b._s - a._s || ((a.group | 0) - (b.group | 0)) || ((hasPic(b) ? 1 : 0) - (hasPic(a) ? 1 : 0)) || ((b.conf | 0) - (a.conf | 0)) ||
+    return handUp(b) - handUp(a) || b._s - a._s || ((a.group | 0) - (b.group | 0)) || ((hasPic(b) ? 1 : 0) - (hasPic(a) ? 1 : 0)) || ((b.conf | 0) - (a.conf | 0)) ||
       a.name.length - b.name.length || (a._nm < b._nm ? -1 : a._nm > b._nm ? 1 : 0);
   }
   function fold(l) { var seen = {}; return l.filter(function (b) { var k = b._nm + "|" + b._br; if (seen[k]) return false; seen[k] = 1; return true; }); }

@@ -34,7 +34,7 @@
     if (/slow_down/.test(m)) return "Lugn! Ett skål i taget.";
     if (/bump_limit/.test(m)) return "40 skål ikväll. Glasen behöver vila.";
     if (/feature_off/.test(m)) return DIALEKT.v("bold_bump.skal_a_int", 0, {}, "Skål! är inte på än.");
-    return "Det gick int'. Prova igen.";
+    return "Det gick inte. Försök igen.";
   }
 
   /* ---------- position ---------- */
@@ -80,7 +80,7 @@
     var box = ov.querySelector(".bb-near"); if (!box) return;
     box.innerHTML = '<p class="bb-near-h">Nära dig nu</p>' + (near.length ? near.map(function (x) {
       return '<div class="bb-near-r"><span>' + ic("users", "bb-ni") + esc(x.name) + "</span><small>" + esc(x.d || "nära") + "</small></div>";
-    }).join("") : '<p class="bb-near-e">' + (ghost() ? "Spökläge: du syns int' och ser ingen här." : "Ingen kompis med appen öppen här just nu. Skåla ändå – det funkar om ni trycker samtidigt.") + "</p>");
+    }).join("") : '<p class="bb-near-e">' + (ghost() ? "Spökläge: du syns inte och ser ingen här." : "Ingen kompis med appen öppen här just nu. Skåla ändå – det funkar om ni trycker samtidigt.") + "</p>");
   }
   function stats(s) {
     if (!ov || !s) return;
@@ -144,7 +144,7 @@
           }, function () { if (++tries >= 12) { busy = false; nope(); } else wait(); });
         }, 350);
       })();
-    }, function () { busy = false; b.classList.remove("bb-tilt"); msg("Ingen täckning. Prova igen.", "bb-err"); });
+    }, function () { busy = false; b.classList.remove("bb-tilt"); msg("Ingen täckning. Försök igen.", "bb-err"); });
   }
   function nope() {
     if (!ov) return;
@@ -160,7 +160,7 @@
     try { if (FX()) FX().sound.clink(); } catch (e) {}
     vib([40, 40, 80]);
     var who = names.length > 1 ? names.slice(0, -1).join(", ") + " och " + names[names.length - 1] : names[0] || "kompisen";
-    msg("SKÅL med " + who + "!" + ((d.pts | 0) > 0 ? " +" + d.pts + " meriter" : (d.new_pairs | 0) === 0 ? " Redan skålat ikväll – räknas en gång per natt." : ""), "bb-ok");
+    msg("SKÅL med " + who + "!" + ((d.pts | 0) > 0 ? " +" + d.pts + " poäng" : (d.new_pairs | 0) === 0 ? " Redan skålat ikväll – räknas en gång per natt." : ""), "bb-ok");
     stats(d.stats);
     ov.__match = Math.round(performance.now() - t0);
     log("match", { n: names.length, ms: ov.__match, pts: d.pts | 0 });
@@ -178,7 +178,7 @@
     onFlags: function () { if (!on()) { close(); chipFor = null; } },
     hudChipsHTML: function () { return chipFor && !ov ? '<button type="button" class="hx-chip bb-chip" data-hx="bold-bump">🍻 ' + esc(chipFor) + " är nära · Skål!</button>" : ""; },
     hudClick: function (a) { if (a === "bold-bump") open(); },
-    barPopupHTML: function (bar) { return bar && myBar() === String(bar.id) ? '<button type="button" class="btn btn-block bb-bar" data-bold-bump="1">' + ic("cheers", "") + '<span>Skåla med nån här</span></button>' : ""; },
+    barPopupHTML: function (bar) { return bar && myBar() === String(bar.id) ? '<button type="button" class="btn btn-block bb-bar" data-bold-bump="1">' + ic("cheers", "") + '<span>Skåla med någon här</span></button>' : ""; },
     menuRow: function (rowFn, closeMenu) { return rowFn("cheers", "Skål!", "Tryck samtidigt med en kompis", function () { try { closeMenu(); } catch (e) {} open(); }); }
   };
   window.BOLD_BUMP = { open: open, close: close, _state: function () { return { open: !!ov, near: near, chip: chipFor, local: ov && ov.__local, match: ov && ov.__match, fix: fix }; } };

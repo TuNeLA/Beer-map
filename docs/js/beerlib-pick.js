@@ -8,6 +8,8 @@
    MYBEER.tonight()), "Eller bara sorten" (the 10 kinds), "Hittar du inte din öl? Lägg till den" (PN.beeradd, lane bmadd2; the
    button only shows when that module is there). Typing = results in the panel (js/beerlib.js find(): EAN, typos, brewery,
    country) with "Välj" on each row; a tap on the row text opens the beer page in pick mode (BM-12).
+   R-29 (I-167, picture designs/3): after ÖL! the panel starts as ONE SLIM LINE (host.slim): my last beer, two common kinds, "Sök", ✕. The
+   map stays in view. "Sök" = host.full() = the panel below. The line loads no beer files.
    A pick: the panel closes and the ÖL! button shows the beer (js/mybeer.js). No toast and no medal call for an exact beer
    (BM-11: the button is the confirmation). Store builds: the same panel, no celebration.
    The ÖL! tap loads no beer files: the first rows come from this phone (olnu.beer.recent / favMini). The library (PN.beerlib)
@@ -86,9 +88,21 @@
     h += '<div class="bmp-tonight" hidden></div>' + kindsHTML() + addHTML("");
     return h;
   }
+  // R-29: the slim line. My beer now, else my last pick, else my first favourite; no beer yet = three kinds.
+  function lineHTML() {
+    var my = mine().l[0], names = host.names || {}, ks = ["lager", "ipa", "pilsner"];
+    if (host.last && host.last !== "annan" && ks.indexOf(host.last) < 0) ks.unshift(host.last);   // the kind that I picked last
+    ks = ks.slice(0, my ? 2 : 3);
+    return '<div class="bmp-line"><div class="bmp-lh"><span class="bmp-lt">' + esc(tl("Vilken öl?", "Which beer?")) + '</span><button type="button" class="bp-st-x bmp-lx" aria-label="' + esc(tl("Stäng", "Close")) + '">' + ic("x") + "</button></div>" +
+      '<div class="bmp-lr">' + (my ? '<button type="button" class="bmp-lc bmp-lmy" data-bpf="' + esc(my.id) + '"><span>' + esc(my.n) + "</span></button>" : "") +
+      ks.map(function (k) { return '<button type="button" class="bmp-lc" data-bpt="' + k + '"><span>' + esc(names[k] || k) + "</span></button>"; }).join("") +
+      '<button type="button" class="bmp-lc bmp-ls" data-bmp-full="1" aria-label="' + esc(tl("Sök eller välj en annan sort", "Search or pick another kind")) + '">' + ic("search") + "<span>" + esc(tl("Sök", "Search")) + "</span></button></div></div>";
+  }
   function paint(q) {
     var title = tl("Vilken öl?", "Which beer?");
-    el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title);
+    el.classList.toggle("bp-slim", !!host.slim);
+    el.setAttribute("role", host.slim ? "group" : "dialog"); el.setAttribute("aria-label", title);
+    if (host.slim) { el.innerHTML = lineHTML(); return; }
     el.innerHTML = '<div class="bmp-grab" aria-hidden="true"><i></i></div>' +
       '<div class="bp-st-head bmp-head"><h2 class="bmp-t">' + esc(title) + " <small>" + esc(tl("valfritt", "optional")) + '</small></h2><button type="button" class="bp-st-x" aria-label="' +
       esc(tl("Stäng", "Close")) + '">' + (W.PNI && W.PNI.has && W.PNI.has("x") ? W.PNI.svg("x", "bp-st-xi") : "") + "</button></div>" +
@@ -162,11 +176,7 @@
   }
   function pickLib(B, b) { pickBeer({ id: b.id, n: b.name, t: B.kindOf(b), look: B.lookOf(b), br: b.brewery, p: b.photo ? 1 : 0 }); }
   function pickId(id) { lib().then(function (B) { var b = B.data().byId[id]; if (b) pickLib(B, b); }, function () {}); }
-  // after barsplus's own history step went back: then the next screen may push its own
-  function afterBack(fn) {
-    var done = false, go = function () { if (done) return; done = true; W.removeEventListener("popstate", go); setTimeout(fn, 0); };
-    W.addEventListener("popstate", go); setTimeout(go, 450);
-  }
+  function afterBack(fn) { setTimeout(fn, 0); }   // the strip closes first (the history order is sheetnav.js' job since R-64)
   // the beer page from a result row: pick mode ("Jag dricker den här" = the one amber button); back (‹) = this panel again
   function openBeer(id) {
     var q = lastQ, h = host;
@@ -211,6 +221,7 @@
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     var x;
     if (t.closest(".bp-st-x")) { host.close(); return; }
+    if (t.closest("[data-bmp-full]")) { host.full(); return; }
     if (t.closest("[data-bpplain]")) { host.plain(); return; }
     if ((x = t.closest("[data-bpf]"))) {
       var id = x.getAttribute("data-bpf"), my = mine().l.filter(function (y) { return y.id === id; })[0];

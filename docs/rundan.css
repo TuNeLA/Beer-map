@@ -100,3 +100,12 @@
 .rnd-swqr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:var(--r-md,12px);background:var(--night-3)}
 .rnd-qr{background:white;padding:8px;border-radius:8px;line-height:0}
 .rnd-swqr .rnd-note{margin:0;text-align:center}
+
+/* R-67: old debts from Skuldboken, readable in the nota until they are paid */
+.rnd-old{list-style:none;margin:0;padding:0 var(--ds-4);background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--ds-r-2)}
+.rnd-old li{display:flex;align-items:center;gap:var(--ds-3);min-height:64px}
+.rnd-old li+li{border-top:1px solid var(--ds-border)}
+.rnd-oldt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.rnd-oldt b{display:block;font:600 var(--ds-fs-16)/22px var(--ds-sans);color:var(--ds-text)}
+.rnd-oldt small{display:block;font:400 var(--ds-fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+#sheet .rnd-oldp{flex:none;width:auto;min-height:44px;margin:0;padding:0 var(--ds-4);background:var(--ds-raised);border:0;border-radius:var(--ds-r-1);color:var(--ds-text)}

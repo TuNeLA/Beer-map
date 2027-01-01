@@ -38,7 +38,7 @@
   var NEWS_ITEMS = [
     ["📅", "Event blir grupper", "Gå med i ett event så får du en egen eventgrupp med chatt."],
     ["📊", "Min kväll", "Din kväll timme för timme: drycker, barer och skål."],
-    ["🧑‍🎨", "Skapa din gubbe", "Din karaktär syns i chatten, bland medlemmarna och i NU-listan."],
+    ["🧑‍🎨", "Skapa din karaktär", "Din karaktär syns i chatten, bland medlemmarna och i NU-listan."],
     ["🎉", "Spel", "Skämskort, Vem i gänget?, Jag har aldrig och Hellre eller? – alla spelar på sin egen telefon."],
     ["🗺️", "Ny karta", "Skarpare och snabbare karta med Skymning och Natt."],
     ["👆", "Smidigare", "Tillbaka-knappen tar ett steg i taget. Dra ner för att stänga."]
@@ -62,7 +62,7 @@
   function moveSection(body, m) {
     var box = h("section", "pn-sect pn-moved");
     box.appendChild(h("h3", "pn-h", "✅ Ditt konto flyttade med"));
-    box.appendChild(h("p", "pn-p", "Namn, grupper, vänner och meriter finns kvar. Adressen är nu " + host() + "."));
+    box.appendChild(h("p", "pn-p", "Namn, grupper, vänner och poäng finns kvar. Adressen är nu " + host() + "."));
     // 🔔 permission belongs to the address: ask once more, inside a tap.
     if (pushOk() && Notification.permission === "default") {
       var pb = A.btn("🔔 Slå på notiser igen", "btn-amber btn-block ds-btn-primary pn-push", function () {
@@ -78,7 +78,7 @@
     if (ios() && !sa() && m.sa && A.prepareExport) {
       box.appendChild(h("h3", "pn-h", "📲 Lägg PintsNow på hemskärmen"));
       var st = steps(["Tryck <b>Gör klart</b> här nedanför.", "Tryck <b>Dela ⬆️</b> (eller <b>⋯</b>) → <b>Lägg till på hemskärmen</b> → <b>Lägg till</b>.",
-        "Öppna <b>PintsNow</b> från hemskärmen. Kontot följer med. Står det <b>Klistra in flyttkod</b>? Tryck på den.", "Ta bort den gamla <b>Öl Nu</b>-ikonen."]);
+        "Öppna <b>PintsNow</b> från hemskärmen. Kontot följer med. Står det <b>Klistra in koden</b>? Tryck på den.", "Ta bort den gamla <b>Öl Nu</b>-ikonen."]);
       var prep = A.btn("📋 Gör klart för hemskärmen", "btn-amber btn-block ds-btn-primary", function () {
         var code = A.prepareExport("home");
         if (!code) return;
@@ -106,8 +106,8 @@
     var hero = h("section", "pn-hero");
     hero.appendChild(h("div", "pn-logo", "PintsNow"));
     hero.appendChild(h("h2", "pn-title", "Öl Nu heter nu PintsNow 🍺"));
-    hero.appendChild(h("p", "pn-p", onNew() ? "Samma app, samma konto, samma gäng. Ny adress: " + host() + "."
-      : app() ? "Samma app, samma konto, samma gäng. Snart flyttar vi till " + host() + " – ditt konto följer med av sig självt." : "Samma app, samma konto, samma gäng."));
+    hero.appendChild(h("p", "pn-p", onNew() ? "Samma app, samma konto, samma grupp. Ny adress: " + host() + "."
+      : app() ? "Samma app, samma konto, samma grupp. Snart flyttar vi till " + host() + " – ditt konto följer med av sig självt." : "Samma app, samma konto, samma grupp."));
     body.appendChild(hero);
     var sec = h("section", "pn-sect");
     sec.appendChild(h("h3", "pn-h", "Nytt i appen"));

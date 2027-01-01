@@ -95,7 +95,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await spelOpen(page); await page.waitForSelector(".sp-card[data-g]", { timeout: 20000 }).catch(() => {}); await wait(page, 800);
       const ids = await page.evaluate(() => [...document.querySelectorAll(".sp-card[data-g]")].map((c) => c.getAttribute("data-g")));
       ok(`[${w}] GM5 Spel list: no 🎡 Vem fixar nästa? (moved to the Ikväll menu)`, ids.length > 5 && ids.indexOf("spin") < 0, ids);
-      ok(`[${w}] GM5 Spel list: no ⚔️ Gängkamp (moved to the group page)`, ids.length > 5 && ids.indexOf("duel") < 0, ids);
+      ok(`[${w}] GM5 Spel list: no ⚔️ Gruppkamp (moved to the group page)`, ids.length > 5 && ids.indexOf("duel") < 0, ids);
       // blek (I-164 Wave B, T13-13): Kvällens lekar moved to the Ikväll page (Kvällens spår); Hemlig agent is back there (opt-out, Spöke-safe)
       ok(`[${w}] GM6 Kvällens lekar: not in the Spel list (lives in Ikväll)`, ids.length > 5 && ids.indexOf("lek") < 0, ids);
       // b0shell (SYNTHESIS §1, owner default 18 Dec): Östra lägret is parked = hidden in the Spel list (the game code stays)
@@ -106,7 +106,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await ctx.close();
     }
 
-    /* ---------- GM5: Vem fixar nästa? + Gängkamp APIs for the Ikväll menu / group page ---------- */
+    /* ---------- GM5: Vem fixar nästa? + Gruppkamp APIs for the Ikväll menu / group page ---------- */
     {
       const S = St();
       const { ctx, page } = await open(browser, 390, S);
@@ -121,7 +121,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       });
       ok("GM5 GAMES.openVemFixar is a function", api.vf === "function", api);
       ok("GM5 GAMES.menuRows(row, close) gives one 'Vem fixar nästa?' row (PNI icon game)", !!api.rows && api.rows.length === 1 && /Vem fixar/.test(api.rows[0][0]) && api.rows[0][1] === "game", api.rows);
-      ok("GM5 GAMES.openGangkamp(g) opens ⚔️ Gängkamp (DUEL.open) for that group", JSON.stringify(api.duels) === JSON.stringify([GID]), api.duels);
+      ok("GM5 GAMES.openGangkamp(g) opens ⚔️ Gruppkamp (DUEL.open) for that group", JSON.stringify(api.duels) === JSON.stringify([GID]), api.duels);
       // 19 Nov: open it with a REAL tap on the menu row (as a user does). A script call in the first 4 s after page start is an
       // "automatic" sheet that CALM holds (calm.js QUIET_MS); a faster boot (srvsync/warm) put the call inside that window.
       await page.evaluate(() => {
@@ -210,7 +210,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       S.stateView = () => sview({ v: 2, creator_k: "me", players: [P("me", "Anton"), P("o", "Oskar")] });   // Lisa left; 0440 moved the host to me
       await wait(page, 3500);
       const ts = await toasts(page);
-      ok(`[${w}] GM1 toast '👑 Du ä värd nu'`, ts.some((t) => /Du (ä|är) värd nu/.test(t)), ts);
+      ok(`[${w}] GM1 toast '👑 Du är värd nu'`, ts.some((t) => /Du (ä|är) värd nu/.test(t)), ts);
       ok(`[${w}] GM1 I get the host lobby (Starta; b0shell T19-14: sentence case)`, (await texts(page, ".sp-foot button")).some((t) => /STARTA|Starta/.test(t)));
       await shot(page, "spel-host-toast-" + w);
       await ctx.close();
@@ -246,7 +246,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       S.pstate = () => pview({ v: 4, host_k: "me", host_name: "Anton" });   // 0440: Lisa went quiet, I am next
       await wait(page, 2500);
       const ts = await toasts(page);
-      ok(`[${w}] GM1 party: toast '👑 Du ä värd nu' when the host moves to me`, ts.some((t) => /Du (ä|är) värd nu/.test(t)), ts);
+      ok(`[${w}] GM1 party: toast '👑 Du är värd nu' when the host moves to me`, ts.some((t) => /Du (ä|är) värd nu/.test(t)), ts);
       ok(`[${w}] GM1 party: my phone shows the host screen (room code + START)`, await page.evaluate(() => !!document.querySelector(".pt-bigcode")));
       await shot(page, "party-host-toast-" + w);
       await ctx.close();
@@ -272,7 +272,7 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       await ctx.close();
     }
 
-    /* ---------- GM5: Namn i hatten = written answers only; Östra lägret short ---------- */
+    /* ---------- GM5: Namn i hatten = written answers only; Östra lägret parked ---------- */
     {
       const S = St({ pv: pview({ game: "hatten" }) });
       const { ctx, page } = await open(browser, 390, S);
@@ -293,8 +293,8 @@ const spelOpen = (page, what) => page.evaluate(([g, w]) => w ? window.SPEL.play(
       const S = St();
       const { ctx, page } = await open(browser, 390, S);
       await page.evaluate(() => window.PARTY.open({})); await page.waitForSelector(".pt-gcard", { timeout: 20000 }).catch(() => {}); await wait(page, 800);
-      const sv = await page.evaluate(() => { const c = document.querySelector(".pt-gcard.g-survivor .pt-gb"); return c ? [...c.children].map((x) => x.textContent) : null; });
-      ok("GM5 Östra lägret: short card text in Partyspel (≤ 50 chars)", !!sv && sv[1].length <= 50, sv);
+      // r-games R-45 (review 26 Dec 2026): Östra lägret is parked: no list shows it (was: a short card text)
+      ok("R-45 Östra lägret is not in the Partyspel list (4 games)", await page.evaluate(() => document.querySelectorAll(".pt-gcard").length === 4 && !document.querySelector(".pt-gcard.g-survivor")));
       ok("GM5 Namn i hatten card: written answers", await page.evaluate(() => /påhitta/i.test((document.querySelector(".pt-gcard.g-hatten") || {}).textContent || "")));
       await shot(page, "party-start-390");
       await ctx.close();

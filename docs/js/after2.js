@@ -273,11 +273,6 @@
       if (!st || root.hidden) return;
       if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "Escape") { if (st.sh) closeShare(); else close(); }
     });
-    window.addEventListener("popstate", function () {
-      if (!st || root.hidden) return;
-      if (st.sh) { closeShare(true); try { history.pushState({ a2: 1 }, ""); } catch (e) {} return; }
-      close(true);
-    });
     return root;
   }
   function onClick(e) {
@@ -295,7 +290,7 @@
       else if (act === "send") sendShare(false, b);
       else if (act === "nshare") sendShare(false, null, true);   // fixMo N-14: the native share sheet / download (other apps)
       else if (act === "save") sendShare(true);
-      else if (act === "own") { close(); setTimeout(function () { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); }
+      else if (act === "own") { close(); if (window.OLNU_STORE && window.NIGHTLOG) { setTimeout(function () { window.NIGHTLOG.open(null); }, 260); return; } setTimeout(function () { if (window.AFTER && window.AFTER.openBakis) window.AFTER.openBakis(); else if (window.NIGHTLOG) window.NIGHTLOG.open(null); }, 260); }
       else if (act === "grp") { var g = b.getAttribute("data-g"); if (g && st && g !== st.m.gid) openFor(g, st.night, true); }
       else if (act === "sw") { var k = b.getAttribute("data-k"); st.opt[k] = !st.opt[k]; b.setAttribute("aria-checked", String(st.opt[k])); drawPreview(); }
       return;
@@ -315,7 +310,7 @@
       try { if (A && A.sheetOpen && A.sheetOpen()) A.closeSheet("after2"); } catch (e) {}
       root.hidden = false;
       document.documentElement.classList.add("a2-on");
-      try { history.pushState({ a2: 1 }, ""); } catch (e) {}
+      if (window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(function () { if (st && st.sh) { closeShare(true); return true; } nav = null; close(); }, "after2");
     }
     lsSet(SEEN, String(m.night)); lsSet(DAY, today() + "|seen");
     pending = null;
@@ -323,9 +318,10 @@
     try { if (window.PNLOG) window.PNLOG.event("after2.open", { n: m.nOut, c: m.cards.length }); } catch (e) {}
     paint();
   }
-  function close(fromPop) {
+  var nav = null;   // its step in the back stack (sheetnav.js)
+  function close() {
     if (!st) return;
-    if (!fromPop) { try { if (history.state && history.state.a2) { var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 400); return; } } catch (e) {} }
+    if (nav) { nav.done(); nav = null; }
     st = null;
     if (root) { root.hidden = true; root.innerHTML = ""; }
     document.documentElement.classList.remove("a2-on");

@@ -26,15 +26,15 @@
     return "error";
   }
   var T = {
-    shared: ["🌍 Delad med alla på krogen i 7 dar. Inget namn syns.", "🌍 Ute i världen! Bilden syns på krogen i en vecka, utan namn.",
-      "🌍 Uppladdat till krogens anslagstavla. Anonymt, 7 dar.", "🌍 Nu kan alla på krogen se den. Ditt namn stannar hemma."],
-    unshared: ["🔒 Bilden ä privat igen. Bara gänget ser den.", "🔒 Indragen! Nu ser bara gruppen den.", "🔒 Tillbaka i kassaskåpet."],
-    reported: ["🚩 Tack! Bilden ä dold för dig. Generalen tittar på den.", "🚩 Anmäld och dold. Vi tar hand om det.",
+    shared: ["🌍 Delad med alla på krogen i 7 dagar. Inget namn syns.", "🌍 Ute i världen! Bilden syns på krogen i en vecka, utan namn.",
+      "🌍 Uppladdat till krogens anslagstavla. Anonymt, 7 dagar.", "🌍 Nu kan alla på krogen se den. Ditt namn stannar hemma."],
+    unshared: ["🔒 Bilden är privat igen. Bara gruppen ser den.", "🔒 Indragen! Nu ser bara gruppen den.", "🔒 Tillbaka i kassaskåpet."],
+    reported: ["🚩 Tack! Bilden är dold för dig. Generalen tittar på den.", "🚩 Anmäld och dold. Vi tar hand om det.",
       "🚩 Borta ur din vy. Tre anmälningar så försvinner den för alla."],
-    err: { photo_not_found: ["Bilden finns int' kvar.", "Photo is gone."], not_allowed: ["Den bilden får int' delas.", "This photo can't be shared."],
+    err: { photo_not_found: ["Bilden finns inte kvar.", "Photo is gone."], not_allowed: ["Den bilden får inte delas.", "This photo can't be shared."],
       own_photo: ["Din egen bild – använd Sluta dela.", "Your own photo – use Stop sharing."], slow_down: ["Lugn i stormen – för många på kort tid.", "Too many – try later."] }
   };
-  function errText(c) { var x = T.err[c]; return x ? x[sv() ? 0 : 1] : L("Nåt gick fel. Försök igen.", "Something went wrong."); }
+  function errText(c) { var x = T.err[c]; return x ? x[sv() ? 0 : 1] : L("Något gick fel. Försök igen.", "Something went wrong."); }
 
   function call(name, params) {
     if (!A || !A.LIVE || !A.authed() || off) return Promise.resolve({ data: null, error: { message: "off" }, off: true });
@@ -68,7 +68,7 @@
   function stripHTML(id) {
     var list = items(id), g = list.filter(function (x) { return !x.pub; }).length;
     if (!list.length) return '<div class="ev-line bf-line" data-bf="' + esc(id) + '" hidden></div>';
-    var head = g ? L("📸 Gänget här", "📸 Your crew here") : L("🌍 Gästernas bilder", "🌍 Guests' photos");
+    var head = g ? L("📸 Gruppen här", "📸 Your group here") : L("🌍 Gästernas bilder", "🌍 Guests' photos");
     var th = list.slice(0, MAX).map(function (x) {
       var u = imgs[x.key];
       return '<button type="button" class="bf-th' + (x.pub ? " bf-pub" : "") + (x.shared ? " bf-shared" : "") + '"' + (x.is_me ? ' data-bfme="1"' : "") + ' data-bfk="' + esc(x.key) + '" data-bfb="' + esc(id) + '" aria-label="' +
@@ -146,14 +146,14 @@
   function confirmShare(x, id, acts) {
     acts.innerHTML = "";
     var el = A.el;
-    acts.appendChild(el("p", { class: "bf-warn", text: L("Alla som öppnar krogen ser bilden i 7 dar – utan ditt namn och utan gruppen. Dela bara om alla på bilden ä okej med dä.",
+    acts.appendChild(el("p", { class: "bf-warn", text: L("Alla som öppnar krogen ser bilden i 7 dagar – utan ditt namn och utan gruppen. Dela bara om alla på bilden är okej med det.",
       "Everyone who opens this bar sees the photo for 7 days – without your name or group. Only share if everyone in it is fine with that.") }));
     acts.appendChild(A.btn(L("🌍 Ja, dela", "🌍 Yes, share"), "btn-small btn-amber", function (e) { share(x, id, true, e.target); }));
     acts.appendChild(A.btn(L("Avbryt", "Cancel"), "btn-small", function () { openView(x.key, id); }));
   }
   function confirmReport(x, id, acts) {
     acts.innerHTML = "";
-    [["🙈 " + L("Olämplig", "Inappropriate"), "olamplig"], ["👤 " + L("Jag ä med på bilden", "I'm in this photo"), "jag"], ["🗑️ " + L("Spam / fel krog", "Spam / wrong bar"), "spam"]].forEach(function (r) {
+    [["🙈 " + L("Olämplig", "Inappropriate"), "olamplig"], ["👤 " + L("Jag är med på bilden", "I'm in this photo"), "jag"], ["🗑️ " + L("Spam / fel krog", "Spam / wrong bar"), "spam"]].forEach(function (r) {
       acts.appendChild(A.btn(r[0], "btn-small", function (e) {
         e.target.disabled = true;
         call("bar_photo_report", { p_key: x.key, p_reason: r[1] }).then(function (res) {

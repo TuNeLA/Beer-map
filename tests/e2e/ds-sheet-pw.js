@@ -18,7 +18,7 @@ async function routes(page) {
     switch (fn) {
       case "my_groups": return J(r, [{ id: G, name: "Ludvika Lager", code: "ABC234", member_count: 5, active_count: 3 }, { id: "22222222-2222-3333-4444-555555555555", name: "Jobbet", code: "XYZ789", member_count: 9, active_count: 0 }]);
       case "group_status_v3": case "group_status_v2": return J(r, [{ name: "Anton", k: "k0", is_me: true, beers: 3, others: 0, live: true, total: 40, meriter: 12 }, { name: "Lisa", k: "k1", is_me: false, beers: 2, others: 0, live: true, total: 18, meriter: 5 }]);
-      case "group_msgs": return J(r, [{ id: 1, name: "Lisa", body: "Va ä ni?", created_at: new Date(Date.now() - 50 * 60e3).toISOString(), is_me: false }]);
+      case "group_msgs": return J(r, [{ id: 1, name: "Lisa", body: "Va är ni?", created_at: new Date(Date.now() - 50 * 60e3).toISOString(), is_me: false }]);
       case "my_friends": return J(r, { code: "K7Q2MXA", friends: [{ id: "f1", name: "Lisa" }], incoming: [], outgoing: [] });
       case "friend_list": return J(r, { v: 1, people: [], groups: [] });
       case "ikvall_status": return J(r, { v: 1, night: "x", mine: null, counts: { ute: 2, kanske: 1, hemma: 0 }, people: [{ name: "Lisa", st: "ute", friend: true }, { name: "Ida", st: "kanske", friend: true }] });
@@ -133,7 +133,7 @@ const SHEETS = [
     await page.screenshot({ path: SP + (WK ? "wk-" : "") + name + ".png" });
     if (!m) { ok(false, name + ": sheet did not open"); await ctx.close(); continue; }
     const n = name + ":";
-    ok(m.title && m.title.ff === "Black Ops One" && Math.round(parseFloat(m.title.fs)) === 22 && !m.title.icon && /255, 194, 77|245, 166, 35/.test(m.title.col), n + " title = Black Ops One 22 amber, no icon", m.title);
+    ok(m.title && m.title.ff === "Black Ops One" && Math.round(parseFloat(m.title.fs)) === 22 && !m.title.icon && /255, 194, 77|245, 166, 35|255, 241, 208|255, 210, 122|238, 246, 255|233, 251, 255/.test(m.title.col), n + " title = Black Ops One 22, amber or the text colour of its area (r-map R-22: --area-*-fg), no icon", m.title);
     if (m.back == null || m.close) ok(m.close && Math.abs(m.close.right - 16) <= 1 && m.close.w === 44 && m.close.h === 44 && m.close.onTop, n + " ✕ round 44, 16 px from the edge, on top", m.close);
     else ok(true, n + " sub-screen: ‹ shows, ✕ hides (rule 3)");
     if (m.back != null) ok(Math.abs(m.back - 16) <= 1, n + " ‹ 16 px from the edge", m.back);
@@ -151,7 +151,7 @@ const SHEETS = [
     ok(!m.thin.length, n + " no text squeezed into a thin box (the 'Nytt i appen' p.pn-p bug)", m.thin);
     if (m.bar) {
       const b = m.bar;
-      ok(b.head < b.hero && b.hero < b.act && b.act < b.info && b.info < b.mer, n + " order: header < hero < actions < Info < Mer", b);
+      ok(b.head < b.act && b.act < b.hero && b.hero < b.info && b.info < b.mer, n + " order (R-25): header < actions < people < Info < Mer", b);
       ok(b.btn.length && b.btn.every((x) => x.h === 48), n + " action buttons 48 high", b.btn);
       // fixC P-07 (polish sweep 24 Nov): checked in, "Checka ut" is an outline button (the loudest action is not leaving): 0 amber then
       ok(b.btn.filter((x) => /245, 166, 35/.test(x.bg)).length === (b.btn.some((x) => /ci-out/.test(x.c)) ? 0 : 1), n + " exactly one amber action (none when the only action is Checka ut)", b.btn);

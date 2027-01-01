@@ -32,8 +32,15 @@
   // </split:imports>
 
   /* ---------- Groups ---------- */
-  function joinLink(code) { return location.origin + location.pathname + "?join=" + encodeURIComponent(code); }
-  function friendsNowText() { var f = friendsDrinking(); return f ? " · " + t("friendsNow", f) : ""; }
+  function joinLink(code) { return window.OLNU_BASE() + "?join=" + encodeURIComponent(code); }
+  function gtx(sv, en) { return I.lang === "en" ? en : sv; }
+  // R-22 / R-24: the green top of Grupper says how many friends are out (the old card "N vänner ute nu" is gone)
+  function topLine() {
+    if (!window.DS || !window.DS.area || !document.querySelector("#sheet-body .glist .grp, #sheet-body .grp-two")) return;
+    var f = friendsDrinking();
+    window.DS.area("group", f ? f + gtx(f === 1 ? " vän är ute nu" : " vänner är ute nu", f === 1 ? " friend is out now" : " friends are out now")
+      : PN.s.firstLoadDone === false ? "" : gtx("Ingen av dina vänner är ute just nu", "None of your friends are out right now"));
+  }
 
   // Group order: the group you chat with most comes first (owner wish). Local score per group:
   // open chat +1, send +3, halves every 5 days. Ties keep the server order.
@@ -58,15 +65,16 @@
     withName(function () {
       openSheet(t("groups"), function (body) {
         var list = el("ul", { class: "glist" });
-        // ux3: the name + "Byt namn" live in 👤 Profil only (owner 2026-11-07).
-        body.appendChild(el("h3", { text: t("myGroups") + friendsNowText() }));
+        // R-24: my group first. The heading is for screen readers; "Skapa grupp" and "Bjud in" are two small buttons under the groups.
+        body.appendChild(el("h3", { class: "sr-only", text: t("myGroups") }));
         body.appendChild(list);
-        body.appendChild(el("div", { class: "row", style: "margin-top:14px" }, [
-          btn(t("create"), "btn-amber", showCreate), btn(t("join"), "btn-green", function () { showJoin(""); })
+        body.appendChild(el("div", { class: "grp-two" }, [
+          el("button", { type: "button", class: "btn grp-new", onclick: showCreate }, [icon("plus"), el("span", { text: t("create") })]),
+          el("button", { type: "button", class: "btn grp-inv", onclick: function () { inviteWhere(list.__gs || []); } }, [icon("qr"), el("span", { text: gtx("Bjud in", "Invite") })])
         ]));
-        if (!window.JOIN) body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn("📲 " + t("inviteBtn"), "btn-block", showInvite)]));   // join.js: ➕ per group + Vänner tab
+        body.appendChild(el("button", { type: "button", class: "btn pn-textlink grp-code", text: gtx("Har du en kod? Gå med", "Have a code? Join"), onclick: function () { showJoin(""); } }));
         mods("groupsSheet", body);   // "Kom hit!"
-        outNow(body);
+        topLine();
         list.appendChild(el("li", { class: "muted", text: "…" }));
         groupsList = list;   // cifix3: set at once: a fresh answer that lands before the cached rows are drawn is kept (list.__fresh) and patched in
         // sweepA (review13 PR-12): a failed first answer (often right after start: the session is not ready yet) is asked again
@@ -78,58 +86,70 @@
           if (!r || r.error) { list.appendChild(el("li", { class: "muted", text: t("fail") })); return; }
           fillGroups(list, r.data || []);
           list.__filled = 1;
-          if (list.__fresh && list.isConnected && !list.__one && list.__fresh.length > 1) { var fr = list.__fresh, tp = el("ul", { class: list.className }); fillGroups(tp, fr); if (window.WARM) window.WARM.patch(list, tp); }
-          list.__fresh = null;
+          if (list.__fresh && list.isConnected) syncGroups(list, list.__fresh);
+          list.__fresh = null; topLine();
         };
         var gotErr = function (e) { got({ error: e || { message: "fail" } }); };
         rpc("my_groups").then(got, gotErr);
       });
     });
   }
-  // sweepA (review13 AN-02): the "N vänner ute nu" card (pnds.js) is in the first frame. pnds.js groupsSheet put it in 60 ms
-  // after the build, under the warm hold; with no hold for a cache hit it pushed the whole list down while in view. pnds.js
-  // paints it again at 60 / 700 ms: that replaces this card only when its text changed, and drops the heading's count.
-  function outNow(body) {
-    try {
-      var P = window.PNDS, pane = body.querySelector("#inv-pane-g");
-      if (!P || !P.outCard || !pane || pane.querySelector(":scope > .pn-out")) return;
-      pane.insertBefore(P.outCard(), pane.firstChild);
-      var hh = pane.querySelector(":scope > h3"), tn = hh && [].filter.call(hh.childNodes, function (c) { return c.nodeType === 3 && / · \d+ vänner dricker nu/.test(c.nodeValue); })[0];
-      if (tn) tn.nodeValue = tn.nodeValue.replace(/ · \d+ vänner dricker nu/, "");
-    } catch (e) {}
-  }
   // inst: the list body, also used for an in-place update when warm.js brings a newer my_groups.
   var groupsList = null;
   function fillGroups(list, gs) {
+    list.__gs = gs = sortGroupsByChat(gs); list.innerHTML = "";
+    list.classList.toggle("grp-none", !gs.length);   // no group yet: "Skapa grupp" is THE button (gang.css)
     if (!gs.length) { list.appendChild(el("li", { class: "muted", text: t("noGroups") })); return; }
-    // Owner: "I want to see all the groups, not the options. Tap a group, then see the options."
-    // One group: show it open as before. Several: a short card per group; a tap opens that group's page.
-    // ds60: always cards; a group opens on its own page (no create / join rows under an open group)
-    list.__one = false;
-    sortGroupsByChat(gs).forEach(function (g) { list.appendChild(groupCard(g)); });
+    // Owner: "I want to see all the groups, not the options." R-24: the group I use most is a big card (faces, last line,
+    // Öppna / Chatt / Dit), the others are one row each. A tap opens the group's own page (ds60).
+    gs.forEach(function (g, i) { list.appendChild(groupCard(g, i === 0)); });
+  }
+  // A newer my_groups: the same groups = only the counts change (nothing jumps); a new / gone / renamed group = a new list.
+  function syncGroups(list, gs) {
+    var key = function (a) { return a.map(function (g) { return g.id + "|" + g.name; }).sort().join("\n"); };
+    if (key(gs) !== key(list.__gs || [])) { fillGroups(list, gs); return; }
+    gs.forEach(function (x) {
+      [].forEach.call(list.children, function (li) {
+        var g = li.__g; if (!g || String(g.id) !== String(x.id)) return;
+        g.member_count = x.member_count; g.active_count = x.active_count;
+        var s = li.querySelector(".gout"), n = subOf(g); if (s && s.innerHTML !== n) s.innerHTML = n;
+      });
+    });
   }
   window.addEventListener("olnu:warm", function (e) {
     var d = e.detail || {};
-    if (d.fn !== "my_groups" || !groupsList || !groupsList.isConnected || !Array.isArray(d.data) || !window.WARM) return;
+    if (d.fn !== "my_groups" || !groupsList || !groupsList.isConnected || !Array.isArray(d.data)) return;
     if (!groupsList.__filled) { groupsList.__fresh = d.data; return; }   // cifix3: rows not drawn yet
-    if (groupsList.__one || d.data.length < 2) return;   // the open single-group card holds module state: next open
-    var tmp = el("ul", { class: groupsList.className }); fillGroups(tmp, d.data);
-    window.WARM.patch(groupsList, tmp);   // only the changed values move (count, "● 3 av 5"), no list rebuild
+    syncGroups(groupsList, d.data); topLine();
   });
-  function groupCard(g) {
-    var n = g.active_count | 0;
-    var li = el("li", { class: "gitem gcard", role: "button", tabindex: "0", "aria-label": g.name }, [
-      el("div", { class: "gcard-main" }, [
-        el("div", { class: "gname", text: g.name }),
-        el("div", { class: "gsub", html: (n ? '<span class="gcard-live">● </span>' : "") + t("drinkingOf", n, g.member_count | 0) })
-      ]),
-      el("span", { class: "gcard-go", "aria-hidden": "true", text: "›" })
-    ]);
-    mods("groupCard", g, li);   // join.js: ➕ Bjud in
-    var open = function () { showGroupPage(g); };
-    li.addEventListener("click", open);
-    li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  function subOf(g) { return window.GPAGE && window.GPAGE.subHTML ? window.GPAGE.subHTML(g) : t("drinkingOf", g.active_count | 0, g.member_count | 0); }
+  function icon(n) { return el("span", { class: "grp-i", "aria-hidden": "true", html: window.PNI && window.PNI.svg ? window.PNI.svg(n) : "" }); }
+  function groupCard(g, first) {
+    var open = function () { showGroupPage(g); }, li = null;
+    if (first && window.GPAGE && window.GPAGE.hero) li = window.GPAGE.hero(g, open);
+    else {
+      li = el("li", { class: "gitem gcard", role: "button", tabindex: "0", "aria-label": g.name }, [
+        el("div", { class: "gcard-main" }, [el("div", { class: "gname", text: g.name }), el("div", { class: "gout", html: subOf(g) })]),
+        el("span", { class: "gcard-go", "aria-hidden": "true", text: "›" })
+      ]);
+      li.addEventListener("click", open);
+      li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    }
+    mods("groupCard", g, li);   // join.js: the tile icon, data-gid
+    li.__g = g;
     return li;
+  }
+  // "Bjud in": one group = its invite sheet (link, QR, code) at once. More groups = first the question which one.
+  function inviteWhere(gs) {
+    gs = gs.filter(function (g) { return g && g.code; });
+    if (!gs.length) { if (window.JOIN && window.JOIN.openApp) window.JOIN.openApp(); else showInvite(); return; }
+    if (gs.length === 1) { showCode(gs[0], false); return; }
+    openSheet(gtx("Bjud in", "Invite"), function (body) {
+      var row = function (ic, label, fn, code) { return el("button", { type: "button", class: "ds-row pn-row grp-ir", "data-code": code || "", onclick: fn }, [el("span", { class: "ds-row-i" }, [icon(ic)]), el("span", { class: "ds-row-t" }, [el("span", { text: label })]), el("span", { class: "ds-chev", "aria-hidden": "true" })]); };
+      body.appendChild(el("div", { class: "ds-list" }, gs.map(function (g) { return row("users", g.name, function () { showCode(g, false); }, U.cleanCode(g.code)); })
+        .concat(window.JOIN && window.JOIN.openApp ? [row("user-plus", gtx("Bara till appen", "Only to the app"), function () { window.JOIN.openApp(); })] : [])));
+      if (window.DS && window.DS.area) window.DS.area("group", gtx("Till vilken grupp?", "To which group?"));
+    });
   }
   function showGroupPage(g) {
     try { window.olnuGroupBump(g.id, 0.5); } catch (e) {}
@@ -138,13 +158,21 @@
       var list = el("ul", { class: "glist" });
       list.appendChild(groupItem(g));
       body.appendChild(list);
+      try { window.DS.area("group", subOf(g).replace(/<[^>]+>/g, "").replace(/^● /, "")); } catch (e) {}
     });
   }
+  // The group page by id (the Gänget pages go back to it): the full row comes from my_groups.
+  PN.groupPage = function (id) {
+    var find = function (a) { return (Array.isArray(a) ? a : []).filter(function (x) { return String(x.id) === String(id); })[0]; };
+    var c = window.WARM && window.WARM.get ? window.WARM.get("my_groups", {}) : null, g0 = c && find(c.data);
+    if (g0) { showGroupPage(g0); return; }   // in the tap itself: ‹ takes one step back and opens no new level (sheetnav.js)
+    rpc("my_groups").then(function (r) { var g = r && !r.error ? find(r.data) : null; if (g) showGroupPage(g); else showGroups(); }, showGroups);
+  };
   function groupItem(g) {
     var li = el("li", { class: "gitem" });
     var main = el("div", { class: "gmain" }, [
       el("div", { class: "gname", text: g.name }),
-      el("div", { class: "gsub", html: t("drinkingOf", g.active_count | 0, g.member_count | 0) })   // b1people I-15: the code is the "Kod" line under it (gpage.js)
+      el("div", { class: "gsub", html: subOf(g).replace(/^<span class="gcard-live">● <\/span>/, "") })   // b1people I-15: the code is the "Kod" line under it (gpage.js)
     ]);
     // Design pass 2: the name gets the full row; "Visa kod" below it; "Lämna" is a quiet text button at the
     // bottom of the card (after the module buttons), behind the same confirm. Never next to a common button.
@@ -193,7 +221,7 @@
     if (!LIVE || !GI || !GI.mute || !GI.muted || !g || !g.id) return;
     var sw = el("button", { type: "button", class: "switch", role: "switch", "aria-checked": "true", "aria-label": en ? "Game invites from this group" : "Spelinbjudningar från gruppen" });
     var row = el("div", { class: "toggle-row g-acts g-gmute", hidden: "" }, [el("span", {}, [en ? "Game invites" : "Spelinbjudningar",
-      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när nån öppnar ett spel." })]), sw]);
+      el("small", { class: "muted", style: "display:block;font-size:var(--fs-14)", text: en ? "Pop-up and push when someone opens a game." : "Pop-up och notis när någon öppnar ett spel." })]), sw]);
     sw.addEventListener("click", function () {
       var on = sw.getAttribute("aria-checked") !== "true";
       sw.setAttribute("aria-checked", String(on));
@@ -212,7 +240,9 @@
         var go = function () {
           var n = (inp.value || "").trim();
           if (n.length < 1 || n.length > 40) { toast(t("groupNameNeeded"), { err: true }); return; }
-          rpc("create_group", { p_name: n, p_display_name: getName() }).then(function (r) {
+          // storefinalrev: a group name is a text that others see: Regler first, once (as a chat message)
+          Promise.resolve(window.SAFETY && window.SAFETY.ensureTerms ? window.SAFETY.ensureTerms() : true).then(function (okT) { return okT ? rpc("create_group", { p_name: n, p_display_name: getName() }) : null; }).then(function (r) {
+            if (!r) return;
             if (r.error || !r.data) { toast(errMsg(r.error), { err: true }); return; }
             var g = parseData(r.data);
             refresh(); showGroups(); showGroupPage(g); showCode(g, true);   // ds57: ‹ from the invite = the new group; no toast (the invite card says it, a toast covered the QR)

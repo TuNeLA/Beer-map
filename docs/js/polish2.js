@@ -101,7 +101,7 @@
 
   /* ---------- 2. 🏆 tabs ---------- */
   // sweepE T-37 (review 13 Dec): two tabs. Event = the rail calendar; Pass = Profil › Ölpasset (one door each).
-  var TT = [["top", L("Topplistor", "Top lists")], ["mer", L("Meriter", "Merits")]];
+  var TT = [["top", L("Topplistor", "Top lists")], ["mer", L("Poäng", "Points")]];
   function ttOf(c) {
     var k = c.classList;
     if (k.contains("tt-bar")) return null;

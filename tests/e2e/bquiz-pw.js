@@ -23,7 +23,7 @@ function sview(o = {}, me = {}) {   // olnu_spel_view (0554 + 0557 keys)
     me: Object.assign({ k: "me", name: "Anton", score: 0, status: "in", seat: "play", hand: [], judge: false, mine: null, can_force: false }, me),
     players: [P("me", "Anton"), P("l", "Lisa"), P("o", "Oskar"), P("i", "Ida")] }, o);
 }
-const Q4 = { q: "Vem i gänget har flest meriter?", o: ["Anton", "Lisa", "Oskar", "Ida"] };
+const Q4 = { q: "Vem i gänget har flest poäng i appen?", o: ["Anton", "Lisa", "Oskar", "Ida"] };
 // a question that opened 5 s ago with a 20 s deadline (0559 pub.qt / pub.dl)
 const voteV = (o = {}, me = {}) => sview(Object.assign({ v: 2, phase: "vote", round: 1, pub: { round: 1, q: Q4, t0: iso(-5000), qt: 20, dl: iso(15000), goal: 5 } }, o), me);
 // a closed round (0559 res.pts: points, rank, move)
@@ -174,9 +174,10 @@ const KAHOOT = ["rgb(194, 51, 74)", "rgb(37, 99, 201)", "rgb(184, 134, 11)", "rg
       const S = { view: () => sview() };
       const { ctx, page } = await open(browser, S);
       await roomIn(page); await until(page, () => !!document.querySelector("#sp.sp-p-lobby .sp-main"), null, 15000);
-      await page.evaluate(() => document.querySelector("#sp.sp-p-lobby .sp-main").click());
-      await until(page, () => false, null, 2500);
-      const st = acts(S, "start")[0], qs = st ? st[1].p_data.qs : [];
+      // r-games R-44: a game picks its questions at random from a bigger pool: 15 starts (the mock stays in the lobby), all questions together
+      for (let i = 0; i < 15; i++) { await until(page, () => !!document.querySelector("#sp.sp-p-lobby .sp-foot .sp-main:not([disabled])"), null, 5000); await page.evaluate(() => document.querySelector("#sp.sp-p-lobby .sp-foot .sp-main").click());
+        for (let k = 0; k < 40 && acts(S, "start").length <= i; k++) await wait(page, 100); }
+      const qs = acts(S, "start").flatMap((s) => s[1].p_data.qs || []);
       const all = qs.map((q) => q.q).join(" | ");
       ok("T05-07 start: quiz_more(room) asked; place + evening questions in the game", S.calls.some((c) => c[0] === "quiz_more" && c[1].p_room === R1)
         && qs.some((q) => /flest kvällar/.test(q.q) && q.o[q.a] === "Pitchers") && qs.some((q) => /Vilken kväll/.test(q.q) && q.o[q.a] === "lördag"), all.slice(0, 400));

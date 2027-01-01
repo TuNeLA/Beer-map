@@ -41,7 +41,15 @@ export function serverRows(dir) {
       a: r[I.abv] == null ? null : r[I.abv], af: r[I.af] ? 1 : 0, e: /^[0-9]{6,14}$/.test(id) ? id : null, ea: (ea[id] || []).sort(),
       p: photo, i: photo === 2 ? r[I.img] : "", cr: photo ? String(r[I.credit] || "").slice(0, 60) : "", g, src: g === 4 ? "wd" : "off" });
   }
-  return out;
+  return out.concat(handRows(d, seen));
+}
+
+// R-49: the hand list of Swedish beers (se.json, scripts/beer/build-se.mjs): group 0, source = the brewery's own page
+function handRows(d, seen) {
+  if (!existsSync(join(d, "se.json"))) return [];
+  const j = JSON.parse(readFileSync(join(d, "se.json"), "utf8")), I = Object.fromEntries(j.cols.map((c, k) => [c, k]));
+  return j.rows.filter((r) => !seen.has(r[I.id])).map((r) => ({ id: r[I.id], n: r[I.name], b: r[I.brewery], s: r[I.style], c: "SE", a: r[I.abv], af: r[I.af],
+    e: null, ea: [], p: 0, i: "", cr: "", g: 0, src: "brewery" }));
 }
 
 export function upsertSql(rows, label) {

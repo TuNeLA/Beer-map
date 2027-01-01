@@ -95,6 +95,57 @@
     }
     return out;
   }
+  /* ---------- r-join R-15: red days at Systembolaget ----------
+     Closed: every Swedish public holiday + Midsummer Eve + Christmas Eve. New Year's Eve: open, closes 15:00 at the latest
+     (systembolaget.se/butiker-ombud/oppettider-helgdagar, read 26 Dec 2026). Computed (Easter: the Gregorian computus), no
+     yearly list to forget. A bar keeps its own hours: this is for Systembolaget only. */
+  var RED = {};
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function utc(y, m, d) { return new Date(Date.UTC(y, m - 1, d)); }
+  function plus(d, n) { return new Date(d.getTime() + n * 864e5); }
+  function easter(y) {
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return utc(y, Math.floor(n / 31), (n % 31) + 1);
+  }
+  function firstSat(d) { return plus(d, (6 - d.getUTCDay() + 7) % 7); }   // the first Saturday on or after d
+  // {"YYYY-MM-DD": {n: name, eve?: closed eve, cap?: closes at the latest (minutes)}} for one year
+  function redDays(y) {
+    if (RED[y]) return RED[y];
+    var o = {}, e = easter(y), mid = firstSat(utc(y, 6, 20));
+    var add = function (d, n, x) { o[iso(d)] = Object.assign({ n: n }, x || {}); };
+    add(utc(y, 1, 1), L("nyårsdagen", "New Year's Day")); add(utc(y, 1, 6), L("trettondagen", "Epiphany"));
+    add(plus(e, -2), L("långfredagen", "Good Friday")); add(e, L("påskdagen", "Easter Day")); add(plus(e, 1), L("annandag påsk", "Easter Monday"));
+    add(utc(y, 5, 1), L("första maj", "May Day")); add(plus(e, 39), L("Kristi himmelsfärdsdag", "Ascension Day")); add(plus(e, 49), L("pingstdagen", "Whit Sunday"));
+    add(utc(y, 6, 6), L("nationaldagen", "National Day")); add(plus(mid, -1), L("midsommarafton", "Midsummer Eve"), { eve: true }); add(mid, L("midsommardagen", "Midsummer Day"));
+    add(firstSat(utc(y, 10, 31)), L("alla helgons dag", "All Saints' Day"));
+    add(utc(y, 12, 24), L("julafton", "Christmas Eve"), { eve: true }); add(utc(y, 12, 25), L("juldagen", "Christmas Day")); add(utc(y, 12, 26), L("annandag jul", "Boxing Day"));
+    add(utc(y, 12, 31), L("nyårsafton", "New Year's Eve"), { cap: 900 });
+    return (RED[y] = o);
+  }
+  function redDay(date) { return redDays(+String(date).slice(0, 4))[date] || null; }
+  var dfmt = null;
+  function dateOf(ms) {   // Stockholm date "YYYY-MM-DD"
+    try { if (!dfmt) dfmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" }); return dfmt.format(new Date(ms)); }
+    catch (e) { return iso(new Date(ms)); }
+  }
+  function dayPlus(date, n) { return iso(plus(new Date(date + "T00:00:00Z"), n)); }
+  // The store's week as status() reads it: the 7 days from today, with the red days closed and New Year's Eve cut at 15:00.
+  function sbWeek(w, ms) {
+    if (!w) return w;
+    var today = dateOf(ms), dow = wall(ms).dow, out = null;
+    for (var k = 0; k < 7; k++) {
+      var r = redDay(dayPlus(today, k)), i = (dow + k) % 7; if (!r) continue;
+      out = out || w.slice();
+      out[i] = r.cap ? day(w, i).filter(function (x) { return x[0] < r.cap; }).map(function (x) { return x[0] + "-" + Math.min(x[1], r.cap); }).join(",") : "";
+    }
+    return out || w;
+  }
+  // {today, tomorrow}: the red day (or eve) of today / tomorrow, null = a normal day
+  function sbDay(ms) { var t = dateOf(ms == null ? Date.now() : ms); return { today: redDay(t), tomorrow: redDay(dayPlus(t, 1)) }; }
+  // "röd dag" / "julafton": the short reason in "Stängt (…)"
+  function redWhy(r) { return !r || r.cap ? "" : r.eve ? r.n : L("röd dag", "public holiday"); }
+
   function dayName(dw) { return sv() ? DSV[dw] : DEN[dw]; }
   // Short label for the bar sheet / lists.
   function label(st) {
@@ -151,6 +202,8 @@
     if (!bar) return null;
     var id = String(bar.id), f = mineFix[id] || fixes[id];
     if (f) return { src: mineFix[id] ? "me" : f.src, at: f.at || null };
+    // R-46: hours read by hand (hours.json chk[id] = the day, scripts/hours-hand.mjs): the bar sheet says "kollat <day>"
+    if (H && H.chk && H.chk[id] && H.bars && H.bars[id]) return { src: "owner", at: H.chk[id] };
     return hoursFor(bar) ? { src: "osm", at: null } : null;
   }
   function hoursFor(bar) {
@@ -206,7 +259,7 @@
     A.openSheet(L("🌭 Nattmat öppet nu", "🌭 Late-night food open now"), function (body) {
       var el = A.el;
       body.appendChild(el("p", { class: "muted", text: pick("nmIntro", sv() ? [
-        "Fältköket ä öppet. Truppen marscherar på magen.", "Hungern slår till efter ett. Här ä närmaste påfyllning.",
+        "Fältköket är öppet. Truppen marscherar på magen.", "Hungern slår till efter ett. Här är närmaste påfyllning.",
         "Kebab, pizza eller korv – välj din sista order för natten.", "Nattpatrull mot mat. Närmast först."
       ] : ["The field kitchen is open. Nearest first."]) }));
       if (!rows.length) body.appendChild(el("p", { text: L("Inget öppet ställe med kända tider i närheten. Kolla gatuköket på hörnet.", "No open place with known hours nearby.") }));
@@ -217,7 +270,7 @@
           el("div", { class: "oh-row-t" }, [el("b", { text: (NM_ICON[x.n.t] || "🌭") + " " + x.n.name }),
             el("span", { class: "muted", text: distTxt(x.d) + (lb ? " · " + lb.t.replace(/^\S+\s/, "") : "") })]), go]));
       });
-      body.appendChild(el("p", { class: "muted oh-src", text: L("Tider från OpenStreetMap. Drick vatten, ät nåt och ta dig hem säkert.", "Hours from OpenStreetMap. Drink water, eat and get home safe.") }));
+      body.appendChild(el("p", { class: "muted oh-src", text: L("Tider från OpenStreetMap. Drick vatten, ät något och ta dig hem säkert.", "Hours from OpenStreetMap. Drink water, eat and get home safe.") }));
     });
   }
   function showSpot(n) {
@@ -234,7 +287,7 @@
       if (Math.abs(s.lat - c.lat) > 0.6 || Math.abs(s.lng - c.lng) > 1.2) return;
       var d = U.haversine(c.lat, c.lng, s.lat, s.lng); if (d < bd) { bd = d; best = s; }
     });
-    return best ? { s: best, d: bd, st: status(best.w) } : null;
+    return best ? { s: best, d: bd, st: status(sbWeek(best.w, Date.now())), day: sbDay() } : null;
   }
   function sbLine(x) {
     var st = x.st, nm = x.s.name.replace(/^Systembolaget\s*,?\s*/i, "");
@@ -242,9 +295,9 @@
     var where = (nm ? nm + ", " : "") + distTxt(x.d);
     if (st.open) return L("🍾 Systemet (" + where + ") stänger " + st.closeAt + " · " + dur(st.closeIn) + " kvar",
       "🍾 Systembolaget (" + where + ") closes " + st.closeAt + " · " + dur(st.closeIn) + " left");
-    var lb = label(st);
-    return L("🍾 Systemet (" + where + ") har stängt" + (lb && st.opensAt ? " · öppnar " + lb.t.split("öppnar ")[1] : ""),
-      "🍾 Systembolaget (" + where + ") is closed" + (lb && st.opensAt ? " · opens " + lb.t.split("opens ")[1] : ""));
+    var lb = label(st), why = redWhy(x.day && x.day.today); if (why) why = " (" + why + ")";
+    return L("🍾 Systemet (" + where + ") har stängt" + why + (lb && st.opensAt ? " · öppnar " + lb.t.split("öppnar ")[1] : ""),
+      "🍾 Systembolaget (" + where + ") is closed" + why + (lb && st.opensAt ? " · opens " + lb.t.split("opens ")[1] : ""));
   }
   function sbSheet() {
     var x = sbNear(here());
@@ -262,8 +315,9 @@
         el("a", { class: "btn btn-small oh-dir", href: "https://www.google.com/maps/dir/?api=1&destination=" + x.s.lat + "," + x.s.lng, target: "_blank", rel: "noopener", text: "🧭 " + L("Vägbeskrivning", "Directions") })
       ]));
       body.appendChild(el("p", { class: "muted oh-src", text: (x.s.guess ? L("Vanliga tider (mån–fre 10–19, lör 10–15). ", "Usual hours (Mon–Fri 10–19, Sat 10–15). ") : "") +
-        L("Tider från OpenStreetMap – helgdagar och aftnar kan skilja. 20 år och leg gäller. Drick lagom.",
-          "Hours from OpenStreetMap – holidays may differ. Age 20 and ID required. Drink in moderation.") }));
+        (x.day && x.day.tomorrow ? L("Kolla tiderna: i morgon är det " + x.day.tomorrow.n + ". ", "Check the hours: tomorrow is " + x.day.tomorrow.n + ". ") : "") +
+        L("Tider från OpenStreetMap, röda dagar inräknade. En enskild butik kan skilja. 20 år och leg gäller. Drick lagom.",
+          "Hours from OpenStreetMap, public holidays included. A single store may differ. Age 20 and ID required. Drink in moderation.") }));
     });
   }
   // Förfest start screen line (js/forfest.js calls it): nearest store, open / closed. Null when unknown.
@@ -300,12 +354,12 @@
   // ⏰ feat 2026-11-07 (owner: "Baren stänger om 10/20 minuter"): two calm heads-ups, 20 and 10 min before closing, care
   // framing, a "🏠 Hemfärd" button (Följ mig hem · Hämta mig · Taxi · Nattmat). No "nearest open bar" here any more.
   var TOAST20 = [
-    "⏰ {bar} stänger om {min}. Dags att planera hemfärden 🚕",
+    "⏰ {bar} stänger om {min}. Dags att planera vägen hem 🚕",
     "⏰ Om {min} stänger {bar}. Hur tar du dig hem? 🚕",
-    "⏰ {bar} stänger om {min}. Ett glas vatten nu, sen planera hemfärden 🚕"
+    "⏰ {bar} stänger om {min}. Ett glas vatten nu, sen planera vägen hem 🚕"
   ];
   var TOAST10 = [
-    "⏰ {bar} stänger om {min}. Hemfärden – fixad? 🚕",
+    "⏰ {bar} stänger om {min}. Vägen hem – fixad? 🚕",
     "⏰ {min} kvar på {bar}. Säg till gänget hur du tar dig hem 🚕",
     "⏰ {bar} stänger snart ({min}). Ta det lugnt hem 🏠"
   ];
@@ -318,27 +372,29 @@
     var stage = st.closeIn <= 10 ? 10 : 20, base = String(bar.id) + "|" + evening(), key = base + "|" + stage, seen = lsGet(SEEN_KEY, "");
     if (seen === key || (stage === 20 && seen === base + "|10")) return;
     lsSet(SEEN_KEY, key);
-    var txt = fill(sv() ? pick("close" + stage, stage === 10 ? TOAST10 : TOAST20) : "⏰ {bar} closes in {min}. Time to plan the way home 🚕",
-      { bar: bar.name || L("Krogen", "The bar"), min: dur(st.closeIn) });
+    var line = sv() ? pick("close" + stage, stage === 10 ? TOAST10 : TOAST20) : "⏰ {bar} closes in {min}. Time to plan the way home 🚕";
+    // the line can wait for its turn (R-20, max 5 min): its minutes are counted when it shows; "" = closed by then
+    var txt = function () { var s = barStatus(bar); return s && s.open && s.closeIn > 0 ? fill(line, { bar: bar.name || L("Krogen", "The bar"), min: dur(s.closeIn) }) : ""; };
     var show = function () {
-      A.toast(txt, { id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Hemfärd", "🏠 Way home"), fn: function () { hemfardSheet(bar); } } });
+      var t0 = txt(); if (!t0) return;
+      A.toast(t0, { fresh: txt, id: "aio-close", cls: "oh-toast", ms: 10000, action: { label: L("🏠 Ta dig hem", "🏠 Get home"), fn: function () { hemfardSheet(bar); } } });
     };
     if (window.OLNU_STRIP && window.OLNU_STRIP.after) window.OLNU_STRIP.after(show); else show();
   }
   // 🚕 Hemfärd: the ways home in one place.
   function hemfardSheet(bar) {
     if (window.BOLD_HEM && window.BOLD_HEM.open({ bar: bar, via: "hemfard" })) return;   // bold: Hem-läge
-    A.openSheet(L("🚕 Hemfärd", "🚕 Way home"), function (body) {
+    A.openSheet(L("🚕 Ta dig hem", "🚕 Get home"), function (body) {
       var box = document.createElement("div"); box.className = "hf2";
       var st = bar ? barStatus(bar) : null, lead = document.createElement("p"); lead.className = "hf2-lead";
       lead.textContent = (bar && st && st.open && !st.always ? (bar.name || "Krogen") + " stänger " + st.closeAt + ". " : "") + "Välj hur du tar dig hem. Ta det lugnt.";
       box.appendChild(lead);
       var add = function (label, fn) { box.appendChild(A.btn(label, "btn-block", function () { try { fn(); } catch (e) {} })); };
-      if (window.HEMFOLJ && window.HEMFOLJ.open) add("🏠 Följ mig hem – kompisarna ser dig tills du ä hemma", function () { window.HEMFOLJ.open({}); });
-      if (window.SKJUTS && window.SKJUTS.openPickup) add("🚘 Hämta mig – fråga gänget om skjuts", function () { window.SKJUTS.openPickup({}); });
+      if (window.HEMFOLJ && window.HEMFOLJ.open) add("🏠 Följ mig hem – kompisarna ser dig tills du är hemma", function () { window.HEMFOLJ.open({}); });
+      if (window.SKJUTS && window.SKJUTS.openPickup) add("🚘 Hämta mig – fråga gruppen om skjuts", function () { window.SKJUTS.openPickup({}); });
       if (window.EXTRAS && window.EXTRAS.hudClick) add("🚕 Taxi hem", function () { window.EXTRAS.hudClick("taxi"); });
       if (nightMode()) add("🌭 Nattmat öppet nu", function () { nmSheet(); });
-      var w = document.createElement("p"); w.className = "muted"; w.textContent = "💧 Ett glas vatten innan du går ä aldrig fel.";
+      var w = document.createElement("p"); w.className = "muted"; w.textContent = "💧 Ett glas vatten innan du går är aldrig fel.";
       box.appendChild(w);
       body.appendChild(box);
     });
@@ -411,7 +467,7 @@
       if (c && c.min != null) overrides[k] = { min: c.min | 0, closed: !!c.closed, ev: evening() }; else delete overrides[k];
       chipCache.at = 0;
     },
-    sbList: function () { return SB; },
+    sbList: function () { return SB; }, sbWeek: sbWeek, sbDay: sbDay, redWhy: redWhy, redDays: redDays,   // r-join R-15 (js/systemet-pins.js)
     hoursSrc: hoursSrc, loadFixes: loadFixes,
     // js/hoursvote.js: my fix shows at once for me; a fix that went live (state.fixed) for everybody
     setFix: function (id, w, src, at) {

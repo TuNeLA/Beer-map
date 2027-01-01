@@ -41,7 +41,7 @@
       "Fotospaning beordrad. Klicka av läget", "Lägesrapport begärd. Visa vad som händer", "Kameran fram, soldat. Läget, tack",
       "Order från chefen: fota där du är"],
     bannerEn: ["Status report! Take a photo of what is happening", "The chief wants to see the scene. Snap it", "Recon order: one photo of the scene"],
-    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Truppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
+    chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Gruppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
     sent1: DIALEKT.list("chief.sent1", ["🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Blixtsnabbt, soldat. Guldmedalj i fotospaning.",
       "🥇 Först! Du hann före ölen hann bli varm.", "🥇 Ettan in. Det kallas beredskap."], {n: 5}),
     sent: DIALEKT.list({0: "chief.sent#0#6", 1: "chief.sent#1#6", 2: "chief.sent#2#6", 5: "chief.sent#3#6", 6: "chief.sent#4#6", 7: "chief.sent#5#6"}, ["📸 Rapport inlämnad. Över och ut.", "📸 Bilden är hos chefen. Snyggt, menig.", "📸 Lägesbild mottagen. Truppen tackar.",
@@ -50,7 +50,7 @@
     late: DIALEKT.list("chief.late", ["⏰ Sent, men in. Bättre sent än saknad i strid.", "⏰ Rapporten kom efter gonggongen. Den räknas ändå i hjärtat.",
       "⏰ För sent för medalj, inte för ära.", "⏰ Efter klockan, men chefen är glad ändå."], {n: 4}),
     missing: DIALEKT.list({0: "chief.missing#0#7", 1: "chief.missing#1#7", 3: "chief.missing#2#7", 5: "chief.missing#3#7", 7: "chief.missing#4#7", 8: "chief.missing#5#7", 9: "chief.missing#6#7"}, ["Saknas i strid. Sist sedd nära korvkiosken.", "Saknas i strid. Antagligen i kön till toaletten.",
-      "Saknas i strid. Radion svarar int'.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
+      "Saknas i strid. Radion svarar inte.", "Saknas i strid. Spårhunden är utskickad.", "Saknas i strid. Troligen mitt i en bra diskussion.",
       "Saknas i strid. Mobilen ligger säkert i jackan.", "Saknas i strid. Kanske på dansgolvet, kanske i en taxi.",
       "Saknas i strid. Ingen fara – vi kollar läget sen.", "Saknas i strid. Antagligen upptagen med att ha kul.",
       "Saknas i strid. Brevduvan är på väg."]),
@@ -70,13 +70,13 @@
     slow_down: ["Lugn nu. Max 20 utplockningar i timmen.", "Easy. Max 20 removals per hour."],
     invalid_member: ["Den personen är inte med i gruppen längre.", "That person left the group."],
     status_slow: ["Lugn, chefen. Max en lägesrapport per 20 min.", "Easy, chief. Max one report per 20 min."],
-    status_limit: ["Max 6 lägesrapporter per kväll. Låt truppen ha kul.", "Max 6 status reports per night."],
+    status_limit: ["Max 6 lägesrapporter per kväll. Låt gruppen ha kul.", "Max 6 status reports per night."],
     status_not_found: ["Lägesrapporten finns inte längre.", "The status report is gone."],
     status_closed: ["För sent – rapporten är stängd (60 min).", "Too late – the report is closed."],
     status_answered: ["Du har redan rapporterat. Bra jobbat!", "You already reported."],
-    invalid_photo: ["Bilden gick int' att läsa. Ta en ny.", "Could not read the photo."],
-    invalid_msg: ["Texten ä för lång (max 100 tecken).", "Text too long (max 100)."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    invalid_photo: ["Bilden gick inte att läsa. Ta en ny.", "Could not read the photo."],
+    invalid_msg: ["Texten är för lång (max 100 tecken).", "Text too long (max 100)."],
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(c) { var e = ERR[c] || ERR.error; return L(e[0], e[1]); }
   function codeOf(e) {
@@ -177,7 +177,7 @@
       }
       // The report is ready: once per request for everyone in the group.
       if (r.done && (r.by_me || r.mine) && !seenOnce("done:" + r.id)) {
-        A.toast(L("📋 Lägesrapporten ä klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
+        A.toast(L("📋 Lägesrapporten är klar", "📋 The status report is ready") + " · " + (r.group_name || ""),
           { ms: 8000, action: { label: L("Visa", "Show"), fn: function () { openReport(r.id); } } });
       }
     });
@@ -288,7 +288,7 @@
     window.PHOTO._shrink(file).then(function (s) {
       if (closed) return;
       shot = s; img.src = URL.createObjectURL(s.blob); wait.remove(); send.disabled = false;
-    }, function () { if (!closed) wait.textContent = L("Bilden gick int' att öppna. Prova en annan.", "Could not open the photo."); });
+    }, function () { if (!closed) wait.textContent = L("Bilden gick inte att öppna. Prova en annan.", "Could not open the photo."); });
     startTick();
     function go() {
       if (!shot || busy2) return;
@@ -362,7 +362,7 @@
     var inTime = answers.filter(function (a) { return a.in_time; }), late = answers.filter(function (a) { return !a.in_time; });
     var head = el("div", { class: "cr-head" + (done ? " done" : "") }, [
       el("div", { class: "cr-g", text: (r.group_name || "") + " · " + L("begärd av ", "asked by ") + (r.by_me ? L("dig", "you") : (r.by || "?")) + " " + U.timeHM(r.created_at) }),
-      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten ä klar", "🎖️ Report complete") })
+      done ? el("div", { class: "cr-state", text: L("🎖️ Rapporten är klar", "🎖️ Report complete") })
         : el("div", { class: "cr-state" }, [document.createTextNode(L("⏱️ Tid kvar ", "⏱️ Time left ")), el("b", { class: "cb-cd", "data-cd": String(Date.parse(r.ends_at)), text: U.mmss(msLeft(r)) })]),
       el("div", { class: "cr-n", text: fill(spick("w" + r.id, T.chiefWait), { n: r.answered | 0, m: r.needed | 0 }) })
     ]);
@@ -463,50 +463,44 @@
   }
   function badgeEls(m) { return badges(m).map(function (b) { return el("span", { class: "role-b " + b.c, text: b.t }); }); }
   function nm(m) { return m.is_me ? L("Du", "You") : (m.name || L("Någon", "Someone")); }
+  // R-33: an ordinary card: who is the chief, the roles on one line, the running report, then ONE big button.
+  function icn(n) { return el("span", { class: "chief-i", "aria-hidden": "true", html: window.PNI && window.PNI.has(n) ? window.PNI.svg(n) : "" }); }
   function fillGroup(box2, g, d) {
     box2.innerHTML = "";
-    var mem = d.members || [];
+    var mem = d.members || [], vices = d.vices || [], you = L("Du", "You");
     var chief = null; mem.forEach(function (m) { if (m.is_chief) chief = m; });
-    var chiefHome = homeLbl(d.chief_home);
-    var top = el("div", { class: "chief-line" }, [
-      el("span", { class: "chief-badge", text: "🎖️" }),
-      el("span", { class: "chief-name", text: L("Gruppchef: ", "Chief: ") + (d.is_chief ? L("Du", "You") : (d.chief_name || L("ingen än", "none yet"))) }),
-      chiefHome ? el("span", { class: "ht-tag", text: chiefHome }) : null
-    ]);
-    if (d.can_hand && mem.length > 1) {
-      top.appendChild(el("button", { type: "button", class: "chief-hand", text: L("Roller", "Roles"), onclick: function () { handSheet(g, d); } }));
+    var chiefHome = homeLbl(d.chief_home), roles = [];
+    // owner + vices (v25 fields; an old server sends none and this line stays away)
+    if (d.owner_name) roles.push(chief && chief.is_owner ? L("Äger också gruppen", "Also owns the group") : L("Ägare: ", "Owner: ") + (d.is_owner ? you : d.owner_name));
+    if (vices.length) roles.push(L("Vice: ", "Vice: ") + vices.map(nm).join(", "));
+    box2.appendChild(el("div", { class: "chief-line" }, [icn("medal"),
+      el("span", { class: "chief-who" }, [
+        el("span", { class: "chief-name", text: L("Gruppchef: ", "Chief: ") + (d.is_chief ? you : (d.chief_name || L("ingen än", "none yet"))) }),
+        chiefHome ? el("span", { class: "ht-tag", text: chiefHome }) : null,
+        roles.length ? el("small", { class: "chief-sub", text: roles.join(" · ") }) : null
+      ]),
+      d.can_hand && mem.length > 1 ? el("button", { type: "button", class: "chief-hand", text: L("Roller", "Roles"), onclick: function () { handSheet(g, d); } }) : null]));
+    if (d.acting_name) box2.appendChild(el("p", { class: "chief-help chief-acting", text: (d.is_acting ? you : d.acting_name) + L(" är chef just nu. Chefen har varit borta i 12 timmar.", d.is_acting ? " are the chief now. The chief has been away for 12 hours." : " is the chief now. The chief has been away for 12 hours.") }));
+    var rq = d.req, live = !!rq && !rq.done && msLeft(rq) > 0, big = function (label, cls, fn) {
+      var b = el("button", { type: "button", class: "btn btn-block chief-big " + cls }, [icn("camera"), el("span", { text: label })]);
+      b.addEventListener("click", function () { fn(b); }); box2.appendChild(b); return b;
+    };
+    if (rq) box2.appendChild(el("button", { type: "button", class: "chief-rq" + (live ? " live" : ""), onclick: function () { openReport(rq.id); } }, [
+      el("span", { class: "chief-rq-t" }, [el("b", { text: L("Lägesrapport ", "Status report ") + U.timeHM(rq.created_at) }),
+        el("small", { text: (rq.answered | 0) + L(" av ", " of ") + (rq.needed | 0) + L(" har svarat", " answered") })]),
+      live ? el("b", { class: "cb-cd", "data-cd": String(Date.parse(rq.ends_at)), text: U.mmss(msLeft(rq)) }) : el("span", { class: "chief-show", text: L("Visa", "Show") })]));
+    if (live) {   // a report runs: my photo is the only thing to do (a new report is not possible now)
+      if (!rq.mine && !rq.by_me) big(L("Skicka min rapport", "Send my report"), "btn-amber", function () { shoot(rq); });
+      return;
     }
-    box2.appendChild(top);
-    // 👑 owner + 🎗️ vices (v25 fields; an old server sends none and this line stays away)
-    var parts = [];
-    if (d.owner_name && !(chief && chief.is_owner)) parts.push(el("span", {}, [document.createTextNode(L("👑 Ägare: ", "👑 Owner: ")), el("b", { text: d.is_owner ? L("Du", "You") : d.owner_name })]));
-    else if (d.owner_name) parts.push(el("span", {}, [document.createTextNode(L("👑 Ägare + chef", "👑 Owner + chief"))]));
-    var vices = d.vices || [];
-    if (vices.length) parts.push(el("span", {}, [document.createTextNode(L("🎗️ Vice: ", "🎗️ Vice: ")), el("b", { text: vices.map(nm).join(", ") })]));
-    if (d.acting_name) parts.push(el("span", { class: "chief-acting" }, [document.createTextNode(L("🎗️ ", "🎗️ ")), el("b", { text: d.is_acting ? L("Du", "You") : d.acting_name }),
-      document.createTextNode(L(" tjänstgör som chef (chefen har varit borta 12 h)", " is acting chief (chief away 12 h)"))]));
-    if (parts.length) box2.appendChild(el("div", { class: "chief-roles" }, parts));
-    var rq = d.req;
-    if (rq) {
-      var live = !rq.done && msLeft(rq) > 0;
-      var line = el("button", { type: "button", class: "chief-rq" + (live ? " live" : ""), onclick: function () { openReport(rq.id); } }, [
-        document.createTextNode((live ? "📸 " : "📋 ") + L("Lägesrapport ", "Status report ") + U.timeHM(rq.created_at) + " · " + (rq.answered | 0) + "/" + (rq.needed | 0) + " "),
-        live ? el("b", { class: "cb-cd", "data-cd": String(Date.parse(rq.ends_at)), text: U.mmss(msLeft(rq)) }) : el("span", { text: L("· Visa", "· Show") })
-      ]);
-      box2.appendChild(line);
-      if (live && !rq.mine && !rq.by_me) box2.appendChild(A.btn(L("📸 Skicka min rapport", "📸 Send my report"), "btn-small btn-amber btn-block", function () { shoot(rq); }));
-    }
-    if (d.can_req != null ? d.can_req : d.is_chief) {
-      var wait = Date.parse(d.next_at) - now(), used = d.used | 0, max = d.max | 0 || 6;
-      var label = used >= max ? L("📸 Max " + max + " rapporter ikväll", "📸 Max " + max + " reports tonight")
-        : wait > 1000 ? L("📸 Nästa lägesrapport om " + Math.ceil(wait / 60000) + " min", "📸 Next report in " + Math.ceil(wait / 60000) + " min")
-        : L("📸 Begär lägesrapport", "📸 Ask for status report");
-      var b = A.btn(label, "btn-small btn-block chief-req" + (used >= max || wait > 1000 ? "" : " btn-amber"), function () { request(g, b, box2); });
-      b.disabled = used >= max || wait > 1000;
-      box2.appendChild(b);
-      box2.appendChild(el("p", { class: "chief-help muted", text: L("Alla får en push och 10 min att skicka ett foto. " + used + "/" + max + " ikväll" + (d.is_vice ? " (delas med chefen)." : "."),
-        "Everyone gets a push and 10 min to send a photo. " + used + "/" + max + " tonight.") }));
-    }
+    if (!(d.can_req != null ? d.can_req : d.is_chief)) return;
+    var wait = Date.parse(d.next_at) - now(), used = d.used | 0, max = d.max | 0 || 6, no = used >= max || wait > 1000;
+    var b = big(used >= max ? L("Max " + max + " rapporter ikväll", "Max " + max + " reports tonight")
+      : wait > 1000 ? L("Nästa rapport om " + Math.ceil(wait / 60000) + " min", "Next report in " + Math.ceil(wait / 60000) + " min")
+      : L("Begär lägesrapport", "Ask for a status report"), "chief-req" + (no ? "" : " btn-amber"), function (x) { request(g, x, box2); });
+    b.disabled = no;
+    box2.appendChild(el("p", { class: "chief-help muted", text: L("Alla får en notis och 10 minuter att skicka ett foto. " + used + " av " + max + " ikväll" + (d.is_vice ? ", delas med chefen." : "."),
+      "Everyone gets a push and 10 minutes to send a photo. " + used + " of " + max + " tonight.") }));
   }
   function request(g, b, box2) {
     if (b.disabled) return;
@@ -626,7 +620,7 @@
       });
       var c = el("div", { class: "confirm" }, [
         el("p", {}, [el("b", { text: L("Säker? " + (m.name || "Personen") + " åker ut ur " + (g.name || "gruppen"), "Sure? " + (m.name || "This person") + " leaves " + (g.name || "the group")) })]),
-        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppkoden.", "They can only come back with the group code.") }),
+        el("p", { class: "muted st-act-note", text: L("Hen kan bara komma tillbaka med gruppens kod.", "They can only come back with the group code.") }),
         el("div", { class: "row" }, [A.btn(L("Avbryt", "Cancel"), "btn-small", function () { c.remove(); }), yes])
       ]);
       box.appendChild(c);

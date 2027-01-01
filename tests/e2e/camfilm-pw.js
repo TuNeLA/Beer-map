@@ -68,7 +68,7 @@ const sheetInfo = (page) => page.evaluate(() => {
   try {
     { // A) FILMFX unit + fixture photos (procedural scenes, developed with the films; one gets a fake EXIF/GPS segment)
       const log = []; const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }); page.on("pageerror", (e) => errs.push(e.message));
-      await extra(page, log, { shots: [], photos: [] }); await boot(page);
+      await extra(page, log, { shots: [], photos: [] }); await boot(page); await page.evaluate(() => window.FILM._cam());   // r-clean R-65: loads with the first film sheet
       const u = await page.evaluate(async () => {
         const F = window.FILMFX, out = { n: F.STOCKS.length, def: F.DEFAULT, names: F.STOCKS.map((s) => s.sv), gl: F.gl() };
         const src = F.sample(1600, 1200, "kvall"), b64 = (b) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.readAsDataURL(b); });
@@ -152,7 +152,7 @@ const sheetInfo = (page) => page.evaluate(() => {
         await page.evaluate(() => { try { localStorage.removeItem("olnu.fmRules"); } catch (e) {} document.querySelector("#sheet-body .fm-shutter").click(); }); await wait(page, 700);
         const rc = await page.evaluate(() => { const c = document.querySelector(".fc-rules .fc-r-card"); return c && { t: c.textContent, amber: c.querySelectorAll(".btn-amber").length }; });
         ok("first shutter tap → 'Så funkar engångskameran' (gänget, i morgon kl, ta bort/anmäl, GPS), one amber, NO photo yet",
-          rc && /Så funkar engångskameran/.test(rc.t) && /Bara gänget/.test(rc.t) && /i morgon kl/.test(rc.t) && /anmäla/.test(rc.t) && /GPS/.test(rc.t) && rc.amber === 1 && o.shots.length === 0 && !log.some((x) => x[0] === "film_shoot"), rc);
+          rc && /Så funkar engångskameran/.test(rc.t) && /Bara gruppen/.test(rc.t) && /i morgon kl/.test(rc.t) && /anmäla/.test(rc.t) && /GPS/.test(rc.t) && rc.amber === 1 && o.shots.length === 0 && !log.some((x) => x[0] === "film_shoot"), rc);
         await shot(page, "camfilm-rules-390");
         await page.evaluate(() => document.querySelector(".fc-rules .fc-r-ok").click()); await wait(page, 600);
         await page.evaluate(() => { const a = document.querySelector(".sf-accept"); if (a) a.click(); }); await wait(page, 500);
@@ -201,7 +201,7 @@ const sheetInfo = (page) => page.evaluate(() => {
     { // G) public hooks for other modules: FILMCAM.capture (Skåltimmen: back + selfie, no roll shot) and FILM.albumExtra
       const log = [], o = { shots: [], photos: PHOTOS }; const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 }); page.on("pageerror", (e) => errs.push(e.message));
       await ctx.grantPermissions(["camera", "geolocation"]);
-      await extra(page, log, o); await boot(page);
+      await extra(page, log, o); await boot(page); await page.evaluate(() => window.FILM._cam());   // r-clean R-65: loads on demand
       const api = await page.evaluate(() => ({ cap: typeof window.FILMCAM.capture, stub: !!window.FILMCAM._stub, ae: typeof window.FILM.albumExtra, q: Array.isArray(window.FILM_EXTRAS) }));
       ok("API: FILMCAM.capture + FILM.albumExtra + window.FILM_EXTRAS (real modules, not stubs)", api.cap === "function" && !api.stub && api.ae === "function" && api.q, api);
       await page.evaluate(() => { window.__cap = null; window.FILMCAM.capture({ second: true, film: "blixt", label: "1/2 · Bakkameran: visa var ni är" }).then((r) => { window.__cap = { w: r.w, h: r.h, film: r.film, type: r.blob.type, kb: Math.round(r.blob.size / 1024), second: r.second && { w: r.second.w, type: r.second.blob.type, facing: r.second.facing }, facing: r.facing }; }, (e) => { window.__cap = { err: e.message }; }); });

@@ -23,6 +23,7 @@ async function open(browser, vp, o = {}) {
   const { ctx, page } = await ctxFor(browser, vp, Object.assign({ ua: "ios" }, o));
   if (o.standalone) await page.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  if (o.oldDock) await require("./ikvtab-off.js").ikvTabOff(ctx);
   await routes(page); await boot(page); await noToasts(page);
   return { ctx, page, errs };
 }
@@ -34,7 +35,7 @@ const dock = (page) => page.evaluate(() => {
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
   // ---- 1. ÖL! centred, precision control fixed size (owner #2, #7) ----
   for (const w of [320, 360, 390, 430]) {
-    const { ctx, page, errs } = await open(browser, { width: w, height: 800 }, { standalone: w === 390 });
+    const { ctx, page, errs } = await open(browser, { width: w, height: 800 }, { standalone: w === 390, oldDock: true });   // the precision control exists only in the old dock
     const a = await dock(page);
     await page.evaluate(() => { const b = document.querySelector('#prec-seg [aria-checked="false"]'); b.click(); }); await wait(page, 400);
     const b = await dock(page);
@@ -80,7 +81,7 @@ const dock = (page) => page.evaluate(() => {
       // ---- Mer på kartan has content (coordinator iPhone bug) ----
       await clickJS(page, "#btn-more"); await wait(page, 900); await noToasts(page);
       const mer = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll("#sheet-body .pn-row")].filter((r) => r.getBoundingClientRect().height > 40).length, h: document.getElementById("sheet-body").getBoundingClientRect().height }));
-      ok(mer.title === "Lager" && mer.rows >= 2 && mer.h > 150, "Lager (was Mer på kartan, sweepE T-30) shows its rows (iPhone UA, standalone)", mer);
+      ok(mer.title === "Visa på kartan" && mer.rows >= 2 && mer.h > 150, "Visa på kartan (was Mer på kartan, sweepE T-30) shows its rows (iPhone UA, standalone)", mer);
       await shot(page, "mer-390");
       await clickJS(page, "#sheet-close"); await wait(page, 500);
       // empty-sheet guard
@@ -91,9 +92,9 @@ const dock = (page) => page.evaluate(() => {
       // ---- 4. Grupper: header rule + "Ute ikväll" card + back from the game hub (owner #3, #1) ----
       await clickJS(page, "#btn-groups"); await wait(page, 1500); await noToasts(page);
       const g1 = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, x: getComputedStyle(document.getElementById("sheet-close")).visibility, back: !document.getElementById("pn-back").hidden,
-        out: (document.querySelector("#inv-pane-g > .pn-out") || {}).textContent || null }));
+        out: (document.querySelector("#sheet .area-sub") || {}).textContent || null }));
       ok(g1.title === "Grupper" && g1.x === "visible" && !g1.back, "Grupper (first screen): ✕ shows, no ‹", g1);
-      ok(!!g1.out && /ute|ska ut|Ingen/.test(g1.out), "Grupper: one calm 'Ute ikväll' card at the top", g1.out);
+      ok(!!g1.out && /ute/.test(g1.out), "Grupper: one calm line under the title says who is out (R-24: was a card)", g1.out);
       await shot(page, "grupper");
       await page.waitForSelector(".glist .gcard", { timeout: 15000 }).catch(() => {});
       await page.evaluate(() => document.querySelector(".glist .gcard").click()); await wait(page, 1600); await noToasts(page);

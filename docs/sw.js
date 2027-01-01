@@ -387,15 +387,25 @@ function tileMetaFirst(req, e) {
    beta build: CORS fetch (GitHub Pages sends Access-Control-Allow-Origin: *), so it also works from pintsnow.com. Beta files
    live in their own cache (olnu-beta). Supabase, map tiles and CDNs are not touched: same storage, same account.
    Safety net: a beta page must post "pn-kanal-ok" (app.js started its modules) within KANAL_BOOT_MS ("pn-kanal-alive"
-   gives it KANAL_SLOW_MS). No ok while the page is visible = back to stable at once, the page is reloaded, and the stable
-   app shows a toast. A beta start that never answered (worker stopped meanwhile) counts as a crash: 2 crashes = stable.
+   gives it KANAL_SLOW_MS; each beta file that still arrives restarts the clock, up to KANAL_MAX_MS). No ok while the page
+   is visible = the page is reloaded with the stable app, and it shows a toast. A beta start that never answered (worker
+   stopped meanwhile) counts as a crash: 2 crashes = the same.
+   I-168 (owner 26 Dec: "people that have beta on, it remains on even after update"): the safety net never changes the CHOICE.
+   It is a pause: ch stays "beta", rest = the time until it is tried again (KANAL_REST_MS, longer each time, 0 after an ok).
+   Only a navigation ends a pause, so one page never mixes stable and beta files. Before, one slow start (= the first start
+   after an update, with an empty cache) turned the beta off for good; those records (by timeout / crash) come back on.
    ?kanal=stabil in a page URL forces stable. The beta build's own copy of this worker never launches (its own scope). */
-var KANAL_KEY = "./__kanal", BETA_CACHE = "olnu-beta", KANAL_BOOT_MS = 12000, KANAL_SLOW_MS = 25000;
-var kanal = null, kanalBoots = {};
+var KANAL_KEY = "./__kanal", BETA_CACHE = "olnu-beta", KANAL_BOOT_MS = 12000, KANAL_SLOW_MS = 25000, KANAL_MAX_MS = 60000;
+var KANAL_REST_MS = [6e4, 6e5, 36e5, 216e5, 432e5];   // 1 min, 10 min, 1 h, 6 h, 12 h
+var kanal = null, kanalBoots = {}, kanalBusy = 0;
 function kanalRead() {
   return caches.open("olnu-pending").then(function (c) { return c.match(KANAL_KEY); })
     .then(function (r) { return r ? r.json() : null; }).catch(function () { return null; })
-    .then(function (k) { kanal = k && typeof k === "object" ? k : { ch: "stable" }; return kanal; });
+    .then(function (k) {
+      kanal = k && typeof k === "object" ? k : { ch: "stable" };
+      if (kanal.ch === "stable" && kanal.was && /^(timeout|crash)$/.test(kanal.by || "")) kanal = { ch: "beta", url: kanal.was, at: Date.now(), by: "restore", rest: 1, falls: 1 };
+      return kanal;
+    });
 }
 function kanalSave(k) {
   kanal = k;
@@ -420,10 +430,13 @@ function kanalStable(why, extra) {
   kanalBoots = {};
   return Promise.all([kanalSave(k), caches.delete(BETA_CACHE).catch(function () {})]);
 }
-// Safety net: beta did not start → stable, reload the open app pages.
+// Safety net: beta did not start → a pause (the choice stays), reload the open app pages with the stable app.
 function kanalFall(why) {
-  var was = kanal && kanal.url;
-  return kanalStable(why, { fell: Date.now(), was: was || "" }).then(function () {
+  var k = kanal && kanal.ch === "beta" ? kanal : { ch: "beta", url: "" }, n = Math.min(KANAL_REST_MS.length, (k.falls || 0) + 1);
+  k.falls = n; k.rest = Date.now() + KANAL_REST_MS[n - 1]; k.fell = Date.now(); k.why = why; k.fellShown = 0; k.pend = 0; k.fails = 0;
+  kanalBoots = {};
+  // slow: keep the files that did arrive, the next try starts faster. A crash: start clean.
+  return Promise.all([kanalSave(k), why === "crash" ? caches.delete(BETA_CACHE).catch(function () {}) : null]).then(function () {
     return self.clients.matchAll({ type: "window" }).then(function (list) {
       list.forEach(function (cl) {
         if (cl.url.indexOf(self.registration.scope) !== 0) return;
@@ -440,7 +453,8 @@ function kanalWatch(id, e) {
     (function tick() {
       var b = kanalBoots[id];
       if (!b || b.ok) { done(); return; }
-      if (Date.now() - at < (b.alive ? KANAL_SLOW_MS : KANAL_BOOT_MS)) { setTimeout(tick, 500); return; }
+      var now = Date.now();
+      if (now - at < KANAL_MAX_MS && now - Math.max(at, kanalBusy) < (b.alive ? KANAL_SLOW_MS : KANAL_BOOT_MS)) { setTimeout(tick, 500); return; }
       // too slow: only a page that is still open and visible counts (a phone put away during start is not a crash)
       (id ? self.clients.get(id) : Promise.resolve(null)).then(function (cl) {
         if (!kanalBoots[id] || kanalBoots[id].ok) return;
@@ -483,6 +497,7 @@ function kanalFile(burl, e) {
     var hashed = /[?&]v=[0-9a-f]{8,}(&|$)/.test(burl);
     var net = function () {
       return kanalFetch(burl, false).then(function (res) {
+        kanalBusy = Date.now();
         if (res && res.ok) keep(e, c.put(burl, res.clone()).catch(function () {}));
         return res;
       });
@@ -505,6 +520,8 @@ function kanalRoute(req, e, url, scopePath, route) {
   return (nav || !kanal ? kanalRead() : Promise.resolve(kanal)).then(function (k) {
     var base = kanalBase(k);
     if (!base) return stable();
+    if (k.rest && nav && appNav(req) && Date.now() >= k.rest) k.rest = 0;   // the pause is over: this start tries the beta again
+    if (k.rest) return stable();
     var burl = base + rel + url.search;
     if (nav || /\.html?$/.test(rel) || rel === "") {
       var crash = Promise.resolve(false);
@@ -517,7 +534,7 @@ function kanalRoute(req, e, url, scopePath, route) {
       return crash.then(function (fell) {
         if (fell) return stable();
         return kanalPage(burl, e).then(function (res) {
-          if (!res) return stable();   // beta not reachable and not cached: the stable app (the choice stays)
+          if (!res) { k.rest = 1; k.pend = 0; keep(e, kanalSave(k)); return stable(); }   // beta not reachable and not cached: the stable app until the next start (the choice stays)
           if (nav && appNav(req)) kanalWatch(e.resultingClientId || "", e);
           return res;
         }, stable);
@@ -538,8 +555,8 @@ self.addEventListener("message", function (e) {
   if (d.type === "pn-kanal-ok") {
     all("ok");
     keep(e, kanalRead().then(function (k) {
-      if (k.ch !== "beta" || (!k.pend && !k.fails)) return;
-      k.pend = 0; k.fails = 0; if (d.sha) k.sha = String(d.sha).slice(0, 12);
+      if (k.ch !== "beta" || k.rest || (!k.pend && !k.fails && !k.falls)) return;
+      k.pend = 0; k.fails = 0; k.falls = 0; if (d.sha) k.sha = String(d.sha).slice(0, 12);
       return kanalSave(k);
     }).then(reply, reply));
     return;
@@ -547,6 +564,7 @@ self.addEventListener("message", function (e) {
   if (d.type === "pn-kanal-set" && d.rec && typeof d.rec === "object") {
     var r = d.rec, k = r.ch === "beta" ? { ch: "beta", url: String(r.url || ""), at: Date.now(), by: String(r.by || "") } : { ch: "stable", at: Date.now(), by: String(r.by || "") };
     if (k.ch === "beta" && !kanalBase(k)) { keep(e, kanalStable("bad-url").then(function () {}, function () {})); return; }   // no reply: the page undoes
+    if (k.ch === "beta" && r.rest) { ["rest", "falls", "fell", "fellShown"].forEach(function (x) { k[x] = +r[x] || 0; }); keep(e, kanalSave(k).then(reply, reply)); return; }   // a page that only marks the toast as shown
     if (k.ch === "stable") { if (r.fell) k.fell = +r.fell || 0; if (r.fellShown) k.fellShown = +r.fellShown || 0; }
     keep(e, (k.ch === "stable" ? kanalStable(k.by, k) : kanalSave(k).then(function () { kanalBoots = {}; return caches.delete(BETA_CACHE).catch(function () {}); })).then(reply, reply));
   }

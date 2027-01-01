@@ -1,6 +1,8 @@
 /* PintsNow — 🎉 FÖRFEST (CONTRACT "FÖRFESTLÄGET"). ONE pass-the-phone game on ONE phone (no server, works offline).
    Ways in: the "🎉 Förfest" tile on the group page (hook groupItem), the Lek sheet (games.js calls window.FORFEST.lekButton(g)),
-   the Spel hub card (spel-ui.js; its "Kungaleken" mode opens open(g, {mode: "kung"}) through js/spel-kung.js).
+   the Spel hub card (spel-ui.js: one tap, no mode question there). No group and no network needed.
+   r-games R-42 (26 Dec 2026): one name (Förfest), one choice (Läge). Nivå + Straff sit folded under "Fler val" with their value on the
+   row. "Avsluta" in the game ends it with the summary at any time; ‹ leaves and keeps the game for later.
    Lane bforfest (games Wave B, 19 Dec 2026; ops plan/games/t2 T11 + T12, SYNTHESIS §1 #10) made it one game with modes:
      Läge: Förfest-mix · Armé (the old Skyttegraven theme) · Kungen (the card deck, js/spel-kung.js, PN.forfestKung)
      Nivå: Mild / Mellan / Het (Het = opt-in each time, never saved). Card level: u = Mild, h = Het, else Mellan.
@@ -28,20 +30,20 @@
   /* ---------- UI strings (Swedish first, English twin) ---------- */
   var S = {
     sv: {
-      tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gänget",
-      title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka luren vidare. Inget nät behövs.",
-      who: "Vilka ä med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
-      noPlayers: "Bocka i minst 2 som är med (eller lägg till gäster).",
-      pick: "1. Läge", spice: "2. Nivå", pen: "3. Straff", newLeft: "{0} nya kort", kungCount: "52 kort · 4 kungar",
+      tile: "🎉 Förfest", lek: "🎉 Förfest", kicker: "En telefon · hela gruppen",
+      title: "Förfest", tag: "Läs kortet högt, gör vad det säger och skicka telefonen vidare. Inget nät behövs.",
+      who: "Vilka är med?", whoN: "{0} med", guest: "Gästens namn", add: "+ Lägg till", guestTag: "gäst",
+      noPlayers: "Skriv in minst 2 som är med.",
+      pick: "Välj läge", spice: "Nivå", pen: "Straff", more: "Fler val", finish: "Avsluta", endOpen: "Regler som var igång är slut.", newLeft: "{0} nya kort", kungCount: "52 kort · 4 kungar",
       hetNote: "Het = flört, dejter och pinsamma frågor. Alla vid bordet ska vara med på det. Säg pass när du vill.",
       go: "Kör! · {0} nya kort kvar", goKung: "Kör! · Kungen", allSeen: "Ni har sett alla kort på den här nivån.", reset: "Blanda om allt",
       resume: "Fortsätt förra spelet", resumeSub: "{0} · {1} kort spelade",
-      fine: "Ingen måste göra nåt: säg pass. Ta vatten emellan. 18+.",
-      loading: "Laddar korten…", loadFail: "Korten kunde int' laddas. Öppna appen med nät en gång, sen funkar dä offline.",
-      next: "Nästa ›", prev: "‹ Förra", pass: "Passa", ban: "Visa aldrig igen", hint: "Tryck eller svep för nästa kort", back: "‹ Lägen", close: "Stäng",
+      fine: "Ingen måste göra något: säg pass. Ta vatten emellan. 18+.",
+      loading: "Laddar korten…", loadFail: "Korten kunde inte laddas. Öppna appen med nät en gång, sen funkar det utan.",
+      next: "Nästa ›", prev: "‹ Förra", pass: "Passa", ban: "Visa aldrig igen", hint: "Tryck eller svep för nästa kort", back: "Tillbaka", close: "Stäng",
       awake: "Skärmen hålls vaken", left: "{0} kvar", virusLeft: "{0} kort kvar", svOnly: "", rules: "Regler i spel", drop: "Ta bort",
       timer: "Starta timer · {0} s", rulePh: "Skriv regeln (valfritt)", ruleSave: "Spara",
-      endH: "Leken är slut", endN: "{0} kort på {1} min", endVir: "{0} virus besegrade", endCap: "Kapten ikväll: {0}", endLeft: "{0} nya kort kvar på den här nivån",
+      endH: "Leken är slut", endN: "{0} kort på {1} min", endVir: "{0} virus besegrade", endCap: "Kapten ikväll: {0}", endHot: "Oftast på tur: {0}", endLeft: "{0} nya kort kvar på den här nivån",
       again: "Spela igen", newMode: "Byt läge", done: "Klart", kungEnd: "Länge leve kungen!", kungIntro: "Kungen: dra ett kort var, i tur och ordning. Appen minns reglerna. {0} börjar.",
       askT: "Lämna spelet?", askP: "Spelet sparas. Du kan fortsätta senare från startsidan.", stay: "Stanna kvar", leave: "Lämna spelet",
       modes: {
@@ -54,20 +56,20 @@
         rost: "Omröstning", duo: "Duo", kapten: "Kapten", order: "Order från Generalen", water: "Vattenpaus", end: "Slut", intro: "Nu kör vi" }
     },
     en: {
-      tile: "🎉 Pre-party", lek: "🎉 Pre-party", kicker: "One phone · the whole gang",
+      tile: "🎉 Pre-party", lek: "🎉 Pre-party", kicker: "One phone · the whole group",
       title: "Pre-party", tag: "Read the card out loud, do what it says and pass the phone on. No network needed.",
       who: "Who is here?", whoN: "{0} in", guest: "Guest name", add: "+ Add", guestTag: "guest",
-      noPlayers: "Tick at least 2 players (or add guests).",
-      pick: "1. Mode", spice: "2. Level", pen: "3. Penalty", newLeft: "{0} new cards", kungCount: "52 cards · 4 kings",
+      noPlayers: "Add at least 2 players.",
+      pick: "Pick a mode", spice: "Level", pen: "Penalty", more: "More choices", finish: "End", endOpen: "Rules in play are over.", newLeft: "{0} new cards", kungCount: "52 cards · 4 kings",
       hetNote: "Hot = flirting, dates and awkward questions. Everyone at the table must be fine with it. Say pass any time.",
       go: "Play! · {0} new cards left", goKung: "Play! · The King", allSeen: "You have seen every card on this level.", reset: "Shuffle everything",
       resume: "Continue the last game", resumeSub: "{0} · {1} cards played",
       fine: "Nobody has to do anything: say pass. Have water in between. 18+.",
       loading: "Loading the cards…", loadFail: "Could not load the cards. Open the app online once, then it works offline.",
-      next: "Next ›", prev: "‹ Back", pass: "Pass", ban: "Never show again", hint: "Tap or swipe for the next card", back: "‹ Modes", close: "Close",
+      next: "Next ›", prev: "‹ Back", pass: "Pass", ban: "Never show again", hint: "Tap or swipe for the next card", back: "Back", close: "Close",
       awake: "Screen stays on", left: "{0} left", virusLeft: "{0} cards left", svOnly: "Most cards are in Swedish (Dalarna dialect).", rules: "Rules in play", drop: "Remove",
       timer: "Start timer · {0} s", rulePh: "Type the rule (optional)", ruleSave: "Save",
-      endH: "The game is over", endN: "{0} cards in {1} min", endVir: "{0} viruses beaten", endCap: "Captain tonight: {0}", endLeft: "{0} new cards left on this level",
+      endH: "The game is over", endN: "{0} cards in {1} min", endVir: "{0} viruses beaten", endCap: "Captain tonight: {0}", endHot: "Picked most often: {0}", endLeft: "{0} new cards left on this level",
       again: "Play again", newMode: "Change mode", done: "Done", kungEnd: "Long live the king!", kungIntro: "The King: draw one card each, in turn. The app keeps the rules. {0} starts.",
       askT: "Leave the game?", askP: "The game is saved. You can continue later from the start screen.", stay: "Stay", leave: "Leave the game",
       modes: {
@@ -375,7 +377,9 @@
   }
   function endCard(g) {
     var mins = Math.max(1, Math.round((Date.now() - (g.t0 || Date.now())) / 60000));
-    return { type: "end", empty: true, stats: { n: g.count, min: mins, vir: g.virDone | 0, caps: g.caps.slice(-2), left: leftFor(g.mode, g.spice) } };
+    // who the cards named most (one clear name, 3 cards or more): a fun fact, not a penalty list
+    var ns = Object.keys(g.named || {}).sort(function (a, b) { return g.named[b] - g.named[a]; }), hot = ns[0] && g.named[ns[0]] > 2 && g.named[ns[0]] > (g.named[ns[1]] | 0) ? ns[0] : "";
+    return { type: "end", empty: true, stats: { n: g.count, min: mins, vir: g.virDone | 0, caps: g.caps.slice(-2), hot: hot, left: leftFor(g.mode, g.spice) } };
   }
   function draw(g) {
     // 1. A virus that ran out ends first.
@@ -441,11 +445,11 @@
     box.appendChild(card); root.appendChild(box);
     try { card.querySelector(".ff-ask-stay").focus(); } catch (e) {}
   }
-  window.addEventListener("popstate", function () {
-    if (!root || root.hidden || !st) return;
-    if (st.playing && !st.closing) { try { history.pushState({ ff: 1 }, ""); } catch (e) {} var a = root.querySelector(".ff-ask"); if (a) { a.remove(); return; } ffAsk(toStart); }
-    else close(true);
-  });
+  var nav = null;   // our step in the back stack (sheetnav.js); true = stay
+  function onBack() {
+    if (st && st.playing) { var a = root.querySelector(".ff-ask"); if (a) a.remove(); else ffAsk(toStart); return true; }
+    nav = null; close();
+  }
   // o = { mode: "kung" } (the Spel hub's Kungaleken mode)
   function open(g, o) {
     if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { open(g, o); }); return; }
@@ -462,13 +466,13 @@
     try { if (A && A.sheetOpen && A.sheetOpen()) A.closeSheet("forfest"); } catch (e) {}
     ensureRoot().hidden = false;
     document.documentElement.classList.add("ff-on");
-    try { history.pushState({ ff: 1 }, ""); } catch (e) {}
+    if (!nav && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "forfest");
     renderStart();
     loadMembers(gid);
     ensureContent().then(function () { if (st && !st.playing) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
   }
-  function close(fromPop) {
-    if (!fromPop && st) { try { if (history.state && history.state.ff) { st.closing = true; var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 500); return; } } catch (e) {} }
+  function close() {
+    if (nav) { nav.done(); nav = null; }
     lockOff();
     if (st) savePrefs();
     st = null;
@@ -521,8 +525,7 @@
       [el("b", { text: T("resume") }), el("small", { text: T("resumeSub", T("modes")[sv.mode][0], sv.g.mode === "kung" ? sv.g.drawn : sv.g.count) })]));
     wrap.appendChild(playersSec());
     wrap.appendChild(modesSec());
-    wrap.appendChild(spiceSec());
-    var ps = penSec(); if (ps) wrap.appendChild(ps);
+    wrap.appendChild(moreSec());
     goSec().forEach(function (n) { wrap.appendChild(n); });   // the start button is the last child: sticky at the bottom (forfest.css)
     root.appendChild(wrap);
   }
@@ -573,6 +576,14 @@
     });
     if (!C && !loading) ms.appendChild(el("p", { class: "ff-warn", text: T("loadFail") }));
     return ms;
+  }
+  // R-42: the one choice is the mode. Level + penalty are folded; the row says what is picked now ("Mellan · Utmaning").
+  function moreSec() {
+    var P = window.OLNU_PEN, pk = P ? P.packs().filter(function (p) { return p.id === st.pack; })[0] : null;
+    var d = el("details", { class: "ff-more" }, [el("summary", {}, [el("b", { text: T("more") }), el("span", { text: T("spices")[st.spice][0] + (pk ? " · " + pk.name : "") })]), spiceSec(), penSec()]);
+    d.open = !!st.more;
+    d.addEventListener("toggle", function () { if (st) st.more = d.open; });
+    return d;
   }
   function spiceSec() {
     var row = el("div", { class: "ff-seg", role: "radiogroup", "aria-label": T("spice") });
@@ -634,10 +645,10 @@
     root.className = "ff ff-g";
     root.innerHTML = "";
     var top = el("div", { class: "ff-top" }, [
-      el("button", { type: "button", class: "ff-tb ff-back", text: T("back"), onclick: function () { ffAsk(toStart); } }),
+      el("button", { type: "button", class: "ff-tb ff-back", "aria-label": T("back"), text: "‹", onclick: function () { ffAsk(toStart); } }),
       el("span", { class: "ff-tm" }, [el("span", { class: "ff-tmn", text: T("modes")[st.mode][0] }), el("span", { class: "ff-cnt" })]),
       el("span", { class: "ff-awake", title: T("awake"), "aria-label": T("awake"), hidden: true }),
-      el("button", { type: "button", class: "ff-tb ff-x", "aria-label": T("close"), text: "✕", onclick: function () { ffAsk(function () { close(); }); } })
+      el("button", { type: "button", class: "ff-tb ff-end", text: T("finish"), onclick: function () { finish(); } })
     ]);
     root.appendChild(top);
     root.appendChild(el("div", { class: "ff-vir", role: "list", "aria-label": T("rules") }));
@@ -691,6 +702,18 @@
     if (c.empty) clearSave(); else save();
     showCard(1);
     react(c);
+  }
+  // R-42 "Avsluta": the game ends now, with the summary (cards, minutes, viruses, captain). A game with no card yet = the start screen.
+  function finish() {
+    if (!st || !st.playing) return;
+    var last = st.hist[st.hist.length - 1];
+    if (last && last.empty) { st.pos = st.hist.length - 1; showCard(1); return; }
+    if (!(st.mode === "kung" ? st.g.drawn : st.g.count)) { toStart(); return; }
+    var c = st.mode === "kung" ? kungEnd() : endCard(st.g);
+    c.open = st.mode === "kung" ? 0 : st.g.viruses.length;
+    if (st.g.viruses) st.g.viruses = [];
+    st.hist.push(c); st.pos = st.hist.length - 1;
+    clearSave(); showCard(1); react(c);
   }
   function kungEnd() {
     var g = st.g, mins = Math.max(1, Math.round((Date.now() - (g.t0 || Date.now())) / 60000));
@@ -768,6 +791,7 @@
     if (cnt) { cnt.innerHTML = ""; if (st.mode === "kung") cnt.appendChild(KG().crowns(D, st.g)); else cnt.textContent = " · #" + st.g.count + " · " + T("left", st.g.deck.length); }
     var last = st.pos === st.hist.length - 1;
     var pb = root.querySelector(".ff-prev"); if (pb) pb.disabled = st.pos <= 0;
+    var eb = root.querySelector(".ff-end"); if (eb) eb.hidden = !!c.empty;   // the summary has its own buttons
     var nb = root.querySelector(".ff-next"); if (nb) nb.disabled = !!(c.empty && last);   // T12-16: "Nästa" does nothing on the end card
     var sb = root.querySelector(".ff-pass"); if (sb) sb.disabled = !last || !!c.empty || !!c.passed || c.type === "intro";
     strip();
@@ -779,6 +803,8 @@
     rows.push(T("endN", s.n | 0, s.min | 0));
     if (!c.kung && s.vir) rows.push(T("endVir", s.vir));
     if (!c.kung && s.caps && s.caps.length) rows.push(T("endCap", s.caps.join(", ")));
+    if (!c.kung && s.hot) rows.push(T("endHot", s.hot));
+    if (c.open) rows.push(T("endOpen"));
     if (!c.kung) rows.push(T("endLeft", s.left | 0));
     art.appendChild(el("ul", { class: "ff-endl" }, rows.map(function (t) { return el("li", { text: t }); })));
     var again = !c.kung && !s.left;
