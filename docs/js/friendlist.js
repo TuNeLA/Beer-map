@@ -60,7 +60,7 @@
   function row(x, cls) {
     var r = mk("div", "fl-row"), m = mk("button", "fl-main" + (cls ? " " + cls + "-row" : "")), av = mk("span", "fl-av", '<span class="fc-face">' + F().faceHTML(x.name) + "</span>"), t = mk("span", "fl-t");
     av.setAttribute("aria-hidden", "true"); if (x.b) r.setAttribute("data-id", String(x.b.id));
-    t.appendChild(mk("b", null, esc(x.name) + (x.here ? ' <span class="fl-tag">' + x.here + "</span>" : "")));   // x.here = the group that we share (html), beside the name t.appendChild(mk("span", "sr-only", x.b ? ". " : ". " + esc(L("Incheckad på ", "Checked in at ")))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
+    t.appendChild(mk("b", null, esc(x.name) + (x.here ? ' <span class="fl-tag">' + x.here + "</span>" : ""))); /* x.here = the group that we share (html), beside the name */ t.appendChild(mk("span", "sr-only", x.b ? ". " : ". " + esc(L("Incheckad på ", "Checked in at ")))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
     t.appendChild(mk("span", "sr-only", ". " + esc(L("Visa profil", "Show profile"))));   // the name of the button = what stands in the row
     m.addEventListener("click", function () { openCard(x); });
     r.appendChild(m); r.appendChild(goBtn(x)); r._x = x;
