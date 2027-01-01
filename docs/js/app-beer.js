@@ -391,7 +391,7 @@
   // lost after 15 s). The place comes after, if the phone finds one. No place = the beer counts with no pin.
   function queueBeer(tapped) {
     var at = tapped > 0 ? tapped : Date.now(), ghost = !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
-    x8Kept(res, at); tickCooldown();
+    paper(0); x8Kept(res, at); tickCooldown();
     if (res.ok) tapPos().then(function (pos) { return askWhere(pos, true); }).then(function (spot) { window.OUTBOX.place(res.id, spot); }).catch(function () {});
   }
   // X8 flush → one queued beer. Answers { kind: ok | refused | cooldown | net | skip, wait }.
@@ -418,6 +418,15 @@
     try { var q19 = U.ls.getJSON("olnu.beerQueue", null); U.ls.del("olnu.beerQueue");
       if (q19 && q19.at && Date.now() - (+q19.at) < 20 * 60e3) X8.add({ lat: +q19.lat, lng: +q19.lng, precise: !!q19.precise, home: !!q19.home }, false, +q19.at); } catch (e) {}
   }
+  // ONE drink, never gone with no word (review 1 Jan 2027, tests/unit/drink-way.test.mjs): an ÖL! stands on paper from the tap until the queue has it (the sign-in,
+  // the GPS, "Var dricker du?"). What a page that died left here goes to the queue: js/drinks.js left().
+  function paper(at) { if (at) U.ls.setJSON("olnu.beerHold", { at: at, tap: at }); else U.ls.del("olnu.beerHold"); }
+  // The phone slept with the tap open, or 05:00 has passed: the tap keeps its time (the queue), and the place of now (my home) is not its place.
+  function slept(at) {
+    if (Date.now() - at < 60e3 && +U.next5am(new Date(at)) > Date.now()) return false;
+    var r = window.OUTBOX.add({ noPlace: true, at: at }); paper(0); if (!r.ok) toast(r.text, { ms: 7000, urgent: 1 });   // the line on the map says the rest
+    return true;
+  }
   // I-104: a recent position at once (js/fastpos.js), else a quick network fix; the old exact GPS wait only as the last way
   function tapPos() { return window.FASTPOS && window.FASTPOS.forTap ? window.FASTPOS.forTap(function () { return getPosition(); }) : getPosition(); }
   function beerTap() {
@@ -425,16 +434,18 @@
     if (PN.s.busy || cooldownLeft() > 0) return;
     if (X8 ? X8.off() : navigator.onLine === false) { window.FX.unlock(); if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); } queueBeer(); return; }
     if (!PN.s.authed) {   // ⚡ the 1st action makes the account. lane offline: no answer in 5 s = the beer is kept with the time of the tap, never lost
-      toast(tl("Ansluter… Ölen räknas strax.", "Connecting… Your beer counts in a moment."), { id: "auth" }); setBusy(true);
+      toast(tl("Ansluter… Ölen räknas strax.", "Connecting… Your beer counts in a moment."), { id: "auth" }); setBusy(true); paper(Date.now());
       X8.signWait(signIn(), function () { setBusy(false); beerTap(); }, function (at) { setBusy(false); queueBeer(at); }); return;
     }
     window.FX.unlock();
     if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); }
     clearUndo();   // a new beer: an "Ångra" still waiting for a card is over
     if (window.DRINKS) window.DRINKS.flush();   // the "Ångra" of a cider, wine … too
-    tapAt = Date.now();
-    setBusy(true);
-    tapPos().then(askWhere, noGpsSpot).then(function (spot) {
+    var t0 = tapAt = Date.now(), none = { _skip: true };
+    setBusy(true); paper(t0);
+    tapPos().then(function (pos) { return slept(t0) ? none : askWhere(pos); }, function (e) { return slept(t0) ? none : noGpsSpot(e); }).then(function (spot) {
+      paper(0);
+      if (window.DRINKS && window.DRINKS.taken(t0)) return;   // the question stood open for more than a minute and an other page of the app has given it to the queue
       if (!spot || spot._skip) { if (!spot) toast(t("whereCancel"), { id: "where" }); return; }
       tapAt = Date.now();   // after "Var dricker du?" the pick is the tap that counts
       var ghost = !!spot._nopin || !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn());
@@ -461,9 +472,9 @@
           beerDone(d, res, spot, ghost, before, null);
         });
     }, locError).catch(function () { beerSay(t("postFail"), { err: true }); })
-      .then(function () { try { if (window.MYCOUNT && window.MYCOUNT.settle) window.MYCOUNT.settle(); } catch (e) {} setBusy(false); tickCooldown(); updateCounts(); });
+      .then(function () { paper(0); try { if (window.MYCOUNT && window.MYCOUNT.settle) window.MYCOUNT.settle(); } catch (e) {} setBusy(false); tickCooldown(); updateCounts(); });
   }
-  PN.put({ beerLeft: cooldownLeft, logBeer: beerTap });   // for js/waterglass.js and js/mainkind.js (modules, not app parts)
+  PN.put({ beerLeft: cooldownLeft, logBeer: beerTap, noGpsSpot: noGpsSpot });   // for js/waterglass.js, js/mainkind.js and js/drinks.js (modules, not app parts)
   // An accepted beer (a tap now, or q = a beer from the x8 outbox). Outbox beers: one calm line, no ÅNGRA, no push, no map jump.
   function beerDone(d, res, spot, ghost, before, q) {
     saveNight(d, true);

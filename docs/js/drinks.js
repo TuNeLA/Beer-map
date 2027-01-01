@@ -18,7 +18,9 @@
   "use strict";
   var W = window, D = document, PN = W.PN, U = W.U, I = W.I18N;
   var HOLD_MS = 5000, GUARD_MS = 700, GAP_MS = 20500, OTHER_MS = 10 * 60e3, LAST_MS = 30 * 864e5;
-  var HKEY = "olnu.otherHold", SKEY = "olnu.soft", QKEY = "olnu.softq", KKEY = "olnu.kinds";
+  // how long a drink waits for its place after the 5 s: in the hand (the GPS gives up by itself after about 15 s), in the pocket. OLD_MS: see spot() and left()
+  var PLACE_MS = 20e3, POCKET_MS = 3000, OLD_MS = 60e3;
+  var HKEY = "olnu.otherHold", BKEY = "olnu.beerHold", TKEY = "olnu.holdTaken", SKEY = "olnu.soft", QKEY = "olnu.softq", KKEY = "olnu.kinds";
   var ALC = ["cider", "vin", "drink", "shot", "whisky", "rom", "grogg", "bubbel", "annat"], SOFT = ["ol0", "vatten", "lask"];
   // the name with "the" (for "Ångra …" and "… togs bort"), "… logged"
   var THE = { ol: ["ölen", "the beer"], cider: ["cidern", "the cider"], vin: ["vinet", "the wine"], drink: ["drinken", "the drink"], shot: ["shoten", "the shot"], whisky: ["whiskyn", "the whisky"],
@@ -55,7 +57,7 @@
   ];
 
   /* ---------- small helpers ---------- */
-  var A = null, hold = null, holdT = 0, tickT = 0, sh = null, shT = 0, pumping = false, pumpT = 0, softOff = false, syncAt = 0;
+  var A = null, hold = null, way = "", holdT = 0, tickT = 0, sh = null, shT = 0, pumping = false, pumpT = 0, softOff = false, syncAt = 0;
   function api() { if (A) return A; try { return W.PNDS && W.PNDS._A ? W.PNDS._A() : null; } catch (e) { return null; } }
   function X() { return W.EXTRAS && W.EXTRAS._other; }   // the clock and the small button of Annat (js/extras.js)
   function night(ms) { return +U.next5am(new Date(ms || Date.now())); }
@@ -111,69 +113,85 @@
   function last() { var u = use(); return u.last && Date.now() - u.at < LAST_MS && ALC.concat(SOFT).indexOf(u.last) >= 0 ? u.last : ""; }
 
   /* ---------- drinks with alcohol: 5 s on the phone, then the server ---------- */
-  function spot() {
+  // ONE drink: never two, never gone with no word (review 1 Jan 2027; tests/unit/drink-way.test.mjs). From the tap it stands on paper (HKEY; ÖL! has BKEY, see
+  // app-beer.js). It leaves the paper when the server has answered or when the one queue (js/outbox.js) has it. What a dead page left there: left().
+  function spot(h) {
     var gp = function () { return PN.getPosition(); };
-    return (W.FASTPOS && W.FASTPOS.forTap ? W.FASTPOS.forTap(gp) : gp()).then(function (pos) { return PN.askWhere(pos, offline()); });   // true = no question (no net)
+    return (W.FASTPOS && W.FASTPOS.forTap ? W.FASTPOS.forTap(gp) : gp()).then(function (pos) {
+      if (Date.now() - h.at > OLD_MS) throw { code: 3 };   // the phone slept: the place of now (my home) is not the place of the tap
+      h.gps = 0; return PN.askWhere(pos, offline() || D.visibilityState === "hidden");   // true = no question (no net, or the phone is in the pocket)
+    });
   }
   // kind: one of ALC. o.via "main" = my big button (then "Ångra" stands there), else the small button.
   function take(kind, o) {
     o = o || {};
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
-    if (!PN.s.authed) {   // lane offline: no answer to the sign-in in 5 s = the drink is kept with the time of the tap, never lost
+    if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
+    var t = Date.now(), h = hold = { kind: kind, via: o.via || "annat", at: t, tap: t, on: 0, gps: 1, lat: null, lng: null, precise: false, night: night(t), sent: 0,
+      ghost: !!(W.EXTRAS.ghostOn && W.EXTRAS.ghostOn()) };   // from here no second drink can start
+    save();
+    if (!PN.s.authed) {   // no answer to the sign-in in 5 s = the drink is kept with the time of the tap
       toast(L("Ansluter… Drycken räknas strax.", "Connecting… Your drink counts in a moment."), { id: "auth" });
-      if (W.X8 && W.X8.signWait && W.OUTBOX) W.X8.signWait(PN.signIn(), function () { take(kind, o); }, function (at) { var r = W.OUTBOX.add({ kind: kind, noPlace: true, at: at }); if (r.ok) X().set(at + OTHER_MS); toast(r.text, { id: "dk", ms: 7000, cls: "x8-q", action: r.undo || null, urgent: 1 }); repaint(); });
-      else PN.signIn().then(function () { if (PN.s.authed) take(kind, o); });
+      W.X8.signWait(PN.signIn(), function () { if (hold === h) { drop(); take(kind, o); } }, function () { if (hold === h) keep(h); });
       return true;
     }
-    if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
-    if (!W.OUTBOX && U.ls.getJSON(HKEY, null)) { toast(I.t("otherQueued"), { id: "dk", ms: 6000 }); return false; }   // one drink waits for the net already
     try { W.FX.unlock(); } catch (e) {}
     if (o.via !== "main") buzz(20);
     // A fresh position = the place is known in an instant: "Var dricker du?" (if it comes) is first, then the number, as for ÖL!.
-    // No fresh position (GPS can take seconds): the number comes at the tap and the place behind it (owner 14 Nov: "immediate").
-    var F = W.FASTPOS, now = offline() || !!(F && F.fresh && !F.fresh()), h = now ? start(kind, o, null) : (hold = { kind: kind, via: o.via || "annat", at: 0 });   // from here no second drink can start
-    var off = function (say1) { if (hold !== h) return; drop(); if (now) back(h); else repaint(); say1(); };
-    spot().then(function (s) {
+    // No fresh position (GPS can take seconds): the number comes at the tap and the place behind it (owner 14 Nov: "immediate"). Spökläge: no place at all.
+    var F = W.FASTPOS;
+    if (h.ghost || offline() || (F && F.fresh && !F.fresh())) start(h);
+    if (h.ghost) return true;
+    spot(h).then(function (s) {
       if (hold !== h) return;   // "Ångra" was faster than the GPS
-      if (!s) { off(function () { toast(I.t("whereCancel"), { id: "where" }); }); return; }
-      if (now) placed(h, s); else start(kind, o, s);
-    }, function (e) {
-      if (now && W.OUTBOX && offline()) return;   // lane offline: a cellar has no GPS either. deliver() keeps it with no place after the 5 s of "Ångra"
-      off(function () { PN.locError(e); });
-    }).catch(function () { off(function () { toast(I.t("postFail"), { err: true }); }); });
+      if (!s) { drop(); if (h.on) back(h); else repaint(); toast(I.t("whereCancel"), { id: "where" }); return; }
+      if (!h.on) start(h);
+      placed(h, s);
+    }).catch(function (e) { if (hold === h) noPlace(h, e); });
     return true;
   }
   function placed(h, s) {
     h.lat = s.lat; h.lng = s.lng; h.precise = !!s.precise; h.home = !!s.home;
     if (s._ciBar) { h.bar = s._ciBar; h.pick = !!s._ciPick; }
-    save(); if (h.due) { h.due = false; deliver(D.visibilityState === "hidden"); }
+    save(); go(h);
   }
-  function start(kind, o, s) {   // s = the place, or null (placed() gives it later)
+  function go(h) { if (h.due) { h.due = false; deliver(D.visibilityState === "hidden"); } }
+  // The phone has no place, or says no to it. The same rule as ÖL! (app-beer.js noGpsSpot): checked in = at my bar; else it counts with no pin, and one line says so.
+  function noPlace(h, e) {
+    h.gps = 0; if (!h.on) start(h);
+    if (offline()) { go(h); return; }   // a cellar has no GPS either: deliver() gives it to the queue after the 5 s of "Ångra"
+    PN.noGpsSpot(e && e.code ? e : { code: 3 }).then(function (s) {
+      if (hold !== h || h.sent) return;
+      if (s._skip) { drop(); back(h); return; }   // a server before post_beer_v2: the location error has said it
+      h.line = s._noGps;
+      if (s._nopin) { h.np = 1; save(); go(h); } else placed(h, s);
+    });
+  }
+  function start(h) {   // the number, "Ångra" and the 5 s. After "Var dricker du?" the pick is the tap that counts, as for ÖL!
     var now = Date.now(), n = drinksNow(), x = X(), was = use();
-    var h = hold = { kind: kind, via: o.via || "annat", at: now, until: now + HOLD_MS, lat: null, lng: null, precise: false, ghost: !!(W.EXTRAS.ghostOn && W.EXTRAS.ghostOn()),
-      oc: othersNow(), cd: x.left() ? now + x.left() : 0, night: night(now), was: { last: was.last, at: was.at }, sent: 0 };
-    used(kind); if (s) placed(h, s); else save();
+    h.on = 1; h.at = h.from = now; h.until = now + HOLD_MS; h.oc = othersNow(); h.cd = x.left() ? now + x.left() : 0; h.was = { last: was.last, at: was.at };
+    used(h.kind); save();
     x.set(now + HOLD_MS + OTHER_MS);
     if (n == null) n = othersNow();
     try { if (!store()) W.FX.sound.clink(); } catch (e) {}
     try { if (W.MYCOUNT && W.MYCOUNT.early) W.MYCOUNT.early(n + 1); } catch (e) {}
-    if (store()) toast(two(DONE, kind) + ".", { id: "dk", ms: HOLD_MS });   // store build: no number that flies, one plain fact
-    say(two(DONE, kind) + ". " + (n + 1) + " " + L("ikväll", "tonight") + ".");
+    if (store()) toast(two(DONE, h.kind) + ".", { id: "dk", ms: HOLD_MS });   // store build: no number that flies, one plain fact
+    say(two(DONE, h.kind) + ". " + (n + 1) + " " + L("ikväll", "tonight") + ".");
     clearTimeout(holdT); holdT = setTimeout(function () { deliver(false); }, HOLD_MS);
     clearInterval(tickT); tickT = setInterval(repaint, 1000);
     repaint();
-    return h;
   }
-  function save() { if (hold && hold.at) U.ls.setJSON(HKEY, hold); else U.ls.del(HKEY); }
-  function undoable() { return !!(hold && hold.at && !hold.sent && Date.now() < hold.until); }
+  function save() { if (hold) U.ls.setJSON(HKEY, hold); else U.ls.del(HKEY); }
+  function undoable() { return !!(hold && hold.on && !hold.sent && Date.now() < hold.until); }
   // for the painters: { end, kind, the } while "Ångra" stands on the button `via`
-  function undoOf(via) { return undoable() && (hold.via === "main") === (via === "main") ? { on: true, busy: false, end: hold.until, at: hold.at, kind: hold.kind, the: two(THE, hold.kind) } : null; }
+  function undoOf(via) { return undoable() && (hold.via === "main") === (via === "main") ? { on: true, busy: false, end: hold.until, at: hold.from, kind: hold.kind, the: two(THE, hold.kind) } : null; }
   // drinks that my phone counts and the server does not know yet (a poll between the send and the answer can already have it)
-  function held() { return hold && hold.at && !(hold.sent && me() && (me().other_count | 0) > hold.oc) ? 1 : 0; }
+  function held() { return (hold && hold.on && !(hold.sent && me() && (me().other_count | 0) > hold.oc) ? 1 : 0) + (way && waits(way) ? 1 : 0); }
+  function waits(id) { return W.OUTBOX.list().some(function (x) { return x.id === id; }); }
   // a beer right after it (js/app-beer.js beerTap): a new drink ends the "Ångra" of the one before
   function flush() { if (undoable()) deliver(false); }
   function undo() {
-    if (!undoable() || Date.now() - hold.at < GUARD_MS) return false;
+    if (!undoable() || Date.now() - hold.from < GUARD_MS) return false;
     var h = hold; drop(); back(h);
     toast(cap(two(THE, h.kind)) + L(" togs bort.", " was removed."), { ms: 4000, id: "undo", ok: true });
     buzz([15, 30, 15], true);
@@ -185,7 +203,7 @@
     try { if (W.MYCOUNT && W.MYCOUNT.settle) W.MYCOUNT.settle(); } catch (e) {}
     repaint();
   }
-  function args(h) { return { p_kind: h.kind, p_lat: h.lat, p_lng: h.lng, p_precise: !!h.precise && !h.ghost }; }
+  function args(h) { return { p_kind: h.kind, p_lat: h.lat, p_lng: h.lng, p_precise: !!h.precise }; }
   function post(h) {
     return PN.rpc("post_other_v2", args(h)).then(function (r) {
       if (!r.error || !U.missing(r.error)) return r;
@@ -202,23 +220,39 @@
       .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { return r.ok ? { data: b, status: r.status } : { error: b || { message: "error" }, status: r.status }; }); });
   }
   function deliver(hidden) {
-    var h = hold; if (!h || !h.at || h.sent) return;
+    var h = hold; if (!h || !h.on || h.sent) return;
     clearTimeout(holdT);
-    if (offline() && (W.OUTBOX || h.lat != null)) { clearInterval(tickT); keep(h); return; }   // a cellar: saved on the phone, with no place when the GPS has none
-    if (h.lat == null) { h.due = true; h.until = 0; repaint(); return; }   // the GPS is slower than 5 s: it goes when the place is known
+    if (taken(h)) { drop(); settle(); return; }   // an other page of the app has given it to the queue
+    // the queue: no net · no place, or Spökläge (it counts with no pin: post_other_v2 has no "hidden") · the phone slept or 05:00 has passed (the tap keeps its time)
+    if (offline() || h.np || h.ghost || Date.now() - h.at > OTHER_MS || h.night !== night()) { keep(h); return; }
+    if (h.lat == null) {   // the GPS is slower than 5 s, or "Var dricker du?" stands open: it goes when the place is known. In the pocket, or with a silent GPS: with no place
+      h.due = true; h.until = 0; repaint();
+      if (hidden || h.gps) holdT = setTimeout(function () { if (hold === h && h.due) noPlace(h); }, hidden ? POCKET_MS : PLACE_MS);
+      return;
+    }
     clearInterval(tickT); h.sent = Date.now(); save(); repaint();
     (hidden ? raw("post_other_v2", args(h)) : post(h)).then(function (r) { answer(h, r || {}); }, function () { answer(h, { error: { message: "network" } }); })
       .catch(function () { drop(); repaint(); });
   }
-  // No signal. With lane offline: the one queue for drinks (js/outbox.js: all of them, until 05:00, never twice). Without it: this one drink
-  // stays under HKEY and resume() sends it after the next good poll.
+  function settle() { try { W.MYCOUNT.settle(); } catch (e) {} try { PN.updateCounts(); } catch (e) {} }
+  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: h.lat == null, ghost: !!h.ghost, at: h.at, sentAt: h.sent || 0 }; }
+  // The one queue for drinks (js/outbox.js) takes it: all of them, until 05:00, never twice. With a good net it goes at once: the number stays, and one line says
+  // what was special (no place, Spökläge). Else the number goes back to what the server has, and the line says that it is saved.
   function keep(h) {
-    var r = null; if (W.OUTBOX) r = W.OUTBOX.add({ kind: h.kind, lat: h.lat, lng: h.lng, precise: h.precise, home: h.home, noPlace: h.lat == null, ghost: h.ghost, at: h.at, sentAt: h.sent || 0 });
-    drop(); back(h); used(h.kind);
-    if (r) { if (r.ok) X().set(h.at + OTHER_MS); late(r.text || I.t("postFail"), { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }); repaint(); return; }
-    var told = h.told; h.told = 1; U.ls.setJSON(HKEY, h);
-    if (!told) late(I.t("otherQueued"), { ms: 6000, id: "dk" });   // said one time, not at each try
+    var r = W.OUTBOX.add(item(h)), x = { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }; drop();
+    if (!r.ok) { if (h.on) back(h); late(r.text, { ms: 7000, id: "dk" }); repaint(); return; }
+    X().set(h.at + OTHER_MS); if (!h.on) used(h.kind);
+    if (offline()) { settle(); late(r.text, x); repaint(); return; }
+    way = r.id; repaint();
+    var end = function () {
+      var w = waits(r.id); way = ""; settle(); repaint();
+      if (w) late(r.text, x);
+      else if (h.ghost) late(I.t("ghostToast"), { id: "ghost" });
+      else if (h.line) lineOf(h);
+    };
+    W.OUTBOX.flush("tap").then(end, end);
   }
+  function lineOf(h) { var l = h.line; late(l.text, { ms: 8000, id: "dk", action: l.err && l.err.code === 1 ? { label: L("Slå på plats", "Turn on"), fn: function () { PN.locError(l.err); } } : null }); }
   function answer(h, r) {
     if (hold !== h) return;
     if (r.error) {
@@ -248,23 +282,25 @@
     if (!PN.s.busy) try { W.MYCOUNT.onBeerAccepted(d, { total: total, big: big }); } catch (e) {}   // busy = an ÖL! is on its way: the number is its answer
     if (store() && W.EXTRAS.storeCare) { var c = W.EXTRAS.storeCare(total, total - 1); if (c) late(c.text, c.opts); }   // 5 / 10 / 15: the care line of the store build
     try { W.EXTRAS.award("side"); if (W.MEDALS && W.MEDALS.noteBeer) W.MEDALS.noteBeer(); } catch (e) {}
-    // friends hear about a level (the server decides which); never in Spökläge
-    if (!h.ghost && a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
-    if (h.ghost) { late(I.t("ghostToast"), { id: "ghost" }); PN.rpc("stop_beer").then(function () { PN.refresh(); }); }
-    else if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
+    // friends hear about a level (the server decides which). Spökläge never comes here: deliver() gives it to the queue
+    if (a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
+    if (h.line) lineOf(h);
+    if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
-    try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: h.ghost })) FN.show({}); } catch (e) {}
+    try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: false })) FN.show({}); } catch (e) {}
   }
-  // a drink from before the app was killed: sent now, when the server does not have it (my other_count did not grow)
-  function resume() {
-    var h = !hold && U.ls.getJSON(HKEY, null); if (!h || !h.at) return;
-    if (h.night !== night() || h.lat == null) { U.ls.del(HKEY); return; }
-    if (!me() || !PN.s.authed || offline()) return;
-    if (h.sent && (me().other_count | 0) > (h.oc | 0)) { U.ls.del(HKEY); return; }
-    hold = h; hold.sent = 0; deliver(false);
+  // What a page that died left on paper: a drink of this file, and an ÖL! from the tap until its place was known. The queue counts it with the time of the tap, looks
+  // it up first when it was already sent, and tells when the night is over. OLD_MS: an other open page may still be at work with it; that page asks taken().
+  function left() {
+    [HKEY, BKEY].forEach(function (k) {
+      var h = U.ls.getJSON(k, null); if (!h || !h.at || (k === HKEY ? hold : PN.s.busy) || Math.abs(Date.now() - h.at) < OLD_MS) return;
+      U.ls.del(k); U.ls.set(TKEY, String(h.tap || h.at));
+      var r = W.OUTBOX.add(item(h)); if (!r.ok) late(r.text, { ms: 7000, id: "dk" });
+    });
   }
+  function taken(h) { return +U.ls.get(TKEY, "0") === h.tap; }
 
   /* ---------- water, soda, alcohol-free beer: never a drink ---------- */
   // tonight on this phone: { night, vatten, lask, ol0: [times], w: the last glass of water, at: the last log }
@@ -417,10 +453,10 @@
   });
   W.addEventListener("online", function () { setTimeout(pump, 1500); });
   W.DRINKS = {
-    init: function (a) { A = a; },
-    onPoll: function () { resume(); pump(); rideWords(); },
+    init: function (a) { A = a; left(); setTimeout(left, OLD_MS + 1000); },
+    onPoll: function () { left(); pump(); rideWords(); },
     onBeerAccepted: function () {},
-    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose,
+    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); },
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },
     _: { order: order, merge: merge, note: note, queue: queue, deliver: deliver, state: function () { return { hold: hold, soft: sh, off: softOff }; } }   // tests
   };

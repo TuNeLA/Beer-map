@@ -1,0 +1,86 @@
+// The whole way of ONE drink, for ÖL! and for "Annat" (review of 1 January 2027, fault 8 and what stands next to it): tap > number > "Ångra" > GPS or no GPS >
+// net or no net > app killed > app opened again > night over. Each drink arrives ONE time with the time of its tap, or the person is told.
+// The real files and our real server rules: drink-way-rig.mjs. The table with the line of each test: lane DONE file, "Repairs after the review".
+import test from "node:test";
+import assert from "node:assert/strict";
+import { life, again, server, T0, BAR, HOME } from "./drink-way-rig.mjs";
+
+const DRINKS = { "ÖL!": { tap: (w) => w.BEER(), n: (s) => s.beers, kind: "beer" }, Annat: { tap: (w) => w.DRINKS.take("vin"), n: (s) => s.others, kind: "vin" } };
+const both = (name, f) => { for (const [who, d] of Object.entries(DRINKS)) test(who + ": " + name, () => f(d)); };
+// Min kväll shows the time of the tap: js/outbox.js times() knows it for a drink that came afterwards
+const shownAt = (s, w) => { const d = w.OUTBOX.times({ items: s.log.map((x) => ({ ...x })), stats: {} }); return d.items.map((i) => Math.round((Date.parse(i.at) - T0) / 1000)); };
+const NOPIN = "Räknad utan plats. Ingen pin på kartan.";
+
+both("net and GPS: one drink, one request, a pin at the bar", async (d) => {
+  const s = server(), w = life(s); w.poll(); d.tap(w); await w.tick(9000); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.equal(s.pin.lat, BAR.lat); assert.equal(s.pin.seen, true); assert.equal(w.paper(), 0); assert.equal(w.OUTBOX.count(), 0);
+});
+both("the phone goes into the pocket before the GPS has answered, and the app is killed: the drink counts at the next start, with the time of the tap", async (d) => {
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); await w.lock(); const store = w.kill(); assert.equal(d.n(s), 0);
+  const b = await again(s, store, 40); assert.equal(d.n(s), 1, "it was gone with no word"); assert.equal(s.kinds(), d.kind); assert.ok(Math.abs(shownAt(s, b)[0]) <= 2, "22:04, not 22:44: " + shownAt(s, b)); assert.ok(!s.pin || !s.pin.seen, "no pin: the place is not known"); await b.use(5); assert.equal(s.log.length, 1, "one time");
+});
+both("killed while 'Var dricker du?' stands open: it counts with no place", async (d) => {
+  const s = server(), w = life(s, { gps: { fresh: true }, ask: true }); w.poll(); d.tap(w); await w.tick(4000); assert.equal(w.asked.length, 1); await w.lock(); const store = w.kill();
+  await again(s, store, 15); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1);
+});
+both("✕ on 'Var dricker du?' = no drink, now and after the next start", async (d) => {
+  const s = server(), w = life(s, { gps: { fresh: true }, ask: true }); w.poll(); d.tap(w); await w.tick(1000); await w.pick(null); await w.tick(9000); assert.equal(w.paper(), 0); await again(s, w.kill(), 15); assert.equal(s.log.length, 0);
+});
+both("killed in the seconds of 'Ansluter…': it counts, one time", async (d) => {
+  const s = server(), w = life(s, { authed: false, sign: new Promise(() => {}) }); d.tap(w); await w.tick(1500); const store = w.kill(); await again(s, store, 15); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1);
+});
+both("the sign-in comes in time: one drink, the normal way", async (d) => {
+  const s = server(); let yes; const w = life(s, { authed: false, sign: new Promise((r) => { yes = r; }) }); d.tap(w); await w.tick(1500); w.PN.s.authed = true; yes(); await w.tick(9000); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.equal(s.pin.seen, true); assert.equal(w.paper(), 0);
+});
+both("location is switched off, the net is good: it counts with no pin, and one line says so", async (d) => {
+  const s = server(), w = life(s, { gps: { err: 1, ms: 50 } }); w.poll(); d.tap(w); await w.tick(9000); assert.equal(d.n(s), 1, "a person with location off could log beer, never wine"); assert.deepEqual(w.toasts, [NOPIN]); assert.equal(w.last.action.label, "Slå på plats"); assert.ok(!s.pin || !s.pin.seen); await w.use(3); assert.equal(s.log.length, 1);
+});
+both("no GPS but checked in: it counts at my bar, and the line says so", async (d) => {
+  const s = server(), w = life(s, { gps: { err: 3, ms: 14500 }, ci: true }); w.poll(); d.tap(w); await w.tick(25e3); assert.equal(d.n(s), 1); assert.equal(s.pin.lat, BAR.lat); assert.equal(s.pin.seen, true); assert.deepEqual(w.toasts, ["Räknad på Pitchers. Telefonen hittar dig inte just nu."]);
+});
+both("the phone sleeps with the tap open and wakes up at home 90 minutes later: the time of the tap, and never a pin at home", async (d) => {
+  const s = server(), o = { gps: { ms: 2000 } }, w = life(s, o); w.poll(); d.tap(w); await w.tick(200); await w.lock(); await w.sleep(90 * 60e3); o.where = HOME; await w.open(); await w.tick(9000); await w.use(3);
+  assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(Math.abs(shownAt(s, w)[0]) <= 2, "the tap was 22:04: " + shownAt(s, w)); assert.ok(!s.pin || !s.pin.seen || s.pin.lat !== HOME.lat, JSON.stringify(s.pin));
+});
+both("no net, killed, opened with net after an hour: one drink, the time of the tap", async (d) => {
+  const s = server(), w = life(s, { online: false, gps: { ms: Infinity } }); s.net = "down"; d.tap(w); await w.tick(9000); assert.ok(w.toasts.some((t) => /sparad/.test(t)), "told: " + w.toasts); const store = w.kill(); s.net = "up";
+  const b = await again(s, store, 60); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(Math.abs(shownAt(s, b)[0]) <= 2);
+});
+both("the request went out and the app was killed: not two, not none", async (d) => {
+  for (const net of ["lost", "down"]) {   // lost = the server has it, the answer never came
+    const s = server(), w = life(s, { gps: { fresh: true } }); w.poll(); await w.tick(100); s.net = net; d.tap(w); await w.tick(5200); const store = w.kill(); s.net = "up"; assert.equal(s.log.length, net === "lost" ? 1 : 0);
+    await again(s, store, 20, { use: 4 }); assert.equal(s.log.length, 1, net);
+  }
+});
+both("in the pocket with a slow GPS, the page lives: with its pin when the place comes in time, else it counts with no pin a few seconds later", async (d) => {
+  for (const [ms, seen] of [[2500, true], [Infinity, false]]) { const s = server(), w = life(s, { gps: { ms } }); w.poll(); d.tap(w); await w.tick(300); await w.lock(); await w.tick(12e3); if (d.kind === "beer" && !seen) { assert.equal(w.paper(), 1, "ÖL! waits for the GPS (it gives up after 15 s) or the next start: it stands on paper"); continue; }
+    assert.equal(d.n(s), 1, "ms " + ms); assert.equal(!!(s.pin && s.pin.seen), seen); assert.equal(w.paper(), 0); await w.open(); await w.use(3); assert.equal(s.log.length, 1); }
+});
+both("the GPS is slow (12 s) and the phone is in the hand: one drink, with its pin", async (d) => {
+  const s = server(), w = life(s, { gps: { ms: 12e3 } }); w.poll(); d.tap(w); await w.tick(20e3); assert.equal(d.n(s), 1); assert.equal(s.pin.lat, BAR.lat); await w.use(2); assert.equal(s.log.length, 1); assert.equal(w.paper(), 0);
+});
+both("'Var dricker du?' stood open for 3 minutes and an other page of the app took the drink: the pick does not count it again", async (d) => {
+  const s = server(), a = life(s, { gps: { fresh: true }, ask: true }); a.poll(); d.tap(a); await a.tick(1000); const b = life(s, { store: a._store, at: s.now + 3 * 60e3 }); b.poll(); await b.tick(3000); b.poll(); await b.tick(3000); assert.equal(s.log.length, 1);
+  Object.keys(a._store).forEach((k) => delete a._store[k]); Object.assign(a._store, b._store); await a.pick({}); await a.tick(9000); assert.equal(s.log.length, 1, "two pages, one drink");
+});
+both("the queue is full (10 drinks wait): the person is told", async (d) => {
+  const s = server(), w = life(s, { online: false }); s.net = "down"; for (let i = 0; i < 10; i++) w.OUTBOX.add({ kind: "", noPlace: true, at: w.now() }); delete w._store["olnu.outbox.tap"]; d.tap(w); await w.tick(9000); assert.ok(w.toasts.some((t) => /10 drycker väntar redan/.test(t)), String(w.toasts)); assert.equal(w.paper(), 0);
+});
+test("Annat: 'Ångra' while the GPS still looks: nothing counts, now and after the next start; a new drink can start at once", async () => {
+  const s = server(), w = life(s, { gps: { ms: 9000 } }); w.poll(); w.DRINKS.take("vin"); await w.tick(2000); assert.equal(w.DRINKS.undo(), true); await w.tick(15e3); assert.equal(s.log.length, 0); assert.equal(w.paper(), 0);
+  w.DRINKS.take("cider"); await w.tick(16e3); assert.equal(s.kinds(), "cider"); await again(s, w.kill(), 15); assert.equal(s.log.length, 1);
+});
+test("Annat: a GPS that never answers does not block the next drink", async () => {
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); w.DRINKS.take("vin"); await w.tick(40e3); assert.equal(s.others, 1); assert.equal(w.toasts.at(-1), NOPIN); await w.tick(10 * 60e3); assert.equal(w.DRINKS.take("cider"), true); await w.tick(40e3); assert.equal(s.kinds(), "vin,cider");
+});
+test("Annat: the number stays up on the way through the queue (no 3 > 2 > 3)", async () => {
+  const s = server(), w = life(s, { gps: { err: 1, ms: 50 } }); s.beers = 2; w.poll(); w.DRINKS.take("vin"); const seen = []; const f = w.PN.updateCounts; w.PN.updateCounts = () => { f(); seen.push(w.shown); }; for (let i = 0; i < 30; i++) { await w.tick(500); w.PN.updateCounts(); } assert.deepEqual([...new Set(seen)], [3]);
+});
+test("Annat in Spökläge, the phone is locked at once and the app is killed: it counts, and there never was a pin (before: a pin until 05:00)", async () => {
+  const s = server(), w = life(s, { ghost: true, gps: { fresh: true } }); w.poll(); w.DRINKS.take("vin"); await w.tick(1000); await w.lock(); await w.tick(50); const store = w.kill(); await again(s, store, 15, { ghost: true }); assert.equal(s.others, 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin)); assert.equal(s.n("post_other_v2"), 0);
+});
+both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
+  const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); assert.ok(w.toasts.some((t) => /från 05:59 räknades inte|från 04:59 räknades inte/.test(t)), String(w.toasts));
+});
+both("never opened again that night: the person is told the next day, and nothing counts in the new night", async (d) => {
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const store = w.kill(); const b = await again(s, store, 14 * 60); assert.equal(s.log.length, 0); assert.ok(b.toasts.some((t) => /från 22:04 räknades inte/.test(t)), "told: " + b.toasts);
+});

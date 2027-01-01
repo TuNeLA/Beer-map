@@ -43,22 +43,21 @@ test("the phone is locked at 1 s: the drink goes at once (a request that lives w
   const w = world(); w.W.DRINKS.take("vin"); await w.go(1000); await w.hide(); assert.equal(w.fetches.length, 1); assert.equal(w.fetches[0][1].keepalive, true);
   assert.match(w.fetches[0][0], /post_other_v2$/); await w.go(20000); assert.equal(w.fetches.length, 1); assert.equal(w.n("post_other_v2"), 0);
 });
-test("killed in the 5 s: sent at the next start of the same night, but not when the server has it already", async () => {
-  const a = world(); a.W.DRINKS.take("cider"); await a.go(1000); const kept = { ...a.ls };
-  const b = world({ ls: kept }); b.W.DRINKS.onPoll(); await b.go(1000); assert.equal(b.n("post_other_v2"), 1);
-  const sent = JSON.parse(kept["olnu.otherHold"]); sent.sent = 1;
-  const c = world({ ls: { "olnu.otherHold": JSON.stringify(sent) }, others: 1 }); c.W.DRINKS.onPoll(); await c.go(9000); assert.equal(c.n("post_other_v2"), 0);
-  const d = world({ ls: kept, now: "2026-11-14T20:00:00Z" }); d.W.DRINKS.onPoll(); await d.go(9000); assert.equal(d.n("post_other_v2"), 0, "never into the next night");
+// The next four: lane fixdrinks (review 1 Jan 2027). There is ONE queue for drinks (js/outbox.js): drinks.js never sends an old drink itself. The whole way with the real queue: drink-way.test.mjs
+test("killed in the 5 s: the next page gives the drink to the one queue, with its place and the time of the tap; one that was sent is looked up; a young one belongs to an other page", async () => {
+  const a = world(); a.W.DRINKS.take("cider"); await a.go(1000); const kept = { ...a.ls }, tap = JSON.parse(kept["olnu.otherHold"]).at, on = (ms) => new Date(a.now + ms).toISOString();
+  const b = world({ ls: kept, now: on(5 * 60e3) }); b.W.DRINKS.onPoll(); b.W.DRINKS.onPoll(); await b.go(60e3); assert.equal(b.box.length, 1); assert.deepEqual([b.box[0].kind, b.box[0].at, b.box[0].lat, b.box[0].noPlace, b.box[0].sentAt], ["cider", tap, 60.15, false, 0]); assert.equal(b.n("post_other_v2"), 0); assert.equal(b.ls["olnu.otherHold"], undefined);
+  const c = world({ ls: { "olnu.otherHold": JSON.stringify({ ...JSON.parse(kept["olnu.otherHold"]), sent: tap + 5000 }) }, now: on(5 * 60e3) }); c.W.DRINKS.onPoll(); assert.equal(c.box[0].sentAt, tap + 5000);
+  const y = world({ ls: kept, now: on(20e3) }); y.W.DRINKS.onPoll(); await y.go(1000); assert.equal(y.box.length, 0, "20 s old: an other open page may still have it");
 });
-test("no signal: the drink is kept, the number goes back, the text says so, and it goes out after the next good poll, one time", async () => {
-  let net = false; const w = world({ server: (fn, a, w) => { if (!net) return "down"; w.others++; return { data: { accepted: true, beer_count: 0, other_count: w.others, drinks: w.others } }; } });
-  w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.toasts.at(-1), "Ingen täckning. Drycken är sparad och skickas sen."); assert.equal(w.count.at(-1), "settle"); assert.equal(w.W.DRINKS.held(), 0);
-  assert.equal(w.W.DRINKS.take("vin"), false, "one drink waits already, it is not overwritten"); net = true; w.W.DRINKS.onPoll(); await w.go(1000); assert.equal(w.others, 1); w.W.DRINKS.onPoll(); await w.go(20000); assert.equal(w.others, 1);
+test("no signal: the drink goes into the queue one time, the number goes back to what the server has, the text says so", async () => {
+  const w = world({ stuck: true, server: () => "down" }); w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.toasts.at(-1), "Drycken är sparad."); assert.equal(w.count.at(-1), "settle"); assert.equal(w.W.DRINKS.held(), 0); assert.ok(w.box[0].sentAt > 0);
+  assert.equal(w.ls["olnu.otherHold"], undefined, "it has left the paper"); for (let i = 0; i < 4; i++) { w.W.DRINKS.onPoll(); await w.go(30000); } assert.equal(w.box.length, 1);
 });
 test("no signal with the one queue of lane offline: the drink goes in there, also from a cellar with no GPS; the clock counts from the tap", async () => {
-  const w = world({ outbox: true }); w.offline = true; w.W.FASTPOS = { fresh: () => null, forTap: () => new Promise(() => {}) }; w.W.DRINKS.take("cider"); assert.equal(w.count.length, 1); await w.go(5100);
+  const w = world(); w.offline = true; w.W.FASTPOS = { fresh: () => null, forTap: () => new Promise(() => {}) }; w.W.DRINKS.take("cider"); assert.equal(w.count.length, 1); await w.go(5100);
   assert.equal(w.box.length, 1); assert.equal(w.box[0].kind, "cider"); assert.equal(w.box[0].noPlace, true); assert.equal(w.box[0].sentAt, 0); assert.equal(w.toasts.at(-1), "Drycken är sparad."); assert.ok(w.W.EXTRAS._other.left() > 590000); await w.go(60000); assert.equal(w.box.length, 1);
-  const s = world({ outbox: true, server: () => "down" }); s.W.DRINKS.take("vin"); await s.go(6000); assert.ok(s.box[0].sentAt > 0, "it went out and got no answer: the queue looks it up first");
+  const s = world({ server: () => "down" }); s.W.DRINKS.take("vin"); await s.go(6000); assert.ok(s.box[0].sentAt > 0, "it went out and got no answer: the queue looks it up first");
 });
 test("a refusal by the 10-minute rule gives the time", async () => {
   const r = world({ server: () => ({ data: { accepted: false, wait_seconds: 300 } }) }); r.W.DRINKS.take("cider"); await r.go(6000); assert.equal(r.toasts.at(-1), "Paus. 5:00 kvar."); assert.equal(Math.round(r.W.EXTRAS._other.left() / 1000) >= 298, true);
@@ -67,11 +66,11 @@ test("an answer that comes late is still shown (app-ui.js holds back a plain lin
   const c = world({ store: true, others: 4 }); c.W.EXTRAS.storeCare = (t, was) => (was < 5 && t >= 5 ? { text: "Ett glas vatten nu?", opts: { cls: "water" } } : null); c.W.DRINKS.take("cider"); await c.go(9000); assert.equal(c.toasts.at(-1), "Ett glas vatten nu?"); assert.deepEqual(c.held, []);
   const g = world(); g.ghost = true; g.W.DRINKS.take("vin"); await g.go(9000); assert.equal(g.toasts.at(-1), "Spökläge"); assert.deepEqual(g.held, []);
   const u = world(); u.undoOpen = true; let cb = null; u.W.PN.beerUndo.quiet = (f) => { cb = f; }; u.W.DRINKS.beerWasFree(); await u.go(4000); cb(true); assert.equal(u.toasts.at(-1), "Alkoholfri öl. Räknas inte som alkohol."); cb(false); assert.match(u.toasts.at(-1), /kvar i antalet/); assert.deepEqual(u.held, []);
-  const d = world({ server: (fn) => (fn === "post_other_v2" ? "down" : { data: {} }) }); d.W.DRINKS.take("cider"); await d.go(9000); for (let i = 0; i < 4; i++) { d.W.DRINKS.onPoll(); await d.go(30000); } assert.equal(d.n("post_other_v2"), 5, "tried again after each good poll"); assert.equal(d.toasts.filter((t) => /sparad/.test(t)).length, 1);
+  const d = world({ stuck: true, server: (fn) => (fn === "post_other_v2" ? "down" : { data: {} }) }); d.W.DRINKS.take("cider"); await d.go(9000); for (let i = 0; i < 4; i++) { d.W.DRINKS.onPoll(); await d.go(30000); } assert.equal(d.toasts.filter((t) => /sparad/.test(t)).length, 1); assert.deepEqual(d.held, []);
 });
-test("the place rule of ÖL! holds for every drink: a rough or home place is never exact; Spökläge sends an area and takes the pin away", async () => {
+test("the place rule of ÖL! holds for every drink: a rough or home place is never exact; Spökläge never makes a pin (before: a pin that a second call took away)", async () => {
   const w = world(); w.spot = { lat: 60.1, lng: 15.1, precise: false, home: true }; w.W.DRINKS.take("vin"); await w.go(6000); assert.equal(w.calls.find((c) => c[0] === "post_other_v2")[1].p_precise, false);
-  const g = world(); g.ghost = true; g.W.DRINKS.take("vin"); await g.go(6000); assert.equal(g.calls.find((c) => c[0] === "post_other_v2")[1].p_precise, false); assert.equal(g.n("stop_beer"), 1); assert.equal(g.checkins.length, 0);
+  const g = world(); g.ghost = true; let asked = 0; g.PN.getPosition = () => { asked++; return new Promise(() => {}); }; g.W.DRINKS.take("vin"); await g.go(6000); assert.equal(g.n("post_other_v2"), 0); assert.deepEqual([g.box[0].ghost, g.box[0].noPlace, g.box[0].kind], [true, true, "vin"]); assert.equal(asked, 0, "no place is read"); assert.equal(g.checkins.length, 0);
   const b = world(); b.spot = { lat: 60.1, lng: 15.1, precise: true, _ciBar: { id: "b1" }, _ciPick: true }; b.W.DRINKS.take("vin"); await b.go(6000); assert.equal(b.checkins.length, 1, "a pick in 'Var dricker du?' = checked in, as for ÖL!");
 });
 
