@@ -4,7 +4,7 @@
    A few larger pieces carry the first letters of the people who are part of the moment: the best confetti has a name on it.
    Called only through PN.celebrate (js/celebrate.js) and by the character editor. NEVER after a drink, never
    for a badge of js/medals.js (some of them count drinks). My medal from the group (js/ceremony.js) gets it.
-   o = { seed, n (70), letters: ["A", "L"], cols: ["#…"], from: { x, y } (px; else the two corners), sec (3.2) } → true when it plays.
+   o = { seed, n (110), letters: ["A", "L"], cols: ["#…"], from: { x, y } (px; else the two corners), sec (3.4) } → true when it plays.
    The same seed = the same pieces. Less motion = nothing. The app hidden = stop. It takes no tap. */
 (function () {
   "use strict";
@@ -16,13 +16,13 @@
 
   // the pieces as numbers (tests: no screen needed). w, h = the screen
   function pieces(o, w, h) {
-    var r = rng((o.seed | 0) || 7), cols = o.cols && o.cols.length ? o.cols : COLS, let_ = (o.letters || []).filter(Boolean).slice(0, 6), n = o.n || (weak() ? 34 : 74), P = [];
+    var r = rng((o.seed | 0) || 7), cols = o.cols && o.cols.length ? o.cols : COLS, let_ = (o.letters || []).filter(Boolean).slice(0, 6), n = o.n || (weak() ? 46 : 110), P = [];
     for (var i = 0; i < n; i++) {
       var side = i % 2 ? 1 : -1, big = i < let_.length, sp, a;
       if (o.from) { a = -Math.PI / 2 + (r() - 0.5) * 2.3; sp = 380 + 620 * r(); } else { a = (-60 + (r() - 0.5) * 34) * Math.PI / 180; sp = (1000 + 900 * r()) * Math.min(1.25, h / 844); }
       P.push({ x: o.from ? o.from.x + (r() - 0.5) * 20 : side < 0 ? -8 : w + 8, y: o.from ? o.from.y : h * 0.8 + 30 * r(), vx: Math.cos(a) * sp * (o.from ? 1 : -side), vy: Math.sin(a) * sp, t0: o.from ? 0.04 * r() : (side > 0 ? 0.11 : 0) + 0.09 * r(),
         vt: big ? 105 : 125 + 70 * r(), A: 12 + 14 * r(), f: 0.8 + 0.6 * r(), p: TAU * r(), q: big ? 0.55 : 1.2 + 1.2 * r(), p2: big ? 0 : TAU * r(), rot: TAU * r(), va: (r() - 0.5) * (big ? 1 : 5),
-        w: big ? 24 : 6 + 3 * r(), h: big ? 24 : 9 + 5 * r(), c: cols[Math.floor(r() * cols.length)], k: big ? 2 : r() < 0.2 ? 1 : 0, l: big ? String(let_[i]).charAt(0).toUpperCase() : "" });
+        w: big ? 26 : 6.5 + 3.5 * r(), h: big ? 26 : 9.5 + 6 * r(), c: cols[Math.floor(r() * cols.length)], k: big ? 2 : r() < 0.2 ? 1 : 0, l: big ? String(let_[i]).charAt(0).toUpperCase() : "" });
     }
     return P;
   }

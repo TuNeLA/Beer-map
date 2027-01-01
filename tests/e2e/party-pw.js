@@ -80,7 +80,8 @@ const flashes = (page, iso, from, to) => page.evaluate(async ([iso, from, to]) =
 async function fw(b) {
   const A = await open(b, { q: "&date=2027-01-01T20:00" }), B = await open(b, { q: "&date=2027-01-01T20:07" });
   const isNew = await hold(A.page, 7); await hold(B.page, 7);
-  const a1 = await A.page.screenshot({ clip: AREA }), b1 = await B.page.screenshot({ clip: AREA }), d = await diff(A.page, a1, b1);
+  // both shows are held at the second 7, so the rockets stand still; the map under them can still be loading (7.8 % once on GitHub): look again until both maps are ready
+  let d = 100; for (let i = 0; i < 8 && d >= 0.5; i++) { if (i) await T(A.page, 1500); d = await diff(A.page, await A.page.screenshot({ clip: AREA }), await B.page.screenshot({ clip: AREA })); }
   ok(d < 0.5, "two phones show the same rockets in the same second (pixels that differ: " + d + " %)"); await shot(A.page, "phone-a"); await shot(B.page, "phone-b"); await B.ctx.close();
   const { page, errs, ctx } = A;
   if (isNew) {
