@@ -276,11 +276,12 @@
 
   /* ---------- the alarm "Är du hemma?" (Följ mig hem, gw.js paintMine hands it over) ----------
      The server asked me and waits 30 s. No answer = the friends who follow get an alarm with my last place. It stands in PN.alarm,
-     over everything, with sound. After the 30 s the card stays: "Dina vänner har fått ett larm", until I say that I am okay. */
+     over everything, with sound. After the 30 s the card stays: "Dina vänner har fått ett larm", until I say that I am okay.
+     An answer counts when the server HAS it. If it does not go through, the card comes back and says so: the clock there still runs. */
   var q = null;   // { id, kind, off, iv }
   function qClose() { if (!q) return; clearInterval(q.iv); q.off(); q = null; }
   // m = the timer of my walk or null; g = gw.js { skew(m), tick(), call, data, set(timer) }
-  function question(m, g) {
+  function question(m, g, lost) {
     var kind = m && m.alert_at ? "late" : m && m.reminded_at ? "ask" : "";
     if (!kind || !PN.alarm) { qClose(); return; }
     if (safe(function () { return W.LATER.has("walk:" + m.walk_id); }, false)) { qClose(); W.LATER.flush("poll"); return; }   // I have said it: the answer goes out with this contact, no question
@@ -288,23 +289,29 @@
     if (kind === "late" && ls("olnu.homeLate") === m.walk_id + "@" + m.alert_at) return;   // closed by me before
     qClose();
     var id = m.walk_id, num = el("b", "al-n", "30"), p = el("p", "al-s");
-    var okay = function () {   // I answered: the alarm is off, the walk goes on
-      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function () { g.set(null); });
+    var retry = function () { if (!q) question(m, g, true); };
+    if (lost) p.appendChild(el("b", "", L("Ditt svar gick inte fram. Tryck igen. ", "Your answer did not go through. Tap again. ")));
+    var okay = function (then) {   // I answered: the alarm is off, the walk goes on
+      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function (r) { if (noNet(r)) { retry(); return; } g.set(null); then(); });
     };
+    var athome = function () {   // the end of the walk switches the alarm off too, and it has its own way through a bad network (js/later.js)
+      qClose(); g.call("walk_timer_ok", { p_walk_id: id }).then(function (r) { if (!noNet(r)) g.set(null); }); arrived("alarm", { sure: true });
+    };
+    var closed = function () { ls("olnu.homeLate", id + "@" + m.alert_at); };
     var help = { t: L("Jag behöver hjälp", "I need help"), icon: "sos", cls: "red", fn: function () { qClose(); if (PN.sos) PN.sos.open({ via: "alarm" }); } };
     var two = el("div", "al-two"); two.appendChild(PN.alarm.btn(help)); two.appendChild(PN.alarm.btn(PN.alarm.call112()));
-    var yes = { t: L("Ja, jag är hemma", "Yes, I am home"), icon: "home", cls: "pri big", fn: function () { okay(); arrived("alarm", { sure: true }); } }, card;
+    var yes = { t: L("Ja, jag är hemma", "Yes, I am home"), icon: "home", cls: "pri big", fn: athome }, card;
     if (kind === "ask") {
       p.appendChild(D.createTextNode(L("Svara inom ", "Answer within "))); p.appendChild(num); p.appendChild(D.createTextNode(L(" s. Annars får dina vänner ett larm med din senaste plats.", " s. If not, your friends get an alarm with your last place.")));
       card = PN.alarm.card({ kind: "ask", icon: "home", title: L("Är du hemma?", "Are you home?"), body: [p], btns: [yes,
         { t: L("På väg, 15 min till", "On my way, 15 more min"), s: L("Allt är bra. Vi frågar igen.", "All is well. We ask again."), icon: "clock", fn: function () {
-          qClose(); g.call("walk_timer_set", { p_walk_id: id, p_minutes: 15 }).then(function (r) { var d = g.data(r); if (d) { g.set(d); api().toast(L("Vi frågar igen kl ", "We ask again at ") + hhmm(Date.parse(d.due_at)) + ".", { id: "gw-more", kind: "safety", ms: 5000 }); } else g.tick(); });
+          qClose(); g.call("walk_timer_set", { p_walk_id: id, p_minutes: 15 }).then(function (r) { var d = g.data(r); if (noNet(r)) retry(); else if (d) { g.set(d); api().toast(L("Vi frågar igen kl ", "We ask again at ") + hhmm(Date.parse(d.due_at)) + ".", { id: "gw-more", kind: "safety", ms: 5000 }); } else g.tick(); });
         } }] });
     } else {
-      p.textContent = L("Du svarade inte i tid. De ser din senaste plats.", "You did not answer in time. They see your last place.");
+      p.appendChild(D.createTextNode(L("Du svarade inte i tid. De ser din senaste plats.", "You did not answer in time. They see your last place.")));
       card = PN.alarm.card({ kind: "quiet", icon: "bell", title: L("Dina vänner har fått ett larm", "Your friends got an alarm"), body: [p], btns: [
-        { t: L("Jag är okej", "I am OK"), s: L("Dina vänner får veta.", "Your friends are told."), icon: "check", cls: "pri big", fn: function () { ls("olnu.homeLate", id + "@" + m.alert_at); okay(); tellWalk(L("Jag är okej. Larmet var falskt.", "I am OK. It was a false alarm.")); } },
-        { t: L("Jag är hemma", "I am home"), icon: "home", fn: function () { ls("olnu.homeLate", id + "@" + m.alert_at); okay(); arrived("alarm", { sure: true }); } }] });
+        { t: L("Jag är okej", "I am OK"), s: L("Dina vänner får veta.", "Your friends are told."), icon: "check", cls: "pri big", fn: function () { okay(function () { closed(); tellWalk(L("Jag är okej. Larmet var falskt.", "I am OK. It was a false alarm.")); }); } },
+        { t: L("Jag är hemma", "I am home"), icon: "home", fn: function () { closed(); athome(); } }] });
     }
     card.appendChild(two);
     q = { id: id, kind: kind, off: PN.alarm(card, { key: "walk-ask", kind: "ask", tones: true }), iv: 0 };

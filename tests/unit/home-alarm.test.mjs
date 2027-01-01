@@ -77,6 +77,14 @@ test("no answer in time: the card stays and says it; 'Jag är okej' tells the gr
   const a = asked(); a.q(); a.q({ alert_at: "y" }); assert.match(a.p.card().textContent, /Dina vänner har fått ett larm/); assert.match(a.p.card().textContent, /Jag är okej/); assert.ok(a.p.btn(/^Ring 112/));
   a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Larmet var falskt."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
 });
+test("my answer did not go through: the card comes back and says so (the clock on the server still runs); then it goes", async () => {
+  const dead = { error: { message: "Failed to fetch" }, status: 0 };
+  for (const [x, re] of [[undefined, /^På väg, 15 min till/], [{ alert_at: "y" }, /^Jag är okej/]]) {
+    const a = asked(), call = a.g.call; a.q(x); a.g.call = () => Promise.resolve(dead); a.p.btn(re).click(); await a.p.settle();
+    assert.match(a.p.card().textContent, /Ditt svar gick inte fram\. Tryck igen\./); assert.deepEqual(a.p.lines(), []); assert.equal(a.rpc.filter((y) => /^set/.test(y)).length, 0);
+    a.g.call = call; a.p.btn(re).click(); await a.p.settle(); assert.equal(a.p.card(), null);
+  }
+});
 test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { const a = asked(); a.q(); a.p.btn(/^Jag behöver hjälp/).click(); await a.p.settle(); assert.match(a.p.card().textContent, /Skicka SOS\?/); });
 // ---------- "Oskar har inte svarat" (js/sos.js silent) ----------
 const quiet = async (o = {}) => {
