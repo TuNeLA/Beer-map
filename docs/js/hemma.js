@@ -73,11 +73,10 @@
   function night() { return safe(function () { return +api().nightEnd(); }, 0) || 0; }
   function said() {
     if (mem === undefined) { mem = ls(KEY); if (mem && (mem.undone || mem.over)) mem = null; }   // .undone = takeBack() has that one
-    if (mem && !(mem.n > Date.now())) { ls(KEY, { over: 1, n: mem.n, via: mem.via }); mem = null; }   // after 05:00 a new night; what stays is for byItself()
+    if (mem && !(mem.n > Date.now())) { ls(KEY, null); mem = null; }   // after 05:00 a new night
     return mem || null;
   }
   function own() { var s = said(); return s && s.via !== "auto" ? s : null; }   // I said it myself. After auto-home the button stays: nobody has been told
-  function byItself() { var r = said() || ls(KEY); return !!(r && !r.undone && r.via === "auto" && r.n > Date.now() - 24 * 3600e3); }   // tonight, or the night that has just ended
   function save(x) { mem = x || null; ls(KEY, mem); paintDoors(); }
   function state() { var s = said(); return { out: out(), home: !!s, at: s ? s.at : null, pend: !!(s && waits(s)), via: s ? s.via : "" }; }
   function walkWaits(s) { return !!(s && s.wid) && safe(function () { return W.LATER.has("walk:" + s.wid); }, false); }
@@ -144,9 +143,9 @@
     qClose();
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
     var todo = ["mark"];
-    if (was.pin) todo.push("pin"); if (b) todo.push("ci"); if (o.push && !o.walk) todo.push("push");
+    if (was.pin) todo.push("pin"); if (b) todo.push("ci"); var group = o.push && !o.walk && !w ? 1 : 0; if (group) todo.push("push");   // after a walk the people who followed are told, as with a good network
     var old = ls(KEY), back = old && old.back && old.n > Date.now() ? 1 : 0;   // the group heard "hemma" tonight and it was not true any more
-    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: back, tell: o.push && !o.walk ? 1 : 0, wid: w && !o.walk ? w.id : null });
+    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: back, tell: group, wid: w && !o.walk ? w.id : null });
     quietIkv(IN);
     log({ act: "home", via: via, n: todo.join(",") });
     if (w && !o.walk) { safe(function () { W.LATER.put("walk", { id: w.id }).then(paintCard); }); safe(function () { W.HEMFOLJ._ended(); }); }   // it tries at once; the sharing is over on this phone
@@ -198,14 +197,14 @@
     ["mark", "pin"].concat(s.tell && !(s.told > 0) ? "push" : []).forEach(function (k) { if (s.todo.indexOf(k) < 0) s.todo.push(k); });
     save(s); flush();
   }
-  function drank(at) { var s = said(); if (s && at > s.at && !sofa()) outAgain(); }
+  function drank(at) { var s = said(); if (!s) return; if (at <= s.at || sofa()) drinksIn(); else outAgain(); }   // at = the tap (js/outbox.js, js/drinks.js)
   function sofa() { var f = fix(), h = homeAt(); return !!(f && h && dist(f, h) <= 40 + Math.min(60, f.acc)); }   // one more at my own home is no new evening: I am still home
 
   /* ---------- the card + undo ---------- */
   function lineNow(o) {
     var s = said(); if (!s) return "";
     if (waits(s) && off()) return L("Sparat. Vi säger till gruppen när du har täckning.", "Saved. We tell the group when you have signal.");
-    if (o.walk) return L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well.");
+    if (o.walk || s.wid) return L("De som följde dig vet att du är hemma. Sov gott.", "The people who followed you know that you are home. Sleep well.");
     if (waits(s)) return sending ? L("Säger till gruppen …", "Telling the group …") : L("Ingen kontakt med servern. Vi försöker igen.", "No contact with the server. We try again.");
     if (s.told > 0) return L("Gruppen vet att du är hemma. Sov gott.", "Your group knows that you are home. Sleep well.");
     return s.told === 0 ? L("Det syns för gruppen att du är hemma. Sov gott.", "Your group can see that you are home. Sleep well.") : L("Sov gott.", "Sleep well.");
@@ -220,6 +219,9 @@
     b.appendChild(i); b.appendChild(el("h2", "hm-title", L("Skönt att du är hemma", "Good that you are home"))); b.appendChild(line);
     if (n > 0) b.appendChild(el("p", "hm1-n", n === 1 ? L("1 dryck ikväll", "1 drink tonight") : n + L(" drycker ikväll", " drinks tonight")));
     var r = el("div", "hm-row"), ok = el("button", "btn btn-amber hm-ok", L("Godnatt", "Good night")); ok.type = "button"; ok.addEventListener("click", cardClose); r.appendChild(ok); b.appendChild(r);
+    if ((o.sms || off()) && W.LATER) {   // a text message needs no data network
+      var t = el("button", "hm1-wrong"); t.type = "button"; t.appendChild(el("span", "", L("Inget nät?", "No signal?"))); t.appendChild(el("b", "", L("Skicka sms", "Send a text"))); t.addEventListener("click", W.LATER.sms); b.appendChild(t);
+    }
     var u = el("button", "hm1-wrong"); u.type = "button"; u.appendChild(el("span", "", L("Inte hemma?", "Not home?"))); u.appendChild(el("b", "", L("Ångra", "Undo")));
     u.addEventListener("click", function () { cardClose(); undo(); }); b.appendChild(u);
     c.appendChild(b); c.addEventListener("click", function (e) { if (e.target === c) cardClose(); });
@@ -251,7 +253,7 @@
   function undo(o) {
     o = o || {};
     var s = said(), a = api(); if (!s || !a) return;
-    var goesOn = walkWaits(s); if (goesOn) W.LATER.drop("walk:" + s.wid);   // its end has not gone out: the friends still follow, as before the tap
+    var goesOn = walkWaits(s); if (goesOn) { W.LATER.drop("walk:" + s.wid); safe(function () { W.HEMFOLJ.onPoll(); }); }   // its end has not gone out: the friends still follow, as before the tap
     var was = s.was || {}, ended = !goesOn && (s.via === "walk" || !!s.wid), listed = s.todo.indexOf("mark") < 0 && !was.pin;   // no pin comes back: the group list would go on saying "hemma 01:20"
     var told = !o.quiet && (s.told > 0 || !!s.may || ended || listed), sent = s.todo.indexOf("pin") < 0;   // "Ut igen" is no mistake: my new answer and my pin tell it
     save(null); log({ act: "undo", via: s.via });
@@ -377,10 +379,11 @@
     var l = el("div", "ds-list hs-list hs-there"); l.appendChild(r); body.appendChild(el("h3", "hs-h", L("När du är framme", "When you are there"))); body.appendChild(l);
   }
   /* ---------- "ej hemma än" + the morning box "Kom alla hem?" (after.js) ----------
-     A name shows only when somebody in that group said "hemma" that night. If nobody did, the group does not use the button, and the list
-     named people who slept safely at home (R8 2.2). My own tap counts: in a group of two it is the only one that can show it, and the other
-     one is the person who is missing (review 1 Jan 2027, fault 9). Auto-home is no tap. list = the rows of home_status. */
-  function uses(list) { var u = {}, auto = byItself(); list.forEach(function (x) { if (x.home && !(x.is_me && auto)) u[x.group_id] = 1; }); return u; }
+     A name shows when somebody in that group is home for sure: a tap, the end of Följ mig hem, or auto-home at the door. If nobody is, the
+     group does not use it, and the list named people who slept safely at home (R8 2.2). My own "hemma" counts too: in a group of two it is
+     the only one there can be, and the other one is the person who is missing (review 1 Jan 2027, fault 9). Too many names cost a
+     question the next morning. One name too few can cost much more. Pure. list = the rows of home_status. */
+  function uses(list) { var u = {}; list.forEach(function (x) { if (x.home) u[x.group_id] = 1; }); return u; }
   function missing(list) {
     var u = uses(list), names = [];
     list.forEach(function (x) { if (u[x.group_id] && !x.is_me && x.was_out && !x.home && x.name && names.indexOf(x.name) < 0) names.push(x.name); });
@@ -401,7 +404,8 @@
   function wake() { setTimeout(function () { if (said()) flush(); else takeBack(); }, 800); }
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
-  var API = PN.home = { arrived: arrived, done: done, undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+  var API = PN.home = { arrived: arrived, done: done, kept: function () { done("walk", { push: true, sms: true }); },   // kept: the end of the walk got no answer (hemfolj.js)
+    undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,

@@ -94,7 +94,7 @@
   }
   // A tap on a good network: written down before it goes out, gone when the answer is in. keep(id) = the answer did not come.
   function begin(o) { var x = make(o); x.sent = x.at; x.fly = now() + 25e3; save(all().concat(x)); return x.id; }
-  function end(id) { var x = id && all().filter(function (y) { return y.id === id; })[0]; ended = x ? x.at : 0; if (x) drop(id, "done"); }
+  function end(id) { var x = id && all().filter(function (y) { return y.id === id; })[0]; ended = x ? x.at : 0; setTimeout(function () { ended = 0; }, 0); if (x) drop(id, "done"); }
   function keep(id) {
     var x = all().filter(function (y) { return y.id === id; })[0]; if (!x) return null;   // judged meanwhile (the phone slept): nothing to say
     patch(id, function (y) { delete y.fly; y.end = now(); y.tries = 1; y.next = now() + backoff(1); y.hold = "net"; y.told = 1; });

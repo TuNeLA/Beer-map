@@ -70,7 +70,7 @@ export function phone(o = {}) {
   for (const f of (o.files || ["later", "alarm", "hemma", "sos", "care"]).filter((x) => fs.existsSync(path.join(DOCS, "js", x + ".js")))) vm.runInContext(fs.readFileSync(path.join(DOCS, "js", f + ".js"), "utf8"), w, { filename: f + ".js" });
   const settle = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); await new Promise((r) => setImmediate(r)); for (let i = 0; i < 60; i++) await Promise.resolve(); };
   const P = { w, A, S, calls, toasts, log, store, doc, nav, settle, PN: w.PN, ikv: () => ikv,
-    rpcs: (n) => calls.filter((c) => c.rpc === n && c.net), pushes: (e) => calls.filter((c) => c.push === e && c.net), tries: (n) => calls.filter((c) => c.rpc === n || c.push === n), lines: () => calls.filter((c) => c.rpc === "post_group_msg" && c.net).map((c) => c.body.p_body),
+    rpcs: (n) => calls.filter((c) => c.rpc === n && c.net !== false), pushes: (e) => calls.filter((c) => c.push === e && c.net !== false), tries: (n) => calls.filter((c) => c.rpc === n || c.push === n), lines: () => calls.filter((c) => c.rpc === "post_group_msg" && c.net).map((c) => c.body.p_body),
     // let the clock run: each timer in its turn
     run: async (ms) => { const to = now + ms; for (;;) { await settle(); const t = timers.filter((x) => x.at <= to).sort((a, b) => a.at - b.at)[0]; if (!t) break; now = Math.max(now, t.at); if (t.every) t.at = now + t.every; else timers.splice(timers.indexOf(t), 1); t.f(); } now = to; await settle(); },
     now: () => now, setNow: (t) => { now = t; }, online: async (v) => { net = v; nav.onLine = v && !o.wrongFlag; (on[v ? "online" : "offline"] || []).forEach((f) => f()); await settle(); },

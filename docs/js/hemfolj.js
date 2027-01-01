@@ -244,7 +244,7 @@
     if (!mine || !mine.live || mine._ending) return;
     var H = window.PN && window.PN.home;
     if (H && !auto && !(o && o.sure)) { H.arrived("walk"); return; }   // lane home: it asks once when the phone says "not home"
-    mine._ending = true;
+    mine._ending = true; mine._auto = !!auto;
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(function (r) {
       if (mine) mine._ending = false;
@@ -265,6 +265,7 @@
   // needs no data network.
   function keepHome(id, r) {
     var K = window.LATER; if (!K || !K.isNet(r)) return false;
+    var H = window.PN && window.PN.home; if (H && H.kept && mine && !mine._auto) { H.kept(); return true; }   // lane home: my own tap has one card, and it has "Ångra": the friends must not hear a wrong "hemma" an hour later
     K.put("walk", { id: id }); onMine(null);
     A.toast(K.text("walk"), { id: "hf-kept", ms: 12000, urgent: 1, kind: "safety", action: { label: L("Skicka sms", "Send a text"), fn: K.sms } });
     return true;
