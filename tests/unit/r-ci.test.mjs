@@ -10,13 +10,14 @@ const next5 = (d) => { const x = new Date((d ? +d : 0) + 3600e3), t = Date.UTC(x
 function x8(q, at) {
   const store = { "olnu.x8.outbox": JSON.stringify(q) }, clock = { t: at }, sent = [], gone = [];
   class D extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } }
-  const win = { U: { next5am: next5 }, addEventListener() {} };
+  const said = [], late = [], win = { crypto: globalThis.crypto, U: { next5am: next5, errCode: () => "", missing: () => false, ls: { getJSON: () => null, setJSON() {}, del() {} } }, addEventListener() {},
+    PN: { s: { authed: true }, rpc: (n, a) => { if (n === "add_late_drinks") late.push(a.p_beers); return Promise.resolve({ data: { ok: true, added: 1 } }); }, toast: (m) => said.push(m) } };
   const ctx = { window: win, document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, body: { classList: { add() {}, remove() {} } }, visibilityState: "visible" },
     navigator: { onLine: true }, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
-    Date: D, setTimeout: (f, ms) => { if (!ms) f(); return 1; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, console, isFinite, Math, JSON, Promise };
-  vm.runInNewContext(js("x8.js"), ctx);
+    Date: D, setTimeout: (f, ms) => { if (!ms || ms === 1500 && /seen/.test(f)) { clock.t += ms || 0; f(); } return 1; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, console, isFinite, Math, JSON, Promise };
+  vm.runInNewContext(js("x8.js"), ctx); vm.runInNewContext(js("outbox.js"), ctx);   // lane offline (1 Jan 2027): the queue is js/outbox.js; x8.js gives it what an older version kept
   win.X8.bind({ live: true, send: (i) => { sent.push(i.id); return Promise.resolve({ kind: "ok" }); }, gone: (i) => gone.push(i.id) });
-  return { X8: win.X8, clock, sent, gone, store };
+  return { X8: win.X8, clock, sent, gone, said, late, store };
 }
 const item = (id, at, o) => Object.assign({ id, at, lat: 60.15, lng: 15.18, precise: true, sent: 0, tries: 0, next: 0 }, o);
 
@@ -27,9 +28,9 @@ test("R-70: a beer tapped 04:40 with no net is not sent after 05:00; the person 
 });
 test("R-70: before 05:00 the same beer is sent, and one tapped 05:05 also", async () => {
   const b = x8([item("a", T("2026-12-19T04:40:00+01:00"))], T("2026-12-19T04:58:00+01:00"));
-  await b.X8.flush("online"); assert.deepEqual(b.sent, ["a"]); assert.deepEqual(b.gone, []);
+  await b.X8.flush("online"); assert.deepEqual([b.late, b.sent], [[1], []], "older than 10 minutes: the late call"); assert.deepEqual(b.gone, []);
   const c = x8([item("b", T("2026-12-19T05:05:00+01:00"))], T("2026-12-19T05:30:00+01:00"));
-  await c.X8.flush("online"); assert.deepEqual(c.sent, ["b"]);
+  await c.X8.flush("online"); assert.deepEqual([c.late, c.gone], [[1], []]);
 });
 test("R-70: a beer that went out before 05:00 with no answer: no wrong 'did not count' line", () => {
   const b = x8([item("a", T("2026-12-19T04:58:00+01:00"), { sent: T("2026-12-19T04:58:00+01:00"), tries: 1 })], T("2026-12-19T05:01:00+01:00"));
