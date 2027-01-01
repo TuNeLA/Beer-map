@@ -344,7 +344,7 @@
     prevEl.hidden = !prevEl.firstChild;
     if (window.JOINLOOK) window.JOINLOOK.paint(root, look());   // the faces at the top (js/joinlook.js)
   }
-  function look() { return { by: BY || (evd && evd.from) || "", faces: faces, out: outNow, ev: ARR.kind === "ev" ? evd : undefined, gid: joined ? gid : "", adult: adult() }; }
+  function look() { return { by: BY || (evd && evd.from) || "", faces: faces, out: outNow, ev: ARR.kind === "ev" ? evd : undefined, gid: joined && typeof gid === "string" ? gid : "", adult: adult() }; }   // gid: the id of the group after the join (release 26 keeps it)
   // gw: link_preview (anon; js/gw.js) fills the card before any account exists: first names, counts, the event.
   function applyPreview(d) {
     if (!d || !root || !ARR) return;

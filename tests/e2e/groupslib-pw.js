@@ -7,10 +7,11 @@ require("fs").mkdirSync(DIR, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m, c || x === undefined ? "" : JSON.stringify(x).slice(0, 500)); };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
-const rpc = (page, map) => page.route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; if (!(fn in map)) return r.fallback(); let q = {}; try { q = JSON.parse(r.request().postData() || "{}"); } catch (e) {} return J(r, typeof map[fn] === "function" ? map[fn](q) : map[fn]); });
+const rpc = (page, map) => (watch(page), page).route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; if (!(fn in map)) return r.fallback(); let q = {}; try { q = JSON.parse(r.request().postData() || "{}"); } catch (e) {} return J(r, typeof map[fn] === "function" ? map[fn](q) : map[fn]); });
 const iso = (m) => new Date(Date.now() + m * 60e3).toISOString();
 const GID = "11111111-2222-3333-4444-555555555555";
 const snap = async (page, n) => { await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove())); await page.screenshot({ path: DIR + "gl-" + n + (WK ? "-wk" : "") + ".png" }).catch(() => {}); };
+const errs = [], watch = (page) => page.on("pageerror", (e) => errs.push(e.message));
 const title = (page) => page.evaluate(() => document.getElementById("sheet-title").textContent);
 const tapText = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length).find((x) => new RegExp(r).test(x.textContent)); if (e) e.click(); return !!e; }, [sel, re]);
 // the words that a person sees in a box
@@ -36,7 +37,7 @@ const S = {
       ok(/PintsNow är för vuxna/.test(k) && /Vi ses när du har fyllt 18/.test(k) && !/24|i morgon/.test(k), "age: too young = a kind page with no clock", k); await snap(page, "age-3-young"); await a.ctx.close(); return y; })();
     { const a = await start(640); const { page } = a;   // a small phone
       await page.click("#sf-age-year"); await page.keyboard.type("19a9"); ok(await page.inputValue("#sf-age-year") === "199", "age: only digits go in");
-      await page.keyboard.type("0"); await wait(page, 300); ok(await page.evaluate(() => document.activeElement !== document.getElementById("sf-age-year")), "age: after four digits the keyboard goes away");
+      await page.keyboard.type("0"); await wait(page, 300); const fo = await page.evaluate(() => { const a = document.activeElement, i = document.getElementById("sf-age-year"); return { on: a === i, a: a && a.tagName + "." + a.className, v: i && i.value }; }); ok(!fo.on && fo.v === "1990", "age: after four digits the keyboard goes away", fo);
       await go(page); await page.waitForFunction(() => localStorage.getItem("olnu.age18") === "1", null, { timeout: 5000 }).catch(() => {});
       ok(await page.evaluate(() => localStorage.getItem("olnu.age18") === "1" && (document.getElementById("intro").hidden || !document.querySelector("#intro-body .sf-age"))), "age: 1990 + the button = the next page with the same tap"); await a.ctx.close(); }
     { const a = await start(); const { page } = a; await page.click("#sf-age-year"); await page.keyboard.type(String(Y - 18)); await go(page); await wait(page, 300);
@@ -68,9 +69,9 @@ const S = {
     const over = await page.evaluate(() => { const l = [...document.querySelectorAll(".gpg .chief-gi *")].filter((e) => e.getClientRects().length && !e.children.length && e.textContent.trim() && !e.closest(".chief-req")), q = document.querySelector(".gpg .chief-req").getBoundingClientRect(); return l.filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > q.top + 1 && r.top < q.bottom - 1 && r.right > q.left + 1 && r.left < q.right - 1; }).map((e) => e.textContent.trim().slice(0, 30)); });
     ok(!over.length, "group: no text under the button", over); await snap(page, "group-about");
     await tapText(page, "#sheet-body button, #sheet-body [role=button]", "Medlemmar"); await page.waitForSelector("#sheet-body .st-row.me", { timeout: 9000 }).catch(() => {}); await wait(page, 1200);
-    const m = await page.evaluate(() => { const B = document.getElementById("sheet-body"), h = B.querySelector(".st-list").previousElementSibling, me = B.querySelector(".st-row.me"), c = B.querySelector(".st-row .f2-chip"), n = c && c.closest(".st-row").querySelector(".st-main");
-      return { gap: Math.round(h.getBoundingClientRect().top - B.getBoundingClientRect().top), bg: getComputedStyle(me).backgroundColor, chip: c && Math.round(c.getBoundingClientRect().left - n.getBoundingClientRect().right), kids: [...B.children].map((e) => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().height) + " " + getComputedStyle(e).display + " mt " + getComputedStyle(e).marginTop).slice(0, 5) }; });
-    ok(m.gap <= 36, "members: no empty space over the list", m); ok(/, 0\)|transparent/.test(m.bg), "members: my own row has no tint (the word 'Du' says it)", m); if (m.chip !== null) ok(m.chip >= 0, "members: 'Vän' stands at the right", m);
+    const m = await page.evaluate(() => { const B = document.getElementById("sheet-body"), h = B.querySelector(".st-list").previousElementSibling, me = B.querySelector(".st-row.me"), c = B.querySelector(".st-row .f2-chip"), n = c && c.closest(".st-row").querySelector(".st-name");
+      return { gap: Math.round(h.getBoundingClientRect().top - B.getBoundingClientRect().top), bg: getComputedStyle(me).backgroundColor, chip: c && Math.round(c.getBoundingClientRect().left - n.getBoundingClientRect().right), top: c && Math.round(Math.abs(c.getBoundingClientRect().top - n.getBoundingClientRect().top)), kids: [...B.children].map((e) => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().height) + " " + getComputedStyle(e).display + " mt " + getComputedStyle(e).marginTop).slice(0, 5) }; });
+    ok(m.gap <= 36, "members: no empty space over the list", m); ok(/, 0\)|transparent/.test(m.bg), "members: my own row has no tint (the word 'Du' says it)", m); if (m.chip !== null) ok(m.chip >= 0 && m.top < 12, "members: 'Vän' stands beside the name", m);
     await snap(page, "group-members"); await ctx.close();
   },
 
@@ -93,7 +94,7 @@ const S = {
 
   /* ---------- who sees you ---------- */
   async vis(b) {
-    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, {}); await boot(page);
+    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, {}); watch(page); await boot(page);
     await page.evaluate(() => window.PNVIS.open()); await page.waitForSelector('.pn-vis-seg [data-vis="vanner"]', { timeout: 9000 }); await wait(page, 600);
     ok(/Mina grupper/.test(await words(page, '.pn-vis-seg [data-vis="vanner"]')), "vis: the choice is called 'Mina grupper'", await words(page, ".pn-vis-seg"));
     await clickJS(page, '.pn-vis-seg [data-vis="vanner"]'); await page.waitForFunction(() => /\(\d+\)/.test((document.querySelector(".pn-vis-note b") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
@@ -122,14 +123,14 @@ const S = {
 
   /* ---------- the beer library ---------- */
   async lib(b) {
-    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, {}); let hold = true;
-    await page.route(/images\.openfoodfacts\.org/, (r) => hold ? new Promise(() => {}) : r.abort());
+    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, {}); watch(page); let hold = true;
+    await page.route(/images\.openfoodfacts\.org|data\/beer\/img\//, (r) => hold ? new Promise(() => {}) : r.fallback());
     await boot(page); await page.evaluate(() => window.BARSEARCH.open("beer")); await page.waitForSelector("#bs-beer [data-bl-go='breweries']", { timeout: 20000 }); await wait(page, 900); await snap(page, "lib-home");
     await clickJS(page, "#bs-beer [data-bl-go='breweries']"); await page.waitForSelector("#sheet-body .bl-brrow", { timeout: 15000 }); await wait(page, 1200);
     const rows = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .bl-brrow")].slice(0, 9).map((e) => { const r = e.getBoundingClientRect(), p = e.querySelector(".bl-pic"), m = e.querySelector(".bl-m, .bl-row > span:not(.bl-pic)"), n = (m && (m.querySelector("b") || m)) || e, q = n.getBoundingClientRect(); return { h: Math.round(r.height), pic: p ? Math.round(p.getBoundingClientRect().width) : 0, nl: Math.round(q.left - r.left), nh: Math.round(q.height), x: e.textContent.trim().slice(0, 40) }; }));
-    ok(rows.length === 9 && rows.every((x) => x.h <= 76 && x.h >= 52), "lib: each brewery is one row of the same height (was: the name in a 44 px column, one syllable on each line)", rows);
+    ok(rows.length === 9 && rows.every((x) => x.nh <= 44 && x.h >= 52 && x.h <= (x.nh > 24 ? 96 : 76)) && rows.filter((x) => x.nh <= 24).length >= 7, "lib: each brewery is one row, only a long name takes two lines (was: the name in a 44 px column, one syllable on each line)", rows);
     ok(rows.every((x) => x.pic === 44) && new Set(rows.map((x) => x.nl)).size === 1, "lib: a picture in each row, all names start at the same place", rows);
-    ok(await page.evaluate(() => [...document.querySelectorAll("#sheet-body .bl-brrow .bl-pic.ph")].slice(0, 6).every((e) => e.classList.contains("wait") || !e.querySelector("img"))), "lib: a grey glass while the picture loads"); await snap(page, "lib-breweries"); hold = false;
+    const gl = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .bl-brrow .bl-pic.ph")].slice(0, 6).map((e) => { const i = e.querySelector("img"); return { img: !!i, here: !!(i && i.complete && i.naturalWidth), wait: e.classList.contains("wait"), bg: getComputedStyle(e).backgroundColor }; })); ok(gl.some((x) => x.wait) && gl.every((x) => !x.img || x.here !== x.wait), "lib: a grey glass while the picture loads (never an empty white box)", gl); await snap(page, "lib-breweries"); hold = false;
     await page.evaluate(() => { PN.closeSheet(); window.BEERLIB.style("hefeweizen"); }); await page.waitForSelector("#sheet-body .bl-sh", { timeout: 9000 }); await wait(page, 700);
     const st = await words(page, "#sheet-body"); ok(!(await page.$("#sheet-body .bl-facts")) && (st.match(/% alkohol|Styrka/g) || []).length <= 1, "lib: a style page says each fact one time", st); await snap(page, "lib-style"); await ctx.close();
   }
@@ -137,5 +138,5 @@ const S = {
 (async () => {
   const b = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: ENV.CHROME });
   for (const k of Object.keys(S)) { if (ONLY && !ONLY.includes(k)) continue; const t = Date.now(); try { await S[k](b); } catch (e) { ok(false, k + ": the scene stopped", String(e && e.message).slice(0, 300)); } console.log("  " + k + " " + ((Date.now() - t) / 1000).toFixed(1) + " s"); }
-  await b.close(); console.log(`groupslib: ${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);
+  ok(!errs.length, "no errors on the pages", errs); await b.close(); console.log(`groupslib: ${pass} PASS, ${fail} FAIL`); process.exit(fail ? 1 : 0);
 })();

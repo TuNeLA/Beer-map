@@ -128,11 +128,13 @@
 
 /* 8 · Medlemmar: one calm row for each person ("Vän" stands at the right, "Skjuts?" is a button), no empty space over the list */
 #sheet-body>.row:first-child:has(+h3+.st-list){display:none}   /* only the old hidden "Tillbaka" is in it: ‹ is in the head */
-#sheet-body>.row:first-child+h3:has(+.st-list){margin-top:0}
-#sheet-body .st-row.me{background:none !important}   /* the word "Du" says it; the amber tint looked like a switched-off row */
-#sheet-body .st-row:has(>.f2-slot>.f2-chip)>.st-main{grid-row:1 / span 2}
-#sheet-body .st-row>.f2-slot.f2-slot.f2-slot:has(>.f2-chip){grid-column:3;grid-row:2;justify-self:end;margin:0}
-#sheet-body .st-row .skj-ask-t{justify-self:start;min-height:44px;margin:var(--sp-2) 0 0;padding:0 var(--sp-4);border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text)}
+#sheet-body>.row:first-child+h3:has(+.st-list){margin-top:0 !important}
+#sheet-body .st-list>.st-row.me{background:none !important}   /* the word "Du" says it; the amber tint looked like a switched-off row */
+#sheet-body .st-main:has(>.f2-slot>.f2-chip){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-2)}   /* "Vän" stands beside the name */
+#sheet-body .st-main:has(>.f2-slot>.f2-chip)>*{grid-column:1 / -1}
+#sheet-body .st-main:has(>.f2-slot>.f2-chip)>.st-name.st-name{grid-column:1}
+#sheet-body .st-main>.f2-slot.f2-slot:has(>.f2-chip){grid-column:2;grid-row:1;align-self:center;margin:0}
+#sheet-body .st-row .skj-ask-t{min-height:44px;margin:var(--sp-1) 0 0;padding:0 var(--sp-4);border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text)}
 
 /* 9 · the list of my groups: an event has the same row as a group */
 .evc-list{border:1px solid var(--ds-border);border-radius:var(--r-lg)}
