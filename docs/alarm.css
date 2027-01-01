@@ -12,7 +12,7 @@
   border-radius:var(--ds-r-3);box-shadow:var(--ds-sh-2);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);text-align:left}
 .al-card>*{flex:0 0 auto}
 .al-card:focus-visible{outline:0}
-.al-b svg.pi{color:inherit !important}
+.al-host .al-b svg.pi{color:inherit !important}
 .al-sos,.al-help,.al-quiet{--al-c:var(--ds-red-t);--al-soft:var(--ds-red-soft)}
 .al-card.al-okay{--al-c:var(--ds-green-t);--al-soft:var(--ds-green-soft)}
 .al-fresh .al-b{pointer-events:none}
@@ -105,7 +105,7 @@
 /* ---------- Kompisvakt: "Går hen att väcka?" (js/care.js) ---------- */
 .ca{display:flex;flex-direction:column;gap:var(--ds-3);margin:0 0 var(--ds-4);padding:var(--ds-4);border:1px solid var(--ds-border-2);border-top:4px solid var(--ds-amber-t);border-radius:var(--ds-r-3);background:var(--ds-card)}
 .ca.ca-bad{border-color:var(--ds-red-t)}
-.ca-q{margin:0!important;font:700 var(--ds-fs-22)/var(--ds-lh-28) var(--ds-sans)!important;color:var(--ds-text)!important;letter-spacing:0;text-transform:none}
+.sheet-body .ca-q{margin:0!important;font:700 var(--ds-fs-22)/var(--ds-lh-28) var(--ds-sans)!important;color:var(--ds-text)!important;letter-spacing:0!important;text-transform:none}
 .ca-two{display:grid;grid-template-columns:1fr 1.5fr;gap:var(--ds-3)}
 .ca-b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:var(--ds-2);min-height:64px;padding:var(--ds-2) var(--ds-3);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-2);background:var(--ds-raised);
   color:var(--ds-text);font:700 var(--ds-fs-18)/var(--ds-lh-18) var(--ds-sans);text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -117,6 +117,7 @@
 .ca-a:empty{display:none}
 .ca-112{display:flex;align-items:center;justify-content:center;gap:var(--ds-3);min-height:96px;border-radius:var(--ds-r-2);background:var(--ds-red);color:var(--ds-on-red);font:700 var(--ds-fs-28)/var(--ds-lh-28) var(--ds-sans);text-decoration:none;
   -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ca .ca-l,.ca-ok{margin:0}
 .ca-l{display:flex;align-items:center;gap:var(--ds-3);margin:0;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text)}
 .ca-i{flex:0 0 auto;width:28px;display:grid;place-items:center}
 .ca-i svg{width:24px;height:24px}
@@ -124,7 +125,8 @@
 .ca-red,.ca-red .ca-i{color:var(--ds-red-t)}
 .ca-ok{margin:0 0 var(--ds-3)}
 .ca-ok,.ca-ok .ca-i{color:var(--ds-green-t)}
-.ca-un{margin:0;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-muted)}
+.ca .ca-un,.ca-acts .ca-un{margin:0;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-muted)}
+.ca-nums{display:flex;flex-wrap:wrap;gap:0 var(--ds-4)}
 .ca-lead{margin:0 0 var(--ds-3)!important;font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans)!important;color:var(--ds-text-2)}
 .ca-acts{display:flex;flex-direction:column;gap:var(--ds-2);margin:0 0 var(--ds-3)}
 .ca-acts .btn{min-height:56px!important}

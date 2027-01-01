@@ -33,7 +33,9 @@
   function T(k) { return L(LINES[k][0], LINES[k][1]); }
   function line(icon, text, cls) { var p = el("p", "ca-l" + (cls ? " " + cls : "")), i = el("span", "ca-i"); i.setAttribute("aria-hidden", "true"); i.innerHTML = ic(icon); p.appendChild(i); p.appendChild(el("span", "", text)); return p; }
   function num(k, label, tel) { var p = el("p", "ca-un", T(k)), a = el("a", "ca-t", label); a.href = "tel:" + tel; p.appendChild(a); return p; }
-  function numbers(box) { box.appendChild(num("unsure", T("care"), "1177")); box.appendChild(num("poison", "010\u2011456\u00a067\u00a000", "0104566700")); }   // one tap, nobody types a number at night
+  function numbers(box) {   // one tap: nobody types a number at night
+    var n = el("div", "ca-nums"); n.appendChild(num("unsure", T("care"), "1177")); n.appendChild(num("poison", "010-456 67 00", "0104566700")); box.appendChild(n);
+  }
   // For the 112 call: only MY own place now (I stand beside the friend), at most 5 min old and 100 m or better. Never the friend's old pin.
   function mine() {
     var F = W.FASTPOS && W.FASTPOS.last, c = F && F.pos && F.pos.coords; if (!c || Date.now() - F.at > 5 * 60e3 || !(c.accuracy <= 100)) return "";
