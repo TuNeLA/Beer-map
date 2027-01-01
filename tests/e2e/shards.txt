@@ -19,8 +19,8 @@ timing-2   ^(mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$       par=1
 perf       ^(perf|perfchat)$                                    # request counts over real minutes: two at once is fine (ciwork G6: srvsync -> ui-08)
 
 # --- real Mapbox GL (need MAPBOX_TEST_TOKEN) and the map lane ---
-map-gl-1   ^(glmap|tiers2|tiers3|barzoom|zones|map-c|mapcrowd|barcard-map|telem3-gl|sweepG)$
-map-gl-2   ^(houses-map|yearsign-map|map4|glfix-avpins|mbx|ownerfix-map|ui1-map|tilt|mapfix5)$
+map-gl-1   ^(maplight|mapzoom|hotfix1|maplabels|nightmap|sweepG)$ chromium
+map-gl-2   ^(locate|zones|mapfix5|townfix)$ chromium
 map-lane   ^(map|map-b|roofs)$
 
 # --- UI (mocked Supabase), packed by measured time: 2 tests at once, about 7 minutes each (plan.mjs --times) ---
@@ -28,10 +28,10 @@ map-lane   ^(map|map-b|roofs)$
 ui-01      ^(moments|bradar|beerux|beerscan|motion19b|motionfix|motiontok|swfix|telem3|sweepb|sweepE|sweepH)$
 ui-02      ^(popfix|mybeer|motion19a|coordfix|beerlist|sweepc|nights2|sweepI|growth1|gminvite|a2deliv|bmadd|bforfest)$
 ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bquiz-wk|bflock-wk|bgissa-wk|blek-wk|bkort-wk)$   chromium webkit
-ui-04      ^(nyfix|mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2|bkort)$
+ui-04 ^(barsearch|nyfix|bold-bump|ride|ride3|feat|hitta2|c2speed)$ chromium
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|b0shell|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
-ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2|locate)$
+ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
 ui-08      ^(lateadd|lateadd-wk|maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepI-wk|gminvite-wk|a2deliv-wk|bmadd-wk|bmui-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
 # ciwork3 (G26, 15 Dec): ui-08 held 26 suites (13.2 min with setup in plan.mjs --times); its WebKit runs without a time are split:
 #   9 -wk suites moved to ui-14 (same browsers). Measure both from the next full run's job times.
