@@ -36,11 +36,6 @@
   function spick(seed, a) { return a && a.length ? a[hash(seed) % a.length] : ""; }
   function fill(s, o) { return String(s || "").replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? String(o[k]) : m; }); }
   var T = {
-    banner: ["Lägesrapport! Ta ett foto på vad som händer", "Gruppchefen vill se läget. Fota nu", "Spaningsorder: en bild på läget",
-      "Radion sprakar: lägesbild, över", "Uppställning! Bildbevis på läget", "Högkvarteret väntar på din bild",
-      "Fotospaning beordrad. Klicka av läget", "Lägesrapport begärd. Visa vad som händer", "Kameran fram, soldat. Läget, tack",
-      "Order från chefen: fota där du är"],
-    bannerEn: ["Status report! Take a photo of what is happening", "The chief wants to see the scene. Snap it", "Recon order: one photo of the scene"],
     chiefWait: ["📋 Rapporterna droppar in: {n}/{m}", "📋 Gruppen rapporterar: {n}/{m}", "📋 Inkommet hittills: {n}/{m}"],
     sent1: DIALEKT.list("chief.sent1", ["🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Först på plats. Gruppchefen är imponerad.", "🥇 Blixtsnabbt, soldat. Guldmedalj i fotospaning.",
       "🥇 Först! Du hann före ölen hann bli varm.", "🥇 Ettan in. Det kallas beredskap."], {n: 5}),
