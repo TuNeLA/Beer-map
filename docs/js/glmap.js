@@ -369,7 +369,7 @@
       }
       // restaurant dots (places.js) in GL, UNDER every bar layer and placed last: GL collision hides one that would touch a
       // pill or a name (same source as the bars: cross-source collisions are off in basemap.js)
-      if (!m.getLayer(L_PLACE)) m.addLayer({ id: L_PLACE, type: "symbol", source: SRC_B, filter: ["==", ["get", "t"], 2],
+      if (!m.getLayer(L_PLACE)) m.addLayer({ id: L_PLACE, type: "symbol", source: SRC_B, minzoom: PLACE_MINZ, filter: ["==", ["get", "t"], 2],
         layout: { "icon-image": ["get", "img"], "icon-anchor": "top-left", "icon-offset": offExpr(), "icon-allow-overlap": false, "icon-ignore-placement": false,
           "icon-padding": 0, "icon-rotation-alignment": "viewport", "icon-pitch-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], ["zoom"], 13, 0.6, 14, 0.8, 15, 1] }, paint: { "icon-emissive-strength": 1 } }, L_DOTE);   // c2speed I-50: small from Leaflet 14, full size from 16
@@ -452,7 +452,7 @@
   /* Town view ("it's hard to see where people are", owner 15 Nov): below Leaflet zoom 14.5 the bars with people whose
      icons would sit on each other (centres closer than 36 px) become ONE lantern with the summed people count. A bar
      that stands alone keeps its own pin. Zoom-only rule (a pan never regroups); the open bar is never grouped. */
-  var CROWD_Z = 14.5, CROWD_PX = 36, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip)
+  var CROWD_Z = 14.5, CROWD_PX = 36, PLACE_MINZ = 12, ZONE_Z = 10.5;   // zonesfix: below Leaflet 10.5 (zones.js Z_OFF) the zones view shows the people: no pill / name / lantern (a stale one hid the busy Stockholm chip). Food icons: from Leaflet 13 (js/places.js NM_Z) = GL 12; an old tile kept six of them in the country view, under my marker, and "Stockholm 15 ute" had no room (1 January, real map)
   function crowdGroups(list, z) {
     var out = [], b = BL(); if (!b || z >= CROWD_Z || z < ZONE_Z) return out;
     var cand = list.filter(function (x) { return !x.sel && x.n > 0; });

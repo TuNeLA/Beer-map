@@ -76,7 +76,8 @@ async function tree(X, st, now) {
   if (PICS) await page.evaluate(() => { const add = PNSky.add; window.__T = 0.02; PNSky.add = (sc) => { const d = sc.draw; return add(sc.id === "treeout" ? Object.assign({}, sc, { dur: 60, draw: () => d(window.__T, 1) }) : sc); }; });
   await page.mouse.click(p.x, p.y - 16);
   if (PICS) { for (const [i, t] of [0.08, 0.3, 0.5, 0.7, 0.9, 1.3].entries()) { await page.evaluate((t) => { window.__T = t; }, t); await T(450); await shot("0113-throw-" + (i + 1)); } await page.evaluate(() => PNSky.stop("treeout")); }
-  await T(2000); ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out"); await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); });
+  await page.waitForFunction(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k)), null, { timeout: 12000, polling: 200 }).catch(() => {});   // the flight of the tree takes as long as the machine needs
+  ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out"); await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); });
 }
 // the card of the day over the map, and its sheet (pictures)
 async function card(X, day, id) {
