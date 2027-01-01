@@ -163,7 +163,9 @@ exports.list = async (b) => {
   await page.evaluate(() => document.getElementById("pn-back").click()); await wait(page, 1000); l = await L(); ok("back: the list again", /Ute nu/.test(l.title) && l.rows.length === 6, l);
   ok("no page error", !errs.length, errs); await ctx.close();
   const e = await open(b, { beers: scene().filter((x) => !x.friend_name), cis: [] }); await e.page.evaluate(() => ZONES.openOut()); await wait(e.page, 1300);
-  const em = await e.page.evaluate(() => ({ t: document.getElementById("sheet-body").textContent, b: !!document.querySelector(".fl-ask") })); ok("nobody is out: one line and one way forward", /Ingen av dina vänner är ute just nu/.test(em.t) && em.b, em); await shot(e.page, "list-empty"); await e.ctx.close();
+  const em = await e.page.evaluate(() => ({ t: document.getElementById("sheet-body").textContent, b: !!document.querySelector(".fl-ask") })); ok("nobody is out: one line and one way forward", /Ingen av dina vänner är ute just nu/.test(em.t) && em.b, em); await shot(e.page, "list-empty"); await close(e.page);
+  await e.ctx.setOffline(true); await wait(e.page, 300); await e.page.evaluate(() => ZONES.openOut()); await wait(e.page, 1000);
+  const of = await e.page.evaluate(() => (document.querySelector("#sheet-body .fl") || {}).textContent || ""); ok("no network: 'Vi vet inte vilka som är ute', never 'nobody is out'", /Vi vet inte vilka som är ute/.test(of) && !/Ingen av dina/.test(of), of); await e.ctx.close();
 };
 
 /* ---------- D: a push opens the friend ---------- */

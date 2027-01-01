@@ -109,9 +109,17 @@
     sec.appendChild(head); sec.appendChild(ul); body.appendChild(sec);
     return sec;
   }
-  // nobody is out: say it, and one way forward (tonight's answers of the gang)
+  // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is
+  // out, and then we say that (lane offline's rule; its helper PN.fill.say draws the line when it is there)
   function empty(body) {
-    var c = mk("section", "fl"), p = mk("p", "fl-empty", esc(L("Ingen av dina vänner är ute just nu.", "None of your friends are out right now."))); c.appendChild(p);
+    var c = mk("section", "fl"), off = navigator.onLine === false || !!(W.X8 && W.X8.off && W.X8.off()), old = off || !!(W.X8 && W.X8.stale && W.X8.stale());
+    if (old) {
+      var q = { t: ["Vi vet inte vilka som är ute just nu", "We do not know who is out right now"], fn: function () { Promise.resolve(PN.refresh && PN.refresh(true)).then(function () { if (c.isConnected && W.ZONES) W.ZONES.openOut(); }); } }, d = c.appendChild(mk("div"));
+      if (PN.fill && PN.fill.say) PN.fill.say(d, off ? "off" : "slow", q);
+      else { d.appendChild(mk("p", "fl-empty", esc(L(q.t[0], q.t[1]) + "."))); var r = mk("button", "btn btn-block fl-ask", esc(L("Försök igen", "Try again"))); r.addEventListener("click", q.fn); d.appendChild(r); }
+      body.appendChild(c); return c;
+    }
+    c.appendChild(mk("p", "fl-empty", esc(L("Ingen av dina vänner är ute just nu.", "None of your friends are out right now."))));
     if (W.PNUI && W.PNUI.openIkvall) { var b = mk("button", "btn btn-block fl-ask", esc(L("Vilka ska ut ikväll?", "Who is going out tonight?"))); b.addEventListener("click", function () { try { W.PNUI.openIkvall(); } catch (e) {} }); c.appendChild(b); }
     body.appendChild(c);
     return c;
