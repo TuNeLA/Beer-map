@@ -2,7 +2,7 @@
    background; the head stands out over the top edge. Only tokens; the few own colours are named here. */
 .fig,.fig-row,.gb{--fig-gold:#e9b93a;--fig-silver:#b9c0c9;--fig-plat:#d9e6ef;--fig-dia:#8fe3ff;--fig-rank:#c98a4a;--fig-blue:#f5c518;--fig-neon:#ff7ae6;--fig-fire:#ff7a1a;--fig-star:#5a6ab8;
   --fig-floor:rgba(8,12,24,.24);--fig-floor2:rgba(8,12,24,.08);--fig-lamp:rgba(255,255,255,.24)}
-.fig{--fh:184px;position:relative;display:block;width:124px;height:156px;margin-top:26px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fig{--fh:212px;position:relative;display:block;width:132px;height:182px;margin-top:26px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .fig-plate{position:absolute;inset:0;display:block;border-radius:var(--r-lg);overflow:hidden;background:var(--ds-raised);box-shadow:0 0 0 2px var(--fig-ring,var(--ds-border-2))}
 .fig-plate[data-ring="rank"]{--fig-ring:var(--fig-rank)}.fig-plate[data-ring="silver"]{--fig-ring:var(--fig-silver)}.fig-plate[data-ring="gold"]{--fig-ring:var(--fig-gold)}.fig-plate[data-ring="plat"]{--fig-ring:var(--fig-plat)}.fig-plate[data-ring="dia"]{--fig-ring:var(--fig-dia)}.fig-plate[data-ring="blue"]{--fig-ring:var(--fig-blue)}.fig-plate[data-ring="neon"]{--fig-ring:var(--fig-neon)}.fig-plate[data-ring="fire"]{--fig-ring:var(--fig-fire)}.fig-plate[data-ring="star"]{--fig-ring:var(--fig-star)}
 .fig-plate svg{display:block;width:100%;height:100%;border-radius:0}
@@ -13,20 +13,24 @@
 /* no character yet */
 .fig-none .fig-plate{background:var(--ds-bg);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
 .fig-none .fig-plate::after{content:none}
-/* my profile: the plate stands left, name and town beside it */
-.pf-hero .pf-av.av-pf.fig-w{position:relative;display:block;width:124px;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;cursor:default}
-.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:124px;height:156px;border-radius:0;overflow:visible;background:none;display:block}
+/* my profile: the plate stands left; the name, the town, the line and the rank stand beside it */
+.pf-hero .pf-av.av-pf.fig-w{position:relative;display:block;width:132px;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;cursor:default}
+.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:132px;height:182px;border-radius:0;overflow:visible;background:none;display:block}
 .pf-hero .pf-av.av-pf.fig-w svg{border-radius:0}
 .pf-hero .pf-av.av-pf.fig-w:active{transform:none}
 .pf-hero .pf-av.av-pf.fig-w.av-new{outline:0}
 .pf-hero .pf-av.av-pf.fig-w .av-pen{right:-8px !important;bottom:-8px !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;overflow:visible !important;line-height:36px !important;text-align:center}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:9px;top:9px}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:-4px}
-.pf-hero .pf-top:has(.fig-w){display:grid;grid-template-columns:124px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:20px;row-gap:var(--sp-2);align-items:start}
-.pf-hero .pf-top:has(.fig-w)>.fig-w{grid-row:1 / span 2}
-.pf-hero .pf-top:has(.fig-w)>.pf-who{padding-top:26px}
-.pf-hero .pf-top:has(.fig-w)>.pf-acct{grid-column:2;justify-self:start}
-@media (max-width:379px){.pf-hero .pf-av.av-pf.fig-w,.pf-hero .pf-av.av-pf.fig-w .av-pf-in,.pf-hero .pf-av.av-pf.fig-w .fig{width:112px}.pf-hero .pf-top:has(.fig-w){grid-template-columns:112px minmax(0,1fr);column-gap:var(--sp-4)}}   /* a small phone: the name and its badge need the room */
+.pf-hero:has(.fig-w){display:grid;grid-template-columns:132px minmax(0,1fr);grid-auto-rows:auto;gap:var(--sp-3) 20px;align-items:start}
+.pf-hero:has(.fig-w)>*{grid-column:1 / -1}
+.pf-hero:has(.fig-w)>.pf-top{display:contents}
+.pf-hero .pf-top>.fig-w{grid-column:1;grid-row:1 / span 2}
+.pf-hero .fig-w~.pf-who{grid-column:2;grid-row:1;padding-top:22px}
+.pf-hero .fig-w~.pf-who .pf-town{margin:-6px 0 -4px}
+.pf-hero .fig-w~.pf-acct{grid-column:1 / -1;justify-self:start}
+#sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:2;grid-row:2;align-self:end;margin-top:0 !important;padding:0 !important}
+@media (max-width:379px){.pf-hero:has(.fig-w){grid-template-columns:112px minmax(0,1fr);column-gap:var(--sp-4)}.pf-hero .pf-av.av-pf.fig-w,.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:112px}}   /* a small phone: the name and its badge need the room */
 /* people to start from */
 .fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
