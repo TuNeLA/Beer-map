@@ -109,21 +109,29 @@
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
     if (!PN.s.authed) { toast(I.t("connecting"), { id: "auth" }); PN.signIn().then(function () { if (PN.s.authed) take(kind, o); }); return true; }
     if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
-    hold = { kind: kind, via: o.via || "annat", at: 0, wait: true };   // from here no second drink can start
     try { W.FX.unlock(); } catch (e) {}
     if (o.via !== "main") buzz(20);
+    // A fresh position = the place is known in an instant: "Var dricker du?" (if it comes) is first, then the number, as for ÖL!.
+    // No fresh position (GPS can take seconds): the number comes at the tap and the place behind it (owner 14 Nov: "immediate").
+    var F = W.FASTPOS, now = !!(F && F.fresh && !F.fresh()), h = now ? start(kind, o, null) : (hold = { kind: kind, via: o.via || "annat", at: 0 });   // from here no second drink can start
+    var off = function (say1) { if (hold !== h) return; drop(); if (now) back(h); else repaint(); say1(); };
     spot().then(function (s) {
-      if (!s) { hold = null; repaint(); toast(I.t("whereCancel"), { id: "where" }); return; }
-      start(kind, o, s);
-    }, function (e) { hold = null; repaint(); PN.locError(e); }).catch(function () { hold = null; repaint(); toast(I.t("postFail"), { err: true }); });
+      if (hold !== h) return;   // "Ångra" was faster than the GPS
+      if (!s) { off(function () { toast(I.t("whereCancel"), { id: "where" }); }); return; }
+      if (now) placed(h, s); else start(kind, o, s);
+    }, function (e) { off(function () { PN.locError(e); }); }).catch(function () { off(function () { toast(I.t("postFail"), { err: true }); }); });
     return true;
   }
-  function start(kind, o, s) {
+  function placed(h, s) {
+    h.lat = s.lat; h.lng = s.lng; h.precise = !!s.precise; h.home = !!s.home;
+    if (s._ciBar) { h.bar = s._ciBar; h.pick = !!s._ciPick; }
+    save(); if (h.due) { h.due = false; deliver(D.visibilityState === "hidden"); }
+  }
+  function start(kind, o, s) {   // s = the place, or null (placed() gives it later)
     var now = Date.now(), n = drinksNow(), x = X(), was = use();
-    hold = { kind: kind, via: o.via || "annat", at: now, until: now + HOLD_MS, lat: s.lat, lng: s.lng, precise: !!s.precise, home: !!s.home, ghost: !!(W.EXTRAS.ghostOn && W.EXTRAS.ghostOn()),
+    var h = hold = { kind: kind, via: o.via || "annat", at: now, until: now + HOLD_MS, lat: null, lng: null, precise: false, ghost: !!(W.EXTRAS.ghostOn && W.EXTRAS.ghostOn()),
       oc: othersNow(), cd: x.left() ? now + x.left() : 0, night: night(now), was: { last: was.last, at: was.at }, sent: 0 };
-    if (s._ciBar) { hold.bar = s._ciBar; hold.pick = !!s._ciPick; }
-    used(kind); save();
+    used(kind); if (s) placed(h, s); else save();
     x.set(now + HOLD_MS + OTHER_MS);
     if (n == null) n = othersNow();
     try { if (!store()) W.FX.sound.clink(); } catch (e) {}
@@ -133,6 +141,7 @@
     clearTimeout(holdT); holdT = setTimeout(function () { deliver(false); }, HOLD_MS);
     clearInterval(tickT); tickT = setInterval(repaint, 1000);
     repaint();
+    return h;
   }
   function save() { if (hold && hold.at) U.ls.setJSON(HKEY, hold); else U.ls.del(HKEY); }
   function undoable() { return !!(hold && hold.at && !hold.sent && Date.now() < hold.until); }
@@ -171,7 +180,9 @@
   }
   function deliver(hidden) {
     var h = hold; if (!h || !h.at || h.sent) return;
-    clearTimeout(holdT); clearInterval(tickT); h.sent = Date.now(); save(); repaint();
+    clearTimeout(holdT);
+    if (h.lat == null) { h.due = true; h.until = 0; repaint(); return; }   // the GPS is slower than 5 s: it goes when the place is known
+    clearInterval(tickT); h.sent = Date.now(); save(); repaint();
     if (offline()) { keep(h); return; }
     (hidden ? raw("post_other_v2", args(h)) : post(h)).then(function (r) { answer(h, r || {}); }, function () { answer(h, { error: { message: "network" } }); })
       .catch(function () { drop(); repaint(); });
@@ -223,7 +234,7 @@
   // a drink from before the app was killed: sent now, when the server does not have it (my other_count did not grow)
   function resume() {
     var h = !hold && U.ls.getJSON(HKEY, null); if (!h || !h.at) return;
-    if (h.night !== night()) { U.ls.del(HKEY); return; }
+    if (h.night !== night() || h.lat == null) { U.ls.del(HKEY); return; }
     if (!me() || !PN.s.authed || offline()) return;
     if (h.sent && (me().other_count | 0) > (h.oc | 0)) { U.ls.del(HKEY); return; }
     hold = h; hold.sent = 0; deliver(false);

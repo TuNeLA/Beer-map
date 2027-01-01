@@ -29,6 +29,13 @@ test("a double tap in the first 0.7 s does not undo, and no second drink starts 
   const w = world(); w.W.DRINKS.take("shot"); await w.go(300); assert.equal(w.W.DRINKS.undo(), false); assert.equal(w.W.DRINKS.take("vin"), false);
   await w.go(6000); assert.equal(w.n("post_other_v2"), 1);
 });
+test("slow GPS (no fresh position): the number comes at the tap, the drink goes when the place is known; 'Ångra' before that = nothing", async () => {
+  const mk = () => { const w = world({ beers: 2 }); let give; w.W.FASTPOS = { fresh: () => null, forTap: () => new Promise((r) => { give = () => r({ coords: { latitude: 1, longitude: 2, accuracy: 9 } }); }) }; w.give = () => give(); return w; };
+  const w = mk(); w.W.DRINKS.take("cider"); assert.deepEqual(w.count, ["early 3"], "at once, before the GPS"); await w.go(8000); assert.equal(w.n("post_other_v2"), 0); assert.equal(w.W.DRINKS.held(), 1); assert.equal(w.W.DRINKS.undoOf("annat"), null);
+  w.give(); await w.go(100); assert.equal(w.n("post_other_v2"), 1); await w.go(20000); assert.equal(w.n("post_other_v2"), 1);
+  const u = mk(); u.W.DRINKS.take("cider"); await u.go(2000); assert.equal(u.W.DRINKS.undo(), true); u.give(); await u.go(20000); assert.equal(u.n("post_other_v2"), 0);
+  const c = mk(); c.spot = null; c.W.DRINKS.take("cider"); await c.go(1000); c.give(); await c.go(9000); assert.equal(c.n("post_other_v2"), 0); assert.equal(c.count.at(-1), "settle"); assert.equal(c.toasts.at(-1), "Inget loggat.");
+});
 test("the phone is locked at 1 s: the drink goes at once (a request that lives without the page), and only one time", async () => {
   const w = world(); w.W.DRINKS.take("vin"); await w.go(1000); await w.hide(); assert.equal(w.fetches.length, 1); assert.equal(w.fetches[0][1].keepalive, true);
   assert.match(w.fetches[0][0], /post_other_v2$/); await w.go(20000); assert.equal(w.fetches.length, 1); assert.equal(w.n("post_other_v2"), 0);

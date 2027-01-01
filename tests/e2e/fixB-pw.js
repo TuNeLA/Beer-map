@@ -154,13 +154,15 @@ async function p17(browser) {
   await shot(page, "p17-sheet");
   const a = await page.evaluate(() => ({ soft: [...document.querySelectorAll("#sheet-body [data-soft]")].map((b) => [b.getAttribute("data-soft"), b.textContent.trim(), Math.round(b.getBoundingClientRect().height)]),
     kinds: document.querySelectorAll("#sheet-body [data-kind]").length, title: (document.querySelector("#sheet-title") || {}).textContent || "" }));
-  ok("[bug] P-17 'Annan dryck' has Vatten + Läsk (44 px+) and the 9 kinds", vis && a.soft.length === 2 && a.soft[0][1] === "Vatten" && a.soft[1][1] === "Läsk" && a.soft.every((x) => x[2] >= 44) && a.kinds === 9 && /Annan dryck/.test(a.title), a);
+  // lane drinks (1 Jan 2027): + "Alkoholfri öl", a tile of its own
+  ok("[bug] P-17 'Annan dryck' has Alkoholfri öl, Vatten + Läsk (44 px+) and the 9 kinds", vis && a.soft.map((x) => x[1]).join() === "Alkoholfri öl,Vatten,Läsk" && a.soft.every((x) => x[2] >= 44) && a.kinds === 9 && /Annan dryck/.test(a.title), a);
   const before = await page.evaluate(() => ({ mc: window.MYCOUNT._state().want, me: window.U.drinks(PN.s.meState) }));
   const n0 = st.rpcs.length;
   await page.evaluate(() => { const v = document.querySelector("#sheet-body [data-soft=vatten]"); if (v) v.click(); });
   await wait(page, 1000);
+  const tw = await toasts(page); await wait(page, 4800);   // lane drinks: "Ångra" stands 5 s in the line, then it is sent
   const sent = st.rpcs.slice(n0).map((x) => x[0]);
-  const b = { sent, body: (st.rpcs.slice(n0).find((x) => x[0] === "post_soft") || [])[1], t: await toasts(page), after: await page.evaluate(() => ({ mc: window.MYCOUNT._state().want, me: window.U.drinks(PN.s.meState) })), burst: await page.evaluate(() => document.querySelectorAll(".pm-burst").length) };
+  const b = { sent, body: (st.rpcs.slice(n0).find((x) => x[0] === "post_soft") || [])[1], t: tw, after: await page.evaluate(() => ({ mc: window.MYCOUNT._state().want, me: window.U.drinks(PN.s.meState) })), burst: await page.evaluate(() => document.querySelectorAll(".pm-burst").length) };
   await shot(page, "p17-water-logged");
   ok("[bug] P-17 Vatten = post_soft {p_kind: vatten}, never post_other", sent.includes("post_soft") && b.body && b.body.p_kind === "vatten" && !sent.some((x) => /^post_other/.test(x)), b);
   ok("P-17 water is never a drink: count, burst unchanged; plain line, no praise", b.after.mc === before.mc && b.after.me === before.me && b.burst === 0 && /Vatten loggat · 1 glas ikväll/.test(b.t) && !/Skål|hjält/i.test(b.t), { before, b });
@@ -169,7 +171,7 @@ async function p17(browser) {
   await wait(page, 900);
   await shot(page, "p17-sheet-wait");
   const c = await page.evaluate(() => ({ title: (document.querySelector("#sheet-title") || {}).textContent || "", off: [...document.querySelectorAll("#sheet-body [data-kind]")].every((b) => b.disabled),
-    soft: [...document.querySelectorAll("#sheet-body [data-soft]")].every((b) => !b.disabled) && document.querySelectorAll("#sheet-body [data-soft]").length === 2 }));
+    soft: [...document.querySelectorAll("#sheet-body [data-soft]")].every((b) => !b.disabled) && document.querySelectorAll("#sheet-body [data-soft]").length === 3 }));
   ok("[bug] P-17 during the alcohol wait: water + soda still work, alcohol is off", /Annan dryck/.test(c.title) && c.off && c.soft, c);
   await closeSheet(page); await wait(page, 400);
   // Min kväll: its own line, never inside "drycker"

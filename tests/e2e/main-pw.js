@@ -406,7 +406,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       await wait(page, 1500);
       await page.evaluate(() => document.getElementById("btn-other").click()); await settle(page, 1200);
       const kb = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .kind-btn")].map((b) => getComputedStyle(b).borderTopLeftRadius));
-      ok(kb.length > 0 && kb.every((r) => r === "12px"), "R1-13 " + w + ": Sidospår tiles have radius 12 (not square)", kb.slice(0, 3));
+      ok(kb.length > 0 && kb.every((r) => r === "12px"), "R1-13 " + w + ": the tiles of Annan dryck have radius 12 (not square)", kb.slice(0, 3));
       if (w === 390) await shot(page, "r113-annat-390");
       await H.closeSheet(page); await wait(page, 500);
       // R1-37: Mer på kartan: no darker square panel behind the lists
