@@ -295,6 +295,7 @@ run followups  $B followups-pw.js  # lane followups: ride award (0453), Dagens o
 run unlocks    $B unlocks-pw.js    # lane unlocks: achievements unlock avatar clothes (0508/0509): unlock sheet, Använd nu, Garderob, no drink counting, reduced motion
 run fixs       $B fixs-pw.js       # lane fixS (test teams): T-01 full block DM + friend row, T-05 send after Regler, T-09/T-18 Synlighet, T-12 chat menu, T-13 Gängkamp in Inkorg, T-16 counts, T-17 Dialekt, T-23
 run home       $B home-pw.js       # lane home (1 Jan 2027, safety): one "Jag är hemma", SOS that always goes out + the friend's card, the alarm box over every screen, no wrong "hemma" and no exact pin from a bad GPS, "Går hen att väcka?" first
+run homepics   $B homepics-pw.js   # pictures (throw-away)
 run fixc       $B fixc-pw.js       # lane fixC (test teams round 2): N-03 chat menu in a short chat, N-04/N-18 Mina vänner live, N-15 join count, N-16 invite GPS, N-17 group row, N-20 Anta, N-19/T-22 copy
 run fixj       $B fixj-pw.js       # lane fixJ (test-team fixes): T-03 year once, T-04 first tap, T-06 no old morning card, T-07 beer moves check-in, T-20 lead, T-21 Barkungen week, T-22 copy
 run fixj2      $B fixj2-pw.js      # lane fixJ 17 Dec: I-157 Min kväll names the beer of each drink; I-158 'Var dricker du?' pick / 'Är du på X?' yes = checked in (card at once, one line when not possible)
