@@ -1,8 +1,9 @@
 /* PintsNow — FWGL (lane party, 1 Jan 2027). PN.fwgl draws a firework plan (js/fwplan.js) on ONE own canvas over the map.
    The graphics chip calculates the place of each star from its age (the same formula as PN.fw.at), so the phone's own work is small:
    per frame it sends only the time. Two calls for all stars (tails, heads) + some soft discs (flash, smoke, light on the ground).
-   Order: dark veil → a pool of light at each pin → light on the ground → smoke → tails → heads → flashes → each pin is cut free.
+   Order: tails → heads → flashes → each pin is cut free (a soft edge) → smoke → light on the ground.
    The canvas lies in the pane "season" (z 370): under every face, pin and button. It takes no tap.
+   THE DARK is not here: dark() puts it in the map's own drawing (see there). js/seasonsky.js draws this canvas in the same frame as the map.
    No WebGL or a lost context: flat() draws the same stars with plain lines on the season canvas. */
 (function () {
   "use strict";
@@ -75,7 +76,7 @@
   function hide() { if (cv) cv.style.display = "none"; }   // a sheet lies over the map: nothing is drawn, the clock goes on
   // the show is over: an empty canvas at once; 5 s later the memory of the chip is free again
   function end() {
-    if (!cv) return; hide(); W.clearTimeout(freeT);
+    undark(); if (!cv) return; hide(); W.clearTimeout(freeT);
     freeT = W.setTimeout(function () { var x = g && g.getExtension("WEBGL_lose_context"), c = cv; drop(); if (x && c) { try { x.loseContext(); } catch (e) {} } }, 5000);
   }
 
@@ -88,20 +89,14 @@
   }
   function inst(from, n) { g.bindBuffer(g.ARRAY_BUFFER, buf.stars); for (var i = 0; i < 4; i++) { g.enableVertexAttribArray(i + 1); g.vertexAttribPointer(i + 1, 4, g.FLOAT, false, F * 4, from * F * 4 + i * 16); div(i + 1, n); } }
   function uni(p, plan, t, a, v) { g.useProgram(p.p); g.uniform1f(p.u.T, t); g.uniform1f(p.u.R, R); g.uniform1f(p.u.Q, a); g.uniform4f(p.u.V, v.x, v.y, v.k, 900); g.uniform2f(p.u.S, w, h); g.uniform3fv(p.u.P, plan.flat); }
-  function pins(holes, edge, pad, v) { for (var i = 0; i < holes.length; i++) { var q = holes[i], hw = (q[2] - q[0]) / 2 + pad + edge, hh = (q[3] - q[1]) / 2 + pad + edge; soft((q[0] + q[2]) / 2 + (v.dx || 0), (q[1] + q[3]) / 2 + (v.dy || 0), hw, hh, [0, 0, 0, 1], 4, edge, 10); } }
-  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt, lit }, holes = [[left, top, right, bottom]], a = 0..1 fade
+  function pins(holes, edge) { for (var i = 0; i < holes.length; i++) { var q = holes[i]; soft((q[0] + q[2]) / 2, (q[1] + q[3]) / 2, (q[2] - q[0]) / 2 + edge, (q[3] - q[1]) / 2 + edge, [0, 0, 0, 1], 4, edge, 10); } }
+  // v = { x, y (the ground point, px), k (px for one unit), w, h, R, tilt }, holes = [[left, top, right, bottom]] now, a = 0..1 fade
   function draw(pane, plan, t, a, v, holes) {
     if (!start(pane)) return false;
     var t0 = W.performance.now(), i, u;
     W.clearTimeout(freeT); cv.style.display = ""; size(v.w, v.h, v.R); stats.calls = 0;
     if (cur !== plan) { cur = plan; plan.flat = new Float32Array([].concat.apply([], plan.cols)); g.bindBuffer(g.ARRAY_BUFFER, buf.stars); g.bufferData(g.ARRAY_BUFFER, plan.S, g.STATIC_DRAW); }
-    g.viewport(0, 0, cv.width, cv.height); g.clear(g.COLOR_BUFFER_BIT); useSoft();
-    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-    if (plan.veil) {
-      var ve = 0.46 * a * plan.veil; soft(w / 2, h / 2, w / 2, h / 2, [0.016 * ve, 0.02 * ve, 0.07 * ve, ve], 0);
-      g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); if (stats.lod < 2) { pins(holes, 24, 0, v); pins(v.lit || [], 30, -4, v); }   // v.lit = signs that shine (the golden year on the lake)
-    }
-    if (stats.lod < 1) glow(plan, t, a, v);
+    g.viewport(0, 0, cv.width, cv.height); g.clear(g.COLOR_BUFFER_BIT);
     var sp = PN.fw.span(plan, t), n = sp[1] - sp[0]; stats.stars = n; g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     if (n > 0) {
       uni(pr.tail, plan, t, a, v); g.bindBuffer(g.ARRAY_BUFFER, buf.strip); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); div(0, 0); inst(sp[0], 1);
@@ -110,7 +105,8 @@
     }
     useSoft();
     plan.hearts.forEach(function (q) { u = (t - q.t) / 0.3; if (u < 0 || u > 1) return; var c = plan.cols[q.c], f = (1 - u) * (1 - u) * a, r = q.r * (0.75 + 0.5 * u) * v.k * 1.5; soft(v.x + q.x * v.k, v.y - q.y * v.k, r, r, [(0.55 + 0.45 * c[0]) * f, (0.55 + 0.45 * c[1]) * f, (0.55 + 0.45 * c[2]) * f, 0.7 * f], 2); });
-    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, stats.lod < 2 ? 6 : 18, 1, v); }   // lod 2 has no soft cut in the dark above: a wider edge here, else each bar stands in a hard pale box
+    if (holes.length) { g.blendFunc(g.ZERO, g.ONE_MINUS_SRC_ALPHA); pins(holes, 14); }   // a star goes behind a pin. Only the stars: a hole in the smoke or in the light on the ground was a dark box round each pub
+    if (stats.lod < 1) glow(plan, t, a, v);
     i = W.performance.now() - t0; stats.frames++; stats.ms += i; stats.max = Math.max(stats.max, i);
     return true;
   }
@@ -126,8 +122,57 @@
     });
   }
 
+  /* ---------- the dark: a part of the map ----------
+     Before: a dark sheet on our own canvas, with a hole for each pin. It was late while a finger moved the map, and round each pub stood a bright box
+     (owner 2 Jan 2027, I-205 "everything darkens except around like things", I-206 "this darkening thing, it doesn't follow along that well").
+     Now: ONE layer in the map's own drawing, over the ground, the houses and the street names and under all lamps, bars, names and faces of ours. So it is
+     never late and needs no hole. It spreads out from the place where the show starts, stays weaker round a sign that shines (the golden year) and never
+     takes more than DARK of the light. A map that stands still is drawn again only while the dark comes and goes. */
+  var DARK = 0.4, DL = "pn-dark", LOW = ["olnu-clouds", "olnu-heat", "pn-light-halo-a", "pn-light-halo-b", "pn-ss-glow", "pn-ss-wire", "pn-ss-bulb-bloom", "olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-lbl", "olnu-bar-full"], dk = null;
+  var DVS = "#version 300 es\nin vec2 q;void main(){gl_Position=vec4(q,0.,1.);}";
+  // u_c: the middle (px), the front of the dark, its soft width · u_k: strength, tilt, px of the chip for one px, height · u_b: a sign that shines (middle, half size), u_s: how much
+  var DFS = "#version 300 es\nprecision highp float;uniform vec4 u_c,u_k,u_b[2];uniform vec2 u_s;uniform vec3 u_ink,u_gold;out vec4 o;void main(){vec2 p=vec2(gl_FragCoord.x,u_k.w-gl_FragCoord.y)/u_k.z;" +
+    "float a=u_k.x*(1.-smoothstep(u_c.z-u_c.w,u_c.z,length((p-u_c.xy)*vec2(1.,u_k.y)))),l=0.;" +
+    "for(int i=0;i<2;i++){float e=length(max(abs(p-u_b[i].xy)-u_b[i].zw,0.)*vec2(1.,u_k.y))/(u_b[i].w*1.5+46.),w=u_s[i]*exp(-e*e*2.);l+=w*smoothstep(0.,.4,e)*a;a*=1.-.92*w;}" +
+    "a+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.006*step(.001,a);o=vec4(u_ink*a+u_gold*l,a);}";
+  function darkDraw(c) {   // the map calls this in its own picture: the camera is the camera of this picture
+    if (!dk || !(dk.k > 0.002)) return; var m = dk.m, x = dk.x, u, i, e = m.getCanvas(), w = parseFloat(e.style.width) || e.clientWidth, h = parseFloat(e.style.height) || e.clientHeight, r = e.width / w, q = m.project(dk.o.ll), ty = 1 / Math.max(0.45, Math.cos(m.getPitch() * Math.PI / 180)), far = 0, b = [], s = [0, 0], t0 = W.performance.now();
+    if (!x || x.c !== c) { try { x = dk.x = darkMake(c); } catch (err) { dk.k = 0; stats.derr = String(err && err.message || err); return; } }
+    q = { x: Math.max(-w, Math.min(2 * w, q.x)), y: Math.max(-h, Math.min(2 * h, q.y)) };
+    [[0, 0], [w, 0], [0, h], [w, h]].forEach(function (p) { far = Math.max(far, Math.hypot(p[0] - q.x, (p[1] - q.y) * ty)); });
+    for (i = 0; i < 2; i++) { var z = dk.lit[i], p = z && quad(m, z); if (p) s[i] = 1; b.push.apply(b, p || [-9999, -9999, 1, 1]); }
+    dk.at = [q.x, q.y]; dk.boxes = b; var soft = 0.55 * far + 60; u = x.u;
+    c.useProgram(x.p); c.bindVertexArray(x.v); c.disable(c.DEPTH_TEST); c.disable(c.CULL_FACE); c.enable(c.BLEND); c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
+    c.uniform4f(u.u_c, q.x, q.y, dk.g * (far + soft), soft); c.uniform4f(u.u_k, dk.k * DARK, ty, r, e.height); c.uniform4fv(u.u_b, b); c.uniform2f(u.u_s, s[0], s[1]); c.uniform3f(u.u_ink, 0.016, 0.02, 0.07); c.uniform3f(u.u_gold, 0.42, 0.27, 0.07);
+    c.drawArrays(c.TRIANGLES, 0, 3); c.bindVertexArray(null); stats.dark = (stats.dark || 0) + 1; stats.darkMs = W.performance.now() - t0;
+  }
+  function darkMake(c) {
+    var p = c.createProgram(), u = {}, v = c.createVertexArray(), b = c.createBuffer(); [[c.VERTEX_SHADER, DVS], [c.FRAGMENT_SHADER, DFS]].forEach(function (x) { var s = c.createShader(x[0]); c.shaderSource(s, x[1]); c.compileShader(s); c.attachShader(p, s); c.deleteShader(s); });
+    c.bindAttribLocation(p, 0, "q"); c.linkProgram(p); if (!c.getProgramParameter(p, c.LINK_STATUS)) throw new Error("fwgl dark " + (c.getProgramInfoLog(p) || ""));
+    ["u_c", "u_k", "u_b", "u_s", "u_ink", "u_gold"].forEach(function (n) { u[n] = c.getUniformLocation(p, n); });
+    c.bindVertexArray(v); c.bindBuffer(c.ARRAY_BUFFER, b); c.bufferData(c.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), c.STATIC_DRAW); c.enableVertexAttribArray(0); c.vertexAttribPointer(0, 2, c.FLOAT, false, 0, 0); c.bindVertexArray(null);
+    return { c: c, p: p, u: u, v: v, b: b };
+  }
+  // the box of a sign on the screen, from [west, south, east, north, metres high] → [middle x, y, half width, half height] or null (not on the screen)
+  function quad(m, z) {
+    var x = [], y = []; [[0, 1], [2, 1], [2, 3], [0, 3]].forEach(function (k) { var q = m.project([z[k[0]], z[k[1]]]); x.push(q.x); y.push(q.y); });
+    var l = Math.min.apply(null, x), r = Math.max.apply(null, x), t = Math.min.apply(null, y), b = Math.max.apply(null, y); if (!isFinite(l + r + t + b) || r - l > 4000) return null;
+    t -= (z[4] || 0) * (r - l) / ((z[2] - z[0]) * 111320 * Math.cos(z[1] * Math.PI / 180)) * Math.sin(m.getPitch() * Math.PI / 180);   // it stands up in the tilted view
+    return [(l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2];
+  }
+  // k = 0..1 how dark, o = { ll: [lng, lat] where it starts, g: 0..1 how far it has come, lit: signs that shine }. → true: the map draws it. k = 0: gone
+  function dark(m, k, o) {
+    if (!m || !m.addLayer || !m.isStyleLoaded) return false;
+    if (!(k > 0)) { undark(); return true; }
+    if (!dk || dk.m !== m) { undark(); dk = { m: m, k: 0, g: 0, lit: [], x: null, o: o }; }
+    try { if (!m.getLayer(DL)) { var at = LOW.filter(function (l) { return m.getLayer(l); })[0]; m.addLayer({ id: DL, type: "custom", renderingMode: "2d", render: darkDraw, onRemove: function (mm, c) { var x = dk && dk.x; if (x && x.c === c) dk.x = null; if (x && !c.isContextLost()) { c.deleteProgram(x.p); c.deleteVertexArray(x.v); c.deleteBuffer(x.b); } } }, at); } } catch (e) { dk = null; return false; }
+    var g = o.g == null ? 1 : o.g; dk.lit = o.lit || []; if (Math.abs(k - dk.k) > 0.003 || Math.abs(g - dk.g) > 0.003 || dk.o.ll !== o.ll) { dk.k = k; dk.g = g; dk.o = o; m.triggerRepaint(); }
+    return true;
+  }
+  function undark() { var d = dk; if (!d) return; try { if (d.m.getLayer(DL)) d.m.removeLayer(DL); } catch (e) {} dk = null; }
+
   /* ---------- no WebGL: the same stars as plain lines ---------- */
-  function flat(c, plan, t, a, v) {
+  function flat(c, plan, t, a, v, veil) {   // veil = 0..1: no map layer can make the dark (a map of plain pictures): a dark sheet here, js/seasonsky.js cuts the pins free
     var s = PN.fw.span(plan, t), S = plan.S, by = {}, i;
     for (i = s[0]; i < s[1]; i++) {
       var o = i * F, u = t - S[o]; if (u < 0 || u > S[o + 1]) continue;
@@ -136,11 +181,11 @@
       var p = PN.fw.at(S, o, u), q = PN.fw.at(S, o, Math.max(0, u - Math.max(0.05, S[o + 7] * 0.7)));
       (by[key] = by[key] || []).push([v.x + q[0] * v.k, v.y - q[1] * v.k, v.x + p[0] * v.k, v.y - p[1] * v.k]);
     }
-    if (plan.veil) { c.fillStyle = "rgba(4,6,18," + (0.4 * a * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
+    if (plan.veil && veil) { c.fillStyle = "rgba(4,6,18," + (DARK * veil * plan.veil).toFixed(3) + ")"; c.fillRect(0, 0, v.w, v.h); }
     c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; c.lineWidth = 2.2 * v.k;
     Object.keys(by).forEach(function (key) { var x = key.split("|"), m = plan.cols[+x[0]]; c.strokeStyle = "rgba(" + m.map(function (z) { return Math.round(z * 255); }).join(",") + "," + (a * x[1] / 3).toFixed(2) + ")"; c.beginPath(); by[key].forEach(function (l) { c.moveTo(l[0], l[1]); c.lineTo(l[2], l[3]); }); c.stroke(); });
     c.restore(); return true;
   }
 
-  PN.fwgl = { draw: draw, flat: flat, hide: hide, end: end, stats: stats, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
+  PN.fwgl = { draw: draw, flat: flat, dark: dark, hide: hide, end: end, stats: stats, _dk: function () { return dk; }, on: function () { return !!cv && cv.style.display !== "none"; }, ok: function () { return !dead; }, _kill: function (b) { dead = b !== false; if (dead) drop(); } };
 })();

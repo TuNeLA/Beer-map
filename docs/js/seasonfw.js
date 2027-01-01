@@ -6,7 +6,9 @@
      comes late joins in the middle. At 00:00:00 the big show (36 s), else an evening show (27 s, then dark).
    - A phone plays one show when the map opens (it waits for the next piece when this one is nearly over), and one at each full
      quarter of an hour while the map is open (1 January; the other nights at each full hour). Nights: feast() below.
-   - It stands on the map: pan and zoom move it. Pins, faces and buttons stay free. Nothing takes a tap.
+   - It stands on the map: pan, zoom and tilt move it in the same picture (js/seasonsky.js). Pins, faces and buttons stay free. Nothing takes a tap.
+   - The town goes a little dark (at most 40 %), from the golden year (or from the rockets) outwards, and the light comes back slowly. That dark is a
+     layer of the map itself (PN.fwgl.dark): bars, names, lamps and faces are above it.
    - Nothing is drawn under a sheet or a game, with the app hidden, with "Levande karta: av", or while a safety function runs
      (Följ mig hem, an alarm). The clock goes on.
    - "Dämpa blinkande ljus" (pn_dimflash): no dark veil, no flash, no light on the ground, nothing that blinks.
@@ -81,21 +83,10 @@
     return { x: p.x, y: p.y, k: k * Math.max(0.6, Math.min(1.7, Math.pow(2, zoomNow() - an.z))), w: c.w, h: c.h, R: c.R, tilt: pitch() > 30 };
   }
   function anchor(c, from) { var x = from ? from.x : c.w * 0.5, y = from ? from.y : c.h * 0.62; return { ll: toLL(x, y) || [0, 0], z: zoomNow(), from: !!from }; }
-  // The golden year on the lake keeps its light when the map goes dark: its corners are read once from the map's own data
-  // (pn-ny = js/yearsign.js, pn-o-year = js/mapobj.js) → boxes on the screen [[left, top, right, bottom]]
-  var box = {};
-  function shine() {
-    var m = glm(), out = []; if (!m) return out;
-    ["pn-ny", "pn-o-year"].forEach(function (id) {
-      try {
-        var s = m.getSource(id), d = s && (s._data && s._data.geojson || s._data), b = box[id]; if (!d || !d.features || !d.features.length) return;
-        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { if (f.geometry.type === "Polygon") f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
-        var p = [[0, 1], [2, 1], [2, 3], [0, 3]].map(function (k) { return m.project([b.q[k[0]], b.q[k[1]]]); }), x = p.map(function (q) { return q.x; }), y = p.map(function (q) { return q.y; });
-        out.push([Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]);
-      } catch (e) {}
-    });
-    return out;
-  }
+  // the signs that shine in the dark (the golden year, the gate of Lunar New Year): js/mapobj.js
+  function shine() { try { return W.PNMapObj.shine(); } catch (e) { return []; } }
+  function mid(q) { return q && [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; }
+  function inView(ll, c) { var p = ll && toPx(ll); return !!p && p.x > 0 && p.y > 0 && p.x < c.w && p.y < c.h; }
   // something lies over the map (a sheet, a game, the camera), or a safety function runs
   function covered() {
     var s = D.getElementById("sheet"), m = null; if (s && !s.hidden) return true;
@@ -116,13 +107,13 @@
   // low power mode gives 30 pictures a second (33 ms) to every page: that is not slow. The first 2.5 s of a show do not count (the app
   // can still be starting), and the next show gets one step back (scene(), below): one busy moment does not take the smoke for the whole evening.
   function pace(now, sc) {
-    var d = now - lastF, st = PN.fwgl.stats; lastF = now; if (d > 250) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
+    var d = now - lastF, st = PN.fwgl.stats, m = glm(); lastF = now; if (d > 250 || m && m.isMoving && m.isMoving()) return; run.n++; run.ms += d; if (d > 40) run.slow++; if (S().light()) return;
     gaps.push(d); if (gaps.length < 40) return;
     gaps.sort(function (a, b) { return a - b; }); if (gaps[20] > 38 && st.lod < 2) { st.lod++; if (st.lod === 2) sc.make(true); } gaps = [];
   }
   // o = the options of PN.fw.make + t0 (the start on the clock, ms; else it starts now) + from { x, y } (px)
   function scene(o) {
-    var plan = null, an = null, t1 = 0, holes = [], lit = [], ax = 0, ay = 0, chk = 0, born = 0, over = false, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
+    var plan = null, an = null, t1 = 0, lit = [], chk = -1e9, born = 0, over = false, dk = { k: 0, t: 0, ll: null }, rm = S().reduced(), late = o.t0 ? Math.max(0, (S().clock() - o.t0) / 1000) : 0;
     if (rm) o = Object.assign({}, o, { show: "still" });
     var sc = { id: o.from ? "salute" : "fireworks", dur: DUR[o.show] - (rm ? 0 : late), fin: 0.1, fout: 1.5, still: 1.15, gl: true,
       make: function (fewer) { plan = PN.fw.make(Object.assign({ light: S().light() || fewer, dim: dim() }, o)); },
@@ -130,16 +121,22 @@
         if (!plan || !sky()) return;
         var c = sky().ctx(), now = W.performance.now(); if (!c) return;
         var T = sc.fix != null ? sc.fix : rm ? sc.still : o.t0 ? (S().clock() - o.t0) / 1000 : t - t1; stats.t = T; if (sc.fix != null) a = 1;
-        if (now - chk > 250) { chk = now; over = covered(); holes = sky().holes(); lit = shine(); stats.over = over ? 1 : 0; }
+        if (now - chk > 250) { chk = now; over = covered(); lit = shine(); stats.over = over ? 1 : 0; }
+        if (!an) an = anchor(c, o.from); if (!born) born = now;
+        var v = view(an, c), all = a; night(over ? 0 : a, now, c);
         if (over) { PN.fwgl.hide(); return; }
-        if (!an) an = anchor(c, o.from);
-        var v = view(an, c); if (chk === now) { ax = v.x; ay = v.y; } v.dx = v.x - ax; v.dy = v.y - ay;   // between two looks (250 ms) the pools of light move with the map
         if (!an.from && (v.x < -0.35 * c.w || v.x > 1.35 * c.w || v.y < 0.2 * c.h || v.y > 1.3 * c.h)) { an = anchor(c); v = view(an, c); sc.mv = t; }
         if (sc.mv) a *= Math.min(1, (t - sc.mv) / 0.5);
-        if (!born) born = now; if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
-        var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode;
-        v.lit = lit; sc.gl = PN.fwgl.draw(pane, plan, T, a, v, holes); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v);
+        if (!rm && sc.fix == null && now - born > 2500) pace(now, sc);
+        var pane = D.querySelector(".ss-sky"); pane = pane && pane.parentNode; stats.at = an.ll; stats.x = v.x; stats.y = v.y;
+        sc.gl = PN.fwgl.draw(pane, plan, T, a, v, sky().holes()); if (!sc.gl) PN.fwgl.flat(c.g, plan, T, a, v, dk.on ? 0 : all);
       } };
+    // the dark of the town: it starts at the golden year when that is on the screen, else under the rockets; away in a third of a second when a sheet opens
+    function night(a, now, c) {
+      var to = plan.veil * a * a * (3 - 2 * a), calm = rm || sc.fix != null, d = calm ? 1 : Math.min(1, (now - dk.t) / 350), g = calm ? 1 : Math.min(1, (now - born) / 1300);
+      if (!dk.ll) { var y = mid(lit[0]); dk.ll = inView(y, c) ? y : an.ll; } dk.t = now; dk.k = Math.abs(to - dk.k) < d ? to : dk.k + (to > dk.k ? d : -d);
+      dk.on = PN.fwgl.dark(glm(), dk.k, { ll: dk.ll, g: 1 - (1 - g) * (1 - g), lit: lit });
+    }
     load().then(function () {
       var st = PN.fwgl.stats; if (st.lod) st.lod--; gaps = [];
       sc.make(); var q = sky().active().indexOf(sc.id) >= 0 && sc.t0; if (!rm && !o.t0) { t1 = q ? (W.performance.now() - sc.t0) / 1000 : 0; sc.dur = t1 + plan.dur; }

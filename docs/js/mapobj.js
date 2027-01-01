@@ -184,6 +184,8 @@
     var o = on[id], q = o && !o.gone && o.spot, i = q && k != null && o.items[k]; if (!o || o.gone) return null; if (o.many) return o.many[Math.floor(o.many.length / 2)].p; if (!q) return o.at || null;
     return i ? [q.p[0] + i[1] * q.s / kx(q.p[1]), q.p[1] + i[2] * q.s / KY] : q.p;
   }
+  // the signs that stand now as boxes, [west, south, east, north, metres high]: they keep their light when the town goes dark (js/seasonfw.js, PN.fwgl.dark)
+  function shine() { return Object.keys(on).filter(function (id) { return on[id].spot && !on[id].gone; }).map(function (id) { var q = on[id].spot, a = q.w / 2 / kx(q.p[1]), b = q.h / 2 / KY; return [q.p[0] - a, q.p[1] - b, q.p[0] + a, q.p[1] + b, 22 * q.s]; }); }
   function today() {   // the calendar: take away what is over, show what is on
     if (!A) return; var s = S().now(), want = off() || !s.env ? [] : plan(s, view), keep = {}; want.forEach(function (q) { keep[q.id] = 1; });
     Object.keys(on).forEach(function (id) { if (off()) drop(id); else if (on[id].cal && !keep[id]) hide(id); }); want.forEach(show); live();
@@ -209,7 +211,7 @@
     m.on("zoomend", function () { W.clearTimeout(zt); zt = W.setTimeout(function () { Object.keys(on).forEach(function (id) { var o = on[id]; if (o.keepPx && o.data) { var s = size(o, m); if (s / o.s > 1.2 || o.s / s > 1.2) build(o); } }); }, 120); });
     return true;
   }
-  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
+  W.PNMapObj = { show: show, hide: hide, move: move, country: country, where: where, shine: shine, data: load, plan: plan, stats: stats, init: function (api) { if (!S() || !api || !api.map) return; A = api; api.map.on("click", tap); S().on(today); W.setInterval(live, 30000); var n = 0, t = W.setInterval(function () { if (hook() || ++n > 120) { W.clearInterval(t); today(); } }, 500); },
     _spec: spec, _view: function () { return view; }, _place: place, _geo: geo, _on: function () { return on; }, _today: today, _live: live, _tap: tap };
   if (W.PN && W.PN.mod) W.PN.mod("PNMapObj");
 })();

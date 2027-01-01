@@ -35,6 +35,17 @@
   }
   function clear() { if (cv) { cv.width = cv.width; } }   // a full reset (a plain clearRect once left the last frame on screen)
 
+  /* ---------- in step with the map ----------
+     The map draws its picture in its own animation frame. Ours came before it, with the camera of the last picture, and the holes at the pins were read
+     four times a second: while a finger moved the map, everything here stood beside it (owner 2 Jan 2027, I-206: "it doesn't follow along that well").
+     Now: while the map moves, we draw right AFTER the map, in the same frame, with the same camera, and the holes are read again. Still map = our own clock. */
+  var gm = null, cam = "", rode = false;
+  function camera(m) { var c = m.getCenter(); return [c.lng, c.lat, m.getZoom(), m.getPitch(), m.getBearing()].join(); }
+  function follow() {
+    var m = gl(); if (!m || gm === m || !m.on) return; gm = m; cam = "";
+    m.on("render", function () { if (gm !== m || !scenes.length || D.hidden) return; var k = camera(m); if (k === cam) return; cam = k; holesAt = -1e9; rode = true; paint(W.performance.now()); });
+  }
+
   /* ---------- keep-out: the pins ---------- */
   function readHoles() {
     var out = [];
@@ -129,20 +140,26 @@
   function start(sc) {
     if (!sc || !allowed() || !ensure()) return null;
     scenes = scenes.filter(function (x) { return x.id !== sc.id; });
-    sc.t0 = W.performance.now(); sc.rm = S().reduced(); scenes.push(sc); stats.scenes++; stats.started.push(sc.id);
-    if (sc.rm) { frame(sc.t0); W.setTimeout(function () { stop(sc.id); }, sc.dur * 1000); return sc; }   // one still frame
+    follow(); sc.t0 = W.performance.now(); sc.rm = S().reduced(); scenes.push(sc); stats.scenes++; stats.started.push(sc.id);
+    if (sc.rm) { paint(sc.t0); W.setTimeout(function () { stop(sc.id); }, sc.dur * 1000); return sc; }   // one still frame
     if (!raf) { last = 0; raf = W.requestAnimationFrame(frame); }
     return sc;
   }
   function stop(id) {
     scenes = scenes.filter(function (x) { if (id && x.id !== id) return true; stats.ended.push(x.id); return false; });
-    if (!scenes.length) { if (raf) W.cancelAnimationFrame(raf); raf = 0; clear(); } else if (!raf) frame(W.performance.now());
+    if (!scenes.length) { if (raf) W.cancelAnimationFrame(raf); raf = 0; clear(); } else if (!raf) paint(W.performance.now());
   }
-  function frame(now) {
+  function again() { if (!raf) raf = W.requestAnimationFrame(frame); }
+  function frame(now) {   // our own clock
     raf = 0;
+    if (rode) { rode = false; if (moves(now)) again(); return; }   // the map has drawn: we drew with it. It stands still now? Then the next frame is ours
+    if (last && now - last < 1000 / (S().light() ? 30 : 60) - 2 && scenes.some(function (s) { return !s.rm; })) { again(); return; }
+    paint(now);
+  }
+  // a held scene (fog) is still after its time: no more frames, it stays until the next start / stop
+  function moves(now) { return scenes.some(function (s) { return !s.rm && (!s.hold || (now - s.t0) / 1000 < s.dur); }); }
+  function paint(now) {
     if (!g || D.hidden) { scenes = []; clear(); return; }
-    var fps = S().light() ? 30 : 60;
-    if (last && now - last < 1000 / fps - 2 && scenes.some(function (s) { return !s.rm; })) { raf = W.requestAnimationFrame(frame); return; }
     last = now; stats.frames++;
     if (now - holesAt > 250) readHoles();
     g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, cw, ch);
@@ -157,11 +174,10 @@
     scenes = live;
     if (scenes.some(function (s) { return !s.gl; })) punch();   // sc.gl = the scene has its own canvas and cuts the pins free itself (js/fwgl.js)
     if (!scenes.length) { clear(); return; }
-    // a held scene (fog) is still after its time: no more frames, it stays until the next start / stop
-    if (scenes.some(function (s) { return !s.rm && (!s.hold || (now - s.t0) / 1000 < s.dur); })) raf = W.requestAnimationFrame(frame);
+    if (moves(now)) again();
   }
-  // the map moved: the holes move with the pins (a still scene draws once more)
-  function moved() { holesAt = 0; if (scenes.length && !raf) W.requestAnimationFrame(frame); }
+  // the map moved (also the map without a graphics chip, which has no "render"): a still scene draws once more, the holes are read again
+  function moved() { holesAt = -1e9; if (scenes.length) again(); }
 
   /* ---------- when ---------- */
   function plan(s, force) {
@@ -202,7 +218,7 @@
     stop: stop,
     add: start,   // js/seasonfw.js: fireworks + northern lights scenes on the same canvas
     ctx: function () { return ensure() ? { g: g, w: cw, h: ch, R: R } : null; },
-    holes: function () { readHoles(); return holes.slice(); },
+    holes: function () { if (W.performance.now() - holesAt > 250) readHoles(); return holes; },   // read again when the map has moved, else four times a second
     active: function () { return scenes.map(function (s) { return s.id; }); },
     stats: stats, _sc: SC, _plan: function () { sig = ""; plan(S().now(), true); }
   };
