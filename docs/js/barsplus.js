@@ -52,7 +52,7 @@
   function cleanName(s) { return String(s || t("unnamedBar")).replace(/\s+/g, " ").trim().slice(0, 60); }
   function minsAgo(ts) { var d = Date.parse(ts); return isFinite(d) ? Math.max(0, Math.floor((Date.now() - d) / 60000)) : 0; }
   function award() { if (window.MEDALS && window.MEDALS.award) setTimeout(function () { window.MEDALS.award(null, true); }, 1500); }
-  function fx() { try { window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([18, 40, 18]); } catch (e) {} }
+  function fx(s) { try { window.FX.unlock(); window.FX.sound[s || "ok"](); window.FX.vibrate([18, 40, 18]); } catch (e) {} }
   function nightTs() { return U.next5am().getTime(); }
   function ownerWho(s) { return s.owner_name || null; }
 
@@ -842,7 +842,7 @@
         if (x.is_me) {
           if (prev[k] && x.arrived && onceToast("a" + k)) {
             A.toast(fillE(pickE("arrive"), { namn: nameOf(x), bar: x.bar_name || ex("place") }), { cls: "skal", ms: 6000 });
-            fx();
+            fx("door");
           }
           return;
         }
@@ -963,7 +963,7 @@
         if (arrived) { me.arrived = true; me.arrived_at = new Date().toISOString(); onceToast("a" + me.id); }
         else eta.rows = eta.rows.filter(function (x) { return x !== me; });
       }
-      if (arrived) { A.toast(fillE(pickE("arrive"), { namn: A.getName() || ex("you"), bar: (me && me.bar_name) || ex("place") }), { cls: "skal", ms: 5000 }); fx(); }
+      if (arrived) { A.toast(fillE(pickE("arrive"), { namn: A.getName() || ex("you"), bar: (me && me.bar_name) || ex("place") }), { cls: "skal", ms: 5000 }); fx("door"); }
       else A.toast(pickE("cancelT"), { ms: 4500 });
       refreshEtaUI();
       setTimeout(function () { loadEtas(true); }, 1200);

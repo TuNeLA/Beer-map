@@ -5,7 +5,7 @@
    - The reader is ZXing-C++ (zxing-wasm 3.1.9 "reader" build, MIT + Apache-2.0), our copy in docs/vendor/zxing-wasm-3.1.9/:
      zxing-reader.js 44 KB + zxing_reader.wasm 958 KB (414 KB gzip; GitHub Pages sends it gzip). Loaded once, then cached.
    - It runs in a worker (js/barcode-worker.js) from its own URL: the page CSP has no 'wasm-unsafe-eval' (same as Tesseract).
-   - EAN-13, EAN-8, UPC-A, UPC-E. A live video frame: the middle band (where the aiming box is), at most 960 px wide.
+   - EAN-13, EAN-8, UPC-A, UPC-E; detector("qr") = QR codes (friend, group, game). A live video frame: the middle band (where the aiming box is), at most 960 px wide.
      A still picture (canvas or image): the whole picture, at most 1600 px wide.
    - detector() waits for the reader (at most 20 s). No Worker / no WebAssembly / a load error: null (the scanner then
      offers the text reader, as before).
@@ -47,11 +47,12 @@
     return readyP;
   }
   // the pixels of src: a video = the middle band, a canvas / image = all of it
-  function pixels(src) {
+  function pixels(src, qr) {
     var vid = !!(src && src.videoWidth), w = vid ? src.videoWidth : (src && (src.naturalWidth || src.width)) || 0, h = vid ? src.videoHeight : (src && (src.naturalHeight || src.height)) || 0;
     if (!w || !h) return null;
     var sx = 0, sy = 0, sw = w, sh = h;
-    if (vid) { sw = Math.round(w * 0.92); sx = Math.round((w - sw) / 2); sh = Math.round(h * 0.56); sy = Math.round((h - sh) / 2); }
+    if (vid && qr) { sw = sh = Math.min(w, h); sx = Math.round((w - sw) / 2); sy = Math.round((h - sh) / 2); }   // T4 forms: a QR code = the square in the middle
+    else if (vid) { sw = Math.round(w * 0.92); sx = Math.round((w - sw) / 2); sh = Math.round(h * 0.56); sy = Math.round((h - sh) / 2); }
     var k = Math.min(1, (vid ? LIVE_W : STILL_W) / sw), ow = Math.max(1, Math.round(sw * k)), oh = Math.max(1, Math.round(sh * k));
     cv = cv || D.createElement("canvas");
     if (cv.width !== ow) cv.width = ow;
@@ -67,16 +68,16 @@
       wait[id] = function (c) { clearTimeout(t); res(c); };
     });
   }
-  function detect(src) {
+  function detect(src, qr) {
     var im = null;
-    try { im = pixels(src); } catch (e) { im = null; }
+    try { im = pixels(src, qr); } catch (e) { im = null; }
     if (!im || !wk) return Promise.resolve([]);
     var id = ++seq, p = read(id);
-    wk.postMessage({ t: "read", id: id, w: im.width, h: im.height, buf: im.data.buffer }, [im.data.buffer]);
+    wk.postMessage({ t: "read", id: id, qr: !!qr, w: im.width, h: im.height, buf: im.data.buffer }, [im.data.buffer]);
     return p;
   }
-  var DET = { detect: detect, _fallback: true };
-  function detector() { return start().then(function (ok) { return ok ? DET : null; }); }
+  var DET = { detect: function (src) { return detect(src, false); }, _fallback: true }, QR = { detect: function (src) { return detect(src, true); }, _fallback: true };
+  function detector(kind) { return start().then(function (ok) { return !ok ? null : kind === "qr" ? QR : DET; }); }   // "qr" = QR codes (js/near.js "Skanna QR-kod"), else the barcodes of cans
 
   W.BARCODE = { detector: detector, supported: supported, stop: stop, _state: function () { return { worker: !!wk, url: workerUrl() }; } };
   if (W.PN) PN.mod("BARCODE");

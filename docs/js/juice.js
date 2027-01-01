@@ -45,7 +45,7 @@
         out.connect(lim); lim.connect(ctx.destination);
         setTimeout(warm, 400);
       }
-      if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
+      if (ctx.state !== "running" && ctx.state !== "closed" && ctx.resume) ctx.resume().catch(function () {});   // "suspended", and "interrupted": an iPhone after a phone call
     } catch (e) { ctx = null; }
     return ctx;
   }
@@ -63,6 +63,10 @@
       for (var i = 0; i0 + i < d.length; i++) { var e = Math.exp(-i / sr / tau); if (e < 0.001) break; d[i0 + i] += amp * A[p] * e * Math.sin(w * i) * Math.min(1, i / (sr * 0.0008)); }
     }
     for (var k = 0; k < sr * 0.003 && i0 + k < d.length; k++) d[i0 + k] += amp * 0.25 * (Math.random() * 2 - 1) * (1 - k / (sr * 0.003));
+  }
+  function wood(d, sr, at, f0, amp, tau, soft) {   // a wooden bar: the tone and two short overtones (1 : 3.93 : 9.24). soft = how slowly it starts (s)
+    var R = [1, 3.93, 9.24], A = [1, 0.16, 0.04], T = [1, 0.35, 0.15], i0 = Math.floor(at * sr), up = soft || 0.002;
+    for (var p = 0; p < 3; p++) for (var i = 0, f = f0 * R[p], w = 2 * Math.PI * f / sr; f < sr / 2.2 && i0 + i < d.length; i++) { var t = i / sr, e = env(t, up, tau * T[p]); if (t > up && e < 0.001) break; d[i0 + i] += amp * A[p] * e * Math.sin(w * i); }
   }
   function norm(d, peak) {
     var m = 0, i; for (i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i]));
@@ -87,15 +91,23 @@
       for (var b = 0; b < 30; b++) { var at = 0.5 * Math.pow(Math.random(), 1.6); bubble(d, sr, at, rnd(1600, 4600), 0.1 * (1 - at)); }
       return norm(d, 0.32);
     },
-    clink: function (sr) {   // two glasses: two strikes a little out of tune (700 ms)
-      var d = new Float32Array(Math.floor(sr * 0.7)), f = rnd(1750, 2050);
-      strike(d, sr, 0, f, 0.5, 1); strike(d, sr, 0.004, f * 1.065, 0.35, 0.9);
-      return norm(d, 0.5);
+    skal: function (sr) {   // skål and nothing else: two glasses, clink - clink (520 ms)
+      var d = new Float32Array(Math.floor(sr * 0.52)), f = rnd(1800, 2000);
+      strike(d, sr, 0, f, 0.45, 0.5); strike(d, sr, 0.003, f * 1.07, 0.3, 0.5); strike(d, sr, 0.11, f * 1.19, 0.4, 0.5);
+      return norm(d, 0.24);
     },
-    skal: function (sr) {   // skål: clink - clink (900 ms)
-      var d = new Float32Array(Math.floor(sr * 0.9)), f = rnd(1800, 2000);
-      strike(d, sr, 0, f, 0.45, 0.8); strike(d, sr, 0.003, f * 1.07, 0.3, 0.8); strike(d, sr, 0.13, f * 1.19, 0.45, 1.1);
-      return norm(d, 0.5);
+    // research T12 (1 Jan 2027): one sound = one meaning. Before, the glass stood for 25 things (a medal, an invitation, a saved setting ...).
+    ok: function (sr) {   // it is saved / sent: one soft knock on wood (160 ms)
+      var d = new Float32Array(Math.floor(sr * 0.16)); wood(d, sr, 0, 587, 1, 0.045); return norm(d, 0.4);
+    },
+    door: function (sr) {   // you, or a friend, came to a place: a small ding-dong (420 ms)
+      var d = new Float32Array(Math.floor(sr * 0.42)); wood(d, sr, 0, 784, 0.8, 0.09); wood(d, sr, 0.13, 659, 1, 0.11); return norm(d, 0.24);
+    },
+    found: function (sr) {   // you found or got something: three quick steps up (380 ms)
+      var d = new Float32Array(Math.floor(sr * 0.38)); wood(d, sr, 0, 880, 0.7, 0.05); wood(d, sr, 0.07, 1109, 0.8, 0.055); wood(d, sr, 0.14, 1319, 1, 0.09); return norm(d, 0.25);
+    },
+    home: function (sr) {   // "Jag är hemma": two calm notes down, no hard start (620 ms)
+      var d = new Float32Array(Math.floor(sr * 0.62)); wood(d, sr, 0, 523, 0.8, 0.12, 0.012); wood(d, sr, 0.19, 392, 1, 0.16, 0.012); return norm(d, 0.24);
     },
     error: function (sr) {   // a soft low "dunk", not a buzzer (200 ms)
       var d = new Float32Array(Math.floor(sr * 0.2)), ph = 0;
@@ -285,7 +297,9 @@
   // Same object as fx.js's own "sound": its takeover / levelPop calls get the new sounds too.
   var S = FX.sound || (FX.sound = {});
   S.beer = function () { play("fizz"); say(650); };
-  S.clink = function () { play("skal"); };
+  S.clink = function () { play("skal"); };   // skål only
+  ["ok", "door", "home"].forEach(function (n) { S[n] = function () { play(n); }; });
+  S.found = function () { if (!(FX.store && FX.store())) play("found"); };   // a medal can count drinks: no cheer in the store build
   S.hot = function () {};       // T-01: no sound at 5 / 10 / 15
   S.medevac = function () {};   // T-01: no siren
   FX.vibrate = function (p) { if (!vibOn()) return; return oldVibrate.apply(FX, arguments); };

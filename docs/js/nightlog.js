@@ -133,6 +133,19 @@
     });
   }
 
+  // T14: the columns of the chart. One for EVERY hour from the first to the last (the server sends only hours with a drink: 21 and 01 stood side by
+  // side and a pause was not in the picture). px = the bar: 56 = the highest hour, the others in proportion (before: % of the box, cut at 60 px,
+  // so 2 of 3 and 3 of 3 had the same height).
+  var HOUR_PX = 56;
+  function hourCols(hours) {
+    var by = {}, out = [], max = 1, l = hours || [], h, last, i;
+    if (!l.length) return out;
+    l.forEach(function (x) { by[+x.h] = (by[+x.h] || 0) + (x.n | 0); max = Math.max(max, by[+x.h]); });
+    h = +l[0].h; last = +l[l.length - 1].h;
+    for (i = 0; i < 24; i++) { out.push({ h: ("0" + h).slice(-2), n: by[h] | 0, px: Math.round((by[h] | 0) / max * HOUR_PX) }); if (h === last) break; h = (h + 1) % 24; }
+    return out;
+  }
+
   /* ---------- the sheet ---------- */
   function open(night) {
     if (!A || off) return;
@@ -193,12 +206,11 @@
         root.appendChild(kr);
       }
       // per-hour bars
-      var hrs = s.hours || [];
-      if (hrs.length >= 2) {
-        var max = 1; hrs.forEach(function (h) { if (h.n > max) max = h.n; });
-        var ch = el("div", { class: "nl-hours", role: "img", "aria-label": hrs.map(function (h) { return h.h + ":00 " + h.n; }).join(", ") });
-        hrs.forEach(function (h) {
-          ch.appendChild(el("div", { class: "nl-hcol" }, [el("i", { style: "height:" + Math.max(8, Math.round(h.n / max * 100)) + "%" }), el("b", { text: String(h.n) }), el("span", { text: h.h })]));
+      var hrs = hourCols(s.hours);
+      if ((s.hours || []).length >= 2) {
+        var ch = el("div", { class: "nl-hours", role: "img", "aria-label": L("Drycker per timme: ", "Drinks per hour: ") + hrs.filter(function (h) { return h.n; }).map(function (h) { return L("kl ", "") + h.h + ": " + h.n; }).join(", ") });
+        hrs.forEach(function (h, i) {
+          ch.appendChild(el("div", { class: "nl-hcol" }, [h.n ? el("b", { text: String(h.n) }) : null, el("i", { style: "height:" + h.px + "px" }), el("span", { text: hrs.length <= 12 || i % 3 === 0 ? h.h : "\u00a0" })]));
         });
         root.appendChild(ch);
       }
@@ -341,7 +353,7 @@
     return true;
   }
   window.NIGHTLOG = {
-    open: open, homeCard: homeCard, onStopped: function (kind, o) { if (kind === "home" && !(o && o.one)) homeCard({ clearToast: true }); }, button: button, _load: load,
+    open: open, homeCard: homeCard, onStopped: function (kind, o) { if (kind === "home" && !(o && o.one)) homeCard({ clearToast: true }); }, button: button, _load: load, _hours: hourCols,
     init: function (api) { A = api; },
     hudChipsHTML: function (ctx) {
       if (!A || off || !A.LIVE || !ctx || !(ctx.n > 0)) return "";

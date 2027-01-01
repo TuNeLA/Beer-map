@@ -227,7 +227,7 @@
         mine[id] = Date.now(); dirty = true;
         var bar = window.BARS.byId(id), name = (bar && bar.name) || t("unnamedBar");
         A.toast(t("kingYou", name), { cls: "promo", ms: 6000 });
-        window.FX.sound.clink(); window.FX.vibrate([40, 40, 80]);
+        window.FX.sound.found(); window.FX.vibrate([40, 40, 80]);
         if (window.EXTRAS && window.EXTRAS.award) window.EXTRAS.award("king");
       } else if ((!k || !k.is_me) && mine[id]) { delete mine[id]; dirty = true; }
     });
@@ -310,7 +310,7 @@
       RX.forEach(function (x) { var n = Math.max(0, counts[x] | 0); if (n || mine.indexOf(x) >= 0) o[x] = { n: n, mine: mine.indexOf(x) >= 0 }; });
       rx[b.id] = o;
       updateOpenRx();
-      if (mine.indexOf(e) >= 0) { window.FX.vibrate(15); window.FX.sound.clink(); }
+      if (mine.indexOf(e) >= 0) { window.FX.vibrate(15); window.FX.sound.ok(); }
     });
   }
 
@@ -826,7 +826,7 @@
             A.toast(c === "not_member" ? t("chatNotMember") : c === "invalid_msg" ? t("chatInvalid") : c === "slow_down" ? t("chatSlow") : t("chatFail"), { err: true });
             return;
           }
-          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === (CL() ? CL().dec(text).text : text)) inp.value = "";
+          if (String(inp.value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim() === (CL() ? CL().dec(text).text : text)) { inp.value = ""; if (window.PN.draft) window.PN.draft(null, "chat." + g.id); }
           A.invoke("notify-group", { event: "msg", group_id: g.id });   // fire-and-forget
           if (window.EXTRAS && window.EXTRAS.award) window.EXTRAS.award("chat");
           fast(); load(); loadStats();

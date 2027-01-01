@@ -160,7 +160,7 @@
     log({ act: "home", via: via, n: todo.join(",") });
     if (w && !o.walk) { safe(function () { W.LATER.put("walk", { id: w.id }).then(paintCard); }); safe(function () { W.HEMFOLJ._ended(); }); }   // it tries at once; the sharing is over on this phone
     flush(true);
-    if (!o.auto || o.walk) showCard(o);
+    if (!o.auto || o.walk) { showCard(o); safe(function () { W.FX.unlock(); W.FX.sound.home(); }); }
     return true;
   }
   var STEP = {

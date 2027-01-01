@@ -43,10 +43,10 @@
   }
   function keyMin(s) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(s || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : null; }
   function inTxt(dep) {
-    var d = keyMin(dep), n = sthlmKeyMin(Date.now()); if (d == null) return "";
-    var m = Math.round(d - n); if (m < 0) return "";
+    var ms = Date.now(), d = keyMin(dep), n = sthlmKeyMin(ms); if (d == null) return "";
+    var m = Math.floor(d - n - (ms % 60000) / 60000); if (d - n < 0) return ""; m = Math.max(0, m);   // T14: rounded down: a bus time never says more than is left
     if (m < 60) return L("om " + m + " min", "in " + m + " min");
-    return L("om " + Math.floor(m / 60) + " h " + (m % 60) + " min", "in " + Math.floor(m / 60) + " h " + (m % 60) + " min");
+    var t = Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : ""); return L("om ", "in ") + t;
   }
   function hm(dep) { return String(dep || "").slice(11, 16); }
 

@@ -74,8 +74,8 @@
     goOffEn: ["Not going to {titel} any more."],
     tellAsk: ["📣 Säg till gruppen?", "📣 Tell your group?"], tellNo: ["Nä tack", "No thanks"],
     tellMsg: DIALEKT.list({0: "evsheet.tellMsg#0#4", 1: "evsheet.tellMsg#1#4", 3: "evsheet.tellMsg#2#4", 4: "evsheet.tellMsg#3#4"}, ["📅 Jag går på {titel} {nar} ({plats}). Hänger nån med?", "📅 {titel} {nar} på {plats} – jag är där. Vem mer?",
-      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ mä!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
-      "📅 Ska på {titel} {nar} ({plats}). Den som följer med får en kall."]),
+      "🪖 Anmäler mig till {titel} {nar}, {plats}. Följ med!", "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
+      "📅 Ska på {titel} {nar} ({plats}). Den som följer med får bästa stolen."]),
     tellMsgEn: ["📅 I'm going to {titel} {nar} ({plats}). Who's in?"],
     tellOk: DIALEKT.list("evsheet.tellOk", ["📣 Sagt till {grupp}!", "📣 {grupp} har fått veta. Nu finns ingen ursäkt."], {n: 2}), tellOkEn: ["📣 Told {grupp}!"],
     tellDone: ["Gruppen vet redan 👍", "The group already knows 👍"],
@@ -106,12 +106,13 @@
     try { return new Intl.DateTimeFormat(sv() ? "sv-SE" : "en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "numeric" }).format(new Date(iso)); } catch (e) { return dayKey(new Date(iso)); }
   }
   function endMs(e) { var s = Date.parse(e.starts_at); return e.ends_at ? Date.parse(e.ends_at) : s + (isSport(e) ? 150 : 180) * 60e3; }
+  function hours(m) { var h = Math.floor((m + 2) / 30) / 2; return Math.floor(h) + (h % 1 ? "½" : ""); }   // T14: half hours, never more than is left (it was rounded up: 1 h 31 min = "om 2 tim"); 2 min grace
   function countdown(e) {
     var s = Date.parse(e.starts_at), now = Date.now(), m = Math.round((s - now) / 60000);
     if (now >= s && now < endMs(e)) return two("now");
     if (Math.abs(m) <= 5) return two("starting");
     var dd = eveDiff(e.starts_at);
-    if (dd === 0 || m < 6 * 60) return m < 60 ? fill(two("inMin"), { n: Math.max(1, m) }) : fill(two("inH"), { n: Math.round(m / 60) });
+    if (dd === 0 || m < 6 * 60) return m < 60 ? fill(two("inMin"), { n: Math.max(1, m) }) : fill(two("inH"), { n: hours(m) });
     return dd === 1 ? "" : fill(two("inD"), { n: dd });   // "I morgon" stands beside it already (day header, search row, event page)
   }
   function inTime(e, t) {

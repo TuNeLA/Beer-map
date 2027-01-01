@@ -128,7 +128,7 @@
   }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function q(s) { return ov ? ov.querySelector(s) : null; }
-  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vib(p) { try { window.FX.vibrate(p); } catch (e) {} }
   function fx() { return W("FX"); }
   function ios() { try { return !!(U && U.isIOS && U.isIOS()); } catch (e) { return false; } }
   function log(n, p) { try { if (W("PNLOG") && W("PNLOG").event) W("PNLOG").event("bump." + n, p || {}); } catch (e) {} }

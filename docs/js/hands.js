@@ -100,7 +100,7 @@
     var hub = body && body.querySelector(".set-hub"), om = body && body.querySelector('.set-page[data-pg="om"] .ds-list');
     if (hub && !hub.querySelector(".hd-lh")) hub.insertBefore(row("hd-lh", "hand", L("Knappar till vänster", "Buttons on the left"), L("Bra i vänster hand", "Good in the left hand"), left,
       function (v) { ls(LH, v ? "1" : null); paint(); again(); }), hub.querySelector(".set-r-bjud"));
-    if (om && !om.querySelector(".hd-fit") && hasBug()) om.appendChild(row("hd-fit", "phone", L("Använd hela skärmen", "Use the whole screen"), L("ÖL!-knappen står längre ner", "The beer button stands lower"), function () { return ls(FIT) !== "0"; },
+    if (om && !om.querySelector(".hd-fit") && hasBug()) om.appendChild(row("hd-fit", "mobile", L("Använd hela skärmen", "Use the whole screen"), L("ÖL!-knappen står längre ner", "The beer button stands lower"), function () { return ls(FIT) !== "0"; },
       function (v) { ls(FIT, v ? null : "0"); fit(); again(); }));
   }
 

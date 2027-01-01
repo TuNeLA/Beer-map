@@ -443,9 +443,9 @@
     {"mix": 0.1}
   ],
   "live.forecast": [
-    "☀️ Ölprognos för {stad}: {n} ute, risk för regn och kaos {p}%.",
-    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p}%, risk för regn 100%.",
-    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p}%. Paraply rekommenderas.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för regn och kaos {p} %.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p} %, risk för regn 100 %.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p} %. Paraply rekommenderas.",
     "🌦️ Prognos för {stad}: {n} ute, {p} % risk för gött häng och 100 % risk för regn.",
     {"mix": 0.1}
   ],
@@ -816,7 +816,7 @@
   ],
   "bar.type.lager": [
     "🍺 Lager! Klassiskt som en Volvo från Torslanda.",
-    "🍺 Lager. Ingen krångel, bara öl. Gôtt.",
+    "🍺 Lager. Inget krångel, bara öl. Gôtt.",
     {"mix": 0.1}
   ],
   "bar.type.pilsner": [
@@ -995,8 +995,8 @@
     {"mix": 0.1}
   ],
   "live.wd4": [
-    "📅 Torsdag. Lillördag, säger kartan. Gôtt läge.",
-    "📅 Torsdag. Torsk-dag. Lillördag. Västkusten kallar det allt.",
+    "📅 Torsdag. Lillördag va i går. Gôtt va det.",
+    "📅 Torsdag. Torsk-dag, säger kajen. Måsarna håller med.",
     "📅 Torsdag. Torsk-dag. Fisken vet int' om det. Vi berättar int'.",
     {"t": "📅 Torsdag. Glenn har bestämt att det ä lillördag. Ingen säger emot Glenn.", "not": ["sv-varmland"]},
     {"mix": 0.1}
@@ -1178,13 +1178,13 @@
     {"mix": 0.1}
   ],
   "live.barStranger": [
-    "📺 {anon} vid {bar} ä på öl nr {n}. Måsarna vill inte kommentera.",
-    "🕵️ Tips från kajen: {anon} vid {bar} ä uppe i {n} öl.",
+    "📺 {anon} på {bar} vaktar sin räkmacka. Måsarna vill inte kommentera.",
+    "🕵️ Tips från kajen: {anon} på {bar} har börjat dra vitsar. Skratta artigt.",
     {"mix": 0.1}
   ],
   "live.anon": [
-    "📺 {anon} i {stad} ä på öl nr {n}. Mer info efter regnet.",
-    "🕵️ {anon} i {stad} har tagit {n}. Vem kan det vara, tjommen?",
+    "📺 {anon} i {stad} har fått paraplyet ut och in. Mer info efter regnet.",
+    "🕵️ {anon} i {stad} hälsar på alla. Vem kan det vara, tjommen?",
     {"mix": 0.1}
   ],
   "live.meMedClose": [
@@ -1280,7 +1280,7 @@
   "bar.offer.slow": "✋ Max 2 erbjudanden per kväll, tjommen. Låt nån annan också spana.",
   "bar.offer.own": "🙂 Du kan inte rösta på ditt eget erbjudande. Snyggt försök änna.",
   "after.voiceMsg": [
-    "🎙️ {name} skickade ett röstskål. Det blåser i bakgrunden.",
+    "🎙️ {name} skickade en röstskål. Det blåser i bakgrunden.",
     "🎙️ Radio {name} sänder live från krogen. Regnet står för ljudeffekterna.",
     "🎙️ {name} rapporterar via kommradion. Över och ut, tjommen.",
     {"mix": 0.1}

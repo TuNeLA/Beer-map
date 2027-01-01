@@ -385,7 +385,7 @@
   // ONE real input (autofill + paste + typing) drawn as 6 boxes. onFull(code) fires on the 6th digit.
   function codeInput(onFull) {
     var inp = el("input", { class: "acct-code", type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]*",
-      maxlength: "10", enterkeyhint: "done", "aria-label": T("code"), spellcheck: "false", autocorrect: "off" });
+      maxlength: "200", enterkeyhint: "done", "aria-label": T("code"), spellcheck: "false", autocorrect: "off" });
     var cells = el("div", { class: "acct-cells", "aria-hidden": "true" });
     for (var i = 0; i < CODE_LEN; i++) cells.appendChild(el("span", { class: "acct-cell" }));
     var wrap = el("div", { class: "acct-otp" }, [cells, inp]);
@@ -398,7 +398,8 @@
       });
     }
     function clean() {
-      var v = inp.value.replace(/\D/g, "").slice(0, CODE_LEN);
+      // T4 forms: a pasted line of the mail ("Din kod: 123 456") gives its code (with maxlength 10 the browser kept only "Din kod: 1")
+      var m = /(?:^|\D)(\d{3})[ -]?(\d{3})(?!\d)/.exec(inp.value), v = (m && inp.value.length > CODE_LEN ? m[1] + m[2] : inp.value.replace(/\D/g, "")).slice(0, CODE_LEN);
       if (v !== inp.value) inp.value = v;
       draw();
       if (v.length === CODE_LEN && v !== lastFull) { lastFull = v; try { inp.blur(); } catch (e) {} onFull(v); }   // 6th digit: close the phone keyboard, then check
@@ -548,9 +549,9 @@
       var row = el("div", { class: "acct-row" }, [again]);
       if (kind !== "old") row.appendChild(link(T("changeEmail"), function () { pendSet(null); if (st.mode === "login" && !opts.forceLogin && stored() && !saved() && !st.ticket) st.mode = "auto"; stepEmail(st.email); }, "acct-change"));
       w.appendChild(row);
-      var left = Math.max(0, RESEND_S - Math.round((Date.now() - (st.sentAt || Date.now())) / 1000));
+      var till = (st.sentAt || Date.now()) + RESEND_S * 1000;   // T14: a moment, not a counter: the wait goes on while you read the code in Mail
       function tick() {
-        if (left > 0) { again.disabled = true; again.textContent = T("resendIn", left); left--; }
+        var left = U.secsTo(till); if (left > 0) { again.disabled = true; again.textContent = T("resendIn", left); }
         else { again.disabled = false; again.textContent = T("resend"); if (timer) { clearInterval(timer); timer = 0; } }
       }
       tick(); timer = setInterval(tick, 1000);
@@ -560,7 +561,7 @@
         (kind === "login" ? sendLogin() : sendSave()).then(function (r) {
           if (r.err) { msg(m, errText(r.err, st), true); again.disabled = false; return; }
           persist(kind); ci.clear(); ci.focus();
-          left = RESEND_S; tick(); if (!timer) timer = setInterval(tick, 1000);
+          till = Date.now() + RESEND_S * 1000; tick(); if (!timer) timer = setInterval(tick, 1000);
         });
       };
       setTimeout(ci.focus, 80);
@@ -604,7 +605,7 @@
       w.appendChild(el("p", { class: "acct-p", text: changed ? T("okChangedP", mask(st.email)) : T("okSavedP", mask(st.email)) }));
       w.appendChild(btn(T("okBtn"), "btn-amber btn-block acct-ok-btn", function () { clear(); if (opts.onDone) opts.onDone("saved"); else if (A && A.closeSheet) A.closeSheet(); }));
       try { if (window.FX && window.FX.vibrate) window.FX.vibrate([20, 40, 20]); } catch (x) {}
-      try { if (window.FX && window.FX.sound && window.FX.sound.clink && !(window.FX.muted && window.FX.muted())) window.FX.sound.clink(); } catch (x) {}
+      try { if (window.FX && window.FX.sound) window.FX.sound.ok(); } catch (x) {}
     }
     function doneLogin(u, extra) { finishLogin(u, extra, st.q); }
 

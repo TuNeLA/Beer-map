@@ -590,7 +590,7 @@
     rpc("show_pin").then(function (r) {
       if (r.error) {
         var old = U.missing && U.missing(r.error);   // 0496 not run yet
-        toast(old ? tl("Posta nästa öl så syns pinnen igen.", "Post your next beer to show the pin again.") : errMsg(r.error), { err: !old, id: "of-hide", ms: 5000 });
+        toast(old ? tl("Pinnen syns igen nästa gång du loggar.", "Your pin shows again the next time you log.") : errMsg(r.error), { err: !old, id: "of-hide", ms: 5000 });
         return;
       }
       refresh();

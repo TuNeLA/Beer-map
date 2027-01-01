@@ -167,7 +167,7 @@
         box.appendChild(h("p", { class: "jn-code-help muted", text: L("Grupper → Gå med → skriv koden.", "Groups → Join → type the code.") }));
       }
       body.appendChild(box);
-      qr(qbox, plain, 232);   // the QR keeps the plain app link (no card hop for a camera)
+      qr(qbox, plain, 200);   // the QR keeps the plain app link (no card hop for a camera). T4 forms: 200 + 2 x 26 px white = as high as before (232 + 2 x 12)
     });
   }
 
@@ -594,7 +594,7 @@
       act.appendChild(h("p", { class: "jn-then", text: L("PintsNow ä gjord för mobilen. Skanna koden med kameran 📷", "PintsNow is made for your phone. Scan the code with the camera 📷") }));
       var qb = h("div", { class: "qr jn-qr", "aria-hidden": "true" });
       act.appendChild(h("div", { class: "jn-qr-wrap" }, [qb]));
-      qr(qb, dl, 220);
+      qr(qb, dl, 200);
       act.appendChild(h("p", { class: "jn-then muted", text: L("Funkar på iPhone och Android.", "Works on iPhone and Android.") }));
     }
     foldAfterJoin();
@@ -666,7 +666,7 @@
     act = h("div", { class: "jn-act" });
     var nameBox = null;
     if (needName() && plat !== "standalone") {
-      nameInp = h("input", { class: "inp jn-name", id: "jn-name", maxlength: "30", autocomplete: "nickname", enterkeyhint: "done",
+      nameInp = h("input", { class: "inp jn-name", id: "jn-name", maxlength: "30", autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done",
         placeholder: L("Ditt namn, t.ex. Kalle", "Your name, e.g. Sam") });
       nameInp.addEventListener("keydown", function (e) { if (e.key === "Enter") { nameInp.blur(); } });
       nameInp.addEventListener("change", function () { if (typedName()) status(""); });

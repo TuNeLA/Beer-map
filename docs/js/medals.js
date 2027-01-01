@@ -166,7 +166,7 @@
       if (window.CALM && window.CALM.filter) { A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 }); return; }
       later(function () {
         A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 });
-        window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 20, 30, 60]);
+        window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 20, 30, 60]);
       }, 2400);
     });
   }
@@ -199,7 +199,7 @@
         if (window.CALM && window.CALM.filter) A.toast(sumMsg, { cls: "badge-toast medal-toast" });   // calm2: CALM makes it ONE line ("N medaljer upplåsta")
         else later(function () {
           A.toast(sumMsg, { cls: "badge-toast medal-toast", ms: 6500 });
-          window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 60]);
+          window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 60]);
         }, 2400);
       } else announce(rows, false);
     }).then(function () {
@@ -495,17 +495,17 @@
   }
 
   var LEVEL_LINES = DIALEKT.list("medal.levelup", [
-    "⬆️ Du har levlat din dryckesegenskap! Nu är du {ny}.",
+    "⬆️ Du har levlat! Nu är du {ny}. Morsan har fått veta.",
     "📈 +1 i Törst. +2 i Charm. −1 i Balans.",
     "📜 Ny skill upplåst: öppna kapsyl med tändare. Chans att lyckas: 34 %.",
-    "🎲 Du slog en naturlig 20 på törstslaget!",
+    "🎲 Du slog en naturlig 20 på skämtslaget!",
     "🧙 Byns gamla vise nickar långsamt. Han har sett det här förut.",
     "🗡️ Du hittade: Rostig Kapsylöppnare (+3 mot pilsner).",
     "📈 +1 i Törst. +2 i Charm. −1 i Balans.",
     "🛡️ Din rustning är nu gjord av ölbackar. Försvar +4.",
     "📜 Ny skill upplåst: öppna kapsyl med tändare. Chans att lyckas: 34 %.",
     "✨ XP-mätaren svämmade över. Det luktar humle.",
-    "🎲 Du slog en naturlig 20 på törstslaget!",
+    "🎲 Du slog en naturlig 20 på skämtslaget!",
     "🧭 Ny karta upplåst: Vägen hem (ritad på en servett).",
     "🍺 Bärförmåga +1. Du kan nu bära två glas utan att spilla. Nästan.",
     "🧪 Bryggalkemi nivå höjd. Du kan skilja lager från pilsner. Ibland.",
@@ -530,8 +530,8 @@
     "✨ XP-mätaren svämmade över. Det luktar humle.",
     "🌭 Ny förmåga: Korvtajming. Du vet exakt när den behövs.",
     "🧠 Intelligens −1, Karisma +3. Bra byte.",
-    "⏳ Tålamod +2. Tio minuter mellan ölen känns som ingenting nu.",
-    "🪓 Skogshuggaren i dig vaknade. Den vill hugga ved och sen ta en öl.",
+    "⏳ Tålamod +2. Taxikön känns som ingenting nu.",
+    "🪓 Skogshuggaren i dig vaknade. Den vill hugga ved och sen ha en macka.",
     "📣 ”Givakt!” ropar någon på krogen. Det var nog till dig.",
     "🧭 Ny karta upplåst: Vägen hem (ritad på en servett).",
     "📋 Questlog uppdaterad: ”Drick vatten mellan ölen” (sidouppdrag, ger bonus-XP).",
@@ -564,7 +564,7 @@
       ok: L("Givakt! 🫡", "Salute! 🫡"),
       buttons: [{ label: L("🎖️ Uniform", "🎖️ Uniform"), fn: showMine }],
       fx: function () {
-        window.FX.unlock(); window.FX.sound.hot(); setTimeout(function () { window.FX.sound.clink(); }, 450);
+        window.FX.unlock(); setTimeout(function () { window.FX.sound.found(); }, 450);
         window.FX.vibrate([60, 40, 60, 40, 160]);
       }
     });
