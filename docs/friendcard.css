@@ -72,7 +72,9 @@
 #sheet-body .pc-page.fc .fc-b.fc-skal.done{border-width:2px}
 #sheet-body .pc-page.fc .fc-b.wait{opacity:.75;cursor:default}
 #sheet-body .pc-page.fc .fc-b.fc-hint{border:2px solid var(--ds-amber)}
-#sheet-body .pc-page.fc .fc-two>.fc-care{flex:1 1 auto}#sheet-body .pc-page.fc .fc-two:has(>.fc-care)>.fc-come{flex:0 1 auto}   /* "Jag kollar läget" is the longer one: no cut word at 360 px */
+/* with "Jag kollar läget" the two are as wide as their words: nothing is cut at 360 px, and on a smaller phone they stand on two lines */
+.fc-two:has(>.fc-care){flex-wrap:wrap}
+#sheet-body .pc-page.fc .fc-two:has(>.fc-care)>.fc-b{flex:1 1 auto;padding:0 var(--sp-2,8px);gap:var(--sp-1,4px)}
 
 /* under the answers: the whole profile, and "Lägg till" for a group mate who is not a friend yet */
 .fc-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2,8px);width:100%;min-height:44px}
