@@ -63,3 +63,13 @@ test("the clock stands while the app is hidden, and goes on after", () => {
   doc.hidden = true; on.visibilitychange(); doc.hidden = false; on.visibilitychange(); assert.deepEqual(log, ["hold", "go"]);
   doc.hidden = true; M.clock(el, () => log.push("late"), () => {}); assert.equal(log.pop(), "late", "it came while the app was hidden");
 });
+
+test("drafts: the box closes by mistake, the text is still there; sent or a day old = gone", () => {
+  const mem = {}, W = { PN: { mod() {} }, localStorage: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = v; }, removeItem: (k) => { delete mem[k]; } }, Event: class { constructor(t) { this.type = t; } } };
+  let now = 1e12; W.Date = class extends Date { static now() { return now; } }; W.window = W; vm.createContext(W); vm.runInContext(read("draft.js"), W);
+  const field = () => ({ value: "", f: [], addEventListener(e, f) { this.f.push(f); }, dispatchEvent() { this.f.forEach((f) => f()); }, type(t) { this.value = t; this.dispatchEvent(); } });
+  const a = field(); W.PN.draft(a, "bug"); a.type("Knappen gör inget"); const b = field(); W.PN.draft(b, "bug"); assert.equal(b.value, "Knappen gör inget");
+  const other = field(); W.PN.draft(other, "wish"); assert.equal(other.value, "", "each box has its own text");
+  W.PN.draft(null, "bug"); const c = field(); W.PN.draft(c, "bug"); assert.equal(c.value, "", "it was sent");
+  c.type("Gammal"); now += 25 * 3600e3; const d = field(); W.PN.draft(d, "bug"); assert.equal(d.value, ""); assert.deepEqual(Object.keys(mem), [], "nothing old stays on the phone");
+});
