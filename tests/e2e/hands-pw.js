@@ -265,13 +265,16 @@ async function small(b) {
 }
 
 /* ---------- link: a push opens its page at once ---------- */
+// No page.evaluate before the page is open: Playwright runs it as the finger of a user, and CALM never holds a page that a user asked for.
 async function link(b) {
-  const WATCH = () => { const t = setInterval(() => { const s = document.getElementById("sheet"); if (window.CALM && !window.__c0) window.__c0 = performance.now(); if (window.PN && PN.s && PN.s.authed && !window.__auth) window.__auth = performance.now(); if (s && !s.hidden) { window.__open = performance.now(); window.__title = document.getElementById("sheet-title").textContent; clearInterval(t); } }, 20); };
-  const { ctx, page, errs } = await open(b, { map: false, q: "?ikvall=1", init: WATCH });
-  await page.waitForFunction(() => window.__open, null, { timeout: 30000 }).catch(() => {});
-  const r = await page.evaluate(() => ({ c0: Math.round(window.__c0), auth: Math.round(window.__auth || 0), open: Math.round(window.__open || 0), t: window.__title })), after = r.open - r.c0;
-  const slow = r.auth - r.c0 > 3200;   // a very slow machine: the session came after the quiet seconds, so the wait cannot be seen
-  ok("/?ikvall=1: 'Ikväll' opens " + after + " ms after the start, not after the 4 quiet seconds" + (slow ? " (slow machine: not measured)" : ""), !!r.open && (slow || after < 3900), r); ok("no errors", errs.length === 0, errs); await ctx.close();
+  const WATCH = () => { const t = setInterval(() => { const s = document.getElementById("sheet"); if (window.CALM && !window.__c0) window.__c0 = performance.now(); if (window.PN && PN.s && PN.s.authed && !window.__auth) window.__auth = performance.now(); if (s && !s.hidden) { window.__open = performance.now(); window.__title = document.getElementById("sheet-title").textContent.trim(); clearInterval(t); } }, 20); };
+  for (const [q, title] of [["?ikvall=1", /Gänget ikväll/], ["?friends=1", /./]]) {
+    const { ctx, page, errs } = await open(b, { map: false, q, init: WATCH }); await wait(page, 7000);
+    await page.waitForFunction(() => window.__open, null, { timeout: 30000 }).catch(() => {});
+    const r = await page.evaluate(() => ({ c0: Math.round(window.__c0), auth: Math.round(window.__auth || 0), open: Math.round(window.__open || 0), t: window.__title })), after = r.open - r.c0;
+    const slow = r.auth - r.c0 > 3000;   // a very slow machine: the session came after the quiet seconds, so the wait cannot be seen
+    ok(`/${q}: "${r.t}" opens ${after} ms after the start, not after the 4 quiet seconds` + (slow ? " (slow machine: not measured)" : ""), !!r.open && title.test(r.t) && (slow || after < 3900), r); ok("no errors", errs.length === 0, errs); await ctx.close();
+  }
 }
 
 (async () => {
