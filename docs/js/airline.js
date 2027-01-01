@@ -27,7 +27,7 @@
       onRemove: function (m) { m.off("moveend", this._say, this); G.onRemove.call(this, m); },
       _say: function () {
         var m = this._map; if (!m || this._o.words === false) return;
-        var a = L.latLng(this._ab[0]), b = L.latLng(this._ab[1]), s = m.getSize(), q = middle(m.latLngToContainerPoint(a), m.latLngToContainerPoint(b), 40, 150, s.x - 60, s.y - 230);
+        var a = L.latLng(this._ab[0]), b = L.latLng(this._ab[1]), s = m.getSize(), q = middle(m.latLngToContainerPoint(a), m.latLngToContainerPoint(b), 40, 150, s.x - 60, Math.max(220, s.y - 345));   // free of the top, the rail, and a message over the dock
         if (this._tx) { this.removeLayer(this._tx); this._tx = null; }
         if (!q || q.len < 24) return;
         this._tx = L.marker(m.containerPointToLatLng([q.x, q.y]), { interactive: false, keyboard: false, icon: L.divIcon({ className: "pn-air", html: "<b>" + words(W.U.haversine(a.lat, a.lng, b.lat, b.lng)) + "</b>", iconSize: [0, 0], iconAnchor: [0, 0] }) });
