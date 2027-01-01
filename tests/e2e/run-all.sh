@@ -97,6 +97,7 @@ echo "=== suite start $(date '+%F %T')  HEAD $HEAD  ports $A/$B  supabase $TARGE
 # --- map (Mapbox GL, mocked Supabase). OPTIONAL: need MAPBOX_TEST_TOKEN, else skipped ---
 run c1menus     $A c1menus-pw.js
 NEEDS_MAPBOX=1 run glmap      $A glmap-pw.js mbx
+NEEDS_MAPBOX=1 run looks-map $A looks-map-pw.js   # pictures
 NEEDS_MAPBOX=1 run tiers2     $A tiers2-pw.js mbx
 NEEDS_MAPBOX=1 run tiers3     $A tiers3-pw.js mbx
 NEEDS_MAPBOX=1 run map4       $A map4-pw.js mbx
