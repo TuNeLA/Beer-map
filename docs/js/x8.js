@@ -450,7 +450,7 @@
   }
   WIPE_LS.push("olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later");   // lane offline: what waits on this phone (js/outbox.js, js/later.js)
   // lane fixdrinks (review fault 20): a drink on paper (it was sent on the NEXT account), my water and soda, what I drink, my big button, the names of the players
-  WIPE_LS.push("olnu.otherHold", "olnu.beerHold", "olnu.holdTaken", "olnu.otherCd", "olnu.soft", "olnu.softq", "olnu.kinds", "olnu.mainkind", "olnu.mainkind.asked", "olnu.op");
+  WIPE_LS.push("olnu.otherHold", "olnu.beerHold", "olnu.holdTaken", "olnu.lateHold", "olnu.otherCd", "olnu.soft", "olnu.softq", "olnu.kinds", "olnu.mainkind", "olnu.mainkind.asked", "olnu.op");
   var wiping = null, wipedAt = 0;
   function wipe(why) {
     if (wiping) return wiping;

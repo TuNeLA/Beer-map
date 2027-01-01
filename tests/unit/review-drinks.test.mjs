@@ -30,3 +30,19 @@ test("'Område' holds when the phone finds no place and I am checked in", async 
   const f = (prec) => loadFunctions(["noGpsSpot"], { PN: { s: { prec, lastLoc: null } }, postV2: "on", myCheckin: () => ({ name: "Pitchers", lat: 60.1, lng: 15.1 }), U: { ls: { getJSON: () => null } }, tl: (a) => a, locError() {} }).noGpsSpot({ code: 3 });
   assert.equal((await f("area")).precise, false); assert.equal((await f("exact")).precise, true);
 });
+
+/* ---------- "Glömt en dryck?" (js/lateadd.js): the same rule. Killed while the answer is on its way = sent again at the next start, with the same key ---------- */
+const late = (o = {}) => { const w = world({ now: "2026-11-13T22:00:00Z", files: ["lateadd"], ...o }); w.W.crypto = globalThis.crypto; w.PN.saveNight = () => {}; w.PN.beerUndo = { drop() {} }; w.W.X8.off = () => !!w.offline; return w; };
+const srv = () => { const keys = {}, s = { n: 0, hang: false, lost: false, fn: (fn, a) => { if (fn !== "add_late_drinks") return { data: {} }; if (s.hang) return new Promise(() => {}); const again = a.p_key in keys; if (!again) { keys[a.p_key] = 1; s.n += a.p_beers; } return s.lost ? new Promise(() => {}) : { data: { ok: true, again, id: 7, added: a.p_beers, beer_count: s.n, other_count: 0, drinks: s.n, before: s.n - a.p_beers } }; } }; return s; };
+const add = async (w) => { w.W.LATEADD.open(); w.sheet.querySelector(".la-save").click(); await w.go(1000); };
+test("'Glömt en dryck?' killed on its way: it counts one time at the next start, and the person reads it", async () => {
+  for (const how of ["hang", "lost"]) {   // it never arrived · it arrived and the answer got lost
+    const s = srv(); s[how] = true; const a = late({ server: s.fn }); await add(a); assert.equal(s.n, how === "lost" ? 1 : 0);
+    s[how] = false; const b = late({ server: s.fn, ls: { ...a.ls }, now: "2026-11-13T22:20:00Z" }); b.W.LATEADD.onPoll(); await b.go(2000); b.W.LATEADD.onPoll(); await b.go(60e3); b.W.LATEADD.onPoll(); await b.go(2000);
+    assert.equal(s.n, 1, how); assert.equal(b.n("add_late_drinks"), 1); assert.deepEqual(b.toasts, ["La till 1 dryck. 1 i kväll."]);
+  }
+});
+test("'Glömt en dryck?' with an answer: one call, nothing stays on paper; after 05:00 nothing goes out", async () => {
+  const s = srv(), a = late({ server: s.fn }); await add(a); a.W.LATEADD.onPoll(); await a.go(60e3); a.W.LATEADD.onPoll(); await a.go(1000); assert.equal(a.n("add_late_drinks"), 1); assert.ok(!("olnu.lateHold" in a.ls));
+  s.hang = true; const b = late({ server: s.fn }); await add(b); s.hang = false; const c = late({ server: s.fn, ls: { ...b.ls }, now: "2026-11-14T12:00:00Z" }); c.W.LATEADD.onPoll(); await c.go(2000); assert.equal(c.n("add_late_drinks"), 0); assert.ok(!("olnu.lateHold" in c.ls)); assert.equal(s.n, 1);
+});

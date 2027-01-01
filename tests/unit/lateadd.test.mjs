@@ -32,7 +32,7 @@ test("one hold gesture on ÖL!: lateadd.js is loaded, the old holds of delight.j
 test("'Glömt en dryck?' goes out when the phone's offline flag is wrong; with no net it says so and nothing goes out", async () => {
   for (const off of [false, true]) {
     const calls = [], said = [], W = { X8: { off: () => off } }, PN = { s: { authed: true }, rpc: (n, a) => { calls.push([n, a.p_beers]); return new Promise(() => {}); } };
-    vm.runInNewContext("(" + functionSource(rd("docs/js/lateadd.js"), "send") + ")", { W, PN, U: {}, L: (a) => a, navigator: { onLine: false }, Promise, rough: () => ({ lat: 60, lng: 15 }), sums: () => ({ beers: 1, others: 0, all: 1 }), fail: (st, p, t) => said.push(t) })({ n: { ol: 1 }, key: "k" }, () => {});
+    vm.runInNewContext("(" + functionSource(rd("docs/js/lateadd.js"), "send") + ")", { W, PN, U: { ls: { setJSON() {}, del() {} } }, PAPER: "p", L: (a) => a, navigator: { onLine: false }, Promise, rough: () => ({ lat: 60, lng: 15 }), sums: () => ({ beers: 1, others: 0, all: 1 }), fail: (st, p, t) => said.push(t) })({ n: { ol: 1 }, key: "k" }, () => {});
     await new Promise((r) => setImmediate(r)); assert.deepEqual(JSON.stringify(calls), off ? "[]" : '[["add_late_drinks",1]]'); assert.equal(said.length, off ? 1 : 0);
   }
 });
