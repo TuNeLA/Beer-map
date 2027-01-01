@@ -104,3 +104,37 @@ test("A: no night out in 2026 (a new user): no door to an empty year, and the ph
   const none = { 2026: { nights: 0 }, 2027: { nights: 1 } }, p = await hero("2027-01-10T12:00:00+01:00", none);
   assert.equal(p.door, false); assert.equal(p.sb.store["olnu.pfYear"], "2026:0");
 });
+
+/* ---------- B: no reward for the glass ---------- */
+// my_meriter answers; what the phone says and how it buzzes 1.4 s later
+async function points(events) {
+  const sb = page("2026-12-12T21:00:00+01:00"), said = [], buzz = [];
+  ["util.js", "dialekt.js"].forEach(sb.run); sb.FX = { vibrate: (p) => buzz.push(p) };
+  sb.store[(/LAST_KEY = "([^"]+)"/.exec(read("meriter.js")) || [])[1]] = "40";
+  sb.run("meriter.js");
+  sb.MERITER.init({ LIVE: true, authed: () => true, parseData: (x) => x, updateCounts() {}, toast: (m) => said.push(m), rpc: () => Promise.resolve({ data: { meriter: 103, last_id: 44, events }, error: null }), el: (t) => sb.el(t) });
+  if (sb.MERITER.onAuthed) sb.MERITER.onAuthed(); if (sb.MERITER.onPoll) sb.MERITER.onPoll([]); await tock(); for (let i = 0; i < 4; i++) await sb.go(4000);
+  return { said, buzz };
+}
+test("B, C1: a beer gives no points pop-up and no buzz; the night with friends still does", async () => {
+  const beer = await points([{ id: 41, kind: "drink", pts: 5 }]);
+  assert.deepEqual(beer, { said: [], buzz: [] }, "a beer alone: silence");
+  const both = await points([{ id: 41, kind: "drink", pts: 5 }, { id: 42, kind: "squad", pts: 10 }]);
+  assert.equal(both.said.length, 1); assert.match(both.said[0], /^\+10 (meriter|poäng)/, "only the 10 for the squad: " + both.said[0]);
+});
+
+// the lines of the rank card: the built-in list (plain Swedish) and each region pack
+function rankLines() {
+  const sb = page("2026-12-12T21:00:00+01:00"); ["util.js", "dialekt.js"].forEach(sb.run);
+  const dir = path.join(JS, "dialekt-packs"), raw = {};
+  for (const f of fs.readdirSync(dir).filter((f) => /^sv-.*\.js$/.test(f))) { const cap = {}; vm.runInNewContext(fs.readFileSync(path.join(dir, f), "utf8"), { window: { DIALEKT: { register: (n, P) => { cap.P = P; } } }, document: { addEventListener() {} } }); raw[f.slice(0, -3)] = (cap.P || {})["medal.levelup"] || []; }
+  sb.PN = { mod() {} }; sb.run("medals.js");
+  return { app: [...sb.MEDALS.LEVEL_LINES], raw };
+}
+const DRINKY = /törst|dryckesegenskap|kall öl|ölaura|mellan ölen känns|ta en öl/i;
+test("B, C11: no joke on the rank card says that you drink more or better, also not in a dialect", () => {
+  const { app, raw } = rankLines();
+  assert.ok(app.length >= 30, "the other jokes stay: " + app.length); assert.deepEqual(app.filter((t) => DRINKY.test(t)), []);
+  for (const k of Object.keys(raw)) assert.deepEqual([...raw[k]].map((x) => (typeof x === "string" ? x : x.t || "")).filter((t) => DRINKY.test(t)), [], k);
+  assert.equal(raw["sv-dalarna"].length, app.length, "Dalarna is read row by row: the two lists keep the same length");
+});

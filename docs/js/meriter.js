@@ -345,7 +345,8 @@
       var d = A.parseData(r.data);
       if (!d || d.meriter == null) return;
       var last = +d.last_id || 0;
-      if (after > 0 && last >= after && Array.isArray(d.events)) queue(d.events);
+      // No reward for the glass (lane rewards, 1 Jan 2027): the points of a beer count on the server, but no pop-up and no buzz after it
+      if (after > 0 && last >= after && Array.isArray(d.events)) queue(d.events.filter(function (e) { return e && e.kind !== "drink"; }));
       // A smaller last id = another account on this phone: start again without toasts.
       lsSet(LAST_KEY, String(last));
       state = d;

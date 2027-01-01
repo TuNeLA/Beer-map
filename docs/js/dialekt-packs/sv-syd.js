@@ -885,7 +885,7 @@
     "⬆️ Du har levlat! Nu e du {ny}.",
     "📈 +1 i Charm. +1 i Tålamod mot blåst. −1 i Balans.",
     "🛡️ Vindmotstånd +5. Du har cyklat i motvind hela livet.",
-    "📊 Statistik: Törst 17, Visdom 9, Mysighet 11, Dansförmåga ???.",
+    "📊 Statistik: Charm 17, Visdom 9, Mysighet 11, Dansförmåga ???.",
     {"t": "📊 Ny nivå: Sparsamhet +5. Den va redan hög.", "only": ["sv-smaland"]},
     {"t": "📣 \"Hörru!\" ropar nån på krogen. Det va nog till daj.", "not": ["sv-smaland"]},
     {"mix": 0.1}
