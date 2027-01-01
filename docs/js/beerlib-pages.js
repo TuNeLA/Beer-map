@@ -31,6 +31,8 @@
     return '<div class="bl-meter" style="--c:' + cssVar + '"><span>' + esc(label) + '</span><i aria-hidden="true">' + u + "</i><em>" + esc(txt) + "</em></div>";
   }
   function mid(r) { return r ? (r[0] + r[1]) / 2 : null; }
+  // the first sentence stands beside the glass at the top; "Bra att veta" goes on from there
+  function rest(st) { return String((H.en() ? st.text_en : st.text_sv) || "").slice(H.oneLine(st).length).trim(); }
 
   /* ---------- style page ---------- */
   function stylePage(id) {
@@ -47,15 +49,13 @@
           var tt = d.tags[t]; return '<span class="bl-tag">' + (g ? H.dot(g) : "") + esc(tt ? (H.en() ? tt.en : tt.sv) : t) + "</span>"; }).join("");
         var colVar = st.hex && /^#[0-9a-fA-F]{3,8}$/.test(st.hex) ? st.hex : "var(--ds-amber-t)";
         var h = '<div class="bl-sh">' + H.styleImg(st.id, "") + "<div>" + (fam ? '<span class="fam">' + esc(H.en() ? fam.en : fam.sv) + "</span>" : "") + "<p>" + esc(H.oneLine(st)) + "</p></div></div>" +
-          '<div class="bl-facts"><div class="bl-fact"><small>' + esc(tl("Styrka", "Strength")) + "</small><b>" + esc(range(st.abv, " %")) + "</b></div>" +
-          '<div class="bl-fact"><small>' + esc(tl("Färg", "Colour")) + '</small><b><i class="bl-sw" style="--c:' + colVar + '" aria-hidden="true"></i>' + esc(colourWord(st)) + "</b></div>" +
-          '<div class="bl-fact"><small>' + esc(tl("Glas", "Glass")) + "</small><b>" + esc(gl ? (H.en() ? gl.en : gl.sv) : "–") + "</b></div></div>" +
           '<h3 class="bl-h">' + esc(tl("Smaken", "The taste")) + '</h3><div class="bl-card">' +
           meter(tl("Beska", "Bitterness"), mid(st.ibu), 80, st.ibu ? range(st.ibu, " IBU") : tl("varierar", "varies"), "var(--bl-f-bitter)") +
-          meter(tl("Färg", "Colour"), mid(st.srm), 40, st.srm ? range(st.srm, " SRM") : tl("varierar", "varies"), colVar) +
+          meter(tl("Färg", "Colour"), mid(st.srm), 40, colourWord(st), colVar) +
           meter(tl("Styrka", "Strength"), mid(st.abv), 12, range(st.abv, " %"), "var(--ds-amber-t)") +
           (tags ? '<div class="bl-tags" style="margin-top:var(--sp-3)">' + tags + "</div>" : "") + "</div>" +
-          '<h3 class="bl-h">' + esc(tl("Bra att veta", "Good to know")) + '</h3><div class="bl-card"><p>' + esc(H.en() ? st.text_en : st.text_sv) + "</p>" +
+          '<h3 class="bl-h">' + esc(tl("Bra att veta", "Good to know")) + '</h3><div class="bl-card">' + (rest(st) ? "<p>" + esc(rest(st)) + "</p>" : "") +
+          (gl ? "<p>" + esc(tl("Glas: ", "Glass: ") + (H.en() ? gl.en : gl.sv)) + "</p>" : "") +
           (st.serve ? "<p>" + esc(tl("Serveras ", "Serve at ")) + esc(range(st.serve, " °C")) + "</p>" : "") +
           ((H.en() ? st.food_en : st.food_sv) ? "<p>" + esc(tl("Passar till: ", "Goes with: ") + (H.en() ? st.food_en : st.food_sv)) + "</p>" : "") + "</div>" +
           '<h3 class="bl-h">' + esc(tl("Öl i stilen", "Beers in this style")) + "<b>" + beers.length + "</b></h3>" +
@@ -426,9 +426,10 @@
         function paint() {
           var q = H.norm(inp.value), l = q ? all.filter(function (x) { return x.k.indexOf(q) >= 0; }) : all;
           box.innerHTML = l.slice(0, n).map(function (x) {
-            return '<button type="button" class="bl-row bl-brrow" data-bl-brew="' + esc(x.k) + '"><span><b>' + esc(x.name) + "</b><small>" + esc(tl(x.n + " öl", x.n + " beers")) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
+            return '<button type="button" class="bl-row bl-brrow" data-bl-brew="' + esc(x.k) + '">' + H.pic(x.b) + "<span><b>" + esc(x.name) + "</b><small>" + (x.cc ? B.flag(x.cc) + esc(B.ccName(x.cc)) + " · " : "") +
+              esc(tl(x.n + " öl", x.n + " beers")) + "</small></span>" + ic("chev-right", "bl-chev") + "</button>";
           }).join("") || '<p class="bl-msg">' + esc(tl("Inget bryggeri med det namnet.", "No brewery with that name.")) + "</p>";
-          more.hidden = l.length <= n;
+          more.hidden = l.length <= n; H.fixPics(box);
         }
         inp.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { n = 60; paint(); }, 150); });
         more.addEventListener("click", function () { n += 60; paint(); });

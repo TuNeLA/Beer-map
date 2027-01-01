@@ -49,24 +49,25 @@ async function safetyMocks(page, st, calls) {
     await page.evaluate(() => { const b = [...document.querySelectorAll("button, a")].find((x) => /utan att installera/i.test(x.textContent)); if (b) b.click(); });
     await wait(page, 1500);
     const intro = await page.evaluate(() => ({ lang: window.I18N.lang, html: document.documentElement.lang, svenBtn: !!document.querySelector(".intro-lang, .intro-lang-b"),
-      sel: !!document.querySelector("#intro-body #sf-age-year"), ov: !!document.querySelector(".sf-ov"), go: (() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b ? b.disabled || b.getAttribute("aria-disabled") === "true" : null; })() }));
+      sel: !!document.querySelector("#intro-body #sf-age-year"), ov: !!document.querySelector(".sf-ov"), go: (() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b ? b.getAttribute("aria-disabled") === "true" : null; })() }));
     ok("Swedish only on an English phone, no SV/EN buttons", intro.lang === "sv" && intro.html === "sv" && !intro.svenBtn, intro);
     ok("intro asks for the birth year (no extra sheet on top); Kör! is grey", intro.sel && !intro.ov && intro.go === true, intro);
-    // lane hands 1 Jan 2027 (T1-buttons 15): the grey button takes the tap and says what is missing. The 18+ gate stays closed.
+    // the grey button takes the tap and says what is missing (T1-buttons 15). The 18+ wall stays up.
     const press = () => page.evaluate(() => { [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)).click(); return { open: !document.getElementById("intro").hidden && !!document.querySelector("#sf-age-year"), age: localStorage.getItem("olnu.age18"),
       wall: document.documentElement.classList.contains("pn-age-wait"), line: document.querySelector(".sf-age-msg").textContent, map: getComputedStyle(document.querySelector("#live-count")).visibility }; });
     const shut = (x, line) => x.open && x.age === null && x.wall && x.map === "hidden" && x.line === line;
-    const p0 = await press(); ok("a tap on Kör! with no year: 'Välj året du är född.', nothing opens", shut(p0, "Välj året du är född."), p0);
+    const p0 = await press(); ok("a tap on Kör! with no year: 'Skriv året med fyra siffror.', nothing opens", shut(p0, "Skriv året med fyra siffror."), p0);
     await shot(page, "intro-age");
     const Y = await page.evaluate(() => { try { return +new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric" }).format(new Date()); } catch (e) { return new Date().getFullYear(); } });
-    await page.selectOption("#sf-age-year", String(Y - 18));   // polishB P3-1: the youngest listed year (was 2008 hard-coded)
-    await wait(page, 300);
+    const kor = () => page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); if (b) b.click(); });   // lane groupslib 1 Jan 2027: four digits, and only this button decides
+    await page.fill("#sf-age-year", String(Y - 18)); await kor(); await wait(page, 300);
     const bd = await page.evaluate(() => !document.querySelector(".sf-age-bd").hidden);
     ok("born (year − 18) → asks 'Har du fyllt år i år?'", bd, bd);
-    const p1 = await press(); ok("a tap on Kör! before that answer: still closed, and the line asks for it", shut(p1, "Svara om du har fyllt år i år."), p1);
-    await page.selectOption("#sf-age-year", String(Y - 17)); await wait(page, 800);   // polishB P3-1: "(year − 17) eller senare" (the list no longer has 2009–2013)
+    await page.fill("#sf-age-year", String(Y - 17)); await wait(page, 400);
+    ok("a year alone decides nothing", !(await page.$(".sf-ov")));
+    await kor(); await wait(page, 500);
     const blocked = await page.evaluate(() => { const o = document.querySelector(".sf-ov.sf-hard"); return o ? o.textContent : ""; });
-    ok("under 18 → friendly block screen (plain Swedish, polishB P3-1)", /Du behöver vara 18 år/.test(blocked) && /18/.test(blocked), blocked);
+    ok("under 18 → a kind page (plain Swedish, polishB P3-1)", /PintsNow är för vuxna/.test(blocked) && /Vi ses när du har fyllt 18\./.test(blocked), blocked);
     await shot(page, "under18");
     await page.reload(); await wait(page, 3500);
     const still = await page.evaluate(() => !!document.querySelector(".sf-ov.sf-hard"));
@@ -82,8 +83,8 @@ async function safetyMocks(page, st, calls) {
     await page.goto(BASE); await wait(page, 4000);
     await page.evaluate(() => { const b = [...document.querySelectorAll("button, a")].find((x) => /utan att installera/i.test(x.textContent)); if (b) b.click(); });
     await wait(page, 1200);
-    await page.selectOption("#sf-age-year", "1990"); await wait(page, 300);
-    const goOn = await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; });
+    await page.fill("#sf-age-year", "1990"); await wait(page, 300);
+    const goOn = await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b && b.getAttribute("aria-disabled") !== "true"; });
     ok("adult → Kör! enabled", goOn, goOn);
     await shot(page, "intro-adult");
     await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); if (b) b.click(); });
@@ -107,9 +108,9 @@ async function safetyMocks(page, st, calls) {
     await boot(page);
     await wait(page, 1500);
     const ask = await page.evaluate(() => { const o = document.querySelector(".sf-ov"); return o ? o.textContent : ""; });
-    ok("existing user: one-time birth-year sheet", /snabb kontroll/i.test(ask), ask.slice(0, 80));
+    ok("existing user: one-time birth-year sheet", /snabb fråga/i.test(ask), ask.slice(0, 80));
     await shot(page, "age-once");
-    await page.selectOption("#sf-age-year", "1985"); await wait(page, 300);
+    await page.fill("#sf-age-year", "1985"); await wait(page, 300);
     await page.evaluate(() => { const b = [...document.querySelectorAll(".sf-ov button")].find((x) => /Kör/.test(x.textContent)); if (b) b.click(); });
     await wait(page, 1500);
     ok("age answer sent; sheet closed", calls.some((c) => c[0] === "set_age_ok" && c[1].p_birth_year === 1985) && !(await page.$(".sf-ov")), calls.filter((c) => c[0] === "set_age_ok"));

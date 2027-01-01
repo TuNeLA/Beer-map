@@ -113,8 +113,8 @@ function overlaps(ms) {
       return out;
     });
     ok("P-05 rail = an eye for Alla and Vänner, eye-off for Spöke, never the people icon", v.vanner.eye && !v.vanner.ppl && v.alla.eye && !v.alla.ppl && v.spoke.off && !v.spoke.ppl, v);
-    ok("P-05 rail word says what it is: 'Syns: Vänner' / 'Syns: Alla' / 'Spöke'", v.vanner.lbl === "Syns: Vänner" && v.alla.lbl === "Syns: Alla" && v.spoke.lbl === "Spöke", v);
-    ok("P-05 one word set in the menu: Alla · Vänner · Spöke", v.seg.join("|") === "Alla|Vänner|Spöke", v.seg);
+    ok("P-05 rail word says what it is: 'Syns: Grupper' (lane groupslib 1 Jan 2027, was Vänner) / 'Syns: Alla' / 'Spöke'", v.vanner.lbl === "Syns: Grupper" && v.alla.lbl === "Syns: Alla" && v.spoke.lbl === "Spöke", v);
+    ok("P-05 one word set in the menu: Alla · Mina grupper · Spöke", v.seg.join("|") === "Alla|Mina grupper|Spöke", v.seg);
     ok("P-05 'Exakt plats' button name = its words + state (no hidden 'Bara område')", /^Exakt plats: på$/i.test(v.prec.ex) && /^Exakt plats: av$/i.test(v.prec.ar), v.prec);
     const rl = await page.evaluate(() => { const l = document.querySelector("#pn-ghost .mn-rail-l"); const r = l && l.getBoundingClientRect(); return r ? { l: r.left, r: r.right, cut: l.scrollWidth > l.clientWidth + 1, W: innerWidth } : null; });
     ok("P-05 the rail word is whole and on screen", !!rl && !rl.cut && rl.l >= 0 && rl.r <= rl.W, rl);

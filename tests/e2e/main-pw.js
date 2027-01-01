@@ -419,7 +419,7 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       const f = await H.ctxFor(browser, { width: w, height: VH[w] }, { clean: true });
       await f.page.goto(BASE); await wait(f.page, 3500);
       await f.page.evaluate(() => { const root = document.getElementById("intro-body"); if (!root) return; root.querySelectorAll("input[type=checkbox]").forEach((c) => { if (!c.checked) c.click(); });
-        root.querySelectorAll("select").forEach((x) => { if (x.options.length > 1 && !x.value) { x.selectedIndex = Math.max(1, x.options.length - 20); x.dispatchEvent(new Event("change", { bubbles: true })); } }); });
+        const y = root.querySelector(".sf-age-in"); if (y) { y.value = "1990"; y.dispatchEvent(new Event("input", { bubbles: true })); } });   // lane groupslib: the year is four digits, the button below decides
       await wait(f.page, 300);
       await f.page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body .btn-amber:not([disabled]), #intro-body .btn-block:not([disabled])")].find((x) => x.getClientRects().length); if (b) b.click(); });
       await wait(f.page, 1500);

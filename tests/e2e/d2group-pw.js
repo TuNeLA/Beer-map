@@ -93,8 +93,8 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SH
       await clickJS(page, ".gpg-plus"); await wait(page, 900);
       const plus = await visList(page);
       const ikv = plus.filter((x) => x.c !== "gpg-ph").sort((a, b) => a.top - b.top);
-      const head = ikv.findIndex((x) => x.c === "gp-h" && /Ikväll/.test(x.t));
-      ok(`${P} +: Engångskamera = the first row of Ikväll`, head >= 0 && ikv[head + 1] && ikv[head + 1].c === "fm-gi" && /Engångskamera/.test(ikv[head + 1].t), ikv.slice(0, 4));
+      const title = await page.evaluate(() => document.getElementById("sheet-title").textContent);   // lane groupslib 1 Jan 2027: "Ikväll" is the title of the sheet now, not a line over the rows
+      ok(`${P} +: the sheet says "Ikväll" and Engångskamera = the first row`, title === "Ikväll" && !!ikv[0] && ikv[0].c === "fm-gi" && /Engångskamera/.test(ikv[0].t), { title, ikv: ikv.slice(0, 4) });
       ok(`${P} +: no Spel row (fixD P-09: the Spel card on home is the one way in)`, !plus.some((x) => /^gpg-ga$/.test(x.c) && /^Spel/.test(x.t)), plus.map((x) => x.t));
       ok(`${P} +: no Chatt row (the chat is on the page)`, !plus.some((x) => x.c === "row" && /^(Chatt|Chat)$/.test(x.t)), plus.map((x) => x.c + ":" + x.t));
       ok(`${P} +: no separate Gänget row (it is in Spel)`, !plus.some((x) => x.c === "gg-gi"), plus.map((x) => x.c + ":" + x.t));

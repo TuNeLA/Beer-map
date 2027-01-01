@@ -22,15 +22,38 @@
 /* 🔞 age */
 .sf-age{margin:10px 0 12px}
 .sf-age-l{display:block;font-weight:700;margin-bottom:6px}
-/* uifix4 (design review small fix 25): the year select and the small print on the intro card use the tokens (16 / 14 px) */
-.sf-age-sel{width:100%;min-height:48px;border-radius:var(--r-md);border:1px solid var(--ds-border-2,var(--line));background:var(--ds-card,var(--night-3));color:var(--ds-text,inherit);font:400 var(--fs-16)/22px var(--ds-sans,inherit);padding:0 var(--sp-3,12px);accent-color:var(--ds-amber)}
-.sf-age-sel:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
-.sf-age-bd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+/* four boxes = ONE real field over them (it takes the tap, the number keyboard and the autofill) */
+.sf-yr{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2)}
+.sf-yr>i{display:grid;place-items:center;height:56px;border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-card);color:var(--ds-text);font:600 var(--fs-22)/28px var(--ds-sans);font-variant-numeric:tabular-nums}
+.sf-card .sf-yr>i{background:var(--ds-sheet)}
+.sf-yr:focus-within>i.cur{border-color:var(--ds-amber-t);box-shadow:inset 0 0 0 1px var(--ds-amber-t)}
+.sf-yr:focus-within>i.cur::before{content:"";width:2px;height:24px;border-radius:var(--r-pill);background:var(--ds-amber-t);animation:sfCur 1s steps(2,jump-none) infinite alternate}
+@keyframes sfCur{from{opacity:1}to{opacity:0}}
+.sf-age-in{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-16);cursor:text}
+.sf-age.miss .sf-yr>i{border-color:var(--ds-amber-t)}
+.sf-age-bd{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-top:var(--sp-4)}
+.sf-age-bd>span{grid-column:1 / -1;font-weight:700}
 .sf-age-bd[hidden]{display:none}
-.sf-age-bd .btn{margin:0;min-height:44px}
-.sf-age-msg{margin:8px 0 0;font-weight:700;min-height:1.2em}
-.sf-age-msg.ok{color:var(--green,#5fbf6a)}
-.sf-age-note{font-size:var(--fs-14);line-height:20px;margin:6px 0 0}
+html body .sf-age-bd .btn{width:100%;min-height:52px;margin:0;padding:0 var(--sp-2)}
+.sf-age .sf-age-msg{margin:var(--sp-2) 0 0;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-amber-t)}
+.sf-age .sf-age-msg.ok{color:var(--ds-green-t)}
+.sf-age .sf-age-msg:empty,.sf-age .sf-age-msg:not(:empty)+.sf-age-note{display:none}   /* one line under the boxes: the note, or what is wrong */
+.sf-age .sf-age-note{font-size:var(--fs-14);line-height:20px;margin:var(--sp-2) 0 0}
+.sf-card:focus,.sf-card:focus-visible{outline:none}   /* the one-time sheet takes the focus itself (no keyboard): no amber frame round the whole card */
+.sf-age-go{margin-top:var(--sp-3)}
+@media (hover:none) and (pointer:coarse){.btn.sf-auto:focus-visible{outline:none}}   /* the fourth digit gave it the focus, no Tab key did: no ring on a touch screen */
+html body .sf-age+.btn,html body .sf-age-go{min-height:56px}   /* as high as the boxes */
+html body .btn.sf-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !important;border:1px solid var(--ds-border) !important;color:var(--ds-muted) !important;box-shadow:none !important}   /* grey, but it answers */
+html body .btn.sf-off{display:none !important}
+/* the kind page and the one-time sheet: the app's own round tile, text in the middle */
+.sf-tile{display:grid;place-items:center;width:72px;height:72px;margin:var(--sp-2) auto var(--sp-3);border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.sf-tile svg{width:36px;height:36px}
+.sf-kind{outline:none}
+.sf-kind h2{font:400 var(--fs-22)/28px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-amber-t);text-align:center}
+.sf-kind>p{text-align:center;color:var(--ds-text-2)}
+.sf-kind>p.muted{margin-top:var(--sp-4);font-size:var(--fs-14);line-height:20px;color:var(--ds-muted)}
+.sf-kind>p>a{display:inline-flex;align-items:center;min-height:44px;color:var(--ds-amber-t)}
+@media (prefers-reduced-motion:reduce){.sf-yr:focus-within>i.cur::before{animation:none}}
 /* 🚩 in the chat picker */
 .cm-picker .sf-pick{font-size:1.15rem}
 /* the long-press menu gets 2 more buttons: wrap instead of running off the screen */

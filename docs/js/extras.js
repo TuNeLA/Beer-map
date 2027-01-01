@@ -380,7 +380,7 @@
     }
     applyOther();
     (fixedPos ? Promise.resolve(fixedPos) : A.getPosition()).then(function (pos) {
-      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: A.prec() === "exact" };
+      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: exactOk(pos) };
       var wrote = window.OUTBOX.begin({ kind: kind, lat: prm.p_lat, lng: prm.p_lng, precise: prm.p_precise, ghost: ghostOn(), at: otherBusyAt });   // on paper before it goes out
       // post_other_v2 knows grogg/bubbel (0022). Old server: fall back to post_other ("annat" for the new kinds).
       return A.rpc("post_other_v2", prm).then(function (r) {

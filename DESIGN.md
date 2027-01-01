@@ -459,8 +459,9 @@ The main thing on the map is where my friends are. Code: `js/bordet.js` (who, or
 <!-- ds42 ux3 START -->
 ## Synlighet and ÖL! without GPS (ds42, ux3/REVIEW.md)
 
-- The rail eye button = "Synlighet": Alla · Bara vänner · Spöke (one segmented control in a small menu, the current state on
-  the button icon, one line of explanation under it). "Bara vänner" shows only when the server has migration 0340.
+- The rail eye button = "Synlighet": Alla · Mina grupper · Spöke (one segmented control in a small menu, the current state on
+  the button icon, one line of explanation under it that names the groups and their size: js/viswho.js). "Mina grupper" (before:
+  "Bara vänner") shows only when the server has migration 0340. The pin and the name go to group mates, never to "friends".
 - ÖL! without a location: the error toast offers "Räkna ölen ändå". Checked in = the pin is at your bar; else no pin (the
   drink counts for you and your group).
 - Följ mig hem on iPhone says it up front: keep the screen on (iPhone stops GPS when it locks).
@@ -664,6 +665,17 @@ Följ mig hem, Skåltimmen …). No ÖL! on the group page: ÖL! lives on the ma
 <!-- ds58 nav END -->
 
 <!-- ds59 join START -->
+## Group views, tick boxes, the year of birth (lane groupslib, 1 Jan 2027)
+- A view names itself: "Ikväll", "Om gruppen" in the title, the name of the group under it (`js/grouplook.js`). The button never repeats the
+  title word for word ("Skapa grupp" → "Skapa").
+- ONE tick box: 24 px, `--r-sm`, amber with a drawn tick, at the right end of a 56 px row that takes the whole tap (`grouplook.css` 1).
+- An answer to a call = one amber button over the full width, the other answers are a pair of equal buttons. A count stands one time.
+- The year of birth = four drawn boxes over one real number field + the page's own button. Nothing decides before the button, and the limit
+  is not on the screen before the answer (`SAFETY.ageWidget`, all four places).
+- A page from a friend's link starts with faces (PN.pnav 72), never with an emoji. Before the 18+ answer only first letters (`js/joinlook.js`).
+- The glow of a full-width amber button in a sheet is not wider than the button (the sheet cuts a wider one off: a square shadow).
+- Order of the styles: `js/ds.js` puts `ds.css` and `pnds.css` at the end of the page. A rule in an other file needs MORE weight than theirs.
+
 ## Joining a group (ds59, night-3 sim)
 
 - ONE join form everywhere: "Klistra in länken eller skriv koden" (placeholder "t.ex. ABC234"). A pasted invite link

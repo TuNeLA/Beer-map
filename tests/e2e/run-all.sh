@@ -186,6 +186,8 @@ run ntf        $B ntf-pw.js
 run cam        $B cam-pw.js
 run evx        $B evx-pw.js
 run safe       $B safe-pw.js
+run groupslib  $B groupslib-pw.js   # lane groupslib: 18+ with four digits and one button, group views, call-out, Synlighet, a friend's link, beer library
+run groupslib-wk $B groupslib-pw.js age,invite wk   # the same first start and link page in the iPhone engine
 run ds         $B ds-pw.js
 run ds-layout  $B ds-layout-pw.js
 run ds-sheet   $B ds-sheet-pw.js   # sheet rules (DESIGN.md), newest copy from the design agent; gating since 2026-11-08

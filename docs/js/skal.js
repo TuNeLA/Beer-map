@@ -389,7 +389,7 @@
     var inTime = posts.filter(function (p) { return p.in_time; }), late = posts.filter(function (p) { return !p.in_time; });
     body.appendChild(el("div", { class: "sk-hero" + (live ? " live" : " done") }, [
       el("div", { class: "sk-hero-k", text: headOf(h) }),
-      el("div", { class: "sk-hero-t", text: live ? L("Skåltimmen!", "Cheers hour!") : spick("r" + h.id, T.resHead) }),
+      el("div", { class: "sk-hero-t", text: live ? L("Skåltimmen!", "Cheers hour!") : L(spick("r" + h.id, T.resHead).replace(/^\S+ (?=\p{L})/u, ""), "The group's photos") }),   // no emoji in a title
       live ? el("div", { class: "sk-hero-cd" }, [el("b", { class: "sk-cd", "data-skcd": String(Date.parse(h.ends_at)), text: U.mmss(msLeft(h)) })])
         : el("div", { class: "sk-hero-s", text: (h.group_name || "") + " · " + U.timeHM(h.created_at) }),
       el("div", { class: "sk-hero-n", text: (h.posted | 0) + "/" + (h.needed | 0) + L(" i tid", " in time") })
@@ -427,7 +427,7 @@
     // Results card
     if (!live) {
       var card = el("div", { class: "sk-res" });
-      card.appendChild(el("h4", { text: spick("r" + h.id, T.resHead) }));
+      card.appendChild(el("h4", { text: L("Vem hann?", "Who made it?") }));   // the title stands at the top already
       if (inTime.length) {
         card.appendChild(el("p", { class: "sk-l gold", text: "🥇 " + L("Först in: ", "First in: ") + who(inTime[0]) + " (+" + secTxt(inTime[0].sec) + ")" }));
         if (inTime.length > 1) card.appendChild(el("p", { class: "sk-l", text: "🐢 " + L("Sist in (men in): ", "Last in: ") + who(inTime[inTime.length - 1]) + " (+" + secTxt(inTime[inTime.length - 1].sec) + ")" }));
@@ -476,7 +476,6 @@
       var parts = [];
       if (d.hour) parts.push("📋 " + U.timeHM(d.hour.created_at));
       else parts.push(spick(g.id, T.tileIdle));
-      if (d.random_on) parts.push("🎲");
       sub.textContent = parts.join(" · ");
     }
     paint(null);
@@ -516,6 +515,7 @@
         : L("🍻 Skåltimmen! Larma truppen", "🍻 Cheers hour! Alert the squad");
       var go = A.btn(label, "btn-block sk-start" + (used >= max || wait > 1000 ? "" : " ready"), function () { start(g, go, root); });
       go.disabled = used >= max || wait > 1000;
+      if (!go.disabled) go.innerHTML = (window.PNI ? window.PNI.svg("cheers", "pi-lead") : "") + "<span>" + L("Larma gruppen", "Alert the group") + "</span>";   // "Skåltimmen" stood three times on this page
       root.appendChild(go);
       root.appendChild(el("p", { class: "sk-help muted", text: L("Max " + max + " per kväll, en per 30 min.", "Max " + max + " a night, one per 30 min.") }));
     } else {

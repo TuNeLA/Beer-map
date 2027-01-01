@@ -1122,7 +1122,7 @@
     "#intro .intro-privlink", "#intro .sf-age-l", ".jn-kick", ".jn-card button",
     ".af-mic", ".cr-tabs .cr-te", ".hf-nm", ".hf-people button", "#sheet-body label > span", "#sheet-body .inv-pk-main > small",
     "#sheet-body .np-ic", "#sheet-body .nr-frow .btn", "#sheet-body .rl-loc > span", ".gpg-dots", "#sheet-body .evs-detail button", "#sheet-body .cr button", "#sheet-body .cr summary",
-    ".toast .btn", "#sheet-body .rnd-check > span"].join(",");
+    ".toast .btn", "#sheet-body .rnd-check > span", ".sk-hero-k", ".sk-l", ".sk-rnd-t b", ".rnd-cell", ".sk-cap b", ".to-taxi", ".evc-row-i", ".jn-sub", ".jn-mem", ".jn-ev-w", ".jn-ev-n", ".jn-18", ".jn-done-h", ".jn-wait", ".jn-stat", ".jn-okline", ".jn-pic span", ".jn-step-b p"].join(",");   // lane groupslib: cheers hour, spinner, invite page
   var KEEP = ".chat-list, .gpg-msgs, .cm-body, .sp-card-ic, .ff-me, .kind-grid, .kb-e, .pn-kaos-line, .tk-track, .rb, .uni-ribbon, .pf-ribbons, .leaflet-marker-pane, .mapboxgl-marker, .rx-wrap, .rx-row, .rx-btn, .rx-top, .pp-rx-got, .fm-rpick, .fm-rchips, .fm-v-react, .cm-reacts, .cm-react, .cm-picker, .cm-pick, input, textarea";   // polish3 I-86 (KEEP 3)
   // sweepD T-50: EXTRA + DOTS merged into PNI.EMOJI / PNI.DOT (pnicons.js): one map
   var CHR = { "✕": "x", "×": "x", "⋯": "dots", "i": "info" };
@@ -1158,8 +1158,8 @@
     });
   }
   function run(root) { (root || document).querySelectorAll(SEL).forEach(fixEl); }
-  var t = 0;
-  function soon() { clearTimeout(t); t = setTimeout(function () { try { run(); } catch (e) {} }, 50); }
+  var t = 0, t0 = 0;   // 50 ms after the last change, but 250 ms after the first one at the latest: while the map starts the page never rests and the phone emoji stayed
+  function soon() { var n = Date.now(); t0 = t0 || n; clearTimeout(t); t = setTimeout(function () { t0 = 0; try { run(); } catch (e) {} }, Math.max(0, Math.min(50, t0 + 250 - n))); }
   function start() {
     run();
     if (window.MutationObserver) new MutationObserver(function (ms) {

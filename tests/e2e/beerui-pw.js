@@ -106,7 +106,7 @@ const waitSheet = (page, re) => page.waitForFunction((r) => { const s = document
     const s1 = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, meters: document.querySelectorAll("#sheet-body .bl-meter").length,
       facts: document.querySelectorAll("#sheet-body .bl-fact").length, rows: document.querySelectorAll("#sheet-body .bl-sb .bl-row").length, img: !!document.querySelector("#sheet-body .bl-sh img[src*='styles/witbier.svg']"),
       panel: !!document.getElementById("bs-panel"), text: document.getElementById("sheet-body").innerText }));
-    ok("Style page: picture, 3 facts, 3 meters, beers of the style; Sök closed", /Witbier/i.test(s1.title) && s1.img && s1.facts === 3 && s1.meters === 3 && s1.rows >= 1 && !s1.panel, { ...s1, text: s1.text.slice(0, 200) });
+    ok("Style page: picture, 3 meters, beers of the style; no second row with the same facts (lane groupslib); Sök closed", /Witbier/i.test(s1.title) && s1.img && s1.facts === 0 && s1.meters === 3 && s1.rows >= 1 && !s1.panel, { ...s1, text: s1.text.slice(0, 200) });
     ok("Style page: real numbers (IBU, %), our text, the source", /IBU/.test(s1.text) && /%/.test(s1.text) && /Siffror:/.test(s1.text), s1.text.slice(0, 300));
     await shot(page, "02-stil");
 

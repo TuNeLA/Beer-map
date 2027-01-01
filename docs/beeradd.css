@@ -24,7 +24,7 @@ body.bad-open{overflow:hidden}
 @keyframes badUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .bad-grip{display:block;width:40px;height:4px;margin:0 auto var(--sp-2);border-radius:var(--r-pill);background:var(--ds-border-2)}
 .bad-top{display:flex;align-items:center;gap:var(--sp-2);min-height:48px;margin:0 0 var(--sp-2)}
-.bad-title{flex:1 1 auto;margin:0;font:700 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text)}
+.bad-title{flex:1 1 auto;margin:0;font:400 var(--fs-22)/28px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-amber-t)}   /* the same title as every sheet */
 .bad-x{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--r-pill);
   background:var(--ds-raised);color:var(--ds-text);cursor:pointer}
 .bad-x .pi{width:20px;height:20px}
@@ -35,6 +35,8 @@ body.bad-open{overflow:hidden}
 .bad-l{display:block;font:500 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
 .bad-in{display:block;width:100%;box-sizing:border-box;margin:0;padding:var(--sp-0) 0 0;border:0;outline:0;background:none;
   color:var(--ds-text);font:500 var(--fs-18)/24px var(--ds-sans)}
+/* ONE frame: the box round the field. The app's shared focus ring (ds.css) drew a second, sharp box inside it */
+#bad .bad-in,#bad .bad-in:focus{outline:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;background:transparent !important}
 .bad-in::placeholder{color:var(--ds-muted);opacity:1}
 .bad-f:has(.bad-in[aria-invalid="true"]){border-color:var(--ds-red-t)}
 .bad-ean{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:0 0 0 var(--sp-3);min-height:44px;
@@ -42,7 +44,7 @@ body.bad-open{overflow:hidden}
 .bad-ean span{flex:1 1 auto;font-variant-numeric:tabular-nums}
 .bad-x2{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
 .bad-x2 .pi{width:18px;height:18px}
-.bad-h{margin:var(--sp-3) var(--sp-1) var(--sp-2);font:700 var(--fs-12)/16px var(--ds-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ds-muted)}
+.bad-h{margin:var(--sp-3) 0 var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}   /* DESIGN: no capitals */
 .bad-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0;padding:var(--sp-0);border-radius:var(--r-md)}
 .bad-chips.bad-need{box-shadow:0 0 0 2px var(--ds-red-t)}
 .bad-chip{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;padding:0 var(--sp-3);border:1px solid var(--ds-border);
@@ -52,8 +54,8 @@ body.bad-open{overflow:hidden}
 .bad-more{background:var(--ds-card);border-style:dashed;border-color:var(--ds-border-2)}
 .bad-err{margin:var(--sp-3) var(--sp-1) 0;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-red-t)}
 .bad-err[hidden]{display:none}
-.bad-go{display:block;width:100%;min-height:52px;margin:var(--sp-4) 0 0;border:0;border-radius:var(--r-lg);background:var(--ds-amber);
-  color:var(--ds-on-amber);font:700 var(--fs-18)/24px var(--ds-sans);cursor:pointer}
+.bad-go{display:block;width:100%;min-height:48px;margin:var(--sp-4) 0 0;border:0;border-radius:var(--r-md);background:var(--ds-amber) linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));
+  color:var(--ds-on-amber);font:700 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
 .bad-go:disabled{opacity:.6;cursor:default}
 .bad-note{margin:var(--sp-3) var(--sp-1) 0;font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-text-2)}
 .bad-terms{color:var(--ds-text)}

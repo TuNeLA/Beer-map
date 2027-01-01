@@ -187,6 +187,7 @@
     var rq = wrap.querySelector(".chief-gi .chief-req"), t = wrap.querySelector(".gpg-rq");
     if (rq && !t) {
       var b = h("button", { type: "button", class: "btn" }, [h("span", { class: "gpg-gl" }), h("span", { class: "gpg-gs", text: T("statusSub") })]);
+      b.insertAdjacentHTML("afterbegin", ic("camera"));   // lane groupslib: the row had no icon, so its small text stood at the right
       b.addEventListener("click", function () {
         var r2 = wrap.querySelector(".chief-gi .chief-req");
         if (r2 && !r2.disabled) r2.click(); else if (r2 && A) A.toast(r2.textContent, { id: "gpg" });

@@ -104,8 +104,10 @@
 .bl-more svg{width:18px;height:18px}
 /* beer rows */
 .bl-list{border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border);overflow:hidden}
-.bl-row{display:grid;grid-template-columns:44px 1fr 16px;gap:var(--sp-3);align-items:center;min-height:64px;padding:var(--sp-2) var(--sp-4);width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bl-row{display:grid;grid-template-columns:44px minmax(0,1fr) 16px;gap:var(--sp-3);align-items:center;min-height:64px;padding:var(--sp-2) var(--sp-4);width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .bl-row+.bl-row{border-top:1px solid var(--ds-border)}
+.bl-row>.bl-chev{grid-column:3}
+.bl-row>span:first-child:not(.bl-pic){grid-column:1 / 3}   /* no picture: the text takes its place (the breweries stood in the 44 px column and broke in the middle of the word) */
 .bl-row b{display:block;font:600 var(--fs-16)/22px var(--ds-sans);overflow-wrap:anywhere}
 .bl-row small{display:block;color:var(--ds-text-2);font-size:var(--fs-14);line-height:20px}
 .bl-chev{width:16px;height:16px;color:var(--ds-muted)}
@@ -152,8 +154,10 @@
 .bl-credit a{color:var(--ds-text-2);display:inline-flex;align-items:center;min-height:32px}
 .bl-acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-top:var(--sp-4)}
 .bl-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans);border:1px solid var(--ds-border-2);background:transparent;color:var(--ds-text);padding:0 var(--sp-3);cursor:pointer}
+#sheet #sheet-body :is(.bl-btn,.bl-write,.bl-more){min-height:48px}   /* DESIGN: a button is 48 px. pnds.css gives every button in a sheet 44 px with more weight */
+@media (max-width:350px){.bl-acts .bl-btn{gap:var(--sp-1);padding:0 var(--sp-1)}}   /* "Tipsa en vän" stays on one line */
 .bl-btn svg{width:20px;height:20px;flex:none}
-.bl-btn.p{background:var(--ds-amber);border-color:var(--ds-amber);color:var(--bl-ink)}
+.bl-btn.p{background:var(--ds-amber) linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));border-color:transparent;color:var(--bl-ink)}
 .bl-btn.on{color:var(--bl-coral);border-color:var(--bl-coral)}
 .bl-btn.on svg path{fill:currentColor}
 .bl-btn.full{width:100%}
@@ -307,7 +311,7 @@
 .bl-addb svg{width:18px;height:18px;flex:none}
 .bl-lead{margin:0 0 var(--sp-3);color:var(--ds-text-2);font:400 var(--fs-16)/22px var(--ds-sans)}
 .bl-cc{margin-top:var(--sp-1)}
-.bl-cc .bl-slink,.bl-bh .who .bl-slink{display:inline-flex;align-items:center;min-height:32px}
+.bl-cc .bl-slink,.bl-bh .who .bl-slink{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:32px}
 .bl-ccrow .bl-cf{width:30px;height:20px;margin:0 var(--sp-1)}
 .bl-cch{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3)}
 .bl-cch b{font:700 var(--fs-18)/24px var(--ds-sans)}
@@ -352,3 +356,67 @@
   linear-gradient(90deg,transparent 36%,var(--bl-fl-white) 36% 64%,transparent 64%),linear-gradient(180deg,transparent 28%,var(--bl-fl-white) 28% 72%,transparent 72%),var(--bl-fl-navy)}
 .bl-cf[data-cc=US]{background:linear-gradient(var(--bl-fl-navy),var(--bl-fl-navy)) 0 0/44% 54% no-repeat,repeating-linear-gradient(180deg,var(--bl-fl-red) 0 15.4%,var(--bl-fl-white) 15.4% 30.8%)}
 /* lane bmui END */
+
+/* lane groupslib START (1 Jan 2027) */
+:root{--bl-fl-lblue:#74acdf; --bl-fl-saff:#ff9933; --bl-fl-wine:#9e3039; --bl-fl-pine:#006847;
+  --bl-glass:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9.2a3 3 0 0 1 1-5.8 4 4 0 0 1 6.6-.7A3 3 0 0 1 15.9 8H17a3 3 0 0 1 3 3v3.5a3 3 0 0 1-3 3h-1V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM16 10v5.5h1a1 1 0 0 0 1-1V11a1 1 0 0 0-1-1z'/%3E%3C/svg%3E")}
+/* a photo on its way: a grey glass on the dark card (was: an empty white box that looked broken) */
+.bl-pic.ph.wait,.bl-pic.ph.bl-big.wait{background:var(--ds-raised)}
+.bl-pic.ph.wait>img{visibility:hidden}
+.bl-pic.ph.wait::before{content:"";width:56%;max-width:56px;aspect-ratio:1;background:var(--ds-border-2);-webkit-mask:var(--bl-glass) center/contain no-repeat;mask:var(--bl-glass) center/contain no-repeat}
+/* one kind of window: the Öl tab stands like the sheets that it opens (edge to edge, down to the bottom). It was a card with gaps at the sides */
+.bs-panel:has(>.bl-in-bs:not([hidden])){left:0;right:0;bottom:0;padding:var(--sp-2) var(--sp-1) 0;border-width:1px 0 0;border-radius:var(--r-xl) var(--r-xl) 0 0}
+.bs-panel:has(>.bl-in-bs:not([hidden]))>.bs-bar{padding:0 var(--sp-3)}
+.bl-brrow small{display:flex;align-items:center;gap:0 var(--sp-1);flex-wrap:wrap}
+/* flags: the other 29 countries of the list had their 2 letters in a box (Tjeckien, 172 beers, was one of them).
+   A few shapes are simple on purpose: the flag is 20 to 36 px wide. ::before = the one mark on it (star, disc, triangle, shield). */
+.bl-cf:is([data-cc=CZ],[data-cc=HR],[data-cc=MX],[data-cc=PT],[data-cc=AR],[data-cc=RU],[data-cc=CN],[data-cc=AU],[data-cc=SK],[data-cc=SG],[data-cc=TH],[data-cc=BO],[data-cc=TR],[data-cc=RS],[data-cc=IN],
+  [data-cc=GR],[data-cc=UG],[data-cc=LU],[data-cc=KR],[data-cc=MT],[data-cc=SI],[data-cc=CI],[data-cc=NC],[data-cc=AL],[data-cc=BR],[data-cc=ZA],[data-cc=CR],[data-cc=LV],[data-cc=NZ])::after{content:none}
+.bl-cf:is([data-cc=MX],[data-cc=CI]){background:linear-gradient(90deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.bl-cf:is([data-cc=HR],[data-cc=AR],[data-cc=RU],[data-cc=SK],[data-cc=BO],[data-cc=RS],[data-cc=IN],[data-cc=LU],[data-cc=SI],[data-cc=NC]){background:linear-gradient(180deg,var(--a) 0 33.4%,var(--b) 33.4% 66.7%,var(--c) 66.7%)}
+.bl-cf:is([data-cc=TH],[data-cc=CR]){background:linear-gradient(180deg,var(--a) 0 16.7%,var(--b) 16.7% 33.3%,var(--c) 33.3% 66.7%,var(--b) 66.7% 83.3%,var(--a) 83.3%)}
+.bl-cf:is([data-cc=CZ],[data-cc=HR],[data-cc=MX],[data-cc=PT],[data-cc=AR],[data-cc=CN],[data-cc=AU],[data-cc=NZ],[data-cc=SK],[data-cc=SI],[data-cc=RS],[data-cc=TR],[data-cc=SG],[data-cc=IN],[data-cc=UG],[data-cc=KR],[data-cc=NC],[data-cc=AL],[data-cc=BR],[data-cc=ZA])::before{
+  content:"";position:absolute;left:var(--x,50%);top:var(--y,50%);width:var(--w,30%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--m)}
+.bl-cf[data-cc=CZ]{background:linear-gradient(180deg,var(--bl-fl-white) 50%,var(--bl-fl-red) 50%)}
+.bl-cf:is([data-cc=CZ],[data-cc=ZA])::before{inset:0 auto 0 0;width:50%;aspect-ratio:auto;transform:none;border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%);background:var(--m,var(--bl-fl-navy))}
+.bl-cf[data-cc=HR]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-navy);--w:28%}
+.bl-cf[data-cc=HR]::before{border-radius:0 0 40% 40%;background:repeating-conic-gradient(var(--bl-fl-red) 0 25%,var(--bl-fl-white) 0 50%) 0 0/50% 50%}
+.bl-cf[data-cc=MX]{--a:var(--bl-fl-pine);--b:var(--bl-fl-white);--c:var(--bl-fl-red);--m:var(--bl-fl-pine);--w:20%}
+.bl-cf[data-cc=PT]{--m:var(--bl-fl-yel);--x:40%;--w:32%;background:linear-gradient(90deg,var(--bl-fl-pine) 40%,var(--bl-fl-red) 40%)}
+.bl-cf[data-cc=AR]{--a:var(--bl-fl-lblue);--b:var(--bl-fl-white);--c:var(--bl-fl-lblue);--m:var(--bl-fl-yel);--w:18%}
+.bl-cf[data-cc=RU]{--a:var(--bl-fl-white);--b:var(--bl-fl-blue);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=SK]{--a:var(--bl-fl-white);--b:var(--bl-fl-blue);--c:var(--bl-fl-red);--m:var(--bl-fl-red);--x:34%;--w:30%}
+.bl-cf[data-cc=SI]{--a:var(--bl-fl-white);--b:var(--bl-fl-blue);--c:var(--bl-fl-red);--m:var(--bl-fl-navy);--x:28%;--y:34%;--w:22%}
+.bl-cf[data-cc=RS]{--a:var(--bl-fl-red);--b:var(--bl-fl-navy);--c:var(--bl-fl-white);--m:var(--bl-fl-red);--x:34%;--w:28%}
+.bl-cf:is([data-cc=SK],[data-cc=SI],[data-cc=RS])::before{border-radius:0 0 50% 50%;box-shadow:0 0 0 1px var(--bl-fl-white)}
+.bl-cf[data-cc=BO]{--a:var(--bl-fl-red);--b:var(--bl-fl-yel);--c:var(--bl-fl-pine)}
+.bl-cf[data-cc=IN]{--a:var(--bl-fl-saff);--b:var(--bl-fl-white);--c:var(--bl-fl-green);--m:radial-gradient(circle,var(--bl-fl-white) 0 46%,var(--bl-fl-navy) 50%);--w:20%}
+.bl-cf[data-cc=LU]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-lblue)}
+.bl-cf[data-cc=NC]{--a:var(--bl-fl-blue);--b:var(--bl-fl-red);--c:var(--bl-fl-green);--m:var(--bl-fl-yel);--x:38%;--w:34%}
+.bl-cf[data-cc=CI]{--a:var(--bl-fl-orange);--b:var(--bl-fl-white);--c:var(--bl-fl-green)}
+.bl-cf[data-cc=TH]{--a:var(--bl-fl-red);--b:var(--bl-fl-white);--c:var(--bl-fl-navy)}
+.bl-cf[data-cc=CR]{--a:var(--bl-fl-navy);--b:var(--bl-fl-white);--c:var(--bl-fl-red)}
+.bl-cf[data-cc=LV]{background:linear-gradient(180deg,var(--bl-fl-wine) 40%,var(--bl-fl-white) 40% 60%,var(--bl-fl-wine) 60%)}
+.bl-cf[data-cc=MT]{background:linear-gradient(90deg,var(--bl-fl-white) 50%,var(--bl-fl-red) 50%)}
+.bl-cf[data-cc=CN]{--m:var(--bl-fl-yel);--x:24%;--y:34%;--w:30%;background:var(--bl-fl-red)}
+.bl-cf[data-cc=CN]::before{border-radius:0;clip-path:polygon(50% 0,62% 36%,100% 36%,69% 58%,81% 95%,50% 72%,19% 95%,31% 58%,0 36%,38% 36%)}
+.bl-cf[data-cc=TR]{--x:42%;--w:38%;background:var(--bl-fl-red)}
+.bl-cf[data-cc=SG]{--x:26%;--y:28%;--w:26%;background:linear-gradient(180deg,var(--bl-fl-red) 50%,var(--bl-fl-white) 50%)}
+.bl-cf:is([data-cc=TR],[data-cc=SG])::before{background:radial-gradient(circle at 68% 50%,transparent 0 52%,var(--bl-fl-white) 56%)}
+.bl-cf[data-cc=KR]{--m:linear-gradient(200deg,var(--bl-fl-red) 50%,var(--bl-fl-blue) 50%);--w:36%;background:var(--bl-fl-white)}
+.bl-cf[data-cc=UG]{--m:var(--bl-fl-white);--w:26%;background:repeating-linear-gradient(180deg,var(--bl-fl-black) 0 16.7%,var(--bl-fl-yel) 16.7% 33.3%,var(--bl-fl-red) 33.3% 50%)}
+.bl-cf[data-cc=AL]{--w:44%;--m:var(--bl-fl-black);background:var(--bl-fl-red)}
+.bl-cf[data-cc=AL]::before{border-radius:0;clip-path:polygon(50% 18%,64% 0,70% 16%,100% 10%,88% 62%,64% 66%,50% 100%,36% 66%,12% 62%,0 10%,30% 16%,36% 0)}
+.bl-cf[data-cc=BR]{--w:76%;--m:radial-gradient(circle,var(--bl-fl-blue) 0 26%,var(--bl-fl-yel) 28%);background:var(--bl-fl-green)}
+.bl-cf[data-cc=BR]::before{border-radius:0;aspect-ratio:10/7;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.bl-cf[data-cc=ZA]{--m:var(--bl-fl-black);background:linear-gradient(180deg,var(--bl-fl-red) 32%,var(--bl-fl-white) 32% 39%,var(--bl-fl-pine) 39% 61%,var(--bl-fl-white) 61% 68%,var(--bl-fl-navy) 68%)}
+.bl-cf[data-cc=ZA]::before{width:38%}
+.bl-cf[data-cc=GR]{background:linear-gradient(90deg,transparent 15%,var(--bl-fl-white) 15% 22%,transparent 22%) 0 0/100% 55.5% no-repeat,linear-gradient(180deg,transparent 40%,var(--bl-fl-white) 40% 60%,transparent 60%) 0 0/37% 55.5% no-repeat,
+  linear-gradient(var(--bl-fl-blue),var(--bl-fl-blue)) 0 0/37% 55.5% no-repeat,repeating-linear-gradient(180deg,var(--bl-fl-blue) 0 11.1%,var(--bl-fl-white) 11.1% 22.2%)}
+.bl-cf:is([data-cc=AU],[data-cc=NZ]){--s:var(--bl-fl-white);background:radial-gradient(circle at 78% 24%,var(--s) 0 1px,transparent 1.5px),radial-gradient(circle at 66% 48%,var(--s) 0 1px,transparent 1.5px),
+  radial-gradient(circle at 88% 44%,var(--s) 0 1px,transparent 1.5px),radial-gradient(circle at 78% 78%,var(--s) 0 1px,transparent 1.5px),var(--bl-fl-navy)}
+.bl-cf[data-cc=NZ]{--s:var(--bl-fl-red)}
+.bl-cf:is([data-cc=AU],[data-cc=NZ])::before{inset:0 50% 50% 0;width:auto;aspect-ratio:auto;transform:none;border-radius:0;background:linear-gradient(90deg,transparent 42%,var(--bl-fl-red) 42% 58%,transparent 58%),linear-gradient(180deg,transparent 36%,var(--bl-fl-red) 36% 64%,transparent 64%),
+  linear-gradient(90deg,transparent 32%,var(--bl-fl-white) 32% 68%,transparent 68%),linear-gradient(180deg,transparent 22%,var(--bl-fl-white) 22% 78%,transparent 78%)}
+/* lane groupslib END */
+.bl-card>.bl-tags{margin-left:calc(-1 * var(--sp-2))}   /* the first dot stands under the words above it */

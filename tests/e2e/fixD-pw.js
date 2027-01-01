@@ -151,7 +151,7 @@ const R = (r) => r ? { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.ro
         await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].find((x) => /^Skapa grupp$/.test(x.textContent.trim())); if (b) b.click(); });
         await page.waitForSelector("#gname-inp", { timeout: 8000 }).catch(() => {});
         await page.fill("#gname-inp", "Fredagsgänget");
-        await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].reverse().find((x) => /^Skapa grupp$/.test(x.textContent.trim())); if (b) b.click(); });
+        await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].reverse().find((x) => /^Skapa$/.test(x.textContent.trim())); if (b) b.click(); });   // lane groupslib: the title says "Skapa grupp", the button "Skapa"
         await page.waitForSelector(".jn-to", { timeout: 8000 }).catch(() => {});
         await wait(page, 600);
         const to = await page.evaluate(() => (document.querySelector(".jn-to") || {}).textContent || "");

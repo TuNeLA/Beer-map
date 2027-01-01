@@ -2,7 +2,7 @@
 // usage: node hands-pw.js <port> [parts, comma list] [wk]     wk = WebKit, the iPhone engine (no map there: 5 of the 6 round buttons)
 //   rail    T1-buttons 4 + 18: the touch area of the 6 round map buttons (52 px, no gap, out to the glass), right and left hand, 360 / 390 / 430 px
 //   iphone  R12-design 6.1: the page ends 47 px too early on the Home Screen → ÖL! stands 34 px lower; Safari, Android and a healthy page do not change
-//   start   T1-buttons 15: "Kör!" and "Fortsätt" (invite page) are grey but alive: "Välj året du är född."; 18+ stays closed (more: safe-pw.js)
+//   start   T1-buttons 15: "Kör!" and "Fortsätt" (invite page) are grey but alive: "Skriv året med fyra siffror."; 18+ stays closed (more: safe-pw.js)
 //   clock   T1-buttons 3: a tap on the ÖL! clock says when the pause ends; a hold opens the sheet as before
 //   voice   T1-buttons 12: hold + lift = sent; slide away = thrown away (the old code SENT it); tap = Släng / Skicka; a phone call = thrown away; 5 s = it waits
 //   checkin T1-buttons 1: "Checka in" has Ångra for 10 s, the group hears of it after that; the phone is locked = at once; Ångra = never
@@ -121,17 +121,17 @@ async function start(b) {
   await page.waitForSelector("#sf-age-year", { timeout: 15000 }).catch(() => {}); await wait(page, 400);
   const sel = "#intro-body button", s0 = await look(page, sel); ok("start page: Kör! is grey and alive", s0.grey && !s0.dead, s0);
   await tap(page, "#intro-body .btn-amber"); await wait(page, 300);
-  const s1 = await look(page, sel); ok("a tap with no year: 'Välj året du är född.' right under the year, an amber frame, no toast, the page stays", s1.line === "Välj året du är född." && s1.under && s1.frame === "solid" && !s1.toast && s1.year && s1.age === null, s1);
-  await page.selectOption("#sf-age-year", "1990"); await wait(page, 200);
-  const s2 = await look(page, sel); ok("born 1990: the line and the frame go, Kör! is amber", !s2.grey && s2.line !== "Välj året du är född." && s2.frame !== "solid" && s2.age === "1", s2);
+  const s1 = await look(page, sel); ok("a tap with no year: 'Skriv året med fyra siffror.' right under the year (four digits: lane groupslib), no toast, the page stays", s1.line === "Skriv året med fyra siffror." && s1.under && !s1.toast && s1.year && s1.age === null, s1);
+  await page.fill("#sf-age-year", "1990"); await wait(page, 200);
+  const s2 = await look(page, sel); ok("born 1990: the line goes, Kör! is amber, nothing is decided before the button", !s2.grey && s2.line === "" && s2.age === null, s2);
   await page.click("#intro-body .btn-amber"); await wait(page, 700);
   ok("… and Kör! goes on", await page.evaluate(() => !document.getElementById("sf-age-year"))); ok("no errors", errs.length === 0, errs); await ctx.close();
   // the invite page
   ({ ctx, page, errs } = await open(b, { clean: true, map: false, q: "?join=ABC234&by=Lisa", rpc: { link_preview: () => ({ ok: true, kind: "join", name: "Ludvika Lager", members: 6, ute: 3, faces: [] }), join_preview: () => ({ ok: true, name: "Ludvika Lager", members: 6, member: false, out: 3, faces: [] }), join_group: () => ({ id: "11111111-2222-3333-4444-555555555555", name: "Ludvika Lager", code: "ABC234" }) } }));
   await page.waitForSelector(".jn-joinbtn", { timeout: 30000 }).catch(() => {}); await page.fill("#jn-name", "Nisse").catch(() => {}); await page.click(".jn-joinbtn").catch(() => {}); await page.waitForSelector(".jn-age-go", { timeout: 8000 }).catch(() => {});
   await tap(page, ".jn-age-go"); await wait(page, 300);
-  const j1 = await look(page, ".jn-age button"); ok("invite page: a tap on the grey Fortsätt says what is missing; no join yet", j1.grey && !j1.dead && j1.line === "Välj året du är född." && j1.year && j1.age === null, j1);
-  await page.selectOption("#sf-age-year", "1990").catch(() => {}); await wait(page, 200); await page.click(".jn-age-go").catch(() => {}); await wait(page, 1200);
+  const j1 = await look(page, ".jn-age button"); ok("invite page: a tap on the grey Fortsätt says what is missing; no join yet", j1.grey && !j1.dead && j1.line === "Skriv året med fyra siffror." && j1.year && j1.age === null, j1);
+  await page.fill("#sf-age-year", "1990").catch(() => {}); await wait(page, 200); await page.click(".jn-age-go").catch(() => {}); await wait(page, 1200);
   ok("invite page: born 1990 → Fortsätt goes on", await page.evaluate(() => !document.querySelector(".jn-age"))); ok("no errors", errs.length === 0, errs); await ctx.close();
   // the same rule for two other grey buttons: "Skicka inbjudan" and "Lägg till ställe"
   ({ ctx, page, errs } = await open(b, { map: false, rpc: { invite_create: () => ({ id: 1 }), suggest_place: () => ({ ok: true }) } }));

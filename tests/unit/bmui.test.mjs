@@ -85,7 +85,8 @@ test("countries and breweries for the browse pages", () => {
   assert.equal(B.flag("<x>"), "");
   const br = B.breweryList();
   assert.ok(br.length > 100 && br.every((x) => x.n >= 2));
-  assert.ok(br.every((x, i) => i === 0 || br[i - 1].k <= x.k), "A-Ö");
+  const num = (x) => /^[0-9]/.test(x.k);   // lane groupslib: A-Ö first, then the names that start with a number (the list began with "11 Paralleli", "1664", "1897")
+  assert.ok(br.every((x, i) => i === 0 || (num(br[i - 1]) === num(x) ? br[i - 1].k <= x.k : num(x))), "A-Ö");
 });
 
 test("the typo distance: swaps count 1, a word start counts", () => {

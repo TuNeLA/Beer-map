@@ -1,0 +1,161 @@
+/* PintsNow — the group pages, the call-out, the cheers hour, the spinner and the invite page as one app (lane groupslib, 1 Jan 2027).
+   js/grouplook.js, js/rally.js, js/app-groups.js, js/skal.js, js/rundan.js, js/join.js. Tokens only.
+   Order trap: js/ds.js puts ds.css and pnds.css LAST at run time. A rule here with the same weight as a rule there loses: give it more weight. */
+:root{--gl-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1206' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+
+/* 1 · a tick box: ONE look (it was a sharp amber square, a grey box of the browser, or a blue one) */
+:is(.rl-loc,.rnd-check,.ws-name,.du-open,.pn-check,.sf-also,.acct-check,.age-row,.hf-people label) input[type="checkbox"]:not([hidden]),.oi-cb{
+  -webkit-appearance:none;appearance:none;display:block;flex:0 0 24px;width:24px;height:24px;margin:0;border:2px solid var(--ds-muted);border-radius:var(--r-sm);background:transparent;cursor:pointer}
+:is(.rl-loc,.rnd-check,.ws-name,.du-open,.pn-check,.sf-also,.acct-check,.age-row,.hf-people label) input[type="checkbox"]:checked,.oi-cb:checked{border-color:var(--ds-amber);background:var(--ds-amber) var(--gl-check) center/18px no-repeat}
+:is(.rl-loc,.age-row) input[type="checkbox"]:checked::after{content:none}
+/* the whole row takes the tap */
+#sheet-body :is(.rl-loc,.rnd-check){display:flex;align-items:center;gap:var(--sp-3);min-height:56px;margin:var(--sp-3) 0 0;padding:var(--sp-2) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);
+  color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
+#sheet-body :is(.rl-loc,.rnd-check)>span{display:inline-flex;align-items:center;gap:var(--sp-2);order:-1;flex:1 1 auto;min-width:0}
+#sheet-body :is(.rl-loc,.rnd-check)>span>svg{flex:0 0 20px;width:20px;height:20px;margin:0;color:var(--ds-text-2)}
+
+/* the big amber button of a sheet: a glow that is as wide as the button (the sheet cut the old one off at both sides: a square shadow) */
+#sheet-body :is(.btn-block.btn-amber,.sk-start.ready){box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 14px -12px var(--ds-amber)}
+
+/* 2 · the group page: the views "Ikväll" and "Om gruppen" */
+#sheet .gitem:not(.gcard)>div.gp.gpg:not([data-gv="home"])>.gpg-ph{display:block !important;position:static;order:-5}
+#sheet .gpg>.gpg-ph .gpg-ph-t{font:600 var(--fs-14)/20px var(--ds-sans) !important;color:var(--ds-muted) !important}
+#sheet .gpg[data-gv="plus"]>.gp-h[data-s="1"]{display:none !important}   /* the title says "Ikväll" */
+#sheet .gpg>.gp-h{padding:0 !important;margin-bottom:var(--sp-1) !important}   /* the labels stand over each other */
+#sheet .gpg[data-gv="plus"]>.fm-gi>.fm-gbtn::after{margin-top:0}   /* its arrow stood 8 px too high */
+#sheet .gpg.gpg.sa-gpc-a>.pn-gp-mem{border-top:1px solid var(--ds-border) !important}   /* a loose blue line over "4 ute nu" */
+#sheet .gpg[data-gv="info"]>.gmain{display:none !important}   /* the name stands at the top, the members have their own row */
+#sheet .gitem:not(.gcard)>div.gp.gpg>.g-gmute{grid-column:1 / -1 !important;justify-content:space-between;align-items:center;gap:var(--sp-4);min-height:56px;padding:var(--sp-3) var(--sp-4);background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--r-lg)}   /* the word broke in two: "Spelinbjudning-ar" */
+#sheet .gpg>.g-gmute[hidden]{display:none !important}
+#sheet .gpg>.g-gmute>span{flex:1 1 auto;min-width:0;font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
+#sheet .gpg>.g-gmute small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.gitem:not(.gcard)>div.gp>.chief-gi{display:block;padding:var(--sp-3) var(--sp-4)}   /* five blocks stood side by side, one syllable on each line, the button lay on the text */
+#sheet .gpg .chief-req{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:52px;margin:var(--sp-3) 0 0;white-space:normal}
+#sheet .gpg .chief-req.btn-amber svg{color:inherit !important}
+#sheet .gpg .chief-req.btn-amber{background:var(--ds-amber) linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber)) !important;border-color:transparent !important;color:var(--ds-on-amber) !important}
+
+/* 3 · the call-out (js/rally.js) */
+.rl-msgs{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-4)}
+#sheet-body .rl-msg{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--sp-3);align-items:start;margin:0;padding:0;border:0;border-radius:0;background:none}
+.rl-face{display:grid;place-items:center;min-width:32px;min-height:32px}
+.rl-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--sp-2);color:var(--ds-text)}
+.rl-who b{font:700 var(--fs-16)/22px var(--ds-sans)}
+.rl-who small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+#sheet-body .rl-say{margin:var(--sp-1) 0 0;font:600 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
+#sheet-body .many .rl-say{font:400 var(--fs-16)/22px var(--ds-sans)}
+.rl-places .pi-lead{margin-right:0}   /* the chip has its own gap */
+.rl-stack-h{margin:0 0 var(--sp-3);font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-amber-t)}
+.rl-msg-x{display:grid;place-items:center;width:44px;height:44px;margin:calc(-1 * var(--sp-2)) calc(-1 * var(--sp-2)) 0 0;padding:0;border:0;background:none;color:var(--ds-muted);cursor:pointer}
+.rl-msg-x svg,.rl-place svg{width:20px;height:20px}
+.rl-place{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0 0;color:var(--ds-text-2);font:400 var(--fs-16)/22px var(--ds-sans)}
+.rl-place svg{flex:0 0 20px;color:var(--ds-amber-t)}
+.rl-answers{display:grid;gap:var(--sp-2);margin:var(--sp-5) 0 0}
+.rl-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+#sheet #sheet-body :is(.rl-send,.rnd-go){min-height:48px}
+#sheet #sheet-body .rl-ans{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:48px;margin:0;font:600 var(--fs-16)/22px var(--ds-sans)}
+#sheet-body .rl-ans-yes.on{background:var(--ds-green) !important;border-color:var(--ds-green) !important;color:var(--on-green) !important}
+#sheet-body .rl-pair>.rl-ans.on{background:var(--ds-amber-soft);border-color:var(--ds-amber-t);color:var(--ds-amber-t)}
+#sheet-body .rl-ans svg{width:20px;height:20px;margin:0}
+.rl-go{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;margin:var(--sp-5) 0 var(--sp-2)}
+.rl-faces{display:flex;flex:none}
+.rl-faces>*+*{margin-left:calc(-1 * var(--sp-2))}
+.rl-go-t{display:flex;flex-direction:column;min-width:0}
+#sheet-body .rl-big{margin:0;text-align:left;font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-green-t)}
+.rl-go.none .rl-big{font-weight:400;color:var(--ds-muted)}
+.rl-names{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2);overflow-wrap:anywhere}
+.rl-row{text-decoration:none;color:var(--ds-text)}
+.rl-row small[hidden]{display:none}
+.rl-rows>.row{margin:0 !important;display:block}
+#sheet #sheet-body .rl-rows .cd-share{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3);width:100%;min-height:72px;margin:0;padding:0 var(--sp-4);border:0;border-radius:0;background:none;color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans);text-align:left}
+#sheet-body .rl-rows .cd-share svg{width:24px;height:24px;margin:0;color:var(--ds-text-2)}
+.rl-eta{margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
+#sheet-body .rl-eta-list{margin:var(--sp-3) 0 0;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.rl-end{display:block;margin:var(--sp-4) auto 0;min-height:44px}
+#sheet-body .rl-hint{margin:var(--sp-2) 0 0;font-size:var(--fs-14);line-height:20px}
+
+/* 4 · Skåltimmen and the spinner (js/skal.js, js/rundan.js) */
+.sk-hero.idle .sk-hero-t,.sk-hero.idle::before,.sk-hero.idle::after{display:none}   /* the title of the sheet says it */
+.sk-hero.idle{padding:var(--sp-5) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text)}   /* calm: the only amber on the page is the button */
+.sk-hero.idle .sk-hero-k{opacity:1;color:var(--ds-muted);font:600 var(--fs-14)/20px var(--ds-sans);letter-spacing:0}
+.sk-hero.idle .sk-hero-s{margin-top:var(--sp-1);font:400 var(--fs-16)/24px var(--ds-sans)}
+.sk-cap{align-items:center;min-height:32px;line-height:20px}
+.sk-grid:has(>.sk-cell:nth-child(4):last-child),.sk-grid:has(>.sk-cell:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}   /* four photos = two and two, not three and one */
+.sk-hero-k svg,.sk-hero-t svg,.sk-l svg,.sk-rnd-t svg,.rnd-cell svg,.sk-cap svg{width:1.15em;height:1.15em;margin-right:var(--sp-1)}
+#sheet #sheet-body :is(.sk-start,.sk-last){min-height:48px;font:600 var(--fs-16)/22px var(--ds-sans);letter-spacing:0}
+#sheet-body .sk-start.ready{background:var(--ds-amber) linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber)) !important;border-color:transparent !important;color:var(--ds-on-amber) !important}
+.sk-rnd{border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);background:var(--ds-card);border:1px solid var(--ds-border)}
+.sk-rnd-t small{font-size:var(--fs-14);line-height:20px}
+.rnd-who .rnd-pp{justify-content:center}
+@media (prefers-reduced-motion:reduce){.rl-go *{transition:none}}
+
+/* 5 · the page of a friend's link (js/join.js, js/joinlook.js): faces at the top, one line of facts, no empty space in the middle */
+.jn-card>.jn-big{display:flex;justify-content:center;align-items:center;min-height:76px;margin:var(--sp-3) 0 0;font-size:0;line-height:1}   /* 76 px are kept from the first frame: nothing jumps when the faces come */
+.jn-big>.pnav{flex:none}
+.jn-big>.pnav+.pnav{margin-left:calc(-1 * var(--sp-3))}
+.jn-big>.pnav:not(.pnav-out){box-shadow:0 0 0 2px var(--ds-bg)}
+.jl-ic{display:grid;place-items:center;width:72px;height:72px;border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.jl-ic svg{width:36px;height:36px}
+.jn-wel .jn-faces,.jn-sub svg,.jn-evmaybe svg{display:none}   /* the faces stand at the top; the words say the rest */
+.jl-facts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--sp-1) var(--sp-4);min-height:24px;color:var(--ds-text-2);font:400 var(--fs-16)/24px var(--ds-sans)}
+.jn-join .jl-facts>.jn-prev,.jn-join .jl-facts>.jn-prev[hidden]{display:contents !important}
+.jl-facts .jn-ev-n{order:1;gap:var(--sp-2);font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jl-facts .jn-ev-n svg{display:none}
+.jl-facts .jn-ev-n[data-n]::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--ds-green)}
+.jn-join .jl-facts>.jn-mem{order:2;min-height:0;font:inherit;color:inherit}
+.jn-join .jl-facts>.jn-mem[hidden]{display:none !important}
+.jl-facts .jn-mem svg{width:18px;height:18px;margin-right:var(--sp-1);vertical-align:-3px;color:var(--ds-muted)}
+.jn-wel .jn-ev-w{display:grid;gap:var(--sp-1);margin:var(--sp-1) 0}
+.jl-l{display:flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.jl-l svg{flex:0 0 20px;width:20px;height:20px;color:var(--ds-amber-t)}
+.jn-then,.jn-sub,.jn-priv{text-wrap:balance}   /* no single word on the last line */
+.jl-facts .jn-who{order:3;flex:1 0 100%}
+.jn-wel:not(.jn-join) .jn-prev:not([hidden]){gap:var(--sp-1);margin:0;padding:var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
+.jn-wel .jn-ev-t{font:600 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text)}
+.jn-wel .jn-ev-w{font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text-2)}
+.jn-wel:not(.jn-join) .jn-ev-n{font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.jn-join .jn-18{display:none}   /* the question about your age comes next: no limit on the screen before it */
+.jn-donebox{margin:0;padding:var(--sp-4);border-radius:var(--r-lg)}
+.jn-donebox .jn-done-h svg{flex:none;margin:2px 0 0}
+.jn-donebox .jn-done-h{display:flex;align-items:flex-start;gap:var(--sp-2);margin:0;font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jn-donebox .jn-code{display:block;width:100%;margin:var(--sp-3) 0 0;padding:var(--sp-3) 0 0;border:0;border-top:1px solid var(--ds-border);border-radius:0;text-align:left;line-height:20px;color:var(--ds-text-2)}
+.jn-join .jn-card:has(.jn-donebox)>.jn-sub{display:none}   /* "Du är med i Ludvika Lager!" says it */
+
+/* 6 · the first start: the same title letters and the same round numbers as on the invite page; no "18" sign over the question */
+#intro .intro-h{font:400 var(--fs-28)/34px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-text)}
+.intro-steps .is-n{width:32px;height:32px;border-radius:var(--r-pill);background:var(--ds-amber);color:var(--ds-on-amber);font:700 var(--fs-16)/1 var(--ds-sans)}
+#intro-body:has(.sf-age)>.intro-big{display:none}
+#intro .intro-privlink{text-decoration:none}   /* the line started under the empty space after the lock */
+
+/* 7 · the card after the fifth drink (js/fx.js, js/extras.js): the taxi buttons have the shape of all other buttons (they were sharp, with a white frame) */
+.takeover .to-taxi{justify-content:center;min-height:48px;border:1px solid transparent;border-radius:var(--r-md);background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));color:var(--ds-on-amber);font:600 var(--fs-16)/22px var(--ds-sans)}
+.takeover .to-taxi.taxi-uber{border-color:var(--ds-border-2);background:transparent;color:var(--ds-text)}
+.takeover.fx-tk.tk-care .taxi-row>.to-taxi{flex:1 1 auto}
+.takeover.fx-tk.tk-care .to-act.to-act{flex:1 1 140px;min-height:48px;margin:0}   /* two equal buttons under the taxi; both rows go from edge to edge */
+
+/* 8 · Medlemmar: one calm row for each person ("Vän" stands at the right, "Skjuts?" is a button), no empty space over the list */
+#sheet-body>.row:first-child:has(+h3+.st-list){display:none}   /* only the old hidden "Tillbaka" is in it: ‹ is in the head */
+#sheet-body>.row:first-child+h3:has(+.st-list){margin-top:0 !important}
+#sheet-body .st-list>.st-row.me{background:none !important}   /* the word "Du" says it; the amber tint looked like a switched-off row */
+#sheet-body .st-main:has(>.f2-slot>.f2-chip){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-1) var(--sp-2)}   /* "Vän" stands beside the name */
+#sheet-body .st-main:has(>.f2-slot>.f2-chip)>*{grid-column:1 / -1}
+#sheet-body .st-main:has(>.f2-slot>.f2-chip)>.st-name.st-name{grid-column:1}
+#sheet-body .st-main>.f2-slot.f2-slot:has(>.f2-chip){grid-column:2;grid-row:1;align-self:center;margin:0}
+#sheet-body .st-row .skj-ask-t{min-height:44px;margin:var(--sp-1) 0 0;padding:0 var(--sp-4);border:1px solid var(--ds-border-2);border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text)}
+
+/* 9 · the list of my groups: an event has the same row as a group */
+.evc-list{border:1px solid var(--ds-border);border-radius:var(--r-lg)}
+#sheet #sheet-body .evc-row{min-height:72px}
+.evc-row-i{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);background:var(--pn-acc-event-bg);color:var(--pn-acc-event)}
+.evc-row-i svg{width:22px;height:22px;margin:0}
+.evc-row-t small{font-size:var(--fs-14);line-height:20px}
+
+/* 10 · the map after the first start: the word under a round button does not touch the button */
+html body.mn-rail-lbl .mn-rail-l{top:calc(100% + 4px)}
+
+/* 11 · a very narrow phone (320 px; also an iPhone with the zoomed display): nothing lies on a button, no word is cut */
+@media (max-width:350px){
+  #sheet .gpg.gpg.sa-gpc-a[data-gv="home"]>.gmain::before,#sheet .gpg.gpg.sa-gpc-a[data-gv="home"]>.gmain::after{display:none}
+  #sheet .gitem:not(.gcard)>div.gp.gpg.gpg.gpg[data-gv="home"]>.pn-gp-code{left:var(--sp-4)}
+  #sheet .tabs.inv-tabs>button svg{display:none}
+  .jn-evbtns .jn-btn{padding-inline:var(--sp-2)}
+}

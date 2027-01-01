@@ -122,9 +122,8 @@ async function open(browser, o = {}) {
       await page.fill("#jn-name", "Nisse"); await page.click(btn); await wait(page, 600);
       if (kind === "join") {   // ds59: 18+ before the join; the names show once 18+ is known
         ok("join 2 18+ asked before the join (no join_group yet)", await page.evaluate(() => !!document.querySelector(".jn-age")) && !called("join_group", () => true));
-        await page.selectOption("#sf-age-year", "1990"); await wait(page, 300);
-        ok("join 2 names show after 18+", /I gänget: Anton, Lisa, Oskar och 2 till/.test(await page.textContent("#jn-wel")));
-        await page.click(".jn-age-go");
+        await page.fill("#sf-age-year", "1990"); await page.click(".jn-age-go"); await wait(page, 500);   // lane groupslib: the button decides, not the year
+        ok("join 2 names show after 18+", /I (gänget|gruppen): Anton, Lisa, Oskar och 2 till/.test(await page.textContent("#jn-wel")));
       }
       await wait(page, 2500);
       ok(kind + " 2 the tap made the account and answered", auth.length > 0 && (kind === "join" ? called("join_group", (b) => b.p_display_name === "Nisse") : called("ev_join", (b) => b.p_name === "Nisse")), { auth: auth.length });

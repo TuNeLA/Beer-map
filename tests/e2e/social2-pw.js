@@ -152,7 +152,7 @@ const shot = (page, n) => page.screenshot({ path: SP + "ui-testshots/social2-" +
     if (kind === "join") {
       await page.click(".jn-joinbtn"); await wait(page, 500);
       ok("join: [ds59] 18+ asked BEFORE the join", await vis(page, ".jn-age") && !calls.some((c) => c[0] === "join_group"));
-      await page.selectOption("#sf-age-year", "1990"); await wait(page, 300); await page.click(".jn-age-go");
+      await page.fill("#sf-age-year", "1990"); await wait(page, 300); await page.click(".jn-age-go");
     } else await page.click(".jn-evyes");
     await wait(page, 1500);
     const t2 = await page.textContent("#jn-wel");
