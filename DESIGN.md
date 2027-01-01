@@ -642,6 +642,8 @@ Följ mig hem, Skåltimmen …). No ÖL! on the group page: ÖL! lives on the ma
 - The year of birth = four drawn boxes over one real number field + the page's own button. Nothing decides before the button, and the limit
   is not on the screen before the answer (`SAFETY.ageWidget`, all four places).
 - A page from a friend's link starts with faces (PN.pnav 72), never with an emoji. Before the 18+ answer only first letters (`js/joinlook.js`).
+- The glow of a full-width amber button in a sheet is not wider than the button (the sheet cuts a wider one off: a square shadow).
+- Order of the styles: `js/ds.js` puts `ds.css` and `pnds.css` at the end of the page. A rule in an other file needs MORE weight than theirs.
 
 ## Joining a group (ds59, night-3 sim)
 
