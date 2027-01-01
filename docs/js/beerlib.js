@@ -89,6 +89,7 @@
     if (!o.id || !o.name || data.byId[o.id]) return null;
     o.id = String(o.id); o._nm = norm(o.name); o._br = norm(o.brewery || ""); o._n = (o._nm + " " + o._br).trim();
     if (o.country) o.country = String(o.country).toUpperCase();
+    if (o._br) { var nm1 = data.brn || (data.brn = {}); o.brewery = nm1[o._br] = nm1[o._br] || o.brewery; }   // one brewery, one spelling (the first seen): not "Brutal Brewing" and "Brutal brewing"
     data.beers.push(o); data.byId[o.id] = o; return o;
   }
   function addRows(b) {
@@ -141,8 +142,10 @@
   function fixPics(root) {
     [].forEach.call(root.querySelectorAll("img[data-bl-st]"), function (im) {
       if (im.__bl) return; im.__bl = 1;
+      var w = im.parentNode, here = function () { if (w) w.classList.remove("wait"); };
+      if (w && !(im.complete && im.naturalWidth)) { w.classList.add("wait"); im.addEventListener("load", here); }   // a grey glass until the photo is here (beerlib.css), not an empty white box
       im.addEventListener("error", function () {
-        var s = im.getAttribute("data-bl-st"), p = im.parentNode;
+        var s = im.getAttribute("data-bl-st"), p = im.parentNode; here();
         if (p) { p.classList.remove("ph"); p.innerHTML = s ? styleImg(s, "") : ic("beer"); }
       });
     });
@@ -494,8 +497,14 @@
       return getJSON(BASE + "c/" + cc.toLowerCase() + ".json").then(function (c) { addRows(c); d.got[cc] = 1; ccList = null; return d; }, function () { d.got[cc] = 1; return d; });
     }).then(function (d) { return d.beers.filter(function (b) { return b.country === cc; }).sort(function (a, b) { return (a.group | 0) - (b.group | 0) || (a._nm < b._nm ? -1 : 1); }); });
   }
-  function breweries() {   // [{name, n}] A-Ö, breweries with 2+ beers (one spelling: the first seen)
-    var by = {}; data.beers.forEach(function (b) { if (!b._br) return; var x = by[b._br] || (by[b._br] = { name: b.brewery, k: b._br, n: 0, se: 0 }); x.n++; if ((b.group | 0) === 0) x.se++; });
+  // [{name, n, b, cc}] A-Ö, breweries with 2+ beers. b = the beer whose picture stands for the brewery; cc = its land, only when 4 of 5 beers with a land agree
+  function breweries() {
+    var by = {}; data.beers.forEach(function (b) {
+      if (!b._br) return; var x = by[b._br] || (by[b._br] = { name: b.brewery, k: b._br, n: 0, se: 0, b: b, _c: {}, _cn: 0 });
+      x.n++; if ((b.group | 0) === 0) x.se++; if (hasPic(b) && !hasPic(x.b)) x.b = b;
+      if (b.country) { x._cn++; x._c[b.country] = (x._c[b.country] | 0) + 1; }
+    });
+    Object.keys(by).forEach(function (k) { var x = by[k]; Object.keys(x._c).forEach(function (c) { if (x._c[c] >= x._cn * 0.8) x.cc = c; }); });
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (x) { return x.n >= 2; }).sort(function (a, b) { return a.k < b.k ? -1 : 1; });
   }
   function breweryBeers(k) { return data.beers.filter(function (b) { return b._br === k; }).sort(function (a, b) { return (a.group | 0) - (b.group | 0) || (a._nm < b._nm ? -1 : 1); }); }
