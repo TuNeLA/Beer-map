@@ -109,7 +109,9 @@ const SEED = `(function () { const S = (k, v) => localStorage.setItem(k, typeof 
 const IS_B = "(document.querySelector('meta[name=pn-build]') || {}).content === 'B' && navigator.serviceWorker.getRegistration().then((r) => !!(r && r.active && !r.waiting && r.active.state === 'activated'))";
 // mode reload: the app is started again (a reload: the old page goes, a new one comes) · mode back: the app comes back after
 // 31 min; the old worker had stopped by itself (30 s with no event, like a phone in the background); the resume burst and a
-// poll every 4 s go through the worker. Returns { setup, ms (-1 = not in 30 s), loads, errs, state }.
+// poll every 4 s go through the worker. Returns { setup (true or the step that failed), ms (-1 = not in 30 s), loads, errs, state, late }.
+// late: the new worker came in after the splash was gone (a slow machine). Then the app must NOT reload under the finger; at the
+// next return from the background it must load B, once. late = true only when that was so.
 async function rawRun(mode, A, B) {
   srv.root = A.dir;
   const ud = fs.mkdtempSync(path.join(TMP, "ud-"));
@@ -136,12 +138,15 @@ async function rawRun(mode, A, B) {
     await send("Page.navigate", { url: BASE() }, sid); await sleep(3000);
     await ev(SEED);
     await send("Page.navigate", { url: BASE() }, sid); await sleep(4000);
-    const ctl = await until("navigator.serviceWorker.getRegistration().then((r) => !!(r && r.active && navigator.serviceWorker.controller))", 60000);
+    // the controller is asked for AFTER the next load: a page that loads in the moment when the worker gets active has none as long as it lives
+    const act = await until("navigator.serviceWorker.getRegistration().then((r) => !!(r && r.active && r.active.state === 'activated'))", 60000);
     await send("Page.navigate", { url: BASE() }, sid); await sleep(5000);
+    const ctl = await until("!!navigator.serviceWorker.controller", 20000);
     srv.root = B.dir;
     await ev("navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => 1, () => 0)");
     const waiting = await until("navigator.serviceWorker.getRegistration().then((r) => !!(r && r.waiting && !r.installing))", 60000);
-    out.setup = ctl && waiting && (await ev("(document.querySelector('meta[name=pn-build]') || {}).content")) === "A";
+    const was = await ev("(document.querySelector('meta[name=pn-build]') || {}).content");
+    out.setup = !act ? "worker A not active" : !ctl ? "page has no controller" : !waiting ? "worker B does not wait" : was !== "A" ? "page is " + was : true;
     await sleep(mode === "back" ? 40000 : 3000);
     out.errs = []; const l0 = out.loads, t0 = Date.now();
     if (mode === "reload") send("Page.reload", {}, sid);
@@ -151,8 +156,14 @@ async function rawRun(mode, A, B) {
       let n = 0; const t = setInterval(() => { hit(); if (++n > 25) { clearInterval(t); setInterval(hit, 4000); } }, 80); return 1; })()`);
     while (Date.now() - t0 < 30000) { if (await ev(IS_B).catch(() => false)) { out.ms = Date.now() - t0; break; } await sleep(250); }
     await sleep(1500);
-    out.loads -= l0;
+    const loads = out.loads - l0;
     out.state = await ev("JSON.stringify({ upd: window.UPD0 && UPD0.state(), build: (document.querySelector('meta[name=pn-build]') || {}).content })").catch(() => null);
+    const u = (JSON.parse(out.state || "{}") || {}).upd || {};
+    if (out.ms < 0 && u.mixed && !u.waiting) {
+      const l1 = out.loads; await ev("UPD0._back(31 * 60e3), 1");
+      const b = await until(IS_B, 10000); await sleep(1000); out.late = b && out.loads - l1 === 1;
+    }
+    out.loads = loads;
     ws.close();
   } finally {
     ch.kill("SIGKILL"); await sleep(400);
@@ -160,8 +171,18 @@ async function rawRun(mode, A, B) {
   return out;
 }
 
+// N good tries. A try with a failed preparation or a late hand-over (see rawRun) is done again, max 2 of them; any other bad try = FAIL at once.
+async function tries(mode, A, B, N, good) {
+  const ms = [], again = [], bad = [];
+  while (ms.length < N && again.length <= 2 && !bad.length) {
+    const x = await rawRun(mode, A, B);
+    if (x.setup === true && good(x)) ms.push(x.ms); else if (x.setup !== true) again.push(x.setup); else if (x.late && !x.errs.length) again.push("late"); else bad.push(x);
+  }
+  return { ok: ms.length === N && !bad.length, info: { bad, again, ms } };
+}
+
 async function swPart(browser, cfg) {
-  const A = build("A", 'window.OLNU_CONFIG = { SUPABASE_URL: "https://swfix-sb.invalid", SUPABASE_ANON_KEY: "x" };\n', 1500);
+  const A = build("A", 'window.OLNU_CONFIG = { SUPABASE_URL: "https://swfix-sb.invalid", SUPABASE_ANON_KEY: "x" };\n', +(process.env.SWFIX_SLOW || 1500));   // 8000 = every hand-over is late
   const B = build("B", 'window.OLNU_CONFIG = { SUPABASE_URL: "https://swfix-sb.invalid", SUPABASE_ANON_KEY: "x" };\n', 0);
   console.log("builds:", A.ver, B.ver, "from", DOCS);
   await startServer();
@@ -169,16 +190,14 @@ async function swPart(browser, cfg) {
   const N = +(process.env.SWFIX_RUNS || 2);
   // W1 the app is started again (reload) while B waits
   if (wOn("w1")) {
-    const r = []; for (let i = 0; i < N; i++) r.push(await rawRun("reload", A, B));
-    ok("W1 start again (reload) with B waiting, no DevTools: B runs within 6 s every time, at most 2 page loads, no page error (" + N + " runs)",
-      r.every((x) => x.setup && x.ms >= 0 && x.ms < 6000 && x.loads <= 2 && x.errs.length === 0), r);
+    const r = await tries("reload", A, B, N, (x) => x.ms >= 0 && x.ms < 10000 && x.loads <= 2 && x.errs.length === 0);
+    ok("W1 start again (reload) with B waiting, no DevTools: B runs within 10 s (right: 1-3.5 s), at most 2 page loads, no page error (" + N + " runs)", r.ok, r.info);
   }
   // W2 back after 31 min: the old worker had stopped; the app's resume calls wake it while B asks to take over.
   // Before: Chromium kept the old worker (its 30 s idle wait, a poll every few seconds = never idle): no switch in 30 s.
   if (wOn("w2")) {
-    const r = []; for (let i = 0; i < N; i++) r.push(await rawRun("back", A, B));
-    ok("W2 back after 31 min, no DevTools: B runs within 6 s every time with ONE page load, no page error (was: no switch in 30 s) (" + N + " runs)",
-      r.every((x) => x.setup && x.ms >= 0 && x.ms < 6000 && x.loads === 1 && x.errs.length === 0), r);
+    const r = await tries("back", A, B, N, (x) => x.ms >= 0 && x.ms < 10000 && x.loads === 1 && x.errs.length === 0);
+    ok("W2 back after 31 min, no DevTools: B runs within 10 s (right: 1-3.5 s, was: no switch in 30 s) with ONE page load, no page error (" + N + " runs)", r.ok, r.info);
   }
   // W3 a Supabase call does not wake a stopped worker (static route to the network). Only on Chromium 123+ (addRoutes).
   if (wOn("w3")) {

@@ -111,6 +111,7 @@ test("T10-11: no 'Vågen' in the Radarn files", () => {
 test("0563 runs in the release rehearsal and its SQL test runs in CI", () => {
   assert.match(rd("supabase/release/order.txt"), /release 0563 [\s\S]*release 0436\s*$/);
   assert.match(rd(".github/workflows/tests.yml"), /"0563_radarn_team radarn-0563"/);
-  assert.match(rd("tests/e2e/shards.txt"), /\|bradar\|/);
-  assert.match(rd("tests/e2e/shards.txt"), /\|bradar-wk\)/);
+  // 1 Jan 2027: every test of run-all.sh is in exactly one shard (scripts/ci/shard-guard.mjs proves it), so its line there is enough
+  assert.match(rd("tests/e2e/run-all.sh"), /^run bradar\s/m);
+  assert.match(rd("tests/e2e/run-all.sh"), /^run bradar-wk\s/m);
 });

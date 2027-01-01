@@ -8,14 +8,15 @@
 // Prints the expected minutes per shard (tests/e2e/durations.txt) as information; a shard over 8 min is a warning, not a fail.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parseShards, suites, durations, wallOf } from "./plan.mjs";
+import { parseShards, suites, durations, wallOf, expand, needMapbox } from "./plan.mjs";
 
 const root = process.argv[2] || ".", E2E = join(root, "tests/e2e");
 const bad = [], warn = [];
 const runAll = readFileSync(join(E2E, "run-all.sh"), "utf8");
 const all = suites(runAll);
 let shards = [];
-try { shards = parseShards(readFileSync(join(E2E, "shards.txt"), "utf8")); } catch (e) { bad.push(e.message); }
+const dp0 = join(E2E, "durations.txt"), dur0 = existsSync(dp0) ? durations(readFileSync(dp0, "utf8")) : {};
+try { shards = expand(parseShards(readFileSync(join(E2E, "shards.txt"), "utf8")), all.map((s) => s.name), dur0, needMapbox(all)); } catch (e) { bad.push(e.message); }
 const skipFile = join(E2E, "not-in-ci.txt"), skip = new Map();
 if (existsSync(skipFile)) readFileSync(skipFile, "utf8").split(/\r?\n/).forEach((l, i) => {
   const t = l.trim(); if (!t || t[0] === "#") return;

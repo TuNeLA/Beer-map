@@ -1,5 +1,6 @@
 // lane offline (1 Jan 2027): the ONE line on the map (docs/js/x8.js line()) and "is it my network or is it our server?" (askPage).
 import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { makeWin } from "./minidom.mjs"; import { functionSource } from "./load.mjs";
+process.env.TZ = "Europe/Stockholm";   // the texts show the clock of the phone; GitHub runs in UTC
 const DOCS = fileURLToPath(new URL("../../docs/", import.meta.url)), src = (f) => fs.readFileSync(DOCS + f, "utf8"), T0 = Date.parse("2027-01-08T20:14:00Z");
 function phone(fetch, opt = {}) {
   let t = T0, q = [], id = 0;
