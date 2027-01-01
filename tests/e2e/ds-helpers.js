@@ -157,6 +157,9 @@ async function ctxFor(browser, vp, o = {}) {
   const ctx = await browser.newContext({ serviceWorkers: "block", viewport: vp, deviceScaleFactor: 2, locale: "sv-SE", isMobile: true, hasTouch: true,
     geolocation: { latitude: 60.1511, longitude: 15.1876 }, permissions: ["geolocation"], reducedMotion: o.reduced ? "reduce" : "no-preference",
     userAgent: o.ua === "ios" ? "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1" : "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36" });
+  // 1 Jan 2027: the real roofs (js/houses3d.js) are off in the tests: this machine and the cloud draw without a graphics card, a frame
+  // takes 0.1-0.3 s, and taps come too late (mapfix was red twice). The roofs have their own tests: roofs-pw, houses-map-pw (o.roofs: true).
+  if (!o.roofs) await ctx.addInitScript(() => { try { if (localStorage.getItem("pn_roofs") === null) localStorage.setItem("pn_roofs", "0"); } catch (e) {} });
   await ctx.addInitScript(seed(o), { o, SESSION });
   await ctx.addInitScript(() => {
     let _L;

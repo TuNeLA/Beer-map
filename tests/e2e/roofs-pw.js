@@ -10,7 +10,7 @@ const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", bo
 const LAND = { "mb-dusk": "#6a6790", "mb-night": "#4a5678" }, styleOf = (k) => ({ version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND[k] } }] });
 async function open(b, o = {}) {
   const look = o.look || "mb-dusk";
-  const { ctx, page } = await H.ctxFor(b, { width: 412, height: 860 }, { checkin: false });
+  const { ctx, page } = await H.ctxFor(b, { width: 412, height: 860 }, { checkin: false, roofs: true });
   await page.addInitScript(([z, look]) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", look); if (z) localStorage.setItem("pn_roofs", "0"); }, [!!o.off, look]);
   await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "pk.mapstubmapstubmapstubmapstub.stub" }));
