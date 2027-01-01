@@ -1,11 +1,11 @@
 // Lane home (1 Jan 2027, safety): one "Jag är hemma", an SOS that always goes out, the alarm box over everything, no wrong "Lisa är hemma",
-// "Går hen att väcka?" first. Usage: node tests/e2e/home-pw.js <port>. One browser start. All server calls are mocked.
+// "Går hen att väcka?" first. Usage: node tests/e2e/home-pw.js <port> [parts, for example BC] [wk = WebKit, the iPhone engine]. One browser start. All server calls are mocked.
 // It is Saturday 01:32 in Ludvika (late): the clock is fixed below, the same way as tests/e2e/fixed-clock.js does it.
 const T = "2026-11-21T00:32:00Z";
 if (process.env.PN_TEST_NOW !== T) {
   const r = require("child_process").spawnSync(process.execPath, process.argv.slice(1), { env: Object.assign({}, process.env, { PN_TEST_NOW: T }), stdio: "inherit" }); process.exit(r.status == null ? 1 : r.status);
 }
-const H = require("./ds-helpers.js"), { chromium } = require("playwright"), PORT = process.argv[2] || "8765", BASE = "http://127.0.0.1:" + PORT + "/", wait = H.wait;
+const H = require("./ds-helpers.js"), { chromium, webkit } = require("playwright"), ARGS = process.argv.slice(3), WK = ARGS.includes("wk"), PORT = process.argv[2] || "8765", BASE = "http://127.0.0.1:" + PORT + "/", wait = H.wait;
 const G = H.GID, iso = (min) => new Date(Date.now() - min * 60e3).toISOString(), HEAD = "\u{1F198} SOS. ";
 let fails = 0, calls = [], RPC = {}, PUSH = null;
 const ok = (n, c, x) => { if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : " " + JSON.stringify(x === undefined ? "" : x).slice(0, 700))); };
@@ -14,7 +14,7 @@ const n = (fn, f) => calls.filter((c) => c.fn === fn && (!f || f(c.body))).lengt
 
 async function open(b, o = {}) {
   calls = []; RPC = o.rpc || {}; PUSH = o.push || (() => ({ sent: 4, failed: 0 }));
-  const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, o);
+  const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, WK ? { ...o, ua: "ios" } : o);
   if (o.geo) await ctx.setGeolocation(o.geo);
   await ctx.addInitScript((x) => {
     try { if (x.home) localStorage.setItem("olnu.home", JSON.stringify(x.home)); } catch (e) {}
@@ -47,11 +47,11 @@ const tick = (page, re, ms) => until(page, async () => { await page.evaluate(() 
 const js = (page, s) => page.evaluate((q) => { const e = document.querySelector(q); if (e) e.click(); return !!e; }, s);
 const taxi = async (page) => { await page.evaluate(() => document.getElementById("btn-taxi").click()); await wait(page, 900); };
 const min44 = (c) => !!c && c.b.length > 0 && c.b.every((x) => x.h >= 44);
-const only = (process.argv[3] || "").split("").filter(Boolean), want = (p) => !only.length || only.includes(p);   // node home-pw.js <port> BC = only these parts
+const only = ARGS.filter((a) => a !== "wk").join("").split("").filter(Boolean), want = (p) => !only.length || only.includes(p);   // node home-pw.js <port> BC = only these parts
 const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801, r: 300 };
 
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ["--use-gl=swiftshader"] });
+  const b = await (WK ? webkit.launch() : chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ["--use-gl=swiftshader"] }));
   try {
     /* ---------- A. one "Jag är hemma" ---------- */
     if (want("A")) {   // the phone is at my saved home
