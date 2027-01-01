@@ -135,8 +135,13 @@
   }
   // lane bars (R10 item 18): a closed shop is only noise on the map at night. Its pin shows when it is open, opens within 2 h or has unknown hours,
   // and while its own card is open (search "systemet", "Ställen nära dig")
-  var SOON_MIN = 120;
-  function helps(s, ms) { var st = statusOf(s, ms); return !st.known || st.open || (st.opensIn != null && st.opensIn <= SOON_MIN) || !!(popup && popup._sbKey === key(s) && popup.isOpen && popup.isOpen()); }
+  var SOON_MIN = 120, help = { at: 0, by: {} };
+  function helps(s, ms) {   // asked for every shop at every move of the map: one answer a minute is enough
+    var k = key(s), m = Math.floor(ms / 60000); if (popup && popup._sbKey === k && popup.isOpen && popup.isOpen()) return true;
+    if (help.at !== m || help.devs !== devs || help.sb !== SB) help = { at: m, devs: devs, sb: SB, by: {} };
+    if (help.by[k] === undefined) { var st = statusOf(s, ms); help.by[k] = !st.known || st.open || (st.opensIn != null && st.opensIn <= SOON_MIN); }
+    return help.by[k];
+  }
   // cifix4: "bars first" is done HERE (setFilter, no setData) and not by GL collision: with real Mapbox the symbol collision also hit the basemap
   // labels and the invisible bar blockers, so a store in a town never drew (0 features at z15). A store whose 24 px box touches a GL bar box
   // (icon, pill: GLBARS.rects) is left out of the layer filter; the rest always draws.

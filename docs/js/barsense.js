@@ -236,6 +236,10 @@
     if (s.childNodes.length) x.appendChild(s);
     return li;
   }
+  // a row by name (js/barsearch.js ownRow: town · distance · people), with open / closed first when we know it and the bar is not far away
+  function named(K, h, cr, o) {
+    var li = K.ownRow(h, cr, o), t = h.d <= FAR ? stText(hoursOf(h.bar)) : null, s = t && li.querySelector(".bs-s"); if (s) s.insertBefore(mk("span", t.c, t.t), s.firstChild); return li;
+  }
   function when(e) {
     var s = Date.parse(e.starts_at), E = W.EVSHEET, t = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(s));
     if (s <= Date.now()) return L("pågår nu", "on now");
@@ -335,7 +339,7 @@
   }
   // nothing typed yet: words to tap. Only words that have an answer: the events come from the list that the app already has
   function chips(K) {
-    var a = area(K), l = [["open", "clock", ["Öppet nu", "Open now"]], ["food", "food", ["Mat", "Food"]]], li = mk("li", "bs-chips"); if (!a) return;
+    var a = area(K), l = [["open", "clock", ["Öppet nu", "Open now"]], ["food", "food", ["Mat", "Food"]]], li = mk("li", "bs-chips"); if (!a) return; li.setAttribute("role", "presentation");
     [["sport", "trophy", ["Match", "Match"]], ["quiz", "bulb", ["Quiz", "Quiz"]], ["karaoke", "mic", ["Karaoke", "Karaoke"]], ["live", "music", ["Livemusik", "Live music"]]].forEach(function (x) { if (l.length < 5 && evHits(N[x[0]], a.c, K).length) l.push(x); });
     var mo = new Date().getMonth(); if (l.length < 5 && mo >= 4 && mo <= 7) l.push(["outdoor", "sun", ["Uteservering", "Outdoor"]]);
     if (l.length < 5) l.push(["fika", "drink", ["Fika", "Coffee"]]);
@@ -345,7 +349,7 @@
   }
   function paintNames(K, hits) {
     var cr = K.crowd(), o = K.origin(), ul = K.ui.list, here = {};
-    var h1 = K.st.own.filter(function (x) { if (x.here) here[x.bar.id] = 1; return x.here; }), g = shape(hits.filter(function (h) { return !here[h.bar.id]; }), !!opened[nowQ + "|names"]), put = function (h) { K.st.top = K.st.top || h.bar; ul.appendChild(K.ownRow(h, cr, o)); };
+    var h1 = K.st.own.filter(function (x) { if (x.here) here[x.bar.id] = 1; return x.here; }), g = shape(hits.filter(function (h) { return !here[h.bar.id]; }), !!opened[nowQ + "|names"]), put = function (h) { K.st.top = K.st.top || h.bar; ul.appendChild(named(K, h, cr, o)); };
     if (h1.length) {   // lane locate: the map shows another town: the spots there first, in its own order
       ul.appendChild(K.head(L("Där kartan är", "Where the map is"))); h1.slice(0, TOP).forEach(put); if (g.near.length) ul.appendChild(K.head(L("Andra ställen", "Other places"))); }
     g.near.forEach(put);
@@ -366,13 +370,13 @@
     var q = K.st.q, st = K.st, nq = K.norm(q), p = parse(q, K.norm), names = nameHits(K, q), r = { n: 0, ids: {} }, g = [], m = null, cr = null; nowQ = q; st.top = null;   // top = the bar of the first row: Enter opens it
     var spot = !p && !!st.places && st.placeQ === q && st.places.some(function (x) { return K.norm(x.title).indexOf(nq) === 0; });   // a street with this name: it was no typing error
     if (!p && !names.length && !spot) { g = guesses(q, K); m = meant(nq, K.norm); if (m && (!g.length || m.g <= g[0].g + (nq.indexOf(" ") > 0 ? 1 : 0))) { p = parse(m.q, K.norm); g = []; if (p) K.say(L("Visar träffar för ", "Showing results for ") + "“" + nice(p) + "”."); } }
-    if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Namn", "Names"))); l.forEach(function (h) { K.ui.list.appendChild(K.ownRow(h, cr, K.origin())); }); } return true; }
+    if (p) { if (p.need) paintNeed(K, p, r); else paintTown(K, p.town, r); cr = K.crowd(); var l = beside(names, q, r); if (l.length) { K.ui.list.appendChild(K.head(L("Namn", "Names"))); l.forEach(function (h) { K.ui.list.appendChild(named(K, h, cr, K.origin())); }); } return true; }
     if (names.length) paintNames(K, names);
     if (names.length < 3) K.places();
     if (g.length) {
       if (W.navigator && W.navigator.onLine !== false) K.say("");
       var ul = K.ui.list, top = ul.firstChild, put = function (e) { if (top) ul.insertBefore(e, top); else ul.appendChild(e); }; cr = K.crowd();
-      put(K.head(L("Menade du ", "Did you mean ") + short(g[0].bar.name) + "?")); g.forEach(function (h) { put(K.ownRow(h, cr, K.origin())); });
+      put(K.head(L("Menade du ", "Did you mean ") + short(g[0].bar.name) + "?")); g.forEach(function (h) { put(named(K, h, cr, K.origin())); });
     }
     return true;
   }
