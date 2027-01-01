@@ -990,7 +990,7 @@
   }
   // For rally.js: live + arrived ETAs of one call-out, mine, chips.
   var etaApi = {
-    on: etaOn,
+    on: etaOn, forBar: rowsFor,   // js/barhere.js: who is on the way to this bar
     MINUTES: ETA_MIN.slice(),
     text: ex, fill: fillE,
     minText: minText, cdText: cdText, msLeft: msLeft, isLive: isLive, nameOf: nameOf,
