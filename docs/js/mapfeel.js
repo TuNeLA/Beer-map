@@ -41,16 +41,22 @@
       m.flyTo(v.c, v.z);
     }
   });
+  function onScreen(m, x) { var p = m.latLngToContainerPoint(x.getLatLng()), s = m.getSize(), e = 40; return p.x > -e && p.y > -e && p.x < s.x + e && p.y < s.y + e; }   // the others need no motion = less work
+  // a new face (or bubble): zoom in = it pops out of the bubble, 25 ms after the one before it (8 steps at most); else it fades in (js/mapfade.js). → the next number
+  MBX.faceIn = function (m, x, open, i) {
+    var el = x._icon, cl = open ? "mbx-open" : "mbx-in"; if (!el || !x._mounted || !onScreen(m, x)) return i;
+    el.style.setProperty("--i", Math.min(7, i)); el.classList.add(cl); el.addEventListener("animationend", function () { el.classList.remove(cl); }, { once: true }); return i + 1;
+  };
   // a bubble that opens goes out in 150 ms (it still moves with the map), then it is gone
   MBX.bubbleOut = function (m, c) {
-    if (!c._icon || !c._mounted || still()) { m.removeLayer(c); return; }
+    if (!c._icon || !c._mounted || still() || !onScreen(m, c)) { m.removeLayer(c); return; }
     c._icon.classList.add("mbx-out"); setTimeout(function () { m.removeLayer(c); }, 170);
   };
   // zoom out: a face (or a small bubble) that goes into the bubble "to" moves 30 % of the way to it and fades in 150 ms. A copy does it
   // (it moves with the map too); the pin itself is gone at once, so nothing waits and nothing must be undone. 12 at a time.
   var nJoin = 0;
   MBX.join = function (m, x, to) {
-    var el = x._icon, o = x.options.icon && x.options.icon.options, g, a, b; if (!to || !el || !o || o.iconUrl || !x._mounted || nJoin > 11 || still()) return;
+    var el = x._icon, o = x.options.icon && x.options.icon.options, g, a, b; if (!to || !el || !o || o.iconUrl || !x._mounted || nJoin > 11 || still() || !onScreen(m, x)) return;
     a = m.latLngToContainerPoint(x.getLatLng()); b = m.latLngToContainerPoint(to.getLatLng()); nJoin++;
     g = L.marker(x.getLatLng(), { icon: L.divIcon(L.extend({}, o, { html: el.innerHTML, className: el.className.replace(/leaflet-\S+|mbx-\S+/g, "") + " mbx-join" })), pane: x.options.pane, interactive: false, keyboard: false }).addTo(m);
     g._icon.setAttribute("aria-hidden", "true"); g._icon.style.setProperty("--jx", Math.round((b.x - a.x) * 0.3) + "px"); g._icon.style.setProperty("--jy", Math.round((b.y - a.y) * 0.3) + "px");

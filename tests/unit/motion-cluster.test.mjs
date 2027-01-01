@@ -65,3 +65,7 @@ test("the last step of a two-finger zoom stays when the fingers let go (mapbox-g
   for (const z of [12.4, 13.1, 13.9]) { h._originalZoom = s.gl.getZoom(); s.gl.jumpTo({ zoom: z - 1 }); s.gl.emit("zoom", { originalEvent: { type: "touchmove" } }); }
   assert.equal(h._originalZoom, 12.9); s.gl.jumpTo({ zoom: h._originalZoom }); assert.equal(s.map.getZoom().toFixed(2), "13.90");
 });
+test("only a face on the screen gets a motion (less work for the phone)", () => {
+  const s = scene(); pinch(s, 15.6); const on = s.pins.map((p) => { const q = s.map.latLngToContainerPoint(p.getLatLng()); return q.x < 430 && q.y > -40; });
+  assert.ok(on.includes(true) && on.includes(false)); s.pins.forEach((p, i) => assert.equal(p.getElement().classList.contains("mbx-open"), on[i], "pin " + i));
+});

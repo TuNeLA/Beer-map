@@ -1287,7 +1287,7 @@
       // T6 S5: zoom in = the bubble goes out, its faces come out of it; zoom out = the faces go towards the new bubble (js/mapfeel.js)
       Object.keys(this._clusters).forEach(function (k) { var c = self._clusters[k]; if (dz > 0) return MBX.bubbleOut(m, c); if (dz < 0) MBX.join(m, c, parent[stamp(c._kids[0])]); m.removeLayer(c); });
       Object.keys(this._shown).forEach(function (id) { if (shown[id]) return; var x = self._kids[id] || self._shown[id]; if (dz < 0) MBX.join(m, x, parent[id]); m.removeLayer(x); });
-      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon, cl = dz > 0 ? "mbx-open" : "mbx-in"; el.style.setProperty("--i", Math.min(7, nIn++)); el.classList.add(cl); el.addEventListener("animationend", function () { el.classList.remove(cl); }, { once: true }); } };   // maplabels: new = fade in; zoom in = a small pop, one after the other
+      var fadeIn = function (x) { m.addLayer(x); if (self._ran) nIn = MBX.faceIn(m, x, dz > 0, nIn); };   // maplabels: new = fade in; zoom in = a small pop, one after the other (js/mapfeel.js)
       Object.keys(shown).forEach(function (id) { if (!m.hasLayer(shown[id])) fadeIn(shown[id]); }); Object.keys(clusters).forEach(function (k) { if (!m.hasLayer(clusters[k])) fadeIn(clusters[k]); }); this._ran = true;
       this._shown = shown; this._clusters = clusters; this._parent = parent;
       var ms = performance.now() - t0; stats.clusterRuns++; stats.clusterMs += ms; stats.lastCluster = { n: kids.length, groups: groups.length, ms: +ms.toFixed(2) };
