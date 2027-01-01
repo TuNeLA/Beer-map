@@ -208,7 +208,7 @@
   function showCreate() {
     withName(function () {
       openSheet(t("create"), function (body) {
-        var inp = el("input", { class: "inp", id: "gname-inp", maxlength: "40", enterkeyhint: "done" });
+        var inp = el("input", { class: "inp", id: "gname-inp", maxlength: "40", enterkeyhint: "done", placeholder: I.lang === "en" ? "e.g. The Friday crew" : "t.ex. Fredagsgänget" });
         var go = function () {
           var n = (inp.value || "").trim();
           if (n.length < 1 || n.length > 40) { toast(t("groupNameNeeded"), { err: true }); return; }
@@ -221,9 +221,10 @@
         inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
         body.appendChild(el("label", { class: "fld", for: "gname-inp", text: t("groupName") }));
         body.appendChild(inp);
-        body.appendChild(el("div", { class: "row", style: "margin-top:12px" }, [
-          btn(t("cancel"), "", showGroups), btn(t("create"), "btn-amber", go)
-        ]));
+        // the title says "Skapa grupp", so the button says "Skapa" (the same words stood two times). ‹ and ✕ are in the head: no "Avbryt"
+        var mk = btn(I.lang === "en" ? "Create" : "Skapa", "btn-amber btn-block sf-need", go), ready = function () { mk.setAttribute("aria-disabled", String(!(inp.value || "").trim())); };
+        inp.addEventListener("input", ready); ready();
+        body.appendChild(el("div", { class: "row", style: "margin-top:16px" }, [mk]));
         setTimeout(function () { inp.focus(); }, 50);
       });
     });

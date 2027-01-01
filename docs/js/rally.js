@@ -280,62 +280,69 @@
     for (var i = 0; i < ss.length && !c; i++) if (ss[i].ids.some(function (id) { return openIds.indexOf(id) >= 0; })) c = ss[i];
     if (c) { openId = c.id; openIds = c.ids.slice(); fillDetail(openBody, c); }
   }
+  /* lane groupslib (1 Jan 2027): who calls, what, where, then ONE amber button. Before: the number of people on their way stood three
+     times, the three answers were equally grey and had two widths, and an emoji pin and runner stood beside drawn icons. */
+  function icon(n, c) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n, c || "") : ""; } catch (e) { return ""; } }
+  function bare(s) { return String(s || "").replace(/^(?:\p{Extended_Pictographic}\uFE0F?\u200D?)+\s*/u, ""); }   // "✅ Kommer" → "Kommer": the icon is drawn
+  function face(name, me, gid, px) {
+    var P = window.PN && window.PN.pnav, s = A.el("span", { class: "rl-face", "aria-hidden": "true" });
+    s.innerHTML = P && P.html ? P.html(me ? { me: true, name: name } : { name: name, g: gid }, px || 40) : esc(String(name || "?").slice(0, 1).toUpperCase());
+    return s;
+  }
+  function callRow(c, r) {   // one call: face, name, group, time, the words
+    var el = A.el, who = r.is_mine ? t("rallyMine") : (r.name || t("someone"));
+    var li = el("li", { class: "rl-msg" + (r.is_mine ? " me" : "") }, [face(r.name, r.is_mine, r.group_id || c.group_id),
+      el("div", { class: "rl-msg-t" }, [el("span", { class: "rl-who" }, [el("b", { text: who }), el("small", { text: [c.group_name, U.timeHM(r.created_at)].filter(Boolean).join(" · ") })]),
+        el("p", { class: "rl-say", text: r.body || t("rallyDefault") })])]);
+    if (r.is_mine && c.n > 1) { var x = el("button", { type: "button", class: "rl-msg-x", "aria-label": t("rallyClose") }); x.innerHTML = icon("x"); x.addEventListener("click", function () { closeOne(r); }); li.appendChild(x); }
+    return li;
+  }
+  function goingRow(c) {   // who is on the way: faces, one number, the names
+    var el = A.el, names = c.yes_names || [], maybe = 0, row = el("div", { class: "rl-go" + (c.yes | 0 ? "" : " none") });
+    c.rallies.forEach(function (r) { maybe = Math.max(maybe, r.maybe | 0); });
+    if (names.length) row.appendChild(el("span", { class: "rl-faces" }, names.slice(0, 4).map(function (n) { return face(n, false, c.rallies[0].group_id || c.group_id, 32); })));
+    row.appendChild(el("span", { class: "rl-go-t" }, [el("b", { class: "rl-big", text: (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : bare(t("rallyNobody")) }),
+      names.length || maybe ? el("small", { class: "rl-names", text: names.join(", ") + (maybe ? (names.length ? " · " : "") + maybe + (en() ? " maybe" : " kanske") : "") }) : null]));
+    return row;
+  }
+  function answerRow(c) {
+    var el = A.el, box = el("div", { class: "rl-answers", role: "group", "aria-label": en() ? "Your answer" : "Ditt svar" }), pair = el("div", { class: "rl-pair" });
+    [["yes", "rallyYes", "check", "btn-amber btn-block"], ["maybe", "rallyMaybe", "help", ""], ["no", "rallyNo", "x", ""]].forEach(function (d) {
+      var on = c.my_answer === d[0], b = A.btn("", d[3] + " rl-ans rl-ans-" + d[0] + (on ? " on" : ""), function () { answer(c.id, d[0]); });
+      b.innerHTML = icon(on ? "check" : d[2], "pi-lead") + "<span>" + esc(d[0] === "yes" && on ? (en() ? "You are coming" : "Du kommer") : bare(t(d[1]))) + "</span>";
+      b.setAttribute("aria-pressed", String(on)); (d[0] === "yes" ? box : pair).appendChild(b);
+    });
+    box.appendChild(pair);
+    if (c.n > 1) box.appendChild(el("p", { class: "muted rl-all-note", text: en() ? "Your answer goes to all " + c.n + " who called." : "Svaret går till alla " + c.n + " som kallat." }));
+    return box;
+  }
+  function linkRow(ic0, label, sub, attrs, fn) {
+    var b = A.el(attrs ? "a" : "button", Object.assign(attrs || { type: "button" }, { class: "ds-row pn-row rl-row" + (attrs ? " rl-route" : "") }));
+    b.innerHTML = '<span class="ds-row-i" aria-hidden="true">' + icon(ic0) + '</span><span class="ds-row-t"><span>' + esc(label) + '</span><small' + (sub ? "" : " hidden") + ">" + esc(sub || "") + '</small></span><span class="ds-chev" aria-hidden="true"></span>';
+    if (fn) b.addEventListener("click", fn);
+    return b;
+  }
   function fillDetail(body, c) {
-    var el = A.el, r0 = c.rallies[0];
+    var el = A.el, r0 = c.rallies[0], wh = c.where || whereOf(r0);
     body.innerHTML = "";
     var head = el("div", { class: "rl-head-box rl-n" + Math.min(4, c.n) });
     if (c.n > 1) head.appendChild(el("div", { class: "rl-stack-h", text: c.icon + " " + c.head }));
-    head.appendChild(el("div", { class: "rl-who", text: (c.n === 1 ? (r0.is_mine ? t("rallyMine") : (r0.name || t("someone"))) : sendersText(c)) +
-      (c.group_name ? " · " + t("rallyIn", c.group_name) : "") }));
-    if (c.placeText) head.appendChild(el("div", { class: "rl-place", text: "📍 " + c.placeText }));
+    head.appendChild(el("ul", { class: "rl-msgs" + (c.n > 1 ? " many" : "") }, c.rallies.slice().reverse().map(function (r) { return callRow(c, r); })));   // oldest first
+    if (c.placeText) { var pl = el("div", { class: "rl-place" }); pl.innerHTML = icon("pin") + "<span>" + esc(c.placeText) + "</span>"; head.appendChild(pl); }
     body.appendChild(head);
-    // Every sender and message, compact, oldest first.
-    var ul = el("ul", { class: "rl-msgs" });
-    c.rallies.slice().reverse().forEach(function (r) {
-      var li = el("li", { class: "rl-msg" + (r.is_mine ? " me" : "") }, [
-        el("b", { text: senderName(r) + ": " }),
-        el("span", { text: r.body || t("rallyDefault") }),
-        el("small", { class: "muted", text: " " + U.timeHM(r.created_at) })
-      ]);
-      if (r.is_mine) {
-        var x = el("button", { type: "button", class: "rl-msg-x", text: c.n > 1 ? "✕" : t("rallyClose"), "aria-label": t("rallyClose") });
-        x.addEventListener("click", function () { closeOne(r); });
-        li.appendChild(x);
-      }
-      ul.appendChild(li);
-    });
-    body.appendChild(ul);
-    body.appendChild(el("div", { class: "rl-big", text: t("rallyOnWay", c.yes | 0) }));
-    var y = 0, m = 0, n = 0;
-    c.rallies.forEach(function (r) { y = Math.max(y, r.yes | 0); m = Math.max(m, r.maybe | 0); n = Math.max(n, r.no | 0); });
-    body.appendChild(el("p", { class: "muted", text: t("rallyCounts", c.yes | 0, m, n) }));
-    var names = c.yes_names || [];
-    body.appendChild(el("p", { class: "rl-names", text: names.length ? t("rallyGoing", names.join(", ")) : t("rallyNobody") }));
+    if (!c.is_mine) body.appendChild(answerRow(c));
     etaPart(body, c);
-    if (!c.is_mine) {
-      var row = el("div", { class: "row rl-ans-row" });
-      ["yes", "maybe", "no"].forEach(function (a) {
-        var b = A.btn(t(a === "yes" ? "rallyYes" : a === "maybe" ? "rallyMaybe" : "rallyNo"), "btn-small rl-ans" + (c.my_answer === a ? " on" : ""), function () { answer(c.id, a); });
-        b.setAttribute("aria-pressed", String(c.my_answer === a));
-        row.appendChild(b);
-      });
-      body.appendChild(row);
-      if (c.n > 1) body.appendChild(el("p", { class: "muted rl-all-note", text: en() ? "Your answer goes to all " + c.n + " who called." : "Svaret går till alla " + c.n + " som kallat." }));
+    body.appendChild(goingRow(c));
+    var rows = el("div", { class: "ds-list pn-list rl-rows" });
+    if (wh && !c.is_mine) {   // the phone's own map app (Apple Maps on iPhone, Google Maps elsewhere)
+      var go = linkRow("compass", bare(t("rallyRoute")), "", { href: dirUrl(wh), target: "_blank", rel: "noopener noreferrer" });
+      rows.appendChild(go);
+      distTo(wh, function (txt) { var d = go.querySelector("small"); d.textContent = txt; d.hidden = false; });
     }
-    var wh = c.where || whereOf(r0);
-    if (wh) {
-      // Walking directions in the phone's own map app (Apple Maps on iPhone, Google Maps elsewhere).
-      if (!c.is_mine) {
-        var go = el("a", { class: "btn btn-block rl-route" + (c.my_answer === "yes" ? " btn-green" : ""), href: dirUrl(wh),
-          target: "_blank", rel: "noopener noreferrer", text: t("rallyRoute") });
-        body.appendChild(el("div", { class: "row", style: "margin-top:10px" }, [go]));
-        var dist = el("p", { class: "muted rl-dist", text: "" });
-        body.appendChild(dist);
-        distTo(wh, function (txt) { dist.textContent = txt; });
-      }
-      body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [A.btn(t("rallyShowMap"), "btn-block", function () { showFlag(c, wh); })]));
-    }
-    if (window.CARDS) window.CARDS.rallyRow(body, c);
+    if (wh) rows.appendChild(linkRow("map", bare(t("rallyShowMap")), "", null, function () { showFlag(c, wh); }));
+    if (window.CARDS) window.CARDS.rallyRow(rows, c);
+    if (rows.children.length) body.appendChild(rows);
+    if (r0.is_mine && c.n === 1) body.appendChild(el("button", { type: "button", class: "g-leave rl-end", text: t("rallyClose"), onclick: function () { closeOne(r0); } }));
   }
   function closeOne(r) {
     call("close_rally", { p_rally_id: +r.id }).then(function (res) {
@@ -366,9 +373,7 @@
     c.rallies.forEach(function (r) {
       (E.forRally(r.id) || []).forEach(function (x) { var k = E.nameOf(x); if (!seen[k]) { seen[k] = 1; list.push(x); } });
     });
-    body.appendChild(el("p", { class: "rl-eta-list", text: list.length
-      ? E.fill(E.text("rallyOnWay"), { list: list.map(function (x) { return E.nameOf(x) + " (" + (x.arrived ? "✅" : E.minText(x)) + ")"; }).join(", ") })
-      : E.text("rallyNone") }));
+    if (list.length) body.appendChild(el("p", { class: "rl-eta-list", text: bare(E.fill(E.text("rallyOnWay"), { list: list.map(function (x) { return E.nameOf(x) + " (" + (x.arrived ? (en() ? "here" : "framme") : E.minText(x)) + ")"; }).join(", ") })) }));
     if (c.is_mine || c.my_answer !== "yes") return;
     var tr = c.others[0] || c.rallies[0];
     var me = E.mine(), box = el("div", { class: "rl-eta" });
@@ -581,6 +586,7 @@
       body.appendChild(el("label", { class: "fld", for: "rally-inp", text: t("rallyWhat") }));
       var inp = el("input", { class: "inp rl-inp", id: "rally-inp", maxlength: "100", enterkeyhint: "send", autocomplete: "off", placeholder: t("rallyPh") });
       body.appendChild(inp);
+      body.appendChild(el("p", { class: "muted rl-hint", text: (en() ? "Empty field = " : "Tomt fält = ") + t("rallyPh") }));
       body.appendChild(el("label", { class: "fld", text: t("rallyPlace") }));
       var pr = el("div", { class: "chips" });
       var other = el("input", { class: "inp rl-inp", maxlength: "60", autocomplete: "off", placeholder: t("rallyPlacePh"), "aria-label": t("rallyPlace") });

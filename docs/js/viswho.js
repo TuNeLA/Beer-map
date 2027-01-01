@@ -12,20 +12,23 @@
   function one(g) { var n = String(g.name || "").trim(), a = Array.from(n); if (a.length > CUT) n = a.slice(0, CUT - 1).join("").trim() + "…"; return n + ((g.member_count | 0) > 0 ? " (" + (g.member_count | 0) + ")" : ""); }
   // "Ludvika Lager (6) och Jobbet (11)" · more than two: "Ludvika Lager (6), Jobbet (11) och 2 till"
   function names(gs, e) {
-    var l = gs.slice(0, 2).map(one), more = gs.length - 2, and = e ? " and " : " och ";
-    return more > 0 ? l.join(", ") + and + more + (e ? " more" : " till") : l.join(and);
+    function T(sv, eng) { return e ? eng : sv; }
+    var l = gs.slice(0, 2).map(one), more = gs.length - 2, and = T(" och ", " and ");
+    return more > 0 ? l.join(", ") + and + more + T(" till", " more") : l.join(and);
   }
-  // pure: [bold part, the rest]. gs = null: not known yet
+  // pure: [bold part, the rest]. gs = null: not known yet. e = English
   function words(m, gs, e) {
-    var all = m === "alla", none = !!gs && !gs.length, who = gs && gs.length ? names(gs, e) : "";
-    if (e) {
-      if (none) return ["", "You are not in a group. Nobody sees your pin or your name. " + (all ? "Everyone sees only the area or the bar." : "Friends see only the area or the bar. Others see nothing.")];
-      return [who, (who ? (gs.length > 1 ? " see" : " sees") : "Your groups see") + " your pin and your name. " + (all ? "Everyone else sees only the area or the bar, no name."
-        : "Friends who are not in a group see only the area or the bar, no name. Others see nothing.")];
+    function T(sv, eng) { return e ? eng : sv; }
+    var all = m === "alla", many = gs && gs.length > 1, who = gs && gs.length ? names(gs, e) : "";
+    if (gs && !gs.length) {
+      return ["", T("Du är inte med i någon grupp. Ingen ser din pin eller ditt namn. ", "You are not in a group. Nobody sees your pin or your name. ") +
+        (all ? T("Alla ser bara området eller krogen.", "Everyone sees only the area or the bar.")
+          : T("Vänner ser bara området eller krogen. Andra ser ingenting.", "Friends see only the area or the bar. Others see nothing."))];
     }
-    if (none) return ["", "Du är inte med i någon grupp. Ingen ser din pin eller ditt namn. " + (all ? "Alla ser bara området eller krogen." : "Vänner ser bara området eller krogen. Andra ser ingenting.")];
-    return [who, (who ? " ser" : "Dina grupper ser") + " din pin och ditt namn. " + (all ? "Alla andra ser bara området eller krogen, utan namn."
-      : "Vänner som inte är med i en grupp ser bara området eller krogen, utan namn. Andra ser ingenting.")];
+    return [who, (who ? T(" ser", many ? " see" : " sees") : T("Dina grupper ser", "Your groups see")) + T(" din pin och ditt namn. ", " your pin and your name. ") +
+      (all ? T("Alla andra ser bara området eller krogen, utan namn.", "Everyone else sees only the area or the bar, no name.")
+        : T("Vänner som inte är med i en grupp ser bara området eller krogen, utan namn. Andra ser ingenting.",
+          "Friends who are not in a group see only the area or the bar, no name. Others see nothing."))];
   }
   function groups() {
     if (known) return known;
@@ -43,9 +46,11 @@
     }, function () { busy = false; });
   }
   W.addEventListener("olnu:warm", function (e) { var d = e.detail || {}; if (d.fn === "my_groups" && Array.isArray(d.data)) { known = d.data; at = Date.now(); } });
+  var LBL = { "vis.vanner": ["Mina grupper", "My groups"], "vis.lblVanner": ["Syns: Grupper", "My groups"] };
+  function pack(i) { var o = {}; Object.keys(LBL).forEach(function (k) { o[k] = LBL[k][i]; }); return o; }
   try {
-    W.DIALEKT.register("sv-neutral", { "vis.vanner": "Mina grupper", "vis.lblVanner": "Syns: Grupper" });
-    W.DIALEKT.register("en-neutral", { "vis.vanner": "My groups", "vis.lblVanner": "My groups" });
+    W.DIALEKT.register("sv-neutral", pack(0));
+    W.DIALEKT.register("en-neutral", pack(1));
   } catch (e) {}
   W.VISWHO = { note: note, words: words, names: names };
   if (W.PN) PN.mod("VISWHO");
