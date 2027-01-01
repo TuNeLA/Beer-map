@@ -402,7 +402,7 @@
   // o = {i: who (null = nobody named), on(): next}
   function forfeit(o) {
     var t = tasks(), pick = function (id) { screen({ cls: "op-task done", busy: true, main: [p(o.i == null ? L("Uppdraget", "The task") : F(L("{0}, ditt uppdrag", "{0}, your task"), nm(o.i)), "op-kick"), big(taskText(id), { fit: "44,38,34,30,26", lines: 6 }), p(L("Tio sekunder räcker.", "Ten seconds are enough."), "op-small")], foot: [main(L("Klart!", "Done!"), o.on)] }); };
-    screen({ cls: "op-task", busy: true, main: [p(o.i == null ? L("Den som förlorade väljer ett", "The loser picks one") : F(L("{0}, välj ett", "{0}, pick one"), nm(o.i)), "op-kick"),
+    screen({ cls: "op-task", busy: true, main: [p(o.i == null ? L("Den som förlorade väljer ett uppdrag", "The loser picks a task") : F(L("{0}, välj ett uppdrag", "{0}, pick a task"), nm(o.i)), "op-kick"),
       el("div", { class: "op-two" }, t.map(function (id) { return el("button", { type: "button", class: "op-tcard", "data-t": id, onclick: guard(function () { S().feel("vote"); pick(id); }) }, [el("span", { text: taskText(id) })]); }))],
       foot: [sec(L("Passa", "Pass"), o.on)] });
   }
