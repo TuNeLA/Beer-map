@@ -9,7 +9,7 @@
    2. HOW LONG. By the number of words: 0.45 s a word at night (20-06), 0.33 s in the day (the speed of subtitles), + 2 s with a button,
       4 to 14 s, "Ångra" at least 10 s. A time in the call only makes it longer (exact: true = as given). The clock stands while the app is hidden.
    3. WHO. A message about a friend shows the face first (who: "Oskar" in the call, or the text starts with the name of a friend).
-   4. ONCE. see: "#chief-banner" = the same news stands in that box: when it is in sight, no message.
+   4. ONCE. see: "#chief-banner" = the same news stands in that box: when it is in sight, no message (and it goes when the box comes in sight).
    Hooks in js/app-ui.js: opts() at the start of toast(), dress() when it is built, clock() at the end of toastShow().
    Tests: tests/unit/messages.test.mjs (ms, pick, whoIn, opts, clock), tests/e2e/messages-pw.js (the screen). */
 (function () {
@@ -35,8 +35,11 @@
   function sees(sel) {   // is that box in sight now: on the screen, and no window over it?
     return Array.prototype.filter.call(D.querySelectorAll(sel), function (e) {
       var r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return false;
-      var t = D.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && e.contains(t);
+      return [0.5, 0.15].some(function (k) { var t = D.elementFromPoint(r.left + r.width / 2, r.top + r.height * k); return !!t && e.contains(t); });
     })[0] || null;
+  }
+  function told(box) {   // the card of a message was opened: the message goes
+    Array.prototype.slice.call(box.children).forEach(function (t) { var o = t._olnuT && t._olnuT.opts; if (o && o.see && sees(o.see)) t.remove(); });
   }
   // toast(msg, o): the options as they will be used, or null = do not show it
   function opts(msg, o) {
@@ -66,15 +69,18 @@
     var m = /^(dm|chat)-/.test(o.id || "") && /^([^:]{1,24}): /.exec(plain(text));   // a line of a chat starts with the name
     return m ? m[1] : whoIn(text, friends());
   }
-  // The face stands first (css order) but is last in the code: other files read the first <span> as the text. The letter is css too, so nobody hears or copies "O".
-  function dress(el, span, o) {
-    var who = ""; try { who = whoOf(span.textContent, o); } catch (e) {}
-    if (!who) return;
+  // The round face of a person: the character, else the first letter on the colour of the person (css, so nobody hears or copies "O").
+  function face(who) {
     var P = PN.pnav, f = D.createElement("i"), img = ""; f.className = "msg-face" + (P && P.col ? " pnav-c" + P.col(who) : ""); f.setAttribute("aria-hidden", "true");
     f.setAttribute("data-i", P && P.initial ? P.initial(who) : who.charAt(0).toUpperCase());
     try { img = window.AVPINS.img({ friend_name: who }); } catch (e) {}
-    f.innerHTML = img || ""; if (f.firstChild) f.classList.add("has");
-    el.appendChild(f); el.classList.add("msg-who");
+    if (img) { f.innerHTML = img; f.className += " has"; }
+    return f;
+  }
+  // In a message the face stands first (css order) but is last in the code: other files read the first <span> as the text.
+  function dress(el, span, o) {
+    var who = ""; try { who = whoOf(span.textContent, o); } catch (e) {}
+    if (who) { el.appendChild(face(who)); el.classList.add("msg-who"); }
   }
 
   /* ---------- 2. the clock stands while the app is hidden ---------- */
@@ -138,6 +144,7 @@
   function free(box, r) { for (var y = r.top + 2; y < r.bottom + STEP; y += STEP) if (line(box, r.left, r.right, Math.min(y, r.bottom - 2)).c) return false; return true; }
   function place() {
     var box = $("toasts"); if (!box) return;
+    told(box);
     if (!box.firstElementChild) { at = null; setAt(""); watch(false); return; }
     watch(true);
     var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
@@ -184,6 +191,6 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  PN.msgs = { opts: opts, dress: dress, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win };
+  PN.msgs = { opts: opts, dress: dress, face: face, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win };
   if (PN.mod) PN.mod("MSGS");
 })();

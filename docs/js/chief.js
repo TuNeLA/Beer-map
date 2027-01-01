@@ -161,18 +161,19 @@
       if (list[0]) setSkew(list[0]);
       var was = state; state = "on";
       var prev = reqs; reqs = list;
+      render();   // the banner first: notify() looks if it is in sight
       notify(prev);
-      render();
       if (was !== "on") A.updateCounts();
     }, function () { busy = false; });
   }
   function notify(prev) {
     reqs.forEach(function (r) {
-      // A new request while the app is open: say it once (the push may not show in the foreground).
+      // A new request while the app is open: say it once (the push may not show in the foreground). One event = one place (lane messages;
+      // gallery map-20: a chip, a message and the banner said it at the same time): the banner on the map; a message only when a window lies over it.
       if (!r.by_me && !r.mine && msLeft(r) > 0 && !seenOnce("req:" + r.id)) {
         fx();
         A.toast("📸 " + (r.by || L("Gruppchefen", "The chief")) + ": " + (sv() ? pick("b", T.banner) : pick("be", T.bannerEn)) + " · " + (r.group_name || ""),
-          { ms: 8000, action: { label: L("📸 Foto", "📸 Photo"), fn: function () { shoot(r); } } });
+          { ms: 8000, who: r.by, see: "#chief-banner", action: { label: L("Foto", "Photo"), fn: function () { shoot(r); } } });
       }
       // The report is ready: once per request for everyone in the group.
       if (r.done && (r.by_me || r.mine) && !seenOnce("done:" + r.id)) {
@@ -194,7 +195,7 @@
       var b = e.target.closest("button"); if (!b) return;
       var id = box.getAttribute("data-id"), r = reqById(id); if (!r) return;
       if (b.hasAttribute("data-shoot")) shoot(r);
-      else if (b.hasAttribute("data-hide")) { hideReq(id); render(); }
+      else if (b.hasAttribute("data-hide")) { hideReq(id); render(); try { A.updateCounts(); } catch (x) {} }   // now the chip next to "Ute" is the way back
       else if (b.hasAttribute("data-open")) openReport(id);
     });
     return box;
@@ -209,11 +210,12 @@
     if (r) {
       if (!bannerLine[r.id]) bannerLine[r.id] = sv() ? spick("b" + r.id, T.banner) : spick("b" + r.id, T.bannerEn);
       b.setAttribute("data-id", String(r.id));
-      b.innerHTML = '<button type="button" class="cb-txt" data-open="1"><b>📸 ' + esc(bannerLine[r.id]) + "</b>" +
+      var ic = function (n) { return window.PNI ? window.PNI.svg(n) : ""; }, M = window.PN && window.PN.msgs;
+      b.innerHTML = (M && r.by ? M.face(r.by).outerHTML : "") + '<button type="button" class="cb-txt" data-open="1"><b>' + esc(bannerLine[r.id]) + "</b>" +
         '<span class="cb-sub">' + esc((r.by || "") + " · " + (r.group_name || "")) + "</span></button>" +
         '<b class="cb-cd" data-cd="' + esc(String(Date.parse(r.ends_at))) + '">' + U.mmss(msLeft(r)) + "</b>" +
-        '<button type="button" class="btn btn-amber cb-go" data-shoot="1">' + esc(L("📸 Foto", "📸 Photo")) + "</button>" +
-        '<button type="button" class="cb-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">✕</button>';
+        '<button type="button" class="btn btn-amber cb-go" data-shoot="1">' + ic("camera") + "<span>" + esc(L("Foto", "Photo")) + "</span></button>" +
+        '<button type="button" class="cb-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">' + ic("x") + "</button>";
     }
     startTick();
   }
@@ -235,7 +237,7 @@
   }
   function chipHTML() {
     if (state !== "on") return "";
-    var r = todoAny();
+    var r = todo() ? null : todoAny();   // the banner is on the map: no chip for the same thing
     if (r) return '<button type="button" class="hx-chip hx-urgent hx-chief" data-hx="chief" aria-label="' + esc(L("Lägesrapport: skicka foto", "Status report: send photo")) + '">📸 <b data-cd="' +
       esc(String(Date.parse(r.ends_at))) + '">' + U.mmss(msLeft(r)) + "</b></button>";
     var m = running();

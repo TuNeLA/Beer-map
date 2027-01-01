@@ -162,23 +162,33 @@
     }, function () { busy = false; return null; });
     return pend;
   }
-  // one toast per round per need (never over a sheet), one per early answer I bet on
+  // lane messages (1 Jan 2027; gallery game-53 … 60: the chip and a message said the same, and the message lay on the answers): the chip next to
+  // "Ute" tells it, with the question itself for 7 s. A message comes only when the chip is not in sight, and it goes when the card opens (see:).
+  var SAY_MS = 7000, fresh = {};   // fresh[round:need] = 1 (new, the chip has not shown it) or the time when the chip began to say it
+  function chipSays(r, n) {
+    var k = r.id + ":" + n, f = fresh[k], txt = n === "vad" || n === "halvtid" ? (r.q ? T("mom.q." + r.q) : "") : n === "bord" ? T("mom.toast.bord", { n: r.n_who, bar: r.bar_name || "" }) : n === "vote" ? T("mom.toast.vote") : "";
+    if (!f || !txt) return "";
+    if (f === 1) { f = fresh[k] = Date.now(); setTimeout(function () { try { if (A.updateCounts) A.updateCounts(); } catch (e) {} }, SAY_MS + 50); }
+    return Date.now() - f < SAY_MS ? txt : "";
+  }
+  // one line per round per need (never over a sheet), one per early answer I bet on
   function announce(old) {
     var seen = seenGet(), dirty = false, sheet = A.sheetOpen && A.sheetOpen();
     rounds.forEach(function (r) {
       var n = need(r), key = r.id + ":" + n;
       if (n && !seen[key] && !sheet) {
-        seen[key] = Date.now(); dirty = true;
+        seen[key] = Date.now(); dirty = true; fresh[key] = 1;
+        try { if (A.updateCounts) A.updateCounts(); } catch (e) {}   // the chip first
         var q = r.q ? T("mom.q." + r.q) : "";
         var txt = n === "vad" ? T("mom.toast.vad", { q: q, _seed: r.id }) : n === "halvtid" ? T("mom.toast.halvtid", { q: q })
           : n === "bord" ? T("mom.toast.bord", { n: r.n_who, bar: r.bar_name || "" }) : n === "agent" ? T("mom.toast.agent") : n === "reveal" ? T("mom.toast.reveal") : T("mom.toast.vote");
-        A.toast(txt, { ms: 9000, cls: "mo-toast", action: { label: T("mom.answerBtn"), fn: function () { openCard(r.id); } } });
+        A.toast(txt, { ms: 9000, cls: "mo-toast", see: '.mo-chip,.mo[data-mo="' + r.id + '"]', action: { label: T("mom.answerBtn"), fn: function () { openCard(r.id); } } });
       }
       var prev = null; old.forEach(function (o) { if (o.id === r.id) prev = o; });
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer && r.mine && !(prev && prev.answer) && !seen[r.id + ":ans"]) {
         seen[r.id + ":ans"] = Date.now(); dirty = true;
         var rn = rightNames(r);
-        if (rn.length && !sheet) A.toast(T("mom.toast.right", { names: joinNames(rn) }), { ms: 6000, cls: "mo-toast", mine: true });   // sweepB3: the result of MY bet (r.mine): shows at once, not held by PN.popq
+        if (rn.length && !sheet) A.toast(T("mom.toast.right", { names: joinNames(rn) }), { ms: 6000, cls: "mo-toast", mine: true, see: '.mo[data-mo="' + r.id + '"]' });   // sweepB3: the result of MY bet (r.mine): shows at once, not held by PN.popq
       }
     });
     var now = Date.now();
@@ -436,9 +446,9 @@
     chipHTML: function () {
       if (off || !on) return "";
       var r = needing()[0]; if (!r) return "";
-      var n = need(r);
-      return '<button type="button" class="hx-chip mo-chip" data-hx="mom" data-mo="' + esc(String(r.id)) + '" aria-label="' + esc(T("mom." + r.kind)) + '">' +
-        pni(n === "reveal" ? "eye" : n === "agent" || n === "vote" ? "eye-off" : n === "bord" ? "users" : "sparkle", "pi-lead") + esc(T("mom.chip." + n)) + "</button>";
+      var n = need(r), say = chipSays(r, n);
+      return '<button type="button" class="hx-chip mo-chip' + (say ? " mo-say" : "") + '" data-hx="mom" data-mo="' + esc(String(r.id)) + '" aria-label="' + esc(T("mom." + r.kind)) + '">' +
+        pni(n === "reveal" ? "eye" : n === "agent" || n === "vote" ? "eye-off" : n === "bord" ? "users" : "sparkle", "pi-lead") + (say ? "<span>" + esc(say) + "</span>" : esc(T("mom.chip." + n))) + "</button>";
     },
     hudClick: function (el) { openCard(el && el.getAttribute ? el.getAttribute("data-mo") : null); },
     open: openCard, poll: function () { return poll(true); }, reportData: reportData, reportCards: reportCards,
