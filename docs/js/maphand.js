@@ -7,7 +7,7 @@
   var W = window, D = document, root = D.documentElement, PN = W.PN = W.PN || {}, on = false, t = 0, t2 = 0, HOLD = 350;
   function hand(e) {
     if (!e || !e.originalEvent) return;
-    clearTimeout(t); if (on) return;
+    clearTimeout(t); t = setTimeout(rest, 4000); if (on) return;   // (4 s without a move: a finger that only rests there, or a lost moveend)
     on = true; clearTimeout(t2); root.classList.remove("map-back"); root.classList.add("map-hand");
   }
   function rest() {   // (two short drags in a row are one: they wait 350 ms)
