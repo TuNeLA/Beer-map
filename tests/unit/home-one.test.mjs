@@ -109,6 +109,8 @@ test("'Skicka sms' stands on the card only when there is no contact", async () =
 });
 test("'Ångra' while 'mark_home' is on its way: the server may get them in the wrong order, so it is taken back once more", async () => {
   let open; const p = phone({ rpc: { mark_home: () => new Promise((r) => { open = () => r({ data: { ok: true } }); }) } }); p.PN.home.door().click(); await p.settle(); p.btn(/Ångra/).click(); await p.settle(); const n = p.rpcs("unmark_home").length; open(); await p.run(100); assert.equal(p.rpcs("unmark_home").length, n + 1); assert.equal(p.PN.home.state().home, false);
+  let o1, o2; const q = phone({ rpc: { stop_beer: () => new Promise((r) => { o1 = () => r({ data: null }); }), post_group_msg: () => new Promise((r) => { o2 = o2 || []; o2.push(() => r({ data: { id: 1 } })); }) } }); q.PN.home.done("walk", { walk: true, auto: true }); await q.settle(); q.btn(/Ångra/).click(); await q.settle();
+  o1(); await q.settle(); o2.forEach((f) => f()); await q.run(500); assert.equal(q.rpcs("show_pin").length, 2, "the pin once more"); assert.equal(q.lines().length, 2, "but the line to the groups only once");
 });
 test("I have said 'hemma' and it waits: the alarm clock asks no question, it sends the answer", async () => {
   const p = await offlineHome(); await p.online(true); p.calls.length = 0;

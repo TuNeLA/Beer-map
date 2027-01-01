@@ -23,7 +23,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = false, ownIkv = false, cardUi = null;
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = null, ownIkv = false, cardUi = null;
   var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
   var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
 
@@ -213,9 +213,10 @@
 
   // "Ångra" came while step k was on its way. The server may have got the two in the wrong order: take that step back once more.
   function overtaken(s, k) {
-    var r = ls(KEY); if (!r || !(r.undone || r.over) || !(r.n > Date.now()) || r.at < s.at) return;
-    if (k === "mark") r.mark = 1; else if (k === "pin" && s.was.pin) r.pin = 1; else if (k === "ikv") r.st = ikv() || OUT; else return;
-    r.undone = 1; r.over = 0; ls(KEY, r); if (backing) redo = true; else takeBack();
+    var r = ls(KEY), x = k === "mark" ? { mark: 1 } : k === "pin" && s.was.pin ? { pin: 1 } : k === "ikv" ? { st: ikv() || OUT } : null;
+    if (!x || !r || !(r.undone || r.over) || !(r.n > Date.now()) || r.at < s.at) return;
+    if (backing) { redo = Object.assign(redo || {}, x); return; }
+    ls(KEY, Object.assign(r, x, { undone: 1, over: 0 })); takeBack();
   }
   function drinksIn() {   // my drinks have just arrived: all of it is safe to send twice
     var s = said(); if (!s) return;
@@ -317,10 +318,10 @@
     var step = function (on, fn) { return on ? (typeof fn === "string" ? a.rpc(fn) : fn(on)).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
     return Promise.all([step(r.pin, "show_pin"),
       r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home"), step(r.st, sendIkv), step(r.ci, backIn)]).then(function (v) {
-      backing = false; if (redo) { redo = false; setTimeout(takeBack, 0); return v[1]; }   // something was added while this was on its way: all of it once more
-      var c = kept(); if (!c) { drinksIn(); return null; }   // "Jag är hemma" again in the meantime: these calls may have come in after its own. Once more
+      backing = false; var c = kept(), added = redo; redo = null; if (!c) { drinksIn(); return null; }   // "Jag är hemma" again in the meantime: these calls may have come in after its own. Once more
       if (v[0] && c.pin || v[4] && c.ci) safe(function () { a.refresh(); });
       if (v[0]) c.pin = 0; if (v[4]) c.ci = null; if (v[1]) c.text = ""; if (v[2]) c.mark = 0; if (v[3]) c.st = "";
+      if (added) { Object.assign(c, added); setTimeout(takeBack, 0); }   // overtaken() added something while this was on its way
       var left = c.pin || c.text || c.mark || c.st || c.ci; ls(KEY, left ? c : { over: 1, n: c.n, at: c.at, back: c.back ? 1 : 0 });   // stays for the night: outSince(), and the next "hemma"
       if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
       if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
