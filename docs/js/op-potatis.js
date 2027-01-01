@@ -38,7 +38,7 @@
   /* ---------- the potato: one drawing, five tempers (onephone.css .op-pot.h1 … .h5 turns the parts on) ---------- */
   var BODY = "M25 24C36 9 62 8 74 22c13 15 14 40 2 54-12 15-41 16-55 3C8 66 13 39 25 24z", SHADE = "M79 29.400C87 44.200 86.200 64.100 76 76 64 91 35 92 21 79c-2.600-2.600-4.500-5.800-5.700-9.300C30 80 54 80 66 69c11-10 15-25 13-39.600z";
   var POT = '<svg viewBox="-12 -16 120 122" aria-hidden="true"><g class="po-fl"><path d="M8 98C-2 84 12 78 10 64c10 6 10 14 9 20 5-8 3-17 12-24-1 10 6 14 6 22 4-5 5-12 11-17 0 9 8 12 7 20 5-6 4-15 13-22-2 11 8 14 6 23 4-3 5-8 9-12 3 10 5 17-3 24z"/><path class="po-fl2" d="M18 98c-5-8 4-12 4-20 6 5 6 10 7 14 3-5 4-10 9-14 0 8 7 9 7 15 3-4 4-9 9-13 0 7 6 9 6 14 3-3 5-7 8-9 2 6 2 10-2 13z"/></g>' +
-    '<g class="po-st"><path d="M30 2c-6-5 5-8 0-15M50-2c-6-5 5-8 0-15M70 3c-6-5 5-8 0-15"/></g><path class="po-b" d="' + BODY + '"/><path class="po-s" d="' + SHADE + '"/><ellipse class="po-hi" cx="37" cy="23" rx="11" ry="5.500" transform="rotate(-24 37 23)"/><g class="po-d"><ellipse cx="62" cy="20" rx="3.500" ry="2"/><ellipse cx="23" cy="61" rx="3" ry="2"/><ellipse cx="70" cy="70" rx="3.500" ry="2"/><ellipse cx="44" cy="84" rx="3" ry="1.800"/></g>' +
+    '<ellipse class="po-plate" cx="49" cy="96" rx="47" ry="8"/><ellipse class="po-plate2" cx="49" cy="94" rx="40" ry="5"/><g class="po-st"><path d="M30 2c-6-5 5-8 0-15M50-2c-6-5 5-8 0-15M70 3c-6-5 5-8 0-15"/></g><path class="po-b" d="' + BODY + '"/><path class="po-s" d="' + SHADE + '"/><ellipse class="po-hi" cx="37" cy="23" rx="11" ry="5.500" transform="rotate(-24 37 23)"/><g class="po-d"><ellipse cx="62" cy="20" rx="3.500" ry="2"/><ellipse cx="23" cy="61" rx="3" ry="2"/><ellipse cx="70" cy="70" rx="3.500" ry="2"/><ellipse cx="44" cy="84" rx="3" ry="1.800"/></g>' +
     '<g class="po-ck"><ellipse cx="28" cy="58" rx="6" ry="4"/><ellipse cx="71" cy="58" rx="6" ry="4"/></g><g class="po-e po-e1"><ellipse cx="38" cy="45" rx="7" ry="8.500"/><ellipse cx="60" cy="45" rx="7" ry="8.500"/><circle class="i" cx="39" cy="46" r="4"/><circle class="i" cx="59" cy="46" r="4"/></g><g class="po-e po-e2"><ellipse cx="37" cy="44" rx="10" ry="12"/><ellipse cx="62" cy="44" rx="10" ry="12"/><circle class="i" cx="39" cy="47" r="3.400"/><circle class="i" cx="60" cy="47" r="3.400"/></g>' +
     '<g class="po-e3"><path d="M29 38l15 7-15 7M70 38l-15 7 15 7"/></g><g class="po-br"><path class="b1" d="M31 34c4-3 9-3 12-1M67 34c-4-3-9-3-12-1"/><path class="b2" d="M27 32l14-5M72 32l-14-5"/><path class="b3" d="M28 27l16 6M71 27l-16 6"/></g><path class="po-m1" d="M39 61c5 7 15 7 20 0"/><path class="po-m2" d="M38 66c3-4 6 2 10-1s6 2 11-2"/><g class="po-m3"><ellipse cx="49" cy="67" rx="8" ry="7"/><path d="M43 70c3-3 9-3 12 0-2.500 4-9.500 4-12 0z"/></g>' +
     '<g class="po-m4"><path d="M49 58c9 0 14 9 15 20 .5 6-6 8-15 8s-15.500-2-15-8c1-11 6-20 15-20z"/><path class="tg" d="M38 80c2-7 20-7 22 0-2 3.500-6 4-11 4s-9-.5-11-4z"/><path class="te" d="M42 62.500c2-2 4.500-3 7-3s5 1 7 3c-4 1.800-10 1.800-14 0z"/></g><g class="po-dr"><path class="d1" d="M82 32c4 6 5 8 5 10a5 5 0 01-10 0c0-2 1-4 5-10z"/><path class="d2" d="M13 36c4 6 5 8 5 10a5 5 0 01-10 0c0-2 1-4 5-10z"/><path class="d3" d="M90 54c3 5 4 7 4 8.500a4 4 0 01-8 0c0-1.500 1-3.500 4-8.500z"/></g></svg>';
@@ -69,7 +69,7 @@
         foot: [K.main(L("Tänd spisen", "Light the stove"), light, { "data-gi": "fire" }), K.sec(L("Byt kategori", "Another category"), function () { pick(); K.save(); draw(); })] });
     }
     function light() {
-      var s = K.s, ms = fuse(s.n, Math.random()), plan = steps(ms), t0 = Date.now(), h = 0, pot = art(1), beat = 0;
+      var s = K.s, ms = PURE.force ? PURE.force[0] : fuse(s.n, Math.random()), plan = PURE.force ? PURE.force[1] : steps(ms), t0 = Date.now(), h = 0, pot = art(1), beat = 0;
       s.phase = "hot"; K.save();
       K.screen({ cls: "op-hot h1", bare: true, busy: true, main: [title("56,50,44,38,34"), twist(), pot, el("p", { class: "op-hotp", text: L("Skicka vidare!", "Pass it on!") })] });
       run = { at: t0, ms: ms };
@@ -106,5 +106,6 @@
       who: function () { K.who({ min: 3, max: 10, force: true, ok: function (n, names) { var s = K.s; if (!s) { start(); return; } s.n = n; s.names = names; s.mash = []; if (s.phase === "hot") s.phase = "cat"; K.save(); draw(); } }); },
       _run: function () { return run; }, how: [["Säg ett ord i kategorin och ge telefonen till nästa.", "Say a word in the category and hand the phone to the next one."], ["Inget ord två gånger. Inget långt öh. Bordet bestämmer.", "No word twice. No long um. The table decides."], ["Den som håller i telefonen när det blir mos förlorar rundan.", "Who holds the phone when it turns to mash loses the round."]] };
   }
-  PN.onephone.reg("potatis", make, { fuse: fuse, steps: steps, heat: heat, twistOn: twistOn, CATS: CATS, TWISTS: TWISTS, art: POT, mash: MASH });
+  var PURE = { fuse: fuse, steps: steps, heat: heat, twistOn: twistOn, CATS: CATS, TWISTS: TWISTS, art: POT, mash: MASH, force: null };   // force = [ms, steps]: only for games-pw.js
+  PN.onephone.reg("potatis", make, PURE);
 })();

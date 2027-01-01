@@ -32,7 +32,7 @@
       var s = K.s, first = s.r === 0 && s.at === 0;
       var b = el("button", { type: "button", class: "op-round go", onclick: K.guard(function () { go(); }) }, [el("b", { text: L("Starta", "Start") })]);
       K.screen({ cls: "op-tio1", chip: s.n ? undefined : false, sub: sub(), main: [el("div", { class: "op-to" }, [p(s.names ? L("Nu kör", "Now playing") : first ? L("Du som håller i telefonen är", "You who hold the phone are") : s.r ? L("Nu kör", "Now playing") : L("Skicka till vänster. Du är", "Pass it to the left. You are"), "op-kick"), who(s.at)]),
-        el("div", { class: "op-goal" }, [el("small", { text: L("Stanna på", "Stop at") }), digits(T(GOAL))]), note ? p(note, "op-small") : first ? p(L("Klockan syns i tre sekunder. Resten räknar du i huvudet.", "You see the clock for three seconds. Count the rest in your head."), "op-small") : null, b] });
+        el("div", { class: "op-goal" }, [el("small", { text: L("Stanna på", "Stop at") }), digits(T(GOAL), "nat")]), note ? p(note, "op-small") : first ? p(L("Klockan syns i tre sekunder. Resten räknar du i huvudet.", "You see the clock for three seconds. Count the rest in your head."), "op-small") : null, b] });
     }
     function go() {
       var t0 = performance.now(), d = digits("0,00"), q = false, sec = 0, b = el("div", { class: "op-round stop" }, [el("b", { text: L("Stopp!", "Stop!") })]);
@@ -75,7 +75,7 @@
         if (!s.at) foot.push(K.sec(L("Försök igen", "Try again"), function () { s.t = [[]]; s.phase = "ready"; K.save(); draw(); })); else if (s.at < 9) foot.push(K.sec(L("Alla har kört", "All have played"), closeRound));
       } else if (last) foot.push(K.main(L("Se hur det gick", "See how it went"), closeRound));
       else foot.push(K.main(s.names ? F(L("Ge telefonen till {0}", "Give the phone to {0}"), K.nm(s.at + 1)) : L("Nästa person", "Next person"), function () { s.at++; if (!s.t[s.at]) s.t[s.at] = []; s.phase = "ready"; K.save(); draw(); }, { "data-gia": "right" }));
-      K.screen({ cls: "op-tio3 g" + g, chip: s.n ? undefined : false, busy: !!s.n, sub: sub(), main: [who(s.at), digits(T(c), "res"), el("h2", { class: "op-diff", text: diffT(c) }), p(word(c)), s.rec ? el("div", { class: "op-twist", "data-gi": "trophy", text: L("Nytt rekord på den här telefonen", "New record on this phone") }) : s.best && (s.t.length > 1 || s.r) ? p(F(L("Närmast hittills: {0}, {1}", "Closest so far: {0}, {1}"), K.nm(s.best.i), T(s.best.c)), "op-small") : null], foot: foot });
+      K.screen({ cls: "op-tio3 g" + g, chip: s.n ? undefined : false, busy: !!s.n, sub: sub(), main: [who(s.at), digits(T(c), "nat res"), el("h2", { class: "op-diff", text: diffT(c) }), p(word(c)), s.rec ? el("div", { class: "op-twist", "data-gi": "trophy", text: L("Nytt rekord på den här telefonen", "New record on this phone") }) : s.best && (s.t.length > 1 || s.r) ? p(F(L("Närmast hittills: {0}, {1}", "Closest so far: {0}, {1}"), K.nm(s.best.i), T(s.best.c)), "op-small") : null], foot: foot });
     }
     function closeRound() { var s = K.s; if (!s.n) { s.n = s.t.length; K.setTable({ n: s.n, names: null }); } s.phase = s.r >= ROUNDS - 1 && s.n > 1 ? "end" : "round"; K.save(); draw(); }
     function row(x, k, val, sub2) { return el("div", { class: "op-rk" + (k ? "" : " first"), role: "listitem", style: "--i:" + k }, [el("b", { class: "op-rkn", text: String(k + 1) }), K.av(x.i, "op-avs"), el("span", { text: K.nm(x.i) }), el("span", { class: "op-rkv" }, [el("b", { text: val }), el("small", { text: sub2 })])]); }

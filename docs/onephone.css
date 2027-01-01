@@ -168,6 +168,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .po-b { fill: var(--po-1); } .po-s { fill: var(--po-2); opacity: .8; } .po-d { fill: var(--po-2); } .po-hi { fill: var(--po-eye); opacity: .45; } .po-ck { fill: var(--sn-red); opacity: 0; }
 .po-b, .po-s, .po-d { transition: fill var(--m-7) var(--e-std); }
 .po-e ellipse { fill: var(--po-eye); } .po-e .i { fill: var(--po-ink); } .po-e3 path, .po-br path, .po-m1, .po-m2 { fill: none; stroke: var(--po-ink); stroke-width: 3.400; stroke-linecap: round; stroke-linejoin: round; } .po-m3 ellipse, .po-m4 path { fill: var(--po-ink); } .po-m3 path, .po-m4 .tg { fill: var(--po-tongue); } .po-m4 .te { fill: var(--po-eye); }
+.po-plate { fill: var(--po-ink); } .po-plate2 { fill: var(--po-1); opacity: .28; } .op-pot:is(.h3, .h4, .h5) .po-plate2 { fill: var(--po-flame); opacity: .8; }
 .po-dr path { fill: var(--po-drop); } .po-st path { fill: none; stroke: var(--po-eye); stroke-width: 4; stroke-linecap: round; opacity: .7; } .po-fl path { fill: var(--po-flame); } .po-fl .po-fl2 { fill: var(--po-flame2); }
 .op-pot :is(.po-e2, .po-e3, .b2, .b3, .po-m2, .po-m3, .po-m4, .po-dr path, .po-st, .po-fl) { display: none; }
 .op-pot:is(.h2, .h3) .po-m1, .op-pot:is(.h4, .h5) .po-m1, .op-pot:is(.h3, .h4, .h5) .po-e1, .op-pot:is(.h2, .h3, .h4, .h5) .b1 { display: none; }
@@ -192,6 +193,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 /* Tio blankt (js/op-tio.js): a big display and one round button that stays in the same place */
 .op-dig { display: flex; justify-content: center; align-items: baseline; font: 400 clamp(72px, 25vw, 112px)/1 var(--ds-stencil); color: var(--ds-amber-t); }
 .op-dig i { display: inline-block; width: .7em; text-align: center; font-style: normal; } .op-dig i.c { width: .3em; }
+.op-dig.nat i, .op-dig.nat i.c { width: auto; padding: 0 .02em; }
 .op-dig.hid { color: var(--op-veil2); }
 .op-goal { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); } .op-goal small { font: 600 var(--fs-18)/1.3 var(--ds-sans); color: var(--op-soft); }
 .op-round { display: grid; place-items: center; flex: 0 0 auto; width: min(66vw, 264px); height: min(66vw, 264px); border: 0; border-radius: 50%; background: var(--ds-amber); color: var(--ds-on-amber); box-shadow: 0 0 0 12px var(--op-veil), 0 16px 40px rgba(0, 0, 0, .45), inset 0 -10px 0 rgba(0, 0, 0, .12); }

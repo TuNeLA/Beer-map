@@ -219,7 +219,7 @@
   function nm(i, names) { names = names || (st.s && st.s.names); return names ? names[i] : tx(ANIMALS[i % ANIMALS.length]); }
   function av(i, cls, names) {
     names = names || (st.s && st.s.names);
-    if (names) return S().avatar(names[i], cls);
+    if (names) { var a = S().avatar(names[i], cls); a.className = a.className.replace(/gs-av-\d/, "gs-av-" + (i % 6)); return a; }   // one colour each round the table
     return el("span", { class: ["gs-av", "op-an", cls || ""].join(" ").trim(), "data-gi": "an" + (i % ANIMALS.length), "aria-hidden": "true" });
   }
   // the people of this evening fit the game = go at once; else one question: how many? o = {min, max, ok(n, names), force, note}
