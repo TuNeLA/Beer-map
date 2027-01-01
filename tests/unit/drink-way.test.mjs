@@ -166,3 +166,25 @@ test("random nights: every accepted tap counts exactly one time, as the right so
   for (let seed = from; seed < from + n; seed++) { const { s, w, taps, story } = await night(seed), want = taps.map((t) => t[0]).sort().join(), have = s.log.map((x) => x.kind).sort().join(); all += taps.length; assert.equal(have, want, "night " + seed + "\n" + story.join("\n")); assert.equal(w.paper() + w.OUTBOX.count(), 0, "night " + seed); }
   assert.ok(all > n * 2, String(all));
 });
+
+/* ---------- random nights with TWO open pages of one phone (a tab and the installed app): they share the storage, one of them sleeps with a tap open and wakes up later ---------- */
+async function twoPages(seed) {
+  const r = rnd(seed), s = server(), taps = [], story = [], gps = () => r.of([{ fresh: true }, { ms: 300 }, { ms: 3000 }, { ms: 9000 }, { ms: Infinity }, { err: 1, ms: 30 }]), P = [life(s, { gps: gps() }), life(s, { gps: gps() })], sleeps = [false, false];
+  let t = T0; const say = (x) => story.push(Math.round((t - T0) / 1000) + "s " + x);
+  const share = (i) => { const a = P[i]._store, b = P[1 - i]._store; Object.keys(b).forEach((k) => { if (!(k in a)) delete b[k]; }); Object.assign(b, a); };   // what one page wrote, the other one reads
+  const step = async (ms, by = 500) => { for (const end = t + ms; t < end;) { t += by; for (const i of [0, 1]) if (!sleeps[i]) { await P[i].tick(Math.max(0, t - P[i].now())); share(i); } s.now = t; } };
+  const poll = () => [0, 1].forEach((i) => { if (!sleeps[i]) { P[i].poll(); share(i); } });
+  for (let n = 0; n < 4; n++) {
+    const net = r.of(["up", "up", "up", "down", "lost"]), i = r.of([0, 1]), w = P[i], who = r.of(["ÖL!", "Annat", "both"]); if ((net === "down") !== (s.net === "down")) P.forEach((x) => x.net(net !== "down")); s.net = net; say("net " + net);
+    if (who !== "ÖL!" && w.DRINKS.take("vin")) { taps.push("vin"); say("TAP vin, page " + i); share(i); await step(1000); }
+    if (who !== "Annat" && !w.PN.s.busy && w.beerLeft() === 0) { w.BEER(); await w.micro(); taps.push("beer"); say("TAP beer, page " + i); share(i); }
+    await step(r.of([0, 500, 2000, 6000]));
+    if (r() < 0.7) { await w.lock(); share(i); sleeps[i] = true; say("sleep " + i); await step(r.of([30, 90, 240, 900]) * 1000); for (let m = 0; m < 6; m++) { poll(); await step(10e3); } sleeps[i] = false; say("awake " + i); await w.sleep(t - w.now()); await w.open(); share(i); }
+    for (let m = 0; m < 24; m++) { poll(); await step(30e3, 5000); }
+  }
+  if (s.net !== "up") P.forEach((x) => x.net(true)); s.net = "up"; for (let m = 0; m < 40; m++) { poll(); await step(30e3, 5000); }
+  return { s, taps, story };
+}
+test("random nights with two open pages: every accepted tap counts exactly one time", async () => {
+  const n = +process.env.NIGHTS || 2; for (let seed = 1; seed <= n; seed++) { const { s, taps, story } = await twoPages(seed); assert.equal(s.log.map((x) => x.kind).sort().join(), taps.sort().join(), "night " + seed + "\n" + story.join("\n")); }
+});

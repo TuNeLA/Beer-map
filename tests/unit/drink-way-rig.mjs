@@ -64,7 +64,7 @@ export function life(s, o = {}) {
   w.pick = async (x) => { w.asked.shift()(x === null ? null : Object.assign({ precise: true }, BAR, x)); await micro(); };
   const KINDS = { rom: ["", "Rom"], vin: ["", "Vin"], cider: ["", "Cider"], drink: ["", "Drink"], shot: ["", "Shot"], annat: ["", "Annat"] }, STR = { kinds: KINDS, beer: "ÖL!" };
   w.I18N = { lang: "sv", L: (a) => a, add: (x) => Object.assign(STR, x.sv), t: (k, ...a) => (typeof STR[k] === "function" ? STR[k](...a) : STR[k] === undefined ? k : STR[k]) };
-  w.FASTPOS = { fresh: () => (gps.fresh ? fix() : null), forTap: ask }; w.FX = { unlock() {}, vibrate() {}, splash() {}, sound: { clink() {}, beer() {} }, juice: { press() {}, error() {} } };
+  w.FASTPOS = { fresh: () => (gps.fresh ? fix() : null), forTap: ask }; w.FX = { unlock() {}, vibrate() {}, splash() {}, sound: { clink() {}, beer() {} }, juice: { press() {}, error() {}, accepted() {} } };
   w.MYCOUNT = { early: (n) => w.count.push(n), settle: () => w.count.push("back"), onBeerAccepted: () => w.count.push("ok"), _state: () => ({ shown: 0, want: 0 }) };
   w.EXTRAS = { ghostOn: () => w._store["olnu.ghostMode"] === "1", otherTonight: () => 0, award() {}, applyText() {}, _other: { left: () => Math.max(0, (+w._store["olnu.otherCd"] || 0) - t), set: (e) => { if (e > t) w._store["olnu.otherCd"] = String(e); else delete w._store["olnu.otherCd"]; }, paint() {}, gone() {}, log() {} } };
   w.OLNU_CONFIG = { SUPABASE_URL: "https://x.supabase.test", SUPABASE_ANON_KEY: "k" };
