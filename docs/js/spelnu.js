@@ -141,6 +141,11 @@
 
   /* ---------- the tile ---------- */
   function meta(g) { return (g.min < 2 ? "1–" + g.max : g.min + "–" + g.max) + L(" personer", " people") + " · " + (g.m ? g.m + " min" : L("hela kvällen", "all evening")); }
+  // "Spela nu med Lisa och Oskar": my friends who are checked in at the same bar (I see them on the map anyway); pure
+  function title(names) {
+    var n = (names || []).map(function (x) { return String(x).slice(0, 14); }), a = L("Spela nu med ", "Play now with "), och = L(" och ", " and ");
+    return !n.length ? L("Spela nu", "Play now") : n.length === 1 ? a + n[0] : n.length === 2 ? a + n[0] + och + n[1] : a + n[0] + ", " + n[1] + och + (n.length - 2) + L(" till", " more");
+  }
   function heading(t, sub) { return el("div", { class: "sn-h", role: "heading", "aria-level": "3" }, [el("b", { text: t }), sub ? el("span", { text: sub }) : null]); }
   function tileBtn(p, o) {
     var g = game(p.id), rm = ROOM[p.id], res = p.k === "resume", room = p.k === "room";
@@ -166,7 +171,7 @@
       el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has made it yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
   }
   function box(p, o) {
-    var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(L("Spela nu", "Play now"), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
+    var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(title(here().names), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
     kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
       GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o && o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
     return el("section", { class: "sn-box", "aria-label": L("Spela nu", "Play now") }, kids);
@@ -184,7 +189,7 @@
       if (live) r.classList.add("sn-live");
       if (!list.firstChild) list.remove();
       if (!rest.firstChild) rest.remove();
-      var sec = b.closest(".ds-section"), h = sec && sec.querySelector(".ds-section-h"); if (h) { h.textContent = L("Spela nu", "Play now"); b.classList.add("sn-noh"); }
+      var sec = b.closest(".ds-section"), h = sec && sec.querySelector(".ds-section-h"); if (h) { h.textContent = title(here().names); b.classList.add("sn-noh"); }
       if (p && p.id) load(p.id)["catch"](function () {});
     });
     return r;
@@ -198,7 +203,7 @@
     return b;
   }
 
-  var api = { GAMES: GAMES, game: game, pick: pick, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
+  var api = { GAMES: GAMES, game: game, pick: pick, title: title, oldest: oldest, night: night, here: here, known: known, pic: pic, tile: tile, hub: hub, play: play, load: load, need: need, init: function (a) { A = a; } };
   W.SPELNU = api; PN.spelnu = api;
   if (PN.mod) PN.mod("SPELNU");
 })();

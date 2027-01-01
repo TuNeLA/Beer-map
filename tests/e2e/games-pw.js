@@ -24,9 +24,10 @@ const NAMES = ["Anton", "Lisa", "Oskar", "Ida"];
 
 async function door(page) {
   await page.tap("#pn-ikv2"); await until(page, ".sn-tile"); await settle(page, 2500); await shot(page, "sheet");
-  const t = await ev(page, () => { const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, a = r(".sn-tile"), h = r(".pn-ikm-home"); return { k: document.querySelector(".sn-tile").getAttribute("data-g"), top: a.top, bottom: a.bottom, h: a.height, vh: innerHeight, home: h && h.bottom, chips: document.querySelectorAll(".sn-chip").length, small: [...document.querySelectorAll(".sn-tile,.sn-chip")].filter((x) => x.getBoundingClientRect().height < 44).length, rows: [...document.querySelectorAll("#sheet-body .pn-ikm-row")].map((x) => x.textContent) }; });
+  const t = await ev(page, () => { const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; }, a = r(".sn-tile"), h = r(".pn-ikm-home"); return { k: document.querySelector(".sn-tile").getAttribute("data-g"), top: a.top, bottom: a.bottom, h: a.height, vh: innerHeight, home: h && h.bottom, head: document.querySelector(".sn-h").textContent, chips: document.querySelectorAll(".sn-chip").length, small: [...document.querySelectorAll(".sn-tile,.sn-chip")].filter((x) => x.getBoundingClientRect().height < 44).length, rows: [...document.querySelectorAll("#sheet-body .pn-ikm-row")].map((x) => x.textContent) }; });
   ok(t.k === "potatis", "tap 1, Min kväll at a bar: the tile Spela nu shows a game for one phone (Heta potatisen)", t);
   ok(t.bottom < t.vh && t.home && t.home < t.top, "the tile is on the screen without a scroll, and Ta dig hem stands above it", t);
+  ok(/^Spela nu med (Lisa och Oskar|Oskar och Lisa)En telefon räcker$/.test(t.head), "the heading names my two friends at this bar, and not the stranger", t.head);
   ok(t.chips === 5 && !t.small, "the five other games are chips; every target is 44 px or more", t);
   ok(t.rows.some((x) => /^Spel/.test(x)) && t.rows.some((x) => /Ta dig hem/.test(x)), "the old rows are still there (Spel, Ta dig hem)", t.rows);
   const t0 = Date.now(); await page.tap(".sn-tile"); ok(await until(page, "#op .op-cat .op-big, #op.op-cat .op-big", 4000), "tap 2, Kör: the first card is on the screen"); console.log("     first card after " + (Date.now() - t0) + " ms");
@@ -137,6 +138,9 @@ async function smallIn(page, lang) {
 (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : { executablePath: require("./env.js").CHROME || undefined });
   const errs = [], { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, { ua: WK ? "ios" : undefined }); page.on("pageerror", (e) => errs.push(e.message.slice(0, 200)));
+  // I am at Pitchers with two friends; Kalle K is there too, but he is a stranger: his name must not come into the heading
+  const at = (name, o) => Object.assign({ bar_id: "n3472634175", bar_name: "Pitchers", lat: 60.14997, lng: 15.18679, name, is_mine: false, is_friend: true, created_at: new Date(Date.now() - 50 * 60e3).toISOString() }, o);
+  await page.route(/rest\/v1\/rpc\/live_checkins\b/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([at("Anton", { is_mine: true, is_friend: false }), at("Lisa"), at("Oskar"), at("Kalle K", { is_friend: false })]) }));
   await boot(page);
   if (!(await ev(page, () => !!(window.PN && PN.spelnu)))) { ok(false, "tap 1, Min kväll: the tile Spela nu (old code: no such thing, the way to the first card is 6 taps)"); console.log("SUMMARY pass " + pass + " fail " + fail); await b.close(); process.exit(1); }
   for (const [n, f] of Object.entries({ door, imp: imposter, pot: potato, tio, tju: tjugan, smyg, rest, small })) if (want(n)) { try { await f(page); } catch (e) { ok(false, n + " stopped: " + String(e.message).split("\n")[0]); await shot(page, "fail-" + n); await ev(page, () => { try { PN.onephone.close(); } catch (x) {} try { document.getElementById("sheet-close").click(); } catch (x) {} }).catch(() => {}); await wait(page, 900); } }
