@@ -55,11 +55,12 @@ test("bar-04 … bar-17, event-02: the name on the sign, never 'Restaur…'; wha
   assert.equal(kit({ PN: { bordet: { shortName: () => "map rule" } } }).short("X"), "map rule");   // one rule for the whole app
 });
 
-test("the way there: Apple Maps on an iPhone, Google elsewhere; on foot up to 2 km, then the map app decides", () => {
+test("the way there: Apple Maps on an iPhone, Google elsewhere; on foot up to 2 km, then by bus or train, never by car", () => {
   const p = { lat: 60.15124, lng: 15.18797 };
   assert.equal(kit({ ios: true }).dir(p, 500), "https://maps.apple.com/?daddr=60.15124,15.18797&dirflg=w");
-  assert.equal(kit({ ios: true }).dir(p, 9000), "https://maps.apple.com/?daddr=60.15124,15.18797");
+  assert.equal(kit({ ios: true }).dir(p, 9000), "https://maps.apple.com/?daddr=60.15124,15.18797&dirflg=r");
   assert.equal(kit().dir(p, 2000), "https://www.google.com/maps/dir/?api=1&destination=60.15124,15.18797&travelmode=walking");
+  assert.equal(kit().dir(p, 2001), "https://www.google.com/maps/dir/?api=1&destination=60.15124,15.18797&travelmode=transit");
   assert.equal(kit().dir(p), "https://www.google.com/maps/dir/?api=1&destination=60.15124,15.18797");
   assert.equal(kit().tel("+46 240-101 00"), "tel:+4624010100");
 });

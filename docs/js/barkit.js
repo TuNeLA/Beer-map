@@ -3,7 +3,7 @@
    No window global, no hook.
    - short: ONE rule for a bar's name where the room is small: the name on the sign ("La Parma Pub & Restaurang" → "La Parma",
      "Lobbybaren (Grand Hotel Elektra)" → "Lobbybaren"). Never "Restaur…". The same rule as under the faces on the map (js/bordet.js).
-   - dir: the way there in the phone's own map app. Up to 2 km on foot; farther away the map app picks the way to travel.
+   - dir: the way there in the phone's own map app. Up to 2 km on foot; farther away by bus or train. Never by car from us: people drink there.
    - week: the hours of the whole week, equal days together ("mån–tor 11:00–22:00"), today marked (js/barinfo.js shows it in Mer).
    - face: a friend's own character in a small round face; the letter stays when he has none.
    - ics: a calendar file that is made on the phone. Nothing is sent anywhere. */
@@ -27,9 +27,9 @@
   /* ---------- the way there ---------- */
   function ios() { try { return !!(W.U && W.U.isIOS && W.U.isIOS()); } catch (e) { return false; } }
   function dir(p, metres) {
-    var ll = (+p.lat).toFixed(5) + "," + (+p.lng).toFixed(5), walk = metres != null && metres <= WALK_M;
-    return ios() ? "https://maps.apple.com/?daddr=" + ll + (walk ? "&dirflg=w" : "")
-      : "https://www.google.com/maps/dir/?api=1&destination=" + ll + (walk ? "&travelmode=walking" : "");
+    var ll = (+p.lat).toFixed(5) + "," + (+p.lng).toFixed(5), walk = metres != null && metres <= WALK_M;   // no distance known = the map app's own choice
+    return ios() ? "https://maps.apple.com/?daddr=" + ll + (walk ? "&dirflg=w" : metres != null ? "&dirflg=r" : "")
+      : "https://www.google.com/maps/dir/?api=1&destination=" + ll + (walk ? "&travelmode=walking" : metres != null ? "&travelmode=transit" : "");
   }
   function tel(p) { return p ? "tel:" + String(p).replace(/[^\d+]/g, "") : ""; }
 

@@ -45,7 +45,7 @@ test("'På väg' says the minutes that the friends get: my time on foot, up to t
 
 test("every card outside the door has the way there; iPhone = Apple Maps", () => {
   for (const s of ["out", "far", "shut", "none"]) assert.ok(keys(load().partsHTML(s, PARMA, { d: 600, min: 10 }, HAS)).includes("way"), s);
-  assert.match(load({ ios: true }).partsHTML("far", PARMA, { d: 12000 }, HAS), /href="https:\/\/maps\.apple\.com\/\?daddr=60\.15124,15\.18797"/);
+  assert.match(load({ ios: true }).partsHTML("far", PARMA, { d: 12000 }, HAS), /href="https:\/\/maps\.apple\.com\/\?daddr=60\.15124,15\.18797&amp;dirflg=r"/);
   assert.match(load().partsHTML("far", PARMA, { d: 12000 }, HAS), /class="bhr-b bhr-way bhr-amber"/);   // far: the way IS the amber button
   assert.deepEqual(keys(load().partsHTML("far", PARMA, { d: 12000 }, HAS)), ["way", "parma", "time"]);
   assert.deepEqual(keys(load().partsHTML("in", PARMA, { d: 20 }, HAS)), ["parma"]);   // at the door: "Checka in" (the old button) + Bjud in hit
