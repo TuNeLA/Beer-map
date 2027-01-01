@@ -27,6 +27,7 @@
 #sheet .gpg>.g-gmute small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .gitem:not(.gcard)>div.gp>.chief-gi{display:block;padding:var(--sp-4)}   /* five blocks stood side by side, one syllable on each line, the button lay on the text */
 #sheet .gpg .chief-req{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:52px;margin:var(--sp-3) 0 0;white-space:normal}
+#sheet .gpg .chief-req.btn-amber svg{color:inherit !important}
 #sheet .gpg .chief-req.btn-amber{background:var(--ds-amber) !important;border-color:var(--ds-amber) !important;color:var(--ds-on-amber) !important}
 
 /* 3 · the call-out (js/rally.js) */
@@ -95,7 +96,7 @@
 .jn-join .jl-facts>.jn-prev,.jn-join .jl-facts>.jn-prev[hidden]{display:contents !important}
 .jl-facts .jn-ev-n{order:1;gap:var(--sp-2);font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
 .jl-facts .jn-ev-n svg{display:none}
-.jl-facts .jn-ev-n:has(svg)::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--ds-green)}
+.jl-facts .jn-ev-n[data-n]::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--ds-green)}
 .jn-join .jl-facts>.jn-mem{order:2;min-height:0;font:inherit;color:inherit}
 .jn-join .jl-facts>.jn-mem[hidden]{display:none !important}
 .jl-facts .jn-mem svg{width:18px;height:18px;margin-right:var(--sp-1);vertical-align:-3px;color:var(--ds-muted)}

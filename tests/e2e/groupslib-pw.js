@@ -22,9 +22,9 @@ const box = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)
 const S = {
   /* ---------- the 18+ question on the first start ---------- */
   async age(b) {
-    const start = async (h) => { const { ctx, page } = await ctxFor(b, { width: 390, height: h || 844 }, { clean: true }); let asked = null; await rpc(page, { safety_state: { v: 1, age_ok: null, terms_ver: 1, terms_at: null, store: "off", blocks: 0, notices: [] }, set_age_ok: (q) => { asked = q; return { age_ok: true }; } });
+    const start = async (h) => { const { ctx, page } = await ctxFor(b, { width: 390, height: h || 844 }, { clean: true, noSW: true }); let asked = null; await rpc(page, { safety_state: { v: 1, age_ok: null, terms_ver: 1, terms_at: null, store: "off", blocks: 0, notices: [] }, set_age_ok: (q) => { asked = q; return { age_ok: true }; } });
       await boot(page, { clean: true }); await page.waitForSelector("#intro-body .sf-age", { timeout: 20000 }); return { ctx, page, asked: () => asked }; };
-    const go = (page) => page.locator("#intro-body .btn-amber").first().click({ timeout: 6000 });
+    const go = (page) => page.locator("#intro-body .btn-amber").first().click({ timeout: 6000, force: true });   // force: Playwright will not tap a button with aria-disabled, a person does
     const Y = await (async () => { const a = await start(); const { page } = a, y = await page.evaluate(() => new Date().getFullYear());
       ok(await page.locator("#sf-age-year").getAttribute("inputmode") === "numeric" && !(await page.$("#intro-body select")) && (await page.$$(".sf-yr > i")).length === 4, "age: one field with the number keyboard, four boxes, no list of years");
       const t = await words(page, "#intro-body"); ok(!/18/.test(t), "age: no '18' on the screen before the answer", t);
@@ -82,7 +82,8 @@ const S = {
     const t = await words(page, "#sheet-body"); ok(!EMOJI.test(t), "call: drawn icons, no emoji", t); ok((t.match(/\b2\b/g) || []).length === 1, "call: the number of people stands one time", t);
     ok((await page.$$("#sheet-body .rl-go .pnav")).length === 2 && (await page.$$("#sheet-body .rl-msg .pnav")).length === 1, "call: faces of who calls and who comes"); await snap(page, "call-1");
     await page.click("#sheet-body .rl-ans-yes"); await page.waitForFunction(() => /Du kommer/.test((document.querySelector("#sheet-body .rl-ans-yes") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
-    ok(sent === "yes" && await page.evaluate(() => document.querySelector("#sheet-body .rl-ans-yes").getAttribute("aria-pressed") === "true"), "call: the tap answers and the button says 'Du kommer'", sent); await wait(page, 500); await snap(page, "call-2"); await ctx.close();
+    ok(sent === "yes" && await page.evaluate(() => document.querySelector("#sheet-body .rl-ans-yes").getAttribute("aria-pressed") === "true"), "call: the tap answers and the button says 'Du kommer'", sent); await wait(page, 1600);   // the fresh names come after 0.8 s
+    const go = await page.evaluate(() => ({ t: (document.querySelector("#sheet-body .rl-go") || {}).innerText, me: document.querySelectorAll("#sheet-body .rl-go .pnav-me").length, n: document.querySelectorAll("#sheet-body .rl-go .pnav").length })); ok(/3 på väg/.test(go.t) && /Lisa, Ida, du/.test(go.t) && !/Anton/.test(go.t) && go.me === 1 && go.n === 3, "call: I am 'du' among the people who come", go); await snap(page, "call-2"); await ctx.close();
   },
 
   /* ---------- who sees you ---------- */
@@ -100,7 +101,7 @@ const S = {
     const R = { link_preview: (q) => q.p_kind === "join" ? { ok: true, kind: "join", name: "Ludvika Lager", members: 6, ute: 3, faces } : { ok: true, kind: "ev", title: "Pubquiz på La Parma", ev_kind: "quiz", place: "La Parma Pub & Restaurang", starts_at: iso(80), live: true, yes: 5, maybe: 2, from: "Lisa", faces: faces.slice(0, 3) },
       join_group: { id: GID, name: "Ludvika Lager", code: "ABC234" }, join_preview: { ok: true, name: "Ludvika Lager", members: 6, member: false, out: 3, faces: ["O", "L", "I", "R"] }, set_age_ok: { age_ok: true },
       ev_preview: { ok: true, token: "QWE234", title: "Pubquiz på La Parma", starts_at: iso(80), place: "La Parma Pub & Restaurang", yes: 5, maybe: 2, faces: ["L", "I", "O"], member: false, my_answer: "none", from: "Lisa" } };
-    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, { clean: true }); await rpc(page, R);
+    const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, { clean: true, noSW: true }); await rpc(page, R);   // noSW: in WebKit page.route does not see what goes through the service worker
     await page.goto(`http://127.0.0.1:${process.argv[2]}/?join=ABC234&by=Lisa`); await page.waitForFunction(() => /6 i gr?u?p?p?e?n?g?ä?n?g?e?t?/.test((document.querySelector(".jn-mem") || {}).textContent || ""), null, { timeout: 25000 }).catch(() => {}); await wait(page, 700);
     const big = await box(page, ".jn-big > .pnav"); ok(big.length === 4 && big[0].x === "L" && big.every((x) => x.w === 72), "invite: four faces at the top, the friend who invites is first", big);
     const t = await words(page, "#jn-wel"); ok(!EMOJI.test(t), "invite: drawn icons, no emoji", t); ok(!/18/.test(t), "invite: no '18' before the question", t); ok(!/Oskar|Robban/.test(t), "invite: no names of members before the 18+ answer", t);
@@ -109,7 +110,7 @@ const S = {
     await page.fill("#jn-name", "Nisse"); await page.click(".jn-joinbtn"); await page.waitForSelector("#sf-age-year", { state: "attached", timeout: 6000 }); await snap(page, "invite-2");
     await page.click("#sf-age-year"); await page.keyboard.type("1990"); await page.click(".jn-age-go"); await page.waitForSelector(".jn-donebox", { timeout: 15000 }).catch(() => {}); await wait(page, 700);
     const d = await words(page, "#jn-wel"); ok(/Du är med i Ludvika Lager/.test(d) && /Oskar/.test(d) && !EMOJI.test(d), "invite: in the group after the year and one button; now the names show", d); await snap(page, "invite-3"); await ctx.close();
-    const e = await ctxFor(b, { width: 390, height: 844 }, { clean: true }); await rpc(e.page, R); await e.page.goto(`http://127.0.0.1:${process.argv[2]}/?ev=QWE234&by=Lisa`); await e.page.waitForSelector(".jn-ev-t", { timeout: 25000 }).catch(() => {}); await wait(e.page, 900);
+    const e = await ctxFor(b, { width: 390, height: 844 }, { clean: true, noSW: true }); await rpc(e.page, R); await e.page.goto(`http://127.0.0.1:${process.argv[2]}/?ev=QWE234&by=Lisa`); await e.page.waitForSelector(".jn-ev-t", { timeout: 25000 }).catch(() => {}); await wait(e.page, 900);
     const two = await box(e.page, ".jn-evyes, .jn-evmaybe"), et = await words(e.page, "#jn-wel"); ok(two.length === 2 && two[0].h === two[1].h && two[1].lines === 1, "invite: 'Jag hänger med' and 'Kanske' have one line and the same height", two);
     ok(!EMOJI.test(et) && /5 kommer · 2 kanske/.test(et), "invite: the event in one card, no emoji", et); await snap(e.page, "invite-4-event"); await e.ctx.close();
   },

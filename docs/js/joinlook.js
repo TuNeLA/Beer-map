@@ -20,8 +20,11 @@
     t.className = t.className.replace(/\bpnav-c\d+\b/, "pnav-c" + P.col(x.n));   // the colour of the name also while only the letter shows
     return t;
   }
+  // the words have an emoji of the phone in them (js/join.js). js/pnds.js changes it into a drawn icon a moment later; here it goes at once
+  function bare(e) { [].forEach.call((e && e.childNodes) || [], function (n) { if (n.nodeType === 3 && /\p{Extended_Pictographic}/u.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/\s*\p{Extended_Pictographic}\uFE0F?\s*/gu, " "); }); }
   function paint(root, d) {
     var big = root && root.querySelector(".jn-card > .jn-big"); if (!big) return;
+    var now = root.querySelector(".jn-ev-n"); bare(root.querySelector(".jn-sub")); bare(now); if (now && d.out) now.setAttribute("data-n", d.out | 0);   // data-n: the green dot
     // a signed-in phone asks again and gets only letters (join_preview): keep the names that we have
     var f = d.faces || [];
     if (f.length && f.every(function (n) { return String(n).length <= 1; }) && kept.length) d = Object.assign({}, d, { faces: kept }); else if (f.length) kept = f.slice();
