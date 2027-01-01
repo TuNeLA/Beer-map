@@ -1,5 +1,5 @@
 // lane start (1 Jan 2027, research R11-start 6.1 to 6.5): the first minutes of a new person.
-// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave) · 3 a friend right after the join (js/joinfirst.js). The same in a browser: tests/e2e/start-pw.js.
+// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave) · 3 a friend right after the join (js/joinfirst.js) · 4 when the home screen question comes (js/install1.js). The same in a browser: tests/e2e/start-pw.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -126,4 +126,42 @@ test("nobody is out: the page says so after the server's answer, and 'Säg hej i
 test("no name before the 18+ answer, nothing for a game link; an old member gets the group by its code", async () => {
   let p = joined({ beers: [live(1, "Lisa")] }); p.place({ adult: false }); p.move(8000); assert.equal(p.text(), ""); p.w.PN.gameLink = { party: true }; p.place(); assert.equal(p.text(), "");
   p = joined({ beers: [live(1, "Lisa")] }); p.place({ id: "" }); await new Promise((r) => setTimeout(r, 5)); p.move(900); assert.deepEqual(p.asked[0], ["my_groups"]); assert.match(p.text(), /Lisa är ute/);
+});
+
+/* ---------- 4. when the home screen question comes ---------- */
+// js/install1.js on an iPhone with a small popq that keeps the offers. fire = an event of the app; night(n) = n nights later
+function guide(o) {
+  o = o || {}; let t = o.t || Date.parse("2027-01-08T20:00:00Z"); class FD extends Date { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }
+  const offers = [], later = [], store = o.store || {}, ses = o.ses || {}, mem = (s) => ({ getItem: (k) => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, removeItem: (k) => { delete s[k]; } });
+  const w = makeWin({ Date: FD, Intl, navigator: { userAgent: o.ua || S27, standalone: !!o.standalone, onLine: true }, location: { hostname: "tunela.github.io", origin: "https://tunela.github.io", pathname: "/", search: "", href: "https://tunela.github.io/" }, localStorage: mem(store), sessionStorage: mem(ses),
+    setTimeout: (f, ms) => { later.push([f, ms]); return later.length; }, clearTimeout() {} });
+  w.PN = { mod() {}, fromLink: () => false, popq: { offer: (x) => { offers.push(x); return true; } } }; w.JOIN = { handled: () => !!o.handled, cardOn: () => !!o.card };
+  const c = vm.createContext(w); ["js/util.js", "js/getapp.js", "js/install1.js"].forEach((f) => vm.runInContext(rd(f), c, { filename: f }));
+  return { w, offers, store, fire: (n, d) => (w.document._l[n] || []).forEach((f) => f({ type: n, detail: d })), start: () => later.filter((x) => x[1] === 3000).forEach((x) => x[0]()), up: () => w.document.getElementById("ux-inst") };
+}
+test("invited people get the guide too: owed from the join, and the first skål brings it once, with the group as the reason", () => {
+  const p = guide({ handled: true, store: { "olnu.jn.done": "ABC234" } }); p.fire("pn:skal", { id: "1", on: true }); assert.equal(p.offers.length, 0, "nothing is owed before the join");
+  p.fire("pn:group-joined", { name: "Ludvika Lager" }); assert.equal(p.offers.length, 0, "not at the join itself"); p.fire("pn:skal", { id: "1", on: false }); assert.equal(p.offers.length, 0, "a skål that was taken back"); p.fire("pn:skal", { id: "1", on: true });
+  assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Vet när Ludvika Lager går ut");
+  assert.match(g.textContent, /Notiser på iPhone kräver att appen ligger på hemskärmen\. Fem tryck\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
+  p.fire("pn:skal", { id: "2", on: true }); assert.equal(p.offers.length, 1, "once");
+});
+test("never: installed, a desktop, or while the invite page is open; not in the same visit as the question about notices", () => {
+  const run = (o) => { const p = guide(o); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { id: "1", on: true }); return p; };
+  assert.equal(run({ standalone: true }).offers.length, 0); assert.equal(run({ ua: "Mozilla/5.0 (X11; Linux x86_64) Chrome/141.0 Safari/537.36" }).offers.length, 0); assert.equal(run({ card: true }).offers.length, 0);
+  assert.equal(run({ store: { "olnu.inst1": JSON.stringify({ n: 1, how: "done", k: "2027-01-08" }) } }).offers.length, 0, "installed from this browser");
+  const p = run({ ses: { "pn.prompted": "push" } }); assert.equal(p.offers.length, 1); assert.equal(p.offers[0].show(), false); assert.equal(p.store["olnu.i1wait"], "1", "still owed: an other visit");
+});
+test("'Fortsätt utan att installera': nothing more this night, once more on a later night, then never by itself", () => {
+  const p = guide(); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { on: true }); p.offers[0].show(); p.w.INSTALL1._close(); p.fire("pn:skal", { on: true }); assert.equal(p.offers.length, 1);
+  const q = guide({ store: p.store, t: Date.parse("2027-01-09T20:00:00Z") }); q.fire("pn:skal", { on: true }); assert.equal(q.offers.length, 1); q.offers[0].show(); assert.match(q.up().textContent, /Andra kvällen/); q.w.INSTALL1._close();
+  const r = guide({ store: q.store, t: Date.parse("2027-01-10T20:00:00Z") }); r.fire("pn:skal", { on: true }); r.start(); assert.equal(r.offers.length, 0);
+});
+test("came back on an other night and has done nothing yet: one tip; the same night: nothing", () => {
+  const p = guide(); p.fire("pn:group-joined", { name: "Ludvika Lager" }); const same = guide({ store: p.store }); same.start(); assert.equal(same.offers.length, 0);
+  const q = guide({ store: p.store, t: Date.parse("2027-01-09T18:00:00Z") }); q.start(); assert.equal(q.offers.length, 1); assert.equal(q.offers[0].prio, "tip"); q.offers[0].show(); assert.equal(q.up().querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
+  const r = guide({ store: q.store, t: Date.parse("2027-01-09T19:00:00Z") }); r.start(); assert.equal(r.offers.length, 0);
+});
+test("the old sheet never opens by itself: docs/app.js does not know it any more (Inställningar opens it)", () => {
+  assert.doesNotMatch(rd("app.js"), /showInstallGuide|guideSeen/); assert.match(rd("js/app-settings.js"), /t\("guideTitle"\), "", showInstallGuide/);
 });

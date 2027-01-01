@@ -60,10 +60,21 @@
     return h("div", "ga-bar ga-" + door, door === "menu" ? [ring("menu"), url, h("span", "ga-f")] : door === "dots" ? [f("back"), url, ring("dots")] :
       door === "top" ? [h("span", "ga-f"), url, ring("share")] : [f("back"), f("fwd"), ring("share"), f("book"), f("tabs")], { "aria-hidden": "true" });
   }
+  // the person was away for 4 s or more (the home screen?) and is in this tab again: say where to go on
+  function back(box) {
+    var at = 0;
+    D.addEventListener("visibilitychange", function see() {
+      if (D.hidden) { at = Date.now(); return; }
+      if (!at || Date.now() - at < 4000 || !box.isConnected) return;
+      D.removeEventListener("visibilitychange", see);
+      box.insertBefore(h("p", "ga-back", L("Ligger den på hemskärmen nu? Öppna den där.", "Is it on your home screen now? Open it there."), { role: "status" }), box.firstChild);
+    });
+  }
   function list(o) {
     o = o || {};
     var door = o.door || U.iosDoor(), ol = h("ol", "mn-inst-steps"), box = h("div", "ga", [bar(door), ol], { "data-door": door });
     rows(door, o).forEach(function (x, i) { ol.appendChild(row(x, i)); });
+    back(box);
     if (door === "menu" || door === "dots") box.appendChild(h("p", "ga-note", L("Har din Safari en egen Dela-knapp? Börja där.", "Does your Safari have its own Share button? Start there.")));
     return box;
   }

@@ -27,8 +27,8 @@
   function showFlyttImport() { return PN.showFlyttImport.apply(null, arguments); }
   function showIntro() { return PN.showIntro.apply(null, arguments); }
   PN.put({
-    notifPromptOnce: notifPromptOnce, showInvite: showInvite, inAppBrowser: inAppBrowser,
-    showInstallGuide: showInstallGuide, showSettings: showSettings, startNotifAsk: startNotifAsk
+    notifPromptOnce: notifPromptOnce, showInvite: showInvite, showInstallGuide: showInstallGuide,
+    showSettings: showSettings, startNotifAsk: startNotifAsk
   });
   // </split:imports>
 
