@@ -190,6 +190,7 @@
   }
   // 2 s: names, numbers and pictures come late and push the lines down. Chrome keeps the place by itself, Safari does not. A finger stops it.
   function hold(st) {
+    if (W.CSS && W.CSS.supports && W.CSS.supports("overflow-anchor", "auto")) return;
     var list = st.list, line = st.line, stop = function () { st.till = 0; }; st.till = Date.now() + 2000;
     ["pointerdown", "touchstart", "wheel"].forEach(function (ev) { list.addEventListener(ev, stop, { passive: true, once: true }); });
     (function go() {

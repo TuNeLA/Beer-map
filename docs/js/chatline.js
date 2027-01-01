@@ -89,6 +89,8 @@
     if (!own) return null;
     return code(q.get("ev")) ? { ev: code(q.get("ev")) } : code(q.get("join")) ? { join: code(q.get("join")) } : null;
   }
+  // another link to this same app (a duel, a game): it opens here, not as a second PintsNow in a browser window
+  function here(href) { var u; try { u = new URL(href); } catch (e) { return false; } return u.host === location.host && u.pathname === location.pathname && !!u.search; }
   function openInApp(x) {
     if (x.ev && window.EVLINK && window.EVLINK.open) { window.EVLINK.open(x.ev); return true; }
     if (x.join && PN.showJoin) { PN.showJoin(x.join); return true; }
@@ -97,7 +99,10 @@
   function linkEl(p) {
     var a = h("a", { class: "cl-a", href: p.href, target: "_blank", rel: "noopener noreferrer nofollow", "aria-label": L("Länk: ", "Link: ") + p.show }, [
       h("span", { class: "cl-off", text: p.t }), h("span", { class: "cl-av", "data-t": p.show })]);   // the full address stays in the text, the eye sees the short one (CSS attr)
-    a.addEventListener("click", function (e) { e.stopPropagation(); var x = inApp(p.href); if (x && openInApp(x)) e.preventDefault(); });
+    a.addEventListener("click", function (e) {
+      e.stopPropagation(); var x = inApp(p.href);
+      if (x && openInApp(x)) e.preventDefault(); else if (here(p.href)) { e.preventDefault(); location.assign(p.href); }
+    });
     return a;
   }
   // body = the exact text of the server → nodes; the text of the box stays = body
@@ -232,5 +237,5 @@
     return st;
   }
 
-  PN.chatline = { enc: enc, dec: dec, plain: plain, brief: brief, parts: parts, inApp: inApp, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); var st = cur; if (st && st.inp) setTimeout(function () { left(st); }, 90); } };
+  PN.chatline = { enc: enc, dec: dec, plain: plain, brief: brief, parts: parts, inApp: inApp, here: here, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); var st = cur; if (st && st.inp) setTimeout(function () { left(st); }, 90); } };
 })();

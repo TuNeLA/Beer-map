@@ -92,6 +92,7 @@ test("links: the eye sees the real address", () => {
 test("links: PintsNow's own links open in the app", () => {
   const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
   same(CL.inApp("https://pintsnow.com/?ev=ABC234&by=Anton"), { ev: "ABC234" });
+  assert.equal(CL.here("https://localhost:1/?duel=ABCD2345"), true, "a duel link of this app opens here, not as a second PintsNow"); assert.equal(CL.here("https://localhost:1/"), false); assert.equal(CL.here("https://evil.se/?duel=ABCD2345"), false);
   same(CL.inApp("https://abc.supabase.co/functions/v1/card?t=ev&id=ABC234"), { ev: "ABC234" });
   same(CL.inApp("https://abc.supabase.co/functions/v1/card?t=join&id=XYZ789"), { join: "XYZ789" });
   same(CL.inApp("https://tunela.github.io/Beer-map/?join=XYZ789"), { join: "XYZ789" });
