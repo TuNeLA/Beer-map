@@ -76,6 +76,7 @@ html:not(.pn-alarm-on) .al-host{display:none}
 .hm1-card .hm-line{font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}
 .hm1-n{margin:0;font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-muted)}
 .hm1-card .hm-ok{min-height:56px;font-size:var(--ds-fs-18)}
+.hm1-way:empty{display:none}
 .hm1-wrong{display:flex;align-items:center;gap:var(--ds-2);min-height:48px;padding:0 var(--ds-3);border:0;background:none;color:var(--ds-muted);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}
 .hm1-wrong b{color:var(--ds-amber-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 /* the Ute chip asks */

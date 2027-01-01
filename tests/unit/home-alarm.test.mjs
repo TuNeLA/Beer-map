@@ -71,7 +71,7 @@ test("Är du hemma?: 30 s count down, the answer first, then 15 min more, help a
 });
 test("'På väg, 15 min till' sets the clock again; 'Ja, jag är hemma' stops the alarm and ends the walk", async () => {
   const a = asked(); a.q(); a.p.btn(/^På väg, 15 min till/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x === 'walk_timer_set{"p_walk_id":9,"p_minutes":15}')); assert.match(a.p.toasts[0].t, /Vi frågar igen kl 01:47/); assert.equal(a.p.toasts[0].kind, "safety"); assert.equal(a.p.card(), null);
-  const b = asked(); b.q(); b.p.btn(/^Ja, jag är hemma/).click(); await b.p.settle(); assert.ok(b.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.equal(b.p.S.arrived, 1); assert.equal(b.p.card(), null, "no second question: I said it twice already");
+  const b = asked(); b.q(); b.p.btn(/^Ja, jag är hemma/).click(); await b.p.settle(); assert.ok(b.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.equal(b.p.rpcs("walk_end").length, 1); assert.equal(b.p.card(), null, "no second question: I said it twice already");
 });
 test("no answer in time: the card stays and says it; 'Jag är okej' tells the group; closed once = it does not come back", async () => {
   const a = asked(); a.q(); a.q({ alert_at: "y" }); assert.match(a.p.card().textContent, /Dina vänner har fått ett larm/); assert.match(a.p.card().textContent, /Jag är okej/); assert.ok(a.p.btn(/^Ring 112/));

@@ -212,7 +212,7 @@
   // A tap went out and no answer came. Did the server get it? The last beer of the map poll says it at once; else my own night log does.
   function landed(x) {
     var s = srv(), b = s.me && !x.k ? Date.parse(s.me.beer_at || "") - s.skew : NaN;
-    return b >= x.sent - SKEW_OK && b <= (x.end || x.sent) + 60e3;
+    return x.sent > 0 && b >= x.sent - SKEW_OK && b <= (x.end || x.sent) + 60e3;   // sent 0 = a clear "not now" came after the lost answer: it is not there
   }
   function there(xs, why) { came += xs.filter(function (x) { return x.told; }).length; drop(xs.map(function (x) { return x.id; }), why); }   // it had arrived: "1 dryck kom fram"
   function judge(xs) {
