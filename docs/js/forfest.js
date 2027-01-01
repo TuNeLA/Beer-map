@@ -465,7 +465,7 @@
     try { history.pushState({ ff: 1 }, ""); } catch (e) {}
     renderStart();
     loadMembers(gid);
-    ensureContent().then(function () { if (st && !st.playing) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
+    ensureContent().then(function () { if (st && !st.playing && !(o && o.now && seatNow(o.now))) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
   }
   function close(fromPop) {
     if (!fromPop && st) { try { if (history.state && history.state.ff) { st.closing = true; var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 500); return; } } catch (e) {} }
@@ -811,6 +811,14 @@
     });
   }
   function lenOf(parts) { return (parts || []).reduce(function (n, x) { return n + String(x.t || x.name || x.pen || "").length; }, 0); }
+
+  // lane games "Spela nu" (js/spelnu.js): the phone knows who sits at the table, so the last mode starts at once on a real card (no form, no greeting)
+  function seatNow(names) {
+    st.players.forEach(function (p) { p.on = names.indexOf(p.name) >= 0; });
+    names.forEach(function (n) { if (!st.players.some(function (p) { return p.name === n; })) st.players.push({ name: cleanName(n), guest: true, on: true }); });
+    start(st.mode); if (st.playing && st.mode !== "kung") next();
+    return st.playing;
+  }
 
   /* ---------- entry points ---------- */
   function lekButton(g) {
