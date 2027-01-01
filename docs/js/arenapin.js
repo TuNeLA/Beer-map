@@ -318,7 +318,7 @@
     h += "</div>";
     if (m.matches.length > 6) h += '<p class="ap-k">' + esc(fill(two(T.more), { n: m.matches.length - 6 })) + "</p>";
     var foot = [], pub = nearestPub(a), tv = tvPubs(a);
-    if (pub) foot.push("beer", fill(two(T.pub), { name: pub.bar.name, m: pub.d < 1000 ? Math.round(pub.d / 10) * 10 + " m" : (Math.round(pub.d / 100) / 10).toString().replace(".", ",") + " km" }));
+    if (pub) foot.push("beer", fill(two(T.pub), { name: window.PN && PN.barkit ? PN.barkit.short(pub.bar.name) : pub.bar.name, m: pub.d < 1000 ? Math.round(pub.d / 10) * 10 + " m" : (Math.round(pub.d / 100) / 10).toString().replace(".", ",") + " km" }));
     if (tv.length) foot.push("tv", fill(two(T.tv), { list: tv.join(", ") }));
     if (foot.length) h += '<div class="ap-foot">' + foot.map(function (x, i) { return i % 2 ? "<span>" + lab(x, foot[i - 1]) + "</span>" : ""; }).join("") + "</div>";
     return h + "</div>";
