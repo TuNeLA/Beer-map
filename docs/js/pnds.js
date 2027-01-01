@@ -1307,7 +1307,7 @@
     var v = Math.round(innerHeight - t + 8) + "px", R = document.documentElement;
     if (R.style.getPropertyValue("--pn-toast-b") !== v) R.style.setProperty("--pn-toast-b", v);
     // the precision bubble goes over the toasts when both show (never on top of each other)
-    var tt = top("#toasts > .toast", 0), h = Math.round(innerHeight - Math.min(t, tt) + 8) + "px";
+    var tt = top("#toasts > .toast", 0.35), h = Math.round(innerHeight - Math.min(t, tt) + 8) + "px";
     if (R.style.getPropertyValue("--pn-hint-b") !== h) R.style.setProperty("--pn-hint-b", h);
     var dk = document.querySelector(".dock"), db = dk && dk.getClientRects().length ? Math.max(0, Math.round(innerHeight - dk.getBoundingClientRect().bottom)) + "px" : "";   // ds43: the bubble is absolute in the dock, whose bottom is (normally) the screen bottom
     if (db && R.style.getPropertyValue("--pn-dock-top-b") !== db) R.style.setProperty("--pn-dock-top-b", db);

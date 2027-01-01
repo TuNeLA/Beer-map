@@ -161,9 +161,11 @@
       if (y0 > innerHeight * 0.3) { up = true; setAt("up", innerHeight - y0 - h); } else w = "full";
     }
     if (w) {
-      setAt("top", 0); r = box.getBoundingClientRect(); h = r.height; y0 = r.top;
-      var b = pick(function (i) { return line(box, r.left, r.right, y0 + i * STEP); }, Math.ceil((h + 4) / STEP) + 1, Math.floor((innerHeight - y0) / STEP));
-      if (b.i) setAt("top", b.i * STEP);
+      // only the part of the screen that you see: the keyboard of an iPhone covers the lower part, and can push the page up
+      var vv = window.visualViewport, off = vv ? vv.offsetTop : 0, end = vv ? off + vv.height : innerHeight;
+      setAt("top", off); r = box.getBoundingClientRect(); h = r.height; y0 = r.top;
+      var b = pick(function (i) { return line(box, r.left, r.right, y0 + i * STEP); }, Math.ceil((h + 4) / STEP) + 1, Math.floor((end - y0) / STEP));
+      if (b.i) setAt("top", off + b.i * STEP);
     }
     r = box.getBoundingClientRect();
     var from = at && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up }; seenAt = performance.now();
