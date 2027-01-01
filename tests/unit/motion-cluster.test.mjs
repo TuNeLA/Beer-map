@@ -28,23 +28,24 @@ test("a bubble with 'reduce motion': the faces change at once, no animation clas
   const s = scene({ still: true }), bub = s.cl()[0]; bub.zoomToBounds(); assert.ok(!s.map.hasLayer(bub)); s.run(500); assert.equal(s.shown(), 4); assert.equal(s.gl.calls.at(-1)[0], "jumpTo");
 });
 // the fingers: the "zoom" event of the map library carries the event of the finger; a flight from code does not
-const pinch = (s, z, ms = 130) => { s.run(ms); s.gl.jumpTo({ zoom: z - 1 }); s.map._onMove(); s.map.fire("zoom", { originalEvent: { type: "touchmove" } }); };
+const pinch = (s, z, ms = 200) => { s.run(ms); s.gl.jumpTo({ zoom: z - 1 }); s.map._onMove(); s.map.fire("zoom", { originalEvent: { type: "touchmove" } }); };
 test("two fingers zoom in: the faces come out while the fingers still move; zoom out: they go into the bubble", () => {
   const s = scene(), bub = s.cl()[0]; assert.equal(s.shown(), 0);
   pinch(s, 12.3); assert.equal(s.shown(), 0, "a small move changes nothing"); let z = 12.3;
   while (!s.shown() && z < 16) pinch(s, (z += 0.25));
   assert.ok(s.shown() >= 1, "faces are out before the fingers let go (zoom " + z + ")"); assert.ok(z < 15); assert.ok(bub._icon.classList.contains("mbx-out"));
   pinch(s, 15); assert.equal(s.shown(), 4); s.map.fire("zoomend"); s.map.fire("moveend"); s.run(400); assert.equal(s.shown(), 4);
-  // out again
-  pinch(s, 14.6); pinch(s, 14); pinch(s, 13.4); pinch(s, 12.8); pinch(s, 12.2);
-  const copies = Object.values(s.map._layers).filter((l) => l._icon && l._icon.classList.contains("mbx-join"));
-  assert.equal(s.cl().length, 1, "one bubble again, before the fingers let go"); assert.equal(s.shown(), 0); assert.ok(copies.length >= 1, "faces go towards it");
-  for (const c of copies) { const a = s.map.latLngToContainerPoint(c.getLatLng()), b = s.map.latLngToContainerPoint(s.cl()[0].getLatLng()), jx = parseFloat(c._icon.style["--jx"]), jy = parseFloat(c._icon.style["--jy"]);
-    assert.ok(Math.abs(jx) <= Math.abs(b.x - a.x) + 1 && jx * (b.x - a.x) >= 0 && jy * (b.y - a.y) >= 0, "30 % of the way, towards the bubble"); assert.equal(c._icon.attrs["aria-hidden"], "true"); }
+  // out again: look at the copies in each step
+  let n = 0;
+  for (const z of [14.6, 14, 13.3, 12.6, 11.9]) { pinch(s, z);
+    for (const c of Object.values(s.map._layers).filter((l) => l._icon && l._icon.classList.contains("mbx-join"))) { n++; assert.equal(c._icon.attrs["aria-hidden"], "true");
+      const jx = parseFloat(c._icon.style["--jx"]), jy = parseFloat(c._icon.style["--jy"]), a = s.map.latLngToContainerPoint(c.getLatLng());
+      assert.ok(s.cl().some((g) => { const b = s.map.latLngToContainerPoint(g.getLatLng()); return Math.abs(jx - (b.x - a.x) * 0.3) <= 1 && Math.abs(jy - (b.y - a.y) * 0.3) <= 1; }), "30 % of the way to a bubble"); } }
+  assert.equal(s.cl().length, 1, "one bubble again, before the fingers let go"); assert.equal(s.shown(), 0); assert.ok(n >= 4, "each face went towards its bubble (" + n + ")");
   s.run(200); assert.ok(!Object.values(s.map._layers).some((l) => l._icon && l._icon.classList.contains("mbx-join")), "the copies are gone after 0.17 s");
 });
 test("a flight from code does not draw new groups on its way (only its end does)", () => {
-  const s = scene(), runs = s.win.MBX.stats.clusterRuns; for (const z of [12.5, 13, 13.5, 14, 14.5, 15]) { s.run(130); s.gl.jumpTo({ zoom: z - 1 }); s.map._onMove(); s.map.fire("zoom"); }
+  const s = scene(), runs = s.win.MBX.stats.clusterRuns; for (const z of [12.5, 13, 13.5, 14, 14.5, 15]) { s.run(200); s.gl.jumpTo({ zoom: z - 1 }); s.map._onMove(); s.map.fire("zoom"); }
   assert.equal(s.win.MBX.stats.clusterRuns, runs); assert.equal(s.shown(), 0); s.map.fire("zoomend"); s.map.fire("moveend"); assert.equal(s.shown(), 4); assert.equal(s.win.MBX.stats.clusterRuns, runs + 1);
 });
 test("fingers with 'reduce motion': the same groups, no copies that move", () => {

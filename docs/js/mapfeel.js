@@ -56,12 +56,13 @@
     g._icon.setAttribute("aria-hidden", "true"); g._icon.style.setProperty("--jx", Math.round((b.x - a.x) * 0.3) + "px"); g._icon.style.setProperty("--jy", Math.round((b.y - a.y) * 0.3) + "px");
     setTimeout(function () { nJoin--; m.removeLayer(g); }, 170);
   };
-  // The fingers (or the wheel) zoom: new groups at each half zoom step. Before: nothing until the fingers let go. Not for flights from code
-  // (no originalEvent), not for the tilted map, not on a phone where the last grouping took over 6 ms.
+  // The fingers (or the wheel) zoom: new groups at each 0.6 zoom step, 0.18 s apart at least (each time = new faces in the page = work for the
+  // phone). Before: nothing until the fingers let go. Not for flights from code (no originalEvent), not for the tilted map, not on a phone where
+  // the last grouping took over 6 ms.
   L.MarkerClusterGroup.include({
     _live: function (e) {
       var m = this._map, t = performance.now(), c = MBX.stats.lastCluster;
-      if (!e || !e.originalEvent || !m || this._zt || this._z == null || Math.abs(m.getZoom() - this._z) < 0.5 || t - (this._tl || 0) < 120 || (c && c.ms > 6) || (W.PNTILT && W.PNTILT.pitched(m))) return;
+      if (!e || !e.originalEvent || !m || this._zt || this._z == null || Math.abs(m.getZoom() - this._z) < 0.6 || t - (this._tl || 0) < 180 || (c && c.ms > 6) || (W.PNTILT && W.PNTILT.pitched(m))) return;
       this._tl = t; this._run(false);
     }
   });
