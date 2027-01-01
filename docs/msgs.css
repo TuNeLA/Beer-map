@@ -46,6 +46,8 @@ html body.sk-on .sk-banner.msg-sign{bottom:var(--pn-ban-b) !important}
 .msg-sign>.sg-go b{padding:0;font:600 var(--fs-14)/18px var(--ds-sans);font-variant-numeric:tabular-nums;color:inherit}
 .msg-sign>.sg-x{flex:0 0 44px;width:44px;height:48px;display:grid;place-items:center;border:0;background:none;color:var(--ds-muted)}
 .sg-x>svg{width:20px;height:20px}
+/* the warm light on the map while Skåltimmen is on (js/alive2.js) ended in a hard line over the dock: it fades out now */
+#a2-skal{-webkit-mask-image:linear-gradient(0deg,transparent,black 45%);mask-image:linear-gradient(0deg,transparent,black 45%)}
 /* "Jag är på väg hem" and a game invite stand over the one banner of the moment (skal.css shows one). The banners are 64-88 px high now, the step was 64 px: they touched. */
 html body.sk-on .hf-banner,html body.chief-on .hf-banner,html body.fm-on .hf-banner,html body.sk-on .gi-ban,html body.chief-on .gi-ban,html body.fm-on .gi-ban{bottom:calc(var(--pn-ban-b) + 96px) !important}
 /* a call-out from a friend (js/rally.js renderBanner), in the place of LIVE: the same card. Face, what he says (two lines, three when it is long: people write the time last), who · where · how many come. One button, a cross. */
