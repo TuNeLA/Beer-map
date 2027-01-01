@@ -63,6 +63,7 @@
   }
   function diff(cur) {
     var t = now(), prev = last, came = [], bars = {}, why;
+    queue.forEach(release); queue = [];   // a render that stopped half way: nobody stays away from his row
     last = { at: t, map: cur }; if (!prev) return;   // the first data: nobody "comes"
     var saw = t - prev.at <= SAW_MS;
     Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && (!c || c.pl !== o.pl)) leaveBar(o); });
