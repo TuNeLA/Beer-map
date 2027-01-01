@@ -75,7 +75,7 @@ const SCAN = () => {
     const q = (s) => root.querySelector(s), top = (e) => e ? e.getBoundingClientRect().top : null;
     const btn = [...root.querySelectorAll(".pp-act .ci-btn, .pp-act .ci-out, .pp-act .eta-go")].filter(vis).map((e) => { const r = R(e); return { c: e.className, w: Math.round(r.width), h: Math.round(r.height), bg: getComputedStyle(e).backgroundColor }; });
     o.bar = { hero: top(q(".pn-bs-hero")), act: top(q(".pp-act")), info: top(q(".pn-bs-info")), mer: top(q("details[data-fold=mer]")), head: top(q(".bs-head")),
-      near: (q(".pp-act") || document.body).getAttribute("data-near"), inv: [...root.querySelectorAll(".pp-act .bh-inv")].filter(vis).map((e) => Math.round(R(e).width))[0] || 0,   // lane bars: js/barhere.js
+      near: (q(".pp-act") || document.body).getAttribute("data-near"), inv: [...root.querySelectorAll(".pp-act .bhr-inv")].filter(vis).map((e) => Math.round(R(e).width))[0] || 0,   // lane bars: js/barhere.js
       btn, merHas: !!(q("details[data-fold=mer] .inv-here") && q("details[data-fold=mer] .af-qr")), stickyHead: getComputedStyle(q(".pn-bc-mini") || q(".bs-head")).position };   // barcard I-133: the tall band scrolls away, its 56 px name bar is the sticky header
   }
   o.padB = Math.round(pb);

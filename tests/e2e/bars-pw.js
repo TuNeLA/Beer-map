@@ -49,10 +49,10 @@ async function cards(browser, vp) {
   ok(`${w} 800 m away: the amber button says when I come, beside it Visa vägen`, c && c.near === "out" && /^På väg · (5|10|15|20|30) min$/.test(c.amber[0] || "") && c.t.includes("Visa vägen") && c.t.includes("Checka in ändå"), c); ok(`${w} 800 m away: 44 px, nothing cut, one amber button`, fine(c), c);
   const way = c && c.b.find((x) => x.t === "Visa vägen"); ok(`${w} Visa vägen = a link to the map app, on foot`, way && /^https:\/\/(maps\.apple\.com|www\.google\.com\/maps)\//.test(way.href) && /walking|dirflg=w/.test(way.href), way);
   if (w === 390) {
-    const low = (k) => page.evaluate((k) => { const b = document.querySelector('.leaflet-popup .bh-low [data-bh="' + k + '"]'); if (b) b.click(); return !!b; }, k), chips = () => page.evaluate(() => [...document.querySelectorAll(".leaflet-popup .eta-chip")].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)));
+    const low = (k) => page.evaluate((k) => { const b = document.querySelector('.leaflet-popup .bhr-low [data-bhr="' + k + '"]'); if (b) b.click(); return !!b; }, k), chips = () => page.evaluate(() => [...document.querySelectorAll(".leaflet-popup .eta-chip")].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)));
     await low("time"); await wait(page, 300); const open5 = await chips(); await low("time"); await wait(page, 300); const shut0 = await chips();
     ok(`"Annan tid" opens the five times (44 px) and closes them again`, open5.length === 5 && open5.every((h) => h >= 44) && shut0.length === 0, { open5, shut0 });
-    const min = +/(\d+) min/.exec(c.amber[0])[1]; await page.evaluate(() => document.querySelector('.leaflet-popup [data-bh="eta"]').click()); await page.waitForFunction(() => window.__sent.length > 0, null, { timeout: 5000 }).catch(() => {}); await wait(page, 600); await calm(page); const t = await page.evaluate(() => document.querySelector(".leaflet-popup .pp-act").innerText), sent = await page.evaluate(() => window.__sent); await shot(page, w + "-card-told");
+    const min = +/(\d+) min/.exec(c.amber[0])[1]; await page.evaluate(() => document.querySelector('.leaflet-popup [data-bhr="eta"]').click()); await page.waitForFunction(() => window.__sent.length > 0, null, { timeout: 5000 }).catch(() => {}); await wait(page, 600); await calm(page); const t = await page.evaluate(() => document.querySelector(".leaflet-popup .pp-act").innerText), sent = await page.evaluate(() => window.__sent); await shot(page, w + "-card-told");
     ok(`one tap tells the group the same minutes as the button says`, sent.length === 1 && sent[0].p_minutes === min && sent[0].p_bar_id === PARMA, sent); ok(`the card answers: when I am there, and no second "På väg" button`, /framme om \d+ min/i.test(t) && !/På väg · \d+ min/.test(t), t);
     await page.evaluate(() => { const x = [...document.querySelectorAll(".leaflet-popup .eta-x")].filter((e) => e.getClientRects().length)[0]; if (x) x.click(); }); await wait(page, 700); await calm(page); c = await box(page); ok("Avbryt brings the button back", c && /^På väg · \d+ min$/.test(c.amber[0] || ""), c && c.t);
   }
@@ -60,7 +60,7 @@ async function cards(browser, vp) {
   ok(`${w} 57 km away: the amber button is Visa vägen, no Checka in`, c && c.near === "far" && c.amber.join() === "Visa vägen" && !c.t.some((t) => /^Checka in/.test(t)), c); ok(`${w} 57 km away: 44 px, nothing cut, one amber button`, fine(c), c);
   await me(page, AT.near); await both(SHUT); await card(page, PARMA); c = await box(page); await shot(page, w + "-card-shut");
   ok(`${w} closed: the amber button names a bar that is open now and until when`, c && c.near === "shut" && /^Öppet till \d\d:\d\d · .+ Pitchers$/.test(c.amber[0] || ""), c); ok(`${w} closed: 44 px, nothing cut, one amber button`, fine(c), c);
-  await page.evaluate(() => { const b = document.querySelector('.leaflet-popup [data-bh="open"]'); if (b) b.click(); }); await wait(page, 1600); c = await box(page);
+  await page.evaluate(() => { const b = document.querySelector('.leaflet-popup [data-bhr="open"]'); if (b) b.click(); }); await wait(page, 1600); c = await box(page);
   ok(`${w} a tap on it opens the card of that bar`, c && /Pitchers/.test(c.name || ""), c && c.name);
   await both(OPEN); await me(page, null); await card(page, PARMA); c = await box(page);
   ok(`${w} no good position: the two old buttons, and Visa vägen`, c && c.near === "none" && c.t[0] === "Checka in" && /på väg/i.test(c.t[1] || "") && c.t[2] === "Visa vägen", c); ok(`${w} no good position: 44 px, nothing cut`, fine(c), c);
@@ -69,7 +69,7 @@ async function cards(browser, vp) {
     const again = await page.evaluate((id) => { const d = document.createElement("div"); d.innerHTML = PNDS._A().barPopup(BARS.byId(id), []); const e = d.querySelector(".pp-act"); return e && e.getAttribute("data-near"); }, PARMA);
     ok("140 m, then 160 m with the card open: the buttons stay", a && a.near === "in" && again === "in", { a: a && a.near, again }); await card(page, PARMA); const b = await box(page); ok("the next card knows the new distance", b && b.near === "out", b && b.near);
     await both(OPEN); await me(page, AT.out); await card(page, PARMA);
-    await page.evaluate(() => { const b = document.querySelector('.leaflet-popup .bh-low [data-bh="ci"]'); if (b) b.click(); }); await page.waitForFunction(() => document.querySelector(".leaflet-popup .pp-act .ci-out"), null, { timeout: 6000 }).catch(() => {}); await wait(page, 500); await calm(page); const i = await box(page);
+    await page.evaluate(() => { const b = document.querySelector('.leaflet-popup .bhr-low [data-bhr="ci"]'); if (b) b.click(); }); await page.waitForFunction(() => document.querySelector(".leaflet-popup .pp-act .ci-out"), null, { timeout: 6000 }).catch(() => {}); await wait(page, 500); await calm(page); const i = await box(page);
     ok(`"Checka in ändå" checks me in: Checka ut + Bjud in hit, no "På väg"`, i && i.t.some((t) => /Checka ut/.test(t)) && i.t.includes("Bjud in hit") && !i.t.some((t) => /På väg|Visa vägen/.test(t)), i && i.t);
   }
   ok(`${w} cards: no page errors`, errs.length === 0, errs); await ctx.close();
@@ -79,9 +79,11 @@ async function cards(browser, vp) {
 async function lines(browser, vp) {
   const w = vp.width, { ctx, page, errs } = await open(browser, vp);
   await page.evaluate(() => { OPPET._set({ bars: {}, age: {}, nm: [] }); OPPET.redDays = () => ({ "2026-11-12": { n: "testdagen" } }); }); await me(page, AT.near); await card(page, PITCH);
-  await page.waitForFunction(() => document.querySelector(".leaflet-popup .bh-call"), null, { timeout: 6000 }).catch(() => {});
-  const l = await page.evaluate(() => { const e = document.querySelector(".leaflet-popup .bh-lines"), a = e && e.querySelector(".bh-call"), r = a && a.getBoundingClientRect(); return { t: e && e.innerText.replace(/\s+/g, " "), href: a && a.getAttribute("href"), h: r && Math.round(r.height), out: !!r && r.right > innerWidth }; }); await shot(page, w + "-card-lines");
+  await page.waitForFunction(() => document.querySelector(".leaflet-popup .bhr-call"), null, { timeout: 6000 }).catch(() => {});
+  const l = await page.evaluate(() => { const e = document.querySelector(".leaflet-popup .bhr-lines"), a = e && e.querySelector(".bhr-call"), r = a && a.getBoundingClientRect(); return { t: e && e.innerText.replace(/\s+/g, " "), href: a && a.getAttribute("href"), h: r && Math.round(r.height), out: !!r && r.right > innerWidth }; }); await shot(page, w + "-card-lines");
   ok("hours unknown: 'Vi vet inte när de har öppet' + Ring (44 px, the bar's number)", l && /Vi vet inte när de har öppet\. Ring/.test(l.t || "") && /^tel:\+?\d{6,}/.test(l.href || "") && l.h >= 44 && !l.out, l);
+  const side = await page.evaluate(() => [...document.querySelectorAll(".leaflet-popup .bhr-lines .bhr-l")].map((p) => { const a = p.querySelector("svg").getBoundingClientRect(), b = p.querySelector("span").getBoundingClientRect(); return a.right <= b.left + 1 && a.top < b.bottom && a.bottom > b.top; }));
+  ok("the picture of a line stands beside its words, not over them", side.length === 2 && side.every(Boolean), side);
   ok("a red day says that the hours can be others", l && /I dag är det testdagen\. Tiderna kan vara andra\./.test(l.t || ""), l);
   ok(`${w} lines: no page errors`, errs.length === 0, errs); await ctx.close();
 }

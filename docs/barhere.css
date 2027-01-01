@@ -1,63 +1,64 @@
 /* PintsNow — BARHERE (lane bars, 1 Jan 2027): the buttons of the bar card follow where I am. States and nodes: js/barhere.js.
    One amber button = the next thing to do. Two quiet buttons at most. Small links under. Tokens only, 48 px buttons, 44 px links.
-   A column is at least 9.6 letters wide: with large letters the buttons stand under each other, no word is cut. */
+   A column is at least 9.6 letters wide: with large letters the buttons stand under each other, no word is cut.
+   Prefix bhr- (bh- belongs to the way-home screen, docs/bold.css). */
 .pn-bs7 .pp-act.pn-bs-act[data-near]{grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--ds-fs-16)*9.6)),1fr)) !important;gap:var(--ds-2)}
 .pn-bs7 .pp-act[data-near]>*,.pn-bs7 .pp-act[data-near] .eta>*{order:5}
-.pn-bs7 .pp-act[data-near]>.ci-here,.pn-bs7 .pp-act[data-near] .eta-me,.pn-bs7 .pp-act[data-near]>.bh-main,.pn-bs7 .pp-act[data-near]>.bh-amber,.pn-bs7 .pp-act[data-near]>.ci-btn,.pn-bs7 .pp-act[data-near]>.bh-none{order:1}
+.pn-bs7 .pp-act[data-near]>.ci-here,.pn-bs7 .pp-act[data-near] .eta-me,.pn-bs7 .pp-act[data-near]>.bhr-main,.pn-bs7 .pp-act[data-near]>.bhr-amber,.pn-bs7 .pp-act[data-near]>.ci-btn,.pn-bs7 .pp-act[data-near]>.bhr-none{order:1}
 .pn-bs7 .pp-act[data-near] .eta-acts{order:1}
-.pn-bs7 .pp-act[data-near]>.ci-out,.pn-bs7 .pp-act[data-near]>.bh-b:not(.bh-amber),.pn-bs7 .pp-act[data-near] .eta-go{order:2}
-.pn-bs7 .pp-act[data-near]>.bh-low{order:3}
+.pn-bs7 .pp-act[data-near]>.ci-out,.pn-bs7 .pp-act[data-near]>.bhr-b:not(.bhr-amber),.pn-bs7 .pp-act[data-near] .eta-go{order:2}
+.pn-bs7 .pp-act[data-near]>.bhr-low{order:3}
 .pn-bs7 .pp-act[data-near] .eta-pick{order:4}
-.pn-bs7 .pp-act[data-near]>.bh-soon{order:0;grid-column:1 / -1}
-.pn-bs7 .pp-act[data-near]>.bh-lines{order:6;grid-column:1 / -1;display:grid;gap:var(--ds-2)}
-.pn-bs7 .pp-act[data-near]>.bh-lines:empty{display:none}
+.pn-bs7 .pp-act[data-near]>.bhr-soon{order:0;grid-column:1 / -1}
+.pn-bs7 .pp-act[data-near]>.bhr-lines{order:6;grid-column:1 / -1;display:grid;gap:var(--ds-2)}
+.pn-bs7 .pp-act[data-near]>.bhr-lines:empty{display:none}
 
 /* the new buttons: the same box as "Checka in" */
-.pn-bs7 .bh-b{min-height:48px;margin:0;padding:0 var(--ds-3);display:flex;align-items:center;justify-content:center;gap:var(--ds-2);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1);
+.pn-bs7 .bhr-b{width:100%;box-sizing:border-box;min-height:48px;margin:0;padding:0 var(--ds-3);display:flex;align-items:center;justify-content:center;gap:var(--ds-2);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1);
   background:var(--ds-raised);color:var(--ds-text) !important;font:600 var(--ds-fs-16)/1.25 var(--ds-sans);white-space:nowrap;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pn-bs7 .bh-b svg{width:20px;height:20px;flex:none}
-.pn-bs7 .bh-b.bh-amber{background:var(--ds-amber);border-color:transparent;color:var(--ds-on-amber) !important;font-weight:700}
-.pn-bs7 .bh-b:active{background:var(--ds-card)}
-.pn-bs7 .bh-b.bh-amber:active{background:var(--ds-amber-t)}
-.pn-bs7 .bh-b:disabled{opacity:.7;cursor:default}
-.pn-bs7 .bh-b:focus-visible,.pn-bs7 .bh-low button:focus-visible,.pn-bs7 .bh-low a:focus-visible,.pn-bs7 .bh-call:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+.pn-bs7 .bhr-b svg{width:20px;height:20px;flex:none}
+.pn-bs7 .bhr-b.bhr-amber{background:var(--ds-amber);border-color:transparent;color:var(--ds-on-amber) !important;font-weight:700}
+.pn-bs7 .bhr-b:active{background:var(--ds-card)}
+.pn-bs7 .bhr-b.bhr-amber:active{background:var(--ds-amber-t)}
+.pn-bs7 .bhr-b:disabled{opacity:.7;cursor:default}
+.pn-bs7 .bhr-b:focus-visible,.pn-bs7 .bhr-low button:focus-visible,.pn-bs7 .bhr-low a:focus-visible,.pn-bs7 .bhr-call:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 /* the nearest open bar: two lines over the whole width */
-.pn-bs7 .bh-b.bh-next{grid-column:1 / -1;min-height:60px;justify-content:flex-start;gap:var(--ds-3);padding:var(--ds-2) var(--ds-4);white-space:normal;text-align:left}
-.pn-bs7 .bh-next>span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.pn-bs7 .bh-next small{font:600 var(--ds-fs-14)/1.35 var(--ds-sans);color:inherit}
-.pn-bs7 .bh-next b{font:700 var(--ds-fs-18)/1.25 var(--ds-sans);overflow-wrap:break-word}
-.pn-bs7 .bh-next svg:first-child{width:24px;height:24px}
-.pn-bs7 .bh-none{grid-column:1 / -1;margin:0;font:400 var(--ds-fs-14)/1.42 var(--ds-sans);color:var(--ds-muted)}
+.pn-bs7 .bhr-b.bhr-next{grid-column:1 / -1;min-height:60px;justify-content:flex-start;gap:var(--ds-3);padding:var(--ds-2) var(--ds-4);white-space:normal;text-align:left}
+.pn-bs7 .bhr-next>span{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.pn-bs7 .bhr-next small{font:600 var(--ds-fs-14)/1.35 var(--ds-sans);color:inherit}
+.pn-bs7 .bhr-next b{font:700 var(--ds-fs-18)/1.25 var(--ds-sans);overflow-wrap:break-word}
+.pn-bs7 .bhr-next svg:first-child{width:24px;height:24px}
+.pn-bs7 .bhr-none{grid-column:1 / -1;margin:0;font:400 var(--ds-fs-14)/1.42 var(--ds-sans);color:var(--ds-muted)}
 /* small links: text, 44 px high */
-.pn-bs7 .bh-low{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--ds-5,20px);margin-top:calc(-1 * var(--sp-1))}
-.pn-bs7 .bh-low>button,.pn-bs7 .bh-low>.bh-way{min-height:44px;margin:0;padding:0 var(--ds-2);display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ds-text-2) !important;
+.pn-bs7 .bhr-low{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:center;gap:0 var(--ds-5,20px);margin-top:calc(-1 * var(--sp-1))}
+.pn-bs7 .bhr-low>button,.pn-bs7 .bhr-low>.bhr-way{min-height:44px;margin:0;padding:0 var(--ds-2);display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ds-text-2) !important;
   font:600 var(--ds-fs-14)/1.42 var(--ds-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.pn-bs7 .bh-low>.bh-way svg{width:18px;height:18px}
+.pn-bs7 .bhr-low>.bhr-way svg{width:18px;height:18px}
 /* lines in the same box: what is coming, a red day, "Ring" */
-.pn-bs7 .bh-l{display:flex;align-items:center;gap:var(--ds-2);min-height:24px;margin:0;font:400 var(--ds-fs-14)/1.42 var(--ds-sans);color:var(--ds-text-2)}
-.pn-bs7 .bh-l>span{flex:1 1 auto;min-width:0}
-.pn-bs7 .bh-l>svg{width:20px;height:20px;flex:none;color:var(--ds-muted)}
-.pn-bs7 .bh-soon{font-weight:600;color:var(--ds-green-t)}
-.pn-bs7 .bh-soon>svg{color:inherit}
-.pn-bs7 .bh-call{flex:none;min-height:44px;padding:0 var(--ds-3);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1);background:var(--ds-raised);color:var(--ds-text) !important;
+.pn-bs7 .bhr-l{display:flex;align-items:center;gap:var(--ds-2);min-height:24px;margin:0;font:400 var(--ds-fs-14)/1.42 var(--ds-sans);color:var(--ds-text-2)}
+.pn-bs7 .bhr-l>span{flex:1 1 auto;min-width:0}
+.pn-bs7 .bhr-l>svg{width:20px;height:20px;flex:none;color:var(--ds-muted)}
+.pn-bs7 .bhr-soon{font-weight:600;color:var(--ds-green-t)}
+.pn-bs7 .bhr-soon>svg{color:inherit}
+.pn-bs7 .bhr-call{flex:none;min-height:44px;padding:0 var(--ds-3);display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1);background:var(--ds-raised);color:var(--ds-text) !important;
   font:600 var(--ds-fs-14)/1 var(--ds-sans);text-decoration:none}
-.pn-bs7 .bh-call svg{width:18px;height:18px}
-@media (max-width:374px){.pn-bs7 .pp-act[data-near]>.bh-b:not(.bh-next){padding:0 var(--ds-2)}.pn-bs7 .pp-act[data-near]>.bh-b:not(.bh-next) svg{display:none}}   /* a small phone: the words, no picture */
+.pn-bs7 .bhr-call svg{width:18px;height:18px}
+@media (max-width:374px){.pn-bs7 .pp-act[data-near]>.bhr-b:not(.bhr-next){padding:0 var(--ds-2)}.pn-bs7 .pp-act[data-near]>.bhr-b:not(.bhr-next) svg{display:none}}   /* a small phone: the words, no picture */
 
 /* which of the old buttons stand in each state (they keep their handlers; a new button presses a hidden one) */
 .pn-bs7 .pp-act[data-near="out"]>.ci-btn,.pn-bs7 .pp-act[data-near="far"]>.ci-btn,.pn-bs7 .pp-act[data-near="shut"]>.ci-btn,
 .pn-bs7 .pp-act[data-near="out"] .eta-go,.pn-bs7 .pp-act[data-near="far"] .eta-go,.pn-bs7 .pp-act[data-near="shut"] .eta-go,.pn-bs7 .pp-act[data-near="in"][data-inv] .eta-go{display:none !important}
 /* checked in from any state: status, "Checka ut", "Bjud in hit" */
-.pn-bs7 .pp-act[data-near].pn-bs-in>.bh-main,.pn-bs7 .pp-act[data-near].pn-bs-in>.bh-way,.pn-bs7 .pp-act[data-near].pn-bs-in>.bh-low,.pn-bs7 .pp-act[data-near].pn-bs-in>.bh-none{display:none}
+.pn-bs7 .pp-act[data-near].pn-bs-in>.bhr-main,.pn-bs7 .pp-act[data-near].pn-bs-in>.bhr-way,.pn-bs7 .pp-act[data-near].pn-bs-in>.bhr-low,.pn-bs7 .pp-act[data-near].pn-bs-in>.bhr-none{display:none}
 .pn-bs7 .pp-act[data-near].pn-bs-in>.ci-out{grid-column:auto;background:transparent !important;color:var(--ds-text) !important}
-.pn-bs7 .pp-act[data-near].pn-bs-in:not(:has(>.bh-inv))>.ci-out{grid-column:1 / -1}
+.pn-bs7 .pp-act[data-near].pn-bs-in:not(:has(>.bhr-inv))>.ci-out{grid-column:1 / -1}
 /* I have said that I am on my way: the count-down and its two buttons are the main thing, the way there stays */
-.pn-bs7 .pp-act[data-near]:has(.eta-me)>.bh-main[data-bh="eta"],.pn-bs7 .pp-act[data-near]:has(.eta-me)>.bh-main[data-bh="time"],.pn-bs7 .pp-act[data-near]:has(.eta-me) [data-bh="time"]{display:none}
-.pn-bs7 .pp-act[data-near="out"]:has(.eta-me)>.bh-way{grid-column:1 / -1}
+.pn-bs7 .pp-act[data-near]:has(.eta-me)>.bhr-main[data-bhr="eta"],.pn-bs7 .pp-act[data-near]:has(.eta-me)>.bhr-main[data-bhr="time"],.pn-bs7 .pp-act[data-near]:has(.eta-me) [data-bhr="time"]{display:none}
+.pn-bs7 .pp-act[data-near="out"]:has(.eta-me)>.bhr-way{grid-column:1 / -1}
 /* an element alone on its row fills it */
-.pn-bs7 .pp-act[data-near="in"]:not([data-inv]):not(:has(.eta-go))>.ci-btn,.pn-bs7 .pp-act[data-near="shut"]:not([data-inv])>.bh-way,.pn-bs7 .pp-act[data-near="far"]:not([data-inv])>.bh-way{grid-column:1 / -1}
+.pn-bs7 .pp-act[data-near="in"]:not([data-inv]):not(:has(.eta-go))>.ci-btn,.pn-bs7 .pp-act[data-near="shut"]:not([data-inv])>.bhr-way,.pn-bs7 .pp-act[data-near="far"]:not([data-inv])>.bhr-way{grid-column:1 / -1}
 /* "Bjud in hit" stands beside the main button now: not a second time in Mer */
-.pn-bs7:has(>.pp-act>.bh-inv) .pp-sec-mer .pn-bs-inv{display:none !important}
+.pn-bs7:has(>.pp-act>.bhr-inv) .pp-sec-mer .pn-bs-inv{display:none !important}
 /* the choice of minutes: a question that one can read (gallery bar-17) */
 .pn-bs7 .pn-bs-act .eta-q{margin:var(--sp-1) 0 var(--ds-2);font:600 var(--ds-fs-14)/1.42 var(--ds-sans);letter-spacing:0;color:var(--ds-text-2)}
 .pn-bs7 .pn-bs-act .eta-me{border:0;border-radius:0;box-shadow:none;padding:0;background:none;font:600 var(--ds-fs-16)/1.5 var(--ds-sans);color:var(--ds-green-t)}

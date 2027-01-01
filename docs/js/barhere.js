@@ -72,29 +72,29 @@
   function factsOf(bar, n) { if (!hold || hold.id !== String(bar.id)) hold = read(bar, n); return hold; }
 
   /* ---------- the buttons ---------- */
-  function btn(cls, k, icon, html, attrs) { return '<button type="button" class="bh-b ' + cls + '" data-bh="' + k + '"' + (attrs || "") + ">" + icon + "<span>" + html + "</span></button>"; }
+  function btn(cls, k, icon, html, attrs) { return '<button type="button" class="bhr-b ' + cls + '" data-bhr="' + k + '"' + (attrs || "") + ">" + icon + "<span>" + html + "</span></button>"; }
   function wayHTML(bar, h, amber) {
     var K = kit(); if (!K) return "";
-    return '<a class="bh-b bh-way' + (amber ? " bh-amber" : "") + '" data-bh="way" target="_blank" rel="noopener" href="' + esc(K.dir(bar, h.d)) + '" aria-label="' + esc(L("Visa vägen till ", "Directions to ") + (bar.name || "")) + '">' + TURN +
+    return '<a class="bhr-b bhr-way' + (amber ? " bhr-amber" : "") + '" data-bhr="way" target="_blank" rel="noopener" href="' + esc(K.dir(bar, h.d)) + '" aria-label="' + esc(L("Visa vägen till ", "Directions to ") + (bar.name || "")) + '">' + TURN +
       "<span>" + esc(L("Visa vägen", "Directions")) + "</span></a>";
   }
-  function invHTML(bar) { return '<button type="button" class="bh-b bh-inv" data-invbar="' + esc(bar.id) + '">' + ico("mail") + "<span>" + esc(L("Bjud in hit", "Invite here")) + "</span></button>"; }   // js/invite.js does the tap
-  function lowHTML(l) { return l.length ? '<div class="bh-low">' + l.map(function (x) { return '<button type="button" data-bh="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" : ""; }
+  function invHTML(bar) { return '<button type="button" class="bhr-b bhr-inv" data-invbar="' + esc(bar.id) + '">' + ico("mail") + "<span>" + esc(L("Bjud in hit", "Invite here")) + "</span></button>"; }   // js/invite.js does the tap
+  function lowHTML(l) { return l.length ? '<div class="bhr-low">' + l.map(function (x) { return '<button type="button" data-bhr="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>" : ""; }
   function nextHTML(h) {
-    if (h.home) return btn("bh-amber bh-main", "home", ico("home"), esc(L("Ta dig hem", "Get home")));
-    var n = h.next; if (!n) return '<p class="bh-none">' + esc(L("Inget annat öppet nära.", "Nothing else open nearby.")) + "</p>";
-    return btn("bh-amber bh-main bh-next", "open", ico("walk"), "<small>" + esc(nextText(n, h.o)) + "</small><b>" + esc(name(n.bar)) + "</b>", ' data-bar="' + esc(n.bar.id) + '"').replace(/<\/button>$/, ico("chev-right") + "</button>");
+    if (h.home) return btn("bhr-amber bhr-main", "home", ico("home"), esc(L("Ta dig hem", "Get home")));
+    var n = h.next; if (!n) return '<p class="bhr-none">' + esc(L("Inget annat öppet nära.", "Nothing else open nearby.")) + "</p>";
+    return btn("bhr-amber bhr-main bhr-next", "open", ico("walk"), "<small>" + esc(nextText(n, h.o)) + "</small><b>" + esc(name(n.bar)) + "</b>", ' data-bar="' + esc(n.bar.id) + '"').replace(/<\/button>$/, ico("chev-right") + "</button>");
   }
   // what a card has: { ci: can check in, eta: can say "på väg", inv: can invite, mine }
   function partsHTML(s, bar, h, has) {
     var ciLow = has.ci ? [["ci", L("Checka in ändå", "Check in anyway")]] : [], inv = has.inv ? invHTML(bar) : "";
     if (s === "mine" || s === "in") return inv;
-    if (s === "none") return wayHTML(bar, h) ? '<div class="bh-low">' + wayHTML(bar, h) + "</div>" : "";
+    if (s === "none") return wayHTML(bar, h) ? '<div class="bhr-low">' + wayHTML(bar, h) + "</div>" : "";
     if (s === "shut") return nextHTML(h) + wayHTML(bar, h) + inv + lowHTML(h.d != null && h.d <= NEAR_M ? ciLow : []);
     if (s === "far") return wayHTML(bar, h, true) + inv + lowHTML(has.eta ? [["time", L("Jag är på väg", "I'm on my way")]] : []);
     if (!has.eta) return wayHTML(bar, h, true) + inv + lowHTML(ciLow);   // out, and nobody to tell
     var t = L("På väg", "Coming") + (h.min ? " · " + h.min + " min" : "");
-    return btn("bh-amber bh-main", h.min ? "eta" : "time", ico("walk"), esc(t), h.min ? ' data-min="' + h.min + '"' : "") + wayHTML(bar, h) + lowHTML((h.min ? [["time", L("Annan tid", "Other time")]] : []).concat(ciLow));
+    return btn("bhr-amber bhr-main", h.min ? "eta" : "time", ico("walk"), esc(t), h.min ? ' data-min="' + h.min + '"' : "") + wayHTML(bar, h) + lowHTML((h.min ? [["time", L("Annan tid", "Other time")]] : []).concat(ciLow));
   }
 
   /* ---------- lines: what is coming, a red day, "Ring" ---------- */
@@ -129,9 +129,9 @@
   // under the buttons, because the phone number comes a moment after the card: what comes late must not push a button away
   function linesHTML(bar, tel) {
     var out = [], st = hours(bar), red = isBar(bar) ? redText(Date.now()) : "", no = isBar(bar) && !(st && st.known);
-    if (red) out.push('<p class="bh-l">' + ico("calendar") + "<span>" + esc(red) + "</span></p>");
-    if (tel && (no || red)) out.push('<p class="bh-l bh-tel">' + ico("clock") + "<span>" + esc(no ? L("Vi vet inte när de har öppet.", "We do not know the opening hours.") : L("Vill du vara säker?", "Want to be sure?")) + "</span>" +
-      '<a class="bh-call" data-bh="call" href="' + esc(tel) + '">' + ico("phone") + "<span>" + esc(L("Ring", "Call")) + "</span></a></p>");
+    if (red) out.push('<p class="bhr-l">' + ico("calendar") + "<span>" + esc(red) + "</span></p>");
+    if (tel && (no || red)) out.push('<p class="bhr-l bhr-tel">' + ico("clock") + "<span>" + esc(no ? L("Vi vet inte när de har öppet.", "We do not know the opening hours.") : L("Vill du vara säker?", "Want to be sure?")) + "</span>" +
+      '<a class="bhr-call" data-bhr="call" href="' + esc(tel) + '">' + ico("phone") + "<span>" + esc(L("Ring", "Call")) + "</span></a></p>");
     return out.join("");
   }
   function telOf(bs) { var a = bs.querySelector('.plc-tel[href^="tel:"]'); return a ? a.getAttribute("href") : ""; }   // js/placecard.js has read the number
@@ -147,16 +147,16 @@
       var h = factsOf(bar, peopleIn(bs, list)), mine = !!act.querySelector(".ci-out");
       var has = { ci: !!act.querySelector(".ci-btn"), eta: !!act.querySelector(".eta-go, .eta-me"), inv: !!bs.querySelector(".inv-here") }, s = stateOf(h.d, h.shut, mine);
       cards[String(bar.id)] = { bar: bar };
-      act.setAttribute("data-near", s); act.setAttribute("data-bh-id", String(bar.id)); if (has.inv) act.setAttribute("data-inv", "");
-      act.insertAdjacentHTML("beforeend", (h.soon ? '<p class="bh-l bh-soon">' + ico("users") + "<span>" + esc(h.soon) + "</span></p>" : "") + partsHTML(s, bar, h, has) + '<div class="bh-lines">' + linesHTML(bar, telOf(bs)) + "</div>");
-      if (made) { if (!act.querySelector(".bh-b")) return html; head.after(act); }
+      act.setAttribute("data-near", s); act.setAttribute("data-bhr-id", String(bar.id)); if (has.inv) act.setAttribute("data-inv", "");
+      act.insertAdjacentHTML("beforeend", (h.soon ? '<p class="bhr-l bhr-soon">' + ico("users") + "<span>" + esc(h.soon) + "</span></p>" : "") + partsHTML(s, bar, h, has) + '<div class="bhr-lines">' + linesHTML(bar, telOf(bs)) + "</div>");
+      if (made) { if (!act.querySelector(".bhr-b")) return html; head.after(act); }
       return bs.outerHTML;
     } catch (e) { return html; }
   }
   // the other parts of the card repaint themselves (a check-in, the phone number, a friend on the way): the box follows
   function sync(act) {
-    var c = cards[act.getAttribute("data-bh-id")], bs = act.closest(".bs"); if (!c || !bs) return;
-    var box = kid(act, ".bh-lines"), n = linesHTML(c.bar, telOf(bs)); if (box && box._h !== n) { box._h = n; if (box.innerHTML !== n) box.innerHTML = n; }
+    var c = cards[act.getAttribute("data-bhr-id")], bs = act.closest(".bs"); if (!c || !bs) return;
+    var box = kid(act, ".bhr-lines"), n = linesHTML(c.bar, telOf(bs)); if (box && box._h !== n) { box._h = n; if (box.innerHTML !== n) box.innerHTML = n; }
     var mine = act.classList.contains("pn-bs-in"); if (mine !== !!act._bhMine) { act._bhMine = mine; safe(function () { W.WALKTIME.paintAll(); }); }
   }
   function watch(root) {
@@ -169,7 +169,7 @@
   /* ---------- taps ---------- */
   function press(act, sel) { var b = act && act.querySelector(sel); if (b) b.click(); return !!b; }
   function sayEta(b, act) {
-    var c = cards[act.getAttribute("data-bh-id")], E = W.BARSPLUS && W.BARSPLUS.eta, min = +b.getAttribute("data-min"); if (!c || !E || !E.set || b.disabled) return;
+    var c = cards[act.getAttribute("data-bhr-id")], E = W.BARSPLUS && W.BARSPLUS.eta, min = +b.getAttribute("data-min"); if (!c || !E || !E.set || b.disabled) return;
     var go = function () {
       var sp = b.querySelector("span"), was = sp.textContent; b.disabled = true; sp.textContent = L("Skickar …", "Sending …");   // the answer to the tap is at the tap
       var back = function () { b.disabled = false; sp.textContent = was; };
@@ -178,8 +178,8 @@
     if (W.PN && W.PN.withName) W.PN.withName(go); else go();
   }
   function onClick(e) {
-    var t = e.target && e.target.closest ? e.target.closest("[data-bh]") : null; if (!t) return;
-    var k = t.getAttribute("data-bh"), act = t.closest(".pp-act"); if (k === "way" || k === "call") return;   // plain links
+    var t = e.target && e.target.closest ? e.target.closest("[data-bhr]") : null; if (!t) return;
+    var k = t.getAttribute("data-bhr"), act = t.closest(".pp-act"); if (k === "way" || k === "call") return;   // plain links
     e.preventDefault(); e.stopPropagation();
     if (k === "ci") press(act, ".ci-btn");
     else if (k === "time") { press(act, ".eta-go"); var p = act.querySelector(".eta-pick"); t.setAttribute("aria-expanded", String(!!p && !p.hidden)); }
