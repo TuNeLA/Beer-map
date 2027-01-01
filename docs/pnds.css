@@ -1770,6 +1770,7 @@ body.x8-busy-on{--x8-h:44px}
 .x8-stale.x8-came{color:var(--ds-text)}
 .x8-stale.x8-came .pi{color:var(--ds-green-t);animation:x8-tick var(--m-5) var(--e-in) both}
 .x8-stale.x8-down .pi{color:var(--ds-amber-t)}
+.x8-stale.x8-busy span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}   /* beside "Försök nu" a long line takes two rows, never "1 dryck är spara…" */
 @keyframes x8-tick{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.x8-stale.x8-came .pi{animation:none}}
 /* lane:x8 END */
