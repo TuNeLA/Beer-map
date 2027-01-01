@@ -8,7 +8,7 @@
 //   list   D: "Ute nu": friends first, Skål in the row, "Skåla med alla" = one call for each, a failed one goes back alone
 //   push   D: a push opens the card before the first poll; "Jag kommer" says only what is true
 //   more   a friend with only a check-in; a friend at 10+ (care: "Jag kollar läget")
-//   shots  pictures (CARD_SHOTS=<dir>), also on the old code (the same steps)
+//   shots, film, next   pictures (CARD_SHOTS=<dir>, CARD_TAG=before | after), the same steps on the old and on the new code
 // Old code: card, map, skal, list, push FAIL (no Skål in the profile, a list for 3 faces, the button waits for the server).
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
 const pw = require("playwright"), fs = require("fs");
@@ -52,7 +52,7 @@ async function open(b, o = {}) {
   await page.route(/rest\/v1\/rpc\/live_checkins/, (r) => J(r, S.cis));
   await page.route(/rest\/v1\/rpc\/(skal|skal_v2)$/, async (r) => {
     const q = JSON.parse(r.request().postData() || "{}"), id = String(q.p_pin || q.p_beer_id); S.calls.push(["skal", id]);
-    const a = typeof S.skal === "function" ? S.skal(id) : S.skal; if (a && a.ms) await new Promise((z) => setTimeout(z, a.ms));
+    const a = typeof S.skal === "function" ? S.skal(id) : S.skal; if (a && a.ms) await new Promise((z) => setTimeout(z, a.ms)); if (a && a.gate) await a.gate;
     if (a && a.abort) return r.abort().catch(() => {});
     if (a && a.code) return J(r, { code: "P0001", message: a.code }, 400).catch(() => {});
     const p = S.beers.find((x) => String(x.id) === id); if (p) { p.skal_count = (p.skal_count | 0) + 1; p.i_skaled = true; }
@@ -107,7 +107,7 @@ if (require.main === module) (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : launchOpts());
   const P = require("./card-parts.js");
   for (const n of PARTS) { if (!P[n]) { console.log("no part " + n); continue; } try { await P[n](b); } catch (e) { ok(n + " ran", false, String(e && e.stack).slice(0, 500)); } }
-  await b.close();
+  await b.close(); if (SHOTS) ok("pictures in " + SHOTS, fs.existsSync(SHOTS) && fs.readdirSync(SHOTS).length > 0);
   console.log("\ncard-pw: " + pass + " pass, " + fail + " fail");
   process.exit(fail ? 1 : 0);
 })();

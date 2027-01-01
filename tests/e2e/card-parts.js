@@ -208,22 +208,48 @@ exports.push = async (b) => {
   ok("one tap on it: Oskar's card, 'Skålat', one call", c.name === "Oskar" && /Skålat/.test(c.skal.txt) && skals(S).length === 1, { c, s: skals(S) }); await ctx.close();
 };
 
-/* ---------- pictures: the same steps on the old and on the new code ---------- */
+/* ---------- pictures: the same steps on the old code (CARD_TAG=before) and on the new code (CARD_TAG=after) ---------- */
+const pinPt = (page, id) => page.evaluate((id) => { const m = PN.s.markerById && PN.s.markerById[id], e = m && m.getElement && m.getElement(), r = e && (e.firstElementChild || e).getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, id);
+const view = async (page, ll, z) => { await page.evaluate(([ll, z]) => __map.setView(ll, z, { animate: false }), [ll, z]); await wait(page, 1500); };
+const noNet = async (ctx, page) => { await page.route(/.*/, (r) => r.abort("internetdisconnected").catch(() => {})); await ctx.setOffline(true); await wait(page, 300); };
 exports.shots = async (b) => {
-  const { ctx, page } = await open(b); await shot(page, "00-map");
-  const f = await facePt(page, LP, 1); if (f) { await page.mouse.click(f.x, f.y); await wait(page, 1800); } await shot(page, "01-tap-face"); await close(page);
-  for (const [n, id] of [["02-bar", 101], ["03-free", 104], ["04-area", 105]]) { await openFriend(page, id); await wait(page, 1500); await shot(page, n); await close(page); }
-  await page.evaluate(() => PROFCARD.open({ fid: 19, name: "Nisse", live: false })); await wait(page, 1800); await shot(page, "05-home"); await close(page);
-  await page.evaluate(() => ZONES.openOut()); await wait(page, 1500); await shot(page, "06-ute-nu"); await close(page); await ctx.close();
+  const START = [PARMA[0] - 0.0012, PARMA[1]];
+  let { ctx, page } = await open(b); await shot(page, "00-map");
+  const f = await facePt(page, LP, 1); if (f) { await page.mouse.click(f.x, f.y); await wait(page, 2000); } await shot(page, "01-tap-face"); await close(page);
+  await view(page, START, 16); await openFriend(page, 101); await wait(page, 1800); await shot(page, "02-friend-at-bar"); await close(page);
+  for (const [n, id, ll, z] of [["03-free-friend", 104, [60.1530, 15.1915], 16], ["04-only-town", 105, [60.1452, 15.1830], 14]]) {   // a tap on the friend's own pin
+    await view(page, ll, z); const p = await pinPt(page, id); if (p) await page.mouse.click(p.x, p.y); await wait(page, 2200); await shot(page, n); await close(page);
+  }
+  await view(page, START, 16); await page.evaluate(() => PROFCARD.open({ fid: 19, name: "Nisse", live: false })); await wait(page, 2000); await shot(page, "05-at-home"); await close(page);
+  await page.evaluate(() => ZONES.openOut()); await wait(page, 1800); await shot(page, "08-ute-nu");
+  await page.evaluate(() => { const a = document.querySelector(".fl-all"); if (a) a.click(); }); await wait(page, 1500); await shot(page, "10-all"); await close(page);
+  await view(page, START, 16); await noNet(ctx, page); await openFriend(page, 101); await wait(page, 2600); await shot(page, "06-no-network");
+  await tap(page, ".fc-skal"); await wait(page, 700); await shot(page, "06-no-network-tap", true); await ctx.close();
+  // a push on a slow net: the first answer of the server needs 9 s; the picture is taken 4 s after the tap on the push
+  let o = await open(b, { raw: true, hold: 9000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }); await wait(o.page, 4000); await shot(o.page, "07-push-4s");
+  await upTo(o.page, () => window.PN && PN.s && PN.s.firstLoadDone, 20000); await wait(o.page, 2500); await shot(o.page, "07-push-later", true); await o.ctx.close();
+  // "Jag kommer" in a push, and no phone of Lisa gets notifications: what does the app say?
+  o = await open(b, { raw: true, come: { sent: 0, failed: 0, reason: "no_subs" }, q: "?focus=101&act=coming", init: quick({ id: "101", who: "Lisa", place: "La Parma", since: "18:40" }) });
+  await upTo(o.page, () => window.PN && PN.s && PN.s.firstLoadDone, 20000); await wait(o.page, 2600); await shot(o.page, "09-coming", true); await o.ctx.close();
 };
+/* The skål with a free friend, as a film strip. The answer of the server is held back until the last frame (a slow net: 1.5 s).
+   The animations stop for each picture (Animation.setPlaybackRate 0), so a frame is exact also on a slow machine. */
+const FRAMES = [160, 270, 450, 720];
 exports.film = async (b) => {
-  const { ctx, page } = await open(b, { skal: { ms: 1500 } }); await openFriend(page, 102); await wait(page, 1500);
-  const cdp = await ctx.newCDPSession(page); await cdp.send("Animation.enable"); await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.12 });   // slow motion: clean frames
-  await shot(page, "film-0"); await tap(page, ".fc-skal"); const t0 = Date.now();
-  for (const at of [160, 270, 450, 540, 720]) { const due = at / 0.12 - (Date.now() - t0); if (due > 0) await wait(page, due); await shot(page, "film-" + at); }
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 }); await wait(page, 1500); await shot(page, "film-rest"); await ctx.close();
+  let go; const gate = new Promise((r) => { go = r; });
+  const { ctx, page } = await open(b, { skal: { gate } }); await view(page, [60.1530, 15.1915], 16);
+  const p = await pinPt(page, 104); if (p) await page.mouse.click(p.x, p.y); await wait(page, 2400);
+  const cdp = await ctx.newCDPSession(page), rate = (r) => cdp.send("Animation.setPlaybackRate", { playbackRate: r }); await cdp.send("Animation.enable");
+  await shot(page, "film-0"); await rate(0.1);
+  const sel = await page.evaluate(() => (document.querySelector(".fc-skal") ? ".fc-skal" : ".leaflet-popup .skal-btn")); let at = 0, t0 = Date.now(); await tap(page, sel);
+  for (const f of FRAMES) { const due = (f - at) / 0.1 - (Date.now() - t0); if (due > 0) await wait(page, due); await rate(0); await shot(page, "film-" + f, true); at = f; t0 = Date.now(); await rate(0.1); }
+  await rate(1); go(); await wait(page, 1500); await shot(page, "film-1600", true); await ctx.close();
 };
-// the two pages that the other parts do not show: a friend with only a check-in, and a friend at 10+
+// the next friend: a tap on the small face, and the map goes along
+exports.next = async (b) => {
+  const { ctx, page } = await open(b); await openFriend(page, 102); await wait(page, 1600); await shot(page, "11-next-1");
+  for (const i of [2, 3, 4]) { await tap(page, ".fc-next"); await wait(page, 1700); await shot(page, "11-next-" + i); } await ctx.close();
+};
 exports.more = async (b) => {
   const { ctx, page, errs, S } = await open(b);
   await page.route(/rest\/v1\/rpc\/friend_list/, (r) => T.J(r, { v: 1, groups: [], people: [{ key: "ik-kalle", friend_id: 21, name: "Kalle", out: true, friend: true, groups: [] }] }));
