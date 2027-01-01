@@ -1,0 +1,102 @@
+/* Öl Nu RUNDAN (js/rundan.js): 💸 Kvällens nota, chat Swish cards, 🎲 Vem bjuder?, 🚕 Taxi hem. Theme vars from styles.css / polish.css. */
+.rnd{font-size:var(--fs-14);min-width:0}
+.rnd-h{margin:16px 0 6px;font-size:var(--fs-12);text-transform:none;letter-spacing:.06em;color:var(--muted);font-family:var(--hud);font-weight:400}
+.rnd-l{display:flex;align-items:center;gap:10px;font-size:var(--fs-12);color:var(--muted);margin:12px 0 5px}
+.rnd-note{font-size:var(--fs-12);color:var(--muted);line-height:1.4;margin:6px 0}
+.rnd-note.ok{color:var(--green)}
+.rnd-link{background:none;border:0;padding:4px 2px;color:var(--amber-2);font-size:var(--fs-12);text-decoration:underline;cursor:pointer;min-height:32px}
+.rnd-acts{display:flex;gap:8px;margin:2px 0 8px}
+.rnd-acts>.btn{flex:1 1 0;min-width:0}
+
+
+/* Group page tile */
+.rnd-gi .rnd-gbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.rnd-gs{font-family:var(--hud);font-size:var(--fs-12);color:var(--muted)}
+.rnd-gbtn.rnd-due .rnd-gs{color:var(--amber-2)}
+
+/* Balance + settle up */
+.rnd-bn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rnd-bv{font-family:var(--hud);white-space:nowrap}
+
+
+
+/* Pay block (chat card + settle up) */
+.rnd-pay{margin-top:8px}
+.rnd-pay .rnd-swish{display:flex;justify-content:center;align-items:center;width:100%;text-decoration:none;font-weight:700}
+.rnd-fb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;font-size:var(--fs-12)}
+.rnd-num{font-family:var(--hud);color:var(--text)}
+.rnd-pay .rnd-paid{margin-top:6px;width:100%}
+
+/* Chat card */
+.chat-msg.rnd-msg .cm-body{font-weight:700;color:var(--gold)}
+
+
+
+/* Add sheet */
+.rnd-seg{display:flex;gap:4px;flex-wrap:wrap}
+.rnd-segb{flex:1 1 0;min-width:0;min-height:var(--tap,44px);border:1px solid var(--line-soft);background:var(--night-3);color:var(--text);border-radius:var(--r-s,8px);font-size:var(--fs-14);padding:4px 6px;cursor:pointer}
+.rnd-segb[aria-checked="true"]{border-color:var(--amber);color:var(--on-amber);background:var(--amber);font-weight:700}
+
+.rnd-who{display:flex;flex-wrap:wrap;gap:6px}
+.rnd-pp{display:inline-flex;flex-direction:column;align-items:flex-start;min-height:var(--tap,44px);padding:5px 12px;border:1px solid var(--line-soft);border-radius:var(--r-m,10px);background:var(--night-3);color:var(--text);cursor:pointer;font-size:var(--fs-14);max-width:100%}
+.rnd-pp>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.rnd-pp.on{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);color:var(--foam)}
+.rnd-out{font-size:var(--fs-12);color:var(--green);font-family:var(--hud)}
+.rnd-odds{font-size:var(--fs-12);color:var(--amber-2);font-family:var(--hud)}
+.rnd-num-inp{width:100%}
+.rnd-check{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:var(--fs-14);min-height:36px}
+.rnd-check input{width:20px;height:20px;accent-color:var(--amber)}
+.rnd-urow{display:grid;grid-template-columns:1fr 110px auto;align-items:center;gap:8px;margin:4px 0}
+.rnd-urow>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rnd-prev{margin-top:12px;padding:9px 10px;border-radius:var(--r-m,10px);border:1px solid var(--line);background:rgba(245,166,35,.06)}
+.rnd-prevh{margin:0;font-weight:700;color:var(--gold);overflow-wrap:anywhere}
+.rnd-swfirst{margin-top:6px;padding:8px 10px;border-left:3px solid var(--fire);background:rgba(255,122,26,.08)}
+
+/* 🎲 Spin: a slot reel (motion only; the winner gets one calm 1 Hz pulse, 2 times) */
+.rnd-stage{margin:4px 0 10px;border:1px solid var(--line);border-radius:var(--r-l,14px);background:linear-gradient(180deg,rgba(245,166,35,.1),rgba(0,0,0,.2));padding:10px}
+.rnd-win{height:56px;overflow:hidden;position:relative;border-radius:var(--r-m,10px);background:var(--night-2)}
+.rnd-win::before,.rnd-win::after{content:"";position:absolute;left:0;right:0;height:12px;z-index:1;pointer-events:none}
+.rnd-win::before{top:0;background:linear-gradient(var(--night-2),transparent)}
+.rnd-win::after{bottom:0;background:linear-gradient(transparent,var(--night-2))}
+.rnd-reel{will-change:transform}
+.rnd-cell{height:56px;line-height:56px;text-align:center;font-family:var(--display);font-size:var(--fs-22);color:var(--foam);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.rnd-reel .rnd-cell:only-child:not(.win){font-family:var(--body);font-size:var(--fs-14);color:var(--muted)}
+.rnd-cell.win{color:var(--amber-2)}
+.rnd-stage.hit{animation:rnd-pulse 1s var(--e-std) 2}
+@keyframes rnd-pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,0)}50%{box-shadow:0 0 0 6px rgba(245,166,35,.35)}}
+.rnd-line{font-size:var(--fs-16);line-height:1.4;color:var(--gold);font-style:italic;margin:6px 0 8px;overflow-wrap:anywhere}
+.rnd-go{font-size:var(--fs-18)}
+@media (prefers-reduced-motion: reduce){.rnd-stage.hit{animation:none;box-shadow:0 0 0 3px rgba(245,166,35,.35)}.rnd-reel{transition:none !important}}
+
+/* ---------- "Ta dig hem" sheet (d-home, I-114 proposal 03) ----------
+   ONE amber button (call the local taxi, or the map search when no number is known), then rows of ONE style (.ds-row from
+   ds.css / pnds.css, built by RUNDAN.homeRow for rundan.js, hemfolj.js and safety.js), then the safety group. No emoji.
+   Every target is at least 44 px (rows 64, the amber button 56). */
+#sheet-body .hs{margin:0;padding:0;border:0}
+#sheet-body .hs-lead{margin:0 0 var(--sp-4);font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text-2)}
+#sheet-body a.hs-call{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp-1) var(--sp-2);box-sizing:border-box;width:100%;min-height:56px;
+  margin:0 0 var(--sp-5);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-md);font:700 var(--fs-16)/22px var(--ds-sans);text-decoration:none;text-align:center}
+#sheet-body .hs-call-i{display:inline-flex;flex:0 0 auto}
+#sheet-body .hs-call-i .pi{width:20px;height:20px}
+#sheet-body .hs-call small{font:600 var(--fs-14)/20px var(--ds-sans);font-variant-numeric:tabular-nums;letter-spacing:0}
+#sheet-body .hs-list{margin:0 0 var(--sp-5);border-radius:var(--r-lg)}
+#sheet-body .hs-safe{margin-bottom:0}
+#sheet-body .hs-row{box-sizing:border-box;min-height:64px;text-align:left;text-decoration:none;color:var(--ds-text);cursor:pointer}
+#sheet-body .hs-row[hidden]{display:none !important}
+#sheet-body .hs-row .ds-row-t>span{overflow-wrap:anywhere}
+#sheet-body .hs-row .ds-chev{flex:0 0 auto;display:inline-flex;transition:transform var(--m-4) var(--e-std)}
+#sheet-body .hs-more[aria-expanded="true"] .ds-chev{transform:rotate(90deg)}
+#sheet-body .hs-sub{background:var(--ds-raised)}
+#sheet-body .hs-sub small{font-variant-numeric:tabular-nums}
+#sheet-body .hs-red,#sheet-body .hs-red .ds-row-i,#sheet-body .hs-red .ds-row-t>span{color:var(--ds-red-t)}
+#sheet-body h3.hs-h{margin:0 0 var(--sp-2) !important}
+/* SOS keeps the logic of social.js: its button is here but not shown (the row taps it); its question opens under the list */
+#sheet-body .hs-sos .sos-btn,#sheet-body .hs-sos .sf-112{display:none !important}
+#sheet-body .hs-sos .confirm{margin:var(--sp-3) 0 0}
+#sheet-body .hs-sos .confirm .btn{min-height:44px}
+@media (prefers-reduced-motion:reduce){#sheet-body .hs-row .ds-chev{transition:none}}
+/* cln02: dead rules removed */
+/* lane c4drinks I-44: on a PC the Swish control is a QR code of the https link (scan with the phone) + the number to copy */
+.rnd-swqr{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:var(--r-md,12px);background:var(--night-3)}
+.rnd-qr{background:white;padding:8px;border-radius:8px;line-height:0}
+.rnd-swqr .rnd-note{margin:0;text-align:center}
