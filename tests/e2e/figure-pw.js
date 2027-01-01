@@ -61,7 +61,8 @@ const parts = {
     ok("profile: the pen has a target of 44 px", penT[0] && penT[1] && penT[2] && penT[3] >= 36, penT);
     // a tap = a wave
     const film = await page.evaluate(() => new Promise((res) => { const f = document.querySelector(".pf-hero .fig"), a = f.querySelector(".fg-ar"), one = a.innerHTML, out = [], t0 = performance.now(); f.click();
-      (function go() { out.push([Math.round(performance.now() - t0), a.innerHTML === one, f.querySelector(".fg-f2").getAttribute("display") !== "none"]); if (performance.now() - t0 < 2600) requestAnimationFrame(go); else res({ n: out.length, moved: out.filter((x) => !x[1]).length, smiled: out.filter((x) => x[2]).length, back: a.innerHTML === one, calm: f.querySelector(".fg-f2").getAttribute("display") === "none" && !f.querySelector(".fg-hd").getAttribute("transform") }); })(); }));
+      (function go() { const t = performance.now() - t0, back = a.innerHTML === one, smile = f.querySelector(".fg-f2").getAttribute("display") !== "none", calm = !smile && !f.querySelector(".fg-hd").getAttribute("transform"); out.push([back, smile]);
+        if (t < 2600 || (!(back && calm) && t < 9000)) requestAnimationFrame(go); else res({ n: out.length, moved: out.filter((x) => !x[0]).length, smiled: out.filter((x) => x[1]).length, back, calm }); })(); }));   // 9 s: a slow test machine draws 4 pictures in a second, the wave ends later there
     ok("profile: a tap = the arm waves, the face smiles, then everything is as before", film.moved > (WK ? 1 : 8) && film.smiled > (WK ? 1 : 8) && film.back && film.calm, film);
     await page.evaluate(() => { const f = document.querySelector(".pf-hero .fig"); f.click(); }); await wait(page, 620); await shot(page, "01b-profile-wave"); await wait(page, 1500);
     ok("profile: a tap on the figure does not open the editor", await page.evaluate(() => !document.querySelector("#sheet-body .ave")));
