@@ -30,8 +30,8 @@
   // once = one show in the evening · rest = with the map open the next one comes after so many pieces (25 = a quarter, else a full hour)
   function feast(p, sec) {
     var k = p.mo * 100 + p.d, l = LUNAR[p.y] || 0, y = String(p.y), zero = p.h === 0 && p.mi === 0 && !sec;
-    if (k === 101 && (p.h < 3 || p.h >= 17)) return { id: "ny", pal: "ny", fig: [y, "heart", "star"], txt: y, big: zero, rest: 25 };
-    if ((k === 102 || k === 103) && p.h >= 17 && p.h < 23) return { id: "ny", pal: "ny", fig: [y, "heart", "star"], txt: y, once: true };   // the last evenings of the golden year on the lake
+    if (k === 101 && (p.h < 3 || p.h >= 17)) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, big: zero, rest: 25 };
+    if ((k === 102 || k === 103) && p.h >= 17 && p.h < 23) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, once: true };   // the last evenings of the golden year on the lake
     if ((k === l - 1 && p.h >= 18) || (k === l && (p.h < 1 || (p.h >= 17 && p.h < 23)))) return { id: "lunar", pal: "lunar", fig: ["flower", "heart"], txt: y, big: k === l && zero };
     if (k === 430 && p.h >= 21) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
     return null;
@@ -40,7 +40,7 @@
   function nightOf(ms) {
     var p = S()._parts(ms), sec = Math.floor(ms / 1000) % 60, f = feast(p, sec), c = null; if (f) return f;
     try { c = S()._at(ms); } catch (e) {} if (!c || !c.map || !c.map.fireworks) return null;
-    return { id: c.key || "feast", pal: /lunar|valborg/.test(c.key) ? c.key : "ny", fig: ["heart", "star"], txt: String(p.y), big: p.h === 0 && p.mi === 0 && !sec };
+    return { id: c.key || "feast", pal: /lunar|valborg/.test(c.key) ? c.key : "newyear", fig: ["heart", "star"], txt: String(p.y), big: p.h === 0 && p.mi === 0 && !sec };
   }
   // the show of this moment → { i (number of the piece), t0 (its start, ms), id, show, f } or null
   function slot(ms) {
@@ -118,7 +118,7 @@
   var nr = 0;
   function fireworks(opt) {
     if (!S() || !sky() || !sky().ctx() || playing()) return null;
-    var f = nightOf(S().clock()) || { pal: "ny", fig: ["heart", "star"] };
+    var f = nightOf(S().clock()) || { pal: "newyear", fig: ["heart", "star"] };
     return scene(opt && opt.from ? { id: "salute|" + (++nr), show: "salute", pal: f.pal, from: opt.from } : Object.assign({ id: "now|" + Math.floor(S().clock() / SLOT), show: "night", pal: f.pal, fig: f.fig, txt: f.txt }, opt));
   }
   // a moment for people: "calm" (everybody is home) or "hurra" (own = two colours). → true when it starts
@@ -184,8 +184,8 @@
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
   /* ---------- the setting "Dämpa blinkande ljus" (Inställningar › Karta, beside "Levande karta") ----------
-     A web page cannot read the same setting of the iPhone, so the app has its own. Same row as js/alive.js settingsRow(). */
-  function settingsSheet(body) {
+     A web page cannot read the same setting of the iPhone, so the app has its own. js/alive.js settingsSheet puts it under its own row. */
+  function dimRow(body) {
     if (!body || body.querySelector(".pn-dimfl")) return;
     var en = W.I18N && W.I18N.lang === "en", row = D.createElement("div"), b = D.createElement("button"), P = W.PNI;
     row.className = "row al-row pn-dimfl"; b.type = "button"; b.className = "btn btn-block pn-swb"; b.setAttribute("role", "switch");
@@ -196,8 +196,7 @@
     b.addEventListener("click", function () { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} paint(); });
     paint(); row.appendChild(b); body.appendChild(row);
   }
-  W.PNSkyFx = { settingsSheet: settingsSheet, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
-  if (PN.mod) PN.mod("PNSkyFx");
+  W.PNSkyFx = { dimRow: dimRow, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);

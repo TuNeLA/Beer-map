@@ -24,7 +24,7 @@
   CN.forEach(function (n, i) { CI[n] = i; });
   // [first colour, second colour, heart of the ball]
   var PAL = {
-    ny: [["red", "gold", "white"], ["pink", "white", "green"], ["green", "gold", "red"], ["gold", "red", "blue"], ["white", "pink", "gold"], ["orange", "yellow", "purple"]],
+    newyear: [["red", "gold", "white"], ["pink", "white", "green"], ["green", "gold", "red"], ["gold", "red", "blue"], ["white", "pink", "gold"], ["orange", "yellow", "purple"]],
     lunar: [["red", "gold", "gold"], ["gold", "red", "white"], ["red", "white", "gold"], ["orange", "gold", "red"]],
     valborg: [["green", "white", "gold"], ["gold", "orange", "white"], ["yellow", "green", "white"], ["orange", "gold", "green"], ["white", "gold", "green"]],
     own: [["own1", "own2", "white"], ["own2", "own1", "white"]]
@@ -120,7 +120,7 @@
   /* ---------- the shows: what opens when ---------- */
   var KINDS = ["peony", "chrys", "willow", "palm", "ring", "cross", "strobe", "many", "heart"];
   function book(o) {   // the list of one show. All chance comes from r, so the list is the same everywhere
-    var r = rng(hash(o.id)), sh = [], gr = [], pal = shuffle(PAL[o.pal] || PAL.ny, r), pi = 0;
+    var r = rng(hash(o.id)), sh = [], gr = [], pal = shuffle(PAL[o.pal] || PAL.newyear, r), pi = 0;
     var B = { r: r, sh: sh, gr: gr, pal: function () { return pal[pi++ % pal.length]; }, j: function (v) { return (r() - 0.5) * 2 * v; } };
     B.add = function (t, k, x, y, R, x2) { var s = Object.assign({ t: t, k: k, x: x, y: y, R: R, c: B.pal(), up: 1.05 + 0.2 * r(), x0: x * 0.55 + B.j(16), y0: -6, seed: hash(o.id + "#" + sh.length) }, x2); sh.push(s); return s; };
     B.fans = function (t, c) { gr.push({ k: "fan", t: t, x: -118, c: c }, { k: "fan", t: t, x: 118, c: c }); };

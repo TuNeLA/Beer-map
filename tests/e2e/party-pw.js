@@ -103,8 +103,8 @@ async function rm(b) {
   const { ctx, page, errs } = await open(b, { q: "&date=2027-01-01T20:00", reduced: true });
   await page.waitForFunction(() => PNSky.active().includes("fireworks") && document.querySelector(".pn-fw") && PN.fwgl.stats.frames > 0, null, { timeout: 60000, polling: 100 }).catch(() => {}); await shot(page, "still");
   const s = await page.evaluate(async () => { const f0 = PN.fwgl.stats.frames, on = PNSky.active().slice(); await new Promise((r) => setTimeout(r, 900)); return { show: PNSkyFx.stats.show, t: PNSkyFx.stats.t, on, more: PN.fwgl.stats.frames - f0 }; }); ok(s.show === "still" && s.on.includes("fireworks") && s.more <= 1, "reduced motion: one still picture", s);
-  const row = await page.evaluate(() => { const d = document.createElement("div"); ALIVE.settingsSheet(d); PNSkyFx.settingsSheet(d); const b = d.querySelector(".pn-dimfl button"), t = b.textContent, was = b.getAttribute("aria-checked"); b.click(); const on = b.getAttribute("aria-checked"), ls = localStorage.getItem("pn_dimflash"); b.click(); return { rows: d.querySelectorAll(".al-row").length, t, was, on, ls, off: localStorage.getItem("pn_dimflash"), hook: PN.hookNames().includes("PNSkyFx") }; });
-  ok(row.rows === 2 && /Dämpa blinkande ljus/.test(row.t) && row.was === "false" && row.on === "true" && row.ls === "1" && row.off === null && row.hook, "the setting Dämpa blinkande ljus: a row, on, off", row);
+  const row = await page.evaluate(() => { const d = document.createElement("div"); ALIVE.settingsSheet(d); const b = d.querySelector(".pn-dimfl button"), t = b.textContent, was = b.getAttribute("aria-checked"); b.click(); const on = b.getAttribute("aria-checked"), ls = localStorage.getItem("pn_dimflash"); b.click(); return { rows: d.querySelectorAll(".al-row").length, t, was, on, ls, off: localStorage.getItem("pn_dimflash") }; });
+  ok(row.rows === 2 && /Dämpa blinkande ljus/.test(row.t) && row.was === "false" && row.on === "true" && row.ls === "1" && row.off === null, "the setting Dämpa blinkande ljus: a row, on, off", row);
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 

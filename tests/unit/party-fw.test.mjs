@@ -6,11 +6,11 @@ import path from "node:path";
 import { loadScript, DOCS } from "./load.mjs";
 
 const PNx = () => loadScript("js/fwplan.js").PN.fw;
-const fw = PNx(), plan = (o) => fw.make(Object.assign({ id: "ny|51000001", show: "night", pal: "ny", fig: ["2027", "heart"], txt: "2027" }, o));
+const fw = PNx(), plan = (o) => fw.make(Object.assign({ id: "ny|51000001", show: "night", pal: "newyear", fig: ["2027", "heart"], txt: "2027" }, o));
 const SHOWS = ["night", "big", "calm", "hurra", "salute"];
 
 test("fireworks: the same id gives the same rockets on every phone; another id gives another show", () => {
-  const a = plan(), b = PNx().make({ id: "ny|51000001", show: "night", pal: "ny", fig: ["2027", "heart"], txt: "2027" });
+  const a = plan(), b = PNx().make({ id: "ny|51000001", show: "night", pal: "newyear", fig: ["2027", "heart"], txt: "2027" });
   assert.equal(a.n, b.n); assert.deepEqual(Buffer.from(a.S.buffer).toString("base64"), Buffer.from(b.S.buffer).toString("base64"));
   assert.notEqual(JSON.stringify(plan({ id: "ny|51000002" }).shells), JSON.stringify(a.shells));
   const src = fs.readFileSync(path.join(DOCS, "js/fwplan.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -87,5 +87,5 @@ test("fireworks: the nights. New Year, the golden year's last evenings, Lunar Ne
 
 test("fireworks: a night that only the season calendar knows gets a show too", () => {
   const w2 = load(), old = w2.PNSeason._at; w2.PNSeason._at = (t) => { const s = old(t); s.map.fireworks = true; s.key = "oldny"; return s; };
-  const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "ny"); assert.equal(at("2027-01-14T00:00"), null);
+  const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "newyear"); assert.equal(at("2027-01-14T00:00"), null);
 });

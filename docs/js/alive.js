@@ -303,7 +303,7 @@
     init: function (a) { try { start(a); } catch (e) { fail(e); } },
     onPoll: function () { soon(); },
     onPublicPoll: function () { soon(); },
-    settingsSheet: function (body) { if (body && !body.querySelector(".al-row")) body.appendChild(settingsRow()); },
+    settingsSheet: function (body) { if (body && !body.querySelector(".al-row")) { body.appendChild(settingsRow()); if (W.PNSkyFx && W.PNSkyFx.dimRow) W.PNSkyFx.dimRow(body); } },   // + "Dämpa blinkande ljus" (js/seasonfw.js, lane party)
     settingsRow: settingsRow, off: isOff, setOff: setOff, refresh: function () { soon(0); },
     // later server aggregates (e.g. Skåltimmen per bar, k ≥ 3): rows [{lat, lng, bar_id}] for kind skal | event | lively
     feed: function (kind, list) { if (PRIO[kind]) { feeds[kind] = Array.isArray(list) ? list.slice(0, 200) : []; soon(0); } },
