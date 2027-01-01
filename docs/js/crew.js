@@ -441,7 +441,7 @@
       chips.appendChild(c);
     })(i);
     box.appendChild(chips);
-    var title = el("input", { class: "inp", maxlength: "40", placeholder: L("Rubrik (valfri), t.ex. Nästa raid", "Title (optional), e.g. Next raid") });
+    var title = el("input", { class: "inp", maxlength: "40", "aria-label": L("Rubrik, valfri", "Title, optional"), placeholder: L("Rubrik (valfri), t.ex. Nästa raid", "Title (optional), e.g. Next raid") });
     box.appendChild(title);
     box.appendChild(A.btn(L("🗳️ Starta omröstning", "🗳️ Start poll"), "btn-amber btn-block", function () {
       if (picked.length < 2) { A.toast(L("Välj minst 2 kvällar.", "Pick at least 2 evenings."), { err: true }); return; }

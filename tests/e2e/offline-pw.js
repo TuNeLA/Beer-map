@@ -11,7 +11,7 @@ const G = "11111111-2222-3333-4444-555555555555";
 
 // the server has our real rules: one ÖL! / one Annat per 10 minutes, add_late_drinks (0567): same key = one add. t() = the clock of the phone.
 async function server(page, o = {}) {
-  const s = { net: "up", shift: 0, beers: o.beers | 0, others: 0, beerAt: 0, otherAt: 0, log: [], calls: [], keys: new Set(), slow: 0, blocked: [], walk: o.walk ? { v: 1, id: 7, live: true, n: 3, watching: 2, group_name: "Torsdagsgänget" } : null };
+  const s = { net: o.net || "up", shift: 0, beers: o.beers | 0, others: 0, beerAt: 0, otherAt: 0, log: [], calls: [], keys: new Set(), slow: 0, blocked: [], walk: o.walk ? { v: 1, id: 7, live: true, n: 3, watching: 2, group_name: "Torsdagsgänget" } : null };
   const t = () => Date.now() + s.shift, iso = (ms) => new Date(ms).toISOString(), row = (kind, late) => s.log.push({ at: iso(t()), kind, bar: late ? null : "Pitchers", bar_id: null, area: null, ghost: false, type: null, beer: null, late: !!late });
   const wait10 = (at) => (at && t() - at < 10 * MIN ? Math.ceil((at + 10 * MIN - t()) / 1000) : 0), day = () => t() + 5 * 3600e3;
   const PINS = [["Oskar", 60.15124, 15.18797, 3], ["Lisa", 60.15205, 15.18059, 2], ["Ida", 60.14997, 15.18679, 1], [null, 60.1545, 15.196, 1], [null, 60.1462, 15.1801, 2]];
@@ -48,6 +48,7 @@ async function open(browser, o = {}) {
   }, [0]);
   if (o.noGps) await ctx.addInitScript(() => { navigator.geolocation.getCurrentPosition = (a, e) => setTimeout(() => e && e({ code: 2, message: "no fix" }), 40); navigator.geolocation.watchPosition = () => 1; });
   const srv = await server(page, o), errs = []; page.on("pageerror", (e) => errs.push(e.message));
+  if (o.noPlaces) await page.route(/127\.0\.0\.1:\d+\/places\//, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.waitForFunction(() => window.__map && window.PN && PN.s && PN.s.firstLoadDone && window.PNDS && PNDS._A && PNDS._A(), null, { timeout: 30000 }).catch(() => console.log("slow start"));
   await page.evaluate(() => { window.__map.setView([60.1505, 15.1872], 15, { animate: false }); return window.OLNU_LAZY_NOW ? OLNU_LAZY_NOW() : null; });
@@ -119,8 +120,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
   });
 
   await part("empty", async () => {   // every call fails (502), the map poll works: no sheet may say "nothing here", none may say "Laddar…" for ever
-    const { ctx, page, srv } = await open(browser, { keep: ["poll_v2"] }); srv.net = "fail";
-    await page.route(/127\.0\.0\.1:\d+\/places\//, (r) => r.abort()); await page.evaluate(() => { try { WARM.clear(); } catch (e) {} });
+    const { ctx, page, srv } = await open(browser, { keep: ["poll_v2"], net: "fail", noPlaces: true });
     const LIST = [["blockerade", () => SAFETY.blocked(), /Du har inte blockerat någon/, ".sf-card"], ["inkorg", () => INBOX.open(), /Inget väntar på dig/, "#inv-pane-i"], ["event", () => EVSHEET.open(), /Inga event|Inget på gång/, "#sheet-body"],
       ["vänner", () => INVITE.openCreate({}), /Inga vänner än/, "#sheet-body"], ["tidigare", () => EVGROUP.allPast(), /Inga tidigare|inga event/i, "#sheet-body"], ["ställen", () => NEARPLACES.open({}), /Inga ställen inom/, "#sheet-body"],
       ["spår", () => GAMES.openMe(), /Laddar|Hämtar/, "#sheet-body"], ["helg", () => HELG.open(), /^…$/, "#hs-root"], ["gäng", (g) => GANG.openGang({ id: g, name: "Torsdagsgänget" }, "citat"), /Laddar|Hämtar/, "#sheet-body .gg"]];

@@ -140,7 +140,9 @@
     if (!capEl) return;
     var on = busyN >= 2 && staleOn && !mine().came;
     capEl.classList.toggle("x8-busy", on); document.body.classList.toggle("x8-busy-on", on);
+    if (on) capEl.setAttribute("aria-live", "off"); else capEl.removeAttribute("aria-live");   // the seconds are for eyes: the voice hears the line once
     if (on && !retryEl) {
+      if (window.PN && window.PN.say) window.PN.say(say("x8.busyNow"));
       retryEl = document.createElement("button"); retryEl.type = "button"; retryEl.className = "x8-retry"; retryEl.textContent = say("x8.retry");
       retryEl.addEventListener("click", retryNow);
       capEl.appendChild(retryEl);
@@ -148,13 +150,14 @@
     clearInterval(busyTick); busyTick = 0;
     if (on) busyTick = setInterval(function () {
       if (!capEl || !staleOn || busyN < 2) { busyUi(); return; }
-      capEl.querySelector("span").textContent = capText();
+      capPut();
     }, 1000);
   }
+  function capPut() { var s = capEl.querySelector("span"), x = capText(); if (s.textContent !== x) s.textContent = x; }   // the same words again = the voice reads them again
   function retryNow() {
     if (busyN < 2) return;
     busyUntil = now(); probeAt = 0;   // hold() lets the next poll through as the probe
-    if (capEl) capEl.querySelector("span").textContent = capText();
+    if (capEl) capPut();
     log("retry", {});
     try { if (window.PN && window.PN.refresh) window.PN.refresh(); } catch (e) {}
   }
@@ -187,7 +190,7 @@
       clearTimeout(hideT);
       if (ic !== capIcon) { capIcon = ic; try { capEl.firstChild.innerHTML = window.PNI && window.PNI.svg ? window.PNI.svg(ic, "pi x8-stale-i") : ""; } catch (e) {} }
       capEl.classList.toggle("x8-came", m.came > 0); capEl.classList.toggle("x8-down", ic === "warn");
-      capEl.querySelector("span").textContent = capText();
+      capPut();
       capEl.classList.remove("x8-stale-out"); capEl.hidden = false;
     } else if (!capEl.hidden) {
       capEl.classList.add("x8-stale-out"); clearTimeout(hideT); hideT = setTimeout(function () { if (capEl && capEl.classList.contains("x8-stale-out")) capEl.hidden = true; }, 160);

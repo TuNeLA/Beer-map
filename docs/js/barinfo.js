@@ -268,8 +268,8 @@
       [["", L("Åldersgräns: vet ej", "Age limit: don't know")]].concat([18, 20, 21, 22, 23, 24, 25, 27, 30].map(function (a) { return [String(a), a + L(" år", "+")]; })).forEach(function (x) {
         var o = el("option", { value: x[0], text: x[1] }); if (String(c.age || "") === x[0]) o.selected = true; age.appendChild(o);
       });
-      var fee = el("input", { class: "inp", type: "number", inputmode: "numeric", min: "0", max: "1000", placeholder: L("Entré i kr (0 = fri)", "Entry in kr (0 = free)"), value: c.fee != null ? String(c.fee) : "" });
-      var dress = el("input", { class: "inp", maxlength: "40", placeholder: L("Klädkod (t.ex. ingen keps)", "Dress code (e.g. no caps)"), value: c.dress || "", autocomplete: "off" });
+      var fee = el("input", { class: "inp", type: "number", inputmode: "numeric", min: "0", max: "1000", "aria-label": L("Entré i kronor", "Entry in kronor"), placeholder: L("Entré i kr (0 = fri)", "Entry in kr (0 = free)"), value: c.fee != null ? String(c.fee) : "" });
+      var dress = el("input", { class: "inp", maxlength: "40", "aria-label": L("Klädkod", "Dress code"), placeholder: L("Klädkod (t.ex. ingen keps)", "Dress code (e.g. no caps)"), value: c.dress || "", autocomplete: "off" });
       body.appendChild(el("div", { class: "bi-form" }, [age, fee, dress]));
       var send = A.btn(L("✅ Skicka förslag", "✅ Send suggestion"), "btn-amber btn-block", function () {
         var a = age.value ? +age.value : null, f = fee.value !== "" ? Math.round(+fee.value) : null, t = dress.value.trim() || null;
