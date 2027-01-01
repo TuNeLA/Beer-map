@@ -62,7 +62,7 @@ window.DELIGHT_MORE_CONTENT = {
                   "🍂 Lövoffensiv i {sektor}! Räfsorna är mobiliserade.",
                   "🍂 Det är höst. Löven faller. Kepsen åker på. Ölen är fortfarande kall."], {n: 3}),
             tap: DIALEKT.list("delight.ev.lov.tap", ["🍂 Du fångade ett löv i luften. Det betyder tur hela hösten. Sägs det.",
-                  "🍂 Lövet var formad som en ölsejdel. Slumpen? Vi tror inte på slumpen.",
+                  "🍂 Lövet var format som en ölsejdel. Slumpen? Vi tror inte på slumpen.",
                   "🍂 Ett löv landade på din telefon. Det är nu ditt husdjur."], {n: 3}) },
       en: { cap: "🍂 Autumn leaves fall over the map. Dalarna changes uniform.", tap: "🍂 Caught a leaf mid-air. Good luck all autumn." }
     },

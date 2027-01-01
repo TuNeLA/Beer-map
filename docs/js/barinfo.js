@@ -28,7 +28,7 @@
   function kindEmo(k) { return { stor: "🍺", cider: "🍏", drink: "🍸" }[k] || "🍺"; }
   function ago(ts) {
     var d = Date.parse(ts); if (!isFinite(d)) return "";
-    var days = Math.floor((Date.now() - d) / 86400000);
+    var S = window.PN && window.PN.since, days = S ? -S.nights(d) : Math.floor((Date.now() - d) / 86400000);   // T14: nights, not 24 h steps (yesterday evening was "i dag")
     if (days <= 0) return L("i dag", "today");
     if (days === 1) return L("i går", "yesterday");
     return L(days + " dar sen", days + " days ago");

@@ -193,12 +193,12 @@
   // the picture of my night (lane pages, 1 Jan 2027, research T18 "Remove or simplify" 1): my own character, how many places and skål, the look of the
   // night report (js/after2.js). Before: the number of beers, 330 px high. A number of drinks never leaves the app
   function drawCard(cv, s) {
-    var A2 = window.AFTER2, L = window.I18N.L, d = new Date(Date.parse(String(s.key || "").slice(0, 10) + "T12:00:00Z")).getUTCDay(), rows = [];
+    var A2 = window.AFTER2, L = window.I18N.L, label = nightDateLabel(s.key), day = String(label).split(/[\s,]/)[0], rows = [];
     if (!A2 || !A2.picture) return Promise.resolve(cv);
     if (s.bars) rows.push([String(s.bars), s.bars === 1 ? L("ställe", "place") : L("ställen", "places"), ""]);
     if (s.skal) rows.push([String(s.skal), L("skål", "cheers"), ""]);
-    return A2.picture(cv, { title: isFinite(d) ? L("Min ", "My ") + L(["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]) : L("Min kväll", "My night"),
-      sub: nightDateLabel(s.key), rows: rows, figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" });
+    return A2.picture(cv, { title: /dag$|day$/i.test(day) ? L("Min ", "My ") + day : L("Min kväll", "My night"),
+      sub: label, rows: rows, figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" });
   }
   function showNight(l) {
     var s = summaryOf(l);
@@ -323,7 +323,7 @@
     var early = !fixedPos, cdWas = U.ls.get(OTHER_CD_KEY, "0"), state = "", counted = false;
     if (early) {
       U.ls.set(OTHER_CD_KEY, String(Date.now() + OTHER_MS));
-      try { window.FX.sound.clink(); } catch (e) {}
+      try { window.FX.sound.ok(); } catch (e) {}
       otherPend = A.toast(t("otherPending"), { id: "other-pend", ms: 18000 });
       var before = drinksNow();
       if (before != null) { try { if (window.MYCOUNT && window.MYCOUNT.early) { window.MYCOUNT.early(before + 1); counted = true; } } catch (e) {} }
@@ -364,7 +364,7 @@
         var stadHere = "stan";
         try { var cty = window.CITIES && window.CITIES.nearest(pos.coords.latitude, pos.coords.longitude); if (cty && cty.name) stadHere = cty.name; } catch (e) {}
         otherSay(line.replace(/\{d\}/g, name).replace(/\{stad\}/g, stadHere), { cls: "hot" });
-        if (!early) window.FX.sound.clink();   // a tap already clinked
+        if (!early) window.FX.sound.ok();   // else the tap gave it
         window.FX.vibrate([30, 40, 30]);
         var l = getLog(); l.others = Math.max((l.others | 0) + 1, d.other_count | 0); saveLog(l);
         award("side");

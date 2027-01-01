@@ -267,7 +267,7 @@
       "👑 Seger i partyspelet! Medaljen är på väg.",
       "👑 Vinnare! Truppen bugar.",
       "🕵️ Du lurade dom allihop. Snyggt, soldat.",
-      "👑 Segern är din. Bjud på en runda, kanske?",
+      "👑 Segern är din. Bär den med stil.",
       "🔥 Sista man i lägret. Legend.",
       "🎩 Hattens mästare! Ingen slår dig i kväll.",
       "👑 Vinst! Generalen skriver ditt namn i boken.",

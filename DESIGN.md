@@ -199,7 +199,7 @@ Removed folds: `ci`, `stam`, `info` (their content is in "Mer" or "Info").
 - Two faces. **Chakra Petch** 400 / 600 / 700 for all text. **Black Ops One** 400 for titles, the logo, ÖL! and big numbers.
 - No other weight. 500 shows as 400 and 800 / 900 show as 700, so the code says 400 / 700. `font-synthesis: none` everywhere:
   the browser never draws a fake bold (Black Ops One 700 was a fake bold).
-- No third face. Share Tech Mono is gone (`--hud` is Chakra Petch with tabular numbers). Share images (canvas) use Chakra Petch 600.
+- No third face. Share Tech Mono is gone (`--hud` is Chakra Petch with tabular numbers: `font-variant-numeric: tabular-nums`; the font has no such figures of its own, `scripts/font-tnum.py` adds them). Share images (canvas) use Chakra Petch 600.
 - No CSS uppercase. Write the text as it should read, in sentence case.
 <!-- ds09 fonts END -->
 

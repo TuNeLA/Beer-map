@@ -750,7 +750,7 @@
             if (r.error) { A.toast(r.off ? errText("error") : errText(codeOf(r.error)), { err: true }); return; }
             var j = A.parseData(r.data);
             push({ event: "invite", invite_id: j.id });
-            try { window.FX.vibrate([20, 40, 20]); window.FX.sound.clink(); } catch (e) {}
+            try { window.FX.vibrate([20, 40, 20]); window.FX.sound.ok(); } catch (e) {}
             A.toast(sv() ? fill(pick("sent", T.sent), { n: j.added || pk.count() }) : "📨 Invite sent to " + (j.added || pk.count()) + ".", { cls: "skal" });
             poll(true);
             showInvite(j);

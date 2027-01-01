@@ -26,16 +26,16 @@
     "Agent i tjänst sen första kapsylen.",
     "Dä ä du, dä. Kartans stoltaste prick.",
     "Hemlig agent. Öppen plånbok. Ibland.",
-    "Uppdraget: en till. Sen hem. Kanske.",
-    "Rapporterar från fronten, ä allt lugnt?",
+    "Uppdraget: ha kul. Sen hem. Tillsammans.",
+    "Rapporterar från fronten, är allt lugnt?",
     "Bärs i blodet, Dalarna i hjärtat.",
     "Specialstyrka: hittar baren i mörker.",
-    "Kodnamn hemligt. Törsten ä int' dä.",
-    "Lagom ä bäst. Fast int' ikväll.",
+    "Kodnamn hemligt. Humöret är det inte.",
+    "Lagom är bäst. Även ikväll.",
     "Fältuniformen sitter. Glaset med."
   ];
   var LINES_EN = ["Agent on duty since the first bottle cap.", "That's you. The proudest dot on the map.", "Secret agent. Open wallet. Sometimes.",
-    "Mission: one more. Then home. Maybe.", "Special skill: finds the bar in the dark."];
+    "Mission: have fun. Then home. Together.", "Special skill: finds the bar in the dark."];
   function line() {
     var a = sv() ? LINES_SV : LINES_EN, i = Math.floor(Math.random() * a.length);
     if (a.length > 1 && i === lastLine) i = (i + 1) % a.length;

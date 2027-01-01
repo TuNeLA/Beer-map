@@ -166,7 +166,7 @@
       if (window.CALM && window.CALM.filter) { A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 }); return; }
       later(function () {
         A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 });
-        window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 20, 30, 60]);
+        window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 20, 30, 60]);
       }, 2400);
     });
   }
@@ -199,7 +199,7 @@
         if (window.CALM && window.CALM.filter) A.toast(sumMsg, { cls: "badge-toast medal-toast" });   // calm2: CALM makes it ONE line ("N medaljer upplåsta")
         else later(function () {
           A.toast(sumMsg, { cls: "badge-toast medal-toast", ms: 6500 });
-          window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 60]);
+          window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 60]);
         }, 2400);
       } else announce(rows, false);
     }).then(function () {
@@ -495,15 +495,16 @@
   }
 
   var LEVEL_LINES = DIALEKT.list("medal.levelup", [
-    "⬆️ Du har levlat! Nu är du {ny}.",
+    "⬆️ Du har levlat! Nu är du {ny}. Morsan har fått veta.",
     "📜 Ny skill upplåst: öppna kapsyl med tändare. Chans att lyckas: 34 %.",
-    "🎲 Du slog en naturlig 20!",
+    "🎲 Du slog en naturlig 20 på skämtslaget!",
     "🧙 Byns gamla vise nickar långsamt. Han har sett det här förut.",
     "🗡️ Du hittade: Rostig Kapsylöppnare (+3 mot pilsner).",
+    "⚔️ Uppdrag klart: ”Hitta hem”. Belöning: ny grad, inget guld.",
     "🛡️ Din rustning är nu gjord av ölbackar. Försvar +4.",
     "📜 Ny skill upplåst: öppna kapsyl med tändare. Chans att lyckas: 34 %.",
     "✨ XP-mätaren svämmade över. Det luktar humle.",
-    "🎲 Du slog en naturlig 20!",
+    "🎲 Du slog en naturlig 20 på skämtslaget!",
     "🧭 Ny karta upplåst: Vägen hem (ritad på en servett).",
     "🍺 Bärförmåga +1. Du kan nu bära två glas utan att spilla. Nästan.",
     "🧪 Bryggalkemi nivå höjd. Du kan skilja lager från pilsner. Ibland.",
@@ -525,6 +526,8 @@
     "✨ XP-mätaren svämmade över. Det luktar humle.",
     "🌭 Ny förmåga: Korvtajming. Du vet exakt när den behövs.",
     "🧠 Intelligens −1, Karisma +3. Bra byte.",
+    "⏳ Tålamod +2. Taxikön känns som ingenting nu.",
+    "🪓 Skogshuggaren i dig vaknade. Den vill hugga ved och sen ha en macka.",
     "📣 ”Givakt!” ropar någon på krogen. Det var nog till dig.",
     "🧭 Ny karta upplåst: Vägen hem (ritad på en servett).",
     "📋 Questlog uppdaterad: ”Drick vatten mellan ölen” (sidouppdrag, ger bonus-XP).",
@@ -532,7 +535,7 @@
     "🪙 Du fick 0 guld och 100 % respekt.",
     "🛡️ Ny passiv: Skålsköld. Du blir aldrig ensam med glaset.",
     "💪 Styrka +1. Du kan nu bära hem en hel back. Från affären."
-  ], {n: 37});
+  ], {n: 40});
   function levelUp(oldTitle, newTitle, total) {
     if (!A || !newTitle) return;
     var line = freshLine("olnu.lvlSeen", LEVEL_LINES).replace(/\{ny\}/g, newTitle).replace(/\{gammal\}/g, oldTitle || "").replace(/^[^\p{L}\p{N}"”'(]+/u, "");   // no emoji in front
@@ -557,7 +560,7 @@
       ok: L("Givakt!", "Salute!"),
       buttons: [{ label: "Uniform", fn: showMine }],
       fx: function () {
-        window.FX.unlock(); window.FX.sound.hot(); setTimeout(function () { window.FX.sound.clink(); }, 450);
+        window.FX.unlock(); setTimeout(function () { window.FX.sound.found(); }, 450);
         window.FX.vibrate([60, 40, 60, 40, 160]);
       }
     });

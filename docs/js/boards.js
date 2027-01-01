@@ -49,7 +49,7 @@
     tonight: [
       DIALEKT.list({0: "boards.tonight#0#3"}, ["Ingen har druckit nåt än ikväll. Konstigt.", "Nobody has had a drink here tonight."]),
       DIALEKT.list({0: "boards.tonight#1#3"}, ["Tomt på listan. Hela stan sitter visst hemma och stickar.", "The list is empty tonight."]),
-      DIALEKT.list({0: "boards.tonight#2#3"}, ["Inte en själ. Ölguden väntar på första modiga soldaten.", "Not a soul yet tonight."])
+      DIALEKT.list({0: "boards.tonight#2#3"}, ["Inte en själ. Ölguden lägger patiens.", "Not a soul yet tonight."])
     ],
     week: [
       DIALEKT.list({0: "boards.week"}, ["Ingen har varit ute den här veckan. Lugnaste veckan sen 1700-talet.", "Nobody has been out this week."]),

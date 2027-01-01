@@ -169,7 +169,7 @@
     } catch (e) { return Promise.resolve(false); }
   }
   function svSort(a, b) { return a.localeCompare(b, "sv"); }
-  function fold(s) { return String(s || "").toLowerCase(); }
+  function fold(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }   // T4 forms: "goteborg" finds Göteborg (as the bar search does)
   function open(after) {
     if (!A) return;
     var el = A.el;
@@ -209,14 +209,23 @@
           A.btn(L("Ta bort", "Clear"), "btn-small ht-clear", function () { save("", function () { A.closeSheet(); if (after) after(); }); })
         ]));
       }
+      // the towns that fit the text, best first. E7: the known short list first, then big towns ("göt" → Göteborg, not Göta)
+      function hitsOf(q) {
+        var shortIx = {}; allTowns().forEach(function (n) { shortIx[n] = 1; });
+        return allTowns(true).filter(function (n) { return fold(n).indexOf(q) >= 0 || fold(KEYS[n.toLowerCase()]).indexOf(q) >= 0; })
+          .sort(function (a, b) { return (fold(a).indexOf(q) === 0 ? 0 : 1) - (fold(b).indexOf(q) === 0 ? 0 : 1) || (shortIx[a] ? 0 : 1) - (shortIx[b] ? 0 : 1) ||
+            (popOf(b) - popOf(a)) || svSort(a, b); }).slice(0, 30);
+      }
+      // T4 forms: Enter takes the first town that starts like the text (before: "lud" + Enter saved the town "lud"). Own words = the row "Använd …".
+      function best(v) {
+        var t = clean(v), q = fold(t), h = q ? hitsOf(q) : [], same = h.filter(function (n) { return fold(n) === q; })[0];
+        return same || (h[0] && fold(h[0]).indexOf(q) === 0 ? h[0] : t);
+      }
       function draw() {
-        var q = fold(clean(inp.value)), towns = allTowns(), all = allTowns(true), shortIx = {};
-        towns.forEach(function (n) { shortIx[n] = 1; });
+        var q = fold(clean(inp.value)), towns = allTowns(), all = allTowns(true);
         list.innerHTML = "";
         if (q) {
-          var hits = all.filter(function (n) { return fold(n).indexOf(q) >= 0 || fold(KEYS[n.toLowerCase()]).indexOf(q) >= 0; })
-            .sort(function (a, b) { return (fold(a).indexOf(q) === 0 ? 0 : 1) - (fold(b).indexOf(q) === 0 ? 0 : 1) || (shortIx[a] ? 0 : 1) - (shortIx[b] ? 0 : 1) ||
-              (popOf(b) - popOf(a)) || svSort(a, b); }).slice(0, 30);   // E7: the known short list first, then big towns ("göt" → Göteborg, not Göta)
+          var hits = hitsOf(q);
           hits.forEach(function (n) { list.appendChild(row(n, pos && xyOf(n) ? kmTxt(U.haversine(pos.lat, pos.lng, xyOf(n)[0], xyOf(n)[1])) : "")); });
           var t = clean(inp.value), exact = hits.some(function (n) { return fold(n) === fold(t); });
           if (!exact) {
@@ -261,7 +270,7 @@
         });
       }
       inp.addEventListener("input", draw);
-      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); pickIt(inp.value); } });
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); pickIt(best(inp.value)); } });
       drawCur(); draw();
       // E7: the full town list loads on demand (js/towns.js); redraw once it is there (search and "Nära dig" get every tätort)
       try { if (window.PN && window.PN.towns) window.PN.towns.ready().then(function (ok) { if (ok && document.body.contains(list)) draw(); }); } catch (e) {}

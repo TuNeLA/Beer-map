@@ -526,7 +526,7 @@
       function step2() {
         box.innerHTML = "";
         box.appendChild(h("label", { class: "fld", for: "pn-ob-name", text: I18N.L("Vad heter gänget?", "What is the crew called?") }));
-        var inp = h("input", { class: "inp", id: "pn-ob-name", maxlength: "40", enterkeyhint: "go", value: genitive(myName()) });
+        var inp = h("input", { class: "inp", id: "pn-ob-name", maxlength: "40", autocomplete: "off", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "go", value: genitive(myName()) });
         box.appendChild(inp);
         box.appendChild(h("p", { class: "pn-note", text: I18N.L("Du kan byta namn sen.", "You can change the name later.") }));
         var go = h("button", { type: "button", class: "btn btn-amber btn-block", html: ic("share-network") + "<span>" + I18N.L("Skapa och dela länken", "Make and share the link") + "</span>" });
@@ -558,7 +558,7 @@
         var go = h("button", { type: "button", class: "btn btn-amber btn-block", text: I18N.L("Gå med", "Join") });
         go.addEventListener("click", function () {
           var v = String(inp.value || ""), c = U.codeFrom ? U.codeFrom(v) : U.cleanCode(v);   // ds59: link or code
-          if (c.length !== 6) { toast("Koden har 6 tecken.", { err: true }); return; }
+          if (c.length !== 6) { if (!(U.openOwn && U.openOwn(v))) toast("Koden har 6 tecken.", { err: true }); return; }   // T4 forms
           go.disabled = true;
           A.withName(function () {
             call("join_group", { p_code: c, p_display_name: myName() }).then(function (r) {

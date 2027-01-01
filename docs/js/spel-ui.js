@@ -32,7 +32,7 @@
   // ⚖️ every penalty word comes from window.OLNU_PEN (spel.js); the room's pack = pub.pen (0186), else my own choice
   function PK() { var d = st && st.d, p = d && d.pub && (d.pub.pen || d.pub.cfg && d.pub.cfg.pen); return window.OLNU_PEN ? window.OLNU_PEN.ok(p || window.OLNU_PEN.pref()) : "utm"; }
   function PEN(s, pack, seed) { var d = st && st.d; return window.OLNU_PEN ? window.OLNU_PEN.fill(s, pack || PK(), seed != null ? seed : d ? (d.round | 0) + (d.game_no | 0) : 0) : String(s).replace(/\{(k1|k2|d3)\}/gi, "tar straffet").replace(/\{(ic|mark)\}/g, "🎯"); }
-  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {} }
+  function buzz(ms) { try { window.FX.vibrate(ms || 12); } catch (e) {} }
 
   /* ---------- the game list (hub) ---------- */
   // mode: own = every phone plays on its own · tv = own phones + one big screen (party rooms) · one = one phone passed

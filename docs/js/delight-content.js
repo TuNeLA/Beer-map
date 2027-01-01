@@ -29,7 +29,7 @@ window.DELIGHT_CONTENT = {
                   "⛷️ Åkare nr 4711 har gått vilse sen 1987. Han hälsar att han mår bra."], {n: 3}),
             tap: DIALEKT.list("delight.ev.vasa.tap", ["⛷️ Du gav honom en mugg blåbärssoppa. Han åkte vidare med nytt hopp.",
                   "⛷️ Du gav honom en mugg blåbärssoppa. Han åkte vidare med nytt hopp.",
-                  "⛷️ 'I fäders spår, för framtida segrar!' ropar han. Sen åker han in i en snödriva."], {n: 3}) },
+                  "⛷️ 'I fäders spår för framtids segrar!' ropar han. Sen åker han in i en snödriva."], {n: 3}) },
       en: { cap: "⛷️ A Vasaloppet skier crosses the map. He thinks Mora is this way.", tap: "⛷️ You gave him blueberry soup. He skis on with new hope." }
     },
     bjorn: {
@@ -253,7 +253,7 @@ window.DELIGHT_CONTENT = {
                   "🦞 Pansarförband på marsch: sex kräftor och en hummer som går fel.",
                   "🦞 Augustilarm: kräftorna har organiserat sig."], {n: 3}),
             tap: DIALEKT.list("delight.ev.kraftor.tap", ["🦞 Kräftan knyper i luften. Hon är arg men respekterad.",
-                  "🦞 Du fick en papperhatt. Bär den med stolthet.",
+                  "🦞 Du fick en pappershatt. Bär den med stolthet.",
                   "🦞 'Helan går' sjunger kräftorna. Hälften av dem kan texten."], {n: 3}) },
       en: { cap: "🦞 Crayfish on the run! They heard about the party.", tap: "🦞 You got a paper hat. Wear it proudly." }
     }
@@ -373,7 +373,7 @@ window.DELIGHT_CONTENT = {
       1: DIALEKT.list("delight.greet", ["☕ Måndag. Ölguden är stängd. Kom tillbaka när kaffet har verkat.", "😩 Måndag, soldat. Vi rör oss långsamt idag.",
           "🛌 Måndag. Hela kompaniet har sjukanmält sig. Utom du. Respekt."], {a: 1, n: 20}),
       2: DIALEKT.list({0: "delight.greet#3#20", 2: "delight.greet#4#20"}, ["🍺 Tisdagstörst? Lugn nu, det är tisdag.", "🦗 Tisdag. Den tystaste dagen i Dalarna.", "🫖 Tisdag. Te och mys. Eller en lugn en."], {a: 1}),
-      3: DIALEKT.list("delight.greet", ["🤔 Onsdag… Lilllördag? Med frågetecken.", "🐪 Onsdag! Puckeln är nådd. Nu går det utför.", "📅 Onsdag. Halvvägs. Vi klarar det."], {a: 1, n: 20, o: 5}),
+      3: DIALEKT.list("delight.greet", ["🤔 Onsdag… Lillördag? Med frågetecken.", "🐪 Onsdag! Puckeln är nådd. Nu går det utför.", "📅 Onsdag. Halvvägs. Vi klarar det."], {a: 1, n: 20, o: 5}),
       4: DIALEKT.list("delight.greet", ["🧘 Torsdag. Ölguden stretchar inför helgen.", "🍲 Torsdag = ärtsoppa. Det är militärt.", "🎯 Torsdag. Planeringsdag inför operation helg."], {a: 1, n: 20, o: 8}),
       5: DIALEKT.list("delight.greet", ["🎉 FREDAG! Operation helg inledd. Ta det kul, ta hand om gänget.", "😎 Fredag. Ölguden har tagit på sig solglasögonen.",
           "📯 Fredag! Samla trupperna. Och någon som kör hem."], {a: 1, n: 20, o: 11}),

@@ -480,10 +480,10 @@
     {"mix": 0.1}
   ],
   "live.forecast": [
-    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p}%. Jo.",
-    "☀️ Prognos för {stad}: {n} ute, risk för kaos {p}%. Mest risk för kaffe.",
-    "❄️ {stad}: {n} ute, kaosrisk {p}%. Snöröjningen ä beredd.",
-    "🌌 {stad}: {n} ute, {p}% risk för kaos. Och för norrsken.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p} %. Jo.",
+    "☀️ Prognos för {stad}: {n} ute, risk för kaos {p} %. Mest risk för kaffe.",
+    "❄️ {stad}: {n} ute, kaosrisk {p} %. Snöröjningen ä beredd.",
+    "🌌 {stad}: {n} ute, {p} % risk för kaos. Och för norrsken.",
     {"mix": 0.1}
   ],
   "live.skal": [
@@ -963,8 +963,8 @@
     {"mix": 0.1}
   ],
   "live.wd4": [
-    "📅 Torsdag. Lillördag, säger kartan. Jo.",
-    "📅 Torsdag. Lillördag. Jo, hä gäller här också.",
+    "📅 Torsdag. Lillördag va i går. Jo.",
+    "📅 Torsdag. Lillördag va i går. Ingen sa nåt.",
     {"mix": 0.1}
   ],
   "live.townWx_rain": [
@@ -1074,11 +1074,11 @@
     {"mix": 0.1}
   ],
   "live.anon": [
-    "📺 {anon} i {stad} ä på öl nr {n}. Säger int' mycket. Typiskt.",
+    "📺 {anon} i {stad} säger int' mycket. Typiskt.",
     {"mix": 0.1}
   ],
   "live.barStranger": [
-    "🕵️ {anon} på {bar} ä på {n}. Har int' tagit av sig mössan. Misstänkt.",
+    "🕵️ {anon} på {bar} har int' tagit av sig mössan. Misstänkt.",
     {"mix": 0.1}
   ],
   "live.mo2": [
@@ -1238,7 +1238,7 @@
     {"mix": 0.25}
   ],
   "after.voiceMsg": [
-    "🎙️ {name} skickade ett röstskål. Tre sekunder långt. \"Skål. Jo.\"",
+    "🎙️ {name} skickade en röstskål. Tre sekunder lång. \"Skål. Jo.\"",
     "🎙️ {name} rapporterar via radion. Mest vind i mikrofonen.",
     "🎙️ Röstmeddelande från {name}. Bakgrunden: snöskoter och skratt.",
     "🎙️ {name} har spelat in ett röstmeddelande. \"Jo.\" Slut.",
@@ -1796,7 +1796,7 @@
     "🎉 Fredag. Bastun ä varm. Jo.",
     "☕ Söndag. Termosen, filten och en lugn dag.",
     "😩 Onsdag. Halva veckan. Halva vintern kvar. Jo.",
-    "🍺 Torsdag. Lillördag. Bastun värms upp i förväg.",
+    "🧖 Torsdag. Helgen ä nära. Bastun värms upp i förväg.",
     {"mix": 0.1}
   ],
   "delight.secret": [

@@ -64,7 +64,7 @@
     var e = (C().eggs || {})[key]; if (!e) return false;
     lastEgg[key] = Date.now();
     var head = (e.head && (en() ? e.head.en : e.head.sv)) || "", line = pick(en() ? e.en || e.sv : e.sv);
-    try { window.FX.vibrate([20, 40, 20]); window.FX.sound.clink(); } catch (x) {}
+    try { window.FX.vibrate([20, 40, 20]); window.FX.sound.found(); } catch (x) {}
     var d = D();
     if (d && d.caption) d.caption({ head: head, text: line, cls: "dl-cap-secret", now: true, ms: 6500 });
     else if (A) A.toast(head + " · " + line, { ms: 6000 });

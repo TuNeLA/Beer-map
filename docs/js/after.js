@@ -456,11 +456,7 @@
   var VOICE_MAX_MS = 5000, VOICE_MAX_BYTES = 60 * 1024;
   var audioUrls = {};
   function recOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
-  function pickMime() {
-    var list = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm", "audio/aac"];
-    for (var i = 0; i < list.length; i++) { try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {} }
-    return "";
-  }
+  function pickMime() { return window.VOICEREC.mime(); }
   function canPlay(mime) {
     try { var a = document.createElement("audio"); return !!(a.canPlayType && (a.canPlayType(mime) || a.canPlayType(String(mime).split(";")[0]))); } catch (e) { return true; }
   }
@@ -475,11 +471,11 @@
   function voiceRow(v, ctx) {
     var el = A.el, col = v.is_me ? null : (ctx.color ? ctx.color(v.name || "") : null);
     var secs = Math.max(1, Math.round((v.dur_ms | 0) / 100) / 10);
-    // ownerfix 8: round 44 px PNI play button + a small wave (fills while it plays) + the length; same bubble as text
+    // ownerfix 8: round 44 px PNI play button + a small wave (VOICEREC fills it while it plays) + the length; same bubble as text
     var pi = window.PNI && window.PNI.svg ? window.PNI.svg("play", "") : "";
     var wave = el("span", { class: "af-wave", "aria-hidden": "true" });
     [5, 9, 13, 8, 14, 10, 6, 12, 9, 5, 11, 7].forEach(function (hh) { wave.appendChild(el("i", { style: "height:" + hh + "px" })); });
-    var play = el("button", { type: "button", class: "af-play af-play2", "data-afv": String(v.id), "data-mime": v.mime || "",
+    var play = el("button", { type: "button", class: "af-play af-play2", "data-afv": String(v.id), "data-mime": v.mime || "", "data-dur": String(v.dur_ms | 0),
       "aria-label": L("Spela röstskål", "Play voice cheers") + " · " + String(secs).replace(".", ",") + " s" },
       [el("span", { class: "af-pi", "aria-hidden": "true", html: pi || "▶" }),
        el("span", { class: "af-vmid" }, [el("span", { class: "af-vlab", text: L("Röstskål", "Voice cheers") }), wave]),
@@ -500,34 +496,17 @@
     }
     list.appendChild(li);
   }
-  function playVoice(btn) {
+  function playVoice(btn) {   // js/voicerec.js plays, pauses and goes on (one player); here = the address of the clip and the words when it fails
     var id = btn.getAttribute("data-afv"), mime = btn.getAttribute("data-mime") || "";
     if (mime && !canPlay(mime)) { A.toast(L("🔇 Den här telefonen kan inte spela det ljudformatet.", "🔇 This phone can't play that format."), { err: true }); return; }
-    var go = function (url) {
-      try {
-        var a = new Audio(url);
-        btn.classList.add("on");
-        // ownerfix 8: the wave fills while it plays; the icon turns to pause
-        var ic = btn.querySelector(".af-pi"), svgOf = function (n) { return window.PNI && window.PNI.svg ? window.PNI.svg(n, "") : ""; };
-        if (ic && window.PNI) ic.innerHTML = svgOf("pause");
-        a.ontimeupdate = function () { if (a.duration > 0) btn.style.setProperty("--af-p", String(Math.min(1, a.currentTime / a.duration))); };
-        a.onended = a.onerror = function () { btn.classList.remove("on"); btn.style.setProperty("--af-p", "0"); if (ic && window.PNI) ic.innerHTML = svgOf("play"); };
-        var p = a.play(); if (p && p.catch) p.catch(function () { btn.classList.remove("on"); A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); });
-      } catch (e) { A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); }
-    };
-    if (audioUrls[id]) { go(audioUrls[id]); return; }
-    btn.disabled = true;
-    call("voice_audio", { p_id: +id }).then(function (r) {
-      btn.disabled = false;
-      if (r.error) { A.toast(codeOf(r.error) === "voice_not_found" ? L("Röstskålen har gått ut (05:00).", "The voice message expired.") : L("Kunde inte hämta ljudet.", "Could not load audio."), { err: true }); return; }
-      var d = A.parseData(r.data);
-      try {
-        var bin = atob(String(d.b64 || "")), arr = new Uint8Array(bin.length);
+    window.VOICEREC.tap(btn, function () {
+      return audioUrls[id] || call("voice_audio", { p_id: +id }).then(function (r) {
+        if (r.error) throw { said: codeOf(r.error) === "voice_not_found" ? L("Röstskålen har gått ut (05:00).", "The voice message expired.") : L("Kunde inte hämta ljudet.", "Could not load audio.") };
+        var d = A.parseData(r.data), bin = atob(String(d.b64 || "")), arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        audioUrls[id] = URL.createObjectURL(new Blob([arr], { type: String(d.mime || mime).split(";")[0] }));
-        go(audioUrls[id]);
-      } catch (e) { A.toast(L("Kunde inte spela upp.", "Could not play."), { err: true }); }
-    });
+        return (audioUrls[id] = URL.createObjectURL(new Blob([arr], { type: String(d.mime || mime).split(";")[0] })));
+      });
+    }, function (e) { A.toast((e && e.said) || L("Kunde inte spela upp.", "Could not play."), { err: true }); });
   }
   function chatOpen(g, ctx) {
     if (!A || !A.LIVE || off.group_voices || !ctx || !ctx.list) return;
@@ -559,11 +538,12 @@
     if (!recOK() || !ctx.input) return;
     mic = A.el("button", { type: "button", class: "af-mic", "aria-label": L("Röstskål, max 5 sekunder: tryck, eller håll inne", "Voice cheers, max 5 seconds: tap, or hold"), title: L("Håll inne: röstskål", "Hold: voice cheers"), text: "🎙️" });
     ctx.input.insertBefore(mic, ctx.input.lastChild);
-    var rec = null, stream = null, chunks = [], t0 = 0, stopT = null, holding = false;
+    var rec = null, stream = null, chunks = [], t0 = 0, stopT = null, holding = false, mode = null;
     var ctl = window.VOICEREC.wire(mic, { row: ctx.input, max: VOICE_MAX_MS, start: start, stop: stop, gone: cleanup, toast: function (x) { A.toast(x, { id: "voice" }); } });
     function cleanup() {
       clearTimeout(stopT); stopT = null; mic.classList.remove("rec");
       if (stream) { try { stream.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} stream = null; }
+      if (mode) { mode(); mode = null; }
     }
     function start(e) {
       if (e) e.preventDefault();
@@ -571,8 +551,9 @@
       // left T-05b: Regler before the mic opens (a recording is never lost to the Regler sheet or to the 15 s timeout)
       if (window.SAFETY && window.SAFETY.needTerms && window.SAFETY.ensureTerms && window.SAFETY.needTerms("post_voice")) { holding = false; ctl.off(); window.SAFETY.ensureTerms(); return; }
       holding = true;
+      window.VOICEREC.stop(); mode = window.VOICEREC.session("play-and-record");   // no clip talks into the microphone; an iPhone gives no microphone in the "ambient" mode of our sounds
       var ask = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      ask.catch(function () { ctl.off(); });
+      ask.catch(function () { cleanup(); ctl.off(); });
       ask.then(function (s) {
         stream = s;
         if (!holding) { cleanup(); A.toast(L(DIALEKT.v("after.mikrofonen_a_redo", 0, {}, "🎙️ Mikrofonen är redo. Håll inne knappen och prata."), "🎙️ Mic ready. Hold the button and talk.")); return; }

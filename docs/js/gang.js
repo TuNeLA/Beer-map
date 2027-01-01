@@ -176,7 +176,7 @@
   function el(tag, attrs, kids) { return A.el(tag, attrs, kids); }
   function bt(label, cls, fn) { return A.btn(label, cls, fn); }
   function fx(big) {
-    try { window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
+    try { window.FX.unlock(); window.FX.sound.ok(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
   }
   function hourNow() { try { return U.hourSthlm(new Date()); } catch (e) { return new Date().getHours(); } }
   function myPos() {
@@ -1047,7 +1047,7 @@
 
   /* Trust (1 Jan 2027, research T15 3.5 A and T18): the paper is a picture that can leave the app, so it prints only what the GANG did: places where
      3 or more were, how many were out, skål, a quote without the person. No name, no clock time, no way home, no number of drinks.
-     (Before: "KLOKAST I STAN: OSKAR HEMMA 02:41", "TÖRSTIGAST", a timeline with names and times.) d.we = [{ bar, n }] from js/evgroup.js, else counted here. */
+     (Before: "KLOKAST I STAN: OSKAR HEMMA 02:41", an award for the most drinks, a timeline with names and times.) d.we = [{ bar, n }] from js/evgroup.js, else counted here. */
   function paperModel(d, g) {
     var P = (C.paper || {}), r = rng("paper:" + g.id + ":" + d.night), per = {};
     var ms = (d.members || []).filter(function (m) { return m.out; });

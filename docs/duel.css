@@ -72,7 +72,7 @@
 .du-ch{margin-top:6px;padding-top:4px;border-top:1px solid var(--line-soft)}
 .du-ch>.btn-block{margin-top:10px}
 .du-qrwrap{text-align:center}
-.du-qr{display:inline-block;background:#fff;padding:10px;margin:6px auto}
+.du-qr{display:inline-block;background:#fff;padding:var(--qr-quiet);margin:6px auto}
 .du-qr img,.du-qr canvas{display:block;max-width:100%;height:auto}
 .du-qrnote{font-size:var(--fs-14);color:var(--text);margin:6px 0}
 .du-tok{font-family:var(--hud);font-size:var(--fs-18);letter-spacing:.12em;color:var(--amber-2);margin:6px 0}

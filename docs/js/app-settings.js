@@ -251,7 +251,7 @@
   function profileTab(body) {
     if (LIVE && myBeer() && !(window.PNVIS && window.PNVIS.settingsRows)) body.appendChild(el("div", { class: "row", style: "margin-bottom:10px" }, [btn(t("hidePin"), "btn-block", hidePin)]));   // ownerfix 2   // lane main S2: Göm min pin is in Inställningar + the rail
     body.appendChild(el("h3", { text: t("yourName") }));
-    var inp = el("input", { class: "inp", id: "set-name", maxlength: "30", value: getName(), autocomplete: "nickname", enterkeyhint: "done", "aria-label": t("yourName"), placeholder: t("namePh") });
+    var inp = el("input", { class: "inp", id: "set-name", maxlength: "30", value: getName(), autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", "aria-label": t("yourName"), placeholder: t("namePh") });
     var saveName = function () {
       var n = validName(inp.value); if (!n) { toast(t("nameNeeded"), { err: true }); return; }
       U.ls.set("olnu.name", n);
@@ -344,7 +344,7 @@
     snd.addEventListener("click", function () {
       var on = snd.getAttribute("aria-checked") === "true";
       window.FX.setMuted(on); snd.setAttribute("aria-checked", String(!on));
-      if (!on) { window.FX.unlock(); window.FX.sound.clink(); }
+      if (!on) { window.FX.unlock(); window.FX.sound.ok(); }
     });
     stage.appendChild(el("div", { class: "toggle-row" }, [el("span", { text: t("soundLabel") }), snd]));
   }
@@ -366,7 +366,7 @@
       }
     }
     if (LIVE && PN.s.authed) { var sw = el("div", { class: "ds-item ds-blk set-swish" }); list.appendChild(sw); try { if (window.RUNDAN && window.RUNDAN.profileSheet) window.RUNDAN.profileSheet(sw); } catch (e) {} swishRow(sw); }   // Swish-nummer (fills in when the server answers)
-    if (LIVE && storedAuth() && !PN.s.movedState) list.appendChild(setRow("phone", I18N.L("Flytta till annan app/telefon", "Move to another app/phone"), t("flyttSection"), showFlyttExport, "set-flytt"));
+    if (LIVE && storedAuth() && !PN.s.movedState) list.appendChild(setRow("mobile", I18N.L("Flytta till annan app/telefon", "Move to another app/phone"), t("flyttSection"), showFlyttExport, "set-flytt"));
     if (LIVE) list.appendChild(setRow("key", I18N.L("Jag har en flyttkod", "I have a move code"), I18N.L("Hämta ditt konto hit", "Bring your account here"), showFlyttImport, "set-flytt-in"));
     if (LIVE && acc && acc.logout && (storedAuth() || (acc.saved && acc.saved()))) list.appendChild(setRow("door", I18N.L("Logga ut", "Log out"), "", acc.logout, "set-acc-logout acct-logout"));   // uifix: "out" is no PNI icon (empty column)
     if (LIVE && PN.s.authed && window.PRIVACY) list.appendChild(delRow());

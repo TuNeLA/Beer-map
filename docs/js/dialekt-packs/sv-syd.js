@@ -508,7 +508,7 @@
     {"mix": 0.1}
   ],
   "live.forecast": [
-    "☀️ Ölprognos för {stad}: {n} ute, risk för blåst och kaos {p}%.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för blåst och kaos {p} %.",
     "🌦️ Väder för {stad}: {p} % risk för skål, 100 % risk för blåst.",
     "🌤️ Prognos för {stad}: {n} ute, stigande stämning mot midnatt, måsar på morgonen.",
     {"t": "☀️ {stad}: {n} ute. Prognosen säger mysigt. Och billigt, hoppas vi.", "only": ["sv-smaland"]},
@@ -922,7 +922,7 @@
   ],
   "bar.type.lager": [
     "🍺 Lager! Klassiskt som en Volvo på slätten.",
-    "🍺 Lager. Ingen krångel, bara öl. Som en skåning vill ha det.",
+    "🍺 Lager. Inget krångel, bara öl. Som en skåning vill ha det.",
     {"t": "🍺 Lager! Säkert kort, och oftast billigast.", "only": ["sv-smaland"]},
     {"mix": 0.1}
   ],
@@ -1345,7 +1345,7 @@
   "bar.offer.own": "🙂 Du kan ente rösta på ditt eget erbjudande. Snyggt försök.",
   "after.voiceMsg": [
     "🎙️ Ljudbevis från {name}: stämningen e god. Måsarna hörs i bakgrunden.",
-    "🎙️ Ett röstskål från {name}. Måsarna sjunger med.",
+    "🎙️ En röstskål från {name}. Måsarna sjunger med.",
     {"t": "🎙️ Ny sändning från {name}, på bred skånska. Sänk volymen först.", "not": ["sv-smaland"]},
     {"mix": 0.1}
   ],
@@ -1986,7 +1986,7 @@
     {"t": "🦞 Kräftor på rymmen i {sektor}! De har hört om kräftskivan vid sjön.", "only": ["sv-smaland"]},
     {"t": "🦞 Augustilarm: kräftorna har organiserat sig. Ålen stöttar dem.", "not": ["sv-smaland"]}
   ],
-  "delight.ev.kraftor.tap": {"t": "🦞 Du fick en papperhatt. Bär den med stolthet, även på ålagillet.", "not": ["sv-smaland"]},
+  "delight.ev.kraftor.tap": {"t": "🦞 Du fick en pappershatt. Bär den med stolthet, även på ålagillet.", "not": ["sv-smaland"]},
   "delight.capLines.r": "SÄLLSYNT! Kompaniet e avundsjukt, hörru.",
   "delight.ev.rav.cap": "🦊 En räv tittar fram vid rapsfältet. Han har koll på korvkiosken.",
   "delight.ev.rav.tap": "🦊 Räven försvann med en pommes. En mås såg det och blev sur.",

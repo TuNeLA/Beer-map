@@ -48,16 +48,7 @@
   function codeOf(err) { try { return U.errCode(err); } catch (e) { return ""; } }
   function missing(err) { try { return U.missing(err); } catch (e) { return false; } }
   function hm(iso) { try { return U.timeHM(iso); } catch (e) { return ""; } }
-  function ago(iso) {
-    var t = Date.parse(iso); if (!isFinite(t)) return "";
-    var m = Math.round((Date.now() - t) / 60000);
-    if (m < 1) return L("nyss", "now");
-    if (m < 60) return m + " min";
-    if (m < 24 * 60 && new Date(t).getDate() === new Date().getDate()) return hm(iso);
-    if (m < 48 * 60) return L("i går", "yesterday");
-    var wd = sv() ? ["sön", "mån", "tis", "ons", "tors", "fre", "lör"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return wd[new Date(t).getDay()];
-  }
+  function ago(iso) { var S = window.PN && window.PN.since; return S ? S.ago(iso) : hm(iso); }   // T14: one helper, the day changes at 05:00 (js/sincewhen.js)
 
   /* ---------- texts (dalmål + spec-ops, many variants) ---------- */
   var T = {
