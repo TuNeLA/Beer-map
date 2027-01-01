@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { loadScript, DOCS } from "./load.mjs";
 const rd = (f) => readFileSync(DOCS + "/" + f, "utf8");
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1";
@@ -16,7 +17,7 @@ function phone(o) {
     querySelector: (s) => s === ".dock" ? { getClientRects: () => [1], getBoundingClientRect: () => ({ bottom: o.end }) } : null };
   const w = loadScript("js/hands.js", { document, navigator: { userAgent: o.ua || IPHONE, standalone: o.home }, screen: { height: o.screen }, innerHeight: o.ih || o.end, innerWidth: o.iw || 428,
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
-    addEventListener: (n, f) => { on[n] = f; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {} });
+    location: { search: o.search || "" }, addEventListener: (n, f) => { on[n] = f; }, dispatchEvent() {}, setTimeout: () => 0, clearTimeout() {} });
   return { w, cls, store, o, document };
 }
 
@@ -50,4 +51,54 @@ test("the touch area: 52 px, square, out to the edge of the glass on both sides"
   const css = rd("hands.css").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.match(css, /\.pn-rail::before,#btn-more\.pn-more::before,#btn-locate::before\{[^}]*inset:-5px calc\(-1px - var\(--pn-edge\) - var\(--sar,0px\)\) -5px -5px/);
   assert.match(css, /html\.pn-lh body :is\(\.pn-rail,#btn-more\.pn-more,#btn-locate\)::before\{inset:-5px -5px -5px calc\(-1px - var\(--pn-edge\) - var\(--sal,0px\)\)\}/);
+});
+test("left hand: ?hand=left is the way to try it; ?hand=right goes back", () => {
+  const p = phone({ screen: 844, end: 844, ua: ANDROID, search: "?hand=left" }); assert.equal(p.cls.has("pn-lh"), true); assert.equal(p.store["olnu.lh"], "1");
+  const q = phone({ screen: 844, end: 844, ua: ANDROID, search: "?hand=right", store: { "olnu.lh": "1" } }); assert.equal(q.cls.has("pn-lh"), false); assert.equal("olnu.lh" in q.store, false);
+});
+
+/* ---------- voice: nothing is sent when the finger slides away ---------- */
+const V = loadScript("js/voicerec.js", {}).VOICEREC;
+test("voice: lift = send, slid away = throw away, a short tap = the two buttons, a phone call = throw away", () => {
+  assert.equal(V._verdict(900, false, false), "send"); assert.equal(V._verdict(4900, true, false), "throw"); assert.equal(V._verdict(120, false, false), "lock");
+  assert.equal(V._verdict(120, true, false), "throw"); assert.equal(V._verdict(900, false, true), "throw"); assert.equal(V._verdict(120, false, true), "throw");
+});
+test("voice: away starts at 64 px and ends at 48 px (no flicker at the edge)", () => {
+  assert.equal(V._isAway(63, false), false); assert.equal(V._isAway(64, false), true); assert.equal(V._isAway(50, true), true); assert.equal(V._isAway(47, true), false);
+});
+test("voice: after.js has no pointerleave any more (it sent the recording), and the recording waits for the decision", () => {
+  const s = rd("js/after.js"); assert.doesNotMatch(s, /pointerleave/); assert.match(s, /ctl\.ended\(function \(\) \{ post\(dur, mime\); \}\)/);
+});
+
+/* ---------- links: one list of names ---------- */
+const at = (search) => { const w = { location: { href: "http://x/" + search, search, pathname: "/", hash: "" }, URLSearchParams }; return w; };
+function calm(search) {
+  const w = loadScript("js/links.js", Object.assign(at(search), { setInterval: () => 1, clearInterval() {} }));
+  vm.runInContext(rd("js/calm.js"), w.__ctx || (w.__ctx = vm.createContext(w)), { filename: "calm.js" });
+  w.CALM.init({ openSheet() {}, toast() {} }); return w;
+}
+const SEVEN = ["ikvall", "evs", "pickup", "friend", "friends", "find", "helg"];
+test("links: a page that a push opened is not held for 4 s (the 7 names that calm.js did not know, and the old ones)", () => {
+  for (const n of SEVEN.concat(["join", "chat", "rally", "bar", "focus", "sos", "ev", "inv", "walk", "skal", "film", "mom", "replay"])) assert.equal(calm("?" + n + "=1").CALM.sheet("T", () => {}, {}), false, n);
+  assert.equal(calm("").CALM.sheet("T", () => {}, {}), true, "no link: an automatic sheet waits as before"); assert.equal(calm("?v=123&src=ig").CALM.sheet("T", () => {}, {}), true, "?v= and ?src= are no links");
+});
+test("links: every name that the server puts in a push is in the list", () => {
+  const ts = readFileSync(DOCS + "/../supabase/functions/notify-group/index.ts", "utf8"), L = loadScript("js/links.js", at("")).PN.linkNames;
+  const names = [...new Set([...ts.matchAll(/[`"']\/\?([a-z]+)=/g)].map((m) => m[1]))]; assert.ok(names.length > 12, names.join());
+  assert.deepEqual(names.filter((n) => L.indexOf(n) < 0), []);
+});
+test("links: calm, pnui, install1 and firstnight ask js/links.js and have no own list", () => {
+  for (const f of ["calm", "pnui", "install1", "firstnight"]) { const s = rd("js/" + f + ".js"); assert.match(s, /PN\.fromLink\(/, f); assert.doesNotMatch(s, /\[\?&\]\([a-z|]*(join|flytt)[a-z|]*\)=/, f); }
+  const html = rd("index.html"); assert.ok(html.indexOf("./js/links.js") > 0 && html.indexOf("./js/links.js") < html.indexOf("./js/calm.js"));
+  const w = loadScript("js/links.js", at("?inv=12")); assert.equal(w.PN.fromLink("join", "j"), false); assert.equal(w.PN.fromLink("inv"), true); assert.equal(w.PN.fromLink(), true);
+});
+
+/* ---------- words ---------- */
+test("the ÖL! clock says when the pause ends, and never asks for the next one", () => {
+  const s = rd("js/lateadd.js"), m = /function clock\(\)[\s\S]*?\n  \}/.exec(s)[0]; assert.match(m, /"Paus till "/); assert.doesNotMatch(m, /nästa|igen|next|again/i);
+});
+test("18+: a tap on the grey start button never opens the app", () => {
+  const s = rd("js/app-account.js"), g = [...s.matchAll(/var go = btn\(t\("introGo"\)[\s\S]*?\n        \}\);/g)].map((m) => m[0]); assert.equal(g.length, 2);
+  for (const b of g) assert.ok(b.indexOf("if (!cb.checked)") > 0 && b.indexOf("if (!cb.checked)") < b.indexOf("AGE_KEY"), "the check comes before olnu.age18 is written");
+  assert.match(rd("js/join.js"), /if \(!cb\.checked\) \{ window\.HANDS\.askYear\(go\); return; \}/);
 });

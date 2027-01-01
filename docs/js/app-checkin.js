@@ -20,6 +20,7 @@
   function getName() { return PN.getName.apply(null, arguments); }
   function withName() { return PN.withName.apply(null, arguments); }
   function signIn() { return PN.signIn.apply(null, arguments); }
+  function storedAuth() { return PN.storedAuth.apply(null, arguments); }
   PN.put({
     myCheckin: myCheckin, syncMyCheckin: syncMyCheckin, checkinsAt: checkinsAt, checkinNamesHTML: checkinNamesHTML,
     checkinBtnHTML: checkinBtnHTML, doCheckin: doCheckin, moveCheckin: moveCheckin, askWhere: askWhere
@@ -78,6 +79,28 @@
       U.esc(here ? t("ciDone") : t("ciBtn")) + "</button>";
   }
   function checkinHTML(bar) { return checkinNamesHTML(bar) + checkinBtnHTML(bar); }
+  /* lane hands (T1-buttons 1 and 16): a wrong tap on "Checka in" told the group at once, and nothing took it back. Now the line has "Ångra"
+     for 10 s, and the group hears of it when they are over and I am still checked in there. The app goes out of sight before that (lock,
+     pocket) = it goes at that moment: a phone stops a page that is not on the screen, so this one is sent in a way that outlives the page. */
+  var CI_UNDO_MS = 10000, ciWait = null;   // ciWait = { id, bar, tm }
+  function ciTell() {
+    var w = ciWait, me = myCheckin(); if (!w) return;
+    ciWait = null; clearTimeout(w.tm);
+    if (!me || me.id !== w.id || (window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()) || !PUSH_ON || !PN.s.client || !PN.s.client.functions) return;
+    var C = window.OLNU_CONFIG || {}, s = document.visibilityState === "hidden" ? storedAuth() : null, body = { event: "checkin", bar: w.bar };
+    try {
+      if (s && s.access_token) fetch(C.SUPABASE_URL + "/functions/v1/notify-group", { method: "POST", keepalive: true, credentials: "omit", body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json", apikey: C.SUPABASE_ANON_KEY, Authorization: "Bearer " + s.access_token } }).then(function () {}, function () {});
+      else Promise.resolve(PN.s.client.functions.invoke("notify-group", { body: body })).then(function () {}, function () {});
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ciTell(); });
+  function ciOut() {   // after "Ångra": the server forgets it too
+    rpc("check_out").then(function (r) {
+      if (r.error) toast(tl("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "ci" });
+      refresh();
+    }, function () { refresh(); });
+  }
   function doCheckin(button) {
     var bar = ciBarById[button.getAttribute("data-ci")];
     if (!bar || button.disabled) return;
@@ -106,8 +129,14 @@
         }
       } catch (e) {}
       if (!shown.length) button.textContent = t("ciDone");   // no storage on this phone: the old dead button
-      var lines = t("ciToasts") || [];
-      toast(lines.length ? lines[Math.floor(Math.random() * lines.length)](name) : t("ciDone"), { ms: 5000, cls: "skal", id: "ci" });
+      var lines = t("ciToasts") || [], t0 = Date.now(), cut = false, sent = false;
+      toast(lines.length ? lines[Math.floor(Math.random() * lines.length)](name) : t("ciDone"), { ms: CI_UNDO_MS, cls: "skal", id: "ci", action: { label: tl("Ångra", "Undo"), fn: function () {
+        if (cut || Date.now() - t0 > CI_UNDO_MS + 2000) return;
+        cut = true; if (ciWait) { clearTimeout(ciWait.tm); ciWait = null; }
+        undo(); U.ls.del(CI_KEY); updateCounts();   // the server knows one place at a time: the one before is gone too
+        toast(tl("Ångrat. Du är inte incheckad.", "Undone. You are not checked in."), { id: "ci", ms: 4000, upd: 1 });
+        if (sent) ciOut();
+      } } });
       window.FX.sound.clink(); window.FX.vibrate([18, 40, 18, 40, 60]);
       updateCounts();
       // take the optimistic state back: the phone's check-in as it was, the "Checka in" button where it stood
@@ -131,6 +160,8 @@
         updateCounts();
       };
       rpc("check_in", { p_bar_id: id, p_bar_name: name, p_lat: bar.lat, p_lng: bar.lng }).then(function (r) {
+        sent = !r.error;
+        if (cut) { if (sent) ciOut(); return; }   // "Ångra" came before the answer
         if (r.error) {
           undo();
           if (U.missing(r.error)) { PN.s.checkinState = "missing"; toast(t("ciOff"), { err: true, id: "ci" }); return; }
@@ -144,12 +175,11 @@
         var mine = U.ls.getJSON(CI_KEY, null);
         if (!mine || mine.id === id) U.ls.setJSON(CI_KEY, { id: id, name: d.bar_name || name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
         [].forEach.call(document.querySelectorAll(".ci-out[data-cipend]"), function (o) { o.disabled = false; o.removeAttribute("data-cipend"); });
-        if (PUSH_ON && PN.s.client && PN.s.client.functions) {
-          try { Promise.resolve(PN.s.client.functions.invoke("notify-group", { body: { event: "checkin", bar: d.bar_name || name } })).then(function () {}, function () {}); } catch (e) {}
-        }
+        ciWait = { id: id, bar: d.bar_name || name, tm: setTimeout(ciTell, Math.max(0, CI_UNDO_MS - (Date.now() - t0))) };
+        if (document.visibilityState === "hidden") ciTell();
         updateCounts();
         refresh();
-      }, function () { undo(); toast(t("ciFail"), { err: true, id: "ci" }); });
+      }, function () { if (cut) return; undo(); toast(t("ciFail"), { err: true, id: "ci" }); });
     });
   }
 
