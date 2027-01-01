@@ -1,8 +1,8 @@
 // sweepG-pw.js — lane sweepG (review13 lane G, map, 14 Dec 2026). Mocked Supabase; the GL map is the stub Mapbox
 // (or the real one with MAPBOX_TEST_TOKEN); "fb" = the raster map (no token).
 // usage: node sweepG-pw.js <port> [parts, comma list] [wk]     (wk = WebKit, iPhone 13 Pro Max)
-//   faces  T-18: a friend's face on a bar = its own target → the person profile; 3+ friends = "Här nu" list; PN.pnav faces
-//   ute    "Ute nu" row → the person profile (+ a separate "Visa på kartan" button)
+//   faces  T-18: a friend's face on a bar = its own target → that friend's card, also with 3+ friends; "+N" = "Här nu" list; PN.pnav faces
+//   ute    "Ute nu" row → the friend card (lane card 1 Jan 2027: Skål in the row, the map goes to the friend)
 //   t57    T-57: 1 px light ring on the map discs, map padding = dock + rail, my dot under the bar pills
 //   card   T-62: the bar card opens at once (no wait for the camera), the fly is <= 500 ms
 //   head   T-20 header "· nyss" (last known count, no "–") · T-60 header "Ludvika · 12" + icon under 380 px, rail captions
@@ -98,7 +98,11 @@ async function partFaces(b) {
   const f0 = fp.find((q) => /data-fi="0"/.test(q.sel));
   if (f0) { await page.mouse.click(o.x + (f0.l + f0.r) / 2 - 3, o.y + (f0.t + f0.b) / 2); await wait(page, 1500); }
   let st = await sheetState(page);
-  ok("T-18 GL: a tap on a face of a 4-friend bar opens 'Här nu' (not the bar card)", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, st);
+  // lane card (1 Jan 2027, R1 6.2): a face = THAT friend, also with 4 friends there (was: always the list). Only the "+N" disc opens the list.
+  ok("T-18 GL: a tap on a face of a 4-friend bar opens that friend's card (not the bar card, not a list)", /Ida/.test(st.pc) && !st.pop, st);
+  await closeAll(page); await wait(page, 900);
+  await page.evaluate((id) => GLBARS.open(id, ".cm-faces .cm-more"), PIT); await wait(page, 1500); st = await sheetState(page);
+  ok("T-18 GL: '+1' opens 'Här nu' with all 4", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, st);
   await shot(page, (WK ? "wk-" : "") + "t18-har-nu");
   // lane people: the order is my group first (Ida), then the newest (Lisa checked in 20 min ago, the pins are 30 min old)
   ok("T-18 'Här nu' lists the friends in face order (my group, then the newest)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[1]) && /Incheckad/.test(st.rows[1]), st.rows);
@@ -151,20 +155,15 @@ async function partFaces(b) {
 async function partUte(b) {
   const { ctx, page, errs } = await open(b, "gl");
   await page.evaluate(() => ZONES.openOut()); await wait(page, 1500);
-  const r0 = await page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .pn-un-row")], m = [...document.querySelectorAll("#sheet-body .zn-un-map")];
-    const mr = m[0] && m[0].getBoundingClientRect();
-    return { n: rows.length, names: rows.map((r) => r.querySelector(".ds-row-t span").textContent), maps: m.length, mw: mr ? Math.round(mr.width) : 0, mh: mr ? Math.round(mr.height) : 0, pnav: !!document.querySelector("#sheet-body .pn-un-av .pnav") }; });
-  ok("Ute nu: friend rows + one 'Visa på kartan' button (44 px) per row", r0.n >= 3 && r0.maps === r0.n && r0.mw >= 44 && r0.mh >= 44, r0);
-  ok("Ute nu: the row avatar is the PN.pnav token", r0.pnav, r0);
-  const c0 = await page.evaluate(() => __map.getCenter());
-  await page.evaluate(() => document.querySelector("#sheet-body .pn-un-row").click()); await wait(page, 1500);
-  const st = await sheetState(page), c1 = await page.evaluate(() => __map.getCenter());
-  ok("Ute nu: a row tap opens that person's profile (not close + pan)", st.pc && st.pc.indexOf(r0.names[0]) >= 0 && Math.abs(c0.lat - c1.lat) < 1e-6, { st, c0, c1, n: r0.names[0] });
-  await page.evaluate(() => { const c = document.getElementById("sheet-close"); if (c) c.click(); }); await wait(page, 800);
-  await page.evaluate(() => ZONES.openOut()); await wait(page, 1500);
-  await page.evaluate(() => document.querySelector("#sheet-body .zn-un-map").click()); await wait(page, 2000);
-  const st2 = await sheetState(page), c2 = await page.evaluate(() => __map.getCenter());
-  ok("Ute nu: 'Visa på kartan' closes the sheet and flies to the friend", !st2.open && (Math.abs(c2.lat - c0.lat) > 1e-5 || Math.abs(c2.lng - c0.lng) > 1e-5), { st2, c0, c2 });
+  // lane card (1 Jan 2027, R4 6.3): one row per friend with Skål in the row; the map button is gone, because the friend card itself stands
+  // over the live map and moves it to the friend (was: a row opened a page over the map, and the map had its own button).
+  const r0 = await page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .fl-row")], g = rows[0] && rows[0].querySelector(".fl-go").getBoundingClientRect();
+    return { n: rows.length, names: rows.map((r) => r.querySelector("b").textContent), go: rows.filter((r) => r.querySelector(".fl-go:not([hidden])")).length, gw: g ? Math.round(g.width) : 0, gh: g ? Math.round(g.height) : 0, face: !!document.querySelector("#sheet-body .fl-av .fc-face svg, #sheet-body .fl-av .fc-ini") }; });
+  ok("Ute nu: friend rows, each with its answer button (44 px high)", r0.n >= 3 && r0.go === r0.n && r0.gw >= 44 && r0.gh >= 44, r0);
+  ok("Ute nu: the row shows the friend's face (the character, else the letter on the person's colour)", r0.face, r0);
+  await page.evaluate(() => document.querySelector("#sheet-body .fl-main").click()); await wait(page, 1800);
+  const st = await sheetState(page), at = await page.evaluate((n) => { const b = PN.s.beers.find((x) => x.friend_name === n) || PN.s.checkins.find((x) => x.name === n), p = __map.latLngToContainerPoint([b.lat, b.lng]), r = __map.getContainer().getBoundingClientRect(), s = document.getElementById("sheet").getBoundingClientRect(); return { x: p.x + r.left, y: p.y + r.top, top: s.top, w: innerWidth }; }, r0.names[0]);
+  ok("Ute nu: a row tap opens that person's card, and the friend stands on the map over it", st.pc && st.pc.indexOf(r0.names[0]) >= 0 && Math.abs(at.x - at.w / 2) < 40 && at.y > 60 && at.y < at.top, { st, at, n: r0.names[0] });
   ok("Ute nu no page error", errs.length === 0, errs);
   await ctx.close();
 }

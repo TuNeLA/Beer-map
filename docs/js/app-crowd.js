@@ -8,7 +8,6 @@
   function rpc() { return PN.rpc.apply(null, arguments); }
   function parseData() { return PN.parseData.apply(null, arguments); }
   function toast() { return PN.toast.apply(null, arguments); }
-  function errMsg() { return PN.errMsg.apply(null, arguments); }
   function openSheet() { return PN.openSheet.apply(null, arguments); }
   function closeSheet() { return PN.closeSheet.apply(null, arguments); }
   function el() { return PN.el.apply(null, arguments); }
@@ -23,8 +22,8 @@
   function refresh() { return PN.refresh.apply(null, arguments); }
   function hidePin() { return PN.hidePin.apply(null, arguments); }
   PN.put({
-    skalAlert: skalAlert, beerById: beerById, skalCall: skalCall, openCrowd: openCrowd, folkWallHTML: folkWallHTML,
-    mapFaces: mapFaces, showBeer: showBeer
+    skalAlert: skalAlert, beerById: beerById, openCrowd: openCrowd, folkWallHTML: folkWallHTML, mapFaces: mapFaces,
+    showBeer: showBeer
   });
   // </split:imports>
 
@@ -32,13 +31,25 @@
   var mySkals = {};          // beer id -> count after my skål (kept until the server agrees)
   PN.put({ mySkals: mySkals });   // <split:put/>
   var prevMySkal = null;     // own skal_count at last poll (null before first load)
+  /* lane card (R4 idea 1 + F2): a skål to me. WHO said it comes from the server when it can tell (my own pin: skal_by = [{ n: name,
+     id: that friend's live pin or null }], newest first, only friends and group mates); today it cannot, so the line has the number only.
+     A skål that came while the app was closed was never told: the last number of this night's pin is kept on the phone. */
+  var SEEN_K = "olnu.skalSeen";
+  function skalNames(l) { return l.length < 3 ? l.join(tl(" och ", " and ")) : l.slice(0, 2).join(", ") + " +" + (l.length - 2); }
   function skalAlert() {
-    var m = myBeer(), n = m ? skalCount(m) : null;
-    if (prevMySkal != null && n != null && n > prevMySkal) {
-      toast(t("skalUp", n - prevMySkal), { cls: "skal" });
-      window.FX.vibrate(25);
-    }
+    var m = myBeer(), n = m ? skalCount(m) : null, was = prevMySkal, away = was == null && m ? U.ls.getJSON(SEEN_K, null) : null;
+    if (away) was = away.id === String(m.id) ? away.n : null;
+    if (was != null && n != null && n > was) skalTell((m.skal_by || []).slice(0, n - was).filter(function (x) { return x && x.n; }), n - was, !!away);
     if (PN.s.firstLoadDone || n != null) prevMySkal = n == null ? 0 : n;
+    if (m) U.ls.setJSON(SEEN_K, { id: String(m.id), n: n });
+  }
+  function skalTell(by, d, away) {
+    window.FX.vibrate(25);
+    if (!by.length) { toast(away ? tl(d === 1 ? "1 ny skål sen sist" : d + " nya skålar sen sist", d + " new cheers since last time") : t("skalUp", d), { cls: "skal", id: "skal" }); return; }
+    var pins = by.map(function (x) { return x.id != null ? beerById(x.id) : null; }).filter(function (b) { return b && !b.i_skaled; });
+    var tb = toast(skalNames(by.map(function (x) { return x.n; })) + tl(" skålar med dig", by.length > 1 ? " cheer you" : " cheers you"), { cls: "skal", id: "skal", ms: 7000,
+      action: pins.length ? { label: tl("Skåla tillbaka", "Cheers back"), fn: function () { pins.forEach(function (b, i) { skalSend(b, { calm: true, silent: i > 0 }); }); if (PN.friendCard && pins.length === 1) PN.friendCard.open(pins[0], { from: "back" }); } } : null });
+    if (tb && PN.friendCard) { tb.classList.add("t-face"); tb.insertAdjacentHTML("afterbegin", '<span class="fc-face" aria-hidden="true">' + PN.friendCard.faceHTML(by[0].n) + "</span>"); }
   }
   function beerById(id) { for (var i = 0; i < PN.s.beers.length; i++) if (String(PN.s.beers[i].id) === String(id)) return PN.s.beers[i]; return null; }
   // Same person after a re-poll: a known pin keeps its id; a stranger's opaque id rotates every 10 min,
@@ -69,36 +80,79 @@
       return r;
     });
   }
-  // quiet (folkhar menu): no clink, one short buzz, no pop (no celebration). Resolves true when the skål went through.
+  /* lane card (1 Jan 2027, T6 rule 6): ONE way to say skål, for every screen, and it answers AT ONCE. Before: the button waited for the
+     server (1-4 s on a bad net). Now: the pin, every button of it and every screen that listens ("pn:skal") say "Skålat" in the same
+     frame as the tap. The server's no takes it back, and the caller tells why in the place where the tap was.
+     No network, or the app is still starting (a push opened the card): wait() instead of "Skålat", sent when it can be, 15 s at most.
+     → { ok, why: "done" | "own" | "gone" | "offline" | "net", err, already, b }. Never rejects. */
+  var SKAL_WAIT = 15000;
+  function skalPaint(b, on, n) {
+    b.i_skaled = on; b.skal_count = n; if (on) mySkals[b.id] = n; else delete mySkals[b.id];
+    document.querySelectorAll('.skal-btn[data-skal="' + String(b.id).replace(/["\\]/g, "") + '"]').forEach(function (x) {
+      if (on && !x.hasAttribute("data-was")) {
+        x.setAttribute("data-was", x.innerHTML);
+        if (!x.classList.contains("pn-bs-skal")) x.textContent = t("skaled", n);
+        else { var i = x.querySelector(".pn-bs-sk"); if (!i) { i = document.createElement("i"); i.className = "pn-bs-sk"; x.appendChild(i); } i.textContent = n; }   // the 44 px glass of the bar card stays a glass
+      }
+      else if (!on && x.hasAttribute("data-was")) { x.innerHTML = x.getAttribute("data-was"); x.removeAttribute("data-was"); }
+      x.disabled = on; x.classList.toggle("on", on);
+    });
+    try { document.dispatchEvent(new CustomEvent("pn:skal", { detail: { id: String(b.id), on: on, n: n } })); } catch (e) {}
+  }
+  function canSend() { return navigator.onLine !== false && !!(PN.s.authed || PN.s.publicOn || !PN.LIVE); }   // publicOn: no account yet, the call makes it (app-net.js)
+  function whenSend() {   // true as soon as a call can go out, false after 15 s
+    if (canSend()) return Promise.resolve(true);
+    return new Promise(function (res) { var t0 = Date.now(), iv = setInterval(function () { var c = canSend(); if (c || Date.now() - t0 > SKAL_WAIT) { clearInterval(iv); res(c); } }, 200); });
+  }
+  function skalSend(b, o) {
+    o = o || {};
+    if (!b || b.i_skaled || b._sk) return Promise.resolve({ ok: false, why: "done", b: b });
+    b._sk = 1;   // one tap = one call, also while it waits
+    var n0 = skalCount(b), now = canSend();
+    if (now) { skalPaint(b, true, n0 + 1); skalFeel(o); } else if (o.wait) o.wait();
+    return whenSend().then(function (c) {
+      if (!c) { b._sk = 0; return { ok: false, why: "offline", b: b }; }
+      return skalCall(b, false).then(function (r) { return r || {}; }, function (e) { return { error: e || { message: "error" } }; }).then(function (r) {
+        b._sk = 0;
+        if (r.error) {
+          var k = U.errCode(r.error);
+          if (now) skalPaint(b, false, n0);
+          if (k === "beer_not_found") refresh();
+          return { ok: false, why: k === "own_beer" ? "own" : k === "beer_not_found" ? "gone" : navigator.onLine === false ? "offline" : "net", err: r.error, b: b };
+        }
+        var d = parseData(r.data) || {}, x = r.pin || beerById(b.id) || b, n = Math.max(skalCount(x), skalCount(b), d.skal_count | 0);   // a poll may have made a new pin meanwhile
+        if (!now) skalFeel(o);
+        if (!now || x !== b || n !== n0 + 1) skalPaint(x, true, n);
+        b.i_skaled = true;
+        return { ok: true, already: !!d.already, b: x };
+      });
+    });
+  }
+  // calm (the friend card, a list row, "Folk här"): one short buzz and the quiet clink; the moment is drawn by js/skalfx.js
+  function skalFeel(o) {
+    var F = window.FX; if (!F || o.silent) return;
+    if (!(F.store && F.store()) && !o.mute) F.sound.clink();
+    if (F.feel) F.feel("sent"); else F.vibrate(o.calm ? 18 : [18, 40, 18]);   // feel = lane hands: one tick with one meaning, "it went to other people"
+  }
+  function skalText(r, row) {   // the server's no in words: what happened + what to do (row = the short form for one line in a list)
+    return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") :
+      r.why === "offline" ? (row ? tl("Ingen täckning. Inte skickat.", "No connection. Not sent.") : tl("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.")) :
+      row ? tl("Kom inte fram. Försök igen.", "Not sent. Try again.") : tl("Skålen kom inte fram. Försök igen.", "It did not go through. Try again.");
+  }
+  PN.skalSend = skalSend; PN.skalText = skalText; PN.whenSend = whenSend;   // js/friendcard.js, js/friendlist.js
+  // a skål button of a pop-up or a list (data-skal). quiet (folkhar menu): no clink, no pop. Resolves true when it went through.
   function doSkal(button, quiet) {
     if (window.DEMO && window.DEMO.skal(button)) return Promise.resolve(false);   // 🎞️ visningsläge: never sent
-    var id = button.getAttribute("data-skal"), b = beerById(id);
+    var b = beerById(button.getAttribute("data-skal"));
     if (!b || b.i_skaled || button.disabled) return Promise.resolve(false);
     window.FX.unlock();
-    button.disabled = true; button.classList.add("busy");
-    return skalCall(b, false).then(function (r) {
+    if (!quiet) button.classList.add("pop");
+    return skalSend(b, { calm: quiet, mute: quiet, wait: function () { button.disabled = true; button.classList.add("busy"); } }).then(function (r) {
       button.classList.remove("busy");
-      if (r.error) {
-        var c = U.errCode(r.error);
-        button.disabled = false;
-        if (c === "own_beer") { toast(t("skalOwn"), { err: true }); button.disabled = true; }
-        else if (c === "beer_not_found") { toast(t("skalGone"), { err: true }); refresh(); }
-        else toast(errMsg(r.error), { err: true });
-        return false;
-      }
-      if (r.pin) b = r.pin;
-      var d = parseData(r.data);
-      var n = Math.max(skalCount(b), d.skal_count | 0);
-      b.skal_count = n; b.i_skaled = true; mySkals[b.id] = n;
-      document.querySelectorAll('.skal-btn[data-skal="' + String(id).replace(/["\\]/g, "") + '"]').forEach(function (x) {
-        x.disabled = true; x.textContent = t("skaled", n);
-      });
-      if (!d.already && quiet) window.FX.vibrate(18);
-      else if (!d.already) {
-        window.FX.sound.clink(); window.FX.vibrate([18, 40, 18]);
-        button.classList.add("pop");
-      }
-      return true;
+      if (r.ok) return true;
+      button.classList.remove("pop"); button.disabled = r.why === "own";
+      if (r.why !== "done" && !(r.err && r.err.quiet)) toast(skalText(r), { err: true });   // quiet: the rules question was closed (safety.js)
+      return false;
     });
   }
   // "Visa alla" (bar popup): the full crowd list of one bar
@@ -290,10 +344,11 @@
     go.addEventListener("click", function (ev) {
       ev.preventDefault(); ev.stopPropagation();
       doSkal(go, true).then(function (ok) {
-        if (!ok || !fhM || fhM.go !== go) return;
-        fhGoDone(go, named, name); fhMarkDone(b.id);
+        if (!ok) { go.classList.remove("done"); fhMarkDone(b.id, true); return; }   // skalPaint has put the old label back
+        if (!fhM || fhM.go !== go) return;
         fhM.timer = setTimeout(function () { fhClose(); }, 1000);
       });
+      if (b.i_skaled) { fhGoDone(go, named, name); fhMarkDone(b.id); }   // in the same frame as the tap
     });
     box.appendChild(go);
     // lane profile: the pin names the person (person_profile p_pin: a friend or group mate only), so a friend with no shared group has a profile too
@@ -324,9 +379,10 @@
     box.classList.add(up ? "up" : "dn"); box.style.setProperty("--ax", Math.max(18, Math.min(W - 18, cx - left)) + "px");
   }
   function fhKey(e) { if (e.key === "Escape" && fhM) { e.preventDefault(); e.stopPropagation(); fhClose(); } }
-  function fhMarkDone(id) {
+  function fhMarkDone(id, off) {
     document.querySelectorAll(fhSel(id)).forEach(function (f) {
-      var host = f.querySelector(".pn-fh-face") || f;
+      var host = f.querySelector(".pn-fh-face") || f, was = host.querySelector(".pn-fh-done");
+      if (off) { if (was) was.remove(); return; }
       if (!host.querySelector(".pn-fh-done")) host.insertAdjacentHTML("beforeend", fhDone());
       if (f.classList.contains("pn-fh-s")) f.setAttribute("aria-label", tl("Du har skålat med någon här", "You said cheers to someone here"));
     });
@@ -361,31 +417,22 @@
   }, true);
   // The bar sheet closed (not a redraw): the menu goes too, before sheetnav pops the sheet's own entry.
   map.on("popupclose", function () { setTimeout(function () { if (fhM && !document.querySelector(".leaflet-popup")) fhClose(); }, 0); });
-  /* sweepG T-18 (review13 DR-09 / UX-01): a friend's face on a bar on the map. 1-2 friends: the tapped face = that person's
-     profile (PROFCARD). 3+ friends (the faces overlap) or the "+N" chip: the "Här nu" list (one row per friend → profile).
+  /* lane card (1 Jan 2027, R1 6.2): a friend's face on a bar on the map = THAT friend's card (js/friendcard.js), also when 3 or more
+     faces stand there (before: always a list). Only the "+N" disc opens the list "Här nu" (i < 0, app-pins.js faceTap).
      fr = [{ name, b (their pin) | ci (their check-in) }] in the order the faces are drawn (app-pins.js friendsAt). */
   function mapFaces(fr, i, bar) {
     if (!fr || !fr.length) return false;
-    if (fr.length >= 3 || i >= fr.length) return hereNow(fr, bar);
-    return personOpen(fr[i] || fr[0]);
+    if (i < 0 || i >= fr.length) return hereNow(fr, bar);
+    return personOpen(fr[i]);
   }
   function personOpen(x) {
-    var C = window.PROFCARD; if (!x || !C || !C.open) return false;
-    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
+    var C = window.PROFCARD, F = PN.friendCard; if (!x || !C || !C.open) return false;
+    if (x.b && F && F.open(x.b)) return true;
+    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, ci: x.ci ? 1 : 0, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
   }
   function hereNow(fr, bar) {
-    var P = PN.pnav;
     openSheet(tl("Här nu", "Here now") + (bar && bar.name ? " · " + bar.name : ""), function (body) {
-      var ul = el("div", { class: "ds-list pn-un-list sg-hn" });
-      fr.forEach(function (x) {
-        var row = el("button", { type: "button", class: "ds-row pn-row pn-un-row live sg-hn-row", "aria-label": tl("Visa profil: ", "Show profile: ") + x.name, onclick: function () { personOpen(x); } });
-        var av = el("span", { class: "pn-un-av", "aria-hidden": "true" });
-        av.innerHTML = P && P.html ? P.html({ name: x.name, out: true }, 40) : U.esc(String(x.name).charAt(0).toUpperCase());
-        var tx = el("span", { class: "ds-row-t" }, [el("span", { text: x.name }), el("small", { text: x.ci ? tl("Incheckad", "Checked in") : tl("Ute nu", "Out now") })]);
-        row.appendChild(av); row.appendChild(tx); row.appendChild(el("span", { class: "ds-chev" }));
-        ul.appendChild(row);
-      });
-      body.appendChild(ul);
+      var X = PN.friendList; if (X) X.fill(body, fr, { all: true, cls: "sg-hn" });
     });
     return true;
   }
@@ -393,6 +440,7 @@
   // the popup opens on its own at the pin's position (no spiderfy).
   function showBeer(b, z) {
     if (!b) return;
+    if (PN.friendCard && PN.friendCard.open(b, { from: "list" })) return;   // lane card: a friend = the friend card, and the map goes there
     closeSheet();
     var opened = false;
     var open = function () {

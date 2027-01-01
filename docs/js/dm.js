@@ -356,7 +356,7 @@
     if (!window.PROFCARD || !window.PROFCARD.open) return;
     who.classList.add("dm-cwho-tap"); who.setAttribute("role", "button"); who.setAttribute("tabindex", "0");
     who.setAttribute("aria-label", L("Visa profilen för ", "Show the profile of ") + nm);
-    var openCard = function () { var tt = byGid(g.id) || t; window.PROFCARD.open({ g: { id: g.id, name: g.name, dm: true }, name: nm, is_me: false, noMsg: true, live: tt && tt.out != null ? !!tt.out : null }); };
+    var openCard = function () { var tt = byGid(g.id) || t; window.PROFCARD.open({ g: { id: g.id, name: g.name, dm: true }, name: nm, is_me: false, noMsg: true, friends: !!(tt && tt.friends), live: tt && tt.out != null ? !!tt.out : null }); };
     who.addEventListener("click", openCard);
     who.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCard(); } });
   }

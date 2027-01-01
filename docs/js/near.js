@@ -285,7 +285,7 @@
     if (!main || f.id == null) return;
     main.setAttribute("role", "button"); main.setAttribute("tabindex", "0");
     main.setAttribute("aria-label", L("Visa profil: ", "Show profile: ") + (f.name || ""));
-    var go = function () { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ key: li.getAttribute("data-pkey") || null, fid: f.id, name: f.name || "" }); };
+    var go = function () { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ key: li.getAttribute("data-pkey") || null, fid: f.id, name: f.name || "", live: f.out == null ? null : !!f.out }); };   // live (lane card): this friend, not an other one with the same name
     li.addEventListener("pointerdown", function () { down = Date.now(); });
     li.addEventListener("click", function (e) {
       var t = e.target; if (!t || !t.closest || t.closest("button, .f2-menu, .nr-xacts") || !t.closest(".nr-fmain, .av")) return;
