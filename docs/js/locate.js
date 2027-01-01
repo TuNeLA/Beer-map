@@ -314,7 +314,7 @@
   function onOri(e) {
     var C = W.HITTA && W.HITTA.calm, ios = typeof e.webkitCompassHeading === "number", so = 0; if (!C || !ori.f) return;
     if (e.type === "deviceorientationabsolute") ori.abs = true; else if (ori.abs && !ios) return;   // one stream only: some phones send two with other frames
-    try { so = (W.screen.orientation && W.screen.orientation.angle) || W.orientation || 0; } catch (x) {}
+    try { var sc = W.screen.orientation; so = sc && typeof sc.angle === "number" ? sc.angle : +W.orientation || 0; } catch (x) {}   // (0 = upright is an answer too)
     var s = C.heading(e, so); if (!s) return;
     ori.has = true; ori.at = now(); ori.acc = s.acc; ori.h = ori.f.push(s);
     if (st.s !== "dir" || ori.t) return;
