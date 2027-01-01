@@ -237,3 +237,4 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-plus1 { font: 400 72px/1 var(--ds-stencil); color: var(--ds-amber-t); animation: op-pop var(--m-6) var(--e-pop) both; }
 .op-stell .gs-av.op-avx, .op .op-stell .gs-av.op-avx { width: 104px; height: 104px; font-size: 52px; }
 .op-send .op-main { justify-content: flex-start; } .op-pod .gs-hero { background: var(--op-veil); } .op-pod .gs-pod { background: var(--op-veil); }
+.op-opts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--sp-2); } .op .op-snd { min-height: 58px; padding: 0 var(--sp-4); background: var(--op-veil); border-color: var(--op-veil2); color: var(--ds-text); font-size: var(--fs-16); } .op .op-snd[aria-pressed="true"] { border-color: var(--ds-amber); color: var(--ds-amber-t); }

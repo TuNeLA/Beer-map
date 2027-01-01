@@ -73,7 +73,7 @@
       if (!s.n) {   // nobody has counted you yet: the phone goes on until you say that all have played
         foot.push(s.at < 9 ? K.main(L("Nästa person", "Next person"), function () { s.at++; s.t.push([]); s.phase = "ready"; K.save(); draw(); }, { "data-gia": "right" }) : K.main(L("Alla har kört", "All have played"), closeRound));
         if (!s.at) foot.push(K.sec(L("Försök igen", "Try again"), function () { s.t = [[]]; s.phase = "ready"; K.save(); draw(); })); else if (s.at < 9) foot.push(K.sec(L("Alla har kört", "All have played"), closeRound));
-      } else if (last) foot.push(K.main(L("Visa rundan", "Show the round"), closeRound));
+      } else if (last) foot.push(K.main(L("Se hur det gick", "See how it went"), closeRound));
       else foot.push(K.main(s.names ? F(L("Ge telefonen till {0}", "Give the phone to {0}"), K.nm(s.at + 1)) : L("Nästa person", "Next person"), function () { s.at++; if (!s.t[s.at]) s.t[s.at] = []; s.phase = "ready"; K.save(); draw(); }, { "data-gia": "right" }));
       K.screen({ cls: "op-tio3 g" + g, chip: s.n ? undefined : false, busy: !!s.n, sub: sub(), main: [who(s.at), digits(T(c), "res"), el("h2", { class: "op-diff", text: diffT(c) }), p(word(c)), s.rec ? el("div", { class: "op-twist", "data-gi": "trophy", text: L("Nytt rekord på den här telefonen", "New record on this phone") }) : s.best && (s.t.length > 1 || s.r) ? p(F(L("Närmast hittills: {0}, {1}", "Closest so far: {0}, {1}"), K.nm(s.best.i), T(s.best.c)), "op-small") : null], foot: foot });
     }

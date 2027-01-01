@@ -101,7 +101,7 @@
     }
     function forgot() {
       pickOne(L("Vem har glömt?", "Who forgot?"), function (i) {
-        K.screen({ cls: "op-pass", busy: true, chip: false, main: [el("div", { class: "op-to" }, [p(L("Bara den här tittar", "Only this one looks"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
+        K.screen({ cls: "op-pass", busy: true, chip: false, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
       });
     }
     function people() {   // somebody goes home, somebody comes late

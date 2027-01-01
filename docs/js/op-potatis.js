@@ -65,7 +65,7 @@
     function twist() { return K.s.twist == null ? null : el("div", { class: "op-twist", "data-gi": "dice", text: K.tx(TWISTS[K.s.twist]) }); }
     function sCat() {
       var s = K.s, first = s.round < 3;
-      K.screen({ cls: "op-cat", chip: !s.names ? false : undefined, sub: K.F(L("Runda {0}", "Round {0}"), s.round), main: [title(), twist(), art(1), first ? p(L("Säg ett ord och skicka vidare. Ge den i handen, kasta den inte.", "Say a word and pass it on. Hand it over, do not throw it."), "op-small") : null, s.names ? null : count()],
+      K.screen({ cls: "op-cat", chip: !s.names ? false : undefined, sub: K.F(L("Runda {0}", "Round {0}"), s.round), main: [title(), twist(), art(1), first ? p(L("Säg ett ord och skicka vidare. Ge den i handen, kasta den inte.", "Say a word and pass it on. Hand it over, do not throw it."), "op-small") : null, el("div", { class: "op-opts" }, [s.names ? null : count(), K.S.sound.toggle("op-snd")])],
         foot: [K.main(L("Tänd spisen", "Light the stove"), light, { "data-gi": "fire" }), K.sec(L("Byt kategori", "Another category"), function () { pick(); K.save(); draw(); })] });
     }
     function light() {

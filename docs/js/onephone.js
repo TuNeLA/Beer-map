@@ -132,7 +132,7 @@
   function onBack() {
     if (!st || !root) return false;
     var p = root.querySelector(".op-ask"); if (p) { p.remove(); return true; }
-    if (st.busy) { ask({ title: L("Lämna spelet?", "Leave the game?"), text: L("Det sparas till klockan sex i morgon bitti. Tryck Fortsätt på Spela nu när ni vill tillbaka.", "It is saved until six tomorrow morning. Tap Continue on Play now to come back."), yes: L("Stanna kvar", "Stay"), no: L("Lämna", "Leave"), onNo: close }); return true; }
+    if (st.busy) { ask({ title: L("Lämna spelet?", "Leave the game?"), text: L("Spelet sparas. Tryck på Fortsätt under Spela nu när ni vill tillbaka.", "The game is saved. Tap Continue under Play now to come back."), yes: L("Stanna kvar", "Stay"), no: L("Lämna", "Leave"), onNo: close }); return true; }
     close(); return false;
   }
   function open(id, o) {

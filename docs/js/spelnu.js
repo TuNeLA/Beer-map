@@ -98,7 +98,10 @@
   }
 
   /* ---------- files ---------- */
+  var THERE = { "gameshell.js": "gameshell", "onephone.js": "onephone", "party-imposter-words.js": "impWords" };   // may be loaded already by the other games
   function need(files) {
+    files = files.filter(function (f) { return !(THERE[f] && PN[THERE[f]]); });
+    if (!files.length) return Promise.resolve();
     if (PN.need) return PN.need(files);
     return Promise.all(files.map(function (f) {   // today's app has no PN.need yet: the x-lazy tag gives the stamped address
       var n = document.querySelector('script[type="text/x-lazy"][src*="/' + f + '"]'), src = n ? n.getAttribute("src") : "./js/" + f;
@@ -109,7 +112,7 @@
   var got = {};
   function load(id) {
     var g = game(id); if (!g || !g.f) return Promise.resolve();
-    return got[id] || (got[id] = need(["gameshell.js"].concat(["onephone.js"])).then(function () { return need(g.f); }).then(function () {}, function (e) { got[id] = null; throw e; }));
+    return got[id] || (got[id] = need(["gameshell.js"]).then(function () { return need(["onephone.js"]); }).then(function () { return need(g.f); }).then(function () {}, function (e) { got[id] = null; throw e; }));
   }
 
   /* ---------- play ---------- */
