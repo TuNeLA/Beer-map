@@ -8,8 +8,12 @@
      OSM height / levels / type, else from the area). Mapbox has almost no buildings in small Swedish towns (Ludvika:
      none), so these make the town look full in 3D. Fade in from zoom 13.5 (Leaflet; Mapbox's own from 14).
      Plus the SEPARATE Lantmäteriet set (buildings3d/lm-*, scripts/lm-buildings.mjs, CC BY 4.0) when index.json has lmix:
-     own files + own tile LRU, drawn in the same layer; never merged on disk (licences).
-     A house whose centre lies in a Mapbox 3D house is left out (Mapbox's wins; no double houses). Not on Satellit.
+     own files + own tile LRU, drawn in the same layer; never merged on disk (licences). Clean solids: parts that share a
+     wall are ONE solid, never a house in a house (scripts/lm-merge.mjs, owner 1 Jan 2027).
+     Who draws a house: where the Lantmäteriet set is loaded (lmHere) ALL its houses are drawn and Mapbox's own fade away.
+     Elsewhere our OSM houses only fill gaps: a house whose centre lies in a Mapbox 3D house is left out. Not on Satellit.
+     Near the middle of the view js/houses3d.js draws the Lantmäteriet solids with real roofs and windows; this file's plain
+     blocks are for the rest, for the far zooms and for phones that cannot make roofs.
    - Bars (calm, owner 2026-10-22: "missing buildings added, but not yellow; only the bar part yellow"): the bar's house
      (docs/buildings tiles, same data as barlit.js) in the NORMAL house colour, ≥ 8 m, unless Mapbox's own 3D house
      contains the bar point (then that one is the house; a neighbour never counts). Only the bar's part glows as a roof
@@ -113,7 +117,7 @@
       pull(hix, "buildings3d/", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
       var lu = lmIndexUrl(hix); if (!lu) return;   // lmbuild: the Lantmäteriet set, only when the OSM index points to it
       (lixP || (lixP = loadIx(lu, function (x) { lix = x; lmCredit(x); }))).then(function () {
-        pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { dirtyH = true; soon(); });
+        pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { lmOf = {}; dirtyH = dirtyB = true; soon(); });
       });
     });
     (bixP || (bixP = loadIx("./buildings/index.json", function (x) { bix = x; }))).then(function () {
@@ -193,8 +197,24 @@
     var ll = out.map(function (q) { return [pt[0] + q[0] / kx, pt[1] + q[1] / ky]; }); ll.push(ll[0].slice());
     return ringArea(ll) >= PART_MIN_M2 ? { type: "Polygon", coordinates: [ll] } : null;
   }
+  // The Lantmäteriet solid of a bar: the one that holds the point, else the nearest within NEAR_M. null = no data here.
+  var lmOf = {}, lmBars = [];   // bar id -> solid (until a tile comes or goes); [{ f, pts }] = the solids that hold a bar now
+  function lmAt(id, pt) {
+    if (id in lmOf) return lmOf[id];
+    var kx = 111320 * Math.cos(pt[1] * RAD), px = NEAR_M / kx, py = NEAR_M / 110540, best = null, bd = NEAR_M + 0.01;
+    Object.keys(ltiles).forEach(function (k) {
+      var t = ltiles[k]; if (t.state !== "done" || !t.fc || bd === 0) return;
+      (t.fc.features || []).forEach(function (f) {
+        var g = f.geometry && f.geometry.coordinates; if (!g || !g[0] || bd === 0) return;
+        var b = f._b || (f._b = bbox([g[0]])); if (pt[0] < b[0] - px || pt[0] > b[2] + px || pt[1] < b[1] - py || pt[1] > b[3] + py) return;
+        var d = mDist(pt, [g[0]]); if (d < bd) { bd = d; best = f; }
+      });
+    });
+    return (lmOf[id] = best);
+  }
+  function lmRoof(f) { var p = f.properties; return Math.round((window.HOUSES3D ? window.HOUSES3D.barH(p.h, p.r) : p.h) * 10) / 10; }
   function buildBars() {
-    var feats = [], seen = {}; barHouses = []; cands = [];
+    var feats = [], seen = {}; barHouses = []; cands = []; lmBars = [];
     Object.keys(btiles).forEach(function (k) {
       var t = btiles[k]; if (t.state !== "done" || !t.fc) return;
       var fs = t.fc.features || [], outl = fs.filter(function (f) { return f.properties && f.properties.bldg && Array.isArray(f.properties.of); });
@@ -210,15 +230,16 @@
           var o = outl.filter(function (q) { return q.properties.of.some(function (x) { return canon(x) === id || ids.indexOf(x) >= 0; }); })[0];
           if (o) house = o.geometry;
         }
-        var hr = outer(house); if (!hr.length) return;
+        var lm = lmAt(id, pt), hr = lm ? [lm.geometry.coordinates[0]] : outer(house); if (!hr.length) return;
         var m2 = hr.reduce(function (s, r) { return s + ringArea(r); }, 0);
-        var h = Math.max(BAR_MIN_H, Math.min(byArea(m2), 14), hAdj[id] || 0);
+        var h = lm ? lmRoof(lm) : Math.max(BAR_MIN_H, Math.min(byArea(m2), 14), hAdj[id] || 0);
+        if (lm) lmBars.push({ f: lm, pt: pt });   // its house is the Lantmäteriet solid (buildHouses draws it): no second outline
         // the house itself, in the normal colour — unless Mapbox's own 3D house contains the bar point
-        if (!mbH[id]) {
+        else if (!mbH[id]) {
           barHouses.push({ id: id, rings: hr, bb: bbox(hr), h: h });
           feats.push({ type: "Feature", properties: { k: "house", id: id, st: st, h: h }, geometry: house });
         }
-        var roof = mbH[id] || h, part = null;
+        var roof = lm ? h : mbH[id] || h, part = null;
         if (man) part = { type: "Polygon", coordinates: [man] };
         else if (mDist(pt, hr) <= NEAR_M) {
           var ring = hr.slice().sort(function (x, y) { return mDist(pt, [x]) - mDist(pt, [y]); })[0];
@@ -244,22 +265,25 @@
       cands.push({ id: aid, lat: a.lat, lng: a.lng, c: centre(a.g[0]), arena: true }); if (mbHasBar[aid]) return;
       var st = "week"; try { st = window.ARENAPIN._state(m0, now); } catch (e) {}
       var lvl = st === "live" ? "live" : st === "week" ? "week" : "day";
-      var rings = a.g.map(function (r) { return r; });
-      barHouses.push({ id: aid, rings: rings, bb: bbox(rings), h: ARENA_H });
-      feats.push({ type: "Feature", properties: { k: "arena", id: aid, sp: m0.sport === "fotboll" ? "fotboll" : "hockey", lv: lvl, h: ARENA_H },
+      var rings = a.g.map(function (r) { return r; }), lmA = lmAt(aid, centre(a.g[0])), ah = lmA ? Math.max(ARENA_H, lmA.properties.h + 1) : ARENA_H;   // never inside the hall
+      barHouses.push({ id: aid, rings: rings, bb: bbox(rings), h: ah });
+      feats.push({ type: "Feature", properties: { k: "arena", id: aid, sp: m0.sport === "fotboll" ? "fotboll" : "hockey", lv: lvl, h: ah },
         geometry: { type: "Polygon", coordinates: rings } });
       sigs.push(aid + lvl);
     });
     arenaSig = sigs.join(",");
     return { type: "FeatureCollection", features: feats };
   }
+  // Every house is drawn by exactly one: hidden here = drawn as the bar's house / the arena, or by Mapbox (coveredByMb).
+  // Where Mapbox's houses are faded away (mbHid) nothing may be left out for them (bug of 1 Jan 2027: those houses were gone).
   function buildHouses() {
-    var feats = [], adj = {};
-    [htiles, ltiles].forEach(function (store) { Object.keys(store).forEach(function (k) {   // both sets feed one source (files stay separate)
+    var feats = [], adj = {}, lmf = [], barPts = [];
+    lmBars.forEach(function (x) { var q = barPts.filter(function (y) { return y.f === x.f; })[0]; if (q) q.pts.push(x.pt); else barPts.push({ f: x.f, pts: [x.pt] }); });
+    [htiles, ltiles].forEach(function (store) { var lm = store === ltiles; Object.keys(store).forEach(function (k) {   // both sets feed one source (files stay separate)
       var t = store[k]; if (t.state !== "done" || !t.fc) return;
       (t.fc.features || []).forEach(function (f) {
         var r = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!r) return;
-        var c = centre(r), hide = coveredByMb(c);
+        var c = centre(r), hide = !mbHid && coveredByMb(c);
         for (var i = 0; !hide && i < barHouses.length; i++) {
           var bh = barHouses[i], b = bh.bb;
           if (c[0] < b[0] || c[0] > b[2] || c[1] < b[1] || c[1] > b[3]) continue;
@@ -270,11 +294,36 @@
             break;
           }
         }
-        if (!hide) feats.push(f);
+        if (hide) return;
+        var bar = lm && barPts.length ? barPts.filter(function (y) { return y.f === f; })[0] : null;
+        if (bar) f = { type: "Feature", geometry: f.geometry, properties: Object.assign({}, f.properties, { h: lmRoof(f) }) };   // the lit slab lies on a flat roof
+        feats.push(f); if (lm && f.properties.r) lmf.push({ f: bar ? bar.f : f, pts: bar ? bar.pts : null });
       });
     }); });
-    var changed = JSON.stringify(adj) !== JSON.stringify(hAdj); hAdj = adj;
+    var changed = JSON.stringify(adj) !== JSON.stringify(hAdj); hAdj = adj; lmList = lmf; lmKey++;
     return { fc: { type: "FeatureCollection", features: feats }, changed: changed };
+  }
+  /* ---------- roofs (js/houses3d.js): the Lantmäteriet solids near the middle of the view ---------- */
+  var lmList = [], lmKey = 0, roofsOn = false;
+  function lit3d(m) { try { return isStd(m) || (m.getLights() || []).length > 1; } catch (e) { return false; } }   // the building layer needs 3D light (ambient + sun)
+  function roofs(m) {
+    var H = window.HOUSES3D; if (!H || !lmList.length || cur() === "mb-sat" || !lit3d(m)) return showRoofs(m, false);
+    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !!DARKISH[cur()] })) return showRoofs(m, false);
+    if (m.getZoom() < H.Z_MIN - 0.4) return;
+    var c = map.getCenter(); H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey);
+  }
+  // Swap the plain blocks for the roofs as soon as roofs are drawn in this view; go back when none came.
+  var rfT = 0, rfN = 0;
+  function roofsIdle(m) {
+    var H = window.HOUSES3D; clearTimeout(rfT); if (!H || !m.getLayer(H.ROOFS) || m.getZoom() < H.Z_MIN || cur() === "mb-sat") return;
+    var b = map.getBounds(), n = 0; for (var i = 0; i < lmList.length && n < 4; i++) { var p = lmList[i].f.geometry.coordinates[0][0]; if (b.contains([p[1], p[0]])) n++; }
+    var ok = H.verify(m, n >= 4); if (ok !== null) { rfN = 0; if (ok !== roofsOn) showRoofs(m, ok); return; }
+    if (!roofsOn && n >= 4 && ++rfN < 24) rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 500);   // not drawn yet: look again, 12 s at most
+  }
+  // the plain blocks of the houses that have a roof code stop at the zoom where the roofs take over (after the first roofs are drawn)
+  function showRoofs(m, v) {
+    if (!m.getLayer("olnu-houses-far")) return;
+    roofsOn = v; var H = window.HOUSES3D; m.setLayerZoomRange("olnu-houses-far", HOUSE_Z - 1, v ? H.Z_MIN : 24);
   }
 
   /* ---------- GL layers ---------- */
@@ -291,9 +340,12 @@
       if (!m.getSource("olnu-houses")) { m.addSource("olnu-houses", { type: "geojson", data: { type: "FeatureCollection", features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.25 }); dirtyH = true; }
       if (!m.getSource("olnu-bars3d")) { m.addSource("olnu-bars3d", { type: "geojson", data: { type: "FeatureCollection", features: [] }, maxzoom: 17, buffer: 32, tolerance: 0.2 }); dirtyB = true; }
       var fade = ["interpolate", ["linear"], ["zoom"], HOUSE_Z - 1, 0, HOUSE_Z - 0.2, 0.92];   // GL zoom = Leaflet zoom − 1
-      addLayer(m, { id: "olnu-houses-3d", type: "fill-extrusion", source: "olnu-houses", minzoom: HOUSE_Z - 1,
-        paint: { "fill-extrusion-color": col, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": fade,
-          "fill-extrusion-vertical-gradient": true, "fill-extrusion-emissive-strength": dark ? 0.25 : 0.1 } }, std, before);
+      // far = the solids that js/houses3d.js can draw with a roof; the other layer = all the rest
+      [["olnu-houses-3d", ["!", ["has", "r"]]], ["olnu-houses-far", ["has", "r"]]].forEach(function (x) {
+        addLayer(m, { id: x[0], type: "fill-extrusion", source: "olnu-houses", minzoom: HOUSE_Z - 1, filter: x[1],
+          paint: { "fill-extrusion-color": col, "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": fade,
+            "fill-extrusion-vertical-gradient": true, "fill-extrusion-emissive-strength": dark ? 0.25 : 0.1 } }, std, before);
+      });
       addLayer(m, { id: "olnu-bars-3d", type: "fill-extrusion", source: "olnu-bars3d", minzoom: HOUSE_Z - 1.5, filter: ["match", ["get", "k"], ["house", "dim"], true, false],
         paint: { "fill-extrusion-color": col,   /* owner 2026-10-22: bar houses look like every other house; only the bar part glows */ "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0,
           "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], HOUSE_Z - 1.5, 0, HOUSE_Z - 0.7, 0.96],
@@ -323,10 +375,9 @@
             "fill-extrusion-height": ["get", "height"], "fill-extrusion-base": ["get", "min_height"],
             "fill-extrusion-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 13.8, 0.9] } }, false, "olnu-houses-3d");
       }
-      if (m.getLayer("olnu-houses-3d")) {
-        m.setPaintProperty("olnu-houses-3d", "fill-extrusion-color", col);
-        m.setLayoutProperty("olnu-houses-3d", "visibility", sat ? "none" : "visible");
-      }
+      ["olnu-houses-3d", "olnu-houses-far"].forEach(function (id) {
+        if (!m.getLayer(id)) return; m.setPaintProperty(id, "fill-extrusion-color", col); m.setLayoutProperty(id, "visibility", sat ? "none" : "visible");
+      });
       if (m.getLayer("olnu-mb3d")) m.setPaintProperty("olnu-mb3d", "fill-extrusion-color", ["case", ["boolean", ["feature-state", "hl"], false], "#ffb020", ["boolean", ["feature-state", "sel"], false], "#8fd8ff", col]);
       return true;
     } catch (e) { try { console.warn("olnu map3d", e && e.message); } catch (x) {} return false; }
@@ -337,20 +388,25 @@
     var m = glMap(); if (!on || !m || !ensure(m)) return;
     try {
       if (!dirtyB && !dirtyH) return;
-      var bf = buildBars(), sig = barHouses.map(function (x) { return x.id + ":" + x.bb.join(","); }).join("|");
+      mbHouses(m);   // first decide who draws the houses here
+      var bf = buildBars(), sig = barHouses.map(function (x) { return x.id + ":" + x.bb.join(","); }).join("|") + "#" + lmBars.map(function (x) { return x.pt.join(); }).join("|");
       if (dirtyH || sig !== houseSig) {
         var hs = buildHouses(); m.getSource("olnu-houses").setData(hs.fc); houseSig = sig;
         if (hs.changed) bf = buildBars();
       }
       m.getSource("olnu-bars3d").setData(bf);
-      dirtyB = dirtyH = false;
+      dirtyB = dirtyH = false; roofs(m);
     } catch (e) {}
   }
 
   /* ---------- Mapbox's own buildings: highlight under bars, density check ---------- */
   function onIdle() {
     var m = glMap(); if (!on || !m || m !== gm) return;
-    mbHouses(m);
+    mbHouses(m); roofs(m); roofsIdle(m);
+    if (mbHid) {   // Mapbox's houses are faded away: nothing to ask them, no highlight in them
+      if (mbGrid || mbSig || mbStates.length || Object.keys(mbHasBar).length || Object.keys(mbH).length) { clearStates(m); mbGrid = null; mbSig = ""; mbHasBar = {}; mbH = {}; dirtyB = dirtyH = true; soon(); }
+      return;
+    }
     if (map.getZoom() < 13.9) { if (mbGrid) { mbGrid = null; mbSig = ""; dirtyH = true; soon(); } return; }
     try {
       var std = isStd(m), tgt = std ? { target: { featuresetId: "buildings", importId: "basemap" } } : (m.getLayer("olnu-mb3d") ? { layers: ["olnu-mb3d"] } : null);
@@ -417,7 +473,7 @@
         else w.setPaintProperty(id, k, mbOp[id] === undefined ? null : mbOp[id]);
       } catch (e) {}
     });
-    mbHid = hid; m.triggerRepaint();
+    mbHid = hid; dirtyH = dirtyB = true; soon(); m.triggerRepaint();
   }
   var GC = [0.0005, 0.001];
   function gridOf(feats) {
@@ -453,7 +509,10 @@
     if (!m) { setOn(false); return; }
     if (m !== hookedMap) {
       hookedMap = m;
-      m.on("style.load", function () { if (glMap() === m) { dirtyB = dirtyH = true; mbStates = []; mbHasBar = {}; mbH = {}; mbSig = ""; mbGrid = null; mbHid = null; mbOp = {}; setTimeout(sync, 0); } });
+      // roofs drawn for the whole view: swap now ("idle" can wait 40 s while the season lights twinkle)
+      m.on("sourcedata", function (e) { if (!roofsOn && e && e.isSourceLoaded && window.HOUSES3D && e.sourceId === window.HOUSES3D.SRC && glMap() === m) { clearTimeout(rfT); rfN = 0; rfT = setTimeout(function () { mbHouses(m); roofsIdle(m); }, 150); } });
+      var mvT = 0; m.on("move", function () { var t = Date.now(); if (roofsOn && t - mvT > 300 && glMap() === m) { mvT = t; roofs(m); } });   // a long drag: the next houses in time
+      m.on("style.load", function () { if (glMap() === m) { roofsOn = false; if (window.HOUSES3D) window.HOUSES3D.reset(); dirtyB = dirtyH = true; mbStates = []; mbHasBar = {}; mbH = {}; mbSig = ""; mbGrid = null; mbHid = null; mbOp = {}; setTimeout(sync, 0); } });
       m.on("idle", function () { clearTimeout(idleT); idleT = setTimeout(onIdle, 250); });
     }
     gm = m;
@@ -508,7 +567,7 @@
     // tests
     _on: function () { return on; },
     _stats: function () {
-      var m = glMap(), o = { on: on, htiles: Object.keys(htiles).length, ltiles: Object.keys(ltiles).length, btiles: Object.keys(btiles).length, mbHas: Object.keys(mbHasBar), mbCover: mbSig ? mbSig.split(",").length : 0 };
+      var m = glMap(), o = { on: on, htiles: Object.keys(htiles).length, ltiles: Object.keys(ltiles).length, btiles: Object.keys(btiles).length, lm: lmList.length, mbHid: mbHid, roofsOn: roofsOn, roofs: window.HOUSES3D ? window.HOUSES3D._state() : null, mbHas: Object.keys(mbHasBar), mbCover: mbSig ? mbSig.split(",").length : 0 };
       try {
         o.houses = m && m.getSource("olnu-houses") ? m.getSource("olnu-houses")._data.features.length : 0;
         var bf = m && m.getSource("olnu-bars3d") ? m.getSource("olnu-bars3d")._data.features : [];
