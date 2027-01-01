@@ -1,0 +1,175 @@
+/* PintsNow — the full figure (js/avatar-figure.js, js/figure-ui.js, lane figure 1 Jan 2027). The person stands on a plate with the person's own
+   background; the head stands out over the top edge. Only tokens; the few own colours are named here. */
+.fig,.fig-row,.gb{--fig-gold:#e9b93a;--fig-silver:#b9c0c9;--fig-plat:#d9e6ef;--fig-dia:#8fe3ff;--fig-rank:#c98a4a;--fig-blue:#f5c518;--fig-neon:#ff7ae6;--fig-fire:#ff7a1a;--fig-star:#5a6ab8;
+  --fig-floor:rgba(8,12,24,.24);--fig-floor2:rgba(8,12,24,.08);--fig-lamp:rgba(255,255,255,.24)}
+.fig{--fh:212px;position:relative;display:block;width:132px;height:182px;margin-top:26px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fig-plate{position:absolute;inset:0;display:block;border-radius:var(--r-lg);overflow:hidden;background:var(--ds-raised);box-shadow:0 0 0 2px var(--fig-ring,var(--ds-border-2))}
+.fig-plate[data-ring="rank"]{--fig-ring:var(--fig-rank)}.fig-plate[data-ring="silver"]{--fig-ring:var(--fig-silver)}.fig-plate[data-ring="gold"]{--fig-ring:var(--fig-gold)}.fig-plate[data-ring="plat"]{--fig-ring:var(--fig-plat)}.fig-plate[data-ring="dia"]{--fig-ring:var(--fig-dia)}.fig-plate[data-ring="blue"]{--fig-ring:var(--fig-blue)}.fig-plate[data-ring="neon"]{--fig-ring:var(--fig-neon)}.fig-plate[data-ring="fire"]{--fig-ring:var(--fig-fire)}.fig-plate[data-ring="star"]{--fig-ring:var(--fig-star)}
+.fig-plate svg{display:block;width:100%;height:100%;border-radius:0}
+.fig-plate::after{content:"";position:absolute;inset:0;background:radial-gradient(72% 52% at 50% 30%,var(--fig-lamp),transparent 72%),linear-gradient(transparent 82%,var(--fig-floor) 82.4%,var(--fig-floor2))}
+.fig-f{position:absolute;left:50%;bottom:0;display:block;width:calc(var(--fh) * .9346);height:var(--fh);transform:translateX(-50%);pointer-events:none}
+.fig-f svg{display:block;width:100%;height:100%;overflow:visible;border-radius:0}
+.fig:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:4px;border-radius:var(--r-lg)}
+/* no character yet */
+.fig-none .fig-plate{background:var(--ds-bg);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
+.fig-none .fig-plate::after{content:none}
+/* my profile: the plate stands left; the name, the town, the line and the rank stand beside it */
+.pf-hero .pf-av.av-pf.fig-w{position:relative;display:block;width:132px;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;cursor:default}
+.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:132px;height:182px;border-radius:0;overflow:visible;background:none;display:block}
+.pf-hero .pf-av.av-pf.fig-w svg{border-radius:0}
+.pf-hero .pf-av.av-pf.fig-w:active{transform:none}
+.pf-hero .pf-av.av-pf.fig-w.av-new{outline:0}
+/* the button itself is 44 px (a finger); the disc that you see in it is 36 px */
+.pf-hero .pf-av.av-pf.fig-w .av-pen{right:-12px !important;bottom:-12px !important;width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;overflow:visible !important;line-height:44px !important;text-align:center;background:none !important;box-shadow:none !important}
+.pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:13px;top:13px;z-index:1}
+.pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--ds-amber);box-shadow:0 0 0 3px var(--ds-card)}
+.pf-hero:has(.fig-w){display:grid;grid-template-columns:132px minmax(0,1fr);grid-auto-rows:auto;gap:var(--sp-3) 20px;align-items:start}
+.pf-hero:has(.fig-w)>*{grid-column:1 / -1}
+.pf-hero:has(.fig-w)>.pf-top{display:contents}
+.pf-hero .pf-top>.fig-w{grid-column:1;grid-row:1 / span 2}
+.pf-hero .fig-w~.pf-who{grid-column:2;grid-row:1}   /* the name stands at the height of the hair: with the rank bar both columns end at the same line */
+.pf-hero .fig-w~.pf-who .pf-name{white-space:normal;overflow-wrap:anywhere}   /* a long name takes two lines, it is never cut */
+.pf-hero .fig-w~.pf-who .pf-town{margin:-6px 0 -4px}
+.pf-hero .fig-w~.pf-acct{grid-column:1 / -1;justify-self:start}
+#sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:2;grid-row:2;align-self:end;margin-top:0 !important;padding:0 !important}
+@media (max-width:379px){.pf-hero:has(.fig-w){grid-template-columns:112px minmax(0,1fr);column-gap:var(--sp-4)}.pf-hero .pf-av.av-pf.fig-w,.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:112px}}   /* a small phone: the name and its badge need the room */
+@media (max-width:339px){#sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:1 / -1;grid-row:auto}}   /* 320 px: a long rank stands below, in one line */
+/* people to start from */
+.fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
+.fig-start small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.fig-row{display:flex;gap:var(--sp-2);margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:2px var(--sp-4) 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-left:var(--sp-4)}
+.fig-row::-webkit-scrollbar{display:none}
+.pf-hero .fig-pick{flex:0 0 84px;height:124px;display:grid;place-items:end center;overflow:hidden;scroll-snap-align:start;border-radius:var(--r-lg);background:var(--ds-raised);border:1px solid var(--ds-border-2)}
+#sheet-body .fig-pick img{display:block;width:118px;height:126px;max-width:none;margin:0 -17px -2px}
+.fig-pick:active{transform:scale(.97)}
+/* a friend's page */
+.fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}
+.fig-page+.pc-av[hidden]{display:none}
+/* the friend page of js/friendcard.js. Out now: the small card with the round face first, the person below in "Visa hela profilen".
+   Not out: one picture, not two: the whole person stands at the top in the place of the round face, the rank under the person */
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) :is(.pc-full:not([hidden]),.pc-hero){display:contents}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]):has(.pc-full:not([hidden])) .fc-stage{display:none}   /* a small card (the friend went home while I looked) keeps the round face */
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>:is(.fig-page,.pc-rank,.pc-chip){order:-1;align-self:center;margin-top:var(--sp-2)}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-hero>.fig-page{margin-top:34px}
+.pc-page.has-fig:is([data-fc="away"],[data-fc="home"]) .pc-full>:not(.pc-hero){margin-top:20px}
+@media (prefers-reduced-motion:reduce){.fig-pick:active{transform:none}}
+/* the guide (js/avwiz.js): clothes from the neck to the shoes, and the whole person at the end */
+.avw-tile[data-k="up"] .avw-art{border-radius:0;overflow:visible}
+.avw-done-art.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0;border-radius:0;overflow:visible;box-shadow:none}
+/* the group in a row (group page, in the card "ute nu"; js/groupic.js) */
+#sheet .pn-gp-mem-l.gb{--gb-sky1:#101a3a;--gb-sky2:#3c3f74;--gb-snow:#35523a;--gb-snow2:#28402d;--gb-lamp:rgba(255,206,120,.34);--gb-ink:#f4f6ef;--gb-ink2:#d3dccd;
+  gap:0;align-items:flex-end;margin:var(--sp-1) 0 0;padding:6px 6px var(--sp-2);border-radius:var(--r-md);
+  background:radial-gradient(70% 90px at 50% 74px,var(--gb-lamp),transparent 70%),linear-gradient(transparent 97px,var(--gb-snow) 98px,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 98px)}
+#sheet .gb .pn-gp-mi,#sheet .gb .pn-gp-mi[role="button"]{position:relative;flex:1 0 max(50px,calc(100% / var(--gb-n)));max-width:96px;gap:0;min-width:50px}
+#sheet .gb .pn-gp-mi:first-child{margin-left:auto}
+#sheet .gb .pn-gp-mi:last-child{margin-right:auto}   /* two or three people stand in the middle */
+#sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:96px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
+#sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:48.4px;height:96px;margin-left:-24.2px;overflow:visible}
+#sheet .pn-gp-mem-l.gb[data-sea="w"]{--gb-sky1:#111a38;--gb-sky2:#2d4378;--gb-snow:#e4edfa;--gb-snow2:#c9d8ee;--gb-ink:#22305a;--gb-ink2:#41507c}   /* snow */
+#sheet .gb[data-sea="w"] .pn-gp-mc svg{color:var(--gb-ink2) !important}   /* lane polish: a yellow mug on white snow could not be seen */
+#sheet .pn-gp-mem-l.gb[data-sea="s"]{--gb-sky1:#24407c;--gb-sky2:#a8708c;--gb-snow:#36743c;--gb-snow2:#2b5f31}   /* a light summer evening */
+/* the ring on the ground: green = out now, amber = me. Not out = pale and no ring */
+#sheet .gb .gb-f::before{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:12px;border-radius:50%;background:var(--ds-green-soft);border:2px solid var(--ds-green)}
+#sheet .gb .pn-gp-mi.me .gb-f::before{background:var(--ds-amber-soft);border-color:var(--ds-amber)}
+#sheet .gb .gb-off .gb-f::before{border-color:transparent;background:rgba(20,30,64,.16)}
+#sheet .gb .gb-off .gb-f>svg{opacity:.46;filter:saturate(.5)}
+#sheet .gb .pn-gp-mn{margin-top:var(--sp-2);max-width:100%;font:600 var(--fs-14)/18px var(--ds-sans);color:var(--gb-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheet .gb .pn-gp-mc{color:var(--gb-ink2);line-height:18px}
+#sheet .gb .pn-gp-mc b{color:var(--gb-ink)}
+/* a small phone (360 px): the people stand 30 px lower, so the group page stays calm (at most 1.3 screens) and the chat keeps its five lines */
+@media (max-width:379px){
+  #sheet .pn-gp-mem-l.gb{margin-top:0;padding:4px 6px var(--sp-1);
+    background:radial-gradient(70% 76px at 50% 58px,var(--gb-lamp),transparent 70%),linear-gradient(transparent 79px,var(--gb-snow) 80px,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 80px)}
+  #sheet .gb .pn-gp-mi>.gpg-face.gb-f{height:80px !important}
+  #sheet .gb .gb-f>svg{width:40.4px;height:80px;margin-left:-20.2px}
+  #sheet .gb .pn-gp-mn{margin-top:var(--sp-1)}
+}
+/* "Dela bild": on the title line, left of the arrow to Medlemmar (social2.css .pn-gp-mem-more) */
+#sheet .gpg-now>.pn-gp-mem-h{position:relative}
+#sheet .pn-gp-mem-h>.gb-share{position:absolute;top:calc(-1 * var(--sp-2));right:32px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:var(--r-pill);background:none;color:var(--ds-amber-t);cursor:pointer}
+#sheet .pn-gp-mem-h>.gb-share:active{background:var(--ds-amber-soft)}
+#sheet .pn-gp-mem-h>.gb-share:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
+.gb-ic{width:20px;height:20px;flex:0 0 20px}
+/* the sheet "Gruppbild" */
+.gb-sheet{display:flex;flex-direction:column;gap:var(--sp-3)}
+.gb-pic{display:grid;place-items:center;width:min(100%,300px);aspect-ratio:4/5;margin:0 auto;border-radius:var(--r-lg);overflow:hidden;background:var(--ds-raised);text-align:center}
+.gb-pic canvas{display:block;width:100%;height:100%}
+.gb-go{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.gb-sheet .gb-note{margin:0;font:400 var(--fs-14)/20px var(--ds-sans)}
+.gb-sheet .ds-section-h{margin:var(--sp-2) 0 calc(-1 * var(--sp-2))}
+.gb-sw{min-height:56px;padding:var(--sp-2) var(--sp-4)}
+.gb-sw b{display:block;font:600 var(--fs-16)/22px var(--ds-sans)}
+.gb-sw small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+/* ---------- the character editor in four rooms (js/avatar-rooms.js). The person stays on the screen while you choose ---------- */
+.ave.rm{--rm-h:clamp(148px,24vh,208px);--rm-w:176px;gap:var(--sp-2)}
+.ave.rm .ave-top{position:sticky;top:calc(-1 * var(--sp-4));z-index:6;display:grid;grid-template-columns:minmax(0,1fr) var(--rm-w) minmax(0,1fr);align-items:center;justify-items:center;
+  height:calc(var(--rm-h) + var(--sp-4));margin:calc(-1 * var(--sp-2)) 0 0;padding:var(--sp-2) 0;background:var(--ds-sheet)}
+#sheet-body:has(>.ave.rm){--sf-t:0px !important}   /* js/sheetfade.js: no fade over the rooms, they have their own soft edge below */
+.rm .rm-plate,.rm .ave-prev{grid-area:1/2;position:relative;width:var(--rm-w);height:var(--rm-h);border-radius:var(--r-lg);overflow:hidden}
+.rm .rm-plate{isolation:isolate;background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
+.rm .rm-plate svg{display:block;width:100%;height:100%}
+.rm .rm-plate::before,.rm .rm-plate::after{content:"";position:absolute;inset:0;transition:opacity var(--m-5) var(--e-std)}
+.rm .rm-plate::before{z-index:1;background:radial-gradient(72% 52% at 50% 34%,rgba(255,255,255,.24),transparent 72%)}
+.rm .rm-plate::after{background:linear-gradient(transparent 86%,rgba(8,12,24,.24) 86.4%,rgba(8,12,24,.08))}
+.rm .ave-top:not([data-cam="body"]) .rm-plate::after{opacity:0}
+.rm .ave-prev{box-shadow:none;cursor:pointer}
+.rm .ave-prev .fig-f svg{transform-origin:50% 96%}
+.rm-cam.fig{--fh:var(--rm-h);position:absolute;inset:0;width:auto;height:auto;margin:0;transform-origin:50% 27.6%;transition:transform var(--m-6) var(--e-io)}
+.rm .ave-top[data-cam="head"] .rm-cam{transform:translateY(22.4%) scale(2.05)}
+.rm .ave-top[data-cam="hat"] .rm-cam{transform:translateY(24%) scale(1.7)}
+.rm .ave-top[data-cam="bust"] .rm-cam{transform:translateY(-15%) scale(2.3)}
+/* ribbons and the frame: the round picture, as the others see it on the map */
+.rm .ave-top[data-cam="ring"] .rm-plate{visibility:hidden}
+.rm .ave-top[data-cam="ring"] .ave-prev{width:calc(var(--rm-h) - var(--sp-4));max-width:168px;height:auto;aspect-ratio:1;border-radius:50%;cursor:default;box-shadow:0 0 0 3px var(--ds-amber-soft)}
+#sheet-body .rm .ave-top button.av-acc.ave-acc{bottom:calc(var(--sp-2) + 6px);z-index:3}
+/* Ångra and Slumpa beside the person */
+.rm button.rm-b{position:static;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:76px;height:auto;min-height:68px;margin:0;padding:0;border:0;border-radius:var(--r-md);
+  background:none;box-shadow:none;color:var(--ds-text-2);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm .rm-undo{grid-column:1}
+.rm .rm-dice{grid-column:3}
+.rm .rm-b>i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2);color:var(--ds-amber-t);transition:transform var(--m-2) var(--e-std)}
+.rm .rm-b:active>i{transform:scale(.94)}
+.rm .rm-b:disabled{opacity:.38;cursor:default}
+.rm .rm-ic{width:22px;height:22px}
+.rm .rm-b:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+/* the rooms */
+.ave.rm .ave-nav{top:var(--rm-h);margin-top:calc(-1 * var(--sp-2));gap:var(--sp-2);padding:0 0 var(--sp-1)}
+.ave.rm .ave-nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:var(--sp-2);background:linear-gradient(var(--ds-sheet),transparent);pointer-events:none}
+.rm .rm-seg>button{position:relative;font-size:var(--fs-14)}
+.rm .rm-seg>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--ds-green)}
+.rm .ave-tab[hidden]{display:none}
+.rm .ave-tab[data-t="uni-up"]{order:-1}
+.rm .ave-tile:is([data-k="up"],[data-k="bt"],[data-k="so"],[data-k="bo"],[data-k="st"]) .ave-art{border-radius:0;overflow:visible}
+.rm .ave-tile[data-k="up"] .ave-art:empty{border-radius:var(--r-md)}
+.rm .ave-hd{min-height:32px;margin:0}
+#sheet-body .rm .ave-hd h3{margin:0 !important}
+.rm .ave-body,.rm .ave-sec{gap:var(--sp-2)}
+.rm .ave-cols{margin:0 0 var(--sp-1)}
+#sheet-body .rm .ave-keep{margin:-6px 0;padding:0 0 0 var(--sp-3);border:0;background:none}
+.rm .ave-keep .ave-ic{width:16px;height:16px;margin-right:var(--sp-1);vertical-align:-3px}
+/* the lock stands on the picture of a tile, never on its name */
+.rm .ave-tile.locked .ave-lk{top:50px;bottom:auto}
+.rm .ave-tile.sw.locked .ave-lk{top:12px}
+/* store build: the figure never holds something that looks like alcohol (js/avatar-figure.js ALCO), so these things are not offered */
+.rm-store .ave-tile[data-k="hi"]:is([data-i="1"],[data-i="2"],[data-i="6"],[data-i="11"],[data-i="13"],[data-i="14"]){display:none}
+/* Mina kläder: three places for clothes, in one row */
+.rm-fits[hidden]{display:none}
+.rm-fit-r{display:flex;align-items:center;gap:var(--sp-2);padding:2px 0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rm-fit-r::-webkit-scrollbar{display:none}
+.rm button.rm-fit{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);height:48px;margin:0;padding:0 var(--sp-3) 0 var(--sp-1);border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);
+  color:var(--ds-text);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm .rm-fit.on{border-color:var(--ds-amber);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.rm .rm-fit.empty{padding-left:var(--sp-2);border-style:dashed;border-color:var(--ds-border-2);background:none;color:var(--ds-text-2)}
+.rm-fit-a{display:grid;place-items:center;width:38px;height:42px;color:var(--ds-amber-t)}
+.rm-fit-a svg{display:block;width:42px;height:42px}
+.rm-fit.empty .rm-fit-a{width:20px}
+.rm-fit.empty .rm-fit-a svg{width:18px;height:18px}
+.rm .rm-fits.saving .rm-fit{border-style:dashed;border-color:var(--ds-amber)}
+.rm button.rm-keep{flex:0 0 auto;height:48px;margin:0;padding:0 var(--sp-1) 0 0;border:0;background:none;color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm button.rm-keep:disabled{color:var(--ds-muted);cursor:default;opacity:1}
+.rm button.rm-keep[hidden]{display:none}
+.ave.rm .ave-acts{margin:0}
+.ave.rm .ave-acts .btn{flex:0 1 auto;margin:0 auto}
+.ave.rm .ave-rank{margin:0}
+@media (prefers-reduced-motion:reduce){.rm-cam.fig,.rm .rm-plate::before,.rm .rm-plate::after,.rm .rm-b>i{transition:none}.rm .rm-b:active>i{transform:none}}
