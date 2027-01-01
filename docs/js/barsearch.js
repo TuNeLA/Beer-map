@@ -5,7 +5,8 @@
    - While typing (200 ms): OUR spots first = BARS.each(): every bar of bars.json (the whole country, so Stockholm works from
      Ludvika, also offline) + the loaded place tiles. Case + accent free (ö = o, å = a, é = e), prefix / word prefix
      ("pitch" finds "Pitchers"), several words in any order, a word may name the town ("pitchers stockholm").
-     Sort: match quality, then distance (from me, else the map centre). Row: town · distance · "N här nu" (people now,
+     Sort: match quality, then distance (from me, else the map centre). The map shows another town (over 5 km from me, zoom 9 or
+     more) = "Där kartan är" first, then "Andra ställen" (lane locate, 1 Jan 2027: in Stockholm "pub" gave the pubs round my sofa). Row: town · distance · "N här nu" (people now,
      PNCROWD.count, totals only, never names).
    - Few own hits (< 3): places from PN.placeSearch.query (Mapbox live; Nominatim only on a tap / Enter, its usage policy
      forbids search-as-you-type), marked "plats". A "plats" pick flies there, loads the place tiles around it, and opens
