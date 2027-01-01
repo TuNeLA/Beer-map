@@ -20,6 +20,7 @@ export const LONG_MS = 1000;   // 1 s and more: a loop period or a scene (often 
 export const ALLOW = [
   ["docs/js/pnui.js", "duration: ms", "sheet drag release: a damped spring sampled at 60 Hz, duration = number of frames"],
   ["docs/js/app-ticker.js", "TICK_SPAN_S", "LIVE ticker belt: real-time speed in px per second"],
+  ["docs/js/mo.js", "duration: s.ms", "PN.mo.go: a spring as a list of stops (spring(d, bounce)); the plain word linear between the stops, so the iPhone runs it outside the page"],
 ];
 const TIME = /^[-+]?(\d*\.)?\d+(ms|s)$/i;
 const EASE_KW = /^(ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/i;

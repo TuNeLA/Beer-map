@@ -720,6 +720,9 @@ summary:active{transform:none}
 @keyframes pnSheetOut{to{transform:translateY(60%);opacity:0}}
 /* LIVE ticker: tap = stop / go; a stopped ticker shows a pause mark */
 .pn-tk-stop::after{content:"";position:absolute;right:8px;top:50%;width:12px;height:12px;margin-top:-6px;border-left:3px solid currentColor;border-right:3px solid currentColor;box-sizing:border-box;opacity:.7}
+/* the map camera (js/mapfeel.js _dip): too far to fly, or reduced motion = dark, the new place, light. Only opacity. */
+.mbx-dip{position:absolute;inset:0;z-index:900;pointer-events:none;background:var(--ds-bg);opacity:0;transition:opacity var(--m-4) var(--e-std)}
+.mbx-dip.on{opacity:1;transition-duration:var(--m-2)}
 /* reduced motion: no movement; colour and opacity changes stay ≤ 100 ms; loops stop */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:1ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;
@@ -812,7 +815,7 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 .pn-seg-anim>:not(.pn-seg-mark){position:relative;z-index:1}
 .pn-seg-anim>:is([aria-selected="true"],.on,.active,[aria-pressed="true"],[aria-checked="true"]){background:transparent !important;box-shadow:none !important}
 .leaflet-popup.olnu-sheet{animation:none !important}
-.leaflet-popup.olnu-sheet .leaflet-popup-content-wrapper{animation:smSheetIn var(--m-5) var(--e-spring) backwards}
+.leaflet-popup.olnu-sheet .leaflet-popup-content-wrapper{animation:smSheetIn var(--m-6) var(--e-in) backwards}
 .bf-sh{background:#1a2338 !important;animation:pnBreath 1.1s var(--e-std) infinite alternate !important}
 .ph-frame.loading{background:var(--night-3,#1f2a44) !important;animation:pnBreath 1.1s var(--e-std) infinite alternate !important}
 @keyframes pnBreath{from{opacity:.55}to{opacity:1}}

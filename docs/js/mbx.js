@@ -394,13 +394,14 @@
     distance: function (a, b) { return haversine(latLng(a), latLng(b)); },
     wrapLatLng: function (ll) { return latLng(ll).wrap(); }, wrapLatLngBounds: function (b) { return b; },
     _getMapPanePos: function () { return new Point(0, 0); },
-    _animOpts: function (o, dflt) { o = o || {}; var anim = o.animate === true || (o.animate !== false && o.duration != null) || (dflt && o.animate !== false); return { anim: anim, ms: o.duration != null ? o.duration * 1000 : 300 }; },
+    _animOpts: function (o, dflt) { o = o || {}; var anim = o.animate === true || (o.animate !== false && o.duration != null) || (dflt && o.animate !== false); return { anim: anim, ms: o.duration != null ? o.duration * 1000 : 0 }; },
     setView: function (center, zoom, o) {
       center = latLng(center) || this.getCenter(); zoom = this._clampZ(zoom == null ? this.getZoom() : +zoom);
       var a = this._animOpts(o);
       if (this._gl) {
-        var cam = { center: [center.lng, center.lat], zoom: Math.max(0, zoom - 1) };
-        if (a.anim) this._gl.easeTo(extend(cam, { duration: a.ms })); else this._gl.jumpTo(cam);
+        if (a.anim && !a.ms) return this._fly(center, zoom, {});   // "animate" and no time: a flight, the way gives the time
+        var cam = { center: [center.lng, center.lat], zoom: Math.max(0, zoom - 1) }; this._camTok++;
+        if (a.anim) this._gl.easeTo(extend(cam, { duration: a.ms }, MBX.easeOf(o))); else this._gl.jumpTo(cam);
       } else this._rasterView(center, zoom);
       if (!this._loaded) { this._loaded = true; this.fire("load"); }
       return this;
@@ -421,7 +422,7 @@
     panTo: function (ll, o) { o = o || {}; return this.setView(ll, this.getZoom(), extend({ animate: o.animate !== false, duration: o.duration != null ? o.duration : 0.3 }, o)); },
     panBy: function (off, o) {
       off = point(off).round(); o = o || {}; if (!off.x && !off.y) return this;
-      if (this._gl) { this._gl.panBy([off.x, off.y], { duration: o.animate === false ? 0 : (o.duration != null ? o.duration * 1000 : 250) }); return this; }
+      if (this._gl) { this._camTok++; this._gl.panBy([off.x, off.y], extend({ duration: o.animate === false ? 0 : (o.duration != null ? o.duration * 1000 : 250) }, MBX.easeOf(o))); return this; }
       var c = this.getSize().divideBy(2).add(off); this._rasterView(this.containerPointToLatLng(c), this._z); return this;
     },
     panInside: function (ll, o) { o = o || {}; var p = this.latLngToContainerPoint(ll), s = this.getSize(), pd = point(o.padding || [0, 0]), dx = 0, dy = 0;
@@ -429,9 +430,8 @@
       return dx || dy ? this.panBy([dx, dy], o) : this; },
     flyTo: function (ll, zoom, o) {
       o = o || {}; ll = latLng(ll); zoom = this._clampZ(zoom == null ? this.getZoom() : zoom);
-      if (o.animate === false) return this.setView(ll, zoom, { animate: false });
-      if (this._gl) { this._gl.flyTo({ center: [ll.lng, ll.lat], zoom: Math.max(0, zoom - 1), duration: (o.duration != null ? o.duration : 1) * 1000, essential: true }); return this; }
-      return this.setView(ll, zoom);
+      if (o.animate === false || !this._gl) return this.setView(ll, zoom, { animate: false });
+      return this._fly(ll, zoom, o);   // the camera: js/mapfeel.js (_fly, _dip, showAt): time by distance, no flight with "reduce motion"
     },
     _pad: function (o) {   // sweepG T-57 (IC-16): the main map keeps the bars out from under the top bar, rail and dock (glhit.js uiPad)
       o = o || {}; var p = point(o.padding || [0, 0]), tl = point(o.paddingTopLeft || p), br = point(o.paddingBottomRight || p), u = !o.noUi && W.PN && W.PN.glhit && W.PN.glhit.uiPad ? W.PN.glhit.uiPad(this._container) : null;
@@ -461,7 +461,7 @@
     fitBounds: function (b, o) { var v = this._boundsView(b, o); if (!v) return this; return this.setView(v.c, v.z, o); },
     flyToBounds: function (b, o) { var v = this._boundsView(b, o); if (!v) return this; return this.flyTo(v.c, v.z, o); },
     setMaxBounds: function () { return this; },
-    stop: function () { if (this._gl) this._gl.stop(); return this; },
+    stop: function () { this._camTok++; if (this._gl) this._gl.stop(); return this; },
     invalidateSize: function () { this._size = null; if (this._gl) this._gl.resize(); else this._onMove(), this._onMoveEnd(); return this; },
     whenReady: function (fn, ctx) { if (this._loaded) fn.call(ctx || this, { target: this }); else this.once("load", fn, ctx); return this; },
     getContainer: function () { return this._container; },
@@ -1232,7 +1232,7 @@
     getChildCount: function () { return this._kids.length; },
     getBounds: function () { var b = new LatLngBounds(); this._kids.forEach(function (k) { b.extend(k.getLatLng()); }); return b; },
     zoomToBounds: function (o) { var m = this._group._map; if (!m) return; var b = this.getBounds(); if (!b.isValid()) return; var z = m.getBoundsZoom(b, false, point((o && o.padding) || [40, 40]).multiplyBy(2));
-      if (z <= m.getZoom()) z = m.getZoom() + 1; m.flyTo(b.getCenter(), Math.min(m.getMaxZoom(), z), { duration: 0.6 }); },
+      if (z <= m.getZoom()) z = m.getZoom() + 1; m.flyTo(b.getCenter(), Math.min(m.getMaxZoom(), z)); },
     spiderfy: function () {}, unspiderfy: function () {}
   });
   var MarkerClusterGroup = FeatureGroup.extend({
