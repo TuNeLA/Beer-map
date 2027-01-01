@@ -148,7 +148,11 @@
       el("span", { class: "sn-tx" }, [el("b", { text: room ? rm.name : g.name }), el("span", { class: "sn-one", text: res ? L("Spelet väntar där ni slutade.", "The game waits where you stopped.") : room ? L("Alla svarar på sin egen telefon.", "Everybody answers on their own phone.") : g.one }),
         el("small", { text: room ? rm.n + L(" personer · allas telefoner", " people · everybody's phone") : meta(g) })]),
       el("span", { class: "sn-go", text: res ? L("Fortsätt", "Continue") : L("Kör", "Go") })]);
-    b.addEventListener("click", function () { b.disabled = true; setTimeout(function () { b.disabled = false; }, 1500); if (room) playRoom(p.id); else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }); });
+    b.addEventListener("click", function () {
+      if (b.disabled) return; b.disabled = true;
+      var go = b.querySelector(".sn-go"), was = go.textContent, t = setTimeout(function () { go.textContent = L("Laddar", "Loading"); }, 300), done = function () { clearTimeout(t); go.textContent = was; b.disabled = false; };   // a slow network: the button says so
+      if (room) { playRoom(p.id); setTimeout(done, 1500); } else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }).then(done, done);
+    });
     return b;
   }
   function chip(g, o) {
