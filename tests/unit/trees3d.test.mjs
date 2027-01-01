@@ -92,7 +92,7 @@ test("the shapes: closed to the outside, one tree high, few triangles", async ()
   const S = (await start()).T3._shapes(), max = [110, 34, 14]; assert.equal(S.length, 6);
   S.forEach((set, k) => set.forEach((me, lod) => {
     const v = me.v, tri = v.length / 24; assert.ok(tri <= max[lod], "shape " + k + "/" + lod + ": " + tri); let top = 0, out = 0, n = 0;
-    for (let i = 0; i < v.length; i += 24) { const z = (v[i + 2] + v[i + 10] + v[i + 18]) / 3, part = v[i + 6]; top = Math.max(top, v[i + 2], v[i + 10], v[i + 18]); if (part !== 1 || k === 1) continue; n++; const x = (v[i] + v[i + 8] + v[i + 16]) / 3, y = (v[i + 1] + v[i + 9] + v[i + 17]) / 3; if (v[i + 3] * x + v[i + 4] * y + v[i + 5] * (z - 0.55) > -0.02) out++; }
+    for (let i = 0; i < v.length; i += 24) { const z = (v[i + 2] + v[i + 10] + v[i + 18]) / 3, part = v[i + 6]; top = Math.max(top, v[i + 2], v[i + 10], v[i + 18]); if (part === 2) assert.ok(v[i + 7] < 0.5 ? v[i + 5] < 0 : v[i + 5] > 0, "a branch: the side with the snow looks up (else it is dark)"); if (part !== 1 || k === 1) continue; n++; const x = (v[i] + v[i + 8] + v[i + 16]) / 3, y = (v[i + 1] + v[i + 9] + v[i + 17]) / 3; if (v[i + 3] * x + v[i + 4] * y + v[i + 5] * (z - 0.55) > -0.02) out++; }
     assert.ok(top > 0.85 && top <= 1.001, "height " + k + "/" + lod + " " + top); if (n) assert.ok(out / n > 0.9, "sides look outwards: shape " + k + "/" + lod + " " + out + " of " + n);
   }));
 });

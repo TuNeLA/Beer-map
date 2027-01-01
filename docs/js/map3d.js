@@ -283,7 +283,7 @@
       var t = store[k]; if (t.state !== "done" || !t.fc) return;
       (t.fc.features || []).forEach(function (f) {
         var r = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!r) return;
-        var c = centre(r), hide = !mbHid && coveredByMb(c);
+        var c = centre(r), hide = (!mbHid && coveredByMb(c)) || (lm && !!window.LANDMARKS3D && window.LANDMARKS3D.owns(c));   // js/landmarks3d.js draws this one
         for (var i = 0; !hide && i < barHouses.length; i++) {
           var bh = barHouses[i], b = bh.bb;
           if (c[0] < b[0] || c[0] > b[2] || c[1] < b[1] || c[1] > b[3]) continue;

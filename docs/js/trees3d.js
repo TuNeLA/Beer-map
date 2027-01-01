@@ -62,7 +62,7 @@
   // branches: thin three-sided spikes from the stem to the outside of the crown
   Mesh.prototype.branches = function (list, w) { var self = this; list.forEach(function (b) {
     var a = b[0] * RAD, dx = Math.cos(a), dy = Math.sin(a), f = [dx * b[4], dy * b[4], b[1]], t = [dx * b[3], dy * b[3], b[2]], s = [[-dy * w, dx * w, 0], [dy * w, -dx * w, 0], [0, 0, w * 0.4]].map(function (q) { return [f[0] + q[0], f[1] + q[1], f[2] + q[2]]; });
-    self.tri(s[0], s[1], t, 2, [0.1, 0.1, 0.1]); self.tri(s[1], s[2], t, 2, [0.9, 0.9, 0.9]); self.tri(s[2], s[0], t, 2, [0.9, 0.9, 0.9]); }); return this; };
+    self.tri(s[1], s[0], t, 2, [0.1, 0.1, 0.1]); self.tri(s[2], s[1], t, 2, [0.9, 0.9, 0.9]); self.tri(s[0], s[2], t, 2, [0.9, 0.9, 0.9]); }); return this; };
   function shapes() {   // [near, middle, far] of: spruce, pine, birch, leaf tree, bare birch, bare leaf tree
     var M = function () { return new Mesh(); }, br = function (n, lo, hi, top, out, turn) { var o = []; for (var i = 0; i < n; i++) o.push([turn + i * 137.5, lo + (hi - lo) * i / n, top + (i % 3) * 0.09 + 0.16 * i / n, out * (1 - 0.45 * i / n), 0]); return o; };
     return [
@@ -85,7 +85,7 @@
   var LIGHT = { dusk: [[0.03, 0.03, 0.06], [0.6, 0.53, 0.55]], night: [[0.02, 0.026, 0.06], [0.36, 0.42, 0.56]] };
   // crown colours [one side of the mix, the other side] for spruce, pine, then birch and leaf tree by season (fresh, summer, autumn)
   var COL = { spruce: ["#2c6b57", "#3a7a5c"], pine: ["#4c8660", "#5f9463"], birch: [null, ["#a5cf6a", "#8fc45f"], ["#6fa35c", "#83ae60"], ["#96a050", "#bb9c4c"]], leaf: [null, ["#86c05a", "#6fb052"], ["#478a55", "#589457"], ["#7d8a4c", "#a65c42"]],
-    stem: ["#5b4a4c", "#a0664f", "#ddd9e6", "#665a64", "#d9d4e3", "#7b6b7c"], twig: ["#76607f", "#685d7b"], snow: "#f1f5ff", ink: "#101632" };
+    stem: ["#5b4a4c", "#a0664f", "#ddd9e6", "#665a64", "#d9d4e3", "#7b6b7c"], twig: ["#705a78", "#5f5472"], snow: "#f1f5ff", ink: "#101632" };
   function look(sea) {
     var night = style() !== "mb-dusk", k = night ? 0.3 : 0.06, ink = rgb(COL.ink), t = function (h) { return mix(typeof h === "string" ? rgb(h) : h, ink, k); }, two = function (p) { return [t(p[0]), t(p[1])]; }, bare = sea.leaf === 0;
     return { night: night, bare: bare, snow: sea.snow, light: night ? LIGHT.night : LIGHT.dusk, white: mix(rgb(COL.snow), rgb("#9fb0e6"), night ? 0.42 : 0.12), crown: [two(COL.spruce), two(COL.pine), bare ? null : two(COL.birch[sea.leaf]), bare ? null : two(COL.leaf[sea.leaf])],
@@ -95,11 +95,11 @@
   /* ---------- the layer (WebGL 2, instanced) ---------- */
   var HEAD = "#version 300 es\nprecision highp float;\n";
   var VS = HEAD + "layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec2 a_m;layout(location=3) in vec4 i_a;layout(location=4) in vec2 i_b;" +
-    "uniform mat4 u_m;uniform vec4 u_far;uniform vec3 u_sun,u_amb,u_dir,u_c0,u_c1,u_stem,u_white;uniform float u_glow;out vec3 v_c;out vec3 v_w;out float v_s;" +
+    "uniform mat4 u_m;uniform vec4 u_far;uniform vec3 u_sun,u_amb,u_dir,u_c0,u_c1,u_stem,u_white;uniform float u_glow,u_top;out vec3 v_c;out vec3 v_w;out float v_s;" +
     "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));float c=cos(i_b.x),s=sin(i_b.x);mat2 R=mat2(c,s,-s,c);" +   // i18n: keys (shader code: "sin" is not Swedish here)
     "float w=a_m.x<.5?i_a.z:i_a.w;vec3 p=vec3(R*a_p.xy*w,a_p.z*i_a.z);vec3 n=normalize(vec3(R*a_n.xy*i_a.z,a_n.z*w));" +
-    "vec3 lit=pow(u_amb+u_dir*max(dot(n,u_sun),0.),vec3(1./2.2));vec3 b=a_m.x<.5?u_stem:a_m.x>1.5?mix(u_stem,u_c0,.45):mix(u_c0,u_c1,i_b.y);" +
-    "float up=a_m.x>.5&&a_m.x<1.5?mix(.8,1.06,smoothstep(.1,1.,a_p.z)):1.;vec3 L=(u_glow+(1.-u_glow)*lit)*up;v_c=b*L;v_w=u_white*(u_glow+(1.-u_glow)*lit);v_s=a_m.y;gl_Position=u_m*vec4(i_a.xy+p.xy*k,p.z*k,1.);}";
+    "vec3 lit=pow(u_amb+u_dir*max(dot(n,u_sun),0.),vec3(1./2.2));vec3 b=a_m.x<.5?u_stem:a_m.x>1.5?mix(u_stem,u_c0,.5+.5*u_top):mix(u_c0,u_c1,i_b.y);" +
+    "float up=a_m.x>.5&&a_m.x<1.5?mix(.8,1.06,smoothstep(.1,1.,a_p.z)):1.;vec3 L=(u_glow+(1.-u_glow)*lit)*up;if(a_m.x>1.5)L=mix(L,vec3(1.02),.75*u_top);v_c=b*L;v_w=u_white*(u_glow+(1.-u_glow)*lit);v_s=a_m.y;gl_Position=u_m*vec4(i_a.xy+p.xy*k,p.z*k,1.);}";
   var FS = HEAD + "in vec3 v_c;in vec3 v_w;in float v_s;uniform float u_snow;out vec4 o;void main(){o=vec4(mix(v_c,v_w,u_snow*smoothstep(.42,.56,v_s)),1.);}";
   // shadow on the ground: u = across, v = from the foot to the tip. A spruce is pointed, the others round
   var VSS = HEAD + "layout(location=0) in vec2 a_q;layout(location=3) in vec4 i_a;layout(location=4) in vec2 i_b;uniform mat4 u_m;uniform vec4 u_far;uniform vec2 u_sh;out vec2 v_q;" +
@@ -129,20 +129,21 @@
   }
   function free() { var g = G; G = null; if (!g || g.gl.isContextLost()) return; g.vaos.forEach(function (v) { g.gl.deleteVertexArray(v); }); g.bufs.concat(g.inst).forEach(function (b) { g.gl.deleteBuffer(b); }); [g.tree, g.shade, g.haze].forEach(function (x) { g.gl.deleteProgram(x.p); }); }
   function point(gl, first) { gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 24, first * 24); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 24, first * 24 + 16); }   // this group's trees
+  // the map's matrix for a place: metres east, north, up from O (mercator); in double numbers, so nothing shakes at zoom 19
+  function local(M, O, C) { var m = new Float32Array(16), i; for (i = 0; i < 4; i++) { m[i] = M[i] / C; m[4 + i] = -M[4 + i] / C; m[8 + i] = M[8 + i] / C; m[12 + i] = M[i] * O[0] + M[4 + i] * O[1] + M[12 + i]; } return m; }
   function render(gl, M) {
     if (!fed || !fed.n || !gm) return; var z = gm.getZoom(); if (z <= Z0) return;
     if (!G || G.gl !== gl) { try { G = setup(gl); } catch (e) { stats.err = e.message; fed = null; return; } }
     if (G.data !== fed.data) { gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); gl.bufferData(gl.ARRAY_BUFFER, fed.data, gl.DYNAMIC_DRAW); G.data = fed.data; }
-    var C = 1 / fed.C, O = fed.O, m = new Float32Array(16), i, c = gm.getCenter(), k = fed.look, t = Math.min(1, (z - Z0) / (Z1 - Z0)), P = gm.getPitch() * RAD, B = gm.getBearing() * RAD;
-    for (i = 0; i < 4; i++) { m[i] = M[i] * C; m[4 + i] = -M[4 + i] * C; m[8 + i] = M[8 + i] * C; m[12 + i] = M[i] * O[0] + M[4 + i] * O[1] + M[12 + i]; }
+    var O = fed.O, m = local(M, O, fed.C), c = gm.getCenter(), k = fed.look, t = Math.min(1, (z - Z0) / (Z1 - Z0)), P = gm.getPitch() * RAD, B = gm.getBearing() * RAD, top = Math.max(0, 1 - P / 0.5);   // top = 1: seen from above
     var far = [(mx(c.lng) - O[0]) * fed.C, -(my(c.lat) - O[1]) * fed.C, fed.R, t * t * (3 - 2 * t)], use = function (x) { gl.useProgram(x.p); gl.uniformMatrix4fv(x.u.u_m, false, m); gl.uniform4fv(x.u.u_far, far); return x.u; }, u, e;
     gl.disable(gl.CULL_FACE);
     if (fed.shade) { u = use(G.shade); gl.depthMask(false); gl.uniform2fv(u.u_sh, SHADE); gl.bindVertexArray(G.quadS); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
       [[0, fed.at[1], 0, 0.3], [fed.at[1], fed.at[2], 1, 0.3], [fed.at[2], fed.n, 1, k.bare ? 0.15 : 0.3]].forEach(function (r) { if (r[1] <= r[0]) return; point(gl, r[0]); gl.uniform1f(u.u_round, r[2]); gl.uniform4f(u.u_ink, k.ink[0], k.ink[1], k.ink[2], r[3]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, r[1] - r[0]); }); gl.depthMask(true); }
-    u = use(G.tree); gl.uniform3fv(u.u_sun, SUN); gl.uniform3fv(u.u_amb, k.light[0]); gl.uniform3fv(u.u_dir, k.light[1]); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_glow, k.night ? 0.42 : 0.5); gl.uniform1f(u.u_snow, k.snow ? 1 : 0);
+    u = use(G.tree); gl.uniform3fv(u.u_sun, SUN); gl.uniform3fv(u.u_amb, k.light[0]); gl.uniform3fv(u.u_dir, k.light[1]); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_glow, k.night ? 0.42 : 0.5); gl.uniform1f(u.u_snow, k.snow ? 1 : 0); gl.uniform1f(u.u_top, top);
     fed.groups.forEach(function (g) { var me = G.mesh[g.mesh][g.lod], cr = k.crown[g.kind] || [k.twig[g.kind - 2], k.twig[g.kind - 2]]; gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); point(gl, g.first); gl.uniform3fv(u.u_c0, cr[0]); gl.uniform3fv(u.u_c1, cr[1]); gl.uniform3fv(u.u_stem, k.stem[g.mesh]); gl.drawArraysInstanced(gl.TRIANGLES, 0, me.n, g.n); });
     if (k.bare && fed.haze && fed.n > fed.at[2]) { u = use(G.haze); gl.depthMask(false); gl.uniform3f(u.u_right, Math.cos(B), -Math.sin(B), 0); e = Math.cos(P); gl.uniform3f(u.u_up, Math.sin(B) * e, Math.cos(B) * e, Math.sin(P)); gl.uniform2f(u.u_view, Math.sin(P), e); gl.uniform2f(u.u_l, SUN[0] * Math.cos(B) - SUN[1] * Math.sin(B), SUN[0] * Math.sin(B) * e + SUN[1] * Math.cos(B) * e + SUN[2] * Math.sin(P)); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_snow, k.snow ? 1 : 0);
-      gl.bindVertexArray(G.quadH); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); [[fed.at[2], fed.at[3], 0, 0.62, 0.36], [fed.at[3], fed.n, 1, 0.6, 0.38]].forEach(function (r) { if (r[1] <= r[0]) return; var w = k.twig[r[2]]; point(gl, r[0]); gl.uniform2f(u.u_cr, r[3], r[4]); gl.uniform4f(u.u_tw, w[0], w[1], w[2], k.snow ? 0.8 : 0.66); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, r[1] - r[0]); }); gl.depthMask(true); }
+      gl.bindVertexArray(G.quadH); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); [[fed.at[2], fed.at[3], 0, 0.62, 0.36], [fed.at[3], fed.n, 1, 0.6, 0.38]].forEach(function (r) { if (r[1] <= r[0]) return; var w = k.twig[r[2]]; point(gl, r[0]); gl.uniform2f(u.u_cr, r[3], r[4]); gl.uniform4f(u.u_tw, w[0], w[1], w[2], (k.snow ? 0.8 : 0.66) + 0.14 * top); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, r[1] - r[0]); }); gl.depthMask(true); }
     gl.bindVertexArray(null);
   }
 
@@ -229,7 +230,7 @@
   function isStd(m) { try { return !!(m.style && m.style.getFragmentStyle && m.style.getFragmentStyle("basemap")); } catch (e) { return false; } }
   function firstSymbol(m) { var ls = m.getStyle().layers || []; for (var i = 0; i < ls.length; i++) if (ls[i].type === "symbol" || ls[i].type === "circle") return ls[i].id; return undefined; }
   function ensure(m) {   // after the houses in slot "middle": under every bar, pin and name
-    var sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-tree3d"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
+    var sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-tree3d", "olnu-landmarks"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
     if (!m.getLayer(ID)) {
       var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: free };
       if (isStd(m)) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
@@ -259,7 +260,7 @@
   var barN = -1; function bars() { var m = glm(), n = 0; try { var c = m.getCenter(); n = spots(c, 1500, [0, 0], 1).length; } catch (e) {} var ch = n !== barN; barN = n; return ch && !!fed; }   // the bars came after the trees: pick again
 
   W.TREES3D = {
-    LAYER: ID,
+    LAYER: ID, kit: { program: program, local: local, mx: mx, my: my, rgb: rgb, mix: mix, look: look, season: season, std: isStd, before: firstSymbol, map: glm, SUN: SUN, SHADE: SHADE, CIRC: CIRC },   // js/landmarks3d.js draws with the same tools
     init: function (api) {
       if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); if (hooked || ++n > 120) W.clearInterval(t); }, 500);
       W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 0); }); W.document.addEventListener("pnseason:change", function () { update(); });

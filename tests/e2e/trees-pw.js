@@ -23,7 +23,7 @@ async function open(b, real) {
     const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
     try { const x = await fetch("http://127.0.0.1:" + PORT + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
   });
-  const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); }); page.on("console", (m) => { if (/pn trees3d|tree shader|INVALID_(OPERATION|VALUE|ENUM)/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+  const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); }); page.on("console", (m) => { if (/pn trees3d|tree shader|olnu map3d|INVALID_(OPERATION|VALUE|ENUM)/.test(m.text())) errs.push(m.text().slice(0, 200)); });
   await page.goto("https://tunela.github.io/Beer-map/?date=2027-01-10T19:30&wx=clear", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => window.MAP3D && MAP3D._on() && window.TREES3D, null, { timeout: 60000 }).catch(() => console.log("3D not on"));
   await page.evaluate(() => {
@@ -58,6 +58,15 @@ const PARK = [60.1523, 15.1838], TOWN = [60.14997, 15.18679], VILLAS = [60.1466,
     const near = await page.evaluate(() => { const t = TREES3D._drawn(), l = []; BARS.each((x) => { if (Math.abs(x.lat - 60.15) < 0.01 && Math.abs(x.lng - 15.187) < 0.02) l.push(x); }); let min = 1e9; t.forEach((q) => l.forEach((x) => { min = Math.min(min, Math.hypot((q[0] - x.lng) * 55400, (q[1] - x.lat) * 111400)); })); return { trees: t.length, spots: l.length, min: +min.toFixed(1) }; });
     ok(near.trees > 30 && near.spots > 5 && near.min >= 19.5, "no tree within 20 m of a bar or restaurant (nearest " + near.min + " m)", near);
     await go(page, [60.1542, 15.2136], 17, 0); s = await st(page); ok(s.n > 20, "1.6 km east: the next trees are there (" + s.n + ")", s);
+    // js/landmarks3d.js: the red bell tower in place of the plain house
+    await go(page, [60.1528, 15.1877], 18, 50); await page.waitForFunction(() => window.LANDMARKS3D && LANDMARKS3D._state().on && __gm().getLayer("olnu-landmarks"), null, { timeout: 15000 }).catch(() => {}); await page.waitForTimeout(700);
+    const bell = await page.evaluate(async () => {
+      const at = [15.187684, 60.152942], g = __gm(), a = await __grab(), w = g.painter.context.gl.drawingBufferWidth, h = g.painter.context.gl.drawingBufferHeight, p = g.project(at), k = w / g.getContainer().clientWidth, mid = (r) => { let x = 0, y = 0; for (let i = 0; i + 1 < r.length; i++) { x += r[i][0]; y += r[i][1]; } return [x / (r.length - 1), y / (r.length - 1)]; };
+      let red = 0; for (let y = -40; y < 6; y++) for (let x = -16; x < 16; x++) { const i = ((h - 1 - Math.round((p.y + y) * k)) * w + Math.round((p.x + x) * k)) * 4; if (a[i] > a[i + 1] * 1.7 && a[i] > a[i + 2] * 1.5 && a[i] > 60) red++; }
+      const src = ["olnu-roofs", "olnu-roofs-rest", "olnu-houses"].map((s) => g.getSource(s)).filter(Boolean).flatMap((s) => s._data.features), dbl = src.filter((f) => f.geometry.type === "Polygon" && Math.hypot((mid(f.geometry.coordinates[0])[0] - at[0]) * 55400, (mid(f.geometry.coordinates[0])[1] - at[1]) * 110540) < 2).length;
+      return { red, dbl, st: LANDMARKS3D._state() };
+    });
+    ok(bell.red > 60, "the red bell tower is drawn (" + bell.red + " red points)", bell); ok(bell.dbl === 0, "and the plain house under it is gone", bell); await shot(page, "6-bell");
     await page.evaluate(() => PNSeason._force({ wx: "snowfall" })); await go(page, PARK, 17, 55); d = await page.evaluate(() => __trees()); ok(lum(d.mean) > lum(winter.mean) + 25, "snow has fallen: the trees are white (" + Math.round(lum(winter.mean)) + " -> " + Math.round(lum(d.mean)) + ")", d); await shot(page, "3-snow");
     await page.evaluate(() => PNSeason._force({ date: "2027-07-10T21:00", wx: "clear" })); await page.waitForTimeout(400); s = await st(page); d = await page.evaluate(() => __trees()); ok(/\|2\|false/.test(s.key) && d.mean[1] > d.mean[0] + 15 && d.mean[1] > d.mean[2] + 15, "July: green leaves", { key: s.key, d }); await shot(page, "4-july");
     await page.evaluate(() => BASEMAP.set("mb-night")); await page.waitForFunction(() => /^mb-night/.test(TREES3D._state().key || ""), null, { timeout: 15000 }).catch(() => {}); s = await st(page); ok(/^mb-night/.test(s.key) && s.on, "the night look has its own colours", s.key);

@@ -48,7 +48,8 @@ const missing = (page) => page.evaluate(async () => {
     const r = await fetch("./buildings3d/lm-" + y + "_" + x + ".json"); if (!r.ok) continue;
     for (const f of (await r.json()).features) {
       const q = f.geometry.coordinates[0]; let X = 0, Y = 0; for (let i = 0; i < q.length - 1; i++) { X += q[i][0]; Y += q[i][1]; } X /= q.length - 1; Y /= q.length - 1;
-      if (!b.pad(-0.08).contains([Y, X])) continue; const p = g.project([X, Y]); n++;
+      if (!b.pad(-0.08).contains([Y, X])) continue; if (window.LANDMARKS3D && LANDMARKS3D.owns([X, Y])) continue;   // the bell tower and friends are drawn by js/landmarks3d.js (test: trees-pw.js)
+      const p = g.project([X, Y]); n++;
       // the middle of an L-shaped house can lie outside it: try its corners too
       const pts = [[p.x, p.y]].concat(q.slice(0, 6).map((k) => { const s = g.project([k[0] + (X - k[0]) * 0.08, k[1] + (Y - k[1]) * 0.08]); return [s.x, s.y]; }));
       if (!pts.some((k) => g.queryRenderedFeatures([[k[0] - 2, k[1] - 2], [k[0] + 2, k[1] + 2]], { layers: ids }).length)) out.push([+Y.toFixed(5), +X.toFixed(5), f.properties]);
