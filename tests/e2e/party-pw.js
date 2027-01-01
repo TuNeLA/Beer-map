@@ -5,7 +5,8 @@
 //   people  the gang is together = faces + one confetti; a new friend = two faces + a drawn effect; the ÖL! tap = nothing of this
 //   cer     the ceremony opens one medal at a time, mine last, with confetti; Hoppa över; the next time the list
 //   home    "Alla är hemma" only with the switch on
-// Usage: node party-pw.js <port> [sections regex]   env SHOTS=<dir>: pictures
+//   gl      the drawing alone: on the chip and as plain lines (also in WebKit = the iPhone engine)
+// Usage: node party-pw.js <port> [sections regex] [wk]   env SHOTS=<dir>: pictures
 const { H, launchOpts } = require("./map3-lib.js"), { chromium } = require("playwright"), fs = require("fs");
 const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || "";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 600))); c ? pass++ : fail++; };
@@ -163,8 +164,23 @@ async function home(b) {
   ok(errs.length === 0, "no errors", errs); await ctx.close();
 }
 
+// the two drawing ways without the app: on the chip, and plain lines. Also in WebKit (the iPhone engine): the small chip programs must work there
+async function gl(b) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 700 }, deviceScaleFactor: 2 }), page = await ctx.newPage(), errs = []; page.on("pageerror", (e) => errs.push(e.message)); page.on("console", (m) => { if (/pn fwgl/.test(m.text())) console.log("  " + m.text().slice(0, 400)); });
+  await page.route("**/party-gl.html", (r) => r.fulfill({ contentType: "text/html", body: '<body style="margin:0;background:#3a3f6a"><div id="p" style="position:absolute;left:0;top:0"></div><script src="/js/fwplan.js"></script><script src="/js/fwgl.js"></script>' }));
+  await page.goto("http://127.0.0.1:" + PORT + "/party-gl.html");
+  const r = await page.evaluate(() => {
+    const v = { x: 195, y: 560, k: 1, w: 390, h: 700, R: 2 }, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = 390; c.height = 700;
+    const webgl = !!document.createElement("canvas").getContext("webgl2"), lit = (f) => { g.clearRect(0, 0, 390, 700); const on = f(); const d = g.getImageData(0, 0, 390, 700).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 300) n++; return { on, n }; };
+    const out = { webgl, kinds: {} }; PN.fw.KINDS.forEach((k) => { const p = PN.fw.make({ id: "gl", show: "one", shell: k, pal: "newyear" }); out.kinds[k] = lit(() => { const on = PN.fwgl.draw(document.getElementById("p"), p, k === "many" ? 2.2 : 1.6, 1, v, []); if (on) g.drawImage(document.querySelector(".pn-fw"), 0, 0, 390, 700); return on; }); });
+    const p = PN.fw.make({ id: "gl", show: "one", shell: "peony", pal: "newyear" }); out.flat = lit(() => PN.fwgl.flat(g, p, 1.6, 1, v)); return out;
+  });
+  const bad = Object.keys(r.kinds).filter((k) => r.kinds[k].on !== r.webgl || (r.webgl && r.kinds[k].n < 150));
+  ok(!bad.length, (r.webgl ? "on the chip" : "no WebGL 2 in this browser, so no drawing on the chip") + ": each kind of shell is drawn", r); ok(r.flat.on && r.flat.n > 300, "plain lines: the same stars without WebGL", r.flat); ok(!errs.length, "no errors", errs); await ctx.close();
+}
+
 (async () => {
-  const b = await chromium.launch(launchOpts());
-  for (const [n, f] of [["fw", fw], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
+  const WK = process.argv[4] === "wk", b = WK ? await require("playwright").webkit.launch() : await chromium.launch(launchOpts());
+  for (const [n, f] of [["gl", gl], ["fw", fw], ["rm", rm], ["people", people], ["cer", cer], ["home", home]]) if (ONLY.test(n)) { console.log("--- " + n); try { await f(b); } catch (e) { ok(false, n + " crashed: " + String(e && e.message).slice(0, 300)); } }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });
