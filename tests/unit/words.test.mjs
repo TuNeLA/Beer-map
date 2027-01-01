@@ -140,3 +140,8 @@ test("ticker: the jokes about other drinks stay unused", () => {
   const src = read(path.join(JS, "news.js"));
   assert.ok(!/add\(\s*"(?:sidetrack|meSidetrack|anonSidetrack)/.test(src), "news.js adds a sidetrack line again");
 });
+
+test("we promise only what is true: a push can come at night (quiet hours are off at first), and a report is read by one man", () => {
+  for (const f of ["push.js", "firstnight.js"]) assert.ok(!/Aldrig mitt i natten|Never in the middle of the night/.test(fs.readFileSync(path.join(DOCS, "js", f), "utf8")), f);
+  for (const f of ["js/safety.js", "regler.html"]) assert.ok(!/inom 24 timmar/.test(fs.readFileSync(path.join(DOCS, f), "utf8")), f);
+});

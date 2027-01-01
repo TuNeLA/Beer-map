@@ -85,6 +85,14 @@ test("fireworks: the nights. New Year, the golden year's last evenings, Lunar Ne
   assert.equal(at("2027-01-02T19:00").f.once, true); assert.ok(!at("2027-01-01T19:00").f.once);
 });
 
+test("fireworks follow the country of the phone: Valborg in Sweden and Finland, the Lunar New Year of Korea and Mongolia on their own day", () => {
+  const me = w.PNCal.me; const as = (cc, langs, d) => { w.PNCal.me = () => ({ cc, langs }); try { return at(d); } finally { w.PNCal.me = me; } };
+  assert.ok(as("se", ["sv"], "2027-04-30T22:00")); assert.ok(as("fi", ["fi"], "2027-04-30T22:00")); assert.ok(as("es", ["sv"], "2027-04-30T22:00"), "a Swede in Spain");
+  assert.equal(as("de", ["de"], "2027-04-30T22:00"), null); assert.equal(as("us", ["en"], "2027-04-30T22:00"), null);
+  assert.ok(as("vn", ["vi"], "2027-02-06T00:20")); assert.equal(as("kr", ["ko"], "2027-02-05T20:00"), null);
+  assert.ok(as("kr", ["ko"], "2027-02-06T20:00")); assert.equal(as("kr", ["ko"], "2027-02-07T00:00").show, "big"); assert.ok(as("mn", ["mn"], "2027-02-07T18:00")); assert.equal(as("se", ["sv"], "2027-02-07T18:00"), null);
+});
+
 test("the switch for flashing lights stands in Lager only when a night with a show is at most 7 days away", () => {
   for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-06T19:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
   for (const d of ["2026-11-12T20:00", "2026-12-20T12:00", "2027-01-04T12:00", "2027-01-20T12:00", "2027-02-08T12:00", "2027-03-20T20:00", "2027-05-01T12:00", "2027-07-10T12:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), false, d);

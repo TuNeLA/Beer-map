@@ -171,7 +171,7 @@ async function statsPage(browser, w, o) {
       await page.evaluate(() => { const c = document.querySelector('.sf-ov [data-r="spam"]'); if (c) c.click(); }); await wait(page, 150);
       await page.evaluate(() => { const b = document.querySelector(".sf-ov .btn-danger"); if (b) b.click(); }); await wait(page, 900);
       let t = await page.evaluate(() => window.__toasts.slice());
-      ok("safety: report → report_content sent; thank-you toast has no emoji", calls.some((c) => c[0] === "report_content" && c[1].p_reason === "spam") && t.some((x) => /Tack! Vi kollar inom 24 timmar/.test(x)) && !t.some((x) => EMO.test(x)), t);
+      ok("safety: report → report_content sent; thank-you toast has no emoji", calls.some((c) => c[0] === "report_content" && c[1].p_reason === "spam") && t.some((x) => /Tack! Vi kollar, oftast inom ett dygn/.test(x)) && !t.some((x) => EMO.test(x)), t);
       // block → toast
       await page.evaluate(() => window.SAFETY.block({ kind: "msg", ref: "77", name: "Oskar" })); await wait(page, 300);
       await page.evaluate(() => { const b = document.querySelector(".sf-ov .btn-danger"); if (b) b.click(); }); await wait(page, 900);

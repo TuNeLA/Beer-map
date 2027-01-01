@@ -29,12 +29,19 @@
   // p = the wall clock where the phone is (PNSeason._parts), sec = the second of the minute → { id, pal, fig, txt, big, once, rest } or null
   // January starts at 15:00: it is dark in Dalarna then (the sun goes down at 15 on 1 January).
   // once = one show in the evening · rest = with the map open the next one comes after so many pieces (25 = a quarter, else a full hour)
+  // the country of the phone (js/seasoncal.js): Valborg is a feast of Sweden and Finland; Korea and Mongolia can have their Lunar New Year on another day
+  function phone() { try { return W.PNCal.me() || {}; } catch (e) { return {}; } }
+  function toLunar(p, cc) {   // days: 0 = the day, -1 = the day before
+    var l = LUNAR[p.y] || 0, d = l ? (Date.UTC(p.y, p.mo - 1, p.d) - Date.UTC(p.y, Math.floor(l / 100) - 1, l % 100)) / 864e5 : 99;
+    if (/^(kr|kp|mn|bt)$/.test(cc || "")) try { var a = W.PNCal.day("L+0", p.y), b = W.PNCal.day("K+0", p.y); if (b > a) d -= b - a; } catch (e) {}
+    return d;
+  }
   function feast(p, sec) {
-    var k = p.mo * 100 + p.d, l = LUNAR[p.y] || 0, y = String(p.y), zero = p.h === 0 && p.mi === 0 && !sec;
+    var me = phone(), k = p.mo * 100 + p.d, l = toLunar(p, me.cc), y = String(p.y), zero = p.h === 0 && p.mi === 0 && !sec;
     if (k === 101 && (p.h < 3 || p.h >= 15)) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, big: zero, rest: 25 };
     if ((k === 102 || k === 103) && p.h >= 15 && p.h < 23) return { id: "newyear", pal: "newyear", fig: [y, "heart", "star"], txt: y, once: true };   // the last evenings of the golden year on the lake
-    if ((k === l - 1 && p.h >= 18) || (k === l && (p.h < 1 || (p.h >= 17 && p.h < 23)))) return { id: "lunar", pal: "lunar", fig: ["flower", "heart"], txt: y, big: k === l && zero };
-    if (k === 430 && p.h >= 21) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
+    if ((l === -1 && p.h >= 18) || (l === 0 && (p.h < 1 || (p.h >= 17 && p.h < 23)))) return { id: "lunar", pal: "lunar", fig: ["flower", "heart"], txt: y, big: l === 0 && zero };
+    if (k === 430 && p.h >= 21 && (!me.cc || me.cc === "se" || me.cc === "fi" || (me.langs || []).some(function (x) { return x === "sv" || x === "fi"; }))) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
     return null;
   }
   // the table above, and any other night for which the season calendar (js/seasonclock.js) says "fireworks"

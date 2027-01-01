@@ -215,7 +215,7 @@
     c.appendChild(h("h2", { html: icT("rules", "Regler i PintsNow") }));
     c.appendChild(h("p", { text: "Kort och tydligt. Det här gäller chatt, bilder, röstklipp, namn, avatarer, event och tips:" }));
     c.appendChild(h("ul", { class: "sf-rules" }, RULES.map(function (r) { return h("li", { text: r }); })));
-    c.appendChild(h("p", { text: "Ser du något som bryter mot reglerna? Tryck på inlägget → Anmäl, eller Blockera personen. Vi läser varje anmälan inom 24 timmar och tar bort det som bryter mot reglerna. Den som bryter mot dem flera gånger kan stängas av." }));
+    c.appendChild(h("p", { text: "Ser du något som bryter mot reglerna? Tryck på inlägget → Anmäl, eller Blockera personen. Vi läser varje anmälan, oftast inom ett dygn, och tar bort det som bryter mot reglerna. Den som bryter mot dem flera gånger kan stängas av." }));
     var cl = h("p", { class: "muted", html: "Frågor? <a href=\"#\" class=\"sf-ct-link\">Skriv till oss i appen</a> · eller mejla <a href=\"mailto:" + SUPPORT + "\">" + SUPPORT + "</a>" });   // ownerfix 6
     cl.querySelector(".sf-ct-link").addEventListener("click", function (e) { e.preventDefault(); closeOverlay(); contactSheet("fraga"); });
     c.appendChild(cl);
@@ -314,7 +314,7 @@
             }
             closeOverlay();
             var d = data(r) || {};
-            toast(d.hidden ? "Tack! Inlägget är dolt tills vi har kollat." : "Tack! Vi kollar inom 24 timmar.", { ms: 4500 });
+            toast(d.hidden ? "Tack! Inlägget är dolt tills vi har kollat." : "Tack! Vi kollar, oftast inom ett dygn.", { ms: 4500 });
             if (also && also.checked) doBlock(t);
           });
       });
