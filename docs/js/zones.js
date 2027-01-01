@@ -275,7 +275,7 @@
   var sigK = "", sigL = "";
   function paint() {
     var m = gm; if (!ready || !m) return;
-    var frK = geo.k ? friendsBy("k") : {}, frL = geo.l ? friendsBy("l") : {};   // ds41: friends in the pill
+    var frK = geo.k ? friendsBy("k") : {};   // a kommun with friends gets its chip, also when the number is too small to show
     try {
       if (geo.l && m.getSource(SL)) geo.l.features.forEach(function (f) { var c = lc(f.properties.l); m.setFeatureState({ source: SL, id: f.id }, { lv: lvl(c ? c.n : 0, c && c.some) }); });
       var hk = null; try { var hh = window.U && window.U.ls ? window.U.ls.getJSON("olnu.home", null) : null, ll = hh && isFinite(hh.lat) ? hh : (A && A.lastLoc ? A.lastLoc() : null); if (ll && geo.k) hk = zoneAt0("k", +ll.lat, +ll.lng); } catch (e) {}   // ds44: home kommun
@@ -289,8 +289,8 @@
       if (geo.l) {
         var lf = geo.l.features.map(function (f) {
           var p = f.properties, c = lc(p.l), top = c && c.top && byK[c.top] ? byK[c.top].properties.n : null;
-          var img = labelImg(m, p.n, countLine(c), top, true, c && c.n >= 10, frL[p.l]);
-          return { type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] }, properties: { img: img, ci: c ? chipImg(m, p.n, c.some || !c.n ? ZW.nagra : nf(c.n), frL[p.l]) : "", sk: -(c ? (c.n || 1) : 0), l: p.l, q: c ? 0 : 1 } };
+          var img = labelImg(m, p.n, countLine(c), top, true, c && c.n >= 10, null);   // lane locate: no friends row ("Oskar +4"): the faces beside the chip say it (nightmap I-78: "Oskar +3" on the same spot)
+          return { type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] }, properties: { img: img, ci: c ? chipImg(m, p.n, c.some || !c.n ? ZW.nagra : nf(c.n), null) : "", sk: -(c ? (c.n || 1) : 0), l: p.l, q: c ? 0 : 1 } };
         }), s1 = lf.map(function (f) { return f.properties.img; }).join();
         lastF[SLL] = lf; if (s1 !== sigL) { sigL = s1; place(SLL); }   // map M3: place() picks the free side, then setData
       }
@@ -300,7 +300,7 @@
         Object.keys(counts.kk).concat(Object.keys(frK).filter(function (k) { return !counts.kk[k]; })).forEach(function (code) {
           var f = byK[code]; if (!f) return; var p = f.properties, c = counts.kk[code] || { n: 0, some: true }, bn = c.bar ? barName(c.bar) : null;
           kf.push({ type: "Feature", id: f.id, geometry: { type: "Point", coordinates: townAt(p, c) },
-            properties: { img: labelImg(m, p.n, countLine(c), bn || null, false, c.n >= 10, frK[p.k]), sk: -(c.n || 1) - (frK[p.k] ? 1000 : 0), k: p.k } });
+            properties: { img: labelImg(m, p.n, countLine(c), bn || null, false, c.n >= 10, null), sk: -(c.n || 1) - (frK[p.k] ? 1000 : 0), k: p.k } });
         });
         var s2 = kf.map(function (f) { return f.properties.img; }).join();
         lastF[SKL] = kf; if (s2 !== sigK) { sigK = s2; place(SKL); }
@@ -701,9 +701,10 @@
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
   // lane locate (T9-maps 5): in the zones view the chips of js/mypins.js for "my friends are here" / "I am checked in here" / "open" lay on the friend chip and
   // on "Du": three signs on one spot. They hide here; a place that I am going to (on my way, a call-out, an event) stays.
+  // The faces hang 8 px lower than their point: the chip of the town stands on the same point and ends 10 px over it.
   CSS += "html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel){display:none}";
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
-    ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-50%);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
+    ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-7px);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
     "height:30px;padding:0 9px 0 2px;border-radius:15px;background:rgba(10,15,36,.92);border:1.5px solid #3DDC84;color:#3DDC84;cursor:pointer;" +
     "box-shadow:0 1px 2px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.35);font:700 12px/1 " + FONT + ";user-select:none;-webkit-user-select:none}" +
     ".nm-fd::after{content:'';position:absolute;left:50%;top:50%;width:max(100% + 8px,44px);height:44px;transform:translate(-50%,-50%)}" +

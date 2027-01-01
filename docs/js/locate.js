@@ -24,7 +24,7 @@
   var W = window, D = document, N = W.navigator || {}, PN = W.PN = W.PN || {};
 
   /* ---------- the rules: pure, no clock, no page (tests/unit/locate.test.mjs) ---------- */
-  var R = { EXACT: 100, GOOD: 50, FRESH: 2 * 60e3, OLD: 30 * 60e3, Z: 16, OFF: 0.3, BETTER: 2.5e3, SOON: 4e3, TRY: 12e3, BIG: 2000, REST: 10 * 60e3, REST_M: 30, PAUSE: 10 * 60e3 };
+  var R = { EXACT: 100, GOOD: 50, FRESH: 2 * 60e3, OLD: 30 * 60e3, Z: 16, OFF: 0.3, BETTER: 2.5e3, SOON: 4e3, TRY: 12e3, BIG: 2000, REST: 10 * 60e3, REST_M: 30, PAUSE: 10 * 60e3, LEFT: 80 };
   var STEP = {
     off: { tap: "seek", yes: "free" },
     free: { tap: "seek", no: "off" },
@@ -245,13 +245,20 @@
   function marker(m, lat, lng, html) {
     return W.L.marker([lat, lng], { icon: W.L.divIcon({ html: html, className: "lc-mk", iconSize: [0, 0], iconAnchor: [0, 0] }), interactive: false, keyboard: false, pane: pane(m) }).addTo(m);
   }
+  // I am checked in at a bar (or I logged a drink there), and an exact place that is newer says that I stand somewhere else: I have left it. Then the
+  // map shows where I am. Before, my face stayed at the bar: a walk home with "find me" on moved the map, and nobody was in the middle.
+  PN.meAway = function (ll) {
+    var c = st.cur, t = 0; if (!c || !ll || (c.k !== "me" && c.k !== "old")) return false;
+    try { var ci = PN.myCheckin && PN.myCheckin(), b = PN.myBeer && PN.myBeer(); t = Math.max((ci && +ci.at) || 0, b ? Date.parse(b.updated_at || b.created_at) || 0 : 0); } catch (e) {}
+    return c.at > t && dist(c, { lat: +ll[0], lng: +ll[1] }) > Math.max(R.LEFT, c.acc || 0);
+  };
   // app-map.js showMe(): what may be drawn for this place → "me" (then showMe draws my face / the dot) | "old" | "rough" | "none"
   function mark(lat, lng, acc, at) {
     var m = map(), t = now(), age = at ? t - at : Infinity, k = kind(acc, age), own = false;
     if (k === "rough" && acc >= R.BIG && !st.big) k = "none";   // kilometres wide, and nobody asked: a blue veil over the whole screen says nothing (owner 13 Nov)
     st.cur = at ? { lat: lat, lng: lng, acc: acc == null ? null : +acc, at: at, k: k, m: minutes(age) } : null; st.ref = PN.s.lastLoc;
     if (extra) { try { extra.remove(); } catch (e) {} extra = null; }
-    try { own = !!(PN.meMerged && PN.meMerged()) || !!(W.GLBARS && W.GLBARS._me && W.GLBARS._me().at); } catch (e) {}   // my drink pin, or the bar where I am checked in, already says where I am
+    try { var bar = W.GLBARS && W.GLBARS._me && W.GLBARS._me().at; own = !!(PN.meMerged && PN.meMerged()) || !!(bar && !PN.meAway(bar.ll)); } catch (e) {}   // my drink pin, or the bar where I am checked in, already says where I am
     if (m && k === "old" && !own) {   // my own face without its colour (else a grey dot), and how old it is
       var face = ""; try { face = W.AVPINS && W.AVPINS.url ? W.AVPINS.url({ is_mine: true }) : ""; } catch (e) {}
       extra = marker(m, lat, lng, '<div class="lc-m lc-old">' + (face ? '<img alt="" decoding="async" src="' + face + '">' : "<i></i>") + "<b>" + tagOf(k, age) + "</b></div>");
