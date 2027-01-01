@@ -2,7 +2,7 @@
 // A fake GPS (found, refused, never, rough, wobbling, walking) and a fake compass (Android, iPhone), stub Mapbox style, real mapbox-gl.
 // Usage: node locate-pw.js <port> [part regex]   env SHOTS=<dir>: pictures · PICS=1: also the before / after pictures of a failed GPS · LOOK=mb-night · MAPBOX_TEST_TOKEN: the real map (pictures in CI)
 const { H, launchOpts, TOKEN } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
-const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "."), SHOTS = process.env.SHOTS || (TOKEN ? require("./env.js").OUT + "ui1-shots/" : ""), LOOK = process.env.LOOK || "mb-dusk";
+const PORT = process.argv[2], ONLY = new RegExp(process.argv[3] || "english|left"), SHOTS = process.env.SHOTS || (TOKEN ? require("./env.js").OUT + "ui1-shots/" : ""), LOOK = process.env.LOOK || "mb-dusk";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const LAND = { "mb-dusk": "#443f66", "mb-night": "#2e3750" };
@@ -234,7 +234,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     };
     await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Din position delas till/, true);
   }
-  if (SHOTS && process.env.PICS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
+  if (SHOTS && ONLY.test("pics")) {   // the same four views on the old and on the new code (the owner decides with his eyes)
     const t0 = new Date("2026-11-12T19:00:00Z").getTime(), fr = [PIN(11, [60.15124, 15.18797], 3, "Oskar"), PIN(12, [60.15126, 15.18799], 2, "Lisa"), PIN(13, [60.14997, 15.18679], 2, "Ida"), PIN(14, [60.14998, 15.1868], 1, null), PIN(15, [60.1545, 15.196], 4, "Robban")];
     const list = [["01-tap-at-zoom-18", { at: ME }, 18, 2600], ["02-gps-fails-3h", { at: ME, mode: "never", lastMin: 180, lastAt: ME, noci: 1 }, 15, 13200], ["03-gps-fails-12min", { at: ME, mode: "never", lastMin: 12, lastAt: ME, noci: 1 }, 15, 5200], ["04-rough-400m", { at: [ME[0], ME[1], 400], noci: 1 }, 16.4, 4800]];
     for (const [n, o, z, ms] of list) {
