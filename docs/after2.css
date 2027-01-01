@@ -40,8 +40,8 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;cursor:pointer}
 .a2-card{position:relative;flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column}
 @media (prefers-reduced-motion:no-preference){
-  .a2-in-r{animation:a2-in-r var(--m-5) var(--e-in) backwards}
-  .a2-in-l{animation:a2-in-l var(--m-5) var(--e-in) backwards}
+  .a2-in-r .a2-txt>*{animation:a2-in-r var(--m-5) var(--e-in) backwards}   /* only the words slide: the sky and the ground stand still */
+  .a2-in-l .a2-txt>*{animation:a2-in-l var(--m-5) var(--e-in) backwards}
 }
 @keyframes a2-in-r{from{opacity:0;transform:translateX(24px)}}
 @keyframes a2-in-l{from{opacity:0;transform:translateX(-24px)}}
@@ -49,7 +49,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-pic{position:relative;flex:1 1 0;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:var(--sp-4) var(--sp-3) 10px}
 .a2-pic::before{content:"";position:absolute;left:0;right:0;bottom:-1px;height:48px;background:radial-gradient(ellipse 66% 100% at 50% 100%,var(--a2-ground) 99%,transparent 100%)}
 .a2-figs{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;width:100%;max-height:100%}
-.a2-fig{display:block;flex:0 1 calc(136%/var(--n));max-width:196px;min-width:0;margin:0 calc(-18%/var(--n))}
+.a2-fig{display:block;flex:0 1 calc(164%/var(--n));max-width:204px;min-width:0;margin:0 calc(-32%/var(--n))}   /* they stand close, arm in arm */
 .a2-fig:first-child{margin-left:0}
 .a2-fig:last-child{margin-right:0}
 .a2-fig:nth-child(even){transform:translateY(-10px)}
@@ -64,6 +64,13 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-medal b{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;color:var(--ds-on-amber);
   background:radial-gradient(circle at 34% 28%,var(--a2-gold1),var(--ds-amber) 52%,var(--a2-gold2));box-shadow:inset 0 0 0 4px var(--a2-gold1),0 6px 18px rgba(2,4,10,.4)}
 .a2-medal .pi{width:38px;height:38px}
+@media (prefers-reduced-motion:no-preference){
+  .a2-pic:not(.a2-calm) .a2-solo{animation:a2-rise var(--m-6) var(--e-spring) backwards}
+  .a2-pic:not(.a2-calm) .a2-fig{animation:a2-rise var(--m-6) var(--e-spring) calc(var(--i,0)*45ms) backwards}
+  .a2-pic:not(.a2-calm) .a2-medal{transform-origin:50% -30px;animation:a2-swing var(--m-8) var(--e-spring) var(--m-3) backwards}
+}
+@keyframes a2-rise{from{opacity:0;transform:translateY(36px)}}
+@keyframes a2-swing{from{opacity:0;transform:translateY(-30px) rotate(-16deg)}60%{transform:rotate(5deg)}}
 .a2-pic-i{align-items:center}
 .a2-pic-i .a2-medal{position:relative;right:auto;top:auto;width:132px;height:132px}
 .a2-pic-i .a2-medal i{top:-52px;width:56px;height:72px}

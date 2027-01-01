@@ -738,6 +738,18 @@ crowd badges (map agent) · toast body text (fun copy) · flags in place names (
 9. Reduced motion = one still picture, or the card alone with the same words. "Dämpa blinkande ljus" = no dark map, no flash, no blink.
 10. On our blue map: gold, white, red, green and pink first; blue and purple only as the second colour.
 
+## Story pages, and what the group may see the day after (lane pages, 1 Jan 2027)
+- Night report, "Ditt 2026", the month and "Bakisrapporten" are one thing: full-screen pages, `AFTER2.story({label, brand, cards, html, foot, act, pic})` (js/after2.js,
+  after2.css, prefix `a2-`). Do not build a second story player. Drawing help: `AFTER2.art` (mine, crowd, row, medal, tiles).
+- One thing on each page. Above: a sky in its own colour (`data-sky`) and people who stand on the hill. Below: the words on the dark ground. People are the whole
+  figure (js/avatar-figure.js); no character saved = the coloured person with the letter. `crowd(n)` = people in the dark: how many, never who.
+- Trust (research T15 3.5 A). What others read about last night goes through `PN.we` (js/wedid.js): a place counts only when 3 or more were there at the same
+  time, with how many, where and a half hour. Never a name with a time or a place, also not when somebody adds two pages. Nobody gets a title for not coming.
+  Used by: night report, night film (bold-replay.js, crew.js), the group's paper (gang.js), the page of an old event (evgroup.js). My own times = my own page.
+- A picture that can leave the app (`AFTER2.picture`, 1080 x 1920, JPEG): no name, no friend's face, no home, no number of drinks. It is drawn before the button
+  is used. 270 px at the top and 340 px at the bottom stay free. The phone says no = the picture goes to the files and the app says so.
+- Tests: tests/unit/pages-trust.test.mjs (the rule), tests/e2e/pages-pw.js (the pages).
+
 ## Houses on the map (owner 1 Jan 2027)
 - One building = one solid. Parts that share a wall are merged; a lower part (a garage) keeps its height but never stands inside the house.
 - Roofs have the colour of the plain blocks, so the town looks the same far away and near. Walls are darker than the ground, roofs lighter.

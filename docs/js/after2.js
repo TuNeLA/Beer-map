@@ -237,7 +237,7 @@
     }
     if (!m.html) {
       lsSet(SEEN, String(m.night)); lsSet(DAY, today() + "|seen");
-      pending = null;
+      pending = null; document.querySelectorAll("#toasts .a2-ready").forEach(function (x) { x.remove(); });
       try { if (A && A.updateCounts) A.updateCounts(); } catch (e) {}
       try { if (window.PNLOG) window.PNLOG.event("after2.open", { n: m.nOut, c: m.cards.length }); } catch (e) {}
       try { if (window.AVATAR && window.AVATAR.forGroup && m.gid) window.AVATAR.forGroup(m.gid).then(function () { facesIn(m); }, function () {}); } catch (e) {}
@@ -246,7 +246,7 @@
   }
   // the characters of the group came after the page was drawn: only the picture changes, the page does not move
   function facesIn(m) {
-    var e = st && st.m === m && root.querySelector(".a2-pic"); if (e) e.innerHTML = picHTML(m.cards[st.i], m);
+    var e = st && st.m === m && root.querySelector(".a2-pic"); if (e) { e.classList.add("a2-calm"); e.innerHTML = picHTML(m.cards[st.i], m); }
   }
   function close(fromPop) {
     if (!st) return;
@@ -289,7 +289,7 @@
   }
   // up to 5 = one row. More = two rows, like a team picture
   function rowOf(list, cls) {
-    function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, Math.ceil(list.length / (list.length > 5 ? 2 : 1))) + '">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
+    function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, Math.ceil(list.length / (list.length > 5 ? 2 : 1))) + '">' + l.map(function (h, i) { return '<span class="a2-fig" style="--i:' + i + '">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
     var back = list.length > 5 ? Math.floor(list.length / 2) : 0;
     return (back ? row(list.slice(0, back), " a2-back" + (cls || "")) : "") + row(list.slice(back), cls || "");
   }
@@ -583,7 +583,8 @@
       if (lsGet(SEEN) === String(d.night)) { pending = null; return true; }
       try { if (A.updateCounts) A.updateCounts(); } catch (e) {}
       var say = function () {
-        A.toast(T("after.r2.ready", { group: d.group.name }), { ms: 12000, action: { label: T("after.r2.show"), fn: function () { openFor(d.group.id, d.night); } } });
+        if (st || !pending) return;   // the report is open already: no message about it on top of it
+        A.toast(T("after.r2.ready", { group: d.group.name }), { ms: 12000, cls: "a2-ready", action: { label: T("after.r2.show"), fn: function () { openFor(d.group.id, d.night); } } });
       };
       if (A.sheetOpen && A.sheetOpen()) { var t0 = Date.now(); (function tick() { if (!A.sheetOpen()) say(); else if (Date.now() - t0 < 10 * 60000) setTimeout(tick, 1500); })(); }
       else setTimeout(say, 1200);

@@ -124,7 +124,7 @@ const ONLY = process.argv[4] || "";
         const f = await page.evaluate(() => {
           const a = document.querySelector(".a2"), card = document.querySelector(".a2-card");
           const btns = [...document.querySelectorAll(".a2 button")].filter((b) => b.offsetParent).map((b) => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); });
-          return { type: card && card.className, over: a.scrollWidth > a.clientWidth + 1 || [...card.querySelectorAll("*")].filter((e) => !e.closest(".a2-art")).some((e) => e.getBoundingClientRect().right > innerWidth + 1),
+          return { type: card && card.className, over: a.scrollWidth > a.clientWidth + 1 || [...card.querySelectorAll("*")].filter((e) => !e.ownerSVGElement).some((e) => e.getBoundingClientRect().right > innerWidth + 1),
             small: btns.filter((x) => x < 43.5).length };
         });
         if (f.over || f.small) ok(`A2 card ${i + 1} fits at ${w} px`, false, f);

@@ -328,6 +328,8 @@
   function reportCards(m) {
     var out = [], rs = (m && m.d && m.d.moments) || [];
     rs.forEach(function (r) {
+      // trust (T15 3.5 A): with the medal "Sist kvar på skeppet" the answer "01 till 02" would say when that person went home, and "Nej" that somebody did not come
+      if (r.q === "last_home_t" || r.q === "all_come") return;
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer) {
         var rn = rightNames(Object.assign({}, r, { me: "" }));
         out.push({ type: "list", kick: T("mom.rep." + r.kind), sub: T("mom.q." + r.q), icon: "sparkle",
