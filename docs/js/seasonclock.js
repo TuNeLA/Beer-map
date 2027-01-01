@@ -59,13 +59,14 @@
     var p = parts(ms), k = key(p.mo, p.d), h = p.h, ms0 = midsummerEve(p.y);
     var s = { key: "normal", tap: "normal", dress: "", color: "", glogg: false,
       map: { tree: false, lights: false, advent: 0, lucia: false, fireworks: false, fwStart: 0, fire: false, midsummer: false, autumn: false, spring: false } };
-    var M = s.map, xmas = k >= 1201 || k <= 113, ny = (k === 1231 && h >= 18) || (k === 101 && h < 3);
+    var M = s.map, xmas = k >= 1201 || k <= 113, ny = (k === 1231 && h >= 18) || k === 101;   // all of New Year's Day (owner 1 Jan 2027: "You can still have some fireworks")
     M.advent = adventN(p.y, p.mo, p.d);
     if (xmas) { s.key = "xmas"; s.tap = "xmas"; s.dress = "santa"; s.color = "xmas"; M.tree = M.lights = true; s.glogg = k >= 1201 && k <= 1226; }
     if (k === 1213) { M.lucia = true; s.key = "lucia"; }
     if (ny) {
       s.key = "newyear"; s.tap = "newyear"; s.dress = "party"; s.color = "newyear"; s.glogg = false;
-      if (k === 101) { M.fireworks = true; M.fwStart = ms - ((h * 60 + p.mi) * 60e3) - (new Date(ms).getSeconds() * 1000 + new Date(ms).getMilliseconds()); }
+      // the night 00:00 - 03:00 and a calmer evening 17:00 - 24:00 (js/seasonfw.js: fewer shows); fwStart = the start of the window
+      if (k === 101 && (h < 3 || h >= 17)) { M.fireworks = true; M.fwStart = ms - (((h < 3 ? h : h - 17) * 60 + p.mi) * 60e3) - (new Date(ms).getSeconds() * 1000 + new Date(ms).getMilliseconds()); }
     }
     if (p.mo === 4 || p.mo === 5) { s.key = "spring"; s.tap = "spring"; M.spring = true; }
     if (k === 430) { s.key = "valborg"; s.tap = "valborg"; s.dress = "cap"; s.color = "valborg"; }

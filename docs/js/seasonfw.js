@@ -1,6 +1,8 @@
 /* PintsNow — FIREWORKS + NORTHERN LIGHTS (lane seasons, owner I-117: "I love the effects of the fireworks now." / "I love the
    northern lights now. Keep the northern lights"). window.PNSkyFx: scenes for the season sky canvas (js/seasonsky.js).
    Fireworks (New Year, 1 Jan 00:00 – 03:00; js/seasonclock.js map.fireworks):
+   - New Year's Day 17:00 - 24:00 (owner 1 Jan 2027: "You can still have some fireworks"): a show when the map opens, at most
+     once per 45 min. A tap on the big year on the lake (js/yearsign.js) = four small rockets from the sign (opt.from).
    - At 00:00:00 when the app is open, or when the map opens in that window (at most once per 15 min): the map goes a little
      dark (a veil) and every burst lights it up; 30 s show with a finale, then 3 late single shells; about 45 s in all.
    - Real firework physics: a rocket rises with a tail and bursts; 60-120 stars per shell with drag + gravity, colour change,
@@ -71,14 +73,18 @@
     add(33, "willow"); add(37.5, "ring"); add(42, "peony", 1.1);   // three late shells
     return P;
   }
+  // opt.from = { x, y } (px on the map): a small salute of four shells that starts there, no dark veil
+  function salute(c, from) {
+    return ["peony", "ring", "glitter", "willow"].map(function (ty, i) { var x = Math.max(50, Math.min(c.w - 50, from.x + [-60, 62, -18, 24][i] + rnd(-12, 12))); return { t: 0.05 + i * 0.5, x: x, y: Math.max(90, from.y - rnd(150, 230)), type: ty, k: 0.62, x0: from.x + [-34, 34, -10, 12][i], y0: from.y }; });
+  }
   function fireworks(opt) {
     var c = sky() && sky().ctx(); if (!c) return null;
-    var light = S().light(), m = glm(), tilt = !!(m && m.getPitch() > 30), P = plan(c.w, c.h, light, tilt), shells = [], dur = light ? 9 : 46;
-    P.forEach(function (p) { p.t1 = p.t + rnd(1.0, 1.35); p.x0 = p.x + rnd(-40, 40); p.y0 = c.h + 10; shells.push(shell(p.type, p.x, p.y, p.t1, p.k, light)); });
-    return { id: "fireworks", dur: dur, fin: 1.2, fout: 3, still: 6.5, draw: function (t, a) {
+    var from = opt && opt.from, light = S().light(), m = glm(), tilt = !!(m && m.getPitch() > 30), P = from ? salute(c, from) : plan(c.w, c.h, light, tilt), shells = [], dur = from ? 7.5 : light ? 9 : 46;
+    P.forEach(function (p) { p.t1 = p.t + rnd(1.0, 1.35) * (from ? 0.7 : 1); if (!from) { p.x0 = p.x + rnd(-40, 40); p.y0 = c.h + 10; } shells.push(shell(p.type, p.x, p.y, p.t1, p.k, light)); });
+    return { id: from ? "salute" : "fireworks", dur: dur, fin: from ? 0.1 : 1.2, fout: from ? 1 : 3, still: from ? 2.2 : 6.5, draw: function (t, a) {
       var g = sky().ctx().g, w = sky().ctx().w, h = sky().ctx().h;
       // the veil: the map goes a little dark for the show; every young burst lights a hole in it
-      if (!light) {
+      if (!light && !from) {
         g.fillStyle = "rgba(4,6,18," + (0.42 * a).toFixed(3) + ")"; g.fillRect(0, 0, w, h);
         g.globalCompositeOperation = "destination-out";
         shells.forEach(function (s) { var u = t - s.t0; if (u < 0 || u > 1.4) return; var r = 260 * (0.5 + u), al = (1 - u / 1.4) * 0.85; var gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, r); gr.addColorStop(0, "rgba(0,0,0," + al + ")"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(s.x - r, s.y - r, r * 2, r * 2); });
@@ -122,7 +128,7 @@
     if (!sky() || !s || S().off() || !S().alive()) return;
     var now = S().clock();
     // fireworks: in the window, at most once per 15 min; and exactly at 00:00:00 if the app is open in the last minute
-    if (s.map.fireworks && now - lastShow > 15 * 60e3) { lastShow = now; sky().add(fireworks()); }
+    if (s.map.fireworks && now - lastShow > (s.p && s.p.h >= 17 ? 45 : 15) * 60e3) { lastShow = now; sky().add(fireworks()); }
     var p = s.p; if (p && p.mo === 12 && p.d === 31 && p.h === 23 && p.mi >= 58 && !midT) { var ms = 60e3 - (now % 60e3) + (p.mi === 58 ? 60e3 : 0); midT = W.setTimeout(function () { midT = 0; S().check(); }, ms + 50); }
     // northern lights: dark, clear, Kp rule; the Kp is read (cached 3 h) only on dark clear nights
     var m = glm(); if (!m) return;

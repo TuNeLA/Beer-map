@@ -3216,3 +3216,21 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - Client: `js/profilecard.js` (PROFCARD.open: a sheet page; opened from Vänner rows, Medlemmar, chat names, the DM header, Gänget ikväll,
   Folk här, a named map pin, Inkorg friend requests, my top-list row). PGRST202 = the page builds from the old reads (group_friend_states,
   avatars_for, beerlib_favs_for). Test: `tests/e2e/profile-pw.js`.
+
+## 🏠 HOUSES · the Lantmäteriet houses as solids with roofs (owner 1 Jan 2027; client only, no migration)
+- **Data**: `docs/buildings3d/lm-*.json` (made by `scripts/lm-buildings.mjs`; solids from `scripts/lm-merge.mjs`, roof codes from `scripts/lm-roofs.mjs`). One feature = one
+  solid: `h` = top of the roof in metres (0.5 m steps), `c` = use class (b home, i industry, s public, v shop/office, k small house, e farm/other), `r` = roof
+  (1 gabled, 2 hipped, 3 flat, 4 flat with a rim; missing = the roof generator cannot make it: a plain block).
+- **Who draws what**: `js/map3d.js` owns the data and the plain blocks (`olnu-houses-3d` = no roof code, `olnu-houses-far` = has one). `js/houses3d.js`
+  (`window.HOUSES3D`, used by MAP3D only) draws the solids near the middle of the view from GL zoom 14.3 with mapbox-gl's `building` layer: `olnu-roofs-3d`,
+  on a stone foot `olnu-roofs-foot`, with a ground shadow `olnu-roofs-shadow`; behind 700-1 150 m the same houses are plain blocks (`olnu-roofs-rest`). The plain blocks stay until a roof is really seen (`verify()`); no WASM, `saveData`, or
+  `localStorage pn_roofs = "0"` = plain blocks. Rule: a house is always drawn by exactly one of them (tests: roofs-pw, houses-map-pw).
+- **Light**: the app's map has no Mapbox 3D light (basemap.js `look()`), so HOUSES3D gives only its own layer a sun (`painter.uploadCommonLightUniforms`, an inner name of
+  the pinned mapbox-gl version). When MB_VER changes: run `houses-map` and look at its pictures.
+- **CSP**: `script-src` has `'wasm-unsafe-eval'` (WebAssembly only, no eval of text) for the roof generator in the map's worker.
+- Debug: `MAP3D._stats()` (lm, mbHid, roofsOn, roofs), `HOUSES3D._state()`.
+
+## ✨ YEARSIGN · the golden year on the lake, 1-3 January (owner 1 Jan 2027; client only)
+- `js/yearsign.js` (`window.PNYearSign`) + `docs/season/digits.json`. Finds the nearest free water (then park) within 1.5 km of the bars in the loaded map tiles and lays the year
+  there as lying prisms. Tap = one bounce, one text, a small salute (`PNSkyFx.fireworks({ from })`). Seasons off or reduced motion: none / still. Nothing is sent or stored.
+- New Year's Day: the whole of 1 January has the New Year look; fireworks 00-03 and 17-24 (the evening show at most once per 45 minutes). Tests: seasons, yearsign, yearsign-map-pw.

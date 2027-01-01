@@ -8,22 +8,34 @@
 // "select only what you need").
 //   Layers read: the polygon table "byggnad" (columns objekttyp, andamal1 only) and every POINT table that has a
 //   "hojd" column (byggnadspunkt: height above ground). Nothing else.
-// Heights: the highest hojd point inside the polygon (2 < hojd < 300), else the guess rule of town-buildings.mjs
-//   (scripts/buildings-geo.mjs heightOf), with the LM use class mapped to an OSM-like building type.
+// Heights: the highest hojd point inside the polygon (2 < hojd < 300), else a measured height from --points (see below),
+//   else the guess rule of town-buildings.mjs (scripts/buildings-geo.mjs heightOf) with the LM use class as building type.
+// Solids (owner 1 Jan 2027: "There shouldn't be buildings within buildings ... a merged solid"): scripts/lm-merge.mjs joins
+//   the parts that share a wall BEFORE anything is simplified. Output = solids, not parts.
+// Roofs (owner 1 Jan 2027: "make sure that the buildings are the best"): property r = the roof that js/houses3d.js may draw with
+//   Mapbox's "building" layer: 1 gabled, 2 hipped, 3 flat, 4 flat with a rim. No r = draw a plain block (a courtyard hole, a house
+//   on a tile edge, or an outline that the roof generator cannot make: --wasm tests every house with the real generator).
 // Two SEPARATE data sets (licences: OSM + Microsoft = ODbL, Lantmäteriet = CC BY 4.0; audit/buildings.md §5):
 //   - Lantmäteriet -> docs/buildings3d/lm-index.json + lm-<ty>_<tx>.json (only LM houses; index has lm = {...} -> the
 //     CC BY credit in js/map3d.js, and towns["kommun-<code>"] = the data box). Old LM houses in the box are replaced.
-//   - OSM/Microsoft stays in index.json + <ty>_<tx>.json. Houses that overlap an LM house (centre in the other, both
-//     ways) are dropped from it (a filtered ODbL subset, still only OSM/Microsoft). index.json gets lmix = "lm-index.json".
+//   - OSM/Microsoft stays in index.json + <ty>_<tx>.json. Where Lantmäteriet has a house within about 160 m, and where one
+//     overlaps an LM house, they are dropped (a filtered ODbL subset, still only OSM/Microsoft). index.json gets lmix = "lm-index.json".
 //   js/map3d.js draws both in one 3D layer, fed at run time. The files are never merged. A re-run is safe.
 //   (lm- files in the same folder: sw.js DATA_RE and stamp.mjs SKIP_DIR already cover docs/buildings3d/*.json.)
 // Usage:
-//   node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 12] [--dry]
+//   node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 5] [--points heights.json]
+//        [--wasm building_gen.wasm] [--dry]
+//   --points: [[east, north, metres], …] in SWEREF 99 TM = a measured roof height for the house under that point.
+//   --wasm: https://api.mapbox.com/mapbox-gl-js/building-gen/building_gen_v1.2.6.wasm (the file that mapbox-gl 3.32 uses).
+//   Ludvika, 1 Jan 2027: 37 259 polygons -> 28 064 solids, 28 043 of them with a roof. The measured heights come from Nationella
+//   marktäckedata 2023, "Objekthöjd" (Naturvårdsverket, CC0): plan/night-1jan in the ops repo has the list and how to make it.
 // Needs Node 22.13+ (built-in node:sqlite). No npm packages, no GDAL.
 import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
-import { area, centre, inside, simplify, r6, heightOf } from "./buildings-geo.mjs";
+import { area, centre, inside, r6, heightOf } from "./buildings-geo.mjs";
+import { mergeParts, openHoles, simplifyRing } from "./lm-merge.mjs";
+import { roofOf, roofTester, inOneTile, cutByTiles } from "./lm-roofs.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const D = [0.02, 0.04];   // tile size (lat, lng), same as town-buildings.mjs
@@ -135,7 +147,7 @@ export async function readLm(file) {
     const [g, typ, nr, and] = Object.values(r), geo = readGpkgGeom(g && Buffer.from(g));
     if (!geo || !geo.polys) continue;
     const c = useClass(typ, nr), t = osmTypeOf(c, and);
-    for (const p of geo.polys) if (p[0] && p[0].length >= 4) houses.push({ ring: p[0].map((xy) => sweref99tmToWgs84(xy[0], xy[1])), c, t });
+    for (const p of geo.polys) if (p[0] && p[0].length >= 4) houses.push({ ring: p[0].map((xy) => sweref99tmToWgs84(xy[0], xy[1])), m: p, c, t });
   }
   const points = [];
   for (const L of ls) {
@@ -166,21 +178,36 @@ function gridOf(list) {
 }
 const near = (g, p) => g.get(cell(p[0], p[1])) || [];
 
-/* ---------- build the LM house list (height, filter) ---------- */
-export function lmHouses(raw, minM2) {
-  const out = [];
+/* ---------- build the LM house list (filter, height, merge to solids, roof) ---------- */
+// raw.points = hojd points of the file, pts = measured heights ([[e, n, h]…] from --points), test = roofTester() or null
+export function lmHouses(raw, minM2, pts, test) {
+  const parts = [];
   for (const h of raw.houses) {
-    const lat = h.ring[0][1], m2 = area(h.ring, lat);
-    if (m2 < minM2 || m2 > 200000 || (h.c === "k" && m2 < 15)) continue;   // tiny sheds add bytes, not looks
-    out.push({ ring: h.ring, c: h.c, t: h.t, m2, bb: boxOf(h.ring), cc: centre(h.ring), hojd: 0 });
+    const m2 = area(h.ring, h.ring[0][1]);
+    if (m2 < minM2 || m2 > 200000) continue;   // smaller than a tool box: not a house
+    parts.push({ ring: h.ring, rings: h.m, c: h.c, t: h.t, m2, bb: boxOf(h.ring), hojd: 0, mh: 0 });
   }
-  const g = gridOf(out);
-  for (const pt of raw.points) {
-    if (!(pt.h > 2 && pt.h < 300)) continue;
-    for (const h of near(g, pt.p)) if (inside(pt.p, h.ring)) h.hojd = Math.max(h.hojd, pt.h);
+  const g = gridOf(parts), put = (p, h, k) => { if (h > 2 && h < 300) for (const q of near(g, p)) if (inside(p, q.ring)) q[k] = Math.max(q[k], h); };
+  for (const pt of raw.points) put(pt.p, pt.h, "hojd");
+  for (const q of pts || []) put(sweref99tmToWgs84(q[0], q[1]), q[2], "mh");
+  for (const h of parts) h.h = h.hojd || h.mh || heightOf({ building: h.t }, h.m2);
+  const { solids, stat } = mergeParts(parts), out = [];
+  for (const s of solids) {
+    const wgs = (r) => { const q = r.map((p) => r6(sweref99tmToWgs84(p[0], p[1]))); q.push(q[0]); return q; };
+    const h = Math.max(2, Math.round(s.h * 2) / 2), make = (ring, holes) => ({ ring, holes, c: s.c, m2: area(ring, ring[0][1]), bb: boxOf(ring), cc: centre(ring), h, n: s.n });
+    const roof = (o) => { const want = roofOf(o); return !test ? want : test(o, want) ? want : want !== 3 && test(o, 3) ? 3 : 0; };
+    // a courtyard: one ring with a thin cut to the street, if the generator can make that house (flat roof); else a plain block with its hole
+    const one = (g) => { const o = make(wgs(g.outer), g.holes.map(wgs)); if (!o.holes.length) { o.r = roof(o); return o; } const c = openHoles(g), q = c && make(wgs(c), []); if (q) { q.r = test && !test(q, 3) ? 0 : 3; if (q.r) { stat.opened = (stat.opened || 0) + 1; return q; } } o.r = 0; return o; };
+    let o = one(s.g);
+    // the generator gives up on a few crooked outlines: the same house with a little simpler outline (at most 1 m) is better than no roof
+    for (const tol of [0.4, 0.7, 1]) { if (o.r || o.holes.length || !inOneTile(o.ring)) break; const g = { outer: simplifyRing(s.g.outer, tol), holes: [] }, q = one(g); if (q.r && Math.abs(q.m2 - o.m2) < 0.06 * o.m2) { o = q; stat.simpler = (stat.simpler || 0) + 1; } }
+    if (!o.r && !inOneTile(o.ring)) {   // over a tile edge: cut it there, flat roofs, wall to wall
+      const p = cutByTiles(o.ring, o.holes).map((c) => { const q = make(c.outer, c.holes); q.r = !c.holes.length && (!test || test(q, 3)) ? 3 : 0; return q; });
+      if (p.length > 1 && p.every((q) => q.r)) { stat.cut = (stat.cut || 0) + 1; out.push(...p); continue; }
+    }
+    out.push(o);
   }
-  for (const h of out) h.h = h.hojd ? Math.round(h.hojd) : heightOf({ building: h.t }, h.m2);
-  return out;
+  return { houses: out, stat: Object.assign(stat, { withHojd: parts.filter((p) => p.hojd).length, withPoint: parts.filter((p) => !p.hojd && p.mh).length, kept: parts.length, plain: out.filter((o) => !o.r).length }) };
 }
 const overlaps = (g, ring) => { const c = centre(ring); return near(g, c).some((h) => inside(c, h.ring)) || gridHit(g, ring); };
 function gridHit(g, ring) {   // an LM centre inside the old house
@@ -206,11 +233,15 @@ async function readSet(out, pre) {
   }
   return { ix, tiles };
 }
-// OSM/Microsoft set: drop the houses that overlap an LM house. Returns only the tiles that changed.
+// OSM/Microsoft set: where Lantmäteriet has houses (one within about 160 m) its set is the whole truth, so ours steps aside there:
+// what is left of it in such a place is an old or wrong outline that leans on a real house (owner 31 Dec 2026: "there is some
+// overlap with the old ones"; 885 of 3 033 touched an LM house on 1 Jan 2027). Returns only the tiles that changed.
+const CO = [0.0015, 0.003], cov = (p) => [Math.floor(p[1] / CO[0]), Math.floor(p[0] / CO[1])];
 export function filterBase(base, lm) {
-  const g = gridOf(lm), changed = {}, stat = { kept: 0, dropped: 0 };
+  const g = gridOf(lm), has = new Set(lm.map((h) => cov(h.cc).join("_"))), changed = {}, stat = { kept: 0, dropped: 0 };
+  const known = (p) => { const [y, x] = cov(p); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (has.has((y + a) + "_" + (x + b))) return true; return false; };
   for (const k of Object.keys(base)) {
-    const keep = base[k].filter((f) => { const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; return !(r && overlaps(g, r)); });
+    const keep = base[k].filter((f) => { const r = f && f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; return !(r && (known(centre(r)) || overlaps(g, r))); });
     stat.kept += keep.length; stat.dropped += base[k].length - keep.length;
     if (keep.length !== base[k].length) changed[k] = keep;
   }
@@ -226,9 +257,8 @@ export function lmTiles(oldLm, lm, box) {
     stat.keptOld++; (tiles[k] || (tiles[k] = [])).push(f);
   }
   for (const h of lm) {
-    const ring = simplify(h.ring, h.ring[0][1], 0.3).map(r6);
-    const k = Math.floor(ring[0][1] / D[0]) + "_" + Math.floor(ring[0][0] / D[1]);
-    (tiles[k] || (tiles[k] = [])).push({ type: "Feature", properties: { h: h.h, c: h.c }, geometry: { type: "Polygon", coordinates: [ring] } });
+    const k = Math.floor(h.ring[0][1] / D[0]) + "_" + Math.floor(h.ring[0][0] / D[1]), p = { h: h.h, c: h.c }; if (h.r) p.r = h.r;
+    (tiles[k] || (tiles[k] = [])).push({ type: "Feature", properties: p, geometry: { type: "Polygon", coordinates: [h.ring].concat(h.holes) } });
   }
   return { tiles, stat };
 }
@@ -247,20 +277,22 @@ function checkKommun(lm, code) {
 
 async function main(argv) {
   const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? (argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : true) : null; };
-  const file = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && /^--(kommun|out|min-m2)$/.test(argv[i - 1])));
-  if (!file) { console.error("usage: node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 12] [--dry]"); return 1; }
-  const out = resolve(String(opt("--out") || resolve(here, "../docs/buildings3d"))), kommun = String(opt("--kommun") || ""), minM2 = +(opt("--min-m2") || 12);
+  const file = argv.find((a, i) => !a.startsWith("--") && !(i > 0 && /^--(kommun|out|min-m2|points|wasm)$/.test(argv[i - 1])));
+  if (!file) { console.error("usage: node scripts/lm-buildings.mjs <file.gpkg> [--kommun 2085] [--out docs/buildings3d] [--min-m2 5] [--points heights.json] [--wasm building_gen.wasm] [--dry]"); return 1; }
+  const out = resolve(String(opt("--out") || resolve(here, "../docs/buildings3d"))), kommun = String(opt("--kommun") || ""), minM2 = +(opt("--min-m2") || 5);
   const raw = await readLm(file);
-  const lm = lmHouses(raw, minM2);
+  const pf = opt("--points"), pts = pf ? JSON.parse(await readFile(resolve(String(pf)), "utf8")) : null, wf = opt("--wasm");
+  const { houses: lm, stat } = lmHouses(raw, minM2, pts, await roofTester(wf ? resolve(String(wf)) : null, raw.houses.length ? raw.houses[0].ring[0][1] : 60));
   if (!lm.length) throw new Error("no usable houses in layer " + raw.layer);
   checkKommun(lm, kommun);
-  const box = dataBox(lm), withH = lm.filter((h) => h.hojd).length;
-  console.log(`Lantmäteriet: ${raw.houses.length} polygons in "${raw.layer}", ${lm.length} kept (>= ${minM2} m2, sheds >= 15 m2), ${raw.points.length} hojd points, ${withH} houses got a hojd height`);
+  const box = dataBox(lm);
+  console.log(`Lantmäteriet: ${raw.houses.length} polygons in "${raw.layer}", ${stat.kept} kept (>= ${minM2} m2), ${raw.points.length} hojd points, ${stat.withHojd} houses got a hojd height, ${stat.withPoint} a measured height (--points)`);
+  console.log(`Solids: ${stat.kept} parts -> ${lm.length} solids (${stat.merged} parts joined, ${stat.stepped} solids stand against one of an other height); ${stat.opened || 0} with a courtyard as one ring, ${stat.cut || 0} cut at a tile edge, ${stat.simpler || 0} with a simpler outline; ${stat.plain} stay plain blocks (no roof)${wf ? "" : " - NOT tested with the roof generator, give --wasm"}`);
   const dry = !!opt("--dry"), put = (f, txt) => (dry ? null : writeFile(join(out, f), txt));
   if (!dry) await mkdir(out, { recursive: true });
   const base = await readSet(out, ""), old = await readSet(out, LM_PRE);
   const fb = filterBase(base.tiles, lm), lt = lmTiles(old.tiles, lm, box);
-  console.log(`OSM/Microsoft set: ${fb.stat.kept} kept, ${fb.stat.dropped} dropped (under an LM house); LM set: ${lt.stat.replaced} old LM replaced, ${lt.stat.keptOld} old LM outside the box kept`);
+  console.log(`OSM/Microsoft set: ${fb.stat.kept} kept, ${fb.stat.dropped} dropped (Lantmäteriet knows that place); LM set: ${lt.stat.replaced} old LM replaced, ${lt.stat.keptOld} old LM outside the box kept`);
   // 1. OSM/Microsoft set (its own files, its own index, the OSM credit in js/barlit.js)
   const bix = Object.assign({ v: 1, d: D, n: 0, towns: {}, t: {} }, base.ix || {});
   bix.t = Object.assign({}, bix.t);

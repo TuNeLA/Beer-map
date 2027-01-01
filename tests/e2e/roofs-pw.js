@@ -1,0 +1,81 @@
+// roofs-pw.js — owner 1 Jan 2027: "you have removed the buildings that we actually got from Lantmäteriet ... It's not showing all the
+// buildings ... There shouldn't be buildings within buildings ... make sure that the buildings are the best".
+// Stub Mapbox style (no token), real mapbox-gl 3.32 and the real roof generator (WASM: env ROOF_WASM=<file>, else api.mapbox.com).
+// Usage: node roofs-pw.js <port>   env SHOTS=<dir>: pictures
+const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require("playwright"); const fs = require("fs");
+const PORT = process.argv[2], SHOTS = process.env.SHOTS || "", WASM = process.env.ROOF_WASM || "";
+let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
+const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
+// like the real map: no 3D light (js/basemap.js look() takes it away) and the real land colours
+const LAND = { "mb-dusk": "#6a6790", "mb-night": "#4a5678" }, styleOf = (k) => ({ version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND[k] } }] });
+async function open(b, o = {}) {
+  const look = o.look || "mb-dusk";
+  const { ctx, page } = await H.ctxFor(b, { width: 412, height: 860 }, { checkin: false });
+  await page.addInitScript(([z, look]) => { navigator.geolocation.getCurrentPosition = (f) => setTimeout(() => f({ coords: { latitude: 60.1499, longitude: 15.1867, accuracy: 20 }, timestamp: Date.now() }), 5); localStorage.setItem("olnu.mapStyle", look); if (z) localStorage.setItem("pn_roofs", "0"); }, [!!o.off, look]);
+  await page.route(/rest\/v1\/rpc\/(live_beers|live_others|live_checkins|heat_points)/, (r) => J(r, []));
+  await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "pk.mapstubmapstubmapstubmapstub.stub" }));
+  await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => {
+    const u = r.request().url();
+    if (/building_gen/.test(u)) return o.noWasm ? r.abort() : WASM ? r.fulfill({ status: 200, contentType: "application/wasm", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(WASM) }) : r.continue();
+    return /\/styles\/v1\//.test(u) ? J(r, styleOf(look)) : r.fulfill({ status: 204, body: "" });
+  });
+  await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {
+    const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
+    try { const x = await fetch("http://127.0.0.1:" + PORT + p + u.search); await r.fulfill({ status: x.status, body: Buffer.from(await x.arrayBuffer()), headers: { "content-type": x.headers.get("content-type") || "text/html" } }); } catch (e) { r.abort().catch(() => {}); }
+  });
+  const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); }); page.on("console", (m) => { if (/olnu (map3d|houses3d)|generate building|building-gen/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+  await page.goto("https://tunela.github.io/Beer-map/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForFunction(() => window.GLBARS && GLBARS.on() && window.MAP3D && MAP3D._on(), null, { timeout: 45000 }).catch(() => console.log("3D not on"));
+  await page.evaluate(() => { window.__gm = () => BASEMAP.mapbox().getMapboxMap(); });
+  return { ctx, page, errs };
+}
+const go = async (page, ll, z, pitch, bearing) => {
+  await page.evaluate(([l, q, p, be]) => { __map.setView(l, q, { animate: false }); const g = __gm(); if (p != null) { g.setPitch(p); g.setBearing(be || 0); } }, [ll, z, pitch, bearing]);
+  await page.waitForFunction(() => { const g = __gm(); return g.areTilesLoaded() && !g.isMoving(); }, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(900);
+  await page.waitForFunction(() => MAP3D._stats().lm > 0, null, { timeout: 20000 }).catch(() => console.log("no Lantmäteriet houses yet"));
+  await page.waitForFunction(() => { const s = MAP3D._stats(); return (s.roofs && s.roofs.state === "no") || s.roofsOn || __gm().getZoom() < HOUSES3D.Z_MIN; }, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+};
+const st = (page) => page.evaluate(() => MAP3D._stats());
+const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + ".png" }); } };
+// every solid of the data whose middle is in the view must be drawn by a roof layer or by a plain layer
+const missing = (page) => page.evaluate(async () => {
+  const g = __gm(), b = __map.getBounds(), c = b.getCenter(), D = [0.02, 0.04], seen = {}, out = [];
+  const ids = ["olnu-roofs-3d", "olnu-roofs-rest", "olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d", "olnu-arena-3d"].filter((l) => g.getLayer(l) && g.getZoom() >= (g.getLayer(l).minzoom || 0) && g.getZoom() < (g.getLayer(l).maxzoom || 24));
+  let n = 0;
+  for (let y = Math.floor(b.getSouth() / D[0]); y <= Math.floor(b.getNorth() / D[0]); y++) for (let x = Math.floor(b.getWest() / D[1]); x <= Math.floor(b.getEast() / D[1]); x++) {
+    const r = await fetch("./buildings3d/lm-" + y + "_" + x + ".json"); if (!r.ok) continue;
+    for (const f of (await r.json()).features) {
+      const q = f.geometry.coordinates[0]; let X = 0, Y = 0; for (let i = 0; i < q.length - 1; i++) { X += q[i][0]; Y += q[i][1]; } X /= q.length - 1; Y /= q.length - 1;
+      if (!b.pad(-0.08).contains([Y, X])) continue; const p = g.project([X, Y]); n++;
+      // the middle of an L-shaped house can lie outside it: try its corners too
+      const pts = [[p.x, p.y]].concat(q.slice(0, 6).map((k) => { const s = g.project([k[0] + (X - k[0]) * 0.08, k[1] + (Y - k[1]) * 0.08]); return [s.x, s.y]; }));
+      if (!pts.some((k) => g.queryRenderedFeatures([[k[0] - 2, k[1] - 2], [k[0] + 2, k[1] + 2]], { layers: ids }).length)) out.push([+Y.toFixed(5), +X.toFixed(5), f.properties]);
+    }
+  }
+  return { n, miss: out.length, list: out.slice(0, 6), ids };
+});
+const PIT = [60.14997, 15.18679];
+(async () => {
+  const b = await chromium.launch(launchOpts());
+  {
+    const { ctx, page, errs } = await open(b);
+    await go(page, PIT, 17); let s = await st(page);
+    ok(s.roofs && s.roofs.state === "ok" && s.roofsOn, "the roofs are on (generator loaded, layer drawn)", s.roofs);
+    let m = await missing(page); ok(m.n > 30 && m.miss === 0, "zoom 17: every Lantmäteriet house in the view is drawn (" + m.n + ")", m); await shot(page, "z17-2d");
+    await go(page, PIT, 17, 60, -20); await shot(page, "z17-3d");
+    await go(page, PIT, 18, 62, 35); await shot(page, "z18-3d");
+    await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, "z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, "zoom 16: every house is drawn (" + m.n + ")", m);
+    await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, "zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, "z15-2d");
+    // a long walk: the next houses come
+    await go(page, [60.1542, 15.2136], 17, 0, 0); m = await missing(page); ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
+    s = await st(page); ok(s.bars.filter((x) => /^house/.test(x)).length === 0, "no second outline for a bar's house (the Lantmäteriet solid is the house)", s.bars.slice(0, 8));
+    ok(s.roofs.ms < 60, "building the set is quick", s.roofs); ok(errs.length === 0, "no errors", errs); await ctx.close();
+  }
+  {
+    const { ctx, page, errs } = await open(b, { noWasm: true }); await go(page, PIT, 17); const s = await st(page), m = await missing(page);
+    ok(!s.roofsOn && m.n > 30 && m.miss === 0, "no roof generator: plain blocks, every house is drawn (" + m.n + ")", { s: s.roofs, m }); await shot(page, "plain"); ok(errs.length === 0, "no errors", errs); await ctx.close();
+  }
+  console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

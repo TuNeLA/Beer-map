@@ -10,7 +10,7 @@ function rig(o) {
   const y = Math.floor(60.15 / 0.02), x = Math.floor(15.19 / 0.04), t = {}, lt = {};
   (o.near || [[1, 0], [-1, 0], [0, 1], [0, -1]]).forEach((d) => { t[(y + d[0]) + "_" + (x + d[1])] = 1; });
   if (o.state) { t[y + "_" + x] = 1; lt[y + "_" + x] = { state: o.state }; }
-  const scope = { MB_BLD: OP, mbHid: null, mbOp: {}, lix: o.noIndex ? null : { lm: true, d: [0.02, 0.04], t }, ltiles: lt,
+  const scope = { dirtyH: false, dirtyB: false, soon() {}, MB_BLD: OP, mbHid: null, mbOp: {}, lix: o.noIndex ? null : { lm: true, d: [0.02, 0.04], t }, ltiles: lt,
     map: { getZoom: () => o.z || 17, getCenter: () => ({ lat: 60.15, lng: 15.19 }) }, cur: () => o.style || "mb-night", isStd: () => true };
   const fr = { _layers: layers, getPaintProperty: (id) => paint[id], setPaintProperty: (id, k, v) => { assert.equal(k, OP[id]); log.push([id, v]); if (v === null) delete paint[id]; else paint[id] = v; },
     setLayoutProperty: () => assert.fail("no visibility change: it broke the draw loop of Mapbox") };
@@ -27,4 +27,21 @@ test("Lantmäteriet houses loaded here: Mapbox's own houses fade to 0, nothing e
 });
 test("start, tile still loading, no data here, the edge of the area, zoomed out, satellite: Mapbox's layers are not touched", () => {
   for (const o of [{ state: "loading" }, {}, { noIndex: true }, { state: "done", near: [[1, 0]] }, { state: "done", z: 12 }, { state: "done", style: "mb-sat" }]) assert.deepEqual(rig(o).log, [], JSON.stringify(o));
+});
+
+// Owner 1 Jan 2027: "you have removed the buildings that we actually got from Lantmäteriet ... It's not showing all the buildings".
+// Cause: Mapbox's houses were faded away, but ours under them were still left out (coveredByMb), so nobody drew them.
+const sq = (x, y, s = 1) => [[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]], feat = (r, p) => ({ type: "Feature", properties: p, geometry: { type: "Polygon", coordinates: [r] } });
+function houses(o) {
+  const scope = Object.assign({ hAdj: {}, lmList: [], lmKey: 0, mbHid: true, barHouses: [], lmBars: [], htiles: {}, ltiles: {}, window: {}, coveredByMb: () => true }, o);
+  const f = loadFunctions(["buildHouses", "centre", "inRing", "lmRoof"], scope); return { out: f.buildHouses().fc.features, scope };
+}
+test("where Mapbox's houses are faded away every house of ours is drawn, also under a Mapbox house", () => {
+  const ltiles = { a: { state: "done", fc: { features: [feat(sq(0, 0), { h: 7, c: "b", r: 1 }), feat(sq(3, 0), { h: 3, c: "k" })] } } };
+  assert.equal(houses({ ltiles }).out.length, 2, "this was 0 on 31 December");
+  assert.equal(houses({ ltiles, mbHid: false }).out.length, 0, "elsewhere Mapbox's house wins (no double houses)");
+});
+test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the lit slab", () => {
+  const f = feat(sq(0, 0), { h: 9, c: "b", r: 1 }), r = houses({ ltiles: { a: { state: "done", fc: { features: [f] } } }, lmBars: [{ f, pt: [0.5, 0.5] }, { f, pt: [0.2, 0.2] }], window: { HOUSES3D: { barH: (h) => h - 2 } } });
+  assert.equal(r.out.length, 1); assert.equal(r.out[0].properties.h, 7); assert.equal(f.properties.h, 9, "the data itself is not changed");
 });

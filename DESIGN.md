@@ -683,6 +683,13 @@ chat messages and reactions (user text) · the LIVE ticker lines (fun copy) · g
 Spel hub (🃏 👉 🙊 ⚖️ 🧠 👑) · takeovers, level-up and medal pop-ups (NOT the medal list: drawn badges since 13 Dec, O-12) · the drink picker (ANNAT) art · map pins and
 crowd badges (map agent) · toast body text (fun copy) · flags in place names (🇸🇪) · the "my night" state in the HUD pill.
 
+## Houses on the map (owner 1 Jan 2027)
+- One building = one solid. Parts that share a wall are merged; a lower part (a garage) keeps its height but never stands inside the house.
+- Roofs have the colour of the plain blocks, so the town looks the same far away and near. Walls are darker than the ground, roofs lighter.
+- Small homes: some Falu red, ochre or white walls, red tiles or black metal roofs, always mixed 30-40 % into the map colour. Never strong enough to look like data.
+- Yellow belongs to the bars. Windows are pale (#d9c49a) and few (30 % lit in the evening, 10 % at night). Only a house with a bar has a bright ground floor.
+- The sun stands in the south-west; each house throws a soft shadow to the north-east. Snow on the ground = white roofs.
+
 ## App-specific decisions
 
 - 2026-11-07 — Friends strip off the main map; "Ute ikväll" card in Grupper — owner: "the bottle caps are in the way".
