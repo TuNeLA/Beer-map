@@ -80,7 +80,7 @@ async function routes(page, me) {
       await page.waitForSelector(".pf-av.av-pf svg", { timeout: 6000 }).catch(() => {});
       ok("Profil hero shows the avatar SVG", await page.evaluate(() => !!document.querySelector(".pf-av.av-pf svg")));
       await shot(page, "profil");
-      await page.evaluate(() => document.querySelector(".pf-av.av-pf").click());
+      await page.evaluate(() => document.querySelector(".pf-av.av-pf .av-pen").click());   // figure (1 Jan 2027, owner): a tap on the person = it waves, the pen = the editor
       await page.waitForSelector(".ave-prev svg", { timeout: 5000 }).catch(() => {});
       ok("editor opens with a big preview", await page.evaluate(() => { const e = document.querySelector(".ave-prev"); return !!(e && e.querySelector("svg") && e.getBoundingClientRect().width >= 160); }));
       ok("one row of 23 parts", await page.evaluate(() => document.querySelectorAll(".ave-tab").length === 23));

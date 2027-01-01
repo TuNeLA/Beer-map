@@ -239,7 +239,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
       let p = null;
       if (pen && av) { const a = av.getBoundingClientRect(), b = pen.getBoundingClientRect(), cs = getComputedStyle(pen);
         const cx = b.left + b.width / 2 - (a.left + a.width / 2), cy = b.top + b.height / 2 - (a.top + a.height / 2);
-        p = { w: Math.round(b.width), h: Math.round(b.height), dist: Math.round(Math.hypot(cx, cy)), r: Math.round(a.width / 2), ang: Math.round(Math.atan2(cy, cx) * 180 / Math.PI), fs: cs.color, glyph: getComputedStyle(pen, "::before").maskImage || getComputedStyle(pen, "::before").webkitMaskImage }; }
+        p = { w: Math.round(b.width), h: Math.round(b.height), dist: Math.round(Math.hypot(cx, cy)), r: Math.round(a.width / 2), corner: [Math.round(b.left + b.width / 2 - a.right), Math.round(b.top + b.height / 2 - a.bottom)], ang: Math.round(Math.atan2(cy, cx) * 180 / Math.PI), fs: cs.color, glyph: getComputedStyle(pen, "::before").maskImage || getComputedStyle(pen, "::before").webkitMaskImage }; }
       return { empty, nested, kompisar, past: pastRow ? pastRow.textContent : null, evInFold, fade: fade ? { c: fade.content, h: fade.height, bg: fade.backgroundImage } : null, pen: p };
     });
     const fb = await page.evaluate(() => { const n = document.querySelector("#sheet-body .pf-name"); const b = n && n.querySelector(".mm-founder"); if (!b) return null; const r = b.getBoundingClientRect(), rn = n.getBoundingClientRect();
@@ -250,7 +250,8 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] G2 Profil: Tidigare event = one row in Mitt (not a card in Kompisar)`, !!pf.past && /3 event/.test(pf.past) && !pf.evInFold, pf);
     ok(`[${w}] G2 Profil: the sticky tabs end in a fade (labels never cut under them)`, !!pf.fade && pf.fade.c !== "none" && /gradient/.test(pf.fade.bg) && parseFloat(pf.fade.h) >= 12, pf.fade);
     ok(`[${w}] G5 pen badge: 32–36 px circle, glyph is the PNI edit mask (no text)`, !!pf.pen && pf.pen.w >= 32 && pf.pen.w <= 36 && pf.pen.w === pf.pen.h && /rgba\(0, 0, 0, 0\)|transparent/.test(pf.pen.fs) && /svg/.test(pf.pen.glyph || ""), pf.pen);
-    ok(`[${w}] G5 pen badge: centred on the avatar edge, lower right (45° ± 12°)`, !!pf.pen && Math.abs(pf.pen.dist - pf.pen.r) <= 6 && Math.abs(pf.pen.ang - 45) <= 12, pf.pen);
+    // figure (1 Jan 2027, owner): the round face became the whole person on a plate, so the pen sits on the lower right CORNER of the plate (was: 45 degrees on a circle)
+    ok(`[${w}] G5 pen badge: on the lower right corner of the plate (within 12 px)`, !!pf.pen && pf.pen.corner.every((d) => Math.abs(d) <= 12), pf.pen);
     // the Tidigare event list sheet: one list, no emoji, place once
     await page.evaluate(() => { const r = [...document.querySelectorAll("#sheet-body .pn-pf .ds-row")].find((x) => /Tidigare event/.test(x.textContent)); if (r) r.click(); }); await wait(page, 1200);
     const all = await page.evaluate(() => { const rows = [...document.querySelectorAll("#sheet-body .evg-prow")]; const l = document.querySelector("#sheet-body .evg-plist");

@@ -13,7 +13,7 @@ function load(extra) {
     document: { addEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } }, U: { esc: String, n1: (s) => s, ls: { get: () => null, set() {} } }, I18N: { lang: "sv" }, PN: { mod() {} } };
   w.window = w; Object.assign(w, extra || {});
   const ctx = vm.createContext(w);
-  for (const f of ["avatar.js", "hockey-shirts.js", "unlock-parts.js", "avatar-parts3.js", "avatar-figure.js"]) {
+  for (const f of ["avatar.js", "hockey-shirts.js", "unlock-parts.js", "avatar-parts3.js", "avatar-figure.js", "figure-pin.js", "avatar-looks.js", "figure-ui.js", "avatar-rooms.js", "groupic.js"]) {
     const p = path.join(DOCS, "js", f);
     if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f });
   }
@@ -47,4 +47,129 @@ test("A: brows and eyes that are only lines can be seen on each real skin tone",
     for (const ey of [1, 3, 11, 16, 17, 18]) { const c = Math.max(...added(A, { ...BASE, sk, ck: 1 }, "ey", ey, 6).filter((x) => x !== "#6fc3ff").map((x) => contrast(x, A.PAL.SKIN[sk]))); if (!(c >= 2.3)) bad.push("skin " + sk + " eyes " + ey + " " + c.toFixed(2)); }
   }
   assert.deepEqual(bad, []);
+});
+
+/* ---------- the whole figure (B) ---------- */
+// well formed = every tag closes in order, attributes are quoted, ids are unique, each url(#id) exists, no broken number
+function check(svg, name) {
+  const st = [], ids = new Set(); let m, last = 0; const re = /<(\/?)([a-zA-Z]+)((?:\s+[\w:-]+="[^"<]*")*)\s*(\/?)>/g;
+  while ((m = re.exec(svg))) {
+    assert.ok(!/[<>]/.test(svg.slice(last, m.index)), name + ": broken tag near " + svg.slice(last, last + 60)); last = re.lastIndex;
+    if (m[1]) assert.equal(st.pop(), m[2], name + ": wrong close tag"); else if (!m[4]) st.push(m[2]);
+    const id = / id="([^"]+)"/.exec(m[3]); if (id) { assert.ok(!ids.has(id[1]), name + ": double id " + id[1]); ids.add(id[1]); }
+  }
+  assert.equal(st.length, 0, name + ": tag not closed"); assert.equal(last, svg.length, name + ": text after the end");
+  for (const u of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.has(u[1]), name + ": no id " + u[1]);
+  assert.ok(!/undefined|NaN|null|\[object/.test(svg), name + ": bad value");
+}
+const norm = (h) => h.replace(/\bav\d+\w*/g, "i");
+const low = (h) => { const i = h.indexOf('<g class="fg-lo">'); return norm(h.slice(i, h.indexOf('<g class="fg-up"', i))); };   // legs and shoes
+
+test("B: every part, in every slot, gives a well formed figure (big, small, with the second face)", () => {
+  const w = load(), A = w.AVATAR, F = w.PN.figure; let n = 0;
+  for (const k of A.SLOTS) for (let i = 0; i <= A.MAX[k]; i++) { const s = { ...BASE, [k]: i }; check(F.svg(s, { r: 9 }), k + i); check(F.make(s, { live: 1, small: true }).html, "small " + k + i); n++; }
+  for (let tm = 1; tm <= 22; tm++) { check(F.svg({ ...BASE, tm }, {}), "hockey shirt " + tm); n++; }
+  assert.ok(n > 300, "parts " + n);
+});
+test("B: every top x every pose x every mood is well formed, and the hands stay inside the picture", () => {
+  const w = load(), F = w.PN.figure, poses = Object.keys(F.POSE);
+  for (let up = 0; up <= w.AVATAR.MAX.up; up++) for (const pose of poses) check(F.svg({ ...BASE, up, hi: up % 18 }, { pose }), "top " + up + " " + pose);
+  for (const mood of Object.keys(F.MOOD)) for (const sk of SKINS) check(F.svg({ ...BASE, sk }, { mood }), mood + sk);
+  for (const b of F.BODY) for (const p of Object.values(F.POSE)) for (const k of [p[0], p[1]]) assert.ok(100 + b.sw - 5 + F.ARMS[k][1][0] + b.out + 9 <= 196, "hand of " + k);
+});
+test("B: the trousers and the shoes belong to the clothes: no mood, pose or hat changes them", () => {
+  const F = load().PN.figure;
+  for (const up of [0, 1, 2, 13, 16, 18, 19, 20]) for (const sk of [9, 16]) {
+    const s = { ...BASE, sk, up, uc: up % 9 }, one = low(F.svg(s, {}));
+    for (const mood of Object.keys(F.MOOD)) assert.equal(low(F.svg(s, { mood })), one, "top " + up + " mood " + mood);
+    assert.equal(low(F.svg({ ...s, hw: 3, gl: 2 }, { pose: "vinka" })), one, "top " + up + " with a hat and glasses");
+  }
+});
+test("B: store build and shared picture: no alcohol in the hand, and no glass at all on a shared picture", () => {
+  const F = load().PN.figure, same = (hi, dry) => norm(F.svg({ ...BASE, hi }, { dry })) === norm(F.svg({ ...BASE, hi: 0 }, { dry }));
+  for (const hi of [1, 2, 6, 11, 13, 14]) { assert.ok(same(hi, 1), "store: item " + hi + " is gone"); assert.ok(same(hi, 2), "shared picture: item " + hi + " is gone"); assert.ok(!same(hi, 0), "normal: item " + hi + " is there"); }
+  for (const hi of [7, 16]) { assert.ok(same(hi, 2), "shared picture: cup " + hi + " is gone"); assert.ok(!same(hi, 1), "store: coffee and water stay (" + hi + ")"); }
+  assert.ok(!same(5, 2), "the guitar may stay");
+});
+test("B: what a friend does -> the pose: a rough position has no figure, safety comes before party, a pose is never saved", () => {
+  const P = load().PN.figure.poseFor;
+  assert.equal(P({ approx: true, toast: true }), null); assert.equal(P({ ghost: true, arrivedMin: 1 }), null);
+  assert.equal(P({ home: true, toast: true }).pose, "sitta"); assert.equal(P({ walkHome: true, toast: true }).pose, "ga"); assert.equal(P({ driver: true, toast: true }).prop, "nyckel");
+  assert.equal(P({ toast: true }).pose, "skal"); assert.equal(P({ arrivedMin: 3 }).pose, "vinka"); assert.equal(P({ arrivedMin: 30, seed: 1 }).pose, "ficka"); assert.equal(P({}).pose, "sta");
+});
+test("B: nobody gets a random face: a person with no character = a wooden person with the initial, my own empty place = a dashed line", () => {
+  const F = load().PN.figure, a = F.blank({ c: "#4ade80", letter: "N" }), b = F.blank({ dash: "#ffc24d" });
+  check(a, "wooden"); check(b, "dashed"); assert.match(a, />N<\/text>/); assert.ok(!/<text/.test(b) && /stroke-dasharray/.test(b)); check(F.blank({ letter: "<&" }), "a letter that is a sign");
+});
+
+/* ---------- the group picture (C) ---------- */
+test("C: the places on the group picture: 1 to 10 people, all inside the picture, side by side, one person is big", () => {
+  const G = load().PN.groupPic, body = (q) => q.h * 30 / 214;   // half the width of a person
+  assert.equal(G.places(25).length, 10); assert.equal(G.places(0).length, 1);
+  for (let n = 1; n <= 10; n++) {
+    const P = G.places(n); assert.equal(P.length, n);
+    for (const q of P) { assert.ok(q.x - body(q) > 8 && q.x + body(q) < 1072, n + " people: inside, x " + q.x); assert.ok(q.y - q.h * 206 / 214 > 300 && q.y <= 1200, n + " people: under the lamps, on the ground"); }
+    for (const back of [0, 1]) { const r = P.filter((q) => (q.back | 0) === back).map((q) => q.x).sort((x, y) => x - y); for (let i = 1; i < r.length; i++) assert.ok(r[i] - r[i - 1] >= 2 * body(P[P.length - 1]) + 4, n + " people: nobody stands on another person"); }
+  }
+  assert.ok(G.places(1)[0].h > G.places(5)[0].h * 1.4);
+});
+
+/* ---------- the editor (D) ---------- */
+test("D: the four rooms hold every part of the editor exactly once", () => {
+  const w = load(), all = w.PN.rooms.ROOMS.flatMap((r) => [...r[4]]), src = fs.readFileSync(path.join(DOCS, "js", "avatar.js"), "utf8"), tabs = src.slice(src.indexOf("var TABS = ["), src.indexOf("// avt07: ONE row of parts"));
+  const keys = [...tabs.matchAll(/\["(\w\w)", "[^"]+", "[^"]+"/g)].map((m) => m[1]);
+  assert.equal(new Set(all).size, all.length, "no part is in two rooms"); assert.equal(all.length, 23);
+  for (const k of ["sk", "fs", "ey", "ec", "br", "ns", "mt", "ck", "fm", "fp", "er", "hr", "hc", "fh", "hw", "gl", "up", "uc", "nk", "md", "hi", "bg", "fr"]) { assert.ok(all.includes(k), "room for " + k); assert.ok(keys.includes(k) || k === "bg", "the editor has " + k); }
+  for (const r of w.PN.rooms.ROOMS) assert.ok(r[4].includes(r[3]), "the first part of " + r[0] + " is in the room");
+});
+test("D: Angra: each new look is one step, a finger on the colour picker is one step, 20 steps at most", () => {
+  const { note } = load().PN.rooms, s = { cur: JSON.stringify({ up: 1 }), hist: [], own: "", ownT: 0 }, put = (o, t) => note(s, JSON.stringify(o), t);
+  assert.equal(put({ up: 1 }, 0), false); assert.equal(s.hist.length, 0);
+  put({ up: 2 }, 10); put({ up: 3 }, 20); assert.equal(s.hist.length, 2); assert.equal(s.hist[1], '{"up":2}');
+  put({ up: 3, ux: 5 }, 1000); put({ up: 3, ux: 6 }, 1100); put({ up: 3, ux: 9 }, 1200); assert.equal(s.hist.length, 3, "three values of one colour = one step"); assert.equal(s.hist[2], '{"up":3}');
+  put({ up: 3, ux: 10 }, 9000); assert.equal(s.hist.length, 4, "later = a new step");
+  for (let i = 0; i < 40; i++) put({ up: i, uc: 1 }, 10000 + i); assert.equal(s.hist.length, 20);
+});
+test("D: a saved outfit changes only the clothes, and a part that is locked now stays as it was", () => {
+  const w = load(), R = w.PN.rooms, f = { r: 1, m: [], n: 0 }, me = { ...BASE, up: 1, uc: 3, hw: 0, nk: 0, gl: 1, hi: 1 };
+  const fit = JSON.parse(JSON.stringify(R.worn({ ...me, up: 18, uc: 9, nk: 1, nl: 1 }))); assert.deepEqual(Object.keys(fit).sort(), ["nk", "nl", "uc", "up"]);
+  const on = R.wear({ ...me }, fit, f); assert.equal(on.up, 18); assert.equal(on.nl, 1);
+  for (const k of ["sk", "hr", "ey", "gl", "hi", "bg"]) assert.equal(on[k], me[k], k + " stays");
+  const lockedHat = Array.from({ length: w.AVATAR.MAX.hw }, (_, i) => i + 1).find((i) => !w.AVATAR.usable("hw", i, f)); assert.ok(lockedHat > 0);
+  assert.equal(R.wear({ ...me }, { hw: lockedHat, up: 2 }, f).hw, 0, "a locked hat is not put on"); assert.equal(R.wear({ ...me }, { up: 999 }, f).up, 1, "a broken number is not put on");
+  const bk = R.wear({ ...me, tm: 4, ux: 7 }, { up: 2, uc: 1 }, f); assert.ok(!("tm" in bk) && !("ux" in bk), "the hockey shirt and the own colour go away");
+});
+test("D: the whole outfits and the people to start from use real parts; people only use parts that nobody has to earn", () => {
+  const w = load(), A = w.AVATAR, K = w.PN.looks, real = (o, n) => { for (const [k, v] of Object.entries(o)) if (k in A.MAX) { assert.ok(Number.isInteger(v) && v >= 0 && v <= A.MAX[k], n + " " + k + v); assert.ok(!A.isRetired(k, v), n + " uses an old part " + k + v); } };
+  assert.ok(K.OUTFITS.length >= 24 && new Set(K.OUTFITS.map((x) => x.id)).size === K.OUTFITS.length);
+  for (const x of K.OUTFITS) { real(x.w, x.id); assert.ok(x.t[0] && x.t[1]); assert.ok(A.contrastOk({ ...BASE, ...x.w }), x.id + ": the clothes stand out from the background"); }
+  for (const p of K.PEOPLE) { real(p.a, p.t[0]); for (const k of A.SLOTS) assert.ok(!A.lockOf(k, p.a[k] | 0), p.t[0] + ": " + k + (p.a[k] | 0) + " is locked for a new person"); }
+  assert.ok(new Set(K.PEOPLE.map((p) => p.a.sk)).size >= 7, "many skin tones");
+  const open = w.PN.rooms.outfits({ ...BASE, bg: 3 }, { r: 1, m: [] }, {}); assert.ok(open.length >= 8, "a new person has outfits too: " + open.length);
+  for (const x of open) for (const k of ["up", "uc", "nk", "hw"]) assert.ok(x.w[k] === 0 || A.usable(k, x.w[k], { r: 1, m: [] }), x.id + " " + k);
+  assert.equal(w.PN.rooms.outfits(BASE, { r: 1, m: [] }, { up: 1 }).length, 0, "the top is kept: no whole outfit");
+});
+
+/* ---------- the figure on the map (F): only the picture, js/mapart.js connects it ---------- */
+function fakes(o) {   // a canvas and an Image that write down what is drawn
+  const log = []; let open = 0, most = 0;
+  const canvas = () => { const c = { width: 0, height: 0 }; c.getContext = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : k === "getImageData" ? (x, y, w, h) => ({ width: w, height: h }) : (...a) => { log.push([k, ...a]); }, set: (t, k, v) => { t[k] = v; log.push(["set " + String(k), v]); return true; } }); return c; };
+  function Image() { const im = this; Object.defineProperty(im, "src", { set(v) { log.push(["load", decodeURIComponent(v)]); open++; most = Math.max(most, open); setTimeout(() => { open--; (o && o.fail ? im.onerror : im.onload)(); }, 2); } }); }
+  return { log, most: () => most, w: { Image, devicePixelRatio: 3, requestIdleCallback: (f) => setTimeout(f, 0), document: { addEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; }, createElement: canvas } } };
+}
+test("F: PN.figure.pin: a rough position gives no picture, each person is drawn once, one at a time, the edge is white", async () => {
+  const k = fakes(), w = load(k.w), F = w.PN.figure, S = { ...BASE, up: 2 };
+  assert.equal(await F.pin(S, F.poseFor({ approx: true }), 64), null); assert.equal(await F.pin(null, "sta", 64), null); assert.equal(k.log.length, 0, "nothing was drawn for a rough position");
+  const [a, b, c] = await Promise.all([F.pin(S, "sta", 64, { ring: "#3ddc84" }), F.pin(S, F.poseFor({ arrivedMin: 2 }), 64), F.pin(S, "sta", 64, { ring: "#3ddc84" })]);
+  assert.equal(a, c, "the same person, pose and size = the same picture"); assert.notEqual(a.id, b.id); assert.equal(k.log.filter((x) => x[0] === "load").length, 2); assert.equal(k.most(), 1, "one at a time");
+  assert.equal(a.ratio, 3); assert.equal(a.data.width, a.w * 3); assert.equal(a.data.height, a.h * 3); assert.ok(a.h >= 64 && a.h <= 70 && a.w <= 56, a.w + " x " + a.h); assert.ok(a.foot > 58 && a.foot < a.h - 2, "the ring is in the picture");
+  assert.ok(k.log.some((x) => x[0] === "set globalCompositeOperation" && x[1] === "source-in") && k.log.some((x) => x[0] === "set fillStyle" && x[1] === "#fff") && k.log.some((x) => x[0] === "set strokeStyle" && x[1] === "#3ddc84"));
+  check(k.log.find((x) => x[0] === "load")[1].replace(/^data:[^,]*,/, ""), "the drawing of the pin");
+});
+test("F: PN.figure.pin: nobody reaches outside the cut, a picture error keeps the old face, the store build has no glass", async () => {
+  const k = fakes({ fail: true }), w = load(k.w), F = w.PN.figure, P = F.pinPlan(64), body = F.BODY[0];
+  for (const [n, p] of Object.entries(F.POSE)) for (const q of [p[0], p[1]]) assert.ok(body.sw - 5 + Math.max(F.ARMS[q][0][0], F.ARMS[q][1][0]) + (F.ARMS[q][1][1] > 0 ? body.out : 0) + 9 <= 100 - P.x0 + 1, n + " " + q);
+  assert.equal(await F.pin(BASE, "sta", 64), null); assert.equal(await F.pin(BASE, "sta", 64), null); assert.equal(k.log.filter((x) => x[0] === "load").length, 2, "an error is not kept: the next time it tries again");
+  assert.ok(F.pinPlan(44).small && !F.pinPlan(64).small); assert.equal(F.pinPlan(999).size, 160);
+  const s = fakes(), v = load({ ...s.w, OLNU_STORE: true }); await v.PN.figure.pin({ ...BASE, hi: 1 }, "skal", 64); assert.ok(!/rgba\(220,240,255/.test(s.log.find((x) => x[0] === "load")[1]), "no beer glass");
 });
