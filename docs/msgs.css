@@ -66,6 +66,8 @@ html body.sk-on .hf-banner,html body.chief-on .hf-banner,html body.fm-on .hf-ban
 #rally .rl-x svg{width:20px;height:20px}
 /* "Kolla till Oskar" is care, not fun: a row over the dock never hides it (polish2.css hides every card while Skåltimmen or the film is up) */
 #dl-cap.dl-cap.af-med-cap.dl-in{opacity:1 !important;pointer-events:auto}
+/* the beta notice stands in the same place and stays until it is answered: it makes room while the care card is there */
+body:has(#dl-cap.af-med-cap.dl-in) #pnlog-note{display:none}
 /* Kvällens vad: the face of the friend */
 .mo-av.has{overflow:hidden;background:var(--ds-raised)}
 .mo-av>.bm-av{display:block;width:36px;height:36px;object-fit:cover}
