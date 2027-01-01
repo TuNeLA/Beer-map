@@ -25,9 +25,9 @@ class El {
 async function app(o = {}) {
   const ls = {}, opened = [], body = new El("body"), now = Date.parse("2027-01-01T19:30:00+01:00"), me = o.me || LUDVIKA, file = (u) => new URL(String(u).replace(/^\.\//, ""), DOCS);
   class Clock extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
-  const win = { I18N: { lang: o.lang || "sv", L: (s, e) => (o.lang === "en" ? e : s), add() {}, t: (k) => k }, localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = v; }, removeItem() {} }, navigator: { onLine: true, userAgent: "x" }, location: { search: "", hash: "", href: "http://x/" },
+  const win = { I18N: { lang: o.lang || "sv", L: (s, e) => (o.lang === "en" ? e : s), add() {}, t: (k) => k }, localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = v; }, removeItem() {} }, navigator: { onLine: !o.offline, userAgent: "x" }, location: { search: "", hash: "", href: "http://x/" },
     history: { state: null, pushState() {}, back() {} }, innerHeight: 844, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), setTimeout, clearTimeout, setInterval: (f, m) => { const t = setInterval(f, m); t.unref(); return t; }, clearInterval, console, Promise, Intl, isFinite, Math, JSON, Date: Clock,
-    fetch: (u) => { const p = file(u); return Promise.resolve(fs.existsSync(p) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(p, "utf8")) } : { ok: false, status: 404 }); },
+    fetch: (u) => { const p = file(u); return Promise.resolve(fs.existsSync(p) && !(o.offline && /place/.test(String(u))) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(p, "utf8")) } : { ok: false, status: 404 }); },
     document: { createElement: (t) => new El(t), createTextNode: (t) => ({ textContent: t }), body, head: new El("head"), documentElement: new El("html"), getElementById: () => null, querySelectorAll: () => [], querySelector: () => null, addEventListener() {}, removeEventListener() {}, visibilityState: "visible" },
     PNI: { svg: () => "" }, SPORT: { pubs: () => [] }, EVSHEET: { _cache: () => ({ rows: o.events || [] }), _inTime: (e, t) => t === "tonight", openDetail: (id) => opened.push("event " + id), open: () => opened.push("events") },
     SYSTEMET: { cardText: (s) => ({ title: "Systembolaget", state: "" }), openNearest: () => opened.push("sb") } };
@@ -110,6 +110,11 @@ test("nothing typed: words to tap, and only words that have an answer", async ()
   a.list.querySelectorAll(".bs-chip")[2].fire("click"); await new Promise((r) => setTimeout(r, 260)); const m = a.look(); assert.match(m.heads[0], /^Matcher nära dig · [12]$/); assert.equal(a.inp.value, "Match");
   const t = await a.ask("leksand"); assert.ok(t.heads.includes("På gång i Leksand")); assert.ok(t.rows.some((x) => /^Leksands IF/.test(x.t)) && !t.rows.some((x) => /^Arsenal/.test(x.t)));
   assert.ok(!chips(await app()).includes("Match"));
+});
+
+test("offline: no 'Ingen pizza' when the app could not look; the bars of bars.json are still found", async () => {
+  const a = await app({ offline: true }), r = await a.ask("pizza"); assert.match(r.says[0] || "", /^Du är offline/); assert.ok(!/Ingen pizza/.test(r.says.join()));
+  const p = await a.ask("pitch"); assert.match(p.rows[0].t, /^Pitchers/);
 });
 
 test("the rules: two swapped letters are one error; short words must be right; a word is a need from 4 letters", async () => {

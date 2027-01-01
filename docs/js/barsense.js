@@ -261,9 +261,11 @@
 
   /* ---------- the groups ---------- */
   var got = {}, opened = {}, nowQ = "";   // got: answers that had to be loaded, by need and place (5 min)
+  function OFF() { return L("Du är offline. Appen vet inte vilka ställen som finns här.", "You are offline. The app does not know the places here."); }
+  function offline() { return !!(W.navigator && W.navigator.onLine === false); }
   function load(key, fn, again) {
     var g = got[key]; if (g && Date.now() - g.at < 3e5) return g.l;
-    if (!g || g.at) { got[key] = { at: 0, l: null }; fn().then(function (l) { got[key] = { at: Date.now(), l: l }; again(); }, function () { got[key] = { at: Date.now() - 27e4, l: [] }; again(); }); }
+    if (!g || g.at) { got[key] = { at: 0, l: null }; fn().then(function (l) { got[key] = { at: Date.now() - (offline() && !l.length ? 285e3 : 0), l: l }; again(); }, function () { got[key] = { at: Date.now() - 27e4, l: [] }; again(); }); }
     return null;
   }
   function area(K, town) {
@@ -305,7 +307,9 @@
   }
   // nothing in reach: one plain sentence, and the nearest one as a row
   function none(K, n, p, a, r) {
-    var ul = K.ui.list, x = null, txt = L(n.no[0], n.no[1]) + (p.town ? L(" i ", " in ") + p.town.name : L(" inom 15 km", " within 15 km")) + ".";
+    var ul = K.ui.list, x = null;
+    if (offline() && (n.food || n.cu)) { ul.appendChild(line(OFF())); return; }   // never "Ingen pizza" when we could not look
+    var txt = L(n.no[0], n.no[1]) + (p.town ? L(" i ", " in ") + p.town.name : L(" inom 15 km", " within 15 km")) + ".";
     if (p.need === "open" || n.lib) {   // no open bar that we know, no beer bar: the bars that are here, with what we know about their hours
       var l = sortHits(bars15(a.c).filter(function (h) { return !foodType(h.bar); })); ul.appendChild(line(txt));
       if (l.length) { ul.appendChild(K.head(L("Krogar", "Bars") + a.t)); rows(K, l, r, { me: a.o.me, far: a.o.far, ask: 1 }, "need", 4); } return;
@@ -333,7 +337,7 @@
       .map(function (x) { return { bar: x.bar, d: x.d, st: hoursOf(x.bar), n: K.people(cr.per, cr.cis, x.bar) }; }).sort(function (x, y) { return y.n - x.n || rank(x) - rank(y) || x.d - y.d; });
     var food = !l.length, f = food ? load("town@" + c.name, function () { return foodIn({ food: 1 }, c, K.norm, NEAR); }, K.again) : null; if (food) l = f || [];
     ul.appendChild(K.head((food ? L("Ställen i ", "Places in ") : L("Krogar i ", "Bars in ")) + c.name + (l.length && l.length < 100 ? " · " + l.length : "")));
-    if (food && !f) ul.appendChild(line(L("Letar …", "Looking …"))); else if (!l.length) ul.appendChild(line(L("Vi känner inte till något ställe här.", "We know no place here.")));
+    if (food && !f) ul.appendChild(line(L("Letar …", "Looking …"))); else if (!l.length) ul.appendChild(line(offline() ? OFF() : L("Vi känner inte till något ställe här.", "We know no place here.")));
     rows(K, l, r, { far: 1 }, "town", 5); paintTownEvents(K, c, r); r.n = Math.max(r.n, 4);
     ul.appendChild(act(L("Visa " + c.name + " på kartan", "Show " + c.name + " on the map"), me && me.me && K.dist(me, c) > 2000 ? K.km(K.dist(me, c)) + L(" bort", " away") : "", "map", function () { K.close(function () { K.goTo(c.lat, c.lng, 14); }); }, "bs-slim"));
   }
@@ -381,7 +385,7 @@
     if (names.length) paintNames(K, names);
     if (names.length < 3) K.places();
     if (g.length) {
-      if (W.navigator && W.navigator.onLine !== false) K.say("");
+      if (!offline()) K.say("");
       var ul = K.ui.list, top = ul.firstChild, put = function (e) { if (top) ul.insertBefore(e, top); else ul.appendChild(e); }; cr = K.crowd();
       put(K.head(L("Menade du ", "Did you mean ") + short(g[0].bar.name) + "?")); g.forEach(function (h) { put(named(K, h, cr, K.origin())); });
     }

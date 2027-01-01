@@ -48,6 +48,9 @@ async function cards(browser, vp) {
   ok(`${w} 800 m away: the amber button says when I come, beside it Visa vägen`, c && c.near === "out" && /^På väg · (5|10|15|20|30) min$/.test(c.amber[0] || "") && c.t.includes("Visa vägen") && c.t.includes("Checka in ändå"), c); ok(`${w} 800 m away: 44 px, nothing cut, one amber button`, fine(c), c);
   const way = c && c.b.find((x) => x.t === "Visa vägen"); ok(`${w} Visa vägen = a link to the map app, on foot`, way && /^https:\/\/(maps\.apple\.com|www\.google\.com\/maps)\//.test(way.href) && /walking|dirflg=w/.test(way.href), way);
   if (w === 390) {
+    const low = (k) => page.evaluate((k) => { const b = document.querySelector('.leaflet-popup .bh-low [data-bh="' + k + '"]'); if (b) b.click(); return !!b; }, k), chips = () => page.evaluate(() => [...document.querySelectorAll(".leaflet-popup .eta-chip")].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)));
+    await low("time"); await wait(page, 300); const open5 = await chips(); await low("time"); await wait(page, 300); const shut0 = await chips();
+    ok(`"Annan tid" opens the five times (44 px) and closes them again`, open5.length === 5 && open5.every((h) => h >= 44) && shut0.length === 0, { open5, shut0 });
     const min = +/(\d+) min/.exec(c.amber[0])[1]; await page.evaluate(() => document.querySelector('.leaflet-popup [data-bh="eta"]').click()); await page.waitForFunction(() => window.__sent.length > 0, null, { timeout: 5000 }).catch(() => {}); await wait(page, 600); await calm(page); const t = await page.evaluate(() => document.querySelector(".leaflet-popup .pp-act").innerText), sent = await page.evaluate(() => window.__sent); await shot(page, w + "-card-told");
     ok(`one tap tells the group the same minutes as the button says`, sent.length === 1 && sent[0].p_minutes === min && sent[0].p_bar_id === PARMA, sent); ok(`the card answers: when I am there, and no second "På väg" button`, /framme om \d+ min/i.test(t) && !/På väg · \d+ min/.test(t), t);
   }
@@ -63,6 +66,9 @@ async function cards(browser, vp) {
     await both(OPEN); await me(page, AT.m140); await card(page, PARMA); const a = await box(page); await me(page, AT.m160);
     const again = await page.evaluate((id) => { const d = document.createElement("div"); d.innerHTML = PNDS._A().barPopup(BARS.byId(id), []); const e = d.querySelector(".pp-act"); return e && e.getAttribute("data-near"); }, PARMA);
     ok("140 m, then 160 m with the card open: the buttons stay", a && a.near === "in" && again === "in", { a: a && a.near, again }); await card(page, PARMA); const b = await box(page); ok("the next card knows the new distance", b && b.near === "out", b && b.near);
+    await both(OPEN); await me(page, AT.out); await page.evaluate(() => { const x = [...document.querySelectorAll(".leaflet-popup .eta-x")].filter((e) => e.getClientRects().length)[0]; if (x) x.click(); }); await card(page, PARMA);
+    await page.evaluate(() => { const b = document.querySelector('.leaflet-popup .bh-low [data-bh="ci"]'); if (b) b.click(); }); await page.waitForFunction(() => document.querySelector(".leaflet-popup .pp-act .ci-out"), null, { timeout: 6000 }).catch(() => {}); await wait(page, 500); await calm(page); const i = await box(page);
+    ok(`"Checka in ändå" checks me in: Checka ut + Bjud in hit, no "På väg"`, i && i.t.some((t) => /Checka ut/.test(t)) && i.t.includes("Bjud in hit") && !i.t.some((t) => /På väg|Visa vägen/.test(t)), i && i.t);
   }
   ok(`${w} cards: no page errors`, errs.length === 0, errs); await ctx.close();
 }
