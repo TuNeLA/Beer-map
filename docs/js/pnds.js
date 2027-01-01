@@ -930,68 +930,20 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 /* ds08 screens END */
-/* ds10 motion START — (1) endless loops stop after 3 cycles (spinners / loading skeletons excepted), on every element incl. map
-   pins, without touching their code (Web Animations API); (2) ÖL! squash + spring + foam + count ticks up; (3) sub-screens slide
-   on the X axis; (4) tab / segment marker slides, new pane fades through; (5) DOM people pins pop in once; (6) bar sheet slides
+/* ds10 motion START — (1) endless loops go on (owner 13 Nov: no stop after 3 cycles, "the pulse makes the app feel alive");
+   (2) ÖL!: one press; (3) sub-screens slide on the X axis; (4) tab / segment marker slides, new pane fades through; (5) DOM people pins pop in once; (6) bar sheet slides
    down on close; (7) toast leaves in 150 ms; (8) LIVE ticker: tap = stop / go. Reduced motion: none of it. */
 (function () {
   "use strict";
   var W = window;
   function reduced() { try { return !!(W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
-  /* 1. loops: 3 cycles, then still */
-  var LOOP_OK = /spin|load|skel|shim|busy|wait|breath|rot|smBreath/i;
-  function stopLoops() {
-    return;   // owner 13 Nov 16:50: NO 3-cycle stop ("rules are meant to be broken"; the pulse makes the app feel alive). Reduced motion still stops everything.
-    if (!document.getAnimations || document.hidden) return;
-    try {
-      document.getAnimations().forEach(function (a) {
-        var ef = a.effect; if (!ef || !ef.getTiming) return;
-        var t = ef.getTiming(); if (t.iterations !== Infinity) return;
-        var name = a.animationName || "", tg = ef.target;
-        if (LOOP_OK.test(name) || (tg && tg.closest && tg.closest(".busy, [aria-busy=true], .sm-skel, .spinner"))) return;
-        ef.updateTiming({ iterations: 3 });
-      });
-    } catch (e) {}
-  }
-  // timers B10: stopLoops() returns at once since 13 Nov (owner): no 1.5 s timer and no listener for it any more
-  /* 2. ÖL! press */
-  function foam(btn) {
-    if (reduced()) return;
-    var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.3;
-    for (var i = 0; i < 7; i++) {
-      var f = document.createElement("i"), a = -Math.PI / 2 + (i - 3) * 0.38, d = 46 + (i % 3) * 14;
-      f.className = "pn-foam"; f.setAttribute("aria-hidden", "true");
-      f.style.left = cx + "px"; f.style.top = cy + "px";
-      f.style.setProperty("--dx", Math.round(Math.cos(a) * d) + "px"); f.style.setProperty("--dy", Math.round(Math.sin(a) * d) + "px");
-      document.body.appendChild(f);
-      setTimeout(function (x) { return function () { x.remove(); }; }(f), 460);
-    }
-  }
+  /* 2. ÖL!: the press. One element: it sinks under the finger and comes back (pnds.css .pn-squash, .pn-rel; a tap that counts = juice.css
+     jcPop). The bubbles are js/juice.js only: it knows the store build, and a tap on "Ångra" is no party. */
   function beer() {
-    var b = document.getElementById("btn-beer"); if (!b || b._pn10) return; b._pn10 = true;
-    b.addEventListener("pointerdown", function () { if (reduced() || b.disabled) return; b.classList.remove("pn-spring"); b.classList.add("pn-squash"); });
-    var up = function () { if (!b.classList.contains("pn-squash")) return; b.classList.remove("pn-squash"); b.classList.add("pn-spring"); setTimeout(function () { b.classList.remove("pn-spring"); }, 320); };
+    var b = document.getElementById("btn-beer"), t = 0; if (!b || b._pn10) return; b._pn10 = true;
+    b.addEventListener("pointerdown", function () { if (b.disabled) return; b.classList.remove("pn-rel"); b.classList.add("pn-squash"); });
+    var up = function () { if (!b.classList.contains("pn-squash")) return; b.classList.remove("pn-squash"); b.classList.add("pn-rel"); clearTimeout(t); t = setTimeout(function () { b.classList.remove("pn-rel"); }, 240); };
     b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("pointerleave", up);
-    b.addEventListener("click", function () { if (!b.disabled) foam(b); });
-  }
-  /* count ticks up: any number node in .pn-tick-n / the HUD out-count, when it grows */
-  function tickNum(el, from, to) {
-    if (reduced() || !(to > from) || to - from > 500) return;
-    var t0 = 0, dur = 300;
-    el._pnTick = true;
-    function f(ts) { if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = String(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(f); else el._pnTick = false; }
-    requestAnimationFrame(f);
-  }
-  function watchCounts() {
-    document.querySelectorAll("#hud-count b, #hud-n, .hud-ute b, .ute-n, .pn-tick-n").forEach(function (el) {
-      if (el._pn10) return; el._pn10 = true; var last = parseInt(el.textContent, 10);
-      new MutationObserver(function () {
-        if (el._pnTick) return;
-        var v = parseInt(el.textContent, 10);
-        if (isFinite(v) && isFinite(last) && v > last) tickNum(el, last, v);
-        last = v;
-      }).observe(el, { childList: true, characterData: true, subtree: true });
-    });
   }
   /* 3. sub-screens: shared axis X */
   function axis() {
@@ -1101,7 +1053,7 @@
     });
   }
   function start() {
-    beer(); axis(); ticker(); watchCounts();
+    beer(); axis(); ticker();
     if (W.MutationObserver) {
       var t = 0;
       new MutationObserver(function (ms) {
@@ -1110,18 +1062,17 @@
           m.addedNodes.forEach(function (n) { add.push(n); });
           m.removedNodes.forEach(function (n) {
             if (n.nodeType !== 1) return;
-            if (n.classList.contains("olnu-sheet")) ghost(n);
+            if (n.classList.contains("olnu-sheet") && !n.isConnected) ghost(n);   // still in the page = an OPENING card on its way from the map to the page (1 Jan 2027: each one had a copy that slid down beside it)
             if (n.classList.contains("toast")) toastOut(n);
           });
           if (m.type === "attributes" && m.target.classList && m.target.classList.contains("toast") && m.target.hidden) toastOut(m.target);
         });
         if (add.length) pins(add);
-        clearTimeout(t); t = setTimeout(function () { noteToasts(); beer(); ticker(); watchCounts(); }, 200);
+        clearTimeout(t); t = setTimeout(function () { noteToasts(); beer(); ticker(); }, 200);
       }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
     }
     var hook = function () { var m = W.__map; if (!m || !m.on) return false; if (!m._pn10) { m._pn10 = true; m.on("popupopen", barOpen); } return true; };
     if (!hook()) { var iv = setInterval(function () { if (hook()) clearInterval(iv); }, 500); }
-    stopLoops();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

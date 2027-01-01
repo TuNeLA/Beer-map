@@ -3158,6 +3158,14 @@ Owner 2026-11-07: "We have to move everything to Mapbox on this release." + decl
   the heat fades to 0.12, arena chips hide, 📍 my-place pins are icon only, call-out labels hide, Mapbox place labels 65 %.
 - `MBX.nearbyPlaces(lat, lng, { maxM, max, maxPlaces, places, waitMs })` → Promise `[{ bar, d, place }]`: bars then
   restaurants / cafés / fast food near a spot, nearest first, from loaded data (waits for the place tiles of that spot).
+- The camera (js/mapfeel.js, 1 Jan 2027): `map.flyTo(ll, zoom)` takes its time from the length of the way (350-1400 ms). A `duration` from the
+  caller is ignored on the GL map. Too far (about 20 km) or "reduce motion" on the phone = no flight: dark, the new place, light (async:
+  `moveend` comes about 110 ms later). `{ sync: ms, easing: "--e-in" }` = move with a card (a short way takes its time and curve).
+  `map.showAt(ll, minZoom)` = show a place, move nothing when it is in the free part of the map. `panBy` / `setView` take `easing` too.
+  Never `essential: true`. A tapped cluster makes the groups of its target zoom at the tap (`_run(false, z)`). While a person zooms (events
+  with `originalEvent`) the groups are made again at each 0.6 zoom step (`_live`); a flight from code does it once, at its end.
+  A marker element under a finger stays in the page, hidden, until the fingers are gone (`MBX.held`): out of the page = the zoom stops dead.
+  `MBX.keepZoom`: mapbox-gl 3.32.0 takes back the last step of a pinch at its end; look at it again when the library gets a new version.
 - `MBX.domStats()`, `MBX.stats` (moves, posMs, mounted, markers, clusterRuns …) for tests and vitals.
 - GLBARS: `shown(id)` (is the bar drawn in GL now), `open(id, sel)` (open its sheet like a tap). mypins.js / barlit.js use them.
 

@@ -522,7 +522,7 @@
         if (MED() && MED().noteBeer) MED().noteBeer();
         if (ghostOn()) { toastLater(t("ghostToast"), {}, 1500); A.rpc("stop_beer").then(function () { A.refresh(); }); }
         var la = isFinite(d.lat) ? +d.lat : pos.coords.latitude, ln = isFinite(d.lng) ? +d.lng : pos.coords.longitude;
-        A.setLastLoc(la, ln); A.map.setView([la, ln], Math.max(A.map.getZoom(), 15));
+        A.setLastLoc(la, ln); A.map.showAt([la, ln], 15);
         A.refresh();
       });
     }, function (err) { otherSayClear(); A.locError(err); }).catch(function () { otherSay(t("postFail"), { err: true }); })

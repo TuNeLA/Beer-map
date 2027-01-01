@@ -168,6 +168,7 @@ NEEDS_MAPBOX=1 run houses-map  $A houses-map-pw.js   # owner 31 Dec 2026: Mapbox
 run roofs     $A roofs-pw.js      # owner 1 Jan 2027: every Lantmäteriet house is drawn, with a roof, windows and a shadow; no roof generator = plain blocks (stub map, real generator)
 NEEDS_MAPBOX=1 run mapobj-map $A mapobj-map-pw.js   # js/mapobj.js + js/seasoncal.js: the golden 2027 on the lake (1-3 January, tap = salute), then the signs of each feast day on water or in a park, never on a bar
 run trees     $A trees-pw.js      # owner 1 Jan 2027: every real tree (js/trees3d.js): drawn, lit, white after snow, green in July, never at a bar, back after a lost GL context; the real map when there is a token
+run motion    $A motion-pw.js    # lane motion (1 Jan 2027, T6 + T1): flights by distance, no flight with "reduce motion", no jump after ÖL!, card + map as one, pins do not shiver, iOS 27 tap guard, one press for ÖL!, three presses, no DOM foam (stub map, real library)
 NEEDS_MAPBOX=1 run barcard-map $A barcard-map-pw.js   # lane barcard I-133: the 9 bar card themes over the light (Skymning) and dark (Natt) GL map + a tap on the open bar's own pin only closes
 # --- UI (mocked Supabase). GATING in CI ---
 run ux3        $B ux3-pw.js

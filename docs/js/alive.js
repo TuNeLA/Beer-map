@@ -246,10 +246,10 @@
     ".al-skal .al-ci{width:14px;height:14px;display:block}" +
     "@keyframes alClink{0%,40%,100%{transform:rotate(0)}12%{transform:rotate(-14deg)}24%{transform:rotate(10deg)}}" +
     // 📅 event: two soft rings
-    ".al-event i{inset:0;border-radius:50%;border:2px solid var(--ds-blue-t,#8cc6ff);opacity:0;animation:alPu 2.8s var(--e-std) infinite}.al-event i+i{animation-delay:1.4s}" +
+    ".al-event i{inset:0;border-radius:50%;border:2px solid var(--ds-blue-t,#8cc6ff);opacity:0;animation:alPu 2.8s var(--e-in) infinite}.al-event i+i{animation-delay:1.4s}" +
     "@keyframes alPu{0%{transform:scale(.35);opacity:.85}100%{transform:scale(1.15);opacity:0}}" +
     // ✨ lively: 3 sparks rise and fade
-    ".al-lively i{bottom:0;width:5px;height:5px;border-radius:50%;background:var(--ds-amber-t,#ffc24d);box-shadow:0 0 4px var(--ds-amber,#f5a623);opacity:0;animation:alUp 2.4s var(--e-std) infinite}" +
+    ".al-lively i{bottom:0;width:5px;height:5px;border-radius:50%;background:var(--ds-amber-t,#ffc24d);box-shadow:0 0 4px var(--ds-amber,#f5a623);opacity:0;animation:alUp 2.4s var(--e-lin) infinite}" +
     ".al-lively i:nth-child(1){left:5px}.al-lively i:nth-child(2){left:13px;animation-delay:.8s}.al-lively i:nth-child(3){left:21px;animation-delay:1.6s}" +
     "@keyframes alUp{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:.95}100%{transform:translateY(-20px) scale(1);opacity:0}}" +
     // 🌙 raster fallback glow (static)
