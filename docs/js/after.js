@@ -572,7 +572,7 @@
     c.fillText("💧 " + L("Lagom ä ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
   }
   function openWrapped(kind, offset) {
-    if (!A || !A.LIVE || off.my_wrapped) return;
+    if (!A || !A.LIVE || off.my_wrapped) return; if (kind === "year" && offset === 0) { thisYear(); return; }
     call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
       if (r.error) { if (!r.off) A.toast(L("Wrapped gick inte att hämta.", "Could not load Wrapped."), { err: true }); return; }
       showWrapped(A.parseData(r.data));
@@ -614,7 +614,7 @@
   // Automatic: once on the 1st–3rd of a month (January: the year).
   function autoWrapped() {
     if (!A || !A.LIVE || off.my_wrapped || A.sheetOpen()) return;
-    var s = sthlm(); if (s.d > 3 || s.h < 5) return;
+    var s = sthlm(); if ((s.m > 1 && s.d > 3) || s.h < 5) return;   // January: the whole month (the year story), once on each phone
     var key = s.y + "-" + s.m;
     if (U.ls.get(WRAP_KEY, "") === key) return;
     var kind = s.m === 1 ? "year" : "month";
@@ -627,6 +627,13 @@
         A.toast(L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din Öl Wrapped för {year} är klar!"), "🎁 Your Öl Wrapped is ready!"),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
+    });
+  }
+  // Never an empty year (lane rewards, 1 Jan 2027): before the first night out of this year, every door to "the year" opens last year.
+  function thisYear() {
+    call("my_wrapped", { p_kind: "year", p_offset: 0 }).then(function (r) {
+      var d = r.error ? null : A.parseData(r.data);
+      if (d && (d.nights | 0)) showWrapped(d); else openWrapped("year", 1);
     });
   }
 
