@@ -86,7 +86,8 @@
   function type(c, t, x, y, px, font, col, max) { c.font = px + "px " + font; while (max && c.measureText(t).width > max && px > 24) { px -= 4; c.font = px + "px " + font; } c.fillStyle = col; c.fillText(t, x, y); }
   /* places for n people: up to 5 = one row, more = a back row (drawn first, a little higher and smaller). Pure (tests/unit/figure.test.mjs) */
   function places(n) {
-    n = Math.max(1, Math.min(MAX, n)); var back = n > 5 ? Math.floor(n / 2) : 0, front = n - back, out = [], i, w = Math.min(232, 1000 / front), h = Math.min(600, w * 2.62);
+    n = Math.max(1, Math.min(MAX, n)); var back = n > 5 ? Math.floor(n / 2) : 0, front = n - back, out = [], i, few = back ? 0 : [0, 800, 760, 700, 640][front] || 0;   // few people = bigger
+    var w = few ? [0, 400, 360, 310, 246][front] : Math.min(232, 1000 / front), h = few || Math.min(600, w * 2.62);
     for (i = 0; i < back; i++) out.push({ x: CW / 2 + (i - (back - 1) / 2) * w, y: 1168 - h * 0.34, h: h * 0.92, back: 1 });
     for (i = 0; i < front; i++) out.push({ x: CW / 2 + (i - (front - 1) / 2) * w, y: 1190, h: h });
     return out;
@@ -117,7 +118,7 @@
   function sw(label, sub, on, fn) {
     var r = el("div", "toggle-row gb-sw", "<span><b>" + esc(label) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>"), b = el("button", "switch"); b.type = "button"; b.setAttribute("role", "switch"); b.setAttribute("aria-label", label);
     function set(v) { on = v; b.setAttribute("aria-checked", v ? "true" : "false"); } set(on); r.appendChild(b); r.__set = set;
-    r.addEventListener("click", function () { set(!on); fn(on); });
+    b.addEventListener("click", function () { set(!on); fn(on); });   // a tap on the text of the row: js/ds.js clicks the switch
     return r;
   }
   function open(g, rows) {

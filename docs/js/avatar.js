@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N;
-  var A = null, off = false, me = null, meP = null, uid = 0;
+  var A = null, off = false, me = null, meP = null, uid = 0; function newId() { return "av" + (++uid); }   // newId: one counter for the ids of the face and of the figure
   var groups = {}, friends = null, svgMemo = {}, svgMemoN = 0;
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
@@ -1169,13 +1169,13 @@
     migrate(s0);
     var md0 = s0.ms ? (o.md || []).filter(mdStore) : [];
     var key = JSON.stringify([s0, md0, o.r | 0, o.vb || "", !!o.small]);
-    var memo = svgMemo[key]; if (memo) return memo.replace(/__ID__/g, "av" + (++uid));
+    var memo = svgMemo[key]; if (memo) return memo.replace(/__ID__/g, newId());
     var L = layers(spec, o), vb = o.vb || "0 0 100 100";
     var h = '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + L.head +
       '<g clip-path="url(#' + ID + 'c)">' + L.parts.map(function (p) { return p[1]; }).join("") + "</g>" + L.defs + "</svg>";
     if (svgMemoN > 1500) { svgMemo = {}; svgMemoN = 0; }
     svgMemo[key] = h; svgMemoN++;
-    return h.replace(/__ID__/g, "av" + (++uid));
+    return h.replace(/__ID__/g, newId());
   }
   // test hook (avt-tools): each layer as its own SVG, same clip + defs, transparent background
   function layerSVGs(spec, o) {
@@ -1630,7 +1630,7 @@
       pvT = requestAnimationFrame(function () {
         pvT = 0;
         var k0 = subDef()[0];
-        prev.innerHTML = svg(view(draft, k0), { r: f.r, md: md() });
+        if (!(window.PN && PN.rooms && PN.rooms.prev(prev, view(draft, k0), k0, { r: f.r }))) prev.innerHTML = svg(view(draft, k0), { r: f.r, md: md() });   // the whole person (js/avatar-rooms.js)
         focusPill(acc, !!focusSpec(draft, k0), showAll);
         var dirty = JSON.stringify(clean(draft)) !== saved;
         save.disabled = !dirty; bar.hidden = !dirty;   // avt07: the Spara bar shows only when there is something to save
@@ -1672,7 +1672,7 @@
       var art = b.querySelector(".ave-art"); if (!art || art.firstChild) return;
       var k = b.getAttribute("data-k"), i = +b.getAttribute("data-i"), t = JSON.parse(JSON.stringify(draft)); t[k] = i; if (k === "up") delete t.tm; t = view(t, k);
       if (k === "bg" && i === 16 && !t.bx) t.bx = valOf("#f5a623");
-      art.innerHTML = svg(t, { r: f.r, md: md(), vb: b.getAttribute("data-vb") || "" });
+      art.innerHTML = window.PN && PN.rooms && PN.rooms.tile(k, t, f) || svg(t, { r: f.r, md: md(), vb: b.getAttribute("data-vb") || "" });
     }
     function tile(k, i, mode) {
       var lk = lockOf(k, i), ok = usable(k, i, f), sel = (draft[k] | 0) === i && !(k === "up" && draft.tm), rar = rarity(k, i);
@@ -1737,7 +1737,7 @@
     function keepBtn(k) {
       var on = !!keep[k], b = document.createElement("button");
       b.type = "button"; b.className = "ave-keep" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
-      b.innerHTML = (on ? "🔒 " : "🔓 ") + esc(on ? L("Låst vid 🎲", "Kept on 🎲") : L("Lås vid 🎲", "Keep on 🎲"));
+      b.innerHTML = ic(on ? "lock" : "unlock") + esc(on ? L("Behålls vid slump", "Kept when random") : L("Behåll vid slump", "Keep when random"));
       b.addEventListener("click", function () { if (keep[k]) delete keep[k]; else keep[k] = 1; lsSet("olnu.avKeep", keep); paintPane(true); });
       return b;
     }
@@ -1846,7 +1846,7 @@
     if (wz) wz.addEventListener("click", function () { try { window.AVWIZ.open({ from: draft }); } catch (e) {} });
     wrap.querySelector(".ave-dice").addEventListener("click", function () {
       var RR = Math.random, kept = { ms: draft.ms, md: draft.md };
-      nice(draft, f, null, keep);   // avt01: nice looks, the top stands out from the background
+      if (!(window.PN && PN.rooms && PN.rooms.dice(draft, f, keep))) nice(draft, f, null, keep);   // avt01: nice looks, the top stands out from the background
       if (draft.bg === 16 && !draft.bx) draft.bx = valOf(["#f5a623", "#1fa45c", "#2f6fb8", "#d9578f"][Math.floor(RR() * 4)]);
       draft.ms = kept.ms; if (kept.md) draft.md = kept.md;
       paintPrev(); paintPane(true);
@@ -1872,7 +1872,7 @@
         try { if (window.FX && window.FX.vibrate) window.FX.vibrate(12); } catch (e) {}
       });
     });
-    paintTabs(); paintPane(); paintPrev();
+    paintTabs(); paintPane(); if (window.PN && PN.rooms) PN.rooms.attach({ wrap: wrap, prev: prev, tabs: tabs, pane: pane, body: body, draft: draft, f: f, k: function () { return subDef()[0]; }, paint: function () { paintTabs(); paintPane(true); paintPrev(); } }); paintPrev();
   }
   function clean(d) {   // v1 keys always (old clients), v2 keys only when set (small spec)
     d = migrate(JSON.parse(JSON.stringify(d || {})));   // avt01: retired items → kept items
@@ -1887,7 +1887,7 @@
   function reduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
   window.AVATAR = {
-    svg: svg, parts: layers, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
+    svg: svg, parts: layers, newId: newId, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
     unlocked: unlocked, lockText: lockText, rarity: rarity, tileVB: tileVB, clean: clean, addPart: addPart, addPath: addPath, equip: equip,
     me: function () { return me && me.spec ? me : null; }, on: function () { return !off; },
     // v3 (avwiz.js)

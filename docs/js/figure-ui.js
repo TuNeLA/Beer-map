@@ -1,7 +1,7 @@
 /* PintsNow — PN.figureUI: where the full figure lives (lane figure, 1 Jan 2027). The drawing itself = js/avatar-figure.js.
    - my profile: the figure stands on its own background (js/avatar.js paintEl -> paint()). A tap = it waves. The pen = the editor.
    - a friend's page (js/profilecard.js -> page()): the same, and the name under it.
-   - the editor (js/avatar.js build -> preview()): clothes = the whole figure, face and hair = the camera goes to the head.
+   - the editor (js/avatar-rooms.js): the whole person, and for face and hair the camera goes to the head.
    - no character yet: a dashed person with a plus, and six ready people to start from (js/avatar-looks.js).
    Life: two or three blinks and three slow breaths after it comes, then still (DESIGN.md "Motion" 3: no endless loop). Reduced motion: still;
    a tap shows the waving pose at once and goes back.
@@ -18,10 +18,10 @@
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   /* ---------- the plate: the person's own background, with a floor to stand on ---------- */
-  var bgN = 0, RING = { 1: "--fig-rank", 2: "--fig-silver", 3: "--fig-gold", 4: "--fig-plat", 5: "--fig-dia", 6: "--fig-gold", 7: "--fig-blue", 8: "--fig-neon", 9: "--fig-fire", 10: "--fig-star", 11: "--fig-gold", 12: "--fig-gold" };
+  var RING = ["", "rank", "silver", "gold", "plat", "dia", "gold", "blue", "neon", "fire", "star", "gold", "gold"];
   function bgHTML(spec) {
     var r = W.AVATAR.parts(spec, {}), b = ""; r.parts.forEach(function (p) { if (p[0] === "bg") b = p[1]; });
-    return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + b.replace(/__ID__/g, "fb" + (++bgN)) + "</svg>";
+    return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + b.replace(/__ID__/g, W.AVATAR.newId()) + "</svg>";
   }
 
   /* ---------- life ---------- */
@@ -32,11 +32,11 @@
     (m.t || []).forEach(clearTimeout); m.t = []; if (m.raf) cancelAnimationFrame(m.raf); m.raf = 0;
     (m.an || []).forEach(function (a) { try { a.cancel(); } catch (e) {} }); m.an = [];
   }
-  function idle(el) {
+  function idle(el, blink) {
     var m = el.__fig; if (!m || still()) return;
     var lid = q(el, ".fg-lid"), up = q(el, ".fg-up");
-    if (lid) [1500, 4300, 7900].forEach(function (t) { m.t.push(setTimeout(function () { if (!el.isConnected || m.raf) return; show(lid, true); m.t.push(setTimeout(function () { show(lid, false); }, ms("--m-3", 150))); }, t)); });
-    if (up && up.animate && !up.getAttribute("transform")) try { m.an.push(up.animate([{ transform: "translateY(0)" }, { transform: "translateY(1.1px)" }, { transform: "translateY(0)" }], { duration: 3400, iterations: 3, easing: ease("--e-io", "ease-in-out") })); } catch (e) {}
+    if (lid && blink !== false) [1500, 4300, 7900].forEach(function (t) { m.t.push(setTimeout(function () { if (!el.isConnected || m.raf) return; show(lid, true); m.t.push(setTimeout(function () { show(lid, false); }, ms("--m-3", 150))); }, t)); });
+    if (up && up.animate && !up.getAttribute("transform")) try { m.an.push(up.animate([{ transform: "translateY(0)" }, { transform: "translateY(1.1px)" }, { transform: "translateY(0)" }], { duration: ms("--m-8", 900) * 3.8, iterations: 3, easing: ease("--e-io", "ease-in-out") })); } catch (e) {}
   }
   function mix(a, b, t) { return a + (b - a) * t; }
   function io(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2; }
@@ -68,15 +68,15 @@
     return true;
   }
 
-  /* ---------- one person on a plate. p = {a: spec, r: rank}. o = {label, pose, mood, plate: false} ---------- */
+  /* ---------- one person on a plate. p = {a: spec, r: rank}. o = {label, pose, mood, plate: false, blink: false, quiet: no first hello} ---------- */
   function mount(el, p, o) {
     o = o || {}; calm(el);
     var mk = PN.figure.make(p.a, { live: 1, r: p.r, dry: store(), pose: o.pose, mood: o.mood }), ring = RING[p.a.fr | 0];
     el.classList.add("fig"); el.classList.remove("fig-none"); el.removeAttribute("data-av-edit");
-    el.innerHTML = (o.plate === false ? "" : '<span class="fig-plate" aria-hidden="true"' + (ring ? ' style="--fig-ring:var(' + ring + ')"' : "") + ">" + bgHTML(p.a) + "</span>") + '<span class="fig-f" aria-hidden="true">' + mk.html + "</span>";
+    el.innerHTML = (o.plate === false ? "" : '<span class="fig-plate" aria-hidden="true"' + (ring ? ' data-ring="' + ring + '"' : "") + ">" + bgHTML(p.a) + "</span>") + '<span class="fig-f" aria-hidden="true">' + mk.html + "</span>";
     el.__fig = { make: mk, t: [], an: [], raf: 0, hold: 0 };
     el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", o.label || L("Din karaktär. Tryck så vinkar den.", "Your character. Tap and it waves."));
-    idle(el);
+    idle(el, o.blink);
     if (!ls("olnu.figHi") && !still() && !o.quiet) { ls("olnu.figHi", "1"); el.__fig.t.push(setTimeout(function () { if (el.isConnected) wave(el); }, 900)); }   // the very first time it says hello by itself
   }
   // no character yet: a dashed person with a plus. An <img>, not an <svg>: nobody has drawn this person yet
@@ -96,7 +96,7 @@
   /* ---------- my profile. avatar.js paintEl calls paint(el, target, person, none). true = done here ---------- */
   function paint(el, tgt, p, none) {
     if (!on() || !el.hasAttribute("data-fig")) return false;
-    if (!p) { if (none && !tgt.classList.contains("fig-none")) { empty(tgt); starters(el); } return !!none; }
+    if (!p) { if (none) { if (!tgt.classList.contains("fig-none")) empty(tgt); starters(el); } return !!none; }
     var sig = JSON.stringify([p.a, p.r]); if (el.__sig === sig && tgt.__fig) return true;
     el.__sig = sig; el.classList.remove("av-ph"); mount(tgt, p); starters(el);
     return true;

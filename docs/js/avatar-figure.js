@@ -14,7 +14,8 @@
 (function () {
   "use strict";
   var PN = window.PN = window.PN || {};
-  var HT = "translate(37.5 -10.5) scale(1.25)", BOX = "0 -14 200 214", n = 0;
+  var HT = "translate(37.5 -10.5) scale(1.25)", BOX = "0 -14 200 214";
+  function nid() { return A().newId() + "f"; }   // the ids of one drawing. The same counter as the face, so two drawings never share an id
   var GOLD = "#ffc24d", WHITE = "#f4f2ec", INK = "#0b1020";
   function f1(x) { return Math.round(x * 10) / 10; }
   function A() { return window.AVATAR; }
@@ -105,11 +106,11 @@
     return function (H) { return H.P("M-6.6,-5 C-6.8,-1 -7.6,2 -7.6,6.6 L14.2,6.6 C14.6,3.4 11.4,1.4 7.4,.2 C5.6,-.6 5,-2.6 4.9,-5Z", c) + H.S("M7.4,2.4 C9.4,2.8 11,3.6 12,4.8", H.shade(c, 0.45), 1, ' opacity=".8"') + H.P("M-8,6 H14.6 V7.6 H-2.4 V9.2 H-8Z", H.shade(c, -0.5)); };
   }
   var SHOE = {
-    vit: ["Vita sneakers", 1, sneaker("#f2f0ea", "#d5dae1", "#9aa3ad")], mork: ["Mörka sneakers", 1, sneaker("#343948", "#f2f0ea", "#8b93a5")],
-    kanga: ["Kängor", 0.78, function (H) { return H.P("M-8,-14 H7 V-4.6 C9.6,-1 14.4,-1 15,5.6 H-8.6Z", "#9a6636") + H.P("M-8,-14 H-3 C-3.6,-8 -3.4,-1 -4.4,5.6 H-8.6Z", "#b07a46") + H.P("M-9,-16.6 C-6,-18 5,-18 8,-16.6 L8,-12 C4,-10.8 -5,-10.8 -9,-12Z", "#e6d6b4") + H.S("M1.8,-9 H6.6 M2.2,-5.4 H7.4 M4.4,-2 L9.4,-1.6", "#f5c518", 1.2) + H.P("M-9.2,4.8 H15.6 V7.6 C15.6,8.6 15,9.2 14,9.2 H-7.6 C-8.6,9.2 -9.2,8.6 -9.2,7.6Z", "#2f231a"); }],
-    svart: ["Svarta kängor", 0.8, function (H) { return H.P("M-7.6,-13.6 H6.6 V-4.4 C9,-1 13.6,-.8 14.4,5.8 H-8Z", "#23242b") + H.P("M-7.6,-13.6 H-3.4 C-3.8,-8 -3.6,-1 -4.4,5.8 H-8Z", "#3b3d48") + H.S("M2,-9.4 H6 M2.4,-5.8 H7", "#6c7080", 1) + H.P("M-8.6,5.2 H15 V7.4 H-2.2 V9.2 H-8.6Z", "#0e0f13"); }],
-    finsvart: ["Svarta finskor", 1, dress("#1c1d23")], finbrun: ["Bruna finskor", 1, dress("#7a4a28")],
-    gummi: ["Gummistövlar", 0.66, function (H) { return H.P("M-8.6,-22.6 H7.8 L7.2,-4.6 C10,-1 14.8,-1 15.2,5.6 H-8.8Z", "#3f7a52") + H.P("M-8.6,-22.6 H-3.4 C-3.6,-12 -3.6,-3 -4.6,5.6 H-8.8Z", "#5b9a70") + H.P("M-9.2,-23.6 H8.4 V-20 H-9.2Z", "#2c5a3b") + H.P("M-9.4,5 H15.8 V9.2 H-9.4Z", "#1d3a28"); }]
+    vit: ["White trainers", 1, sneaker("#f2f0ea", "#d5dae1", "#9aa3ad")], mork: ["Dark trainers", 1, sneaker("#343948", "#f2f0ea", "#8b93a5")],
+    kanga: ["Boots", 0.78, function (H) { return H.P("M-8,-14 H7 V-4.6 C9.6,-1 14.4,-1 15,5.6 H-8.6Z", "#9a6636") + H.P("M-8,-14 H-3 C-3.6,-8 -3.4,-1 -4.4,5.6 H-8.6Z", "#b07a46") + H.P("M-9,-16.6 C-6,-18 5,-18 8,-16.6 L8,-12 C4,-10.8 -5,-10.8 -9,-12Z", "#e6d6b4") + H.S("M1.8,-9 H6.6 M2.2,-5.4 H7.4 M4.4,-2 L9.4,-1.6", "#f5c518", 1.2) + H.P("M-9.2,4.8 H15.6 V7.6 C15.6,8.6 15,9.2 14,9.2 H-7.6 C-8.6,9.2 -9.2,8.6 -9.2,7.6Z", "#2f231a"); }],
+    svart: ["Black boots", 0.8, function (H) { return H.P("M-7.6,-13.6 H6.6 V-4.4 C9,-1 13.6,-.8 14.4,5.8 H-8Z", "#23242b") + H.P("M-7.6,-13.6 H-3.4 C-3.8,-8 -3.6,-1 -4.4,5.8 H-8Z", "#3b3d48") + H.S("M2,-9.4 H6 M2.4,-5.8 H7", "#6c7080", 1) + H.P("M-8.6,5.2 H15 V7.4 H-2.2 V9.2 H-8.6Z", "#0e0f13"); }],
+    finsvart: ["Black dress shoes", 1, dress("#1c1d23")], finbrun: ["Brown dress shoes", 1, dress("#7a4a28")],
+    gummi: ["Rubber boots", 0.66, function (H) { return H.P("M-8.6,-22.6 H7.8 L7.2,-4.6 C10,-1 14.8,-1 15.2,5.6 H-8.8Z", "#3f7a52") + H.P("M-8.6,-22.6 H-3.4 C-3.6,-12 -3.6,-3 -4.6,5.6 H-8.8Z", "#5b9a70") + H.P("M-9.2,-23.6 H8.4 V-20 H-9.2Z", "#2c5a3b") + H.P("M-9.4,5 H15.8 V9.2 H-9.4Z", "#1d3a28"); }]
   };
   /* ---------- legs: c colour, w width at [hip, knee, ankle] as a part of the leg, len = where the cloth stops (the rest is skin or sock), bands [from, to, colour, wider], line = a side stripe ---------- */
   var LEG = {
@@ -256,7 +257,7 @@
     var defs = '<defs><clipPath id="' + id + 't"><path d="' + T + '"/></clipPath></defs>';
     var ic = H.TOPC[s.sl | 0], html = '<svg viewBox="' + BOX + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + res.head + res.defs + defs +
       (o.shadow === false ? "" : H.E(100, 191.6, dy ? 30 : 32, 4, INK, ' opacity=".26"')) + (seat ? X.SEAT.back(H, ic) : dy ? H.S("M84,150 L80,190 M116,150 L120,190 M100,150 V188", "#7a4a28", 4) + H.R(76, 145.6, 48, 7, 3.4, "#a9743f") + H.R(76, 150, 48, 2.6, 1.3, "#7a4a28") : "") + (dy ? '<g transform="translate(0 ' + dy + ')">' + all + "</g>" : all) + (seat ? X.SEAT.front(H) : "") + "</svg>";
-    var me = "fg" + (++n);
+    var me = nid();
     return { html: html.replace(/__ID__/g, me), id: me, pose: pn, free: item ? -1 : 1, arms: [ARMS[k0], ARMS[k1]], arm: function (side, k, kind) { AV.parts({}, { fig: 1, small: o.small }); return arm(side, k, kind).replace(/__ID__/g, me + "w"); } };
   }
   function armEnd(side, k, sx, sy, b) { var out = k[1][1] > 0 ? b.out : 0; return [100 + side * (sx + k[1][0] + out), sy + k[1][1]]; }
@@ -265,17 +266,16 @@
   function svg(spec, o) {   // the same person in the same pose is drawn once
     o = o || {}; var k = JSON.stringify([spec, o.pose, o.mood, !!o.small, o.hi, o.prop, o.dry | 0, o.shadow === false, o.r | 0]);
     if (!memo[k]) { if (nMemo > 240) { memo = {}; nMemo = 0; } var x = make(spec, o); memo[k] = [x.html, x.id]; nMemo++; }
-    var me = "fg" + (++n); return memo[k][0].split(memo[k][1]).join(me);
+    var me = nid(); return memo[k][0].split(memo[k][1]).join(me);
   }
 
   /* A person who has no character yet: one simple wooden person, never a random face. o.dash = a colour: only the dashed outline (my own empty place).
      Else o.c = the colour of the person and o.letter = the initial on the chest. */
   function blank(o) {
-    var H = A().XH, b = BODY[0], c = o.c || "#5b6b8c", T = torso(b, 128, 0), d = "", me = "fg" + (++n), arms = [-1, 1].map(function (k) { var j = [100 + k * 22, 90.6]; return tube([j, [j[0] + k * 4.2, 108.6], [j[0] + k * 3, 131]], [13, 12.4, 11]); }), legs = [-1, 1].map(function (k) { return tube([[100 + k * 11.9, 125], [100 + k * 13, 154], [100 + k * 14, 187]], [17, 16, 15]); });
-    if (o.dash) {
-      var k = ' stroke-dasharray="5 4.4"', w = 2.6, fl = ' fill-opacity=".07"';
-      d = legs.map(function (t) { return '<path d="' + t.cut(0.06, 1, 0, 0, 0, 2) + '" fill="' + o.dash + '"' + fl + ' stroke="' + o.dash + '" stroke-width="' + w + '"' + k + "/>"; }).join("") + [[T], [arms[0].cut(0, 1, 0, 0, 0, 3)], [arms[1].cut(0, 1, 0, 0, 0, 3)]].map(function (x) { return '<path d="' + x[0] + '" fill="#1c2742" stroke="' + o.dash + '" stroke-width="' + w + '" stroke-linejoin="round"' + k + "/>"; }).join("") +
-        '<circle cx="100" cy="47" r="26" fill="#1c2742" stroke="' + o.dash + '" stroke-width="' + w + '"' + k + "/>";
+    var H = A().XH, b = BODY[0], c = o.c || "#5b6b8c", T = torso(b, 128, 0), d = "", me = nid(), arms = [-1, 1].map(function (k) { var j = [100 + k * 22, 90.6]; return tube([j, [j[0] + k * 4.2, 108.6], [j[0] + k * 3, 131]], [13, 12.4, 11]); }), legs = [-1, 1].map(function (k) { return tube([[100 + k * 11.9, 125], [100 + k * 13, 154], [100 + k * 14, 187]], [17, 16, 15]); });
+    if (o.dash) {   // one dashed outline round the whole person: the dashed lines first, then the same shapes filled on top
+      var fl = o.fill || "#1c2742", all = legs.map(function (t) { return t.cut(0.02, 1, 0, 0, 0, 3); }).concat(["M91,64 H109 V96 H91Z", T], arms.map(function (t) { return t.cut(0, 1, 0, 0, 0, 3); }), ["M73,47 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0Z"]);
+      d = all.map(function (t) { return '<path d="' + t + '" fill="none" stroke="' + o.dash + '" stroke-width="5.2" stroke-linejoin="round" stroke-dasharray="6 4.6"/>'; }).join("") + all.map(function (t) { return '<path d="' + t + '" fill="' + fl + '" stroke="' + fl + '" stroke-width=".4"/>'; }).join("");
     } else {
       A().parts({}, { fig: 1, small: o.small });
       d = (o.shadow === false ? "" : H.E(100, 191.6, 30, 4, INK, ' opacity=".26"')) + legs.map(function (t) { return paint(H, t, 0, 1, H.shade(c, -0.34), 3); }).join("") + H.P("M91.4,64 H108.6 V82 Q100,91 91.4,82Z", H.shade(c, 0.18)) + H.cel(T, c, { w: [1.6, 1.3], v: [0.8, 0.8] }) +

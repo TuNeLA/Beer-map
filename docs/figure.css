@@ -4,6 +4,7 @@
   --fig-floor:rgba(8,12,24,.24);--fig-floor2:rgba(8,12,24,.08);--fig-lamp:rgba(255,255,255,.24)}
 .fig{--fh:184px;position:relative;display:block;width:124px;height:156px;margin-top:26px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .fig-plate{position:absolute;inset:0;display:block;border-radius:var(--r-lg);overflow:hidden;background:var(--ds-raised);box-shadow:0 0 0 2px var(--fig-ring,var(--ds-border-2))}
+.fig-plate[data-ring="rank"]{--fig-ring:var(--fig-rank)}.fig-plate[data-ring="silver"]{--fig-ring:var(--fig-silver)}.fig-plate[data-ring="gold"]{--fig-ring:var(--fig-gold)}.fig-plate[data-ring="plat"]{--fig-ring:var(--fig-plat)}.fig-plate[data-ring="dia"]{--fig-ring:var(--fig-dia)}.fig-plate[data-ring="blue"]{--fig-ring:var(--fig-blue)}.fig-plate[data-ring="neon"]{--fig-ring:var(--fig-neon)}.fig-plate[data-ring="fire"]{--fig-ring:var(--fig-fire)}.fig-plate[data-ring="star"]{--fig-ring:var(--fig-star)}
 .fig-plate svg{display:block;width:100%;height:100%;border-radius:0}
 .fig-plate::after{content:"";position:absolute;inset:0;background:radial-gradient(72% 52% at 50% 30%,var(--fig-lamp),transparent 72%),linear-gradient(transparent 82%,var(--fig-floor) 82.4%,var(--fig-floor2))}
 .fig-f{position:absolute;left:50%;bottom:0;display:block;width:calc(var(--fh) * .9346);height:var(--fh);transform:translateX(-50%);pointer-events:none}
@@ -12,7 +13,7 @@
 /* no character yet */
 .fig-none .fig-plate{background:var(--ds-bg);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
 .fig-none .fig-plate::after{content:none}
-.fig-plus{position:absolute;left:50%;bottom:58px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:var(--ds-amber)}
+.fig-plus{position:absolute;right:-8px;bottom:-8px;width:36px;height:36px;border-radius:50%;background:var(--ds-amber);box-shadow:0 0 0 3px var(--ds-card)}
 .fig-plus::before{content:"";position:absolute;inset:0;background:var(--ds-on-amber);-webkit-mask:var(--sa-plus-img) center/20px no-repeat;mask:var(--sa-plus-img) center/20px no-repeat}
 /* my profile: the plate stands left, name and town beside it */
 .pf-hero .pf-av.av-pf.fig-w{position:relative;display:block;width:124px;height:auto;border-radius:0;background:none;box-shadow:none;overflow:visible;cursor:default}
@@ -20,7 +21,7 @@
 .pf-hero .pf-av.av-pf.fig-w svg{border-radius:0}
 .pf-hero .pf-av.av-pf.fig-w:active{transform:none}
 .pf-hero .pf-av.av-pf.fig-w.av-new{outline:0}
-.pf-hero .pf-av.av-pf.fig-w .av-pen{right:-8px !important;bottom:-8px !important;width:36px !important;height:36px !important;overflow:visible !important;line-height:36px !important;text-align:center}
+.pf-hero .pf-av.av-pf.fig-w .av-pen{right:-8px !important;bottom:-8px !important;width:36px !important;height:36px !important;min-width:36px !important;min-height:36px !important;overflow:visible !important;line-height:36px !important;text-align:center}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::before{left:9px;top:9px}
 .pf-hero .pf-av.av-pf.fig-w .av-pen::after{content:"";position:absolute;inset:-4px}
 .pf-hero .pf-av.av-pf.fig-w.av-new .av-pen{display:none !important}
@@ -68,3 +69,64 @@
 .gb-sw{min-height:56px;padding:var(--sp-2) var(--sp-4)}
 .gb-sw b{display:block;font:600 var(--fs-16)/22px var(--ds-sans)}
 .gb-sw small{display:block;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+/* ---------- the character editor in four rooms (js/avatar-rooms.js). The person stays on the screen while you choose ---------- */
+.ave.rm{--rm-h:clamp(148px,25vh,216px);--rm-w:180px;gap:var(--sp-3)}
+.ave.rm .ave-top{position:sticky;top:calc(-1 * var(--sp-4));z-index:6;display:grid;grid-template-columns:minmax(0,1fr) var(--rm-w) minmax(0,1fr);align-items:center;justify-items:center;
+  height:calc(var(--rm-h) + var(--sp-2));margin:0;padding:0 0 var(--sp-2);background:var(--ds-sheet)}
+.rm .rm-plate,.rm .ave-prev{grid-area:1/2;position:relative;width:var(--rm-w);height:var(--rm-h);border-radius:var(--r-lg);overflow:hidden}
+.rm .rm-plate{background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2)}
+.rm .rm-plate svg{display:block;width:100%;height:100%}
+.rm .rm-plate::before,.rm .rm-plate::after{content:"";position:absolute;inset:0;transition:opacity var(--m-5) var(--e-std)}
+.rm .rm-plate::before{z-index:1;background:radial-gradient(72% 52% at 50% 34%,rgba(255,255,255,.24),transparent 72%)}
+.rm .rm-plate::after{background:linear-gradient(transparent 86%,rgba(8,12,24,.24) 86.4%,rgba(8,12,24,.08))}
+.rm .ave-top:not([data-cam="body"]) .rm-plate::after{opacity:0}
+.rm .ave-prev{box-shadow:none;cursor:pointer}
+.rm .ave-prev .fig-f svg{transform-origin:50% 96%}
+.rm-cam.fig{--fh:var(--rm-h);position:absolute;inset:0;width:auto;height:auto;margin:0;transform-origin:50% 27.6%;transition:transform var(--m-6) var(--e-io)}
+.rm .ave-top[data-cam="head"] .rm-cam{transform:translateY(22.4%) scale(2.05)}
+.rm .ave-top[data-cam="hat"] .rm-cam{transform:translateY(24%) scale(1.7)}
+.rm .ave-top[data-cam="bust"] .rm-cam{transform:translateY(-12%) scale(1.9)}
+/* ribbons and the frame: the round picture, as the others see it on the map */
+.rm .ave-top[data-cam="ring"] .rm-plate{visibility:hidden}
+.rm .ave-top[data-cam="ring"] .ave-prev{width:calc(var(--rm-h) - var(--sp-4));max-width:168px;height:auto;aspect-ratio:1;border-radius:50%;cursor:default;box-shadow:0 0 0 3px var(--ds-amber-soft)}
+#sheet-body .rm .ave-top button.av-acc.ave-acc{bottom:calc(var(--sp-2) + 6px);z-index:3}
+/* Ångra and Slumpa beside the person */
+.rm button.rm-b{position:static;grid-row:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);width:76px;height:auto;min-height:68px;margin:0;padding:0;border:0;border-radius:var(--r-md);
+  background:none;box-shadow:none;color:var(--ds-text-2);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm .rm-undo{grid-column:1}
+.rm .rm-dice{grid-column:3}
+.rm .rm-b>i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ds-raised);box-shadow:inset 0 0 0 1px var(--ds-border-2);color:var(--ds-amber-t);transition:transform var(--m-2) var(--e-std)}
+.rm .rm-b:active>i{transform:scale(.94)}
+.rm .rm-b:disabled{opacity:.38;cursor:default}
+.rm .rm-ic{width:22px;height:22px}
+.rm .rm-b:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+/* the rooms */
+.ave.rm .ave-nav{top:calc(var(--rm-h) + var(--sp-2) - var(--sp-4));gap:var(--sp-2);padding:0 0 var(--sp-2)}
+.rm .rm-seg>button{position:relative;font-size:var(--fs-14)}
+.rm .rm-seg>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--ds-green)}
+.rm .ave-tab[hidden]{display:none}
+.rm .ave-tab[data-t="uni-up"]{order:-1}
+.rm .ave-tile[data-k="up"] .ave-art{border-radius:0;overflow:visible}
+.rm .ave-tile[data-k="up"] .ave-art:empty{border-radius:var(--r-md)}
+.rm .ave-keep .ave-ic{width:16px;height:16px;margin-right:var(--sp-1);vertical-align:-3px}
+/* Mina kläder */
+.rm-fits{display:flex;flex-direction:column;gap:var(--sp-1)}
+.rm-fits[hidden],.rm-hint[hidden]{display:none}
+.rm-fit-r{display:flex;gap:var(--sp-2);margin:0 calc(-1 * var(--sp-4));padding:2px var(--sp-4);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rm-fit-r::-webkit-scrollbar{display:none}
+.rm button.rm-fit{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);height:52px;margin:0;padding:0 var(--sp-3) 0 var(--sp-2);border:1px solid var(--ds-border);border-radius:var(--r-md);background:var(--ds-card);
+  color:var(--ds-text);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm .rm-fit.on{border-color:var(--ds-amber);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.rm .rm-fit.empty{border-style:dashed;border-color:var(--ds-border-2);background:none;color:var(--ds-text-2)}
+.rm-fit-a{display:grid;place-items:center;width:40px;height:44px;color:var(--ds-amber-t)}
+.rm-fit-a svg{display:block;width:44px;height:44px}
+.rm-fit.empty .rm-fit-a{width:24px}
+.rm-fit.empty .rm-fit-a svg{width:20px;height:20px}
+.rm .rm-fits.saving .rm-fit{border-style:dashed;border-color:var(--ds-amber)}
+.rm button.rm-keep{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);height:52px;margin:0;padding:0 var(--sp-3);border:0;background:none;color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.rm button.rm-keep[hidden]{display:none}
+.rm .rm-hint{margin:0;font:400 var(--fs-14)/20px var(--ds-sans)}
+.ave.rm .ave-acts{margin:0}
+.ave.rm .ave-acts .btn{flex:0 1 auto;margin:0 auto}
+.ave.rm .ave-rank{margin:0}
+@media (prefers-reduced-motion:reduce){.rm-cam.fig,.rm .rm-plate::before,.rm .rm-plate::after,.rm .rm-b>i{transition:none}.rm .rm-b:active>i{transform:none}}
