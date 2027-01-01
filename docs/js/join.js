@@ -499,7 +499,7 @@
   function doneBox() {
     var ev = ARR.kind === "ev";
     var t = ev ? (evAns === "yes" ? L("✅ Du ä anmäld! ", "✅ You're going! ") + ((evd && evd.title) || "") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."))
-      : L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gänget", "the gang")) + "!";
+      : L("✅ Du är med i ", "✅ You're in ") + (gname || L("gänget", "the gang")) + "!";
     var box = h("div", { class: "jn-donebox" }, [h("p", { class: "jn-done-h", text: t }),
       h("p", { class: "jn-then", text: L("Vill du ha appen på hemskärmen? Då får du push när gänget drar ut. Valfritt:", "Want the app on your home screen? You get a push when the gang heads out. Optional:") })]);
     var code = h("button", { type: "button", class: "jn-code jn-code-fb", onclick: function () { copy(ARR.code, function () { status(L("📋 Koden ä kopierad", "📋 Code copied"), "ok"); }); } },
@@ -688,7 +688,7 @@
     document.body.classList.remove("jn-on");
     clearTimeout(waitT);
     if (gateRes) { var r = gateRes; gateRes = null; r(); }
-    if (joined && A && A.toast) A.toast(L("✅ Du ä med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
+    if (joined && A && A.toast) A.toast(L("✅ Du är med i ", "✅ You're in ") + (gname || L("gruppen", "the group")), { id: "jn" });
     if (joined) { try { document.dispatchEvent(new CustomEvent("pn:group-joined", { detail: { name: gname || "" } })); } catch (e) {} }   // ntf: calm notification ask
     else if (evAns && A && A.toast) A.toast(evAns === "yes" ? L("✅ Du ä anmäld – vi ses!", "✅ You're going – see you!") : L("🤔 Noterat: kanske.", "🤔 Noted: maybe."), { id: "jn" });
   }
@@ -747,7 +747,7 @@
           if (r.error) { lsSet("olnu.jn.pending", null); return; }
           var g = A.parseData(r.data) || {};
           lsSet("olnu.jn.done", c); lsSet("olnu.jn.pending", null);
-          A.toast(L("✅ Du ä med i ", "✅ You're in ") + (g.name || L("gruppen", "the group")) + "!", { id: "jn" });
+          A.toast(L("✅ Du är med i ", "✅ You're in ") + (g.name || L("gruppen", "the group")) + "!", { id: "jn" });
           try { A.refresh(); } catch (e) {}
         });
       });

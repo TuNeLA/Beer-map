@@ -1153,7 +1153,7 @@
         at = m.index + m[0].length;
         if (v.charAt(at) === " " && (!put || DOTS[k])) at++;   // a dropped emoji or a dot: no extra space
       }
-      var rest = v.slice(at); if (rest) out.appendChild(document.createTextNode(rest));
+      if (!at) return; var rest = v.slice(at); if (rest) out.appendChild(document.createTextNode(rest));   // only a (c): nothing to draw, so the page is not touched (else: again and again, without end)
       t.parentNode.replaceChild(out, t);
     });
   }

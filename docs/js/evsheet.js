@@ -802,7 +802,7 @@
     var open = !!hitOpen[it.k], e0 = it.rows[0];
     var box = A.el("div", { class: "evs-tvfold evs-hgrp" + (open ? " evs-open" : ""), "data-n": String(it.rows.length) });
     var head = A.el("button", { type: "button", class: "ds-card evs-tvh evs-hgh", "aria-expanded": String(open), onclick: function () { hitOpen[it.k] = !hitOpen[it.k]; repaint(); } });
-    head.appendChild(A.el("b", { class: "evs-tvh-t", text: icon(e0) + " " + String(e0.title || "") }));
+    head.appendChild(A.el("b", { class: "evs-tvh-t", html: icon(e0) + " " + U.esc(String(e0.title || "")) }));
     var s = [fill(two("sPlaces"), { n: it.np })];
     if (it.near) s.push(fill(two("sNear"), { t: it.near })); else s.push(headOf(eveDiff(e0.starts_at), e0.starts_at) + " " + hhmm(e0.starts_at));
     head.appendChild(A.el("span", { class: "evs-tvh-s", text: s.join(" · ") }));
@@ -1040,7 +1040,7 @@
     if (!d || !d.found || !(d.arena || d.town)) return;
     var at = d.starts_at || e.starts_at, pl = [d.arena, d.town && String(d.arena || "").toLowerCase().indexOf(String(d.town).toLowerCase()) < 0 ? d.town : ""].filter(Boolean).join(", ");
     box.hidden = false;
-    box.appendChild(A.el("p", { class: "evs-d-arena", text: ICON.sport + " " + fill(two("venue"), { plats: pl, tid: hhmm(at) }) }));
+    box.appendChild(A.el("p", { class: "evs-d-arena", html: pni("pin") + " " + U.esc(fill(two("venue"), { plats: pl, tid: hhmm(at) })) }));
     var row = A.el("div", { class: "evs-d-vacts" });
     if (okTicket(d.ticket_url)) {
       var a = A.el("a", { class: "ds-btn ds-btn-secondary evs-buy", href: d.ticket_url, target: "_blank", rel: "noopener noreferrer nofollow" });

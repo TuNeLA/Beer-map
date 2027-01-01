@@ -314,7 +314,7 @@
         if (r.error) { lsSet("olnu.jn.pending", null); err(r); render(pane, false); return; }
         var g = A.parseData(r.data) || {};
         lsSet("olnu.jn.done", x.code); lsSet("olnu.jn.pending", null);
-        A.toast(L("✅ Du ä med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
+        A.toast(L("✅ Du är med i " + (g.name || "gruppen") + "!", "✅ You're in " + (g.name || "the group") + "!"), { id: "ib" });
         try { A.refresh(); } catch (e) {}
         A.showGroups();
       });

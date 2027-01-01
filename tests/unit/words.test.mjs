@@ -143,3 +143,9 @@ test("we promise only what is true: a push can come at night (quiet hours are of
   for (const f of ["push.js", "firstnight.js"]) assert.ok(!/Aldrig mitt i natten|Never in the middle of the night/.test(fs.readFileSync(path.join(DOCS, "js", f), "utf8")), f);
   for (const f of ["js/safety.js", "regler.html"]) assert.ok(!/inom 24 timmar/.test(fs.readFileSync(path.join(DOCS, f), "utf8")), f);
 });
+
+test("an icon is drawn, never written: no text: \"<svg …\" (1 January: a row of events showed the code of its icon)", () => {
+  const bad = [];
+  for (const f of fs.readdirSync(JS)) if (f.endsWith(".js")) read(path.join(JS, f)).split("\n").forEach((l, i) => { if (/\btext: *(?:[^,{}]*\+ *)?(?:pni|icon|P\.svg|PNI\.svg)\(|\btext: *ICON\b|textContent *= *(?:pni|icon|P\.svg|(?:window\.)?PNI\.svg)\(/.test(l)) bad.push(f + ":" + (i + 1)); });
+  assert.deepEqual(bad, []);
+});

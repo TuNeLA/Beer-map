@@ -566,7 +566,7 @@
               if (r.error) { toast(safe(function () { return A.errMsg(r.error); }, "Hittade int' gruppen."), { err: true }); return; }
               var g = data(r) || {};
               lsSet("olnu.pnAha", "1"); vib(15);
-              toast(I18N.L("Du ä med i ", "You are in ") + (g.name || I18N.L("gänget", "the crew")) + " 🎉");
+              toast(I18N.L("Du är med i ", "You are in ") + (g.name || I18N.L("gänget", "the crew")) + " 🎉");
               try { A.refresh(); } catch (e) {}
               A.showGroups();
               // scout #3: right after joining a group = the moment to ask for the home screen (once)
