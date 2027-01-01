@@ -108,7 +108,7 @@
   function make() {   // the app's sounds are off (FX gives nothing): an alarm has its own way to the speaker
     try {
       var AC = W.AudioContext || W.webkitAudioContext; if (!AC) return null;
-      own = own || new AC(); if (own.state === "suspended") own.resume().catch(function () {});
+      own = own || new AC(); if (own.state !== "running") own.resume().catch(function () {});   // also "interrupted": an iPhone after a phone call
     } catch (e) { own = null; }
     return own;
   }

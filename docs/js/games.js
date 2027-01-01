@@ -258,7 +258,7 @@
   function fx(kind) {
     try {
       window.FX.unlock();
-      if (kind !== "quiet") window.FX.sound.clink();
+      if (kind !== "quiet") window.FX.sound[kind === "big" ? "found" : "ok"]();
       window.FX.vibrate(kind === "big" ? [20, 40, 20, 40, 80] : [18, 40, 18]);
     } catch (e) {}
   }

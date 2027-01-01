@@ -516,7 +516,7 @@
     call("duel_answer", { p_duel_id: d.id, p_accept: !!yes }).then(function (r) {
       if (r.error) { A.toast(errText(r.error), { err: true }); load(true); return; }
       A.toast(yes ? F(T("accepted"), nm(d.opp.name)) : T("declined"), { ms: 5000 });
-      if (yes) try { if (window.FX && window.FX.clink) window.FX.clink(); } catch (e) {}
+      if (yes) try { window.FX.sound.ok(); } catch (e) {}
       loadedAt = 0; load(true);
     });
   }

@@ -176,7 +176,7 @@
   function el(tag, attrs, kids) { return A.el(tag, attrs, kids); }
   function bt(label, cls, fn) { return A.btn(label, cls, fn); }
   function fx(big) {
-    try { window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
+    try { window.FX.unlock(); window.FX.sound.ok(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
   }
   function hourNow() { try { return U.hourSthlm(new Date()); } catch (e) { return new Date().getHours(); } }
   function myPos() {

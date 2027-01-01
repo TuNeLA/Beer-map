@@ -189,6 +189,7 @@
       var c = ready(); if (!c) return;
       try { var out = master(c, 0.5), t0 = c.currentTime + 0.01; ping(c, t0, 2600, out); ping(c, t0 + 0.09, 3150, out, 0.25); } catch (e) {}
     },
+    ok: function () {}, door: function () {}, found: function () {}, home: function () {},   // juice.js gives them their sound
     hot: function () {},       // T-01: no whoosh at 5 / 10 / 15
     medevac: function () {}    // T-01: no siren
   };

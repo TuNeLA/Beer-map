@@ -166,7 +166,7 @@
       if (window.CALM && window.CALM.filter) { A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 }); return; }
       later(function () {
         A.toast(msg, { cls: "badge-toast medal-toast", ms: 5000 });
-        window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 20, 30, 60]);
+        window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 20, 30, 60]);
       }, 2400);
     });
   }
@@ -199,7 +199,7 @@
         if (window.CALM && window.CALM.filter) A.toast(sumMsg, { cls: "badge-toast medal-toast" });   // calm2: CALM makes it ONE line ("N medaljer upplåsta")
         else later(function () {
           A.toast(sumMsg, { cls: "badge-toast medal-toast", ms: 6500 });
-          window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 30, 60]);
+          window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([20, 30, 60]);
         }, 2400);
       } else announce(rows, false);
     }).then(function () {
@@ -564,7 +564,7 @@
       ok: L("Givakt! 🫡", "Salute! 🫡"),
       buttons: [{ label: L("🎖️ Uniform", "🎖️ Uniform"), fn: showMine }],
       fx: function () {
-        window.FX.unlock(); window.FX.sound.hot(); setTimeout(function () { window.FX.sound.clink(); }, 450);
+        window.FX.unlock(); setTimeout(function () { window.FX.sound.found(); }, 450);
         window.FX.vibrate([60, 40, 60, 40, 160]);
       }
     });

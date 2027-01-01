@@ -604,7 +604,7 @@
       w.appendChild(el("p", { class: "acct-p", text: changed ? T("okChangedP", mask(st.email)) : T("okSavedP", mask(st.email)) }));
       w.appendChild(btn(T("okBtn"), "btn-amber btn-block acct-ok-btn", function () { clear(); if (opts.onDone) opts.onDone("saved"); else if (A && A.closeSheet) A.closeSheet(); }));
       try { if (window.FX && window.FX.vibrate) window.FX.vibrate([20, 40, 20]); } catch (x) {}
-      try { if (window.FX && window.FX.sound && window.FX.sound.clink && !(window.FX.muted && window.FX.muted())) window.FX.sound.clink(); } catch (x) {}
+      try { if (window.FX && window.FX.sound) window.FX.sound.ok(); } catch (x) {}
     }
     function doneLogin(u, extra) { finishLogin(u, extra, st.q); }
 

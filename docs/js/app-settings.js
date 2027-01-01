@@ -344,7 +344,7 @@
     snd.addEventListener("click", function () {
       var on = snd.getAttribute("aria-checked") === "true";
       window.FX.setMuted(on); snd.setAttribute("aria-checked", String(!on));
-      if (!on) { window.FX.unlock(); window.FX.sound.clink(); }
+      if (!on) { window.FX.unlock(); window.FX.sound.ok(); }
     });
     stage.appendChild(el("div", { class: "toggle-row" }, [el("span", { text: t("soundLabel") }), snd]));
   }
