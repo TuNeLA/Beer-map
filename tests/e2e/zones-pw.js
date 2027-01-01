@@ -78,7 +78,7 @@ const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x !== undef
   await page.waitForFunction(() => window.PN && PN.s && PN.s.beers && PN.s.beers.length > 0, null, { timeout: 15000 }).catch(() => {});
   const lt = await page.evaluate(async () => {
     const m = BASEMAP.mapbox().getMapboxMap(), idle = () => new Promise((r) => { const t = setTimeout(r, 4000); m.once("idle", () => { clearTimeout(t); r(); }); m.triggerRepaint(); });
-    const BAR = ["olnu-bar-full", "olnu-bar-lbl", "olnu-bar-crowd"].filter((l) => m.getLayer(l));
+    const BAR = ["olnu-bar-full", "olnu-bar-fri", "olnu-bar-lbl", "olnu-bar-crowd"].filter((l) => m.getLayer(l));
     // 19 Nov (flake gate, 2 runs in a row: setup src 0): the GeoJSON worker can be later than 2 idles on a busy runner. Up to
     // 3 rounds until the source holds the bars; the checks below run on the same state as before.
     let src = 0;
