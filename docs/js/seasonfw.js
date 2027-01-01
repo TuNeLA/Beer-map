@@ -77,7 +77,7 @@
     ["pn-ny", "pn-o-year"].forEach(function (id) {
       try {
         var s = m.getSource(id), d = s && (s._data && s._data.geojson || s._data), b = box[id]; if (!d || !d.features || !d.features.length) return;
-        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
+        if (!b || b.d !== d) { b = box[id] = { d: d, q: [180, 90, -180, -90] }; d.features.forEach(function (f) { if (f.geometry.type === "Polygon") f.geometry.coordinates[0].forEach(function (c) { b.q = [Math.min(b.q[0], c[0]), Math.min(b.q[1], c[1]), Math.max(b.q[2], c[0]), Math.max(b.q[3], c[1])]; }); }); }
         var p = [[0, 1], [2, 1], [2, 3], [0, 3]].map(function (k) { return m.project([b.q[k[0]], b.q[k[1]]]); }), x = p.map(function (q) { return q.x; }), y = p.map(function (q) { return q.y; });
         out.push([Math.min.apply(null, x), Math.min.apply(null, y), Math.max.apply(null, x), Math.max.apply(null, y)]);
       } catch (e) {}
