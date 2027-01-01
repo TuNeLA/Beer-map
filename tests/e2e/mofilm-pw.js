@@ -1,0 +1,4 @@
+// throw-away: pictures and numbers of lane motion
+const { spawnSync } = require("child_process"), path = require("path"), OUT = require("./env.js").OUT + "ui1-shots/motion", D = path.join(__dirname, "../../docs"), O = path.join(__dirname, "olddocs"), env = { ...process.env, E2E: __dirname };
+const r = (a) => { const x = spawnSync("node", a, { stdio: "inherit", env, timeout: 900000 }); console.log((x.status === 0 ? "PASS " : "FAIL ") + a[0].split("/").pop()); return x.status; };
+const a = r([path.join(__dirname, "motion-film.js"), OUT, "old:" + O, "new:" + D]); env.CLIP = "1"; r([path.join(__dirname, "motion-film.js"), OUT + "/clip", "old:" + O, "new:" + D, "--", "tapbar", "cluster", "beer", "press"]); delete env.CLIP; const b = r([path.join(__dirname, "motion-perf.js"), OUT + "/perf.json", "old:" + O, "new:" + D, "5"]); process.exit(a || b ? 1 : 0);
