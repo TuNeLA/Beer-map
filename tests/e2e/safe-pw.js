@@ -52,6 +52,11 @@ async function safetyMocks(page, st, calls) {
       sel: !!document.querySelector("#intro-body #sf-age-year"), ov: !!document.querySelector(".sf-ov"), go: (() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b ? b.getAttribute("aria-disabled") === "true" : null; })() }));
     ok("Swedish only on an English phone, no SV/EN buttons", intro.lang === "sv" && intro.html === "sv" && !intro.svenBtn, intro);
     ok("intro asks for the birth year (no extra sheet on top); Kör! is grey", intro.sel && !intro.ov && intro.go === true, intro);
+    // the grey button takes the tap and says what is missing (T1-buttons 15). The 18+ wall stays up.
+    const press = () => page.evaluate(() => { [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)).click(); return { open: !document.getElementById("intro").hidden && !!document.querySelector("#sf-age-year"), age: localStorage.getItem("olnu.age18"),
+      wall: document.documentElement.classList.contains("pn-age-wait"), line: document.querySelector(".sf-age-msg").textContent, map: getComputedStyle(document.querySelector("#live-count")).visibility }; });
+    const shut = (x, line) => x.open && x.age === null && x.wall && x.map === "hidden" && x.line === line;
+    const p0 = await press(); ok("a tap on Kör! with no year: 'Skriv året med fyra siffror.', nothing opens", shut(p0, "Skriv året med fyra siffror."), p0);
     await shot(page, "intro-age");
     const Y = await page.evaluate(() => { try { return +new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric" }).format(new Date()); } catch (e) { return new Date().getFullYear(); } });
     const kor = () => page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); if (b) b.click(); });   // lane groupslib 1 Jan 2027: four digits, and only this button decides
