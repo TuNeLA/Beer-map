@@ -175,7 +175,7 @@
           var on = Date.parse(n.night) === Date.parse(curNight);
           var tonight = String(n.evening || "").slice(0, 10) === eveNow();
           var b = el("button", { type: "button", role: "tab", class: "nl-night" + (on ? " on" : ""), "aria-selected": String(on) }, [
-            el("span", { text: dayLabel(n, tonight) }), (n.drinks | 0) ? el("b", { text: String(n.drinks | 0) }) : null]);
+            el("span", { text: dayLabel(n, tonight) })]);   // no number here: "Fre 15/1 4" read as a broken date, and nights are not ranked by drinks
           b.addEventListener("click", function () { if (!on) { root.innerHTML = '<p class="muted">…</p>'; draw(root, n.night); } });
           row.appendChild(b);
         });

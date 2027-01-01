@@ -70,7 +70,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
   .a2-pic:not(.a2-calm) .a2-medal{transform-origin:50% -30px;animation:a2-swing var(--m-8) var(--e-spring) var(--m-3) backwards}
 }
 @keyframes a2-rise{from{opacity:0;transform:translateY(36px)}}
-@keyframes a2-swing{from{opacity:0;transform:translateY(-30px) rotate(-16deg)}60%{transform:rotate(5deg)}}
+@keyframes a2-swing{from{opacity:0;transform:translateY(-30px) rotate(-10deg)}60%{transform:rotate(4deg)}}   /* 10 deg: the medal stays inside a 320 px screen */
 .a2-pic-i{align-items:center}
 .a2-pic-i .a2-medal{position:relative;right:auto;top:auto;width:132px;height:132px}
 .a2-pic-i .a2-medal i{top:-52px;width:56px;height:72px}

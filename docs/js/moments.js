@@ -331,7 +331,8 @@
       // trust (T15 3.5 A): with the medal "Sist kvar på skeppet" the answer "01 till 02" would say when that person went home, and "Nej" that somebody did not come
       if (r.q === "last_home_t" || r.q === "all_come") return;
       if ((r.kind === "vad" || r.kind === "halvtid") && r.answer) {
-        var rn = rightNames(Object.assign({}, r, { me: "" }));
+        var rn = rightNames(Object.assign({}, r, { me: "" })).filter(function (x) { return x !== "?"; });
+        if (optLabel(Object.assign({}, r, { me: "" }), r.answer.v) === "?") return;   // the one in the answer has left the group: no page "Svar: ?"
         out.push({ type: "list", kick: T("mom.rep." + r.kind), sub: T("mom.q." + r.q), icon: "sparkle",
           lines: [T("mom.answer", { v: optLabel(Object.assign({}, r, { me: "" }), r.answer.v) }), rn.length ? T("mom.right", { names: joinNames(rn) }) : T("mom.noright")] });
       } else if (r.kind === "bord") {

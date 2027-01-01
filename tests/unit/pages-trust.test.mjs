@@ -122,4 +122,6 @@ test("trust: the games of the night do not bring a time or a missing friend back
   const r = (q, v, o) => Object.assign({ kind: q === "first_home" ? "vad" : "halvtid", q, answer: { v }, picks: [], opts: [{ v }], members: [{ k: "k-Lisa", name: "Lisa" }], people: [{ k: "k-Lisa", name: "Lisa" }] }, o);
   const cards = w.MOMENTS.reportCards({ d: { moments: [r("first_home", "k-Lisa"), r("last_home_t", "01_02"), r("all_come", "no"), { kind: "bord", mission: 1, bar_name: "Pitchers", done_at: at(23, 10), done_by: "Oskar" }] } });
   const t = JSON.stringify(cards); assert.equal(cards.length, 2, t); assert.ok(!/Pitchers|Oskar|\d\d:\d\d/.test(t), t);
+  const gone = (names) => JSON.stringify(w.MOMENTS.reportCards({ d: { moments: [r("first_home", "333333333333", { names, picks: [{ k: "222222222222", right: true }] })] } }));
+  assert.equal(gone({}), "[]"); assert.match(gone({ 333333333333: "Lisa" }), /Lisa/); assert.ok(!/\?\s*hade/.test(gone({ 333333333333: "Lisa" })));   // the friend left the group: no page "Svar: ?"
 });
