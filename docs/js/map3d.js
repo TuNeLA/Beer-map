@@ -36,7 +36,7 @@
   var bix = null, bixP = null, btiles = {}, border = [];      // docs/buildings (bar houses)
   var dirtyH = true, dirtyB = true, mbHasBar = {}, mbStates = [], arenaSig = "", mbSig = "", mbGrid = null, idleT = 0;
 
-  var HOUSE = { "mb-dusk": "#8b87b0", "mb-day": "#e6e1ec", "mb-dawn": "#d9cad9", "mb-night": "#55618a", "mb-faded": "#e5e1d9",
+  var HOUSE = { "mb-dusk": "#5f5a84", "mb-day": "#e6e1ec", "mb-dawn": "#d9cad9", "mb-night": "#454f6d", "mb-faded": "#e5e1d9",
     "mb-mono": "#d2d2d2", "mb-streets": "#e4dfd7", "mb-outdoors": "#e1ddd0", "mb-light": "#e6e6e6", "mb-dark": "#4b4b4b",
     "mb-navday": "#e3e1dc", "mb-navnight": "#34425c" };
   var DARKISH = { "mb-dusk": 1, "mb-night": 1, "mb-dark": 1, "mb-navnight": 1, "mb-sat": 1 };
@@ -305,8 +305,12 @@
   }
   /* ---------- roofs (js/houses3d.js): the Lantmäteriet solids near the middle of the view ---------- */
   var lmList = [], lmKey = 0, roofsOn = false;
+  function houseCol() { var id = cur(), c = HOUSE[id] || "#9a96b0", H = window.HOUSES3D; return H && H.tint ? H.tint(c, !!DARKISH[id]) : c; }   // with snow on the ground: snow on the roofs
+  var colNow = "";
   function roofs(m) {
-    var H = window.HOUSES3D; if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
+    var H = window.HOUSES3D, hc = houseCol();
+    if (hc !== colNow) { colNow = hc; ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", hc); }); }   // the weather came after the map
+    if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
     if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) return showRoofs(m, false);
     if (m.getZoom() < H.Z_MIN - 0.4) return;
     var c = map.getCenter(); H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey);
@@ -333,7 +337,7 @@
   }
   function ensure(m) {
     if (!m || !m.isStyleLoaded || !m.style || !m.isStyleLoaded()) return false;
-    var id = cur(), sat = id === "mb-sat", dark = !!DARKISH[id], col = HOUSE[id] || "#9a96b0";
+    var id = cur(), sat = id === "mb-sat", dark = !!DARKISH[id], col = houseCol();
     try {
       var std = isStd(m), before = std ? undefined : firstSymbol(m);
       if (!m.getSource("olnu-houses")) { m.addSource("olnu-houses", { type: "geojson", data: { type: "FeatureCollection", features: [] }, maxzoom: 16, buffer: 32, tolerance: 0.25 }); dirtyH = true; }

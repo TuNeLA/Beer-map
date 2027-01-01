@@ -68,6 +68,12 @@ test("a flat roof has the same colour as the plain blocks far away, so the town 
     roof.forEach((v, i) => { const lit = Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * L.u_lighting_directional_dir[2], 1 / 2.2), seen = v * g + v * lit * (1 - g); assert.ok(Math.abs(seen - block[i]) < 4, base + " " + i + ": " + seen + " / " + block[i]); });
   }
 });
+test("snow on the ground = the same snow on all roofs, near and far, and the walls stay as they are", async () => {
+  const on = { PNSeason: { off: () => false, light: () => false, now: () => ({ wx: { fallen: true } }) } }, H = await ready(on), m = fakeMap(), D = await ready(), d = fakeMap(); H.ensure(m, O); D.ensure(d, O);
+  assert.equal(D.tint(O.base, true), O.base); const t = H.tint(O.base, true), lum = (h) => [1, 3, 5].reduce((s, i) => s + parseInt(h.substr(i, 2), 16), 0);
+  assert.ok(lum(t) > lum(O.base) + 60, t); assert.equal(m.layers["olnu-roofs-rest"].paint["fill-extrusion-color"], t, "the far houses too");
+  const col = (x) => x.layers["olnu-roofs-3d"].paint["building-color"]; assert.equal(typeof col(m)[3], "string", "one snow colour, no red tiles"); assert.deepEqual(JSON.stringify(col(m).at(-1)), JSON.stringify(col(d).at(-1)), "walls");
+});
 test("fewer lit windows late at night than in the evening, none by day styles", async () => {
   const at = async (h, dark) => { const H = await ready({ Date: class extends Date { getHours() { return h; } } }), m = fakeMap(); H.ensure(m, { std: true, base: "#8b87b0", dark }); return m.layers[H.ROOFS].paint["building-facade-emissive-chance"]; };
   assert.ok(await at(20, "dusk") > await at(3, "dusk")); assert.ok(await at(3, "dusk") > 0); assert.equal(await at(20, ""), 0);

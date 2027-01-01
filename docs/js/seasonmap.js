@@ -41,10 +41,12 @@
 
   /* ---------- palettes (Standard config) ---------- */
   var PAL = {
-    snow: { "mb-night": { colorLand: "#6373a8", colorGreenspace: "#8a9fd6", colorWater: "#78a9d8", colorBuildings: "#94a6da", colorRoads: "#343f6c" },
-      "mb-dusk": { colorLand: "#7c7ab0", colorGreenspace: "#a6b4e2", colorWater: "#84b4ea", colorBuildings: "#aca8da", colorRoads: "#524e84" } },
-    autumn: { "mb-night": { colorGreenspace: "#9a6a3a" }, "mb-dusk": { colorGreenspace: "#a8743e" } },
-    spring: { "mb-night": { colorGreenspace: "#5fb86a" }, "mb-dusk": { colorGreenspace: "#68c874" } }
+    // lane ground (1 Jan 2027): snow lies on roofs, parks and land, never on the water, and the amber still has its dark ground
+    // (amber on snow land 2.0-2.3:1 before, 4.5-5.3 now). Roofs: js/houses3d.js. Values: research T9-maps, test mapcolours.test.mjs.
+    snow: { "mb-night": { colorLand: "#343d53", colorGreenspace: "#4f5b72", colorWater: "#0f2341", colorBuildings: "#6c7790", colorRoads: "#4a536b", colorIndustrial: "#3b4054", colorCommercial: "#3b4054", colorEducation: "#3b4054", colorMedical: "#3b4054" },
+      "mb-dusk": { colorLand: "#484568", colorGreenspace: "#606383", colorWater: "#122750", colorBuildings: "#7c7d9b", colorRoads: "#5f5c7e", colorIndustrial: "#4f4968", colorCommercial: "#4f4968", colorEducation: "#4f4968", colorMedical: "#4f4968" } },
+    autumn: { "mb-night": { colorGreenspace: "#5d3e29" }, "mb-dusk": { colorGreenspace: "#684734" } },
+    spring: { "mb-night": { colorGreenspace: "#305238" }, "mb-dusk": { colorGreenspace: "#385c42" } }
   };
   function palette(m, s) {
     var st = W.BASEMAP && W.BASEMAP.current ? W.BASEMAP.current() : "", want = "";
