@@ -126,7 +126,7 @@ const tapBack = (page) => page.evaluate(() => document.getElementById("pn-back")
     // ---------- I-139: the person card ----------
     ({ ctx, page, errs, calls } = await open(browser, { favsFor: [{ slot: 1, beer: BLANC }] }));
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Lisa", k: "cccccccccccc", is_me: false, live: true, n: 2 }), GID);
-    await page.waitForSelector(".bl-pcf [data-bl-beer]", { timeout: 15000 }).catch(() => {});
+    await page.waitForSelector(".bl-pcf [data-bl-beer]", { timeout: 15000, state: "attached" }).catch(() => {});   // lane card (1 Jan 2027): inside "Visa hela profilen" when she is out
     await page.evaluate(() => document.querySelector(".bl-pcf [data-bl-beer]").click());
     await waitTitle(page, /1664 Blanc/); await wait(page, 500);
     s = await st(page);
