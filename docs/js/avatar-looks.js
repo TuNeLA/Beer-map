@@ -14,7 +14,11 @@
     { t: ["afro, randig tröja", "afro, striped top"], a: { v: 2, sk: 17, fs: 0, ey: 10, br: 2, mt: 7, hr: 15, hc: 0, fh: 0, hw: 0, gl: 0, up: 18, uc: 9, bg: 0 } },
     { t: ["rött hår, mössa och jeansjacka", "red hair, beanie and denim jacket"], a: { v: 2, sk: 8, fs: 3, ey: 7, br: 12, mt: 4, hr: 12, hc: 4, fh: 0, hw: 3, gl: 0, up: 13, uc: 11, bg: 7, fm: 1 } },
     { t: ["helskägg, flanell", "full beard, flannel"], a: { v: 2, sk: 3, fs: 2, ey: 8, br: 6, mt: 0, hr: 1, hc: 0, fh: 5, hw: 0, gl: 0, up: 2, uc: 2, bg: 6 } },
-    { t: ["mittbena, piké", "middle part, polo"], a: { v: 2, sk: 11, fs: 7, ey: 7, br: 5, mt: 0, hr: 22, hc: 0, fh: 0, hw: 0, gl: 0, up: 16, uc: 9, bg: 1 } }
+    { t: ["mittbena, piké", "middle part, polo"], a: { v: 2, sk: 11, fs: 7, ey: 7, br: 5, mt: 0, hr: 22, hc: 0, fh: 0, hw: 0, gl: 0, up: 16, uc: 9, bg: 1 } },
+    { t: ["vitt vågigt hår, glasögon, pärlor", "white wavy hair, glasses, pearls"], a: { v: 2, sk: 8, fs: 1, ey: 0, br: 5, mt: 0, hr: 23, hc: 6, fh: 0, hw: 0, gl: 1, up: 18, uc: 9, bg: 5, er: 4, fm: 10 } },
+    { t: ["rakat huvud, skägg, piké", "shaved head, beard, polo"], a: { v: 2, sk: 16, fs: 2, ey: 0, br: 6, mt: 7, hr: 0, hc: 0, fh: 12, hw: 0, gl: 0, up: 16, uc: 12, bg: 2 } },
+    { t: ["brun hästsvans, huvtröja", "brown ponytail, hoodie"], a: { v: 2, sk: 13, fs: 1, ey: 9, br: 5, mt: 1, hr: 8, hc: 1, fh: 0, hw: 0, gl: 0, up: 1, uc: 2, bg: 7, er: 2 } },
+    { t: ["rufsigt ljust hår, jeansjacka", "messy fair hair, denim jacket"], a: { v: 2, sk: 9, fs: 2, ey: 5, br: 1, mt: 4, hr: 4, hc: 9, fh: 1, hw: 0, gl: 0, up: 13, uc: 1, bg: 0 } }
   ];
   var OUTFITS = [
     ["fredag", ["Fredag", "Friday"], { up: 15, uc: 9, nk: 0, hw: 0, bg: 0 }], ["skinn", ["Skinn och vitt", "Leather and white"], { up: 14, uc: 7, nk: 0, hw: 0, bg: 3 }], ["afterski", ["After ski", "After ski"], { up: 20, uc: 3, nk: 0, hw: 15, bg: 2 }],

@@ -162,7 +162,7 @@ test("D: the whole outfits and the people to start from use real parts; people o
   assert.ok(K.OUTFITS.length >= 24 && new Set(K.OUTFITS.map((x) => x.id)).size === K.OUTFITS.length);
   for (const x of K.OUTFITS) { real(x.w, x.id); assert.ok(x.t[0] && x.t[1]); assert.ok(A.contrastOk({ ...BASE, ...x.w }), x.id + ": the clothes stand out from the background"); }
   for (const p of K.PEOPLE) { real(p.a, p.t[0]); for (const k of A.SLOTS) assert.ok(!A.lockOf(k, p.a[k] | 0), p.t[0] + ": " + k + (p.a[k] | 0) + " is locked for a new person"); }
-  assert.ok(new Set(K.PEOPLE.map((p) => p.a.sk)).size >= 7, "many skin tones");
+  assert.ok(new Set(K.PEOPLE.map((p) => p.a.sk)).size >= 7, "many skin tones"); assert.equal(K.PEOPLE.length, 12);
   const open = w.PN.rooms.outfits({ ...BASE, bg: 3 }, { r: 1, m: [] }, {}); assert.ok(open.length >= 8, "a new person has outfits too: " + open.length);
   for (const x of open) for (const k of ["up", "uc", "nk", "hw"]) assert.ok(x.w[k] === 0 || A.usable(k, x.w[k], { r: 1, m: [] }), x.id + " " + k);
   assert.equal(w.PN.rooms.outfits(BASE, { r: 1, m: [] }, { up: 1 }).length, 0, "the top is kept: no whole outfit");
