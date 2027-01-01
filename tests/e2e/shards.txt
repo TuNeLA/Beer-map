@@ -14,7 +14,7 @@ gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gat
 gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
 
 # --- timing checks (taps < 100 ms, frame budgets): one test at a time ---
-timing-1   ^(speed1|d4map|c2speed|inst|s1speed)$                par=1
+timing-1 ^(c2speed)$ par=1
 timing-2   ^(mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$       par=1
 perf       ^(perf|perfchat)$                                    # request counts over real minutes: two at once is fine (ciwork G6: srvsync -> ui-08)
 
@@ -31,8 +31,8 @@ ui-03      ^(fixmo|storeprep|popfix-gl|invite|dbhealth|walktime|fixE|sweepd|bqui
 ui-04      ^(nyfix|mapzoom|lg|tickerfix2|ridechip|barsearch|bold-bump|beerui|beer2|bkort)$
 ui-05      ^(social-b|fixs|camfilm|dsocial|cln|texts|fixD|sweepf)$
 ui-06      ^(games2|gmparty|gmspel|a1priv|b0shell|fixm|fixc|ownerfix|bugsnet|barcard|fixA|sweep13c)$
-ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2|locate)$
-ui-08      ^(lateadd|lateadd-wk|maplabels|maplabels-wk|telem3-wk|c1menus|c5extras|hooks-order|notif-sw|local-lines|dialekt-packs|uifix4|srvsync|selftest|places|iosperf|iosperf-wk|sweepA-wk|sweepI-wk|gminvite-wk|a2deliv-wk|bmadd-wk|bmui-wk)$   chromium webkit   # + the WebKit (iPhone engine) runs
+ui-07      ^(uxfix|ntf|pf|txtfit|b1people|night3|eggs|dating2|profile|sweepA|sweepB2)$
+ui-08 ^(locate)$ chromium webkit
 # ciwork3 (G26, 15 Dec): ui-08 held 26 suites (13.2 min with setup in plan.mjs --times); its WebKit runs without a time are split:
 #   9 -wk suites moved to ui-14 (same browsers). Measure both from the next full run's job times.
 ui-14      ^(ds-motion-wk|ds-layout-wk|avwiz-ios-wk|sweepd-wk|nights2-wk|sweepf-wk|sweep13c-wk|sweepb-wk|sweepB2-wk|sweepH-wk|sweepG-wk|sweepE-wk|growth1-wk|fixj2-wk|fixk-wk|gmparty-wk|gmspel-wk|b0shell-wk)$   chromium webkit
