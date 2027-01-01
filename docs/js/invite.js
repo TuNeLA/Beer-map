@@ -560,7 +560,7 @@
         if (!mem.length) return;
         gRow.appendChild(A.el("button", { type: "button", class: "chip inv-pk-g", "data-g": String(g.id), "aria-pressed": "false",
           text: L("Hela ", "All of ") + g.name + " (" + mem.length + ")", onclick: function () { whole(g, mem, !gsel[g.id]); } }));
-        if (opts.g && String(opts.g.id) === String(g.id)) whole(g, mem, true);   // lane chat F1: opened from a group's page = that group is chosen
+        if (box.__g && String(box.__g.id) === String(g.id)) whole(g, mem, true);   // lane chat F1: opened from a group's page = that group is chosen
       });
       draw(); upd();
     });
@@ -710,10 +710,10 @@
         var note = el("input", { class: "inp inv-note-f", maxlength: "200", placeholder: L("T.ex. Jag bjuder på första", "E.g. The first one is on me"), "aria-label": L("Meddelande", "Note") });
         body.appendChild(el("label", { class: "ev-l", text: L("Meddelande (valfritt)", "Note (optional)") })); body.appendChild(note);
         // People
-        var pkBox = el("div", { class: "inv-pk" });
+        var pkBox = el("div", { class: "inv-pk" }); pkBox.__g = o.g;
         body.appendChild(pkBox);
         var go = A.btn(L("📨 Skicka inbjudan", "📨 Send invite"), "btn-amber btn-block inv-send", function () { send(); });
-        var pk = picker(pkBox, { keys: o.keys, g: o.g, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); go.disabled = !n; } });
+        var pk = picker(pkBox, { keys: o.keys, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); go.disabled = !n; } });
         go.disabled = !(o.keys && o.keys.length);
         body.appendChild(el("p", { class: "muted inv-hint", text: L("Bara dina vänner och gruppkompisar kan bjudas in. De inbjudna kan bjuda in sina vänner.", "Only friends and group-mates. Invited people can invite their friends.") }));
         body.appendChild(go);

@@ -22,7 +22,7 @@ test("F4: the bill says \"la ut\" (then \"swisha mig\" makes sense) and asks nob
 });
 test("F1: \"Skapa event\" on the group page opens the form with the group chosen", () => {
   assert.match(rd("js/gpage.js"), /INVITE\.openCreate\(\{ g: g \}\)/);
-  assert.match(rd("js/invite.js"), /picker\(pkBox, \{ keys: o\.keys, g: o\.g,/);
+  assert.match(rd("js/invite.js"), /pkBox\.__g = o\.g;[\s\S]*picker\(pkBox,/); assert.match(rd("js/invite.js"), /if \(box\.__g && String\(box\.__g\.id\) === String\(g\.id\)\) whole\(g, mem, true\)/);
 });
 test("F3: the call-out row stays under Ikväll when its emoji has become an icon", () => {
   const ctx = vm.createContext({}), row = (text) => ({ classList: { contains: (c) => c === "row" }, className: "row", textContent: text, querySelector: () => null });
