@@ -13,11 +13,11 @@
 [data-g="forfest"] { --sn-a: #c2410c; --sn-b: #8a1f33; }
 [data-g="kort"] { --sn-a: #3a4260; --sn-b: #181c2c; } [data-g="quiz"] { --sn-a: #0f6a50; --sn-b: #0a3a2e; } [data-g="vem"] { --sn-a: #5a36a0; --sn-b: #2a1a55; }
 
-.sn-box { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-4); }
+.sn-box { display: flex; flex-direction: column; gap: var(--sp-2); margin: var(--sp-4) 0; }
 .sn-noh .sn-h { display: none; }
 .sn-noh { margin-top: 0; }
-.sn-h { margin: 0; font: 700 var(--fs-16)/1.3 var(--ds-sans); color: var(--ds-text); }
-.sn-h small { margin-left: var(--sp-2); font: 400 var(--fs-14)/1.3 var(--ds-sans); color: var(--ds-muted); }
+.sn-h { display: flex; align-items: baseline; gap: var(--sp-2); font: 700 var(--fs-16)/1.3 var(--ds-sans); color: var(--ds-text); }
+.sn-h b { font-weight: 700; } .sn-h span { font: 400 var(--fs-14)/1.3 var(--ds-sans); color: var(--ds-muted); }
 .sn-pic { display: grid; place-items: center; flex: 0 0 auto; width: 64px; height: 64px; }
 .sn-pic svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .sn-pic[data-sn="kort"]::before { content: "🃏"; } .sn-pic[data-sn="quiz"]::before { content: "🧠"; } .sn-pic[data-sn="vem"]::before { content: "👉"; }

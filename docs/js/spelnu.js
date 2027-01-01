@@ -137,7 +137,8 @@
   }
 
   /* ---------- the tile ---------- */
-  function meta(g) { return L("En telefon", "One phone") + " · " + (g.min === g.max ? g.min : g.min + "–" + g.max) + L(" personer", " people") + " · " + (g.m ? g.m + " min" : L("hela kvällen", "all evening")); }
+  function meta(g) { return (g.min < 2 ? "1–" + g.max : g.min + "–" + g.max) + L(" personer", " people") + " · " + (g.m ? g.m + " min" : L("hela kvällen", "all evening")); }
+  function heading(t, sub) { return el("div", { class: "sn-h", role: "heading", "aria-level": "3" }, [el("b", { text: t }), sub ? el("span", { text: sub }) : null]); }
   function tileBtn(p, o) {
     var g = game(p.id), rm = ROOM[p.id], res = p.k === "resume", room = p.k === "room";
     var b = el("button", { type: "button", class: "sn-tile", "data-g": p.id, "data-k": p.k }, [pic(p.id),
@@ -158,7 +159,7 @@
       el("span", { class: "sn-tx" }, [el("b", { text: L("Smygjakten pågår", "The quiet hunt is on") }), el("small", { text: pts.length ? pts.map(function (q) { return q[0] + " " + q[1]; }).join(" · ") : L("Ingen har lyckats än", "Nobody has made it yet") })]), el("span", { class: "sn-chev", "aria-hidden": "true" })]);
   }
   function box(p, o) {
-    var kids = [el("h3", { class: "sn-h", text: L("Spela nu", "Play now") }), hunt(o), p ? tileBtn(p, o) : null];
+    var kids = [o && o.hub ? heading(L("En telefon räcker", "One phone is enough")) : heading(L("Spela nu", "Play now"), p && p.k === "room" ? "" : L("En telefon räcker", "One phone is enough")), hunt(o), p ? tileBtn(p, o) : null];
     kids.push(el("div", { class: "sn-chips", role: "group", "aria-label": L("Fler spel på en telefon", "More games on one phone") },
       GAMES.filter(function (g) { return (!p || g.id !== p.id) && !(o && o.noff && g.id === "forfest"); }).map(function (g) { return chip(g, o); })));
     return el("section", { class: "sn-box", "aria-label": L("Spela nu", "Play now") }, kids);
@@ -184,8 +185,8 @@
   }
   // hook 2 (spel-ui.js renderHub): the same box on top of the game list of a group, before the games that need all phones
   function hub(body, list, g, close) {
-    var o = { g: g, noff: true, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
-    var b = box(p, o); b.classList.add("sn-hub"); b.querySelector(".sn-h").textContent = L("En telefon räcker", "One phone is enough");
+    var o = { g: g, hub: true, noff: true, settle: function (cb) { if (close) close(); setTimeout(cb, 450); } }, p = pick(Object.assign(ctx(null), { here: 0, h: 20, names: 0 }));
+    var b = box(p, o); b.classList.add("sn-hub");
     body.insertBefore(b, list);
     if (p && p.id) load(p.id)["catch"](function () {});
     return b;

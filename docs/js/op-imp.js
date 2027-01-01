@@ -51,7 +51,7 @@
     function next() {
       var s = K.s, d = deal(s.n, s.prev), w = pickWord(words(), s.cat, usedAll().w, s.cw && s.cw.id);
       s.round++; s.imps = d.imps; s.start = d.start; s.prev = s.prev.concat([d.imps]).slice(-2);
-      s.word = w.word; s.cw = { id: w.cat.id, sv: w.cat.sv, en: w.cat.en, gi: w.cat.gi }; s.at = 0; s.open = false; s.out = null; s.won = null; s.phase = "deal";
+      s.word = w.word; s.cw = { id: w.cat.id, sv: w.cat.sv, en: w.cat.en }; s.at = 0; s.open = false; s.out = null; s.won = null; s.phase = "deal";
       mark(w.word); K.save(); draw();
     }
     function redeal() { K.s.prev = K.s.prev.slice(0, -1); K.s.round--; next(); }
@@ -75,7 +75,7 @@
     function sTalk() {
       var s = K.s, row = el("div", { class: "op-order", "aria-label": L("Turordning", "Order") });
       for (var i = 0; i < s.n; i++) { var j = (s.start + i) % s.n; row.appendChild(el("span", { class: i ? "" : "on" }, [K.av(j, "op-avs"), el("small", { text: K.nm(j) })])); }
-      K.screen({ cls: "op-talk", busy: true, sub: F(L("Runda {0}", "Round {0}"), s.round), main: [el("div", { class: "op-pill", "data-gi": s.cw.gi, text: catT() }), K.both(F(L("{0} börjar", "{0} starts"), K.nm(s.start)), { cls: "op-st", fit: "52,46,40,34,28", lines: 2 }),
+      K.screen({ cls: "op-talk", busy: true, sub: F(L("Runda {0}", "Round {0}"), s.round), main: [el("div", { class: "op-pill", "data-gi": "c-" + s.cw.id, text: catT() }), K.both(F(L("{0} börjar", "{0} starts"), K.nm(s.start)), { cls: "op-st", fit: "52,46,40,34,28", lines: 2 }),
         p(L("Säg ett ord var om det hemliga ordet. Gå två varv.", "Say one word each about the secret word. Go round twice.")), p(s.imps.length > 1 ? L("Två av er bluffar.", "Two of you bluff.") : L("En av er bluffar.", "One of you bluffs."), "op-small"), row],
         foot: [K.main(L("Peka ut impostern", "Point at the imposter"), vote, { "data-gi": "point" }), K.sec(L("Glömt ordet?", "Forgot the word?"), forgot)] });
     }
@@ -108,7 +108,7 @@
     function sGuess() {
       var s = K.s;
       K.screen({ cls: "op-word1", busy: true, main: [p(L("Ordet var", "The word was"), "op-kick"), K.both(s.word, { fit: "60,52,44,38,32", lines: 2, cls: "op-in1" }), el("h2", { class: "op-q", text: F(L("Gissade {0} rätt?", "Did {0} guess it?"), K.nm(s.out)) })],
-        foot: [el("div", { class: "op-row" }, [K.main(L("Nej", "No"), function () { finish(true, false); }, { "data-gi": "no" }), K.main(L("Ja", "Yes"), function () { finish(true, true); }, { "data-gi": "ok" })])] });
+        foot: [el("div", { class: "op-row" }, [K.main(L("Nej", "No"), function () { finish(true, false); }, { "data-gi": "no", class: "gs-main op-go op-alt" }), K.main(L("Ja", "Yes"), function () { finish(true, true); }, { "data-gi": "ok" })])] });
     }
     function finish(caught, stole) {
       var s = K.s, gang = caught && !stole;
@@ -126,8 +126,8 @@
         foot: [K.main(L("Ny runda", "New round"), next, { "data-gi": "again" }), el("div", { class: "op-row" }, [K.sec(s.cat === "rnd" ? L("Välj kategori", "Pick a category") : L("Byt kategori", "Change category"), cats), K.sec(L("Byt spel", "Another game"), function () { K.others(); })])] });
     }
     function cats() {
-      var b = K.panel("op-catp", [el("h2", { class: "op-q", text: L("Välj kategori", "Pick a category") }), el("div", { class: "op-chips" }, [{ id: "rnd", sv: "Blandat", en: "Mixed", gi: "dice" }].concat(words()).map(function (c) {
-        return el("button", { type: "button", class: "op-chip" + (K.s.cat === c.id ? " on" : ""), "data-gi": c.gi, text: L(c.sv, c.en), onclick: function () { K.s.cat = c.id; b.shut(); next(); } });
+      var b = K.panel("op-catp", [el("h2", { class: "op-q", text: L("Välj kategori", "Pick a category") }), el("div", { class: "op-chips" }, [{ id: "rnd", sv: L("Blandat", "Mixed"), en: "Mixed" }].concat(words()).map(function (c) {
+        return el("button", { type: "button", class: "op-chip" + (K.s.cat === c.id ? " on" : ""), "data-gi": "c-" + c.id, text: L(c.sv, c.en), onclick: function () { K.s.cat = c.id; b.shut(); next(); } });
       }))], L("Välj kategori", "Pick a category"));
     }
     function draw() { ({ deal: sDeal, talk: sTalk, who: sWho, out: function () { sOut(true); }, guess: sGuess, end: sEnd }[K.s.phase] || sDeal)(); }
