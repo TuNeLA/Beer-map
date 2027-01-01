@@ -161,7 +161,7 @@
     p2.textContent = m === "spoke" ? TX("vis.precSpoke") : prec() === "exact" ? TX("vis.precExact") : TX("vis.precArea"); box.appendChild(p2);
     var list = document.createElement("div"); list.className = "ds-list pn-list mn-vis-list";
     if (W("HOMEZONE") && W("HOMEZONE").open && (api() || {}).LIVE) list.appendChild(row("home", T("vis.home"), homeSub(), function () { try { W("HOMEZONE").open(); } catch (e) {} }, "mn-vis-home"));
-    if (myPin()) list.appendChild(row("pin", T("vis.hide"), T("vis.hideSub"), function () { try { var a = api(); (a.hidePin || a.showStopSheet)(); } catch (e) {} }, "mn-vis-hide"));   // ownerfix 2
+    if (myPin()) list.appendChild(row("pin", T("vis.hide"), T("vis.hideSub"), function () { try { var a = api(); (a.hidePin || a.showStopSheet)(); } catch (e) {} }, "mn-vis-hide", '<span class="hd-do" aria-hidden="true">' + window.I18N.L("Göm", "Hide") + "</span>"));   // it acts at once: no chevron (a chevron = it opens more)   // ownerfix 2
     if (list.children.length) box.appendChild(list);
     if (shareEl) box.appendChild(shareEl);
   }

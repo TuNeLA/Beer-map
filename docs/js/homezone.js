@@ -161,7 +161,7 @@
       var rng = el("input", { type: "range", id: "hz-r", class: "hz-range", min: "0", max: String(STEPS.length - 1), step: "1", value: String(stepOf(st.r)), "data-min-m": String(STEPS[0]), "data-max-m": String(STEPS[STEPS.length - 1]) });
       function rText() { rv.textContent = st.r + " m"; rng.setAttribute("aria-valuetext", st.r + " m"); }
       rng.addEventListener("input", function () { rTouched = true; st.r = STEPS[+rng.value] || R0; rText(); draw(); });
-      rText();
+      rText(); setTimeout(function () { window.HANDS.steps(rng, L("Minska radien", "Smaller radius"), L("Öka radien", "Larger radius")); }, 0);   // − and + at the ends: the exact value
       box.appendChild(el("div", { class: "hz2-rad" }, [el("label", { class: "hz2-rl", for: "hz-r", text: L("Radie", "Radius") }), rng, rv]));
       var save = A.btn(L("💾 Spara hemzonen", "💾 Save home zone"), "btn-amber btn-block hz2-save", function () {
         if (st.lat == null) { A.toast(L("Välj en plats först.", "Pick a spot first."), { err: true }); return; }

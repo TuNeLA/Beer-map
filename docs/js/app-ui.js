@@ -96,7 +96,9 @@
     $("toasts").appendChild(el);
     if (opts.ms === 0) return;
     // calm2 (POPUP-RULES 6): 4 s without a button, 7 s with one (when the caller gives no time); the timer pauses while touched
-    var left = opts.ms || (opts.action ? 7000 : 4000), t0 = Date.now(), tm = setTimeout(function () { el.remove(); }, left);
+    // lane hands (T1-buttons 16 and 20): "Ångra" stays 10 s (a slow eye), and nothing that comes by itself takes a tap in its first 350 ms (hands.css .pn-arm)
+    el.classList.add("pn-arm"); setTimeout(function () { el.classList.remove("pn-arm"); }, 350);
+    var back = opts.action && /^(Ångra|Undo|Visa igen|Show again)$/.test(opts.action.label) ? 10000 : 0, left = Math.max(back, opts.ms || (opts.action ? 7000 : 4000)), t0 = Date.now(), tm = setTimeout(function () { el.remove(); }, left);
     var hold = function () { if (!tm) return; clearTimeout(tm); tm = 0; left -= Date.now() - t0; };
     var go = function () { if (tm || !el.isConnected) return; t0 = Date.now(); tm = setTimeout(function () { el.remove(); }, Math.max(1500, left)); };
     el.addEventListener("pointerdown", hold); el.addEventListener("pointerup", go); el.addEventListener("pointercancel", go); el.addEventListener("pointerleave", go);

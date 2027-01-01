@@ -207,7 +207,7 @@
     if (standalone()) return false;
     var k = kind(); if (k === "desktop") return false;
     if (window.JOIN && window.JOIN.handled && window.JOIN.handled()) return false;   // the invite card has its own install step
-    if (/[?&](flytt|chat|sos)=/.test(location.search)) return false;
+    if (PN.fromLink()) return false;   // js/links.js: first the page that the link is about; the guide comes at the next start
     if (lsGet("olnu.jn.done")) return false;   // uxfix P1-6: joined from an invite link (that card had its own optional guide): no install wall later
     var s = state();
     if (!s) return lsGet("olnu.intro") !== "1";   // the first open (a returning user keeps the after-the-aha prompt)

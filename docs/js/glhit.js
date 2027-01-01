@@ -129,8 +129,8 @@
     if (!c || c.id !== "map") return null;
     try {
       var vis = function (e) { var r = e && e.getBoundingClientRect(); return r && r.width > 0 && r.height > 0 ? r : null; }, g = 8, mr = c.getBoundingClientRect();
-      var hr = vis(document.getElementById("live-count")), dr = vis(document.querySelector(".dock")), rr = vis(document.querySelector(".pn-rail"));
-      return { top: hr ? Math.max(0, hr.bottom - mr.top + g) : 0, left: 0, bottom: dr ? Math.max(0, mr.bottom - dr.top + g) : 0, right: rr ? Math.max(0, mr.right - rr.left + g) : 0 };
+      var hr = vis(document.getElementById("live-count")), dr = vis(document.querySelector(".dock")), rr = vis(document.querySelector(".pn-rail")), lh = rr && rr.left < mr.left + mr.width / 2;   // lh = left hand (js/hands.js): the rail stands at the left
+      return { top: hr ? Math.max(0, hr.bottom - mr.top + g) : 0, left: rr && lh ? Math.max(0, rr.right - mr.left + g) : 0, bottom: dr ? Math.max(0, mr.bottom - dr.top + g) : 0, right: rr && !lh ? Math.max(0, mr.right - rr.left + g) : 0 };
     } catch (e) { return null; }
   }
   var PN = window.PN = window.PN || {};
