@@ -49,6 +49,7 @@ test("every card outside the door has the way there; iPhone = Apple Maps", () =>
   assert.match(load().partsHTML("far", PARMA, { d: 12000 }, HAS), /class="bhr-b bhr-way bhr-amber"/);   // far: the way IS the amber button
   assert.deepEqual(keys(load().partsHTML("far", PARMA, { d: 12000 }, HAS)), ["way", "parma", "time"]);
   assert.deepEqual(keys(load().partsHTML("in", PARMA, { d: 20 }, HAS)), ["parma"]);   // at the door: "Checka in" (the old button) + Bjud in hit
+  assert.deepEqual(keys(load().partsHTML("in", PARMA, { d: 55 }, HAS)), ["parma", "time"]);   // polish2 (user test): in the next house = "Jag är på väg" is there too
 });
 
 test("a closed bar names the nearest bar that is open for 45 more minutes, never a closed one, never a restaurant", () => {
@@ -60,8 +61,9 @@ test("a closed bar names the nearest bar that is open for 45 more minutes, never
   assert.match(B.partsHTML("shut", LOBBY, { d: null, next: null }, HAS), /Inget annat är öppet i närheten\./);
   B = load(); n = B.nextOpen(LOBBY, null); assert.equal(n.me, false); assert.match(B.nextText(n, null), /härifrån$/);   // no position: from the closed bar
   const t = B.partsHTML("shut", LOBBY, { d: 20, next: n, o: null }, HAS);
-  assert.match(t, /<b>La Parma<\/b>/); assert.deepEqual(keys(t), ["open", "way", "lobby", "ci"]);
-  assert.deepEqual(keys(B.partsHTML("shut", LOBBY, { d: 900, next: n, o: null }, HAS)), ["open", "way", "lobby"]);   // not at the door: no "Checka in ändå"
+  assert.match(t, /<b>La Parma<\/b>/); assert.deepEqual(keys(t), ["open", "way", "ci"]);   // polish2: closed for tonight = no "Bjud in hit"
+  assert.deepEqual(keys(B.partsHTML("shut", LOBBY, { d: 900, next: n, o: null }, HAS)), ["open", "way"]);   // not at the door: no "Checka in ändå"
+  assert.deepEqual(keys(B.partsHTML("shut", LOBBY, { d: 900, next: n, o: null, later: true }, HAS)), ["open", "way", "lobby"]);   // it opens later today: a place to meet tonight
 });
 
 test("10 drinks or more at a closed bar: the way home, never another bar", () => {

@@ -68,6 +68,21 @@
 .pn-bf-on .bs-head .bs-meta>.pn-wt:only-child::before{content:none}   /* the hours stand in the facts under the head (coming release): no lone dot */
 /* closed: a line that one sees (gallery bar-14: small and pink) */
 .pn-bs7 .bs-head .pn-bs-oh.oh-shut{font-size:var(--ds-fs-16);font-weight:600}
+/* polish2: a bar that is closed for the rest of the day: nothing says "Livligt", and nobody is invited to a closed door */
+.pn-bs7[data-shut] .pn-bs-hero>.pn-meter,.pn-bs7[data-shut] .pn-bs-inv{display:none !important}
+.pn-bs7[data-shut] .pn-bs-hero:not(:has(>:not(.pn-meter))){display:none}
+.pn-bs7[data-shut] .pn-bs-hero>.pn-meter+.pn-bs-frs{margin-top:0;padding-top:0;border-top:0}
+/* one time on a card: the button says "På väg · 5 min", so the head does not say "ca 3 min promenad" */
+.pn-bs7:has(>.pp-act[data-near="out"]>.bhr-main[data-bhr="eta"]) .bs-meta>.pn-wt{display:none}
+.pn-bs7:has(>.pp-act[data-near="out"]>.bhr-main[data-bhr="eta"]) .bs-meta>.pn-wt:first-child+.plc-hp::before{content:none}
+/* the hours in the head are a button: the week opens under the head */
+.pn-bs7 .bs-head .pn-bc .bhr-oh{position:relative;display:inline-flex;align-items:center;gap:2px;min-height:0;margin:0;padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:4px}
+.pn-bs7 .bs-head .bhr-oh::after{content:"";position:absolute;inset:-12px -8px}   /* 44 px to hit */
+.pn-bs7 .bs-head .bhr-oh svg{width:16px;height:16px;flex:none}
+.pn-bs7 .bs-head .bhr-oh[aria-expanded="true"] svg{transform:rotate(180deg)}
+.pn-bs7 .bs-head .bhr-oh:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:4px;border-radius:var(--sp-1)}
+.pn-bs7 .bhr-week{margin:0 0 var(--ds-3);padding:var(--ds-3) var(--ds-4);border:1px solid var(--ds-border);border-radius:var(--ds-r-1);background:var(--ds-card)}
+.pn-bs7 .bhr-week[hidden]{display:none}
 /* the hours of the week in Mer (js/barkit.js week): equal days together, today marked */
 .bk-week{display:grid;gap:var(--sp-0);max-width:320px;padding:var(--sp-1) 0;font:400 var(--fs-14)/22px var(--ds-sans);color:var(--ds-text-2)}
 .bk-wr{display:grid;grid-template-columns:minmax(84px,auto) 1fr;gap:var(--sp-3)}

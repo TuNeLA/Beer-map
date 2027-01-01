@@ -123,11 +123,6 @@ test("the name of a beer on a card: no word breaks without a hyphen", () => {
   assert.equal(cardName("Kronenbourg 1664"), '<span class="bp-tn">Kronenbourg 1664</span>');
   assert.match(cardName("Weihenstephaner Hefe"), /class="bp-tn long">Weihenste\u00adphaner Hefe</); assert.match(cardName("Spaten Münchner Hell"), /class="bp-tn">/);
 });
-test("the price level alone on its line has words; beside the kind of food only the signs", () => {
-  const scope = { L: (s) => s, esc: (s) => String(s), cuisineHTML: (i) => (i && i.c ? "PIZZA" : ""), hoursHTML: (x) => x, hoursText: () => "", statusFor: () => null, DOT: "·" }, f = loadFunctions(["priceHTML", "priceWords", "lineInner"], scope);
-  const lv = { lvl: 2, sym: "$$", med: 78 };
-  assert.match(f.lineInner({}, null, lv, false), /\$\$.*Stor stark: nära snittet här \(78 kr\)/); assert.doesNotMatch(f.lineInner({}, { c: "pizza" }, lv, false), /Stor stark: nära/);
-});
 test("game buttons: every icon name of the one-phone games has a picture of ours, or the button has only its words", () => {
   const c = vm.createContext({}); c.window = c; for (const f of ["js/pnicons.js", "js/pnicons-more.js"]) vm.runInContext(read(f), c, { filename: f });
   const P = c.PNI, src = read("js/gameshell.js"), ICON = (0, eval)("(" + /var ICON = (\{[\s\S]*?\});/.exec(src)[1] + ")");
@@ -137,7 +132,7 @@ test("game buttons: every icon name of the one-phone games has a picture of ours
 });
 test("a help text begins with a capital letter when nothing stands before it", () => {
   const m = /m === "on" \? I18N\.L\("([^"]+)", "([^"]+)"\) : I18N\.L\("([^"]+)", "([^"]+)"\)\) \+ I18N\.L\("([^"]+)", "([^"]+)"/.exec(read("js/pnlog.js")).slice(1);
-  assert.match(m[0] + m[4], /^Under betan: din position max/); assert.match(m[2] + m[4], /^Din position max/); assert.match(m[3] + m[5], /^Your position at most/);
+  assert.match(m[0] + m[4], /^Under betan: din plats högst/); assert.match(m[2] + m[4], /^Din plats högst/); assert.match(m[3] + m[5], /^Your position at most/);
 });
 test("events: one family of icons, every kind has a picture of ours, no emoji", () => {
   const c = vm.createContext({ document: { addEventListener() {}, createElement: () => ({ getContext: () => ctx2d }) } }); c.window = c; for (const f of ["js/mapart.js", "js/pnicons.js", "js/pnicons-more.js"]) vm.runInContext(read(f), c, { filename: f });

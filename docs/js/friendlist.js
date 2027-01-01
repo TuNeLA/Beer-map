@@ -4,7 +4,8 @@
    Before: a row had the name, a number of beers and a map button; a skål from here took 4 taps. Now: face, name, place + time, and
    the button Skål (1 tap). The row itself opens the friend card (js/friendcard.js), and the card shows the map.
    "Skåla med alla" = each friend gets his or her own skål (one call each), never the names of the others. A friend at 10 or more
-   gets "Hör av dig" in place of Skål and is not part of "alla". A friend who only checked in has no pin: "Skriv".
+   gets "Hör av dig" in place of Skål and is not part of "alla". A friend who only checked in (drives, drinks water) has no pin, so no Skål:
+   "Säg hej" (a line in our chat, friendcard.js greet). The button says "alla" only when it is all: else "Skåla med 3" (polish2).
    Each row answers by itself: one call that fails takes only its own row back. The number of beers is not here: it is not needed. */
 (function () {
   "use strict";
@@ -20,7 +21,7 @@
   // what one row may do: the same rules as the card (friendCard.plan)
   function act(x) {
     var b = x.b, p = F().plan({ pin: !!b, ci: !!x.ci, precise: b ? b.precise : false, n: b ? W.U.drinks(b) : 0, skaled: !!(b && b.i_skaled), write: !!(W.DM && W.DM.openWith) });
-    return p.main;
+    return p.main === "hej" && F().greeted && F().greeted(x.name) ? "hejat" : p.main;
   }
   function left(fr) { return fr.filter(function (x) { return act(x) === "skal"; }); }
   // the friends who are out now, newest first (never by the number of drinks)
@@ -34,6 +35,10 @@
     b.addEventListener("click", function () {
       var a = act(x);
       if (a === "skal") send(x, b.closest(".fl-row"), false);
+      else if (a === "hej") {
+        b.disabled = true; b.querySelector("span").textContent = L("Skickar…", "Sending…");
+        F().greet(x.name).then(function (ok) { paintGo(b, x); var t = b.closest(".fl-row"), s = t && t.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, ok ? "" : L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."))); });
+      }
       else if (x.b) W.DM.openWith({ p_pin: String(x.b.id) }, x.name, b);
       else F().keyFor(x.name).then(function (k) { if (k) W.DM.openWith({ p_key: k }, x.name, b); else openCard(x); });   // a friend with only a check-in has no pin
     });
@@ -42,6 +47,11 @@
   }
   function paintGo(b, x) {
     var a = act(x), n = x.name;
+    if (a === "hej" || a === "hejat") {   // no glass for a friend who does not drink
+      b.className = "fl-go" + (a === "hejat" ? " done" : ""); b.disabled = a === "hejat"; b.hidden = false;
+      b.innerHTML = ic(a === "hejat" ? "check" : "hand") + "<span>" + esc(a === "hejat" ? L("Hälsat", "Said hi") : L("Hej", "Hi")) + "</span>"; b.setAttribute("aria-label", a === "hejat" ? L("Du har hälsat på ", "You said hi to ") + n : L("Säg hej till ", "Say hi to ") + n);
+      return;
+    }
     b.className = "fl-go" + (a === "skaled" ? " done" : a === "skal" ? "" : " fl-plain"); b.disabled = a === "skaled"; b.hidden = !a;
     b.innerHTML = a === "skaled" ? ic("check") + "<span>" + esc(L("Skålat", "Cheered")) + "</span>" : a === "skal" ? ic(store() ? "hand" : "cheers") + "<span>" + esc(L("Skål", "Cheers")) + "</span>" :
       "<span>" + esc(a === "check" ? L("Hör av dig", "Check in") : L("Skriv", "Message")) + "</span>";
@@ -92,9 +102,9 @@
     });
   });
   function paintAll(b) {
-    var n = left(b._fr()).length, done = !n && b._fr().some(function (x) { return act(x) === "skaled"; });
+    var fr = b._fr(), n = left(fr).length, sk = fr.filter(function (x) { return /^skal/.test(act(x)); }).length, done = !n && sk > 0, all = sk === fr.length;   // all = every row takes a skål; else the number (a friend who drives gets none, and "Skålat med alla" was not true)
     b.hidden = !done && n < 2 && !b._on; b.disabled = !n;
-    b.innerHTML = ic(done ? "check" : store() ? "hand" : "cheers") + "<span>" + esc(done ? L("Skålat med alla", "Cheered with all") : L("Skåla med alla", "Cheers to all")) + "</span>";
+    b.innerHTML = ic(done ? "check" : store() ? "hand" : "cheers") + "<span>" + esc(done ? L("Skålat med ", "Cheered with ") + (all ? L("alla", "all") : sk) : L("Skåla med ", "Cheers to ") + (all ? L("alla", "all") : n)) + "</span>";
     b.style.color = done ? "var(--ds-green-t)" : "";
   }
   /* fill(body, fr, o): the section. fr = [{ name, b | ci }], o = { title, cls } */

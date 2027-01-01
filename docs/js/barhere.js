@@ -2,10 +2,11 @@
    Before: the big button always said "Checka in", also 12 km away and also at a closed bar, and no card had the way to the bar.
 
    state  when                            amber button                         beside it     small, under
-   in     up to 150 m, open or unknown    Checka in                            Bjud in hit   -
+   in     up to 150 m, open or unknown    Checka in                            Bjud in hit   over 40 m: Jag är på väg
    out    150 m - 5 km, open or unknown   På väg · 10 min (one tap tells it)   Visa vägen    Annan tid · Checka in ändå
    far    over 5 km                       Visa vägen                           Bjud in hit   Jag är på väg
    shut   closed now                      the nearest bar that is open         Visa vägen    Checka in ändå (only up to 150 m)
+          (polish2: closed for the rest of the day = no "Livligt", no "Bjud in hit". It opens later today = both stay)
    mine   I am checked in here            Checka ut (quiet)                    Bjud in hit   -
    none   no good position                as before: Checka in + På väg        -             Visa vägen
 
@@ -17,11 +18,13 @@
    - 10 drinks or more at a closed bar: "Ta dig hem" in place of another bar.
    - Lines in the same box: over the buttons what is coming (friends on the way, tonight's event) when it is still calm; under them a red day
      and "Ring" when nobody knows the hours.
+   - polish2: a tap on "Öppet till 01:00" in the head opens the hours of the week, right there. One time on the card: with "På väg · 5 min" on the
+     button, the head does not say "ca 3 min promenad" too (the server knows only 5, 10, 15, 20, 30).
    Hook: wraps window.PNDS.barSheet like js/walktime.js. Public: PN.barhere (no window global). Look: docs/barhere.css. */
 (function () {
   "use strict";
   var W = window, D = document;
-  var NEAR_M = 150, FAR_M = 5000, OPEN_M = 4000, LEFT_MIN = 45, FIX_MS = 240000, CARE_N = 10, STEPS = [5, 10, 15, 20, 30];
+  var NEAR_M = 150, DOOR_M = 40, FAR_M = 5000, OPEN_M = 4000, LEFT_MIN = 45, FIX_MS = 240000, CARE_N = 10, STEPS = [5, 10, 15, 20, 30];
   var hold = null, dropT = 0, cards = {};
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
@@ -44,6 +47,7 @@
   function foot(a, b) { return safe(function () { var m = W.WALKTIME.estimate(a, b); return m == null ? null : W.WALKTIME.round(m); }, null); }
   function hours(bar) { return safe(function () { return W.OPPET.barStatus(bar); }, null); }
   function isShut(st) { return !!(st && st.known && !st.open); }
+  function laterToday(st) { return !!(st && st.opensAt && st.opensDay === 0 && !st.closedTonight); }   // closed at 14:00, opens 16:00: a place for tonight
   // the nearest bar that is open now and for LEFT_MIN more minutes: from me when I am in this town, else from this bar
   function nextOpen(bar, o) {
     var B = W.BARS, from = o && dist(o, bar) <= FAR_M ? o : bar, best = null; if (!B || !B.around) return null;
@@ -66,6 +70,7 @@
     var o = here(), st = hours(bar), shut = isShut(st), d = o ? dist(o, bar) : null;
     if (!o && W.FASTPOS && W.FASTPOS.warm) safe(function () { W.FASTPOS.warm(false); });   // the next card knows
     var h = { id: String(bar.id), d: d, shut: shut, min: d != null && d > NEAR_M && d <= FAR_M ? step(foot(o, bar) || 99) : null, o: o, soon: shut ? "" : soonText(etas(bar), tonight(bar), n) };
+    if (shut) h.later = laterToday(st);
     if (shut) { h.home = drinks() >= CARE_N && !!(W.OPPET && W.OPPET.hemfardSheet); h.next = h.home ? null : nextOpen(bar, o); }
     return h;
   }
@@ -88,9 +93,10 @@
   // what a card has: { ci: can check in, eta: can say "på väg", inv: can invite, mine }
   function partsHTML(s, bar, h, has) {
     var ciLow = has.ci ? [["ci", L("Checka in ändå", "Check in anyway")]] : [], inv = has.inv ? invHTML(bar) : "";
-    if (s === "mine" || s === "in") return inv;
+    if (s === "mine") return inv;
+    if (s === "in") return inv + lowHTML(has.eta && h.d > DOOR_M ? [["time", L("Jag är på väg", "I'm on my way")]] : []);   // user test: 55 m from the bar, and no "Jag är på väg" anywhere
     if (s === "none") return wayHTML(bar, h) ? '<div class="bhr-low">' + wayHTML(bar, h) + "</div>" : "";
-    if (s === "shut") return nextHTML(h) + wayHTML(bar, h) + inv + lowHTML(h.d != null && h.d <= NEAR_M ? ciLow : []);
+    if (s === "shut") return nextHTML(h) + wayHTML(bar, h) + (h.later ? inv : "") + lowHTML(h.d != null && h.d <= NEAR_M ? ciLow : []);
     if (s === "far") return wayHTML(bar, h, true) + inv + lowHTML(has.eta ? [["time", L("Jag är på väg", "I'm on my way")]] : []);
     if (!has.eta) return wayHTML(bar, h, true) + inv + lowHTML(ciLow);   // out, and nobody to tell
     var t = L("På väg", "Coming") + (h.min ? " · " + h.min + " min" : "");
@@ -147,11 +153,20 @@
       var h = factsOf(bar, peopleIn(bs, list)), mine = !!act.querySelector(".ci-out");
       var has = { ci: !!act.querySelector(".ci-btn"), eta: !!act.querySelector(".eta-go, .eta-me"), inv: !!bs.querySelector(".inv-here") }, s = stateOf(h.d, h.shut, mine);
       cards[String(bar.id)] = { bar: bar };
-      act.setAttribute("data-near", s); act.setAttribute("data-bhr-id", String(bar.id)); if (has.inv) act.setAttribute("data-inv", "");
+      act.setAttribute("data-near", s); act.setAttribute("data-bhr-id", String(bar.id)); if (has.inv && !(s === "shut" && !h.later)) act.setAttribute("data-inv", "");
+      if (s === "shut" && !h.later) bs.setAttribute("data-shut", "");   // barhere.css: no crowd glass, no invitation to a closed door
+      weekIn(bs, head, bar, h);
       act.insertAdjacentHTML("beforeend", (h.soon ? '<p class="bhr-l bhr-soon">' + ico("users") + "<span>" + esc(h.soon) + "</span></p>" : "") + partsHTML(s, bar, h, has) + '<div class="bhr-lines">' + linesHTML(bar, telOf(bs)) + "</div>");
       if (made) { if (!act.querySelector(".bhr-b")) return html; head.after(act); }
       return bs.outerHTML;
     } catch (e) { return html; }
+  }
+  // "Öppet till 01:00" in the head: a tap shows the whole week under the head (js/barkit.js weekHTML); it stays open while the card is open
+  function weekIn(bs, head, bar, h) {
+    var oh = head.querySelector(".pn-bs-oh"), K = kit(), w = oh && K && K.weekHTML ? K.weekHTML(bar) : ""; if (!w) return;
+    var b = D.createElement("button"); b.type = "button"; b.className = oh.className + " bhr-oh"; b.setAttribute("data-bhr", "week"); b.setAttribute("aria-expanded", String(!!h.week));
+    b.innerHTML = "<span>" + oh.innerHTML + "</span>" + ico("chev-down"); oh.replaceWith(b);
+    var box = D.createElement("div"); box.className = "bhr-week"; box.hidden = !h.week; box.innerHTML = w; head.after(box);
   }
   // the other parts of the card repaint themselves (a check-in, the phone number, a friend on the way): the box follows
   function sync(act) {
@@ -181,6 +196,10 @@
     var t = e.target && e.target.closest ? e.target.closest("[data-bhr]") : null; if (!t) return;
     var k = t.getAttribute("data-bhr"), act = t.closest(".pp-act"); if (k === "way" || k === "call") return;   // plain links
     e.preventDefault(); e.stopPropagation();
+    if (k === "week") {
+      var wb = t.closest(".bs").querySelector(".bhr-week"), on = !!wb && wb.hidden; if (!wb) return;
+      wb.hidden = !on; t.setAttribute("aria-expanded", String(on)); if (hold) hold.week = on; return;
+    }
     if (k === "ci") press(act, ".ci-btn");
     else if (k === "time") { press(act, ".eta-go"); var p = act.querySelector(".eta-pick"); t.setAttribute("aria-expanded", String(!!p && !p.hidden)); }
     else if (k === "eta") sayEta(t, act);

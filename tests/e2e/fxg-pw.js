@@ -36,12 +36,12 @@ async function openGroup(page) {
       const x = p.querySelector(".leaflet-popup-close-button"), b = x.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
       const fr = p.querySelector(".pn-bs-fr2");
       return { root: p.classList.contains("pn-bs7-root"), xsvg: !!x.querySelector("svg.pi-x"), xtop: !!(hit && (hit === x || x.contains(hit))), xw: Math.round(b.width), xr: Math.round(innerWidth - b.right),
-        fr: fr && fr.textContent, frChat: !!(fr && fr.querySelector("[data-dmpin] svg.pi-chat")), frSkal: !!(fr && fr.querySelector(".skal-btn[data-skal] svg.pi-cheers")), frBeer: !!(fr && fr.querySelector(".pn-bs-fs svg.pi-beer")),
+        fr: fr && fr.textContent, frChat: !!(fr && fr.querySelector("[data-dmpin] svg.pi-chat")), frSkal: !!(fr && fr.querySelector(".skal-btn[data-skal] svg.pi-cheers")), frBeer: !!(fr && fr.querySelector(".pn-bs-fs svg.pi-beer")), frOpen: !!(fr && fr.querySelector("button[data-fcopen]")),
         oldFr: !!p.querySelector(".pn-bs-fr"), clock: !!p.querySelector(".bi-line svg.pi-clock"), thumbs: p.querySelectorAll(".sp-b svg.pi-thumb-up, .sp-b svg.pi-thumb-down").length };
     });
     ok(r && r.root, "bar: ds07 code runs without window.__map (pn-bs7-root)", r);
     ok(r && r.xsvg && r.xtop && r.xw === 44 && r.xr >= 14 && r.xr <= 18, "bar: ✕ is the x icon, 44 px, on top (no dark arc), 16 px from the edge", r);
-    ok(r && /Milos/.test(r.fr) && /1/.test(r.fr) && /ikväll/.test(r.fr) && r.frBeer && !r.oldFr, "bar: friend row = name + '1 [beer] ikväll' (no initials line)", r);
+    ok(r && /Milos/.test(r.fr) && /(sedan \d\d:\d\d|här nu)/i.test(r.fr) && !r.frBeer && r.frOpen && !r.oldFr, "bar: friend row = name + 'Här sedan 21:10', a tap opens the friend card (polish2: was '1 [beer] ikväll', and the tap did nothing)", r);
     ok(r && r.frChat && r.frSkal, "bar: friend quick actions Chatta + Skål", r);
     ok(r && r.clock && r.thumbs === 2, "bar: info rows use PNI (clock, thumb-up/down)", r);
     const emo = (await page.evaluate(SCAN)).filter((x) => !/ticker|tk-|dl-cap|ute-wx/.test(x));
@@ -180,7 +180,7 @@ async function openGroup(page) {
     const { ctx, page } = await start(browser);
     await clickJS(page, "#btn-groups"); await wait(page, 1500);
     const had = await page.evaluate(() => { const c = document.querySelector("[data-pnout]"); if (c) c.click(); return !!c; }); await wait(page, 1200);
-    const t = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll(".pn-un-row")].map((r) => r.textContent), ikv: !!document.querySelector(".pn-un-ikv") }));
+    const t = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, rows: [...document.querySelectorAll(".fl-row, .pn-un-row")].map((r) => r.textContent), ikv: !!document.querySelector(".pn-un-ikv") }));
     ok(had && t.title === "Ute nu" && t.rows.some((x) => /Milos/.test(x)) && t.ikv, "Grupper: 'N vänner ute nu' opens who is out (Ikväll? optional row)", t);
     await ctx.close();
   }

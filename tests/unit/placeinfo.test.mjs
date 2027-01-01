@@ -151,7 +151,6 @@ test("placecard: lines escape data and show the OSM source", () => {
   assert.ok(/openstreetmap\.org\/copyright/.test(more) && /Overture Maps/.test(more));
   assert.ok(/href="tel:\+462401"/.test(more));
   assert.ok(/<span>Pizza<\/span>/.test(P.lineHTML(place, i, null)));
-  assert.ok(/\$\$<\/span>/.test(P.lineHTML(place, i, P.priceLevel(76, [70, 72, 75, 78, 80]))));
   assert.ok(/hidden/.test(P.lineHTML(place, null, null)), "no data = hidden line");
   assert.equal(P.webHref("a.se"), "https://a.se");
   assert.equal(P.webHref("http://a.se"), "http://a.se");

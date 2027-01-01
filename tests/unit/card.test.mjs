@@ -49,16 +49,21 @@ test("what: 10 drinks or more = no Skål, 'Hör av dig' (care)", () => {
   const p = F.plan({ pin: true, precise: true, n: 10, write: true });
   assert.equal(p.main, "check"); assert.equal(p.write, false, "not two chat buttons"); assert.equal(p.care, true, "the card offers 'Jag kollar läget'");
 });
-test("what: at home, not out, or only checked in = no Skål and no 'Jag kommer' (the server takes none)", () => {
-  for (const s of [{ home: true, pin: true, precise: true, write: true }, { write: true }, { ci: true, write: true }]) { const p = F.plan(s); assert.equal(p.main, "write"); assert.equal(p.come, false); }
+test("what: at home or not out = no Skål and no 'Jag kommer'", () => {
+  for (const s of [{ home: true, pin: true, precise: true, write: true }, { write: true }]) { const p = F.plan(s); assert.equal(p.main, "write"); assert.equal(p.come, false); }
   assert.equal(F.plan({}).main, null, "a stranger with no chat: no button at all");
+});
+// polish2 (2 Jan 2027, an independent reader: "the friend who drives us home gets the poorest card"): she had only "Skriv"
+test("what: a friend who only checked in (she drives) gets a greeting without a glass, 'Jag kommer' and 'Skriv'", () => {
+  assert.deepEqual(plain(F.plan({ ci: true, write: true })), { kind: "ci", main: "hej", come: true, write: true });
+  assert.deepEqual(plain(F.plan({ ci: true, write: false })), { kind: "ci", main: null, come: false, write: false }, "no chat possible: no button that fails");
 });
 test("where: a rough pin never names a bar; the line says only the town", () => {
   w.BARS = { assign: () => ({ perBar: { b1: { bar: { id: "b1", name: "La Parma" } } } }), describe: () => ({ kind: "town", name: "Ludvika" }) };
   assert.equal(F.lineOf(pin(1, "Maja", { precise: false }), null).place, "Ute i Ludvika");
   assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "La Parma", since: "ute sedan 21:10", exact: true });
   w.PN.s = { beers: [], checkins: [{ name: "Maja", is_friend: true, bar_name: "La Parma", created_at: "x" }] };
-  assert.equal(F.lineOf(pin(1, "Maja"), null).since, "sedan 21:10", "checked in there: the time is about the place");
+  assert.equal(F.lineOf(pin(1, "Maja"), null).since, "där sedan 21:10", "checked in there: the time is about the place");
   assert.equal(F.lineOf(pin(1, "Maja", { precise: false }), null).place, "Ute i Ludvika", "a rough pin: not even the check-in bar");
   w.PN.s = undefined;
 });
@@ -67,7 +72,7 @@ test("where: a check-in counts only where the pin stands now (Maja has gone on f
   w.PN.s = { beers: [], checkins: [{ name: "Maja", is_friend: true, bar_name: "La Parma", lat: 60.1535, lng: 15.18, created_at: "2026-11-12T19:00:00Z" }] };
   assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "Pitchers", since: "ute sedan 21:10", exact: true }, "390 m away: the old bar says nothing");
   w.PN.s.checkins.push({ name: "Maja", is_friend: true, bar_name: "Pitchers", lat: 60.1501, lng: 15.18, created_at: "2026-11-12T20:00:00Z" });
-  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "Pitchers", since: "sedan 21:10", exact: true });
+  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "Pitchers", since: "där sedan 21:10", exact: true });
   w.PN.s = undefined;
 });
 test("since when: with lane people's PN.since its words stand in the card too (one answer in the whole app)", () => {

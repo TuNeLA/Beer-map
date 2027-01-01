@@ -75,7 +75,9 @@
 
   /* ---------- 2. what (pure) ----------
      s = { pin, ci, precise, n (drinks), skaled, home, write }   home = said "Hemma", write = a chat is possible
-     → { kind: out | ci | home | away, main: skal | skaled | check | write | null, come, write, care } */
+     → { kind: out | ci | home | away, main: skal | skaled | hej | check | write | null, come, write, care }
+     ci (polish2): she drives or drinks water and checked in. We know her bar, so she gets the same card as the others: a greeting with no
+     glass, "Jag kommer", "Skriv". The server takes a skål and a "coming" only for a pin, so these two go as a line in our chat (say1) */
   function plan(s) {
     s = s || {};
     if (s.home) return { kind: "home", main: s.write ? "write" : null, come: false, write: false };
@@ -84,7 +86,8 @@
       if (care) return { kind: "out", main: s.write ? "check" : null, come: !!s.precise, write: false, care: true };
       return { kind: "out", main: s.skaled ? "skaled" : "skal", come: !!s.precise, write: !!s.write };
     }
-    return { kind: s.ci ? "ci" : "away", main: s.write ? "write" : null, come: false, write: false };
+    if (s.ci) return { kind: "ci", main: s.write ? "hej" : null, come: !!s.write, write: !!s.write };
+    return { kind: "away", main: s.write ? "write" : null, come: false, write: false };
   }
 
   /* ---------- 3. where ---------- */
@@ -110,13 +113,14 @@
       if (c && c.is_friend && c.bar_name && norm(c.name) === norm(b.friend_name) && (!isFinite(parseFloat(c.lat)) || km(c, b) <= 0.08) && (!best || String(c.created_at) > String(best.created_at))) best = c; });
     return best;
   }
-  /* since when. "sedan 21:10" = at this place (the check-in); "ute sedan 21:10" = we know only the first drink of the night. Lane people
-     has one answer to this for the whole app (PN.since: it also sees when a friend comes to a place): then its words stand here too. */
+  /* since when. "där sedan 21:10" = at this place (the check-in); "ute sedan 21:10" = we know only the first drink of the night. Lane people
+     has one answer to this for the whole app (PN.since: it also sees when a friend comes to a place): then its words stand here too.
+     polish2: "sedan" alone beside "ute sedan" in one list: nobody saw that they mean two things. So the place says "där". */
   function sinceOf(b, ci, place) {
     var S = PN.since, s = S && S.list ? safe(function () { return S.list({ b: b || null, ci: ci || null, name: b ? b.friend_name : ci.name }, place); }, "") : ci ? L("sedan ", "since ") + hm(ci.created_at) : L("ute sedan ", "out since ") + hm(b.created_at);
-    return String(s || "").split(" · ").pop().replace(place, "");
+    return String(s || "").split(" · ").pop().replace(place, "").replace(/^(sedan|since) /, L("där sedan ", "there since "));
   }
-  // { place, since } = "La Parma" + "sedan 21:10" or "ute sedan 21:10"; not at a bar: "Ute i Ludvika" + "sedan 21:10"
+  // { place, since } = "La Parma" + "där sedan 21:10" or "ute sedan 21:10"; not at a bar: "Ute i Ludvika" + "sedan 21:10"
   function lineOf(b, ci) {
     if (!b && !ci) return null;
     var cb = b ? ciAt(b) : ci, bar = cb ? null : barOf(b), at = cb ? cb.bar_name : bar && bar.name;
@@ -124,6 +128,12 @@
     var d = safe(function () { return W.BARS.describe({ lat: b.lat, lng: b.lng, precise: false }); }, null);
     var town = d && d.kind === "town" && d.name ? T("Ute i {n}", "Out in {n}", d.name) : L("Ute nu", "Out now");
     return { place: town, since: sinceOf(b, null, town).replace(/^(ute|out) /, ""), exact: !!b.precise };
+  }
+  // how far it is to a friend whose place is exact: "3 min" on foot, over 45 min "6 km". Nothing when I am there, or when my own place is not exact
+  function farOf(b) {
+    var W1 = W.WALKTIME, o = b && b.precise !== false && W1 && W1.here ? safe(function () { return W1.here(); }, null) : null; if (!o || !isFinite(parseFloat(b.lat))) return "";
+    var m = safe(function () { return W1.estimate(o, b); }, null); if (m != null) return W1.round(m) + " min";
+    var d = safe(function () { return W1.dist(o, b); }, 0) / 1000; return d >= 1 ? (d < 10 ? String(Math.round(d * 10) / 10).replace(".", L(",", ".")) : Math.round(d)) + " km" : "";
   }
   function awayText(st) {
     return st === "hemma" ? L("Hemma ikväll", "Home tonight") : st === "kanske" ? L("Kanske ut ikväll", "Maybe out tonight") :
@@ -136,6 +146,16 @@
     (beers || beersNow()).forEach(function (b) { if (!isFriendPin(b) || seen[b.id]) return; seen[b.id] = 1; out.push(b); });
     return out;
   }
+  // the friends who only checked in, as the same kind of object: they are out too ("1 av 4"). _ci = the check-in; the id is only for this list
+  function ciList(beers, cis) {
+    var nm = {}, out = []; outList(beers).forEach(function (b) { nm[norm(b.friend_name)] = 1; });
+    (cis || cisNow()).forEach(function (c) {
+      var k = c && norm(c.name); if (!k || !c.is_friend || c.is_mine || !c.bar_name || nm[k] || !isFinite(parseFloat(c.lat))) return;
+      nm[k] = 1; out.push({ id: "ci:" + k, friend_name: c.name, lat: +c.lat, lng: +c.lng, precise: true, created_at: c.created_at, beer_count: 0, _ci: c });
+    });
+    return out;
+  }
+  function everyone() { return outList().concat(ciList()); }
   function km(a, b) { var x = (a.lng - b.lng) * Math.cos(a.lat * Math.PI / 180), y = a.lat - b.lat; return Math.sqrt(x * x + y * y) * 111.3; }
   function order(list, first, barKey) {
     var bk = barKey || function (b) { var x = barOf(b); return x ? String(x.id) : ""; }, fk = bk(first);
@@ -201,15 +221,16 @@
     var c = { v: v, o: o, b: b, ci: ci, st: st, home: home, name: o.name, id: b ? String(b.id) : o.pin != null ? String(o.pin) : null, was: !!b, quick: o.quick || null,
       sure: !!(b || ci || o.quick || sure(o)), can: false };   // not sure: the server says who it is (known())
     c.can = c.sure && !o.noMsg;
-    c.list = b ? nav(o, b) : []; c.i = 0;
-    c.list.forEach(function (x, i) { if (String(x.id) === c.id) c.i = i; });
+    c.at = b || (ci ? ciList().filter(function (x) { return norm(x.friend_name) === norm(o.name); })[0] : null) || null;   // me in the list of friends
+    c.list = c.at ? nav(o, c.at) : []; c.i = 0;
+    c.list.forEach(function (x, i) { if (c.at && String(x.id) === String(c.at.id)) c.i = i; });
     cur = c; v.fc = c;
     paint(c);
     return c;
   }
   // the order is made once, when the card opens, and stays while I go from friend to friend (o.fcList = the ids)
   function nav(o, b) {
-    var all = outList();
+    var all = everyone();
     if (o.fcList) return o.fcList.map(function (id) { return all.filter(function (x) { return String(x.id) === id; })[0]; }).filter(Boolean);
     var l = order(all, b); o.fcList = l.map(function (x) { return String(x.id); });
     return l;
@@ -260,8 +281,8 @@
       c.line.appendChild(h("span", { class: "fc-w" }, [on ? h("i", { class: "fc-dot", "aria-hidden": "true" }) : null, h("span", { text: on ? L("Ute nu", "Out now") : c.was && !c.home ? T("{n} är inte ute längre", "{n} is not out any more", c.name) : awayText(c.st) })]));
       return;
     }
-    var bt = h("button", { type: "button", class: "fc-w", "aria-label": w.place + ", " + w.since + ". " + L("Visa på kartan", "Show on the map") },
-      [h("i", { class: "fc-dot", "aria-hidden": "true" }), h("b", { text: w.place }), w.since ? h("span", { text: w.since }) : null]);
+    var far = farOf(c.b || c.ci), bt = h("button", { type: "button", class: "fc-w", "aria-label": w.place + (far ? ", " + far + L(" bort", " away") : "") + ", " + w.since + ". " + L("Visa på kartan", "Show on the map") },
+      [h("i", { class: "fc-dot", "aria-hidden": "true" }), h("b", { text: w.place }), far ? h("span", { class: "fc-far", html: ic(/km$/.test(far) ? "pin" : "walk") + "<span>" + far + "</span>" }) : null, w.since ? h("span", { text: w.since }) : null]);
     bt.addEventListener("click", function () { if (c.b || c.ci) frame(c.b || c.ci, true); });
     c.line.appendChild(bt);
   }
@@ -301,13 +322,16 @@
       c.skB.addEventListener("click", function () { skal(c); });
       haptic(c.skB); a.appendChild(c.skB);
       if (p.main === "skaled") skalMark(c, "on");
+    } else if (p.main === "hej") {
+      c.skB = big("fc-skal fc-hej", ic("hand"), T("Säg hej till {n}", "Say hi to {n}", n)); if (said["hej" + norm(n)]) hejMark(c);
+      c.skB.addEventListener("click", function () { hej(c); }); haptic(c.skB); a.appendChild(c.skB);
     } else if (p.main) {
       c.skB = big("fc-skal fc-talk pc-dm", ic("chat"), p.main === "check" ? T("Hör av dig till {n}", "Check on {n}", n) : T("Skriv till {n}", "Message {n}", n));
       c.skB.addEventListener("click", function () { write(c, c.skB); });
       a.appendChild(c.skB);
     }
     var two = h("div", { class: "fc-two" });
-    if (p.come) { c.coB = big("fc-come", ic("walk"), L("Jag kommer", "I'm coming")); c.coB.addEventListener("click", function () { coming(c); }); haptic(c.coB); two.appendChild(c.coB); if (came[c.id]) comeMark(c); }
+    if (p.come) { c.coB = big("fc-come", ic("walk"), L("Jag kommer", "I'm coming")); c.coB.addEventListener("click", function () { coming(c); }); haptic(c.coB); two.appendChild(c.coB); if (came[c.id || "ci:" + norm(n)]) comeMark(c); }
     if (p.write) { c.wrB = big("fc-write pc-dm", ic("chat"), L("Skriv", "Message")); c.wrB.addEventListener("click", function () { write(c, c.wrB); }); two.appendChild(c.wrB); }
     if (p.care && c.b && (c.b.beer_count | 0) >= CARE && W.AFTER && W.AFTER.claimCheck) two.appendChild(careBtn(c));
     if (two.children.length) a.appendChild(two);
@@ -319,6 +343,25 @@
     b.disabled = !!k;
     b.addEventListener("click", function () { W.AFTER.claimCheck(c.b, b); setTimeout(function () { if (cur === c && alive(c)) answers(c); }, 2500); });
     return b;
+  }
+  /* polish2: a friend with no pin. say1 = one line in our own chat (js/dm.js tipBeer opens the chat and sends, with the rules gate and the push).
+     → true only when the server took it */
+  var said = {};
+  function say1(c, text) {
+    var k = c.o.key || (c.v.d && c.v.d.key);
+    return Promise.resolve(k || keyFor(c.name)).then(function (key) { return key && W.DM && W.DM.tipBeer ? W.DM.tipBeer([{ key: key }], text) : null; }).then(function (r) { return !!(r && r.sent > 0); }, function () { return false; });
+  }
+  // the same greeting from a row of "Ute nu" (js/friendlist.js)
+  function greet(name) { return say1({ name: name, o: {}, v: {} }, HEJ()).then(function (ok) { if (ok) said["hej" + norm(name)] = 1; return ok; }); }
+  function HEJ() { return L("Hej! Kul att du är ute.", "Hi! Nice that you are out."); }
+  function hejMark(c) { var b = c.skB; b.classList.add("done"); b.disabled = true; icon(b, "check"); label(b, L("Hälsat", "Said hi")); }
+  function hej(c) {
+    var b = c.skB; if (!b || b.disabled) return;
+    b.disabled = true; b.classList.add("wait"); label(b, L("Skickar…", "Sending…")); log("card.hej");
+    say1(c, HEJ()).then(function (ok) {
+      b.classList.remove("wait"); if (ok) { said["hej" + norm(c.name)] = 1; hejMark(c); say(c, T("{n} har fått ett hej i er chatt", "{n} got a hi in your chat", c.name), "good"); return; }
+      b.disabled = false; label(b, T("Säg hej till {n}", "Say hi to {n}", c.name)); say(c, L("Det gick inte iväg. Försök igen.", "It did not go through. Try again."), "bad", true);
+    });
   }
   function haptic(b) { try { if (W.FX && W.FX.hapticTrigger) W.FX.hapticTrigger(b); } catch (e) {} }
   function label(b, t) { if (b) b.querySelector(".fc-b-t").textContent = t; }
@@ -377,13 +420,21 @@
   function coming(c) {
     var b = c.coB; if (!b || b.disabled) return;
     b.disabled = true; b.classList.add("wait"); log("card.come");
+    if (!c.b && c.ci) {   // no pin: the same words in our chat
+      var far = farOf(c.ci);
+      say1(c, /min$/.test(far) ? T("Jag kommer! Är där om ungefär {n}.", "I'm coming! There in about {n}.", far) : L("Jag kommer!", "I'm coming!")).then(function (ok) {
+        b.classList.remove("wait"); if (ok) { came["ci:" + norm(c.name)] = 1; comeMark(c); say(c, T("{n} har fått det i er chatt", "{n} got it in your chat", c.name), "good"); return; }
+        b.disabled = false; say(c, L("Kunde inte skicka. Försök igen.", "Could not send. Try again."), "bad", true);
+      });
+      return;
+    }
     comeCall(c.b ? c.b.id : c.id).then(function (r) {
       b.classList.remove("wait");
       var mins = safe(function () { return W.WALKTIME.short(c.b); }, "") || "", t = comeText(r.data, r.error, c.name, mins ? mins + L(" promenad", " walk") : "");
       if (c.wrB) c.wrB.classList.remove("fc-hint");
       if (t.ok) { came[c.id] = 1; comeMark(c); say(c, t.text, "good"); return; }
       b.disabled = false; say(c, t.text, "bad", true);
-      if (t.write && c.wrB) c.wrB.classList.add("fc-hint");
+      if (t.write && c.wrB) { c.wrB.classList.add("fc-hint"); c.ready = L("Jag kommer!", "I'm coming!"); }
       if (t.gone) gone(c);
     });
   }
@@ -393,6 +444,7 @@
     log("card.write");
     try { if (W.FX) W.FX.vibrate(10); } catch (e) {}
     W.DM.openWith(p, c.name, btn);
+    if (c.ready) { var t = c.ready, n = 0, iv = setInterval(function () { var f = document.querySelector("#sheet-body .chat-input input, #sheet-body .chat-in input"); if (f && !f.value) { f.value = t; f.dispatchEvent(new Event("input", { bubbles: true })); } if (f || ++n > 40) clearInterval(iv); }, 150); c.ready = ""; }
   }
 
   /* ---------- the poll: the card follows the truth ---------- */
@@ -431,7 +483,8 @@
   function swap(c, b, d) {
     var o = c.o, ids = o.fcList, duo = !still() && c.her.getBoundingClientRect(), sd = !still() && c.stage.querySelector(d > 0 ? ".fc-next .fc-face" : ".fc-prev .fc-face"), sr = sd && sd.getBoundingClientRect();
     Object.keys(o).forEach(function (k) { delete o[k]; });
-    o.pin = String(b.id); o.name = b.friend_name; o.is_me = false; o.live = true; o.n = drinks(b); o.fcList = ids;
+    o.name = b.friend_name; o.is_me = false; o.live = true; o.fcList = ids;
+    if (b._ci) o.ci = 1; else { o.pin = String(b.id); o.n = drinks(b); }
     var map = c.map; W.PROFCARD._swap(c.v, o);
     var n = cur; if (!n || n === c) return;
     if (map) mapOn(n, false);
@@ -574,6 +627,13 @@
     log("map.face", { w: (o && o.from) || "map" });
     return W.PROFCARD.open({ pin: String(b.id), name: b.friend_name, is_me: false, live: true, n: drinks(b), g: groupOf(b) });
   }
+  // a friend's row in the bar card (js/pnds.js faceBtn): data-fcopen = the pin, or empty = only checked in
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest("[data-fcopen]") : null; if (!t || !W.PROFCARD) return;
+    var id = t.getAttribute("data-fcopen"), b = id ? beersNow().filter(function (x) { return String(x.id) === id; })[0] : null;
+    e.preventDefault(); e.stopPropagation(); safe(function () { PN.map.closePopup(); });
+    if (!b || !open(b, { from: "bar" })) W.PROFCARD.open({ name: t.getAttribute("data-fcname"), ci: 1, is_me: false, live: true });
+  }, true);
   function groupOf(b) { var g = (b.shared_groups || [])[0]; return g && g.id != null && g.name ? { id: g.id, name: g.name } : null; }
   // app-pins.js peoplePins(): a tap on a friend's own pin = the card, not the pop-up (my pin and strangers keep the pop-up)
   function pinTap(open0) {
@@ -638,7 +698,7 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, ciList: ciList, farOf: farOf, greet: greet, greeted: function (n) { return !!said["hej" + norm(n)]; }, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

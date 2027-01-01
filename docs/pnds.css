@@ -1013,6 +1013,8 @@ body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exakt plats\A Av"
 .pn-bs7 .pn-bs-hero>.pn-bs-frs:first-child{margin-top:0;padding-top:0;border-top:0}
 .pn-bs7 .pn-bs-fr2{display:flex;align-items:center;gap:var(--sp-3);min-height:48px}
 .pn-bs7 .pn-bs-fav{width:40px;height:40px;font:600 var(--fs-16)/1 var(--ds-sans);color:var(--ds-text)}
+.pn-bs7 .pn-bs-fo{display:flex;align-items:center;gap:var(--sp-3);flex:1 1 auto;min-width:0;min-height:48px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* polish2: the face and the name open the friend card */
+.pn-bs7 .pn-bs-fo:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px;border-radius:var(--r-md)}
 .pn-bs7 .pn-bs-ft{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
 .pn-bs7 .pn-bs-ft>b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pn-bs7 .pn-bs-fs{display:flex;align-items:center;gap:var(--sp-1);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}

@@ -279,6 +279,7 @@
     (safe(function () { return A.beers(); }, []) || []).forEach(function (b) {
       var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; out.push({ name: nm, live: true, n: b.beer_count | 0, lat: b.lat, lng: b.lng });   // ds57: + count, pin
     });
+    (safe(function () { return window.PN.friendList.out(); }, []) || []).forEach(function (x) { if (x.ci && !seen[x.name]) { seen[x.name] = 1; out.push({ name: x.name, live: true, n: 0 }); } });   // polish2: a friend who drives is out too
     var ik = safe(function () { return W("PNUI")._ikv().d; }, null);
     var plan = [];
     if (ik && ik.people) ik.people.forEach(function (p) { if (p.st === "ute" && !seen[p.name]) { seen[p.name] = 1; plan.push({ name: p.name, live: false }); } });
@@ -677,20 +678,17 @@
       if (!o) { by[n] = b; order.push(n); }
       else if ((b.beer_count | 0) > (o.beer_count | 0) || Date.parse(b.created_at || 0) > Date.parse(o.created_at || 0)) by[n] = b;
     });
-    (cis || []).forEach(function (c) { var n = String(c.name).trim(); if (n && !by[n]) { by[n] = { _ci: 1, beer_count: 0 }; order.push(n); } });   // fixMo N-09
+    (cis || []).forEach(function (c) { var n = String(c.name).trim(); if (n && !by[n]) { by[n] = { _ci: c, beer_count: 0 }; order.push(n); } });   // fixMo N-09
     if (!order.length) return null;
     order.sort(function (a, c) { return (by[c].beer_count | 0) - (by[a].beer_count | 0); });
     var box = mk("div", "pn-bs-frs");
     order.slice(0, 3).forEach(function (n) {
       var b = by[n], k = b.beer_count | 0, id = esc(String(b.id)), done = !!b.i_skaled, sk = Math.max(0, b.skal_count | 0);
       if (b._ci) {   // fixMo N-09: checked in, no pin: no Chatta / Skål (both need the pin)
-        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", favAv(n, true) +
-          '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + I18N.L("Incheckad här", "Checked in here") + '">' + ico("pin-check") + "<span>" + I18N.L("Incheckad", "Checked in") + "</span></small></span>"));
+        box.appendChild(mk("div", "pn-bs-fr2 pn-bs-frci", faceBtn(n, "", ico("pin-check") + "<span>" + esc(hereSince(null, b._ci, n) || I18N.L("Incheckad", "Checked in")) + "</span>")));
         return;
       }
-      var sub = k > 0 ? '<span class="pn-bs-fn">' + k + "</span>" + ico("beer") + "<span>" + I18N.L("ikväll", "tonight") + "</span>" : "<span>" + I18N.L("Här nu", "Here now") + "</span>";
-      box.appendChild(mk("div", "pn-bs-fr2", favAv(n, true) +
-        '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs" aria-label="' + esc(k > 0 ? k + I18N.L(" öl ikväll", " beers tonight") : I18N.L("Här nu", "Here now")) + '">' + sub + "</small></span>" +
+      box.appendChild(mk("div", "pn-bs-fr2", faceBtn(n, id, "<span>" + esc(hereSince(b, null, n) || I18N.L("Här nu", "Here now")) + "</span>") +
         '<button type="button" class="pn-bs-fb pn-bs-chat" data-dmpin="' + id + '" data-dmname="' + esc(n) + '" aria-label="' + I18N.L("Chatta med ", "Chat with ") + esc(n) + '" title="' + I18N.L("Chatta", "Chat") + '">' + ico("chat") + "</button>" +
         '<button type="button" class="skal-btn pn-bs-fb pn-bs-skal' + (done ? " on" : "") + '" data-skal="' + id + '"' + (done ? " disabled" : "") +
         ' aria-label="' + esc((done ? I18N.L("Du har skålat med ", "You said cheers to ") : I18N.L("Skåla med ", "Cheers with ")) + n) + '" title="' + I18N.L("Skål", "Cheers") + '">' + ico("cheers") + (sk ? '<i class="pn-bs-sk">' + sk + "</i>" : "") + "</button>"));
@@ -698,6 +696,12 @@
     if (order.length > 3) box.appendChild(mk("p", "pn-bs-more", esc("+ " + (order.length - 3) + I18N.L(" till här", " more here"))));
     return box;
   }
+  // polish2 (user test, 2 Jan 2027: "Lisa 2 ikväll. I tap on her face and name. Nothing happens"): the face and the name open the friend card
+  // (js/friendcard.js reads data-fcopen), and the row says since when, not how many beers
+  function faceBtn(n, id, sub) {
+    return '<button type="button" class="pn-bs-fo" data-fcopen="' + id + '" data-fcname="' + esc(n) + '">' + favAv(n, true) + '<span class="pn-bs-ft"><b>' + esc(n) + '</b><small class="pn-bs-fs">' + sub + '</small></span></button>';
+  }
+  function hereSince(b, ci, n) { try { var t = window.PN.since.line({ b: b, ci: ci || undefined, name: n }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return ""; } }
   // sweepD T-33: a friend face in the bar sheet = the ONE person token (PN.pnav: initial on the chat colour + ring); paintFav below
   // still puts the character in when the person saved one.
   function favAv(n, out) {
@@ -1491,7 +1495,8 @@
         });
         body.appendChild(ul);
       };
-      sec("Ute nu", o.live, true);
+      var FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // polish2 (user test, 2 Jan 2027: "I ask where, and the list says 1 ikväll"): the same rows as the town pill: place, since when, Skål
+      if (fr.length) FL.fill(body, fr); else sec("Ute nu", o.live, true);
       sec("Ska ut ikväll", o.plan, false);
       if (!o.live.length && !o.plan.length) body.appendChild(h("p", { class: "muted pn-un-empty", text: I18N.L("Ingen av dina vänner är ute just nu.", "None of your friends are out right now.") }));
       var ik = h("button", { type: "button", class: "ds-row pn-row pn-un-ikv" }, [h("span", { class: "ds-row-i", html: ic("moon") }),

@@ -1,4 +1,4 @@
-/* PintsNow — PLACECARD: what a restaurant / café / bar serves, its hours, price level and links (lane placesdata, 13 Nov).
+/* PintsNow — PLACECARD: what a restaurant / café / bar serves, its hours, the price of a beer and links (lane placesdata, 13 Nov).
    PN.placecard = { render(place, el), popupHTML(place), lineHTML, moreHTML, info, price, init(api) }. No window global, no hook module:
    the bar sheet calls PN.placecard.popupHTML(bar) (ONE line in app-pins.js barPopup, see the lane DONE.md).
    - Data: docs/placeinfo/ (scripts/build-placeinfo.mjs, weekly "Bars (OpenStreetMap)" Action): index.json (tile tree, same format as
@@ -7,13 +7,13 @@
    - Hours: js/oppet.js parser (OPPET.status). Bars / late food: OPPET.barStatus (hours.json + tonight's user report) wins.
      "Öppet nu · stänger 22:00" / "Stängt · öppnar 11:00". The bar sheet line of js/barinfo.js already shows bar hours: the popup
      line here adds hours only when barinfo has none (restaurants), so nothing is shown twice. render() always shows them.
-   - $ / $$ / $$$ (bars only): OUR OWN signal. Crowd-reported "stor stark" price of this bar (bar_prices_in, as js/barinfo.js) vs the
-     median of the priced bars around it (one RPC per 0.2° × 0.4° cell, box ±0.2° × ±0.4° around the cell centre ≈ the town and
-     its region; cached 10 min). Needs ≥ 5 priced bars there. ≤ 0.9 × median = $, ≥ 1.1 × = $$$, else $$. No open data source has a
-     legal price level (Foursquare "price" = Premium tier only; Overture and OSM have none; Google Places may not be shown on a
-     non-Google map). Restaurants get no $ until we have data.
+   - Price (bars only): the price of a "stor stark" AT THIS BAR, as guests reported it (bar_prices_in, as js/barinfo.js; one RPC per
+     0.2° × 0.4° cell, cached 10 min). It stands in the head of the bar card beside the hours: "Öppet till 01:00 · Stor stark 92 kr"; one guest only =
+     "ca 92 kr". The median of the town (needs ≥ 5 priced bars) gives only a word, "dyrare än snittet", never a second number: a number
+     beside a bar is read as the price of that bar (polish2, 2 Jan 2027). No open data source has a legal price level (Foursquare
+     "price" = Premium tier only; Overture and OSM have none; Google Places may not be shown on a non-Google map).
      LEGAL (Alkohollagen 7 kap.): neutral info on ONE card. No ranking, no "cheapest" list, no filter, no push.
-   - popupHTML: (1) an .ev-line under the title "[food] Pizza · Kebab · $$ · Öppet nu · stänger 22:00" and (2) a block for the
+   - popupHTML: (1) an .ev-line under the title "[food] Pizza · Kebab · Öppet nu · stänger 22:00" and (2) a block for the
      Info fold: chips (Avhämtning, Uteservering, diet, wheelchair), website / phone buttons (PNI icons), source line
      "Data: © OpenStreetMap" (+ "· Overture Maps" when a field came from there). A tile not loaded yet = the parts fill in a moment later.
    - API for RPC: PN.rpc / PN.parseData / PN.LIVE / PN.s.authed (app-core), or init(api) with the app api.
@@ -93,12 +93,12 @@
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
   }
   // kr = this bar's price, area = prices of the priced bars around (each bar once, may include this one) → {lvl 1..3, sym, med, n} | null
-  function priceLevel(kr, area) {
+  function priceLevel(kr, area) {   // kr = the price of THIS bar (the only number that is shown), med = the town (only for "dyrare / billigare")
     if (!(kr > 0) || !Array.isArray(area)) return null;
     var med = median(area), n = area.filter(function (x) { return x > 0; }).length;
     if (!med || n < PRICE_MIN_BARS) return null;
     var r = kr / med, lvl = r <= 0.9 ? 1 : r >= 1.1 ? 3 : 2;
-    return { lvl: lvl, sym: ["$", "$$", "$$$"][lvl - 1], med: Math.round(med), n: n };
+    return { kr: Math.round(kr), lvl: lvl, sym: ["$", "$$", "$$$"][lvl - 1], med: Math.round(med), n: n };
   }
   // OPPET.status result → "Öppet nu · stänger 22:00" / "Stängt · öppnar 11:00" (+ class)
   function hoursText(st) {
@@ -171,8 +171,10 @@
   function priceBox(p) { return Math.floor(p.lat / 0.2) + "_" + Math.floor(p.lng / 0.4); }
   function priceSync(place) {
     var b = prices[priceBox(place)]; if (!b) return null;
-    var kr = b.byId[String(place.id)];
-    return kr ? priceLevel(kr, b.list) : null;
+    var x = b.byId[String(place.id)]; if (!x) return null;
+    var lv = priceLevel(x.kr, b.list) || { kr: Math.round(x.kr), lvl: 0, sym: "", med: 0, n: b.list.length };   // too few bars with a price: the price alone, no "dyrare"
+    lv.one = x.n === 1;   // one guest said it
+    return lv;
   }
   // bar_prices_in around the bar (same RPC and rule as js/barinfo.js price tags; authed). → Promise<level | null>
   function price(place) {
@@ -186,7 +188,7 @@
         delete priceP[k];
         if (!r || r.error) { prices[k] = { at: Date.now(), byId: {}, list: [] }; return; }
         var list = a.parseData ? a.parseData(r.data) : r.data, byId = {}, krs = [];
-        (Array.isArray(list) ? list : []).forEach(function (x) { if (x && x.bar_id != null && x.kr > 0) { byId[String(x.bar_id)] = +x.kr; krs.push(+x.kr); } });
+        (Array.isArray(list) ? list : []).forEach(function (x) { if (x && x.bar_id != null && x.kr > 0) { byId[String(x.bar_id)] = { kr: +x.kr, n: x.n == null ? 0 : +x.n }; krs.push(+x.kr); } });
         prices[k] = { at: Date.now(), byId: byId, list: krs };
       }, function () { delete priceP[k]; });
     }
@@ -199,15 +201,16 @@
     var c = i && cuisineLabel(i.c);
     return c ? '<span class="plc-cui">' + ico("food") + "<span>" + esc(c) + "</span></span>" : "";
   }
-  // alone = nothing else stands on the line of the bar card (no kind of food, no hours): then words, not only "$$" in a wide empty box (lane polish)
-  function priceHTML(lv, alone) {
-    if (!lv) return "";
-    if (alone) return '<span class="plc-pr plc-pr' + lv.lvl + '" aria-hidden="true">' + lv.sym + '</span> <span class="plc-prw">' + esc(priceWords(lv)) + "</span>";
-    var tip = L("Prisnivå: stor stark jämfört med orten (snitt ", "Price level: large beer vs the town (median ") + lv.med + " kr)";
-    return '<span class="plc-pr plc-pr' + lv.lvl + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + lv.sym + "</span>";
-  }
-  function priceWords(lv) {
-    return L(["Stor stark: under snittet här", "Stor stark: nära snittet här", "Stor stark: över snittet här"][lv.lvl - 1], ["Large beer: under the average here", "Large beer: near the average here", "Large beer: over the average here"][lv.lvl - 1]) + " (" + lv.med + " kr)";
+  // polish2 (2 Jan 2027, an independent reader): the row said "över snittet här (78 kr)" at a bar that takes 92. A number beside a bar is read as
+  // the price of that bar, so the only number is now its own. "$$$" is gone: nobody in Sweden reads it as a price.
+  function priceText(lv) { return L("Stor stark ", "Large beer ") + (lv.one ? L("ca ", "about ") : "") + lv.kr + " kr"; }
+  function priceWord(lv) { return lv.lvl ? L(["billigare än snittet", "som snittet", "dyrare än snittet"][lv.lvl - 1], ["under the average", "about average", "over the average"][lv.lvl - 1]) : ""; }
+  function priceTip(lv) { var w = priceWord(lv); return priceText(lv) + (w ? ", " + w + L(" här i stan", " in this town") : "") + L(". Gästernas egna uppgifter.", ". Reported by guests."); }
+  // in a list of facts (full card): the price, then how it is against the town
+  function priceHTML(lv) {
+    if (!lv || !(lv.kr > 0)) return "";
+    var w = priceWord(lv);
+    return '<span class="plc-pr" title="' + esc(priceTip(lv)) + '">' + esc(priceText(lv)) + "</span>" + (w ? ' <span class="plc-prw">' + esc(w) + "</span>" : "");
   }
   function hoursHTML(ht) { return ht ? '<span class="plc-oh ' + ht.cls + '">' + ico("clock") + "<span>" + esc(ht.t) + "</span></span>" : ""; }
   function chipsHTML(place, i) {
@@ -230,14 +233,15 @@
     return '<div class="plc-src">Data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>' +
       (i && i.s ? ' · <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps</a>' : "") + "</div>";
   }
-  // The popup line under the title. withHours: false when js/barinfo.js shows the hours already.
-  function lineInner(place, i, lv, withHours) {
+  // The popup line under the head. withHours: false when js/barinfo.js shows the hours already. The price is not here: it stands in the
+  // head beside the hours (headPrice), so it has no row of its own that pushes "Checka in" down.
+  function lineInner(place, i, withHours) {
     var c = cuisineHTML(i), h = withHours ? hoursHTML(hoursText(statusFor(place, i))) : "";
-    return [c, priceHTML(lv, !c && !h), h].filter(Boolean).join(DOT);
+    return [c, h].filter(Boolean).join(DOT);
   }
   function barinfoHasHours(place) { try { var o = O(); return !!(o && o.barStatus && o.barStatus(place)); } catch (e) { return false; } }
-  function lineHTML(place, i, lv) {
-    var inner = lineInner(place, i, lv, !barinfoHasHours(place));
+  function lineHTML(place, i) {
+    var inner = lineInner(place, i, !barinfoHasHours(place));
     return '<div class="ev-line plc-line" data-plc-line="' + esc(place.id) + '"' + (inner ? "" : " hidden") + ">" + inner + "</div>";
   }
   function moreInner(place, i) { return i ? chipsHTML(place, i) + btnsHTML(i) + srcHTML(i) : ""; }
@@ -253,8 +257,29 @@
   }
   function each(sel, fn) { try { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); } catch (e) {} }
   function attr(id) { return '"' + String(id).replace(/["\\]/g, "") + '"'; }
+  function headPrice(el, lv) { el.textContent = lv ? priceText(lv) : ""; el.hidden = !lv; if (lv) el.title = priceTip(lv); }
+  // "Öppet till 01:00 · Stor stark 92 kr": one element at the end of the head's line (js/pnds.js makes the head, js/walktime.js does the same)
+  function decorate(html, place) {
+    try {
+      if (!place || place.id == null || !isDrink(place) || html.indexOf("bs-meta") < 0) return html;
+      var tp = document.createElement("template"); tp.innerHTML = html;
+      var bs = tp.content.firstElementChild, meta = bs && bs.querySelector(".bs-head .bs-meta"); if (!meta || meta.querySelector(".plc-hp")) return html;
+      var el = document.createElement("span"); el.className = "plc-hp"; el.setAttribute("data-plc-price", String(place.id));
+      headPrice(el, priceSync(place)); meta.appendChild(el);
+      return bs.outerHTML;
+    } catch (e) { return html; }
+  }
+  // the head is ready only after js/barcard.js has drawn it: wrap the card builder last, and keep the marks of the other wraps
+  (function hook(n) {
+    var P = window.PNDS, b0 = P && P.barSheet;
+    if (!b0 || (!b0._bc && n < 40)) { if (n < 100 && window.setTimeout) window.setTimeout(function () { hook(n + 1); }, 100); return; }
+    var f = function (html, bar, list) { return decorate(b0.call(this, html, bar, list), bar); };
+    for (var k in b0) if (Object.prototype.hasOwnProperty.call(b0, k)) f[k] = b0[k];
+    P.barSheet = f;
+  })(0);
   function fill(place, i, lv) {
-    each("[data-plc-line=" + attr(place.id) + "]", function (el) { var h = lineInner(place, i, lv, !barinfoHasHours(place)); el.innerHTML = h; el.hidden = !h; });
+    each("[data-plc-price=" + attr(place.id) + "]", function (el) { headPrice(el, lv); });
+    each("[data-plc-line=" + attr(place.id) + "]", function (el) { var h = lineInner(place, i, !barinfoHasHours(place)); el.innerHTML = h; el.hidden = !h; });
     each("[data-plc-more=" + attr(place.id) + "]", function (el) { var h = moreInner(place, i); el.innerHTML = h; el.hidden = !h; });
   }
 
@@ -277,9 +302,9 @@
   function popupHTML(place) {
     if (!place || place.id == null || place.arena || !(place.place || DRINK[place.type])) return "";
     css();
-    var i = infoSync(place), lv = priceSync(place), a = app();
+    var i = infoSync(place), a = app();
     if (i === undefined || (isDrink(place) && a && a.LIVE && !prices[priceBox(place)])) load(place).then(function (d) { fill(place, d.info, d.price); });
-    return lineHTML(place, i || null, lv) + moreHTML(place, i || null) + tapSlot(place);
+    return lineHTML(place, i || null) + moreHTML(place, i || null) + tapSlot(place);
   }
   /* ---------- I-132: På kran ---------- */
   var tapIx = null, tapIxP = null;
@@ -318,7 +343,9 @@
   var CSS = ".plc-line{justify-content:flex-start;flex-wrap:wrap;gap:4px 6px;font-size:var(--fs-14,14px);line-height:1.3}" +
     ".plc-line[hidden],.plc-more[hidden],.plc-card[hidden]{display:none}.plc-dot{font-style:normal;opacity:.5}" +
     ".plc-i{width:16px;height:16px;flex:0 0 16px;vertical-align:-3px}.plc-cui,.plc-oh{display:inline-flex;align-items:center;gap:4px}" +
-    ".plc-pr{font-weight:700;letter-spacing:1px;color:var(--ds-amber-t,#ffd23f)}.plc-oh.oh-open{color:var(--ds-green,#7bd88f)}" +
+    ".plc-pr{font-weight:600}.plc-prw{color:var(--ds-muted,#a7b0ac)}.plc-hp{white-space:nowrap}.plc-hp[hidden]{display:none!important}" +
+    ".plc-hp::before{content:\"\\00B7\";margin:0 var(--sp-1,4px)}.plc-hp:first-child::before,.pn-wt[hidden]:first-child+.plc-hp::before{content:none}" +
+    ".plc-oh.oh-open{color:var(--ds-green,#7bd88f)}" +
     ".plc-oh.oh-soon{color:var(--ds-amber-t,#ffd23f)}.plc-oh.oh-shut{color:var(--ds-muted,#a7b0ac)}" +
     ".plc-top,.plc-hours{font-size:var(--fs-14,14px);line-height:1.4;margin:0 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}" +
     ".plc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.plc-chip{font-size:13px;line-height:1.2;padding:4px 10px;border-radius:var(--ds-r-pill,999px);" +
@@ -338,7 +365,7 @@
     lineHTML: lineHTML, moreHTML: moreHTML, info: info, price: price,
     init: function (api) { A = api || null; },
     // pure helpers (tests)
-    cuisineLabel: cuisineLabel, priceLevel: priceLevel, hoursText: hoursText, median: median, rowObj: rowObj, webHref: webHref, telHref: telHref,
+    cuisineLabel: cuisineLabel, priceLevel: priceLevel, priceText: priceText, priceHTML: priceHTML, hoursText: hoursText, median: median, rowObj: rowObj, webHref: webHref, telHref: telHref,
     _leafKey: function (lat, lng, index) { if (index) ix = index; return leafKey(lat, lng); },
     _reset: function () { A = null; ix = null; ixP = null; tiles = {}; tileP = {}; prices = {}; priceP = {}; off = {}; tapIx = null; tapIxP = null; }
   };
