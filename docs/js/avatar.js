@@ -1225,9 +1225,9 @@
     return meP;
   }
   function index(list) {
-    var c = { at: Date.now(), byName: {}, byK: {}, me: null };
+    var c = { at: Date.now(), byName: {}, byK: {}, me: null, n: {} };   // n = how many people here have this name (also those with no character)
     (list || []).forEach(function (p) {
-      if (p.is_me) c.me = p;
+      if (p.is_me) c.me = p; else if (p.name) c.n[p.name] = (c.n[p.name] | 0) + 1;
       if (!p.a) return;   // v3: no saved character = no character (initial / the normal map pin), never a random one
       if (p.k) c.byK[p.k] = p;
       if (p.name && !(p.is_me && c.byName[p.name])) c.byName[p.name] = p;
@@ -1263,11 +1263,24 @@
     });
     return friends.data ? Promise.resolve(friends.data) : friends.p;
   }
-  // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>"
+  /* a person that the app knows only by name (the message list, a review, a game round one phone): among my friends and my groups.
+     Two people with that name = nobody: the letter, never the wrong face. The caller asks only for somebody I know, never for a stranger. */
+  function byName(name, cs) {
+    var hit = null, sig = null, two = false;
+    (cs || caches()).forEach(function (c) {
+      var n = (c && c.n && c.n[name]) | 0, x = n ? c.byName[name] : null, s = x && x.a ? JSON.stringify(x.a) : ""; if (!n) return;
+      if (n > 1 || sig !== null && s !== sig) two = true;   // one person has the same character (or none) in every list
+      sig = s; hit = hit || (s ? x : null);
+    });
+    return two ? null : hit;
+  }
+  function caches() { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; }
+  // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>" | "n|<gid or nothing>|<name>" (the group itself when it is loaded, else by name)
   function lookup(avk) {
     if (!avk) return null;
     if (avk === "me") return me ? mePerson() : null;
     var p = avk.split("|");
+    if (p[0] === "n") { var own = p[1] && groups[p[1]] && groups[p[1]].data, nm = p.slice(2).join("|"); return own ? own.byName[nm] || null : byName(nm); }
     if (p[0] === "f") { var f = friends && friends.data; return f ? f.byK[p[1]] || null : null; }
     if (p[0] === "g") {
       var d = groups[p[1]] && groups[p[1]].data; if (!d) return null;
@@ -1296,7 +1309,7 @@
     if (rpT) return;
     rpT = setTimeout(function () {
       rpT = 0;
-      try { document.querySelectorAll(".av[data-avk]").forEach(paintEl); } catch (e) {}
+      try { document.querySelectorAll(".av[data-avk], .gs-av[data-avk]").forEach(paintEl); } catch (e) {}   // gs-av = a player in a game (js/gameshell.js)
       try { if (window.AVWIZ && window.AVWIZ.sync) window.AVWIZ.sync(); } catch (e) {}   // v3: Profil card + nudge
     }, 30);
   }
@@ -1898,7 +1911,7 @@
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
     openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
-    _caches: function () { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; },
+    _caches: caches, byName: byName,
     init: function (api) { A = api; },
     onAuthed: function () { loadMe(true); setTimeout(retryLoads, 0); },
     onPoll: function () { retryLoads(); }

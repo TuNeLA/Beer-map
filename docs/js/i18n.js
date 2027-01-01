@@ -298,11 +298,9 @@
       ],
       bpNewsGroup: "en grupp",
       /* ---------- Crowd list (many at one spot) ---------- */
-      crowdTitle: function (n) { return "🍺 " + n + " dricker här"; },
-      crowdSum: function (b, o, f) { return "Totalt " + b + " 🍺" + (o ? " · " + o + " 🥃" : "") + (f ? " · " + f + (f === 1 ? " kompis" : " kompisar") : ""); },
+      crowdTitle: function (n) { return n + " dricker här"; },
       crowdAll: function (n) { return "👥 Visa alla (" + n + ")"; },
-      crowdTap: "Tryck på ett namn för att se pinnen på kartan.",
-      crowdApprox: "≈ ungefär", crowdShow: function (w) { return "Visa " + w + " på kartan"; },
+      crowdApprox: "≈ ungefär",
       /* ---------- Flytta konto (flyttkod) ---------- */
       flyttSection: "Flytta konto",
       flyttBtn: "📲 Flytta till annan app / telefon",
@@ -934,11 +932,9 @@
       ],
       bpNewsGroup: "a group",
       /* ---------- Crowd list ---------- */
-      crowdTitle: function (n) { return "🍺 " + n + " drinking here"; },
-      crowdSum: function (b, o, f) { return "Total " + b + " 🍺" + (o ? " · " + o + " 🥃" : "") + (f ? " · " + f + (f === 1 ? " friend" : " friends") : ""); },
+      crowdTitle: function (n) { return n + " drinking here"; },
       crowdAll: function (n) { return "👥 Show all (" + n + ")"; },
-      crowdTap: "Tap a name to see the pin on the map.",
-      crowdApprox: "≈ approx.", crowdShow: function (w) { return "Show " + w + " on the map"; },
+      crowdApprox: "≈ approx.",
       /* ---------- Move account (transfer code) ---------- */
       flyttSection: "Move account",
       flyttBtn: "📲 Move to another app / phone",

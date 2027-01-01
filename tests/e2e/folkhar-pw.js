@@ -191,8 +191,10 @@ const sheetOpen = (page) => page.evaluate(() => !!document.querySelector(".leafl
       ok("8+: targets >= 44", w && !w.small.length, w && w.small);
       await shot(p, "3-atta-eller-fler");
       await p.evaluate(() => document.querySelector(".pn-fh-allt").click()); await wait(p, 1200);
-      const cr = await p.evaluate(() => ({ open: !!document.querySelector("#sheet:not([hidden]) .crowd-list"), g: [...document.querySelectorAll(".crowd-list .cr-g")].map((x) => x.textContent.replace(/\u00a0/g, " ").trim()) }));
-      ok("Visa alla: the crowd list opens; friend rows have the dot + group label", cr.open && cr.g.length === 10 && cr.g.indexOf("Ludvika Lager") >= 0 && cr.g.indexOf("Vän") >= 0, cr);
+      // lane polish (1 Jan 2027): the list has the rows of "Ute nu" (face, name, Skål) and grey heads; it was black boxes with no face
+      const cr = await p.evaluate(() => { const b = document.querySelector("#sheet:not([hidden]) .crowd"), q = (s) => b ? [...b.querySelectorAll(s)] : []; return { open: !!b, rows: q(".crowd-fr .fl-row").length, faces: q(".crowd-fr .fl-av .fc-face > *").length,
+        skal: q(".crowd-fr .fl-go").length, g: q(".crowd-fr .fl-t .pn-fh-g").map((x) => x.textContent.replace(/\u00a0/g, " ").trim()), me: q(".crowd-me").length, some: /Någon/.test(b ? b.textContent : ""), emoji: /\p{Extended_Pictographic}/u.test(b ? b.textContent : "") }; });
+      ok("Visa alla: every friend has a row with a face and Skål; the group stands under the name; no emoji, no row 'Någon'", cr.open && cr.rows === 10 && cr.faces === 10 && cr.skal === 10 && cr.me === 1 && cr.g.indexOf("Ludvika Lager") >= 0 && !cr.some && !cr.emoji, cr);
       await shot(p, "10-visa-alla");
       await t.ctx.close();
     }

@@ -5,7 +5,9 @@
    - else the initial (stencil font, 55 % of the size) on the person's chat colour (the same 12 colours as the group chat);
    - a 2 px status ring: green = out now, grey = not out, amber = me, none = not known.
    Sizes: 22 (map stack), 32 (chat), 40 (rows), 72 (profile). A smaller size never drops the ring or the initial.
-   person = { name, me, out, key (friend_list key) | g (group id) + k (member key) | g + name }
+   person = { name, me, out, key (friend_list key) | g (group id) + k (member key) | g + name | known + name (+ g) }
+   known = a friend or a group mate of whom we have only the name: the character by name from the loaded caches (js/avatar.js byName;
+   two people with one name = the letter). Never set it for a stranger.
    opts = { cls: "x y" } adds classes; { data: {name: value} } adds data-* attributes (pnds.js paintFav finds data-pnav).
    opts = { noLoad: true } paints from the loaded avatar caches only (no avatars_for call: lists with many groups).
    opts = { tap: true } makes the token a 44 px button that opens the person's profile (js/profilecard.js PROFCARD.open, or a
@@ -36,6 +38,7 @@
     if (p.me) return "me";
     if (p.key != null && p.key !== "") return "f|" + p.key;
     if (p.g != null && p.k != null && p.k !== "") return "g|" + p.g + "|k|" + p.k;
+    if (p.known && p.name) return "n|" + (p.g == null ? "" : p.g) + "|" + p.name;
     if (p.g != null && p.name) return "g|" + p.g + "|n|" + p.name;
     return "";
   }
@@ -46,8 +49,8 @@
     var A = window.AVATAR; if (!A) return;
     setTimeout(function () {
       try {
-        if (p.key != null && A.forFriends && !asked.f) { asked.f = 1; A.forFriends(); setTimeout(function () { asked.f = 0; }, 60000); }
-        if (p.g != null && A.forGroup && !asked["g" + p.g]) { asked["g" + p.g] = 1; A.forGroup(p.g); setTimeout(function () { asked["g" + p.g] = 0; }, 60000); }
+        if ((p.key != null || p.known) && A.forFriends && !asked.f) { asked.f = 1; A.forFriends(); setTimeout(function () { asked.f = 0; }, 60000); }
+        if (p.g != null && !p.known && A.forGroup && !asked["g" + p.g]) { asked["g" + p.g] = 1; A.forGroup(p.g); setTimeout(function () { asked["g" + p.g] = 0; }, 60000); }
         if (A.repaint) A.repaint();
       } catch (e) {}
     }, 0);
@@ -99,6 +102,7 @@
     var k = e.getAttribute("data-avk") || "", p = k.split("|");
     if (k === "me") return null;
     if (p[0] === "g" && p[2] === "n") return p.slice(3).join("|");
+    if (p[0] === "n") return p.slice(2).join("|");
     return k || e.getAttribute("data-avi") || null;
   }
   function adopt(root) {

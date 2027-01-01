@@ -11,13 +11,10 @@
   function openSheet() { return PN.openSheet.apply(null, arguments); }
   function closeSheet() { return PN.closeSheet.apply(null, arguments); }
   function el() { return PN.el.apply(null, arguments); }
-  function lvlClass() { return PN.lvlClass.apply(null, arguments); }
   function skalCount() { return PN.skalCount.apply(null, arguments); }
-  function skalBtn() { return PN.skalBtn.apply(null, arguments); }
   function beerPopup() { return PN.beerPopup.apply(null, arguments); }
   function tl() { return PN.tl.apply(null, arguments); }
   function doCheckin() { return PN.doCheckin.apply(null, arguments); }
-  function whoOf() { return PN.whoOf.apply(null, arguments); }
   function myBeer() { return PN.myBeer.apply(null, arguments); }
   function refresh() { return PN.refresh.apply(null, arguments); }
   function hidePin() { return PN.hidePin.apply(null, arguments); }
@@ -184,21 +181,18 @@
     var ra = a.is_mine ? 0 : a.friend_name ? 1 : 2, rb = b.is_mine ? 0 : b.friend_name ? 1 : 2;
     return ra - rb || String(a.created_at || "").localeCompare(String(b.created_at || ""));
   }
-  function crowdCountHTML(b) {
-    if (b._nc) return "🍺";   // SAFE: strangers show no number
-    var n = U.drinks(b), l = U.level(n);
-    return "<b>" + n + "</b> 🍺" + (l === 2 ? " 🚁" : l === 1 ? " 🔥" : "");
-  }
-  // bar: the bar these beers belong to (bar popup "Visa alla"), or null (cluster tap).
+  /* Lane polish (1 Jan 2027): "Visa alla" on a bar card, or a tap on a bubble on the map that cannot split. My friends stand in the same rows
+     as in "Ute nu" and "Här nu" (js/friendlist.js: face, name, time, Skål); the people I do not know are grey heads like in "Folk här"
+     (a tap = the small menu with Skåla). Before: black boxes with emoji, no face, and one row "Någon" for each stranger.
+     bar: the bar these beers belong to, or null (a bubble). SAFE: strangers show no name and no number. */
   function openCrowd(list, bar) {
     list = (list || []).slice().sort(crowdSort);
     if (!list.length) return;
-    var tot = 0, oth = 0, fr = 0, lat = 0, lng = 0, allPrecise = true;
+    var me = null, fr = [], anon = [], lat = 0, lng = 0, allPrecise = true, where;
     list.forEach(function (b) {
-      tot += U.drinks(b); if (b.friend_name) fr++;
+      if (b.is_mine) me = b; else (b.friend_name ? fr : anon).push(b);
       lat += b.lat; lng += b.lng; if (!b.precise) allPrecise = false;
     });
-    var where;
     if (bar) where = t("where_at", bar.name || t("unnamedBar"));
     else {
       // Approximate pins never reveal a bar: then only the town.
@@ -206,33 +200,28 @@
       where = d.kind === "unknown" ? t("whereUnknown") : t("where_" + d.kind, d.name);
     }
     openSheet(t("crowdTitle", list.length), function (body) {
-      body.appendChild(el("div", { class: "crowd-head" }, [
-        el("div", { class: "crowd-where", text: "📍 " + where }),
-        el("div", { class: "crowd-sum", text: t("crowdSum", tot, oth, fr) })
-      ]));
-      var ul = el("ul", { class: "crowd-list" });
-      list.forEach(function (b) {
-        var l = U.level(U.drinks(b));
-        var sub = PN.since.line(b);   // lane people: what we really know (js/sincewhen.js)
-        var main = el("button", { type: "button", class: "cr-main", "aria-label": t("crowdShow", whoOf(b)), onclick: function () { showBeer(b); } }, [
-          el("span", { class: "cr-name", text: whoOf(b) }),
-          b.friend_name && !b.is_mine ? el("span", { class: "cr-g pn-fh-gl", html: fhLabel(fhGroups(b)) }) : null,   // folkhar: dot + shared group
-          el("span", { class: "cr-sub", text: sub })
-        ]);
-        var right;
-        if (b.is_mine) right = el("span", { class: "cr-skal", text: t("skalN", skalCount(b)) });
-        else {
-          right = el("span", { class: "cr-act", html: skalBtn(b, true) });
-          var sb = right.querySelector(".skal-btn");
-          if (sb) sb.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); doSkal(sb); });
-        }
-        ul.appendChild(el("li", { class: "cr-row" + (b.is_mine ? " mine" : b.friend_name ? " friend" : "") + lvlClass(l) }, [
-          main, el("span", { class: "cr-n", html: crowdCountHTML(b) }), right
-        ]));
-      });
-      body.appendChild(ul);
-      body.appendChild(el("p", { class: "muted crowd-note", text: t("crowdTap") }));
+      var box = el("div", { class: "crowd" }), X = PN.friendList;
+      box.appendChild(el("p", { class: "crowd-where", html: fhIc("pin") + "<span>" + U.esc(where) + "</span>" }));
+      if (me) box.appendChild(crowdMe(me));
+      // at ONE bar the place stands over the list: the row says the group that we share in its place
+      if (fr.length && X) X.fill(box, fr.map(function (b) { var g = fhGroups(b); return { name: b.friend_name, b: b, here: bar ? (g.length ? fhLabel(g) : "") : null }; }), { title: tl("Vänner här", "Friends here"), cls: "crowd-fr" });
+      if (anon.length) box.appendChild(crowdAnon(anon, me || fr.length));
+      body.appendChild(box);
     });
+  }
+  function crowdMe(b) {
+    var F = PN.friendCard, n = skalCount(b), s = PN.since.line(b);
+    return el("div", { class: "fl" }, [el("div", { class: "fl-list" }, [el("div", { class: "fl-row crowd-me" }, [
+      el("span", { class: "fl-av", "aria-hidden": "true", html: '<span class="fc-face">' + (F ? F.faceHTML(tl("Du", "You"), true) : "") + "</span>" }),
+      el("span", { class: "fl-t" }, [el("b", { text: tl("Du", "You") }), el("small", { text: s.charAt(0).toUpperCase() + s.slice(1) })]),
+      n ? el("span", { class: "crowd-sk", html: fhIc("cheers") + U.esc(tl(n + " skål", n + " cheers")) }) : null
+    ])])]);
+  }
+  function crowdAnon(anon, more) {
+    var MAX = 40, n = anon.length, w = el("section", { class: "pn-fh crowd-anon" });
+    w.innerHTML = '<div class="pn-fh-top"><h3 class="ds-section-h">' + U.esc(more ? tl(n + (n === 1 ? " annan" : " andra"), n + (n === 1 ? " other" : " others")) : tl(n + " här just nu", n + " here right now")) + "</h3>" +
+      '<span class="pn-fh-hint">' + U.esc(tl("Tryck på någon för att skåla", "Tap someone to say cheers")) + '</span></div><div class="pn-fh-strip">' + anon.slice(0, MAX).map(fhStranger).join("") + (n > MAX ? fhMore(n - MAX, null) : "") + "</div>";
+    return w;
   }
   /* ---------- folkhar: "Folk här" = the face wall + the tap menu (I-120 / I-122, design4 D "Ansiktsväggen") ----------
      Order = crowdSort (me, friends, arrival; NEVER by count). Strangers: no name, no group, no number (as the old list).

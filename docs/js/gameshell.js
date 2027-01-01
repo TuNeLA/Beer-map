@@ -135,7 +135,13 @@
   /* ---------- seats (lobby) ---------- */
   var seen = {};
   function avKey(name) { var h = 0, s = String(name || "?"); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 6; }
-  function avatar(name, cls) { var t = String(name || "?").trim(); return el("span", { class: cx("gs-av", "gs-av-" + avKey(t), cls), "aria-hidden": "true", text: (t.charAt(0) || "?").toUpperCase() }); }
+  // a friend has his or her own face in a game too (lane polish): js/avatar.js paints data-avk as soon as the phone has the character, else the letter stays
+  function avatar(name, cls) {
+    var t = String(name || "?").trim(), i = (t.charAt(0) || "?").toUpperCase(), me = ""; try { me = String(window.PN.getName() || "").trim(); } catch (e) {}
+    var a = el("span", { class: cx("gs-av", "gs-av-" + avKey(t), cls), "aria-hidden": "true", "data-avk": me && me.toLowerCase() === t.toLowerCase() ? "me" : "n||" + t, text: i });
+    try { if (window.AVATAR && window.AVATAR.on()) window.AVATAR.paintEl(a); } catch (e) {}
+    return a;
+  }
   // list = [{k, name, host, me, ready, done, off, cls}]; o = {key, min, cls, seatCls, host (I host: a haptic when somebody joins), onRemind}
   function seats(list, o) {
     o = o || {};

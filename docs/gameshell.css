@@ -115,6 +115,7 @@
 .gs-seat small { font: 600 var(--fs-12) var(--ds-sans); color: var(--ds-muted); }
 .gs-seat small .gs-gi { margin-right: 3px; }
 .gs-av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 400 var(--fs-22)/1 var(--ds-stencil); color: var(--ds-bg); background: var(--gs-av-0); flex: 0 0 auto; }
+.gs-av > svg { display: block; width: 100%; height: 100%; } .gs-av:has(> svg) { overflow: hidden; }
 .gs-av-1 { background: var(--gs-av-1); } .gs-av-2 { background: var(--gs-av-2); } .gs-av-3 { background: var(--gs-av-3); } .gs-av-4 { background: var(--gs-av-4); } .gs-av-5 { background: var(--gs-av-5); }
 .gs-seatfree { background: transparent; border: 2px dashed var(--ds-border-2); color: var(--ds-muted); }
 .gs-av.big { width: 80px; height: 80px; font-size: var(--fs-34); }

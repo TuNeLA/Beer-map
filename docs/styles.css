@@ -620,32 +620,17 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px) 
 .pp-ci{margin-top:6px;color:var(--green);font-size:var(--fs-14)}
 .hx-ci{color:var(--green);border-color:var(--green-d);max-width:150px}
 
-/* ---------- Crowd list sheet (cluster tap / "Visa alla") ---------- */
-.crowd-head{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}
-.crowd-where{font-weight:700;font-size:var(--fs-16);color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crowd-sum{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted)}
-.crowd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.cr-row{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 8px 4px 0;background:var(--night);
-  border:1px solid var(--line-soft);border-left:3px solid var(--amber)}
-.cr-row.friend{border-left-color:var(--green)}
-.cr-row.mine{border-left-color:var(--gold);background:rgba(58,38,0,.35)}
-.cr-row.hot{box-shadow:inset 3px 0 0 var(--fire)}
-.cr-row.medevac{box-shadow:inset 3px 0 0 var(--red)}
-.cr-main{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:2px;
-  padding:4px 0 4px 10px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.cr-main:active{background:var(--night-3)}
-.cr-name{font-weight:700;font-size:var(--fs-16);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cr-row.friend .cr-name{color:var(--green)}
-.cr-row.mine .cr-name{color:var(--gold)}
-.cr-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cr-n{flex:0 0 auto;font-family:var(--hud);font-size:var(--fs-14);color:var(--amber-2);white-space:nowrap;text-align:right}
-.cr-n b{font-weight:400;font-size:var(--fs-16)}
-.cr-act{flex:0 0 auto}
-.cr-act .skal-btn.small{min-height:40px;min-width:76px;font-size:var(--fs-14)}
-.cr-skal{flex:0 0 auto;font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--gold);min-width:76px;text-align:center}
-.crowd-note{margin-top:10px !important;font-size:var(--fs-14)}
+/* ---------- Crowd list sheet (bubble tap / "Visa alla", js/app-crowd.js openCrowd): my friends = the rows of friendcard.css (.fl),
+   strangers = the grey heads of pnds.css (.pn-fh) ---------- */
+.crowd{display:flex;flex-direction:column;gap:var(--sp-4)}
+.crowd-where{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-weight:600;font-size:var(--fs-16);line-height:24px;color:var(--ds-text)}
+.crowd-where>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crowd-where .pi{flex:none;width:20px;height:20px;color:var(--ds-amber-t)}
+.crowd-me{padding-left:var(--sp-3);gap:var(--sp-3)}
+.crowd-me .fl-av>.fc-face{box-shadow:0 0 0 2px var(--ds-amber)}
+.crowd-sk{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding-right:var(--sp-2);font-weight:600;font-size:var(--fs-14);color:var(--ds-amber-t);white-space:nowrap}
+.crowd-sk .pi{width:18px;height:18px}
 .pp-all{margin-top:8px}
-@media (max-width:370px){.cr-act .skal-btn.small{min-width:0;padding:0 6px}.cr-skal{min-width:0}.cr-name{font-size:var(--fs-16)}}
 
 /* ---------- Flytta konto (flyttkod) ---------- */
 .flytt-step{padding:12px;margin:4px 0 10px;background:rgba(245,166,35,.08);border:1px solid var(--line);border-left:3px solid var(--amber)}

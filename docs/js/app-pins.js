@@ -24,8 +24,8 @@
   function updateCounts() { return PN.updateCounts.apply(null, arguments); }
   PN.put({
     lvlClass: lvlClass, lvOf: lvOf, lvName: lvName, streakToastText: streakToastText, skalCount: skalCount,
-    skalBtn: skalBtn, beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup,
-    meMoved: meMoved, render: render, openBarById: openBarById, openBar: openBar
+    beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup, meMoved: meMoved,
+    render: render, openBarById: openBarById, openBar: openBar
   });
   // </split:imports>
 
