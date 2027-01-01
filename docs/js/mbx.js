@@ -1097,7 +1097,7 @@
     front: function (s, top) { var p = s._spane, o = this.byPane[p]; if (!o) return; delete o[stamp(s)]; var n = {}; if (!top) n[stamp(s)] = s; for (var k in o) n[k] = o[k]; if (top) n[stamp(s)] = s; this.byPane[p] = n; this.mark(p); },
     mark: function (p) { this.dirty[p] = 1; var self = this; if (!this.t) this.t = raf(function () { self.t = 0; self.flush(); }); },
     engineChanged: function () { this.ready = false; this.layers = {}; for (var p in this.byPane) this.dirty[p] = 1; this.flush(); },
-    styleLoaded: function () { this.sig = {}; this.ready = !!(this.m._gl && this.m._gl.isStyleLoaded && this.m._gl.isStyleLoaded()) || !!(this.m._gl && this.m._gl.style && this.m._gl.style._loaded); this.layers = {}; for (var p in this.byPane) this.dirty[p] = 1; this.flush(); },
+    styleLoaded: function () { this.sig = {}; this.ready = !!(this.m._gl && this.m._gl.isStyleLoaded && this.m._gl.isStyleLoaded()) || !!(this.m._gl && this.m._gl.style && this.m._gl.style._loaded); this.layers = {}; for (var p in this.byPane) this.dirty[p] = 1; this.flush(); for (var q in this.ready ? this.svg : null) this.svg[q].textContent = ""; },   // lane locate: the raster map's drawing stayed on the screen for good (a ghost of my accuracy circle in the middle)
     flush: function () {
       var m = this.m;
       for (var p in this.dirty) { delete this.dirty[p]; if (m._gl) this.glPane(p); else this.svgPane(p); }

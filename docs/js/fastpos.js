@@ -21,6 +21,7 @@
   function keep(p) {
     try {
       if (!p || !p.coords || !isFinite(p.coords.latitude)) return;
+      if (F.onfix) try { F.onfix(p); } catch (e) {}   // js/locate.js: every fix moves my marker (not the map)
       // speed1: a later COARSE fix (locate's quick network refine, a Wi-Fi fix) does not push out an exact fix that is still
       // fresh. Before: the next tap found no exact fix and waited again. The rule for use (fresh(): <= 100 m, < 2 min) is the same.
       var l = F.last;
