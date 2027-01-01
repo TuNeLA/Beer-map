@@ -138,7 +138,9 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
       ok(g.filter((x) => x.first).every((x) => x.tl === "16px") && g.filter((x) => x.last).every((x) => x.bl === "16px"), "even radius at section ends", g.map((x) => [x.first, x.last, x.tl, x.bl]));
       let gaps = []; for (let i = 1; i < g.length; i++) if (!g[i].first) gaps.push(Math.abs(g[i].top - g[i - 1].bottom));
       ok(gaps.every((d) => d < 1.5), "no gap inside a section", gaps);
-      ok(g.filter((x) => x.first).length >= 2 && g.filter((x) => x.last).length === g.filter((x) => x.first).length, "one card per section (first/last pairs)", g.map((x) => [x.first, x.last]));
+      // lane chat (1 Jan 2027): was ">= 2 cards". The 2nd one was a fault: "Kalla in" stood alone under "Gruppen" (R5 F3). Now: as many cards as headings.
+      const heads = await page.evaluate(() => [...document.querySelectorAll('#sheet .gpg[data-gv="plus"] > .gp-h')].filter((x) => x.getClientRects().length).length);
+      ok(heads >= 1 && g.filter((x) => x.first).length === heads && g.filter((x) => x.last).length === heads, "one card per section (first/last pairs)", [heads, g.map((x) => [x.first, x.last])]);
     }
     await ctx.close();
   }

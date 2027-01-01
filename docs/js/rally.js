@@ -644,7 +644,7 @@
             }
             var d = A.parseData(res.data);
             if (d.id != null) A.invoke("notify-group", { event: "rally", rally_id: +d.id });
-            A.toast(rough ? t("rallySentRough") : t("rallySent"), { ms: 5000 });
+            A.toast(rough ? t("rallySentRough") : en() ? "Sent to the group." : "Skickat till gruppen.", { ms: 5000 });   // lane chat F6: no "who are the real soldiers"
             window.FX.unlock(); window.FX.sound.hot(); window.FX.vibrate([40, 60, 40]);
             A.closeSheet();
             load();
