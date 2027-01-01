@@ -184,6 +184,7 @@
       s.textContent = nb > 9 ? "9+" : String(nb); s.hidden = !nb;
       b.classList.toggle("ib-has", !!nb);
       if (nb) b.setAttribute("data-ib", String(nb)); else b.removeAttribute("data-ib");
+      if (window.HANDS) window.HANDS.groupsName();
     }
     document.querySelectorAll(".ib-tabn").forEach(function (x) { x.textContent = n ? String(n > 9 ? "9+" : n) : ""; x.hidden = !n; });
   }

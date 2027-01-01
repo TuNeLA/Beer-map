@@ -49,15 +49,21 @@ async function safetyMocks(page, st, calls) {
     await page.evaluate(() => { const b = [...document.querySelectorAll("button, a")].find((x) => /utan att installera/i.test(x.textContent)); if (b) b.click(); });
     await wait(page, 1500);
     const intro = await page.evaluate(() => ({ lang: window.I18N.lang, html: document.documentElement.lang, svenBtn: !!document.querySelector(".intro-lang, .intro-lang-b"),
-      sel: !!document.querySelector("#intro-body #sf-age-year"), ov: !!document.querySelector(".sf-ov"), go: (() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b ? b.disabled : null; })() }));
+      sel: !!document.querySelector("#intro-body #sf-age-year"), ov: !!document.querySelector(".sf-ov"), go: (() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b ? b.disabled || b.getAttribute("aria-disabled") === "true" : null; })() }));
     ok("Swedish only on an English phone, no SV/EN buttons", intro.lang === "sv" && intro.html === "sv" && !intro.svenBtn, intro);
-    ok("intro asks for the birth year (no extra sheet on top); Kör! disabled", intro.sel && !intro.ov && intro.go === true, intro);
+    ok("intro asks for the birth year (no extra sheet on top); Kör! is grey", intro.sel && !intro.ov && intro.go === true, intro);
+    // lane hands 1 Jan 2027 (T1-buttons 15): the grey button takes the tap and says what is missing. The 18+ gate stays closed.
+    const press = () => page.evaluate(() => { [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)).click(); return { open: !document.getElementById("intro").hidden && !!document.querySelector("#sf-age-year"), age: localStorage.getItem("olnu.age18"),
+      wall: document.documentElement.classList.contains("pn-age-wait"), line: document.querySelector(".sf-age-msg").textContent, map: getComputedStyle(document.querySelector("#live-count")).visibility }; });
+    const shut = (x, line) => x.open && x.age === null && x.wall && x.map === "hidden" && x.line === line;
+    const p0 = await press(); ok("a tap on Kör! with no year: 'Välj året du är född.', nothing opens", shut(p0, "Välj året du är född."), p0);
     await shot(page, "intro-age");
     const Y = await page.evaluate(() => { try { return +new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric" }).format(new Date()); } catch (e) { return new Date().getFullYear(); } });
     await page.selectOption("#sf-age-year", String(Y - 18));   // polishB P3-1: the youngest listed year (was 2008 hard-coded)
     await wait(page, 300);
     const bd = await page.evaluate(() => !document.querySelector(".sf-age-bd").hidden);
     ok("born (year − 18) → asks 'Har du fyllt år i år?'", bd, bd);
+    const p1 = await press(); ok("a tap on Kör! before that answer: still closed, and the line asks for it", shut(p1, "Svara om du har fyllt år i år."), p1);
     await page.selectOption("#sf-age-year", String(Y - 17)); await wait(page, 800);   // polishB P3-1: "(year − 17) eller senare" (the list no longer has 2009–2013)
     const blocked = await page.evaluate(() => { const o = document.querySelector(".sf-ov.sf-hard"); return o ? o.textContent : ""; });
     ok("under 18 → friendly block screen (plain Swedish, polishB P3-1)", /Du behöver vara 18 år/.test(blocked) && /18/.test(blocked), blocked);
@@ -77,7 +83,7 @@ async function safetyMocks(page, st, calls) {
     await page.evaluate(() => { const b = [...document.querySelectorAll("button, a")].find((x) => /utan att installera/i.test(x.textContent)); if (b) b.click(); });
     await wait(page, 1200);
     await page.selectOption("#sf-age-year", "1990"); await wait(page, 300);
-    const goOn = await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b && !b.disabled; });
+    const goOn = await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); return b && !b.disabled && b.getAttribute("aria-disabled") !== "true"; });
     ok("adult → Kör! enabled", goOn, goOn);
     await shot(page, "intro-adult");
     await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => /Kör/.test(x.textContent)); if (b) b.click(); });

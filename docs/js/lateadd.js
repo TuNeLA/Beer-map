@@ -147,7 +147,17 @@
     }, HOLD_MS);
   }
   function move(p) { if (tm && Math.abs(p.clientX - sx) + Math.abs(p.clientY - sy) > MOVE_PX) cancel(); }
-  function end() { cancel(); if (held) { held = false; eatUntil = Date.now() + 400; } }
+  // lane hands (T1-buttons 3): a short tap on the clock says when the pause ends. Before: nothing (a disabled button gets no click). The words
+  // are neutral ("Paus"), and the button in the toast shows the sheet that the hold opens.
+  function clock() {
+    var b = D.getElementById("btn-beer"), m = b && b.classList.contains("cooldown") && !b.classList.contains("undo") ? /(\d+):(\d\d)/.exec((D.getElementById("beer-label") || {}).textContent || "") : null;
+    if (!m) return;
+    PN.toast(L("Paus till ", "Pause until ") + U.timeHM(Date.now() + (m[1] * 60 + +m[2]) * 1000) + ".", { id: "wait", ms: 6000, action: { label: L("Glömt en dryck?", "Forgot a drink?"), fn: function () { openSheet(); } } });
+  }
+  function end(e) {
+    var tap = !!tm && !(e && /cancel/.test(e.type));   // tm = still the same press: it did not move and it was no hold
+    cancel(); if (held) { held = false; eatUntil = Date.now() + 400; } else if (tap) clock();
+  }
   function touch(f) { return function (e) { var t = e.touches && e.touches[0]; if (t) f(t); }; }
   W.addEventListener("pointerdown", function (e) { if (e.isPrimary !== false && !e.button) start(e); }, true);
   W.addEventListener("pointermove", move, true);
