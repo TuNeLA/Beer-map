@@ -351,7 +351,7 @@
     {"mix": 0.1}
   ],
   "live.forecast": [
-    "☀️ Ölprognos för {stad}: {n} ute, risk för kö {p}%.",
+    "☀️ Ölprognos för {stad}: {n} ute, risk för kö {p} %.",
     "🌦️ Väder för {stad}: {p} % risk för skål, 100 % risk för kö.",
     "☀️ {stad}: {n} ute. Prognosen säger fest, och svart jacka.",
     {"mix": 0.1}
@@ -382,7 +382,7 @@
     {"mix": 0.1}
   ],
   "live.wd4": [
-    "📅 Torsdag. Lillördag, säger kartan. Och halva Söder.",
+    "📅 Torsdag. Lillördag var i går. Halva Söder är kvar där.",
     "📅 Torsdag. Afterworken är veckans riktiga fredag i Stockholm.",
     "📅 Torsdag. Afterwork i hela innerstan. Alla säger ”bara en”. Alla menar ”tills tuben stänger”.",
     {"mix": 0.1}
@@ -852,13 +852,13 @@
     {"mix": 0.1}
   ],
   "live.barStranger": [
-    "📺 {anon} vid {bar} är på öl nr {n}. Ingen har frågat. Ingen hälsar. Stockholm.",
-    "🕵️ Hemlig källa: {anon} vid {bar} är uppe i {n}. Grannbordet låtsas att de inte såg.",
+    "📺 {anon} på {bar} sa hej. Ingen har frågat. Ingen hälsar. Stockholm.",
+    "🕵️ Hemlig källa: {anon} på {bar} har tagit fönsterbordet. Grannbordet låtsas att de inte såg.",
     {"mix": 0.1}
   ],
   "live.anon": [
-    "📺 {anon} i {stad} är på öl nr {n}. Mer info när tuben har täckning.",
-    "🕵️ {anon} i {stad} har tagit {n}. Vem kan det vara? Halva stan har samma jacka.",
+    "📺 {anon} i {stad} har hittat rätt gränd. Mer info när tuben har täckning.",
+    "🕵️ {anon} i {stad} har svart jacka. Vem kan det vara? Halva stan har samma jacka.",
     {"mix": 0.1}
   ],
   "live.mo8": [
@@ -1016,7 +1016,7 @@
   "bar.offer.slow": "✋ Max 2 erbjudanden per kväll. Låt nån annan i stan också spana, asså.",
   "bar.offer.own": "🙂 Du kan inte rösta på ditt eget erbjudande. Snyggt försök, brorsan.",
   "after.voiceMsg": [
-    "🎙️ {name} skickade ett röstskål. Asså, från tuben. Det hackar.",
+    "🎙️ {name} skickade en röstskål. Asså, från tuben. Den hackar.",
     "🎙️ Radio {name} sänder live från Söder.",
     "🎙️ {name} har spelat in ett röstmeddelande. Bakgrund: hela Stureplan.",
     {"mix": 0.1}
@@ -1938,7 +1938,7 @@
   ],
   "delight.ev.kraftor.tap": [
     "🦞 Kräftan knyper i luften. Hon är arg men respekterad. Hon kostade 400 kr kilot.",
-    "🦞 Du fick en papperhatt. Bär den med stolthet, även på tuben hem."
+    "🦞 Du fick en pappershatt. Bär den med stolthet, även på tuben hem."
   ],
   "delight.capLines.r": [
     "SÄLLSYNT! Svårare att få än en lägenhet på Söder.",

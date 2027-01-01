@@ -174,7 +174,7 @@
     used(h.kind); save();
     x.set(now + HOLD_MS + OTHER_MS);
     if (n == null) n = othersNow();
-    try { if (!store()) W.FX.sound.clink(); } catch (e) {}
+    try { if (!store()) W.FX.sound.ok(); } catch (e) {}
     try { if (W.MYCOUNT && W.MYCOUNT.early) W.MYCOUNT.early(n + 1); } catch (e) {}
     if (store()) toast(two(DONE, h.kind) + ".", { id: "dk", ms: HOLD_MS });   // store build: no number that flies, one plain fact
     say(two(DONE, h.kind) + ". " + (n + 1) + " " + L("ikväll", "tonight") + ".");

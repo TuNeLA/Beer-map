@@ -113,10 +113,10 @@
   // Dalmål lines. {n} = the winner's name (the server puts it in). Keep the ORDER, add at the end.
   var SPIN_LINES = DIALEKT.list("rundan.SPIN_LINES", [
     "{n} bjuder på nästa runda! Ödet har talat, soldat.", "Tärningen är kastad: {n} langar fram plånboken!",
-    "{n}! Högkvarteret har beslutat. Till baren, marsch!", "Det blev {n}. Inte mycket och säga om det – bjud nu!",
-    "{n} drog nitlotten. Eller vinstlotten, beroende på hur man ser det.", "Uppdrag tilldelat: {n} köper rundan. Utför!",
+    "{n}! Högkvarteret har beslutat. Överklagan avslås.", "Det blev {n}. Inte mycket och säga om det – bjud nu!",
+    "{n} drog nitlotten. Eller vinstlotten, beroende på hur man ser det.", "Uppdrag tilldelat: {n} fixar nästa. Mackor räknas.",
     "{n} bjuder! Det är bara att gilla läget.", "{n} bjuder på nästa runda! Ödet har talat, soldat.",
-    "{n} – fram med Swishen! Gänget är törstigt.", "Order från ovan: {n} står för nästa omgång.",
+    "{n} – fram med Swishen! Gänget tackar och bugar.", "Order från ovan: {n} står för nästa omgång.",
     "{n} bjuder, och vi andra skålar för {n}! 🍻", "Lotten föll på {n}. Ingen överklagan, ingen nåd.",
     "{n} är kvällens sponsor. Applåder, tack!", "Det är {n} som bjuder. Det hörde vi allihopa.",
     "Generalen pekar på {n}. Lyd order!", "{n}! Ölguden har valt dig. Bär det med stolthet.",
@@ -167,7 +167,7 @@
   function prettyNum(n) { n = String(n || ""); return /^07\d{8}$/.test(n) ? n.slice(0, 3) + "-" + n.slice(3, 6) + " " + n.slice(6, 8) + " " + n.slice(8) : n; }
   function normSwish(s) {
     var v = String(s || "").replace(/[\s\-().]/g, "");
-    if (/^\+46/.test(v)) v = "0" + v.slice(3); else if (/^0046/.test(v)) v = "0" + v.slice(4);
+    v = v.replace(/^(?:\+|00)460?/, "0");   // T4 forms: also "+46 (0)70-123 45 67", the way numbers stand on web pages
     if (v === "") return "";
     return /^07\d{8}$/.test(v) ? v : null;
   }
@@ -493,7 +493,7 @@
     return el("div", { class: "row rnd-swrow", style: "margin-top:12px" }, [bt(num ? fmt(T("swishRow"), prettyNum(num)) : T("swishNone"), "btn-small btn-block", function () { openSwish(num, back); })]);
   }
   function swishInput(num) {
-    return el("input", { class: "inp rnd-swinp", type: "tel", inputmode: "tel", maxlength: "16", autocomplete: "tel", placeholder: T("swishPh"), value: num ? prettyNum(num) : "", "aria-label": T("swishH") });
+    return el("input", { class: "inp rnd-swinp", type: "tel", inputmode: "tel", maxlength: "24", autocomplete: "tel", placeholder: T("swishPh"), value: num ? prettyNum(num) : "", "aria-label": T("swishH") });
   }
   function saveSwish(v) {
     var n = normSwish(v);

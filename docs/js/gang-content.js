@@ -385,11 +385,11 @@
       heads: { timeline: "KVÄLLENS FÖRLOPP", quotes: "CITAT", photos: "BILDBEVIS", awards: "MEDALJREGN", stats: "KVÄLLEN I SIFFROR" },
       stats: { drinks: "DRYCKER", bars: "KROGAR", skal: "SKÅL", rallies: "INKALLNINGAR", photos: "BILDER" },
       awards: {
-        general: "KVÄLLENS GENERAL", late: "LÄNGST UTE", thirsty: "TÖRSTIGAST", skal: "SKÅLMÄSTARE",
+        general: "KVÄLLENS GENERAL", late: "LÄNGST UTE", skal: "SKÅLMÄSTARE",
         bars: "STIGFINNAREN", photo: "KRIGSFOTOGRAFEN", get fast() { return DIALEKT.v("gang.story.awards.fast", 0, null, "SNABBAST TILL FRONTEN"); }
       },
       why: {
-        get general() { return DIALEKT.v("gang.story.why.general", 0, null, "{n} order till truppen"); }, get late() { return DIALEKT.v("gang.story.why.late", 0, null, "sista ölen {time}"); }, get lateHome() { return DIALEKT.v("gang.story.why.lateHome", 0, null, "hemma först {time}"); }, thirsty: "{n} drycker",
+        get general() { return DIALEKT.v("gang.story.why.general", 0, null, "{n} order till truppen"); }, get late() { return DIALEKT.v("gang.story.why.late", 0, null, "sista ölen {time}"); }, get lateHome() { return DIALEKT.v("gang.story.why.lateHome", 0, null, "hemma först {time}"); },
         skal: "{n} skål", bars: "{n} krogar", photo: "{n} bildbevis", get fast() { return DIALEKT.v("gang.story.why.fast", 0, null, "svarade på {sec} s"); }
       },
       caption: "BILDBEVIS: {by} kl. {time}",

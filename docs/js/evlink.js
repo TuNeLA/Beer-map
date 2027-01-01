@@ -31,16 +31,7 @@
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return e;
   }
-  function when(iso) {
-    var d = new Date(iso); if (isNaN(d)) return "";
-    var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-    var today = new Date(); today.setHours(0, 0, 0, 0);
-    var day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 864e5);
-    if (day === 0) return L("ikväll ", "tonight ") + hm;
-    if (day === 1) return L("i morgon ", "tomorrow ") + hm;
-    var wd = sv() ? ["sön", "mån", "tis", "ons", "tors", "fre", "lör"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return wd[d.getDay()] + " " + d.getDate() + "/" + (d.getMonth() + 1) + " " + hm;
-  }
+  function when(iso) { var S = window.PN && window.PN.since; return S ? S.when(iso) : ""; }   // T14: js/sincewhen.js (the day changes at 05:00)
 
   // ?ev=CODE (join.js read it already for the welcome card; strip it so a reload does not ask again)
   var LINK = null;

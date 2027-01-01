@@ -24,7 +24,7 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function log(n, p) { try { if (W("PNLOG") && W("PNLOG").event) W("PNLOG").event("bb." + n, p || {}); } catch (e) {} }
   function FX() { return W("FX"); }
-  function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function vib(p) { try { window.FX.vibrate(p); } catch (e) {} }
   function evening() { return new Date(Date.now() - 6 * 3600e3).toDateString(); }
   function ghost() { try { return !!(W("EXTRAS") && W("EXTRAS").ghostOn && W("EXTRAS").ghostOn()); } catch (e) { return false; } }
   function out() { try { return !!((A.myBeer && A.myBeer()) || (A.myCheckin && A.myCheckin())); } catch (e) { return false; } }

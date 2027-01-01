@@ -267,7 +267,7 @@
       if (!active || active.key !== key) { if (tx.tap.length) caption({ head: headOf(key, tn), text: fill(pick(tx.tap), { sektor: tn.name, stad: tn.name }), cls: "dl-cap-bonus", now: true, ev: key }); return; }
       if (active.tapped) return;
       active.tapped = true;
-      sound("clink"); buzz(25);
+      sound("found"); buzz(25);
       if (active.hit) active.hit.classList.add("dl-hit-on");
       caption({ head: headOf(key, tn), text: fill(pick(tx.tap), { sektor: tn.name, stad: tn.name }), cls: "dl-cap-bonus", now: true, ev: key });
     };
@@ -515,7 +515,7 @@
     var close = function () { wrap.classList.add("dl-out"); later(function () { wrap.remove(); }, 350); };
     wrap.addEventListener("click", close);
     document.body.appendChild(wrap);
-    sound("clink"); buzz([20, 60, 20, 60, 60]);
+    sound("found"); buzz([20, 60, 20, 60, 60]);
     later(function () { if (wrap.parentNode) close(); }, 9000);
   }
   function hookLogo() {
@@ -531,7 +531,7 @@
   }
   function secret() {
     var list = txt(C().secret); if (!list.length) return;
-    buzz([30, 50, 30, 50, 90]); sound("clink");
+    buzz([30, 50, 30, 50, 90]); sound("found");
     caption({ head: en() ? "🔒 CLASSIFIED" : "🔒 HEMLIGSTÄMPLAT", text: pick(list), cls: "dl-cap-secret", now: true, ms: 7000 });
   }
   // Shake → foam. iPhone needs a permission asked from a tap (settings). Android/desktop: on unless switched off.
@@ -629,7 +629,7 @@
   }
   function foam() {
     var tn = town(), line = fill(pick(txt(C().shake)), { stad: tn.name });
-    buzz([40, 30, 40, 30, 80]); sound("clink");
+    buzz([40, 30, 40, 30, 80]); sound("found");
     if (reduced() || document.hidden) { caption({ text: line, now: true }); return; }
     var old = $("dl-foam"); if (old) old.remove();
     var f = mk("div", "dl-foam"); f.id = "dl-foam"; f.setAttribute("aria-hidden", "true");
@@ -752,7 +752,7 @@
           '<div class="dl-rv-n">' + esc(pend.n) + '</div><div class="dl-rv-r dl-rr-' + pend.r + '">' + esc((ui("rarity") || {})[pend.r] || "") +
           (st.owned[pend.id] > 1 ? " · ×" + st.owned[pend.id] : "") + '</div><div class="dl-rv-l">' + esc(pick(txt(lines))) + "</div></div>";
         if (pend.r !== "c") buzz([30, 40, 60]);
-        sound("clink");
+        sound("found");
       }
       var n = capCount(st), m = caps().length;
       h += '<div class="dl-cap-sum"><b>' + esc(fill(ui("capOf"), { n: n, m: m })) + '</b><div class="dl-bar"><i style="width:' + Math.round(100 * n / Math.max(1, m)) + '%"></i></div>' +

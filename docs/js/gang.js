@@ -176,7 +176,7 @@
   function el(tag, attrs, kids) { return A.el(tag, attrs, kids); }
   function bt(label, cls, fn) { return A.btn(label, cls, fn); }
   function fx(big) {
-    try { window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
+    try { window.FX.unlock(); window.FX.sound.ok(); window.FX.vibrate(big ? [20, 40, 20, 40, 80] : [18, 40, 18]); } catch (e) {}
   }
   function hourNow() { try { return U.hourSthlm(new Date()); } catch (e) { return new Date().getHours(); } }
   function myPos() {
@@ -1194,8 +1194,7 @@
     if (gk) awards.push({ title: AW.general, name: gk, why: fill(WH.general, { n: gen[gk] }) });
     var late = best(function (m) { return m.last_at ? tms(m.last_at) : null; }, 1);
     if (late && members.filter(function (m) { return m.last_at; }).length >= 2) awards.push({ title: AW.late, name: late.m.name, why: fill(WH.late, { time: hhmm(late.m.last_at) }) });
-    var th = best(function (m) { return m.drinks | 0; }, 2);
-    if (th) awards.push({ title: AW.thirsty, name: th.m.name, why: fill(WH.thirsty, { n: th.v }) });
+    // R15: no award for the most drinks (a count is information, never a prize)
     if ((s.skal || {}).top) awards.push({ title: AW.skal, name: s.skal.top.name, why: fill(WH.skal, { n: s.skal.top.n }) });
     var bb = best(function (m) { return m.bars | 0; }, 2);
     if (bb) awards.push({ title: AW.bars, name: bb.m.name, why: fill(WH.bars, { n: bb.v }) });

@@ -60,5 +60,44 @@
   }
   // js/bordet.js saw the friend's pin come to a place between two polls (now = the time of the poll)
   function saw(name, id, now) { seen[key(name)] = { id: String(id), at: now || Date.now() }; }
-  PN.since = { of: of, map: map, line: line, list: list, dur: dur, saw: saw, NEAR_M: NEAR_M, _reset: function () { seen = {}; } };
+
+  /* ---------- T14 (1 Jan 2027): which day? The day changes at 05:00 (clock in Stockholm), the rule of the server (olnu_night_of): at 01:05 it is
+     still the same evening. Every list and card asks here. Before, each file had its own border: 00:00 (dm, inbox, evlink, the chat: at 01:05 a
+     message from 23:50 was "i går"), 48 h = "i går", 14 h and 12 h = "ikväll" (the next morning too), 24 h = "i dag". ---------- */
+  function days() { return T(["sön", "mån", "tis", "ons", "tors", "fre", "lör"], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]); }
+  function months() { return T(["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"], ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]); }
+  var fmt = null, DAY = 864e5;
+  function num(x) { return typeof x === "number" ? x : Date.parse(x || ""); }
+  // the clock on the wall: { n: number of the calendar day, h: hour }. Read from the clock, not "minus 5 hours": right also in the two nights when the clock changes
+  function wall(t) {
+    var p = {}, d = new Date(t);
+    try {
+      if (!fmt) fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+      fmt.formatToParts(d).forEach(function (x) { p[x.type] = +x.value; });
+    } catch (e) { p = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours() }; }
+    return { n: Date.UTC(p.year, p.month - 1, p.day) / DAY, h: p.hour % 24 };
+  }
+  function eve(x) { var w = wall(num(x)); return w.n - (w.h < 5 ? 1 : 0); }   // the number of the evening it belongs to (two times of one night = the same number)
+  function nights(x, now) { return eve(x) - eve(now || Date.now()); }   // 0 = this day or night, -1 = yesterday, 1 = tomorrow
+  function wday(n) { return days()[new Date(n * DAY).getUTCDay()]; }
+  function date(n, now) { var d = new Date(n * DAY); return d.getUTCDate() + " " + months()[d.getUTCMonth()] + (Math.abs(n - eve(now || Date.now())) > 300 ? " " + d.getUTCFullYear() : ""); }   // the year only when it is not clear
+  // the day before a clock time: "ikväll 20:00", "i natt 01:10", "igår 21:40", "i morgon 19:00", "tors 22:10", "lör 9/1 19:00". A clock time after midnight
+  // gets the weekday of the calendar, and after midnight "i morgon" is the weekday too (at 01:05 nobody knows which day "i morgon" is)
+  function when(x, now) {
+    var t = num(x); if (!isFinite(t)) return ""; now = now || Date.now();
+    var w = wall(t), q = wall(now), k = nights(t, now), late = w.h < 5, d = new Date(w.n * DAY), s = "";
+    if (k === 0) s = late ? T("i natt", "tonight") : w.h < 16 ? T("idag", "today") : T("ikväll", "tonight");
+    else if (k === -1 && (!late || (q.h >= 5 && q.h < 16))) s = late ? T("i natt", "last night") : T("igår", "yesterday");
+    else if (k === 1 && !late) s = q.h < 5 ? wday(w.n) : T("i morgon", "tomorrow");
+    else s = wday(w.n) + (k < 0 && k > -7 ? "" : " " + d.getUTCDate() + "/" + (d.getUTCMonth() + 1));
+    return s + " " + hm(t);
+  }
+  // how old, short, for a list row: "nyss", "12 min", "23:50", "igår", "tors", "4 dec". Less than 6 h = the clock time, never "igår"
+  function ago(x, now) {
+    var t = num(x); if (!isFinite(t)) return ""; now = now || Date.now();
+    var m = Math.floor((now - t) / MIN), k = nights(t, now), n = eve(t);
+    return m < 1 ? T("nyss", "just now") : m < 60 ? m + " min" : k >= 0 || m < 360 ? hm(t) : k === -1 ? T("igår", "yesterday") : k > -7 ? wday(n) : date(n, now);
+  }
+  PN.since = { of: of, map: map, line: line, list: list, dur: dur, saw: saw, NEAR_M: NEAR_M, _reset: function () { seen = {}; },
+    eve: eve, nights: nights, when: when, ago: ago, wday: wday, date: date };
 })();
