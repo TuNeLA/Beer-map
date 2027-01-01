@@ -366,7 +366,7 @@
       }
     }
     if (LIVE && PN.s.authed) { var sw = el("div", { class: "ds-item ds-blk set-swish" }); list.appendChild(sw); try { if (window.RUNDAN && window.RUNDAN.profileSheet) window.RUNDAN.profileSheet(sw); } catch (e) {} swishRow(sw); }   // Swish-nummer (fills in when the server answers)
-    if (LIVE && storedAuth() && !PN.s.movedState) list.appendChild(setRow("phone", I18N.L("Flytta till annan app/telefon", "Move to another app/phone"), t("flyttSection"), showFlyttExport, "set-flytt"));
+    if (LIVE && storedAuth() && !PN.s.movedState) list.appendChild(setRow("mobile", I18N.L("Flytta till annan app/telefon", "Move to another app/phone"), t("flyttSection"), showFlyttExport, "set-flytt"));
     if (LIVE) list.appendChild(setRow("key", I18N.L("Jag har en flyttkod", "I have a move code"), I18N.L("Hämta ditt konto hit", "Bring your account here"), showFlyttImport, "set-flytt-in"));
     if (LIVE && acc && acc.logout && (storedAuth() || (acc.saved && acc.saved()))) list.appendChild(setRow("door", I18N.L("Logga ut", "Log out"), "", acc.logout, "set-acc-logout acct-logout"));   // uifix: "out" is no PNI icon (empty column)
     if (LIVE && PN.s.authed && window.PRIVACY) list.appendChild(delRow());
