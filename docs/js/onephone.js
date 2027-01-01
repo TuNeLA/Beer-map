@@ -302,13 +302,14 @@
   }
 
   /* ---------- 3, 2, 1 ---------- */
-  // everybody does the same thing at the same moment. o = {word: "PEKA!", sub, on(): after the word}
+  // everybody does the same thing at the same moment. o = {word: "PEKA!", sub, step: ms for each number, wait: ms for the word, on(): after it}
   function count(o) {
     var box = el("div", { class: "op-321", "aria-live": "assertive" }), step = function (t, cls) { box.innerHTML = ""; box.appendChild(el("b", { class: cls || "", text: t })); };
     screen({ cls: "op-cnt", bare: true, busy: true, main: [o.sub ? p(o.sub, "op-kick") : null, box] });
-    [3, 2, 1].forEach(function (n, i) { after(i * 800, function () { step(String(n)); buzz(20); tone([[440, 0, 0.12, 0.6]]); }); });
-    after(2400, function () { step(o.word, "w"); buzz([60, 40, 120]); tone([[880, 0, 0.35, 0.8]]); });
-    after(2400 + (o.wait || 1300), function () { o.on(); });
+    var ms = o.step || 800;
+    [3, 2, 1].forEach(function (n, i) { after(i * ms, function () { step(String(n)); buzz(20); tone([[440, 0, 0.12, 0.6]]); }); });
+    after(3 * ms, function () { step(o.word, "w"); buzz([60, 40, 120]); tone([[880, 0, 0.35, 0.8]]); });
+    after(3 * ms + (o.wait || 1300), function () { o.on(); });
   }
 
   /* ---------- pick a person ---------- */
