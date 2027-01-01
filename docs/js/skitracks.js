@@ -1,0 +1,48 @@
+/* PintsNow — SKITRACKS: the ski tracks of the town, in winter when snow lies on the ground. window.SKITRACKS. Mapbox only.
+   Two thin lines through the forest, and along a lit track ("elljusspår") small cool white lamps in the evening. It makes the winter map
+   live, and it says nothing more: never that a track is open or prepared (we do not know), no name, no tap.
+   - Data: docs/skitracks.json (OpenStreetMap, ODbL, own file; the credit is in the map's (i) box while tracks are drawn).
+   - When: js/seasonclock.js says that snow has fallen, 1 December - 15 April. Lamps 15-22 h, one for about 40 m.
+   - Cool white, never amber: warm light on the map means a bar or people (js/barlight.js). Under the houses, the trees and every pin.
+   - "Levande karta: av" or the season switch off = nothing. Nothing moves. */
+(function () {
+  "use strict";
+  var W = window, SRC = "olnu-ski", LINE = "olnu-ski-line", GLOW = "olnu-ski-glow", LAMP = "olnu-ski-lamp", LAYERS = [GLOW, LINE, LAMP], STEP = 40, map = null, data = null, asked = false, hooked = null, credit = false;
+  function S() { return W.PNSeason; }
+  function K() { return W.TREES3D && W.TREES3D.kit; }
+  function season() { try { var s = S(), n = s.now(), p = s._parts(s.clock()), k = p.mo * 100 + p.d; return s.off() || !s.alive() || !n.wx || !n.wx.fallen || (k > 415 && k < 1201) ? "" : p.h >= 15 && p.h < 22 ? "lit" : "on"; } catch (e) { return ""; } }
+
+  // the lamps: a point for about every 40 m of a lit track, the same places each time
+  function lamps(l) {
+    var out = [], kx = 111320 * Math.cos(l[0][1] * Math.PI / 180), left = STEP / 2, i; for (i = 1; i < l.length; i++) {
+      var a = l[i - 1], b = l[i], d = Math.sqrt(Math.pow((b[0] - a[0]) * kx, 2) + Math.pow((b[1] - a[1]) * 111320, 2)), at = left; while (at < d) { out.push([a[0] + (b[0] - a[0]) * at / d, a[1] + (b[1] - a[1]) * at / d]); at += STEP; } left = at - d; }
+    return out;
+  }
+  function geo(j) {
+    var f = []; Object.keys(j.towns || {}).forEach(function (t) { j.towns[t].forEach(function (x) {
+      f.push({ type: "Feature", properties: { k: "line", lit: x.lit ? 1 : 0 }, geometry: { type: "LineString", coordinates: x.l } }); if (x.lit) lamps(x.l).forEach(function (p) { f.push({ type: "Feature", properties: { k: "lamp" }, geometry: { type: "Point", coordinates: p } }); }); }); });
+    return { type: "FeatureCollection", features: f };
+  }
+  function zoom(a) { return ["interpolate", ["exponential", 1.6], ["zoom"]].concat(a); }
+  function add(m) {
+    var std = K().std(m), before = m.getLayer("olnu-houses-3d") ? "olnu-houses-3d" : std ? undefined : K().before(m), put = function (l) { if (m.getLayer(l.id)) return; l.source = SRC; if (std) l.slot = "middle"; m.addLayer(l, before); };
+    if (!m.getSource(SRC)) m.addSource(SRC, { type: "geojson", data: data, tolerance: 0.2 });
+    put({ id: GLOW, type: "line", minzoom: 12, filter: ["==", ["get", "lit"], 1], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#cfe0ff", "line-width": zoom([12, 3, 17, 20]), "line-blur": zoom([12, 3, 17, 18]), "line-opacity": 0.22, "line-emissive-strength": 1 } });
+    put({ id: LINE, type: "line", minzoom: 12, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#f4f7ff", "line-width": zoom([12, 0.5, 15, 0.9, 18, 1.5]), "line-gap-width": zoom([14, 0, 18, 4]), "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, ["case", ["==", ["get", "lit"], 1], 0.7, 0.4]], "line-emissive-strength": 1 } });
+    put({ id: LAMP, type: "circle", minzoom: 12.6, filter: ["==", ["get", "k"], "lamp"], paint: { "circle-color": "#f6f9ff", "circle-radius": zoom([12.6, 0.7, 15, 1.5, 18, 3.4]), "circle-blur": 0.35, "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12.6, 0, 13.2, 0.95], "circle-stroke-color": "#bcd2ff", "circle-stroke-width": zoom([13, 0.6, 18, 5]), "circle-stroke-opacity": 0.22, "circle-pitch-alignment": "map", "circle-emissive-strength": 1 } });
+  }
+  function update() {
+    var k = K(), m = k && k.map(), want = season(); if (!m || !m.style) return;
+    if (hooked !== m) { hooked = m; m.on("style.load", function () { W.setTimeout(update, 400); }); }
+    if (!want) { LAYERS.forEach(function (l) { if (m.getLayer(l)) m.setLayoutProperty(l, "visibility", "none"); }); return; }
+    if (!asked) { asked = true; W.fetch("./skitracks.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { data = geo(j); update(); }).catch(function () { W.setTimeout(function () { asked = false; }, 60000); }); return; }
+    if (!data) return;
+    try { add(m); LAYERS.forEach(function (l) { m.setLayoutProperty(l, "visibility", l === LINE || want === "lit" ? "visible" : "none"); }); } catch (e) { return; }
+    if (!credit && W.BASEMAP && W.BASEMAP.setExtraAttribution) { credit = true; W.BASEMAP.setExtraAttribution('Skidspår: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', "ski"); }
+  }
+  W.SKITRACKS = {
+    init: function (api) { if (map || !api || !api.map || !S()) return; map = api.map; S().on(update); var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(LINE)) || (data && !season()) || ++n > 120) W.clearInterval(t); }, 900); },
+    _update: update, _season: season, _lamps: lamps, _geo: geo
+  };
+  if (W.PN && W.PN.mod) W.PN.mod("SKITRACKS");
+})();

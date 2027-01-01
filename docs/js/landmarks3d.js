@@ -7,12 +7,12 @@
      b [x, y, half width, half depth, z0, z1, colour, times round] (a box, repeated round the middle). Metres.
    - Drawn like the trees (js/trees3d.js kit): own small layer, the sun of the houses, the same depth, a shadow, snow on the roofs.
    - The plain house with the same outline steps aside: js/map3d.js asks owns(). Nothing to tap, no name, no light: the bars stay first.
-   - localStorage "pn_roofs" = "0" (the switch of js/houses3d.js) turns it off too. */
+   - localStorage "pn_landmarks" = "0", or "pn_roofs" = "0" (the switch of js/houses3d.js), turns it off on one phone. */
 (function () {
   "use strict";
   var W = window, ID = "olnu-landmarks", Z0 = 13.6, Z1 = 14.4, items = [], asked = false, G = null, geo = null, hooked = null, map = null, stats = { n: 0, tri: 0, err: "" };
   function K() { return W.TREES3D && W.TREES3D.kit; }
-  function allowed() { try { if (W.localStorage.getItem("pn_roofs") === "0") return false; } catch (e) {} return !!K(); }
+  function allowed() { try { if (W.localStorage.getItem("pn_roofs") === "0" || W.localStorage.getItem("pn_landmarks") === "0") return false; } catch (e) {} return !!K(); }
 
   /* ---------- parts -> triangles ---------- */
   function corners(n, r, z, a) { var o = [], f = n === 4 ? Math.SQRT2 : 1, t = n === 4 ? Math.PI / 4 : Math.PI / n, i; for (i = 0; i < n; i++) { var q = a + t + i * 2 * Math.PI / n; o.push([f * r * Math.cos(q), f * r * Math.sin(q), z]); } return o; }
@@ -74,7 +74,7 @@
     init: function (api) { if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(ID)) || ++n > 170) W.clearInterval(t); }, 700); W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 50); }); },
     // is this house (its middle, [lng, lat]) one of ours? Then js/map3d.js leaves it out
     owns: function (c) { if (!geo || !allowed()) return false; for (var i = 0; i < items.length; i++) { var a = items[i].at; if (Math.abs(c[1] - a[1]) * 111320 < (items[i].own || 4) && Math.abs(c[0] - a[0]) * 111320 * Math.cos(a[1] * Math.PI / 180) < (items[i].own || 4)) return true; } return false; },
-    _state: function () { return Object.assign({ on: !!geo }, stats); }, _build: build, _hull: hull
+    _state: function () { return Object.assign({ on: !!geo }, stats); }, _update: update, _build: build, _hull: hull
   };
   if (W.PN && W.PN.mod) W.PN.mod("LANDMARKS3D");
 })();

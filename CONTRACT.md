@@ -3240,7 +3240,9 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
   or `PN.CFG.trees === false` = none. Nothing moves, nothing can be tapped, nothing is sent.
 - **Landmarks**: `docs/landmarks.json` + `js/landmarks3d.js` (`window.LANDMARKS3D`, layer `olnu-landmarks`, same tools: `TREES3D.kit`). Each item names what is measured and what is a guess (`src`).
   `LANDMARKS3D.owns([lng, lat])`: js/map3d.js leaves out the plain house under it.
-- Credit: `BASEMAP.setExtraAttribution(..., "trees")`. Debug: `TREES3D._state()`, `TREES3D._drawn()`, `LANDMARKS3D._state()`. Tests: trees3d, landmarks3d (unit), trees-pw (stub map + the real map).
+- **Ski tracks**: `docs/skitracks.json` (OpenStreetMap, ODbL, own file) + `js/skitracks.js` (`window.SKITRACKS`, layers `olnu-ski-*` under the houses): only 1 December - 15 April with snow on the
+  ground; lamps on the lit ones 15-22 h. Never a word that a track is open.
+- Credit: `BASEMAP.setExtraAttribution(..., "trees")`, `"ski"`. Debug: `TREES3D._state()`, `TREES3D._drawn()`, `LANDMARKS3D._state()`. Tests: trees3d, landmarks3d, skitracks (unit), trees-pw (stub map + the real map).
 
 ## ✨ YEARSIGN · the golden year on the lake, 1-3 January (owner 1 Jan 2027; client only)
 - `js/yearsign.js` (`window.PNYearSign`) + `docs/season/digits.json`. Finds the nearest free water (then park) within 1.5 km of the bars in the loaded map tiles and lays the year
