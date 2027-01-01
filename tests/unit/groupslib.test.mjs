@@ -171,3 +171,16 @@ test("every land in the library has a flag", async () => {
   const d = await lib.load(), css = read("beerlib.css"), lands = [...new Set(d.beers.map((b) => b.country).filter(Boolean))];
   assert.ok(lands.length > 30); assert.deepEqual(lands.filter((c) => !css.includes("[data-cc=" + c + "]")), []);
 });
+
+test("drawn icons: a page that never rests keeps the phone emoji for at most 300 ms (before: until the page was quiet)", () => {
+  const src = read("js/pnds.js"), a = src.indexOf("/* ds12 icons START"), b = src.indexOf("/* ds12 icons END"); assert.ok(a > 0 && b > a);
+  let now = 1000, id = 0, timers = [], change = null; const runs = [];
+  const document = { readyState: "complete", body: {}, querySelectorAll: () => { runs.push(now); return []; }, addEventListener() {} };
+  class MutationObserver { constructor(fn) { change = fn; } observe() {} }
+  vm.runInNewContext(src.slice(a, b), { window: { MutationObserver }, MutationObserver, document, NodeFilter: {}, Date: { now: () => now }, Math,
+    setTimeout: (fn, ms) => { timers.push({ id: ++id, at: now + (ms || 0), fn }); return id; }, clearTimeout: (x) => { timers = timers.filter((t) => t.id !== x); } });
+  const node = { nodeType: 1, closest: () => null }, from = now; runs.length = 0;
+  for (; now < from + 1000; now += 10) { if ((now - from) % 20 === 0) change([{ target: node }]); const due = timers.filter((t) => t.at <= now); timers = timers.filter((t) => t.at > now); due.forEach((t) => t.fn()); }
+  assert.ok(runs.length >= 3 && runs[0] - from <= 300, "runs at " + runs.map((x) => x - from).join(", "));
+  assert.ok(runs.length <= 6, "not more than about 4 times in a second: " + runs.length);
+});

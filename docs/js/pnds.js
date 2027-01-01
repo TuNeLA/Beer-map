@@ -1207,8 +1207,8 @@
     });
   }
   function run(root) { (root || document).querySelectorAll(SEL).forEach(fixEl); }
-  var t = 0;
-  function soon() { clearTimeout(t); t = setTimeout(function () { try { run(); } catch (e) {} }, 50); }
+  var t = 0, t0 = 0;   // 50 ms after the last change, but 250 ms after the first one at the latest: while the map starts the page never rests and the phone emoji stayed
+  function soon() { var n = Date.now(); t0 = t0 || n; clearTimeout(t); t = setTimeout(function () { t0 = 0; try { run(); } catch (e) {} }, Math.max(0, Math.min(50, t0 + 250 - n))); }
   function start() {
     run();
     if (window.MutationObserver) new MutationObserver(function (ms) {

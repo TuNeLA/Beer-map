@@ -134,7 +134,8 @@
       had = null; ask(false); say(""); if (cb && cb.checked) set(false); paint();
       if (v.length === 4) setTimeout(function () {   // the keyboard goes, the button is free. It waits for the tap. (Not inside the input event: Chrome can give the field its focus back)
         if (!go || inp.value.length !== 4 || document.activeElement !== inp) return;
-        inp.blur(); try { go.focus({ preventScroll: true }); } catch (e) {}
+        inp.blur(); go.classList.add("sf-auto"); go.addEventListener("blur", function () { go.classList.remove("sf-auto"); }, { once: true });
+        try { go.focus({ preventScroll: true }); } catch (e) {}
       }, 0);
     });
     inp.addEventListener("focus", function () { setTimeout(function () { try { if (inp.value.length === 4) inp.select(); else inp.setSelectionRange(4, 4); } catch (e) {} }, 0); });

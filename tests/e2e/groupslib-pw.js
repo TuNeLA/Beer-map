@@ -17,6 +17,8 @@ const tapText = (page, sel, re) => page.evaluate(([s, r]) => { const e = [...doc
 // the words that a person sees in a box
 const words = (page, sel) => page.evaluate((s) => (document.querySelector(s) || {}).innerText || "", sel);
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2705}\u{274C}]/u;
+// js/pnds.js swaps the phone emoji at most 250 ms after the text came (tests/unit/groupslib.test.mjs); a busy CI machine gets 2 s
+const noEmoji = (page) => page.waitForFunction((r) => !new RegExp(r, "u").test((document.querySelector("#jn-wel") || {}).innerText || ""), EMOJI.source, { timeout: 2000 }).catch(() => {});
 // one box of an element: [left, top, right, height], and how many lines its text has
 const box = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(e); const ys = new Set([...g.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top / 8))); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height), lines: ys.size, x: e.textContent.trim().slice(0, 40) }; }), sel);
 
@@ -110,14 +112,14 @@ const S = {
     const { ctx, page } = await ctxFor(b, { width: 390, height: 844 }, { clean: true, noSW: true }); await rpc(page, R);   // noSW: in WebKit page.route does not see what goes through the service worker
     await page.goto(`http://127.0.0.1:${process.argv[2]}/?join=ABC234&by=Lisa`); await page.waitForFunction(() => /6 i gr?u?p?p?e?n?g?ä?n?g?e?t?/.test((document.querySelector(".jn-mem") || {}).textContent || ""), null, { timeout: 25000 }).catch(() => {}); await wait(page, 700);
     const big = await box(page, ".jn-big > .pnav"); ok(big.length === 4 && big[0].x === "L" && big.every((x) => x.w === 72), "invite: four faces at the top, the friend who invites is first", big);
-    const t = await words(page, "#jn-wel"); ok(!EMOJI.test(t), "invite: drawn icons, no emoji", t); ok(!/18/.test(t), "invite: no '18' before the question", t); ok(!/Oskar|Robban/.test(t), "invite: no names of members before the 18+ answer", t);
+    await noEmoji(page); const t = await words(page, "#jn-wel"); ok(!EMOJI.test(t), "invite: drawn icons, no emoji", t); ok(!/18/.test(t), "invite: no '18' before the question", t); ok(!/Oskar|Robban/.test(t), "invite: no names of members before the 18+ answer", t);
     const f = await page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : { top: 0, bottom: 0 }; }; return { sub: r(".jn-sub").bottom, out: r(".jl-facts .jn-ev-n").top, mem: r(".jl-facts .jn-mem").top, memB: r(".jl-facts .jn-mem").bottom, name: r(".jn-namebox").top }; });
     ok(Math.abs(f.out - f.mem) < 8 && f.out - f.sub < 40 && f.name - f.memB < 60, "invite: '3 ute nu' and '6 i gruppen' are one line, no empty space", f); await snap(page, "invite-1");
     await page.fill("#jn-name", "Nisse"); await page.click(".jn-joinbtn"); await page.waitForSelector("#sf-age-year", { state: "attached", timeout: 6000 }); await snap(page, "invite-2");
     await page.click("#sf-age-year"); await page.keyboard.type("1990"); await page.click(".jn-age-go"); await page.waitForSelector(".jn-donebox", { timeout: 15000 }).catch(() => {}); await wait(page, 700);
-    const d = await words(page, "#jn-wel"); ok(/Du är med i Ludvika Lager/.test(d) && /Oskar/.test(d) && !EMOJI.test(d), "invite: in the group after the year and one button; now the names show", d); await snap(page, "invite-3"); await ctx.close();
+    await noEmoji(page); const d = await words(page, "#jn-wel"); ok(/Du är med i Ludvika Lager/.test(d) && /Oskar/.test(d) && !EMOJI.test(d), "invite: in the group after the year and one button; now the names show", d); await snap(page, "invite-3"); await ctx.close();
     const e = await ctxFor(b, { width: 390, height: 844 }, { clean: true, noSW: true }); await rpc(e.page, R); await e.page.goto(`http://127.0.0.1:${process.argv[2]}/?ev=QWE234&by=Lisa`); await e.page.waitForSelector(".jn-ev-t", { timeout: 25000 }).catch(() => {}); await wait(e.page, 900);
-    const two = await box(e.page, ".jn-evyes, .jn-evmaybe"), et = await words(e.page, "#jn-wel"); ok(two.length === 2 && two[0].h === two[1].h && two[1].lines === 1, "invite: 'Jag hänger med' and 'Kanske' have one line and the same height", two);
+    const two = await box(e.page, ".jn-evyes, .jn-evmaybe"), et = (await noEmoji(e.page), await words(e.page, "#jn-wel")); ok(two.length === 2 && two[0].h === two[1].h && two[1].lines === 1, "invite: 'Jag hänger med' and 'Kanske' have one line and the same height", two);
     ok(!EMOJI.test(et) && /5 kommer · 2 kanske/.test(et), "invite: the event in one card, no emoji", et); await snap(e.page, "invite-4-event"); await e.ctx.close();
   },
 
