@@ -186,5 +186,5 @@
     });
   }
 
-  window.KANAL = { init: init, settingsSheet: settingsSheet, sha: function () { return isBetaCode() ? sha() : ""; }, running: running, direct: function () { return direct; } };
+  window.KANAL = { init: init, settingsSheet: settingsSheet, sha: function () { return isBetaCode() ? sha() : ""; }, running: running, direct: function () { return direct; }, base: function () { return BETA; } };   // base: js/upd0.js looks there for a newer beta
 })();

@@ -486,17 +486,17 @@
     var b = $("btn-locate"); b.classList.add("busy");
     // c2speed I-45: with a known position the map moves AT ONCE; a fresh fix (short timeout) only refines it. The error toast
     // shows only when there is no position at all.
-    var known = lastKnown(), moved = false;
+    var known = lastKnown(), moved = false, stay = opts.quiet && window.UPD0 && window.UPD0.again;   // polish2: the app came back by itself with a new version: the map stays where the person had it
     if (known) {
       showMe(known.lat, known.lng, known.acc, known.at || 0);   // B11: was 0 = always an exact dot. lane locate: with its age (a fix of last week was "Du")
-      map.setView([known.lat, known.lng], Math.max(opts.keepZoom ? map.getZoom() : 0, START_ZOOM), { animate: !!opts.animate });
+      if (!stay) map.setView([known.lat, known.lng], Math.max(opts.keepZoom ? map.getZoom() : 0, START_ZOOM), { animate: !!opts.animate });
       moved = true;
     }
     return getPosition({ enableHighAccuracy: !!opts.precise && !moved, timeout: moved ? 4000 : 12000, maximumAge: 60000 }).then(function (pos) {
       var la = pos.coords.latitude, ln = pos.coords.longitude;
       showMe(la, ln, pos.coords.accuracy);
       U.ls.setJSON("olnu.lastFix", { lat: la, lng: ln, acc: Math.round(pos.coords.accuracy), at: Date.now() });
-      if (U.validPos(la, ln) && (!moved || U.haversine(la, ln, known.lat, known.lng) > 30))
+      if (!stay && U.validPos(la, ln) && (!moved || U.haversine(la, ln, known.lat, known.lng) > 30))
         map.setView([la, ln], Math.max(moved || opts.keepZoom ? map.getZoom() : 0, START_ZOOM), { animate: !!opts.animate || moved });
       U.ls.set("olnu.locOk", "1");
       // owner 13 Nov: the fast refine (no high accuracy) can be a coarse network fix = a big blue accuracy circle.

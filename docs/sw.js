@@ -12,7 +12,7 @@ var CDN_CACHE = "olnu-cdn", DATA_CACHE = "olnu-data", TILE_CACHE = "olnu-tiles";
 // it was deleted at every app update). olnu-bold: the film background image (js/bold-replay.js).
 var KEEP = [CDN_CACHE, DATA_CACHE, TILE_CACHE, "olnu-pending", "olnu-beta", "mapbox-tiles", "olnu-bold"];
 // start1 (I-107 "the app opened twice"): a new version installs and WAITS. It takes over at the next cold start, or when the page
-// asks ({type:"pn-skip"}, js/upd0.js: during the splash, or after 30 min in the background). Never under the user.
+// asks ({type:"pn-skip"}, js/upd0.js: under the splash of the same start, in a hidden tab, or when nobody has a hand on the app). Never under the user.
 // ROLLBACK SWITCH: set this to true in an emergency release = that version takes over at once on every phone (the old flow).
 var TAKE_OVER_NOW = false;
 var CDN_HOSTS = ["cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];

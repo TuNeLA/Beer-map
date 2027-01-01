@@ -1320,6 +1320,7 @@
   }
   function check() {
     if (gone) return;
+    if (W.UPD0 && W.UPD0.holding && W.UPD0.holding()) { setTimeout(check, 60); return; }   // polish2: a newer version is on its way (js/upd0.js has the limit: 6 s, a tap ends it)
     if (performance.now() >= CAP || (mapPainted() && fontsOk())) { hide(); return; }
     setTimeout(check, 60);
   }
