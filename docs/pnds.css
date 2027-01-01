@@ -669,20 +669,29 @@ html,body{font-synthesis:none}
 :root{
   --m-1:50ms;--m-2:100ms;--m-3:150ms;--m-4:200ms;--m-5:300ms;--m-6:450ms;--m-7:600ms;--m-8:900ms;
   --e-std:cubic-bezier(.2,0,0,1);--e-in:cubic-bezier(.05,.7,.1,1);--e-out:cubic-bezier(.3,0,.8,.15);--e-lin:linear;
-  --e-io:cubic-bezier(.42,0,.58,1);--e-pop:cubic-bezier(.2,1.4,.4,1);
-  --e-spring:cubic-bezier(.2,1.2,.4,1);
+  --e-io:cubic-bezier(.42,0,.58,1);
+  /* T6-motion 2.2 (1 Jan 2027): no linear(…) and no curve past 1 in a token. An iPhone runs those two on the busy main thread of the page (linear()
+     in Safari 27.3 too): the bar card, the pins and the number stuttered. An overshoot lives in keyframes (pnPop) or in PN.mo (js/mo.js). */
+  --e-spring:cubic-bezier(.16,1,.3,1);--e-pop:cubic-bezier(.16,1,.3,1);
   /* old names → the new tokens. Do not use them (the motion guard fails on a use); kept for code in flight only. */
   --ds-t-1:var(--m-2);--ds-t-2:var(--m-4);--ds-t-3:var(--m-5);--d-1:var(--m-2);--d-2:var(--m-4);--d-3:var(--m-5);--sm-t-in:var(--m-5);
   --ds-ease:var(--e-std);--ease:var(--e-std);--sm-out:var(--e-out);--sm-in:var(--e-spring);--pn-dec:var(--e-in);--pn-acc:var(--e-out);
   --ease-spring:var(--e-spring)
 }
-@supports (animation-timing-function:linear(0,1)){
-  /* spring: damping 0.9, stiffness 700 (Material "default spatial"), ~3 % overshoot, sampled into 21 stops */
-  :root{--e-spring:linear(0,.084,.26,.45,.62,.76,.866,.938,.984,1.01,1.024,1.029,1.028,1.024,1.018,1.012,1.007,1.004,1.002,1.001,1)}
-}
-/* ONE press: scale .96 in --m-2 (ÖL! has its own squash, js "ds10") */
+/* ONE pop for pins, medals, icons: up to 106 %, back to 98.5 %, rest. It uses `scale`, so it never fights with a transform of the element. */
+@keyframes pnPop{0%{scale:.4;opacity:0;animation-timing-function:var(--e-in)}50%{scale:1.06;opacity:1;animation-timing-function:var(--e-io)}
+  78%{scale:.985;animation-timing-function:var(--e-io)}100%{scale:1}}
+/* THREE presses (T1-buttons 20, 1 Jan 2027; ÖL! has its own, below). The thumb covers the button, so the answer must be seen round the finger.
+   Round and small (44-50 px) = it grows to 1.08 with an 8 px amber ring (in 50 ms, out 200). Normal = .96. As wide as the screen = .985
+   (.96 of 358 px moved each edge 7 px). @property: a card does not hand its own press to the buttons inside it. */
+@property --press{syntax:"<number>";inherits:false;initial-value:.96}
+:root{--pn-press-ring:rgba(245,166,35,.28)}
 :is(button,.btn,[role=button],a.ds-row,.gcard,summary){transition-property:transform,opacity,background-color,border-color,color,box-shadow;transition-duration:var(--m-2);transition-timing-function:var(--e-std)}
-:is(button,.btn,[role=button],a.ds-row,.gcard):is(:active,.pn-press):not(:disabled):not(.beer-btn):not(.switch):not([role=switch]){transform:scale(.96)}
+:is(button,.btn,[role=button],a.ds-row,.gcard):is(:active,.pn-press):not(:disabled):not(.beer-btn):not(.switch):not([role=switch]){transform:scale(var(--press,.96))}
+:is(.btn-block,.ds-row,.pn-row,.gcard,.ds-list>.btn,.ds-item>.btn,.ds-item>.row>.btn:only-child){--press:.985}
+:is(.pn-rail,.locate-btn,.icon-btn,.other-btn){--press:1.08}
+:is(.pn-rail,.locate-btn,.icon-btn,.other-btn):not(:focus-visible){outline:8px solid transparent;outline-offset:0;transition-property:transform,opacity,background-color,border-color,color,box-shadow,outline-color;transition-duration:var(--m-4)}
+:is(.pn-rail,.locate-btn,.icon-btn,.other-btn):is(:active,.pn-press):not(:disabled){outline-color:var(--pn-press-ring);transition-duration:var(--m-1)}
 summary:active{transform:none}
 /* audit-01: map markers are placed with an inline transform on every frame: never transition transform (it made DOM pins lag
    behind the GL map during zoom, glmap-pw drift up to 110 px). Their colour / opacity changes keep the press timing. */
@@ -703,18 +712,20 @@ summary:active{transform:none}
 @keyframes pnAxBack{from{opacity:0;transform:translateX(-24px)}}
 @keyframes pnAxInT{from{transform:translateX(24px)}}
 /* tab / segment: a sliding marker (js) + the new pane fades through (out 90, in 210) */
-.pn-seg-mark{position:absolute;z-index:0;border-radius:8px;background:var(--ds-raised);pointer-events:none;transition:transform var(--m-4) var(--e-spring),width var(--m-4) var(--e-spring)}
+.pn-seg-mark{position:absolute;z-index:0;border-radius:8px;background:var(--ds-raised);pointer-events:none;transition:transform var(--m-4) var(--e-in),width var(--m-4) var(--e-in)}
 .pn-ft{animation:pnFadeThrough var(--m-5) var(--e-std) backwards}
 @keyframes pnFadeThrough{0%{opacity:0}30%{opacity:0}100%{opacity:1}}
-/* ÖL! squash + spring + foam */
-#btn-beer.pn-squash{transform:scale(.92) !important;transition:transform var(--m-2) var(--e-std) !important}
-#btn-beer.pn-spring{transition:transform var(--m-5) var(--e-spring) !important}
+/* ÖL!: ONE press on ONE element (T6 S1). Finger down = the button sinks 3 px (the ring and "Annat" stay). Finger up = .pn-rel, or the squash
+   of a tap that counts (juice.css jcPop, it wins). Before: a scale on the button + a second squash on the box round it + 7 DOM bubbles. */
+#btn-beer.pn-squash{scale:.94;translate:0 3px;transition-property:scale,translate}
+#btn-beer.pn-rel{animation:pnRel var(--m-4) var(--e-std)}
+@keyframes pnRel{from{scale:.94;translate:0 3px}}
+/* js/eggs.js (the logo): a burst is fast at the start and slows down in the air. The bubbles of ÖL! are a canvas (js/juice.js). */
 .pn-foam{position:fixed;width:10px;height:10px;border-radius:50%;background:#fff6e0;box-shadow:0 0 0 1px rgba(245,166,35,.5);pointer-events:none;z-index:2000;
-  animation:pnFoam var(--m-6) var(--e-out) forwards}
+  animation:pnFoam var(--m-6) var(--e-in) forwards}
 @keyframes pnFoam{from{transform:translate(-50%,-50%) scale(.6);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.1);opacity:0}}
-/* DOM people pins pop in once (bars are GL layers) */
-.pn-p.pn-pop{animation:pnPinPop var(--m-5) var(--e-spring) backwards}
-@keyframes pnPinPop{from{transform:translate(-50%,-50%) scale(.4);opacity:0}}
+/* DOM people pins pop in once (bars are GL layers). Origin 0 0 = the place on the map (the pin is moved over it with translate) */
+.pn-p.pn-pop{transform-origin:0 0;animation:pnPop var(--m-5) var(--e-io) backwards}
 /* bar sheet: slides down on close (js ghost) */
 .pn-bs-ghost{position:fixed !important;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;z-index:1499;pointer-events:none;animation:pnSheetOut var(--m-4) var(--e-out) forwards}
 @keyframes pnSheetOut{to{transform:translateY(60%);opacity:0}}
@@ -728,6 +739,7 @@ summary:active{transform:none}
   *,*::before,*::after{animation-duration:1ms !important;animation-delay:0ms !important;animation-iteration-count:1 !important;
     transition-property:opacity,color,background-color,border-color !important;transition-duration:var(--m-2) !important;scroll-behavior:auto !important}
   :is(button,.btn,[role=button],a.ds-row,.gcard):is(:active,.pn-press){transform:none !important}
+  #btn-beer.pn-squash{scale:none;translate:none;filter:brightness(.9)}#btn-beer.pn-rel{animation:none}   /* ÖL! without motion: a little darker */
   .pn-foam,.pn-bs-ghost{display:none !important}
 }
 /* ds10 motion END */
@@ -811,13 +823,13 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 .switch[aria-checked="true"]::after{left:3px !important;transform:translateX(20px)}
 :is(.bp-st-bar span,.du-tug-us,.gm-bar>span,.gg-rbar>span,.gg-obar>span,.gw-pl-bar i,.mer-bar span,.pt-bt i){width:100% !important;transform-origin:left center;
   transform:scaleX(var(--pn-p,1));transition:transform var(--m-5) var(--e-std) !important}
-.pn-seg-mark{transition:transform var(--m-4) var(--e-spring) !important}
+.pn-seg-mark{transition:transform var(--m-4) var(--e-in) !important}
 .pn-seg-anim>:not(.pn-seg-mark){position:relative;z-index:1}
 .pn-seg-anim>:is([aria-selected="true"],.on,.active,[aria-pressed="true"],[aria-checked="true"]){background:transparent !important;box-shadow:none !important}
 .leaflet-popup.olnu-sheet{animation:none !important}
 .leaflet-popup.olnu-sheet .leaflet-popup-content-wrapper{animation:smSheetIn var(--m-6) var(--e-in) backwards}
-.bf-sh{background:#1a2338 !important;animation:pnBreath 1.1s var(--e-std) infinite alternate !important}
-.ph-frame.loading{background:var(--night-3,#1f2a44) !important;animation:pnBreath 1.1s var(--e-std) infinite alternate !important}
+.bf-sh{background:#1a2338 !important;animation:pnBreath 1.1s var(--e-io) infinite alternate !important}
+.ph-frame.loading{background:var(--night-3,#1f2a44) !important;animation:pnBreath 1.1s var(--e-io) infinite alternate !important}
 @keyframes pnBreath{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.leaflet-popup.olnu-sheet .leaflet-popup-content-wrapper{animation:none}}
 /* ds18 motion END */
@@ -1461,7 +1473,7 @@ body.pn-pill-tight .topbar .brand-name{font-size:var(--fs-18) !important}
   font:600 var(--fs-14)/20px var(--ds-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mn-inst-skip:focus-visible,.mn-inst-go:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
 .mn-inst-arrow{position:fixed;left:50%;bottom:calc(var(--sab,0px) + var(--sp-2));margin-left:-16px;width:32px;height:32px;display:grid;place-items:center;color:var(--ds-amber-t);
-  pointer-events:none;animation:mnInstBob var(--m-8) var(--e-std,ease) 3}
+  pointer-events:none;animation:mnInstBob var(--m-8) var(--e-io,ease-in-out) 3}
 .mn-inst-arrow.mn-inst-arrow-r{left:auto;right:calc(var(--sar,0px) + var(--sp-4));margin-left:0}
 .mn-inst-arrow .pi{width:28px;height:28px}
 @keyframes mnInstBob{50%{transform:translateY(6px)}}
@@ -1515,7 +1527,7 @@ body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label{font-size:26px !imp
   display:flex;flex-direction:column;align-items:center;color:var(--ds-bg)}
 body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label::after{content:attr(data-sub);margin-top:var(--sp-1);font:700 var(--fs-12)/14px var(--ds-sans);letter-spacing:.04em}
 @media (max-width:380px){body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label{font-size:24px !important}}
-.beer-btn.mn-lask-pop{animation:mnLaskPop var(--m-5,300ms) var(--e-spring,cubic-bezier(.2,0,0,1))}
+.beer-btn.mn-lask-pop{animation:mnLaskPop var(--m-5,300ms) var(--e-io,ease-in-out)}
 @keyframes mnLaskPop{30%{transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.beer-btn.mn-lask-pop{animation:none}}
 /* X6 · Något knas? (js/knas.js): one text field, the screenshot + 2 switches in ONE card, one primary */
@@ -1963,12 +1975,12 @@ html body .dock-row>#btn-groups{justify-content:flex-start !important}
    opacity animates (an infinite box-shadow animation repainted the element every frame on the main thread).
    #rally clips (overflow:hidden): its glow is inset. .rl-pin = map lane CSS, the override lives here (one place for glows). */
 .sk-banner{animation:none !important;box-shadow:0 8px 26px #000c}
-.sk-banner::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 18px 2px rgba(255,210,63,.55);opacity:0;animation:pnGlowO 2s var(--e-std) infinite}
+.sk-banner::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 18px 2px rgba(255,210,63,.55);opacity:0;animation:pnGlowO 2s var(--e-io) infinite}
 .rally.rl-lv4{animation:none !important}
 .rally.rl-lv4::after,.rally.hud-panel.rl-lv4::after{content:"";display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  box-shadow:inset 0 0 0 2px rgba(255,59,59,.55),inset 0 0 22px rgba(255,59,59,.35);opacity:0;animation:pnGlowO 1.6s var(--e-std) infinite}
+  box-shadow:inset 0 0 0 2px rgba(255,59,59,.55),inset 0 0 22px rgba(255,59,59,.35);opacity:0;animation:pnGlowO 1.6s var(--e-io) infinite}
 .rl-pin.rl-n4{animation:none !important;box-shadow:0 4px 18px #000a}
-.rl-pin.rl-n4::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px rgba(255,59,59,.55),0 4px 22px rgba(255,59,59,.35);opacity:0;animation:pnGlowO 1.6s var(--e-std) infinite}
+.rl-pin.rl-n4::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px rgba(255,59,59,.55),0 4px 22px rgba(255,59,59,.35);opacity:0;animation:pnGlowO 1.6s var(--e-io) infinite}
 @keyframes pnGlowO{50%{opacity:1}}
 @media (prefers-reduced-motion: reduce){.sk-banner::after,.rally.rl-lv4::after,.rl-pin.rl-n4::before{animation:none;opacity:.6}}
 /* SMOOTH-PLAN 1: a sheet that opened slide-first keeps its skeleton rows while warm.js holds the body for its data

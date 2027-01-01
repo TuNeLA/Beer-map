@@ -320,7 +320,7 @@
       try { gl.jumpTo({ center: [this._c.lng, this._c.lat], zoom: Math.max(0, this._z - 1) }); } catch (e) {}
       this._applyHandlers(); if (W.PNTILT) { try { W.PNTILT.attach(gl, this); } catch (e) {} }   // tilt (M4): pitch + two-finger tilt, js/tilt.js
       if (again) { if (this._glReady) this._rasterShow(false); this._shapes.styleLoaded(); this._onMove(); this._onMoveEnd(); return this; }
-      gl._mbxHooked = this;
+      gl._mbxHooked = this; MBX.tapGuard(gl.getContainer());   // iOS 27 only: js/mapfeel.js
       ["movestart", "move", "moveend", "zoomstart", "zoom", "zoomend", "dragstart", "drag", "dragend", "resize"].forEach(function (t) {
         gl.on(t, function (e) {
           if (self._gl !== gl) return;
@@ -636,11 +636,11 @@
       if (this._gl && this._rasterOn && !this._glReady) this._drawTiles();
       var now = t0;
       if (!this._cullAt || now - this._cullAt > 140) this._cull(false);
-      for (var k in this._dom) { var o = this._dom[k]; if (o._mounted) { o._setPos(); n++; } }
+      for (var k in this._dom) { var o = this._dom[k]; if (o._mounted) { o._setPos(true); n++; } }
       this._shapes.move();
       var ms = performance.now() - t0; stats.posMs += ms; stats.posN++; stats.lastPosMs = ms; stats.lastPosN = n;
     },
-    _onMoveEnd: function () { this._cull(true); this._zIndexAll(); this._shapes.moveEnd(); },
+    _onMoveEnd: function () { this._cull(true); for (var k in this._dom) if (this._dom[k]._mounted) this._dom[k]._setPos(); this._zIndexAll(); this._shapes.moveEnd(); },
     _zIndexAll: function () { for (var k in this._dom) { var o = this._dom[k]; if (o._mounted && o._setZ) o._setZ(); } },
     _cull: function (force) {
       this._cullAt = performance.now();
@@ -874,8 +874,8 @@
       pane.appendChild(this._icon); this._mounted = true; this._setPos(); this._setZ();
     },
     _unmount: function () { DomUtil.remove(this._icon); this._mounted = false; },
-    _setPos: function () {
-      var p = this._map.latLngToContainerPoint(this._latlng), x = Math.round(p.x), y = Math.round(p.y), el = this._icon;
+    _setPos: function (mv) {   // T6 item 7: with the map in steps of 1/8 px while it moves (whole px = the faces shiver: 3 screen px on an iPhone); at rest on a whole SCREEN pixel = sharp
+      var p = this._map.latLngToContainerPoint(this._latlng), q = mv ? 8 : W.devicePixelRatio || 1, x = Math.round(p.x * q) / q, y = Math.round(p.y * q) / q, el = this._icon;
       if (el._mx !== x || el._my !== y) { el._mx = x; el._my = y; el.style.transform = "translate3d(" + x + "px," + y + "px,0)"; }
       el._leaflet_pos = new Point(x, y);
     },
@@ -937,7 +937,7 @@
     _wantMount: function () { return !!this._map; },
     _mount: function () { if (this._map && this._container && !this._container.parentNode) this._map.getPane(this.options.pane).appendChild(this._container); this._mounted = true; },
     _unmount: function () { this._mounted = false; },
-    _setPos: function () { this._updatePosition(); },
+    _setPos: function (mv) { this._updatePosition(mv); },
     _initLayout: function () {
       var p = "leaflet-popup", c = this._container = DomUtil.create("div", p + " " + (this.options.className || "") + " leaflet-zoom-animated"), self = this;
       var w = this._wrapper = DomUtil.create("div", p + "-content-wrapper", c);
@@ -980,12 +980,12 @@
       var s = this._source, ic = s && s.options && s.options.icon && s.getLatLng && s._latlng && this._latlng && s._latlng.equals(this._latlng) ? s.options.icon : null;
       return point(ic && ic.options.popupAnchor ? ic.options.popupAnchor : [0, 0]);
     },
-    _updatePosition: function () {
+    _updatePosition: function (mv) {
       if (!this._map || !this._latlng || !this._container) return;
       var p = this._map.latLngToContainerPoint(this._latlng).add(this._anchor()), off = point(this.options.offset);
-      var bottom = this._containerBottom = -off.y, left = this._containerLeft = -Math.round((this._containerWidth || 0) / 2) + off.x, c = this._container;
+      var bottom = this._containerBottom = -off.y, left = this._containerLeft = -Math.round((this._containerWidth || 0) / 2) + off.x, c = this._container, q = mv ? 8 : W.devicePixelRatio || 1;
       c.style.bottom = bottom + "px"; c.style.left = left + "px";
-      c.style.transform = "translate3d(" + Math.round(p.x) + "px," + Math.round(p.y) + "px,0)"; c._leaflet_pos = p.round();
+      c.style.transform = "translate3d(" + Math.round(p.x * q) / q + "px," + Math.round(p.y * q) / q + "px,0)"; c._leaflet_pos = p.round();
     },
     _adjustPan: function () {
       if (!this.options.autoPan || !this._map || !this._container || this._container.parentNode !== this._map.getPane(this.options.pane)) return;

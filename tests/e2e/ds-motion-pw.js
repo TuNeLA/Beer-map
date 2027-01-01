@@ -23,14 +23,14 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     // press scale
     const sc = await page.evaluate(async () => { const b = document.getElementById("btn-groups"); const t = getComputedStyle(b).transitionDuration; return { t }; });
     ok(/0\.1s|100ms/.test(sc.t), "button press uses --m-2 (100 ms)", sc);
-    // ÖL! squash then foam on click
+    // ÖL!: the button sinks under the finger and comes back on ONE element (T6 S1, 1 Jan 2027: .pn-spring + the DOM foam are gone; motion-pw.js "press")
     const beer = await page.evaluate(async () => {
       const b = document.getElementById("btn-beer"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
       const sq = b.classList.contains("pn-squash"); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-      const sp = b.classList.contains("pn-spring");
+      const sp = b.classList.contains("pn-rel") && b.getAnimations().some((a) => a.animationName === "pnRel");
       return { sq, sp };
     });
-    ok(beer.sq && beer.sp, "ÖL!: squash on press, spring on release", beer);
+    ok(beer.sq && beer.sp, "ÖL!: sinks on press, comes back on release", beer);
     // sheet close slides: the real sheet slides (lane timers A9: no ghost copy any more) and the scrim fades
     await clickJS(page, "#btn-more"); await wait(page, 1200);
     const g = await page.evaluate(async () => { const s = document.getElementById("sheet"), x = document.getElementById("sheet-close"); x.click(); await new Promise((r) => setTimeout(r, 40));
@@ -71,7 +71,7 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     await page.evaluate(() => window.__map.setView([60.14997, 15.18679], 17, { animate: false })); await wait(page, 1500);
     await page.evaluate(() => { let m = null; window.__map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (!m && c && c.bar && String(c.bar.id) === "n3472634175") m = l; }); if (m) m.fire("click"); }); await wait(page, 1500);
     const sp = await page.evaluate(() => { const w = document.querySelector(".olnu-sheet .leaflet-popup-content-wrapper"); const c = w && getComputedStyle(w); return c ? c.animationName + " " + c.animationTimingFunction.slice(0, 12) : "no sheet"; });
-    ok(/smSheetIn linear\(/.test(sp) || /smSheetIn cubic-bezier\(0\.2, 1\.2/.test(sp), "bar sheet opens with the spring (like other sheets)", sp);
+    ok(/smSheetIn cubic-bezier\(0?\.05/.test(sp.replace(/0\.05/, ".05")), "bar sheet opens with --e-in, like the other sheets (T6 S6: was a linear() spring on the main thread)", sp);
     const bg = await page.evaluate(async () => { const x = document.querySelector(".olnu-sheet .leaflet-popup-close-button"); if (!x) return "no sheet"; x.click(); await new Promise((r) => setTimeout(r, 40)); return { ghost: !!document.querySelector(".pn-bs-ghost"), sheet: !!document.querySelector(".olnu-sheet") }; });
     ok(bg.ghost && !bg.sheet, "bar sheet close: slides down (ghost, not findable as .olnu-sheet)", bg);
     await wait(page, 400);
@@ -89,8 +89,8 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     await boot(page); await wait(page, 1500);
     const run = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect && (a.effect.getTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 1)).map((a) => (a.animationName || a.constructor.name) + "@" + ((a.effect.target && a.effect.target.className) || "").toString().slice(0, 30)));
     ok(!run.length, "reduced motion: nothing moves", run.slice(0, 8));
-    const b = await page.evaluate(() => { const b = document.getElementById("btn-beer"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const s = b.classList.contains("pn-squash"); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); return s; });
-    ok(!b, "reduced motion: no ÖL! squash");
+    const b = await page.evaluate(() => { const b = document.getElementById("btn-beer"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const c = getComputedStyle(b), s = c.scale !== "none" || c.translate !== "none"; b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); return s || b.getAnimations().some((a) => a.animationName); });
+    ok(!b, "reduced motion: ÖL! does not move under the finger");
     await ctx.close();
   }
   console.log(`\n${pass} passed, ${fail} failed`);

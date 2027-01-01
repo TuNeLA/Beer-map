@@ -4,7 +4,11 @@
    duration from the caller is not used any more: 40 places had about 1 s for 100 m and for 200 km.
    Too far to fly (about 20 km, or a dive from the whole country to one street), or a person who asked the phone for less motion: no
    flight, a DIP: the map goes dark, is there, comes back. Never "essential: true" in a camera call: that word switches the phone's own
-   setting off, and a full-screen zoom is the strongest trigger for a dizzy person. */
+   setting off, and a full-screen zoom is the strongest trigger for a dizzy person.
+   THE FINGER (T1-buttons 2). iOS 27 seems to drop the click of a tap when code cancelled a touchmove of this tap, even a move of less than
+   1 px (react-remove-scroll #174, maplibre-gl-js #8602, WebKit 322561: read by title only). Mapbox cancels EVERY touchmove. So on iOS 27
+   the map library does not see a finger before it has gone SLIP px; then it is a pan and every move passes. Any other phone: no listener,
+   nothing changes. PROBABLE, not proven on a phone: compare map.hit with ux.rage by iOS version in our log after the release. */
 (function () {
   "use strict";
   var W = window, MBX = W.MBX, L = MBX.L, DU = L.DomUtil;
@@ -22,6 +26,27 @@
   };
   // { easing: "--e-in" } → the curve of that token for the map library (js/mo.js); nothing = the library's own slow in, slow out
   MBX.easeOf = function (o) { var f = o && o.easing && W.PN && W.PN.mo ? W.PN.mo.curve(o.easing) : null; return f ? { easing: f } : {}; };
+
+  /* ---------- the finger ---------- */
+  var SLIP = 10;
+  function ios27() {
+    var n = navigator, ua = n.userAgent || "", v;
+    if (!/iPhone|iPad|iPod/.test(ua) && !(n.platform === "MacIntel" && n.maxTouchPoints > 1)) return false;
+    v = /Version\/(\d+)/.exec(ua); if (v) return +v[1] >= 27;   // Safari says its version (the number after "iPhone OS" stands still at 18 since iOS 26)
+    try { return W.CSS.supports("appearance", "base-select"); } catch (e) { return false; }   // the Home Screen app says no version: this CSS came with Safari 27
+  }
+  MBX.tapGuard = function (box) {
+    if (!ios27()) return false;
+    var x0 = 0, y0 = 0, hide = false, o = { capture: true, passive: true };   // capture on the parent of the map library's own box: we run first
+    box.addEventListener("touchstart", function (e) {
+      var t = e.touches[0]; hide = e.touches.length === 1 && !(e.target.closest && e.target.closest(".leaflet-popup")); x0 = t.clientX; y0 = t.clientY;
+    }, o);
+    box.addEventListener("touchmove", function (e) {
+      var t = e.touches[0];
+      if (hide && e.touches.length === 1 && Math.hypot(t.clientX - x0, t.clientY - y0) <= SLIP) e.stopPropagation(); else hide = false;
+    }, o);
+    return (MBX.stats.tapGuard = true);
+  };
 
   L.Map.include({
     _camTok: 0,   // counts the camera moves (js/mbx.js too): a newer move wins over a dip that still waits

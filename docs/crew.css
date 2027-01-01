@@ -100,7 +100,7 @@
   background:radial-gradient(120% 140% at 0% 50%,rgba(255,122,26,.22),rgba(255,122,26,.04) 60%,transparent);margin-bottom:8px}
 .cr-torch.mine{border-color:var(--fire);box-shadow:0 0 0 1px rgba(255,122,26,.35),0 0 18px rgba(255,122,26,.25)}
 .cr-torch.none{border-color:var(--line-soft);background:var(--night);font-size:var(--fs-s)}
-.cr-flame{font-size:var(--fs-34);line-height:1;filter:drop-shadow(0 0 8px rgba(255,122,26,.7));animation:cr-flick 1.6s var(--e-std) infinite}
+.cr-flame{font-size:var(--fs-34);line-height:1;filter:drop-shadow(0 0 8px rgba(255,122,26,.7));animation:cr-flick 1.6s var(--e-io) infinite}
 .cr-flame.off{filter:none;animation:none;opacity:.7}
 @keyframes cr-flick{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08) rotate(2deg)}}
 .cr-torch-t{min-width:0}
@@ -114,7 +114,7 @@
 .cr-route li::before{content:"";position:absolute;left:-6px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--fire);box-shadow:0 0 6px var(--fire)}
 .cr-rt{font-family:var(--hud);color:var(--muted);flex:0 0 auto}
 .cr-torch-mk{background:none;border:none}
-.cr-torch-mk span{display:block;font-size:var(--fs-22);line-height:26px;text-align:center;filter:drop-shadow(0 0 6px #ff7a1a);animation:cr-flick 1.6s var(--e-std) infinite}
+.cr-torch-mk span{display:block;font-size:var(--fs-22);line-height:26px;text-align:center;filter:drop-shadow(0 0 6px #ff7a1a);animation:cr-flick 1.6s var(--e-io) infinite}
 
 /* 📼 replay */
 .cr-rp-intro{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-s);line-height:1.4;margin-bottom:10px}

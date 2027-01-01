@@ -11,7 +11,7 @@
   var W = window, PN = W.PN = W.PN || {};
   function still() { try { return !!W.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
   function spring(d, b, ms, n) {
-    var w = 2 * Math.PI / d, z = 1 - b, q = w * Math.sqrt(1 - z * z), k = [], i, t;
+    var w = 2 * Math.PI / d, z = Math.min(0.999, 1 - b), q = w * Math.sqrt(1 - z * z), k = [], i, t;
     for (i = 0; i <= n; i++) {
       t = ms / 1000 * i / n;
       k.push(i === n ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(q * t) + z * w / q * Math.sin(q * t)));

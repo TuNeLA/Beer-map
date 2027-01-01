@@ -200,7 +200,7 @@
 .gs-grp { margin: var(--sp-3) 0 var(--sp-1); font: 700 var(--fs-14)/1.2 var(--ds-sans); color: var(--ds-amber-t); }
 .gs-modes { display: flex; flex-direction: column; gap: var(--sp-2); }
 /* haptic stand-in for every phone: one small thump */
-.gs-thump { animation: gs-thump var(--m-3) var(--e-pop); }
+.gs-thump { animation: gs-thump var(--m-3) var(--e-io); }
 @keyframes gs-thump { 50% { transform: scale(1.03); } }
 /* the game screens are not text to select (T18-08); inputs still are */
 .sp-room, .pt { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
