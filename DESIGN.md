@@ -337,7 +337,8 @@ The main thing on the map is where my friends are. Code: `js/bordet.js` (who, or
 - Name tag (ink, green ring): from zoom 14.5, for 1 or 2 friends. From zoom 16 also since when ("20 min", "ute sen 19:10").
 - A friend's own number of drinks: only from zoom 16, only for 1 or 2 friends, a small mug + number. No sum for a table.
 - Order: me, friends from my groups, then the newest. The order changes only when somebody comes or goes.
-- I sit in the row ("Du", blue ring) when I am there with a friend. So there is one of me. Alone I stand beside the sign.
+- I sit in the row ("Du", blue ring) when I am there with a friend. So there is one of me. Alone I stand beside the sign. My check-in decides
+  where I am, until it ends (owner 15 Nov, I-115); then my live position, or my last drink while I am still there.
 - Friends and I group only within 44 px, and then as the same row of faces. A friend never melts into a number.
 - A stranger is a dot, 18 px, 44 px to tap. No face, no name, no number. Strangers group within 80 px.
 - No sign from a friend for 3 hours (and we are sure): a pale face.
