@@ -19,8 +19,8 @@
 
   // the measures of one picture, in CSS px. k = px for one unit of the drawing (200 x 214), x0 = the cut left and right (empty in every pose)
   function plan(size) {
-    size = Math.max(32, Math.min(160, size || 64)); var k = size / 214, edge = size < 52 ? 1.5 : 2, x0 = 24;
-    return { size: size, k: k, edge: edge, x0: x0, w: Math.ceil((200 - 2 * x0) * k + 2 * edge + 2), h: Math.ceil(size + edge + 2), foot: edge + 205.6 * k, small: size < 52, ratio: Math.max(2, Math.min(3, Math.ceil(W.devicePixelRatio || 2))) };
+    size = Math.max(32, Math.min(160, size || 64)); var k = size / 214, edge = size < 52 ? 1.5 : 2, x0 = 24, foot = edge + 205 * k;
+    return { size: size, k: k, edge: edge, x0: x0, w: Math.ceil((200 - 2 * x0) * k + 2 * edge + 2), h: Math.ceil(foot + 14 * k + 1.2), foot: foot, rx: 50 * k, ry: 14 * k, small: size < 52, ratio: Math.max(2, Math.min(3, Math.ceil(W.devicePixelRatio || 2))) };
   }
   function hash(s) { var h = 2166136261, i; for (i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
   function id(spec, pose, size, o) { var p = typeof pose === "string" ? { pose: pose } : pose || {}; return "fig-" + hash(JSON.stringify([spec, p.pose, p.mood, p.prop, size, o && o.ring, o && o.r, W.OLNU_STORE ? 1 : 0])); }
@@ -36,7 +36,7 @@
     var r = P.ratio, c = canvas(P.w * r, P.h * r), x = c.getContext("2d"), e = canvas(c.width, c.height), y = e.getContext("2d"), i, a, ox = P.edge + 1 - P.x0 * P.k, W0 = 200 * P.k * r, H0 = P.size * r;
     for (i = 0; i < 12; i++) { a = i * Math.PI / 6; y.drawImage(im, (ox + P.edge * Math.cos(a)) * r, (P.edge + P.edge * Math.sin(a)) * r, W0, H0); }
     y.globalCompositeOperation = "source-in"; y.fillStyle = "#fff"; y.fillRect(0, 0, e.width, e.height);
-    x.fillStyle = x.strokeStyle = ring; x.lineWidth = 1.5 * r; x.beginPath(); x.ellipse(P.w / 2 * r, P.foot * r, 27 * P.k * r, 7 * P.k * r, 0, 0, 7); x.globalAlpha = 0.4; x.fill(); x.globalAlpha = 1; x.stroke();
+    x.fillStyle = x.strokeStyle = ring; x.lineWidth = 1.5 * r; x.beginPath(); x.ellipse(P.w / 2 * r, P.foot * r, P.rx * r, P.ry * r, 0, 0, 7); x.globalAlpha = 0.4; x.fill(); x.globalAlpha = 1; x.stroke();
     x.drawImage(e, 0, 0); x.drawImage(im, ox * r, P.edge * r, W0, H0);
     return c;
   }

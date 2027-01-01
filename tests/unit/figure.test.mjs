@@ -162,7 +162,7 @@ test("F: PN.figure.pin: a rough position gives no picture, each person is drawn 
   assert.equal(await F.pin(S, F.poseFor({ approx: true }), 64), null); assert.equal(await F.pin(null, "sta", 64), null); assert.equal(k.log.length, 0, "nothing was drawn for a rough position");
   const [a, b, c] = await Promise.all([F.pin(S, "sta", 64, { ring: "#3ddc84" }), F.pin(S, F.poseFor({ arrivedMin: 2 }), 64), F.pin(S, "sta", 64, { ring: "#3ddc84" })]);
   assert.equal(a, c, "the same person, pose and size = the same picture"); assert.notEqual(a.id, b.id); assert.equal(k.log.filter((x) => x[0] === "load").length, 2); assert.equal(k.most(), 1, "one at a time");
-  assert.equal(a.ratio, 3); assert.equal(a.data.width, a.w * 3); assert.equal(a.data.height, a.h * 3); assert.ok(a.h >= 64 && a.h <= 70 && a.w <= 56, a.w + " x " + a.h); assert.ok(a.foot > 58 && a.foot < a.h - 2, "the ring is in the picture");
+  assert.equal(a.ratio, 3); assert.equal(a.data.width, a.w * 3); assert.equal(a.data.height, a.h * 3); assert.ok(a.h >= 64 && a.h <= 70 && a.w <= 56, a.w + " x " + a.h); const Q = F.pinPlan(64); assert.ok(a.foot > 58 && a.foot + Q.ry + 0.75 <= a.h && Q.rx > 12 && Q.rx + 1 < a.w / 2, "the whole ring is in the picture and wider than the feet");
   assert.ok(k.log.some((x) => x[0] === "set globalCompositeOperation" && x[1] === "source-in") && k.log.some((x) => x[0] === "set fillStyle" && x[1] === "#fff") && k.log.some((x) => x[0] === "set strokeStyle" && x[1] === "#3ddc84"));
   check(k.log.find((x) => x[0] === "load")[1].replace(/^data:[^,]*,/, ""), "the drawing of the pin");
 });
