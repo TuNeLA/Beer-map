@@ -180,7 +180,7 @@
     if (!box.firstElementChild) { at = null; setAt(""); watch(false); return; }
     watch(true);
     var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
-    if (!w && window.SMOOTH && window.SMOOTH.closing && window.SMOOTH.closing()) return;   // the sheet still slides out: the next look (soon) decides
+    if (!w && window.SMOOTH && window.SMOOTH.closing && window.SMOOTH.closing()) { tms.push(setTimeout(place, 100)); return; }   // the sheet still slides out: look again
     if (at && !at.up && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) return;   // it stands well: no jump
     box.style.removeProperty("top"); box.style.removeProperty("bottom");
     var up = false; setAt(""); r = box.getBoundingClientRect();
