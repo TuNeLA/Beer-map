@@ -9,6 +9,8 @@
    speed1 (14 Nov): the sender bubble is for every chat, also with the flag OFF (no socket then). A failed send keeps the
    bubble: "Inte skickat – tryck för att försöka igen".
    Flag: OLNU_CONFIG.dmLive or window.PN_CFG.dmLive: true = DM chats, "all" = every chat (group + event chats too).
+   lane chat (1 Jan 2027): OLNU_CONFIG.groupLive = group + event chats too, and the chat card of the group page (watch()).
+   The server needs nothing new: the 0507 trigger sends the nudge for every chat line and its policy lets each member in.
    Test phone: localStorage "olnu.dmLive" = "1" / "all". Default OFF.
    Budget: 0 extra requests per tick. +1 group_msgs read per incoming line (it shows at once), dm_seen 4 s → 30 s while the
    socket is up (plus one per 's' nudge). The socket closes 20 s after the app is hidden and when the chat closes.
@@ -32,8 +34,11 @@
   function enabled(g) {
     var f = flag(); if (!f || !g || !g.id) return false;
     if (+(ssGet(BAD_KEY) || 0) > Date.now()) return false;   // the server said no (no 0507 yet): poll only, try again in 10 min
-    return !!g.dm || f === "all";
+    return !!g.dm || f === "all" || groupsOn();
   }
+  function groupsOn() { var c = window.PN_CFG || {}, o = window.OLNU_CONFIG || {}, v = c.groupLive != null ? c.groupLive : o.groupLive; return !!v && v !== "0"; }
+  function CLN() { return window.PN && window.PN.chatline; }
+  function bare(t) { return CLN() ? CLN().dec(t).text : t; }   // lane chat: what the person typed (without the answer signs)
   function client() { try { return window.PN && window.PN.s && window.PN.s.client || null; } catch (e) { return null; } }
 
   /* ---------- transport: Supabase Realtime private broadcast ---------- */
@@ -98,6 +103,7 @@
       var li = document.createElement("li"), b = document.createElement("div"), s = document.createElement("span");
       li.className = "chat-msg me pn-pend"; li.setAttribute("aria-busy", "true");
       b.className = "pn-pend-b"; b.textContent = text;
+      if (CLN()) { var q = CLN().quote(text, list); if (q) li.appendChild(q); CLN().fill(b, text); }   // lane chat
       s.className = "pn-pend-s"; s.textContent = sv() ? "Skickar…" : "Sending…";
       li.appendChild(b); li.appendChild(s);
       return { li: li, s: s, text: text, st: "send", at: Date.now(), n0: mineN(text), draft: "" };
@@ -105,7 +111,7 @@
     function rm(p) { var i = pend.indexOf(p); if (i >= 0) pend.splice(i, 1); if (p.li.parentNode) p.li.remove(); }
     function start(draft) {
       if (btn.disabled) return;
-      var text = clean(inp.value);
+      var text = clean(inp.value); if (text && CLN()) text = CLN().out(text);   // lane chat: with the signs of the answer, as social.js go()
       if (!text || text.length > 140 || pend.some(function (p) { return p.text === text && p.st === "send"; })) return;
       var p = mk(text), near = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
       p.draft = draft || "";
@@ -114,7 +120,7 @@
       setTimeout(function () {
         if (p.st !== "send") return;
         if (!btn.disabled) { rm(p); return; }   // social.js did not start a send
-        if (clean(inp.value) === p.text) { inp.value = p.draft; p.took = true; }   // the bubble holds the text now
+        if (bare(clean(inp.value)) === bare(p.text)) { inp.value = p.draft; p.took = true; }   // the bubble holds the text now
       }, 60);
     }
     function failed(p) {
@@ -138,8 +144,8 @@
       pend.slice().forEach(function (p) {
         if (p.st !== "send") return;
         if (res === "fail" && p.took) { failed(p); return; }
-        if (res !== "ok" || clean(inp.value) === p.text) {   // failed with the text still in the box, or "Int' nu": nothing sent (social.js toasts)
-          if (p.took && !clean(inp.value)) inp.value = p.text;
+        if (res !== "ok" || bare(clean(inp.value)) === bare(p.text)) {   // failed with the text still in the box, or "Int' nu": nothing sent (social.js toasts)
+          if (p.took && !clean(inp.value)) inp.value = bare(p.text);
           rm(p); return;
         }
         p.st = "ok"; p.s.textContent = "✓"; p.li.removeAttribute("aria-busy"); sub.sentAt = Date.now();
@@ -198,6 +204,23 @@
     return sub;
   }
 
+  // lane chat: the chat card of the group page (gpage.js). fn = read the new lines now. No socket (flag off, refused, old server)
+  // = nothing happens here and the card's own timer reads as before.
+  function watch(g, alive, fn) {
+    if (!enabled(g) || typeof alive !== "function" || typeof fn !== "function") return false;
+    var gid = String(g.id).toLowerCase(), t = 0;
+    var r = rooms[gid] || (rooms[gid] = { gid: gid, h: null, up: false, fails: 0, subs: [], seen: [], hideT: 0 });
+    var go = function () { clearTimeout(t); t = setTimeout(function () { if (alive() && !document.hidden) fn(); }, 40); };
+    var sub = { nudge: go, catchUp: go };
+    r.dead = false; r.subs.push(sub); if (!r.h && !document.hidden) join(r);
+    var iv = setInterval(function () {
+      if (alive()) return;
+      clearInterval(iv); clearTimeout(t); r.subs = r.subs.filter(function (s) { return s !== sub; });
+      if (!r.subs.length) drop(r);
+    }, 2000);
+    return true;
+  }
+
   var st = document.createElement("style");
   st.textContent = ".chat-list .pn-pend{opacity:.72}.chat-list .pn-pend .pn-pend-b{white-space:pre-wrap;word-break:break-word}" +
     ".chat-list .pn-pend .pn-pend-s{display:block;text-align:right;font-size:var(--fs-12,12px);opacity:.8}" +
@@ -205,7 +228,7 @@
   (document.head || document.documentElement).appendChild(st);
 
   var CL = PN.chatLive = {
-    chat: function (g, ctx) { try { return chat(g, ctx); } catch (e) { return null; } },
+    chat: function (g, ctx) { try { return chat(g, ctx); } catch (e) { return null; } }, watch: watch,
     up: function (gid) { var r = rooms[String(gid || "").toLowerCase()]; return !!(r && r.up); },
     onSeen: function (gid, fn) {
       var r = rooms[String(gid || "").toLowerCase()]; if (!r || typeof fn !== "function") return function () {};
