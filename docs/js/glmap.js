@@ -314,8 +314,7 @@
       try { if (!m.hasImage(n)) m.addImage(n, sh[n].data, { pixelRatio: sh[n].pixelRatio }); } catch (x) {}
     });
   }
-  // the dot sprite of a bar: navy disc, ring by state, category glyph (mapart tokens.typeMap)
-  // maplight: + the lantern step (lv 1-3): that dot is drawn when a bar first needs it (14 types x 3 steps would be 42 idle images)
+  // the dot sprite of a bar: navy disc, ring by state, category glyph (mapart tokens.typeMap) · maplight: + the lantern step (lv 1-3): that dot is drawn when a bar first needs it (14 types x 3 steps would be 42 idle images)
   function dotName(s, lv, m) {
     var P = window.PNPINS, c = P && P.cat ? P.cat(s.k) : "pub", st = (s.p || s.hot) ? "busy" : s.lit ? "lit" : "quiet", n = "dot-" + c + "-" + (lv ? "l" + lv + "-" + (s.lit && !s.p ? "lit" : "busy") : st);   // (the state stays the last word of the name: tests and B9 read it)
     if (lv && !spr.names[n] && spr.put && m) {
@@ -482,6 +481,7 @@
     if (im && !m.hasImage(k)) m.addImage(k, im.data, { pixelRatio: R });
     return im || null;
   }
+  var sendAt = {}, sendT = {}; function send(m, id, feats) { var t = performance.now(), d = { type: "FeatureCollection", features: feats }, go = function () { try { if (m === gm) m.getSource(id).setData(d); } catch (e) {} }; go(); clearTimeout(sendT[id]); if (t - (sendAt[id] || -1e9) < 1500) sendT[id] = setTimeout(go, 900); sendAt[id] = t; }   // Mapbox 3.32 mixes up two sends that come close together when the last one leaves a tile empty: the older answer waits for its images, comes later and stays (an icon that nobody can take away: 2 of 12 tries). So after a burst the last data goes out one more time
   function sync() {
     if (!on || !A) return;
     var m = gm; if (!m || !layersReady) return;
@@ -572,7 +572,7 @@
     meDraw(m); meCheck();   // a1map I-28 + hotfix1 I-63 (re-check after this redraw)
     var sig = feats.map(function (f) { var p = f.properties; return p.id + p.img + p.di + p.t + p.sz + p.e + p.li + p.lo + p.bf + p.b2 + p.oi; }).join("|");
     if (sig !== lastSig) {
-      lastSig = sig; try { m.getSource(SRC_B).setData({ type: "FeatureCollection", features: feats }); } catch (e) {}
+      lastSig = sig; send(m, SRC_B, feats);
       stats.sets = (stats.sets || 0) + 1;
       // places.js (restaurant dots) and others re-run their layout against the new GL pills
       try { document.dispatchEvent(new CustomEvent("glbars:sync")); } catch (e) {}
@@ -770,7 +770,7 @@
   function clSplit(m, dots) {   // a1map I-27: the quiet bars' dots (zoom-free properties: a zoom alone never re-sends them)
     if (!cl.on || !m.getSource(SRC_CL)) return;
     var sig = dots.map(function (f) { var p = f.properties; return p.id + p.di + p.e + p.bf + p.bs + p.b2 + p.sz + "~" + p.sk + "~" + f.geometry.coordinates[0] + "," + f.geometry.coordinates[1]; }).join("|");
-    if (sig !== cl.sig) { cl.sig = sig; cl.feats = dots; cl.seenAt = 0; try { m.getSource(SRC_CL).setData({ type: "FeatureCollection", features: dots }); } catch (e) {} stats.clSets = (stats.clSets || 0) + 1; }
+    if (sig !== cl.sig) { cl.sig = sig; cl.feats = dots; cl.seenAt = 0; send(m, SRC_CL, dots); stats.clSets = (stats.clSets || 0) + 1; }
     stats.clDots = dots.length;
   }
   // which dot bars are drawn on their own right now (not inside a cluster, not thinned out): cached 250 ms

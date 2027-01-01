@@ -123,6 +123,12 @@ async function map(b) {
   await until(page, () => window.__asked > 0 && !GLBARS._me().busy, null, 12000); await wait(page, 300);
   const st = await page.evaluate(() => { const m = GLBARS._me(), p = BASEMAP.mapbox().getMapboxMap().project([m.ll[1], m.ll[0]]); return { asked: window.__asked, cov: m.cov, off: m.px && [Math.round(m.px.x - p.x), Math.round(m.px.y - p.y)] }; });
   ok("[bug] zoom 8: a food icon that is not on the map any more does not push my face away from my place", st.asked > 0 && !st.cov && st.off && Math.abs(st.off[0]) <= 1 && Math.abs(st.off[1]) <= 1, st);
+  // two sends to the map close together, the last one with nothing: Mapbox 3.32 kept the first (4 of 18 tries): an icon that nobody can take away. glmap.js send() sends the last data once more
+  await view([60.1660, 15.1560], 16);
+  const ghosts = await page.evaluate(async () => { const m = BASEMAP.mapbox().getMapboxMap(), sl = (ms) => new Promise((r) => setTimeout(r, ms)), c = __map.getCenter(), ty = ["restaurant", "cafe", "fast_food"], left = () => m.querySourceFeatures("olnu-bars").filter((f) => f.properties.t === 2 && /^zz/.test(f.properties.id)).length, out = []; let k = 0;
+    for (const gap of [0, 5, 0, 20, 0, 5, 0, 5, 0, 20]) { GLBARS.places([0, 1, 2].map((i) => ({ id: "zz" + ++k, lat: c.lat + 0.0003 * i, lng: c.lng + 0.0004 * i, type: ty[i], name: "Ställe " + k, lbl: true }))); if (gap) await sl(gap); GLBARS.places([]); await sl(700); for (let n = 0; n < 20 && left(); n++) await sl(150); out.push(left()); }
+    return out; });
+  ok("[bug] food icons that come and go at once do not stay on the map (10 tries)", ghosts.every((n) => n === 0), ghosts);
   ok("[bug] nobody 'arrives' when only our list of bars came in (30 s after each start: three friends fell on the map, 'Oskar +2 är här')", await page.evaluate(() => PN.landing.stats.landed === 0 && PN.landing.stats.tags === 0), await page.evaluate(() => PN.landing.stats));
   ok("no page errors", !errs.length, errs); await ctx.close();
 }
