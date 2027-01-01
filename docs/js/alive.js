@@ -23,7 +23,7 @@
   var CAPS = { skal: 3, event: 5, lively: 6 }, CAP = 12, PRIO = { skal: 3, event: 2, lively: 1 }, GLOW_MAX = 60, DOM_GLOW = 6;
   var SRC = "pn-alive", LAY = "pn-alive-glow", EMPTY = { type: "FeatureCollection", features: [] };
   var A = null, map = null, pane = null, css = null, marks = {}, glows = {}, prevSk = {}, rises = {}, feeds = {}, clock = null;
-  var moving = false, timer = 0, glSig = "", glHooked = null, glBefore = "", warned = 0, rows = [], dead = false;
+  var moving = false, timer = 0, later = 0, glSig = "", glHooked = null, glBefore = "", warned = 0, rows = [], dead = false;
   var stats = { runs: 0, anim: 0, glow: 0, gl: false, night: false, skip: "" };
 
   /* ---------- pure parts (unit tests: tests/unit/alive.test.mjs) ---------- */
@@ -154,15 +154,26 @@
     lively: { html: "<i></i><i></i><i></i>", size: [30, 26], anchor: [15, 46] },
     glow: { html: "<i></i>", size: [40, 40], anchor: [20, 20] }
   };
+  // The glasses stand over the middle of the sign. Do the faces of my friends stand there (js/bordet.js: no room below), or the sign of
+  // another bar: then at the left of the sign. No room there either: no glasses. q = the signs near by, pt = latlng → screen px
+  var SIDE = { top: [0, -35], left: [-26, 0] };
+  function spot(s, q, pt, up) {
+    var p = pt(s), free = function (d) { return !q.some(function (b) { if (String(b.id) === String(s.id)) return false; var o = pt(b); return Math.abs(o.x - p.x - d[0]) < 26 && Math.abs(o.y - p.y - d[1]) < 26; }); };
+    return !up && free(SIDE.top) ? "top" : free(SIDE.left) ? "left" : "";
+  }
+  function seats(anim, bounds) {
+    var near = W.BARS && W.BARS.inBounds ? W.BARS.inBounds(bounds, 600) : [], B = PN && PN.bordet, pt = function (b) { return map.latLngToContainerPoint([+b.lat, +b.lng]); };
+    return anim.filter(function (s) { if (s.k !== "skal") return true; s.pos = spot(s, near, pt, !!(B && B.up && B.up(String(s.id)))); return !!s.pos; });
+  }
   function marker(k, s, cls) {
-    var ic = ICON[k], L = W.L;
+    var ic = ICON[k], L = W.L, at = s.pos === "left" ? [36, 10] : ic.anchor;
     return L.marker([s.lat, s.lng], { pane: "alive", interactive: false, keyboard: false, bubblingMouseEvents: false,
-      icon: L.divIcon({ className: "al-m al-" + k + (cls ? " " + cls : ""), html: typeof ic.html === "function" ? ic.html() : ic.html, iconSize: ic.size, iconAnchor: ic.anchor }) });
+      icon: L.divIcon({ className: "al-m al-" + k + (cls ? " " + cls : ""), html: typeof ic.html === "function" ? ic.html() : ic.html, iconSize: ic.size, iconAnchor: at }) });
   }
   function sync(store, want, cls) {   // keep markers that stay (no restart of their animation), add new, remove gone
     var keep = {};
     want.forEach(function (s) {
-      var key = s.k + ":" + s.id; keep[key] = 1;
+      var key = s.k + ":" + s.id + (s.pos === "left" ? ":left" : ""); keep[key] = 1;
       var m = store[key];
       if (m) { var ll = m.getLatLng(); if (ll.lat !== s.lat || ll.lng !== s.lng) m.setLatLng([s.lat, s.lng]); return; }
       store[key] = marker(s.k, s, cls).addTo(map);
@@ -211,7 +222,7 @@
     var info = barsIn(bounds), anim = [];
     var list = signals(info.list, { now: t, prevSk: prevSk, rises: rises, myBar: myBar(info.per), groupSkal: groupSkal(), events: eventRows(), feeds: feeds });
     if (!calm && z >= MIN_Z) {
-      anim = pick(list, c, function (s) { return bounds.contains([s.lat, s.lng]); }, CAPS, capNow());
+      anim = seats(pick(list, c, function (s) { return bounds.contains([s.lat, s.lng]); }, CAPS, capNow()), bounds);
     }
     sync(marks, anim);
     stats.anim = anim.length;
@@ -235,7 +246,7 @@
   function fail(e) { dead = true; try { clearAll(); } catch (x) {} if (!warned++) try { console.warn("alive off:", e && e.message || e); } catch (x) {} }
   function setMoving(on) {
     moving = on; if (pane) pane.classList.toggle("al-move", on);
-    if (!on) soon(150);
+    if (!on) { soon(150); clearTimeout(later); later = setTimeout(function () { soon(0); }, 700); }   // once more when the rows of friends have found their new place
   }
 
   /* ---------- CSS (own style tag; transform + opacity only) ---------- */
@@ -310,7 +321,7 @@
     // later server aggregates (e.g. Skåltimmen per bar, k ≥ 3): rows [{lat, lng, bar_id}] for kind skal | event | lively
     feed: function (kind, list) { if (PRIO[kind]) { feeds[kind] = Array.isArray(list) ? list.slice(0, 200) : []; soon(0); } },
     stats: stats,
-    _sunAlt: sunAlt, _isNight: isNight, _signals: signals, _pick: pick, _glowW: glowW, _caps: function () { return { caps: CAPS, cap: CAP, now: capNow(), kMin: K_MIN, lively: LIVELY_N }; },
+    _sunAlt: sunAlt, _isNight: isNight, _signals: signals, _pick: pick, _spot: spot, _glowW: glowW, _caps: function () { return { caps: CAPS, cap: CAP, now: capNow(), kMin: K_MIN, lively: LIVELY_N }; },
     _clock: function (ms) { clock = ms == null ? null : +ms; soon(0); },
     _run: function () { clearTimeout(timer); timer = 0; run(); return stats; },
     _state: function () { return { anim: Object.keys(marks), glow: stats.glow, gl: stats.gl, moving: moving, night: stats.night, skip: stats.skip, layer: LAY, src: SRC }; }

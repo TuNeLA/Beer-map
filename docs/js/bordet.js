@@ -203,6 +203,6 @@
       getLayers: function () { return strangers.getLayers().concat(friendsG.getLayers()); } };
   }
 
-  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, rowOf: rowOf, seat: seat, moved: moved, extra: extra, place: place, numberSide: numberSide, numLeft: function (id) { return !!numL[id]; }, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
+  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, rowOf: rowOf, seat: seat, moved: moved, extra: extra, place: place, up: function (id) { return !!(PLACES[sides[id] | 0] || PLACES[0])[0]; }, numberSide: numberSide, numLeft: function (id) { return !!numL[id]; }, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
     _held: held, _reset: function () { order = {}; sides = {}; numL = {}; seatLL = null; } };
 })();

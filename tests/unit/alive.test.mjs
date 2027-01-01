@@ -76,3 +76,11 @@ test("alive: glow weight — closed by OSM hours = 0, unknown hours glow only in
   assert.equal(A._glowW({}, at("2026-11-11T02:30:00Z")), 0);       // Wed 03:30
   assert.equal(A._glowW({}, at("2026-11-13T09:00:00Z")), 0);       // Fri 10:00
 });
+
+test("the two glasses never lie on the faces of my friends or on the sign of another bar: over the sign, else at its left, else not at all", () => {
+  const S = AL()._spot, pt = (b) => ({ x: b.x, y: b.y }), me = { id: "a", x: 100, y: 100 };
+  assert.equal(S(me, [me], pt, false), "top"); assert.equal(S(me, [me], pt, true), "left", "the row of friends stands over the sign");
+  assert.equal(S(me, [me, { id: "b", x: 104, y: 62 }], pt, false), "left", "another sign stands right over it");
+  assert.equal(S(me, [me, { id: "b", x: 104, y: 62 }, { id: "c", x: 70, y: 104 }], pt, false), "", "no room");
+  assert.equal(S(me, [me, { id: "b", x: 160, y: 62 }], pt, false), "top");
+});
