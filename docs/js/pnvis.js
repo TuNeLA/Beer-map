@@ -74,7 +74,14 @@
     var A = api(), prev = mode(); if (m === prev) return;
     if (m === "spoke") ls("olnu.ghostMode", "1"); else ls("olnu.ghostMode", "0");
     // sec X3 H-2: Spöke also takes the pin (stop_beer) and the check-in (check_out) off the server, else friends still see them.
-    if (m === "spoke" && A && A.rpc && A.LIVE) { try { A.rpc("stop_beer").then(function () { try { if (A.refresh) A.refresh(); } catch (e) {} }); A.rpc("check_out"); } catch (e) {} }
+    // With no network that was one try, and then my pin stood on the map until 05:00 while the app said "ingen ser dig". Now both stay on the phone until the server has them (js/later.js).
+    var K = W("LATER"), off = function (k, fn) { return K ? K.put(k, {}) : A.rpc(fn); };
+    if (m === "spoke" && A && A.rpc && A.LIVE) {
+      off("out", "check_out"); off("ghost", "stop_beer").then(function (r) {
+        if (!r || r.state !== "kept") { try { if (A.refresh) A.refresh(); } catch (e) {} return; }
+        if (A.myBeer() || A.myCheckin()) A.toast(I18N.L("Inget nät. Din pin syns tills du har nät igen. Låt appen vara öppen.", "No signal. Your pin shows until you have signal again. Keep the app open."), { id: "vis-kept", ms: 9000, urgent: 1, kind: "safety" });
+      });
+    } else if (K) { K.drop("ghost"); K.drop("out"); }
     if (m !== "spoke") ls(KEY, m);
     if (srv && A && A.rpc) A.rpc("set_visibility", { p_friends_only: m === "vanner" }).then(function (r) {
       if (r && r.error) { ls(KEY, prev === "vanner" ? "vanner" : "alla"); paint(); try { A.toast(I18N.L("Det gick int' att ändra. Försök igen.", "Could not change it. Try again."), { err: true }); } catch (e) {} }

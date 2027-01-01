@@ -23,7 +23,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = null, ownIkv = false, cardUi = null;
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, redo = null, ownIkv = false, cardUi = null, stored = true;
   var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
   var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
 
@@ -51,6 +51,7 @@
     var a = api(), r = ls(KEY); if (!a) return false;
     if (r && (r.undone || r.over) && r.n > Date.now()) return true;
     if (safe(function () { return !!a.myBeer(); }, false) || bar() || safe(function () { return W.OUTBOX.count(); }, 0) > 0) return true;   // also a drink that waits for the net: it is not in the count yet
+    if (safe(function () { return W.U.drinks(PN.s.meState) > 0; }, false)) return true;   // only wine or cider tonight, and no pin: olnu.night counts beer only
     var n = safe(function () { return a.myNight(); }, null);
     return !!(n && (n.count | 0) > 0 && (!n.expires || n.expires > Date.now()));
   }
@@ -76,12 +77,18 @@
   /* ---------- what I said tonight (on this phone) ---------- */
   function night() { return safe(function () { return +api().nightEnd(); }, 0) || 0; }
   function said() {
-    if (mem === undefined) { mem = ls(KEY); if (mem && (mem.undone || mem.over)) mem = null; }   // .undone = takeBack() has that one
-    if (mem && !(mem.n > Date.now())) { ls(KEY, null); mem = null; }   // after 05:00 a new night
+    var r = stored ? ls(KEY) : mem; if (r && (r.undone || r.over)) r = null;   // .undone = takeBack() has that one
+    if (mem === undefined || !mem !== !r || mem && mem.at !== r.at) mem = r;   // read each time: an other open page of the app can have said "hemma", or taken it back
+    if (mem && !(mem.n > Date.now())) { var x = mem; ls(KEY, null); mem = null; if (x.via !== "auto" && !x.wid && (x.todo || []).indexOf("mark") >= 0) unheard(); }   // after 05:00 a new night
     return mem || null;
   }
+  // "Sparat. Vi säger till gruppen när du har täckning", and the net came after 05:00: the group never heard it. One line, when the person looks (after a walk js/later.js says it)
+  function unheard() {
+    if (D.hidden || !api()) { setTimeout(unheard, 2000); return; }
+    say(L("Gruppen fick inte veta att du kom hem i natt. Skriv till dem.", "Your group did not hear that you got home last night. Write to them."), { ms: 9000, urgent: 1 });
+  }
   function own() { var s = said(); return s && s.via !== "auto" ? s : null; }   // I said it myself. After auto-home the button stays: nobody has been told
-  function save(x) { mem = x || null; ls(KEY, mem); paintDoors(); }
+  function save(x) { mem = x || null; ls(KEY, mem); stored = !mem || !!ls(KEY); paintDoors(); }   // stored: false = the storage of this phone is full or closed, then this page alone knows it
   function state() { var s = said(); return { out: out(), home: !!s, at: s ? s.at : null, pend: !!(s && waits(s)), via: s ? s.via : "" }; }
   function walkWaits(s) { return !!(s && s.wid) && safe(function () { return W.LATER.has("walk:" + s.wid); }, false); }
   function waits(s) { return s.todo.length > 0 || walkWaits(s); }
@@ -103,7 +110,8 @@
   // does not have it yet answers "missing", and that counts as done.
   function went(s, k) { return s.went && s.went[k] || s.todo.indexOf(k) < 0 ? 1 : 0; }   // this step has left the phone
   function outAgain() {
-    var s = said(); save(null); if (!s) return;
+    var s = said(); if (s && walkWaits(s)) safe(function () { W.LATER.put("walk", { id: s.wid, stop: 1 }); });   // the end of my walk still waits: it must not say "hemma" when it arrives
+    save(null); if (!s) return;
     ls(KEY, { n: s.n, at: Date.now(), undone: 1, mark: went(s, "mark"), back: s.told > 0 || s.may || s.back ? 1 : 0 }); takeBack();
   }
 
@@ -121,7 +129,7 @@
   function arrived(via, o) {
     o = o || {};
     if (!out() && !walk()) { quietIkv(IN); return Promise.resolve(false); }   // at home all evening: only my answer, no push
-    if (own() && !walk() && (waits(own()) || !bar() && !safe(function () { return !!api().myBeer(); }, false))) { flush(); showCard({}); return Promise.resolve(true); }   // said before, or it is on its way: the card again, no second push
+    if (own() && !walk() && (waits(own()) || !bar() && !safe(function () { return !!api().myBeer(); }, false))) { var s0 = own(); s0.at = Date.now(); save(s0); flush(); showCard({}); return Promise.resolve(true); }   // said before, or it is on its way: the card again, no second push. The time is new: a drink that is still on its way came before this tap
     var why = o.sure ? "" : doubt(facts(via));
     log({ act: "tap", via: via, why: why });
     if (!why || !PN.alarm) return Promise.resolve(go(via));
@@ -161,7 +169,7 @@
     // What the server and the group have from before: a "hemma" of the same night (auto-home, or a walk), or an "Ångra" that has not arrived yet
     var old = said() || ls(KEY) || {}; if (!(old.n > Date.now())) old = {};
     var u = old.undone ? old : {}, p = old.was || {}, sent = old.went || {}; was = { st: p.st || was.st, ci: was.ci || p.ci || u.ci || null, pin: was.pin || !!p.pin || !!u.pin };
-    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: old.back ? 1 : 0, may: u.text || old.may || old.told > 0 ? 1 : 0, went: { mark: u.mark || sent.mark ? 1 : 0, pin: u.pin || sent.pin ? 1 : 0, ci: u.ci || sent.ci ? 1 : 0 }, tell: group, wid: w && !o.walk ? w.id : null });
+    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: old.back || u.text ? 1 : 0, may: u.text || old.may || old.told > 0 ? 1 : 0, went: { mark: u.mark || sent.mark ? 1 : 0, pin: u.pin || sent.pin ? 1 : 0, ci: u.ci || sent.ci ? 1 : 0 }, tell: group, wid: w && !o.walk ? w.id : null });
     quietIkv(IN);
     log({ act: "home", via: via, n: todo.join(",") });
     if (w && !o.walk) { safe(function () { W.LATER.put("walk", { id: w.id }).then(paintCard); }); safe(function () { W.HEMFOLJ._ended(); }); }   // it tries at once; the sharing is over on this phone
@@ -190,8 +198,10 @@
   function noNet(r) { return safe(function () { return W.LATER.isNet(r); }, false); }
   // Sends what is left, one step after the other. A step that fails stays in the list. fresh = right after the tap. It always tries, also
   // when the phone says "offline" (that can be wrong). The first step that gets no answer ends the round: the others would wait too.
-  function flush(fresh) {
+  function flush(fresh, blocked) {
     var s = said(), a = api();
+    // A person whom I have blocked with no network must not read "hemma": that block waits in js/later.js and goes first
+    if (s && !blocked && safe(function () { return W.LATER.waiting("block"); }, 0) > 0) { var go1 = function () { flush(fresh, true); }; W.LATER.flush("online").then(go1, go1); return; }
     if (!s || !s.todo || !s.todo.length || sending || !live()) { if (fresh) paintCard(); return; }
     sending = true;
     var left = [], i = 0, list = s.todo.slice();
@@ -284,6 +294,20 @@
     }).then(function (l) { return l.reduce(function (x, y) { return x + y; }, 0); });
   }
   function say(text, o) { var a = api(); if (a) a.toast(text, Object.assign({ id: "home-undo", kind: "safety", ms: 5000 }, o)); }   // one line: the newer one takes its place
+  var NOT_HOME = ["Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake."];
+  function walkOn() { return { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } }; }
+  // js/hemfolj.js gone(): I took "hemma" back while it was on its way, and the server had it all the same. The walk has ended, its alarm is off and the group
+  // reads "hemma". The phone went on as if my friends still followed me. Now I am told, with the way back in one tap, and the group gets the line.
+  function walkGone() {
+    if (said()) return;
+    say(L("Delningen är av, och dina vänner tror att du är hemma. Går du vidare? Starta den igen.", "Sharing is off, and your friends think that you are home. Do you walk on? Start it again."), Object.assign({ err: true, urgent: 1 }, walkOn()));
+    (function put() {
+      if (backing) { setTimeout(put, 500); return; }   // the first part of "Ångra" is on its way: after it
+      if (said()) return;
+      var r = ls(KEY) || {}; if (!(r.n > Date.now())) r = { n: night() || Date.now() + 6 * 3600e3 };
+      ls(KEY, Object.assign(r, { at: Date.now(), undone: 1, over: 0, back: 1, late: 0, text: L(NOT_HOME[0], NOT_HOME[1]) })); takeBack();
+    })();
+  }
   function undo(o) {
     o = o || {};
     var s = said(), a = api(); if (!s || !a) return;
@@ -292,10 +316,10 @@
     var told = !o.quiet && (s.told > 0 || !!s.may || ended || listed);   // "Ut igen" is no mistake: my new answer and my pin tell it
     var st = o.st || (was.st && was.st !== IN ? was.st : OUT);
     save(null); log({ act: "undo", via: s.via }); quietIkv(st);
-    var on = ended && !o.quiet ? { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } } : {};
+    var on = ended && !o.quiet ? walkOn() : {};
     if (on.action) say(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), on);   // the walk has ended and its alarm is off: say it, with the way back in one tap
     else if (!o.silent) say(told ? L("Ångrat. Säger till gruppen …", "Undone. Telling the group …") : L("Ångrat. Du är ute igen.", "Undone. You are out again."));
-    ls(KEY, { n: s.n, at: Date.now(), undone: 1, st: st, mark: went(s, "mark"), back: s.told > 0 || s.may || s.back ? 1 : 0, pin: was.pin ? went(s, "pin") : 0, ci: was.ci && !o.quiet && went(s, "ci") ? was.ci : null, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
+    ls(KEY, { n: s.n, at: Date.now(), undone: 1, st: st, mark: went(s, "mark"), back: s.told > 0 || s.may || s.back ? 1 : 0, pin: was.pin ? went(s, "pin") : 0, ci: was.ci && !o.quiet && went(s, "ci") ? was.ci : null, text: told ? L(NOT_HOME[0], NOT_HOME[1]) : "" });
     takeBack().then(function (n) {
       if (!told || n === null) return;
       if (n === 0) say(L("Ångrat här, men gruppen tror att du är hemma. Vi försöker igen.", "Undone here, but your group thinks that you are home. We try again."), { ms: 12000, err: true, urgent: 1, action: on.action });
@@ -314,11 +338,14 @@
     var r = ls(KEY), a = api(), kept = function () { var c = ls(KEY); return c && c.undone && c.at === r.at ? c : null; };
     if (!r || !r.undone || backing || !live()) return Promise.resolve(null);
     if (!(r.n > Date.now())) { ls(KEY, null); return Promise.resolve(null); }
+    var spoke = function () { return (r.pin || r.ci) && safe(function () { return W.EXTRAS.ghostOn(); }, false); };
+    if (spoke()) { r.pin = 0; r.ci = null; ls(KEY, r); }   // Spökläge came on in the meantime: "Ångra" never shows my pin or my bar again
     backing = true;
     var step = function (on, fn) { return on ? (typeof fn === "string" ? a.rpc(fn) : fn(on)).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
     return Promise.all([step(r.pin, "show_pin"),
       r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home"), step(r.st, sendIkv), step(r.ci, backIn)]).then(function (v) {
-      backing = false; var c = kept(), added = redo; redo = null; if (!c) { drinksIn(); return null; }   // "Jag är hemma" again in the meantime: these calls may have come in after its own. Once more
+      backing = false; if (spoke()) safe(function () { W.LATER.put("out", {}); W.LATER.put("ghost", {}); });   // it came on while these calls were on their way
+      var c = kept(), added = redo; redo = null; if (!c) { drinksIn(); return null; }   // "Jag är hemma" again in the meantime: these calls may have come in after its own. Once more
       if (v[0] && c.pin || v[4] && c.ci) safe(function () { a.refresh(); });
       if (v[0]) c.pin = 0; if (v[4]) c.ci = null; if (v[1]) c.text = ""; if (v[2]) c.mark = 0; if (v[3]) c.st = "";
       if (added) { Object.assign(c, added); setTimeout(takeBack, 0); }   // overtaken() added something while this was on its way
@@ -445,7 +472,7 @@
   function wake() { setTimeout(function () { if (said()) flush(); else takeBack(); }, 800); }
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
-  var API = PN.home = { arrived: arrived, done: done,  undo: undo, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
+  var API = PN.home = { arrived: arrived, done: done,  undo: undo, walkGone: walkGone, onIkv: onIkv, quiet: function (st) { if (quietIkv(st)) safe(function () { sendIkv(st); }); }, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,

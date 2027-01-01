@@ -3,8 +3,9 @@
    walks, and the walk alarm could start for a person in bed. "Blockera" was the same: try again yourself, or not.
    PN.later.put(kind, data) → Promise of { state: "sent" | "kept" | "no", data, error }. It tries at once.
      put("home", {})                                 mark_home           until 05:00; my drinks go first (the server needs a night)
-     put("walk", { id, line })                       walk_end "home"     3 hours
+     put("walk", { id, line })                       walk_end "home"     3 hours (stop: 1 = out again since that tap: the sharing ends, nobody reads "hemma")
      put("stop", {})                                 stop_beer           until 05:00; a new drink cancels it
+     put("ghost", {}) · put("out", {})               stop_beer · check_out   until 05:00: Spökläge came on with no network
      put("block", { kind, ref, group, k, name })     block_user          7 days
      put("drink", { kind, lat, lng, precise, at })   the one queue for drinks (js/outbox.js)
    Only calls that are SAFE TO SEND TWICE (read in supabase/schema): an ended walk gives the same answer again, mark_home keeps the
@@ -22,8 +23,9 @@
   function night() { return W.U.next5am(new Date()).getTime(); }
   var KINDS = {
     home: { fn: "mark_home", till: night, drinks: 1, word: ["Hemma", "Home"] },
-    walk: { fn: "walk_end", key: function (d) { return d.id; }, a: function (d) { return { p_id: d.id, p_reason: "home", p_line: d.line || L("{n} är hemma.", "{n} is home.") }; }, till: function () { return now() + 3 * 3600e3; }, word: ["Hemma", "Home"] },
+    walk: { fn: "walk_end", key: function (d) { return d.id; }, a: function (d) { return d.stop ? { p_id: d.id, p_reason: "stop" } : { p_id: d.id, p_reason: "home", p_line: d.line || L("{n} är hemma.", "{n} is home.") }; }, till: function () { return now() + 3 * 3600e3; }, word: ["Hemma", "Home"] },
     stop: { fn: "stop_beer", till: night, drinks: 1 },
+    ghost: { fn: "stop_beer", till: night }, out: { fn: "check_out", till: night },   // Spökläge on: my pin and my check-in leave the map (js/pnvis.js). Off again = dropped
     block: { fn: "block_user", key: function (d) { return [d.kind, d.ref || "", d.group || "", d.k || ""].join("|"); }, till: function () { return now() + 7 * 86400e3; }, word: ["Blockeringen", "The block"],
       a: function (d) { return { p_kind: d.kind || "person", p_ref: d.ref == null ? null : String(d.ref), p_group: d.group || null, p_k: d.k || null, p_on: true }; } }
   };
@@ -35,7 +37,7 @@
   function drop(key) { save(load().filter(function (j) { return j.key !== key; })); }
   function has(key) { return load().some(function (j) { return j.key === key; }); }
   function waiting(kind) { return load().filter(function (j) { return j.kind === kind; }).length; }
-  function words() { var out = []; load().forEach(function (j) { var w = KINDS[j.kind].word; if (w && out.indexOf(L(w[0], w[1])) < 0) out.push(L(w[0], w[1])); }); return out; }
+  function words() { var out = []; load().forEach(function (j) { var w = !(j.d && j.d.stop) && KINDS[j.kind].word; if (w && out.indexOf(L(w[0], w[1])) < 0) out.push(L(w[0], w[1])); }); return out; }
   function line() { try { if (W.X8 && W.X8.cap) W.X8.cap(); } catch (e) {} }
   function tell(ev, job, r) { try { W.PNLOG.event("later." + ev, { k: job.kind }); } catch (e) {} subs.forEach(function (f) { try { f(ev, job, r); } catch (e) {} }); }
 
@@ -88,14 +90,14 @@
 
   /* ---------- after the yes ---------- */
   function follow(job) {   // what the tap would have done itself: the friends get their message. true = a card says it already
-    if (job.kind !== "walk") return false;
+    if (job.kind !== "walk" || job.d.stop) return false;
     try { if (PN.PUSH_ON && PN.s.client) Promise.resolve(PN.s.client.functions.invoke("notify-group", { body: { event: "walk_home", walk_id: job.d.id } })).catch(function () {}); } catch (e) {}
     try { W.GW.walkHome(job.d.id); } catch (e) {}
     try { return !!(PN.home && PN.home.done && PN.home.done("walk", { walk: true, auto: true, id: job.d.id, at: job.at })); } catch (e) { return false; }   // lane home: pin away, group list, ONE card
   }
   // a tap that went out later (or never): the person gets ONE line about it
   function said(job, yes) {
-    var nm = job.d && job.d.name, home = job.kind === "home" || job.kind === "walk", text = "";
+    var nm = job.d && job.d.name, home = job.kind === "home" || job.kind === "walk" && !(job.d && job.d.stop), text = "";
     if (home) text = yes ? L("Gruppen vet att du är hemma.", "Your group knows that you are home.") : L("Gruppen fick inte veta att du är hemma. Skriv till dem.", "Your group did not hear that you are home. Write to them.");
     else if (job.kind === "block") text = yes ? (nm || L("Personen", "The person")) + L(" är blockerad.", " is blocked.") : L("Det gick inte att blockera " + (nm || "personen") + ". Försök igen från profilen.", "Could not block " + (nm || "the person") + ". Try again from the profile.");
     if (text) show(text, yes);

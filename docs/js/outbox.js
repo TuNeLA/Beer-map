@@ -19,7 +19,7 @@
   var MAX = 10, SET = 5, FRESH = 10 * 60e3, COOL = 10 * 60e3, LEASE = 20e3, SKEW_OK = 5e3, SETTLE = 30e3, DONE_MS = 5e3;
   var KINDS = { rom: 1, vin: 1, cider: 1, drink: 1, shot: 1, whisky: 1, annat: 1, grogg: 1, bubbel: 1 };
   var tab = Math.random().toString(36).slice(2, 10), mem = null, live = false, sendBeer = null, busy = false, timer = 0, bootAt = Date.now();
-  var noLate = false, noLog = false, came = 0, doneN = 0, doneT = 0, inNow = false, ended = 0, trail = [];
+  var noLate = false, noLog = false, came = 0, doneN = 0, doneT = 0, inNow = 0, ended = 0, trail = [];
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function now() { return Date.now(); }
@@ -46,13 +46,18 @@
   function list() { var n = night(now()); return all().filter(function (x) { return !flying(x) && night(x.at) === n; }).sort(function (a, b) { return a.at - b.at; }); }
   function count() { return list().length; }
   function patch(id, f) { var q = all(); q.forEach(function (x) { if (x.id === id) f(x); }); save(q); }
-  function drop(ids, why) { ids = [].concat(ids); save(all().filter(function (x) { return ids.indexOf(x.id) < 0; })); log("drop", { why: why, n: ids.length }); cap(); if (/^(ok|landed|dedupe)$/.test(why)) inNow = true; }
+  function drop(ids, why) {
+    ids = [].concat(ids); var q = all();
+    if (/^(ok|landed|dedupe)$/.test(why)) q.forEach(function (x) { if (ids.indexOf(x.id) >= 0) inNow = Math.max(inNow, x.at); });   // the newest tap that has arrived: finish()
+    save(q.filter(function (x) { return ids.indexOf(x.id) < 0; })); log("drop", { why: why, n: ids.length }); cap();
+  }
   function cap() { try { if (W.X8 && W.X8.cap) W.X8.cap(); } catch (e) {} }
 
   // o = { kind, lat, lng, precise, home, noPlace, ghost, at, sentAt }. No place (a cellar) = it still counts, with no pin.
   function make(o) {
     var has = isFinite(o.lat) && isFinite(o.lng) && o.lat != null && !o.noPlace, k = !o.kind || o.kind === "ol" || o.kind === "beer" ? "" : KINDS[o.kind] ? o.kind : "annat";
     var x = { id: uuid(), k: k, at: o.at > 0 ? +o.at : now(), ghost: !!o.ghost, sent: 0, tries: 0, next: 0 };
+    if (area()) x.ar = 1;
     if (has) { x.lat = +o.lat; x.lng = +o.lng; x.precise = !!o.precise; x.home = !!o.home; } else x.np = 1;
     return x;
   }
@@ -82,7 +87,7 @@
   }
   // the place came after the tap was saved (a cellar: GPS can need 15 s, or never come)
   function place(id, p) {
-    if (p && isFinite(p.lat) && isFinite(p.lng)) patch(id, function (x) { if (x.key) return; x.lat = +p.lat; x.lng = +p.lng; x.precise = !!p.precise; x.home = !!p.home; delete x.np; });
+    if (p && isFinite(p.lat) && isFinite(p.lng)) patch(id, function (x) { if (x.key) return; x.lat = +p.lat; x.lng = +p.lng; x.precise = !!p.precise; x.home = !!p.home; delete x.np; if (area()) x.ar = 1; });
   }
   function undo(id) {
     var x = all().filter(function (y) { return y.id === id; })[0]; if (!x || x.sent || x.key) return false;
@@ -135,6 +140,7 @@
     timer = setTimeout(function () { timer = 0; flush("timer"); }, Math.max(1500, Math.min(5 * 60e3, ms)));
   }
   function spoke() { try { return !!W.EXTRAS.ghostOn(); } catch (e) { return false; } }   // Spökläge, also when it came on after the tap
+  function area() { return (PN.s || {}).prec === "area"; }   // "Område": my pin is rough. x.ar = it was on at the tap (then only a bar that I picked myself is exact); chosen after the tap it counts too
   function isOld(x, t) { return !noLate && !!(x.key || x.np || (x.k && (x.ghost || spoke())) || t - x.at > FRESH); }   // a hidden "Annat" goes this way too: the normal way has no "hidden"
   // the net is there (online, a good poll, the app opens): do not wait for the back-off after a network error. Other waits stay.
   function held(x, t, why) { return (x.next || 0) > t && !(x.hold === "net" && /^(online|poll|visible|start|tap)$/.test(why || "")); }
@@ -241,7 +247,7 @@
     if (x.sent && !srv().me && t - bootAt < 20e3) return false;   // the page just opened: wait for the first map poll, it may know
     var first = x.sent, ghost = !!x.ghost; mark(x, t);
     if (spoke()) ghost = true;
-    var it = { id: x.id, kind: x.k, at: x.at, lat: x.lat, lng: x.lng, precise: !!x.precise, home: !!x.home, ghost: ghost, quiet: came > 0 || q.length > 1 };
+    var it = { id: x.id, kind: x.k, at: x.at, lat: x.lat, lng: x.lng, precise: !!x.precise && !(area() && !x.ar), home: !!x.home, ghost: ghost, quiet: came > 0 || q.length > 1 };
     log("send", { k: x.k, why: why });
     return Promise.resolve(x.k ? sendOther(it) : sendBeer(it)).then(function (r) {
       var k = r && r.kind;
@@ -268,7 +274,8 @@
 
   // the queue is empty: "4 kom fram" with a check on the line, for 5 s from the moment the person looks
   function finish() {
-    if (inNow) { inNow = false; try { PN.home.drinksIn(); } catch (e) {} }   // "Jag är hemma" went out before these drinks: once more (js/hemma.js)
+    // js/hemma.js: "Jag är hemma" went out before these drinks: once more. Tapped AFTER it, and no answer came (keep): I am out again, never "hemma" a second time
+    if (inNow) { var at = inNow; inNow = 0; try { PN.home.drank(at); } catch (e) {} }
     if (count()) return;
     if (PN.later && PN.later.list().length) PN.later.flush("drinks");   // "Hemma" waits for my drinks
     if (!came) return;

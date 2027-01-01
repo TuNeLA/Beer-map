@@ -147,6 +147,7 @@
       googleOk: "✅ Google ä kopplat. Kontot ä sparat!",
       logoutTitle: "🚪 Logga ut",
       logoutSaved: "Du loggas ut på den här enheten. Logga in igen när du vill mä {0}.",
+      logoutWait: "Väntar på nät: {0}. Loggar du ut nu utan nät försvinner det.",
       logoutUnsaved: "⚠️ Kontot ä INT sparat. Loggar du ut ä grupper, medaljer å historik borta för alltid – ingen kan få tillbaka dem.",
       logoutGo: "🚪 Logga ut",
       logoutAnyway: "Logga ut ändå",
@@ -232,6 +233,7 @@
       googleOk: "✅ Google is linked. Your account is saved!",
       logoutTitle: "🚪 Log out",
       logoutSaved: "You are logged out on this device. Log in again any time with {0}.",
+      logoutWait: "Waits for the network: {0}. If you log out now with no signal, it is gone.",
       logoutUnsaved: "⚠️ The account is NOT saved. If you log out, groups, medals and history are gone for good – nobody can get them back.",
       logoutGo: "🚪 Log out",
       logoutAnyway: "Log out anyway",
@@ -645,11 +647,17 @@
   function openSave() { sheet(T("saveTitle"), stored() && !saved() ? "auto" : "login"); }
   function openLogin() { sheet(T("loginTitle"), "login", { forceLogin: true }); }
   function openChange() { if (saved()) sheet(T("changeTitle"), "change"); }
+  // "2 drycker, Hemma, Blockeringen" = what waits for the net on this phone. "" = nothing
+  function waiting() {
+    var l = [], n = 0; try { n = window.OUTBOX.count(); } catch (e) {} if (n) l.push(I.L(n === 1 ? "1 dryck" : n + " drycker", n === 1 ? "1 drink" : n + " drinks"));
+    try { l = l.concat(window.LATER.words()); } catch (e) {} return l.join(", ");
+  }
   function logout() {
     if (!A) return;
     var isSaved = saved();
     A.openSheet(T("logoutTitle"), function (body) {
       body.appendChild(el("p", { class: isSaved ? "acct-p" : "acct-warn acct-logout-warn", text: isSaved ? T("logoutSaved", mask(savedEmail())) : T("logoutUnsaved") }));
+      var wait = waiting(); if (wait) body.appendChild(el("p", { class: "acct-warn acct-logout-wait", text: T("logoutWait", wait) }));
       var row = el("div", { class: "row", style: "margin-top:12px" });
       if (isSaved) row.appendChild(btn(T("cancel"), "", function () { A.closeSheet(); }));
       else if (on()) row.appendChild(btn(T("logoutSaveFirst"), "btn-amber", function () { body.innerHTML = ""; flow(body, "auto", {}); }));
@@ -661,7 +669,9 @@
     var c = client();
     var unsub = window.PUSH && window.PUSH.supported && window.PUSH.supported() && A && A.PUSH_ON
       ? Promise.race([Promise.resolve(window.PUSH.disable(A.rpc)).catch(function () {}), new Promise(function (r) { setTimeout(r, 3000); })]) : Promise.resolve();
-    unsub.then(function () { return c ? call(function () { return c.auth.signOut({ scope: "local" }); }) : null; }).then(function () {
+    // What still waits on this phone (the end of my walk, "Hemma", a block: js/later.js; drinks: js/outbox.js) goes out first, at most 4 s. After the log-out it is gone
+    var sent = Promise.race([Promise.all([window.LATER, window.OUTBOX].map(function (Q) { return Promise.resolve().then(function () { return Q && Q.flush("online"); }).catch(function () {}); })), new Promise(function (r) { setTimeout(r, 4000); })]);
+    Promise.all([unsub, sent]).then(function () { return c ? call(function () { return c.auth.signOut({ scope: "local" }); }) : null; }).then(function () {
       // mapfix5 B11: where I was (the saved camera, the last own fix) leaves the phone too; app-map.js stops saving the camera
       try { document.dispatchEvent(new CustomEvent("pn:forget-place")); } catch (e) {}
       [AUTH_KEY, AUTH_KEY + "-user", AUTH_KEY + "-code-verifier", "olnu.uid", "olnu.acct.prev", PEND_KEY, GROUP_KEY, NUDGE_KEY, "olnu.cam", "olnu.lastFix"].forEach(function (k) { lsSet(k, null); });

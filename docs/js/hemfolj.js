@@ -18,7 +18,7 @@
   var U = window.U, I = window.I18N;
   var A = null, off = false, P = null, pollAt = 0, pollBusy = false, tick = null;
   var mine = null, track = null, layers = {}, seenNew = {}, seenHome = {}, wantFly = null;
-  var LS_SEEN = "olnu.walkSeen", LS_MINE = "olnu.walkMine", POLL_MS = 60000, FAST_MS = 10000, PING_MS = 15000, MOVE_M = 10;
+  var LS_SEEN = "olnu.walkSeen", LS_MINE = "olnu.walkMine", LS_BACK = "olnu.walkBack", POLL_MS = 60000, FAST_MS = 10000, PING_MS = 15000, MOVE_M = 10;
   var CODES = ["no_viewers", "too_many", "invalid_home", "slow_down", "walk_not_found", "invalid_position", "not_member", "not_authenticated"];
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
@@ -64,6 +64,7 @@
       pollBusy = false;
       if (r.error) return;
       P = A.parseData(r.data);
+      gone(P.mine || null);
       onMine(P.mine || null);
       draw(); notify(); banner();
       try { A.updateCounts(); } catch (e) {}
@@ -178,8 +179,16 @@
   function ended() { paused = mine && mine.live ? mine : null; onMine(null); }
   function goOn(id) {
     var m = paused; paused = null; if (mine && mine.live) return;
+    U.ls.setJSON(LS_BACK, { id: id, at: Date.now() });
     if (m) { m._ending = false; onMine(m); } else U.ls.setJSON(LS_MINE, { id: id, at: Date.now() });
     poll(true);
+  }
+  // SAFETY (1 Jan 2027, review 2): that "hemma" can have reached the server before "Ångra". Then the walk HAS ended: nobody follows me, the walk alarm is
+  // off and the group reads "hemma". Each answer of the server is checked for it, also after a restart. js/hemma.js tells me and the group.
+  function gone(m) {
+    var b = U.ls.getJSON(LS_BACK, null), same = !!m && !!b && String(m.id) === String(b.id); if (!b) return;
+    if (same && m.live) { if (Date.now() - b.at > 60e3) U.ls.del(LS_BACK); return; }   // it goes on. After a minute nothing is on its way any more
+    U.ls.del(LS_BACK); if (!m || same && m.end_reason === "home") try { window.PN.home.walkGone(); } catch (e) {}
   }
   function keptId() { var k = mine ? null : U.ls.getJSON(LS_MINE, null); return k && k.id && Date.now() - k.at < 2 * 3600e3 ? k.id : null; }   // 2 h: the server ends a walk then
   function startTrack() {

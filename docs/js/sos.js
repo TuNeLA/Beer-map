@@ -124,11 +124,18 @@
 
   /* ---------- the sender ---------- */
   function open(o) {
+    if (me && me.shut) shutMe();
     if (me) return;
     me = { step: "ask", p: here(), n: -1, groups: null, off: null, heard: [], told: null, via: (o && o.via) || "" };
     log({ act: "open", p: me.p.kind });
     paintMe(); locate(true, moved);
     PN.home.groups().then(function (g) { if (!me || !g) return; me.groups = g; if (me.step === "ask") paintMe(); });   // no answer: never say "no group"
+  }
+  // "Stäng" while my friends do not know where I am now: only the card goes. The phone looks on (moved(): 8 tries) and sends a better place as with an open card.
+  function closeMe() {
+    var S = me; if (!S) return;
+    if (!S.told || S.told.kind === "now" || (S.looks | 0) >= 8) { shutMe(); return; }
+    S.shut = true; clearInterval(S.iv); S.off();
   }
   function shutMe() { if (!me) return; clearInterval(me.iv); clearTimeout(me.again); clearTimeout(me.more); me.off(); me = null; }
   function moved() {   // a new fix came, or the phone found none
@@ -175,6 +182,7 @@
   }
   var c112 = function (cls) { var b = PN.alarm.call112(); if (cls) b.cls = cls; return b; };
   function paintMe() {
+    if (me.shut) return;
     var s = me.step, o = null;
     if (s === "ask" && me.groups && !me.groups.length) { me.step = s = "none"; me.why = "nogroup"; }
     if (s === "ask" && me.card) {   // only the words change: the button is never replaced under a finger that is on it
@@ -184,7 +192,7 @@
       btns: [{ t: L("Skicka SOS", "Send SOS"), icon: "sos", cls: "hot big", fn: function () { send(); } }, c112(), { t: L("Avbryt", "Cancel"), cls: "txt", fn: shutMe }] };
     else if (s === "send") o = { kind: "sos", icon: "sos", title: L("Skickar SOS …", "Sending SOS …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
     else if (s === "sent") o = { kind: "sos", icon: "check", title: reached(), sub: L("Kl ", "At ") + hhmm(me.at) + ". " + (me.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(me.told || me.p, true)), body: [feed(me)],
-      btns: [c112(), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: function () { okay(); } }, { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
+      btns: [c112(), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: function () { okay(); } }, { t: L("Stäng", "Close"), cls: "txt", fn: closeMe }] };
     else if (s === "ok") o = { kind: "sos", icon: "check", title: L("Säger till gruppen …", "Telling the group …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
     else if (s === "okno") o = { kind: "sos", icon: "warn", title: L("Gruppen vet det inte än", "Your group does not know it yet"), sub: L("De tror att du behöver hjälp. Ring eller skriv till dem. Vi försöker igen så länge den här rutan är öppen.", "They think that you need help. Call them or write to them. We keep trying while this box is open."),
       btns: [{ t: L("Försök igen nu", "Try again now"), icon: "refresh", cls: "pri big", fn: function () { okay(); } }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
