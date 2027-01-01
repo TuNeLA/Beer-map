@@ -53,7 +53,7 @@ test("a bar's Lantmäteriet house is drawn one time, with a flat roof for the li
 test("a long jump: the plain blocks come back at once; a normal move does not touch them", () => {
   for (const [answer, calls, on] of [["far", [["olnu-houses-far", 24]], false], [true, [], true], [false, [], true]]) {
     const log = [], m = { getZoom: () => 16, getLayer: () => ({}), setLayerZoomRange: (id, a, b) => log.push([id, b]) };
-    const scope = { roofsOn: true, rfT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, houseCol: () => "#8b87b0", DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
+    const scope = { roofsOn: true, rfT: 0, rfN: 7, lmList: [1], lmKey: 1, HOUSE_Z: 15, HOUSE: {}, houseCol: () => "#8b87b0", colNow: "#8b87b0", DARKISH: {}, cur: () => "mb-dusk", isStd: () => false, glMap: () => null, setTimeout: () => 1, clearTimeout() {},
       map: { getCenter: () => ({ lng: 15.2, lat: 60.15 }) }, window: { HOUSES3D: { Z_MIN: 14.3, check: () => true, ensure: () => true, feed: () => answer } } };
     const f = loadFunctions(["roofs", "showRoofs", "roofsIdle"], scope); f.roofs(m);
     assert.deepEqual(log, calls, String(answer)); assert.equal(f.ctx.roofsOn, on);

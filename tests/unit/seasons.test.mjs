@@ -50,9 +50,9 @@ test("seasons: New Year 31 Dec 18:00 – 1 Jan 03:00; fireworks from 00:00, no g
   const m = at("2027-01-01T00:00"); assert.equal(m.map.fireworks, true); assert.equal(m.tap, "newyear");
   assert.equal(m.map.fwStart, S._wallMs("2027-01-01T00:00"));
   const late = at("2027-01-01T02:59"); assert.equal(late.map.fireworks, true); assert.equal(late.map.fwStart, S._wallMs("2027-01-01T00:00"));
-  // owner 1 Jan 2027 ("You can still have some fireworks"): New Year's Day keeps the party look, and the fireworks come back 17-24
+  // owner 1 Jan 2027 ("You can still have some fireworks"): New Year's Day keeps the party look, and the fireworks come back 15-24 (it is dark in Ludvika from about 15:30)
   const after = at("2027-01-01T03:00"); assert.equal(after.key, "newyear"); assert.equal(after.map.fireworks, false);
-  const eve = at("2027-01-01T17:05"); assert.equal(eve.map.fireworks, true); assert.equal(eve.map.fwStart, S._wallMs("2027-01-01T17:00"));
+  assert.equal(at("2027-01-01T14:55").map.fireworks, false); const eve = at("2027-01-01T15:05"); assert.equal(eve.map.fireworks, true); assert.equal(eve.map.fwStart, S._wallMs("2027-01-01T15:00"));
   const d2 = at("2027-01-02T00:00"); assert.equal(d2.key, "xmas"); assert.equal(d2.map.fireworks, false);
 });
 
