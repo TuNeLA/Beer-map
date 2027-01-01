@@ -62,21 +62,25 @@ function at(o, z) {   // the opacity at a zoom (linear between the stops: enough
   for (let i = 2; i < s.length; i += 2) if (z <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (z - s[i - 2]) / (s[i] - s[i - 2]);
   return s[s.length - 1];
 }
+const num = (k, f) => +(new RegExp("\\b" + k + " = ([\\d.]+)").exec(f) || [])[1];
+function KOM() {   // the kommun number: its zoom range and its opacity, as js/zones.js adds it
+  const off = num("Z_TOWN", Z) || num("Z_OFF", Z), src = /id: L_KT,[\s\S]*?minzoom: ([^,]+), maxzoom: ([^,]+),[\s\S]*?"icon-opacity": (\[.*?\]) \}/.exec(Z), ev = (s) => Function("Z_KOM", "Z_TOWN", "Z_OFF", "return " + s)(num("Z_KOM", Z), off, off);
+  return { off, minzoom: ev(src[1]), maxzoom: ev(src[2]), o: ev(src[3]) };
+}
 const inR = (l, z) => z >= (l.minzoom || 0) && z < (l.maxzoom == null ? 24 : l.maxzoom);
-test("zoom 5.2: the county chip hands over to the county label at full strength (old: both 0)", () => {
+test("zoom 5.2 and 6.6: county chip, county label, kommun chips: always a number at 75 % or more (old: 0 at 5.2, 30 % at 6.6)", () => {
   const end = ["interpolate", ["linear"], ["zoom"], 5.35, 1, 5.7, 0], r37 = ["interpolate", ["linear"], ["zoom"], 4.2, 0, 4.38, 1, 5.35, 1, 5.7, 0];   // the label today, and with the waiting release (R-37)
   for (const own of [end, r37]) {
-    const l = fade({ "olnu-zl-lblc": { type: "symbol", minzoom: 3.8, maxzoom: 4.2, o: undefined }, "olnu-zl-lbl": { type: "symbol", minzoom: 4.2, maxzoom: 5.75, o: own } });
-    for (let z = 4.0; z < 5.3; z += 0.02) {
+    const l = fade({ "olnu-zl-lblc": { type: "symbol", minzoom: 3.8, maxzoom: 4.2, o: undefined }, "olnu-zl-lbl": { type: "symbol", minzoom: 4.2, maxzoom: 5.75, o: own }, "olnu-zk-lbl": { type: "symbol", ...KOM() } });
+    for (let z = 4.0; z < 9.9; z += 0.02) {
       const best = Math.max(...Object.keys(l).filter((k) => inR(l[k], z)).map((k) => at(l[k].o, z)));
-      assert.ok(best > 0.99, "zoom " + (z + 1).toFixed(2) + ": the strongest number is at " + best.toFixed(2));
+      assert.ok(best > (z > 5.4 && z < 5.7 ? 0.74 : 0.99), "zoom " + (z + 1).toFixed(2) + ": the strongest number is at " + best.toFixed(2));
     }
   }
 });
 test("zoom 10 to 11: the kommun number stays until the bars with people come (old: gone from 10.1)", () => {
-  const num = (k, f) => +(new RegExp("\\b" + k + " = ([\\d.]+)").exec(f) || [])[1], off = num("Z_TOWN", Z) || num("Z_OFF", Z), hot = num("HOT_ZOOM", read("js/app-core.js"));
-  assert.equal(off, hot, "the zones view ends where the bars with people start");
-  const src = /id: L_KT,[\s\S]*?maxzoom: ([^,]+),[\s\S]*?"icon-opacity": (\[.*?\]) \}/.exec(Z), ev = (s) => Function("Z_KOM", "Z_TOWN", "return " + s)(num("Z_KOM", Z), off), max = ev(src[1]), o = ev(src[2]);
+  const k = KOM(), max = k.maxzoom, o = k.o;
+  assert.equal(k.off, num("HOT_ZOOM", read("js/app-core.js")), "the zones view ends where the bars with people start");
   for (let z = 7.1; z <= 11; z += 0.05) assert.ok(z - 1 < max && at(o, z - 1) > 0.99, "zoom " + z.toFixed(2) + ": the number is at " + at(o, z - 1).toFixed(2));
 });
 
@@ -112,4 +116,13 @@ test("search: with the map over Stockholm the pubs of Stockholm come first, then
   assert.ok(sthlm.findIndex((x) => x[0] === "Gubbpubben") > 1, "a weak match (inside a word) does not jump the queue");
   for (const [c, z] of [[[60.151, 15.19], 14], [[59.3168, 18.072], 6]]) assert.ok(hits(me, c, z).every((h) => !h.here), "my own town, or the whole country in view: as before");
   assert.equal(hits(me, [60.151, 15.19], 14)[0].bar.name, "Pub Ett");
+});
+
+/* ---------- 7. the number of a kommun stands at its town ---------- */
+test("zones: the number of a kommun stands at the town, not in the middle of the forest (old: Ludvika 17 km off, Kiruna 50 km)", () => {
+  const list = loadScript("js/cities.js", { U: { haversine: hav } }).CITIES.list, K = JSON.parse(read("zones/kommuner.json")).features.map((f) => f.properties), by = (n) => K.find((k) => k.n === n);
+  const at2 = (n, c) => { const r = inFile("js/zones.js", ["townAt"], { window: { CITIES: { list }, BARS: { byId: (id) => (id === "b" ? { lat: 59.24, lng: 17.98 } : null) } } }).townAt(by(n), c); return [r[1], r[0]]; };
+  for (const [n, lat, lng] of [["Ludvika", 60.1496, 15.1878], ["Kiruna", 67.8558, 20.2253], ["Stockholm", 59.3293, 18.0686]]) assert.ok(hav(...at2(n), lat, lng) < 500, n + ": " + at2(n));
+  assert.equal(at2("Huddinge", { bar: "b" }).join(), "59.24,17.98", "no town of that name in the list: its busiest bar");
+  assert.equal(at2("Huddinge", {}).join(), by("Huddinge").y + "," + by("Huddinge").x, "nothing known: the middle, as before");
 });

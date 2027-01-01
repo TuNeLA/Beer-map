@@ -199,6 +199,12 @@
     return out;
   }
   /* ds41 zonefr END */
+  // lane locate: the number of a kommun stands at its TOWN (js/cities.js), where the people are, else at its busiest bar, else in the middle of its
+  // area. The middle is often forest: 17 km from the town in Ludvika, 50 km in Kiruna. So at zoom 10 the number of the town was not in view.
+  function townAt(p, c) {
+    var t = null, b = p.b; try { t = (window.CITIES ? window.CITIES.list : []).filter(function (x) { return x.name === p.n; })[0] || (c && c.bar && window.BARS.byId(c.bar)); } catch (e) {}
+    return t && t.lng > b[0] && t.lat > b[1] && t.lng < b[2] && t.lat < b[3] ? [t.lng, t.lat] : [p.x, p.y];
+  }
   function barName(id) { try { var b = window.BARS && window.BARS.byId && window.BARS.byId(id); return b && b.name ? String(b.name).slice(0, 22) : null; } catch (e) { return null; } }
 
   /* ---------- layers ---------- */
@@ -259,7 +265,7 @@
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
         paint: { "icon-emissive-strength": 1 } }, above);   // a1map I-11
       addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_TOWN - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (cls() takes it away when the map stands still at 11 or more)
-        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1 + 0.25, 1, Z_TOWN - 1, 1, Z_TOWN - 1 + 0.35, 0] } }, above);
+        paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1, 1, Z_TOWN - 1, 1, Z_TOWN - 1 + 0.35, 0] } }, above);
       // glmap.js may have added its layers after ours (style reload): keep the labels under the bars
       if (above) [L_LQ, L_LT, L_LC, L_CT, L_KT].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, "olnu-place"); } catch (e) {} });
       ready = true;
@@ -293,7 +299,7 @@
         var kf = [];
         Object.keys(counts.kk).concat(Object.keys(frK).filter(function (k) { return !counts.kk[k]; })).forEach(function (code) {
           var f = byK[code]; if (!f) return; var p = f.properties, c = counts.kk[code] || { n: 0, some: true }, bn = c.bar ? barName(c.bar) : null;
-          kf.push({ type: "Feature", id: f.id, geometry: { type: "Point", coordinates: [p.x, p.y] },
+          kf.push({ type: "Feature", id: f.id, geometry: { type: "Point", coordinates: townAt(p, c) },
             properties: { img: labelImg(m, p.n, countLine(c), bn || null, false, c.n >= 10, frK[p.k]), sk: -(c.n || 1) - (frK[p.k] ? 1000 : 0), k: p.k } });
         });
         var s2 = kf.map(function (f) { return f.properties.img; }).join();
@@ -579,7 +585,7 @@
       if (!isL) { var fp = zonePins(feat); if (fp.length && fitPins(fp)) { stats.fitFr = fp.length; return; } }   // nightmap I-83: its people in view
       if (isL) map.flyTo(bounds.getCenter(), Math.max(Z_KOM + 0.25, Math.min(fz, 9)), { duration: 0.8 });   // into its kommuner
       else if (fz > z + 0.3) map.flyToBounds(bounds, { padding: [12, 12], duration: 0.8 });
-      else map.flyTo(lab ? [feat.properties.y, feat.properties.x] : e.latlng, Math.min(13, Math.max(Z_TOWN + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
+      else map.flyTo(lab ? townAt(feat.properties, counts && counts.kk[feat.properties.k]).slice().reverse() : e.latlng, Math.min(13, Math.max(Z_TOWN + 0.5, z + 2)), { duration: 0.8 });   // already showing the whole kommun: into its bars
     } catch (x) { stats.skip = "err: " + String(x && x.message || x).slice(0, 80); }
   }
   // nightmap I-83: the zone chip (GL label) at a tap point: { kind: "k" | "l", f: the zone feature } or null
@@ -693,6 +699,9 @@
     ".zn-un-map svg{width:20px;height:20px}" +
     "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
+  // lane locate (T9-maps 5): in the zones view the chips of js/mypins.js for "my friends are here" / "I am checked in here" / "open" lay on the friend chip and
+  // on "Du": three signs on one spot. They hide here; a place that I am going to (on my way, a call-out, an event) stays.
+  CSS += "html[data-zones] .mp-pin:is(.mp-friends,.mp-ci,.mp-sel){display:none}";
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
     ".nm-fd{position:absolute;left:0;top:0;transform:translate(-15px,-50%);display:flex;align-items:center;gap:5px;width:max-content;white-space:nowrap;box-sizing:border-box;" +
     "height:30px;padding:0 9px 0 2px;border-radius:15px;background:rgba(10,15,36,.92);border:1.5px solid #3DDC84;color:#3DDC84;cursor:pointer;" +
