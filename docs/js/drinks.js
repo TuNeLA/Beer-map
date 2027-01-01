@@ -256,6 +256,7 @@
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
     try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: h.ghost })) FN.show({}); } catch (e) {}
+    try { if (W.INSTALL1) W.INSTALL1.onBeerAccepted(); } catch (e) {}   // lane start: the home screen question comes after the first Annat too (it waits for a calm moment, once)
   }
   // a drink from before the app was killed: sent now, when the server does not have it (my other_count did not grow)
   function resume() {

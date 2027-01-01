@@ -151,6 +151,7 @@ test("invited people get the guide too: owed from the join, and the first skål 
   assert.equal(p.offers.length, 1); assert.equal(p.offers[0].prio, "social"); assert.ok(p.offers[0].show()); const g = p.up(); assert.equal(g.querySelector("h2").textContent, "Vet när Ludvika Lager går ut");
   assert.match(g.textContent, /Notiser på iPhone kräver att appen ligger på hemskärmen\. Fem tryck\./); assert.match(g.textContent, /till vänster om adressen/); assert.doesNotMatch(g.textContent, /10 sekunder|nere i mitten/);
   p.fire("pn:skal", { id: "2", on: true }); assert.equal(p.offers.length, 1, "once");
+  assert.match(rd("js/drinks.js"), /INSTALL1\.onBeerAccepted\(\)/, "after Annat too: who drinks cider or nothing gets the same question");
 });
 test("never: installed, a desktop, or while the invite page is open; not in the same visit as the question about notices", () => {
   const run = (o) => { const p = guide(o); p.fire("pn:group-joined", { name: "Ludvika Lager" }); p.fire("pn:skal", { id: "1", on: true }); return p; };

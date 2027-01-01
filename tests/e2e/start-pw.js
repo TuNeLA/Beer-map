@@ -118,6 +118,11 @@ const P = {
     const tab = await run({ vp: { width: 390, height: 844 }, init: 'window.PN_BETA = "test";' }); ok(!tab.full && !tab.short && tab.h === 844 && tab.sh === 844 && tab.dock === 844, "glass: a normal tab: no class, 0 px difference", tab);
     const beta = await run({ init: home(true) }); ok(beta.full && beta.short && beta.dock === 879, "glass: beta, on the Home Screen: the page asks for the whole glass; this browser does not give it, so the first half stays", beta);
     const live = await run({ init: home(false) }); ok(!live.full && live.short, "glass: live: nothing new", live);
+    // two pictures for the owner (a drawing of what the phone should do: this browser has no safe area): tonight's half, then the whole glass
+    for (const [n, h, css] of [["12-glass-half", 879, ""], ["13-glass-whole", 926, ":root{--sab:34px !important}"]]) {
+      const x = await open(b, { vp: { width: 428, height: h }, init: home(h === 926), beers: [pin(101, "Lisa"), pin(102, "Oskar")] }); await ready(x.page); if (css) await x.page.addStyleTag({ content: css }); await wait(x.page, 2500); await snap(x.page, n);
+      if (h === 926) ok((await look(x.page)).dock === 926 && !(await look(x.page)).short, "glass: a page as high as the screen: the dock ends at the glass and the first half goes", await look(x.page)); await x.ctx.close();
+    }
   }
 };
 
