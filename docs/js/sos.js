@@ -248,8 +248,9 @@
     S.box.hidden = false;
     l.forEach(function (m) { var p = el("p", "so-msg"); p.appendChild(el("b", "", m.name || L("Någon", "Somebody"))); p.appendChild(el("span", "", short(m.body))); p.appendChild(el("small", "", hhmm(m.at))); S.box.appendChild(p); });
   }
+  // Straight to the server: after a tap js/warm.js answers a chat call from the phone (up to 20 min old): no SOS line in it, or the one of an other friend.
   function msgs(gid, after) {
-    return api().rpc("group_msgs", { p_group_id: gid, p_after_id: after || 0 }).then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : []; }, function () { return []; });
+    return (PN.rpcNet || api().rpc)("group_msgs", { p_group_id: gid, p_after_id: after || 0 }).then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : []; }, function () { return []; });
   }
   function listen(S) {   // the sender: each of my groups in turn, one call every 4 s
     var i = 0; clearInterval(S.iv);

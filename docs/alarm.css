@@ -45,8 +45,8 @@
 .al-two{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--ds-3)}
 .al-two .al-b{padding:var(--ds-2);gap:var(--ds-2);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
 @media (prefers-reduced-motion:no-preference){
-  .al-card{animation:alUp var(--m-5) var(--e-in) backwards}
-  @keyframes alUp{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+  .al-card{animation:alarmIn var(--m-5) var(--e-in) backwards}
+  @keyframes alarmIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
 }
 @media (max-height:620px){.al-card{gap:var(--ds-3);padding-top:var(--ds-4)}.al-b.al-big{min-height:72px}.al-h{font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}}
 
@@ -94,7 +94,7 @@
 .so-112{margin:0;text-align:center;color:var(--ds-muted);font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}
 .so-send .al-ic{position:relative}
 .so-send .al-ic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent;border-top-color:var(--al-c)}
-@media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:soTurn var(--m-8) var(--e-lin) infinite}@keyframes soTurn{to{transform:rotate(360deg)}}}
+@media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:alarmTurn var(--m-8) var(--e-lin) infinite}@keyframes alarmTurn{to{transform:rotate(360deg)}}}
 
 /* ---------- a rough place on the map: a ring (drawn by the map) and these words at its top, never a pin (js/hemfolj.js) ---------- */
 .hf-about{display:grid;place-items:center;overflow:visible}

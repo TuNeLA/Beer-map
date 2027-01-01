@@ -212,7 +212,7 @@ async function open(browser, o = {}) {
       // lane home: the friend's alarm stands in PN.alarm too. It was a sheet: under a photo or the camera nobody saw it, and it was stored as "seen" before it opened.
       const al = await page.evaluate(() => { const o = document.querySelector("#pn-alarm .al-card:not([hidden])"); return o ? { t: o.innerText, has112: !!o.querySelector("a[href='tel:112']") } : { t: "" }; });
       ok("5 viewer alarm: 'Lisa har inte svarat', the last place with its time, 112 on it", /Lisa har inte svarat/.test(al.t) && /kl \d\d:\d\d/.test(al.t) && al.has112, al);
-      await shot(page, "gw-5-viewer-alert");
+      await shot(page, "gw-5-viewer-alert"); S.tick = { v: 1, mine: null, alerts: [], push: [] };   // the alarm lies over everything: the next parts must not get it again
       ok("5 no page errors", errs.length === 0, errs);
       await ctx.close();
     }

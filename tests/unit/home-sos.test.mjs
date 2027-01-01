@@ -95,3 +95,7 @@ test("never a wrong name: two people sent an SOS and nothing says which one this
   assert.match(await see(two), /En vän behöver hjälp/); assert.match(await see([two[1]]), /Lisa behöver hjälp/);
   assert.match(await see(two, { title: "\u{1F198} Ida behöver hjälp!", tag: "olnu-sos-" + (NOW - 180e3), url: "/?sos=60.20000,15.30011", at: NOW }), /Ida behöver hjälp/, "the push says the name");
 });
+test("the friend's card reads the chat from the server, never from the store on the phone (warm.js answers 20 min old lines after a tap)", async () => {
+  const p = phone({ rpc: { group_msgs: { data: [sosLine({ name: "Ida", id: 7 })] } } }), net = []; p.PN.rpcNet = (fn, b) => { net.push(fn); return Promise.resolve({ data: b.p_group_id === "g1" && !b.p_after_id ? [sosLine()] : [] }); };
+  p.PN.sos.link("60.15110,15.18760"); await p.run(1500); assert.match(p.card().textContent, /Lisa behöver hjälp/); assert.ok(net.length >= 2 && net.every((x) => x === "group_msgs")); assert.equal(p.rpcs("group_msgs").length, 0);
+});

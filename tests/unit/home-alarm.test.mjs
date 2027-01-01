@@ -92,3 +92,8 @@ test("Ring Oskar comes first when the group has his number, and never when two p
   const two = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
   one.off(); assert.equal(one.p.card(), null);
 });
+test("alarm.css: no class and no animation name of an other file (js/alive.js also had an 'alUp': the card came in at 60 % size and faded out)", () => {
+  const mine = fs.readFileSync(DOCS + "/alarm.css", "utf8"), rest = fs.readdirSync(DOCS).filter((f) => f.endsWith(".css") && f !== "alarm.css").map((f) => fs.readFileSync(DOCS + "/" + f, "utf8")).concat(fs.readdirSync(DOCS + "/js").filter((f) => f.endsWith(".js")).map((f) => src(f))).join("\n");
+  for (const m of mine.matchAll(/@keyframes ([\w-]+)/g)) assert.ok(!new RegExp("@keyframes\\s+" + m[1] + "\\b").test(rest), "animation " + m[1]);
+  for (const c of new Set([...mine.matchAll(/\.((?:al|so|ca|hm1)-[\w-]+)/g)].map((m) => m[1]))) assert.ok(!new RegExp("\\." + c + "(?![\\w-])[^\\n]{0,80}\\{").test(rest), "class ." + c);
+});
