@@ -89,11 +89,13 @@ async function closeSheet(page) {
   await page.evaluate(() => { const c = document.getElementById("sheet-close"), s = document.getElementById("sheet"); if (c && s && !s.hidden) c.click(); });
   await wait(page, 650);
 }
-// record a tap (or an action) for ms
-async function rec(page, act, ms) {
+// record a tap (or an action) for ms, and on a slow machine until MINF frames with real content (of this pane) are painted, 10 s at most:
+// headless WebKit beside a heavy map test painted not one frame in 1.5 s, and "nothing seen" is not "wrong"
+async function rec(page, act, ms, pane) {
   await page.evaluate(() => window.__saStart());
   await act();
   await wait(page, ms || 1500);
+  await page.waitForFunction(([n, p]) => window.__sa.f.filter((x) => x.top !== undefined && x.vis && x.n > 0 && !x.shell && !x.hold && (!p || x.pane === p)).length >= n, [MINF, pane || ""], { timeout: 10000, polling: 100 }).catch(() => {});
   return page.evaluate(() => window.__saStop());
 }
 // after the first frame with visible content, any frame with body opacity < 1 = a blink
@@ -194,7 +196,7 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
         await closeSheet(page);
       }
       await tap(page, "#btn-settings"); await wait(page, 1200);
-      const r2 = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^Inställningar$"), 1200);
+      const r2 = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^Inställningar$"), 1200, "s");
       const v2 = r2.f.filter((x) => x.pane === "s"), s2 = [...new Set(v2.map((x) => x.sec))];
       ok("AN-04 Inställningar: grouped in its first frame (no regroup after)", v2.length >= MINF && s2.length === 1, { s2 });
       ok("AN-04 no page errors", errs.length === 0, errs.slice(0, 3));
@@ -256,6 +258,16 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
         ok("UX-07 the HUD comes back when the bar sheet is low again", back === "1", back);
       }
       ok("UX-07 no page errors", errs.length === 0, errs.slice(0, 3));
+      // the shared filter in fixed-clock.js: the browser's ResizeObserver notice is no page error (this check was red for it), a real error still is
+      const n0 = errs.length;
+      const seen = await page.evaluate(() => new Promise((res) => {
+        let n = 0, i = 0; const on = (e) => { if (/^ResizeObserver loop/.test(e.message)) n++; }; addEventListener("error", on);
+        const d = document.createElement("div"); d.style.cssText = "position:fixed;left:0;top:0;width:10px;height:10px;opacity:0"; document.body.appendChild(d);
+        new ResizeObserver(() => { if (i++ < 3) d.style.width = (11 + i) + "px"; }).observe(d);
+        const end = Date.now() + 5000; (function look() { if (!n && Date.now() < end) return setTimeout(look, 50); removeEventListener("error", on); d.remove(); setTimeout(() => { throw new Error("sweepA: a real error"); }, 0); setTimeout(() => res(n), 300); })();
+      }));
+      await wait(page, 200);
+      ok("the browser's ResizeObserver notice is not counted as a page error, a real error is", seen > 0 && errs.length === n0 + 1 && /a real error/.test(errs[n0]), { seen, errs: errs.slice(n0) });
       await ctx.close();
     }
     if (part("PR-12")) { // ---- PR-12 Grupper: a failed first my_groups answer is retried once; skeleton, not the error text ----
@@ -311,7 +323,7 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
       await tap(page, "#btn-settings"); await wait(page, 1500);
       for (const [to, lab] of [["s", "Inställningar"], ["p", "Profil"], ["s", "Inställningar"]]) {
         const before = await page.evaluate(() => { const b = document.querySelector("#sheet-body > .pf-tabs"); if (b && !b.__saId) b.__saId = Math.random().toString(36).slice(2, 7); return b ? b.__saId : ""; });
-        const r = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^" + lab + "$"), 900);
+        const r = await rec(page, () => tapText(page, "#sheet-body > .pf-tabs button", "^" + lab + "$"), 900, to);
         const bad = r.f.find((x) => x.bar !== before || x.barOp < 0.99 || x.bo < 0.99 || x.hold || x.n < 2);
         const end = r.f[r.f.length - 1] || {};
         if (part("AN-01")) {

@@ -6,6 +6,8 @@
 // The SAME offset is used in Node (mock data made with Date.now() in d2-helpers / ds-helpers) and in every page (an init
 // script on each new browser context, registered first, so a test's own Date override, ?date= or page.clock still wins).
 // Loaded by: run-all.sh (NODE_OPTIONS --require) and env.js / d2-helpers.js / ds-helpers.js (direct runs). Loads once.
+// Also in the init script: the browser's own notice "ResizeObserver loop completed with undelivered notifications." is not reported as a page
+// error (a size changed inside a size callback, the rest comes in the next frame: no fault; 25 tests had their own filter, 100 had none).
 // A test about a season sets its own date (?date=… test hook, PNSeason._force, page.clock). PN_TEST_NOW=real = the real clock.
 "use strict";
 const DEFAULT_NOW = "2026-11-12T19:00:00Z";
@@ -43,7 +45,8 @@ if (!global.__pnFixedClock) {
     // every browser context gets the same offset first. newContext and newPage both go through Browser._innerNewContext
     // (playwright 1.56). The client classes are not exported: patch the Browser prototype from the first launched browser.
     try {
-      const src = "(" + install.toString() + ")(globalThis, " + off + ");";
+      const src = "(" + install.toString() + ")(globalThis, " + off + ");" +
+        'if (typeof addEventListener === "function") addEventListener("error", function (e) { if (/^ResizeObserver loop /.test(e.message || "")) e.preventDefault(); }, true);';
       const pw = require("playwright");
       const patchBrowser = (br) => {
         const P = Object.getPrototypeOf(br), inner = P && P._innerNewContext;

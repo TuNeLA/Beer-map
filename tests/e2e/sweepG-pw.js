@@ -81,6 +81,18 @@ const sheetState = (page) => page.evaluate(() => { const s = document.getElement
   const pc = open ? document.querySelector("#sheet-body .pc-page") : null;
   return { open, title: t ? t.textContent.trim() : "", pc: pc ? ((pc.querySelector(".pc-name") || {}).textContent || "") : "", rows: open ? [...document.querySelectorAll("#sheet-body .sg-hn-row")].map((r) => r.textContent.trim()) : [],
     pop: !!document.querySelector(".leaflet-popup") }; });
+// A tap on a GL pill: first wait until the map has DRAWN this bar under the finger (WebKit without a graphics card: seconds after the data is there;
+// a tap before that hits the empty map and nothing opens), then tap, then wait for the thing itself (max 8 s). why = for the FAIL line.
+async function glTap(page, id, x, y, until) {
+  const at = await page.evaluate(() => { const r = __map.getContainer().getBoundingClientRect(); return [r.left, r.top]; });
+  const drawn = await page.waitForFunction(([id, x, y]) => { const g = BASEMAP.mapbox().getMapboxMap();
+    return g.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]).some((f) => f.layer.id === "olnu-bar-full" && String(f.properties.id) === id); }, [id, x - at[0], y - at[1]], { timeout: 20000, polling: 100 }).then(() => true, () => false);
+  await page.mouse.click(x, y);
+  const t0 = Date.now(), open = await page.waitForFunction(until, null, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+  await wait(page, 400);   // the sheet slides in
+  return { drawn, open, ms: Date.now() - t0 - 400, why: open ? undefined : await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { tap: GLBARS.stats && [GLBARS.stats.taps, GLBARS.stats.lastTap, GLBARS.stats.tapHow], calm: window.CALM && CALM._state && CALM._state(), top: e && (e.id || String(e.className)).slice(0, 40) }; }, [x, y]) };
+}
+const SHEET = () => { const s = document.getElementById("sheet"); return !!(s && !s.hidden); };
 const closeAll = (page) => page.evaluate(() => { try { __map.closePopup(); } catch (e) {} const c = document.getElementById("sheet-close"); const s = document.getElementById("sheet"); if (c && s && !s.hidden) c.click(); });
 
 /* ---------- faces: T-18 ---------- */
@@ -95,9 +107,9 @@ async function partFaces(b) {
     return el ? [...el.querySelectorAll(".cm-faces [data-fi]")].map((e) => e.getAttribute("data-fi")) : null; }, PIT);
   ok("T-18 GL: the hidden marker has the face nodes the GL tap is sent to", dom && dom.length === 4, dom);
   const f0 = fp.find((q) => /data-fi="0"/.test(q.sel));
-  if (f0) { await page.mouse.click(o.x + (f0.l + f0.r) / 2 - 3, o.y + (f0.t + f0.b) / 2); await wait(page, 1500); }
+  const t1 = f0 ? await glTap(page, PIT, o.x + (f0.l + f0.r) / 2 - 3, o.y + (f0.t + f0.b) / 2, SHEET) : null;
   let st = await sheetState(page);
-  ok("T-18 GL: a tap on a face of a 4-friend bar opens 'Här nu' (not the bar card)", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, st);
+  ok("T-18 GL: a tap on a face of a 4-friend bar opens 'Här nu' (not the bar card)", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, { t1, st });
   await shot(page, (WK ? "wk-" : "") + "t18-har-nu");
   ok("T-18 'Här nu' lists the friends in face order (pins, then the check-in)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[3]) && /Incheckad/.test(st.rows[3]), st.rows);
   await page.evaluate(() => { const r = document.querySelector("#sheet-body .sg-hn-row"); if (r) r.click(); }); await wait(page, 1500);
@@ -107,9 +119,9 @@ async function partFaces(b) {
   await page.evaluate((ll) => __map.setView(ll, 17, { animate: false }), [PARMA[0] - 0.0002, PARMA[1]]); await wait(page, 1500);
   const pm = await page.evaluate(() => { const v = GLBARS._view() || []; const x = v.find((q) => /Parma/.test(q.name || "")); return x ? GLBARS._parts(x.id) : null; });
   const mf = pm ? pm.parts.find((q) => /data-fi="0"/.test(q.sel)) : null;
-  if (mf) { await page.mouse.click(o.x + (mf.l + mf.r) / 2, o.y + (mf.t + mf.b) / 2); await wait(page, 1500); }
+  const t2 = mf ? await glTap(page, "x-la-parma-ludvika", o.x + (mf.l + mf.r) / 2, o.y + (mf.t + mf.b) / 2, () => { const s = document.getElementById("sheet"); return !!(s && !s.hidden && document.querySelector("#sheet-body .pc-page .pc-name")); }) : null;
   st = await sheetState(page);
-  ok("T-18 GL: a tap on the one friend's face opens her profile (Maja), not the bar card", /Maja/.test(st.pc) && !st.pop, { st, mf });
+  ok("T-18 GL: a tap on the one friend's face opens her profile (Maja), not the bar card", /Maja/.test(st.pc) && !st.pop, { t2, st, mf });
   await shot(page, (WK ? "wk-" : "") + "t18-profile");
   await closeAll(page); await wait(page, 800);
   // one click router: with a bar pop-up open, a tap on a face only closes the pop-up

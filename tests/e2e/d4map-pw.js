@@ -190,9 +190,12 @@ function barInView(page, k) {
         const m = L.marker(__map.getCenter(), { icon: L.divIcon({ className: "d4-pin", html: '<div class="d4-in" style="width:30px;height:30px;background:#fff"></div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 99999 }).addTo(__map);
         window.__d4m = m; const r = m.getElement().querySelector(".d4-in").getBoundingClientRect(); return { x: r.left + 15, y: r.top + 15 };
       });
-      await page.mouse.move(pt.x, pt.y); await page.mouse.down(); await wait(page, 200);
+      await page.mouse.move(pt.x, pt.y); await page.mouse.down();
+      // wait for the value, not for 200 ms: with no graphics card a frame can take 0.3 s, and the press animation stands still that long ("1")
+      const sc = (re) => page.waitForFunction((x) => new RegExp(x).test(getComputedStyle(document.querySelector(".d4-in")).scale), re, { timeout: 3000, polling: 50 }).catch(() => {});
+      await sc("^0\\.9");
       const s = await page.evaluate(() => { const e = document.querySelector(".d4-in"); return { scale: getComputedStyle(e).scale, tr: e.closest(".leaflet-marker-icon").style.transform !== "" }; });
-      await page.mouse.up(); await wait(page, 200);
+      await page.mouse.up(); await sc("^(none|1)$");
       const s2 = await page.evaluate(() => getComputedStyle(document.querySelector(".d4-in")).scale);
       ok(/^0\.9/.test(s.scale) && s.tr, "fix 9: a pressed map pin's child scales to ~0.92 (the marker keeps its own inline transform)", s);
       ok(s2 === "none" || s2 === "1", "fix 9: back to full size after the finger lifts", s2);
