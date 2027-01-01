@@ -19,7 +19,7 @@
   var MAX = 10, SET = 5, FRESH = 10 * 60e3, COOL = 10 * 60e3, LEASE = 20e3, SKEW_OK = 5e3, SETTLE = 30e3, DONE_MS = 5e3;
   var KINDS = { rom: 1, vin: 1, cider: 1, drink: 1, shot: 1, whisky: 1, annat: 1, grogg: 1, bubbel: 1 };
   var tab = Math.random().toString(36).slice(2, 10), mem = null, live = false, sendBeer = null, busy = false, timer = 0, bootAt = Date.now();
-  var noLate = false, noLog = false, came = 0, doneN = 0, doneT = 0, trail = [];
+  var noLate = false, noLog = false, came = 0, doneN = 0, doneT = 0, inNow = false, ended = 0, trail = [];
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function now() { return Date.now(); }
@@ -46,7 +46,7 @@
   function list() { var n = night(now()); return all().filter(function (x) { return !flying(x) && night(x.at) === n; }).sort(function (a, b) { return a.at - b.at; }); }
   function count() { return list().length; }
   function patch(id, f) { var q = all(); q.forEach(function (x) { if (x.id === id) f(x); }); save(q); }
-  function drop(ids, why) { ids = [].concat(ids); save(all().filter(function (x) { return ids.indexOf(x.id) < 0; })); log("drop", { why: why, n: ids.length }); cap(); }
+  function drop(ids, why) { ids = [].concat(ids); save(all().filter(function (x) { return ids.indexOf(x.id) < 0; })); log("drop", { why: why, n: ids.length }); cap(); if (/^(ok|landed|dedupe)$/.test(why)) inNow = true; }
   function cap() { try { if (W.X8 && W.X8.cap) W.X8.cap(); } catch (e) {} }
 
   // o = { kind, lat, lng, precise, home, noPlace, ghost, at, sentAt }. No place (a cellar) = it still counts, with no pin.
@@ -67,6 +67,7 @@
     var x = make(o); x.told = 1;   // the person has read "sparad": when it arrives, he hears that too
     if (o.sentAt > 0) { x.sent = +o.sentAt; x.end = now(); x.tries = 1; x.next = now() + backoff(1); x.hold = "net"; }
     save(all().concat(x)); tapped(x.k, x.at); log("keep", { k: x.k, n: count() });
+    try { PN.home.drank(x.at); } catch (e) {}   // "Jag är hemma" and then a drink = out again (js/hemma.js)
     return kept(x);
   }
   function kept(x) {
@@ -93,7 +94,7 @@
   }
   // A tap on a good network: written down before it goes out, gone when the answer is in. keep(id) = the answer did not come.
   function begin(o) { var x = make(o); x.sent = x.at; x.fly = now() + 25e3; save(all().concat(x)); return x.id; }
-  function end(id) { if (id && all().some(function (x) { return x.id === id; })) drop(id, "done"); }
+  function end(id) { var x = id && all().filter(function (y) { return y.id === id; })[0]; ended = x ? x.at : 0; if (x) drop(id, "done"); }
   function keep(id) {
     var x = all().filter(function (y) { return y.id === id; })[0]; if (!x) return null;   // judged meanwhile (the phone slept): nothing to say
     patch(id, function (y) { delete y.fly; y.end = now(); y.tries = 1; y.next = now() + backoff(1); y.hold = "net"; y.told = 1; });
@@ -265,6 +266,7 @@
 
   // the queue is empty: "4 kom fram" with a check on the line, for 5 s from the moment the person looks
   function finish() {
+    if (inNow) { inNow = false; try { PN.home.drinksIn(); } catch (e) {} }   // "Jag är hemma" went out before these drinks: once more (js/hemma.js)
     if (count()) return;
     if (PN.later && PN.later.list().length) PN.later.flush("drinks");   // "Hemma" waits for my drinks
     if (!came) return;
@@ -299,7 +301,7 @@
   }
 
   W.OUTBOX = PN.outbox = {
-    bind: bind, add: add, place: place, begin: begin, end: end, keep: keep, undo: undo, list: list, count: count, flush: flush, tapAt: tapAt, times: times,
+    bind: bind, add: add, place: place, begin: begin, end: end, keep: keep, undo: undo, list: list, count: count, flush: flush, tapAt: tapAt, times: times, endedAt: function () { return ended; },   // the time of the tap whose answer is in right now
     done: function () { return doneN; }, sending: function () { return busy; },
     _s: function () { return { q: all(), trail: trail.slice(), busy: busy, noLate: noLate, came: came }; }
   };

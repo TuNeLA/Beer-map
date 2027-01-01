@@ -13,6 +13,8 @@
    - It is sent at once (the phone locks in the next second). "Ångra" on the card takes it back AND tells the group, because the push
      can not be called back.
    - No network: it is kept on the phone (olnu.homeSaid, .todo) and sent when the signal is back, until 05:00. The card says so.
+   - Drinks that wait for the net (js/outbox.js) go out after "hemma". The server had no night before them, and a drink that arrives
+     shows my pin again. So "hemma" goes once more when they are in: drinksIn(). A drink that I tap AFTER "hemma" = out again: drank().
    - The end of a live walk never waits in .todo: js/later.js keeps it on its own paper. So a restart of the app, a new drink or a new
      check-in can not lose it. Without it the friends go on following, and their alarm starts for a person in bed.
    Doors (no new button on the map): Min kväll (amber and first when it is late), Ta dig hem, the Hem screen, the banner of Följ mig hem,
@@ -21,7 +23,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.homeSaid", A = null, mem, sending = false, ownIkv = false, cardUi = null;
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, ownIkv = false, cardUi = null;
   var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
   var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
 
@@ -135,7 +137,7 @@
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
     var todo = ["mark"];
     if (was.pin) todo.push("pin"); if (b) todo.push("ci"); if (o.push && !o.walk) todo.push("push");
-    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, wid: w && !o.walk ? w.id : null });
+    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, tell: o.push && !o.walk ? 1 : 0, wid: w && !o.walk ? w.id : null });
     quietIkv(IN);
     log({ act: "home", via: via, n: todo.join(",") });
     if (w && !o.walk) { safe(function () { W.LATER.put("walk", { id: w.id }).then(paintCard); }); safe(function () { W.HEMFOLJ._ended(); }); }   // it tries at once; the sharing is over on this phone
@@ -171,10 +173,19 @@
       if (!s.hooks && l.indexOf("mark") < 0) { s.hooks = 1; ls(KEY, s); safe(function () { PN.mods("onStopped", "home", { one: true }); }); }   // medals, points, the squad, the games
       safe(function () { a.updateCounts(); a.refresh(); });
       paintCard();
+      if (more) { more = false; drinksIn(); return; }
       s.fails = n ? (s.fails | 0) + 1 : 0;
       if (n && s.fails < 4) setTimeout(flush, 20000);   // then onPoll tries once a minute, and "online" at once
     }
   }
+
+  function drinksIn() {   // my drinks have just arrived: all of it is safe to send twice
+    var s = said(); if (!s) return;
+    if (sending) { more = true; return; }   // that round started before they were in
+    ["mark", "pin"].concat(s.tell && !(s.told > 0) ? "push" : []).forEach(function (k) { if (s.todo.indexOf(k) < 0) s.todo.push(k); });
+    save(s); flush();
+  }
+  function drank(at) { var s = said(); if (s && at > s.at) save(null); }
 
   /* ---------- the card + undo ---------- */
   function lineNow(o) {
@@ -347,10 +358,14 @@
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
   var API = PN.home = { arrived: arrived, done: done, undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
-    _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = false; chipAt = 0; cardClose(); },
+    drinksIn: drinksIn, drank: drank,
+    _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,
     onPoll: function () { again(); if (said() && said().todo.length) flush(); },
-    onBeerAccepted: function (d, o) { if (said() && !(o && o.queued)) save(null); } };
+    onBeerAccepted: function (d, o) {   // a beer that I had tapped before "hemma" (a slow answer) is no new evening
+      var s = said(); if (!s || (o && o.queued)) return;
+      if (safe(function () { return W.OUTBOX.endedAt(); }, 0) > 0 && W.OUTBOX.endedAt() <= s.at) drinksIn(); else save(null);
+    } };
   W.PNHOME = API;   // for the hook list (js/pn.js)
   if (PN.mod) PN.mod("PNHOME");
 })();

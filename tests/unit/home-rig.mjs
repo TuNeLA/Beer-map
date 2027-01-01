@@ -52,13 +52,13 @@ export function phone(o = {}) {
       if (name === "my_groups") return Promise.resolve({ data: o.groups || [{ id: "g1", name: "Gänget" }, { id: "g2", name: "Jobbet" }] });
       return Promise.resolve({ data: name === "group_msgs" ? [] : { id: 1 } }); },
     invoke: (name, body) => { calls.push({ push: body.event, body, net }); if (!net) return Promise.resolve({ error: { message: "Failed to fetch" } }); return answer(o.push ? o.push : { data: { sent: 4 } }, body); } };
-  const w = { document: doc, navigator: nav, location: { href: "" }, innerHeight: 844, innerWidth: 390, console, Promise, JSON, Math, String, Number, isFinite, parseFloat, parseInt, encodeURIComponent, RegExp, Array, Object, Intl, Date: FakeDate,
+  const w = { document: doc, navigator: nav, location: { href: "" }, innerHeight: 844, innerWidth: 390, console, Promise, JSON, Math, String, Number, isFinite, parseFloat, parseInt, encodeURIComponent, RegExp, Uint8Array, crypto: globalThis.crypto, matchMedia: () => ({ matches: false }), performance: { now: () => now }, Array, Object, Intl, Date: FakeDate,
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
     addEventListener: (t, f) => (on[t] = on[t] || []).push(f), removeEventListener() {},
     setTimeout: (f, ms) => { timers.push({ id: ++tid, at: now + (ms || 0), f }); return tid; }, clearTimeout: (id) => { const i = timers.findIndex((x) => x.id === id); if (i >= 0) timers.splice(i, 1); },
     setInterval: (f, ms) => { timers.push({ id: ++tid, at: now + ms, f, every: ms }); return tid; }, clearInterval: (id) => { const i = timers.findIndex((x) => x.id === id); if (i >= 0) timers.splice(i, 1); },
     I18N: { lang: o.lang || "sv" }, PNI: { svg: () => "" }, PNLOG: { event: (n, p) => log.push([n, p]) },
-    U: { haversine, missing: () => false, next5am: () => new Date(S.end), ls: { del: (k) => store.delete(k), getJSON: (k, d) => (store.has(k) ? JSON.parse(store.get(k)) : d), setJSON: (k, v) => store.set(k, JSON.stringify(v)) } },
+    U: { haversine, missing: () => false, next5am: () => new Date(S.end), errCode: (e) => (e && (e.message || e.code)) || "", ls: { del: (k) => store.delete(k), getJSON: (k, d) => (store.has(k) ? JSON.parse(store.get(k)) : d), setJSON: (k, v) => store.set(k, JSON.stringify(v)) } },
     PNUI: { _ikvRaw: () => ({ d: { mine: ikv } }), setIkv: (v) => { if (w.PN.home && w.PN.home.onIkv(v)) return; log.push(["ikv", v]); ikv = ikv === v ? null : v; } },
     HEMFOLJ: { _mine: () => S.walk, _track: () => ({ fix: null }), _arrive: () => { S.arrived++; }, _ended: () => { S.walk = null; S.ended = (S.ended | 0) + 1; }, onPoll() {} }, GW: { walkHome() {} },
     HOMEZONE: { home: () => (o.home === undefined ? HOME : o.home) }, PRIVACY: { inHome: (a, b) => { const h = o.home === undefined ? HOME : o.home; return !!h && haversine(a, b, h.lat, h.lng) < 200; } },
@@ -77,4 +77,19 @@ export function phone(o = {}) {
     text: () => doc.body.textContent, card: () => doc.body.all().find((e) => e.cls.has("al-card") && !e.hidden) || null,
     btn: (re) => doc.body.all().filter((e) => (e.tagName === "BUTTON" || e.tagName === "A") && re.test(e.textContent))[0] || null };
   return P;
+}
+
+// The phone with the real queue for drinks (js/x8.js, js/outbox.js) and a small server that has the rules of supabase/schema:
+// "hemma" and its push need a night, a drink shows the pin again, 10 minutes between two drinks. s.seq = what reached it, in order.
+export function world(o = {}) {
+  const s = { row: o.row || null, home: null, seq: [] }; let p;
+  const drinks = () => (s.row ? s.row.n + s.row.o : 0), row = () => (s.row = s.row || { n: 0, o: 0, at: 0, stopped: true });
+  const beer = (a) => { const r = row(); if (r.at && p.now() - r.at < 600e3) return { data: { accepted: false, wait_seconds: 60 } }; r.n++; r.at = p.now(); r.stopped = !!a.p_hidden; return { data: { accepted: true, beer_count: r.n } }; };
+  const late = (a) => { const r = row(); r.n += a.p_beers; r.o += Object.values(a.p_others).reduce((x, y) => x + y, 0); return { data: { ok: true, beer_count: r.n, other_count: r.o, drinks: drinks(), before: 0, undo_until: new Date(p.now() + 120e3).toISOString() } }; };
+  const seen = (n, f) => (a) => { s.seq.push(n); return f(a); };
+  p = phone({ files: ["x8", "outbox", "later", "alarm", "hemma", "sos", "care"], ...o, push: (b) => { s.seq.push("push:" + b.event); return { data: { sent: b.event !== "home" || drinks() > 0 ? 4 : 0 } }; },
+    rpc: { post_beer_v2: seen("post_beer_v2", beer), add_late_drinks: seen("add_late_drinks", late), mark_home: seen("mark_home", () => { if (!drinks()) return { data: { ok: false, reason: "no_night" } }; s.home = s.home || p.now(); return { data: { ok: true } }; }), stop_beer: seen("stop_beer", () => { if (s.row) s.row.stopped = true; p.S.beer = null; return { data: null }; }), ...o.rpc } });
+  const w = p.w; Object.assign(w.PN, { myNight: () => ({}), saveNight() {}, tickCooldown() {}, updateCounts() {}, refresh() {} }); w.PN.s.beers = []; w.EXTRAS = { ghostOn: () => false, applyText() {} };
+  w.OUTBOX.bind({ live: true, send: (it) => p.A.rpc("post_beer_v2", { p_hidden: it.ghost }).then((r) => (r.error ? { kind: "net" } : r.data.accepted ? (w.PNHOME.onBeerAccepted(r.data, { queued: true }), { kind: "ok" }) : { kind: "cooldown", wait: r.data.wait_seconds })) });
+  return { p, s, w };
 }

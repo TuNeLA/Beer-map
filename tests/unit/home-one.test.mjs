@@ -2,7 +2,7 @@
 // "Kom alla hem?" named friends who slept safely at home. The real files run in tests/unit/home-rig.mjs (no browser).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { phone, HOME, LA_PARMA } from "./home-rig.mjs";
+import { phone, world, HOME, LA_PARMA } from "./home-rig.mjs";
 import fs from "node:fs";
 import { loadFunctions, DOCS } from "./load.mjs";
 
@@ -82,6 +82,28 @@ test("I have said 'hemma' and it waits: the alarm clock asks no question, it sen
   const p = await offlineHome(); await p.online(true); p.calls.length = 0;
   p.PN.home.question({ walk_id: 5, reminded_at: new Date(p.now()).toISOString() }, { skew: () => 0, tick() {}, call: () => Promise.resolve({}), data: () => null, set() {} }); await p.settle();
   assert.equal(p.card(), null); assert.equal(p.rpcs("walk_end").length, 1);
+});
+const MIN = 60e3, home = async (x) => { await x.p.PN.home.arrived("night", { sure: true }); await x.p.settle(); };
+test("all drinks of the night waited for the net, then 'Jag är hemma': the group is told when the drinks are in (before, 'hemma' was lost)", async () => {
+  const x = world({ online: false, count: 3 }); for (const m of [40, 25, 15]) x.w.OUTBOX.add({ noPlace: true, at: x.p.now() - m * MIN });
+  await home(x); await x.p.online(true); await x.p.run(MIN);
+  assert.ok(x.s.home > 0, "the group list and 'Kom alla hem?' know it"); assert.equal(x.s.row.n, 3); assert.match(x.p.text(), /Gruppen vet att du är hemma/); assert.equal(x.p.PN.home.state().pend, false);
+  const late = x.s.seq.lastIndexOf("add_late_drinks"); assert.ok(x.s.seq.indexOf("push:home", late) > late, "the push goes after the drinks"); const n = x.s.seq.length; x.w.PNHOME.onPoll(); await x.p.run(30 * MIN); assert.equal(x.s.seq.length, n, "then it is quiet");
+});
+test("the last beer at the bar waited for the net: it does not put my pin back after 'Jag är hemma', and the group gets ONE push", async () => {
+  const x = world({ online: false, row: { n: 3, o: 0, at: Date.parse("2026-11-20T23:52:00Z"), stopped: false } }); x.w.OUTBOX.add({ ...LA_PARMA, precise: true, at: x.p.now() - 4 * MIN });
+  await home(x); await x.p.online(true); await x.p.run(2 * MIN);
+  assert.equal(x.s.row.n, 4, "the beer counts"); assert.equal(x.s.row.stopped, true, "no pin at the bar"); assert.equal(x.s.seq.filter((q) => q === "push:home").length, 1); assert.equal(x.p.PN.home.state().home, true);
+});
+test("the net comes while 'hemma' is on its way: the drinks are in after that round started, and it still goes once more", async () => {
+  let open; const x = world({ online: false, count: 1, rpc: { stop_beer: () => new Promise((r) => { open = () => r({ data: null }); }) } }); x.w.OUTBOX.add({ noPlace: true, at: x.p.now() - 20 * MIN });
+  await home(x); await x.p.online(true); await x.p.run(5000); assert.equal(x.s.row.n, 1); assert.equal(x.s.home, null); open(); await x.p.run(1000); assert.ok(x.s.home > 0);
+});
+test("a drink AFTER 'Jag är hemma' = out again, also when it waits for the net; a beer tapped BEFORE it is not", async () => {
+  const x = world({ online: false }); await home(x); await x.p.run(5 * MIN); x.w.OUTBOX.add({ ...LA_PARMA, precise: true }); assert.equal(x.p.PN.home.state().home, false);
+  const y = world(); const id = y.w.OUTBOX.begin({ ...LA_PARMA, precise: true }); await y.p.run(3000); await home(y); await y.p.run(2000); y.w.OUTBOX.end(id); y.w.PNHOME.onBeerAccepted({}, {}); await y.p.run(1000);
+  assert.equal(y.p.PN.home.state().home, true, "a slow answer"); assert.equal(y.s.seq.filter((q) => q === "stop_beer").length, 2, "the pin goes away again");
+  await y.p.run(MIN); y.w.OUTBOX.end(y.w.OUTBOX.begin({ ...LA_PARMA, precise: true })); y.w.PNHOME.onBeerAccepted({}, {}); assert.equal(y.p.PN.home.state().home, false, "a new beer");
 });
 test("the signal comes back after 05:00: nothing old is sent", async () => {
   const p = phone({ online: false });
