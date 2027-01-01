@@ -747,24 +747,26 @@
     var vTick = 0;   // review2: quiet chat -> voices every 30 s
     timer = setInterval(function () { vTick++; if (Date.now() - (window.OLNU_CHAT_AT || 0) < 60000 || vTick % 3 === 0) load(); }, 10000);
     setTimeout(load, 300);
-    // Hold-to-record mic button (max 5 s).
+    // Voice button (max 5 s): hold and lift = send, slide away = throw away, tap = two buttons (js/voicerec.js owns the gesture).
     var mic = null;
     if (!recOK() || !ctx.input) return;
-    mic = A.el("button", { type: "button", class: "af-mic", "aria-label": L("Håll inne för röstskål (max 5 s)", "Hold to record a voice cheers (max 5 s)"), title: L("Håll inne: röstskål", "Hold: voice cheers"), text: "🎙️" });
+    mic = A.el("button", { type: "button", class: "af-mic", "aria-label": L("Röstskål, max 5 sekunder: tryck, eller håll inne", "Voice cheers, max 5 seconds: tap, or hold"), title: L("Håll inne: röstskål", "Hold: voice cheers"), text: "🎙️" });
     ctx.input.insertBefore(mic, ctx.input.lastChild);
-    var rec = null, stream = null, chunks = [], t0 = 0, stopT = null, holding = false, ring = null;
+    var rec = null, stream = null, chunks = [], t0 = 0, stopT = null, holding = false;
+    var ctl = window.VOICEREC.wire(mic, { row: ctx.input, max: VOICE_MAX_MS, start: start, stop: stop, gone: cleanup, toast: function (x) { A.toast(x, { id: "voice" }); } });
     function cleanup() {
       clearTimeout(stopT); stopT = null; mic.classList.remove("rec");
-      if (ring) { ring.remove(); ring = null; }
       if (stream) { try { stream.getTracks().forEach(function (x) { x.stop(); }); } catch (e) {} stream = null; }
     }
     function start(e) {
       if (e) e.preventDefault();
       if (rec || mic.disabled) return;
       // left T-05b: Regler before the mic opens (a recording is never lost to the Regler sheet or to the 15 s timeout)
-      if (window.SAFETY && window.SAFETY.needTerms && window.SAFETY.ensureTerms && window.SAFETY.needTerms("post_voice")) { holding = false; window.SAFETY.ensureTerms(); return; }
+      if (window.SAFETY && window.SAFETY.needTerms && window.SAFETY.ensureTerms && window.SAFETY.needTerms("post_voice")) { holding = false; ctl.off(); window.SAFETY.ensureTerms(); return; }
       holding = true;
-      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
+      var ask = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      ask.catch(function () { ctl.off(); });
+      ask.then(function (s) {
         stream = s;
         if (!holding) { cleanup(); A.toast(L(DIALEKT.v("after.mikrofonen_a_redo", 0, {}, "🎙️ Mikrofonen är redo. Håll inne knappen och prata."), "🎙️ Mic ready. Hold the button and talk.")); return; }
         var mime = pickMime(), opts = { audioBitsPerSecond: 32000 };
@@ -774,9 +776,7 @@
         rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
         rec.onstop = function () { var r0 = rec; rec = null; finish(r0); };
         t0 = Date.now(); rec.start();
-        mic.classList.add("rec");
-        ring = A.el("span", { class: "af-rec-t", text: "5" }); mic.appendChild(ring);
-        var tick = setInterval(function () { if (!ring) { clearInterval(tick); return; } ring.textContent = String(Math.max(0, Math.ceil((VOICE_MAX_MS - (Date.now() - t0)) / 1000))); }, 200);
+        mic.classList.add("rec"); ctl.on();
         stopT = setTimeout(stop, VOICE_MAX_MS);
         window.FX && window.FX.vibrate && window.FX.vibrate(15);
       }, function () { holding = false; A.toast(L("🎙️ Ingen mikrofon. Tillåt mikrofonen i webbläsarens inställningar.", "🎙️ No microphone access."), { err: true }); });
@@ -785,6 +785,9 @@
     function finish(r0) {
       var dur = Date.now() - t0, mime = String((r0 && r0.mimeType) || pickMime() || "audio/webm").toLowerCase().replace(/\s+/g, "");
       cleanup();
+      ctl.ended(function () { post(dur, mime); });
+    }
+    function post(dur, mime) {
       if (dur < 500) { A.toast(L("Håll inne knappen medan du pratar.", "Hold the button while you talk.")); return; }
       var blob = new Blob(chunks, { type: mime });
       if (blob.size > VOICE_MAX_BYTES) { A.toast(L("För långt ljud. Max 5 sekunder.", "Too long. Max 5 seconds."), { err: true }); return; }
@@ -808,11 +811,6 @@
         load();
       }, function () { mic.disabled = false; A.toast(L("Röstskålen gick inte att skicka.", "Could not send."), { err: true }); });
     }
-    mic.addEventListener("pointerdown", start);
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { mic.addEventListener(ev, function () { if (holding || rec) stop(); }); });
-    mic.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    mic.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !rec) start(e); });
-    mic.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") stop(); });
   }
 
   /* ---------- 7. Stad mot stad ---------- */
