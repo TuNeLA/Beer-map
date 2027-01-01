@@ -117,6 +117,12 @@ test("offline: no 'Ingen pizza' when the app could not look; the bars of bars.js
   const p = await a.ask("pitch"); assert.match(p.rows[0].t, /^Pitchers/);
 });
 
+test("a fault in the new part never leaves an empty search: barsearch.js draws its plain list, and the error is reported", async () => {
+  const a = await app(), S = a.win.PN.barsense, list = { innerHTML: "half a list" }, thrown = [], t0 = a.win.setTimeout; a.win.setTimeout = (f) => { try { f(); } catch (e) { thrown.push(e); } };
+  assert.equal(S.paint({ ui: { list }, st: null }), false); assert.equal(list.innerHTML, ""); assert.equal(thrown.length, 1); assert.equal(S.chips({ ui: null }), undefined); a.win.setTimeout = t0;
+  S.paint = () => false; const r = await a.ask("pitch"); assert.match(r.rows[0].t, /^Pitchers/); assert.equal(r.heads.length, 0);   // the old list
+});
+
 test("the rules: two swapped letters are one error; short words must be right; a word is a need from 4 letters", async () => {
   const S = (await app()).win.PN.barsense, n = (await app()).win.BARSEARCH._norm;
   assert.equal(S.edits("prama", "parma", 1), 1); assert.equal(S.edits("pitchers", "picthers", 2), 1); assert.equal(S.edits("abc", "xyz", 1), 2);

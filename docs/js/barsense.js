@@ -397,6 +397,9 @@
   // this text is a need or a town: no street search for it, and Enter keeps the list. loose = also with a typing error
   function knows(q, norm, loose) { return !!parse(q, norm) || !!(loose && meant(norm(q), norm)); }
 
-  (W.PN = W.PN || {}).barsense = { paint: paint, chips: chips, icon: icon, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
+  // a fault in here must never leave an empty search: js/barsearch.js draws its plain list of names, and the error is still reported
+  function guard(f, K) { try { return f(K); } catch (e) { setTimeout(function () { throw e; }, 0); safe(function () { K.ui.list.innerHTML = ""; }); return false; } }
+
+  (W.PN = W.PN || {}).barsense = { paint: function (K) { return guard(paint, K); }, chips: function (K) { safe(function () { chips(K); }); }, icon: icon, knows: knows, parse: parse, meant: meant, edits: edits, nameGap: nameGap, shape: shape, chainKey: chainKey, needWord: needWord, foodHits: foodHits, guesses: guesses, N: N, _reset: function () { got = {}; opened = {}; } };
   if (W.PN.mod) W.PN.mod("barsense");
 })();
