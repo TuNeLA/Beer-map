@@ -100,7 +100,7 @@
     beers.forEach(function (b) {
       if (!b || b.id == null || seen[b.id]) return;
       seen[b.id] = 1;
-      if (!b.friend_name || b.is_mine) return;
+      if (!b.friend_name || b.is_mine || (PN && PN.landing && PN.landing.did(b.id))) return;   // lane people: js/landing.js has shown this friend already
       var age = t - (Date.parse(b.created_at) || 0);
       if (age < -60e3 || age > (first ? BOOT_AGE : FRIEND_AGE)) return;
       if (map && inView(+b.lat, +b.lng)) fresh.push(b);
