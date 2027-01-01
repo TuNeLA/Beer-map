@@ -87,7 +87,13 @@
     return !!(c && +c.at > ms + 60000) || !!(n && +n.lastTap > ms) || q.some(function (x) { return x.at > ms; });
   }
   function again() {   // a new drink or a new check-in after "home" = I am out again
-    var s = said(), c = bar(); if (s && c && +c.at > s.at + 60000) save(null);
+    var s = said(), c = bar(); if (s && c && +c.at > s.at + 60000) outAgain();
+  }
+  // Out again after a "hemma" that the server has: the group list, "Kom alla hem?" and the medals must forget it. unmark_home: a server that
+  // does not have it yet answers "missing", and that counts as done.
+  function outAgain() {
+    var s = said(); save(null); if (!s) return;
+    ls(KEY, { n: s.n, at: Date.now(), undone: 1, mark: s.todo.indexOf("mark") < 0 || sending ? 1 : 0, back: s.told > 0 ? 1 : 0 }); takeBack();
   }
 
   /* ---------- I said it ---------- */
@@ -139,7 +145,8 @@
     var b = bar(), was = { st: ikv(), ci: b ? { id: String(b.id), name: b.name, lat: +b.lat, lng: +b.lng, at: b.at } : null, pin: safe(function () { return !!a.myBeer(); }, false) };
     var todo = ["mark"];
     if (was.pin) todo.push("pin"); if (b) todo.push("ci"); if (o.push && !o.walk) todo.push("push");
-    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, tell: o.push && !o.walk ? 1 : 0, wid: w && !o.walk ? w.id : null });
+    var old = ls(KEY), back = old && old.back && old.n > Date.now() ? 1 : 0;   // the group heard "hemma" tonight and it was not true any more
+    save({ n: night() || Date.now() + 6 * 3600e3, at: Date.now(), via: via, todo: todo, was: was, told: null, back: back, tell: o.push && !o.walk ? 1 : 0, wid: w && !o.walk ? w.id : null });
     quietIkv(IN);
     log({ act: "home", via: via, n: todo.join(",") });
     if (w && !o.walk) { safe(function () { W.LATER.put("walk", { id: w.id }).then(paintCard); }); safe(function () { W.HEMFOLJ._ended(); }); }   // it tries at once; the sharing is over on this phone
@@ -154,7 +161,10 @@
     push: function (a) {
       if (!a.PUSH_ON) return Promise.resolve();
       var s = said(); if (s) { s.may = 1; ls(KEY, s); }   // from now on my friends can have it, also when no answer comes
-      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}; if (s && said() === s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; s.may = 0; ls(KEY, s); } });
+      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}; if (s && said() === s) {
+        s.told = +d.sent > 0 ? d.sent | 0 : 0; s.may = 0; ls(KEY, s);
+        if (!s.told && s.back) { s.back = 0; ls(KEY, s); return tell(L("Nu är jag hemma.", "I am home now.")).then(function (n) { if (said() === s && n > 0) { s.told = n; ls(KEY, s); } }); }   // the server sends this push once a night
+      } });
     }
   };
   function chk(r) { if (r && r.error && !(W.U.missing && W.U.missing(r.error))) throw r; return r; }   // an old server without the function: nothing to send
@@ -188,7 +198,8 @@
     ["mark", "pin"].concat(s.tell && !(s.told > 0) ? "push" : []).forEach(function (k) { if (s.todo.indexOf(k) < 0) s.todo.push(k); });
     save(s); flush();
   }
-  function drank(at) { var s = said(); if (s && at > s.at) save(null); }
+  function drank(at) { var s = said(); if (s && at > s.at && !sofa()) outAgain(); }
+  function sofa() { var f = fix(), h = homeAt(); return !!(f && h && dist(f, h) <= 40 + Math.min(60, f.acc)); }   // one more at my own home is no new evening: I am still home
 
   /* ---------- the card + undo ---------- */
   function lineNow(o) {
@@ -251,7 +262,7 @@
     var on = ended && !o.quiet ? { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } } : {};
     if (on.action) say(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), on);   // the walk has ended and its alarm is off: say it, with the way back in one tap
     else if (!o.silent) say(told ? L("Ångrat. Säger till gruppen …", "Undone. Telling the group …") : L("Ångrat. Du är ute igen.", "Undone. You are out again."));
-    if (was.pin || told) ls(KEY, { n: s.n, at: Date.now(), undone: 1, pin: was.pin && (sent || sending) ? 1 : 0, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
+    ls(KEY, { n: s.n, at: Date.now(), undone: 1, mark: s.todo.indexOf("mark") < 0 || sending ? 1 : 0, back: s.told > 0 || s.may ? 1 : 0, pin: was.pin && (sent || sending) ? 1 : 0, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
     takeBack().then(function (n) {
       if (!told || n === null) return;
       if (n === 0) say(L("Ångrat här, men gruppen tror att du är hemma. Vi försöker igen.", "Undone here, but your group thinks that you are home. We try again."), { ms: 12000, err: true, urgent: 1, action: on.action });
@@ -265,11 +276,12 @@
     if (!r || !r.undone || backing || !live()) return Promise.resolve(null);
     if (!(r.n > Date.now())) { ls(KEY, null); return Promise.resolve(null); }
     backing = true;
-    return Promise.all([r.pin ? a.rpc("show_pin").then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true,
-      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1]).then(function (v) {
+    var step = function (on, fn) { return on ? a.rpc(fn).then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true; };
+    return Promise.all([step(r.pin, "show_pin"),
+      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1, step(r.mark, "unmark_home")]).then(function (v) {
       backing = false; var c = kept(); if (!c) return null;
-      if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = "";
-      ls(KEY, c.pin || c.text ? c : null);
+      if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = ""; if (v[2]) c.mark = 0;
+      var left = c.pin || c.text || c.mark; ls(KEY, left ? c : c.back ? { over: 1, n: c.n, back: 1 } : null);
       if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
       if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
       return v[1];
@@ -394,9 +406,9 @@
     _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,
     onPoll: function () { again(); if (!said()) takeBack(); else if (said().todo.length) flush(); },
-    onBeerAccepted: function (d, o) {   // a beer that I had tapped before "hemma" (a slow answer) is no new evening
+    onBeerAccepted: function (d, o) {   // a beer at home, or one that I had tapped before "hemma" (a slow answer), is no new evening: only my pin goes away again
       var s = said(); if (!s || (o && o.queued)) return;
-      if (safe(function () { return W.OUTBOX.endedAt(); }, 0) > 0 && W.OUTBOX.endedAt() <= s.at) drinksIn(); else save(null);
+      if (sofa() || safe(function () { return W.OUTBOX.endedAt(); }, 0) > 0 && W.OUTBOX.endedAt() <= s.at) drinksIn(); else outAgain();
     } };
   W.PNHOME = API;   // for the hook list (js/pn.js)
   if (PN.mod) PN.mod("PNHOME");
