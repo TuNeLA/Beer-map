@@ -85,6 +85,23 @@
     return window.navigator.standalone === true ||
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   };
+  /* lane start (1 Jan 2027, research R11-start 6.1): the real iOS number. Since iOS 26 Safari writes "iPhone OS 18_x" for ever; its own
+     "Version/27.2" is right. Chrome and the others write the real number after "OS". 0 = not known (a page inside an app). */
+  var OTHER_IOS = /(CriOS|FxiOS|EdgiOS|GSA|OPT|DuckDuckGo)\//;
+  function uaOf(ua) { return ua == null ? navigator.userAgent || "" : ua; }
+  U.iosMajor = function (ua) {
+    ua = uaOf(ua);
+    var v = /Version\/(\d+)/.exec(ua), o = /OS (\d+)_/.exec(ua);
+    if (OTHER_IOS.test(ua)) return o ? +o[1] : 0;
+    return v ? +v[1] : o && +o[1] < 18 ? +o[1] : 0;
+  };
+  // Where "Dela" is. menu = behind the three lines left of the address (27, or not known) · dots = behind the three dots right of it (26) ·
+  // share = a button in the bar at the bottom (25 and older) · top = next to the address (iPad, other browsers)
+  U.iosDoor = function (ua) {
+    ua = uaOf(ua);
+    if (/iPad|Macintosh/.test(ua) || OTHER_IOS.test(ua)) return "top";
+    var n = U.iosMajor(ua); return n === 0 || n >= 27 ? "menu" : n === 26 ? "dots" : "share";
+  };
   // Streak level: 0 normal, 1 HOT STREAK (5–9), 2 MEDEVAC (10+).
   U.level = function (n) { n = n | 0; return n >= 10 ? 2 : n >= 5 ? 1 : 0; };
   // Client-side fallbacks only. The server's wait_seconds is always the authority.

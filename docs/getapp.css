@@ -1,0 +1,14 @@
+/* PintsNow — getapp (lane start, 1 Jan 2027): the install steps of an iPhone, the way out of Messenger (js/getapp.js), the first friend after a
+   join (js/joinfirst.js). The rows are .mn-inst-* (pnds.css). Tokens only, nothing moves. */
+
+/* 1 · the steps: a small drawing of Safari's bar with the right button in a ring, then the rows */
+.ga{display:grid;gap:var(--sp-3);text-align:left}
+.ga-bar{display:flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 5px;border:1px solid var(--ds-border-2);border-radius:var(--r-pill);background:var(--ds-card);box-sizing:border-box}
+.ga-url{flex:1 1 auto;min-width:0;overflow:hidden;text-align:center;text-overflow:ellipsis;white-space:nowrap;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.ga-ring,.ga-f{flex:0 0 32px;display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;border-radius:var(--r-pill);color:var(--ds-muted)}
+.ga-ring{border:2px solid var(--ds-amber);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.ga-bar .pi{width:18px;height:18px}
+.ga-share{justify-content:space-between;padding:0 var(--sp-4)}
+.ga .mn-inst-step,.ga-b .mn-inst-step{min-height:56px;box-sizing:border-box}
+.ga-note,.ga-why,.ga-said{margin:0;text-align:center;text-wrap:balance;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.ga.jn-dim{opacity:.55}

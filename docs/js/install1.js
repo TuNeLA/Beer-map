@@ -5,7 +5,7 @@
      1st open   (not installed, intro not done, no invite card / deep link, a phone) → (sweepB2, T-04) owed: this guide comes after the first ÖL!, not before the intro (was: before the intro)
      2nd night  (they tapped "Fortsätt utan att installera", and it is a later night, 05:00 → 05:00) → the guide once more
      then       never by itself; Inställningar → "Lägg PintsNow på hemskärmen" stays for anyone who wants it.
-   iPhone   Dela → Lägg till på hemskärmen → Lägg till (iOS 26: ⋯ → Dela first) + one line: push only works when installed.
+   iPhone   the steps of js/getapp.js (they follow the real Safari version), no arrow. The lead says why: push only works when installed.
    Android  beforeinstallprompt → ONE primary "Installera appen" (prompt() in the tap); no event yet → ⋮ → Installera app
             → Installera (Samsung Internet: ≡ → Lägg till sida på → Startskärm); a later event switches to the button.
    In-app   (Instagram, Messenger …) → open in Safari/Chrome + Kopiera länk. Desktop (only via show()): the QR code.
@@ -122,6 +122,7 @@
       act.appendChild(h("p", { class: "mn-inst-sub", text: T("inst.btns") }));
       return;
     }
+    if (k === "ios" && iosGuide()) return;   // lane start: the one list of steps (js/getapp.js); the old "ios" branch below waits for the merge with release 26
     if (k === "android") {
       act.appendChild(/SamsungBrowser/i.test(ua())
         ? steps([["inst.sam1", "menu", "inst.sam1s"], ["inst.sam2", "plus", "inst.sam2s"], ["inst.sam3", null, "inst.sam3s"]])
@@ -130,7 +131,6 @@
       var v26 = /OS 26_|Version\/26/.test(ua());
       act.appendChild(steps([v26 ? ["inst.ios1n", "dots", "inst.ios1ns"] : ["inst.ios1", "share", "inst.ios1s"], ["inst.ios2", "plussq", "inst.ios2s"], ["inst.ios3", null, "inst.ios3s"]]));
       act.appendChild(h("p", { class: "mn-inst-push" }, [h("span", { class: "mn-inst-push-i", "aria-hidden": "true", html: ic("bell") }), h("span", { text: T("inst.iospush") })]));
-      if (root && !root.querySelector(".mn-inst-arrow")) root.appendChild(h("span", { class: "mn-inst-arrow" + (v26 ? " mn-inst-arrow-r" : ""), "aria-hidden": "true", html: ic("chev-down") }));
     } else if (k === "inapp") {
       var and = /Android/i.test(ua());
       act.appendChild(h("p", { class: "mn-inst-sub", text: T("inst.inapp", { b: and ? "Chrome" : "Safari" }) }));
@@ -144,6 +144,16 @@
       act.appendChild(h("div", { class: "mn-inst-qrw" }, [qb]));
       try { if (window.QRCode) new window.QRCode(qb, { text: appLink(), width: 200, height: 200, colorDark: "#0a0f1c", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
     }
+  }
+  /* lane start (1 Jan 2027, R11-start 6.1): the steps of THIS iPhone. Release 26 (PN.acct) puts "Gör klart för hemskärmen" first: then the
+     account comes along to the new icon, and the steps are dim until that is done. */
+  function iosGuide() {
+    var PNx = window.PN || {}, G = PNx.getapp, ac = null; if (!G) return false;
+    try { ac = PNx.acct && PNx.acct.canMove() ? PNx.acct : null; } catch (e) {}
+    var l = G.list({ open: ac ? "me" : "" });
+    if (ac) { l.classList.add("jn-dim"); act.appendChild(ac.homeNode(function () { l.classList.remove("jn-dim"); if (root) root.classList.add("pn-home-ok"); })); }
+    act.appendChild(l);
+    return true;
   }
   function mark(how) { var s = state() || { n: 1 }; s.how = how; s.at = Date.now(); if (!s.k) s.k = nightKey(); save(s); }
   function close() {

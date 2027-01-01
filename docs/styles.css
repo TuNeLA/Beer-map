@@ -414,11 +414,6 @@ input.code-inp{text-transform:none;letter-spacing:.35em;font-size:var(--fs-28);t
 /* Install guide */
 .guide-steps{margin:8px 0 0;padding-left:22px;display:grid;gap:10px;line-height:1.45}
 .guide-steps li{padding-left:4px}
-.guide-ico{display:inline-block;padding:0 4px;border-radius:var(--r-sm);background:rgba(255,255,255,.08)}
-.guide-arrow{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9999;
-  font-size:var(--fs-44);line-height:1;color:var(--amber,#f5a623);text-shadow:0 0 12px rgba(245,166,35,.8);pointer-events:none;animation:guideBounce 1s var(--e-io) infinite}
-@keyframes guideBounce{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,10px)}}
-@media (prefers-reduced-motion:reduce){.guide-arrow{animation:none}}
 
 /* ---------- v8: map sources ⓘ button + popover (replaces the wide Leaflet attribution bar) ---------- */
 .attrib-btn{position:fixed;z-index:999;left:calc(var(--sal) + 10px);bottom:calc(var(--dock-h,212px) + 4px);width:28px;height:28px;padding:0;border-radius:50%;

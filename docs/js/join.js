@@ -520,6 +520,20 @@
       : [h("span", { text: "‹ ›" }), h("span", { class: "jn-pic-hot", text: "⬆️" }), h("span", { text: "📖 ⧉" })]);
   }
 
+  /* lane start (1 Jan 2027, R11-start 6.1) */
+  function ownCard() {
+    var G = window.PN && window.PN.getapp; if (!G) return false;
+    if (state !== "ios") return false;
+    var withGroup = (ARR.kind === "join" || ARR.kind === "ev") && A && A.LIVE, prep = withGroup && !iosPrepped;
+    if (prep) {   // "Gör klart" first: it makes the ticket that the new icon takes along. freshOnce = release 26: the session must be fresh
+      var ready = A.authed && A.authed() && A.hasAccount && A.hasAccount() && (typeof freshOnce !== "function" || freshOnce());
+      var pb = bigBtn(ready ? L("Gör klart för hemskärmen", "Get ready for the home screen") : L("Laddar…", "Loading…"), "btn-amber ds-btn-primary jn-iosprep", iosPrep);
+      pb.disabled = !ready; act.appendChild(pb);
+      act.appendChild(h("p", { class: "jn-then", text: ARR.kind === "ev" ? L("Ett tryck: ditt svar följer med till appen.", "One tap: your answer comes along to the app.") : L("Ett tryck: gruppen följer med till appen.", "One tap: the group comes along to the app.") }));
+    } else if (withGroup) act.appendChild(h("p", { class: "jn-then jn-okline", text: L("Klart! Nu stegen i Safari:", "Done! Now the steps in Safari:") }));
+    var l = G.list({ open: withGroup ? (ARR.kind === "ev" ? "ev" : "group") : "" }); if (prep) l.classList.add("jn-dim");
+    act.appendChild(l); return true;
+  }
   function setState(s) { state = s; if (root) renderAct(); }
   function renderAct() {
     if (!act) return;
@@ -533,7 +547,8 @@
       var nbx = root && root.querySelector(".jn-namebox"); if (nbx && myName()) nbx.hidden = true;   // the name is saved now
     }
     var samsung = /SamsungBrowser/i.test(ua());
-    if (state === "bip") {
+    if (ownCard()) {   // lane start: the steps of this iPhone (js/getapp.js). The old branch "ios" below waits for the merge with release 26
+    } else if (state === "bip") {
       act.appendChild(bigBtn(L("📲 Installera PintsNow", "📲 Install PintsNow"), "btn-amber ds-btn-primary jn-install", install));
       act.appendChild(h("p", { class: "jn-then", text: L("Sen öppnar du PintsNow från hemskärmen. Klart!", "Then open PintsNow from your home screen. Done!") }));
     } else if (state === "wait") {

@@ -1475,12 +1475,7 @@ body.pn-pill-tight .topbar .brand-name{font-size:var(--fs-18) !important}
 .mn-inst-skip{display:block;margin:var(--sp-5) auto 0;min-height:44px;padding:0 var(--sp-4);border:0;background:transparent;color:var(--ds-muted);
   font:600 var(--fs-14)/20px var(--ds-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mn-inst-skip:focus-visible,.mn-inst-go:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
-.mn-inst-arrow{position:fixed;left:50%;bottom:calc(var(--sab,0px) + var(--sp-2));margin-left:-16px;width:32px;height:32px;display:grid;place-items:center;color:var(--ds-amber-t);
-  pointer-events:none;animation:mnInstBob var(--m-8) var(--e-io,ease-in-out) 3}
-.mn-inst-arrow.mn-inst-arrow-r{left:auto;right:calc(var(--sar,0px) + var(--sp-4));margin-left:0}
-.mn-inst-arrow .pi{width:28px;height:28px}
-@keyframes mnInstBob{50%{transform:translateY(6px)}}
-@media (prefers-reduced-motion:reduce){.mn-inst,.mn-inst.mn-inst-out,.mn-inst-arrow{animation:none}}
+@media (prefers-reduced-motion:reduce){.mn-inst,.mn-inst.mn-inst-out{animation:none}}
 /* R1-03 · the beta log note (js/pnlog.js noteCard): a caption in the toast column — under the HUD row, left of the rail */
 .mn-note{position:fixed;z-index:1200;box-sizing:border-box;margin:0;max-width:440px;
   top:calc(var(--pn-r2, calc(var(--sat,0px) + 96px)) + var(--pn-gap,8px) + var(--pn-rail,44px) + var(--pn-gap,8px) + var(--pn-ban, 0px));
