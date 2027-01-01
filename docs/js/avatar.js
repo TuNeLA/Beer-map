@@ -285,7 +285,6 @@
     return d;
   }
   /* avt01 fit END */
-
   /* ---------- Small helpers ---------- */
   function shade(hex, f) {   // f < 0 darker, f > 0 lighter
     var n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -294,6 +293,7 @@
   }
   function mix(a, b, t) { var x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16); function c(sh) { return Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t); } return "#" + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1); }
   function lum(hex) { var n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+  function faceInk(skin) { var y = lum(skin), m = y < 0.36 ? mix(skin, "#ffb9a8", 0.62) : "#5a1f1a"; return { eye: y < 0.3 ? mix(skin, "#ffe0cc", 0.5) : "#1a1410", mouth: m, rim: y < 0.36 ? ' stroke="' + m + '" stroke-width="' + fw(0.9) + '" stroke-linejoin="round"' : "" }; }   // dark skin: a dark line has a contrast of 1.2 and nobody sees the smile, so the lines are light there. Light and middle skin: the old ink
   function hexOf(v) { v = (v | 0) - 1; return v < 0 ? null : "#" + (0x1000000 | v).toString(16).slice(1); }
   function valOf(hex) { return parseInt(String(hex).slice(1), 16) + 1; }
   function P(d, fill, x) { return '<path d="' + d + '" fill="' + fill + '"' + (x || "") + "/>"; }
@@ -324,7 +324,6 @@
   function hashStr(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rng(seed) { var a = hashStr(seed) || 1; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function clamp(spec, k) { var v = spec && spec[k]; v = typeof v === "number" ? v | 0 : 0; return v < 0 || v > MAX[k] ? 0 : v; }
-
   /* ---------- Default character (deterministic per seed; only free items) ---------- */
   function defaultSpec(seed, rank) {
     var R1 = rng("av:" + (seed || "x")), pick = function (n) { return Math.floor(R1() * n); };
@@ -392,7 +391,7 @@
   /* ---------- Eyes (x 42 / 58, y 46). ec = iris colour (0 = the v1 near-black). ---------- */
   var INK = "#1a1410";
   function eyesSVG(e, ec, skin) {
-    var d = INK, ic = EYEC[ec] || INK, col = ec ? ic : d;
+    var d = INK, ic = EYEC[ec] || INK, col = ec ? ic : d, ln = faceInk(skin).eye, dark = ln !== INK;
     function both(fn) { return fn(42, -1) + fn(58, 1); }
     function iris(x, y, r, dx, dy) {   // coloured iris + pupil + catchlight
       dx = dx || 0; dy = dy || 0;
@@ -407,30 +406,31 @@
         (lid ? S("M" + f2(x - w - 0.3) + "," + f2(Math.min(ly, y)) + " L" + f2(x + w + 0.3) + "," + f2(Math.min(ly, y)), INK, fw(1.3)) : S("M" + f2(x - w - 0.3) + "," + f2(y + 0.2) + " Q" + x + "," + f2(y - h * 2.3) + " " + f2(x + w + 0.3) + "," + f2(y - 0.2), INK, fw(1.4)));
     }
     switch (e) {
-      case 1: return both(function (x) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", d, fw(1.8)); });
+      case 1: return both(function (x) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", ln, fw(1.8)); });
       case 2: return both(function (x) { return C(x, 46, 3.6, "#fff") + (ec ? C(x + 0.4, 46.4, 2.2, ic) + C(x + 0.4, 46.4, 1.1, shade(ic, -0.7)) : C(x + 0.4, 46.4, 1.9, d)) + C(x + 1.1, 45.6, 0.6, "#fff"); });
-      case 3: return both(function (x) { return P("M" + (x - 3.3) + ",45.6 Q" + x + ",49.8 " + (x + 3.3) + ",45.6Z", d) + S("M" + (x - 3.6) + ",45.6 L" + (x + 3.6) + ",45.6", d, fw(1.2)); });
-      case 4: return iris(42, 46, 2.3) + S("M55,46.5 Q58,43.5 61,46.5", d, fw(1.8));
-      case 5: return both(function (x) { return E(x, 46.4, 2.6, 1.9, col) + (ec ? C(x, 46.4, 0.9, shade(ic, -0.7)) : ""); }) + S("M38.6,43.4 L45,44.6 M61.4,43.4 L55,44.6", d, fw(1.3));
+      case 3: return both(function (x) { return P("M" + (x - 3.3) + ",45.6 Q" + x + ",49.8 " + (x + 3.3) + ",45.6Z", dark ? "#fbfaf7" : d) + (dark ? P("M" + (x - 1.9) + ",45.6 Q" + x + ",49.4 " + (x + 1.9) + ",45.6Z", d) : "") + S("M" + (x - 3.6) + ",45.6 L" + (x + 3.6) + ",45.6", ln, fw(1.2)); });
+      case 4: return iris(42, 46, 2.3) + S("M55,46.5 Q58,43.5 61,46.5", ln, fw(1.8));
+      case 5: return both(function (x) { return (dark ? E(x, 46.4, 3.5, 2.6, "#fbfaf7") : "") + E(x, 46.4, 2.6, 1.9, col) + (ec ? C(x, 46.4, 0.9, shade(ic, -0.7)) : ""); }) + S("M38.6,43.4 L45,44.6 M61.4,43.4 L55,44.6", ln, fw(1.3));
       case 6: return both(function (x) { return P(star(x, 46, 3.6), "#ffc24d", ' stroke="#8a5a00" stroke-width=".5"'); });
       case 7: return both(function (x, sd) { return almond(x, 46.4, 3.6, 2.2, 2.1, 0.2, 0) + S("M" + f2(x + 3.5 * sd) + ",46.2 L" + f2(x + 4.5 * sd) + ",45.3", d, fw(1.1)); });
       case 8: return both(function (x) { return C(x, 46, 3.3, "#fbfaf7") + iris(x, 46.3, 2.1) + S("M" + (x - 3.4) + ",45.4 Q" + x + ",42 " + (x + 3.4) + ",45.4", d, fw(1.3)); });
       case 9: return both(function (x, sd) { return almond(x, 46.4, 3.4, 2.2, 2.1, 0, 0) + S("M" + f2(x + 3.1 * sd) + ",44.8 L" + f2(x + 4.6 * sd) + ",43.6 M" + f2(x + 3.6 * sd) + ",46 L" + f2(x + 5.1 * sd) + ",45.4", d, fw(1)); });
       case 10: return both(function (x) { return E(x, 45.8, 3.1, 3.7, "#fbfaf7") + iris(x, 46.4, 2.4, 0.2, 0) + C(x - 1, 47.6, 0.5, "#fff") + S("M" + (x - 3.2) + ",44.6 Q" + x + ",41.2 " + (x + 3.2) + ",44.6", d, fw(1.4)); });
-      case 11: return S("M39.2,43.8 L44.4,46.2 L39.2,48.6 M60.8,43.8 L55.6,46.2 L60.8,48.6", d, fw(1.8));
+      case 11: return S("M39.2,43.8 L44.4,46.2 L39.2,48.6 M60.8,43.8 L55.6,46.2 L60.8,48.6", ln, fw(1.8));
       case 12: return both(function (x) { return P(heart(x, 46.4, 3.2), "#e8384f") + C(x - 1.2, 45.3, 0.55, "#fff", ' opacity=".8"'); });
       case 13: return both(function (x) { return almond(x, 46.4, 3.4, 2.2, 2.1, 0, 0.5, 0.48) + S("M" + (x - 2.6) + ",49.6 Q" + x + ",51 " + (x + 2.6) + ",49.6", shade(skin, -0.28), fw(0.9)); });
       case 14: return both(function (x) { return C(x, 46, 3.2, "#fbfaf7") + iris(x, 46, 1.8, 0, -1.6) + S("M" + (x - 3.3) + ",45.6 Q" + x + ",42.4 " + (x + 3.3) + ",45.6", d, fw(1.2)); });
       case 15: return both(function (x) { return almond(x, 46.6, 3.6, 2.1, 2.1, 1.6, 0.3, 0.3); });
-      case 16: return both(function (x, sd) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", d, fw(1.8)) + P("M" + f2(x + 2.6 * sd) + ",48 C" + f2(x + 3.8 * sd) + ",50 " + f2(x + 4.2 * sd) + ",51.4 " + f2(x + 3 * sd) + ",52.2 C" + f2(x + 1.8 * sd) + ",51.6 " + f2(x + 2 * sd) + ",50 " + f2(x + 2.6 * sd) + ",48Z", "#6fc3ff"); });
-      case 17: return both(function (x) { return S("M" + x + ",46 m-.6,0 a.6,.6 0 1,1 1.2,0 a1.4,1.4 0 1,1 -2.6,.2 a2.2,2.2 0 1,1 4.2,-.4 a3,3 0 1,1 -5.6,.6", d, fw(1.1)); });
-      case 18: return S("M39.4,43.4 L44.6,48.6 M44.6,43.4 L39.4,48.6 M55.4,43.4 L60.6,48.6 M60.6,43.4 L55.4,48.6", d, fw(1.8));
+      case 16: return both(function (x, sd) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", ln, fw(1.8)) + P("M" + f2(x + 2.6 * sd) + ",48 C" + f2(x + 3.8 * sd) + ",50 " + f2(x + 4.2 * sd) + ",51.4 " + f2(x + 3 * sd) + ",52.2 C" + f2(x + 1.8 * sd) + ",51.6 " + f2(x + 2 * sd) + ",50 " + f2(x + 2.6 * sd) + ",48Z", "#6fc3ff"); });
+      case 17: return both(function (x) { return S("M" + x + ",46 m-.6,0 a.6,.6 0 1,1 1.2,0 a1.4,1.4 0 1,1 -2.6,.2 a2.2,2.2 0 1,1 4.2,-.4 a3,3 0 1,1 -5.6,.6", ln, fw(1.1)); });
+      case 18: return S("M39.4,43.4 L44.6,48.6 M44.6,43.4 L39.4,48.6 M55.4,43.4 L60.6,48.6 M60.6,43.4 L55.4,48.6", ln, fw(1.8));
       case 19: return both(function (x) { return E(x, 45.8, 3.2, 3.8, "#fbfaf7") + C(x, 46.4, 2.6, ec ? ic : "#5b3fb0") + C(x, 46.8, 1.3, "#1a1030") + C(x + 1, 45.2, 0.9, "#fff") + C(x - 1, 47.8, 0.45, "#fff") + P(star(x + 3.6, 42.4, 1.6, 0.3), "#fff7c2") + S("M" + (x - 3.3) + ",44.4 Q" + x + ",41 " + (x + 3.3) + ",44.4", d, fw(1.4)); });
       case 20: return both(function (x) { var n = nid(); return "<defs>" + rgrad(n, x, 46, 6, [[0, "#fff"], [0.25, "#ff3b3b"], [1, "#ff3b3b", 0]]) + "</defs>" + C(x, 46, 6, "url(#" + n + ")") + C(x, 46, 1.6, "#fff"); });
       case 21: return both(function (x) { var n = nid(), sh = "M" + (x - 3.6) + ",46.4 Q" + x + ",42 " + (x + 3.6) + ",45.6 Q" + x + ",50 " + (x - 3.6) + ",46.4Z"; return P(sh, ec ? ic : "#b8d43a") + E(x, 46.1, 0.7, 2.3, "#141414") + C(x + 1, 45, 0.5, "#fff") + S(sh, d, fw(1.1)); });
       default: return both(function (x) { return iris(x, 46, 2.3); });
     }
   }
+  function browOn(skin, c) { var y = lum(skin); return y >= 0.36 || Math.abs(lum(c) - y) > 0.24 ? c : y < 0.2 ? mix(skin, "#ffe0cc", 0.25) : shade(c, -0.55); }   // dark brows on dark skin: darker, on the darkest skin lighter
   function browsSVG(b, col) {
     switch (b) {
       case 1: return S("M38.5,40.5 L45.5,40.5 M54.5,40.5 L61.5,40.5", col, fw(1.6));
@@ -451,7 +451,7 @@
     }
   }
   function noseSVG(n, skin) {
-    var sh = shade(skin, -0.16), dk = shade(skin, -0.3);
+    var low = lum(skin) < 0.3, sh = shade(skin, low ? 0.17 : -0.16), dk = shade(skin, low ? -0.5 : -0.3);   // dark skin: the nose is a light edge, not a shadow
     switch (n) {
       case 1: return E(50, 51.8, 1.5, 1.05, dk, ' opacity=".55"');
       case 2: return S("M47.6,51.8 Q50,55 52.4,51.8", sh, fw(1.4)) + C(48.6, 52.6, 0.5, dk, ' opacity=".6"') + C(51.4, 52.6, 0.5, dk, ' opacity=".6"');
@@ -468,30 +468,30 @@
     }
   }
   function mouthSVG(m, skin) {
-    var d = "#5a1f1a", tg = "#e66a7a", w = fw(1.7);
+    var d = "#5a1f1a", tg = "#e66a7a", w = fw(1.7), K = faceInk(skin), ln = K.mouth, rim = K.rim;
     switch (m) {
-      case 1: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff");
-      case 2: return P("M42.5,54 Q50,67 57.5,54Z", d) + P("M46,60.5 Q50,57.5 54,60.5 Q50,63.5 46,60.5Z", tg);
-      case 3: return S("M45,57 L55,57", d, w);
-      case 4: return S("M45,57.5 Q52,59.5 56,54.5", d, w);
-      case 5: return E(50, 57.5, 2.6, 3.1, d);
-      case 6: return S("M44,56 Q50,60.5 56,56", d, w) + P("M47.4,57.6 L52.6,57.6 L52.6,61 Q50,63.6 47.4,61Z", tg);
-      case 7: return P("M42,54.6 Q50,64.6 58,54.6Z", d) + P("M42.8,54.9 L57.2,54.9 Q56.4,57.8 50,58 Q43.6,57.8 42.8,54.9Z", "#fff") + S("M46.5,55.2 L46.6,57.4 M50,55.2 L50,58 M53.5,55.2 L53.4,57.4", "#e3ddd5", 0.5);
-      case 8: var lc = mix(shade(skin, -0.2), "#c0505a", 0.5); return P("M43.6,56 Q46.6,53.8 50,55 Q53.4,53.8 56.4,56 Q50,57 43.6,56Z", lc) + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.2 50,60.2 Q46.4,60.2 43.6,56Z", shade(lc, 0.12)) + S("M44.2,56.2 Q50,57.2 55.8,56.2", shade(lc, -0.35), 0.7) + E(51.6, 58.2, 1.4, 0.6, "#fff", ' opacity=".35"');
+      case 1: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff");
+      case 2: return P("M42.5,54 Q50,67 57.5,54Z", d, rim) + P("M46,60.5 Q50,57.5 54,60.5 Q50,63.5 46,60.5Z", tg);
+      case 3: return S("M45,57 L55,57", ln, w);
+      case 4: return S("M45,57.5 Q52,59.5 56,54.5", ln, w);
+      case 5: return E(50, 57.5, 2.6, 3.1, d, rim);
+      case 6: return S("M44,56 Q50,60.5 56,56", ln, w) + P("M47.4,57.6 L52.6,57.6 L52.6,61 Q50,63.6 47.4,61Z", tg);
+      case 7: return P("M42,54.6 Q50,64.6 58,54.6Z", d, rim) + P("M42.8,54.9 L57.2,54.9 Q56.4,57.8 50,58 Q43.6,57.8 42.8,54.9Z", "#fff") + S("M46.5,55.2 L46.6,57.4 M50,55.2 L50,58 M53.5,55.2 L53.4,57.4", "#e3ddd5", 0.5);
+      case 8: var lc = rim ? mix(skin, "#e08a84", 0.5) : mix(shade(skin, -0.2), "#c0505a", 0.5); return P("M43.6,56 Q46.6,53.8 50,55 Q53.4,53.8 56.4,56 Q50,57 43.6,56Z", lc) + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.2 50,60.2 Q46.4,60.2 43.6,56Z", shade(lc, 0.12)) + S("M44.2,56.2 Q50,57.2 55.8,56.2", shade(lc, -0.35), 0.7) + E(51.6, 58.2, 1.4, 0.6, "#fff", ' opacity=".35"');
       case 9: return P("M43.6,56 Q46.6,53.6 50,54.9 Q53.4,53.6 56.4,56 Q50,57 43.6,56Z", "#c8202a") + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.4 50,60.4 Q46.4,60.4 43.6,56Z", "#dc2f3c") + S("M44.2,56.2 Q50,57.2 55.8,56.2", "#7a0f16", 0.7) + E(51.8, 58.3, 1.5, 0.6, "#fff", ' opacity=".45"');
-      case 10: return S("M45,58.6 Q50,54.6 55,58.6", d, w);
+      case 10: return S("M45,58.6 Q50,54.6 55,58.6", ln, w);
       case 11: return E(50.6, 57, 2.3, 2.1, "#c2475a") + E(50.6, 57, 0.9, 0.8, "#6a1a26") + E(51.4, 56, 0.8, 0.45, "#fff", ' opacity=".4"');
-      case 12: return E(51.4, 57.2, 1.6, 1.9, "#c2475a") + E(51.4, 57.2, 0.7, 0.9, d) + S("M61.4,57.4 L61.4,54 L63.6,53.4 L63.6,56.6", "#3b2b1f", 0.6) + C(60.8, 57.5, 0.8, "#3b2b1f") + C(63, 56.7, 0.8, "#3b2b1f");
-      case 13: return S("M44,56 Q50,60.6 56,56", d, w) + P("M47.6,57.7 L49.7,58 L49.6,59.6 Q48.6,60 47.7,59.4Z", "#fff") + P("M50.3,58 L52.4,57.7 L52.3,59.4 Q51.4,60 50.4,59.6Z", "#fff");
+      case 12: return E(51.4, 57.2, 1.6, 1.9, "#c2475a") + E(51.4, 57.2, 0.7, 0.9, d) + S("M61.4,57.4 L61.4,54 L63.6,53.4 L63.6,56.6", rim ? ln : "#3b2b1f", 0.6) + C(60.8, 57.5, 0.8, rim ? ln : "#3b2b1f") + C(63, 56.7, 0.8, rim ? ln : "#3b2b1f");
+      case 13: return S("M44,56 Q50,60.6 56,56", ln, w) + P("M47.6,57.7 L49.7,58 L49.6,59.6 Q48.6,60 47.7,59.4Z", "#fff") + P("M50.3,58 L52.4,57.7 L52.3,59.4 Q51.4,60 50.4,59.6Z", "#fff");
       case 14: return P(dR(43.6, 54.8, 12.8, 5.2, 2.2), "#fbfaf7", ' stroke="' + d + '" stroke-width="' + fw(1.2) + '"') + S("M43.8,57.4 L56.2,57.4 M47,55 L47,59.8 M50,55 L50,59.8 M53,55 L53,59.8", d, 0.6);
-      case 15: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L49.2,55.4 L49,57.2 L45,57.2Z", "#fff") + P("M50.8,55.4 L55.6,55.4 L55,57.2 L51,57.2Z", "#fff");
-      case 16: return S("M44,56 Q50,60.5 56,56", d, w) + P("M46.2,57.3 L47.8,57.9 L46.8,60.6Z", "#fff") + P("M53.8,57.3 L52.2,57.9 L53.2,60.6Z", "#fff");
-      case 17: return S("M44.2,57.2 Q46.4,55.4 48.4,57 Q50.4,58.6 52.4,57 Q54.4,55.4 56,57.2", d, w);
-      case 18: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + S("M44.8,56.2 L55.2,56.2", "#9aa3ad", 0.8) + C(47, 56.2, 0.45, "#c9d0d6") + C(50, 56.2, 0.45, "#c9d0d6") + C(53, 56.2, 0.45, "#c9d0d6");
-      case 19: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + P("M51.2,55.4 L53.6,55.4 L53.5,57 L51.3,57Z", "#f5c542");
-      case 20: return S("M45.6,57.4 Q48,58.6 50,57.6", d, w) + cel(dC(54.2, 56.2, 4.2), "#ff8fc4", { w: [0.9, 0.7], v: [0.6, 0.6], hk: 0.3 }) + E(52.8, 54.6, 1.1, 0.7, "#fff", ' opacity=".65"');
-      case 21: return P("M41.5,53.6 Q50,69.5 58.5,53.6Z", d) + P("M42.3,53.9 L57.7,53.9 Q57,56 50,56.2 Q43,56 42.3,53.9Z", "#fff") + P("M45.2,62.2 Q50,58.2 54.8,62.2 Q50,65.8 45.2,62.2Z", tg);
-      default: return S("M44,56 Q50,61 56,56", d, w);
+      case 15: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L49.2,55.4 L49,57.2 L45,57.2Z", "#fff") + P("M50.8,55.4 L55.6,55.4 L55,57.2 L51,57.2Z", "#fff");
+      case 16: return S("M44,56 Q50,60.5 56,56", ln, w) + P("M46.2,57.3 L47.8,57.9 L46.8,60.6Z", "#fff") + P("M53.8,57.3 L52.2,57.9 L53.2,60.6Z", "#fff");
+      case 17: return S("M44.2,57.2 Q46.4,55.4 48.4,57 Q50.4,58.6 52.4,57 Q54.4,55.4 56,57.2", ln, w);
+      case 18: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + S("M44.8,56.2 L55.2,56.2", "#9aa3ad", 0.8) + C(47, 56.2, 0.45, "#c9d0d6") + C(50, 56.2, 0.45, "#c9d0d6") + C(53, 56.2, 0.45, "#c9d0d6");
+      case 19: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + P("M51.2,55.4 L53.6,55.4 L53.5,57 L51.3,57Z", "#f5c542");
+      case 20: return S("M45.6,57.4 Q48,58.6 50,57.6", ln, w) + cel(dC(54.2, 56.2, 4.2), "#ff8fc4", { w: [0.9, 0.7], v: [0.6, 0.6], hk: 0.3 }) + E(52.8, 54.6, 1.1, 0.7, "#fff", ' opacity=".65"');
+      case 21: return P("M41.5,53.6 Q50,69.5 58.5,53.6Z", d, rim) + P("M42.3,53.9 L57.7,53.9 Q57,56 50,56.2 Q43,56 42.3,53.9Z", "#fff") + P("M45.2,62.2 Q50,58.2 54.8,62.2 Q50,65.8 45.2,62.2Z", tg);
+      default: return S("M44,56 Q50,61 56,56", ln, w);
     }
   }
   function cheeksSVG(c, skin) {
@@ -1123,7 +1123,7 @@
     var small = !!o.small, md = s.ms ? (o.md || []).filter(mdStore) : [];
     ID = "__ID__"; CN = 0; LITE = small; SWK = small ? 1.3 : 1;
     var defs = [], skin = SKIN[s.sk], sh = shade(skin, -0.14), F = hairFills(s, defs), hcol = F.base;
-    var browCol = s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1);
+    var browCol = browOn(skin, s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1));
     var mask = s.gl === 6 && !OLDFIT, lim = HCLIP[s.hw] || (s.hw && !OLDFIT ? HAIRTOP : 0), hs = hairStyle(s.hr);
     if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
     if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; }
