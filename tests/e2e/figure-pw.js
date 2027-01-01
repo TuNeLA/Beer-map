@@ -80,7 +80,11 @@ const parts = {
     ok("none: an empty place with a plus, and people to start from", x.none && !x.svg && x.pick >= 6 && /Vem är mest lik dig/.test(x.t) && x.cta && x.side, x);
     await js(page, ".fig-start .fig-pick:nth-child(3)"); await settle(page, 1500);
     const w = await page.evaluate(() => ({ t: (document.querySelector(".avw-n") || {}).textContent, art: (document.querySelector(".avw-prev") || {}).innerHTML || "" }));
-    ok("none: a tap starts the guide with that person (step 2, the braids and the dark skin)", /Steg 2/.test(w.t || "") && /#80492a/i.test(w.art), { t: w.t }); await shot(page, "02b-guide"); noErr(page, "none"); await ctx.close();
+    ok("none: a tap starts the guide with that person (step 2, the braids and the dark skin)", /Steg 2/.test(w.t || "") && /#80492a/i.test(w.art), { t: w.t }); await shot(page, "02b-guide");
+    await page.evaluate(() => [...document.querySelectorAll(".avw-quick button")].find((b) => /Kläder/.test(b.textContent)).click()); await settle(page, 900); await shot(page, "02c-guide-clothes");
+    const cl = await page.evaluate(() => { const t = [...document.querySelectorAll('.avw-tile[data-k="up"] .avw-art svg')]; return { n: t.length, body: t.every((x) => x.getAttribute("viewBox") === "41 76 118 118") }; }); ok("none: the guide shows the clothes from the neck to the shoes", cl.n >= 8 && cl.body, cl);
+    await js(page, ".avw-donenow"); await page.waitForSelector(".avw-done-art .fig-f svg", { timeout: 5000 }).catch(() => {}); await wait(page, 950); await shot(page, "02d-guide-done");
+    const dn = await page.evaluate(() => { const e = document.querySelector(".avw-done-art"), f = e && e.querySelector(".fg-f2"); return { fig: !!(e && e.querySelector(".fig-f svg")), smiles: !!f && f.getAttribute("display") !== "none" }; }); ok("none: the last step: the whole new person stands there and waves", dn.fig && dn.smiles, dn); noErr(page, "none"); await ctx.close();
   },
   async friend(b) {
     const { ctx, page } = await open(b); await page.evaluate((k) => PROFCARD.open({ key: "ik-" + k, name: "Lisa" }), K.Lisa); await settle(page, 1800); await shot(page, "03-friend");

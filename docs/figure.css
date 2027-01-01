@@ -42,6 +42,9 @@
 .fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}
 .fig-page+.pc-av[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.fig-pick:active{transform:none}}
+/* the guide (js/avwiz.js): clothes from the neck to the shoes, and the whole person at the end */
+.avw-tile[data-k="up"] .avw-art{border-radius:0;overflow:visible}
+.avw-done-art.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0;border-radius:0;overflow:visible;box-shadow:none}
 /* the group in a row (group page, in the card "ute nu"; js/groupic.js) */
 #sheet .pn-gp-mem-l.gb{--gb-sky1:#101a3a;--gb-sky2:#3c3f74;--gb-snow:#35523a;--gb-snow2:#28402d;--gb-lamp:rgba(255,206,120,.34);--gb-ink:#f4f6ef;--gb-ink2:#d3dccd;
   gap:0;align-items:flex-end;min-height:182px;margin:var(--sp-1) 0 0;padding:20px 6px var(--sp-2);border-radius:var(--r-md);

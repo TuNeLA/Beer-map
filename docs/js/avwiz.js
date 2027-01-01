@@ -192,7 +192,7 @@
       var b = h("button", { type: "button", class: "avw-tile" + (on ? " on" : "") + (locked ? " locked" : "") + (s.sw ? " sw" : ""), "aria-pressed": String(on),
         "aria-label": nm + (locked && lk ? " — " + av.lockText(lk) : ""), "data-k": k, "data-i": String(i) });
       if (s.sw) b.appendChild(h("span", { class: "avw-sw", style: "background:" + av.PAL.SKIN[i] }));
-      else b.appendChild(h("span", { class: "avw-art", html: svgOf(view(t, k), s.vb ? av.VB[s.vb] : "") }));
+      else b.appendChild(h("span", { class: "avw-art", html: window.PN && PN.rooms && PN.rooms.tile(k, t, f) || svgOf(view(t, k), s.vb ? av.VB[s.vb] : "") }));   // clothes: neck to shoes (js/avatar-rooms.js)
       b.appendChild(h("span", { class: "avw-nm", text: locked && lk ? "🔒 " + av.shortLock(lk) : nm }));
       b.addEventListener("click", function () {
         if (locked) { A.toast("🔒 " + (lk ? av.lockText(lk) : "Låst"), { ms: 3800, id: "avw-lock" }); return; }
@@ -228,7 +228,7 @@
       var s = step(); if (!s.k || s.sw) return;
       pane.querySelectorAll(".avw-tile").forEach(function (b) {
         var k = b.getAttribute("data-k"), i = +b.getAttribute("data-i"), t = JSON.parse(JSON.stringify(st.draft)); t[k] = i; if (k === "up") delete t.tm;
-        var art = b.querySelector(".avw-art"); if (art) art.innerHTML = svgOf(view(t, k), s.vb ? av.VB[s.vb] : "");
+        var art = b.querySelector(".avw-art"); if (art) art.innerHTML = window.PN && PN.rooms && PN.rooms.tile(k, t, f) || svgOf(view(t, k), s.vb ? av.VB[s.vb] : "");
       });
     }
     function paintSlot(s) {
@@ -251,7 +251,7 @@
       }
     }
     function paintDone() {
-      var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) });
+      var big = h("div", { class: "avw-done-art", html: svgOf(st.draft) }); if (window.PN && PN.figureUI) PN.figureUI.done(big, st.draft, f.r);   // the whole person says hello
       var conf = h("div", { class: "avw-conf", "aria-hidden": "true" });
       if (!reduced()) for (var i = 0; i < 18; i++) conf.appendChild(h("i", { style: "--i:" + i }));
       var unl = 0, tot = 0; Object.keys(av.LOCKS).forEach(function (key) { tot++; if (av.unlocked(av.LOCKS[key], f)) unl++; });

@@ -2,7 +2,7 @@
    - my profile: the figure stands on its own background (js/avatar.js paintEl -> paint()). A tap = it waves. The pen = the editor.
    - a friend's page (js/profilecard.js -> page()): the same, and the name under it.
    - the editor (js/avatar-rooms.js): the whole person, and for face and hair the camera goes to the head.
-   - no character yet: a dashed person with a plus, and six ready people to start from (js/avatar-looks.js).
+   - no character yet: a dashed person with a plus, and ready people to start from (js/avatar-looks.js). The last step of the guide: the new person waves.
    Life: two or three blinks and three slow breaths after it comes, then still (DESIGN.md "Motion" 3: no endless loop). Reduced motion: still;
    a tap shows the waving pose at once and goes back.
    Nothing is sent and nothing is saved here. Styles: figure.css. */
@@ -130,5 +130,13 @@
     return true;
   }
 
-  PN.figureUI = { mount: mount, wave: wave, calm: calm, paint: paint, now: now, page: page, empty: empty, url: url, bgHTML: bgHTML, on: on, store: store, still: still, ms: ms, ease: ease };
+  /* ---------- the last step of the guide (js/avwiz.js paintDone): the new person stands there and says hello ---------- */
+  function done(el, spec, r) {
+    if (!on() || !spec) return false;
+    var calmNow = still(); mount(el, { a: spec, r: r }, { quiet: true, pose: calmNow ? "vinka" : undefined, mood: calmNow ? "glad" : undefined });
+    if (!calmNow) el.__fig.t.push(setTimeout(function () { if (el.isConnected) wave(el); }, ms("--m-6", 450)));
+    return true;
+  }
+
+  PN.figureUI = { mount: mount, done: done, wave: wave, calm: calm, paint: paint, now: now, page: page, empty: empty, url: url, bgHTML: bgHTML, on: on, store: store, still: still, ms: ms, ease: ease };
 })();
