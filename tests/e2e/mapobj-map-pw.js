@@ -30,7 +30,7 @@ async function open(b, date, style, crowd) {
   const shot = (n) => page.screenshot({ path: DIR + "obj-" + n + ".png" });
   return { ctx, page, errs, view, shot, T };
 }
-const TOWN = [60.1527, 15.1812], STREET = [60.1508, 15.1876], LAKE = [60.15433, 15.17801];   // LAKE = where the signs lie, for the "near" picture on a build without them
+const TOWN = [60.1527, 15.1812], STREET = [60.1508, 15.1876], LAKE = [60.15433, 15.17801], LANTERNS = [60.1518, 15.1883];   // LAKE = where the signs lie, for the "near" picture on a build without them
 const CROWD = () => { const b = []; for (let i = 0; i < 17; i++) b.push({ id: 9100 + i, lat: 60.15124, lng: 15.18797, beer_count: 1, precise: true, created_at: new Date(Date.now() - 20 * 60e3).toISOString(), is_mine: false, friend_name: i === 0 ? "Oskar" : null, skal_count: 0, i_skaled: false, shot_count: 0 }); return b; };   // 17 people at one bar
 // one sign: where it lies and what is drawn there (null on a build without js/mapobj.js: then this script only takes the pictures)
 const sign = (page, id) => page.evaluate((id) => { if (!window.PNMapObj) return null; const g = BASEMAP.mapbox().getMapboxMap(), o = PNMapObj._on()[id]; if (!o || !o.spot) return { ids: Object.keys(PNMapObj._on()) };
@@ -71,9 +71,9 @@ const px = (page, w) => page.evaluate((w) => { const q = BASEMAP.mapbox().getMap
 // Knut: the tree lies on the street; a tap throws it out (on a build without js/mapobj.js: the picture of the lit tree)
 async function tree(X, st, now) {
   const { page, view, shot, T } = X, t = await page.evaluate(() => { const x = PNSeasonMap.feats().filter((f) => /^tree/.test(f.k))[0]; return x && x.p; }); ok(!!t, st + " 0113: the town tree is on the street", t); if (!t) return;
-  await view([t[1] + 0.00015, t[0]], 18, 0, 0, 3200); await shot("0113-tree-" + st); if (st !== "dusk" || !now) return; const p = await px(page, t); await page.mouse.click(p.x + 30, p.y - 14);
+  await view([t[1] + 0.00015, t[0]], 18, 0, 0, 3200); await shot("0113-tree-" + st); if (st !== "dusk" || !now) return; const p = await px(page, t); await page.mouse.click(p.x, p.y - 16);
   for (let i = 1; i <= (PICS ? 6 : 1); i++) await page.screenshot({ path: DIR + "obj-0113-throw-" + i + ".png", clip: { x: 0, y: 60, width: 390, height: 640 } });
-  await T(2000); ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out");
+  await T(2000); ok(await page.evaluate(() => !PNSeasonMap.feats().some((f) => /^tree/.test(f.k))), "a tap throws the tree out"); await page.evaluate(() => { const s = document.getElementById("sheet"); if (s && !s.hidden) document.getElementById("sheet-close").click(); });
 }
 // the card of the day over the map, and its sheet (pictures)
 async function card(X, day, id) {
@@ -95,9 +95,10 @@ async function day(X, st, d) {
   const [n, date, id, text, near] = d, { page, view, shot, T } = X; await view(TOWN, 14.8, 0, 0, 800); await page.evaluate((d) => PNSeason._force({ date: d, wx: "none" }), date); await T(4200); await shot(n + "-flat-" + st);
   const s = await sign(page, id || "year"); if (n === "0104") { const c = await page.evaluate(() => window.PNMapObj && PNMapObj._view()); ok(c == null || c === "SE", st + ": the map itself says which country the town is in", c); }
   if (!id) ok(!s || !s.on, st + " " + n + ": the year is gone", s); else ok(!s || (s.on && s.bar >= 85 && s.ids.length <= 4), st + " " + n + ": the sign " + id + " stands free, 85 m or more from each bar", s);
+  const lan = /^02/.test(n) && (await page.evaluate(() => window.PNMapObj && PNMapObj.where && PNMapObj.where("lanterns"))); if (lan) { X.lan = X.lan || lan; ok(Math.hypot((lan[0] - X.lan[0]) * 55408, (lan[1] - X.lan[1]) * 111400) < 60, st + " " + n + ": the lanterns hang over the same street every day", [lan, X.lan, await page.evaluate(() => PNSeasonMap.stats.street)]); }
   if (PICS) {
     await view(TOWN, 14.8, 55); await shot(n + "-tilt-" + st); const q = id && (await sign(page, id)); await view(q && q.p ? [q.p[1], q.p[0]] : LAKE, near, 52, -12); await shot(n + "-near-" + st); if (st === "dusk") { await view(STREET, 17.2, 58, 0, 3200); await shot(n + "-street-" + st); }
-    if (/^02/.test(n)) { const l = await page.evaluate(() => window.PNMapObj && PNMapObj.where && PNMapObj.where("lanterns")); await view(l ? [l[1], l[0]] : [60.1516, 15.1889], 18, 60, 20, 3200); await shot(n + "-lanterns-" + st); }
+    if (/^02/.test(n)) { await view(LANTERNS, 18, 60, 20, 3200); await shot(n + "-lanterns-" + st); }
     if (st === "dusk" && text) { await view(TOWN, 14.8, 0, 0, 1500); await card(X, n, text); } if (st === "dusk" && n === "0105") await sky(X);
   }
   if (n === "0113") await tree(X, st, !!s);

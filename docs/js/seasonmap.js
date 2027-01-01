@@ -151,6 +151,14 @@
     Object.keys(by).forEach(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; if (o.len > 60 && (!best || o.score > best.score)) best = o; });
     return best;
   }
+  // it stays: a look at the lake loads only a part of the streets, and the tree, the lights and the lanterns jumped to an other street.
+  // The best street read so far within 1 km of the view wins; a later reading must be better to take its place
+  var shops = [];
+  function shop(st, C) {
+    var o = shops.filter(function (x) { return x.ls.some(function (l) { return l.some(function (p) { return dist(p, C) < 1000; }); }); }).sort(function (a, b) { return b.score - a.score; })[0];
+    if (!st || (o && o.score >= st.score)) return o || null;
+    st.key = o && o.name === st.name ? o.key : st.name + shops.length; shops.push(st); return st;
+  }
   // points every `step` metres along the street lines (deduped: the same line comes from several tiles)
   function walk(ls, step, cap) {
     var out = [], seen = {}, used = 0;
@@ -170,13 +178,13 @@
     var x = 0, y = 0, a = 0; for (var i = 0; i < r.length - 1; i++) { var c = r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; a += c; x += (r[i][0] + r[i + 1][0]) * c; y += (r[i][1] + r[i + 1][1]) * c; }
     if (!a) return null; return { p: [x / (3 * a), y / (3 * a)], area: Math.abs(a / 2) * kx(r[0][1]) * 110540 };
   }
-  // read the town once per view (cached by a 0.02° cell): streets, churches, parks
+  // read the town once per view (cached by a 0.02° cell and 500 m): streets, churches, parks
   function readTown(m) {
     var c = m.getCenter(), cell = (Math.round(c.lat * 50) / 50) + "," + (Math.round(c.lng * 50) / 50), z = m.getZoom();
-    if (town && town.cell === cell && (town.z >= 14 || z < 14)) return town;
+    if (town && town.cell === cell && (town.z >= 14 || z < 14) && dist(town.C, [c.lng, c.lat]) < 500) return town;
     var t0 = W.performance.now(), C = [c.lng, c.lat], bars = barsNear(C, 1500);
     var roads = q(m, "road", ["match", ["get", "class"], CLS, true, false]), pois = q(m, "poi_label"), lu = q(m, "landuse");
-    var st = bestStreet(roads, bars);
+    var st = shop(bestStreet(roads, bars), C);
     var ch = [], seen = {};
     pois.forEach(function (f) { var p = f.properties || {}, g = f.geometry; if (!g || g.type !== "Point" || !(p.maki === "religious-christian" || (p.class === "religion" && !p.maki))) return;
       var k = (p.name || "") + g.coordinates[0].toFixed(4); if (seen[k]) return; seen[k] = 1; ch.push({ p: g.coordinates, name: p.name || "", d: dist(g.coordinates, C) }); });
@@ -208,10 +216,10 @@
       cands.sort(function (a, b2) { return a.sc - b2.sc; });
       // the nearest free spot: its box on screen touches no pin now (the rule), else the nearest one (then it is hidden)
       // the tree keeps its spot in this town (it must not jump on zoom); a new pick only in a new town
-      var tk = T.cell + "|" + T.st.name; if (treeAt[tk]) best = treeAt[tk];
+      var tk = T.st.key; if (treeAt[tk]) best = treeAt[tk];
       for (var ci = 0; ci < Math.min(60, cands.length) && !best; ci++) if (!hit(boxOf(m, F(cands[ci].p, { k: "tree" })), R)) best = cands[ci];
       best = best || cands[0]; if (best && m.getZoom() >= 14.5) treeAt[tk] = best;
-      if (best && out) { if (!thrown()) f.push(F(best.p, { k: "treedown", img: "ss-treedown", sk: 1 })); stats.tree = best.p; }   // Knut: it lies there until somebody throws it out
+      if (best && out) { best = lying(best, cands); if (!thrown()) f.push(F(best.p, { k: "treedown", img: "ss-treedown", sk: 1 })); stats.tree = best.p; }   // Knut: it lies there until somebody throws it out
       else if (best) { f.push(F(best.p, { k: "tree", img: "ss-tree-0", glow: "#ffcf7a", sk: 1 })); mdl.push(F(best.p, { k: "tree3d" })); stats.tree = best.p; }
       if (ok("lights", T)) walk(T.st.ls, 30, 720).forEach(function (q2, i) {
         var ax = -q2.dy / kx(q2.p[1]), ay = q2.dx / 110540, ends = [[q2.p[0] + ax * 9.5, q2.p[1] + ay * 9.5], [q2.p[0] - ax * 9.5, q2.p[1] - ay * 9.5]];
@@ -234,11 +242,17 @@
       bars.forEach(function (x) { if (ids[x[2]]) f.push(F([x[0], x[1]], { k: "beam", img: "ss-beam" })); }); }
     push(m, f, b, w, pp, mdl);
   }
+  // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first
+  function lying(best, cands) {
+    var eat = []; try { eat = W.BARS.around(best.p[1], best.p[0], 400).places.map(function (x) { return [x.bar.lng, x.bar.lat]; }); } catch (e) {}
+    function far(q) { return dist(q.p, best.p); }
+    return [best].concat(cands.slice().sort(function (a, b) { return far(a) - far(b); })).filter(function (q) { return far(q) < 360 && clearOf(q.p, eat, 32); })[0] || best;
+  }
   // Lunar New Year: strings of three red lanterns across the shopping street, 22 m from every bar. Zoomed out they are bigger and fewer
   function lanterns(m, T) {
     var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st) { W.PNMapObj.hide("lanterns"); return; }
     var P = walk(T.st.ls, 30 * k, 900).filter(function (q) { return clearOf(q.p, T.bars, 22); }).map(function (q) { return { p: q.p, a: Math.atan2(q.dy, q.dx) * 180 / PI + 90 }; });
-    var key = T.cell + k; if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
+    var key = [T.st.key, Math.round(T.st.score), k].join("|"); if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
     W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });
   }
   var lanternKey = "";
