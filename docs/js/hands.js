@@ -31,6 +31,20 @@
     if (on !== was) R.classList.toggle("ios-short", on);
     return on;
   }
+  /* lane start (1 Jan 2027, R11-start 6.2): the second half. ios-short only uses the empty band; the map, the sheets and the dock still end 47 px
+     too early. Here the page itself asks for the whole glass (hands.css html.ios-full). Then hasBug() is false, ios-short goes, and --sab is 34
+     again. Wrong height after 1.5 s = back to ios-short. FIRST RELEASE: ONLY IN THE BETA (only a real phone can prove it). It works on the
+     owner's phone? Then take "|| !beta()" away. Off: localStorage olnu.iosfull = "0". */
+  function beta() { try { return !!(W.PN_BETA || D.getElementById("olnu-beta")); } catch (e) { return false; } }
+  function full() {
+    if (!homeApp() || ls("olnu.iosfull") === "0" || !beta()) return false;
+    R.classList.add("ios-full");
+    setTimeout(function () {
+      if (W.innerHeight > W.screen.height + 1 || R.scrollHeight > W.innerHeight + 1) R.classList.remove("ios-full");
+      fit(); again();
+    }, 1500);
+    return true;
+  }
   var tFit = 0;
   function soon() { clearTimeout(tFit); tFit = setTimeout(fit, 300); }
 
@@ -107,11 +121,12 @@
   function onSettings(stage) { setTimeout(function () { rows(stage && stage.parentNode); }, 0); }   // the hook runs before the rows are on the page
 
   var try1 = /[?&]hand=(left|right)\b/.exec(W.location.search || ""); if (try1) ls(LH, try1[1] === "left" ? "1" : null);
-  paint(); fit();
+  paint(); full(); fit();
+  if (!beta()) D.addEventListener("DOMContentLoaded", full, { once: true });   // #olnu-beta stands in the page after this file
   ["pageshow", "resize", "orientationchange", "focusout"].forEach(function (n) { W.addEventListener(n, soon); });
   D.addEventListener("visibilitychange", function () { if (!D.hidden) soon(); });
 
-  W.HANDS = { iosShort: iosShort, fit: fit, hasBug: hasBug, left: left, needs: needs, say: say, needYear: needYear, askYear: askYear, groupsName: groupsName, steps: steps,
+  W.HANDS = { iosShort: iosShort, fit: fit, full: full, hasBug: hasBug, left: left, needs: needs, say: say, needYear: needYear, askYear: askYear, groupsName: groupsName, steps: steps,
     onSettings: onSettings };
   if (W.PN) PN.mod("HANDS");
 })();

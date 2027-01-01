@@ -1,5 +1,5 @@
 // lane start (1 Jan 2027, research R11-start 6.1 to 6.5): the first minutes of a new person.
-// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave) · 3 a friend right after the join (js/joinfirst.js) · 4 when the home screen question comes (js/install1.js). The same in a browser: tests/e2e/start-pw.js.
+// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave) · 3 a friend right after the join (js/joinfirst.js) · 4 when the home screen question comes (js/install1.js) · 5 the whole glass of an iPhone, beta only (js/hands.js). The same in a browser: tests/e2e/start-pw.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -164,4 +164,24 @@ test("came back on an other night and has done nothing yet: one tip; the same ni
 });
 test("the old sheet never opens by itself: docs/app.js does not know it any more (Inställningar opens it)", () => {
   assert.doesNotMatch(rd("app.js"), /showInstallGuide|guideSeen/); assert.match(rd("js/app-settings.js"), /t\("guideTitle"\), "", showInstallGuide/);
+});
+
+/* ---------- 5. the whole glass (only in the beta) ---------- */
+function glass(o) {
+  const cls = new Set(), later = [], on = {}, n = { end: 879 }, store = o.store || {};
+  const document = { hidden: false, activeElement: { tagName: "BODY" }, addEventListener: (k, f) => { on[k] = f; }, getElementById: (id) => (id === "olnu-beta" && o.beta ? {} : null), querySelector: (s) => s === ".dock" ? { getClientRects: () => [1], getBoundingClientRect: () => ({ bottom: n.end }) } : null,
+    documentElement: { get clientHeight() { return n.end; }, get scrollHeight() { return n.scroll || n.end; }, classList: { contains: (c) => cls.has(c), add: (c) => { cls.add(c); if (c === "ios-full" && o.works) n.end = o.works; }, remove: (c) => { cls.delete(c); if (c === "ios-full") n.end = 879; }, toggle: (c, v) => { if (v === undefined ? !cls.has(c) : v) cls.add(c); else cls.delete(c); } } } };
+  const w = { document, navigator: { userAgent: o.ua || S27, standalone: o.home }, screen: { height: 926 }, get innerHeight() { return n.end; }, innerWidth: 428, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem() {}, removeItem() {} }, location: { search: "" }, addEventListener() {}, dispatchEvent() {}, Event: class {}, setTimeout: (f, t) => { later.push([f, t]); return 1; }, clearTimeout() {} };
+  w.window = w; if (o.later) w.PN = null; const c = vm.createContext(w); vm.runInContext(rd("js/hands.js"), c, { filename: "hands.js" });
+  return { cls, on, w, wait: () => later.splice(0).forEach((x) => x[0]()) };
+}
+test("the whole glass: only in the beta, only the app on the Home Screen of an iPhone; olnu.iosfull = 0 switches it off", () => {
+  const has = (o) => glass(o).cls.has("ios-full"); assert.equal(has({ home: true, beta: true }), true); assert.equal(has({ home: true, beta: false }), false, "live: as lane hands left it");
+  assert.equal(has({ home: false, beta: true }), false, "a Safari tab"); assert.equal(has({ home: undefined, beta: true, ua: AMSG }), false); assert.equal(has({ home: true, beta: true, store: { "olnu.iosfull": "0" } }), false);
+});
+test("the whole glass: when it works the old half goes (ios-short), when the height is wrong we go back to it", () => {
+  let p = glass({ home: true, beta: true, works: 926 }); p.wait(); assert.deepEqual([...p.cls], ["ios-full"]);
+  p = glass({ home: true, beta: true, works: 973 }); p.wait(); assert.deepEqual([...p.cls], ["ios-short"], "higher than the screen");
+  p = glass({ home: true, beta: true }); assert.ok(p.cls.has("ios-short")); p.wait(); assert.ok(p.cls.has("ios-short"), "nothing changed on the phone: the first half stays");
+  assert.match(rd("hands.css"), /@media \(display-mode:standalone\) and \(orientation:portrait\)\{html\.ios-full\{min-height:min\(100lvh/);
 });

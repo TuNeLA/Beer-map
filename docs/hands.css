@@ -5,6 +5,7 @@
 html.ios-short{--sab:0px}
 html.ios-short:has(#sheet:not([hidden])),html.ios-short:has(body.barsheet-open){background:var(--ds-sheet)}
 html.ios-short .dock::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(transparent,var(--pn-top-bg));pointer-events:none}   /* the glow of ÖL! ends softly where the page ends */
+@media (display-mode:standalone) and (orientation:portrait){html.ios-full{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}   /* lane start: the page asks for the whole glass; min() = never more than the real height when Apple repairs it */
 
 /* 2 · the round map buttons: you see 44 px, you can press 52 px. The area is a square, it has no gap to the next button (a miss hit
    the map and opened a bar) and it goes out to the edge of the glass. Nothing looks different. */
