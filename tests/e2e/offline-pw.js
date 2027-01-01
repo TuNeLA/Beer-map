@@ -1,10 +1,10 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
-// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, slow, hemma, block, empty, down, voice, text
+// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, slow, start, hemma, block, empty, down, voice, text
 // Pictures: out/ui1-shots/offline (or SHOTS=<dir>). A pair: TAG=before with a server on the old code, TAG=after with the new code.
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
 const H = require("./ds-helpers.js"), pw = require("playwright"), fs = require("fs"), { wait } = H;
 const WK = process.argv.includes("wk"), ARG = process.argv.slice(2).filter((x) => x !== "wk");   // wk = WebKit, the engine of the iPhone
-const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
+const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,start,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -47,11 +47,12 @@ async function open(browser, o = {}) {
     function D(...a) { if (!new.target) return new R(R.now() + s).toString(); return Reflect.construct(R, a.length ? a : [R.now() + s], new.target); } Object.setPrototypeOf(D, R); D.prototype = R.prototype; Object.defineProperty(D, "now", { value: () => R.now() + s, writable: true, configurable: true }); window.Date = D;
     localStorage.setItem("olnu.logNote", "1"); localStorage.setItem("olnu.night", JSON.stringify({ count: 0, expires: D.now() + 5 * 3600e3, lastTap: 0 }));
   }, [0]);
+  if (o.expired) await ctx.addInitScript(() => { if (sessionStorage.getItem("__exp")) return; sessionStorage.setItem("__exp", "1"); const a = JSON.parse(localStorage.getItem("olnu.auth")); a.expires_at = 1; a.expires_in = 0; localStorage.setItem("olnu.auth", JSON.stringify(a)); });   // opened after some hours: the key must be renewed first
   if (o.noGps) await ctx.addInitScript(() => { navigator.geolocation.getCurrentPosition = (a, e) => setTimeout(() => e && e({ code: 2, message: "no fix" }), 40); navigator.geolocation.watchPosition = () => 1; });
   const srv = await server(page, o), errs = []; page.on("pageerror", (e) => errs.push(e.message));
   if (o.noPlaces) await page.route(/127\.0\.0\.1:\d+\/places\//, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/`);
-  await page.waitForFunction(() => window.__map && window.PN && PN.s && PN.s.firstLoadDone && window.PNDS && PNDS._A && PNDS._A(), null, { timeout: 30000 }).catch(() => console.log("slow start"));
+  await page.waitForFunction((dead) => window.__map && window.PN && PN.s && (dead || PN.s.firstLoadDone) && window.PNDS && PNDS._A && PNDS._A(), !!o.expired, { timeout: 30000 }).catch(() => console.log("slow start"));
   await page.evaluate(() => { window.__map.setView([60.1505, 15.1872], 15, { animate: false }); return window.OLNU_LAZY_NOW ? OLNU_LAZY_NOW() : null; });
   await wait(page, 4200);   // the calm window (js/calm.js) is over: a sheet opens at once
   await clean(page);
@@ -98,6 +99,16 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     ok(kept, "slow server: after 15 s the tap is kept, with words", await toasts(page));
     await wait(page, 6000); await page.evaluate(() => PN.refresh()); await wait(page, 2500);
     ok(srv.beers === 1 && (await page.evaluate(() => X8.count())) === 0, "slow server: the beer counts once", { beers: srv.beers, left: await page.evaluate(() => X8.count()) }); await ctx.close();
+  });
+
+  await part("start", async () => {   // the app is opened after some hours and our server does not answer, not even the sign-in. A beer. Then the server is back. Nobody taps "Försök igen".
+    const { ctx, page, srv } = await open(browser, { checkin: true, expired: true, net: "down" }); await beer(page);
+    const kept = await until(page, async () => /Ölen är sparad/.test(await toasts(page)), 9000); ok(kept, "start with no sign-in: the tap is kept after 5 s (it was 'Ansluter…' and then nothing)", await toasts(page));
+    const said = await until(page, async () => /^Servern är nere\. 1 dryck är sparad\./.test(await line(page)), 15000); ok(said, "start with no sign-in: the line says what is wrong", await line(page)); await shot(page, "14-start-no-server");
+    await clean(page); for (let i = 0; i < 16 && !(await page.evaluate(() => !!document.querySelector("#x8-stale .x8-retry"))); i++) { await move(page, srv, 31e3); await wait(page, 1200); }   // the client tries for 30 s, 4 times: the clock goes faster
+    const red = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast.err")].map((t) => t.textContent)), again = await page.evaluate(() => !!document.querySelector("#x8-stale .x8-retry")); ok(red.length === 0 && again, "start with no sign-in: no red box that stays; the line has 'Försök nu'", { red, again });
+    srv.net = "up"; await page.evaluate(() => window.dispatchEvent(new Event("online"))); await until(page, async () => srv.beers === 1 && (await page.evaluate(() => X8.count())) === 0, 20000); await wait(page, 600);
+    ok(srv.beers === 1 && (await page.evaluate(() => PN.s.authed && X8.count() === 0)), "the server is back: the app signs in by itself and the beer counts, once", { beers: srv.beers, line: await line(page) }); await ctx.close();
   });
 
   await part("hemma", async () => {   // Följ mig hem, a bad network, "Hemma"
