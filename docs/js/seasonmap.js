@@ -4,7 +4,7 @@
      street light stand out), autumn parks (October), fresh spring green (April, May). Restored when the season ends.
    - Christmas: the drawn tree (a symbol that always faces you; 3 twinkle frames) on the best shopping street of the town in
      view; the REAL 3D tree (js/../season/tree.glb, made by scripts/make-tree-glb.mjs) in the tilted view (pitch > 25) in its
-     place. Light strings ACROSS that street every 30 m (5 bulbs, 3 twinkle phases). Advent candles (1-4 lit) and the Lucia
+     place. Strings of light hang between the houses over that street: js/strings3d.js draws them (I-198). Advent candles (1-4 lit) and the Lucia
      crown (13 Dec) at the churches. 13 January 18:00 (Tjugondag Knut, js/seasoncal.js treeout): the lights are out and the tree lies on
      the street; a tap throws it out of the picture. Lunar New Year: red lanterns over the same street (js/mapobj.js prisms).
      Each piece stands only in the countries of its row in js/seasoncal.js (the map tiles say in which country a road is). NO hand lists: the streets, churches and parks come from the map tiles that are ALREADY
@@ -23,14 +23,14 @@
 (function () {
   "use strict";
   var W = window, D = W.document, PI = Math.PI;
-  var SRC = "pn-ss", SRC_W = "pn-ss-wire", SRC_B = "pn-ss-bulbs", SRC_P = "pn-ss-parks", SRC_M = "pn-ss-tree3d";
-  var L_PARK = "pn-ss-park", L_GLOW = "pn-ss-glow", L_WIRE = "pn-ss-wire", L_BB = "pn-ss-bulb-bloom", L_BC = "pn-ss-bulb-core", L_SYM = "pn-ss-deco", L_MODEL = "pn-ss-tree3d", MODEL = "pn-ss-tree";
+  var SRC = "pn-ss", SRC_P = "pn-ss-parks", SRC_M = "pn-ss-tree3d";
+  var L_PARK = "pn-ss-park", L_GLOW = "pn-ss-glow", L_SYM = "pn-ss-deco", L_MODEL = "pn-ss-tree3d", MODEL = "pn-ss-tree";
   var BAR_LAYERS = ["olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-dotb1", "olnu-bar-dotb2", "olnu-bar-lbl", "olnu-bar-full"];
   var CLS = ["street", "street_limited", "pedestrian", "primary", "secondary", "tertiary"];
   var EMPTY = { type: "FeatureCollection", features: [] };
-  var map = null, gm = null, hooked = null, cur = null, town = null, feats = [], bulbs = [], wires = [], parks = [], buildT = 0, animT = 0, animEnd = 0, frame = 0, swingT0 = 0;
+  var map = null, gm = null, hooked = null, cur = null, town = null, feats = [], parks = [], buildT = 0, animT = 0, animEnd = 0, frame = 0, swingT0 = 0;
   var pal = { on: "", orig: {} }, made = {}, sig = "", lastBuild = 0, treeAt = {}, pend = 0, pinT = 0, mo = null, moOn = null;
-  var stats = { builds: 0, ms: 0, roads: 0, churches: 0, parks: 0, feats: 0, bulbs: 0, hidden: 0, street: "", tree: null, palette: "", model: false, anim: 0 };
+  var stats = { builds: 0, ms: 0, roads: 0, churches: 0, parks: 0, feats: 0, hidden: 0, street: "", tree: null, palette: "", model: false, anim: 0 };
   function S() { return W.PNSeason; }
   function glm() { try { var b = W.BASEMAP; return b && b.isMapbox && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
   function allowed() { var s = S(); return !!(s && !s.off() && s.alive()); }
@@ -84,18 +84,12 @@
   function ensure(m) {
     if (!m || !m.style || !m.style._loaded) return false;
     try {
-      [SRC, SRC_W, SRC_B, SRC_P, SRC_M].forEach(function (id) { if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: EMPTY, tolerance: 0 }); });
+      [SRC, SRC_P, SRC_M].forEach(function (id) { if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: EMPTY, tolerance: 0 }); });
       var bf = before(m), Z = ["zoom"], SZ = function (k) { return ["*", k, ["coalesce", ["get", "sz"], 1]]; };
       if (!m.getLayer(L_PARK)) m.addLayer({ id: L_PARK, type: "fill", source: SRC_P, slot: "middle", minzoom: 13, paint: { "fill-pattern": ["get", "pat"], "fill-opacity": ["interpolate", ["linear"], Z, 13, 0, 14, 0.55, 17, 0.75] } });   // slot "middle": under the labels
       if (!m.getLayer(L_GLOW)) m.addLayer({ id: L_GLOW, type: "circle", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["has", "glow"]],
         paint: { "circle-color": ["to-color", ["get", "glow"]], "circle-blur": 1, "circle-pitch-alignment": "map", "circle-emissive-strength": 1,
           "circle-radius": ["interpolate", ["exponential", 2], Z, 13, 6, 16, 34, 18, 120], "circle-opacity": 0.45 } }, bf);
-      if (!m.getLayer(L_WIRE)) m.addLayer({ id: L_WIRE, type: "line", source: SRC_W, minzoom: 15, paint: { "line-color": "rgba(20,16,30,.55)", "line-width": ["interpolate", ["linear"], Z, 15, 0.6, 18, 1.4], "line-emissive-strength": 1 } }, bf);
-      var ph = function (a, b, c) { return ["match", ["get", "ph"], 0, a, 1, b, c]; };
-      if (!m.getLayer(L_BB)) m.addLayer({ id: L_BB, type: "circle", source: SRC_B, minzoom: 15, filter: ["!=", ["get", "h"], 1],
-        paint: { "circle-color": "#ffcf7a", "circle-blur": 1, "circle-emissive-strength": 1, "circle-radius": ["interpolate", ["exponential", 2], Z, 14, 2.5, 16, 6, 18, 16], "circle-opacity": ph(0.75, 0.55, 0.65) } }, bf);
-      if (!m.getLayer(L_BC)) m.addLayer({ id: L_BC, type: "circle", source: SRC_B, minzoom: 15, filter: ["!=", ["get", "h"], 1],
-        paint: { "circle-color": ["match", ["get", "c"], 1, "#fff4d0", 2, "#ffd27a", "#fff9ea"], "circle-emissive-strength": 1, "circle-radius": ["interpolate", ["exponential", 2], Z, 14, 0.9, 16, 1.8, 18, 4.2], "circle-opacity": ph(1, 0.8, 0.9) } }, bf);
       if (!m.getLayer(L_SYM)) m.addLayer({ id: L_SYM, type: "symbol", source: SRC, minzoom: 15, filter: ["all", ["!=", ["get", "h"], 1], ["!=", ["get", "k"], "beam"]],
         layout: { "icon-image": ["get", "img"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-pitch-alignment": "viewport", "icon-rotation-alignment": "viewport",
           "icon-size": ["interpolate", ["linear"], Z, 13, SZ(0.32), 15, SZ(0.55), 17, SZ(0.9), 19, SZ(1.3)], "symbol-sort-key": ["get", "sk"] },
@@ -131,6 +125,10 @@
     try { return (s.fr || m).querySourceFeatures(s.src, filter ? { sourceLayer: sl, filter: filter } : { sourceLayer: sl }) || []; } catch (e) { return []; }
   }
   function lines(g) { return !g ? [] : g.type === "LineString" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates : []; }
+  function eatNear(c, r) {   // restaurants and cafés (js/bars.js, loaded for the view)
+    var dy = r / 110540, dx = r / kx(c[1]), f = function (v) { return function () { return v; }; };
+    try { return W.BARS.placesInBounds({ getSouth: f(c[1] - dy), getNorth: f(c[1] + dy), getWest: f(c[0] - dx), getEast: f(c[0] + dx) }, 600).map(function (b) { return [+b.lng, +b.lat, b.id]; }); } catch (e) { return []; }
+  }
   function barsNear(c, r) {
     if (!W.BARS || !W.BARS.inBounds) return [];
     var dy = r / 110540, dx = r / kx(c[1]);
@@ -138,20 +136,25 @@
       .map(function (b) { return [+b.lng, +b.lat, b.id]; }); } catch (e) { return []; }
   }
   function clearOf(p, bars, min) { for (var i = 0; i < bars.length; i++) if (dist(p, bars[i]) < min) return false; return true; }
-  // the shopping street: the named street with the most bars along it (pedestrian streets count more), in the view's town
-  function bestStreet(roads, bars) {
+  // the shopping street: the named street with the most bars, restaurants and cafés along it (pedestrian streets count more), in the view's
+  // town. A tram stop is a "pedestrian street" called A or B in the map data: the lights of Göteborg hung over the stops (2 Jan 2027)
+  function bestStreet(roads, bars, eat) {
     var by = {};
     roads.forEach(function (f) {
-      var p = f.properties || {}, n = p.name; if (!n || CLS.indexOf(p.class) < 0) return;
-      var o = by[n] || (by[n] = { name: n, ls: [], len: 0, ped: 0, bars: {} });
+      var p = f.properties || {}, n = p.name; if (!n || n.length < 3 || p.type === "platform" || CLS.indexOf(p.class) < 0) return;
+      var o = by[n] || (by[n] = { name: n, ls: [], len: 0, ped: 0, bars: {}, eat: {} });
       lines(f.geometry).forEach(function (l) {
         if (l.length < 2) return; o.ls.push(l);
         for (var i = 1; i < l.length; i++) { var d = dist(l[i - 1], l[i]); o.len += d; if (p.class === "pedestrian") o.ped += d; }
-        l.forEach(function (pt) { bars.forEach(function (b) { if (dist(pt, b) < 45) o.bars[b[2]] = 1; }); });
+        bars.forEach(function (b) { if (beside(l, b) < 45) o.bars[b[2]] = 1; }); eat.forEach(function (b) { if (beside(l, b) < 30) o.eat[b[2]] = 1; });
       });
     });
     var best = null;
-    Object.keys(by).forEach(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; if (o.len > 60 && (!best || o.score > best.score)) best = o; });
+    Object.keys(by).forEach(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + Object.keys(o.eat).length * 25 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; if (o.len > 60 && (!best || o.score > best.score)) best = o; });
+    return best;
+  }
+  function beside(l, b) {   // metres from a place to the nearest point of a street
+    for (var best = 1e9, X = kx(b[1]), i = 1; i < l.length; i++) { var ax = (l[i - 1][0] - b[0]) * X, ay = (l[i - 1][1] - b[1]) * 110540, dx = (l[i][0] - l[i - 1][0]) * X, dy = (l[i][1] - l[i - 1][1]) * 110540, q = dx * dx + dy * dy, u = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0; best = Math.min(best, Math.sqrt(Math.pow(ax + dx * u, 2) + Math.pow(ay + dy * u, 2))); }
     return best;
   }
   // it stays: a look at the lake loads only a part of the streets, and the tree, the lights and the lanterns jumped to an other street.
@@ -159,9 +162,13 @@
   var shops = [];
   function shop(st, C) {
     var o = shops.filter(function (x) { return x.ls.some(function (l) { return l.some(function (p) { return dist(p, C) < 1000; }); }); }).sort(function (a, b) { return b.score - a.score; })[0];
+    if (o && st && o.name === st.name) { more(o, st); return o; }
     if (!st || (o && o.score >= st.score)) return o || null;
-    st.key = o && o.name === st.name ? o.key : st.name + shops.length; shops.push(st); return st;
+    st.key = st.name + shops.length; shops.push(st); return st;
   }
+  function pieceKey(l) { return l.length + "|" + l[0].join() + "|" + l[l.length - 1].join(); }   // the same piece comes from several tiles
+  // the same street, read again with more tiles: it grows, so the strings of light go on to its end
+  function more(o, st) { var seen = {}; o.ls.forEach(function (l) { seen[pieceKey(l)] = 1; }); st.ls.forEach(function (l) { var k = pieceKey(l); if (!seen[k] && o.ls.length < 160) { seen[k] = 1; o.ls.push(l); } }); o.score = Math.max(o.score, st.score); }
   // points every `step` metres along the street lines (deduped: the same line comes from several tiles)
   function walk(ls, step, cap) {
     var out = [], seen = {}, used = 0;
@@ -187,7 +194,7 @@
     if (town && town.cell === cell && (town.z >= 14 || z < 14) && dist(town.C, [c.lng, c.lat]) < 500) return town;
     var t0 = W.performance.now(), C = [c.lng, c.lat], bars = barsNear(C, 1500);
     var roads = q(m, "road", ["match", ["get", "class"], CLS, true, false]), pois = q(m, "poi_label"), lu = q(m, "landuse");
-    var st = shop(bestStreet(roads, bars), C);
+    var eat = eatNear(C, 1500), st = shop(bestStreet(roads, bars, eat), C);
     var ch = [], seen = {};
     pois.forEach(function (f) { var p = f.properties || {}, g = f.geometry; if (!g || g.type !== "Point" || !(p.maki === "religious-christian" || (p.class === "religion" && !p.maki))) return;
       var k = (p.name || "") + g.coordinates[0].toFixed(4); if (seen[k]) return; seen[k] = 1; ch.push({ p: g.coordinates, name: p.name || "", d: dist(g.coordinates, C) }); });
@@ -196,7 +203,7 @@
     lu.forEach(function (f) { var p = f.properties || {}; if (p.class !== "park" && p.class !== "grass") return; var ce = centroid(f.geometry); if (!ce) return; var k = ce.p[0].toFixed(4) + ce.p[1].toFixed(4); if (seen[k]) return; seen[k] = 1;
       pk.push({ f: f, p: ce.p, area: ce.area, cls: p.class, d: dist(ce.p, C) }); });
     var cc = ""; roads.some(function (f) { cc = (f.properties || {}).iso_3166_1 || ""; return !!cc; });   // the country of the view
-    town = { cell: cell, z: z, cc: cc, st: st, ch: ch.slice(0, 3), parks: pk, bars: bars, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
+    town = { cell: cell, z: z, cc: cc, st: st, ch: ch.slice(0, 3), parks: pk, bars: bars, eat: eat, roads: roads, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
     stats.roads = roads.length; stats.churches = ch.length; stats.parks = pk.length; stats.street = st ? st.name : ""; stats.ms = Math.round(W.performance.now() - t0);
     return town;
   }
@@ -205,9 +212,9 @@
   function build() {
     var m = gm; if (!m || !cur) return;
     stats.builds++; lastBuild = Date.now();
-    var s = cur, M = s.map, f = [], b = [], w = [], pp = [], mdl = [];
+    var s = cur, M = s.map, f = [], pp = [], mdl = [], hang = null;
     if (!cur.map.lanterns && W.PNMapObj) W.PNMapObj.hide("lanterns");
-    if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || bulbs.length || wires.length || parks.length) push(m, f, b, w, pp, mdl); return; }
+    if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || parks.length) push(m, f, pp, mdl); strings(m, null); return; }
     var T = readTown(m), bars = T.bars, out = ok("treeout", T); if (W.PNMapObj) { W.PNMapObj.country(T.cc); lanterns(m, T); }
     // Christmas: the tree on the shopping street (45 m from every bar), light strings across it
     if ((ok("tree", T) || out) && T.st) {
@@ -224,12 +231,7 @@
       best = best || cands[0]; if (best && m.getZoom() >= 14.5) treeAt[tk] = best;
       if (best && out) { best = lying(best, cands); if (!thrown()) f.push(F(best.p, { k: "treedown", img: "ss-treedown", sk: 1 })); stats.tree = best.p; }   // Knut: it lies there until somebody throws it out
       else if (best) { f.push(F(best.p, { k: "tree", img: "ss-tree-0", glow: "#ffcf7a", sk: 1 })); mdl.push(F(best.p, { k: "tree3d" })); stats.tree = best.p; }
-      if (ok("lights", T)) walk(T.st.ls, 30, 720).forEach(function (q2, i) {
-        var ax = -q2.dy / kx(q2.p[1]), ay = q2.dx / 110540, ends = [[q2.p[0] + ax * 9.5, q2.p[1] + ay * 9.5], [q2.p[0] - ax * 9.5, q2.p[1] - ay * 9.5]];
-        if (!clearOf(q2.p, bars, 22)) return;
-        w.push({ type: "Feature", geometry: { type: "LineString", coordinates: ends }, properties: {} });
-        for (var j = 0; j < 5; j++) { var o = -8.5 + j * 4.25; b.push(F([q2.p[0] + ax * o, q2.p[1] + ay * o], { ph: (i + j) % 3, c: j % 3 })); }
-      });
+      if (ok("lights", T)) hang = { tree: best && !out ? best.p : null };
     }
     // Advent candles / the Lucia crown at the churches
     var lucia = ok("lucia", T); if (lucia || ok("advent", T)) T.ch.forEach(function (c, i) { if (!clearOf(c.p, bars, 35)) return;
@@ -243,7 +245,14 @@
     // light beams over very full bars (15+ people), tilted view only
     if (m.getPitch() > 30 && W.BARLIGHT && W.BARLIGHT._state) { var lit = W.BARLIGHT._state().lit || [], ids = {}; lit.forEach(function (x) { if (x.lv >= 3) ids[x.id] = 1; });
       bars.forEach(function (x) { if (ids[x[2]]) f.push(F([x[0], x[1]], { k: "beam", img: "ss-beam" })); }); }
-    push(m, f, b, w, pp, mdl);
+    push(m, f, pp, mdl); strings(m, hang, T);
+  }
+  // the strings of light over the shopping street (js/strings3d.js finds the walls and draws them): the street, the other streets near it, the
+  // places that they must not stand in front of
+  function strings(m, h, T) {
+    var S3 = W.STRINGS3D; if (!S3) return; if (!h || !T || !T.st) { S3.hide(); return; }
+    var other = []; T.roads.forEach(function (x) { if ((x.properties || {}).name !== T.st.name) lines(x.geometry).forEach(function (l) { if (l.length > 1) other.push(l); }); });
+    S3.show({ key: T.st.key, lines: T.st.ls, roads: other, bars: T.bars.concat(T.eat), tree: h.tree, tiles: function (sl) { return q(m, sl); } });
   }
   // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first
   function lying(best, cands) {
@@ -262,14 +271,14 @@
   var lanternKey = "";
   function thrown() { try { return W.localStorage.getItem("pn.knut") === String(cur.p.y); } catch (e) { return false; } }   // the tree is out (this phone, this year)
   function F(p, props) { return { type: "Feature", geometry: { type: "Point", coordinates: p }, properties: props }; }
-  function push(m, f, b, w, pp, mdl) {
-    feats = f; bulbs = b; wires = w; parks = pp;
+  function push(m, f, pp, mdl) {
+    feats = f; parks = pp;
     images(m, f);
     cull(m);
-    try { m.getSource(SRC_W).setData({ type: "FeatureCollection", features: w }); m.getSource(SRC_P).setData({ type: "FeatureCollection", features: pp }); m.getSource(SRC_M).setData({ type: "FeatureCollection", features: mdl }); } catch (e) {}
-    stats.feats = f.length; stats.bulbs = b.length;
+    try { m.getSource(SRC_P).setData({ type: "FeatureCollection", features: pp }); m.getSource(SRC_M).setData({ type: "FeatureCollection", features: mdl }); } catch (e) {}
+    stats.feats = f.length;
     tilt(m);
-    if (f.some(function (x) { return /tree|adv|lucia|pole|fire/.test(x.properties.k); }) || b.length) anim(m, false);
+    if (f.some(function (x) { return /tree|adv|lucia|pole|fire/.test(x.properties.k); })) anim(m, false);
   }
   function images(m, f) {
     var k = {}; f.forEach(function (x) { k[x.properties.k + (x.properties.n || "")] = x.properties; });
@@ -298,7 +307,7 @@
   // the screen box of each piece (anchor bottom centre) against every pin box → h = 1 (hidden)
   function boxOf(m, x) {
     var p = m.project(x.geometry.coordinates), k = x.properties.k, sz = SIZE[k];
-    if (!sz) { var r0 = k === "bulb" ? 5 : 3; return [p.x - r0, p.y - r0, p.x + r0, p.y + r0]; }
+    if (!sz) { var r0 = 3; return [p.x - r0, p.y - r0, p.x + r0, p.y + r0]; }
     var s = iconK(m.getZoom()) * (x.properties.sz || 1), w = sz[0] * s, h = sz[1] * s;
     return [p.x - w / 2, p.y - h, p.x + w / 2, p.y];
   }
@@ -307,12 +316,11 @@
     if (!m) return;
     var R = pinRects(m), hid = 0, sg = "";
     feats.forEach(function (x) { if (x.properties.k === "beam") return; var h = hit(boxOf(m, x), R) ? 1 : 0; x.properties.h = h; hid += h; sg += h; });
-    bulbs.forEach(function (x) { var p = m.project(x.geometry.coordinates), h = hit([p.x - 6, p.y - 6, p.x + 6, p.y + 6], R) ? 1 : 0; x.properties.h = h; hid += h; sg += h; });
     stats.hidden = hid;
     // quiet (map "idle"): send only when a piece changed (else idle → setData → idle … would loop)
     if (quiet && sg === cullSig) return;
     cullSig = sg; stats.culls = (stats.culls || 0) + 1;
-    try { m.getSource(SRC).setData({ type: "FeatureCollection", features: feats }); m.getSource(SRC_B).setData({ type: "FeatureCollection", features: bulbs }); } catch (e) {}
+    try { m.getSource(SRC).setData({ type: "FeatureCollection", features: feats }); } catch (e) {}
     tilt(m);   // the 3D tree is hidden with the drawn one (it showed over a pin until the next build)
   }
 
@@ -330,7 +338,6 @@
       try {
         m.setLayoutProperty(L_SYM, "icon-image", ["match", ["get", "k"], "tree", "ss-tree-" + f, "lucia", "ss-lucia-" + f, "advent", ["concat", "ss-adv-", ["to-string", ["get", "n"]], "-" + f],
           "pole", "ss-pole-" + Math.max(0, Math.min(8, sway)), "fire", "ss-fire-" + (fl ? frame % 12 : 3), ["get", "img"]]);
-        var r = done ? 0 : f; m.setPaintProperty(L_BB, "circle-opacity", ["match", ["get", "ph"], r, 0.82, (r + 1) % 3, 0.5, 0.66]);
       } catch (e) {}
       if (!done) animT = W.setTimeout(step, fl || sw ? 85 : 900);
     }, 120);
@@ -362,17 +369,17 @@
   function watchPins(m) {
     if (moOn === m || !W.MutationObserver) return;
     try { if (mo) mo.disconnect(); moOn = m;
-      mo = new W.MutationObserver(function (recs) { if (!feats.length && !bulbs.length) return; for (var i = 0; i < recs.length; i++) if (pinRec(recs[i])) { pinsSoon(m); return; } });
+      mo = new W.MutationObserver(function (recs) { if (!feats.length) return; for (var i = 0; i < recs.length; i++) if (pinRec(recs[i])) { pinsSoon(m); return; } });
       mo.observe(m.getContainer(), { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] }); } catch (e) {}
   }
   function hook(m) {
     if (!m || hooked === m) return; hooked = m; gm = m; town = null; pal = { on: "", orig: {} }; watchPins(m);
     m.on("style.load", function () { pal = { on: "", orig: {} }; town = null; W.setTimeout(function () { if (ensure(m)) { palette(m, cur); need(200); } }, 400); });
-    m.on("moveend", function () { if (!needed(m) && !feats.length && !bulbs.length) return; need(250); });
+    m.on("moveend", function () { if (!needed(m) && !feats.length) return; need(250); });
     m.on("pitchend", function () { cull(m, true); tilt(m); need(100); });   // the boxes of the new view first (the 3D tree must not show over a pin)
     // pins come and go (a poll, a DOM pin mounts, a name gets placed): check the rule again when the map is still
     m.on("idle", function () {
-      if (feats.length || bulbs.length) cull(m, true);
+      if (feats.length) cull(m, true);
       // more tiles came after the first read (a church, the real shopping street): read the town again, at most every 10 s
       if (town && needed(m) && Date.now() - town.at > 10000 && Date.now() - (town.re || 0) > 10000) { town.re = Date.now();
         (W.requestIdleCallback || function (f) { return W.setTimeout(f, 200); })(function () { if (!town) return; var n0 = town.n, t0 = town; town = null; var t2 = readTown(m); if (t2.n > n0) need(50); else town = t0; }, { timeout: 3000 }); }
@@ -399,12 +406,12 @@
       var n = 0, t = W.setInterval(function () { if (check() || ++n > 120) W.clearInterval(t); }, 500);
     },
     stats: stats,
-    rects: function () { var m = gm, out = []; if (!m) return out; feats.concat(bulbs).forEach(function (x) { if (x.properties.h) return; var b = boxOf(m, x); out.push({ k: x.properties.k || "bulb", l: b[0], t: b[1], r: b[2], b: b[3] }); }); return out; },
+    rects: function () { var m = gm, out = []; if (!m) return out; feats.forEach(function (x) { if (x.properties.h) return; var b = boxOf(m, x); out.push({ k: x.properties.k, l: b[0], t: b[1], r: b[2], b: b[3] }); }); return out; },
     pins: function () { return gm ? pinRects(gm) : []; },
     feats: function () { return feats.map(function (x) { return { k: x.properties.k, h: x.properties.h || 0, p: x.geometry.coordinates }; }); },
     _build: function () { town = null; build(); return stats; },
     _pending: function () { return !!(pend || pinT); },   // tests: a build or a pin check still waits
-    _layers: function () { return [L_PARK, L_GLOW, L_WIRE, L_BB, L_BC, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
+    _layers: function () { return [L_PARK, L_GLOW, L_SYM, L_MODEL, "pn-ss-beam"].filter(function (id) { return gm && gm.getLayer(id); }); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("PNSeasonMap");
 })();
