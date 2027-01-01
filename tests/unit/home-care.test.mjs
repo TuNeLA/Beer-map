@@ -20,7 +20,7 @@ test("the question is the first thing in the sheet, before 'Jag kollar', the map
 });
 test("the time of the FIRST drink is never the time of the last one: no 'Sist' (review of 1 Jan 2027, fault 4)", () => {
   const t = (m) => { const s = sheet({}, { created_at: "2026-11-20T18:10:00Z", ...m }); return s.body.textContent; };   // first drink 19:10, now 01:32, 11 drinks
-  assert.match(t(), /Ute sedan 19:10|ute sedan 19:10/); assert.doesNotMatch(t(), /Sist|kl 19:10/); assert.match(t({ precise: false }), /har loggat 11 drycker\. Ungefär här/); assert.match(t({ created_at: null }), /11 drycker\. Pinnen står vid La Parma, Ludvika\./);
+  assert.match(t(), /Ute sedan 19:10|ute sedan 19:10/); assert.doesNotMatch(t(), /Sist|kl 19:10/); assert.match(t({ precise: false }), /har loggat 11 drycker\. Ute sedan 19:10\./); assert.match(t({ created_at: null }), /11 drycker\. Pinnen står vid La Parma, Ludvika\./);
 });
 test("wine and cider count too: the number in the card, and the card itself from 10 drinks (the server counts them the same way)", () => {
   assert.match(sheet({}, { beer_count: 10, other_count: 4 }).body.textContent, /har loggat 14 drycker/);

@@ -69,7 +69,8 @@
     var A = o.A, nm = m.friend_name || L("din kompis", "your friend"), n = W.U.drinks(m), w = "", since = "", where;
     if (m.precise !== false) try { w = PN.sos.words(+m.lat, +m.lng); } catch (e) {}
     // The pin has one time: the FIRST drink of the night (beers.created_at). "Sist ... kl 19:10" read as "nothing for six hours, she is fine".
-    try { since = PN.since.line(m); } catch (e) {}   // js/sincewhen.js: "ute sedan 19:10", or "här sedan 21:35" when we know it
+    // js/sincewhen.js: "ute sedan 19:10", or "här sedan 21:35" when we know it. A rough pin has no place in words here: then only "ute sedan"
+    try { since = PN.since.line(w ? m : Object.assign({}, m, { friend_name: "", precise: true })); } catch (e) {}
     where = [w ? L("pinnen står ", "the pin is ") + w : "", since].filter(Boolean).join(", ");
     A.openSheet(L("Kompisvakt: ", "Buddy check: ") + nm, function (body) {
       if (o.mine) body.appendChild(line("check", L("Gruppen vet att du kollar till " + nm + ".", "Your group knows that you check on " + nm + "."), "ca-ok"));

@@ -12,7 +12,8 @@
       somebody touches the card. iPhone: no buzz in a web app; the tones need one tap in the app before (the browser's rule).
    6. No tap counts in the first FRESH_MS: a box that comes under a moving thumb must not get an answer by mistake.
    Safety texts are plain: no joke, no dialect, no emoji. Reduced motion: no slide.
-   PN.alarm(card, { key, kind, seen, tones }) → off(). PN.alarm.card({ kind, icon, title, sub, body, btns }) → the element.
+   PN.alarm(card, { key, kind, seen, tones, again }) → off(). The same key = the same alarm drawn again: it keeps its place and its sound
+   (again: true = a new alarm in that card, it sounds from the start). PN.alarm.card({ kind, icon, title, sub, body, btns }) → the element.
    PN.alarm.ask({ title, text, yes, no, icon }) → Promise(true | false). PN.alarm.arm() = call it inside a tap, so that the
    tones may sound later. Styles: alarm.css (prefix al-). */
 (function () {
