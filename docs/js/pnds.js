@@ -120,7 +120,7 @@
       ms.forEach(function (m) { [].forEach.call(m.addedNodes || [], function (n) {
         if (n.nodeType !== 1) return;
         if (n.id === "sp" || (n.classList && (n.classList.contains("leaflet-popup") || n.classList.contains("dl-cap")))) { mo.observe(n, { childList: true, subtree: true, characterData: true }); soon(n); }
-        if (n.id === "sp" || n.id === "ff" || n.id === "pt") watchOverlay(n);
+        if (n.id === "sp" || n.id === "ff" || n.id === "pt" || n.id === "op") watchOverlay(n);   // op = the games on one phone (js/onephone.js)
       }); });
     });
     late.observe(document.body, { childList: true });

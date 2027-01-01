@@ -320,6 +320,8 @@ run chat       $B chat-pw.js       # lane chat 1 Jan 2027 (R5): new lines in the
 run chat-wk    $B chat-pw.js wk new,line   # the same in WebKit (the iPhone engine): new lines, answer to one line, the field over the keyboard
 run drinks     $B drinks-pw.js     # lane drinks (1 Jan 2027, R6 6A-6D): cider, wine, 0,0 and water get the answer of ÖL! (number, Ångra 5 s, no joke), my own big button, the pause answers with water
 run drinks-wk  $B drinks-pw.js wk  # the same in WebKit (iPhone UA): press, pause, hold, water
+run games      $B games-pw.js      # lane games 1 Jan 2027: "Spela nu" (2 taps to the first card) + the five games on ONE phone, each played from start to end by 4 pretend players
+run games-wk   $B games-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run hands      $B hands-pw.js      # lane hands 1 Jan 2027: touch area of the round map buttons, left hand, the real iPhone screen, start buttons that answer, the ÖL! clock answers, voice (slide away / lock), Checka in with Ångra, links open at once

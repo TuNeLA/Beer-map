@@ -197,6 +197,16 @@ function phits(list) {
   }
   return out;
 }
+// lane games (1 Jan 2027): the cards of the games on ONE phone (js/op-*.js, js/onephone.js): the same rules
+{
+  const osb = { window: {}, document: { addEventListener: noop, documentElement: {} }, addEventListener: noop, localStorage: { getItem: () => null, setItem: noop }, setTimeout: noop, clearTimeout: noop, I18N: { lang: "sv" } };
+  osb.window = osb; osb.PN = {}; vm.createContext(osb);
+  ["spelnu.js", "onephone.js", "op-potatis.js", "op-tjugan-c.js", "op-smyg.js"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(JS, f), "utf8"), osb, { filename: f }));
+  const defs = osb.PN.onephone._defs;
+  pwalk("op.potatis", [defs.potatis.pure.CATS, defs.potatis.pure.TWISTS]); pwalk("op.tjugan", osb.PN.tjuganCards.map((c) => [c.t, c.own, c.c])); pwalk("op.smyg", defs.smyg.pure.MISSIONS); pwalk("op.tasks", osb.PN.onephone.TASKS);
+  assert.ok(ptexts.filter((x) => x[0].startsWith("op.")).length > 800, "the one-phone cards are read");
+}
+
 test("content safety (party): no drink rules or beer jokes, no real people or brands, nothing that aims at one person, in party-content.js and the pack rows it reads", () => {
   assert.ok(ptexts.length > 1700, "read the party content (got " + ptexts.length + ")");
   const bad = phits(ptexts);

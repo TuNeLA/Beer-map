@@ -361,7 +361,7 @@
     };
     var r = row("game", T("mapT"), sub, typeof then === "function" ? then(go) : go);
     if (r && r.setAttribute) { r.setAttribute("data-gi-spel", "1"); if (live) r.classList.add("gi-live"); }
-    return r;
+    return W.PN && W.PN.spelnu ? W.PN.spelnu.tile(r, live) : r;   // lane games: "Spela nu", 2 taps to the first card (js/spelnu.js)
   }
 
   // service worker messages: a push tap while the app is open (the room opens through route()); a push that reached a visible
