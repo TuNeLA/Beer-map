@@ -85,6 +85,7 @@
       if (r.error) { b.disabled = false; A.toast(errOf(r.error), { err: true, id: "f2" }); return; }
       var d = A.parseData(r.data) || {}, n = d.name || x.name || "";
       if (d.status === "accepted") {
+        if (!(window.PN && PN.celebrate && PN.celebrate({ kind: "friend", key: d.id || n, tap: true, names: [myName(), n], me: myName(), title: sv() ? "Du och " + n + " är vänner nu" : "You and " + n + " are friends now" })))   // lane party
         A.toast(sv() ? fill(pick("now", T.now), { n: n }) : "🤝 You and " + n + " are friends now!", { cls: "skal", id: "f2" });
         setState(gid, x.k, "friend");
       } else {

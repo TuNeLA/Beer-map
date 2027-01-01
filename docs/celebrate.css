@@ -1,0 +1,30 @@
+/* PintsNow — PN.celebrate + PN.confetti (js/celebrate.js, js/confetti.js; lane party 1 Jan 2027). A moment for people in the middle of the
+   map: faces, one line, one small line. No box and no button. It never takes a tap. Motion: the tokens; less motion = still. */
+:root{--pcl-back: rgba(6,9,22,.9);--pcl-back-2: rgba(6,9,22,.56);--pcl-gold: #ffc24d;--pcl-gold-2: rgba(255,194,77,.55)}
+.pcl-conf{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2401;pointer-events:none}
+.pcl-card{position:fixed;left:0;right:0;top:42%;z-index:2400;height:0;pointer-events:none;text-align:center}
+/* not the canvas of the drawn effect: it fills the screen */
+.pcl-back,.pcl-faces,.pcl-words{position:absolute;left:50%}
+/* a soft dark cloud behind the faces AND the two lines: they must be readable over pins and names */
+.pcl-back{top:0;width:520px;height:420px;margin:-160px 0 0 -260px;border-radius:50%;background:radial-gradient(closest-side,var(--pcl-back) 0,var(--pcl-back) 48%,var(--pcl-back-2) 72%,transparent 100%);animation:pclFade var(--m-4) var(--e-out) both}
+.pcl-faces{top:0;display:flex;transform:translate(-50%,-50%)}
+.pcl-face{display:block;width:72px;height:72px;margin:0 -9px;border-radius:50%;box-shadow:0 0 0 3px var(--pcl-gold),0 0 26px var(--pcl-gold-2);animation:pclFace var(--m-6) calc(var(--i,0) * 70ms) var(--e-out) both}
+.pcl-face .av{width:72px !important;height:72px !important;margin:0;box-shadow:none}
+.pcl-words{top:72px;transform:translateX(-50%);width:min(340px,calc(100vw - 32px));animation:pclUp var(--m-5) var(--m-4) var(--e-out) both}
+.pcl-t,.pcl-s{display:block;color:var(--ds-text)}
+.pcl-t{font:700 var(--ds-fs-22)/28px var(--ds-sans);text-shadow:0 2px 10px var(--pcl-back)}
+.pcl-s{margin-top:var(--sp-1);font:500 var(--ds-fs-16)/22px var(--ds-sans);text-shadow:0 1px 8px var(--pcl-back)}
+/* a new friend: the drawn effect is a ring of 130 px round the faces, so the line stands under the ring */
+.pcl-friend{top:38%}
+.pcl-friend .pcl-words{top:146px}
+.pcl-friend .pcl-back{height:500px;margin-top:-210px}
+/* everybody is home: lower on the map, the golden crown opens over it */
+.pcl-home{top:58%}
+.pcl-home .pcl-face{box-shadow:0 0 0 2px var(--pcl-gold),0 0 18px var(--pcl-gold-2)}
+.pcl-out{opacity:0;transition:opacity var(--m-4) var(--e-in)}
+@keyframes pclFade{from{opacity:0}to{opacity:1}}
+@keyframes pclFace{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes pclUp{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.pcl-still *,.pcl-still{animation:none !important;transition:none}
+@media (prefers-reduced-motion:reduce){.pcl-card *{animation:none !important}}
+@media (max-height:640px){.pcl-card{top:38%}.pcl-home{top:54%}}

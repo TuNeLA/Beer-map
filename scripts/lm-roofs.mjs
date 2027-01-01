@@ -24,8 +24,10 @@ export function boxFill(ring, m2) {
 //   homes (b): gabled; a big block of flats with a shape that is not simple: hipped; a very deep building: flat with a rim
 //   sheds and garages (k): flat (a gable is always 3.5 m high, far too much on a 4 m wide shed); a barn (>= 80 m2) gabled
 //   churches, schools, halls (s): hipped when slim, else flat with a rim; shops and industry (v, i): flat with a rim
+//   a church never gets a flat roof: a gable, or a hip when it is nearly square (12 of 27 were flat, Ulrika kyrka too)
 export function roofOf(o) {
-  const { fill, w } = boxFill(o.ring, o.m2), low = o.h < 5.5;
+  const { fill, w, l } = boxFill(o.ring, o.m2), low = o.h < 5.5;
+  if (o.t === "church" && o.m2 >= 40) return w / l > 0.85 ? ROOF.hipped : ROOF.gabled;
   if (o.c === "k" || o.c === "e") return o.m2 >= 80 && o.h >= 5.5 && w <= 16 ? ROOF.gabled : ROOF.flat;
   if (o.c === "b") return low ? ROOF.flat : w > 24 && o.m2 > 900 ? ROOF.parapet : fill > 0.62 || o.m2 < 260 ? ROOF.gabled : ROOF.hipped;
   if (o.c === "s") return low ? ROOF.flat : w <= 18 && o.m2 < 1500 ? ROOF.hipped : ROOF.parapet;
@@ -67,7 +69,7 @@ function makeTester(x, metre) {
   x.g(); const mem = Object.values(x).find((v) => v instanceof WebAssembly.Memory), STACK = 4096;
   const fn = bind(x), base = fn.malloc(STACK);
   fn.setStyle(1, -1, metre, metre); fn.setAOOptions(0, 0.3); fn.setMetricOptions(0, 16); fn.setStructuralOptions(1); fn.setFacadeClassifierOptions(3);
-  return (o, roof) => {
+  const make = (o, roof) => {
     const r = inOneTile(o.ring); if (!r) return false;
     const walls = r.filter((p, i) => { const q = r[(i + 1) % r.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) * metre >= 4; }).length;
     if (r.length * 8 + 8 + walls * 16 > STACK) return false;   // the layer has 4 KB for one house and its walls
@@ -77,8 +79,22 @@ function makeTester(x, metre) {
     fn.addFeature(1, 0, 0, h, GEN[roof], base + 8, base, 1);
     return !!fn.generateMesh() && fn.getMeshCount() > 0 && fn.getRingCount() > 0;
   };
+  // share of the roof that lies flat (0 = all pitched, 1 = a table). null = no mesh
+  make.table = (o, roof) => {
+    if (!make(o, roof)) return null; let flat = 0, all = 0;
+    for (let m = 0; m < fn.getMeshCount(); m++) {
+      const P = new Float32Array(mem.buffer, fn.getPositionsPtr(m), fn.getPositionsLength(m)), I = new Int16Array(mem.buffer, fn.getIndicesPtr(m), fn.getIndicesLength(m));
+      for (let i = 0; i + 2 < I.length; i += 3) {
+        const v = [0, 1, 2].map((k) => { const q = I[i + k] * 3; return [P[q] * metre, P[q + 1] * metre, P[q + 2]]; }), a = v[1].map((x, k) => x - v[0][k]), b = v[2].map((x, k) => x - v[0][k]);
+        const x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0], L = Math.hypot(x, y, z); if (L < 1e-6 || Math.abs(z) / L < 0.3) continue;   // a wall
+        all += L; if (Math.abs(z) / L > 0.995) flat += L;
+      }
+    }
+    return flat / Math.max(all, 1e-6);
+  };
+  return make;
 }
 function bind(x) {
-  const L = { setStyle: "h", setAOOptions: "i", setMetricOptions: "j", setStructuralOptions: "k", setFacadeOptions: "l", setFauxFacadeOptions: "m", setFacadeClassifierOptions: "n", addFeature: "o", generateMesh: "q", getMeshCount: "t", getRingCount: "H", malloc: "K" };
+  const L = { setStyle: "h", setAOOptions: "i", setMetricOptions: "j", setStructuralOptions: "k", setFacadeOptions: "l", setFauxFacadeOptions: "m", setFacadeClassifierOptions: "n", addFeature: "o", generateMesh: "q", getMeshCount: "t", getPositionsPtr: "u", getPositionsLength: "v", getIndicesPtr: "E", getIndicesLength: "F", getRingCount: "H", malloc: "K" };
   return Object.fromEntries(Object.entries(L).map(([k, v]) => [k, x[v]]));
 }
