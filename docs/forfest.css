@@ -94,7 +94,7 @@ html.ff-on,html.ff-on body{overscroll-behavior:none}
 .ff-tb:disabled{opacity:.35;cursor:default}
 .ff-top .ff-x{padding:0;width:44px}
 .ff-tm{flex:1 1 auto;min-width:0;text-align:center;font-size:var(--fs-s);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.9)}
-.ff-cnt{color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.ff-cnt{color:rgba(255,255,255,.7)}
 .ff-awake{font-size:var(--fs-16);opacity:.8;flex:0 0 auto}
 .ff-vir{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:0;margin-top:6px;flex:0 0 auto}
 .ff-vc{font-size:var(--fs-s);font-weight:600;min-height:44px;padding:6px 12px;border-radius:var(--r-lg);background:rgba(0,0,0,.3);border:1px solid rgba(160,255,120,.5);color:#eaffdf;max-width:100%;text-align:left;

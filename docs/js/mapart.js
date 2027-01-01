@@ -775,7 +775,7 @@
     ".pn-p>.pn-d>img{width:100%;height:100%;display:block;border-radius:50%}" +
     ".pn-p>.pn-d>.pnav.pnav,.pn-rf>.pnav.pnav{width:100%;height:100%;box-shadow:none;display:grid;place-items:center;font-size:20px}" +
     ".pn-c{position:absolute;right:-9px;top:-7px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#F5A623;color:#241300;" +
-      "font:700 11px/17px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 2px rgba(0,0,0,.5)}" +
+      "font:700 11px/17px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center;box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 2px rgba(0,0,0,.5)}" +
     ".pn-p.lv1 .pn-c{background:#FF8A1F;color:#1A0B00}.pn-p.lv2 .pn-c{background:#FF5A4E;color:#fff;box-shadow:0 0 0 2px #FFFAF0,0 1px 3px rgba(0,0,0,.6)}" +
     // my friend's / my own count: only from zoom 16, mug + number on ink (faceCount above), so it is never read as people
     ".pn-p:is(.pn-f,.pn-m) .pn-c{display:none}.tz-hi .pn-p:is(.pn-f,.pn-m) .pn-c{display:flex;align-items:center;right:-13px;top:-6px;padding:0 5px 0 3px;gap:1px;background:#0A0F24;color:#FFFAF0;font-size:12px;box-shadow:0 0 0 1px rgba(255,250,240,.55),0 1px 2px rgba(0,0,0,.5)}" +
@@ -789,7 +789,7 @@
     // strangers close together: one round count bubble (stack cue = a second ring)
     ".pn-cl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#0A0F24;" +
       "border:2px solid #F5A623;box-shadow:3px -3px 0 -1px rgba(30,43,102,.95),3px -3px 0 0 rgba(255,250,240,.5),0 1px 3px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;gap:2px;" +
-      "font:700 12px/1 var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFFAF0;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}" +
+      "font:700 12px/1 var(--body,'Chakra Petch',system-ui,sans-serif);color:#FFFAF0;cursor:pointer;white-space:nowrap}" +
     ".pn-cl.lv1{border-color:#FF8A1F}.pn-cl.lv2{border-color:#FF5A4E}" +
     // friends close together (not at a bar): the same row of faces as at a bar, with no sign (rowHTML). --d / --st = ROW px, --pk = the zoom step
     ":root{--pn-pk:.875}.olnu-zxlo{--pn-pk:.78}.tz-hi{--pn-pk:1}" +

@@ -734,7 +734,6 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px) 
 /* ===================== Design pass 2 (2026-10-17): more map, pint ÖL!, toasts above the dock, type, tap size =====================
    Layout model: topbar (to sat+58) · one 36 px alert rail (ticker; rally / kaos banners OVERLAY it, never push) ·
    one 44 px HUD row (Ikväll pill + at most one urgent chip) · a 44 px icon column on the right edge · locate above the dock. */
-html{font-variant-numeric:tabular-nums}
 .icon-btn{width:44px;height:44px}
 .topbar{padding-top:calc(var(--sat) + 8px);padding-bottom:6px}
 .live-count{padding:4px 8px;line-height:1.2}

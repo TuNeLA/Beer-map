@@ -182,7 +182,7 @@ body.bb-on{overflow:hidden}
 .lb .lb-i{width:24px;height:24px;flex:none;color:var(--ds-amber)}
 .lb p{margin:0}
 .lb-big{font-size:var(--fs-22);line-height:28px;font-weight:700}
-.lb-time{font-size:var(--fs-34);line-height:40px;font-variant-numeric:tabular-nums}
+.lb-time{font-size:var(--fs-34);line-height:40px}
 .lb-in{font-size:var(--fs-16);font-weight:400;color:var(--ds-text-2)}
 .lb-s{font-size:var(--fs-14);line-height:20px;color:var(--ds-text-2);overflow-wrap:anywhere}
 .lb-walk{display:flex;align-items:center;gap:var(--sp-2)}

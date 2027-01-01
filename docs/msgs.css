@@ -43,7 +43,7 @@ html body.sk-on .sk-banner.msg-sign{bottom:var(--pn-ban-b) !important}
 .msg-sign>.sg-go{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);min-width:0;min-height:48px;padding:0 var(--sp-3);border:0;border-radius:var(--r-md);background:var(--ds-amber);color:var(--ds-on-amber)}
 .sg-go>svg{width:22px;height:22px;flex:0 0 auto}
 .sg-go>span{display:grid;text-align:left;font:600 var(--fs-14)/18px var(--ds-sans)}
-.msg-sign>.sg-go b{padding:0;font:600 var(--fs-14)/18px var(--ds-sans);font-variant-numeric:tabular-nums;color:inherit}
+.msg-sign>.sg-go b{padding:0;font:600 var(--fs-14)/18px var(--ds-sans);color:inherit}
 .msg-sign>.sg-x{flex:0 0 44px;width:44px;height:48px;display:grid;place-items:center;border:0;background:none;color:var(--ds-muted)}
 .sg-x>svg{width:20px;height:20px}
 /* the warm light on the map while Skåltimmen is on (js/alive2.js) ended in a hard line over the dock: it fades out now */

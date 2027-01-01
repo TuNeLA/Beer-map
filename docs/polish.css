@@ -37,7 +37,7 @@
 .brand-name{font-size:var(--fs-28);letter-spacing:.5px;text-shadow:0 0 14px var(--line)}
 .live-count{background:var(--glass);border:1px solid var(--hair);border-radius:var(--r-pill);padding:0 14px;height:40px;
   display:flex;align-items:center;font-size:var(--fs-s);white-space:nowrap;text-overflow:ellipsis;-webkit-line-clamp:unset;color:var(--text-2)}
-.live-count b{font-family:var(--body);font-weight:700;font-size:var(--fs-m);color:var(--amber-2);margin-right:2px;font-variant-numeric:tabular-nums}
+.live-count b{font-family:var(--body);font-weight:700;font-size:var(--fs-m);color:var(--amber-2);margin-right:2px}
 .icon-btn{width:44px;height:44px;border-radius:var(--r-m);clip-path:none;background:var(--glass);border:1px solid var(--hair);color:var(--text);
   transition:transform var(--m-2) var(--e-std),background var(--m-4) var(--e-std)}
 .icon-btn:active{transform:scale(.92);background:var(--s3)}
@@ -60,7 +60,7 @@
 .hud-left .my-streak{border-radius:var(--r-pill);background:var(--glass);border:1px solid var(--hair);padding:0 14px 0 12px;
   transition:transform var(--m-2) var(--e-std),border-color var(--m-4) var(--e-std)}
 .hud-left .my-streak.hot{border-color:rgba(255,122,26,.55)}
-.my-streak b{font-family:var(--body);font-weight:700;font-variant-numeric:tabular-nums}
+.my-streak b{font-family:var(--body);font-weight:700}
 .my-streak .ms-tag{text-decoration:none;color:var(--text)}
 .hx-chip{border-radius:var(--r-pill);clip-path:none;background:var(--glass);border:1px solid var(--hair);color:var(--text);padding:0 14px}
 .hx-chip.af-chip-med,.hx-chip.hx-urgent{border-color:rgba(255,59,59,.65);background:rgba(90,14,20,.78);color:#fff}
@@ -124,7 +124,7 @@ body:has(#toasts .toast) .dl-cap{opacity:0 !important;pointer-events:none}
 .dl-cap-h{font-family:var(--body);font-weight:700;font-size:var(--fs-xs);letter-spacing:.1em}
 
 /* ---------- Map pins: one clean disc + count; clusters get a halo ---------- */
-.pill{font-family:var(--body);font-weight:700;font-variant-numeric:tabular-nums;height:24px;border-radius:12px;padding:0 8px;
+.pill{font-family:var(--body);font-weight:700;height:24px;border-radius:12px;padding:0 8px;
   box-shadow:0 0 0 1px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.45)}
 .pill .pn{font-size:var(--fs-s);font-weight:700}
 .pill.p-cl{min-width:30px;height:30px;border-radius:15px;font-size:var(--fs-s);
@@ -183,14 +183,14 @@ body:has(#toasts .toast) .dl-cap{opacity:0 !important;pointer-events:none}
 .top-row{background:transparent;border:0;border-left:0;border-radius:0;min-height:60px;padding:8px 14px;gap:12px;transition:background var(--m-4) var(--e-std)}
 .top-row:active{background:var(--s3);transform:none}
 .top-rank{font-family:var(--body);font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-xs);
-  background:rgba(255,255,255,.06);color:var(--muted);font-variant-numeric:tabular-nums}
+  background:rgba(255,255,255,.06);color:var(--muted)}
 .toplist li:nth-child(1) .top-rank{background:linear-gradient(180deg,#ffe9a8,#e6b54a);color:#2b1d00}
 .toplist li:nth-child(2) .top-rank{background:linear-gradient(180deg,#e9edf2,#a9b2bd);color:#1a1f26}
 .toplist li:nth-child(3) .top-rank{background:linear-gradient(180deg,#f0b68a,#b8703f);color:#2a1406}
 .top-name{font-size:var(--fs-m);color:var(--text)}
 .top-row.friend .top-name{color:var(--green)}
 .top-row.mine .top-name{color:var(--amber-2)}
-.top-n{font-family:var(--body);font-weight:700;font-size:var(--fs-l);font-variant-numeric:tabular-nums;color:var(--amber-2)}
+.top-n{font-family:var(--body);font-weight:700;font-size:var(--fs-l);color:var(--amber-2)}
 
 /* ---------- Groups list ---------- */
 .glist{gap:var(--sp-2)}
@@ -326,7 +326,7 @@ body:has(#toasts .toast) .dl-cap{opacity:0 !important;pointer-events:none}
 .pp-folds{gap:var(--sp-2)}
 .pp-folds .pp-fold{border-radius:var(--r-m);border:1px solid var(--hair);background:var(--s2);overflow:hidden}
 .pp-folds .pp-fold[open]{border-color:var(--hair-2)}
-.pf-n{font-family:var(--body);font-weight:700;border:0;border-radius:var(--r-pill);background:rgba(245,166,35,.14);font-variant-numeric:tabular-nums}
+.pf-n{font-family:var(--body);font-weight:700;border:0;border-radius:var(--r-pill);background:rgba(245,166,35,.14)}
 .pf-chev{color:var(--muted)}
 .skal-btn.small{border-radius:var(--r-pill)}
 .pp-care1{color:#a9d8ff}

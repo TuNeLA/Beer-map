@@ -13,13 +13,12 @@
 .ev-row{overflow:hidden;padding:10px 12px;gap:10px;align-items:center}
 .ev-row+.ev-row{margin-top:var(--sp-2)}
 .ev-row.ev-pending{border-style:dashed}
-.ev-time{font-family:var(--body);font-weight:700;font-variant-numeric:tabular-nums;font-size:var(--fs-m)}
+.ev-time{font-family:var(--body);font-weight:700;font-size:var(--fs-m)}
 .bd-optin{border-style:solid;padding:6px 12px}
 /* kickers / sub-labels: Chakra Petch, not mono (polish rule: mono only for clocks and codes) */
 .pp-skal,.cer-gs,.sk-gs,.fm-gs,.gg-gs,.gm-gs,.cer-kick,.cer-card-f,.sk-cap small,.af-ssmall,.af-ksub,.bp-of-h,.bp-q,.eta-q,.gm-st,.gm-pd,.md-more,.cr-cap small,.ht-tag{
   font-family:var(--body);font-weight:600;letter-spacing:.01em}
 .cer-kick,.bp-of-h,.af-ssmall{letter-spacing:.1em}
-.cr-cap small,.sk-cap small,.gm-st,.gm-pd{font-variant-numeric:tabular-nums}
 /* tiny text: never below 12 px (Apple: 7:1 for small text) */
 .ht-tag,.role-b,.sk-cap,.af-ksub,.bp-of-h,.md-more,.gm-st,.gm-pd,.gm-gs,.eta-q{font-size:var(--fs-12) !important}
 .ht-tag{color:var(--muted)}

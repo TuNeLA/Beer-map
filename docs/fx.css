@@ -32,7 +32,7 @@
 .hm-title{margin:0;font:700 var(--fs-22)/28px var(--ds-sans,system-ui);color:var(--ds-text,var(--text))}
 .hm-line{margin:0;font:400 var(--fs-16)/22px var(--ds-sans,system-ui);color:var(--ds-muted,var(--muted))}
 .hm-total{display:flex;align-items:baseline;gap:var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans,system-ui);color:var(--ds-muted,var(--muted))}
-.hm-total b{font:700 var(--fs-28)/32px var(--ds-sans,system-ui);color:var(--ds-text,var(--text));font-variant-numeric:tabular-nums}
+.hm-total b{font:700 var(--fs-28)/32px var(--ds-sans,system-ui);color:var(--ds-text,var(--text))}
 .hm-row{display:flex;gap:var(--sp-2);width:100%;margin-top:var(--sp-2)}
 .hm-row .btn{flex:1 1 0;min-height:44px}
 .hm-card.hm-out{opacity:0;pointer-events:none;transition:opacity var(--m-4) var(--e-out)}

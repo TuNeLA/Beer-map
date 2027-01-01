@@ -50,7 +50,7 @@ button.switch::before{inset:-8px 0 -8px -8px}
 .pf-grid.pf-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pf-hero .pf-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:68px;padding:8px 4px;border-radius:var(--ds-r-1,12px);
   background:var(--ds-bg,#0a0f1c);border:1px solid var(--ds-border,rgba(255,255,255,.1));text-align:center;min-width:0}
-.pf-tile b{font:700 var(--ds-fs-22,22px)/1.1 var(--ds-sans,system-ui);color:var(--ds-text,#eef0ec);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pf-tile b{font:700 var(--ds-fs-22,22px)/1.1 var(--ds-sans,system-ui);color:var(--ds-text,#eef0ec);white-space:nowrap}
 .pf-tile span{font-size:var(--ds-fs-12,12px);line-height:1.25;color:var(--ds-muted,#a7b0ac);overflow-wrap:anywhere}
 .pf-hero .pf-tile:active,.pf-hero .pf-rank:active,.pf-hero .pf-chip:active{background:rgba(255,255,255,.06)}
 .pf-hero .pf-fav{margin:0;font-size:var(--ds-fs-14,14px);color:var(--ds-text-2,#c9d0cd);overflow-wrap:anywhere}

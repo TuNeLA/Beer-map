@@ -653,7 +653,6 @@ button.avw-cta.avw-cta.avw-cta{background:var(--ds-raised) !important;border:1px
 :root{--hud:"Chakra Petch", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif}
 html,body{font-synthesis:none}
 *,*::before,*::after{font-synthesis:none}
-.hud,[class*="hud"],.pf-n,.tk-track,.ticker{font-variant-numeric:tabular-nums}
 /* T14: a running clock never moves sideways: every figure in a cell as wide as the "0" (the font got its tnum figures 1 Jan 2027, scripts/font-tnum.py) */
 [data-cd],[data-skcd],[data-cr-mmss],[data-ends],.ny-chip,.gs-tnum,.sk-cd,.cb-cd,.bsk-cd,.evs-d-cd,.fm-lcd b,.kind-btn .kb-n,.dk-note,.acct-resend{font-variant-numeric:tabular-nums}
 /* ds09 fonts END */
@@ -937,7 +936,7 @@ body.barsheet-open #pn-ikv2,body.ba-edit #pn-ikv2{visibility:hidden}
   background:var(--ds-raised) !important;color:var(--ds-text) !important;border:1px solid var(--ds-border-2) !important;border-radius:var(--r-md) !important;padding:0 var(--sp-3) !important}
 .toast.ac-list .ac-li svg{width:18px;height:18px;color:var(--ds-amber-t);flex:0 0 auto}
 .toast.ac-list .ac-ln{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:600 var(--fs-16)/22px var(--ds-sans)}
-.toast.ac-list .ac-lm{flex:0 0 auto;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);font-variant-numeric:tabular-nums}
+.toast.ac-list .ac-lm{flex:0 0 auto;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .toast.ac-list .ac-else,.toast.ac-list .ac-no{width:calc(50% - var(--sp-1));min-height:44px !important;display:inline-flex !important;align-items:center;justify-content:center;gap:var(--sp-1)}
 .toast.ac-list .ac-else svg,.toast.ac-list .ac-no svg{width:16px;height:16px}
 .toast.ac-list{flex-wrap:wrap !important;flex-direction:row !important}
@@ -1018,7 +1017,7 @@ body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exakt plats\A Av"
 .pn-bs7 .pn-bs-ft>b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pn-bs7 .pn-bs-fs{display:flex;align-items:center;gap:var(--sp-1);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
 .pn-bs7 .pn-bs-fs .pi{width:16px;height:16px;color:var(--ds-amber-t)}
-.pn-bs7 .pn-bs-fn{font-weight:700;color:var(--ds-text);font-variant-numeric:tabular-nums}
+.pn-bs7 .pn-bs-fn{font-weight:700;color:var(--ds-text)}
 .pn-bs7 .pn-bs-fb{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0 !important;margin:0 !important;border-radius:var(--r-pill) !important;
   border:0 !important;background:var(--ds-raised) !important;color:var(--ds-text) !important;font-size:0 !important;min-width:0 !important;box-shadow:none !important}
 .pn-bs7 .pn-bs-fb .pi{width:20px;height:20px}
@@ -1164,7 +1163,7 @@ body #prec-seg>#prec-area[aria-checked="true"]::after{content:"Exakt plats\A Av"
 #sheet-body .st-row>.st-n{grid-column:3;grid-row:1;align-self:start;display:inline-flex;align-items:center;gap:var(--sp-1);min-height:22px;max-width:none;
   font:400 var(--fs-14)/20px var(--ds-sans) !important;color:var(--ds-muted) !important;white-space:nowrap;text-align:right}
 #sheet-body .st-row>.st-n.has{color:var(--ds-text) !important}
-#sheet-body .st-row>.st-n.has b{font:700 var(--fs-16)/22px var(--ds-sans);font-variant-numeric:tabular-nums}
+#sheet-body .st-row>.st-n.has b{font:700 var(--fs-16)/22px var(--ds-sans)}
 #sheet-body .st-row>.st-n .pi{width:18px;height:18px;color:var(--ds-amber-t)}
 #sheet-body .st-row>:not(.av):not(.st-main):not(.st-n):not(.st-dot){grid-column:2 / -1}
 #sheet-body .st-row .st-name{display:flex;align-items:center;gap:var(--sp-2);min-width:0;font:600 var(--fs-16)/22px var(--ds-sans) !important;color:var(--ds-text) !important}
@@ -1582,7 +1581,7 @@ body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label::after{content:attr
 #sheet-body .sa-mine-qr img,#sheet-body .sa-mine-qr canvas{display:block;width:200px;height:200px}
 #sheet-body .sa-mine-s{text-align:center;margin:var(--sp-1) 0 var(--sp-2)}
 #sheet-body .sa-mine-code{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;margin:0 0 var(--sp-2);border:0;background:none;color:var(--ds-text-2);font:400 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
-#sheet-body .sa-mine-code b{color:var(--ds-text);font-weight:700;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+#sheet-body .sa-mine-code b{color:var(--ds-text);font-weight:700;letter-spacing:.12em}
 #sheet-body .sa-mine-ci{color:var(--ds-muted);display:grid}
 #sheet-body .sa-mine-ci .pi{width:16px;height:16px}
 #sheet-body .sa-mine-new{align-self:center;min-height:44px}
@@ -2067,7 +2066,7 @@ html body #sheet.sheet:has(> .sheet-body > .chat-list){height:94vh !important;he
 #sheet-body .pf-hero .pf-rank{display:flex !important;flex-direction:column;align-items:stretch;gap:var(--sp-2);min-height:44px;margin-top:var(--sp-3) !important;padding:var(--sp-2) 0 !important;text-align:left}
 #sheet-body .pf-hero .pf-rank .pf-rank-t{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
 #sheet-body .pf-hero .pf-rank .pf-rank-t>span{min-width:0;overflow-wrap:anywhere}
-#sheet-body .pf-hero .pf-rank .pf-rank-n{color:var(--ds-muted);font-variant-numeric:tabular-nums}
+#sheet-body .pf-hero .pf-rank .pf-rank-n{color:var(--ds-muted)}
 /* "Skapa din karaktär" = one row (the long help text is in the wizard) */
 #sheet-body.pn-pfmode .pf-hero .avw-cta{min-height:56px !important;padding:var(--sp-2) var(--sp-4) !important;margin-top:var(--sp-3) !important}
 #sheet-body.pn-pfmode .pf-hero .avw-cta small{display:none !important}
@@ -2195,7 +2194,7 @@ button.pn-fh-more{cursor:pointer}
 /* sweepA AN-01 / AN-11 END */
 /* sweepA DR-16 START — numbers in Chakra Petch 700 with tabular figures, not the stencil font (Black Ops One "0" read like "D":
    Profil tiles, Min kväll tiles). Same size; titles keep the stencil. */
-#sheet-body .pf-hero .pf-tile b,#sheet-body .nl-stat b{font-family:var(--ds-sans) !important;font-weight:700 !important;font-variant-numeric:tabular-nums !important;letter-spacing:0 !important}
+#sheet-body .pf-hero .pf-tile b,#sheet-body .nl-stat b{font-family:var(--ds-sans) !important;font-weight:700 !important;letter-spacing:0 !important}
 /* DR-13: a title of more than 20 letters (a settings page = its row name, "Integritet & synlighet") is one size smaller, so it
    fits one line on a 360-390 px phone (owner I-114: one-line page titles) */
 #sheet .sheet-head h2.ds-t-long{font-size:var(--fs-18) !important;line-height:24px !important}

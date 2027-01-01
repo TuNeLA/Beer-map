@@ -26,7 +26,7 @@
 .ht-row-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .ht-row-n{font-size:var(--fs-m,16px);line-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ht-row-d{font-size:var(--fs-xs,12px);color:var(--ht-muted);line-height:16px}
-.ht-row-k{flex:0 0 auto;font-size:var(--fs-s,14px);color:var(--ht-muted);font-variant-numeric:tabular-nums}
+.ht-row-k{flex:0 0 auto;font-size:var(--fs-s,14px);color:var(--ht-muted)}
 .ht-row-c{flex:0 0 auto;color:var(--ht-accent-t);font-weight:700}
 .ht-ask .ht-row-n,.ht-free .ht-row-n{color:var(--ht-accent-t);font-weight:600}
 .ht-ask[disabled]{opacity:.7}

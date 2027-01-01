@@ -78,7 +78,7 @@
   margin:0 0 var(--sp-5);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-md);font:700 var(--fs-16)/22px var(--ds-sans);text-decoration:none;text-align:center}
 #sheet-body .hs-call-i{display:inline-flex;flex:0 0 auto}
 #sheet-body .hs-call-i .pi{width:20px;height:20px}
-#sheet-body .hs-call small{font:600 var(--fs-14)/20px var(--ds-sans);font-variant-numeric:tabular-nums;letter-spacing:0}
+#sheet-body .hs-call small{font:600 var(--fs-14)/20px var(--ds-sans);letter-spacing:0}
 #sheet-body .hs-list{margin:0 0 var(--sp-5);border-radius:var(--r-lg)}
 #sheet-body .hs-safe{margin-bottom:0}
 #sheet-body .hs-row{box-sizing:border-box;min-height:64px;text-align:left;text-decoration:none;color:var(--ds-text);cursor:pointer}
@@ -87,7 +87,6 @@
 #sheet-body .hs-row .ds-chev{flex:0 0 auto;display:inline-flex;transition:transform var(--m-4) var(--e-std)}
 #sheet-body .hs-more[aria-expanded="true"] .ds-chev{transform:rotate(90deg)}
 #sheet-body .hs-sub{background:var(--ds-raised)}
-#sheet-body .hs-sub small{font-variant-numeric:tabular-nums}
 #sheet-body .hs-red,#sheet-body .hs-red .ds-row-i,#sheet-body .hs-red .ds-row-t>span{color:var(--ds-red-t)}
 #sheet-body h3.hs-h{margin:0 0 var(--sp-2) !important}
 /* SOS keeps the logic of social.js: its button is here but not shown (the row taps it); its question opens under the list */

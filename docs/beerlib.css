@@ -39,7 +39,7 @@
 .bl-f-nordic{--fc:var(--bl-f-fruit)} .bl-f-class{--fc:var(--ds-text-2)}
 .bl-fh{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-4) 0 var(--sp-2);font:700 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}
 .bl-fh::before{content:"";flex:none;width:4px;height:18px;border-radius:var(--r-pill);background:var(--fc,var(--ds-amber-t))}
-.bl-fh em{font-style:normal;font-weight:400;color:var(--ds-muted);font-size:var(--fs-14);font-variant-numeric:tabular-nums}
+.bl-fh em{font-style:normal;font-weight:400;color:var(--ds-muted);font-size:var(--fs-14)}
 .bl-car{display:flex;gap:var(--sp-2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:var(--sp-4);scrollbar-width:none;
   margin:0 calc(-1 * var(--sp-4));padding:0 var(--sp-6) var(--sp-1) var(--sp-4);
   -webkit-mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent);mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent)}
@@ -62,7 +62,7 @@
   background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ds-text);font:600 var(--fs-12)/16px var(--ds-sans)}
 .bl-tag .bl-dot{width:8px;height:8px}
 /* the counts in the headings: a small amber pill (information only) */
-.bl-in-bs .bl-h b{display:inline-flex;align-items:center;min-height:24px;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t);font-weight:600;font-variant-numeric:tabular-nums}
+.bl-in-bs .bl-h b{display:inline-flex;align-items:center;min-height:24px;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t);font-weight:600}
 /* the Smak chips scroll: they fade at the right edge; the picked chip is tinted */
 .bl-in-bs .bl-chips{padding-right:var(--sp-6);-webkit-mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent);mask-image:linear-gradient(90deg,black calc(100% - var(--bl-fade)),transparent)}
 .bl-in-bs .bl-chip .bl-dot{width:12px;height:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
@@ -132,7 +132,7 @@
 .bl-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-2)}
 .bl-fact{padding:var(--sp-3);border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border);min-height:72px;min-width:0}
 .bl-fact small{display:block;color:var(--ds-muted);font-size:var(--fs-12);line-height:16px}
-.bl-fact b{display:flex;align-items:center;gap:6px;font:600 var(--fs-14)/20px var(--ds-sans);margin-top:var(--sp-1);font-variant-numeric:tabular-nums;overflow-wrap:break-word;hyphens:auto;min-width:0}
+.bl-fact b{display:flex;align-items:center;gap:6px;font:600 var(--fs-14)/20px var(--ds-sans);margin-top:var(--sp-1);overflow-wrap:break-word;hyphens:auto;min-width:0}
 .bl-card{padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:var(--ds-card);border:1px solid var(--ds-border)}
 .bl-card p{margin:0;font-size:var(--fs-16);line-height:24px;color:var(--ds-text-2)}
 .bl-card p+p{margin-top:var(--sp-2)}
@@ -141,7 +141,7 @@
 .bl-meter i{display:flex;gap:4px}
 .bl-meter i u{flex:1;height:10px;border-radius:var(--r-pill);background:var(--ds-raised)}
 .bl-meter i u.on{background:var(--c)}
-.bl-meter em{font-style:normal;font-size:var(--fs-12);color:var(--ds-text-2);text-align:right;font-variant-numeric:tabular-nums}
+.bl-meter em{font-style:normal;font-size:var(--fs-12);color:var(--ds-text-2);text-align:right}
 /* beer page */
 .bl-bh{display:grid;grid-template-columns:104px 1fr;gap:var(--sp-4);align-items:center;padding:var(--sp-4);border-radius:var(--r-lg);border:1px solid var(--ds-border);
   background:radial-gradient(90% 120% at 0 50%,var(--bl-glow) 0,transparent 65%),var(--ds-card)}
@@ -168,7 +168,7 @@
 .bl-star.on{color:var(--ds-amber-t)}
 .bl-star.on svg path,.bl-mini-st svg.on path{fill:currentColor}
 .bl-rate{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
-.bl-rate .v{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-amber-t);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bl-rate .v{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-amber-t);white-space:nowrap}
 .bl-ext{display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:var(--sp-2) 0}
 .bl-ext+.bl-ext{border-top:1px solid var(--ds-border)}
 .bl-ext .ico{width:40px;height:40px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--ds-raised);color:var(--ds-text-2);flex:none}

@@ -173,7 +173,7 @@ label.fld,label.ev-l{display:block;font:600 var(--ds-fs-14)/var(--ds-lh-14) var(
 .chip-btn,.inv-pk-groups .chip,button.ds-chip{min-height:44px;cursor:pointer}
 :where(.chip-btn,.inv-pk-groups .chip,.ds-chip)[aria-pressed="true"]{background:var(--ds-amber-soft);border-color:var(--ds-amber);color:var(--ds-amber-t)}
 .bm-b,.badge-green,.pf-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-r-pill);
-  font:700 var(--ds-fs-12)/1 var(--ds-sans);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  font:700 var(--ds-fs-12)/1 var(--ds-sans);letter-spacing:.04em}
 .bm-b{background:var(--ds-blue-soft);color:var(--ds-blue-t);text-transform:none;margin-left:var(--ds-2)}
 .badge-green{background:var(--ds-green);color:var(--ds-on-green)}
 

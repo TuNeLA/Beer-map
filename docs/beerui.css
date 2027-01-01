@@ -59,7 +59,7 @@ html body #btn-beer.sending.busy:not(.cooldown):not(.soon):not(.undo) #beer-labe
 #sheet-body .wh-list .btn.wh-row:active{background:var(--ds-raised) !important;transform:none}
 #sheet-body .wh-ic{flex:0 0 auto;width:var(--pn-ic);height:var(--pn-ic);color:var(--ds-text-2)}
 #sheet-body .wh-name{flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-#sheet-body .wh-dist{flex:0 0 auto;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#sheet-body .wh-dist{flex:0 0 auto;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted);white-space:nowrap}
 #sheet-body .wh .btn.where-more{align-self:flex-start;min-height:44px;margin:var(--sp-3) 0 0 !important;padding:0 var(--sp-1) !important;justify-content:flex-start;gap:var(--sp-2);
   width:auto;color:var(--ds-amber-t) !important;border:0 !important;background:transparent !important;box-shadow:none !important}
 #sheet-body .wh .where-more .wh-ic{color:inherit}

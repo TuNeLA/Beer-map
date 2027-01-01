@@ -66,7 +66,7 @@
 .gpg-msg{font-size:var(--fs-16);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:var(--text-2)}
 .gpg-msg b{color:var(--text)}
 .gpg-msg.me b{color:var(--amber-2)}
-.gpg-msg small{font-size:var(--fs-12);font-variant-numeric:tabular-nums}
+.gpg-msg small{font-size:var(--fs-12)}
 .gpg-empty{font-style:normal}
 .gpg-qr{display:flex;gap:8px}
 .gpg-qr .gpg-inp{flex:1 1 auto;min-width:0;min-height:44px;margin:0}
@@ -153,7 +153,7 @@
 .ib-main[role="button"]{cursor:pointer}
 .ib-t{font-size:var(--fs-16);line-height:1.3;color:var(--text);overflow-wrap:anywhere}
 .ib-s{font-size:var(--fs-xs);line-height:1.35;overflow-wrap:anywhere}
-.ib-ago{font-size:var(--fs-12);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:3px}
+.ib-ago{font-size:var(--fs-12);white-space:nowrap;padding-top:3px}
 .ib-acts{grid-column:2 / -1;display:flex;gap:8px;flex-wrap:wrap}
 .ib-acts .ib-b{min-height:40px;padding:0 14px;border-radius:var(--r-pill)}
 .ib-acts .ib-x{background:transparent;border:1px solid var(--hair-2);color:var(--text-2)}
@@ -255,7 +255,7 @@
 .chat-msg.af-voice .af-play2 .af-wave i{display:block;width:3px;border-radius:2px;background:rgba(255,255,255,.35)}
 .chat-msg.af-voice .af-play2 .af-wave i.f{background:var(--ds-amber)}   /* js/voicerec.js: bar by bar while it plays */
 .chat-msg.af-voice .af-play2[aria-busy="true"] .af-pi{opacity:.6}
-.chat-msg.af-voice .af-play2 .af-dur{flex:0 0 auto;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ds-text-2,rgba(255,255,255,.7));padding-right:6px}
+.chat-msg.af-voice .af-play2 .af-dur{flex:0 0 auto;font-size:12px;color:var(--ds-text-2,rgba(255,255,255,.7));padding-right:6px}
 .chat-msg.af-voice .af-play2.on{background:none;color:inherit}
 .chat-msg.af-voice .af-play2:focus-visible .af-pi{outline:2px solid var(--ds-amber,var(--ds-amber));outline-offset:2px}
 

@@ -53,3 +53,11 @@ test("every running clock asks for figures of one width", () => {
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*tabular-nums[^{}]*)\}/g)].map((m) => m[1].split(",").map((s) => s.trim())).flat();
   for (const s of ["[data-cd]", "[data-skcd]", "[data-cr-mmss]", "[data-ends]", ".ny-chip", ".gs-tnum", ".sk-cd", ".cb-cd", ".evs-d-cd", ".kind-btn .kb-n"]) assert.ok(rules.includes(s), s + " has font-variant-numeric: tabular-nums");
 });
+// 2 Jan 2027 (independent review): the font got its wide figures, and the old `html{font-variant-numeric:tabular-nums}` then pulled EVERY number in
+// the app apart ("Ring 1 1 2", "2 1 6 kr", "1 2 ute ikväll"). Wide figures are only for a number that changes each second.
+test("a number that stands still keeps the normal figures", () => {
+  const CLOCK = /\[data-(cd|skcd|cr-mmss|ends|left)|\.(ny-chip|gs-tnum|sk-cd|cb-cd|bsk-cd|evs-d-cd|eta-cd|inv-cd|al-n|gw-ov-n|vr-s|bt-t|hx-skal|hx-chief)\b|\.cooldown \.ol-t/;
+  const css = fs.readdirSync(DOCS).filter((f) => f.endsWith(".css")).map((f) => fs.readFileSync(DOCS + "/" + f, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+  const bad = [...css.matchAll(/([^{}]+)\{([^{}]*tabular-nums[^{}]*)\}/g)].map((m) => m[1].trim()).filter((s) => !CLOCK.test(s));
+  assert.deepEqual(bad, [], "no wide figures outside a running clock");
+});

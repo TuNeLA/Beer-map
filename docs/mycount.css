@@ -11,7 +11,7 @@ body.mn-rail-lbl #pn-mine{padding:0 !important;top:calc(var(--pn-r2, calc(var(--
 #pn-mine{flex-direction:column;gap:0}
 #pn-mine .pm-e{font-size:13px;line-height:1}
 #pn-mine.pm-wide .pm-n{letter-spacing:-.02em}
-#pn-mine .pm-n{font:800 15px/1 var(--ds-sans,system-ui);color:var(--ds-amber-t,var(--pm-amber));font-variant-numeric:tabular-nums}
+#pn-mine .pm-n{font:800 15px/1 var(--ds-sans,system-ui);color:var(--ds-amber-t,var(--pm-amber))}
 #pn-mine.pm-bump{animation:pmBump var(--m-5,300ms) var(--e-std,ease-out)}   /* uifix4 D2: 450 → 300 ms */
 @keyframes pmBump{0%{transform:scale(1)}30%{transform:scale(1.32)}55%{transform:scale(.92)}100%{transform:scale(1)}}
 

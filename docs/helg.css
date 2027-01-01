@@ -3,7 +3,7 @@
 .hs-me.hs-risk{border-color:rgba(255,138,80,.55)}
 .hs-me.hs-ok{border-color:rgba(61,220,132,.45)}
 .hs-big{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-.hs-big b{font-size:var(--fs-44);line-height:1;color:var(--amber-2,#ffc35a);font-variant-numeric:tabular-nums}
+.hs-big b{font-size:var(--fs-44);line-height:1;color:var(--amber-2,#ffc35a)}
 .hs-big span{font-size:var(--fs-12);line-height:1.2;color:var(--text-2,#c4cbc8)}
 .hs-side{min-width:0;flex:1}
 .hs-dots{display:flex;gap:4px}

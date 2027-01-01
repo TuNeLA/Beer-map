@@ -41,7 +41,7 @@ body.bad-open{overflow:hidden}
 .bad-f:has(.bad-in[aria-invalid="true"]){border-color:var(--ds-red-t)}
 .bad-ean{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:0 0 0 var(--sp-3);min-height:44px;
   border-radius:var(--r-md);background:var(--ds-amber-soft);font:500 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
-.bad-ean span{flex:1 1 auto;font-variant-numeric:tabular-nums}
+.bad-ean span{flex:1 1 auto}
 .bad-x2{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
 .bad-x2 .pi{width:18px;height:18px}
 .bad-h{margin:var(--sp-3) 0 var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}   /* DESIGN: no capitals */

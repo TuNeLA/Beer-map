@@ -54,7 +54,7 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
   -webkit-mask:var(--wg-drop-img) center/contain no-repeat;mask:var(--wg-drop-img) center/contain no-repeat}
 #btn-beer.wg-on>.wg::before{opacity:0}
 #btn-beer.wg-on>.wg>u{margin-left:-15px}
-#btn-beer.wg-on>.wg::after{content:attr(data-n);position:absolute;left:50%;bottom:8px;margin-left:3px;color:var(--wg-drop);font:700 var(--fs-14)/18px var(--ds-sans);font-variant-numeric:tabular-nums}
+#btn-beer.wg-on>.wg::after{content:attr(data-n);position:absolute;left:50%;bottom:8px;margin-left:3px;color:var(--wg-drop);font:700 var(--fs-14)/18px var(--ds-sans)}
 #btn-beer.wg-off>.wg{display:none}
 @media (max-width:380px){.wg>u{bottom:7px}#btn-beer>.wg::before{bottom:5px}#btn-beer.wg-on>.wg::after{bottom:6px}}
 

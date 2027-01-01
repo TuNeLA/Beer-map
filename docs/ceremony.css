@@ -12,7 +12,7 @@
 .cer-phase{font-size:var(--fs-14);color:var(--amber-2,#ffc35a)}
 .cer-note{background:var(--s2,#172134);border:1px solid var(--hair,rgba(255,255,255,.09));border-radius:var(--r-m,14px);padding:12px 14px;line-height:1.45}
 .cer-prog{text-align:center;margin:0 0 8px;font-size:var(--fs-14)}
-.cer-prog b{color:var(--gold,#e8b84a);font-variant-numeric:tabular-nums}
+.cer-prog b{color:var(--gold,#e8b84a)}
 .cer-cats{display:flex;flex-direction:column;gap:8px}
 .cer-cat{background:var(--s2,#172134);border:1px solid var(--hair,rgba(255,255,255,.09));border-radius:var(--r-m,14px);padding:10px 12px}
 .cer-cat.cer-voted{border-color:rgba(232,184,74,.45)}

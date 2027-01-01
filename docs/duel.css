@@ -31,7 +31,7 @@
 .du-name.them{color:var(--fire);text-align:right}
 .du-x{font-size:var(--fs-18)}
 .du-call{font-weight:700;color:var(--gold);margin:8px 0 2px;line-height:1.35}
-.du-score{display:flex;justify-content:center;align-items:baseline;gap:12px;margin:8px 0 4px;font-family:var(--display);font-variant-numeric:tabular-nums}
+.du-score{display:flex;justify-content:center;align-items:baseline;gap:12px;margin:8px 0 4px;font-family:var(--display)}
 .du-big{font-size:var(--fs-44);line-height:1}
 .du-big.us{color:var(--green)}
 .du-big.them{color:var(--fire)}
@@ -41,7 +41,7 @@
 .du-tug-mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:var(--foam);opacity:.7}
 .du-tug-knot{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:var(--fs-18);line-height:1;left:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .du-line{font-size:var(--fs-14);color:var(--gold);line-height:1.4;margin:6px 0 8px;font-style:italic}
-.du-stat{display:grid;grid-template-columns:3.2em 1fr 3.2em;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+.du-stat{display:grid;grid-template-columns:3.2em 1fr 3.2em;align-items:center;gap:6px;padding:5px 0;border-top:1px solid var(--line-soft)}
 .du-stat .du-k{text-align:center;color:var(--muted);font-size:var(--fs-12)}
 .du-n{font-family:var(--hud);font-weight:400;font-size:var(--fs-16)}
 .du-n.us{color:var(--green)}
@@ -63,7 +63,7 @@
 .du-ltab{list-style:none;margin:0;padding:0}
 .du-lrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:var(--fs-14)}
 .du-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.du-ls{font-family:var(--hud);font-variant-numeric:tabular-nums}
+.du-ls{font-family:var(--hud)}
 .du-lst{font-size:var(--fs-12);color:var(--muted);white-space:nowrap}
 .du-l-us .du-lst{color:var(--green)}
 .du-l-them .du-lst{color:var(--fire)}
