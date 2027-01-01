@@ -116,7 +116,7 @@
     function again() { say(""); go.textContent = and ? L("Öppna i webbläsaren igen", "Open in your browser again") : L("Öppna i Safari igen", "Open in Safari again"); }
     function show() {   // plan B, in the same place: the menu of this app, or the link by hand
       clearTimeout(t); t = 0;
-      if (can) { again(); say(and ? L("Webbläsaren öppnades inte. Gör så här:", "Your browser did not open. Do this:") : L("Safari öppnades inte. Gör så här:", "Safari did not open. Do this:")); }
+      if (!can) say(""); else { again(); say(and ? L("Webbläsaren öppnades inte. Gör så här:", "Your browser did not open. Do this:") : L("Safari öppnades inte. Gör så här:", "Safari did not open. Do this:")); }
       if (planB.firstChild) return;
       if (can) box.querySelector(".ga-why").hidden = true;
       address(true);

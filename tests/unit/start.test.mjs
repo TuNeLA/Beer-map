@@ -75,6 +75,7 @@ test("plan B, the menu of Messenger: it opens the address of the page, so the in
   n.querySelector(".ga-go").click(); assert.deepEqual(at, [LINK]); n.querySelector(".ga-stay").click(); assert.deepEqual(at, [LINK, "/"]);
   at.length = 0; const k = p.G.leave({ make: () => Promise.resolve(LINK + "#pn=KEY&via=app"), why: "Ditt namn följer med." }); p.w.document.body.appendChild(k); assert.match(k.textContent, /Ditt namn följer med/); k.querySelector(".ga-go").click(); await new Promise((r) => setTimeout(r, 0)); k.querySelector(".ga-go").click();
   assert.deepEqual(at, []); assert.ok(k.querySelector(".ga-copy")); assert.doesNotMatch(k.textContent, /uppe i hörnet/, "the menu would open the page without the account");
+  const a = page(AMSG).G.leave({ make: () => Promise.resolve(LINK + "#pn=KEY&via=app") }); a.querySelector(".ga-go").click(); await new Promise((r) => setTimeout(r, 0)); assert.ok(a.querySelector(".ga-copy"), "Android and a key after #: the copy button at once"); assert.equal(a.querySelector(".ga-st").textContent, "", "'Ett ögonblick…' goes away");
 });
 test("Messenger: the page lost the screen = no plan B, no claim; back later the button says 'igen'", () => {
   const p = page(MSG); p.w.U.leave = () => true; const n = p.G.leave({ link: LINK, app: "Messenger" }); p.w.document.body.appendChild(n);
@@ -117,6 +118,10 @@ test("one friend of the group is out: her face, the place and ONE amber button; 
   assert.equal(p.text(), "LLisa är utePitchers"); assert.match(p.big().textContent, /Skåla med Lisa$/); assert.ok(p.big().classList.contains("btn-amber")); assert.ok(!p.go.classList.contains("btn-amber")); assert.equal(p.go.textContent, "Till kartan");
   assert.deepEqual(p.act.children.map((n) => n.className.split(" ")[0]), ["jn-donebox", "jf", "btn", "jn-tomap", "jn-instfold"]); assert.ok(p.act.classList.contains("pn-arm"), "a button that has just come takes no tap"); p.move(600); assert.ok(!p.act.classList.contains("pn-arm"));
   p.big().click(); assert.equal(p.closed(), 1); p.move(300); assert.deepEqual(p.asked, [[1, "Lisa", "skal"]]);
+});
+test("inside Messenger after a join (release 26): the map is quiet and 'Öppna i Safari' is the amber button; a friend who is out comes before both", () => {
+  const at = (beers) => { const p = joined({ beers }), s = p.w.document.createElement("button"); s.className = "btn ga-go btn-amber ds-btn-primary"; p.act.appendChild(s); p.place(); const look = [p.go, s].map((x) => x.classList.contains("btn-amber")); p.move(10); return [look, [p.go, s, p.big()].map((x) => !!x && x.classList.contains("btn-amber"))]; };
+  assert.deepEqual(at([]), [[false, true], [false, true, false]]); assert.deepEqual(at([live(1, "Lisa")]), [[false, true], [false, false, true]]);
 });
 test("more friends: the newest first, 'och N till'; who has had 10 or more gets no skål button; a rough pin gives only the town", () => {
   let p = joined({ beers: [live(1, "Oskar"), live(4, "Lisa", { beer_count: 11 }), live(3, "Ida", { bar: "La Parma" }), live(2, "Robban")] }); p.place(); p.move(10);

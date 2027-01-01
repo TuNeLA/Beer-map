@@ -61,8 +61,9 @@
     at = after(act, at, c.row); if (c.big) at = after(act, at, c.big);
     at = after(act, at, go); if (c.hi) after(act, at, c.hi);
     go.textContent = c.st === "look" ? L("Till kartan – se gruppen", "To the map – see the group") : L("Till kartan", "To the map");
-    go.classList.toggle("btn-amber", !c.big); go.classList.toggle("ds-btn-primary", !c.big); go.classList.toggle("ds-btn-secondary", !!c.big);
-    [].forEach.call(act.querySelectorAll(".pn-saf-go, .ga-go"), function (x) { if (c.big) { x.classList.remove("btn-amber", "ds-btn-primary"); x.classList.add("ds-btn-secondary"); } });   // one amber button
+    // one amber button: the skål, else "Öppna i Safari" (inside Messenger after a join, release 26), else the map
+    var saf = act.querySelector(".ga-go"), amber = c.big || saf || go;
+    [go, saf].forEach(function (x) { if (!x) return; x.classList.toggle("btn-amber", x === amber); x.classList.toggle("ds-btn-primary", x === amber); x.classList.toggle("ds-btn-secondary", x !== amber); });
   }
   function set(c, st, l) {
     c.st = st; c.list = l || []; if (!c.row.isConnected) return;   // the page is closed
