@@ -322,7 +322,7 @@
           kind = k[0]; chips.querySelectorAll(".ev-rk").forEach(function (x) { x.setAttribute("aria-pressed", String(x === ev.currentTarget)); }); send.disabled = false;
         } }));
       });
-      var note = A.el("textarea", { class: "inp", maxlength: "200", rows: "2", placeholder: two("repNote") });
+      var note = A.el("textarea", { class: "inp", maxlength: "200", rows: "2", "aria-label": two("repNote"), placeholder: two("repNote") });
       var send = A.btn(two("repSend"), "btn-green btn-block", function () {
         if (!kind) return;
         send.disabled = true;

@@ -67,11 +67,12 @@ const giCalls = (srv, who, fn) => srv.calls.filter((c) => c.who === who && c.fn 
     // 2. Lisa gets the pop-up with the next map poll; Kalle (blocked) asks and gets nothing
     await mem.page.waitForSelector("#toasts .gi-pop", { timeout: 40000 }).catch(() => {});
     const dt = Math.round((Date.now() - t0) / 100) / 10;
+    await wait(mem.page, 200);   // js/say.js writes the words for the voice a moment after the pop-up
     const pop = await mem.page.evaluate(() => { const e = document.querySelector("#toasts .gi-pop"); if (!e) return null;
       const r = e.getBoundingClientRect(), bs = [...e.querySelectorAll("button")].map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent, h: Math.round(q.height) }; });
-      return { t: e.querySelector("span").textContent, bs, bottom: Math.round(window.innerHeight - r.bottom), role: e.getAttribute("role") }; });
+      return { t: e.querySelector("span").textContent, bs, bottom: Math.round(window.innerHeight - r.bottom), said: document.getElementById("say").textContent }; });
     ok("Lisa: the pop-up '" + "Anton öppnade Skämskort" + "' with Gå med + Inte nu (44 px), seconds after the lobby opened: " + dt, !!pop && pop.t === "Anton öppnade Skämskort" &&
-      pop.bs.length === 2 && pop.bs[0].t === "Gå med" && pop.bs[1].t === "Inte nu" && pop.bs.every((b) => b.h >= 44) && pop.role === "status", pop);
+      pop.bs.length === 2 && pop.bs[0].t === "Gå med" && pop.bs[1].t === "Inte nu" && pop.bs.every((b) => b.h >= 44) && pop.said === "Anton öppnade Skämskort. Knappar: Gå med, Inte nu", pop);
     ok("Lisa: it came with a map poll within 35 s (ride the 30 s poll bundle; 0 extra requests)", !!pop && dt <= 35, { dt });
     await shot(mem.page, "popup");
     const kal = await blk.page.evaluate(() => ({ n: window.__giN, toasts: [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent) }));

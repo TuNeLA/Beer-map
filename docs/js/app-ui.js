@@ -22,7 +22,7 @@
     var box = $("toasts"), el = document.createElement("div");
     if (opts.id) { toastClear(opts.id); el.setAttribute("data-id", opts.id); }
     el.className = "toast" + (opts.err ? " err" : opts.ok ? " ok" : "") + (opts.cls ? " " + opts.cls : "");   // fixA P-27: opts.ok = a done/success line (check icon, not "i")
-    el.setAttribute("role", opts.err ? "alert" : "status");
+    // no role here: js/say.js reads the text once, in its turn (a role on each text + aria-live on the box = read twice, and in the middle of a sentence)
     var span = document.createElement("span"); span.textContent = msg; el.appendChild(span);
     if (opts.action) {
       var b = document.createElement("button"); b.className = "btn btn-small"; b.type = "button";

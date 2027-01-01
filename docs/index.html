@@ -165,7 +165,7 @@
 </head>
 <body>
 <div id="pn-splash" aria-hidden="true"><img src="./icons/icon-192.png" alt="" width="96" height="96" decoding="sync"><b>PintsNow</b><small>Laddar PintsNow…</small></div>
-<div id="map" aria-label="Karta"></div>
+<div id="map" role="region" aria-label="Karta"></div>
 <div class="hud-overlay" aria-hidden="true"></div>
 
 <header class="topbar">
@@ -173,7 +173,7 @@
     <span class="brand-name">PintsNow</span>
     <span id="soon-chip" class="chip chip-soon" hidden>Snart</span>
   </div>
-  <div id="live-count" class="live-count" aria-live="polite">🍺 –</div>
+  <div id="live-count" class="live-count">🍺 –</div>
   <button id="btn-top" class="icon-btn" type="button" aria-label="Topplista ikväll">🏆</button>
   <button id="btn-settings" class="icon-btn" type="button" aria-label="Inställningar" data-i18n-aria="settings">
     <!-- sweepD T-52: the PNI gear (same drawing as PNI.svg("gear"); was a filled Material gear = a 2nd look until JS ran) -->
@@ -250,9 +250,12 @@
     <button id="sheet-close" class="icon-btn" type="button" aria-label="Stäng">✕</button>
   </div>
   <div id="sheet-body" class="sheet-body"></div>
+  <div class="sr-only"><div id="sheet-say" role="status"></div><div id="sheet-say-now" role="alert"></div></div>
 </section>
 
-<div id="toasts" class="toasts" aria-live="assertive"></div>
+<div id="toasts" class="toasts"></div>
+<!-- js/say.js: what VoiceOver / TalkBack read of the pop-up texts (the same two lines stand in the sheet above) -->
+<div class="sr-only"><div id="say" role="status"></div><div id="say-now" role="alert"></div></div>
 
 <div id="intro" class="intro" role="dialog" aria-modal="true" aria-label="PintsNow" hidden>
   <div id="intro-body" class="intro-card hud-panel"></div>
@@ -545,6 +548,11 @@
 <script defer src="./js/bump.js"></script>
 <script defer src="./js/misc-mod.js"></script>
 <script defer src="./js/x8.js"></script>
+<script defer src="./js/outbox.js"></script>
+<script defer src="./js/later.js"></script>
+<script defer src="./js/pnfill.js"></script>
+<script defer src="./js/say.js"></script>
+<script defer src="./js/textsize.js"></script>
 <script defer src="./js/app-core.js"></script>
 <script defer src="./js/app-net.js"></script>
 <script defer src="./js/app-ui.js"></script>

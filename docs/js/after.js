@@ -276,7 +276,7 @@
     });
   }
   function markHome() {
-    call("mark_home").then(function (r) { if (!r.error) { homeCache = null; } });
+    (window.LATER ? window.LATER.put("home") : call("mark_home")).then(function (r) { if (!r.error) { homeCache = null; } });   // no net = it waits (js/later.js)
   }
   // Morning (after 05:00, first open): mates who were out last night but never pressed "Jag är hemma".
   function missingMates() {

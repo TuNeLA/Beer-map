@@ -116,6 +116,8 @@
         list.innerHTML = "";
         if (!all) { list.appendChild(el("p", { class: "muted np-wait", text: "Letar ställen…" })); return; }
         var items = all.filter(function (x) { return filter === "all" || x.kind === filter; }).slice(0, 40);
+        var B = window.BARS;   // lane offline: a file with places did not come = we do not know, never "Inga ställen"
+        if (!items.length && B && B.placesIn && !B.placesIn(pos.lat, pos.lng, STEPS[step] / 1000)) { window.PN.fill.say(list, { error: { message: "timeout" } }, { what: ["ställena", "the places"], fn: load }); return; }
         if (!items.length) { emptyInto(list, step, function () { step++; load(); }); return; }
         rowsInto(list, items, function (x) { A.closeSheet(); A.openBar(x.spot || x); });
         if (items.length < 6 && step + 1 < STEPS.length) list.appendChild(el("div", { class: "np-foot" }, [A.btn("Visa fler (" + STEPS[step + 1] / 1000 + " km)", "btn-small np-more", function () { step++; load(); })]));

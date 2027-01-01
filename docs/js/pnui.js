@@ -941,7 +941,7 @@
     el.__pnT = 1;
     var tn = sp.firstChild, name = "";
     if (tn && tn.nodeType === 3 && EMO) { var m = EMO.exec(tn.nodeValue); if (m) { name = iconName(m[1], el); tn.nodeValue = tn.nodeValue.slice(m[0].length); } }
-    if (!name) name = el.classList.contains("err") ? "info" : el.classList.contains("ok") ? "check" : (/\b(med|chaos-toast)\b/.test(el.className) ? "warn" : "info");   // fixA P-27: status = icon + word; sweepD T-03: never the SOS lifebuoy for a drink level
+    if (!name) name = el.classList.contains("err") ? "info" : el.classList.contains("ok") ? "check" : (/\b(med|chaos-toast)\b/.test(el.className) ? "warn" : /\bx8-q\b/.test(el.className) ? "clock" : "info");   // fixA P-27: status = icon + word; sweepD T-03: never the SOS lifebuoy for a drink level
     var i = document.createElement("i"); i.className = "pn-toast-i"; i.setAttribute("aria-hidden", "true"); i.innerHTML = P.svg(name, "");
     el.insertBefore(i, el.firstChild);
     // cifix3: A.toast update path (x8 beerSay turns "Ölen räknas…" into the answer by setting the text span): new text gets the same icon treatment
@@ -1011,7 +1011,7 @@
   }
   function start() {
     var box = document.getElementById("toasts"); if (!box) return;
-    box.setAttribute("aria-live", "polite");
+    // no aria-live here: js/say.js reads the texts once, in their turn
     swipe(box);
     new MutationObserver(function (ms) {
       ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.classList.contains("toast")) decorate(n); }); });

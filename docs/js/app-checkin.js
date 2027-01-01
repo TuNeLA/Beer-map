@@ -239,7 +239,7 @@
   // v14: ✕ / backdrop / Escape / another sheet = CANCEL (no beer). Bars first, then restaurants/cafés (🍽️).
   // 🏠 Hemzon: the beer is posted as an area unless a bar or restaurant is picked.
   var WHERE_KEY = "olnu.where", WHERE_ASK_M = 150, WHERE_R = 400, WHERE_STAY = 150, WHERE_PLACE_R = 250;
-  function askWhere(pos) {
+  function askWhere(pos, quiet) {   // quiet (a tap with no network): the place as far as we know it, never the question
     var lat = pos.coords.latitude, lng = pos.coords.longitude;
     var home = !!(window.PRIVACY && window.PRIVACY.inHome(lat, lng));
     // audit A2: an unsure position (> 100 m) is never posted as an exact pin (I-104 made the tap use quick network fixes)
@@ -252,9 +252,9 @@
     // nf 2026-11-07: wait (max 1.2 s) for the restaurant tiles around this spot. They load only for the map VIEW, so the
     // first sheet away from the map view listed bars only ("my friend saw no restaurants"). Then 6 bars + 6 places (250 m).
     var wait = window.BARS && window.BARS.ensurePlacesP ? window.BARS.ensurePlacesP(lat, lng, 1, 600) : Promise.resolve();
-    return wait.then(function () { return askWhereList(lat, lng, real); });
+    return wait.then(function () { return askWhereList(lat, lng, real, quiet); });
   }
-  function askWhereList(lat, lng, real) {
+  function askWhereList(lat, lng, real, quiet) {
     var list = window.BARS && window.BARS.nearby ? window.BARS.nearby(lat, lng, WHERE_R, 6, { places: true, placeM: WHERE_PLACE_R, maxPlaces: 6 }) : [];
     if (!list.length) return Promise.resolve(real);
     // I-104 (owner 14 Nov: "I'm 340 m from Pitchers, it does not have to ask"): ask only when a bar/place is so close
@@ -268,6 +268,7 @@
     if (stayed && !first) {   // I-104 (owner 14 Nov: "where are you drinking? No, at home" on every tap): no more random re-ask
       return Promise.resolve(last.bar ? { lat: last.bar.lat, lng: last.bar.lng, precise: true, _ciBar: last.bar } : real);   // fixJ T-07
     }
+    if (quiet) return Promise.resolve(real);
     return new Promise(function (resolve) {
       var done = false;
       function pick(bar) {
