@@ -151,8 +151,8 @@
     for (var x = l + 4; x < r + COL - 4; x += COL) {
       var e = under(box, Math.min(x, r - 4), y); if (!e || e.id === "backdrop" || e.id === "sheet") continue;
       var m = e.closest("#map"), p = m && e.closest(".olnu-sheet,.leaflet-popup,.mapboxgl-popup"); if (m && !p) continue;   // the map itself: a pin under a message is fine
-      var b = e.closest(CTRL), chat = e.closest(".chat-list");   // the lines and the faces of a chat are text here: the message stands over the oldest ones, not in the middle
-      if (b && !b.disabled && !(chat && e.closest(".av-pic"))) o.c++;
+      var b = e.closest(CTRL), chat = e.closest(".chat-list");   // the lines, faces, names and reactions of a chat are text here: the message stands over the oldest ones, not in the middle
+      if (b && !b.disabled && !(chat && e.closest(".av-pic,.cm-head,.cm-reacts"))) o.c++;
       else if (!chat && getComputedStyle(e).cursor === "pointer") o.s++;
       else if (/^(IMG|CANVAS|VIDEO|svg|path)$/.test(e.tagName) || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) o.t++;
     }
