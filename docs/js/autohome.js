@@ -45,6 +45,7 @@
   function log(act, x) { try { if (window.PNLOG && window.PNLOG.event) window.PNLOG.event("home", Object.assign({ act: act }, x || {})); } catch (e) {} }
   function ikvMine() { try { var k = window.PNUI && window.PNUI._ikvRaw && window.PNUI._ikvRaw(); return k && k.d ? k.d.mine || null : null; } catch (e) { return null; } }
   function setIkv(stv) {   // pnui setIkv toggles: only call when it changes to the wanted value
+    if (window.PN && window.PN.home) { window.PN.home.quiet(stv || null); return; }   // lane home: no question and no push for something that nobody tapped
     try { var P = window.PNUI; if (!P || !P.setIkv) return; if (stv) { if (ikvMine() !== stv) P.setIkv(stv); } else { var m = ikvMine(); if (m) P.setIkv(m); } } catch (e) {}
   }
 
@@ -106,6 +107,7 @@
     if (walk) { try { window.HEMFOLJ._arrive(true); done.push("walk"); } catch (e) {} }   // the normal "Hemma ✓" to the watchers
     Promise.all(steps).then(function () {
       st.busy = false; st.run = null;
+      try { if (!walk) window.PN.home.done("auto", { auto: true }); } catch (e) {}   // lane home: the group list says "hemma", the pin goes away; no push (a walk does it in hemfolj.js)
       log("auto", { d: bucket(d), n: done.join(","), ci: ci ? 1 : 0 });
       try { A.toastClear && A.toastClear("ah-home"); } catch (e) {}
       A.toast("Välkommen hem 🏠 — vi satte dig som Hemma", { id: "ah-home", ms: 10000, cls: "ah-toast", action: { label: "Ångra", fn: undo } });
@@ -115,6 +117,7 @@
     var A = api(), u = st.undo; if (!A || !u) return;
     st.undo = null;
     log("undo", {});
+    try { window.PN.home.undo({ quiet: true, st: u.st && u.st !== "hemma" ? u.st : null, silent: true }); } catch (e) {}   // lane home: the pin comes back
     if (u.st !== "hemma") setIkv(u.st || null);
     if (u.ci && A.rpc) {
       A.rpc("check_in", { p_bar_id: u.ci.id, p_bar_name: String(u.ci.name || "Krogen").slice(0, 60), p_lat: u.ci.lat, p_lng: u.ci.lng }).then(function (r) {

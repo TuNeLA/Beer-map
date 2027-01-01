@@ -38,12 +38,13 @@
     return chip;
   }
   // the label: "Ute · 6" / "Min kväll · 6" / "Min kväll". A count is information only (no "more", no goal).
-  function label() { var s = ST[mine()]; return (s ? s[1] : NAME) + (n > 0 ? " · " + (n > 99 ? "99+" : n) : ""); }
+  function hemmaQ() { try { return PN.home.chip(); } catch (e) { return ""; } }   // lane home: late and not at a bar = the chip asks "Hemma?"
+  function label() { var hq = hemmaQ(); if (hq) return hq; var s = ST[mine()]; return (s ? s[1] : NAME) + (n > 0 ? " · " + (n > 99 ? "99+" : n) : ""); }
   function paint() {
     var c = ensureChip(); if (!c) return;
     var on = live() && !document.body.classList.contains("ba-edit");
     var m = mine(), s = ST[m], drv = driving(), w = !!walk();
-    var k = [on, m, n, drv, w].join("|");
+    var k = [on, m, n, drv, w, hemmaQ()].join("|"); c.setAttribute("data-ask", hemmaQ() ? "1" : "");
     if (c.hidden !== !on) c.hidden = !on;
     if (k === sig) return; sig = k;
     c.className = "pn-ikv2" + (m ? " pn-ikv2-" + m : "");
@@ -68,6 +69,7 @@
     var m = mine(), drv = driving(), w = walk();
     var rx0 = box.querySelector(".rd-in"), rxv = rx0 ? rx0.value : null, rxf = !!rx0 && document.activeElement === rx0;   // sweepH: a redraw keeps the typed car note
     box.innerHTML = "";
+    try { var hd = PN.home.door(); if (hd) box.appendChild(hd); } catch (x) {}   // lane home: "Jag är hemma" first (js/hemma.js)
     var seg = el("div", "gm-seg pn-ikm-seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", L("Min status ikväll", "My status tonight"));
     ["ute", "kanske", "hemma"].forEach(function (k) {
       var b = el("button", "pn-ikm-s", ic(ST[k][0], "") + "<span>" + ST[k][1] + "</span>");

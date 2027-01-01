@@ -1,0 +1,108 @@
+// Lane home, 1 Jan 2027 (R8 2.2 + 6.A): ONE "I am home" (js/hemma.js). Since 12 November nobody could say it, and the morning box
+// "Kom alla hem?" named friends who slept safely at home. The real files run in tests/unit/home-rig.mjs (no browser).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { phone, HOME, LA_PARMA } from "./home-rig.mjs";
+import { loadFunctions } from "./load.mjs";
+
+const FAR = { lat: 60.1562, lng: 15.1795 };   // 600 m from home, no bar there
+
+test("one tap at home: my answer is Hemma, the group list, the pin, the check-in and ONE push", async () => {
+  const p = phone();
+  p.PN.home.door().click(); await p.settle();
+  assert.equal(p.ikv(), "hemma");
+  assert.deepEqual(["mark_home", "stop_beer", "check_out"].map((n) => p.rpcs(n).length), [1, 1, 1]);
+  assert.equal(p.pushes("home").length, 1);
+  assert.match(p.text(), /Gruppen vet att du är hemma/);
+  await p.PN.home.arrived("night"); await p.run(60000);
+  assert.equal(p.pushes("home").length, 1, "a second tap sends no second push");
+});
+test("the door stands there all evening when I am out, and is amber when it is late", () => {
+  const late = phone().PN.home.door(), early = phone({ now: Date.parse("2026-11-20T18:00:00Z"), home: null }).PN.home.door();
+  assert.match(late.textContent, /Jag är hemma/); assert.ok(late.cls.has("hm1-now"));
+  assert.match(early.textContent, /Jag är hemma/); assert.ok(!early.cls.has("hm1-now"));
+  assert.equal(phone({ beer: null, ci: null, count: 0 }).PN.home.door(), null, "not out tonight = no door");
+});
+test("doubt(): when may the app not believe it", () => {
+  const d = phone().PN.home.doubt, fix = { lat: HOME.lat, lng: HOME.lng, acc: 20 }, far = { ...FAR, acc: 20 }, bar = { ...LA_PARMA };
+  assert.equal(d({ via: "night", home: HOME, fix }), "");
+  assert.equal(d({ via: "night", home: HOME, fix: far }), "far");
+  assert.equal(d({ via: "night", home: null, fix: { ...LA_PARMA, acc: 20 }, bar }), "bar");
+  assert.equal(d({ via: "night", home: null, fix: far, bar }), "", "no saved home and not at the bar: my word is enough");
+  assert.equal(d({ via: "night", walk: true, home: null, fix: null }), "unknown", "it would switch the alarm off");
+  assert.equal(d({ via: "seg", home: null, fix: null }), "unknown");
+});
+test("the phone says 'not home': ONE question first; no = nobody is told, yes = it goes", async () => {
+  for (const yes of [false, true]) {
+    const p = phone({ fix: { ...FAR, acc: 20 } });
+    p.PN.home.door().click(); await p.settle();
+    assert.equal(p.rpcs("mark_home").length, 0); assert.match(p.card().textContent, /Är du hemma nu\?/);
+    assert.ok(!/\d+ (m|km)\b/.test(p.card().textContent), "the question does not say how far my home is");
+    p.btn(yes ? /^Ja, jag är hemma/ : /^Nej, inte än/).click(); await p.settle();
+    assert.equal(p.rpcs("mark_home").length, yes ? 1 : 0); assert.equal(p.pushes("home").length, yes ? 1 : 0);
+  }
+});
+test("no network: it is kept, the card says so, and it is sent ONCE when the signal is back", async () => {
+  const p = phone({ online: false });
+  p.PN.home.door().click(); await p.settle();
+  assert.match(p.text(), /Sparat. Vi säger till gruppen när du har täckning/); assert.equal(p.rpcs("mark_home").length, 0);
+  await p.online(true); await p.run(3000);
+  assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.pushes("home").length, 1);
+  await p.online(true); await p.run(3000); assert.equal(p.pushes("home").length, 1);
+});
+test("the signal comes back after 05:00: nothing old is sent", async () => {
+  const p = phone({ online: false });
+  p.PN.home.door().click(); await p.settle();
+  await p.run(4 * 3600e3); await p.online(true); await p.run(3000);
+  assert.equal(p.rpcs("mark_home").length, 0); assert.equal(p.pushes("home").length, 0);
+});
+test("at home all evening: 'Hemma' is only my answer, no push", async () => {
+  const p = phone({ beer: null, ci: null, count: 0 });
+  await p.PN.home.arrived("seg"); await p.settle();
+  assert.equal(p.ikv(), "hemma"); assert.equal(p.calls.length, 0);
+});
+test("auto-home: the group list says hemma, but nobody gets a push", async () => {
+  const p = phone(); p.PN.home.done("auto", { auto: true }); await p.settle();
+  assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.pushes("home").length, 0);
+});
+test("the small 'Hemma' in Min kväll is the same thing when I was out tonight", async () => {
+  const p = phone(); p.w.PNUI.setIkv("hemma"); await p.settle();
+  assert.equal(p.rpcs("mark_home").length, 1); assert.equal(p.pushes("home").length, 1); assert.equal(p.ikv(), "hemma");
+});
+test("a live walk: the tap ends the walk in hemfolj.js, where the alarm goes off", async () => {
+  const p = phone({ walk: { id: 5, live: true, group_id: "g1" } }); p.PN.home.door().click(); await p.settle();
+  assert.equal(p.S.arrived, 1); assert.equal(p.rpcs("mark_home").length, 0, "hemfolj.js calls done() when the walk has ended");
+});
+test("Ångra: pin and check-in come back, and the groups that got the push are told", async () => {
+  const p = phone(); p.PN.home.door().click(); await p.settle();
+  p.btn(/Ångra/).click(); await p.settle();
+  assert.equal(p.rpcs("show_pin").length, 1); assert.equal(p.rpcs("check_in").length, 1); assert.equal(p.ikv(), "ute");
+  assert.deepEqual(p.lines(), ["Jag är inte hemma än. Det blev fel nyss.", "Jag är inte hemma än. Det blev fel nyss."]);
+});
+test("the chip asks 'Hemma?' when it is late, I was out and I do not stand at a bar", () => {
+  assert.equal(phone({ fix: { ...FAR, acc: 20 } }).PN.home.chip(), "Hemma?");
+  assert.equal(phone({ fix: { ...LA_PARMA, acc: 20 } }).PN.home.chip(), "", "at a bar");
+  assert.equal(phone({ now: Date.parse("2026-11-20T21:00:00Z"), fix: { ...FAR, acc: 20 } }).PN.home.chip(), "", "22:00");
+  assert.equal(phone({ beer: null, ci: null, count: 0, fix: { ...FAR, acc: 20 } }).PN.home.chip(), "", "not out");
+});
+test("Ta dig hem: first when I am there, else last, so that 112 and SOS keep their place", () => {
+  const at = (o) => { const h = phone(o).PN.home, mk = (x) => x.title; return [h.row(mk, true), h.row(mk, false), h.row(mk, "any")]; };
+  assert.deepEqual(at({}), ["Jag är hemma", null, "Jag är hemma"]);
+  assert.deepEqual(at({ fix: { ...LA_PARMA, acc: 20 } }), [null, "Jag är hemma", "Jag är hemma"]);
+});
+test("Kom alla hem?: a name only where somebody else in the group used the button", () => {
+  const missingOf = phone().PN.home.missing;
+  const x = (group_id, name, home, o) => ({ group_id, name, was_out: true, home, is_me: false, ...o });
+  assert.deepEqual([...missingOf([x("a", "Lisa", false), x("a", "Oskar", false)])], [], "nobody in the group uses the button: no names");
+  assert.deepEqual([...missingOf([x("a", "Lisa", true), x("a", "Oskar", false)])], ["Oskar"]);
+  assert.deepEqual([...missingOf([x("a", "Jag", true, { is_me: true }), x("a", "Oskar", false)])], [], "my own tap does not count");
+});
+test("the group list: 'ej hemma än' only where somebody else used the button, and never 'hemma' about a person who is out again", async () => {
+  const say = async (list, name) => {
+    const out = [], row = { querySelector: () => null, appendChild: (e) => out.push(e.text) }, scope = { A: { LIVE: true, el: (t, o) => o }, off: {}, document: { body: { contains: () => true } }, loadHome: () => Promise.resolve(list), L: (s) => s, hm: () => "01:20", window: { PN: phone().PN } };
+    loadFunctions(["statusRow"], scope).statusRow({ id: "a" }, { name }, row); await Promise.resolve(); await Promise.resolve(); return out.join("");
+  };
+  const x = (name, o) => ({ group_id: "a", name, was_out: true, home: false, live: false, is_me: false, ...o }), lisa = x("Lisa", { home: true, home_at: "x" });
+  assert.equal(await say([x("Oskar"), x("Ida")], "Oskar"), "", "nobody uses the button"); assert.match(await say([x("Oskar"), lisa], "Oskar"), /ej hemma än/);
+  assert.match(await say([lisa], "Lisa"), /hemma 01:20/); assert.equal(await say([{ ...lisa, live: true }], "Lisa"), "");
+});

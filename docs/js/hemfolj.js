@@ -110,7 +110,7 @@
     var w = byId(id); if (!w) return;
     var age = w.age_s | 0;
     A.toast((age > 180 ? L("📡 Tappad signal – senast för " + Math.round(age / 60) + " min sen. ", "📡 Signal lost – " + Math.round(age / 60) + " min ago. ") : "") +
-      "🏠 " + w.name + L(" går hem · ", " walking home · ") + dist(left(w)) + L(" kvar", " left"), { id: "hf-info", ms: 5000 });
+      "🏠 " + w.name + L(" går hem", " walking home") + (left(w) != null ? " · " + dist(left(w)) + L(" kvar", " left") : ""), { id: "hf-info", ms: 5000 });
   }
   function fly(w) {
     if (!w || w.lat == null || !A.map) return;
@@ -125,13 +125,13 @@
       if (w.live && !s[kn] && !seenNew[kn]) {
         seenNew[kn] = 1; seenSet(kn);
         afterStrip(function () {
-          A.toast(sv() ? fill(pick("nw", T.newWalk), { n: w.name }) : "🏠 " + w.name + " is walking home – keep an eye out.", { id: "hf-new-" + w.id, ms: 9000,
+          A.toast(L(w.name + " går hem och vill att du har koll.", w.name + " is walking home and wants you to keep an eye out."), { kind: "safety", id: "hf-new-" + w.id, ms: 9000,
             action: { label: L("📍 Följ", "📍 Follow"), fn: function () { fly(byId(w.id) || w); } } });
         });
       }
       if (!w.live && w.end_reason === "home" && !s[kh] && !seenHome[kh]) {
         seenHome[kh] = 1; seenSet(kh); seenSet(kn);
-        afterStrip(function () { A.toast(sv() ? fill(pick("ho", T.homeOther), { n: w.name }) : "✅ " + w.name + " is home! 🏠", { id: "hf-home-" + w.id, ms: 7000 }); });
+        afterStrip(function () { A.toast(L(w.name + " är hemma.", w.name + " is home."), { kind: "safety", ok: true, id: "hf-home-" + w.id, ms: 7000 }); });
       }
     });
   }
@@ -144,7 +144,7 @@
       if (track) {
         var why = m && m.end_reason;
         stopTrack();
-        if (why === "timeout") A.toast(L("⏱️ 2 timmar gick – delningen slutade av sig själv.", "⏱️ 2 hours passed – sharing ended."), { ms: 7000 });
+        if (why === "timeout") A.toast(L("⏱️ 2 timmar gick – delningen slutade av sig själv.", "⏱️ 2 hours passed – sharing ended."), { id: "hf-end", kind: "safety", ms: 9000 });
       }
       U.ls.del(LS_MINE);
     }
@@ -206,19 +206,22 @@
     if (d <= r) track.near++; else track.near = 0;
     if (track.near >= 2) arrive(true);
   }
-  function arrive(auto) {
+  function arrive(auto, o) {
     if (!mine || !mine.live || mine._ending) return;
+    var H = window.PN && window.PN.home;
+    if (H && !auto && !(o && o.sure)) { H.arrived("walk"); return; }   // lane home: it asks once when the phone says "not home"
     mine._ending = true;
     var id = mine.id;
-    call("walk_end", { p_id: id, p_reason: "home", p_line: sv() ? pick("hm", T.homeMsg) : "✅ {n} is home! 🏠" }).then(function (r) {
+    call("walk_end", { p_id: id, p_reason: "home", p_line: L("{n} är hemma.", "{n} is home.") }).then(function (r) {
       if (mine) mine._ending = false;
       if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
       onMine(A.parseData(r.data));
+      if (H && H.done("walk", { walk: true, auto: !!auto })) { poll(true); return; }   // lane home: pin away, group list, ONE card
       // motion19b: the end of the night is ONE calm card (nightlog.js homeCard); the toast stays as the fallback
       var carded = false; try { carded = !!(window.NIGHTLOG && window.NIGHTLOG.homeCard && window.NIGHTLOG.homeCard({ clearToast: true })); } catch (e) {}
-      if (!carded) A.toast((sv() ? pick("hme", T.homeMe) : "✅ Home! Well marched.") + (auto ? "" : ""), { cls: "skal", ms: 6000 });
+      if (!carded) A.toast(L("Du är hemma.", "You are home."), { kind: "safety", ok: true, ms: 6000 });
       try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
       poll(true);
     });
@@ -228,7 +231,7 @@
     call("walk_end", { p_id: mine.id, p_reason: "stop" }).then(function (r) {
       if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
       onMine(A.parseData(r.data));
-      A.toast(sv() ? pick("st", T.stop) : "🏁 Sharing ended.");
+      A.toast(L("Delningen är av. Ingen ser dig längre.", "Sharing is off. Nobody sees you any more."), { id: "hf-stop", kind: "safety" });
       poll(true);
     });
   }
@@ -251,7 +254,7 @@
   // alarm off, also 2 km from home. Close to home it stays one tap; far away, or when we do not know where home is, it asks once.
   function confirmHome(b) {
     var h = home(), f = track && track.fix, near = !!(h && f && U.haversine(f.lat, f.lng, h.lat, h.lng) <= 250 + Math.min(100, f.acc || 0));
-    if (near || b.getAttribute("data-sure") === "1") { arrive(false); return; }
+    if (near || b.getAttribute("data-sure") === "1") { arrive(false, { sure: true }); return; }
     b.setAttribute("data-sure", "1"); b.textContent = L("Är du hemma? Ja", "Are you home? Yes");
     setTimeout(function () { if (b && b.isConnected && b.getAttribute("data-sure") === "1") { b.removeAttribute("data-sure"); if (box) box.removeAttribute("data-html"); banner(); } }, 5000);
   }
@@ -372,6 +375,7 @@
         var keys = Object.keys(sel).filter(function (k) { return sel[k]; });
         if (!keys.length) return;
         go.disabled = true; go.textContent = L("Hämtar din position…", "Getting your position…");
+        try { window.PN.alarm.arm(); } catch (e) {}   // this tap lets the alarm "Är du hemma?" sound later (js/alarm.js)
         var begun = false;
         var begin = function (pos) {
           if (begun) return; begun = true;
@@ -387,7 +391,7 @@
             try { if (window.GW && window.GW.walkStarted) window.GW.walkStarted(m); } catch (e) {}   // gw 0313
             if (track && c) { track.fix = { lat: c.latitude, lng: c.longitude, acc: c.accuracy, at: Date.now() }; track.sent = { lat: c.latitude, lng: c.longitude }; track.sentAt = Date.now(); }
             push({ event: "walk", walk_id: m.id });
-            A.toast(sv() ? fill(pick("s", T.start), { n: m.n | 0 }) : "🏠 Walk home started – " + (m.n | 0) + " following.", { cls: "skal", ms: 6000 });
+            A.toast(L("Följ mig hem är på. " + (m.n | 0) + ((m.n | 0) === 1 ? " vän" : " vänner") + " ser dig.", "Walk me home is on. " + (m.n | 0) + ((m.n | 0) === 1 ? " friend sees you." : " friends see you.")), { id: "hf-start", kind: "safety", cls: "skal", ms: 6000 });
             banner(); poll(true);
           });
         };
@@ -434,7 +438,7 @@
       if (!row) return null;
       var on = mine && mine.live;
       return row({ icon: "home", cls: "hf-taxi", title: L("Följ mig hem", "Walk me home"),
-        sub: on ? L("På nu. Tryck för att visa.", "On now. Tap to show.") : L("Vänner ser dig tills du är hemma", "Friends see you until you are home"),
+        sub: on ? L("På nu. Tryck för att visa.", "On now. Tap to show.") : L("Vänner ser dig gå hem. Håll skärmen på.", "Friends see you walk home. Keep the screen on."),
         fn: function () { openStart({}); } });
     },
     open: openStart,

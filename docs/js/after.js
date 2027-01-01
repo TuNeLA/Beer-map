@@ -267,8 +267,9 @@
         if ((m.is_me && x.is_me) || (!m.is_me && !x.is_me && x.name === m.name)) hit = x;
       });
       if (!hit || row.querySelector(".af-home")) return;
+      if (hit.home && hit.live) return;   // lane home: a pin again after "home" = out again, so never "hemma 23:10" about a person at a bar
       var txt = hit.home ? "✅ " + L("hemma", "home") + (hit.home_at ? " " + hm(hit.home_at) : "") :
-        hit.was_out && !hit.live ? "🌙 " + L("ej hemma än", "not home yet") : "";
+        hit.was_out && !hit.live && window.PN.home.uses(list)[hit.group_id] ? "🌙 " + L("ej hemma än", "not home yet") : "";
       if (!txt) return;
       var main = row.querySelector(".st-main") || row;
       main.appendChild(A.el("span", { class: "af-home" + (hit.home ? " ok" : ""), text: txt }));
@@ -280,11 +281,7 @@
   // Morning (after 05:00, first open): mates who were out last night but never pressed "Jag är hemma".
   function missingMates() {
     if (off.home_status) return Promise.resolve([]);
-    return call("home_status", { p_last: true }).then(function (r) {
-      var names = [];
-      rows(r).forEach(function (x) { if (!x.is_me && x.was_out && !x.home && x.name && names.indexOf(x.name) < 0) names.push(x.name); });
-      return names;
-    });
+    return call("home_status", { p_last: true }).then(function (r) { return window.PN.home.missing(rows(r)); });   // lane home: js/hemma.js
   }
   function joinNames(n) {
     if (n.length <= 1) return n.join("");
@@ -327,7 +324,7 @@
         seen[c.id] = now; dirty = true;
         if (Date.now() - (Date.parse(c.created_at) || 0) > 30 * 60000) return;
         A.toast(c.target_is_me ? L(DIALEKT.v("after.c_a_din", 0, {c: (c.checker_name || "En kompis")}, "💚 {c} är din wingman ikväll. Truppen håller ihop. 🫡"), "💚 " + (c.checker_name || "A friend") + " is checking on you.")
-          : L("💚 " + (c.checker_name || "En kompis") + " kollar på " + (c.target_name || "kompisen") + ".", "💚 " + (c.checker_name || "A friend") + " is checking on " + (c.target_name || "your mate") + "."), { cls: "water", ms: 6000 });
+          : L("💚 " + (c.checker_name || "En kompis") + " kollar på " + (c.target_name || "kompisen") + ".", "💚 " + (c.checker_name || "A friend") + " is checking on " + (c.target_name || "your mate") + "."), { cls: "water", kind: "safety", ms: 6000 });
       });
       Object.keys(seen).forEach(function (k) { if (now - seen[k] > 2 * 86400000) { delete seen[k]; dirty = true; } });
       if (dirty) U.ls.setJSON("olnu.afChkSeen", seen);
@@ -1151,7 +1148,7 @@
       if (Date.now() - leagueAt > 30 * 60000) loadLeague(false);
       if (homeCache && Date.now() - homeAt > 60000) homeCache = null;
     },
-    onStopped: function (kind) { if (kind === "home") markHome(); },
+    onStopped: function (kind, o) { if (kind === "home") { if (o && o.one) homeCache = null; else markHome(); } },   // o.one: js/hemma.js has sent mark_home
     hudChipsHTML: function (ctx) {
       if (!A || !A.LIVE) return "";
       var m = openMed();
