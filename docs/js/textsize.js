@@ -30,10 +30,11 @@
   }
   function apply() {
     var f = pick(phone(), W.innerWidth), h = D.documentElement;
+    if (f > 1 && W.innerHeight) h.style.setProperty("--pn-ts-h", W.innerHeight + "px");   // for ds.css: Chrome zooms vh, Safari does not; px is the same in both
     if (f === now) return f;
     now = f;
     h.classList.toggle("pn-ts", f > 1);
-    if (f > 1) h.style.setProperty("--pn-ts", String(f)); else h.style.removeProperty("--pn-ts");
+    if (f > 1) h.style.setProperty("--pn-ts", String(f)); else { h.style.removeProperty("--pn-ts"); h.style.removeProperty("--pn-ts-h"); }
     try { if (W.PNLOG && W.PNLOG.event) W.PNLOG.event("textsize", { f: f }); } catch (e) {}
     return f;
   }

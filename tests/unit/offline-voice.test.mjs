@@ -52,7 +52,7 @@ test("drawn again at once = not read again; two texts in the same moment = both 
 
 // the phone: iPhone = the size of font:-apple-system-body; Android = env(preferred-text-scale)
 function phone(o) {
-  const w = makeWin({ innerWidth: o.width || 390, CSS: { supports: (k, v) => !!o.ios && v === "-apple-system-body" } }), root = w.document.documentElement, props = {};
+  const w = makeWin({ innerWidth: o.width || 390, innerHeight: 844, CSS: { supports: (k, v) => !!o.ios && v === "-apple-system-body" } }), root = w.document.documentElement, props = {};
   root.style = { setProperty: (k, v) => { props[k] = v; }, removeProperty: (k) => { delete props[k]; } };
   w.getComputedStyle = (e) => ({ fontSize: (/-apple-system-body/.test(e.style.cssText) ? o.ios : 100 * (o.android || 1)) + "px" });
   vm.runInNewContext(src("textsize.js"), w, { filename: "textsize.js" });
@@ -64,7 +64,8 @@ test("the normal text size changes nothing: no class, no zoom (iPhone, Android, 
 test("bigger text on the phone = bigger words, never narrower than the 320 px layout, never over 1.35", () => {
   assert.equal(phone({ ios: 19 }).ts.value(), 1.11); assert.equal(phone({ ios: 21 }).ts.value(), 1.21); assert.equal(phone({ ios: 53 }).ts.value(), 1.21, "390 / 320");
   assert.equal(phone({ ios: 53, width: 430 }).ts.value(), 1.34); assert.equal(phone({ ios: 53, width: 1000 }).ts.value(), 1.35); assert.equal(phone({ ios: 53, width: 320 }).ts.value(), 1);
-  const a = phone({ android: 1.15 }); assert.equal(a.ts.value(), 1.15); assert.equal(a.big(), true); assert.equal(a.props["--pn-ts"], "1.15");
+  const a = phone({ android: 1.15 }); assert.equal(a.ts.value(), 1.15); assert.equal(a.big(), true); assert.equal(a.props["--pn-ts"], "1.15"); assert.equal(a.props["--pn-ts-h"], "844px");
+  a.w.innerHeight = 500; a.w._fire("resize"); assert.equal(a.props["--pn-ts-h"], "500px", "the keyboard, or the bar of Safari");
 });
 test("back from the phone's settings: the new size at once; back to normal = the app of today", () => {
   const p = phone({ ios: 17 }); p.o.ios = 21; p.w.document._l.visibilitychange.forEach((f) => f()); assert.equal(p.ts.value(), 1.21); assert.equal(p.big(), true);
