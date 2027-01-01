@@ -345,9 +345,9 @@
   }
   function paintNames(K, hits) {
     var cr = K.crowd(), o = K.origin(), ul = K.ui.list, here = {};
-    K.st.own.forEach(function (x) { if (x.here) here[x.bar.id] = 1; });   // lane locate: the map shows another town: the spots there first
-    var h1 = hits.filter(function (h) { return here[h.bar.id]; }), g = shape(hits.filter(function (h) { return !here[h.bar.id]; }), !!opened[nowQ + "|names"]), put = function (h) { K.st.top = K.st.top || h.bar; ul.appendChild(K.ownRow(h, cr, o)); };
-    if (h1.length) { ul.appendChild(K.head(L("Där kartan är", "Where the map is"))); h1.slice(0, TOP).forEach(put); if (g.near.length) ul.appendChild(K.head(L("Andra ställen", "Other places"))); }
+    var h1 = K.st.own.filter(function (x) { if (x.here) here[x.bar.id] = 1; return x.here; }), g = shape(hits.filter(function (h) { return !here[h.bar.id]; }), !!opened[nowQ + "|names"]), put = function (h) { K.st.top = K.st.top || h.bar; ul.appendChild(K.ownRow(h, cr, o)); };
+    if (h1.length) {   // lane locate: the map shows another town: the spots there first, in its own order
+      ul.appendChild(K.head(L("Där kartan är", "Where the map is"))); h1.slice(0, TOP).forEach(put); if (g.near.length) ul.appendChild(K.head(L("Andra ställen", "Other places"))); }
     g.near.forEach(put);
     if (g.far.length) { ul.appendChild(K.head(L("Längre bort", "Farther away"))); g.far.forEach(put); }
     if (g.hidden) ul.appendChild(more(g.hidden, function () { opened[nowQ + "|names"] = 1; K.again(); }));
