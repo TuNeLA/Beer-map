@@ -39,6 +39,7 @@ body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
     radial-gradient(circle at 35% 30%,var(--mb-glass),var(--mb-glass2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
 
 /* ---------- the pause: nothing moves with the time; water pours in under my drink ---------- */
+.beer-wrap:not(.cd) .cd-ring{opacity:0}   /* the pause is over: no amber dot on the rim while the ring runs empty (it was hidden behind the foam) */
 #btn-beer.cooldown>.pn-cdbub{display:none}
 #btn-beer.cooldown:not(.undo){cursor:pointer}
 #btn-beer>.wg{position:absolute;inset:0;z-index:1;display:none;pointer-events:none}
