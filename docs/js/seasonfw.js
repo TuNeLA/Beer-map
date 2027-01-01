@@ -175,7 +175,21 @@
     if (ok && !auroraOn) { auroraOn = true; sky().add(aurora()); } else if (!ok && auroraOn) { auroraOn = false; sky().stop("aurora"); }
   }
   function maybe() { if (!sky() || !S() || S().off() || !S().alive()) return; fw(); lights(); }
-  W.PNSkyFx = { fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
+  /* ---------- the setting "Dämpa blinkande ljus" (Inställningar › Karta, beside "Levande karta") ----------
+     A web page cannot read the same setting of the iPhone, so the app has its own. Same row as js/alive.js settingsRow(). */
+  function settingsSheet(body) {
+    if (!body || body.querySelector(".pn-dimfl")) return;
+    var en = W.I18N && W.I18N.lang === "en", row = D.createElement("div"), b = D.createElement("button"), P = W.PNI;
+    row.className = "row al-row pn-dimfl"; b.type = "button"; b.className = "btn btn-block pn-swb"; b.setAttribute("role", "switch");
+    b.innerHTML = (P && P.svg ? P.svg("sun", "pi-lead") : "") + '<span class="pn-sw-l"><span class="al-lab"></span><small class="al-sub"></small></span><span class="switch" aria-hidden="true"></span>';
+    b.querySelector(".al-lab").textContent = en ? "Dim flashing lights" : "Dämpa blinkande ljus";
+    b.querySelector(".al-sub").textContent = en ? "Fireworks without flashes, blinking or a dark map." : "Fyrverkerier utan blixtar, blink och mörk karta.";
+    function paint() { var v = String(dim()); b.setAttribute("aria-checked", v); b.querySelector(".switch").setAttribute("aria-checked", v); }
+    b.addEventListener("click", function () { try { if (dim()) W.localStorage.removeItem("pn_dimflash"); else W.localStorage.setItem("pn_dimflash", "1"); } catch (e) {} paint(); });
+    paint(); row.appendChild(b); body.appendChild(row);
+  }
+  W.PNSkyFx = { settingsSheet: settingsSheet, fireworks: fireworks, show: show, aurora: aurora, stats: stats, _maybe: maybe, _feast: feast, _slot: slot, _scene: scene, _covered: covered, _load: load, _fix: fix };
+  if (PN.mod) PN.mod("PNSkyFx");
   function boot() {
     if (!S() || !sky()) return;
     S().on(maybe);
