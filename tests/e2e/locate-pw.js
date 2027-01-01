@@ -30,6 +30,7 @@ function phone(o) {
     watchPosition(ok, err, opt) { const id = ++g.n; g.w[id] = { ok, err }; ans((p) => { if (g.w[id]) ok(p); }, err, 60); late(err, opt, () => !!g.w[id]); return id; },
     clearWatch(id) { delete g.w[id]; } } });
   try { const q = navigator.permissions.query.bind(navigator.permissions); navigator.permissions.query = (d) => d && d.name === "geolocation" ? Promise.resolve({ state: o.perm || "granted", onchange: null }) : q(d); } catch (e) {}
+  try { Object.defineProperty(screen.orientation, "angle", { configurable: true, get: () => 0 }); } catch (e) {}   // upright (WebKit without a screen says 90)
   const DO = window.DeviceOrientationEvent || function () {}; window.__comp = { asks: 0, on: null };
   if (o.ios) { DO.requestPermission = () => { __comp.asks++; return Promise.resolve(o.iosAnswer || "granted"); }; window.DeviceOrientationEvent = DO; }
   else try { delete DO.requestPermission; } catch (e) {}
