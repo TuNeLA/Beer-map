@@ -43,6 +43,10 @@ const poll = (page) => page.evaluate(() => PN.refresh());
 const at = (page, id, sel) => page.evaluate(([id, sel]) => { const c = __map.getContainer().getBoundingClientRect(), gid = Object.keys(GLBARS._crowds()).find((g) => GLBARS._crowds()[g].ids.includes(id)), v = GLBARS._parts(gid || id); if (!v) return null;
   const q = v.parts.filter((x) => x.sel.includes(sel)).pop(); return q ? { x: c.left + (q.l + q.r) / 2, y: c.top + (q.t + q.b) / 2, w: q.r - q.l } : null; }, [id, sel]);
 const faces = (page, id) => page.evaluate((id) => { const v = GLBARS._parts(id); return v ? v.parts.filter((x) => /data-fi/.test(x.sel) && Math.abs((x.r - x.l) - (x.b - x.t)) < 0.5).length + (v.parts.some((x) => /cm-more/.test(x.sel)) ? 100 : 0) : -1; }, id);
+// the DOM face that falls and the face in the picture that takes its place: how far from each other (px)
+const gap = (page, id, name) => page.evaluate(([id, name]) => { const e = document.querySelector(".ld-at:not(.ld-out) > .ld-f"); if (!e) return -1; const a = e.parentElement.getBoundingClientRect(), c = __map.getContainer().getBoundingClientRect(), cr = GLBARS._crowds(), g = Object.keys(cr).find((k) => cr[k].ids.includes(id)), v = GLBARS._parts(g || id);
+  const i = g ? cr[g].known.findIndex((f) => f.name === name) : (v.row.find((f) => f.name === name) || {}).fi, q = v.parts.filter((x) => x.sel.includes('data-fi="' + i + '"') && Math.abs((x.r - x.l) - (x.b - x.t)) < 0.5)[0]; return q ? +Math.hypot(a.left - c.left - (q.l + q.r) / 2, a.top - c.top - (q.t + q.b) / 2).toFixed(1) : -2; }, [id, name]);
+const landed = (page) => page.waitForFunction(() => !Object.keys(PN.bordet._held).length, null, { timeout: 4000, polling: 50 }).catch(() => {});
 const ready = async (page) => { await page.waitForFunction(() => performance.now() > 10500 && !document.documentElement.classList.contains("map-moving"), null, { timeout: 30000 }).catch(() => {}); await page.evaluate(() => { PN.popq._reset(); const s = __ld; s.face = s.lamp = s.out = s.max = 0; s.tag = []; }); };
 
 async function sizes(b) {
@@ -79,7 +83,7 @@ async function landing(b) {
   const { ctx, page, errs, S } = await open(b, { beers: two() }); await view(page, [60.1500, 15.1870], 16.4); await ready(page);
   ok(await faces(page, PIT) === 2 && (await page.evaluate(() => __ld.face)) === 0, "setup: two friends at Pitchers, the first poll is no arrival");
   S.beers = [...two(), P(12, BL[PIT], "Ida", { m: 0.4 })]; await poll(page); await page.waitForFunction(() => __ld.face > 0, null, { timeout: 8000 }).catch(() => {});
-  const a = await page.evaluate(() => ({ ld: JSON.parse(JSON.stringify(__ld)), held: Object.keys(PN.bordet._held).length })); await page.waitForFunction(() => __ld.tag.length > 0 && !Object.keys(PN.bordet._held).length, null, { timeout: 8000 }).catch(() => {}); await shot(page, "3-third-friend");
+  const a = await page.evaluate(() => ({ ld: JSON.parse(JSON.stringify(__ld)), held: Object.keys(PN.bordet._held).length })); await landed(page); const g1 = await gap(page, PIT, "Ida"); ok(g1 >= 0 && g1 <= 3, "the face falls on the place that the picture gives it: " + g1 + " px"); await page.waitForFunction(() => __ld.tag.length > 0 && !Object.keys(PN.bordet._held).length, null, { timeout: 8000 }).catch(() => {}); await shot(page, "3-third-friend");
   const c = await page.evaluate(() => JSON.parse(JSON.stringify(__ld)));
   ok(c.face === 1 && c.lamp === 1, "a friend new at a bar in the next poll: one face falls; he is the third: the lamp goes on", { a, c });
   ok(c.tag.length === 1 && c.tag[0] === "Tre vänner på Pitchers", "one tag over the sign: 'Tre vänner på Pitchers'", c.tag); ok(await faces(page, PIT) === 3, "after the landing the row has three faces");
@@ -89,10 +93,13 @@ async function landing(b) {
   // not over a sheet: she is simply there
   await page.evaluate(() => { const s = document.getElementById("sheet"); s.hidden = false; }); S.beers = [...S.beers, P(13, BL[PAR], "Maja", { m: 0.4 })]; await poll(page); await wait(page, 900);
   ok((await page.evaluate(() => __ld.face)) === 1 && await faces(page, PAR) === 1, "while a sheet is open: no landing, the face is there at once"); await page.evaluate(() => { document.getElementById("sheet").hidden = true; });
+  // zoomed out: the lantern over two bars. The newcomer's place is counted over all its people
+  await view(page, [60.1503, 15.1871], 14); await page.evaluate(() => PN.popq._reset()); S.beers = [...S.beers, P(14, BL[PAR], "Sara", { m: 0.3 })]; await poll(page); await page.waitForFunction(() => __ld.face > 1, null, { timeout: 5000 }).catch(() => {}); await landed(page); const g2 = await gap(page, PAR, "Sara"), many = await page.evaluate(() => Object.values(GLBARS._crowds()).map((c) => c.known.map((f) => f.name).join())[0]);
+  ok(g2 >= -2 && g2 <= 3 && g2 !== -1, "under the town lantern: she falls on her own place (or on '+N') " + g2, { many }); await shot(page, "3-town"); await wait(page, 1500); await view(page, [60.1500, 15.1870], 16.4);
   // 12 friends at once at 12 places / 2 bars: at most 3 landings at a time
-  await page.evaluate(() => { PN.popq._reset(); __ld.face = __ld.max = 0; __ld.tag = []; });
+  await wait(page, 500); const L0 = await page.evaluate(() => { PN.popq._reset(); __ld.face = __ld.max = 0; __ld.tag = []; return PN.landing.stats.landed; });
   S.beers = [...S.beers, ...Array.from({ length: 12 }, (_, i) => P(300 + i, i < 2 ? BL[i ? PAR : PIT] : [60.1485 + (i % 4) * 0.0009, 15.1835 + Math.floor(i / 4) * 0.0016], "Vän " + String.fromCharCode(65 + i), { m: 0.4 }))]; await poll(page); await wait(page, 2600);
-  const e = await page.evaluate(() => ({ landed: PN.landing.stats.landed, max: __ld.max, held: Object.keys(PN.bordet._held).length })); ok(e.landed <= 1 + 3 && e.landed > 1 && e.held === 0, "12 friends at once: at most 3 landings, the others are simply there", e);
+  const e = await page.evaluate(() => ({ landed: PN.landing.stats.landed, max: __ld.max, held: Object.keys(PN.bordet._held).length })); ok(e.landed - L0 <= 3 && e.landed - L0 >= 1 && e.held === 0, "12 friends at once: at most 3 landings, the others are simply there", e);
   // one goes: his face fades away; the row has one less
   S.beers = S.beers.filter((x) => x.friend_name !== "Lisa"); const out0 = await page.evaluate(() => __ld.out); await poll(page); await wait(page, 700); ok((await page.evaluate(() => __ld.out)) === out0 + 1, "a friend who goes fades from her place in the row");
   ok(errs.length === 0, "land: no page error", errs); await ctx.close();
