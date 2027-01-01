@@ -1122,8 +1122,7 @@
     "#intro .intro-privlink", "#intro .sf-age-l", ".jn-kick", ".jn-card button",
     ".af-mic", ".cr-tabs .cr-te", ".hf-nm", ".hf-people button", "#sheet-body label > span", "#sheet-body .inv-pk-main > small",
     "#sheet-body .np-ic", "#sheet-body .nr-frow .btn", "#sheet-body .rl-loc > span", ".gpg-dots", "#sheet-body .evs-detail button", "#sheet-body .cr button", "#sheet-body .cr summary",
-    ".toast .btn", "#sheet-body .rnd-check > span", ".sk-hero-k", ".sk-l", ".sk-rnd-t b", ".rnd-cell", ".sk-cap b", ".to-taxi", ".evc-row-i", ".jn-sub", ".jn-mem", ".jn-ev-w", ".jn-ev-n", ".jn-18", ".jn-done-h", ".jn-wait", ".jn-stat", ".jn-okline", ".jn-pic span", ".jn-step-b p",
-    "#sheet-body p.muted", ".fm-dev", ".fc-card-sub", "#sheet-body .intro-priv", "#intro .intro-h", ".evs-d-pl"].join(",");   // lane groupslib: cheers hour, spinner, invite page; lane polish: the small help texts ("🔒 Dela inte koden.")
+    ".toast .btn", "#sheet-body .rnd-check > span", ".sk-hero-k", ".sk-l", ".sk-rnd-t b", ".rnd-cell", ".sk-cap b", ".to-taxi", ".evc-row-i", ".jn-sub", ".jn-mem", ".jn-ev-w", ".jn-ev-n", ".jn-18", ".jn-done-h", ".jn-wait", ".jn-stat", ".jn-okline", ".jn-pic span", ".jn-step-b p", "#sheet-body p.muted", ".fm-dev", ".fc-card-sub", "#sheet-body .intro-priv", "#intro .intro-h", ".evs-d-pl"].join(",");   // lane groupslib: cheers hour, spinner, invite page; lane polish: the small help texts ("🔒 Dela inte koden.")
   var KEEP = ".chat-list, .gpg-msgs, .cm-body, .sp-card-ic, .ff-me, .kind-grid, .kb-e, .pn-kaos-line, .tk-track, .rb, .uni-ribbon, .pf-ribbons, .leaflet-marker-pane, .mapboxgl-marker, .rx-wrap, .rx-row, .rx-btn, .rx-top, .pp-rx-got, .fm-rpick, .fm-rchips, .fm-v-react, .cm-reacts, .cm-react, .cm-picker, .cm-pick, input, textarea";   // polish3 I-86 (KEEP 3)
   // sweepD T-50: EXTRA + DOTS merged into PNI.EMOJI / PNI.DOT (pnicons.js): one map
   var CHR = { "✕": "x", "×": "x", "⋯": "dots", "i": "info" };
@@ -1147,8 +1146,7 @@
       var v = t.nodeValue, out = document.createDocumentFragment(), at = 0, m;
       EMO.lastIndex = 0;
       while ((m = EMO.exec(v))) {
-        if (/^[\u00a9\u00ae\u2122]/.test(m[0])) continue;   // © ® ™ are letters of a name, not pictures
-        var before = v.slice(at, m.index); if (before) out.appendChild(document.createTextNode(before));
+        if (/^[\u00a9\u00ae\u2122]/.test(m[0])) continue; var before = v.slice(at, m.index); if (before) out.appendChild(document.createTextNode(before));   // (c) (R) TM are letters of a name, not pictures
         var k = m[0].replace(/️/g, ""), put = false, DOTS = (window.PNI && window.PNI.DOT) || {};
         if (DOTS[k]) { var d = document.createElement("i"); d.className = "pn-dot pn-dot-" + DOTS[k]; d.setAttribute("aria-hidden", "true"); out.appendChild(d); put = true; }
         else { var nm = nameFor(m[0]); if (nm) { out.appendChild(svgNode(nm, at === 0 && !before ? "pi-lead" : "pi-in")); put = true; } }

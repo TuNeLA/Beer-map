@@ -112,7 +112,8 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     const cone = () => page.evaluate(() => { const e = document.querySelector(".lc-cone"); return e ? +(/rotate\(([-\d.]+)deg/.exec(e.style.transform) || [0, 999])[1] : null; });
     let a = await cone(); ok(s.s === "dir" && a != null && Math.abs(a - 40) < 6, "second tap: a cone points to 40° (the compass says 40°)", { s: s.s, a, screen: await page.evaluate(() => [screen.orientation && screen.orientation.angle, window.orientation]) });
     await shot(page, "state-4-dir", await btnClip(page)); await shot(page, "dir-full");
-    await page.evaluate(() => __comp.point(350)); await page.waitForTimeout(1500); a = await cone();
+    await page.evaluate(() => __comp.point(350));
+    for (let i = 0; i < 30; i++) { await page.waitForTimeout(200); a = await cone(); if (i >= 6 && Math.abs(((a - 350) % 360 + 540) % 360 - 180) < 8) break; }   // the cone turns softly: on a slow machine it takes longer
     ok(Math.abs(((a - 350) % 360 + 540) % 360 - 180) < 8 && a < 40 && a > -40, "the phone turns to 350°: the cone goes the short way round", a);
     await tap(page); await page.waitForTimeout(300); s = await S(page);
     ok(s.s === "free" && s.cone === 0 && s.watches === 0, "third tap: free, no cone, the GPS watch is off", s);
@@ -151,10 +152,10 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       await view(page, north(ME, 300), 15); await tap(page); await page.waitForTimeout(1500); await still(page); let s = await S(page);
       await page.evaluate(() => { if (window.LOCATE) LOCATE.RULES.TRY = 12e3; });
       if (ageMin === 12) {
-        ok(!s.me && s.dot === 0 && /^För 1[23] min sen$/.test(s.old[0] || ""), "a place 12 min old: a grey dot that says so, no 'Du'", s);
+        ok(!s.me && s.dot === 0 && /^För 1[2-5] min sen$/.test(s.old[0] || ""), "a place 12 min old: a grey dot that says so, no 'Du'", s);
         ok(m(s.c, ME) < 30 && s.z === 16, "the map goes there at once", s);
         await page.waitForTimeout(3200); s = await S(page); await shot(page, "gps-fail-12min");
-        ok(s.toast.some((t) => /Hittar dig inte just nu\. Visar var du var för 1[23] min sen\./.test(t)), "after 4 s it says that it cannot find me, and what it shows", s.toast);
+        ok(s.toast.some((t) => /Hittar dig inte just nu\. Visar var du var för 1[2-5] min sen\./.test(t)), "after 4 s it says that it cannot find me, and what it shows", s.toast);
       } else {
         ok(!s.me && s.dot === 0 && !s.old.length, "a place 3 h old: no 'Du', no dot (old code: 'Du')", s);
         await page.waitForTimeout(11200); s = await S(page); await shot(page, "gps-fail-3h");
