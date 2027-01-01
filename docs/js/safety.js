@@ -506,18 +506,18 @@
   // they stay in sight when the sheet scrolls. Before, they stood under up to seven taxi rows: with a saved home, or with big text, SOS was
   // under the edge of the screen. The SOS logic is social.js sosBlock (js/sos.js): its button sits in a hidden holder and this one taps it.
   // While my own SOS is open the button says so, and a tap opens its card.
-  function homeSafety(body) {
-    if (!body) return;
+  function homeSafety(body) { var t = two112(); if (body && t) { body.insertBefore(t.hold, body.firstChild); body.insertBefore(t.two, body.firstChild); } }
+  // → { two: the two buttons, hold: the hidden SOS button of social.js }. Also for the Hem screen (js/bold-hem.js). go = what closes that screen first
+  function two112(go) {
     var en = !!(window.I18N && window.I18N.lang === "en"), two = h("div", { class: "hs-two" }), hold = h("div", { class: "hs-sos" }), sb = null, open = "";
     var inner = function (icon, big, small) { return '<span class="hs-two-t"><i aria-hidden="true">' + ic(icon, "") + "</i><b>" + U.esc(big) + "</b></span><small>" + U.esc(small) + "</small>"; };
     two.appendChild(h("a", { class: "hs-b hs-112", href: "tel:112", html: inner("phone", en ? "Call 112" : "Ring 112", en ? "Police, ambulance" : "Polis, ambulans") }));
     try { wrapSos(); if (window.SOCIAL && window.SOCIAL.sosBlock) window.SOCIAL.sosBlock(hold); sb = hold.querySelector(".sos-btn"); } catch (e) { sb = null; }
     try { open = PN.sos.chip(); } catch (e) {}
     if (sb) two.appendChild(h("button", { type: "button", class: "hs-b hs-sosrow" + (open ? " hs-on" : ""),
-      html: inner("sos", open ? (en ? "SOS is on" : "SOS pågår") : "SOS", open ? (en ? "Tap to show" : "Tryck för att visa") : (en ? "Alerts your groups" : "Larmar dina grupper")), onclick: function () { sb.click(); } }));
+      html: inner("sos", open ? (en ? "SOS is on" : "SOS pågår") : "SOS", open ? (en ? "Tap to show" : "Tryck för att visa") : (en ? "Alerts your groups" : "Larmar dina grupper")), onclick: function () { if (go) go(); sb.click(); } }));
     else two.classList.add("hs-one");
-    if (sb) body.insertBefore(hold, body.firstChild);
-    body.insertBefore(two, body.firstChild);
+    return { two: two, hold: hold };
   }
 
   /* ---------- 🔢 own group sees counts; strangers never see a number ---------- */
@@ -667,7 +667,7 @@
     settingsSheet: settingsSheet,
     ageWidget: ageWidget, _ageStep: ageStep, ensureTerms: ensureTerms, showRules: showRules, rulesBody: rulesBody,
     report: reportSheet, block: blockSheet, contact: contactSheet, actions: actions, personActions: personActions,
-    blocked: blockedSheet, sos112: sos112, homeSafety: homeSafety, maskPins: maskPins, store: store, SUPPORT: SUPPORT, _state: function () { return stateCache; },
+    blocked: blockedSheet, sos112: sos112, homeSafety: homeSafety, two112: two112, maskPins: maskPins, store: store, SUPPORT: SUPPORT, _state: function () { return stateCache; },
     // left T-05b: true = this post RPC (or any post, fn empty) must wait for Regler first (app.js rpcNet1 + the post buttons ask ensureTerms())
     needTerms: function (fn) { return (!fn || !!POST_FNS[fn]) && !termsOk() && !off.terms; },
     _beers: function () { return A && A.beers ? A.beers() : []; }   // tests only

@@ -40,8 +40,8 @@ const ovInfo = (page) => page.evaluate(() => {
   const a = o.querySelector(".bh-taxi");
   return { title: o.querySelector(".bh-t").textContent, taxiHref: a && a.getAttribute("href"), taxiText: a && a.textContent,
     drv: [...o.querySelectorAll(".bh-drv")].map((x) => x.textContent), pri: o.querySelector(".bh-pri") && o.querySelector(".bh-pri").textContent,
-    priDisabled: !!(o.querySelector(".bh-pri") && o.querySelector(".bh-pri").disabled), has112: !!o.querySelector('a.bh-112[href="tel:112"]'),
-    btns: [...o.querySelectorAll(".bh-b, .bh-ask, .bh-112, .bh-x")].map((b) => ({ c: b.className, h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) })),
+    priDisabled: !!(o.querySelector(".bh-pri") && o.querySelector(".bh-pri").disabled), has112: !!o.querySelector('a.hs-112[href="tel:112"]') && !!o.querySelector("button.hs-sosrow"),   // lane safe: 112 and SOS, side by side
+    btns: [...o.querySelectorAll(".bh-b, .bh-ask, .hs-b, .bh-x")].map((b) => ({ c: b.className, h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) })),
     hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
 });
 (async () => {
@@ -65,7 +65,7 @@ const ovInfo = (page) => page.evaluate(() => {
     ok(i && i.drv.length === 1 && /Lisa kör ikväll/.test(i.drv[0]), "sober-friend row shows Lisa only", i && i.drv);
     ok(i && i.has112, "Ring 112 is a tel:112 link");
     // 4. targets + layout
-    const small = (i ? i.btns : []).filter((b) => (/bh-b/.test(b.c) && b.h < 56) || (/bh-ask|bh-x|bh-112/.test(b.c) && b.h < 44));
+    const small = (i ? i.btns : []).filter((b) => (/bh-b/.test(b.c) && b.h < 56) || (/bh-ask|bh-x|hs-b/.test(b.c) && b.h < 44));
     ok(i && !small.length, "tap targets: rows ≥ 56, buttons ≥ 44", small);
     const prim = await page.evaluate(() => { const b = document.querySelector("#bh-ov .bh-pri"); return b ? Math.round(b.getBoundingClientRect().top) : -1; });
     ok(prim > 844 / 3, "main button in the lower two thirds (thumb zone)", prim);
@@ -90,7 +90,7 @@ const ovInfo = (page) => page.evaluate(() => {
     // 6. offline → Följ mig hem grey, taxi + 112 still there
     await ctx.setOffline(true); await wait(page, 500);
     i = await ovInfo(page);
-    ok(i && i.priDisabled && /Ingen täckning/.test(i.pri) && i.taxiHref && i.has112, "offline: Följ mig hem grey, taxi + 112 work", i && i.pri);
+    ok(i && i.priDisabled && /Inget nät/.test(i.pri) && i.taxiHref && i.has112, "offline: Följ mig hem grey, taxi + 112 work", i && i.pri);
     await shot(page, "3-offline");
     await ctx.setOffline(false); await wait(page, 300);
     // 7. back button closes it, ✕ closes it

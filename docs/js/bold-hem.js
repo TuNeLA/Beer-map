@@ -1,13 +1,13 @@
 /* PintsNow — 🏠 HEM-LÄGE (agent bold, owner OK 2026-11-08, flag bold_hemlage). window.BOLD_HEM.
    One calm, dark, full-screen view for late at night: Följ mig hem · Ring taxi · a sober friend (Skjuts?) · Hämta mig ·
-   Nattmat (when open ≤ 1 km) · Ring 112 small at the bottom. Big targets in the lower part (thumb zone), little text.
+   Nattmat (when open ≤ 1 km) · Ring 112 and SOS at the bottom, always in sight. Big targets in the lower part (thumb zone), little text.
    No logic of its own: HEMFOLJ.open, SKJUTS.openPickup / loadDrivers / rideAsk, OPPET.nmNear, verified taxi numbers in
    js/bold-taxi.js (BOLD_TAXI; none within 30 km = a map search "taxi" at your position, never an unchecked number).
    Ways in: the Ikväll chip menu (PNIKV row), the 🚕 Hemfärd sheet and the "krogen stänger" toast (oppet.js opens us
    instead), and the auto-suggest: ONE calm card per night "Hem nu?" when (a) it is 01:00–05:00 and I was out tonight and
    the app is in front, or (b) after 23:30 I left my last bar (checked out, or 2 fixes ≥ 2 min apart > 150 m from it).
    Never when: Följ mig hem is on, Ikväll = Hemma, auto-hemma fired, I am in my home zone, Jag kör is on, a sheet / camera /
-   banner is up. "Inte nu" = not again tonight. Offline: Följ mig hem / Skjuts? / Hämta mig are grey ("Ingen täckning");
+   banner is up. "Inte nu" = not again tonight. Offline: Följ mig hem / Skjuts? / Hämta mig are grey ("Inget nät");
    taxi and 112 still work (no server needed). Driving myself: title "Kör försiktigt", only Följ mig hem + 112.
    Public: BOLD_HEM = { open(o) → true when shown (flag on), close(), menuRow(rowFn, closeMenu), _suggest(force), _state() }. */
 (function () {
@@ -15,7 +15,7 @@
   var U = window.U;
   var KEY = "bold_hemlage", SUG_KEY = "olnu.bhSug", NEAR_M = 30000, LEFT_M = 150, LEFT_GAP = 2 * 60e3;
   var A = null, ov = null, sug = null, groups = null, groupsAt = 0, lastCi = null, far = null;
-  var lines = { sub: ["Ta det lugnt.", "Ett glas vatten innan du går?", "Basen väntar. Ingen brådska.", "Lugnt och fint hela vägen."] };
+  var lines = { sub: ["Ta det lugnt.", "Ett glas vatten innan du går?", "Ingen brådska.", "Lugnt och fint hela vägen."] };
 
   function W(n) { return window[n] || null; }
   function on() { try { return !!(W("BOLD") && W("BOLD").on(KEY)); } catch (e) { return false; } }
@@ -113,7 +113,7 @@
     var list = el("div", "bh-list");
     var hasH = W("HEMFOLJ") && W("HEMFOLJ").open;
     if (hasH) {
-      var fb = btn("bh-pri", "home", w ? "Följ mig hem: på" : "Följ mig hem", !net ? "Ingen täckning just nu" : w ? (w.watching | 0) + " följer dig" : "Gänget ser dig tills du är hemma",
+      var fb = btn("bh-pri", "home", w ? "Följ mig hem: på" : "Följ mig hem", !net ? "Inget nät just nu" : w ? (w.watching | 0) + " följer dig" : "Gänget ser dig tills du är hemma",
         then(function () { W("HEMFOLJ").open({}); }));
       if (!net) fb.disabled = true;
       list.appendChild(fb);
@@ -136,7 +136,7 @@
         });
       });
       if (W("SKJUTS") && W("SKJUTS").openPickup) {
-        var pb = btn("", "pickup", "Hämta mig", net ? "Skicka var du är till gänget" : "Ingen täckning just nu", then(function () { W("SKJUTS").openPickup({}); }));
+        var pb = btn("", "pickup", "Hämta mig", net ? "Skicka var du är till gänget" : "Inget nät just nu", then(function () { W("SKJUTS").openPickup({}); }));
         if (!net) pb.disabled = true;
         list.appendChild(pb);
       }
@@ -150,9 +150,9 @@
       } catch (e) {}
     }
     box.appendChild(list);
-    var sos = el("div", "bh-sos", '<span>Appen larmar inte själv.</span>');
-    var a = el("a", "bh-112", ic("phone", "") + "<span>Ring 112</span>"); a.href = "tel:112";
-    sos.appendChild(a); box.appendChild(sos);
+    // lane safe (2 Jan 2027): "Ring 112" and SOS, big and always in sight (before: a small 112, and no SOS at all). The same pair as on top of "Ta dig hem" (js/safety.js)
+    try { var pr = W("SAFETY").two112(close); box.appendChild(pr.hold); box.appendChild(pr.two); }
+    catch (e) { var a = el("a", "bh-112", ic("phone", "") + "<span>Ring 112</span>"); a.href = "tel:112"; box.appendChild(a); }
   }
   function onNet() { paint(); }
   function open(o) {

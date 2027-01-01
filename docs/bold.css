@@ -37,8 +37,6 @@
 .bh-ask{flex:none;min-height:52px;min-width:104px;padding:0 var(--sp-4);border:0;border-radius:var(--r-md);background:var(--ds-green);color:var(--ds-on-green);
   font:inherit;font-weight:700;font-size:var(--fs-16);cursor:pointer}
 .bh-ask[disabled]{opacity:.6}
-.bh-sos{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-5)}
-.bh-sos > span{font-size:var(--fs-14);color:var(--ds-muted)}
 .bh-ov a.bh-112,.bh-ov a.bh-112:visited{color:var(--ds-red-t)}
 .bh-112{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-4);border-radius:var(--r-pill);
   border:2px solid var(--ds-red);color:var(--ds-red-t);font-weight:700;font-size:var(--fs-16);text-decoration:none}

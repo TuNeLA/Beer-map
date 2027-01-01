@@ -62,21 +62,24 @@ html body .btn.sf-off{display:none !important}
 .sf-mini{display:block;margin:14px auto 4px;min-height:44px;padding:6px 14px;border:0;background:transparent;color:var(--muted,#a9a297);font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer}
 .bp-v.sf-of{opacity:.7}
 .sf-person{margin-top:10px;gap:8px}
-/* lane safe (2 Jan 2027): "Ring 112" and SOS on top of "Ta dig hem" (js/safety.js homeSafety). Two big buttons side by side. They stay when the
-   sheet scrolls, so they are in sight with a saved home, at home, with big text and with no network. */
-#sheet-body .hs-two{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--ds-3);margin:0;padding:0 0 var(--ds-4);background:var(--ds-sheet)}
-#sheet-body .hs-two.hs-one{grid-template-columns:1fr}
-#sheet-body .hs-b{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ds-1);min-width:0;min-height:80px;margin:0;padding:var(--ds-2);border:1px solid var(--ds-red-t);
+/* lane safe (2 Jan 2027): "Ring 112" and SOS, two big buttons side by side (js/safety.js two112): on top of "Ta dig hem", and at the thumb on the Hem
+   screen. They stay when the rest scrolls, so they are in sight with a saved home, at home, with big text and with no network. */
+:is(#sheet-body,.bh-ov) .hs-two{position:sticky;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--ds-3)}
+:is(#sheet-body,.bh-ov) .hs-two.hs-one{grid-template-columns:1fr}
+#sheet-body .hs-two{top:0;margin:0;padding:0 0 var(--ds-4);background:var(--ds-sheet)}
+:is(#bh-ov,.bh-ov) .hs-two{--hs-foot:calc(env(safe-area-inset-bottom,0px) + var(--sp-4));bottom:0;margin:0 0 calc(-1*var(--hs-foot));padding:var(--ds-4) 0 var(--hs-foot);background:var(--ds-bg)}   /* over the free strip at the foot of that screen too */
+.bh-ov .hs-sos{display:none}
+:is(#sheet-body,.bh-ov) .hs-b{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--ds-1);min-width:0;min-height:80px;margin:0;padding:var(--ds-2);border:1px solid var(--ds-red-t);
   border-radius:var(--ds-r-2);background:var(--ds-red-soft);color:var(--ds-red-t);font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#sheet-body .hs-b:active{filter:brightness(1.2)}
-#sheet-body .hs-b:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
+:is(#sheet-body,.bh-ov) .hs-b:active{filter:brightness(1.2)}
+:is(#sheet-body,.bh-ov) .hs-b:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
 .hs-two-t{display:flex;align-items:center;justify-content:center;gap:var(--ds-2);max-width:100%}
 .hs-two-t>i{flex:0 0 auto;display:grid;place-items:center}
 .hs-two-t>i svg{width:26px;height:26px}
-#sheet-body .hs-b b{min-width:0;font:700 var(--ds-fs-22)/var(--ds-lh-22) var(--ds-sans)}
-#sheet-body .hs-b small{font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-text-2);overflow-wrap:anywhere}
-#sheet-body .hs-b.hs-on{border-color:transparent;background:var(--ds-red);color:var(--ds-on-red)}
-#sheet-body .hs-b.hs-on small{color:var(--ds-on-red)}
+:is(#sheet-body,.bh-ov) .hs-b b{min-width:0;font:700 var(--ds-fs-22)/var(--ds-lh-22) var(--ds-sans)}
+:is(#sheet-body,.bh-ov) .hs-b small{font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-text-2);overflow-wrap:anywhere}
+:is(#sheet-body,.bh-ov) .hs-b.hs-on{border-color:transparent;background:var(--ds-red);color:var(--ds-on-red)}
+:is(#sheet-body,.bh-ov) .hs-b.hs-on small{color:var(--ds-on-red)}
 /* 📞 Ring 112 always first */
 .sf-112{margin:0 0 10px}
 .sf-112-btn{display:flex;align-items:center;justify-content:center;min-height:52px;font-weight:700;font-size:1.1rem;text-decoration:none}
