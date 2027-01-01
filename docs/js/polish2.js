@@ -30,7 +30,7 @@
       if (c.querySelector(".jam-host")) return [5, 1];
       var tx = c.textContent || "";
       if (/💬/.test(tx)) return [0, 1];             // Chatt = primary
-      if (/🪖/.test(tx)) return [1, 1, 1];          // Kalla in (full width)
+      if (/🪖/.test(tx) || /^\s*(Samla gruppen|Kalla in|Gather the group|Call in)\s*$/.test(tx)) return [1, 1, 1];   // the call-out (full width). lane chat F3: also after 🪖 became an icon
       return [4, 8];
     }
     if (k.contains("rl-group-item")) return [1, 0];

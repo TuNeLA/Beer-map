@@ -129,7 +129,7 @@
       if ((seen[t.group_id] | 0) >= t.last_id) return;
       seen[t.group_id] = t.last_id; changed = true;
       if (first || Date.now() - Date.parse(t.last_at) > 10 * 60000) return;
-      var text = String(t.last_body || "").slice(0, 60);
+      var text = plain(t.last_body).slice(0, 60);
       A.toast(P("toast", { namn: t.name || "?", text: text }), { id: "dm-" + t.group_id, ms: 6000,
         action: { label: L("Svara", "Reply"), fn: function () { open(t); } } });
     });
@@ -223,12 +223,13 @@
     if (cls) cls.split(" ").forEach(function (c) { e.classList.add(c); });
     return e;
   }
+  function plain(b) { var C = window.PN && window.PN.chatline; return C ? C.plain(b) : String(b || "").replace(/ ?\[öl:[^\]]*(?:\]|$)/g, ""); }   // lane chat F2: lists and toasts show words, not the app's codes
   function preview(t) {
     if (t.blocked_by_me) return L("Blockerad", "Blocked");
     if (!t.last_id) return L("Inga meddelanden än", "No messages yet");
     var b = String(t.last_body || "");
     if (/^📷/.test(b)) b = L("📷 Bild", "📷 Photo") + b.slice(2);
-    b = b.replace(/ \[öl:[0-9A-Za-z_-]{1,40}\]/, "");   // I-132: a beer tip reads "Öltips: Name …" in the list
+    b = plain(b);   // I-132: a beer tip reads "Öltips: Name …" in the list
     return (t.last_me ? L("Du: ", "You: ") : "") + b;
   }
   function row(t) {

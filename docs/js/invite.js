@@ -518,6 +518,7 @@
     list.appendChild(A.el("li", { class: "muted", text: "…" }));
     var people = [];
     function n() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
+    function whole(g, mem, on) { gsel[g.id] = on; mem.forEach(function (p) { sel[p.key] = on; }); upd(); }
     function upd() {
       count.textContent = n() ? L(U.pl(n(), "vald", "valda"), n() + " picked") : "";   // fixC T-22: "1 vald"
       list.querySelectorAll("input[type=checkbox]").forEach(function (c) { c.checked = !!sel[c.value]; });
@@ -548,11 +549,8 @@
         var mem = people.filter(function (p) { return (p.groups || []).some(function (x) { return String(x.id) === String(g.id); }); });
         if (!mem.length) return;
         gRow.appendChild(A.el("button", { type: "button", class: "chip inv-pk-g", "data-g": String(g.id), "aria-pressed": "false",
-          text: L("Hela ", "All of ") + g.name + " (" + mem.length + ")", onclick: function () {
-            var on = !gsel[g.id]; gsel[g.id] = on;
-            mem.forEach(function (p) { sel[p.key] = on; });
-            upd();
-          } }));
+          text: L("Hela ", "All of ") + g.name + " (" + mem.length + ")", onclick: function () { whole(g, mem, !gsel[g.id]); } }));
+        if (opts.g && String(opts.g.id) === String(g.id)) whole(g, mem, true);   // lane chat F1: opened from a group's page = that group is chosen
       });
       draw(); upd();
     });
@@ -607,7 +605,7 @@
     set(!isEvent && at.getTime() === eve.getTime() && eve.getTime() > Date.now() ? "eve" : "pick", false);
     return { box: wq, field: when, value: function () { if (mode === "now" || mode === "30") when.value = localInput(quick(mode)); return when.value; } };
   }
-  // o: {event, bar, lat, lng, label, custom, keys, who, kind}
+  // o: {event, bar, lat, lng, label, custom, keys, who, kind, g (the group it was opened from)}
   function openCreate(o) {
     if (!A || !A.LIVE) return;
     o = o || {};
@@ -705,7 +703,7 @@
         var pkBox = el("div", { class: "inv-pk" });
         body.appendChild(pkBox);
         var go = A.btn(L("📨 Skicka inbjudan", "📨 Send invite"), "btn-amber btn-block inv-send", function () { send(); });
-        var pk = picker(pkBox, { keys: o.keys, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); go.disabled = !n; } });
+        var pk = picker(pkBox, { keys: o.keys, g: o.g, onChange: function (n) { go.textContent = L("📨 Skicka inbjudan", "📨 Send invite") + (n ? " (" + n + ")" : ""); go.disabled = !n; } });
         go.disabled = !(o.keys && o.keys.length);
         body.appendChild(el("p", { class: "muted inv-hint", text: L("Bara dina vänner och gruppkompisar kan bjudas in. De inbjudna kan bjuda in sina vänner.", "Only friends and group-mates. Invited people can invite their friends.") }));
         body.appendChild(go);

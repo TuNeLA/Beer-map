@@ -138,7 +138,7 @@
     var li = h("li", { class: "ib-item sa-ib ib-ntf" + (x.seen ? " ib-old" : "") });
     var ti = h("span", { class: "ib-ico sa-ib-ti pn-acc-group", "aria-hidden": "true" }); ti.innerHTML = ic("bell");
     var main = h("div", { class: "ib-main sa-ib-main", role: "button", tabindex: "0" }, [h("b", { class: "ib-t", text: String(x.title || "") }),
-      h("small", { class: "ib-s", text: String(x.body || "") })]);
+      h("small", { class: "ib-s", text: window.PN && window.PN.chatline ? window.PN.chatline.plain(x.body) : String(x.body || "") })]);   // lane chat F2: no "[öl:id]"
     main.addEventListener("click", function () { feedOpen(x); });
     main.addEventListener("keydown", function (e) { if (e.key === "Enter") feedOpen(x); });
     li.appendChild(ti); li.appendChild(main); li.appendChild(h("small", { class: "ib-ago muted", text: ago(x.at) }));
@@ -177,7 +177,7 @@
   function paintBadge() {
     var n = off ? 0 : unseen();
     var b = document.getElementById("btn-groups");
-    var nb = n; try { if (window.DM && window.DM.unread) nb += window.DM.unread() | 0; } catch (e) {}   // 💬 unread DMs join the count
+    var nb = n; try { if (window.DM && window.DM.unread) nb += window.DM.unread() | 0; } catch (e) {} try { nb += window.PN.chatnew.total() | 0; } catch (e) {}   // 💬 unread DMs join the count · lane chat: new lines in my group chats
     if (b) {
       var s = document.getElementById("ib-badge");
       if (!s) { s = h("span", { id: "ib-badge", class: "ib-badge", "aria-hidden": "true" }); b.appendChild(s); }
