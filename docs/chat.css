@@ -87,5 +87,5 @@
 .gpl-s .pi,.gpl-i .pi{width:20px;height:20px;color:var(--ds-amber-t)}
 #sheet .gpl-ask{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
 #sheet .gpl-ask>.btn{width:auto;min-width:0;min-height:48px;margin:0;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans)}
-#sheet .gpl-ask>.btn:not(.btn-amber){border:0;background:var(--ds-raised);color:var(--ds-text)}
-#sheet .gpl-ask>.btn-amber{grid-column:1 / -1}
+#sheet .gpl-ask>.btn:not(.gpl-yes){border:0;background:var(--ds-raised);color:var(--ds-text)}
+#sheet .gpl-ask>.gpl-yes{grid-column:1 / -1;border-color:transparent;background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));color:var(--ds-on-amber);font-weight:700}

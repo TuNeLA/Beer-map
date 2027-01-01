@@ -74,6 +74,7 @@
     var tok = box.__tok && box.__id === x.id ? box.__tok : ""; box.setAttribute("data-k", key); box.__id = x.id; box.textContent = "";
     var bar = x.bar_id && W.BARS && W.BARS.byId ? W.BARS.byId(x.bar_id) : null, place = (bar && bar.name) || x.place || "", t = title(x);
     // I have not answered: "Jag kommer" is the one big button and sending is the round button in the corner. Then the other way round.
+    // (gpl-yes, not btn-amber: pnds.js keeps only the first amber button in the DOM, and that is the send button of the small chat further down.)
     var asks = !x.mine && !/^(yes|maybe|no)$/.test(x.my_answer), words = L("Skicka i Messenger, Snap …", "Send in Messenger, Snap …");
     var b = h("button", { type: "button", class: asks ? "gpl-i" : "btn gpl-s", "aria-label": asks ? words : null, html: ic("share") + (asks ? "" : "<span>" + words + "</span>"), onclick: function () { share(x, b); } });
     b.__tok = tok;
@@ -82,7 +83,7 @@
       h("span", { class: "gpl-t" }, [h("b", { text: t }), h("small", { text: when(x) + " · " + left(x) + (place && t.toLowerCase().indexOf(place.toLowerCase()) < 0 ? " · " + place : "") }), h("small", { class: "gpl-w", text: who(x) })]),
       asks ? null : h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]), asks ? b : null]));
     if (!x.mine) box.appendChild(h("div", { class: asks ? "gpl-ask" : "ds-seg gpl-a", role: "radiogroup", "aria-label": L("Kommer du?", "Are you coming?") }, [["yes", L("Jag kommer", "I'm coming")], ["maybe", L("Kanske", "Maybe")], ["no", L("Kan inte", "Can't")]].map(function (a) {
-      return h("button", { type: "button", role: "radio", class: asks ? "btn" + (a[0] === "yes" ? " btn-amber" : "") : null, "data-a": a[0], "aria-checked": String(x.my_answer === a[0]), text: a[1], onclick: function () { answer(wrap, x, a[0]); } });
+      return h("button", { type: "button", role: "radio", class: asks ? "btn" + (a[0] === "yes" ? " gpl-yes" : "") : null, "data-a": a[0], "aria-checked": String(x.my_answer === a[0]), text: a[1], onclick: function () { answer(wrap, x, a[0]); } });
     })));
     if (!asks) box.appendChild(b);
     if (!tok) W.EVLINK.prep(x.id).then(function (y) { b.__tok = box.__tok = y; if (!y) b.hidden = true; });   // an old server has no plan link
