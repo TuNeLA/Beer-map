@@ -37,6 +37,7 @@
 html body .sf-age-bd .btn{width:100%;min-height:52px;margin:0;padding:0 var(--sp-2)}
 .sf-age .sf-age-msg{margin:var(--sp-2) 0 0;font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-amber-t)}
 .sf-age .sf-age-msg.ok{color:var(--ds-green-t)}
+.sf-age .sf-age-msg.echo{color:var(--ds-text)}   /* "Du fyller 28 i år. Stämmer det?": a question, not a fault */
 .sf-age .sf-age-msg:empty,.sf-age .sf-age-msg:not(:empty)+.sf-age-note{display:none}   /* one line under the boxes: the note, or what is wrong */
 .sf-age .sf-age-note{font-size:var(--fs-14);line-height:20px;margin:var(--sp-2) 0 0}
 .sf-card:focus,.sf-card:focus-visible{outline:none}   /* the one-time sheet takes the focus itself (no keyboard): no amber frame round the whole card */

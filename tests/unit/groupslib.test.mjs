@@ -86,6 +86,14 @@ test("18+: the limit is not on the screen before the answer, in Swedish and Engl
   assert.ok(texts.length >= 1, "ageText"); texts.forEach((t) => assert.ok(!/18/.test(t), t));
 });
 
+test("18+: four digits show the age, the same line for every year and before the button (a wrong digit closed the app for an adult, and nothing had shown it)", async () => {
+  const p = await agePage(), line = () => p.w.querySelector(".sf-age-msg").textContent;
+  for (const age of [12, 17, 18, 27, 64]) { p.write(NOW_Y - age); assert.equal(line(), "Du fyller " + age + " i år. Stämmer det?"); assert.equal(p.shut(), false); assert.equal(p.kv["olnu.ageNo"], undefined); }
+  p.write("201"); assert.equal(line(), ""); p.write("1890"); assert.equal(line(), ""); p.write(NOW_Y); assert.equal(line(), "");
+  p.write("1990"); p.go.click(); assert.equal(line(), "Välkommen in."); assert.equal(p.ran(), 1);
+  const e = await agePage("en"); e.write(NOW_Y - 30); assert.equal(e.w.querySelector(".sf-age-msg").textContent, "You turn 30 this year. Is that right?");
+});
+
 test("18+: too young = a kind page, no way to guess the limit, and the answer is kept as before", async () => {
   const p = await agePage();
   p.write(NOW_Y - 15); p.go.click();

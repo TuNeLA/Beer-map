@@ -100,6 +100,8 @@
     [h("label", { class: "sf-age-l", for: "sf-age-year", text: L("Vilket år är du född?", "What year were you born?") }), h("div", { class: "sf-yr" }, cells.concat([inp])), bday, msg, note].forEach(function (x) { box.appendChild(x); });
     function set(ok) { if (cb) { cb.checked = !!ok; cb.dispatchEvent(new Event("change")); } }
     function say(text, cls) { msg.className = "sf-age-msg" + (cls ? " " + cls : ""); msg.textContent = text || ""; box.classList.toggle("miss", cls === "miss"); }
+    // The same line for every year, before the button: a wrong digit closed the app for an adult, and nothing had shown it (review 1 Jan 2027). No word about a limit
+    function echo(v) { var n = Y - v; return v.length === 4 && +v >= 1920 && n > 0 ? L("Du fyller " + n + " i år. Stämmer det?", "You turn " + n + " this year. Is that right?") : ""; }
     function ask(on) { bday.hidden = !on; if (go) go.classList.toggle("sf-off", on); }   // while the question is open its two buttons are the only ones
     function paint() {
       var v = inp.value; cells.forEach(function (c, i) { c.textContent = v.charAt(i); c.className = i < v.length ? "on" : i === v.length ? "cur" : ""; });
@@ -131,7 +133,7 @@
     }
     inp.addEventListener("input", function () {
       var v = inp.value.replace(/[^0-9]/g, "").slice(0, 4); if (v !== inp.value) inp.value = v;
-      had = null; ask(false); say(""); if (cb && cb.checked) set(false); paint();
+      had = null; ask(false); say(echo(v), "echo"); if (cb && cb.checked) set(false); paint();
       if (v.length === 4) setTimeout(function () {   // the keyboard goes, the button is free. It waits for the tap. (Not inside the input event: Chrome can give the field its focus back)
         if (!go || inp.value.length !== 4 || document.activeElement !== inp) return;
         inp.blur(); go.classList.add("sf-auto"); go.addEventListener("blur", function () { go.classList.remove("sf-auto"); }, { once: true });
