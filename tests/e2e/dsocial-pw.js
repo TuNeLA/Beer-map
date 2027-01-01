@@ -1,5 +1,5 @@
 // dsocial-pw.js — lane d-social (owner 15 Nov 2026, I-114: design proposals 07 + 09 + 10 + 11, small fixes 7, 8, 14, 15, 27, 30).
-//   grp   07 group page: ONE "who is out" card, the chat starts >= 80 px higher, the "Ikväll" bar and its neighbours are as before
+//   grp   07 group page: ONE "who is out" card, the chat starts >= 20 px higher (80 before the figures of 1 Jan 2027), the "Ikväll" bar and its neighbours are as before
 //   chat  the group chat line shows at the tap (3 s slow server), one copy after the answer, "Inte skickat" + retry on a failure;
 //         chat avatar = a 44 px target with a 32 px picture (fix 14), my bubble colour is a token (fix 15)
 //   tell  the event chat line ("Säg till gruppen", evsheet.js): the same three things
@@ -85,7 +85,8 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("grp the Nu text and the Medlemmar arrow are 44 px targets", G.nbH >= 44 && G.moreW >= 44 && G.moreH >= 44, { nbH: G.nbH, moreW: G.moreW, moreH: G.moreH });
       const upChat = (B.chatTop - B.wrapTop) - (G.chatTop - G.wrapTop), upMsgs = (B.msgsTop - B.wrapTop) - (G.msgsTop - G.wrapTop);
       console.log(`     chat block top: before ${B.chatTop} px, now ${G.chatTop} px (page top ${B.wrapTop} / ${G.wrapTop}); first chat line: before ${B.msgsTop} px, now ${G.msgsTop} px`);
-      ok(`grp the chat list starts >= 80 px higher (before ${B.msgsTop - B.wrapTop} px under the page top, now ${G.msgsTop - G.wrapTop} px: ${upMsgs} px higher)`, upMsgs >= 80 && upChat >= 80, { upChat, upMsgs });
+      // figure (1 Jan 2027, owner: "the whole group in a row as a header on the group page"): the 40 px faces became people of 96 px, so a part of the 80 px that d-social won is used. The chat must still start higher than before d-social.
+      ok(`grp the chat list starts >= 20 px higher (before ${B.msgsTop - B.wrapTop} px under the page top, now ${G.msgsTop - G.wrapTop} px: ${upMsgs} px higher)`, upMsgs >= 20 && upChat >= 20, { upChat, upMsgs });
       const diff = [];
       Object.keys(BEFORE.ikv).forEach((k) => {
         const a = BEFORE.ikv[k], b = G.ikv[k];

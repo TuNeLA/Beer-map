@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N;
-  var A = null, off = false, me = null, meP = null, uid = 0;
+  var A = null, off = false, me = null, meP = null, uid = 0, HIDE = {}, MAINC = {}; function newId() { return "av" + (++uid); }   // newId: one counter for the ids of the face and of the figure
   var groups = {}, friends = null, svgMemo = {}, svgMemoN = 0;
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
@@ -285,7 +285,6 @@
     return d;
   }
   /* avt01 fit END */
-
   /* ---------- Small helpers ---------- */
   function shade(hex, f) {   // f < 0 darker, f > 0 lighter
     var n = parseInt(String(hex).slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -294,6 +293,7 @@
   }
   function mix(a, b, t) { var x = parseInt(String(a).slice(1), 16), y = parseInt(String(b).slice(1), 16); function c(sh) { return Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t); } return "#" + ((1 << 24) | (c(16) << 16) | (c(8) << 8) | c(0)).toString(16).slice(1); }
   function lum(hex) { var n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+  function faceInk(skin) { var y = lum(skin), m = y < 0.36 ? mix(skin, "#ffb9a8", 0.62) : "#5a1f1a"; return { eye: y < 0.3 ? mix(skin, "#ffe0cc", 0.5) : "#1a1410", mouth: m, rim: y < 0.36 ? ' stroke="' + m + '" stroke-width="' + fw(0.9) + '" stroke-linejoin="round"' : "" }; }   // dark skin: a dark line has a contrast of 1.2 and nobody sees the smile, so the lines are light there. Light and middle skin: the old ink
   function hexOf(v) { v = (v | 0) - 1; return v < 0 ? null : "#" + (0x1000000 | v).toString(16).slice(1); }
   function valOf(hex) { return parseInt(String(hex).slice(1), 16) + 1; }
   function P(d, fill, x) { return '<path d="' + d + '" fill="' + fill + '"' + (x || "") + "/>"; }
@@ -324,7 +324,6 @@
   function hashStr(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function rng(seed) { var a = hashStr(seed) || 1; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function clamp(spec, k) { var v = spec && spec[k]; v = typeof v === "number" ? v | 0 : 0; return v < 0 || v > MAX[k] ? 0 : v; }
-
   /* ---------- Default character (deterministic per seed; only free items) ---------- */
   function defaultSpec(seed, rank) {
     var R1 = rng("av:" + (seed || "x")), pick = function (n) { return Math.floor(R1() * n); };
@@ -392,7 +391,7 @@
   /* ---------- Eyes (x 42 / 58, y 46). ec = iris colour (0 = the v1 near-black). ---------- */
   var INK = "#1a1410";
   function eyesSVG(e, ec, skin) {
-    var d = INK, ic = EYEC[ec] || INK, col = ec ? ic : d;
+    var d = INK, ic = EYEC[ec] || INK, col = ec ? ic : d, ln = faceInk(skin).eye, dark = ln !== INK;
     function both(fn) { return fn(42, -1) + fn(58, 1); }
     function iris(x, y, r, dx, dy) {   // coloured iris + pupil + catchlight
       dx = dx || 0; dy = dy || 0;
@@ -407,30 +406,31 @@
         (lid ? S("M" + f2(x - w - 0.3) + "," + f2(Math.min(ly, y)) + " L" + f2(x + w + 0.3) + "," + f2(Math.min(ly, y)), INK, fw(1.3)) : S("M" + f2(x - w - 0.3) + "," + f2(y + 0.2) + " Q" + x + "," + f2(y - h * 2.3) + " " + f2(x + w + 0.3) + "," + f2(y - 0.2), INK, fw(1.4)));
     }
     switch (e) {
-      case 1: return both(function (x) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", d, fw(1.8)); });
+      case 1: return both(function (x) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", ln, fw(1.8)); });
       case 2: return both(function (x) { return C(x, 46, 3.6, "#fff") + (ec ? C(x + 0.4, 46.4, 2.2, ic) + C(x + 0.4, 46.4, 1.1, shade(ic, -0.7)) : C(x + 0.4, 46.4, 1.9, d)) + C(x + 1.1, 45.6, 0.6, "#fff"); });
-      case 3: return both(function (x) { return P("M" + (x - 3.3) + ",45.6 Q" + x + ",49.8 " + (x + 3.3) + ",45.6Z", d) + S("M" + (x - 3.6) + ",45.6 L" + (x + 3.6) + ",45.6", d, fw(1.2)); });
-      case 4: return iris(42, 46, 2.3) + S("M55,46.5 Q58,43.5 61,46.5", d, fw(1.8));
-      case 5: return both(function (x) { return E(x, 46.4, 2.6, 1.9, col) + (ec ? C(x, 46.4, 0.9, shade(ic, -0.7)) : ""); }) + S("M38.6,43.4 L45,44.6 M61.4,43.4 L55,44.6", d, fw(1.3));
+      case 3: return both(function (x) { return P("M" + (x - 3.3) + ",45.6 Q" + x + ",49.8 " + (x + 3.3) + ",45.6Z", dark ? "#fbfaf7" : d) + (dark ? P("M" + (x - 1.9) + ",45.6 Q" + x + ",49.4 " + (x + 1.9) + ",45.6Z", d) : "") + S("M" + (x - 3.6) + ",45.6 L" + (x + 3.6) + ",45.6", ln, fw(1.2)); });
+      case 4: return iris(42, 46, 2.3) + S("M55,46.5 Q58,43.5 61,46.5", ln, fw(1.8));
+      case 5: return both(function (x) { return (dark ? E(x, 46.4, 3.5, 2.6, "#fbfaf7") : "") + E(x, 46.4, 2.6, 1.9, col) + (ec ? C(x, 46.4, 0.9, shade(ic, -0.7)) : ""); }) + S("M38.6,43.4 L45,44.6 M61.4,43.4 L55,44.6", ln, fw(1.3));
       case 6: return both(function (x) { return P(star(x, 46, 3.6), "#ffc24d", ' stroke="#8a5a00" stroke-width=".5"'); });
       case 7: return both(function (x, sd) { return almond(x, 46.4, 3.6, 2.2, 2.1, 0.2, 0) + S("M" + f2(x + 3.5 * sd) + ",46.2 L" + f2(x + 4.5 * sd) + ",45.3", d, fw(1.1)); });
       case 8: return both(function (x) { return C(x, 46, 3.3, "#fbfaf7") + iris(x, 46.3, 2.1) + S("M" + (x - 3.4) + ",45.4 Q" + x + ",42 " + (x + 3.4) + ",45.4", d, fw(1.3)); });
       case 9: return both(function (x, sd) { return almond(x, 46.4, 3.4, 2.2, 2.1, 0, 0) + S("M" + f2(x + 3.1 * sd) + ",44.8 L" + f2(x + 4.6 * sd) + ",43.6 M" + f2(x + 3.6 * sd) + ",46 L" + f2(x + 5.1 * sd) + ",45.4", d, fw(1)); });
       case 10: return both(function (x) { return E(x, 45.8, 3.1, 3.7, "#fbfaf7") + iris(x, 46.4, 2.4, 0.2, 0) + C(x - 1, 47.6, 0.5, "#fff") + S("M" + (x - 3.2) + ",44.6 Q" + x + ",41.2 " + (x + 3.2) + ",44.6", d, fw(1.4)); });
-      case 11: return S("M39.2,43.8 L44.4,46.2 L39.2,48.6 M60.8,43.8 L55.6,46.2 L60.8,48.6", d, fw(1.8));
+      case 11: return S("M39.2,43.8 L44.4,46.2 L39.2,48.6 M60.8,43.8 L55.6,46.2 L60.8,48.6", ln, fw(1.8));
       case 12: return both(function (x) { return P(heart(x, 46.4, 3.2), "#e8384f") + C(x - 1.2, 45.3, 0.55, "#fff", ' opacity=".8"'); });
       case 13: return both(function (x) { return almond(x, 46.4, 3.4, 2.2, 2.1, 0, 0.5, 0.48) + S("M" + (x - 2.6) + ",49.6 Q" + x + ",51 " + (x + 2.6) + ",49.6", shade(skin, -0.28), fw(0.9)); });
       case 14: return both(function (x) { return C(x, 46, 3.2, "#fbfaf7") + iris(x, 46, 1.8, 0, -1.6) + S("M" + (x - 3.3) + ",45.6 Q" + x + ",42.4 " + (x + 3.3) + ",45.6", d, fw(1.2)); });
       case 15: return both(function (x) { return almond(x, 46.6, 3.6, 2.1, 2.1, 1.6, 0.3, 0.3); });
-      case 16: return both(function (x, sd) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", d, fw(1.8)) + P("M" + f2(x + 2.6 * sd) + ",48 C" + f2(x + 3.8 * sd) + ",50 " + f2(x + 4.2 * sd) + ",51.4 " + f2(x + 3 * sd) + ",52.2 C" + f2(x + 1.8 * sd) + ",51.6 " + f2(x + 2 * sd) + ",50 " + f2(x + 2.6 * sd) + ",48Z", "#6fc3ff"); });
-      case 17: return both(function (x) { return S("M" + x + ",46 m-.6,0 a.6,.6 0 1,1 1.2,0 a1.4,1.4 0 1,1 -2.6,.2 a2.2,2.2 0 1,1 4.2,-.4 a3,3 0 1,1 -5.6,.6", d, fw(1.1)); });
-      case 18: return S("M39.4,43.4 L44.6,48.6 M44.6,43.4 L39.4,48.6 M55.4,43.4 L60.6,48.6 M60.6,43.4 L55.4,48.6", d, fw(1.8));
+      case 16: return both(function (x, sd) { return S("M" + (x - 3) + ",47 Q" + x + ",43 " + (x + 3) + ",47", ln, fw(1.8)) + P("M" + f2(x + 2.6 * sd) + ",48 C" + f2(x + 3.8 * sd) + ",50 " + f2(x + 4.2 * sd) + ",51.4 " + f2(x + 3 * sd) + ",52.2 C" + f2(x + 1.8 * sd) + ",51.6 " + f2(x + 2 * sd) + ",50 " + f2(x + 2.6 * sd) + ",48Z", "#6fc3ff"); });
+      case 17: return both(function (x) { return S("M" + x + ",46 m-.6,0 a.6,.6 0 1,1 1.2,0 a1.4,1.4 0 1,1 -2.6,.2 a2.2,2.2 0 1,1 4.2,-.4 a3,3 0 1,1 -5.6,.6", ln, fw(1.1)); });
+      case 18: return S("M39.4,43.4 L44.6,48.6 M44.6,43.4 L39.4,48.6 M55.4,43.4 L60.6,48.6 M60.6,43.4 L55.4,48.6", ln, fw(1.8));
       case 19: return both(function (x) { return E(x, 45.8, 3.2, 3.8, "#fbfaf7") + C(x, 46.4, 2.6, ec ? ic : "#5b3fb0") + C(x, 46.8, 1.3, "#1a1030") + C(x + 1, 45.2, 0.9, "#fff") + C(x - 1, 47.8, 0.45, "#fff") + P(star(x + 3.6, 42.4, 1.6, 0.3), "#fff7c2") + S("M" + (x - 3.3) + ",44.4 Q" + x + ",41 " + (x + 3.3) + ",44.4", d, fw(1.4)); });
       case 20: return both(function (x) { var n = nid(); return "<defs>" + rgrad(n, x, 46, 6, [[0, "#fff"], [0.25, "#ff3b3b"], [1, "#ff3b3b", 0]]) + "</defs>" + C(x, 46, 6, "url(#" + n + ")") + C(x, 46, 1.6, "#fff"); });
       case 21: return both(function (x) { var n = nid(), sh = "M" + (x - 3.6) + ",46.4 Q" + x + ",42 " + (x + 3.6) + ",45.6 Q" + x + ",50 " + (x - 3.6) + ",46.4Z"; return P(sh, ec ? ic : "#b8d43a") + E(x, 46.1, 0.7, 2.3, "#141414") + C(x + 1, 45, 0.5, "#fff") + S(sh, d, fw(1.1)); });
       default: return both(function (x) { return iris(x, 46, 2.3); });
     }
   }
+  function browOn(skin, c) { var y = lum(skin); return y >= 0.36 || Math.abs(lum(c) - y) > 0.24 ? c : y < 0.2 ? mix(skin, "#ffe0cc", 0.25) : shade(c, -0.55); }   // dark brows on dark skin: darker, on the darkest skin lighter
   function browsSVG(b, col) {
     switch (b) {
       case 1: return S("M38.5,40.5 L45.5,40.5 M54.5,40.5 L61.5,40.5", col, fw(1.6));
@@ -451,7 +451,7 @@
     }
   }
   function noseSVG(n, skin) {
-    var sh = shade(skin, -0.16), dk = shade(skin, -0.3);
+    var low = lum(skin) < 0.3, sh = shade(skin, low ? 0.17 : -0.16), dk = shade(skin, low ? -0.5 : -0.3);   // dark skin: the nose is a light edge, not a shadow
     switch (n) {
       case 1: return E(50, 51.8, 1.5, 1.05, dk, ' opacity=".55"');
       case 2: return S("M47.6,51.8 Q50,55 52.4,51.8", sh, fw(1.4)) + C(48.6, 52.6, 0.5, dk, ' opacity=".6"') + C(51.4, 52.6, 0.5, dk, ' opacity=".6"');
@@ -468,30 +468,30 @@
     }
   }
   function mouthSVG(m, skin) {
-    var d = "#5a1f1a", tg = "#e66a7a", w = fw(1.7);
+    var d = "#5a1f1a", tg = "#e66a7a", w = fw(1.7), K = faceInk(skin), ln = K.mouth, rim = K.rim;
     switch (m) {
-      case 1: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff");
-      case 2: return P("M42.5,54 Q50,67 57.5,54Z", d) + P("M46,60.5 Q50,57.5 54,60.5 Q50,63.5 46,60.5Z", tg);
-      case 3: return S("M45,57 L55,57", d, w);
-      case 4: return S("M45,57.5 Q52,59.5 56,54.5", d, w);
-      case 5: return E(50, 57.5, 2.6, 3.1, d);
-      case 6: return S("M44,56 Q50,60.5 56,56", d, w) + P("M47.4,57.6 L52.6,57.6 L52.6,61 Q50,63.6 47.4,61Z", tg);
-      case 7: return P("M42,54.6 Q50,64.6 58,54.6Z", d) + P("M42.8,54.9 L57.2,54.9 Q56.4,57.8 50,58 Q43.6,57.8 42.8,54.9Z", "#fff") + S("M46.5,55.2 L46.6,57.4 M50,55.2 L50,58 M53.5,55.2 L53.4,57.4", "#e3ddd5", 0.5);
-      case 8: var lc = mix(shade(skin, -0.2), "#c0505a", 0.5); return P("M43.6,56 Q46.6,53.8 50,55 Q53.4,53.8 56.4,56 Q50,57 43.6,56Z", lc) + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.2 50,60.2 Q46.4,60.2 43.6,56Z", shade(lc, 0.12)) + S("M44.2,56.2 Q50,57.2 55.8,56.2", shade(lc, -0.35), 0.7) + E(51.6, 58.2, 1.4, 0.6, "#fff", ' opacity=".35"');
+      case 1: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff");
+      case 2: return P("M42.5,54 Q50,67 57.5,54Z", d, rim) + P("M46,60.5 Q50,57.5 54,60.5 Q50,63.5 46,60.5Z", tg);
+      case 3: return S("M45,57 L55,57", ln, w);
+      case 4: return S("M45,57.5 Q52,59.5 56,54.5", ln, w);
+      case 5: return E(50, 57.5, 2.6, 3.1, d, rim);
+      case 6: return S("M44,56 Q50,60.5 56,56", ln, w) + P("M47.4,57.6 L52.6,57.6 L52.6,61 Q50,63.6 47.4,61Z", tg);
+      case 7: return P("M42,54.6 Q50,64.6 58,54.6Z", d, rim) + P("M42.8,54.9 L57.2,54.9 Q56.4,57.8 50,58 Q43.6,57.8 42.8,54.9Z", "#fff") + S("M46.5,55.2 L46.6,57.4 M50,55.2 L50,58 M53.5,55.2 L53.4,57.4", "#e3ddd5", 0.5);
+      case 8: var lc = rim ? mix(skin, "#e08a84", 0.5) : mix(shade(skin, -0.2), "#c0505a", 0.5); return P("M43.6,56 Q46.6,53.8 50,55 Q53.4,53.8 56.4,56 Q50,57 43.6,56Z", lc) + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.2 50,60.2 Q46.4,60.2 43.6,56Z", shade(lc, 0.12)) + S("M44.2,56.2 Q50,57.2 55.8,56.2", shade(lc, -0.35), 0.7) + E(51.6, 58.2, 1.4, 0.6, "#fff", ' opacity=".35"');
       case 9: return P("M43.6,56 Q46.6,53.6 50,54.9 Q53.4,53.6 56.4,56 Q50,57 43.6,56Z", "#c8202a") + P("M43.6,56 Q50,57 56.4,56 Q53.6,60.4 50,60.4 Q46.4,60.4 43.6,56Z", "#dc2f3c") + S("M44.2,56.2 Q50,57.2 55.8,56.2", "#7a0f16", 0.7) + E(51.8, 58.3, 1.5, 0.6, "#fff", ' opacity=".45"');
-      case 10: return S("M45,58.6 Q50,54.6 55,58.6", d, w);
+      case 10: return S("M45,58.6 Q50,54.6 55,58.6", ln, w);
       case 11: return E(50.6, 57, 2.3, 2.1, "#c2475a") + E(50.6, 57, 0.9, 0.8, "#6a1a26") + E(51.4, 56, 0.8, 0.45, "#fff", ' opacity=".4"');
-      case 12: return E(51.4, 57.2, 1.6, 1.9, "#c2475a") + E(51.4, 57.2, 0.7, 0.9, d) + S("M61.4,57.4 L61.4,54 L63.6,53.4 L63.6,56.6", "#3b2b1f", 0.6) + C(60.8, 57.5, 0.8, "#3b2b1f") + C(63, 56.7, 0.8, "#3b2b1f");
-      case 13: return S("M44,56 Q50,60.6 56,56", d, w) + P("M47.6,57.7 L49.7,58 L49.6,59.6 Q48.6,60 47.7,59.4Z", "#fff") + P("M50.3,58 L52.4,57.7 L52.3,59.4 Q51.4,60 50.4,59.6Z", "#fff");
+      case 12: return E(51.4, 57.2, 1.6, 1.9, "#c2475a") + E(51.4, 57.2, 0.7, 0.9, d) + S("M61.4,57.4 L61.4,54 L63.6,53.4 L63.6,56.6", rim ? ln : "#3b2b1f", 0.6) + C(60.8, 57.5, 0.8, rim ? ln : "#3b2b1f") + C(63, 56.7, 0.8, rim ? ln : "#3b2b1f");
+      case 13: return S("M44,56 Q50,60.6 56,56", ln, w) + P("M47.6,57.7 L49.7,58 L49.6,59.6 Q48.6,60 47.7,59.4Z", "#fff") + P("M50.3,58 L52.4,57.7 L52.3,59.4 Q51.4,60 50.4,59.6Z", "#fff");
       case 14: return P(dR(43.6, 54.8, 12.8, 5.2, 2.2), "#fbfaf7", ' stroke="' + d + '" stroke-width="' + fw(1.2) + '"') + S("M43.8,57.4 L56.2,57.4 M47,55 L47,59.8 M50,55 L50,59.8 M53,55 L53,59.8", d, 0.6);
-      case 15: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L49.2,55.4 L49,57.2 L45,57.2Z", "#fff") + P("M50.8,55.4 L55.6,55.4 L55,57.2 L51,57.2Z", "#fff");
-      case 16: return S("M44,56 Q50,60.5 56,56", d, w) + P("M46.2,57.3 L47.8,57.9 L46.8,60.6Z", "#fff") + P("M53.8,57.3 L52.2,57.9 L53.2,60.6Z", "#fff");
-      case 17: return S("M44.2,57.2 Q46.4,55.4 48.4,57 Q50.4,58.6 52.4,57 Q54.4,55.4 56,57.2", d, w);
-      case 18: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + S("M44.8,56.2 L55.2,56.2", "#9aa3ad", 0.8) + C(47, 56.2, 0.45, "#c9d0d6") + C(50, 56.2, 0.45, "#c9d0d6") + C(53, 56.2, 0.45, "#c9d0d6");
-      case 19: return P("M43,55 Q50,62.5 57,55Z", d) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + P("M51.2,55.4 L53.6,55.4 L53.5,57 L51.3,57Z", "#f5c542");
-      case 20: return S("M45.6,57.4 Q48,58.6 50,57.6", d, w) + cel(dC(54.2, 56.2, 4.2), "#ff8fc4", { w: [0.9, 0.7], v: [0.6, 0.6], hk: 0.3 }) + E(52.8, 54.6, 1.1, 0.7, "#fff", ' opacity=".65"');
-      case 21: return P("M41.5,53.6 Q50,69.5 58.5,53.6Z", d) + P("M42.3,53.9 L57.7,53.9 Q57,56 50,56.2 Q43,56 42.3,53.9Z", "#fff") + P("M45.2,62.2 Q50,58.2 54.8,62.2 Q50,65.8 45.2,62.2Z", tg);
-      default: return S("M44,56 Q50,61 56,56", d, w);
+      case 15: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L49.2,55.4 L49,57.2 L45,57.2Z", "#fff") + P("M50.8,55.4 L55.6,55.4 L55,57.2 L51,57.2Z", "#fff");
+      case 16: return S("M44,56 Q50,60.5 56,56", ln, w) + P("M46.2,57.3 L47.8,57.9 L46.8,60.6Z", "#fff") + P("M53.8,57.3 L52.2,57.9 L53.2,60.6Z", "#fff");
+      case 17: return S("M44.2,57.2 Q46.4,55.4 48.4,57 Q50.4,58.6 52.4,57 Q54.4,55.4 56,57.2", ln, w);
+      case 18: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + S("M44.8,56.2 L55.2,56.2", "#9aa3ad", 0.8) + C(47, 56.2, 0.45, "#c9d0d6") + C(50, 56.2, 0.45, "#c9d0d6") + C(53, 56.2, 0.45, "#c9d0d6");
+      case 19: return P("M43,55 Q50,62.5 57,55Z", d, rim) + P("M44.4,55.4 L55.6,55.4 L55,57 L45,57Z", "#fff") + P("M51.2,55.4 L53.6,55.4 L53.5,57 L51.3,57Z", "#f5c542");
+      case 20: return S("M45.6,57.4 Q48,58.6 50,57.6", ln, w) + cel(dC(54.2, 56.2, 4.2), "#ff8fc4", { w: [0.9, 0.7], v: [0.6, 0.6], hk: 0.3 }) + E(52.8, 54.6, 1.1, 0.7, "#fff", ' opacity=".65"');
+      case 21: return P("M41.5,53.6 Q50,69.5 58.5,53.6Z", d, rim) + P("M42.3,53.9 L57.7,53.9 Q57,56 50,56.2 Q43,56 42.3,53.9Z", "#fff") + P("M45.2,62.2 Q50,58.2 54.8,62.2 Q50,65.8 45.2,62.2Z", tg);
+      default: return S("M44,56 Q50,61 56,56", ln, w);
     }
   }
   function cheeksSVG(c, skin) {
@@ -624,7 +624,7 @@
       case 19: return { f: SLICK, l: "M35.6,29 C44,26 56,26 64.4,29", sh: "M40,24.4 C45,21.6 55,21.6 60,24.4" };
       case 20: var pts = [], cs; for (var i = 0; i <= 10; i++) { var a = Math.PI * (1.08 + 0.84 * i / 10); pts.push([f2(50 + 20.4 * Math.cos(a)), f2(40 + 17.6 * Math.sin(a)), 4]); }
         pts.push([50, 22.4, 4.4], [42, 24, 4.4], [58, 24, 4.4]);
-        return { f: BUZZ + circles(pts) };
+        return { f: BUZZ + circles(pts).replace(/ 0 1,0 /g, " 0 1,1 ") };   // the same turning as BUZZ: else the overlap is a hole
       case 21: return { z: BUZZ, f: "M31,36 C30,22 40,16 52,16 C64,16 71,22 70,33 C70,35 68,36 66,35 C60,33 54,33.5 48,35 C42,36.5 36,37 31,36Z", l: "M38,24 C46,20 56,19 64,22 M36,30 C44,27 54,26 62,28" };
       case 22: return { b: "M27,40 C27,22 38,17 50,17 C62,17 73,22 73,40 L76,80 L62,76 L62,52 L38,52 L38,76 L24,80Z",
         f: "M50,22 C44,24 38,28 34,36 C31,42 30.5,52 31.5,62 L27,62 C26,50 26.5,42 28,34 C31,24 40,19 50,19 C60,19 69,24 72,34 C73.5,42 74,50 73,62 L68.5,62 C69.5,52 69,42 66,36 C62,28 56,24 50,22Z", l: "M50,19.4 L50,22.4" };
@@ -844,7 +844,7 @@
   }
 
   /* ---------- Tops ---------- */
-  var SHOULDERS = "M4,100 C6,84 22,77 38,75 L62,75 C78,77 94,84 96,100Z";
+  var SHOULDERS = "M4,100 C6,84 22,77 38,75 L62,75 C78,77 94,84 96,100Z", SH0 = SHOULDERS, SHFIG = "M-10,60 H110 V124 H-10Z";   // SHFIG: the full figure cuts the cloth itself, so no edge in the middle of the belly
   function rankMark(r, x, y, col) {   // small rank insignia
     r = r | 0; var h = "";
     if (r >= 20) { h += C(x, y, 2.2, "#ffc24d") + C(x + 5, y, 2.2, "#ffc24d") + S("M" + (x - 3) + "," + (y + 3.5) + " L" + (x + 8) + "," + (y + 3.5), "#ffc24d", 1); }
@@ -876,7 +876,7 @@
     return h;
   }
   function topMain(s) {   // colour of the sleeve (held item arm); hockeybuild: a hockey shirt (tm) = its main colour
-    var u = s.up, col = hexOf(s.ux) || TOPC[s.uc], hk = s.tm && window.PN && PN.hockey ? PN.hockey.main(s.tm) : null; if (hk) return hk;
+    var u = s.up, col = hexOf(s.ux) || TOPC[s.uc], hk = s.tm && window.PN && PN.hockey ? PN.hockey.main(s.tm) : null; if (hk || MAINC[u]) return hk || MAINC[u];
     return [col, col, col, col, "#59613a", "#2f3b26", "#24301f", "#14223f", "#121212", "#1f5fb0", "#f6c518", col, "#f5c518", "#3f6a9a", "#1b1b1f", col, col, null, "#f4f2ec", col, col, col, "#f4f2ec", "#b3242c", "#141414", "#f4f2ec", "#7d8a5a", "#6b4426", "#14223f", "#f4f2ec", "#1f2733"][u] || col;
   }
   function topSVG(s, r, md, skin) {
@@ -1050,7 +1050,7 @@
   }
 
   /* ---------- Held item (viewer's left: the wearer's right hand) ---------- */
-  function heldSVG(hi, s, skin) {
+  function heldSVG(hi, s, skin, only) {   // only = the thing without the arm and the hand (js/avatar-figure.js)
     if (!hi) return "";
     var sl = topMain(s) || skin, it = "", glass = "rgba(220,240,255,.55)";
     switch (hi) {
@@ -1077,7 +1077,7 @@
     var big = hi === 5;
     var hand = cel(big ? dR(14.4, 62, 11, 11, 4.4) : dR(13.4, 82, 15, 11, 5), skin, { w: [1, 0.8], v: [0.6, 0.6] }) + S(big ? "M16.6,65 L23.6,65 M16.6,68 L23.6,68" : "M16.4,85 L26.4,85 M16.4,88 L26.4,88 M16.6,91 L25.6,91", shade(skin, -0.25), 0.7);
     var arm = cel(big ? "M15,70 L25,70 L18,100 L6,100Z" : "M14,92 L28,92 L30,100 L12,100Z", sl, { w: [1, 0.8], v: [0.6, 0.6] });
-    return it + arm + hand;
+    return only ? it : it + arm + hand;
   }
 
   /* ---------- Frame ring (+ rank badge) ---------- */
@@ -1101,11 +1101,11 @@
 
   /* lane unlocks: parts + unlock paths from js/unlock-parts.js. addPart(slot, index, {name, svg(s, H, o), lock, rare, clip, tuck}): index = the next free one, never re-used (= SQL 0508 olnu_avatar_max / locks4). addPath(key, lock) = one more way to open an old item. equip(slot, index) = wear it now. */
   var XP = {}, XH = { P: P, S: S, C: C, E: E, R: R, cel: cel, shade: shade, mix: mix, star: star, dR: dR, dC: dC, grad: grad, nid: nid, f2: f2, rankMark: rankMark, hexOf: hexOf, SHOULDERS: SHOULDERS, TOPC: TOPC, lite: function () { return LITE; } };
-  function xp(k, i, s, o) { var f = XP[k] && XP[k][i]; return f ? f(s, XH, o || {}) : null; }
+  function xp(k, i, s, o) { var f = XP[k] && XP[k][i]; return f ? f(s, XH, o || {}) : null; } function px(k, i, a, b) { var f = XP[k] && XP[k][i]; return f ? f(XH, a, b) : null; } var hr0 = hairStyle, ey0 = eyesSVG, br0 = browsSVG, mt0 = mouthSVG, mk0 = marksSVG, hi0 = heldSVG; hairStyle = function (h) { var f = XP.hr && XP.hr[h]; return f ? f() : hr0(h); }; eyesSVG = function (e, ec, skin) { return px("ey", e, ec ? EYEC[ec] : INK, skin) || ey0(e, ec, skin); }; browsSVG = function (b, c) { return px("br", b, c) || br0(b, c); }; mouthSVG = function (m, skin) { return px("mt", m, skin) || mt0(m, skin); }; marksSVG = function (m, skin) { return px("fm", m, skin) || mk0(m, skin); }; heldSVG = function (h, s, skin, only) { var x = px("hi", h); return x ? '<g transform="translate(21 86)">' + x + "</g>" + (only ? "" : hi0(h, s, skin)) : hi0(h, s, skin, only); };   // added parts (js/avatar-parts3.js)
   var hat0 = hatSVG, top0 = topSVG, nk0 = neckSVG, gl0 = glassesSVG, fr0 = frameSVG, bg0 = bgSVG;
   hatSVG = function (h, s) { var x = xp("hw", h, s); return x == null ? hat0(h, s) : x; }; neckSVG = function (n, s) { var x = xp("nk", n, s); return x == null ? nk0(n, s) : x; }; glassesSVG = function (g) { var x = xp("gl", g, null); return x == null ? gl0(g) : x; };
   topSVG = function (s, r, md, skin) { var x = (s.tm && window.PN && PN.hockey && PN.hockey.svg(s, XH)) || xp("up", s.up, s, { r: r, skin: skin }); return x == null ? top0(s, r, md, skin) : x + (md && md.length ? ribbonsSVG(md) : ""); }; frameSVG = function (f, r) { var x = xp("fr", f, null, { r: r }); return x == null ? fr0(f, r) : x; }; bgSVG = function (b, s) { var x = xp("bg", b, s); return x == null ? bg0(b, s) : x; };
-  function addPart(k, i, d) { if (!N[k] || N[k].length !== i || !d || typeof d.svg !== "function") return false; N[k].push(d.name); MAX[k] = i; (XP[k] = XP[k] || {})[i] = d.svg; if (d.lock) LOCKS[k + ":" + i] = d.lock; if (d.rare) RARE[k + ":" + i] = d.rare; if (k === "hw" && d.clip) HCLIP[i] = d.clip; if (k === "nk" && d.tuck) NKL[i] = 1; svgMemo = {}; svgMemoN = 0; return true; }
+  function addPart(k, i, d) { if (!N[k] || N[k].length !== i || !d || typeof d.svg !== "function") return false; N[k].push(d.name); MAX[k] = i; (XP[k] = XP[k] || {})[i] = d.svg; if (d.lock) LOCKS[k + ":" + i] = d.lock; if (d.rare) RARE[k + ":" + i] = d.rare; if (k === "hw" && d.clip) HCLIP[i] = d.clip; if (k === "hw" && d.hide) HIDE[i] = d.hide; if (k === "up" && d.main) MAINC[i] = d.main; if (k === "nk" && d.tuck) NKL[i] = 1; svgMemo = {}; svgMemoN = 0; return true; }
   function addPath(key, lk) { var o = LOCKS[key]; if (!lk) return; if (!o) { LOCKS[key] = lk; return; } var js = JSON.stringify(lk); if ((o.o || []).some(function (x) { return JSON.stringify(x) === js; })) return; LOCKS[key] = Object.assign({}, o, { o: (o.o || []).concat([lk]) }); }
   function equip(k, i) { if (off || !me) return Promise.resolve({ ok: false, code: "no_me" }); if (!me.spec) return Promise.resolve({ ok: false, code: "no_spec" }); if (!usable(k, i, me.facts)) return Promise.resolve({ ok: false, code: "locked" }); var sp = JSON.parse(JSON.stringify(me.spec)); sp[k] = i; return saveSpec(sp); }
   /* svg(spec, {r rank, md medal ids, vb viewBox, small}) → SVG string. layers(spec, o) → [[name, svg part]] (avt01: the
@@ -1121,38 +1121,38 @@
     if (!spec || spec.ms == null) s.ms = 1;
     migrate(s);
     var small = !!o.small, md = s.ms ? (o.md || []).filter(mdStore) : [];
-    ID = "__ID__"; CN = 0; LITE = small; SWK = small ? 1.3 : 1;
+    ID = "__ID__"; CN = 0; LITE = small; SWK = small ? 1.3 : 1; SHOULDERS = XH.SHOULDERS = o.fig ? SHFIG : SH0;
     var defs = [], skin = SKIN[s.sk], sh = shade(skin, -0.14), F = hairFills(s, defs), hcol = F.base;
-    var browCol = s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1);
+    var browCol = browOn(skin, s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1));
     var mask = s.gl === 6 && !OLDFIT, lim = HCLIP[s.hw] || (s.hw && !OLDFIT ? HAIRTOP : 0), hs = hairStyle(s.hr);
-    if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
-    if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; }
+    if (o.hair && o.hair[s.hr]) hs = Object.assign({}, hs, o.hair[s.hr]); if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
+    if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; delete hs.ex; } var hid = HIDE[s.hw] | 0; if (hid & 1) hs = {};
     var ht = tf(HAIRT[s.fs]), jt = tf(JAWT[s.fs]), cut = lim ? ' clip-path="url(#' + ID + 'h)"' : "", cutB = OLDFIT ? (lim ? ' clip-path="url(#' + ID + 'hb)"' : "") : cut, cutM = OLDFIT ? "" : cut;
     var out = [], add = function (n, x) { if (x) out.push([n, x]); };
-    add("bg", bgSVG(s.bg, s));
-    if (hs.b && !mask) add("hairB", "<g" + ht + cutB + ">" + hairPart(hs.b, F) + "</g>");
+    add("bg", bgSVG(s.bg, s)); if (s.st && !o.fig && window.PN && PN.parts3) add("seat", PN.parts3.seatBust(XH, TOPC[s.sl | 0]));
+    if (hs.b && !mask) add("hairB", "<g" + ht + cutB + ">" + hairPart(hs.b, F) + (hs.bl && !LITE ? S(hs.bl, lum(hcol) < 0.25 ? shade(hcol, 0.3) : F.dk, 0.9) : "") + (hs.bx && !LITE ? hs.bx(XH) : "") + "</g>");
     add("neck", P(OLDFIT ? dR(42.6, 56, 14.8, 22, 5) : NECK, sh) + (LITE ? "" : P("M42.6,60 C46,64.6 54,64.6 57.4,60 L57.4,65 C54,68 46,68 42.6,65Z", shade(skin, -0.24), ' opacity=".7"')));
     var tuck = !!(s.nl && NKL[s.nk]);
     add("top", OLDFIT ? topSVG(s, o.r | 0, md, skin) : '<g clip-path="url(#' + ID + 't)">' + topSVG(s, o.r | 0, md, skin) + "</g>");   // avt01: nothing sticks out of the body outline
     // Instoppad: the part under the clothes is hidden, only the part around the neck shows (clipped above the collar)
     add("nk", tuck ? '<g clip-path="url(#' + ID + 'n)">' + neckSVG(s.nk, s) + "</g>" : neckSVG(s.nk, s));
     if (hs.m && !mask) add("hairM", "<g" + ht + cutM + ">" + hairPart(hs.m, F) + (hs.ml ? S(hs.ml, F.dk, 0.7, ' opacity=".7"') : "") + (hs.x2 ? hs.x2.map(function (q) { return C(q[0], q[1], 1.8, "#c8202a"); }).join("") : "") + "</g>");
-    if (!mask) add("ears", earsSVG(s.fs, skin, s.er));
+    if (!mask && !(hid & 2)) add("ears", earsSVG(s.fs, skin, s.er));
     add("head", cel(HEAD[s.fs] || HEAD[0], skin, { w: [2.4, 1.6], v: [1.1, 1.1], k: 0.12, hk: 0.12 }));
-    if (!mask) add("earring", earringsSVG(s.er, s.fs));
+    if (!mask && !(hid & 2)) add("earring", earringsSVG(s.er, s.fs));
     add("face", cheeksSVG(s.ck, skin) + marksSVG(s.fm, skin) + paintSVG(s.fp) + noseSVG(s.ns, skin) + eyesSVG(s.ey, s.ec, skin) + browsSVG(s.br, browCol) + mouthSVG(s.mt, skin));
-    var fhs = mask ? "" : facialHair(s.fh, shade(hcol, s.hc === 6 && !s.hx ? -0.05 : 0)); if (fhs) add("beard", "<g" + jt + ">" + fhs + "</g>");
+    var fhs = mask ? "" : facialHair(s.fh, s.bc ? HAIRC[s.bc - 1] || hcol : shade(hcol, s.hc === 6 && !s.hx ? -0.05 : 0)); if (fhs) add("beard", "<g" + jt + ">" + fhs + "</g>");
     if (s.fp === 11 && !mask) add("foam", foamSVG());
     if (!mask && (hs.f || hs.t || hs.z || hs.l || hs.l2 || hs.ld)) {
       var lc = lum(hcol) < 0.25 ? shade(hcol, 0.34) : shade(hcol, -0.36);
       var hf = (hs.z ? P(hs.z, F.b, ' opacity=".35"') : "") + hairPart(hs.f, F, hs.o) + hairPart(hs.t, F) + (hs.tl && !LITE ? S(hs.tl, F.dk, 0.8, ' opacity=".55"') : "") +
         (hs.l && !LITE ? S(hs.l, F.dk, 0.8, ' opacity=".55"') : "") + (hs.l2 ? S(hs.l2, F.b, 1) : "") + (hs.ld ? S(hs.ld, lc, LITE ? 1.5 : 1.1) : "") +
         (hs.sh ? S(hs.sh, shade(hcol, lum(hcol) < 0.25 ? 0.42 : 0.5), LITE ? 1.7 : 1.3, ' opacity=".9"') : "") +
-        (hs.x ? C(hs.x[0], hs.x[1], hs.x[2], shade(hcol, 0.25)) : "") + (hs.tx ? C(hs.tx[0], hs.tx[1], hs.tx[2], shade(hcol, 0.25)) : "");
+        (hs.ex ? hs.ex(XH) : "") + (hs.x ? C(hs.x[0], hs.x[1], hs.x[2], shade(hcol, 0.25)) : "") + (hs.tx ? C(hs.tx[0], hs.tx[1], hs.tx[2], shade(hcol, 0.25)) : "");
       add("hairF", "<g" + ht + cut + ">" + hf + "</g>");
     }
     // avt01: glasses go over the hat brim (a low brim cut the frames); the balaclava stays under the hat
-    var gfirst = OLDFIT || s.gl === 6;
+    var gfirst = OLDFIT || s.gl === 6; if (s.ad && !mask && !(hid & 2) && window.PN && PN.parts3) add("aid", PN.parts3.aids(XH, s.ad, TOPC[s.al | 0]));
     if (gfirst) add("glasses", glassesSVG(s.gl));
     add("hat", "<g" + (OLDFIT ? ht : tf(HATT[s.fs])) + ">" + hatSVG(s.hw, s) + "</g>");
     if (!gfirst) add("glasses", glassesSVG(s.gl));
@@ -1169,13 +1169,13 @@
     migrate(s0);
     var md0 = s0.ms ? (o.md || []).filter(mdStore) : [];
     var key = JSON.stringify([s0, md0, o.r | 0, o.vb || "", !!o.small]);
-    var memo = svgMemo[key]; if (memo) return memo.replace(/__ID__/g, "av" + (++uid));
+    var memo = svgMemo[key]; if (memo) return memo.replace(/__ID__/g, newId());
     var L = layers(spec, o), vb = o.vb || "0 0 100 100";
     var h = '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' + L.head +
       '<g clip-path="url(#' + ID + 'c)">' + L.parts.map(function (p) { return p[1]; }).join("") + "</g>" + L.defs + "</svg>";
     if (svgMemoN > 1500) { svgMemo = {}; svgMemoN = 0; }
     svgMemo[key] = h; svgMemoN++;
-    return h.replace(/__ID__/g, "av" + (++uid));
+    return h.replace(/__ID__/g, newId());
   }
   // test hook (avt-tools): each layer as its own SVG, same clip + defs, transparent background
   function layerSVGs(spec, o) {
@@ -1279,7 +1279,7 @@
   }
   function isSmall(el) { var c = el.classList; return c.contains("av-pic") || c.contains("av-40") || c.contains("av-face"); }
   function paintEl(el) {
-    var avk = el.getAttribute("data-avk"), p = lookup(avk);
+    var avk = el.getAttribute("data-avk"), p = lookup(avk), FU = el.hasAttribute("data-fig") && window.PN && PN.figureUI; if (FU && FU.paint(el, el.querySelector(":scope > .av-pf-in") || el, p, !!me && !me.spec)) return;   // the full figure (js/figure-ui.js)
     var sig = p ? JSON.stringify([p.a, p.seed, p.r, p.md]) : "";
     var tgt = el.querySelector(":scope > .av-pf-in") || el;
     if (!p) {
@@ -1389,8 +1389,8 @@
     forFriends();
   }
   function faces(box, out, g) {
-    if (off || !box || !g || !g.id) return;
-    var els = box.querySelectorAll(".gpg-face");
+    if (off || !box || !g || !g.id) return; var GP = window.PN && PN.groupPic, els = box.querySelectorAll(".gpg-face");   // the members as full figures in a row (js/groupic.js)
+    if (GP && GP.row(box, out, g, !!(groups[g.id] && groups[g.id].data))) { Promise.all([forGroup(g.id), me ? 0 : loadMe()]).then(function () { if (box.isConnected) GP.row(box, out, g, true); }); return; }
     for (var i = 0; i < els.length; i++) {
       var p = out[i]; if (!p) continue;
       var f = els[i];
@@ -1405,9 +1405,9 @@
   function profileAv(initial) {
     if (off) return null;
     if (!me) loadMe();
-    // No SVG in this string: profile.js builds the hero with innerHTML and an <svg> there switches Chrome off its fast
-    // parser path, which then un-nests the medal ribbon buttons. The SVG is painted into the element right after.
+    // No SVG in this string: an <svg> in the hero's innerHTML makes Chrome un-nest the medal ribbon buttons. It is painted into the element right after.
     setTimeout(repaint, 0);
+    if (window.PN && PN.figure && PN.figureUI) return '<div class="pf-av av av-pf fig-w" data-fig="1" data-avk="me" data-avi="' + esc(initial || "?") + '"><span class="av-pf-in"></span><button type="button" class="av-pen" data-av-edit="1" aria-label="' + esc(L("Ändra din karaktär", "Edit your character")) + '">✎</button></div>';
     return '<div role="button" tabindex="0" class="pf-av av av-pf" data-avk="me" data-avi="' + esc(initial || "?") + '" data-av-edit="1" aria-label="' +
       esc(me && !me.spec ? L("Skapa din karaktär", "Create your character") : L("Ändra din karaktär", "Edit your character")) + '"><span class="av-pf-in"></span><span class="av-pen" aria-hidden="true">✎</span></div>';
   }
@@ -1552,7 +1552,7 @@
   function pickLine(a, last) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last) i = (i + 1) % a.length; return i; }
   function lsGet(k, d) { try { return U.ls.getJSON(k, d); } catch (e) { return d; } }
   function lsSet(k, v) { try { if (U.ls.setJSON) U.ls.setJSON(k, v); else U.ls.set(k, JSON.stringify(v)); } catch (e) {} }
-  var edTab = "face", edSub = { };
+  var edTab = "face-sk", edSub = { };   // the first part is marked as open from the start (was "face": no part was marked)
   var keep = lsGet("olnu.avKeep", {}) || {};   // slots the 🎲 must not change
   /* "Nytt": an item shows a dot until you have seen its sub-tab while it was usable. First run: every v1 item counts as seen. */
   var seen = null;
@@ -1630,7 +1630,7 @@
       pvT = requestAnimationFrame(function () {
         pvT = 0;
         var k0 = subDef()[0];
-        prev.innerHTML = svg(view(draft, k0), { r: f.r, md: md() });
+        if (!(window.PN && PN.rooms && PN.rooms.prev(prev, view(draft, k0), k0, { r: f.r }))) prev.innerHTML = svg(view(draft, k0), { r: f.r, md: md() });   // the whole person (js/avatar-rooms.js)
         focusPill(acc, !!focusSpec(draft, k0), showAll);
         var dirty = JSON.stringify(clean(draft)) !== saved;
         save.disabled = !dirty; bar.hidden = !dirty;   // avt07: the Spara bar shows only when there is something to save
@@ -1672,7 +1672,7 @@
       var art = b.querySelector(".ave-art"); if (!art || art.firstChild) return;
       var k = b.getAttribute("data-k"), i = +b.getAttribute("data-i"), t = JSON.parse(JSON.stringify(draft)); t[k] = i; if (k === "up") delete t.tm; t = view(t, k);
       if (k === "bg" && i === 16 && !t.bx) t.bx = valOf("#f5a623");
-      art.innerHTML = svg(t, { r: f.r, md: md(), vb: b.getAttribute("data-vb") || "" });
+      art.innerHTML = window.PN && PN.rooms && PN.rooms.tile(k, t, f) || svg(t, { r: f.r, md: md(), vb: b.getAttribute("data-vb") || "" });
     }
     function tile(k, i, mode) {
       var lk = lockOf(k, i), ok = usable(k, i, f), sel = (draft[k] | 0) === i && !(k === "up" && draft.tm), rar = rarity(k, i);
@@ -1737,7 +1737,7 @@
     function keepBtn(k) {
       var on = !!keep[k], b = document.createElement("button");
       b.type = "button"; b.className = "ave-keep" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
-      b.innerHTML = (on ? "🔒 " : "🔓 ") + esc(on ? L("Låst vid 🎲", "Kept on 🎲") : L("Lås vid 🎲", "Keep on 🎲"));
+      b.innerHTML = ic(on ? "lock" : "unlock") + esc(on ? L("Behålls vid slump", "Kept when random") : L("Behåll vid slump", "Keep when random"));
       b.addEventListener("click", function () { if (keep[k]) delete keep[k]; else keep[k] = 1; lsSet("olnu.avKeep", keep); paintPane(true); });
       return b;
     }
@@ -1846,7 +1846,7 @@
     if (wz) wz.addEventListener("click", function () { try { window.AVWIZ.open({ from: draft }); } catch (e) {} });
     wrap.querySelector(".ave-dice").addEventListener("click", function () {
       var RR = Math.random, kept = { ms: draft.ms, md: draft.md };
-      nice(draft, f, null, keep);   // avt01: nice looks, the top stands out from the background
+      if (!(window.PN && PN.rooms && PN.rooms.dice(draft, f, keep))) nice(draft, f, null, keep);   // avt01: nice looks, the top stands out from the background
       if (draft.bg === 16 && !draft.bx) draft.bx = valOf(["#f5a623", "#1fa45c", "#2f6fb8", "#d9578f"][Math.floor(RR() * 4)]);
       draft.ms = kept.ms; if (kept.md) draft.md = kept.md;
       paintPrev(); paintPane(true);
@@ -1872,7 +1872,7 @@
         try { if (window.FX && window.FX.vibrate) window.FX.vibrate(12); } catch (e) {}
       });
     });
-    paintTabs(); paintPane(); paintPrev();
+    paintTabs(); paintPane(); if (window.PN && PN.rooms) PN.rooms.attach({ wrap: wrap, prev: prev, tabs: tabs, pane: pane, body: body, draft: draft, f: f, k: function () { return subDef()[0]; }, paint: function () { paintTabs(); paintPane(true); paintPrev(); } }); paintPrev();
   }
   function clean(d) {   // v1 keys always (old clients), v2 keys only when set (small spec)
     d = migrate(JSON.parse(JSON.stringify(d || {})));   // avt01: retired items → kept items
@@ -1887,7 +1887,7 @@
   function reduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
   window.AVATAR = {
-    svg: svg, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
+    svg: svg, parts: layers, newId: newId, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, TABS: TABS, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
     unlocked: unlocked, lockText: lockText, rarity: rarity, tileVB: tileVB, clean: clean, addPart: addPart, addPath: addPath, equip: equip,
     me: function () { return me && me.spec ? me : null; }, on: function () { return !off; },
     // v3 (avwiz.js)
@@ -1896,7 +1896,7 @@
     gf: function () { return grandfathered(me && me.facts); }, PAL: { SKIN: SKIN, HAIRC: HAIRC, TOPC: TOPC, EYEC: EYEC, BGC: BGC },
     VB: { FACE: FACE_VB, EYE: EYE_VB, NECK: NECK_VB, HAND: HAND_VB }, rankTitle: rankTitle,
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
-    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, focusSpec: focusSpec, focusPill: focusPill,
+    openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
     _caches: function () { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; },
     init: function (api) { A = api; },
