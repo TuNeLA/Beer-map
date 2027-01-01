@@ -190,7 +190,7 @@
   function seed(s) { var h = 7; ["sk", "fs", "hr", "hc", "ey", "br", "ns"].forEach(function (k) { h = (h * 31 + (s[k] | 0) + 11) % 9973; }); return h; }
   function pick(list, h, ok) { for (var i = 0; i < list.length; i++) { var x = list[(h + i) % list.length]; if (ok(x)) return x; } return list[h % list.length]; }
   function wear(s, f, c, h) {
-    var X = PN.parts3, legs = f.legs === "own" ? { c: c, w: [1.1, 1.04, 0.94] } : LEG[f.legs];
+    var X = PN.parts3, legs = f.legs === "own" ? { c: c, w: [1.1, 1.04, 0.94] } : f.legs && f.legs.c ? f.legs : LEG[f.legs];
     if (!legs) legs = LEG[pick(f.civ || CIVIL, h, function (k) { return dist(LEG[k].c, c) > 62; })];
     if (s.bt && X && X.LEGS) legs = X.LEGS[s.bt - 1] || legs;
     var shoe = SHOE[f.shoe || pick(FEET, h >> 3, function (k) { return !(legs === LEG.svarta && k === "svart"); })];
@@ -237,7 +237,7 @@
     }
     var g = w.legs, k0 = ps[0], k1 = ps[1], item = prop ? prop(H) : s.hi && s.hi !== 5 && !seat ? '<g transform="scale(.95) translate(-21 -86)">' + AV.held(s.hi, s, skin) + "</g>" : "";
     var hipw = b.hp + fat * 0.4, hips = dy ? "" : H.P("M" + f1(100 - hipw) + ",119 H" + f1(100 + hipw) + " L" + f1(100 + hipw - 0.6) + ",128 Q" + f1(100 + hipw - 3) + ",137 104,137.4 Q100,134 96,137.4 Q" + f1(100 - hipw + 3) + ",137 " + f1(100 - hipw + 0.6) + ",128Z", g.c);
-    var legs = leg(-1, lg.l, lg.f[0]) + leg(1, lg.r, lg.f[1]) + hips;
+    var legs = leg(-1, lg.l, lg.f[0]) + leg(1, lg.r, lg.f[1]) + hips + (g.skirt && !f.skirt && !seat && !dy ? g.skirt(H, c, b) : "");
     var big = "M0,40H200V200H0Z", sh = lite ? "" : '<path d="' + big + T + '" transform="translate(-2.4 -1.6)" fill="' + INK + '" opacity=".17" fill-rule="evenodd"/><path d="' + big + T + '" transform="translate(1.3 1.1)" fill="#fff" opacity=".13" fill-rule="evenodd"/>';
     var body = '<g clip-path="url(#' + id + 't)">' + H.R(40, 62, 120, 90, 0, bare ? skin : c) + '<g transform="' + HT + '">' + (L.top || "") + "</g>" + (f.low ? f.low(H, bare ? H.hexOf(s.ux) || H.TOPC[s.uc | 0] : c, s) : "") + sh + "</g>";
     var face = '<g class="fg-f1">' + (L.face || "") + "</g>", live = "";

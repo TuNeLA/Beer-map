@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   var U = window.U, I = window.I18N;
-  var A = null, off = false, me = null, meP = null, uid = 0; function newId() { return "av" + (++uid); }   // newId: one counter for the ids of the face and of the figure
+  var A = null, off = false, me = null, meP = null, uid = 0, HIDE = {}, MAINC = {}; function newId() { return "av" + (++uid); }   // newId: one counter for the ids of the face and of the figure
   var groups = {}, friends = null, svgMemo = {}, svgMemoN = 0;
   function sv() { return !I || I.lang !== "en"; }
   function L(s, e) { return sv() ? s : e; }
@@ -876,7 +876,7 @@
     return h;
   }
   function topMain(s) {   // colour of the sleeve (held item arm); hockeybuild: a hockey shirt (tm) = its main colour
-    var u = s.up, col = hexOf(s.ux) || TOPC[s.uc], hk = s.tm && window.PN && PN.hockey ? PN.hockey.main(s.tm) : null; if (hk) return hk;
+    var u = s.up, col = hexOf(s.ux) || TOPC[s.uc], hk = s.tm && window.PN && PN.hockey ? PN.hockey.main(s.tm) : null; if (hk || MAINC[u]) return hk || MAINC[u];
     return [col, col, col, col, "#59613a", "#2f3b26", "#24301f", "#14223f", "#121212", "#1f5fb0", "#f6c518", col, "#f5c518", "#3f6a9a", "#1b1b1f", col, col, null, "#f4f2ec", col, col, col, "#f4f2ec", "#b3242c", "#141414", "#f4f2ec", "#7d8a5a", "#6b4426", "#14223f", "#f4f2ec", "#1f2733"][u] || col;
   }
   function topSVG(s, r, md, skin) {
@@ -1101,11 +1101,11 @@
 
   /* lane unlocks: parts + unlock paths from js/unlock-parts.js. addPart(slot, index, {name, svg(s, H, o), lock, rare, clip, tuck}): index = the next free one, never re-used (= SQL 0508 olnu_avatar_max / locks4). addPath(key, lock) = one more way to open an old item. equip(slot, index) = wear it now. */
   var XP = {}, XH = { P: P, S: S, C: C, E: E, R: R, cel: cel, shade: shade, mix: mix, star: star, dR: dR, dC: dC, grad: grad, nid: nid, f2: f2, rankMark: rankMark, hexOf: hexOf, SHOULDERS: SHOULDERS, TOPC: TOPC, lite: function () { return LITE; } };
-  function xp(k, i, s, o) { var f = XP[k] && XP[k][i]; return f ? f(s, XH, o || {}) : null; }
+  function xp(k, i, s, o) { var f = XP[k] && XP[k][i]; return f ? f(s, XH, o || {}) : null; } function px(k, i, a, b) { var f = XP[k] && XP[k][i]; return f ? f(XH, a, b) : null; } var hr0 = hairStyle, ey0 = eyesSVG, br0 = browsSVG, mt0 = mouthSVG, mk0 = marksSVG, hi0 = heldSVG; hairStyle = function (h) { var f = XP.hr && XP.hr[h]; return f ? f() : hr0(h); }; eyesSVG = function (e, ec, skin) { return px("ey", e, ec ? EYEC[ec] : INK, skin) || ey0(e, ec, skin); }; browsSVG = function (b, c) { return px("br", b, c) || br0(b, c); }; mouthSVG = function (m, skin) { return px("mt", m, skin) || mt0(m, skin); }; marksSVG = function (m, skin) { return px("fm", m, skin) || mk0(m, skin); }; heldSVG = function (h, s, skin, only) { var x = px("hi", h); return x ? '<g transform="translate(21 86)">' + x + "</g>" + (only ? "" : hi0(h, s, skin)) : hi0(h, s, skin, only); };   // added parts (js/avatar-parts3.js)
   var hat0 = hatSVG, top0 = topSVG, nk0 = neckSVG, gl0 = glassesSVG, fr0 = frameSVG, bg0 = bgSVG;
   hatSVG = function (h, s) { var x = xp("hw", h, s); return x == null ? hat0(h, s) : x; }; neckSVG = function (n, s) { var x = xp("nk", n, s); return x == null ? nk0(n, s) : x; }; glassesSVG = function (g) { var x = xp("gl", g, null); return x == null ? gl0(g) : x; };
   topSVG = function (s, r, md, skin) { var x = (s.tm && window.PN && PN.hockey && PN.hockey.svg(s, XH)) || xp("up", s.up, s, { r: r, skin: skin }); return x == null ? top0(s, r, md, skin) : x + (md && md.length ? ribbonsSVG(md) : ""); }; frameSVG = function (f, r) { var x = xp("fr", f, null, { r: r }); return x == null ? fr0(f, r) : x; }; bgSVG = function (b, s) { var x = xp("bg", b, s); return x == null ? bg0(b, s) : x; };
-  function addPart(k, i, d) { if (!N[k] || N[k].length !== i || !d || typeof d.svg !== "function") return false; N[k].push(d.name); MAX[k] = i; (XP[k] = XP[k] || {})[i] = d.svg; if (d.lock) LOCKS[k + ":" + i] = d.lock; if (d.rare) RARE[k + ":" + i] = d.rare; if (k === "hw" && d.clip) HCLIP[i] = d.clip; if (k === "nk" && d.tuck) NKL[i] = 1; svgMemo = {}; svgMemoN = 0; return true; }
+  function addPart(k, i, d) { if (!N[k] || N[k].length !== i || !d || typeof d.svg !== "function") return false; N[k].push(d.name); MAX[k] = i; (XP[k] = XP[k] || {})[i] = d.svg; if (d.lock) LOCKS[k + ":" + i] = d.lock; if (d.rare) RARE[k + ":" + i] = d.rare; if (k === "hw" && d.clip) HCLIP[i] = d.clip; if (k === "hw" && d.hide) HIDE[i] = d.hide; if (k === "up" && d.main) MAINC[i] = d.main; if (k === "nk" && d.tuck) NKL[i] = 1; svgMemo = {}; svgMemoN = 0; return true; }
   function addPath(key, lk) { var o = LOCKS[key]; if (!lk) return; if (!o) { LOCKS[key] = lk; return; } var js = JSON.stringify(lk); if ((o.o || []).some(function (x) { return JSON.stringify(x) === js; })) return; LOCKS[key] = Object.assign({}, o, { o: (o.o || []).concat([lk]) }); }
   function equip(k, i) { if (off || !me) return Promise.resolve({ ok: false, code: "no_me" }); if (!me.spec) return Promise.resolve({ ok: false, code: "no_spec" }); if (!usable(k, i, me.facts)) return Promise.resolve({ ok: false, code: "locked" }); var sp = JSON.parse(JSON.stringify(me.spec)); sp[k] = i; return saveSpec(sp); }
   /* svg(spec, {r rank, md medal ids, vb viewBox, small}) → SVG string. layers(spec, o) → [[name, svg part]] (avt01: the
@@ -1126,33 +1126,33 @@
     var browCol = browOn(skin, s.hr === 0 && s.hc < 3 && !s.hx ? "#3b2618" : shade(hcol, -0.1));
     var mask = s.gl === 6 && !OLDFIT, lim = HCLIP[s.hw] || (s.hw && !OLDFIT ? HAIRTOP : 0), hs = hairStyle(s.hr);
     if (o.hair && o.hair[s.hr]) hs = Object.assign({}, hs, o.hair[s.hr]); if (OLDFIT) { hs = Object.assign({}, hs); if (hs.t) { hs.f = (hs.f || "") + hs.t; delete hs.t; } }
-    if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; }
+    if (s.hw && !OLDFIT) { hs = Object.assign({}, hs, hs.hat || {}); delete hs.t; delete hs.tl; delete hs.tx; delete hs.ex; } var hid = HIDE[s.hw] | 0; if (hid & 1) hs = {};
     var ht = tf(HAIRT[s.fs]), jt = tf(JAWT[s.fs]), cut = lim ? ' clip-path="url(#' + ID + 'h)"' : "", cutB = OLDFIT ? (lim ? ' clip-path="url(#' + ID + 'hb)"' : "") : cut, cutM = OLDFIT ? "" : cut;
     var out = [], add = function (n, x) { if (x) out.push([n, x]); };
-    add("bg", bgSVG(s.bg, s));
-    if (hs.b && !mask) add("hairB", "<g" + ht + cutB + ">" + hairPart(hs.b, F) + "</g>");
+    add("bg", bgSVG(s.bg, s)); if (s.st && !o.fig && window.PN && PN.parts3) add("seat", PN.parts3.seatBust(XH, TOPC[s.sl | 0]));
+    if (hs.b && !mask) add("hairB", "<g" + ht + cutB + ">" + hairPart(hs.b, F) + (hs.bl && !LITE ? S(hs.bl, lum(hcol) < 0.25 ? shade(hcol, 0.3) : F.dk, 0.9) : "") + (hs.bx && !LITE ? hs.bx(XH) : "") + "</g>");
     add("neck", P(OLDFIT ? dR(42.6, 56, 14.8, 22, 5) : NECK, sh) + (LITE ? "" : P("M42.6,60 C46,64.6 54,64.6 57.4,60 L57.4,65 C54,68 46,68 42.6,65Z", shade(skin, -0.24), ' opacity=".7"')));
     var tuck = !!(s.nl && NKL[s.nk]);
     add("top", OLDFIT ? topSVG(s, o.r | 0, md, skin) : '<g clip-path="url(#' + ID + 't)">' + topSVG(s, o.r | 0, md, skin) + "</g>");   // avt01: nothing sticks out of the body outline
     // Instoppad: the part under the clothes is hidden, only the part around the neck shows (clipped above the collar)
     add("nk", tuck ? '<g clip-path="url(#' + ID + 'n)">' + neckSVG(s.nk, s) + "</g>" : neckSVG(s.nk, s));
     if (hs.m && !mask) add("hairM", "<g" + ht + cutM + ">" + hairPart(hs.m, F) + (hs.ml ? S(hs.ml, F.dk, 0.7, ' opacity=".7"') : "") + (hs.x2 ? hs.x2.map(function (q) { return C(q[0], q[1], 1.8, "#c8202a"); }).join("") : "") + "</g>");
-    if (!mask) add("ears", earsSVG(s.fs, skin, s.er));
+    if (!mask && !(hid & 2)) add("ears", earsSVG(s.fs, skin, s.er));
     add("head", cel(HEAD[s.fs] || HEAD[0], skin, { w: [2.4, 1.6], v: [1.1, 1.1], k: 0.12, hk: 0.12 }));
-    if (!mask) add("earring", earringsSVG(s.er, s.fs));
+    if (!mask && !(hid & 2)) add("earring", earringsSVG(s.er, s.fs));
     add("face", cheeksSVG(s.ck, skin) + marksSVG(s.fm, skin) + paintSVG(s.fp) + noseSVG(s.ns, skin) + eyesSVG(s.ey, s.ec, skin) + browsSVG(s.br, browCol) + mouthSVG(s.mt, skin));
-    var fhs = mask ? "" : facialHair(s.fh, shade(hcol, s.hc === 6 && !s.hx ? -0.05 : 0)); if (fhs) add("beard", "<g" + jt + ">" + fhs + "</g>");
+    var fhs = mask ? "" : facialHair(s.fh, s.bc ? HAIRC[s.bc - 1] || hcol : shade(hcol, s.hc === 6 && !s.hx ? -0.05 : 0)); if (fhs) add("beard", "<g" + jt + ">" + fhs + "</g>");
     if (s.fp === 11 && !mask) add("foam", foamSVG());
     if (!mask && (hs.f || hs.t || hs.z || hs.l || hs.l2 || hs.ld)) {
       var lc = lum(hcol) < 0.25 ? shade(hcol, 0.34) : shade(hcol, -0.36);
       var hf = (hs.z ? P(hs.z, F.b, ' opacity=".35"') : "") + hairPart(hs.f, F, hs.o) + hairPart(hs.t, F) + (hs.tl && !LITE ? S(hs.tl, F.dk, 0.8, ' opacity=".55"') : "") +
         (hs.l && !LITE ? S(hs.l, F.dk, 0.8, ' opacity=".55"') : "") + (hs.l2 ? S(hs.l2, F.b, 1) : "") + (hs.ld ? S(hs.ld, lc, LITE ? 1.5 : 1.1) : "") +
         (hs.sh ? S(hs.sh, shade(hcol, lum(hcol) < 0.25 ? 0.42 : 0.5), LITE ? 1.7 : 1.3, ' opacity=".9"') : "") +
-        (hs.x ? C(hs.x[0], hs.x[1], hs.x[2], shade(hcol, 0.25)) : "") + (hs.tx ? C(hs.tx[0], hs.tx[1], hs.tx[2], shade(hcol, 0.25)) : "");
+        (hs.ex ? hs.ex(XH) : "") + (hs.x ? C(hs.x[0], hs.x[1], hs.x[2], shade(hcol, 0.25)) : "") + (hs.tx ? C(hs.tx[0], hs.tx[1], hs.tx[2], shade(hcol, 0.25)) : "");
       add("hairF", "<g" + ht + cut + ">" + hf + "</g>");
     }
     // avt01: glasses go over the hat brim (a low brim cut the frames); the balaclava stays under the hat
-    var gfirst = OLDFIT || s.gl === 6;
+    var gfirst = OLDFIT || s.gl === 6; if (s.ad && !mask && !(hid & 2) && window.PN && PN.parts3) add("aid", PN.parts3.aids(XH, s.ad, TOPC[s.al | 0]));
     if (gfirst) add("glasses", glassesSVG(s.gl));
     add("hat", "<g" + (OLDFIT ? ht : tf(HATT[s.fs])) + ">" + hatSVG(s.hw, s) + "</g>");
     if (!gfirst) add("glasses", glassesSVG(s.gl));

@@ -8,12 +8,12 @@ import path from "node:path";
 import { DOCS as HERE } from "./load.mjs";
 
 const DOCS = process.env.FIG_DOCS || HERE;
-function load(extra) {
+function load(extra, more) {   // more = files that the app does not load yet (js/avatar-parts3.js)
   const w = { console, Math, JSON, Date, Object, Array, String, Number, parseInt, isFinite, RegExp, Promise, setTimeout, clearTimeout, localStorage: { getItem: () => null, setItem() {} },
     document: { addEventListener() {}, querySelectorAll() { return []; }, querySelector() { return null; } }, U: { esc: String, n1: (s) => s, ls: { get: () => null, set() {} } }, I18N: { lang: "sv" }, PN: { mod() {} } };
   w.window = w; Object.assign(w, extra || {});
   const ctx = vm.createContext(w);
-  for (const f of ["avatar.js", "hockey-shirts.js", "unlock-parts.js", "avatar-parts3.js", "avatar-figure.js", "figure-pin.js", "avatar-looks.js", "figure-ui.js", "avatar-rooms.js", "groupic.js"]) {
+  for (const f of ["avatar.js", "hockey-shirts.js", "unlock-parts.js", "avatar-figure.js", "figure-pin.js", "avatar-looks.js", "figure-ui.js", "avatar-rooms.js", "groupic.js"].concat(more || [])) {
     const p = path.join(DOCS, "js", f);
     if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: f });
   }
@@ -172,4 +172,30 @@ test("F: PN.figure.pin: nobody reaches outside the cut, a picture error keeps th
   assert.equal(await F.pin(BASE, "sta", 64), null); assert.equal(await F.pin(BASE, "sta", 64), null); assert.equal(k.log.filter((x) => x[0] === "load").length, 2, "an error is not kept: the next time it tries again");
   assert.ok(F.pinPlan(44).small && !F.pinPlan(64).small); assert.equal(F.pinPlan(999).size, 160);
   const s = fakes(), v = load({ ...s.w, OLNU_STORE: true }); await v.PN.figure.pin({ ...BASE, hi: 1 }, "skal", 64); assert.ok(!/rgba\(220,240,255/.test(s.log.find((x) => x[0] === "load")[1]), "no beer glass");
+});
+
+/* ---------- new clothes (E): js/avatar-parts3.js is not loaded in the app until the server knows the new numbers ---------- */
+const P3 = ["avatar-parts3.js"];
+test("E: the app does not load the new parts yet, and the new numbers fall back to what everybody has", () => {
+  const html = fs.readFileSync(path.join(DOCS, "index.html"), "utf8"); assert.ok(!/<script[^>]+avatar-parts3\.js/.test(html), "index.html has no script tag");
+  const w = load(), A = w.AVATAR, F = w.PN.figure; assert.equal(w.PN.parts3, undefined);
+  const a = { ...BASE, up: 40, hw: 48, hr: 38, hi: 25, bo: 3, bt: 2, so: 3, st: 1, ad: 2 }; check(F.svg(a, {}), "a character of a newer app"); check(A.svg(a, {}), "its round picture");
+  assert.equal(norm(F.svg({ ...BASE, bo: 0, bt: 0, so: 0, st: 0, ad: 0 }, {})), norm(F.svg(BASE, {})), "0 = nothing chosen");
+});
+test("E: every new part has its number, is well formed in the circle, small and as a figure", () => {
+  const w = load({}, P3), A = w.AVATAR, F = w.PN.figure, X = w.PN.parts3; assert.ok(X && X.ok, "all parts are registered at their numbers");
+  const want = { up: 48, hw: 54, hr: 38, ey: 27, br: 17, mt: 27, fm: 14, hi: 25, bo: 4, bt: 8, so: 7, st: 1, sl: 19, ad: 6, al: 19, bc: 22 }; for (const [k, v] of Object.entries(want)) assert.equal(A.MAX[k], v, k);
+  for (const [k, list] of Object.entries({ up: X.UP, hw: X.HW, hr: X.HR, ey: X.EY, br: X.BR, mt: X.MT, fm: X.FM, hi: X.HI })) for (const p of list) for (const sk of [8, 15, 17]) { const s = { ...BASE, sk, [k]: p[0] }, n = k + p[0] + " skin " + sk; check(A.svg(s, { r: 5 }), n); check(A.svg(s, { small: true }), n + " small"); check(F.svg(s, {}), n + " figure"); assert.notEqual(norm(A.svg(s, {})), norm(A.svg({ ...s, [k]: 0 }, {})), n + " is drawn"); }
+});
+test("E: every new top fits all 5 bodies, all poses and the wheelchair; trousers, shoes and aids are drawn", () => {
+  const w = load({}, P3), F = w.PN.figure, X = w.PN.parts3;
+  for (const t of X.UP) for (let bo = 0; bo < 5; bo++) for (const pose of Object.keys(F.POSE)) for (const st of [0, 1]) check(F.svg({ ...BASE, up: t[0], bo, st, sl: 3, bt: t[0] % 9, so: t[0] % 8 }, { pose }), [t[1][0], bo, pose, st].join(" "));
+  const legs = new Set(), shoes = new Set(); for (let i = 1; i <= 8; i++) legs.add(low(F.svg({ ...BASE, up: 1, bt: i, so: 1 }, {}))); for (let i = 1; i <= 7; i++) shoes.add(low(F.svg({ ...BASE, up: 1, bt: 1, so: i }, {}))); assert.equal(legs.size, 8); assert.equal(shoes.size, 7);
+  for (let ad = 1; ad <= 6; ad++) { const s = { ...BASE, ad, al: 2 }; check(w.AVATAR.svg(s, {}), "aid " + ad); assert.notEqual(norm(w.AVATAR.svg(s, {})), norm(w.AVATAR.svg(BASE, {}))); assert.notEqual(norm(F.svg(s, {})), norm(F.svg(BASE, {}))); }
+});
+test("E: a scarf over the hair hides the hair and the ears (also long hair in the figure), a turban hides only the hair", () => {
+  const w = load({}, P3), A = w.AVATAR, F = w.PN.figure, hair = (s) => A._layers(s, {}), long = { ...BASE, hr: 5, hc: 9, er: 2 };
+  for (const hw of [48, 49]) { const L = hair({ ...long, hw }); assert.ok(!L.hairB && !L.hairF && !L.hairM, "no hair under " + hw); }
+  assert.ok(!hair({ ...long, hw: 48 }).ears && hair({ ...long, hw: 49 }).ears); const back = (x) => /<g class="fg-hb"[^>]*><g transform="[^"]*">(.*?)<\/g><\/g>/.exec(F.svg(x, {}))[1]; assert.equal(back({ ...long, hw: 48 }), "", "no long hair behind the shoulders of the figure"); assert.notEqual(back(long), "");
+  for (const k of ["hijab", "turban", "kippa"]) assert.ok(w.PN.parts3.HW.some((x) => x[1][0].toLowerCase() === k) && !Object.keys(A.LOCKS).some((l) => /^hw:(48|49|50)$/.test(l)), k + " is there and is free");
 });
