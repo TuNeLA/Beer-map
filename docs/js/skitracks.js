@@ -12,7 +12,7 @@
   function K() { return W.TREES3D && W.TREES3D.kit; }
   function season() { try { var s = S(), n = s.now(), p = s._parts(s.clock()), k = p.mo * 100 + p.d; return s.off() || !s.alive() || !n.wx || !n.wx.fallen || (k > 415 && k < 1201) ? "" : p.h >= 15 && p.h < 22 ? "lit" : "on"; } catch (e) { return ""; } }
 
-  // the lamps: about every 40 m of a lit track, `side` metres to the right of it, the same places each time. Near (zoom 16) the post stands beside
+  // the lamps: about every 40 m of a lit track, `side` metres to the right of it, the same places each time. Near (zoom 15) the post stands beside
   // the track; from far away the lamps lie on the line, like pearls on a string (beside it they look like thorns)
   function lamps(l, side) {
     var out = [], kx = 111320 * Math.cos(l[0][1] * Math.PI / 180), KY = 111320, left = STEP / 2, i; for (i = 1; i < l.length; i++) {
@@ -30,9 +30,9 @@
     if (!m.getSource(SRC)) m.addSource(SRC, { type: "geojson", data: data, tolerance: 0.2 });
     put({ id: GLOW, type: "line", minzoom: 12, filter: ["==", ["get", "lit"], 1], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#cfe0ff", "line-width": zoom([12, 3, 17, 20]), "line-blur": zoom([12, 3, 17, 18]), "line-opacity": 0.22, "line-emissive-strength": 1 } });
     // a white band, 4 m wide like the real one, with two grooves in it when you are near
-    put({ id: LINE, type: "line", minzoom: 12, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["interpolate", ["linear"], ["zoom"], 14.8, "#a9bbee", 15.8, "#eef3ff"], "line-width": ["interpolate", ["exponential", 2], ["zoom"], 12, 1, 14, 2, 15, 3.2, 18, 24], "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.9], "line-emissive-strength": 1 } });
+    put({ id: LINE, type: "line", minzoom: 12, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["interpolate", ["linear"], ["zoom"], 14.2, "#a9bbee", 14.9, "#eef3ff"], "line-width": ["interpolate", ["exponential", 2], ["zoom"], 12, 1, 14, 2, 15, 3.2, 18, 24], "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 12.6, 0.9], "line-emissive-strength": 1 } });
     put({ id: GROOVE, type: "line", minzoom: 15, filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#9fb0e2", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 0.4, 18, 2.4], "line-gap-width": ["interpolate", ["exponential", 2], ["zoom"], 15, 0.7, 18, 6], "line-opacity": ["interpolate", ["linear"], ["zoom"], 15, 0, 15.6, 0.85], "line-emissive-strength": 1 } });
-    put({ id: LAMP, type: "circle", minzoom: 12.6, filter: ["all", ["==", ["get", "k"], "lamp"], ["==", ["get", "near"], ["step", ["zoom"], 0, 16, 1]]], paint: { "circle-color": "#ffffff", "circle-radius": zoom([12.6, 1, 15, 2, 18, 3.6]), "circle-blur": 0.25, "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12.6, 0, 13.2, 1], "circle-stroke-color": "#d6e4ff", "circle-stroke-width": zoom([13, 1.4, 15, 3.2, 18, 14]), "circle-stroke-opacity": 0.26, "circle-pitch-alignment": "map", "circle-emissive-strength": 1 } });
+    put({ id: LAMP, type: "circle", minzoom: 12.6, filter: ["all", ["==", ["get", "k"], "lamp"], ["==", ["get", "near"], ["step", ["zoom"], 0, 15, 1]]], paint: { "circle-color": "#ffffff", "circle-radius": zoom([12.6, 1, 15, 2, 18, 3.6]), "circle-blur": 0.25, "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12.6, 0, 13.2, 1], "circle-stroke-color": "#d6e4ff", "circle-stroke-width": zoom([13, 1.4, 15, 3.2, 18, 14]), "circle-stroke-opacity": 0.26, "circle-pitch-alignment": "map", "circle-emissive-strength": 1 } });
   }
   function update() {
     var k = K(), m = k && k.map(), want = season(); if (!m || !m.style) return;
