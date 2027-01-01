@@ -29,7 +29,7 @@ async function waitApp(page) {
 }
 async function closeOverlays(page) {
   // SAFE age check (a fresh live user has age_ok false): answer it once like a user (1990)
-  await page.evaluate(() => { const sel = [].find.call(document.querySelectorAll("select"), (x) => x.offsetParent && [].some.call(x.options, (o) => o.value === "1990"));
+  await page.evaluate(() => { const sel = document.querySelector(".sf-age-in");   // the year is four digits (lane groupslib 1 Jan 2027)
     if (!sel) return; sel.value = "1990"; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true }));
     setTimeout(() => { const b = [].find.call(document.querySelectorAll("button"), (x) => x.offsetParent && /^Kör!$/.test(x.textContent.trim())); if (b) b.click(); }, 300); });
   await wait(page, 1500);
