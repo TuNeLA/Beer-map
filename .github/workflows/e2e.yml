@@ -65,7 +65,7 @@ jobs:
       PW_IN_IMAGE: '1'
     strategy:
       fail-fast: false
-      max-parallel: ${{ startsWith(github.ref, 'refs/heads/ci/') && !startsWith(github.ref, 'refs/heads/ci/next-') && !startsWith(github.ref, 'refs/heads/ci/trial-') && 4 || 20 }}   # a lane run never takes all 20 runners; ci/next-* (all lanes together) and ci/trial-* are full runs: 4 at once would be an hour
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
