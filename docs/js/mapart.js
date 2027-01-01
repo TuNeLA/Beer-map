@@ -371,9 +371,10 @@
     if (f && f.img) ops.push({ o: "i", img: f.img, x: cx, y: cy, r: d / 2 - rw, al: f.pale ? 0.55 : 1 });   // pale = no sign for 3 h (js/sincewhen.js "last")
     else glyph(ops, "person", cx, cy + 0.5, Math.round(d * 0.54), "rgba(255,250,240,0.88)", K.navy2);
   }
-  // a friend's own count (owner A13), zoom >= 16 only: mug + number on ink, top right of the face (amber body + people sign = people)
-  function faceCount(ops, cx, cy, d, n) {
-    var t = cnt(n), h = 17, w = 15 + Math.ceil(tw(t, 12, 700)) + 5, x = Math.round(cx + d * 0.36 - 7), y = Math.round(cy - d * 0.36 - h + 6);
+  // a friend's own count (owner A13), zoom >= 16 only: mug + number on ink, on the outer upper side of the face (left = the first of two:
+  // between two faces nobody can say whose number it is). Amber body + people sign = people, ink body + mug = drinks
+  function faceCount(ops, cx, cy, d, n, left) {
+    var t = cnt(n), h = 17, w = 15 + Math.ceil(tw(t, 12, 700)) + 5, x = Math.round(left ? cx - d * 0.36 + 7 - w : cx + d * 0.36 - 7), y = Math.round(cy - d * 0.36 - h + 6);
     rrect(ops, x - 1, y - 1, w + 2, h + 2, h / 2 + 1, { fill: "rgba(255,250,240,0.55)" }); rrect(ops, x, y, w, h, h / 2, { fill: K.ink });
     glyph(ops, "pub", x + 9, y + h / 2, 11, K.amberHi, K.ink); text(ops, x + 15, y + h / 2, t, 12, 700, K.foam);
   }
@@ -388,7 +389,7 @@
     if (tab) lamp(ops, o.up ? fy - 6 : y0 - 8, ty, g.w, o.up);
     for (i = n - 1; i >= 0; i--) {
       x = x0 + g.d / 2 + i * g.step; face(ops, x, cy, g.d, faces[i]);
-      if (o.counts && faces[i].n > 0 && N < 3) faceCount(ops, x, cy, g.d, faces[i].n);
+      if (o.counts && faces[i].n > 0 && N < 3) faceCount(ops, x, cy, g.d, faces[i].n, N === 2 && !i);
     }
     if (tab) { rrect(ops, x0 - 4, ty - 1, g.w + 8, TABLE_H + 2, TABLE_H / 2 + 1, { fill: K.ink, sh: true }); rrect(ops, x0 - 3, ty, g.w + 6, TABLE_H, TABLE_H / 2, { fill: K.amber }); }
     if (parts) for (i = n - 1; i >= 0; i--) { x = x0 + i * g.step; parts.push({ sel: faces[i].me ? ".cm-me" : '.cm-faces [data-fi="' + (faces[i].fi == null ? i : faces[i].fi) + '"]', bb: [x, fy, x + g.d, fy + g.d], pri: 1 }); }
