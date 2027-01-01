@@ -197,14 +197,14 @@ const timer = (page) => page.evaluate(() => {
       srv.net = true;
       let rows = await watch(page, 1800, true);
       let last = rows[rows.length - 1];
-      ok("no signal: the outbox toast 'Skickas när du har täckning' still shows", last.toasts.length === 1 && /Skickas när du har täckning/.test(last.toasts[0]), last.toasts);
+      ok("no signal: the outbox toast 'Ölen är sparad. Den skickas när du har nät …' shows", last.toasts.length === 1 && /är sparad\. Den skickas när du har nät/.test(last.toasts[0]), last.toasts);   // lane offline: new words
       ok("no signal: no 'Ångra' state (nothing to undo yet), the early number went back", !last.undo && !last.burst && (await page.evaluate(() => ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]))) === "6", last);
       await ctx.close();
       // offline at the tap
       ({ ctx, page, errs, calls } = await open(browser));
       await ctx.setOffline(true); await wait(page, 300);
       rows = await watch(page, 1500, true); last = rows[rows.length - 1];
-      ok("offline tap: the outbox toast shows, no beer RPC", last.toasts.length === 1 && /Skickas när du har täckning/.test(last.toasts[0]) && n(calls, "post_beer_v2") === 0, { t: last.toasts, calls: calls.length });
+      ok("offline tap: the outbox toast shows, no beer RPC", last.toasts.length === 1 && /är sparad\. Den skickas när du har nät/.test(last.toasts[0]) && n(calls, "post_beer_v2") === 0, { t: last.toasts, calls: calls.length });
       await ctx.setOffline(false);
       await ctx.close();
       // refused by the server (its 10-minute rule)

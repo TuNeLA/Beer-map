@@ -393,23 +393,21 @@
     return toast(text, opts);
   }
   function beerSayClear() { var p = beerPend; beerPend = null; if (p) p.remove(); toastClear("x8-beer"); }
-  // keep a beer that could not be sent: outbox + the 10-min rule starts now (as the server would) + one calm toast
-  function x8Keep(spot, ghost, at, sentAt) {
-    var res = X8 ? X8.add(spot, ghost, at, sentAt) : { ok: false };
-    if (res.full) { beerSay(X8.say("x8.full"), { ms: 6000 }); return; }
-    if (!res.ok) { beerSay(t("postFail"), { err: true }); return; }
-    var m = myNight() || {}; m.lastTap = Date.now(); if (!m.expires) m.expires = nightEnd();
+  // a beer that waits in the one queue (js/outbox.js; res = its answer): the 10-min rule counts from the tap + one calm toast
+  function x8Kept(res, at) {
+    if (!res) { beerSayClear(); return; }   // the phone slept and the queue has done it already
+    if (!res.ok) { beerSay(res.text || t("postFail"), { ms: 6000 }); return; }
+    var m = myNight() || {}; m.lastTap = at; if (!m.expires) m.expires = nightEnd();
     U.ls.setJSON("olnu.night", m);
-    beerSay(res.n > 1 ? X8.say("x8.queuedN", { n: res.n }) : X8.say("x8.queued"), { ms: 6000, cls: "x8-q" });
+    beerSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo });
     window.FX.vibrate(20);
   }
-  // offline tap: position + "Var dricker du?" as before, then the outbox (no RPC at all)
+  // no network: safe on this phone at once, no question (lane offline, 1 Jan 2027: a cellar has no GPS either, and the tap was
+  // lost after 15 s). The place comes after, if the phone finds one. No place = the beer counts with no pin.
   function queueBeer() {
-    setBusy(true);
-    tapPos().then(askWhere, noGpsSpot).then(function (spot) {
-      if (!spot || spot._skip) { if (!spot) toast(t("whereCancel"), { id: "where" }); return; }
-      x8Keep(spot, !!spot._nopin || !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()));
-    }, locError).catch(function () {}).then(function () { setBusy(false); tickCooldown(); });
+    var at = Date.now(), ghost = !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
+    x8Kept(res, at); tickCooldown();
+    if (res.ok) tapPos().then(function (pos) { return askWhere(pos, true); }).then(function (spot) { window.OUTBOX.place(res.id, spot); }).catch(function () {});
   }
   // X8 flush → one queued beer. Answers { kind: ok | refused | cooldown | net | skip, wait }.
   function x8Send(q) {
@@ -440,7 +438,7 @@
   function beerTap() {
     if (!LIVE) { toast(t("soonToast"), { id: "soon" }); return; }
     if (PN.s.busy || cooldownLeft() > 0) return;
-    if (navigator.onLine === false) { window.FX.unlock(); if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); } queueBeer(); return; }
+    if (X8 ? X8.off() : navigator.onLine === false) { window.FX.unlock(); if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); } queueBeer(); return; }
     if (!PN.s.authed) { toast(t("connecting"), { id: "auth" }); signIn().then(function () { if (PN.s.authed) beerTap(); }); return; }   // ⚡ the 1st action makes the account
     window.FX.unlock();
     if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); }
@@ -454,15 +452,17 @@
       var before = U.drinks(PN.s.meState || myBeer() || {});
       beerPending();
       try { if (window.MYCOUNT && window.MYCOUNT.early) window.MYCOUNT.early(before + 1); } catch (e) {}   // I-104: the count + burst at once
-      var sentAt = Date.now();
+      var sentAt = Date.now(), wrote = window.OUTBOX.begin({ lat: spot.lat, lng: spot.lng, precise: spot.precise, home: spot.home, noPlace: spot._nopin, ghost: ghost, at: sentAt });   // on paper before it goes out
       return postBeer(spot, ghost)
         .then(function (res) {
           var r = res.r;
           if (r.error) {
-            if (X8 && X8.isNet(r.error, r.status)) { x8Keep(spot, ghost, sentAt, sentAt); return; }   // x8: no signal → the outbox, not a red toast
+            if (X8 && X8.isNet(r.error, r.status)) { x8Kept(window.OUTBOX.keep(wrote), sentAt); return; }   // x8: no signal → the outbox, not a red toast
+            window.OUTBOX.end(wrote);
             beerSay(U.errCode(r.error) === "outside_sweden" ? t("outsideServer") : errMsg(r.error, t("postFail")), { err: true, ms: 6000 });
             return;
           }
+          window.OUTBOX.end(wrote);
           var d = parseData(r.data);
           if (d.accepted === false) {
             saveNight(d, false);
@@ -497,7 +497,7 @@
     if (q) {
       // nightfix: the "sent" line REPLACES the "Skickas när du har täckning" line of the same tap (calm2 dropped it as a 2nd toast
       // when the signal came back within 8 s, so the stale "will be sent" line was the last word)
-      if (!big) uiTry("toast", function () { document.querySelectorAll("#toasts .x8-q").forEach(function (x) { x.remove(); }); toast(X8.say("x8.sent", { time: X8.hhmm(q.at) }) + " · " + text, { cls: cls, ms: 6000, upd: 1 }); });
+      if (!big && !q.quiet) uiTry("toast", function () { document.querySelectorAll("#toasts .x8-q").forEach(function (x) { x.remove(); }); toast(X8.say("x8.sent", { time: X8.hhmm(q.at) }) + " · " + text, { cls: cls, ms: 6000, upd: 1 }); });
       if (ghost && !res.v2) rpc("stop_beer").then(function () { refresh(); });
       mods("onBeerAccepted", d, { precise: !!spot.precise, ghost: ghost, total: total, queued: true });
       refresh();

@@ -125,7 +125,7 @@
     if (me.expires_at) m.expires = Date.parse(me.expires_at) || nightEnd();
     else if (!m.expires) m.expires = nightEnd();
     var w = me.wait_seconds | 0;
-    m.lastTap = w > 0 ? Date.now() + w * 1000 - U.COOLDOWN_MS : 0;
+    m.lastTap = Math.max(w > 0 ? Date.now() + w * 1000 - U.COOLDOWN_MS : 0, window.OUTBOX ? window.OUTBOX.tapAt("") : 0);   // lane offline: a beer that waits on this phone has its wait too
     U.ls.setJSON("olnu.night", m);
     tickCooldown();
     undoSync(me);
