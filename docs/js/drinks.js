@@ -119,7 +119,12 @@
   function take(kind, o) {
     o = o || {};
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
-    if (!PN.s.authed) { toast(I.t("connecting"), { id: "auth" }); PN.signIn().then(function () { if (PN.s.authed) take(kind, o); }); return true; }
+    if (!PN.s.authed) {   // lane offline: no answer to the sign-in in 5 s = the drink is kept with the time of the tap, never lost
+      toast(L("Ansluter… Drycken räknas strax.", "Connecting… Your drink counts in a moment."), { id: "auth" });
+      if (W.X8 && W.X8.signWait && W.OUTBOX) W.X8.signWait(PN.signIn(), function () { take(kind, o); }, function (at) { var r = W.OUTBOX.add({ kind: kind, noPlace: true, at: at }); if (r.ok) X().set(at + OTHER_MS); toast(r.text, { id: "dk", ms: 7000, cls: "x8-q", action: r.undo || null, urgent: 1 }); repaint(); });
+      else PN.signIn().then(function () { if (PN.s.authed) take(kind, o); });
+      return true;
+    }
     if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
     if (!W.OUTBOX && U.ls.getJSON(HKEY, null)) { toast(I.t("otherQueued"), { id: "dk", ms: 6000 }); return false; }   // one drink waits for the net already
     try { W.FX.unlock(); } catch (e) {}
@@ -132,7 +137,10 @@
       if (hold !== h) return;   // "Ångra" was faster than the GPS
       if (!s) { off(function () { toast(I.t("whereCancel"), { id: "where" }); }); return; }
       if (now) placed(h, s); else start(kind, o, s);
-    }, function (e) { off(function () { PN.locError(e); }); }).catch(function () { off(function () { toast(I.t("postFail"), { err: true }); }); });
+    }, function (e) {
+      if (now && W.OUTBOX && offline()) return;   // lane offline: a cellar has no GPS either. deliver() keeps it with no place after the 5 s of "Ångra"
+      off(function () { PN.locError(e); });
+    }).catch(function () { off(function () { toast(I.t("postFail"), { err: true }); }); });
     return true;
   }
   function placed(h, s) {
