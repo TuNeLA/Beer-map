@@ -69,7 +69,7 @@
     se: "Stockholm", fi: "Helsinki Mariehamn", no: "Oslo Longyearbyen Jan_Mayen", dk: "Copenhagen Faroe Faeroe", ee: "Tallinn", de: "Berlin Busingen", at: "Vienna",
     ch: "Zurich", ua: "Kyiv Kiev Uzhgorod Zaporozhye",
     ru: "Moscow Kaliningrad Samara Volgograd Saratov Astrakhan Ulyanovsk Kirov Yekaterinburg Omsk Novosibirsk Barnaul Tomsk Novokuznetsk Krasnoyarsk Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Magadan Sakhalin Srednekolymsk Kamchatka Anadyr",
-    by: "Minsk", rs: "Belgrade", me: "Podgorica", mk: "Skopje", ba: "Sarajevo", ge: "Tbilisi", am: "Yerevan", md: "Chisinau",
+    by: "Minsk", rs: "Belgrade", me: "Podgorica", mk: "Skopje", ba: "Sarajevo", ge: "Tbilisi", am: "Yerevan", md: "Chisinau", bg: "Sofia", ro: "Bucharest", gr: "Athens", cy: "Nicosia Famagusta",
     kz: "Almaty Qyzylorda Qostanay Kostanay Aqtobe Aqtau Atyrau Oral", kg: "Bishkek", et: "Addis_Ababa", er: "Asmara Asmera", eg: "Cairo",
     cn: "Shanghai Urumqi Chongqing Harbin", hk: "Hong_Kong", mo: "Macau", tw: "Taipei", sg: "Singapore", my: "Kuala_Lumpur Kuching", vn: "Ho_Chi_Minh Saigon",
     id: "Jakarta Pontianak Makassar Jayapura", ph: "Manila", bn: "Brunei", kr: "Seoul", kp: "Pyongyang", mn: "Ulaanbaatar Hovd Choibalsan", bt: "Thimphu Thimbu",
@@ -145,11 +145,11 @@
     { card: "renri", a: ["L+6", 12], b: ["L+7", 5], prio: 55 },   // day 7 = everybody's birthday
     { card: "lanternfest", a: ["L+14", 12], b: ["L+15", 5], prio: 65 },
     /* February to June */
-    { key: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.no.dk.ee:sv.fi.nb.nn.no.da.et", prio: 50, look: ["semla", "semla", "semla"] },
-    { sign: "semla", a: ["W-47", 5], b: ["W-46", 5], at: "se.fi.no.dk.ee" }, { card: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.no.dk.ee:sv.fi.nb.nn.no.da.et", prio: 50 },
+    { key: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.ee:sv.fi.et", prio: 50, look: ["semla", "semla", "semla"] },
+    { sign: "semla", a: ["W-47", 5], b: ["W-46", 5], at: "se.fi.ee" }, { card: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.ee:sv.fi.et", prio: 50 },
     { key: "heart", a: ["2-14", 5], b: ["2-15", 5], prio: 50, look: ["hearts", "heart", "heart"] },
-    { sign: "heart", a: ["2-14", 5], b: ["2-15", 5] }, { card: "heart", a: ["2-14", 5], b: ["2-15", 5], prio: 50 },
-    { sign: "easter", a: ["W-3", 15], b: ["W+2", 0], at: QUIET },
+    { sign: "heart", a: ["2-14", 5], b: ["2-15", 5], at: QUIET }, { card: "heart", a: ["2-14", 5], b: ["2-15", 5], prio: 50 },
+    { sign: "easter", a: ["W-3", 15], b: ["W+2", 0], at: QUIET + ".ru.by.ua.rs.me.mk.ge.am.md.bg.ro.gr.cy.et.er" },   // the Orthodox Easter is later
     { key: "valborg", a: ["4-30", 0], b: ["5-1", 0], who: SF, prio: 60, look: ["cap", "valborg", "valborg"] },
     { map: "fire", a: ["4-30", 18], b: ["5-1", 1], at: "se.fi" },
     { key: "midsummer", a: ["M+0", 0], b: ["M+2", 0], who: SF, prio: 60, look: ["crown", "midsummer", "midsummer"] },

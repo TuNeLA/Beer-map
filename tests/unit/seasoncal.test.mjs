@@ -62,12 +62,13 @@ test("the Lunar New Year 2027: eve 5 February; Korea and Mongolia one day later 
 });
 test("Fettisdagen and 14 February", () => {
   assert.equal(look("2027-02-09T04:59"), "/"); assert.equal(look("2027-02-09T05:00"), "semla/semla"); assert.equal(look("2027-02-10T05:00"), "/"); assert.equal(look("2028-02-29T12:00"), "semla/semla", "2028: on the leap day"); assert.equal(look("2027-02-09T12:00", "America/New_York", ["en"]), "/"); assert.equal(signs("2027-02-09T12:00", "Europe/Stockholm", "FR"), "");
+  assert.equal(look("2027-02-09T12:00", "Europe/Copenhagen", ["da"]), "/", "in Denmark and Norway the buns come on the Sunday before"); assert.equal(look("2027-02-09T12:00", "Europe/Tallinn", ["et"]), "semla/semla");
   assert.equal(look("2027-02-14T12:00"), "hearts/heart"); assert.equal(look("2027-02-14T12:00", "Asia/Tokyo", ["ja"]), "hearts/heart"); assert.equal(look("2027-02-15T05:00"), "/");
 });
 test("the rest of the year keeps its signs, and only where they belong", () => {
   const want = [["2027-01-01T00:00", "year"], ["2027-01-03T23:59", "year"], ["2027-01-04T00:00", ""], ["2027-03-25T14:59", ""], ["2027-03-25T15:00", "easter"], ["2027-03-29T23:00", "easter"], ["2027-03-30T00:00", ""], ["2027-06-24T12:00", ""], ["2027-06-25T12:00", "maypole"], ["2027-06-26T12:00", "maypole"], ["2027-08-06T20:00", ""], ["2027-08-07T20:00", "moon"], ["2027-08-15T20:00", ""],
     ["2027-08-28T20:00", "moon"], ["2027-10-29T20:00", "pumpkin"], ["2027-11-01T04:00", "pumpkin"], ["2027-11-28T12:00", "advent"], ["2027-11-29T12:00", ""], ["2027-12-13T12:00", "lucia"], ["2027-12-24T12:00", ""]];
-  for (const [i, s] of want) assert.equal(signs(i), s, i); assert.equal(signs("2027-06-25T12:00", "Asia/Tokyo", "", ["ja"]), "", "no maypole in Tokyo"); assert.equal(signs("2027-06-25T12:00", "Asia/Tokyo", "SE", ["ja"]), "maypole", "a Japanese guest who looks at Ludvika sees it"); assert.equal(signs("2027-10-30T20:00", "Asia/Riyadh", "", ["ar"]), "");
+  for (const [i, s] of want) assert.equal(signs(i), s, i); assert.equal(signs("2027-06-25T12:00", "Asia/Tokyo", "", ["ja"]), "", "no maypole in Tokyo"); assert.equal(signs("2027-06-25T12:00", "Asia/Tokyo", "SE", ["ja"]), "maypole", "a Japanese guest who looks at Ludvika sees it"); assert.equal(signs("2027-10-30T20:00", "Asia/Riyadh", "", ["ar"]), ""); assert.equal(signs("2027-03-28T12:00", "Europe/Belgrade", "RS", ["sr"]), "", "Easter in Serbia is on 2 May"); assert.equal(signs("2027-03-28T12:00", "Europe/Athens", "", ["el"]), "");
 });
 test("the countdown: everybody at New Year, the Old New Year in Moscow, the Lunar New Year in Shanghai and Seoul", () => {
   const m = (i, tz, l) => { const e = C.me(tz, l), q = C.midnight(C.msOf(i, tz), e); return [new Date(q.ms).toISOString().slice(0, 16), q.id, (q.ms - q.from) / 36e5].join(); };
