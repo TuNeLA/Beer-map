@@ -55,9 +55,9 @@ const tapSkip = (page) => page.evaluate(() => { const b = [...document.querySele
       ok(p0.card && !p0.intro && /PintsNow/.test(p0.txt) && /Live ölkarta/.test(p0.txt) && !/Installera appen/.test(p0.txt), "S5 iPhone " + w + ": first open = the pitch, before the guide and the intro", { card: p0.card, intro: p0.intro, t: p0.txt.slice(0, 80) });
       await page.click("#ux-inst .mn-inst-next").catch(() => {}); await wait(page, 400);
       const r = await inst(page);
-      ok(r.card && !r.intro, "S5 iPhone " + w + ": Fortsätt → 'Installera appen' before the intro (no tour behind it)", { card: r.card, intro: r.intro });
-      ok(r.steps === 3 && /Dela/.test(r.txt) && /Lägg till på hemskärmen/.test(r.txt) && /Installera appen/.test(r.txt), "S5 iPhone " + w + ": 3 steps Dela → Lägg till på hemskärmen → Lägg till", r.txt.slice(0, 160));
-      ok(/notiser bara när appen ligger på hemskärmen/.test(r.txt), "S5 iPhone " + w + ": one line says push only works when installed");
+      ok(r.card && !r.intro, "S5 iPhone " + w + ": Fortsätt → the guide before the intro (no tour behind it)", { card: r.card, intro: r.intro });
+      ok(r.steps === 3 && /Dela/.test(r.txt) && /Lägg till på hemskärmen/.test(r.txt) && /Lägg PintsNow på hemskärmen/.test(r.txt), "S5 iPhone " + w + ": 3 steps Dela → Lägg till på hemskärmen → Lägg till", r.txt.slice(0, 160));
+      ok(/Notiser på iPhone kräver att appen ligger på hemskärmen/.test(r.txt), "S5 iPhone " + w + ": one line says push only works when installed");   // lane start: it is the lead now (R11-start 6.4)
       ok(r.skip && r.skipSmall, "S5 iPhone " + w + ": a small text link 'Fortsätt utan att installera'", { skip: r.skip, small: r.skipSmall });
       ok(r.wide === 0, "S5 iPhone " + w + ": nothing wider than the screen", r.wide);
       const em = await page.evaluate(() => /\p{Extended_Pictographic}/u.test(document.getElementById("ux-inst") ? [...document.querySelectorAll("#ux-inst b, #ux-inst h2, #ux-inst button, #ux-inst small, #ux-inst p")].map((e) => e.textContent).join(" ") : "x"));
