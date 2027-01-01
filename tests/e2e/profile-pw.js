@@ -64,14 +64,16 @@ const prof = (page) => page.evaluate(() => {
   const vis = (sel) => { const e = pg && pg.querySelector(sel); return !!(e && e.getClientRects().length); };
   return { page: !!pg, overlay: !!document.querySelector(".pc-ov"), state: pg ? pg.getAttribute("data-pc") : null,
     name: pg ? (pg.querySelector(".pc-name") || {}).textContent : "", title: (document.getElementById("sheet-title") || {}).textContent || "",
-    text: pg ? pg.innerText.replace(/\s+/g, " ") : "", avSvg: !!(pg && pg.querySelector(".pc-av > svg")), rank: vis(".pc-rank"), medals: vis(".pc-medals .rb, .pc-medals .uni-ribbon"),
-    groups: vis(".pc-groups"), add: vis(".pc-add"), chipOk: vis(".pc-chip.ok"), wait: vis(".pc-chip.wait"), dm: vis(".pc-dm"), inv: vis(".pc-inv"), find: vis(".pc-find"),
+    text: pg ? pg.innerText.replace(/\s+/g, " ") : "", avSvg: !!(pg && pg.querySelector(".pc-av > svg, .fc-her svg, .fc-her .fc-ini")), rank: vis(".pc-rank"), medals: vis(".pc-medals .rb, .pc-medals .uni-ribbon"),
+    groups: vis(".pc-groups"), add: vis(".pc-add"), chipOk: vis(".pc-chip.ok"), skal: vis(".fc-skal:not(.fc-talk)"), come: vis(".fc-come"), wait: vis(".pc-chip.wait"), dm: vis(".pc-dm"), inv: vis(".pc-inv"), find: vis(".pc-find"),
     more: vis(".pc-more-b"), edit: vis(".pc-edit"), unblock: vis(".pc-unblock"), back: !!(document.getElementById("pn-back") && !document.getElementById("pn-back").hidden) };
 });
 const waitPage = (page, st) => page.waitForFunction((st) => { const p = document.querySelector("#sheet-body .pc-page"); return p && (!st || p.getAttribute("data-pc") === st) && !p.hasAttribute("aria-busy"); }, st || null, { timeout: 12000 }).catch(() => {});
 // close the sheet / popup and let SHEETNAV's history unwind land (it would close the next popup or sheet otherwise)
 const closeAll = async (page) => { await page.evaluate(() => { try { if (window.PN && PN.closeSheet) PN.closeSheet(); } catch (e) {} try { window.__map.closePopup(); } catch (e) {} }); await wait(page, 700); };
 const clickJS = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
+// lane card (1 Jan 2027, R4 6.1): a friend who is OUT opens as a small card with the three answers; the rest waits behind "Visa hela profilen"
+const wholeProfile = (page) => page.evaluate(() => { const b = document.querySelector("#sheet-body .fc-more[aria-expanded='false']"); if (b) b.click(); return !!b; });
 const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove())).catch(() => {});
   await page.screenshot({ path: SHOTS + "/" + (WK ? "wk-" : "") + name + ".png" }); };
 
@@ -96,6 +98,8 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     await page.evaluate(() => { const r = [...document.querySelectorAll("#sheet-body .nr-frow")].find((x) => /Lisa/.test(x.textContent)); const m = r && r.querySelector(".nr-fmain"); if (m) m.click(); });
     await waitPage(page);
     let p = await prof(page);
+    ok(P + " Vänner: Lisa is out: the first thing is the answers (Skål, Jag kommer, Skriv), no scroll (lane card)", p.skal && p.come && p.dm && !p.rank, p);
+    await wholeProfile(page); await wait(page, 500); p = await prof(page);
     ok(P + " Vänner: a tap on the name opens the profile page (a sheet, not a small overlay)", p.page && !p.overlay && /Lisa/.test(p.name), p);
     const pp = calls("person_profile").pop();
     ok(P + " Vänner: the page asks person_profile with the friend key (friend_list) or the friendship id", !!pp && (pp[1].p_key === "ik-lisa" || pp[1].p_fid === 11), pp);
@@ -130,7 +134,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
       .filter((e) => e.offsetParent && /Medlemmar/.test(e.textContent) && e.textContent.length < 60).pop(); if (r) r.click(); });
     await page.waitForSelector("#sheet-body .st-tap", { timeout: 12000 }).catch(() => {});
     await page.evaluate(() => { const r = [...document.querySelectorAll("#sheet-body .st-tap")].find((x) => /Oskar/.test(x.textContent)); if (r) r.click(); });
-    await waitPage(page); p = await prof(page);
+    await waitPage(page); await wholeProfile(page); await wait(page, 500); p = await prof(page);
     ok(P + " Medlemmar: a member row opens the profile page", p.page && /Oskar/.test(p.name), p);
     ok(P + " group mate, not a friend: ONE amber 'Lägg till vän' + Skriv / Bjud in / Hitta, no 'Vänner' chip", p.state === "known" && p.add && !p.chipOk && p.dm && p.inv && p.find, p);
     await clickJS(page, "#sheet-body .pc-add"); await wait(page, 700);
@@ -234,6 +238,7 @@ const shot = async (page, name) => { if (!SHOTS) return; await wait(page, 500); 
     // ---------- 12. Tap targets + no page errors ----------
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Lisa", k: "cccccccccccc" }), GID);
     await waitPage(page);
+    await wholeProfile(page); await wait(page, 500);
     const small = await page.evaluate(() => [...document.querySelectorAll("#sheet-body .pc-page button")].filter((b) => b.getClientRects().length).map((b) => { const r = b.getBoundingClientRect(); return { c: b.className, w: Math.round(r.width), h: Math.round(r.height) }; }).filter((x) => x.h < 43.5 || x.w < 43.5));
     ok(P + " every visible button on the page is at least 44 x 44 px", !small.length, small);
     const wide = await page.evaluate(() => { const p = document.querySelector("#sheet-body .pc-page"); return p ? p.scrollWidth - p.clientWidth : 0; });

@@ -1103,7 +1103,7 @@
   /* ---------- Public hooks (called from app.js through mods()) ---------- */
   window.AFTER = {
     holidayOf: holidayOf, holiday: function () { applyHoliday(); }, openNow: openNow, openWrapped: openWrapped, showKebab: showKebab, newsTemplates: newsTemplates, newsCands: newsCands,
-    chatOpen: chatOpen, statusRow: statusRow,
+    chatOpen: chatOpen, statusRow: statusRow, checkOf: checkFor, claimCheck: claim,   // lane card: "Jag kollar läget" on the friend card
     openBakis: function () { openBakis(); },
     init: function (api) {
       A = api;

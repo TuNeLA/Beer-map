@@ -410,7 +410,7 @@
   // "pn.wipe" (not an olnu.* key: account deletion removes those) marks an unfinished wipe: wipeBoot() finishes it on the next start.
   var WIPE_LS = [SNAP, LAST, KEY, "olnu.beerQueue", "olnu.otherQueue", "olnu.warm.d1", "olnu.warm.r1", "olnu.ffNames", "olnu.squadLast",
     "olnu.rallyHeads", "olnu.kingOf", "olnu.newsRanks", "olnu.gact", "olnu.pinFolj", "olnu.pinFolj.last", "olnu.walkMine"];
-  var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
+  var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open|quick)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
   function idbEmpty(name) {
     return new Promise(function (done) {
       var fin = function () { try { indexedDB.deleteDatabase(name); } catch (e) {} done(); };

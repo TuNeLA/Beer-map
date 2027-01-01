@@ -7,11 +7,12 @@
 //   skal   C: "Skålat" in the same frame, back with a text when the server says no; store build; reduced motion; no network
 //   list   D: "Ute nu": friends first, Skål in the row, "Skåla med alla" = one call for each, a failed one goes back alone
 //   push   D: a push opens the card before the first poll; "Jag kommer" says only what is true
+//   more   a friend with only a check-in; a friend at 10+ (care: "Jag kollar läget")
 //   shots  pictures (CARD_SHOTS=<dir>), also on the old code (the same steps)
 // Old code: card, map, skal, list, push FAIL (no Skål in the profile, a list for 3 faces, the button waits for the server).
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
 const pw = require("playwright"), fs = require("fs");
-const PORT = process.argv[2] || 8902, PARTS = (process.argv[3] || "card,map,skal,list,push").split(","), WK = process.argv[4] === "wk";
+const PORT = process.argv[2] || 8902, PARTS = (process.argv[3] || "card,map,skal,list,push,more").split(","), WK = process.argv[4] === "wk";
 const SHOTS = process.env.CARD_SHOTS || "", TAG = process.env.CARD_TAG || "";
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 700))); c ? pass++ : fail++; };
@@ -46,7 +47,7 @@ async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, vp, Object.assign(ua, { reduced: !!o.reduced, lang: o.lang, checkin: false }));
   await ctx.addInitScript(() => { try { localStorage.setItem("olnu.map.ute", "0"); } catch (e) {} });
   if (o.init) await ctx.addInitScript(o.init);
-  const S = { beers: o.beers || scene(), cis: o.cis || CIS, calls: [], skal: o.skal || null, hold: 0, come: o.come || { sent: 1, failed: 0 }, people: {} };
+  const S = { beers: o.beers || scene(), cis: o.cis || CIS, calls: [], skal: o.skal || null, hold: o.hold || 0, come: o.come || { sent: 1, failed: 0 }, people: {} };
   await page.route(/rest\/v1\/rpc\/poll_v2\b/, async (r) => { const at = S.hold; if (at) await new Promise((z) => setTimeout(z, at)); J(r, { v: 2, pins: S.beers, checkins: S.cis, bbox: [59, 14, 61, 17], live_total: 19, me: { beer_count: 3, other_count: 0, wait_seconds: 0 }, server_time: new Date().toISOString() }).catch(() => {}); });
   await page.route(/rest\/v1\/rpc\/live_checkins/, (r) => J(r, S.cis));
   await page.route(/rest\/v1\/rpc\/(skal|skal_v2)$/, async (r) => {

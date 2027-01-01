@@ -649,6 +649,17 @@ self.addEventListener("pushsubscriptionchange", function (e) {
   }).catch(function () {}));
 });
 
+// lane card (1 Jan 2027, R4 6.2): who and where a push about ONE friend is about ("Erik på Pitchers", 21:04), so that the app can show
+// the friend card before its map and its first poll are ready. From who / bar when the server sends them, else from the digest
+// line dg. It waits in Cache "olnu-pending" ./__quick and is never written in the address (js/friendcard.js reads + removes it).
+function ntfQuick(d) {
+  var id = (String(d.url || "").match(/[?&]focus=(\d{1,18})(&|$)/) || [])[1], g = String(d.dg || ""), who = d.who, bar = d.bar, m;
+  if (!id) return null;
+  if (!who && (m = /^(.{1,40}?) på (?!\d+ öl)(.{1,60})$/.exec(g))) { who = m[1]; bar = m[2]; }
+  else if (!who && (m = /^(.{1,40}) är ute$/.exec(g) || /^Kolla läget med (.{1,40})$/.exec(g))) who = m[1];
+  if (!who) return null;
+  return { id: id, who: String(who).slice(0, 40), place: String(bar || "").slice(0, 60), since: (String(d.body || "").match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/) || [""])[0] };
+}
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
@@ -664,7 +675,7 @@ self.addEventListener("push", function (e) {
     data: { url: d.url || "./", rally_id: d.rally_id != null ? String(d.rally_id) : null, at: Date.now() }
   };
   // ntf v2: kind + variant (log), event time, a picture for film (only our own ./icons/*.png), one updating notice per night.
-  opts.data.k = String(d.k || "").slice(0, 16); opts.data.v = String(d.v || "").slice(0, 24);
+  opts.data.k = String(d.k || "").slice(0, 16); opts.data.v = String(d.v || "").slice(0, 24); opts.data.q = ntfQuick(d);
   if (typeof d.image === "string" && /^\.\/icons\/[\w.-]+\.png(\?v=\w+)?$/.test(d.image)) opts.image = d.image;
   if (isFinite(d.ts) && +d.ts > 0) opts.timestamp = +d.ts;
   if (d.fold && d.fold.key && d.fold.line) {
@@ -691,7 +702,7 @@ self.addEventListener("push", function (e) {
       opts.data.lines = lines; opts.data.n = n; opts.data.line = String(d.stack.line);
       opts.data.buzz = od.buzz || 0;
       if (n > 1 && d.stack.title) { title = String(d.stack.title).replace("{n}", n); opts.body = lines.join("\n"); }
-      if (n > 1 && d.fold) { opts.data.url = "/"; opts.actions = []; opts.data.acts = {}; }   // ntf v2: a folded night opens the map
+      if (n > 1 && d.fold) { opts.data.url = /^ute-/.test(String(d.fold.key)) ? "/?ute=1" : "/"; opts.actions = []; opts.data.acts = {}; opts.data.q = null; }   // ntf v2: a folded night opens the map; lane card: 2+ friends out = the list "Ute nu" (Skål in each row)
     }).catch(function () {});
   }).then(function () {
     if (d.renotify && opts.tag) {
@@ -735,6 +746,10 @@ self.addEventListener("notificationclick", function (e) {
     var rel = raw.charAt(0) === "/" ? "." + raw : raw;
     target = new URL(rel, self.registration.scope).href;
   } catch (err) { target = self.registration.scope; }
+  // lane card: the friend of this push, for the card that stands before the map (beside the opening: nothing waits for it)
+  if (data.q && data.q.id && new RegExp("[?&]focus=" + data.q.id + "(&|$)").test(target)) e.waitUntil(caches.open("olnu-pending").then(function (cc) {
+    return cc.put("./__quick", new Response(JSON.stringify({ id: data.q.id, who: data.q.who, place: data.q.place, since: data.q.since, at: Date.now() })));
+  }).catch(function () {}));
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
       var c = list[i];

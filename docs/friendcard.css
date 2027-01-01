@@ -52,9 +52,9 @@ button.fc-w::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:
 .fc-w b{font-weight:600;color:var(--ds-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fc-w b+span{flex:0 0 auto}
 .fc-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--ds-green)}
-.fc-line.off .fc-w{color:var(--ds-muted)}
-.fc-line.say .fc-w{color:var(--ds-green-t);font-weight:600;animation:fcSay var(--m-4) var(--e-in)}
-.fc-line.say.bad .fc-w{color:var(--ds-amber-t)}
+#sheet-body .fc-line.off .fc-w{color:var(--ds-muted)}
+#sheet-body .fc-line.say .fc-w{color:var(--ds-green-t);font-weight:600;animation:fcSay var(--m-4) var(--e-in)}
+#sheet-body .fc-line.say.bad .fc-w{color:var(--ds-amber-t)}
 .fc-say-i{display:inline-flex;flex:0 0 auto}.fc-say-i .pi,.fc-say-i svg{width:18px;height:18px}
 @keyframes fcFade{from{opacity:0}to{opacity:1}}
 @keyframes fcSay{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -75,7 +75,6 @@ button.fc-w::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:
 #sheet-body .pc-page.fc .fc-b.fc-hint{border:2px solid var(--ds-amber)}
 
 /* under the answers: the whole profile, and "Lägg till" for a group mate who is not a friend yet */
-.fc-foot:not(:has(.fc-more,.pc-friend>*)){display:none}
 .fc-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2,8px);width:100%;min-height:44px}
 #sheet-body .fc-more{display:flex;align-items:center;gap:var(--sp-1,4px);min-height:44px;margin:0 auto;padding:0 var(--sp-3,12px);border:0;background:transparent;color:var(--ds-text-2);font:600 var(--fs-14,14px)/20px var(--ds-sans,inherit);cursor:pointer}
 .fc-more .pi,.fc-more svg{width:18px;height:18px;transition:transform var(--m-4) var(--e-std)}
@@ -90,6 +89,12 @@ button.fc-w::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:
 .pc-page.fc .pc-hero{position:static;padding:0;justify-content:center;animation:fcFade var(--m-4) var(--e-in)}   /* "..." stands at the top right of the page */
 .pc-hero .pc-chip.ok{min-height:28px;padding:0 var(--sp-3,12px);border-radius:var(--r-pill,999px);font-size:var(--fs-14,14px)}
 .pc-hero .pc-chip.ok .pi{width:16px;height:16px}
+/* one amber button on a page: a group mate who is not my friend yet has "Lägg till vän" */
+#sheet-body .pc-page.fc:has(.pc-full .pc-add) .fc-b.fc-talk{background:var(--ds-raised);color:var(--ds-text);border-color:var(--ds-border-2)}
+/* "Knuffa" from js/gw.js looks like the other rows here */
+.pc-acts .gw-fr{margin:0}.pc-acts .gw-fr-t{display:none}
+#sheet-body .pc-page.fc .pc-acts .gw-knuff{display:flex;align-items:center;justify-content:flex-start;gap:var(--sp-3,12px);width:100%;min-height:48px;padding:0 var(--sp-4,16px);border:1px solid var(--ds-border-2);border-radius:var(--r-md,12px) !important;background:var(--ds-card);color:var(--ds-text);font:600 var(--fs-16,16px)/22px var(--ds-sans,inherit)}
+.pc-acts .gw-knuff .pi{width:20px;height:20px;color:var(--ds-amber-t)}
 /* a normal sheet (the whole profile, or a friend who is not out): the name stands in the sheet's own title, once */
 html:not(.fc-map) .pc-page.fc .fc-name{display:none}
 
@@ -142,12 +147,17 @@ html.fc-map .pc-page{touch-action:none}
   -webkit-tap-highlight-color:transparent;transition:transform var(--m-2) var(--e-std),background-color var(--m-4) var(--e-std),color var(--m-4) var(--e-std)}
 #sheet-body .fl-go:active{transform:scale(.96)}
 .fl-go .pi,.fl-go svg{width:18px;height:18px}
-#sheet-body .fl-go.done{border-color:transparent;background:transparent;color:var(--ds-green-t);opacity:1;cursor:default}
+#sheet-body .fl-go.done{padding:0 var(--sp-1,4px);border-color:transparent;background:transparent;color:var(--ds-green-t);opacity:1;cursor:default}
 #sheet-body .fl-go.fl-plain{border-color:var(--ds-border-2);background:var(--ds-raised);color:var(--ds-text)}
 .fl-empty{margin:0;padding:var(--sp-4,16px);text-align:center;color:var(--ds-muted);font:400 var(--fs-16,16px)/24px var(--ds-sans,inherit)}
 
+/* "Erik skålar med dig": the face of the one who says it */
+.toast.t-face::before{content:none !important}
+.toast.t-face>.fc-face{flex:0 0 40px;width:40px;height:40px;box-shadow:0 0 0 2px var(--ds-amber)}
+.toast.t-face .fc-ini{font-size:var(--fs-22,22px)}
+
 @media (prefers-reduced-motion:reduce){
-  .fc-pin,.fc-line.say .fc-w,.pc-page.fc .pc-hero{animation:none}
+  .fc-pin,#sheet-body .fc-line.say .fc-w,.pc-page.fc .pc-hero{animation:none}
   .fc-stage,#sheet-body .fc-b,#sheet-body .fl-go,.fc-more .pi,.fc-more svg{transition:none}
   #sheet-body .fc-b:active,#sheet-body .fl-go:active{transform:none}
 }

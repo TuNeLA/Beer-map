@@ -24,24 +24,24 @@
   function left(fr) { return fr.filter(function (x) { return act(x) === "skal"; }); }
   // the friends who are out now, newest first (never by the number of drinks)
   function out() {
-    return F().outList().map(function (b) { return { name: b.friend_name, b: b }; }).sort(function (p, q) { return String(q.b.created_at || "") > String(p.b.created_at || "") ? 1 : -1; });
+    var l = F().outList().map(function (b) { return { name: b.friend_name, b: b }; }), names = {}; l.forEach(function (x) { names[x.name] = 1; });
+    ((PN.s && PN.s.checkins) || []).forEach(function (c) { if (c && c.is_friend && !c.is_mine && c.name && !names[c.name]) { names[c.name] = 1; l.push({ name: c.name, ci: c }); } });   // drives or drinks water: checked in, no pin
+    return l.sort(function (p, q) { return String((q.b || q.ci).created_at || "") > String((p.b || p.ci).created_at || "") ? 1 : -1; });
   }
   function goBtn(x) {
     var b = mk("button", "fl-go"); paintGo(b, x);
     b.addEventListener("click", function () {
       var a = act(x);
       if (a === "skal") send(x, b.closest(".fl-row"), false);
-      else if (a === "check" || a === "write") W.DM.openWith(x.b ? { p_pin: String(x.b.id) } : { p_key: keyOf(x.name) }, x.name, b);
+      else if (x.b) W.DM.openWith({ p_pin: String(x.b.id) }, x.name, b);
+      else F().keyFor(x.name).then(function (k) { if (k) W.DM.openWith({ p_key: k }, x.name, b); else openCard(x); });   // a friend with only a check-in has no pin
     });
     try { if (W.FX && W.FX.hapticTrigger) W.FX.hapticTrigger(b); } catch (e) {}
     return b;
   }
-  function keyOf(name) {   // a friend with only a check-in has no pin: the friend key of the avatar cache (friends first)
-    var k = null; try { W.AVATAR._caches().forEach(function (c) { var p = c && c.byName && c.byName[name]; if (!k && p && p.k && !p.is_me) k = p.k; }); } catch (e) {} return k;
-  }
   function paintGo(b, x) {
     var a = act(x), n = x.name;
-    b.className = "fl-go" + (a === "skaled" ? " done" : a === "skal" ? "" : " fl-plain"); b.disabled = a === "skaled"; b.hidden = !a || (a === "write" && !x.b && !keyOf(n));
+    b.className = "fl-go" + (a === "skaled" ? " done" : a === "skal" ? "" : " fl-plain"); b.disabled = a === "skaled"; b.hidden = !a;
     b.innerHTML = a === "skaled" ? ic("check") + "<span>" + esc(L("Skålat", "Cheered")) + "</span>" : a === "skal" ? ic(store() ? "hand" : "cheers") + "<span>" + esc(L("Skål", "Cheers")) + "</span>" :
       "<span>" + esc(a === "check" ? L("Hör av dig", "Check in") : L("Skriv", "Message")) + "</span>";
     b.setAttribute("aria-label", a === "skaled" ? L("Du har skålat med ", "You said cheers to ") + n : a === "skal" ? L("Skåla med ", "Cheers to ") + n : a === "check" ? L("Hör av dig till ", "Check on ") + n : L("Skriv till ", "Message ") + n);
@@ -49,7 +49,7 @@
   function sub(x, bad) {
     var l = F().lineOf(x.b || null, x.ci), s = mk("small", bad ? "bad" : "");
     if (bad) { s.textContent = bad; return s; }
-    s.appendChild(mk("span", null, esc(l ? l.place : ""))); if (l && l.since) s.appendChild(mk("span", null, "· " + esc(l.since)));
+    s.appendChild(mk("span", null, esc(l ? l.place : ""))); if (l && l.since) { s.appendChild(document.createTextNode(" ")); s.appendChild(mk("span", null, "· " + esc(l.since))); }
     return s;
   }
   function row(x, cls) {
@@ -57,18 +57,19 @@
     av.setAttribute("aria-hidden", "true"); if (x.b) r.setAttribute("data-id", String(x.b.id));
     t.appendChild(mk("b", null, esc(x.name))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
     m.setAttribute("aria-label", x.name + (l ? ", " + l.place + ", " + l.since : "") + ". " + L("Visa profil", "Show profile"));
-    m.addEventListener("click", function () { if (x.b && F().open(x.b, { from: "list" })) return; if (W.PROFCARD) W.PROFCARD.open({ name: x.name, is_me: false, live: true }); });
+    m.addEventListener("click", function () { openCard(x); });
     r.appendChild(m); r.appendChild(goBtn(x)); r._x = x;
     if (x.b && x.b.i_skaled && PN.skalfx) PN.skalfx.row(av, true);
     return r;
   }
+  function openCard(x) { if (x.b && F().open(x.b, { from: "list" })) return; if (W.PROFCARD) W.PROFCARD.open({ name: x.name, ci: 1, is_me: false, live: true }); }
   // one skål from a row. silent = a later one of "alla": one clink for one tap
   function send(x, r, silent) {
     if (!x.b) return Promise.resolve(false);
     return PN.skalSend(x.b, { calm: true, silent: silent, wait: function () { var g = r && r.querySelector(".fl-go"); if (g) { g.disabled = true; g.querySelector("span").textContent = L("Skickar…", "Sending…"); } } }).then(function (q) {
       if (q.b) x.b = q.b;
       if (q.ok || q.why === "done" || !r) return q.ok;
-      var s = r.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, PN.skalText(q)));
+      var s = r.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, PN.skalText(q, true)));
       paintGo(r.querySelector(".fl-go"), x);
       return false;
     });

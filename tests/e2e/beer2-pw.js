@@ -128,6 +128,8 @@ const closeAll = (page) => page.evaluate(() => { try { if (window.PROFCARD) wind
     // ---------- 3. A friend's favourite beers on the person card ----------
     ({ ctx, page, errs, calls } = await open(browser, { favsFor: [{ slot: 1, beer: BEER }, { slot: 3, beer: BEER2 }] }));
     await page.evaluate((g) => window.PROFCARD.open({ g: { id: g, name: "Ludvika Lager" }, name: "Lisa", k: "cccccccccccc", is_me: false, live: true, n: 2 }), GID);
+    await page.waitForSelector(".pc-page:not([aria-busy]) .fc-more", { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => { const b = document.querySelector("#sheet-body .fc-more[aria-expanded='false']"); if (b) b.click(); });   // lane card (1 Jan 2027): Lisa is out, the favourites are behind "Visa hela profilen"
     await page.waitForSelector(".pc-card .bl-pcf .bl-pcf-t", { timeout: 15000 }).catch(() => {});
     await wait(page, 400);
     const c1 = await page.evaluate(() => {

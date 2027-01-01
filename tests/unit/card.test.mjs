@@ -17,9 +17,18 @@ test("who: the pin by its id; an id that is gone is NOT looked up by name (an ot
   assert.equal(F.pinOf({ pin: "99", name: "Erik" }, beers), null);
 });
 test("who: by name only when exactly one live friend has it (two friends called Erik = no guess)", () => {
-  assert.equal(F.pinOf({ name: " lisa " }, [pin(1, "Erik"), pin(2, "Lisa")]).id, 2);
-  assert.equal(F.pinOf({ name: "Erik" }, [pin(1, "Erik"), pin(3, "Erik")]), null);
-  assert.equal(F.pinOf({ name: "Erik", live: false }, [pin(1, "Erik")]), null, "the row says this Erik is not out");
+  assert.equal(F.pinOf({ key: "k1", name: " lisa " }, [pin(1, "Erik"), pin(2, "Lisa")]).id, 2);
+  assert.equal(F.pinOf({ key: "k1", name: "Erik" }, [pin(1, "Erik"), pin(3, "Erik")]), null);
+  assert.equal(F.pinOf({ key: "k1", name: "Erik", live: false }, [pin(1, "Erik")]), null, "the row says this Erik is not out");
+});
+test("who: a stranger with my friend's name never shows my friend's place (a chat, a friend request, an other group)", () => {
+  const ida = [pin(1, "Ida", { shared_groups: [{ id: "g1", name: "A" }] })];
+  assert.equal(F.pinOf({ g: { id: "d9", dm: true }, name: "Ida", noMsg: true, live: true }, ida), null, "a chat with an other Ida");
+  assert.equal(F.pinOf({ fid: 5, name: "Ida" }, ida), null, "a friend request from an other Ida");
+  assert.equal(F.pinOf({ g: { id: "g2" }, k: "x", name: "Ida" }, ida), null, "Ida in a group that my friend Ida is not in");
+  assert.equal(F.pinOf({ g: { id: "g1" }, k: "x", name: "Ida" }, ida).id, 1, "the group we share");
+  assert.equal(F.pinOf({ g: { id: "d1", dm: true }, friends: true, name: "Ida", noMsg: true }, ida).id, 1, "the chat with my friend Ida");
+  assert.equal(F.ciOf({ fid: 5, name: "Ida" }, [{ name: "Ida", is_friend: true, bar_name: "X" }]), null);
 });
 test("who: never my own pin, a demo pin or a stranger", () => {
   assert.equal(F.pinOf({ pin: "1", name: "Anton" }, [pin(1, null, { is_mine: true })]), null);
@@ -38,7 +47,7 @@ test("what: only the area is known = no 'Jag kommer' (where to?)", () => {
 test("what: 10 drinks or more = no Skål, 'Hör av dig' (care)", () => {
   assert.equal(F.plan({ pin: true, precise: true, n: 9, write: true }).main, "skal");
   const p = F.plan({ pin: true, precise: true, n: 10, write: true });
-  assert.equal(p.main, "check"); assert.equal(p.write, false, "not two chat buttons");
+  assert.equal(p.main, "check"); assert.equal(p.write, false, "not two chat buttons"); assert.equal(p.care, true, "the card offers 'Jag kollar läget'");
 });
 test("what: at home, not out, or only checked in = no Skål and no 'Jag kommer' (the server takes none)", () => {
   for (const s of [{ home: true, pin: true, precise: true, write: true }, { write: true }, { ci: true, write: true }]) { const p = F.plan(s); assert.equal(p.main, "write"); assert.equal(p.come, false); }

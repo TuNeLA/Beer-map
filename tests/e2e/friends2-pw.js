@@ -112,17 +112,18 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
     for (const [gid, s] of Object.entries(STATES)) {
       await page.evaluate((gid) => window.PROFCARD.open({ g: { id: gid, name: "Ludvika Lager" }, name: "Enberg", k: "kenberg00000", live: true, n: 2 }), gid);
       // lane profile (13 Dec): the profile page draws ONE friend control itself (.pc-add button / .pc-chip), the I-89 need stays
-      await page.waitForSelector(".pc-page:not([aria-busy]) .pc-friend > *", { timeout: 6000 }).catch(() => null);
+      // lane card (1 Jan 2027, R4 6.1): "Vänner" was a big box that looked like a button; now a friend has a small "Vän" chip beside the rank
+      await page.waitForSelector(".pc-page:not([aria-busy]) .pc-friend > *, .pc-page:not([aria-busy]) .pc-hero .pc-chip.ok", { timeout: 6000 }).catch(() => null);
       await wait(page, 300);
       const c = await page.evaluate(() => {
-        const el = document.querySelector(".pc-friend .pc-chip, .pc-friend .pc-add"), act = document.querySelector(".pc-acts .pc-act");
+        const el = document.querySelector(".pc-friend .pc-chip, .pc-friend .pc-add, .pc-hero .pc-chip.ok"), act = document.querySelector(".pc-acts .pc-act");
         if (!el) return null;
         const b = el.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(el);
         const t = rg.getBoundingClientRect(), a = act ? act.getBoundingClientRect() : null;
-        return { text: el.textContent.trim(), dy: Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2), dx: Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2), h: b.height, w: b.width, actH: a ? a.height : null, actW: a ? a.width : null };
+        return { text: el.textContent.trim(), chip: !!el.closest(".pc-hero"), dy: Math.abs((t.top + t.bottom) / 2 - (b.top + b.bottom) / 2), dx: Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2), h: b.height, w: b.width, actH: a ? a.height : null, actW: a ? a.width : null };
       });
       ok(w + " I-89 card state " + s + ": label centred (|dy| < 3, |dx| < 3)", c && c.dy < 3 && c.dx < 3, c);
-      ok(w + " I-89 card state " + s + ": same height and width as the other card buttons", c && c.actH && Math.abs(c.h - c.actH) <= 1 && Math.abs(c.w - c.actW) <= 1, c);
+      ok(w + " I-89 card state " + s + ": same height and width as the other card buttons (a friend: a small chip, no button)", c && (c.chip ? /^Vän$/.test(c.text) && c.h <= 36 : c.actH && Math.abs(c.h - c.actH) <= 1 && Math.abs(c.w - c.actW) <= 1), c);
       if (s === "out") await shot(page, "card-skickad-" + w);
       await page.evaluate(() => window.PROFCARD.close()); await wait(page, 700);
     }

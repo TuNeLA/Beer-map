@@ -644,7 +644,7 @@
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
-    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
+    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name, friends: true }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
       try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
     fitPins(g.ps);
   }

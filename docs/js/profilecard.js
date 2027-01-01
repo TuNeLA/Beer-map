@@ -87,12 +87,8 @@
     v.acts = h("div", { class: "pc-acts" });
     v.info = h("div", { class: "pc-info" });
     v.full = h("div", { class: "pc-full", hidden: small, id: "pc-full" });
-    if (c) {
-      v.foot = h("div", { class: "fc-foot" }, [v.friend]);   // "+ Lägg till" stands beside the door to the whole profile
-      if (small) v.foot.insertBefore(moreBtn(v), v.friend);
-      page.appendChild(v.foot);
-    }
-    (c ? [v.hero, v.menu, v.acts, v.medals, v.info] : [v.hero, v.menu, v.friend, v.acts, v.medals, v.info]).forEach(function (x) { v.full.appendChild(x); });   // the friend state first, then what to do
+    if (small || (c && o.full)) { v.foot = h("div", { class: "fc-foot" }, [moreBtn(v), v.friend]); page.appendChild(v.foot); }   // "+ Lägg till" stands beside the door to the whole profile
+    (v.foot ? [v.hero, v.menu, v.acts, v.medals, v.info] : [v.hero, v.menu, v.friend, v.acts, v.medals, v.info]).forEach(function (x) { v.full.appendChild(x); });   // the friend state first, then what to do
     page.appendChild(v.full);
     v.more.addEventListener("click", function () { toggleMenu(v); });
     if (F && c) F.swipe(page);
@@ -132,6 +128,7 @@
     if (!A.LIVE || !A.rpc) { done(v, "offline"); return; }
     if (o.is_me && !p) { drawMe(v, null); return; }
     if (!p && o.g && o.g.id) { keyOf(o).then(function (k) { if (!live(v)) return; if (k) { o.k = k; load(v); } else legacy(v); }); return; }
+    if (!p && o.ci && !v.keyT && FC()) { v.keyT = 1; FC().keyFor(o.name).then(function (k) { if (!live(v)) return; if (k) o.key = k; load(v); }); return; }   // lane card: a friend that the map knows by a check-in only
     if (!p || fnOff) { legacy(v); return; }
     A.rpc("person_profile", p).then(function (r) {
       if (!live(v)) return;
@@ -233,6 +230,8 @@
     if (d.find_key && (window.HITTA && window.HITTA.where || window.NEAR && window.NEAR.openFinder)) box.appendChild(act("compass", L("Hitta", "Find"), function () {
       if (window.HITTA && window.HITTA.where) window.HITTA.where(d.find_key, o.name); else window.NEAR.openFinder(d.find_key, o.name);
     }, "pc-find"));
+    // "Knuffa" (js/gw.js) stood in the old pin pop-up, which the friend card replaced: it waits here, in the whole profile
+    try { var kn = v.fc && v.fc.b && window.GW && window.GW.beerPopupHTML ? window.GW.beerPopupHTML(v.fc.b) : ""; if (kn) box.insertAdjacentHTML("beforeend", kn); } catch (e) {}
     box.hidden = !box.children.length;
   }
   // Group admin (js/chief.js memberPanel: chef / vice / ta bort ur gruppen), only when I have those powers in this group.
@@ -416,7 +415,7 @@
       return window.PN.beerlib().then(function (B) {
         return B.load().then(function () {
           if (!live(v) || !B.friendFavs(box, v.o.name, d)) return;
-          v.page.appendChild(box);
+          v.full.appendChild(box);
           box.addEventListener("click", function (e) {
             var t = e.target && e.target.closest ? e.target.closest("[data-bl-beer]") : null; if (!t) return;
             cur = null; B.beer(t.getAttribute("data-bl-beer"));   // a new sheet level: back = this profile
@@ -442,7 +441,7 @@
 
   window.PROFCARD = {
     open: open, close: close, isOpen: isOpen, _swap: swap,
-    init: function (api) { A = api; },
+    init: function (api) { A = api; var F = FC(); if (F) F.boot(); },   // a push may open the friend card now, before the first poll
     onPollData: function () { var F = FC(); if (F) F.onPoll(); },   // at once after the poll (onPoll comes in waves, up to 3 s later)
     onAuthed: function () {},
     beerPopupHTML: function (b) { try { return pinHTML(b); } catch (e) { return ""; } }

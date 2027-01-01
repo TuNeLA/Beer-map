@@ -22,8 +22,8 @@
   function refresh() { return PN.refresh.apply(null, arguments); }
   function hidePin() { return PN.hidePin.apply(null, arguments); }
   PN.put({
-    skalAlert: skalAlert, beerById: beerById, skalCall: skalCall, openCrowd: openCrowd, folkWallHTML: folkWallHTML,
-    mapFaces: mapFaces, showBeer: showBeer
+    skalAlert: skalAlert, beerById: beerById, openCrowd: openCrowd, folkWallHTML: folkWallHTML, mapFaces: mapFaces,
+    showBeer: showBeer
   });
   // </split:imports>
 
@@ -31,13 +31,25 @@
   var mySkals = {};          // beer id -> count after my skål (kept until the server agrees)
   PN.put({ mySkals: mySkals });   // <split:put/>
   var prevMySkal = null;     // own skal_count at last poll (null before first load)
+  /* lane card (R4 idea 1 + F2): a skål to me. WHO said it comes from the server when it can tell (my own pin: skal_by = [{ n: name,
+     id: that friend's live pin or null }], newest first, only friends and group mates); today it cannot, so the line has the number only.
+     A skål that came while the app was closed was never told: the last number of this night's pin is kept on the phone. */
+  var SEEN_K = "olnu.skalSeen";
+  function skalNames(l) { return l.length < 3 ? l.join(tl(" och ", " and ")) : l.slice(0, 2).join(", ") + " +" + (l.length - 2); }
   function skalAlert() {
-    var m = myBeer(), n = m ? skalCount(m) : null;
-    if (prevMySkal != null && n != null && n > prevMySkal) {
-      toast(t("skalUp", n - prevMySkal), { cls: "skal" });
-      window.FX.vibrate(25);
-    }
+    var m = myBeer(), n = m ? skalCount(m) : null, was = prevMySkal, away = was == null && m ? U.ls.getJSON(SEEN_K, null) : null;
+    if (away) was = away.id === String(m.id) ? away.n : null;
+    if (was != null && n != null && n > was) skalTell((m.skal_by || []).slice(0, n - was).filter(function (x) { return x && x.n; }), n - was, !!away);
     if (PN.s.firstLoadDone || n != null) prevMySkal = n == null ? 0 : n;
+    if (m) U.ls.setJSON(SEEN_K, { id: String(m.id), n: n });
+  }
+  function skalTell(by, d, away) {
+    window.FX.vibrate(25);
+    if (!by.length) { toast(away ? tl(d + " nya skål sen sist", d + " new cheers since last time") : t("skalUp", d), { cls: "skal", id: "skal" }); return; }
+    var pins = by.map(function (x) { return x.id != null ? beerById(x.id) : null; }).filter(function (b) { return b && !b.i_skaled; });
+    var tb = toast(skalNames(by.map(function (x) { return x.n; })) + tl(" skålar med dig", by.length > 1 ? " cheer you" : " cheers you"), { cls: "skal", id: "skal", ms: 7000,
+      action: pins.length ? { label: tl("Skåla tillbaka", "Cheers back"), fn: function () { pins.forEach(function (b, i) { skalSend(b, { calm: true, silent: i > 0 }); }); if (PN.friendCard && pins.length === 1) PN.friendCard.open(pins[0], { from: "back" }); } } : null });
+    if (tb && PN.friendCard) { tb.classList.add("t-face"); tb.insertAdjacentHTML("afterbegin", '<span class="fc-face" aria-hidden="true">' + PN.friendCard.faceHTML(by[0].n) + "</span>"); }
   }
   function beerById(id) { for (var i = 0; i < PN.s.beers.length; i++) if (String(PN.s.beers[i].id) === String(id)) return PN.s.beers[i]; return null; }
   // Same person after a re-poll: a known pin keeps its id; a stranger's opaque id rotates every 10 min,
@@ -122,10 +134,12 @@
     if (!(F.store && F.store()) && !o.mute) F.sound.clink();
     F.vibrate(o.calm ? 18 : [18, 40, 18]);
   }
-  function skalText(r) {   // the server's no in words: what happened + what to do
-    return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") : r.why === "offline" ? tl("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.") : tl("Skålen kom inte fram. Försök igen.", "It did not go through. Try again.");
+  function skalText(r, row) {   // the server's no in words: what happened + what to do (row = the short form for one line in a list)
+    return r.why === "own" ? t("skalOwn") : r.why === "gone" ? t("skalGone") :
+      r.why === "offline" ? (row ? tl("Ingen täckning. Inte skickat.", "No connection. Not sent.") : tl("Ingen täckning. Skålen gick inte iväg.", "No connection. It was not sent.")) :
+      row ? tl("Kom inte fram. Försök igen.", "Not sent. Try again.") : tl("Skålen kom inte fram. Försök igen.", "It did not go through. Try again.");
   }
-  PN.skalSend = skalSend; PN.skalText = skalText;   // js/friendcard.js, js/friendlist.js
+  PN.skalSend = skalSend; PN.skalText = skalText; PN.whenSend = whenSend;   // js/friendcard.js, js/friendlist.js
   // a skål button of a pop-up or a list (data-skal). quiet (folkhar menu): no clink, no pop. Resolves true when it went through.
   function doSkal(button, quiet) {
     if (window.DEMO && window.DEMO.skal(button)) return Promise.resolve(false);   // 🎞️ visningsläge: never sent
@@ -137,7 +151,7 @@
       button.classList.remove("busy");
       if (r.ok) return true;
       button.classList.remove("pop"); button.disabled = r.why === "own";
-      if (r.why !== "done") toast(skalText(r), { err: true });
+      if (r.why !== "done" && !(r.err && r.err.quiet)) toast(skalText(r), { err: true });   // quiet: the rules question was closed (safety.js)
       return false;
     });
   }
@@ -414,7 +428,7 @@
   function personOpen(x) {
     var C = window.PROFCARD, F = PN.friendCard; if (!x || !C || !C.open) return false;
     if (x.b && F && F.open(x.b)) return true;
-    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
+    return C.open({ pin: x.b ? String(x.b.id) : null, name: x.name, ci: x.ci ? 1 : 0, is_me: false, live: true, n: x.b ? U.drinks(x.b) : null });
   }
   function hereNow(fr, bar) {
     openSheet(tl("Här nu", "Here now") + (bar && bar.name ? " · " + bar.name : ""), function (body) {
