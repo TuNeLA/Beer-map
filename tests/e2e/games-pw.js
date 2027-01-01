@@ -5,7 +5,7 @@
 const { ctxFor, boot, wait, settle, GID } = require("./ds-helpers.js");
 const pw = require("playwright"), fs = require("fs");
 const WK = process.argv.includes("wk"), ONLY = (process.argv.find((a) => a.startsWith("only=")) || "").slice(5).split(",").filter(Boolean);
-const SHOTS = process.env.SHOTS || "", want = (n) => !ONLY.length || ONLY.includes(n);
+const SHOTS = process.env.SHOTS || (process.env.CI ? require("./env.js").OUT + "ui1-shots/games" + (WK ? "-wk" : "") : ""), want = (n) => !ONLY.length || ONLY.includes(n);
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined || c ? "" : " " + JSON.stringify(x).slice(0, 500))); c ? pass++ : fail++; };
 const shot = async (page, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS + "/" + n + ".png" }); } };
 const ev = (page, f, a) => page.evaluate(f, a), S = (page) => ev(page, () => JSON.parse(JSON.stringify(PN.onephone._state() ? PN.onephone._state().s : null)));

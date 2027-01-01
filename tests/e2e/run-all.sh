@@ -304,6 +304,8 @@ run bmui       $B bmui-pw.js       # lane bmui 18 Dec (I-160 BM-ui): "Vilken öl
 run bmui-wk    $B bmui-pw.js wk    # the same in WebKit (iPhone UA, 428x926)
 run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
+run games      $B games-pw.js      # lane games 1 Jan 2027: "Spela nu" (2 taps to the first card) + the five games on ONE phone, each played from start to end by 4 pretend players
+run games-wk   $B games-pw.js wk   # the same in WebKit (iPhone engine, iPhone UA)
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run a2deliv    $B a2deliv-pw.js    # lane a2deliv 18 Dec (I-164 wave A): invite pop-up prio live (over a game room, not behind social), OS notice closed, live banner, mute per group, host join requests, Spelet är slut, live card first, Spel in Min kväll, wake lock + host toast
