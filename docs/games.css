@@ -107,7 +107,7 @@
 
 /* ---------- Bingo ---------- */
 .gm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-3)}
-.gm-sq{min-width:0;min-height:116px;padding:var(--sp-2);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text);
+.gm-sq{min-width:0;min-height:116px;padding:var(--sp-2) var(--sp-1);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text);
   font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);text-align:center}
 .gm-sqi{display:block;color:var(--ds-amber-t);line-height:0}
 .gm-sqi .pi{width:var(--pn-ic);height:var(--pn-ic)}

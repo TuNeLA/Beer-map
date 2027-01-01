@@ -1051,7 +1051,7 @@
   function paperModel(d, g) {
     var P = (C.paper || {}), r = rng("paper:" + g.id + ":" + d.night), per = {};
     var ms = (d.members || []).filter(function (m) { return m.out; });
-    var town = d.town || townName(myPos().lat, myPos().lng) || "Ludvika", group = lang() === "en" ? "The gang" : "Gänget";
+    var town = d.town || townName(myPos().lat, myPos().lng) || "Ludvika", group = lang() === "en" ? "the gang" : "gänget";
     var facts = [];   // {kind, w, v}
     ms.forEach(function (m) { (m.bar_names || []).filter(function (x, i, all) { return x && all.indexOf(x) === i; }).forEach(function (x) { per[x] = (per[x] || 0) + 1; }); });
     (d.we || Object.keys(per).map(function (x) { return { bar: x, n: per[x] }; })).forEach(function (x) { if (x.n >= 3) facts.push({ kind: "we", w: 7 + x.n, v: { bar: x.bar, n: x.n } }); });

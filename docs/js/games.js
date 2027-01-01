@@ -1003,7 +1003,7 @@
           done ? el("div", { class: "gm-done", text: T("agentDoneMark") }) : A.btn(T("agentDoneBtn"), "btn-amber btn-block gm-agdone", function (e) { agentDone(view, e.currentTarget); })
         ]));
       } else {
-        pane.appendChild(el("p", { text: T("agentActive") }));
+        pane.appendChild(el("p", { text: plain(T("agentActive")) }));
         if (a.by && !(fa && fa.auto)) pane.appendChild(el("div", { class: "gm-note", text: T("agentBy", a.by) }));
       }
     } else {

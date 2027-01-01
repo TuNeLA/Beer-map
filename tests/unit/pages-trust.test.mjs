@@ -116,3 +116,10 @@ test("trust: the page of an old event does not rank people by drinks and tells n
   const src = read("js/evgroup.js"), recap = src.slice(src.indexOf("function drawRecap"), src.indexOf("function blob("));
   assert.ok(recap.length > 500 && !/drinks|home_at|first_at/.test(recap), "drawRecap reads " + (recap.match(/\.(drinks|home_at|first_at)/g) || []).join(" "));
 });
+test("trust: the games of the night do not bring a time or a missing friend back into the report", () => {
+  const w = { localStorage: { getItem: () => null, setItem() {} }, location: { search: "", hash: "" }, navigator: {}, console, Intl, Date, Math, setTimeout, clearTimeout, setInterval() {}, document: { addEventListener() {}, documentElement: {} }, addEventListener() {} };
+  w.window = w; vm.runInContext(read("js/moments.js"), vm.createContext(w));
+  const r = (q, v, o) => Object.assign({ kind: q === "first_home" ? "vad" : "halvtid", q, answer: { v }, picks: [], opts: [{ v }], members: [{ k: "k-Lisa", name: "Lisa" }], people: [{ k: "k-Lisa", name: "Lisa" }] }, o);
+  const cards = w.MOMENTS.reportCards({ d: { moments: [r("first_home", "k-Lisa"), r("last_home_t", "01_02"), r("all_come", "no"), { kind: "bord", mission: 1, bar_name: "Pitchers", done_at: at(23, 10), done_by: "Oskar" }] } });
+  const t = JSON.stringify(cards); assert.equal(cards.length, 2, t); assert.ok(!/Pitchers|Oskar|\d\d:\d\d/.test(t), t);
+});
