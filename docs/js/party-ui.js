@@ -81,7 +81,7 @@
     return "";
   }
   function toast(msg, opts) { try { A.toast(msg, opts || {}); } catch (e) {} }
-  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 30); } catch (e) {} }
+  function buzz(ms) { try { window.FX.vibrate(ms || 30); } catch (e) {} }
   var lastLine = {};
   function line(key, name) {
     var list = (C && C.lines && C.lines[key]) || [""];
