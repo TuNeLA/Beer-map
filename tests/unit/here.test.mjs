@@ -112,7 +112,7 @@ test("invite 'Där jag är nu' with a rough place: says so and saves nothing", a
 /* ---------- 4. checked in, but gone ---------- */
 test("checked in at Pitchers, and an exact newer place 240 m away = I have left it; a place from before the check-in, a near one or a rough one says nothing", () => {
   const away = (cur, ciMin, beerMin) => { const W = page(null); W.LOCATE._st.cur = cur && { lat: 60.1478, lng: 15.1862, acc: 15, at: now() - MIN, k: "me", ...cur }; W.PN.myCheckin = () => (ciMin == null ? null : { ...PIT, at: now() - ciMin * MIN }); W.PN.myBeer = () => (beerMin == null ? null : { updated_at: new Date(now() - beerMin * MIN).toISOString() }); return W.PN.meAway([PIT.lat, PIT.lng]); };
-  assert.equal(away({}, 90), true); assert.equal(away({ k: "old", at: now() - 12 * MIN }, 90), true);
+  assert.equal(away({}, 90), true); assert.equal(away({ k: "old", at: now() - 12 * MIN }, 90), true); assert.equal(away({ k: "none", at: now() - 40 * MIN }, 90), true);
   assert.equal(away({}, 0.2), false); assert.equal(away({}, 90, 0.2), false);   // the check-in or the drink is newer than the place
   assert.equal(away({ lat: 60.1496 }, 90), false); assert.equal(away({ acc: 400, k: "rough" }, 90), false); assert.equal(away(null, 90), false);
 });

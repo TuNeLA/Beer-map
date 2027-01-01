@@ -248,7 +248,7 @@
   // I am checked in at a bar (or I logged a drink there), and an exact place that is newer says that I stand somewhere else: I have left it. Then the
   // map shows where I am. Before, my face stayed at the bar: a walk home with "find me" on moved the map, and nobody was in the middle.
   PN.meAway = function (ll) {
-    var c = st.cur, t = 0; if (!c || !ll || (c.k !== "me" && c.k !== "old")) return false;
+    var c = st.cur, t = 0; if (!c || !ll || !exact(c.acc)) return false;
     try { var ci = PN.myCheckin && PN.myCheckin(), b = PN.myBeer && PN.myBeer(); t = Math.max((ci && +ci.at) || 0, b ? Date.parse(b.updated_at || b.created_at) || 0 : 0); } catch (e) {}
     return c.at > t && dist(c, { lat: +ll[0], lng: +ll[1] }) > Math.max(R.LEFT, c.acc || 0);
   };
