@@ -74,8 +74,8 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     ok(/smSheetIn linear\(/.test(sp) || /smSheetIn cubic-bezier\(0\.2, 1\.2/.test(sp), "bar sheet opens with the spring (like other sheets)", sp);
     const bg = await page.evaluate(async () => { const x = document.querySelector(".olnu-sheet .leaflet-popup-close-button"); if (!x) return "no sheet"; x.click(); await new Promise((r) => setTimeout(r, 40)); return { ghost: !!document.querySelector(".pn-bs-ghost"), sheet: !!document.querySelector(".olnu-sheet") }; });
     ok(bg.ghost && !bg.sheet, "bar sheet close: slides down (ghost, not findable as .olnu-sheet)", bg);
-    await wait(page, 400);
-    ok(await page.evaluate(() => !document.querySelector(".pn-bs-ghost")), "bar sheet ghost is gone after 260 ms");
+    // the page's own clock: this timer starts after the 260 ms timer of the ghost, so a slow machine delays both (a wait in the test did not)
+    ok(await page.evaluate(() => new Promise((r) => setTimeout(() => r(!document.querySelector(".pn-bs-ghost")), 260))), "bar sheet ghost is gone after 260 ms");
     // ticker tap = stop / go
     const tkr = await page.evaluate(async () => { const t = document.querySelector(".ticker"); if (!t) return "no ticker"; t.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); t.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
       await new Promise((r) => setTimeout(r, 300)); const a = { stop: t.classList.contains("pn-tk-stop"), f: window.PN_TICK_F };
@@ -89,6 +89,9 @@ const ok = (c, m, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " :
     await boot(page); await wait(page, 1500);
     const run = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect && (a.effect.getTiming().iterations === Infinity || a.effect.getComputedTiming().duration > 1)).map((a) => (a.animationName || a.constructor.name) + "@" + ((a.effect.target && a.effect.target.className) || "").toString().slice(0, 30)));
     ok(!run.length, "reduced motion: nothing moves", run.slice(0, 8));
+    // the care line (calm.js: shows at once, any time) faded in for 100 ms: the check above was red when it came in that moment
+    const cap = await page.evaluate(() => { window.DELIGHT.caption({ text: "Oskar", cls: "af-med-cap", now: 1 }); const c = document.getElementById("dl-cap"); return c ? { in: c.classList.contains("dl-in"), opacity: getComputedStyle(c).opacity, anim: c.getAnimations().length } : null; });
+    ok(!!cap && cap.in && cap.opacity === "1" && cap.anim === 0, "reduced motion: a caption is there at once (no fade)", cap);
     const b = await page.evaluate(() => { const b = document.getElementById("btn-beer"); b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const s = b.classList.contains("pn-squash"); b.dispatchEvent(new PointerEvent("pointerup", { bubbles: true })); return s; });
     ok(!b, "reduced motion: no ÖL! squash");
     await ctx.close();

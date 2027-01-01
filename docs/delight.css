@@ -289,7 +289,7 @@
 /* ---------- reduced motion: nothing moves ---------- */
 @media (prefers-reduced-motion: reduce){
   .dl-stage,.dl-foam,.dl-sunrise,.dl-clink{display:none !important}
-  .dl-cap,.dl-empty,.dl-boot{transition:none}
+  .dl-cap,.dl-empty,.dl-boot{transition:none !important}   /* !important: the `*` rule of pnds.css (reduced motion) sets a 100 ms fade with !important, so this line did nothing */
   .dl-gud-drop,.dl-gud-say,.dl-gud-glow,.dl-gud-eyes,.dl-gud-beard,.dl-gud-arm,.dl-gud-crown,.dl-reveal .dl-capx,.dl-shine,.dl-radar i,
   .dl-cap-chip,.brand-name.dl-wiggle,.dl-boot-dot,.dl-bl::after,#map.dl-lanterns .pill{animation:none !important}
 }
