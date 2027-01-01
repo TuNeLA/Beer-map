@@ -409,18 +409,19 @@ async function fresh(browser, ls, o = {}) {
   // ---------- 10. phase 2: Settings Dialekt Av / Auto acts at once; start-up: the pack never makes a long task ----------
   {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
-    await ctx.addInitScript(() => { window.__lt = []; try { performance.setResourceTimingBufferSize(3000); } catch (e) {} try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push([e.startTime, e.duration]))).observe({ type: "longtask", buffered: true }); } catch (e) {} });
+    await ctx.addInitScript(() => { window.__lt = []; try { performance.setResourceTimingBufferSize(3000); } catch (e) {} try { new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push([e.startTime, e.duration]))).observe({ type: "longtask", buffered: true }); } catch (e) {}
+      // 1 Jan 2027: the time of the pack's OWN script (long-animation-frame names the script). Before, any work of the app within 30 ms of the file counted: 10 false reds.
+      window.__own = []; try { new PerformanceObserver((l) => l.getEntries().forEach((e) => (e.scripts || []).forEach((x) => { if (/dialekt-packs\//.test(x.sourceURL || "")) window.__own.push([x.sourceURL.replace(/^.*\//, ""), x.duration]); }))).observe({ type: "long-animation-frame", buffered: true }); } catch (e) { window.__own = null; } });
     const perr = []; page.on("pageerror", (e) => perr.push(e.message));
     await boot(page);   // ctxFor = Ludvika → sv-dalarna (the biggest pack, 351 KB)
     await page.waitForFunction(() => window.DIALEKT.stats.packs["sv-dalarna"], null, { timeout: 15000 }).catch(() => {});
     const t = await page.evaluate(() => {
       const nav = performance.getEntriesByType("navigation")[0], res = performance.getEntriesByType("resource").filter((r) => /dialekt-packs\//.test(r.name));
-      const lt = window.__lt, win = res.map((r) => [r.responseEnd, r.responseEnd + 30]);   // cifix: the eval runs right after responseEnd (script tag); +150 caught the app's own start-up work
-      const near = lt.filter(([s, d]) => d > 50 && win.some(([a, b]) => s + d >= a && s <= b));
-      return { load: Math.round(nav.loadEventEnd), packs: res.map((r) => [r.name.replace(/^.*\//, ""), Math.round(r.startTime), Math.round(r.responseEnd)]), near: near.map((x) => x.map(Math.round)), all: lt.map((x) => x.map(Math.round)) };
+      const own = window.__own;
+      return { load: Math.round(nav.loadEventEnd), packs: res.map((r) => [r.name.replace(/^.*\//, ""), Math.round(r.startTime), Math.round(r.responseEnd)]), own: own && own.map((x) => [x[0], Math.round(x[1])]), all: window.__lt.map((x) => x.map(Math.round)) };
     });
     ok("start-up: the region pack loads after the load event (first paint first)", t.packs.length >= 1 && t.packs.every((p) => p[1] >= t.load), t);
-    ok("start-up: no long task (> 50 ms) while a pack is evaluated", t.near.length === 0, t);
+    ok("start-up: a pack's own script takes at most 50 ms (the browser can name it)", Array.isArray(t.own) && t.own.every((x) => x[1] <= 50), t);
     const before = await page.evaluate(() => window.I18N.t("tickQuiet"));
     await page.click("#btn-settings"); await wait(page, 1200);
     await page.evaluate(() => { const b = document.getElementById("sheet-body"), row = window.DIALEKT.settingsRow(); b.insertBefore(row, b.firstChild); });

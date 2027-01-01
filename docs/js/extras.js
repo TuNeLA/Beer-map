@@ -402,7 +402,7 @@
   function queueOther(kind) {
     if (otherQueued()) { A.toast(t("otherQueued"), { ms: 6000 }); return; }
     A.getPosition().then(function (pos) {
-      U.ls.setJSON(OTHERQ_KEY, { at: Date.now(), kind: kind, lat: pos.coords.latitude, lng: pos.coords.longitude });
+      U.ls.setJSON(OTHERQ_KEY, { at: Date.now(), kind: kind, lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
       A.toast(t("otherQueued"), { ms: 6000 });
       window.FX.vibrate(20);
     }, A.locError);
@@ -414,7 +414,7 @@
     if (otherBusy || !A.authed() || navigator.onLine === false) return;   // the next poll tries again
     U.ls.del(OTHERQ_KEY);
     if (otherLeft() > 0) return;   // a drink in the last 10 min wins (the server's rule)
-    postOther(q.kind, { coords: { latitude: +q.lat, longitude: +q.lng } });
+    postOther(q.kind, { coords: { latitude: +q.lat, longitude: +q.lng, accuracy: q.acc } });
   }
   // speed1 (audit speed #2, owner 14 Nov: "When you press it, it's supposed to be immediate. Any loading should be in the
   // background"): the same pattern as ÖL! (I-104). AT THE TAP: clink + buzz, the 10-min ring starts, the count goes +1
@@ -444,6 +444,11 @@
       return me || mine ? U.drinks(me || mine) : null;
     } catch (e) { return null; }
   }
+  // Privacy (1 Jan 2027, lane drinks): the same rule as ÖL! (app-checkin.js askWhere). At home, or with a position worse than 100 m, never an exact pin.
+  function exactOk(pos) {
+    var c = pos.coords, home = !!(window.PRIVACY && window.PRIVACY.inHome(c.latitude, c.longitude));
+    return A.prec() === "exact" && !home && !(c.accuracy > 100);
+  }
   function postOther(kind, fixedPos) {
     if (otherBusy) return;
     if (!fixedPos && navigator.onLine === false) { queueOther(kind); return; }
@@ -462,7 +467,7 @@
     }
     applyOther();
     (fixedPos ? Promise.resolve(fixedPos) : A.getPosition()).then(function (pos) {
-      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: A.prec() === "exact" };
+      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: exactOk(pos) };
       // post_other_v2 knows grogg/bubbel (0022). Old server: fall back to post_other ("annat" for the new kinds).
       return A.rpc("post_other_v2", prm).then(function (r) {
         if (r.error && U.missing(r.error)) {
