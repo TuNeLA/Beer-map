@@ -342,7 +342,9 @@
     }
     if (whoLine && adult()) prevEl.appendChild(h("span", { class: "jn-who", text: whoLine }));   // gw; ds59: names only after 18+
     prevEl.hidden = !prevEl.firstChild;
+    if (window.JOINLOOK) window.JOINLOOK.paint(root, look());   // the faces at the top (js/joinlook.js)
   }
+  function look() { return { by: BY || (evd && evd.from) || "", faces: faces, out: outNow, ev: ARR.kind === "ev" ? evd : undefined, gid: joined ? gid : "", adult: adult() }; }
   // gw: link_preview (anon; js/gw.js) fills the card before any account exists: first names, counts, the event.
   function applyPreview(d) {
     if (!d || !root || !ARR) return;
@@ -777,6 +779,7 @@
         f.insertBefore(b, f.firstChild);
       }, 0);
     },
+    _look: function () { return root ? [root, look()] : null; },
     _state: function () { return { plat: plat, state: state, joined: joined, arr: ARR, by: BY, gname: gname, evAns: evAns, answered: answered() }; }
   };
 })();

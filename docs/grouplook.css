@@ -75,3 +75,35 @@
 .sk-rnd-t small{font-size:var(--fs-14);line-height:20px}
 .rnd-who .rnd-pp{min-height:52px;justify-content:center}
 @media (prefers-reduced-motion:reduce){.rl-go *{transition:none}}
+
+/* 5 · the page of a friend's link (js/join.js, js/joinlook.js): faces at the top, one line of facts, no empty space in the middle */
+.jn-card>.jn-big{display:flex;justify-content:center;align-items:center;min-height:76px;margin:var(--sp-3) 0 0;font-size:0;line-height:1}   /* 76 px are kept from the first frame: nothing jumps when the faces come */
+.jn-big>.pnav{flex:none}
+.jn-big>.pnav+.pnav{margin-left:calc(-1 * var(--sp-3))}
+.jn-big>.pnav:not(.pnav-out){box-shadow:0 0 0 2px var(--ds-bg)}
+.jl-ic{display:grid;place-items:center;width:72px;height:72px;border-radius:var(--r-pill);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.jl-ic svg{width:36px;height:36px}
+.jn-wel .jn-faces,.jn-sub svg,.jn-evmaybe svg{display:none}   /* the faces stand at the top; the words say the rest */
+.jl-facts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--sp-1) var(--sp-4);min-height:24px;color:var(--ds-text-2);font:400 var(--fs-16)/24px var(--ds-sans)}
+.jn-join .jl-facts>.jn-prev,.jn-join .jl-facts>.jn-prev[hidden]{display:contents !important}
+.jl-facts .jn-ev-n{order:1;gap:0;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jl-facts .jn-ev-n svg{display:none}
+.jl-facts .jn-ev-n:has(svg)::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--ds-green)}
+.jn-join .jl-facts>.jn-mem{order:2;min-height:0;font:inherit;color:inherit}
+.jn-join .jl-facts>.jn-mem[hidden]{display:none !important}
+.jl-facts .jn-mem svg,.jn-ev-w svg{width:18px;height:18px;margin-right:var(--sp-1);vertical-align:-3px;color:var(--ds-muted)}
+.jl-facts .jn-who{order:3;flex:1 0 100%}
+.jn-wel:not(.jn-join) .jn-prev:not([hidden]){gap:var(--sp-1);margin:0;padding:var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
+.jn-wel .jn-ev-t{font:600 var(--fs-22)/28px var(--ds-sans);color:var(--ds-text)}
+.jn-wel .jn-ev-w{font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text-2)}
+.jn-wel:not(.jn-join) .jn-ev-n{font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.jn-join .jn-18{display:none}   /* the question about your age comes next: no limit on the screen before it */
+.jn-donebox{margin:0;padding:var(--sp-4);border-radius:var(--r-lg)}
+.jn-donebox .jn-done-h{margin:0;font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jn-donebox .jn-code{display:block;width:100%;margin:var(--sp-3) 0 0;padding:var(--sp-3) 0 0;border:0;border-top:1px solid var(--ds-border);border-radius:0;text-align:left;line-height:20px;color:var(--ds-text-2)}
+.jn-join .jn-card:has(.jn-donebox)>.jn-sub{display:none}   /* "Du är med i Ludvika Lager!" says it */
+
+/* 6 · the first start: the same title letters and the same round numbers as on the invite page; no "18" sign over the question */
+#intro .intro-h{font:400 var(--fs-28)/34px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-text)}
+.intro-steps .is-n{width:32px;height:32px;border-radius:var(--r-pill);background:var(--ds-amber);color:var(--ds-on-amber);font:700 var(--fs-16)/1 var(--ds-sans)}
+#intro-body:has(.sf-age)>.intro-big{display:none}
