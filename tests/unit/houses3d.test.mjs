@@ -72,6 +72,10 @@ test("a flat roof has the same colour as the plain blocks far away, so the town 
     const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)), c = rgb(base), lum = (c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722) / 255, block = c.map((v) => (v + 7.65) * Math.max(1, 1.5 - lum));
     const roofs = m.layers[H.ROOFS].paint["building-color"][3], roof = rgb(roofs[roofs.length - 1]), glow = m.layers[H.ROOFS].paint["building-emissive-strength"], g = glow[glow.indexOf("roof") + 1];
     roof.forEach((v, i) => { const lit = Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * L.u_lighting_directional_dir[2], 1 / 2.2), seen = v * g + v * lit * (1 - g); assert.ok(Math.abs(seen - block[i]) < 4, base + " " + i + ": " + seen + " / " + block[i]); });
+    // the side of a roof that has no sun: darker, but the same hue (it was brown when only the sun was blue)
+    const dark2 = roof.map((v, i) => { const lit = Math.pow(L.u_lighting_ambient_color[i], 1 / 2.2); return v * g + v * lit * (1 - g); }), q = (a) => [a[0] / a[1], a[2] / a[1]]; q(dark2).forEach((v, i) => assert.ok(Math.abs(v / q(block)[i] - 1) < 0.1, base + " hue " + v.toFixed(2) + " / " + q(block)[i].toFixed(2))); assert.ok(dark2[1] < block[1] * 0.85);
+    // a window with no lamp is grey glass, not brown, and much darker than a lit one
+    const W = m.layers[H.ROOFS].paint["building-color"], lamp = rgb(W[5][3][3]), n = Math.cos((42 * Math.PI) / 180) * Math.sin((34 * Math.PI) / 180), off = lamp.map((v, i) => v * Math.pow(L.u_lighting_ambient_color[i] + L.u_lighting_directional_color[i] * n, 1 / 2.2)); assert.ok(off[0] - off[2] < 12, "brown glass: " + off.map(Math.round)); assert.ok(off[0] < lamp[0] * 0.5);
   }
 });
 test("fewer lit windows late at night than in the evening, none by day styles", async () => {
