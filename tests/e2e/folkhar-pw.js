@@ -134,7 +134,7 @@ const sheetOpen = (page) => page.evaluate(() => !!document.querySelector(".leafl
       ok("tap Ida: the face exists", await tapFace(p, "Ida"));
       await wait(p, 300);
       let m = await menu(p);
-      ok("menu: opens with Ida's name, both shared groups and her count line", m && m.name === "Ida" && m.groups.join("|") === "Ludvika Lager|Klättergänget" && /^3 öl ikväll · här sedan \d\d:\d\d$/.test(m.mc), m);
+      ok("menu: opens with Ida's name, both shared groups and her count line", m && m.name === "Ida" && m.groups.join("|") === "Ludvika Lager|Klättergänget" && /^3 öl ikväll · ute sedan \d\d:\d\d$/.test(m.mc), m);   // lane people (1 Jan 2027, R1 6.3): Ida has no check-in here. The time is her first drink of the night, so it says "ute", not "här"
       ok("menu: Skåla med Ida is the main button (focused, data-skal kept)", m && m.go === "Skåla med Ida" && m.goSkal === String(t.list[2].id) && m.focus, m);
       ok("menu: Visa profil + Skriv till Ida", m && m.rows.join("|") === "Visa profil|Skriv till Ida", m && m.rows);
       ok("menu: on screen, scrim behind, targets >= 44, one history entry", m && m.inView && m.scrim && m.minTarget >= 44 && m.hist, m);
