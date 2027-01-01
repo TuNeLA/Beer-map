@@ -25,10 +25,15 @@ async function watchSrc(page) {
   });
   return calls;
 }
-async function openAt(page, qs) {
+// calls + want: wait until this many calls are there
+async function openAt(page, qs, calls, want) {
   await page.goto(BASE + qs);
   await page.waitForFunction(() => window.PN && PN.srcount && document.readyState === "complete", null, { timeout: 15000 }).catch(() => console.log("no PN.srcount"));
-  await wait(page, 1500);   // srcount runs at idle time (timeout 4 s at the latest)
+  // srcount runs at idle time, 4 s at the latest, and takes ?src out of the address in the same moment. Wait for that (1.5 s was too short when the
+  // machine had work: red two times on 1 Jan), then for the call.
+  await page.waitForFunction(() => !new URLSearchParams(location.search).has("src"), null, { timeout: 8000, polling: 50 }).catch(() => {});
+  for (const end = Date.now() + 5000; want && calls.length < want && Date.now() < end;) await wait(page, 50);
+  await wait(page, 700);   // the answer is written down on the phone; a call too many shows here
 }
 const st = (page) => page.evaluate(() => ({ search: location.search, ls: localStorage.getItem("olnu.src") }));
 
@@ -37,17 +42,17 @@ async function partA(browser) {
   {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
     const calls = await watchSrc(page);
-    await openAt(page, "?src=qr-a5");
+    await openAt(page, "?src=qr-a5", calls, 1);
     const s1 = await st(page);
     ok("A1 ?src=qr-a5 = one funnel_src call with p_src qr-a5", calls.length === 1 && calls[0].body.p_src === "qr-a5" && Object.keys(calls[0].body).length === 1, calls);
     ok("A1 ?src is taken out of the address", !/src=/.test(s1.search), s1);
     ok("A1 the phone keeps only day + tags (no id)", /^\{"d":"\d{4}-\d\d-\d\d","t":\["qr-a5"\]\}$/.test(s1.ls || ""), s1);
     await openAt(page, "?src=qr-a5");
     ok("A2 the same tag again the same day = no call", calls.length === 1, calls.length);
-    await openAt(page, "?src=invite");
+    await openAt(page, "?src=invite", calls, 2);
     ok("A3 another tag the same day = one call", calls.length === 2 && calls[1].body.p_src === "invite", calls);
     await page.evaluate(() => localStorage.setItem("olnu.src", JSON.stringify({ d: "2000-01-01", t: ["qr-a5", "invite"] })));
-    await openAt(page, "?src=qr-a5");
+    await openAt(page, "?src=qr-a5", calls, 3);
     ok("A4 a new day = the tag counts again", calls.length === 3 && calls[2].body.p_src === "qr-a5", calls.length);
     const n0 = calls.length;
     for (const bad of ["QR-A5", "qr_a5", "a234567890123456789012345", "%3Cb%3E", "", "qr%20a5"]) await openAt(page, "?src=" + bad);
@@ -62,7 +67,7 @@ async function partA(browser) {
     await ctx.addInitScript(() => { document.addEventListener("DOMContentLoaded", () => { try { window.__lz0 = { lz: PN.lazyStart(), auth: !!localStorage.getItem("olnu.auth") }; } catch (e) { window.__lz0 = { err: String(e) }; } }); });
     const calls = await watchSrc(page);
     await page.route(/\/auth\/v1\/signup/, (r) => r.abort());   // the test env makes an account ~1 s after any start: keep this phone account-less
-    await openAt(page, "?src=qr-a5");
+    await openAt(page, "?src=qr-a5", calls, 1);
     const lz = await page.evaluate(() => window.__lz0);
     ok("A6 fresh phone + ?src=qr-a5: the start is account-free (lazyStart() true)", lz && lz.lz === true && lz.auth === false, lz);
     ok("A6 fresh phone: one call, sent with the anon key", calls.length >= 1 && calls[0].body.p_src === "qr-a5" && calls[0].bearer === calls[0].key && calls[0].key.length > 20, calls.map((c) => ({ p: c.body.p_src, anon: c.bearer === c.key })));
@@ -137,7 +142,7 @@ async function partW(browser) {
   {
     const { ctx, page } = await ctxFor(browser, o.vp, o);
     const calls = await watchSrc(page);
-    await openAt(page, "?src=qr-a5"); await openAt(page, "?src=qr-a5");
+    await openAt(page, "?src=qr-a5", calls, 1); await openAt(page, "?src=qr-a5");
     ok("W1 WebKit: ?src=qr-a5 twice the same day = one call", calls.length === 1 && calls[0].body.p_src === "qr-a5", calls);
     await ctx.close();
   }

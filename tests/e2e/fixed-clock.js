@@ -62,7 +62,9 @@ if (!global.__pnFixedClock) {
       const BT = Object.getPrototypeOf(pw.chromium);
       if (!BT.launch.__pnFixed) {
         const launch = BT.launch, persist = BT.launchPersistentContext;
-        BT.launch = async function (...a) { const br = await launch.apply(this, a); patchBrowser(br); return br; };
+        // PW_CHROMIUM_PATH (a browser of this machine, see env.js) also for a test that starts Chromium without a path. In CI it is not set.
+        const at = (bt, a) => (process.env.PW_CHROMIUM_PATH && bt.name && bt.name() === "chromium" && !(a[0] && a[0].executablePath) ? [{ ...a[0], executablePath: process.env.PW_CHROMIUM_PATH }, ...a.slice(1)] : a);
+        BT.launch = async function (...a) { const br = await launch.apply(this, at(this, a)); patchBrowser(br); return br; };
         BT.launchPersistentContext = async function (...a) {
           const ctx = await persist.apply(this, a);
           await ctx.addInitScript({ content: src });
