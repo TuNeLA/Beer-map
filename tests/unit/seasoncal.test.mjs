@@ -79,10 +79,10 @@ test("wall time and summer time: 28 March and 31 October 2027 (the hour 02-03 is
   assert.equal(C.msOf("2027-03-28T03:30", "Europe/Stockholm"), Date.parse("2027-03-28T01:30:00Z")); assert.equal(C.msOf("2027-10-31T12:00", "Europe/Stockholm"), Date.parse("2027-10-31T11:00:00Z")); assert.equal(C.msOf("2027-06-25T21:00", "Europe/Stockholm"), Date.parse("2027-06-25T19:00:00Z")); assert.equal(C.parts(Date.parse("2026-12-31T23:30:00Z"), "Europe/Stockholm").h, 0);
 });
 test("the table itself: each look has a hat, a colour and a mark that exist; each card has its text; no holiday text names a drink", () => {
-  const read = (f) => fs.readFileSync(DOCS + "/" + f, "utf8"), dress = read("js/seasondress.js"), css = read("season.css"), tapjs = read("js/seasontap.js"), X = loadScript("js/seasoncard.js").PNHoliday;
+  const read = (f) => fs.readFileSync(DOCS + "/" + f, "utf8"), dress = read("js/seasondress.js"), css = read("season.css"), tapjs = read("js/seasontap.js"), card = (lang) => loadScript("js/seasoncard.js", { I18N: { lang } }).PNHoliday, X = card("sv"), E = card("en");
   C._rows.forEach((r) => { if (r.look) { const [h, c, m] = r.look; if (h) assert.ok(new RegExp("\\b" + h + ": \\[-").test(dress), "hat " + h); if (c) assert.ok(css.includes("body.ss-c-" + c + " #btn-beer"), "colour " + c); assert.ok(new RegExp("\\b" + m + ": \\[").test(tapjs), "mark " + m); }
     if (r.card) assert.ok(X._x[r.card], "card " + r.card); });
-  const all = JSON.stringify([X._x, X._piece]); assert.ok(!/\b(öl|beer|skål|cheers|vodka|drick|drink|dricka)\b/i.test(all), "no drink word"); Object.values(X._x).forEach((x) => { assert.equal(x.head.length, 2); assert.equal(x.text.length, 2); assert.ok(x.text[0].length <= 74 && x.text[1].length <= 80, x.text[0]); x.li.forEach((l) => assert.equal(l.length, 2)); x.hi.forEach((h) => assert.ok(h.length >= 4 && h[3])); });
+  const all = JSON.stringify([X._x, X._piece, E._x, E._piece]); assert.ok(!/\b(öl|beer|skål|cheers|vodka|drick|drink|dricka)\b/i.test(all), "no drink word"); Object.keys(X._x).forEach((id) => { const x = X._x[id], e = E._x[id]; assert.ok(x.head !== e.head && x.text !== e.text && x.text.length <= 74 && e.text.length <= 80, id); x.li.forEach((l, i) => assert.ok(l && e.li[i] && l !== e.li[i], id)); x.hi.forEach((h) => assert.ok(h.length >= 3 && h[1] && h[2], id)); });
 });
 // contrast of the label on the middle colour of each new button look (WCAG AA 4.5:1)
 test("the four new button colours: the label reads (4.5:1 or more)", () => {

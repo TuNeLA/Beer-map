@@ -11,10 +11,12 @@
   function now() { var S = W.PNSeason; return S && S.clock ? S.clock() : Date.now(); }
   // the next midnight for this phone: { ms, from, id } (js/seasoncal.js)
   function target(ms) { var C = W.PNCal, S = W.PNSeason; return C ? C.midnight(ms, S && S.phone ? S.phone() : null) : null; }
-  // [chip, greeting] per feast: sv, en. A phone that keeps the feast and has its language gets its own greeting (js/seasoncard.js)
-  var TXT = { newyear: ["Nyår ", "New Year ", "Gott nytt år!", "Happy New Year!"], oldny: ["Gamla nyåret ", "Old New Year ", "Gott nytt år igen!", "Happy New Year, again!"],
-    lunar: ["Månnyår ", "Lunar New Year ", "Gott månnyår!", "Happy Lunar New Year!"], seollal: ["Månnyår ", "Lunar New Year ", "Gott månnyår!", "Happy Lunar New Year!"] };
-  function word(id) { var x = TXT[id] || TXT.newyear; try { var own = id !== "newyear" && W.PNHoliday && W.PNHoliday.own(id); if (own) return own; } catch (e) {} return L(x[2], x[3]); }
+  // [chip, greeting] per feast. A phone that keeps the feast and has its language gets its own greeting (js/seasoncard.js)
+  function txt(id) {
+    var M = [L("Månnyår ", "Lunar New Year "), L("Gott månnyår!", "Happy Lunar New Year!")];
+    return { oldny: [L("Gamla nyåret ", "Old New Year "), L("Gott nytt år igen!", "Happy New Year, again!")], lunar: M, seollal: M }[id] || [L("Nyår ", "New Year "), L("Gott nytt år!", "Happy New Year!")];
+  }
+  function word(id) { var own = ""; try { own = id !== "newyear" && W.PNHoliday && W.PNHoliday.own(id); } catch (e) {} return own || txt(id)[1]; }
   function make(cls) { var e = D.createElement("div"); e.className = cls; e.setAttribute("aria-hidden", "true"); D.body.appendChild(e); return e; }
   function drop() { if (chip) chip.remove(); if (big) big.remove(); chip = big = null; last = ""; }
   function two(n) { return (n < 10 ? "0" : "") + n; }
@@ -34,7 +36,7 @@
     } else if (s <= 10) { if (chip) { chip.remove(); chip = null; } show(String(s), "ny-num"); }
     else {
       if (!chip) chip = make("ny-chip");
-      var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; chip.textContent = L.apply(null, (TXT[q.id] || TXT.newyear).slice(0, 2)) + (h ? h + ":" + two(m) : m) + ":" + two(s % 60);
+      var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; chip.textContent = txt(q.id)[0] + (h ? h + ":" + two(m) : m) + ":" + two(s % 60);
     }
     tm = setTimeout(tick, left > 0 ? left % 1000 + 5 : 500);
   }

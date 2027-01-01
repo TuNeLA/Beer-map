@@ -9,7 +9,7 @@
                           in view gets its own place, and it keeps it
      at: [lng, lat]       a fixed point (+ north: metres to the north, so the pin of a bar does not cover it; lift: metres in the air)
      many: [{ p: [lng, lat], a: degrees }, ...]   the same object at many places (lanterns across a street)
-   scale: metres per unit (signs: from the width) · keepPx: never shorter than this on the screen (cars) · tap: [sv, en] or a function
+   scale: metres per unit (signs: from the width) · keepPx: never shorter than this on the screen (cars) · tap: a text or a function
    hide(id) · move(id, [lng, lat], ms). WHICH signs are on today is the table in js/seasoncal.js; SIGNS below says what lies there.
    Motion: it grows once (0.9 s), the lamps blink 40 s, then no more repaint. Reduced motion: still. Kill switch and "Levande karta:
    av" = nothing. */
@@ -24,25 +24,26 @@
   function off() { var s = S(); return !s || s.off() || !s.alive(); }
   function still() { return S().reduced(); }
 
-  /* ---------- the signs of the calendar: [items, box w, box h, widths (metres), the line for a tap (sv, en)] ---------- */
-  var BIG = [260, 200, 150, 110, 80], TWO = [420, 340, 260, 200, 150, 110], ADV = ["Första", "Andra", "Tredje", "Fjärde"];
+  /* ---------- the signs of the calendar: [items, box w, box h, widths (metres), the line for a tap; none = the card of js/seasoncard.js] ---------- */
+  var BIG = [260, 200, 150, 110, 80], TWO = [420, 340, 260, 200, 150, 110];
+  function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function spec(id, p) {
     var n = id === "advent" ? W.PNCal.adventN(p.y, p.mo, p.d) : 0, q = {
-      year: [[["#" + p.y, 0, 0]], 297, 130, [445, 356, 290, 222, 167, 122, 89], "Gott nytt år! Välkommen till " + p.y + ".", "Happy New Year! Welcome to " + p.y + "."],
+      year: [[["#" + p.y, 0, 0]], 297, 130, [445, 356, 290, 222, 167, 122, 89], L("Gott nytt år! Välkommen till ", "Happy New Year! Welcome to ") + p.y + "."],
       star: [[["zirka", 0, 0]], 130, 130, [300, 240, 190, 150, 110, 80]],
       orthojul: [[["zirka", -70, 0], ["candles", 70, 0]], 270, 130, TWO],
       knut: [[["bock", -70, 0], ["gran", 70, 0]], 270, 130, TWO],
       oldny: [[["#" + p.y, -70, 0], ["zirka", 148, 0]], 437, 130, [560, 440, 350, 270, 200, 150]],
       lunar: [[["gate", -72, 0], ["goat", 76, 0]], 300, 130, [450, 360, 280, 210, 160, 120]],
       semla: [[["semla", 0, 0]], 130, 130, BIG], heart: [[["heart", 0, 0]], 109, 98, BIG],
-      easter: [[["easter", 0, 0]], 130, 130, BIG, "Glad påsk!", "Happy Easter!"],
-      maypole: [[["maypole", 0, 0]], 130, 130, BIG, "Glad midsommar!", "Happy Midsummer!"],
-      moon: [[["moon", 0, 0]], 98, 126, BIG, "Månen tittar in på kräftskivan.", "The moon looks in on the crayfish party."],
-      pumpkin: [[["pumpkin", 0, 0]], 102, 96, BIG, "Bu!", "Boo!"],
-      advent: [[["adventstar", 0, 0]], 122, 125, BIG, ADV[n - 1] + " advent. Trevlig söndag!", "Advent Sunday " + n + ". Have a nice day!"],
-      lucia: [[["lucia", 0, 0]], 95, 98, BIG, "Lucia! Ljuset är på väg tillbaka.", "Lucia! The light is on its way back."]
+      easter: [[["easter", 0, 0]], 130, 130, BIG, L("Glad påsk!", "Happy Easter!")],
+      maypole: [[["maypole", 0, 0]], 130, 130, BIG, L("Glad midsommar!", "Happy Midsummer!")],
+      moon: [[["moon", 0, 0]], 98, 126, BIG, L("Månen tittar in på kräftskivan.", "The moon looks in on the crayfish party.")],
+      pumpkin: [[["pumpkin", 0, 0]], 102, 96, BIG, L("Bu!", "Boo!")],
+      advent: [[["adventstar", 0, 0]], 122, 125, BIG, [L("Första advent", "First Advent"), L("Andra advent", "Second Advent"), L("Tredje advent", "Third Advent"), L("Fjärde advent", "Fourth Advent")][n - 1] + L(". Trevlig söndag!", ". Have a nice Sunday!")],
+      lucia: [[["lucia", 0, 0]], 95, 98, BIG, L("Lucia! Ljuset är på väg tillbaka.", "Lucia! The light is on its way back.")]
     }[id];
-    return q && { id: id, items: q[0], box: [q[1], q[2]], widths: q[3], tap: q[4] ? [q[4], q[5]] : function () { return W.PNHoliday && W.PNHoliday.tap(id); }, burst: id === "year", cal: 1 };
+    return q && { id: id, items: q[0], box: [q[1], q[2]], widths: q[3], tap: q[4] || function () { return W.PNHoliday && W.PNHoliday.tap(id); }, burst: id === "year", cal: 1 };
   }
   function plan(s, view) { return W.PNCal.signs(s, s.env, view).map(function (id) { return spec(id, s.p); }).filter(Boolean).slice(0, MAX_SIGNS); }
 
@@ -172,7 +173,7 @@
     o = on[h.properties.o]; if (!o) return;
     lastTap = Date.now(); stats.taps++; if (q) q._olnuGl = 1; if (!still()) run(o, 420, function (u, mm) { setScale(mm, o.id, 1 - 0.16 * Math.sin(u * PI * 2) * (1 - u)); }, function () { idle(o); });
     if (o.burst && W.PNSky && W.PNSkyFx) { c = m.project(places(o)[0].p); W.PNSky.add(W.PNSkyFx.fireworks({ from: { x: c.x, y: c.y } })); }   // four small rockets (js/seasonfw.js)
-    if (typeof o.tap === "function") o.tap(o); else if (o.tap && A && A.toast) A.toast(o.tap[W.I18N && W.I18N.lang === "en" ? 1 : 0], { ms: 4000 });
+    if (typeof o.tap === "function") o.tap(o); else if (o.tap && A && A.toast) A.toast(o.tap, { ms: 4000 });
   }
   function where(id) { var o = on[id]; return !o ? null : o.many ? o.many[Math.floor(o.many.length / 2)].p : o.spot ? o.spot.p : o.at || null; }   // [lng, lat] of a sign, for "Visa på kartan"
   function today() {   // the calendar: take away what is over, show what is on

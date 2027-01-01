@@ -4,9 +4,9 @@
    Read by js/seasonclock.js (the state), js/seasonmap.js and js/mapobj.js (the map), js/nycount.js (midnight), js/seasoncard.js.
    - THE TIME = the wall time of the phone. Before, it was Stockholm for the whole world: New York got its New Year fireworks at
      18:00. A phone with no real zone (UTC, an old browser, a test machine) = Stockholm, our home.
-   - WHO: none = everybody. "SE FI|sv fi" = phones in these countries (from the time zone) or with one of these languages among
-     the first three. "-KR MN" = everybody but these. No permission and no position is needed for it.
-   - WHERE (`at`): the map pieces of the row stand only in towns of these countries ("-XX YY" = not there). Parks in Tokyo got
+   - WHO: none = everybody. "se.fi:sv.fi" = phones in these countries (from the time zone) or with one of these languages among
+     the first three. "-kr.mn" = everybody but these. No permission and no position is needed for it.
+   - WHERE (`at`): the map pieces of the row stand only in towns of these countries ("-xx.yy" = not there). Parks in Tokyo got
      Valborg fires. `there` = people who look at a town in these countries see the sign too, also when it is not their feast.
    - THE LOOK = [hat, colour, mark] of the button: the row with the highest prio wins, always as one piece. Map pieces and signs of
      all rows that are on now are drawn together.
@@ -65,17 +65,23 @@
 
   /* ---------- who and where ---------- */
   // the last part of the time zone → the country. Only countries that a row below names
-  var CITY = "SE Stockholm;FI Helsinki Mariehamn;NO Oslo Longyearbyen Jan_Mayen;DK Copenhagen Faroe Faeroe;EE Tallinn;DE Berlin Busingen;AT Vienna;CH Zurich;UA Kyiv Kiev Uzhgorod Zaporozhye;" +
-    "RU Moscow Kaliningrad Samara Volgograd Saratov Astrakhan Ulyanovsk Kirov Yekaterinburg Omsk Novosibirsk Barnaul Tomsk Novokuznetsk Krasnoyarsk Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Magadan Sakhalin Srednekolymsk Kamchatka Anadyr;" +
-    "BY Minsk;RS Belgrade;ME Podgorica;MK Skopje;BA Sarajevo;GE Tbilisi;AM Yerevan;MD Chisinau;KZ Almaty Qyzylorda Qostanay Kostanay Aqtobe Aqtau Atyrau Oral;KG Bishkek;ET Addis_Ababa;ER Asmara Asmera;EG Cairo;" +
-    "CN Shanghai Urumqi Chongqing Harbin;HK Hong_Kong;MO Macau;TW Taipei;SG Singapore;MY Kuala_Lumpur Kuching;VN Ho_Chi_Minh Saigon;ID Jakarta Pontianak Makassar Jayapura;PH Manila;BN Brunei;KR Seoul;KP Pyongyang;MN Ulaanbaatar Hovd Choibalsan;BT Thimphu Thimbu;" +
-    "AF Kabul;DZ Algiers;IR Tehran;KW Kuwait;LY Tripoli;MR Nouakchott;MV Maldives;PK Karachi;SA Riyadh;SD Khartoum;SO Mogadishu;YE Aden";
+  var CITY = {
+    se: "Stockholm", fi: "Helsinki Mariehamn", no: "Oslo Longyearbyen Jan_Mayen", dk: "Copenhagen Faroe Faeroe", ee: "Tallinn", de: "Berlin Busingen", at: "Vienna",
+    ch: "Zurich", ua: "Kyiv Kiev Uzhgorod Zaporozhye",
+    ru: "Moscow Kaliningrad Samara Volgograd Saratov Astrakhan Ulyanovsk Kirov Yekaterinburg Omsk Novosibirsk Barnaul Tomsk Novokuznetsk Krasnoyarsk Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Magadan Sakhalin Srednekolymsk Kamchatka Anadyr",
+    by: "Minsk", rs: "Belgrade", me: "Podgorica", mk: "Skopje", ba: "Sarajevo", ge: "Tbilisi", am: "Yerevan", md: "Chisinau",
+    kz: "Almaty Qyzylorda Qostanay Kostanay Aqtobe Aqtau Atyrau Oral", kg: "Bishkek", et: "Addis_Ababa", er: "Asmara Asmera", eg: "Cairo",
+    cn: "Shanghai Urumqi Chongqing Harbin", hk: "Hong_Kong", mo: "Macau", tw: "Taipei", sg: "Singapore", my: "Kuala_Lumpur Kuching", vn: "Ho_Chi_Minh Saigon",
+    id: "Jakarta Pontianak Makassar Jayapura", ph: "Manila", bn: "Brunei", kr: "Seoul", kp: "Pyongyang", mn: "Ulaanbaatar Hovd Choibalsan", bt: "Thimphu Thimbu",
+    af: "Kabul", dz: "Algiers", ir: "Tehran", kw: "Kuwait", ly: "Tripoli", mr: "Nouakchott", mv: "Maldives", pk: "Karachi", sa: "Riyadh", sd: "Khartoum",
+    so: "Mogadishu", ye: "Aden"
+  };
   // zones with the other summer, and zones with no autumn at all (the leaves hat and the spring mark stay away there)
   var SOUTH = /^(Australia|Antarctica|America\/Argentina)\/|\/(Auckland|Chatham|Johannesburg|Maseru|Mbabane|Windhoek|Gaborone|Harare|Maputo|Santiago|Punta_Arenas|Montevideo|Asuncion|Sao_Paulo|Stanley|Buenos_Aires|Cordoba|Mendoza|Ushuaia)$/;
   var TROPIC = /^(Pacific|Indian)\/(?!Auckland|Chatham)|^Africa\/(?!Cairo|Tunis|Algiers|Casablanca|Tripoli|Ceuta|El_Aaiun|Johannesburg|Maseru|Mbabane|Windhoek|Gaborone|Harare|Maputo)|\/(Singapore|Bangkok|Manila|Jakarta|Makassar|Jayapura|Kuala_Lumpur|Kuching|Ho_Chi_Minh|Saigon|Hong_Kong|Macau|Taipei|Kolkata|Calcutta|Colombo|Dhaka|Dubai|Muscat|Riyadh|Phnom_Penh|Vientiane|Yangon|Rangoon|Brunei|Bogota|Lima|Caracas|Panama|Guayaquil|La_Paz|Mexico_City|Cancun|Havana|Puerto_Rico|Jamaica|Costa_Rica|Guatemala|Managua|Tegucigalpa|El_Salvador|Santo_Domingo|Manaus|Bahia|Recife|Fortaleza)$/;
   var cc = null;
   function countryOf(tz) {
-    if (!cc) { cc = {}; CITY.split(";").forEach(function (q) { var a = q.split(" "); for (var i = 1; i < a.length; i++) cc[a[i]] = a[0]; }); }
+    if (!cc) { cc = {}; Object.keys(CITY).forEach(function (k) { CITY[k].split(" ").forEach(function (n) { cc[n] = k; }); }); }
     return cc[String(tz || "").split("/").pop()] || "";
   }
   function bandOf(tz) { return SOUTH.test(tz) ? -40 : TROPIC.test(tz) ? 5 : 60; }   // a rough latitude
@@ -86,17 +92,17 @@
     var L = []; Array.prototype.forEach.call(l, function (x) { x = String(x).toLowerCase().split("-")[0]; if (L.indexOf(x) < 0) L.push(x); });   // "sv-SE, sv, en-US" = sv, en
     return { tz: z, cc: countryOf(z), band: bandOf(z), langs: L.slice(0, 3) };
   }
-  function has(list, x) { return !!x && (" " + list + " ").indexOf(" " + x + " ") >= 0; }
+  function has(list, x) { return !!x && ("." + list + ".").indexOf("." + String(x).toLowerCase() + ".") >= 0; }
   function inList(list, c) { return !list ? true : list.charAt(0) === "-" ? !has(list.slice(1), c) : has(list, c); }
   function forMe(who, e) {
     if (!who || who.charAt(0) === "-") return inList(who, e.cc);
-    var w = who.split("|"); return has(w[0], e.cc) || (e.cc !== "UA" && e.langs.some(function (l) { return has(w[1] || "", l); }));   // in Ukraine the January days follow the country, not the language
+    var w = who.split(":"); return has(w[0], e.cc) || (e.cc !== "ua" && e.langs.some(function (l) { return has(w[1] || "", l); }));   // in Ukraine the January days follow the country, not the language
   }
 
   /* ---------- THE TABLE ---------- */
-  var NORD = "SE FI NO|sv fi nb nn no", SF = "SE FI|sv fi", QUIET = "-AF BN DZ IR KW LY MR MV PK SA SD SO YE";
-  var XMAS7 = "RU BY RS ME MK GE MD KZ KG ET ER EG BA|ru be sr mk ka am ti", OLDNY = "RU BY RS ME MK GE AM MD BA|ru be sr mk ka hy";   // who keeps 7 and 14 January (Ukraine moved to 25 December: not here)
-  var LUNAR = "CN HK MO TW SG MY VN ID PH BN", LUNARME = LUNAR + "|zh vi", KOREA = "KR KP MN BT";
+  var NORD = "se.fi.no:sv.fi.nb.nn.no", SF = "se.fi:sv.fi", QUIET = "-af.bn.dz.ir.kw.ly.mr.mv.pk.sa.sd.so.ye";
+  var XMAS7 = "ru.by.rs.me.mk.ge.md.kz.kg.et.er.eg.ba:ru.be.sr.mk.ka.am.ti", OLDNY = "ru.by.rs.me.mk.ge.am.md.ba:ru.be.sr.mk.ka.hy";   // who keeps 7 and 14 January (Ukraine moved to 25 December: not here)
+  var LUNAR = "cn.hk.mo.tw.sg.my.vn.id.ph.bn", LUNARME = LUNAR + ":zh.vi", KOREA = "kr.kp.mn.bt";
   // a = from, b = to: [day rule, hour]. look = [hat, colour, mark]. key = the name of the season. map = flags for js/seasonmap.js.
   // sign = a sign of js/mapobj.js. card = a text of js/seasoncard.js. mid = the countdown of js/nycount.js to 00:00 of that day
   var ROWS = [
@@ -107,14 +113,14 @@
     /* Christmas: to Epiphany for the world, to Knut (13 January) in the north */
     { key: "xmas", a: ["12-1", 0], b: ["1-7", 0], prio: 10, look: ["santa", "xmas", "xmas"] },
     { key: "xmas", a: ["1-7", 0], b: ["1-14", 0], who: NORD, prio: 10, look: ["santa", "xmas", "xmas"] },
-    { glogg: 1, a: ["12-1", 0], b: ["12-27", 0], who: "SE FI NO DK DE AT CH|sv fi nb nn no da" },
+    { glogg: 1, a: ["12-1", 0], b: ["12-27", 0], who: "se.fi.no.dk.de.at.ch:sv.fi.nb.nn.no.da" },
     { map: "tree lights", a: ["12-1", 0], b: ["1-7", 0], at: QUIET },
-    { map: "tree lights", a: ["1-7", 0], b: ["1-13", 18], at: "SE FI NO" },
-    { map: "treeout", a: ["1-13", 18], b: ["1-14", 5], at: "SE FI NO" },
+    { map: "tree lights", a: ["1-7", 0], b: ["1-13", 18], at: "se.fi.no" },
+    { map: "treeout", a: ["1-13", 18], b: ["1-14", 5], at: "se.fi.no" },
     { map: "advent", a: ["A+0", 0], b: ["12-27", 0], at: QUIET },
-    { sign: "advent", a: ["A+0", 0], b: ["A+1", 0], at: "SE FI NO DK DE AT CH" }, { sign: "advent", a: ["A+7", 0], b: ["A+8", 0], at: "SE FI NO DK DE AT CH" },
-    { sign: "advent", a: ["A+14", 0], b: ["A+15", 0], at: "SE FI NO DK DE AT CH" }, { sign: "advent", a: ["A+21", 0], b: ["A+22", 0], at: "SE FI NO DK DE AT CH" },
-    { key: "lucia", map: "lucia", sign: "lucia", a: ["12-13", 0], b: ["12-14", 0], at: "SE FI NO DK", prio: 12 },
+    { sign: "advent", a: ["A+0", 0], b: ["A+1", 0], at: "se.fi.no.dk.de.at.ch" }, { sign: "advent", a: ["A+7", 0], b: ["A+8", 0], at: "se.fi.no.dk.de.at.ch" },
+    { sign: "advent", a: ["A+14", 0], b: ["A+15", 0], at: "se.fi.no.dk.de.at.ch" }, { sign: "advent", a: ["A+21", 0], b: ["A+22", 0], at: "se.fi.no.dk.de.at.ch" },
+    { key: "lucia", map: "lucia", sign: "lucia", a: ["12-13", 0], b: ["12-14", 0], at: "se.fi.no.dk", prio: 12 },
     /* New Year: each phone has its own midnight */
     { key: "newyear", a: ["12-31", 18], b: ["1-2", 0], prio: 60, look: ["party", "newyear", "newyear"], mid: ["1-1", 6] },
     { map: "fireworks", a: ["1-1", 0], b: ["1-1", 3] }, { map: "fireworks", a: ["1-1", 17], b: ["1-2", 0] },
@@ -125,31 +131,31 @@
     { sign: "orthojul", a: ["1-6", 16], b: ["1-8", 5], at: QUIET }, { card: "orthoeve", a: ["1-6", 16], b: ["1-7", 5], prio: 75, mine: XMAS7 }, { card: "orthojul", a: ["1-7", 5], b: ["1-8", 5], prio: 75, mine: XMAS7 },
     /* the goat: Tjugondag Knut in the north, the Old New Year */
     { key: "knut", a: ["1-13", 18], b: ["1-14", 5], who: NORD, prio: 70, look: ["goat", "", "goat"] },
-    { sign: "knut", a: ["1-13", 18], b: ["1-14", 5], at: "SE FI NO" }, { card: "knut", a: ["1-13", 18], b: ["1-14", 5], who: NORD, prio: 70 },
+    { sign: "knut", a: ["1-13", 18], b: ["1-14", 5], at: "se.fi.no" }, { card: "knut", a: ["1-13", 18], b: ["1-14", 5], who: NORD, prio: 70 },
     { key: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY, prio: 75, look: ["party", "newyear", "newyear"], mid: ["1-14", 2] },
     { sign: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY }, { card: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY, prio: 75, mine: OLDNY }, { map: "fireworks", a: ["1-14", 0], b: ["1-14", 1], who: OLDNY },
     /* the Lunar New Year, in 2027 the year of the goat. Korea and Mongolia have it one day later */
     { key: "lunar", a: ["L-1", 18], b: ["L+1", 5], who: "-" + KOREA, prio: 70, look: ["lion", "ln", "lantern"] },
-    { key: "seollal", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + "|ko", prio: 72, look: ["pouch", "ln", "lantern"] },
+    { key: "seollal", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + ":ko", prio: 72, look: ["pouch", "ln", "lantern"] },
     { sign: "lunar", a: ["L-1", 18], b: ["L+2", 5] }, { map: "lanterns", a: ["L-1", 18], b: ["L+15", 5] },
-    { card: "lunar", a: ["L-1", 18], b: ["L+0", 5], who: "-" + KOREA, prio: 70, mine: LUNARME }, { card: "lunar", a: ["L+0", 5], b: ["L+1", 5], who: "-" + KOREA, prio: 69, mine: LUNARME }, { card: "lunar", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + "|ko", prio: 72, mine: KOREA + "|ko" },
-    { a: ["L-1", 18], b: ["L+0", 5], who: LUNARME, mid: ["L+0", 2], key: "lunar", prio: 69 }, { a: ["K-1", 18], b: ["K+0", 5], who: KOREA + "|ko", mid: ["K+0", 2], key: "seollal", prio: 69 },
-    { map: "fireworks", a: ["L+0", 0], b: ["L+0", 1], who: LUNARME }, { map: "fireworks", a: ["K+0", 0], b: ["K+0", 1], who: KOREA + "|ko" },
-    { card: "sami", a: ["2-6", 5], b: ["2-7", 5], who: "SE NO FI|se smj sma", prio: 80 },   // the national day of the Sami: a card, no costume
+    { card: "lunar", a: ["L-1", 18], b: ["L+0", 5], who: "-" + KOREA, prio: 70, mine: LUNARME }, { card: "lunar", a: ["L+0", 5], b: ["L+1", 5], who: "-" + KOREA, prio: 69, mine: LUNARME }, { card: "lunar", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + ":ko", prio: 72, mine: KOREA + ":ko" },
+    { a: ["L-1", 18], b: ["L+0", 5], who: LUNARME, mid: ["L+0", 2], key: "lunar", prio: 69 }, { a: ["K-1", 18], b: ["K+0", 5], who: KOREA + ":ko", mid: ["K+0", 2], key: "seollal", prio: 69 },
+    { map: "fireworks", a: ["L+0", 0], b: ["L+0", 1], who: LUNARME }, { map: "fireworks", a: ["K+0", 0], b: ["K+0", 1], who: KOREA + ":ko" },
+    { card: "sami", a: ["2-6", 5], b: ["2-7", 5], who: "se.no.fi:se.smj.sma", prio: 80 },   // the national day of the Sami: a card, no costume
     { card: "renri", a: ["L+6", 12], b: ["L+7", 5], prio: 55 },   // day 7 = everybody's birthday
     { card: "lanternfest", a: ["L+14", 12], b: ["L+15", 5], prio: 65 },
     /* February to June */
-    { key: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "SE FI NO DK EE|sv fi nb nn no da et", prio: 50, look: ["semla", "semla", "semla"] },
-    { sign: "semla", a: ["W-47", 5], b: ["W-46", 5], at: "SE FI NO DK EE" }, { card: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "SE FI NO DK EE|sv fi nb nn no da et", prio: 50 },
+    { key: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.no.dk.ee:sv.fi.nb.nn.no.da.et", prio: 50, look: ["semla", "semla", "semla"] },
+    { sign: "semla", a: ["W-47", 5], b: ["W-46", 5], at: "se.fi.no.dk.ee" }, { card: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.no.dk.ee:sv.fi.nb.nn.no.da.et", prio: 50 },
     { key: "heart", a: ["2-14", 5], b: ["2-15", 5], prio: 50, look: ["hearts", "heart", "heart"] },
     { sign: "heart", a: ["2-14", 5], b: ["2-15", 5] }, { card: "heart", a: ["2-14", 5], b: ["2-15", 5], prio: 50 },
     { sign: "easter", a: ["W-3", 15], b: ["W+2", 0], at: QUIET },
     { key: "valborg", a: ["4-30", 0], b: ["5-1", 0], who: SF, prio: 60, look: ["cap", "valborg", "valborg"] },
-    { map: "fire", a: ["4-30", 18], b: ["5-1", 1], at: "SE FI" },
+    { map: "fire", a: ["4-30", 18], b: ["5-1", 1], at: "se.fi" },
     { key: "midsummer", a: ["M+0", 0], b: ["M+2", 0], who: SF, prio: 60, look: ["crown", "midsummer", "midsummer"] },
-    { map: "midsummer", sign: "maypole", a: ["M+0", 0], b: ["M+2", 0], at: "SE FI" },
+    { map: "midsummer", sign: "maypole", a: ["M+0", 0], b: ["M+2", 0], at: "se.fi" },
     /* August and October */
-    { sign: "moon", a: ["8-7", 0], b: ["9-1", 0], dow: 6, at: "SE FI" },
+    { sign: "moon", a: ["8-7", 0], b: ["9-1", 0], dow: 6, at: "se.fi" },
     { sign: "pumpkin", a: ["10-29", 0], b: ["11-1", 5], at: QUIET }
   ];
 
