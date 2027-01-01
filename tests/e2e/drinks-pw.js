@@ -72,6 +72,7 @@ const P = {
     await wait(page, 5600); ok("free: sent as 'no alcohol' (post_soft), never as a drink", n(calls, "post_soft") === 1 && n(calls, "post_beer_v2") + n(calls, "post_other_v2") === 0, calls);
     await clean(page);
     // ÖL! and then "Alkoholfri" in the strip
+    if (!has) { await js(page, "#sheet-close"); await wait(page, 600); }   // old code: no tile, the sheet is still open
     await js(page, "#btn-beer"); await wait(page, 2600);
     ok("free: ÖL! counts first", await chip(page) === "1" && srv.beers === 1, await chip(page));
     await js(page, '.bp-strip [data-bmp-full]'); await wait(page, 500); await js(page, '.bp-strip [data-bpt="alkfri"]'); await wait(page, 1900); await shot(page, "04-ol-och-alkoholfri");
