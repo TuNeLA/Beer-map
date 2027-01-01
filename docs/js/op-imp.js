@@ -8,7 +8,7 @@
   "use strict";
   var PN = window.PN = window.PN || {}, USED = "olnu.impUsed", H12 = 12 * 3600e3;
   // the size of the word on the card (px): a long word must stand on one line of a small phone. Both roles get the size of the real word.
-  function wsize(w) { var n = Math.max.apply(null, String(w).split(/[\s-]+/).map(function (x) { return x.length; })); return n <= 13 ? 34 : n <= 16 ? 30 : n <= 19 ? 26 : 22; }
+  function wsize(w) { var n = Math.max.apply(null, String(w).split(/[\s-]+/).map(function (x) { return x.length; })); return n <= 13 ? 34 : n <= 16 ? 30 : n <= 18 ? 26 : 22; }
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }   // as in party-imposter.js
 
   /* ---------- rules (pure) ---------- */
