@@ -67,6 +67,17 @@ async function cards(browser, vp) {
   ok(`${w} cards: no page errors`, errs.length === 0, errs); await ctx.close();
 }
 
+// the lines under the buttons: nobody knows the hours = "Ring"; a red day = the hours can be others (the list of red days is in the coming release)
+async function lines(browser, vp) {
+  const w = vp.width, { ctx, page, errs } = await open(browser, vp);
+  await page.evaluate(() => { OPPET._set({ bars: {}, age: {}, nm: [] }); OPPET.redDays = () => ({ "2026-11-12": { n: "testdagen" } }); }); await me(page, AT.near); await card(page, PITCH);
+  await page.waitForFunction(() => document.querySelector(".leaflet-popup .bh-call"), null, { timeout: 6000 }).catch(() => {});
+  const l = await page.evaluate(() => { const e = document.querySelector(".leaflet-popup .bh-lines"), a = e && e.querySelector(".bh-call"), r = a && a.getBoundingClientRect(); return { t: e && e.innerText.replace(/\s+/g, " "), href: a && a.getAttribute("href"), h: r && Math.round(r.height), out: !!r && r.right > innerWidth }; }); await shot(page, w + "-card-lines");
+  ok("hours unknown: 'Vi vet inte när de har öppet' + Ring (44 px, the bar's number)", l && /Vi vet inte när de har öppet\. Ring/.test(l.t || "") && /^tel:\+?\d{6,}/.test(l.href || "") && l.h >= 44 && !l.out, l);
+  ok("a red day says that the hours can be others", l && /I dag är det testdagen\. Tiderna kan vara andra\./.test(l.t || ""), l);
+  ok(`${w} lines: no page errors`, errs.length === 0, errs); await ctx.close();
+}
+
 async function search(browser, vp) {
   const w = vp.width, { ctx, page, errs } = await open(browser, vp); await me(page, AT.near);
   await page.evaluate((ll) => { try { PN.setLastLoc && PN.setLastLoc(ll[0], ll[1]); } catch (e) {} BARSEARCH.open("bars"); }, AT.near); await wait(page, 500);
@@ -110,7 +121,7 @@ async function events(browser, vp) {
   const browser = await (WK ? pw.webkit : pw.chromium).launch(!WK && require("./env.js").CHROME ? { executablePath: require("./env.js").CHROME } : {});
   try {
     for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 740 }]) { if (WK && vp.width === 360) continue;
-      if (ONLY.test("card")) await cards(browser, vp); if (ONLY.test("search")) await search(browser, vp); if (ONLY.test("event")) await events(browser, vp); }
+      if (ONLY.test("card")) { await cards(browser, vp); if (vp.width === 390) await lines(browser, vp); } if (ONLY.test("search")) await search(browser, vp); if (ONLY.test("event")) await events(browser, vp); }
   } catch (e) { fail++; console.log("FAIL crashed: " + String(e && e.stack).slice(0, 900)); } finally { await browser.close(); }
   console.log("bars-pw: " + pass + " pass, " + fail + " fail"); process.exit(fail ? 1 : 0);
 })();
