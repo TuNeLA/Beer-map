@@ -61,6 +61,8 @@ async function phone(browser, S) {
   return { ctx, page, errs };
 }
 const calls = (S, fn) => S.calls.filter((c) => c.fn === fn);
+// the screen can open a moment before its request is on the wire (WebKit): wait for the request itself
+const asked = async (page, S, fn, n0, ms = 5000) => { for (const end = Date.now() + ms; calls(S, fn).length <= n0 && Date.now() < end;) await wait(page, 50); return calls(S, fn).length > n0; };
 const popInfo = (page) => page.evaluate(() => { const e = document.querySelector("#toasts .gi-pop"); if (!e) return null;
   const b = e.querySelector(".btn:not(.gi-no)"), q = b ? b.getBoundingClientRect() : null, hit = q ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null;
   return { t: (e.querySelector("span") || e).textContent, onTop: !!(hit && b && (hit === b || b.contains(hit))), hit: hit ? (hit.id || hit.className || hit.tagName) : null,
@@ -133,7 +135,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const { ctx, page, errs } = await phone(browser, S);
       S.reqs = [{ sys: "party", room: PRID, code: "WXYZ", group_id: GID, group_name: "Ludvika Lager", game: "imposter", k: "n", name: "Nisse", at: new Date().toISOString() }];
       await page.evaluate(() => window.PN.gameinvite.poll());
-      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 15000);
+      await until(page, () => [...document.querySelectorAll("#toasts .toast")].some((t) => /Nisse vill vara med i Imposter/.test(t.textContent)), null, 25000);   // popq: 10 s quiet after the start + one other line (8 s) can come first
       const pr = await page.evaluate(() => { const t = [...document.querySelectorAll("#toasts .toast")].find((x) => /Nisse vill vara med/.test(x.textContent)); return t ? { t: t.textContent, b: [...t.querySelectorAll("button")].map((b) => b.textContent) } : null; });
       ok("T14-01: party host on the map gets 'Nisse vill vara med i Imposter · Visa'", !!pr && pr.b.indexOf("Visa") >= 0, pr);
       await shot(page, "host-request-party");
@@ -170,7 +172,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const n0 = calls(S, "spel_open").length;
       await page.evaluate(([g, r]) => window.PN.gameinvite.route("/?mgame=" + g + "&room=" + r), [GID, RID]);
       await until(page, () => window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen(), null, 25000);
-      ok("T15-07: a live room still opens straight in", calls(S, "spel_open").length > n0, calls(S, "spel_open"));
+      ok("T15-07: a live room still opens straight in", await asked(page, S, "spel_open", n0), calls(S, "spel_open"));
       ok("no page errors (3)", errs.length === 0, errs);
       await ctx.close();
     }
