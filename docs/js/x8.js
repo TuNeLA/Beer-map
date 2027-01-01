@@ -442,6 +442,7 @@
     if (now() - wipedAt < 10e3) return Promise.resolve(true);   // logout: SIGNED_OUT did it a moment ago
     try { localStorage.setItem(WIPE_MARK, String(now())); } catch (e) {}
     WIPE_LS.forEach(function (k) { lsSet(k, null); });
+    lsSet("olnu.skalSeen", null);   // lane card: how many skål my pin had (./__quick below: the friend of the last push)
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
     var jobs = WIPE_DB.map(idbEmpty);
@@ -450,7 +451,7 @@
       jobs.push(caches.has("olnu-pending").then(function (has) {
         if (!has) return;
         return caches.open("olnu-pending").then(function (c) {
-          return c.keys().then(function (ks) { return Promise.all(ks.filter(function (r) { return WIPE_PEND.test(new URL(r.url).pathname); }).map(function (r) { return c.delete(r); })); });
+          return c.keys().then(function (ks) { return Promise.all(ks.filter(function (r) { var p = new URL(r.url).pathname; return WIPE_PEND.test(p) || /\/__quick$/.test(p); }).map(function (r) { return c.delete(r); })); });
         });
       }).catch(function () {}));
     }

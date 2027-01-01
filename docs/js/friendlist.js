@@ -1,0 +1,129 @@
+/* PintsNow — PN.friendList: the friends who are out, one row each, with the answer in the row (lane card, 1 Jan 2027; R4 6.3).
+   Used by "Ute nu" (the town pill, js/zones.js openOut) and "Här nu" (the "+N" disc on a bar, js/app-crowd.js hereNow).
+   Before: a row had the name, a number of beers and a map button; a skål from here took 4 taps. Now: face, name, place + time, and
+   the button Skål (1 tap). The row itself opens the friend card (js/friendcard.js), and the card shows the map.
+   "Skåla med alla" = each friend gets his or her own skål (one call each), never the names of the others. A friend at 10 or more
+   gets "Hör av dig" in place of Skål and is not part of "alla". A friend who only checked in has no pin: "Skriv".
+   Each row answers by itself: one call that fails takes only its own row back. The number of beers is not here: it is not needed. */
+(function () {
+  "use strict";
+  var W = window, PN = W.PN = W.PN || {};
+  var STEP = 80;
+  function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
+  function ic(n) { try { return W.PNI && W.PNI.has(n) ? W.PNI.svg(n, "") : ""; } catch (e) { return ""; } }
+  function esc(s) { return W.U ? W.U.esc(s) : String(s); }
+  function store() { return !!(W.FX && W.FX.store && W.FX.store()); }
+  function F() { return PN.friendCard; }
+  function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (tag === "button") e.type = "button"; return e; }
+
+  // what one row may do: the same rules as the card (friendCard.plan)
+  function act(x) {
+    var b = x.b, p = F().plan({ pin: !!b, ci: !!x.ci, precise: b ? b.precise : false, n: b ? W.U.drinks(b) : 0, skaled: !!(b && b.i_skaled), write: !!(W.DM && W.DM.openWith) });
+    return p.main;
+  }
+  function left(fr) { return fr.filter(function (x) { return act(x) === "skal"; }); }
+  // the friends who are out now, newest first (never by the number of drinks)
+  function out() {
+    var l = F().outList().map(function (b) { return { name: b.friend_name, b: b }; }), names = {}; l.forEach(function (x) { names[x.name] = 1; });
+    ((PN.s && PN.s.checkins) || []).forEach(function (c) { if (c && c.is_friend && !c.is_mine && c.name && !names[c.name]) { names[c.name] = 1; l.push({ name: c.name, ci: c }); } });   // drives or drinks water: checked in, no pin
+    return l.sort(function (p, q) { return String((q.b || q.ci).created_at || "") > String((p.b || p.ci).created_at || "") ? 1 : -1; });
+  }
+  function goBtn(x) {
+    var b = mk("button", "fl-go"); paintGo(b, x);
+    b.addEventListener("click", function () {
+      var a = act(x);
+      if (a === "skal") send(x, b.closest(".fl-row"), false);
+      else if (x.b) W.DM.openWith({ p_pin: String(x.b.id) }, x.name, b);
+      else F().keyFor(x.name).then(function (k) { if (k) W.DM.openWith({ p_key: k }, x.name, b); else openCard(x); });   // a friend with only a check-in has no pin
+    });
+    try { if (W.FX && W.FX.hapticTrigger) W.FX.hapticTrigger(b); } catch (e) {}
+    return b;
+  }
+  function paintGo(b, x) {
+    var a = act(x), n = x.name;
+    b.className = "fl-go" + (a === "skaled" ? " done" : a === "skal" ? "" : " fl-plain"); b.disabled = a === "skaled"; b.hidden = !a;
+    b.innerHTML = a === "skaled" ? ic("check") + "<span>" + esc(L("Skålat", "Cheered")) + "</span>" : a === "skal" ? ic(store() ? "hand" : "cheers") + "<span>" + esc(L("Skål", "Cheers")) + "</span>" :
+      "<span>" + esc(a === "check" ? L("Hör av dig", "Check in") : L("Skriv", "Message")) + "</span>";
+    b.setAttribute("aria-label", a === "skaled" ? L("Du har skålat med ", "You said cheers to ") + n : a === "skal" ? L("Skåla med ", "Cheers to ") + n : a === "check" ? L("Hör av dig till ", "Check on ") + n : L("Skriv till ", "Message ") + n);
+  }
+  function sub(x, bad) {
+    var l = F().lineOf(x.b || null, x.ci), s = mk("small", bad ? "bad" : "");
+    if (bad) { s.textContent = bad; return s; }
+    s.appendChild(mk("span", null, esc(l ? l.place : ""))); if (l && l.since) { s.appendChild(document.createTextNode(" ")); s.appendChild(mk("span", null, "· " + esc(l.since))); }
+    return s;
+  }
+  function row(x, cls) {
+    var r = mk("div", "fl-row"), m = mk("button", "fl-main" + (cls ? " " + cls + "-row" : "")), av = mk("span", "fl-av", '<span class="fc-face">' + F().faceHTML(x.name) + "</span>"), t = mk("span", "fl-t");
+    av.setAttribute("aria-hidden", "true"); if (x.b) r.setAttribute("data-id", String(x.b.id));
+    t.appendChild(mk("b", null, esc(x.name))); t.appendChild(mk("span", "sr-only", x.b ? ". " : ". " + esc(L("Incheckad på ", "Checked in at ")))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
+    t.appendChild(mk("span", "sr-only", ". " + esc(L("Visa profil", "Show profile"))));   // the name of the button = what stands in the row
+    m.addEventListener("click", function () { openCard(x); });
+    r.appendChild(m); r.appendChild(goBtn(x)); r._x = x;
+    if (x.b && x.b.i_skaled && PN.skalfx) PN.skalfx.row(av, true);
+    return r;
+  }
+  function openCard(x) { if (x.b && F().open(x.b, { from: "list" })) return; if (W.PROFCARD) W.PROFCARD.open({ name: x.name, ci: 1, is_me: false, live: true }); }
+  // one skål from a row. silent = a later one of "alla": one clink for one tap
+  function send(x, r, silent) {
+    if (!x.b) return Promise.resolve(false);
+    return PN.skalSend(x.b, { calm: true, silent: silent, wait: function () { var g = r && r.querySelector(".fl-go"); if (g) { g.disabled = true; g.querySelector("span").textContent = L("Skickar…", "Sending…"); } } }).then(function (q) {
+      if (q.b) x.b = q.b;
+      if (q.ok || q.why === "done" || !r) return q.ok;
+      var s = r.querySelector(".fl-t small"); if (s) s.replaceWith(sub(x, PN.skalText(q, true)));
+      paintGo(r.querySelector(".fl-go"), x);
+      return false;
+    });
+  }
+  // every row that shows this friend changes in the same frame as the tap, and back when the server says no
+  document.addEventListener("pn:skal", function (e) {
+    var d = e.detail || {};
+    document.querySelectorAll("#sheet-body .fl-row").forEach(function (r) {
+      var x = r._x; if (!x || !x.b || String(x.b.id) !== String(d.id)) return;
+      if (x.b.i_skaled !== d.on) x.b = Object.assign({}, x.b, { i_skaled: d.on });   // a poll made a new pin object meanwhile
+      paintGo(r.querySelector(".fl-go"), x);
+      var s = r.querySelector(".fl-t small.bad"); if (s && d.on) s.replaceWith(sub(x));
+      if (PN.skalfx) PN.skalfx.row(r.querySelector(".fl-av"), d.on, true);
+      var all = r.closest(".fl") && r.closest(".fl").querySelector(".fl-all"); if (all) paintAll(all);
+    });
+  });
+  function paintAll(b) {
+    var n = left(b._fr()).length, done = !n && b._fr().some(function (x) { return act(x) === "skaled"; });
+    b.hidden = !done && n < 2 && !b._on; b.disabled = !n;
+    b.innerHTML = ic(done ? "check" : store() ? "hand" : "cheers") + "<span>" + esc(done ? L("Skålat med alla", "Cheered with all") : L("Skåla med alla", "Cheers to all")) + "</span>";
+    b.style.color = done ? "var(--ds-green-t)" : "";
+  }
+  /* fill(body, fr, o): the section. fr = [{ name, b | ci }], o = { title, cls } */
+  function fill(body, fr, o) {
+    o = o || {};
+    var sec = mk("section", "fl" + (o.cls ? " " + o.cls : "")), ul = mk("div", "fl-list"), rows = [], head = mk("div", "fl-h"), all = mk("button", "fl-all");
+    if (!fr.length) return null;
+    head.appendChild(mk("h3", "ds-section-h", esc(o.title || L("Vänner ute", "Friends out"))));
+    fr.forEach(function (x) { var r = row(x, o.cls); rows.push(r); ul.appendChild(r); });
+    all._fr = function () { return rows.map(function (r) { return r._x; }); };
+    all.addEventListener("click", function () {
+      var l = rows.filter(function (r) { return act(r._x) === "skal"; }), still = W.SMOOTH && W.SMOOTH.reduced && W.SMOOTH.reduced(); if (!l.length) return;
+      all._on = 1; all.disabled = true;
+      l.forEach(function (r, i) { setTimeout(function () { send(r._x, r, i > 0).then(function () { paintAll(all); }); }, still ? 0 : i * STEP); });
+    });
+    head.appendChild(all); paintAll(all);
+    sec.appendChild(head); sec.appendChild(ul); body.appendChild(sec);
+    setTimeout(F().late, 250);
+    return sec;
+  }
+  // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is
+  // out, and then we say that (lane offline's rule; its helper PN.fill.say draws the line when it is there)
+  function empty(body) {
+    var c = mk("section", "fl"), off = navigator.onLine === false || !!(W.X8 && W.X8.off && W.X8.off()), old = off || !!(W.X8 && W.X8.stale && W.X8.stale());
+    if (old) {
+      var q = { t: ["Vi vet inte vilka som är ute just nu", "We do not know who is out right now"], fn: function () { Promise.resolve(PN.refresh && PN.refresh(true)).then(function () { if (c.isConnected && W.ZONES) W.ZONES.openOut(); }); } }, d = c.appendChild(mk("div"));
+      if (PN.fill && PN.fill.say) PN.fill.say(d, off ? "off" : "slow", q);
+      else { d.appendChild(mk("p", "fl-empty", esc(L(q.t[0], q.t[1]) + "."))); var r = mk("button", "btn btn-block fl-ask", esc(L("Försök igen", "Try again"))); r.addEventListener("click", q.fn); d.appendChild(r); }
+      body.appendChild(c); return c;
+    }
+    c.appendChild(mk("p", "fl-empty", esc(L("Ingen av dina vänner är ute just nu.", "None of your friends are out right now."))));
+    if (W.PNUI && W.PNUI.openIkvall) { var b = mk("button", "btn btn-block fl-ask", esc(L("Vilka ska ut ikväll?", "Who is going out tonight?"))); b.addEventListener("click", function () { try { W.PNUI.openIkvall(); } catch (e) {} }); c.appendChild(b); }
+    body.appendChild(c);
+    return c;
+  }
+  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act };
+})();

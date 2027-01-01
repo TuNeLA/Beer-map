@@ -1,6 +1,7 @@
 // 🔔 NOTISKOLL Playwright test (mocked server, 412x915). Usage: node notif-pw.js <port>
 // A) ⚙️ settings: 8 kind switches, nattro, max per kväll → set_push_prefs. B) blocked permission → help text.
-// C) ?focus=<friend pin>&act=skal → skål + toast, act removed from URL. D) &act=coming → notify-group {event:"coming"}.
+// C) ?focus=<friend pin>&act=skal → skål, and the friend card says "Skålat"; act removed from URL. D) &act=coming → notify-group {event:"coming"}.
+//    lane card (1 Jan 2027, R4 6.2 / 6.4): the answer stands in the friend card, not in a toast; "vet att du kommer" only when sent > 0.
 // E) push tap while open: ?helg=1 → helgstreak sheet; ?focus&act=coming via routeOpen.
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { chromium } = require("playwright");
@@ -23,7 +24,7 @@ async function extra(page, log) {
   });
   await page.route(/functions\/v1\/notify-group/, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {} log.push(["fn", b]); return J(r, b.event === "coming" ? { sent: 1, failed: 0 } : {}); });
 }
-const toasts = (page) => page.evaluate(() => (window.__toasts || []).join(" | "));
+const cardText = (page) => page.evaluate(() => { const p = document.querySelector("#sheet-body .pc-page"); return p && !document.getElementById("sheet").hidden ? p.innerText.replace(/\s+/g, " ") : ""; });
 const TOASTLOG = () => { const go = () => { const b = document.getElementById("toasts"); if (!b) return setTimeout(go, 200);
   window.__toasts = []; new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((n) => n.textContent && window.__toasts.push(n.textContent)))).observe(b, { childList: true }); };
   document.addEventListener("DOMContentLoaded", go); };
@@ -70,32 +71,32 @@ async function openSettings(page) {
       ok("blocked → iPhone/Android help shown", await page.evaluate(() => /Inställningar → Notiser → PintsNow/.test(document.getElementById("sheet-body").textContent)));
       await ctx.close();
     }
-    { // C) cold start ?focus=1000&act=skal (1000 = Oskar's pin in the mock)
+    { // C) cold start ?focus=1006&act=skal (1006 = Lisa's pin in the mock; Oskar, 1000, has 11 drinks: there the card offers care, not skål)
       const log = []; const { ctx, page } = await ctxFor(browser, vp); await extra(page, log);
       const seen = []; page.on("console", () => {}); 
-      await page.goto(BASE + "?focus=1000&act=skal");
+      await page.goto(BASE + "?focus=1006&act=skal");
       await page.waitForFunction(() => window.__map && document.querySelectorAll(".pill").length > 3, null, { timeout: 30000 }).catch(() => {});
       await wait(page, 3500);
       const sk = log.find((x) => x[0] === "skal" || x[0] === "skal_v2");
-      ok("act=skal → skål RPC for pin 1000", sk && (String(sk[1].p_beer_id) === "1000" || String(sk[1].p_pin) === "1000"), log.map((x) => x[0]));
-      const tt = await toasts(page); seen.push(tt);
-      ok("toast '🍻 Skål med Oskar!'", /Skål med Oskar/.test(tt), tt);
+      ok("act=skal → skål RPC for pin 1006", sk && (String(sk[1].p_beer_id) === "1006" || String(sk[1].p_pin) === "1006"), log.map((x) => x[0]));
+      const cd = await cardText(page); seen.push(cd);
+      ok("the friend card of Lisa is open and says 'Skålat'", /Lisa/.test(cd) && /Skålat/.test(cd), cd);
       ok("act removed from the URL", !/act=/.test(await page.evaluate(() => location.search)), await page.evaluate(() => location.search));
       await ctx.close();
     }
     { // D) cold start &act=coming
       const log = []; const { ctx, page } = await ctxFor(browser, vp); await extra(page, log);
-      await page.goto(BASE + "?focus=1000&act=coming");
+      await page.goto(BASE + "?focus=1006&act=coming");
       await page.waitForFunction(() => window.__map && document.querySelectorAll(".pill").length > 3, null, { timeout: 30000 }).catch(() => {});
       await wait(page, 3500);
       const c = log.find((x) => x[0] === "fn" && x[1].event === "coming");
-      ok("act=coming → notify-group {event:'coming', beer_id:1000}", c && String(c[1].beer_id) === "1000", log.filter((x) => x[0] === "fn"));
-      const tt = await toasts(page);
-      ok("toast 'Oskar vet att du kommer'", /Oskar vet att du kommer/.test(tt), tt);
+      ok("act=coming → notify-group {event:'coming', beer_id:1006}", c && String(c[1].beer_id) === "1006", log.filter((x) => x[0] === "fn"));
+      const tt = await cardText(page);
+      ok("the card says 'Lisa vet att du kommer'", /Lisa vet att du kommer/.test(tt), tt);
       await page.screenshot({ path: SP + "ui-testshots/notif-ds-coming.png" });
       // E) routeOpen while open
       log.length = 0;
-      await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: location.origin + "/?focus=1000&act=skal" } })));
+      await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: location.origin + "/?focus=1006&act=skal" } })));
       await wait(page, 3500);
       ok("open app + push tap '🍻 Skåla' → skål RPC", log.some((x) => x[0] === "skal" || x[0] === "skal_v2"), log.map((x) => x[0]));
       await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "olnu-open", url: location.origin + "/?helg=1" } })));
