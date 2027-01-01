@@ -84,6 +84,12 @@ test("Annat in Spökläge, the phone is locked at once and the app is killed: it
 test("Annat after 'Jag är hemma': I am out again, as after a beer (hemma.js and later.js hear it)", async () => {
   const s = server(), w = life(s, { gps: { fresh: true } }), heard = []; w.poll(); w.PN.home = { state: () => ({ home: true, at: T0 - 60e3 }), onBeerAccepted: (d, o) => heard.push("home " + !!o.queued) }; w.LATER = { onBeerAccepted: () => heard.push("later") };
   w.DRINKS.take("vin"); await w.tick(9000); assert.equal(s.others, 1); assert.deepEqual(heard, ["home false", "later"]);
+  // the home module with its own door for this (lane fixhome): the time of the tap decides, not the last beer
+  const s2 = server(), v = life(s2, { gps: { fresh: true } }), got = []; v.poll(); v.PN.home = { state: () => ({ home: true, at: T0 - 60e3 }), drank: (at) => got.push(at), onBeerAccepted: () => assert.fail("drank() is the door") }; v.DRINKS.take("vin"); await v.tick(9000); assert.deepEqual(got, [T0]);
+});
+test("Annat: 'Jag är hemma' while the answer is on its way: 'hemma' goes once more, and my pin goes", async () => {
+  for (const two of [true, false]) { const s = server(), w = life(s, { gps: { fresh: true } }); let at = 0, again = 0; w.poll(); w.PN.home = { state: () => ({ home: !!at, at: at || null }), onBeerAccepted: () => assert.fail("still at home") }; if (two) w.PN.home.drinksIn = () => { again++; w.PN.rpc("stop_beer"); };
+    const rpc = w.PN.rpc; w.PN.rpc = (n, a) => (n === "post_other_v2" ? new Promise((res) => { rpc(n, a).then((r) => w.setTimeout(() => res(r), 2000)); }) : rpc(n, a)); w.DRINKS.take("vin"); await w.tick(5500); assert.equal(s.pin.seen, true); at = w.now(); await w.tick(5000); assert.equal(s.pin.seen, false); assert.equal(again, two ? 1 : 0); assert.equal(s.others, 1); }
 });
 both("'Jag är hemma' a few seconds after the tap: the drink counts and my pin does not come up again", async (d) => {
   const s = server(), w = life(s, { gps: { ms: 3000 } }); let at = 0; w.PN.home = { state: () => ({ home: !!at, at: at || null }), onBeerAccepted: () => assert.fail("still at home") }; w.poll(); d.tap(w); await w.tick(1000); at = w.now(); w.PN.rpc("stop_beer"); await w.tick(20e3); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin));

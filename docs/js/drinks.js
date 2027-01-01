@@ -199,6 +199,12 @@
   }
   // "Jag är hemma" (js/hemma.js) came after this tap: the drink counts, and it never puts my pin up again
   function homeSince(at) { try { return +PN.home.state().at >= at; } catch (e) { return false; } }
+  // js/hemma.js + js/later.js: a drink with a pin after "Jag är hemma" = I am out again. "Hemma" came while the answer was on its way: it goes once more, and the pin goes
+  function homeTold(h, d) {
+    var M = PN.home;
+    if (homeSince(h.tap)) { if (M.drinksIn) M.drinksIn(); else PN.rpc("stop_beer"); return; }
+    try { if (M) { if (M.drank) M.drank(h.tap); else M.onBeerAccepted(d, {}); } if (W.LATER) W.LATER.onBeerAccepted(d, {}); } catch (e) {}
+  }
   function drop() { clearTimeout(holdT); clearInterval(tickT); hold = null; save(); try { PN.toastClear("dk"); } catch (e) {} }
   function back(h) {   // the drink did not happen: the count, the clock and my order go back
     X().set(h.cd > Date.now() ? h.cd : 0); unused(h.kind, h.was);
@@ -288,8 +294,7 @@
     // friends hear about a level (the server decides which). Spökläge never comes here: deliver() gives it to the queue
     if (a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
     if (h.line) lineOf(h);
-    // a drink after "Jag är hemma" = I am out again, as a beer (the hook of the same name). Said while the answer was on its way: the pin goes
-    if (homeSince(h.tap)) PN.rpc("stop_beer"); else [PN.home, W.LATER].forEach(function (m) { try { if (m) m.onBeerAccepted(d, {}); } catch (e) {} });
+    homeTold(h, d);
     if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
