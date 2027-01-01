@@ -58,7 +58,22 @@ test("kinds and words: sv and en for each state, plain, no shout, no code, no bl
 test("the eleven places ask before they say 'empty' or 'Laddar…'", () => {
   const at = (f, a, b) => { const s = src("js/" + f), i = s.indexOf(a); assert.ok(i >= 0, f + ": " + a); assert.ok(s.slice(Math.max(0, i - 900), i + 900).includes(b), f + ": " + b); };
   at("safety.js", 'window.PN.fill(ul, { get: function () { return rpc("my_blocks"); }', "Du har inte blockerat någon."); at("inbox.js", 'fill.empty(box, ["my_inbox"]', "emptyState);"); at("evsheet.js", '["events_near2", "events_near3"]', "emptyState);"); at("invite.js", 'fill.bad("friend_list")', "Inga vänner än. Gå med i en grupp eller");
-  at("evgroup.js", '["my_past_events"]', 'tx("pastEmpty")'); at("nearplaces.js", "B.placesIn(pos.lat", "emptyInto(list, step, function"); at(fs.existsSync(DOCS + "js/friendlist.js") ? "friendlist.js" : "zones.js", "X8.stale()", "Ingen av dina vänner är ute just nu.");   // lane card moved "Ute nu" to js/friendlist.js
+  at("evgroup.js", '["my_past_events"]', 'tx("pastEmpty")'); at("nearplaces.js", "B.placesIn(pos.lat", "emptyInto(list, step, function"); const fl = fs.existsSync(DOCS + "js/friendlist.js"); at(fl ? "friendlist.js" : "zones.js", fl ? "if (why) {" : "X8.stale()", "Ingen av dina vänner är ute just nu.");   // lane card moved "Ute nu" to js/friendlist.js
    at("barinfo.js", "Kunde inte hämta priset.", 'L("Laddar…", "Loading…")'); at("games.js", '["game_poll"]', 'T("loading")'); at("helg.js", '["helg_state"]', 'text: "…"'); at("gang.js", '["gang_group"]', 'T("loading")');
   assert.match(src("js/app-net.js"), /PN\.fill\.watch\(name, p\)/);
+});
+
+// 1 Jan 2027, evening: "Ingen ute än" stood in Grupper although the phone had no network, and SOS was not in "Ta dig hem" when the app had started without one
+test("one question for 'do we know it?': old() knows off, slow and the first wait; each place that says 'not out' asks it", () => {
+  const s = src("js/friendlist.js"), i = s.indexOf("function old()"), f = s.slice(i, s.indexOf("\n  }", i) + 4); assert.ok(i > 0);
+  const ask = (W, PN, onLine) => vm.runInNewContext("(function () { " + f + " return old(); })()", { W, PN, navigator: { onLine } });
+  const X = (off, stale) => ({ X8: { off: () => off, stale: () => stale } }), P = (done, bad) => ({ s: { firstLoadDone: done }, fill: { bad: () => bad } });
+  assert.equal(ask(X(false, false), P(true, null), true), "", "fresh pins: we know it"); assert.equal(ask(X(false, false), P(true, {}), true), "", "one bad poll after a good one is no reason to say nothing");
+  assert.equal(ask(X(false, false), P(true, null), false), "off"); assert.equal(ask(X(true, false), P(true, null), true), "off"); assert.equal(ask(X(false, true), P(true, null), true), "slow");
+  assert.equal(ask(X(false, false), P(false, {}), true), "slow", "the server has never answered"); assert.equal(ask(X(false, false), P(false, null), true), "wait", "the first answer is on its way");
+  for (const [file, lie] of [["pnds.js", "Ingen ute än"], ["invite.js", "Int' ute"], ["near.js", "Int' ute"], ["friendcard.js", "Inte ute just nu"]]) { const t = src("js/" + file), k = t.indexOf(lie); assert.ok(k > 0, file); assert.ok(t.slice(Math.max(0, k - 420), k).includes("riendList.old()"), file + ": asks before it says '" + lie + "'"); }
+});
+
+test("SOS and the chat do not wait for my own numbers: only an old server takes them away", () => {
+  const s = src("js/social.js"); assert.match(s, /function sosOn\(\) \{ return !!\(A && A\.LIVE && v7 !== false\); \}/); const i = s.indexOf("function openChat(g) {"); assert.match(s.slice(i, i + 160), /if \(v7 === false \|\|/);
 });

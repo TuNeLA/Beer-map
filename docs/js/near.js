@@ -238,7 +238,7 @@
     var dem = demonym(f.home_town);
     // d-social (design 10, I-114): one friend = one 64 px row: avatar, name, ONE status line (the state first, then the home
     // town), "Hitta" + "⋯" at the right. ds55: status = dot / ring + word. PNI icons, no emoji.
-    var stTxt = f.out ? L("Ute ikväll", "Out tonight") + (f.town ? " " + L("i ", "in ") + f.town : "") : L("Int' ute", "Not out");
+    var stTxt = f.out ? L("Ute ikväll", "Out tonight") + (f.town ? " " + L("i ", "in ") + f.town : "") : window.PN.friendList && window.PN.friendList.old() ? L("Vet inte just nu", "Not known right now") : L("Int' ute", "Not out");
     var findB = off.find_request ? null : A.btn("", "btn-small nr-find-b", function () { whereIs(f.key, f.name); });
     if (findB) findB.innerHTML = icon("compass");
     var moreB = A.btn("", "btn-small btn-ghost nr-rm-b" + (window.FRIENDS2 ? " nr-more-b" : ""), function () { if (window.FRIENDS2 && window.FRIENDS2.menu) window.FRIENDS2.menu(li, f, onChange); else askRemove(); });
@@ -901,7 +901,7 @@
   /* ---------- Public hooks ---------- */
   window.NEAR = {
     _texts: T, newsTemplates: newsTemplates, newsCands: newsCands, memberPanel: memberPanel,
-    openFriends: function () { return openFriends(); }, buildFriends: function (box) { return openFriends(box); }, openFinder: openFinder, _celebrate: celebrate, _poll: function () { return P; },
+    openFriends: function () { return openFriends(); }, buildFriends: function (box) { return openFriends(box); }, openFinder: openFinder, _celebrate: celebrate, _row: friendRow, _poll: function () { return P; },
     init: function (api) { A = api; hookNews(); },
     onAuthed: function () {
       hookNews();

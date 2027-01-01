@@ -432,7 +432,7 @@
   }
   function chatOn() { return v7 === true && !off.group_msgs && !off.post_group_msg; }   function CL() { return (window.PN && window.PN.chatline) || null; }   // lane chat: js/chatline.js (answer to one line, links)
   function openChat(g) {
-    if (!chatOn() || !g || !g.id) return;
+    if (v7 === false || off.group_msgs || off.post_group_msg || !g || !g.id) return;   // v7 null = my numbers have not come yet (slow network, no network): the chat opens all the same. Before, the tap did nothing
     try { if (window.olnuGroupBump) window.olnuGroupBump(g.id, 1); } catch (e) {}
     var el = A.el, pv = [];   // polishB P2-5: the group page preview lines (the page leaves when the chat sheet opens)
     try { var pw = document.querySelector(".gpg-chat"); while (pw && !pw.__chat) pw = pw.parentNode; if (pw && pw.__g && pw.__g.id === g.id) pv = pw.__chat.msgs.slice(); } catch (e) {}
@@ -1049,7 +1049,7 @@
   }
 
   /* ---------- SOS (N) ---------- */
-  function sosOn() { return !!(A && A.LIVE && v7 === true); }
+  function sosOn() { return !!(A && A.LIVE && v7 !== false); }   // v7 null = the server has not answered yet (the app started with no network): SOS is never away for that
   function sosBlock(container) {
     if (!sosOn()) return;
     var el = A.el, wrap = el("div", { class: "sos-block" });

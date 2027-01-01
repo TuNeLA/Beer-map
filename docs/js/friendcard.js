@@ -127,7 +127,7 @@
   }
   function awayText(st) {
     return st === "hemma" ? L("Hemma ikväll", "Home tonight") : st === "kanske" ? L("Kanske ut ikväll", "Maybe out tonight") :
-      st === "ute" ? L("Ska ut ikväll", "Going out tonight") : L("Inte ute just nu", "Not out right now");
+      st === "ute" ? L("Ska ut ikväll", "Going out tonight") : PN.friendList && PN.friendList.old() ? L("Vi vet inte om hen är ute just nu", "We do not know if they are out right now") : L("Inte ute just nu", "Not out right now");
   }
 
   /* ---------- the friends who are out, in the order of the card: the tapped one, the same bar, the nearest, the newest ---------- */
@@ -638,7 +638,7 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, shortBar: shortBar, order: order, outList: outList, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, away: awayText, shortBar: shortBar, order: order, outList: outList, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

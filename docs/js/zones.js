@@ -764,7 +764,7 @@
       var list = mk("div", "ds-list pn-un-list zn-out");
       var head = mk("div", "ds-row pn-row zn-out-area");
       var hi = mk("span", "ds-row-i"); hi.innerHTML = icon(ar.k ? "area" : "globe"); head.appendChild(hi);
-      var ht = mk("span", "ds-row-t"); ht.appendChild(mk("span", null, ar.name)); ht.appendChild(mk("small", null, !counts ? "Räknar…" : countWords(ar.n, ar.some))); head.appendChild(ht);
+      var ht = mk("span", "ds-row-t"); ht.appendChild(mk("span", null, ar.name)); ht.appendChild(mk("small", null, !counts ? (FL && FL.old() && FL.old() !== "wait" ? "Vi vet inte hur många just nu" : "Räknar…") : countWords(ar.n, ar.some))); head.appendChild(ht);
       list.appendChild(head);
       if (ar.bar && ar.k) {   // zone_counts: the busiest bar of the kommun (only with 3+ there)
         var br = mk("div", "ds-row pn-row zn-out-bar"), bi = mk("span", "ds-row-i"); bi.innerHTML = icon("beer"); br.appendChild(bi);

@@ -117,11 +117,25 @@
   }
   // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is
   // out, and then we say that (lane offline's rule; its helper PN.fill.say draws the line when it is there)
+  // old() = do the pins tell how it is NOW? "" = yes · "off" = no network · "slow" = the last polls failed, or no poll ever worked since the
+  // start · "wait" = the first one is on its way. Then no text may say "not out": the row in Grupper (pnds.js), Vänner (invite.js, near.js),
+  // the friend card and the town in "Ute nu" (zones.js) ask it too
+  function old() {
+    var none = !!PN.s && PN.s.firstLoadDone === false;
+    if (navigator.onLine === false || (W.X8 && W.X8.off && W.X8.off())) return "off";
+    if ((W.X8 && W.X8.stale && W.X8.stale()) || (none && PN.fill && PN.fill.bad && PN.fill.bad("poll_v2", "live_beers"))) return "slow";
+    return none ? "wait" : "";
+  }
   function empty(body) {
-    var c = mk("section", "fl"), off = navigator.onLine === false || !!(W.X8 && W.X8.off && W.X8.off()), old = off || !!(W.X8 && W.X8.stale && W.X8.stale());
-    if (old) {
+    var c = mk("section", "fl"), why = old();
+    if (why === "wait") {   // the first seconds after the start: say that we ask, and draw the list when the answer is here
+      if (PN.fill && PN.fill.say) PN.fill.say(c.appendChild(mk("div")), "wait"); body.appendChild(c);
+      var n = 0, iv = setInterval(function () { if (!c.isConnected || ++n > 75) clearInterval(iv); else if (old() !== "wait") { clearInterval(iv); if (W.ZONES) W.ZONES.openOut(); } }, 400);
+      return c;
+    }
+    if (why) {
       var q = { t: ["Vi vet inte vilka som är ute just nu", "We do not know who is out right now"], fn: function () { Promise.resolve(PN.refresh && PN.refresh(true)).then(function () { if (c.isConnected && W.ZONES) W.ZONES.openOut(); }); } }, d = c.appendChild(mk("div"));
-      if (PN.fill && PN.fill.say) PN.fill.say(d, off ? "off" : "slow", q);
+      if (PN.fill && PN.fill.say) PN.fill.say(d, why, q);
       else { d.appendChild(mk("p", "fl-empty", esc(L(q.t[0], q.t[1]) + "."))); var r = mk("button", "btn btn-block fl-ask", esc(L("Försök igen", "Try again"))); r.addEventListener("click", q.fn); d.appendChild(r); }
       body.appendChild(c); return c;
     }
@@ -130,5 +144,5 @@
     body.appendChild(c);
     return c;
   }
-  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act };
+  PN.friendList = { fill: fill, out: out, empty: empty, left: left, act: act, old: old };
 })();

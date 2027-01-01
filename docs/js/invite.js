@@ -303,7 +303,7 @@
     return flP;
   }
   // d-social (design 10 + 11, I-114): ONE status line, the state first, no emoji (the avatar ring / dot says "out" too).
-  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : L("Int' ute", "Not out"); }
+  function statusText(p) { return p.out ? L("Ute ikväll", "Out tonight") + (p.town ? L(" i ", " in ") + p.town : "") : window.PN.friendList && window.PN.friendList.old() ? L("Vet inte just nu", "Not known right now") : L("Int' ute", "Not out"); }
   function statusEl(p) {
     var dem = demonym(p.home_town);
     return A.el("small", { class: "muted" }, [A.el("span", { class: "nr-st", text: statusText(p) }), dem ? " · " + dem : null]);
@@ -1044,7 +1044,7 @@
 
   window.INVITE = {
     T: T, openCreate: openCreate, open: openInvite, openFriendsTab: openFriendsTab, friendsMore: friendsMore, evButton: evButton,
-    _mix: mixEvents, _list: function () { return INV; }, atBar: atBar, _poll: poll, chipText: chipText, cleanTitle: cleanTitle, _autoTitle: function (o) { return autoTitle(o); },
+    _mix: mixEvents, _status: statusText, _list: function () { return INV; }, atBar: atBar, _poll: poll, chipText: chipText, cleanTitle: cleanTitle, _autoTitle: function (o) { return autoTitle(o); },
     init: function (api) {
       A = api;
       document.addEventListener("click", onDocClick, true);

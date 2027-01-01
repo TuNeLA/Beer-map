@@ -28,7 +28,7 @@ async function open(b, o = {}) {
   }, { home: o.home || null, noGeo: !!o.noGeo, fake: !!o.fake, store: !!o.store, oldPhone: !!o.oldPhone });
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
-    if (DEAD) return r.abort("internetdisconnected");
+    if (DEAD || (o.noStats && /^(my_stats|poll_v2)$/.test(fn))) return r.abort("internetdisconnected");
     if (fn === "rpc_bundle2") return r.fallback();
     calls.push({ fn, body }); const f = RPC[fn]; return f === undefined ? r.fallback() : J(r, typeof f === "function" ? f(body) : f);
   });
@@ -73,6 +73,12 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       ok("A later the sheet says 'Du är hemma' and 'Ut igen'; no second push", /Du är hemma/.test(s.t) && /Ut igen/.test(s.t) && !s.b && n("push", (x) => x.event === "home") === 1, s);
       await js(page, "#sheet-close"); await wait(page, 400);
       ok("A no page errors", errs.length === 0, errs); await ctx.close();
+    }
+    if (want("B")) {   // the door: the app started with no network, so my own numbers never came. The row "SOS till gruppen" was away then (until 1 Jan 2027)
+      const { ctx, page, errs } = await open(b, { noStats: true, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
+      await taxi(page); const row = await until(page, () => page.evaluate(() => { const a = document.querySelector("#sheet-body .hs-sosrow"), c = document.querySelector("#sheet-body .hs-112"); return a && c ? a.textContent : ""; }), 4000);
+      ok("B door: with no answer of the server, Ta dig hem has Ring 112 AND SOS till gruppen", /SOS till gruppen/.test(row || ""), await page.evaluate(() => document.getElementById("sheet-body").innerText.slice(0, 300)));
+      await js(page, "#sheet-body .hs-sosrow"); ok("B door: the row opens the SOS card", !!(await cardWith(page, /Skicka SOS/, 5000)), await card(page)); ok("B door: no errors", !errs.length, errs); await ctx.close();
     }
     if (want("B")) {   // the phone is 800 m from home; then the SOS
       const { ctx, page, errs } = await open(b, { home: AWAY, geo: { latitude: HERE.lat, longitude: HERE.lng, accuracy: 12 } });
@@ -128,7 +134,7 @@ const HERE = { lat: 60.1511, lng: 15.1876 }, AWAY = { lat: 60.1452, lng: 15.1801
       const line = { id: 800, name: "Lisa", is_me: false, created_at: iso(3), body: HEAD + "Jag behöver hjälp. Jag checkade in på La Parma kl 01:20: https://maps.google.com/?q=60.1489,15.1801 Ring mig." };
       const { ctx, page, errs } = await open(b, { url: "?sos=60.14890,15.18010", rpc: { group_msgs: (x) => (x.p_group_id === G && !x.p_after_id ? [line] : []), rnd_group: { members: [{ name: "Lisa", swish: "0701234567" }, { name: "Oskar", swish: "0709999999" }], rows: [] } } });
       let c = await cardWith(page, /Ring Lisa/, 15000);
-      ok("B the friend opens the push: 'Lisa behöver hjälp', the time, how far, on top of everything", !!c && /Lisa behöver hjälp/.test(c.t) && /Larm kl 01:29/.test(c.t) && /\d+ m från dig/.test(c.t) && c.top && c.in, c);
+      ok("B the friend opens the push: 'Lisa behöver hjälp', the time, how far, on top of everything", !!c && /Lisa behöver hjälp/.test(c.t) && c.t.includes("Larm kl " + new Date(line.created_at).toLocaleTimeString("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" })) && /\d+ m från dig/.test(c.t) && c.top && c.in, c);
       ok("B clear buttons, 44 px+: Ring Lisa (her number), Jag går dit, Visa vägen, Ring 112", !!c && min44(c) && ["tel:0701234567", "tel:112"].every((h) => c.b.some((x) => x.href === h)) && c.b.some((x) => /^Jag går dit/.test(x.t)) && c.b.some((x) => /^Visa vägen/.test(x.t) && /destination=60\.14890,15\.18010/.test(x.href)), c && c.b);
       await tap(page, "^Jag går dit"); await until(page, () => n("post_group_msg") === 1); c = await cardWith(page, /Du är på väg/);
       ok("B 'Jag går dit': Lisa and the group are told, the card shows it", n("post_group_msg", (x) => x.p_group_id === G && /^Jag går till Lisa nu/.test(x.p_body)) === 1 && !!c && /Du är på väg/.test(c.t), c);

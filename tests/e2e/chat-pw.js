@@ -4,9 +4,10 @@
 //   line   answer to ONE line (menu, swipe), the signs of the answer, "Skickar…", the jump; links; the field stays over the keyboard
 //   live   a group line arrives at once (fake socket), also on the group page; a refused socket = the timer as before
 //   warm   a chat that opens from the phone's old copy asks the server now, not after 7 s
+//   late   my numbers come late (slow network): a tap on the chat opens it at once
 //   small  the repairs: a warm no to a call-out, "Skapa event" keeps the group, the call-out row stays under Ikväll; an empty chat
 //   plan   the plan of tonight on the group page: answer there, send it to Messenger / Snap in 2 taps
-// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,small,plan]   (wk = WebKit, the iPhone engine)
+// Usage: node chat-pw.js <port> [wk] [new,line,live,warm,late,small,plan]   (wk = WebKit, the iPhone engine)
 //   CHAT_PICS=<dir> CHAT_TAG=before|after = pictures for the owner
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
 const pw = require("playwright"), WK = process.argv[3] === "wk";
@@ -34,6 +35,7 @@ function makeServer() {
   return S;
 }
 async function server(page, S) {
+  await page.route(/rest\/v1\/rpc\/(my_stats|poll_v2)\b/, async (r) => { if (S.late) { S.held = (S.held || 0) + 1; while (S.late) await new Promise((res) => setTimeout(res, 100)); } return r.fallback(); });
   await page.route(/functions\/v1\/([\w-]+)/, (r) => { let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.fns.push(b); return J(r, {}); });
   await page.route(/rest\/v1\/rpc\/(group_msgs|post_group_msg|my_groups|friend_list|my_invites|invite_get|invite_answer|ev_link|answer_rally|group_keep_history|event_chat|my_past_events|live_beers)\b/, async (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let b = {}; try { b = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
@@ -212,6 +214,16 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       await page.evaluate((g) => window.SOCIAL.openChat({ id: g, name: "Ludvika Lager" }), GID);
       const got = await until(page, (s) => !!document.querySelector(s), row(x.id), 2600);
       ok("warm: a chat that opens from the phone's old copy shows the new line in under 2.6 s (before: 7 s)", got, { ms: Date.now() - t0 });
+      await ctx.close();
+    });
+
+    // my own numbers (my_stats) come late: a slow network, a slow phone. The chat must not wait for them (1 Jan 2027: the tap did nothing, and nobody said why)
+    await sect("late", async () => {
+      const S = makeServer(); S.late = true; const { ctx, page, errs } = await open(browser, S); await grupper(page); await groupPage(page);
+      const asked = S.held, t0 = Date.now(); await page.evaluate(() => document.querySelector(".gpg-chat-h").click());
+      const got = await until(page, () => { const e = document.getElementById("chat-inp"); return !!e && e.getClientRects().length > 0 && !!document.querySelector(".chat-list li[data-mid]"); }, null, 2500);
+      ok("late: my numbers have not come yet, and a tap on the chat opens it at once with its lines", got && asked > 0 && S.late, { got, asked, ms: Date.now() - t0 });
+      S.late = false; await wait(page, 1500); ok("late: then the numbers come, the chat stays open, no errors", await page.evaluate(() => !!document.getElementById("chat-inp")) && !errs.length, errs);
       await ctx.close();
     });
 

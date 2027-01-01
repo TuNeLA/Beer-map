@@ -1,10 +1,10 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
-// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, nogps, slow, start, hemma, block, empty, down, voice, text
+// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, nogps, slow, start, hemma, block, empty, never, down, voice, text
 // Pictures: out/ui1-shots/offline (or SHOTS=<dir>). A pair: TAG=before with a server on the old code, TAG=after with the new code.
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
 const H = require("./ds-helpers.js"), pw = require("playwright"), fs = require("fs"), { wait } = H;
 const WK = process.argv.includes("wk"), ARG = process.argv.slice(2).filter((x) => x !== "wk");   // wk = WebKit, the engine of the iPhone
-const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,nogps,slow,start,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
+const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,nogps,slow,start,hemma,block,empty,never,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -158,7 +158,22 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     await page.evaluate(() => SAFETY.blocked()); await until(page, () => page.evaluate(() => /Försök igen/.test((document.querySelector(".sf-card") || {}).textContent || "")), 9000); srv.net = "up";   // "Försök igen" works
     await page.evaluate(() => { const b = document.querySelector(".sf-card .pn-st-a"); if (b) b.click(); }); await wait(page, 900); const good = await page.evaluate(() => document.querySelector(".sf-card").innerText); ok(/Du har inte blockerat någon/.test(good), "'Försök igen' asks again, and only a real answer says 'empty'", good.replace(/\s+/g, " ").slice(0, 120));
     await clean(page); await offline(ctx, srv); await wait(page, 300); await page.evaluate(() => { for (let i = PN.s.beers.length - 1; i >= 0; i--) if (PN.s.beers[i].friend_name) PN.s.beers.splice(i, 1); document.getElementById("live-count").click(); }); await wait(page, 900);
-    const out = await page.evaluate(() => document.getElementById("sheet-body").innerText.replace(/\s+/g, " ")); await shot(page, "10-ute-nu-no-net"); ok(!/Ingen av dina vänner är ute/.test(out) && /Vi vet inte vilka som är ute just nu/.test(out), "Ute nu with no network: 'we do not know', never 'nobody is out'", out.slice(0, 200)); await ctx.close();
+    const out = await page.evaluate(() => document.getElementById("sheet-body").innerText.replace(/\s+/g, " ")); await shot(page, "10-ute-nu-no-net"); ok(!/Ingen av dina vänner är ute/.test(out) && /Vi vet inte vilka som är ute just nu/.test(out), "Ute nu with no network: 'we do not know', never 'nobody is out'", out.slice(0, 200));
+    // the same words on the other three places that said "nobody" / "not out" (found 1 Jan 2027 in the evening: 15 doors with and without network)
+    await clean(page); await wait(page, 500); await page.evaluate(() => document.getElementById("btn-groups").click()); await until(page, () => page.evaluate(() => !!document.querySelector("#inv-pane-g .pn-out")), 6000); await wait(page, 400);
+    const g = await page.evaluate(() => document.querySelector("#inv-pane-g .pn-out").innerText.replace(/\s+/g, " ")); await shot(page, "12-grupper-no-net"); ok(/Vi vet inte vilka som är ute/.test(g) && /Inget nät/.test(g) && !/Ingen ute/.test(g), "the row in Grupper with no network: 'we do not know'", g);
+    const w = await page.evaluate(() => { const o = { out: false, home_town: "", key: "k", name: "Lisa" }, t = (f) => { try { return f(); } catch (e) { return "ERR " + e.message; } }; return { inv: t(() => INVITE._status(o)), near: t(() => NEAR._row(o, () => {}).textContent), card: t(() => PN.friendCard.away("")) }; });
+    ok(!/Int' ute/.test(w.inv + w.near) && !/Inte ute/.test(w.card) && /Vet inte/.test(w.inv) && /Vet inte/.test(w.near) && /Vi vet inte/.test(w.card), "a friend in Vänner, in Hitta and on the card with no network: never 'not out'", w); await ctx.close();
+  });
+
+  await part("never", async () => {   // the app starts, and the server has never answered (the phone thinks that it has network): no "nobody is out", no "Räknar…" for ever
+    const { ctx, page, srv } = await open(browser, { net: "fail" }); await until(page, () => page.evaluate(() => !!(PN.fill && PN.fill.bad("poll_v2", "live_beers"))), 20000); await clean(page);
+    await page.evaluate(() => document.getElementById("live-count").click()); await wait(page, 900); const o = await page.evaluate(() => document.getElementById("sheet-body").innerText.replace(/\s+/g, " ")); await shot(page, "13-never-ute-nu");
+    ok(/Vi vet inte vilka som är ute just nu/.test(o) && /Försök igen/.test(o) && !/Ingen av dina vänner/.test(o) && !/Räknar…/.test(o), "the server never answered: Ute nu says 'we do not know', with a button, and does not count for ever", o.slice(0, 260));
+    await clean(page); await wait(page, 400); await page.evaluate(() => document.getElementById("btn-groups").click()); await until(page, () => page.evaluate(() => /Kunde inte|Försök igen/.test((document.getElementById("sheet-body") || {}).innerText || "")), 9000);
+    const g = await page.evaluate(() => document.getElementById("sheet-body").innerText.replace(/\s+/g, " ")); await shot(page, "14-never-grupper"); ok(!/Ingen ute/.test(g) && /Försök igen/.test(g), "… and Grupper does not say 'nobody' either", g.slice(0, 260));
+    await clean(page); await wait(page, 300); await page.evaluate(() => document.getElementById("live-count").click()); await wait(page, 500); srv.net = "up"; await page.evaluate(() => { const b = document.querySelector("#sheet-body .pn-st-a"); if (b) b.click(); });
+    const back = await until(page, () => page.evaluate(() => /Oskar/.test(document.getElementById("sheet-body").innerText)), 12000); ok(back, "the server is back: 'Försök igen' brings the friends", await page.evaluate(() => document.getElementById("sheet-body").innerText.slice(0, 120))); await ctx.close();
   });
 
   await part("down", async () => {   // our page answers, the database does not (504 on everything)
