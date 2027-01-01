@@ -1,10 +1,10 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
-// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, slow, start, hemma, block, empty, down, voice, text
+// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, nogps, slow, start, hemma, block, empty, down, voice, text
 // Pictures: out/ui1-shots/offline (or SHOTS=<dir>). A pair: TAG=before with a server on the old code, TAG=after with the new code.
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
 const H = require("./ds-helpers.js"), pw = require("playwright"), fs = require("fs"), { wait } = H;
 const WK = process.argv.includes("wk"), ARG = process.argv.slice(2).filter((x) => x !== "wk");   // wk = WebKit, the engine of the iPhone
-const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,start,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
+const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,nogps,slow,start,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || require("./env.js").OUT + "ui1-shots/offline" + (WK ? "-wk" : ""), TAG = process.env.TAG || "after";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
 const shot = async (p, n) => { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -71,14 +71,14 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
   const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
   const part = async (n, f) => { if (!PARTS.includes(n)) return; try { await f(); } catch (e) { ok(false, n + ": crash " + String(e && e.message).slice(0, 300)); } };
 
-  await part("cellar", async () => {   // ÖL!, wine, ÖL!, ÖL! in a cellar: no network and no GPS. 15 minutes between two drinks. Then up the stairs for a minute.
-    const { ctx, page, srv, errs } = await open(browser, { noGps: true });
+  await part("cellar", async () => {   // ÖL!, wine, ÖL!, ÖL! in a cellar with no network, 15 minutes between two drinks. Then up the stairs for 2 minutes.
+    const { ctx, page, srv, errs } = await open(browser, { checkin: true });
     const t0 = Date.now() + srv.shift; await offline(ctx, srv);
     await beer(page); const first = await toasts(page); await shot(page, "01-cellar-first"); await clean(page);
     await move(page, srv, 15 * MIN); await wine(page); const second = await toasts(page); await clean(page);
     for (let i = 0; i < 2; i++) { await move(page, srv, 15 * MIN); await beer(page); await clean(page); }
     await wait(page, 600); const waits = await line(page); await shot(page, "02-cellar-waiting");
-    ok(/Ölen är sparad/.test(first) && /drycker är sparade/.test(second), "cellar: each tap says that it is saved (no GPS is no reason to lose it)", { first, second });
+    ok(/Ölen är sparad/.test(first) && /drycker är sparade/.test(second), "cellar: each tap says that it is saved", { first, second });
     ok(/^4 drycker väntar på nät · data från \d\d:\d\d$/.test(waits), "cellar: the line says what waits", waits);
     await move(page, srv, 12 * MIN); await online(ctx, srv);
     const came = []; await until(page, async () => { const l = await line(page); if (l && came[came.length - 1] !== l) came.push(l); if (/kom fram/.test(l)) await shot(page, "03-cellar-arrived"); return /kom fram/.test(l); }, 15000);
@@ -91,6 +91,12 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     const times = await page.evaluate(() => [...document.querySelectorAll("#sheet .nl-it .nl-t")].map((x) => x.textContent)), hm = (ms) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
     ok(times.length === 4 && [0, 15, 30, 45].every((m, i) => times[i] === hm(t0 + m * MIN) || times[i] === hm(t0 + m * MIN + 30e3)), "cellar: Min kväll shows the time of each tap", { times, want: [0, 15, 30, 45].map((m) => hm(t0 + m * MIN)) });
     ok(errs.length === 0, "cellar: no page errors", errs); await ctx.close();
+  });
+
+  await part("nogps", async () => {   // the same cellar, and the phone finds no place either (it said "Hittade inte din plats. Gå utomhus…")
+    const { ctx, page, srv } = await open(browser, { noGps: true }); await offline(ctx, srv); await beer(page); const t = await toasts(page); await clean(page); await move(page, srv, 15 * MIN); await wine(page); await clean(page);
+    await move(page, srv, 12 * MIN); await online(ctx, srv); await until(page, async () => srv.beers + srv.others === 2, 15000);
+    ok(/^Ölen är sparad/.test(t) && srv.beers === 1 && srv.others === 1, "no GPS is no reason to lose a drink", { t, beers: srv.beers, others: srv.others }); await ctx.close();
   });
 
   await part("slow", async () => {   // the server answers after 20 s: the phone gives up after 15 s, the beer lands at 20 s. One beer, not two, not none.
