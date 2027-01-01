@@ -915,6 +915,9 @@
       if (sig !== meSig) { meSig = sig; m.getSource(SRC_ME).setData({ type: "FeatureCollection", features: f }); meTry = 0; meVerify(m, sig); }
     } catch (e) {}
   }
+  function seatPx() {   // lane people: my face in a friends' row, where it is drawn (screen px)
+    var x = meRow && parts[meRow], q = x && map.getZoom() >= ZONE_Z ? x.im.parts.filter(function (q) { return q.sel === ".cm-me"; })[0] : null, c = q && map.latLngToContainerPoint(x.ll), k = zk(map.getZoom()) * (x && x.sz || 1);
+    return q ? { x: c.x + (q.bb[0] + q.bb[2]) / 2 * k, y: c.y + (q.bb[1] + q.bb[3]) / 2 * k, r: (q.bb[2] - q.bb[0]) / 2 * k } : null; }
   // "always visible" safety net: 0.8 s after new data, is the marker GL holds the one we sent? If not (a tile load that
   // overtook a newer one), send it once more (at most 3 times).
   function meVerify(m, sig) {
@@ -1114,11 +1117,11 @@
     me: function (lat, lng) { meLL = lat != null && lng != null && isFinite(+lat) && isFinite(+lng) ? [+lat, +lng] : null;   /* mapfix5 B11: me(null) = no dot (was [0, 0]) */ if (on && gm && layersReady) { meDraw(gm); meCheck(); if (Object.keys(parts).some(function (k) { return parts[k].nf; })) { clearTimeout(seatT); seatT = setTimeout(sync, 300); } } return on; },   // (friends' rows: do I sit down or leave?)
     // tests: my marker. at = the icon I am checked in at, cov = the icon my position is on (I stand beside it), px = where it is drawn
     _me: function () {
-      var o = { ll: meLL, at: meAt, cov: meCov, sig: meSig, layers: [L_ME], img: "", px: null, r: meR, why: meWhy, busy: meBusy };   // busy: a check waits for GL idle
-      try { var f = JSON.parse(meSig || "[]")[0], rp = !f && meRow && parts[meRow], rq = rp && rp.im.parts.filter(function (q) { return q.sel === ".cm-me"; })[0];
-        if (rq) { var c0 = map.latLngToContainerPoint(rp.ll), k0 = zk(map.getZoom()) * (rp.sz || 1); o.row = meRow; o.px = { x: c0.x + (rq.bb[0] + rq.bb[2]) / 2 * k0, y: c0.y + (rq.bb[1] + rq.bb[3]) / 2 * k0, r: (rq.bb[2] - rq.bb[0]) / 2 * k0 }; }   // lane people: my face in a friends' row
-        if (f && gm) { var p = gm.project(f.geometry.coordinates), k = zk(map.getZoom()) * (f.properties.sz || 1), off = meOffSig.split(",");   // the offset is screen px (paint translate)
-        o.img = f.properties.img; o.k = f.properties.k; o.px = { x: p.x + (+off[0] || 0), y: p.y + (+off[1] || 0), r: meR * k }; } } catch (e) {} return o; },
+      var o = { ll: meLL, at: meAt, cov: meCov, sig: meSig, layers: [L_ME], img: "", px: seatPx(), r: meR, why: meWhy, busy: meBusy, row: meRow };   // busy: a check waits for GL idle · row: I sit in the friends' row of this bar / lantern
+      try { var f = JSON.parse(meSig || "[]")[0]; if (f && gm) { var p = gm.project(f.geometry.coordinates), k = zk(map.getZoom()) * (f.properties.sz || 1), off = meOffSig.split(",");   // the offset is screen px (paint translate)
+        o.img = f.properties.img; o.k = f.properties.k; o.px = { x: p.x + (+off[0] || 0), y: p.y + (+off[1] || 0), r: meR * k }; } } catch (e) {}
+      return o;
+    },
     zk: zk, _crowds: function () { return crowds; },
     // townfix (A19): the places a people cluster / people pin must not cover, in container px: every town lantern (disc + the friends'
     // faces row under it) and my own marker (disc + "Du" tag). mypins.js moves such a cluster aside.
