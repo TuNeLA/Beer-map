@@ -1133,8 +1133,8 @@
       var gl = this.m._gl; if (!gl || !this.ready) return;
       var id = this.ids(p), data = { type: "FeatureCollection", features: this.hidden(p) ? [] : this.feats(p) };   // ds44: hidden pane = nothing
       try {
+        var src = gl.getSource(id.src); if (src) (this.layers = this.layers || {})[p] = id;   // lane locate: styleLoaded runs twice ("style.load", "load"); the 2nd time the list stayed empty: each later dashed line was solid, a tap on a shape found nothing
         if (this.dashDirty) { this.dashDirty = false; var de = this.dashExpr(), ls0 = this.layers || {}; for (var q in ls0) if (gl.getLayer(ls0[q].line)) gl.setPaintProperty(ls0[q].line, "line-dasharray", de); }
-        var src = gl.getSource(id.src);
         if (!src) {
           if (!data.features.length) return;
           gl.addSource(id.src, { type: "geojson", data: data, tolerance: 0.2, buffer: 32 }); (this.sig = this.sig || {})[p] = JSON.stringify(data.features);

@@ -5,7 +5,7 @@
 #btn-locate .lc-dt,#btn-locate .lc-rg,#btn-locate .lc-tk,#btn-locate .lc-sl,#btn-locate .lc-tg,#btn-locate .lc-dr{transition:opacity var(--m-2) var(--e-std)}
 #btn-locate .lc-sl,#btn-locate .lc-dr{opacity:0}
 #btn-locate .lc-rg{transform-origin:12px 12px}
-#btn-locate.busy{background:var(--pn-float) !important;color:var(--amber-2) !important}   /* the quiet search at the start of the app: not amber (js/icons.js), amber is ÖL! */
+#btn-locate.busy{background:var(--pn-float) !important;color:var(--ds-text) !important}   /* the quiet search at the start of the app: not amber (js/icons.js), amber is ÖL! */
 /* off: grey, a line through it */
 #btn-locate[data-lc="off"]{color:var(--ds-muted) !important}
 #btn-locate[data-lc="off"] .lc-sl{opacity:1}

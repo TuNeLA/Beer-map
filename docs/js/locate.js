@@ -120,14 +120,14 @@
     if (rough && c && c.acc > 1000) say(W.U.isIOS && W.U.isIOS()
       ? L("Telefonen visar bara ungefär var du är. Slå på Exakt plats: Inställningar → Integritet och säkerhet → Platstjänster → Safari-webbplatser.",
         "Your phone only shows about where you are. Turn on Precise Location: Settings → Privacy & Security → Location Services → Safari Websites.")
-      : L("Telefonen visar bara ungefär var du är just nu.", "Your phone only shows about where you are right now."), { ms: 9000 });
+      : L("Telefonen visar bara ungefär var du är just nu.", "Your phone only shows about where you are right now."), { ms: 9000, urgent: 1 });
     else if (!rough && (k === "old" || k === "rough")) sayOld();
     else if (!rough && k === "none") PN.locError({ code: gps.code === 2 ? 2 : 3 });
   }
   function sayOld() {
     if (gps.said) return; gps.said = true;
     var c = st.cur, age = now() - c.at, m = minutes(age), ab = exact(c.acc) ? "" : L("ungefär ", "about ");
-    say(L("Hittar dig inte just nu. Visar " + ab + "var du var för " + m + " min sen.", "Can't find you right now. Showing " + ab + "where you were " + m + " min ago."));
+    say(L("Hittar dig inte just nu. Visar " + ab + "var du var för " + m + " min sen.", "Can't find you right now. Showing " + ab + "where you were " + m + " min ago."), { urgent: 1 });   // the answer to the tap 4 s ago: news must not take its place
   }
 
   /* ---------- the GPS ---------- */
