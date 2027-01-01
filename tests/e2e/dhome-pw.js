@@ -90,16 +90,17 @@ const titles = (rows) => rows.filter((r) => r.vis).map((r) => r.t);
       document.querySelector("#sheet-body .rnd-savehome").click(); window.HOMEZONE.open = keep; return n; });
     ok("Spara hemadress opens the home zone (HOMEZONE.open)", hz === 1, hz);
 
-    // SOS: the row asks first (social.js), "Ja, skicka" sends the sos event
-    const q = await page.evaluate(() => { document.querySelector("#sheet-body .hs-sosrow").click(); const c = document.querySelector("#sheet-body .hs-sos .confirm");
-      return { q: !!c, t: c ? c.textContent.replace(/\s+/g, " ") : "", btn: c ? [...c.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().height)) : [], hiddenBtn: getComputedStyle(document.querySelector("#sheet-body .hs-sos .sos-btn")).display };
+    // SOS: the row asks first, "Skicka SOS" sends the sos event. Lane home (1 Jan 2027, R8 6.D): the question stands in PN.alarm (js/sos.js) and not
+    // under the list: it says whom it alerts and what place it has, and it works without a position too (all of it: home-pw.js).
+    await page.evaluate(() => document.querySelector("#sheet-body .hs-sosrow").click()); await wait(page, 900);
+    const q = await page.evaluate(() => { const c = document.querySelector("#pn-alarm .al-card:not([hidden])");
+      return { q: !!c, t: c ? c.textContent.replace(/\s+/g, " ") : "", btn: c ? [...c.querySelectorAll("button, a")].map((b) => Math.round(b.getBoundingClientRect().height)) : [], hiddenBtn: getComputedStyle(document.querySelector("#sheet-body .hs-sos .sos-btn")).display };
     });
-    ok("SOS till gruppen: the row opens the question (no send on the first tap), buttons 44 px+", q.q && /Skicka din exakta plats/.test(q.t) && q.btn.length === 2 && q.btn.every((h) => h >= 44) && q.hiddenBtn === "none", q);
-    s = await snap(page);
-    ok("SOS question open: no emoji, 44 px", s.emoji === "" && s.small.length === 0, { e: s.emoji, small: s.small });
+    ok("SOS till gruppen: the row opens the question (no send on the first tap), buttons 44 px+, no emoji", q.q && /Skicka SOS\?/.test(q.t) && /grupp/.test(q.t) && q.btn.length === 3 && q.btn.every((h) => h >= 44) && q.hiddenBtn === "none" && !/\p{Extended_Pictographic}/u.test(q.t), q);
     const sosReq = page.waitForRequest((r) => /functions\/v1\/notify-group/.test(r.url()) && /"sos"/.test(r.postData() || ""), { timeout: 15000 }).then(() => true, () => false);
-    await page.evaluate(() => { const c = document.querySelector("#sheet-body .hs-sos .confirm"); const b = c && [...c.querySelectorAll("button")].find((x) => x.classList.contains("btn-danger")); if (b) b.click(); });
-    ok("SOS: 'Ja, skicka' sends the sos event to the group (notify-group)", await sosReq);
+    await page.evaluate(() => { const b = [...document.querySelectorAll("#pn-alarm .al-card:not([hidden]) button")].find((x) => /^Skicka SOS/.test(x.textContent)); if (b) b.click(); });
+    ok("SOS: 'Skicka SOS' sends the sos event to the group (notify-group)", await sosReq);
+    await wait(page, 900); await page.evaluate(() => { const b = [...document.querySelectorAll("#pn-alarm .al-card:not([hidden]) button")].find((x) => /^Stäng/.test(x.textContent)); if (b) b.click(); });
     await wait(page, 600); await close(page);
 
     // Dela taxin → the split sheet (2 groups in the mock = the group question)

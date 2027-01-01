@@ -205,7 +205,7 @@
         });
         box.appendChild(row);
       });
-      box.appendChild(mk("p", { class: "muted", style: "font-size:var(--fs-14);margin:6px 0 0", text: "🆘 SOS, medevac-koll och Följ mig hem kommer alltid." }));
+      box.appendChild(mk("p", { class: "muted", style: "font-size:var(--fs-14);margin:6px 0 0", text: "SOS och larm skickas alltid. Men står telefonen på ljudlöst hör du dem inte." }));
       var qs = mk("select", { class: "inp", "aria-label": "Nattro", "data-pref": "quiet" });
       QUIET.forEach(function (o) { var op = mk("option", { value: o[0], text: o[1] }); if (o[0] === st.quiet) op.selected = true; qs.appendChild(op); });
       qs.addEventListener("change", function () { st.quiet = qs.value; save(); });
@@ -600,7 +600,7 @@
     var more = mk("details", { class: "pn-np-more" }, [mk("summary", { class: "muted", style: "min-height:44px;display:flex;align-items:center;cursor:pointer", text: "Mer: meddelanden, vänförfrågningar, kaos" })]);
     MORE2.forEach(function (k) { more.appendChild(row(k)); });
     box.appendChild(more);
-    box.appendChild(mk("p", { class: "muted", style: "font-size:var(--fs-14);margin:6px 0 0", text: "🆘 SOS, Hämta mig, medevac-koll och Följ mig hem kommer alltid." }));
+    box.appendChild(mk("p", { class: "muted", style: "font-size:var(--fs-14);margin:6px 0 0", text: "SOS, Hämta mig och larm skickas alltid. Men står telefonen på ljudlöst hör du dem inte." }));
     var qs = mk("select", { class: "inp", "aria-label": "Nattro", "data-pref": "quiet" });
     QUIET.forEach(function (o) { var op = mk("option", { value: o[0], text: o[1] }); if (o[0] === st.quiet) op.selected = true; qs.appendChild(op); });
     qs.addEventListener("change", function () { st.quiet = qs.value; save(); });

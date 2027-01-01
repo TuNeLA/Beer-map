@@ -1054,7 +1054,7 @@
     if (!sosOn()) return;
     var el = A.el, wrap = el("div", { class: "sos-block" });
     var b = A.btn(t("sos"), "btn-danger btn-block sos-btn", function () {
-      if (wrap.querySelector(".confirm")) return;
+      if (window.PN && PN.sos) { PN.sos.open(); return; } if (wrap.querySelector(".confirm")) return;   // lane home: the SOS that always goes out (js/sos.js)
       var box = el("div", { class: "confirm" }, [
         el("p", { html: "<b>" + esc(t("sosQ")) + "</b>" }),
         el("p", { class: "muted", text: t("sosInfo") }),
@@ -1234,6 +1234,6 @@
       if (chatOn()) wrap.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [A.btn(t("jamHost"), "btn-small btn-block jam-host", function () { hostJam(g); })]));
     },
     openChatLink: openChatLink,
-    showSosLink: function (s) { showSosLink(s); }
+    showSosLink: function (s) { if (window.PN && PN.sos && PN.sos.link(s)) return; showSosLink(s); }   // lane home: the card with the name and the buttons (js/sos.js); here only the dot on the map
   };
 })();

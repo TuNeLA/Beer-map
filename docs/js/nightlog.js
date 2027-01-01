@@ -342,7 +342,7 @@
     return true;
   }
   window.NIGHTLOG = {
-    open: open, homeCard: homeCard, onStopped: function (kind) { if (kind === "home") homeCard({ clearToast: true }); }, button: button, _load: load,
+    open: open, homeCard: homeCard, onStopped: function (kind, o) { if (kind === "home" && !(o && o.one)) homeCard({ clearToast: true }); }, button: button, _load: load,
     init: function (api) { A = api; },
     hudChipsHTML: function (ctx) {
       if (!A || off || !A.LIVE || !ctx || !(ctx.n > 0)) return "";

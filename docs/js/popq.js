@@ -27,7 +27,7 @@
   var PRIO = { tip: 0, social: 1, mine: 2, live: 2, safety: 3 }, TIP_KEY = "olnu.popq.tips";
   var t0 = Date.now() - ((window.performance && performance.now) ? performance.now() : 0);   // the page start, not this file
   var lastUser = 0, lastAct = 0, q = [], cur = null, autoAt = [], pumpIv = null, log = [];
-  var SAFE_RX = /Följ mig hem|går hem|är hemma|hemma!|medevac|hämtning|hämtar dig|SOS|larm|walking home|is home|pick ?up|Follow me home/i;
+  var SAFE_ID = /\b(med|hf|gw|ride|rd|sos|pick)\b|^(hf|gw|ride|rd|sos|pk|ah|home)-/;   // ids and classes of the safety modules
 
   function now() { return Date.now(); }
   ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) {
@@ -148,10 +148,9 @@
     spend(x, null);
     return true;
   }
-  function safe(msg, o) {
-    o = o || {};
-    return !!(o.err || o.urgent || /\b(med|hf|gw|ride|rd|sos|pick)\b|^(hf|gw|ride|rd|sos)-/.test((o.id || "") + " " + (o.cls || "")) || SAFE_RX.test(String(msg || "")));
-  }
+  // lane home (T3, 1 Jan 2027): safety = a FLAG in the call, never a word in the text. kind: "safety", or the id / class of a safety module.
+  function flagged(o) { return !!o && (o.kind === "safety" || SAFE_ID.test((o.id || "") + " " + (o.cls || ""))); }
+  function safe(msg, o) { o = o || {}; return !!(o.err || o.urgent || flagged(o)); }
 
   var PN = window.PN = window.PN || {};
   PN.popq = {
@@ -160,7 +159,7 @@
     acted: function (ms) { return now() - lastAct < (ms || ACT_MS); },
     allowed: function (o) { return allowed(norm(typeof o === "string" ? { prio: o } : o || {})); },
     drop: function (key) { q = q.filter(function (x) { return x.key !== key; }); },
-    waiting: function (key) { return q.some(function (x) { return x.key === key; }); },
+    flagged: flagged, waiting: function (key) { return q.some(function (x) { return x.key === key; }); },
     _log: log,
     _state: function () { return { t: now() - t0, q: q.map(function (x) { return x.key + ":" + x.p; }), cur: cur && cur.key, tips: tipsUsed(), auto: autoAt.length, idle: idle(), busy: busy() }; },
     // tests: forget the start (t0 far back), the budget and the queue

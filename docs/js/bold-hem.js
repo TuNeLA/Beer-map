@@ -127,6 +127,7 @@
       if (!net) fb.disabled = true;
       list.appendChild(fb);
     }
+    try { var ah = PN.home.row(function (o) { return btn("bh-athome", o.icon, o.title, o.sub, then(o.fn)); }, "any"); if (ah) list.appendChild(ah); } catch (e) {}   // lane home: "Jag är hemma"
     if (!drv) {
       var tx = taxi();
       list.appendChild(btn("bh-taxi" + (tx.kind === "map" ? " bh-map" : ""), "taxi", tx.kind === "tel" ? L("Ring taxi", "Call a taxi") : tx.name,

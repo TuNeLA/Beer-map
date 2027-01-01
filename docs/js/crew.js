@@ -535,7 +535,10 @@
           (near.length ? L("nära: ", "near: ") + near.join(", ") : L("ingen i gruppen nära", "nobody from the group near")) }));
       });
       var tips = el("ul", { class: "cr-tips" });
-      (T("snurrTips") || []).forEach(function (t) { tips.appendChild(el("li", { text: t })); });
+      try {   // lane home (R8 4.3): a friend = the question first; the tips are for me, and only what an official page says (js/care.js)
+        if (dz.some(function (a) { return !a.is_me; })) care.appendChild(window.PN.care.short());
+        if (dz.some(function (a) { return a.is_me; })) window.PN.care.dizzy().forEach(function (t) { tips.appendChild(el("li", { text: t })); });
+      } catch (e) {}
       care.appendChild(tips);
       var acts = el("div", { class: "cr-line cr-care-acts" });
       if (window.EXTRAS && window.EXTRAS.taxiHTML) acts.appendChild(el("div", { html: window.EXTRAS.taxiHTML("btn btn-small taxi-btn") }));

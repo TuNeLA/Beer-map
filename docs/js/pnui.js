@@ -428,7 +428,7 @@
       loadIkvall(true);
     });
   }
-  function setIkv(st) {
+  function setIkv(st) { if (window.PN && PN.home && PN.home.onIkv(st)) return;   // lane home: "Hemma" while I am out = the one "I am home" (js/hemma.js)
     var prev = ikv.d ? ikv.d.mine : null, nxt = prev === st ? null : st;
     if (!ikv.d) ikv.d = { mine: null, people: [], counts: { ute: 0, kanske: 0, hemma: 0 } };
     ikv.d.mine = nxt; ikv.d.local = 0; saveIkv(); stripSig = ""; paintStrip(); paintIkvSheet(); vib(15);

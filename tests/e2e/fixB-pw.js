@@ -200,7 +200,8 @@ async function p19(browser) {
     if (i === 0) await shot(page, "p19-kompisvakt");
     await closeSheet(page); await wait(page, 250);
   }
-  ok("[bug] P-19 Kompisvakt never says 'på 10' for a friend on 11 (says 10+)", has && lines.length >= 10 && !lines.some((t) => /p[åa] 10(?![+\d])/.test(t)) && lines.some((t) => /10\+/.test(t)), lines);
+  // lane home (1 Jan 2027): one plain line with the true number ("Oskar har loggat 11 drycker") in place of 6 random lines with "10+"
+  ok("[bug] P-19 Kompisvakt never says 'på 10' for a friend on 11 (says the true number)", has && lines.length >= 10 && !lines.some((t) => /p[åa] 10(?![+\d])/.test(t)) && lines.every((t) => /har loggat 1[1-9] drycker/.test(t)), lines);
   await page.evaluate(() => window.AFTER.hudClick("afmed")); await wait(page, 500);
   const f = await page.evaluate(() => {
     // sweepC DR-15: "Jag kollar" is btn-amber now (a gradient fill: backgroundImage), was btn-green (a flat colour)

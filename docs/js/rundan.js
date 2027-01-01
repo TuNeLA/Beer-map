@@ -912,6 +912,7 @@
     try { if (window.PN && window.PN.pickup) window.PN.pickup.into(body, "taxi", box); } catch (e) {}
     paintHome(box);
     try { if (window.SAFETY && window.SAFETY.homeSafety) window.SAFETY.homeSafety(body, homeRow); } catch (e) {}
+    try { window.PN.home.rowLast(body, homeRow); } catch (e) {}   // else last: 112 and SOS stay in sight
     // taxi-data.js is a lazy content file: openSheet() starts the load. First open before it is there = the map search
     // is the amber button; the numbers come in when the file has loaded.
     try {
@@ -931,6 +932,7 @@
     box.appendChild(call1);
     // 2. The other ways home: one row style.
     var list = el("div", { class: "ds-list hs-list" });
+    try { var hm = window.PN.home.row(homeRow, true); if (hm) list.appendChild(hm); } catch (e) {}   // "Jag är hemma" (hemma.js): first when I am there
     if (walk) list.appendChild(walk);
     var nearBolt = c && BOLT.some(function (b) { return U.haversine(c.lat, c.lng, b[0], b[1]) < 40000; });
     if (h) list.appendChild(homeRow({ icon: "taxi", cls: "rnd-uber", href: uberHome(h), ext: true, title: T("hsUber"), sub: T(nearBolt ? "hsUberSub" : "hsUberFew") }));
