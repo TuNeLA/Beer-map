@@ -424,6 +424,7 @@
   function paper(at) { if (at) U.ls.setJSON("olnu.beerHold", { at: at, tap: at }); else U.ls.del("olnu.beerHold"); }
   // The phone slept with the tap open, 05:00 has passed, or I said "Jag är hemma" meanwhile: the tap keeps its time (the queue), and it makes no pin at the place of now.
   function slept(at) {
+    if (window.DRINKS && window.DRINKS.taken(at)) return true;   // an other page of the app has given it to the queue already
     if (Date.now() - at < 60e3 && +U.next5am(new Date(at)) > Date.now() && !(PN.home && +PN.home.state().at >= at)) return false;
     var r = window.OUTBOX.add({ noPlace: true, at: at }); paper(0); if (!r.ok) toast(r.text, { ms: 7000, urgent: 1 });   // the line on the map says the rest
     return true;

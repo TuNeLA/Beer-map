@@ -66,6 +66,15 @@ both("'Var dricker du?' stood open for 3 minutes and an other page of the app to
   const s = server(), a = life(s, { gps: { fresh: true }, ask: true }); a.poll(); d.tap(a); await a.tick(1000); const b = life(s, { store: a._store, at: s.now + 3 * 60e3 }); b.poll(); await b.tick(3000); b.poll(); await b.tick(3000); assert.equal(s.log.length, 1);
   Object.keys(a._store).forEach((k) => delete a._store[k]); Object.assign(a._store, b._store); await a.pick({}); await a.tick(9000); assert.equal(s.log.length, 1, "two pages, one drink");
 });
+both("the page sleeps with the GPS open, an other page of the app takes the drink, then the first one wakes up: one drink", async (d) => {
+  const s = server(), a = life(s, { gps: { ms: 3000 } }); a.poll(); d.tap(a); await a.tick(1000); await a.lock(); const b = life(s, { store: a._store, at: s.now + 3 * 60e3 }); b.poll(); await b.tick(3000); b.poll(); await b.tick(3000); assert.equal(s.log.length, 1);
+  Object.keys(a._store).forEach((k) => delete a._store[k]); Object.assign(a._store, b._store); await a.sleep(4 * 60e3); await a.open(); await a.tick(9000); await a.use(12); assert.equal(s.log.length, 1, "two pages, one drink");
+});
+test("a wine and an ÖL! in the same sleeping page, both taken by an other page: two drinks, not four", async () => {
+  const s = server(), a = life(s, { gps: { ms: 9000 } }); a.poll(); a.DRINKS.take("vin"); await a.tick(1000); a.BEER(); await a.tick(1000); await a.lock(); assert.equal(a.paper(), 2);
+  const b = life(s, { store: a._store, at: s.now + 3 * 60e3 }); b.poll(); await b.tick(3000); b.poll(); await b.tick(3000); assert.equal(s.kinds().split(",").sort().join(), "beer,vin");
+  Object.keys(a._store).forEach((k) => delete a._store[k]); Object.assign(a._store, b._store); await a.sleep(4 * 60e3); await a.open(); await a.tick(30e3); await a.use(12); assert.equal(s.kinds().split(",").sort().join(), "beer,vin");
+});
 both("the queue is full (10 drinks wait): the person is told", async (d) => {
   const s = server(), w = life(s, { online: false }); s.net = "down"; for (let i = 0; i < 10; i++) w.OUTBOX.add({ kind: "", noPlace: true, at: w.now() }); delete w._store["olnu.outbox.tap"]; d.tap(w); await w.tick(9000); assert.ok(w.toasts.some((t) => /10 drycker väntar redan/.test(t)), String(w.toasts)); assert.equal(w.paper(), 0);
 });

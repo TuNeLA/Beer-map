@@ -315,11 +315,12 @@
   function left() {
     [HKEY, BKEY].forEach(function (k) {
       var h = U.ls.getJSON(k, null); if (!h || !h.at || (k === HKEY ? hold : PN.s.busy) || Math.abs(Date.now() - h.at) < OLD_MS) return;
-      U.ls.del(k); U.ls.set(TKEY, String(h.tap || h.at));
+      U.ls.del(k); U.ls.setJSON(TKEY, took().concat(h.tap || h.at).slice(-4));
       var r = W.OUTBOX.add(item(h)); if (!r.ok) late(r.text, { ms: 7000, id: "dk" });
     });
   }
-  function taken(h) { return +U.ls.get(TKEY, "0") === h.tap; }
+  function took() { return [].concat(U.ls.getJSON(TKEY, null) || []); }   // the taps that I gave to the queue
+  function taken(h) { return took().indexOf(h.tap) >= 0; }
   function onPaper() { return [HKEY, BKEY].filter(function (k) { var h = U.ls.getJSON(k, null); return h && night(h.at) === night(); }).length; }   // for "Jag kör ikväll" (js/lask.js)
 
   /* ---------- water, soda, alcohol-free beer: never a drink ---------- */
