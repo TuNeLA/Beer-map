@@ -3,6 +3,7 @@
 //   door   1 January: my profile shows the door "Ditt 2026" on the first screen, the tile counts 2026, and every way to "the year" opens 2026
 //   late   31 January: the message comes by itself, once, and opens 2026. 1 February: no door, the card counts this year
 //   glass  a beer: no points message and no buzz for points after it
+//   rank   the card "Befordrad!": its funny line is not about drinking more
 //   mock   only with tests/e2e/old/ (a throw-away commit): one picture for the owner, C5 + C6 + C9 now and as a proposal
 // With tests/e2e/old/docs/… (old copies of the changed files, only in a throw-away commit) the same pictures come from the old code too (…-before.png).
 const H = require("./d2-helpers.js"), { chromium, webkit } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
@@ -76,6 +77,7 @@ const parts = {
     noErr(page, "door"); await ctx.close();
   },
   async late(b) {
+    if (fs.existsSync(OLD)) { const { ctx, page } = await open(b, "2027-01-01T14:00:00+01:00", { old: 1 }); await page.waitForFunction(() => /Wrapped/.test(document.getElementById("toasts").textContent), null, { timeout: 20000, polling: 200 }).catch(() => {}); await shot(page, "04-message", 1); await ctx.close(); }
     { const { ctx, page } = await open(b, "2027-01-31T14:00:00+01:00", { nights: 3 });
       const seen = await page.waitForFunction(() => [...document.querySelectorAll("#toasts .toast, #toasts > *")].some((x) => /2026/.test(x.textContent)), null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
       await shot(page, "04-message"); ok("31 January: the message about 2026 comes by itself", seen);
@@ -97,6 +99,14 @@ const parts = {
     };
     if (fs.existsSync(OLD)) console.log("NOTE old code after a beer: " + JSON.stringify(await run(1)));
     const r = await run(0); ok("a beer: no points message and no buzz for points (the phone did ask for the points)", r.told && r.buzz === 0 && r.said.length === 0, r);
+  },
+  async rank(b) {
+    if (WK) return;
+    // all lines except one count as "seen", so the card takes that one: on the old code the joke about ten minutes between beers
+    const card = async (old, i) => { const { ctx, page } = await open(b, "2026-12-12T21:00:00+01:00", { old }); await page.evaluate((i) => { const n = window.MEDALS.LEVEL_LINES.length; localStorage.setItem("olnu.lvlSeen", JSON.stringify([...Array(n).keys()].filter((x) => x !== i))); window.MEDALS.levelUp("Fänrik Folköl", "Löjtnant Lager", 103); }, i);
+      await page.waitForSelector(".mx-pop .mx-line", { timeout: 20000 }).catch(() => {}); await settle(page, 1200); await shot(page, "06-rank-card", old); const t = await page.evaluate(() => (document.querySelector(".mx-pop .mx-line") || {}).textContent || ""); await ctx.close(); return t; };
+    if (fs.existsSync(OLD)) console.log("NOTE old rank card: " + await card(1, 35));
+    const t = await card(0, 28); ok("the rank card has a funny line, not about drinking", t.length > 8 && !/törst|dryckesegenskap|kall öl|ölaura|mellan ölen känns|ta en öl/i.test(t), t);
   },
   async mock(b) {
     if (!fs.existsSync(OLD) || WK) return;
@@ -124,7 +134,7 @@ const parts = {
     const row = (n, t, s, keys) => "<section><h2><i>" + n + "</i>" + t + "</h2><p>" + s + '</p><div class="g">' + ["now", "new"].map((k) => "<figure><figcaption>" + (k === "now" ? "Now" : "Proposal") + "</figcaption>" + keys.map((x) => img(crop[k + x])).join("") + "</figure>").join("") + "</div></section>";
     await pg.setContent("<style>" + font(400, "chakra-petch-400-latin.woff2") + font(600, "chakra-petch-600-latin.woff2") + "body{margin:0;background:#0a0f1c;color:#eef0ec;font:400 21px/30px CP,sans-serif;width:900px}main{padding:32px}h1{font:600 34px/42px CP;margin:0 0 20px}section{background:#121a2a;border-radius:20px;padding:24px;margin:0 0 20px}h2{font:600 25px/34px CP;margin:0;display:flex;gap:12px;align-items:center}h2 i{flex:none;font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#f5a623;color:#241300;font-size:20px}p{margin:6px 0 16px 48px;color:#c9d0cd}.g{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}figure{margin:0;display:grid;gap:12px;justify-items:center}figcaption{justify-self:start;font-weight:600;color:#c9d0cd}figure:last-child figcaption{color:#4fe08f}img{max-width:100%;display:block;border-radius:12px}</style><main><h1>No reward for the glass: 3 questions, yes or no</h1>" +
       row(1, "Take away the number of drinks?", "From your profile and from under your rank. It stays in Mina kvällar, where only you see it.", [1, 4]) + row(2, "Hide the red medals for 5 and 10 drinks in one night?", "Today your whole group sees them. The other medals stay.", [2]) +
-      row(3, "Stop the medals for the clock and for drinking in secret?", "Nobody can win them any more. If you have one, you keep it.", [3]) + "</main>");
+      row(3, "Stop the 6 medals for when and what you drink?", "Before 16, after 01, on a Tuesday, in secret, 5 kinds of beer, other alcohol. If you have one, you keep it.", [3]) + "</main>");
     await wait(pg, 800); await (await pg.$("main")).screenshot({ path: path.join(DIR, "rw-10-three-questions.png") });
   },
 };

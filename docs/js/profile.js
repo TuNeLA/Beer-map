@@ -164,7 +164,7 @@
   function yearDoor(box, y, ly) {
     var b = box.querySelector(".pf-wrap"), K = "olnu.pfYear"; if (!b) return;
     if (y) U.ls.set(K, ly + ":" + (y.nights | 0));
-    if (U.ls.get(K, "") === ly + ":0") b.remove();
+    if (offY || U.ls.get(K, "") === ly + ":0") b.remove();   // offY: an old server has no story
   }
   // sweepA (review13 AN-04): a 2nd paint (the data came) or a new open never re-draws the avatar or the "Skapa din karaktär"
   // card: the painted nodes stay (the avatar SVG came 30 ms later and the card was removed + put back: every row below
