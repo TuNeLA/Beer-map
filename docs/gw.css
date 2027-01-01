@@ -34,7 +34,8 @@
 /* 5. Följ mig hem timer: the "Är du hemma?" overlay */
 .gw-wt{margin-top:var(--ds-4)}
 .gw-wt-note{margin:var(--ds-2) 0 0;color:var(--ds-muted);font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}
-.gw-ov{position:fixed;inset:0;z-index:3000;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,7,14,.72);
+/* above ALL our other screens (the highest is the camera, 10060): 30 s without an answer = the friends get an alarm (T3, 1 Jan 2027) */
+.gw-ov{position:fixed;inset:0;z-index:10100;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,7,14,.72);
   padding:var(--ds-4) var(--ds-4) calc(var(--ds-4) + env(safe-area-inset-bottom,0px))}
 .gw-ov-c{width:100%;max-width:520px;display:flex;flex-direction:column;gap:var(--ds-3);padding:var(--ds-5) var(--ds-4);background:var(--ds-sheet,var(--ds-card));
   border:1px solid var(--ds-border-2);border-radius:var(--ds-r-3);box-shadow:var(--ds-sh-2);animation:gwUp var(--m-5) var(--e-in) backwards}
