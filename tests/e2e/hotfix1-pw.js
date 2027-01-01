@@ -73,12 +73,17 @@ const meState = (page) => page.evaluate(() => {
       // maplight I-115 replaces the I-63 ring: there is NO ring at all; on an icon my marker stands beside it
       if (away) ok("I-63 away from the bars: my marker at my position, NO ring", away.n === 1 && away.nRing === -1 && !away.cov && away.off === 0, away);
       await page.screenshot({ path: SP + "hotfix1-i63-away.png" }).catch(() => {});
-      // 2) on Pitchers: my marker would cover its icon → it stands beside the icon (still drawn, in the top layer)
-      const pit = await page.evaluate((id) => { const x = BARS.byId(id); return x ? [+x.lat, +x.lng] : null; }, PIT);
+      // 1b) lane people (1 Jan 2027): on Pitchers, where my friend Ida is: I sit in the row of faces with her, no second marker of me
+      const LOB = "x-lobbybaren-ludvika", at = (id) => page.evaluate((id) => { const x = BARS.byId(id); return x ? [+x.lat, +x.lng] : null; }, id);
+      await meAt(page, ctx, await at(PIT), 16.5);
+      const sit = await meState(page); sit.row = await page.evaluate(() => GLBARS._me().row);
+      ok("I-63 on a bar where a friend is: I am one of the faces in the row, one me", sit.n === 0 && sit.row === PIT && sit.off > 10 && sit.nRing === -1, sit);
+      // 2) on Lobbybaren (no friend there): my marker would cover its icon → it stands beside the icon (still drawn, in the top layer)
+      const pit = await at(LOB);
       await meAt(page, ctx, pit, 16.5);
       const on = await meState(page);
-      ok("I-63 setup: the Pitchers icon is at my position", on.near && on.near.length > 0, on);
-      ok("I-63 on a bar icon: my marker is drawn beside the icon (I-115), no ring", on.n === 1 && on.cov === PIT && on.off > 20 && on.nRing === -1, on);
+      ok("I-63 setup: the Lobbybaren icon is at my position", on.near && on.near.length > 0, on);
+      ok("I-63 on a bar icon: my marker is drawn beside the icon (I-115), no ring", on.n === 1 && on.cov === LOB && on.off > 20 && on.nRing === -1, on);
       await page.screenshot({ path: SP + "hotfix1-i63-bar.png" }).catch(() => {});
       // 3) move away again (pan only, moveend): back at my own position
       if (away) {
@@ -89,7 +94,7 @@ const meState = (page) => page.evaluate(() => {
         await page.evaluate((ll) => GLBARS.me(ll[0], ll[1]), pit);
         await page.evaluate((ll) => __map.setView(ll, 16, { animate: false }), pit); await idle(page, 1000);
         const z = await meState(page);
-        ok("I-63 zoom (zoomend) + new position on a bar: beside the icon again", z.n === 1 && z.cov === PIT && z.near.length > 0, z);
+        ok("I-63 zoom (zoomend) + new position on a bar: beside the icon again", z.n === 1 && z.cov === LOB && z.near.length > 0, z);
       }
       ok("I-63 no page errors", errs.length === 0, errs.slice(0, 3));
       await closeCounted(ctx, page, "hotfix1-i63");

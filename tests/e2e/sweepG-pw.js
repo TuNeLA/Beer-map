@@ -90,16 +90,18 @@ async function partFaces(b) {
   const o = await mapOrigin(page);
   const pp = await page.evaluate((id) => GLBARS._parts ? GLBARS._parts(id) : null, PIT);
   const fp = pp ? pp.parts.filter((q) => /cm-face|cm-more/.test(q.sel)) : [];
-  ok("T-18 GL: each face on the Pitchers pill is its own tap part (the 2 faces in the totals chip)", fp.filter((q) => /data-fi/.test(q.sel)).length === 2, pp && pp.parts.map((q) => q.sel));
+  // lane people (1 Jan 2027, R1 6.1): 4 friends = 4 faces under the sign (before: 2 faces in a totals chip)
+  ok("T-18 GL: each face on the Pitchers pill is its own tap part (4 friends = 4 faces)", fp.filter((q) => /data-fi/.test(q.sel)).length === 4, pp && pp.parts.map((q) => q.sel));
   const dom = await page.evaluate((id) => { let el = null; __map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (c && c.bar && String(c.bar.id) === id && l.getElement) el = l.getElement(); });
     return el ? [...el.querySelectorAll(".cm-faces [data-fi]")].map((e) => e.getAttribute("data-fi")) : null; }, PIT);
-  ok("T-18 GL: the hidden marker has the face nodes the GL tap is sent to", dom && dom.length === 4, dom);
+  ok("T-18 GL: the hidden marker has the face nodes the GL tap is sent to (4 faces + the \"+N\" node, index after the last friend)", dom && dom.length === 5 && dom.indexOf("4") >= 0, dom);
   const f0 = fp.find((q) => /data-fi="0"/.test(q.sel));
   if (f0) { await page.mouse.click(o.x + (f0.l + f0.r) / 2 - 3, o.y + (f0.t + f0.b) / 2); await wait(page, 1500); }
   let st = await sheetState(page);
   ok("T-18 GL: a tap on a face of a 4-friend bar opens 'Här nu' (not the bar card)", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, st);
   await shot(page, (WK ? "wk-" : "") + "t18-har-nu");
-  ok("T-18 'Här nu' lists the friends in face order (pins, then the check-in)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[3]) && /Incheckad/.test(st.rows[3]), st.rows);
+  // lane people: the order is my group first (Ida), then the newest (Lisa checked in 20 min ago, the pins are 30 min old)
+  ok("T-18 'Här nu' lists the friends in face order (my group, then the newest)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[1]) && /Incheckad/.test(st.rows[1]), st.rows);
   await page.evaluate(() => { const r = document.querySelector("#sheet-body .sg-hn-row"); if (r) r.click(); }); await wait(page, 1500);
   st = await sheetState(page);
   ok("T-18 a 'Här nu' row opens that person's profile", /Ida/.test(st.pc), st);
@@ -188,13 +190,17 @@ async function partT57(b) {
   });
   const inFree = (q) => q.x < fit.railL && q.y > fit.headB && q.y < fit.dockT && q.x > 0;
   ok("T-57 map padding: fitBounds keeps the bars left of the rail, under the top bar and above the dock", inFree(fit.a) && inFree(fit.b), fit);
-  // my marker (geolocation next to La Parma) never covers La Parma's own count / faces / chips
+  // lane people (1 Jan 2027): my position is next to La Parma and Maja is there: I sit in the row with her (one me). My marker beside a
+  // bar with no friend (Grekiska) still covers nothing of it
   await page.evaluate((ll) => __map.setView(ll, 17, { animate: false }), [PARMA[0] - 0.0002, PARMA[1]]); await wait(page, 2500);
-  const me = await page.evaluate(() => { const m = GLBARS._me(), v = GLBARS._view() || [], x = v.find((q) => /Parma/.test(q.name || "")), pp = x ? GLBARS._parts(x.id) : null;
+  const seat = await page.evaluate(() => { const m = GLBARS._me(), pp = m.row ? GLBARS._parts(m.row) : null; return { row: m.row, px: !!m.px, me: !!pp && pp.parts.some((q) => q.sel === ".cm-me"), drawn: __map.getMapboxMap().queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length }; });
+  ok("T-57 my position next to La Parma with a friend there: I am a face in her row, no second marker", seat.me && seat.px && seat.drawn === 0, seat);
+  await page.evaluate((ll) => { GLBARS.me(ll[0], ll[1]); __map.setView([ll[0] - 0.0002, ll[1]], 17, { animate: false }); }, GREK); await wait(page, 2500);
+  const me = await page.evaluate(() => { const m = GLBARS._me(), v = GLBARS._view() || [], x = v.find((q) => /Grekiska/.test(q.name || "")), pp = x ? GLBARS._parts(x.id) : null;
     if (!m.px || !pp) return { m: !!m.px, pp: !!pp };
     const c = m.px, r = c.r * 0.9, hits = pp.parts.filter((q) => q.sel !== ".bar-ico").filter((q) => { const dx = Math.max(q.l - c.x, 0, c.x - q.r), dy = Math.max(q.t - c.y, 0, c.y - q.b); return dx * dx + dy * dy < r * r; });
     return { why: m.why, cov: m.cov && m.cov.id, px: c, hits: hits.map((q) => q.sel) }; });
-  ok("T-57 my marker beside La Parma covers none of its own parts (count, faces, chips)", me.px && me.hits.length === 0, me);
+  ok("T-57 my marker beside Grekiska covers none of its own parts (count, faces, chips)", me.px && me.hits.length === 0, me);
   ok("T-57 no page error", errs.length === 0, errs);
   await ctx.close();
 }

@@ -40,13 +40,15 @@ async function view(page, ll, z) { await page.evaluate(([ll, z]) => { __map.clos
   const bars = await page.evaluate(() => {
     const out = {};
     ["x-la-parma-ludvika", "n3472634175", "x-lobbybaren-ludvika"].forEach((id) => { const im = GLBARS._img(id); if (!im) return; const f = GLBARS._feats().find((p) => p.id === id) || {};
-      out[id] = { full: f.t === 1, w: +(f.t === 1 ? (im.parts.reduce((a, p) => Math.max(a, p.bb[2]), -99) - im.parts.reduce((a, p) => Math.min(a, p.bb[0]), 99)) : 0).toFixed(1),
+      // lane people (1 Jan 2027): the name tag of 1 or 2 friends ("Oskar · 20 min") is text, not a part of the pill: it has its own limit (tag)
+      const wide = (ps) => +(ps.length ? ps.reduce((a, p) => Math.max(a, p.bb[2]), -99) - ps.reduce((a, p) => Math.min(a, p.bb[0]), 99) : 0).toFixed(1), isTag = (p) => /data-fi|cm-me/.test(p.sel) && Math.abs((p.bb[2] - p.bb[0]) - (p.bb[3] - p.bb[1])) > 1, pp = f.t === 1 ? im.parts.filter((p) => p.sel !== ".cm-lbl") : [];
+      out[id] = { full: f.t === 1, w: wide(pp.filter((p) => !isTag(p))), tag: wide(pp.filter(isTag)),
         badge: (im.parts.find((p) => p.sel === ".pill") || {}).bb || null, li: f.li || "" }; });
     return { out, cap: PNPINS.countText({ n: "150" }), one: PNPINS.countText({ n: "7" }) };
   });
   const parma = bars.out["x-la-parma-ludvika"] || {};
   ok(parma.full && parma.badge && parma.badge[0] >= 0 && parma.badge[3] <= 2, "busy bar = disc + round badge at its TOP-RIGHT", parma);
-  ok(Object.values(bars.out).every((x) => !x.full || x.w < 85), "no long pill: every full bar marker < 85 px wide (with its side chips)", bars.out);
+  ok(Object.values(bars.out).every((x) => !x.full || (x.w < 85 && x.tag < 140)), "no long pill: every full bar marker < 85 px wide (with its side chips and faces), a friend's name tag < 140 px", bars.out);
   ok(bars.cap === "99+" && bars.one === "7", "badge count caps at 99+", bars);
   // tap the badge → the bar sheet with the people fold open
   const pt = await page.evaluate(() => { const g = __map.getMapboxMap(), cv = g.getCanvas().getBoundingClientRect(), im = GLBARS._img("x-la-parma-ludvika"), mk = GLBARS._marker("x-la-parma-ludvika");
@@ -76,8 +78,9 @@ async function view(page, ll, z) { await page.evaluate(([ll, z]) => { __map.clos
   await view(page, LUD, 15.5);
   const pp = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-pane .pn-p")].map((e) => { const r = e.getBoundingClientRect(), c = e.querySelector(".pn-c"), cr = c && c.getBoundingClientRect();
     return { w: Math.round(r.width), cls: e.className, n: c ? c.textContent : null, badgeTR: cr ? cr.left > r.left + r.width / 2 && cr.top < r.top + r.height / 2 : null }; }));
-  ok(pp.length > 0 && pp.every((x) => x.w <= 34), "people pins = a round face ≤ 34 px (no pill)", pp.slice(0, 6));
-  ok(pp.filter((x) => x.n).every((x) => x.badgeTR), "people count = a small badge at the face's top-right", pp.filter((x) => x.n).slice(0, 4));
+  // lane people (1 Jan 2027, R1 6.1): a friend = 38 px here (34 before), a stranger = a dot of 18 px; the own count shows only from zoom 16
+  ok(pp.length > 0 && pp.every((x) => x.w <= (/pn-s/.test(x.cls) ? 18 : 38)), "people pins = a round face ≤ 38 px (no pill), a stranger a dot of 18 px", pp.slice(0, 6));
+  ok(pp.filter((x) => x.n && !/pn-[fm]/.test(x.cls)).every((x) => x.badgeTR), "people count = a small badge at the face's top-right", pp.filter((x) => x.n).slice(0, 4));
   ok(pp.some((x) => /pn-s/.test(x.cls)) && (pp.some((x) => /pn-f|pn-m/.test(x.cls)) || !!(await page.$(".pn-cl.pn-f"))), "friends / me pins are their own look (pn-f / pn-m)", pp.map((x) => x.cls).slice(0, 6));
   await view(page, LUD, 12);
   const cl = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-pane .pn-cl")].map((e) => ({ w: Math.round(e.getBoundingClientRect().width), t: e.textContent })));

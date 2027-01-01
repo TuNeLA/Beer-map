@@ -142,6 +142,7 @@
         if (p.x < -MARGIN || p.y < -MARGIN || p.x > W + MARGIN || p.y > H + MARGIN) return;   // off screen: keep its tier
         // map M3: the open bar is always full; "my" bars too, but not under the UI (there only their pill hides, the icon stays)
         var hard = (m.isPopupOpen && m.isPopupOpen()) || ic.classList.contains("cm-sel"), uh = underHud(zs, p.x, p.y);
+        m._olnuHud = uh;   // lane people: a friend's bar is a full pill at every tier, but not under the buttons (glmap.js)
         var r = rank(c), sel = hard || (!uh && !!(c.bar && imp[String(c.bar.id)]));
         var dx = p.x - cx, dy = p.y - cy, near = 1 - Math.min(1, Math.sqrt(dx * dx + dy * dy) / diag);
         cand.push({ m: m, ic: ic, x: p.x, y: p.y, sel: sel, ok: sel || (z >= r.el && !uh), s: (sel ? 1e12 : 0) + r.s + (m._olnuTier === "f" ? 500 : 0) + near * 400 });

@@ -164,11 +164,12 @@
   }
 
   /* ---------- 4. Friend pin: "här i 1 h" + 👋 Knuff ---------- */
+  // lane people: the check-in counts only where the pin stands now (before: the first one found, also of another bar) (js/sincewhen.js)
   function friendSince(b) {
-    var ci = (safe(function () { return A.checkins(); }, []) || []).filter(function (c) { return c && c.is_friend && c.name === b.friend_name && c.created_at; })[0];
-    if (ci) { var t = Date.parse(ci.created_at); if (isFinite(t)) return "På " + ci.bar_name + " i " + dur(Date.now() - t); }
-    var t0 = Date.parse(b.created_at); if (isFinite(t0)) return "Ute i " + dur(Date.now() - t0);
-    return "";
+    var S = W("PN") && W("PN").since, x = S ? S.of(b) : { at: 0 }, ci = null; if (!x.at) return "";
+    (safe(function () { return A.checkins(); }, []) || []).forEach(function (c) { if (c && c.is_friend && c.name === b.friend_name && Date.parse(c.created_at) === x.at) ci = c; });
+    if (x.kind === "place" && ci && ci.bar_name) return I18N.L("På ", "At ") + ci.bar_name + I18N.L(" i ", " for ") + dur(Date.now() - x.at);
+    return x.kind === "place" ? I18N.L("Här i ", "Here for ") + dur(Date.now() - x.at) : x.kind === "last" ? S.line(b) : I18N.L("Ute i ", "Out for ") + dur(Date.now() - x.at);
   }
   function beerPopupHTML(b) {
     if (!b || b._demo || b.is_mine || !b.friend_name || !authed() || off.knuff_send) return "";

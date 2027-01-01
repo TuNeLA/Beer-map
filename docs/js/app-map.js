@@ -149,38 +149,24 @@
   // Never spiderfy (a crowded spot became a tangle). A tap on a cluster zooms in, or, when zooming
   // would not split it (same spot, or already close in), opens a clean list sheet (openCrowd).
   // Clustering stays on at every zoom (no disableClusteringAtZoom) so pins never sit on top of each other.
-  // A pill with a name label ("5 🍺 · 2 🥃" + "Robban") is ~90–130 px wide, so pins closer than that
-  // stay in one cluster; pins further apart show one by one.
-  var clusters = L.markerClusterGroup({
-    showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: false,
-    maxClusterRadius: function (z) { return z >= 13 ? 130 : 80; },
+  /* lane people (1 Jan 2027, R1 6.1): the old radius was 130 px from zoom 13 (made for pins with long name pills, gone since 7 Nov):
+     friends 620 m apart melted into "2" in the start view. Now strangers (small dots) share one number within 80 px, and my friends
+     and me have a group of their own: only within 44 px, and then as a row of faces (js/bordet.js). `clusters` answers for both. */
+  var strangers = L.markerClusterGroup({
+    showCoverageOnHover: false, spiderfyOnMaxZoom: false, zoomToBoundsOnClick: false, maxClusterRadius: 80,
     iconCreateFunction: function (cluster) {
-      var kids = cluster.getAllChildMarkers(), friend = false, mine = false, lvl = 0, n = 0;
-      for (var i = 0; i < kids.length; i++) {
-        if (kids[i].options.friend) friend = true;
-        if (kids[i].options.mine) mine = true;
-        if ((kids[i].options.streak | 0) > lvl) lvl = kids[i].options.streak | 0;
-        n++;
-      }
-      // Cluster: just the number. The border shows the highest streak inside. 👤 up to 2 friend / my characters in front (js/avpins.js).
-      var clh = U.pillHTML(n, lvl, { friend: friend, mine: mine, noEmoji: true, cls: "p-cl" });
-      if ((friend || mine) && window.AVPINS && window.AVPINS.faces) {
-        var fc = window.AVPINS.faces(kids.map(function (k) { return k.options.olnuB; }), 2);
-        if (fc) clh = clh.replace(/^(<div class="pill[^"]*">)/, "$1" + fc);
-      }
-      // mbx: one small round count bubble (faces of friends / me in front), not a pill
-      if (window.PNPINS && window.PNPINS.clusterHTML) clh = window.PNPINS.clusterHTML({ n: n, lvl: lvl, friend: friend, mine: mine,
-        faces: (friend || mine) && window.AVPINS && window.AVPINS.faces ? window.AVPINS.faces(kids.map(function (k) { return k.options.olnuB; }), 2) : "" });
-      return L.divIcon({
-        html: clh,
-        className: "olnu-cl" + (friend || mine ? " cl-f" : ""), iconSize: [0, 0], iconAnchor: [0, 0]
-      });
+      var kids = cluster.getAllChildMarkers(), lvl = 0;
+      kids.forEach(function (k) { lvl = Math.max(lvl, k.options.streak | 0); });
+      // mbx: one small round count bubble, not a pill. The border shows the highest streak inside.
+      var html = window.PNPINS && window.PNPINS.clusterHTML ? window.PNPINS.clusterHTML({ n: kids.length, lvl: lvl }) : U.pillHTML(kids.length, lvl, { noEmoji: true, cls: "p-cl" });
+      return L.divIcon({ html: html, className: "olnu-cl", iconSize: [0, 0], iconAnchor: [0, 0] });
     }
   });
+  var clusters = PN.bordet.groups(strangers, map);
   PN.put({ clusters: clusters });   // <split:put/>
-  map.addLayer(clusters);
+  map.addLayer(strangers); map.addLayer(clusters.friends);
   var CROWD_SPAN_M = 120, CROWD_ZOOM = 17;
-  clusters.on("clusterclick", function (e) {
+  strangers.on("clusterclick", function (e) {
     var c = e.layer; if (!c) return;
     var list = [];
     c.getAllChildMarkers().forEach(function (m) { var b = beerById(m.options.beerId); if (b) list.push(b); });
@@ -191,7 +177,7 @@
     else c.zoomToBounds({ padding: [40, 40] });
   });
   // Zoomed out: a class on the map so CSS can slim the markers and let the heat glow show.
-  function zoomClass() { var z = map.getZoom(); map.getContainer().classList.toggle("olnu-zlo", z < 14); map.getContainer().classList.toggle("olnu-zxlo", z < 12.5); }
+  function zoomClass() { var z = map.getZoom(); map.getContainer().classList.toggle("olnu-zlo", z < 14); map.getContainer().classList.toggle("olnu-zxlo", z < 12.5); map.getContainer().classList.toggle("olnu-znm", z >= 14.5); }
   map.on("zoomend", zoomClass); zoomClass();
   var hotLayer = L.layerGroup().addTo(map);
   PN.put({ hotLayer: hotLayer });   // <split:put/>

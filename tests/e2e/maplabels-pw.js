@@ -95,12 +95,13 @@ async function view(page, z, ms) { await page.evaluate(([ll, z]) => { __map.clos
       // state per bar in view: 1 = pill, 2 = dot by the overlap rule (sync demotion), 0 = dot by its tier
       const state = async () => page.evaluate(() => { const o = {}; (GLBARS._view() || []).forEach((v) => { o[v.id] = v.full ? 1 : v.dem ? 2 : 0; }); return o; });
       let prev = null, hit = null;
-      for (let z = 16.0; z >= 14.0 - 1e-9 && !hit; z -= 0.05) {
+      // from z17.6 (was 16.0): the rows of friends need more room now (lane people 1 Jan 2027), so the bar between them is a dot at z16 already
+      for (let z = 17.6; z >= 14.0 - 1e-9 && !hit; z -= 0.05) {
         const zz = +z.toFixed(2); await view(page, zz, 250); const s = await state();
         if (prev) Object.keys(s).forEach((id) => { if (!hit && prev[id] === 1 && s[id] === 2) hit = { id, zd: zz }; });
         prev = s;
       }
-      ok(!!hit, "hyst: zooming out from z16 in 0.05 steps, a pill becomes a dot by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none") + ")");
+      ok(!!hit, "hyst: zooming out from z17.6 in 0.05 steps, a pill becomes a dot by the overlap rule (" + (hit ? hit.id + " at z" + hit.zd : "none") + ")");
       if (hit) {
         const seq = [2];
         for (let i = 0; i < 3; i++) for (const dz of [0.05, 0]) { await view(page, +(hit.zd + dz).toFixed(2), 250); seq.push((await state())[hit.id]); }
