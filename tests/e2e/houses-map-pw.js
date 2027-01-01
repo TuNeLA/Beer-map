@@ -42,7 +42,8 @@ async function settle(page, ms) {
   await page.screenshot({ path: DIR + "houses-ludvika-3d.png" });
   await go([59.3326, 18.0649], 17); o = await op();
   await page.screenshot({ path: DIR + "houses-stockholm.png" });
-  ok(o !== "0" && o === first, "Stockholm (no Lantmäteriet data): Mapbox's houses are back as they were", { o, first });
+  ok(/^\["interpolate"/.test(o),   // basemap.js buildingsNear() sets this value (`first` can already be 0: the start view is Ludvika)
+     "Stockholm (no Lantmäteriet data): Mapbox's houses are back as they were", { o, first });
   await go([60.14997, 15.18679], 17); ok(await op() === "0", "back in Ludvika: hidden again");
   ok(errs.length === 0 && cons.length === 0, "no page / console errors", { errs, cons });
   console.log("SUMMARY pass " + pass + " fail " + fail); await b.close(); process.exit(fail ? 1 : 0);
