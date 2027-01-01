@@ -179,23 +179,28 @@ async function ctxFor(browser, vp, o = {}) {
 //   3. window.__pnCalm (js/pnds.js: splash gone + 1.2 s) and PN.s.firstLoadDone (js/app-poll.js: the first poll is drawn)
 //   4. the idle warm-up work that waits for 1-3
 // PN_BOOT_SLEEP=0 = wait for each of these by name (cap: the old 3.5 s, so never slower).
+// T16 (1 Jan 2027): reason 1 goes away with ONE real key press. calm.js holds a sheet only while nobody has touched the phone
+//   ("automatic" = no tap / key of the user in the last 8 s). A key from Playwright is a trusted event, so calm.js sees a person
+//   and a script click opens its sheet at once (as for a real user). Shift has no meaning in the app. PN_BOOT_KEY=0 = no key.
 // DEFAULT = the old fixed sleep. The named wait passes the 5 files it was tried on (after2, misc, feat, evx, polish3), but it
 // saved nothing there (498 s, old sleep 502 s): the 4 s quiet window is most of the 3.5 s. About 60 files use boot() and
 // were not all run with it. It can pay off on a slow runner, where the pins come late: try one full CI run with
 // PN_BOOT_SLEEP: '0' in e2e.yml before you change the default.
+const BOOT_KEY = process.env.PN_BOOT_KEY !== "0";
 const BOOT_CAP = 3500, BOOT_SETTLE = Number(process.env.PN_BOOT_SETTLE || 200), CALM_QUIET_MS = 4000;
 const BOOT_OLD = Number(process.env.PN_BOOT_SLEEP === undefined ? 3500 : process.env.PN_BOOT_SLEEP);
 async function ready(page, clean) {
   if (BOOT_OLD) { await wait(page, BOOT_OLD); return; }
   const t0 = Date.now(), left = () => Math.max(0, BOOT_CAP - (Date.now() - t0));
+  if (BOOT_KEY) await page.keyboard.press("Shift").catch(() => {});
   await page.evaluate((cap) => Promise.race([new Promise((r) => setTimeout(r, cap)), Promise.resolve(window.OLNU_LAZY_NOW ? window.OLNU_LAZY_NOW() : null).then(() => {
     const css = () => [].every.call(document.querySelectorAll('link[rel="stylesheet"]'), (l) => !!l.sheet || l.href.indexOf(location.origin) !== 0);   // own stylesheets only
     return new Promise((r) => (function chk() { if (css()) r(); else setTimeout(chk, 30); })());
   })]), left()).catch(() => {});
-  // calm.js starts its clock when it loads, before DOMContentLoaded: 4 s after DOMContentLoaded is past its quiet window
+  // no key press: calm.js starts its clock when it loads, before DOMContentLoaded: 4 s after DOMContentLoaded is past its quiet window
   await page.waitForFunction(([c, q]) => { const n = performance.getEntriesByType("navigation")[0], dcl = n ? n.domContentLoadedEventStart : 0;
     return window.__pnCalm === true && !document.getElementById("pn-splash") && performance.now() - dcl >= q + 100 &&
-      (c || !window.PN || !window.PN.s || window.PN.s.firstLoadDone !== false); }, [!!clean, CALM_QUIET_MS], { timeout: Math.max(1, left()), polling: 50 }).catch(() => {});
+      (c || !window.PN || !window.PN.s || window.PN.s.firstLoadDone !== false); }, [!!clean, BOOT_KEY ? -100 : CALM_QUIET_MS], { timeout: Math.max(1, left()), polling: 50 }).catch(() => {});
   await page.evaluate((cap) => new Promise((r) => { const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 800 }) : (f) => setTimeout(f, 50); setTimeout(r, cap); idle(() => idle(() => r())); }), left()).catch(() => {});
   await wait(page, Math.min(BOOT_SETTLE, left()));
 }
