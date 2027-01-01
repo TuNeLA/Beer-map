@@ -139,13 +139,13 @@ jobs:
           PN_TARGET: staging   # run-all.sh stops if the served config.js does not point at this target
           TO: '900'
           PAR: ${{ matrix.par }}   # tests at once in this shard (shards.txt par=N, default 2; the runner has 4 CPUs)
+          HEAVY: ${{ matrix.heavy }}   # the tests of this shard that need 2-4 CPUs: one at a time, the other places for the rest (shards.txt heavy=)
           PLAIN_PORT: ${{ matrix.site == 'bundled' && '8872' || '' }}   # bundle-smoke compares the built site with plain docs/
-          PN_BOOT_SLEEP: '0'   # T16: a page start waits for the app, not 3.5 s (ds-helpers.js ready()). Way back: '3500'
           FLAKE_GATE: '1'   # a test that passes only on the rerun in 2 runs in a row = FAIL (tests/e2e/flakes.json)
         run: |
           if [ -n "$PW_IMAGE" ]; then
             docker run --rm --init --ipc=host --network host -v "$PWD:/w" -w /w \
-              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e PLAIN_PORT -e FLAKE_GATE -e PN_OUTSIDE -e PN_BOOT_SLEEP -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+              -e MAPBOX_TEST_TOKEN -e PN_TARGET -e TO -e PAR -e HEAVY -e PLAIN_PORT -e FLAKE_GATE -e PN_OUTSIDE -e TZ -e CI -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
               "$PW_IMAGE" bash -c "command -v curl >/dev/null || { echo 'no curl in the image'; exit 3; }; git config --global --add safe.directory /w 2>/dev/null; bash tests/e2e/run-all.sh 8793 8871 '${{ matrix.filter }}'" || rc=$?
             # the container writes tests/e2e/out as root: give it back, so the next steps can keep the flaky list (flake gate)
             sudo chown -R "$(id -u):$(id -g)" tests/e2e/out 2>/dev/null || true

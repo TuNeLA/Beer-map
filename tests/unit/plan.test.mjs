@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { parseShards, parseOnly, plan, canSkipE2e, suites, durations, wallOf, expand, members, pack, onlyTests, needMapbox } from "../../scripts/ci/plan.mjs";
+import { parseShards, parseOnly, plan, canSkipE2e, suites, durations, wallOf, wallOf2, expand, members, pack, onlyTests, needMapbox } from "../../scripts/ci/plan.mjs";
 
 const TXT = "# c\nui-1 ^(a|b)$\n\nwebkit ^(w)$ chromium webkit par=1\nmain ^(main|sec)$ site=bundled gate   # the gate\n";
 test("parseShards: name, regex, options (browsers, par, site, gate), comments and blanks skipped", () => {
@@ -59,7 +59,10 @@ test("wallOf: `par` workers take the suites in list order; an unknown suite coun
 test("the real shards.txt: parses, has the deploy gate on the built site, every regex is anchored", () => {
   const E = (f) => readFileSync(new URL("../e2e/" + f, import.meta.url), "utf8"), su = suites(E("run-all.sh")), all = su.map((x) => x.name);
   const s = expand(parseShards(E("shards.txt")), all, durations(E("durations.txt")), needMapbox(su));
-  for (const n of needMapbox(su)) assert.match(s.find((x) => new RegExp(x.filter).test(n)).name, /^map-/, n + " needs Mapbox");
+  const sh = (n) => s.find((x) => new RegExp(x.filter).test(n)), heavy = (n) => !!sh(n).heavy && new RegExp(sh(n).heavy).test(n);
+  for (const n of needMapbox(su)) assert.ok(heavy(n), n + " needs Mapbox, so it is heavy");
+  for (const n of all.filter((x) => /-wk$/.test(x) && !/^timing/.test(sh(x).name))) assert.ok(heavy(n), n + " runs in WebKit, so it is heavy");
+  assert.ok(!heavy("social-b") && heavy("map") && heavy("popfix-gl") && !heavy("popfix"));
   assert.ok(s.length >= 10 && s.length <= 20, "one wave of runners (GitHub: max 20 jobs at once): " + s.length + " shards");
   assert.ok(s.every((x) => /^\^\(.*\)\$$/.test(x.filter)));
   const g = s.filter((x) => x.gate);
@@ -86,6 +89,32 @@ test("group with `mapbox`: a test with NEEDS_MAPBOX=1 goes there by itself; a li
   const m = members(parseShards("slow* ^(t1)$ par=1 split=1\nmap* ^(map)$ mapbox split=1\nui* rest split=1"), nm, needMapbox(su));
   assert.deepEqual(m, [["t1"], ["newmap", "map"], ["a"]]);
   assert.throws(() => parseShards("map ^(map)$ mapbox"), /unknown option/);
+});
+test("group with heavy=: every machine gets the same time of heavy tests and of the others; run-all.sh gets the list of its heavy ones", () => {
+  const n = [], d = {}; for (let i = 0; i < 12; i++) { n.push("h" + i + "-wk", "u" + i, "v" + i); d["h" + i + "-wk"] = 100 + i * 10; d["u" + i] = 60 + i * 5; d["v" + i] = 90 - i * 3; }
+  const txt = "all* rest par=3 split=4 heavy=-wk$", s = expand(parseShards(txt), n, d), L = s.map((x) => n.filter((y) => new RegExp(x.filter).test(y)));
+  assert.equal(s.length, 4); assert.deepEqual(L.flat().sort(), [...n].sort());
+  const hv = s.map((x, i) => L[i].filter((y) => new RegExp(x.heavy).test(y))), ht = hv.map((l) => wallOf(l, d, 1)), lt = L.map((l, i) => wallOf(l.filter((y) => !hv[i].includes(y)), d, 2));
+  assert.ok(hv.flat().length === 12 && hv.flat().every((y) => /-wk$/.test(y)));
+  assert.ok(Math.max(...ht) - Math.min(...ht) <= 30 && Math.max(...lt) - Math.min(...lt) <= 30, ht + " | " + lt);
+  assert.deepEqual(s.map((x, i) => wallOf2(L[i], d, 3, hv[i])), ht.map((h, i) => Math.max(h, lt[i])));
+  const few = expand(parseShards(txt), ["a-wk", "b", "c", "d", "e"], {}); assert.equal(few.filter((x) => x.heavy).length, 1, "a machine without a heavy test uses all places for the others");
+  const own = onlyTests(parseShards(txt), n, d, ["h1-wk", "u1"]); assert.deepEqual(own.map((x) => [x.filter, x.heavy, x.par]), [["^(h1-wk|u1)$", "^(h1-wk)$", 3]]);
+  assert.throws(() => parseShards("a* rest par=1 split=2 heavy=x"), /par=2 or more/); assert.throws(() => parseShards("a* rest par=3 split=2 heavy=("), /bad heavy regex/);
+});
+test("run-all.sh: one heavy test at a time, PAR-1 others beside it, each kind in list order, the ENV=... prefix stays", () => {
+  const src = readFileSync(new URL("../e2e/run-all.sh", import.meta.url), "utf8"), d = mkdtempSync(join(tmpdir(), "lanes-"));
+  const core = src.slice(src.indexOf("PAR=${PAR:-1};"), src.indexOf("skip() {")), ms = "date +%s%3N";
+  const go = (env) => { const o = spawnSync("bash", ["-c", `LOG=${d}/x$RANDOM; mkdir -p $LOG; FILTER='.'\n${core}\nrun1() { echo "S $2 $(${ms}) \${WHO:-}"; sleep 0.\${3}; echo "E $2 $(${ms})"; }
+${["A", "h1", "B", "h2", "C", "D", "h3", "E"].map((n, i) => (n === "C" ? "WHO=env " : "") + "run " + n + " " + (3 + (i % 3))).join("\n")}\nwait`.replaceAll("\\n", "\n")], { encoding: "utf8", env: { ...process.env, ...env } });
+    assert.equal(o.status, 0, o.stderr); const ev = o.stdout.trim().split("\n").map((l) => l.split(" ")).sort((a, b) => a[2] - b[2] || (a[0] === "E" ? -1 : 1));
+    let on = [], max = 0, maxH = 0, maxL = 0; const start = []; for (const [k, n, , who] of ev) { if (k === "S") { on.push(n); start.push(n); if (n === "C") assert.equal(who, "env"); } else on = on.filter((x) => x !== n);
+      const h = on.filter((x) => /^h/.test(x)).length; max = Math.max(max, on.length); maxH = Math.max(maxH, h); maxL = Math.max(maxL, on.length - h); }
+    return { n: start.length, max, maxH, maxL, heavy: start.filter((x) => /^h/.test(x)).join(""), light: start.filter((x) => !/^h/.test(x)).slice(-3).join("") }; };
+  try {
+    assert.deepEqual(go({ PAR: "3", HEAVY: "^h" }), { n: 8, max: 3, maxH: 1, maxL: 2, heavy: "h1h2h3", light: "CDE" });
+    const all = go({ PAR: "2", HEAVY: "" }); assert.ok(all.n === 8 && all.max === 2, JSON.stringify(all));
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 test("pack: about the same length, in run order, the same answer each time", () => {
   const d = {}, n = Array.from({ length: 60 }, (_, i) => "s" + i); n.forEach((x, i) => (d[x] = 20 + (i * 37) % 140));
@@ -147,11 +176,11 @@ test("cli: CR LF, spaces, comments and blank lines are trimmed", () => {
 test("cli: an empty or blank .ci-only fails loudly (exit 1, no matrix)", () => {
   for (const c of ["", "\r\n\r\n", "   \n# only a comment\n"]) { const r = cli("refs/heads/ci/x-1", c); assert.equal(r.code, 1); assert.equal(r.names, null); }
 });
-test("cli: every matrix row has name, filter, par, browsers, bkey, site (the workflow reads them all)", () => {
+test("cli: every matrix row has name, filter, par, browsers, bkey, site, heavy (the workflow reads them all)", () => {
   assert.deepEqual(cli("refs/heads/big-update", null).m, [
-    { name: "ui-1", filter: "^(a|b)$", par: 2, browsers: "chromium", bkey: "chromium", site: "plain" },
-    { name: "webkit", filter: "^(w)$", par: 1, browsers: "chromium webkit", bkey: "chromium-webkit", site: "plain" },
-    { name: "main", filter: "^(main|sec)$", par: 2, browsers: "chromium", bkey: "chromium", site: "bundled" }]);
+    { name: "ui-1", filter: "^(a|b)$", par: 2, browsers: "chromium", bkey: "chromium", site: "plain", heavy: "" },
+    { name: "webkit", filter: "^(w)$", par: 1, browsers: "chromium webkit", bkey: "chromium-webkit", site: "plain", heavy: "" },
+    { name: "main", filter: "^(main|sec)$", par: 2, browsers: "chromium", bkey: "chromium", site: "bundled", heavy: "" }]);
 });
 test("cli --gate: only the gate shards, .ci-only and the changed files are ignored; no gate shard = exit 1", () => {
   const r = cli("refs/heads/ci/x-1", "ui-1\n", { args: ["--gate"], changed: "README.md\n" });

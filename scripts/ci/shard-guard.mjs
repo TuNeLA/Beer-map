@@ -8,7 +8,7 @@
 // Prints the expected minutes per shard (tests/e2e/durations.txt) as information; a shard over 8 min is a warning, not a fail.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { parseShards, suites, durations, wallOf, expand, needMapbox } from "./plan.mjs";
+import { parseShards, suites, durations, wallOf2, expand, needMapbox } from "./plan.mjs";
 
 const root = process.argv[2] || ".", E2E = join(root, "tests/e2e");
 const bad = [], warn = [];
@@ -67,7 +67,7 @@ for (const g of gate) if (g.site !== "bundled") bad.push("gate shard `" + g.name
 const dp = join(E2E, "durations.txt"), dur = existsSync(dp) ? durations(readFileSync(dp, "utf8")) : {};
 let worst = 0, total = 0;
 for (const r of res) {
-  const wall = wallOf(r.names, dur, r.s.par); worst = Math.max(worst, wall);
+  const wall = wallOf2(r.names, dur, r.s.par, r.s.heavy ? r.names.filter((n) => new RegExp(r.s.heavy).test(n)) : []); worst = Math.max(worst, wall);
   total += r.names.reduce((a, n) => a + (dur[n] === undefined ? 60 : dur[n]), 0);
   if (wall > 480) warn.push("shard `" + r.s.name + "` is expected to take " + Math.round(wall / 60) + " min (target: 8): move a suite (node scripts/ci/plan.mjs . --times)");
 }
