@@ -806,7 +806,7 @@
       list.forEach(function (x) {
         var tag = null; (C.kebabTags || []).forEach(function (t) { if (t[0] === x.tag) tag = t[1]; });
         var li = el("li", { class: x.rank === 1 ? "king" : "" }, [
-          el("span", { class: "gg-kr", text: x.rank === 1 ? "👑" : String(x.rank) }),
+          el("span", x.rank === 1 && window.PNI ? { class: "gg-kr", "aria-label": "1", html: window.PNI.svg("crown") } : { class: "gg-kr", text: String(x.rank) }),
           el("span", { class: "gg-kn", text: x.name }),
           el("span", { class: "gg-ks", text: T("kAvg", (+x.avg).toFixed(1), x.n) + (tag ? " · " + tag : "") })
         ]);

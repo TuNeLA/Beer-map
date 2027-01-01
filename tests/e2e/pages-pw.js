@@ -2,12 +2,12 @@
 // Mocked Supabase, raster map (no token). usage: node pages-pw.js <port> [parts, comma list] [wk = WebKit]   pictures: out/ui1-shots/pages-<name>.png
 //   report   trust: no page has a name with a time or a place; whole people, nothing cut (390, 360 and 320 px wide, 568 px high); the picture has no name
 //   mine     "Din egen kväll" opens my own pages: my times stand there, no picture to share; Android back closes
-//   year     Ditt 2026: full screen, no emoji, no English name, the beer count once and never on the picture; the picture reads a real "no" from the phone
+//   year     Ditt 2026: full screen, no emoji, no English name, no count of beers (lane rewards, R9 C10), also not on the picture; the picture reads a real "no" from the phone
 //   paper    Bakisrapporten: no line two times, no count of beers; who is not home yet comes first, alone
 //   trail    Kvällens spår, bingo, agent: rounded surfaces, own icons, real faces, no text under 12 px
 //   lists    locked medals can be read (contrast), stamps keep their words whole, the town list is not cut, the promotion card has no emoji
 const H = require("./d2-helpers.js"), { chromium, webkit } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
-const ONLY = (process.argv[3] || "").split(",").filter(Boolean), WK = process.argv[4] === "wk", DIR = path.join(OUT, "ui1-shots"), GID = H.GID; fs.mkdirSync(DIR, { recursive: true });
+const ONLY = (process.argv[3] || "").split(",").filter(Boolean), WK = process.argv[4] === "wk", DIR = path.join(OUT, "ui1-shots"), GID = "11111111-2222-3333-4444-555555555555"; fs.mkdirSync(DIR, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) }), { wait } = H;
@@ -68,7 +68,8 @@ async function walk(page, name, pics) {
 const drawn = (page, i) => page.evaluate(async (i) => { const words = [], F = CanvasRenderingContext2D.prototype, f = F.fillText; F.fillText = function (t) { words.push(String(t)); return f.apply(this, arguments); }; const m = AFTER2._st().m, k = i == null ? m.cards.length - 1 : i, x = m.html ? m.pic(m.cards[k], m) : AFTER2._picFor(m, k, AFTER2._st().opt), c = document.createElement("canvas");
   if (!x) { F.fillText = f; return null; } await AFTER2._paint(c, x); F.fillText = f; return { words: words.join(" | "), w: c.width, h: c.height, url: c.toDataURL("image/jpeg", 0.9) }; }, i);
 const save = (d, n) => { if (d) fs.writeFileSync(path.join(DIR, "pages-" + n + ".jpg"), Buffer.from(d.url.split(",")[1], "base64")); };
-const good = (w, l) => { ok(w + ": nothing is cut, nothing is pushed out", l.every((p) => !p.cut.length && !p.txt.length && p.over <= 1), l.filter((p) => p.cut.length || p.txt.length || p.over > 1)); ok(w + ": full screen, every button 44 px or more", l.every((p) => p.ring && !p.small), l.map((p) => [p.ring, p.small])); };
+// the list of medals may scroll on a small phone; every other page shows all of itself
+const good = (w, l) => { ok(w + ": nothing is cut, nothing is pushed out", l.every((p) => !p.cut.length && !p.txt.length && (p.over <= 1 || p.type === "end")), l.filter((p) => p.cut.length || p.txt.length || p.over > 1)); ok(w + ": full screen, every button 44 px or more", l.every((p) => p.ring && !p.small), l.map((p) => [p.ring, p.small])); };
 const parts = {
   async report(b) {
     const { ctx, page } = await open(b); await page.evaluate(() => AFTER2.open(null, null)); await up(page); await page.waitForFunction(() => document.querySelectorAll(".a2-fig svg").length >= 5, null, { timeout: 9000 }).catch(() => {});
@@ -107,7 +108,7 @@ const parts = {
       const { ctx, page } = await open(b, vp ? { vp } : {}); await page.evaluate(() => AFTER.openWrapped("year", 1)); await up(page); const l = await walk(page, "year" + (vp ? "-320" : ""), !vp), all = l.map((p) => p.text).join(" || ");
       good("year " + (vp ? "320x568" : "390 px"), l); if (vp) { await ctx.close(); continue; }
       ok("year: seven pages, my own character on each page that has a person", l.map((p) => p.type).join() === "cover,one,one,one,one,one,sum" && l.slice(0, 6).every((p) => p.people >= 1), l.map((p) => [p.type, p.people]));
-      ok("year: a Swedish name, no emoji", /Ditt 2026/.test(await page.evaluate(() => document.querySelector(".a2-brand").textContent)) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: the count of beers stands once, as information", (all.match(/96/g) || []).length === 1 && /Statistik, inte tävling/.test(l[6].text), all);
+      ok("year: a Swedish name, no emoji", /Ditt 2026/.test(await page.evaluate(() => document.querySelector(".a2-brand").textContent)) && !/Wrapped/i.test(all) && !EMOJI.test(all), all); ok("year: no count of beers on any page", !/96|\böl\b/i.test(all.replace(/Ölgud\w*/g, "")), all);
       const pic = await drawn(page); save(pic, "year-picture"); ok("year: the picture has nights, places and skål. No beers, no name, no place", pic && /Mitt 2026/.test(pic.words) && /31/.test(pic.words) && !/96|öl|Anton|Parma/i.test(pic.words), pic && pic.words);
       // the phone says no (too long after the tap): the picture goes to the files and the app says so. I close the share sheet: nothing
       const say = await page.evaluate(async () => { const t = [], T = PN.toast; let how = "NotAllowedError"; navigator.canShare = () => true; navigator.share = () => Promise.reject(Object.assign(new Error("x"), { name: how })); const seen = new MutationObserver((m) => m.forEach((x) => x.addedNodes.forEach((n) => t.push(n.textContent)))); seen.observe(document.getElementById("toasts"), { childList: true });

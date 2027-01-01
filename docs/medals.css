@@ -58,7 +58,7 @@
 .mx-old{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);text-decoration:line-through}
 .mx-arrow{color:var(--amber)}
 .mx-new{font-family:var(--display);font-size:var(--fs-18);color:var(--amber-2);overflow-wrap:anywhere}
-.mx-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted)}
+.mx-sub{font-family:var(--body);font-weight:600;font-size:var(--fs-14);color:var(--muted);text-wrap:balance}
 .mx-line{margin:12px 0 14px;font-size:var(--fs-16);line-height:1.4;color:var(--text)}
 .mx-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .mx-btns .btn{flex:1 1 120px}

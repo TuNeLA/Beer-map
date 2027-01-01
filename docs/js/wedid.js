@@ -56,8 +56,8 @@
   // crew_replay gives each member a trail, a name and a time at home. The film gets one traveller: the gang, from place to place
   function film(d) {
     d = d || {}; if (!d.available) return d;
-    var last = {}, pts = (d.points || []).filter(function (x) { return x && x.kind !== "area" && x.bar_name; });
-    pts.forEach(function (x) { last[x.k] = Math.max(last[x.k] || 0, ts(x.at) || 0); });
+    var last = {}, all = (d.points || []).filter(Boolean), pts = all.filter(function (x) { return x.kind !== "area" && x.bar_name; });
+    all.forEach(function (x) { last[x.k] = Math.max(last[x.k] || 0, ts(x.at) || 0); });   // the last sign, also outside a bar: until then the person was at the last bar
     var ps = (d.members || []).map(function (m) { return { k: String(m.k), out: last[m.k] != null, last: last[m.k] || 0, home: ts(m.home_at || m.bye_at) }; });
     var tog = together(ps, pts.map(function (x) { return { k: x.k, at: x.at, bar_id: x.bar_name, name: x.bar_name, lat: x.lat, lng: x.lng }; })).filter(function (x) { return x.ok; });
     var top = tog.slice().sort(function (a, b) { return b.n - a.n; })[0], en = window.I18N && window.I18N.lang === "en";
