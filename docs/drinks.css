@@ -12,28 +12,28 @@
   --wg-deep:#1766B8;--wg-water:#3E9BF2;--wg-line:#D4ECFF;--wg-drop:#FFFAF0;--wg-edge:#1A0F02;
   --wg-drop-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c3.8 4.6 6.3 7.5 6.3 10.9a6.3 6.3 0 0 1-12.6 0C5.7 10 8.2 7.1 12 2.5z'/%3E%3C/svg%3E")
 }
-[data-mk="cider"]{--k1:var(--mk-cider-1);--k2:var(--mk-cider-2);--k3:var(--mk-cider-3);--ki:var(--mk-cider-ink);--kr:var(--mk-cider-rim);--kg:var(--mk-cider-glow);--mk-fs:25px}
-[data-mk="vin"]{--k1:var(--mk-vin-1);--k2:var(--mk-vin-2);--k3:var(--mk-vin-3);--ki:var(--mk-vin-ink);--kr:var(--mk-vin-rim);--kg:var(--mk-vin-glow);--mk-fs:40px}
-[data-mk="drink"]{--k1:var(--mk-drink-1);--k2:var(--mk-drink-2);--k3:var(--mk-drink-3);--ki:var(--mk-drink-ink);--kr:var(--mk-drink-rim);--kg:var(--mk-drink-glow);--mk-fs:25px}
-[data-mk="ol0"]{--k1:var(--mk-ol0-1);--k2:var(--mk-ol0-2);--k3:var(--mk-ol0-3);--ki:var(--mk-ol0-ink);--kr:var(--mk-ol0-rim);--kg:var(--mk-ol0-glow);--mk-fs:38px}
-[data-mk="lask"]{--k1:var(--mk-lask-1);--k2:var(--mk-lask-2);--k3:var(--mk-lask-3);--ki:var(--mk-lask-ink);--kr:var(--mk-lask-rim);--kg:var(--mk-lask-glow);--mk-fs:29px}
+[data-mk="cider"]{--k1:var(--mk-cider-1);--k2:var(--mk-cider-2);--k3:var(--mk-cider-3);--ki:var(--mk-cider-ink);--kr:var(--mk-cider-rim);--kg:var(--mk-cider-glow);--mk-fs:23px}
+[data-mk="vin"]{--k1:var(--mk-vin-1);--k2:var(--mk-vin-2);--k3:var(--mk-vin-3);--ki:var(--mk-vin-ink);--kr:var(--mk-vin-rim);--kg:var(--mk-vin-glow);--mk-fs:37px}
+[data-mk="drink"]{--k1:var(--mk-drink-1);--k2:var(--mk-drink-2);--k3:var(--mk-drink-3);--ki:var(--mk-drink-ink);--kr:var(--mk-drink-rim);--kg:var(--mk-drink-glow);--mk-fs:23px}
+[data-mk="ol0"]{--k1:var(--mk-ol0-1);--k2:var(--mk-ol0-2);--k3:var(--mk-ol0-3);--ki:var(--mk-ol0-ink);--kr:var(--mk-ol0-rim);--kg:var(--mk-ol0-glow);--mk-fs:36px}
+[data-mk="lask"]{--k1:var(--mk-lask-1);--k2:var(--mk-lask-2);--k3:var(--mk-lask-3);--ki:var(--mk-lask-ink);--kr:var(--mk-lask-rim);--kg:var(--mk-lask-glow);--mk-fs:27px}
 [data-mk="ol"]{--k1:var(--mk-ol-1);--k2:var(--mk-ol-2);--k3:var(--mk-ol-3);--ki:var(--mk-ol-ink);--kr:var(--mk-ol-rim);--kg:var(--mk-ol-glow);--mk-fs:44px}
 
 /* ---------- my button: the same round glass as ÖL!, in the colour of my drink. Wins over the season colour and my beer; hats stay. ---------- */
-body.mk-on #btn-beer[data-mk]:not(.cooldown):not(.soon){border-color:var(--kr) !important;
+body.mk-on #btn-beer#btn-beer[data-mk]:not(.cooldown):not(.soon){border-color:var(--kr) !important;
   background:radial-gradient(circle at 35% 30%,var(--k1) 0%,var(--k2) 42%,var(--k2) 62%,var(--k3) 100%) !important;
   box-shadow:0 0 0 3px var(--mk-ring),0 10px 30px var(--kg),inset 0 -6px 0 var(--mk-shade) !important}
 /* still bubbles for the drinks that have them */
-body.mk-on #btn-beer:is([data-mk="cider"],[data-mk="ol0"],[data-mk="lask"]):not(.cooldown):not(.soon){
+body.mk-on #btn-beer#btn-beer:is([data-mk="cider"],[data-mk="ol0"],[data-mk="lask"]):not(.cooldown):not(.soon){
   background:radial-gradient(circle at 28% 70%,var(--mk-bub) 0 1.8px,transparent 2.6px),radial-gradient(circle at 70% 76%,var(--mk-bub) 0 2.4px,transparent 3.2px),
     radial-gradient(circle at 52% 87%,var(--mk-bub) 0 1.5px,transparent 2.3px),radial-gradient(circle at 39% 82%,var(--mk-bub2) 0 1px,transparent 1.8px),radial-gradient(circle at 62% 24%,var(--mk-bub2) 0 1.4px,transparent 2.2px),
     radial-gradient(circle at 35% 30%,var(--k1) 0%,var(--k2) 42%,var(--k2) 62%,var(--k3) 100%) !important}
-body.mk-on #btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{color:var(--ki) !important;font-size:var(--mk-fs) !important;line-height:1 !important;letter-spacing:0 !important;
+body.mk-on #btn-beer#btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{color:var(--ki) !important;font-size:var(--mk-fs) !important;line-height:1 !important;letter-spacing:0 !important;
   padding-top:0 !important;white-space:nowrap;text-shadow:none !important}
-@media (max-width:380px){body.mk-on #btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{font-size:calc(var(--mk-fs) * .88) !important}}
-body.mk-on #btn-beer>.ss-mug,body.mk-on #btn-beer>.ss-sub{display:none !important}
+@media (max-width:380px){body.mk-on #btn-beer#btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{font-size:calc(var(--mk-fs) * .88) !important}}
+body.mk-on #btn-beer#btn-beer>.ss-mug,body.mk-on #btn-beer#btn-beer>.ss-sub{display:none !important}
 /* the pause: my drink in the glass, standing still (js/app-beer.js sets --fill) */
-body.mk-on #btn-beer[data-mk].cooldown:not(.undo){background:
+body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
     linear-gradient(102deg,transparent 20%,var(--mb-glint) 26%,transparent 33%),
     linear-gradient(to top,var(--k3) 0,var(--k2) calc(var(--fill,0%) - 5px),var(--k1) calc(var(--fill,0%) - 2px),var(--kr) calc(var(--fill,0%) + 1px),transparent calc(var(--fill,0%) + 1.5px)),
     radial-gradient(circle at 35% 30%,var(--mb-glass),var(--mb-glass2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
@@ -89,7 +89,7 @@ body.mk-on #btn-beer[data-mk].cooldown:not(.undo){background:
 .mk-o{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);min-width:0;padding:var(--sp-3) var(--sp-1);cursor:pointer;
   border:2px solid transparent;border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text)}
 .mk-o[aria-checked="true"]{border-color:var(--ds-amber-t);background:var(--ds-amber-soft)}
-.mk-n{max-width:100%;text-align:center;font:600 var(--fs-14)/18px var(--ds-sans);min-height:36px;display:grid;align-content:start}
+.mk-n{max-width:100%;text-align:center;font:600 var(--fs-14)/18px var(--ds-sans)}
 .mk-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-2) var(--sp-3);margin-top:var(--sp-2);padding:var(--sp-3);border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card)}
 .mk-card .mk-face{width:64px;height:64px}
 .mk-card .mk-face b{font-size:calc(var(--mk-fs) * .58)}

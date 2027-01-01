@@ -82,8 +82,9 @@
       lask: ["r 7 4.5 10 16.5 2.5", "M7 8.5h10", "M7 17h10", "M10.5 2.5h3"],
       ol0: ["M4.5 7.5h11V19a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2z", "M15.5 10.5h2.2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2.2", "M4.5 7.5c0-2 1.6-3.3 3.3-2.8C8.6 3.3 10.8 3 12 4.3c1.8-.4 3.5.9 3.5 3.2", "M10 11.2c1.3 0 2 1.2 2 3s-.7 3-2 3-2-1.2-2-3 .7-3 2-3z"] };
     Object.keys(own).forEach(function (k) { if (!P._I["k-" + k]) P._I["k-" + k] = own[k]; if (!P.KIND[k]) P.KIND[k] = "k-" + k; });
+    if (!P.KIND.ol) P.KIND.ol = "beer";   // js/pnui.js (a2ui kinds) draws each [data-kind] chip again with PNI.kind: without this the tile "Öl" gets a plus
   }
-  function icon(k) { icons(); var P = W.PNI; return !P ? "" : k === "ol" ? P.svg("beer", "pn-kind-i") : P.kind(k, "pn-kind-i"); }
+  function icon(k) { icons(); return W.PNI ? W.PNI.kind(k, "pn-kind-i") : ""; }
   function name(k) { return k === "ol" ? L("Öl", "Beer") : k === "ol0" ? L("Alkoholfri öl", "Alcohol-free beer") : k === "vatten" ? L("Vatten", "Water") : k === "lask" ? L("Läsk", "Soda") : ((I.t("kinds") || {})[k] || ["", k])[1]; }
 
   /* ---------- what I drink (this phone): for "Senast" and the order of the tiles ---------- */
@@ -379,10 +380,13 @@
     body.appendChild(box);
     // the 10-minute pause is for alcohol only: those tiles are grey and say how long; the rest works
     function paint() {
-      var ms = X().left();
-      box.querySelectorAll(".kind-btn[data-kind]").forEach(function (b) { if (b.getAttribute("data-kind") !== "ol") b.disabled = ms > 0; });
+      var ms = X().left(), bl = PN.beerLeft ? PN.beerLeft() : 0;
+      box.querySelectorAll(".kind-btn[data-kind]").forEach(function (b) {
+        if (b.getAttribute("data-kind") !== "ol") { b.disabled = ms > 0; return; }
+        b.disabled = bl > 0; b.querySelector(".kb-n").textContent = name("ol") + (bl > 0 ? " · " + U.mmss(bl) : "");   // beer has its own pause
+      });
       info.textContent = ms > 0 ? I.t("otherWait", U.mmss(ms)) : I.t("dkInfo");
-      return ms > 0;
+      return ms > 0 || (mk !== "ol" && bl > 0);
     }
     if (paint()) { var iv = setInterval(function () { if (!box.isConnected || !paint()) clearInterval(iv); }, 1000); }
   }

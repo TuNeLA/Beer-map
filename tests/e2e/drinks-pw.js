@@ -56,12 +56,13 @@ const small = (page) => page.evaluate(() => ({ t: document.getElementById("other
 const clock = (page, left) => page.evaluate((left) => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.count = 2; m.expires = Date.now() + 6 * 3600e3; m.lastTap = Date.now() - (window.U.COOLDOWN_MS - left) + 400; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); }, left);
 // the word inside the circle: the corners of the drawn text lie inside the round button
 const fit = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.getElementById("beer-label")); const t = r.getBoundingClientRect(), R = b.width / 2 - 3, cx = b.left + b.width / 2, cy = b.top + b.height / 2, fs = parseFloat(getComputedStyle(document.getElementById("beer-label")).fontSize);
-  const h = fs * 0.36, far = Math.max(...[t.left, t.right].map((x) => Math.hypot(x - cx, h))); return { ok: far <= R && t.width > 10, far: Math.round(far), R: Math.round(R), w: Math.round(t.width), fs }; });
+  const h = fs * 0.36, far = Math.max(...[t.left, t.right].map((x) => Math.hypot(x - cx, h))); const k2 = getComputedStyle(document.getElementById("btn-beer")).getPropertyValue("--k2").trim(), c = document.createElement("i"); c.style.color = k2; document.body.appendChild(c); const own = getComputedStyle(document.getElementById("btn-beer")).backgroundImage.includes(getComputedStyle(c).color); c.remove();   // own = the colour of my drink is on the button
+  return { ok: far <= R - 6 && t.width > 10, own, far: Math.round(far), R: Math.round(R), w: Math.round(t.width), fs }; });
 const DOCK = { x: 30, y: 590, width: 330, height: 254 };
 
 const P = {
   async free(b) {
-    let { ctx, page, errs, calls, srv } = await open(b, { beers: 0, others: 0 });
+    let { ctx, page, errs, calls, srv } = await open(b, { beers: 0, others: 0, ls: { "olnu.night": { count: 0, expires: Date.now() + 6 * 3600e3, lastTap: 0 } } });
     await js(page, "#btn-other"); await wait(page, 900);
     const has = await page.evaluate(() => { const t = document.querySelector('[data-soft="ol0"]'); return t ? { h: t.getBoundingClientRect().height, t: t.textContent } : null; });
     ok("free: 'Alkoholfri öl' is a tile of its own, 44 px+", !!has && has.h >= 44 && /Alkoholfri öl/.test(has.t), has);
@@ -77,7 +78,8 @@ const P = {
     ok("free: 'Alkoholfri' after ÖL! takes the beer out of the number: 1 undo_beer, no pause, one true line", n(calls, "undo_beer") === 1 && srv.beers === 0 && after.chip === "0" && !/cooldown/.test(after.b.cls) && after.t.join("|") === "Alkoholfri öl. Räknas inte som alkohol.", after);
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(true)); await wait(page, 900);
     ok("free: 'Jag kör ikväll' works (no sheet 'Kör inte ikväll')", after.drink === 0 && n(calls, "driver_set") === 1 && !(await page.evaluate(() => !!document.querySelector(".mn-block"))), { drink: after.drink, calls: calls.map((c) => c[0]) });
-    await wait(page, 5200); ok("free: and it is logged as no alcohol", n(calls, "post_soft") === 2, calls.map((c) => c[0]));
+    for (let i = 0; i < 40 && n(calls, "post_soft") < 2; i++) await wait(page, 500);   // the server takes one soft drink in 20 s: the second one waits for that
+    ok("free: and it is logged as no alcohol", n(calls, "post_soft") === 2, calls.map((c) => c[0]));
     await page.evaluate(() => window.SKJUTS && window.SKJUTS.setDriver(false)); await wait(page, 500); await clean(page); await page.evaluate(() => window.NIGHTLOG.open()); await wait(page, 1300); await shot(page, "05-min-kvall");
     const nl = await page.evaluate(() => (document.querySelector(".nl") || {}).textContent || "");
     ok("free: 'Min kväll' names them", /Utan alkohol ikväll: 2 alkoholfria öl/.test(nl) && /Inget med alkohol ikväll/.test(nl), nl.slice(0, 200));
@@ -135,16 +137,16 @@ const P = {
     // every word under every hat, 390 and 320 px
     for (const w of [390, 320]) {
       ({ ctx, page, errs } = await open(b, { w, h: w === 390 ? 844 : 640, beers: 0 })); const bad = [], H = w === 390 ? 844 : 640;
-      for (const [s, sn] of [["xmas", "clean"], ["newyear", "clean"], ["valborg", "clean"], ["midsummer", "clean"], ["autumn", "clean"], ["none", "beanie+flakes"], ["none", "frost"]]) {
-        await page.evaluate(([s, sn]) => { window.PNSeason._force({ season: s, wx: s === "none" ? "snow" : "none", snow: s === "none" ? sn : "" }); window.PNDress.place(); }, [s, sn]);
+      for (const [s, sn] of [["xmas", "clean"], ["newyear", "clean"], ["valborg", "clean"], ["midsummer", "clean"], ["autumn", "clean"], ["normal", "beanie"], ["normal", "frost"]]) {
+        await page.evaluate(([s, sn]) => { window.PNSeason._force({ season: s, wx: s === "normal" ? "snow" : "none", snow: s === "normal" ? sn : "" }); window.PNDress.place(); }, [s, sn]);
         for (const k of ["cider", "vin", "drink", "ol0", "lask"]) {
           await page.evaluate((k) => window.MAINKIND && window.MAINKIND.choose(k), k); await wait(page, 60); const f = await fit(page), g2 = await big(page);
           const hat = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("beer-label")); const t = r.getBoundingClientRect(), fs = parseFloat(getComputedStyle(document.getElementById("beer-label")).fontSize), top = t.top + t.height / 2 - fs * 0.38; return window.PNDress.rects().filter((q) => q.bottom > top + 2 && q.top < t.bottom && q.height < 90 && q.right > t.left && q.left < t.right).length; });
-          if (!f.ok || g2.t === "ÖL!" || (s !== "none" && hat)) bad.push([s, k, f, hat, g2.t]);
-          if (SHOTS && process.env.HATS) await page.screenshot({ path: `${SHOTS}/hat-${w}-${s}${s === "none" ? sn.slice(0, 2) : ""}-${k}.png`, clip: { x: w / 2 - 75, y: H - 235, width: 150, height: 190 } });
+          if (!f.ok || g2.t === "ÖL!" || hat || !f.own) bad.push([s, k, f, hat, g2.t]);
+          if (SHOTS && process.env.HATS) await page.screenshot({ path: `${SHOTS}/hat-${w}-${s}${s === "normal" ? "-" + sn : ""}-${k}.png`, clip: { x: w / 2 - 75, y: H - 235, width: 150, height: 190 } });
         }
       }
-      ok("main: 5 words x 7 season looks at " + w + " px: each word fits in the circle and no hat lies on it", bad.length === 0, bad.slice(0, 4)); await ctx.close();
+      ok("main: 5 words x 7 season looks at " + w + " px: each word fits in the circle in its own colour and no hat lies on it", bad.length === 0, bad.slice(0, 4)); await ctx.close();
     }
   },
   async wait(b) {

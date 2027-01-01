@@ -109,7 +109,7 @@ test("who wins: driver > my button > my beer > ÖL!", () => {
   w.W.MYBEER = { current: () => ({ t: "ipa" }), sync() {}, clear() {} }; assert.equal(M.face(), null);
   w.W.MYBEER.current = () => ({ t: "alkfri" }); assert.equal(M.active(), "ol0", "my beer now is alcohol-free: a press is not alcohol"); assert.equal(M.face().word, null, "its own name stays");
   for (const [k, word] of [["cider", "CIDER!"], ["vin", "VIN!"], ["drink", "DRINK!"], ["ol0", "0,0!"], ["lask", "LÄSK!"]]) { M.choose(k); assert.equal(M.face().word, word); assert.equal(w.btn.at["data-mk"], k); assert.ok(M.owns()); }
-  w.W.SKJUTS = { driving: () => true }; assert.equal(M.face(), null, "LÄSK! of the driver (js/lask.js) wins"); M.paint(); assert.equal(w.btn.at["data-mk"], undefined);
+  w.W.SKJUTS = { driving: () => true }; assert.equal(M.face(), null, "LÄSK! of the driver (js/lask.js) wins"); const t0 = w.ticks; M.paint(); assert.equal(w.btn.at["data-mk"], undefined); assert.equal(w.ticks, t0 + 1, "word, name and clock come with the look"); M.paint(); assert.equal(w.ticks, t0 + 1, "no work when nothing changed");
   w.W.SKJUTS = null; M.choose("ol"); assert.equal(w.ls["olnu.mainkind"], undefined); assert.equal(M.owns(), false);
 });
 test("CIDER!: one press = one cider, no beer; 'Ångra' stands on the big button; then the pause answers, it logs nothing", async () => {
@@ -139,6 +139,15 @@ test("the sheet: my last choice first, then equal tiles; my own use orders them;
   w.W.MAINKIND.choose("cider"); w.W.DRINKS.open(); assert.deepEqual(ks("[data-kind]").slice(0, 3), ["ol", "shot", "vin"]); w.sheet.querySelector('[data-kind="ol"]').click(); assert.equal(w.beer, 1);
   const p = world({ ls: { "olnu.otherCd": String(Date.parse("2026-11-13T20:06:20Z")), "olnu.kinds": JSON.stringify({ c: {}, last: "vin", at: Date.parse("2026-11-13T19:00:00Z") }) } }); p.W.DRINKS.open();
   assert.ok(p.sheet.querySelectorAll("[data-kind]").every((b) => b.disabled), "alcohol waits"); assert.ok(p.sheet.querySelectorAll("[data-soft]").every((b) => !b.disabled), "water works"); assert.match(p.sheet.textContent, /Paus\. 6:20 kvar\./); assert.equal(p.sheet.querySelectorAll(".dk-last").length, 0);
+});
+
+test("the tile 'Öl' waits for the beer's own pause and says how long; the other tiles do not wait for it", async () => {
+  const w = world(); w.W.MAINKIND.choose("cider"); w.beerLeft = 250000; w.W.DRINKS.open(); const ol = w.sheet.querySelector('[data-kind="ol"]'), cider = w.sheet.querySelector('[data-kind="vin"]');
+  assert.equal(ol.disabled, true); assert.match(ol.textContent, /Öl · 4:10$/); assert.ok(!cider.disabled); w.beerLeft = 0; await w.go(1100); assert.equal(ol.disabled, false); assert.match(ol.textContent, /Öl$/);
+});
+test("the tile 'Öl' keeps its beer glass: js/pnui.js draws every [data-kind] chip again with PNI.kind (it became a plus)", () => {
+  const w = world(), I = { beer: ["b"], "k-annat": ["+"] }, KIND = { annat: "k-annat", cider: "k-cider" }, seen = []; w.W.PNI = { _I: I, KIND, kind: (k) => { seen.push(k); return KIND[k] || KIND.annat; }, svg: (n) => n };
+  assert.equal(w.W.DRINKS.icon("ol"), "beer"); assert.equal(w.W.PNI.kind("ol"), "beer", "the second pass too"); assert.equal(w.W.DRINKS.icon("ol0"), "k-ol0");
 });
 
 /* ---------- the pause ---------- */
@@ -171,6 +180,11 @@ test("no text about an other drink says 'sidospår', jokes about it, or calls fo
 });
 test("the number of a night with cider is 'Dryck nr 5', not 'Öl nr 5'", () => {
   const src = rd("js/app-beer.js"), f = (o) => vm.runInNewContext("(" + functionSource(src, "levelToast") + ")", { tl: (s) => s, othersNow: () => o }); assert.equal(f(0)(5), "Öl nr 5 ikväll"); assert.equal(f(2)(5), "Dryck nr 5 ikväll");
+});
+test("the colour of my button wins over every season look and my beer (Christmas painted CIDER! red, dark on red)", () => {
+  const ids = (sel) => (sel.match(/#[\w-]+/g) || []).length, paints = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /background[^;]*!important/.test(m[2])).flatMap((m) => m[1].split(/,(?![^(]*\))/)).map((x) => x.trim()).filter((x) => /#btn-beer(?![\w-])[^ >]*$/.test(x));
+  const mine = paints(rd("drinks.css")), others = ["season.css", "mybeer.css", "beerui.css"].flatMap((f) => paints(rd(f))); assert.ok(mine.length >= 3 && others.length >= 3, mine.length + " " + others.length);
+  assert.ok(Math.min(...mine.map(ids)) > Math.max(...others.map(ids)), JSON.stringify({ mine, others }));
 });
 test("the words on the button can be read: ink on the body and on the light spot >= 4.5:1, body >= 7:1 (docs/drinks.css)", () => {
   const css = rd("drinks.css"), hex = (n) => css.match(new RegExp(n + ":(#[0-9A-F]{6})", "i"))[1], lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };

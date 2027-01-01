@@ -37,8 +37,10 @@
   function paint() {
     var b = $("btn-beer"); if (!b) return;
     var k = driving() ? "ol" : own(), on = k !== "ol";
-    if (D.body.classList.contains("mk-on") !== on) D.body.classList.toggle("mk-on", on);
-    if ((b.getAttribute("data-mk") || "ol") !== k) { if (on) b.setAttribute("data-mk", k); else b.removeAttribute("data-mk"); }
+    if (D.body.classList.contains("mk-on") === on && (b.getAttribute("data-mk") || "ol") === k) return;
+    D.body.classList.toggle("mk-on", on);
+    if (on) b.setAttribute("data-mk", k); else b.removeAttribute("data-mk");
+    try { PN.tickCooldown(); } catch (e) {}   // the word, its name for screen readers and the clock come with the look ("Jag kör ikväll" on / off)
   }
   function refresh() { paint(); try { PN.tickCooldown(); } catch (e) {} try { W.MYBEER.sync(); W.LASK.sync(); } catch (e) {} try { W.EXTRAS._other.paint(); } catch (e) {} }
   function choose(k) {
@@ -123,7 +125,7 @@
     owns: function () { return own() !== "ol"; },   // js/mybeer.js: my beer's name stays off the button
     is: function (k) { return !driving() && own() === k; },   // js/lask.js: the word LÄSK! is mine, do not put ÖL! back
     clock: function () { var f = face(); return !!(f && !SOFT[f.kind]); },   // the big button shows the clock of Annat
-    row: function () { return label(own()) + " · " + word(own()); },
+    row: function () { return L("Säger ", "Says ") + word(own()); },
     onPoll: paint, _offer: offer
   };
   if (PN) PN.mod("MAINKIND");

@@ -16,7 +16,7 @@
   function waiting(b) { return !!b && b.classList.contains("cooldown") && !b.classList.contains("undo"); }
   // left = ms of the pause that the button shows now. The id "wait" and the words are the same as in js/lateadd.js (lane hands): one line.
   function answer(left) {
-    var n = +U.ls.get(HINT, "0") || 0, tip = n < 2 ? " " + L("Glömt en dryck? Håll knappen intryckt.", "Forgot a drink? Hold the button down.") : "", DR = W.DRINKS;
+    var n = +U.ls.get(HINT, "0") || 0, tip = n < 2 ? " " + L("Glömt en dryck? Håll in knappen.", "Forgot a drink? Hold the button.") : "", DR = W.DRINKS;
     if (tip) U.ls.set(HINT, String(n + 1));
     PN.toast(L("Paus till ", "Pause until ") + U.timeHM(Date.now() + left) + "." + tip, { id: "wait", ms: 6000, action: DR && !DR.softOff() ? { label: L("Ett glas vatten", "A glass of water"), fn: function () { DR.soft("vatten"); } }
       : W.LATEADD ? { label: L("Glömt en dryck?", "Forgot a drink?"), fn: function () { W.LATEADD.open(); } } : null });
