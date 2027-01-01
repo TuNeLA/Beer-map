@@ -18,7 +18,9 @@
   function $(id) { return D.getElementById(id); }
 
   /* ---------- 2. how long ---------- */
-  var UNDO = /^(Ångra|Undo)$/, DONE = /^(Klart|Sparat|Sparad|Kopierat|Kopierad|Skickat|Skickad|Ångrat|Done|Saved|Copied|Sent|Undone)(?=[\s.!,:]|$)/;
+  var UNDO = /^(Ångra|Undo)$/;
+  // a thing that is done: "Sparat.", "Länken är kopierad. …"
+  var DONE = /^((Klart|Sparat|Sparad|Kopierat|Kopierad|Skickat|Skickad|Ångrat|Tack|Done|Saved|Copied|Sent|Undone|Thanks)|\S+ (är|ä|is) (kopierad|kopierat|sparad|sparat|skickad|skickat|borttagen|borttaget|copied|saved|sent|removed))(?=[\s.!,:]|$)/;
   function plain(s) { return String(s == null ? "" : s).replace(/^[^\p{L}\p{N}]+/u, ""); }
   function words(s) { var x = String(s == null ? "" : s).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return x ? x.split(" ").length : 0; }
   function hour() { try { return window.U.hourSthlm(new Date()); } catch (e) { return new Date().getHours(); } }
@@ -45,7 +47,7 @@
   function opts(msg, o) {
     if (gone(msg, o) || (o.see && sees(o.see))) return null;
     var r = Object.assign({}, o, { ms: ms(msg, o) });
-    if (!r.err && !r.ok && DONE.test(plain(msg))) r.ok = true;   // a done thing has a check, not an "i"
+    if (!r.err && !r.ok && !r.cls && DONE.test(plain(msg))) r.ok = true;   // a done thing has a check, not an "i" (a class = it has its own look)
     return r;
   }
 

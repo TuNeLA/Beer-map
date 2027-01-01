@@ -56,6 +56,8 @@ test("once: the same news stands in a box that is in sight = no message; under a
 test("options: the call is not changed; a done thing gets the check icon", () => {
   const { M } = load(), o = { ms: 100 }, r = M.opts("Sparat.", o);
   assert.deepEqual(o, { ms: 100 }); assert.equal(r.ok, true); assert.equal(M.opts("Sparat.", { err: true }).ok, undefined); assert.equal(M.opts("Oskar går hem", {}).ok, undefined);
+  assert.equal(M.opts("Länken är kopierad. Klistra in den i chatten.", {}).ok, true); assert.equal(M.opts("Länken gick inte att göra.", {}).ok, undefined);
+  assert.equal(M.opts("Ölen är sparad. Den skickas när du har nät.", { cls: "x8-q" }).ok, undefined, "a beer that waits keeps its clock (lane offline)");
 });
 test("the clock stands while the app is hidden, and goes on after", () => {
   const { M, doc, on } = load(), log = [], el = { isConnected: true }, dead = { isConnected: false };
