@@ -179,6 +179,10 @@ test("came back on an other night and has done nothing yet: one tip; the same ni
   const q = guide({ store: p.store, t: Date.parse("2027-01-09T18:00:00Z") }); q.start(); assert.equal(q.offers.length, 1); assert.equal(q.offers[0].prio, "tip"); q.offers[0].show(); assert.equal(q.up().querySelector("h2").textContent, "Lägg PintsNow på hemskärmen");
   const r = guide({ store: q.store, t: Date.parse("2027-01-09T19:00:00Z") }); r.start(); assert.equal(r.offers.length, 0);
 });
+test("joined by a link and the app was closed before the event: the guide is owed at the next start, and the next skål brings it", () => {
+  const p = guide({ store: { "olnu.jn.done": "ABC234", "olnu.intro": "1" } }); p.start(); assert.equal(p.offers.length, 0, "not at the start"); assert.equal(p.store["olnu.i1wait"], "1"); assert.ok(p.w.INSTALL1.owns(), "the old banner at the top stays quiet"); p.fire("pn:skal", { on: true }); assert.equal(p.offers.length, 1);
+  const q = guide({ store: { "olnu.jn.done": "ABC234", "olnu.i1wait": "", "olnu.inst1": JSON.stringify({ n: 2, how: "skip", k: "2027-01-02" }) } }); q.start(); q.fire("pn:skal", { on: true }); assert.equal(q.offers.length, 0, "shown two times already: never again by itself");
+});
 test("the old sheet never opens by itself: docs/app.js does not know it any more (Inställningar opens it)", () => {
   assert.doesNotMatch(rd("app.js"), /showInstallGuide|guideSeen/); assert.match(rd("js/app-settings.js"), /t\("guideTitle"\), "", showInstallGuide/);
 });

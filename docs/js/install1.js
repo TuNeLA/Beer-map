@@ -254,6 +254,7 @@
   });
   document.addEventListener("pn:skal", function (e) { if (e && e.detail) { cheered = !!e.detail.on; if (cheered) onBeerAccepted(); } });
   function cameBack() {   // an other night, and still owed
+    if (lsGet(KW) === null && lsGet("olnu.jn.done") && !state() && !standalone() && kind() !== "desktop") owe();   // joined by a link, and the app was closed before the event came (or an older version, which never asked)
     if (lsGet(KW) !== "1") return;
     if (!lsGet(KD)) { lsSet(KD, nightKey()); return; }   // owed by an older version: count from today
     if (lsGet(KD) === nightKey() || !due() || !(window.PN && window.PN.popq)) return;
