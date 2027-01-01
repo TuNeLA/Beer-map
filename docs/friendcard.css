@@ -108,6 +108,8 @@ html.fc-map #sheet .sheet-head>button{pointer-events:auto}
 html.fc-map #sheet .sheet-head>h2{position:absolute !important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}   /* still the name of the dialog for a screen reader */
 html.fc-map #sheet .sheet-body{padding-top:var(--sp-1,4px) !important;padding-bottom:0 !important;overflow:hidden;touch-action:none}
 html.fc-map .pc-page{touch-action:none}
+/* a toast (a chat line, a skål back) stands over the map, above the card: never over the three answers */
+html.fc-map.fc-map body #toasts{bottom:calc(var(--fc-h,380px) + var(--sp-3,12px)) !important}
 
 /* ---------- the chosen friend on the map: a big face that stands on the exact spot ---------- */
 .fc-mk{background:none;border:0}

@@ -486,7 +486,9 @@
     return m.unproject([q.x, q.y + (s.y / 2 - want)], z);
   }
   function wantY() {
-    var sh = $("sheet"), card = sh ? sh.offsetHeight : 0, hd = $("live-count"), mr = PN.map.getContainer().getBoundingClientRect();
+    var sh = $("sheet"), card = sh ? sh.offsetHeight : 0, hd = $("live-count");
+    if (card) document.documentElement.style.setProperty("--fc-h", card + "px");   // friendcard.css: a toast stands above the card, never over the answers
+    var mr = PN.map.getContainer().getBoundingClientRect();
     var topY = (hd ? hd.getBoundingClientRect().bottom : 60) + 8 - mr.top, low = innerHeight - card - 20 - mr.top;
     return Math.max(topY + 92, (topY + low) / 2 + 34);   // the marker (face) stands over the point
   }
