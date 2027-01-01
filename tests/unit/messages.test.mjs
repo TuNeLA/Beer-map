@@ -82,5 +82,5 @@ test("drafts: the box closes by mistake, the text is still there; sent or a day 
   c.type("Gammal"); now += 25 * 3600e3; const d = field(); W.PN.draft(d, "bug"); assert.equal(d.value, ""); assert.deepEqual(Object.keys(mem), [], "nothing old stays on the phone");
   // logout: another person may take this phone
   a.type("Ring mig på 070"); other.type("Fler krogar"); assert.equal(Object.keys(mem).length, 2); W.PN.draft.wipe(); assert.deepEqual(Object.keys(mem), [], "logout takes the texts away");
-  assert.match(read("x8.js"), /WIPE_LS\.forEach[^\n]*\n[^\n]*PN\.draft\.wipe\(\)/, "x8.js wipe() calls it");
+  assert.match(read("x8.js"), /function wipe\(why\)[\s\S]{0,1200}PN\.draft\.wipe\(\)/, "x8.js wipe() calls it");
 });

@@ -442,9 +442,9 @@
     if (now() - wipedAt < 10e3) return Promise.resolve(true);   // logout: SIGNED_OUT did it a moment ago
     try { localStorage.setItem(WIPE_MARK, String(now())); } catch (e) {}
     WIPE_LS.forEach(function (k) { lsSet(k, null); });
-    if (window.PN && window.PN.draft) window.PN.draft.wipe();   // lane messages: what I wrote in Kontakt and the other boxes (js/draft.js)
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
+    if (window.PN && window.PN.draft) window.PN.draft.wipe();   // lane messages: what I wrote in Kontakt and the other boxes (js/draft.js)
     var jobs = WIPE_DB.map(idbEmpty);
     if (window.caches) {
       jobs.push(caches.delete("olnu-bold").catch(function () {}));
