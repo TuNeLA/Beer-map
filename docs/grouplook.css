@@ -1,5 +1,6 @@
 /* PintsNow — the group pages, the call-out, the cheers hour, the spinner and the invite page as one app (lane groupslib, 1 Jan 2027).
-   js/grouplook.js, js/rally.js, js/app-groups.js, js/skal.js, js/rundan.js, js/join.js. Tokens only. */
+   js/grouplook.js, js/rally.js, js/app-groups.js, js/skal.js, js/rundan.js, js/join.js. Tokens only.
+   Order trap: js/ds.js puts ds.css and pnds.css LAST at run time. A rule here with the same weight as a rule there loses: give it more weight. */
 :root{--gl-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1206' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
 
 /* 1 · a tick box: ONE look (it was a sharp amber square, a grey box of the browser, or a blue one) */
@@ -19,7 +20,7 @@
 #sheet .gpg[data-gv="plus"]>.gp-h[data-s="1"]{display:none !important}   /* the title says "Ikväll" */
 #sheet .gpg>.gp-h{padding:0 !important;margin-bottom:var(--sp-1) !important}   /* the labels stand over each other */
 #sheet .gpg[data-gv="plus"]>.fm-gi>.fm-gbtn::after{margin-top:0}   /* its arrow stood 8 px too high */
-#sheet .gpg.sa-gpc-a>.pn-gp-mem{border-top:1px solid var(--ds-border) !important}   /* a loose blue line over "4 ute nu" */
+#sheet .gpg.gpg.sa-gpc-a>.pn-gp-mem{border-top:1px solid var(--ds-border) !important}   /* a loose blue line over "4 ute nu" */
 #sheet .gpg[data-gv="info"]>.gmain{display:none !important}   /* the name stands at the top, the members have their own row */
 #sheet .gitem:not(.gcard)>div.gp.gpg>.g-gmute{grid-column:1 / -1 !important;justify-content:space-between;align-items:center;gap:var(--sp-4);min-height:56px;padding:var(--sp-3) var(--sp-4);background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--r-lg)}   /* the word broke in two: "Spelinbjudning-ar" */
 #sheet .gpg>.g-gmute[hidden]{display:none !important}
@@ -144,4 +145,4 @@
 .evc-row-t small{font-size:var(--fs-14);line-height:20px}
 
 /* 10 · the map after the first start: the word under a round button does not touch the button */
-body.mn-rail-lbl .mn-rail-l{top:calc(100% + 4px)}
+html body.mn-rail-lbl .mn-rail-l{top:calc(100% + 4px)}
