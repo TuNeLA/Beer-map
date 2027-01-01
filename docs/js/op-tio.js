@@ -78,7 +78,7 @@
       K.screen({ cls: "op-tio3 g" + g, chip: s.n ? undefined : false, busy: !!(s.n || s.at || s.r), sub: sub(), main: [who(s.at), digits(T(c), "nat res"), el("h2", { class: "op-diff", text: diffT(c) }), p(word(c)), s.rec ? el("div", { class: "op-twist", "data-gi": "trophy", text: L("Nytt rekord på den här telefonen", "New record on this phone") }) : s.best && (s.t.length > 1 || s.r) ? p(F(L("Närmast hittills: {0}, {1}", "Closest so far: {0}, {1}"), K.nm(s.best.i), T(s.best.c)), "op-small") : null], foot: foot });
     }
     function closeRound() { var s = K.s; if (!s.n) { s.n = s.t.length; K.setTable({ n: s.n, names: null }); } s.phase = s.r >= ROUNDS - 1 && s.n > 1 ? "end" : "round"; K.save(); draw(); }
-    function row(x, k, val, sub2) { return el("div", { class: "op-rk" + (k ? "" : " first"), role: "listitem", style: "--i:" + k }, [el("b", { class: "op-rkn", text: String(k + 1) }), K.av(x.i, "op-avs"), el("span", { text: K.nm(x.i) }), el("span", { class: "op-rkv" }, [el("b", { text: val }), el("small", { text: sub2 })])]); }
+    function row(x, k, val, sub2) { return el("div", { class: "op-rk" + (k ? "" : " first"), role: "listitem", style: "--i:" + k }, [el("b", { class: "op-rkn", text: String(k + 1) }), K.av(x.i, "op-avs"), el("span", { class: "op-rkt", text: K.nm(x.i), "data-fit": "18,16,14", "data-lines": "2" }), el("span", { class: "op-rkv" }, [el("b", { text: val }), el("small", { text: sub2 })])]); }
     function sRound() {
       var s = K.s, l = byRound(s.t, s.r);
       K.screen({ cls: "op-tio4", busy: true, sub: sub(), main: [el("h1", { class: "op-q", text: F(L("{0} var närmast", "{0} was closest"), K.nm(l[0].i)) }), el("div", { class: "op-ranks", role: "list" }, l.map(function (x, k) { return row(x, k, T(x.c), diffT(x.c)); }))],

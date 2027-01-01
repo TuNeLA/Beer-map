@@ -7,6 +7,8 @@
 (function () {
   "use strict";
   var PN = window.PN = window.PN || {}, USED = "olnu.impUsed", H12 = 12 * 3600e3;
+  // the size of the word on the card (px): a long word must stand on one line of a small phone. Both roles get the size of the real word.
+  function wsize(w) { var n = Math.max.apply(null, String(w).split(/[\s-]+/).map(function (x) { return x.length; })); return n <= 13 ? 34 : n <= 16 ? 30 : n <= 19 ? 26 : 22; }
   function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }   // as in party-imposter.js
 
   /* ---------- rules (pure) ---------- */
@@ -62,7 +64,7 @@
     function face(i) {
       return function () {
         var s = K.s, imp = s.imps.indexOf(i) >= 0;
-        return [el("span", { class: "op-sk", text: L("Ordet är", "The word is") }), el("span", { class: "op-word", text: imp ? "? ? ? ? ?" : s.word }), el("span", { class: "op-sk", text: L("Kategori: ", "Category: ") + catT() }),
+        return [el("span", { class: "op-sk", text: L("Ordet är", "The word is") }), el("span", { class: "op-word", style: "font-size:" + wsize(s.word) + "px", text: imp ? "? ? ? ? ?" : s.word }), el("span", { class: "op-sk", text: L("Kategori: ", "Category: ") + catT() }),
           el("span", { class: "op-sm", text: imp ? L("Du är impostern. Låtsas att du vet.", "You are the imposter. Act as if you know.") : L("Säg något om ordet. Men inte för tydligt.", "Say something about the word. Not too clear.") })];
       };
     }
@@ -120,7 +122,7 @@
       var s = K.s, many = s.imps.length > 1, who = s.imps.map(function (i) { return K.nm(i); }).join(L(" och ", " and ")), max = Math.max.apply(null, s.esc.map(function (x) { return x | 0; }).concat([0])), liar = s.esc.map(function (x) { return x | 0; }).indexOf(max);
       var t = s.won === "gang" ? L("Gänget vann!", "The gang won!") : s.won === "stole" ? L("Segern är stulen!", "The win is stolen!") : many ? L("Impostrarna kom undan!", "The imposters got away!") : L("Impostern kom undan!", "The imposter got away!");
       K.screen({ cls: "op-end " + (s.won === "gang" ? "op-good" : "op-bad"), sub: F(L("Runda {0}", "Round {0}"), s.round), main: [K.big(t, { cls: "op-st op-in1", fit: "44,40,36,32", lines: 2 }),
-        el("div", { class: "op-card2" }, [el("div", { class: "op-imps" }, s.imps.map(function (i) { return K.av(i, "op-avl"); })), p(F(many ? L("Impostrarna var {0}", "The imposters were {0}") : L("Impostern var {0}", "The imposter was {0}"), who)), el("div", { class: "op-wordis" }, [el("small", { text: L("Ordet", "The word") }), el("b", { text: s.word })])]),
+        el("div", { class: "op-card2" }, [el("div", { class: "op-imps" }, s.imps.map(function (i) { return K.av(i, "op-avl"); })), p(F(many ? L("Impostrarna var {0}", "The imposters were {0}") : L("Impostern var {0}", "The imposter was {0}"), who)), el("div", { class: "op-wordis" }, [el("small", { text: L("Ordet", "The word") }), el("b", { text: s.word, style: "font-size:" + wsize(s.word) + "px" })])]),
         el("div", { class: "op-score" }, [el("div", { class: s.won === "gang" ? "on" : "" }, [el("small", { text: L("Gänget", "The gang") }), el("b", { text: String(s.score[0]) })]), el("div", { class: s.won === "gang" ? "" : "on" }, [el("small", { text: L("Impostern", "The imposter") }), el("b", { text: String(s.score[1]) })])]),
         max > 1 ? p(F(L("Kvällens bästa bluffare: {0}", "Best bluffer tonight: {0}"), K.nm(liar)), "op-small") : null],
         foot: [K.main(L("Ny runda", "New round"), next, { "data-gi": "again" }), el("div", { class: "op-row" }, [K.sec(s.cat === "rnd" ? L("Välj kategori", "Pick a category") : L("Byt kategori", "Change category"), cats), K.sec(L("Byt spel", "Another game"), function () { K.others(); })])] });
@@ -135,5 +137,5 @@
       how: [["Alla utom en får samma hemliga ord. Håll fingret på kortet för att se det.", "Everybody but one gets the same secret word. Hold your finger on the card to see it."], ["Säg ett ord var om det. Gå två varv runt bordet.", "Say one word each about it. Go round the table twice."],
         ["Räkna ner och peka på den som bluffar.", "Count down and point at the bluffer."], ["Tog ni rätt? Då får impostern en sista chans att gissa ordet.", "Got the right one? Then the imposter gets one last guess."]] };
   }
-  PN.onephone.reg("imposter", make, { impN: impN, deal: deal, pickWord: pickWord, norm: norm });
+  PN.onephone.reg("imposter", make, { impN: impN, deal: deal, pickWord: pickWord, norm: norm, wsize: wsize });
 })();

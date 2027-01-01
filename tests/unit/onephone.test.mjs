@@ -139,6 +139,12 @@ test("Smygjakten: a mission is never about drinking, touching, secrets, love, th
   for (const [sv, en] of MISSIONS) { assert.ok(sv && en); assert.doesNotMatch(sv, /drick|dricka|öl\b|skål|kyss|kram|rör|hemlig|ex-?(pojk|flick)?|kär|sms|mejl|lösenord|främling|servitör|bartender|okänd|sjuk|lön/i, sv); }
 });
 
+test("Imposter: each of our words stands on one line of a 360 px phone, and the size says nothing about the role", () => {
+  const { wsize } = pure("imposter"), all = J(PN.impWords.cats.flatMap((c) => c.words.map((w) => w.split("|")[0]))); assert.ok(all.length >= 500);
+  for (const w of all) { const n = Math.max(...w.split(/[\s-]+/).map((x) => x.length)); assert.ok(n * wsize(w) * 0.58 <= 284, w + " " + wsize(w)); }
+  const src = rd("docs/js/op-imp.js"); assert.match(src, /class: "op-word", style: "font-size:" \+ wsize\(s\.word\)/, "the imposter's question marks have the size of the real word");
+});
+
 /* ---------- the small tasks, and the texts of all five games ---------- */
 test("the tasks for the one who lost: never a drink (water is fine), no touch, no money, no strangers; passing is always free", () => {
   const T = PN.onephone.TASKS; assert.ok(T.bar.length >= 8 && T.home.length >= 8 && T.all.length >= 5);

@@ -339,10 +339,10 @@
   function people(o) {
     var n = o.n || st.s.n, l = []; for (var i = 0; i < n; i++) if ((o.skip || []).indexOf(i) < 0) l.push(i);
     var tall = !!o.big && l.length <= 4, box = el("div", { class: "op-people" + (n > 6 ? " many" : tall ? " tall" : ""), role: "group" });
-    l.forEach(function (i) { box.appendChild(person(i, o, tall)); });
+    l.forEach(function (i) { box.appendChild(person(i, o, tall, n > 6)); });
     return box;
   }
-  function person(i, o, tall) { var s = o.sub ? o.sub(i) : ""; return el("button", { type: "button", class: "op-pers", "data-i": i, disabled: o.off && o.off(i) ? true : null, onclick: guard(function () { S().feel("vote"); o.on(i); }) }, [av(i, tall ? "op-avl" : ""), el("span", {}, [el("b", { text: nm(i), "data-fit": tall ? "30,26,22,18" : null, "data-lines": "1" }), s ? el("small", { text: s }) : null])]); }
+  function person(i, o, tall, many) { var s = o.sub ? o.sub(i) : ""; return el("button", { type: "button", class: "op-pers", "data-i": i, disabled: o.off && o.off(i) ? true : null, onclick: guard(function () { S().feel("vote"); o.on(i); }) }, [av(i, tall ? "op-avl" : ""), el("span", {}, [el("b", { text: nm(i), "data-fit": tall ? "30,26,22,18,16" : many ? "18,16,14" : "22,20,18,16,14", "data-lines": tall ? "1" : "2" }), s ? el("small", { text: s }) : null])]); }
 
   /* ---------- panels over the screen ---------- */
   function panel(cls, kids, label) {
