@@ -55,28 +55,30 @@
     return s ? { f: s.f, sel: s.sel } : null;
   }
   /* ---------- lane sweepG (review13 lane G, 14 Dec 2026). glmap.js is at its 1200-line limit: the logic lives here. ----------
-     T-18 (DR-09: "a face is not a target"): js/mapart.js gives the friends' row ONE ".pill" part (= Folk här). faceParts adds a
-     part per drawn face (its DOM twin: app-pins.js facesHTML, same order) and one for the "+N" chip. The face parts come AFTER
-     the row part (glmap onPreclick takes the LAST part under the finger) and from the last face to the first, so where two
-     faces overlap the one drawn on top (the first) wins. mapart's geometry: friendRow = faces 22 px, 15 px apart, from
-     x = round(-r - 2), part 24 px high; ftChip = at most 2 faces 20 px, 9 px apart, inside a chip from x = round(-r - 2),
-     part 22 px high (1 px outside the chip). */
-  function faceParts(parts, extra) {
-    var n = extra && extra.faces ? extra.faces.length : 0, more = extra ? extra.more | 0 : 0;
-    if ((!n && !more) || !parts) return parts;
-    var ico = parts.filter(function (q) { return q.sel === ".bar-ico"; })[0]; if (!ico) return parts;
-    var x0 = Math.round(-ico.bb[2] - 2), out = parts.slice(), i, face = function (i) { return '.cm-faces [data-fi="' + i + '"]'; };
-    parts.forEach(function (q) {
-      if (q.sel !== ".pill") return;
-      var h = q.bb[3] - q.bb[1], cy = (q.bb[1] + q.bb[3]) / 2;
-      if (Math.abs(q.bb[0] - x0) < 0.6 && Math.abs(h - 24) < 0.6) {   // friendRow
-        for (i = n - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + i * 15, cy - 12, x0 + i * 15 + 22, cy + 12], pri: 1 });
-        if (more) out.push({ sel: ".cm-faces .cm-more", bb: [x0 + (n ? 22 + (n - 1) * 15 + 3 : 0) - 1, cy - 10, q.bb[2], cy + 10], pri: 1 });
-      } else if (n && Math.abs(q.bb[0] - (x0 - 1)) < 0.6 && Math.abs(h - 22) < 0.6) {   // ftChip (faces inside the totals chip)
-        for (i = Math.min(n, 2) - 1; i >= 0; i--) out.push({ sel: face(i), bb: [x0 + 1 + i * 9, cy - 10, x0 + 1 + i * 9 + 20, cy + 10], pri: 1 });
-      }
+     T-18 (DR-09: "a face is not a target") + lane people (1 Jan 2027): js/mapart.js friendRow draws the faces and gives one part for
+     each face (selector of its DOM twin: app-pins.js facesHTML) and one for "+N". There is no second copy of the sizes here.
+     partAt: what is under the finger (x, y in image px from the bar point): "+N" first, then the face that is drawn on top there (its
+     circle; the corner of its box belongs to the neighbour), then the other small parts. "" = none of them. */
+  var FACE_RX = /cm-face|cm-me|cm-more/;
+  function partAt(parts, x, y) {
+    var sel = "", best = null, bd = 1e9;
+    (parts || []).forEach(function (q) {
+      var b = q.bb; if (q.sel === ".bar-ico" || x < b[0] - 2 || x > b[2] + 2 || y < b[1] - 2 || y > b[3] + 2) return;
+      if (!q.pri) { sel = q.sel; return; }
+      if (q.pri > 1) { best = q; bd = -2; return; }
+      var r = (b[2] - b[0]) / 2, d = Math.sqrt(Math.pow(x - b[0] - r, 2) + Math.pow(y - b[1] - r, 2)) - r, v = d <= 1 ? -1 : d;   // inside a circle: the last one wins (the first face is pushed last and lies on top)
+      if (v < bd || (v === -1 && bd === -1)) { bd = v; best = q; }
     });
-    return out;
+    return best ? best.sel : sel;
+  }
+  // a town lantern: (x, y) = the finger from its centre in SCREEN px, k = image px → screen px. The face or "+N" whose 44 px area holds
+  // the finger and is nearer than the lantern itself → its index (fi; -1 = "+N"), null = the lantern (zoom in)
+  function crowdFace(parts, x, y, k) {
+    var s = pick(x, y, (parts || []).map(function (q) { var b = q.bb.map(function (v) { return v * k; });
+      return q.sel === ".bar-ico" ? { sel: q.sel, disc: { x: 0, y: 0, r: b[2] } } : { sel: q.sel, pri: q.pri || 0, box: b }; }));
+    if (!s || !FACE_RX.test(s.sel) || s.sel === ".cm-me") return null;
+    var on = partAt(parts, x / k, y / k), m = /data-fi="(\d+)"/.exec(FACE_RX.test(on) ? on : s.sel);
+    return m ? +m[1] : -1;
   }
   /* T-18 (IC-03: "a friend without a character = an empty navy disc"): the PN.pnav look in GL too = the initial (stencil font,
      55 %) on the person's colour (js/pnav.js). A canvas, drawn once per name; mapart clips it to the face circle. The colours
@@ -132,5 +134,5 @@
     } catch (e) { return null; }
   }
   var PN = window.PN = window.PN || {};
-  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, faceParts: faceParts, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, _reachBox: reachBox, _reachDisc: reachDisc };
+  PN.glhit = { MIN: MIN, HALF: HALF, pick: pick, bar: bar, partAt: partAt, crowdFace: crowdFace, initialFace: initialFace, ownHit: ownHit, box: box, uiPad: uiPad, _reachBox: reachBox, _reachDisc: reachDisc };
 })();
