@@ -70,7 +70,9 @@ const PIT = [60.14997, 15.18679];
     await go(page, [60.1503, 15.1905], 16, 60, 10); await shot(page, "z16-3d"); await go(page, PIT, 16, 0, 0); m = await missing(page); ok(m.n > 150 && m.miss === 0, "zoom 16: every house is drawn (" + m.n + ")", m);
     await go(page, PIT, 15.1, 0, 0); m = await missing(page); ok(m.n > 300 && m.miss <= 1, "zoom 15.1 (plain blocks): every house is drawn (" + m.n + ")", m); await shot(page, "z15-2d");
     // a long walk: the next houses come
-    await go(page, [60.1542, 15.2136], 17, 0, 0); m = await missing(page); ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
+    await go(page, [60.1542, 15.2136], 17, 0, 0); m = await missing(page);
+    for (let i = 0; m.miss && i < 15; i++) { await page.waitForTimeout(1000); m = await missing(page); }   // the files of the new place must load first: wait for the houses, not for a time (red on slow runners, also without this change)
+    ok(m.n > 10 && m.miss === 0, "1.6 km east: every house is drawn (" + m.n + ")", m);
     s = await st(page); ok(s.bars.filter((x) => /^house/.test(x)).length === 0, "no second outline for a bar's house (the Lantmäteriet solid is the house)", s.bars.slice(0, 8));
     ok(s.roofs.ms < 60, "building the set is quick", s.roofs); ok(errs.length === 0, "no errors", errs); await ctx.close();
   }
