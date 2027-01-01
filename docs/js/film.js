@@ -140,6 +140,7 @@
       ]));
       box.appendChild(el("button", { type: "button", class: "fm-b-go", text: L("🎞️ Visa", "🎞️ Show") }));
       box.appendChild(el("button", { type: "button", class: "fm-b-x", "data-hide": "1", "aria-label": L("Dölj", "Hide"), text: "✕" }));
+      if (window.PN && PN.msgs) PN.msgs.sign(box, "film");   // lane messages: one look for the rows over the dock
     }
     if (stripUp() && x && window.OLNU_STRIP.after) window.OLNU_STRIP.after(render);
   }

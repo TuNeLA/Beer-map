@@ -41,6 +41,12 @@ test("where: the highest place where nothing can be tapped; an empty place a lit
   const full = M.pick((i) => [B, B, T, B, B, { c: 1, s: 0, t: 0 }, T, B][i], 3, 8); assert.ok(full.c > 0 && full.i === 4, "no free place at all: the one with the fewest buttons");
   let asked = 0; M.pick(() => { asked++; return F; }, 7, 84); assert.equal(asked, 7, "free at the top: it does not measure the rest of the screen");
 });
+test("a dot: on for an event that you have not seen, gone when you have opened the list, back for a third event", () => {
+  const { M, w } = load(), mem = {}, K = "olnu.evSeen"; w.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  assert.equal(M.fresh(K, []), false); assert.equal(M.fresh(K, ["a", "b"]), true); assert.equal(M.fresh(K, ["a", "b"]), true, "a look at the map is not a look at the list");
+  assert.equal(M.fresh(K, ["a", "b"], true), false); assert.equal(M.fresh(K, ["a", "b"]), false); assert.equal(M.fresh(K, ["b"]), false); assert.equal(M.fresh(K, ["a", "b", "c"]), true);
+  mem[K] = "{oops"; assert.equal(M.fresh(K, ["a"]), true); w.localStorage = { getItem() { throw new Error("private mode"); } }; assert.equal(M.fresh(K, ["a"]), true); assert.equal(M.fresh(K, ["a"], true), false);
+});
 test("who: a friend's name before ':' or a thing that a person does, never a word that only looks like a name", () => {
   const { M } = load(), N = ["Oskar", "Max", "Oskar B", "Ida"];
   assert.equal(M.whoIn("Oskar: var är ni?", N), "Oskar"); assert.equal(M.whoIn("\u{1F3E0} Oskar går hem. Följ med på kartan?", N), "Oskar"); assert.equal(M.whoIn("Oskar B vill bli din vän!", N), "Oskar B");
