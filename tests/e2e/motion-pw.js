@@ -85,6 +85,7 @@ async function partCam(b) {
   ok("200 km: no flight: one jump in the dark, then light again", r2.places === 1 && r2.dip > 0.9 && !r2.left && r2.km > 150, r2);
   // the bar card and the map: one time, one curve. The clock of the map library and the animation of the card are set by hand.
   const pg = page, PARMA = [60.15124, 15.18797]; await view(pg, [PARMA[0] + 0.0016, PARMA[1]], 16); await pg.waitForTimeout(700);
+  await pg.evaluate(() => { window.__gh = 0; new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.classList && n.classList.contains("pn-bs-ghost")) __gh++; }))).observe(document.body, { childList: true }); });
   const at = await pg.evaluate((p) => { window.__y = () => __map.latLngToContainerPoint(p).y; window.__sh = () => document.querySelector(".olnu-sheet .leaflet-popup-content-wrapper"); window.__up = () => { const r = __sh().getBoundingClientRect(); return (innerHeight - r.top) / r.height; };
     __map.on("popupopen", window.__pf = () => { const a = window.__a = __sh() && (__sh().getAnimations()[0] || __sh().parentNode.getAnimations()[0]); window.__T = performance.now(); mapboxgl.setNow(__T); if (a) { a.pause(); a.currentTime = 0; } }); const q = __map.latLngToContainerPoint(p), c = __map.getContainer().getBoundingClientRect(); return { x: q.x + c.left, y: q.y + c.top }; }, PARMA);
   await pg.mouse.click(at.x, at.y); await pg.waitForFunction(() => window.__a, null, { timeout: 8000 }).catch(() => {});
@@ -97,7 +98,8 @@ async function partCam(b) {
   });
   ok("a tap on a bar: the card and the map move as one thing: after 110 and 220 ms both have done the same share of the way (+-5 %)", !s6.none && s6.y0 - s6.y1 > 60 && [110, 220].every((t) => Math.abs(s6[t].card - s6[t].map) <= 0.05), s6);
   ok("and the round X of the card comes up with it (it hung in the air)", !s6.none && s6[110].x === s6[220].x && s6[110].x > 0 && s6[110].x < 60, s6);
-  await pg.evaluate(() => { __map.off("popupopen", __pf); __map.closePopup(); }); await pg.waitForTimeout(500);
+  const g0 = await pg.evaluate(() => { const n = __gh; __map.off("popupopen", __pf); __map.closePopup(); return n; }); await pg.waitForTimeout(500); const g1 = await pg.evaluate(() => __gh);
+  ok("the closing copy of the card comes when it closes, not when it opens (each opened card had a second card that slid down beside it)", g0 === 0 && g1 === 1, { opened: g0, closed: g1 });
   // after ÖL!: my pin in view = the map stands still
   await page.evaluate(() => { window.__cam = []; const g = gm(); ["jumpTo", "easeTo", "flyTo"].forEach((k) => { const f = g[k]; g[k] = function (o) { __cam.push([k, o && o.duration]); return f.apply(this, arguments); }; }); });
   const beer = async (ll) => { await page.evaluate(() => { PN.s.cooldownUntil = 0; try { localStorage.removeItem("olnu.night"); } catch (e) {} }); await view(page, ll, 15.3); const n = srv.calls.length; await page.evaluate(() => { __cam.length = 0; window.__c0 = __map.getCenter(); document.getElementById("btn-beer").click(); });
@@ -190,10 +192,11 @@ async function partPinch(b) {
   ok("and the map follows the fingers to the last move, also after the bubble under the finger is gone", !!late && late.length > 2 && late.every((q, i) => !i || q.z > late[i - 1].z) && last.z - a.z > 1.5, { last, gone });
   await touch("touchEnd", []); await p.waitForTimeout(600); await rest(); const e = await p.evaluate(() => ({ ...__n(), old: __bub.isConnected, left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
   ok("fingers up: the same faces stay, nothing of the old bubble is left in the page", e.faces >= last.faces && !e.old && e.left === 0, e);
+  ok("and the map does not twitch back (mapbox-gl takes back the last step of a pinch)", e.z >= last.z - 0.02, { last, e });
   const out = []; await p.evaluate(() => { __cam.length = 0; }); await touch("touchStart", [far(260)[0]]); await touch("touchStart", far(260)); for (let d = 245; d >= 60; d -= 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); out.push(await p.evaluate(() => ({ ...__n(), go: document.querySelectorAll(".mbx-join").length }))); }
   const back = out[out.length - 1]; await touch("touchEnd", []); await p.waitForTimeout(600); await rest(); const end = await p.evaluate(() => ({ ...__n(), left: document.querySelectorAll(".mbx-out,.mbx-join").length, cam: __cam.slice(0, 6) }));
   ok("fingers together: the faces go into the bubbles while the fingers still move, and no copy stays", back.faces < e.faces && back.bubbles >= 1 && out.some((q) => q.go > 0) && end.left === 0, { at, e, back, end, go: out.map((q) => q.go) });
-  ok("and the map stays where the fingers left it", end.z <= back.z + 0.05 && end.z > back.z - 0.6, { back, end });
+  ok("and the map stays where the fingers left it", end.z <= back.z + 0.02 && end.z > back.z - 0.6, { back, end });
   ok("pinch: no page error", o.errs.length === 0, o.errs); await o.ctx.close();
 }
 

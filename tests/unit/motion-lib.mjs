@@ -40,7 +40,8 @@ export function fakeGL(win, lat, lng, z) {
   const w = () => R * Math.pow(2, zoom), X = (q) => (q + 180) / 360 * w(), Y = (q) => { const s = Math.sin(q * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * w(); };
   const set = (o) => { if (o.center) c = { lng: o.center[0], lat: o.center[1] }; if (o.zoom != null) zoom = o.zoom; };
   const cont = win.document.createElement("div"), box = win.document.createElement("div");
-  return { calls, tiles: true, on() {}, once() {}, getCanvasContainer: () => cont, getContainer: () => box, getZoom: () => zoom, getCenter: () => c, resize() {}, stop() { calls.push(["stop"]); },
+  const ears = {};   // emit("zoom") = the library says "zoom"
+  return { calls, tiles: true, on(t, f) { (ears[t] = ears[t] || []).push(f); }, emit(t, e) { (ears[t] || []).forEach((f) => f(e || {})); }, handlers: { _originalZoom: undefined }, once() {}, getCanvasContainer: () => cont, getContainer: () => box, getZoom: () => zoom, getCenter: () => c, resize() {}, stop() { calls.push(["stop"]); },
     project: ([ln, la]) => ({ x: X(ln) - X(c.lng) + 195, y: Y(la) - Y(c.lat) + 422 }), isMoving: () => false, loaded: () => true, areTilesLoaded() { return this.tiles; },
     jumpTo(o) { calls.push(["jumpTo", o]); set(o); }, easeTo(o) { calls.push(["easeTo", o]); set(o); }, flyTo(o) { calls.push(["flyTo", o]); set(o); }, panBy(p, o) { calls.push(["panBy", p, o]); } };
 }

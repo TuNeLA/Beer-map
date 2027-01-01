@@ -58,3 +58,9 @@ test("the element under a finger stays in the page until the fingers are gone (o
   assert.ok(bub.getElement() && bub.getElement() !== el, "the marker has a new element");
   on("touchend", [{ target: box, clientX: 210, clientY: 440 }]); assert.ok(el.parentNode, "one finger is still down"); on("touchend", []); assert.equal(el.parentNode, null, "both fingers up: gone");
 });
+test("the last step of a two-finger zoom stays when the fingers let go (mapbox-gl 3.32.0 takes it back)", () => {
+  const s = scene(), h = s.gl.handlers; s.gl.emit("zoom"); assert.equal(h._originalZoom, undefined, "no finger yet: nothing is written into the library");
+  // what the library does in each step: it notes the zoom before the step, moves, says "zoom"; at the end of the pan: zoom = the note
+  for (const z of [12.4, 13.1, 13.9]) { h._originalZoom = s.gl.getZoom(); s.gl.jumpTo({ zoom: z - 1 }); s.gl.emit("zoom", { originalEvent: { type: "touchmove" } }); }
+  assert.equal(h._originalZoom, 12.9); s.gl.jumpTo({ zoom: h._originalZoom }); assert.equal(s.map.getZoom().toFixed(2), "13.90");
+});

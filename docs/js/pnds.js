@@ -1062,7 +1062,7 @@
           m.addedNodes.forEach(function (n) { add.push(n); });
           m.removedNodes.forEach(function (n) {
             if (n.nodeType !== 1) return;
-            if (n.classList.contains("olnu-sheet")) ghost(n);
+            if (n.classList.contains("olnu-sheet") && !n.isConnected) ghost(n);   // still in the page = an OPENING card on its way from the map to the page (1 Jan 2027: each one had a copy that slid down beside it)
             if (n.classList.contains("toast")) toastOut(n);
           });
           if (m.type === "attributes" && m.target.classList && m.target.classList.contains("toast") && m.target.hidden) toastOut(m.target);

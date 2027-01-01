@@ -320,7 +320,7 @@
       try { gl.jumpTo({ center: [this._c.lng, this._c.lat], zoom: Math.max(0, this._z - 1) }); } catch (e) {}
       this._applyHandlers(); if (W.PNTILT) { try { W.PNTILT.attach(gl, this); } catch (e) {} }   // tilt (M4): pitch + two-finger tilt, js/tilt.js
       if (again) { if (this._glReady) this._rasterShow(false); this._shapes.styleLoaded(); this._onMove(); this._onMoveEnd(); return this; }
-      gl._mbxHooked = this; MBX.holdFingers(gl.getContainer()); MBX.tapGuard(gl.getContainer());   // js/mapfeel.js "the finger" (tapGuard: iOS 27 only)
+      gl._mbxHooked = this; MBX.fingers(gl);   // js/mapfeel.js "the finger"
       ["movestart", "move", "moveend", "zoomstart", "zoom", "zoomend", "dragstart", "drag", "dragend", "resize"].forEach(function (t) {
         gl.on(t, function (e) {
           if (self._gl !== gl) return;

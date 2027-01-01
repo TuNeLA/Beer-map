@@ -67,6 +67,11 @@
   });
 
   /* ---------- the finger ---------- */
+  MBX.fingers = function (gl) { var box = gl.getContainer(); MBX.holdFingers(box); MBX.tapGuard(box); MBX.keepZoom(gl); };
+  // mapbox-gl 3.32.0 takes back the last step of a two-finger zoom when the fingers let go (HandlerManager sets tr.zoom = _originalZoom: the zoom
+  // BEFORE that step; it is meant for a pan over hills). One step on a slow phone is 10 to 25 % of the picture: the map twitches back. Here that
+  // value follows the zoom. A private field of the library: gone in a later version = nothing happens (motion-pw.js "pinch" sees it).
+  MBX.keepZoom = function (gl) { gl.on("zoom", function () { var h = gl.handlers; if (h && h._originalZoom != null) h._originalZoom = gl.getZoom(); }); };
   // A finger that began on a face or a bubble sends all its moves to THAT element. Out of the page = the map hears no more of the finger, and the
   // zoom stops dead. So an element under a finger stays in the page (hidden) until the fingers are gone, and the marker gets a new one.
   var under = [], parked = [];

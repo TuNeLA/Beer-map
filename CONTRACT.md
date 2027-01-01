@@ -3165,6 +3165,7 @@ Owner 2026-11-07: "We have to move everything to Mapbox on this release." + decl
   Never `essential: true`. A tapped cluster makes the groups of its target zoom at the tap (`_run(false, z)`). While a person zooms (events
   with `originalEvent`) the groups are made again at each half zoom step (`_live`); a flight from code does it once, at its end.
   A marker element under a finger stays in the page, hidden, until the fingers are gone (`MBX.held`): out of the page = the zoom stops dead.
+  `MBX.keepZoom`: mapbox-gl 3.32.0 takes back the last step of a pinch at its end; look at it again when the library gets a new version.
 - `MBX.domStats()`, `MBX.stats` (moves, posMs, mounted, markers, clusterRuns …) for tests and vitals.
 - GLBARS: `shown(id)` (is the bar drawn in GL now), `open(id, sel)` (open its sheet like a tap). mypins.js / barlit.js use them.
 
