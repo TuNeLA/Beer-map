@@ -73,12 +73,12 @@ test("two friends with the same name at one bar are two faces (a person has one 
   assert.equal(f.length, 3); assert.equal(f.filter((x) => x.name === "Lisa").length, 2); assert.equal(f.filter((x) => x.ci).length, 1);
 });
 
-test("I sit in the row with my friends, not alone, and not when I have moved on", () => {
-  const c = (me) => ({ bar, beers: [pin("Oskar", 30)], cis: me ? [ci("Anton", 5, { mine: 1 })] : [] });
-  assert.equal(keys(load().B.rowOf(c(1))), "me oskar");
-  assert.equal(keys(load({ loc: { lat: 60.1501, lng: 15.1801, acc: 12 } }).B.rowOf(c(1))), "me oskar");
-  assert.equal(keys(load({ loc: { lat: 60.1520, lng: 15.1801, acc: 12 } }).B.rowOf(c(1))), "oskar", "220 m away: my live marker shows me");
-  assert.equal(keys(load({ loc: { lat: 60.1520, lng: 15.1801, acc: 400 } }).B.rowOf(c(1))), "me oskar", "a rough fix says nothing: my check-in counts (no live marker is drawn for a rough fix)");
+test("I sit in the row with my friends, not alone; my drink pin counts until I have moved on, my check-in until it ends", () => {
+  const c = (o) => ({ bar, beers: [pin("Oskar", 30)].concat(o.pin ? [pin("Anton", 60, { mine: 1 })] : []), cis: o.ci ? [ci("Anton", 5, { mine: 1 })] : [] }), at = (lat, acc) => ({ loc: { lat, lng: 15.1801, acc } });
+  for (const o of [{ ci: 1 }, { pin: 1 }]) { assert.equal(keys(load().B.rowOf(c(o))), "me oskar"); assert.equal(keys(load(at(60.1501, 12)).B.rowOf(c(o))), "me oskar"); }
+  assert.equal(keys(load(at(60.1520, 12)).B.rowOf(c({ pin: 1 }))), "oskar", "220 m from my last drink: my live marker shows me");
+  assert.equal(keys(load(at(60.1520, 12)).B.rowOf(c({ ci: 1 }))), "me oskar", "checked in here (owner 15 Nov, I-115): 'Du' stays at this bar");
+  assert.equal(keys(load(at(60.1520, 400)).B.rowOf(c({ pin: 1 }))), "me oskar", "a rough fix says nothing (no live marker is drawn for a rough fix)");
   const { B } = load(); assert.deepEqual([[60.15, 15.18], [60.15001, 15.18], [60.1501, 15.18], null, null].map((l) => B.moved(l)), [true, false, true, true, false], "the rows are looked at again after 5 m, not at each GPS step");
   assert.equal(load().B.rowOf({ bar, beers: [], cis: [ci("Anton", 5, { mine: 1 })] }).length, 0, "no friend there: no row, my marker stands beside the sign");
 });
@@ -89,6 +89,10 @@ test("my live position on a sign: I sit down only at the nearest sign and only w
   assert.equal(B.seat(l, "row", { x: 0, y: 0 }, at), true); assert.equal(keys(l[0].row), "me oskar"); assert.equal(keys(l[1].row), "lisa");
   l = [it("a", 12, []), it("b", 25, [{ key: "lisa" }])];
   assert.equal(B.seat(l, "row", { x: 0, y: 0 }, at), false, "I stand at the empty place beside it"); assert.equal(keys(l[1].row), "lisa");
+  // checked in at a, the phone says b: the check-in decides (owner 15 Nov, I-115)
+  l = [Object.assign(it("a", 150, [{ key: "oskar" }]), { me: true }), it("b", 2, [{ key: "lisa" }])]; assert.equal(B.seat(l, "row", { x: 0, y: 0 }, at), true); assert.equal(keys(l[0].row), "me oskar"); assert.equal(keys(l[1].row), "lisa");
+  l = [Object.assign(it("a", 150, []), { me: true }), it("b", 2, [{ key: "lisa" }])]; assert.equal(B.seat(l, "row", { x: 0, y: 0 }, at), false, "no friend at my bar: I stand beside its sign"); assert.equal(keys(l[1].row), "lisa");
+  const g = [Object.assign(it("cr:b", 2, []), { fr: [{ key: "lisa" }] })]; assert.equal(B.seat(g, "fr", { x: 0, y: 0 }, at), false); assert.equal(keys(g[0].fr), "lisa", "nor under a lantern that my bar is not in");
 });
 
 test("names: from zoom 14.5 for 1 or 2 people, one line; short names of bars", () => {

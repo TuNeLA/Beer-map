@@ -42,13 +42,14 @@
     });
     return (c._bdFr = sorted(c.bar && c.bar.id != null ? String(c.bar.id) : "-", out));
   }
-  /* Do I sit here too? By my pin or my check-in, and not gone since. (Or my live position stands on the sign: seat() below.) Then my own
-     marker is not drawn a second time: I am the first face, blue ring and "Du". Only with a friend there: alone I stand beside the sign
-     as before. Only my own phone draws me: this tells nobody where I am. */
+  /* Do I sit here too? My check-in decides (owner 15 Nov, I-115: checked in = "Du" at that bar), until it ends. My drink pin counts
+     while I have not moved on. (Or my live position stands on the sign: seat() below.) Then my own marker is not drawn a second time:
+     I am the first face, blue ring and "Du". Only with a friend there: alone I stand beside the sign as before. Only my own phone draws
+     me: this tells nobody where I am. */
   function meHere(c) {
     var mine = function (x) { return x && x.is_mine; }, b = (c.beers || []).filter(mine)[0], ci = (c.cis || []).filter(mine)[0], l = PN.s && PN.s.lastLoc;
     if (!b && !ci) return null;
-    if (l && l.acc != null && l.acc <= 100 && isFinite(l.lat) && isFinite(l.lng) && PN.U.haversine(+l.lat, +l.lng, +c.bar.lat, +c.bar.lng) > ME_M) return null;   // I have moved on: my live marker shows me (a rough fix says nothing about that)
+    if (!ci && l && l.acc != null && l.acc <= 100 && isFinite(l.lat) && isFinite(l.lng) && PN.U.haversine(+l.lat, +l.lng, +c.bar.lat, +c.bar.lng) > ME_M) return null;   // I have moved on: my live marker shows me (a rough fix says nothing about that)
     return me(b, ci);
   }
   function me(b, ci) { return { key: "me", me: true, name: en() ? "You" : "Du", b: b || null, ci: ci || null, n: drinks(b), row: { is_mine: true } }; }
@@ -63,7 +64,7 @@
   /* My live position (pt, screen px) stands on a sign: two signs on one spot. When that sign is the nearest one and my friends are there,
      I sit down in their row (it lets go a little later than it takes: no flicker when the GPS moves). items = glmap's bars or its
      lanterns, k = the field with the row, at(x) = the sign on the screen. → true when I sit somewhere */
-  var nearId = "", seatLL = null;
+  var nearId = "", seatLL = null, ciAt = false;
   // js/glmap.js me(): has my position moved so far (5 m) that the rows must be looked at again? No redraw for each small GPS step
   function moved(ll) {
     if (ll && seatLL ? PN.U.haversine(ll[0], ll[1], seatLL[0], seatLL[1]) < 5 : !ll && !seatLL) return false;
@@ -71,6 +72,9 @@
   }
   function seat(items, k, pt, at) {
     if (items.some(function (x) { return x[k][0] && x[k][0].me; })) return true;
+    var at0 = items.filter(function (x) { return x.me; })[0]; if (k === "row") ciAt = !!at0;   // I am checked in here: a live position on an other sign does not move me
+    if (at0) { if (!at0[k].length) return false; at0[k] = [me()].concat(at0[k]); return true; }
+    if (k !== "row" && ciAt) return false;   // (the bar of my check-in stands alone, no lantern over it)
     if (!pt || !items.some(function (x) { return x[k].length; })) return false;
     var best = null, bd = 1e9;
     items.forEach(function (x) { var q = at(x), d = Math.sqrt((q.x - pt.x) * (q.x - pt.x) + (q.y - pt.y) * (q.y - pt.y)); if (d < bd) { bd = d; best = x; } });
