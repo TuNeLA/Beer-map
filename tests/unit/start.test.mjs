@@ -1,5 +1,5 @@
 // lane start (1 Jan 2027, research R11-start 6.1 to 6.5): the first minutes of a new person.
-// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave). The same in a browser: tests/e2e/start-pw.js.
+// 1 the install steps of THIS iPhone (js/util.js iosDoor, js/getapp.js list) · 2 one tap out of Messenger (U.leaveUrl, leave) · 3 a friend right after the join (js/joinfirst.js). The same in a browser: tests/e2e/start-pw.js.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -83,4 +83,47 @@ test("release 26: the first tap makes the link, the second opens Safari; a link 
   let n = p.G.leave({ make: () => Promise.resolve(LINK + "#pn=KEY&via=app") }); p.w.document.body.appendChild(n); const go = n.querySelector(".ga-go");
   go.click(); assert.ok(go.disabled); await new Promise((r) => setTimeout(r, 0)); assert.equal(go.textContent, "Öppna Safari nu"); assert.equal(went.length, 0); go.click(); assert.deepEqual(went, [LINK + "#pn=KEY&via=app"]);
   n = p.G.leave({ make: () => Promise.reject({ code: "net" }) }); n.querySelector(".ga-go").click(); await new Promise((r) => setTimeout(r, 0)); assert.match(n.textContent, /Det gick inte just nu/); assert.ok(!n.querySelector(".ga-go").disabled);
+});
+
+/* ---------- 3. after the join: a friend ---------- */
+// a page with the real friend card rules and js/joinfirst.js; go(ms) moves the clock. The invite page = done line, "Till kartan", the fold
+const GID = "11111111-2222-3333-4444-555555555555", G1 = [{ id: GID, name: "Ludvika Lager" }];
+const live = (id, name, o) => Object.assign({ id, friend_name: name, is_friend: true, lat: 60.15, lng: 15.187, precise: true, beer_count: 1, created_at: "2027-01-01T20:0" + (id % 10) + ":00Z", shared_groups: G1 }, o);
+function joined(o) {
+  o = o || {}; let t = 1.8e12, q = []; class FD extends Date { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }
+  const w = makeWin({ Date: FD, setTimeout: (f, ms) => { q.push([t + (ms || 0), f]); return q.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, CustomEvent: class { constructor(n, d) { this.type = n; Object.assign(this, d); } }, Event: class { constructor(n) { this.type = n; } } });
+  w.document.dispatchEvent = () => {}; w.document.head = w.document.body;
+  const c = vm.createContext(w); w.PN = { s: { beers: o.beers || [], checkins: [], lastPollAt: 0 }, mod() {} };
+  w.BARS = { describe: () => ({ kind: "town", name: "Ludvika" }), assign: (l) => ({ perBar: l[0].bar ? { x: { bar: { id: "x", name: l[0].bar } } } : {} }) };
+  ["js/util.js", "js/friendcard.js", "js/joinfirst.js"].forEach((f) => vm.runInContext(rd(f), c, { filename: f }));
+  const asked = []; w.PN.friendCard.focus = (id, b, a) => { asked.push([id, b && b.friend_name, a]); return !!b; };
+  const act = w.document.createElement("div"); act.className = "jn-act"; w.document.body.appendChild(act); let closed = 0;
+  const el = (cls, tag) => { const n = w.document.createElement(tag || "div"); n.className = cls; act.appendChild(n); return n; };
+  const done = el("jn-donebox"), h1 = w.document.createElement("p"); h1.className = "jn-done-h"; done.appendChild(h1); const go = el("jn-tomap btn-amber ds-btn-primary", "button"), fold = el("jn-instfold");
+  const api = { rpc: (fn) => { asked.push([fn]); return Promise.resolve({ data: [{ id: GID, code: "ABC234" }] }); }, parseData: (x) => x, toast: (m) => asked.push(["toast", m]) };
+  const place = (x) => w.PN.joinFirst.place(Object.assign({ act, id: GID, code: "ABC234", name: "Ludvika Lager", adult: true, close: () => { closed++; }, api }, x));
+  return { w, act, go, fold, asked, place, closed: () => closed, text: () => act.all().filter((n) => n.classList.contains("jf")).map((n) => n.textContent).join("|"), big: () => act.querySelector(".jf-go"),
+    move: (ms) => { const end = t + ms; for (;;) { const n = q.filter((x) => x && x[0] <= end).sort((a, b) => a[0] - b[0])[0]; if (!n) break; q[q.indexOf(n)] = null; t = Math.max(t, n[0]); n[1](); } t = end; }, poll: (beers) => { if (beers) w.PN.s.beers = beers; w.PN.s.lastPollAt = t; } };
+}
+test("one friend of the group is out: her face, the place and ONE amber button; the tap closes the page and opens her card with the skål, once", () => {
+  const p = joined(); p.place(); assert.equal(p.w.PN.joinFirst.state(), "look"); assert.equal(p.act.childNodes[1].className, "jf jf-look", "the row stands from the start"); assert.equal(p.go.textContent, "Till kartan – se gruppen"); assert.ok(p.go.classList.contains("btn-amber"));
+  p.move(500); p.poll([live(1, "Lisa", { bar: "Pitchers" }), live(2, "Kalle", { shared_groups: [{ id: "other", name: "Jobbet" }] }), live(3, null)]); p.move(500);
+  assert.equal(p.text(), "LLisa är utePitchers"); assert.match(p.big().textContent, /Skåla med Lisa$/); assert.ok(p.big().classList.contains("btn-amber")); assert.ok(!p.go.classList.contains("btn-amber")); assert.equal(p.go.textContent, "Till kartan");
+  assert.deepEqual(p.act.children.map((n) => n.className.split(" ")[0]), ["jn-donebox", "jf", "btn", "jn-tomap", "jn-instfold"]); assert.ok(p.act.classList.contains("pn-arm"), "a button that has just come takes no tap"); p.move(600); assert.ok(!p.act.classList.contains("pn-arm"));
+  p.big().click(); assert.equal(p.closed(), 1); p.move(300); assert.deepEqual(p.asked, [[1, "Lisa", "skal"]]);
+});
+test("more friends: the newest first, 'och N till'; who has had 10 or more gets no skål button; a rough pin gives only the town", () => {
+  let p = joined({ beers: [live(1, "Oskar"), live(4, "Lisa", { beer_count: 11 }), live(3, "Ida", { bar: "La Parma" }), live(2, "Robban")] }); p.place(); p.move(10);
+  assert.match(p.text(), /Ida och 3 till är uteIda är på La Parma$/); assert.match(p.big().textContent, /Skåla med Ida/); assert.doesNotMatch(p.act.textContent, /\b(1|11|2) (öl|drink)/);
+  p = joined({ beers: [live(4, "Lisa", { beer_count: 11 })] }); p.place(); p.move(10); assert.match(p.text(), /Lisa är ute/); assert.equal(p.big(), null, "care, not a skål"); assert.ok(p.go.classList.contains("btn-amber"));
+  p = joined({ beers: [live(5, "Lisa", { precise: false, bar: "Pitchers" }), live(6, "Ida", { precise: false })] }); p.place(); p.move(10); assert.match(p.text(), /Ida och Lisa är uteUte i Ludvika/); assert.doesNotMatch(p.text(), /Pitchers/);
+});
+test("nobody is out: the page says so after the server's answer, and 'Säg hej i gruppen'; no answer in 6 s = no claim at all", () => {
+  let p = joined(); p.place(); p.move(600); p.poll([]); p.move(400); assert.equal(p.w.PN.joinFirst.state(), "look", "a second answer may still come"); p.move(1600);
+  assert.equal(p.text(), "Ingen i Ludvika Lager är ute just nu."); assert.match(p.act.querySelector(".jf-hi").textContent, /Säg hej i gruppen/); assert.ok(p.go.classList.contains("btn-amber")); assert.equal(p.big(), null);
+  p = joined(); p.place(); p.move(7000); assert.equal(p.w.PN.joinFirst.state(), "dunno"); assert.doesNotMatch(p.act.textContent, /Ingen|ingen/); assert.equal(p.act.querySelector(".jf-hi"), null);
+});
+test("no name before the 18+ answer, nothing for a game link; an old member gets the group by its code", async () => {
+  let p = joined({ beers: [live(1, "Lisa")] }); p.place({ adult: false }); p.move(8000); assert.equal(p.text(), ""); p.w.PN.gameLink = { party: true }; p.place(); assert.equal(p.text(), "");
+  p = joined({ beers: [live(1, "Lisa")] }); p.place({ id: "" }); await new Promise((r) => setTimeout(r, 5)); p.move(900); assert.deepEqual(p.asked[0], ["my_groups"]); assert.match(p.text(), /Lisa är ute/);
 });

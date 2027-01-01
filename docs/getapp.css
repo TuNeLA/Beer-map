@@ -22,3 +22,22 @@
 .ga-b{display:grid;gap:var(--sp-3)}
 .ga-stay{min-height:44px;background:transparent;border-color:transparent;color:var(--ds-text-2)}
 .ga-clip{position:fixed;top:-100px;opacity:0}
+
+/* 3 · the first friend after a join (js/joinfirst.js): a row of 64 px from the first moment, then the big button */
+.jf{display:flex;align-items:center;gap:var(--sp-3);min-height:64px;box-sizing:border-box;padding:var(--sp-2) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);text-align:left}
+.jf-av{display:flex;flex:none}
+.jf-av>.fc-face,.jf-g{width:40px;height:40px;border-radius:var(--r-pill)}
+.jf-av>.fc-face{box-shadow:0 0 0 2px var(--ds-green)}
+.jf-av>.fc-face+.fc-face{margin-left:calc(-1 * var(--sp-2))}
+.jf .fc-ini{font-size:var(--fs-22)}
+.jf-g,.jf-l{display:block;background:var(--ds-raised)}
+.jf-l{width:55%;height:12px;border-radius:var(--r-pill)}
+.jf-l+.jf-l{width:35%;margin-top:var(--sp-2)}
+.jf-t{flex:1 1 auto;min-width:0}
+.jf-t>b{display:block;overflow:hidden;text-overflow:ellipsis;font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
+.jf-t>.jf-p{font-weight:400;color:var(--ds-text-2);text-align:center;text-wrap:balance}
+.jf-t>small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.jf-i{display:inline-grid;place-items:center;margin-right:var(--sp-2)}
+.jf-i .pi{width:24px;height:24px}
+.jf-go>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jn-done-h:focus{outline:0}   /* js/joinfirst.js puts the focus here for a screen reader; it is no button */

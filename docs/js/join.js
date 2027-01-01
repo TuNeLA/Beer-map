@@ -212,6 +212,7 @@
   // social2: answer first. evd = ev_preview data, evAns = my answer on this card ("yes" | "maybe" | "").
   var evd = null, evAns = "", faces = [], outNow = 0, prevEl = null, whoLine = "";   // gw: whoLine = first names (link_preview)
   var gateRes = null, gate = Promise.resolve();
+  var joinedId = "";   // the id of the group after the join (js/joinfirst.js)
   var CARD_ON = !!ARR && plat !== "standalone";
 
   window.addEventListener("beforeinstallprompt", function (e) {
@@ -278,6 +279,7 @@
       var g = A.parseData(r.data) || {};
       if (g.name) { gname = g.name; if (subEl) subEl.textContent = subText(); }
       if (memEl && members) { members += 1; paintMembers(members, true); }   // fixJ: I count now (fixC: one painter)
+      joinedId = g.id || "";
       joined = true; lsSet("olnu.jn.done", ARR.code); lsSet("olnu.jn.pending", null);
       status("");
       try { A.refresh(); } catch (e) {}
@@ -630,6 +632,7 @@
       act.appendChild(h("p", { class: "jn-then muted", text: L("Funkar på iPhone och Android.", "Works on iPhone and Android.") }));
     }
     foldAfterJoin();
+    if (ARR.kind === "join" && joined && window.PN && window.PN.joinFirst) window.PN.joinFirst.place({ act: act, id: joinedId, code: ARR.code, name: gname, adult: adult(), close: close, api: A });   // lane start 6.5: "Lisa är ute", "Skåla med Lisa"
   }
   // uxfix P1-6 (blind test: 5 screens, the only exit under a long install guide): after a join the map is the next step.
   // One primary "Till kartan – se gänget" right under the done line; the install guide folds into an optional <details>.
