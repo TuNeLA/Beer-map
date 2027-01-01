@@ -28,7 +28,7 @@ async function door(page) {
   ok(t.k === "potatis", "tap 1, Min kväll at a bar: the tile Spela nu shows a game for one phone (Heta potatisen)", t);
   ok(t.bottom < t.vh && t.home && t.home < t.top, "the tile is on the screen without a scroll, and Ta dig hem stands above it", t);
   ok(t.chips === 5 && !t.small, "the five other games are chips; every target is 44 px or more", t);
-  ok(t.rows.some((x) => /Alla spel/.test(x)) && t.rows.some((x) => /Ta dig hem/.test(x)), "the old rows are still there (Alla spel, Ta dig hem)", t.rows);
+  ok(t.rows.some((x) => /^Spel/.test(x)) && t.rows.some((x) => /Ta dig hem/.test(x)), "the old rows are still there (Spel, Ta dig hem)", t.rows);
   const t0 = Date.now(); await page.tap(".sn-tile"); ok(await until(page, "#op .op-cat .op-big, #op.op-cat .op-big", 4000), "tap 2, Kör: the first card is on the screen"); console.log("     first card after " + (Date.now() - t0) + " ms");
   await wait(page, 900); ok(await ev(page, () => document.getElementById("sheet").hidden && !!PN.onephone._state()), "the sheet is gone and the game is still there"); await shot(page, "first-card");
   await ev(page, () => history.back()); await wait(page, 700); ok(await ev(page, () => !PN.onephone._state() && !document.documentElement.classList.contains("op-on")), "Back closes the game, and the app is still open");

@@ -173,9 +173,8 @@
     if (!r || !r.setAttribute) return r;
     Promise.resolve().then(function () {
       var list = r.parentNode; if (!list || !list.parentNode) return;
-      var p = pick(ctx(live)), b = box(p && p.k !== "join" ? p : null), rest = list.cloneNode(false), n = r, nx, t = r.querySelector(".ds-row-t");
+      var p = pick(ctx(live)), b = box(p && p.k !== "join" ? p : null), rest = list.cloneNode(false), n = r, nx;
       while (n) { nx = n.nextSibling; rest.appendChild(n); n = nx; }
-      if (!live && t) { t.firstChild.textContent = L("Alla spel", "All games"); if (t.querySelector("small")) t.querySelector("small").textContent = L("Skämskort, Gängkollen och fler: när fler har appen", "Shame Cards, Gang quiz and more: when more of you have the app"); }
       list.parentNode.insertBefore(b, list.nextSibling); list.parentNode.insertBefore(rest, b.nextSibling);
       if (live) list.parentNode.insertBefore(r, b);   // a friend waits in a lobby: that row stands first
       if (live) r.classList.add("sn-live");
