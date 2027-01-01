@@ -1,5 +1,5 @@
 // hands-pw.js — lane hands (1 Jan 2027). Mocked Supabase, stub Mapbox style (no token, no billed map load).
-// usage: node hands-pw.js <port> [parts, comma list]
+// usage: node hands-pw.js <port> [parts, comma list] [wk]     wk = WebKit, the iPhone engine (no map there: 5 of the 6 round buttons)
 //   rail    T1-buttons 4 + 18: the touch area of the 6 round map buttons (52 px, no gap, out to the glass), right and left hand, 360 / 390 / 430 px
 //   iphone  R12-design 6.1: the page ends 47 px too early on the Home Screen → ÖL! stands 34 px lower; Safari, Android and a healthy page do not change
 //   start   T1-buttons 15: "Kör!" and "Fortsätt" (invite page) are grey but alive: "Välj året du är född."; 18+ stays closed (more: safe-pw.js)
@@ -10,15 +10,16 @@
 //           home zone slider · 52 px rows in the map hold menu · iPhone: each switch has the tick overlay and still turns once
 //   link    T2-structure 8: /?ikvall=1 on a closed app opens its page before the 4 quiet seconds are over
 // Old code: each part fails (see the checks).
-const { H, launchOpts } = require("./map3-lib.js"); const { chromium } = require("playwright");
-const PORT = process.argv[2] || 8909, PARTS = (process.argv[3] || "rail,iphone,start,clock,voice,checkin,small,link").split(",");
-let pass = 0, fail = 0; const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
+const { H, launchOpts } = require("./map3-lib.js"); const { chromium, webkit } = require("playwright");
+const WK = process.argv[4] === "wk", PORT = process.argv[2] || 8909, PARTS = (process.argv[3] || "rail,iphone,start,clock,voice,checkin,small,link").split(",");
+let pass = 0, fail = 0; const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) }), wait = (p, ms) => p.waitForTimeout(ms);
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1";
 const STYLE = { version: 8, name: "stub", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#6a6790" } }] };
 
 // o: { vp, ua, seed: { key: value }, init, rpc: { name: (body, call nr) => answer }, q, map: false = no GL map }
 async function open(b, o = {}) {
+  if (WK) { o.map = false; o.ua = o.ua || IPHONE; }
   const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, Object.assign({ checkin: false }, o));
   await ctx.addInitScript((s) => { try { if (sessionStorage.getItem("hd")) return; sessionStorage.setItem("hd", "1"); Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); } catch (e) {} }, o.seed || {});
   if (o.init) await ctx.addInitScript(o.init);
@@ -35,25 +36,25 @@ async function open(b, o = {}) {
   await page.goto("https://tunela.github.io/Beer-map/" + (o.q || ""), { waitUntil: "domcontentloaded", timeout: 60000 });
   return { ctx, page, errs, calls };
 }
-const mapOn = (page) => page.waitForFunction(() => window.GLBARS && GLBARS.on() && document.getElementById("pn-search") && document.getElementById("pn-tilt") && !document.getElementById("pn-tilt").hidden &&
-  !document.getElementById("pn-splash") && window.__pnCalm === true, null, { timeout: 45000 }).catch(() => console.log("map late"));
+const mapOn = (page) => page.waitForFunction((wk) => (wk || (window.GLBARS && GLBARS.on() && document.getElementById("pn-tilt") && !document.getElementById("pn-tilt").hidden)) && document.getElementById("pn-search") &&
+  !document.getElementById("pn-splash") && window.__pnCalm === true, WK, { timeout: 45000 }).catch(() => console.log("map late"));
 
 /* ---------- rail: the touch area and the left hand ---------- */
 const MEASURE = () => {
-  const IDS = ["pn-ghost", "pn-evs", "pn-search", "btn-more", "pn-tilt", "btn-locate"], W = innerWidth, r = {}, miss = [];
+  const IDS = ["pn-ghost", "pn-evs", "pn-search", "btn-more", "pn-tilt", "btn-locate"].filter((i) => { const e = document.getElementById(i); return e && e.getClientRects().length; }), W = innerWidth, r = {}, miss = [];
   const hit = (x, y) => { const e = document.elementFromPoint(x, y), b = e && e.closest("button"); return b ? b.id : e ? e.id || e.className || e.tagName : "none"; };
   IDS.forEach((id) => { const q = document.getElementById(id).getBoundingClientRect(); r[id] = { l: q.left, t: q.top, r: q.right, b: q.bottom, x: (q.left + q.right) / 2, y: (q.top + q.bottom) / 2 }; });
   const want = (ids, x, y, what) => { const h = hit(x, y); if (ids.indexOf(h) < 0) miss.push(what + " of " + ids[0] + " hits " + h); };
   IDS.forEach((id) => { const q = r[id];
     [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach((d) => want([id], q.x + d[0], q.y + d[1], "corner " + d));
     want([id], q.x < W / 2 ? 1 : W - 1, q.y, "the edge of the glass"); want([id], q.x, q.b - 2, "the lower rim"); });
-  [["pn-ghost", "pn-evs"], ["pn-evs", "pn-search"], ["pn-search", "btn-more"], ["pn-tilt", "btn-locate"]].forEach((p) => want(p, r[p[0]].x, (r[p[0]].b + r[p[1]].t) / 2, "the gap under"));
+  [["pn-ghost", "pn-evs"], ["pn-evs", "pn-search"], ["pn-search", "btn-more"], ["pn-tilt", "btn-locate"]].filter((p) => r[p[0]] && r[p[1]]).forEach((p) => want(p, r[p[0]].x, (r[p[0]].b + r[p[1]].t) / 2, "the gap under"));
   // what you see does not lie on each other
   const box = [], see = (s) => { const e = document.querySelector(s); if (!e || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") return; const q = e.getBoundingClientRect(); if (q.width) box.push([s, q.left, q.top, q.right, q.bottom]); };
   IDS.map((i) => "#" + i).concat(["#live-count", ".ticker", "#pn-ikv2", ".bm-mblogo", "#btn-attrib", "#btn-other", "#btn-beer", "#btn-groups", "#prec-seg", "#btn-ikv"]).forEach(see);
   const over = []; box.forEach((a, i) => box.slice(i + 1).forEach((c) => { if (c[0] === "#btn-attrib" && a[0] === ".bm-mblogo") return;   // the tap box of the (i) lies over the wordmark when Annat is near (pnds.js ds44)
     if (a[1] < c[3] - 1 && a[3] > c[1] + 1 && a[2] < c[4] - 1 && a[4] > c[2] + 1) over.push(a[0] + " on " + c[0]); }));
-  return { miss, over, left: IDS.every((i) => r[i].x < W / 2), right: IDS.every((i) => r[i].x > W / 2), w: r["pn-ghost"].r - r["pn-ghost"].l, n: box.length };
+  return { miss, over, left: IDS.every((i) => r[i].x < W / 2), right: IDS.every((i) => r[i].x > W / 2), w: r["pn-ghost"].r - r["pn-ghost"].l, n: box.length, ids: IDS.length };
 };
 async function rail(b) {
   const { ctx, page, errs } = await open(b); await mapOn(page);
@@ -61,11 +62,11 @@ async function rail(b) {
     await page.evaluate((l) => { localStorage.setItem("olnu.lh", l ? "1" : "0"); document.documentElement.classList.toggle("pn-lh", l); window.dispatchEvent(new Event("resize")); }, hand === "left");
     await page.setViewportSize({ width: w, height: w === 360 ? 740 : w === 430 ? 932 : 844 }); await wait(page, 600);
     const m = await page.evaluate(MEASURE);
-    ok(`${hand} hand, ${w} px: each round button takes the tap at its 4 corners (24 px out), at the glass edge, at its lower rim and in the gaps`, m.miss.length === 0, m.miss);
+    ok(`${hand} hand, ${w} px: each of the ${m.ids} round buttons takes the tap at its 4 corners (24 px out), at the glass edge, at its lower rim and in the gaps`, m.miss.length === 0 && m.ids === (WK ? 5 : 6), m.miss);
     ok(`${hand} hand, ${w} px: the column stands at the ${hand} edge, still 44 px wide, and nothing lies on another thing (${m.n} things)`, m[hand] && Math.round(m.w) === 44 && m.over.length === 0, m);
   }
   // the map knows on which side the buttons are (js/glhit.js uiPad): never the whole width as padding
-  const pad = await page.evaluate(() => PN.glhit.uiPad(document.getElementById("map")));
+  const pad = await page.evaluate(() => PN.glhit ? PN.glhit.uiPad(document.getElementById("map")) : null);
   ok("left hand: the free part of the map starts to the right of the buttons", pad && pad.left > 50 && pad.left < 80 && pad.right === 0, pad);
   // the first 3 nights a word stands under each button: the column of word + button has no gap either
   await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => document.body.classList.add("mn-rail-lbl")); await wait(page, 300);
@@ -259,7 +260,7 @@ async function link(b) {
 }
 
 (async () => {
-  const b = await chromium.launch(launchOpts(["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])), all = { rail, iphone, start, clock, voice, checkin, small, link };
+  const b = WK ? await webkit.launch() : await chromium.launch(launchOpts(["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])), all = { rail, iphone, start, clock, voice, checkin, small, link };
   for (const p of PARTS) { const t = Date.now(); await all[p](b).catch((e) => ok(p + " crashed", false, String(e).slice(0, 300))); console.log(`  ${p} ${Math.round((Date.now() - t) / 1000)} s`); }
   console.log(`SUMMARY pass ${pass} fail ${fail}`); await b.close(); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error("FAIL crash", e); process.exit(1); });

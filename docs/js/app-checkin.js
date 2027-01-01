@@ -175,6 +175,7 @@
         var mine = U.ls.getJSON(CI_KEY, null);
         if (!mine || mine.id === id) U.ls.setJSON(CI_KEY, { id: id, name: d.bar_name || name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
         [].forEach.call(document.querySelectorAll(".ci-out[data-cipend]"), function (o) { o.disabled = false; o.removeAttribute("data-cipend"); });
+        if (ciWait) clearTimeout(ciWait.tm);   // a second check-in: its own 10 s
         ciWait = { id: id, bar: d.bar_name || name, tm: setTimeout(ciTell, Math.max(0, CI_UNDO_MS - (Date.now() - t0))) };
         if (document.visibilityState === "hidden") ciTell();
         updateCounts();

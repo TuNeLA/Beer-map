@@ -60,6 +60,7 @@
       if (getComputedStyle(el).position === "static") el.style.position = "relative";
       inp.disabled = !!el.disabled;
       inp.addEventListener("click", function () { iosOverlayAt = Date.now(); setTimeout(function () { inp.checked = false; }, 0); });
+      inp.addEventListener("focus", function () { inp.blur(); });   // it is no text field: "is somebody typing?" must stay no
       el.appendChild(inp);
       if (window.MutationObserver) new MutationObserver(function () { inp.disabled = !!el.disabled; }).observe(el, { attributes: true, attributeFilter: ["disabled"] });
     } catch (e) {}
