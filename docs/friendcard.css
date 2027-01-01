@@ -8,7 +8,7 @@
   font:400 var(--fs-44,44px)/1 var(--ds-stencil,sans-serif);font-style:normal;text-transform:uppercase}
 
 /* ---------- the card ---------- */
-.fc-top{display:flex;flex-direction:column;align-items:center}
+.pc-page>.fc-top{display:flex;flex-direction:column;align-items:center;gap:0}   /* only on a person's page: the camera has a .fc-top of its own (filmcam.css), and this rule put its close button under the words */
 .fc-stage{position:relative;width:100%;height:92px;display:flex;justify-content:center;align-items:flex-start;transition:transform var(--m-4) var(--e-std)}
 .fc-duo{position:relative;width:88px;height:88px}
 .fc-duo>.fc-face{position:absolute;left:0;top:0;--x:0;transform:translateX(calc(var(--x) * 1px));transform-origin:50% 90%}

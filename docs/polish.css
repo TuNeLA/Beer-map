@@ -328,7 +328,6 @@ body:has(#toasts .toast) .dl-cap{opacity:0 !important;pointer-events:none}
 .pp-folds .pp-fold[open]{border-color:var(--hair-2)}
 .pf-n{font-family:var(--body);font-weight:700;border:0;border-radius:var(--r-pill);background:rgba(245,166,35,.14);font-variant-numeric:tabular-nums}
 .pf-chev{color:var(--muted)}
-.cr-row{border-radius:var(--r-s)}
 .skal-btn.small{border-radius:var(--r-pill)}
 .pp-care1{color:#a9d8ff}
 /* Groups sheet: one filled CTA (Skapa grupp); "Gå med" becomes the secondary */

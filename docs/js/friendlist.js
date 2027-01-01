@@ -1,5 +1,6 @@
 /* PintsNow — PN.friendList: the friends who are out, one row each, with the answer in the row (lane card, 1 Jan 2027; R4 6.3).
-   Used by "Ute nu" (the town pill, js/zones.js openOut) and "Här nu" (the "+N" disc on a bar, js/app-crowd.js hereNow).
+   Used by "Ute nu" (the town pill, js/zones.js openOut) and "Här nu" (the "+N" disc on a bar, js/app-crowd.js hereNow) and in
+   "16 dricker här" (js/app-crowd.js openCrowd).
    Before: a row had the name, a number of beers and a map button; a skål from here took 4 taps. Now: face, name, place + time, and
    the button Skål (1 tap). The row itself opens the friend card (js/friendcard.js), and the card shows the map.
    "Skåla med alla" = each friend gets his or her own skål (one call each), never the names of the others. A friend at 10 or more
@@ -49,13 +50,17 @@
   function sub(x, bad) {
     var l = F().lineOf(x.b || null, x.ci), s = mk("small", bad ? "bad" : "");
     if (bad) { s.textContent = bad; return s; }
+    if (x.here != null && x.b && l) {   // the list of one bar (js/app-crowd.js openCrowd): the place stands over the list, so the row says only since when
+      var w = PN.since ? PN.since.line(x.b) : l.since; s.textContent = w.charAt(0).toUpperCase() + w.slice(1);
+      return s;
+    }
     s.appendChild(mk("span", null, esc(l ? l.place : ""))); if (l && l.since) { s.appendChild(document.createTextNode(" ")); s.appendChild(mk("span", null, "· " + esc(l.since))); }
     return s;
   }
   function row(x, cls) {
     var r = mk("div", "fl-row"), m = mk("button", "fl-main" + (cls ? " " + cls + "-row" : "")), av = mk("span", "fl-av", '<span class="fc-face">' + F().faceHTML(x.name) + "</span>"), t = mk("span", "fl-t");
     av.setAttribute("aria-hidden", "true"); if (x.b) r.setAttribute("data-id", String(x.b.id));
-    t.appendChild(mk("b", null, esc(x.name))); t.appendChild(mk("span", "sr-only", x.b ? ". " : ". " + esc(L("Incheckad på ", "Checked in at ")))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
+    t.appendChild(mk("b", null, esc(x.name) + (x.here ? ' <span class="fl-tag">' + x.here + "</span>" : ""))); /* x.here = the group that we share (html), beside the name */ t.appendChild(mk("span", "sr-only", x.b ? ". " : ". " + esc(L("Incheckad på ", "Checked in at ")))); t.appendChild(sub(x)); m.appendChild(av); m.appendChild(t);
     t.appendChild(mk("span", "sr-only", ". " + esc(L("Visa profil", "Show profile"))));   // the name of the button = what stands in the row
     m.addEventListener("click", function () { openCard(x); });
     r.appendChild(m); r.appendChild(goBtn(x)); r._x = x;

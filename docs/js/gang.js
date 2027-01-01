@@ -36,7 +36,7 @@
       qYday: "📖 Gårdagens citat", qAdd: "+ Citat", qWho: "Vem sa det?", qWhoPh: "Namn", qBody: "Vad sa hen?", qBodyPh: "Max 140 tecken",
       qSave: "📖 Spara i citatboken", get qPending() { return DIALEKT.v("gang.qPending", 0, null, "🔒 {0} hemliga citat avslöjas {1}."); }, qWhen: "imorgon kl. 10:00", qWhenToday: "idag kl. 10:00",
       qEmpty: "Boken är tom. Nån säger nåt dumt snart – spara det!", qMore: "Visa äldre", qHide: "🙈 Göm", qHidden: "Citatet ä gömt.",
-      qLocked: "🔒 avslöjas {0}", qChatHint: "Tips: håll inne på ett meddelande i chatten → 📖.", qPick: "📖 Citat", qPickAria: "Spara som citat",
+      qLocked: "🔒 avslöjas {0}", qChatHint: "Tips: håll inne på ett meddelande i chatten → 📖.", qPick: "Citat", qPickAria: "Spara som citat",
       // Mest troligt
       mtHead: "🤔 Mest troligt", mtIntro: "En fråga åt gången. Alla röstar på en i gruppen. Inga dryckesregler – bara heder och ära.",
       mtStart: "🤔 Starta en runda", mtNext: "🤔 Nästa fråga", mtQ: "Vem är mest trolig att {0}?", mtVotes: "{0}/{1} har röstat",
@@ -101,7 +101,7 @@
       qYday: "📖 Yesterday's quotes", qAdd: "+ Quote", qWho: "Who said it?", qWhoPh: "Name", qBody: "What did they say?", qBodyPh: "Max 140 characters",
       qSave: "📖 Save to the quote book", qPending: "🔒 {0} secret quotes revealed {1}.", qWhen: "tomorrow at 10:00", qWhenToday: "today at 10:00",
       qEmpty: "The book is empty. Someone will say something silly soon – save it!", qMore: "Show older", qHide: "🙈 Hide", qHidden: "Quote hidden.",
-      qLocked: "🔒 revealed {0}", qChatHint: "Tip: long-press a chat message → 📖.", qPick: "📖 Quote", qPickAria: "Save as quote",
+      qLocked: "🔒 revealed {0}", qChatHint: "Tip: long-press a chat message → 📖.", qPick: "Quote", qPickAria: "Save as quote",
       mtHead: "🤔 Most likely", mtIntro: "One question at a time. Everyone votes for one member. No drinking rules.",
       mtStart: "🤔 Start a round", mtNext: "🤔 Next question", mtQ: "Who is most likely to {0}?", mtVotes: "{0}/{1} voted",
       mtClose: "🏁 Show result now", mtVoted: "Vote cast! You can change it until all have voted.", mtHist: "Earlier tonight",
@@ -440,7 +440,7 @@
   // Chat long-press menu (social.js): "📖 Citat" next to the reactions.
   function chatPick(picker, g, m, close) {
     if (!on() || !picker || !g || !m || !m.id) return;
-    var b = el("button", { type: "button", class: "cm-pick gg-pickq", role: "menuitem", text: T("qPick"), "aria-label": T("qPickAria"), title: T("qPickAria") });
+    var b = el("button", { type: "button", class: "cm-pick gg-pickq", role: "menuitem", html: (window.PNI && window.PNI.has("save") ? window.PNI.svg("save", "pi-lead") : "") + window.U.esc(T("qPick")), "aria-label": T("qPickAria"), title: T("qPickAria") });
     b.addEventListener("click", function (ev) {
       ev.stopPropagation(); if (close) close();
       call("add_quote", { p_group_id: g.id, p_who: m.name || T("someone"), p_body: String(m.body || "").slice(0, 140), p_msg_id: +m.id }).then(function (r) {

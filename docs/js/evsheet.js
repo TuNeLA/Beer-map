@@ -90,7 +90,7 @@
     slow: ["Lugn i leden – vänta en sekund.", "Easy – wait a second."],
     err: ["Nåt gick snett. Försök igen.", "Something went wrong. Try again."]
   };
-  var ICON = { quiz: "🎤", karaoke: "🎤", live: "🎸", dj: "🎧", standup: "🎭", party: "🎉", other: "📅", fotboll: "⚽", hockey: "🏒", sport: "🏟️" };
+  var ICON = { quiz: "bulb", karaoke: "mic", live: "music", dj: "music", standup: "mic", party: "party", other: "calendar", fotboll: "ball", hockey: "s-hockey", sport: "trophy" };   // lane polish: ONE family of icons (js/pnicons.js); only the quiz was drawn, the others were emoji
   /* ---------- time ---------- */
   var TZ = "Europe/Stockholm";
   function hhmm(iso) {
@@ -154,7 +154,7 @@
     if (t === "fest") return e.kind === "party" || e.kind === "dj";
     return t === "tv" ? !!e.tv : sportOf(e) === t;
   }
-  function icon(e) { return e.tv ? "📺" : ICON[sportOf(e) || ""] || ICON[e.kind] || "📅"; }
+  function icon(e) { var P = window.PNI, n = e.tv ? "tv" : ICON[sportOf(e) || ""] || ICON[e.kind] || "calendar"; return P && P.has ? P.svg(P.has(n) ? n : "calendar") : ""; }
   /* ---------- data ---------- */
   function where() {
     var p = null;
@@ -283,7 +283,7 @@
   function facesEl(who, max) {
     var box = A.el("span", { class: "evs-faces", "aria-hidden": "true" });
     (who || []).slice(0, max || 3).forEach(function (p) {
-      var f = A.el("i", { class: "evs-face" + (p.me ? " evs-face-me" : ""), style: "--h:" + hue(p.name), text: p.me ? L("DU", "ME") : initials(p.name) }); box.appendChild(f); if (!p.me && window.PN && PN.barkit) { f.setAttribute("data-n", p.name || ""); PN.barkit.face(f, p.name); }
+      var f = A.el("i", { class: "evs-face" + (p.me ? " evs-face-me" : ""), style: "--h:" + hue(p.name), text: p.me ? L("DU", "ME") : initials(p.name) }); box.appendChild(f); if (window.PN && PN.barkit) { if (!p.me) f.setAttribute("data-n", p.name || ""); PN.barkit.face(f, p.name, p.me); }
     });
     return box;
   }
@@ -629,7 +629,7 @@
       var others = (s.who || []).filter(function (p) { return !p.me; }).length;
       top.appendChild(A.el("b", { class: "evs-frc-n", text: String(Math.max(others, (s.n || 0) - (s.mine ? 1 : 0))) }));
       c.appendChild(top);
-      c.appendChild(A.el("b", { class: "evs-frc-t", text: icon(e) + " " + String(e.title || "") }));
+      c.appendChild(A.el("b", { class: "evs-frc-t", html: icon(e) + " " + window.U.esc(String(e.title || "")) }));
       c.appendChild(A.el("span", { class: "evs-frc-s", text: [whenText(e.starts_at), e.tv ? "" : placeOf(e)].filter(Boolean).join(" · ") }));
       row.appendChild(c);
     });
@@ -871,7 +871,7 @@
     card.appendChild(when);
     var txt = A.el("div", { class: "evs-txt" });
     var tl = A.el("span", { class: "evs-tl" });
-    tl.appendChild(A.el("span", { class: "evs-ic", "aria-hidden": "true", text: icon(e) }));
+    tl.appendChild(A.el("span", { class: "evs-ic", "aria-hidden": "true", html: icon(e) }));
     tl.appendChild(A.el("b", { class: "evs-t", text: String(e.title || "") }));
     txt.appendChild(tl);
     var sub = [];
@@ -954,7 +954,7 @@
     detailEl.setAttribute("data-evid", String(e.id));   // SAFE: 🚩 Anmäl eventet (js/safety.js)
     detailEl.appendChild(A.btn(two("back"), "ds-btn ds-btn-ghost evs-back", closeDetail));
     var hd = A.el("div", { class: "evs-d-head" });
-    hd.appendChild(A.el("span", { class: "evs-d-ic", "aria-hidden": "true", text: icon(e) }));
+    hd.appendChild(A.el("span", { class: "evs-d-ic", "aria-hidden": "true", html: icon(e) }));
     var ht = A.el("div", { class: "evs-d-ht" });
     ht.appendChild(A.el("div", { class: "evs-d-t", role: "heading", "aria-level": "3", text: String(e.title || "") }));
     if (e.league) ht.appendChild(A.el("span", { class: "evs-d-lg", text: e.league }));

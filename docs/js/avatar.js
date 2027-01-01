@@ -1225,9 +1225,9 @@
     return meP;
   }
   function index(list) {
-    var c = { at: Date.now(), byName: {}, byK: {}, me: null };
+    var c = { at: Date.now(), byName: {}, byK: {}, me: null, n: {} };   // n = how many people here have this name (also those with no character)
     (list || []).forEach(function (p) {
-      if (p.is_me) c.me = p;
+      if (p.is_me) c.me = p; else if (p.name) c.n[p.name] = (c.n[p.name] | 0) + 1;
       if (!p.a) return;   // v3: no saved character = no character (initial / the normal map pin), never a random one
       if (p.k) c.byK[p.k] = p;
       if (p.name && !(p.is_me && c.byName[p.name])) c.byName[p.name] = p;
@@ -1263,11 +1263,11 @@
     });
     return friends.data ? Promise.resolve(friends.data) : friends.p;
   }
-  // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>"
-  function lookup(avk) {
+  function caches() { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; }
+  function lookup(avk) {   // avk: "me" | "g|<gid>|k|<k>" | "g|<gid>|n|<name>" | "f|<key>" | "n|<gid or nothing>|<name>" (the group itself when it is loaded, else by name)
     if (!avk) return null;
     if (avk === "me") return me ? mePerson() : null;
-    var p = avk.split("|");
+    var p = avk.split("|"), PV = window.PN && window.PN.pnav; if (p[0] === "n") { var own = p[1] && groups[p[1]] && groups[p[1]].data, nm = p.slice(2).join("|"); return own ? own.byName[nm] || null : PV && PV.byName ? PV.byName(nm, caches()) : null; }
     if (p[0] === "f") { var f = friends && friends.data; return f ? f.byK[p[1]] || null : null; }
     if (p[0] === "g") {
       var d = groups[p[1]] && groups[p[1]].data; if (!d) return null;
@@ -1296,7 +1296,7 @@
     if (rpT) return;
     rpT = setTimeout(function () {
       rpT = 0;
-      try { document.querySelectorAll(".av[data-avk]").forEach(paintEl); } catch (e) {}
+      try { document.querySelectorAll(".av[data-avk], .gs-av[data-avk]").forEach(paintEl); } catch (e) {}   // gs-av = a player in a game (js/gameshell.js)
       try { if (window.AVWIZ && window.AVWIZ.sync) window.AVWIZ.sync(); } catch (e) {}   // v3: Profil card + nudge
     }, 30);
   }
@@ -1898,7 +1898,7 @@
     chatSeen: chatSeen, chatDecorate: chatDecorate, statusRow: statusRow, friendRow: friendRow, faces: faces, profileAv: profileAv,
     openEditor: openEditor, forGroup: forGroup, forFriends: forFriends, repaint: repaint, paintEl: paintEl, lookup: lookup, focusSpec: focusSpec, focusPill: focusPill,
     // avpins.js (map pins): the loaded caches {at, byName, byK, me}, friends first
-    _caches: function () { var o = []; if (friends && friends.data) o.push(friends.data); Object.keys(groups || {}).forEach(function (g) { if (groups[g] && groups[g].data) o.push(groups[g].data); }); return o; },
+    _caches: caches,
     init: function (api) { A = api; },
     onAuthed: function () { loadMe(true); setTimeout(retryLoads, 0); },
     onPoll: function () { retryLoads(); }

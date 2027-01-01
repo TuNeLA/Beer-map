@@ -35,10 +35,17 @@
     if (x.p) return '<span class="bmp-pic"><img class="bp-fph" src="./data/beer/img/' + encodeURIComponent(x.id) + '.jpg" alt="" decoding="async">' + "</span>";
     return '<span class="bmp-pic bmp-art">' + (s || ic("beer")) + "</span>";
   }
+  // the name on a card (94 px wide): a word of 12 letters or more gets the smaller letters, a word of 15 or more may break with a hyphen.
+  // Before: the word broke where the card ended ("Kronenbour / g 1664").
+  function cardName(n) {
+    var w = String(n || "").split(/\s+/), max = Math.max.apply(null, w.map(function (s) { return s.length; }));
+    return '<span class="bp-tn' + (max > 11 ? " long" : "") + '">' + esc(w.map(function (s) { return s.length < 15 || /[-/\u00ad]/.test(s) ? s : s.slice(0, 9) + "\u00ad" + s.slice(9); }).join(" ")) + "</span>";
+  }
+  function fade() { try { if (W.SHEETFADE) W.SHEETFADE.sync(); } catch (e) {} }   // the soft edge at the bottom when there is more below (js/sheetfade.js)
   function cardHTML(x, cur) {
     var on = !!(cur && cur.id === x.id);
     return '<button type="button" class="bp-tc bp-fav bmp-card' + (on ? " same" : "") + '" data-bpf="' + esc(x.id) + '" aria-pressed="' + on + '" aria-label="' +
-      esc(x.n + (x.sub ? ", " + x.sub : "")) + '">' + picHTML(x) + '<span class="bp-tn">' + esc(x.n) + "</span>" +
+      esc(x.n + (x.sub ? ", " + x.sub : "")) + '">' + picHTML(x) + cardName(x.n) +
       (x.sub ? '<small class="bmp-sub">' + (x.fav ? ic("heart", "bmp-h") : "") + esc(x.sub) + "</small>" : "") + "</button>";
   }
   function dayWord(at) {
@@ -113,14 +120,15 @@
       var lbl = tl("Valt här på " + T.bar.name + " ikväll", "Picked here at " + T.bar.name + " tonight");
       slot.innerHTML = '<section class="bmp-sec" role="group" aria-label="' + esc(lbl) + '"><h3 class="bp-st-lbl">' + esc(lbl) + '</h3><div class="bp-st-chips bmp-rail">' +
         l.map(function (b) { return cardHTML({ id: b.id, n: b.name, t: B.kindOf(b), look: B.lookOf(b), p: b.photo ? 1 : 0, sub: B.h.styleName(b.style) || "" }, null); }).join("") + "</div></section>";
-      slot.hidden = false;
+      slot.hidden = false; fade();
     }, function () {});
   }
 
   /* ---------- search in the panel (BM-04 engine in js/beerlib.js) ---------- */
   function rowHTML(B, b) {
     var cc = /^[A-Z]{2}$/.test(b.country || "") ? b.country : "", st = B.h.styleName(b.style), a = B.h.abvText(b);
-    var sub = (cc ? B.flag(cc) + esc(B.ccName(cc)) : "") + [b.brewery && !cc ? b.brewery : "", st, a].filter(Boolean).map(function (x, i) { return (i || cc ? " · " : "") + esc(x); }).join("");
+    // lane polish: the flag says the country (the name is read out), so the kind and the strength fit on the line; before they were cut
+    var sub = (cc ? B.flag(cc) + '<span class="sr-only">' + esc(B.ccName(cc)) + ". </span>" : "") + [b.brewery && !cc ? b.brewery : "", st, a].filter(Boolean).map(function (x, i) { return (i ? " · " : "") + esc(x); }).join("");
     return '<div class="bmp-row"><button type="button" class="bmp-rt" data-bmp-open="' + esc(b.id) + '">' + B.h.pic(b) + "<span><b>" + esc(b.name) + "</b><small>" + sub + "</small></span></button>" +
       '<button type="button" class="bmp-v" data-bmp-pick="' + esc(b.id) + '" aria-label="' + esc(tl("Välj ", "Pick ") + b.name) + '">' + esc(tl("Välj", "Pick")) + "</button></div>";
   }
@@ -135,7 +143,7 @@
     }
     h += addHTML(q, "bmp-add-q");
     res.innerHTML = h;
-    B.h.fixPics(res);
+    B.h.fixPics(res); fade();
     B.more(q, function () { if (el && lastQ === q) results(B, q); });
   }
   function onType(now) {
@@ -143,7 +151,7 @@
     var q = String(i.value || "").trim(), home = el.querySelector(".bmp-home"), res = el.querySelector(".bmp-res");
     lastQ = q;
     clearTimeout(typeT);
-    if (!q) { home.hidden = false; res.hidden = true; res.innerHTML = ""; return; }
+    if (!q) { home.hidden = false; res.hidden = true; res.innerHTML = ""; fade(); return; }
     home.hidden = true; res.hidden = false;
     if (!res.firstChild) res.innerHTML = '<p class="bmp-none" role="status">' + esc(tl("Laddar ölen …", "Loading the beers …")) + "</p>";
     typeT = setTimeout(function () {

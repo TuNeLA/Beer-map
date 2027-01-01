@@ -227,7 +227,8 @@
     var n = t.unread | 0;
     var li = h("li", { class: "dm-row" + (n ? " dm-new" : "") + (t.blocked_by_me ? " dm-off" : ""), role: "button", tabindex: "0",
       "aria-label": (t.name || "?") + ", " + preview(t) + (n ? ", " + n + L(" olästa", " unread") : "") }, [
-      pav({ name: t.name || "?", g: t.group_id, out: t.out == null ? undefined : !!t.out }, 40, "dm-av", function () { return h("span", { class: "dm-av" + (t.out ? " out" : ""), "aria-hidden": "true", text: initial(t.name) }); }, { noLoad: true }),
+      // lane polish: the chat is a group of its own that nobody loads for a list, so a friend had a letter here and a face in the list right under it
+      pav({ name: t.name || "?", g: t.group_id, known: !!t.friends, out: t.out == null ? undefined : !!t.out }, 40, "dm-av", function () { return h("span", { class: "dm-av" + (t.out ? " out" : ""), "aria-hidden": "true", text: initial(t.name) }); }, t.friends ? null : { noLoad: true }),
       h("span", { class: "dm-main" }, [
         h("span", { class: "dm-top" }, [h("b", { text: t.name || "?" }), h("small", { class: "dm-time", text: ago(t.at || t.last_at) })]),
         h("span", { class: "dm-prev", text: preview(t) })]),

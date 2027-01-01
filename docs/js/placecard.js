@@ -199,10 +199,15 @@
     var c = i && cuisineLabel(i.c);
     return c ? '<span class="plc-cui">' + ico("food") + "<span>" + esc(c) + "</span></span>" : "";
   }
-  function priceHTML(lv) {
+  // alone = nothing else stands on the line of the bar card (no kind of food, no hours): then words, not only "$$" in a wide empty box (lane polish)
+  function priceHTML(lv, alone) {
     if (!lv) return "";
+    if (alone) return '<span class="plc-pr plc-pr' + lv.lvl + '" aria-hidden="true">' + lv.sym + '</span> <span class="plc-prw">' + esc(priceWords(lv)) + "</span>";
     var tip = L("Prisnivå: stor stark jämfört med orten (snitt ", "Price level: large beer vs the town (median ") + lv.med + " kr)";
     return '<span class="plc-pr plc-pr' + lv.lvl + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + lv.sym + "</span>";
+  }
+  function priceWords(lv) {
+    return L(["Stor stark: under snittet här", "Stor stark: nära snittet här", "Stor stark: över snittet här"][lv.lvl - 1], ["Large beer: under the average here", "Large beer: near the average here", "Large beer: over the average here"][lv.lvl - 1]) + " (" + lv.med + " kr)";
   }
   function hoursHTML(ht) { return ht ? '<span class="plc-oh ' + ht.cls + '">' + ico("clock") + "<span>" + esc(ht.t) + "</span></span>" : ""; }
   function chipsHTML(place, i) {
@@ -227,7 +232,8 @@
   }
   // The popup line under the title. withHours: false when js/barinfo.js shows the hours already.
   function lineInner(place, i, lv, withHours) {
-    return [cuisineHTML(i), priceHTML(lv), withHours ? hoursHTML(hoursText(statusFor(place, i))) : ""].filter(Boolean).join(DOT);
+    var c = cuisineHTML(i), h = withHours ? hoursHTML(hoursText(statusFor(place, i))) : "";
+    return [c, priceHTML(lv, !c && !h), h].filter(Boolean).join(DOT);
   }
   function barinfoHasHours(place) { try { var o = O(); return !!(o && o.barStatus && o.barStatus(place)); } catch (e) { return false; } }
   function lineHTML(place, i, lv) {

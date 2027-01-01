@@ -138,6 +138,24 @@
     return best;
   }
 
+  /* lane polish (1 Jan 2027): a bar next to a bar with my friends lost its number: the box round its whole picture touched the row of faces, and
+     js/glmap.js sync() made it a plain dot. Now the real parts are asked (the disc, the number, the crown): the number stays where it has room, or it
+     goes to the other side of the disc. Only when the disc itself is in the way, or both sides are taken, it is a dot as before (null).
+     o = { id, s, mode, hi, p (screen px), k (scale), q (px that two pictures may overlap), ex() = the extra of this bar, free(box) } → { ex, boxes }.
+     The side it has needs less room than the other one: no jumping on a small zoom (js/glmap.js asks also when the whole picture has room, as long as
+     the number stands at the left: numLeft). */
+  var numL = {};
+  function numberSide(o) {
+    var P = W.PNPINS, was = numL[o.id] ? 1 : 0, r = null; if (!P || !P.barOps || !o.s.p || o.s.p.q) return null;
+    [0, 1].forEach(function (i) {   // 0 = at the right (the normal place), 1 = at the left
+      if (r) return; var e = o.ex(); if (i) { e.cl = 1; e.fk = (e.fk || "") + "cl"; }
+      var ps = P.barOps(o.s, o.mode, o.hi, e).parts, box = function (x, q) { var b = x.bb; return [o.p.x + b[0] * o.k + q, o.p.y + b[1] * o.k + q, o.p.x + b[2] * o.k - q, o.p.y + b[3] * o.k - q]; };
+      if (ps.every(function (x) { return o.free(box(x, o.q - (i !== was && x.sel !== ".bar-ico" ? (was ? 10 : 5) : 0))); })) r = { ex: e, boxes: ps.map(function (x) { return box(x, o.q); }), left: i };
+    });
+    if (r && r.left) numL[o.id] = 1; else delete numL[o.id];
+    return r;
+  }
+
   var held = {};   // "bar|friend" on the way in (the landing draws the face, not the GL picture yet)
 
   /* ---------- friends (and me) who are not at a bar: a group of their own, 44 px, drawn as the same row of faces ---------- */
@@ -185,6 +203,6 @@
       getLayers: function () { return strangers.getLayers().concat(friendsG.getLayers()); } };
   }
 
-  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, rowOf: rowOf, seat: seat, moved: moved, extra: extra, place: place, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
-    _held: held, _reset: function () { order = {}; sides = {}; seatLL = null; } };
+  PN.bordet = { NAME_Z: NAME_Z, HI_Z: HI_Z, NEAR_PX: NEAR_PX, friends: friends, rowOf: rowOf, seat: seat, moved: moved, extra: extra, place: place, numberSide: numberSide, numLeft: function (id) { return !!numL[id]; }, short: short, shortName: shortName, lines: lines, groups: groups, avHTML: avHTML,
+    _held: held, _reset: function () { order = {}; sides = {}; numL = {}; seatLL = null; } };
 })();

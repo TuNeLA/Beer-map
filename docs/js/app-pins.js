@@ -24,8 +24,8 @@
   function updateCounts() { return PN.updateCounts.apply(null, arguments); }
   PN.put({
     lvlClass: lvlClass, lvOf: lvOf, lvName: lvName, streakToastText: streakToastText, skalCount: skalCount,
-    skalBtn: skalBtn, beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup,
-    meMoved: meMoved, render: render, openBarById: openBarById, openBar: openBar
+    beerPopup: beerPopup, barTypeLabel: barTypeLabel, maxLevel: maxLevel, tl: tl, barPopup: barPopup, meMoved: meMoved,
+    render: render, openBarById: openBarById, openBar: openBar
   });
   // </split:imports>
 
@@ -130,7 +130,7 @@
   }
   function beerPopup(b) {
     if (b && b._demo && window.DEMO) return window.DEMO.popup(b);   // 🎞️ visningsläge
-    var h = '<div class="pp-title">' + U.esc(b._nc ? "🍺 Ute ikväll" : t("beerNo", U.drinks(b))) + "</div>" +   // SAFE: no number for strangers
+    var h = '<div class="pp-title">' + U.esc(b._nc ? tl("Ute ikväll", "Out tonight") : t("beerNo", U.drinks(b))) + "</div>" +   // SAFE: no number for strangers
       '<div class="pp-data">' + U.esc(t("since", U.timeHM(b.created_at))) + "</div>";
     h += levelLine(U.level(U.drinks(b)), b);
     if (b.is_mine) h += '<div class="pp-mine">' + U.esc(t("you")) + '</div><div class="pp-skal">' + U.esc(t("skalN", skalCount(b))) + "</div>";

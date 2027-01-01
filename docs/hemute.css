@@ -39,18 +39,22 @@
 .bf-acts .bf-x{margin-left:auto}
 .bf-warn{flex:1 1 100%;margin:0 0 6px;font-size:var(--fs-14);color:var(--gold)}
 
-/* ---------- 🏠 walk banner (walker) ---------- */
+/* ---------- walk banner (walker) ----------
+   Lane polish (1 Jan 2027): the same card as the other rows over the dock (msgs.css .msg-sign): a disc with an icon, two lines, one button, a cross.
+   It was a bright blue block that looked like no other message. Blue is only the disc now (blue = the way home). */
 .hf-banner{position:fixed;z-index:1004;left:calc(var(--sal,0px) + 10px);right:calc(var(--sar,0px) + 10px);bottom:calc(var(--sab,0px) + 150px);
-  display:flex;align-items:stretch;min-height:56px;border-radius:var(--r-m,14px);overflow:hidden;box-shadow:0 8px 26px #000c;
-  color:#04233a;border:1px solid #8cd8ff;background:linear-gradient(100deg,#9fe0ff,#5cc0ff 60%,#3fa3f0)}
+  display:flex;align-items:center;gap:var(--sp-2);min-height:64px;padding:var(--sp-2) 0;border:1px solid var(--ds-border-2);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text);box-shadow:0 8px 24px rgb(0 0 0 / .45)}
 .hf-banner[hidden]{display:none}
 body.sk-on .hf-banner,body.chief-on .hf-banner,body.fm-on .hf-banner{bottom:calc(var(--sab,0px) + 214px)}
 body.sk-on.chief-on .hf-banner{bottom:calc(var(--sab,0px) + 278px)}
-.hf-b-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:5px 10px;background:none;border:0;color:inherit;cursor:pointer;font:inherit}
-.hf-b-txt b{font:400 var(--fs-14)/1.2 var(--display,var(--ds-stencil,inherit));letter-spacing:.03em}
-.hf-b-sub{font-size:var(--fs-12);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hf-b-go{flex:0 0 auto;min-width:78px;padding:0 10px;border:0;border-left:2px solid rgba(4,35,58,.25);background:#04233a;color:#9fe0ff;font:700 var(--fs-14) var(--body,inherit);cursor:pointer}
-.hf-b-x{flex:0 0 auto;min-width:44px;border:0;background:rgba(0,0,0,.12);color:inherit;cursor:pointer;font-size:var(--fs-14);font-weight:700}
+.hf-b-txt{position:relative;flex:1 1 auto;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:0 0 0 60px;background:none;border:0;color:inherit;cursor:pointer;font:inherit}
+.hf-b-txt b{font:600 var(--fs-14)/18px var(--ds-sans);letter-spacing:0}
+.hf-b-txt b svg{position:absolute;left:var(--sp-3);top:50%;width:40px;height:40px;margin-top:-20px;padding:9px;box-sizing:border-box;border-radius:50%;background:var(--ds-blue);color:var(--ds-bg)}
+.hf-b-sub{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
+.hf-b-go{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-1);min-height:48px;padding:0 var(--sp-3);border:0;border-radius:var(--r-md);background:var(--ds-amber);color:var(--ds-on-amber);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.hf-b-go svg{width:18px;height:18px}
+.hf-b-x{flex:0 0 auto;min-width:44px;height:48px;padding:0 var(--sp-1);display:grid;place-items:center;border:0;background:none;color:var(--ds-muted);font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer}
+.hf-b-x svg{width:20px;height:20px}
 .hf-lead{margin-top:0}
 .hf-warn{padding:8px 10px;border-radius:var(--ds-r-1,12px);border:1px solid rgba(255,210,63,.4);background:rgba(255,210,63,.08);color:var(--gold);font-size:var(--fs-14)}
 .hf-h{margin:12px 0 6px;font-size:var(--fs-16)}

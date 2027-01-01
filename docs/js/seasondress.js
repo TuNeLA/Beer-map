@@ -276,10 +276,11 @@
     var st = D.querySelector(".bp-strip"), o = D.getElementById("other-wrap");
     if (!st) return;
     if (!stripMo && W.MutationObserver) { stripMo = new MutationObserver(function () { W.requestAnimationFrame(stripFix); }); stripMo.observe(st, { attributes: true, attributeFilter: ["hidden"] }); }
-    st.style.removeProperty("margin-bottom");
+    st.style.removeProperty("margin-bottom"); st.style.removeProperty("--bp-up");
     if (st.hidden || !o || o.hidden) return;
     var sr = st.getBoundingClientRect(), or = o.getBoundingClientRect(), over = sr.bottom - (or.top - 8);
-    if (over > 0 && sr.top - over > 40) st.style.setProperty("margin-bottom", Math.ceil(over) + "px");
+    // lane polish: the panel gets lower by the same number (--bp-up, beerlib-pick.css): before, its top edge cut through the logo and my face
+    if (over > 0 && or.top > 320) { st.style.setProperty("margin-bottom", Math.ceil(over) + "px"); st.style.setProperty("--bp-up", Math.ceil(over) + "px"); }
   }
   function init() {
     if (!S() || !btn()) return false;

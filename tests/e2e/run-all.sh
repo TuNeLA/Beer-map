@@ -383,6 +383,7 @@ run sweepG     $A sweepG-pw.js     # lane sweepG (review13 lane G, map): T-18 ma
 run sweepG-wk  $A sweepG-pw.js faces,ute,card,head wk   # the same main checks in WebKit (iPhone 13 Pro Max)
 run people     $A people-pw.js     # lane people (1 Jan, R1 6.1/6.3/6.4, T6 S3): friends' faces first (sizes, rows, never a number), a tap on the 2nd face = the 2nd friend, since when, a friend lands / the third friend's lamp / glides / goes, reduced motion + store build still (GL stub without a token)
 run card       $A card-pw.js       # lane card (1 Jan 2027): the friend card from every door, a face on the map = that friend, skål at once + back, "Ute nu" with Skål in the row, a push opens the card
+run polish     $A polish-pw.js     # lane polish (1 Jan 2027, "Broken now" of the gallery): faces in "16 dricker här" and Meddelanden, glasses not on the number, a bar beside my friends keeps its number, the line label not on the friend, zoom 8 numbers, price row, "Vilken öl?" under the header, our icons in the games
 run card-wk    $A card-pw.js card,skal,list wk   # the same card in WebKit (iPhone 13 Pro Max, picture map)
 run start      $A start-pw.js      # lane start (1 Jan 2027, R11 6.1-6.5): install steps of the real Safari version, one tap out of Messenger, "Skåla med Lisa" after the join, the home screen question after the first skål
 run start-wk   $A start-pw.js steps,out,first,ask wk   # the same in WebKit (the iPhone engine)

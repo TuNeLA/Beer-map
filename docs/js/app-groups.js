@@ -61,8 +61,10 @@
         // ux3: the name + "Byt namn" live in 👤 Profil only (owner 2026-11-07).
         body.appendChild(el("h3", { text: t("myGroups") + friendsNowText() }));
         body.appendChild(list);
+        // lane polish: "Skapa grupp" is the amber button only for a person with no group; with groups it is a quiet button under the list (the list is what you came for)
+        var make = btn(t("create"), "btn-amber pn-demote", showCreate);
         body.appendChild(el("div", { class: "row", style: "margin-top:14px" }, [
-          btn(t("create"), "btn-amber", showCreate), btn(t("join"), "btn-green", function () { showJoin(""); })
+          make, btn(t("join"), "btn-green", function () { showJoin(""); })
         ]));
         if (!window.JOIN) body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn("📲 " + t("inviteBtn"), "btn-block", showInvite)]));   // join.js: ➕ per group + Vänner tab
         mods("groupsSheet", body);   // "Kom hit!"
@@ -76,7 +78,7 @@
           if (r && r.error && !tries++) { setTimeout(function () { if (list.isConnected) rpc("my_groups").then(got, gotErr); }, 1200); return; }
           list.innerHTML = "";
           if (!r || r.error) { list.appendChild(el("li", { class: "muted", text: t("fail") })); return; }
-          fillGroups(list, r.data || []);
+          fillGroups(list, r.data || []); make.classList.toggle("pn-demote", !!(r.data || []).length);
           list.__filled = 1;
           if (list.__fresh && list.isConnected && !list.__one && list.__fresh.length > 1) { var fr = list.__fresh, tp = el("ul", { class: list.className }); fillGroups(tp, fr); if (window.WARM) window.WARM.patch(list, tp); }
           list.__fresh = null;

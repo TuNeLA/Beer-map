@@ -607,7 +607,7 @@
     }
     var gs = GS(); if (gs && gs.sound) info.appendChild(el("div", { class: "ff-soundrow" }, [gs.sound.toggle("ff-sound")]));
     info.appendChild(el("p", { class: "ff-fine", text: T("fine") }));
-    return [info, btn];
+    return [info, el("div", { class: "ff-gobar" }, [btn])];
   }
 
   /* ---------- game ---------- */

@@ -352,7 +352,7 @@
     body.appendChild(el("h3", { text: "Karta – incheckning" }));
     // ds08 switch row (.pn-swb): a row button with icon + label + switch; the button holds aria-checked (pnds.js keeps the dot in step)
     var b = el("button", { type: "button", class: "btn btn-block pn-swb ac-row", role: "switch", "aria-checked": String(on()) });
-    b.innerHTML = ic("pin") + '<span class="pn-sw-l">' + I18N.L("Checka in automatiskt", "Check in automatically") + '</span><span class="switch" aria-hidden="true" aria-checked="' + on() + '"></span>';
+    b.innerHTML = ic("pin-check") + '<span class="pn-sw-l">' + I18N.L("Checka in automatiskt", "Check in automatically") + '</span><span class="switch" aria-hidden="true" aria-checked="' + on() + '"></span>';
     b.addEventListener("click", function () {
       var v = b.getAttribute("aria-checked") !== "true";
       setOn(v); b.setAttribute("aria-checked", String(v));

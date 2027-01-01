@@ -101,7 +101,7 @@ function friendsShown(page) {
       // the chip's centre: scan from its town point in the chip's side direction (an), take the middle of the hits
       const pt = await page.evaluate(() => {
         const g = BASEMAP.mapbox().getMapboxMap(), f = g.queryRenderedFeatures({ layers: ["olnu-zk-lbl"] }).find((x) => String(x.properties.k) === "1482"); if (!f) return null;
-        const an = f.properties.an || "bottom", q = g.project(f.geometry.coordinates), d = { bottom: [0, -1], top: [0, 1], left: [1, 0], right: [-1, 0] }[an] || [0, -1], hits = [];
+        const an = f.properties.an || "bottom", q = g.project(f.geometry.coordinates), d = { bottom: [0, -1], top: [0, 1], left: [1, 0], right: [-1, 0], "bottom-left": [1, -0.6], "bottom-right": [-1, -0.6], "top-left": [1, 0.6], "top-right": [-1, 0.6] }[an] || [0, -1], hits = [];
         for (let s = 10; s < 140; s += 3) { const x = q.x + d[0] * s, y = q.y + d[1] * s; if (g.queryRenderedFeatures([[x - 1, y - 1], [x + 1, y + 1]], { layers: ["olnu-zk-lbl"] }).some((h) => String(h.properties.k) === "1482")) hits.push([x, y]); }
         if (!hits.length) return null; const m = hits[Math.floor(hits.length / 2)], cv = g.getCanvas().getBoundingClientRect();
         const ll = __map.containerPointToLatLng([m[0] + cv.left - __map.getContainer().getBoundingClientRect().left, m[1] + cv.top - __map.getContainer().getBoundingClientRect().top]);

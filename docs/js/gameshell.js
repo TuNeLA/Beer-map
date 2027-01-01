@@ -40,6 +40,21 @@
     try { return document.documentElement.classList.contains("olnu-store"); } catch (e2) { return false; }
   }
   function gi(name) { return el("span", { class: "gs-gi", "data-gi": name, "aria-hidden": "true" }); }
+  /* A BUTTON has our own icon (js/pnicons.js), not the emoji of the phone (lane polish, 1 Jan 2027; DESIGN "Emoji are not UI icons"). The name in
+     data-gi / data-gia stays; the class gs-ic takes the emoji away. A name with no icon of ours = only the words. Emoji stay in the game art. */
+  var ICON = { ok: "check", no: "x", again: "refresh", fire: "fire", hand: "hand", point: "hand", up: "hand", mute: "speaker-off", sound: "speaker", play: "play", pause: "pause", right: "chev-right", left: "chev-left",
+    people: "users", cards: "cards", scroll: "rules", trophy: "trophy", flag: "flag", lock: "lock", crown: "crown", thumb: "thumb-up", ask: "help", eyes: "eye", hide: "eye-off", wait: "hourglass", clock: "clock",
+    door: "door", star: "star", phone: "mobile", tv: "tv", night: "moon", mic: "mic", ballot: "vote", spy: "spy", party: "party", scale: "scales", target: "locate", dice: "game" };
+  function btnIcon(b) {
+    var P = window.PNI; if (!P || !P.has) return b;
+    ["data-gi", "data-gia"].forEach(function (a) {
+      var n = ICON[b.getAttribute(a)]; if (!b.hasAttribute(a) || b.querySelector(".gs-pi")) return;
+      b.classList.add("gs-ic"); if (!n || !P.has(n)) return;
+      b.insertAdjacentHTML(a === "data-gi" ? "afterbegin" : "beforeend", P.svg(n, "gs-pi" + (a === "data-gia" ? " end" : "")));
+    });
+    return b;
+  }
+  function icons(root) { if (root) Array.prototype.forEach.call(root.querySelectorAll("button[data-gi], button[data-gia]"), btnIcon); return root; }
 
   var cssDone = false;
   function css() {
@@ -83,7 +98,7 @@
     // the ONE toggle (aria-pressed); it flips the same setting as "Ljud" in the app settings
     toggle: function (cls) {
       var b = el("button", { type: "button", class: cx("gs-sound", cls) });
-      function paint() { var on = sound.on(); b.setAttribute("aria-pressed", String(on)); b.setAttribute("data-gi", on ? "sound" : "mute"); b.textContent = on ? L("Ljud på", "Sound on") : L("Ljud av", "Sound off"); }
+      function paint() { var on = sound.on(); b.setAttribute("aria-pressed", String(on)); b.setAttribute("data-gi", on ? "sound" : "mute"); b.textContent = on ? L("Ljud på", "Sound on") : L("Ljud av", "Sound off"); btnIcon(b); }
       b.addEventListener("click", function () { sound.set(!sound.on()); paint(); if (sound.on()) sound.play("tick"); feel("tap", b); });
       paint();
       return b;
@@ -113,7 +128,7 @@
     });
     panel.appendChild(el("button", { type: "button", role: "menuitem", class: "gs-mi gs-mi-close", text: L("Stäng menyn", "Close the menu"), onclick: function () { set(false); } }));
     bar.appendChild(mb);
-    bar.appendChild(panel);
+    bar.appendChild(icons(panel));
     return bar;
   }
 
@@ -135,7 +150,13 @@
   /* ---------- seats (lobby) ---------- */
   var seen = {};
   function avKey(name) { var h = 0, s = String(name || "?"); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 6; }
-  function avatar(name, cls) { var t = String(name || "?").trim(); return el("span", { class: cx("gs-av", "gs-av-" + avKey(t), cls), "aria-hidden": "true", text: (t.charAt(0) || "?").toUpperCase() }); }
+  // a friend has his or her own face in a game too (lane polish): js/avatar.js paints data-avk as soon as the phone has the character, else the letter stays
+  function avatar(name, cls) {
+    var t = String(name || "?").trim(), i = (t.charAt(0) || "?").toUpperCase(), me = ""; try { me = String(window.PN.getName() || "").trim(); } catch (e) {}
+    var a = el("span", { class: cx("gs-av", "gs-av-" + avKey(t), cls), "aria-hidden": "true", "data-avk": me && me.toLowerCase() === t.toLowerCase() ? "me" : "n||" + t, text: i });
+    try { if (window.AVATAR && window.AVATAR.on()) window.AVATAR.paintEl(a); } catch (e) {}
+    return a;
+  }
   // list = [{k, name, host, me, ready, done, off, cls}]; o = {key, min, cls, seatCls, host (I host: a haptic when somebody joins), onRemind}
   function seats(list, o) {
     o = o || {};
@@ -326,7 +347,7 @@
   function main(text, onClick, cls, attrs) { return el("button", Object.assign({ type: "button", class: cx("gs-main", cls), text: text, onclick: onClick }, attrs || {})); }
   function sec(text, onClick, cls, attrs) { return el("button", Object.assign({ type: "button", class: cx("gs-sec", cls), text: text, onclick: onClick }, attrs || {})); }
 
-  PN.gameshell = { css: css, gi: gi, el: el, L: L, reduced: reduced, store: store, feel: feel, sound: sound, topBar: topBar, rail: rail, phaseOf: phaseOf,
+  PN.gameshell = { css: css, gi: gi, icons: icons, btnIcon: btnIcon, ICON: ICON, el: el, L: L, reduced: reduced, store: store, feel: feel, sound: sound, topBar: topBar, rail: rail, phaseOf: phaseOf,
     seats: seats, avatar: avatar, wait: wait, count: count, timer: timer, reveal: reveal, forget: forget, plan: plan, podium: podium, titles: titles,
     results: results, main: main, sec: sec };
 })();

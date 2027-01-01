@@ -330,11 +330,12 @@
     if (!n && o) n = o;
     return n > 99 ? "99+" : String(Math.max(1, n));
   }
-  function countBadge(ops, parts, cx, cy, p, hi) {
+  // left (lane polish) = on the other side of the disc: a row of friends of the bar beside it stands on the right (js/bordet.js numberSide)
+  function countBadge(ops, parts, cx, cy, p, hi, left) {
     // pf01: the badge counts PEOPLE at the bar → a small people glyph before the number (never read as "drinks")
     // The left edge stays where it was (top-right of the disc); the badge grows to the right only (owner: "no long pills").
     var t = countText(p), lv = BADGE[p.l || 0] || BADGE[0], h = 20, fs = 13, gw = 10, tws = Math.ceil(tw(t, fs, 700));   // map M2: x 0.75–1 by zoom
-    var w0 = Math.max(h, tws + 9), w = Math.max(h, tws + gw + 7), x = Math.round(cx - Math.min(w0, 19) / 2),   /* M2: left edge as with the 19 px badge */ y = Math.round(cy - h / 2), cx0 = x + (w - (gw + 1 + tws)) / 2;
+    var w0 = Math.max(h, tws + 9), w = Math.max(h, tws + gw + 7), x = Math.round(left ? cx + Math.min(w0, 19) / 2 - w : cx - Math.min(w0, 19) / 2),   /* M2: left edge as with the 19 px badge */ y = Math.round(cy - h / 2), cx0 = x + (w - (gw + 1 + tws)) / 2;
     if (lv.outer) rrect(ops, x - 2.5, y - 2.5, w + 5, h + 5, h / 2 + 2.5, { fill: lv.outer, sh: true });
     rrect(ops, x - 1, y - 1, w + 2, h + 2, h / 2 + 1, { fill: K.edge, sh: !lv.outer });   // maplight: no green edge (friends = faces beside the disc)
     rrect(ops, x, y, w, h, h / 2, { fill: lv.b });
@@ -455,8 +456,9 @@
       if (extra.stammis) badge(ops, -bo, bo, bd, K.foam, "house", K.ink, { ring: K.amber });
       return { ops: ops, parts: parts };
     }
-    if (king) { crown(ops, -r * 0.45, -r + 3, 14); parts.push({ sel: ".cm-king", bb: [-r - 4, -r - 9, 2, -r + 3] }); }
-    if (s.p && !s.p.q) countBadge(ops, parts, r * 0.78, -r * 0.78, s.p, true);
+    var side = extra.cl ? -1 : 1;   // the crown and the number change places together
+    if (king) { crown(ops, -side * r * 0.45, -r + 3, 14); parts.push({ sel: ".cm-king", bb: side > 0 ? [-r - 4, -r - 9, 2, -r + 3] : [-2, -r - 9, r + 4, -r + 3] }); }
+    if (s.p && !s.p.q) countBadge(ops, parts, side * r * 0.78, -r * 0.78, s.p, true, side < 0);
     else if (s.p && s.p.f && !hasF) badge(ops, r * 0.78, -r * 0.78, 14, K.green, "person", K.greenInk);   // gw: < 3 people = no number; a friend keeps the dot
     // lane people: my friends here = a row of faces 2 px under the disc (or above it, extra.up: another bar stands in the way below)
     if (hasF) friendRow(ops, parts, extra.up ? -r - 12 : r + 3, faces, extra.more | 0, extra);

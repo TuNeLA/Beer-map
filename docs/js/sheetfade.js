@@ -15,7 +15,7 @@
   "use strict";
   var W = window, D = document;
   var TOP = 16, BOT = 28;
-  var AREAS = [["#sheet-body", true], [".olnu-sheet .leaflet-popup-content", false]];
+  var AREAS = [["#sheet-body", true], [".olnu-sheet .leaflet-popup-content", false], [".bmp-body", false]];   // .bmp-body = "Vilken öl?" after ÖL! (js/beerlib-pick.js)
   var SOLID = ".sheet-foot, [data-sheet-foot], .wh-foot";   // .wh-foot = the fixed "Hemma eller annan plats" row of the where-sheet (lane d-beer)
   var FLOAT = ".gpg-bar, .gg-sticky";
   var raf = 0, dirty = true, feet = W.WeakMap ? new WeakMap() : null, heads = W.WeakMap ? new WeakMap() : null;
@@ -111,7 +111,7 @@
   function soon() { if (!raf) raf = (W.requestAnimationFrame || setTimeout)(sync); }
   function changed() { dirty = true; soon(); }
   function later() { changed(); [120, 400, 900].forEach(function (ms) { setTimeout(changed, ms); }); }
-  function isArea(n) { return !!(n && n.nodeType === 1 && (n.id === "sheet-body" || (n.classList && n.classList.contains("leaflet-popup-content")))); }
+  function isArea(n) { return !!(n && n.nodeType === 1 && (n.id === "sheet-body" || (n.classList && (n.classList.contains("leaflet-popup-content") || n.classList.contains("bmp-body"))))); }
 
   D.addEventListener("scroll", function (e) { if (isArea(e.target)) soon(); }, { capture: true, passive: true });
   D.addEventListener("click", function () { later(); }, { capture: true, passive: true });   // a fold opens, a tab changes: the height changes

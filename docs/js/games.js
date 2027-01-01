@@ -1123,7 +1123,7 @@
     // blek (T13-13): "Kvällens spår" row for the Ikväll menu (pnikv.js, like GAMEINVITE.ikvRow): row(icon, title, sub, fn), closeThen(fn)
     ikvRow: function (row, closeThen) {
       if (!on() || !A.authed()) return null;
-      return row("game", T("trTitle"), T("ikvSub"), closeThen ? closeThen(openMe) : openMe);
+      return row("spy", T("trTitle"), T("ikvSub"), closeThen ? closeThen(openMe) : openMe);
     },
     // "Hemma" in the Ikväll status counts for the home mission (no drink needed, 0565). Caller: pnui setIkv (coordinator).
     markHome: function () { if (on()) call("game_home").then(function () { setTimeout(function () { load(true); }, 1200); }); },

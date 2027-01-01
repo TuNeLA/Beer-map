@@ -134,7 +134,9 @@
   function revHTML(r) {
     var nm = r.name || tl("Någon", "Someone"), ini = (Array.from(String(nm).trim())[0] || "?").toUpperCase();
     var state = r.status === "hidden" ? '<p class="st">' + esc(tl("Dold i väntan på granskning.", "Hidden until we have checked it.")) + "</p>" : "";
-    return '<div class="bl-rev" data-bl-rev="' + esc(r.id) + '"><span class="bl-av' + (r.known ? " fr" : "") + '" aria-hidden="true">' + esc(ini) + "</span><div>" +
+    var P = window.PN && window.PN.pnav;   // lane polish: somebody I know has the same face here as everywhere else; the letter is only for people I do not know
+    return '<div class="bl-rev" data-bl-rev="' + esc(r.id) + '">' + (r.known && r.name && P ? P.html({ name: r.name, known: true, me: !!r.mine, myName: r.name }, 40) :
+      '<span class="bl-av' + (r.known ? " fr" : "") + '" aria-hidden="true">' + esc(ini) + "</span>") + "<div>" +
       '<div class="nm">' + esc(nm) + " " + (r.stars ? H.starsHTML(r.stars | 0, true) : "") + "<small>" + esc(ago(r.at)) + "</small></div><p>" + esc(r.body) + "</p>" + state +
       (r.mine ? '<button type="button" class="bl-slink" data-bl-rm="' + esc(r.id) + '">' + esc(tl("Ta bort mitt omdöme", "Remove my review")) + "</button>" : "") + "</div>" +
       (r.mine ? "<span></span>" : '<button type="button" class="bl-flag" data-bl-flag="' + esc(r.id) + '" aria-label="' + esc(tl("Anmäl omdöme", "Report review")) + '">' + ic("flag") + "</button>") + "</div>";
@@ -318,9 +320,9 @@
     });
   }
   function pickHTML(t, i) {
-    var ini = (Array.from(String(t.name).trim())[0] || "?").toUpperCase();
-    return '<button type="button" class="bl-pick" role="checkbox" aria-checked="false" data-i="' + i + '"' + (t.grp ? ' data-g="1"' : "") + '><span class="bl-av' + (t.grp ? " grp" : " fr") + '" aria-hidden="true">' +
-      (t.grp ? ic("users") : esc(ini)) + "</span><span><b>" + esc(t.name) + "</b><small>" + esc(t.grp ? tl("Grupp", "Group") : tl("Vän", "Friend")) + '</small></span><span class="bl-ck">' + ic("check") + "</span></button>";
+    var ini = (Array.from(String(t.name).trim())[0] || "?").toUpperCase(), P = W.PN && W.PN.pnav;
+    return '<button type="button" class="bl-pick" role="checkbox" aria-checked="false" data-i="' + i + '"' + (t.grp ? ' data-g="1"' : "") + ">" + (!t.grp && P ? P.html({ name: t.name, key: t.key, g: t.group_id, known: true }, 40) :
+      '<span class="bl-av' + (t.grp ? " grp" : " fr") + '" aria-hidden="true">' + (t.grp ? ic("users") : esc(ini)) + "</span>") + "<span><b>" + esc(t.name) + "</b><small>" + esc(t.grp ? tl("Grupp", "Group") : tl("Vän", "Friend")) + '</small></span><span class="bl-ck">' + ic("check") + "</span></button>";
   }
   function tipPaint(el, b, list) {
     var DM = W.DM, canSend = !!(DM && DM.tipBeer);

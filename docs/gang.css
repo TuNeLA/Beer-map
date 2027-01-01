@@ -6,6 +6,7 @@
 .hx-chip.gg-chip.t-vart,.hx-chip.gg-chip.t-mt{color:var(--on-amber);background:var(--amber);border-color:var(--amber);font-weight:700}
 
 /* ---------- Chat long-press menu ---------- */
+.cm-pick.gg-pickq .pi{width:18px;height:18px;margin-right:6px;vertical-align:-.25em}
 .cm-pick.gg-pickq{width:auto;border-radius:var(--r-xl);padding:0 10px;font-size:var(--fs-14);font-weight:700;font-family:var(--body);color:var(--gold);
   border-left:1px solid var(--line-soft);border-radius:0 var(--r-xl) var(--r-xl) 0;white-space:nowrap}
 

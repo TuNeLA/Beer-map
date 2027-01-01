@@ -132,4 +132,4 @@ body:has(#sk-banner:not([hidden])) .dl-cap:not(.af-med-cap),body:has(#fm-banner:
 .sk-banner,.fm-banner{bottom:calc(var(--dock-h,180px) + 24px)}
 body.chief-on .sk-banner,body.sk-on .fm-banner,body.chief-on:not(.sk-on) .fm-banner{bottom:calc(var(--dock-h,180px) + 88px)}
 body.chief-on.sk-on .fm-banner{bottom:calc(var(--dock-h,180px) + 152px)}
-body:has(.bp-strip:not([hidden])) .sk-banner,body:has(.bp-strip:not([hidden])) .fm-banner{visibility:hidden}
+body:has(.bp-strip:not([hidden])) .sk-banner,body:has(.bp-strip:not([hidden])) .fm-banner,body:has(.bp-strip.bmp:not([hidden])) :is(.ticker,#rally){visibility:hidden}   /* lane polish: "Vilken öl?" stands on the LIVE line: half of it looked out over the edge */
