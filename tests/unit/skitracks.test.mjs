@@ -24,7 +24,7 @@ test("under the houses, and never in the colour of a bar", async () => {
   (src.match(/"#[0-9a-f]{6}"/g) || []).forEach((c) => assert.ok(parseInt(c.slice(6, 8), 16) >= parseInt(c.slice(2, 4), 16), c + ": cool white, blue is not less than red"));
 });
 test("a lamp for about every 40 m of a lit track, 4 m beside it, also round a corner", async () => {
-  const { K } = await app(J10), o = [15.2, 60.16], at = (x, y) => [o[0] + x / kx, o[1] + y / 111320], l = K._lamps([at(0, 0), at(100, 0), at(100, 100), at(250, 100)]); assert.equal(l.length, 9); assert.ok(d(l[0], at(20, -4)) < 0.5, "to the right of the way"); for (let i = 1; i < l.length; i++) assert.ok(d(l[i], l[i - 1]) < 46 && d(l[i], l[i - 1]) > 22);
+  const { K } = await app(J10), o = [15.2, 60.16], at = (x, y) => [o[0] + x / kx, o[1] + y / 111320], way = [at(0, 0), at(100, 0), at(100, 100), at(250, 100)], l = K._lamps(way, 4); assert.ok(d(K._lamps(way, 0)[0], at(20, 0)) < 0.5, "from far away: on the line"); assert.equal(l.length, 9); assert.ok(d(l[0], at(20, -4)) < 0.5, "to the right of the way"); for (let i = 1; i < l.length; i++) assert.ok(d(l[i], l[i - 1]) < 46 && d(l[i], l[i - 1]) > 22);
 });
 test("the data: 27 pieces near Ludvika, 6 km of them lit; nothing in it says open or closed", () => {
   const T = J.towns.ludvika; assert.equal(T.length, 27); const km = (f) => T.filter(f).reduce((s, x) => s + x.l.reduce((q, p, i) => q + (i ? d(p, x.l[i - 1]) : 0), 0), 0) / 1000; assert.ok(Math.abs(km((x) => x.lit) - 6.4) < 0.3); assert.ok(km(() => true) > 15);
