@@ -276,6 +276,7 @@ run a2ui       $B a2ui-pw.js       # lane a2ui: toast system, one row + divider,
 run c3chat     $B c3chat-pw.js     # lane c3chat: DM list fills the sheet, voice bubble edge, DM header avatar, avatar tap = profile card, Truppen plain time field + fixed sheet height
 run friends2   $B friends2-pw.js   # lane friends2: I-90 Vänner rows full width + real avatars, I-89 card friend button centred, I-91 DM header = profile card
 run figure     $B figure-pw.js     # lane figure (owner 1 Jan 2027, customisable character and clothes): the whole person on my profile, a friend's page, the group page and the editor; the wave; Gruppbild (privacy); store; speed
+run figwide $B figwide-pw.js
 run figure-wk $B figure-pw.js profile,still,none,friend,group,editor wk   # the same in WebKit (iPhone 13 Pro Max)
 run profile    $B profile-pw.js    # lane profile (owner 13 Dec): ONE person page from Vänner, Medlemmar, chat, Folk här, map pin, Inkorg, my top-list row; privacy levels friend / group mate / stranger / blocked / me / gone / old server
 run b1people   $B b1people-pw.js   # lane b1people: Blockerade row, one fold style, unblock opens the DM, mute bell state, profile card, group top card + chat card
