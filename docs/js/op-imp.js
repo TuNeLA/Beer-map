@@ -82,7 +82,7 @@
     function forgot() {
       K.screen({ cls: "op-forgot", busy: true, main: [K.el("h1", { class: "op-q", text: L("Vem har glömt?", "Who forgot?") }), K.people({ big: true, on: function (i) {
         var h = K.hold({ face: face(i), small: true, ms: 5000 });
-        K.screen({ cls: "op-pass", busy: true, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "48,42,36,30", lines: 1 })])]), h], foot: [K.main(L("Klart", "Done"), draw)] });
+        K.screen({ cls: "op-pass", busy: true, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "48,42,36,30,26,22", lines: 1 })])]), h], foot: [K.main(L("Klart", "Done"), draw)] });
       } })], foot: [K.sec(L("Tillbaka", "Back"), draw)] });
     }
     function vote() { K.s.phase = "who"; K.save(); K.count({ word: L("PEKA!", "POINT!"), sub: L("Alla pekar samtidigt på den som bluffar", "Everybody points at the bluffer, all at once"), on: draw }); }
@@ -96,7 +96,7 @@
         if (hit) set("guess"); else finish(false, false);
       });
       go.style.visibility = sub.style.visibility = "hidden"; v.textContent = ". . ."; sub.textContent = hit ? F(L("Sista chansen! {0} gissar ordet, högt.", "Last chance! {0} guesses the word, out loud."), K.nm(s.out)) : L("Ni pekade på fel person.", "You pointed at the wrong person.");
-      K.screen({ cls: "op-outs", busy: true, main: [p(L("Ni pekar på", "You point at"), "op-kick"), K.av(s.out, "big op-avx"), K.big(K.nm(s.out), { cls: "op-st", fit: "52,46,40,34", lines: 1 }), v, sub], foot: [go] });
+      K.screen({ cls: "op-outs", busy: true, main: [p(L("Ni pekar på", "You point at"), "op-kick"), K.av(s.out, "big op-avx"), K.big(K.nm(s.out), { cls: "op-st", fit: "52,46,40,34,28", lines: 1 }), v, sub], foot: [go] });
       var show = function () {
         v.textContent = hit ? L("är impostern!", "is the imposter!") : L("är oskyldig!", "is innocent!"); v.classList.add(hit ? "good" : "bad", "on"); K.root.classList.add(hit ? "op-good" : "op-bad"); go.style.visibility = sub.style.visibility = "visible";
         if (!quick) { K.buzz(hit ? [40, 60, 40, 60, 160] : [200]); K.tone(hit ? [[523, 0, 0.14], [659, 0.13, 0.14], [784, 0.26, 0.3]] : [[330, 0, 0.25, 0.6], [233, 0.24, 0.5, 0.6]]); }

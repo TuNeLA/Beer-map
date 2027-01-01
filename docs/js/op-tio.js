@@ -26,7 +26,7 @@
       K.began(K.s.n); K.save(); draw();
     }
     function cur() { return K.s.t[K.s.at]; }
-    function who(i) { return el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "44,38,32,28", lines: 1 })]); }
+    function who(i) { return el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]); }
     function sub() { return K.s.n ? F(L("Runda {0} av {1}", "Round {0} of {1}"), K.s.r + 1, ROUNDS) : L("Runda 1", "Round 1"); }
     function sReady(note) {
       var s = K.s, first = s.r === 0 && s.at === 0;

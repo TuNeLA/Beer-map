@@ -70,8 +70,8 @@ html.op-on body #toasts { z-index: 2600 !important; }
 [data-gi="an0"]::before { content: "🦊"; } [data-gi="an1"]::before { content: "🦉"; } [data-gi="an2"]::before { content: "🐻"; } [data-gi="an3"]::before { content: "🐸"; } [data-gi="an4"]::before { content: "🐰"; }
 [data-gi="an5"]::before { content: "🦔"; } [data-gi="an6"]::before { content: "🦢"; } [data-gi="an7"]::before { content: "🐷"; } [data-gi="an8"]::before { content: "🐿️"; } [data-gi="an9"]::before { content: "🐭"; }
 .op-to { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); width: 100%; }
-.op-toname { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); max-width: 100%; }
-.op-toname .op-big { width: auto; font-family: var(--ds-stencil); font-weight: 400; white-space: nowrap; }
+.op-toname { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); width: 100%; }
+.op-toname .op-big { width: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--ds-stencil); font-weight: 400; white-space: nowrap; }
 .op-people { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .op-pers { display: flex; align-items: center; gap: var(--sp-3); min-height: 76px; min-width: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-lg); border: 1px solid var(--op-veil2); background: var(--op-veil); color: var(--ds-text); text-align: left; transition: transform var(--m-2) var(--e-std); }
 .op-pers:active { transform: scale(.97); } .op-pers:disabled { opacity: .35; }
@@ -116,6 +116,13 @@ html.op-on body #toasts { z-index: 2600 !important; }
 @keyframes op-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .op-in1 { animation: op-in var(--m-5) var(--e-in) both; }
 @keyframes op-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* a small phone, many people or a long card: closer together, without the upside-down copy (js/onephone.js fit()) */
+.op-meas * { animation: none !important; }
+.op-tight .op-main { gap: var(--sp-2); padding-top: 0; padding-bottom: var(--sp-2); } .op-tight .op-flip { display: none; }
+.op-tight .op-hold { min-height: 200px; } .op-tight .op-print { height: 92px; } .op-tight .op-print svg { width: 44px; height: 44px; }
+.op-tight .op-people { gap: 8px; } .op-tight .op-people .op-pers { min-height: 52px; } .op-tight .op-people.tall .op-pers { min-height: 104px; padding: var(--sp-2); gap: 4px; }
+.op-tight .op-ranks { gap: 4px; } .op-tight .op-rk { min-height: 44px; padding: 0 var(--sp-3); } .op-tight .op-rk .op-avs { width: 32px; height: 32px; font-size: var(--fs-18); } .op-tight .op-rk > span:nth-child(3) { white-space: nowrap; }
 
 /* panels */
 .op-ask { position: absolute; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .62); animation: op-fade var(--m-4) var(--e-in) both; }
@@ -165,7 +172,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 
 /* Heta potatisen (js/op-potatis.js). The colours of the potato and of the kitchen for the five heat steps; --po-1 body, --po-2 shade */
 :root { --po-ink: #2a1410; --po-eye: #fffaf0; --po-drop: #a9dcff; --po-tongue: #ff8a7a; --po-flame: #ff8a1f; --po-flame2: #ffd84d; --mo-1: #e8c766; --mo-2: #f6dd8c; --mo-ink: #4a2410; --mo-bu: #fff0a6; --mo-bu2: #ffd94a; }
-.op-pot { --po-1: #c9b062; --po-2: #9c8440; display: block; width: min(56vw, 230px); flex: 0 1 auto; min-height: 0; } .op-pot svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .4)); }
+.op-pot { --po-1: #c9b062; --po-2: #9c8440; display: block; width: 100%; flex: 0 1 min(57vw, 234px); min-height: 92px; } .op-pot svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .4)); }
 .op-pot.h2 { --po-1: #e6b666; --po-2: #bd8a3e; } .op-pot.h3 { --po-1: #f0a24a; --po-2: #c66f2a; } .op-pot.h4 { --po-1: #f07c3c; --po-2: #bb4a22; } .op-pot.h5 { --po-1: #ec4a32; --po-2: #a32317; }
 .po-b { fill: var(--po-1); } .po-s { fill: var(--po-2); opacity: .8; } .po-d { fill: var(--po-2); } .po-hi { fill: var(--po-eye); opacity: .45; } .po-ck { fill: var(--sn-red); opacity: 0; }
 .po-b, .po-s, .po-d { transition: fill var(--m-7) var(--e-std); }
@@ -179,7 +186,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-pot.beat svg { animation: po-beat var(--m-5) var(--e-pop); } .op-pot.h5.beat svg { animation: po-shake var(--m-5) var(--e-io); }
 @keyframes po-beat { 40% { transform: scale(1.06); } } @keyframes po-shake { 20% { transform: translate(-5px, 2px) rotate(-4deg) scale(1.05); } 60% { transform: translate(6px, -2px) rotate(4deg) scale(1.07); } }
 .op-cat .op-main { gap: var(--sp-5); }
-.op.op-hot { transition: background-color var(--m-7) var(--e-std); } .op-hot .op-main { justify-content: space-evenly; padding-top: var(--sp-6); padding-bottom: var(--sp-6); } .op-hot .op-pot { width: min(70vw, 300px); }
+.op.op-hot { transition: background-color var(--m-7) var(--e-std); } .op-hot .op-main { justify-content: space-evenly; padding-top: var(--sp-6); padding-bottom: var(--sp-6); } .op-hot .op-pot { flex-basis: min(72vw, 306px); }
 .op.op-hot.h1 { --sn-a: #5a5220; --sn-b: #2c270f; --op-base: #14120a; } .op.op-hot.h2 { --sn-a: #855318; --sn-b: #3d240c; } .op.op-hot.h3 { --sn-a: #ad4a17; --sn-b: #55200c; } .op.op-hot.h4 { --sn-a: #c43a16; --sn-b: #74190c; --op-base: #2a0805; } .op.op-hot.h5 { --sn-a: #dc2a18; --sn-b: #9c120c; --op-base: #4a0705; }
 .op-hotp { margin: 0; font: 400 var(--fs-28)/1.1 var(--ds-stencil); }
 .op-twist { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--sp-4); border-radius: var(--r-pill); background: var(--ds-amber); color: var(--ds-on-amber); font: 700 var(--fs-18)/1.2 var(--ds-sans); }
@@ -215,7 +222,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 
 /* Tjugan (js/op-tjugan.js): the thing stands on a banknote, twice, so both sides of the table can read it */
 .op-auc .op-main { justify-content: space-evenly; gap: var(--sp-3); }
-.op-bill { width: 100%; box-sizing: border-box; flex: 0 1 auto; min-height: 250px; display: flex; align-items: center; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-xl); color: var(--sn-ink); background: var(--sn-bill); border: 8px solid var(--sn-bill); outline: 3px solid var(--sn-bill2); outline-offset: -14px;
+.op-bill { width: 100%; box-sizing: border-box; flex: 0 0 auto; min-height: min(250px, 30vh); display: flex; align-items: center; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-xl); color: var(--sn-ink); background: var(--sn-bill); border: 8px solid var(--sn-bill); outline: 3px solid var(--sn-bill2); outline-offset: -14px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, .45); background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .55), transparent 62%), repeating-linear-gradient(115deg, rgba(79, 174, 120, .22) 0 2px, transparent 2px 9px); }
 .op-bill .op-flip { opacity: .5; } .op-bill .op-both { gap: var(--sp-3); position: relative; } .op-bill .op-both::before { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; border-top: 2px dashed var(--sn-bill2); }
 .op-purse { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; width: 100%; } .op-purse > div { flex: 1 1 0; min-width: 52px; max-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: var(--r-md); background: var(--op-veil); }

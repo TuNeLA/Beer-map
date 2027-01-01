@@ -70,7 +70,7 @@
       var g = K.s.g, grid = el("div", { class: "op-nums six", role: "group", "aria-label": L("Hur mycket?", "How much?") });
       for (var k = 0; k <= TOP; k++) grid.appendChild(one(k));
       function one(x) { return el("button", { type: "button", class: "op-num", "data-n": x, disabled: x > max(g, i) || null, text: String(x), onclick: K.guard(function () { buy(i, x); }) }); }
-      K.screen({ cls: "op-auc3", busy: true, title: K.tx(cat().t), sub: thing(g.deck[g.at]), main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "44,38,32,28", lines: 1 })]), el("h1", { class: "op-q", text: L("Hur många fingrar?", "How many fingers?") }), grid], foot: [K.sec(L("Fel person", "Wrong person"), function () { set("who"); })] });
+      K.screen({ cls: "op-auc3", busy: true, title: K.tx(cat().t), sub: thing(g.deck[g.at]), main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(K.nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]), el("h1", { class: "op-q", text: L("Hur många fingrar?", "How many fingers?") }), grid], foot: [K.sec(L("Fel person", "Wrong person"), function () { set("who"); })] });
     }
     function buy(i, x) { var s = K.s, t = thing(s.g.deck[s.g.at]); snap(); if (!sell(s.g, i, x)) return; s.phase = "show"; s.told = F(L("{0}: {1} för {2}", "{0}: {1} for {2}"), K.nm(i), t, kr(x)); K.save(); sold(i, t, kr(x)); }
     function sold(i, t, how) {   // the hammer: a second that belongs to the one who got it

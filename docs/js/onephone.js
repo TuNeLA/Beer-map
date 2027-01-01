@@ -112,12 +112,15 @@
   function noShake(e) { e.stopImmediatePropagation(); }
   // our step in the back stack: sheetnav.js layer() owns the history in the next release; today's app has no layer yet, so there the
   // game makes its own step like js/forfest.js does
+  var back = false, again = false;   // back = our own history.back() is on its way; a game that opens in that moment waits for it
   function pushNav() {
     if (nav || !st) return;
+    if (back) { again = true; return; }
     if (W.SHEETNAV && W.SHEETNAV.layer) { nav = W.SHEETNAV.layer(onBack, "onephone"); return; }
     var H = W.history; try { H.pushState({ op: 1 }, ""); nav = { own: true }; } catch (e) {}
   }
   W.addEventListener("popstate", function () {
+    if (back) { back = false; if (again) { again = false; pushNav(); } return; }
     if (!nav || !nav.own) return;
     var H = W.history; if (H.state && H.state.op) return;
     nav = null;
@@ -126,7 +129,7 @@
   function popNav() {
     var n = nav; nav = null; if (!n) return;
     if (n.done) { n.done(); return; }
-    var H = W.history; try { if (H.state && H.state.op) H.back(); } catch (e) {}
+    var H = W.history; try { if (H.state && H.state.op) { back = true; H.back(); } } catch (e) { back = false; }
   }
   // true = stay open
   function onBack() {
@@ -194,16 +197,29 @@
     return S().topBar({ title: o.title || g.name, sub: o.sub || "", onBack: onBack, backLabel: L("Tillbaka", "Back"),
       chip: o.chip === false || !t ? null : { text: F(L("{0} spelare", "{0} players"), t.n) }, menu: menu, cls: { bar: "op-top", back: "op-back", menuBtn: "op-mb" } });
   }
-  // text as big as the box allows: data-fit = "56,48,40,34" (px), one after the other until it fits in width and data-lines
+  // text as big as the box allows: data-fit = "56,48,40,34" (px): the largest that fits in width and data-lines. Is the screen still too
+  // high (a small phone, eight people, a long name)? Then the largest texts go down one step at a time. Last: the class op-tight (closer
+  // together, no upside-down copy), and the same again. So no game screen scrolls and no button is cut (games-pw.js "small").
   function fit() {
-    if (!root) return;
-    Array.prototype.forEach.call(root.querySelectorAll("[data-fit]"), function (n) {
-      var sizes = n.getAttribute("data-fit").split(","), lines = +n.getAttribute("data-lines") || 3;
-      for (var i = 0; i < sizes.length; i++) {
-        n.style.fontSize = sizes[i] + "px";
-        if (n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= Math.ceil(lines * sizes[i] * 1.14) + 2) break;
+    if (!root || root.hidden) return;
+    root.classList.remove("op-tight"); root.classList.add("op-meas");   // op-meas: a text that is sliding in must not count as too low
+    if (!fitAll()) { root.classList.add("op-tight"); fitAll(); }
+    root.classList.remove("op-meas");
+  }
+  function fitAll() {
+    var m = root.querySelector(".op-main"), l = Array.prototype.map.call(root.querySelectorAll("[data-fit]"), function (n) {
+      var x = { n: n, s: n.getAttribute("data-fit").split(",").map(Number), i: 0 }, lines = +n.getAttribute("data-lines") || 3;
+      for (;; x.i++) {
+        n.style.fontSize = x.s[x.i] + "px";
+        if (x.i >= x.s.length - 1 || n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= Math.ceil(lines * x.s[x.i] * 1.14) + 2) return x;
       }
     });
+    while (m && m.scrollHeight > m.clientHeight + 1) {
+      var can = l.filter(function (x) { return x.i < x.s.length - 1; }), top = Math.max.apply(null, can.map(function (x) { return x.s[x.i]; }).concat([0]));
+      if (!can.length) return false;
+      can.forEach(function (x) { if (x.s[x.i] === top) { x.i++; x.n.style.fontSize = x.s[x.i] + "px"; } });
+    }
+    return true;
   }
   function big(text, o) { o = o || {}; return el(o.tag || "h1", { class: "op-big" + (o.cls ? " " + o.cls : ""), "data-fit": o.fit || "56,50,44,38,34,30", "data-lines": String(o.lines || 3), text: text }); }
   // the phone lies on the table: the text stands twice, one for each side (like a playing card)
@@ -283,7 +299,7 @@
     function hide() { clearTimeout(t); clearTimeout(t2); t = t2 = null; if (!on) return; on = false; paint(); if (seen && o.seen) { var f = o.seen; o.seen = null; f(); } }
     function show() {
       on = true; if (!b.classList.contains("broken")) { b.classList.add("broken"); tone([[2400, 0, 0.05, 0.4, "square", 700]]); if (o.broke) o.broke(); }
-      paint(); fit(); buzz(14); t2 = setTimeout(hide, ms); setTimeout(function () { if (on) seen = true; }, 250);
+      paint(); buzz(14); t2 = setTimeout(hide, ms); setTimeout(function () { if (on) seen = true; }, 250);
     }
     function down(e) { if (e && e.cancelable) e.preventDefault(); if (on || t) return; t = setTimeout(function () { t = null; show(); }, 150); }
     b.addEventListener("pointerdown", down);
@@ -301,7 +317,7 @@
     var names = st.s && st.s.names, go = main(o.done || L("Klar, skicka vidare", "Done, pass it on"), function () { o.onDone(); }, { disabled: !o.open || null, "data-gia": o.last ? null : "right" });
     var kick = o.kick || (names ? (o.first ? L("Den här är till", "This one is for") : L("Ge telefonen till", "Give the phone to")) : o.first ? L("Du som håller i telefonen är", "You who hold the phone are") : L("Skicka till vänster. Du är", "Pass it to the left. You are"));
     var h = hold({ face: o.face, ms: o.ms, open: o.open, broke: o.broke, seen: function () { go.disabled = false; } });
-    screen({ cls: "op-pass", busy: true, sub: o.sub, main: [el("div", { class: "op-to" }, [p(kick, "op-kick"), el("div", { class: "op-toname" }, [av(o.i, "op-avl"), big(nm(o.i), { fit: "48,42,36,30", lines: 1 })])]), h,
+    screen({ cls: "op-pass", busy: true, sub: o.sub, main: [el("div", { class: "op-to" }, [p(kick, "op-kick"), el("div", { class: "op-toname" }, [av(o.i, "op-avl"), big(nm(o.i), { fit: "48,42,36,30,26,22", lines: 1 })])]), h,
       o.redo ? el("button", { type: "button", class: "op-link", text: L("Var sigillet redan brutet? Dela om", "Was the seal broken already? Deal again"), onclick: guard(o.redo) }) : null], foot: [go].concat(o.more || []) });
     secret = h.hide;
   }

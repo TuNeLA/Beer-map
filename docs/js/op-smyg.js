@@ -82,7 +82,7 @@
         foot: [K.main(L("Jag lyckades!", "I did it!"), won, { "data-gi": "target" }), K.sec(L("Jag blev genomskådad", "Somebody saw through me"), seen), el("div", { class: "op-row" }, [K.sec(L("Glömt uppdraget?", "Forgot it?"), forgot), K.sec(L("Avsluta och avslöja", "End and reveal"), finish)])] });
     }
     function pickOne(q, on, skip) { var s = K.s, no = s.gone.map(function (g, i) { return g ? i : -1; }).filter(function (i) { return i >= 0; }).concat(skip || []); K.screen({ cls: "op-spick", busy: true, chip: false, main: [el("h1", { class: "op-q", text: q }), K.people({ big: true, skip: no, on: on })], foot: [K.sec(L("Tillbaka", "Back"), home)] }); }
-    function shown(i, kids, foot) { K.screen({ cls: "op-sshow", busy: true, chip: false, main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "44,38,32,28", lines: 1 })]), p(L("Uppdraget var", "The mission was"), "op-kick"), K.big(text(i), { fit: "40,34,30,26", lines: 4, tag: "h2" })].concat(kids), foot: foot }); }
+    function shown(i, kids, foot) { K.screen({ cls: "op-sshow", busy: true, chip: false, main: [el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "44,38,32,28,24,22", lines: 1 })]), p(L("Uppdraget var", "The mission was"), "op-kick"), K.big(text(i), { fit: "40,34,30,26", lines: 4, tag: "h2" })].concat(kids), foot: foot }); }
     function won() {
       pickOne(L("Vem lyckades?", "Who did it?"), function (i) {
         var b = K.s.tgt[i];
@@ -101,7 +101,7 @@
     }
     function forgot() {
       pickOne(L("Vem har glömt?", "Who forgot?"), function (i) {
-        K.screen({ cls: "op-pass", busy: true, chip: false, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
+        K.screen({ cls: "op-pass", busy: true, chip: false, main: [el("div", { class: "op-to" }, [p(L("Ge telefonen till", "Give the phone to"), "op-kick"), el("div", { class: "op-toname" }, [K.av(i, "op-avl"), K.big(nm(i), { fit: "48,42,36,30,26,22", lines: 1 })])]), K.hold({ face: face(i), small: true, ms: 9000 })], foot: [K.main(L("Klart", "Done"), home)] });
       });
     }
     function people() {   // somebody goes home, somebody comes late
