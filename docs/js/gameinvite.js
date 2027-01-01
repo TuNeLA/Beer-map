@@ -24,6 +24,9 @@
 (function () {
   "use strict";
   var W = window, A = null, off = false, authed = false, busy = false, lastPoll = 0;
+  // A forced ask (a push came, the app was opened from a notice) while the map poll is on its way: that answer can be older than
+  // the invite, so poll() asks once more after it. It was dropped before: the pop-up came up to 20 s late.
+  var flight = null, again = null;
   var POLL_MS = 20000, SEEN = "olnu.gi.seen", NOS = "olnu.gi.no", SKIP_MS = 120000, POP_MS = 12000;
   var skipRoom = {}, offered = {}, banHide = {}, reqSeen = {}, lastList = [];
   var S = {
@@ -297,9 +300,6 @@
     if (!document.body.classList.contains("gi-on")) document.body.classList.add("gi-on");
   }
 
-  // A forced ask (a push came, the app was opened from a notice) while the map poll is on its way: that answer can be older than
-  // the invite, so ask once more after it. It was dropped before: the pop-up came up to 20 s late.
-  var flight = null, again = null;
   function poll(force) {
     if (!A || !A.rpc || off || !authed || A.LIVE === false || document.hidden) return Promise.resolve(null);
     if (busy) return !force ? Promise.resolve(null) : again || (again = flight.then(function () { again = null; return poll(true); }));
