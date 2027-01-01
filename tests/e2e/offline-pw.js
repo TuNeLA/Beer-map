@@ -16,7 +16,7 @@ async function server(page, o = {}) {
   const wait10 = (at) => (at && t() - at < 10 * MIN ? Math.ceil((at + 10 * MIN - t()) / 1000) : 0), day = () => t() + 5 * 3600e3;
   const PINS = [["Oskar", 60.15124, 15.18797, 3], ["Lisa", 60.15205, 15.18059, 2], ["Ida", 60.14997, 15.18679, 1], [null, 60.1545, 15.196, 1], [null, 60.1462, 15.1801, 2]];
   const fn = {
-    poll_v2: () => ({ v: 1, server_time: iso(t()), full: true, bbox: [59.5, 14.5, 60.8, 15.9], capped: false, pins_in_view: 5, live_total: 12, checkins: [],
+    poll_v2: () => ({ v: 1, server_time: iso(t()), full: true, bbox: [59.5, 14.5, 60.8, 15.9], capped: false, pins_in_view: 5, live_total: 12, checkins: o.checkin ? [{ bar_id: "n3472634175", bar_name: "Pitchers", lat: 60.14997, lng: 15.18679, name: "Anton", is_mine: true, is_friend: false, created_at: iso(t() - 90 * MIN) }] : [],
       pins: PINS.filter((p) => !s.blocked.includes(p[0])).map((p, i) => ({ id: 5000 + i, lat: p[1], lng: p[2], beer_count: p[3], other_count: 0, precise: true, created_at: iso(t() - 40 * MIN), is_mine: false, is_friend: !!p[0], friend_name: p[0], skal_count: 0, i_skaled: false })),
       me: { id: 1, beer_count: s.beers, other_count: s.others, other_kind: null, hidden: false, ghost: false, expires_at: iso(day()), wait_seconds: wait10(s.beerAt), beer_at: s.beerAt ? iso(s.beerAt) : null, undo_until: null, undos_left: 3 } }),
     post_beer_v2: (b) => { const w = wait10(s.beerAt); if (!w) { s.beers++; s.beerAt = t(); row("beer"); } return { accepted: !w, wait_seconds: w, id: 1, lat: b.p_lat, lng: b.p_lng, beer_count: s.beers, drinks: s.beers + s.others, expires_at: iso(day()), undo_until: w ? null : iso(t() + 2 * MIN), undos_left: 3, hidden: !!b.p_hidden }; },
@@ -40,7 +40,7 @@ async function server(page, o = {}) {
   return s;
 }
 async function open(browser, o = {}) {
-  const { ctx, page } = await H.ctxFor(browser, { width: 390, height: 844 }, { checkin: false });
+  const { ctx, page } = await H.ctxFor(browser, { width: 390, height: 844 }, { checkin: !!o.checkin });   // not checked in = the tap asks "Var dricker du?"
   await ctx.addInitScript(([shift0]) => {   // a clock that the test can move: 15 minutes pass between two drinks
     const R = Date; let s = +(sessionStorage.getItem("__shift") || shift0); window.__move = (ms) => { s += ms; sessionStorage.setItem("__shift", String(s)); };
     function D(...a) { if (!new.target) return new R(R.now() + s).toString(); return Reflect.construct(R, a.length ? a : [R.now() + s], new.target); } Object.setPrototypeOf(D, R); D.prototype = R.prototype; Object.defineProperty(D, "now", { value: () => R.now() + s, writable: true, configurable: true }); window.Date = D;
@@ -92,7 +92,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
   });
 
   await part("slow", async () => {   // the server answers after 20 s: the phone gives up after 15 s, the beer lands at 20 s. One beer, not two, not none.
-    const { ctx, page, srv } = await open(browser); srv.slow = 20000; await beer(page);
+    const { ctx, page, srv } = await open(browser, { checkin: true }); srv.slow = 20000; await beer(page);
     const kept = await until(page, async () => /sparad/.test(await toasts(page)), 20000); srv.slow = 0;
     ok(kept, "slow server: after 15 s the tap is kept, with words", await toasts(page));
     await wait(page, 6000); await page.evaluate(() => PN.refresh()); await wait(page, 2500);
@@ -141,7 +141,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
   });
 
   await part("down", async () => {   // our page answers, the database does not (504 on everything)
-    const { ctx, page, srv } = await open(browser, { beers: 2 }); await page.evaluate(() => { X8._staleAfter = 0; X8._busy({ min: 1500, jit: 0 }); }); srv.net = "504"; await beer(page); await wait(page, 500); await clean(page);
+    const { ctx, page, srv } = await open(browser, { beers: 2, checkin: true }); await page.evaluate(() => { X8._staleAfter = 0; X8._busy({ min: 1500, jit: 0 }); }); srv.net = "504"; await beer(page); await wait(page, 500); await clean(page);
     for (let i = 0; i < 6 && !/nere/.test(await line(page)); i++) { await page.evaluate(() => { const b = document.querySelector(".x8-retry"); if (b) b.click(); else PN.refresh(); }); await wait(page, 2200); }
     const l = await line(page), q = await page.evaluate(() => { const c = document.getElementById("x8-stale"), r = c.getBoundingClientRect(), s = c.querySelector("span"); return { in: r.right <= innerWidth && r.left >= 0, cut: s.scrollWidth > s.clientWidth + 1 }; }); await shot(page, "11-server-down");
     ok(/^Servern är nere\. 1 dryck är sparad\./.test(l) && q.in && !q.cut, "the server is down: the app says it by itself, one line, nothing cut", { l, q });
