@@ -213,9 +213,9 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
   }
   if (ONLY.test("left")) {   // I am checked in at Pitchers since 90 min, and I stand 240 m away: "find me" shows where I am (old: my face stayed at the bar, the map flew to an empty street)
     const { ctx, page, errs } = await open(b, { at: ME, people: true }); await view(page, ME, 17);
-    const at = () => page.evaluate((me) => { const g = BASEMAP.mapbox().getMapboxMap(), o = GLBARS._me(), c = __map.latLngToContainerPoint(me); let f = null; try { f = g.querySourceFeatures("olnu-me")[0]; } catch (e) {} return { ci: !!(PN.myCheckin && PN.myCheckin()), bar: o.at && o.at.id, px: o.px && [Math.round(o.px.x - c.x), Math.round(o.px.y - c.y)], k: f && f.properties.k, s: LOCATE && LOCATE.state() }; }, ME);
+    const at = () => page.evaluate((me) => { const g = BASEMAP.mapbox().getMapboxMap(), o = GLBARS._me(), c = __map.latLngToContainerPoint(me); let f = null; try { f = g.querySourceFeatures("olnu-me")[0]; } catch (e) {} return { ci: !!(PN.myCheckin && PN.myCheckin()), bar: o.at && o.at.id, px: o.px && [Math.round(o.px.x - c.x), Math.round(o.px.y - c.y)], k: f && f.properties.k, s: window.LOCATE ? LOCATE.state() : "" }; }, ME);
     await tap(page); await page.waitForTimeout(1800); await still(page); await page.waitForTimeout(900); const a = await at();
-    ok(a.ci && a.px && Math.abs(a.px[0]) < 6 && Math.abs(a.px[1]) < 6, "checked in, but 240 m away: my face stands where I am", a); await shot(page, "05-left-the-bar-after");
+    ok(a.ci && a.px && Math.abs(a.px[0]) < 6 && Math.abs(a.px[1]) < 6, "checked in, but 240 m away: my face stands where I am", a); await shot(page, "05-left-the-bar-" + (a.s ? "after" : "before"));
     // back at the bar: my face goes back to its sign
     await page.evaluate(() => __geo.to(60.14999, 15.1868, 10)); await page.waitForTimeout(1800); const c = await at();
     ok(c.ci && (!c.px || Math.hypot(c.px[0], c.px[1]) > 60), "back at Pitchers: my face stands at the bar again", c); ok(errs.length === 0, "no page errors", errs); await ctx.close();
@@ -229,7 +229,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       await page.evaluate(() => { document.querySelector(".pk-chip").click(); document.querySelector(".pk-go").click(); }).catch(() => {}); const n = sent.length;
       for (let i = 0; i < 40 && sent.length === n; i++) await page.waitForTimeout(300); await page.waitForTimeout(500);
       const q = sent[n] || null, t = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((e) => e.textContent).join(" | ")); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
-      if (!where) await shot(page, "06-hamta-mig-no-place"); await ctx.close();
+      if (!where) await shot(page, "06-hamta-mig-" + (await page.evaluate(() => (window.LOCATE ? "after" : "before")))); await ctx.close();
     };
     await run(24 * 60, /Vi vet inte var du är\. Skriv var du står\./); await run(3, /Håll appen öppen/, true);
   }
