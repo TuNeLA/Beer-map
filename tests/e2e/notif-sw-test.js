@@ -54,14 +54,16 @@ const push = (d) => fire("push", { data: { json: () => d, text: () => JSON.strin
   ok("invite no unchanged", opened[4] === "https://pintsnow.example/?inv=9&ans=no", opened[4]);
   ok("a bad button url is ignored", (await push({ title: "t", url: "/?x=1", tag: "olnu-x", actions: [{ action: "a", title: "A", url: "https://evil.example/" }] }), !shown[shown.length - 1].data.acts.a));
   ok("SOS keeps requireInteraction", (await push({ title: "🆘", url: "/?sos=1,2", tag: "olnu-sos-1", sos: true }), shown[shown.length - 1].requireInteraction === true));
-  // lane home (1 Jan 2027, safety): the last SOS push is kept (name, time, link) and every open window is told, so that an SOS is not lost when the app
+  // lane home (1 Jan 2027, safety): each SOS push is kept (name, time, link) and every open window is told, so that an SOS is not lost when the app
   // is opened by its icon, and the friend's card has a name and a time at once (js/sos.js reads it).
   const told = []; self.clients.matchAll = async () => [{ postMessage: (m) => told.push(m) }];
   await push({ title: "\u{1F198} Lisa behöver hjälp!", url: "/?sos=60.14890,15.18010", tag: "olnu-sos-1794000000000", sos: true });
-  const ks = JSON.parse(store["./__sos"] || "{}");
+  const K = (n) => "./sos-" + n + "/__sos", ks = JSON.parse(store[K(1794000000000)] || "{}");
   ok("an SOS push is kept: who, when, where", /Lisa behöver hjälp/.test(ks.title || "") && ks.tag === "olnu-sos-1794000000000" && ks.url === "/?sos=60.14890,15.18010", ks);
   ok("an open window is told at once", told.length === 1 && told[0].type === "olnu-push" && /sos=60\.14890/.test(told[0].url), told);
-  delete store["./__sos"]; await push(P("vanlig rad")); ok("a normal push keeps nothing", !("./__sos" in store));
+  await Promise.all([1794000000001, 1794000000002].map((t) => push({ title: "\u{1F198} Oskar behöver hjälp!", url: "/?sos=0.00000,0.00000", tag: "olnu-sos-" + t, sos: true })));
+  ok("two more in the same second: each SOS is kept, none takes the place of an other", [0, 1, 2].every((i) => K(1794000000000 + i) in store), Object.keys(store));
+  const all = () => Object.keys(store).filter((k) => /sos/.test(k)), had = all().length; await push(P("vanlig rad")); ok("a normal push keeps nothing", had === 4 && all().length === had); all().forEach((k) => delete store[k]);
   self.clients.matchAll = async () => [];
   // ---- ntf v2: log queue, face icon, image, timestamp, fold, Ikväll? buttons ----
   const q = () => JSON.parse(store["./__pnq"] || "[]");

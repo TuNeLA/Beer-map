@@ -20,7 +20,7 @@
   var W = window, D = document, PN = W.PN = W.PN || {};
   var RANK = { sos: 4, ask: 3, help: 2, quiet: 1 };
   var FRESH_MS = 450, SEEN_MS = 900, GAP_MS = 10000, BEATS = 3;
-  var host = null, more = null, items = [], beatT = null, lookT = null, own = null, n = 0, back = null;
+  var host = null, more = null, items = [], beatT = null, lookT = null, own = null, n = 0, seq = 0, back = null;
 
   function L(s, e) { return W.I18N && W.I18N.lang === "en" ? e : s; }
   function ic(x) { try { return W.PNI ? W.PNI.svg(x, "") : ""; } catch (e) { return ""; } }
@@ -78,7 +78,7 @@
       t.up = Date.now(); t.el.classList.add("al-fresh");
       setTimeout(function () { t.el.classList.remove("al-fresh"); }, FRESH_MS);
       try { t.el.focus({ preventScroll: true }); } catch (e) {}   // the card, never a button: a key pressed in a chat must not answer
-      if (t.tones) beat();
+      if (t.tones && !t.beats) beat();   // a redrawn card goes on with the sound of the old one
       if (PN.wakelock) try { PN.wakelock.on("alarm"); } catch (e) {}
     }
     if (!lookT) lookT = setInterval(look, 300);
@@ -139,9 +139,9 @@
   function alarm(card, o) {
     o = o || {};
     var key = String(o.key || o.kind || "alarm"), old = items.filter(function (y) { return y.key === key; })[0];
-    var x = { el: card, key: key, kind: o.kind || "quiet", rank: RANK[o.kind] || 1, at: old ? old.at : Date.now(), seen: o.seen || null, tones: !!o.tones, beats: 0, since: 0, up: 0 };
+    var x = { el: card, key: key, kind: o.kind || "quiet", rank: RANK[o.kind] || 1, seq: old ? old.seq : ++seq, seen: o.seen || null, tones: !!o.tones, beats: old && !o.again ? old.beats : 0, quiet: !!(old && old.quiet && !o.again), since: 0, up: 0 };   // again = a new alarm in the same card: it sounds again
     if (old) { items.splice(items.indexOf(old), 1); old.el.remove(); }   // the same alarm again: the new card takes its place
-    items.push(x); items.sort(function (a, b) { return b.rank - a.rank || a.at - b.at; });
+    items.push(x); items.sort(function (a, b) { return b.rank - a.rank || a.seq - b.seq; });   // a redrawn card keeps its place
     if (!old) log("show", { k: x.kind });
     paint();
     return function () {

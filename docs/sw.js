@@ -654,12 +654,13 @@ self.addEventListener("pushsubscriptionchange", function (e) {
   }).catch(function () {}));
 });
 
-// lane home (1 Jan 2027): the last SOS push is kept (name, time, link) and every open window is told at once. Before, an SOS was lost when the
-// app was opened by its icon, and the friend's card had no name and no time. js/sos.js reads it (waiting) and removes it after it was seen.
+// lane home (1 Jan 2027): each SOS push is kept (name, time, link) and every open window is told at once. Before, an SOS was lost when the
+// app was opened by its icon, and the friend's card had no name and no time. js/sos.js reads them (waiting) and removes each one after it was
+// seen. One file for each SOS: two friends can need help in the same minute. The name ends in /__sos, so a logout takes them away (x8.js wipe).
 function sosKeep(d) {
   if (!/^olnu-sos-\d+$/.test(String((d && d.tag) || ""))) return Promise.resolve();
   var rec = { title: String(d.title || "").slice(0, 80), tag: String(d.tag), url: String(d.url || "").slice(0, 80), at: Date.now() };
-  return caches.open("olnu-pending").then(function (c) { return c.put("./__sos", new Response(JSON.stringify(rec), { headers: { "Content-Type": "application/json" } })); })
+  return caches.open("olnu-pending").then(function (c) { return c.put("./sos-" + rec.tag.slice(9) + "/__sos", new Response(JSON.stringify(rec), { headers: { "Content-Type": "application/json" } })); })
     .then(function () { return self.clients.matchAll({ type: "window", includeUncontrolled: true }); })
     .then(function (l) { (l || []).forEach(function (c) { try { c.postMessage({ type: "olnu-push", tag: rec.tag, url: rec.url }); } catch (err) {} }); }).catch(function () {});
 }

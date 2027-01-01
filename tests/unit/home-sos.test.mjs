@@ -142,3 +142,50 @@ test("the friend's card reads the chat from the server, never from the store on 
   const p = phone({ rpc: { group_msgs: { data: [sosLine({ name: "Ida", id: 7 })] } } }), net = []; p.PN.rpcNet = (fn, b) => { net.push(fn); return Promise.resolve({ data: b.p_group_id === "g1" && !b.p_after_id ? [sosLine()] : [] }); };
   p.PN.sos.link("60.15110,15.18760"); await p.run(1500); assert.match(p.card().textContent, /Lisa behöver hjälp/); assert.ok(net.length >= 2 && net.every((x) => x === "group_msgs")); assert.equal(p.rpcs("group_msgs").length, 0);
 });
+
+// ---------- two friends at the same time, a place that changes, my own real place (review of 1 Jan 2027, faults 6, 7 and 7a) ----------
+const rec = (n, at, s) => ({ title: "\u{1F198} " + n + " behöver hjälp!", tag: "olnu-sos-" + at, url: "/?sos=" + s, at });
+const top = (p) => p.card().textContent;
+test("two friends send an SOS: both have a card, a button goes from one to the other, and nobody is thrown away", async () => {
+  const p = phone(), A = "60.15110,15.18760", B = "60.16001,15.20003"; p.PN.sos.link(A, rec("Lisa", NOW - 60e3, A)); await p.run(2000); assert.match(top(p), /Lisa behöver hjälp/);
+  p.PN.sos.link(B, rec("Oskar", NOW, B)); await p.run(2000); assert.match(top(p), /Oskar behöver hjälp/, "the new one lies on top when I have seen the first"); assert.equal(p.PN.alarm._state().n, 2);
+  p.btn(/^Visa larmet från Lisa/).click(); await p.settle(); assert.match(top(p), /Lisa behöver hjälp/); p.card().all().filter((e) => e.tagName === "BUTTON" && /^Visa larmet från Oskar/.test(e.textContent))[0].click(); await p.settle(); assert.match(top(p), /Oskar behöver hjälp/);
+  p.card().all().filter((e) => e.tagName === "BUTTON" && /^Stäng/.test(e.textContent))[0].click(); await p.settle(); assert.match(top(p), /Lisa behöver hjälp/, "Stäng on Oskar: Lisa is still there"); assert.equal(p.PN.alarm._state().n, 1);
+});
+test("two friends with an unknown place have the same link: two cards; the same push twice is one card", async () => {
+  const p = phone(), O = "0.00000,0.00000", l = rec("Lisa", NOW - 60e3, O); p.PN.sos.link(O, l); await p.settle(); p.PN.sos.link(O, rec("Oskar", NOW, O)); p.PN.sos.link(O, l); p.PN.sos.link(O); await p.settle();
+  assert.equal(p.PN.alarm._state().n, 2); assert.match(top(p), /Lisa behöver hjälp/, "not seen yet: she stays on top"); assert.ok(p.btn(/^Visa larmet från Oskar/));
+});
+test("the app was closed and two SOS came: both open; a card that nobody has seen is not written down as seen", async () => {
+  const A = "60.15110,15.18760", B = "60.16001,15.20003", files = { ["https://x/sos-" + (NOW - 60e3) + "/__sos"]: rec("Lisa", NOW - 60e3, A), ["https://x/sos-" + NOW + "/__sos"]: rec("Oskar", NOW, B), "https://x/sos-1/__sos": rec("Ida", NOW - 2 * H, A), "https://x/__pnq": {} };
+  const p = phone(); p.w.caches = { open: () => Promise.resolve({ keys: () => Promise.resolve(Object.keys(files).map((url) => ({ url }))), match: (r) => Promise.resolve({ json: () => Promise.resolve({ ...files[r.url] }) }), delete: (r) => { delete files[r.url]; return Promise.resolve(true); } }) };
+  p.w.PNSOS.onAuthed(); await p.run(1300); assert.equal(p.PN.alarm._state().n, 2); assert.match(top(p), /Lisa behöver hjälp/); assert.equal(Object.keys(files).length, 3, "the old one of Ida is gone from the phone"); assert.equal(p.store.get("olnu.sosSeen"), undefined);
+  await p.run(1500); assert.deepEqual(JSON.parse(p.store.get("olnu.sosSeen")), [NOW - 60e3 + "|" + A], "only the card that was in sight"); assert.ok(!Object.keys(files).some((f) => f.includes(String(NOW - 60e3)))); assert.ok(Object.keys(files).some((f) => f.includes(String(NOW))));
+  const q = phone({ store: Object.fromEntries(p.store) }); q.w.caches = p.w.caches; q.w.PNSOS.onAuthed(); await q.run(1300); assert.equal(q.PN.alarm._state().n, 1); assert.match(top(q), /Oskar behöver hjälp/, "the next start shows the one that nobody saw");
+});
+test("Lisa is okay, Oskar is not: her green card does not lie over his alarm", async () => {
+  let on = false; const A = "60.15110,15.18760", B = "60.16001,15.20003", p = phone({ rpc: { group_msgs: (b) => ({ data: b.p_group_id !== "g1" ? [] : !b.p_after_id ? [sosLine()] : on ? [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: "Jag är okej nu. Tack för att ni kollade." }] : [] }) } });
+  p.PN.sos.link(B, rec("Oskar", NOW - 90e3, B)); await p.run(2000); p.PN.sos.link(A, rec("Lisa", NOW - 60e3, A)); await p.run(2000); assert.match(top(p), /Lisa behöver hjälp/); on = true; await p.run(8000);
+  assert.match(top(p), /Oskar behöver hjälp/); assert.equal(p.PN.alarm._state().n, 2);
+});
+test("her phone finds a better place after the alarm: the friend's card and 'Visa vägen' follow it; 'hemma hos mig' takes the wrong place away", async () => {
+  const go = async (body) => { const p = await friend("60.15110,15.18760", { later: () => [{ id: 41, name: "Lisa", is_me: false, created_at: new Date(NOW).toISOString(), body: HEAD + body }] }); await p.run(7000); return p; };
+  const a = await go("Nu är jag här: https://maps.google.com/?q=60.158,15.20001 Ring mig."); assert.match(a.btn(/^Visa vägen/).href, /destination=60\.15800,15\.20001/); assert.match(top(a), /Ny plats kl 01:32/); assert.match(top(a), /Säg till 112: .*60\.15800, 15\.20001/);
+  const b = await go("Jag behöver hjälp hemma hos mig, inte på La Parma. Ring mig."); assert.match(top(b), /Lisa skriver att hen är hemma hos sig/); assert.equal(b.btn(/^Visa vägen/), null, "the way to the bar is gone"); assert.ok(b.btn(/^Jag går dit/)); assert.doesNotMatch(top(b), /60\.15/);
+});
+test("her second alarm with the right place, 3 minutes later: the same card, with the new place and a new sound", async () => {
+  const A = "60.15110,15.18760", B = "60.15800,15.19001", p = phone(); p.PN.sos.link(A, rec("Lisa", NOW - 185e3, A)); await p.run(2000); p.log.length = 0; p.PN.sos.link(B, rec("Lisa", NOW, B)); await p.run(500);
+  assert.equal(p.PN.alarm._state().n, 1); assert.match(p.btn(/^Visa vägen/).href, /60\.15800,15\.19001/); assert.ok(p.log.some((x) => x[0] === "vibrate"));
+  p.PN.sos.link("60.17000,15.20001", rec("Lisa", NOW + 60e3, "60.17000,15.20001")); await p.settle(); assert.equal(p.PN.alarm._state().n, 2, "one person can not send two in a minute: that is an other Lisa");
+});
+test("the right chat line: two friends at the same bar, and a rough place whose number begins like an other one", async () => {
+  const ida = sosLine({ id: 50, name: "Ida", created_at: new Date(NOW - 60e3).toISOString() }), see = async (s, name, list) => { const p = phone({ rpc: { group_msgs: (b) => ({ data: b.p_group_id === "g1" && !b.p_after_id ? list : [] }) } }); p.PN.sos.link(s, name ? rec(name, NOW - 3 * 60e3, s) : { url: "" }); await p.run(1500); const f = p.PN.sos._frs()[0]; return [f.name, f.who]; };
+  assert.deepEqual(await see("60.15110,15.18760", "Lisa", [ida, sosLine()]), ["Lisa", "Lisa"]); assert.deepEqual(await see("60.15110,15.18760", "", [ida, sosLine()]), ["", ""], "no name and two people at that place: nobody is named");
+  assert.deepEqual(await see("60.15000,15.19000", "", [sosLine({ name: "Ida", id: 50, body: HEAD + "Jag behöver hjälp. Jag är ungefär här: https://maps.google.com/?q=60.15,15.19 Ring mig." }), sosLine({ body: HEAD + "Jag är här: https://maps.google.com/?q=60.1511,15.1876 Ring mig.", id: 60 })]), ["Ida", "Ida"], "60.15 is not 60.1511");
+});
+test("the metres on the card are real: an old place is no place, and a rough reading says 'Ungefär'", async () => {
+  const wait = [], p = phone({ fix: null, geo: { getCurrentPosition: (ok) => wait.push(ok) } }); p.A.lastLoc = () => ({ lat: 60.4856, lng: 15.4371 }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) };
+  p.PN.sos.link("60.15110,15.18760", rec("Lisa", NOW, "60.15110,15.18760")); await p.run(1500); assert.match(top(p), /vid La Parma/); assert.doesNotMatch(top(p), /från dig/); const b = p.btn(/^Jag går dit/);
+  wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(top(p), /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves under the finger");
+  const q = phone({ fix: { lat: 60.1529, lng: 15.1876, acc: 300 } }); q.PN.sos.link("60.15110,15.18760", rec("Lisa", NOW, "60.15110,15.18760")); await q.settle(); assert.match(top(q), /Ungefär 200 m från dig/);
+});

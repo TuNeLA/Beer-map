@@ -89,6 +89,7 @@ test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { c
 // ---------- "Oskar har inte svarat" (js/sos.js silent) ----------
 const quiet = async (o = {}) => {
   const p = phone({ fix: { lat: 60.148, lng: 15.185, acc: 10 }, rpc: { home_status: { data: [{ is_me: false, name: "Oskar Ek", group_id: "g1" }] }, rnd_group: { data: { members: o.members || [] } } } }); let seen = 0;
+  p.w.HEMFOLJ._poll = () => ({ watching: [{ id: 3, name: o.name || "Oskar", live: true, group_name: "Gänget" }] });   // the walk says who he is: the alarm has only his first name
   const off = p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => seen++); await p.settle(); return { p, off, seen: () => seen };
 };
 test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till Oskar' tells the group", async () => {
@@ -96,9 +97,27 @@ test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till
   a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.deepEqual(a.p.lines(), ["Jag kollar till Oskar nu."]); assert.equal(a.seen(), 1); assert.equal(a.p.card(), null);
 });
 test("Ring Oskar comes first when the group has his number, and never when two people have that name", async () => {
-  const one = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }] }); assert.match(one.p.card().textContent, /Ring Oskar070-123 45 67Jag kollar till Oskar/); assert.equal(one.p.PN.alarm._state().n, 1); assert.equal(one.p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length, 1, "the new card does not buzz again");
-  const two = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
+  const one = await quiet({ members: [{ name: "Oskar", swish: "0701234567" }] }); assert.match(one.p.card().textContent, /Ring Oskar070-123 45 67Jag kollar till Oskar/); assert.equal(one.p.PN.alarm._state().n, 1); assert.equal(one.p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length, 1, "the new card does not buzz again");
+  const two = await quiet({ members: [{ name: "Oskar", swish: "0701234567" }, { name: "Oskar", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
+  const ek = await quiet({ name: "Oskar Ek", members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.match(ek.p.card().textContent, /^Oskar Ek har inte svarat.*Ring Oskar Ek070-123 45 67/, "two with that first name: the whole name says which one");
   one.off(); assert.equal(one.p.card(), null);
+});
+test("never the wrong Oskar: no number and no chat line when it is not sure which one it is", async () => {
+  const H = "Hockeylaget", J = "Jobbet", rows = [{ group_id: "g1", name: "Oskar", is_me: false }, { group_id: "g2", name: "Oskar Nilsson", is_me: false }], rnd = { g1: [{ name: "Oskar", swish: "0701111111" }], g2: [{ name: "Oskar Nilsson", swish: "0702222222" }] };
+  const go = async (walk, members = rnd) => { const p = phone({ groups: [{ id: "g1", name: H }, { id: "g2", name: J }], rpc: { home_status: { data: rows }, rnd_group: (b) => ({ data: { members: members[b.p_group_id] } }) } }); p.w.HEMFOLJ._poll = () => ({ watching: walk ? [{ id: 77, live: true, ...walk }] : [] });
+    p.PN.sos.silent({ walk_id: 77, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x" }, () => {}); await p.settle(); const r = p.btn(/^Ring Oskar/), told = /Gruppen får veta/.test(p.card().textContent); p.btn(/^Jag kollar till Oskar/).click(); await p.settle(); return [r && r.href, told, p.calls.filter((c) => c.rpc === "post_group_msg").map((c) => c.body.p_group_id).join()]; };
+  assert.deepEqual(await go({ name: "Oskar", group_name: "Syjuntan" }), [null, false, ""], "the walk belongs to a group where I am not, and there are two");
+  assert.deepEqual(await go(null), [null, false, ""], "we do not know the walk");
+  assert.deepEqual(await go({ name: "Oskar Nilsson", group_name: "Syjuntan" }), ["tel:0702222222", true, "g2"], "his whole name is enough"); assert.deepEqual(await go({ name: "Oskar", group_name: H }), ["tel:0701111111", true, "g1"]);
+  assert.deepEqual(await go({ name: "Oskar", group_name: H }, { g1: [{ name: "Oskar", swish: "0701111111" }, { name: "Oskar", swish: "" }] }), [null, true, "g1"], "two with that name, and only one of them has saved a number");
+});
+test("'Jag kollar till Oskar' did not reach the group: it says so", async () => {
+  const a = await quiet(); await a.p.online(false); a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.match(a.p.toasts.at(-1).t, /Gruppen fick inte veta att du kollar/);
+});
+test("the metres are real: no fix = no metres, and they come when the GPS answers", async () => {
+  const wait = [], p = phone({ fix: null, geo: { getCurrentPosition: (ok) => wait.push(ok) } }); p.A.lastLoc = () => ({ lat: 60.4856, lng: 15.4371 }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) };   // Borlänge, three days ago
+  p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => {}); await p.settle(); assert.doesNotMatch(p.card().textContent, /från dig/);
+  const b = p.btn(/^Jag kollar till Oskar/); wait[0]({ coords: { latitude: 60.1529, longitude: 15.1876, accuracy: 12 } }); await p.settle(); assert.match(p.card().textContent, /200 m från dig · vid La Parma/); assert.ok(b.isConnected, "no button moves");
 });
 test("alarm.css: no class and no animation name of an other file (js/alive.js also had an 'alUp': the card came in at 60 % size and faded out)", () => {
   const mine = fs.readFileSync(DOCS + "/alarm.css", "utf8"), rest = fs.readdirSync(DOCS).filter((f) => f.endsWith(".css") && f !== "alarm.css").map((f) => fs.readFileSync(DOCS + "/" + f, "utf8")).concat(fs.readdirSync(DOCS + "/js").filter((f) => f.endsWith(".js")).map((f) => src(f))).join("\n");
