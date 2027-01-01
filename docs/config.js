@@ -11,6 +11,10 @@ window.OLNU_CONFIG = {
   // (https://tunela.github.io/Beer-map). Used only by the opt-in "Mapbox natt (beta)" map style and docs/karta3d.html.
   MAPBOX_TOKEN: "",   // leave empty: basemap.js reads the pk token from the public_config() RPC (GitHub push protection blocks it in git)
   VAPID_PUBLIC_KEY: "BMtX3rVi1PuU-ytEsnt0udIaBKBWAELrLEUdCaWW54ltwFfISOPqqkN7DLVXbXsgMNfNxx6yWo8gnNuin8zRAtc",
+  // lane chat (1 Jan 2027): group and event chats get the same nudge, so a line arrives at once. Remove the line = they are read each 7-30 s as before.
+  groupLive: true,
+  // lane chat: tonight's plan of the group on the group page, with "Skicka i Messenger, Snap …" (js/gplan.js). false = no card.
+  groupPlan: true,
   // Fast chat (lane s1speed, SQL 0507 live 13 Nov 16:57): DM chats get a Realtime nudge. true = DMs, "all" = every chat.
   dmLive: true,
   // I-167 R-36 (27 Dec 2026): the right dock button = "Ikväll" (events, games, my night). false = "Exakt plats" as before (js/pnikv.js).

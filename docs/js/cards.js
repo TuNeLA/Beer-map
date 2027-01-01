@@ -8,7 +8,7 @@
    - Sync kinds (no server call): invite, join (group code), duelinv (duel token).
    - Minted kinds (share_card RPC -> random 10-char token that expires): group, rally, duel, paper.
      prep() is called when a sheet renders, so the tap can share at once (iOS needs navigator.share inside the tap).
-   OLNU_CONFIG.CARD_URL may override the card base URL (own domain + proxy later). No new floating buttons. */
+   OLNU_CONFIG.CARD_URL = the card address on our own domain. Not set (today) = no card links: see base(). No new floating buttons. */
 (function () {
   "use strict";
   var U = window.U, I = window.I18N;
@@ -32,9 +32,10 @@
   function one(k) { var l = T(k); return Array.isArray(l) ? l[Math.floor(Math.random() * l.length)] : l; }
 
   function base() {
+    // T18 (1 Jan 2027): own domain only. The free supabase.co address sends our page as text/plain (no picture in chats),
+    // and a person in Snapchat's browser got the raw text. No CARD_URL = "" = every caller shares the app's own link.
     var c = window.OLNU_CONFIG || {};
-    if (c.CARD_URL) return String(c.CARD_URL);
-    return c.SUPABASE_URL ? String(c.SUPABASE_URL).replace(/\/+$/, "") + "/functions/v1/card" : "";
+    return c.CARD_URL ? String(c.CARD_URL) : "";
   }
   function clean(id, n) { return String(id || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, n); }
   function url(kind, id) {

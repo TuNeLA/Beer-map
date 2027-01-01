@@ -203,8 +203,9 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
       const a = [...p.querySelectorAll(".cmx-act")].map((b) => { const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), h: Math.round(r.height), l: Math.round(r.left), r: Math.round(r.right), svg: !!b.querySelector("svg"), cut: b.scrollWidth > b.clientWidth + 1 }; });
       const pr = p.getBoundingClientRect(); return { a, vw: innerWidth, top: Math.round(pr.top), left: Math.round(pr.left), right: Math.round(pr.right) };
     });
-    ok(`[${w}] T-12 ONE tap opens the menu: labelled "Anmäl" + "Blockera", icons, ≥ 44 px, inside the screen, not cut`,
-      !!m && m.a.length === 2 && m.a[0].t === "Anmäl" && m.a[1].t === "Blockera" && m.a.every((x) => x.h >= 44 && x.svg && !x.cut && x.l >= 0 && x.r <= m.vw) && m.top >= 0, m);
+    // lane chat (1 Jan 2027): "Svara" is new in this menu (shown first, last in the DOM), so the menu has 3 of these buttons (was 2)
+    ok(`[${w}] T-12 ONE tap opens the menu: labelled "Anmäl" + "Blockera" + "Svara", icons, ≥ 44 px, inside the screen, not cut`,
+      !!m && m.a.length === 3 && m.a[0].t === "Anmäl" && m.a[1].t === "Blockera" && m.a[2].t === "Svara" && m.a.every((x) => x.h >= 44 && x.svg && !x.cut && x.l >= 0 && x.r <= m.vw) && m.top >= 0, m);
     await shot(page, "chat-menu", w);
     await wait(page, 2500);
     ok(`[${w}] T-12 the menu stays open (no close by itself)`, await page.evaluate(() => !!document.querySelector(".chat-list .cm-picker")));
