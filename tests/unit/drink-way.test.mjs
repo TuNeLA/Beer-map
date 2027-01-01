@@ -109,6 +109,15 @@ both("log-out with a drink on paper: it never goes out on the next account", asy
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const b = life(s, { store: w.kill(), at: s.now + 20e3 }); b._store["olnu.op"] = "[\"Lisa\"]"; b._store["olnu.kinds"] = "{}"; b.X8.wipe("logout"); assert.deepEqual(Object.keys(b._store).filter((k) => /Hold|soft|kinds|mainkind|olnu\.op|outbox/.test(k)), []);
   await again(s, b.kill(), 15); assert.equal(s.log.length, 0, "an other person's drink");
 });
+test("Annat: log-out in the 5 s of 'Ångra' (the page reloads): nothing goes out on the next account", async () => {
+  const s = server(), w = life(s, { gps: { fresh: true } }); w.poll(); w.DRINKS.take("vin"); await w.tick(3000); w.X8.wipe("logout"); delete w._store["olnu.auth"]; await w.lock(); await w.tick(50); const store = w.kill(); assert.deepEqual(Object.keys(store).filter((k) => /Hold|outbox/.test(k)), []);
+  await again(s, store, 15); assert.equal(s.log.length, 0, "an other person's drink");
+});
+for (const [name, gps] of [["with a known place", { fresh: true }], ["the GPS is slow", { ms: 3000 }]]) both("Spökläge comes on a second after the tap, " + name + ": the drink counts, and there is no pin", async (d) => {
+  const s = server(), w = life(s, { gps }); w.poll(); d.tap(w); await w.tick(1000); const gone = d.n(s); w._store["olnu.ghostMode"] = "1"; await w.tick(20e3); await w.use(2); assert.equal(d.n(s), 1);
+  if (!gone) assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin));   // ÖL! with a known place was at the server before the switch: the switch itself takes that pin away (stop_beer, js/pnvis.js)
+  assert.equal(s.n("post_other_v2"), 0);
+});
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
   const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); told(w, five - 2000);
 });

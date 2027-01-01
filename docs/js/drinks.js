@@ -122,13 +122,14 @@
       h.gps = 0; return PN.askWhere(pos, offline() || D.visibilityState === "hidden");   // true = no question (no net, or the phone is in the pocket)
     });
   }
+  function ghostNow() { try { return !!W.EXTRAS.ghostOn(); } catch (e) { return false; } }
   // kind: one of ALC. o.via "main" = my big button (then "Ångra" stands there), else the small button.
   function take(kind, o) {
     o = o || {};
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
     if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
     var t = Date.now(), h = hold = { kind: kind, via: o.via || "annat", at: t, tap: t, on: 0, gps: 1, lat: null, lng: null, precise: false, night: night(t), sent: 0,
-      ghost: !!(W.EXTRAS.ghostOn && W.EXTRAS.ghostOn()) };   // from here no second drink can start
+      ghost: ghostNow() };   // from here no second drink can start
     save();
     if (!PN.s.authed) {   // no answer to the sign-in in 5 s = the drink is kept with the time of the tap
       toast(L("Ansluter… Drycken räknas strax.", "Connecting… Your drink counts in a moment."), { id: "auth" });
@@ -206,6 +207,7 @@
     try { if (M) { if (M.drank) M.drank(h.tap); else M.onBeerAccepted(d, {}); } if (W.LATER) W.LATER.onBeerAccepted(d, {}); } catch (e) {}
   }
   function drop() { clearTimeout(holdT); clearInterval(tickT); hold = null; save(); try { PN.toastClear("dk"); } catch (e) {} }
+  function forget() { if (hold) drop(); clearTimeout(shT); sh = null; }   // log-out (js/x8.js wipe): what still has "Ångra" never goes out on the next account
   function back(h) {   // the drink did not happen: the count, the clock and my order go back
     X().set(h.cd > Date.now() ? h.cd : 0); unused(h.kind, h.was);
     try { if (W.MYCOUNT && W.MYCOUNT.settle) W.MYCOUNT.settle(); } catch (e) {}
@@ -233,6 +235,7 @@
     clearTimeout(holdT);
     if (taken(h)) { drop(); settle(); return; }   // an other page of the app has given it to the queue
     if (homeSince(h.tap)) h.np = 1;
+    if (ghostNow()) h.ghost = true;   // Spökläge came on after the tap
     // the queue: no net · no place, or Spökläge (it counts with no pin: post_other_v2 has no "hidden") · the phone slept or 05:00 has passed (the tap keeps its time)
     if (offline() || h.np || h.ghost || Date.now() - h.at > OTHER_MS || h.night !== night()) { keep(h); return; }
     if (h.lat == null) {   // the GPS is slower than 5 s, or "Var dricker du?" stands open: it goes when the place is known. In the pocket, or with a silent GPS: with no place
@@ -246,7 +249,7 @@
       .catch(function () { drop(); repaint(); });
   }
   function settle() { try { W.MYCOUNT.settle(); } catch (e) {} try { PN.updateCounts(); } catch (e) {} }
-  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost, at: h.at }; }
+  function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost || ghostNow(), at: h.at }; }
   // The one queue for drinks (js/outbox.js) takes it: all of them, until 05:00, never twice. With a good net it goes at once: the number stays, and one line says
   // what was special (no place, Spökläge). Else the number goes back to what the server has, and the line says that it is saved.
   function keep(h) {
@@ -474,7 +477,7 @@
     init: function (a) { A = a; left(); setTimeout(left, OLD_MS + 1000); },
     onPoll: function () { left(); pump(); rideWords(); },
     onBeerAccepted: function () {},
-    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); }, onPaper: onPaper,
+    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); }, onPaper: onPaper, forget: forget,
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },
     _: { order: order, merge: merge, note: note, queue: queue, deliver: deliver, state: function () { return { hold: hold, soft: sh, off: softOff }; } }   // tests
   };
