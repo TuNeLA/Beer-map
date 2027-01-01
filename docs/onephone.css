@@ -89,7 +89,7 @@ html.op-on body #toasts { z-index: 2600 !important; }
 .op-hold { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 420px; flex: 1 1 auto; min-height: 300px; max-height: 500px; padding: 0; border-radius: 28px; border: 2px solid var(--op-veil2); overflow: hidden; color: var(--ds-text); text-align: center; touch-action: none !important;
   background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .035) 0 10px, transparent 10px 20px), linear-gradient(160deg, var(--sn-a), var(--sn-b)); box-shadow: 0 14px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .2); }
 .op-hold.again { min-height: 260px; }
-.op .op-hold:active { transform: none; }
+.op .op-hold { transform: none !important; }   /* the app makes each pressed button smaller (pnds.css); the secret card stays still under the finger */
 .op-hold.shown { background: var(--op-night); border-color: var(--ds-amber); box-shadow: none; }
 .op-dark::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .55); pointer-events: none; }
 .op-dark .op-hold { z-index: 1; }
