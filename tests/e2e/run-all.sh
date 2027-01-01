@@ -163,6 +163,7 @@ run consent   $A consent-pw.js    # lane consent: real app (live site / store) s
 NEEDS_MAPBOX=1 run ui1-map    $A ui1-map-pw.js   # ui1 B5 Ölpasset map style + B10 real zone pill at 360 px
 NEEDS_MAPBOX=1 run houses-map  $A houses-map-pw.js   # owner 31 Dec 2026: Mapbox's own houses at opacity 0 where Lantmateriet houses are loaded, no draw errors
 run roofs     $A roofs-pw.js      # owner 1 Jan 2027: every Lantmäteriet house is drawn, with a roof, windows and a shadow; no roof generator = plain blocks (stub map, real generator)
+run trees     $A trees-pw.js      # owner 1 Jan 2027: every real tree (js/trees3d.js): drawn, lit, white after snow, green in July, never at a bar, back after a lost GL context; the real map when there is a token
 NEEDS_MAPBOX=1 run yearsign-map $A yearsign-map-pw.js   # owner 1 Jan 2027: the golden 2027 on the lake, 1-3 January, tap = salute
 NEEDS_MAPBOX=1 run barcard-map $A barcard-map-pw.js   # lane barcard I-133: the 9 bar card themes over the light (Skymning) and dark (Natt) GL map + a tap on the open bar's own pin only closes
 # --- UI (mocked Supabase). GATING in CI ---

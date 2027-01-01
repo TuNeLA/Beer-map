@@ -73,7 +73,7 @@
       [M().tube(5, 0.013, 0.007, 0, 0.5, 0).lump(8, 3, 0, 0, 0.62, 0.92, 0.38, 0.1, 1), M().tube(3, 0.016, 0.01, 0, 0.4, 0).lump(6, 2, 0, 0, 0.62, 0.9, 0.38, 0.08, 1), M().lump(4, 1, 0, 0, 0.58, 0.95, 0.42, 0, 0)],
       [M().tube(5, 0.02, 0.014, 0, 0.36, 0).lump(8, 3, 0, 0, 0.62, 0.98, 0.38, 0.1, 3).lump(6, 1, 0.45, 0.35, 0.44, 0.55, 0.16, 0.1, 5), M().tube(3, 0.022, 0.016, 0, 0.32, 0).lump(7, 2, 0, 0, 0.6, 1, 0.4, 0.08, 3), M().lump(5, 1, 0, 0, 0.57, 1, 0.43, 0, 0)],
       [M().tube(5, 0.014, 0.003, 0, 0.96, 0).branches(br(12, 0.26, 0.78, 0.54, 0.9, 10), 0.05), M().tube(3, 0.016, 0.003, 0, 0.96, 0).branches(br(6, 0.28, 0.72, 0.58, 0.85, 40), 0.07), M().tube(3, 0.02, 0.004, 0, 0.94, 0)],
-      [M().tube(5, 0.022, 0.006, 0, 0.78, 0).branches(br(13, 0.22, 0.64, 0.5, 1, 30), 0.045), M().tube(3, 0.024, 0.006, 0, 0.78, 0).branches(br(6, 0.24, 0.58, 0.54, 0.95, 80), 0.065), M().tube(3, 0.028, 0.006, 0, 0.8, 0)]
+      [M().tube(5, 0.022, 0.005, 0, 0.88, 0).branches(br(13, 0.22, 0.68, 0.54, 1, 30), 0.045), M().tube(3, 0.024, 0.005, 0, 0.88, 0).branches(br(6, 0.24, 0.62, 0.56, 0.95, 80), 0.065), M().tube(3, 0.028, 0.006, 0, 0.88, 0)]
     ];
   }
 
@@ -84,8 +84,8 @@
   var SUN = [Math.sin(222 * RAD) * Math.sin(34 * RAD), Math.cos(222 * RAD) * Math.sin(34 * RAD), Math.cos(34 * RAD)], SHADE = [-SUN[0] / SUN[2], -SUN[1] / SUN[2]];
   var LIGHT = { dusk: [[0.03, 0.03, 0.06], [0.6, 0.53, 0.55]], night: [[0.02, 0.026, 0.06], [0.36, 0.42, 0.56]] };
   // crown colours [one side of the mix, the other side] for spruce, pine, then birch and leaf tree by season (fresh, summer, autumn)
-  var COL = { spruce: ["#2c6b57", "#3a7a5c"], pine: ["#4c8660", "#5f9463"], birch: [null, ["#a5cf6a", "#8fc45f"], ["#6fa35c", "#83ae60"], ["#e8b73f", "#d99a35"]], leaf: [null, ["#86c05a", "#6fb052"], ["#478a55", "#589457"], ["#d9742f", "#b94a33"]],
-    stem: ["#5b4a4c", "#a0664f", "#ddd9e6", "#665a64", "#d6d1e0", "#6c6074"], twig: ["#604f6e", "#564e6c"], snow: "#f1f5ff", ink: "#101632" };
+  var COL = { spruce: ["#2c6b57", "#3a7a5c"], pine: ["#4c8660", "#5f9463"], birch: [null, ["#a5cf6a", "#8fc45f"], ["#6fa35c", "#83ae60"], ["#96a050", "#bb9c4c"]], leaf: [null, ["#86c05a", "#6fb052"], ["#478a55", "#589457"], ["#7d8a4c", "#a65c42"]],
+    stem: ["#5b4a4c", "#a0664f", "#ddd9e6", "#665a64", "#d9d4e3", "#7b6b7c"], twig: ["#76607f", "#685d7b"], snow: "#f1f5ff", ink: "#101632" };
   function look(sea) {
     var night = style() !== "mb-dusk", k = night ? 0.3 : 0.06, ink = rgb(COL.ink), t = function (h) { return mix(typeof h === "string" ? rgb(h) : h, ink, k); }, two = function (p) { return [t(p[0]), t(p[1])]; }, bare = sea.leaf === 0;
     return { night: night, bare: bare, snow: sea.snow, light: night ? LIGHT.night : LIGHT.dusk, white: mix(rgb(COL.snow), rgb("#9fb0e6"), night ? 0.42 : 0.12), crown: [two(COL.spruce), two(COL.pine), bare ? null : two(COL.birch[sea.leaf]), bare ? null : two(COL.leaf[sea.leaf])],
@@ -96,14 +96,14 @@
   var HEAD = "#version 300 es\nprecision highp float;\n";
   var VS = HEAD + "layout(location=0) in vec3 a_p;layout(location=1) in vec3 a_n;layout(location=2) in vec2 a_m;layout(location=3) in vec4 i_a;layout(location=4) in vec2 i_b;" +
     "uniform mat4 u_m;uniform vec4 u_far;uniform vec3 u_sun,u_amb,u_dir,u_c0,u_c1,u_stem,u_white;uniform float u_glow;out vec3 v_c;out vec3 v_w;out float v_s;" +
-    "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));float c=cos(i_b.x),s=sin(i_b.x);mat2 R=mat2(c,s,-s,c);" +
+    "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));float c=cos(i_b.x),s=sin(i_b.x);mat2 R=mat2(c,s,-s,c);" +   // i18n: keys (shader code: "sin" is not Swedish here)
     "float w=a_m.x<.5?i_a.z:i_a.w;vec3 p=vec3(R*a_p.xy*w,a_p.z*i_a.z);vec3 n=normalize(vec3(R*a_n.xy*i_a.z,a_n.z*w));" +
     "vec3 lit=pow(u_amb+u_dir*max(dot(n,u_sun),0.),vec3(1./2.2));vec3 b=a_m.x<.5?u_stem:a_m.x>1.5?mix(u_stem,u_c0,.45):mix(u_c0,u_c1,i_b.y);" +
     "float up=a_m.x>.5&&a_m.x<1.5?mix(.8,1.06,smoothstep(.1,1.,a_p.z)):1.;vec3 L=(u_glow+(1.-u_glow)*lit)*up;v_c=b*L;v_w=u_white*(u_glow+(1.-u_glow)*lit);v_s=a_m.y;gl_Position=u_m*vec4(i_a.xy+p.xy*k,p.z*k,1.);}";
   var FS = HEAD + "in vec3 v_c;in vec3 v_w;in float v_s;uniform float u_snow;out vec4 o;void main(){o=vec4(mix(v_c,v_w,u_snow*smoothstep(.42,.56,v_s)),1.);}";
   // shadow on the ground: u = across, v = from the foot to the tip. A spruce is pointed, the others round
   var VSS = HEAD + "layout(location=0) in vec2 a_q;layout(location=3) in vec4 i_a;layout(location=4) in vec2 i_b;uniform mat4 u_m;uniform vec4 u_far;uniform vec2 u_sh;out vec2 v_q;" +
-    "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));vec2 d=u_sh*min(i_a.z,16.),e=normalize(vec2(-u_sh.y,u_sh.x))*i_a.w;v_q=a_q;gl_Position=u_m*vec4(i_a.xy+(d*a_q.y+e*a_q.x)*k,.12,1.);}";
+    "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));vec2 d=u_sh*clamp(i_a.z,0.,16.),e=normalize(vec2(-u_sh.y,u_sh.x))*i_a.w;v_q=a_q;gl_Position=u_m*vec4(i_a.xy+(d*a_q.y+e*a_q.x)*k,.12,1.);}";
   var FSS = HEAD + "in vec2 v_q;uniform vec4 u_ink;uniform float u_round;out vec4 o;void main(){float a=u_round<.5?smoothstep(.0,.22,(1.-v_q.y)*.95-abs(v_q.x))*smoothstep(-.16,.04,v_q.y):" +
     "max(smoothstep(1.,.62,length(vec2(v_q.x,(v_q.y-.64)/.4))),.8*smoothstep(.13,.05,abs(v_q.x))*step(0.,v_q.y)*step(v_q.y,.5));o=vec4(u_ink.rgb,1.)*(a*u_ink.a);}";
   // the twigs of a bare crown: a soft ball that always faces you, thicker in the middle
@@ -111,8 +111,8 @@
     "void main(){float k=u_far.w*(1.-smoothstep(u_far.z*.84,u_far.z,distance(i_a.xy,u_far.xy)));float rz=u_cr.y*i_a.z,H=length(vec2(i_a.w*u_view.y,rz*u_view.x));" +
     "vec3 p=vec3(0.,0.,u_cr.x*i_a.z)+u_right*a_q.x*i_a.w*1.08+u_up*a_q.y*H*1.08;v_q=vec3(a_q,i_b.x);v_l=1.+.3*dot(a_q,u_l);gl_Position=u_m*vec4(i_a.xy+p.xy*k,p.z*k,1.);}";
   var FSH = HEAD + "in vec3 v_q;in float v_l;uniform vec4 u_tw;uniform vec3 u_white;uniform float u_snow;out vec4 o;void main(){float t=atan(v_q.x,v_q.y+1.2),g=atan(v_q.x,v_q.y);" +
-    "float d=length(v_q.xy)*(1.06+.07*sin(g*5.+v_q.z*3.)+.04*sin(g*9.-v_q.z*7.));if(d>1.)discard;float s=.5+.5*sin(t*19.+v_q.z*9.)*sin(t*11.-v_q.z*5.+d*5.);" +
-    "float a=u_tw.a*smoothstep(1.,.35,d)*(.74+.52*s);vec3 c=mix(u_tw.rgb*v_l,u_white*min(v_l,1.06),u_snow*(.35+.5*smoothstep(-.3,.9,v_q.y)));o=vec4(c,1.)*min(a,.96);}";
+    "float d=length(v_q.xy)*(1.06+.07*sin(g*5.+v_q.z*3.)+.04*sin(g*9.-v_q.z*7.));if(d>1.)discard;float s=.5+.5*sin(t*19.+v_q.z*9.)*sin(t*11.-v_q.z*5.+d*5.);" +   // i18n: keys (shader code: "sin" is not Swedish here)
+    "float a=u_tw.a*smoothstep(1.,.35,d)*(.74+.52*s);vec3 c=mix(u_tw.rgb*v_l,u_white*clamp(v_l,0.,1.06),u_snow*(.35+.5*smoothstep(-.3,.9,v_q.y)));o=vec4(c,1.)*clamp(a,0.,.96);}";
 
   function program(gl, vs, fs) {
     var p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error("tree shader " + gl.getShaderInfoLog(s)); gl.attachShader(p, s); });
@@ -120,13 +120,14 @@
     return { p: p, u: u };
   }
   function setup(gl) {
-    var g = { gl: gl, tree: program(gl, VS, FS), shade: program(gl, VSS, FSS), haze: program(gl, VSH, FSH), inst: gl.createBuffer(), data: null, groups: [], mesh: [] };
-    var vao = function (buf, attrs, stride) { var v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, buf); attrs.forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, stride, a[2]); }); [3, 4].forEach(function (i) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); return v; };
-    var buf = function (arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+    var g = { gl: gl, tree: program(gl, VS, FS), shade: program(gl, VSS, FSS), haze: program(gl, VSH, FSH), inst: gl.createBuffer(), data: null, mesh: [], vaos: [], bufs: [] };
+    var vao = function (buf, attrs, stride) { var v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, buf); attrs.forEach(function (a) { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, stride, a[2]); }); [3, 4].forEach(function (i) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); g.vaos.push(v); return v; };
+    var buf = function (arr) { var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); g.bufs.push(b); return b; };
     shapes().forEach(function (set) { g.mesh.push(set.map(function (m) { return { vao: vao(buf(m.v), [[0, 3, 0], [1, 3, 12], [2, 2, 24]], 32), n: m.v.length / 8 }; })); });
     g.quadS = vao(buf([-1, -0.16, 1, -0.16, 1, 1.05, -1, -0.16, 1, 1.05, -1, 1.05]), [[0, 2, 0]], 8); g.quadH = vao(buf([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), [[0, 2, 0]], 8);
     gl.bindBuffer(gl.ARRAY_BUFFER, null); return g;
   }
+  function free() { var g = G; G = null; if (!g || g.gl.isContextLost()) return; g.vaos.forEach(function (v) { g.gl.deleteVertexArray(v); }); g.bufs.concat(g.inst).forEach(function (b) { g.gl.deleteBuffer(b); }); [g.tree, g.shade, g.haze].forEach(function (x) { g.gl.deleteProgram(x.p); }); }
   function point(gl, first) { gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 24, first * 24); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, 24, first * 24 + 16); }   // this group's trees
   function render(gl, M) {
     if (!fed || !fed.n || !gm) return; var z = gm.getZoom(); if (z <= Z0) return;
@@ -186,15 +187,16 @@
     });
     stats.seen = seen; return group(cand, { O: O, C: C, R: R, z: z, pitch: m.getPitch(), P: P, weak: weak, sea: sea }, function (x, y, h) { return h * ppm / Math.max(0.3, 1 + (x * sb + y * cb) * sp); });
   }
-  // too many (a big forest): the near ones stay, farther away some go and the rest get wider, so the forest stays closed
-  function thin(cand, cap, R) {
-    if (cand.length <= cap) return cand; var near = cand.filter(function (t) { return t[0] * t[0] + t[1] * t[1] < R * R * 0.12; }).length, keep = Math.max(0.08, (cap - near) / (cand.length - near)); if (near > cap * 0.8) keep = cap / cand.length;
-    return cand.filter(function (t) { if (near <= cap * 0.8 && t[0] * t[0] + t[1] * t[1] < R * R * 0.12) return true; if (hash(t[4] ^ 77) > keep) return false; t[3] *= Math.min(1.5, Math.sqrt(1 / keep)); return true; });
+  // too many (a big forest): the nearest ones all stay, farther away some go and the rest get wider, so the forest stays closed
+  function thin(cand, cap) {
+    if (cand.length <= cap) return cand; var d = new Float64Array(cand.length), k = Math.floor(cap * 0.5), i; for (i = 0; i < d.length; i++) d[i] = cand[i][0] * cand[i][0] + cand[i][1] * cand[i][1];
+    var lim = d.slice().sort()[k], keep = (cap - k) / (cand.length - k), w = Math.min(1.5, Math.sqrt(1 / keep));
+    return cand.filter(function (t, n) { if (d[n] <= lim) return true; if (hash(t[4] ^ 77) > keep) return false; t[3] *= w; return true; });
   }
   function group(cand, f, size) {
-    var bare = f.sea.leaf === 0, weak = f.weak, tri, cut = weak ? [1e9, 15] : [22, 9], L, T = MESHN(), i; cand = thin(cand, weak ? 700 : CAP, f.R);
+    var bare = f.sea.leaf === 0, weak = f.weak, tri, cut = weak ? [1e9, 15] : [22, 9], L, T = MESHN(), i; cand = thin(cand, weak ? 700 : CAP);
     cand.forEach(function (t) { t[5] = size(t[0], t[1], t[2]); t[6] = (t[4] >>> 28) & 3; });
-    for (var n = 0; n < 9; n++) { tri = cand.length * (weak ? 0 : 2); cand.forEach(function (t) { t[7] = t[5] >= cut[0] ? 0 : t[5] >= cut[1] ? 1 : 2; var me = t[6] + (bare && t[6] > 1 ? 2 : 0); tri += T[me][t[7]] + (bare && t[6] > 1 ? 2 : 0); }); if (tri <= MAX_TRI * (weak ? 0.35 : 1)) break; cut = [cut[0] * 1.25, cut[1] * 1.2]; }
+    for (var n = 0; n < 9; n++) { tri = cand.length * (weak ? 0 : 2); cand.forEach(function (t) { t[7] = t[5] >= cut[0] && !(bare && t[6] > 1 && t[2] < 6) ? 0 : t[5] >= cut[1] ? 1 : 2; var me = t[6] + (bare && t[6] > 1 ? 2 : 0); tri += T[me][t[7]] + (bare && t[6] > 1 ? 2 : 0); }); if (tri <= MAX_TRI * (weak ? 0.35 : 1)) break; cut = [cut[0] * 1.25, cut[1] * 1.2]; }
     L = []; for (i = 0; i < 12; i++) L.push([]); cand.forEach(function (t) { L[t[6] * 3 + t[7]].push(t); });
     var data = new Float32Array(cand.length * 6), at = [0, 0, 0, 0], o = 0; f.groups = [];
     L.forEach(function (l, j) { var kind = Math.floor(j / 3); if (j % 3 === 0) at[kind] = o; if (!l.length) return; f.groups.push({ kind: kind, mesh: kind + (bare && kind > 1 ? 2 : 0), lod: j % 3, first: o, n: l.length });
@@ -229,7 +231,7 @@
   function ensure(m) {   // after the houses in slot "middle": under every bar, pin and name
     var sig = ["olnu-roofs-3d", "olnu-houses-far", "olnu-arena-3d", "pn-ss-tree3d"].map(function (l) { return m.getLayer(l) ? 1 : 0; }).join("");
     if (!m.getLayer(ID)) {
-      var l = { id: ID, type: "custom", renderingMode: "3d", onAdd: function (mm, gl) { G = null; }, render: render, onRemove: function () { G = null; } };
+      var l = { id: ID, type: "custom", renderingMode: "3d", render: render, onRemove: free };
       if (isStd(m)) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, firstSymbol(m)); sigT = sig;
     } else if (sig !== sigT) { sigT = sig; try { if (isStd(m)) m.moveLayer(ID); else m.moveLayer(ID, firstSymbol(m)); } catch (e) {} }   // the houses came later: the soft twigs must be drawn after them
   }
@@ -251,7 +253,7 @@
     if (hooked === m) return; hooked = m;
     m.on("move", function () { var t = Date.now(); if (t - moveT < 160) return; moveT = t; update(); });
     ["moveend", "idle"].forEach(function (e) { m.on(e, function () { update(bars()); }); });
-    m.on("style.load", function () { fed = null; G = null; W.setTimeout(update, 300); });
+    m.on("style.load", function () { fed = null; W.setTimeout(update, 300); });
     m.on("webglcontextrestored", function () { G = null; fed = null; update(true); });   // the graphics memory is gone: make it again
   }
   var barN = -1; function bars() { var m = glm(), n = 0; try { var c = m.getCenter(); n = spots(c, 1500, [0, 0], 1).length; } catch (e) {} var ch = n !== barN; barN = n; return ch && !!fed; }   // the bars came after the trees: pick again

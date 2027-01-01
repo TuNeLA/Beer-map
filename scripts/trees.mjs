@@ -7,7 +7,7 @@
 //   A town is one box. Running it again for the same town replaces its tiles, other towns stay.
 // Rules here: no tree on a house or closer than 1.5 m to one (our own house tiles, so it fits what the map draws). Crown = the measured
 //   radius, but at least the share of the height in SLIM (a crown that is pressed between others is drawn a little wider, or the tree
-//   reads as a pole), and it never goes into a wall: radius <= the distance to the nearest house + 0.3 m.
+//   reads as a pole), and it never goes into a wall: radius <= the distance to the nearest house + 0.4 m.
 // Tile = 0.01 x 0.02 degrees (about 1.1 x 1.1 km), file docs/trees/<ty>_<tx>.bin, little endian, 4 bytes for each tree:
 //   bits 0-10 x (0-2047, west to east) · 11-21 y (south to north) · 22-27 height (3 m + 0.55 m x n) · 28-29 kind (0 spruce, 1 pine,
 //   2 birch, 3 leaf) · 30-31 crown (index in CROWN). No ids, no dates, nothing else. index.json: { v, d, crown, towns, t: { tile: count }, src }.
@@ -20,10 +20,10 @@ export const D = [0.01, 0.02], CROWN = [1.5, 2.4, 3.5, 5], KINDS = "spbl", H0 = 
 const SLIM = { s: 0.13, p: 0.15, b: 0.16, l: 0.2 };
 const KY = 110540, kxOf = (lat) => 111320 * Math.cos((lat * Math.PI) / 180);
 
-export function pack(t) {   // [lng, lat, h, kind, crown] -> { key, v }
+export function pack(t, lim = 99) {   // [lng, lat, h, kind, crown] -> { key, v }; lim = the widest crown that has room here
   const ty = Math.floor(t[1] / D[0] + 1e-9), tx = Math.floor(t[0] / D[1] + 1e-9), q = (v, d, i) => Math.max(0, Math.min(2047, Math.floor((v / d - i) * 2048)));
   const h = Math.max(0, Math.min(63, Math.round((t[2] - H0) / HS))), k = Math.max(0, KINDS.indexOf(t[3]));
-  let c = 0; CROWN.forEach((r, i) => { if (t[4] >= (i ? (r + CROWN[i - 1]) / 2 : 0)) c = i; });
+  let c = 0; CROWN.forEach((r, i) => { if (t[4] >= (i ? (r + CROWN[i - 1]) / 2 : 0)) c = i; }); while (c && CROWN[c] > lim) c--;
   return { key: ty + "_" + tx, v: (q(t[0], D[1], tx) | (q(t[1], D[0], ty) << 11) | (h << 22) | (k << 28) | (c << 30)) >>> 0 };
 }
 export function unpack(key, v) {
@@ -57,7 +57,7 @@ export function build(trees, dist) {   // -> { tiles: { key: [v, ...] }, dropped
   const tiles = {}; let dropped = 0;
   trees.forEach((t) => {
     const d = dist ? dist(t) : 99; if (d < CLEAR || !(t[2] >= 3)) { dropped++; return; }
-    const o = pack([t[0], t[1], t[2], t[3], Math.min(Math.max(t[4] || 0, t[2] * (SLIM[t[3]] || 0.15)), d + 0.3)]); (tiles[o.key] || (tiles[o.key] = [])).push(o.v);
+    const o = pack([t[0], t[1], t[2], t[3], Math.max(t[4] || 0, t[2] * (SLIM[t[3]] || 0.15))], d + 0.4); (tiles[o.key] || (tiles[o.key] = [])).push(o.v);
   });
   return { tiles, dropped };
 }
