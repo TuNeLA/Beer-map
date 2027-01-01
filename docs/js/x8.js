@@ -234,10 +234,11 @@
   }
   function signTry() { clearTimeout(signT); var f = signFn; signFn = null; if (f && !signed()) f(); cap(); }
   // A tap on ÖL! or Annat before the sign-in is ready (p = its promise): 5 s, then the drink is kept with the time of the tap.
+  // No account on this phone: p alone decides (the person may be reading a question about the account).
   function signWait(p, go, keep) {
     var at = now(), done = false;
     function end() { if (done) return; done = true; if (signed()) go(); else keep(at); }
-    p.then(end, end); setTimeout(end, 5000);
+    p.then(end, end); if (who()) setTimeout(end, 5000);
   }
 
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)

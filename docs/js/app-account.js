@@ -146,7 +146,7 @@
     if (!PN.s.client || PN.s.movedState) return Promise.resolve();
     if (signingIn) return signingIn;
     toastClear("auth");
-    if (window.X8 && window.X8.signStart) window.X8.signStart();   // lane offline: 10 s with no answer = the line on the map says so
+    if (window.X8 && window.X8.signStart && storedAuth()) window.X8.signStart();   // lane offline: 10 s with no answer = the line on the map says so
     var delays = [1000, 3000, 6000], attempt = 0;
     function go() {
       return trySignInOnce().catch(function (e) {
