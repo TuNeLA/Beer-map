@@ -50,9 +50,9 @@ const ROWS = Array.from({ length: 14 }, (_, i) => '<button type="button" class="
 async function popups(b) {
   const { ctx, page, errs } = await open(b);
   const three = () => page.evaluate(() => {
-    PN.toast("Lisa behöver skjuts", { id: "rd-o-7", ms: 2500, news: true, action: { label: "Visa", fn() {} } });
-    PN.toast("Dags att gissa: vem går hem först?", { cls: "mo-toast", ms: 2500, action: { label: "Svara", fn() {} } });
-    PN.toast("Oskar bjöd in dig: Förfest hos mig, kl 20", { ms: 2500, news: true, action: { label: "Svara", fn() {} } });
+    PN.toast("Lisa behöver skjuts", { id: "rd-o-7", ms: 2500, exact: true, news: true, action: { label: "Visa", fn() {} } });
+    PN.toast("Dags att gissa: vem går hem först?", { cls: "mo-toast", ms: 2500, exact: true, action: { label: "Svara", fn() {} } });
+    PN.toast("Oskar bjöd in dig: Förfest hos mig, kl 20", { ms: 2500, exact: true, news: true, action: { label: "Svara", fn() {} } });
   });
   // 1. one at a time on the map, none is lost
   await calm(page); await later(page); await three(); await wait(page, 400);
@@ -88,7 +88,7 @@ async function popups(b) {
   u = await under(page); ok("R-20 an error over a sheet full of buttons lies on no button", u.on.length === 0 && u.top >= 0, u);
   await page.evaluate(() => { document.getElementById("sheet-body").innerHTML = "<p>Text</p>" + "<p>Rad</p>".repeat(20); }); await calm(page);
   await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); PN.toast("Sparat.", { ok: true, ms: 9000 }); }); await wait(page, 700);
-  u = await under(page); ok("R-20 no button at the bottom: the toast keeps its normal place there", u.bottom > 760 && u.on.length === 0, u);
+  u = await under(page); ok("R-20 a sheet with only text: the message stands over the sheet, not on its last lines (lane messages, 1 Jan 2027: one place, js/msgs.js)", u.top < 60 && u.on.length === 0, u);
   // 6. the answer to a tap is never held
   await calm(page); await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); PN.toast("Incheckad på Pitchers", { ms: 9000, action: { label: "Ångra", fn() {} } }); }); await wait(page, 300);
   t = await tips(page); ok("R-20 the answer to my own tap shows at once, also in a sheet", t.length === 1, t);

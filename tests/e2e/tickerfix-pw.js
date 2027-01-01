@@ -123,7 +123,7 @@ async function moveToast(page) {
         const s2 = await belt(page, 4000);
         ok("H 1 no headlines (filler only) → the hint at most once per 7 lines, the rest 'N ute'", s2.length >= 8 && gaps(s2).every((g) => g >= 7) && s2.filter((t) => HINT.test(t)).length <= Math.ceil(s2.length / 7), { gaps: gaps(s2), s2: s2.slice(0, 12) });
         const ts = await moveToast(page);
-        ok("H 1 others out, no gang → the map-move toast says '2 ute – gå med …' (others, not me)", ts.some((t) => /2 ute – gå med i en grupp/.test(t)) && !ts.some((t) => /3 ute – gå med/.test(t)), ts);
+        ok("H 1 others out, no gang → no toast on a map move: the ticker has just said it (lane messages: one piece of news = one place)", !ts.some((t) => HINT.test(t)), ts);
         await shot(page, "H2-others");
         await ctx.close();
       }

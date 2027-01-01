@@ -1312,34 +1312,6 @@
   W.PNSTART = { hide: hide, calm: calm };
 })();
 /* ds37 start END */
-/* ds39 ux2 START — "Ingen data här ikväll än": when the map shows a town (zoom ≥ 13) and nobody is out in view, one quiet
-   caption says so (usability test: in Stockholm "find a calm bar" failed silently: no data looked like nothing). Once per
-   area (~5 km) per session, never while a sheet is open, a calm toast (the toast queue decides when). */
-(function () {
-  "use strict";
-  var seen = {}, tm = 0;
-  function check() {
-    try {
-      var A = window.PNDS && window.PNDS._A && window.PNDS._A(); if (!A || !A.map || !A.LIVE || !A.beers) return;
-      var s = document.getElementById("sheet"); if (s && !s.hidden) return;
-      var m = A.map, z = m.getZoom(); if (z < 13) return;
-      var c = m.getCenter(), k = Math.round(c.lat * 20) + ":" + Math.round(c.lng * 10); if (seen[k]) return;
-      var b = m.getBounds(), any = (A.beers() || []).some(function (x) { return isFinite(x.lat) && b.contains([x.lat, x.lng]); });
-      seen[k] = 1;
-      var lc = document.getElementById("live-count"), hn = lc ? +(lc.getAttribute("data-out") || 0) || 0 : 0;   // uxfix P1-5: one count source (the header's "N ute")
-      if (hn > 0) { var hk = 0; try { hk = window.NEWS && window.NEWS.hintN ? window.NEWS.hintN(hn, A.beers() || [], 0) | 0 : 0; } catch (x) { hk = 0; } if (hk > 0) A.toast(hk + " ute – gå med i en grupp för att se namn", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" }); return; }   // tickerfix 1: others out (not me), only when I am in no gang (NEWS.hintN, news.js)
-      if (!any) A.toast("Ingen data här ikväll än: ingen har tryckt ÖL! i närheten. Bli först!", { id: "pn-nodata", ms: 5000, cls: "pn-nodata" });
-    } catch (e) {}
-  }
-  function hook() {
-    var A = window.PNDS && window.PNDS._A && window.PNDS._A();
-    if (!A || !A.map || !A.map.on) { setTimeout(hook, 1500); return; }
-    A.map.on("moveend", function () { clearTimeout(tm); tm = setTimeout(check, 1800); });
-  }
-  if (window.__pnCalm) setTimeout(hook, 0); else document.addEventListener("pn:calm", function () { setTimeout(hook, 0); }, { once: true });   // ds43: calm may have come first
-  setTimeout(function () { if (!window.__pnCalm) hook(); }, 9000);
-})();
-/* ds39 ux2 END */
 /* ds40 ux START — (1) body.pn-modal-on while a sheet or a full-screen dialog is open (toasts go to the top, CSS);
    (2) fun cards (DELIGHT.caption: Visste du?, greetings) wait while a sheet / dialog is open and during the start, then come
    one at a time when the map has been still for 1.5 s; (3) html.pn-settle for 5 s after the splash (KAOS line and cards wait);

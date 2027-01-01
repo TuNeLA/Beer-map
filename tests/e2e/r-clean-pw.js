@@ -144,8 +144,8 @@ const camOpen = () => { const f = document.querySelector("#sheet-body .fm-cam .f
       let rounds = [vad];
       await page.route(/rest\/v1\/rpc\/(after_flags_get|moments_poll)$/, (r) => J(r, /after_flags/.test(r.request().url()) ? { v: 1, flags: { moments: true, push_ev: true } } : { v: 1, on: true, rounds }));
       await boot(page, { clean: true });
-      ok(await has(page, () => !!document.querySelector("#toasts .mo-toast"), 25000), "R-72 moments: on the map one pop-up asks the question");
-      await page.evaluate(() => document.querySelector("#toasts .mo-toast button").click()); await wait(page, 900);
+      ok(await has(page, () => /Vem går hem först/.test((document.querySelector(".mo-chip") || {}).textContent || "") && !document.querySelector("#toasts .mo-toast"), 25000), "R-72 moments: on the map the chip asks the question, no pop-up beside it (lane messages, 1 Jan 2027)");
+      await page.evaluate(() => document.querySelector(".mo-chip").click()); await wait(page, 900);
       const free = () => page.evaluate(() => { const bs = [...document.querySelectorAll("#sheet-body .mo button")].filter((b) => b.getClientRects().length); return { n: bs.length, toasts: document.querySelectorAll("#toasts .toast").length,
         covered: bs.filter((b) => { const r = b.getBoundingClientRect(); return [[.1, .5], [.5, .5], [.9, .5], [.5, .1], [.5, .9]].some(([x, y]) => { const e = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return r.bottom < innerHeight && !(e && b.contains(e)); }); }).length }; });
       const a = await free(); ok(a.n === 4 && a.covered === 0 && a.toasts === 0, "R-72 moments: the pop-up goes when its card opens; every answer is free", a);
