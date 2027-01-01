@@ -36,6 +36,9 @@
     var x = av(), svg = "";
     try { svg = x.svg(spec || x.defaultSpec(p.seed || "x", p.r), { r: p.r, md: [], small: true, vb: PIN_VB }); } catch (e) { return ""; }   // avt03: small style, head zoom
     if (!svg) return "";
+    // crowd (owner 2 Jan 2027, I-196: "the circle is an ellipse"): the drawing has a viewBox but no size. On a canvas (js/mapart.js) Firefox then takes the
+    // default 300 x 150 and squeezes the face to two thirds. With its own size it is square in every browser
+    svg = svg.replace(/^<svg (?![^>]*\swidth=)/, '<svg width="152" height="152" ');
     if (nUrls > 300) { urls = {}; nUrls = 0; }
     u = urls[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); nUrls++;
     return u;

@@ -687,6 +687,11 @@
     if (b[0] > b[2]) b = [-1, -1, 1, 1];
     return b;
   }
+  // a face = the middle square of its picture, never squeezed, whatever size the browser gives a drawing (crowd, I-196: an oval face in Firefox)
+  function drawFace(g, im, x, y, r) {
+    var w = im.naturalWidth || im.width || 0, h = im.naturalHeight || im.height || 0, q = Math.min(w, h);
+    if (q) g.drawImage(im, (w - q) / 2, (h - q) / 2, q, q, x - r, y - r, r * 2, r * 2); else g.drawImage(im, x - r, y - r, r * 2, r * 2);
+  }
   function draw(g, ops) {
     ops.forEach(function (o) {
       g.save();
@@ -714,7 +719,7 @@
           g.fillStyle = lg; g.beginPath(); g.moveTo(-ca, o.y0); g.lineTo(ca, o.y0); g.lineTo(cb, o.y1); g.lineTo(-cb, o.y1); g.closePath(); g.fill();
         }
       } else if (o.o === "i") {   // maplight: a round face (an avatar image), clipped to its circle
-        try { if (o.al) g.globalAlpha = o.al; g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); g.drawImage(o.img, o.x - o.r, o.y - o.r, o.r * 2, o.r * 2); } catch (e) {}
+        try { if (o.al) g.globalAlpha = o.al; g.beginPath(); g.arc(o.x, o.y, o.r, 0, Math.PI * 2); g.clip(); drawFace(g, o.img, o.x, o.y, o.r); } catch (e) {}
       } else if (o.o === "t") {
         g.font = o.wt + " " + o.px + "px " + FONT; g.textBaseline = "middle"; g.textAlign = o.align || "left";
         if (o.halo) { g.lineJoin = "round"; g.lineWidth = o.haloW; g.strokeStyle = o.halo; g.strokeText(o.t, o.x, o.y + 0.5); }
@@ -772,9 +777,9 @@
     ".pn-p.pn-f,.pn-p.pn-m{width:38px;height:38px;border:2.5px solid #3DDC84;box-shadow:0 0 0 1.5px #0A0F24,0 2px 5px rgba(0,0,0,.55)}.pn-p.pn-m{border-color:#4AA3FF;box-shadow:0 0 0 1.5px #FFFFFF,0 0 0 2.5px rgba(4,7,20,.62),0 2px 5px rgba(0,0,0,.55)}" +
     ".olnu-zxlo .pn-p:is(.pn-f,.pn-m){width:34px;height:34px}.tz-hi .pn-p:is(.pn-f,.pn-m){width:44px;height:44px}" +
     ".pn-p.pn-a{border-style:dashed}" +
-    ".pn-p>.pn-d{width:100%;height:100%;border-radius:50%;overflow:hidden;display:grid;place-items:center}" +
+    ".pn-p>.pn-d{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center}" +   // fixed edges, no percent height in a grid: round in every browser
     ".pn-p.pn-s>.pn-d>svg{width:74%;height:74%;fill:#C9D0E6}.pn-p.pn-s .pnav{display:none}.pn-p.pn-f>.pn-d>svg,.pn-p.pn-m>.pn-d>svg{width:54%;height:54%;fill:rgba(255,250,240,.88)}" +
-    ".pn-p>.pn-d>img{width:100%;height:100%;display:block;border-radius:50%}" +
+    ".pn-p>.pn-d>img,.pn-rf>img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}" +
     ".pn-p>.pn-d>.pnav.pnav,.pn-rf>.pnav.pnav{width:100%;height:100%;box-shadow:none;display:grid;place-items:center;font-size:20px}" +
     ".pn-c{position:absolute;right:-9px;top:-7px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:#F5A623;color:#241300;" +
       "font:700 11px/17px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center;box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 2px rgba(0,0,0,.5)}" +
@@ -797,7 +802,7 @@
     ":root{--pn-pk:.875}.olnu-zxlo{--pn-pk:.78}.tz-hi{--pn-pk:1}" +
     ".pn-cl.pn-mates{min-width:0;height:calc(var(--d)*var(--pn-pk));width:calc(var(--w)*var(--pn-pk));padding:0;border:0;border-radius:0;background:none;box-shadow:none;display:block}" +
     ".pn-rf{position:absolute;top:0;left:calc(var(--i)*var(--st)*var(--pn-pk));width:calc(var(--d)*var(--pn-pk));height:calc(var(--d)*var(--pn-pk));box-sizing:border-box;border-radius:50%;border:2px solid #3DDC84;background:#1E2B66;box-shadow:0 0 0 1.5px #0A0F24,0 2px 4px rgba(0,0,0,.5);overflow:hidden;display:grid;place-items:center}" +
-    ".pn-rf.ap{border-style:dashed}.pn-rf.me{border-color:#4AA3FF;box-shadow:0 0 0 1.5px #FFFFFF,0 2px 4px rgba(0,0,0,.5)}.pn-rf>img{width:100%;height:100%;display:block}.pn-rf>svg{width:54%;height:54%;fill:rgba(255,250,240,.88)}" +
+    ".pn-rf.ap{border-style:dashed}.pn-rf.me{border-color:#4AA3FF;box-shadow:0 0 0 1.5px #FFFFFF,0 2px 4px rgba(0,0,0,.5)}.pn-rf>svg{width:54%;height:54%;fill:rgba(255,250,240,.88)}" +
     ".pn-mates>.pn-tbl{position:absolute;left:-4px;right:-4px;bottom:-2px;height:5px;z-index:8;border-radius:3px;background:#F5A623;box-shadow:0 0 0 1px #0A0F24,0 2px 3px rgba(0,0,0,.45)}" +
     ".pn-mates>.pn-rn{position:absolute;right:-8px;bottom:-6px;z-index:9;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;border:2px solid #3DDC84;background:#152050;box-shadow:0 0 0 1.5px #0A0F24;font:700 12px/16px var(--body,'Chakra Petch',system-ui,sans-serif);text-align:center}" +
     ".pn-mates>.pn-tag{z-index:9}" +
@@ -830,7 +835,7 @@
       (g.rest ? '<b class="pn-rn" data-ri="-1">+' + Math.min(99, g.rest) + "</b>" : "") + (list.length < 3 ? tagHTML(name) : "") + "</div>";
   }
 
-  root.PNPINS = { personHTML: personHTML, clusterHTML: clusterHTML, rowHTML: rowHTML, countText: countText, barOps: barOps, crowdOps: crowdOps, faceGeo: faceGeo, meOps: meOps, labelOps: labelOps, meDotOps: meDotOps, clusterOps: clusterOps, personOps: personOps, strangerOps: strangerOps,
+  root.PNPINS = { drawFace: drawFace, personHTML: personHTML, clusterHTML: clusterHTML, rowHTML: rowHTML, countText: countText, barOps: barOps, crowdOps: crowdOps, faceGeo: faceGeo, meOps: meOps, labelOps: labelOps, meDotOps: meDotOps, clusterOps: clusterOps, personOps: personOps, strangerOps: strangerOps,
     mypinOps: mypinOps, arenaOps: arenaOps, arenaDiscOps: arenaDiscOps, placeOps: placeOps, inviteOps: inviteOps, pillBgOps: pillBgOps,
     chipBgOps: chipBgOps, badgeOps: badgeOps, raster: raster, toSVG: toSVG, discSVG: discSVG, bboxOf: bboxOf, build: build, buildLabel: buildLabel,
     setRatio: function (r) { R2 = r; }, cat: cat, _tw: tw };
