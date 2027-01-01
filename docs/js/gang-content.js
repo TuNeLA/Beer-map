@@ -273,62 +273,22 @@
       "✅ Betalt! Vänskapen är räddad."
     ], {n: 3}),
 
-    // 📰 Morgontidningen. Placeholders: {name} {n} {bar} {town} {time} {q} {quote} {who} {group} {place} {names}
+    // 📰 Morgontidningen: only what the gang did (js/gang.js paperModel). Placeholders: {n} {bar} {town} {quote} {group}. Never a {name} or a {time}
     paper: {
       mastheadTail: "KVÄLLSPOST",
       price: "Pris: 1 kapsyl",
       slogans: DIALEKT.list({0: "gang.paper.slogans"}, ["Stadens mest lästa tidning (i gänget)", "Oberoende. Opartisk. Lite bakis.", "Sanningen, mest", "Grundad i natt"]),
       // Big headline candidates per fact kind (pick by priority, then seeded random)
       big: {
-        bars: DIALEKT.list("gang.paper.big.bars", [
-          "{name} ERÖVRADE {n} KROGAR – SÅGS ÖVERALLT",
-          "KROGTURISTEN {name}: {n} STÄLLEN PÅ EN KVÄLL",
-          "{name} PÅ TURNÉ – {n} KROGAR BESÖKTA",
-          "EXPERTER CHOCKADE: {name} HANN MED {n} KROGAR",
-          "{name} – STADENS NYA KARTLÄSARE"
-        ], {n: 5}),
+        we: ["{n} SOLDATER INTOG {bar}", "GÄNGET SAMLAT PÅ {bar}", "{bar}: {n} MAN HÖLL IHOP"],
+        said: ["NATTENS CITAT: ”{quote}”", "HÖRT I NATT: ”{quote}”"],
+        cheers: ["{n} SKÅL PÅ EN KVÄLL", "HELA BORDET SKÅLADE: {n} GÅNGER"],
         takeover: DIALEKT.list("gang.paper.big.takeover", [
           "GÄNGET TOG ÖVER {bar}!",
           "{bar} ÄR VÅRT – {group} HÖLL KROGEN",
           "HISTORISKT: {group} ERÖVRADE {bar}",
           "KUPP PÅ {bar} – GÄNGET STYRDE"
         ], {n: 4}),
-        quote: DIALEKT.list({2: "gang.paper.big.quote"}, [
-          "”{quote}” – {who} TALAR UT",
-          "{who} I CHOCKCITAT: ”{quote}”",
-          "SÅ SA {who}: ”{quote}”",
-          "NATTENS CITAT: ”{quote}”"
-        ]),
-        mt: DIALEKT.list("gang.paper.big.mt", [
-          "{name} UTSEDD: MEST TROLIG ATT {q}",
-          "FOLKET HAR TALAT – {name} MEST TROLIG ATT {q}",
-          "AVSLÖJAT: {name} KOMMER ATT {q}"
-        ], {n: 3}),
-        skal: DIALEKT.list({0: "gang.paper.big.skal#0#2", 1: "gang.paper.big.skal#1#2"}, [
-          "{name} SKÅLADE MED HALVA STAN",
-          "SKÅLKUNGEN {name} – {n} SKÅL PÅ EN KVÄLL",
-          "{name} KLINGADE I {n} GLAS – REKORD?"
-        ]),
-        home: DIALEKT.list({0: "gang.paper.big.home#0#2", 2: "gang.paper.big.home#1#2"}, [
-          "{name} HEMMA FÖRST – KL. {time}",
-          "KLOKAST I STAN: {name} HEMMA {time}",
-          "{name} SMET HEM {time} – ”DET VAR SKÖNT”"
-        ]),
-        eta: DIALEKT.list({0: "gang.paper.big.eta#0#2", 1: "gang.paper.big.eta#1#2"}, [
-          "{name} LOVADE {n} MINUTER – KOM TILL SLUT",
-          "”JAG ÄR PÅ VÄG” – {name} ({n} MIN) SPRENGDE ALLA PROGNOSER",
-          "{name}S {n} MINUTER BLEV EN SAGA"
-        ]),
-        kebab: DIALEKT.list("gang.paper.big.kebab", [
-          "{name} SÅGS VID {place} – KEBABEN BEKRÄFTAD",
-          "NATTENS RÄDDARE: {place} – {name} PÅ PLATS",
-          "{name} I SÅSDRAMA PÅ {place}"
-        ], {n: 3}),
-        rally: DIALEKT.list("gang.paper.big.rally", [
-          "{name} BLÅSTE TILL SAMLING – TRUPPEN KOM",
-          "INKALLELSE! {name} SAMLADE GÄNGET",
-          "{name} KALLADE IN FÖRSTÄRKNING"
-        ], {n: 3}),
         crawl: DIALEKT.list({2: "gang.paper.big.crawl"}, [
           "KROGRUNDAN KLAR – ALLA STOPP AVBOCKADE",
           "{group} GJORDE HELA RUNDAN",
@@ -339,10 +299,6 @@
           "{group} INTOG {town} MED {n} MAN",
           "LARM I {town}: HELA GÄNGET UTE"
         ]),
-        first: DIALEKT.list("gang.paper.big.first", [
-          "{name} FÖRST UT – KL. {time}",
-          "TIDIG FÅGEL: {name} UTE REDAN {time}"
-        ], {n: 2}),
         quiet: DIALEKT.list("gang.paper.big.quiet", [
           "LUGN KVÄLL I {town} – EXPERTER FÖRBRYLLADE",
           "INGET HÄNDE – OCH DET VAR SKÖNT",
@@ -352,19 +308,12 @@
       },
       // Small headlines (3 are picked; never the same kind as the big one)
       small: {
-        bars: DIALEKT.list({0: "gang.paper.small.bars#0#2", 2: "gang.paper.small.bars#1#2"}, ["{name} hann med {n} krogar", "Krogturisten {name}: {n} stopp", "{name} sågs på {bar}"]),
+        we: ["{n} av er höll ihop på {bar}", "Samling på {bar}: {n} man"],
+        said: ["Hört i natt: ”{quote}”", "Veckans citat? ”{quote}”"],
+        cheers: ["{n} skål delades ut", "Skål: {n} gånger"],
         takeover: DIALEKT.list({0: "gang.paper.small.takeover"}, ["Gänget höll {bar}", "{bar} – ockuperat av {group}"]),
-        quote: ["”{quote}” – {who}", "Veckans citat? ”{quote}”", "{who} om livet: ”{quote}”"],
-        mt: DIALEKT.list({0: "gang.paper.small.mt#0#2", 1: "gang.paper.small.mt#1#2"}, ["{name}: mest trolig att {q}", "Omröstning: {name} vann", "Folket valde {name}"]),
-        skal: DIALEKT.list({1: "gang.paper.small.skal#0#2", 2: "gang.paper.small.skal#1#2"}, ["Skålkung: {name} ({n})", "{name} delade ut {n} skål", "{name} – vänligast i stan"]),
-        home: DIALEKT.list("gang.paper.small.home", ["Hemma först: {name} kl. {time}", "{name} tog täcket kl. {time}"], {n: 2}),
-        eta: DIALEKT.list({1: "gang.paper.small.eta"}, ["{name}: ”{n} min”. Typ.", "Längsta ETA: {name}, {n} min"]),
-        kebab: DIALEKT.list("gang.paper.small.kebab", ["Kebabvittne: {name} på {place}", "{place} räddade natten", "Såsrapport från {place}"], {n: 3}),
-        rally: ["{name} skickade inkallelse", "Samling! {name} kallade"],
         crawl: ["Krogrundan: alla stopp klara", "Rundan i hamn"],
         crowd: DIALEKT.list({1: "gang.paper.small.crowd"}, ["{n} ute i {town}", "{town} fick besök av {group}"]),
-        first: DIALEKT.list("gang.paper.small.first", ["Först ut: {name} kl. {time}", "{name} startade kvällen {time}"], {n: 2}),
-        names: DIALEKT.list({0: "gang.paper.small.names"}, ["Med i natt: {names}", "Närvarande: {names}"]),
         filler: DIALEKT.list("gang.paper.small.filler", ["Vädret: grått, men gänget lyste", "Börsen: kebab upp, sömn ner", "Sport: soffhäng i världsklass",
                  "Insändare: ”Mer pommes åt folket”", "Horoskop: vatten och vila gynnar dig", "Debatt: Vem tar taxin nästa gång?"], {n: 6})
       },
@@ -377,345 +326,5 @@
       get none() { return DIALEKT.v("gang.paper.none", 0, null, "Ingen tidning idag. Gänget var inte ute igår – Kvällsposten tar ledigt."); }
     },
 
-    // 📰 Morgontidningen v24: KVÄLLENS FÖRLOPP (group_night_story, migration 0032).
-    // Every list has at least 15 lines; one paper never shows the same line twice.
-    // Placeholders: {name} {n} {bar} {from} {by} {place} {yes} {names} {opp} {us} {them} {min} {other}
-    //   {answered} {needed} {fast} {sec} {group} {town} {total} {bars}
-    story: {
-      heads: { timeline: "KVÄLLENS FÖRLOPP", quotes: "CITAT", photos: "BILDBEVIS", awards: "MEDALJREGN", stats: "KVÄLLEN I SIFFROR" },
-      stats: { drinks: "DRYCKER", bars: "KROGAR", skal: "SKÅL", rallies: "INKALLNINGAR", photos: "BILDER" },
-      awards: {
-        general: "KVÄLLENS GENERAL", late: "LÄNGST UTE", thirsty: "TÖRSTIGAST", skal: "SKÅLMÄSTARE",
-        bars: "STIGFINNAREN", photo: "KRIGSFOTOGRAFEN", get fast() { return DIALEKT.v("gang.story.awards.fast", 0, null, "SNABBAST TILL FRONTEN"); }
-      },
-      why: {
-        get general() { return DIALEKT.v("gang.story.why.general", 0, null, "{n} order till truppen"); }, get late() { return DIALEKT.v("gang.story.why.late", 0, null, "sista ölen {time}"); }, get lateHome() { return DIALEKT.v("gang.story.why.lateHome", 0, null, "hemma först {time}"); }, thirsty: "{n} drycker",
-        skal: "{n} skål", bars: "{n} krogar", photo: "{n} bildbevis", get fast() { return DIALEKT.v("gang.story.why.fast", 0, null, "svarade på {sec} s"); }
-      },
-      caption: "BILDBEVIS: {by} kl. {time}",
-      get voice() { return DIALEKT.v("gang.story.voice", 0, null, "{n} röstmeddelanden avlyssnade av redaktionen"); },
-      // Big headline per strongest event of the night
-      big: {
-        meet: DIALEKT.list("gang.story.big.meet", [
-          "{group} DROG TILL {bar} – MÖTTE ANDRA GÄNGET",
-          "FRONTERNA MÖTTES PÅ {bar}",
-          "TVÅ GÄNG, EN KROG: {bar} I GUNGNING",
-          "ALLIANS BILDAD PÅ {bar}",
-          "HISTORISKT TOPPMÖTE PÅ {bar}",
-          "{bar} BLEV SAMLINGSPLATS FÖR HALVA STAN",
-          "GÄNGEN FÖRENADE – {bar} FICK ÖS",
-          "TRUPPEN ANSLÖT MÄ ANDRA GÄNGET PÅ {bar}",
-          "FREDSAVTAL SKRIVET PÅ {bar}",
-          "STORMÖTE PÅ {bar} – ALLA VA DÄR",
-          "{group} OCH ANDRA GÄNGET – NU ÄR DET EN ARMÉ",
-          "KNÖKFULLT PÅ {bar}: GÄNGEN SLOG IHOP SIG",
-          "{bar} INTOGS FRÅN TVÅ HÅLL",
-          "FÖRSTÄRKNINGEN KOM – OCH DET VAR ETT HELT GÄNG",
-          "ÖVERRASKNING PÅ {bar}: GÄNGET FICK SÄLLSKAP"
-        ], {n: 15}),
-        bars: DIALEKT.list({0: "gang.story.big.bars#0#14", 1: "gang.story.big.bars#1#14", 3: "gang.story.big.bars#2#14", 4: "gang.story.big.bars#3#14", 5: "gang.story.big.bars#4#14", 6: "gang.story.big.bars#5#14", 7: "gang.story.big.bars#6#14", 8: "gang.story.big.bars#7#14", 9: "gang.story.big.bars#8#14", 10: "gang.story.big.bars#9#14", 11: "gang.story.big.bars#10#14", 12: "gang.story.big.bars#11#14", 13: "gang.story.big.bars#12#14", 14: "gang.story.big.bars#13#14"}, [
-          "{group} ERÖVRADE {n} KROGAR – SÅGS ÖVERALLT",
-          "{n} KROGAR PÅ EN KVÄLL – {group} PÅ TURNÉ",
-          "OFFENSIVEN RULLADE: {n} KROGAR INTAGNA",
-          "TRUPPEN MARSCHERADE GENOM {n} KROGAR",
-          "{group} SÅGS PÅ {n} STÄLLEN – SAMTIDIGT?",
-          "KARTAN RÖD AV {group}: {n} KROGAR",
-          "FÄLTTÅGET: {n} KROGAR, NOLL RETRÄTT",
-          "{n} KROGAR SENARE – GÄNGET STÅR FORTFARANDE",
-          "BLIXTKRIG I {town}: {n} KROGAR PÅ EN NATT",
-          "{group} PÅ ROADTRIP – {n} KROGAR AVBOCKADE",
-          "INGEN KROG VA SÄKER: {n} BESÖKTA",
-          "STRATEGERNA RYSTE: {n} KROGAR PÅ RAD",
-          "{n} KROGAR – GÄNGET KAN INTE STÅ STILL",
-          "VANDRINGSPOKALEN TILL {group}: {n} KROGAR",
-          "KROGRUNDAN SOM BLEV ETT FÄLTTÅG – {n} STOPP"
-        ]),
-        peak: DIALEKT.list({0: "gang.story.big.peak#0#9", 1: "gang.story.big.peak#1#9", 3: "gang.story.big.peak#2#9", 4: "gang.story.big.peak#3#9", 6: "gang.story.big.peak#4#9", 8: "gang.story.big.peak#5#9", 10: "gang.story.big.peak#6#9", 11: "gang.story.big.peak#7#9", 14: "gang.story.big.peak#8#9"}, [
-          "FULLT ÖS I SKYTTEGRAVEN: {n} I TIMMEN",
-          "{n} DRYCKER PÅ EN TIMME – BAREN SKAKADE",
-          "KULMEN KL. {time}: {n} I TIMMEN",
-          "TIMMEN SOM GICK TILL HISTORIEN – {n} ST",
-          "{group} SATTE TEMPOREKORD: {n} PÅ EN TIMME",
-          "BARTENDERN SVETTADES: {n} I TIMMEN",
-          "KRANARNA GLÖDDE – {n} PÅ EN TIMME",
-          "ANFALLET KL. {time}: {n} DRYCKER",
-          "{n} I TIMMEN – EXPERTER MÅLLÖSA",
-          "TOPPTIMMEN: {n} GLAS, NOLL PAUS",
-          "ÖLFRONTEN BRÖTS IGENOM KL. {time}",
-          "{group} I HÖGVARV: {n} PÅ 60 MINUTER",
-          "SKYTTEGRAVEN KOKADE – {n} I TIMMEN",
-          "MAXFART KL. {time}: {n} I TIMMEN",
-          "TEMPOT SOM FICK STAN ATT HÅLLA ANDAN – {n}/H"
-        ]),
-        rally: DIALEKT.list({0: "gang.story.big.rally#0#10", 1: "gang.story.big.rally#1#10", 2: "gang.story.big.rally#2#10", 3: "gang.story.big.rally#3#10", 4: "gang.story.big.rally#4#10", 10: "gang.story.big.rally#5#10", 11: "gang.story.big.rally#6#10", 12: "gang.story.big.rally#7#10", 13: "gang.story.big.rally#8#10", 14: "gang.story.big.rally#9#10"}, [
-          "FÖRSTÄRKNING TILLKALLADES – {yes} SVARADE",
-          "{by} BLÅSTE TILL SAMLING – {yes} KOM",
-          "INKALLELSEN SOM FUNKADE: {yes} PÅ VÄG",
-          "{yes} MAN SVARADE PÅ {by}S ROP",
-          "GENERALEN {by} KALLADE – TRUPPEN LYDDE",
-          "LARMET GICK – {yes} RYCKTE UT",
-          "{by} RINGDE I KLOCKAN – {yes} KOM SPRINGANDE",
-          "MOBILISERING! {yes} SVARADE JA",
-          "SAMLING VID {place}: {yes} I LEDET",
-          "{by}S INKALLELSE BLEV SUCCÉ",
-          "TRUPPEN STRÖMMADE TILL {place}",
-          "{yes} SOLDATER SVARADE PÅ ORDERN",
-          "ORDER FRÅN {by}: ”KOM!” – OCH DET GJORDE DOM",
-          "FÖRSTÄRKNINGEN ANLÄNDE TILL {place}",
-          "{by} SAMLADE GÄNGET – {yes} SA JA"
-        ]),
-        duelWin: DIALEKT.list({5: "gang.story.big.duelWin#0#7", 6: "gang.story.big.duelWin#1#7", 8: "gang.story.big.duelWin#2#7", 11: "gang.story.big.duelWin#3#7", 12: "gang.story.big.duelWin#4#7", 13: "gang.story.big.duelWin#5#7", 14: "gang.story.big.duelWin#6#7"}, [
-          "SEGER! {group} BESEGRADE {opp} {us}–{them}",
-          "{opp} KROSSADE – {us} MOT {them}",
-          "DUELLEN AVGJORD: {group} VANN",
-          "{group} TOG HEM DUELLEN MOT {opp}",
-          "TRIUMF! {us}–{them} MOT {opp}",
-          "{opp} FICK GÅ HEM MÄ SVANSEN MELLAN BENEN",
-          "GULDET TILL {group} – {opp} SLAGNA",
-          "{group} VANN KRIGET MOT {opp}",
-          "{opp} BÖJDE SIG: {us}–{them}",
-          "SEGERPARAD! {group} SLOG {opp}",
-          "MEDALJEN HEM – {opp} BESEGRADE",
-          "{us}–{them}: {group} ÄGDE DUELLEN",
-          "{opp} UTMANADE – OCH FÖRLORADE",
-          "SEGER I NATT, BAKIS I MORRN – VÄRT DET",
-          "DUELLKUNGARNA: {group} FÖRE {opp}"
-        ]),
-        duelLoss: DIALEKT.list({1: "gang.story.big.duelLoss#0#12", 2: "gang.story.big.duelLoss#1#12", 4: "gang.story.big.duelLoss#2#12", 5: "gang.story.big.duelLoss#3#12", 7: "gang.story.big.duelLoss#4#12", 8: "gang.story.big.duelLoss#5#12", 9: "gang.story.big.duelLoss#6#12", 10: "gang.story.big.duelLoss#7#12", 11: "gang.story.big.duelLoss#8#12", 12: "gang.story.big.duelLoss#9#12", 13: "gang.story.big.duelLoss#10#12", 14: "gang.story.big.duelLoss#11#12"}, [
-          "NEDERLAG MOT {opp} – {us}–{them}",
-          "{opp} VANN DUELLEN – REVANSCH KRÄVS",
-          "{group} FÖLL MOT {opp}",
-          "SORGENS NATT: {us}–{them} MOT {opp}",
-          "{opp} TOG SEGERN – GÄNGET SAMLAR SIG",
-          "RETRÄTT! {opp} VANN {them}–{us}",
-          "{opp} STARKAST I NATT",
-          "DUELLEN FÖRLORAD – MEN INTE ÄRAN",
-          "{opp} VANN – ”NÄSTA GÅNG”, LOVAR {group}",
-          "NEDERLAGET SOM SVED: {us}–{them}",
-          "{group} SLOGS TAPPERT – {opp} VANN ÄNDÅ",
-          "REVANSCHLUSTEN VÄCKT EFTER {us}–{them}",
-          "{opp} 1, {group} 0 – OCH EN HELVETES KVÄLL",
-          "SILVER TILL {group} – {opp} TOG GULDET",
-          "KRIGSRÅD INKALLAT EFTER FÖRLUST MOT {opp}"
-        ]),
-        duelDraw: DIALEKT.list({1: "gang.story.big.duelDraw#0#11", 2: "gang.story.big.duelDraw#1#11", 4: "gang.story.big.duelDraw#2#11", 5: "gang.story.big.duelDraw#3#11", 6: "gang.story.big.duelDraw#4#11", 7: "gang.story.big.duelDraw#5#11", 8: "gang.story.big.duelDraw#6#11", 9: "gang.story.big.duelDraw#7#11", 12: "gang.story.big.duelDraw#8#11", 13: "gang.story.big.duelDraw#9#11", 14: "gang.story.big.duelDraw#10#11"}, [
-          "OAVGJORT MOT {opp} – {us}–{them}",
-          "DÖDLÄGE! {group} OCH {opp} LIKA",
-          "INGEN VANN – ALLA DRACK",
-          "{us}–{them}: FRONTEN STOD STILL",
-          "VAPENVILA MÄ {opp}",
-          "LIKA STARKA: {group} OCH {opp}",
-          "DUELLEN SLUTADE JÄMNT",
-          "STÄLLNINGSKRIG MOT {opp} – OAVGJORT",
-          "{opp} OCH {group} DELAR PÅ ÄRAN",
-          "OAVGJORT – OMMATCH KRÄVS",
-          "EXAKT LIKA! {us}–{them}",
-          "PATT MOT {opp}",
-          "INGEN KUNDE KNÄCKA NÅN – {us}–{them}",
-          "FREDEN RÄDDAD: OAVGJORT",
-          "{group} MOT {opp}: DÖTT LÖPP"
-        ]),
-        status: DIALEKT.list({0: "gang.story.big.status#0#12", 1: "gang.story.big.status#1#12", 2: "gang.story.big.status#2#12", 3: "gang.story.big.status#3#12", 4: "gang.story.big.status#4#12", 5: "gang.story.big.status#5#12", 7: "gang.story.big.status#6#12", 8: "gang.story.big.status#7#12", 9: "gang.story.big.status#8#12", 10: "gang.story.big.status#9#12", 12: "gang.story.big.status#10#12", 14: "gang.story.big.status#11#12"}, [
-          "GENERALEN KRÄVDE LÄGESRAPPORT – {answered} AV {needed} SVARADE",
-          "LÄGESRAPPORT: {answered}/{needed} VID LIV",
-          "{by} RÄKNADE TRUPPEN – {answered} SVARADE",
-          "ORDER FRÅN HÖGKVARTERET: RAPPORTERA!",
-          "TRUPPEN RAPPORTERADE – {fast} SNABBAST",
-          "{fast} SVARADE PÅ {sec} SEKUNDER",
-          "UPPROP! {answered} AV {needed} RAPPORTERADE",
-          "HÖGKVARTERET NÖJT: TRUPPEN VID LIV",
-          "{by} HÖLL KOLL PÅ ALLA – NÄSTAN",
-          "BILDBEVIS INKRÄVDA – OCH LEVERERADE",
-          "LÄGET? ”BRA”, SVARADE {answered}",
-          "GENERALENS NATT: {by} HADE KOLL",
-          "RAPPORT FRÅN FRONTEN: {answered} SVARADE",
-          "{fast} VANN RAPPORTRACET",
-          "KONTROLL AV TRUPPEN: GODKÄND"
-        ]),
-        total: DIALEKT.list({0: "gang.story.big.total#0#11", 1: "gang.story.big.total#1#11", 3: "gang.story.big.total#2#11", 6: "gang.story.big.total#3#11", 7: "gang.story.big.total#4#11", 8: "gang.story.big.total#5#11", 9: "gang.story.big.total#6#11", 11: "gang.story.big.total#7#11", 12: "gang.story.big.total#8#11", 13: "gang.story.big.total#9#11", 14: "gang.story.big.total#10#11"}, [
-          "{total} DRYCKER – {group} TÖMDE STAN",
-          "REKORDKVÄLL: {total} DRYCKER",
-          "{group} DRACK {total} – BRYGGERIET JUBLAR",
-          "{total} GLAS SENARE – GÄNGET LEVER",
-          "KRANARNA SINADE: {total} DRYCKER",
-          "{total} DRYCKER I {town} – EXPERTER CHOCKADE",
-          "SIFFRAN SOM FICK STAN ATT HICKA: {total}",
-          "{group} SATTE {total} PÅ TAVLAN",
-          "{total} SKÅL MOT TAKET",
-          "{total} STYCKEN – OCH INGEN SPILLDES",
-          "PRODUKTIONEN STEG: {total} DRYCKER",
-          "LEVERANS: {total} DRYCKER TILL FRONTEN",
-          "{total} DRYCKER – BAREN BAD OM NÅD",
-          "RÄKNEVERKET GLÖDDE: {total}",
-          "EN KVÄLL, {total} DRYCKER, NOLL ÅNGER"
-        ]),
-        photos: DIALEKT.list({0: "gang.story.big.photos#0#12", 1: "gang.story.big.photos#1#12", 2: "gang.story.big.photos#2#12", 4: "gang.story.big.photos#3#12", 5: "gang.story.big.photos#4#12", 6: "gang.story.big.photos#5#12", 7: "gang.story.big.photos#6#12", 8: "gang.story.big.photos#7#12", 9: "gang.story.big.photos#8#12", 12: "gang.story.big.photos#9#12", 13: "gang.story.big.photos#10#12", 14: "gang.story.big.photos#11#12"}, [
-          "BILDERNA SOM SKAKAR {town}",
-          "{n} BILDBEVIS FRÅN FRONTEN",
-          "SE BILDERNA – GÄNGET AVSLÖJAT",
-          "KAMERAN GICK VARM: {n} BILDER",
-          "FOTOBEVIS: SÅ VAR KVÄLLEN",
-          "{n} BILDER SOM ALDRIG FÅR LÄMNA GRUPPEN",
-          "BILDREPORTAGE INIFRÅN SKYTTEGRAVEN",
-          "EXKLUSIVT: BILDERNA FRÅN NATTEN",
-          "PAPARAZZI I GÄNGET – {n} BILDER",
-          "BEVISEN ÄR SÄKRADE",
-          "NATTENS FOTOALBUM: {n} BILDER",
-          "SMILE! {n} BILDER TAGNA",
-          "BILDERNA DOM INTE VILL ATT DU SER",
-          "REDAKTIONEN HAR BILDERNA",
-          "FOTOGRAFERNA VA I TJÄNST HELA NATTEN"
-        ]),
-        crowd: DIALEKT.list({0: "gang.story.big.crowd#0#13", 1: "gang.story.big.crowd#1#13", 2: "gang.story.big.crowd#2#13", 3: "gang.story.big.crowd#3#13", 4: "gang.story.big.crowd#4#13", 5: "gang.story.big.crowd#5#13", 6: "gang.story.big.crowd#6#13", 7: "gang.story.big.crowd#7#13", 8: "gang.story.big.crowd#8#13", 10: "gang.story.big.crowd#9#13", 12: "gang.story.big.crowd#10#13", 13: "gang.story.big.crowd#11#13", 14: "gang.story.big.crowd#12#13"}, [
-          "{n} I GÄNGET UTE – {town} SKAKADE",
-          "{group} INTOG {town} MÄ {n} MAN",
-          "LARM I {town}: HELA GÄNGET UTE",
-          "{n} SOLDATER PÅ STAN",
-          "FULL MÖNSTRING: {n} UTE I NATT",
-          "{town} BELÄGRAT AV {n} MAN",
-          "{group} RYCKTE UT MÄ {n} MAN",
-          "{n} UTE – ALLA I TJÄNST",
-          "TRUPPEN KOMPLETT: {n} PÅ PLATS",
-          "{n} MAN STARK – {group} I {town}",
-          "{town} FICK BESÖK AV HELA {group}",
-          "STYRKEDEMONSTRATION: {n} UTE",
-          "ARMÉN VAKNADE: {n} PÅ STAN",
-          "{n} I LEDET – KVÄLLEN KUNDE BÖRJA",
-          "GÄNGET I FULL STYRKA: {n} MAN"
-        ])
-      },
-      // Timeline lines (time is drawn in front of each line)
-      line: {
-        open: DIALEKT.list({0: "gang.story.line.open#0#13", 1: "gang.story.line.open#1#13", 2: "gang.story.line.open#2#13", 3: "gang.story.line.open#3#13", 4: "gang.story.line.open#4#13", 5: "gang.story.line.open#5#13", 6: "gang.story.line.open#6#13", 7: "gang.story.line.open#7#13", 8: "gang.story.line.open#8#13", 9: "gang.story.line.open#9#13", 10: "gang.story.line.open#10#13", 11: "gang.story.line.open#11#13", 14: "gang.story.line.open#12#13"}, [
-          "{name} öppnade kvällen", "{name} sköt startskottet", "{name} tände stubinen", "{name} va först i skyttegraven",
-          "{name} bröt tystnaden", "{name} drog igång festligheterna", "{name} gick över startlinjen", "{name} blåste reveljen",
-          "{name} rapporterade först till tjänst", "{name} öppnade fronten", "{name} tog första klunken", "{name} va först på plats – som vanligt",
-          "{name} startade motorn", "{name} hissade flaggan", "Kvällen började – {name} va först"
-        ]),
-        arriveGroup: DIALEKT.list({0: "gang.story.line.arriveGroup#0#12", 1: "gang.story.line.arriveGroup#1#12", 2: "gang.story.line.arriveGroup#2#12", 3: "gang.story.line.arriveGroup#3#12", 4: "gang.story.line.arriveGroup#4#12", 5: "gang.story.line.arriveGroup#5#12", 6: "gang.story.line.arriveGroup#6#12", 7: "gang.story.line.arriveGroup#7#12", 8: "gang.story.line.arriveGroup#8#12", 11: "gang.story.line.arriveGroup#9#12", 12: "gang.story.line.arriveGroup#10#12", 13: "gang.story.line.arriveGroup#11#12"}, [
-          "{n} vänner anslöt på {bar}", "{n} man samlades på {bar}", "Truppen ({n} st) intog {bar}", "{names} dök upp på {bar}",
-          "{n} soldater ryckte in på {bar}", "{bar} fick besök av {n} från gänget", "{n} i gänget tog plats på {bar}",
-          "{names} slog läger på {bar}", "Patrullen ({n} man) landade på {bar}", "{n} stycken tog {bar} i besittning",
-          "{bar} bemannades av {n} man", "{names} checkade in på {bar}", "{n} vänner hittade hem till {bar}",
-          "Förtrupp på {n} man nådde {bar}", "{n} kamrater samlades vid {bar}"
-        ]),
-        arriveSolo: DIALEKT.list({0: "gang.story.line.arriveSolo#0#12", 3: "gang.story.line.arriveSolo#1#12", 4: "gang.story.line.arriveSolo#2#12", 5: "gang.story.line.arriveSolo#3#12", 6: "gang.story.line.arriveSolo#4#12", 7: "gang.story.line.arriveSolo#5#12", 9: "gang.story.line.arriveSolo#6#12", 10: "gang.story.line.arriveSolo#7#12", 11: "gang.story.line.arriveSolo#8#12", 12: "gang.story.line.arriveSolo#9#12", 13: "gang.story.line.arriveSolo#10#12", 14: "gang.story.line.arriveSolo#11#12"}, [
-          "{name} dök upp på {bar}", "{name} spanade in {bar}", "{name} rekade {bar} ensam", "{name} smög in på {bar}",
-          "{name} checkade in på {bar}", "{name} tog posten på {bar}", "{name} höll ställningarna på {bar}",
-          "{name} landade på {bar}", "Ensamvargen {name} intog {bar}", "{name} ryckte ut till {bar}",
-          "{name} rapporterade från {bar}", "{name} gick in bakom linjerna på {bar}", "{name} säkrade {bar}",
-          "{name} tittade förbi {bar}", "{name} spejade från {bar}"
-        ]),
-        move: DIALEKT.list("gang.story.line.move", [
-          "Truppen drog till {bar}", "Gänget förflyttade sig till {bar}", "Marsch! Från {from} till {bar}", "Truppen ryckte fram till {bar}",
-          "{n} man bytte front till {bar}", "Avancemang: {bar} nästa", "Gänget lämnade {from} – sikte på {bar}",
-          "Taktisk förflyttning till {bar}", "Flytt! {names} drog vidare till {bar}", "Ny front öppnad på {bar}",
-          "Truppen omgrupperade på {bar}", "Kolonnen rullade vidare till {bar}", "Ut från {from}, in på {bar}",
-          "{n} soldater marscherade till {bar}", "Hela styrkan flyttade till {bar}"
-        ], {n: 15}),
-        moveSolo: DIALEKT.list({0: "gang.story.line.moveSolo#0#13", 1: "gang.story.line.moveSolo#1#13", 2: "gang.story.line.moveSolo#2#13", 4: "gang.story.line.moveSolo#3#13", 5: "gang.story.line.moveSolo#4#13", 6: "gang.story.line.moveSolo#5#13", 7: "gang.story.line.moveSolo#6#13", 8: "gang.story.line.moveSolo#7#13", 9: "gang.story.line.moveSolo#8#13", 10: "gang.story.line.moveSolo#9#13", 11: "gang.story.line.moveSolo#10#13", 12: "gang.story.line.moveSolo#11#13", 13: "gang.story.line.moveSolo#12#13"}, [
-          "{name} smet vidare till {bar}", "{name} drog från {from} till {bar}", "{name} bytte till {bar}",
-          "{name} rekognoscerade {bar}", "{name} gick på egen hand till {bar}", "{name} hoppade vidare till {bar}",
-          "{name} lämnade {from} – nu på {bar}", "{name} spanade vidare på {bar}", "{name} flankerade till {bar}",
-          "{name} tog genvägen till {bar}", "{name} förflyttade sig till {bar}", "{name} letade nya marker på {bar}",
-          "{name} försvann – och dök upp på {bar}", "{name} avancerade till {bar}", "{name} drog sig mot {bar}"
-        ]),
-        meet: DIALEKT.list("gang.story.line.meet", [
-          "Truppen drog till {bar} och anslöt med andra gänget", "På {bar} väntade andra gänget", "Två gäng, en front: {bar}",
-          "Gänget mötte förstärkning på {bar}", "{bar}: allians med andra gänget", "Truppen slog ihop sig med andra gänget på {bar}",
-          "Andra gänget anslöt på {bar}", "Stormöte på {bar} – {other} st till på plats", "{bar} blev mötesplats för två gäng",
-          "Fronterna möttes på {bar}", "Truppen fick sällskap på {bar}", "Gänget drog till {bar} – där va redan fullt",
-          "Allierade styrkor sågs på {bar}", "Kontakt med andra gänget på {bar}", "Gängen förenades på {bar}"
-        ], {n: 15}),
-        meetGroup: DIALEKT.list({0: "gang.story.line.meetGroup#0#14", 1: "gang.story.line.meetGroup#1#14", 2: "gang.story.line.meetGroup#2#14", 3: "gang.story.line.meetGroup#3#14", 5: "gang.story.line.meetGroup#4#14", 6: "gang.story.line.meetGroup#5#14", 7: "gang.story.line.meetGroup#6#14", 8: "gang.story.line.meetGroup#7#14", 9: "gang.story.line.meetGroup#8#14", 10: "gang.story.line.meetGroup#9#14", 11: "gang.story.line.meetGroup#10#14", 12: "gang.story.line.meetGroup#11#14", 13: "gang.story.line.meetGroup#12#14", 14: "gang.story.line.meetGroup#13#14"}, [
-          "Truppen drog till {bar} och mötte {other}", "{other} väntade på {bar}", "Möte med {other} på {bar}",
-          "Toppmöte med {other} på {bar}", "{bar}: {other} i sikte", "Truppen stötte på {other} på {bar}",
-          "Fiendekontakt! {other} på {bar}", "{other} och gänget delade {bar}", "Skål med {other} på {bar}",
-          "Duellanterna {other} sågs på {bar}", "{bar} – gänget och {other} sida vid sida", "Gänget hälsade på {other} på {bar}",
-          "{other} anslöt på {bar}", "Fredssamtal med {other} på {bar}", "Gänget och {other} intog {bar} ihop"
-        ]),
-        rally: DIALEKT.list({0: "gang.story.line.rally#0#11", 1: "gang.story.line.rally#1#11", 2: "gang.story.line.rally#2#11", 5: "gang.story.line.rally#3#11", 6: "gang.story.line.rally#4#11", 7: "gang.story.line.rally#5#11", 9: "gang.story.line.rally#6#11", 10: "gang.story.line.rally#7#11", 11: "gang.story.line.rally#8#11", 13: "gang.story.line.rally#9#11", 14: "gang.story.line.rally#10#11"}, [
-          "Förstärkning tillkallades – {yes} svarade", "{by} blåste till samling – {yes} kom", "Inkallelse till {place}: {yes} sa ja",
-          "{by} skickade order – {yes} lydde", "Larmet gick – {yes} ryckte ut", "{by} kallade på truppen: {yes} svarade",
-          "Mobilisering mot {place} – {yes} på väg", "SOS från {by}: {yes} svarade ja", "{by} ringde i klockan – {yes} kom",
-          "Order: alla till {place}! {yes} lydde", "{by} bad om förstärkning – fick {yes}", "Samlingssignal från {by}: {yes} svar",
-          "Inkallelse! {names} svarade", "{yes} soldater hörsammade {by}", "Förstärkning begärd vid {place} – {yes} kom"
-        ]),
-        rallyQuiet: DIALEKT.list({0: "gang.story.line.rallyQuiet#0#14", 1: "gang.story.line.rallyQuiet#1#14", 2: "gang.story.line.rallyQuiet#2#14", 3: "gang.story.line.rallyQuiet#3#14", 4: "gang.story.line.rallyQuiet#4#14", 5: "gang.story.line.rallyQuiet#5#14", 6: "gang.story.line.rallyQuiet#6#14", 7: "gang.story.line.rallyQuiet#7#14", 8: "gang.story.line.rallyQuiet#8#14", 9: "gang.story.line.rallyQuiet#9#14", 10: "gang.story.line.rallyQuiet#10#14", 12: "gang.story.line.rallyQuiet#11#14", 13: "gang.story.line.rallyQuiet#12#14", 14: "gang.story.line.rallyQuiet#13#14"}, [
-          "{by} kallade in förstärkning – tystnad i luren", "{by} ropade på hjälp – ingen svarade", "Inkallelse till {place} – eko",
-          "{by} blåste i luren – bara syrsor svarade", "{by} begärde förstärkning – fick vänta", "Ensam inkallelse från {by}",
-          "{by} skickade order – truppen sov", "Larm från {by} – ingen ryckte ut", "{by} väntade vid {place} – länge",
-          "{by} kallade – mobilerna låg i fickan", "Ingen hörde {by}s rop", "{by}: ”kom hit!” – tystnad",
-          "Signal från {by} – inget svar från fronten", "{by} försökte mobilisera – resultat: noll", "{by} bjöd in till {place} – ingen nappade"
-        ]),
-        eta: DIALEKT.list({0: "gang.story.line.eta#0#9", 1: "gang.story.line.eta#1#9", 4: "gang.story.line.eta#2#9", 9: "gang.story.line.eta#3#9", 10: "gang.story.line.eta#4#9", 11: "gang.story.line.eta#5#9", 12: "gang.story.line.eta#6#9", 13: "gang.story.line.eta#7#9", 14: "gang.story.line.eta#8#9"}, [
-          "{name}: ”{min} min” – på väg till fronten", "{name} lovade att va där om {min} min", "{name} rapporterade {min} min kvar",
-          "{name} i full galopp, {min} min bort", "{name} på marsch – ETA {min} min", "{name}: ”{min} minuter, typ”",
-          "{name} kastade sig ut – {min} min", "{name} sprang mot {place}, {min} min", "{name} skickade ETA: {min} min",
-          "{name} på ingång om {min} min", "{name} anmälde {min} min till kontakt", "{name} drog på sig kängorna – {min} min",
-          "{name} i rörelse, {min} min kvar", "{name} lovade {min} min – höll det?", "{name} på väg: {min} min till {place}"
-        ]),
-        peak: DIALEKT.list({0: "gang.story.line.peak#0#8", 1: "gang.story.line.peak#1#8", 5: "gang.story.line.peak#2#8", 6: "gang.story.line.peak#3#8", 7: "gang.story.line.peak#4#8", 8: "gang.story.line.peak#5#8", 12: "gang.story.line.peak#6#8", 14: "gang.story.line.peak#7#8"}, [
-          "Fullt ös i skyttegraven: {n} i timmen", "Kulmen: {n} drycker på en timme", "{n} i timmen – baren skakade",
-          "Topptempo: {n} drycker", "Bartendern svettades: {n} i timmen", "Anfallet: {n} drycker på en timme",
-          "Kranarna glödde – {n} i timmen", "Högvarv i truppen: {n} drycker", "{n} på en timme – rekord?",
-          "Maxfart: {n} i timmen", "Skyttegraven kokade: {n} drycker", "Timmen alla minns: {n} st",
-          "Ölfronten bröts igenom: {n} i timmen", "Stormanfall: {n} drycker", "Truppen i högform: {n} i timmen"
-        ]),
-        status: DIALEKT.list({0: "gang.story.line.status#0#14", 1: "gang.story.line.status#1#14", 2: "gang.story.line.status#2#14", 3: "gang.story.line.status#3#14", 4: "gang.story.line.status#4#14", 5: "gang.story.line.status#5#14", 6: "gang.story.line.status#6#14", 7: "gang.story.line.status#7#14", 9: "gang.story.line.status#8#14", 10: "gang.story.line.status#9#14", 11: "gang.story.line.status#10#14", 12: "gang.story.line.status#11#14", 13: "gang.story.line.status#12#14", 14: "gang.story.line.status#13#14"}, [
-          "Generalen {by} krävde lägesrapport – {answered} av {needed} svarade", "Lägesrapport: {answered}/{needed} vid liv",
-          "{by} räknade truppen – {answered} svarade", "Upprop från {by}: {answered} rapporterade", "Bildbevis inkrävt – {answered} levererade",
-          "Högkvarteret ville veta läget: {answered} svar", "{by} kollade läget – {fast} snabbast", "{fast} svarade på {sec} s",
-          "Rapportorder: {answered} av {needed} i tid", "Kontroll av truppen – {answered} svarade", "{by}: ”Läget?” – {answered} svarade",
-          "Lägesrapport inkallad av {by}", "Truppen rapporterade: {answered}/{needed}", "Generalens upprop: {fast} först",
-          "{by} höll mönstring – {answered} närvarande"
-        ]),
-        duelWin: DIALEKT.list({3: "gang.story.line.duelWin#0#6", 5: "gang.story.line.duelWin#1#6", 7: "gang.story.line.duelWin#2#6", 8: "gang.story.line.duelWin#3#6", 10: "gang.story.line.duelWin#4#6", 13: "gang.story.line.duelWin#5#6"}, [
-          "Duellen mot {opp} vunnen: {us}–{them}", "Seger mot {opp}! {us}–{them}", "{opp} besegrade, {us}–{them}",
-          "Triumf över {opp}", "{opp} slogs ut: {us}–{them}", "Duell: gänget {us}, {opp} {them} – seger",
-          "Medalj hem mot {opp}", "{opp} böjde sig", "Segern säkrad mot {opp}", "{opp} fick stryk: {us}–{them}",
-          "Duellen avgjord – gänget vann", "Krigslycka mot {opp}: {us}–{them}", "Guld i duellen mot {opp}",
-          "{opp} utmanade och förlorade", "{us} mot {them} – seger"
-        ]),
-        duelLoss: DIALEKT.list({0: "gang.story.line.duelLoss#0#6", 3: "gang.story.line.duelLoss#1#6", 7: "gang.story.line.duelLoss#2#6", 8: "gang.story.line.duelLoss#3#6", 9: "gang.story.line.duelLoss#4#6", 11: "gang.story.line.duelLoss#5#6"}, [
-          "Duellen mot {opp} förlorad: {us}–{them}", "{opp} vann: {them}–{us}", "Nederlag mot {opp}",
-          "{opp} drog det längsta strået", "Retreat mot {opp}: {us}–{them}", "{opp} starkast i natt",
-          "Duell: {opp} tog segern", "Förlust mot {opp} – revansch planeras", "{opp} vann med {them}–{us}",
-          "Tappert men förlorat mot {opp}", "Silver i duellen mot {opp}", "{opp} höll längst",
-          "Duellen sved: {us}–{them}", "{opp} tog skalpen", "Revanschlust efter {opp}-duellen"
-        ]),
-        duelDraw: DIALEKT.list({1: "gang.story.line.duelDraw#0#10", 3: "gang.story.line.duelDraw#1#10", 4: "gang.story.line.duelDraw#2#10", 6: "gang.story.line.duelDraw#3#10", 7: "gang.story.line.duelDraw#4#10", 9: "gang.story.line.duelDraw#5#10", 11: "gang.story.line.duelDraw#6#10", 12: "gang.story.line.duelDraw#7#10", 13: "gang.story.line.duelDraw#8#10", 14: "gang.story.line.duelDraw#9#10"}, [
-          "Duellen mot {opp}: oavgjort {us}–{them}", "Dödläge mot {opp}", "Lika mot {opp}: {us}–{them}",
-          "Vapenvila med {opp}", "Ingen vann duellen mot {opp}", "Patt mot {opp}", "Jämnt mot {opp}: {us}–{them}",
-          "Ställningskrig mot {opp}", "Oavgjort – ommatch mot {opp}?", "{opp} och gänget lika starka",
-          "Fronten stod still mot {opp}", "Delad ära med {opp}", "{us}–{them} mot {opp}, ingen vinnare",
-          "Duellen slutade jämnt", "Död lopp mot {opp}"
-        ]),
-        duelOn: DIALEKT.list({1: "gang.story.line.duelOn#0#9", 2: "gang.story.line.duelOn#1#9", 3: "gang.story.line.duelOn#2#9", 4: "gang.story.line.duelOn#3#9", 6: "gang.story.line.duelOn#4#9", 9: "gang.story.line.duelOn#5#9", 11: "gang.story.line.duelOn#6#9", 12: "gang.story.line.duelOn#7#9", 14: "gang.story.line.duelOn#8#9"}, [
-          "Duell startad mot {opp}", "{opp} utmanade – gänget antog", "Krigsförklaring mot {opp}", "Duellen mot {opp} drog igång",
-          "Gänget mot {opp}: fight!", "Handsken kastad mot {opp}", "Duell i gång mot {opp}", "{opp} i sikte – duell!",
-          "Utmaning antagen: {opp}", "Svärden drogs mot {opp}", "Strid mot {opp} startad", "Duellbanan öppnad mot {opp}",
-          "{opp} vs gänget – start", "Kamp mot {opp} inledd", "Gänget gick i duell mot {opp}"
-        ]),
-        photo: DIALEKT.list({2: "gang.story.line.photo#0#11", 3: "gang.story.line.photo#1#11", 4: "gang.story.line.photo#2#11", 5: "gang.story.line.photo#3#11", 6: "gang.story.line.photo#4#11", 7: "gang.story.line.photo#5#11", 9: "gang.story.line.photo#6#11", 10: "gang.story.line.photo#7#11", 12: "gang.story.line.photo#8#11", 13: "gang.story.line.photo#9#11", 14: "gang.story.line.photo#10#11"}, [
-          "{name} skickade bildbevis", "{name} dokumenterade fronten", "Bildbevis från {name}", "{name} knäppte en bild",
-          "{name} rapporterade med foto", "Kameran i tjänst: {name}", "{name} säkrade bevisen", "Krigsfotograf {name} slog till",
-          "{name} delade en bild", "{name} fångade ögonblicket", "Fotobevis från {name}", "{name} skickade hem en bild",
-          "{name} tog en bild för eftervärlden", "Bild från fronten – av {name}", "{name} höll kameran redo"
-        ]),
-        lastDrink: DIALEKT.list({0: "gang.story.line.lastDrink#0#8", 1: "gang.story.line.lastDrink#1#8", 4: "gang.story.line.lastDrink#2#8", 8: "gang.story.line.lastDrink#3#8", 9: "gang.story.line.lastDrink#4#8", 12: "gang.story.line.lastDrink#5#8", 13: "gang.story.line.lastDrink#6#8", 14: "gang.story.line.lastDrink#7#8"}, [
-          "Sista ölen registrerades", "Kranarna stängdes – sista drycken", "Sista klunken togs", "Sista ordern levererad",
-          "Sista glaset tömdes", "Sista skottet avlossat", "Fronten tystnade – sista drycken", "Sista rundan avslutad",
-          "Kvällens sista registrerades", "Eld upphör – sista drycken", "Sista droppen", "Sista påfyllningen",
-          "Nedräkningen klar: sista drycken", "Sista ölen i boken", "Sista kapsylen föll"
-        ]),
-        home: DIALEKT.list({0: "gang.story.line.home#0#10", 1: "gang.story.line.home#1#10", 3: "gang.story.line.home#2#10", 5: "gang.story.line.home#3#10", 7: "gang.story.line.home#4#10", 8: "gang.story.line.home#5#10", 9: "gang.story.line.home#6#10", 11: "gang.story.line.home#7#10", 13: "gang.story.line.home#8#10", 14: "gang.story.line.home#9#10"}, [
-          "{name} retirerade först", "{name} tog täcket", "{name} drog sig hem", "{name} lämnade fronten",
-          "{name} marscherade hem", "{name} sa hej då", "{name} hittade hem", "{name} gick till förläggningen",
-          "{name} lämnade slagfältet", "{name} kröp till kojs", "{name} tog nattbussen hem", "{name} avmönstrade för natten",
-          "{name} drog sig tillbaka", "{name} vinkade adjö", "{name} va först i säng"
-        ])
-      }
-    }
   };
 })();

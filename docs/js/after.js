@@ -1,6 +1,6 @@
 /* Öl Nu v16 EFTERÅT (omgång 3: efteråt, socialt och krogar). window.AFTER, called through mods() in app.js.
    1 Kom hem säkert (✅ hemma in the group view + morning card)   2 🚑 "Jag kollar" (MEDEVAC buddy check)
-   3 🤕 Bakisrapporten (morning, share image)                     4 🎁 Öl Wrapped (month / year story)
+   3 Bakisrapporten (my own morning: js/morningpaper.js)          4 Årskrönikan (month / year story: js/yearstory.js)
    5 🎉 Högtidsläge (theme, ticker lines, medals)                 6 🎙️ Röstskål in the group chat
    7 🏙️ Stad mot stad (weekly town league, poäng, never beers)    8 📲 Krog-QR (qr.html + ?checkin=1&bar=)
    9 👑 Stammis-krona (most NIGHTS at a bar, 30 days)            10 🌯 Kebab-radar (open late-night food)
@@ -41,10 +41,6 @@
   // Evening date: before 05:00 the night still belongs to yesterday.
   function evening(now) { var s = sthlm(now); return s.h < 5 ? addDays(s, -1) : { y: s.y, m: s.m, d: s.d, dow: s.dow }; }
   function hm(iso) { var t = Date.parse(iso); if (!isFinite(t)) return ""; var s = sthlm(new Date(t)); return ("0" + s.h).slice(-2) + ":" + ("0" + s.min).slice(-2); }
-  function dateLabel(iso) {
-    var t = Date.parse(String(iso || "") + "T12:00:00Z"); if (!isFinite(t)) return String(iso || "");
-    try { return new Intl.DateTimeFormat(sv() ? "sv-SE" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(t)); } catch (e) { return String(iso); }
-  }
   function monthLabel(iso) {
     var t = Date.parse(String(iso || "") + "T12:00:00Z"); if (!isFinite(t)) return "";
     try { return new Intl.DateTimeFormat(sv() ? "sv-SE" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(t)); } catch (e) { return ""; }
@@ -163,76 +159,6 @@
     });
   }
 
-  /* ---------- Shared: canvas card + share row ---------- */
-  function fontsReady() {
-    if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var p = Promise.all(['64px "Black Ops One"', '600 40px "Chakra Petch"', '700 40px "Chakra Petch"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
-    return Promise.race([p, new Promise(function (r) { setTimeout(r, 1500); })]);
-  }
-  function cardBase(c, W, H, accent) {
-    c.fillStyle = "#0a0f1c"; c.fillRect(0, 0, W, H);
-    var g = c.createRadialGradient(W / 2, H * 0.32, 40, W / 2, H * 0.32, W * 0.7);
-    g.addColorStop(0, hexA(accent, 0.24)); g.addColorStop(1, hexA(accent, 0));
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.strokeStyle = hexA(accent, 0.07); c.lineWidth = 2;
-    for (var x = 0; x <= W; x += 54) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-    for (var y = 0; y <= H; y += 54) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-    c.strokeStyle = accent; c.lineWidth = 8;
-    [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]].forEach(function (k) {
-      c.beginPath(); c.moveTo(k[0], k[1] + 70 * k[3]); c.lineTo(k[0], k[1]); c.lineTo(k[0] + 70 * k[2], k[1]); c.stroke();
-    });
-    c.textBaseline = "alphabetic";
-    c.fillStyle = accent; c.font = '56px "Black Ops One", Impact, sans-serif'; c.textAlign = "left";
-    c.fillText("PINTSNOW", 90, 140);
-  }
-  function hexA(hex, a) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "")); if (!m) return "rgba(245,166,35," + a + ")";
-    var n = parseInt(m[1], 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
-  }
-  function wrapText(c, text, x, y, maxW, lh, maxLines) {
-    var words = String(text || "").split(/\s+/), line = "", n = 0;
-    for (var i = 0; i < words.length; i++) {
-      var test = line ? line + " " + words[i] : words[i];
-      if (c.measureText(test).width > maxW && line) {
-        c.fillText(line, x, y + n * lh); n++; line = words[i];
-        if (maxLines && n >= maxLines - 1) { line = words.slice(i).join(" "); break; }
-      } else line = test;
-    }
-    if (line) {
-      while (maxLines && c.measureText(line).width > maxW && line.length > 4) line = line.slice(0, -2);
-      c.fillText(line, x, y + n * lh); n++;
-    }
-    return n;
-  }
-  function statBoxes(c, W, y, stats, accent) {
-    var bw = (W - 180 - (stats.length - 1) * 24) / stats.length;
-    stats.forEach(function (st, i) {
-      var bx = 90 + i * (bw + 24);
-      c.fillStyle = "rgba(16,24,38,.92)"; c.fillRect(bx, y, bw, 170);
-      c.strokeStyle = hexA(accent, 0.45); c.lineWidth = 3; c.strokeRect(bx, y, bw, 170);
-      c.fillStyle = "#9aa3a0"; c.font = '600 28px "Chakra Petch", sans-serif'; c.textAlign = "center";
-      c.fillText(String(st[0]).toUpperCase(), bx + bw / 2, y + 52);
-      c.fillStyle = "#ece6d6"; c.font = (String(st[1]).length > 6 ? "700 36px" : "700 62px") + ' "Chakra Petch", sans-serif';
-      c.fillText(String(st[1]), bx + bw / 2, y + 132);
-    });
-  }
-  function shareRow(cv, row, fname, text) {
-    var blobP = new Promise(function (res) { try { cv.toBlob(function (b) { res(b); }, "image/png"); } catch (e) { res(null); } });
-    blobP.then(function (blob) {
-      if (!document.body.contains(row)) return;
-      var file = null;
-      try { if (blob && typeof File === "function") file = new File([blob], fname, { type: "image/png" }); } catch (e) { file = null; }
-      var canFiles = false;
-      try { canFiles = !!(file && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { canFiles = false; }
-      if (canFiles) row.appendChild(A.btn(L("📤 Dela bild", "📤 Share image"), "btn-amber", function () { navigator.share({ files: [file], text: text, title: "PintsNow" }).catch(function () {}); }));
-      else if (blob) row.appendChild(A.btn(L("💾 Spara bild", "💾 Save image"), "btn-amber", function () {
-        var url = URL.createObjectURL(blob), a = document.createElement("a");
-        a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      }));
-      row.appendChild(A.btn(L("📋 Kopiera text", "📋 Copy text"), "", function () { A.copyText(text); }));
-    });
-  }
   // Run fn when no sheet is open (waits up to maxMs; then gives up quietly).
   function whenSheetFree(fn, maxMs) {
     var t0 = Date.now();
@@ -395,55 +321,14 @@
 
   /* ---------- 3. Bakisrapporten ---------- */
   var BAKIS_KEY = "olnu.afBakis";
-  var TYPE_SV = { lager: "Lager", pilsner: "Pilsner", ipa: "IPA", apa: "APA", stout: "Stout", vete: "Veteöl", ale: "Ale", sour: "Sour", alkfri: "Alkoholfri", annan: "Annan" };
   function bakisData() {
     if (off.my_night_report) return Promise.resolve(null);
     return call("my_night_report", { p_last: true }).then(function (r) { return r.error ? null : A.parseData(r.data); });
   }
-  function bakisVars(d) {
-    return { beers: d.beers | 0, bars: d.bars | 0, others: d.others | 0, skal: (d.skal_given | 0) + (d.skal_got | 0),
-      home: d.home_at ? hm(d.home_at) : d.home ? L("✓", "✓") : L("okänd tid", "unknown") };
-  }
-  function drawBakis(cv, d, head, tip) {
-    var W = 1080, H = 1350, c = cv.getContext("2d"), acc = "#5ec8ff";
-    cv.width = W; cv.height = H;
-    cardBase(c, W, H, acc);
-    c.fillStyle = "#cfefff"; c.font = '100px "Black Ops One", Impact, sans-serif'; c.textAlign = "left";
-    c.fillText(L("BAKIS-", "HANGOVER"), 90, 270);
-    c.fillText(L("RAPPORTEN", "REPORT"), 90, 375);
-    c.fillStyle = "#9aa3a0"; c.font = '600 38px "Chakra Petch", sans-serif';
-    c.fillText(dateLabel(d.evening).toUpperCase(), 94, 435);
-    var v = bakisVars(d);
-    statBoxes(c, W, 500, [[L("Öl", "Beers"), String(v.beers)], [L("Krogar", "Bars"), String(v.bars)], [L("Skål", "Cheers"), String(v.skal)]], acc);
-    statBoxes(c, W, 700, [[L("Annat", "Other"), String(v.others)], [L("Hemma", "Home"), v.home]], acc);
-    c.textAlign = "left"; c.fillStyle = "#ece6d6"; c.font = '600 40px "Chakra Petch", sans-serif';
-    var n = wrapText(c, head, 90, 960, W - 180, 52, 3);
-    c.fillStyle = "#3ddc84"; c.font = '36px "Chakra Petch", sans-serif';
-    wrapText(c, tip, 90, 960 + n * 52 + 40, W - 180, 48, 3);
-    c.fillStyle = "#6f7d4f"; c.font = '600 30px "Chakra Petch", sans-serif'; c.textAlign = "center";
-    c.fillText("💧 " + L("Drick vatten. Ta det lugnt idag.", "Drink water. Take it easy today."), W / 2, H - 80);
-  }
+  // the pages are js/morningpaper.js. Safety first: who never pressed "Jag är hemma" stands alone on the screen, my own night comes after it
   function showBakis(d, missing) {
-    var hl = (C().hangover || {}), head = fill(pick(hl.headline), bakisVars(d)), tip = pick(hl.tips);
-    A.openSheet(L("🤕 Bakisrapporten", "🤕 Hangover report"), function (body) {
-      var el = A.el;
-      if (missing && missing.length) body.appendChild(missingBox(missing));
-      body.appendChild(el("p", { class: "af-lead", text: head }));
-      var cv = el("canvas", { class: "night-card af-card-cv", width: "1080", height: "1350", role: "img", "aria-label": head });
-      body.appendChild(cv);
-      body.appendChild(el("p", { class: "af-tip", text: tip }));
-      var row = el("div", { class: "row", style: "margin-top:10px;flex-wrap:wrap" });
-      body.appendChild(row);
-      fontsReady().then(function () {
-        try { drawBakis(cv, d, head, tip); } catch (e) {}
-        shareRow(cv, row, "olnu-bakis.png", head + " " + tip);
-        try { if (window.BOLD_REPLAY) window.BOLD_REPLAY.morningButton(row); } catch (e) {}   // bold: Kvällsrepris 2.0
-        try { if (window.NIGHTLOG) window.NIGHTLOG.button(row); } catch (e) {}   // evx: 📊 Min kväll
-        try { if (window.BOLD_KROG) window.BOLD_KROG.nightLine(row.parentNode); } catch (e) {}   // bold: Kvällens krog
-        try { if (window.KODEN) window.KODEN.button(row); } catch (e) {}
-        try { if (window.AFTER2 && !window.AFTER2.off()) row.appendChild(A.btn((window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällsrapporten"), "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })); } catch (e) {}   // lane:after A2
-      });
-    });
+    if (missing && missing.length) { showMissing(missing, function () { window.PN.morningPaper.show(d); }); return; }
+    window.PN.morningPaper.show(d);
   }
   function missingBox(names) {
     var line = fill(pick((C().safeHome || {}).missing), { names: joinNames(names) });
@@ -497,7 +382,7 @@
       if (A.sheetOpen()) {
         // Another morning card (Din kväll) is open: offer ours as a toast, never on top of it.
         whenSheetFree(function () {
-          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "🤕 Bakisrapporten är klar."), "🤕 Your hangover report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
+          A.toast(out ? L(DIALEKT.v("after.bakisrapporten_ar_klar", 0, {}, "Bakisrapporten är klar."), "Your morning report is ready.") : fill(pick((C().safeHome || {}).missing), { names: joinNames(miss) }),
             { ms: 12000, action: { label: L("Visa", "Show"), fn: show } });
         }, 10 * 60000);
       } else show();
@@ -512,104 +397,26 @@
       showBakis(d, null);
     });
   }
-  function showMissing(names) {
-    A.openSheet(L("🌅 Kom alla hem?", "🌅 Did everyone get home?"), function (body) {
+  function showMissing(names, next) {
+    A.openSheet(L("Kom alla hem?", "Did everyone get home?"), function (body) {
       body.appendChild(missingBox(names));
-      body.appendChild(A.el("div", { class: "row", style: "margin-top:12px" }, [A.btn(L("👥 Öppna grupperna", "👥 Open groups"), "btn-block", function () { A.showGroups(); })]));
+      body.appendChild(A.el("div", { class: "row", style: "margin-top:12px" }, [A.btn(L("👥 Öppna grupperna", "👥 Open groups"), "btn-amber btn-block", function () { A.showGroups(); })]));
+      if (next) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [A.btn(L("Min egen kväll", "My own night"), "btn-block", function () { A.closeSheet(); setTimeout(next, 260); })]));
     });
   }
 
-  /* ---------- 4. Öl Wrapped ---------- */
+  /* ---------- 4. Årskrönikan (was Öl Wrapped): the pages are js/yearstory.js ---------- */
   var WRAP_KEY = "olnu.afWrapped";
-  function wrapLine(keys, v) {
-    var all = C().wrapped || [], ok = all.filter(function (s) {
-      var ph = String(s).match(/\{\w+\}/g) || [];
-      if (!ph.length) return false;
-      for (var i = 0; i < ph.length; i++) if (keys.indexOf(ph[i].slice(1, -1)) < 0) return false;
-      return true;
-    });
-    return fill(pick(ok.length ? ok : all.filter(function (s) { return !/\{/.test(s); })), v);
-  }
-  function wrapCards(d) {
-    var v = { favBar: d.fav_bar_name || L("en hemlig krog", "a secret bar"), nights: d.nights | 0, topType: TYPE_SV[d.top_type] || d.top_type || "",
-      bestNight: d.best_evening ? dateLabel(d.best_evening) : "", total: d.beers | 0, rank: d.title || "" };
-    var per = d.kind === "year" ? String(String(d.from || "").slice(0, 4)) : monthLabel(d.from);
-    var cards = [
-      { e: "🌙", big: String(v.nights), small: L(v.nights === 1 ? "utekväll" : "utekvällar", "nights out"), line: wrapLine(["nights", "total"], v),
-        extra: L(U.n1((d.home_nights | 0) + " hemma säkert · " + (d.bars | 0) + " krogar"), (d.home_nights | 0) + " home safe · " + (d.bars | 0) + " bars") },
-      d.fav_bar_id ? { e: "🏠", big: v.favBar, small: L(U.n1((d.fav_bar_nights | 0) + " kvällar där"), (d.fav_bar_nights | 0) + " nights there"), line: wrapLine(["favBar"], v), extra: "" }
-        : { e: "🗺️", big: String(d.bars | 0), small: L("krogar", "bars"), line: L(DIALEKT.v("after.cards.ingen_stamkrog_an", 0, {}, "Ingen stamkrog än. Kartan ligger öppen."), "No regular bar yet."), extra: "" },
-      d.best_evening ? { e: "⭐", big: v.bestNight, small: L("bästa kvällen", "best night"), line: wrapLine(["bestNight"], v),
-        extra: L(U.n1((d.best_bars | 0) + " krogar den kvällen"), (d.best_bars | 0) + " bars that night") }
-        : { e: "⭐", big: "–", small: L("bästa kvällen", "best night"), line: "", extra: "" },
-      d.top_type ? { e: "🍺", big: v.topType, small: L("favoritsort", "favourite type"), line: wrapLine(["topType"], v), extra: "" }
-        : { e: "🍻", big: String((d.skal_given | 0) + (d.skal_got | 0)), small: L("skål", "cheers"), line: L(DIALEKT.v("after.cards.skalen_flog_det", 0, {}, "Skålen flög. Det är det som räknas."), "Cheers flew."), extra: "" },
-      { e: "🎖️", big: v.rank || "–", small: L("din grad", "your rank"), line: wrapLine(["rank", "total", "nights"], v),
-        extra: L(DIALEKT.v("after.cards.total_ol_loggade", 0, {total: v.total}, "{total} öl loggade. Statistik, inte tävling."), v.total + " beers logged. Stats, not a contest.") }
-    ];
-    return { per: per, cards: cards, v: v };
-  }
-  function drawWrap(cv, d, w) {
-    var W = 1080, H = 1350, c = cv.getContext("2d"), acc = "#c77dff";
-    cv.width = W; cv.height = H;
-    cardBase(c, W, H, acc);
-    c.fillStyle = "#ecd9ff"; c.font = '96px "Black Ops One", Impact, sans-serif'; c.textAlign = "left";
-    c.fillText("ÖL WRAPPED", 90, 270);
-    c.fillStyle = "#9aa3a0"; c.font = '600 40px "Chakra Petch", sans-serif';
-    c.fillText(String(w.per).toUpperCase(), 94, 335);
-    var y = 420;
-    w.cards.forEach(function (k) {
-      c.fillStyle = "rgba(16,24,38,.92)"; c.fillRect(90, y, W - 180, 150);
-      c.strokeStyle = hexA(acc, 0.45); c.lineWidth = 3; c.strokeRect(90, y, W - 180, 150);
-      c.font = "72px sans-serif"; c.textAlign = "left"; c.fillStyle = "#fff"; c.fillText(k.e, 115, y + 100);
-      c.fillStyle = "#9aa3a0"; c.font = '600 28px "Chakra Petch", sans-serif'; c.fillText(String(k.small).toUpperCase(), 220, y + 52);
-      c.fillStyle = "#ece6d6"; c.font = '700 50px "Chakra Petch", sans-serif';
-      var t = String(k.big); while (c.measureText(t).width > W - 340 && t.length > 4) t = t.slice(0, -2);
-      c.fillText(t, 220, y + 115);
-      y += 172;
-    });
-    c.fillStyle = "#6f7d4f"; c.font = '600 30px "Chakra Petch", sans-serif'; c.textAlign = "center";
-    c.fillText("💧 " + L("Lagom ä ett fint svenskt ord.", "Moderation is a fine word."), W / 2, H - 80);
-  }
   function openWrapped(kind, offset) {
     if (!A || !A.LIVE || off.my_wrapped) return; if (kind === "year" && offset === 0) { thisYear(); return; }
     call("my_wrapped", { p_kind: kind || "month", p_offset: offset == null ? 1 : offset }).then(function (r) {
-      if (r.error) { if (!r.off) A.toast(L("Wrapped gick inte att hämta.", "Could not load Wrapped."), { err: true }); return; }
+      if (r.error) { if (!r.off) A.toast(L("Årskrönikan gick inte att hämta.", "Could not load your year."), { err: true }); return; }
       showWrapped(A.parseData(r.data));
     });
   }
   function showWrapped(d) {
-    var w = wrapCards(d);
-    A.openSheet("🎁 Öl Wrapped · " + w.per, function (body) {
-      var el = A.el;
-      if (!(d.nights | 0)) {
-        body.appendChild(el("p", { class: "af-lead", text: L("Ingen utekväll den här perioden. Soffan tackar för sällskapet.", "No nights out in this period.") }));
-        return;
-      }
-      var story = el("div", { class: "af-story", role: "list" }), dots = el("div", { class: "af-dots", "aria-hidden": "true" });
-      w.cards.forEach(function (k, i) {
-        story.appendChild(el("div", { class: "af-scard hud-panel", role: "listitem", "aria-label": (i + 1) + "/" + w.cards.length }, [
-          el("div", { class: "af-sn", text: (i + 1) + "/" + w.cards.length }),
-          el("div", { class: "af-se", text: k.e }),
-          el("div", { class: "af-sbig", text: k.big }),
-          el("div", { class: "af-ssmall", text: k.small }),
-          k.line ? el("p", { class: "af-sline", text: k.line }) : null,
-          k.extra ? el("div", { class: "af-sextra", text: k.extra }) : null
-        ]));
-        dots.appendChild(el("span", { class: i ? "" : "on" }));
-      });
-      story.addEventListener("scroll", U.debounce(function () {
-        var i = Math.round(story.scrollLeft / Math.max(1, story.clientWidth));
-        Array.prototype.forEach.call(dots.children, function (x, j) { x.className = j === i ? "on" : ""; });
-      }, 60));
-      body.appendChild(story); body.appendChild(dots);
-      body.appendChild(el("p", { class: "muted af-swipe", text: L("👉 Svep för nästa kort", "👉 Swipe for the next card") }));
-      var cv = el("canvas", { class: "night-card af-card-cv", width: "1080", height: "1350", role: "img", "aria-label": "Öl Wrapped " + w.per });
-      var row = el("div", { class: "row", style: "margin-top:10px;flex-wrap:wrap" });
-      body.appendChild(row);
-      var text = "🎁 Öl Wrapped " + w.per + ": " + w.cards.map(function (k) { return k.e + " " + k.big; }).join(" · ");
-      fontsReady().then(function () { try { drawWrap(cv, d, w); } catch (e) {} shareRow(cv, row, "olnu-wrapped.png", text); });
-    });
+    if (!(d.nights | 0)) A.toast(L("Ingen kväll ute den här perioden. Soffan tackar för sällskapet.", "No nights out in this period."), { cls: "water", ms: 5000 });
+    else window.PN.yearStory.show(d);
   }
   // Automatic: once on the 1st–3rd of a month (January: the year).
   function autoWrapped() {
@@ -624,7 +431,7 @@
       U.ls.set(WRAP_KEY, key);
       if (!(d.nights | 0)) return;
       whenSheetFree(function () {
-        A.toast(L(DIALEKT.v("after.din_ol_wrapped", 0, {year: (kind === "year" ? String(d.from).slice(0, 4) : monthLabel(d.from))}, "🎁 Din Öl Wrapped för {year} är klar!"), "🎁 Your Öl Wrapped is ready!"),
+        A.toast(kind === "year" ? L("Din årskrönika för " + String(d.from).slice(0, 4) + " är klar.", "Your year " + String(d.from).slice(0, 4) + " is ready.") : L("Din månad är klar: " + monthLabel(d.from) + ".", "Your month is ready: " + monthLabel(d.from) + "."),
           { cls: "promo", ms: 15000, action: { label: L("Öppna", "Open"), fn: function () { showWrapped(d); } } });
       }, 10 * 60000);
     });
@@ -816,7 +623,7 @@
   function leagueBox(body) {
     if (!A || !A.LIVE || off.city_league) return;
     var el = A.el, sec = el("section", { class: "af-league" }), list = el("ol", { class: "top-list af-llist" });
-    sec.appendChild(el("h3", { text: L("🏙️ Stad mot stad · veckan", "🏙️ Town vs town · this week") }));
+    sec.appendChild(el("h3", { text: L("Stad mot stad · veckan", "Town vs town · this week") }));
     sec.appendChild(list);
     sec.appendChild(el("p", { class: "muted af-lnote", text: L("Poäng per aktiv soldat: utekvällar + hemma säkert + incheckningar + skål. Aldrig antal öl. Minst 3 soldater per stad.",
       "Points per active user: nights out + home safe + check-ins + cheers. Never number of beers. Min 3 users per town.") }));
@@ -831,7 +638,7 @@
         list.appendChild(el("li", {}, [el("div", { class: "top-row af-lrow" + (x.is_mine ? " mine" : "") }, [
           el("span", { class: "top-rank", text: x.rank ? String(x.rank).padStart(2, "0") : "–" }),
           el("span", { class: "top-main" }, [el("span", { class: "top-name", text: x.town + (x.is_mine ? L(" · din stad", " · your town") : "") }),
-            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " soldater · " + (x.nights | 0) + " kvällar · " + (x.home | 0) + " hemma säkert"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
+            el("span", { class: "top-sub", text: x.rank ? L(U.n1((x.users | 0) + " soldater · " + (x.nights | 0) + " kvällar"), (x.users | 0) + " users · " + (x.nights | 0) + " nights")
               : L(DIALEKT.v("after.for_fa_soldater", 0, {x: (x.users | 0)}, "för få soldater för tabellen ({x}/3)"), "too few users (" + (x.users | 0) + "/3)") })]),
           el("span", { class: "top-n", text: (x.points | 0) + L(" poäng", " pts") })
         ])]));
@@ -1175,14 +982,14 @@
     },
     profileSheet: function (body) {   // 👤 Profil (was settingsSheet)
       if (!A || !A.LIVE || off.my_wrapped) return;
-      body.appendChild(A.el("h3", { text: "🎁 Öl Wrapped" }));
+      body.appendChild(A.el("h3", { text: L("Årskrönikan", "Your year out") }));
       body.appendChild(A.el("div", { class: "row", style: "flex-wrap:wrap" }, [
         A.btn(L("Förra månaden", "Last month"), "btn-small", function () { openWrapped("month", 1); }),
         A.btn(L("Den här månaden", "This month"), "btn-small", function () { openWrapped("month", 0); }),
-        A.btn(L("Året", "This year"), "btn-small", function () { openWrapped("year", 0); })
+        A.btn(L("Året hittills", "This year so far"), "btn-small", function () { openWrapped("year", 0); })
       ]));
       if (!off.my_night_report) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [
-        A.btn(L("🤕 Senaste bakisrapporten", "🤕 Last hangover report"), "btn-small", openBakis)]));
+        A.btn(L("Senaste bakisrapporten", "Last morning report"), "btn-small", openBakis)]));
       if (window.AFTER2 && !window.AFTER2.off()) body.appendChild(A.el("div", { class: "row", style: "margin-top:8px" }, [   // lane:after A2
         A.btn(window.AFTER_R2 ? window.AFTER_R2.t("after.r2.title") : "Kvällsrapporten", "btn-small", function () { A.closeSheet(); setTimeout(function () { window.AFTER2.open(null, null); }, 250); })]));
     }
