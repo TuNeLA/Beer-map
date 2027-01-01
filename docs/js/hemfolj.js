@@ -43,7 +43,10 @@
   function errText(c) { var x = T.err[c]; return x ? x[sv() ? 0 : 1] : L("Nåt gick fel. Försök igen.", "Something went wrong."); }
   function call(name, params) {
     if (!A || !A.LIVE || !A.authed() || off) return Promise.resolve({ data: null, error: { message: "off" }, off: true });
-    return A.rpc(name, params).then(function (r) { if (r.error && U.missing(r.error)) { off = true; r.off = true; } return r; });
+    return A.rpc(name, params).then(function (r) {
+      if (r.error && U.missing(r.error)) { off = true; r.off = true; }
+      return name === "walk_end" && params.p_reason === "home" && r.error && keepHome(params.p_id, r) ? new Promise(function () {}) : r;   // lane offline: "Hemma" is kept, arrive() has nothing more to do
+    });
   }
   function push(body) { try { if (A.PUSH_ON && A.invoke) A.invoke("notify-group", body); } catch (e) {} }
   function home() { try { return window.HOMEZONE && window.HOMEZONE.home ? window.HOMEZONE.home() : U.ls.getJSON("olnu.home", null); } catch (e) { return null; } }
@@ -213,7 +216,7 @@
     var id = mine.id;
     call("walk_end", { p_id: id, p_reason: "home", p_line: sv() ? pick("hm", T.homeMsg) : "✅ {n} is home! 🏠" }).then(function (r) {
       if (mine) mine._ending = false;
-      if (r.error) { if (!keepHome(id, r)) A.toast(errText(codeOf(r.error)), { err: true }); return; }
+      if (r.error) { A.toast(errText(codeOf(r.error)), { err: true }); return; }
       push({ event: "walk_home", walk_id: id });
       try { if (window.GW && window.GW.walkHome) window.GW.walkHome(id); } catch (e) {}   // gw 0313
       onMine(A.parseData(r.data));

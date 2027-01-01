@@ -370,8 +370,7 @@
   }
   function postSoft(kind) {
     if (softBusy || SOFT.indexOf(kind) < 0) return;
-    if (window.X8.off()) { A.toast(I.L("Inget nät. Det går inte att logga just nu.", "No signal. It cannot be logged right now."), { err: true }); return; }
-    if (!A.authed()) { A.toast(t("postFail"), { err: true }); return; }
+    if (navigator.onLine === false || !A.authed()) { A.toast(t("postFail"), { err: true }); return; }
     softBusy = true;
     try { window.FX.vibrate(12); } catch (e) {}
     A.rpc("post_soft", { p_kind: kind }).then(function (r) {
@@ -393,8 +392,8 @@
     r.push(i); if (r.length > Math.min(8, list.length - 1)) r.shift();
     return list[i];
   }
-  // lane offline (1 Jan 2027): "Annat" with no network waits in the one queue for drinks (js/outbox.js). Left here: what the
-  // version before kept (QA #19: one drink, 20 min) goes into that queue once.
+  // QA #19: offline ANNAT → keep it (max 1, max 20 min old) and send it after the next good poll.
+  // lane offline (1 Jan 2027): now it waits in the one queue for drinks (js/outbox.js). What the version before kept goes there once.
   var OTHERQ_KEY = "olnu.otherQueue", OTHERQ_MAX_MS = 20 * 60 * 1000;
   function otherQueued() {
     var q = U.ls.getJSON(OTHERQ_KEY, null);

@@ -61,4 +61,9 @@ test("Följ mig hem: a network fault keeps Hemma and ends the sharing here; a no
   assert.equal(w.run("keepHome(7, { error: { message: 'timeout' } })"), true); assert.ok(w.LATER.has("walk:7")); assert.equal(w.run("ended.length"), 1); assert.deepEqual([...w.run("said[0]")], ["Hemma. Gruppen får veta det när du har nät. Låt appen vara öppen.", "Skicka sms"]);
   assert.equal(w.run("keepHome(8, { error: { message: 'walk_not_found' }, status: 400 })"), false); assert.match(functionSource(S, "onMine"), /LATER\.has\("walk:" \+ m\.id\)/);
 });
+test("Följ mig hem: the hook stands in call(): 'Hemma' with no answer is kept, the red line of arrive() never comes; 'Avbryt' and a real no go on as before", async () => {
+  const S = src("js/hemfolj.js"), run = async (reason, error) => { const w = phone(() => dead); w.run("var off = false, kept = [], U = { missing: function () { return false; } }, A = { LIVE: true, authed: function () { return true; }, rpc: function () { return Promise.resolve({ error: " + JSON.stringify(error) + " }); } }, keepHome = function (id, r) { if (!/timeout/.test(r.error.message)) return false; kept.push(id); return true; };" + functionSource(S, "call"));
+    return [await Promise.race([w.run("call('walk_end', { p_id: 7, p_reason: '" + reason + "' })").then(() => "answer"), new Promise((r) => setTimeout(() => r("quiet"), 30))]), [...w.run("kept")].join()]; };
+  assert.deepEqual(await run("home", { message: "timeout" }), ["quiet", "7"]); assert.deepEqual(await run("stop", { message: "timeout" }), ["answer", ""]); assert.deepEqual(await run("home", { message: "walk_not_found" }), ["answer", ""]);
+});
 test("PN.later.put('drink') goes into the one queue", async () => { const w = phone(() => dead); let got = null; w.OUTBOX = { add: (o) => { got = o; return { ok: true, n: 1 }; }, flush() {}, count: () => 1 }; const r = await w.LATER.put("drink", { kind: "vin", at: 5 }); assert.equal(r.state, "kept"); assert.equal(got.kind, "vin"); });
