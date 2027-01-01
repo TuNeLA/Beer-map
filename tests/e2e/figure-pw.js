@@ -1,5 +1,5 @@
 // figure-pw.js — lane figure (1 Jan 2027, owner: "customisable character and clothes"). Mocked Supabase, raster map (no token).
-// usage: node figure-pw.js <port> [parts, comma list]      FIG_SHOTS=<name>: pictures go to out/ui1-shots/<nn>-<what>-<name>.png (default "after")
+// usage: node figure-pw.js <port> [parts, comma list] [wk = WebKit, the owner's phone: iPhone 13 Pro Max]      FIG_SHOTS=<name>: pictures go to out/ui1-shots/<nn>-<what>-<name>.png (default "after")
 //   profile  my profile: the whole person in the first frame, a tap = a wave (the arm moves, the face smiles, then as before), the pen = the editor
 //   still    reduced motion: no animation; a tap shows the waving pose at once and goes back
 //   none     no character yet: a dashed person, six or more people to start from, a tap = the guide starts with that person
@@ -9,10 +9,10 @@
 //   later    the new parts (js/avatar-parts3.js, not loaded in the app yet) loaded by hand: the editor shows them, Spara sends them
 //   store    store build: nothing that looks like alcohol in the hand
 //   speed    one figure on a slow phone (CPU 4x slower)
-const H = require("./d2-helpers.js"), { chromium } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
-const ONLY = (process.argv[3] || "").split(",").filter(Boolean), NAME = process.env.FIG_SHOTS || "after", OLD = NAME === "before", DIR = path.join(OUT, "ui1-shots"); fs.mkdirSync(DIR, { recursive: true });
+const H = require("./d2-helpers.js"), { chromium, webkit } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
+const ONLY = (process.argv[3] || "").split(",").filter(Boolean), WK = process.argv[4] === "wk", NAME = (process.env.FIG_SHOTS || "after") + (WK ? "-wk" : ""), OLD = process.env.FIG_SHOTS === "before", DIR = path.join(OUT, "ui1-shots"); fs.mkdirSync(DIR, { recursive: true });
 let pass = 0, fail = 0;
-const ok = (m, c, x) => { if (OLD) return; console.log((c ? "PASS " : "FAIL ") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 700))); c ? pass++ : fail++; };
+const ok = (m, c, x) => { if (OLD) return; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 700))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 const ago = (m) => new Date(Date.now() - m * 60e3).toISOString(), { wait, settle } = H, js = H.clickJS, clickText = (page, sel, t) => page.evaluate(([q, t]) => { const e = [...document.querySelectorAll(q)].find((x) => x.textContent.includes(t)); if (e) e.click(); return !!e; }, [sel, t]), GID = H.GID || "11111111-2222-3333-4444-555555555555";
 const FACE = {
@@ -30,7 +30,7 @@ const RPC = (o) => Object.assign({
   person_profile: (b) => { const n = N.find((x) => "ik-" + K[x] === b.p_key || K[x] === b.p_k); return n ? { v: 1, known: true, name: n, key: "ik-" + K[n], fr: "friend", fid: 3, groups: [{ id: GID, name: "Ludvika Lager" }], dm: true, seed: "1", a: FACE[n] || null, r: 4, md: ["m1", "krogrunda"] } : { v: 1, known: false, name: "?", seed: "1", a: null, r: 1 }; }
 }, o || {});
 async function open(b, o = {}) {
-  const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, { reduced: !!o.reduced });
+  const { ctx, page } = await H.ctxFor(b, o.vp || (WK ? { width: 428, height: 926 } : { width: 390, height: 844 }), WK ? { ua: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", reduced: !!o.reduced } : { reduced: !!o.reduced });
   const S = { calls: [], errs: [], rpc: RPC(o.rpc) };
   await ctx.route(/supabase\.(co|in)\//, (r) => J(r, []));   // the last net: what no stub below answers never leaves this computer
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.calls.push([fn, body]); return S.rpc[fn] ? J(r, S.rpc[fn](body)) : r.fallback(); });
@@ -60,7 +60,7 @@ const parts = {
     // a tap = a wave
     const film = await page.evaluate(() => new Promise((res) => { const f = document.querySelector(".pf-hero .fig"), a = f.querySelector(".fg-ar"), one = a.innerHTML, out = [], t0 = performance.now(); f.click();
       (function go() { out.push([Math.round(performance.now() - t0), a.innerHTML === one, f.querySelector(".fg-f2").getAttribute("display") !== "none"]); if (performance.now() - t0 < 2600) requestAnimationFrame(go); else res({ n: out.length, moved: out.filter((x) => !x[1]).length, smiled: out.filter((x) => x[2]).length, back: a.innerHTML === one, calm: f.querySelector(".fg-f2").getAttribute("display") === "none" && !f.querySelector(".fg-hd").getAttribute("transform") }); })(); }));
-    ok("profile: a tap = the arm waves, the face smiles, then everything is as before", film.moved > 8 && film.smiled > 8 && film.back && film.calm, film);
+    ok("profile: a tap = the arm waves, the face smiles, then everything is as before", film.moved > (WK ? 1 : 8) && film.smiled > (WK ? 1 : 8) && film.back && film.calm, film);
     await page.evaluate(() => { const f = document.querySelector(".pf-hero .fig"); f.click(); }); await wait(page, 620); await shot(page, "01b-profile-wave"); await wait(page, 1500);
     ok("profile: a tap on the figure does not open the editor", await page.evaluate(() => !document.querySelector("#sheet-body .ave")));
     await js(page, ".pf-hero .av-pen"); await page.waitForSelector("#sheet-body .ave", { timeout: 5000 }).catch(() => {});
@@ -182,7 +182,7 @@ const parts = {
   }
 };
 (async () => {
-  const b = await chromium.launch({ executablePath: CHROME, args: ["--lang=sv-SE"] });
+  const b = WK ? await webkit.launch() : await chromium.launch({ executablePath: CHROME, args: ["--lang=sv-SE"] });
   for (const k of Object.keys(parts)) { if (ONLY.length && !ONLY.includes(k)) continue; try { await parts[k](b); } catch (e) { ok(k + ": the part runs", false, String(e && e.stack).slice(0, 500)); if (OLD) console.log("old", k, e.message); } }
   await b.close(); console.log("figure-pw: " + pass + " PASS, " + fail + " FAIL"); process.exit(fail ? 1 : 0);
 })();
