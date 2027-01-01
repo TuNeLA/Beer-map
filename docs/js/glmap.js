@@ -1113,7 +1113,7 @@
     on: function () { return on; },
     sync: sync,
     // a1map I-28: app-map.js showMe(): my position (drawn in GL under the bar icons while GL is on). true = GL draws it.
-    me: function (lat, lng) { meLL = lat != null && lng != null && isFinite(+lat) && isFinite(+lng) ? [+lat, +lng] : null;   /* mapfix5 B11: me(null) = no dot (was [0, 0]) */ if (on && gm && layersReady) { meDraw(gm); meCheck(); if (Object.keys(parts).some(function (k) { return parts[k].nf; })) { clearTimeout(seatT); seatT = setTimeout(sync, 300); } } return on; },   // (friends' rows: do I sit down or leave?)
+    me: function (lat, lng) { meLL = lat != null && lng != null && isFinite(+lat) && isFinite(+lng) ? [+lat, +lng] : null;   /* mapfix5 B11: me(null) = no dot (was [0, 0]) */ if (on && gm && layersReady) { meDraw(gm); meCheck(); if (BD() && BD().moved(meLL) && Object.keys(parts).some(function (k) { return parts[k].nf; })) { clearTimeout(seatT); seatT = setTimeout(sync, 300); } } return on; },   // (friends' rows: do I sit down or leave?)
     // tests: my marker. at = the icon I am checked in at, cov = the icon my position is on (I stand beside it), px = where it is drawn
     _me: function () {
       var o = { ll: meLL, at: meAt, cov: meCov, sig: meSig, layers: [L_ME], img: "", px: seatPx(), r: meR, why: meWhy, busy: meBusy, row: meRow };   // busy: a check waits for GL idle · row: I sit in the friends' row of this bar / lantern

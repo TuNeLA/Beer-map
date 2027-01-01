@@ -71,8 +71,10 @@ test("one person = one face: a pin and a check-in of the same friend; strangers 
 test("I sit in the row with my friends, not alone, and not when I have moved on", () => {
   const c = (me) => ({ bar, beers: [pin("Oskar", 30)], cis: me ? [ci("Anton", 5, { mine: 1 })] : [] });
   assert.equal(keys(load().B.rowOf(c(1))), "me oskar");
-  assert.equal(keys(load({ loc: { lat: 60.1501, lng: 15.1801 } }).B.rowOf(c(1))), "me oskar");
-  assert.equal(keys(load({ loc: { lat: 60.1520, lng: 15.1801 } }).B.rowOf(c(1))), "oskar", "220 m away: my live marker shows me");
+  assert.equal(keys(load({ loc: { lat: 60.1501, lng: 15.1801, acc: 12 } }).B.rowOf(c(1))), "me oskar");
+  assert.equal(keys(load({ loc: { lat: 60.1520, lng: 15.1801, acc: 12 } }).B.rowOf(c(1))), "oskar", "220 m away: my live marker shows me");
+  assert.equal(keys(load({ loc: { lat: 60.1520, lng: 15.1801, acc: 400 } }).B.rowOf(c(1))), "me oskar", "a rough fix says nothing: my check-in counts (no live marker is drawn for a rough fix)");
+  const { B } = load(); assert.deepEqual([[60.15, 15.18], [60.15001, 15.18], [60.1501, 15.18], null, null].map((l) => B.moved(l)), [true, false, true, true, false], "the rows are looked at again after 5 m, not at each GPS step");
   assert.equal(load().B.rowOf({ bar, beers: [], cis: [ci("Anton", 5, { mine: 1 })] }).length, 0, "no friend there: no row, my marker stands beside the sign");
 });
 
