@@ -318,7 +318,8 @@ const kanalRow = (page) => page.evaluate(() => {
     await clipShot(page, "#sheet-body .pf-hero", `r1-profil-hero-${w}`, 10);
     await clickJS(page, "#sheet-close"); await wait(page, 800);
     // R1-15 level-up card
-    await page.evaluate(() => window.MEDALS.levelUp("Fänrik Fatöl", "Löjtnant Lager", 43));
+    // lane messages: the card asks the one gate (js/popq.js) now, and the beta log note holds the gate for 15 s. Here only the look counts: open the gate. (The gate: messages-pw.js)
+    await page.evaluate(() => { PN.popq._reset(); PN.popq._idle(60000); window.MEDALS.levelUp("Fänrik Fatöl", "Löjtnant Lager", 43); });
     await page.waitForSelector(".mx-level .mx-card", { timeout: 9000 }).catch(() => {}); await wait(page, 700);
     const lv = await page.evaluate(() => { const c = document.querySelector(".mx-level .mx-card"), t = document.querySelector(".mx-level .mx-title"); if (!c) return null;
       const cs = getComputedStyle(c), ts = getComputedStyle(t); return { r: parseFloat(cs.borderTopLeftRadius), top: parseFloat(cs.borderTopWidth), text: t.textContent, tt: ts.textTransform }; });
