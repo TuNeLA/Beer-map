@@ -455,7 +455,7 @@
     if (now() - wipedAt < 10e3) return Promise.resolve(true);   // logout: SIGNED_OUT did it a moment ago
     try { localStorage.setItem(WIPE_MARK, String(now())); } catch (e) {}
     WIPE_LS.forEach(function (k) { lsSet(k, null); });
-    lsSet("olnu.skalSeen", null);   // lane card: how many skål my pin had (./__quick below: the friend of the last push)
+    lsSet("olnu.skalSeen", null); lsSet("olnu.skalPin", null); lsSet("olnu.evsDot", null);   // lane card: how many skål my pin had (./__quick below: the friend of the last push)
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
     if (window.PN && window.PN.draft) window.PN.draft.wipe();   // lane messages: what I wrote in Kontakt and the other boxes (js/draft.js)

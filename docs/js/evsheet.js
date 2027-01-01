@@ -461,7 +461,7 @@
   function badge(look) {   // lane messages (T3 chapter 7): the dot = an event of tonight that you have not seen. It goes when you open the list (look); it was on all night
     if (!btnEl) return;
     var ids = tonightRows().map(function (e) { return String(e.id != null ? e.id : e.title + e.starts_at); }), n = ids.length, b = btnEl.querySelector(".evs-badge"), M = window.PN && window.PN.msgs;
-    b.hidden = !(M ? M.fresh("olnu.evSeen", ids, look) : n); b.textContent = n > 9 ? "9+" : String(n);
+    b.hidden = !(M ? M.fresh("olnu.evsDot", ids, look) : n); b.textContent = n > 9 ? "9+" : String(n);
     btnEl.setAttribute("aria-label", two("title") + (n ? " – " + n + " " + L("ikväll", "tonight") : ""));
   }
   /* ---------- the sheet ---------- */
