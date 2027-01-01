@@ -27,8 +27,8 @@
   function showFlyttImport() { return PN.showFlyttImport.apply(null, arguments); }
   function showIntro() { return PN.showIntro.apply(null, arguments); }
   PN.put({
-    notifPromptOnce: notifPromptOnce, showInvite: showInvite, inAppBrowser: inAppBrowser,
-    showInstallGuide: showInstallGuide, showSettings: showSettings, startNotifAsk: startNotifAsk
+    notifPromptOnce: notifPromptOnce, showInvite: showInvite, showInstallGuide: showInstallGuide,
+    showSettings: showSettings, startNotifAsk: startNotifAsk
   });
   // </split:imports>
 
@@ -36,7 +36,7 @@
   function iosNeedsInstall() { return U.isIOS() && !U.isStandalone(); }
   function enableNotifs() {
     if (!PUSH_ON) return Promise.resolve("nokey");
-    if (iosNeedsInstall()) { toast(t("iosInstall"), { ms: 8000 }); return Promise.resolve("ios"); }
+    if (iosNeedsInstall()) { toast(t("iosInstall"), { ms: 8000, action: { label: I18N.L("Visa hur", "Show how"), fn: showInstallGuide } }); return Promise.resolve("ios"); }
     return window.PUSH.enable(rpc, CFG.VAPID_PUBLIC_KEY).then(function (res) {
       if (res === "on") { toast(t("notifOn")); if (PN.s.lastLoc) window.PUSH.setLocation(rpc, PN.s.lastLoc.lat, PN.s.lastLoc.lng, true); }
       else if (res === "denied") toast(t("notifDenied"), { err: true, ms: 6000 });
@@ -104,7 +104,7 @@
   }
   function inAppBrowser() {
     var ua = navigator.userAgent || "";
-    return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter/i.test(ua);
+    return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|WhatsApp\//i.test(ua);
   }
   function showInstallGuide() {
     if (U.isStandalone()) return;
@@ -128,7 +128,7 @@
           body.appendChild(el("p", { class: "muted", style: "font-size:12px", text: t("flyttSecret") }));
         }
       } else if (U.isIOS()) {
-        var steps = ol([t("guideIos1"), t("guideIos2"), t("guideIos3"), t("guideIos4")]);
+        var steps = PN.getapp.list({ open: LIVE && storedAuth() && !PN.s.movedState ? "me" : "" });   // lane start: one list for all places
         if (LIVE && storedAuth() && !PN.s.movedState) {
           // Step 1: put the account in the URL (iOS may keep it as the start URL) and on the clipboard
           // (the home-screen app asks for it). The move finishes when this page comes back (finishExport).
@@ -149,10 +149,6 @@
           body.appendChild(skip);
         }
         body.appendChild(steps);
-        var arrow = el("div", { class: "guide-arrow", "aria-hidden": "true", text: "⬇" });
-        document.body.appendChild(arrow);
-        var obs = new MutationObserver(function () { if ($("sheet").hidden) { arrow.remove(); obs.disconnect(); } });
-        obs.observe($("sheet"), { attributes: true, attributeFilter: ["hidden"] });
       } else if (deferredPrompt) {
         body.appendChild(el("p", { text: t("guideAndroidOne") }));
         body.appendChild(el("div", { class: "row", style: "margin-top:8px" }, [btn("📲 " + t("guideInstallBtn"), "btn-amber btn-block", function () {

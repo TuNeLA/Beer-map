@@ -383,6 +383,8 @@ run sweepG-wk  $A sweepG-pw.js faces,ute,card,head wk   # the same main checks i
 run people     $A people-pw.js     # lane people (1 Jan, R1 6.1/6.3/6.4, T6 S3): friends' faces first (sizes, rows, never a number), a tap on the 2nd face = the 2nd friend, since when, a friend lands / the third friend's lamp / glides / goes, reduced motion + store build still (GL stub without a token)
 run card       $A card-pw.js       # lane card (1 Jan 2027): the friend card from every door, a face on the map = that friend, skål at once + back, "Ute nu" with Skål in the row, a push opens the card
 run card-wk    $A card-pw.js card,skal,list wk   # the same card in WebKit (iPhone 13 Pro Max, picture map)
+run start      $A start-pw.js      # lane start (1 Jan 2027, R11 6.1-6.5): install steps of the real Safari version, one tap out of Messenger, "Skåla med Lisa" after the join, the home screen question after the first skål
+run start-wk   $A start-pw.js steps,out,first,ask wk   # the same in WebKit (the iPhone engine)
 run sweepH     $B sweepH-pw.js     # lane sweepH (15 Dec): G19 Inkorg day label, G24 log note lets map taps through, G21 LÄSK! count by the driver, friend ⋯ action sheet, muted 'Har du en kod?', ride note in Min kväll
 run sweepH-wk  $B sweepH-pw.js wk inbox,note,friend   # lane sweepH: the same main checks in WebKit (iPhone 13 Pro Max)
 run sweepI     $B sweepI-pw.js     # lane sweepI (15 Dec): G30 Min kväll neutral texts (no uppdrag / avklarade / per timme), G28 LIVE red once the chaos alert is closed, B7 chat "+" at 360 px + map "i" without a ring

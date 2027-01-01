@@ -312,6 +312,7 @@
     else if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
+    try { if (W.INSTALL1) W.INSTALL1.onBeerAccepted(); } catch (e) {}   // lane start: the home screen question comes after the first Annat too (it waits for a calm moment, once)
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
     try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: false })) FN.show({}); } catch (e) {}
   }

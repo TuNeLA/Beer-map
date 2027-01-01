@@ -193,7 +193,7 @@ const onWhite = (c) => 1.05 / (lum(c) + 0.05);
     ok(s1 && s1.wide === 0 && !s1.emoji, "B5 pitch: nothing wider than the screen, no emoji (PNI icons)", s1);
     await page.click("#ux-inst .mn-inst-next").catch(() => {}); await wait(page, 500);
     const s2 = await page.evaluate(() => { const c = document.getElementById("ux-inst"); return c ? { t: c.textContent, steps: c.querySelectorAll(".mn-inst-step").length, skip: !!c.querySelector(".mn-inst-skip") } : null; });
-    ok(s2 && /Installera appen/.test(s2.t) && s2.steps === 3 && s2.skip, "B5 Fortsätt → the install guide (3 steps + 'Fortsätt utan att installera')", s2);
+    ok(s2 && /Lägg PintsNow på hemskärmen/.test(s2.t) && s2.steps === 3 && s2.skip, "B5 Fortsätt → the install guide (3 steps + 'Fortsätt utan att installera')", s2);
     await page.click("#ux-inst .mn-inst-skip").catch(() => {}); await wait(page, 900);
     ok(errs.length === 0, "B5: no page errors", errs);
     await ctx.close();

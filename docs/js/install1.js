@@ -3,9 +3,10 @@
    ONE rule for the whole install flow (was 4 paths: this card for in-app browsers only, pnui after the 1st beer / a group
    join, a daily sheet and a top banner):
      1st open   (not installed, intro not done, no invite card / deep link, a phone) → (sweepB2, T-04) owed: this guide comes after the first ÖL!, not before the intro (was: before the intro)
+     invited    (lane start) → owed from the join; it comes after the first ÖL! or the first skål, or once as a tip on a later night
      2nd night  (they tapped "Fortsätt utan att installera", and it is a later night, 05:00 → 05:00) → the guide once more
      then       never by itself; Inställningar → "Lägg PintsNow på hemskärmen" stays for anyone who wants it.
-   iPhone   Dela → Lägg till på hemskärmen → Lägg till (iOS 26: ⋯ → Dela first) + one line: push only works when installed.
+   iPhone   the steps of js/getapp.js (they follow the real Safari version), no arrow. The lead says why: push only works when installed.
    Android  beforeinstallprompt → ONE primary "Installera appen" (prompt() in the tap); no event yet → ⋮ → Installera app
             → Installera (Samsung Internet: ≡ → Lägg till sida på → Startskärm); a later event switches to the button.
    In-app   (Instagram, Messenger …) → open in Safari/Chrome + Kopiera länk. Desktop (only via show()): the QR code.
@@ -51,7 +52,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function standalone() { try { return U && U.isStandalone ? U.isStandalone() : false; } catch (e) { return false; } }
   function isIOS() { try { return U && U.isIOS ? U.isIOS() : /iPad|iPhone|iPod/.test(ua()); } catch (e) { return false; } }
-  function inApp() { return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|; wv\)/i.test(ua()); }
+  function inApp() { return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|Messenger|TikTok|musical_ly|LinkedInApp|Twitter|WhatsApp\/|; wv\)/i.test(ua()); }
   function kind() {
     if (inApp()) return "inapp";
     if (isIOS()) return "ios";
@@ -119,9 +120,9 @@
           render();
         });
       }));
-      act.appendChild(h("p", { class: "mn-inst-sub", text: T("inst.btns") }));
       return;
     }
+    if (k === "ios" && iosGuide()) return;   // lane start: the one list of steps (js/getapp.js); the old "ios" branch below waits for the merge with release 26
     if (k === "android") {
       act.appendChild(/SamsungBrowser/i.test(ua())
         ? steps([["inst.sam1", "menu", "inst.sam1s"], ["inst.sam2", "plus", "inst.sam2s"], ["inst.sam3", null, "inst.sam3s"]])
@@ -130,7 +131,6 @@
       var v26 = /OS 26_|Version\/26/.test(ua());
       act.appendChild(steps([v26 ? ["inst.ios1n", "dots", "inst.ios1ns"] : ["inst.ios1", "share", "inst.ios1s"], ["inst.ios2", "plussq", "inst.ios2s"], ["inst.ios3", null, "inst.ios3s"]]));
       act.appendChild(h("p", { class: "mn-inst-push" }, [h("span", { class: "mn-inst-push-i", "aria-hidden": "true", html: ic("bell") }), h("span", { text: T("inst.iospush") })]));
-      if (root && !root.querySelector(".mn-inst-arrow")) root.appendChild(h("span", { class: "mn-inst-arrow" + (v26 ? " mn-inst-arrow-r" : ""), "aria-hidden": "true", html: ic("chev-down") }));
     } else if (k === "inapp") {
       var and = /Android/i.test(ua());
       act.appendChild(h("p", { class: "mn-inst-sub", text: T("inst.inapp", { b: and ? "Chrome" : "Safari" }) }));
@@ -144,6 +144,16 @@
       act.appendChild(h("div", { class: "mn-inst-qrw" }, [qb]));
       try { if (window.QRCode) new window.QRCode(qb, { text: appLink(), width: 200, height: 200, colorDark: "#0a0f1c", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
     }
+  }
+  /* lane start (1 Jan 2027, R11-start 6.1): the steps of THIS iPhone. Release 26 (PN.acct) puts "Gör klart för hemskärmen" first: then the
+     account comes along to the new icon, and the steps are dim until that is done. */
+  function iosGuide() {
+    var PNx = window.PN || {}, G = PNx.getapp, ac = null; if (!G) return false;
+    try { ac = PNx.acct && PNx.acct.canMove() ? PNx.acct : null; } catch (e) {}
+    var l = G.list({ open: ac ? "me" : "" });
+    if (ac) { l.classList.add("jn-dim"); act.appendChild(ac.homeNode(function () { l.classList.remove("jn-dim"); if (root) root.classList.add("pn-home-ok"); })); }
+    act.appendChild(l);
+    return true;
   }
   function mark(how) { var s = state() || { n: 1 }; s.how = how; s.at = Date.now(); if (!s.k) s.k = nightKey(); save(s); }
   function close() {
@@ -191,12 +201,23 @@
       h("div", { class: "mn-inst-act" }, [go, h("p", { class: "mn-inst-sub", text: L("Sen visar vi hur du lägger appen på hemskärmen.", "Next we show you how to put the app on your home screen.") })])
     ]));
   }
+  // the reason is the group: "Vet när Ludvika Lager går ut". A long name: 18 signs, then "…"
+  function title1() {
+    var c = null; try { c = !grp && window.WARM && window.WARM.get ? window.WARM.get("my_groups", {}) : null; } catch (e) {}
+    var g = String(grp || (c && Array.isArray(c.data) && c.data[0] && c.data[0].name) || "").trim(); if (g.length > 18) g = g.slice(0, 18).trim() + "\u2026";
+    return g ? L("Vet när ", "Know when ") + g + L(" går ut", " goes out") : L("Lägg PintsNow på hemskärmen", "Add PintsNow to your home screen");
+  }
+  function lead1(k) {
+    if (k === "ios") { var d = U.iosDoor ? U.iosDoor() : "menu", five = d === "menu" || d === "dots"; return L("Notiser på iPhone kräver att appen ligger på hemskärmen. ", "Notifications on iPhone need the app on the home screen. ") + (five ? L("Fem tryck.", "Five taps.") : L("Fyra tryck.", "Four taps.")); }
+    if (k === "inapp") return L("På hemskärmen startar appen snabbare, och du får notiser.", "From the home screen the app starts faster, and you get notifications.");
+    return prompt ? L("Ett tryck, sen ligger den på hemskärmen.", "One tap, and it is on your home screen.") : L("Tre tryck, sen ligger den på hemskärmen.", "Three taps, and it is on your home screen.");
+  }
   function guide(k, n) {
     act = h("div", { class: "mn-inst-act" });
     var col = h("div", { class: "mn-inst-col" }, [
       h("img", { class: "mn-inst-icon", src: "./icons/icon-192.png", alt: "", width: "64", height: "64" }),
-      h("h2", { class: "mn-inst-h", id: "mn-inst-h", text: k === "desktop" ? T("inst.desk") : T("inst.title") }),
-      h("p", { class: "mn-inst-p", text: k === "desktop" ? T("inst.deskp") : n > 1 ? T("inst.lead2") : T("inst.lead") }),
+      h("h2", { class: "mn-inst-h", id: "mn-inst-h", text: k === "desktop" ? T("inst.desk") : title1() }),
+      h("p", { class: "mn-inst-p", text: k === "desktop" ? T("inst.deskp") : n > 1 ? T("inst.lead2") : lead1(k) }),
       act,
       h("button", { type: "button", class: "mn-inst-skip", text: T("inst.skip"), onclick: close })
     ]);
@@ -208,7 +229,6 @@
     var k = kind(); if (k === "desktop") return false;
     if (window.JOIN && window.JOIN.handled && window.JOIN.handled()) return false;   // the invite card has its own install step
     if (PN.fromLink()) return false;   // js/links.js: first the page that the link is about; the guide comes at the next start
-    if (lsGet("olnu.jn.done")) return false;   // uxfix P1-6: joined from an invite link (that card had its own optional guide): no install wall later
     var s = state();
     if (!s) return lsGet("olnu.intro") !== "1";   // the first open (a returning user keeps the after-the-aha prompt)
     // once more, on a later night (fixJ T-22: and ≥ 12 h after the skip, so 04:30 → 05:06 is not "Andra kvällen!")
@@ -217,28 +237,48 @@
   // sweepB2 (review13 T-04): start order = intro (+ 18+) → location → map. The guide is NOT a gate at start any more: a first open
   // only writes the flag KW ("owed"), and the guide comes after the first ÖL! (onBeerAccepted → PN.popq, a calm moment). The 2nd-night
   // rule (skipped on night 1, 12 h later) is checked at the first ÖL! of that night too.
-  var KW = "olnu.i1wait";
+  /* lane start (1 Jan 2027, R11-start 6.4): invited people get this guide too (before: never, they saw a banner "Tryck på Dela → …" with no way to see
+     how, and app.js opened an old sheet at a later start). It is owed from the join, and it comes after the first ÖL! / Annat or the first skål, in a calm moment. Who comes back
+     on an other day and has done nothing yet: once, as a tip. Never while the invite page is open, never when the app is installed, and not in
+     the same visit as the question about notices. */
+  var KW = "olnu.i1wait", KD = "olnu.i1day", grp = "", cheered = false;
+  function owe() { if (lsGet(KW) !== "1") lsSet(KD, nightKey()); lsSet(KW, "1"); }
   function gate() {
     if (!want()) return Promise.resolve();
-    if (!state()) lsSet(KW, "1");
+    if (!state()) owe();
     return Promise.resolve();
   }
+  document.addEventListener("pn:group-joined", function (e) {
+    grp = (e && e.detail && e.detail.name) || grp;
+    if (!standalone() && kind() !== "desktop" && !state()) { owe(); if (cheered) onBeerAccepted(); }   // "Skåla med Lisa" on the invite page comes before this event (js/joinfirst.js holds it until her card is closed)
+  });
+  document.addEventListener("pn:skal", function (e) { if (e && e.detail) { cheered = !!e.detail.on; if (cheered) onBeerAccepted(); } });
+  function cameBack() {   // an other night, and still owed
+    if (lsGet(KW) === null && lsGet("olnu.jn.done") && !state() && !standalone() && kind() !== "desktop") owe();   // joined by a link, and the app was closed before the event came (or an older version, which never asked)
+    if (lsGet(KW) !== "1") return;
+    if (!lsGet(KD)) { lsSet(KD, nightKey()); return; }   // owed by an older version: count from today
+    if (lsGet(KD) === nightKey() || !due() || !(window.PN && window.PN.popq)) return;
+    window.PN.popq.offer({ key: "install1", prio: "tip", wait: 15 * 60000, ms: 600000, what: "install guide, came back", show: open1 });
+  }
+  function pushAsked() { try { return sessionStorage.getItem("pn.prompted") === "push"; } catch (e) { return false; } }
+  function open1() { if (!due() || pushAsked()) return false; lsSet(KW, ""); show({ beer: true }); return root || false; }
   function secondNight() {
     var s = state();
     return !!s && (s.n | 0) === 1 && s.how === "skip" && !!s.k && s.k !== nightKey() && !(s.at && Date.now() - s.at < 12 * 3600e3);
   }
   function due() {
-    if (standalone() || kind() === "desktop" || root || (window.JOIN && window.JOIN.handled && window.JOIN.handled()) || lsGet("olnu.jn.done")) return false;
+    var s = state(), J = window.JOIN;
+    if (standalone() || kind() === "desktop" || root || installed || (s && s.how === "done") || (J && J.cardOn && J.cardOn())) return false;
     return lsGet(KW) === "1" || secondNight();
   }
   function onBeerAccepted() {
     if (!due()) return;
-    var go = function () { lsSet(KW, ""); show({ beer: true }); return root || false; };
     var P = window.PN && window.PN.popq;
-    if (P) P.offer({ key: "install1", prio: "social", cap: false, wait: 15 * 60000, ms: 600000, what: "install guide", show: go });
-    else setTimeout(function () { if (due()) go(); }, 4000);
+    if (P) P.offer({ key: "install1", prio: "social", cap: false, wait: 15 * 60000, ms: 600000, what: "install guide", show: open1 });
+    else setTimeout(open1, 4000);
   }
   function owns() { return (!!state() || lsGet(KW) === "1") && !standalone(); }
+  setTimeout(cameBack, 3000);   // after all files; popq shows nothing in the first 10 s
   window.INSTALL1 = { gate: gate, kind: kind, show: show, owns: owns, state: state, want: want, due: due, onBeerAccepted: onBeerAccepted, pitched: function () { return pitchedNow; }, _close: close, _night: nightKey };
   if (window.PN) PN.mod("INSTALL1");
 })();

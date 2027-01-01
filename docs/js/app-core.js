@@ -104,7 +104,6 @@
   PN.put({ joinCode: joinCode });   // <split:put/>
   var focusId = params.get("focus");
   var invited = params.has("invite");
-  PN.put({ invited: invited });   // <split:put/>
   var chatId = params.get("chat"), sosAt = params.get("sos");   // v9 push links
   PN.put({ chatId: chatId, sosAt: sosAt });   // <split:put/>
   var rallyId = params.get("rally"), rallyAns = params.get("answer");

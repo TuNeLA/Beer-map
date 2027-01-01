@@ -81,7 +81,7 @@ async function open(B, o = {}) {
       await page.evaluate(() => { for (const [k, v] of [["olnu.intro", "1"], ["olnu.age18", "1"], ["olnu.locOk", "1"]]) localStorage.setItem(k, v); document.getElementById("intro").hidden = true; PN.popq._reset(); PN.popq._idle(60000); INSTALL1.onBeerAccepted(); });
       await wait(page, 1800);
       const b = await page.evaluate(() => ({ guide: !!document.getElementById("ux-inst"), pitch: !!document.querySelector("#ux-inst .mn-inst-pitch"), h: ((document.querySelector("#ux-inst h2") || {}).textContent || ""), owed: localStorage.getItem("olnu.i1wait"), skip: !!document.querySelector("#ux-inst .mn-inst-skip") }));
-      ok("T-04 after the first ÖL!: the install guide shows (steps, no pitch, 'Fortsätt utan' link)", b.guide && !b.pitch && /Installera/.test(b.h) && b.skip && b.owed === "", b);
+      ok("T-04 after the first ÖL!: the install guide shows (steps, no pitch, 'Fortsätt utan' link)", b.guide && !b.pitch && /hemskärmen|^Vet när .+ går ut$/.test(b.h) && b.skip && b.owed === "", b);
       await page.evaluate(() => document.querySelector("#ux-inst .mn-inst-skip").click()); await wait(page, 500);
       await page.evaluate(() => { PN.popq._reset(); INSTALL1.onBeerAccepted(); }); await wait(page, 1500);
       ok("T-04 the guide does not come again on the next beer", !(await page.$("#ux-inst")));

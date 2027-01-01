@@ -54,13 +54,7 @@ a.jn-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .jn-pic-dlg>div{display:flex;justify-content:flex-end;gap:14px;margin-top:8px}
 .jn-pic-dlg span{padding:4px 10px}
 
-/* iOS: arrow at Safari's button (⋯ bottom right on iOS 26, Dela in the middle before). ≤ 1 Hz, still with reduced motion. */
-.jn-arrow{position:fixed;z-index:2710;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);left:50%;margin-left:-22px;width:44px;height:44px;
-  display:grid;place-items:center;font-size:var(--fs-34);color:var(--ds-amber);text-shadow:0 2px 12px rgba(0,0,0,.7);pointer-events:none;
-  animation:jn-bob 1.2s var(--e-io) infinite}
-.jn-arrow.jn-arrow-r{left:auto;right:18px;margin-left:0}
-@keyframes jn-bob{0%,100%{transform:translateY(-10px)}50%{transform:translateY(0)}}
-@media (prefers-reduced-motion: reduce){ .jn-arrow,.jn-wait,.jn-need{animation:none} }
+@media (prefers-reduced-motion: reduce){ .jn-wait,.jn-need{animation:none} }
 
 /* QR */
 .jn-qr-wrap{display:flex;justify-content:center}
