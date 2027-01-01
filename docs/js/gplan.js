@@ -5,7 +5,8 @@
      Where and when, who comes, my answer (Kommer / Kanske / Kan inte), and "Skicka i Messenger, Snap …".
    - Sending = 2 taps: the button, then the app in the phone's own share list. The link is made when the card is drawn
      (ev_link), because the phone opens the share list only inside the tap. No share list (a computer) = the link is copied.
-   - What goes out is the plan link of today: title, time, place, first letters of who comes. Nothing new for other people.
+   - What goes out: the plan's name and time as text + the app's own link with the plan's code (evlink.js, cards.js base()).
+     The page behind it shows what it showed before: title, time, place, first letters of who comes. Nothing new for other people.
    No plan = no card. OLNU_CONFIG.groupPlan = false = no card at all.
    It is a part of the group page, drawn by gpage.js build() (like the after2 and moments cards), so it is no new door of its own in
    tests/unit/doors.json. Hooks (PN.mod): init, onPoll. Public: PN.gplan { paint, pick, shareText }. */

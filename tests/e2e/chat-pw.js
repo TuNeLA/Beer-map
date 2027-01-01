@@ -256,7 +256,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       await pic(page, "11-planen-svarat");
       await page.evaluate(() => { const b = document.querySelector(".gpl-s"); if (b) b.click(); }); await wait(page, 300);
       const sh = await page.evaluate(() => window.__shares);
-      ok("plan: ONE tap on the group page opens the phone's share list (the 2nd tap is Messenger or Snap) with the link that works without the app", sh.length === 1 && /ABC234/.test(sh[0].url) && /Pitchers, ikväll 22:\d\d\. Kommer du\?/.test(sh[0].text), sh);
+      ok("plan: ONE tap on the group page opens the phone's share list (the 2nd tap is Messenger or Snap) with the link that works without the app", sh.length === 1 && /^https?:\/\/(localhost|127\.0\.0\.1)[^?]*\?ev=ABC234&by=Anton$/.test(sh[0].url) && /Pitchers, ikväll 22:\d\d\. Kommer du\?/.test(sh[0].text), sh);
       await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); window.__cp = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__cp.push(t); return Promise.resolve(); } }, configurable: true }); document.querySelector(".gpl-s").click(); }); await wait(page, 500);
       ok("plan: no share list on the device = the link is copied, and the app says it", /Länken är kopierad/.test(await text(page, "#toasts") || ""), await text(page, "#toasts"));
       await page.evaluate(() => document.querySelector(".gpl-h").click()); await wait(page, 900);
