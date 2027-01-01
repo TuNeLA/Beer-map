@@ -6,7 +6,7 @@
      e = (1 - exp(-d * u)) / d     place = o + v * e - up * g / d * (u - e)
    One star = 16 numbers (F): 0 start s, 1 life s, 2 drag, 3 gravity, 4-6 origin, 7 tail s, 8-10 speed, 11 width, 12 colour,
    13 second colour + the moment of the change (3.45 = colour 3 at 45 % of the life), 14 blink (over 0 = blinks, Hz; -1..0 = the
-   tail glitters; -2 = a rocket), 15 phase (rocket: seconds until it is seen). */
+   tail glitters; -2 = a rocket), 15 phase (rocket: seconds until it is seen; 2 or more: a comet that splits, it burns to the end). */
 (function () {
   "use strict";
   var W = window, PN = W.PN = W.PN || {}, TAU = Math.PI * 2, GA = 2.39996323, F = 16;
@@ -86,7 +86,7 @@
   // adds the stars of one shell to q. L = 1 or less on a weak phone: the same shells with fewer stars
   function stars(q, s, L) {
     var r = rng(s.seed), k = K[s.k] || K.shape, c1 = CI[s.c[0]], c2 = CI[s.c[1]] + k.m, c3 = CI[s.c[2]], z = s.R / 90;
-    function one(x, y, zz, sp, o) { o = o || {}; put(q, s.t, (o.L || k.L) * (0.88 + 0.2 * r()), k.d, k.g * Math.sqrt(z), s.x, s.y, 0, (o.tl == null ? k.tl : o.tl), x * sp * k.d, y * sp * k.d, zz * sp * k.d, (o.w || k.w) * (0.85 + 0.25 * z), o.c1 == null ? c1 : o.c1, o.c2 == null ? c2 : o.c2, o.bl == null ? k.gl || 0 : o.bl, r()); }
+    function one(x, y, zz, sp, o) { o = o || {}; put(q, s.t, (o.L || k.L) * (0.88 + 0.2 * r()), k.d, k.g * Math.sqrt(z), s.x, s.y, 0, (o.tl == null ? k.tl : o.tl), x * sp * k.d, y * sp * k.d, zz * sp * k.d, (o.w || k.w) * (0.85 + 0.25 * z), o.c1 == null ? c1 : o.c1, o.c2 == null ? c2 : o.c2, o.bl == null ? k.gl || 0 : o.bl, (o.ph || 0) + r()); }
     function core(n, R, c, o) { ball(Math.round(n * L), r, function (x, y, zz) { one(x, y, zz, R * (0.9 + 0.2 * r()), Object.assign({ c1: c, c2: c + 0.6, tl: 0.05, L: 1.5, w: 2, bl: 0 }, o)); }); }
     var n = Math.max(6, Math.round(k.n * (s.n || 1) * L)), i, a;
     if (s.k === "peony") { ball(n, r, function (x, y, zz) { one(x, y, zz, s.R * (0.95 + 0.08 * r())); }); core(30, s.R * 0.38, c3); }
@@ -98,11 +98,11 @@
       for (i = 0; i < n; i++) { a = i * TAU / n; var x = Math.cos(a), y = Math.sin(a) * ct; one(x * cr - y * sr, x * sr + y * cr, Math.sin(a) * st, s.R * 1.08); }
       core(52, s.R * 0.48, c3);
     } else if (s.k === "cross") {   // each star splits into a cross
-      var b = q.length; ball(n, r, function (x, y, zz) { one(x, y, zz * 0.7, s.R, { c2: c1 + 0.9 }); });
+      var b = q.length; ball(n, r, function (x, y, zz) { one(x, y, zz * 0.7, s.R, { c2: c1 + 0.9, ph: 2 }); });
       for (i = b; i < b + n * F; i += F) { var u = q[i + 1], p = at(q, i, u), m = Math.exp(-k.d * u), t0 = s.t + u; for (j = 0; j < 4; j++) { a = 0.785 + j * 1.5708; put(q, t0, 0.95, 2.6, 46, p[0], p[1], p[2], 0.2, q[i + 8] * m * 0.5 + Math.cos(a) * 72 * z, q[i + 9] * m * 0.5 + Math.sin(a) * 72 * z, 0, 2.3, CI.white, c2, 0, r()); } }
     } else if (s.k === "strobe") ball(n, r, function (x, y, zz) { one(x, y, zz, s.R * (0.7 + 0.35 * r()), { c1: CI.white, c2: CI.silver + 0.9, bl: 4 + 3 * r(), L: 2.3 + 1.1 * r() }); });
     else if (s.k === "many") {   // a thousand flowers: small balls that open together
-      var c = [c1, CI[s.c[1]], c3, CI.white], h = q.length; ball(k.n, r, function (x, y, zz) { one(x, y, zz, s.R * (0.75 + 0.3 * r()), { c1: CI.amber, c2: CI.ember + 0.5, L: 0.8 / 0.98 }); });
+      var c = [c1, CI[s.c[1]], c3, CI.white], h = q.length; ball(k.n, r, function (x, y, zz) { one(x, y, zz, s.R * (0.75 + 0.3 * r()), { c1: CI.amber, c2: CI.amber + 0.5, L: 0.8 / 0.98, ph: 2 }); });
       for (i = 0; i < k.n; i++) { var e = h + i * F; q[e + 1] = 0.8; p = at(q, e, 0.8); var cc = c[i % 4]; ball(Math.round(13 * Math.max(0.55, L)), r, function (x, y, zz) { put(q, s.t + 0.8, 1.15 + 0.3 * r(), 3.4, 24, p[0], p[1], p[2], 0.07, x * 25 * z * 3.4, y * 25 * z * 3.4, zz * 25 * z * 3.4, 2, cc, cc + 0.9, 0, r()); }); }
     } else {   // a picture: heart, star, flower or a year
       var pts = SHAPE[s.k] ? SHAPE[s.k]() : word(s.txt || ""), ti = (r() - 0.5) * 0.2; pts.forEach(function (pt) { one(pt[0], pt[1], pt[0] * ti, s.R, {}); });
@@ -135,9 +135,9 @@
       for (i = 0; i < 4; i++) B.add(3.6 + i * 1.4 + B.j(0.08), ks[i], ps[i][0] + B.j(8), ps[i][1] + B.j(8), 82 + 10 * r());
       B.add(10.5, "willow", -70, 262, 92); B.add(11.8, "strobe", 64, 226, 74); B.add(12.5, "willow", 74, 272, 96);
       B.add(15.3, f.k, 0, f.txt ? 322 : 252, f.R, { txt: f.txt, up: 1.5, c: f.txt ? ["pale", "gold", "white"] : f.k === "heart" ? ["red", "pink", "white"] : B.pal() });
-      for (i = 0, t = 17.8; i < 10; i++) { B.add(t, ["peony", "ring", "chrys", "cross", "peony"][i % 5], (i % 2 ? 1 : -1) * (20 + 78 * r()), 196 + 82 * r(), 72 + 18 * r(), { n: 0.8 }); t += 0.48 - i * 0.026; }
+      for (i = 0, t = 17.8; i < 13; i++) { B.add(t, ["peony", "chrys", "ring", "peony", "chrys", "cross"][i % 6], (i % 2 ? 1 : -1) * (20 + 78 * r()), 196 + 82 * r(), 76 + 20 * r(), { n: 0.85 }); t += 0.385 - i * 0.016; }
       B.fans(18.5, ["red", "gold"]); B.fans(20, ["gold", "white"]);
-      B.add(21.9, "willow", 0, 262, 142, { n: 1.5, up: 1.3, big: 1 });
+      B.add(22, "willow", 0, 262, 142, { n: 1.5, up: 1.3, big: 1 });
       return { dur: 27, fin: 1.2, fout: 2, veil: 1 };
     },
     // midnight: longer, more in the finale
@@ -147,7 +147,7 @@
       for (i = 0; i < 5; i++) B.add(4.1 + i * 1.35 + B.j(0.08), ks[i], ps[i][0] + B.j(8), ps[i][1] + B.j(8), 84 + 12 * r());
       B.add(12, "willow", -78, 258, 94); B.add(13.1, "strobe", 0, 222, 80); B.add(13.9, "willow", 80, 268, 98);
       B.add(17, "txt", 0, 322, 126, { txt: o.txt || "", up: 1.5, c: ["pale", "gold", "white"] }); B.add(19.5, "heart", 0, 246, 80, { c: ["red", "pink", "white"] });
-      for (i = 0, t = 22.2; i < 18; i++) { B.add(t, ["peony", "ring", "chrys", "cross", "peony", "palm"][i % 6], (i % 2 ? 1 : -1) * (16 + 86 * r()), 190 + 92 * r(), 72 + 22 * r(), { n: 0.75 }); t += 0.46 - i * 0.012; }
+      for (i = 0, t = 22.2; i < 24; i++) { B.add(t, ["peony", "chrys", "ring", "peony", "palm", "chrys", "cross"][i % 7], (i % 2 ? 1 : -1) * (16 + 86 * r()), 190 + 92 * r(), 76 + 22 * r(), { n: 0.8 }); t += 0.36 - i * 0.008; }
       B.fans(23, ["red", "gold"]); B.fans(25.2, ["green", "white"]); B.fans(27.4, ["gold", "white"]);
       B.add(30.6, "willow", 0, 266, 156, { n: 1.7, up: 1.4, big: 1 });
       return { dur: 36, fin: 0.8, fout: 2.2, veil: 1 };

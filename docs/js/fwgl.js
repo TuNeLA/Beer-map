@@ -16,14 +16,15 @@
     "float per(float z){return V.w/(V.w-z);}" +
     "vec2 px(vec3 p){float f=per(p.z);return vec2(V.x+p.x*V.z*f,V.y-p.y*V.z*f);}" +
     "vec4 clip(vec2 p){return vec4(p.x/S.x*2.-1.,1.-p.y/S.y*2.,0.,1.);}" +
-    "float li(float a){return 1.-smoothstep(A.y*.6,A.y,a);}" +
+    // D.w over 1.5 = a comet that splits: it burns to its last moment. A slow shell (little drag) lights up more slowly, else its heart is one white disc
+    "float li(float a){return 1.-smoothstep(A.y*(D.w>1.5?.94:.6),A.y,a);}float up(float k,float a){return smoothstep(.02,min(.36*k,.54*k/A.z),a);}" +
     // white and hot at first, then the first colour, then the second one
-    "vec3 col(float a){float m=fract(D.y);vec3 k=mix(P[int(D.x+.5)],P[int(floor(D.y))],smoothstep(m-.08,m+.08,a/A.y));return D.z<-1.5?k:mix(k,vec3(1.),.8*(1.-smoothstep(.02,.17,a)));}";
+    "vec3 col(float a){float m=fract(D.y);vec3 k=mix(P[int(D.x+.5)],P[int(floor(D.y))],smoothstep(m-.08,m+.08,a/A.y));return D.z<-1.5?k:mix(k,vec3(1.),.8*(1.-up(.95,a)));}";
   var TAIL = HEAD + "attribute vec2 q;varying float s;void main(){float u=T-A.x,tl=max(B.w,.02),L=A.y;c=vec3(0.);s=q.y;" +
     "if(u<0.||u>L+tl){gl_Position=vec4(2.,2.,2.,1.);return;}" +
     "float a=clamp(u-q.x*tl,0.,L),o=clamp((u-a)/tl,0.,1.),e=exp(-A.z*a);vec3 v=C.xyz*e-vec3(0.,A.w/A.z*(1.-e),0.),p3=at(a);" +
     "vec2 p=px(p3),d=vec2(v.x,-v.y);float sp=length(d);d=sp>1.?d/sp:vec2(0.,1.);" +
-    "float b=pow(1.-o,1.5)*li(a);if(D.z>=-1.5)b*=.12+.88*smoothstep(.02,.2,u);" +
+    "float b=pow(1.-o,1.5)*li(a);if(D.z>=-1.5)b*=.12+.88*up(1.1,u);" +
     "if(D.z<-1.5){b*=smoothstep(0.,D.w+.001,u);p.x+=sin(a*30.)*1.1*V.z;}" +
     "else if(D.z<0.){float n=fract(sin(dot(vec2(floor(a*34.+D.w*57.),floor(T*15.)+D.w*91.),vec2(12.98,78.23)))*43758.5);b*=mix(1.,.2+2.1*n*n,-D.z*smoothstep(.1,.5,a));}" +
     "float hw=max(C.w*V.z*per(p3.z)*mix(.5,.22,o),.6/R)+.5/R;p+=vec2(-d.y,d.x)*q.y*hw;" +
@@ -31,7 +32,7 @@
   var TAILF = "precision mediump float;varying vec3 c;varying float s;void main(){float e=1.-s*s;vec3 k=c*e*e*1.15;gl_FragColor=vec4(k,max(k.r,max(k.g,k.b))*.72);}";
   var DOT = HEAD + "void main(){float u=T-A.x;c=vec3(0.);gl_PointSize=1.;if(u<0.||u>A.y){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=at(u);" +
     "float b=li(u);if(D.z>0.){float s=fract(u*D.z+D.w);b*=s<.45?1.5:.06;}else if(D.z<-1.5)b*=.8*smoothstep(0.,D.w+.001,u);else b*=.84+.16*sin(u*31.+D.w*44.);" +
-    "float y=D.z<-1.5?1.:smoothstep(.02,.18,u);b*=.1+.9*y;gl_PointSize=clamp((8.+C.w*3.6)*(.4+.6*y)*V.z*per(p.z)*R,3.,96.);c=col(u)*b*Q;vec2 o=px(p);if(D.z<-1.5)o.x+=sin(u*30.)*1.1*V.z;gl_Position=clip(o);}";
+    "float y=D.z<-1.5?1.:up(1.,u);b*=.1+.9*y;gl_PointSize=clamp((8.+C.w*3.6)*(.4+.6*y)*V.z*per(p.z)*R,3.,96.);c=col(u)*b*Q;vec2 o=px(p);if(D.z<-1.5)o.x+=sin(u*30.)*1.1*V.z;gl_Position=clip(o);}";
   var DOTF = "precision mediump float;varying vec3 c;void main(){vec2 o=gl_PointCoord*2.-1.;float r=dot(o,o);if(r>1.)discard;float n=1.-r,a=n*n*n*n*.62,k=1.-smoothstep(0.,.085,r),m=max(c.r,max(c.g,c.b));" +
     "gl_FragColor=vec4(c*a+mix(c,vec3(m),.18)*k*1.1,min(1.,(k*.9+a*.55)*m));}";
   var SOFT = "precision highp float;attribute vec2 q;uniform vec4 B;uniform vec2 S;varying vec2 v;void main(){v=q;vec2 p=B.xy+q*B.zw;gl_Position=vec4(p.x/S.x*2.-1.,1.-p.y/S.y*2.,0.,1.);}";
@@ -131,7 +132,7 @@
     for (i = s[0]; i < s[1]; i++) {
       var o = i * F, u = t - S[o]; if (u < 0 || u > S[o + 1]) continue;
       if (S[o + 14] > 0 && (u * S[o + 14] + S[o + 15]) % 1 > 0.45) continue;
-      var e = u / S[o + 1], k = e < S[o + 13] % 1 ? S[o + 12] : Math.floor(S[o + 13]), al = e < 0.6 ? 3 : e < 0.8 ? 2 : 1, key = k + "|" + al;
+      var e = u / S[o + 1], k = e < S[o + 13] % 1 ? S[o + 12] : Math.floor(S[o + 13]), al = e < 0.6 || S[o + 15] > 1.5 ? 3 : e < 0.8 ? 2 : 1, key = k + "|" + al;
       var p = PN.fw.at(S, o, u), q = PN.fw.at(S, o, Math.max(0, u - Math.max(0.05, S[o + 7] * 0.7)));
       (by[key] = by[key] || []).push([v.x + q[0] * v.k, v.y - q[1] * v.k, v.x + p[0] * v.k, v.y - p[1] * v.k]);
     }
