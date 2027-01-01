@@ -430,13 +430,14 @@
       if (!all || !alive(f)) return;
       var when = function (m) { return Date.parse(m.created_at); }, l = [].concat.apply([], all).filter(function (m) { return !m.is_me && String(m.body).indexOf(HEAD) === 0 && now() - when(m) < MAX_AGE; }).sort(function (x, y) { return when(y) - when(x); });
       var here = l.filter(function (m) { var p = f.p.kind !== "none" && spot(m.body); return p && Math.abs(p.lat - f.p.lat) < 1e-6 && Math.abs(p.lng - f.p.lng) < 1e-6; }), hers = f.name ? l.filter(function (m) { return m.name === f.name; }) : [];
-      var hit = f.name ? here.filter(function (m) { return m.name === f.name; })[0] || hers[0] || one(here.filter(function (m) { return f.at && Math.abs(when(m) - f.at) < 60e3; })) : one(here) || (here.length ? null : one(l));
+      var hit = f.name ? here.filter(function (m) { return m.name === f.name; })[0] || hers[0] || one(here.filter(function (m) { return f.at && Math.abs(when(m) - f.at) < 60e3; })) : one(here, true) || (here.length ? null : one(l));
       if (hit) { f.name = f.name || hit.name; f.who = hit.name; f.at = f.at || when(hit); f.text = hit.body; f.gid = hit._g.id; f.last = +hit.id; paintFr(f); watch(f); phone(f); }
       else if (n < 3) later(4000, n + 1);   // the line can come a second after the push
     });
   }
-  // No name from the push: the newest line counts only when ONE person sent an SOS in the last 15 min. Else "En vän": never a wrong name.
-  function one(l) { var n = l.filter(function (m) { return now() - Date.parse(m.created_at) < 15 * 60e3; }); return n.length && n.every(function (m) { return m.name === n[0].name; }) ? n[0] : null; }
+  // No name from the push: the newest line counts only when ONE person sent an SOS in the last 15 min (place = a line with this very place: any
+  // time). Else "En vän": never a wrong name.
+  function one(l, place) { var n = l.filter(function (m) { return place || now() - Date.parse(m.created_at) < 15 * 60e3; }); return n.length && n.every(function (m) { return m.name === n[0].name; }) ? n[0] : null; }
   function watch(f) {
     clearInterval(f.iv);
     var ask = function () {
@@ -461,7 +462,8 @@
   function moveFr(f, body, at) {
     var p = spot(body); f.ok = 0;
     if (!p) { if (/hemma hos mig|at my home/.test(body) && at > f.at) { f.p = { kind: "none", lat: 0, lng: 0, r: 0, home: true }; f.moved = at; unmark(); } return; }
-    f.p = p; f.moved = at; unmark(); if (p.kind === "area") area(p);
+    f.p = p; f.moved = at; unmark(); if (f.mk) safe(function () { f.mk.remove(); });
+    if (p.kind === "area") area(p); else f.mk = show(p, f.name || "");
   }
   function unmark() { safe(function () { D.querySelectorAll(".sos-mk").forEach(function (e) { e.style.display = "none"; }); }); }   // social.js showSosLink: the mark of the first place
   // "Ring Lisa": only a number that Lisa has saved for this group and that the group already sees in the shared tab (rundan.js). name = her
@@ -505,7 +507,7 @@
     });
     return function () { gone = true; off(); };
   }
-  function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", color: tok("--ds-red-t"), weight: 3, fillColor: tok("--ds-red"), fillOpacity: 0.12, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
+  function show(p, nm) { return safe(function () { var a = api(), c; if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); c = W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", color: tok("--ds-red-t"), weight: 3, fillColor: tok("--ds-red"), fillOpacity: 0.12, interactive: false }).addTo(a.map).bindTooltip(nm); setTimeout(function () { c.remove(); }, 3600e3); return c; }, null); }   // no place of a friend stays on my map
   function walkOf(a) { return safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null) || null; }
   // Which Oskar? The alarm itself has only his first name. The walk has his whole name and its group. Sure = that group is one of mine, or my
   // groups have somebody with exactly that first name AND surname. Not sure = null: no number and no chat line. Never the wrong Oskar.
