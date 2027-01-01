@@ -393,7 +393,6 @@
     return list[i];
   }
   // QA #19: offline ANNAT → keep it (max 1, max 20 min old) and send it after the next good poll.
-  // lane offline (1 Jan 2027): now it waits in the one queue for drinks (js/outbox.js). What the version before kept goes there once.
   var OTHERQ_KEY = "olnu.otherQueue", OTHERQ_MAX_MS = 20 * 60 * 1000;
   function otherQueued() {
     var q = U.ls.getJSON(OTHERQ_KEY, null);
@@ -408,6 +407,7 @@
     otherKept(res);
   }
   function otherKept(res) { if (res) otherSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo }); else otherSayClear(); }
+  // lane offline (1 Jan 2027): "Annat" waits in the one queue for drinks (js/outbox.js). What the version before kept goes there once.
   function flushOtherQueue() {
     var q = otherQueued(); if (U.ls.getJSON(OTHERQ_KEY, null)) U.ls.del(OTHERQ_KEY);
     if (q) window.OUTBOX.add({ kind: q.kind, lat: +q.lat, lng: +q.lng, at: +q.at });
