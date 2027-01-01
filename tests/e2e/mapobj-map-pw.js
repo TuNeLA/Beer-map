@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 500))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
 async function open(b, date, style, crowd) {
-  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, {}); await ctx.setGeolocation({ latitude: 60.14997, longitude: 15.18679 });   // at the bar where I am checked in: no "other bar?" question
+  const { ctx, page } = await H.ctxFor(b, { width: 390, height: 844 }, { roofs: PICS }); await ctx.setGeolocation({ latitude: 60.14997, longitude: 15.18679 });   // at the bar where I am checked in: no "other bar?" question
   if (crowd) { await page.route(/rest\/v1\/rpc\/live_beers/, (r) => J(r, CROWD())); await page.route(/rest\/v1\/rpc\/live_others/, (r) => J(r, [])); }
   await ctx.addInitScript((s) => { window.PN_DEV = true; window.__PN_LIGHT = false; try { localStorage.setItem("olnu.mapStyle", s); } catch (e) {} }, style);
   await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN }));

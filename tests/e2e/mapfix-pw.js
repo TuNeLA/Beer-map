@@ -27,7 +27,8 @@ async function open(b, mode) {
   let url = BASE;
   if (mode === "gl") {
     await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: TOKEN || STUB_TOKEN }));
-    if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => /\/styles\/v1\//.test(r.request().url())
+    if (!TOKEN) await page.route(/^https:\/\/(api|events)\.mapbox\.com\//, (r) => process.env.ROOF_WASM && /building_gen/.test(r.request().url())   // ROOF_WASM=<file>: the real roofs on the stub map too
+      ? r.fulfill({ status: 200, contentType: "application/wasm", headers: { "access-control-allow-origin": "*" }, body: require("fs").readFileSync(process.env.ROOF_WASM) }) : /\/styles\/v1\//.test(r.request().url())
       ? r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(STYLE) }) : r.fulfill({ status: 204, body: "" }));
     await page.route(/^https:\/\/tunela\.github\.io\/Beer-map\//, async (r) => {
       const u = new URL(r.request().url()); let p = u.pathname.replace(/^\/Beer-map\//, "/"); if (p === "/") p = "/index.html";
@@ -67,9 +68,9 @@ async function open(b, mode) {
       if (e.closest(".mbx-svg")) return !!house;
       return e.classList.contains("mapboxgl-canvas") || e.classList.contains("leaflet-tile") || e.classList.contains("mbx-raster") || e === __map.getContainer() || e.classList.contains("leaflet-map-pane"); };
     // something else that takes a tap near (x, y): a GL symbol of ours (restaurant dot, cluster), a DOM marker
-    // 18 Dec: plain 3D houses (olnu-houses-3d, no tap target) count as map; the Lantmäteriet set made them dense in Ludvika
+    // 18 Dec: plain 3D houses (olnu-houses-*, and since 1 Jan their roofs and shadows olnu-roofs-*: no tap target) count as map; the Lantmäteriet set made them dense in Ludvika
     M.drawn = (x, y) => { const r = __map.getContainer().getBoundingClientRect(), g = M.gl(), B = 26;
-      if (g) { try { if (g.queryRenderedFeatures([[x - r.left - B, y - r.top - B], [x - r.left + B, y - r.top + B]]).some((f) => f.layer.id !== "olnu-houses-3d" && f.source !== "olnu-houses" && (/^olnu/.test(f.layer.id) || /^olnu/.test(String(f.source))))) return true; } catch (e) {} }
+      if (g) { try { if (g.queryRenderedFeatures([[x - r.left - B, y - r.top - B], [x - r.left + B, y - r.top + B]]).some((f) => !/^olnu-(houses|roofs)/.test(f.layer.id) && f.source !== "olnu-houses" && (/^olnu/.test(f.layer.id) || /^olnu/.test(String(f.source))))) return true; } catch (e) {} }
       return [...document.querySelectorAll(".leaflet-marker-icon")].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && x > q.left - B && x < q.right + B && y > q.top - B && y < q.bottom + B; }); };
     M.polys = () => { const r = __map.getContainer().getBoundingClientRect(), out = [];
       for (const k in __map._layers) { const l = __map._layers[k]; if (!(l._blIds || l._blId) || !l.getLatLngs) continue;
@@ -249,7 +250,7 @@ async function run(b, mode) {
       const s3 = await st(page);
       const ev3 = noRedraw(s3.ev);
       ok(!s3.open && s3.clicks === 0 && ev3.join() === "close:" + (ev3[0] || "").slice(6), W + "I-110 a tap on the empty map closes the sheet; no map click listener can open it again", s3);
-      await tap(page, cdp, e.x, e.y); await wait(page, 900);
+      await tap(page, cdp, e.x, e.y); await page.waitForFunction(() => __mf.clicks > 0, null, { timeout: 8000 }).catch(() => {}); await wait(page, 600);   // wait for the click, not for a time: the cloud draws the new roofs without a graphics card
       const s4 = await st(page);
       ok(s4.clicks === 1, W + "I-110 guard: with no pop-up open the same tap is a normal map click", s4);
     }
@@ -264,7 +265,7 @@ async function run(b, mode) {
       if (b && s) __map.panBy([0, -Math.round(s.getBoundingClientRect().top - 32 - b.y)], { animate: false, olnuSheet: true }); }, PARMA); await wait(page, 1200); await page.evaluate(() => __mf.ev.splice(0)); };
     await lower();
     const s0 = await st(page);
-    const pick = await page.evaluate(([A, top]) => { const bars = __mf.bars(), out = [];
+    const findPick = () => page.evaluate(([A, top]) => { const bars = __mf.bars(), out = [];
       bars.filter((b) => b.id !== A && b.y > 60 && b.y < (top || 220) - 6).forEach((b) => {
         const d = b.icoW / 2 + 6 + 3; if (d > 27) return;   // off its disc (+ 6 px), inside the 28 px "near" rule
         [[1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0, 1], [0.7, -0.7], [-0.7, -0.7], [0, -1], [-0.92, 0.38], [-0.92, -0.38], [0.38, -0.92], [-0.38, -0.92]].forEach((v) => { const x = b.x + v[0] * d, y = b.y + v[1] * d;
@@ -277,6 +278,7 @@ async function run(b, mode) {
             return im.parts.some((q) => q.sel !== ".bar-ico" && dx >= q.bb[0] - 4 && dx <= q.bb[2] + 4 && dy >= q.bb[1] - 4 && dy <= q.bb[3] + 4); })) return;
           out.push({ id: b.id, x, y, bx: b.x, by: b.y, onFree: __mf.free(b.x, b.y), d }); }); });
       return out.sort((a, b) => (b.onFree ? 1 : 0) - (a.onFree ? 1 : 0))[0] || null; }, [LOBBY, s0.top]);
+    let pick = await findPick(); for (let i = 0; !pick && i < 8; i++) { await wait(page, 900); pick = await findPick(); }   // the bars of the moved view may come later
     if (!s0.open || !pick) ok(false, W + "I-110 setup: another bar above the sheet with a free spot near it", { s0, pick });
     else {
       await tap(page, cdp, pick.x, pick.y); await wait(page, 1800);
