@@ -1,9 +1,9 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
-// usage: node offline-pw.js <port> [part,part…]    parts: cellar, slow, hemma, block, empty, down
+// usage: node offline-pw.js <port> [part,part…]    parts: cellar, slow, hemma, block, empty, down, voice, text
 // Pictures of a pair: SHOTS=<dir> TAG=before|after (before = the same script against a server on the old code).
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
 const H = require("./ds-helpers.js"), { chromium } = require("playwright"), fs = require("fs"), { wait } = H;
-const PORT = process.argv[2] || 8871, PARTS = (process.argv[3] || "cellar,slow,hemma,block,empty,down").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
+const PORT = process.argv[2] || 8871, PARTS = (process.argv[3] || "cellar,slow,hemma,block,empty,down,voice,text").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
 let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); } };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -147,6 +147,34 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     ok(/^Servern är nere\. 1 dryck är sparad\./.test(l) && q.in && !q.cut, "the server is down: the app says it by itself, one line, nothing cut", { l, q });
     srv.net = "up"; await page.evaluate(() => { const b = document.querySelector(".x8-retry"); if (b) b.click(); else PN.refresh(); }); await until(page, async () => (await line(page)) === "", 15000);
     ok((await line(page)) === "" && srv.beers === 3, "the server is back: the line goes away by itself, the beer is counted", { l: await line(page), beers: srv.beers }); await ctx.close();
+  });
+
+  await part("voice", async () => {   // VoiceOver / TalkBack: one line for the pop-up texts, in its turn; only a failed act interrupts
+    const { ctx, page } = await open(browser); const at = (id) => page.evaluate((x) => (document.getElementById(x) || {}).textContent || "", id), say = async (m, o) => { await clean(page); await page.evaluate(([m, o]) => PN.toast(m, o), [m, o]); await wait(page, 250); };
+    const live = await page.evaluate(() => [document.getElementById("toasts").getAttribute("aria-live"), document.getElementById("live-count").getAttribute("aria-live"), document.getElementById("map").getAttribute("role")]);
+    ok(live[0] === null && live[1] === null && live[2] === "region", "voice: #toasts and the number at the top do not speak by themselves, the map has a role", live);
+    await say("\u{1F37B} Skål med Lisa!", { urgent: 1 }); ok((await at("say")) === "Skål med Lisa!" && (await at("say-now")) === "", "voice: a pop-up text waits for its turn, no emoji", await at("say"));
+    await say("Kunde inte spara.", { err: true }); ok((await at("say-now")) === "Kunde inte spara.", "voice: a failed act is said at once", await at("say-now"));
+    const roles = await page.evaluate(() => [...document.querySelectorAll("#toasts .toast")].map((t) => t.getAttribute("role"))); ok(roles.length > 0 && roles.every((r) => r === null), "voice: the text itself has no role (else it is read twice)", roles);
+    await page.evaluate(() => { document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()); NIGHTLOG.open(); }); await wait(page, 900); await page.evaluate(() => PN.toast("Sparat.", { ok: true, urgent: 1 })); await wait(page, 250);
+    const box = await page.evaluate(() => { const r = document.getElementById("sheet-say").getBoundingClientRect(); return [r.width, r.height, document.getElementById("sheet").scrollHeight - document.getElementById("sheet").clientHeight]; });
+    ok((await at("sheet-say")) === "Sparat." && box[0] <= 1 && box[2] <= 1, "voice: with a sheet open the words come inside the sheet, and the eye sees nothing of it", { t: await at("sheet-say"), box }); await ctx.close();
+  });
+
+  await part("text", async () => {   // the phone has bigger text: the sheets grow, nothing is cut. The normal size = today's app, to the pixel.
+    const { ctx, page } = await open(browser); const set = (f) => page.evaluate((x) => (window.PN.textsize ? PN.textsize._set(x) : 1), f);
+    const look = () => page.evaluate(() => { const b = document.getElementById("sheet-body"), sh = document.getElementById("sheet").getBoundingClientRect(), fs = (e) => parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1); b.scrollTop = 1e6; const last = [...b.children].filter((e) => e.getClientRects().length).pop(), end = last.getBoundingClientRect().bottom; b.scrollTop = 0;
+      const t = [...b.querySelectorAll("*")].filter((e) => e.children.length === 0 && e.textContent.trim() && e.getClientRects().length), out = t.filter((e) => { const r = e.getBoundingClientRect(); return r.right > sh.right + 1 && !e.closest("[class*=scroll],.chips,.hscroll"); }).map((e) => e.textContent.trim().slice(0, 20));
+      return { side: b.scrollWidth - b.clientWidth, end: Math.round(end - sh.bottom), px: Math.round(Math.max(...t.slice(0, 12).map(fs)) * 10) / 10, out: out.slice(0, 4), all: t.slice(0, 40).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)].join(); }).join("|") }; });
+    const SHEETS = [["Min kväll", () => NIGHTLOG.open()], ["Grupper", () => document.getElementById("btn-groups").click()], ["Inställningar", () => document.getElementById("btn-settings").click()], ["Event", () => EVSHEET.open()], ["Ute nu", () => document.getElementById("live-count").click()]];
+    for (const [n, f] of SHEETS) {
+      await set(1); await clean(page); await wait(page, 500); await page.evaluate("(" + f.toString() + ")()"); await wait(page, 1900);
+      const a = await look(), f1 = await set(1.35); await wait(page, 300); const b = await look(); if (n === "Min kväll") await shot(page, "12-large-text-min-kvall"); if (n === "Inställningar") await shot(page, "13-large-text-profil");
+      await set(1); await wait(page, 300); const c = await look();
+      ok(f1 === 1.21 && b.px > a.px * 1.15 && b.side <= 1 && b.out.length === 0 && b.end <= 1, "big text: '" + n + "' grows, nothing is cut, the last row can be reached", { f: f1, px: [a.px, b.px], side: b.side, end: [a.end, b.end], out: b.out });
+      ok(a.all === c.all, "the normal size: '" + n + "' is the same to the pixel", a.all === c.all ? undefined : [a.all.slice(0, 120), c.all.slice(0, 120)]);
+    }
+    await ctx.close();
   });
 
   await browser.close(); console.log("offline: " + pass + " pass, " + fail + " fail"); process.exit(fail ? 1 : 0);
