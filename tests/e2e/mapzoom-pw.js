@@ -156,7 +156,9 @@ function bars(page) {
         return { pin, over: pin >= 0 && barIx.every((i) => i < pin), dom, n: q("olnu-me-pin"), k: me.k, img: me.img, row: me.row || "", town: me.row && GLBARS._crowds()[me.row] ? GLBARS._crowds()[me.row].ids.includes("n3472634175") : undefined, cov: me.cov && me.cov.id,
           old: ["olnu-me-dot", "olnu-me-ring", "olnu-me-du"].filter((l) => g.getLayer(l)), gap: pp && me.px ? Math.round(Math.hypot(me.px.x - pp.x, me.px.y - pp.y)) : null };
       });
-      const r = await state();
+      // two updates of my marker close together can leave the first one on a slow map; js/glmap.js meVerify sends it again after 0.8 s: wait for that (max 6 s)
+      const mine = () => page.waitForFunction(() => { const g = __mz.gm(), me = GLBARS._me(), n = g.getLayer("olnu-me-pin") ? g.queryRenderedFeatures({ layers: ["olnu-me-pin"] }).length : -1; return !me.busy && (me.img ? n > 0 : n === 0); }, null, { timeout: 6000, polling: 200 }).catch(() => {});
+      await mine(); const r = await state();
       console.log("I-28 " + W + " " + JSON.stringify(r).slice(0, 400));
       ok(r.over, "I-28 " + W + ": my marker layer is OVER every bar / food icon layer (maplight I-115; at " + r.pin + ")");
       ok(r.old.length === 0, "I-28 " + W + ": no dot under the icons and no ring round an icon any more (" + r.old.join() + ")");
@@ -173,7 +175,7 @@ function bars(page) {
       }
       else {
         ok(r.n === 0 && (r.row === PIT || r.town), "I-28 checked in at Pitchers where my friend is, town view: I am a face under the lantern, no second marker " + JSON.stringify(r));
-        await view(page, [60.14997, 15.18679], 16.5, 2500); const c = await state();
+        await view(page, [60.14997, 15.18679], 16.5, 2500); await mine(); const c = await state();
         ok(c.n === 0 && c.row === PIT && c.gap > 20, "I-28 checked in at Pitchers, close: I am the first face in the row under the sign, no second marker " + JSON.stringify(c));
       }
       await page.screenshot({ path: shotDir + "mapzoom-" + TAG + "-z28-" + (ci ? "ci" : "me") + ".png" });
