@@ -859,7 +859,7 @@
       if (!on || !gm || !layersReady || !gm.getSource(SRC_ME)) { meBusy = false; return; }
       if (Math.abs(map.getZoom() - syncZ) > 0.01) { lastSig = ""; sync(); return; }   // the icons are from another zoom (town lanterns!): redraw them first (sync checks me again)
       meIdle(gm, function (final) {
-        var c = null; try { c = meBar() ? null : meCover(gm); } catch (e) {}
+        var c = null; try { c = meAt && !(window.PN && PN.meAway && PN.meAway(meAt.ll)) ? null : meCover(gm); } catch (e) {}
         meCov = c; if (final) meBusy = false;
         meDraw(gm);   // (the bar images do not change: my marker finds its own free side, mePlace)
       });
@@ -899,7 +899,6 @@
     if (!hit(L) && !name(L) && !own(L)) { meWhy = "left"; return L; } if (!hit(U) && !name(U) && !own(U)) { meWhy = "above"; return U; }
     if (!hit(L2) && !own(L2)) { meWhy = "left-up"; return L2; } meWhy = "both taken"; return !hit(L) ? L : !hit(U) ? U : L;   // both taken: never on an icon if one side is free of icons
   }
-  function meBar() { return meAt && !(window.PN && PN.meAway && PN.meAway(meAt.ll)) ? meAt : null; }   // lane locate: I am checked in here, but I have left (js/locate.js)
   function meDraw(m) {
     if (!m || !m.getSource || !m.getSource(SRC_ME)) return;
     var z = map.getZoom(), mrg = false; try { mrg = !!(window.PN && PN.meMerged && PN.meMerged()); } catch (e) {}   // my own drink pin IS me (app-pins.js)
@@ -907,7 +906,7 @@
       var p0 = map.latLngToContainerPoint(meLL), p1 = map.latLngToContainerPoint(meCov.ll), far = Math.sqrt((p0.x - p1.x) * (p0.x - p1.x) + (p0.y - p1.y) * (p0.y - p1.y));
       if (far > (meCov.r * (meCov.sz || 1) + meR * 1.05) * zk(z) + 2 || (!/^(pl|cl):/.test(meCov.id) && !shownPart(meCov.id, z))) meCov = null;
     }
-    var mb = meBar(), at = mb && shownPart(mb.id, z) ? mb : meCov, ll = mrg ? null : at ? at.ll : meLL || (mb ? mb.ll : null), f = [], off = [0, 0];
+    var mb = meAt && !(window.PN && PN.meAway && PN.meAway(meAt.ll)) ? meAt : null, at = mb && shownPart(mb.id, z) ? mb : meCov, ll = mrg ? null : at ? at.ll : meLL || (mb ? mb.ll : null), f = [], off = [0, 0];   // lane locate: meAway = checked in here, but I have left (js/locate.js)
     if (ll) {
       var img = meImage(m, !!(at || mb));
       // beside the icon: a PAINT translate in screen px (a layout offset made GL show the old feature with the new offset
