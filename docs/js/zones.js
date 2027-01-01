@@ -644,7 +644,8 @@
   }
   function fdGo(g) {
     stats.fdTap = (stats.fdTap || 0) + 1;
-    if (g.ps.length === 1) { var p = g.ps[0]; try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
+    if (g.ps.length === 1) { var p = g.ps[0], F = window.PN && window.PN.friendCard, fb = F && F.pinOf({ name: p.name }); if (fb && F.open(fb)) return;   // lane card: a face on the map = that friend's card
+      try { map.flyTo([p.lat, p.lng], Math.max(15, zoom()), { duration: 0.9 }); } catch (e) {} return; }
     fitPins(g.ps);
   }
   function fdDraw() {
@@ -681,9 +682,7 @@
     cls(); pill(true);
   }
   // ds41: no people marker over the zones: pins + clusters hide while zones show (friends are in the pills)
-  var CSS = ".zn-un-li{display:flex;align-items:center;gap:var(--ds-2)}.zn-un-li>.pn-un-row{flex:1 1 auto;min-width:0}" +   // sweepG: Ute nu row + its map button
-    ".zn-un-map{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ds-border-strong);background:var(--ds-raised);color:var(--ds-text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}" +
-    ".zn-un-map svg{width:20px;height:20px}" +
+  var CSS = ".fl+.zn-out{margin-top:var(--sp-5)}" +
     "html[data-zones] .olnu-cl,html[data-zones] .leaflet-marker-icon:has(>.pn-p),html[data-zones] .leaflet-marker-icon:has(>.pn-cl){display:none}";
   // nightmap I-78: the friend dots (only while the zones hide the people pins)
   CSS += ".nm-fd-mk{background:none;border:0}html:not([data-zones]) .leaflet-frdots-pane{display:none}" +
@@ -720,7 +719,7 @@
   }
 
   /* fixM T-15 OUT START — tap on the top bar pill = "Ute nu": the area and its count (the pill's own number), the busiest bar,
-     the friends out (tap = fly there), one plain line on what is counted, the whole country. Same classes as the ds57 sheet. */
+     the friends out FIRST (js/friendlist.js: Skål in the row, tap = the friend card), one plain line on what is counted, the whole country. Same classes as the ds57 sheet. */
   function mk(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
   function icon(n) { try { return window.PNI && window.PNI.has(n) ? window.PNI.svg(n) : ""; } catch (e) { return ""; } }
   function countWords(n, some) { return n ? nf(n) + " " + ZW.ute + " " + ZW.ikv : some ? ZW.nagra + " " + ZW.ute + " " + ZW.ikv : ZW.lugnt + " " + ZW.ikv; }
@@ -730,6 +729,8 @@
     ask(false);
     var ar = areaNow();
     return A.openSheet("Ute nu", function (body) {
+      var FL = window.PN && window.PN.friendList, fr = FL ? FL.out() : [];   // lane card (R4 6.3): the friends first, each with Skål (js/friendlist.js); then the town
+      if (fr.length) FL.fill(body, fr); else if (FL && A.authed && A.authed()) FL.empty(body);
       var list = mk("div", "ds-list pn-un-list zn-out");
       var head = mk("div", "ds-row pn-row zn-out-area");
       var hi = mk("span", "ds-row-i"); hi.innerHTML = icon(ar.k ? "area" : "globe"); head.appendChild(hi);
@@ -741,31 +742,6 @@
         list.appendChild(br);
       }
       body.appendChild(list);
-      // friends out (the same pins as the map; strangers never named)
-      var seen = {}, fr = [];
-      try { (A.beers ? A.beers() : []).forEach(function (b) { var nm = b && b.friend_name; if (!nm || seen[nm]) return; seen[nm] = 1; fr.push({ name: nm, n: b.beer_count | 0, lat: b.lat, lng: b.lng, id: b.id }); }); } catch (e) {}
-      if (fr.length) {
-        body.appendChild(mk("h3", "ds-section-h pn-un-h", "Vänner ute"));
-        var ul = mk("div", "ds-list pn-un-list");
-        fr.slice(0, 12).forEach(function (p) {
-          // sweepG (review13 UX-01 "Ute nu row: sheet closes, map pans, no highlight"): the row = the person's profile (PROFCARD);
-          // the map is its own 44 px button beside it ("Visa på kartan"). PN.pnav = the one person look.
-          var li = mk("div", "zn-un-li");
-          var row = mk("button", "ds-row pn-row pn-un-row live"); row.type = "button";
-          var av = mk("span", "pn-un-av"); av.setAttribute("aria-hidden", "true");
-          try { var PV = window.PN && window.PN.pnav; av.innerHTML = PV && PV.html ? PV.html({ name: p.name, out: true }, 40) : window.PNUI && window.PNUI.capSVG ? window.PNUI.capSVG(p.name, 40) : ""; } catch (e) {}
-          if (!av.innerHTML) av.textContent = String(p.name).charAt(0).toUpperCase();
-          var t = mk("span", "ds-row-t"); t.appendChild(mk("span", null, p.name)); t.appendChild(mk("small", null, p.n > 0 ? p.n + " öl ikväll" : "Ute nu"));
-          row.appendChild(av); row.appendChild(t); row.appendChild(mk("span", "ds-chev"));
-          row.setAttribute("aria-label", tl("Visa profil: ", "Show profile: ") + p.name + (p.n > 0 ? ", " + p.n + " öl ikväll" : ", ute nu"));
-          row.addEventListener("click", function () { try { if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ pin: p.id != null ? String(p.id) : null, name: p.name, is_me: false, live: true, n: p.n }); } catch (e) {} });
-          var go = mk("button", "zn-un-map"); go.type = "button"; go.innerHTML = icon("pin"); go.setAttribute("aria-label", tl("Visa på kartan: ", "Show on the map: ") + p.name); go.title = tl("Visa på kartan", "Show on the map");
-          go.addEventListener("click", function () { try { A.closeSheet(); map.flyTo([p.lat, p.lng], 16, { duration: 0.8 }); } catch (e) {} });
-          li.appendChild(row); li.appendChild(go);
-          ul.appendChild(li);
-        });
-        body.appendChild(ul);
-      } else if (A.authed && A.authed()) body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));
       var note = mk("p", "muted zn-out-note", "Siffran = alla som har tryckt ÖL! eller ANNAT ikväll i " + (ar.k ? ar.name : "Sverige") + ". Spöken räknas inte. " + (wanted() ? "Den uppdateras varje minut." : "Den uppdateras var 5:e minut och när du öppnar den här."));   // fixMo N-19: the true refresh (AGE_MS / AGE_IN)
       body.appendChild(note);
       if (ar.k && counts) body.appendChild(mk("p", "muted zn-out-swe", "Hela Sverige: " + countWords(counts.total, counts.some)));

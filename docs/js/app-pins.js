@@ -252,7 +252,7 @@
     var d = ic.querySelector(".bar-ico"), r = d && d.getBoundingClientRect();
     if (r && r.width && !e._olnuGl && e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4) return;
     e.stopPropagation(); e.preventDefault();
-    if (e.type === "click") mapFaces(friendsAt(ic._olnuC), +f.getAttribute("data-fi") || 0, ic._olnuC.bar);
+    if (e.type === "click") mapFaces(friendsAt(ic._olnuC), f.classList.contains("cm-more") ? -1 : +f.getAttribute("data-fi") || 0, ic._olnuC.bar);   // lane card: "+N" = the list, a face = that friend
   }
   // maplight: the people data of every bar with somebody (the same pins and check-ins the bar pills use) → js/barlight.js.
   // Check-ins count at every zoom here, so the crowd step of a bar does not change when the zoom changes.
@@ -552,6 +552,7 @@
       } else {
         m = L.marker([at.lat, at.lng], { icon: ic, friend: !!b.friend_name, mine: !!b.is_mine, streak: l, beerId: b.id, olnuB: b,
           zIndexOffset: zo, keyboard: false, olnuKey: k });
+        if (PN.friendCard) m._openPopup = PN.friendCard.pinTap(m._openPopup);   // lane card: a tap on a friend's pin = the friend card (before bindPopup, as addComposite)
         (function (mk) { mk.bindPopup(function () { return beerPopup(mk.options.olnuB); }); })(m);
         add.push(m);
       }
