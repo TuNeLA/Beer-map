@@ -89,6 +89,12 @@ test("slow frames while the map moves: the trees give way in two steps and do no
   const bad = await run(60, true); assert.ok(bad.b.tri <= 26000 && bad.b.slow === 1, JSON.stringify(bad.b)); assert.equal(bad.c.slow, 2); assert.ok(bad.c.tri < bad.a.tri * 0.6 && bad.c.n > 20); assert.equal(bad.d.slow, 2);
   for (const [ms, mv, o] of [[17, true], [60, false], [60, true, { __PN_LIGHT: false }]]) { const r = await run(ms, mv, o); assert.equal(r.d.slow, 0); assert.equal(r.d.tri, r.a.tri); }
 });
+test("only the files under the view are loaded, and a bar that comes later makes its trees step aside", async () => {
+  const urls = []; const r = await start({ extra: { fetch: (u) => { urls.push(u); const k = /trees\/([\d_]+)\.bin/.exec(u); return Promise.resolve(k ? { ok: true, arrayBuffer: () => Promise.resolve(bin(k[1]).buffer) } : { ok: true, json: () => Promise.resolve(ix) }); } } });
+  const n = urls.filter((u) => /\.bin/.test(u)).length; assert.ok(n >= 1 && n <= 4, n + " files for a flat view at zoom 17"); assert.equal(new Set(urls).size, urls.length, "each one once");
+  const feeds = r.T3._state().feeds; r.m.ev.moveend(); assert.equal(r.T3._state().feeds, feeds, "the map stopped, no new bar: nothing to do");
+  const t = r.T3._drawn()[0]; r.w.BARS.inBounds = (b) => [{ lng: t[0], lat: t[1] }].filter((x) => b.contains([x.lat, x.lng])); r.T3.onPoll(); assert.equal(r.T3._state().feeds, feeds + 1); assert.ok(r.T3._drawn().every((q) => dist(q, t) >= 19.9));
+});
 test("a tile that does not come is asked again after half a minute, not at every move of the map", async () => {
   let n = 0, now = 1e6; class D extends Date { static now() { return now; } } const r = await start({ extra: { Date: D, fetch: (u) => { if (/\.bin/.test(u)) { n++; return Promise.reject(new Error("offline")); } return Promise.resolve({ ok: true, json: () => Promise.resolve(ix) }); } } });
   const first = n; assert.ok(first > 0); for (let i = 0; i < 5; i++) { r.T3._update(); await new Promise((q) => setTimeout(q, 2)); } assert.equal(n, first); now += 31000; r.T3._update(); assert.equal(n, first * 2);

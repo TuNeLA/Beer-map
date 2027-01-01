@@ -12,8 +12,7 @@
    - Bars win: no tree within 20 m of a bar or a restaurant, and no tall tree right in front of one in the tilted view.
    - Cost: only the trees in the view, three levels of detail by size on the screen, never more than MAX_TRI triangles. They grow out
      of the ground between zoom Z0 and Z1. A weak phone (PNSeason.light(), or slow frames while the map moves: frame()) gets fewer and
-     simpler ones. Data Saver, "Levande karta: av",
-     localStorage "pn_trees" = "0" or PN.CFG.trees === false = none. */
+     simpler ones. Data Saver, "Levande karta: av", localStorage "pn_trees" = "0" or PN.CFG.trees === false = none. */
 (function () {
   "use strict";
   var W = window, RAD = Math.PI / 180, CIRC = 40075016.69, ID = "olnu-trees";
@@ -150,7 +149,7 @@
       [[0, fed.at[1], 0, 0.3], [fed.at[1], fed.at[2], 1, 0.3], [fed.at[2], fed.n, 1, k.bare ? 0.15 : 0.3]].forEach(function (r) { if (r[1] <= r[0]) return; point(gl, r[0]); gl.uniform1f(u.u_round, r[2]); gl.uniform4f(u.u_ink, k.ink[0], k.ink[1], k.ink[2], r[3]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, r[1] - r[0]); }); gl.depthMask(true); }
     u = use(G.tree); gl.uniform3fv(u.u_sun, SUN); gl.uniform3fv(u.u_amb, k.light[0]); gl.uniform3fv(u.u_dir, k.light[1]); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_glow, k.night ? 0.42 : 0.5); gl.uniform1f(u.u_snow, k.snow ? 1 : 0); gl.uniform1f(u.u_top, top);
     fed.groups.forEach(function (g) { var me = G.mesh[g.mesh][g.lod], cr = k.crown[g.kind] || [k.twig[g.kind - 2], k.twig[g.kind - 2]]; gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); point(gl, g.first); gl.uniform3fv(u.u_c0, cr[0]); gl.uniform3fv(u.u_c1, cr[1]); gl.uniform3fv(u.u_stem, k.stem[g.mesh]); gl.drawArraysInstanced(gl.TRIANGLES, 0, me.n, g.n); });
-    if (k.bare && fed.haze && fed.n > fed.at[2]) { u = use(G.haze); gl.depthMask(false); gl.uniform3f(u.u_right, Math.cos(B), -Math.sin(B), 0); e = Math.cos(P); gl.uniform3f(u.u_up, Math.sin(B) * e, Math.cos(B) * e, Math.sin(P)); gl.uniform2f(u.u_view, Math.sin(P), e); gl.uniform2f(u.u_l, SUN[0] * Math.cos(B) - SUN[1] * Math.sin(B), SUN[0] * Math.sin(B) * e + SUN[1] * Math.cos(B) * e + SUN[2] * Math.sin(P)); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_snow, k.snow ? 1 : 0);
+    if (k.bare && fed.n > fed.at[2]) { u = use(G.haze); gl.depthMask(false); gl.uniform3f(u.u_right, Math.cos(B), -Math.sin(B), 0); e = Math.cos(P); gl.uniform3f(u.u_up, Math.sin(B) * e, Math.cos(B) * e, Math.sin(P)); gl.uniform2f(u.u_view, Math.sin(P), e); gl.uniform2f(u.u_l, SUN[0] * Math.cos(B) - SUN[1] * Math.sin(B), SUN[0] * Math.sin(B) * e + SUN[1] * Math.cos(B) * e + SUN[2] * Math.sin(P)); gl.uniform3fv(u.u_white, k.white); gl.uniform1f(u.u_snow, k.snow ? 1 : 0);
       gl.bindVertexArray(G.quadH); gl.bindBuffer(gl.ARRAY_BUFFER, G.inst); [[fed.at[2], fed.at[3], 0, 0.62, 0.36], [fed.at[3], fed.n, 1, 0.6, 0.38]].forEach(function (r) { if (r[1] <= r[0]) return; var w = k.twig[r[2]]; point(gl, r[0]); gl.uniform2f(u.u_cr, r[3], r[4]); gl.uniform4f(u.u_tw, w[0], w[1], w[2], (k.snow ? 0.8 : 0.66) + 0.14 * top); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, r[1] - r[0]); }); gl.depthMask(true); }
     gl.bindVertexArray(null);
   }
@@ -186,7 +185,7 @@
   // pick + pack: [x, y, height, crown, turn, tint] for each tree, sorted by kind and level of detail
   function pick(m, sea) {
     var c = m.getCenter(), z = m.getZoom(), weak = light(), R = reach(z, weak), O = [mx(c.lng), my(c.lat)], C = CIRC * Math.cos(c.lat * RAD), q = corners(m, O, C, R), wide = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), margin = Math.max(50, Math.min(160, wide * 0.25)), P = planes(q, margin), pitch = m.getPitch() * RAD;
-    var ppm = 512 * Math.pow(2, z) / C, sp = Math.sin(pitch) / (1.5 * m.getContainer().clientHeight / ppm), B = m.getBearing() * RAD, sb = Math.sin(B), cb = Math.cos(B), g = grid(spots(c, R + 200, O, C)), cand = [], seen = 0, R2 = R * R;
+    var ppm = 512 * Math.pow(2, z) / C, sp = Math.sin(pitch) / (1.5 * m.getContainer().clientHeight / ppm), B = m.getBearing() * RAD, sb = Math.sin(B), cb = Math.cos(B), pts = spots(c, R + 200, O, C), g = grid(pts), cand = [], seen = 0, R2 = R * R;
     Object.keys(tiles).forEach(function (key) {
       var t = tiles[key]; if (!t.a) return; var k = key.split("_"), y0 = k[0] * D[0], x0 = k[1] * D[1];
       var ox = (mx(x0) - O[0]) * C, sx = D[1] / 360 * C / 2048, oy = -(my(y0) - O[1]) * C, sy = (my(y0) - my(y0 + D[0])) * C / 2048, a = t.a, far = ox > R || oy > R || ox + 2048 * sx < -R || oy + 2048 * sy < -R; if (far) return;
@@ -194,7 +193,7 @@
         var h = H0 + ((v >>> 22) & 63) * HS, r = CROWN[v >>> 30]; if (atBar(g, x, y, h, r)) continue;
         cand.push([x, y, h, r, v]); }
     });
-    stats.seen = seen; return group(cand, { O: O, C: C, R: R, z: z, pitch: m.getPitch(), P: P, weak: weak, sea: sea }, function (x, y, h) { return h * ppm / Math.max(0.3, 1 + (x * sb + y * cb) * sp); });
+    stats.seen = seen; return group(cand, { O: O, C: C, R: R, z: z, at0: { lat: c.lat, lng: c.lng }, bars: pts.length, pitch: m.getPitch(), P: P, weak: weak, sea: sea }, function (x, y, h) { return h * ppm / Math.max(0.3, 1 + (x * sb + y * cb) * sp); });
   }
   // too many (a big forest): the nearest ones all stay, farther away some go and the rest get wider, so the forest stays closed
   function thin(cand, cap) {
@@ -210,18 +209,19 @@
     var data = new Float32Array(cand.length * 6), at = [0, 0, 0, 0], o = 0; f.groups = [];
     L.forEach(function (l, j) { var kind = Math.floor(j / 3); if (j % 3 === 0) at[kind] = o; if (!l.length) return; f.groups.push({ kind: kind, mesh: kind + (bare && kind > 1 ? 2 : 0), lod: j % 3, first: o, n: l.length });
       l.forEach(function (t) { var u = hash(t[4]), b = o * 6; data[b] = t[0]; data[b + 1] = t[1]; data[b + 2] = t[2]; data[b + 3] = t[3]; data[b + 4] = u * 6.283; data[b + 5] = hash(t[4] ^ 991); o++; }); });
-    f.data = data; f.n = o; f.at = at; f.tri = tri; f.shade = !weak; f.haze = true; return f;
+    f.data = data; f.n = o; f.at = at; f.tri = tri; f.shade = !weak; return f;
   }
   var meshN = null; function MESHN() { if (!meshN) meshN = shapes().map(function (s) { return s.map(function (m) { return m.v.length / 24; }); }); return meshN; }   // triangles of each shape
 
   /* ---------- tiles ---------- */
   function index() {
-    if (!ixP) ixP = W.fetch("./trees/index.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { ix = j && j.t ? j : { t: {} }; }).catch(function () { ix = { t: {} }; W.setTimeout(function () { ixP = null; }, 60000); });
+    if (!ixP) ixP = W.fetch("./trees/index.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { ix = j && j.t ? j : { t: {} }; }).catch(function () { ix = { t: {} }; W.setTimeout(function () { ixP = ix = null; }, 60000); });
     return ixP;
   }
-  function pull(m) {   // the tiles under the view; a file that does not come = no trees there, no message
-    var c = m.getCenter(), R = reach(m.getZoom(), light()) + 150, dy = R / 110540, dx = R / (111320 * Math.cos(c.lat * RAD)), want = [];
-    for (var y = Math.floor((c.lat - dy) / D[0]); y <= Math.floor((c.lat + dy) / D[0]); y++) for (var x = Math.floor((c.lng - dx) / D[1]); x <= Math.floor((c.lng + dx) / D[1]); x++) if (ix.t[y + "_" + x]) want.push(y + "_" + x);
+  function pull(m) {   // the tiles under the view (and a little around it); a file that does not come = no trees there, no message
+    var c = m.getCenter(), O = [mx(c.lng), my(c.lat)], C = CIRC * Math.cos(c.lat * RAD), q = corners(m, O, C, reach(m.getZoom(), light())), perLng = C / 360, perLat = CIRC / 360, side = function (i, f) { return f.apply(null, q.map(function (p) { return p[i]; })); }, want = [];
+    var y0 = Math.floor((c.lat + (side(1, Math.min) - 160) / perLat) / D[0]), y1 = Math.floor((c.lat + (side(1, Math.max) + 160) / perLat) / D[0]), x0 = Math.floor((c.lng + (side(0, Math.min) - 160) / perLng) / D[1]), x1 = Math.floor((c.lng + (side(0, Math.max) + 160) / perLng) / D[1]);
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) if (ix.t[y + "_" + x]) want.push(y + "_" + x);
     want.forEach(function (k) {
       var i = order.indexOf(k); if (i >= 0) order.splice(i, 1); order.push(k); if (tiles[k] && !(tiles[k].bad && Date.now() - tiles[k].bad > 30000)) return; tiles[k] = { a: null };
       W.fetch("./trees/" + k + ".bin").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!tiles[k]) return; tiles[k].a = new Uint32Array(b, 0, b.byteLength >> 2); credits(); update(true); }).catch(function () { if (tiles[k]) tiles[k].bad = Date.now(); });   // again after 30 s, not at each move
@@ -265,7 +265,7 @@
     m.on("style.load", function () { fed = null; W.setTimeout(update, 300); });
     m.on("webglcontextrestored", function () { G = null; fed = null; update(true); });   // the graphics memory is gone: make it again
   }
-  var barN = -1; function bars() { var m = glm(), n = 0; try { var c = m.getCenter(); n = spots(c, 1500, [0, 0], 1).length; } catch (e) {} var ch = n !== barN; barN = n; return ch && !!fed; }   // the bars came after the trees: pick again
+  function bars() { return !!fed && spots(fed.at0, fed.R + 200, [0, 0], 1).length !== fed.bars; }   // a bar came after the trees: pick again
 
   W.TREES3D = {
     LAYER: ID, kit: { program: program, local: local, mx: mx, my: my, rgb: rgb, mix: mix, look: look, season: season, std: isStd, before: firstSymbol, map: glm, SUN: SUN, SHADE: SHADE, CIRC: CIRC },   // js/landmarks3d.js draws with the same tools
@@ -273,7 +273,7 @@
       if (map || !api || !api.map) return; map = api.map; var n = 0, t = W.setInterval(function () { update(); if (hooked || ++n > 120) W.clearInterval(t); }, 500);
       W.document.addEventListener("basemap:change", function () { W.setTimeout(update, 0); }); W.document.addEventListener("pnseason:change", function () { update(); });
     },
-    onPoll: function () { if (fed && bars()) update(true); },   // a bar that came later: its trees step aside
+    onPoll: function () { if (bars()) update(true); },   // a bar that came later: its trees step aside
     _state: function () { return Object.assign({ on: !!(fed && fed.n), tiles: Object.keys(tiles).length, z: fed && fed.z, slow: slow, groups: fed && fed.groups.map(function (g) { return [g.mesh, g.lod, g.n]; }), key: fed && fed.key }, stats); },
     _drawn: function () {   // the trees of this view as [lng, lat, height, crown, kind]: for tests
       var o = []; if (fed) fed.groups.forEach(function (g) { for (var i = g.first; i < g.first + g.n; i++) { var x = fed.data[i * 6], y = fed.data[i * 6 + 1]; o.push([(fed.O[0] + x / fed.C - 0.5) * 360, Math.atan(Math.sinh(Math.PI * (1 - 2 * (fed.O[1] - y / fed.C)))) / RAD, fed.data[i * 6 + 2], fed.data[i * 6 + 3], g.kind]); } }); return o;
