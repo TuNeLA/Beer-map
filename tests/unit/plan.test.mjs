@@ -105,14 +105,17 @@ test("group with heavy=: every machine gets the same time of heavy tests and of 
 test("run-all.sh: one heavy test at a time, PAR-1 others beside it, each kind in list order, the ENV=... prefix stays", () => {
   const src = readFileSync(new URL("../e2e/run-all.sh", import.meta.url), "utf8"), d = mkdtempSync(join(tmpdir(), "lanes-"));
   const core = src.slice(src.indexOf("PAR=${PAR:-1};"), src.indexOf("skip() {")), ms = "date +%s%3N";
-  const go = (env) => { const o = spawnSync("bash", ["-c", `LOG=${d}/x$RANDOM; mkdir -p $LOG; FILTER='.'\n${core}\nrun1() { echo "S $2 $(${ms}) \${WHO:-}"; sleep 0.\${3}; echo "E $2 $(${ms})"; }
-${["A", "h1", "B", "h2", "C", "D", "h3", "E"].map((n, i) => (n === "C" ? "WHO=env " : "") + "run " + n + " " + (3 + (i % 3))).join("\n")}\nwait`.replaceAll("\\n", "\n")], { encoding: "utf8", env: { ...process.env, ...env } });
+  const go = (env, slow = 1) => { const o = spawnSync("bash", ["-c", `LOG=${d}/x$RANDOM; mkdir -p $LOG; FILTER='.'\n${core}\nrun1() { echo "S $2 $(${ms}) \${WHO:-}"; sleep $3; echo "E $2 $(${ms})"; }
+${["A", "h1", "B", "h2", "C", "D", "h3", "E"].map((n, i) => (n === "C" ? "WHO=env " : "") + "run " + n + " " + (((3 + (i % 3)) * slow) / 10).toFixed(1)).join("\n")}\nwait`.replaceAll("\\n", "\n")], { encoding: "utf8", env: { ...process.env, ...env } });
     assert.equal(o.status, 0, o.stderr); const ev = o.stdout.trim().split("\n").map((l) => l.split(" ")).sort((a, b) => a[2] - b[2] || (a[0] === "E" ? -1 : 1));
     let on = [], max = 0, maxH = 0, maxL = 0; const start = []; for (const [k, n, , who] of ev) { if (k === "S") { on.push(n); start.push(n); if (n === "C") assert.equal(who, "env"); } else on = on.filter((x) => x !== n);
       const h = on.filter((x) => /^h/.test(x)).length; max = Math.max(max, on.length); maxH = Math.max(maxH, h); maxL = Math.max(maxL, on.length - h); }
     return { n: start.length, max, maxH, maxL, heavy: start.filter((x) => /^h/.test(x)).join(""), light: start.filter((x) => !/^h/.test(x)).slice(-3).join("") }; };
   try {
-    assert.deepEqual(go({ PAR: "3", HEAVY: "^h" }), { n: 8, max: 3, maxH: 1, maxL: 2, heavy: "h1h2h3", light: "CDE" });
+    // Too many at once or a wrong order of the heavy ones = red at once. "Three ran together" and the order of the light ones need a machine that starts a
+    // process in less than 0.1 s: beside 90 other test files it does not (2 of 4 runs red on 1 January). Then one more round, three times as slow.
+    let r; for (const slow of [1, 3]) { r = go({ PAR: "3", HEAVY: "^h" }, slow); assert.ok(r.n === 8 && r.max <= 3 && r.maxH === 1 && r.maxL <= 2 && r.heavy === "h1h2h3", JSON.stringify(r)); if (r.max === 3 && r.maxL === 2 && r.light === "CDE") break; }
+    assert.deepEqual(r, { n: 8, max: 3, maxH: 1, maxL: 2, heavy: "h1h2h3", light: "CDE" });
     const all = go({ PAR: "2", HEAVY: "" }); assert.ok(all.n === 8 && all.max === 2, JSON.stringify(all));
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

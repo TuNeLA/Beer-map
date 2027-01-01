@@ -33,7 +33,18 @@ for (const [name, look, c] of looks) test(name + ": dark ground for the amber, s
   const main = con(look.amber[0], c.colorLand), street = con(c.colorRoads, c.colorLand), path = con(look.path, c.colorLand);
   assert.ok(main > street && street >= path && path > 1.12, `main road ${main.toFixed(2)} > street ${street.toFixed(2)} >= footpath ${path.toFixed(2)}`);
   for (const k of Object.keys(CUT)) { const see = drawn(k, c[k]); assert.ok(con(see, c.colorLand) <= 1.16, k + " is drawn as " + see + ": " + con(see, c.colorLand).toFixed(2) + " against the land"); }
+  const g = hsl(c.colorGreenspace), yard = hex([g[0], Math.max(0, g[1] - 8), Math.max(0, g[2] - 3)]);   // js/basemap.js YARD
+  assert.ok(con(yard, c.colorGreenspace) <= 1.25, "the churchyard is nearly a park: " + yard + " " + con(yard, c.colorGreenspace).toFixed(2));
+  assert.ok(lum(yard) >= lum(c.colorLand) || con(yard, c.colorLand) <= 1.15, "the churchyard is no black patch: " + yard + " " + con(yard, c.colorLand).toFixed(2));
+  assert.ok(con(look.sand, c.colorLand) <= 1.6 && con(AMBER, look.sand) >= 3, "the beach is a hint, amber stays the brightest: " + con(look.sand, c.colorLand).toFixed(2) + " " + con(AMBER, look.sand).toFixed(2));
 });
 test("our houses have the same colour as the map's own houses, a little lighter than the land", () => {
   for (const s of LIST) { assert.equal(HOUSE[s.id], s.cfg.colorBuildings); const x = con(HOUSE[s.id], s.cfg.colorLand); assert.ok(x > 1.3 && x < 2, s.id + " " + x.toFixed(2)); }
+});
+test("the style's own rule for a churchyard and a beach is replaced, all others stay", () => {
+  const box = vm.runInNewContext(cut("basemap.js", "var YARD =", "function look(") + ";({ YARD, groundExpr })"), plain = (x) => JSON.parse(JSON.stringify(x));
+  const m = (sand) => ["match", ["get", "class"], "wood", "#111111", "cemetery", ["hsla", 1, 2, 3, 1], ["parking", "sand"], "#222222", "sand", sand, "#333333"];
+  const src = ["let", "h_colorGreenspace", 1, ["interpolate", ["linear"], ["measure-light", "brightness"], 0.1, m("hsl(52, 65%, 75%)"), 0.3, m("hsl(52, 65%, 86%)")]], was = plain(src), o = plain(box.groundExpr(src, "#4b4b50"));
+  for (const i of [4, 6]) { const q = o[3][i]; assert.deepEqual(q[5], plain(box.YARD)); assert.equal(q[9], "#4b4b50"); assert.equal(q[3], "#111111"); assert.deepEqual(q[6], ["parking", "sand"]); assert.equal(q[7], "#222222"); assert.equal(q[10], "#333333"); }
+  assert.deepEqual(plain(src), was, "the saved rule of the style stays as it was"); assert.equal(plain(box.groundExpr(src, null))[3][4][9], "hsl(52, 65%, 75%)", "no sand colour given = the style's own");
 });

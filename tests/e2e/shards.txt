@@ -11,8 +11,8 @@
 # the deploy gate: on the bundled site, in tests.yml AND before a live deploy (pack builds its own sites)
 gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gate
 gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
-# checks of times (taps < 100 ms, frame budgets), and maps that measure while they move (locate, motion, maplight: red beside two others on 1 January): one test at a time
-timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon|locate(-b)?|motion|maplight)$   par=1 split=3
+# checks of times (taps < 100 ms, frame budgets), and maps that measure while they move (locate, motion, maplight, tilt-perf: red beside two others on 1 January): one test at a time
+timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon|locate(-b)?|motion|maplight|tilt-perf)$   par=1 split=3
 # everything else, 3 at once on each machine: ONE heavy test and two others. Heavy = it draws the map in software (all tests with NEEDS_MAPBOX=1 + the
 # names here) or runs in WebKit (-wk): 2-4 CPUs each. Two heavy ones at once took two times as long, and sweepA-wk lost its frames beside popfix-gl.
 all*       rest   chromium webkit mapbox par=3 split=15 heavy=^(.*-wk|map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl2?|mapzoom|maplabels|nightmap|seasons|systemet|bugsnet|townfix|trees)$

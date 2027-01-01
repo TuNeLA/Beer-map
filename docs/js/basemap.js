@@ -57,8 +57,8 @@
   // The four loud colours (Industrial, Commercial, Education, Medical) are NOT what you see: at dusk and night the Standard style takes colour and light
   // away from these areas (school -40 % colour -23 % light, hospital -20 -20, shops hue -24 -78 -20, industry -5 -12). With the wanted colour itself the
   // schools of Ludvika were black patches (1 January, seen on the real map). These values END as #4b4365 and #353a51. The test does the same sum.
-  var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#595479", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
-  var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#414b65", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
+  var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#595479", sand: "#625b60", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
+  var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#414b65", sand: "#4b4b50", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
   var LIST = [
     { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#122750", colorGreenspace: "#2f5146", colorLand: "#443f66",
       colorIndustrial: "#635690", colorCommercial: "#a711fd", colorEducation: "#6b4bd2", colorMedical: "#6d57b7",
@@ -310,14 +310,23 @@
       if (fr._layers[id].type === "line" && /path|pedestrian|step|trail|cycle/.test(id)) try { fr.setPaintProperty(id, "line-color", c); } catch (e) {}
     });
   }
+  // Two grounds have no setting either. A churchyard = the park colour minus 30 % colour and 9 % light: from our calm green that was a black patch round
+  // the church. A beach stays bright yellow all night, and amber is our colour for life. Ours: the churchyard nearly a park, the beach a hint of sand.
+  var YARD = ["hsla", ["var", "h_colorGreenspace"], ["max", 0, ["-", ["var", "s_colorGreenspace"], 8]], ["max", 0, ["-", ["var", "l_colorGreenspace"], 3]], ["var", "a_colorGreenspace"]];
+  function groundExpr(x, sand) {
+    if (!Array.isArray(x)) return x;
+    var o = x.map(function (q) { return groundExpr(q, sand); });
+    if (x[0] === "match") for (var i = 2; i < x.length - 1; i += 2) { if (x[i] === "cemetery") o[i + 1] = YARD; else if (x[i] === "sand" && sand) o[i + 1] = sand; }
+    return o;
+  }
   function look(m, st) {
     var fr = frag(m); if (!fr || !fr._layers) return;
     var L0 = st.look || {};
     try {
       if (!lookSaved) {
         lookSaved = { paint: {}, lights: null };
-        ["roads", "bridge-roads", "water"].forEach(function (id) {
-          var l = fr._layers[id], p = id === "water" ? "fill-color" : "line-color", o = {};
+        ["roads", "bridge-roads", "water", "landuse"].forEach(function (id) {
+          var l = fr._layers[id], p = id === "water" || id === "landuse" ? "fill-color" : "line-color", o = {};
           if (l) { o[p] = fr.getPaintProperty(id, p); if (p === "line-color") o["line-width"] = fr.getPaintProperty(id, "line-width"); lookSaved.paint[id] = o; }
         });
       }
@@ -327,6 +336,7 @@
         if (o["line-width"] != null) fr.setPaintProperty(id, "line-width", L0.thin ? thinExpr(o["line-width"], L0.thin) : o["line-width"]);
       });
       paths(fr, L0.path);
+      if ((lookSaved.paint.landuse || {})["fill-color"]) fr.setPaintProperty("landuse", "fill-color", groundExpr(lookSaved.paint.landuse["fill-color"], L0.sand));
       buildingsNear(fr);
       zoneLabels(fr);
       if (lookSaved.paint.water) fr.setPaintProperty("water", "fill-color", L0.water ? ["config", "colorWater"] : lookSaved.paint.water["fill-color"]);

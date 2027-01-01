@@ -35,8 +35,10 @@ exports.card = async (b) => {
     ok(P + "two friends called Robban are out: no guess (no place, no Skål, only Skriv)", !/Ludvika/.test(c.line) && c.skal && /Skriv till/.test(c.skal.txt) && !c.map, c);
     await page.evaluate(() => { PN.s.beers.pop(); }); await close(page);
     // 10 drinks: care, not skål
-    await page.evaluate(() => { PN.s.beers.find((q) => q.friend_name === "Robban").beer_count = 10; }); await openFriend(page, 104); c = await card(page);
-    ok(P + "10 drinks: no Skål, 'Hör av dig till Robban'", c.skal && /Hör av dig till Robban/.test(c.skal.txt), c); await page.evaluate(() => { PN.s.beers.find((q) => q.friend_name === "Robban").beer_count = 1; });
+    // The SERVER says 10: a number that only stands in the app's memory goes back to 1 at the next automatic refresh (that was the "flaky" red of 1 January).
+    const count = async (n) => { S.beers.find((x) => x.id === 104).beer_count = n; await page.evaluate(() => { PN.refresh(true); }); await page.waitForFunction((n) => { const q = PN.s.beers.find((x) => String(x.id) === "104"); return q && q.beer_count === n; }, n, { timeout: 8000, polling: 100 }); };
+    await count(10); await openFriend(page, 104); c = await card(page);
+    ok(P + "10 drinks: no Skål, 'Hör av dig till Robban'", c.skal && /Hör av dig till Robban/.test(c.skal.txt), c); await count(1);
     await close(page);
     // the whole profile: one tap, and back
     await openFriend(page, 101); await tap(page, ".fc-more"); await wait(page, 700); c = await card(page);
