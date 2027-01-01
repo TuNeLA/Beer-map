@@ -246,11 +246,19 @@
     document.body.appendChild(box);
     box.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
-      if (b.hasAttribute("data-home")) arrive(false);
+      if (b.hasAttribute("data-home")) confirmHome(b);
       else if (b.hasAttribute("data-stop")) confirmStop(b);
       else if (b.hasAttribute("data-open")) walkSheet();
     });
     return box;
+  }
+  // Safety (1 Jan 2027, report T1-buttons): one wrong tap here told the friends "is home", ended the sharing and switched the walk
+  // alarm off, also 2 km from home. Close to home it stays one tap; far away, or when we do not know where home is, it asks once.
+  function confirmHome(b) {
+    var h = home(), f = track && track.fix, near = !!(h && f && U.haversine(f.lat, f.lng, h.lat, h.lng) <= 250 + Math.min(100, f.acc || 0));
+    if (near || b.getAttribute("data-sure") === "1") { arrive(false); return; }
+    b.setAttribute("data-sure", "1"); b.textContent = L("Är du hemma? Ja", "Are you home? Yes");
+    setTimeout(function () { if (b && b.isConnected && b.getAttribute("data-sure") === "1") { b.removeAttribute("data-sure"); if (box) box.removeAttribute("data-html"); banner(); } }, 5000);
   }
   function confirmStop(b) {
     if (b.getAttribute("data-sure") === "1") { stopWalk(); return; }

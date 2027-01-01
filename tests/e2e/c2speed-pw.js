@@ -16,7 +16,7 @@ const ZC = { v: 1, at: new Date().toISOString(), k: 3, total: 23, some: true,
   lan: [{ c: "01", n: 15, top: "0180" }, { c: "14", n: 3, top: "1480" }, { c: "20", n: 8, top: "2085" }] };
 const PIT = "n3472634175", PARMA = "x-la-parma-ludvika", LUD = [60.1505, 15.1872];
 
-const BAR_L = /olnu-bar-(full|dot|dote|cdot|cdote|cdotf)$/;   // the drawn bar icons (not the invisible blocker)
+const BAR_L = /olnu-bar-(full|fri|dot|dote|cdot|cdote|cdotf)$/;   // the drawn bar icons (not the invisible blocker)
 
 async function open(b, vp, o = {}) {
   const desk = vp.width > 600;

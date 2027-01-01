@@ -324,12 +324,30 @@ Rules:
 <!-- ds30 barcl END -->
 
 <!-- ds31 friendtot START -->
-## Friends at a bar, on the map (ds31)
+## People on the map: friends first (lane people, 1 Jan 2027; takes the place of ds31)
 
-- A bar with friends shows ONE small chip under its disc: green friend badge + the friend's night total + a beer glyph
-  ("15"). Two friends: "15 · 7". More: "15 · 7 +2". Tap = the bar sheet at "Folk här".
-- The number is the night total (all drinks tonight, wherever logged), the same as in "Folk här".
-- Strangers never get a number (store rule). Only friend pins carry a count from the server.
+The main thing on the map is where my friends are. Code: `js/bordet.js` (who, order, place), `js/mapart.js` (`faceGeo`, `friendRow`, look),
+`js/sincewhen.js` (the time), `js/landing.js` (comes, moves, goes), `js/glhit.js` (taps). Research: R1-snapmap 6.1, 6.3, 6.4.
+
+- **Size = how many friends are here** (image px, 100 % from zoom 16, 83 % at zoom 14, 75 % at zoom 12 and less): 1 friend 44, 2 = 38, 3 = 34,
+  4 = 30. From 5 friends: three faces of 34 and a "+N" badge. Never "+1" (then the face stands there). One table: `PNPINS.faceGeo(n)`.
+- The faces sit in a row UNDER the sign, the bar's name under them. Another thing stands there = the row goes above, or the name goes
+  beside it (`PN.bordet.place`). Nothing covers the name of the bar.
+- From 3 people: a table edge (amber line) under the row and a light cone from the sign. From then on it is "a table".
+- Name tag (ink, green ring): from zoom 14.5, for 1 or 2 friends. From zoom 16 also since when ("20 min", "ute sen 19:10").
+- A friend's own number of drinks: only from zoom 16, only for 1 or 2 friends, a small mug + number. No sum for a table.
+- Order: me, friends from my groups, then the newest. The order changes only when somebody comes or goes.
+- I sit in the row ("Du", blue ring) when I am there with a friend. So there is one of me. Alone I stand beside the sign. My check-in decides
+  where I am, until it ends (owner 15 Nov, I-115); then my live position, or my last drink while I am still there.
+- Friends and I group only within 44 px, and then as the same row of faces. A friend never melts into a number.
+- A stranger is a dot, 18 px, 44 px to tap. No face, no name, no number. Strangers group within 80 px.
+- No sign from a friend for 3 hours (and we are sure): a pale face.
+- Since when: only what we know. `PN.since.map / line / list`. The first drink of the night is "ute sedan 19:10", never "här sedan". The map has
+  little room: "ute sen 19:10", "20 min".
+- Motion: a friend comes = falls in 300 ms + one tag for 4 s ("Lisa på Pitchers"). The third friend at a table = the lamp takes one breath.
+  A friend moves = glides 400-1200 ms. A friend goes = gone in 200 ms. At most 3 at a time, never in the first 10 s, over a sheet or a card,
+  while the map moves, or when somebody walks home. Rough place: never falls, never glides. Reduced motion and store: only the tag.
+- One place draws a face in GL (`mapart.js face`) and one in DOM (`rowHTML`, `personHTML`): a full figure from zoom 16 can go in there.
 <!-- ds31 friendtot END -->
 
 <!-- ds32 annat START -->

@@ -1,5 +1,5 @@
 {
-"what": "R1-43 safe token swaps (followups, 10 Nov): each declaration's colour literal was replaced by var(--token) with the SAME value in every page that loads the file. Test: tests/e2e/followups-pw.js (T7). sweepC T-12 (13 Dec) deleted the rule .af-hol .tk-live (after.css: color var(--ds-bg)): LIVE is always red now.",
+"what": "R1-43 safe token swaps (followups, 10 Nov): each declaration's colour literal was replaced by var(--token) with the SAME value in every page that loads the file. Test: tests/e2e/followups-pw.js (T7). sweepC T-12 (13 Dec) deleted the rule .af-hol .tk-live (after.css: color var(--ds-bg)): LIVE is always red now. Lane people (1 Jan 2027) deleted the old look of a stranger's pin in pnds.css (border + fill var(--foam)): a stranger is an 18 px dot now, drawn in js/mapart.js.",
 "decls": [
 {
 "file": "after.css",
@@ -456,18 +456,6 @@
 "prop": "border",
 "old": "1px solid rgba(255,255,255,.1)",
 "new": "1px solid var(--ds-border)"
-},
-{
-"file": "pnds.css",
-"prop": "border",
-"old": "2px solid #FFFAF0",
-"new": "2px solid var(--foam)"
-},
-{
-"file": "pnds.css",
-"prop": "fill",
-"old": "#FFFAF0",
-"new": "var(--foam)"
 },
 {
 "file": "pnds.css",
