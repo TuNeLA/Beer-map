@@ -14,7 +14,7 @@
    Tests: tests/unit/messages.test.mjs (ms, pick, whoIn, opts, clock), tests/e2e/messages-pw.js (the screen). */
 (function () {
   "use strict";
-  var PN = window.PN = window.PN || {}, D = document, STEP = 10, COL = 24;
+  var PN = window.PN = window.PN || {}, D = document, STEP = 10, COL = 24, AIR = 6;   // px: how close it looks at the screen, and the air over and under a message
   function $(id) { return D.getElementById(id); }
 
   /* ---------- 2. how long ---------- */
@@ -125,7 +125,7 @@
       var m = e.closest("#map"), p = m && e.closest(".olnu-sheet,.leaflet-popup,.mapboxgl-popup"); if (m && !p) continue;   // the map itself: a pin under a message is fine
       var b = e.closest(CTRL);
       if (b && !b.disabled) o.c++;
-      else if (getComputedStyle(e).cursor === "pointer") o.s++;
+      else if (getComputedStyle(e).cursor === "pointer" && !e.closest(".chat-list")) o.s++;   // the lines of a chat are text here: the message stands over the oldest ones
       else if (/^(IMG|CANVAS|VIDEO|svg|path)$/.test(e.tagName) || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) o.t++;
     }
     return o;
@@ -164,7 +164,7 @@
       // only the part of the screen that you see: the keyboard of an iPhone covers the lower part, and can push the page up
       var vv = window.visualViewport, off = vv ? vv.offsetTop : 0, end = vv ? off + vv.height : innerHeight;
       setAt("top", off); r = box.getBoundingClientRect(); h = r.height; y0 = r.top;
-      var b = pick(function (i) { return line(box, r.left, r.right, y0 + i * STEP); }, Math.ceil((h + 4) / STEP) + 1, Math.floor((end - y0) / STEP));
+      var b = pick(function (i) { return line(box, r.left, r.right, y0 - AIR + i * STEP); }, Math.ceil((h + 2 * AIR) / STEP) + 1, Math.floor((end - y0) / STEP));
       if (b.i) setAt("top", off + b.i * STEP);
     }
     r = box.getBoundingClientRect();

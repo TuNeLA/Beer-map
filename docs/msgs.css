@@ -52,6 +52,8 @@ html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !importan
 #rally .rl-a svg{width:18px;height:18px}
 #rally .rl-x{display:grid;place-items:center;align-self:stretch;border-left:1px solid var(--ds-border-2);background:none}
 #rally .rl-x svg{width:18px;height:18px}
+/* Flocken, the second tap ("Visa ändå (1 saknas)"): it was pink on amber and hard to read */
+.pt-go.pt-warn{color:var(--ds-on-amber)}
 /* red = a person waits for you. An event that you have not seen is a quiet amber dot (js/evsheet.js badge) */
 #pn-evs .pn-rail-dot{background:var(--ds-amber)}
 /* Skåltimmen: the small line may use two lines, it was cut in the middle of a word */
