@@ -127,7 +127,7 @@
   }
   function ago(iso) {
     var t = Date.parse(iso || ""); if (!isFinite(t)) return "";
-    var d = Math.floor((Date.now() - t) / 864e5);
+    var S = window.PN && window.PN.since, d = S ? -S.nights(t) : Math.floor((Date.now() - t) / 864e5);   // T14: nights, not 24 h steps
     if (d < 1) return tl("i dag", "today"); if (d < 2) return tl("i går", "yesterday");
     return H.dayText(iso);
   }

@@ -89,6 +89,8 @@
   U.level = function (n) { n = n | 0; return n >= 10 ? 2 : n >= 5 ? 1 : 0; };
   // Client-side fallbacks only. The server's wait_seconds is always the authority.
   U.COOLDOWN_MS = 10 * 60 * 1000;        // beers: 10 min
+  // T14: whole seconds until a moment (ms). Always asked from the clock: a counter that counts its own ticks stands still while the app sleeps
+  U.secsTo = function (end) { return Math.max(0, Math.ceil((end - Date.now()) / 1000)); };
   U.mmss = function (ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); };
   U.CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   U.cleanCode = function (s) {
@@ -101,10 +103,26 @@
     if (m) return U.cleanCode(m[1]);
     if (/[\/:=?&]/.test(v)) {
       var p = /\/([A-Za-z0-9]{6})\/?(?:[?#].*)?$/.exec(v); if (p) return U.cleanCode(p[1]);
-      var w = v.match(/\b[A-Za-z0-9]{6}\b/g) || []; for (var i = w.length - 1; i >= 0; i--) { var c = U.cleanCode(w[i]); if (c.length === 6 && c === w[i].toUpperCase()) return c; }
+      var w = v.replace(/https?:\/\/[^\s?#]*/gi, " ").match(/\b[A-Za-z0-9]{6}\b/g) || [];   // T4 forms: never a word of the address ("tunela.github.io" gave the code TUNELA)
+      for (var i = w.length - 1; i >= 0; i--) { var c = U.cleanCode(w[i]); if (c.length === 6 && c === w[i].toUpperCase()) return c; }
       return "";
     }
     return U.cleanCode(v.replace(/\s+/g, ""));
+  };
+  // T4 forms: a PintsNow link of ANOTHER kind in a code field or in the scanner (a friend link in "Gå med", a group link in "Lägg till vän",
+  // a game link …) opens what it is. Only these kinds, always in this app (never the host of the text), never a link that moves the account.
+  U.ownLink = function (s) {
+    s = String(s || ""); var m = /https?:\/\/\S*[?&](join|friend|party|duel|ev)=([A-Za-z0-9]{4,16})(?![A-Za-z0-9])/i.exec(s) ||
+      /https?:\/\/\S*[?&]t=(join|ev|duelinv)&id=([A-Za-z0-9]{6,8})(?![A-Za-z0-9])/i.exec(s);   // js/cards.js: the link with a picture
+    return m ? "?" + m[1].toLowerCase().replace("duelinv", "duel") + "=" + m[2].toUpperCase() : "";
+  };
+  U.openOwn = function (s) {
+    var m = /^\?(\w+)=(.+)$/.exec(U.ownLink(s)), P = window.PN, N = window.NEAR, E = window.EVLINK; if (!m) return false;
+    if (m[1] === "friend" && N && N.openNearLink) N.openNearLink(null, m[2]);
+    else if (m[1] === "join" && P && P.showJoin) P.showJoin(m[2]);
+    else if (m[1] === "ev" && E && E.open) E.open(m[2]);
+    else location.assign(location.pathname + m[0]);   // a game, a duel: the start of the app knows every kind
+    return true;
   };
   U.errCode = function (err) {
     var m = (err && (err.message || err.details || err.hint || String(err))) || "";

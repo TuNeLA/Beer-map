@@ -319,16 +319,25 @@
     var b = A.el("button", { type: "button", class: "sa-vbtn " + cls, onclick: fn }, [A.el("span", { class: "sa-vbtn-i", "aria-hidden": "true", html: icon(ic) }), A.el("span", { text: label })]);
     return b;
   }
-  // A pasted invite link, a ?friend= link or a typed code → the code (letters + digits, upper case).
-  function codeFrom(v) { return String(v || "").trim().replace(/^.*[?&]friend=([^&#\s]+).*$/i, "$1").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  // A ?friend= link (also inside a whole message of more lines) or a typed code → the code. Another link → "" (never the letters of an address).
+  function codeFrom(v) {
+    v = String(v || ""); var m = /[?&]friend=([A-Za-z0-9]+)/i.exec(v); if (m) return m[1].toUpperCase();
+    return /:\/\//.test(v) ? "" : v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
   function back() { try { if (window.SHEETNAV && window.SHEETNAV.back) { window.SHEETNAV.back(); return; } } catch (e) {} openFriends(); }
   var scan = null;
   function stopScan() { if (!scan) return; try { clearTimeout(scan.t); scan.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} scan = null; }
-  function canScan() { return !!(window.BarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  // T4 forms: an iPhone has no BarcodeDetector. Its camera app opens a link in Safari, not in the app on the home screen (= a 2nd account), so
+  // the app must scan by itself: our ZXing reader (js/barcode.js, the one of the beer scanner; about 430 KB, on the first scan only).
+  function canScan() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.BarcodeDetector || (window.Worker && window.WebAssembly && window.PN && window.PN.load))); }
+  function qrReader() {
+    try { if (window.BarcodeDetector) return Promise.resolve(new window.BarcodeDetector({ formats: ["qr_code"] })); } catch (e) {}
+    var n = document.querySelector('script[type="text/x-lazy"][src*="js/barcode.js"]');
+    return window.PN.load(n ? n.getAttribute("src") : "./js/barcode.js", { test: function () { return !!window.BARCODE; } }).then(function () { return window.BARCODE.detector("qr"); });
+  }
   function startScan(box, onCode) {
     stopScan();
-    var el = A.el, det;
-    try { det = new window.BarcodeDetector({ formats: ["qr_code"] }); } catch (e) { A.toast(L("Kameran gick int' att starta.", "Could not start the camera."), { err: true }); return; }
+    var el = A.el, det = null, no = function () { stopScan(); box.hidden = true; A.toast(L("Kameran gick inte att starta. Klistra in länken i stället.", "Could not start the camera. Paste the link instead."), { err: true }); };
     var v = el("video", { class: "sa-scan-v", playsinline: "", muted: "", autoplay: "" });
     box.innerHTML = ""; box.hidden = false; box.appendChild(v);
     box.appendChild(el("p", { class: "sa-hint", text: L("Rikta kameran mot kompisens QR-kod.", "Point the camera at your friend's QR code.") }));
@@ -338,13 +347,16 @@
       (function look() {
         var sh = document.getElementById("sheet");
         if (!scan || !document.body.contains(box) || (sh && sh.hidden)) { stopScan(); return; }
+        if (!det) { scan.t = setTimeout(look, 250); return; }   // the reader is still loading
         det.detect(v).then(function (r) {
           var raw = r && r[0] && r[0].rawValue, c = codeFrom(raw);
           if (raw && c.length >= 5) { stopScan(); box.hidden = true; onCode(c); return; }
+          if (raw && U.ownLink && U.ownLink(raw)) { stopScan(); box.hidden = true; U.openOwn(raw); return; }   // the QR of a group or a game: it opens too
           if (scan) scan.t = setTimeout(look, 250);   // 4 looks a second, no per-frame work
         }, function () { if (scan) scan.t = setTimeout(look, 400); });
       })();
     }, function () { box.hidden = true; A.toast(L("Appen fick inte använda kameran.", "No camera access."), { err: true }); });
+    qrReader().then(function (d) { if (d) det = d; else no(); }, no);
   }
   function openAdd(after) {
     var el = A.el;
@@ -353,6 +365,7 @@
         placeholder: L("t.ex. K7Q2MXA", "e.g. K7Q2MXA"), "aria-label": L("Klistra in länken eller skriv koden", "Paste the link or type the code") });
       var go = A.btn(L("Lägg till", "Add"), "btn-amber btn-block sa-add-go", function () { send(codeFrom(inp.value)); });
       function send(c) {
+        if (c.length < 5 && U.openOwn && U.openOwn(inp.value)) return;   // T4 forms: a group link here joins the group
         if (c.length < 5) { A.toast(L("Skriv väns kod (7 tecken) eller klistra in länken.", "Type the friend code or paste the link."), { err: true }); return; }
         go.disabled = true;
         sendRequest({ p_code: c }, function (d) { go.disabled = false; if (d) { inp.value = ""; try { if (after) after(); } catch (e) {} back(); } });
@@ -374,7 +387,7 @@
         sb.insertAdjacentHTML("afterbegin", icon("camera"));
         body.appendChild(sb);
         body.appendChild(cam);
-      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Har kompisen en QR-kod? Skanna den med mobilens kamera, så öppnas appen och ni blir vänner.", "Has your friend a QR code? Scan it with the phone camera.") }));
+      } else body.appendChild(el("p", { class: "sa-hint sa-add-cam", text: L("Be kompisen dela sin länk i chatten. Klistra in den här uppe.", "Ask your friend to share the link in the chat. Paste it above.") }));
       body.appendChild(el("p", { class: "sa-hint", text: L("Eller från en grupp: Om gruppen → Medlemmar → Lägg till vän.", "Or from a group: About the group → Members → Add friend.") }));
       setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 120);
     });
@@ -391,7 +404,7 @@
         var qr = el("div", { class: "qr sa-mine-qr", role: "img", "aria-label": L("QR-kod med din vänlänk", "QR code with your friend link") });
         box.appendChild(qr);
         try { if (window.QRCode) new window.QRCode(qr, { text: link, width: 200, height: 200, colorDark: "#0b1030", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {}
-        box.appendChild(el("p", { class: "sa-hint sa-mine-s", text: L("Låt kompisen skanna koden med kameran, eller dela länken. Ett tryck, så är ni vänner.", "Let your friend scan it, or share the link.") }));
+        box.appendChild(el("p", { class: "sa-hint sa-mine-s", text: L("Har kompisen appen? Lägg till vän → Skanna QR-\u2060kod. Ny i appen? Mobilens kamera räcker.", "Has your friend the app? Add friend → Scan QR code. New here? The phone camera is enough.") }));
         var cb = el("button", { type: "button", class: "sa-mine-code", "aria-label": L("Kopiera koden ", "Copy the code ") + c,
           onclick: function () { A.copyText(c); A.toast(L("Koden ä kopierad.", "Code copied."), { id: "sa-mine" }); } }, [el("span", { text: L("Din kod", "Your code") }), el("b", { text: c }), el("span", { class: "sa-mine-ci", "aria-hidden": "true", html: icon("copy") })]);
         box.appendChild(cb);
@@ -590,12 +603,7 @@
       tt.appendChild(el("small", { class: "muted", text: sub }));
     });
   }
-  function dayText(iso) {
-    var t = Date.parse(iso); if (!isFinite(t)) return "";
-    var mins = (Date.now() - t) / 60000;
-    if (mins < 12 * 60) return L("ikväll ", "tonight ") + U.timeHM(iso);
-    try { return new Date(t).toLocaleDateString(sv() ? "sv-SE" : "en-GB", { day: "numeric", month: "short" }); } catch (e) { return ""; }
-  }
+  function dayText(iso) { var S = window.PN && window.PN.since; return !S ? U.timeHM(iso) : S.nights(iso) ? S.ago(iso) : S.when(iso); }   // T14: js/sincewhen.js ("ikväll" was 12 h)
   function pickMember(g) {
     A.openSheet(L("🧭 Vem vill du hitta?", "🧭 Who do you want to find?"), function (body) {
       var el = A.el, list = el("div", { class: "nr-pick" });

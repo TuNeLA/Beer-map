@@ -197,7 +197,7 @@
       var j = A.parseData(r.data);
       if (j && j.id) A.invoke("notify-group", { event: "rally", rally_id: j.id });
       A.toast(fill(pick("goOk", sv() ? T.goOk : ["🪖 Called! The squad marches to {bar}."]), { bar: bar, tid: tid }));
-      try { window.FX.unlock(); window.FX.sound.clink(); window.FX.vibrate([20, 40, 20]); } catch (x) {}
+      try { window.FX.unlock(); window.FX.sound.ok(); window.FX.vibrate([20, 40, 20]); } catch (x) {}
       try { A.refresh(true); } catch (x) {}
     });
   }

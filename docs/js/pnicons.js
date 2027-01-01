@@ -106,7 +106,8 @@
     "bus": ["r 4.5 3.5 15 14 2.5", "M4.5 11h15", "M7.5 17.5V20", "M16.5 17.5V20", "C8 14.3 1.1", "C16 14.3 1.1", "M9 6.5h6"],   // ds12
     "speaker": ["M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11"],
     "vibrate": ["r 8 3.5 8 17 2", "M4 8v8", "M20 8v8", "M11 17.5h2"],
-    "phone": ["r 7 2.5 10 19 2.5", "M11 18.5h2"],
+    "phone": ["M6.4 2.48h2.91a1.12 1.12 0 0 1 1.12 .9l.78 3.47a1.12 1.12 0 0 1 -.34 1.12L8.98 9.87a12.32 12.32 0 0 0 5.15 5.15l1.9 -1.9a1.12 1.12 0 0 1 1.12 -.34l3.47 .78a1.12 1.12 0 0 1 .9 1.12V17.6a3.36 3.36 0 0 1 -3.58 3.36A17.47 17.47 0 0 1 3.04 6.06 3.36 3.36 0 0 1 6.4 2.48z"],   // a handset = call (T12, 1 Jan 2027). Before, "Ring 112" had the picture of a smartphone
+    "mobile": ["r 7 2.5 10 19 2.5", "M11 18.5h2"],   // the phone as a thing: move the app, the whole screen, one phone for all
     "bulb": ["M9 18h6", "M10 21h4", "M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"],
     "bug": ["M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0z", "M12 9v10", "M4 10l4 1.5", "M20 10l-4 1.5", "M4 18l4-1.5", "M20 18l-4-1.5", "M9.5 5.5L8 3.5", "M14.5 5.5l1.5-2"],
     // ---- safety / account ----
@@ -160,7 +161,7 @@
     "🍺": "beer", "🍻": "cheers", "🥃": "k-whisky", "🍷": "k-vin", "🥂": "cheers", "🍹": "k-grogg", "🍸": "k-drink", "🍾": "k-bubbel",
     "👥": "users", "👤": "user", "🫂": "users", "🤝": "user-plus", "➕": "plus", "＋": "plus", "👋": "hand",
     "⚙️": "gear", "⚙": "gear", "🔔": "bell", "🔕": "bell-off", "📣": "megaphone", "📢": "megaphone", "📨": "mail", "✉️": "mail", "📧": "mail", "📬": "inbox", "📥": "inbox", "📪": "inbox", "📭": "inbox",
-    "💬": "chat", "🗨️": "chat", "📸": "camera", "📷": "camera", "🖼️": "image", "🎙️": "mic", "🎙": "mic", "🚌": "bus", "🔊": "speaker", "🔈": "speaker", "📳": "vibrate", "📲": "phone", "📱": "phone",
+    "💬": "chat", "🗨️": "chat", "📸": "camera", "📷": "camera", "🖼️": "image", "🎙️": "mic", "🎙": "mic", "🚌": "bus", "🔊": "speaker", "🔈": "speaker", "📳": "vibrate", "📲": "mobile", "📱": "mobile",
     "🏆": "trophy", "🎖️": "medal", "🎖": "medal", "🏅": "medal", "🥇": "medal", "⭐": "star", "🌟": "star", "👑": "crown", "🧢": "cap", "🎉": "party", "✨": "sparkle", "🎁": "gift",
     "🎲": "game", "🃏": "cards", "🎮": "game", "🎟️": "ticket", "🎫": "ticket", "📅": "calendar", "🗓️": "calendar", "📆": "calendar", "📺": "tv", "⚽": "ball", "🏒": "tv",
     "🗺️": "map", "🗺": "map", "📍": "pin", "📌": "pin", "🧭": "compass", "🌍": "globe", "🌎": "globe", "🌐": "globe", "🚕": "taxi", "🚖": "taxi", "🚗": "car", "🏃": "walk", "🚶": "walk", "🚪": "door",

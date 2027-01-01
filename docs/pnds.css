@@ -654,6 +654,8 @@ button.avw-cta.avw-cta.avw-cta{background:var(--ds-raised) !important;border:1px
 html,body{font-synthesis:none}
 *,*::before,*::after{font-synthesis:none}
 .hud,[class*="hud"],.pf-n,.tk-track,.ticker{font-variant-numeric:tabular-nums}
+/* T14: a running clock never moves sideways: every figure in a cell as wide as the "0" (the font got its tnum figures 1 Jan 2027, scripts/font-tnum.py) */
+[data-cd],[data-skcd],[data-cr-mmss],[data-ends],.ny-chip,.gs-tnum,.sk-cd,.cb-cd,.bsk-cd,.evs-d-cd,.fm-lcd b,.kind-btn .kb-n,.dk-note,.acct-resend{font-variant-numeric:tabular-nums}
 /* ds09 fonts END */
 /* ds10 motion START — motion tokens (design review "Rörelse"; Material 3 / Fluent 2 / Apple HIG). DESIGN.md "Motion".
    in = --e-in, out = --e-out and one step shorter (300 in, 200 out). Only transform and opacity move.
@@ -1471,7 +1473,7 @@ body.pn-pill-tight .topbar .brand-name{font-size:var(--fs-18) !important}
 .mn-inst-done-i{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--r-pill);background:var(--ds-green);color:var(--ds-on-green)}
 .mn-inst-done-i .pi{width:18px;height:18px}
 .mn-inst-qrw{display:flex;justify-content:center}
-.mn-inst-qr{padding:var(--sp-3);background:#fff;border-radius:var(--r-lg)}
+.mn-inst-qr{padding:var(--sp-6);background:#fff;border-radius:var(--r-lg)}
 .mn-inst-skip{display:block;margin:var(--sp-5) auto 0;min-height:44px;padding:0 var(--sp-4);border:0;background:transparent;color:var(--ds-muted);
   font:600 var(--fs-14)/20px var(--ds-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .mn-inst-skip:focus-visible,.mn-inst-go:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
@@ -1589,7 +1591,7 @@ body.mn-lask .beer-btn:not(.cooldown):not(.soon) .beer-label::after{content:attr
 #sheet-body .sa-scan[hidden]{display:none}
 #sheet-body .sa-scan-v{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:var(--r-lg);background:var(--ds-bg)}
 #sheet-body .sa-mine{display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-2)}
-#sheet-body .sa-mine-qr{align-self:center;padding:var(--sp-3);background:var(--ds-text);border-radius:var(--r-lg);line-height:0}
+#sheet-body .sa-mine-qr{align-self:center;padding:var(--qr-quiet);background:var(--ds-text);border-radius:var(--r-lg);line-height:0}
 #sheet-body .sa-mine-qr img,#sheet-body .sa-mine-qr canvas{display:block;width:200px;height:200px}
 #sheet-body .sa-mine-s{text-align:center;margin:var(--sp-1) 0 var(--sp-2)}
 #sheet-body .sa-mine-code{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;margin:0 0 var(--sp-2);border:0;background:none;color:var(--ds-text-2);font:400 var(--fs-16)/22px var(--ds-sans);cursor:pointer}

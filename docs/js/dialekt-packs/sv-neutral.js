@@ -515,19 +515,19 @@
   "🏆 Nästa vecka börjar allt om. {rival} vässar pennorna, {town} vilar."
 ],
   "after.voiceMsg": [
-  "🎙️ {name} skickade ett röstskål.",
+  "🎙️ {name} skickade en röstskål.",
   "🎙️ {name} har spelat in ett röstmeddelande från fältet.",
   "🎙️ Radio {name} sänder live från krogen.",
   "🎙️ {name} rapporterar via kommradion. Över.",
   "🎙️ Ljudbevis från {name}: stämningen är god.",
-  "🎙️ {name} har skickat ett röstskål. Volymen står på tolv.",
+  "🎙️ {name} har skickat en röstskål. Volymen står på tolv.",
   "🎙️ Högkvarteret har tagit emot en ljudfil från {name}. Analys pågår.",
   "🎙️ Röstbrev från {name}. Bakgrundsljud: glada människor.",
   "🎙️ Ny sändning från {name}. Sänk volymen innan du lyssnar.",
   "🎙️ {name} har talat. Gruppen lyssnar andäktigt.",
   "🎙️ Kommradion sprakar: det är {name} med en hälsning.",
   "🎙️ {name} spelade in en lägesrapport. Ingen förstod, alla skrattade.",
-  "🎙️ Ett röstskål från {name}. Ölguden nickar i takt.",
+  "🎙️ En röstskål från {name}. Ölguden nickar i takt.",
   "🎙️ {name} sänder från frontlinjen. Över och ut.",
   "🎙️ Röstmeddelande från {name}. Innehåll: hemligt, men roligt.",
   "🎙️ {name} har lagt till ljud i kvällens krönika.",
@@ -785,7 +785,7 @@
   "boards.tonight": [
   "Ingen har druckit nåt än ikväll. Konstigt.",
   "Tomt på listan. Hela stan sitter visst hemma och stickar.",
-  "Inte en själ. Ölguden väntar på första modiga soldaten."
+  "Inte en själ. Ölguden lägger patiens."
 ],
   "boards.week": "Ingen har varit ute den här veckan. Lugnaste veckan sen 1700-talet.",
   "boards.wall": [
@@ -1227,7 +1227,7 @@
 ],
   "delight.ev.vasa.tap": [
   "⛷️ Du gav honom en mugg blåbärssoppa. Han åkte vidare med nytt hopp.",
-  "⛷️ 'I fäders spår, för framtida segrar!' ropar han. Sen åker han in i en snödriva."
+  "⛷️ 'I fäders spår för framtids segrar!' ropar han. Sen åker han in i en snödriva."
 ],
   "delight.ev.bjorn.cap": [
   "🐻 Nalle vid kartkanten! Han tittar bara. Tittar och dömer.",
@@ -1465,7 +1465,7 @@
 ],
   "delight.ev.kraftor.tap": [
   "🦞 Kräftan knyper i luften. Hon är arg men respekterad.",
-  "🦞 Du fick en papperhatt. Bär den med stolthet.",
+  "🦞 Du fick en pappershatt. Bär den med stolthet.",
   "🦞 'Helan går' sjunger kräftorna. Hälften av dem kan texten."
 ],
   "delight.boot": [
@@ -1591,7 +1591,7 @@
   "🛌 Måndag. Hela kompaniet har sjukanmält sig. Utom du. Respekt.",
   "🍺 Tisdagstörst? Lugn nu, det är tisdag.",
   "🫖 Tisdag. Te och mys. Eller en lugn en.",
-  "🤔 Onsdag… Lilllördag? Med frågetecken.",
+  "🤔 Onsdag… Lillördag? Med frågetecken.",
   "🐪 Onsdag! Puckeln är nådd. Nu går det utför.",
   "📅 Onsdag. Halvvägs. Vi klarar det.",
   "🧘 Torsdag. Ölguden stretchar inför helgen.",
@@ -1697,7 +1697,7 @@
 ],
   "delight.ev.lov.tap": [
   "🍂 Du fångade ett löv i luften. Det betyder tur hela hösten. Sägs det.",
-  "🍂 Lövet var formad som en ölsejdel. Slumpen? Vi tror inte på slumpen.",
+  "🍂 Lövet var format som en ölsejdel. Slumpen? Vi tror inte på slumpen.",
   "🍂 Ett löv landade på din telefon. Det är nu ditt husdjur."
 ],
   "delight.ev.mus.cap": [
@@ -2244,7 +2244,7 @@
   "📅 Jag går på {titel} {nar} ({plats}). Hänger nån med?",
   "📅 {titel} {nar} på {plats} – jag är där. Vem mer?",
   "📅 Bokat: {titel} {nar} · {plats}. Kom igen nu!",
-  "📅 Ska på {titel} {nar} ({plats}). Den som följer med får en kall."
+  "📅 Ska på {titel} {nar} ({plats}). Den som följer med får bästa stolen."
 ],
   "evsheet.tellOk": [
   "📣 Sagt till {grupp}!",
@@ -3839,7 +3839,7 @@
   "bar.offer.own": "🙂 Du kan inte rösta på ditt eget erbjudande. Snyggt försök.",
   "bar.type.lager": [
   "🍺 Lager! Klassiskt som en Volvo 240.",
-  "🍺 Lager. Ingen krångel, bara öl.",
+  "🍺 Lager. Inget krångel, bara öl.",
   "🍺 Lager! Ronny har druckit det sen 1987.",
   "🍺 Lager! Säkert kort, soldat.",
   "🍺 Lager. Det funkar alltid, som silvertejp.",
@@ -3985,7 +3985,7 @@
   "ci.done": "✅ Du är incheckad här",
   "ci.toast": [
   "📍 Incheckad på {b}. Gruppen är underrättad.",
-  "📍 Du har anlänt till {b}. Ölen väntar.",
+  "📍 Du har anlänt till {b}. Stolen väntar.",
   "🫡 På plats vid {b}. Rapport skickad till gruppen.",
   "🪖 {b} är intagen. Positionen är säkrad.",
   "🛬 Touchdown på {b}! Gruppen vet var du är.",
@@ -4196,7 +4196,7 @@
   "📺 {name} har knackat på hos {bar}. Dörren var redan öppen.",
   "🎖️ {name} har intagit utkikspost vid fönstret på {bar}.",
   "📺 {name} är på {bar} och har inte tänkt gå nånstans.",
-  "📺 Enligt säkra källor har {name} beställt första rundan på {bar}.",
+  "📺 Enligt säkra källor har {name} hittat bästa bordet på {bar}.",
   "📺 {name} har kommit till {bar}. Bartendern kan redan beställningen.",
   "🚨 Gränsen passerad: {name} är inne på {bar}.",
   "📺 Stora nyheter från {bar}: {name} har satt sig. Mer efter reklamen.",
@@ -4215,10 +4215,10 @@
   "🚨 {bar} i högsta beredskap: {name} har anlänt.",
   "📺 {name} har tagit en pall på {bar}. Pallen har accepterat.",
   "📺 Nyhetsbyrån meddelar: {name} befinner sig på {bar}.",
-  "🎖️ {name} har gått in på {bar} med full packning och torr strupe.",
+  "🎖️ {name} har gått in på {bar} med full packning och blöta skor.",
   "📺 {name} är på {bar} nu. Hela kvarteret har fått veta.",
   "📺 {name} har klivit in på {bar} i finskjortan. Det är allvar ikväll.",
-  "📺 Reportern på {bar} bekräftar: {name} är här och ser törstig ut.",
+  "📺 Reportern på {bar} bekräftar: {name} är här och ser nöjd ut.",
   "🚨 Skumvarning på {bar}: {name} har just kommit.",
   "📺 {name} har hittat {bar}. GPS:en tackar för samarbetet.",
   "🎖️ Spaningsplutonen meddelar: {name} har gått i ställning på {bar}.",
@@ -4244,7 +4244,7 @@
   "📺 {name} har svängt in på {bar}. Blinkersen användes, enligt vittnen.",
   "🚨 Satellitbild visar {name} på {bar}. Upplösningen är god.",
   "📺 {name} är på {bar}. Inte så konstigt, va?",
-  "📺 {name} har gått in på {bar} och beställt en stor stark. Klassiker.",
+  "📺 {name} har gått in på {bar} och sagt ”det vanliga”. Ingen vet vad det är.",
   "🎖️ {name} har gjort entré på {bar}. Honnör från dörrvakten.",
   "📺 {name} har kommit till {bar}. Ölet har hört talas om {name}.",
   "📺 Hela {bar} vände sig om. Det var {name} som kom in.",
@@ -4292,13 +4292,13 @@
   "🎖️ Du har nått {bar}. Honnör från hela redaktionen.",
   "📺 Du är på {bar}. Ölguden har lagt märke till dig.",
   "📺 Du har tagit plats på {bar}. Börja lugnt, avsluta stolt.",
-  "🚨 Du har infiltrerat {bar}. Smält in. Beställ en öl.",
+  "🚨 Du har infiltrerat {bar}. Smält in. Hälsa på bartendern.",
   "📺 Du har gjort entré på {bar}. Ingen applåderade, men vi gjorde det.",
   "📺 Du är på {bar}. Telefonen säger det, så då är det sant.",
-  "🎖️ Du har tagit {bar}. Rapportera läget vid varje öl.",
+  "🎖️ Du har tagit {bar}. Rapportera läget. Börja med musiken.",
   "📺 Du har kommit fram till {bar}. Jackan på kroken, öl i handen.",
   "📺 Du är på {bar}. Det är en bra kväll för det.",
-  "🚨 Ankomst registrerad: du på {bar}. Klockan tickar, glaset väntar.",
+  "🚨 Ankomst registrerad: du på {bar}. Jackan först, sen allt annat.",
   "📺 Du har hittat ett bord på {bar}. Grattis, det är sällsynt.",
   "📺 Du är på {bar}. Kom ihåg: taxinumret finns i telefonen.",
   "🎖️ Du har upprättat basläger på {bar}. Förnödenheter: öl.",
@@ -4306,7 +4306,7 @@
   "📺 Du är på {bar}. Raggarna utanför har noterat din ankomst.",
   "📺 Du har landat mjukt på {bar}. Inga skador rapporterade.",
   "🚨 Du är på {bar}! Hela byn vet redan. Ingen hemlighet här.",
-  "📺 Du har tagit dig till {bar}. Nu är det öl som gäller. Bara öl.",
+  "📺 Du har tagit dig till {bar}. Vägen tog tio minuter. Jackvalet tog en timme.",
   "🎖️ Du är på {bar}. Ditt uppdrag: ha det bra. Lycka till."
 ],
   "live.checkinCrowd": [
@@ -4729,9 +4729,9 @@
   "📺 {bar} har {k} besökare. Garderoben är full av vinterjackor."
 ],
   "live.barStranger": [
-  "📺 {anon} vid {bar} är på öl nr {n}. Polisen vill inte kommentera.",
-  "📺 {anon} på {bar} har tagit {n}. Identiteten förblir hemlig.",
-  "🕵️ Hemlig källa: {anon} vid {bar} är uppe i {n} öl."
+  "📺 {anon} på {bar} har hittat den enda pallen som inte vickar.",
+  "📺 {anon} på {bar} kan hela texten. Identiteten förblir hemlig.",
+  "🕵️ Hemlig källa: {anon} på {bar} har tagit fönsterbordet. Och tänker behålla det."
 ],
   "live.total": [
   "📺 Senaste nytt: {n} personer dricker öl i Sverige. Experter förvånade.",
@@ -4904,7 +4904,7 @@
   "📺 Ingen har druckit mer än du ikväll. Vi bugar."
 ],
   "live.forecast": [
-  "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p}%.",
+  "☀️ Ölprognos för {stad}: {n} ute, risk för kaos {p} %.",
   "🌦️ Väder för {stad}: {p} % risk för skål.",
   "☀️ {stad}: {n} ute. Prognosen säger mer fest.",
   "🌩️ Ölstorm över {stad}! {n} ute just nu.",
@@ -4912,15 +4912,15 @@
   "📈 {stad}-index: {n} på kartan. Trenden pekar uppåt.",
   "🌦️ Kvällsprognos {stad}: {n} ute, lokalt kraftig allsång.",
   "📡 Radarn över {stad} visar {n} prickar. Glada prickar.",
-  "🌤️ {stad}: {n} ute. Risk för nya vänskaper {p}%.",
-  "🌈 Prognos {stad}: {n} ute, chans till kvällens bästa historia {p}%.",
+  "🌤️ {stad}: {n} ute. Risk för nya vänskaper {p} %.",
+  "🌈 Prognos {stad}: {n} ute, chans till kvällens bästa historia {p} %.",
   "📈 {n} ute i {stad}. Meteorologerna kallar det ”trevligt tryck”.",
   "🌦️ Väder i {stad}: {n} ute, spridda skratt, lätta skål."
 ],
   "live.anon": [
-  "📺 {anon} i {stad} är på öl nr {n}. Mer info kommer.",
-  "📺 {anon} i {stad} har tagit {n}. Vem kan det vara?",
-  "🕵️ {anon} i {stad} är på öl nr {n}. Spaningen fortsätter."
+  "📺 {anon} i {stad} har hittat sin andra vante. Mer info kommer.",
+  "📺 {anon} i {stad} sa hej till alla. Vem kan det vara?",
+  "🕵️ {anon} i {stad} letar efter sina nycklar. De ligger i andra fickan."
 ],
   "live.friendOut": [
   "📺 {name} är ute på uppdrag. Öl nr {n}. Vi följer läget.",
@@ -4932,9 +4932,9 @@
   "📺 Forskare: allt smakar bättre på fredagar. Måndagen har begärt en omprövning.",
   "📺 Ny studie: 9 av 10 bartendrar gillar dricks.",
   "📺 Älgen vid väg 50 har inte kommenterat kvällen.",
-  "📺 Kyrkklockorna i {stad} ringer av glädje. Eller för att det är timme.",
-  "📺 Meteorologer: chans för skål hela natten.",
-  "📺 Hemlig källa: nån har beställt en Fanta. Utredning pågår.",
+  "📺 Kyrkklockorna i {stad} ringer av glädje. Eller för att klockan är jämn.",
+  "🐴 Dalahästen i Avesta har stått still sen 1989. Bäst disciplin i hela länet.",
+  "📺 Hemlig källa: nån har beställt en läsk. Det är kvällens chaufför. Applåder.",
   "📺 Dansbandet har lovat en låt till. Det har de sagt tre gånger.",
   "📺 Trubaduren har spelat Wonderwall igen. Oasis har skickat ett tackkort.",
   "📺 Rapport: en jacka har hittats på krogen. Fyra personer säger att den är deras. Ingen av dem hade jacka.",
@@ -4945,14 +4945,14 @@
   "📺 Pizzabagaren i {stad} har förberett 200 kebabpizzor.",
   "📺 Ölkranen har inte vilat sen klockan sju. Facket är underrättat.",
   "📺 En kompis lovade att dansa ikväll. Alla väntar.",
-  "📺 BREAKING: nån sa \"bara en öl\". Det var tre timmar sen.",
+  "🎖️ Nån sa ”jag ska bara säga hej då” för 40 minuter sen. Spaningen fortsätter.",
   "📺 Hundarna i {stad} undrar var alla är. Ingen har gått kvällspromenaden.",
   "📺 Rykten: karaokemaskinen är laddad. Grannarna har laddat öronpropparna.",
   "📺 Grannen har börjat klaga. Vi tar det som en komplimang.",
   "📺 Kvällens hjältar: alla som har med sig en laddare. Ni vet vilka ni är.",
   "📺 Kapsylerna flyger i {stad}. Bär skyddsglasögon.",
   "📺 Senaste nytt: vatten är fortfarande gratis. Och fortfarande en superkraft.",
-  "📺 Nån har hittat en tjuga i fickan. Rundan är räddad.",
+  "📺 Nån har hittat en tjuga i fickan. Korven är räddad.",
   "📺 Vädret: mörkt ute, ljust i glaset.",
   "📺 Rapport från skogen: älgarna är avundsjuka.",
   "📺 Lokal man har förklarat skillnaden på lager och ale i 45 minuter.",
@@ -4960,7 +4960,7 @@
   "📺 Bartendern har hört samma skämt sju gånger ikväll. Han skrattade varje gång. Proffs.",
   "📺 Kvällens tips: ta en korv mellan ölen.",
   "📺 Polisen i {stad} har det lugnt. Bra jobbat, folket.",
-  "📺 BREAKING: nån har sagt \"en sista\". Det blir inte den sista.",
+  "📺 Quizet är avgjort. Laget ”Vi gissar bara” vann. De gissade inte.",
   "📺 Gubben i hörnet har berättat samma historia fem gånger. Den blir bättre.",
   "📺 Ölguden har vaknat. Han är på gott humör.",
   "📺 Expert: det finns inga dåliga beslut före midnatt. Efter vet vi inte.",
@@ -5010,7 +5010,7 @@
   "🌦️ Prognos: lätt skumdis över {d}, klart väder i glasen.",
   "📺 Skumrapport: skummet ligger två fingrar högt. Godkänt.",
   "📺 Bartendern har torkat samma glas i tio minuter. Djupa tankar pågår.",
-  "🎖️ Ölguden har talat: ingen öl ska stå bortglömd ikväll.",
+  "🎖️ Ölguden har talat: ingen kompis ska sitta bortglömd ikväll.",
   "📺 Raggarbilarna kör sitt varv runt torget. Varv nummer 46.",
   "🚨 Larm från kylrummet: lagret är fullt. Ingen fara.",
   "📺 Bryggarna rapporterar: kranen har inga planer på att vila.",
@@ -5026,10 +5026,10 @@
   "🎖️ Ölguden har inspekterat trupperna. Betyg: törstiga men disciplinerade.",
   "📺 En mopedkö har bildats vid macken. Ingen vet varför.",
   "📺 Bartendern har kartlagt vad alla dricker. Svaret var öl.",
-  "📺 Ölguden svarar på tittarfrågor: Nej, cider räknas inte.",
+  "📺 Ölguden svarar på tittarfrågor: Ja, cider räknas. Sällskapet räknas mest.",
   "🚨 Glasbrist rapporteras ingenstans. Allt är under kontroll.",
   "📺 Lokala forskare: en öl blir godare om man säger skål först.",
-  "📺 Ölguden har en enda regel: öl är öl. Resten är bara dryck.",
+  "📺 Ölguden har en enda regel: alla får plats vid bordet.",
   "🎖️ Kvällens lösenord: Skummet. Svaret: Kranen.",
   "📺 Byns äldsta stammis minns när en öl kostade en femma. Ingen tror på det.",
   "📺 Raggarna vid torget har öppnat motorhuven. Inget fel. De ville bara titta.",
@@ -5043,7 +5043,7 @@
   "📺 Ölgudens lag, paragraf 2: tacka alltid bartendern.",
   "📺 Ölgudens lag, paragraf 3: vatten är en vän, inte en fiende.",
   "📺 Tvättstugan är bokad imorgon. Finskjortorna har haft en lång kväll.",
-  "🌦️ Törstindex: 8 av 10. Rekommendation: en kall lager.",
+  "🌦️ Kramindex: 8 av 10. Rekommendation: börja med bartendern.",
   "📺 Sägnen om Ölguden: ett skum så vitt att det syntes från kyrktornet.",
   "📺 Korvkiosken har fått slut på senap. Krisläge.",
   "📺 En kapsylöppnare har gått i pension efter 30 års tjänst. Tack för insatsen.",
@@ -5296,10 +5296,10 @@
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du öppnade kvällen.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stans mest sociala soldat.",
   "medal.levelup": [
-  "⬆️ Du har levlat din dryckesegenskap! Nu är du {ny}.",
+  "⬆️ Du har levlat! Nu är du {ny}. Morsan har fått veta.",
   "📈 +1 i Törst. +2 i Charm. −1 i Balans.",
   "📜 Ny skill upplåst: öppna kapsyl med tändare. Chans att lyckas: 34 %.",
-  "🎲 Du slog en naturlig 20 på törstslaget!",
+  "🎲 Du slog en naturlig 20 på skämtslaget!",
   "🧙 Byns gamla vise nickar långsamt. Han har sett det här förut.",
   "🗡️ Du hittade: Rostig Kapsylöppnare (+3 mot pilsner).",
   "🛡️ Din rustning är nu gjord av ölbackar. Försvar +4.",
@@ -5324,8 +5324,8 @@
   "🎤 Karaoke-skicklighet höjd. Grannarna har inte bett om det.",
   "🌭 Ny förmåga: Korvtajming. Du vet exakt när den behövs.",
   "🧠 Intelligens −1, Karisma +3. Bra byte.",
-  "⏳ Tålamod +2. Tio minuter mellan ölen känns som ingenting nu.",
-  "🪓 Skogshuggaren i dig vaknade. Den vill hugga ved och sen ta en öl.",
+  "⏳ Tålamod +2. Taxikön känns som ingenting nu.",
+  "🪓 Skogshuggaren i dig vaknade. Den vill hugga ved och sen ha en macka.",
   "📣 ”Givakt!” ropar någon på krogen. Det var nog till dig.",
   "📋 Questlog uppdaterad: ”Drick vatten mellan ölen” (sidouppdrag, ger bonus-XP).",
   "👁️ Ölguden ser dig. Hen är imponerad men säger inget.",
@@ -5539,7 +5539,7 @@
   "👑 Seger i partyspelet! Medaljen är på väg.",
   "👑 Vinnare! Truppen bugar.",
   "🕵️ Du lurade dom allihop. Snyggt, soldat.",
-  "👑 Segern är din. Bjud på en runda, kanske?",
+  "👑 Segern är din. Bär den med stil.",
   "🔥 Sista man i lägret. Legend.",
   "🎩 Hattens mästare! Ingen slår dig i kväll.",
   "🔮 Tankeläsare! Du såg det komma.",
@@ -5701,7 +5701,7 @@
   "🚨 {group} komplett! {k} man. Det har inte hänt sen förra fredan.",
   "🎖️ Generalen gör honnör: {group} har mönstrat alla {k}.",
   "📺 Rapport: varenda en i {group} är ute. Grannarna undrar vad som är på gång.",
-  "📺 Alla {k} i {group} är ute. Nån får la ta första rundan.",
+  "📺 Alla {k} i {group} är ute. Nån får la ta gruppbilden.",
   "🕵️ Underrättelse: {group} har inte en enda reserv kvar hemma.",
   "📺 {group} fullt bemannat. {k} man, ett uppdrag: ha kul och ta sig hem.",
   "🚨 Larm: {group} är ute i full styrka. Bartendrarna har tagit fram extra glas.",
@@ -5806,9 +5806,9 @@
   "📺 {group} vilar ikväll. Klokt.",
   "🕵️ Spanare rapporterar: {group} har inte lämnat basen. Mössorna hänger kvar.",
   "📺 Inte en enda från {group} ute än. Vem tar första steget?",
-  "🚨 Krisläge i {group}: alla är hemma. Nån måste trycka på knappen.",
+  "🚨 Läget i {group}: alla är hemma. Mjukisbyxorna har tagit befälet.",
   "📺 {group} meddelar: inget. Tre har skrivit ”kanske”. Det är gruppens högsta beredskap.",
-  "🎖️ Order till {group}: mönstra! Kranen kan inte vänta för evigt.",
+  "🎖️ Order till {group}: mönstra! Svar från soffan: nej.",
   "📺 {group} har gått i ide. Det är för tidigt för björnar, kompis.",
   "📡 {group} är osynliga på kartan. Antingen ninjor eller i soffan.",
   "📺 Tyst som i kyrkan i {group}. Och det är inte söndag.",
@@ -5825,8 +5825,8 @@
   "🕵️ Nån i {group} har tittat på jackan tre gånger. Det är nära nu.",
   "📺 {group} ute: 0. Kebabkiosken har inte fått nån varning än.",
   "📡 Kartan har plats för {group}. Den är tom och längtar.",
-  "📺 {group}, en enda knapptryckning. Sen är kvällen igång.",
-  "🚨 {group} är kvar på basen. Tryck på knappen, ta på jackan, kör."
+  "📺 {group}, ett enda ”ska vi?” i chatten. Sen är kvällen igång.",
+  "🚨 {group} är kvar på basen. Jackorna hänger i hallen och undrar."
 ],
   "live.groupSameBar": [
   "📺 {k} man från {group} på {bar}. Bordet har blivit för litet.",
@@ -6160,7 +6160,7 @@
   "📺 Ny forskning: skum på överläppen ger +10 i karisma.",
   "📺 En pantburk från 1987 har hittats i ett dike. Den vill ha 50 öre.",
   "🕵️ Ett ensamt ölunderlägg har hittats på torget. Det har förhörts.",
-  "📺 Dalmålsskolan, lektion 1: är betyder är. Lektion 2: inte betyder inte.",
+  "📺 Dalmålsskolan, lektion 1: ”sulla” betyder spilla. Lektion 2: torka upp.",
   "📺 Bartendern minns alla beställningar. Utom sin egen.",
   "🛻 Raggarbilen har stannat vid stationen. Ronny skyller på vädret.",
   "📺 Ragge har bjudit på en runda. Historiker kallar det en vändpunkt.",
@@ -6196,7 +6196,7 @@
   "🚨 Larm: krogen har fått slut på jordnötter. Ragge tar det tungt.",
   "📺 Diskmaskinen har diskat 300 glas. Den kallas härmed Generalen.",
   "🎖️ Ölgudens lag, paragraf 7: säg tack till chauffören.",
-  "📺 Ronny har frågat Ölguden om han får ta en cider. Svaret var tystnad.",
+  "📺 Ronny har tagit en cider. Ölguden bad att få smaka.",
   "📺 Ölguden gillar inte spill. Torka upp, soldat.",
   "📺 Raggarbilarna har kört sista varvet för kvällen. Motorerna sover.",
   "📺 Pantburkarna i påsen klirrar i takt. Det låter som dansband.",
@@ -6275,7 +6275,7 @@
   "📅 Onsdag. Fotbollen är på tv och alla är förbundskaptener."
 ],
   "live.wd4": [
-  "📅 Torsdag. Lillördag, säger kartan. Kartan har rätt.",
+  "📅 Torsdag. Lillördag var i går. Kartan försov sig.",
   "📅 Torsdag: studenter och tidiga helgfirare i rörelse.",
   "📅 Torsdag. Helgen knackar på. Öppna lagom mycket.",
   "📅 Torsdagsrapport: förväntan stiger. Planerna likaså.",
@@ -7121,12 +7121,12 @@
   "rundan.SPIN_LINES": [
   "{n} bjuder på nästa runda! Ödet har talat, soldat.",
   "Tärningen är kastad: {n} langar fram plånboken!",
-  "{n}! Högkvarteret har beslutat. Till baren, marsch!",
+  "{n}! Högkvarteret har beslutat. Överklagan avslås.",
   "Det blev {n}. Inte mycket och säga om det – bjud nu!",
   "{n} drog nitlotten. Eller vinstlotten, beroende på hur man ser det.",
-  "Uppdrag tilldelat: {n} köper rundan. Utför!",
+  "Uppdrag tilldelat: {n} fixar nästa. Mackor räknas.",
   "{n} bjuder! Det är bara att gilla läget.",
-  "{n} – fram med Swishen! Gänget är törstigt.",
+  "{n} – fram med Swishen! Gänget tackar och bugar.",
   "Order från ovan: {n} står för nästa omgång.",
   "{n} bjuder, och vi andra skålar för {n}! 🍻",
   "Lotten föll på {n}. Ingen överklagan, ingen nåd.",

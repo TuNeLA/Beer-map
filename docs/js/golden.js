@@ -107,7 +107,7 @@
     }
   }
   function celebrate(d) {
-    try { window.FX.unlock(); window.FX.sound.clink(); setTimeout(function () { try { window.FX.sound.clink(); } catch (e) {} }, 260); window.FX.vibrate([40, 50, 40, 50, 120]); } catch (e) {}
+    try { window.FX.unlock(); window.FX.sound.found(); window.FX.vibrate([40, 50, 40, 50, 120]); } catch (e) {}
     var wrap = document.createElement("div");
     wrap.className = "gh-win" + (reduced() ? " gh-still" : "");
     wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", two("head"));

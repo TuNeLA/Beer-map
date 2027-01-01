@@ -68,16 +68,14 @@
 
   /* ---------- 8. day separators ---------- */
   var DAYS_SV = ["Sön", "Mån", "Tis", "Ons", "Tors", "Fre", "Lör"], DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var MON_SV = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"], MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function dayKey(d) { return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+  var MON_SV = ["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"], MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  // T14: the day changes at 05:00 (js/sincewhen.js): the talk of one night stays under one line (before: a new "Idag" in the middle of it at 00:00,
+  // and everything from 23:58 was "Igår" two minutes later). The exact date and time: tap the time (fullDate)
+  function since() { return window.PN && window.PN.since; }
   function dayLabel(t, now) {
-    var d = new Date(t); if (isNaN(d)) return "";
-    now = now ? new Date(now) : new Date();
-    var y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    if (dayKey(d) === dayKey(now)) return L("Idag", "Today");
-    if (dayKey(d) === dayKey(y)) return L("Igår", "Yesterday");
-    var s = (sv() ? DAYS_SV : DAYS_EN)[d.getDay()] + " " + d.getDate() + " " + (sv() ? MON_SV : MON_EN)[d.getMonth()];
-    return d.getFullYear() !== now.getFullYear() ? s + " " + d.getFullYear() : s;
+    var S = since(), ms = typeof t === "number" ? t : Date.parse(t); if (!S || !isFinite(ms)) return "";
+    var at = now ? new Date(now).getTime() : Date.now(), k = S.nights(ms, at), n = S.eve(ms), wd = S.wday(n);
+    return k === 0 ? L("Idag", "Today") : k === -1 ? L("Igår", "Yesterday") : wd.charAt(0).toUpperCase() + wd.slice(1) + " " + S.date(n, at);
   }
   function fullDate(t) {
     var d = new Date(t); if (isNaN(d)) return "";
@@ -91,8 +89,8 @@
     kids.forEach(function (li) {
       if (li.classList.contains("ux-day")) { li.__ux = 1; return; }
       var at = li.getAttribute("data-at"); if (!at) return;
-      var d = new Date(at); if (isNaN(d)) return;
-      var k = dayKey(d);
+      var S = since(); if (!S || isNaN(new Date(at))) return;
+      var k = S.eve(at);
       var sep = li.previousElementSibling && li.previousElementSibling.classList.contains("ux-day") ? li.previousElementSibling : null;
       if (k !== prev) {
         var lab = dayLabel(at);

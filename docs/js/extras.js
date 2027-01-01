@@ -323,7 +323,7 @@
     var early = !fixedPos, cdWas = U.ls.get(OTHER_CD_KEY, "0"), state = "", counted = false;
     if (early) {
       U.ls.set(OTHER_CD_KEY, String(Date.now() + OTHER_MS));
-      try { window.FX.sound.clink(); } catch (e) {}
+      try { window.FX.sound.ok(); } catch (e) {}
       otherPend = A.toast(t("otherPending"), { id: "other-pend", ms: 18000 });
       var before = drinksNow();
       if (before != null) { try { if (window.MYCOUNT && window.MYCOUNT.early) { window.MYCOUNT.early(before + 1); counted = true; } } catch (e) {} }
@@ -364,7 +364,7 @@
         var stadHere = "stan";
         try { var cty = window.CITIES && window.CITIES.nearest(pos.coords.latitude, pos.coords.longitude); if (cty && cty.name) stadHere = cty.name; } catch (e) {}
         otherSay(line.replace(/\{d\}/g, name).replace(/\{stad\}/g, stadHere), { cls: "hot" });
-        if (!early) window.FX.sound.clink();   // a tap already clinked
+        if (!early) window.FX.sound.ok();   // else the tap gave it
         window.FX.vibrate([30, 40, 30]);
         var l = getLog(); l.others = Math.max((l.others | 0) + 1, d.other_count | 0); saveLog(l);
         award("side");

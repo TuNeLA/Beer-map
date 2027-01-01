@@ -57,14 +57,7 @@
     var c = cache[id]; if (!c) return [];
     return c.d.group.map(function (x) { x.pub = false; return x; }).concat(c.d.public.map(function (x) { x.pub = true; return x; })).slice(0, 24);
   }
-  function hm(ts) {
-    var d = new Date(ts); if (!isFinite(d)) return "";
-    var t = d.toLocaleTimeString(sv() ? "sv-SE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
-    var age = Date.now() - d.getTime();
-    if (age < 14 * 3600000) return L("ikväll ", "tonight ") + t;
-    if (age < 38 * 3600000) return L("i går ", "yesterday ") + t;
-    return d.toLocaleDateString(sv() ? "sv-SE" : "en-GB", { weekday: "short" }) + " " + t;
-  }
+  function hm(ts) { var S = window.PN && window.PN.since; return S ? S.when(ts) : U.timeHM(ts); }   // T14: js/sincewhen.js ("ikväll" was 14 h: also the next morning)
   function stripHTML(id) {
     var list = items(id), g = list.filter(function (x) { return !x.pub; }).length;
     if (!list.length) return '<div class="ev-line bf-line" data-bf="' + esc(id) + '" hidden></div>';

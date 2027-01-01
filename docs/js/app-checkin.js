@@ -139,7 +139,7 @@
         toast(tl("Ångrat. Du är inte incheckad.", "Undone. You are not checked in."), { id: "ci", ms: 4000, upd: 1 });
         if (sent) ciOut();
       } } });
-      window.FX.sound.clink(); window.FX.vibrate([18, 40, 18, 40, 60]);
+      window.FX.sound.door(); window.FX.vibrate([18, 40, 18, 40, 60]);
       updateCounts();
       // take the optimistic state back: the phone's check-in as it was, the "Checka in" button where it stood
       var undo = function () {

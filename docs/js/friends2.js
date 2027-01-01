@@ -217,7 +217,7 @@
     li.addEventListener("pointerdown", function (e) {
       if (e.target && e.target.closest && e.target.closest("button")) return;
       sx = e.clientX; sy = e.clientY; cancel();
-      tm = setTimeout(function () { tm = 0; try { navigator.vibrate && navigator.vibrate(15); } catch (x) {} menu(li, f, onChange); }, LP_MS);
+      tm = setTimeout(function () { tm = 0; try { window.FX.vibrate(15); } catch (x) {} menu(li, f, onChange); }, LP_MS);
     });
     li.addEventListener("pointermove", function (e) { if (tm && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) cancel(); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { li.addEventListener(t, cancel); });

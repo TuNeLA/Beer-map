@@ -168,12 +168,13 @@
         (function (oi, ci, x) {
           x.addEventListener("click", function () { var on = x.getAttribute("aria-pressed") !== "true"; x.setAttribute("aria-pressed", String(on)); oi.disabled = ci.disabled = on; });
           oi.disabled = ci.disabled = x.getAttribute("aria-pressed") === "true";
+          [oi, ci].forEach(function (i) { i.addEventListener("blur", function () { var m = toMin(i.value); if (m != null) i.value = toHM(m); }); });   // T4 forms: the number pad has no colon: 1600 → 16:00
         })(oi, ci, x);
         rows.push({ o: oi, c: ci, x: x });
         grid.appendChild(el("div", { class: "hv-day" }, [el("span", { class: "hv-dn", text: (sv() ? DSV : DEN)[d] }), oi, el("span", { class: "hv-to", "aria-hidden": "true", text: "–" }), ci, x]));
       }
       body.appendChild(grid);
-      body.appendChild(el("p", { class: "muted hv-note", text: L("Stänger efter midnatt? Skriv t.ex. 02:00, det blir natten efter.", "Closes after midnight? Type e.g. 02:00, it means that night.") }));
+      body.appendChild(el("p", { class: "muted hv-note", text: L("Skriv bara siffrorna: 1600 blir 16:00. Stänger efter midnatt? 0200 blir natten efter.", "Type only the digits: 1600 = 16:00. Closes after midnight? 0200 means that night.") }));
       var send = A.btn(L("Skicka", "Send"), "btn-amber btn-block", function () {
         var w = weekOf(rows);
         if (!w) { A.toast(L("Fyll i öppnar och stänger, eller tryck Stängt.", "Fill in opens and closes, or tap Closed."), { err: true, ms: 3500 }); return; }

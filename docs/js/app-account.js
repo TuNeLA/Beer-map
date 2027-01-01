@@ -79,7 +79,7 @@
   function validName(s) { s = (s || "").trim(); return s.length >= 1 && s.length <= 30 ? s : null; }
   function askName(then) {
     openSheet(t("yourName"), function (body) {
-      var inp = el("input", { class: "inp", id: "name-inp", maxlength: "30", autocomplete: "nickname", enterkeyhint: "done", value: getName(), placeholder: t("namePh") });
+      var inp = el("input", { class: "inp", id: "name-inp", maxlength: "30", autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", value: getName(), placeholder: t("namePh") });
       var go = function () {
         var n = validName(inp.value); if (!n) { toast(t("nameNeeded"), { err: true }); return; }
         U.ls.set("olnu.name", n); then();
@@ -95,7 +95,7 @@
   function withName(fn) { if (getName()) fn(); else askName(fn); }
   function showRename(back) {
     openSheet(t("rename"), function (body) {
-      var inp = el("input", { class: "inp", id: "rename-inp", maxlength: "30", autocomplete: "nickname", enterkeyhint: "done", value: getName(), placeholder: t("namePh") });
+      var inp = el("input", { class: "inp", id: "rename-inp", maxlength: "30", autocomplete: "nickname", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", value: getName(), placeholder: t("namePh") });
       var busy = false;
       var go = function () {
         if (busy) return;
