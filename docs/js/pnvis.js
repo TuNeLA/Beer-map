@@ -154,7 +154,7 @@
     box.innerHTML = "";
     var h = document.createElement("h3"); h.className = "ds-section-h mn-vis-h"; h.textContent = T("vis.head"); box.appendChild(h);
     box.appendChild(seg(m, opts));
-    var p = document.createElement("p"); p.className = "pn-vis-note"; p.textContent = T(TXT[m][2]); box.appendChild(p);
+    var p = document.createElement("p"); p.className = "pn-vis-note"; p.textContent = T(TXT[m][2]); box.appendChild(p); if (W("VISWHO")) W("VISWHO").note(p, m);   // the names of my groups
     var h2 = document.createElement("h3"); h2.className = "ds-section-h mn-vis-h"; h2.textContent = TX("vis.precHead"); box.appendChild(h2);
     box.appendChild(precSeg(m));
     var p2 = document.createElement("p"); p2.className = "pn-vis-note mn-vis-precn";

@@ -428,8 +428,9 @@ Rules:
 <!-- ds42 ux3 START -->
 ## Synlighet and ÖL! without GPS (ds42, ux3/REVIEW.md)
 
-- The rail eye button = "Synlighet": Alla · Bara vänner · Spöke (one segmented control in a small menu, the current state on
-  the button icon, one line of explanation under it). "Bara vänner" shows only when the server has migration 0340.
+- The rail eye button = "Synlighet": Alla · Mina grupper · Spöke (one segmented control in a small menu, the current state on
+  the button icon, one line of explanation under it that names the groups and their size: js/viswho.js). "Mina grupper" (before:
+  "Bara vänner") shows only when the server has migration 0340. The pin and the name go to group mates, never to "friends".
 - ÖL! without a location: the error toast offers "Räkna ölen ändå". Checked in = the pin is at your bar; else no pin (the
   drink counts for you and your group).
 - Följ mig hem on iPhone says it up front: keep the screen on (iPhone stops GPS when it locks).
