@@ -142,7 +142,7 @@ const tab = (page, t) => page.evaluate((t) => { const x = document.querySelector
     await wait(page, 400);
     // lane profile: the card is the profile page now (#sheet-body .pc-page); Blockera sits in its "⋯" menu
     const d = await page.evaluate(() => ({ card: !!document.querySelector("#sheet-body .pc-page"), name: (document.querySelector(".pc-name") || {}).textContent || "",
-      add: ((document.querySelector(".pc-card .f2-add") || {}).textContent || "").trim(), big: !!document.querySelector(".pc-card .pc-av"),
+      add: ((document.querySelector(".pc-card .f2-add") || {}).textContent || "").trim(), big: !!document.querySelector(".pc-card .pc-av, .pc-card .fc-her"),
       block: !!document.querySelector(".pc-card .pc-block"), skriv: !!document.querySelector(".pc-card .pc-dm") }));
     ok(w + " I-91 tap on the DM header name opens the profile card (big avatar, Blockera, no Skriv inside the DM)", d.card && d.name === "Ida" && d.big && d.block && !d.skriv, d);
     ok(w + " I-91 the card has 'Lägg till vän' for a non-friend", /Lägg till vän/.test(d.add), d);

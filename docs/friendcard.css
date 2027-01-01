@@ -47,8 +47,7 @@
 .fc-line{min-height:24px;max-width:100%;margin-top:var(--sp-0,2px);display:flex;justify-content:center}
 #sheet-body .fc-w,.fc-w{position:relative;display:flex;align-items:center;gap:var(--sp-2,8px);max-width:100%;min-height:24px;padding:0 var(--sp-1,4px);border:0;background:transparent;text-align:left;
   font:400 var(--fs-14,14px)/20px var(--ds-sans,inherit);color:var(--ds-text-2)}
-#sheet-body .pc-page.fc button.fc-w{min-height:24px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.fc-w::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}   /* 44 px to hit */
+#sheet-body .pc-page.fc button.fc-w{min-height:44px;margin:-10px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* 44 px to hit, 24 px in the layout */
 .fc-w b{font-weight:600;color:var(--ds-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fc-w b+span{flex:0 0 auto}
 .fc-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--ds-green)}

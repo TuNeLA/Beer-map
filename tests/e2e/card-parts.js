@@ -92,6 +92,8 @@ exports.map = async (b) => {
   await close(page);
   await openFriend(page, 101); await wait(page, 800); const g = await facePt(page, LP, 1);
   if (g) { await page.mouse.click(g.x, g.y); await wait(page, 1100); c = await card(page); ok("with the card open a tap on an other face changes the friend", c.open && c.name === two, { c, g }); }
+  await openFriend(page, 101); await page.evaluate(() => { const l = document.createElement("label"), i = document.createElement("input"); i.type = "checkbox"; l.style.cssText = "position:fixed;left:-9999px;top:0"; l.appendChild(i); document.body.appendChild(l); l.click(); l.remove(); }); await wait(page, 900); c = await card(page);
+  ok("the hidden switch that gives the tick on an iPhone (fx.js) is not a tap beside the card: the card stays", c.open && c.name === "Lisa", c);
   const c0 = await page.evaluate(() => __map.getCenter()); await page.mouse.move(120, 300); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(120 + i * 12, 300); await wait(page, 16); } await page.mouse.up(); await wait(page, 700);
   const c1 = await page.evaluate(() => __map.getCenter()); c = await card(page);
   ok("the map under the card is alive: a drag moves it and the card stays", Math.abs(c1.lng - c0.lng) > 1e-5 && c.open, { c0, c1, open: c.open });

@@ -533,7 +533,7 @@
     if (small() && outside(e.target) && !e.target.closest("#map")) e.stopPropagation();   // a button outside the card does not even press
   }, true);
   W.addEventListener("click", function (e) {
-    if (!small() || !cur || !alive(cur) || !outside(e.target) || !(e.isTrusted || e._fcTest)) return;
+    if (!small() || !cur || !alive(cur) || !outside(e.target) || !e.isTrusted || !e.detail) return;   // only a real finger or mouse (detail 1+). fx.js clicks a hidden switch for the tick on an iPhone: WebKit calls that click trusted too
     if (down && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 8) return;   // the end of a mouse drag on the map
     e.stopPropagation(); e.preventDefault();
     var f = faceAt(e.clientX, e.clientY), b = f && f.b;
