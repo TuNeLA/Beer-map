@@ -26,11 +26,13 @@
 .pf-hero:has(.fig-w)>*{grid-column:1 / -1}
 .pf-hero:has(.fig-w)>.pf-top{display:contents}
 .pf-hero .pf-top>.fig-w{grid-column:1;grid-row:1 / span 2}
-.pf-hero .fig-w~.pf-who{grid-column:2;grid-row:1;padding-top:22px}
+.pf-hero .fig-w~.pf-who{grid-column:2;grid-row:1}   /* the name stands at the height of the hair: with the rank bar both columns end at the same line */
+.pf-hero .fig-w~.pf-who .pf-name{white-space:normal;overflow-wrap:anywhere}   /* a long name takes two lines, it is never cut */
 .pf-hero .fig-w~.pf-who .pf-town{margin:-6px 0 -4px}
 .pf-hero .fig-w~.pf-acct{grid-column:1 / -1;justify-self:start}
 #sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:2;grid-row:2;align-self:end;margin-top:0 !important;padding:0 !important}
 @media (max-width:379px){.pf-hero:has(.fig-w){grid-template-columns:112px minmax(0,1fr);column-gap:var(--sp-4)}.pf-hero .pf-av.av-pf.fig-w,.pf-hero .pf-av.av-pf.fig-w .av-pf-in{width:112px}}   /* a small phone: the name and its badge need the room */
+@media (max-width:339px){#sheet-body .pf-hero:has(.fig-w)>.pf-rank{grid-column:1 / -1;grid-row:auto}}   /* 320 px: a long rank stands below, in one line */
 /* people to start from */
 .fig-start{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fig-start b{font:600 var(--fs-16)/22px var(--ds-sans);color:var(--ds-text)}

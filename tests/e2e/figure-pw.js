@@ -1,6 +1,7 @@
 // figure-pw.js — lane figure (1 Jan 2027, owner: "customisable character and clothes"). Mocked Supabase, raster map (no token).
 // usage: node figure-pw.js <port> [parts, comma list] [wk = WebKit, the owner's phone: iPhone 13 Pro Max]      FIG_SHOTS=<name>: pictures go to out/ui1-shots/<nn>-<what>-<name>.png (default "after")
 //   profile  my profile: the whole person in the first frame, a tap = a wave (the arm moves, the face smiles, then as before), the pen = the editor
+//   words    the longest rank, its bar and a long name beside the person (390, 360, 320 px): nothing is cut or pushed out
 //   still    reduced motion: no animation; a tap shows the waving pose at once and goes back
 //   none     no character yet: a dashed person, six or more people to start from, a tap = the guide starts with that person
 //   friend   a friend's page: the whole person, a tap = a wave; a person with no saved character keeps the old circle
@@ -23,7 +24,7 @@ const K = { Anton: "aaaaaaaaaaaa", Oskar: "bbbbbbbbbbbb", Lisa: "cccccccccccc", 
 const N = Object.keys(K), person = (n) => ({ k: n === "Anton" ? "me" : K[n], name: n, is_me: n === "Anton", seed: "5e3a91c" + N.indexOf(n), a: FACE[n] || null, r: 5, md: ["m1"] });
 const member = (n, i) => ({ name: n, k: K[n], is_me: n === "Anton", beers: [4, 5, 3, 1, 0, 0][i], others: 0, other_kind: null, live: i < 4, total: 40, meriter: 9, rank: i + 1, home_town: "Ludvika", can_remove: false });
 const RPC = (o) => Object.assign({
-  my_avatar: () => ({ v: 1, spec: FACE.Anton, seed: "5e3a91c0", facts: { r: 8, mer: 103, m: ["m1", "krogrunda"], gf: true } }), set_my_avatar: (b) => ({ ok: true, spec: b.p_spec }),
+  my_avatar: () => ({ v: 1, spec: FACE.Anton, seed: "5e3a91c0", facts: { r: 8, mer: 103, m: ["m1", "krogrunda"], gf: true } }), set_my_avatar: (b) => ({ ok: true, spec: b.p_spec }), my_meriter: () => ({ v: 1, meriter: 103, tonight: 1, rank: "Löjtnant Lager" }),
   avatars_for: (b) => ({ v: 1, people: (b && b.p_group_id ? N : N.slice(0, 5)).map((n) => Object.assign(person(n), b && b.p_group_id ? { k: K[n] } : {})) }),
   group_status_v3: () => N.map(member), group_status_v2: () => N.map(member),
   group_now: () => ({ v: 1, now: ago(0), members: 6, out: N.slice(0, 4).map((n, i) => ({ name: n, i: n[0], place: i === 1 ? "La Parma Pub & Restaurang" : "Pitchers", bar_id: null, drinks: [4, 5, 3, 1][i], at: ago(10 + i), me: n === "Anton" })), last: { name: "Oskar", kind: "beer", place: "La Parma Pub & Restaurang", at: ago(4), me: false } }),
@@ -66,6 +67,19 @@ const parts = {
     ok("profile: a tap on the figure does not open the editor", await page.evaluate(() => !document.querySelector("#sheet-body .ave")));
     await js(page, ".pf-hero .av-pen"); await page.waitForSelector("#sheet-body .ave", { timeout: 5000 }).catch(() => {});
     ok("profile: the pen opens the editor", await page.evaluate(() => !!document.querySelector("#sheet-body .ave"))); noErr(page, "profile"); await ctx.close();
+  },
+  async words(b) {
+    if (OLD || WK) return;
+    for (const w of [390, 360, 320]) {
+      const { ctx, page } = await open(b, { vp: { width: w, height: 740 }, init: () => { try { localStorage.setItem("olnu.name", "Maximiliana von Överberg"); } catch (e) {} }, rpc: { my_meriter: () => ({ v: 1, meriter: 212, tonight: 1, rank: "Överstelöjtnant Ölback" }) } });
+      await page.evaluate(() => window.AVATAR.loadMe()); await prof(page); await shot(page, "01c-profile-long-words-" + w);
+      const g = await page.evaluate(() => { const q = (s) => document.querySelector(".pf-hero " + s), R = (e) => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), cut: e.scrollWidth - e.clientWidth }; };
+        const word = (() => { const t = q(".pf-rank-t>span:last-child"), n = t.firstChild, r = document.createRange(), i = n.data.indexOf(" "); r.setStart(n, 0); r.setEnd(n, i); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })();
+        return { hero: R(document.querySelector(".pf-hero")), plate: R(q(".fig-plate")), name: R(q(".pf-name")), rank: R(q(".pf-rank")), word, title: q(".pf-rank-t").textContent, grid: R(q(".pf-grid")), bar: !!q(".pf-rank .pf-bar") }; });
+      ok("words " + w + " px: the whole name can be read, no word of the rank is broken, nothing is pushed out", g.name.cut <= 1 && g.rank.cut <= 1 && g.hero.cut <= 1 && g.word === 1 && /Överstelöjtnant/.test(g.title) && g.bar, g);
+      ok("words " + w + " px: " + (w > 339 ? "the rank stands beside the person" : "the rank stands below the person") + ", the numbers start under both", (w > 339 ? g.rank.l >= g.plate.r + 8 && g.rank.b <= g.plate.b + 44 : g.rank.l <= g.plate.l + 2 && g.rank.t >= g.plate.b) && g.grid.t >= Math.max(g.plate.b, g.rank.b) - 1, g);
+      await ctx.close();
+    }
   },
   async still(b) {
     if (OLD) return;
