@@ -160,7 +160,22 @@
     p = p || personOf(name, me);
     if (p && p.a && W.AVATAR && W.AVATAR.svg) { var s = safe(function () { return W.AVATAR.svg(mood && PN.skalfx ? PN.skalfx.mood(p.a, mood) : p.a, { r: p.r, md: [] }); }, ""); if (s) return s; }
     var P = PN.pnav, nm = me ? myName() : name;
-    return '<i class="fc-ini' + (P && P.col ? " pnav-c" + P.col(nm) : "") + '">' + (W.U ? W.U.esc(P && P.initial ? P.initial(nm) : String(nm || "?").charAt(0).toUpperCase()) : "") + "</i>";
+    return '<i class="fc-ini' + (P && P.col ? " pnav-c" + P.col(nm) : "") + '" data-n="' + (W.U ? W.U.esc(nm) : "") + '"' + (me ? " data-me" : "") + ">" + (W.U ? W.U.esc(P && P.initial ? P.initial(nm) : String(nm || "?").charAt(0).toUpperCase()) : "") + "</i>";
+  }
+
+  // the characters can come after the card, the row or the marker (a push opens the card before anything is loaded): then the letter
+  // becomes the character. 10 s, twice a second, only while there is a letter on the screen (js/avatar.js has no event for "loaded")
+  var lateT = null;
+  function late(n) {
+    clearTimeout(lateT); var l = document.querySelectorAll("#sheet-body .fc-ini[data-n], .fc-mk .fc-ini[data-n]"), duo = false;
+    [].forEach.call(l, function (i) {
+      var me = i.hasAttribute("data-me"), nm = i.getAttribute("data-n"), p = !me && cur && cur.name === nm && cur.person && cur.person.a ? cur.person : personOf(nm, me);
+      if (!p || !p.a) return;
+      if (cur && cur.duo && cur.duo.contains(i)) duo = true;
+      i.outerHTML = faceHTML(nm, me, null, p);
+    });
+    if (duo && cur.duo.classList.contains("two") && PN.skalfx) PN.skalfx.rest(cur);
+    if (l.length && n > 0) lateT = setTimeout(function () { late(n - 1); }, 500);
   }
 
   /* ---------- the card ---------- */
@@ -208,7 +223,7 @@
     c.line = h("div", { class: "fc-line", "aria-live": "polite" }); box.appendChild(c.line); lineFill(c);
     c.ans = h("div", { class: "fc-ans" }); box.appendChild(c.ans); answers(c);
     if (c.top && c.top.parentNode) c.top.replaceWith(box); else v.page.insertBefore(box, v.page.firstChild);
-    c.top = box;
+    c.top = box; clearTimeout(lateT); lateT = setTimeout(function () { late(20); }, 250);
   }
   function stateOf(c) {
     var b = c.b;
@@ -262,6 +277,7 @@
     if (!d || !d.a) return;
     c.person = { a: d.a, r: d.r };
     if (!c.duo.classList.contains("two")) c.her.innerHTML = faceHTML(c.name, false, null, c.person);
+    late(20);
   }
   function known(c, d) {
     c.sure = !!d.known; c.can = !!d.dm && !c.o.noMsg;
@@ -616,7 +632,7 @@
 
   PN.friendCard = {
     open: open, boot: boot, focus: focus, act: act, route: route, quickOk: quickOk, top: top, step: function (d) { return step(d); }, pinTap: pinTap, onPoll: onPoll, person: person, known: known, bare: bare, mapOn: mapOn, mapOff: mapOff, swipe: swipe, cur: function () { return cur && alive(cur) ? cur : null; },
-    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, shortBar: shortBar, order: order, outList: outList, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, isFriendPin: isFriendPin, groupOf: groupOf,
+    pinOf: pinOf, ciOf: ciOf, keyFor: keyFor, plan: plan, lineOf: lineOf, shortBar: shortBar, order: order, outList: outList, comeText: comeText, zoomFor: zoomFor, faceHTML: faceHTML, late: function () { late(20); }, isFriendPin: isFriendPin, groupOf: groupOf,
     came: function (id) { came[String(id)] = 1; var c = cur; if (c && alive(c) && c.id === String(id)) comeMark(c); },
     say: function (t, kind, keep) { if (cur && alive(cur)) { say(cur, t, kind, keep); return true; } return false; },
     skalMark: function (st) { if (cur && alive(cur)) skalMark(cur, st); }, closed: function () { mapOff(); cur = null; }, EVENT: KEY

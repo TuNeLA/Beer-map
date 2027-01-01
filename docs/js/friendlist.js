@@ -107,6 +107,7 @@
     });
     head.appendChild(all); paintAll(all);
     sec.appendChild(head); sec.appendChild(ul); body.appendChild(sec);
+    setTimeout(F().late, 250);
     return sec;
   }
   // nobody is out: say it, and one way forward (tonight's answers of the gang). No network, or the last polls failed: we do not know who is

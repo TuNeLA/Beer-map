@@ -174,7 +174,7 @@ const said = async (page) => { await page.waitForFunction(() => { const b = docu
 const upTo = (page, f, ms, arg) => page.waitForFunction(f, arg, { timeout: ms, polling: 50 }).then(() => true, () => false);
 exports.push = async (b) => {
   // the poll needs 6 s: the card of the push stands long before it
-  let o = await open(b, { raw: true, hold: 6000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }), { ctx, page, errs, S } = o;
+  let o = await open(b, { raw: true, hold: 6000, avHold: 9000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }), { ctx, page, errs, S } = o;
   const early = await upTo(page, () => { const e = document.querySelector("#sheet-body .pc-page .fc-skal"); return !!e && e.getClientRects().length > 0 && !(window.PN && PN.s && PN.s.firstLoadDone); }, 20000);
   let c = await card(page); const t = await page.evaluate(() => Math.round(performance.now()));
   ok("a push: the card stands before the first poll (at " + t + " ms), with who, where and when", early && c.kind === "quick" && c.name === "Lisa" && /La Parma/.test(c.line) && !/Restaurang/.test(c.line) && /18:40/.test(c.line) && c.come, c);
@@ -184,6 +184,9 @@ exports.push = async (b) => {
   ok("a tap on Skål before the poll answers at once", /Skålat|Skickar/.test(c1.skal.txt) && c1.skal.dis, c1);
   await upTo(page, () => PN.s.firstLoadDone, 20000); await wait(page, 1600); c = await card(page);
   ok("after the poll: the true place, 'Skålat', the other friends at the side, the map at the friend", /La Parma/.test(c.line) && /sedan 18:/.test(c.line) && /Skålat/.test(c.skal.txt) && c.n === "1 av 5" && c.map && await page.evaluate(() => !!document.querySelector(".fc-pin")), c);
+  const ini = () => page.evaluate(() => [...document.querySelectorAll(".fc-top .fc-ini, .fc-mk .fc-ini")].map((e) => e.getAttribute("data-n")));
+  await upTo(page, () => !document.querySelector(".fc-top .fc-ini, .fc-mk .fc-ini"), 12000); const left = await ini();
+  ok("the characters come later than the card: every letter becomes the character (the card, the friend at the side, the map)", !left.length && await page.evaluate(() => !!document.querySelector(".fc-mk svg") && !!document.querySelector(".fc-her svg") && !!document.querySelector(".fc-next svg")), left);
   ok("one tap = one skål", skals(S).length === 1 && skals(S)[0][1] === "101", skals(S));
   ok("the record is used once: it is gone", await page.evaluate(() => caches.open("olnu-pending").then((c) => c.match("./__quick")).then((r) => !r)));
   ok("no page error", !errs.length, errs); await ctx.close();
@@ -219,16 +222,16 @@ exports.shots = async (b) => {
   let { ctx, page } = await open(b); await shot(page, "00-map");
   const f = await facePt(page, LP, 1); if (f) { await page.mouse.click(f.x, f.y); await wait(page, 2000); } await shot(page, "01-tap-face"); await close(page);
   await view(page, START, 16); await openFriend(page, 101); await wait(page, 1800); await shot(page, "02-friend-at-bar"); await close(page);
-  for (const [n, id, ll, z] of [["03-free-friend", 104, [60.1530, 15.1915], 16], ["04-only-town", 105, [60.1452, 15.1830], 14]]) {   // a tap on the friend's own pin
+  for (const [n, id, ll, z] of [["03-free-friend", 104, [60.1530, 15.1915], 16], ["04-only-town", 105, [60.1446, 15.1830], 16]]) {   // a tap on the friend's own pin
     await view(page, ll, z); const p = await pinPt(page, id); if (p) await page.mouse.click(p.x, p.y); await wait(page, 2200); await shot(page, n); await close(page);
   }
   await view(page, START, 16); await page.evaluate(() => PROFCARD.open({ fid: 19, name: "Nisse", live: false })); await wait(page, 2000); await shot(page, "05-at-home"); await close(page);
   await page.evaluate(() => ZONES.openOut()); await wait(page, 1800); await shot(page, "08-ute-nu");
-  await page.evaluate(() => { const a = document.querySelector(".fl-all"); if (a) a.click(); }); await wait(page, 1500); await shot(page, "10-all"); await close(page);
-  await view(page, START, 16); await noNet(ctx, page); await openFriend(page, 101); await wait(page, 2600); await shot(page, "06-no-network");
-  await tap(page, ".fc-skal"); await wait(page, 700); await shot(page, "06-no-network-tap", true); await ctx.close();
+  await page.evaluate(() => { const a = document.querySelector(".fl-all"); if (a) a.click(); }); await wait(page, 1500); await shot(page, "10-all"); await ctx.close();
+  let o = await open(b); await noNet(o.ctx, o.page); await openFriend(o.page, 101); await wait(o.page, 2600); await shot(o.page, "06-no-network");
+  await tap(o.page, ".fc-skal"); await wait(o.page, 900); await shot(o.page, "06-no-network-tap", true); await o.ctx.close();
   // a push on a slow net: the first answer of the server needs 9 s; the picture is taken 4 s after the tap on the push
-  let o = await open(b, { raw: true, hold: 9000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }); await wait(o.page, 4000); await shot(o.page, "07-push-4s");
+  o = await open(b, { raw: true, hold: 9000, q: "?focus=101", init: quick({ id: "101", who: "Lisa", place: "La Parma Pub & Restaurang", since: "18:40" }) }); await wait(o.page, 4000); await shot(o.page, "07-push-4s");
   await upTo(o.page, () => window.PN && PN.s && PN.s.firstLoadDone, 20000); await wait(o.page, 2500); await shot(o.page, "07-push-later", true); await o.ctx.close();
   // "Jag kommer" in a push, and no phone of Lisa gets notifications: what does the app say?
   o = await open(b, { raw: true, come: { sent: 0, failed: 0, reason: "no_subs" }, q: "?focus=101&act=coming", init: quick({ id: "101", who: "Lisa", place: "La Parma", since: "18:40" }) });
@@ -236,7 +239,7 @@ exports.shots = async (b) => {
 };
 /* The skål with a free friend, as a film strip. The answer of the server is held back until the last frame (a slow net: 1.5 s).
    The animations stop for each picture (Animation.setPlaybackRate 0), so a frame is exact also on a slow machine. */
-const FRAMES = [160, 270, 450, 720];
+const FRAMES = [160, 300, 450, 530];
 exports.film = async (b) => {
   let go; const gate = new Promise((r) => { go = r; });
   const { ctx, page } = await open(b, { skal: { gate } }); await view(page, [60.1530, 15.1915], 16);
