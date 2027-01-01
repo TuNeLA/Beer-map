@@ -317,11 +317,13 @@
     var q = U.ls.getJSON(OTHERQ_KEY, null);
     return q && q.at && q.kind && Date.now() - (+q.at) < OTHERQ_MAX_MS && isFinite(q.lat) && isFinite(q.lng) ? q : null;
   }
-  // h = a drink of js/drinks.js that could not be sent. Its place keeps the rule of the tap (home area, rough GPS, Spökläge = never exact).
-  function keepOther(h) {
-    if (otherQueued()) return false;
-    U.ls.setJSON(OTHERQ_KEY, { at: h.at, kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise && !h.ghost, ghost: !!h.ghost });
-    return true;
+  function queueOther(kind) {
+    if (otherQueued()) { A.toast(t("otherQueued"), { ms: 6000 }); return; }
+    A.getPosition().then(function (pos) {
+      U.ls.setJSON(OTHERQ_KEY, { at: Date.now(), kind: kind, lat: pos.coords.latitude, lng: pos.coords.longitude });
+      A.toast(t("otherQueued"), { ms: 6000 });
+      window.FX.vibrate(20);
+    }, A.locError);
   }
   function flushOtherQueue() {
     var q = U.ls.getJSON(OTHERQ_KEY, null);
@@ -330,9 +332,9 @@
     if (otherBusy || !A.authed() || navigator.onLine === false) return;   // the next poll tries again
     U.ls.del(OTHERQ_KEY);
     if (otherLeft() > 0) return;   // a drink in the last 10 min wins (the server's rule)
-    postOther(q.kind, { coords: { latitude: +q.lat, longitude: +q.lng }, precise: q.precise === true, ghost: !!q.ghost });
+    postOther(q.kind, { coords: { latitude: +q.lat, longitude: +q.lng } });
   }
-  // Since 1 Jan 2027 a tap goes through js/drinks.js. postOther() below sends only a drink from the offline queue (fixedPos).
+  // Since 1 Jan 2027 a tap goes through js/drinks.js (take). postOther() and the queue above only send what an older version kept.
   var otherPend = null;
   function otherSayClear() { var p = otherPend; otherPend = null; if (p && p.parentNode) p.remove(); try { A.toastClear("other-pend"); } catch (e) {} }
   function otherSay(text, opts) {
@@ -357,7 +359,7 @@
   }
   function postOther(kind, fixedPos) {
     if (otherBusy) return;
-    if (!fixedPos) return;   // a tap = js/drinks.js take()
+    if (!fixedPos && navigator.onLine === false) { queueOther(kind); return; }
     if (!A.authed()) { A.toast(t("connecting")); return; }
     otherBusy = true; otherBusyAt = Date.now();
     window.FX.unlock(); window.FX.vibrate(20);
@@ -373,7 +375,7 @@
     }
     applyOther();
     (fixedPos ? Promise.resolve(fixedPos) : A.getPosition()).then(function (pos) {
-      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: fixedPos ? fixedPos.precise === true : false };   // no rule kept = an area, never exact
+      var prm = { p_kind: kind, p_lat: pos.coords.latitude, p_lng: pos.coords.longitude, p_precise: A.prec() === "exact" };
       // post_other_v2 knows grogg/bubbel (0022). Old server: fall back to post_other ("annat" for the new kinds).
       return A.rpc("post_other_v2", prm).then(function (r) {
         if (r.error && U.missing(r.error)) {
@@ -423,7 +425,7 @@
         if (total > 0 && total % 4 === 0) toastLater(pick(t("water")), { cls: "water", ms: 7000,
           action: MED() && MED().on() ? { label: I.lang === "en" ? "💧 Done" : "💧 Druckit vatten", fn: function () { MED().waterTaken(); } } : null }, 2600);
         if (MED() && MED().noteBeer) MED().noteBeer();
-        if (ghostOn() || (fixedPos && fixedPos.ghost)) { toastLater(t("ghostToast"), {}, 1500); A.rpc("stop_beer").then(function () { A.refresh(); }); }
+        if (ghostOn()) { toastLater(t("ghostToast"), {}, 1500); A.rpc("stop_beer").then(function () { A.refresh(); }); }
         var la = isFinite(d.lat) ? +d.lat : pos.coords.latitude, ln = isFinite(d.lng) ? +d.lng : pos.coords.longitude;
         A.setLastLoc(la, ln); A.map.setView([la, ln], Math.max(A.map.getZoom(), 15));
         A.refresh();
@@ -444,8 +446,8 @@
   window.EXTRAS = {
     ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML, postSoft: postSoft,   // postSoft: sweepC2, the "glass of water" on the 5/10/15 care card
     otherTonight: function () { try { return getLog().others | 0; } catch (e) { return 0; } },
-    // js/drinks.js: the 10-minute clock, the small button, tonight's log and the offline queue of Annat
-    _other: { left: otherLeft, set: function (end) { if (end > Date.now()) U.ls.set(OTHER_CD_KEY, String(Math.round(end))); else U.ls.del(OTHER_CD_KEY); }, paint: applyOther, keep: keepOther,
+    // js/drinks.js: the 10-minute clock, the small button and tonight's log of Annat
+    _other: { left: otherLeft, set: function (end) { if (end > Date.now()) U.ls.set(OTHER_CD_KEY, String(Math.round(end))); else U.ls.del(OTHER_CD_KEY); }, paint: applyOther,
       gone: function () { otherMissing = true; applyOther(); }, log: function (n) { var l = getLog(); l.others = Math.max((l.others | 0) + 1, n | 0); saveLog(l); } },
 
     init: function (api) {

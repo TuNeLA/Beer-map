@@ -19,6 +19,9 @@ test("a cider: the number at the tap, nothing is sent for 5 s, then exactly one 
   assert.equal(w.count.at(-1), "ok 3"); assert.equal(w.W.DRINKS.held(), 0); assert.equal(w.toasts.length, 0, "the number is the answer, as for ÖL!");
   await w.go(60000); assert.equal(w.n("post_other_v2"), 1);
 });
+test("who starts the night with a cider gets 'Vem är du ute med?' too (it came only after a beer)", async () => {
+  const w = world(), asked = []; w.W.FIRSTNIGHT = { want: (n) => { asked.push(n); return n === 1; }, show: () => asked.push("card") }; w.W.DRINKS.take("cider"); await w.go(6000); assert.deepEqual(asked, [1, "card"]);
+});
 test("'Ångra' at 4 s: nothing was ever sent, the number, the clock and my order go back, one calm line", async () => {
   const w = world({ beers: 2, ls: { "olnu.kinds": JSON.stringify({ c: { vin: 2 }, last: "vin", at: Date.parse("2026-11-13T19:00:00Z") }) } }); w.W.DRINKS.take("cider"); await w.go(4000);
   assert.ok(w.W.EXTRAS._other.left() > 600000); assert.equal(w.W.DRINKS.undo(), true); await w.go(60000);
@@ -47,8 +50,17 @@ test("killed in the 5 s: sent at the next start of the same night, but not when 
   const c = world({ ls: { "olnu.otherHold": JSON.stringify(sent) }, others: 1 }); c.W.DRINKS.onPoll(); await c.go(9000); assert.equal(c.n("post_other_v2"), 0);
   const d = world({ ls: kept, now: "2026-11-14T20:00:00Z" }); d.W.DRINKS.onPoll(); await d.go(9000); assert.equal(d.n("post_other_v2"), 0, "never into the next night");
 });
-test("no signal: the drink is kept, the number goes back, the text says so; a refusal by the 10-minute rule gives the time", async () => {
-  const w = world({ server: () => "down" }); w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.kept.kind, "cider"); assert.equal(w.toasts.at(-1), "Ingen täckning. Drycken är sparad och skickas sen."); assert.equal(w.count.at(-1), "settle");
+test("no signal: the drink is kept, the number goes back, the text says so, and it goes out after the next good poll, one time", async () => {
+  let net = false; const w = world({ server: (fn, a, w) => { if (!net) return "down"; w.others++; return { data: { accepted: true, beer_count: 0, other_count: w.others, drinks: w.others } }; } });
+  w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.toasts.at(-1), "Ingen täckning. Drycken är sparad och skickas sen."); assert.equal(w.count.at(-1), "settle"); assert.equal(w.W.DRINKS.held(), 0);
+  assert.equal(w.W.DRINKS.take("vin"), false, "one drink waits already, it is not overwritten"); net = true; w.W.DRINKS.onPoll(); await w.go(1000); assert.equal(w.others, 1); w.W.DRINKS.onPoll(); await w.go(20000); assert.equal(w.others, 1);
+});
+test("no signal with the one queue of lane offline: the drink goes in there, also from a cellar with no GPS; the clock counts from the tap", async () => {
+  const w = world({ outbox: true }); w.offline = true; w.W.FASTPOS = { fresh: () => null, forTap: () => new Promise(() => {}) }; w.W.DRINKS.take("cider"); assert.equal(w.count.length, 1); await w.go(5100);
+  assert.equal(w.box.length, 1); assert.equal(w.box[0].kind, "cider"); assert.equal(w.box[0].noPlace, true); assert.equal(w.box[0].sentAt, 0); assert.equal(w.toasts.at(-1), "Drycken är sparad."); assert.ok(w.W.EXTRAS._other.left() > 590000); await w.go(60000); assert.equal(w.box.length, 1);
+  const s = world({ outbox: true, server: () => "down" }); s.W.DRINKS.take("vin"); await s.go(6000); assert.ok(s.box[0].sentAt > 0, "it went out and got no answer: the queue looks it up first");
+});
+test("a refusal by the 10-minute rule gives the time", async () => {
   const r = world({ server: () => ({ data: { accepted: false, wait_seconds: 300 } }) }); r.W.DRINKS.take("cider"); await r.go(6000); assert.equal(r.toasts.at(-1), "Paus. 5:00 kvar."); assert.equal(Math.round(r.W.EXTRAS._other.left() / 1000) >= 298, true);
 });
 test("the place rule of ÖL! holds for every drink: a rough or home place is never exact; Spökläge sends an area and takes the pin away", async () => {
@@ -103,7 +115,7 @@ test("who wins: driver > my button > my beer > ÖL!", () => {
 test("CIDER!: one press = one cider, no beer; 'Ångra' stands on the big button; then the pause answers, it logs nothing", async () => {
   const w = world(); w.W.MAINKIND.choose("cider"); assert.equal(await w.press(), true, "app-beer.js never sees the press"); assert.equal(w.pressed, 1, "the same feeling as ÖL!"); await w.go(1000);
   assert.ok(w.W.MAINKIND.face().undo); assert.equal(w.W.MAINKIND.face().undo.the, "cidern"); assert.equal(w.W.DRINKS.undoOf("annat"), null); await w.go(5000); assert.equal(w.n("post_other_v2"), 1); assert.equal(w.n("post_beer_v2"), 0);
-  assert.ok(w.W.MAINKIND.face().left > 590000); await w.press(); assert.match(w.toasts.at(-1), /^Paus\. 9:5\d kvar\./); await w.go(8000); assert.equal(w.n("post_other_v2"), 1);
+  assert.ok(w.W.MAINKIND.face().left > 590000); await w.press(); assert.match(w.toasts.at(-1), /^Paus till \d\d:\d\d\./); await w.go(8000); assert.equal(w.n("post_other_v2"), 1);
 });
 test("0,0! and LÄSK!: no pause, never alcohol; the first press of the night asks for the place and a picked bar checks me in", async () => {
   const w = world(); w.spot = { lat: 1, lng: 2, precise: true, _ciBar: { id: "p" }, _ciPick: true }; w.W.MAINKIND.choose("ol0"); await w.press(); await w.go(30000);
@@ -124,9 +136,9 @@ test("the sheet: my last choice first, then equal tiles; my own use orders them;
 });
 
 /* ---------- the pause ---------- */
-test("a tap on the clock: one line with the time in it and water as its button; the line counts along; no drink is logged", async () => {
-  const w = world(); w.btn.classList.add("cooldown"); w.beerLeft = 462000; assert.equal(await w.press(), true); assert.equal(w.toasts.length, 1); assert.match(w.toasts[0], /^Paus\. 7:42 kvar\./); assert.equal(w.last.id, "wait"); assert.equal(w.last.action.label, "Ett glas vatten");
-  await w.go(3000); assert.match(w.toast.querySelector("span").textContent, /^Paus\. 7:39 kvar\./); assert.equal(w.calls.length, 0);
+test("a tap on the clock: one line with the time in it and water as its button; no drink is logged", async () => {
+  const w = world(); w.btn.classList.add("cooldown"); w.beerLeft = 462000; assert.equal(await w.press(), true); assert.equal(w.toasts.length, 1); assert.match(w.toasts[0], /^Paus till 20:07\./); assert.equal(w.last.id, "wait"); assert.equal(w.last.action.label, "Ett glas vatten");
+  await w.press(); assert.equal(w.last.id, "wait", "a new tap = the same line again"); await w.go(3000); assert.equal(w.calls.length, 0);
   w.last.action.fn(); assert.equal(w.toasts.at(-1), "Vatten loggat · 1 glas ikväll"); await w.go(6000); assert.deepEqual(w.calls.map((c) => c[0]), ["post_soft"]);
 });
 test("water pours into the glass of this pause only, and goes with 'Ångra'", async () => {

@@ -59,7 +59,7 @@
   function api() { if (A) return A; try { return W.PNDS && W.PNDS._A ? W.PNDS._A() : null; } catch (e) { return null; } }
   function X() { return W.EXTRAS && W.EXTRAS._other; }   // the clock and the small button of Annat (js/extras.js)
   function night(ms) { return +U.next5am(new Date(ms || Date.now())); }
-  function offline() { return navigator.onLine === false; }
+  function offline() { return W.X8 && W.X8.off ? !!W.X8.off() : navigator.onLine === false; }   // lane offline: the phone's flag can be wrong
   function store() { return !!W.OLNU_STORE; }
   function toast(s, o) { return PN.toast(s, o || {}); }
   function me() { return PN.s.meState; }
@@ -101,7 +101,7 @@
   /* ---------- drinks with alcohol: 5 s on the phone, then the server ---------- */
   function spot() {
     var gp = function () { return PN.getPosition(); };
-    return (W.FASTPOS && W.FASTPOS.forTap ? W.FASTPOS.forTap(gp) : gp()).then(PN.askWhere);
+    return (W.FASTPOS && W.FASTPOS.forTap ? W.FASTPOS.forTap(gp) : gp()).then(function (pos) { return PN.askWhere(pos, offline()); });   // true = no question (no net)
   }
   // kind: one of ALC. o.via "main" = my big button (then "Ångra" stands there), else the small button.
   function take(kind, o) {
@@ -109,11 +109,12 @@
     if (hold || ALC.indexOf(kind) < 0 || !PN.LIVE) return false;
     if (!PN.s.authed) { toast(I.t("connecting"), { id: "auth" }); PN.signIn().then(function () { if (PN.s.authed) take(kind, o); }); return true; }
     if (X().left() > 0) { toast(I.t("otherWait", U.mmss(X().left())), { id: "wait" }); return false; }
+    if (!W.OUTBOX && U.ls.getJSON(HKEY, null)) { toast(I.t("otherQueued"), { id: "dk", ms: 6000 }); return false; }   // one drink waits for the net already
     try { W.FX.unlock(); } catch (e) {}
     if (o.via !== "main") buzz(20);
     // A fresh position = the place is known in an instant: "Var dricker du?" (if it comes) is first, then the number, as for ÖL!.
     // No fresh position (GPS can take seconds): the number comes at the tap and the place behind it (owner 14 Nov: "immediate").
-    var F = W.FASTPOS, now = !!(F && F.fresh && !F.fresh()), h = now ? start(kind, o, null) : (hold = { kind: kind, via: o.via || "annat", at: 0 });   // from here no second drink can start
+    var F = W.FASTPOS, now = offline() || !!(F && F.fresh && !F.fresh()), h = now ? start(kind, o, null) : (hold = { kind: kind, via: o.via || "annat", at: 0 });   // from here no second drink can start
     var off = function (say1) { if (hold !== h) return; drop(); if (now) back(h); else repaint(); say1(); };
     spot().then(function (s) {
       if (hold !== h) return;   // "Ångra" was faster than the GPS
@@ -181,19 +182,20 @@
   function deliver(hidden) {
     var h = hold; if (!h || !h.at || h.sent) return;
     clearTimeout(holdT);
+    if (offline() && (W.OUTBOX || h.lat != null)) { clearInterval(tickT); keep(h); return; }   // a cellar: saved on the phone, with no place when the GPS has none
     if (h.lat == null) { h.due = true; h.until = 0; repaint(); return; }   // the GPS is slower than 5 s: it goes when the place is known
     clearInterval(tickT); h.sent = Date.now(); save(); repaint();
-    if (offline()) { keep(h); return; }
     (hidden ? raw("post_other_v2", args(h)) : post(h)).then(function (r) { answer(h, r || {}); }, function () { answer(h, { error: { message: "network" } }); })
       .catch(function () { drop(); repaint(); });
   }
-  // no signal: the outbox (js/x8.js) when it takes a kind (lane offline), else the small queue of extras.js
+  // No signal. With lane offline: the one queue for drinks (js/outbox.js: all of them, until 05:00, never twice). Without it: this one drink
+  // stays under HKEY and resume() sends it after the next good poll.
   function keep(h) {
-    var ok = false;
-    try { if (W.X8 && W.X8.add.length >= 6) ok = !!W.X8.add({ lat: h.lat, lng: h.lng, precise: h.precise, home: h.home }, h.ghost, h.at, h.at, h.kind, h.oc).ok; } catch (e) {}
-    try { if (!ok) ok = X().keep(h); } catch (e) {}
+    var r = null; if (W.OUTBOX) r = W.OUTBOX.add({ kind: h.kind, lat: h.lat, lng: h.lng, precise: h.precise, home: h.home, noPlace: h.lat == null, ghost: h.ghost, at: h.at, sentAt: h.sent || 0 });
     drop(); back(h); used(h.kind);
-    toast(ok ? I.t("otherQueued") : I.t("postFail"), ok ? { ms: 6000, id: "dk" } : { err: true });
+    if (r) { if (r.ok) X().set(h.at + OTHER_MS); toast(r.text || I.t("postFail"), { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }); repaint(); return; }
+    U.ls.setJSON(HKEY, h);
+    toast(I.t("otherQueued"), { ms: 6000, id: "dk" });
   }
   function answer(h, r) {
     if (hold !== h) return;
@@ -230,6 +232,8 @@
     else if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
+    // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)
+    try { var FN = W.FIRSTNIGHT; if (!big && FN && FN.want(total, { big: big, ghost: h.ghost })) FN.show({}); } catch (e) {}
   }
   // a drink from before the app was killed: sent now, when the server does not have it (my other_count did not grow)
   function resume() {

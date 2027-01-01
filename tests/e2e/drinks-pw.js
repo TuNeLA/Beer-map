@@ -153,8 +153,7 @@ const P = {
     const f1 = g.fill; await clock(page, 30000); await wait(page, 200); const f2 = (await big(page)).fill; await shot(page, "21-paus-slut", DOCK);
     ok("wait: the glass stands still (same level at 7:42 and at 0:30), no rising bubbles", f1 === f2 && f1 === "62%" && g.bub === "none", { f1, f2, bub: g.bub });
     await clock(page, 462000); await wait(page, 200); await page.click("#btn-beer", { timeout: 3000 }).catch(() => {}); await wait(page, 500); let t = await toasts(page); await shot(page, "22-paus-tryck");
-    ok("wait: a tap gives ONE line: the time in the text, water as the button", t.length === 1 && /^Paus\. 7:4\d kvar\..*Ett glas vatten$/.test(t[0]) && calls.length === 0, { t, calls });
-    await wait(page, 2100); ok("wait: the line counts along", /^Paus\. 7:(3\d|4[01])/.test((await toasts(page))[0] || ""), await toasts(page));
+    ok("wait: a tap gives ONE line: the time in the text, water as the button", t.length === 1 && /^Paus till \d\d:\d\d\..*Ett glas vatten$/.test(t[0]) && calls.length === 0, { t, calls });
     for (let i = 0; i < 4; i++) await page.click("#btn-beer", { timeout: 1000 }).catch(() => {}); await wait(page, 200); ok("wait: 4 angry taps = still one line, nothing logged", (await toasts(page)).length === 1 && calls.length === 0, { t: await toasts(page), calls });
     await js(page, "#toasts .toast button"); const film = []; if (SHOTS) for (const ms of [0, 90, 90, 120, 150]) { await wait(page, ms); film.push((await page.screenshot({ clip: { x: 120, y: 690, width: 150, height: 150 } })).toString("base64")); }
     await wait(page, 700); g = await big(page); t = await toasts(page); await shot(page, "23-paus-vatten"); await shot(page, "24-paus-vatten-nara", DOCK);
