@@ -41,7 +41,7 @@
       reauthText: "Appen kan inte nå ditt konto. Om du fortsätter får du ett nytt, tomt konto och tappar dina grupper och din statistik. Har du en flyttkod från en annan app/telefon? Klistra in den i stället.",
       reauthNew: "Fortsätt med nytt konto", reauthFlytt: "📥 Jag har en flyttkod", reauthRetry: "🔄 Försök igen",
       // 18+
-      ageTitle: "En sak till", ageText: "PintsNow är en app för kvällar ute med kompisar. Den är bara för dig som är 18 år eller äldre.",
+      ageTitle: "En sak till", ageText: "PintsNow är en app för kvällar ute med kompisar. Vi frågar en gång, sedan aldrig mer.",
       // Privacy page (SAFE 2026-11-07: must be true – e-mail login, Swish, speed data, retention, processors, contact)
       privBtn: "🔒 Integritet", privTitle: "🔒 Integritet",
       privIntro: "Kort och ärligt: vad PintsNow sparar, varför, vem som ser det och hur länge. PintsNow drivs av en privatperson i Ludvika (Anton Larsson, TuNeLA).",

@@ -2,7 +2,7 @@
    window.SAFETY. Hooks reach it through window.PRIVACY (js/v14.js forwards init / onAuthed / settingsSheet), so the
    app.js mods() list is not touched. Server: migrations 0205–0211 (a missing RPC = that part is off, no error).
    What it does:
-   - 🔞 Age gate: birth-year picker (intro + a one-time sheet for existing users). The server keeps only age_ok + date.
+   - 🔞 Age gate: birth year, four digits + one button (intro + a one-time sheet for existing users). The server keeps only age_ok + date.
    - 📜 Regler: accepted once before the first post (chat, photo, voice, event, invite, offer …). Own overlay, so the
      open chat sheet stays. The post goes on after "Jag godkänner".
    - 🚩 Anmäl / 🚫 Blockera: added to the chat long-press menu (text, photo), a long-press on voice clips, the
@@ -65,63 +65,93 @@
     if (!opts.hard) ovEl.addEventListener("click", function (e) { if (e.target === ovEl) { closeOverlay(); if (opts.onCancel) opts.onCancel(); } });
     document.body.appendChild(ovEl);
     build(card);
-    var f = card.querySelector("button, select, input"); if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+    var f = opts.calm ? card : card.querySelector("button, select, input"); if (opts.calm) card.tabIndex = -1;   // calm: no keyboard over a sheet that nobody asked for
+    if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
     return card;
   }
   function closeOverlay() { if (ovEl && ovEl.parentNode) ovEl.parentNode.removeChild(ovEl); ovEl = null; }
 
   /* ---------- 🔞 age ---------- */
   function thisYear() { try { return +new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm", year: "numeric" }).format(new Date()); } catch (e) { return new Date().getFullYear(); } }
-  // The widget drives a hidden checkbox (the intro's old "Jag är 18" box), so app.js keeps its own flow.
-  function ageWidget(cb) {
-    var Y = thisYear(), box = h("div", { class: "sf-age" });
-    var sel = h("select", { class: "sf-age-sel", id: "sf-age-year", "aria-label": "Födelseår" });
-    sel.appendChild(h("option", { value: "", text: "Välj år" }));
-    sel.appendChild(h("option", { value: String(Y - 17), text: (Y - 17) + " eller senare" }));   // polishB P3-1: an 18+ app lists (year − 18) and older; younger = this one choice (the under-18 path)
-    for (var y = Y - 18; y >= 1930; y--) sel.appendChild(h("option", { value: String(y), text: String(y) }));
-    var bday = h("div", { class: "sf-age-bd", hidden: true }, [
-      h("span", { text: "Har du fyllt år i år?" }),
-      h("button", { type: "button", class: "btn btn-small", "data-bd": "1", text: "Ja" }),
-      h("button", { type: "button", class: "btn btn-small", "data-bd": "0", text: "Nej, inte än" })
+  function L(sv, en) { return window.I18N && window.I18N.lang === "en" ? en : sv; }
+  /* Four digits and ONE button (lane groupslib, 1 Jan 2027; research T15-trust 1.5). Before: a long list whose first choice was
+     "2010 eller senare", under it "18 år eller äldre" (each child saw the right answer), and one tap on a wrong row closed the app for 24 hours.
+     Now: one real field (the number keyboard comes up), drawn as four boxes. Nothing decides before the button, and the limit
+     is not on the screen before the answer. The server check is the same as before (set_age_ok).
+     The button is the page's own amber button right after the widget (intro, age card, invite page, the one-time sheet). It is grey but
+     alive until there are four digits. No button there (Öppen ikväll) = the widget brings one. cb = the hidden answer that the page reads. */
+  // what the button does: "short" | "check" | "ask" | "in" | "out". had = the birthday this year (null = not asked yet), Y = this year
+  function ageStep(txt, had, Y) {
+    if (!/^[0-9]{4}$/.test(String(txt))) return "short";
+    var d = Y - txt; if (+txt < 1920 || d <= 0) return "check";
+    return d === 18 && had == null ? "ask" : d > 18 || (d === 18 && had) ? "in" : "out";
+  }
+  function ageWidget(cb, go) {
+    var Y = thisYear(), had = null, pane = null, box = h("div", { class: "sf-age" });
+    var inp = h("input", { class: "sf-age-in", id: "sf-age-year", type: "text", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "bday-year", enterkeyhint: "go", "aria-describedby": "sf-age-msg sf-age-note" });
+    var cells = [0, 1, 2, 3].map(function () { return h("i", { "aria-hidden": "true" }); });
+    var bday = h("div", { class: "sf-age-bd", role: "group", "aria-labelledby": "sf-age-bq", hidden: true }, [
+      h("span", { id: "sf-age-bq", text: L("Har du fyllt år i år?", "Have you had your birthday this year?") }),
+      h("button", { type: "button", class: "btn", "data-bd": "1", text: L("Ja", "Yes") }),
+      h("button", { type: "button", class: "btn", "data-bd": "0", text: L("Nej, inte än", "Not yet") })
     ]);
-    var msg = h("p", { class: "sf-age-msg", "aria-live": "polite" });
-    box.appendChild(h("label", { class: "sf-age-l", for: "sf-age-year", text: "Vilket år är du född?" }));
-    box.appendChild(sel); box.appendChild(bday); box.appendChild(msg);
-    box.appendChild(h("p", { class: "sf-age-note muted", text: "Vi sparar bara att du är 18 år eller äldre, inte födelseåret." }));
+    var msg = h("p", { class: "sf-age-msg", id: "sf-age-msg", role: "status", "aria-live": "polite" });
+    var note = h("p", { class: "sf-age-note muted", id: "sf-age-note", text: L("Vi sparar inte året.", "We do not save the year.") });
+    [h("label", { class: "sf-age-l", for: "sf-age-year", text: L("Vilket år är du född?", "What year were you born?") }), h("div", { class: "sf-yr" }, cells.concat([inp])), bday, msg, note].forEach(function (x) { box.appendChild(x); });
     function set(ok) { if (cb) { cb.checked = !!ok; cb.dispatchEvent(new Event("change")); } }
-    function decide(year, had) {
-      var d = Y - year;
-      if (d === 18 && had == null) { bday.hidden = false; msg.textContent = ""; set(false); return; }
-      var ok = d > 18 || (d === 18 && had);
-      bday.hidden = d !== 18;
-      if (ok) {
-        msg.className = "sf-age-msg ok"; msg.innerHTML = icT("check", "Välkommen in.");
-        ls(AGE_KEY, "1"); ls(AGE_NO, null); ls(AGE_ANS, "1");
-        pend(JSON.stringify({ y: year, b: d === 18 ? !!had : null }));
-        set(true);
-        flushAge();
-      } else {
-        msg.className = "sf-age-msg no"; msg.textContent = "";
-        ls(AGE_NO, String(Date.now())); ls(AGE_KEY, null);
-        pend(JSON.stringify({ y: year, b: d === 18 ? !!had : null }));
-        set(false);
-        flushAge();
-        setTimeout(showUnder18, 150);
-      }
+    function say(text, cls) { msg.className = "sf-age-msg" + (cls ? " " + cls : ""); msg.textContent = text || ""; box.classList.toggle("miss", cls === "miss"); }
+    function ask(on) { bday.hidden = !on; if (go) go.classList.toggle("sf-off", on); }   // while the question is open its two buttons are the only ones
+    function paint() {
+      var v = inp.value; cells.forEach(function (c, i) { c.textContent = v.charAt(i); c.className = i < v.length ? "on" : i === v.length ? "cur" : ""; });
+      if (go) { go.disabled = false; go.classList.add("sf-need"); go.setAttribute("aria-disabled", String(v.length !== 4)); }
     }
-    sel.addEventListener("change", function () { if (sel.value) decide(+sel.value, null); else set(false); });
-    bday.addEventListener("click", function (e) { var b = e.target.closest("[data-bd]"); if (b && sel.value) decide(+sel.value, b.getAttribute("data-bd") === "1"); });
+    function keep() { pend(JSON.stringify({ y: +inp.value, b: Y - inp.value === 18 ? !!had : null })); }
+    // the button. true = yes: the page goes on with the same tap
+    function press() {
+      var s = ageStep(inp.value, had, Y);
+      if (s === "in") {
+        say("", "ok"); msg.innerHTML = icT("check", L("Välkommen in.", "Come in."));
+        ls(AGE_KEY, "1"); ls(AGE_NO, null); ls(AGE_ANS, "1"); keep(); set(true); flushAge(); return true;
+      }
+      if (s === "out") { say(""); ls(AGE_NO, String(Date.now())); ls(AGE_KEY, null); keep(); set(false); flushAge(); showUnder18(); return false; }
+      if (s === "ask") { say(""); ask(true); return false; }
+      say(s === "check" ? L("Kolla året.", "Check the year.") : L("Skriv året med fyra siffror.", "Write the year with four digits."), "miss");
+      try { inp.focus(); } catch (e) {}
+      return false;
+    }
+    function tap(e) {   // before the page's own handler
+      if (!box.isConnected) { pane.removeEventListener("click", tap, true); return; }
+      if (!go.contains(e.target) || (cb && cb.checked) || press()) return;
+      e.preventDefault(); e.stopPropagation();
+    }
+    function link() {   // the page puts its button after the widget in the same step
+      var n = box.nextElementSibling; if (!go && n && n.tagName === "BUTTON") go = n;
+      if (!go) { go = h("button", { type: "button", class: "btn btn-amber btn-block sf-age-go", text: L("Fortsätt", "Continue") }); box.appendChild(go); }
+      pane = go.parentNode; pane.addEventListener("click", tap, true); paint();
+    }
+    inp.addEventListener("input", function () {
+      var v = inp.value.replace(/[^0-9]/g, "").slice(0, 4); if (v !== inp.value) inp.value = v;
+      had = null; ask(false); say(""); if (cb && cb.checked) set(false); paint();
+      if (v.length === 4 && document.activeElement === inp && go) { inp.blur(); try { go.focus({ preventScroll: true }); } catch (e) {} }   // the keyboard goes, the button is free. It waits for the tap
+    });
+    inp.addEventListener("focus", function () { setTimeout(function () { try { if (inp.value.length === 4) inp.select(); else inp.setSelectionRange(4, 4); } catch (e) {} }, 0); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && go) { e.preventDefault(); go.click(); } });
+    bday.addEventListener("click", function (e) { var b = e.target.closest("[data-bd]"); if (!b) return; had = b.getAttribute("data-bd") === "1"; if (press()) { ask(false); go.click(); } });
     if (cb) { cb.checked = false; cb.hidden = true; }
+    paint(); Promise.resolve().then(link);
     return box;
   }
   function under18() { var t = +ls(AGE_NO) || 0; return t > 0 && Date.now() - t < 24 * 3600e3; }
+  // a kind page: no blame, no hint how to come in, no word about the 24 hours
+  var JUICE = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 17h20v22a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z"/><path d="M13 17l4-6h12l4 6M26 11l2.5-7H35M18 31a5 5 0 0 1 10 0 5 5 0 0 1-10 0z"/><path d="M23 26v-2.5c0-1 .7-1.7 2-2"/></svg>';
   function showUnder18() {
     overlay(function (c) {
-      c.appendChild(h("div", { class: "sf-big", text: "🧃" }));
-      c.appendChild(h("h2", { text: "Du behöver vara 18 år" }));
-      c.appendChild(h("p", { text: "PintsNow är bara för dig som har fyllt 18. Välkommen tillbaka när du har fyllt 18." }));
-      c.appendChild(h("p", { class: "muted", text: "Valde du fel år? Du kan försöka igen i morgon." }));
-    }, { hard: true, block: true, label: "Bara 18+" });
+      c.classList.add("sf-kind");
+      c.appendChild(h("div", { class: "sf-tile", html: JUICE }));
+      c.appendChild(h("h2", { text: L("PintsNow är för vuxna", "PintsNow is for adults") }));
+      c.appendChild(h("p", { text: L("Vi ses när du har fyllt 18.", "See you when you are 18.") }));
+      c.appendChild(h("p", { class: "muted", html: esc(L("Blev det fel? Mejla ", "Was it a mistake? Mail ")) + '<a href="mailto:' + SUPPORT + '">' + SUPPORT + "</a>." }));
+    }, { hard: true, block: true, label: L("PintsNow är för vuxna", "PintsNow is for adults") });
   }
   // Send a pending answer (from the intro or the sheet) once there is a session. The year is then forgotten.
   var ageBusy = false;
@@ -158,15 +188,14 @@
   function askAgeOnce() {
     overlay(function (c) {
       var cb = h("input", { type: "checkbox", hidden: true });
-      var go = h("button", { type: "button", class: "btn btn-amber btn-block", disabled: true, text: "Kör!" });
-      cb.addEventListener("change", function () { go.disabled = !cb.checked; });
+      var go = h("button", { type: "button", class: "btn btn-amber btn-block", text: L("Kör!", "Let's go!") });
       go.addEventListener("click", function () { if (cb.checked) closeOverlay(); });
-      c.appendChild(h("div", { class: "sf-big", text: "🎂" }));
-      c.appendChild(h("h2", { text: "En snabb kontroll" }));
-      c.appendChild(h("p", { text: "Appbutikerna kräver att vi frågar en gång. Svara, så behöver vi inte fråga igen." }));
-      c.appendChild(ageWidget(cb));
-      c.appendChild(go);
-    }, { hard: true, label: "Ålder" });
+      c.appendChild(h("div", { class: "sf-tile", html: ic("calendar", "") }));
+      c.appendChild(h("h2", { text: L("En snabb fråga", "One quick question") }));
+      c.appendChild(h("p", { text: L("Vi frågar en gång, sedan aldrig mer.", "We ask once and never again.") }));
+      c.appendChild(ageWidget(cb, go));
+      c.appendChild(go); c.classList.add("sf-kind");
+    }, { hard: true, calm: true, label: L("En snabb fråga", "One quick question") });
   }
 
   /* ---------- 📜 Regler ---------- */
@@ -607,7 +636,7 @@
     },
     onAuthed: function () { wrapSos(); loadState(); },
     settingsSheet: settingsSheet,
-    ageWidget: ageWidget, ensureTerms: ensureTerms, showRules: showRules, rulesBody: rulesBody,
+    ageWidget: ageWidget, _ageStep: ageStep, ensureTerms: ensureTerms, showRules: showRules, rulesBody: rulesBody,
     report: reportSheet, block: blockSheet, contact: contactSheet, actions: actions, personActions: personActions,
     blocked: blockedSheet, sos112: sos112, homeSafety: homeSafety, maskPins: maskPins, store: store, SUPPORT: SUPPORT, _state: function () { return stateCache; },
     // left T-05b: true = this post RPC (or any post, fn empty) must wait for Regler first (app.js rpcNet1 + the post buttons ask ensureTerms())
