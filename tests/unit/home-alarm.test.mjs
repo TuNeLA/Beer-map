@@ -60,3 +60,21 @@ test("every line of the way home, the SOS and the alarm clock has the flag", () 
   }
   assert.match(src("gw.js"), /Object\.assign\(\{ kind: "safety" \}, o\)/);
 });
+// ---------- "Är du hemma?" (js/hemma.js question, handed over by gw.js paintMine) ----------
+function asked(o = {}) {
+  const p = phone({ walk: { id: 9, live: true, group_id: "g1" }, ...o }), rpc = [], g = { skew: () => 0, tick: () => rpc.push("tick"), call: (n, b) => { rpc.push(n + JSON.stringify(b)); return Promise.resolve({ data: { walk_id: 9, due_at: new Date(p.now() + 15 * 60e3).toISOString() } }); }, data: (r) => r.data, set: (d) => rpc.push("set " + !!d) };
+  const m = (x) => ({ walk_id: 9, due_at: "x", reminded_at: new Date(p.now() - 2000).toISOString(), alert_at: null, ...x }); return { p, rpc, g, m, q: (x) => p.PN.home.question(x === null ? null : m(x), g) };
+}
+test("Är du hemma?: 30 s count down, the answer first, then 15 min more, help and 112; it goes when the server says so", async () => {
+  const a = asked(); a.q(); const t = () => a.p.card().textContent; assert.match(t(), /^Är du hemma\?Svara inom 28 s\. Annars får dina vänner ett larm med din senaste plats\.Ja, jag är hemmaPå väg, 15 min till/); assert.match(t(), /Jag behöver hjälpRing 112$/);
+  await a.p.run(10000); assert.match(t(), /Svara inom 18 s/); a.q(); assert.equal(a.p.PN.alarm._state().n, 1, "the next poll draws no second card"); await a.p.run(20000); assert.ok(a.rpc.includes("tick"), "time is up: it asks the server at once"); a.q(null); assert.equal(a.p.card(), null);
+});
+test("'På väg, 15 min till' sets the clock again; 'Ja, jag är hemma' stops the alarm and ends the walk", async () => {
+  const a = asked(); a.q(); a.p.btn(/^På väg, 15 min till/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x === 'walk_timer_set{"p_walk_id":9,"p_minutes":15}')); assert.match(a.p.toasts[0].t, /Vi frågar igen kl 01:47/); assert.equal(a.p.toasts[0].kind, "safety"); assert.equal(a.p.card(), null);
+  const b = asked(); b.q(); b.p.btn(/^Ja, jag är hemma/).click(); await b.p.settle(); assert.ok(b.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.equal(b.p.S.arrived, 1); assert.equal(b.p.card(), null, "no second question: I said it twice already");
+});
+test("no answer in time: the card stays and says it; 'Jag är okej' tells the group; closed once = it does not come back", async () => {
+  const a = asked(); a.q(); a.q({ alert_at: "y" }); assert.match(a.p.card().textContent, /Dina vänner har fått ett larm/); assert.match(a.p.card().textContent, /Jag är okej/); assert.ok(a.p.btn(/^Ring 112/));
+  a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Larmet var falskt."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
+});
+test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { const a = asked(); a.q(); a.p.btn(/^Jag behöver hjälp/).click(); await a.p.settle(); assert.match(a.p.card().textContent, /Skicka SOS\?/); });
