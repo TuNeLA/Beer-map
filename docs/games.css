@@ -111,7 +111,7 @@
   font:600 var(--fs-14)/18px var(--ds-sans);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);text-align:center}
 .gm-sqi{display:block;color:var(--ds-amber-t);line-height:0}
 .gm-sqi .pi{width:var(--pn-ic);height:var(--pn-ic)}
-.gm-sqt{max-width:100%;overflow-wrap:break-word;hyphens:auto}
+.gm-sqt{max-width:100%;overflow-wrap:break-word;hyphens:manual}
 .gm-sq.on{background:var(--pn-acc-live-bg);border-color:var(--ds-green)}
 .gm-sq.on .gm-sqi{color:var(--ds-green-t)}
 .gm-sq.on.me{box-shadow:inset 0 0 0 1px var(--ds-green)}

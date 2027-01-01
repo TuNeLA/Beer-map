@@ -4,6 +4,8 @@
    The rule: a place counts only when 3 or more were there at the same time. It says how many, where and a half hour. Never who.
      together(people, stops) → [{ id, name, n, t, lat, lng, ok, who }] oldest first. who = only for counting, no screen shows it
      hours(people, stops)    → how long 3 or more were at one place, in half hours
+     night(d, people)        → { tog, hours } of an answer of after_report2. The server counts by the same rule (SQL 0630: d.places, d.hours) and sends
+                               no rows of the others; an older server sends the stops of each person, and they are counted here
      film(d)                 → the answer of crew_replay with one traveller ("we") in place of the persons: no names, no homes, no single stops
    people = [{ k, out, last, home }] (times in ms), stops = [{ k, at, bar_id, name, lat, lng }]. A person is at a place from the first sign there
    until the next place, the way home or the last sign of the night. Pure: no DOM, no server. Test: tests/unit/pages-trust.test.mjs. */
@@ -53,6 +55,10 @@
     }
     return Math.round(sum / HALF) / 2;
   }
+  function night(d, ps) {
+    if (!Array.isArray(d.places)) return { tog: together(ps, d.stops), hours: hours(ps, d.stops), srv: false };
+    return { srv: true, hours: +d.hours || 0, tog: d.places.map(function (x) { return { id: String(x.id), name: String(x.name || ""), lat: +x.lat, lng: +x.lng, ok: x.lat != null && x.lng != null, n: x.n | 0, t: ts(x.at), who: [] }; }) };
+  }
   // crew_replay gives each member a trail, a name and a time at home. The film gets one traveller: the gang, from place to place
   function film(d) {
     d = d || {}; if (!d.available) return d;
@@ -67,6 +73,6 @@
   }
   // a photo of the night pops up where the gang was, not where the person was who took it
   function shots(list) { return (list || []).map(function (p) { return { k: "we", at: p.at, kind: p.kind }; }); }
-  PN.we = { MANY: MANY, together: together, hours: hours, film: film, shots: shots };
+  PN.we = { MANY: MANY, together: together, hours: hours, night: night, film: film, shots: shots };
   if (PN.mod) PN.mod("we");
 })();

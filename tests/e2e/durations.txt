@@ -157,7 +157,8 @@ lateadd-wk     43
 left           136
 lg             440
 local-lines    5
-locate         320
+locate         190
+locate-b       170
 main           305
 map            144
 map-b          80

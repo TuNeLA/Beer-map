@@ -185,7 +185,7 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
       const { ctx, page } = await open(b, { at: ME, ios: true, iosAnswer: ans, tip: ans === "granted" }); await view(page, ME, 17); await tap(page); await until(page, "follow"); await page.waitForTimeout(700); let s = await S(page);
       ok(await page.evaluate(() => __comp.asks) === 0, "iPhone: no compass question at the first tap");
       if (ans === "granted") ok(s.toast.filter((t) => /Tryck igen för riktning/.test(t)).length === 1, "the first time it says what a second tap does", s.toast);
-      await tap(page); await page.waitForTimeout(700); s = await S(page); const n = await page.evaluate(() => __comp.asks);
+      await tap(page); for (let i = 0; i < 20; i++) { await page.waitForTimeout(200); s = await S(page); if (i > 2 && (ans !== "granted" || s.cone === 1)) break; } const n = await page.evaluate(() => __comp.asks);
       if (ans === "granted") { ok(n === 1 && s.s === "dir" && s.cone === 1, "iPhone says yes: the cone", { n, s: s.s, cone: s.cone }); await tap(page); await tap(page); await until(page, "follow"); await tap(page); await page.waitForTimeout(400); ok(await page.evaluate(() => __comp.asks) === 1, "one question, not one per round"); }
       else { ok(n === 1 && s.s === "follow" && s.toast.some((t) => /Riktningen är av\. Kartan följer dig ändå\./.test(t)), "iPhone says no: the map still follows me", s);
         await tap(page); await page.waitForTimeout(300); s = await S(page); ok(s.s === "free", "then the next tap ends the follow", s.s); await tap(page); await until(page, "follow"); await tap(page); await page.waitForTimeout(300); ok(await page.evaluate(() => __comp.asks) === 1 && (await S(page)).s === "free", "it never asks again"); }
@@ -230,7 +230,8 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
         if (fn === "pickup_poll") return J(r, { v: 1, mine: null, incoming: [], driving: false }); const q = JSON.parse(r.request().postData() || "{}"); sent.push(q); return J(r, { id: 7, kind: "hamta", live: true, created_at: new Date(t0).toISOString(), ends_at: new Date(t0 + 36e5).toISOString(), n: 1, has_pos: q.p_lat != null, answers: [] }); });
       await page.evaluate(() => { localStorage.removeItem("olnu.checkin"); SKJUTS.openPickup({}); }); await page.waitForSelector(".pk-chip", { timeout: 8000 }).catch(() => {});
       await page.evaluate(() => { document.querySelector(".pk-chip").click(); document.querySelector(".pk-go").click(); }).catch(() => {}); const n = sent.length;
-      for (let i = 0; i < 40 && sent.length === n; i++) await page.waitForTimeout(300); await page.waitForTimeout(500);
+      for (let i = 0; i < 40 && sent.length === n; i++) await page.waitForTimeout(300);
+      await page.waitForFunction((x) => new RegExp(x).test((document.querySelector("#sheet-body .pk") || {}).textContent || ""), text.source, { timeout: 8000 }).catch(() => {});   // the sheet comes after the answer of the server
       const q = sent[n] || null, t = await page.evaluate(() => (document.querySelector("#sheet-body .pk") || {}).textContent || ""); ok(q && (where ? Math.abs(q.p_lat - ME[0]) < 1e-4 && q.p_acc === 20 : q.p_lat === null && q.p_lng === null) && text.test(t), "'Hämta mig', no GPS answer, a place " + (where ? min + " min old: it goes out with ±20 m" : "from yesterday: NO place goes out, and it says so (old: yesterday's place)"), { q, t });
       if (!where) await shot(page, "06-hamta-mig-" + (await page.evaluate(() => (window.LOCATE ? "after" : "before")))); await ctx.close();
     };
@@ -248,9 +249,10 @@ const north = (ll, metres) => [ll[0] + metres * M, ll[1]];
     const { ctx, page, errs } = await open(b, { at: ME, people: true }); const tag = (await page.evaluate(() => !!window.LOCATE)) ? "after" : "before";
     await view(page, [60.1505, 15.1875], 15); const op = () => page.evaluate(() => { const o = (q) => { let e = document.querySelector(q), v = 1; while (e && e !== document.documentElement) { v *= +getComputedStyle(e).opacity; e = e.parentElement; } return +v.toFixed(2); }; return { loc: o("#btn-locate"), rail: o("#pn-evs"), lager: o("#btn-more"), grp: o("#btn-groups"), annat: o("#btn-other"), ol: o("#btn-beer"), live: o(".ticker"), hand: document.documentElement.classList.contains("map-hand") }; });
     await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((e) => e.remove()));
-    await page.mouse.move(195, 420); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(195 - i * 7, 420 - i * 4); await page.waitForTimeout(60); } const a = await op(); await shot(page, "20-finger-" + tag); await page.mouse.up();
+    await page.mouse.move(195, 420); await page.mouse.down(); for (let i = 1; i <= 8; i++) { await page.mouse.move(195 - i * 7, 420 - i * 4); await page.waitForTimeout(60); }
+    let a = await op(); for (let i = 0; i < 20 && Math.abs(a.loc - 0.4) > 0.05; i++) { await page.waitForTimeout(150); a = await op(); } await shot(page, "20-finger-" + tag); await page.mouse.up();
     ok([a.loc, a.rail, a.lager, a.grp, a.annat].every((x) => Math.abs(x - 0.4) < 0.05), "a finger moves the map: the buttons are at 40 %", a); ok(a.ol === 1 && a.live === 1, "ÖL! and the LIVE line stay", a);
-    await page.waitForTimeout(1500); const c = await op(); ok([c.loc, c.rail, c.lager, c.grp, c.annat].every((x) => x === 1) && !c.hand, "the finger is up: they are back", c);
+    await page.waitForTimeout(600); let c = await op(); for (let i = 0; i < 30 && (c.hand || c.loc !== 1 || c.annat !== 1); i++) { await page.waitForTimeout(200); c = await op(); } ok([c.loc, c.rail, c.lager, c.grp, c.annat].every((x) => x === 1) && !c.hand, "the finger is up: they are back", c);
     await page.evaluate(() => __map.flyTo([60.1475, 15.19], 15.4, { duration: 0.9 })); await page.waitForTimeout(400); ok((await op()).loc === 1, "the app moves the map: nothing fades"); await page.waitForTimeout(1200);
     // "Hitta" a friend whose pin I see
     const who = await page.evaluate(() => { const b = PN.s.beers.filter((x) => x.friend_name && x.precise !== false).sort((p, q) => q.lat - p.lat)[0]; HITTA.where(null, b.friend_name); return b.friend_name; }); await page.waitForTimeout(2600); await still(page);

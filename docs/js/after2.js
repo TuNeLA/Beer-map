@@ -52,13 +52,15 @@
         first: ts(p.first_at), last: ts(p.last_at), home: ts(p.home_at), said: ts(p.said_at), saidUte: !!p.said_ute,
         place: p.first_place || "", bars: p.bars | 0, skal: p.skal | 0, driver: !!p.driver, out: p.out !== false && ts(p.first_at) != null,
         rides: p.driver ? Math.max(0, p.rides | 0) : 0, thanks: Math.max(0, p.thanks | 0),   // followups: ride_awards (0453); never for drinking (server: driver = not drank)
+        isLast: !!p.last, isEarly: !!p.early,   // SQL 0630: who was last home and first home, without a time
         right: right[String(p.k)] | 0, aw: null };
     });
   }
   // Every person exactly one award. Order = priority. A title goes to its true winner; a winner with a title already keeps
   // the higher one and the next title goes to the best person WITHOUT one (its fact line is always true for that person).
   // tog = PN.we.together() (js/wedid.js): "Bar-hopparen" counts only the places where the others saw the person too.
-  function awards(ps, tog) {
+  // srv = the server counted (SQL 0630): it says who was last and first home and how many places (bars), and sends no times of the others.
+  function awards(ps, tog, srv) {
     var out = ps.filter(function (p) { return p.out; });
     function free(list) { return list.filter(function (p) { return !p.aw; }); }
     function best(list, score) {   // highest score, ties → earliest first time, then list order
@@ -71,14 +73,14 @@
     ps.filter(function (p) { return p.driver && p.rides > 0; }).forEach(function (p) { give(p, "chauf", "taxi", { n: p.rides, t: p.thanks }); });
     var firstP = best(out, function (p) { return -p.first; });
     var homes = out.filter(function (p) { return p.home != null; });
-    var lastP = homes.length ? best(homes, function (p) { return p.home; }) : best(out, function (p) { return p.last; });
+    var lastP = srv ? out.filter(function (p) { return p.isLast; })[0] : homes.length ? best(homes, function (p) { return p.home; }) : best(out, function (p) { return p.last; });
     if (firstP && firstP.aw) firstP = null;   // "Först ute" stays true: no Kapten that night rather than a wrong one
     if (firstP && lastP && firstP === lastP && out.length >= 2) give(firstP, "jarn", "medal");
     else {
       if (firstP) give(firstP, "kapten", "flag");
       if (lastP && !lastP.aw && out.length >= 2) give(lastP, "sist", "moon");
     }
-    function places(p) { return (tog || []).filter(function (x) { return x.who.indexOf(p.k) >= 0; }).length; }
+    function places(p) { return srv ? p.bars : (tog || []).filter(function (x) { return x.who.indexOf(p.k) >= 0; }).length; }
     var h = best(free(out), function (p) { var n = places(p); return n >= 2 ? n : null; });
     if (h) give(h, "hopp", "map", { n: places(h) });
     var o = best(free(ps), function (p) { return p.right >= 1 ? p.right : null; });
@@ -87,7 +89,7 @@
     var s = best(free(out), function (p) { return p.skal >= 1 ? p.skal : null; });
     if (s) give(s, "skal", "cheers", { n: s.skal });
     if (out.length >= 3) {
-      var k = best(free(out).filter(function (p) { return p.home != null; }), function (p) { return -p.home; });
+      var k = best(free(out).filter(function (p) { return srv ? p.isEarly : p.home != null; }), function (p) { return srv ? 1 : -p.home; });
       if (k) give(k, "klok", "home");
     }
     free(ps).forEach(function (p, j) { give(p, "lugn", "shield", { n: j % 3 }); });   // the fallback names take turns
@@ -114,10 +116,10 @@
   }
   function model(d) {
     var all = people(d).filter(function (p) { return p.out || p.driver; });   // who was not out is not in the report: nobody is told that somebody stayed home
-    var tog = window.PN.we.together(all, d.stops), ps = awards(all, tog), out = ps.filter(function (p) { return p.out; });
+    var we = window.PN.we.night(d, all), tog = we.tog, ps = awards(all, tog, we.srv), out = ps.filter(function (p) { return p.out; });
     var m = { d: d, gid: d.group && d.group.id, group: (d.group && d.group.name) || "", night: d.night, date: dayLabel(d.evening),
-      people: ps, out: out, nOut: out.length, tog: tog, km: routeKm(tog), hours: window.PN.we.hours(all, d.stops), skal: ps.reduce(function (s, p) { return s + p.skal; }, 0),
-      allHome: out.length > 0 && out.every(function (p) { return p.home != null; }), ghostMe: !!d.ghost_me, groups: d.groups || [], bets: d.bets || [], missions: d.missions || [], agent: d.agent || null };
+      people: ps, out: out, nOut: out.length, tog: tog, km: routeKm(tog), hours: we.hours, skal: ps.reduce(function (s, p) { return s + p.skal; }, 0),
+      allHome: we.srv ? !!d.all_home : out.length > 0 && out.every(function (p) { return p.home != null; }), ghostMe: !!d.ghost_me, groups: d.groups || [], bets: d.bets || [], missions: d.missions || [], agent: d.agent || null };
     m.cmp = compare(d.prev);
     m.cards = cards(m);
     return m;

@@ -1303,14 +1303,6 @@
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stans mest sociala. Här uppe ä det mycket.",
   "after.med.cap": "{name} ä på 10+. Nån som kollar läget? Jo, nu.",
   "after.r2.ready": "Kvällsrapporten från {group} ä klar. Int' illa.",
-  "after.r2.intro.head": [
-    "Högkvarteret har räknat. Jo.",
-    "Natten ä över. Snön ligger kvar. Siffrorna med."
-  ],
-  "after.r2.num.line0": "Inga mil i natt. Soffan vann.",
-  "after.r2.cmp.same": "Precis som förra gången. Rutin. Hä ä vad hä ä.",
-  "after.r2.story.last": "{name} släckte lyset och gick ut i kylan",
-  "after.r2.end.foot": "Bilden visar inga hemadresser och inga öl per person. Jo.",
   "after.aw.jarn.line": [
     "Öppnade och stängde. Ett helt pass. Int' illa.",
     "Kom först, gick sist. Skottade på vägen."
@@ -1325,7 +1317,6 @@
   ],
   "after.aw.skal.line": "Höjde moralen i hela plutonen. Utan att säga så mycket.",
   "after.aw.klok.line": "Ingen skam. Bara strategi. Ids int' ä också ett beslut.",
-  "after.aw.spoke.line": "Ingen skam. Soffan vann. Hä ä vad hä ä.",
   "after.aw.lugn.line": [
     "Kom, såg, gick hem i tid. Respekt. Jo.",
     "Utan fotfolket ingen armé. Utan mössa ingen vinter."

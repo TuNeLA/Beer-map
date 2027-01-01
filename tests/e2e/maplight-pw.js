@@ -199,7 +199,9 @@ async function runGL(b) {
       if (z === 16) await page.screenshot({ path: require("./env.js").OUT + "maplight-me-at-bar.png" }).catch(() => {});
     }
     for (const z of [13.5, 16, 17.5]) {
-      await meAt(BAR.pitch, z); const m = await me(PIT), row = await page.evaluate(() => GLBARS._me().row);
+      await meAt(BAR.pitch, z);
+      await page.waitForFunction(([z, id]) => { const r = String(GLBARS._me().row || ""); return z < 14.5 ? /^cr:/.test(r) : r === id; }, [z, PIT], { timeout: 6000, polling: 100 }).catch(() => {});   // the row is found again when the new zoom is drawn
+      const m = await me(PIT), row = await page.evaluate(() => GLBARS._me().row);
       ok(m.drawn === 0 && !!m.px && (z < 14.5 ? /^cr:/.test(row) : row === PIT), "me z" + z + ": my position = the Pitchers position and Ida is there: one me, in the row of faces of " + (z < 14.5 ? "the town lantern" : "Pitchers"), { m, row });
     }
     const m0 = await me(PIT);

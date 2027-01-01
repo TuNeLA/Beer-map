@@ -231,8 +231,9 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
         const keep = window.OLNU_PEN; window.OLNU_PEN = null;
         window.FORFEST.open(null);
         const out = []; for (let i = 0; i < 40; i++) for (const k of ["k1", "k2", "d3"]) out.push(JSON.stringify(window.FORFEST._pen(k)));
+        const nodrink = (window.FORFEST._state() || {}).nodrink;   // before the close: a closed game has no state (R-64)
         window.OLNU_PEN = keep; window.FORFEST.close && window.FORFEST.close();
-        return { nodrink: window.FORFEST._state().nodrink, klunk: out.filter((x) => /klunk(?! vatten)|klunkar/.test(x)).length, n: out.length };   // "en klunk vatten" = water
+        return { nodrink, klunk: out.filter((x) => /klunk(?! vatten)|klunkar/.test(x)).length, n: out.length };   // "en klunk vatten" = water
       });
       ok("T-02 Förfest without the penalty table: 'Utan dricka' on from the start, never a drink 'klunk' (water is fine)", !ff.none && ff.nodrink === true && ff.klunk === 0 && ff.n === 120, ff);
       await ctx.close();

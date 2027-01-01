@@ -1079,31 +1079,10 @@
   "medal.tuppen.line": "Först incheckad i stan, och fler kom efter. Du öppnade Stockholm ikväll.",
   "medal.skalrunda.line": "Skål till fem olika personer på en kväll. Stockholms mest sociala soldat. Det är en bedrift.",
   "after.r2.ghost": "Du körde spökläge, så du syns inte i rapporten. Asså, mystiskt.",
-  "after.r2.intro.head": [
-    "Högkvarteret har räknat, asså.",
-    "Rapporten från fronten är klar. Söder har fått veta först."
-  ],
-  "after.r2.intro.line": [
-    "En sak per kort. Tryck för nästa, typ.",
-    "Läs högt för truppen. Det är tradition nu, asså."
-  ],
   "after.r2.num.line": [
     "{km} km till fots. Mer än tuben hade tagit er.",
     "{km} km marsch. Hela Söder uppför och nerför."
   ],
-  "after.r2.num.line0": [
-    "Ingen marsch. Ni höll bordet. I Stockholm är det taktiskt.",
-    "Noll meter. Ni hade bord. Varför flytta?"
-  ],
-  "after.r2.cmp.earlier": "Hemma {d} tidigare än förra gången. Blir ni gamla, typ?",
-  "after.r2.cmp.later": "Hemma {d} senare än förra gången. Vem gav order om det, asså?",
-  "after.r2.cmp.moreBars": "{n} krogar mot {p} förra gången. Turnén växer, från Söder till Vasastan.",
-  "after.r2.cmp.fewerBars": "{n} krogar mot {p} förra gången. Ni hittade bord. Varför flytta?",
-  "after.r2.cmp.morePpl": "{n} i fält mot {p} förra gången. Plutonen växer, asså.",
-  "after.r2.cmp.fewerPpl": "{n} i fält mot {p} förra gången. Några var på landet.",
-  "after.r2.cmp.same": "Precis som förra gången. Rutin är ett vapen, typ.",
-  "after.r2.story.last": "{name} släckte lyset på Söder",
-  "after.r2.later": "Resten av plutonen dök upp {d} senare. Pendeln, typ.",
   "after.aw.jarn.line": [
     "Öppnade och stängde. Ett helt pass, asså.",
     "Kom först, gick sist. Hela Stureplan bugar."
@@ -1131,7 +1110,6 @@
     "Höjde moralen i hela plutonen. Det är svårt i Stockholm."
   ],
   "after.aw.klok.line": "Ingen skam, bara strategi. Lagom är vårt.",
-  "after.aw.spoke.line": "Ingen skam. Soffan i ettan vann.",
   "after.aw.lugn.line": [
     "Kom, såg, gick hem i tid. Respekt, asså.",
     "Utan fotfolket ingen armé. Även på Östermalm."

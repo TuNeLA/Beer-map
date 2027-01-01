@@ -1415,21 +1415,10 @@
   "after.med.cap": "{name} behöver en kompis nära. Tryck på chippet, hörru.",
   "after.r2.ready": "{group}: rapporten från fronten e klar. Och från slätten.",
   "after.r2.ghost": "Du körde spökläge, så du syns ente i rapporten.",
-  "after.r2.intro.head": "Högkvarteret har räknat, med fika.",
-  "after.r2.intro.line": "Läs högt för truppen. Det e tradition nu, hörru.",
   "after.r2.num.line": [
     "{km} km till fots. På slätten kallar vi det en promenad.",
     "{km} km marsch. Kängorna e nöjda, slätten e platt."
   ],
-  "after.r2.num.line0": "Ingen marsch. Ni höll positionen. Mysigt.",
-  "after.r2.cmp.earlier": {"t": "Hemma {d} tidigare än förra gången. Blir ni gamla, eller va det tidiga Pågatåget?", "not": ["sv-smaland"]},
-  "after.r2.cmp.later": {"t": "Hemma {d} senare än förra gången. Va det Pågatåget igen?", "not": ["sv-smaland"]},
-  "after.r2.cmp.moreBars": "{n} krogar mot {p} förra gången. Turnén växer, hörru.",
-  "after.r2.cmp.fewerBars": "{n} krogar mot {p} förra gången. Stamkrogen tackar. Mysigt.",
-  "after.r2.cmp.morePpl": "{n} i fält mot {p} förra gången. Plutonen växer som rapsen i maj.",
-  "after.r2.cmp.fewerPpl": "{n} i fält mot {p} förra gången. Några tog permis. Nämen.",
-  "after.r2.story.last": "{name} släckte lyset och stängde dörren efter sig",
-  "after.r2.later": {"t": "Resten av plutonen dök upp {d} senare. Pågatåget, säger dom.", "not": ["sv-smaland"]},
   "after.aw.jarn.line": [
     "Öppnade och stängde. Ett helt pass, i alla väder.",
     "Kom först, gick sist. Kasernen bugar, hörru."
@@ -1454,7 +1443,6 @@
   ],
   "after.aw.skal.line": "Höjde moralen i hela plutonen. Mysigt värre.",
   "after.aw.klok.line": "Ingen skam, bara strategi. Sjukt klokt.",
-  "after.aw.spoke.line": "Ingen skam. Soffan vann. Den e mysig.",
   "after.aw.lugn.line": "Kom, såg, gick hem i tid. Respekt, hörru.",
   "rally.ph": "Behöver folk till skyttegraven, hörru!",
   "crew.bye": [

@@ -5970,20 +5970,10 @@
     "{group}: rapporten från fronten ä klar."
   ],
   "after.r2.ghost": "Du körde spökläge, så du syns int' i rapporten.",
-  "after.r2.intro.head": [
-    "Högkvarteret har räknat.",
-    "Rapporten från fronten ä klar.",
-    "Natten ä över. Siffrorna lever kvar."
-  ],
-  "after.r2.intro.line": [
-    "En sak per kort. Tryck för nästa.",
-    "Läs högt för truppen. Det ä tradition nu."
-  ],
   "after.r2.num.line": [
     "{km} km till fots. Lumpen kallar det promenad.",
     "{km} km marsch. Kängorna ä nöjda."
   ],
-  "after.r2.cmp.same": "Precis som förra gången. Rutin ä ett vapen.",
   "lask.toast": [
     "Skål i läsk, chaufför! Gänget kommer hem tack vare dig. Hä ä hjältejobb.",
     {"mix": 0.1}

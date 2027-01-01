@@ -60,10 +60,11 @@ async function open(B, o = {}) {
       const { ctx, page, errs } = await open(B);
       await boot(page);
       await page.waitForSelector("#pnlog-note", { timeout: 40000 }).catch(() => {});   // it comes by itself, through PN.popq (not before 10 s)
+      await page.waitForFunction(() => PN.popq.busy(), null, { timeout: 2500, polling: 50 }).catch(() => {});   // it fades in: a slow machine draws the first frame late
       const g = await page.evaluate(() => { const n = document.getElementById("pnlog-note"); if (!n) return null; const bs = [...n.querySelectorAll("button")];
         return { n: bs.length, bg: bs.map((b) => getComputedStyle(b).backgroundColor), col: bs.map((b) => getComputedStyle(b).color), h: bs.map((b) => Math.round(b.getBoundingClientRect().height)), busy: PN.popq.busy(), q: PN.popq._log.some((x) => x.key === "pnlog-note"), t: Math.round(performance.now()) }; });
       ok("T-05 the note has two buttons with the SAME look (no amber primary vs text link)", !!g && g.n === 2 && g.bg[0] === g.bg[1] && g.col[0] === g.col[1] && g.h.every((h) => h >= 44), g);
-      ok("T-05 the note came through PN.popq (in its log, after 10 s) and holds the slot", !!g && g.q && g.busy === true && g.t >= 9800, g);
+      ok("T-05 the note came through PN.popq (in its log, after 10 s) and holds the slot", !!g && g.q && g.busy === true && g.t >= 9800, [g, await page.evaluate(() => ({ st: PN.popq._state(), log: PN.popq._log.slice(-6), op: (getComputedStyle(document.getElementById("pnlog-note") || document.body).opacity) }))]);
       await wait(page, 15500);
       ok("T-05 no auto-hide: the note is still there after 15 s (old: gone after 12 s)", !!(await page.$("#pnlog-note")));
       await page.evaluate(() => (document.querySelector("#pnlog-note .pnlog-note-ok") || { click() {} }).click()); await wait(page, 500);

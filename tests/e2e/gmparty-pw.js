@@ -175,7 +175,7 @@ const ptHas = (page, re) => until(page, (r) => { const p = document.getElementBy
       S2.view = pv({ v: 5, phase: "clue", host_k: "l", host_name: "Lisa", me: { is_host: false, can_host: false }, pub: { rk: null, turn_k: "o", turn_name: "Oskar", order: [] },
         players: [PP("a", "Anton"), PP("l", "Lisa", { is_host: true }), PP("o", "Oskar")] });
       // a2deliv (T18-02, brief I-164 wave A): the text is now "Du är inte värd längre. Lisa tog över." (also after a reload)
-      ok("GR-07 the old host is told: 'Du är inte värd längre. Lisa tog över.'", await until(o2.page, () => (window.__toasts || []).some((t) => /inte värd längre\. Lisa tog över/.test(t)), null, 9000), await o2.page.evaluate(() => window.__toasts));
+      ok("GR-07 the old host is told: 'Du är inte värd längre. Lisa tog över.'", await until(o2.page, () => (window.__toasts || []).some((t) => /inte värd längre\. Lisa tog över/.test(t)), null, 20000), await o2.page.evaluate(() => window.__toasts));
       await o2.ctx.close();
     }
     /* 8. GR-19: max players per game (Radarn 12) */

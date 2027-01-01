@@ -86,7 +86,7 @@ const sheetState = (page) => page.evaluate(() => { const s = document.getElement
 async function glTap(page, id, x, y, until) {
   const at = await page.evaluate(() => { const r = __map.getContainer().getBoundingClientRect(); return [r.left, r.top]; });
   const drawn = await page.waitForFunction(([id, x, y]) => { const g = BASEMAP.mapbox().getMapboxMap();
-    return g.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]).some((f) => f.layer.id === "olnu-bar-full" && String(f.properties.id) === id); }, [id, x - at[0], y - at[1]], { timeout: 20000, polling: 100 }).then(() => true, () => false);
+    return g.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]).some((f) => f.layer && f.layer.id === "olnu-bar-full" && String(f.properties.id) === id); }, [id, x - at[0], y - at[1]], { timeout: 20000, polling: 100 }).then(() => true, () => false);
   await page.mouse.click(x, y);
   const t0 = Date.now(), open = await page.waitForFunction(until, null, { timeout: 8000, polling: 50 }).then(() => true, () => false);
   await wait(page, 400);   // the sheet slides in
