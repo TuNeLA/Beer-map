@@ -237,8 +237,8 @@
   // sweepB2 (review13 T-04): start order = intro (+ 18+) → location → map. The guide is NOT a gate at start any more: a first open
   // only writes the flag KW ("owed"), and the guide comes after the first ÖL! (onBeerAccepted → PN.popq, a calm moment). The 2nd-night
   // rule (skipped on night 1, 12 h later) is checked at the first ÖL! of that night too.
-  /* lane start (1 Jan 2027, R11-start 6.4): invited people get this guide too (before: never, they got an old sheet with wrong steps 0.9 s after
-     their next start). It is owed from the join, and it comes after the first ÖL! / Annat or the first skål, in a calm moment. Who comes back
+  /* lane start (1 Jan 2027, R11-start 6.4): invited people get this guide too (before: never, they saw a banner "Tryck på Dela → …" with no way to see
+     how, and app.js opened an old sheet at a later start). It is owed from the join, and it comes after the first ÖL! / Annat or the first skål, in a calm moment. Who comes back
      on an other day and has done nothing yet: once, as a tip. Never while the invite page is open, never when the app is installed, and not in
      the same visit as the question about notices. */
   var KW = "olnu.i1wait", KD = "olnu.i1day", grp = "", cheered = false;

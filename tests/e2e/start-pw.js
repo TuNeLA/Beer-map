@@ -41,7 +41,7 @@ async function open(b, o = {}) {
   const go = (q) => page.goto("https://tunela.github.io/Beer-map/" + (q || ""), { waitUntil: "domcontentloaded", timeout: 45000 });
   await go(o.q).catch(() => go(o.q)); return { ctx, page, calls, S, go, n: (fn) => calls.filter((c) => c[0] === fn).length };
 }
-const snap = async (page, n) => { await page.evaluate(() => document.querySelectorAll(".toast").forEach((t) => t.remove())); await page.screenshot({ path: DIR + "start-" + n + (WK ? "-wk" : "") + ".png" }).catch(() => {}); };
+const snap = async (page, n) => { await page.evaluate(() => document.querySelectorAll(".toast, #pnlog-note").forEach((t) => t.remove())); await page.screenshot({ path: DIR + "start-" + n + (WK ? "-wk" : "") + ".png" }).catch(() => {}); };
 const text = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.innerText.replace(/\s+/g, " ").trim()).join(" | "), sel);
 const sees = (page, sel, ms) => page.waitForFunction((s) => [...document.querySelectorAll(s)].some((e) => e.getClientRects().length), sel, { timeout: ms || 15000 }).then(() => true, () => false);
 const arrows = (page) => page.evaluate(() => [...document.querySelectorAll(".jn-arrow,.mn-inst-arrow,.guide-arrow")].filter((e) => e.getClientRects().length).length);
@@ -122,7 +122,7 @@ const P = {
     const live = await run({ init: home(false) }); ok(!live.full && live.short, "glass: live: nothing new", live);
     // two pictures for the owner (a drawing of what the phone should do: this browser has no safe area): tonight's half, then the whole glass
     for (const [n, h, css] of [["12-glass-half", 879, ""], ["13-glass-whole", 926, ":root{--sab:34px !important}"]]) {
-      const x = await open(b, { vp: { width: 428, height: h }, init: home(h === 926), beers: [pin(101, "Lisa"), pin(102, "Oskar")] }); await ready(x.page); if (css) await x.page.addStyleTag({ content: css }); await wait(x.page, 2500); await snap(x.page, n);
+      const x = await open(b, { vp: { width: 428, height: h }, init: home(h === 926), beers: [pin(101, "Lisa"), pin(102, "Oskar")] }); await ready(x.page); if (css) await x.page.addStyleTag({ content: css }); await wait(x.page, 4500); await snap(x.page, n);
       if (h === 926) ok((await look(x.page)).dock === 926 && !(await look(x.page)).short, "glass: a page as high as the screen: the dock ends at the glass and the first half goes", await look(x.page)); await x.ctx.close();
     }
   }
