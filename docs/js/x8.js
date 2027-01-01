@@ -410,7 +410,7 @@
   // "pn.wipe" (not an olnu.* key: account deletion removes those) marks an unfinished wipe: wipeBoot() finishes it on the next start.
   var WIPE_LS = [SNAP, LAST, KEY, "olnu.beerQueue", "olnu.otherQueue", "olnu.warm.d1", "olnu.warm.r1", "olnu.ffNames", "olnu.squadLast",
     "olnu.rallyHeads", "olnu.kingOf", "olnu.newsRanks", "olnu.gact", "olnu.pinFolj", "olnu.pinFolj.last", "olnu.walkMine"];
-  var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open|quick)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
+  var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
   function idbEmpty(name) {
     return new Promise(function (done) {
       var fin = function () { try { indexedDB.deleteDatabase(name); } catch (e) {} done(); };
@@ -442,6 +442,7 @@
     if (now() - wipedAt < 10e3) return Promise.resolve(true);   // logout: SIGNED_OUT did it a moment ago
     try { localStorage.setItem(WIPE_MARK, String(now())); } catch (e) {}
     WIPE_LS.forEach(function (k) { lsSet(k, null); });
+    lsSet("olnu.skalSeen", null);   // lane card: how many skål my pin had (./__quick below: the friend of the last push)
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
     var jobs = WIPE_DB.map(idbEmpty);
@@ -450,7 +451,7 @@
       jobs.push(caches.has("olnu-pending").then(function (has) {
         if (!has) return;
         return caches.open("olnu-pending").then(function (c) {
-          return c.keys().then(function (ks) { return Promise.all(ks.filter(function (r) { return WIPE_PEND.test(new URL(r.url).pathname); }).map(function (r) { return c.delete(r); })); });
+          return c.keys().then(function (ks) { return Promise.all(ks.filter(function (r) { var p = new URL(r.url).pathname; return WIPE_PEND.test(p) || /\/__quick$/.test(p); }).map(function (r) { return c.delete(r); })); });
         });
       }).catch(function () {}));
     }

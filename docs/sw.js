@@ -649,17 +649,6 @@ self.addEventListener("pushsubscriptionchange", function (e) {
   }).catch(function () {}));
 });
 
-// lane card (1 Jan 2027, R4 6.2): who and where a push about ONE friend is about ("Erik på Pitchers", 21:04), so that the app can show
-// the friend card before its map and its first poll are ready. From who / bar when the server sends them, else from the digest
-// line dg. It waits in Cache "olnu-pending" ./__quick and is never written in the address (js/friendcard.js reads + removes it).
-function ntfQuick(d) {
-  var id = (String(d.url || "").match(/[?&]focus=(\d{1,18})(&|$)/) || [])[1], g = String(d.dg || ""), who = d.who, bar = d.bar, m;
-  if (!id) return null;
-  if (!who && (m = /^(.{1,40}?) på (?!\d+ öl)(.{1,60})$/.exec(g))) { who = m[1]; bar = m[2]; }
-  else if (!who && (m = /^(.{1,40}) är ute$/.exec(g) || /^Kolla läget med (.{1,40})$/.exec(g))) who = m[1];
-  if (!who) return null;
-  return { id: id, who: String(who).slice(0, 40), place: String(bar || "").slice(0, 60), since: (String(d.body || "").match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/) || [""])[0] };
-}
 self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
@@ -725,6 +714,18 @@ self.addEventListener("push", function (e) {
   }).catch(function () {});
   e.waitUntil(Promise.all([show, badge, pnNtf("rx", pnKind(d))]));
 });
+
+// lane card (1 Jan 2027, R4 6.2): who and where a push about ONE friend is about ("Erik på Pitchers", 21:04), so that the app can show
+// the friend card before its map and its first poll are ready. From who / bar when the server sends them, else from the digest
+// line dg. It waits in Cache "olnu-pending" ./__quick and is never written in the address (js/friendcard.js reads + removes it).
+function ntfQuick(d) {
+  var id = (String(d.url || "").match(/[?&]focus=(\d{1,18})(&|$)/) || [])[1], g = String(d.dg || ""), who = d.who, bar = d.bar, m;
+  if (!id) return null;
+  if (!who && (m = /^(.{1,40}?) på (?!\d+ öl)(.{1,60})$/.exec(g))) { who = m[1]; bar = m[2]; }
+  else if (!who && (m = /^(.{1,40}) är ute$/.exec(g) || /^Kolla läget med (.{1,40})$/.exec(g))) who = m[1];
+  if (!who) return null;
+  return { id: id, who: String(who).slice(0, 40), place: String(bar || "").slice(0, 60), since: (String(d.body || "").match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\b/) || [""])[0] };
+}
 
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();

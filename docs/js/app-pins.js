@@ -254,6 +254,8 @@
     e.stopPropagation(); e.preventDefault();
     if (e.type === "click") mapFaces(friendsAt(ic._olnuC), f.classList.contains("cm-more") ? -1 : +f.getAttribute("data-fi") || 0, ic._olnuC.bar);   // lane card: "+N" = the list, a face = that friend
   }
+  // lane card: the friends at one bar in the order of their faces (js/friendcard.js: a tap on an other face while the card is open)
+  PN.facesAt = function (id) { var ic = document.querySelector('.leaflet-marker-icon[data-bar="' + String(id).replace(/["\\]/g, "") + '"]'); return ic && ic._olnuC ? friendsAt(ic._olnuC) : []; };
   // maplight: the people data of every bar with somebody (the same pins and check-ins the bar pills use) → js/barlight.js.
   // Check-ins count at every zoom here, so the crowd step of a bar does not change when the zoom changes.
   function lightFeed(comp, z) {

@@ -62,6 +62,22 @@ test("where: a rough pin never names a bar; the line says only the town", () => 
   assert.equal(F.lineOf(pin(1, "Maja", { precise: false }), null).place, "Ute i Ludvika", "a rough pin: not even the check-in bar");
   w.PN.s = undefined;
 });
+test("where: a check-in counts only where the pin stands now (Maja has gone on from La Parma to Pitchers)", () => {
+  w.BARS = { assign: () => ({ perBar: { b2: { bar: { id: "b2", name: "Pitchers" } } } }), describe: () => null };
+  w.PN.s = { beers: [], checkins: [{ name: "Maja", is_friend: true, bar_name: "La Parma", lat: 60.1535, lng: 15.18, created_at: "2026-11-12T19:00:00Z" }] };
+  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "Pitchers", since: "ute sedan 21:10", exact: true }, "390 m away: the old bar says nothing");
+  w.PN.s.checkins.push({ name: "Maja", is_friend: true, bar_name: "Pitchers", lat: 60.1501, lng: 15.18, created_at: "2026-11-12T20:00:00Z" });
+  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "Pitchers", since: "sedan 21:10", exact: true });
+  w.PN.s = undefined;
+});
+test("since when: with lane people's PN.since its words stand in the card too (one answer in the whole app)", () => {
+  w.BARS = { assign: () => ({ perBar: { b1: { bar: { id: "b1", name: "La Parma Pub & Restaurang" } } } }), describe: () => ({ kind: "town", name: "Ludvika" }) };
+  const got = []; let say = (x, p) => p + " · sen 21:35"; w.PN.since = { list: (x, p) => { got.push(x.name); return say(x, p); } };
+  assert.deepEqual(plain(F.lineOf(pin(1, "Maja"), null)), { place: "La Parma Pub", since: "sen 21:35", exact: true }); assert.equal(got[0], "Maja");
+  say = () => "ungefär här · ute sen 19:10"; assert.deepEqual(plain(F.lineOf(pin(1, "Maja", { precise: false }), null)), { place: "Ute i Ludvika", since: "sen 19:10", exact: false });
+  say = (x, p) => p; assert.equal(F.lineOf(pin(1, "Maja"), null).since, "", "no valid time = no text");
+  w.PN.since = undefined;
+});
 test("where: a rough place is never shown closer than the town", () => {
   assert.equal(F.zoomFor({}, 17, false), 13.5); assert.equal(F.zoomFor({}, 8, false), 11.5);
   assert.equal(F.zoomFor({}, 12, true), 15); assert.equal(F.zoomFor({}, 16.3, true), 16.3);

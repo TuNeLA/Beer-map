@@ -101,17 +101,27 @@
     var s = String(n || "").trim(), x = s.replace(/\s*\([^)]*\)\s*$/, "").replace(KINDS, "").trim();
     return x.length >= 3 ? x : s;
   }
-  // { place, since } = "La Parma" + "sedan 21:10" (checked in there) or "ute sedan 21:10" (we know only since when they are out)
+  // the newest check-in of this friend that stands where the pin stands now (a check-in at the bar before this one says nothing any more)
+  function ciAt(b) {
+    var best = null;
+    if (b && b.precise) cisNow().forEach(function (c) {   // a rough pin never gets a bar
+      if (c && c.is_friend && c.bar_name && norm(c.name) === norm(b.friend_name) && (!isFinite(parseFloat(c.lat)) || km(c, b) <= 0.08) && (!best || String(c.created_at) > String(best.created_at))) best = c; });
+    return best;
+  }
+  /* since when. "sedan 21:10" = at this place (the check-in); "ute sedan 21:10" = we know only the first drink of the night. Lane people
+     has one answer to this for the whole app (PN.since: it also sees when a friend comes to a place): then its words stand here too. */
+  function sinceOf(b, ci, place) {
+    var S = PN.since, s = S && S.list ? safe(function () { return S.list({ b: b || null, ci: ci || null, name: b ? b.friend_name : ci.name }, place); }, "") : ci ? L("sedan ", "since ") + hm(ci.created_at) : L("ute sedan ", "out since ") + hm(b.created_at);
+    return String(s || "").split(" · ").pop().replace(place, "");
+  }
+  // { place, since } = "La Parma" + "sedan 21:10" or "ute sedan 21:10"; not at a bar: "Ute i Ludvika" + "sedan 21:10"
   function lineOf(b, ci) {
     if (!b && !ci) return null;
-    var cb = b ? cisNow().filter(function (c) { return c && c.is_friend && norm(c.name) === norm(b.friend_name) && c.bar_name; })[0] : ci;
-    if (cb && b && !b.precise) cb = null;   // a rough pin never gets a bar
-    if (cb) return { place: shortBar(cb.bar_name), since: T("sedan ", "since ") + hm(cb.created_at), exact: true };
-    var bar = barOf(b), out = T("ute sedan ", "out since ") + hm(b.created_at);
-    if (bar && bar.name) return { place: shortBar(bar.name), since: out, exact: true };
+    var cb = b ? ciAt(b) : ci, bar = cb ? null : barOf(b), at = cb ? cb.bar_name : bar && bar.name;
+    if (at) return { place: shortBar(at), since: sinceOf(b, cb, shortBar(at)), exact: true };
     var d = safe(function () { return W.BARS.describe({ lat: b.lat, lng: b.lng, precise: false }); }, null);
     var town = d && d.kind === "town" && d.name ? T("Ute i {n}", "Out in {n}", d.name) : L("Ute nu", "Out now");
-    return { place: town, since: T("sedan ", "since ") + hm(b.created_at), exact: !!b.precise };
+    return { place: town, since: sinceOf(b, null, town).replace(/^(ute|out) /, ""), exact: !!b.precise };
   }
   function awayText(st) {
     return st === "hemma" ? L("Hemma ikväll", "Home tonight") : st === "kanske" ? L("Kanske ut ikväll", "Maybe out tonight") :
@@ -505,30 +515,29 @@
     if (!small() || !cur || !alive(cur) || !outside(e.target) || !(e.isTrusted || e._fcTest)) return;
     if (down && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 8) return;   // the end of a mouse drag on the map
     e.stopPropagation(); e.preventDefault();
-    var b = faceAt(e.clientX, e.clientY);
-    if (b && String(b.id) !== String(cur.id)) {
-      var i = cur.list.map(function (x) { return String(x.id); }).indexOf(String(b.id));
-      if (i < 0 && cur.o.fcList) cur.o.fcList.push(String(b.id));   // came out while the card was open
-      swap(cur, b, i < 0 || i > cur.i ? 1 : -1); return;
-    }
-    if (!b) safe(function () { PN.closeSheet("profile"); });
+    var f = faceAt(e.clientX, e.clientY), b = f && f.b;
+    if (!f) { safe(function () { PN.closeSheet("profile"); }); return; }
+    if (b ? String(b.id) === String(cur.id) : norm(f.name) === norm(cur.name)) return;
+    if (!b) { PN.mapFaces([f], 0, null); return; }   // only checked in
+    var i = cur.list.map(function (x) { return String(x.id); }).indexOf(String(b.id));
+    if (i < 0 && cur.o.fcList) cur.o.fcList.push(String(b.id));   // came out while the card was open
+    swap(cur, b, i < 0 || i > cur.i ? 1 : -1);
   }, true);
-  // the friend whose face is under the finger: the free pins (DOM), then the faces beside a bar (GL: glmap's tap parts)
+  // the friend whose face is under the finger { name, b (pin) | ci (check-in) }: the free pins (DOM), then the faces at a bar (GL: glmap's tap parts)
   function faceAt(x, y) {
     var best = null, bd = 26, mr = PN.map && PN.map.getContainer().getBoundingClientRect(); if (!mr) return null;
     outList().forEach(function (b) {
       var m = PN.s.markerById && PN.s.markerById[b.id], el = m && m.options && m.options.olnuB === b && m.getElement && m.getElement(), r = el && (el.firstElementChild || el).getBoundingClientRect();
       if (!r || !r.width) return;
-      var d = Math.sqrt(Math.pow(r.left + r.width / 2 - x, 2) + Math.pow(r.top + r.height / 2 - y, 2)); if (d < bd) { bd = d; best = b; }
+      var d = Math.sqrt(Math.pow(r.left + r.width / 2 - x, 2) + Math.pow(r.top + r.height / 2 - y, 2)); if (d < bd) { bd = d; best = { name: b.friend_name, b: b }; }
     });
-    if (best) return best;
-    var per = safe(function () { return W.BARS.assign(beersNow()).perBar; }, {}) || {};
-    Object.keys(per).forEach(function (id) {
-      var fr = [], seen = {}; per[id].beers.forEach(function (b) { if (isFriendPin(b) && !seen[norm(b.friend_name)]) { seen[norm(b.friend_name)] = 1; fr.push(b); } });   // the order of app-pins.js friendsAt()
-      var pp = fr.length && W.GLBARS && W.GLBARS._parts ? safe(function () { return W.GLBARS._parts(id); }, null) : null;
+    if (best || !PN.facesAt || !W.GLBARS || !W.GLBARS._parts) return best;
+    var ids = {}; outList().concat(cisNow().filter(function (c) { return c && c.is_friend && !c.is_mine; })).forEach(function (b) { if (b.bar_id) ids[b.bar_id] = 1; });
+    Object.keys(safe(function () { return W.BARS.assign(beersNow()).perBar; }, null) || {}).concat(Object.keys(ids)).forEach(function (id) {
+      var pp = safe(function () { return W.GLBARS._parts(id); }, null), fr = pp && PN.facesAt(id);
       ((pp && pp.parts) || []).forEach(function (q) {
-        var k = /data-fi="(\d+)"/.exec(q.sel || ""), b = k && fr[+k[1]]; if (!b) return;
-        var d = Math.sqrt(Math.pow(mr.left + (q.l + q.r) / 2 - x, 2) + Math.pow(mr.top + (q.t + q.b) / 2 - y, 2)); if (d < bd) { bd = d; best = b; }
+        var k = /data-fi="(\d+)"/.exec(q.sel || ""), f = k && fr[+k[1]]; if (!f) return;
+        var d = Math.sqrt(Math.pow(mr.left + (q.l + q.r) / 2 - x, 2) + Math.pow(mr.top + (q.t + q.b) / 2 - y, 2)); if (d < bd) { bd = d; best = f; }
       });
     });
     return best;

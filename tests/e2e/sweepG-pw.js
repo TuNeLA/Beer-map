@@ -103,7 +103,7 @@ async function partFaces(b) {
   await page.evaluate((id) => GLBARS.open(id, ".cm-faces .cm-more"), PIT); await wait(page, 1500); st = await sheetState(page);
   ok("T-18 GL: '+1' opens 'Här nu' with all 4", /Här nu/.test(st.title) && !st.pop && st.rows.length === 4, st);
   await shot(page, (WK ? "wk-" : "") + "t18-har-nu");
-  ok("T-18 'Här nu' lists the friends in face order (pins, then the check-in)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[3]) && /Pitchers/.test(st.rows[3]), st.rows);   // lane card: place + time in each row
+  ok("T-18 'Här nu' lists the friends in face order (pins, then the check-in)", st.rows.length === 4 && /Ida/.test(st.rows[0]) && /Lisa/.test(st.rows[3]) && /Incheckad/.test(st.rows[3]), st.rows);
   await page.evaluate(() => { const r = document.querySelector("#sheet-body .sg-hn-row"); if (r) r.click(); }); await wait(page, 1500);
   st = await sheetState(page);
   ok("T-18 a 'Här nu' row opens that person's profile", /Ida/.test(st.pc), st);
