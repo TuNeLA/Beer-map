@@ -180,6 +180,6 @@
     inviteBox: function (box, inv) { try { inviteBox(box, inv); } catch (e) {} },
     open: open,
     tryCode: function (code) { return off ? Promise.resolve(false) : open(code); },
-    answerLine: answerLine, when: when
+    answerLine: answerLine, when: when, prep: prep, link: link   // lane chat: js/gplan.js
   };
 })();
