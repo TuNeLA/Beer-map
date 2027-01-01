@@ -11,7 +11,7 @@
 const { ctxFor, boot, wait, clickJS, GID } = require("./ds-helpers.js");
 const pw = require("playwright"), WK = process.argv[3] === "wk";
 const ONLY = (process.argv[WK ? 4 : 3] || "").split(",").filter(Boolean), want = (k) => !ONLY.length || ONLY.includes(k);
-const PICS = process.env.CHAT_PICS || "", TAG = process.env.CHAT_TAG || "after", GID2 = "22222222-2222-3333-4444-555555555555";
+const PICS = process.env.CHAT_PICS || require("./env.js").OUT + "ui1-shots", TAG = process.env.CHAT_TAG || (WK ? "wk" : "after"), GID2 = "22222222-2222-3333-4444-555555555555";
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 500)); };
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
