@@ -65,7 +65,7 @@ jobs:
       PW_IN_IMAGE: '1'
     strategy:
       fail-fast: false
-      max-parallel: ${{ startsWith(github.ref, 'refs/heads/ci/') && 4 || 20 }}   # a lane run never takes all 20 runners
+      max-parallel: 20
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
