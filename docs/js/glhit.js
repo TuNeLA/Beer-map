@@ -43,7 +43,7 @@
     var shapes = [];
     list.forEach(function (o) {
       var f = o.f, id = String(f.properties.id), q = m.project(f.geometry.coordinates), pi = partOf(id);
-      if (f.layer.id !== full || !pi || !pi.im || !pi.im.parts) { shapes.push({ f: f, sel: ".bar-ico", sk: f.properties.sk || 0, disc: { x: q.x, y: q.y, r: o.r } }); return; }
+      if (!f.layer || f.layer.id !== full || !pi || !pi.im || !pi.im.parts) { shapes.push({ f: f, sel: ".bar-ico", sk: f.properties.sk || 0, disc: { x: q.x, y: q.y, r: o.r } }); return; }
       var kk = (pi.sz || 1) * k;
       pi.im.parts.forEach(function (x) {
         var b = [q.x + x.bb[0] * kk, q.y + x.bb[1] * kk, q.x + x.bb[2] * kk, q.y + x.bb[3] * kk];

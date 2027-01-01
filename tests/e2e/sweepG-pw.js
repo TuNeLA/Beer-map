@@ -60,7 +60,7 @@ async function open(b, mode, o = {}) {
     });
     url = "https://tunela.github.io/Beer-map/";
   } else await page.route(/rest\/v1\/rpc\/public_config/, (r) => J(r, { v: 1, mapbox_token: "" }));
-  const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message.slice(0, 200)); });
+  const errs = []; page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push((e.message + " @ " + String(e.stack || "").split("\n").slice(1, 4).map((l) => l.trim().replace(/https?:\/\/[^/]+/, "")).join(" < ")).slice(0, 420)); });
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
   if (mode === "gl") await page.waitForFunction(() => window.GLBARS && GLBARS.on() && window.BASEMAP && BASEMAP.isMapbox(), null, { timeout: 45000 }).catch(() => console.log("GL not on"));
   else await page.waitForFunction(() => window.__map && document.querySelectorAll(".pill, .cm").length > 2, null, { timeout: 30000 }).catch(() => console.log("no pins"));

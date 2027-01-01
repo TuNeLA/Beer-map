@@ -219,9 +219,9 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
         const log = [], box = document.getElementById("toasts");
         const mo = new MutationObserver(() => { [...box.children].forEach((x) => { const t = x.textContent.trim(); if (t && log[log.length - 1] !== t) log.push(t); }); });
         mo.observe(box, { childList: true, subtree: true });
-        window.PN.toast("sweepA fel E", { err: true, ms: 1500 });
-        setTimeout(() => window.PN.toast("sweepA fel F", { err: true, ms: 900 }), 300);
-        setTimeout(() => { mo.disconnect(); res(log); }, 12000);   // lane messages (1 Jan 2027): a message stays 4 s at least
+        window.PN.toast("sweepA fel E", { err: true, ms: 1500, exact: true });   // exact: stay as long as ms says (js/msgs.js: else a message stays 4 s at least)
+        setTimeout(() => window.PN.toast("sweepA fel F", { err: true, ms: 900, exact: true }), 300);
+        setTimeout(() => { mo.disconnect(); res(log); }, 4000);
       }));
       ok("AN-05 an error (rank 3) that a newer error replaced may still wait and come back", err.some((x) => /fel F/.test(x)) && err.findIndex((x) => /fel E/.test(x)) < err.findIndex((x) => /fel F/.test(x)) && err.slice(err.findIndex((x) => /fel F/.test(x)) + 1).some((x) => /fel E/.test(x)), err);
       ok("AN-05 no page errors", errs.length === 0, errs.slice(0, 3));

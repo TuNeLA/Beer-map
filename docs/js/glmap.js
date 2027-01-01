@@ -841,7 +841,7 @@
     if (best) return best;
     var B = 30, lays = [L_PLACE, L_CL].filter(function (l) { return m.getLayer(l); }), gz = m.getZoom();
     m.queryRenderedFeatures([[p.x - B, p.y - B], [p.x + B, p.y + B]], { layers: lays }).forEach(function (f) {
-      var c = f.geometry.coordinates, pk = gz <= 13 ? 0.6 : gz >= 15 ? 1 : gz <= 14 ? 0.6 + 0.2 * (gz - 13) : 0.8 + 0.2 * (gz - 14);
+      if (!f.layer) return; var c = f.geometry.coordinates, pk = gz <= 13 ? 0.6 : gz >= 15 ? 1 : gz <= 14 ? 0.6 + 0.2 * (gz - 13) : 0.8 + 0.2 * (gz - 14);
       var rPx = f.layer.id === L_PLACE ? 11 * pk : clStep(f.properties.point_count || 2)[0] / 2 + 4;
       test((f.layer.id === L_PLACE ? "pl:" : "cl:") + (f.properties.id || f.properties.cluster_id), [c[1], c[0]], rPx / k, 1, m.project(c));
     });

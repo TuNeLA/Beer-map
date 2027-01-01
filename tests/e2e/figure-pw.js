@@ -57,8 +57,8 @@ const parts = {
       const card = R(document.querySelector(".pf-hero")), name = R(document.querySelector(".pf-name")); return { s: R(s), p: R(p), pen: R(pen), card, name, label: f.getAttribute("aria-label"), h: Math.round(s.getBoundingClientRect().height), tabs: R(document.querySelector("#sheet-body .pf-tabs")) }; });
     ok("profile: the figure is 168 px or taller, its head stands out over the plate, inside the card", g.h >= 168 && g.s[1] < g.p[1] && g.s[1] >= g.card[1] - 4, g);
     ok("profile: the name stands right of the plate and does not touch it", g.name[0] >= g.p[2] + 8, g);
-    const penT = await page.evaluate(() => { const r = document.querySelector(".pf-hero .av-pen").getBoundingClientRect(), t = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(".av-pen")); }; return [t(r.left + r.width / 2, r.top + r.height / 2), t(r.right + 3, r.top + r.height / 2), t(r.left + r.width / 2, r.bottom + 3), r.width]; });
-    ok("profile: the pen has a target of 44 px", penT[0] && penT[1] && penT[2] && penT[3] >= 36, penT);
+    const penT = await page.evaluate(() => { const r = document.querySelector(".pf-hero .av-pen").getBoundingClientRect(), t = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(".av-pen")); }; return [t(r.left + r.width / 2, r.top + r.height / 2), t(r.right - 2, r.top + r.height / 2), t(r.left + r.width / 2, r.bottom - 2), r.width]; });
+    ok("profile: the pen has a target of 44 px", penT[0] && penT[1] && penT[2] && penT[3] >= 44, penT);
     // a tap = a wave
     const film = await page.evaluate(() => new Promise((res) => { const f = document.querySelector(".pf-hero .fig"), a = f.querySelector(".fg-ar"), one = a.innerHTML, out = [], t0 = performance.now(); f.click();
       (function go() { const t = performance.now() - t0, back = a.innerHTML === one, smile = f.querySelector(".fg-f2").getAttribute("display") !== "none", calm = !smile && !f.querySelector(".fg-hd").getAttribute("transform"); out.push([back, smile]);
