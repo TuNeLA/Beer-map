@@ -32,6 +32,7 @@ const RPC = (o) => Object.assign({
 async function open(b, o = {}) {
   const { ctx, page } = await H.ctxFor(b, o.vp || { width: 390, height: 844 }, { reduced: !!o.reduced });
   const S = { calls: [], errs: [], rpc: RPC(o.rpc) };
+  await ctx.route(/supabase\.(co|in)\//, (r) => J(r, []));   // the last net: what no stub below answers never leaves this computer
   await page.route(/rest\/v1\/rpc\/(\w+)/, (r) => { const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let body = {}; try { body = JSON.parse(r.request().postData() || "{}"); } catch (e) {} S.calls.push([fn, body]); return S.rpc[fn] ? J(r, S.rpc[fn](body)) : r.fallback(); });
   await ctx.addInitScript((h) => { try { if (h) localStorage.setItem("olnu.figHi", "1"); } catch (e) {} }, !o.hi);
   if (o.init) await ctx.addInitScript(o.init);
