@@ -47,7 +47,7 @@
 .gh-pin .gh-svg{position:absolute;inset:0;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
 .gh-pin .gh-svg svg{width:100%;height:100%}
 .gh-pin .gh-glow{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,224,138,.55),rgba(255,224,138,0) 70%);animation:ghGlow 2s var(--e-std) infinite}
+  background:radial-gradient(circle,rgba(255,224,138,.55),rgba(255,224,138,0) 70%);animation:ghGlow 2s var(--e-io) infinite}
 @keyframes ghGlow{50%{transform:scale(1.18);opacity:.6}}
 .gh-state{margin:4px 0;line-height:1.4}
 .gh-s-live{color:var(--gold);font-weight:700}
@@ -58,7 +58,7 @@
 .gh-win-card{max-width:360px;width:100%;text-align:center;padding:18px 16px;border:2px solid #f2c23c;background:linear-gradient(180deg,#1d1606,var(--ds-bg))}
 .gh-win-horse{width:160px;height:128px;margin:0 auto;animation:ghIn var(--m-8) var(--e-pop) both}
 .gh-win-horse svg{width:100%;height:100%}
-@keyframes ghIn{from{transform:translateY(30px) scale(.6) rotate(-8deg);opacity:0}}
+@keyframes ghIn{from{transform:translateY(30px) scale(.6) rotate(-8deg);opacity:0}60%{transform:translateY(-3px) scale(1.05) rotate(2deg);opacity:1}}
 .gh-win-h{font-family:var(--display);font-size:var(--fs-l);color:var(--gold);margin-top:6px}
 .gh-win-t{margin:8px 0}
 .gh-win-m{font-size:var(--fs-12);color:var(--muted);margin-bottom:12px}

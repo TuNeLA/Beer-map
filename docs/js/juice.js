@@ -6,7 +6,8 @@
      played through Web Audio (so the silent switch and the master volume apply). No clips (offline) -> the best sv-SE phone voice
      with calm rate/pitch, but never on iPhone (its speech ignores the silent switch). Switch "Röst" (olnu.voice).
    - Haptics per action on Android only (navigator.vibrate); iPhone keeps fx.js's switch tick. Switch "Vibration" (olnu.vib).
-   - ÖL! press: squash-and-stretch on the button + 7 bubbles inside the button on a small canvas (400 ms; T-63).
+   - ÖL! press: one squash of the button (juice.css jcPop) + 7 bubbles inside the button on a small canvas (400 ms; T-63). The only foam
+     of ÖL!: the store build and "Ångra" get none (lane motion 1 Jan 2027; pnds.js made 7 more, also there).
      No canvas -> fx.js CSS splash (transform only). Reduced motion -> no motion at all.
    API: FX.juice.press(btn) / accepted(level, big) / error() / play(name) / haptic(name) / say() / stats. */
 (function () {
@@ -222,7 +223,7 @@
     // time, -200 ms seen). Then age < 0 and the ring radius below went negative: arc() threw, the canvas stayed on the screen.
     var w0 = performance.now(), dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), age = Math.max(0, now - t0); last = Math.max(last, now);
     g2.clearRect(0, 0, 320, 360);
-    if (ring && age < 360) { var k = age / 360; g2.globalAlpha = 0.55 * (1 - k); g2.strokeStyle = cssVar("--foam", "#fff"); g2.lineWidth = 4 * (1 - k) + 1; g2.beginPath(); g2.arc(160, 260, Math.max(0, ring + 70 * k), 0, 7); g2.stroke(); }
+    if (ring && age < 360) { var k = 1 - Math.pow(1 - age / 360, 3);   /* a burst: fast, then slow */ g2.globalAlpha = 0.55 * (1 - k); g2.strokeStyle = cssVar("--foam", "#fff"); g2.lineWidth = 4 * (1 - k) + 1; g2.beginPath(); g2.arc(160, 260, Math.max(0, ring + 70 * k), 0, 7); g2.stroke(); }
     for (var i = ps.length - 1; i >= 0; i--) {
       var p = ps[i]; p.age += dt;
       if (p.age >= p.life) { ps.splice(i, 1); continue; }

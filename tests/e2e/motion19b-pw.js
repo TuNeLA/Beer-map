@@ -2,7 +2,7 @@
 //   5  tap areas: hot-streak pills (p1/p2) take taps in a 44 px box; toast button is 44 px; the bottom dock hit boxes do not overlap
 //   7  takeover: 100 ms dim (--m-2, D1), then the card; a 2nd tap in the first 400 ms is ignored; exit 200 ms; store = no card
 //   6  "Hemma" card (nightlog.js homeCard): one card, 450 ms in, no confetti, "Godnatt" closes, "Min kväll" opens the log, store = no count
-//   9  tab marker slides with --e-spring; 10 switch knob uses transform (not left); no ambient glow (sweepC T-01); badge settles once
+//   9  tab marker slides with --e-in (1 Jan 2027, T6: was --e-spring = linear(), an iPhone ran it on the main thread); 10 switch knob uses transform (not left); no ambient glow (sweepC T-01); badge settles once
 // Mocked Supabase. Usage: node motion19b-pw.js <port>
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { chromium } = require("playwright");
@@ -53,7 +53,7 @@ async function open(browser, o = {}) {
 
     // ---- 9 + 10 · tokens in the CSS ----
     const c = await page.evaluate(() => {
-      const probe = document.createElement("i"); probe.style.transitionTimingFunction = "var(--e-spring)"; document.body.appendChild(probe);
+      const probe = document.createElement("i"); probe.style.transitionTimingFunction = "var(--e-in)"; document.body.appendChild(probe);
       const spring = getComputedStyle(probe).transitionTimingFunction; probe.remove();
       const m = document.createElement("i"); m.className = "pn-seg-mark"; document.body.appendChild(m);
       const mk = getComputedStyle(m); const seg = { f: mk.transitionTimingFunction, d: mk.transitionDuration, p: mk.transitionProperty }; m.remove();
@@ -65,7 +65,7 @@ async function open(browser, o = {}) {
       const badge = { n: getComputedStyle(cm).animationName, c: getComputedStyle(cm).animationIterationCount }; cm.remove();
       return { spring, seg, knob, ambP, badge };
     });
-    ok("9 tab marker slides with --e-spring at 200 ms (transform + width)", c.seg.f.split("), ")[0].replace(/[ ,)]/g, "") === c.spring.split("), ")[0].replace(/[ ,)]/g, "") && /0\.2s/.test(c.seg.d) && /transform/.test(c.seg.p), c);
+    ok("9 tab marker slides with --e-in at 200 ms (transform)", c.seg.f.split("), ")[0].replace(/[ ,)]/g, "") === c.spring.split("), ")[0].replace(/[ ,)]/g, "") && /0\.2s/.test(c.seg.d) && /transform/.test(c.seg.p), c);
     ok("10 switch knob moves by transform, not left", /transform/.test(c.knob.p) && !/left/.test(c.knob.p), c.knob);
     ok("10 no ambient edge glow any more (sweepC T-01)", c.ambP === 0, c.ambP);
     ok("10 rank / medal badge settles once (no repeated shine)", c.badge.n === "cerSettle" && c.badge.c === "1", c.badge);

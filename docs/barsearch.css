@@ -72,7 +72,7 @@ body.mn-rail-lbl #pn-search::after{content:"";position:absolute;left:0;right:0;t
 .bs-mark i{position:absolute;left:6px;top:2px;width:20px;height:20px;box-sizing:border-box;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
   background:var(--ds-amber);border:2px solid var(--ds-bg);box-shadow:var(--ds-sh-1)}
 .bs-mark::before{content:"";position:absolute;left:4px;top:20px;width:24px;height:12px;border-radius:50%;border:2px solid var(--bs-mark-ring);box-sizing:border-box;
-  animation:bsRing 1.2s var(--e-out,ease-in) 3 both}
+  animation:bsRing 1.2s var(--e-in,ease-out) 3 both}
 .bs-mark.bs-still::before{animation:none}
 
 @keyframes bsFade{from{opacity:0}to{opacity:1}}

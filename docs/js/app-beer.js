@@ -532,7 +532,7 @@
     if (PUSH_ON && window.PUSH.supported() && Notification.permission === "default" && U.ls.get("olnu.notifAsked", "") !== "1") {
       /* ux review: no notification ask on a beer tap. Calm moments only: after a group join, app start with a group. */
     }
-    if (isFinite(d.lat) && isFinite(d.lng) && !ghost) uiTry("view", function () { map.setView([d.lat, d.lng], Math.max(map.getZoom(), 15)); });
+    if (isFinite(d.lat) && isFinite(d.lng) && !ghost) uiTry("view", function () { map.showAt([d.lat, d.lng], 15); });   // T6 item 3: my pin in view already = the map stands still; else a flight (was a jump)
     refresh();
   }
   function uiTry(where, fn) {

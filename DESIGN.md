@@ -217,28 +217,36 @@ Tokens (`docs/pnds.css` "ds10 motion"; Material 3 / Fluent 2 / Apple HIG):
 | `--e-in` | cubic-bezier(.05,.7,.1,1) | comes in |
 | `--e-out` | cubic-bezier(.3,0,.8,.15) | goes out |
 | `--e-io` | cubic-bezier(.42,0,.58,1) | loops that go and come back: pulse, bob, breath (= ease-in-out) (D1) |
-| `--e-spring` | linear(…) ~3 % overshoot | sheet, ÖL! |
-| `--e-pop` | cubic-bezier(.2,1.4,.4,1) ~10 % overshoot | moments only: a reward or a pin that pops (D1) |
+| `--e-spring` | cubic-bezier(.16,1,.3,1) | a quick arrival, no overshoot (1 Jan 2027: was `linear(…)`, an iPhone ran it on the busy main thread) |
+| `--e-pop` | cubic-bezier(.16,1,.3,1) | the same curve. The pop itself is in keyframes: `pnPop` (106 %), or `PN.mo` (js/mo.js) |
 | `--e-lin` | linear | meters, countdown, ticker, spin, belt |
 
 Rules:
 
 1. In = `--e-in`; out = `--e-out` and one step shorter (300 in, 200 out).
 2. Move only `transform` and `opacity`. Never `transition: all`.
-3. No endless loop: 3 cycles, then still. Only spinners and loading skeletons loop while they load.
-4. One press: scale .96 in `--m-2`. ÖL!: .92 in 100 ms, spring back 300 ms, foam (7 bubbles, 400 ms), the count ticks up.
+3. Loops: the owner wants the pulse (13 Nov: no stop after 3 cycles). The curve: goes and comes back = `--e-io`; a ring that only goes out =
+   `--e-in`; a belt or a spin = `--e-lin`; never `--e-std` (CSS runs the curve on each half: it rushes, stops, rushes, stops). The guard fails on it.
+4. Three presses (T1, 1 Jan 2027): round and small (44-50 px) grows to 1.08 + an 8 px amber ring round the finger, 50 ms in, 200 out; normal
+   .96 in `--m-2`; as wide as the screen .985. ÖL!: sinks 3 px to .94 in 100 ms, then ONE squash on the button (450 ms) + 7 bubbles on a canvas
+   (js/juice.js, 400 ms). No foam in a store build, none for "Ångra".
 5. Sub-screen: shared axis X (24 px + fade, 300 ms; back = from the left). Tabs: marker slides 200 ms; the new pane fades through.
-6. Sheets: open 300 ms spring; close 200 ms down (`--e-out`), backdrop fades. The bar sheet too.
-7. Toast: in 200 ms, out 150 ms. People pins pop in once (300 ms spring). Bars are map layers.
+6. Sheets: open 450 ms `--e-in`, no overshoot (owner I-152); close 200 ms down (`--e-out`), backdrop fades. The bar sheet too, and the map under
+   it moves with the same time and curve (T6 S6).
+7. Toast: in 200 ms, out 150 ms. People pins pop in once (`pnPop`, 300 ms). Bars are map layers. A bubble of people opens WHILE you zoom (a tap
+   or two fingers): it goes out in 150 ms, its faces pop out of it. Zoom out: the faces go a part of the way into the bubble and fade, 150 ms.
 8. LIVE ticker: tap = stop / go, hold = pause. With reduced motion it is a still list you scroll.
-9. Reduced motion: nothing moves; colour and opacity changes stay ≤ 100 ms; no loops.
+9. Reduced motion: nothing moves; colour and opacity changes stay ≤ 100 ms; no loops. The map does not fly: dark, the new place, light.
+   Never `essential: true` in a camera call (it switches the phone's setting off).
 10. ONE token set (D1, 24 Nov). Every duration under 1 s and every easing in `docs/` is a token: CSS files, CSS text in JS,
     `el.style.transition = "…"`, and Web Animations (`SMOOTH.ms("--m-5", 300)`, `SMOOTH.ease("--e-in", fallback)`).
     The old names (`--ds-t-*`, `--d-*`, `--ds-ease`, `--ease`, `--sm-*`, `--pn-dec`, `--pn-acc`, `--ease-spring`) are
     aliases in pnds.css only; do not use them.
 11. 1 s and more is not a motion step: it is a loop period (pulse, glow, drift) or a scene (an easter egg, a countdown, the
     LIVE belt), often in step with a JS timer. It keeps its own seconds; its easing is still a token. `steps()` is allowed
-    (a blink, not a curve). Map camera moves (flyTo, panBy) and the sheet drag spring (pnui, physics) are out of scope.
+    (a blink, not a curve). The sheet drag spring (pnui, physics) is out of scope. The map camera (js/mapfeel.js): the length of the way gives the
+    time, 350-1400 ms; over about 20 km no flight but a dip (dark, jump, light). After ÖL! the map stands still when my pin is in view.
+    No `linear(…)` and no curve past 0 … 1 anywhere (guard).
 12. Guard: `node tests/quality/motion.mjs . --list` lists every raw value; `tests/quality/check.mjs` fails on one.
     A real-time case that must stay raw goes into `ALLOW` in motion.mjs with its reason.
 <!-- ds10 motion END -->
@@ -297,7 +305,7 @@ Rules:
   `style.width = "62%"`; pnds maps it to `--pn-p`). Loading shimmers: opacity breath.
 - Tab marker: scales and slides with `transform`; it finds the bar again when a tap rebuilds it (Grupper).
 - Sub-screen push: one animation on `#sheet-body` (the axis slide; the smooth.js content fade is skipped then).
-- The bar sheet opens with `--e-spring` like the other sheets.
+- The bar sheet opens like the other sheets: `--m-6`, `--e-in` (1 Jan 2027).
 - Never a transform transition on map markers (`[role=button]` pins: audit 01).
 - The ÖL! cooldown bubbles and the map-marker easings: done in ds21.
 <!-- ds18 motion END -->
