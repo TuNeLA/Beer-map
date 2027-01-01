@@ -1,0 +1,26 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "se.olnu.app",
+      "sha256_cert_fingerprints": [
+        "CF:C2:1C:C9:95:6C:57:B7:CA:A2:3B:4D:11:88:0B:D7:88:2B:13:03:C5:BC:A3:5A:31:C3:78:CC:F3:90:04:AD"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "se.tunela.olnu",
+      "sha256_cert_fingerprints": [
+        "C5:59:91:C6:3F:67:3A:BF:31:06:14:73:27:DF:A7:F2:B9:E6:C8:63:1B:25:3C:97:D4:E1:64:EB:AF:80:07:19"
+      ]
+    }
+  }
+]
