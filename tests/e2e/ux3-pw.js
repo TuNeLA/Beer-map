@@ -68,12 +68,12 @@ const noToasts = (page) => page.evaluate(() => document.querySelectorAll(".toast
     await noToasts(page); await shot(page, "3-members");
     const backBtn = await page.evaluate(() => { const b = [...document.querySelectorAll("#sheet-body button")].find((x) => /^[←‹]/.test(x.textContent.trim())); if (b) { b.click(); return b.textContent; } return null; });
     await wait(page, 1200);
-    s = await st(page); ok(backBtn && s.title === "Ludvika Lager" && s.gv === "info" && s.depth === 3, "← in Medlemmar goes back ONE step (group page, ⋯ view)", [backBtn, s]);
+    s = await st(page); ok(backBtn && s.title === "Om gruppen" && s.gv === "info" && s.depth === 3, "← in Medlemmar goes back ONE step (group page, ⋯ view)", [backBtn, s]);
     // Android back at each level
     await page.evaluate(() => { const b = [...document.querySelectorAll(".gpg-info .gpg-row")].find((x) => /Medlemmar/.test(x.textContent)); b.click(); }); await wait(page, 1200);
     s = await st(page); ok(s.depth === 4, "Medlemmar again (level 4)", s);
     await page.goBack(); await wait(page, 1000);
-    s = await st(page); ok(s.title === "Ludvika Lager" && s.gv === "info" && s.depth === 3, "Android back: Medlemmar → group page ⋯", s);
+    s = await st(page); ok(s.title === "Om gruppen" && s.gv === "info" && s.depth === 3, "Android back: Medlemmar → group page ⋯", s);
     await page.goBack(); await wait(page, 800);
     s = await st(page); ok(s.title === "Ludvika Lager" && s.gv === "home" && s.depth === 2, "Android back: ⋯ → group page home", s);
     await page.goBack(); await wait(page, 1000);
