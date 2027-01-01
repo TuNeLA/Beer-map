@@ -66,7 +66,12 @@ const S = {
     const req = (await box(page, ".gpg .chief-req"))[0], card = (await box(page, ".gpg .chief-gi"))[0];
     ok(req && card && req.l >= card.l && req.r <= card.r && req.h >= 44 && req.h <= 64 && req.w > 250, "group: 'Begär lägesrapport' is one button inside its card", { req, card });
     const over = await page.evaluate(() => { const l = [...document.querySelectorAll(".gpg .chief-gi *")].filter((e) => e.getClientRects().length && !e.children.length && e.textContent.trim() && !e.closest(".chief-req")), q = document.querySelector(".gpg .chief-req").getBoundingClientRect(); return l.filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > q.top + 1 && r.top < q.bottom - 1 && r.right > q.left + 1 && r.left < q.right - 1; }).map((e) => e.textContent.trim().slice(0, 30)); });
-    ok(!over.length, "group: no text under the button", over); await snap(page, "group-about"); await ctx.close();
+    ok(!over.length, "group: no text under the button", over); await snap(page, "group-about");
+    await tapText(page, "#sheet-body button, #sheet-body [role=button]", "Medlemmar"); await page.waitForSelector("#sheet-body .st-row.me", { timeout: 9000 }).catch(() => {}); await wait(page, 1200);
+    const m = await page.evaluate(() => { const B = document.getElementById("sheet-body"), h = B.querySelector(".st-list").previousElementSibling, me = B.querySelector(".st-row.me"), c = B.querySelector(".st-row .f2-chip"), n = c && c.closest(".st-row").querySelector(".st-main");
+      return { gap: Math.round(h.getBoundingClientRect().top - B.getBoundingClientRect().top), bg: getComputedStyle(me).backgroundColor, chip: c && Math.round(c.getBoundingClientRect().left - n.getBoundingClientRect().right), kids: [...B.children].map((e) => e.tagName + "." + e.className + " " + Math.round(e.getBoundingClientRect().height) + " " + getComputedStyle(e).display + " mt " + getComputedStyle(e).marginTop).slice(0, 5) }; });
+    ok(m.gap <= 36, "members: no empty space over the list", m); ok(/, 0\)|transparent/.test(m.bg), "members: my own row has no tint (the word 'Du' says it)", m); if (m.chip !== null) ok(m.chip >= 0, "members: 'Vän' stands at the right", m);
+    await snap(page, "group-members"); await ctx.close();
   },
 
   /* ---------- the call-out ---------- */
