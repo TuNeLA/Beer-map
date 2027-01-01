@@ -306,6 +306,7 @@
     });
   }
   function taken(h) { return +U.ls.get(TKEY, "0") === h.tap; }
+  function onPaper() { return [HKEY, BKEY].filter(function (k) { var h = U.ls.getJSON(k, null); return h && night(h.at) === night(); }).length; }   // for "Jag kör ikväll" (js/lask.js)
 
   /* ---------- water, soda, alcohol-free beer: never a drink ---------- */
   // tonight on this phone: { night, vatten, lask, ol0: [times], w: the last glass of water, at: the last log }
@@ -461,7 +462,7 @@
     init: function (a) { A = a; left(); setTimeout(left, OLD_MS + 1000); },
     onPoll: function () { left(); pump(); rideWords(); },
     onBeerAccepted: function () {},
-    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); },
+    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); }, onPaper: onPaper,
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },
     _: { order: order, merge: merge, note: note, queue: queue, deliver: deliver, state: function () { return { hold: hold, soft: sh, off: softOff }; } }   // tests
   };

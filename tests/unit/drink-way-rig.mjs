@@ -93,3 +93,5 @@ export function life(s, o = {}) {
 }
 // the next start of the app on the same phone, min minutes later
 export async function again(s, store, min, o = {}) { const w = life(s, { ...o, store, at: s.now + min * MIN }); await w.tick(1000); w.poll(); await w.use(o.use || 3); return w; }
+// js/lask.js: what "Jag kör ikväll" asks first
+export const drinksTonight = (w) => vm.runInNewContext("(" + functionSource(src("lask.js"), "drinksTonight") + ")", { window: w, api: () => null })();

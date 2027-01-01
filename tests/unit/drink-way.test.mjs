@@ -3,7 +3,7 @@
 // The real files and our real server rules: drink-way-rig.mjs. The table with the line of each test: lane DONE file, "Repairs after the review".
 import test from "node:test";
 import assert from "node:assert/strict";
-import { life, again, server, T0, BAR, HOME } from "./drink-way-rig.mjs";
+import { life, again, server, drinksTonight, T0, BAR, HOME } from "./drink-way-rig.mjs";
 
 const DRINKS = { "ÖL!": { tap: (w) => w.BEER(), n: (s) => s.beers, kind: "beer" }, Annat: { tap: (w) => w.DRINKS.take("vin"), n: (s) => s.others, kind: "vin" } };
 const both = (name, f) => { for (const [who, d] of Object.entries(DRINKS)) test(who + ": " + name, () => f(d)); };
@@ -87,6 +87,14 @@ test("Annat after 'Jag är hemma': I am out again, as after a beer (hemma.js and
 });
 both("'Jag är hemma' a few seconds after the tap: the drink counts and my pin does not come up again", async (d) => {
   const s = server(), w = life(s, { gps: { ms: 3000 } }); let at = 0; w.PN.home = { state: () => ({ home: !!at, at: at || null }), onBeerAccepted: () => assert.fail("still at home") }; w.poll(); d.tap(w); await w.tick(1000); at = w.now(); w.PN.rpc("stop_beer"); await w.tick(20e3); await w.use(2); assert.equal(d.n(s), 1); assert.equal(s.log.length, 1); assert.ok(!s.pin || !s.pin.seen, JSON.stringify(s.pin));
+});
+both("'Jag kör ikväll' sees a drink that still waits on this phone: no net, and killed before the GPS answered", async (d) => {
+  const s = server(), w = life(s, { online: false, gps: { ms: Infinity } }); s.net = "down"; d.tap(w); await w.tick(9000); w.MYCOUNT._state = () => ({ shown: 0, want: 0 }); assert.equal(drinksTonight(w), 1, "a beer from a cellar, and the driver mode was open");
+  const a = life(server(), { gps: { ms: Infinity } }); a.poll(); d.tap(a); await a.tick(1000); const b = life(server(), { store: a.kill(), at: T0 + 20e3 }); b.poll(); assert.equal(drinksTonight(b), 1, "on paper"); assert.equal(drinksTonight(life(server())), 0, "sober");
+});
+both("log-out with a drink on paper: it never goes out on the next account", async (d) => {
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const b = life(s, { store: w.kill(), at: s.now + 20e3 }); b._store["olnu.op"] = "[\"Lisa\"]"; b._store["olnu.kinds"] = "{}"; b.X8.wipe("logout"); assert.deepEqual(Object.keys(b._store).filter((k) => /Hold|soft|kinds|mainkind|olnu\.op|outbox/.test(k)), []);
+  await again(s, b.kill(), 15); assert.equal(s.log.length, 0, "an other person's drink");
 });
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
   const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); assert.ok(w.toasts.some((t) => /från 05:59 räknades inte|från 04:59 räknades inte/.test(t)), String(w.toasts));
