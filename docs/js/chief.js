@@ -172,7 +172,7 @@
       // gallery map-20: a chip, a message and the banner said it at the same time): the banner on the map; a message only when a window lies over it.
       if (!r.by_me && !r.mine && msLeft(r) > 0 && !seenOnce("req:" + r.id)) {
         fx();
-        A.toast("📸 " + (r.by || L("Gruppchefen", "The chief")) + ": " + (sv() ? pick("b", T.banner) : pick("be", T.bannerEn)) + " · " + (r.group_name || ""),
+        A.toast("📸 " + (r.by || L("Gruppchefen", "The chief")) + ": " + (sv() ? pick("b", T.banner) : pick("be", T.bannerEn)),
           { ms: 8000, who: r.by, see: "#chief-banner", action: { label: L("Foto", "Photo"), fn: function () { shoot(r); } } });
       }
       // The report is ready: once per request for everyone in the group.

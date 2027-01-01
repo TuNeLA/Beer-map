@@ -21,7 +21,7 @@ test("how long: by the words, slower at night, longer with a button, 4 to 14 s",
   const { M } = load();
   assert.equal(W18.split(" ").length, 18);
   assert.equal(M.ms(W18, {}, 23), 9600); assert.equal(M.ms(W18, {}, 14), 6940); assert.equal(M.ms(W18, {}, 3), 9600);
-  assert.equal(M.ms("Du är här", {}, 23), 4000); assert.equal(M.ms("Oskar: var är ni nu då?", { action: { label: "Svara" } }, 23), 7000);
+  assert.equal(M.ms("Du är här", {}, 23), 4000); assert.equal(M.ms("Du är här", { ms: 1000 }, 23), 4000); assert.equal(M.ms("Oskar: var är ni nu då?", { action: { label: "Svara" } }, 23), 7000);
   assert.equal(M.ms(W18, { action: { label: "Svara" } }, 23), 11600); assert.equal(M.ms(W18 + " " + W18, {}, 23), 14000);
 });
 test("how long: a time in the call only makes it longer; exact and 0 stay; 'Ångra' has at least 10 s", () => {
@@ -30,15 +30,16 @@ test("how long: a time in the call only makes it longer; exact and 0 stay; 'Ång
   assert.equal(M.ms(W18, { ms: 0 }, 23), 0); assert.equal(M.ms(W18, { ms: 1500, exact: true }, 23), 1500);
   assert.equal(M.ms("Borttagen.", { ms: 6000, action: { label: "Ångra" } }, 14), 10000); assert.equal(M.ms("Removed.", { action: { label: "Undo" } }, 14), 10000);
 });
-test("where: the first strip with no button wins; of the free ones the one with the least text, and the highest", () => {
-  const { M } = load(), F = { c: 0, s: 0, t: 0 }, T = { c: 0, s: 0, t: 8 }, B = { c: 3, s: 0, t: 0 }, P = { c: 0, s: 4, t: 0 };
-  const at = (rows, need = 3) => M.pick((i) => rows[i], need, rows.length);
-  assert.equal(at([F, F, F, B, B, B]).i, 0, "over a sheet: the top of the screen");
-  assert.equal(at([B, B, F, F, F, F, B]).i, 2, "a game: right under its top bar");
-  assert.equal(at([B, T, T, T, T, F, F, F, B]).i, 5, "an empty strip is better than the title of the game");
-  assert.equal(at([B, T, T, T, B, B, B, P, P, P]).i, 1, "text is better than a thing that you can tap, and a button is never taken");
-  const full = at([B, B, T, B, B, { c: 1, s: 0, t: 0 }, T, B]); assert.ok(full.c > 0 && full.i === 4, "no free strip at all: the place with the fewest buttons");
-  let asked = 0; M.pick((i) => { asked++; return F; }, 7, 84); assert.equal(asked, 7, "free at the top: it does not measure the rest of the screen");
+test("where: the highest place where nothing can be tapped; an empty place a little lower is better than text", () => {
+  const { M } = load(), F = { c: 0, s: 0, t: 0 }, T = { c: 0, s: 0, t: 8 }, B = { c: 3, s: 0, t: 0 }, P = { c: 0, s: 4, t: 0 }, many = (x, n) => Array(n).fill(x);
+  const at = (rows, need = 3) => M.pick((i) => rows[i], need, rows.length).i;
+  assert.equal(at([F, F, F, B, B, B]), 0, "over a sheet: the top of the screen");
+  assert.equal(at([B, B, F, F, F, F, B]), 2, "a game: right under its top bar");
+  assert.equal(at([B, T, T, T, T, F, F, F, B]), 5, "the empty strip under the title of the game");
+  assert.equal(at([B, ...many(T, 40), F, F, F, B]), 1, "the empty strip is far down: the message stays at the top, it does not wander over the screen");
+  assert.equal(at([B, P, P, P, T, T, T, B]), 4, "text is better than a thing that you can tap");
+  const full = M.pick((i) => [B, B, T, B, B, { c: 1, s: 0, t: 0 }, T, B][i], 3, 8); assert.ok(full.c > 0 && full.i === 4, "no free place at all: the one with the fewest buttons");
+  let asked = 0; M.pick(() => { asked++; return F; }, 7, 84); assert.equal(asked, 7, "free at the top: it does not measure the rest of the screen");
 });
 test("who: a friend's name before ':' or a thing that a person does, never a word that only looks like a name", () => {
   const { M } = load(), N = ["Oskar", "Max", "Oskar B", "Ida"];

@@ -3,8 +3,8 @@
    js/app-ui.js toast() decides WHICH message shows. This file decides:
    1. WHERE. Nothing is open: over the dock (pnds.css, --pn-toast-b), and over any card that stands there. A window is open (a sheet, the
       card of a bar, a game, the camera, a chat): the first free strip from the top of the screen. It asks the screen itself
-      (elementFromPoint), so there is no list of windows to keep up to date: a strip with a button, a field or an answer under it costs the
-      most, then a thing you can tap, then text. The cheapest strip wins, and a higher one wins over a lower one.
+      (elementFromPoint), so there is no list of windows to keep up to date. The rule: the highest strip where nothing can be tapped; an empty
+      strip a little lower is better than one with text.
       It looks when a message comes and when a window opens or closes, never while you scroll: a message does not jump.
    2. HOW LONG. By the number of words: 0.45 s a word at night (20-06), 0.33 s in the day (the speed of subtitles), + 2 s with a button,
       4 to 14 s, "Ångra" at least 10 s. A time in the call only makes it longer (exact: true = as given). The clock stands while the app is hidden.
@@ -26,12 +26,12 @@
     o = o || {}; h = h == null ? hour() : h;
     if (o.ms === 0 || o.exact) return o.ms;
     var n = words(text), t = (h >= 20 || h < 6 ? 1500 + 450 * n : 1000 + 330 * n) + (o.action ? 2000 : 0);
-    return Math.max(o.ms || (o.action ? 7000 : 4000), o.action && UNDO.test(o.action.label) ? 10000 : 0, Math.min(14000, t));
+    return Math.max(o.ms || (o.action ? 7000 : 4000), o.action && UNDO.test(o.action.label) ? 10000 : 0, Math.min(14000, Math.max(4000, t)));
   }
 
   /* ---------- 4. once ---------- */
-  // Texts that the map tells better, or that nobody needs (T3, "✕"): the card of js/mapempty.js says that nobody is out.
-  var GONE = { "pn-nodata": 1 };
+  // "Ingen data här … Bli först!" (js/pnds.js ds39) never shows: the card of the empty map says it better (js/mapempty.js), and "Bli först!" pushes to drink.
+  function gone(msg, o) { return o.id === "pn-nodata" && /^(Ingen|No) data/.test(msg); }
   function sees(sel) {   // is that box in sight now: on the screen, and no window over it?
     return Array.prototype.filter.call(D.querySelectorAll(sel), function (e) {
       var r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return false;
@@ -43,7 +43,7 @@
   }
   // toast(msg, o): the options as they will be used, or null = do not show it
   function opts(msg, o) {
-    if (GONE[o.id] || (o.see && sees(o.see))) return null;
+    if (gone(msg, o) || (o.see && sees(o.see))) return null;
     var r = Object.assign({}, o, { ms: ms(msg, o) });
     if (!r.err && !r.ok && DONE.test(plain(msg))) r.ok = true;   // a done thing has a check, not an "i"
     return r;
@@ -96,17 +96,21 @@
 
   /* ---------- 1. where ---------- */
   // row(i) = what lies under line i: { c: points on a button, field, link, s: points on a thing with a pointer, t: points on text }.
-  // need = lines that the message takes, max = lines on the screen. The cheapest place; equal = the highest.
+  // need = lines that the message takes, max = lines on the screen. The rule: the highest place where nothing can be tapped; an empty place at
+  // most NEAR px lower is better than one with text. No such place at all: the one with the fewest buttons under it.
+  var NEAR = 240;
   function pick(row, need, max) {
-    var rows = [], best = null;
+    var rows = [], first = null, least = null;
     for (var i = 0; i + need <= max; i++) {
-      var c = 0, s = 0, t = 0, far = i * STEP / 12;
-      if (best && far >= best.cost) break;
+      if (first && (i - first.i) * STEP > NEAR) break;
+      var c = 0, s = 0, t = 0;
       for (var j = i; j < i + need; j++) { var r = rows[j] || (rows[j] = row(j)); c += r.c; s += r.s; t += r.t; }
-      var cost = c * 1000 + s * 20 + t * 3 + far;
-      if (!best || cost < best.cost) best = { i: i, cost: cost, c: c };
+      if (!c && !s && !t) return { i: i, c: 0 };
+      if (!c && !s && !first) first = { i: i, c: 0 };
+      var cost = c * 1000 + s * 20 + t * 3 + i;
+      if (!least || cost < least.cost) least = { i: i, cost: cost, c: c };
     }
-    return best || { i: 0, cost: 0, c: 0 };
+    return first || least || { i: 0, c: 0 };
   }
   var CTRL = "button,a[href],input,textarea,select,summary,label,[role=button],[role=switch],[role=radio],[role=tab],[role=option],[role=checkbox],[role=slider],[contenteditable=true]";
   function under(box, x, y) {
@@ -135,7 +139,7 @@
       var c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden";
     }) ? "full" : "";
   }
-  var at = null, tms = [], seenAt = 0;   // at = { win, top } while a message stands on a place that this file chose
+  var at = null, tms = [], seenAt = 0;   // at = where the message stands: { win: the window then, h, up: above a card on the map (then the place over the dock is tried again) }
   function setAt(mode, y) {
     var R = D.documentElement;
     R.classList.toggle("msg-top", mode === "top"); R.classList.toggle("msg-up", mode === "up");
@@ -148,12 +152,13 @@
     if (!box.firstElementChild) { at = null; setAt(""); watch(false); return; }
     watch(true);
     var w = win(), r = box.getBoundingClientRect(), old = r.top, h = r.height, y0;
-    if (at && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) return;   // it stands well: no jump
+    if (!w && window.SMOOTH && window.SMOOTH.closing && window.SMOOTH.closing()) return;   // the sheet still slides out: the next look (soon) decides
+    if (at && !at.up && at.win === w && Math.abs(at.h - h) < 2 && free(box, r)) return;   // it stands well: no jump
     box.style.removeProperty("top"); box.style.removeProperty("bottom");
-    setAt(""); r = box.getBoundingClientRect();
+    var up = false; setAt(""); r = box.getBoundingClientRect();
     if (!w && !free(box, r)) {   // the map, but a card with buttons stands over the dock: go up until it is free
       for (y0 = r.top - STEP; y0 > innerHeight * 0.3; y0 -= STEP) if (free(box, { top: y0 - 4, bottom: y0 + h + 4, left: r.left, right: r.right })) break;
-      if (y0 > innerHeight * 0.3) setAt("up", innerHeight - y0 - h); else w = "full";
+      if (y0 > innerHeight * 0.3) { up = true; setAt("up", innerHeight - y0 - h); } else w = "full";
     }
     if (w) {
       setAt("top", 0); r = box.getBoundingClientRect(); h = r.height; y0 = r.top;
@@ -161,8 +166,8 @@
       if (b.i) setAt("top", b.i * STEP);
     }
     r = box.getBoundingClientRect();
-    var from = at && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height }; seenAt = performance.now();
-    if (from) move(box, from);
+    var from = at && performance.now() - seenAt > 120 ? old - r.top : 0; at = { win: win(), h: r.height, up: up }; seenAt = performance.now();
+    if (Math.abs(from) > 2) move(box, from);
     Array.prototype.forEach.call(box.children, function (t) { var q = t.getBoundingClientRect(); if (q.width) t._pnRect = { left: q.left, top: q.top, width: q.width }; });   // js/pnds.js toastOut: it fades where it stands
   }
   // a window opened or closed: a short way is a slide, a long way is a fade (nothing flies over the screen). Motion: msgs.css.

@@ -26,13 +26,13 @@ html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !importan
 
 /* ---------- the other places for news: one event = one place ---------- */
 /* the chip next to "Ute" says a new question itself for 7 s (js/moments.js chipSays), then it is the short word again */
-.hud-left .hud-x .hx-chip.mo-say{white-space:normal !important;text-align:left;height:auto;min-height:44px;max-width:232px;padding:var(--sp-1) var(--sp-4) var(--sp-1) var(--sp-3);font:600 var(--fs-14)/18px var(--ds-sans)}
+.hud-left .hud-x .hx-chip.mo-say{white-space:normal !important;text-align:left;height:auto;min-height:44px;max-width:100%;gap:6px;padding:var(--sp-1) var(--sp-3);font:600 var(--fs-14)/18px var(--ds-sans)}
 .hx-chip.mo-say>span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
 /* the report of the chief (js/chief.js): the same box as a message, over the dock. It lay on Annat, 3D and the position button. */
 .chief-banner{bottom:var(--pn-ban-b) !important;left:calc(var(--sal,0px) + var(--pn-edge,12px)) !important;right:calc(var(--sar,0px) + var(--pn-edge,12px)) !important;align-items:center;gap:var(--sp-2);min-height:64px;
   padding:var(--sp-2) 0 var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2) !important;border-radius:var(--r-lg) !important;background:var(--ds-card) !important;box-shadow:0 8px 24px rgba(0,0,0,.45) !important}
 .chief-banner .cb-txt{gap:2px;padding:0 var(--sp-1);min-height:44px}
-.chief-banner .cb-txt b{font:600 var(--fs-14)/18px var(--ds-sans)}
+.chief-banner .cb-txt b{font:600 var(--fs-14)/18px var(--ds-sans);-webkit-line-clamp:3}
 .chief-banner .cb-sub{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
 .chief-banner .cb-go{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-3);border-radius:var(--r-md)}
 .chief-banner .cb-go svg{width:22px;height:22px;flex:0 0 auto}
