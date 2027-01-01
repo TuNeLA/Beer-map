@@ -64,6 +64,8 @@
     try { var P = window.PN, me = P && P.s && P.s.meState; if (me && U && U.drinks) n = Math.max(n, U.drinks(me)); } catch (x) {}
     try { var s = window.MYCOUNT && window.MYCOUNT._state ? window.MYCOUNT._state() : null; if (s) n = Math.max(n, s.shown | 0, s.want | 0); } catch (x) {}
     try { var A = api(), b = A && A.myBeer ? A.myBeer() : null; if (b && U && U.drinks) n = Math.max(n, U.drinks(b)); } catch (x) {}
+    // a drink that still waits on this phone (no net: js/outbox.js; on paper: js/drinks.js) is a drink: before, 3 beers from a cellar and then "Jag kör ikväll" was possible
+    try { if (!n) n = window.OUTBOX.count() || window.DRINKS.onPaper(); } catch (x) {}
     if (!n) { try { var R = window.RIDE && window.RIDE._state ? window.RIDE._state() : null; if (R && R.drinking) n = -1; } catch (x) {} }
     return n;
   }

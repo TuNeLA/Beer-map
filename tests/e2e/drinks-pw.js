@@ -5,13 +5,15 @@
 //        never a beer; Inställningar has the row; the card in Annat asks one time
 // wait   the pause: the glass stands still, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
 // store  store build: no number that flies, one plain fact
+// lost   review 1 Jan 2027: a wine and an ÖL! are on paper from the tap. The GPS still looks and the page dies: both count at the next start, one time, with no pin.
+//        Location switched off: a wine counts, and one line says so
 // Old code: no sheet tiles for 0,0, no "Ångra", a dead pause: the checks fail, the pictures are the "before".
 // Usage: node drinks-pw.js <port> [part,part…] [wk]   wk = WebKit (the iPhone engine; no hats)   env SHOTS=<dir> TAG=before|after: pictures.
 const { ctxFor, boot, wait } = require("./d2-helpers.js");
 const { launchOpts } = require("./map3-lib.js");
 const { chromium, webkit } = require("playwright");
 const ARGS = process.argv.slice(3), WK = ARGS.includes("wk"), IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
-const PARTS = (ARGS.filter((a) => a !== "wk")[0] || "free,annat,main,wait,store").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
+const PARTS = (ARGS.filter((a) => a !== "wk")[0] || "free,annat,main,wait,store,lost").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { if (c) pass++; else fail++; console.log((c ? "PASS " : "FAIL ") + m, x === undefined || c ? "" : JSON.stringify(x).slice(0, 700)); };
 const J = (r, b, st) => r.fulfill({ status: st || 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -19,13 +21,15 @@ const PITCH = { latitude: 60.14997, longitude: 15.18679 }, iso = (m) => new Date
 const shot = async (p, n, clip) => { if (SHOTS) { require("fs").mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: `${SHOTS}/${n}-${TAG}.png`, clip }); console.log("shot " + n); } };
 
 async function open(browser, o = {}) {
-  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { reduced: !!o.reduced, checkin: o.checkin, noSW: WK, ua: WK ? IOS : undefined });
+  const { ctx, page } = await ctxFor(browser, { width: o.w || 390, height: o.h || 844 }, { reduced: !!o.reduced, checkin: o.checkin, noSW: WK || !!o.gps, ua: WK ? IOS : undefined });   // o.gps: that part reloads the page, and a page behind the service worker can go past the fake server
   await ctx.setGeolocation(PITCH);
   if (o.store) await ctx.addInitScript(() => { try { sessionStorage.setItem("olnu.store", "1"); } catch (e) {} });
   if (o.ls) await ctx.addInitScript((ls) => { if (sessionStorage.getItem("dk")) return; sessionStorage.setItem("dk", "1"); Object.keys(ls).forEach((k) => localStorage.setItem(k, typeof ls[k] === "string" ? ls[k] : JSON.stringify(ls[k]))); }, o.ls);
+  // o.gps: "deny" = the phone says no to the place, "never" = it looks and never answers (js/fastpos.js wraps what stands here)
+  if (o.gps) await ctx.addInitScript((g) => { const G = navigator.geolocation; G.getCurrentPosition = (ok, err) => { if (g === "deny") setTimeout(() => err && err({ code: 1, message: "denied" }), 20); }; G.watchPosition = () => 1; }, o.gps);
   const errs = [], calls = [], srv = { beers: o.beers == null ? 2 : o.beers, others: o.others || 0, v: 0, l: 0, last: 0, kind: "cider" }, exp = new Date(Date.now() + 6 * 3600e3).toISOString();
   page.on("pageerror", (e) => { if (!/ResizeObserver/.test(e.message)) errs.push(e.message); });
-  await page.route(/rest\/v1\/rpc\/(live_beers|live_others|post_beer_v2|undo_beer|post_other_v2|post_soft|my_soft_tonight|set_beer_type|driver_set|my_night_log)\b/, (r) => {
+  await page.route(/rest\/v1\/rpc\/(live_beers|live_others|post_beer_v2|undo_beer|post_other_v2|post_soft|my_soft_tonight|set_beer_type|driver_set|my_night_log|add_late_drinks)\b/, (r) => {
     const fn = r.request().url().match(/rpc\/(\w+)/)[1]; let q = {}; try { q = JSON.parse(r.request().postData() || "{}"); } catch (e) {}
     if (!/^live_|^my_/.test(fn)) calls.push([fn, q]);
     const mine = srv.beers + srv.others > 0;
@@ -35,6 +39,7 @@ async function open(browser, o = {}) {
     if (fn === "post_beer_v2") { srv.beers++; return J(r, { accepted: true, beer_count: srv.beers, drinks: srv.beers + srv.others, lat: q.p_lat, lng: q.p_lng, precise: true, expires_at: exp, wait_seconds: 0, undo_until: new Date(Date.now() + 120000).toISOString() }); }
     if (fn === "undo_beer") { srv.beers--; return J(r, { ok: true, beer_count: srv.beers, undos_left: 2 }); }
     if (fn === "post_other_v2") { srv.others++; srv.kind = q.p_kind; return J(r, { accepted: true, beer_count: srv.beers, other_count: srv.others, drinks: srv.beers + srv.others, wait_seconds: 0, lat: q.p_lat, lng: q.p_lng }); }
+    if (fn === "add_late_drinks") { const o = Object.values(q.p_others || {}).reduce((x, y) => x + y, 0), before = srv.beers + srv.others; srv.beers += q.p_beers; srv.others += o; return J(r, { ok: true, added: q.p_beers + o, beer_count: srv.beers, other_count: srv.others, drinks: srv.beers + srv.others, before, undo_until: new Date(Date.now() + 120000).toISOString() }); }
     if (fn === "post_soft") { if (q.p_kind === "vatten") srv.v++; else srv.l++; return J(r, { ok: true, kind: q.p_kind, n: q.p_kind === "vatten" ? srv.v : srv.l, vatten: srv.v, lask: srv.l }); }
     if (fn === "my_soft_tonight") return J(r, { vatten: srv.v, lask: srv.l, lask_drv: 0 });
     if (fn === "my_night_log") return J(r, { v: 1, night: exp, evening: iso(0).slice(0, 10), tonight: true, source: "log", nights: [], stats: { drinks: srv.beers + srv.others, beers: srv.beers, bars: 1, kinds: {}, hours: [] }, items: [] });
@@ -54,6 +59,7 @@ const chip = (page) => page.evaluate(() => (/· (\d+)$/.exec(((document.querySel
 const big = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer"), l = document.getElementById("beer-label"), w = document.querySelector(".wg");
   return { t: l.textContent, aria: b.getAttribute("aria-label") || "", cls: b.className, dis: b.disabled, fill: b.style.getPropertyValue("--fill"), wet: b.classList.contains("wg-on"), n: w ? w.getAttribute("data-n") : null, bub: getComputedStyle(b.querySelector(".pn-cdbub")).display }; });
 const small = (page) => page.evaluate(() => ({ t: document.getElementById("other-label").textContent, aria: document.getElementById("btn-other").getAttribute("aria-label"), ud: document.getElementById("other-wrap").classList.contains("ol-ud") }));
+const ends = async (page) => { await page.waitForFunction(() => document.getElementById("beer-label").textContent === "ÖL!", null, { timeout: 9000 }).catch(() => {}); await wait(page, 600); };   // the end of the pause itself, not a fixed time (a slow machine stood at 0:01)
 const clock = (page, left) => page.evaluate((left) => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.count = 2; m.expires = Date.now() + 6 * 3600e3; m.lastTap = Date.now() - (window.U.COOLDOWN_MS - left) + 400; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); }, left);
 // the word inside the circle: the corners of the drawn text lie inside the round button
 const fit = (page) => page.evaluate(() => { const b = document.getElementById("btn-beer").getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.getElementById("beer-label")); const t = r.getBoundingClientRect(), R = b.width / 2 - 3, cx = b.left + b.width / 2, cy = b.top + b.height / 2, fs = parseFloat(getComputedStyle(document.getElementById("beer-label")).fontSize);
@@ -174,7 +180,7 @@ const P = {
     await wait(page, 5200); ok("wait: one post_soft {vatten}, no drink", n(calls, "post_soft") === 1 && calls[0][1].p_kind === "vatten" && calls.length === 1, calls);
     // the end: no foam, no jump
     await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"), q = document.getElementById("btn-beer"); new MutationObserver(() => window.__c.push(w.className + "|" + q.className)).observe(w, { attributes: true, subtree: true, attributeFilter: ["class"] }); });
-    await clock(page, 1400); await wait(page, 2600); g = await big(page); const cs = await page.evaluate(() => window.__c.join(" "));
+    await clock(page, 1400); await ends(page); g = await big(page); const cs = await page.evaluate(() => window.__c.join(" "));
     ok("wait: it ends in silence: ÖL! is back, no foam over the rim, no jump, no water left", g.t === "ÖL!" && !g.dis && !g.wet && !/spill|ready-pop/.test(cs), { g, cs: cs.slice(-200) });
     // the hold still opens "Glömt en dryck?"
     await clock(page, 400000); const r = await page.evaluate(() => { const q = document.getElementById("btn-beer").getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; }); await clean(page); await page.mouse.move(r[0], r[1]); await page.mouse.down(); await wait(page, 950); await page.mouse.up(); await wait(page, 700);
@@ -185,12 +191,31 @@ const P = {
     const { ctx, page, errs, calls } = await open(b, { beers: 1, store: true });
     // first the end of the pause, while no "Ångra" is open: the old code let foam run over the rim in the store build too (pintSpill)
     await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"), q = document.getElementById("btn-beer"); new MutationObserver(() => window.__c.push(w.className + "|" + q.className)).observe(w, { attributes: true, subtree: true, attributeFilter: ["class"] }); });
-    await clock(page, 1400); await wait(page, 2600); const cs = await page.evaluate(() => window.__c.join(" "));
+    await clock(page, 1400); await ends(page); const cs = await page.evaluate(() => window.__c.join(" "));
     ok("store: no foam at the end of the pause", /cooldown/.test(cs) && !/spill|ready-pop/.test(cs), cs.slice(-240));
     await page.evaluate(() => window.MAINKIND && window.MAINKIND.choose("cider")); await wait(page, 300);
     await page.click("#btn-beer"); await wait(page, 600); const t = await toasts(page), burst = await page.evaluate(() => document.querySelectorAll(".pm-burst, .jc-cv").length); await shot(page, "30-store-cider");
     ok("store: one plain fact 'Cider loggad.', no number that flies, no bubbles", t.join("|") === "Cider loggad." && burst === 0, { t, burst });
     await wait(page, 6000); ok("store: one call", n(calls, "post_other_v2") === 1, calls); ok("store: no page errors", errs.length === 0, errs); await ctx.close();
+  },
+  async lost(b) {
+    let ctx, page, errs, calls, srv;
+    for (const ci of [true, false]) {   // location is switched off: checked in at Pitchers = it counts there; not checked in = it counts with no pin. One line says so
+      ({ ctx, page, errs, calls, srv } = await open(b, { beers: 1, gps: "deny", checkin: ci }));
+      if (!ci) { await page.route(/rest\/v1\/rpc\/live_checkins\b/, (r) => J(r, [])); await page.evaluate(() => { localStorage.removeItem("olnu.checkin"); window.PN.s.checkins = []; }); }
+      await js(page, "#btn-other"); await wait(page, 900); await js(page, '.kind-btn[data-kind="vin"]'); await wait(page, 1200); const up = await chip(page); await wait(page, 6500); const t = await toasts(page); await shot(page, ci ? "40-utan-gps-incheckad" : "41-utan-plats");
+      ok(`lost: location is switched off${ci ? ", checked in" : ""}: a wine counts all the same, and one line says so`, up === "2" && srv.others === 1 && n(calls, ci ? "post_other_v2" : "add_late_drinks") === 1 && n(calls, ci ? "add_late_drinks" : "post_other_v2") === 0 && t.length === 1
+        && (ci ? /^Räknad på Pitchers\. Telefonen hittar dig inte just nu\./ : /^Räknad utan plats\. Ingen pin på kartan\./).test(t[0]), { up, t, calls: calls.map((c) => c[0]), srv });
+      ok("lost: the number stays", await chip(page) === "2", await chip(page)); ok("lost: no page errors (1)", errs.length === 0, errs); await ctx.close();
+    }
+    ({ ctx, page, errs, calls, srv } = await open(b, { beers: 0, gps: "never", ls: { "olnu.night": { count: 0, expires: Date.now() + 6 * 3600e3, lastTap: 0 } } }));
+    await js(page, "#btn-other"); await wait(page, 900); await js(page, '.kind-btn[data-kind="vin"]'); await wait(page, 700); await js(page, "#btn-beer"); await wait(page, 700);
+    // the page dies here (an iPhone in the pocket). Two minutes go: the tap gets older
+    const paper = await page.evaluate(() => ["olnu.otherHold", "olnu.beerHold"].map((k) => { const h = JSON.parse(localStorage.getItem(k) || "null"); if (h) { h.at -= 120000; h.tap -= 120000; localStorage.setItem(k, JSON.stringify(h)); } return !!h; }));
+    ok("lost: both taps stand on paper before the place is known, nothing is sent", paper.join() === "true,true" && srv.beers + srv.others === 0, { paper, srv });
+    await page.reload(); await page.waitForFunction(() => window.PN && window.OUTBOX && window.DRINKS, null, { timeout: 15000 }).catch(() => {}); for (let i = 0; i < 40 && srv.beers + srv.others < 2; i++) await wait(page, 500); await wait(page, 2500); await shot(page, "42-nasta-start");
+    ok("lost: the next start counts both, one time, with no pin", srv.beers === 1 && srv.others === 1 && n(calls, "post_other_v2") + n(calls, "post_beer_v2") === 0, { srv, calls: calls.map((c) => c[0]) });
+    ok("lost: nothing is left on paper", await page.evaluate(() => !localStorage.getItem("olnu.otherHold") && !localStorage.getItem("olnu.beerHold") && window.OUTBOX.count() === 0)); ok("lost: no page errors (2)", errs.length === 0, errs); await ctx.close();
   }
 };
 (async () => {

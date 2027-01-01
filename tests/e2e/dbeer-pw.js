@@ -200,7 +200,7 @@ const timer = (page) => page.evaluate(() => {
       let rows = await watch(page, 1800, true);
       let last = rows[rows.length - 1];
       ok("no signal: the outbox toast 'Ölen är sparad. Den skickas när du har nät …' shows", last.toasts.length === 1 && /är sparad\. Den skickas när du har nät/.test(last.toasts[0]), last.toasts);   // lane offline: new words
-      ok("no signal: no 'Ångra' state (nothing to undo yet), the early number went back", !last.undo && !last.burst && (await page.evaluate(() => ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]))) === "6", last);
+      ok("no signal: no 'Ångra' state (nothing to undo yet), the number keeps the beer (1 Jan 2027: number, ring and line say the same; before, it went back)", !last.undo && !last.burst && (await page.evaluate(() => ((/· (\d+)$/.exec(((document.querySelector("#pn-ikv2 .pn-ikv2-t") || {}).textContent || "").trim()) || [])[1]))) === "7", last);
       await ctx.close();
       // offline at the tap
       ({ ctx, page, errs, calls } = await open(browser));

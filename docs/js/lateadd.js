@@ -76,12 +76,13 @@
   function send(st, paint) {
     var s = sums(st), oth = {}, p = rough();
     if (st.busy || !s.all) return;
-    if (navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
+    if (W.X8 ? W.X8.off() : navigator.onLine === false) { fail(st, paint, L("Ingen täckning. Prova igen när du är online.", "No signal. Try again when you are online.")); return; }
     Object.keys(st.n).forEach(function (k) { if (k !== "ol" && st.n[k] > 0) oth[k] = st.n[k]; });
     st.busy = true; paint();
-    Promise.resolve(PN.s.authed ? null : PN.signIn()).then(function () {
-      return PN.rpc("add_late_drinks", { p_key: st.key, p_beers: s.beers, p_others: oth, p_lat: p.lat, p_lng: p.lng });
-    }).then(function (r) {
+    var ask = { p_key: st.key, p_beers: s.beers, p_others: oth, p_lat: p.lat, p_lng: p.lng };
+    U.ls.setJSON(PAPER, { a: ask, at: Date.now(), next: Date.now() + 30e3 });
+    Promise.resolve(PN.s.authed ? null : PN.signIn()).then(function () { return PN.rpc("add_late_drinks", ask); }).then(function (r) {
+      U.ls.del(PAPER);
       if (r.error) {
         fail(st, paint, U.missing(r.error) ? L("Det går inte att lägga till i efterhand än.", "Adding afterwards does not work yet.") : PN.errMsg(r.error, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")));
         return;
@@ -99,7 +100,20 @@
       try { W.FX.vibrate(20); } catch (e) {}
       var say = function () { added(d); };
       if (!PN.drinkFx(d.drinks | 0, d.before | 0, { onClose: say })) say();
-    }).catch(function () { fail(st, paint, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")); });
+    }).catch(function () { U.ls.del(PAPER); fail(st, paint, L("Kunde inte lägga till. Prova igen.", "Could not add. Try again.")); });
+  }
+  // On paper until the answer is here. A page that died in these seconds: the next start sends it again with the same key (the server counts it one time) and says so.
+  var PAPER = "olnu.lateHold";
+  function left() {
+    var p = U.ls.getJSON(PAPER, null), t = Date.now(); if (!p || t < p.next) return;
+    if (U.next5am(new Date(p.at)).getTime() <= t) { U.ls.del(PAPER); return; }   // an other night: it may have arrived, so nothing is said (the rule of js/outbox.js)
+    if (!PN.s.authed || (W.X8 && W.X8.off())) return;
+    p.next = t + 30e3; U.ls.setJSON(PAPER, p);
+    PN.rpc("add_late_drinks", p.a).then(function (r) {
+      if (r.error && W.X8 && W.X8.isNet(r.error, r.status)) return;   // the next poll tries again
+      U.ls.del(PAPER); var d = r.error ? {} : PN.parseData(r.data) || {};
+      if (d.ok) { counts(d); added(d); } else PN.toast(L("De glömda dryckerna räknades inte. Prova igen.", "The forgotten drinks did not count. Try again."), { err: true, id: "late", ms: 8000 });
+    }, function () {});
   }
   function counts(d) {
     PN.saveNight(d, false);
@@ -111,7 +125,7 @@
   function added(d) {
     var until = Date.parse(d.undo_until), left = isFinite(until) ? until - Date.now() : 0;
     PN.toast(L("La till ", "Added ") + drinksTxt(d.added | 0) + ". " + (d.drinks | 0) + L(" i kväll.", " tonight.") + (driving() ? L(" Kör inte bil.", " Do not drive.") : ""), {
-      id: "late", ms: 9000, action: left > 5000 ? { label: L("Ångra", "Undo"), fn: function () { undo(d.id); } } : null });
+      id: "late", ms: 9000, urgent: 1, action: left > 5000 ? { label: L("Ångra", "Undo"), fn: function () { undo(d.id); } } : null });
   }
   function undo(id) {
     PN.rpc("undo_late_drinks", { p_id: id }).then(function (r) {
@@ -168,6 +182,6 @@
   }, true);
   W.addEventListener("contextmenu", function (e) { if (tm || held || onBeer(e.clientX, e.clientY)) e.preventDefault(); }, true);
 
-  W.LATEADD = PN.lateadd = { open: openSheet };
+  W.LATEADD = PN.lateadd = { open: openSheet, onPoll: left };
   PN.mod("LATEADD");
 })();

@@ -144,7 +144,7 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
           toasts: [...document.querySelectorAll("#toasts .toast")].map((x) => ({ t: x.textContent, err: x.classList.contains("err") })),
           want: window.MYCOUNT._state().want, burst: (document.querySelector(".pm-burst .pm-new") || {}).textContent || null,
           cd: document.getElementById("btn-other").classList.contains("cooldown"), ud: document.getElementById("other-wrap").classList.contains("ol-ud"), ls: +localStorage.getItem("olnu.otherCd") > Date.now(),
-          busy: document.getElementById("btn-other").classList.contains("busy") }));
+          busy: document.getElementById("btn-other").classList.contains("busy"), q: window.OUTBOX ? window.OUTBOX.count() : 0 }));
         const before = (await snap()).want;
         const at0 = await page.evaluate(() => new Promise((res) => {
           const t0 = performance.now(); document.querySelector('.kind-btn[data-kind="vin"]').click();
@@ -171,7 +171,10 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
       r = await run("refused (10-min rule)", (q) => J(q, { accepted: false, wait_seconds: 400 }));
       ok("S2 refused: the count goes back, one calm line with the wait, the ring stays (server rule)", r.b.want === r.before && !r.b.burst && r.b.toasts.length === 1 && /6:\d\d|vänta|Vänta/i.test(r.b.toasts[0].t) && !r.b.toasts[0].err && r.b.cd, r);
       r = await run("server error", (q) => J(q, { code: "XX000", message: "boom" }, 500));
-      ok("S2 error (the server is down): the count and the ring go back, one line says that the drink is kept (it was lost before)", r.b.want === r.before && !r.b.burst && !r.b.cd && !r.b.ls && r.b.toasts.length === 1 && !r.b.toasts[0].err && /sparad/.test(r.b.toasts[0].t), r);
+      // The drink waits in the one queue (js/outbox.js) and counts from its tap. So the number, the ring (10 minutes) and the line say the same thing, and the line says whose
+      // fault it is: the phone has net, our server is down (coordinator 1 Jan 2027; before, the number went back, the ring stayed and the line said "när du har nät")
+      ok("S2 error (the server is down): the count keeps the drink, the ring runs from the tap, one line: 'Drycken är sparad. Servern är nere, den skickas sen.', one drink in the queue",
+        r.b.want === r.before + 1 && !r.b.burst && r.b.cd && r.b.ls && r.b.q === 1 && r.b.toasts.length === 1 && !r.b.toasts[0].err && /^Drycken är sparad\. Servern är nere, den skickas sen\./.test(r.b.toasts[0].t), r);
     }
 
     /* ---------- S3: ticker ---------- */

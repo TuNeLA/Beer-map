@@ -177,10 +177,11 @@
     cap();
   }
   // draw the line as things are now. It shows when the network is bad (staleOn) and when my own drinks wait or just arrived.
-  var capIcon = "";
+  var capIcon = "", waitN = 0;
   function cap() {
     if (!live) return;
-    var m = mine(), on = staleOn || m.wait > 0 || m.came > 0 || m.taps.length > 0, ic = m.came ? "check" : why === "down" ? "warn" : "clock";
+    var m = mine(); if (m.wait !== waitN) { waitN = m.wait; setTimeout(function () { try { window.PN.updateCounts(); } catch (e) {} }, 0); }   // my number has the drinks that wait in it (js/drinks.js held())
+    var on = staleOn || m.wait > 0 || m.came > 0 || m.taps.length > 0, ic = m.came ? "check" : why === "down" ? "warn" : "clock";
     if (!capEl) {
       if (!on) return;
       capEl = document.createElement("p"); capEl.id = "x8-stale"; capEl.className = "x8-stale"; capEl.setAttribute("role", "status");
@@ -220,6 +221,8 @@
         .then(function (d) { end("down", d && d.on ? d[lang()] || d.sv : ""); }).catch(function () { end("weak"); });
     } catch (e) { end("weak"); }
   }
+  // A tap got an answer with 5xx: the network works and our server does not. So "Servern är nere, den skickas sen", and not "när du har nät". The next good poll ends it.
+  function sick(status) { if (+status >= 500 && !offNow()) { why = "down"; cap(); } }
   /* ---------- the sign-in got no answer: the app was opened in a cellar, or our server is down (lane offline, 1 Jan 2027) ---------- */
   // Before: a red box until the person tapped "Försök igen". The net came back and nothing happened: no friends on the map, and the
   // drinks from the cellar stayed on the phone. Now: this line, and the sign-in starts again by itself: after 15 s, 30 s, 1 min,
@@ -449,6 +452,8 @@
     });
   }
   WIPE_LS.push("olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later");   // lane offline: what waits on this phone (js/outbox.js, js/later.js)
+  // lane fixdrinks (review fault 20): a drink on paper (it was sent on the NEXT account), my water and soda, what I drink, my big button, the names of the players
+  WIPE_LS.push("olnu.otherHold", "olnu.beerHold", "olnu.holdTaken", "olnu.lateHold", "olnu.otherCd", "olnu.soft", "olnu.softq", "olnu.kinds", "olnu.mainkind", "olnu.mainkind.asked", "olnu.op");
   var wiping = null, wipedAt = 0;
   function wipe(why) {
     if (wiping) return wiping;
@@ -459,6 +464,7 @@
     mem = null; me = null; snapAt = 0; snapHide();
     try { if (window.WARM && window.WARM.clear) window.WARM.clear(); } catch (e) {}
     if (window.PN && window.PN.draft) window.PN.draft.wipe();   // lane messages: what I wrote in Kontakt and the other boxes (js/draft.js)
+    try { window.DRINKS.forget(); } catch (e) {}   // a drink that still has "Ångra" (js/drinks.js)
     var jobs = WIPE_DB.map(idbEmpty);
     if (window.caches) {
       jobs.push(caches.delete("olnu-bold").catch(function () {}));
@@ -488,7 +494,7 @@
   }
 
   window.X8 = {
-    bind: bind, isNet: isNet, say: say, hhmm: hhmm, off: offNow, server: server, driving: driving, cap: cap, why: function () { return why; }, _line: line,
+    bind: bind, isNet: isNet, say: say, hhmm: hhmm, off: offNow, server: server, driving: driving, cap: cap, sick: sick, why: function () { return why; }, _line: line,
     signStart: signStart, signFail: signFail, signWait: signWait,
     // the names of the old queue (now js/outbox.js)
     add: function (s, ghost, at, sentAt, kind, oc) { s = s || {}; return window.OUTBOX.add({ kind: kind, lat: s.lat, lng: s.lng, precise: s.precise, home: s.home, ghost: ghost, at: at, sentAt: sentAt, oc: oc }); },
