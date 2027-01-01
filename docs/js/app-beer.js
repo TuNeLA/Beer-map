@@ -390,7 +390,7 @@
   // no network: safe on this phone at once, no question (lane offline, 1 Jan 2027: a cellar has no GPS either, and the tap was
   // lost after 15 s). The place comes after, if the phone finds one. No place = the beer counts with no pin.
   function queueBeer(tapped) {
-    var at = tapped > 0 ? tapped : Date.now(), ghost = !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
+    var at = tapped > 0 ? tapped : Date.now(), ghost = spoke(), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
     paper(0); x8Kept(res, at); tickCooldown();
     if (res.ok) tapPos().then(function (pos) { return askWhere(pos, true); }).then(function (spot) { window.OUTBOX.place(res.id, spot); }).catch(function () {});
   }
@@ -420,6 +420,7 @@
   }
   // ONE drink, never gone with no word (review 1 Jan 2027, tests/unit/drink-way.test.mjs): an ÖL! stands on paper from the tap until the queue has it (the sign-in,
   // the GPS, "Var dricker du?"). What a page that died left here goes to the queue: js/drinks.js left().
+  function spoke() { return !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()); }   // Spökläge
   function paper(at) { if (at) U.ls.setJSON("olnu.beerHold", { at: at, tap: at }); else U.ls.del("olnu.beerHold"); }
   // The phone slept with the tap open, 05:00 has passed, or I said "Jag är hemma" meanwhile: the tap keeps its time (the queue), and it makes no pin at the place of now.
   function slept(at) {
@@ -454,7 +455,7 @@
       if (window.DRINKS && window.DRINKS.taken(t0)) return;   // the question stood open for more than a minute and an other page of the app has given it to the queue
       if (!spot || spot._skip) { if (!spot) toast(t("whereCancel"), { id: "where" }); return; }
       tapAt = Date.now();   // after "Var dricker du?" the pick is the tap that counts
-      var ghost = !!spot._nopin || !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn());
+      var ghost = !!spot._nopin || spoke();
       var before = U.drinks(PN.s.meState || myBeer() || {}) + (window.DRINKS ? window.DRINKS.held() : 0);
       beerPending();
       try { if (window.MYCOUNT && window.MYCOUNT.early) window.MYCOUNT.early(before + 1); } catch (e) {}   // I-104: the count + burst at once
@@ -483,6 +484,7 @@
   PN.put({ beerLeft: cooldownLeft, logBeer: beerTap, noGpsSpot: noGpsSpot });   // for js/waterglass.js, js/mainkind.js and js/drinks.js (modules, not app parts)
   // An accepted beer (a tap now, or q = a beer from the x8 outbox). Outbox beers: one calm line, no ÅNGRA, no push, no map jump.
   function beerDone(d, res, spot, ghost, before, q) {
+    var hide = ghost ? !res.v2 : spoke(); ghost = ghost || hide;   // my pin must go: an old server has no p_hidden, or Spökläge came on while the answer was on its way
     saveNight(d, true);
     PN.s.lastAcceptAt = Date.now();
     if (isFinite(d.lat) && isFinite(d.lng)) PN.s.lastLoc = { lat: +d.lat, lng: +d.lng };
@@ -505,7 +507,7 @@
       // nightfix: the "sent" line REPLACES the "Skickas när du har täckning" line of the same tap (calm2 dropped it as a 2nd toast
       // when the signal came back within 8 s, so the stale "will be sent" line was the last word)
       if (!big && !q.quiet) uiTry("toast", function () { document.querySelectorAll("#toasts .x8-q").forEach(function (x) { x.remove(); }); toast(X8.say("x8.sent", { time: X8.hhmm(q.at) }) + " · " + text, { cls: cls, ms: 6000, upd: 1 }); });
-      if (ghost && !res.v2) rpc("stop_beer").then(function () { refresh(); });
+      if (hide) rpc("stop_beer").then(function () { refresh(); });
       mods("onBeerAccepted", d, { precise: !!spot.precise, ghost: ghost, total: total, queued: true });
       refresh();
       return;
@@ -531,7 +533,7 @@
     uiTry("undo", function () { if (res.v2 && d.undo_until) { if (big) cardClosed = undoAfterCard(d); else showUndo(d); } });
     uiTry("juice", function () { if (window.FX.juice) window.FX.juice.accepted(l, big); else { if (!big) window.FX.vibrate(l ? [40, 60, 40] : [30, 40, 60]); window.FX.sound.beer(); } });
     // Spökläge: v13 server hides the pin itself (no stop_beer, no push, no record_bar). Old server: stop_beer.
-    if (ghost) { if (!res.v2) rpc("stop_beer").then(function () { refresh(); }); }
+    if (ghost) { if (hide) rpc("stop_beer").then(function () { refresh(); }); }
     else if (res.v2 && d.undo_until) scheduleNotify(Date.parse(d.undo_until) || Date.now() + 120000);
     else notifyGroup();
     mods("onBeerAccepted", d, { precise: !!spot.precise, ghost: ghost, total: total, big: big });

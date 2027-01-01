@@ -303,7 +303,8 @@
     if (a && a.PUSH_ON && a.invoke) { try { a.invoke("notify-group").then(function () {}, function () {}); } catch (e) {} }
     if (h.line) lineOf(h);
     homeTold(h, d);
-    if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
+    if (ghostNow()) PN.rpc("stop_beer").then(function () { PN.refresh(); });   // Spökläge came on while the answer was on its way
+    else if (h.bar) PN.moveCheckin(h.bar, false, !!h.pick);   // the same rule as ÖL!: a pick in "Var dricker du?" = checked in there
     if (a && a.setLastLoc) a.setLastLoc(isFinite(d.lat) ? +d.lat : h.lat, isFinite(d.lng) ? +d.lng : h.lng);
     repaint(); PN.refresh();   // no map jump: the tap was 5 s ago
     // my first drink of the night and no group: "Vem är du ute med?" as after ÖL! (js/firstnight.js has all the rules: no sheet open, 2 times at most …)

@@ -29,6 +29,7 @@ export function server() {
     },
     my_night_log: () => ({ items: s.log.map((x) => ({ ...x })), stats: {} }),
   };
+  // s.slow = ms until the answer of a drink comes (the server has it at once)
   // net: "up" | "down" (an error at once) | "hang" (it never arrives and nobody says so) | "lost" (the server has it, the answer never comes)
   s.rpc = (name, a) => { s.calls.push([name, a || {}, s.now]); if (s.net === "hang") return new Promise(() => {}); if (s.net === "down") return Promise.resolve(lost); const r = ok(fn[name] ? fn[name](a || {}) : {}); return Promise.resolve(s.net === "lost" ? lost : r); };
   s.n = (name) => s.calls.filter((c) => c[0] === name).length;
@@ -38,7 +39,7 @@ export function server() {
 
 /* ---------- one page life ----------
    o.store = what the phone has kept · o.gps = { ms (Infinity = never), err (code), fresh } · o.ask = "Var dricker du?" opens · o.authed = false · o.ghost · o.ci = checked in at the bar */
-const BEER = ["cooldownLeft", "beerSay", "beerSayClear", "x8Kept", "queueBeer", "x8Send", "tapPos", "beerTap", "noGpsSpot", "postBeer", "paper", "slept"];
+const BEER = ["cooldownLeft", "beerSay", "beerSayClear", "x8Kept", "queueBeer", "x8Send", "tapPos", "beerTap", "noGpsSpot", "postBeer", "paper", "slept", "spoke", "beerDone", "uiTry"];
 export function life(s, o = {}) {
   let t = o.at || s.now, q = [], id = 0, dead = false; const set = (v) => { t = v; s.now = v; }; set(t);
   class FD extends Date { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }
@@ -54,7 +55,7 @@ export function life(s, o = {}) {
   const ce = w.document.createElement; w.document.createElement = (k) => { const n = ce(k); if (k === "p") { const sp = ce("span"), i = ce("i"), qs = n.querySelector.bind(n); n.querySelector = (x) => (x === "span" ? sp : qs(x)); Object.defineProperty(n, "firstChild", { value: i }); w.line = () => (n.hidden ? "" : sp.textContent); } return n; };   // the line on the map (x8.js cap): the small DOM does not read innerHTML
   w.line = () => ""; const dock = w.document.createElement("div"); dock.className = "dock"; w.document.body.appendChild(dock);
   // PN.rpc: as app-core.js, every call has an answer after 15 s
-  w.PN = { LIVE: true, s: { authed: o.authed !== false, busy: false, meState: null, prec: "exact", lastLoc: null }, mod() {}, rpc: (n, a) => (dead ? new Promise(() => {}) : new Promise((ok) => { s.rpc(n, a).then(ok); w.setTimeout(() => ok({ data: null, error: { message: "timeout" }, status: 0 }), 15e3); })), parseData: (d) => d, errMsg: (e, x) => x || String(e.message), locError: (e) => w.toasts.push("LOC " + (e && e.code)),
+  w.PN = { LIVE: true, s: { authed: o.authed !== false, busy: false, meState: null, prec: "exact", lastLoc: null }, mod() {}, rpc: (n, a) => (dead ? new Promise(() => {}) : new Promise((ok) => { s.rpc(n, a).then((r) => { if (s.slow && /^post_/.test(n)) w.setTimeout(() => ok(r), s.slow); else ok(r); }); w.setTimeout(() => ok({ data: null, error: { message: "timeout" }, status: 0 }), 15e3); })), parseData: (d) => d, errMsg: (e, x) => x || String(e.message), locError: (e) => w.toasts.push("LOC " + (e && e.code)),
     toast: (m, x = {}) => { if (!dead) { w.toasts.push(m); w.last = x; } return { parentNode: null, remove() {}, querySelector() { return null; } }; }, toastClear() {}, put(x) { Object.assign(w.PN, x); }, el: (tag, at, kids) => { const n = w.document.createElement(tag); Object.entries(at || {}).forEach(([k, v]) => { if (k === "text") n.textContent = v; else if (k !== "onclick" && k !== "html") n.setAttribute(k, v); }); (kids || []).filter(Boolean).forEach((k) => n.appendChild(k)); return n; },
     signIn: () => o.sign || Promise.resolve(), getPosition: ask, myBeer: () => null, myCheckin: () => { const c = ls("olnu.checkin"); return c && t < c.until ? c : null; }, moveCheckin() {}, refresh() {}, tickCooldown() {}, saveNight: (d, yes) => { const m = ls("olnu.night") || {}; m.count = d.beer_count | 0; if (yes) m.lastTap = t; w._store["olnu.night"] = JSON.stringify(m); },
     myNight: () => ls("olnu.night"), drinkFx: () => false, openSheet() {}, closeSheet() {}, tl: (x) => x,
@@ -74,7 +75,7 @@ export function life(s, o = {}) {
   const S = src("app-beer.js"), have = BEER.filter((n) => functionSource(S, n));
   run("(function () { var W = window, PN = W.PN, U = W.U, X8 = W.X8, LIVE = true, RPC_TIMEOUT_MS = 15000, beerPend = null, tapAt = 0, postV2 = 'unknown', setTimeout = W.setTimeout, t = W.I18N.t, rpc = PN.rpc, toast = PN.toast, toastClear = PN.toastClear, parseData = PN.parseData, errMsg = PN.errMsg, locError = PN.locError, tl = PN.tl, myCheckin = PN.myCheckin, askWhere = PN.askWhere, myBeer = PN.myBeer, myNight = PN.myNight, saveNight = PN.saveNight, signIn = PN.signIn, getPosition = PN.getPosition, updateCounts = function () { PN.updateCounts(); }, refresh = PN.refresh, nightEnd = function () { return +U.next5am(); }, tickCooldown = function () {}, clearUndo = function () {}, $ = function () { return null; };" +
     "function setBusy(v) { PN.s.busy = v; } function beerPending() {}" +
-    "function beerDone(d, res, spot, ghost, before, q) { saveNight(d, true); if (PN.s.meState) { PN.s.meState.beer_count = d.beer_count; } W.done.push({ q: !!q }); var np = spot._noGps; if (np) toast(np.text, { action: np.err && np.err.code === 1 ? { label: 'Slå på plats' } : null }); }" +
+    "var PUSH_ON = false, map = { showAt: function () {} }, drinkFx = PN.drinkFx, moveCheckin = PN.moveCheckin; function othersNow() { return 0; } function levelToast(n) { return 'nr ' + n; } function burstOn() { return true; } function srSay() {} function showUndo() {} function undoAfterCard() {} function scheduleNotify() {} function notifyGroup() {} function mods(n, d, o) { W.done.push({ q: !!o.queued, ghost: o.ghost }); }" +
     have.map((n) => functionSource(S, n)).join("\n") + (have.includes("noGpsSpot") ? "PN.noGpsSpot = noGpsSpot;" : "") +
     "W.BEER = beerTap; W.beerLeft = cooldownLeft; X8.bind({ send: x8Send, live: true }); })();", "app-beer.js");
   const fire = (e) => (w.document._l[e] || []).forEach((f) => f({ type: e }));
