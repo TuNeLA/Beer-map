@@ -57,8 +57,9 @@
     return '<span class="bt-t' + (s.length > 4 ? " bt-long" : "") + '">' +
       s.split("").map(function (c) { return '<span class="' + (c === ":" ? "bt-c" : "bt-d") + '">' + U.esc(c) + "</span>"; }).join("") + "</span>";
   }
-  // R6 6A (lane drinks): the glass shows what I have in my hand. It stands still (62 %): no rising beer, no foam at the end. Both said "your next one is ready".
-  var FILL = "62%";
+  // The glass fills up with the timer: 14 % at the start, 92 % at the end (owner 2 Jan 2027: "I like it when it fills up gradually with the timer"; lane drinks
+  // had it stand still at 62 %). The fill shows the time only: no foam, no sound and no word at the end.
+  function fillAt(left) { return (14 + 78 * (1 - Math.min(1, Math.max(0, left) / U.COOLDOWN_MS))).toFixed(1) + "%"; }
   function tickCooldown() {
     // MK (js/mainkind.js): my button is for cider, wine, a drink, 0,0 or soda: its own word, pause and "Ångra". null = beer.
     var MK = window.MAINKIND ? window.MAINKIND.face() : null, left = MK ? MK.left : cooldownLeft(), btnEl = $("btn-beer"), ring = $("cd-ring"), wrap = btnEl.parentNode;
@@ -100,7 +101,7 @@
       btnEl.setAttribute("aria-label", tl("Paus, " + mmss + " kvar", "Pause, " + mmss + " left"));
       // Server wait may be longer than the local fallback (old server): clamp the ring to 0..1.
       ring.style.strokeDashoffset = String(RING_LEN * (1 - Math.min(1, left / U.COOLDOWN_MS)));
-      btnEl.style.setProperty("--fill", FILL);
+      btnEl.style.setProperty("--fill", fillAt(left));
       if (!PN.s.cdTimer) PN.s.cdTimer = setInterval(tickCooldown, 1000);
     } else {
       if (PN.s.cdTimer) { clearInterval(PN.s.cdTimer); PN.s.cdTimer = null; }

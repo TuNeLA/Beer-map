@@ -235,7 +235,7 @@ const timer = (page) => page.evaluate(() => {
         ok("wait " + name + ": aria-label 'Paus, m:ss kvar'", /^Paus, \d:\d\d kvar$/.test(t.aria), t.aria);
       }
       const f = await page.evaluate(() => document.getElementById("btn-beer").style.getPropertyValue("--fill"));
-      ok("wait: the glass stands still: my drink, not the next one (62 % at 0:30 too; lane drinks, R6 6A)", parseFloat(f) === 62, f);
+      ok("wait: the glass fills up with the timer: nearly full at 0:30 (owner 2 Jan 2027)", parseFloat(f) > 86 && parseFloat(f) < 92.1, f);
       await cooldownAt(page, 600000 + 5000); await wait(page, 200);
       const long = await timer(page);
       ok("wait 10:0x: five figures still fit inside the button", /^10:0\d$/.test(long.label) && long.inside, long);

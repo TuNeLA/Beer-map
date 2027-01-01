@@ -191,8 +191,10 @@ test("water pours into the glass of this pause only, and goes with 'Ångra'", as
 test("finger down in the pause, up after it = nothing (water or a clock can never become a beer)", async () => {
   const w = world(); w.btn.classList.add("cooldown"); w.beerLeft = 300; w.down(); w.btn.classList.remove("cooldown"); assert.equal(await w.press(false), true); assert.equal(w.toasts.length, 0); assert.equal(await w.press(), false, "the next press is a normal ÖL!");
 });
-test("the big button: the glass stands still, the pause is not a dead button, no foam at its end (store and web)", () => {
-  const s = rd("js/app-beer.js"), f = functionSource(s, "tickCooldown"); assert.doesNotMatch(s, /pintSpill|ready-pop|"spill"/); assert.match(f, /setProperty\("--fill", FILL\)/); assert.doesNotMatch(f, /btnEl\.disabled = true;\s*\n\s*setLabel\(timeHTML/); assert.match(functionSource(s, "setBusy"), /b\.disabled = v;/);
+test("the big button: the glass fills up with the timer, the pause is not a dead button, no foam at its end (store and web)", () => {
+  const s = rd("js/app-beer.js"), f = functionSource(s, "tickCooldown"); assert.doesNotMatch(s, /pintSpill|ready-pop|"spill"/); assert.match(f, /setProperty\("--fill", fillAt\(left\)\)/);
+  const at = new Function("U", functionSource(s, "fillAt") + "; return fillAt;")({ COOLDOWN_MS: 600000 });   // owner 2 Jan 2027: "I like it when it fills up gradually with the timer"
+  assert.deepEqual([at(600000), at(450000), at(300000), at(30000), at(0), at(700000)], ["14.0%", "33.5%", "53.0%", "88.1%", "92.0%", "14.0%"]); assert.doesNotMatch(f, /btnEl\.disabled = true;\s*\n\s*setLabel\(timeHTML/); assert.match(functionSource(s, "setBusy"), /b\.disabled = v;/);
 });
 
 /* ---------- words ---------- */

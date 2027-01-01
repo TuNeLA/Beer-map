@@ -32,13 +32,13 @@ body.mk-on #btn-beer#btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{col
   padding-top:0 !important;white-space:nowrap;text-shadow:none !important}
 @media (max-width:380px){body.mk-on #btn-beer#btn-beer[data-mk]:not(.cooldown):not(.soon) #beer-label{font-size:calc(var(--mk-fs) * .88) !important}}
 body.mk-on #btn-beer#btn-beer>.ss-mug,body.mk-on #btn-beer#btn-beer>.ss-sub{display:none !important}
-/* the pause: my drink in the glass, standing still (js/app-beer.js sets --fill) */
+/* the pause: my drink fills the glass with the time (js/app-beer.js sets --fill) */
 body.mk-on #btn-beer#btn-beer[data-mk].cooldown:not(.undo){background:
     linear-gradient(102deg,transparent 20%,var(--mb-glint) 26%,transparent 33%),
     linear-gradient(to top,var(--k3) 0,var(--k2) calc(var(--fill,0%) - 5px),var(--k1) calc(var(--fill,0%) - 2px),var(--kr) calc(var(--fill,0%) + 1px),transparent calc(var(--fill,0%) + 1.5px)),
     radial-gradient(circle at 35% 30%,var(--mb-glass),var(--mb-glass2) 75%) !important;background-origin:border-box !important;background-repeat:no-repeat !important}
 
-/* ---------- the pause: nothing moves with the time; water pours in under my drink ---------- */
+/* ---------- the pause: water pours in under my drink ---------- */
 .beer-wrap:not(.cd) .cd-ring{opacity:0}   /* the pause is over: no amber dot on the rim while the ring runs empty (it was hidden behind the foam) */
 #btn-beer.cooldown>.pn-cdbub{display:none}
 #btn-beer.cooldown:not(.undo){cursor:pointer}

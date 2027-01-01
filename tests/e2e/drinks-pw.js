@@ -3,7 +3,7 @@
 // annat  the sheet "Annan dryck": my last choice first, equal tiles, 44 px+; a cider = the number at once, "Ångra" 5 s on the small button, one call, no joke
 // main   the big button says CIDER! / VIN! / DRINK! / 0,0! / LÄSK!: fits in the circle at 390 and 320 px and under every season hat, one press logs that drink,
 //        never a beer; Inställningar has the row; the card in Annat asks one time
-// wait   the pause: the glass stands still, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
+// wait   the pause: the glass fills up with the timer, a tap gives ONE line with the time and water as its button, blue water pours in, no foam at the end
 // store  store build: no number that flies, one plain fact
 // lost   review 1 Jan 2027: a wine and an ÖL! are on paper from the tap. The GPS still looks and the page dies: both count at the next start, one time, with no pin.
 //        Location switched off: a wine counts, and one line says so
@@ -169,7 +169,7 @@ const P = {
     let { ctx, page, errs, calls } = await open(b, { beers: 2 });
     await clock(page, 462000); await wait(page, 300); let g = await big(page); await shot(page, "20-paus", DOCK);
     const f1 = g.fill; await clock(page, 30000); await wait(page, 200); const f2 = (await big(page)).fill; await shot(page, "21-paus-slut", DOCK);
-    ok("wait: the glass stands still (same level at 7:42 and at 0:30), no rising bubbles", f1 === f2 && f1 === "62%" && g.bub === "none", { f1, f2, bub: g.bub });
+    ok("wait: the glass fills up with the timer (about 32 % at 7:42, 88 % at 0:30; owner 2 Jan 2027), no rising bubbles", Math.abs(parseFloat(f1) - 32) < 1.5 && Math.abs(parseFloat(f2) - 88) < 1.5 && g.bub === "none", { f1, f2, bub: g.bub });
     await clock(page, 462000); await wait(page, 200); await page.click("#btn-beer", { timeout: 3000 }).catch(() => {}); await wait(page, 500); let t = await toasts(page); await shot(page, "22-paus-tryck");
     ok("wait: a tap gives ONE line: the time in the text, water as the button", t.length === 1 && /^Paus till \d\d:\d\d\..*Ett glas vatten$/.test(t[0]) && calls.length === 0, { t, calls });
     for (let i = 0; i < 4; i++) await page.click("#btn-beer", { timeout: 1000 }).catch(() => {}); await wait(page, 200); ok("wait: 4 angry taps = still one line, nothing logged", (await toasts(page)).length === 1 && calls.length === 0, { t: await toasts(page), calls });
