@@ -45,7 +45,7 @@
       var x = person(g, p), sig = JSON.stringify([x && x.a, x && x.r, p.live, p.name]);
       f.classList.add("gb-f"); f.parentNode.classList.toggle("gb-off", !p.live); if (!x && !ready) { f.innerHTML = ""; continue; }
       if (f.__gb === sig && f.firstElementChild) continue;
-      f.__gb = sig; f.innerHTML = draw(x, p, { pose: stand(p, i), shadow: false });
+      f.__gb = sig; f.innerHTML = draw(x, p, { pose: stand(p, i), shadow: false }).replace(/viewBox="[^"]*"/, 'viewBox="46 -14 108 214"');   // cut at the hands, so the row is not wider than its people
     }
     share(box, rows, g);
     return true;
@@ -65,15 +65,17 @@
     var t; try { t = night(new Date()).toLocaleDateString(L("sv-SE", "en-GB"), { weekday: "long", day: "numeric", month: "long" }); } catch (e) { t = ""; }
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
-  // the scene: sky, lamps, ground. Winter = snow, autumn = dark grass, spring and summer = a light evening
-  function scene(c, m) {
+  // the scene: sky, lamps, ground. Winter = snow, autumn = dark grass, spring and summer = a light evening. up = where a back row stands (a small hill), or 0
+  function scene(c, m, up) {
     var win = m === 11 || m < 3, sum = m > 3 && m < 8, g = c.createLinearGradient(0, 0, 0, CH), i, r = rnd(m + 3);
     (win ? [[0, "#0c1430"], [0.62, "#22386e"], [1, "#3c5a96"]] : sum ? [[0, "#2b4a8c"], [0.5, "#8a6fb0"], [0.8, "#f2a26b"], [1, "#ffd08a"]] : [[0, "#101a3a"], [0.6, "#3a3f78"], [1, "#a0607a"]]).forEach(function (s) { g.addColorStop(s[0], s[1]); });
     c.fillStyle = g; c.fillRect(0, 0, CW, CH);
     g = c.createRadialGradient(CW / 2, 820, 40, CW / 2, 820, 640); g.addColorStop(0, "rgba(255,206,120,.55)"); g.addColorStop(1, "rgba(255,206,120,0)"); c.fillStyle = g; c.fillRect(0, 0, CW, CH);
     if (!sum) { c.fillStyle = "#fff"; for (i = 0; i < 90; i++) { c.globalAlpha = 0.25 + r() * 0.6; dot(c, r() * CW, r() * 900, win ? 2 + r() * 5 : 1 + r() * 2); } c.globalAlpha = 1; }
     lamps(c, 250, 120); lamps(c, 330, 60);
-    hill(c, 1010, 46, win ? "#dfe9f7" : sum ? "#4f9a4a" : "#3d5a3c"); hill(c, 1130, -38, win ? "#f4f8ff" : sum ? "#3f8540" : "#304a31");
+    var G = win ? ["#dfe9f7", "#cddaf0", "#f4f8ff"] : sum ? ["#4f9a4a", "#479245", "#3f8540"] : ["#3d5a3c", "#365338", "#304a31"]; hill(c, 1010, 46, G[0]);
+    if (up) { c.fillStyle = G[1]; c.beginPath(); c.ellipse(CW / 2, up + 292, 760, 306, 0, 0, 7); c.fill(); }
+    hill(c, 1130, -38, G[2]);
   }
   function rnd(s) { s = s * 7919 + 13; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
   function dot(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
@@ -84,12 +86,13 @@
   }
   function img(svg) { return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg width="800" height="856" ')); }); }
   function type(c, t, x, y, px, font, col, max) { c.font = px + "px " + font; while (max && c.measureText(t).width > max && px > 24) { px -= 4; c.font = px + "px " + font; } c.fillStyle = col; c.fillText(t, x, y); }
-  /* places for n people: up to 5 = one row, more = a back row (drawn first, a little higher and smaller). Pure (tests/unit/figure.test.mjs) */
+  /* places for n people: up to 5 = one row. More = two rows, like a team picture: the people at the back stand higher and between the people in front.
+     The back row is drawn first. Pure (tests/unit/figure.test.mjs) */
   function places(n) {
-    n = Math.max(1, Math.min(MAX, n)); var back = n > 5 ? Math.floor(n / 2) : 0, front = n - back, out = [], i, few = back ? 0 : [0, 800, 760, 700, 640][front] || 0;   // few people = bigger
-    var w = few ? [0, 400, 360, 310, 246][front] : Math.min(232, 1000 / front), h = few || Math.min(600, w * 2.62);
-    for (i = 0; i < back; i++) out.push({ x: CW / 2 + (i - (back - 1) / 2) * w, y: 1168 - h * 0.34, h: h * 0.92, back: 1 });
-    for (i = 0; i < front; i++) out.push({ x: CW / 2 + (i - (front - 1) / 2) * w, y: 1190, h: h });
+    n = Math.max(1, Math.min(MAX, n)); var out = [], i, back = n > 5 ? Math.floor(n / 2) : 0, front = n - back, few = back ? 0 : [0, 800, 760, 700, 640, 524][front];
+    var w = back ? [250, 235, 222, 200, 190][n - 6] : [0, 400, 360, 310, 246, 200][front], h = few || Math.min(560, w * 2.7), sh = back && back === front ? w / 4 : 0;   // as many at the back as in front: half a step to the side
+    for (i = 0; i < back; i++) out.push({ x: CW / 2 + sh + (i - (back - 1) / 2) * w, y: 1172 - h * 0.43, h: h * 0.92, back: 1 });
+    for (i = 0; i < front; i++) out.push({ x: CW / 2 - sh + (i - (front - 1) / 2) * w, y: 1190, h: h });
     return out;
   }
   // st = {people: [{name, me, x}], names, title}. Returns a promise of the canvas
@@ -99,14 +102,14 @@
     return Promise.all(list.map(function (p, i) { return img(draw(p.x, p, { pose: list.length === 1 ? "vinka" : poses[(hash(p.name) + i) % 6], mood: i % 3 === 1 ? "jubel" : i % 3 === 2 ? "glad" : undefined, dry: 2, shadow: false })); })).then(function (ims) {
       return (document.fonts && document.fonts.load ? Promise.all([document.fonts.load("72px 'Black Ops One'"), document.fonts.load("600 36px 'Chakra Petch'")]).catch(function () {}) : Promise.resolve()).then(function () { return ims; });
     }).then(function (ims) {
-      scene(c, m);
+      scene(c, m, P[0].back ? P[0].y : 0);
       ims.forEach(function (im, i) {
         var q = P[i], w = q.h * 200 / 214, k = q.h / 214; c.fillStyle = "rgba(12,18,40,.22)"; c.beginPath(); c.ellipse(q.x, q.y, 34 * k, 5.4 * k, 0, 0, 7); c.fill();
         c.drawImage(im, q.x - w / 2, q.y - (192 + 14) * k, w, q.h);
       });
       c.textAlign = "center"; c.shadowColor = "rgba(8,12,24,.55)"; c.shadowBlur = 12;
       type(c, st.title || dateText(), CW / 2, 118, 84, "'Black Ops One', sans-serif", "#ffc24d", 960);
-      if (st.title) type(c, dateText(), CW / 2, 176, 40, "600 'Chakra Petch', sans-serif".replace(/^600 /, ""), "#eef0ec", 900);
+      if (st.title) type(c, dateText(), CW / 2, 176, 40, "'Chakra Petch', sans-serif", "#eef0ec", 900);
       c.shadowBlur = 0;
       if (st.names) list.forEach(function (p, i) { var q = P[i], t = String(p.name || ""); c.font = "700 34px 'Chakra Petch', sans-serif"; var w = Math.min(200, c.measureText(t).width) + 34, y = q.back ? q.y - q.h * 0.98 : q.y + 22; c.fillStyle = "rgba(14,22,48,.86)"; c.beginPath(); if (c.roundRect) c.roundRect(q.x - w / 2, y, w, 48, 24); else c.rect(q.x - w / 2, y, w, 48); c.fill(); c.fillStyle = "#fff"; c.fillText(t, q.x, y + 35, 200); });
       c.font = "600 30px 'Chakra Petch', sans-serif"; c.fillStyle = m === 11 || m < 3 ? "rgba(28,44,90,.72)" : "rgba(255,255,255,.8)"; c.fillText("PintsNow", CW / 2, 1318);

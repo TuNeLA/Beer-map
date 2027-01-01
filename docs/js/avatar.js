@@ -1552,7 +1552,7 @@
   function pickLine(a, last) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last) i = (i + 1) % a.length; return i; }
   function lsGet(k, d) { try { return U.ls.getJSON(k, d); } catch (e) { return d; } }
   function lsSet(k, v) { try { if (U.ls.setJSON) U.ls.setJSON(k, v); else U.ls.set(k, JSON.stringify(v)); } catch (e) {} }
-  var edTab = "face", edSub = { };
+  var edTab = "face-sk", edSub = { };   // the first part is marked as open from the start (was "face": no part was marked)
   var keep = lsGet("olnu.avKeep", {}) || {};   // slots the 🎲 must not change
   /* "Nytt": an item shows a dot until you have seen its sub-tab while it was usable. First run: every v1 item counts as seen. */
   var seen = null;

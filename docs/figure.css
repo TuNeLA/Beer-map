@@ -48,7 +48,7 @@
   background:radial-gradient(70% 70% at 50% 60%,var(--gb-lamp),transparent 70%),linear-gradient(transparent 70.5%,var(--gb-snow) 71%,var(--gb-snow2)),linear-gradient(var(--gb-sky1),var(--gb-sky2) 72%)}
 #sheet .gb .pn-gp-mi{position:relative;flex:1 0 max(50px,calc(100% / var(--gb-n)));max-width:96px;gap:0;min-width:50px}
 #sheet .gb .pn-gp-mi>.gpg-face.gb-f{position:relative;display:block;width:50px !important;height:108px !important;border-radius:0;overflow:visible;background:none;box-shadow:none !important}
-#sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:101px;height:108px;margin-left:-50.5px;overflow:visible}
+#sheet .gb .gb-f>svg{position:absolute;left:50%;bottom:-4px;width:54.5px;height:108px;margin-left:-27.25px;overflow:visible}
 /* the ring on the ground: green = out now, amber = me. Not out = pale and no ring */
 #sheet .gb .gb-f::before{content:"";position:absolute;left:3px;right:3px;bottom:-4px;height:12px;border-radius:50%;background:var(--ds-green-soft);border:2px solid var(--ds-green)}
 #sheet .gb .pn-gp-mi.me .gb-f::before{background:var(--ds-amber-soft);border-color:var(--ds-amber)}
@@ -111,7 +111,7 @@
 .rm .ave-tile:is([data-k="up"],[data-k="bt"],[data-k="so"],[data-k="bo"],[data-k="st"]) .ave-art{border-radius:0;overflow:visible}
 .rm .ave-tile[data-k="up"] .ave-art:empty{border-radius:var(--r-md)}
 .rm .ave-hd{min-height:32px;margin:0}
-.rm .ave-hd h3{margin:0}
+#sheet-body .rm .ave-hd h3{margin:0 !important}
 .rm .ave-body,.rm .ave-sec{gap:var(--sp-2)}
 .rm .ave-cols{margin:0 0 var(--sp-1)}
 #sheet-body .rm .ave-keep{margin:-6px 0;padding:0 0 0 var(--sp-3);border:0;background:none}
