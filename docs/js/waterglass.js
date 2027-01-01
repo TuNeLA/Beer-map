@@ -20,7 +20,7 @@
     if (tip) U.ls.set(HINT, String(n + 1));
     PN.toast(L("Paus till ", "Pause until ") + U.timeHM(Date.now() + left) + "." + tip, { id: "wait", ms: 6000, action: DR && !DR.softOff() ? { label: L("Ett glas vatten", "A glass of water"), fn: function () { DR.soft("vatten"); } }
       : W.LATEADD ? { label: L("Glömt en dryck?", "Forgot a drink?"), fn: function () { W.LATEADD.open(); } } : null });
-    try { W.FX.vibrate(12); } catch (e) {}
+    try { if (!(U.isIOS && U.isIOS())) W.FX.vibrate(12); } catch (e) {}   // an iPhone ticks by itself (fx.js hapticTrigger)
   }
   // called by js/app-beer.js tickCooldown (each second of the pause): left = ms of the pause, 0 = no pause. full = the whole pause in ms.
   function paint(b, left, full) {

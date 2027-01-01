@@ -73,7 +73,8 @@
   function othersNow() { var m = me(), n = m ? m.other_count | 0 : 0; try { n = Math.max(n, W.EXTRAS.otherTonight() | 0); } catch (e) {} return n; }
   function drinksNow() { var m = me() || PN.myBeer(); return m ? U.drinks(m) : null; }   // null = not known yet
   function isNet(r) { try { return !!(W.X8 && W.X8.isNet && W.X8.isNet(r.error, r.status)); } catch (e) { return false; } }
-  function buzz(p) { try { W.FX.vibrate(p); } catch (e) {} }
+  // round = the press was on ÖL! or Annat: on an iPhone the switch over these two buttons ticks by itself (fx.js hapticTrigger), a second tick is one too many
+  function buzz(p, round) { try { if (!(round && U.isIOS && U.isIOS())) W.FX.vibrate(p); } catch (e) {} }
   function say(text) {   // for screen readers: the number on the screen is aria-hidden
     try {
       var n = D.getElementById("dk-sr");
@@ -164,7 +165,7 @@
     if (!undoable() || Date.now() - hold.at < GUARD_MS) return false;
     var h = hold; drop(); back(h);
     toast(cap(two(THE, h.kind)) + L(" togs bort.", " was removed."), { ms: 4000, id: "undo", ok: true });
-    buzz([15, 30, 15]);
+    buzz([15, 30, 15], true);
     return true;
   }
   function drop() { clearTimeout(holdT); clearInterval(tickT); hold = null; save(); try { PN.toastClear("dk"); } catch (e) {} }
@@ -289,7 +290,7 @@
     var was = use(), w0 = n.w;
     add(n, kind, 1, now); n.at = now; if (kind === "vatten") n.w = now; keepNote(n); used(kind);
     sh = { kind: kind, at: now, w0: w0, was: { last: was.last, at: was.at } };
-    buzz(12);
+    buzz(12, o.via === "main");
     var t = o.text || softText(kind, count(n, kind));
     toast(t, { id: "water", cls: kind === "vatten" ? "water dk-w" : "water", ms: HOLD_MS, action: o.undo === false ? o.action || null : { label: L("Ångra", "Undo"), fn: softUndo } });
     say(t);

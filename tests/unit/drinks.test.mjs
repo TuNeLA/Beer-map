@@ -122,6 +122,13 @@ test("CIDER!: one press = one cider, no beer; 'Ångra' stands on the big button;
   assert.ok(w.W.MAINKIND.face().undo); assert.equal(w.W.MAINKIND.face().undo.the, "cidern"); assert.equal(w.W.DRINKS.undoOf("annat"), null); await w.go(5000); assert.equal(w.n("post_other_v2"), 1); assert.equal(w.n("post_beer_v2"), 0);
   assert.ok(w.W.MAINKIND.face().left > 590000); await w.press(); assert.match(w.toasts.at(-1), /^Paus till \d\d:\d\d\./); await w.go(8000); assert.equal(w.n("post_other_v2"), 1);
 });
+test("one press = one tick: the iPhone switch over the round buttons ticks by itself, so our code does not tick too; a tile in the sheet does", async () => {
+  for (const ios of [false, true]) {
+    const w = world(); let n = 0; w.W.U.isIOS = () => ios; w.W.FX.vibrate = () => { n++; }; const ticks = async (f) => { n = 0; await f(); return n; }, own = ios ? 0 : 1;
+    w.W.MAINKIND.choose("ol0"); assert.equal(await ticks(() => w.press()), own, "0,0!"); await w.go(30000); w.W.MAINKIND.choose("cider"); await w.press(); await w.go(1000); assert.equal(await ticks(() => w.press()), own, "Ångra"); await w.go(1000);
+    w.btn.classList.add("cooldown"); w.beerLeft = 300000; assert.equal(await ticks(() => w.press()), own, "the pause"); w.btn.classList.remove("cooldown"); await w.go(30000); assert.equal(await ticks(() => { w.W.DRINKS.choose("vatten"); }), 1, "a tile");
+  }
+});
 test("our own code presses the button for a beer ('ÖL!' on the group page): that stays a beer", () => {
   const w = world(); w.W.MAINKIND.choose("cider"); const e = { target: w.btn, isTrusted: false, stopImmediatePropagation() { this.stopped = true; } }; w.click(e); assert.ok(!e.stopped); assert.equal(w.W.DRINKS.held(), 0);
 });
