@@ -374,29 +374,32 @@
   /* Strip gate (owner: "kan inte välja ölsort"): while the strip is up (or about to show after ÖL!), no
      takeover, level popup, sheet or map event may open on top of it. They wait in this queue and run
      one by one after the strip closes (chip picked, ✕ or timeout). window.OLNU_STRIP = { up, after }. */
-  var gateQ = [], gateUntil = 0, gateTimer = null;
-  function stripUp() { return !!(strip && !strip.hidden) || Date.now() < gateUntil; }
+  // R-29 (I-167): after ÖL! the strip is ONE SLIM LINE (last beer, two kinds, "Sök"); the full panel opens on a tap. The line may stay
+  // for a long time (no timer: WCAG 2.2.1), so it holds the gate only SLIM_HOLD ms (the calm minute after a beer). After that a waiting (or new) pop-up takes
+  // its place: the line closes first, then the pop-up runs. Nothing waiting = the line stays.
+  var gateQ = [], gateUntil = 0, gateTimer = null, slim = false, slimAt = 0, SLIM_HOLD = 60000;
+  function shown() { return !!(strip && !strip.hidden); }
+  function stripUp() { return (shown() && !(slim && Date.now() - slimAt > SLIM_HOLD)) || Date.now() < gateUntil; }
   function afterStrip(fn) {
     if (typeof fn !== "function") return;
-    if (!stripUp()) { fn(); return; }
+    if (!stripUp()) { if (shown()) hideStrip(); fn(); return; }
     gateQ.push(fn);
     if (!gateTimer) gateTimer = setTimeout(gateCheck, 1000);   // safety net if the strip never showed
   }
   function gateCheck() {
     gateTimer = null;
     if (stripUp()) { gateTimer = setTimeout(gateCheck, 1000); return; }
+    if (shown() && !gateQ.length) return;   // R-29: a quiet line nobody waits for
+    if (shown()) { hideStrip(); return; }   // comes back here at once, with the line closed
     var q = gateQ; gateQ = [];
     q.forEach(function (f, i) { setTimeout(function () { try { f(); } catch (e) {} }, 350 + i * 300); });
   }
-  window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
+  window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp() || shown()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
   // uxfix P1-3: back (Android gesture / button), Escape and a map tap close the strip. The strip owns ONE history entry
   // (like bold-hem.js); a close by ✕ / a pick / the timer takes it back only when it is still on top.
-  var stripHist = false, stripOwnBack = 0, stripKeysOn = false;
+  var stripNav = null, stripKeysOn = false;
   function stripKey(e) { if (e.key === "Escape" && strip && !strip.hidden) hideStrip(); }
-  function stripPop(e) {
-    if (stripOwnBack > 0) { stripOwnBack--; return; }
-    if (strip && !strip.hidden && !(e.state && e.state.bpStrip)) { stripHist = false; hideStrip(); }
-  }
+  function slimGone() { var s = document.getElementById("sheet"); if (slim && shown() && (document.querySelector(".leaflet-popup .bs") || (s && !s.hidden) || document.body.classList.contains("bs-on"))) hideStrip(); }   // R-29: I opened a sheet, a bar or the search (body.bs-on, js/barsearch.js): the line is over
   function stripMapTap() { if (strip && !strip.hidden) hideStrip(); }
   // fixB P-02 (polish sweep 24 Nov): "Ångra" took the beer away, but "Vilken sort?" stayed open (or opened 900 ms later) and
   // asked the kind of a beer that is gone. Undo (app-beer.js doUndo → mods "onBeerUndone") cancels a strip that is on its way
@@ -404,12 +407,14 @@
   var stripGen = 0;
   function stripCancel() { stripGen++; hideStrip(); }
   function stripOpened() {
-    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); window.addEventListener("popstate", stripPop); try { A.map.on("click", stripMapTap); } catch (e) {} }
-    if (stripHist) return;
-    try { var st = history.state || {}; history.pushState({ bpStrip: 1, olnuNav: typeof st.olnuNav === "number" ? st.olnuNav : 0 }, ""); stripHist = true; } catch (e) {}
+    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); try { A.map.on("click", stripMapTap); A.map.on("popupopen", slimGone); } catch (e) {}
+      try { new MutationObserver(slimGone).observe(document.getElementById("sheet"), { attributes: true, attributeFilter: ["hidden"] });
+        new MutationObserver(slimGone).observe(document.body, { attributes: true, attributeFilter: ["class"] }); } catch (e) {} }
+    if (slim) { slimGone(); return; }   // the line takes no history step: it blocks nothing, and it goes away under a sheet
+    if (!stripNav && window.SHEETNAV && window.SHEETNAV.layer) stripNav = window.SHEETNAV.layer(function () { stripNav = null; hideStrip(); }, "strip");
   }
   function hideStrip() {
-    if (stripHist) { stripHist = false; try { if (history.state && history.state.bpStrip) { stripOwnBack++; history.back(); } } catch (e) { stripOwnBack = 0; } }
+    if (stripNav) { stripNav.done(); stripNav = null; }
     if (strip) { strip.hidden = true; strip.innerHTML = ""; strip.style.transform = ""; }
     gateUntil = 0;
     if (gateTimer) clearTimeout(gateTimer);
@@ -426,6 +431,7 @@
     if (!ld) return Promise.reject(new Error("no loader"));
     return ld(n ? n.getAttribute("src") : "./js/beerlib-pick.js", { test: function () { return !!window.BEERPICK; } }).then(function () { return window.BEERPICK.css(); }).then(function () { return window.BEERPICK; });
   }
+  // q: undefined = the slim line (after ÖL!); a text ("" too) = the full panel (a tap on "Sök", back from a beer page)
   function showStrip(delay, q) {
     // Old server (0014 missing): bar_status is known missing by now -> no strip at all.
     if (off.set_beer_type || state === "missing" || !A || !A.authed()) return;
@@ -440,9 +446,12 @@
         if (gen !== stripGen) return;
         if (!strip) { strip = document.createElement("div"); strip.className = "bp-strip bmp"; document.body.appendChild(strip); }
         var last = U.ls.get(TYPE_KEY, "");
-        P.open({ el: strip, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
-          names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2); } }, q || "");
+        slim = q === undefined; slimAt = Date.now();
+        P.open({ el: strip, slim: slim, full: function () { showStrip(0, ""); }, close: hideStrip, kind: setType, plain: setPlain, favs: favList(), last: TYPES.indexOf(last) >= 0 ? last : "",
+          names: t("bpTypes") || {}, icon: function (k) { return styleIcon(k, t("bpTypeEmoji") || {}); }, reopen: function (q2) { showStrip(0, q2 || ""); } }, q || "");
         strip.hidden = false;
+        // while it slides in it passes over Annat: a tap in that moment is meant for the button below, not for the strip
+        strip.style.pointerEvents = "none"; setTimeout(function () { if (strip) strip.style.pointerEvents = ""; }, 350);
         stripOpened();
         try { document.documentElement.style.setProperty("--bp-strip-h", (strip.offsetHeight + 18) + "px"); } catch (e) {}
       }, function () { gateUntil = 0; });
@@ -626,13 +635,13 @@
      uses BARSPLUS.eta. One group_etas() call per poll (max every 25 s). Missing RPC → no ETA UI at all. */
   var ETX = {
     sv: {
-      head: "🏃 På väg hit", btn: "🏃 Jag är på väg", q: "Hur långt bort är du?", chip: "{n} min",
+      head: "🏃 På väg hit", btn: "🏃 På väg", q: "Hur långt bort är du?", chip: "{n} min",
       mine: "⏱️ Du är framme om ", get mineLate() { return DIALEKT.v("barsplus.mineLate", 0, null, "⏱️ ETA:n har passerat – är du framme?"); }, mineElse: "Du är på väg till {bar} ({min}).",
-      get mineArr() { return DIALEKT.v("barsplus.mineArr", 0, null, "✅ Du är framme. Bra marscherat, soldat!"); }, arrived: "✅ {namn} ä framme", soon: "snart",
-      here: "✅ Framme!", cancel: "✖️ Avbryt", wait: "Lugn i stegen! Ny ETA om {s} s.",
-      fail: "ETA:n gick int' fram. Försök igen.", noGroup: "Ingen grupp att säga till. Gå med i en grupp så ser kompisarna din ETA.",
-      gone: "Inkallelsen ä över.", rallyQ: "Hur långt bort är du?", rallyOnWay: "🏃 ETA: {list}", get rallyNone() { return DIALEKT.v("barsplus.rallyNone", 0, null, "🏃 Ingen har angett ETA än."); },
-      rallyBtn: "⏱️ Ange ETA", rallyMine: "Din ETA: ", you: "Du", place: "samlingsplatsen",
+      get mineArr() { return DIALEKT.v("barsplus.mineArr", 0, null, "✅ Du är framme. Bra marscherat, soldat!"); }, arrived: "✅ {namn} är framme", soon: "snart",
+      here: "✅ Framme!", cancel: "✖️ Avbryt", wait: "Lugn i stegen! Ny tid om {s} s.",
+      fail: "Tiden gick inte fram. Försök igen.", noGroup: "Ingen grupp att säga till. Gå med i en grupp så ser kompisarna när du kommer.",
+      gone: "Samlingen är över.", rallyQ: "Hur långt bort är du?", rallyOnWay: "🏃 Framme: {list}", get rallyNone() { return DIALEKT.v("barsplus.rallyNone", 0, null, "🏃 Ingen har angett ETA än."); },
+      rallyBtn: "⏱️ Ange tid", rallyMine: "Din tid: ", you: "Du", place: "samlingsplatsen",
       set: DIALEKT.list({0: "barsplus.set#0#35", 1: "barsplus.set#1#35", 2: "barsplus.set#2#35", 3: "barsplus.set#3#35", 5: "barsplus.set#4#35", 6: "barsplus.set#5#35", 7: "barsplus.set#6#35", 8: "barsplus.set#7#35", 9: "barsplus.set#8#35", 10: "barsplus.set#9#35", 11: "barsplus.set#10#35", 12: "barsplus.set#11#35", 13: "barsplus.set#12#35", 14: "barsplus.set#13#35", 15: "barsplus.set#14#35", 16: "barsplus.set#15#35", 19: "barsplus.set#16#35", 20: "barsplus.set#17#35", 21: "barsplus.set#18#35", 22: "barsplus.set#19#35", 23: "barsplus.set#20#35", 24: "barsplus.set#21#35", 25: "barsplus.set#22#35", 26: "barsplus.set#23#35", 27: "barsplus.set#24#35", 28: "barsplus.set#25#35", 30: "barsplus.set#26#35", 31: "barsplus.set#27#35", 32: "barsplus.set#28#35", 33: "barsplus.set#29#35", 35: "barsplus.set#30#35", 36: "barsplus.set#31#35", 37: "barsplus.set#32#35", 38: "barsplus.set#33#35", 39: "barsplus.set#34#35"}, [
         "🪖 Marschorder given! {bar} om {min} min. Kompisarna är varskodda.",
         "📡 ETA {min} min skickad. Truppen på {bar} håller en stol.",
@@ -651,7 +660,7 @@
         "🦌 Ta skogsvägen om du vill. {bar} om {min} min.",
         "🪑 Stolen är bokad på {bar}. Du har {min} min.",
         "💧 Ta en vatten på vägen. {bar} om {min} min.",
-        "🗺️ Kartan ä uppdaterad: du ä {min} min från {bar}.",
+        "🗺️ Kartan är uppdaterad: du är {min} min från {bar}.",
         "🚕 Taxi eller apostlahästar? {bar} om {min} min oavsett.",
         "🔔 Pling! Förvarning skickad. {bar} om {min} min.",
         "🐻 Björnen har lämnat idet. {bar} om {min} min.",
@@ -714,7 +723,7 @@
         "🫡 Uppdraget är avbrutet. Vila, soldat.",
         "🚜 Traktorn är tillbaka i ladan.",
         "💧 Klokt kanske. Drick ett glas vatten.",
-        "🗺️ Kursen ä nollställd.",
+        "🗺️ Kursen är nollställd.",
         "🦌 Du tog en annan stig. Inga problem.",
         "📡 Signalen är bruten. Kompisarna ser inte din ETA längre.",
         "🛷 Kälken står kvar i backen.",
@@ -748,12 +757,12 @@
       ])
     },
     en: {
-      head: "🏃 On the way here", btn: "🏃 I'm on my way", q: "How far away are you?", chip: "{n} min",
+      head: "🏃 On the way here", btn: "🏃 On my way", q: "How far away are you?", chip: "{n} min",
       mine: "⏱️ You arrive in ", mineLate: "⏱️ Your ETA has passed – are you there?", mineElse: "You're on your way to {bar} ({min}).",
       mineArr: "✅ You made it. Well marched, soldier!", arrived: "✅ {namn} is here", soon: "soon",
       here: "✅ I'm here!", cancel: "✖️ Cancel", wait: "Easy! New ETA in {s} s.",
       fail: "Couldn't send the ETA. Try again.", noGroup: "No group to tell. Join a group so friends see your ETA.",
-      gone: "The call-out is over.", rallyQ: "How far away are you?", rallyOnWay: "🏃 ETA: {list}", rallyNone: "🏃 No ETAs yet.",
+      gone: "The gathering is over.", rallyQ: "How far away are you?", rallyOnWay: "🏃 ETA: {list}", rallyNone: "🏃 No ETAs yet.",
       rallyBtn: "⏱️ Set ETA", rallyMine: "Your ETA: ", you: "You", place: "the meeting point",
       set: ["🪖 Marching orders sent! {bar} in {min} min.", "📡 ETA {min} min sent. Your squad at {bar} saves you a seat.",
         "🏃 Don't run too fast. {bar} in {min} min.", "🫡 Copy that! {bar} in {min} min. Over.", "🧭 Course set for {bar}. {min} min."],

@@ -30,6 +30,19 @@
   }
   (window.PN = window.PN || {}).load = loadScript;
 
+  // r-clean (R-65): a part of the app that loads on the FIRST TAP (the camera: js/film.js; the games do it in party.js, spel.js and forfest.js).
+  //   PN.need(["x.js", …]) -> Promise. The files stand in index.html as <script type="text/x-lazy" data-demand>: that tag gives the stamped
+  //     address, and the service worker keeps them, so the first tap works offline too. A file runs once; after a failed load the next tap tries again.
+  var got = {};
+  function need(files) {
+    return Promise.all(files.map(function (f) {
+      if (got[f]) return got[f];
+      var n = document.querySelector('script[type="text/x-lazy"][src*="/' + f + '"]');
+      return (got[f] = loadScript(n ? n.getAttribute("src") : "./js/" + f, { ordered: true })["catch"](function (e) { delete got[f]; throw e; }));
+    }));
+  }
+  window.PN.need = need;
+
   /* ---------- 1. QRCode stand-in ---------- */
   var qrLoading = null;
   function loadQR() {

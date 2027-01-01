@@ -139,7 +139,7 @@ function build(now) {
     after_report2: () => ({ v: 1, empty: true, night: nightEnd(now - 24 * 3600e3), evening: null, groups: [] }),   // after2.js
     moments_poll: () => ({ v: 1, on: false, rounds: [] }),                                     // moments.js (flag off)
     moments_report: () => ({ v: 1, rounds: [] }),                                              // moments.js via after2.js
-    after_flags_get: () => ({ v: 1, flags: { morning_push: false, push_ev: false, moments: false, moment_push: false, game_push: false } }),   // moments.js
+    after_flags_get: () => ({ v: 1, flags: { morning_push: false, push_ev: false, moments: false, moment_push: false } }),   // moments.js
     game_invites_for_me: () => ({ v: 1, list: [] }),                                          // gameinvite.js (0556: no invite open)
     game_invite: () => ({ ok: false, reason: "no_room" }),                                     // gameinvite.js announce (0556)
     game_mute: () => ({ ok: true, muted: false }),
@@ -177,6 +177,8 @@ const EMPTY = new Set(["my_rallies", "live_others", "ghost_points", "ghost_point
   "bar_areas_in", "bar_status", "my_group_flags", "beer_type_stats", "bar_regulars", "city_league", "events_near", "home_status", "knuff_inbox", "medevac_checks", "my_removals", "my_status", "user_places",
   // bar_prices_in: [] = no crowd prices in the area (placecard.js $ level → none; barinfo.js price tags → none). placecard-pw.js routes its own.
   "bar_prices_in",
+  // oppet.js: "the bar closes in N min" for a check-in (only in the last hour before a known closing time, so it depends on the clock)
+  "close_remind_set", "close_remind_clear",
   // poll_v2: [] on purpose = "old server", so the app reads live_beers / live_checkins, which the helpers and many tests mock.
   // strip-test.js and speed-pw.js answer poll_v2 themselves (the new path). Do not answer it here without moving those tests.
   "poll_v2"]);

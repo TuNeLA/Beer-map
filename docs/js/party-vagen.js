@@ -280,7 +280,7 @@
     main.appendChild(el("div", { class: "pt-stage" }, [kick(d), el("div", { class: "pt-turn" }, [el("span", { "data-gi": "ball", text: L("Siaren", "The seer") }),
       el("b", { text: pub.psy_name || "?" }), el("span", { text: L("säger en ledtråd", "says a clue") })])]));
     main.appendChild(P(modeOf(d) === "lag" ? L("Lyssna. Sedan vrider ni EN radar tillsammans. Prata ihop er!", "Listen. Then you turn ONE radar together. Talk it through!")
-      : L("Lyssna. Sedan gissar var och en på sin lur.", "Listen. Then each of you guesses on your own phone."), "pt-mute"));
+      : L("Lyssna. Sedan gissar var och en på sin telefon.", "Listen. Then each of you guesses on your own phone."), "pt-mute"));
     main.appendChild(how(d));
     main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: null, ro: true }).el])]));
   }
@@ -291,12 +291,12 @@
       el("li", { text: L("Siaren säger en ledtråd.", "The seer says a clue.") }),
       el("li", { text: lag ? L("Ni vrider EN radar tillsammans. Prata!", "You turn ONE radar together. Talk!") : L("Var och en drar sin egen radar.", "Each of you drags your own radar.") }),
       el("li", { text: lag ? L("Alla låser samma läge.", "Everybody locks the same spot.") : L("Lås din gissning.", "Lock your guess.") }),
-      el("li", { text: L("Radarn visar målet på allas lurar.", "The radar shows the target on every phone.") })]);
+      el("li", { text: L("Radarn visar målet på allas telefoner.", "The radar shows the target on every phone.") })]);
   }
   function hostClue(main, d, foot) {
     var pub = d.pub || {};
     main.appendChild(el("div", { class: "pt-stage" }, [kick(d), P(L("Siare:", "Seer:"), "pt-mute"), el("div", { class: "pt-huge", text: pub.psy_name || "?" }),
-      P(L("ser målet på sin lur och säger EN ledtråd.", "sees the target on their phone and says ONE clue."))]));
+      P(L("ser målet på sin telefon och säger EN ledtråd.", "sees the target on their phone and says ONE clue."))]));
     main.appendChild(how(d));
     main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: null, ro: true }).el])]));
     foot.appendChild(btn(L("Alla gissar", "Everybody guesses") + " ›", "pt-go pt-xl", function () { act("next"); }));
@@ -343,7 +343,7 @@
   // the seer (and the host's big screen) during the guess: read only; the seer sees the target AND the team dial live
   function watchGuess(main, d, seer) {
     var pr = d.priv || {}, lag = modeOf(d) === "lag", v = lag ? teamVal(d) : null;
-    main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d), H(seer ? L("Håll pokeransiktet!", "Keep a poker face!") : lag ? L("Laget vrider radarn", "The team turns the radar") : L("Dra reglaget på er lur!", "Drag the dial on your phones!"), "xl")]));
+    main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d), H(seer ? L("Håll pokeransiktet!", "Keep a poker face!") : lag ? L("Laget vrider radarn", "The team turns the radar") : L("Dra reglaget på er telefon!", "Drag the dial on your phones!"), "xl")]));
     if (seer) main.appendChild(P(lag ? L("Laget vrider. Du får inte säga något mer.", "The team is turning. You may not say anything more.") : L("De gissar nu. Inga ledtrådar till.", "They are guessing. No more clues."), "pt-mute"));
     main.appendChild(el("div", { class: "rd-mid" }, [lag ? hands(d) : null, progress(d)]));
     main.appendChild(el("div", { class: "rd-low" }, [el("div", { class: "rd-card" }, [ends(d), dial({ val: v, from: lag ? lastSeen(d, v) : null, ro: true, target: seer ? pr.target : null }).el])]));

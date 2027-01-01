@@ -14,14 +14,14 @@
   var A = null, loading = null, cssDone = false, off = false, resumed = false;
 
   var S = {
-    sv: { tile: "Spel", tileSub: "{0} spel · Skämskort, Kungaleken…",
+    sv: { tile: "Spel", tileSub: "{0} spel · Förfest, Skämskort, Imposter…",
       live: "{0} pågår", liveSub: "{0} är med · Tryck för att hoppa in!", plus: "Spel", plusSub: "Alla spelen på ett ställe",
-      lek: "🎉 Alla spel", load: "Laddar spelen…", fail: "Spelen kunde int' laddas. Kolla nätet.",
+      lek: "🎉 Alla spel", load: "Laddar spelen…", fail: "Spelen kunde inte laddas. Kolla nätet.",
       resume: "{0} · du är med i ett spel", back: "Tillbaka",
       lobby: "{0} · lobby", lobbySub: "{0} väntar på spelare ({1}/{2}) · Hoppa in!", run: "{0} · runda {1}", runSub: "Pågår · be om att hoppa in",
       inSub: "Du är med · tryck för att komma tillbaka", reqWant: "{0} vill vara med", reqLet: "Släpp in", reqNot: "Inte nu",
       reqGame: "Spelar från nästa runda.", reqFail: "Det gick inte. Öppna spelet och försök igen." },
-    en: { tile: "Games", tileSub: "{0} games · Shame Cards, King's game…",
+    en: { tile: "Games", tileSub: "{0} games · Pre-party, Shame Cards, Imposter…",
       live: "{0} is on", liveSub: "{0} in · Tap to jump in!", plus: "Games", plusSub: "Every game in one place",
       lek: "🎉 All games", load: "Loading the games…", fail: "Could not load the games. Check the network.",
       resume: "{0} · you are in a game", back: "Back",
@@ -73,10 +73,12 @@
     try {
       if (window.OLNU_STORE != null) return !!window.OLNU_STORE;
       if (window.Capacitor) return true;
-      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
+      if (/[?&]app=(android|ios)\b/.test(location.search) || /^android-app:\/\/se\.(tunela\.(pintsnow|olnu)|olnu\.app)(\/|$)/.test(document.referrer || "")) { try { localStorage.setItem("olnu.store", "1"); } catch (e) {} return true; }
       return localStorage.getItem("olnu.store") === "1";
     } catch (e) { return false; }
   }
+  // Store builds: the toast is the whole penalty, never a sip (App Review notes + the content rating say: no game asks anyone to drink).
+  if (isStore()) PACKS.skal.rule = PACKS.skal.ic + window.I18N.L(" Skålstraff: höj glaset och säg 'Skål, general!'. Glaset kan vara tomt. Ingen behöver dricka.", " Toast penalty: raise your glass and say 'Cheers, general!'. The glass can be empty. Nobody has to drink.");
   function packIds() { var st = isStore(); return PACK_ORDER.filter(function (id) { return !(st && PACKS[id].web); }); }
   function packOk(id) { return packIds().indexOf(id) >= 0 ? id : "utm"; }
   function packPref() { try { return packOk(JSON.parse(localStorage.getItem("olnu.pack") || "null") || "utm"); } catch (e) { return "utm"; } }
@@ -127,36 +129,35 @@
       loadScript(/spel-quiz\.js/, "./js/spel-quiz.js", function () { return !!PN.spelQuiz; })   // a1priv: 🧠 questions from quiz_facts
     ].concat(MODS.map(function (m) {   // b0shell: one file per game (round screens) + the shared game shell
       return loadScript(new RegExp(m.replace(/[.-]/g, "\\$&")), "./js/" + m, function () { return modOk(m); });
-    }))).then(function () { loading = null; }, function (e) { loading = null; throw e; });
+    }))).then(function () {
+      loading = null;
+      // r-clean (R-65): the hub is open: get the Förfest cards too (the first card of the hub), so it opens with no network, also before the worker is ready
+      setTimeout(function () { PN.need(["forfest-content.js"])["catch"](function () {}); }, 300);
+    }, function (e) { loading = null; throw e; });
     return loading;
   }
 
-  /* ---------- close the open sheet, then run fn once its history unwind has landed ---------- */
-  // SHEETNAV closes a sheet with a deferred history.go(-n). An overlay that pushes its own entry before that lands gets
-  // popped (and closed) by it. Shared by forfest.js / party.js (window.OLNU_AFTER_SHEET).
+  /* ---------- close the open sheet, then run fn (the history order is sheetnav.js' job since R-64) ---------- */
+  // Shared by forfest.js / party.js (window.OLNU_AFTER_SHEET).
   function afterSheet(fn, who) {
     var api = A;
     var open = false; try { open = !!(api && api.sheetOpen && api.sheetOpen()); } catch (e) {}
     if (!open) { fn(); return; }
-    var nav = 0; try { nav = window.SHEETNAV && window.SHEETNAV.depth ? window.SHEETNAV.depth() | 0 : 0; } catch (e) {}
-    var done = false, tm = null;
-    function go() { if (done) return; done = true; window.removeEventListener("popstate", onPop); clearTimeout(tm); setTimeout(fn, 20); }
-    function onPop() { setTimeout(go, 0); }
-    if (nav > 0) window.addEventListener("popstate", onPop);
     try { api.closeSheet(who || "spel"); } catch (e) {}
-    if (nav > 0) tm = setTimeout(go, 450); else setTimeout(go, 0);
+    setTimeout(fn, 20);
   }
   window.OLNU_AFTER_SHEET = function (fn, who) { if (!A) { fn(); return; } afterSheet(fn, who); };
 
   /* ---------- open ---------- */
   // what: null = the hub · "kort" … = straight into that game · {room:"uuid"} = back into a running room
-  function go(g, what) {
+  // more = {groups: [{id, name, out}]}: the hub shows "Vilken grupp?" (R-39, from the map)
+  function go(g, what, more) {
     if (!A) return;
-    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what); }); return; }
+    if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { go(g, what, more); }); return; }
     var t0 = setTimeout(function () { try { A.toast(T("load"), { id: "spel-load", ms: 2500 }); } catch (e) {} }, 400);
     ensure().then(function () {
       clearTimeout(t0); try { A.toastClear("spel-load"); } catch (e) {}
-      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off }); }, "spel");
+      afterSheet(function () { window.SPEL_UI.open(A, g && g.id ? { id: g.id, name: g.name || "", evg: !!g.evg } : null, what || null, { off: off, groups: more && more.groups || null }); }, "spel");
     }, function () {
       clearTimeout(t0);
       try { A.toast(T("fail"), { err: true, id: "spel-load" }); } catch (e) {}
@@ -256,10 +257,52 @@
     }
   }
 
+  /* ---------- r-games R-40: a game link for somebody who is not in the group yet ----------
+     ?join=<group code>&spel=1 (Spel rooms) and ?join=<group code>&party=<room code> (party rooms, js/party.js): the welcome card
+     (join.js) joins the group first; when the card is gone and the group is mine, the room opens by itself. PN.gameLink tells
+     join.js that a game waits (it closes the card after the join). afterJoin(code, fn): fn(group) once, or nothing after 10 min. */
+  var linkSpel = false;
+  try {
+    var q0 = new URLSearchParams(location.search);
+    if (q0.get("spel") === "1") {
+      linkSpel = true; q0.delete("spel"); var qs0 = q0.toString();
+      history.replaceState(history.state, "", location.pathname + (qs0 ? "?" + qs0 : "") + location.hash);
+      if (window.PN) window.PN.gameLink = { spel: true };
+    }
+  } catch (e) {}
+  function joinCode() { try { var a = window.JOIN && window.JOIN.arr && window.JOIN.arr(); return a && a.kind === "join" ? a.code : ""; } catch (e) { return ""; } }
+  function introUp() { var i = document.getElementById("intro"); return !!(i && !i.hidden); }
+  function afterJoin(code, fn) {
+    var t0 = Date.now(), askAt = 0, gap = 6000, busy = false, over = false, U = window.U, clean = function (c) { return U && U.cleanCode ? U.cleanCode(String(c || "")) : String(c || "").toUpperCase(); };
+    code = clean(code);
+    function mine() { try { return !!(window.JOIN && window.JOIN.joined && window.JOIN.joined(code)) || clean(localStorage.getItem("olnu.jn.done")) === code; } catch (e) { return false; } }
+    (function tick() {
+      if (over || Date.now() - t0 > 600000) { if (window.PN) window.PN.gameLink = null; return; }
+      setTimeout(tick, 500);
+      var card = false; try { card = !!(window.JOIN && window.JOIN.cardOn && window.JOIN.cardOn()); } catch (e) {}
+      if (card || introUp() || busy || document.visibilityState !== "visible" || Date.now() - askAt < (mine() ? 1500 : gap)) return;
+      if (askAt && !mine()) gap = Math.min(60000, gap * 2);   // not joined (yet): ask less and less
+      busy = true; askAt = Date.now();
+      A.rpc("my_groups", {}).then(function (r) {
+        busy = false;
+        var l = data(r), g = (Array.isArray(l) ? l : []).filter(function (x) { return x && clean(x.code) === code; })[0];
+        if (!g || over) return;
+        over = true; if (window.PN) window.PN.gameLink = null;
+        fn({ id: g.id, name: g.name || "" });
+      }, function () { busy = false; });
+    })();
+  }
+
   /* ---------- resume after a reload ---------- */
   function onAuthed() {
     if (!A || A.LIVE === false || resumed) return;
     resumed = true;
+    if (linkSpel && joinCode()) {    // R-40: into the live room; no room any more = the games of the group
+      afterJoin(joinCode(), function (g) {
+        A.rpc("spel_group", { p_group_id: g.id }).then(function (r) { var d = data(r); go(g, d && d.room ? { open: true } : null); }, function () { go(g, null); });
+      });
+      return;
+    }
     // gm03: this tab was in a room right before a reload → straight back in (spel_state says if the room is gone)
     var mk = null; try { mk = JSON.parse(sessionStorage.getItem("olnu.spel.in") || "null"); } catch (e) {}
     if (mk && mk.room && !mk.min && Date.now() - (+mk.t || 0) < 3 * 3600e3) {   // gmspel: a closed room screen (min) = no auto open
@@ -349,7 +392,8 @@
   })();
 
   window.SPEL = {
-    open: function (g) { go(g, null); },
+    open: function (g, more) { go(g, null, more || null); },
+    afterJoin: afterJoin, joinCode: joinCode,   // R-40: party.js uses them for ?join=…&party=…
     play: function (g, id) { go(g, id || null); },
     games: function () { return window.SPEL_UI ? window.SPEL_UI.games() : null; },
     lekButton: lekButton,

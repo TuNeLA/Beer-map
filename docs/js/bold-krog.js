@@ -61,7 +61,7 @@
     var f = barId && K.friends ? K.friends[String(barId)] : null;
     if (f && (f.n | 0) > 0) {
       var names = (f.names || []).slice(0, 2), rest = (f.n | 0) - names.length;
-      h += '<p class="bk-fr">' + ic("users", "bk-i") + esc(names.join(", ") + (rest > 0 ? " + " + rest + (rest === 1 ? " kompis" : " kompisar") : "") + " ä här") + "</p>";
+      h += '<p class="bk-fr">' + ic("users", "bk-i") + esc(names.join(", ") + (rest > 0 ? " + " + rest + (rest === 1 ? " kompis" : " kompisar") : "") + " är här") + "</p>";
     }
     return h + '<p class="bk-foot">Räknar folk, incheckningar och Skål!. Aldrig öl.</p></div>';
   }
@@ -89,7 +89,7 @@
   function nightLine(container) {
     if (!on() || !container || !K || !K.last || !K.last.name) return null;
     var p = document.createElement("p"); p.className = "bk-night";
-    p.innerHTML = ic("crown", "bk-i") + "<span>" + esc("Kvällens krog i " + K.town + " blev " + K.last.name + (K.last.was_there ? ". Du va där!" : ".")) + "</span>";
+    p.innerHTML = ic("crown", "bk-i") + "<span>" + esc("Kvällens krog i " + K.town + " blev " + K.last.name + (K.last.was_there ? ". Du var där!" : ".")) + "</span>";
     container.appendChild(p); return p;
   }
   var feat = {

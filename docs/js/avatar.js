@@ -1184,7 +1184,7 @@
     return r;
   }
   /* ---------- People + cache ---------- */
-  var TTL = 60000, retryF = false, retryG = {};
+  var TTL = 10 * 60000, TTL_MISS = 60000, retryF = false, retryG = {};   // R-63: ask again after 10 min; when the list does not know a person: 1 min
   function retryLoads() {   // feat: specs asked for before the session was ready
     if (off || !A || (!retryF && !Object.keys(retryG).length)) return;
     try { if (A.authed && !A.authed()) return; } catch (e) {}
@@ -1218,26 +1218,26 @@
     if (meP && !force) return meP;
     meP = rpc("my_avatar").then(function (r) {
       if (r.error) { meP = null; return null; }
-      me = parse(r.data); me.facts = me.facts || {};
-      repaint();
+      me = parse(r.data); me.facts = me.facts || {}; repaint();
       return me;
     });
     return meP;
   }
   function index(list) {
-    var c = { at: Date.now(), byName: {}, byK: {}, me: null };
+    var c = { at: Date.now(), byName: {}, byK: {}, me: null, all: {}, miss: false };
     (list || []).forEach(function (p) {
-      if (p.is_me) c.me = p;
+      c.all["k" + p.k] = c.all["n" + p.name] = 1; if (p.is_me) c.me = p;
       if (!p.a) return;   // v3: no saved character = no character (initial / the normal map pin), never a random one
       if (p.k) c.byK[p.k] = p;
       if (p.name && !(p.is_me && c.byName[p.name])) c.byName[p.name] = p;
     });
     return c;
   }
+  function freshIdx(d) { return Date.now() - d.at < (d.miss ? TTL_MISS : TTL); } function missed(d, key) { if (d && !d.all[key]) d.miss = true; }
   function forGroup(gid) {
     if (off || !gid) return Promise.resolve(null);
     var c = groups[gid];
-    if (c && c.data && Date.now() - c.data.at < TTL) return Promise.resolve(c.data);
+    if (c && c.data && freshIdx(c.data)) return Promise.resolve(c.data);
     if (c && c.p) return c.p;
     c = groups[gid] = groups[gid] || {};
     c.p = rpc("avatars_for", { p_group_id: gid }).then(function (r) {
@@ -1251,7 +1251,7 @@
   }
   function forFriends() {
     if (off) return Promise.resolve(null);
-    if (friends && friends.data && Date.now() - friends.data.at < TTL) return Promise.resolve(friends.data);
+    if (friends && friends.data && freshIdx(friends.data)) return Promise.resolve(friends.data);
     if (friends && friends.p) return friends.p;
     friends = friends || {};
     friends.p = rpc("avatars_for", { p_group_id: null }).then(function (r) {
@@ -1268,10 +1268,10 @@
     if (!avk) return null;
     if (avk === "me") return me ? mePerson() : null;
     var p = avk.split("|");
-    if (p[0] === "f") { var f = friends && friends.data; return f ? f.byK[p[1]] || null : null; }
+    if (p[0] === "f") { var f = friends && friends.data; missed(f, "k" + p[1]); return f ? f.byK[p[1]] || null : null; }
     if (p[0] === "g") {
       var d = groups[p[1]] && groups[p[1]].data; if (!d) return null;
-      var x = p[2] === "k" ? d.byK[p.slice(3).join("|")] : d.byName[p.slice(3).join("|")];
+      missed(d, p[2] + p.slice(3).join("|")); var x = p[2] === "k" ? d.byK[p.slice(3).join("|")] : d.byName[p.slice(3).join("|")];
       if (x && x.is_me && me) return mePerson();
       return x || null;
     }
@@ -1489,7 +1489,7 @@
   function winTxt(w) { return dayTxt(w.slice(0, 5)) + "–" + dayTxt(w.slice(6, 11)); }
   function needTxt(lk) {   // one need, no "Låses upp" prefix
     if (lk.r) return L("vid ", "at ") + rankTitle(lk.r);
-    if (lk.m) return L("med medaljen ", "with the medal ") + medalName(lk.m);
+    if (lk.m) return !mdStore(lk.m) ? "" : L("med medaljen ", "with the medal ") + medalName(lk.m);
     if (lk.s) return L("vid " + lk.s + " helger i rad", "at a " + lk.s + "-weekend streak");
     if (lk.b) return L(U.n1("vid " + lk.b + " krogar i Ölpasset"), "at " + lk.b + " bars in the passport");
     if (lk.t) return L("vid " + lk.t + " orter", "at " + lk.t + " towns");
@@ -1545,9 +1545,9 @@
   var COLOR_OF = { hc: ["hx", HAIRC], uc: ["ux", TOPC] };   // palette slot → its "egen färg" key
   var KEEP_LINK = { hc: ["hx", "h2", "ht"], uc: ["ux"], bg: ["bx"] };
   function tileVB(k) { for (var i = 0; i < TABS.length; i++) for (var j = 0; j < TABS[i][3].length; j++) if (TABS[i][3][j][0] === k) return TABS[i][3][j][3] && TABS[i][3][j][3] !== "sw" ? TABS[i][3][j][3] : ""; return ""; }
-  var SAVE_SV = ["Snyggt! Nu känner gänget igen dä.", "Sparat. Spegeln säger tack.", "Uniformen sitter. Ut å visa dä!",
-    "Klart! Nu ä du snyggast på kartan.", "Sparad, soldat. Lagom stilig.", "Ny look inskriven i liggaren.", "Dä va fint, dä. Sparat!"];
-  var DICE_SV = ["Tärningen har talat!", "Slumpen ä din stylist ikväll.", "Ny agent, samma törst.", "Hemlig identitet: klar.", "Inkognito? Ja, typ."];
+  var SAVE_SV = ["Snyggt! Nu känner gänget igen dig.", "Sparat. Spegeln säger tack.", "Uniformen sitter. Ut och visa den!",
+    "Klart! Nu är du snyggast på kartan.", "Sparad, soldat. Lagom stilig.", "Ny look inskriven i liggaren.", "Det var fint, det. Sparat!"];
+  var DICE_SV = ["Tärningen har talat!", "Slumpen är din stylist ikväll.", "Ny agent, samma törst.", "Hemlig identitet: klar.", "Inkognito? Ja, typ."];
   var lastSave = -1, lastDice = -1;
   function pickLine(a, last) { var i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === last) i = (i + 1) % a.length; return i; }
   function lsGet(k, d) { try { return U.ls.getJSON(k, d); } catch (e) { return d; } }
@@ -1594,7 +1594,7 @@
   function openEditor(opts) {
     if (off || !A || !A.openSheet) return;
     var go = function () {
-      if (!me) { A.toast(L("Kunde int' hämta din avatar. Prova igen.", "Could not load your avatar."), { err: true }); return; }
+      if (!me) { A.toast(L("Kunde inte hämta din karaktär. Försök igen.", "Could not load your character."), { err: true }); return; }
       if (!me.spec && !(opts && opts.full) && window.AVWIZ && window.AVWIZ.open) { window.AVWIZ.open(); return; }   // v3
       A.openSheet(L("Min karaktär", "My character"), build);
     };
@@ -1816,7 +1816,7 @@
       sec.appendChild(row);
       var mine = (f.m || []).filter(mdShow);
       if (!mine.length) {
-        var p0 = document.createElement("p"); p0.className = "muted ave-note"; p0.textContent = L("Inga medaljer än. Ut å förtjäna dom!", "No medals yet."); sec.appendChild(p0);
+        var p0 = document.createElement("p"); p0.className = "muted ave-note"; p0.textContent = L("Inga medaljer än. Ut och förtjäna dem!", "No medals yet."); sec.appendChild(p0);
         return sec;
       }
       if (draft.ms === 0) return sec;
@@ -1861,7 +1861,7 @@
       setSpec(spec).then(function (r) {
         if (r.error) {
           var c = codeOf(r.error);
-          A.toast(c === "locked" ? L("Dä där ä låst än. Samla fler meriter!", "That item is still locked.") : c === "slow_down" ? L("Lugna dä, prova igen om en sekund.", "Slow down, try again.") : L("Kunde int' spara. Prova igen.", "Could not save. Try again."), { err: true });
+          A.toast(c === "locked" ? L("Det där är låst än. Samla fler poäng!", "That item is still locked.") : c === "slow_down" ? L("Lugn, försök igen om en sekund.", "Slow down, try again.") : L("Kunde inte spara. Försök igen.", "Could not save. Try again."), { err: true });
           saved = ""; paintPrev(); return;
         }
         var d = parse(r.data);

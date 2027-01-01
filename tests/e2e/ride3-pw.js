@@ -246,7 +246,7 @@ async function shot(p, name) { await p.screenshot({ path: OUT + name + (/-\d{3}$
     await openRide(D.page, ride.id); await wait(D.page, 500);
     s = await S(D.page);
     ok("R3-2 driver at 'taken': ONE amber step button 'På väg' (no Framme / Klar / OK)", JSON.stringify(s.amber) === JSON.stringify(["På väg"]) && !s.btns.some((b) => !/rd-qb/.test(b.c) && /^(Klar|OK|Framme vid målet|Jag är här)$/.test(b.t)), s.amber);
-    ok("R3-3 driver chips = Jag är här / 2 min kvar / Hittar int' / Står utanför", JSON.stringify(s.chips) === JSON.stringify(["Jag är här", "2 min kvar", "Hittar int'", "Står utanför"]), s.chips);
+    ok("R3-3 driver chips = Jag är här / 2 min kvar / Hittar inte / Står utanför", JSON.stringify(s.chips) === JSON.stringify(["Jag är här", "2 min kvar", "Hittar inte", "Står utanför"]), s.chips);
     ok("R3 driver sheet: no 112 link; 'Ring' button; 'Läs upp meddelanden' switch; Till Hem · Ludvika (exact after take)", !s.tel112 && s.btns.some((b) => /^Ring$/.test(b.t)) && /Läs upp meddelanden/.test(s.text) && /Till Hem · Ludvika(?!,)/.test(s.text), s.text.slice(0, 300));
     ok("I-30 driver sheet after the take: still no bar name (the pin is the exact point)", !/Pitchers/.test(s.text) && /Hämtning i Ludvika(?!,)/.test(s.text), s.text.slice(0, 300));
     await shot(D.page, "d2-taken");
@@ -273,19 +273,26 @@ async function shot(p, name) { await p.screenshot({ path: OUT + name + (/-\d{3}$
     }
     await R.page.setViewportSize({ width: 390, height: 844 }); await D.page.setViewportSize({ width: 390, height: 844 });
     await openRide(D.page, ride.id); await wait(D.page, 400);
+    // storefinalrev 23 Dec: a typed ride message asks Regler first (once, like a chat message). No = nothing goes, the text stays.
+    const typed = async (yes) => { await D.page.evaluate((y) => { window.__asked = 0; window.__et = window.__et || window.SAFETY.ensureTerms; window.SAFETY.ensureTerms = () => { window.__asked++; return Promise.resolve(y); };
+      const i = document.querySelector("#sheet-body .rd-chat-in"); i.value = "Jag har röd bil"; document.querySelector("#sheet-body .rd-send").click(); }, yes); await wait(D.page, 500);
+      return D.page.evaluate(() => { window.SAFETY.ensureTerms = window.__et; return { asked: window.__asked, v: document.querySelector("#sheet-body .rd-chat-in").value }; }); };
+    const sentN = () => srv.calls.filter((c) => c[0] === "ride_msg" && c[2].p_text === "Jag har röd bil").length;
+    const no = await typed(false), n0 = sentN(), yes = await typed(true), n1 = sentN();
+    ok("a typed ride message asks for the rules first: no = nothing is sent and the text stays, yes = it goes", no.asked === 1 && no.v === "Jag har röd bil" && n0 === 0 && yes.asked === 1 && yes.v === "" && n1 === 1, { no, n0, yes, n1 });
 
     /* ---------- På väg → Jag är här, each ≤ 3 s on the rider ---------- */
     await pause(R.page);
     await tap(D.page, "^På väg$"); await wait(D.page, 900);
     await run(R.page, 3000);
     s = await S(R.page);
-    ok("R3-2 På väg → rider sees 'Oskar ä på väg' within 3 s (toast + card + step)", /Oskar ä på väg/.test(s.state) && /På väg/.test(s.now) && /Oskar ä på väg till dig/.test(await toasts(R.page)), { st: s.state, now: s.now });
+    ok("R3-2 På väg → rider sees 'Oskar är på väg' within 3 s (toast + card + step)", /Oskar är på väg/.test(s.state) && /På väg/.test(s.now) && /Oskar är på väg till dig/.test(await toasts(R.page)), { st: s.state, now: s.now });
     s = await S(D.page);
     ok("R3-2 driver next button = 'Jag är här' (in order)", JSON.stringify(s.amber) === JSON.stringify(["Jag är här"]), s.amber);
     await tap(D.page, "^Jag är här$", "#sheet-body .rd-next"); await wait(D.page, 900);
     await run(R.page, 3000);
     s = await S(R.page);
-    ok("R3-2 Jag är här → rider sees 'Oskar ä framme' within 3 s + the amber 'Jag sitter i bilen'", /Oskar ä framme/.test(s.state) && /Framme/.test(s.now) && s.amber.includes("Jag sitter i bilen"), { st: s.state, amber: s.amber });
+    ok("R3-2 Jag är här → rider sees 'Oskar är framme' within 3 s + the amber 'Jag sitter i bilen'", /Oskar är framme/.test(s.state) && /Framme/.test(s.now) && s.amber.includes("Jag sitter i bilen"), { st: s.state, amber: s.amber });
     await shot(R.page, "r3-arrived");
     await R.page.clock.resume();
     s = await S(D.page);

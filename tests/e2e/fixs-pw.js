@@ -80,7 +80,7 @@ async function app(browser, w, o = {}) {
   const { ctx, page } = await ctxFor(browser, { width: w, height: 844 });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   const st = {}; await server(page, o, st);
-  if (o.duel || o.inboxDuel) await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gängkamp challenges are behind PN_CFG.gangkamp (off on live); T-13 still checks them
+  if (o.duel || o.inboxDuel) await ctx.addInitScript(() => { window.PN_CFG = Object.assign(window.PN_CFG || {}, { gangkamp: true }); });   // c1menus I-41: Gruppkamp challenges are behind PN_CFG.gangkamp (off on live); T-13 still checks them
   await boot(page);
   await page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove()));
   return { ctx, page, st, errs };
@@ -227,7 +227,7 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await ctx.close();
   }
 
-  /* ---------- T-13: a Gängkamp challenge in Inkorg and on the tile ---------- */
+  /* ---------- T-13: a Gruppkamp challenge in Inkorg and on the tile ---------- */
   // (a) my_inbox is slow (it waits in rpc_bundle2; a 500 there = ~15 s): Inkorg says "Hämtar…", never "Inga order", then the row
   if (want("duel")) {
     const { ctx, page } = await app(browser, 390, { duel: false, inboxDuel: true, inboxDelay: 9000 });
@@ -256,7 +256,7 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await page.evaluate(() => { window.GAMES.openGangkamp = function () {}; const c = [...document.querySelectorAll(".gcard")].find((x) => /Ludvika Lager/.test(x.textContent)); if (c) c.click(); });
     await page.waitForSelector(".gpg > .sa-gk", { timeout: 15000 }).catch(() => {}); await settle(page, 1500);
     const gk = await page.evaluate(() => { const b = document.querySelector(".gpg > .sa-gk"); if (!b) return null; b.scrollIntoView({ block: "center" }); const c = b.querySelector(".pn-gp-chev"), dot = c ? getComputedStyle(c, "::before") : null; return { t: b.innerText, dot: !!dot && dot.content !== "none" && dot.width === "10px", cls: b.className }; });
-    ok(`[${w}] T-13 the Gängkamp tile says "Utmaning från Borlänge Bärs" (+ dot)`, !!gk && /Utmaning från Borlänge Bärs/.test(gk.t) && gk.dot, gk);
+    ok(`[${w}] T-13 the Gruppkamp tile says "Utmaning från Borlänge Bärs" (+ dot)`, !!gk && /Utmaning från Borlänge Bärs/.test(gk.t) && gk.dot, gk);
     await wait(page, 300); await shot(page, "gk-tile", w);
     await ctx.close();
   }
@@ -270,7 +270,7 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await page.waitForSelector(".gpg", { timeout: 15000 }).catch(() => {}); await settle(page, 3500);
     const c = await page.evaluate(() => ({ about: (document.querySelector(".gpg-dots .pn-gp-tx small") || {}).textContent, sub: (document.querySelector(".gpg .gmain .gsub") || {}).textContent,
       mem: ((document.querySelector(".gpg-info .sa-gpg-n") || {}).textContent || "").trim() }));
-    ok("[390] T-16 open group page: 4 members (from the member list, the list object said 0)", /^4 medlemmar/.test(c.about || "") && /av 4 dricker nu/.test(c.sub || "") && c.mem === "4" && !/av 0 /.test(c.sub || ""), c);
+    ok("[390] T-16 open group page: 4 members (from the member list, the list object said 0)", /^4 medlemmar/.test(c.about || "") && /av 4 är ute/.test(c.sub || "") && c.mem === "4" && !/av 0 /.test(c.sub || ""), c);
     await shot(page, "group-count", 390);
     await ctx.close();
   }
@@ -295,11 +295,11 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     const SEG = "#pn-vis .pn-vis-seg:not(.mn-vis-prec)";
     const v = await page.evaluate((q) => { const s = document.querySelector(q); return s ? { opts: [...s.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), note: (s.nextElementSibling || {}).textContent } : null; }, SEG);
     ok(`[${w}] T-18 the eye sheet "Vem ser dig?" has Alla · Vänner · Spöke (also after a failed my_visibility; fixA P-05: was Bara vänner)`, !!v && v.opts.join("|") === "Alla|Vänner|Spöke", v);
-    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && /Gänget ser din pin/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
+    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && /(Gänget|Gruppen) ser din pin/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
     await shot(page, "settings-vis", w);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="vanner"]'); if (b) b.click(); }, SEG); await wait(page, 600);
     const vn = await page.evaluate((q) => { const s = document.querySelector(q); return s && s.nextElementSibling ? s.nextElementSibling.textContent : null; }, SEG);
-    ok(`[${w}] T-09 Bara vänner note: friends outside the gang see only the area, others nothing`, /Vänner utanför gänget ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
+    ok(`[${w}] T-09 Bara vänner note: friends outside the gang see only the area, others nothing`, /Vänner utanför (gänget|gruppen) ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="alla"]'); if (b) b.click(); }, SEG); await wait(page, 400);
     await ctx.close();
   }

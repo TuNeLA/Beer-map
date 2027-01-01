@@ -133,7 +133,7 @@ function measure(page) {
       }
     }
     // B2: buttons on one line (text nodes of the button: one line box)
-    const wrapped = [], btns = [...card.querySelectorAll("button, a.btn, .btn")].filter((b) => vis(b) && !b.closest(".pp-sec-mer"));   // Mer: 2-column grid of 2-line buttons (design)
+    const wrapped = [], btns = [...card.querySelectorAll("button, a.btn, .btn")].filter((b) => vis(b) && !b.closest(".pp-sec-mer, .pn-bf-t, .pn-bf-evo"));   // Mer: 2-column grid of 2-line buttons (design); R-25: a fact (label + value) and the event row have 2 lines by design
     btns.forEach((b) => {
       const lines = [], t = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
       for (let n = t.nextNode(); n; n = t.nextNode()) {
@@ -228,7 +228,7 @@ async function evSheet(page, w) {
         if (m.x && m.x.hud) console.log("  note: " + W + " " + cn + " " + pn + ": a map HUD control (" + m.x.hud + ") is over the popup's close button");
         if (pn === "centre") console.log("  " + W + " " + cn + ": card " + m.w + " px, sheet=" + m.sheet + ", scroll=" + m.scroll + ", gutter=" + m.gutter + ", ev=" + m.ev.length + ", x=" + JSON.stringify(m.x && m.x.off));
       }
-      ok(!bad.broken.length, W + " " + cn + ": B1 no word is broken mid-word (e.g. 'Visar dom sport här?')", bad.broken);
+      ok(!bad.broken.length, W + " " + cn + ": B1 no word is broken mid-word (e.g. 'Visar de sport här?')", bad.broken);
       ok(!bad.wrapped.length && !bad.act.length, W + " " + cn + ": B2 every button is on one line, the action buttons have equal height", { wrapped: bad.wrapped, act: bad.act });
       ok(!bad.x.length, W + " " + cn + ": X1 the close button is visible (44 px, icon), on top, inside the rounded card", bad.x);
       ok(!bad.over.length && !bad.ev.length, W + " " + cn + ": O1/E1 no horizontal overflow (card, event line, page)", { over: bad.over, ev: bad.ev });

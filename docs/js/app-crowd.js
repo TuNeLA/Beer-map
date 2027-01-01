@@ -131,7 +131,7 @@
     return ra - rb || String(a.created_at || "").localeCompare(String(b.created_at || ""));
   }
   function crowdCountHTML(b) {
-    if (b._nc) return "🍺";   // SAFE: strangers show no number
+    if (b._nc) return "";   // SAFE: strangers show no number. R-31: a mug = beers, so no mug without a number
     var n = U.drinks(b), l = U.level(n);
     return "<b>" + n + "</b> 🍺" + (l === 2 ? " 🚁" : l === 1 ? " 🔥" : "");
   }
@@ -241,7 +241,7 @@
       h += '<div class="pn-fh-top">' + top + "</div><div class=\"pn-fh-alone\">" + fhTile(mine) + "<p>" + U.esc(tl("Bara du här just nu.", "Only you here right now.")) + "<br>" +
         U.esc(tl("Dina vänner ser att du är här.", "Your friends can see that you are here.")) + "</p></div>";
       if (barId != null) h += '<button type="button" class="pn-fh-inv" data-invbar="' + U.esc(barId) + '"><span class="pn-fh-it">' + fhIc("user-plus") + "</span>" +
-        U.esc(tl("Bjud hit gänget", "Invite the gang here")) + '<span class="pn-fh-ch">' + fhIc("chev-right") + "</span></button>";
+        U.esc(tl("Bjud hit gruppen", "Invite the group here")) + '<span class="pn-fh-ch">' + fhIc("chev-right") + "</span></button>";
     } else if (!named.length) {   // only strangers: bigger grey faces, 5 a row
       h += '<div class="pn-fh-top"><span class="pn-fh-sub">' + U.esc(tl(anon.length + " här just nu", anon.length + " here right now")) + "</span>" + hint + "</div>";
       h += '<div class="pn-fh-anon">' + anon.slice(0, 15).map(fhStranger).join("") + (anon.length > 15 ? fhMore(anon.length - 15, barId) : "") + "</div>";
@@ -257,8 +257,8 @@
     return '<div class="pn-fh">' + h + "</div>";
   }
   // The menu: a popover over the sheet (scrim), the arrow points at the face, flips up when there is no room below.
-  // Esc, the back gesture and a tap outside close it. One history entry (same olnuNav depth: sheetnav does nothing on it).
-  var fhM = null, fhPop = null, fhPopT = 0, fhSeq = 0;
+  // Esc, the back gesture and a tap outside close it. One step in the back stack (SHEETNAV.layer).
+  var fhM = null;
   function fhSel(id) { return '.pn-fh [data-fh="' + String(id).replace(/["\\]/g, "") + '"]'; }
   function fhHead(b, face, named, name, gs) {
     var av = face && face.querySelector(".pn-fh-av"), hm = U.timeHM(b.created_at);
@@ -307,9 +307,7 @@
     scrim.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); fhClose(); });
     document.body.appendChild(scrim); document.body.appendChild(box);
     fhPlace(box, face);
-    var depth = 0; try { depth = window.SHEETNAV && window.SHEETNAV.depth ? window.SHEETNAV.depth() : 0; } catch (e) {}
-    var tok = ++fhSeq; try { history.pushState({ olnuNav: depth, pnFh: tok }, ""); } catch (e) { tok = 0; }
-    fhM = { box: box, scrim: scrim, go: go, id: id, hist: tok, timer: 0 };
+    fhM = { box: box, scrim: scrim, go: go, id: id, timer: 0, nav: window.SHEETNAV && window.SHEETNAV.layer ? window.SHEETNAV.layer(function () { fhClose(); }, "face") : null };
     face.classList.add("pn-fh-on");
     document.addEventListener("keydown", fhKey, true);
     try { (go.disabled ? box.querySelector(".pn-fh-mr") || box : go).focus({ preventScroll: true }); } catch (e) {}
@@ -331,8 +329,7 @@
       if (f.classList.contains("pn-fh-s")) f.setAttribute("aria-label", tl("Du har skålat med någon här", "You said cheers to someone here"));
     });
   }
-  function fhRunPop() { var f = fhPop; fhPop = null; clearTimeout(fhPopT); if (f) f(); }
-  // after = what the tapped row does, run once our history entry is gone (so a new sheet level lands on the right step)
+  // after = what the tapped row does, once our step is gone from the back stack
   function fhClose(after) {
     var m = fhM; if (!m) { if (after) after(); return; }
     fhM = null; clearTimeout(m.timer);
@@ -341,16 +338,9 @@
     document.removeEventListener("keydown", fhKey, true);
     document.querySelectorAll(".pn-fh-on").forEach(function (x) { x.classList.remove("pn-fh-on"); });
     if (!after) { var f = document.querySelector(fhSel(m.id)); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
-    var st = null; try { st = history.state; } catch (e) {}
-    if (m.hist && st && st.pnFh === m.hist) {
-      fhPop = after || function () {}; fhPopT = setTimeout(fhRunPop, 400);
-      try { history.back(); } catch (e) { fhRunPop(); }
-    } else if (after) after();
+    if (m.nav) m.nav.done();
+    if (after) after();
   }
-  window.addEventListener("popstate", function () {
-    if (fhPop) { fhRunPop(); return; }
-    if (fhM && fhM.hist) { fhM.hist = 0; fhClose(); }   // the back gesture closes the menu only
-  });
   // One click router: a face tap opens the menu and never reaches the map or another handler.
   document.addEventListener("click", function (e) {
     var tg = e.target && e.target.closest ? e.target : null; if (!tg) return;

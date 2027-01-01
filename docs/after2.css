@@ -16,7 +16,7 @@ html.a2-on,html.a2-on body{overflow:hidden}
 .a2-x{flex:0 0 44px;width:44px;height:44px;border-radius:var(--r-pill);border:0;background:var(--ds-raised);color:var(--ds-text);display:grid;place-items:center;cursor:pointer}
 .a2-x .pi{width:var(--pn-ic);height:var(--pn-ic)}
 .a2-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;position:relative;cursor:pointer}
-.a2-card{position:relative;display:flex;flex-direction:column;gap:var(--sp-2);max-height:100%;overflow:auto;padding:var(--sp-2) 0}
+.a2-card{position:relative;display:flex;flex-direction:column;gap:var(--sp-2);max-height:100%;overflow:auto;margin:0 calc(-1 * var(--sp-2));padding:var(--sp-2)}   /* R-37: 8 px at the sides, so the scroll box does not cut the ring (7 px) of the avatar */
 @media (prefers-reduced-motion:no-preference){
   .a2-in-r{animation:a2-in-r var(--m-5) var(--e-in) backwards}
   .a2-in-l{animation:a2-in-l var(--m-5) var(--e-in) backwards}

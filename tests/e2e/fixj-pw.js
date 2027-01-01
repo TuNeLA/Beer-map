@@ -80,7 +80,7 @@ function report() {
       });
       await shot(page, "J03-intro-" + w);
       if (w === 390) ok("J03 the card asked the year once, then joined", asked1 && joined, { asked1, joined });
-      ok("J03 intro after a link join: no 2nd year question, Kör enabled (" + w + ")", intro.shown && !intro.year && intro.goOn, intro);
+      ok("J03 after a link join: no 2nd year question, no intro card (r-join R-19: the map is next) (" + w + ")", !intro.shown && !intro.year, intro);
       if (w === 390) ok("J03 no page errors", errs.length === 0, errs);
       await ctx.close();
     }
@@ -125,7 +125,7 @@ function report() {
         ok("J04b the preview landing mid-tap keeps the same button and the tap joins", calls.some((c) => c.fn === "join_group" && c.body.p_display_name === "Hugo"), { same, calls: calls.map((c) => c.fn) });
         // N1-11: after the join the count includes me and drops "redan"
         const mem = await page.evaluate(() => (document.querySelector(".jn-mem") || {}).textContent || "");
-        ok("J04c after the join: '5 i gänget' (me counted, no 'redan')", /5 i gänget/.test(mem) && !/redan/.test(mem), mem);
+        ok("J04c after the join: '5 i gruppen' (me counted, no 'redan')", /5 i gruppen/.test(mem) && !/redan/.test(mem), mem);
         await shot(page, "J04b-joined-390");
         await ctx.close();
       }

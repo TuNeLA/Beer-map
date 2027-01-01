@@ -42,7 +42,7 @@ const hits = (p) => p.evaluate(() => [...document.querySelectorAll("#sheet-body 
     await page.screenshot({ path: require("./env.js").OUT + "placesearch-list.png" });
     await page.focus("#sheet-body .hz-q"); await page.keyboard.press("Enter"); await wait(page, 800);   // list shown for this text → first result
     ok("P5 Enter = the first result (hint says spot picked)", /Punkt vald/.test(await page.evaluate(() => document.querySelector("#sheet-body .hz-hint").textContent)));
-    await page.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemzonen/.test(b.textContent)).click()); await wait(page, 500);
+    await page.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemma-området/.test(b.textContent)).click()); await wait(page, 500);
     const la = await homeLat(page);
     ok("P6 saved spot = Ludvika (not Kiruna)", la && Math.abs(la - 60.149) < 0.01, la);
     await ctx.close();
@@ -51,7 +51,7 @@ const hits = (p) => p.evaluate(() => [...document.querySelectorAll("#sheet-body 
     await page.fill("#sheet-body .hz-q", "Storgatan 5"); await page.keyboard.press("Enter"); await wait(page, 1500);
     ok("P7 Enter on a fresh text searches and shows the list (no jump)", (await hits(page)).length >= 2 && (await homeLat(page)) === null);
     await page.click("#sheet-body .ps-hit >> nth=1"); await wait(page, 600);
-    await page.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemzonen/.test(b.textContent)).click()); await wait(page, 500);
+    await page.evaluate(() => [...document.querySelectorAll("#sheet-body button")].find((b) => /Spara hemma-området/.test(b.textContent)).click()); await wait(page, 500);
     const lb = await homeLat(page);
     ok("P8 tap on result 2 → the map moves there (Grängesberg)", lb && Math.abs(lb - 60.092) < 0.01, lb);
     await ctx.close();

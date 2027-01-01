@@ -129,7 +129,7 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     await openReq(R.page); await wait(R.page, 1500);
     let s = await S(R.page);
     ok("F1-1 'Hämta mig' opens the ride request sheet (title, request content first, where / how many / note)", s.open && s.title === "Hämta mig" && s.rd && /rd-lead/.test(s.first)
-      && /Var ä du\?/.test(s.text) && /Hur många\?/.test(s.text) && /Nåt mer\?/.test(s.text) && !/Vem ska få frågan/.test(s.text), { title: s.title, first: s.first, text: s.text.slice(0, 200) });
+      && /Var är du\?/.test(s.text) && /Hur många\?/.test(s.text) && /Något mer\?/.test(s.text) && !/Vem ska få frågan/.test(s.text), { title: s.title, first: s.first, text: s.text.slice(0, 200) });
     ok("F1-1 no 112 link at all in the ride sheet (owner 11 Nov 21:09, ride3: a pickup is not an emergency)", !s.big112 && !s.foot112 && !s.text.includes("Ring 112"), { big: s.big112, foot: s.foot112 });
     ok("F1-1 one amber button (Skicka), segmented where (2) + pax (4)", s.btns.filter((b) => /btn-amber/.test(b.c)).length === 1
       && s.btns.filter((b) => /rd-segb/.test(b.c)).length === 8, s.btns.map((b) => b.t));   // ride3: + Vart ska du? [Hem] [Annan plats]
@@ -156,9 +156,9 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     ok("F1-2 driver HUD chip 'Lisa behöver skjuts'", await D1.page.evaluate(() => /Lisa behöver skjuts/.test(window.SKJUTS.hudChipsHTML())));
     await openId(D1.page, ride1.id); await openId(D2.page, ride1.id); await wait(D1.page, 800);
     s = await S(D1.page);
-    ok("F1-2 push tap (?pickup=id → hudClick pk-in) opens the offer: name, place, pax, km, note, [Kan int'] [Jag tar den]",
+    ok("F1-2 push tap (?pickup=id → hudClick pk-in) opens the offer: name, place, pax, km, note, [Kan inte] [Jag tar den]",
       s.title === "Skjuts?" && /Lisa behöver skjuts/.test(s.text) && s.text.indexOf("Från " + PL) >= 0 && s.text.indexOf("2 pers · 1,2 km bort") >= 0 && /Inget mål angivet/.test(s.text) && /vid kebaben/.test(s.text)
-      && s.btns.some((b) => b.t === "Jag tar den" && /btn-amber/.test(b.c)) && s.btns.some((b) => b.t === "Kan int'"), s);
+      && s.btns.some((b) => b.t === "Jag tar den" && /btn-amber/.test(b.c)) && s.btns.some((b) => b.t === "Kan inte"), s);
     const two = s.btns.filter((b) => /rd-take|rd-decline/.test(b.c));
     ok("F1-2 the two answers side by side, same width, ≥ 48 px", two.length === 2 && Math.abs(two[0].w - two[1].w) <= 1 && two.every((b) => b.h >= 48), two);
     await shots(D1.page, "2-offer", async () => { await openId(D1.page, ride1.id); });
@@ -194,8 +194,8 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     ride1.drv = ride1.drv || { lat: 60.1440, lng: 15.1890, at: Date.now() };
     await force(R.page); await R.page.evaluate((i) => window.RIDE && window.RIDE.openId(i), ride1.id); await wait(R.page, 800);
     s = await S(R.page);
-    ok("F1-4 rider card: 'Oskar ä på väg', car + 'Kolla att det ä rätt bil', ETA 'ca 3 min · 1,2 km', 4 steps", /Oskar ä på väg/.test(s.text) && /Röd Volvo V70 · ABC 123/.test(s.text)
-      && /Kolla att det ä rätt bil/.test(s.text) && /ca 3 min · 1,2 km/.test(s.text) && /Tagen/.test(s.text) && /På väg/.test(s.text) && /Framme/.test(s.text) && /Klar/.test(s.text), s.text.slice(0, 300));
+    ok("F1-4 rider card: 'Oskar är på väg', car + 'Kolla att det är rätt bil', ETA 'ca 3 min · 1,2 km', 4 steps", /Oskar är på väg/.test(s.text) && /Röd Volvo V70 · ABC 123/.test(s.text)
+      && /Kolla att det är rätt bil/.test(s.text) && /ca 3 min · 1,2 km/.test(s.text) && /Tagen/.test(s.text) && /På väg/.test(s.text) && /Framme/.test(s.text) && /Klar/.test(s.text), s.text.slice(0, 300));
     ok("F1-4 rider sees the driver's live pin on the map (only while live)", await R.page.evaluate(() => !!document.querySelector(".rd-pin-car")));
     ok("F1-4 rider toast 'Oskar tar dig!'", await R.page.evaluate(() => /Oskar tar dig! Spänn fast dig\./.test((window.__toasts || []).join(" | "))));
     await tap(R.page, "^Kommer ut nu$"); await wait(R.page, 600);
@@ -205,7 +205,7 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     await force(R.page); await R.page.evaluate((i) => window.RIDE && window.RIDE.openId(i), ride1.id); await wait(R.page, 700);
     s = await S(R.page);
     // ride3: the rider never ends the ride; on a 0420 server (no v3 'picked' step) the driver's next after Framme is Klar
-    ok("F1-4 arrived: 'Oskar ä framme' + 'Väntat 0 min'; no rider end button on a 0420 server (ride3: the driver owns the steps)", /Oskar ä framme/.test(s.text) && /Väntat \d+ min/.test(s.text) && !s.btns.some((b) => /Jag sitter i bilen|Klar/.test(b.t)), s.text.slice(0, 200));
+    ok("F1-4 arrived: 'Oskar är framme' + 'Väntat 0 min'; no rider end button on a 0420 server (ride3: the driver owns the steps)", /Oskar är framme/.test(s.text) && /Väntat \d+ min/.test(s.text) && !s.btns.some((b) => /Jag sitter i bilen|Klar/.test(b.t)), s.text.slice(0, 200));
     await shots(R.page, "4-rider-arrived", async () => { await R.page.evaluate((i) => window.RIDE && window.RIDE.openId(i), ride1.id); });
 
     /* ---------- 6 end: done → Tack! Skål (rider) + Kvällens chaufför (driver); pin gone ---------- */
@@ -232,7 +232,7 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
       && r2.excluded.includes("D2") && /Vi frågar de andra/.test((await S(D2.page)).text), r2);
     await force(R.page); await R.page.evaluate((i) => window.RIDE && window.RIDE.openId(i), r2.id); await wait(R.page, 600);
     await tap(R.page, "^Avbryt förfrågan$"); await wait(R.page, 700);
-    ok("F1-6 rider 'Avbryt förfrågan' → ride_cancel, 'Avbrutet. Ingen ser nåns position längre.'", r2.status === "cancelled" && /Avbrutet/.test((await S(R.page)).text));
+    ok("F1-6 rider 'Avbryt förfrågan' → ride_cancel, 'Avbrutet. Ingen ser någons position längre.'", r2.status === "cancelled" && /Avbrutet/.test((await S(R.page)).text));
 
     /* ---------- 5 no answer: 5 min → Fråga igen / Fråga fler, 10 min → verified taxi ---------- */
     const r3 = srv.mk({ rider: "R", opened: Date.now() - 6 * 60e3, created: Date.now() - 6 * 60e3 });
@@ -258,7 +258,7 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     const t2 = await D2.page.evaluate(() => (window.__toasts || []).join(" | "));
     await openId(D2.page, r4.id); await wait(D2.page, 600);
     s = await S(D2.page);
-    ok("F1 drink rule: a driver who pressed ÖL! tonight gets no alert, the card says 'Kör int' bil' and has NO take button", !/behöver skjuts/.test(t2) && /Du har tryckt ÖL! ikväll\. Kör int' bil\./.test(s.text)
+    ok("F1 drink rule: a driver who pressed ÖL! tonight gets no alert, the card says 'Kör inte bil' and has NO take button", !/behöver skjuts/.test(t2) && /Du har tryckt ÖL! ikväll\. Kör inte bil\./.test(s.text)
       && !s.btns.some((b) => b.t === "Jag tar den") && s.btns.some((b) => /Stäng av Jag kör/.test(b.t)), { t2, text: s.text.slice(0, 200) });
     await shots(D2.page, "7-drunk", async () => { await openId(D2.page, r4.id); });
     // Android "Jag tar den" button: /?pickup=<id>&ride=ta opens the card and takes it
@@ -288,7 +288,7 @@ const openId = (p, id) => p.evaluate((i) => window.SKJUTS.hudClick("pk-in:" + i)
     const row = await R.page.evaluate(() => {
       const A = { el: null }; document.getElementById("sheet").hidden = false; const b = document.getElementById("sheet-body"); b.innerHTML = "";
       const li = document.createElement("li"); li.className = "st-row";
-      li.innerHTML = '<span class="st-dot on"></span><span class="st-main"><span class="st-name"><span class="st-nm">Lisa</span></span><span class="st-title">Menig · 5 meriter</span></span><span class="st-n">2</span>';
+      li.innerHTML = '<span class="st-dot on"></span><span class="st-main"><span class="st-name"><span class="st-nm">Lisa</span></span><span class="st-title">Menig · 5 poäng</span></span><span class="st-n">2</span>';
       const ul = document.createElement("ul"); ul.className = "st-list"; ul.appendChild(li); b.appendChild(ul);
       window.SKJUTS.statusRow({ id: "11111111-2222-3333-4444-555555555555" }, { name: "Lisa", k: "cccccccccccc", is_me: false }, li);
       const tag = li.querySelector(".skj-role"), btn = li.querySelector(".skj-ask-t"), cs = btn && getComputedStyle(btn), r = btn && btn.getBoundingClientRect();

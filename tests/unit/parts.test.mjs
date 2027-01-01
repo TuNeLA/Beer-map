@@ -1,6 +1,8 @@
 // #6 (quality review 12 Nov): unit tests of pure logic in the app parts that had none (docs/js/app-*.js).
 // The REAL part code runs through tests/unit/load.mjs (vm loader). No app code is copied. A part test here fails when that logic changes.
 import test from "node:test";
+import fs from "node:fs";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 import { loadFunctions, loadScript } from "./load.mjs";
 
@@ -127,7 +129,12 @@ test("account: makeFlyttCode drops a key that would pass FLYTT_MAX (the code nev
 
 test("groups: gactScore halves per half-life, sortGroupsByChat keeps server order on ties", () => {
   const HALF = 5 * 86400e3, GACT_KEY = "olnu.gact";
-  const f = lf(["gactScore", "sortGroupsByChat", "joinLink"], { GACT_HALF: HALF, GACT_KEY, location: { origin: "https://x.se", pathname: "/app/" } });
+  // storefinal: the start address of a shared link comes from the REAL docs/config.js (OLNU_BASE): the page's own address on the web,
+  // the public address inside the native app (its own address, app.pintsnow.com, exists only there)
+  const cfg = (loc, extra) => { const w = Object.assign({ location: Object.assign({ search: "" }, loc), document: { referrer: "", documentElement: { classList: { add() {} } } }, sessionStorage: { getItem: () => null, setItem() {} }, localStorage: { getItem: () => null } }, extra); w.window = w; vm.runInNewContext(fs.readFileSync(new URL("../../docs/config.js", import.meta.url), "utf8"), w); return w; };
+  const web = cfg({ origin: "https://x.se", pathname: "/app/" }), shell = cfg({ origin: "capacitor://app.pintsnow.com", pathname: "/" }, { Capacitor: {} });
+  assert.equal(lf(["joinLink"], { window: shell }).joinLink("ABC234"), "https://pintsnow.com/?join=ABC234");
+  const f = lf(["gactScore", "sortGroupsByChat", "joinLink"], { GACT_HALF: HALF, GACT_KEY, window: web });
   assert.equal(f.gactScore(null), 0);
   assert.ok(Math.abs(f.gactScore({ s: 8, t: Date.now() - HALF }) - 4) < 0.01);
   U.ls.setJSON(GACT_KEY, { 2: { s: 3, t: Date.now() }, 3: { s: 1, t: Date.now() } });

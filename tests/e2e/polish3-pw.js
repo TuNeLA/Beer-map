@@ -140,7 +140,7 @@ async function filmRoutes(page, log) {
       await page.evaluate(() => document.querySelectorAll(".p3-frozen").forEach((x) => x.remove()));
       // an error toast keeps its red border while it leaves
       const e = await page.evaluate(async () => {
-        const el = window.PN.toast("Dä gick int'.", { err: true, ms: 0 }); await new Promise((ok) => setTimeout(ok, 900));
+        const el = window.PN.toast("Det gick inte.", { err: true, ms: 0 }); await new Promise((ok) => setTimeout(ok, 900));
         const lc = getComputedStyle(el).borderTopColor; el.remove(); await new Promise((ok) => setTimeout(ok, 20));
         const g = document.querySelector("body > .toast.pn-toast-out"); return { live: lc, ghost: g && getComputedStyle(g).borderTopColor, gl: g && getComputedStyle(g).borderLeftColor };
       });

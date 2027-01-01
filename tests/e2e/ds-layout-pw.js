@@ -3,6 +3,7 @@
 // (no KAOS). Rules: no overlaps between HUD controls / banners / ticker / rail; top row one height; one 12 px edge;
 // equal dock side boxes; ÖL! centre = viewport centre ±1; ANNAT centred above Grupper; every tap target ≥ 44;
 // nested radius (inner ≤ outer − inset, or round).
+// "prec" = the right dock box. It is "Ikväll" (#btn-ikv) since I-167 R-36, 27 Dec 2026 (before: "Exakt plats", #prec-seg). Same rules.
 const { ctxFor, boot, wait } = require("./ds-helpers.js");
 const pw = require("playwright");
 const WK = process.argv[3] === "wk";
@@ -30,12 +31,12 @@ const measure = (page) => page.evaluate(() => {
   // one edge: left and right gaps of edge-to-edge things
   const edges = {};
   [["topbar-first", ".topbar > .brand", "l"], ["topbar-last", "#btn-settings", "r"], ["ticker", ".ticker", "lr"], ["chaos", "#chaos", "lr"], ["install", "#install-banner", "l"],
-   ["hud", ".hud-left", "l"], ["more", "#btn-more", "r"], ["ghost", "#pn-ghost", "r"], ["evs", "#pn-evs", "r"], ["locate", "#btn-locate", "r"], ["groups", "#btn-groups", "l"], ["prec", "#prec-seg", "r"]].forEach(([k, s, side]) => {
+   ["hud", ".hud-left", "l"], ["more", "#btn-more", "r"], ["ghost", "#pn-ghost", "r"], ["evs", "#pn-evs", "r"], ["locate", "#btn-locate", "r"], ["groups", "#btn-groups", "l"], ["prec", "#btn-ikv", "r"]].forEach(([k, s, side]) => {
     const r = one(s); if (!r) return;
     if (side.includes("l")) edges[k + ".L"] = Math.round(r.l);
     if (side.includes("r")) edges[k + ".R"] = Math.round(vw - r.r);
   });
-  const g = one("#btn-groups"), p = one("#prec-seg"), beer = one("#btn-beer"), ow = one(".other-wrap"), ob = one("#btn-other");
+  const g = one("#btn-groups"), p = one("#btn-ikv"), beer = one("#btn-beer"), ow = one(".other-wrap"), ob = one("#btn-other");
   // tap targets
   const small = [];
   document.querySelectorAll(".topbar button, .hud-left button, #btn-more, #btn-locate, .pn-rail, .ticker button, #chaos button, #rally button, #install-banner button, .dock button, #btn-attrib").forEach((e) => {
@@ -53,7 +54,7 @@ const measure = (page) => page.evaluate(() => {
   const care = [...document.querySelectorAll(".af-chip-med")].filter(vis).map((e) => e.textContent.trim());
   // bottom: locate above the dock on the right; map credits bottom-left; none of the bottom things overlap
   const dock = one(".dock-row"), loc = one("#btn-locate"), at = one("#btn-attrib"), logo = one(".bm-mblogo"), bw = one(".beer-wrap");
-  const bot = { loc, at, logo, ow: one(".other-wrap"), g: one("#btn-groups"), p: one("#prec-seg"), beer: one("#btn-beer") }, bover = [];
+  const bot = { loc, at, logo, ow: one(".other-wrap"), g: one("#btn-groups"), p: one("#btn-ikv"), beer: one("#btn-beer") }, bover = [];
   const bk = Object.keys(bot).filter((k) => bot[k]);
   const pair = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
   for (let i = 0; i < bk.length; i++) for (let j = i + 1; j < bk.length; j++) { const A = bk[i], B = bk[j];

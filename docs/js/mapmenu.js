@@ -79,7 +79,7 @@
       '<button type="button" class="btn btn-small lp-b" role="menuitem" data-lp="event">' + esc(L("📨 Skapa event här", "📨 Create an event here")) + "</button>" +
       '<button type="button" class="btn btn-small lp-b" role="menuitem" data-lp="invite">' + esc(L("📍 Bjud in hit", "📍 Invite here")) + "</button>" +
       '<button type="button" class="btn btn-small lp-b" role="menuitem" data-lp="place">' + esc(L("➕ Lägg till ställe här", "➕ Add a place here")) + "</button>" +
-      '<div class="lp-note">' + esc(L("🔒 Event och inbjudningar ä privata: bara de inbjudna ser dom.", "🔒 Events and invites are private.")) + "</div></div>";
+      '<div class="lp-note">' + esc(L("🔒 Event och inbjudningar är privata: bara de inbjudna ser dem.", "🔒 Events and invites are private.")) + "</div></div>";
     pop = window.L.popup({ className: "olnu-lp", closeButton: true, autoPan: true, offset: window.L.point(0, -4), maxWidth: 260 }).setLatLng(ll).setContent(h).openOn(A.map);
     var el = pop.getElement();
     if (el) el.addEventListener("click", function (e) {
@@ -143,7 +143,7 @@
             warn.innerHTML = ""; warn.hidden = false;
             warn.appendChild(el("p", {}, [el("b", { text: L("Finns redan: ", "Already here: ") + d.name + "?" })]));
             warn.appendChild(el("div", { class: "row" }, [
-              A.btn(L("👍 Ja, dä ä den", "👍 Yes, that one"), "btn-small", function () { A.closeSheet(); if (A.openBar) A.openBar(d); }),
+              A.btn(L("👍 Ja, det är den", "👍 Yes, that one"), "btn-small", function () { A.closeSheet(); if (A.openBar) A.openBar(d); }),
               A.btn(L("➕ Nej, lägg till ändå", "➕ No, add anyway"), "btn-small btn-amber", function () { send(true); })]));
             return;
           }
@@ -153,8 +153,8 @@
           go.disabled = false;
           if (r.error) {
             var m = String(r.error.message || "");
-            A.toast(r.off ? L("Servern kan int' ta emot ställen än.", "Not on the server yet.") : /slow_down/.test(m) ? L("Lugn – max 5 ställen om dan.", "Max 5 a day.") :
-              /invalid_place/.test(m) ? L("Kolla namnet (2–60 tecken, inga länkar).", "Check the name.") : L("Dä gick int'. Försök igen.", "That did not work."), { err: true });
+            A.toast(r.off ? L("Det går inte att lägga till ställen just nu. Försök igen senare.", "That does not work right now. Try again later.") : /slow_down/.test(m) ? L("Lugn – max 5 ställen om dan.", "Max 5 a day.") :
+              /invalid_place/.test(m) ? L("Kolla namnet (2–60 tecken, inga länkar).", "Check the name.") : L("Det gick inte. Försök igen.", "That did not work."), { err: true });
             return;
           }
           var j = A.parseData(r.data);
@@ -177,7 +177,7 @@
       list.appendChild(el("li", { class: "muted", text: "…" }));
       call("my_place_suggestions", {}).then(function (r) {
         list.innerHTML = "";
-        if (r.error) { list.appendChild(el("li", { class: "muted", text: r.off ? L("Servern har int' den listan än.", "Not on the server yet.") : L("Dä gick int'. Försök igen.", "That did not work.") })); return; }
+        if (r.error) { list.appendChild(el("li", { class: "muted", text: r.off ? L("Listan kommer snart. Försök igen senare.", "That does not work right now. Try again later.") : L("Det gick inte. Försök igen.", "That did not work.") })); return; }
         var rows = A.parseData(r.data);
         if (!Array.isArray(rows) || !rows.length) { list.appendChild(el("li", { class: "muted", text: L("Inga förslag än. Håll inne på kartan där stället ligger.", "No suggestions yet.") })); return; }
         rows.forEach(function (x) {

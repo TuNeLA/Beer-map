@@ -70,12 +70,15 @@ const cards = (page) => page.evaluate(() => { const c = window.SPEL_CARDS || {};
       const { ctx, page } = await open(browser, S, { pack: "klunk" });
       await play(page, "quiz"); await page.waitForSelector(".sp-p-lobby .sp-main", { timeout: 20000 }).catch(() => {}); await wait(page, 400);
       const c0 = S.calls.length;
-      await page.evaluate(() => { const b = document.querySelector(".sp-p-lobby .sp-foot .sp-main"); if (b) b.click(); }); await wait(page, 1500);
-      const st = acts(S, "start")[0], qs = st && st[1].p_data && st[1].p_data.qs || [], all = qs.map((q) => q.q + " " + q.o.join(" ")).join(" | ");
+      // r-games R-44: a game picks 8 questions at random from a bigger pool. 15 starts (the mock stays in the lobby): every check below
+      // looks at ALL questions of all starts, so a private fact has 15 chances to show.
+      for (let i = 0; i < 15; i++) { await page.waitForSelector(".sp-p-lobby .sp-foot .sp-main:not([disabled])", { timeout: 5000 }).catch(() => {}); await page.evaluate(() => { const b = document.querySelector(".sp-p-lobby .sp-foot .sp-main"); if (b) b.click(); });
+        const n = i + 1; for (let k = 0; k < 40 && acts(S, "start").length < n; k++) await wait(page, 100); }
+      const qs = acts(S, "start").flatMap((s) => s[1].p_data && s[1].p_data.qs || []), all = qs.map((q) => q.q + " " + q.o.join(" ")).join(" | ");
       const used = S.calls.slice(c0).map((c) => c[0]);
       ok("T05-02 quiz: the questions come from quiz_facts(room) (not the host's group_status / spel_quiz_first reads)",
         used.includes("quiz_facts") && !used.some((f) => /group_status|spel_quiz_first/.test(f)) && S.calls.some((c) => c[0] === "quiz_facts" && c[1].p_room === R1), used);
-      ok("T05-01/02 quiz: no blocked (Nisse) or Spöke tonight (Ida at Bishops) fact in the questions", qs.length >= 3 && !/Nisse|Bishops/.test(all), all.slice(0, 400));
+      ok("T05-01/02 quiz: no blocked (Nisse) or Spöke tonight (Ida at Bishops) fact in the questions", qs.length >= 3 && !/Nisse|Bishops/.test(all), all.match(/.{0,80}(Nisse|Bishops).{0,80}/) || all.slice(0, 400));
       ok("T05-05 quiz: no drink-ranking question (flest / minst / mest ikväll / drycker)", qs.length >= 3 && !/[Dd]ruck|drycker|Skärpning|flest öl|MINST/.test(all), all.slice(0, 400));
       const f = qs.filter((q) => /kom ut först/.test(q.q))[0];
       ok("T05-03 quiz: 'Vem kom ut först ikväll?' = the server's first (Lisa), wrong options only people out tonight", !!f && f.o[f.a] === "Lisa" && f.o.length === 2 && f.o.includes("Oskar"), f);

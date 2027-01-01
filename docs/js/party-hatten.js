@@ -81,8 +81,9 @@
   // a host step with answers missing: the first tap asks (T08-02: "Dra lapparna" with 3 of 5 done gave no warning)
   function goBtn(d, foot, text, ic) {
     var miss = K.players(d, function (p) { return p.need && !p.done; }), key = d.game_no + ":" + d.round + ":" + d.phase, ask = miss.length && ui.confirm === key;
+    if (ask) foot.appendChild(P(F(L("{0} är inte klar än.", "{0} is not done yet."), names(miss)), "pt-mute pt-bfmiss"));   // review 26 Dec: a toast covered the button it named
     foot.appendChild(btn(ask ? F(L("Gå vidare ändå ({0} saknas)", "Go on anyway ({0} missing)"), miss.length) : text, "pt-go pt-xl" + (ask ? " pt-warn" : ""), function () {
-      if (miss.length && ui.confirm !== key) { ui.confirm = key; K.toast(F(L("{0} är inte klar. Tryck igen för att gå vidare ändå.", "{0} is not done. Tap again to go on anyway."), names(miss)), { id: "party-bf-miss", ms: 3500 }); render(); return; }
+      if (miss.length && ui.confirm !== key) { ui.confirm = key; render(); return; }
       ui.confirm = ""; act("next");
     }, { "data-gi": ic }));
   }
@@ -169,12 +170,12 @@
       if (pub.pk !== "b") { legacyH(main, d, foot); return; }
       if (d.phase === "write") {
         main.appendChild(el("div", { class: "pt-stage" }, [kick(d, true), el("p", { class: "pt-prompt xl", text: pub.prompt || "" }),
-          P(L("Skriv en bluff på er lur. Sedan ska alla hitta sanningen.", "Write a bluff on your phone. Then everybody looks for the truth."), "pt-mute")]));
+          P(L("Skriv en bluff på er telefon. Sedan ska alla hitta sanningen.", "Write a bluff on your phone. Then everybody looks for the truth."), "pt-mute")]));
         var t = timerBox(d, true); if (t) main.appendChild(t);
         main.appendChild(progress(d));
         goBtn(d, foot, L("Till omröstningen", "To the vote"), "ballot");
       } else if (d.phase === "vote") {
-        main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d, true), el("p", { class: "pt-prompt", text: pub.prompt || "" }), H(L("Vad är sant? Välj på er lur.", "What is true? Pick on your phone."), "xl", "ballot")]));
+        main.appendChild(el("div", { class: "pt-stage sm" }, [kick(d, true), el("p", { class: "pt-prompt", text: pub.prompt || "" }), H(L("Vad är sant? Välj på er telefon.", "What is true? Pick on your phone."), "xl", "ballot")]));
         var t2 = timerBox(d, true); if (t2) main.appendChild(t2);
         var list = el("div", { class: "pt-slips" });
         (pub.choices || []).forEach(function (c, i) { list.appendChild(el("div", { class: "pt-sl" }, [el("span", { class: "pt-sli", text: String(i + 1) }), el("span", { class: "pt-slt", text: c.t })])); });

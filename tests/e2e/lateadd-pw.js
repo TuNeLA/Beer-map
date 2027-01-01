@@ -89,8 +89,8 @@ const close = async (page) => { await click(page, "#sheet-close"); await wait(pa
   {
     const { ctx, page, errs, calls, press, srv } = await open(browser);
     srv.beers = 1; srv.others = 0;
-    await press(120); await wait(page, 1500);
-    ok("a short tap is still a beer", n(calls, "post_beer_v2") === 1 && !(await sheet(page)), calls.map((c) => c[0]));
+    await press(550); await wait(page, 1500);   // I-167 R-55: a slow tap (under 0.7 s) is a beer; the hold was 0.5 s
+    ok("a slow tap (0.55 s) is still a beer", n(calls, "post_beer_v2") === 1 && !(await sheet(page)), calls.map((c) => c[0]));
     ok("the button is Ångra now", await page.evaluate(() => document.getElementById("btn-beer").classList.contains("undo")));
     await press(900);
     ok("a hold on Ångra opens the sheet and undoes nothing", !!(await sheet(page)) && n(calls, "undo_beer") === 0, calls.map((c) => c[0]));

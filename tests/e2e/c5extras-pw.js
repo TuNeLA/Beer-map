@@ -46,7 +46,7 @@ const G = "11111111-2222-3333-4444-555555555555";
           navigator.mediaDevices.getUserMedia = (c) => gum(c).then((s) => { const t = s.getVideoTracks()[0];
             t.getCapabilities = () => (cap ? { torch: true } : {}); t.applyConstraints = (c2) => { window.__tc.push(JSON.stringify(c2)); return Promise.resolve(); }; return s; });
         }, cap);
-        await page.evaluate((G) => window.FILMCAM.open({ id: G, name: "Test" }, { left: 8, max: 10, mine: 2, group_n: 5, group_max: 60, rolls: [] }), G);
+        await page.evaluate((G) => window.FILM._cam().then(() => window.FILMCAM.open({ id: G, name: "Test" }, { left: 8, max: 10, mine: 2, group_n: 5, group_max: 60, rolls: [] })), G);   // r-clean R-65
         await page.waitForFunction(() => { const v = document.querySelector(".fc-video"); return v && v.videoWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
         await wait(page, 500);
         const vis = await page.evaluate(() => { const b = document.querySelector(".fc-torch"); return !!b && !b.hidden && b.getClientRects().length > 0; });

@@ -3,7 +3,7 @@
    - Leaflet zoom < 6.6: the 21 län · 6.6 – 10.5: the 290 kommuner (fade out 9.5 → 10.5, the bar pills / heat take over from 11).
      Colour = people out tonight (absolute steps, same for everyone): 0 · några (1–2) · 3–9 · 10–24 · 25+; a calm static glow
      on the border of a zone with 10+ (no pulse: no per-frame work, ≤ 2 Hz rule kept).
-   - Labels (images, like the GL bar names): län = name · "🍺 47 ute" / "🍺 några ute" / "lugnt" · "👑 Ludvika" (busiest kommun);
+   - Labels (images, like the GL bar names): län = name · "47 ute" / "några ute" (people glyph) / "lugnt" · "👑 Ludvika" (busiest kommun);
      kommun (only where someone is out) = name · count · "👑 Pitchers" (busiest bar, ≥ 3 there). GL collision: busiest first.
    - Top bar: #live-count shows the zone under the map centre ("Dalarna · 47 ute ikväll", "Sverige · …" when the whole
      country is in view); app.js updateCounts() asks ZONES.pill(). Zoomed in = the normal world counter.
@@ -20,7 +20,7 @@
   var ZW = ZEN ? { ute: "out", lugnt: "quiet", nagra: "a few", ikv: "tonight", se: "Sweden", nyss: "just now" } : { ute: "ute", lugnt: "lugnt", nagra: "några", ikv: "ikväll", se: "Sverige", nyss: "nyss" };
   var A = null, map = null, gm = null, hooked = null, ready = false;
   var Z_OFF = 10.5, Z_KOM = 6.6, Z_SWE = 5.2, K_MIN = 3, AGE_MS = 60000;
-  /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 🍺 23 ute"), the län chips
+  /* a1map I-11 (owner 2026-11-11): the Nordic view (Leaflet z < 4.8) = ONE chip per country ("Sverige 23 ute", people glyph), the län chips
      only from 4.8. Aggregate only, the same small-number rule (< 3 = "några"), no chip for a country with nobody out.
      Data: zone_counts total (Sweden). A drinks total (" · 340 öl") and other countries show when the server sends
      counts.drinks / counts.countries [{c, n, d, x, y}] (not in 0221: owner decision, see a1map DONE.md). */
@@ -128,7 +128,8 @@
      zone pill. Now no people marker is drawn over the zones (CSS: html[data-zones] hides people pins + clusters); the friends
      are IN the pill instead: a row of up to 3 green initial discs + "Oskar" / "Oskar +2" (the clearest at city zoom: Snap Map
      and Zenly show friends as faces, never on top of a place name). The 🍺 / 👑 emoji are our glyphs now (PNGLYPHS pub /
-     crown). Every pill is sized to its text: never cut. */
+     crown). Every pill is sized to its text: never cut.
+     R-31 (I-167): the sign before "47 ute" is the people glyph. It was the mug: a mug next to a number read as beers. */
   function countLine(c) { return !c ? ZW.lugnt : c.some || !c.n ? ZW.nagra + " " + ZW.ute : nf(c.n) + " " + ZW.ute; }
   function gl(g, name, x, y, s, col) {   // a PNGLYPHS glyph (24 grid) with its top-left at x, y
     try { var G = window.PNGLYPHS && window.PNGLYPHS.G[name]; if (!G) return; g.save(); g.translate(x, y); g.scale(s / 24, s / 24);
@@ -145,14 +146,14 @@
     var w = Math.ceil(Math.max(tw(name, f1), w2, w3, w4)) + (quiet ? 10 : 16), h = quiet ? 20 : 6 + 16 + 15 + (line3 ? 14 : 0) + (ft ? 20 : 0) + 4;
     var cv = document.createElement("canvas"); cv.width = (w + 4) * R; cv.height = (h + 4) * R;
     var g = cv.getContext("2d"); g.scale(R, R); g.translate(2, 2);
-    rr(g, 0, 0, w, h, quiet ? 7 : 9); g.fillStyle = quiet ? "rgba(10,15,36,.55)" : "rgba(10,15,36,.9)"; g.fill();
-    g.lineWidth = 1; g.strokeStyle = ft ? "rgba(61,220,132,.9)" : hot ? "rgba(255,194,77,.85)" : quiet ? "rgba(255,250,240,.18)" : "rgba(245,166,35,.55)"; g.stroke();
+    rr(g, 0, 0, w, h, quiet ? 7 : 9); g.fillStyle = quiet ? "rgba(10,15,36,.82)" : "rgba(10,15,36,.9)"; g.fill();
+    g.lineWidth = 1; g.strokeStyle = ft ? "rgba(61,220,132,.9)" : hot ? "rgba(255,194,77,.85)" : quiet ? "rgba(255,250,240,.3)" : "rgba(245,166,35,.55)"; g.stroke();
     g.textBaseline = "middle";
-    g.textAlign = "center"; g.font = f1; g.fillStyle = quiet ? "rgba(255,246,229,.78)" : "#FFF6E5"; g.fillText(name, w / 2, quiet ? h / 2 + 0.5 : 6 + 8);
+    g.textAlign = "center"; g.font = f1; g.fillStyle = quiet ? "rgba(255,246,229,.92)" : "#FFF6E5"; g.fillText(name, w / 2, quiet ? h / 2 + 0.5 : 6 + 8);
     var y = 6 + 16;
     if (line2) {
       g.font = f2; g.fillStyle = line2 === ZW.lugnt ? "#E9D9BA" : "#FFC24D"; g.textAlign = "left";
-      var x2 = (w - w2) / 2; if (line2 !== ZW.lugnt) { gl(g, "pub", x2, y + 1, GW, "#FFC24D"); x2 += GW + 3; } g.fillText(line2, x2, y + 8); y += 15;
+      var x2 = (w - w2) / 2; if (line2 !== ZW.lugnt) { gl(g, "people", x2, y + 1, GW, "#FFC24D"); x2 += GW + 3; } g.fillText(line2, x2, y + 8); y += 15;
     }
     if (line3) { g.font = f3; g.fillStyle = "#E9D9BA"; g.textAlign = "left"; var x3 = (w - w3) / 2; gl(g, "crown", x3, y + 1, GW - 2, "#FFC24D"); g.fillText(line3, x3 + GW + 3, y + 7); y += 14; }
     if (ft) {   // the friends row: initial discs + "Oskar +2"
@@ -177,7 +178,7 @@
     rr(g, 0, 0, w, h, 11); g.fillStyle = "rgba(10,15,36,.9)"; g.fill(); g.lineWidth = 1; g.strokeStyle = nf0 ? "rgba(61,220,132,.9)" : "rgba(245,166,35,.6)"; g.stroke();
     g.textBaseline = "middle"; g.textAlign = "left";
     g.font = f1; g.fillStyle = "#FFF6E5"; g.fillText(name, 7, h / 2 + 0.5);
-    gl(g, "pub", 11 + w1, h / 2 - 6, 12, "#FFC24D"); g.font = f2; g.fillStyle = "#FFC24D"; g.fillText(t, 11 + w1 + 15, h / 2 + 0.5);
+    gl(g, "people", 11 + w1, h / 2 - 6, 12, "#FFC24D"); g.font = f2; g.fillStyle = "#FFC24D"; g.fillText(t, 11 + w1 + 15, h / 2 + 0.5);
     if (nf0) { var xf = 11 + w1 + w2 + 8; g.beginPath(); g.arc(xf + 7, h / 2, 7, 0, 6.2832); g.fillStyle = "#3DDC84"; g.fill(); gl(g, "person", xf + 2, h / 2 - 5, 10, "#00260F");
       g.fillStyle = "#3DDC84"; g.fillText(String(nf0), xf + 17, h / 2 + 0.5); }
     var data = g.getImageData(0, 0, cv.width, cv.height), id = "zn" + (++stats.labels);
@@ -244,9 +245,11 @@
       var above = m.getLayer("olnu-place") ? "olnu-place" : null;   // over the heat, under every GL bar layer (glmap.js)
       // busy län first: placement goes layer by layer (top first), the sort key only orders WITHIN a tile, so quiet names
       // get their own layer under the busy one (a quiet name never hides a busy label)
-      var lp = { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] };
-      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp }, above);
-      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp }, above);
+      // R-37: a SHORT fade in (0.18 zoom) of their own. js/mapfade.js gave them 0.5 zoom: at the whole-Sweden view (z 5) the quiet
+      // names stood at a third of their strength all the time ("faint")
+      var lp = function (lo) { return { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], lo, 0, lo + 0.18, 1, Z_KOM - 1 - 0.25, 1, Z_KOM - 1 + 0.1, 0] }; };
+      addL(m, { id: L_LQ, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 1], VIS], layout: lblLay, paint: lp(Z_CTRY - 1) }, above);
+      addL(m, { id: L_LT, type: "symbol", source: SLL, minzoom: Z_SWE - 1, maxzoom: Z_KOM - 1 + 0.15, filter: ["all", ["==", ["get", "q"], 0], VIS], layout: lblLay, paint: lp(Z_SWE - 1) }, above);
       addL(m, { id: L_LC, type: "symbol", source: SLL, minzoom: Z_CTRY - 1, maxzoom: Z_SWE - 1, filter: ["all", ["==", ["get", "q"], 0], VIS],
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
@@ -355,29 +358,34 @@
       if (only && only !== true && only !== src) return;
       var fs = lastF[src], s = m.getSource(src); if (!fs || !s) return;
       if (!rs) { rs = uiRects(); cv = m.getCanvas(); fr = fdRects(); }
-      var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, key = src === SLL && z < Z_SWE ? "ci" : "img", sig = "";
+      var W = cv.clientWidth || cv.width, H = cv.clientHeight || cv.height, chips = src === SLL && z < Z_SWE, sig = "";
       // busiest first (the GL placement order): a label that steps aside may not land on a better label either
       var hits = function (b, list) { for (var j = 0; j < list.length; j++) if (b.l < list[j].r && b.r > list[j].l && b.t < list[j].b && b.b > list[j].t) return true; return false; };
       var done = [], order = fs.map(function (f, i) { return i; }).sort(function (a, b) { var A = fs[a].properties, B = fs[b].properties; return ((A.q || 0) - (B.q || 0)) || ((A.sk || 0) - (B.sk || 0)); });
       order.forEach(function (ix) {
-        var f = fs[ix], pr = f.properties, wh = imgWH[pr[key]] || [90, 44], q = m.project(f.geometry.coordinates), an = "bottom", hid = 0;
+        var f = fs[ix], pr = f.properties, wh = imgWH[chips && !pr.q ? pr.ci : pr.img] || [90, 44], q = m.project(f.geometry.coordinates), an = "bottom", hid = 0, nb = 0;
+        // R-37 (I-167): below z 5.2 a QUIET name keeps its own size (it is no chip; the wrong size let names lie on each other)
         if (q.x > -200 && q.y > -200 && q.x < W + 200 && q.y < H + 200) {   // off screen: as before
-          var free = null, noUi = null;
+          var free = null, noLbl = null, noUi = null;
           for (var i = 0; i < SIDES.length && !free; i++) {
             var b = sideBox(q, wh, SIDES[i]), vis = Math.max(0, (Math.min(W, b.r) - Math.max(0, b.l)) / (b.r - b.l)) * Math.max(0, (Math.min(H, b.b) - Math.max(0, b.t)) / (b.b - b.t));
             if (vis < 0.97 || hits(b, rs)) continue;   // map 24: not all on screen / on the app UI: try the next side
             if (!noUi) noUi = SIDES[i];
-            if (!hits(b, done) && !hits(b, fr)) free = SIDES[i];
+            if (hits(b, done)) continue;
+            if (!noLbl) noLbl = SIDES[i];
+            if (!hits(b, fr)) free = SIDES[i];
           }
-          an = free || noUi;   // only labels in the way: GL collision decides, as before
-          if (!an) { an = "bottom"; hid = 1; } else done.push(sideBox(q, wh, an));
+          an = free || noLbl;   // a friend dot in the way: the name still shows (iosperf)
+          // R-37: a name with no free side is hidden HERE. GL collision did it before, but it fades: for a moment (or on a slow
+          // phone much longer) two half-visible names lay on each other. nb = a neighbour is in the way, not the app UI (uiWatch).
+          if (!an) { an = noUi || "bottom"; hid = 1; nb = noUi ? 1 : 0; } else done.push(sideBox(q, wh, an));
         }
-        pr.an = an; pr.hid = hid;
+        pr.an = an; pr.hid = hid; pr.nb = nb;
       });
       fs.forEach(function (f) { sig += f.properties.an + f.properties.hid + ","; });
       if (only === src || only === true || sig !== sideSig[src]) { sideSig[src] = sig; try { s.setData({ type: "FeatureCollection", features: fs }); } catch (e) {} }
     });
-    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid; }); })); }
+    if (rs) { uiSig = rectSig(rs); uiWatch([SLL, SKL].some(function (src) { return (lastF[src] || []).some(function (f) { return f.properties && f.properties.hid && !f.properties.nb; }); })); }
   }
   /* sweepG (iosperf handover, nightmap I-83 flaky): a label that the app UI covered on all sides (the start strip, a toast,
      a caption) was hidden for good: nothing placed it again when that box went away (only the next poll, ~30 s). Now, while

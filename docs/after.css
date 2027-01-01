@@ -109,3 +109,4 @@
 .af-ksub{font-family:var(--hud);font-size:var(--fs-12);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .af-ksub.open{color:var(--green)}
 .af-kd{font-family:var(--hud);font-size:var(--fs-12);color:var(--amber-2);white-space:nowrap}
+.af-lrow .top-sub{white-space:normal;overflow:visible}   /* "8 soldater · 8 kvällar · 0 hemma säkert" is read whole, on 2 lines on a small phone */

@@ -235,7 +235,7 @@
   function chooseListNow(C) {
     var ids = C.map(function (s) { return String(s.bar.id); });
     emit("decide", { act: "list", b: ids.join(",") });
-    var t = toastEl("Var ä du? Välj krogen.", "ac-sug", 30000);
+    var t = toastEl("Var är du? Välj krogen.", "ac-sug", 30000);
     if (!t) return;
     t.classList.add("ac-list");
     C.forEach(function (s) {
@@ -280,7 +280,7 @@
       var name = String(bar.name || "Krogen").replace(/\s+/g, " ").trim().slice(0, 60);
       A.rpc("check_in", { p_bar_id: String(bar.id), p_bar_name: name, p_lat: bar.lat, p_lng: bar.lng }).then(function (r) {
         var d = r && !r.error ? A.parseData(r.data) : null;
-        if (!d || d.ok === false) { if (!auto) A.toast(d && d.ok === false ? "Vänta en liten stund och försök igen." : "Kunde int' checka in. Försök igen.", { err: true }); return; }
+        if (!d || d.ok === false) { if (!auto) A.toast(d && d.ok === false ? "Vänta en liten stund och försök igen." : "Kunde inte checka in. Försök igen.", { err: true }); return; }
         U.ls.setJSON(CI_KEY, { id: String(bar.id), name: d.bar_name || name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: A.nightEnd() });
         st.prevCi = { id: String(bar.id) }; st.run = null; st.far = null; st.sw = null;
         try { A.toastClear("ac-sug"); } catch (e) {}
@@ -332,7 +332,7 @@
       if (r && r.error) { st.selfOut = null; return; }
       try { U.ls.del(CI_KEY); } catch (e) {}
       st.prevCi = null; st.snooze[String(me.id)] = now() + (why === "undo" ? HAND_OUT_MS : SNOOZE_MS);
-      A.toast(why === "undo" ? "Incheckningen ä ångrad." : "Utcheckad från " + short(me.name) + (why === "closed" ? " (stängt)" : ""), { id: "ac-out", ms: 4000 });
+      A.toast(why === "undo" ? "Incheckningen är ångrad." : "Utcheckad från " + short(me.name) + (why === "closed" ? " (stängt)" : ""), { id: "ac-out", ms: 4000 });
       try { A.updateCounts(); A.refresh(); } catch (e) {}
     });
   }
@@ -357,10 +357,10 @@
       var v = b.getAttribute("aria-checked") !== "true";
       setOn(v); b.setAttribute("aria-checked", String(v));
       var dot = b.querySelector(".switch"); if (dot) dot.setAttribute("aria-checked", String(v));
-      A.toast(v ? I18N.L("Auto-incheckning på. Bara när appen ä öppen.", "Auto check-in on. Only while the app is open.") : I18N.L("Auto-incheckning av. Du får en fråga i stället.", "Auto check-in off. You get a question instead."), { id: "ac-set", ms: 3000 });
+      A.toast(v ? I18N.L("Auto-incheckning på. Bara när appen är öppen.", "Auto check-in on. Only while the app is open.") : I18N.L("Auto-incheckning av. Du får en fråga i stället.", "Auto check-in off. You get a question instead."), { id: "ac-set", ms: 3000 });
     });
     body.appendChild(el("div", { class: "row ac-set" }, [b]));
-    body.appendChild(el("p", { class: "muted ac-hint", text: I18N.L("Efter 5 min på samma krog, när appen ä öppen. Av: du får en fråga.", "After 5 min at the same bar, while the app is open. Off: you get a question.") }));
+    body.appendChild(el("p", { class: "muted ac-hint", text: I18N.L("Efter 5 min på samma krog, när appen är öppen. Av: du får en fråga.", "After 5 min at the same bar, while the app is open. Off: you get a question.") }));
     try { if (window.AUTOHOME && window.AUTOHOME.settingsRows) window.AUTOHOME.settingsRows(body, el); } catch (e) {}   // ds38 Auto hemma
   }
 

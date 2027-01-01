@@ -58,20 +58,20 @@
     none: [DIALEKT.list({0: "grp.empty#0#5"}, ["Ingen ute än. Bli först, kompis!", "Nobody out yet. Be the first!"]), DIALEKT.list({0: "grp.empty#1#5"}, ["Tyst i leden. Nån måste börja.", "All quiet. Someone has to start."]),
       DIALEKT.list({0: "grp.empty#2#5"}, ["Kasernen sover. Väck den med en öl.", "The barracks sleep. Wake them with a beer."]), DIALEKT.list({0: "grp.empty#3#5"}, ["Inga soldater i fält än. Generalen har börjat lägga patiens.", "No troops in the field tonight – yet."]),
       DIALEKT.list({0: "grp.empty#4#5"}, ["Lugnt läge. Det är du som bestämmer när det smäller.", "Calm. You decide when it kicks off."])],
-    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag ä ute", "I'm out"], ["syns för gänget", "the gang sees you"], ["säg till gänget", "tell the gang"]],
+    beer: ["🍺 ÖL!", "🍺 ÖL!"], beerSub: [["jag är ute", "I'm out"], ["syns för gruppen", "the group sees you"], ["säg till gruppen", "tell the group"]],
     plus: ["＋", "＋"], plusAria: ["Mer att göra", "More to do"], moreAria: ["Info om gruppen", "Group info"],
-    chatH: ["💬 Chatten", "💬 Chat"], chatOpen: ["Öppna", "Open"], chatPh: ["Skriv till gänget…", "Message the gang…"],
+    chatH: ["💬 Chatten", "💬 Chat"], chatOpen: ["Öppna", "Open"], chatPh: ["Skriv till gruppen…", "Message the group…"],
     chatEmpty: [DIALEKT.list({0: "gpage.chatEmpty#0#2"}, ["Tyst i radion. Säg nåt!", "Radio silence. Say something!"]), DIALEKT.list({0: "gpage.chatEmpty#1#2"}, ["Ingen har sagt nåt än ikväll.", "Nobody said anything yet tonight."])],
     send: ["Skicka", "Send"], you: ["Du", "You"],
     back: ["‹ Tillbaka", "‹ Back"], plusH: ["Ikväll", "Tonight"], infoH: ["Om gruppen", "About the group"],
     fold: ["Mer… ", "More… "], foldLess: ["Mindre ▴", "Less ▴"],
     members: ["👥 Medlemmar & roller", "👥 Members & roles"],
     invite: ["➕ Bjud in", "➕ Invite"], status: ["📸 Begär lägesrapport", "📸 Ask for a status report"], statusSub: ["gruppchefen", "the chief"],
-    event: ["📨 Skapa event", "📨 Make an event"], eventSub: ["Bjud in gänget", "Invite the gang"],
+    event: ["📨 Skapa event", "📨 Make an event"], eventSub: ["Bjud in gruppen", "Invite the group"],
     out1: ["{n} ute nu", "{n} out now"], last: ["Senast:", "Latest:"], at: ["på", "at"],
-    ci: ["checkade in", "checked in"], fail: ["Kunde int' skicka. Försök igen.", "Could not send. Try again."],
-    slow: ["Lugn i stormen – vänta nån sekund.", "Easy – wait a few seconds."],
-    out0: ["Ingen ute nu", "Nobody out now"], gang: ["Gänget ikväll", "The gang tonight"],
+    ci: ["checkade in", "checked in"], fail: ["Kunde inte skicka. Försök igen.", "Could not send. Try again."],
+    slow: ["Lugn i stormen – vänta någon sekund.", "Easy – wait a few seconds."],
+    out0: ["Ingen ute nu", "Nobody out now"], gang: ["Gruppen ikväll", "The group tonight"],
     sending: ["Skickar…", "Sending…"], notSent: ["Inte skickat – tryck för att försöka igen", "Not sent – tap to try again"]
   };
   function T(k) { var v = TX[k]; if (!v) return ""; if (Array.isArray(v[0])) v = pick(k, v); return sv() ? v[0] : v[1]; }
@@ -89,7 +89,6 @@
   var FLAGGED = [["gp_truppen", function (c) { return c.classList.contains("cr-gi"); }],
     ["gp_ceremoni", function (c) { return c.classList.contains("cer-gi"); }],
     ["gp_jam", function (c) { return !!c.querySelector(".jam-host"); }],
-    ["gp_nota", function (c) { return c.classList.contains("rnd-gi"); }],
     ["gp_duel", function (c) { return c.classList.contains("du-gi"); }],
     ["gp_moments", function (c) { return c.classList.contains("mo-gcard"); }],
     ["gp_helg", function (c) { return c.classList.contains("hs-gline"); }]];
@@ -239,7 +238,7 @@
   // Ceremoni keeps the medal; Truppen = the squad (users), Kalla in = a call-out (megaphone). Only swaps when the icon differs.
   var ROW_IC = [
     [function (c) { return c.classList.contains("cr-gi"); }, "users"],
-    [function (c) { var b = c.classList.contains("row") && c.querySelector("button"); return !!b && /^(Kalla in|Call in)$/.test(String(b.textContent || "").replace(/\s+/g, " ").trim()); }, "megaphone"]
+    [function (c) { var b = c.classList.contains("row") && c.querySelector("button"); return !!b && /^(Samla gruppen|Gather the group)$/.test(String(b.textContent || "").replace(/\s+/g, " ").trim()); }, "megaphone"]
   ];
   function rowIcons(wrap) {
     [].slice.call(wrap.children).forEach(function (c) {
@@ -311,7 +310,7 @@
     // ds52: ONE source for "who is out": the status line follows group_now too
     try {
       var gs = wrap.querySelector(".gmain .gsub"), g0 = wrap.__g;
-      if (gs && g0 && A && A.t) { var nh = A.t("drinkingOf", out.length, Math.max(g0.member_count | 0, out.length, 1)); /* b1people I-15: the code has its own line (pn-gp-code) */ if (gs.innerHTML !== nh) gs.innerHTML = nh; }   // fixS T-16: never "0 av 0" (I am a member)
+      if (gs && g0) { var nh = outText(out.length, g0.member_count); if (gs.innerHTML !== nh) gs.innerHTML = nh; area(g0, out.length, g0.member_count); }   // fixS T-16: never "0 av 0" (I am a member)
     } catch (e) {}
     syncCard(wrap);
   }
@@ -319,6 +318,9 @@
   // from the Grupper list object (0 for a new group, stale after people join). Repaints the status line, "Om gruppen"
   // and the Medlemmar row (text only, no repaint = no pop-in). group_now's count is exact; the member list only raises it
   // (a list can leave people out, e.g. a blocked person).
+  // R-24: one short line on every group: "3 av 4 är ute" (out = the server's word: a live pin tonight; no drink words here)
+  function outText(n, m) { n = n | 0; return '<span class="' + (n ? "on" : "off") + '">' + n + "</span>" + L(" av ", " of ") + Math.max(m | 0, n, 1) + L(" är ute", n === 1 ? " is out" : " are out"); }
+  function area(g, n, m) { try { if (window.DS && window.DS.area && document.querySelector("#sheet-body .gpg")) window.DS.area("group", outText(n, m).replace(/<[^>]+>/g, "")); } catch (e) {} }
   function n1(s) { return U && U.n1 ? U.n1(s) : s; }   // fixJ T-22: "1 medlem", not "1 medlemmar" (util.js U.n1)
   function setCount(wrap, n, exact) {
     var g = wrap && wrap.__g; n = n | 0; if (!g || n < 1) return;
@@ -328,7 +330,7 @@
       var ds = wrap.querySelector(".gpg-dots .pn-gp-tx small"), dt = L(n1(n + " medlemmar · kod · gruppchef"), n + " members · code · chief"); if (ds && ds.textContent !== dt) ds.textContent = dt;
       var mn = wrap.querySelector(".gpg-info .sa-gpg-n"); if (mn && mn.firstChild && mn.firstChild.nodeType === 3 && mn.firstChild.nodeValue !== String(n)) mn.firstChild.nodeValue = String(n);
       var nb = wrap.querySelector(".gpg-now-b"), on = nb && nb.__out ? nb.__out.length : 0, gs = wrap.querySelector(".gmain .gsub");
-      if (gs && A && A.t) { var nh = A.t("drinkingOf", on, Math.max(n, on, 1)); /* b1people I-15 */ if (gs.innerHTML !== nh) gs.innerHTML = nh; }
+      if (gs) { var nh = outText(on, n); if (gs.innerHTML !== nh) gs.innerHTML = nh; if (nb && nb.__out) area(g, on, n); }
     } catch (e) {}
   }
   // ds58: the members strip (group_status_v3, then v2; same as Medlemmar). Live first, then most drinks, then the server order.
@@ -369,6 +371,7 @@
           if (fn === "group_status_v3") go("group_status_v2"); else if (!box.__on) { box.hidden = true; syncCard(wrap); }   // no member list: the card is the Nu text only
           return;
         }
+        wrap.__mem = r.data;   // R-27: Ute nu shows a row for each member, also those who are not out
         setCount(wrap, r.data.length);   // fixS T-16: the member count follows the member list
         paint(r.data);
       });
@@ -387,16 +390,143 @@
   function nowTap(wrap, g) {
     var out = (wrap.querySelector(".gpg-now-b") || {}).__out || [];
     if (!A || !A.map) return;
-    if (g && !wrap.__hfAll && window.HITTA && window.HITTA.nowSheet) {
-      try { if (window.HITTA.nowSheet(g, out, function () { wrap.__hfAll = true; try { nowTap(wrap, g); } finally { wrap.__hfAll = false; } })) return; } catch (e) {}
-    }
-    var names = {}; out.forEach(function (p) { if (p.name) names[p.name] = 1; });
-    var pts = (A.beers() || []).filter(function (b) { return (b.friend_name && names[b.friend_name]) || (b.is_mine && out.some(function (p) { return p.me; })); })
+    if (g && nowSheet(g, out, wrap.__mem)) return;
+    showOnMap(out);
+  }
+  // Show these people on the map (my own pin too when I am one of them). false = nobody of them shares a place.
+  function showOnMap(out) {
+    var names = {}; out.forEach(function (p) { if (p.name && !p.me) names[p.name] = 1; });
+    var me = out.some(function (p) { return p.me; });
+    var pts = (A.beers() || []).filter(function (b) { return (b.friend_name && names[b.friend_name]) || (b.is_mine && me); })
       .map(function (b) { return [b.lat, b.lng]; });
+    if (!pts.length) return false;
     A.closeSheet();
     if (pts.length === 1) A.map.flyTo(pts[0], 16, { duration: 0.8 });
-    else if (pts.length > 1) A.map.flyToBounds(pts, { padding: [60, 60], maxZoom: 16, duration: 0.8 });
+    else A.map.flyToBounds(pts, { padding: [60, 60], maxZoom: 16, duration: 0.8 });
+    return true;
   }
+
+  /* ---------- R-27: Ute nu in a group = people, not buttons ----------
+     One row per member: face, name, place + time, chat, "Dit" (HITTA.where: the map, or a careful question when the pin is hidden).
+     A member who is not out gets "Vinka" (knuff_member 0619). Never says WHY somebody is not on the map. */
+  function face(name, out, px) {
+    var z = null, P = window.PN && window.PN.pnav;
+    try { z = window.ZONES && window.ZONES.avatarHTML ? window.ZONES.avatarHTML(name, px) : ""; } catch (e) {}
+    return h("span", { class: "grp-face" + (out ? " on" : ""), "aria-hidden": "true", html: z || (P && P.html ? P.html({ name: name }, px, { noLoad: true }) : esc(String(name || "?").charAt(0).toUpperCase())) });
+  }
+  // "La Parma Pub & Restaurang" → "La Parma": the row has room for about 20 letters beside the time
+  function shortBar(n) {
+    var s = String(n || "").replace(/\s*\(.*\)$/, "").replace(/(\s+(&|och|and|pub|bar|restaurang|restaurant|kök|grill|krog))+$/i, "");
+    return n.length > 16 && s.length > 3 ? s : n;
+  }
+  function agoT(iso) { var a = ago(iso); return / min$/.test(a) ? a + L(" sen", " ago") : a; }
+  var offWave = false;
+  function wave(g, m, b) {
+    b.disabled = true;
+    A.rpc("knuff_member", { p_group_id: g.id, p_k: m.k }).then(function (r) {
+      if (r.error) {
+        b.disabled = false;
+        if (U.missing && U.missing(r.error)) { offWave = true; b.remove(); }   // old server: the chat button is still there
+        A.toast(offWave ? L("Skriv i chatten i stället.", "Write in the chat instead.") : L("Det gick inte. Försök igen.", "That failed. Try again."), { err: !offWave, id: "un-w" });
+        return;
+      }
+      var d = A.parseData(r.data) || {};
+      if (d.ok === false) { A.toast(L("Du har nyss vinkat. Vänta ", "You just waved. Wait ") + Math.max(1, Math.ceil((d.wait_s | 0) / 60)) + " min.", { id: "un-w" }); return; }
+      b.textContent = L("Vinkat", "Waved");
+      try { if (d.id && A.PUSH_ON && A.invoke) A.invoke("notify-group", { event: "knuff", knuff_id: +d.id }); } catch (e) {}
+    }, function () { b.disabled = false; });
+  }
+  function personRow(g, m) {
+    var o = m.out, bar = o ? shortBar(barName(o)) : "", tm = o ? agoT(o.at) : "", sub = o ? [bar, tm].filter(Boolean).join(" · ") || L("Ute", "Out") : L("Inte ute", "Not out");
+    var who = h("button", { type: "button", class: "un-p", "aria-label": m.name + ". " + sub + L(". Visa profilkort", ". Show profile card"), onclick: function () {
+      if (window.PROFCARD && window.PROFCARD.open) window.PROFCARD.open({ g: g, name: m.name, k: m.k, live: !!o, n: o ? o.drinks | 0 : 0 });
+    } }, [face(m.name, !!o, 40), h("span", { class: "un-t" }, [h("b", { text: m.name }), h("small", {}, bar && tm ? [h("span", { class: "un-pl", text: bar }), h("span", { class: "un-tm", text: " · " + tm })] : [sub])])]);
+    var acts = [who];
+    if (m.k && window.DM && window.DM.openWith) {
+      var c = h("button", { type: "button", class: "un-c", "aria-label": L("Skriv till ", "Message ") + m.name, html: ic("chat"), onclick: function () { window.DM.openWith({ p_group_id: g.id, p_k: m.k }, m.name, c); } });
+      if (o || offWave) acts.push(c);
+    }
+    if (o && m.k && window.HITTA && window.HITTA.where) acts.push(h("button", { type: "button", class: "un-b", "aria-label": L("Visa vägen till ", "Show the way to ") + m.name, text: L("Dit", "Go"), onclick: function () { window.HITTA.where("g" + g.id + ":" + m.k, m.name); } }));
+    if (!o && m.k && !offWave) { var w = h("button", { type: "button", class: "un-b", "aria-label": L("Vinka till ", "Wave to ") + m.name, text: L("Vinka", "Wave"), onclick: function () { wave(g, m, w); } }); acts.push(w); }
+    return h("li", { class: "un-row" + (o ? "" : " un-off") }, acts);
+  }
+  function nowSheet(g, out, mem) {
+    if (!A || !A.LIVE || !g || !g.id) return false;
+    out = out || [];
+    var people = function (data) {   // the member list gives the keys + who is not out; group_now gives the place + time
+      var by = {}, list = [];
+      out.forEach(function (p) { if (!p.me && p.name) { by[p.name] = 1; list.push({ name: p.name, k: null, out: p }); } });
+      (data || []).forEach(function (m) {
+        if (!m || m.is_me || !m.name) return;
+        if (by[m.name]) list.forEach(function (x) { if (x.name === m.name && !x.k) x.k = m.k || null; });
+        else list.push({ name: m.name, k: m.k || null, out: null });
+      });
+      return list.sort(function (a, b) { return (b.out ? 1 : 0) - (a.out ? 1 : 0) || (a.out ? Date.parse(b.out.at) - Date.parse(a.out.at) : 0); });
+    };
+    if (!people(mem).length) return false;
+    A.openSheet(L("Ute nu", "Out now"), function (body) {
+      var ul = h("ul", { class: "un-list" });
+      var draw = function (data) {
+        var ps = people(data), n = (data || []).length || Math.max(g.member_count | 0, ps.length + 1);
+        ul.innerHTML = ""; ps.forEach(function (m) { ul.appendChild(personRow(g, m)); });
+        try { window.DS.area("group", (g.name || L("Gruppen", "The group")) + " · " + out.length + L(" av ", " of ") + n); } catch (e) {}
+      };
+      body.appendChild(ul); draw(mem);
+      if (out.length) body.appendChild(h("button", { type: "button", class: "btn btn-amber btn-block un-all", onclick: function () {
+        if (!showOnMap(out)) A.toast(L("Ingen delar sin plats just nu.", "Nobody shares a place right now."), { id: "un-map" });
+      } }, [h("span", { "aria-hidden": "true", html: ic("pin") }), h("span", { text: L("Visa alla på kartan", "Show all on the map") })]));
+      body.appendChild(h("p", { class: "muted un-note", text: L("Du ser bara dem som delar sin plats.", "You only see people who share their place.") }));
+      if (!mem) A.rpc("group_status_v2", { p_group_id: g.id }).then(function (r) { if (!r.error && Array.isArray(r.data) && ul.isConnected) draw(r.data); });
+    });
+    return true;
+  }
+
+  /* ---------- R-24: the first group in Grupper = a big card: who is out, the last message, three buttons ---------- */
+  function when(iso) {
+    var t = Date.parse(iso); if (!isFinite(t)) return "";
+    if (Date.now() - t < 12 * 36e5) return hm(iso);
+    try { return new Date(t).toLocaleDateString(sv() ? "sv-SE" : "en-GB", Date.now() - t < 6 * 864e5 ? { weekday: "short" } : { day: "numeric", month: "short" }); } catch (e) { return ""; }
+  }
+  function lastLine(m) {
+    var body = String(m.body || "").replace(/^\u2063/, ""), tp = tipOf(body);
+    if (tp) return L("tipsar om ", "recommends ") + tp.name;
+    return PH_RE.test(body) ? body.replace(/^📷 ?/, "") || L("Bild", "Photo") : body;
+  }
+  function hero(g, open) {
+    var faces = h("span", { class: "grp-faces", "aria-hidden": "true" }), out = [];
+    var say = h("div", { class: "grp-say" }, [h("span", { class: "grp-line muted", text: "" })]);
+    var act = function (cls, icon, label, fn) { return h("button", { type: "button", class: "btn " + cls, onclick: fn }, [icon ? h("span", { class: "grp-i", "aria-hidden": "true", html: ic(icon) }) : null, h("span", { text: label })]); };
+    var go = act("grp-b grp-go", "walk", L("Dit", "Go"), function () { if (!showOnMap(out.filter(function (p) { return !p.me; }))) nowSheet(g, out, null); });
+    go.hidden = !(g.active_count | 0);
+    var li = h("li", { class: "gitem gcard grp" }, [
+      h("div", { class: "grp-top" }, [h("div", { class: "gcard-main" }, [h("div", { class: "gname", text: g.name }), h("div", { class: "gout", html: subHTML(g) })]), faces]), say,
+      h("div", { class: "grp-acts" }, [act("btn-amber ds-btn-primary grp-open", "", L("Öppna", "Open"), open), act("grp-b grp-chat", "chat", L("Chatt", "Chat"), function () { openChat(g); }), go])]);
+    li.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest("button")) open(); });
+    li.__hero = {
+      group_now: function (d) {
+        out = (d && d.out) || []; var o2 = out.filter(function (p) { return !p.me && p.name; });
+        faces.innerHTML = ""; o2.slice(0, 3).forEach(function (p) { faces.appendChild(face(p.name, true, 32)); });
+        if (o2.length > 3) faces.appendChild(h("span", { class: "grp-more", text: "+" + (o2.length - 3) }));
+        go.hidden = !o2.length;
+      },
+      group_msgs: function (rows) {
+        var m = (Array.isArray(rows) ? rows : []).slice().sort(function (a, b) { return a.id - b.id; }).pop(); if (m && m.id === say.__id) return;
+        say.innerHTML = "";
+        if (!m) { say.appendChild(h("span", { class: "grp-line muted", text: L("Skriv första raden i chatten.", "Write the first line in the chat.") })); return; }
+        say.__id = m.id;
+        var nm = m.is_me ? T("you") : (m.name || L("Någon", "Someone"));
+        say.appendChild(face(m.is_me ? (A.getName && A.getName()) || nm : nm, false, 26));
+        say.appendChild(h("span", { class: "grp-line no-pi" }, [h("b", { text: nm + " " }), h("span", { text: lastLine(m) }), h("small", { class: "muted", text: " " + when(m.created_at) })]));
+      }
+    };
+    if (A && A.LIVE && g.id) Object.keys(li.__hero).forEach(function (fn) {
+      A.rpc(fn, fn === "group_now" ? { p_group_id: g.id } : { p_group_id: g.id, p_after_id: 0 }).then(function (r) { if (!r.error) li.__hero[fn](fn === "group_now" ? A.parseData(r.data) : r.data); });
+    });
+    // the page behind "Öppna" shows who is out at once (group_now is known now): its member faces must be there in the same frame
+    if (A && A.LIVE && g.id && window.WARM && window.WARM.get) A.rpc("group_status_v3", { p_group_id: g.id });
+    return li;
+  }
+  function subHTML(g) { return ((g.active_count | 0) ? '<span class="gcard-live">● </span>' : "") + outText(g.active_count, g.member_count); }
 
   // chat preview: the last messages + quick reply (full chat = social.js openChat).
   // d2group I-42: a bigger preview: the last 5 messages (was 3), each max 2 lines. A "📷" row (photo.js post_photo) shows the photo as a
@@ -408,7 +538,6 @@
     var kids = [h("b", { text: nm + " " }), h("span", { text: body }), h("small", { class: "muted", text: " " + hm(m.created_at) })];
     var tp = tipOf(body);   // beer2: a beer tip reads "tipsar om <beer>", not the "[öl:id]" code
     if (tp) {
-      tipCss();
       var bd = window.BEERLIB && window.BEERLIB.data ? window.BEERLIB.data() : null, bn = bd && bd.byId[tp.id] ? bd.byId[tp.id].name : tp.name;   // the library's name once it is loaded
       kids[1] = h("span", { class: "gpg-tip", html: ic("beer", "") + "<span>" + esc(L("tipsar om ", "recommends ")) + "<b>" + esc(bn) + "</b>" + (tp.line ? esc(": " + tp.line) : "") + "</span>" });
       return h("li", { class: cls }, kids);
@@ -591,22 +720,22 @@
   }
   function gkSub(g) {
     var n = 0, inc = gkIn(g);
-    if (inc.length) return inc.length === 1 ? L("Utmaning från " + ((inc[0].opp && inc[0].opp.name) || "ett gäng"), "Challenge from " + ((inc[0].opp && inc[0].opp.name) || "a gang"))
+    if (inc.length) return inc.length === 1 ? L("Utmaning från " + ((inc[0].opp && inc[0].opp.name) || "en grupp"), "Challenge from " + ((inc[0].opp && inc[0].opp.name) || "a group"))
       : L(inc.length + " utmaningar väntar på svar", inc.length + " challenges waiting");
     try { var d = window.DUEL.data(); (d && d.duels || []).forEach(function (x) { if (x && (x.status === "active" || x.status === "pending") && ((x.group && x.group.id === g.id) || (x.sides || []).some(function (y) { return y && y.id === g.id; }))) n++; }); } catch (e) {}
-    return n ? L(n + (n === 1 ? " kamp igång ikväll" : " kamper igång ikväll"), n + " running tonight") : L("Utmana ett annat gäng", "Challenge another gang");
+    return n ? L(n + (n === 1 ? " kamp igång ikväll" : " kamper igång ikväll"), n + " running tonight") : L("Utmana en annan grupp", "Challenge another group");
   }
   function gkOpen(g) { try { window.GAMES.openGangkamp({ id: g.id, name: g.name, code: g.code }); } catch (e) {} }
   function gkRow(g) {
     var sub = h("small", { class: "sa-gk-s", text: gkSub(g) });
-    var b = h("button", { type: "button", class: "sa-gk pn-gp-row", "aria-label": L("Gängkamp", "Gang battle"), onclick: function () { gkOpen(g); } }, [
+    var b = h("button", { type: "button", class: "sa-gk pn-gp-row", "aria-label": L("Gruppkamp", "Group battle"), onclick: function () { gkOpen(g); } }, [
       h("span", { class: "pn-gp-ti pn-acc-games", "aria-hidden": "true", html: ic("swords") }),
-      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Gängkamp", "Gang battle") }), sub]),
+      h("span", { class: "pn-gp-tx" }, [h("b", { text: L("Gruppkamp", "Group battle") }), sub]),
       h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]);
     // the red dot is CSS (.sa-gk.fs-gk-in .pn-gp-chev::before), no extra node; nothing changes when there is no challenge
     b.__sub = function () {
       var t = gkSub(g), inc = gkIn(g).length > 0; if (sub.textContent !== t) sub.textContent = t;
-      if (b.classList.contains("fs-gk-in") !== inc) { b.classList.toggle("fs-gk-in", inc); b.setAttribute("aria-label", L("Gängkamp", "Gang battle") + (inc ? ". " + t : "")); }
+      if (b.classList.contains("fs-gk-in") !== inc) { b.classList.toggle("fs-gk-in", inc); b.setAttribute("aria-label", L("Gruppkamp", "Group battle") + (inc ? ". " + t : "")); }
     };
     b.__sub();
     return b;
@@ -616,15 +745,15 @@
     if (!A || !A.LIVE || !gkOn() || !body || body.querySelector(".sa-gk-top")) return;
     var row = h("button", { type: "button", class: "ds-row pn-row sa-gk-top" }, [
       h("span", { class: "ds-row-i sa-gk-ti", "aria-hidden": "true", html: ic("swords") }),
-      h("span", { class: "ds-row-t" }, [h("span", { text: L("Gängkamp", "Gang battle") }), h("small", { text: L("Ditt gäng mot ett annat ikväll", "Your gang against another tonight") })]),
+      h("span", { class: "ds-row-t" }, [h("span", { text: L("Gruppkamp", "Group battle") }), h("small", { text: L("Din grupp mot en annan ikväll", "Your group against another tonight") })]),
       h("span", { class: "ds-chev", "aria-hidden": "true" })]);
     row.addEventListener("click", function () {
       A.rpc("my_groups", {}).then(function (r) {
         var list = r && !r.error ? A.parseData(r.data) : null;
         list = Array.isArray(list) ? list.filter(function (x) { return x && x.id && !x.dm && !x.is_dm && !x.evg && !x.ev && !x.hidden; }) : [];
-        if (!list.length) { A.toast(L("Gå med i ett gäng först, sen kan ni kampa.", "Join a group first."), { id: "sa-gk" }); return; }
+        if (!list.length) { A.toast(L("Gå med i en grupp först, sen kan ni kampa.", "Join a group first."), { id: "sa-gk" }); return; }
         if (list.length === 1) { gkOpen(list[0]); return; }
-        A.openSheet(L("Vilket gäng?", "Which gang?"), function (b2) {
+        A.openSheet(L("Vilken grupp?", "Which group?"), function (b2) {
           var l = h("div", { class: "ds-list sa-gk-pick" });
           list.forEach(function (x) {
             var it = h("button", { type: "button", class: "ds-row pn-row" }, [h("span", { class: "ds-row-i sa-gk-gt sa-gcol-" + colorOf(x), "aria-hidden": "true", html: ic("users") }),
@@ -634,9 +763,9 @@
           });
           b2.appendChild(l);
         });
-      }, function () { A.toast(L("Dä gick int'. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
+      }, function () { A.toast(L("Det gick inte. Försök igen.", "That failed. Try again."), { err: true, id: "sa-gk" }); });
     });
-    var sec = h("section", { class: "ds-section sa-gk-sec" }, [h("h3", { class: "ds-section-h", text: L("Gäng mot gäng", "Gang vs gang") }), h("div", { class: "ds-list" }, [row])]);
+    var sec = h("section", { class: "ds-section sa-gk-sec" }, [h("h3", { class: "ds-section-h", text: L("Grupp mot grupp", "Group vs group") }), h("div", { class: "ds-list" }, [row])]);
     body.appendChild(sec);
   }
 
@@ -652,7 +781,7 @@
     // ds52: inviting is a labelled button (was ⋯); the info view is the row "Om gruppen" (same .gpg-dots hook)
     // ds60 / b1people I-15: the code under "N av M dricker nu" (left), Bjud in vertically centred (right); tap on the code = copy
     var codeV = g.code ? (U.cleanCode ? U.cleanCode(g.code) : g.code) : "";
-    var codeB = codeV ? h("button", { type: "button", class: "pn-gp-code", "aria-label": L("Kopiera gruppkoden ", "Copy the group code ") + codeV,
+    var codeB = codeV ? h("button", { type: "button", class: "pn-gp-code", "aria-label": L("Kopiera gruppens kod ", "Copy the group code ") + codeV,
       onclick: function () { copy(codeV, function () { if (A) A.toast(L("Koden kopierad", "Code copied"), { id: "gpg" }); }); } },
       [h("span", { class: "muted", text: L("Kod ", "Code ") }), h("b", { text: codeV }), h("span", { class: "pn-gp-cp", "aria-hidden": "true", html: ic("copy") })]) : null;   // b1people I-15: under "N av M dricker nu", tap = copy
     var invB = h("button", { type: "button", class: "pn-gp-inv", "aria-label": L("Bjud in till ", "Invite to ") + (g.name || L("gruppen", "the group")),
@@ -673,7 +802,7 @@
     var memL = h("span", { class: "pn-gp-mem-l pn-gp-mem-wait" });
     var now = h("div", { class: "gpg-now pn-gp-mem", hidden: true }, [
       h("div", { class: "pn-gp-mem-h" }, [nowB,
-        h("button", { type: "button", class: "pn-gp-mem-more", "aria-label": L("Gänget ikväll, visa medlemmar", "The gang tonight, show members"), onclick: function () { main.click(); } }, [
+        h("button", { type: "button", class: "pn-gp-mem-more", "aria-label": L("Gruppen ikväll, visa medlemmar", "The group tonight, show members"), onclick: function () { main.click(); } }, [
           h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })])]),
       memL]);
 
@@ -774,13 +903,15 @@
   /* ---------- d2group (AUDIT-NAV Q13): the Gänget fun pack (gang.js) as a section of the 🎉 Spel hub ---------- */
   // One fun hub: spel-ui.js renderHub appends GPAGE.spelGang(g, closeHub) under the games. A row closes the hub, then opens
   // GANG.openGang(g, tab) on that tab (the sheet opens after the hub's history step has landed). Hidden when gang.js is off.
-  var GG_ROWS = [["citat", "chat", "Citatboken", "Quote book", "Det dumma nån sa", "The silly things said"],
-    ["mt", "users", "Mest troligt", "Most likely", "Vem i gänget…?", "Who in the gang…?"],
-    ["vart", "compass", "Vart ska vi?", "Where to?", "Rösta om stället", "Vote on the place"],
-    ["brunch", "sun", "Bakisbrunchen", "Hangover brunch", "Dagen efter, 06–14", "The day after, 06–14"],
-    ["skuld", "coins", "Skuldboken", "Debt book", "Vem bjöd vem", "Who owes who"],
-    ["tidning", "megaphone", "Morgontidningen", "Morning paper", "Gårdagen i tryck", "Last night in print"],
-    ["kebab", "food", "Kebabtoppen", "Kebab top", "Betyg på maten", "Rate the food"]];
+  function ggRows() {   // tab, icon, name, line under it
+    return [["citat", "chat", L("Citatboken", "Quote book"), L("Det dumma någon sa", "The silly things said")],
+      ["mt", "users", L("Mest troligt", "Most likely"), L("Vem i gruppen…?", "Who in the group…?")],
+      ["vart", "compass", L("Vart ska vi?", "Where to?"), L("Rösta om stället", "Vote on the place")],
+      ["brunch", "sun", L("Bakisbrunchen", "Hangover brunch"), L("Dagen efter, 06–14", "The day after, 06–14")],
+      ["skuld", "coins", L("Kvällens nota", "Tonight's tab"), L("Vem ska betala vem", "Who pays who")],   // R-67: one money list, the old Skuldboken row opens the nota
+      ["tidning", "megaphone", L("Morgontidningen", "Morning paper"), L("Gårdagen i tryck", "Last night in print")],
+      ["kebab", "food", L("Kebabtoppen", "Kebab top"), L("Betyg på maten", "Rate the food")]];
+  }
   function ggWait(g, tab) {   // the hub closes with history.back(): open the sheet once html.sp-on is gone (max 0.9 s)
     var t0 = Date.now();
     (function go() {
@@ -798,16 +929,16 @@
     var G = window.GANG;
     if (!g || !g.id || g.evg || !A || !A.LIVE || !G || !G.openGang || (G.state && G.state() === "missing")) return null;
     var list = h("div", { class: "pn-ggs-l", role: "list" });
-    GG_ROWS.forEach(function (r) {
+    ggRows().forEach(function (r) {
       var b = h("button", { type: "button", class: "pn-ggs-r", role: "listitem", "data-gg": r[0], onclick: function () { try { closeHub(); } catch (e) {} ggWait(g, r[0]); } }, [
         h("span", { class: "pn-ggs-i", "aria-hidden": "true", html: ic(r[1]) }),
-        h("span", { class: "pn-ggs-t" }, [h("b", { text: L(r[2], r[3]) }), h("small", { text: L(r[4], r[5]) })]),
+        h("span", { class: "pn-ggs-t" }, [h("b", { text: r[2] }), h("small", { text: r[3] })]),
         ggBadge(g, r[0]) ? h("span", { class: "pn-ggs-b", text: L("Rösta", "Vote") }) : null,
         h("span", { class: "pn-ggs-c", "aria-hidden": "true", html: ic("chev-right") })]);
       list.appendChild(b);
     });
-    return h("section", { class: "pn-ggs", "aria-label": L("Gänget", "The gang") }, [
-      h("h3", { class: "pn-ggs-h", text: L("Gänget", "The gang") }), h("p", { class: "pn-ggs-s", text: L("Citat, omröstningar och dagen efter", "Quotes, votes and the day after") }), list]);
+    return h("section", { class: "pn-ggs", "aria-label": L("Gruppen", "The group") }, [
+      h("h3", { class: "pn-ggs-h", text: L("Gruppen", "The group") }), h("p", { class: "pn-ggs-s", text: L("Citat, omröstningar och dagen efter", "Quotes, votes and the day after") }), list]);
   }
 
   // social-a G4: every group has its own colour (stable from its id): the Grupper tile and the group page use it.
@@ -831,14 +962,6 @@
     var m = TIP_RE.exec(String(t || "").trim()); if (!m) return null;
     return { name: m[1], id: m[2], line: (m[3] || "").trim(), plain: L("Öltips: ", "Beer tip: ") + m[1] + (m[3] ? " " + m[3].trim() : "") };
   }
-  var TIP_CSS = ".bl-dmb{flex:none;width:44px;height:44px;min-height:44px;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--ds-raised);color:var(--ds-amber-t);border:0;padding:0;cursor:pointer}" +
-    ".bl-dmb svg{width:22px;height:22px}.bl-dmb:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}" +
-    ".chat-input.ck-typing .bl-dmb{width:0 !important;min-width:0 !important;padding:0 !important;margin:0 !important;overflow:hidden;opacity:0}" +   // like the mic + camera (chatkb.js)
-    ".gpg-tip{display:inline}.gpg-tip > svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px;color:var(--ds-amber-t)}";
-  function tipCss() {
-    if (document.getElementById("gpg-tip-css")) return;
-    var st = document.createElement("style"); st.id = "gpg-tip-css"; st.textContent = TIP_CSS; document.head.appendChild(st);
-  }
   function beerLib() { return window.PN && window.PN.beerlib ? window.PN.beerlib() : Promise.reject(new Error("no beerlib")); }
   function tipCards(list) {
     var any = [].some.call(list.querySelectorAll("li.chat-msg[data-mid] .cm-body"), function (b) { return !b.classList.contains("bl-raw") && TIP_RE.test(String(b.textContent || "").trim()); });
@@ -847,7 +970,7 @@
   function tipChat(sb) {
     var list = sb.querySelector("ul.chat-list"), inp = sb.querySelector("#chat-inp"), row = inp && inp.parentNode, send = row && row.querySelector(".chat-send");
     if (!list || !send || list.__gpTip || row.querySelector(".bl-dmb")) return;   // a .bl-dmb here = the DM (dm.js has it)
-    list.__gpTip = 1; tipCss();
+    list.__gpTip = 1;
     var b = h("button", { type: "button", class: "bl-dmb", "aria-label": L("Tipsa om en öl", "Recommend a beer"), title: L("Tipsa om en öl", "Recommend a beer"), "aria-expanded": "false", html: ic("beer", "") });
     var box = h("div", { class: "bl bl-dmp", hidden: true });
     row.parentNode.insertBefore(box, row); row.insertBefore(b, row.firstChild);
@@ -864,13 +987,14 @@
   }
 
   window.GPAGE = {
-    colorOf: colorOf,
+    colorOf: colorOf, outText: outText, subHTML: subHTML, hero: hero, nowSheet: nowSheet,
     init: function (api) { A = api; try { tipHook(); } catch (e) {} },
     topSheet: function (body) { try { topSheet(body); } catch (e) { try { console.warn("olnu gpage top", e); } catch (x) {} } },
     groupItem: function (g, wrap, main) { try { build(g, wrap, main); } catch (e) { try { console.warn("olnu gpage", e); } catch (x) {} } },
     // inst: warm.js showed a cached group_now / group_msgs and the server now has newer data → patch the open page.
     onWarm: function (fn, p, d) {
       if ((fn !== "group_now" && fn !== "group_msgs") || !p || !p.p_group_id || !d) return;
+      [].forEach.call(document.querySelectorAll(".glist .grp"), function (li) { if (li.__hero && li.__g && String(li.__g.id) === String(p.p_group_id) && !(p.p_after_id > 0)) li.__hero[fn](d); });   // R-24
       [].slice.call(document.querySelectorAll(".gpg")).forEach(function (wrap) {
         if (!wrap.__g || String(wrap.__g.id) !== String(p.p_group_id)) return;
         if (fn === "group_now") {

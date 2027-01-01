@@ -47,7 +47,7 @@ async function layout(page, vp, tag) {
     if (window.MYCOUNT) MYCOUNT.set(3);
   });
   await wait(page, 300);
-  const [s, more, mine, tk, ikv, hud, rd, dock, loc, prec] = await R(page, ["#pn-search", "#btn-more", "#pn-mine", ".ticker", "#pn-ikv2", ".hud-left .hx-chip", "#rd-stat", ".dock", "#btn-locate", "#prec-seg"]);
+  const [s, more, mine, tk, ikv, hud, rd, dock, loc, prec] = await R(page, ["#pn-search", "#btn-more", "#pn-mine", ".ticker", "#pn-ikv2", ".hud-left .hx-chip", "#rd-stat", ".dock", "#btn-locate", "#btn-ikv"]);   // R-36: the right dock button is Ikväll
   // sweepE T-30 (review13, owner O-7): rail = eye · calendar · Sök · Lager. Sök sits ABOVE Lager (was under ⋯ Mer); no count button
   ok(`${tag} the search button is visible, 44 px, in the rail above Lager`, s && s.w >= 44 && s.h >= 44 && more && more.t >= s.b && Math.abs(s.r - more.r) <= 1, { s, more });
   ok(`${tag} it covers nothing: ticker, Ute chip, urgent chip, ride chip, dock, locate`, s && ![tk, ikv, hud, rd, dock, loc, prec].some((x) => hit(s, x)), { s, tk, ikv, hud, rd, dock, loc, prec });

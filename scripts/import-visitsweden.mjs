@@ -16,6 +16,7 @@
 //      title; also duplicates inside Visit Sweden (two regional sites sending the same event).
 // Rows: {source:"visitsweden", source_id:"vs:<context>-<entry>[#time]", title, starts_at, ends_at, url, place, lat, lng, kind} → import_events.
 // The API has no ticket links (no schema:offers), so ticket_url stays empty; url = the event page.
+import { notForNight } from "./ev-night.mjs";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -222,6 +223,7 @@ export function toRows(evs, idx, existing = []) {
   for (const e of evs) {
     const text = norm(e.title + " " + e.venue), local = localHour(e.starts[0]);
     const kind = TASTING.test(text) ? "other" : kindOf(e.title, e.types, e.venue);
+    if (notForNight(e.title, e.venue && e.venue.name)) continue;   // R-48: no cinema, no children's events
     const strong = STRONG.has(kind) || TASTING.test(text);
     if (SKIP_ANY.test(text) || (strong ? e.types.some((x) => SKIP_STRONG.test(x)) : e.types.some((x) => SKIP_TYPES.test(x)) || SKIP_TEXT.test(text))) { stat.skipped_type++; continue; }
     const bar = idx ? matchBar(idx, e, e.venue, e.title) : null;

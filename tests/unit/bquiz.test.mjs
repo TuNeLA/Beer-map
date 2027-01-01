@@ -42,7 +42,7 @@ test("T05-07: more question types from quiz_more (place, different places, medal
       if (/Vilken kväll går gänget/.test(q.q)) { seen.day = 1; assert.equal(q.o[q.a], "lördag"); }
       if (/fler eller färre/.test(q.q)) { seen.hl = 1; deq(q.o.slice().sort(), ["Fler", "Färre"]); }
       if (/Vem i gänget kommer från/.test(q.q)) { seen.town = 1; assert.match(q.q, /Ludvika/); assert.equal(q.o[q.a], "Anton"); }
-      assert.doesNotMatch(q.q, /^Hur många meriter har/, "no number guess nobody can know (T05-07)");
+      assert.doesNotMatch(q.q, /^Hur många poäng har/, "no number guess nobody can know (T05-07)");
     }
   }
   deq(Object.keys(seen).sort(), ["bar", "day", "hl", "medals", "spread", "town"]);
@@ -52,7 +52,7 @@ test("guard (T05-12): two 'who has the most' questions never have the same answe
   const Q = quiz(), more = Object.assign({}, MORE, { spread: [{ k: "o", name: "Oskar", n: 9 }, { k: "l", name: "Lisa", n: 1 }] });
   for (let i = 0; i < 30; i++) {
     const qs = Q.make({ v: 1, members: M }, more, { store: false });
-    const tops = qs.filter((q) => /flest medaljer|flest olika ställen|flest meriter|högst grad/.test(q.q)).map((q) => q.o[q.a]);
+    const tops = qs.filter((q) => /flest medaljer|flest olika ställen|flest poäng i appen|högst grad/.test(q.q)).map((q) => q.o[q.a]);
     assert.equal(new Set(tops).size, tops.length, tops.join(","));
   }
 });
@@ -79,7 +79,7 @@ test("English: the new questions and the fixed Nordic facts have an English twin
   const Q = quiz({ lang: "en", store: false });
   const all = [];
   for (let i = 0; i < 40; i++) all.push(...Q.make({ v: 1, members: M }, MORE, { store: false }).map((q) => q.q));
-  assert.ok(all.some((q) => /^Which evening does the gang/.test(q)) && all.some((q) => /has \d+ merits\. Does/.test(q)), all.slice(0, 5).join(" | "));
+  assert.ok(all.some((q) => /^Which evening does the gang/.test(q)) && all.some((q) => /has \d+ points in the app\. Does/.test(q)), all.slice(0, 5).join(" | "));
   assert.ok(!all.some((q) => /Vilken kväll|fler eller färre|Vilket år gick/.test(q)));
 });
 

@@ -142,7 +142,7 @@ async function openUi(browser, o = {}) {
       const detail = async (title) => {
         await page.evaluate(() => { const c = document.getElementById("sheet-close"), s = document.getElementById("sheet"); if (s && !s.hidden && c) c.click(); }); await wait(page, 500);
         await page.evaluate("window.EVSHEET.open()"); await wait(page, 1500);
-        await page.evaluate((t) => { const r = [...document.querySelectorAll(".evs-row")].find((x) => x.textContent.indexOf(t) >= 0); if (r) r.click(); }, title); await wait(page, 800);
+        await page.evaluate((t) => { const r = [...document.querySelectorAll(".evs-hero, .evs-row")].find((x) => x.textContent.indexOf(t) >= 0); if (r) r.click(); }, title); await wait(page, 800);
         await page.evaluate(() => { const b = document.querySelector(".evs-dgar"); if (b) b.click(); }); await wait(page, 1500);
         await noToasts(page);
         return page.evaluate(() => document.querySelectorAll(".evs-tell .evs-tell-g").length);
@@ -265,22 +265,26 @@ async function openUi(browser, o = {}) {
       if (!pa || !pb) { await closeCounted(ctx, page, "bugsnet-sb"); return; }
       await page.mouse.click(pa.x, pa.y); await wait(page, 600);
       const c1 = await card();
+      // r-last fault 11: the map now moves a little when a card opens (the card must stand left of the round buttons): read the pins again before every tap
+      const again = async () => { await wait(page, 300); const q = await page.evaluate(() => { const g = BASEMAP.mapbox().getMapboxMap(), c = __map.getContainer().getBoundingClientRect(); return SYSTEMET._stores().map((s) => { const p = g.project([+s.lng, +s.lat]); return { k: [s.lat, s.lng], x: c.left + p.x, y: c.top + p.y }; }); });
+        [[pa, A1], [pb, A2]].forEach(([o, a]) => { const f = q.find((x) => Math.abs(x.k[0] - a[0]) < 1e-6 && Math.abs(x.k[1] - a[1]) < 1e-6); if (f) { o.x = f.x; o.y = f.y; } }); };
       ok("sb setup: a tap on the pin opens its card", c1.length === 1 && /Storgatan 1/.test(c1[0]), c1);
+      await again();
       const under = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.closest(".mapboxgl-popup, .leaflet-popup, .sb-pop") ? "popup" : e.tagName + "." + String(e.className).slice(0, 30)) : "none"; }, [pa.x, pa.y]);
       ok("sb setup: the pin is outside the card (a tap there is a tap outside the card)", under !== "popup", under);
       // the bug: a tap on the open store's own pin (outside the card) opened the same card again
-      await page.mouse.click(pa.x, pa.y); await wait(page, 600);
+      await again(); await page.mouse.click(pa.x, pa.y); await wait(page, 600);
       const c2 = await card();
       ok("sb: a tap on the open store's own pin only closes the card (old: the same card again)", c2.length === 0, c2);
       // guard: the empty map closes it
-      await page.mouse.click(pa.x, pa.y); await wait(page, 600);
+      await again(); await page.mouse.click(pa.x, pa.y); await wait(page, 600);
       const c3 = await card();
-      await page.mouse.click(pa.x, pa.y + 140); await wait(page, 600);
+      await again(); await page.mouse.click(pa.x, pa.y + 140); await wait(page, 600);
       const c4 = await card();
       ok("sb guard: with no card open the pin opens it; a tap on the empty map closes it", c3.length === 1 && c4.length === 0, { c3, c4 });
       // guard: a tap ON another store switches (one card)
-      await page.mouse.click(pa.x, pa.y); await wait(page, 600);
-      await page.mouse.click(pb.x, pb.y); await wait(page, 600);
+      await again(); await page.mouse.click(pa.x, pa.y); await wait(page, 600);
+      await again(); await page.mouse.click(pb.x, pb.y); await wait(page, 600);
       const c5 = await card();
       ok("sb guard: a tap ON another store's pin switches to its card (one card)", c5.length === 1 && /Bygatan 2/.test(c5[0]), c5);
       ok("sb: no page errors", errs.length === 0, errs);

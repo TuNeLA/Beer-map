@@ -33,7 +33,7 @@
     DIALEKT.list({6: "ceremony.CATS#6#16"}, ["ankaret", "⚓", "Ankaret", "The Anchor", "Fick hem alla. Ett riktigt ankare.", "Got everyone home. A true anchor.",
       "Ankaret! Du fick hem truppen. Generalstaben bugar."], {a: 1}),
     DIALEKT.list({4: "ceremony.CATS#7#16", 6: "ceremony.CATS#8#16"}, ["dansgolv", "🕺", "Dansgolvets general", "General of the dance floor", "Ledde anfallet på dansgolvet.", "Led the charge on the dance floor.",
-      "Dansgolvets general. Fötterna har fått medalj, resten av dig oxå."], {a: 1}),
+      "Dansgolvets general. Fötterna har fått medalj, resten av dig också."], {a: 1}),
     DIALEKT.list({6: "ceremony.CATS#9#16"}, ["filosof", "🧠", "Kvällens filosof", "Philosopher of the night", "Djupaste snacket klockan ett.", "Deepest talk at 1 a.m.",
       "Kvällens filosof. Ingen förstod, alla nickade."], {a: 1}),
     DIALEKT.list({4: "ceremony.CATS#10#16", 6: "ceremony.CATS#11#16"}, ["kebab", "🌯", "Kebabgeneralen", "Kebab general", "Hittade käket när magen skrek.", "Found the food when bellies screamed.",
@@ -54,7 +54,7 @@
       "🏅 {cat}! {grupp} röstade fram dig. Bocka och tacka.", "🏅 Ny ceremonimedalj: {cat} ({grupp}). Ära åt dig!"], {n: 4}),
     done: DIALEKT.list("ceremony.done", ["🎖️ Ceremonin i {grupp} är klar. Se vem som vann!", "🎖️ Resultaten från {grupp} är här. Trumvirvel…",
       "🎖️ Medaljerna är utdelade i {grupp}. Kolla in vinnarna."], {n: 3}),
-    voted: DIALEKT.list({4: "ceremony.voted"}, ["✅ Rösten ä lagd.", "✅ Noterat, soldat.", "✅ Rösten ä i lådan.", "✅ Ordern ä mottagen.", "✅ Klart. Nästa kategori!"]),
+    voted: DIALEKT.list({4: "ceremony.voted"}, ["✅ Rösten är lagd.", "✅ Noterat, soldat.", "✅ Rösten är i lådan.", "✅ Ordern är mottagen.", "✅ Klart. Nästa kategori!"]),
     allMine: DIALEKT.list("ceremony.allMine", ["🎖️ Du har röstat i alla kategorier. Tack, soldat!", "🎖️ Alla röster lagda! Nu väntar vi på resten av truppen.",
       "🎖️ Fullt röstat. Generalstaben tackar."], {n: 3}),
     allIn: DIALEKT.list("ceremony.allIn", ["Alla har röstat – medaljerna delas ut!", "Hela truppen har röstat. Trumvirvel!"], {n: 2}),
@@ -69,7 +69,7 @@
     invalid_member: ["Den personen är inte med i ceremonin.", "That person is not in the ceremony."],
     invalid_cat: ["Okänd kategori.", "Unknown category."],
     slow_down: ["Lugn nu, du har ändrat dig många gånger.", "Easy, you changed your mind a lot."],
-    error: ["Det gick int'. Försök igen.", "That did not work. Try again."]
+    error: ["Det gick inte. Försök igen.", "That did not work. Try again."]
   };
   function errText(e) { var c = U.errCode(e); var x = ERR[c] || ERR.error; return L(x[0], x[1]); }
 
@@ -189,7 +189,7 @@
     var root = document.getElementById("cer-root"); if (!root) return;
     var el = A.el;
     root.innerHTML = "";
-    if (!d) { root.appendChild(el("p", { class: "muted", text: err || L("Det gick int'.", "Failed.") })); return; }
+    if (!d) { root.appendChild(el("p", { class: "muted", text: err || L("Det gick inte. Försök igen.", "That did not work. Try again.") })); return; }
     var gn = d.group_name || view.name || "";
     root.appendChild(el("div", { class: "cer-head" }, [
       el("div", { class: "cer-kick", text: L("Gårdagens kväll · ", "Last night · ") + dayLabel(d.evening) }),

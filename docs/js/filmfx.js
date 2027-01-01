@@ -376,7 +376,7 @@
   function fileName(evening, group, i) {
     var d = String(evening || "").slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { var t = new Date(); d = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2); }
-    return "PintsNow_" + d + "_" + (ascii(group) || "Gang") + "_" + ("0" + i).slice(-2) + ".jpg";
+    return "PintsNow_" + d + "_" + (ascii(group) || "Group") + "_" + ("0" + i).slice(-2) + ".jpg";
   }
   // Removes APP1 (EXIF / XMP, may hold GPS), APP3–APP13 and COM segments. Keeps APP0 (JFIF), APP2 (ICC colour profile) and APP14 (Adobe).
   function stripJpeg(u8) {

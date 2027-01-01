@@ -14,16 +14,35 @@ on:
       - '.github/workflows/hours.yml'
   schedule:
     - cron: '47 4 * * 1'   # every Monday 04:47 UTC (after the bars run)
+    - cron: '47 4 * * 2,3'   # R-68: Tuesday and Wednesday, only when Monday's run was not green (job "need")
 
 permissions:
   contents: write
+  actions: read   # job "need"
 
 concurrency:
   group: hours
   cancel-in-progress: false
 
 jobs:
+  need:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      state: ${{ steps.f.outputs.state }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, sparse-checkout: scripts/ci }
+      - id: f
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          S=old
+          if [ "${{ github.event.schedule }}" = '47 4 * * 2,3' ]; then S=$(node scripts/ci/job-watch.mjs fresh hours.yml 3); fi
+          echo "state=$S" | tee -a "$GITHUB_OUTPUT"
+
   fetch:
+    needs: need
+    if: ${{ needs.need.outputs.state != 'fresh' }}
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:

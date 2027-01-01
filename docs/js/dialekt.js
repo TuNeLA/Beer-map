@@ -18,6 +18,8 @@
      first t() / region() call or on idle 2 s after load. Until then the last region (localStorage olnu.dialekt.r) is used.
    - Countries: every dataset has a country code (cc) and a language (lang). Norway / Denmark / Finland = one more data
      file + "nb-*" / "da-*" / "fi-*" packs via register(); nothing here says "Sverige".
+   - r-last (I-167 R-51): a button, a status, an error or a safety text has NO region line, only the plain def. tests/unit/r-last.test.mjs
+     holds the list of these keys; a pack that brings one back fails there.
    - setMode("auto" | "off") (localStorage olnu.dialekt), onChange(cb), settingsRow() (the Inställningar switch row; the
      social lane places it), register(locale, pack). Mods hooks: init(api), onPoll() (only if app.js lists DIALEKT).
    Starter packs below are DRAFT demo lines (Stage 1); the real lines come in Stage 4 and are reviewed by the owner.
@@ -406,8 +408,7 @@
     "live.quiet": ["Lugnt i stan, hörru. Ente en kotte.", { t: "Ente en påg eller tös ute än.", not: ["sv-smaland"] }],
     "kaos.head": "KAOS på {bar}, hörru! Folk väller in.",
     "toast.skal": "Skål, {name}! Dä bler en bra kväll.",
-    "rank.up": "{rank} nu, hörru. Snyggt jobbat.",
-    "loc.far": "Du ä för långt bort, hörru. Gå närmare krogen."
+    "rank.up": "{rank} nu, hörru. Snyggt jobbat."
   });
   register("sv-vast", {
     _meta: DRAFT._meta,
@@ -415,8 +416,7 @@
     "live.quiet": ["Lugnt i stan, tjommen.", "Ingen ute och tjötar än. Gôtt änna."],
     "kaos.head": "KAOS på {bar}! Gôtt läge, tjommen.",
     "toast.skal": "Skål, {name}! Gôtt.",
-    "rank.up": "{rank}, tjommen. Gôrgôtt.",
-    "loc.far": "Du ä för långt bort, tjommen. Gå närmare krogen änna."
+    "rank.up": "{rank}, tjommen. Gôrgôtt."
   });
   register("sv-sthlm", {
     _meta: DRAFT._meta,
@@ -424,8 +424,7 @@
     "live.quiet": ["Asså, typ helt tomt i stan.", "Lugnt på stan. Typ."],
     "kaos.head": "KAOS på {bar}, asså! Folk väller in.",
     "toast.skal": "Skål, {name}! Asså, fett.",
-    "rank.up": "{rank}, typ. Snyggt.",
-    "loc.far": "Asså, du ä för långt bort. Ta tuben närmare krogen."
+    "rank.up": "{rank}, typ. Snyggt."
   });
   register("sv-dalarna", {
     _meta: DRAFT._meta,
@@ -433,8 +432,7 @@
     "live.quiet": ["Hä ä lugnt i stan. Int' en själ.", "Dä ä int' mycke folk ute än."],
     "kaos.head": "KAOS på {bar}! Hä ä fullt.",
     "toast.skal": "Skål, {name}! Sulla int'.",
-    "rank.up": "{rank} nu. Hä va' int' dåligt.",
-    "loc.far": "Du ä för långt bort. Gå närmre krogen, int' bara i tanken."
+    "rank.up": "{rank} nu. Hä va' int' dåligt."
   });
   register("sv-norr", {
     _meta: DRAFT._meta,
@@ -442,8 +440,7 @@
     "live.quiet": ["Hä ä lugnt. Jo.", "Int' en kjäft ute än. Jo."],
     "kaos.head": "KAOS på {bar}! Hä ä fullt. Jo.",
     "toast.skal": "Skål, {name}. Jo.",
-    "rank.up": "{rank}. Hä va' int' illa. Jo.",
-    "loc.far": "Du ä för långt bort. Ids int' gå? Gå närmare krogen."
+    "rank.up": "{rank}. Hä va' int' illa. Jo."
   });
 
   /* ---------- region packs (phase 2): ONLY the user's own region file (+ its -lek game cards), after the first paint.

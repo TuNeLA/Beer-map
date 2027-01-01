@@ -30,6 +30,9 @@ async function open(browser) {
     if (fn === "beerlib_rate") return J(rt, { stars: b.p_stars, n: 3, avg: null });
     return J(rt, { mode: b.p_mode || "friends" });
   });
+  // Pitchers has real hours in docs/hours.json since 26 Dec 2026 (R-46). The P-06 checks are about a bar with NO hours, so this
+  // test takes only that bar out of the file. A bar that has no hours today can get hours tomorrow.
+  await page.route(/\/hours\.json(\?|$)/, (rt) => { const h = JSON.parse(fs.readFileSync(path.join(__dirname, "../../docs/hours.json"), "utf8")); delete h.bars[PITCHERS]; delete (h.chk || {})[PITCHERS]; return J(rt, h); });
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await boot(page);
   await page.evaluate(() => document.querySelectorAll(".toast, .dl-cap").forEach((t) => t.remove()));
@@ -60,20 +63,21 @@ async function step(page, name, f) {
 
     await step(page, "P-06 / P-07 / P-25 on Pitchers", async () => {
     // ---------- P-06 / P-07 / P-25 on Pitchers (checked in, no hours in the data) ----------
+    await page.evaluate(() => { OPPET._set({ bars: {}, age: {}, nm: [] }); });   // I-167 R-46 gave Pitchers its hours: this part tests a bar without
     await bar(page, PITCHERS);
     const a = await page.evaluate(() => {
       const bs = document.querySelector(".leaflet-popup .bs.pn-bs7"), info = bs && bs.querySelector(".pn-bs-info");
-      const first = info && [...info.querySelectorAll(".bi-line:not([hidden]) > span, :scope > *:not(.bi-line)")].find((e) => e.getClientRects().length);
-      const add = bs && bs.querySelector(".pn-bs-info .oh-none [data-hva='fix']"), out = bs && bs.querySelector(".pp-act .ci-out");
+      const first = bs && bs.querySelector(".pn-bf-t");   // R-25 (I-167): the hours are the first of the three facts now
+      const add = first, out = bs && bs.querySelector(".pp-act .ci-out");
       return { first: first ? first.textContent.replace(/\s+/g, " ").trim() : null, addH: add ? Math.round(add.getBoundingClientRect().height) : 0,
         fel: !!(bs && bs.querySelector("[data-bia='close']")), outBg: out ? getComputedStyle(out).backgroundColor : null,
-        meter: (bs && bs.querySelector(".pn-mt-none") || {}).textContent || null, sub: (bs && bs.querySelector('details[data-fold="mer"] .pn-bs-sub') || {}).textContent };
+        meter: /Okänt än/.test(bs ? bs.textContent : ""), sub: (bs && bs.querySelector('details[data-fold="mer"] .pn-bs-sub') || {}).textContent };
     });
-    ok("P-06 Info, first row: 'Öppettider saknas' + [Lägg till] (44 px) when there are no hours", a.first === "Öppettider saknasLägg till" && a.addH >= 44, a);
+    ok("P-06 / R-25 the first fact: 'Öppettider' + 'Lägg till' (44 px) when there are no hours", a.first === "ÖppettiderLägg till" && a.addH >= 44, a);
     ok("P-06 no 'Fel tider?' when there are no hours to be wrong", !a.fel, a);
     ok("P-06 the Mer line names the hours: 'Tider, pris, stammis, QR'", a.sub === "Tider, pris, stammis, QR", a.sub);
     ok("P-07 checked in: 'Checka ut' is an outline button (not amber)", a.outBg === "rgba(0, 0, 0, 0)", a.outBg);
-    ok("P-25 the crowd line says what is missing: 'Okänt än hur fullt det brukar vara'", a.meter === "Okänt än hur fullt det brukar vara", a.meter);
+    ok("R-25 (I-167, was P-25): nothing known about a normal night = no line about it", a.meter === false, a.meter);
     await shot(page, "1-pitchers");
     // Mer: a tap opens it AND scrolls it up under the name bar
     const m = await page.evaluate(async () => {
@@ -105,7 +109,7 @@ async function step(page, name, f) {
     ok("P-07 'Rapportera fel' opens to the 2 choices (≥ 44 px)", r2.length === 2 && r2.every((h) => h >= 44), r2);
     await shot(page, "2-pitchers-mer");
     // P-06 Lägg till = the hoursvote fix sheet
-    await page.evaluate(() => document.querySelector(".pn-bs-info .oh-none [data-hva='fix']").click()); await wait(page, 1200);
+    await page.evaluate(() => document.querySelector(".pn-bf-t").click()); await wait(page, 1200);
     const fx = await page.evaluate(() => { const s = document.getElementById("sheet"); return s && !s.hidden ? (s.querySelector("h2") || {}).textContent : null; });
     ok("P-06 [Lägg till] opens 'Rätta öppettiderna'", /Rätta öppettiderna/.test(fx || ""), fx);
     await page.evaluate(() => { try { PN.closeSheet(); } catch (e) {} }); await wait(page, 500);
@@ -121,10 +125,10 @@ async function step(page, name, f) {
     // with hours: the first Info row is the open / closed line, and "Fel tider?" is back
     await bar(page, PITCHERS, WEEK);
     const h = await page.evaluate(() => {
-      const bs = document.querySelector(".leaflet-popup .bs.pn-bs7"), sp = bs && bs.querySelector(".pn-bs-info .bi-line > span");
-      return { first: sp ? sp.className + ": " + sp.textContent.trim() : null, none: !!bs.querySelector(".oh-none"), fel: !!bs.querySelector("[data-bia='close']") };
+      const bs = document.querySelector(".leaflet-popup .bs.pn-bs7"), sp = bs && bs.querySelector(".pn-bf-t");
+      return { first: sp ? sp.textContent.trim() : null, none: !!bs.querySelector(".oh-none"), fel: !!bs.querySelector("[data-bia='close']") };
     });
-    ok("P-06 with hours: Info, first row = 'Öppet till …' / 'Stängt …'; 'Fel tider?' is there", h.first && /^oh-(open|shut|soon): (Öppet|Stängt|Stänger)/.test(h.first) && !h.none && h.fel, h);
+    ok("P-06 / R-25 with hours: the first fact = 'Öppet till …' / 'Stängt till …'; 'Fel tider?' is there", h.first && /^(Öppet|Stängt) till\d\d:\d\d$/.test(h.first) && !h.none && h.fel, h);
     });
 
     await step(page, "P-25 La Parma", async () => {
