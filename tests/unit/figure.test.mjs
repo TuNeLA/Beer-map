@@ -97,6 +97,12 @@ test("B: what a friend does -> the pose: a rough position has no figure, safety 
   assert.equal(P({ home: true, toast: true }).pose, "sitta"); assert.equal(P({ walkHome: true, toast: true }).pose, "ga"); assert.equal(P({ driver: true, toast: true }).prop, "nyckel");
   assert.equal(P({ toast: true }).pose, "skal"); assert.equal(P({ arrivedMin: 3 }).pose, "vinka"); assert.equal(P({ arrivedMin: 30, seed: 1 }).pose, "ficka"); assert.equal(P({}).pose, "sta");
 });
+test("B: the person in words for somebody who hears the screen: clothes and things, never the skin or the body; store: no drink", () => {
+  const w = load(), F = w.PN.figure, N = w.AVATAR.NAMES;
+  assert.equal(F.words({ ...BASE, up: 13, hw: 1, gl: 3, hi: 1 }), [N.hw[1][0], N.up[13][0], N.gl[3][0], N.hi[1][0]].join(", ").toLowerCase());
+  assert.equal(F.words({ ...BASE, up: 13, hi: 1 }, 1), N.up[13][0].toLowerCase()); assert.ok(!SKINS.some((i) => F.words({ ...BASE, sk: i }).includes(N.sk[i][0].toLowerCase())));
+  w.I18N.lang = "en"; assert.equal(F.words({ ...BASE, up: 13 }), N.up[13][1].toLowerCase());
+});
 test("B: nobody gets a random face: a person with no character = a wooden person with the initial, my own empty place = a dashed line", () => {
   const F = load().PN.figure, a = F.blank({ c: "#4ade80", letter: "N" }), b = F.blank({ dash: "#ffc24d" });
   check(a, "wooden"); check(b, "dashed"); assert.match(a, />N<\/text>/); assert.ok(!/<text/.test(b) && /stroke-dasharray/.test(b)); check(F.blank({ letter: "<&" }), "a letter that is a sign");

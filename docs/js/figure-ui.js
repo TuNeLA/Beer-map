@@ -68,14 +68,14 @@
     return true;
   }
 
-  /* ---------- one person on a plate. p = {a: spec, r: rank}. o = {label, pose, mood, plate: false, blink: false, quiet: no first hello} ---------- */
+  /* ---------- one person on a plate. p = {a: spec, r: rank}. o = {name (a friend), pose, mood, plate: false, blink: false, quiet: no first hello} ---------- */
   function mount(el, p, o) {
     o = o || {}; calm(el);
     var mk = PN.figure.make(p.a, { live: 1, r: p.r, dry: store(), pose: o.pose, mood: o.mood }), ring = RING[p.a.fr | 0];
     el.classList.add("fig"); el.classList.remove("fig-none"); el.removeAttribute("data-av-edit");
     el.innerHTML = (o.plate === false ? "" : '<span class="fig-plate" aria-hidden="true"' + (ring ? ' data-ring="' + ring + '"' : "") + ">" + bgHTML(p.a) + "</span>") + '<span class="fig-f" aria-hidden="true">' + mk.html + "</span>";
     el.__fig = { make: mk, t: [], an: [], raf: 0, hold: 0 };
-    el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", o.label || L("Din karaktär. Tryck så vinkar den.", "Your character. Tap and it waves."));
+    el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", (o.name ? o.name + ": " : L("Din karaktär: ", "Your character: ")) + PN.figure.words(p.a, store()) + L(". Tryck så vinkar den.", ". Tap and it waves."));
     idle(el, o.blink);
     if (!ls("olnu.figHi") && !still() && !o.quiet) { ls("olnu.figHi", "1"); el.__fig.t.push(setTimeout(function () { if (el.isConnected) wave(el); }, 900)); }   // the very first time it says hello by itself
   }
@@ -126,7 +126,7 @@
     if (!on() || !spec || !v || !v.av || !d || !d.a) return false;
     var nm = (d.name || (v.o && v.o.name) || ""), el = v.fig;
     if (!el) { el = v.fig = document.createElement("div"); el.className = "fig-page"; (v.fc ? v.hero : v.av.parentNode).insertBefore(el, v.fc ? v.hero.firstChild : v.av); if (!v.fc) v.av.hidden = true; }
-    mount(el, { a: spec, r: d.r }, { label: d.me ? undefined : nm + L(". Tryck så vinkar karaktären.", ". Tap and the character waves."), quiet: true });
+    mount(el, { a: spec, r: d.r }, { name: d.me ? "" : nm, quiet: true });
     return true;
   }
 
