@@ -90,7 +90,8 @@ async function open(b, o = {}) {
   return { ctx, page, errs, S };
 }
 const clear = (page) => page.evaluate(() => document.querySelectorAll("#toasts .toast").forEach((t) => t.remove())).catch(() => {});
-const shot = async (page, n, keep) => { if (!SHOTS) return; if (!keep) await clear(page); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS.replace(/\/?$/, "/") + n + (TAG ? "-" + TAG : "") + ".png" }); console.log("shot", n); };
+let made = 0;
+const shot = async (page, n, keep) => { if (!SHOTS) return; made++; if (!keep) await clear(page); fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: SHOTS.replace(/\/?$/, "/") + n + (TAG ? "-" + TAG : "") + ".png" }); console.log("shot", n); };
 const origin = (page) => page.evaluate(() => { const r = __map.getContainer().getBoundingClientRect(); return { x: r.left, y: r.top }; });
 // the face number i beside a bar (GL): a point near its right edge (the face before it lies on top of its left part)
 const facePt = async (page, id, i) => { const o = await origin(page), q = await page.evaluate(([id, i]) => { const p = GLBARS._parts && GLBARS._parts(id); return p ? p.parts.filter((x) => x.sel.indexOf('data-fi="' + i + '"') >= 0).map((x) => [i ? x.r - 4 : (x.l + x.r) / 2, (x.t + x.b) / 2, x.r - x.l])[0] : null; }, [id, i]); return q ? { x: o.x + q[0], y: o.y + q[1], w: q[2] } : null; };
@@ -112,7 +113,7 @@ if (require.main === module) (async () => {
   const b = await (WK ? pw.webkit : pw.chromium).launch(WK ? {} : launchOpts());
   const P = require("./card-parts.js");
   for (const n of PARTS) { if (!P[n]) { console.log("no part " + n); continue; } try { await P[n](b); } catch (e) { ok(n + " ran", false, String(e && e.stack).slice(0, 500)); } }
-  await b.close(); if (SHOTS) ok("pictures in " + SHOTS, fs.existsSync(SHOTS) && fs.readdirSync(SHOTS).length > 0);
+  await b.close(); if (made) ok(made + " pictures in " + SHOTS, fs.readdirSync(SHOTS).length > 0);
   console.log("\ncard-pw: " + pass + " pass, " + fail + " fail");
   process.exit(fail ? 1 : 0);
 })();
