@@ -128,10 +128,12 @@ test("our own code presses the button for a beer ('ÖL!' on the group page): tha
 test("a beer right after a cider: the cider goes out at once, both count", async () => {
   const w = world({ beers: 1 }); w.W.DRINKS.take("cider"); await w.go(1000); w.PN.s.busy = true; w.W.DRINKS.flush(); await w.go(100); assert.equal(w.n("post_other_v2"), 1); assert.deepEqual(w.count, ["early 2"], "the number belongs to the beer now"); assert.equal(w.W.DRINKS.undo(), false);
 });
-test("0,0! and LÄSK!: no pause, never alcohol; the first press of the night asks for the place and a picked bar checks me in", async () => {
-  const w = world(); w.spot = { lat: 1, lng: 2, precise: true, _ciBar: { id: "p" }, _ciPick: true }; w.W.MAINKIND.choose("ol0"); await w.press(); await w.go(30000);
-  assert.equal(w.n("post_soft"), 1); assert.equal(w.checkins.length, 1); assert.deepEqual(w.count, []); assert.equal(w.W.MAINKIND.face().left, 0); await w.press(); await w.go(30000); assert.equal(w.n("post_soft"), 2); assert.equal(w.checkins.length, 1, "asked one time a night");
-  const c = world(); c.spot = null; c.W.MAINKIND.choose("lask"); await c.press(); await c.go(9000); assert.equal(c.n("post_soft"), 0); assert.equal(c.toasts.at(-1), "Inget loggat.");
+test("0,0! and LÄSK!: no pause, never alcohol, and only I see them: no place is read, no check-in, the request has only the kind", async () => {
+  for (const [k, sent] of [["ol0", "lask"], ["lask", "lask"]]) {
+    const w = world(); let asked = 0; w.W.PN.askWhere = w.W.PN.getPosition = () => { asked++; return Promise.resolve(null); }; w.W.MAINKIND.choose(k); await w.press(); await w.go(30000);
+    assert.equal(JSON.stringify(w.calls.filter((c) => c[0] !== "my_soft_tonight")), JSON.stringify([["post_soft", { p_kind: sent }]])); assert.equal(asked, 0); assert.equal(w.checkins.length, 0); assert.deepEqual(w.count, []); assert.equal(w.W.MAINKIND.face().left, 0);
+    await w.press(); await w.go(30000); assert.equal(w.n("post_soft"), 2, "no 10-minute pause");
+  }
 });
 test("the question comes one time in Annat after 3 of the same kind, never as a pop-up; water and shots do not ask", () => {
   const o = world().W.MAINKIND._offer, c = (x) => ({ c: x });

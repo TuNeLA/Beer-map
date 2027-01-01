@@ -6,15 +6,15 @@
    - Beer is then the first tile in Annat (js/drinks.js).
    - My beer now is an alcohol-free one (js/mybeer.js, kind "alkfri"): the button keeps its name and colour, and a press logs an
      alcohol-free beer, never a beer with alcohol.
-   - 0,0! and LÄSK! are never alcohol (drinks.js soft). First press of the night: the same "Var dricker du?" as ÖL!, and a bar that I pick
-     checks me in, so my friends see that I am out. What is in my glass is sent to nobody.
+   - 0,0! and LÄSK! are never alcohol (drinks.js soft) and only I see them: no place, no pin, no check-in comes with the press. (The idea
+     "ask for the place, as ÖL! does, so that friends see that I am out" waits for the owner: lane DONE file.)
    - Asked once, in a friendly place: a small card in the sheet "Annan dryck" when I logged the same kind 3 times, or a button in the
      toast of the third "Alkoholfri". Else: Inställningar → "Stora knappen". Never a pop-up. The choice stays on this phone (olnu.mainkind).
    Styles: docs/drinks.css. Tests: tests/unit/drinks.test.mjs, tests/e2e/drinks-pw.js. */
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN, U = W.U, I = W.I18N;
-  var KEY = "olnu.mainkind", ASK = "olnu.mainkind.asked", WHERE = "olnu.mainkind.where";
+  var KEY = "olnu.mainkind", ASK = "olnu.mainkind.asked";
   var KINDS = ["ol", "cider", "vin", "drink", "ol0", "lask"], SOFT = { ol0: 1, lask: 1 };
   var WORD = { ol: ["ÖL!", "BEER!"], cider: ["CIDER!", "CIDER!"], vin: ["VIN!", "WINE!"], drink: ["DRINK!", "DRINK!"], ol0: ["0,0!", "0.0!"], lask: ["LÄSK!", "SODA!"] };
   var ARIA = { cider: ["Logga en cider", "Log a cider"], vin: ["Logga ett glas vin", "Log a glass of wine"], drink: ["Logga en drink", "Log a drink"], ol0: ["Logga en alkoholfri öl", "Log an alcohol-free beer"], lask: ["Logga en läsk", "Log a soda"] };
@@ -55,17 +55,6 @@
     var F = W.FX; try { F.unlock(); if (F.juice) F.juice.press(b); else { F.splash(b); F.vibrate(20); } } catch (e) {}
     setTimeout(function () { try { W.PNDress.hop(); } catch (e) {} }, 120);
   }
-  // 0,0! and LÄSK!: no pin comes with them. So the first press of the night asks for the place, as ÖL! does (only when a bar is near).
-  function softPress(k) {
-    var n = String(+U.next5am()), log = function () { W.DRINKS.soft(k, { via: "main" }); };
-    if (PN.myCheckin() || U.ls.get(WHERE, "") === n || navigator.onLine === false || !PN.s.authed) { log(); return; }
-    var gp = function () { return PN.getPosition(); };
-    (W.FASTPOS && W.FASTPOS.forTap ? W.FASTPOS.forTap(gp) : gp()).then(PN.askWhere).then(function (s) {
-      if (!s) { PN.toast(I.t("whereCancel"), { id: "where" }); return; }
-      U.ls.set(WHERE, n); log();
-      if (s._ciBar) PN.moveCheckin(s._ciBar, false, !!s._ciPick);
-    }, log);   // no position: the soda counts all the same
-  }
   // Before app-beer.js (capture, like js/lask.js): a press on my button never logs a beer. A press by our own code ("ÖL!" on the group page,
   // "Logga som öl?" of the beer glass) is not trusted = it means a beer, and it goes on to app-beer.js.
   D.addEventListener("click", function (e) {
@@ -77,7 +66,7 @@
     if (PN.s.busy) return;
     if (f.left > 0) { if (W.WATERGLASS) W.WATERGLASS.answer(f.left); return; }
     feel(b);
-    if (SOFT[f.kind]) softPress(f.kind); else W.DRINKS.take(f.kind, { via: "main" });
+    if (SOFT[f.kind]) W.DRINKS.soft(f.kind, { via: "main" }); else W.DRINKS.take(f.kind, { via: "main" });   // 0,0! and LÄSK!: no place, no pin
   }, true);
 
   /* ---------- the choice ---------- */
@@ -98,6 +87,7 @@
       });
       body.appendChild(PN.el("p", { class: "muted", text: L("Vad dricker du oftast? Knappen säger det, och ett tryck loggar det. Allt annat finns i Annat.", "What do you drink most? The button says it, and one tap logs it. All the rest is in Other.") }));
       body.appendChild(box);
+      body.appendChild(PN.el("p", { class: "muted mk-foot", text: L("0,0! och LÄSK! räknas aldrig som alkohol. Bara du ser dem.", "0.0! and SODA! never count as alcohol. Only you see them.") }));
     });
   }
   // the card in the sheet "Annan dryck": shown at most 2 times, only when I logged the same kind 3 times and my button is still ÖL!
