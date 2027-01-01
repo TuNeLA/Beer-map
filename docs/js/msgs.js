@@ -11,6 +11,7 @@
    3. WHO. A message about a friend shows the face first (who: "Oskar" in the call, or the text starts with the name of a friend).
    4. ONCE. see: "#chief-banner" = the same news stands in that box: when it is in sight, no message (and it goes when the box comes in sight).
    5. A DOT = something that you have not seen: fresh("olnu.evSeen", ids) (js/evsheet.js, the calendar). It goes when you have looked.
+   6. ONE LOOK for the rows over the dock: sign() (js/skal.js, js/film.js; js/chief.js writes the same classes).
    Hooks in js/app-ui.js: opts() at the start of toast(), dress() when it is built, clock() at the end of toastShow().
    Tests: tests/unit/messages.test.mjs (ms, pick, whoIn, opts, clock), tests/e2e/messages-pw.js (the screen). */
 (function () {
@@ -90,6 +91,20 @@
   function dress(el, span, o) {
     var who = ""; try { who = whoOf(span.textContent, o); } catch (e) {}
     if (who) { el.appendChild(face(who)); el.classList.add("msg-who"); }
+  }
+
+  /* ---------- 6. the rows over the dock (Skåltimmen, the film; js/chief.js writes its own): one look ----------
+     A disc with a drawn icon · two lines · ONE amber button with the time in it · a cross. They had emoji, a clock beside the button and a colour of
+     their own each. js/skal.js and js/film.js build the row as before (text button, time, button, cross) and call sign(row, icon, icon of the button). */
+  function bare(s) { return String(s || "").replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim(); }
+  function sign(row, pic, act) {
+    var I = window.PNI, ic = function (n) { return I && I.has(n) ? I.svg(n) : ""; };
+    var t = row.firstElementChild, b = t && t.querySelector("b"), x = row.lastElementChild, go = x && x.previousElementSibling, cd = row.querySelector("[data-skcd]"), d = D.createElement("i"), w;
+    if (!b || !go || go === t) return;
+    row.classList.add("msg-sign"); t.classList.add("sg-t"); go.classList.add("btn", "btn-amber", "sg-go"); x.classList.add("sg-x");
+    b.textContent = bare(b.textContent); d.className = "sg-i"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ic(pic); row.insertBefore(d, t);
+    w = bare(go.textContent); go.innerHTML = ic(act) + "<span></span>"; go.lastChild.textContent = w; if (cd) go.lastChild.appendChild(cd);
+    x.innerHTML = ic("x") || "&times;";
   }
 
   /* ---------- 2. the clock stands while the app is hidden ---------- */
@@ -207,6 +222,6 @@
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start); else start();
 
-  PN.msgs = { opts: opts, dress: dress, face: face, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win, fresh: fresh };
+  PN.msgs = { opts: opts, dress: dress, face: face, clock: clock, sees: sees, place: place, ms: ms, pick: pick, whoIn: whoIn, win: win, fresh: fresh, sign: sign };
   if (PN.mod) PN.mod("MSGS");
 })();
