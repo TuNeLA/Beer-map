@@ -231,7 +231,8 @@
   }
   function credits() {   // the licence line in the map's (i) box, next to the one of the houses (js/map3d.js)
     if (credit || !W.BASEMAP || !W.BASEMAP.setExtraAttribution) return; credit = true;
-    W.BASEMAP.setExtraAttribution('Träd: <a href="https://www.boverket.se" target="_blank" rel="noopener">Boverket</a> (trädtäckning), <a href="https://www.naturvardsverket.se" target="_blank" rel="noopener">Naturvårdsverket</a> (NMD, CC0)', "trees");
+    var a = function (u, t) { return '<a href="https://www.' + u + '.se" target="_blank" rel="noopener">' + t + "</a>"; }, L = W.I18N && W.I18N.L ? W.I18N.L : function (sv) { return sv; };
+    W.BASEMAP.setExtraAttribution(L("Träd: " + a("boverket", "Boverket") + " (2020), " + a("naturvardsverket", "Naturvårdsverket") + " (NMD, CC0)", "Trees: " + a("boverket", "Boverket") + " (2020), " + a("naturvardsverket", "Swedish EPA") + " (NMD, CC0)"), "trees");
   }
 
   /* ---------- life ---------- */

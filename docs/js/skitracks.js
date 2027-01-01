@@ -38,7 +38,7 @@
     if (!asked) { asked = true; W.fetch("./skitracks.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { data = geo(j); update(); }).catch(function () { W.setTimeout(function () { asked = false; }, 60000); }); return; }
     if (!data) return;
     try { add(m); LAYERS.forEach(function (l) { m.setLayoutProperty(l, "visibility", l === LINE || want === "lit" ? "visible" : "none"); }); } catch (e) { return; }
-    if (!credit && W.BASEMAP && W.BASEMAP.setExtraAttribution) { credit = true; W.BASEMAP.setExtraAttribution('Skidspår: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', "ski"); }
+    if (!credit && W.BASEMAP && W.BASEMAP.setExtraAttribution) { credit = true; var o = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>', L = W.I18N && W.I18N.L ? W.I18N.L : function (sv) { return sv; }; W.BASEMAP.setExtraAttribution(L("Skidspår: " + o, "Ski tracks: " + o), "ski"); }
   }
   W.SKITRACKS = {
     init: function (api) { if (map || !api || !api.map || !S()) return; map = api.map; S().on(update); var n = 0, t = W.setInterval(function () { update(); var m = K() && K().map(); if ((m && m.getLayer(LINE)) || (data && !season()) || ++n > 120) W.clearInterval(t); }, 900); },
