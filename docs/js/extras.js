@@ -398,8 +398,8 @@
     var q = U.ls.getJSON(OTHERQ_KEY, null);
     return q && q.at && q.kind && Date.now() - (+q.at) < OTHERQ_MAX_MS && isFinite(q.lat) && isFinite(q.lng) ? q : null;
   }
-  function queueOther(kind) {   // safe on this phone at once; the place comes after, if the phone finds one
-    var at = Date.now(), res = window.OUTBOX.add({ kind: kind, noPlace: true, ghost: ghostOn(), at: at });
+  function queueOther(kind, tapped) {   // safe on this phone at once; the place comes after, if the phone finds one
+    var at = tapped > 0 ? tapped : Date.now(), res = window.OUTBOX.add({ kind: kind, noPlace: true, ghost: ghostOn(), at: at });
     if (res.ok) {
       U.ls.set(OTHER_CD_KEY, String(at + OTHER_MS)); applyOther(); window.FX.vibrate(20);
       A.getPosition().then(function (pos) { return window.PN.askWhere(pos, true); }).then(function (p) { window.OUTBOX.place(res.id, p); }).catch(function () {});
@@ -443,7 +443,10 @@
   function postOther(kind, fixedPos) {
     if (otherBusy) return;
     if (!fixedPos && window.X8.off()) { queueOther(kind); return; }
-    if (!A.authed()) { A.toast(t("connecting")); return; }
+    if (!A.authed()) {   // no answer in 5 s = the drink is kept with the time of the tap
+      A.toast(t("connecting"), { id: "auth" }); otherBusy = true; otherBusyAt = Date.now();
+      window.X8.signWait(A.ensureAccount(), function () { otherBusy = false; postOther(kind, fixedPos); }, function (at) { otherBusy = false; queueOther(kind, at); }); return;
+    }
     otherBusy = true; otherBusyAt = Date.now();
     window.FX.unlock(); window.FX.vibrate(20);
     var kinds = t("kinds") || {};

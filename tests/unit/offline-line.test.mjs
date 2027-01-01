@@ -1,5 +1,5 @@
 // lane offline (1 Jan 2027): the ONE line on the map (docs/js/x8.js line()) and "is it my network or is it our server?" (askPage).
-import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { makeWin } from "./minidom.mjs";
+import test from "node:test"; import assert from "node:assert/strict"; import vm from "node:vm"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { makeWin } from "./minidom.mjs"; import { functionSource } from "./load.mjs";
 const DOCS = fileURLToPath(new URL("../../docs/", import.meta.url)), src = (f) => fs.readFileSync(DOCS + f, "utf8"), T0 = Date.parse("2027-01-08T20:14:00Z");
 function phone(fetch, opt = {}) {
   let t = T0, q = [], id = 0;
@@ -11,6 +11,7 @@ function phone(fetch, opt = {}) {
   w.line = () => ""; w.micro = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
   w.tick = async (ms) => { const end = t + ms; await w.micro(); for (;;) { const n = q.filter((x) => x.at <= end).sort((a, b) => a.at - b.at || a.id - b.id)[0]; if (!n) break; q = q.filter((x) => x !== n); t = Math.max(t, n.at); n.f(); await w.micro(); } t = end; await w.micro(); };
   vm.runInContext(src("js/x8.js"), ctx); w.X8.bind({ live: true, send: () => {} }); w.poll = () => w.X8.pollOk({ me: {}, server_time: new Date(t).toISOString() });
+  w.now = () => t; w.run = (code) => vm.runInContext(code, ctx);
   w.dead = async (min) => { for (let m = 0; m < min * 2; m++) { w.X8.pollFail(); await w.tick(30e3); } }; return w;
 }
 const json = (o) => async () => ({ ok: true, json: async () => o });
@@ -40,3 +41,32 @@ test("the flag of the phone is wrong: an answer after it said offline is the bet
 test("docs/status.json is there, off, and sw.js lets it through to the network", () => {
   assert.deepEqual(JSON.parse(src("status.json")), { on: false, sv: "", en: "" }); const sw = src("sw.js"), a = sw.indexOf("status\\.json"), b = sw.indexOf("if (!e.__stable) { e.respondWith(kanalRoute("); assert.ok(a > 0 && a < b, "before the beta route and every cache rule");
 });
+
+/* ---------- the sign-in got no answer (the app was opened in a cellar, or our server is down) ---------- */
+// Before: a red box until the person tapped "Försök igen". The net came back and nothing happened, and the drinks stayed on the phone.
+const sign = (w, ok) => { w.PN = { s: { authed: false } }; w.tries = []; w.again = () => { w.tries.push(w.now()); if (ok()) { w.PN.s.authed = true; w.poll(); } else w.X8.signFail(w.again); }; w.X8.signFail(w.again); };
+test("no answer to the sign-in: the calm line, and it tries again by itself, slower and slower", async () => {
+  const w = phone(json({ on: false })); sign(w, () => false); await w.tick(3000); assert.equal(w.line(), "Servern är nere. Drycker sparas."); await w.tick(10 * 60e3);
+  assert.ok(w.tries.length >= 5 && w.tries.length <= 9, w.tries.length + " tries in 10 minutes"); assert.ok(w.tries[0] - T0 < 20e3);
+});
+test("the net is back, or the app is opened again: the sign-in starts at once, then the line goes and it stops", async () => {
+  for (const wake of [(w) => w._fire("online"), (w) => w.document._l.visibilitychange.forEach((f) => f())]) {
+    let up = false; const w = phone(json({}), { online: false }); sign(w, () => up); await w.tick(60e3); assert.match(w.line(), /^Offline/); w.tries.length = 0;
+    up = true; w.navigator.onLine = true; wake(w); await w.tick(1500); assert.equal(w.tries.length, 1); await w.tick(10 * 60e3); assert.equal(w.tries.length, 1, "signed in: no more tries"); assert.equal(w.line(), "");
+  }
+});
+test("10 seconds of silence at the start: the line says so, before the last try has failed", async () => { const w = phone(json({})); w.PN = { s: { authed: false } }; w.X8.signStart(); await w.tick(9e3); assert.equal(w.line(), ""); await w.tick(3e3); assert.equal(w.line(), "Servern är nere. Drycker sparas."); });
+test("a tap on ÖL! before the sign-in is ready: 5 seconds, then it is kept with the time of the tap; in time = the normal tap. Never both", async () => {
+  const S = src("js/app-beer.js"); for (const [ms, want] of [[2000, "go"], [5600, "keep"], [null, "keep"]]) {
+    const w = phone(json({})); w.PN = { s: { authed: false, busy: false } }; let ok; w.signIn = () => new Promise((r) => { ok = r; }); w.got = [];
+    w.run("var LIVE = true, t = function (k) { return k; }, toast = function (m) { got.push(m); }, cooldownLeft = function () { return 0; }, setBusy = function (v) { PN.s.busy = v; }, queueBeer = function (at) { got.push('keep ' + at); }, tapAt = 0, clearUndo = function () {}, $ = function () {}, tapPos = function () { return new Promise(function () {}); }; window.FX = { unlock: function () { got.push('go'); }, juice: { press: function () {} } };" + functionSource(S, "beerTap"));
+    w.run("beerTap()"); assert.equal(w.PN.s.busy, true); w.run("beerTap()"); if (ms != null) { await w.tick(ms); w.PN.s.authed = true; ok(); } await w.tick(20e3);
+    assert.deepEqual(w.got, ["connecting", want === "go" ? "go" : "keep " + T0], "the answer after " + ms); assert.equal(w.PN.s.busy, want === "go", "kept: the button is free again");
+  }
+});
+test("app-account.js: an account on this phone and no answer = no red box; a new person gets the box with 'Försök igen'; both try again by themselves", async () => {
+  const S = src("js/app-account.js"), run = async (acc, err) => { const w = phone(json({})); w.out = []; w.run("var PN = window.PN = { s: { client: {} } }, signingIn = null, X8 = { signStart: function () { out.push('start'); }, signFail: function () { out.push('again'); } }, wait = function () { return Promise.resolve(); }, t = function (k) { return k; }, toastClear = function () {}, toast = function (m) { out.push(m); }, storedAuth = function () { return " + acc + "; }, trySignInOnce = function () { return Promise.reject(" + err + "); };" + functionSource(S, "authRetryable") + functionSource(S, "signIn")); await w.run("signIn()"); return w.out.join(); };
+  assert.equal(await run("{}", "{ status: 504, message: 'x' }"), "start,again"); assert.equal(await run("{}", "{ name: 'AuthRetryableFetchError' }"), "start,again"); assert.equal(await run("null", "{ message: 'Failed to fetch' }"), "start,again,authFail");
+  assert.equal(await run("{}", "{ status: 400, message: 'bad' }"), "start,authFail", "a real no of the server is still told");
+});
+test("log out: what waits on this phone goes with the account", async () => { const w = phone(json({})); ["olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later"].forEach((k) => { w._store[k] = "[1]"; }); w.caches = undefined; try { await w.X8.wipe("signout"); } catch (e) {} assert.deepEqual(Object.keys(w._store).filter((k) => /outbox|later/.test(k)), []); });

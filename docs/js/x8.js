@@ -138,23 +138,24 @@
   var busyTick = 0, retryEl = null;
   function busyUi() {
     if (!capEl) return;
-    var on = busyN >= 2 && staleOn && !mine().came;
+    var on = (busyN >= 2 && staleOn || !!signFn) && !mine().came;
     capEl.classList.toggle("x8-busy", on); document.body.classList.toggle("x8-busy-on", on);
     if (on) capEl.setAttribute("aria-live", "off"); else capEl.removeAttribute("aria-live");   // the seconds are for eyes: the voice hears the line once
     if (on && !retryEl) {
-      if (window.PN && window.PN.say) window.PN.say(say("x8.busyNow"));
+      if (window.PN && window.PN.say) window.PN.say(busyN >= 2 ? say("x8.busyNow") : capText());
       retryEl = document.createElement("button"); retryEl.type = "button"; retryEl.className = "x8-retry"; retryEl.textContent = say("x8.retry");
       retryEl.addEventListener("click", retryNow);
       capEl.appendChild(retryEl);
     } else if (!on && retryEl) { retryEl.remove(); retryEl = null; }
     clearInterval(busyTick); busyTick = 0;
     if (on) busyTick = setInterval(function () {
-      if (!capEl || !staleOn || busyN < 2) { busyUi(); return; }
+      if (!capEl || !staleOn || busyN < 2 && !signFn) { busyUi(); return; }
       capPut();
     }, 1000);
   }
   function capPut() { var s = capEl.querySelector("span"), x = capText(); if (s.textContent !== x) s.textContent = x; }   // the same words again = the voice reads them again
   function retryNow() {
+    if (signFn) { log("retry", { s: 1 }); signTry(); return; }
     if (busyN < 2) return;
     busyUntil = now(); probeAt = 0;   // hold() lets the next poll through as the probe
     if (capEl) capPut();
@@ -218,9 +219,31 @@
         .then(function (d) { end("down", d && d.on ? d[lang()] || d.sv : ""); }).catch(function () { end("weak"); });
     } catch (e) { end("weak"); }
   }
+  /* ---------- the sign-in got no answer: the app was opened in a cellar, or our server is down (lane offline, 1 Jan 2027) ---------- */
+  // Before: a red box until the person tapped "Försök igen". The net came back and nothing happened: no friends on the map, and the
+  // drinks from the cellar stayed on the phone. Now: this line, and the sign-in starts again by itself: after 15 s, 30 s, 1 min,
+  // 2 min, when the net is back and when the app is opened. Called by app-account.js signIn().
+  var signFn = null, signN = 0, signT = 0, slowT = 0;
+  function signed() { return !!(window.PN && window.PN.s && window.PN.s.authed); }
+  function noSign() { fails = Math.max(fails, 3); if (!offNow()) askPage(); show(); }
+  function signStart() { clearTimeout(slowT); slowT = setTimeout(function () { if (!signed()) noSign(); }, 10e3); }
+  function signFail(again) {
+    clearTimeout(slowT); clearTimeout(signT); signFn = again; signN++;
+    signT = setTimeout(signTry, Math.round(Math.min(120e3, 15e3 * Math.pow(2, signN - 1)) * (0.9 + Math.random() * 0.2)));
+    log("sign", { n: signN }); noSign();
+  }
+  function signTry() { clearTimeout(signT); var f = signFn; signFn = null; if (f && !signed()) f(); cap(); }
+  // A tap on ÖL! or Annat before the sign-in is ready (p = its promise): 5 s, then the drink is kept with the time of the tap.
+  function signWait(p, go, keep) {
+    var at = now(), done = false;
+    function end() { if (done) return; done = true; if (signed()) go(); else keep(at); }
+    p.then(end, end); setTimeout(end, 5000);
+  }
+
   // app.js after a good poll. info = { me, server_time } (poll_v2) or null (old server)
   function pollOk(info) {
     var was = fails; fails = 0; lastGood = lastAnswer = now(); lsSet(LAST, { at: lastGood });
+    if (signed()) { signN = 0; signFn = null; clearTimeout(signT); }
     if (was) try { document.dispatchEvent(new Event("pn:net")); } catch (e) {}   // the net is back: lists that show a fault ask again (js/pnfill.js)
     why = own = ""; askAt = 0;
     busyEnd();
@@ -253,7 +276,8 @@
     return Math.round(Math.min(60e3, 5e3 * Math.pow(2, fails - 1)) * (0.8 + Math.random() * 0.4));
   }
   window.addEventListener("offline", function () { offAt = now(); if (live) show(); });
-  window.addEventListener("online", cap);
+  window.addEventListener("online", function () { cap(); setTimeout(signTry, 1000); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(signTry, 1000); });
 
   /* ---------- perf: busy back-off (load REPORT fix 6) ---------- */
   // app.js rpcNet1 calls netSeen(answer) for every request; busyHold(name) asks hold(name) for each background poll.
@@ -394,8 +418,7 @@
   //                 the database deleted (a delete waits while another connection is open: the emptied stores do not)
   // "pn.wipe" (not an olnu.* key: account deletion removes those) marks an unfinished wipe: wipeBoot() finishes it on the next start.
   var WIPE_LS = [SNAP, LAST, KEY, "olnu.beerQueue", "olnu.otherQueue", "olnu.warm.d1", "olnu.warm.r1", "olnu.ffNames", "olnu.squadLast",
-    "olnu.rallyHeads", "olnu.kingOf", "olnu.newsRanks", "olnu.gact", "olnu.pinFolj", "olnu.pinFolj.last", "olnu.walkMine",
-    "olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later"];   // lane offline: my drinks and taps that wait
+    "olnu.rallyHeads", "olnu.kingOf", "olnu.newsRanks", "olnu.gact", "olnu.pinFolj", "olnu.pinFolj.last", "olnu.walkMine"];
   var WIPE_PEND = /\/__(face\/.*|pnq|pnlog_ntf|badge|pending_open)$/, WIPE_DB = ["olnu-photos", "olnu-film-q"], WIPE_MARK = "pn.wipe";
   function idbEmpty(name) {
     return new Promise(function (done) {
@@ -422,6 +445,7 @@
       setTimeout(done, 2500);
     });
   }
+  WIPE_LS.push("olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later");   // lane offline: what waits on this phone (js/outbox.js, js/later.js)
   var wiping = null, wipedAt = 0;
   function wipe(why) {
     if (wiping) return wiping;
@@ -460,6 +484,7 @@
 
   window.X8 = {
     bind: bind, isNet: isNet, say: say, hhmm: hhmm, off: offNow, server: server, driving: driving, cap: cap, why: function () { return why; }, _line: line,
+    signStart: signStart, signFail: signFail, signWait: signWait,
     // the names of the old queue (now js/outbox.js)
     add: function (s, ghost, at, sentAt, kind, oc) { s = s || {}; return window.OUTBOX.add({ kind: kind, lat: s.lat, lng: s.lng, precise: s.precise, home: s.home, ghost: ghost, at: at, sentAt: sentAt, oc: oc }); },
     list: function () { return window.OUTBOX.list(); }, count: function () { return window.OUTBOX.count(); }, flush: function (w) { return window.OUTBOX.flush(w); },

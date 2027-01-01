@@ -404,8 +404,8 @@
   }
   // no network: safe on this phone at once, no question (lane offline, 1 Jan 2027: a cellar has no GPS either, and the tap was
   // lost after 15 s). The place comes after, if the phone finds one. No place = the beer counts with no pin.
-  function queueBeer() {
-    var at = Date.now(), ghost = !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
+  function queueBeer(tapped) {
+    var at = tapped > 0 ? tapped : Date.now(), ghost = !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn()), res = window.OUTBOX.add({ noPlace: true, ghost: ghost, at: at });
     x8Kept(res, at); tickCooldown();
     if (res.ok) tapPos().then(function (pos) { return askWhere(pos, true); }).then(function (spot) { window.OUTBOX.place(res.id, spot); }).catch(function () {});
   }
@@ -439,7 +439,10 @@
     if (!LIVE) { toast(t("soonToast"), { id: "soon" }); return; }
     if (PN.s.busy || cooldownLeft() > 0) return;
     if (X8 ? X8.off() : navigator.onLine === false) { window.FX.unlock(); if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); } queueBeer(); return; }
-    if (!PN.s.authed) { toast(t("connecting"), { id: "auth" }); signIn().then(function () { if (PN.s.authed) beerTap(); }); return; }   // ⚡ the 1st action makes the account
+    if (!PN.s.authed) {   // ⚡ the 1st action makes the account. lane offline: no answer in 5 s = the beer is kept with the time of the tap, never lost
+      toast(t("connecting"), { id: "auth" }); setBusy(true);
+      X8.signWait(signIn(), function () { setBusy(false); beerTap(); }, function (at) { setBusy(false); queueBeer(at); }); return;
+    }
     window.FX.unlock();
     if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); }
     clearUndo();   // a new beer: an "Ångra" still waiting for a card is over

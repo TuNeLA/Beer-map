@@ -146,6 +146,7 @@
     if (!PN.s.client || PN.s.movedState) return Promise.resolve();
     if (signingIn) return signingIn;
     toastClear("auth");
+    if (window.X8 && window.X8.signStart) window.X8.signStart();   // lane offline: 10 s with no answer = the line on the map says so
     var delays = [1000, 3000, 6000], attempt = 0;
     function go() {
       return trySignInOnce().catch(function (e) {
@@ -168,6 +169,7 @@
     }).catch(function (e) {
       var m = String((e && e.message) || "");
       if (e && e.keep) { if (m === "choice_retry") setTimeout(signIn, 300); else if (m === "choice_later") toast(t("authFail"), { err: true, ms: 0, id: "auth", action: { label: t("retry"), fn: signIn } }); return; }
+      if (window.X8 && window.X8.signFail && (authRetryable(e) || +(e && e.status) >= 500)) { window.X8.signFail(signIn); if (storedAuth()) return; }   // lane offline: no answer = it tries again by itself. An account is on this phone: the calm line, no red box
       var key = navigator.onLine === false ? "authOffline" : /anonymous/i.test(m) && /disabled/i.test(m) ? "authDisabled" : "authFail";
       toast(t(key), { err: true, ms: 0, id: "auth", action: { label: t("retry"), fn: signIn } });
     }).then(function () { signingIn = null; });
