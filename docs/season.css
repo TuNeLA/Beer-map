@@ -120,6 +120,10 @@ body.ss-glogg .beer-btn.cooldown:not(.undo){background:
 :root{--hol-night-1:#0f1a3f;--hol-night-2:#2f4690;--hol-red-1:#e5392c;--hol-red-2:#b3150d;--hol-red-3:#6e0a06;--hol-gold:#ffc93c;--hol-gold-2:#ffe9a8;--hol-paper:#fff6e2;--hol-ink:#7a0c07}
 .dl-cap.hol-m{padding-left:64px !important;min-height:64px;box-sizing:border-box}
 .dl-cap.hol-m::before{content:"";position:absolute;left:12px;top:calc(50% - 20px);width:40px;height:40px;background:var(--hol-mark) center/contain no-repeat}
+/* it opens a sheet: an arrow in the place of the close cross of the other cards */
+.dl-cap.dl-cap-hol.dl-cap-tap::after{display:block;top:calc(50% - 8px);width:16px;height:16px;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E")}
 .hol{display:grid;gap:var(--sp-3)}
 .hol-pic{display:block;width:100%;height:196px;border-radius:var(--r-lg);background:linear-gradient(180deg,var(--hol-night-1),var(--hol-night-2))}
 .hol p{margin:0}
