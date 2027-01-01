@@ -82,8 +82,11 @@
   function loadIx(url, set) {
     return fetch(url, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (ix) { if (!ix || !ix.t || !Array.isArray(ix.d)) throw 0; set(ix); return ix; })
-      .catch(function () { var e = { d: [0.05, 0.1], t: {} }; set(e); return e; });
+      .catch(function () { var e = { d: [0.05, 0.1], t: {}, none: true }; set(e); return e; });
   }
+  // no network for a moment: ask again (5 s, 10 s ... 60 s) and not "no houses for this visit"
+  var agT = 0, agN = 0;
+  function again() { clearTimeout(agT); agT = setTimeout(function () { if (on) update(); }, Math.min(60000, 5000 * ++agN)); }
   function keysFor(ix) {
     var b = map.getBounds().pad(0.2), D = ix.d, out = [], c = map.getCenter();
     var y0 = Math.floor(b.getSouth() / D[0]), y1 = Math.floor(b.getNorth() / D[0]), x0 = Math.floor(b.getWest() / D[1]), x1 = Math.floor(b.getEast() / D[1]);
@@ -99,8 +102,8 @@
       if (store[k] || n++ >= 6) return;
       store[k] = { state: "loading", fc: null };
       fetch("./" + dir + k + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (fc) { if (store[k]) { store[k].state = "done"; store[k].fc = fc; onDone(); } })
-        .catch(function () { delete store[k]; });
+        .then(function (fc) { if (store[k]) { store[k].state = "done"; store[k].fc = fc; agN = 0; onDone(); } })
+        .catch(function () { delete store[k]; again(); });
     });
     var dropped = false;
     while (order.length > max) {
@@ -114,13 +117,16 @@
     if (!on || !map) return;
     if (map.getZoom() < HOUSE_Z - 0.3) return;
     (hixP || (hixP = loadIx("./buildings3d/index.json", function (x) { hix = x; }))).then(function () {
+      if (hix.none) { hixP = null; return again(); }
       pull(hix, "buildings3d/", htiles, horder, MAX_TILES, function () { dirtyH = true; soon(); });
       var lu = lmIndexUrl(hix); if (!lu) return;   // lmbuild: the Lantmäteriet set, only when the OSM index points to it
       (lixP || (lixP = loadIx(lu, function (x) { lix = x; lmCredit(x); }))).then(function () {
+        if (lix.none) { lixP = null; return again(); }
         pull(lix, "buildings3d/lm-", ltiles, lorder, MAX_TILES, function () { lmOf = {}; dirtyH = dirtyB = true; soon(); });
       });
     });
     (bixP || (bixP = loadIx("./buildings/index.json", function (x) { bix = x; }))).then(function () {
+      if (bix.none) { bixP = null; return again(); }
       pull(bix, "buildings/", btiles, border, MAX_BTILES, function () { dirtyB = true; soon(); });
     });
   }
@@ -308,23 +314,30 @@
   function houseCol() { var id = cur(), c = HOUSE[id] || "#9a96b0", H = window.HOUSES3D; return H && H.tint ? H.tint(c, !!DARKISH[id]) : c; }   // with snow on the ground: snow on the roofs
   var colNow = "";
   function roofs(m) {
+    if (m.style && m.style._loaded === false) return;   // the style is being changed: nothing to add to (an error here would cost a pause)
     var H = window.HOUSES3D, hc = houseCol();
     if (hc !== colNow) { colNow = hc; ["olnu-houses-3d", "olnu-houses-far", "olnu-bars-3d"].forEach(function (id) { if (m.getLayer(id)) m.setPaintProperty(id, "fill-extrusion-color", hc); }); }   // the weather came after the map
     if (!H || !lmList.length || cur() === "mb-sat") return showRoofs(m, false);
-    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) return showRoofs(m, false);
+    if (!H.check(function () { dirtyH = true; soon(); }) || !H.ensure(m, { std: isStd(m), before: isStd(m) ? undefined : "olnu-bars-3d", base: HOUSE[cur()] || "#9a96b0", dark: !DARKISH[cur()] ? "" : cur() === "mb-dusk" ? "dusk" : "night" })) {
+      var w = H.wait(); if (w) { clearTimeout(rpT); rpT = setTimeout(function () { if (on && glMap() === m) { roofs(m); roofsIdle(m); } }, w + 100); }   // a pause: the next try comes by itself, also on a map that stands still
+      return showRoofs(m, false);
+    }
     if (m.getZoom() < H.Z_MIN - 0.4) return;
     var c = map.getCenter();
     // a long jump (search, a friend's pin, the locate button): plain blocks at once, the roofs when they are drawn. Never a time with no houses.
     if (H.feed(m, lmList, [c.lng, c.lat], m.getZoom(), lmKey) === "far" && roofsOn) { showRoofs(m, false); rfN = 0; clearTimeout(rfT); rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 300); }
   }
   // Swap the plain blocks for the roofs as soon as roofs are drawn in this view; go back when none came.
-  var rfT = 0, rfN = 0;
+  var rfT = 0, rfN = 0, rpT = 0;
   function roofsIdle(m) {
     var H = window.HOUSES3D; clearTimeout(rfT); if (!H || !m.getLayer(H.ROOFS) || m.getZoom() < H.Z_MIN || cur() === "mb-sat") return;
-    var b = map.getBounds(), n = 0; for (var i = 0; i < lmList.length && n < 4; i++) { var p = lmList[i].f.geometry.coordinates[0][0]; if (b.contains([p[1], p[0]])) n++; }
-    var ok = H.verify(m, n >= 4); if (ok !== null) { rfN = 0; if (ok !== roofsOn) showRoofs(m, ok); return; }
-    if (!roofsOn && n >= 4 && ++rfN < 24) rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 500);   // not drawn yet: look again, 12 s at most
+    var ok = H.verify(m); if (ok !== null) { rfN = 0; if (ok !== roofsOn) showRoofs(m, ok); return; }
+    if (!roofsOn && H.expect(m) && ++rfN < 24) rfT = setTimeout(function () { if (glMap() === m) roofsIdle(m); }, 500);   // not drawn yet: look again, 12 s at most
   }
+  // After each move, and now and then during a long one: who draws the houses here, and the roofs for this place. Not only on "idle": it can wait
+  // 40 s (the season lights twinkle) or for ever (a show runs), and a town to which one came back kept its plain blocks until then.
+  var stT = 0;
+  function settle(ms) { clearTimeout(stT); stT = setTimeout(function () { var m = glMap(); if (!on || !m || m !== gm || !m.style || !m.isStyleLoaded || !m.getLayer("olnu-houses-far")) return; try { mbHouses(m); roofs(m); rfN = 0; roofsIdle(m); } catch (e) {} }, ms || 0); }
   // the plain blocks of the houses that have a roof code stop at the zoom where the roofs take over (after the first roofs are drawn)
   function showRoofs(m, v) {
     if (!m.getLayer("olnu-houses-far")) return;
@@ -521,7 +534,8 @@
       hookedMap = m;
       // roofs drawn for the whole view: swap now ("idle" can wait 40 s while the season lights twinkle)
       m.on("sourcedata", function (e) { if (!roofsOn && e && e.isSourceLoaded && window.HOUSES3D && e.sourceId === window.HOUSES3D.SRC && glMap() === m) { clearTimeout(rfT); rfN = 0; rfT = setTimeout(function () { mbHouses(m); roofsIdle(m); }, 150); } });
-      var mvT = 0; m.on("move", function () { var t = Date.now(); if (roofsOn && t - mvT > 300 && glMap() === m) { mvT = t; roofs(m); } });   // a long drag: the next houses in time
+      var mvT = 0; m.on("move", function () { var t = Date.now(); if (on && lmList.length && t - mvT > 300 && glMap() === m) { mvT = t; roofs(m); } });   // a long drag: the next houses in time
+      m.on("moveend", function () { if (glMap() === m) settle(150); });
       m.on("style.load", function () { if (glMap() === m) { roofsOn = false; if (window.HOUSES3D) window.HOUSES3D.reset(); dirtyB = dirtyH = true; mbStates = []; mbHasBar = {}; mbH = {}; mbSig = ""; mbGrid = null; mbHid = null; mbOp = {}; setTimeout(sync, 0); } });
       m.on("idle", function () { clearTimeout(idleT); idleT = setTimeout(onIdle, 250); });
     }

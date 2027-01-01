@@ -8,6 +8,9 @@
      floor. Base 0 = big shop windows on the ground floor, and that is only for a house with a bar.
    - The roof generator is a small WASM file (44 KB) from api.mapbox.com. No WASM, no answer, saveData, or a map that shows no
      roofs although there are houses in the view = ok is false and MAP3D draws the plain blocks. A house never disappears.
+   - A failure is a PAUSE (20 s, 40 s ... 5 min), never "off for this visit", and it writes one line in the log. Only houses that got a
+     roof and stand in the picture count (owner 2 Jan 2027: "when I went away from Ludvika and went back ... no nice roofs, no windows":
+     with only the edge of the town in the picture the app saw no roof near the middle and switched them off for the whole visit).
    - Farther away than radius() the same houses are plain blocks in the same colour (rest()): a tilted view still has its town
      to the horizon, and the phone draws about a third of the triangles.
    - Shadows: every house throws one on the ground, away from that sun and as long as the house is high (shade()). Without it the
@@ -27,7 +30,16 @@
   var FOOT = 0.5, WALL_MIN = 4, BAR_WALL = 16, SHOP_H = 3.6;
   var ROOF = { 1: "gabled", 2: "hipped", 3: "flat", 4: "parapet" };
   var EMPTY = { type: "FeatureCollection", features: [] };
-  var state = "", url = "", fed = null, fedAt = 0, misses = 0, stats = { houses: 0, walls: 0, ms: 0, feeds: 0, bars: 0 };
+  var state = "", url = "", fed = null, fedAt = 0, misses = 0, fails = 0, pausedTo = 0, stats = { houses: 0, walls: 0, ms: 0, feeds: 0, bars: 0 };
+
+  /* ---------- a failure is a pause ---------- */
+  function wait() { return Math.max(0, pausedTo - performance.now()); }   // ms until the next try
+  function pause(m, why) {
+    fails++; pausedTo = performance.now() + Math.min(300000, 10000 * Math.pow(2, Math.min(fails, 6))); misses = 0; stats.why = why; stats.fails = fails; if (m) drop(m, true);
+    try { console.warn("olnu houses3d: plain blocks for " + Math.round(wait() / 1000) + " s (" + why + ")"); } catch (e) {}
+    try { if (fails < 4 && W.PNLOG) W.PNLOG.event("err.js", { m: "roofs pause: " + String(why).slice(0, 80), f: "houses3d.js" }); } catch (e) {}
+    return false;
+  }
 
   /* ---------- may this phone do it? ---------- */
   function wasm() { try { return !!new WebAssembly.Module(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])); } catch (e) { return false; } }
@@ -36,14 +48,14 @@
     try { var c = W.navigator.connection; if (c && c.saveData) return false; } catch (e) {}
     return true;
   }
-  // "" = not asked, "wait", "ok", "no". done() runs when the answer comes.
+  // "" = not asked, "wait", "ok", "no" (this phone cannot or must not). done() runs when the answer comes. No network = asked again after the pause.
   function check(done) {
-    if (state) return state === "ok";
+    if (wait() > 0) return false; if (state) return state === "ok";
     var gl = W.mapboxgl, u = gl && gl.buildingGenUrl;
     if (!u || !allowed() || !wasm()) { state = "no"; return false; }
     state = "wait"; url = /^https?:/.test(u) ? u : "https://api.mapbox.com" + u;
-    fetch(url).then(function (r) { if (r.status !== 200) throw 0; return r.arrayBuffer(); }).then(function (b) { state = b.byteLength > 1000 ? "ok" : "no"; if (state === "ok" && done) done(); })
-      .catch(function () { state = "no"; });
+    fetch(url).then(function (r) { if (r.status !== 200) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!(b.byteLength > 1000)) throw 0; state = "ok"; if (done) done(); })
+      .catch(function () { state = ""; pause(null, "no roof file"); });
     return false;
   }
 
@@ -95,7 +107,7 @@
   /* ---------- solids -> features of the building layer ---------- */
   // list: [{ f: feature, pts: [[lng, lat]…] of the bars in it or null }], c = middle of the view, R = radius for houses, RW = for windows
   function build(list, c, R, RW) {
-    var out = [], dark = [], rest = [], kx = 111320 * Math.cos(c[1] * RAD), id = 0, nW = 0, nB = 0;
+    var out = [], dark = [], rest = [], at = [], kx = 111320 * Math.cos(c[1] * RAD), id = 0, nW = 0, nB = 0;
     var far = function (p) { return Math.max(Math.abs((p[0] - c[0]) * kx), Math.abs((p[1] - c[1]) * KY)); };
     var house = function (ring, p) { id++; p.source_id = id; out.push({ type: "Feature", id: id, properties: p, geometry: { type: "Polygon", coordinates: [ring] } }); return id; };
     var walls = function (ring, sid, near) {
@@ -106,7 +118,7 @@
       }
     };
     list.forEach(function (x) {
-      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (d > R) { rest.push(x.f); return; }
+      var p = x.f.properties, ring = x.f.geometry.coordinates[0], d = far(ring[0]); if (d > R) { rest.push(x.f); return; } at.push(ring[0]);
       var r = p.r, t = p.c === "b" && p.h <= 9 ? hash(ring[0]) : 9, shed = p.c === "k" || p.c === "e", win = d < RW && !shed;
       if (d < RW * 1.25) dark.push(shade(ring, p.h, kx));
       if (x.pts && x.pts.length) {                      // a house with a bar: shop windows at the bar, flat roof for the lit slab
@@ -119,7 +131,7 @@
       if (win) walls(ring, s);
     });
     stats.houses = list.length; stats.walls = nW; stats.bars = nB;
-    return { houses: { type: "FeatureCollection", features: out }, shade: { type: "FeatureCollection", features: dark }, rest: { type: "FeatureCollection", features: rest } };
+    return { houses: { type: "FeatureCollection", features: out }, shade: { type: "FeatureCollection", features: dark }, rest: { type: "FeatureCollection", features: rest }, at: at };
   }
 
   /* ---------- colours ---------- */
@@ -157,7 +169,7 @@
 
   /* ---------- layers ---------- */
   function ensure(m, o) {   // o: { std, before, base, dark ("dusk" | "night" | ""), sat }
-    if (state !== "ok") return false; if (!sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
+    if (state !== "ok" || wait() > 0) return false; if (!sun(m, o.dark)) { state = "no"; stats.why = "no light"; return false; }
     try {
       var P = paint(o.base, o.dark), lit = o.dark ? litPart(new Date().getHours()) : 0, add = function (l) { if (m.getLayer(l.id)) return; if (o.std) { l.slot = "middle"; m.addLayer(l); } else m.addLayer(l, o.before); };
       if (!m.getSource(SRC)) { m.addSource(SRC, { type: "geojson", data: EMPTY, minzoom: 14, maxzoom: 14, buffer: 256, tolerance: 0 }); fed = null; }
@@ -179,42 +191,59 @@
       m.setPaintProperty(L_REST, "fill-extrusion-color", tint(o.base, o.dark));
       [L_REST, L_SHADE, L_FOOT, L_ROOF].forEach(function (id) { m.setLayoutProperty(id, "visibility", o.sat ? "none" : "visible"); });
       return true;
-    } catch (e) { state = "no"; drop(m); try { console.warn("olnu houses3d", e && e.message); } catch (x) {} return false; }
+    } catch (e) { return pause(m, e && e.message || "layer"); }
   }
-  function drop(m) { [L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null; }
+  // all = the sources too: the next try then goes to a new worker of the map library (one that could not load the roof maker never tries again)
+  function drop(m, all) {
+    [L_ROOF, L_FOOT, L_SHADE, L_REST].forEach(function (id) { try { if (m.getLayer(id)) m.removeLayer(id); } catch (e) {} }); fed = null;
+    if (all) [SRC, SHD, RST].forEach(function (id) { try { if (m.getSource(id)) m.removeSource(id); } catch (e) {} });
+  }
 
   /* ---------- feed: only the houses around the middle of the view, again after a real move ---------- */
   // feed() gives false = nothing new, true = a new set, "far" = a new set after a long jump (js/map3d.js shows the plain blocks until it is drawn)
   // metres for [roofs, windows and shadows]. A phone that asks for calm graphics (js/seasonclock.js light()) gets less.
-  function radius(z) { var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : z < 16.7 ? [700, 500] : [450, 380], k = 1; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {} return [r[0] * k, r[1] * k]; }
+  // A wide computer window shows more town than a phone: there the set reaches the sides of the picture (1 700 m at most), else the houses at the edge stay without roofs.
+  function radius(z, m, lat) {
+    var r = z < 14.7 ? [1150, 650] : z < 15.7 ? [900, 600] : z < 16.7 ? [700, 500] : [450, 380], k = 1, half = 0; try { if (W.PNSeason && W.PNSeason.light()) k = 0.65; } catch (e) {}
+    try { half = k < 1 ? 0 : m.getCanvas().clientWidth / 2 * 40075016.7 * Math.cos(lat * RAD) / 512 / Math.pow(2, z); } catch (e) {}
+    return [Math.max(r[0] * k, Math.min(1700, half * 1.12)), Math.max(r[1] * k, Math.min(1000, half * 0.9))];
+  }
   // true = the view has moved so far (or the data changed: key) that a new set is needed
   function away(c) { return Math.max(Math.abs((c[0] - fed.c[0]) * 111320 * Math.cos(c[1] * RAD)), Math.abs((c[1] - fed.c[1]) * KY)); }   // metres from the middle of the set
-  function due(c, z, key) {
+  function due(c, z, key, m) {
     if (!fed || fed.key !== key) return true;
-    var R = radius(z), d = away(c);
+    var R = radius(z, m, c[1]), d = away(c);
     return d > (fed.R - Math.min(R[0], fed.R) * 0.55) || fed.R < R[0] * 0.8 || (fed.R > R[0] * 1.4 && d > 300);
   }
   function feed(m, list, c, z, key) {
-    if (state !== "ok" || !m.getSource(SRC) || !due(c, z, key)) return false;
+    if (state !== "ok" || wait() > 0 || !m.getSource(SRC) || !due(c, z, key, m)) return false;
     var far = !!fed && away(c) > fed.R;   // a long jump: the old set does not reach here, no house is drawn until the new one is ready
-    var t0 = performance.now(), R = radius(z), fc = build(list, c, R[0], R[1]);
-    m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
+    var t0 = performance.now(), R = radius(z, m, c[1]), fc = build(list, c, R[0], R[1]);
+    m.getSource(SRC).setData(fc.houses); if (m.getSource(SHD)) m.getSource(SHD).setData(fc.shade); if (m.getSource(RST)) m.getSource(RST).setData(fc.rest); fed = { c: c, R: R[0], key: key, at: fc.at, seen: false }; fedAt = performance.now(); misses = 0; stats.ms = Math.round((performance.now() - t0) * 10) / 10; stats.feeds++; stats.feats = fc.houses.features.length; stats.rest = fc.rest.features.length;
     return far ? "far" : true;
   }
-  // Is a roof drawn in this view? true = yes, null = wait, false = no: the generator can fail in the worker without a word.
-  // Houses in the view, all tiles loaded, 4 s after the feed and still no roof, seen twice = plain blocks again for this visit.
-  function verify(m, expect) {
-    if (state !== "ok") return false; if (!fed || !expect || !m.getLayer(L_ROOF) || m.getZoom() < Z_MIN) return null;
+  // How many of the houses that got a roof stand in the picture now? Counts to 4 (that is enough). A house far from the middle is a plain
+  // block (rest), so it says nothing about the roofs: counting those was the fault of 2 Jan 2027.
+  function expect(m) {
+    var n = 0, a = fed && fed.at || [], cv, w, h; try { cv = m.getCanvas(); w = cv.clientWidth; h = cv.clientHeight; } catch (e) { return 0; }
+    for (var i = 0; i < a.length && n < 4; i++) { var p = m.project(a[i]); if (p.x > 8 && p.x < w - 8 && p.y > 8 && p.y < h - 8) n++; }
+    return n;
+  }
+  // Is a roof drawn in this view? true = yes, null = wait or nothing to see here, false = no: the generator can fail in the worker without a word.
+  // At least 4 houses with a roof in the picture, all tiles loaded, 4 s after the feed and still none drawn, seen twice = a pause with plain blocks.
+  function verify(m) {
+    if (state !== "ok" || wait() > 0) return false; if (!fed || !m.getLayer(L_ROOF) || m.getZoom() < Z_MIN) return null;
+    if (fed.seen) return true;
     var n = 0; try { n = m.queryRenderedFeatures({ layers: [L_ROOF] }).length; } catch (e) { return null; }
-    if (n) { misses = 0; return true; }
+    if (n) { misses = 0; fails = 0; return (fed.seen = true); }
     if (performance.now() - fedAt < 4000 || !m.areTilesLoaded()) return null;
-    if (++misses < 2) return null;
-    state = "no"; stats.why = "no mesh"; drop(m); return false;
+    if (expect(m) < 4) { misses = 0; return null; }
+    return ++misses < 2 ? null : pause(m, "no mesh");
   }
 
   W.HOUSES3D = {
     SRC: SRC, ROOFS: L_ROOF, Z_MIN: Z_MIN,
-    check: check, ok: function () { return state === "ok"; }, ensure: ensure, feed: feed, verify: verify, barH: barH, tint: tint,
+    check: check, ok: function () { return state === "ok" && !wait(); }, wait: wait, ensure: ensure, feed: feed, verify: verify, expect: expect, barH: barH, tint: tint,
     reset: function () { fed = null; misses = 0; },   // a new style: the source is gone
     _state: function () { return Object.assign({ state: state, fed: fed && { c: fed.c, R: fed.R } }, stats); }
   };
