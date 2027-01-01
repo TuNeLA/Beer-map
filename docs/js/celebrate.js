@@ -79,7 +79,10 @@
     o = o || {}; var k = KINDS[o.kind]; if (!k) return no("no such kind");
     if (o.place === "here" || o.tap || !PN.popq) return !!play(o);
     var bad = allowed(o, mem(), now()); if (bad && bad !== "too close") return no(bad);
-    return PN.popq.offer({ key: "cele:" + o.kind + ":" + (o.key || ""), prio: "social", cap: false, wait: o.wait || 600000, ms: 3400, what: "celebrate " + o.kind, show: function () { return play(o); } });
+    return PN.popq.offer({ key: "cele:" + o.kind + ":" + (o.key || ""), prio: "social", cap: false, wait: o.wait || 600000, ms: 3400, what: "celebrate " + o.kind, show: function () {
+      var r = play(o); if (!r && /too close|one at a time/.test(why) && (o.again = (o.again | 0) + 1) < 4) W.setTimeout(function () { celebrate(o); }, GAP);   // two groups met at the same time: the second one comes 20 s later
+      return r;
+    } });
   }
   PN.celebrate = celebrate; celebrate.KINDS = KINDS; celebrate.log = log; celebrate.why = function () { return why; };
   celebrate._allowed = allowed; celebrate._reset = function () { cur = 0; lastAuto = -1e9; log.length = 0; try { W.localStorage.removeItem(KEY); } catch (e) {} };
