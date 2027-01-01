@@ -225,7 +225,10 @@
     }
     var s = seg("Larm om jag inte hört av mig", MINS, cur ? (MINS.some(function (m) { return m[0] === cur.minutes; }) ? cur.minutes : -1) : (live ? 0 : wt.pick), function (m) {
       if (!live) { wt.pick = m; return; }
-      if (!m) { if (cur) call("walk_timer_ok", { p_walk_id: mine.id }).then(function () { cur = null; wt.mine = null; paint(); toast("Larmet är av."); }); return; }
+      if (!m) { if (cur) call("walk_timer_ok", { p_walk_id: mine.id }).then(function (r) {
+        if (r && r.error) { toast(I18N.L("Det gick inte fram. Larmet är fortfarande på. Försök igen.", "It did not go through. The alarm is still on. Try again."), { err: true, ms: 8000 }); return; }
+        cur = null; wt.mine = null; paint(); toast("Larmet är av.");
+      }); return; }
       call("walk_timer_set", { p_walk_id: mine.id, p_minutes: m }).then(function (r) {
         var d = data(r); if (r.error || !d) { toast("Det gick int'. Försök igen.", { err: true }); return; }
         cur = wt.mine = d; paint(); schedule(); toast("Larm kl " + hm(d.due_at) + ".");

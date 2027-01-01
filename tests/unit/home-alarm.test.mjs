@@ -85,6 +85,11 @@ test("my answer did not go through: the card comes back and says so (the clock o
     a.g.call = call; a.p.btn(re).click(); await a.p.settle(); assert.equal(a.p.card(), null);
   }
 });
+test("the walk alarm is off only when the server says so", async () => {
+  const go = async (answer) => { let pick; const said = [], el = () => ({ appendChild() {}, textContent: "" }), wt = { mine: { walk_id: 5, minutes: 20, due_at: "x" } };
+    loadFunctions(["walkTimerNode"], { authed: () => true, off: {}, wt, h: el, MINS: [[0, "Av"], [20, "20 min"]], hm: () => "01:40", seg: (a, b, c, f) => { pick = f; return el(); }, call: () => Promise.resolve(answer), data: (r) => r.data, schedule() {}, toast: (t) => said.push(t), I18N: { L: (s) => s } }).walkTimerNode({ id: 5, live: true }); pick(0); await Promise.resolve(); await Promise.resolve(); return [said[0], !!wt.mine]; };
+  assert.deepEqual(await go({ data: {} }), ["Larmet är av.", false]); const [t, on] = await go({ error: { message: "Failed to fetch" } }); assert.match(t, /Larmet är fortfarande på/); assert.equal(on, true);
+});
 test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { const a = asked(); a.q(); a.p.btn(/^Jag behöver hjälp/).click(); await a.p.settle(); assert.match(a.p.card().textContent, /Skicka SOS\?/); });
 // ---------- "Oskar har inte svarat" (js/sos.js silent) ----------
 const quiet = async (o = {}) => {
