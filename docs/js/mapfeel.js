@@ -40,13 +40,44 @@
       m.flyTo(v.c, v.z);
     }
   });
-  // the tapped bubble goes out in 150 ms (it still moves with the map), then it is gone
+  // a bubble that opens goes out in 150 ms (it still moves with the map), then it is gone
   MBX.bubbleOut = function (m, c) {
     if (!c._icon || !c._mounted || still()) { m.removeLayer(c); return; }
     c._icon.classList.add("mbx-out"); setTimeout(function () { m.removeLayer(c); }, 170);
   };
+  // zoom out: a face (or a small bubble) that goes into the bubble "to" moves 30 % of the way to it and fades in 150 ms. A copy does it
+  // (it moves with the map too); the pin itself is gone at once, so nothing waits and nothing must be undone. 12 at a time.
+  var nJoin = 0;
+  MBX.join = function (m, x, to) {
+    var el = x._icon, o = x.options.icon && x.options.icon.options, g, a, b; if (!to || !el || !o || o.iconUrl || !x._mounted || nJoin > 11 || still()) return;
+    a = m.latLngToContainerPoint(x.getLatLng()); b = m.latLngToContainerPoint(to.getLatLng()); nJoin++;
+    g = L.marker(x.getLatLng(), { icon: L.divIcon(L.extend({}, o, { html: el.innerHTML, className: el.className.replace(/leaflet-\S+|mbx-\S+/g, "") + " mbx-join" })), pane: x.options.pane, interactive: false, keyboard: false }).addTo(m);
+    g._icon.setAttribute("aria-hidden", "true"); g._icon.style.setProperty("--jx", Math.round((b.x - a.x) * 0.3) + "px"); g._icon.style.setProperty("--jy", Math.round((b.y - a.y) * 0.3) + "px");
+    setTimeout(function () { nJoin--; m.removeLayer(g); }, 170);
+  };
+  // The fingers (or the wheel) zoom: new groups at each half zoom step. Before: nothing until the fingers let go. Not for flights from code
+  // (no originalEvent), not for the tilted map, not on a phone where the last grouping took over 6 ms.
+  L.MarkerClusterGroup.include({
+    _live: function (e) {
+      var m = this._map, t = performance.now(), c = MBX.stats.lastCluster;
+      if (!e || !e.originalEvent || !m || this._zt || this._z == null || Math.abs(m.getZoom() - this._z) < 0.5 || t - (this._tl || 0) < 120 || (c && c.ms > 6) || (W.PNTILT && W.PNTILT.pitched(m))) return;
+      this._tl = t; this._run(false);
+    }
+  });
 
   /* ---------- the finger ---------- */
+  // A finger that began on a face or a bubble sends all its moves to THAT element. Out of the page = the map hears no more of the finger, and the
+  // zoom stops dead. So an element under a finger stays in the page (hidden) until the fingers are gone, and the marker gets a new one.
+  var under = [], parked = [];
+  MBX.holdFingers = function (box) {
+    var o = { capture: true, passive: true };
+    function look(e) { under = Array.prototype.map.call(e.touches, function (t) { return t.target; }); if (!e.touches.length) parked.splice(0).forEach(function (el) { DU.remove(el); }); }
+    ["touchstart", "touchend", "touchcancel"].forEach(function (t) { box.addEventListener(t, look, o); });
+  };
+  MBX.held = function (x) {
+    var el = x._icon; if (!el || !under.some(function (t) { return el === t || el.contains(t); })) return false;
+    el.style.visibility = "hidden"; parked.push(el); x._icon = null; x._initIcon(); return true;
+  };
   var SLIP = 10;
   function ios27() {
     var n = navigator, ua = n.userAgent || "", v;

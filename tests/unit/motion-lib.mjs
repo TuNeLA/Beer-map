@@ -17,7 +17,7 @@ export function page({ still = false, ua = "", supports = false } = {}) {
       appendChild(c) { c.parentNode = e; e.childNodes.push(c); return c; }, insertBefore(c) { c.parentNode = e; e.childNodes.unshift(c); return c; },
       removeChild(c) { e.childNodes = e.childNodes.filter((x) => x !== c); c.parentNode = null; },
       setAttribute(k, v) { e.attrs[k] = v; }, getAttribute: (k) => e.attrs[k], addEventListener(t, f) { (e.listeners[t] = e.listeners[t] || []).push(f); }, removeEventListener() {},
-      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844, right: 390, bottom: 844 }), querySelector: () => null, closest: () => null };
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844, right: 390, bottom: 844 }), querySelector: () => null, closest: () => null, contains: (x) => { for (; x; x = x.parentNode) if (x === e) return true; return false; } };
     Object.defineProperty(e, "className", { get: () => [...cls].join(" "), set: (v) => { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach((c) => cls.add(c)); } });
     Object.defineProperty(e, "firstChild", { get: () => e.childNodes[0] || null }); Object.defineProperty(e, "lastChild", { get: () => e.childNodes[e.childNodes.length - 1] || null });
     return e;

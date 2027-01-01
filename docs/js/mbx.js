@@ -320,7 +320,7 @@
       try { gl.jumpTo({ center: [this._c.lng, this._c.lat], zoom: Math.max(0, this._z - 1) }); } catch (e) {}
       this._applyHandlers(); if (W.PNTILT) { try { W.PNTILT.attach(gl, this); } catch (e) {} }   // tilt (M4): pitch + two-finger tilt, js/tilt.js
       if (again) { if (this._glReady) this._rasterShow(false); this._shapes.styleLoaded(); this._onMove(); this._onMoveEnd(); return this; }
-      gl._mbxHooked = this; MBX.tapGuard(gl.getContainer());   // iOS 27 only: js/mapfeel.js
+      gl._mbxHooked = this; MBX.holdFingers(gl.getContainer()); MBX.tapGuard(gl.getContainer());   // js/mapfeel.js "the finger" (tapGuard: iOS 27 only)
       ["movestart", "move", "moveend", "zoomstart", "zoom", "zoomend", "dragstart", "drag", "dragend", "resize"].forEach(function (t) {
         gl.on(t, function (e) {
           if (self._gl !== gl) return;
@@ -873,7 +873,7 @@
       var m = this._map, pane = m && m.getPane(this._paneName()); if (!pane || !this._icon) return;
       pane.appendChild(this._icon); this._mounted = true; this._setPos(); this._setZ();
     },
-    _unmount: function () { DomUtil.remove(this._icon); this._mounted = false; },
+    _unmount: function () { if (!MBX.held(this)) DomUtil.remove(this._icon); this._mounted = false; },
     _setPos: function (mv) {   // T6 item 7: with the map in steps of 1/8 px while it moves (whole px = the faces shiver: 3 screen px on an iPhone); at rest on a whole SCREEN pixel = sharp
       var p = this._map.latLngToContainerPoint(this._latlng), q = mv ? 8 : W.devicePixelRatio || 1, x = Math.round(p.x * q) / q, y = Math.round(p.y * q) / q, el = this._icon;
       if (el._mx !== x || el._my !== y) { el._mx = x; el._my = y; el.style.transform = "translate3d(" + x + "px," + y + "px,0)"; }
@@ -1252,15 +1252,15 @@
     getVisibleParent: function (m) { var id = stamp(m); if (this._shown[id]) return m; return this._parent[id] || null; },
     refreshClusters: function () { this._run(true); return this; },
     zoomToShowLayer: function (m, cb) { var map = this._map; if (!map) return; map.setView(m.getLatLng(), Math.max(map.getZoom(), 17)); if (cb) setTimeout(cb, 0); },
-    onAdd: function (m) { this._map = m; m.on("zoomend", this._onZoom, this); m.on("moveend", this._onMoveEnd, this); this._run(true); },
-    onRemove: function (m) { m.off("zoomend", this._onZoom, this); m.off("moveend", this._onMoveEnd, this); var self = this;
+    onAdd: function (m) { this._map = m; m.on("zoom", this._live, this); m.on("zoomend", this._onZoom, this); m.on("moveend", this._onMoveEnd, this); this._run(true); },   // _live (the fingers zoom): js/mapfeel.js
+    onRemove: function (m) { m.off("zoom", this._live, this); m.off("zoomend", this._onZoom, this); m.off("moveend", this._onMoveEnd, this); var self = this;
       Object.keys(this._shown).forEach(function (id) { m.removeLayer(self._kids[id]); }); Object.keys(this._clusters).forEach(function (k) { m.removeLayer(self._clusters[k]); }); this._shown = {}; this._clusters = {}; this._parent = {}; this._map = null; },
     _onZoom: function () { if (this._map && Math.abs(this._map.getZoom() - this._z) >= 0.2) this._run(false); },
     _onMoveEnd: function () { this._zt = 0; if (this._map && (this._z == null || Math.abs(this._map.getZoom() - this._z) >= 0.2 || (W.PNTILT && (W.PNTILT.pitched(this._map) || this._tp)))) this._run(false); this._tp = !!(this._map && W.PNTILT && W.PNTILT.pitched(this._map)); },
     _soon: function () { var self = this; if (!this._t) this._t = setTimeout(function () { self._t = 0; self._run(true); }, 0); },
     _run: function (force, zt) {   // zt = the zoom that a tapped bubble flies to: its groups are made NOW, before the flight (js/mapfeel.js); _zt holds it until the map stands still
       var m = this._map; if (!m) return;
-      var t0 = performance.now(), z = (this._zt = zt || this._zt) || m.getZoom(), tp = !!(W.PNTILT && W.PNTILT.pitched(m)), o = this.options, R = typeof o.maxClusterRadius === "function" ? o.maxClusterRadius(z) : o.maxClusterRadius;
+      var t0 = performance.now(), z = (this._zt = zt || this._zt) || m.getZoom(), tp = !!(W.PNTILT && W.PNTILT.pitched(m)), o = this.options, R = typeof o.maxClusterRadius === "function" ? o.maxClusterRadius(z) : o.maxClusterRadius, dz = force || this._z == null ? 0 : z - this._z;
       this._z = z;
       var kids = this.eachLayer ? this.getLayers() : [], cells = {}, groups = [], cs = Math.max(1, R);
       var noCl = o.disableClusteringAtZoom != null && z >= o.disableClusteringAtZoom;
@@ -1284,9 +1284,10 @@
         else { cm = new ClusterMarker(self, g.kids, ll); cm.on("click", function (e) { self.fire("clusterclick", extend({}, e, { layer: cm })); }); }
         clusters[key] = cm; g.kids.forEach(function (k) { parent[stamp(k)] = cm; });
       });
-      Object.keys(this._clusters).forEach(function (k) { if (zt) MBX.bubbleOut(m, self._clusters[k]); else m.removeLayer(self._clusters[k]); });
-      Object.keys(this._shown).forEach(function (id) { if (!shown[id] && self._kids[id]) m.removeLayer(self._kids[id]); else if (!shown[id] && self._shown[id]) m.removeLayer(self._shown[id]); });
-      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon, cl = zt ? "mbx-open" : "mbx-in"; el.style.setProperty("--i", Math.min(7, nIn++)); el.classList.add(cl); el.addEventListener("animationend", function () { el.classList.remove(cl); }, { once: true }); } };   // maplabels: new = fade in; out of a tapped bubble = a small pop, one after the other
+      // T6 S5: zoom in = the bubble goes out, its faces come out of it; zoom out = the faces go towards the new bubble (js/mapfeel.js)
+      Object.keys(this._clusters).forEach(function (k) { var c = self._clusters[k]; if (dz > 0) return MBX.bubbleOut(m, c); if (dz < 0) MBX.join(m, c, parent[stamp(c._kids[0])]); m.removeLayer(c); });
+      Object.keys(this._shown).forEach(function (id) { if (shown[id]) return; var x = self._kids[id] || self._shown[id]; if (dz < 0) MBX.join(m, x, parent[id]); m.removeLayer(x); });
+      var fadeIn = function (x) { m.addLayer(x); if (self._ran && x._icon) { var el = x._icon, cl = dz > 0 ? "mbx-open" : "mbx-in"; el.style.setProperty("--i", Math.min(7, nIn++)); el.classList.add(cl); el.addEventListener("animationend", function () { el.classList.remove(cl); }, { once: true }); } };   // maplabels: new = fade in; zoom in = a small pop, one after the other
       Object.keys(shown).forEach(function (id) { if (!m.hasLayer(shown[id])) fadeIn(shown[id]); }); Object.keys(clusters).forEach(function (k) { if (!m.hasLayer(clusters[k])) fadeIn(clusters[k]); }); this._ran = true;
       this._shown = shown; this._clusters = clusters; this._parent = parent;
       var ms = performance.now() - t0; stats.clusterRuns++; stats.clusterMs += ms; stats.lastCluster = { n: kids.length, groups: groups.length, ms: +ms.toFixed(2) };

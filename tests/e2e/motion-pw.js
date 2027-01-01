@@ -6,12 +6,13 @@
 //   press ÖL! = one squash on one element + one canvas of bubbles; "Ångra" and the store build: no foam at all. Round map buttons grow with a
 //         ring, rows press less. The pins pop with keyframes that an iPhone runs outside the page.
 //   tap   iOS 27: a 6 px wobble is a tap, a 20 px move is a pan, a pinch zooms; Android and iOS 26: as before
+//   pinch two fingers on a bubble: its faces come out while the fingers move, the map follows to the last move, and back again
 // Pictures: env SHOTS=<dir> + part film. Each check is red on the code before 1 Jan 2027.
 const { H, TOKEN, launchOpts } = require("./map3-lib.js");
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), ROOT = process.env.MO_ROOT || "";   // MO_ROOT=<docs dir>: read the files from the disk (a busy machine)
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm" };
-const PORT = process.argv[2] || 8871, PARTS = (process.argv[3] || "cam,pins,tap,press").split(",");
+const PORT = process.argv[2] || 8871, PARTS = (process.argv[3] || "cam,pins,tap,pinch,press").split(",");
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + m + (c && !process.env.MO_LOUD || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 700))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -171,6 +172,27 @@ async function partTap(b) {
   ok("Android: nothing changes (the library sees each move, as before)", s.px3 === true && s.px20 === true && !g, { s, g }); await q.ctx.close();
 }
 
+// two fingers, the first one ON a bubble (that is where a person zooms in). Old code: the bubble stays shut until the fingers let go.
+async function partPinch(b) {
+  const o = await open(b, { z: 13.2 }), p = o.page, cdp = await o.ctx.newCDPSession(p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
+  const at = await p.evaluate(() => { const s = __map.getSize(), c = []; __map.eachLayer((l) => { if (l.getChildCount && l._group && l._mounted) { const q = __map.latLngToContainerPoint(l.getLatLng()); if (q.x > 90 && q.x < 300 && q.y > 260 && q.y < 560) c.push({ l, n: l.getChildCount(), x: q.x, y: q.y }); } });
+    c.sort((a, b) => b.n - a.n); const f = c[0]; if (!f) return null; window.__g = f.l._group; window.__bub = f.l._icon; window.__n = () => ({ faces: Object.keys(__g._shown).length, bubbles: Object.keys(__g._clusters).length, z: +__map.getZoom().toFixed(2) });
+    const r = f.l._icon.querySelector("*") ? [...f.l._icon.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0] : f.l._icon.getBoundingClientRect(); return { n: f.n, x: r.left + r.width / 2, y: r.top + r.height / 2, h: s.y }; });
+  if (!at) { ok("a bubble to pinch", false, at); return o.ctx.close(); }
+  const n = () => p.evaluate(() => __n()), d0 = 60, far = (d) => [[at.x, at.y], [at.x, at.y + d]], a = await n(), seen = [];
+  await touch("touchStart", [far(d0)[0]]); await touch("touchStart", far(d0)); const on = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && __bub.contains(e)); }, [at.x, at.y]);
+  for (let d = 80; d <= 260; d += 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); seen.push(await n()); }
+  const last = seen[seen.length - 1], first = seen.find((q) => q.faces > a.faces), late = first && seen.slice(seen.indexOf(first) + 1), gone = await p.evaluate(() => ({ inPage: __bub.isConnected, hidden: __bub.style.visibility }));
+  ok("two fingers on a bubble: faces come out while the fingers still move (was: when they let go)", on && !!first, { on, n: at.n, a, seen });
+  ok("and the map follows the fingers to the last move, also after the bubble under the finger is gone", !!late && late.length > 2 && late.every((q, i) => !i || q.z > late[i - 1].z) && last.z - a.z > 1.5, { last, gone });
+  await touch("touchEnd", []); await p.waitForTimeout(900); const e = await p.evaluate(() => ({ ...__n(), old: __bub.isConnected, left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
+  ok("fingers up: the same faces stay, nothing of the old bubble is left in the page", e.faces >= last.faces && !e.old && e.left === 0, e);
+  const out = []; await touch("touchStart", [far(260)[0]]); await touch("touchStart", far(260)); for (let d = 245; d >= 60; d -= 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); out.push(await p.evaluate(() => ({ ...__n(), go: document.querySelectorAll(".mbx-join").length }))); }
+  const back = out[out.length - 1]; await touch("touchEnd", []); await p.waitForTimeout(900); const end = await p.evaluate(() => ({ ...__n(), left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
+  ok("fingers together: the faces go into the bubbles while the fingers still move, and no copy stays", back.faces < e.faces && back.bubbles >= 1 && out.some((q) => q.go > 0) && end.left === 0, { e, back, end, go: out.map((q) => q.go) });
+  ok("pinch: no page error", o.errs.length === 0, o.errs); await o.ctx.close();
+}
+
 async function partPress(b) {
   // every frame after the tap: what moves on the button and on the box round it, how many bubble things there are
   const tap = (page, ms) => page.evaluate((ms) => new Promise((res) => {
@@ -200,7 +222,7 @@ async function partPress(b) {
 
 (async () => {
   const b = await chromium.launch(launchOpts());
-  const all = { cam: partCam, pins: partPins, press: partPress, tap: partTap };
+  const all = { cam: partCam, pins: partPins, press: partPress, pinch: partPinch, tap: partTap };
   for (const n of PARTS) if (all[n]) { const t = Date.now(); try { await all[n](b); } catch (e) { ok(n + " ran", false, String(e && e.stack).slice(0, 500)); } console.log("  (" + n + " " + Math.round((Date.now() - t) / 1000) + " s)"); }
   await b.close();
   console.log("SUMMARY pass " + pass + " fail " + fail); process.exit(fail ? 1 : 0);
