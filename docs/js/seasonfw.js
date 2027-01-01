@@ -139,7 +139,8 @@
   function fireworks(opt) {
     if (!S() || !sky() || !sky().ctx() || playing()) return null;
     var f = nightOf(S().clock()) || { pal: "newyear", fig: ["heart", "star"] };
-    return scene(opt && opt.from ? { id: "salute|" + (++nr), show: "salute", pal: f.pal, from: opt.from } : Object.assign({ id: "now|" + Math.floor(S().clock() / SLOT), show: "night", pal: f.pal, fig: f.fig, txt: f.txt }, opt));
+    if (opt && opt.from) { var c = sky().ctx(), k = Math.min(c.w / 390, c.h / 760), q = opt.from; return scene({ id: "salute|" + (++nr), show: "salute", pal: f.pal, from: q, lean: (Math.max(0.3 * c.w, Math.min(0.62 * c.w, q.x)) - q.x) / k, top: (q.y - 195) / k }); }
+    return scene(Object.assign({ id: "now|" + Math.floor(S().clock() / SLOT), show: "night", pal: f.pal, fig: f.fig, txt: f.txt }, opt));
   }
   // a moment for people: "calm" (everybody is home) or "hurra" (own = two colours). → true when it starts
   function show(kind, o) {

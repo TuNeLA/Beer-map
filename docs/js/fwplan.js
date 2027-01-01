@@ -156,8 +156,13 @@
     calm: function (B) { B.add(1.25, "willow", 0, 196, 88, { up: 1.1, x0: 0, n: 1.2, calm: 1, seen: 0.1 }); return { dur: 5.6, fin: 0.9, fout: 1.6, veil: 0.8 }; },
     // 8 s: a person or a group. Four small balls = the Swedish four hurrahs; then one golden crown
     hurra: function (B) { B.fans(0, ["own1", "own2"]); [1.6, 2.6, 3.6, 4.6].forEach(function (t, i) { B.add(t, "peony", [-78, 76, -30, 34][i], [206, 216, 244, 232][i], 56, { up: 1 }); }); B.add(6.1, "willow", 0, 244, 98, { up: 1.2, big: 1 }); return { dur: 9.4, fin: 0.4, fout: 1.4, veil: 0.6 }; },
-    // from the golden year on the lake (a tap): four small rockets
-    salute: function (B) { ["peony", "ring", "chrys", "willow"].forEach(function (k, i) { B.add(0.75 + [0, 0.5, 1.05, 1.9][i], k, [-62, 64, -14, 20][i] + B.j(8), 150 + 60 * B.r(), [50, 52, 58, 66][i], { up: 0.72, x0: [-34, 34, -10, 12][i], y0: 0, seen: 0.05, n: 0.7, calm: 1 }); }); return { dur: 6.6, fin: 0.1, fout: 1, veil: 0 }; },
+    // from the golden year on the lake (a tap): four small rockets. lean = they fly to the free side when the sign stands at the edge
+    // of the screen; top = the highest place under the buttons. A light veil: on the light evening map the colours were pale
+    salute: function (B, o) {
+      var lean = o.lean || 0, top = o.top || 999;
+      ["peony", "ring", "chrys", "willow"].forEach(function (k, i) { B.add(0.75 + [0, 0.5, 1.05, 1.9][i], k, [-62, 64, -14, 20][i] + B.j(8) + lean, Math.max(64, Math.min(top, 150 + 60 * B.r())), [50, 52, 58, 66][i], { up: 0.72, x0: [-34, 34, -10, 12][i], y0: 0, seen: 0.05, n: 0.7, calm: 1 }); });
+      return { dur: 6.6, fin: 0.35, fout: 1.2, veil: 0.75 };
+    },
     // less motion: one still picture (t = 1.15)
     still: function (B) { B.add(0, "chrys", 0, 268, 104, { c: ["gold", "red", "white"] }); B.add(0.12, "peony", -88, 196, 70); B.add(0.05, "ring", 88, 204, 72); return { dur: 6, fin: 0.1, fout: 0.1, veil: 0.7 }; },
     // one shell alone (pictures and tests)

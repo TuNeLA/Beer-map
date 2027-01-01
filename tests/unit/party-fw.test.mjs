@@ -89,3 +89,9 @@ test("fireworks: a night that only the season calendar knows gets a show too", (
   const w2 = load(), old = w2.PNSeason._at; w2.PNSeason._at = (t) => { const s = old(t); s.map.fireworks = true; s.key = "oldny"; return s; };
   const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "newyear"); assert.equal(at("2027-01-14T00:00"), null);
 });
+
+test("fireworks: the small salute stays on the screen when the golden year stands at the edge or high up", () => {
+  const far = plan({ show: "salute", id: "s", lean: 90, top: 110 }), near = plan({ show: "salute", id: "s" });
+  for (const s of far.shells) { assert.ok(s.x >= 90 - 62 - 8 && s.x <= 90 + 64 + 8, String(s.x)); assert.ok(s.y <= 110 && s.y >= 64); assert.ok(Math.abs(s.x0) <= 34, "the rocket still starts at the sign"); }
+  assert.ok(near.shells.every((s) => s.y >= 150 && s.y <= 210)); assert.equal(far.lights.length, 0);
+});
