@@ -5,7 +5,9 @@
    - Christmas: the drawn tree (a symbol that always faces you; 3 twinkle frames) on the best shopping street of the town in
      view; the REAL 3D tree (js/../season/tree.glb, made by scripts/make-tree-glb.mjs) in the tilted view (pitch > 25) in its
      place. Light strings ACROSS that street every 30 m (5 bulbs, 3 twinkle phases). Advent candles (1-4 lit) and the Lucia
-     crown (13 Dec) at the churches. NO hand lists: the streets, churches and parks come from the map tiles that are ALREADY
+     crown (13 Dec) at the churches. 13 January 18:00 (Tjugondag Knut, js/seasoncal.js treeout): the lights are out and the tree lies on
+     the street; a tap throws it out of the picture. Lunar New Year: red lanterns over the same street (js/mapobj.js prisms).
+     Each piece stands only in the countries of its row in js/seasoncal.js (the map tiles say in which country a road is). NO hand lists: the streets, churches and parks come from the map tiles that are ALREADY
      loaded (the Standard style's own vector source, read with querySourceFeatures, as js/barlight.js does), so it works in
      every town at once.
    - Midsummer poles (one damped swing) + flowers in the parks; Valborg fires 18:00 - 01:00 (8 s of flame, then still);
@@ -33,7 +35,9 @@
   function glm() { try { var b = W.BASEMAP; return b && b.isMapbox && b.isMapbox() && b.mapbox() ? b.mapbox().getMapboxMap() : null; } catch (e) { return null; } }
   function allowed() { var s = S(); return !!(s && !s.off() && s.alive()); }
   // does today draw anything on the map? (normal days: no tile reading at all)
-  function needed(m) { var M = cur && cur.map; return !!(M && allowed() && (M.tree || M.lights || M.advent || M.lucia || M.midsummer || M.fire || M.autumn || (m && m.getPitch() > 30))); }
+  function needed(m) { var M = cur && cur.map; return !!(M && allowed() && (M.tree || M.lights || M.treeout || M.lanterns || M.advent || M.lucia || M.midsummer || M.fire || M.autumn || cur.signs.length || (m && m.getPitch() > 30))); }
+  // may this piece stand in the town in view? (js/seasoncal.js `at`: Valborg fires only in Sweden and Finland ...)
+  function ok(k, T) { var M = cur.map; return !!M[k] && W.PNCal.here(M.at[k], cur.env, T.cc); }
   function frag(m) { try { return m.style && m.style.getFragmentStyle ? m.style.getFragmentStyle("basemap") || null : null; } catch (e) { return null; } }
   function before(m) { for (var i = 0; i < BAR_LAYERS.length; i++) if (m.getLayer(BAR_LAYERS[i])) return BAR_LAYERS[i]; return undefined; }
   function kx(lat) { return 111320 * Math.cos(lat * PI / 180); }
@@ -149,6 +153,14 @@
     Object.keys(by).forEach(function (n) { var o = by[n], nb = Object.keys(o.bars).length; o.score = nb * 60 + o.ped * 0.4 + Math.min(o.len, 600) * 0.05; if (o.len > 60 && (!best || o.score > best.score)) best = o; });
     return best;
   }
+  // it stays: a look at the lake loads only a part of the streets, and the tree, the lights and the lanterns jumped to an other street.
+  // The best street read so far within 1 km of the view wins; a later reading must be better to take its place
+  var shops = [];
+  function shop(st, C) {
+    var o = shops.filter(function (x) { return x.ls.some(function (l) { return l.some(function (p) { return dist(p, C) < 1000; }); }); }).sort(function (a, b) { return b.score - a.score; })[0];
+    if (!st || (o && o.score >= st.score)) return o || null;
+    st.key = o && o.name === st.name ? o.key : st.name + shops.length; shops.push(st); return st;
+  }
   // points every `step` metres along the street lines (deduped: the same line comes from several tiles)
   function walk(ls, step, cap) {
     var out = [], seen = {}, used = 0;
@@ -168,13 +180,13 @@
     var x = 0, y = 0, a = 0; for (var i = 0; i < r.length - 1; i++) { var c = r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; a += c; x += (r[i][0] + r[i + 1][0]) * c; y += (r[i][1] + r[i + 1][1]) * c; }
     if (!a) return null; return { p: [x / (3 * a), y / (3 * a)], area: Math.abs(a / 2) * kx(r[0][1]) * 110540 };
   }
-  // read the town once per view (cached by a 0.02° cell): streets, churches, parks
+  // read the town once per view (cached by a 0.02° cell and 500 m): streets, churches, parks
   function readTown(m) {
     var c = m.getCenter(), cell = (Math.round(c.lat * 50) / 50) + "," + (Math.round(c.lng * 50) / 50), z = m.getZoom();
-    if (town && town.cell === cell && (town.z >= 14 || z < 14)) return town;
+    if (town && town.cell === cell && (town.z >= 14 || z < 14) && dist(town.C, [c.lng, c.lat]) < 500) return town;
     var t0 = W.performance.now(), C = [c.lng, c.lat], bars = barsNear(C, 1500);
     var roads = q(m, "road", ["match", ["get", "class"], CLS, true, false]), pois = q(m, "poi_label"), lu = q(m, "landuse");
-    var st = bestStreet(roads, bars);
+    var st = shop(bestStreet(roads, bars), C);
     var ch = [], seen = {};
     pois.forEach(function (f) { var p = f.properties || {}, g = f.geometry; if (!g || g.type !== "Point" || !(p.maki === "religious-christian" || (p.class === "religion" && !p.maki))) return;
       var k = (p.name || "") + g.coordinates[0].toFixed(4); if (seen[k]) return; seen[k] = 1; ch.push({ p: g.coordinates, name: p.name || "", d: dist(g.coordinates, C) }); });
@@ -182,7 +194,8 @@
     var pk = []; seen = {};
     lu.forEach(function (f) { var p = f.properties || {}; if (p.class !== "park" && p.class !== "grass") return; var ce = centroid(f.geometry); if (!ce) return; var k = ce.p[0].toFixed(4) + ce.p[1].toFixed(4); if (seen[k]) return; seen[k] = 1;
       pk.push({ f: f, p: ce.p, area: ce.area, cls: p.class, d: dist(ce.p, C) }); });
-    town = { cell: cell, z: z, st: st, ch: ch.slice(0, 3), parks: pk, bars: bars, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
+    var cc = ""; roads.some(function (f) { cc = (f.properties || {}).iso_3166_1 || ""; return !!cc; });   // the country of the view
+    town = { cell: cell, z: z, cc: cc, st: st, ch: ch.slice(0, 3), parks: pk, bars: bars, C: C, at: Date.now(), n: roads.length + pois.length + lu.length };
     stats.roads = roads.length; stats.churches = ch.length; stats.parks = pk.length; stats.street = st ? st.name : ""; stats.ms = Math.round(W.performance.now() - t0);
     return town;
   }
@@ -192,10 +205,11 @@
     var m = gm; if (!m || !cur) return;
     stats.builds++; lastBuild = Date.now();
     var s = cur, M = s.map, f = [], b = [], w = [], pp = [], mdl = [];
+    if (!cur.map.lanterns && W.PNMapObj) W.PNMapObj.hide("lanterns");
     if (!needed(m) || m.getZoom() < 12.5) { if (feats.length || bulbs.length || wires.length || parks.length) push(m, f, b, w, pp, mdl); return; }
-    var T = readTown(m), bars = T.bars;
+    var T = readTown(m), bars = T.bars, out = ok("treeout", T); if (W.PNMapObj) { W.PNMapObj.country(T.cc); lanterns(m, T); }
     // Christmas: the tree on the shopping street (45 m from every bar), light strings across it
-    if (M.tree && T.st) {
+    if ((ok("tree", T) || out) && T.st) {
       var pts = walk(T.st.ls, 10, 900), best = null, cen = [0, 0], nb = 0, cands = [], R = pinRects(m);
       bars.forEach(function (x) { if (dist(x, T.C) < 600) { cen[0] += x[0]; cen[1] += x[1]; nb++; } }); cen = nb ? [cen[0] / nb, cen[1] / nb] : T.C;
       // on the street itself (open space: the 3D tree is not inside a house)
@@ -204,11 +218,12 @@
       cands.sort(function (a, b2) { return a.sc - b2.sc; });
       // the nearest free spot: its box on screen touches no pin now (the rule), else the nearest one (then it is hidden)
       // the tree keeps its spot in this town (it must not jump on zoom); a new pick only in a new town
-      var tk = T.cell + "|" + T.st.name; if (treeAt[tk]) best = treeAt[tk];
+      var tk = T.st.key; if (treeAt[tk]) best = treeAt[tk];
       for (var ci = 0; ci < Math.min(60, cands.length) && !best; ci++) if (!hit(boxOf(m, F(cands[ci].p, { k: "tree" })), R)) best = cands[ci];
       best = best || cands[0]; if (best && m.getZoom() >= 14.5) treeAt[tk] = best;
-      if (best) { f.push(F(best.p, { k: "tree", img: "ss-tree-0", glow: "#ffcf7a", sk: 1 })); mdl.push(F(best.p, { k: "tree3d" })); stats.tree = best.p; }
-      if (M.lights) walk(T.st.ls, 30, 720).forEach(function (q2, i) {
+      if (best && out) { best = lying(best, cands); if (!thrown()) f.push(F(best.p, { k: "treedown", img: "ss-treedown", sk: 1 })); stats.tree = best.p; }   // Knut: it lies there until somebody throws it out
+      else if (best) { f.push(F(best.p, { k: "tree", img: "ss-tree-0", glow: "#ffcf7a", sk: 1 })); mdl.push(F(best.p, { k: "tree3d" })); stats.tree = best.p; }
+      if (ok("lights", T)) walk(T.st.ls, 30, 720).forEach(function (q2, i) {
         var ax = -q2.dy / kx(q2.p[1]), ay = q2.dx / 110540, ends = [[q2.p[0] + ax * 9.5, q2.p[1] + ay * 9.5], [q2.p[0] - ax * 9.5, q2.p[1] - ay * 9.5]];
         if (!clearOf(q2.p, bars, 22)) return;
         w.push({ type: "Feature", geometry: { type: "LineString", coordinates: ends }, properties: {} });
@@ -216,19 +231,34 @@
       });
     }
     // Advent candles / the Lucia crown at the churches
-    if (M.advent || M.lucia) T.ch.forEach(function (c, i) { if (!clearOf(c.p, bars, 35)) return;
-      f.push(F(c.p, M.lucia ? { k: "lucia", img: "ss-lucia-0", glow: "#ffd27a", sz: 0.95, sk: 2 } : { k: "advent", n: M.advent, img: "ss-adv-" + M.advent + "-0", glow: "#ffd27a", sz: 0.9, sk: 2 })); });
+    var lucia = ok("lucia", T); if (lucia || ok("advent", T)) T.ch.forEach(function (c, i) { if (!clearOf(c.p, bars, 35)) return;
+      f.push(F(c.p, lucia ? { k: "lucia", img: "ss-lucia-0", glow: "#ffd27a", sz: 0.95, sk: 2 } : { k: "advent", n: M.advent, img: "ss-adv-" + M.advent + "-0", glow: "#ffd27a", sz: 0.9, sk: 2 })); });
     // Midsummer poles + flowers; Valborg fires; autumn leaves in the parks
     var big = T.parks.filter(function (p) { return p.area > 1500 && p.d < 1800; }).sort(function (a, b2) { return b2.area - a.area; });
-    if (M.midsummer) big.slice(0, 3).forEach(function (p) { if (clearOf(p.p, bars, 45)) f.push(F(p.p, { k: "pole", img: "ss-pole-0", sz: 1, sk: 3 })); });
-    if (M.fire) big.slice(0, 2).forEach(function (p) { if (clearOf(p.p, bars, 60)) f.push(F(p.p, { k: "fire", img: "ss-fire-0", glow: "#ff8a3a", sz: 1, sk: 3 })); });
-    var pat = M.midsummer ? "ss-pat-flowers" : M.autumn ? "ss-pat-leaves" : "";
+    if (ok("midsummer", T)) big.slice(0, 3).forEach(function (p) { if (clearOf(p.p, bars, 45)) f.push(F(p.p, { k: "pole", img: "ss-pole-0", sz: 1, sk: 3 })); });
+    if (ok("fire", T)) big.slice(0, 2).forEach(function (p) { if (clearOf(p.p, bars, 60)) f.push(F(p.p, { k: "fire", img: "ss-fire-0", glow: "#ff8a3a", sz: 1, sk: 3 })); });
+    var pat = ok("midsummer", T) ? "ss-pat-flowers" : M.autumn ? "ss-pat-leaves" : "";
     if (pat) T.parks.forEach(function (p) { if (p.cls === "park") pp.push({ type: "Feature", geometry: p.f.geometry, properties: { pat: pat } }); });
     // light beams over very full bars (15+ people), tilted view only
     if (m.getPitch() > 30 && W.BARLIGHT && W.BARLIGHT._state) { var lit = W.BARLIGHT._state().lit || [], ids = {}; lit.forEach(function (x) { if (x.lv >= 3) ids[x.id] = 1; });
       bars.forEach(function (x) { if (ids[x[2]]) f.push(F([x[0], x[1]], { k: "beam", img: "ss-beam" })); }); }
     push(m, f, b, w, pp, mdl);
   }
+  // Knut: the tree lies 32 m or more from each restaurant: the dot of a restaurant takes the taps round it, and places come first
+  function lying(best, cands) {
+    var eat = []; try { eat = W.BARS.around(best.p[1], best.p[0], 400).places.map(function (x) { return [x.bar.lng, x.bar.lat]; }); } catch (e) {}
+    function far(q) { return dist(q.p, best.p); }
+    return [best].concat(cands.slice().sort(function (a, b) { return far(a) - far(b); })).filter(function (q) { return far(q) < 360 && clearOf(q.p, eat, 32); })[0] || best;
+  }
+  // Lunar New Year: strings of three red lanterns across the shopping street, 22 m from every bar. Zoomed out they are bigger and fewer
+  function lanterns(m, T) {
+    var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st) { W.PNMapObj.hide("lanterns"); return; }
+    var P = walk(T.st.ls, 30 * k, 900).filter(function (q) { return clearOf(q.p, T.bars, 22); }).map(function (q) { return { p: q.p, a: Math.atan2(q.dy, q.dx) * 180 / PI + 90 }; });
+    var key = [T.st.key, Math.round(T.st.score), k].join("|"); if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
+    W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, warm: 1, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });
+  }
+  var lanternKey = "";
+  function thrown() { try { return W.localStorage.getItem("pn.knut") === String(cur.p.y); } catch (e) { return false; } }   // the tree is out (this phone, this year)
   function F(p, props) { return { type: "Feature", geometry: { type: "Point", coordinates: p }, properties: props }; }
   function push(m, f, b, w, pp, mdl) {
     feats = f; bulbs = b; wires = w; parks = pp;
@@ -243,6 +273,7 @@
     var k = {}; f.forEach(function (x) { k[x.properties.k + (x.properties.n || "")] = x.properties; });
     if (k.tree) for (var i = 0; i < 3; i++) img(m, "ss-tree-" + i, "tree", 100, 132, { f: i });
     Object.keys(k).forEach(function (n) { if (/^advent/.test(n)) for (var i2 = 0; i2 < 3; i2++) img(m, "ss-adv-" + k[n].n + "-" + i2, "advent", 74, 84, { n: k[n].n, f: i2 }); });
+    if (k.treedown) img(m, "ss-treedown", "treedown", 140, 74, {});
     if (k.lucia) for (i = 0; i < 3; i++) img(m, "ss-lucia-" + i, "lucia", 84, 76, { f: i });
     if (k.pole) for (i = 0; i < 9; i++) img(m, "ss-pole-" + i, "pole", 72, 124, { sw: (i - 4) * 3 });
     if (k.fire) for (i = 0; i < 12; i++) img(m, "ss-fire-" + i, "fire", 92, 112, { t: i / 12 * 2 });
@@ -259,7 +290,7 @@
       c.querySelectorAll(".leaflet-marker-icon").forEach(function (el) { if (el.offsetParent === null) return; var r = el.getBoundingClientRect(); if (r.width > 2 && r.width < 200) out.push([r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top]); }); } catch (e) {}
     return out;
   }
-  var SIZE = { tree: [100, 132], advent: [74, 84], lucia: [84, 76], pole: [72, 124], fire: [92, 112] };
+  var SIZE = { tree: [100, 132], treedown: [140, 74], advent: [74, 84], lucia: [84, 76], pole: [72, 124], fire: [92, 112] };
   function iconK(z) { var s = [[13, 0.32], [15, 0.55], [17, 0.9], [19, 1.3]]; for (var i = 1; i < s.length; i++) if (z <= s[i][0]) return s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (z - s[i - 1][0]) / (s[i][0] - s[i - 1][0]); return 1.3; }
   function hit(a, R) { for (var i = 0; i < R.length; i++) { var r = R[i]; if (a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1]) return true; } return false; }
   // the screen box of each piece (anchor bottom centre) against every pin box → h = 1 (hidden)
@@ -352,11 +383,13 @@
     palette(m, cur); need(400); return true;
   }
   function onSeason(s) {
-    var g2 = [s.key, s.map.advent, s.map.lucia, s.map.fire, s.map.fireworks, s.wx && s.wx.fallen, allowed()].join("|");
+    var g2 = [s.key, s.map.advent, s.map.lucia, s.map.fire, s.map.fireworks, s.wx && s.wx.fallen, allowed(),
+      s.map.treeout, s.map.lanterns, s.map.tree, s.map.autumn, s.map.spring, s.signs.length].join("|");
     cur = s; if (g2 === sig) return; sig = g2;
     if (gm) { if (s.map.tree && allowed()) model(gm); palette(gm, s); W.clearTimeout(animT); animT = 0; need(100); }
   }
   W.PNSeasonMap = {
+    rebuild: function (k) { if (k && gm) { feats = feats.filter(function (x) { return x.properties.k !== k; }); cull(gm); } need(50); },   // js/seasoncard.js: piece k (the tree) flies out now: it leaves the map at once
     init: function (api) {
       map = api && api.map; if (!S()) return;
       cur = S().now(); S().on(onSeason);

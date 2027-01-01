@@ -3230,7 +3230,17 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - **CSP**: `script-src` has `'wasm-unsafe-eval'` (WebAssembly only, no eval of text) for the roof generator in the map's worker.
 - Debug: `MAP3D._stats()` (lm, mbHid, roofsOn, roofs), `HOUSES3D._state()`.
 
-## ✨ YEARSIGN · the golden year on the lake, 1-3 January (owner 1 Jan 2027; client only)
-- `js/yearsign.js` (`window.PNYearSign`) + `docs/season/digits.json`. Finds the nearest free water (then park) within 1.5 km of the bars in the loaded map tiles and lays the year
-  there as lying prisms. Tap = one bounce, one text, a small salute (`PNSkyFx.fireworks({ from })`). Seasons off or reduced motion: none / still. Nothing is sent or stored.
-- New Year's Day: the whole of 1 January has the New Year look; fireworks 00-03 and 17-24 (the evening show at most once per 45 minutes). Tests: seasons, yearsign, yearsign-map-pw.
+## SEASONS · one calendar, signs on the lake, the holiday card (owner 1 Jan 2027; client only, nothing is sent)
+- `js/seasoncal.js` (`window.PNCal`): ONE table `ROWS` of all days. A row = a window (day rule + hour), who (`who`: countries by time zone `:` languages), where on the map (`at`), and what:
+  `look` [hat, colour, mark], `map` flags, `sign`, `card`, `mid` (countdown). Time = the wall clock of the PHONE (no real zone = Stockholm). `PNCal.at(ms, me)` = the state, `signs`, `here`, `midnight`.
+  A new year of the Lunar New Year = one line in `MOON`, by hand, together with the picture of its animal. New row = new line in `tests/unit/seasoncal.test.mjs`.
+- `js/seasonclock.js` (`PNSeason`): live state + weather. The weather of `olnu.ute.wx` counts at once after a start: sky 75 min, snow on the ground 12 h, never of an other 0.1 degree cell (`UTE.cell()`).
+  Test hook on test builds: `?date=`, `?season=`, `?tz=Asia/Seoul`, `?langs=ko,en`, `?wx=`.
+- `js/mapobj.js` (`window.PNMapObj`) + `docs/season/obj/*.json` (made by `scripts/objs.py`) + `docs/season/digits.json`: prisms (fill-extrusion, slot "middle": bars and people are above). Signs 80-445 m wide on
+  the nearest free water, then in a park, never on houses; 130 m beside and 90 m over or under each bar. Each town keeps its own place. Also lanterns across the shopping street and a mirror ball at the
+  fullest bar (15+ people). It is THE tap router of decorations (after `glmap.js`, `_olnuGl`): one tap = one text. Motion ends after 40 s; reduced motion = still; Levande karta off = nothing.
+- `js/seasoncard.js` (`window.PNHoliday`): the card of the day (at most one a day, `localStorage pn.hol`, through `PN.popq` as a tip, waits 10 min) and its sheet: picture, lines, greetings with their own letters, share.
+  Knut: `pn.knut` = the year in which this phone threw the tree out.
+- `js/seasonshow.js` (`window.PNSeasonShow`): two quiet moments in the sky (`PNSky`), once a day (`localStorage pn.show`): the first star over the star on the lake at real dusk (5-7 January), paper lanterns on the Lantern Festival.
+- `js/nycount.js`: countdown to the next `mid` of this phone. `js/seasonfw.js` starts the fireworks from `map.fireworks`.
+- Rules: no drink in a holiday text, no flag, no cross, no letter that nobody checked. Tests: seasoncal, seasonwx, seasoncard, seasons, mapobj (unit); seasoncard, seasons, btndress (browser); mapobj-map (real map).

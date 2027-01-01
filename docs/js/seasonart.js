@@ -292,6 +292,35 @@
       g.fillStyle = lg(g, r, r, -r, -r, [[0, c[0]], [0.5, c[1]], [1, c[2]]]); circ(g, 0, 0, r * 0.72); g.fill();
       g.fillStyle = o.silver ? "#c8202a" : "#7a1a12"; star(g, 0, r * 0.03, 5, r * 0.36, r * 0.15, -PI / 2); g.fill();
     },
+    // the marks of January and February (js/seasoncal.js): the star of the star singers, the straw goat, the lantern, the semla, the heart
+    paperstar: function (g, s) {
+      var i, a, q = function (r, t) { return [Math.sin(t) * r * s, -Math.cos(t) * r * s]; };
+      for (i = 0; i < 16; i++) { var k = i < 8 ? i * 2 + 1 : (i - 8) * 2, n = Math.floor(k / 2) % 8; if (i < 8 ? n % 2 === 0 : n % 2 === 1) continue; a = n * PI / 4; [-1, 1].forEach(function (d) { var t = q(n % 2 ? 0.36 : 0.48, a), v = q(0.17, a + d * PI / 8);
+        g.fillStyle = n % 2 ? (d < 0 ? "#ff6a55" : "#b81f2b") : (d < 0 ? "#ffdd6a" : "#e0941a"); g.beginPath(); g.moveTo(0, 0); g.lineTo(t[0], t[1]); g.lineTo(v[0], v[1]); g.closePath(); g.fill(); }); }
+      g.fillStyle = "#1f6b3f"; circ(g, 0, 0, s * 0.13); g.fill(); g.fillStyle = "#fff8dc"; star(g, 0, 0, 4, s * 0.11, s * 0.04, -PI / 2); g.fill();
+    },
+    horns: function (g, s) {
+      var k = s / 100; g.save(); g.scale(k, k); g.lineCap = "round";
+      [-1, 1].forEach(function (d) { g.save(); g.scale(d, 1); g.strokeStyle = "#8a5a14"; g.lineWidth = 17; g.beginPath(); g.moveTo(9, 34); g.bezierCurveTo(40, 14, 42, -34, 14, -36); g.stroke(); g.strokeStyle = "#f2c860"; g.lineWidth = 12; g.stroke();
+        g.strokeStyle = "#d8202c"; g.lineWidth = 7; g.beginPath(); g.lineCap = "butt"; g.moveTo(25, -10); g.lineTo(41, -12); g.moveTo(22, 10); g.lineTo(37, 17); g.stroke(); g.restore(); });
+      g.restore();
+    },
+    redlantern: function (g, s) {
+      var k = s / 100; g.save(); g.scale(k, k);
+      g.fillStyle = "#ffc93c"; g.fillRect(-2, -48, 4, 10); g.fillRect(-15, -39, 30, 8); g.fillRect(-15, 22, 30, 8); g.fillRect(-1.5, 28, 3, 18); g.fillRect(-7, 30, 2.4, 13); g.fillRect(4.6, 30, 2.4, 13);
+      g.fillStyle = rg(g, -8, -10, 46, [[0, "#ffb08a"], [0.3, "#ff4a35"], [1, "#a80f0c"]]); g.beginPath(); g.ellipse(0, -4, 38, 29, 0, 0, TAU); g.fill();
+      g.strokeStyle = "rgba(255,214,110,.85)"; g.lineWidth = 2.4; [14, 28].forEach(function (w) { g.beginPath(); g.ellipse(0, -4, w, 29, 0, 0, TAU); g.stroke(); });
+      g.restore();
+    },
+    semla: function (g, s) {
+      var k = s / 100; g.save(); g.scale(k, k);
+      g.fillStyle = lg(g, 0, 6, 0, 42, [[0, "#d99a50"], [1, "#8f5a1e"]]); g.beginPath(); g.moveTo(-42, 12); g.quadraticCurveTo(-42, 42, 0, 42); g.quadraticCurveTo(42, 42, 42, 12); g.closePath(); g.fill();
+      g.fillStyle = "#fff8ea"; [[-34, 4, 11], [-18, 0, 13], [0, -2, 14], [18, 0, 13], [34, 4, 11]].forEach(function (c) { circ(g, c[0], c[1], c[2]); g.fill(); });
+      g.fillStyle = lg(g, 0, -44, 0, -8, [[0, "#d99a50"], [1, "#9a5f22"]]); g.beginPath(); g.moveTo(-26, -10); g.quadraticCurveTo(-26, -42, 2, -42); g.quadraticCurveTo(28, -42, 28, -10); g.quadraticCurveTo(0, -2, -26, -10); g.fill();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(1, -33, 17, 8, 0, 0, TAU); g.fill();
+      g.restore();
+    },
+    heart: function (g, s) { g.fillStyle = lg(g, 0, -s * 0.45, 0, s * 0.45, [[0, "#ff8fb0"], [0.5, "#ff3b78"], [1, "#b8124e"]]); heartPath(g, s * 1.06, s * 0.98); g.fill(); g.fillStyle = "rgba(255,255,255,.75)"; g.beginPath(); g.ellipse(-s * 0.2, -s * 0.2, s * 0.09, s * 0.06, -0.7, 0, TAU); g.fill(); },
     wreath: function (g, s) {   // the Midsummer wreath: leaves + small flowers in a ring (seen a little from the side)
       var r = s * 0.4;
       g.save(); g.scale(1, 0.45);
@@ -311,7 +340,7 @@
     // the Christmas tree: 4 tiers with snow on the edges, balls, a light string, a glowing star, gifts. f = twinkle frame 0-2
     tree: function (g, w, h, o) {
       var f = o.f || 0, cx = w / 2, base = h - 14, top = 22;
-      g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(cx, h - 7, w * 0.36, 6, 0, 0, TAU); g.fill();
+      if (!o.bare) { g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(cx, h - 7, w * 0.36, 6, 0, 0, TAU); g.fill(); }
       g.fillStyle = "#5a3416"; g.fillRect(cx - 6, base - 16, 12, 16);
       var tiers = [[0.0, 0.3, 0.18], [0.22, 0.52, 0.3], [0.45, 0.75, 0.4], [0.68, 1.0, 0.48]];
       tiers.forEach(function (t, i) {
@@ -324,6 +353,7 @@
         g.beginPath(); g.moveTo(cx - hw, y1); for (k = 0; k <= 6; k++) g.quadraticCurveTo(cx - hw + (k + 0.5) * hw / 3.5, y1 + 5, cx - hw + (k + 1) * hw / 3.5, y1);
         g.lineTo(cx + hw * 0.92, y1 - 3); for (k = 6; k >= 0; k--) g.quadraticCurveTo(cx - hw + (k + 0.5) * hw / 3.5, y1 + 1.5, cx - hw + k * hw / 3.5 + 1, y1 - 3); g.closePath(); g.fill();
       });
+      if (o.bare) { [[cx - 20, base - 24, "#e63946"], [cx + 12, base - 46, "#ffd166"]].forEach(function (b) { g.fillStyle = rg(g, b[0] - 1.5, b[1] - 1.5, 5, [[0, "#ffffff"], [0.35, b[2]], [1, "rgba(0,0,0,.5)"]]); circ(g, b[0], b[1], 4.2); g.fill(); }); return; }   // Knut: plundered, no lights, no gifts
       // the light string (warm dots on a curve per tier) and the balls
       var L = [], B = [];
       tiers.forEach(function (t, i) { var y1 = top + (base - 14 - top) * t[1], hw = w * t[2]; for (var k = 0; k < 4 + i; k++) { var u = (k + 0.5) / (4 + i); L.push([cx - hw * 0.85 + u * hw * 1.7, y1 - 9 - Math.sin(u * PI) * 6]); }
@@ -337,6 +367,15 @@
       // gifts
       [[cx - 26, "#d62839", "#ffd166"], [cx + 14, "#2a9d8f", "#ffffff"], [cx - 6, "#4361ee", "#ffd166"]].forEach(function (q, i) { var bw = i === 2 ? 12 : 16, bh = i === 2 ? 10 : 13, x = q[0], y = base - bh + 2 + (i === 2 ? 4 : 0);
         g.fillStyle = q[1]; g.fillRect(x, y, bw, bh); g.fillStyle = q[2]; g.fillRect(x + bw / 2 - 1.5, y, 3, bh); g.fillRect(x, y + bh / 2 - 1.5, bw, 3); });
+    },
+    // Tjugondag Knut (13 January 18:00): the same tree lies in the snow on the street, the star fell off, needles all round
+    treedown: function (g, w, h) {
+      g.fillStyle = "rgba(0,0,0,.26)"; g.beginPath(); g.ellipse(w / 2, h - 12, w * 0.46, 10, 0, 0, TAU); g.fill();
+      g.fillStyle = "rgba(235,242,255,.92)"; g.beginPath(); g.ellipse(w / 2, h - 15, w * 0.44, 9, 0, 0, TAU); g.fill();
+      g.save(); g.translate(107, h - 88); g.rotate(1.36); g.scale(0.93, 0.93); MAP.tree(g, 84, 122, { bare: 1, f: 0 }); g.restore();
+      var N = [[20, 6], [34, 9], [52, 5], [70, 8], [86, 5], [104, 8], [118, 11], [126, 14], [44, 13], [78, 13], [96, 14], [60, 15]];
+      g.strokeStyle = "#2f8f44"; g.lineWidth = 1.6; g.lineCap = "round"; N.forEach(function (q, i) { var x = q[0], y = h - q[1], a = i * 1.7; g.beginPath(); g.moveTo(x - 3 * Math.cos(a), y - 1.4 * Math.sin(a)); g.lineTo(x + 3 * Math.cos(a), y + 1.4 * Math.sin(a)); g.stroke(); });
+      star(g, w - 15, h - 16, 5, 9, 3.8, -PI / 2 + 0.35); g.fillStyle = lg(g, 0, h - 26, 0, h - 6, [[0, "#fff6c0"], [1, "#ffb81c"]]); g.fill(); g.strokeStyle = "#a86a00"; g.lineWidth = 1; g.stroke();
     },
     // the Advent candlestick (brass, 4 candles, the first one the shortest; n lit), f = flame frame
     advent: function (g, w, h, o) {

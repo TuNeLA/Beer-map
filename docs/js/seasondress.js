@@ -30,7 +30,7 @@
   // Safe zones (measured at 390 and 360 px): Annat's 50 px circle is centred near (-61, -75) r 24-26 (or mirrored);
   // the label starts at y = -3; the GLÖGG mug spans x -15..15 from y = -32. Brims end above y = -30 at x = +-36.
   var BOX = { santa: [-62, -122, 124, 100], party: [-62, -130, 124, 108], cap: [-62, -96, 124, 74], leaves: [-62, -96, 124, 74],
-    crown: [-62, -78, 124, 62], beanie: [-62, -112, 124, 90], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112] };
+    crown: [-62, -78, 124, 62], star: [-62, -124, 124, 102], goat: [-62, -118, 124, 96], lion: [-62, -124, 124, 102], pouch: [-62, -112, 124, 90], semla: [-62, -112, 124, 90], hearts: [-62, -108, 124, 86], beanie: [-62, -112, 124, 90], frost: [-62, -62, 124, 124], fl: [-62, -130, 124, 112] };
   // a point on the circle of radius r, a degrees from the top (clockwise): [x, y]
   function pt(r, a) { var t = a * Math.PI / 180; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; }
   // an arc of radius r from -a to +a over the top (left to right)
@@ -82,12 +82,82 @@
   // the GLÖGG mug or Annat: all above y = -44 and inside |x| < 27.
   var FLAKES = { beanie: [[-14, -80, 10, 12], [15, -72, 8, -10]], santa: [[-16, -74, 11, 10], [10, -92, 8.5, -8]],
     party: [[-5, -68, 8, 15], [6, -93, 6.5, -10]], cap: [[-26, -46, 7, 12], [26, -46, 7, -12]],
-    crown: [[-20, -58, 7, 10], [26, -55, 7, -14]], leaves: [[-13, -59, 8, 12], [14, -64, 7, -10]] };
+    crown: [[-20, -58, 7, 10], [26, -55, 7, -14]], leaves: [[-13, -59, 8, 12], [14, -64, 7, -10]],
+    star: [[-25, -62, 7, 12], [25, -60, 7, -10]], goat: [[-14, -60, 7, 12], [14, -62, 7, -10]], lion: [[-26, -50, 7, 12], [26, -50, 7, -10]], pouch: [[-16, -82, 7, 12], [18, -52, 7, -10]], semla: [[-25, -60, 7, 12], [25, -62, 7, -10]], hearts: [[-16, -54, 6, 12], [16, -54, 6, -10]] };
   function flakesSvg(kind, rim) {
     var o = "";
     if (rim) o = flake(46, -27, 8, 20) + flake(-46, -26, 8, -15);   // on the rim, outside the label box
     else (FLAKES[kind] || []).forEach(function (f) { o += flake(f[0], f[1], f[2], f[3]); });
     return '<svg viewBox="' + BOX.fl.join(" ") + '" aria-hidden="true"><g class="ss-g">' + o + "</g></svg>";
+  }
+  /* ---------- the feasts of January and February (1 Jan 2027, ops R3-seasons.md): a hat = ONE clear thing of that feast, never a flag, a
+     cross or a letter ---------- */
+  function wrap(box, defs, sh, body) { return '<svg viewBox="' + BOX[box].join(" ") + '" aria-hidden="true"><defs>' + BLUR + defs + "</defs>" + sh + '<g class="ss-g">' + body + "</g></svg>"; }
+  function grad(id, c, v) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (v ? 0 : 1) + '" y2="1">' + c.map(function (x, i) { return '<stop offset="' + (i / (c.length - 1)).toFixed(2) + '" stop-color="' + x + '"/>'; }).join("") + "</linearGradient>"; }
+  function P(d, fill, more) { return '<path d="' + d + '" fill="' + fill + '"' + (more ? " " + more : "") + "/>"; }
+  function ln(d, c, w, more) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (more ? " " + more : "") + "/>"; }
+  function dot(x, y, r, c) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'; }
+  function two(f) { return f(-1) + f(1); }   // the same piece left and right
+  // folded paper: n rays round (x, y), each cut in a light and a dark half. R = tip, r = valley, rot = degrees from the top
+  function rays(n, x, y, R, r, rot, a, b) {
+    var o = "", i, q = function (k, t) { t = t * Math.PI / 180; return (x + k * Math.sin(t)).toFixed(1) + " " + (y - k * Math.cos(t)).toFixed(1); };
+    for (i = 0; i < n; i++) { var t = rot + i * 360 / n; o += P("M" + x + " " + y + "L" + q(r, t - 180 / n) + "L" + q(R, t) + "Z", a) + P("M" + x + " " + y + "L" + q(R, t) + "L" + q(r, t + 180 / n) + "Z", b); }
+    return o;
+  }
+  // the star of the star singers (Epiphany, Orthodox Christmas): the button is a green Christmas ball with a gold cap, the star stands on it
+  function starSvg() {
+    var tips = "", ribs = "", i, t, y = -90; for (i = 0; i < 8; i++) { t = i * Math.PI / 4; var R = i % 2 ? 22.5 : 30; tips += dot((R * Math.sin(t)).toFixed(1), (y - R * Math.cos(t)).toFixed(1), i % 2 ? 2.2 : 2.7, i % 2 ? "#3fb35c" : "#ffffff"); }
+    for (i = -2; i <= 2; i++) ribs += ln("M" + i * 5.4 + " -46.5L" + i * 4.3 + " -56.5", i < 1 ? "#fff6cf" : "#a8741a", 1.5, 'opacity=".8"');
+    return wrap("star", grad("ss-stc", ["#b97c14", "#ffe9a0", "#e0a52e", "#8a5a0c"]) + '<radialGradient id="ss-stg"><stop offset=".3" stop-color="#ffd66e" stop-opacity=".55"/><stop offset="1" stop-color="#ffd66e" stop-opacity="0"/></radialGradient>', shade(46, 27, 6),
+      two(function (k) { return ln("M0 -58C" + k * 10 + " -57 " + k * 18 + " -52 " + k * 27 + " -41", k < 0 ? "#d8202c" : "#2f9a4c", 6) + ln("M" + k * 4 + " -59C" + k * 11 + " -57.4 " + k * 18 + " -53 " + k * 26 + " -43.5", k < 0 ? "#ff9a8f" : "#7fdc98", 1.3); }) +
+      ln("M0 -54V-70", "#8a5a2b", 5) + ln("M-1.2 -58V-66", "#d9a05a", 1.3) + P("M-15 -45.5L-11.5 -58C-4 -60.6 4 -60.6 11.5 -58L15 -45.5C5 -48.6 -5 -48.6 -15 -45.5Z", "url(#ss-stc)", 'class="ss-brim" stroke="#7a4a08" stroke-width="1" stroke-linejoin="round"') + ribs +
+      '<circle cx="0" cy="' + y + '" r="36" fill="url(#ss-stg)"/><g class="ss-turn"><g stroke="#5a2c00" stroke-width="1.7" stroke-linejoin="round">' + rays(4, 0, y, 22, 12, 45, "#ff6a55", "#b81f2b") + rays(4, 0, y, 30, 11.5, 0, "#ffdd6a", "#e0941a") + "</g>" +
+      rays(4, 0, y, 22, 12, 45, "#ff6a55", "#b81f2b") + rays(4, 0, y, 30, 11.5, 0, "#ffdd6a", "#e0941a") + tips + '<circle cx="0" cy="' + y + '" r="10.4" fill="#1f6b3f" stroke="#e0262f" stroke-width="2.6"/>' + rays(8, 0, y, 8.2, 3.3, 0, "#fff8dc", "#ffe9a8") + "</g>");
+  }
+  // the straw goat (Tjugondag Knut): two big horns with red bands, straw ears, a tuft, a straw rope round the head
+  function goatSvg() {
+    var horn = "M-21 -47C-37 -62 -41 -88 -24 -104C-14 -113 -2 -110 -1 -101C0 -94 -8 -91 -11 -95C-9 -99 -14 -101 -18 -95C-26 -84 -21 -64 -8 -50Z", o = "", i, a;
+    o += two(function (k) { return '<g transform="scale(' + -k * 0.8 + ' 1)">' + P("M-34 -44C-44 -51 -53 -51 -57 -45C-52 -38 -44 -35 -35 -37Z", "url(#ss-gs)", 'stroke="#8a5a14" stroke-width="1"') + ln("M-38 -42C-44 -45 -49 -46 -53 -45", "#b98a2e", 1) + P(horn, "url(#ss-gs)", 'stroke="#8a5a14" stroke-width="1.1" stroke-linejoin="round"') +
+      '<g clip-path="url(#ss-gc)">' + ln("M-25 -50C-36 -66 -36 -88 -21 -102", "#b98a2e", 0.9) + ln("M-19 -49C-31 -66 -31 -88 -17 -100", "#fff2b8", 1.1) +
+      [["M-34 -58L-12 -62"], ["M-40 -75L-20 -74"], ["M-36 -96L-18 -85"]].map(function (b) { return ln(b[0], "#c8202c", 5, 'stroke-linecap="butt"') + ln(b[0], "#ff8a8a", 1.2); }).join("") + "</g></g>"; });
+    for (i = 0; i < 9; i++) { a = (i - 4) * 11 * Math.PI / 180; var L = 24 - Math.abs(i - 4) * 2.4; o += ln("M" + ((i - 4) * 1.5).toFixed(1) + " -50L" + (Math.sin(a) * L + (i - 4) * 1.2).toFixed(1) + " " + (-50 - Math.cos(a) * L).toFixed(1), i % 2 ? "#f6dc92" : "#dba63f", 2.2); }
+    o += '<path class="ss-brim" d="' + arc(52, 35) + '" stroke="url(#ss-gr)" stroke-width="9" fill="none" stroke-linecap="round"/>' + ln(arc(52, 34), "#8a5a14", 7.5, 'stroke-linecap="butt" stroke-dasharray="1.1 4.4" opacity=".75"') + ln(arc(55.4, 33), "#fff2b8", 1.2);
+    o += P("M0 -52L-9 -57.5V-46.5ZM0 -52L9 -57.5V-46.5Z", "#d8202c", 'stroke="#8f1119" stroke-width=".8" stroke-linejoin="round"') + dot(0, -52, 2.8, "#ff6a55");
+    return wrap("goat", grad("ss-gs", ["#fbe7a8", "#e6b84e", "#a8731f"]) + grad("ss-gr", ["#e6b84e", "#f6dc92", "#c98a2c"]) + '<clipPath id="ss-gc"><path d="' + horn + '"/></clipPath>', shade(45.5, 34, 6), o);
+  }
+  // the dancing lion (Lunar New Year): the whole button is its head: fur, big eyes, a horn, a mirror on the forehead
+  function lionSvg() {
+    var fur = "", i, q; for (i = -5; i <= 5; i++) { q = pt(52.5, i * 8.6); fur += dot(q[0], q[1], 6.6, i % 2 ? "#ffffff" : "#ffe7bd"); }
+    return wrap("lion", grad("ss-li", ["#ff7a4d", "#d3231a", "#8a0d08"], 1) + grad("ss-lh", ["#fff0a8", "#ffb92e"], 1), shade(45.5, 44, 6),
+      two(function (k) { return '<g class="ss-ear"><g transform="rotate(' + k * 20 + " " + k * 22.5 + ' -77)"><ellipse cx="' + k * 22.5 + '" cy="-81.5" rx="6" ry="9.4" fill="#d3231a" stroke="#7a0c07" stroke-width="1"/><ellipse cx="' + k * 22.5 + '" cy="-80.5" rx="3" ry="5.6" fill="#ffd9c2"/></g></g>'; }) +
+      P("M-31 -43C-34 -74 -19 -95 0 -97C19 -95 34 -74 31 -43Z", "url(#ss-li)", 'stroke="#7a0c07" stroke-width="1.1"') + ln("M-24 -74C-18 -88 -9 -92 -3 -93", "#ffb39a", 2.4, 'opacity=".7"') +
+      P("M-6 -93C-5 -106 -2 -113 0 -117C2 -113 5 -106 6 -93Z", "url(#ss-lh)", 'stroke="#a86a00" stroke-width=".9"') + dot(0, -117, 4, "#ffffff") + dot(0, -117, 2.4, "#ff6a55") +
+      two(function (k) { return dot(k * 14.5, -94, 4.4, k < 0 ? "#3fb59a" : "#ffc93c") + ln("M" + k * 5 + " -70C" + k * 9 + " -77 " + k * 20 + " -77 " + k * 25 + " -67", "#ffc93c", 3.4) + ln("M" + k * 6 + " -71.5C" + k * 10 + " -78 " + k * 19 + " -78.5 " + k * 24 + " -69.5", "#fff2b8", 1); }) +
+      dot(0, -80, 5.4, "#ffc93c") + dot(0, -80, 3.6, "#dff2ff") + ln("M-1.6 -81.4L1 -78.8", "#ffffff", 1.1) +
+      '<g class="ss-eyes">' + two(function (k) { return '<ellipse cx="' + k * 14.6 + '" cy="-62" rx="8.8" ry="8.4" fill="#ffffff" stroke="#7a0c07" stroke-width="1"/>' + dot(k * 13.6, -61, 4.9, "#1a1210") + dot(k * 13.6 - 1.6, -63, 1.7, "#ffffff"); }) + "</g>" +
+      fur + '<path class="ss-brim" d="' + arc(50, 43) + '" stroke="#f2b632" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1 5.4"/>');
+  }
+  // Seollal (Korea): the cloth pouch for the New Year money, in bright hanbok colours. No lion, no lanterns there
+  function pouchSvg() {
+    return wrap("pouch", grad("ss-po", ["#f0506a", "#c8263a", "#8a1226"], 1), shade(45.5, 26, 6),
+      P("M-23 -72C-34 -60 -33 -46 -24 -43C-8 -48 8 -48 24 -43C33 -46 34 -60 23 -72Z", "url(#ss-po)", 'stroke="#6e0c1c" stroke-width="1.1" stroke-linejoin="round"') + P("M-29 -61C-10 -66 10 -66 29 -61L30.5 -54C10 -59 -10 -59 -30.5 -54Z", "#2f9a6a") + ln("M-28 -60.5C-10 -65.5 10 -65.5 28 -60.5", "#8fe0bd", 1) +
+      P("M-23 -72C-27 -84 -21 -95 -14 -92C-10 -98 -4 -98 0 -93C4 -98 10 -98 14 -92C21 -95 27 -84 23 -72C8 -76 -8 -76 -23 -72Z", "#ff9ab0", 'stroke="#6e0c1c" stroke-width="1.1" stroke-linejoin="round"') + two(function (k) { return ln("M" + k * 8 + " -75L" + k * 10 + " -89", "#c8405c", 1.2); }) + ln("M0 -76V-91", "#c8405c", 1.2) +
+      ln("M-23 -72C-8 -76.5 8 -76.5 23 -72", "#ffc93c", 3.4) + two(function (k) { return ln("M" + k * 21 + " -72C" + k * 28 + " -71 " + k * 30 + " -66 " + k * 32 + " -58", "#ffc93c", 2) + dot(k * 32, -57, 2.8, "#ffe08a") + ln("M" + k * 32 + " -54V-45M" + (k * 32 - 2.2) + " -54L" + (k * 32 - 3) + " -46M" + (k * 32 + 2.2) + " -54L" + (k * 32 + 3) + " -46", "#ffc93c", 1.3); }) +
+      rays(8, 0, -51.5, 4.6, 2.2, 0, "#ffe9a8", "#ffc93c"));
+  }
+  // Fettisdagen: the button wears a semla: bun, cream, the lid with sugar
+  function semlaSvg() {
+    var c = "", i, q; for (i = -4; i <= 4; i++) { q = pt(61, i * 8.4); c += dot(q[0], q[1] + Math.abs(i) * 0.6, 8.6, "#fff8ea"); } for (i = -3; i <= 3; i++) { q = pt(64, i * 9.6); c += ln("M" + (q[0] - 4) + " " + (q[1] + 1).toFixed(1) + "q4 4 8 0", "#e3cfa8", 1.3); }
+    var sug = [[-14, -79], [-7, -86], [1, -83], [8, -88], [14, -80], [-1, -91], [-19, -75], [20, -75], [5, -78], [-8, -77], [12, -85], [-13, -85]].map(function (k) { return dot(k[0], k[1], 1.5, "#ffffff"); }).join("");
+    return wrap("semla", grad("ss-se", ["#e0a258", "#b87430", "#7d4a18"], 1) + grad("ss-sb", ["#d99a50", "#a8682a"], 1), shade(45.5, 38, 6),
+      '<path class="ss-brim" d="' + arc(52.5, 37) + '" stroke="url(#ss-sb)" stroke-width="15" fill="none" stroke-linecap="round"/>' + ln(arc(49, 34), "#8f5a1e", 1.4, 'opacity=".6"') + c +
+      '<g transform="rotate(7 0 -74)">' + P("M-27 -69C-27 -88 -14 -100 0 -100C14 -100 27 -88 27 -69C16 -64 -16 -64 -27 -69Z", "url(#ss-se)", 'stroke="#6b3c10" stroke-width="1.1"') + P("M-20 -82C-15 -94 -6 -98 0 -98C7 -98 16 -94 20 -82C15 -79 11 -84 7 -80C3 -76 -2 -82 -6 -79C-11 -76 -15 -80 -20 -82Z", "#ffffff", 'opacity=".95"') + ln("M-22 -76C-20 -86 -15 -92 -10 -95", "#ffe2b0", 1.6, 'opacity=".8"') + sug + "</g>");
+  }
+  // Alla hjärtans dag: a hair band with two hearts on springs
+  function heartsSvg() {
+    var H = "M0 6.6C-8.6 .6 -10.4 -4.2 -8 -7.4C-5.6 -10.4 -1.6 -9.2 0 -5.6C1.6 -9.2 5.6 -10.4 8 -7.4C10.4 -4.2 8.6 .6 0 6.6Z";
+    return wrap("hearts", grad("ss-he", ["#ff8fb0", "#ff3b78", "#b8124e"], 1), shade(46, 28, 5), '<path class="ss-brim" d="' + arc(51.5, 28) + '" stroke="#cf1a55" stroke-width="7" fill="none" stroke-linecap="round"/>' + ln(arc(53.4, 27), "#ffb0c8", 1.4) +
+      two(function (k) { return '<g class="ss-wob ss-wob' + (k < 0 ? 1 : 2) + '">' + ln("M" + k * 12 + " -52c" + k * -4 + " -3 " + k * 7 + " -4 " + k * 2 + " -7s" + k * 7 + " -4 " + k * 2 + " -7s" + k * 7 + " -4 " + k * 2 + " -7", "#ffe08a", 1.8) + '<g transform="translate(' + k * 20 + " -86) rotate(" + k * 12 + ') scale(1.5)">' + P(H, "url(#ss-he)", 'stroke="#7a0c34" stroke-width=".8"') + ln("M-5.6 -5.4C-4.6 -7 -3.4 -7 -2.6 -6", "#ffffff", 1.3, 'opacity=".85"') + "</g></g>"; }));
   }
   function crownSvg() {
     var o = "", i, p, cols = [["#ffffff", "#ffc928"], ["#ffd21c", "#ff9f00"], ["#5f86ff", "#1d2f8a"], ["#ff8cc0", "#ffd84a"]];
@@ -145,6 +215,7 @@
       '<path d="M11 8h17l-1.6 17.8a2.3 2.3 0 0 1-2.3 2.1h-9.2a2.3 2.3 0 0 1-2.3-2.1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
       '<path d="M27.6 12.5h1.9a3.6 3.6 0 0 1 0 7.2h-2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
   };
+  SVG.star = starSvg(); SVG.goat = goatSvg(); SVG.lion = lionSvg(); SVG.pouch = pouchSvg(); SVG.semla = semlaSvg(); SVG.hearts = heartsSvg();
   SVG.crown = crownSvg(); SVG.frost = frostSvg(); SVG.beanie = beanieSvg();
   // one piece: <i class="ss-p ..."> placed in button units (CSS .ss-p); box = BOX key, svg = its drawing (default SVG[box])
   function piece(cls, box, svg) { var b = BOX[box]; return '<i class="ss-p ' + cls + '" style="--x0:' + b[0] + ";--y0:" + b[1] + ";--w:" + b[2] + ";--h:" + b[3] + '">' + (svg || SVG[box]) + "</i>"; }

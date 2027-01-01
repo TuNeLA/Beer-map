@@ -85,6 +85,7 @@ async function runUI(b) {
       ["2027-01-01T00:05", { key: "newyear", fw: true }], ["2027-01-01T03:05", { key: "newyear", fw: false }], ["2027-01-01T18:00", { key: "newyear", fw: true }], ["2027-01-02T03:05", { key: "xmas", fw: false }],   // owner 1 Jan 2027: all of New Year's Day, fireworks 00-03 and 17-24
       ["2027-01-14T20:00", { key: "winter", dress: "", tap: "normal" }],
       ["2027-04-30T19:00", { key: "valborg", dress: "cap", color: "valborg", fire: true, tap: "valborg" }], ["2027-05-02T20:00", { key: "spring", dress: "", tap: "spring" }],
+      ["2027-01-05T20:00", { key: "star", dress: "star", color: "ep", tap: "star" }], ["2027-01-13T20:00", { key: "knut", dress: "goat", color: "" }],   // the feasts of js/seasoncal.js; more of them: seasoncard-pw.js
       ["2027-06-25T22:00", { key: "midsummer", dress: "crown", color: "midsummer", tap: "midsummer" }], ["2026-10-10T20:00", { key: "autumn", dress: "leaves", color: "autumn", tap: "autumn" }]];
     for (const [d, want] of C) { await force(page, { date: d, wx: "none" }); await wait(page, 150); s = await st();
       const bad = Object.keys(want).filter((k) => s[k] !== want[k]); ok(!bad.length, "date " + d + ": " + JSON.stringify(want), { got: s, bad }); }
@@ -150,7 +151,7 @@ async function runUI(b) {
   }
   if (ONLY.test("tap")) {
     const { ctx, page, errs } = await open(b, "fb");
-    for (const [season, fam] of [["xmas", "xmas"], ["newyear", "newyear"], ["midsummer", "midsummer"], ["valborg", "valborg"], ["autumn", "autumn"], ["normal", "normal"], ["spring", "spring"]]) {
+    for (const [season, fam] of [["xmas", "xmas"], ["newyear", "newyear"], ["midsummer", "midsummer"], ["valborg", "valborg"], ["autumn", "autumn"], ["normal", "normal"], ["spring", "spring"], ["star", "star"], ["knut", "goat"], ["lunar", "lantern"], ["semla", "semla"], ["heart", "heart"]]) {
       await force(page, { season, wx: "none" }); await wait(page, 100);
       const r = await page.evaluate(() => { document.querySelectorAll(".pm-burst,.ss-tap").forEach((x) => x.remove()); MYCOUNT._burst(3, 2); const h = document.querySelector(".pm-burst"), c = h && h.querySelector(".ss-tap"), kids = h ? [...h.children].map((x) => x.className) : [];
         return { fam: h && h.getAttribute("data-fam"), canvas: !!c, mark: !!(h && h.querySelector(".ss-mark")), order: kids, bits: h ? h.querySelectorAll(".pm-p").length : -1 }; });

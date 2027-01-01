@@ -17,7 +17,8 @@ const W = new Set(WORDS.filter((w) => !NOT_SV.has(w)));
 const PROPER = ["PintsNow", "TuNeLA", "Systembolaget", "Systemet", "Swish", "BankID", "Ludvika", "Stockholm", "Göteborg", "Malmö",
   "Dalarna", "Sverige", "Mapbox", "OpenStreetMap", "Pitchers", "La Parma Pub & Restaurang", "La Parma", "Lobbybaren",
   "Grand Hotel Elektra", "Grekiska Grill & Bar", "Grekiska", "Ludvika Lager", "Oskar", "Lisa", "Ida", "Robban", "Kalle K", "Sara",
-  "Anton", "Ronny", "Ragge", "Kasttjärnsparken", "Eriksgatan", "Bergslagsgatan", "Högbergsgatan", "Mossgatan"];
+  "Anton", "Ronny", "Ragge", "Kasttjärnsparken", "Eriksgatan", "Bergslagsgatan", "Högbergsgatan", "Mossgatan",
+  "ystävänpäivä", "sānyáng kāitài", "niánnián yǒuyú"];   // js/seasoncard.js: the Finnish name of 14 February, how to say two Chinese wishes
 function strip(t) {
   let s = " " + String(t || "") + " ";
   for (const p of PROPER) s = s.split(p).join(" ");
