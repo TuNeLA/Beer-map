@@ -324,7 +324,7 @@ async function crop(page, name) {   // the ticker + the dock (ÖL! with its dres
         return { sub: o(".to-sub"), acts: o(".to-acts"), extra: o(".to-extra"), run: tk.getAnimations({ subtree: true }).map((a) => a.animationName + ":" + a.playState + ":" + Math.round(a.currentTime || 0)) }; });
       console.log("INFO care card 1.2 s after it came:", JSON.stringify(vis));
       await page.evaluate(() => { const b = [...document.querySelectorAll(".takeover .to-act")].find((x) => /vatten/i.test(x.textContent)); if (b) b.click(); });
-      await wait(page, 2500);
+      await wait(page, 5800);   // lane drinks: the water can be undone for 5 s, then it is sent
       const after = await page.evaluate(() => ({ tk: !!document.querySelector(".takeover"), strip: !!document.querySelector(".bp-strip:not([hidden])") }));
       ok("T-01 'Ett glas vatten' logs water (post_soft) and closes the card", calls.includes("post_soft") && !after.tk, { calls, after });
       ok("T-14 one answer per tap: no 'Vilken sort?' strip with or after the care card", !c.strip && !after.strip, { c, after });

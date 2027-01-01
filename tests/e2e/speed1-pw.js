@@ -143,7 +143,7 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
         const snap = () => page.evaluate(() => ({
           toasts: [...document.querySelectorAll("#toasts .toast")].map((x) => ({ t: x.textContent, err: x.classList.contains("err") })),
           want: window.MYCOUNT._state().want, burst: (document.querySelector(".pm-burst .pm-new") || {}).textContent || null,
-          cd: document.getElementById("btn-other").classList.contains("cooldown"), ls: +localStorage.getItem("olnu.otherCd") > Date.now(),
+          cd: document.getElementById("btn-other").classList.contains("cooldown"), ud: document.getElementById("other-wrap").classList.contains("ol-ud"), ls: +localStorage.getItem("olnu.otherCd") > Date.now(),
           busy: document.getElementById("btn-other").classList.contains("busy") }));
         const before = (await snap()).want;
         const at0 = await page.evaluate(() => new Promise((res) => {
@@ -152,23 +152,26 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
           setTimeout(() => res({ sync, ms: Math.round(performance.now() - t0) }), 250);
         }));
         const a = await snap();
-        ok(`S2 ${name}: at the tap (< 300 ms, GPS 5 s, server 3 s): one line "Drinken räknas", count ${before} -> ${before + 1}, the 10-min ring runs`,
-          a.toasts.length === 1 && /räknas/.test(a.toasts[0].t) && a.want === before + 1 && a.cd && a.ls && at0.sync.toast && at0.sync.want === before + 1, { before, at0, a });
+        // lane drinks (1 Jan 2027): the same answer as ÖL!: the number (no line), "Ångra" on the small button for 5 s, then it is sent
+        ok(`S2 ${name}: at the tap (< 300 ms, GPS 5 s, server 3 s): count ${before} -> ${before + 1}, no text line, 'Ångra' on the small button, the 10-min clock is set`,
+          a.toasts.length === 0 && a.want === before + 1 && a.ud && a.ls, { before, at0, a });
         ok(`S2 ${name}: no busy pulse in the first 0.9 s`, !a.busy, a);
         await wait(page, 1300);
-        ok(`S2 ${name}: the request left within 1.5 s (position from the kept fix)`, srv.n === 1, srv);
-        await wait(page, 2700);
+        ok(`S2 ${name}: nothing is sent while 'Ångra' stands there`, srv.n === 0, srv);
+        await wait(page, 4200);
+        ok(`S2 ${name}: the request left after the 5 s (position from the kept fix)`, srv.n === 1, srv);
+        await wait(page, 3200);
         const b = await snap();
         await ctx.close();
         return { before, b, srv, errs };
       };
       let r = await run("accepted", (q) => J(q, { accepted: true, other_count: 1, beer_count: 6, drinks: 7, wait_seconds: 600, lat: 60.1511, lng: 15.1876 }));
-      ok("S2 accepted: the same toast now shows the drink line, the count stays, one request, ring on", r.b.toasts.length === 1 && !/räknas/.test(r.b.toasts[0].t) && !r.b.toasts[0].err && r.b.want === r.before + 1 && r.b.cd && r.srv.n === 1, r);
+      ok("S2 accepted: still no line (the number is the answer), the count stays, one request, ring on", r.b.toasts.length === 0 && r.b.want === r.before + 1 && r.b.cd && r.srv.n === 1, r);
       ok("S2 accepted: no page error", r.errs.length === 0, r.errs);
       r = await run("refused (10-min rule)", (q) => J(q, { accepted: false, wait_seconds: 400 }));
       ok("S2 refused: the count goes back, one calm line with the wait, the ring stays (server rule)", r.b.want === r.before && !r.b.burst && r.b.toasts.length === 1 && /6:\d\d|vänta|Vänta/i.test(r.b.toasts[0].t) && !r.b.toasts[0].err && r.b.cd, r);
       r = await run("server error", (q) => J(q, { code: "XX000", message: "boom" }, 500));
-      ok("S2 error: the count and the ring go back, one error line, no pending line left", r.b.want === r.before && !r.b.burst && !r.b.cd && !r.b.ls && r.b.toasts.length === 1 && r.b.toasts[0].err && !/räknas/.test(r.b.toasts[0].t), r);
+      ok("S2 error (the server is down): the count and the ring go back, one line says that the drink is kept (it was lost before)", r.b.want === r.before && !r.b.burst && !r.b.cd && !r.b.ls && r.b.toasts.length === 1 && !r.b.toasts[0].err && /sparad/.test(r.b.toasts[0].t), r);
     }
 
     /* ---------- S3: ticker ---------- */

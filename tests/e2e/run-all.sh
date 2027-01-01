@@ -314,6 +314,8 @@ run bmui       $B bmui-pw.js       # lane bmui 18 Dec (I-160 BM-ui): "Vilken öl
 run bmui-wk    $B bmui-pw.js wk    # the same in WebKit (iPhone UA, 428x926)
 run gminvite   $B gminvite-pw.js   # lane gminvite 17 Dec: I-161 a friend opens a game → pop-up on the other phones (map poll bundle), push {event:"game"} at once, blocked = nothing, Gå med / push link = into the room, Spel room card
 run gminvite-wk $B gminvite-pw.js wk   # the same in WebKit (iPhone 13 Pro Max UA, 428x926)
+run drinks     $B drinks-pw.js     # lane drinks (1 Jan 2027, R6 6A-6D): cider, wine, 0,0 and water get the answer of ÖL! (number, Ångra 5 s, no joke), my own big button, the pause answers with water
+run drinks-wk  $B drinks-pw.js wk  # the same in WebKit (iPhone UA): press, pause, hold, water
 run lateadd    $B lateadd-pw.js    # owner 26 Dec: hold ÖL! = 'Glömt en dryck?' (ready, wait, Ångra), one RPC, no new wait, Ångra, care card, night limit, Min kväll door
 run lateadd-wk $B lateadd-pw.js wk # the same in WebKit (iPhone UA)
 run rjoin      $B r-join-pw.js     # lane r-join (I-167): update without net, Ditt <year>, link to map in 6 steps + friends card, account to the home screen / Safari / new phone, quiet map card, Ikväll button (switch)

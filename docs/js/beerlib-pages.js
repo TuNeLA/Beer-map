@@ -193,9 +193,10 @@
   }
   function nowTap(b) {
     var M = W.MYBEER, c = M && M.current(); if (!M) return;
-    if (c && c.id === b.id) { M.clear(); H.toast(tl("ÖL!-knappen är vanlig igen.", "The BEER! button is plain again.")); return; }
+    var own = !!(W.MAINKIND && W.MAINKIND.owns());   // my big button says CIDER! …: it does not show my beer (lane drinks)
+    if (c && c.id === b.id) { M.clear(); H.toast(own ? tl("Inte din öl nu längre.", "Not your beer now any more.") : tl("ÖL!-knappen är vanlig igen.", "The BEER! button is plain again.")); return; }
     var n = M.pick({ id: b.id, n: b.name, t: B._kind(b), look: B.lookOf(b) });
-    var sn = n && n.look && n.look.sn;
+    var sn = !own && n && n.look && n.look.sn;
     H.toast(sn ? tl("ÖL!-knappen visar nu " + sn + ".", "The BEER! button now shows " + sn + ".") : tl("Sparat som din öl nu.", "Saved as your beer now."));
   }
   function onBeerClick(e, el, b, ctl) {

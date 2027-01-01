@@ -66,6 +66,7 @@ async function open(browser, o = {}) {
     await page.evaluate(() => { const x = document.querySelector(".bp-st-x"); if (x) x.click(); }); await wait(page, 400);
     /* ---- I-26: Sidospår buttons hold the icon with padding ---- */
     await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 1500);
+    await page.evaluate(() => { const m = document.querySelector(".dk-more"); if (m) m.click(); }); await wait(page, 200);   // lane drinks: six kinds stand behind "Fler"
     const k = await page.evaluate(() => [...document.querySelectorAll(".kind-btn[data-kind]")].map((b) => {
       const r = b.getBoundingClientRect(), i = b.querySelector(".kb-e svg").getBoundingClientRect(), n = b.querySelector(".kb-n").getBoundingClientRect();
       return { h: Math.round(r.height), top: Math.round(i.top - r.top), bot: Math.round(r.bottom - n.bottom), sz: Math.round(i.height), inside: i.top >= r.top && n.bottom <= r.bottom };

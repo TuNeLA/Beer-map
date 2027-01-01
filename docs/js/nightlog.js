@@ -245,12 +245,11 @@
       return A.parseData(r.data) || {};
     });
     q.then(function (s) {
-      if (!s) return;
-      var v = s.vatten | 0, drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), l = (s.lask | 0) + drv;
-      if ((!v && !l) || !document.body.contains(after)) return;
-      var parts = [];
-      if (v) parts.push(v + " " + L("vatten", "water"));
-      if (l) parts.push(l + " " + L("läsk", "soda"));
+      s = s || {};   // no answer: what this phone knows
+      var drv = s.lask_drv != null ? s.lask_drv | 0 : drvLocal(), parts = window.DRINKS ? window.DRINKS.softParts(s.vatten | 0, s.lask | 0, drv) : [];
+      if (!parts.length || !document.body.contains(after)) return;
+      var lead = root.querySelector(".nl-lead"), b0 = after.querySelector("b");
+      if (lead && b0 && b0.textContent === "0") lead.textContent = L("Inget med alkohol ikväll.", "Nothing with alcohol tonight.");   // a night with 0,0 is not an empty night
       var p = el("p", { class: "muted nl-soft", text: L("Utan alkohol ikväll: ", "No alcohol tonight: ") + parts.join(" · ") });
       after.parentNode.insertBefore(p, after.nextSibling);
     }, function () {});

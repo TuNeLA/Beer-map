@@ -310,7 +310,6 @@ async function fresh(browser, ls, o = {}) {
     (window.NEWS_GT || []).concat((window.NEWS_MORE && window.NEWS_MORE.sv) || []).forEach((x) => { try { const s = x.f(d); if (typeof s === "string") out.live.push(s); } catch (e) {} });
     const I = window.I18N, q = I.t("bpQueueToasts") || {};
     ["none", "short", "long"].forEach((k) => (q[k] || []).forEach((s) => out.toast.push(s)));
-    Object.keys(window.DRINK_LINES || {}).forEach((k) => window.DRINK_LINES[k].forEach((s) => out.toast.push(s)));
     // game cards: Spel (spel-cards.js), Förfest and Party decks (index-stable, one key per card)
     const deep = (x, dep) => { if (dep > 4 || !x) return; if (typeof x === "string") { if (x.length > 15) out.card.push(x); return; } if (Array.isArray(x)) { for (let i = 0; i < x.length; i++) deep(x[i], dep + 1); return; } if (typeof x === "object") Object.keys(x).forEach((k) => k !== "en" && deep(x[k], dep + 1)); };
     deep(window.SPEL_CARDS, 0); ["mest", "aldrig", "utm", "kat", "virus", "kapten"].forEach((k) => deep((window.FORFEST_CONTENT || {})[k], 1));
@@ -328,6 +327,7 @@ async function fresh(browser, ls, o = {}) {
   for (const [town, code, lat, lng] of P2) {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
     await ctx.setGeolocation({ latitude: lat, longitude: lng });
+    await ctx.addInitScript(() => { window.DRINK_LINES = {}; });   // lane drinks (1 Jan 2027): the file with 211 jokes about other drinks is gone; the wait below still names it
     const preq = []; page.on("request", (r) => { if (/dialekt-packs\//.test(r.url())) preq.push(r.url().replace(/^.*\//, "")); });
     const perr = []; page.on("pageerror", (e) => perr.push(e.message));
     await page.route(/rest\/v1\/rpc\/group_now\b/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ v: 1, now: new Date().toISOString(), members: 4, out: [], last: null }) }));
@@ -381,12 +381,14 @@ async function fresh(browser, ls, o = {}) {
       try { localStorage.removeItem("olnu.otherCd"); } catch (e) {}
       document.querySelectorAll(".toast").forEach((t) => t.remove());
       const b = document.getElementById("btn-other"); if (b) { b.click(); await W(900); const k = document.querySelector('#sheet-body .kind-btn[data-kind="rom"]') || document.querySelector("#sheet-body .kind-btn"); if (k) { k.click(); await W(1500); } }
-      o.toast = [...document.querySelectorAll(".toast")].map((t) => t.textContent).join(" | ");
+      const q = document.querySelector("#sheet-body .wh-home"); if (q) { q.click(); await W(900); }   // a bar is near: "Var dricker du?" comes first, as for ÖL!
+      o.toast = [...document.querySelectorAll(".toast")].map((t) => t.textContent).join(" | "); o.undo = (document.getElementById("btn-other") || { getAttribute() {} }).getAttribute("aria-label");
       document.getElementById("sheet-close") && document.getElementById("sheet-close").click(); await W(400);
       return o;
     });
     ok(`${label} ticker belt rendered, no {var} in it`, dom.tick.length > 20 && !VARS.test(dom.tick), dom.tick.slice(0, 300));
-    ok(`${label} drink toast shown, no {var} in it`, dom.toast.length > 10 && !VARS.test(dom.toast), dom.toast);
+    // lane drinks (1 Jan 2027): a drink that is not beer has no text line any more (the number is the answer, as for ÖL!)
+    ok(`${label} a rom from Annat: 'Ångra rommen' on the small button, no {var} on the screen`, dom.undo === "Ångra rommen" && !VARS.test(dom.toast), dom);
     const empties = [];
     for (let night = 0; night < 6; night++) {
       await page.evaluate((nt) => { window.DIALEKT._setNow(Date.now() + nt * 864e5); }, night);
@@ -467,6 +469,7 @@ async function fresh(browser, ls, o = {}) {
   // Region share in the ticker >= 80 % over 200 renders (each build's DIALEKT.v calls, keys the region pack has).
   {
     const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });   // geolocation Ludvika
+    await ctx.addInitScript(() => { window.DRINK_LINES = {}; });   // lane drinks (1 Jan 2027): the file with 211 jokes about other drinks is gone; the wait below still names it
     const preq = []; page.on("request", (r) => { if (/dialekt-packs\//.test(r.url())) preq.push(r.url().replace(/^.*\//, "").replace(/\?.*$/, "")); });
     const perr = []; page.on("pageerror", (e) => perr.push(e.message));
     await boot(page);
@@ -502,7 +505,6 @@ async function fresh(browser, ls, o = {}) {
     const own = await page.evaluate(() => {
       const D = window.DIALEKT; if (!D._trace) return { err: "old" };
       D._trace(true);
-      Object.keys(window.DRINK_LINES || {}).forEach((k) => { const a = window.DRINK_LINES[k]; for (let i = 0; i < a.length; i++) void a[i]; });
       const q = window.I18N.t("bpQueueToasts") || {}; ["none", "short", "long"].forEach((k) => (q[k] || []).forEach(() => {}));
       const sc = window.SPEL_CARDS || {}; Object.keys(sc).forEach((k) => { const a = sc[k]; if (Array.isArray(a)) for (let i = 0; i < Math.min(a.length, 40); i++) void a[i]; });
       const tr = D._trace(false), by = {}; tr.forEach(([, c]) => { by[c || "plain"] = (by[c || "plain"] | 0) + 1; });

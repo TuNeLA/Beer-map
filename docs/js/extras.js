@@ -287,112 +287,31 @@
     showNight(last && last.key ? last : l);
   }
 
-  /* ---------- Annan drink / sidospår (v8, Q) ---------- */
+  /* ---------- Annat (v8, Q): the 10-minute clock, the small round button and the old offline queue. The sheet, the words, the 5 s
+     "Ångra" and water / soda / alcohol-free beer are in js/drinks.js (lane drinks, 1 Jan 2027). ---------- */
   var OTHER_CD_KEY = "olnu.otherCd", OTHER_MS = 10 * 60 * 1000, OTHER_RING = 2 * Math.PI * 27;
   var otherTimer = null, otherBusy = false, otherBusyAt = 0, otherMissing = false;
-  var KINDS = ["rom", "vin", "cider", "drink", "shot", "whisky", "grogg", "bubbel", "annat"];
   function otherLeft() { var end = +U.ls.get(OTHER_CD_KEY, "0") || 0; return Math.max(0, end - Date.now()); }
   function applyOther() {
     var wrap = $("other-wrap"); if (!wrap) return;
     var on = !!(A && A.LIVE && A.othersOn() && !otherMissing);
     wrap.hidden = !on;
     if (!on) return;
-    var left = otherLeft(), b = $("btn-other"), parts = String(t("otherBtn")).split(" ");
+    // u = a drink of the last 5 s: the small button is its "Ångra". My big button for cider / wine / a drink shows this clock itself.
+    var DR = window.DRINKS, MK = window.MAINKIND, u = DR ? DR.undoOf("annat") : null, left = u || (MK && MK.clock()) ? 0 : otherLeft();
+    var b = $("btn-other"), parts = String(t("otherBtn")).split(" "), P = window.PNI;
     b.classList.toggle("cooldown", left > 0);
+    wrap.classList.toggle("ol-ud", !!u);
     b.classList.toggle("busy", otherBusy && Date.now() - otherBusyAt >= 900);   // speed1: the tap already answered; the pulse only for a slow server
     $("other-label").innerHTML = left > 0 ? '<span class="ol-t">' + esc(U.mmss(left)) + "</span>" :
-      '<span class="ol-e" aria-hidden="true">' + (window.PNI && window.PNI.has && window.PNI.has("mixed") ? window.PNI.svg("mixed", "") : esc(parts[0])) + '</span><span class="ol-t">' + esc(parts.slice(1).join(" ")) + "</span>";   // lane main R1-14: the PNI glyph at once (no 🥃 until the icon pass)
-    b.setAttribute("aria-label", left > 0 ? t("otherNextIn", U.mmss(left)) : t("otherAria"));
+      '<span class="ol-e" aria-hidden="true">' + (P && P.has && P.has(u ? "undo" : "mixed") ? P.svg(u ? "undo" : "mixed", "") : esc(parts[0])) + '</span><span class="ol-t">' + esc(u ? I18N.L("Ångra", "Undo") : parts.slice(1).join(" ")) + "</span>";   // lane main R1-14: the PNI glyph at once (no emoji until the icon pass)
+    b.setAttribute("aria-label", u ? I18N.L("Ångra ", "Undo ") + u.the : left > 0 ? t("otherNextIn", U.mmss(left)) : t("otherAria"));
     $("ocd-ring").style.strokeDashoffset = String(OTHER_RING * (1 - Math.min(1, left / OTHER_MS)));
     if (left > 0 && !otherTimer) otherTimer = setInterval(applyOther, 1000);
     if (left <= 0 && otherTimer) { clearInterval(otherTimer); otherTimer = null; }
   }
-  function pickOther() {
-    if (otherBusy) return;
-    var left = otherLeft();
-    // fixB P-17: the 10-min wait is for alcohol only. During it the sheet still opens (water / soda work), the alcohol
-    // buttons are off and say the time. Without the soft-drink server (softMissing) it is the old toast.
-    if (left > 0 && softMissing) { A.toast(t("otherWait", U.mmss(left))); return; }
-    // QA #19: offline is fine here; postOther() keeps the drink until we are online.
-    var kinds = t("kinds") || {};
-    A.openSheet(t("softTitle"), function (body) {
-      if (!softMissing) body.appendChild(softRow());
-      body.appendChild(A.el("p", { class: "muted", text: left > 0 ? t("otherWait", U.mmss(left)) : t("otherInfo") }));
-      var grid = A.el("div", { class: "kind-grid" });
-      KINDS.forEach(function (k) {
-        var kk = kinds[k] || ["❓", k];
-        var kb = A.el("button", { type: "button", class: "kind-btn", "data-kind": k, onclick: function () { A.closeSheet(); postOther(k); } }, [
-          A.el("span", Object.assign({ class: "kb-e", "aria-hidden": "true" }, window.PNI && window.PNI.kind ? { html: window.PNI.kind(k, "pn-kind-i"), "data-a2k": k } : { text: kk[0] })), A.el("span", { class: "kb-n", text: kk[1] })
-        ]);
-        if (left > 0) kb.disabled = true;
-        grid.appendChild(kb);
-      });
-      body.appendChild(grid);
-    });
-  }
-
-  /* ---------- fixB P-17 (polish sweep 24 Nov): water and soda in the same sheet ----------
-     "Annat" had only alcohol, so a person who drinks water between beers could not log it. Now the sheet "Annan dryck" starts
-     with "Utan alkohol": Vatten and Läsk. They go to their own server table (post_soft, migration 0538: public.soft_log), never
-     to beers / drink_log: they are never a drink, never in a count, a streak, a medal, a 5/10 push or the driver rule. No
-     clink, no burst, no praise: one plain line with tonight's number (information only). Min kväll shows the same numbers.
-     Old server (no post_soft, PGRST202): one calm line, and the row hides from then on. */
-  var SOFT = ["vatten", "lask"], softMissing = false, softBusy = false;
-  I.add({
-    sv: { softTitle: "Annan dryck", softHead: "Utan alkohol", softNote: "Räknas aldrig som dryck. Bara du ser det.",
-      softName: { vatten: "Vatten", lask: "Läsk" }, softDone: { vatten: "Vatten loggat · {n} glas ikväll", lask: "Läsk loggad · {n} ikväll" },
-      softSlow: "Vänta en halv minut mellan två loggningar.", softOff: "Vatten och läsk kan inte loggas än. Det kommer snart." },
-    en: { softTitle: "Other drink", softHead: "No alcohol", softNote: "Never counted as a drink. Only you see it.",
-      softName: { vatten: "Water", lask: "Soda" }, softDone: { vatten: "Water logged · {n} tonight", lask: "Soda logged · {n} tonight" },
-      softSlow: "Wait half a minute between two logs.", softOff: "Water and soda cannot be logged yet. Coming soon." }
-  });
-  // Two own icons in the PNI format (grid 24, stroke 2, currentColor), added like pnicons-more.js does: a glass with a water line, a can.
-  // Added when the sheet opens (pnicons.js loads after this file).
-  function softIcons() {
-    var P = window.PNI; if (!P || !P._I || !P.KIND) return;
-    if (!P._I["k-vatten"]) P._I["k-vatten"] = ["M6.5 4h11l-1.6 15.3a2 2 0 0 1-2 1.7h-3.8a2 2 0 0 1-2-1.7z", "M7.4 10.5c1.5.9 3.1.9 4.6 0s3.1-.9 4.6 0"];
-    if (!P._I["k-lask"]) P._I["k-lask"] = ["r 7 4.5 10 16.5 2.5", "M7 8.5h10", "M7 17h10", "M10.5 2.5h3"];
-    if (!P.KIND.vatten) P.KIND.vatten = "k-vatten";
-    if (!P.KIND.lask) P.KIND.lask = "k-lask";
-  }
-  function softRow() {
-    softIcons();
-    var names = t("softName") || {}, wrap = A.el("div", { class: "soft-box" });
-    wrap.appendChild(A.el("p", { class: "soft-h", text: t("softHead") }));
-    var grid = A.el("div", { class: "kind-grid soft-grid" });
-    SOFT.forEach(function (k) {
-      grid.appendChild(A.el("button", { type: "button", class: "kind-btn soft-btn", "data-soft": k, onclick: function () { A.closeSheet(); postSoft(k); } }, [
-        A.el("span", { class: "kb-e", "aria-hidden": "true", html: window.PNI && window.PNI.kind ? window.PNI.kind(k, "pn-kind-i") : "" }), A.el("span", { class: "kb-n", text: names[k] || k })
-      ]));
-    });
-    wrap.appendChild(grid);
-    wrap.appendChild(A.el("p", { class: "muted soft-note", text: t("softNote") }));
-    return wrap;
-  }
-  function postSoft(kind) {
-    if (softBusy || SOFT.indexOf(kind) < 0) return;
-    if (navigator.onLine === false || !A.authed()) { A.toast(t("postFail"), { err: true }); return; }
-    softBusy = true;
-    try { window.FX.vibrate(12); } catch (e) {}
-    A.rpc("post_soft", { p_kind: kind }).then(function (r) {
-      softBusy = false;
-      if (r.error) {
-        if (U.missing(r.error)) { softMissing = true; A.toast(t("softOff"), { ms: 5000 }); return; }
-        A.toast(U.errCode(r.error) === "slow_down" ? t("softSlow") : A.errMsg(r.error, t("postFail")), { err: U.errCode(r.error) !== "slow_down", ms: 5000 });
-        return;
-      }
-      var d = A.parseData(r.data) || {}, n = Math.max(1, d.n | 0);
-      A.toast(String((t("softDone") || {})[kind] || "").replace("{n}", n), { cls: "water", ms: 4000 });
-    }, function () { softBusy = false; A.toast(t("postFail"), { err: true }); });
-  }
-  // Random line that was not shown in the last 8 picks for this drink.
-  var recentDrink = {};
-  function pickFresh(kind, list) {
-    var r = recentDrink[kind] || (recentDrink[kind] = []), i, tries = 0;
-    do { i = Math.floor(Math.random() * list.length); } while (r.indexOf(i) >= 0 && ++tries < 20);
-    r.push(i); if (r.length > Math.min(8, list.length - 1)) r.shift();
-    return list[i];
-  }
+  function pickOther() { if (!otherBusy && window.DRINKS) window.DRINKS.open(); }
+  function postSoft(kind) { if (window.DRINKS) window.DRINKS.soft(kind); }   // the glass of water on the care card
   // QA #19: offline ANNAT → keep it (max 1, max 20 min old) and send it after the next good poll.
   var OTHERQ_KEY = "olnu.otherQueue", OTHERQ_MAX_MS = 20 * 60 * 1000;
   function otherQueued() {
@@ -413,12 +332,7 @@
     var q = otherQueued(); if (U.ls.getJSON(OTHERQ_KEY, null)) U.ls.del(OTHERQ_KEY);
     if (q) window.OUTBOX.add({ kind: q.kind, lat: +q.lat, lng: +q.lng, at: +q.at });
   }
-  // speed1 (audit speed #2, owner 14 Nov: "When you press it, it's supposed to be immediate. Any loading should be in the
-  // background"): the same pattern as ÖL! (I-104). AT THE TAP: clink + buzz, the 10-min ring starts, the count goes +1
-  // (MYCOUNT.early, when tonight's total is known) and one line says "Skål! Drinken räknas…". GPS + server run in the
-  // background. The server stays the judge: its answer turns the SAME toast into the drink line, or takes everything back
-  // (count, ring) with one calm line. A drink from the offline queue (fixedPos) is not a tap: it keeps the old order.
-  I.add({ sv: { otherPending: "Skål! Drinken räknas…" }, en: { otherPending: "Cheers! Counting your drink…" } });
+  // Since 1 Jan 2027 a tap goes through js/drinks.js (take). postOther() and the queue above only send what an older version kept.
   var otherPend = null;
   function otherSayClear() { var p = otherPend; otherPend = null; if (p && p.parentNode) p.remove(); try { A.toastClear("other-pend"); } catch (e) {} }
   function otherSay(text, opts) {
@@ -501,11 +415,8 @@
         var wait = (d.wait_seconds | 0) > 0 ? (d.wait_seconds | 0) * 1000 : OTHER_MS;
         U.ls.set(OTHER_CD_KEY, String(Date.now() + wait)); state = "ok";
         var name = (kinds[kind] || ["", kind])[1];
-        // Half the time a line made for this drink (rom → pirat), else a general line with the drink's name.
-        // Always a line made for this drink: 30 per drink in drink-lines.js (Swedish), else the short i18n list.
-        var big = I.lang !== "en" && window.DRINK_LINES ? window.DRINK_LINES[kind] : null;
-        var byKind = big && big.length ? big : (t("otherToastsKind") || {})[kind];
-        var line = byKind && byKind.length ? pickFresh(kind, byKind) : pick(t("otherToasts"));
+        // one plain fact ("Cider loggad."): the 211 jokes about drinks that are not beer are gone (js/drinks.js has the words)
+        var line = pick((t("otherToastsKind") || {})[kind]) || pick(t("otherToasts"));
         // QA #11: {stad} = the town where the drink was posted ("stan" when unknown).
         var stadHere = "stan";
         try { var cty = window.CITIES && window.CITIES.nearest(pos.coords.latitude, pos.coords.longitude); if (cty && cty.name) stadHere = cty.name; } catch (e) {}
@@ -552,6 +463,9 @@
   window.EXTRAS = {
     ghostOn: ghostOn, award: award, showBadges: showBadges, showBadgesLegacy: showBadgesLegacy, showNight: showNightBest, taxiHTML: taxiHTML, storeCare: storeCare, postSoft: postSoft,   // postSoft: sweepC2, the "glass of water" on the 5/10/15 care card
     otherTonight: function () { try { return getLog().others | 0; } catch (e) { return 0; } },
+    // js/drinks.js: the 10-minute clock, the small button and tonight's log of Annat
+    _other: { left: otherLeft, set: function (end) { if (end > Date.now()) U.ls.set(OTHER_CD_KEY, String(Math.round(end))); else U.ls.del(OTHER_CD_KEY); }, paint: applyOther,
+      gone: function () { otherMissing = true; applyOther(); }, log: function (n) { var l = getLog(); l.others = Math.max((l.others | 0) + 1, n | 0); saveLog(l); } },
 
     init: function (api) {
       A = api;

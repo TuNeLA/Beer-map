@@ -98,13 +98,13 @@ const close = async (page) => { await click(page, "#sheet-close"); await wait(pa
     let t = await toasts(page);
     ok("one plain line + Ångra", t.some((x) => /^La till 1 dryck\. 3 i kväll\./.test(x) && /Ångra/.test(x)), t);
     ok("'Vilken öl?' of the beer before is closed (a pick would land on the forgotten beer)", await page.evaluate(() => !window.OLNU_STRIP.up()));
-    ok("after a forgotten beer the button is the wait timer (undo closed)", await page.evaluate(() => { const b = document.getElementById("btn-beer"); return b.classList.contains("cooldown") && !b.classList.contains("undo") && b.disabled; }));
+    ok("after a forgotten beer the button is the wait timer (undo closed)", await page.evaluate(() => { const b = document.getElementById("btn-beer"); return b.classList.contains("cooldown") && !b.classList.contains("undo") && !b.disabled; }));   // lane drinks: the pause answers a tap (js/waterglass.js)
     await shot(page, "toast");
     await page.evaluate(() => { const b = [...document.querySelectorAll("#toasts .toast button")].find((x) => /Ångra/.test(x.textContent)); if (b) b.click(); }); await wait(page, 900);
     t = await toasts(page);
     ok("Ångra takes it back", n(calls, "undo_late_drinks") === 1 && t.some((x) => /Borttaget\. 2 i kväll/.test(x)), t);
     await press(900);
-    ok("in the wait (disabled button) a hold opens the sheet", !!(await sheet(page)));
+    ok("in the wait a hold opens the sheet", !!(await sheet(page)));
     await page.evaluate(() => { const b = document.querySelector('[data-late="ol"] .la-b'); b.click(); });
     ok("0 chosen: nothing to save", await page.evaluate(() => document.querySelector(".la-save").disabled));
     for (let i = 0; i < 7; i++) await plus(page, "ol");

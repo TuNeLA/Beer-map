@@ -199,18 +199,7 @@
           "🍋 Sour! Du väljer den svåra vägen. Respekt.",
           "🍋 Sour. Krusbär från farmors trädgård, fast på fat."
         ], {n: 10}),
-        alkfri: DIALEKT.list("bar.type.alkfri", [
-          "💧 Alkoholfri! Smart val. Morgondagen tackar dig.",
-          "💧 Alkoholfri. Du är kvällens klokaste soldat.",
-          "💧 Alkoholfri! Samma skål, samma gäng, bättre morgon.",
-          "💧 Alkoholfri. Respekt. Det kräver mer än man tror.",
-          "💧 Alkoholfri! Kör du hem gänget? Hjälte.",
-          "💧 Alkoholfri. Smaken är kvar, huvudvärken är inte.",
-          "💧 Alkoholfri! Du räknas lika mycket. Alltid.",
-          "💧 Alkoholfri. Ronny och Ragge bjuder på applåd.",
-          "💧 Alkoholfri! Kroppen säger tack, och det gör vi också.",
-          "💧 Alkoholfri. Stark karaktär, lätt öl."
-        ], {n: 10}),
+        alkfri: ["Alkoholfri öl."],   // one plain line, no praise and no driver joke (js/drinks.js says the rest)
         annan: DIALEKT.list("bar.type.annan", [
           "❓ Annan sort! Mystiskt. Vi frågar inte.",
           "❓ Något annat. En hemlig agent dricker hemlig öl.",
@@ -423,7 +412,7 @@
         home01: ["Hemma före 01", "Tryckte \"Jag är hemma\" före kl 01."], skalking: ["Skålkung", "10 skål på en kväll."],
         week: ["Truppen ute", "Ute med appen tre kvällar på en vecka."], king: ["Pensionerad", "Delas inte ut längre."],
         ghost: ["Spöket", "En öl i spökläge."], chat: ["Kvittraren", "Första meddelandet i gruppchatten."],
-        side: DIALEKT.list("badge.side", ["Sidospår", "Drack nåt annat än öl. Ölguden såg det."], {n: 2})
+        side: ["Egen smak", "Loggade något annat än öl."]
       },
       nightBtn: "📊 Din kväll", nightTitle: "📊 Din kväll", get nightNone() { return DIALEKT.v("night.none", 0, null, "Inget loggat än. Lugn kväll eller på väg ut?"); },
       nightBeers: "Öl", nightBars: "Barer", nightSkal: "Skål", nightBadges: "Nya medaljer",
@@ -436,21 +425,7 @@
       kinds: { rom: ["🥃", "Rom"], vin: ["🍷", "Vin"], cider: ["🍏", "Cider"], drink: ["🍸", "Drink"], shot: ["🥃", "Shot"], whisky: ["🥃", "Whisky"], grogg: ["🍹", "Grogg"], bubbel: ["🍾", "Bubbel"], annat: ["❓", "Annat"] },
       drinkNat: { rom: "rom", vin: "vin", cider: "cider", drink: "en drink", shot: "en shot", whisky: "whisky", grogg: "en grogg", bubbel: "bubbel", annat: "något annat" },
       kindLow: { rom: "rom", vin: "vin", cider: "cider", drink: "drink", shot: "shot", whisky: "whisky", grogg: "grogg", bubbel: "bubbel", annat: "annat" },
-      otherPlus: function (n, k) { return "+ " + n + " " + k; },
-      otherPlusMany: function (n, k) { return "+ " + n + " sidospår (senast " + k + ")"; },
-      otherPin: "🥃 Sidospår", invalidKind: "Okänd dryck.",
-      otherToasts: DIALEKT.list("side.toast", ["🥃 Sidospår! Ölguden är besviken.", "🥃 {d}? På riktigt? Okej då.", "🥃 {d}?! Bryggeriet har ringt och frågat va som hänt.",
-        "📺 Breaking: du har valt {d}. Ölguden har lämnat chatten.", "🥃 {d} registrerat. Vi säger inte nåt till morsan.",
-        "🍸 Sidospår godkänt. Men nästa är en öl, soldat."], {n: 6}),
-      otherToastsKind: {
-        rom: DIALEKT.list("side.toast.rom", ["🏴‍☠️ Rom?! Har du blivit pirat nu, polarn?", "🏴‍☠️ Yo-ho-ho och en flaska rom. Ölguden suckar.", "🥃 Rom registrerad. Papegojan är på väg.", "🏴‍☠️ Kaptenen har lämnat ölskeppet för en romtunna.", "🥃 Rom? Ska du segla hem eller?"], {n: 5}),
-        vin: DIALEKT.list("side.toast.vin", ["🍷 Vin? På riktigt? Okej då.", "🍷 Vin. Fint värre. Ska vi ta fram tallrikarna också?", "🍷 Lillfingret upp! Vinkännaren är på plats.", "🍷 Vin? På riktigt? Okej då.", "🍷 Ölguden har noterat: du valde druvor framför malt."], {n: 5}),
-        cider: DIALEKT.list("side.toast.cider", ["🍏 Cider. Det är väl nästan öl. Nästan.", "🍏 Cider registrerad. Äpplena tackar, ölguden suckar.", "🍏 Päroncider? Vi frågar inte. Vi bara noterar.", "🍏 Cider! Sommaren ringde och ville ha tillbaka dig.", "🍏 En cider. Ölen har fått en kusin på besök."], {n: 5}),
-        drink: DIALEKT.list("side.toast.drink", ["🍸 En drink! Paraplyet är godkänt av högkvarteret.", "🍹 Drink registrerad. Har den sugrör? Klart den har.", "🍸 Fancy värre. Ölguden har bytt om till kavaj.", "🍹 Drink! Bartendern har blivit trollkarl.", "🍸 Shaken, inte stirred. Ölen är avundsjuk."], {n: 5}),
-        shot: DIALEKT.list("side.toast.shot", ["🥃 Shot! Grimasen av, legendmasken på.", "🥃 En shot. Ölen fick en lillebror ikväll.", "🥃 Shot registrerad. Grimasen är också registrerad.", "🥃 Pang! En shot. Ölguden blinkade inte ens.", "🥃 Shot! Nu tar vi en öl och lugnar ner oss."], {n: 5}),
-        whisky: DIALEKT.list("side.toast.whisky", ["🥃 Whisky registrerad. Brasan är tänd, rutiga skjortan på.", "🥃 Whisky registrerad. Brasan är tänd, rutiga skjortan på.", "🥃 Whisky! Du har blivit 20 år äldre på en sekund.", "🥃 Whisky! Du har blivit 20 år äldre på en sekund.", "🥃 Whisky? Ölen har fått en farbror."], {n: 5}),
-        annat: DIALEKT.list("side.toast.annat", ["🥤 Nåt annat? Vi frågar inte. Vi vill inte veta.", "🥤 Mystisk dryck registrerad. Kemisterna är underrättade.", "🥤 Okänt sidospår. Ölguden kliar sig i skägget."], {n: 3})
-      },
+      invalidKind: "Okänd dryck.",   // otherPlus, otherPin, otherToasts …: js/drinks.js (the jokes about drinks that are not beer are gone, 1 Jan 2027)
       otherWait: function (m) { return DIALEKT.v("side.wait", 0, {m: m}, "Lugn, soldat. Nästa sidospår om {m}."); },
       rallyBtn: "🪖 Samla gruppen", rallyTitle: "🪖 Samla gruppen", rallyWhat: "Vad gäller saken?", get rallyPh() { return DIALEKT.v("rally.ph", 0, null, "Alla till skyttegraven!"); },
       rallyPlace: "Plats", rallyHome: "🏠 Hemma hos mig", rallyHomeVal: "Hemma hos mig", rallyBarX: function (b) { return "🍺 " + b; },
@@ -532,7 +507,7 @@
       created: "Gruppen är skapad! Dela koden med dina vänner.",
       share: "Dela", copy: "Kopiera länk", copied: "Länken är kopierad.",
       shareText: function (g) { return "Gå med i " + g + " på PintsNow 🍺\n📲 Lägg appen på hemskärmen: öppna länken i Safari (iPhone) eller Chrome (Android). Tryck Dela ⬆️ (eller ⋯ / ⋮) → Lägg till på hemskärmen.\n"; },
-      whereTitle: "Var dricker du? 🍺", whereInfo: "Välj krogen så räknas ölen där. Din pin hamnar på krogen.", whereHere: "här", whereNone: "Ingen krog – hemma / annat ställe",
+      whereTitle: "Var dricker du? 🍺", whereInfo: "Välj krogen så räknas drycken där. Din pin hamnar på krogen.", whereHere: "här", whereNone: "Ingen krog – hemma / annat ställe",
       stopTitle: "Sluta dricka", stopInfo: "Din pin försvinner från kartan. Dina öl räknas till kl 05. Gruppen får en notis.", stopHome: "Jag är hemma", stopPause: "Tar en paus", get stopHomeToast() { return DIALEKT.v("stop.home.toast", 0, null, "🏠 Välkommen hem, soldat. Gruppen vet att du är hemma."); }, get stopPauseToast() { return DIALEKT.v("stop.pause.toast", 0, null, "🥀 Paus. Din pin är borta från kartan."); },
       inviteBtn: "Bjud in vänner", inviteTitle: "📲 Bjud in vänner",
       inviteText: "Skicka länken eller låt kompisen skanna QR-koden. Länken visar hur man lägger PintsNow på hemskärmen.",
@@ -924,7 +899,7 @@
         vete: ["🌾 Wheat beer! Banana and clove. Really.", "🌾 Wheat beer. Bavaria wants its glass back."],
         ale: ["🍯 Ale! Old school and proud.", "🍯 Ale. The English tip their hats."],
         sour: ["🍋 Sour! Your face does not know what happened.", "🍋 Sour. The adventurer in you is awake."],
-        alkfri: ["💧 Alcohol-free! Smart choice. Tomorrow thanks you.", "💧 Alcohol-free. Same cheers, same crew, better morning.", "💧 Alcohol-free! You count just as much. Always."],
+        alkfri: ["Alcohol-free beer."],
         annan: ["❓ Something else! Mysterious. We won't ask.", "❓ Other. Your taste, and only yours."]
       },
       bpStatsTitle: "🍺 What is the town drinking?",
@@ -1073,7 +1048,7 @@
         home01: ["Home before 01", "Tapped \"I am home\" before 01:00."], skalking: ["Cheers king", "10 cheers in one night."],
         week: ["Squad out", "Out with the app three nights in one week."], king: ["Retired", "No longer given out."],
         ghost: ["The ghost", "A beer in ghost mode."], chat: ["The chatter", "First message in the group chat."],
-        side: ["Side track", "Drank something that is not beer. The beer god saw it."]
+        side: ["Own taste", "Logged something that is not beer."]
       },
       nightBtn: "📊 Your night", nightTitle: "📊 Your night", nightNone: "No beers logged yet. Time to start?",
       nightBeers: "Beers", nightBars: "Bars", nightSkal: "Cheers", nightBadges: "New medals",
@@ -1086,12 +1061,7 @@
       kinds: { rom: ["🥃", "Rum"], vin: ["🍷", "Wine"], cider: ["🍏", "Cider"], drink: ["🍸", "Cocktail"], shot: ["🥃", "Shot"], whisky: ["🥃", "Whisky"], grogg: ["🍹", "Highball"], bubbel: ["🍾", "Bubbly"], annat: ["❓", "Other"] },
       drinkNat: { rom: "rum", vin: "wine", cider: "cider", drink: "a cocktail", shot: "a shot", whisky: "whisky", grogg: "a highball", bubbel: "bubbly", annat: "something else" },
       kindLow: { rom: "rum", vin: "wine", cider: "cider", drink: "cocktail", shot: "shot", whisky: "whisky", grogg: "highball", bubbel: "bubbly", annat: "other" },
-      otherPlus: function (n, k) { return "+ " + n + " " + k; },
-      otherPlusMany: function (n, k) { return "+ " + n + " side tracks (last " + k + ")"; },
-      otherPin: "🥃 Side track", invalidKind: "Unknown drink.",
-      otherToasts: ["🥃 Side track! The beer god is disappointed.", "🥃 {d}? Really? Okay then.", "🥃 {d}?! The brewery called to ask what happened.",
-        "📺 Breaking: you chose {d}. The beer god has left the chat.", "🥃 {d} logged. We will not tell your mum.",
-        "🍸 Side track approved. But the next one is a beer, soldier."],
+      invalidKind: "Unknown drink.",   // otherPlus, otherPin, otherToasts …: js/drinks.js
       otherWait: function (m) { return "Easy, soldier. Next side track in " + m + "."; },
       rallyBtn: "🪖 Gather the group", rallyTitle: "🪖 Gather the group", rallyWhat: "What is it about?", rallyPh: "Everyone to the trench!",
       rallyPlace: "Place", rallyHome: "🏠 My place", rallyHomeVal: "My place", rallyBarX: function (b) { return "🍺 " + b; },
@@ -1173,7 +1143,7 @@
       created: "Group created! Share the code with your friends.",
       share: "Share", copy: "Copy link", copied: "Link copied.",
       shareText: function (g) { return "Join " + g + " on PintsNow 🍺\n📲 Put the app on your home screen: open the link in Safari (iPhone) or Chrome (Android). Tap Share ⬆️ (or ⋯ / ⋮) → Add to Home Screen.\n"; },
-      whereTitle: "Where are you drinking? 🍺", whereInfo: "Pick the bar and the beer counts there. Your pin goes on the bar.", whereHere: "here", whereNone: "No bar – home / other place",
+      whereTitle: "Where are you drinking? 🍺", whereInfo: "Pick the bar and the drink counts there. Your pin goes on the bar.", whereHere: "here", whereNone: "No bar – home / other place",
       stopTitle: "Stop drinking", stopInfo: "Your pin leaves the map. Your beers count until 05:00. Your group gets a notice.", stopHome: "I am home", stopPause: "Taking a break", stopHomeToast: "🏠 Welcome home, soldier. Your group knows you are home.", stopPauseToast: "🥀 Break. Your pin is off the map.",
       inviteBtn: "Invite friends", inviteTitle: "📲 Invite friends",
       inviteText: "Send the link or let your friend scan the QR code. The link shows how to put PintsNow on the home screen.",

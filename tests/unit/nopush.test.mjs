@@ -97,7 +97,7 @@ test("ticker: drink-race kinds and beers per hour at a bar are skipped in every 
 });
 test("after-beer text: one plain fact (no level name, no joke about the number)", () => {
   const src = fs.readFileSync(path.join(DOCS, "js/app-beer.js"), "utf8");
-  const f = vm.runInNewContext("(" + functionSource(src, "levelToast") + ")", { tl: (sv, en) => sv });
+  const f = vm.runInNewContext("(" + functionSource(src, "levelToast") + ")", { tl: (sv, en) => sv, othersNow: () => 0 });   // lane drinks: with cider or wine in the number it says "Dryck nr 5"
   assert.equal(f(5), "Öl nr 5 ikväll"); assert.equal(f(10), "Öl nr 10 ikväll"); assert.equal(f(1), "Öl nr 1 ikväll");
 });
 const NG = fs.readFileSync(path.join(ROOT, "supabase/functions/notify-group/index.ts"), "utf8");
