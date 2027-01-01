@@ -162,7 +162,7 @@
   var VIEW = { up: "41 76 118 118", bo: "36 66 128 128", bt: "50 102 100 100", so: "62 130 76 76", st: "24 14 152 190" };
   function tile(k, spec, f) {
     if (!VIEW[k] || !U() || !U().on()) return "";
-    return PN.figure.svg(Object.assign({}, spec, { hi: 0 }, k === "st" ? {} : { nk: 0, hw: 0, hr: 0, fh: 0, gl: 0, st: 0 }), { shadow: false, r: f && f.r }).replace(/viewBox="[^"]*"/, 'viewBox="' + VIEW[k] + '"');
+    return PN.figure.svg(Object.assign({}, spec, { hi: 0 }, k === "st" ? {} : { nk: 0, st: 0 }), { shadow: false, r: f && f.r, body: k !== "st" }).replace(/viewBox="[^"]*"/, 'viewBox="' + VIEW[k] + '"');
   }
 
   /* ---------- js/avatar.js build() calls it once, when the editor is ready. x = {wrap, prev, tabs, pane, body, draft, f, k(), paint()} ---------- */

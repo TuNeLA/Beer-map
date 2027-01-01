@@ -36,7 +36,7 @@
 .fig-row{display:flex;gap:var(--sp-2);margin:var(--sp-2) calc(-1 * var(--sp-4)) 0;padding:2px var(--sp-4) 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-left:var(--sp-4)}
 .fig-row::-webkit-scrollbar{display:none}
 .pf-hero .fig-pick{flex:0 0 84px;height:124px;display:grid;place-items:end center;overflow:hidden;scroll-snap-align:start;border-radius:var(--r-lg);background:var(--ds-raised);border:1px solid var(--ds-border-2)}
-.fig-pick img{display:block;width:118px;height:126px;max-width:none;margin:0 -17px -2px}
+#sheet-body .fig-pick img{display:block;width:118px;height:126px;max-width:none;margin:0 -17px -2px}
 .fig-pick:active{transform:scale(.97)}
 /* a friend's page */
 .fig-page.fig{--fh:212px;width:176px;height:180px;margin:30px auto 0}

@@ -122,6 +122,11 @@ test("D: the four rooms hold every part of the editor exactly once", () => {
   for (const k of ["sk", "fs", "ey", "ec", "br", "ns", "mt", "ck", "fm", "fp", "er", "hr", "hc", "fh", "hw", "gl", "up", "uc", "nk", "md", "hi", "bg", "fr"]) { assert.ok(all.includes(k), "room for " + k); assert.ok(keys.includes(k) || k === "bg", "the editor has " + k); }
   for (const r of w.PN.rooms.ROOMS) assert.ok(r[4].includes(r[3]), "the first part of " + r[0] + " is in the room");
 });
+test("D: a clothes tile shows the same trousers and shoes as the person on the plate, with no head", () => {
+  const w = load(); w.AVATAR.on = () => true; w.matchMedia = () => ({ matches: false });
+  for (const hr of [2, 5, 15]) for (const up of [0, 1, 13, 18]) { const s = { ...BASE, hr, up, hw: 3, nk: 1 }, t = w.PN.rooms.tile("up", s, { r: 1 }); check(t, "tile " + up); assert.equal(low(t), low(w.PN.figure.svg(s, {})), "top " + up + " hair " + hr); assert.ok(!/fg-hd|fg-hb/.test(t), "no head, no hair"); }
+  assert.equal(w.PN.rooms.tile("hr", BASE, {}), "", "other parts keep the round picture");
+});
 test("D: Angra: each new look is one step, a finger on the colour picker is one step, 20 steps at most", () => {
   const { note } = load().PN.rooms, s = { cur: JSON.stringify({ up: 1 }), hist: [], own: "", ownT: 0 }, put = (o, t) => note(s, JSON.stringify(o), t);
   assert.equal(put({ up: 1 }, 0), false); assert.equal(s.hist.length, 0);

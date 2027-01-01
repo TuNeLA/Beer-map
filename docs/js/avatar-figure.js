@@ -246,9 +246,9 @@
       var r2 = AV.parts(s2, { md: [], fig: 1 }), f2 = ""; r2.parts.forEach(function (p) { if (p[0] === "face") f2 = p[1]; });
       live = '<g class="fg-f2" display="none">' + f2.replace(/__ID__/g, "__ID__s") + "</g>" + (NOLID[s.ey | 0] ? "" : '<g class="fg-lid" display="none">' + H.E(42, 46, 5.2, 4.7, skin) + H.E(58, 46, 5.2, 4.7, skin) + H.S("M38.4,46.4 Q42,48.8 45.6,46.4 M54.4,46.4 Q58,48.8 61.6,46.4", lum(skin) < 0.3 ? H.mix(skin, "#ffe0cc", 0.5) : "#1a1410", 1.6) + "</g>");
     }
-    var head = '<g class="fg-hd"' + (ps[4] ? ' transform="rotate(' + ps[4] + ' 100 74)"' : "") + '><g transform="' + HT + '">' + (L.hairM || "") + (L.ears || "") + (L.head || "") + (L.earring || "") + face + live + (L.beard || "") + (L.foam || "") + (L.hairF || "") + (L.aid || "") + (L.glasses || "") + (L.hat || "") + "</g></g>";
+    var head = o.body ? "" : '<g class="fg-hd"' + (ps[4] ? ' transform="rotate(' + ps[4] + ' 100 74)"' : "") + '><g transform="' + HT + '">' + (L.hairM || "") + (L.ears || "") + (L.head || "") + (L.earring || "") + face + live + (L.beard || "") + (L.foam || "") + (L.hairF || "") + (L.aid || "") + (L.glasses || "") + (L.hat || "") + "</g></g>";
     var gt = item ? armEnd(1, ARMS[k1], sx, sy, b) : null;
-    var upper = '<g class="fg-hb"' + (ps[4] ? ' transform="rotate(' + ps[4] + ' 100 74)"' : "") + '><g transform="' + HT + '">' + (L.hairB || "") + "</g></g>" + (f.hood ? '<g transform="' + HT + '">' + f.hood(H, c) + "</g>" : "") +
+    var upper = (o.body ? "" : '<g class="fg-hb"' + (ps[4] ? ' transform="rotate(' + ps[4] + ' 100 74)"' : "") + '><g transform="' + HT + '">' + (L.hairB || "") + "</g></g>") + (f.hood ? '<g transform="' + HT + '">' + f.hood(H, c) + "</g>" : "") +
       H.P("M91.4,62 L108.6,62 L108.6,82 Q100,91 91.4,82Z", H.shade(skin, -0.12)) + H.P("M91.4,69 Q100,77.4 108.6,69 L108.6,74.4 Q100,82 91.4,74.4Z", H.shade(skin, -0.24)) + body +
       (f.skirt && !seat ? f.skirt(H, c, b) : "") + (f.front && !dy ? f.front(H) : "") + (f.collar || L.nk ? '<g transform="' + HT + '">' + (f.collar ? f.collar(H, c) : "") + (L.nk || "") + "</g>" : "") +
       '<g class="fg-al">' + arm(-1, ARMS[k0]) + "</g>" + (gt ? '<g transform="translate(' + f1(gt[0]) + " " + f1(gt[1]) + ')">' + item + "</g>" : "") + '<g class="fg-ar">' + arm(1, ARMS[k1]) + "</g>" + (f.over && !lite ? f.over(H, sx) : "") + head;
@@ -264,7 +264,7 @@
 
   var memo = {}, nMemo = 0;
   function svg(spec, o) {   // the same person in the same pose is drawn once
-    o = o || {}; var k = JSON.stringify([spec, o.pose, o.mood, !!o.small, o.hi, o.prop, o.dry | 0, o.shadow === false, o.r | 0]);
+    o = o || {}; var k = JSON.stringify([spec, o.pose, o.mood, !!o.small, o.hi, o.prop, o.dry | 0, o.shadow === false, o.r | 0, !!o.body]);
     if (!memo[k]) { if (nMemo > 240) { memo = {}; nMemo = 0; } var x = make(spec, o); memo[k] = [x.html, x.id]; nMemo++; }
     var me = nid(); return memo[k][0].split(memo[k][1]).join(me);
   }
