@@ -546,7 +546,7 @@
   /* ---------- Inline viewfinder (owner 2026-10-23: "show the camera directly in the sheet, no extra taps") ----------
      FILMCAM.inline({g, d, vf, shutter, lcd, leftEl, frames, max}) puts the live camera INSIDE the sheet's .fm-vf box.
      - Permission already given (Permissions API "granted" or our olnu.fmCamOk flag): the camera starts at once.
-     - Not yet: the box says "📸 Tryck för att slå på kameran"; a tap on the box or the red shutter asks the phone (one tap).
+     - Not yet: the box says "Tryck för att slå på kameran"; a tap on the box or the red shutter asks the phone (one tap).
      - The red shutter shoots straight from the box (flash + "vevar filmen", no preview), into the same queue as before.
      - Denied / error / no getUserMedia: returns null or falls back to the full card flow (FILMCAM.open).
      - One stream survives sheet redraws (film.js redraws after every upload): the <video> node moves into the new box.
@@ -663,7 +663,7 @@
       if (st === "granted" || (st !== "denied" && lsGet(OK_KEY) === "1")) inlStart(c, false);
       else {
         if (st === "denied") inl.denied = true;
-        if (tip) tip.textContent = L("📸 Tryck för att slå på kameran", "📸 Tap to turn on the camera");
+        if (tip) tip.textContent = L("Tryck för att slå på kameran", "Tap to turn on the camera");
         if (sub) sub.textContent = L("Bilden tas här i appen. Telefonen frågar om lov en gång.", "The photo is taken here in the app. The phone asks once.");
       }
     });
