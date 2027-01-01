@@ -910,7 +910,7 @@
     }
     var os = off.join(), sig = JSON.stringify(f);
     try {
-      if (os !== meOffSig && m.getLayer(L_ME)) { meOffSig = os; m.setPaintProperty(L_ME, "icon-translate", off); }
+      var vis = f.length ? "visible" : "none"; if (m.getLayer(L_ME) && (m.getLayoutProperty(L_ME, "visibility") || "visible") !== vis) m.setLayoutProperty(L_ME, "visibility", vis); if (os !== meOffSig && m.getLayer(L_ME)) { meOffSig = os; m.setPaintProperty(L_ME, "icon-translate", off); }   // lane people: I sit in a row = my own layer is off. After a flight GL can keep an old tile with my dot: I was on the map twice
       if (sig !== meSig) { meSig = sig; m.getSource(SRC_ME).setData({ type: "FeatureCollection", features: f }); meTry = 0; meVerify(m, sig); }
     } catch (e) {}
   }
