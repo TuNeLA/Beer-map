@@ -219,7 +219,7 @@
   function av(i, cls, names) {
     names = names || (st.s && st.s.names);
     if (names) return S().avatar(names[i], cls);
-    return el("span", { class: "gs-av op-an" + (cls ? " " + cls : ""), "data-gi": "an" + (i % ANIMALS.length), "aria-hidden": "true" });
+    return el("span", { class: ["gs-av", "op-an", cls || ""].join(" ").trim(), "data-gi": "an" + (i % ANIMALS.length), "aria-hidden": "true" });
   }
   // the people of this evening fit the game = go at once; else one question: how many? o = {min, max, ok(n, names), force, note}
   function who(o) {
@@ -356,7 +356,7 @@
     S().results(body, foot, Object.assign({ host: true, hostName: "", onSwitch: others, cls: { again: "op-go", sw: "op-sec" } }, o));
     if (o.names) return;
     Array.prototype.forEach.call(body.querySelectorAll(".gs-pod"), function (d) {
-      var b = d.querySelector("b"), a = d.querySelector(".gs-av"), i = ANIMALS.map(tx).indexOf(b ? b.textContent : ""); if (a && i >= 0) { a.textContent = ""; a.className = "gs-av op-an"; a.setAttribute("data-gi", "an" + i); }
+      var b = d.querySelector("b"), a = d.querySelector(".gs-av"), i = ANIMALS.map(tx).indexOf(b ? b.textContent : ""); if (a && i >= 0) { a.textContent = ""; a.classList.add("op-an"); a.setAttribute("data-gi", "an" + i); }
     });
   }
 

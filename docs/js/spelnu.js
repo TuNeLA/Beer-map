@@ -34,7 +34,7 @@
     { id: "forfest", name: L("Förfest", "Pre-party"), min: 2, max: 12, m: 15, f: null, one: L("Läs kortet, gör vad det säger, skicka vidare.", "Read the card, do what it says, pass it on.") }
   ];
   // the room games that the tile may show when 3 friends with the app are at my bar (names as in spel-ui.js)
-  var ROOM = { kort: ["Skämskort", "Shame Cards", "3–10"], quiz: ["Gängkollen", "Gang quiz", "2–16"], vem: ["Vem i gänget?", "Who in the gang?", "3–16"] };
+  var ROOM = { kort: { name: L("Skämskort", "Shame Cards"), n: "3–10" }, quiz: { name: L("Gängkollen", "Gang quiz"), n: "2–16" }, vem: { name: L("Vem i gänget?", "Who in the gang?"), n: "3–16" } };
   function game(id) { return GAMES.filter(function (g) { return g.id === id; })[0] || null; }
 
   /* ---------- pictures: our own drawings, 96 x 96, colours = the custom properties in spelnu.css ---------- */
@@ -145,8 +145,8 @@
   function tileBtn(p, o) {
     var g = game(p.id), rm = ROOM[p.id], res = p.k === "resume", room = p.k === "room";
     var b = el("button", { type: "button", class: "sn-tile", "data-g": p.id, "data-k": p.k }, [pic(p.id),
-      el("span", { class: "sn-tx" }, [el("b", { text: room ? L(rm[0], rm[1]) : g.name }), el("span", { class: "sn-one", text: res ? L("Spelet väntar där ni slutade.", "The game waits where you stopped.") : room ? L("Alla svarar på sin egen telefon.", "Everybody answers on their own phone.") : g.one }),
-        el("small", { text: room ? rm[2] + L(" personer · allas telefoner", " people · everybody's phone") : meta(g) })]),
+      el("span", { class: "sn-tx" }, [el("b", { text: room ? rm.name : g.name }), el("span", { class: "sn-one", text: res ? L("Spelet väntar där ni slutade.", "The game waits where you stopped.") : room ? L("Alla svarar på sin egen telefon.", "Everybody answers on their own phone.") : g.one }),
+        el("small", { text: room ? rm.n + L(" personer · allas telefoner", " people · everybody's phone") : meta(g) })]),
       el("span", { class: "sn-go", text: res ? L("Fortsätt", "Continue") : L("Kör", "Go") })]);
     b.addEventListener("click", function () { b.disabled = true; setTimeout(function () { b.disabled = false; }, 1500); if (room) playRoom(p.id); else play(p.id, { resume: res, g: o && o.g, settle: o && o.settle }); });
     return b;
