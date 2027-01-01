@@ -1,0 +1,136 @@
+/* PintsNow — the alarm box (js/alarm.js) and the cards in it: "Är du hemma?", SOS, a friend who does not answer, "Går hen att väcka?".
+   Tokens only (ds.css, pnds.css). The box lies in the browser's top layer; the z-index is for old phones. */
+.al-host{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;color:var(--ds-text);overflow:visible;z-index:2147483000;
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:var(--ds-2);
+  padding:calc(env(safe-area-inset-top,0px) + var(--ds-4)) var(--ds-3) calc(env(safe-area-inset-bottom,0px) + var(--ds-3));
+  background:linear-gradient(180deg,rgba(4,7,14,.5),rgba(4,7,14,.86) 46%)}
+.al-host[popover]:not(:popover-open),html:not(.pn-alarm-on) .al-host{display:none}
+.al-more{order:-1;margin:0;padding:var(--ds-1) var(--ds-3);border-radius:var(--ds-r-pill);background:var(--ds-raised);color:var(--ds-text-2);font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans)}
+.al-more[hidden],.al-card[hidden]{display:none}
+.al-card{--al-c:var(--ds-amber-t);--al-soft:var(--ds-amber-soft);box-sizing:border-box;width:100%;max-width:520px;min-height:0;overflow-y:auto;overscroll-behavior:contain;outline:0;
+  display:flex;flex-direction:column;gap:var(--ds-4);padding:var(--ds-5) var(--ds-4) var(--ds-4);background:var(--ds-sheet);border:1px solid var(--ds-border-2);border-top:4px solid var(--al-c);
+  border-radius:var(--ds-r-3);box-shadow:var(--ds-sh-2);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);text-align:left}
+.al-card>*{flex:0 0 auto}
+.al-card:focus-visible{outline:0}
+.al-host .al-b svg.pi{color:inherit !important}
+.al-sos,.al-help,.al-quiet{--al-c:var(--ds-red-t);--al-soft:var(--ds-red-soft)}
+.al-card.al-okay{--al-c:var(--ds-green-t);--al-soft:var(--ds-green-soft)}
+.al-fresh .al-b{pointer-events:none}
+.al-top{display:flex;align-items:center;gap:var(--ds-3)}
+.al-ic{flex:0 0 auto;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--al-soft);color:var(--al-c);border:2px solid var(--al-c)}
+.al-ic svg{width:28px;height:28px}
+.al-tx{min-width:0;flex:1 1 auto}
+.al-h{margin:0;font:400 var(--ds-fs-28)/var(--ds-lh-28) var(--ds-stencil);color:var(--ds-text);letter-spacing:.01em;overflow-wrap:anywhere}
+.al-s{margin:var(--ds-1) 0 0;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}
+.al-n{font-weight:700;font-variant-numeric:tabular-nums;color:var(--al-c)}
+/* buttons: 64 px, one filled */
+.al-btns{display:flex;flex-direction:column;gap:var(--ds-3)}
+.al-b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:var(--ds-3);width:100%;min-height:64px;padding:var(--ds-2) var(--ds-4);border-radius:var(--ds-r-2);
+  border:1px solid var(--ds-border-2);background:var(--ds-raised);color:var(--ds-text);font:700 var(--ds-fs-18)/var(--ds-lh-18) var(--ds-sans);text-decoration:none;text-align:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.al-b:active{filter:brightness(1.15)}
+.al-b:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
+.al-b[disabled]{opacity:.55;cursor:default}
+.al-b.al-pri{background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));border-color:transparent;color:var(--ds-on-amber)}
+.al-b.al-red{background:var(--ds-red-soft);border-color:var(--ds-red-t);color:var(--ds-red-t)}
+.al-b.al-hot{background:var(--ds-red);border-color:transparent;color:var(--ds-on-red)}
+.al-b.al-green{background:var(--ds-green-soft);border-color:var(--ds-green);color:var(--ds-green-t)}
+.al-b.al-big{min-height:96px;font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}
+.al-b.al-txt{min-height:48px;border-color:transparent;background:none;color:var(--ds-text-2);font-weight:600;font-size:var(--ds-fs-16)}
+.al-bi{flex:0 0 auto;display:grid;place-items:center}
+.al-bi svg{width:26px;height:26px}
+.al-bt{min-width:0}
+.al-bt b{display:block;font-weight:inherit}
+.al-bt small{display:block;font-weight:400;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);opacity:.9}
+.al-two{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--ds-3)}
+.al-two .al-b{padding:var(--ds-2);gap:var(--ds-2);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+@media (prefers-reduced-motion:no-preference){
+  .al-card{animation:alarmIn var(--m-5) var(--e-in) backwards}
+  @keyframes alarmIn{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+}
+@media (max-height:620px){.al-card{gap:var(--ds-3);padding-top:var(--ds-4)}.al-b.al-big{min-height:72px}.al-h{font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}}
+
+/* ---------- "Jag är hemma" (js/hemma.js) ---------- */
+.hm1-b,.hm1-done{box-sizing:border-box;display:flex;align-items:center;gap:var(--ds-3);width:100%;min-height:72px;margin:0 0 var(--ds-4);padding:var(--ds-3) var(--ds-4);border-radius:var(--ds-r-2);
+  border:1px solid var(--ds-border-2);background:var(--ds-raised);color:var(--ds-text);text-align:left;font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans)}
+.hm1-b{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hm1-b:active{filter:brightness(1.12)}
+.hm1-b:focus-visible,.hm1-undo:focus-visible,.hm1-wrong:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
+.hm1-i{flex:0 0 auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ds-amber-soft);color:var(--ds-amber-t)}
+.hm1-i svg{width:26px;height:26px}
+.hm1-t{flex:1 1 auto;min-width:0}
+.hm1-t b{display:block;font-weight:700;font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}
+.hm1-t small{display:block;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-muted)}
+.hm1-now{min-height:88px;background:linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));border-color:transparent;color:var(--ds-on-amber)}
+.hm1-now .hm1-i{background:rgba(36,19,0,.14);color:var(--ds-on-amber)}
+.hm1-now .hm1-t small{color:var(--ds-on-amber)}
+.hm1-done{background:var(--ds-green-soft);border-color:var(--ds-green)}
+.hm1-done .hm1-i{background:var(--ds-green-soft);color:var(--ds-green-t)}
+.hm1-undo{flex:0 0 auto;min-height:44px;padding:0 var(--ds-3);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-1);background:var(--ds-raised);color:var(--ds-text);font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);cursor:pointer}
+/* the night card: it says who knows, and a wrong tap can be taken back */
+.hm1-card .hm-ic svg{width:28px;height:28px}
+.hm1-card .hm-title{font:400 var(--ds-fs-22)/var(--ds-lh-28) var(--ds-stencil)}
+.hm1-card .hm-line{font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text-2)}
+.hm1-n{margin:0;font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);color:var(--ds-muted)}
+.hm1-card .hm-ok{min-height:56px;font-size:var(--ds-fs-18)}
+.hm1-wrong{display:flex;align-items:center;gap:var(--ds-2);min-height:48px;padding:0 var(--ds-3);border:0;background:none;color:var(--ds-muted);font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans);cursor:pointer}
+.hm1-wrong b{color:var(--ds-amber-t);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* the Ute chip asks */
+.hud-left>#pn-ikv2[data-ask="1"]{border-color:var(--ds-amber);color:var(--ds-amber-t);font-weight:700}
+.hud-left>#pn-ikv2[data-ask="1"] .pn-ikv2-i{color:var(--ds-amber-t)}
+
+/* ---------- SOS (js/sos.js) ---------- */
+.so-row{display:flex;align-items:center;gap:var(--ds-3);margin:0;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text)}
+.so-ri{flex:0 0 auto;width:28px;display:grid;place-items:center;color:var(--al-c)}
+.so-ri svg{width:24px;height:24px}
+.so-big{font-weight:700;font-size:var(--ds-fs-22);line-height:var(--ds-lh-22)}
+.so-quote{margin:0;padding:var(--ds-3) var(--ds-4);border-radius:var(--ds-r-2);background:var(--ds-card);border-left:4px solid var(--al-c);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16);color:var(--ds-text)}
+.so-feed{display:flex;flex-direction:column;gap:var(--ds-2)}
+.so-feed[hidden]{display:none}
+.so-wait{margin:0;padding:var(--ds-3) var(--ds-4);border:1px dashed var(--ds-border-2);border-radius:var(--ds-r-2);color:var(--ds-muted);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.so-msg{display:grid;grid-template-columns:1fr auto;gap:0 var(--ds-3);margin:0;padding:var(--ds-3) var(--ds-4);border-radius:var(--ds-r-2);background:var(--ds-green-soft);border:1px solid var(--ds-green);font-size:var(--ds-fs-16);line-height:var(--ds-lh-16)}
+.so-msg b{grid-column:1}
+.so-msg small{grid-column:2;grid-row:1;color:var(--ds-muted);font-size:var(--ds-fs-14)}
+.so-msg span{grid-column:1/3;overflow-wrap:anywhere}
+.so-112{margin:0;text-align:center;color:var(--ds-muted);font-size:var(--ds-fs-14);line-height:var(--ds-lh-14)}
+.so-send .al-ic{position:relative}
+.so-send .al-ic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid transparent;border-top-color:var(--al-c)}
+@media (prefers-reduced-motion:no-preference){.so-send .al-ic::after{animation:alarmTurn var(--m-8) var(--e-lin) infinite}@keyframes alarmTurn{to{transform:rotate(360deg)}}}
+
+/* ---------- a rough place on the map: a ring (drawn by the map) and these words at its top, never a pin (js/hemfolj.js) ---------- */
+.hf-about{display:grid;place-items:center;overflow:visible}
+.hf-about span{display:grid;place-items:center;min-height:44px;padding:0 var(--ds-4);border-radius:var(--ds-r-pill);background:var(--ds-sheet);border:1px solid var(--ds-blue-t);color:var(--ds-text);
+  font:600 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans);white-space:nowrap;cursor:pointer}
+.hf-about.hf-stale span{opacity:.7}
+
+/* ---------- Kompisvakt: "Går hen att väcka?" (js/care.js) ---------- */
+.ca{display:flex;flex-direction:column;gap:var(--ds-3);margin:0 0 var(--ds-4);padding:var(--ds-4);border:1px solid var(--ds-border-2);border-top:4px solid var(--ds-amber-t);border-radius:var(--ds-r-3);background:var(--ds-card)}
+.ca.ca-bad{border-color:var(--ds-red-t)}
+.sheet-body .ca-q{margin:0!important;font:700 var(--ds-fs-22)/var(--ds-lh-28) var(--ds-sans)!important;color:var(--ds-text)!important;letter-spacing:0!important;text-transform:none}
+.ca-two{display:grid;grid-template-columns:1fr 1.5fr;gap:var(--ds-3)}
+.ca-b{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:var(--ds-2);min-height:64px;padding:var(--ds-2) var(--ds-3);border:1px solid var(--ds-border-2);border-radius:var(--ds-r-2);background:var(--ds-raised);
+  color:var(--ds-text);font:700 var(--ds-fs-18)/var(--ds-lh-18) var(--ds-sans);text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ca-no{border-color:var(--ds-red-t);color:var(--ds-red-t)}
+.ca-b[aria-pressed="true"]{border-color:var(--ds-green-t);background:var(--ds-green-soft);color:var(--ds-green-t)}
+.ca-no[aria-pressed="true"]{border-color:var(--ds-red-t);background:var(--ds-red-soft);color:var(--ds-red-t)}
+.ca-b:focus-visible,.ca-112:focus-visible{outline:3px solid var(--ds-amber-t);outline-offset:2px}
+.ca-a{display:flex;flex-direction:column;gap:var(--ds-3)}
+.ca-a:empty{display:none}
+.ca-112{display:flex;align-items:center;justify-content:center;gap:var(--ds-3);min-height:96px;border-radius:var(--ds-r-2);background:var(--ds-red);color:var(--ds-on-red);font:700 var(--ds-fs-28)/var(--ds-lh-28) var(--ds-sans);text-decoration:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ca .ca-l,.ca-ok{margin:0}
+.ca-l{display:flex;align-items:center;gap:var(--ds-3);margin:0;font-size:var(--ds-fs-18);line-height:var(--ds-lh-18);color:var(--ds-text)}
+.ca-i{flex:0 0 auto;width:28px;display:grid;place-items:center}
+.ca-i svg{width:24px;height:24px}
+.ca-l .ca-i{color:var(--ds-muted)}
+.ca-red,.ca-red .ca-i{color:var(--ds-red-t)}
+.ca-ok{margin:0 0 var(--ds-3)}
+.ca-ok,.ca-ok .ca-i{color:var(--ds-green-t)}
+.ca .ca-un,.ca-acts .ca-un{margin:0;font-size:var(--ds-fs-14);line-height:var(--ds-lh-14);color:var(--ds-muted)}
+.ca-nums{display:flex;flex-wrap:wrap;gap:0 var(--ds-4)}
+.ca-lead{margin:0 0 var(--ds-3)!important;font:400 var(--ds-fs-16)/var(--ds-lh-16) var(--ds-sans)!important;color:var(--ds-text-2)}
+.ca-acts{display:flex;flex-direction:column;gap:var(--ds-2);margin:0 0 var(--ds-3)}
+.ca-acts .btn{min-height:56px!important}
+.ca-t{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--ds-2);color:var(--ds-text);font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.ca-acts .ca-un{text-align:center;margin:0 0 var(--ds-2)}
+.ca-s{margin:var(--ds-2) 0 0}

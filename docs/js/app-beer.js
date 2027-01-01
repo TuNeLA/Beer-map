@@ -555,6 +555,7 @@
   }
   // "Sluta dricka": choose "Jag är hemma" or "Öltorsk". Both hide the pin; the group gets a fun push.
   function stopBeer(kind) {
+    if (kind === "home" && PN.home) { PN.home.arrived("stop"); return; }   // lane home: the ONE "I am home" (js/hemma.js)
     var sb = $("btn-stop"); if (sb.disabled) return;
     sb.disabled = true; closeSheet("pick");
     rpc("stop_beer").then(function (r) {

@@ -1647,7 +1647,7 @@
     "🏴‍☠️ Sjörövarlivet kallar. Ölguden vinkar ledsen från bryggan.",
     "🥃 Mörk rom, ljus rom. Ölguden ser bara ett sidospår, pojk.",
     "🏴‍☠️ Underrättelse bekräftar: soldaten bär nu trekantig hatt.",
-    "🥃 Rom och karibiska vibbar i Dalarna. Kallt ute, varmt i glaset.",
+    "🥃 Rom och karibiska vibbar i Dalarna. Kallt ute, varmt inne.",
     "🏴‍☠️ Pirater delar bytet lika. Glöm int' att dela ut vatten också."
   ],
   "drink.vin": [
@@ -4186,7 +4186,7 @@
     "🚒 Brandbilen har backat ut, men bara för att titta.",
     "🦊 En räv i skogen har tagit av sig vinterpälsen.",
     "🏒 Isen i ishallen har blivit vatten. Matchen ä inställd.",
-    "🚁 Ambulanshelikoptern har fått syn på dig från Falun.",
+    "🔭 Hoppbackarna i Falun har fått syn på dig.",
     "🚓 En polisbil kör förbi och vinkar. Dä ä bara glädje här.",
     "🐻 Björnen vaknade ur idet och undrade vad som hände.",
     "🚑 Sjukvårdaren har tagit fram en extra filt. Och en macka.",
