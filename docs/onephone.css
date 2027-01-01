@@ -246,11 +246,11 @@ html.op-on body #toasts { z-index: 2600 !important; }
 /* a small phone, many people or a long card: closer together, without the upside-down copy (js/onephone.js fit()) */
 .op-meas * { animation: none !important; }
 .op-tight .op-main { gap: var(--sp-2); padding-top: 0; padding-bottom: var(--sp-2); } .op-tight .op-flip { display: none; }
-.op-tight .op-hold { min-height: 200px; } .op-tight .op-print { height: 92px; } .op-tight .op-print svg { width: 44px; height: 44px; }
+.op-tight .op-q { font-size: var(--fs-22); } .op-tight .op-hold { min-height: 200px; } .op-tight .op-print { height: 92px; } .op-tight .op-print svg { width: 44px; height: 44px; }
 .op-tight .op-people { gap: 8px; } .op-tight .op-people .op-pers { min-height: 52px; } .op-tight .op-people.tall .op-pers { min-height: 104px; padding: var(--sp-2); gap: 4px; }
 .op-tight .op-ranks { gap: 4px; } .op-tight .op-rk { min-height: 44px; padding: 0 var(--sp-3); } .op-tight .op-rk .op-avs { width: 32px; height: 32px; font-size: var(--fs-18); } .op-tight .op-win { gap: var(--sp-2); } .op-tight .op-win .gs-av.op-avx { width: 60px; height: 60px; font-size: 34px; box-shadow: 0 0 0 6px var(--op-veil); }
 .op-tight .op-card2 { gap: 4px; padding: var(--sp-2) var(--sp-3); } .op-tight .op-imps .op-avl { width: 40px; height: 40px; font-size: var(--fs-22); } .op-tight .op-score > div { padding: 2px; } .op-tight .op-score b { font-size: var(--fs-28); }
 .op-tight .op-poster { padding: var(--sp-3); } .op-tight .op-poster ol { margin-top: 6px; } .op-tight .op-poster li { padding: 5px 0; font-size: var(--fs-18); } .op-tight .op-poster .op-avs { width: 32px; height: 32px; font-size: var(--fs-18); }
 @media (max-height: 700px) { .op-word.mis { font-size: var(--fs-22); } .op-hf { gap: 6px; padding-top: var(--sp-2); } }
-@media (max-width: 379px) { .op .op-go { font-size: var(--fs-18); } .op-opts { flex-wrap: nowrap; gap: 6px; } .op-step b { min-width: 76px; font-size: var(--fs-14); } .op .op-snd { padding: 0 var(--sp-2); font-size: var(--fs-14); } }
+@media (max-width: 379px) { .op-people:not(.tall) .op-pers { padding: var(--sp-1) var(--sp-2); gap: var(--sp-2); } .op-people:not(.tall) .gs-av { width: 36px; height: 36px; font-size: var(--fs-18); } .op .op-go { font-size: var(--fs-18); } .op-opts { flex-wrap: nowrap; gap: 6px; } .op-step b { min-width: 76px; font-size: var(--fs-14); } .op .op-snd { padding: 0 var(--sp-2); font-size: var(--fs-14); } }
 .op-tight .op-mash { width: min(84vw, 300px); margin: -10px 0 -8px; } .op-tight .op-mash b { font-size: clamp(54px, 18vw, 84px); }
