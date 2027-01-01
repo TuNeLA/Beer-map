@@ -385,11 +385,6 @@ body #prec-seg>button[aria-checked="true"]::before{content:"" !important;display
 #btn-attrib{left:calc(var(--sal) + var(--pn-edge) + 65px + 2px) !important;right:auto !important;bottom:calc(var(--pn-dock-b, var(--dock-h,212px)) + 12px) !important}
 body:not(:has(.bm-mblogo:not([hidden]))) #btn-attrib{left:calc(var(--sal) + var(--pn-edge) - 8px) !important}
 .attrib-pop{bottom:calc(var(--pn-dock-b, var(--dock-h,212px)) + 60px) !important}
-/* a stranger's pin (someone out who is not your friend; no number for strangers): the bar disc family — 28 px navy disc,
-   2 px foam ring, ink hairline, 16 px glyph */
-.pn-p.pn-s{width:28px !important;height:28px !important;background:linear-gradient(#1E2B66,#152050) !important;border:2px solid var(--foam) !important;
-  box-shadow:0 0 0 1px rgba(4,7,20,.62),0 1px 2.5px rgba(0,0,0,.5) !important}
-.pn-p.pn-s>.pn-d>svg{width:16px !important;height:16px !important;fill:var(--foam) !important}
 /* ds05b dock END */
 /* ds05c annat START — owner 2026-11-07: ANNAT on the LEFT side of ÖL! (up-left, 8 px outside the ring, ≥ 8 px clear of
    the Grupper box). Placed by js/pnds.js (ds05b block, reads --pn-annat-side). */
