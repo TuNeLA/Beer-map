@@ -196,7 +196,8 @@
     var m = glm(); if (off() || !m || D.hidden) return; var full = [];
     try { full = W.BARLIGHT._state().lit.filter(function (x) { return x.lv >= 3; }).sort(function (a, b) { return b.n - a.n; }); } catch (e) {}
     var b = full[0] && W.BARS && W.BARS.byId && W.BARS.byId(full[0].id), cur = on.disco;
-    if (!b) { if (cur) hide("disco"); return; } if (cur && (cur.bar === b.id || Date.now() - ballAt <= 6e5)) return;
+    if (!b || m.getPitch() < 20) { if (cur) hide("disco"); return; }   // only in the tilted view: from above, ball and spots were coloured eggs on the street (review 1 Jan 2027)
+    if (cur && (cur.bar === b.id || Date.now() - ballAt <= 6e5)) return;
     if (cur) drop("disco"); ballAt = Date.now(); show({ id: "disco", bar: b.id, items: [["disco", 0, 0]], box: [73, 73], scale: 1.5, fx: "fast", at: [+b.lng, +b.lat], north: 30, tap: function () { if (A.openBar) A.openBar(b); } });
   }
   function hook() {
@@ -204,6 +205,7 @@
     function todo(id) { var o = on[id]; return o.data && (!m.getSource(ids(id).src) || (o.widths && o.spot && away(o.spot, m))); }   // not drawn yet, or the map is in an other town now
     m.on("idle", function () { if (!Object.keys(on).some(todo)) return; W.clearTimeout(t); t = W.setTimeout(function () { Object.keys(on).filter(todo).forEach(function (id) { build(on[id]); }); }, 250); });
     m.on("style.load", function () { W.setTimeout(function () { Object.keys(on).forEach(function (id) { build(on[id]); }); }, 600); });
+    m.on("pitchend", live);
     m.on("zoomend", function () { W.clearTimeout(zt); zt = W.setTimeout(function () { Object.keys(on).forEach(function (id) { var o = on[id]; if (o.keepPx && o.data) { var s = size(o, m); if (s / o.s > 1.2 || o.s / s > 1.2) build(o); } }); }, 120); });
     return true;
   }

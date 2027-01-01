@@ -251,9 +251,10 @@
     function far(q) { return dist(q.p, best.p); }
     return [best].concat(cands.slice().sort(function (a, b) { return far(a) - far(b); })).filter(function (q) { return far(q) < 360 && clearOf(q.p, eat, 32); })[0] || best;
   }
-  // Lunar New Year: strings of three red lanterns across the shopping street, 22 m from every bar. Zoomed out they are bigger and fewer
+  // Lunar New Year: strings of three red lanterns across the shopping street, 22 m from every bar. Zoomed out they are bigger and fewer. Only in the
+  // tilted view: from above they were a row of red dots, like alarms (review 1 Jan 2027)
   function lanterns(m, T) {
-    var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st) { W.PNMapObj.hide("lanterns"); return; }
+    var z = m.getZoom(), k = z >= 15.6 ? 1 : z >= 15 ? 1.5 : z >= 14.4 ? 2.2 : 3.2; if (!ok("lanterns", T) || !T.st || m.getPitch() < 20) { W.PNMapObj.hide("lanterns"); return; }
     var P = walk(T.st.ls, 30 * k, 900).filter(function (q) { return clearOf(q.p, T.bars, 22); }).map(function (q) { return { p: q.p, a: Math.atan2(q.dy, q.dx) * 180 / PI + 90 }; });
     var key = [T.st.key, Math.round(T.st.score), k].join("|"); if (!P.length || (lanternKey === key && W.PNMapObj._on().lanterns)) return; lanternKey = key;
     W.PNMapObj.show({ id: "lanterns", items: [["lanterns", 0, 0]], box: [23, 7], scale: k, warm: 1, minz: 13.4, many: P, tap: function () { return W.PNHoliday && W.PNHoliday.tap("lanterns"); } });

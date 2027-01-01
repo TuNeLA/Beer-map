@@ -79,9 +79,9 @@ test("fireworks by the clock: 100 shows in an hour, the big one exactly at midni
 });
 
 test("fireworks: the nights. New Year, the golden year's last evenings, Lunar New Year 5-6 February, Valborg; no other night", () => {
-  for (const d of ["2027-01-01T00:30", "2027-01-01T15:30", "2027-01-01T17:00", "2027-01-01T23:59", "2027-01-02T19:00", "2027-01-03T22:30", "2027-02-05T18:00", "2027-02-06T00:20", "2027-02-06T20:00", "2027-04-30T22:00", "2028-01-01T00:00", "2028-01-25T19:00", "2028-01-26T00:00"]) assert.ok(at(d), d);
-  for (const d of ["2026-12-31T23:30", "2027-01-01T04:00", "2027-01-01T12:00", "2027-01-01T14:30", "2027-01-02T14:00", "2027-01-04T20:00", "2027-02-04T20:00", "2027-02-07T20:00", "2027-04-30T18:00", "2027-05-01T22:00", "2027-06-25T22:00", "2027-07-10T22:00"]) assert.equal(at(d), null, d);
-  assert.equal(at("2027-02-06T00:00").show, "big"); assert.equal(at("2027-02-05T20:00").f.pal, "lunar"); assert.equal(at("2027-04-30T22:00").f.pal, "valborg");
+  for (const d of ["2027-01-01T00:30", "2027-01-01T15:30", "2027-01-01T17:00", "2027-01-01T23:59", "2027-01-02T19:00", "2027-01-03T22:30", "2027-02-05T18:00", "2027-04-30T22:00", "2028-01-01T00:00", "2028-01-25T19:00"]) assert.ok(at(d), d);
+  for (const d of ["2026-12-31T23:30", "2027-01-01T04:00", "2027-01-01T12:00", "2027-01-01T14:30", "2027-01-02T14:00", "2027-01-04T20:00", "2027-02-04T20:00", "2027-02-06T00:20", "2027-02-06T20:00", "2027-02-07T20:00", "2027-04-30T18:00", "2027-05-01T22:00", "2027-06-25T22:00", "2027-07-10T22:00"]) assert.equal(at(d), null, d);
+  assert.equal(at("2027-02-05T20:00").f.once, true, "Sweden: one show on the eve, not one at each start of the app (review 1 Jan 2027)"); assert.equal(at("2027-02-05T20:00").f.pal, "lunar"); assert.equal(at("2027-04-30T22:00").f.pal, "valborg");
   assert.equal(at("2027-01-02T19:00").f.once, true); assert.ok(!at("2027-01-01T19:00").f.once);
 });
 
@@ -89,12 +89,12 @@ test("fireworks follow the country of the phone: Valborg in Sweden and Finland, 
   const me = w.PNCal.me; const as = (cc, langs, d) => { w.PNCal.me = () => ({ cc, langs }); try { return at(d); } finally { w.PNCal.me = me; } };
   assert.ok(as("se", ["sv"], "2027-04-30T22:00")); assert.ok(as("fi", ["fi"], "2027-04-30T22:00")); assert.ok(as("es", ["sv"], "2027-04-30T22:00"), "a Swede in Spain");
   assert.equal(as("de", ["de"], "2027-04-30T22:00"), null); assert.equal(as("us", ["en"], "2027-04-30T22:00"), null);
-  assert.ok(as("vn", ["vi"], "2027-02-06T00:20")); assert.equal(as("kr", ["ko"], "2027-02-05T20:00"), null);
+  assert.ok(as("vn", ["vi"], "2027-02-06T00:20")); assert.ok(!as("vn", ["vi"], "2027-02-06T20:00").f.once, "the people who celebrate it: each hour"); assert.equal(as("cn", ["zh"], "2027-02-06T00:00").show, "big"); assert.equal(as("us", ["en"], "2027-02-06T20:00").f.once, true); assert.equal(as("se", ["sv"], "2027-02-06T20:00"), null, "6 February is the day of the Sami"); assert.ok(!as("se", ["sv", "zh"], "2027-02-06T20:00").f.once, "a Chinese speaker in Sweden"); assert.equal(as("kr", ["ko"], "2027-02-05T20:00"), null);
   assert.ok(as("kr", ["ko"], "2027-02-06T20:00")); assert.equal(as("kr", ["ko"], "2027-02-07T00:00").show, "big"); assert.ok(as("mn", ["mn"], "2027-02-07T18:00")); assert.equal(as("se", ["sv"], "2027-02-07T18:00"), null);
 });
 
 test("the switch for flashing lights stands in Lager only when a night with a show is at most 7 days away", () => {
-  for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-06T19:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
+  for (const d of ["2026-12-25T12:00", "2027-01-01T12:00", "2027-01-03T20:00", "2027-01-30T12:00", "2027-02-05T17:00", "2027-04-24T12:00", "2027-04-30T10:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), true, d);
   for (const d of ["2026-11-12T20:00", "2026-12-20T12:00", "2027-01-04T12:00", "2027-01-20T12:00", "2027-02-08T12:00", "2027-03-20T20:00", "2027-05-01T12:00", "2027-07-10T12:00"]) assert.equal(w.PNSkyFx._soon(ms(d)), false, d);
   // the row itself, and the one line that puts it in the sheet (the settings page hides every row of the map since December)
   const rows = [], add = { appendChild: (x) => rows.push(x) }, now = w.PNSeason.clock, mem = {}; w.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };

@@ -128,21 +128,24 @@
     /* the star: star singers (Epiphany) and Orthodox Christmas */
     { key: "star", a: ["1-5", 15], b: ["1-8", 5], prio: 70, look: ["star", "ep", "star"] },
     { sign: "star", a: ["1-5", 15], b: ["1-6", 16], at: QUIET }, { card: "star", a: ["1-5", 15], b: ["1-6", 5], prio: 70 },
-    { sign: "orthojul", a: ["1-6", 16], b: ["1-8", 5], at: QUIET }, { card: "orthoeve", a: ["1-6", 16], b: ["1-7", 5], prio: 75, mine: XMAS7 }, { card: "orthojul", a: ["1-7", 5], b: ["1-8", 5], prio: 75, mine: XMAS7 },
+    { card: "trettondag", a: ["1-6", 5], b: ["1-7", 5], who: SF, prio: 76 },   // a red day here: our own day first, and one line says what the star on the water is from 16:00 (review 1 Jan 2027)
+    { sign: "orthojul", a: ["1-6", 16], b: ["1-8", 5], at: QUIET }, { card: "orthoeve", a: ["1-6", 16], b: ["1-7", 5], who: XMAS7, prio: 77, mine: XMAS7 }, { card: "orthoeve", a: ["1-6", 16], b: ["1-7", 5], prio: 75, mine: XMAS7 }, { card: "orthojul", a: ["1-7", 5], b: ["1-8", 5], prio: 75, mine: XMAS7 },
     /* the goat: Tjugondag Knut in the north, the Old New Year */
     { key: "knut", a: ["1-13", 18], b: ["1-14", 5], who: NORD, prio: 70, look: ["goat", "", "goat"] },
     { sign: "knut", a: ["1-13", 18], b: ["1-14", 5], at: "se.fi.no" }, { card: "knut", a: ["1-13", 18], b: ["1-14", 5], who: NORD, prio: 70 },
     { key: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY, prio: 75, look: ["party", "newyear", "newyear"], mid: ["1-14", 2] },
     { sign: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY }, { card: "oldny", a: ["1-13", 18], b: ["1-15", 5], who: OLDNY, prio: 75, mine: OLDNY }, { map: "fireworks", a: ["1-14", 0], b: ["1-14", 1], who: OLDNY },
     /* the Lunar New Year, in 2027 the year of the goat. Korea and Mongolia have it one day later */
-    { key: "lunar", a: ["L-1", 18], b: ["L+1", 5], who: "-" + KOREA, prio: 70, look: ["lion", "ln", "lantern"] },
+    // 6 February 2027 is also the national day of the Sami: in Sweden, Norway and Finland the day is theirs, and the lion comes on the two evenings
+    { key: "lunar", a: ["L-1", 18], b: ["L+0", 5], who: "-" + KOREA, prio: 70, look: ["lion", "ln", "lantern"] }, { key: "lunar", a: ["L+0", 5], b: ["L+0", 18], who: "-" + KOREA + ".se.no.fi", prio: 70, look: ["lion", "ln", "lantern"] },
+    { key: "lunar", a: ["L+0", 18], b: ["L+1", 5], who: "-" + KOREA, prio: 70, look: ["lion", "ln", "lantern"] },
     { key: "seollal", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + ":ko", prio: 72, look: ["pouch", "ln", "lantern"] },
-    { sign: "lunar", a: ["L-1", 18], b: ["L+2", 5] }, { map: "lanterns", a: ["L-1", 18], b: ["L+15", 5] },
-    { card: "lunar", a: ["L-1", 18], b: ["L+0", 5], who: "-" + KOREA, prio: 70, mine: LUNARME }, { card: "lunar", a: ["L+0", 5], b: ["L+1", 5], who: "-" + KOREA, prio: 69, mine: LUNARME }, { card: "lunar", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + ":ko", prio: 72, mine: KOREA + ":ko" },
+    { sign: "lunar", a: ["L-1", 18], b: ["L+2", 5] }, { map: "lanterns", a: ["L-1", 18], b: ["L+2", 5] }, { map: "lanterns", a: ["L+14", 12], b: ["L+15", 5] },   // the feast and the Lantern Festival; 16 days of red dots were too much
+    { card: "lunar", a: ["L-1", 18], b: ["L+0", 5], who: "-" + KOREA, prio: 70, mine: LUNARME }, { card: "lunar", a: ["L+0", 5], b: ["L+1", 5], who: "-" + KOREA, prio: 69, mine: LUNARME }, { card: "seollal", a: ["K-1", 18], b: ["K+1", 5], who: KOREA + ":ko", prio: 72, mine: KOREA + ":ko" },
     { a: ["L-1", 18], b: ["L+0", 5], who: LUNARME, mid: ["L+0", 2], key: "lunar", prio: 69 }, { a: ["K-1", 18], b: ["K+0", 5], who: KOREA + ":ko", mid: ["K+0", 2], key: "seollal", prio: 69 },
     { map: "fireworks", a: ["L+0", 0], b: ["L+0", 1], who: LUNARME }, { map: "fireworks", a: ["K+0", 0], b: ["K+0", 1], who: KOREA + ":ko" },
     { card: "sami", a: ["2-6", 5], b: ["2-7", 5], who: "se.no.fi:se.smj.sma", prio: 80 },   // the national day of the Sami: a card, no costume
-    { card: "renri", a: ["L+6", 12], b: ["L+7", 5], prio: 55 },   // day 7 = everybody's birthday
+    { card: "renri", a: ["L+6", 12], b: ["L+7", 5], who: LUNARME, prio: 55 },   // day 7 = everybody's birthday: only for people who know the day
     { card: "lanternfest", a: ["L+14", 12], b: ["L+15", 5], prio: 65 },
     /* February to June */
     { key: "semla", a: ["W-47", 5], b: ["W-46", 5], who: "se.fi.ee:sv.fi.et", prio: 50, look: ["semla", "semla", "semla"] },
@@ -178,7 +181,7 @@
       if (r.key && s.key === "normal") s.key = r.key;
       if (r.look && !look) look = r.look;
       if (r.glogg) s.glogg = true;
-      if (r.card) s.cards.push({ id: r.card, mine: !!r.mine && forMe(r.mine, e) });
+      if (r.card && !s.cards.some(function (c) { return c.id === r.card; })) s.cards.push({ id: r.card, mine: !!r.mine && forMe(r.mine, e) });
       if (r.map) r.map.split(" ").forEach(function (k) { M[k] = true; M.at[k] = r.at || ""; if (k === "fireworks") M.fwStart = ms - ((p.h - r.a[1]) * 60 + p.mi) * 60e3 - ((ms % 60e3) + 60e3) % 60e3; });
     });
     if (look) { s.dress = look[0]; s.color = look[1]; s.tap = look[2]; }
