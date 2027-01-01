@@ -68,7 +68,7 @@ function report() {
       await page.fill("#jn-name", "Elin");
       await page.click(".jn-joinbtn"); await wait(page, 600);
       const asked1 = await page.evaluate(() => !!document.querySelector("#jn-wel #sf-age-year"));
-      await page.selectOption("#sf-age-year", "1995").catch(() => {}); await wait(page, 300);
+      await page.fill("#sf-age-year", "1995").catch(() => {}); await wait(page, 300);
       await page.click(".jn-age-go").catch(() => {}); await wait(page, 2500);
       const joined = calls.some((c) => c.fn === "join_group");
       // uxfix P1-6: after the join the exit is the primary "Till kartan – se gänget" (the skip link hides then)

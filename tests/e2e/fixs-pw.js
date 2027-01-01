@@ -294,12 +294,12 @@ const n = (st, fn) => st.calls.filter((c) => c[0] === fn);
     await page.evaluate(() => { const g = document.getElementById("pn-ghost"); if (g) g.click(); }); await wait(page, 900);
     const SEG = "#pn-vis .pn-vis-seg:not(.mn-vis-prec)";
     const v = await page.evaluate((q) => { const s = document.querySelector(q); return s ? { opts: [...s.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), note: (s.nextElementSibling || {}).textContent } : null; }, SEG);
-    ok(`[${w}] T-18 the eye sheet "Vem ser dig?" has Alla · Vänner · Spöke (also after a failed my_visibility; fixA P-05: was Bara vänner)`, !!v && v.opts.join("|") === "Alla|Vänner|Spöke", v);
-    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && /Gänget ser din pin/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
+    ok(`[${w}] T-18 the eye sheet "Vem ser dig?" has Alla · Mina grupper · Spöke (also after a failed my_visibility; lane groupslib 1 Jan 2027: was Vänner)`, !!v && v.opts.join("|") === "Alla|Mina grupper|Spöke", v);
+    ok(`[${w}] T-09 Alla note is honest: the gang sees the pin, friends outside the gang see only the area, no name`, !!v && / ser din pin och ditt namn/.test(v.note) && /utan namn/.test(v.note) && !/Vänner ser din pin/.test(v.note), v && v.note);
     await shot(page, "settings-vis", w);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="vanner"]'); if (b) b.click(); }, SEG); await wait(page, 600);
     const vn = await page.evaluate((q) => { const s = document.querySelector(q); return s && s.nextElementSibling ? s.nextElementSibling.textContent : null; }, SEG);
-    ok(`[${w}] T-09 Bara vänner note: friends outside the gang see only the area, others nothing`, /Vänner utanför gänget ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
+    ok(`[${w}] T-09 Mina grupper note: friends outside the groups see only the area, others nothing`, /Vänner som inte är med i en grupp ser bara området/.test(vn || "") && /Andra ser ingenting/.test(vn || ""), vn);
     await page.evaluate((q) => { const b = document.querySelector(q + ' [data-vis="alla"]'); if (b) b.click(); }, SEG); await wait(page, 400);
     await ctx.close();
   }

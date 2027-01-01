@@ -417,3 +417,4 @@
 .bl-cf:is([data-cc=AU],[data-cc=NZ])::before{inset:0 50% 50% 0;width:auto;aspect-ratio:auto;transform:none;border-radius:0;background:linear-gradient(90deg,transparent 42%,var(--bl-fl-red) 42% 58%,transparent 58%),linear-gradient(180deg,transparent 36%,var(--bl-fl-red) 36% 64%,transparent 64%),
   linear-gradient(90deg,transparent 32%,var(--bl-fl-white) 32% 68%,transparent 68%),linear-gradient(180deg,transparent 22%,var(--bl-fl-white) 22% 78%,transparent 78%)}
 /* lane groupslib END */
+.bl-card>.bl-tags{margin-left:calc(-1 * var(--sp-2))}   /* the first dot stands under the words above it */

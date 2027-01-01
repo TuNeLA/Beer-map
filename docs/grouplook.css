@@ -107,3 +107,7 @@
 #intro .intro-h{font:400 var(--fs-28)/34px var(--ds-stencil);letter-spacing:.02em;color:var(--ds-text)}
 .intro-steps .is-n{width:32px;height:32px;border-radius:var(--r-pill);background:var(--ds-amber);color:var(--ds-on-amber);font:700 var(--fs-16)/1 var(--ds-sans)}
 #intro-body:has(.sf-age)>.intro-big{display:none}
+
+/* 7 · the card after the fifth drink (js/fx.js, js/extras.js): the taxi buttons have the shape of all other buttons (they were sharp, with a white frame) */
+.takeover .to-taxi{justify-content:center;min-height:52px;border:1px solid var(--ds-amber);border-radius:var(--r-lg);font:600 var(--fs-16)/22px var(--ds-sans)}
+.takeover .to-taxi.taxi-uber{border-color:var(--ds-border-2);background:transparent;color:var(--ds-text)}

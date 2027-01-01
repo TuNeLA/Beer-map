@@ -199,13 +199,13 @@ async function statsPage(browser, w, o) {
       ok("safety: SOS 'Ring 112' = tel:112 link with the PNI phone icon, no emoji", !!sos && sos.t === "Ring 112" && sos.href === "tel:112" && sos.i, sos);
       // age widget: label + OK message
       const age = await page.evaluate(async () => {
-        const cb = document.createElement("input"); cb.type = "checkbox"; const box = window.SAFETY.ageWidget(cb); document.body.appendChild(box);
-        const sel = box.querySelector("select"); sel.value = "1990"; sel.dispatchEvent(new Event("change"));
+        const cb = document.createElement("input"); cb.type = "checkbox"; const box = window.SAFETY.ageWidget(cb); document.body.appendChild(box); await 0;
+        const yr = box.querySelector(".sf-age-in"); yr.value = "1990"; yr.dispatchEvent(new Event("input")); box.querySelector(".sf-age-go").click();   // lane groupslib: four digits + the button
         await new Promise((r) => setTimeout(r, 100));
         const msg = box.querySelector(".sf-age-msg");
         return { l: box.querySelector("label").textContent, m: msg.textContent.trim(), i: !!msg.querySelector(".pi-check") };
       });
-      ok("safety: age picker label + 'Välkommen in.' without emoji (check icon), plain Swedish (polishB P3-1)", age.l === "Vilket år är du född?" && age.m === "Välkommen in." && age.i, age);
+      ok("safety: age question: label + 'Välkommen in.' without emoji (check icon), plain Swedish (polishB P3-1)", age.l === "Vilket år är du född?" && age.m === "Välkommen in." && age.i, age);
       await ctx.close();
     }
   } catch (e) { console.log("FAIL exception", e && e.stack); fail++; }

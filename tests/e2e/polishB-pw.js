@@ -65,7 +65,7 @@ const chatState = (page) => page.evaluate(() => {
       await ctx.close();
     }
 
-    /* ---------- P3-1: the age widget (plain Swedish, year list, under 18) ---------- */
+    /* ---------- P3-1: the age widget (plain Swedish, four digits + one button (lane groupslib 1 Jan 2027, was: a list of years), under 18) ---------- */
     {
       const { ctx, page } = await ctxFor(browser, { width: 390, height: 844 });
       const errs = []; page.on("pageerror", (e) => errs.push(e.message));
@@ -73,31 +73,28 @@ const chatState = (page) => page.evaluate(() => {
       const a = await page.evaluate(() => {
         const cb = document.createElement("input"); cb.type = "checkbox"; document.body.appendChild(cb);
         const box = window.SAFETY.ageWidget(cb); box.id = "pb-age"; document.body.appendChild(box);
-        const sel = box.querySelector("select"), o = [...sel.options].map((x) => ({ v: x.value, t: x.textContent }));
-        return { l: box.querySelector(".sf-age-l").textContent, note: box.querySelector(".sf-age-note").textContent, o, txt: box.textContent };
+        return { l: box.querySelector(".sf-age-l").textContent, note: box.querySelector(".sf-age-note").textContent, sel: !!box.querySelector("select"), n: box.querySelectorAll(".sf-yr > i").length, txt: box.textContent };
       });
-      const yrs = a.o.filter((x) => x.v).map((x) => +x.v);
-      ok("P3-1 age label + note in plain Swedish", a.l === "Vilket år är du född?" && a.note === "Vi sparar bara att du är 18 år eller äldre, inte födelseåret.", a);
+      const put = async (y) => { await page.fill("#pb-age .sf-age-in", String(y)); await page.evaluate(() => document.querySelector("#pb-age .sf-age-go").click()); await wait(page, 400); };
+      ok("P3-1 age label + note in plain Swedish", a.l === "Vilket år är du född?" && a.note === "Vi sparar inte året.", a);
       ok("P3-1 no dialect in the age widget (ä du / int' / soldat)", !/(^|\s)ä(\s|$)|int'|soldat/i.test(a.txt), a.txt);
-      ok(`P3-1 year list: the first year is ${Y - 18} (never ${Y - 13}); one "${Y - 17} eller senare" choice first; down to 1930`,
-        a.o[0].v === "" && a.o[1].v === String(Y - 17) && a.o[1].t === (Y - 17) + " eller senare" && a.o[2].v === String(Y - 18) && a.o[2].t === String(Y - 18)
-        && !yrs.some((y) => y > Y - 17) && yrs[yrs.length - 1] === 1930, a.o.slice(0, 4));
+      ok("P3-1 four boxes, no list of years, and the limit (18) is not in the question", !a.sel && a.n === 4 && !/18/.test(a.txt), a);
       // adult: "Välkommen in." (check icon, no emoji)
-      await page.selectOption("#pb-age select", "1990"); await wait(page, 300);
+      await put(1990);
       const ad = await page.evaluate(() => { const m = document.querySelector("#pb-age .sf-age-msg"); return { t: m.textContent.trim(), i: !!m.querySelector("svg") }; });
       ok("P3-1 adult: 'Välkommen in.' with the check icon", ad.t === "Välkommen in." && ad.i, ad);
       await page.evaluate(() => { try { localStorage.removeItem("olnu.age18"); } catch (e) {} });
       // born (year − 18), no birthday yet = under 18 → the calm block screen
-      await page.selectOption("#pb-age select", String(Y - 18)); await wait(page, 300);
+      await put(Y - 18);
       const bd = await page.evaluate(() => { const b = document.querySelector("#pb-age .sf-age-bd"); return { shown: !b.hidden, t: b.textContent }; });
       ok(`P3-1 born ${Y - 18} → 'Har du fyllt år i år?'`, bd.shown && /Har du fyllt år i år\?/.test(bd.t), bd);
       await page.evaluate(() => document.querySelector('#pb-age [data-bd="0"]').click()); await wait(page, 600);
       const u1 = await page.evaluate(() => { const o = document.querySelector(".sf-ov.sf-hard"); return o ? o.textContent : ""; });
-      ok("P3-1 not 18 yet → the block screen in plain Swedish", /Du behöver vara 18 år/.test(u1) && /PintsNow är bara för dig som har fyllt 18\./.test(u1) && !/(^|\s)ä(\s|$)|kompis|int'/.test(u1), u1);
+      ok("P3-1 not 18 yet → the kind page in plain Swedish", /PintsNow är för vuxna/.test(u1) && /Vi ses när du har fyllt 18\./.test(u1) && !/(^|\s)ä(\s|$)|kompis|int'/.test(u1), u1);
       await page.evaluate(() => { document.querySelectorAll(".sf-ov").forEach((x) => x.remove()); try { localStorage.removeItem("olnu.ageNo"); } catch (e) {} });
-      await page.selectOption("#pb-age select", String(Y - 17)); await wait(page, 600);
+      await put(Y - 17);
       const u2 = await page.evaluate(() => { const o = document.querySelector(".sf-ov.sf-hard"); return o ? o.textContent : ""; });
-      ok(`P3-1 '${Y - 17} eller senare' → the same block screen (the under-18 path works)`, /Du behöver vara 18 år/.test(u2), u2);
+      ok(`P3-1 ${Y - 17} + the button → the same kind page (the under-18 path works)`, /PintsNow är för vuxna/.test(u2), u2);
       ok("P3-1 no page errors (age)", !errs.length, errs);
       await ctx.close();
     }

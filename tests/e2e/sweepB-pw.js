@@ -180,7 +180,7 @@ async function run(eng) {
     ok(eng, "T-04 behind the age card: no map pins, no ticker, no HUD (people data waits for 18+)", aw.intro && aw.ticker === "hidden" && aw.map === "hidden" && aw.hud === "hidden", aw);
     ok(eng, "T-04 the legal line under the age question is short (≤ 3 lines) and keeps the start state + opt-in", aw.privH > 0 && aw.privH <= aw.lh * 3 + 2 && /vänner och gänget/.test(aw.priv) && /säger ja/.test(aw.priv), aw);
     await shot(page, eng, "age-wall");
-    await page.selectOption("#sf-age-year", "1995").catch(() => {}); await wait(page, 300);
+    await page.fill("#sf-age-year", "1995").catch(() => {}); await wait(page, 300);
     await page.evaluate(() => { const b = [...document.querySelectorAll("#intro-body button")].find((x) => !x.disabled && /btn-amber/.test(x.className)); if (b) b.click(); });
     await page.waitForFunction(() => !document.documentElement.classList.contains("pn-age-wait"), null, { timeout: 4000 }).catch(() => {});
     const aw2 = await page.evaluate(() => ({ wait: document.documentElement.classList.contains("pn-age-wait"), ticker: getComputedStyle(document.querySelector(".ticker")).visibility }));

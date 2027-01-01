@@ -36,8 +36,8 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
         return phase === 1 ? J(r, { message: "boom" }, 500) : J(r, { age_ok: true });
       });
       await page.goto(BASE);
-      await page.waitForSelector(".sf-ov .sf-age-sel", { timeout: 20000 }).catch(() => {});
-      const first = await page.evaluate(() => !!document.querySelector(".sf-ov .sf-age-sel"));
+      await page.waitForSelector(".sf-ov .sf-age", { timeout: 20000 }).catch(() => {});
+      const first = await page.evaluate(() => !!document.querySelector(".sf-ov .sf-age"));
       ok("A P1-1 upgrade user (old 18+ box, server age_ok null) gets the birth-year sheet once", first);
       for (const w of W3) {
         await page.setViewportSize({ width: w, height: HT[w] }); await wait(page, 300);
@@ -55,14 +55,14 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
         await shot(page, "A-age-" + w);
       }
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.selectOption(".sf-age-sel", "1990").catch(() => {}); await wait(page, 400);
+      await page.fill("#sf-age-year", "1990").catch(() => {}); await wait(page, 400);
       await page.click(".sf-card .btn-amber").catch(() => {}); await wait(page, 800);
       ok("A P1-1 answer tried to reach the server (failed: offline-like 500)", calls.some((c) => c.phase === 1 && c.body.p_birth_year === 1990), calls);
       // reopen: the app was closed (sessionStorage gone), the server still has no answer
       phase = 2;
       await page.evaluate(() => sessionStorage.clear());
       await page.reload(); await wait(page, 9000);
-      const again = await page.evaluate(() => !!document.querySelector(".sf-ov .sf-age-sel"));
+      const again = await page.evaluate(() => !!document.querySelector(".sf-ov .sf-age"));
       ok("A P1-1 after a reopen: NO 2nd age sheet", !again);
       ok("A P1-1 after a reopen: the pending answer is sent (set_age_ok 1990)", calls.some((c) => c.phase === 2 && c.body.p_birth_year === 1990), calls);
       ok("A P1-1 the pending answer is gone after OK", await page.evaluate(() => !localStorage.getItem("olnu.agePend")));
@@ -110,7 +110,7 @@ const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) retur
       await wait(page, 3000);
       await page.fill("#jn-name", "Sara").catch(() => {});
       await page.click(".jn-joinbtn").catch(() => {}); await wait(page, 600);
-      await page.selectOption("#sf-age-year", "2002").catch(() => {}); await wait(page, 300);
+      await page.fill("#sf-age-year", "2002").catch(() => {}); await wait(page, 300);
       await page.click(".jn-age-go").catch(() => {}); await wait(page, 3500);
       const st = await page.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden" && (!e.checkVisibility || e.checkVisibility({ contentVisibilityAuto: true }));

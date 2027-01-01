@@ -46,7 +46,7 @@ const clearToasts = (page) => page.evaluate(() => document.querySelectorAll("#to
       await page.evaluate(() => { try { if (window.PNVIS && PNVIS.open) PNVIS.open(); } catch (e) {} }); await wait(page, 800);
       await shot(page, "03-new-user-synlighet");
       const vis = await page.evaluate(() => { const m = document.getElementById("pn-vis"); const c = m && m.querySelector('[aria-checked="true"],[aria-pressed="true"],.on'); return { open: !!m, sel: c ? c.textContent.trim() : null }; });
-      ok("B3 new user: the Synlighet menu shows Bara vänner chosen", vis.open && /vänner/i.test(vis.sel || ""), vis);
+      ok("B3 new user: the Synlighet menu shows Mina grupper chosen (was: Vänner)", vis.open && /Mina grupper/.test(vis.sel || ""), vis);
       const sv = calls.filter((c) => c[0] === "set_visibility");
       ok("B3 new user: when the account answers, set_visibility(true) is sent at most once, never false", sv.length <= 1 && sv.every((c) => c[1].p_friends_only === true), calls);
       await ctx.close();
