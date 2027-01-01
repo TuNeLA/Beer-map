@@ -40,6 +40,8 @@ html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !importan
 .chief-banner .cb-go .cb-cd,.chief-banner .cb-go .cb-cd.cb-low{padding:0;font:600 var(--fs-14)/18px var(--ds-sans);font-variant-numeric:tabular-nums;color:inherit}
 .chief-banner .cb-x{display:grid;place-items:center;height:48px;border:0;background:none;color:var(--ds-muted)}
 .chief-banner .cb-x svg{width:20px;height:20px}
+/* "Jag är på väg hem" and a game invite stand over the one banner of the moment (skal.css shows one). The banners are 64-88 px high now, the step was 64 px: they touched. */
+html body.sk-on .hf-banner,html body.chief-on .hf-banner,html body.fm-on .hf-banner,html body.sk-on .gi-ban,html body.chief-on .gi-ban,html body.fm-on .gi-ban{bottom:calc(var(--pn-ban-b) + 96px) !important}
 /* a call-out from a friend (js/rally.js renderBanner): face, what he says in two lines at most, one small line with the place. No third line that is cut in the middle. */
 #rally.rally{align-items:center;gap:var(--sp-2);padding:6px 0 6px var(--sp-2) !important}
 #rally .rl-txt{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:0;-webkit-line-clamp:unset}
