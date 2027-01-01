@@ -134,6 +134,22 @@ test("Ångra: pin and check-in come back, and the groups that got the push are t
   assert.equal(p.rpcs("show_pin").length, 1); assert.equal(p.rpcs("check_in").length, 1); assert.equal(p.ikv(), "ute");
   assert.deepEqual(p.lines(), ["Jag är inte hemma än. Det blev fel nyss.", "Jag är inte hemma än. Det blev fel nyss."]);
 });
+const NOT_YET = "Jag är inte hemma än. Det blev fel nyss.";
+test("Ångra while the push is on its way: my friends can have it already, so the group is told", async () => {
+  let p; p = phone({ push: (b) => (b.event === "home" ? new Promise((r) => p.w.setTimeout(() => r({ data: { sent: 4 } }), 5000)) : { data: { sent: 1 } }) });
+  p.PN.home.door().click(); await p.settle(); await p.run(2000); p.btn(/Ångra/).click(); await p.run(10000);
+  assert.deepEqual(p.lines(), [NOT_YET, NOT_YET]); assert.match(p.toasts.at(-1).t, /Vi har sagt till gruppen att du inte är hemma/); assert.equal(p.PN.home.state().home, false, "the late answer does not bring 'hemma' back");
+});
+test("Ångra with no network: the text says that the group still thinks I am home, and the line + my pin go out when the net is back, also after a restart", async () => {
+  const p = phone(); p.PN.home.door().click(); await p.settle(); await p.online(false); p.btn(/Ångra/).click(); await p.settle();
+  assert.match(p.toasts.at(-1).t, /gruppen tror att du är hemma\. Vi försöker igen/); assert.ok(p.toasts.at(-1).err); assert.equal(p.lines().length, 0);
+  const q = phone({ now: p.now() + 60e3, end: p.S.end, store: Object.fromEntries(p.store) });
+  for (const x of [p, q]) { await x.online(true); x.w.PNHOME.onAuthed(); await x.run(3000); assert.deepEqual(x.lines(), [NOT_YET, NOT_YET]); assert.equal(x.rpcs("show_pin").length, 1); assert.match(x.toasts.at(-1).t, /Nu vet gruppen att du inte är hemma/); x.w.PNHOME.onPoll(); await x.run(60e3); assert.equal(x.lines().length, 2, "once"); }
+});
+test("Ångra before anything went out: the group hears nothing at all; a new 'Jag är hemma' stops a line that still waits", async () => {
+  const p = phone({ online: false }); p.PN.home.door().click(); await p.settle(); p.btn(/Ångra/).click(); await p.settle(); assert.match(p.toasts.at(-1).t, /Ångrat\. Du är ute igen/); await p.online(true); await p.run(60e3); assert.equal(p.lines().length, 0); assert.equal(p.rpcs("show_pin").length, 0);
+  const q = phone(); q.PN.home.door().click(); await q.settle(); await q.online(false); q.btn(/Ångra/).click(); await q.settle(); q.PN.home.arrived("night", { sure: true }); await q.settle(); await q.online(true); await q.run(60e3); assert.equal(q.lines().length, 0); assert.equal(q.PN.home.state().home, true);
+});
 test("the chip asks 'Hemma?' when it is late, I was out and I do not stand at a bar", () => {
   assert.equal(phone({ fix: { ...FAR, acc: 20 } }).PN.home.chip(), "Hemma?");
   assert.equal(phone({ fix: { ...LA_PARMA, acc: 20 } }).PN.home.chip(), "", "at a bar");

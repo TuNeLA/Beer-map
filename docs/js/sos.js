@@ -184,6 +184,9 @@
     else if (s === "send") o = { kind: "sos", icon: "sos", title: L("Skickar SOS …", "Sending SOS …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
     else if (s === "sent") o = { kind: "sos", icon: "check", title: reached(), sub: L("Kl ", "At ") + hhmm(me.at) + ". " + (me.words ? L("De vet att du är hemma.", "They know that you are at home.") : placeText(me.told || me.p, true)), body: [feed()],
       btns: [c112(), { t: L("Jag är okej nu", "I am OK now"), s: L("Gruppen får veta.", "Your group is told."), icon: "check", cls: "green", fn: okay }, { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
+    else if (s === "ok") o = { kind: "sos", icon: "check", title: L("Säger till gruppen …", "Telling the group …"), sub: L("Håll appen öppen.", "Keep the app open."), btns: [c112()] };
+    else if (s === "okno") o = { kind: "sos", icon: "warn", title: L("Gruppen vet det inte än", "Your group does not know it yet"), sub: L("De tror att du behöver hjälp. Ring eller skriv till dem. Vi försöker igen så länge den här rutan är öppen.", "They think that you need help. Call them or write to them. We keep trying while this box is open."),
+      btns: [{ t: L("Försök igen nu", "Try again now"), icon: "refresh", cls: "pri big", fn: okay }, { t: L("Sms:a en kompis", "Text a friend"), icon: "mail", href: "sms:?&body=" + encodeURIComponent(L("Jag är okej nu.", "I am OK now.")) }, c112(), { t: L("Stäng", "Close"), cls: "txt", fn: shutMe }] };
     else o = nobody();
     var c = PN.alarm.card(o); c.classList.add("so-" + s); c.setAttribute("data-step", s);
     var off = PN.alarm(c, { key: "sos-me", kind: "sos" }); me.off = off; me.card = c;
@@ -256,12 +259,18 @@
       if (why !== "nogroup") locate(false, moved);
     }
   }
+  // "Jag är okej nu" is done when a group HAS the line. Until then my friends go on looking, so the card stays, says so and tries again.
   function okay() {
-    PN.home.tell(L("Jag är okej nu. Tack för att ni kollade.", "I am OK now. Thank you for checking."));
-    log({ act: "okay" }); shutMe();
-    api().toast(L("Gruppen får veta att du är okej.", "Your group is told that you are OK."), { id: "sos-ok", kind: "safety", ok: true, ms: 5000 });
+    var S = me; if (!S || S.step === "ok") return;
+    S.step = "ok"; clearTimeout(S.more); clearTimeout(S.again); paintMe();
+    PN.home.tell(L("Jag är okej nu. Tack för att ni kollade.", "I am OK now. Thank you for checking."), { groups: S.groups }).then(function (n) {
+      if (me !== S) return;
+      log({ act: "okay", n: n });
+      if (!n) { S.step = "okno"; paintMe(); S.again = setTimeout(okay, TRY_MS); return; }
+      shutMe(); api().toast(L("Gruppen vet att du är okej.", "Your group knows that you are OK."), { id: "sos-ok", kind: "safety", ok: true, ms: 5000 });
+    });
   }
-  W.addEventListener("online", function () { if (me && me.step === "none" && (me.why === "offline" || me.why === "fail")) send(); });
+  W.addEventListener("online", function () { if (!me) return; if (me.step === "okno") okay(); else if (me.step === "none" && (me.why === "offline" || me.why === "fail")) send(); });
 
   /* ---------- the newest chat lines, on both cards ---------- */
   // S = me or fr. S.heard = [{ id, name, body, at, me }], drawn in S.box. Lines that people wrote after the SOS.

@@ -11,7 +11,7 @@
    - Never "X is home" when it is not sure. When the phone says "not home" (far from my saved home, still at the bar where I checked
      in, or a live walk and no position) ONE question comes first: doubt(). The question never says where my home is.
    - It is sent at once (the phone locks in the next second). "Ångra" on the card takes it back AND tells the group, because the push
-     can not be called back.
+     can not be called back. That line is tried until it has arrived (takeBack), and the text says "the group knows" only when it does.
    - No network: it is kept on the phone (olnu.homeSaid, .todo) and sent when the signal is back, until 05:00. The card says so.
    - Drinks that wait for the net (js/outbox.js) go out after "hemma". The server had no night before them, and a drink that arrives
      shows my pin again. So "hemma" goes once more when they are in: drinksIn(). A drink that I tap AFTER "hemma" = out again: drank().
@@ -23,7 +23,7 @@
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, ownIkv = false, cardUi = null;
+  var KEY = "olnu.homeSaid", A = null, mem, sending = false, more = false, backing = false, ownIkv = false, cardUi = null;
   var IN = "hemma", OUT = "ute";   // i18n: keys (the answers that PNUI.setIkv stores)
   var NEAR_M = 250, FIX_MS = 5 * 60e3, ROUGH_M = 150, MAX_GROUPS = 6;
 
@@ -72,7 +72,7 @@
   /* ---------- what I said tonight (on this phone) ---------- */
   function night() { return safe(function () { return +api().nightEnd(); }, 0) || 0; }
   function said() {
-    if (mem === undefined) mem = ls(KEY);
+    if (mem === undefined) { mem = ls(KEY); if (mem && mem.undone) mem = null; }   // .undone = takeBack() has that one
     if (mem && !(mem.n > Date.now())) { mem = null; ls(KEY, null); }   // after 05:00 a new night
     return mem || null;
   }
@@ -151,7 +151,8 @@
     ci: function (a) { return a.rpc("check_out").then(chk).then(function () { safe(function () { W.U.ls.del("olnu.checkin"); }); }); },
     push: function (a) {
       if (!a.PUSH_ON) return Promise.resolve();
-      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}, s = said(); if (s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; ls(KEY, s); } });
+      var s = said(); if (s) { s.may = 1; ls(KEY, s); }   // from now on my friends can have it, also when no answer comes
+      return a.invoke("notify-group", { event: "home" }).then(function (r) { if (r && r.error) throw r; var d = (r && r.data) || {}; if (s && said() === s) { s.told = +d.sent > 0 ? d.sent | 0 : 0; s.may = 0; ls(KEY, s); } });
     }
   };
   function chk(r) { if (r && r.error && !(W.U.missing && W.U.missing(r.error))) throw r; return r; }   // an old server without the function: nothing to send
@@ -223,33 +224,54 @@
     return a.rpc("my_groups").then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data.filter(function (g) { return g && g.id && !g.dm && !g.ev && !g.evg; }).slice(0, max || MAX_GROUPS) : null; }, function () { return null; });
   }
   // One plain line in each of my groups + its chat push. Never stops for "Regler" (an unread rules sheet must not hold a safety line).
+  // → how many groups have the line now (0 = nobody: no network, or the rules are not accepted). o = { noPush, groups: a list that is known }
   function tell(text, o) {
     var a = api(), quiet = !!(o && o.noPush);
     if (!live() || safe(function () { return W.SAFETY.needTerms("post_group_msg"); }, false)) return Promise.resolve(0);
-    return groups().then(function (gs) {
+    return (o && o.groups ? Promise.resolve(o.groups) : groups()).then(function (gs) {
       return Promise.all((gs || []).map(function (g) {
         return a.rpc("post_group_msg", { p_group_id: g.id, p_body: text }).then(function (r) { if (!r || r.error) return 0; safe(function () { if (a.PUSH_ON && !quiet) a.invoke("notify-group", { event: "msg", group_id: g.id }); }); return 1; }, function () { return 0; });
       }));
     }).then(function (l) { return l.reduce(function (x, y) { return x + y; }, 0); });
   }
+  function say(text, o) { var a = api(); if (a) a.toast(text, Object.assign({ id: "home-undo", kind: "safety", ms: 5000 }, o)); }   // one line: the newer one takes its place
   function undo(o) {
     o = o || {};
     var s = said(), a = api(); if (!s || !a) return;
     var goesOn = walkWaits(s); if (goesOn) W.LATER.drop("walk:" + s.wid);   // its end has not gone out: the friends still follow, as before the tap
-    var ended = !goesOn && (s.via === "walk" || !!s.wid), told = s.told > 0 || ended, was = s.was || {};
+    var was = s.was || {}, ended = !goesOn && (s.via === "walk" || !!s.wid), listed = s.todo.indexOf("mark") < 0 && !was.pin;   // no pin comes back: the group list would go on saying "hemma 01:20"
+    var told = !o.quiet && (s.told > 0 || !!s.may || ended || listed), sent = s.todo.indexOf("pin") < 0;   // "Ut igen" is no mistake: my new answer and my pin tell it
     save(null); log({ act: "undo", via: s.via });
     quietIkv(o.st || (was.st && was.st !== IN ? was.st : OUT));
-    if (was.pin) a.rpc("show_pin").then(function () { a.refresh(); }, function () {});
     if (was.ci && !o.quiet) a.rpc("check_in", { p_bar_id: was.ci.id, p_bar_name: String(was.ci.name || "").slice(0, 60), p_lat: was.ci.lat, p_lng: was.ci.lng }).then(function (r) {
       if (r && !r.error) { safe(function () { W.U.ls.setJSON("olnu.checkin", { id: was.ci.id, name: was.ci.name, lat: was.ci.lat, lng: was.ci.lng, at: Date.now() - 1000, until: a.nightEnd() }); a.updateCounts(); a.refresh(); }); }
     }, function () {});
-    told = told && !o.quiet;   // "Ut igen" is no mistake: my new answer and my pin tell it
-    if (told) tell(L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake."));
-    if (ended && !o.quiet) {   // the walk has ended and its alarm is off: say it, with the way back in one tap
-      a.toast(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), { id: "home-undo", kind: "safety", ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } });
-      return;
-    }
-    if (!o.silent) a.toast(told ? L("Ångrat. Vi har sagt till gruppen att du inte är hemma.", "Undone. We told the group that you are not home.") : L("Ångrat. Du är ute igen.", "Undone. You are out again."), { id: "home-undo", kind: "safety", ms: 5000 });
+    var on = ended && !o.quiet ? { ms: 15000, action: { label: L("Följ mig hem", "Walk me home"), fn: function () { safe(function () { W.HEMFOLJ.open({}); }); } } } : {};
+    if (on.action) say(L("Ångrat. Delningen är av. Går du vidare? Starta den igen.", "Undone. Sharing is off. Do you walk on? Start it again."), on);   // the walk has ended and its alarm is off: say it, with the way back in one tap
+    else if (!o.silent) say(told ? L("Ångrat. Säger till gruppen …", "Undone. Telling the group …") : L("Ångrat. Du är ute igen.", "Undone. You are out again."));
+    if (was.pin || told) ls(KEY, { n: s.n, at: Date.now(), undone: 1, pin: was.pin && (sent || sending) ? 1 : 0, text: told ? L("Jag är inte hemma än. Det blev fel nyss.", "I am not home yet. That was a mistake.") : "" });
+    takeBack().then(function (n) {
+      if (!told || n === null) return;
+      if (n === 0) say(L("Ångrat här, men gruppen tror att du är hemma. Vi försöker igen.", "Undone here, but your group thinks that you are home. We try again."), { ms: 12000, err: true, urgent: 1, action: on.action });
+      else if (!ended) say(n > 0 ? L("Ångrat. Vi har sagt till gruppen att du inte är hemma.", "Undone. We told the group that you are not home.") : L("Ångrat. Du är ute igen.", "Undone. You are out again."));
+    });
+  }
+  // "Ångra" must arrive too: if not, the group thinks that I am home. It waits in the place of "hemma" (olnu.homeSaid, .undone) until my pin is
+  // back and one group has the line. A new "Jag är hemma" takes its place. → groups that have it, 0 = nobody, -1 = I have no group, null = nothing to do
+  function takeBack() {
+    var r = ls(KEY), a = api(), kept = function () { var c = ls(KEY); return c && c.undone && c.at === r.at ? c : null; };
+    if (!r || !r.undone || backing || !live()) return Promise.resolve(null);
+    if (!(r.n > Date.now())) { ls(KEY, null); return Promise.resolve(null); }
+    backing = true;
+    return Promise.all([r.pin ? a.rpc("show_pin").then(function (x) { return !(x && x.error && noNet(x)); }, function () { return false; }) : true,
+      r.text ? groups().then(function (g) { return g && !g.length ? -1 : g ? tell(r.text, { groups: g }) : 0; }) : -1]).then(function (v) {
+      backing = false; var c = kept(); if (!c) return null;
+      if (v[0]) { if (c.pin) safe(function () { a.refresh(); }); c.pin = 0; } if (v[1]) c.text = "";
+      ls(KEY, c.pin || c.text ? c : null);
+      if (r.late && r.text && v[1] > 0) say(L("Nu vet gruppen att du inte är hemma.", "Now your group knows that you are not home."), { ms: 8000, urgent: 1 });
+      if (c.text && !c.late) { c.late = 1; ls(KEY, c); }
+      return v[1];
+    }, function () { backing = false; return 0; });
   }
 
   /* ---------- the alarm "Är du hemma?" (Följ mig hem, gw.js paintMine hands it over) ----------
@@ -354,14 +376,14 @@
   }
   function paintDoors() { chipAt = 0; safe(function () { W.PNIKV.paint(); }); }
 
-  function wake() { if (said() && said().todo.length) setTimeout(flush, 800); }
+  function wake() { setTimeout(function () { if (said()) flush(); else takeBack(); }, 800); }
   W.addEventListener("online", wake);
   D.addEventListener("visibilitychange", function () { if (!D.hidden) wake(); });
   var API = PN.home = { arrived: arrived, done: done, undo: undo, onIkv: onIkv, quiet: quietIkv, question: question, door: door, row: row, rowLast: rowLast, chip: chip, state: state, doubt: doubt, facts: facts, late: late, tell: tell, groups: groups, hhmm: hhmm, uses: uses, missing: missing,
     drinksIn: drinksIn, drank: drank,
-    _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = false; chipAt = 0; cardClose(); },
+    _flush: flush, _said: said, _reset: function () { mem = null; ls(KEY, null); sending = more = backing = false; chipAt = 0; cardClose(); },
     init: function (a) { A = a; }, onAuthed: wake,
-    onPoll: function () { again(); if (said() && said().todo.length) flush(); },
+    onPoll: function () { again(); if (!said()) takeBack(); else if (said().todo.length) flush(); },
     onBeerAccepted: function (d, o) {   // a beer that I had tapped before "hemma" (a slow answer) is no new evening
       var s = said(); if (!s || (o && o.queued)) return;
       if (safe(function () { return W.OUTBOX.endedAt(); }, 0) > 0 && W.OUTBOX.endedAt() <= s.at) drinksIn(); else save(null);

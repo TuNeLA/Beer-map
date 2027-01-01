@@ -65,6 +65,11 @@ test("the clock of the phone is hours wrong: the check-in still counts, with the
     await send(p); assert.match(p.lines()[0], /Jag checkade in på Pitchers kl 00:42/, h + " h"); assert.match(p.card().textContent, /Kl 01:3\d\. Din incheckning: Pitchers kl 00:42/);
   }
 });
+test("'Jag är okej nu' with no network: the card stays and says that the group does not know it; it closes when a group has the line", async () => {
+  const p = await send(phone({ fix: { ...OUTSIDE, acc: 10 } })); await p.online(false); p.btn(/^Jag är okej nu/).click(); await p.settle();
+  assert.match(p.card().textContent, /Gruppen vet det inte än.*De tror att du behöver hjälp/); assert.ok(p.btn(/^Försök igen nu/)); assert.ok(!p.toasts.some((t) => /okej/.test(t.t)));
+  await p.online(true); await p.settle(); assert.equal(p.card(), null); assert.match(p.toasts.at(-1).t, /Gruppen vet att du är okej/); assert.ok(p.lines().some((l) => /^Jag är okej nu/.test(l)));
+});
 test("the button 'Skicka SOS' is never replaced under the finger: only the words around it change", async () => {
   const geo = gps(), p = phone({ beer: null, fix: null, geo, groups: [{ id: "g1", name: "Gänget" }] }); p.nav.permissions = { query: () => Promise.resolve({ state: "granted" }) }; p.PN.sos.open(); const b = p.btn(/^Skicka SOS/);
   await p.settle(); assert.match(p.card().textContent, /Vi larmar alla i Gänget/); geo.fix({ ...OUTSIDE, acc: 10 }); await p.settle(); assert.match(p.card().textContent, /De får se var du är nu/); assert.ok(b.isConnected);
