@@ -69,10 +69,10 @@ const load = () => { const w = loadScript("js/seasonclock.js", { setInterval: ()
   w.document = { addEventListener() {}, readyState: "loading", hidden: false }; loadInto(w, "js/seasonfw.js"); return w; };
 import vm from "node:vm";
 const loadInto = (w, rel) => vm.runInContext(fs.readFileSync(path.join(DOCS, rel), "utf8"), vm.isContext(w) ? w : vm.createContext(w), { filename: rel });
-const w = load(), at = (iso, s = 0) => w.PNSkyFx._slot(w.PNSeason._sthlmMs(iso) + s * 1000);
+const w = load(), ms = (iso) => (w.PNSeason._sthlmMs || w.PNSeason._wallMs)(iso), at = (iso, s = 0) => w.PNSkyFx._slot(ms(iso) + s * 1000);
 
 test("fireworks by the clock: 100 shows in an hour, the big one exactly at midnight, the same number for all who look at the same moment", () => {
-  const m = at("2027-01-01T00:00"); assert.equal(m.show, "big"); assert.equal(m.t0, w.PNSeason._sthlmMs("2027-01-01T00:00"));
+  const m = at("2027-01-01T00:00"); assert.equal(m.show, "big"); assert.equal(m.t0, ms("2027-01-01T00:00"));
   assert.equal(at("2027-01-01T00:00", 35).i, m.i); assert.equal(at("2027-01-01T00:00", 36).i, m.i + 1); assert.equal(at("2027-01-01T00:00", 36).show, "night");
   const e = at("2027-01-01T20:00", 20); assert.equal(e.show, "night"); assert.equal(e.id, at("2027-01-01T20:00", 3).id); assert.equal(e.i % 25, 0);   // a full quarter starts a show
   assert.equal(at("2027-01-01T20:15").i % 25, 0);
@@ -83,4 +83,9 @@ test("fireworks: the nights. New Year, the golden year's last evenings, Lunar Ne
   for (const d of ["2026-12-31T23:30", "2027-01-01T04:00", "2027-01-01T12:00", "2027-01-04T20:00", "2027-02-04T20:00", "2027-02-07T20:00", "2027-04-30T18:00", "2027-05-01T22:00", "2027-06-25T22:00", "2027-07-10T22:00"]) assert.equal(at(d), null, d);
   assert.equal(at("2027-02-06T00:00").show, "big"); assert.equal(at("2027-02-05T20:00").f.pal, "lunar"); assert.equal(at("2027-04-30T22:00").f.pal, "valborg");
   assert.equal(at("2027-01-02T19:00").f.once, true); assert.ok(!at("2027-01-01T19:00").f.once);
+});
+
+test("fireworks: a night that only the season calendar knows gets a show too", () => {
+  const w2 = load(), old = w2.PNSeason._at; w2.PNSeason._at = (t) => { const s = old(t); s.map.fireworks = true; s.key = "oldny"; return s; };
+  const s = w2.PNSkyFx._slot((w2.PNSeason._sthlmMs || w2.PNSeason._wallMs)("2027-01-14T00:00")); assert.equal(s.show, "big"); assert.equal(s.f.pal, "ny"); assert.equal(at("2027-01-14T00:00"), null);
 });

@@ -35,9 +35,15 @@
     if (k === 430 && p.h >= 21) return { id: "valborg", pal: "valborg", fig: ["star", "heart"], txt: y };
     return null;
   }
+  // the table above, and any other night for which the season calendar (js/seasonclock.js) says "fireworks"
+  function nightOf(ms) {
+    var p = S()._parts(ms), sec = Math.floor(ms / 1000) % 60, f = feast(p, sec), c = null; if (f) return f;
+    try { c = S()._at(ms); } catch (e) {} if (!c || !c.map || !c.map.fireworks) return null;
+    return { id: c.key || "feast", pal: /lunar|valborg/.test(c.key) ? c.key : "ny", fig: ["heart", "star"], txt: String(p.y), big: p.h === 0 && p.mi === 0 && !sec };
+  }
   // the show of this moment → { i (number of the piece), t0 (its start, ms), id, show, f } or null
   function slot(ms) {
-    var i = Math.floor(ms / SLOT), t0 = i * SLOT, f = feast(S()._parts(t0), Math.floor(t0 / 1000) % 60);
+    var i = Math.floor(ms / SLOT), t0 = i * SLOT, f = nightOf(t0);
     return f && { i: i, t0: t0, id: f.id + "|" + i, show: f.big ? "big" : "night", f: f };
   }
 
@@ -110,7 +116,7 @@
   var nr = 0;
   function fireworks(opt) {
     if (!S() || !sky() || !sky().ctx() || playing()) return null;
-    var f = feast(S()._parts(S().clock()), 1) || { pal: "ny", fig: ["heart", "star"] };
+    var f = nightOf(S().clock()) || { pal: "ny", fig: ["heart", "star"] };
     return scene(opt && opt.from ? { id: "salute|" + (++nr), show: "salute", pal: f.pal, from: opt.from } : Object.assign({ id: "now|" + Math.floor(S().clock() / SLOT), show: "night", pal: f.pal, fig: f.fig, txt: f.txt }, opt));
   }
   // a moment for people: "calm" (everybody is home) or "hurra" (own = two colours). → true when it starts
