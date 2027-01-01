@@ -11,13 +11,13 @@
      does not show chat lines (no push), never for a line older than 10 minutes.
    - Read = the line was on the screen while the app was visible. Then every number goes away at once.
    Blocked people: the server leaves their lines out of group_msgs, so they never count and never show.
-   Hooks (PN.mod): init, onPoll, onWarm, groupCard, groupsSheet. Called by social.js (chat), gpage.js (preview), inbox.js (total).
+   Hooks (PN.mod): init, onPoll, onWarm, groupCard. Called by social.js (chat), gpage.js (preview), inbox.js (total).
    Public: PN.chatnew { total, n, mark, fresh, chat, preview }. */
 (function () {
   "use strict";
   var W = window, U = W.U, A = null;
   var LS = "olnu.chSeen", TOP = 3, MAX = 8, ASK_MS = 55000, NEW_MS = 10 * 60e3, READ_MS = 1500, SYS = "\u2063";
-  var mem = null, memAt = 0, G = {}, groups = [], groupsAt = 0, told = {}, open = null;   // G: group id -> { n, rows, last, at, busy }; open = the open chat
+  var mem = null, memAt = 0, G = {}, groups = [], groupsAt = 0, told = {}, listT = 0, open = null;   // G: group id -> { n, rows, last, at, busy }; open = the open chat
 
   function sv() { return !(W.I18N && W.I18N.lang === "en"); }
   function L(s, e) { return sv() ? s : e; }
@@ -241,8 +241,12 @@
       if (open && open.gid === gid && open.ctx.alive()) { open.ctx.reload(); return; }
       if (!(p.p_after_id > 0) && !isOpen(gid)) took(gid, d);
     },
-    groupCard: function (g, li) { if (!li || !g || !g.id) return; li.__cn = String(g.id); li.classList.add("cn-row"); paintRow(li); },
-    groupsSheet: function () { setTimeout(function () { paint(); askAll(MAX, 15000); }, 800); }   // after the sheet is drawn: it never waits for this
+    // a row of the Grupper list is drawn. All groups are read a moment after the last row, so the sheet never waits for this
+    groupCard: function (g, li) {
+      if (!li || !g || !g.id) return;
+      li.__cn = String(g.id); li.classList.add("cn-row"); paintRow(li);
+      clearTimeout(listT); listT = setTimeout(function () { paint(); askAll(MAX, 15000); }, 800);
+    }
   };
   if (W.PN && W.PN.mod) W.PN.mod("CHATNEW");
 })();

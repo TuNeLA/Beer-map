@@ -13,6 +13,8 @@ window.OLNU_CONFIG = {
   VAPID_PUBLIC_KEY: "BMtX3rVi1PuU-ytEsnt0udIaBKBWAELrLEUdCaWW54ltwFfISOPqqkN7DLVXbXsgMNfNxx6yWo8gnNuin8zRAtc",
   // lane chat (1 Jan 2027): group and event chats get the same nudge, so a line arrives at once. Remove the line = they are read each 7-30 s as before.
   groupLive: true,
+  // lane chat: tonight's plan of the group on the group page, with "Skicka i Messenger, Snap …" (js/gplan.js). false = no card.
+  groupPlan: true,
   // Fast chat (lane s1speed, SQL 0507 live 13 Nov 16:57): DM chats get a Realtime nudge. true = DMs, "all" = every chat.
   dmLive: true,
   // I-127 (16 Nov 2026): address search in Hemzon + the ride destination (js/placesearch.js). "mapbox" = live suggestions

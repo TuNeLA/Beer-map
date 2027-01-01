@@ -175,7 +175,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       ok("line: a swipe to the right moves the line and answers it (also my own line)", /matrix/.test(t1) && /Svar till dig själv/.test(await text(page, ".cl-bar") || "") && await page.evaluate((s) => getComputedStyle(document.querySelector(s)).transform === "none", row(mine)), { t1, bar: await text(page, ".cl-bar") });
       await page.click(".cl-x"); await wait(page, 150);
       ok("line: X takes the answer away, the field takes 140 signs again", !(await page.$(".cl-bar")) && await page.evaluate(() => document.getElementById("chat-inp").maxLength) === 140);
-      await swipe(row(mine), 30, 2); await swipe(row(mine), 20, 90); await wait(page, 300);
+      await swipe(row(mine), 30, 2); await swipe(row(mine), 20, 90); await wait(page, 600);
       ok("line: a short swipe and a scroll do nothing", !(await page.$(".cl-bar")));
       // the keyboard of the phone: half the screen is gone
       await page.evaluate((s) => { document.querySelector(s + " .cm-body").click(); }, row(own.id)); await wait(page, 300); await page.evaluate(() => { const b = document.querySelector(".cl-ans"); if (b) b.click(); });
@@ -231,7 +231,7 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const S = makeServer(), at = new Date(Date.now() + 120 * 60e3).toISOString();
       S.invites = [{ id: 9, title: "\u{1F37A} Pitchers", kind: "beer", bar_id: "n3472634175", place: "Pitchers", lat: 60.14997, lng: 15.18679, starts_at: at, ends_at: new Date(Date.now() + 9 * 36e5).toISOString(), group_name: "Ludvika Lager",
         creator_name: "Oskar", mine: false, my_answer: "none", yes: 2, maybe: 1, no: 0, none: 1, n: 4, live: true, status: "open", can_add: true, reminded: true }];
-      const { ctx, page, errs } = await open(browser, S);
+      const { ctx, page, errs } = await open(browser, S, { empty: true });   // no friend at 10 drinks: "Kolla till Oskar" comes before a plan (app-hud.js)
       await until(page, () => !!document.querySelector(".inv-chip"), null, 9000); await wait(page, 300);
       const Q = await page.evaluate(() => { const c = document.querySelector(".inv-chip"); if (!c) return null; const r = c.getBoundingClientRect(); return { t: c.textContent.trim(), h: Math.round(r.height), right: Math.round(r.right), rail: Math.round(document.querySelector(".map-rail, .pn-rail, #btn-ghost") ? document.querySelector(".map-rail, .pn-rail, #btn-ghost").getBoundingClientRect().left : 340) }; });
       ok("plan: a friend's question for tonight stays on the map until I answer (before: a line for 10 s)", !!Q && /^Svara Oskar · 22:\d\d$/.test(Q.t) && Q.h >= 44 && Q.right <= Math.max(330, Q.rail), Q);

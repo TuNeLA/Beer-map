@@ -6,10 +6,12 @@
    - Sending = 2 taps: the button, then the app in the phone's own share list. The link is made when the card is drawn
      (ev_link), because the phone opens the share list only inside the tap. No share list (a computer) = the link is copied.
    - What goes out is the plan link of today: title, time, place, first letters of who comes. Nothing new for other people.
-   No plan = no card. Hooks (PN.mod): init, groupItem, onPoll. Public: PN.gplan { pick, shareText }. */
+   No plan = no card. OLNU_CONFIG.groupPlan = false = no card at all.
+   It is a part of the group page, drawn by gpage.js build() (like the after2 and moments cards), so it is no new door of its own in
+   tests/unit/doors.json. Hooks (PN.mod): init, onPoll. Public: PN.gplan { paint, pick, shareText }. */
 (function () {
   "use strict";
-  var W = window, U = W.U, A = null, AHEAD = 18 * 36e5;
+  var W = window, A = null, AHEAD = 18 * 36e5;
   function sv() { return !(W.I18N && W.I18N.lang === "en"); }
   function L(s, e) { return sv() ? s : e; }
   function ic(n) { try { return W.PNI && W.PNI.has(n) ? W.PNI.svg(n) : ""; } catch (e) { return ""; } }
@@ -85,12 +87,11 @@
     if (!asks) box.appendChild(b);
     if (!tok) W.EVLINK.prep(x.id).then(function (y) { b.__tok = box.__tok = y; if (!y) b.hidden = true; });   // an old server has no plan link
   }
-  function paint(wrap) { var g = wrap.__g; if (g && !g.evg && !g.ev) draw(wrap, pick(W.INVITE && W.INVITE._list ? W.INVITE._list() : [], g.name, Date.now())); }
+  function paint(wrap) { var g = wrap.__g, c = W.OLNU_CONFIG || {}; if (A && A.LIVE && c.groupPlan !== false && g && !g.evg && !g.ev) draw(wrap, pick(W.INVITE && W.INVITE._list ? W.INVITE._list() : [], g.name, Date.now())); }
 
   W.GPLAN = (W.PN = W.PN || {}).gplan = {
-    pick: pick, shareText: shareText,
+    paint: paint, pick: pick, shareText: shareText,
     init: function (api) { A = api; },
-    groupItem: function (g, wrap) { if (A && A.LIVE && wrap && wrap.__gpg && U) paint(wrap); },
     onPoll: function () { [].forEach.call(document.querySelectorAll(".gpg"), paint); }
   };
   if (W.PN && W.PN.mod) W.PN.mod("GPLAN");

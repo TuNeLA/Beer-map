@@ -731,6 +731,7 @@
     var mo = moCard(g), room = null; try { room = window.MOMENTS && window.MOMENTS.roomCard ? window.MOMENTS.roomCard(g) : null; } catch (e) { room = null; }
     [invB, codeB, dots, now, a2, mo, chat, bar, ph, info, fold, gk].forEach(function (x) { if (x) wrap.appendChild(x); });
     if (room) { var sp = wrap.querySelector(":scope > .sp-gi"); wrap.insertBefore(room, sp ? sp.nextSibling : gk); }
+    try { window.PN.gplan.paint(wrap); } catch (e) {}   // lane chat: tonight's plan of this group (js/gplan.js)
     wrap.__moWait = !mo;   // a moment can open later (moments_poll): the tick below puts it in then, under Kvällsrapporten / Nu
     loadMem(wrap, g, memL);   // ds58 / b1people I-12: every member's face + tonight's count, live first (now inside the one card)
 
