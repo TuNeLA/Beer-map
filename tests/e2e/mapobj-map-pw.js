@@ -60,7 +60,7 @@ async function year(b) {
   if (s && s.p) {
     await view([s.p[1], s.p[0]], 16, 58, -18); await shot("0101-near-dusk"); const q = await sign(page, "year"); ok(q.drawn > 0, "it is drawn there", q);
     const p = await page.evaluate((w) => { const q = BASEMAP.mapbox().getMapboxMap().project(w); return { x: q.x, y: q.y }; }, s.p);
-    await page.mouse.click(p.x, p.y); await T(900); await shot("0101-tap1-dusk"); const toast = await page.evaluate(() => document.getElementById("toasts").textContent); ok(/Välkommen till 2027/.test(toast), "a tap = one text", { toast });
+    await page.mouse.click(p.x, p.y); await page.waitForFunction(() => document.querySelector("#toasts .toast"), null, { timeout: 8000, polling: 100 }).catch(() => {}); await T(600); await shot("0101-tap1-dusk"); const toast = await page.evaluate(() => document.getElementById("toasts").textContent); ok(/Välkommen till 2027/.test(toast), "a tap = one text", { toast });
     await T(900); await shot("0101-tap2-dusk");
   }
   return { ctx, page, errs, view, shot, T };

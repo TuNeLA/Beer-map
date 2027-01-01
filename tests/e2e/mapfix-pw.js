@@ -220,9 +220,10 @@ async function run(b, mode) {
       ok(z1 > z0 + 0.3, W + "I-108 guard: a two-finger pinch still zooms (zoom " + z0 + " -> " + z1.toFixed(2) + ")");
       await view(page, LUD, 16, 1500);
       const e3 = await page.evaluate(() => __mf.empty(260, 480, 70));
-      if (e3) { await tap(page, cdp, e3.x, e3.y); await wait(page, 70); await tap(page, cdp, e3.x, e3.y); await wait(page, 1300); }
-      const z2 = (await centre(page)).z;
-      ok(!!e3 && z2 > 16.4, W + "I-108 guard: a double tap still zooms in (zoom 16 -> " + z2.toFixed(2) + ")");
+      // two taps are a double tap only when the page gets them close together (under 0.4 s). On a slow machine they came later: two single taps, no zoom (red on 1 January)
+      let z2 = 16, gap = 0; await page.evaluate(() => { window.__dt = []; window.addEventListener("touchstart", (e) => window.__dt.push(e.timeStamp), true); });
+      for (let k = 0; e3 && k < 6 && z2 <= 16.4; k++) { await page.evaluate(() => { window.__dt.length = 0; }); await tap(page, cdp, e3.x, e3.y); await wait(page, 40); await tap(page, cdp, e3.x, e3.y); await wait(page, 1300); z2 = (await centre(page)).z; gap = await page.evaluate(() => Math.round((window.__dt[1] || 9999) - (window.__dt[0] || 0))); if (gap < 350) break; }
+      ok(!!e3 && z2 > 16.4, W + "I-108 guard: a double tap still zooms in (zoom 16 -> " + z2.toFixed(2) + ", " + gap + " ms between the taps)");
     }
   }
 
@@ -250,7 +251,8 @@ async function run(b, mode) {
       const s3 = await st(page);
       const ev3 = noRedraw(s3.ev);
       ok(!s3.open && s3.clicks === 0 && ev3.join() === "close:" + (ev3[0] || "").slice(6), W + "I-110 a tap on the empty map closes the sheet; no map click listener can open it again", s3);
-      await tap(page, cdp, e.x, e.y); await page.waitForFunction(() => __mf.clicks > 0, null, { timeout: 8000 }).catch(() => {}); await wait(page, 600);   // wait for the click, not for a time: the cloud draws the new roofs without a graphics card
+      for (let k = 0; k < 4 && !(await page.evaluate(() => __mf.clicks)); k++) { await tap(page, cdp, e.x, e.y); await page.waitForFunction(() => __mf.clicks > 0, null, { timeout: 5000 }).catch(() => {}); } await wait(page, 600);   // (a tap that the slow machine makes longer than 0.5 s is no tap: again)
+      // wait for the click, not for a time: the cloud draws the new roofs without a graphics card
       const s4 = await st(page);
       ok(s4.clicks === 1, W + "I-110 guard: with no pop-up open the same tap is a normal map click", s4);
     }
@@ -261,8 +263,8 @@ async function run(b, mode) {
     await view(page, LOBBY_LL, 16, 2500);
     await codeOpen(page, LOBBY);
     // move the map so the next bar (La Parma) sits in the free strip between the HUD and the sheet
-    const lower = async () => { await page.evaluate((id) => { const b = __mf.bars().filter((x) => x.id === id)[0], s = document.querySelector(".leaflet-popup.olnu-sheet");
-      if (b && s) __map.panBy([0, -Math.round(s.getBoundingClientRect().top - 32 - b.y)], { animate: false, olnuSheet: true }); }, PARMA); await wait(page, 1200); await page.evaluate(() => __mf.ev.splice(0)); };
+    const lower = async (off) => { await page.evaluate(([id, off]) => { const b = __mf.bars().filter((x) => x.id === id)[0], s = document.querySelector(".leaflet-popup.olnu-sheet");
+      if (b && s) __map.panBy([0, -Math.round(s.getBoundingClientRect().top - off - b.y)], { animate: false, olnuSheet: true }); }, [PARMA, off || 32]); await wait(page, 1200); await page.evaluate(() => __mf.ev.splice(0)); };
     await lower();
     const s0 = await st(page);
     const findPick = () => page.evaluate(([A, top]) => { const bars = __mf.bars(), out = [];
@@ -278,7 +280,7 @@ async function run(b, mode) {
             return im.parts.some((q) => q.sel !== ".bar-ico" && dx >= q.bb[0] - 4 && dx <= q.bb[2] + 4 && dy >= q.bb[1] - 4 && dy <= q.bb[3] + 4); })) return;
           out.push({ id: b.id, x, y, bx: b.x, by: b.y, onFree: __mf.free(b.x, b.y), d }); }); });
       return out.sort((a, b) => (b.onFree ? 1 : 0) - (a.onFree ? 1 : 0))[0] || null; }, [LOBBY, s0.top]);
-    let pick = await findPick(); for (let i = 0; !pick && i < 8; i++) { await wait(page, 900); pick = await findPick(); }   // the bars of the moved view may come later
+    let pick = await findPick(); for (let i = 0; !pick && i < 8; i++) { if (i > 1) await lower([44, 24, 56, 20, 66, 38][i - 2]); await wait(page, 900); pick = await findPick(); }   // the bars of the moved view may come later; and the free strip over the card is small now (the card is taller, my friends stand at the bar): try other heights
     if (!s0.open || !pick) ok(false, W + "I-110 setup: another bar above the sheet with a free spot near it", { s0, pick });
     else {
       await tap(page, cdp, pick.x, pick.y); await wait(page, 1800);

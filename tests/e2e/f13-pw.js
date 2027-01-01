@@ -104,7 +104,7 @@ const lines = (page) => page.evaluate(() => (window.AFTER_CONTENT.holidays.freda
       ok(w + ": the badge tap does not press ÖL! (no click, no post, no sheet)", bc1 === 0 && posts.length === 0 && !sh0 && !(await sheetOpen(page)), { bc1, posts: posts.length });
       if (w === 390) {
         await wait(page, 4600);
-        await page.touchscreen.tap(f.bc[0], f.bc[1]); await wait(page, 500);
+        await page.touchscreen.tap(f.bc[0], f.bc[1]); await page.waitForFunction(() => window.__f13t.length >= 2, null, { timeout: 5000, polling: 100 }).catch(() => {}); await wait(page, 200);
         const t2 = await page.evaluate(() => window.__f13t.slice());
         ok("390: after 5 s a new tap gives a new (different) fredag13 line", t2.length === 2 && L.includes(plain(t2[1])) && plain(t2[1]) !== plain(t2[0]), t2);
         // idle (PN_F13_MS = 250 ms here, 20 000 ms live): blink / swish now and then, never while the map moves or the page is hidden

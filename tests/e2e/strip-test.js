@@ -201,7 +201,7 @@ const S2 = {
     await page.clock.fastForward(126000); await page.waitForTimeout(600);   // the 2 min "Ångra" window of beer 5 ends
     await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night") || "{}"); m.lastTap = 0; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); document.getElementById("btn-beer").click(); });
     await page.waitForTimeout(2500);
-    b = await stripState(page);
+    b = await stripState(page); for (let i = 0; i < 20 && !(b.vis && b.tappable); i++) { await page.waitForTimeout(300); b = await stripState(page); }   // it slides in: on a busy machine the chips come to rest later
     ok("6: the strip comes with the next beer, chips tappable", b.vis && b.tappable && !b.takeover, b);
     await page.evaluate(() => window.MEDALS && window.MEDALS.levelUp("Menig Mjöd", "Korpral Kalja", 50));
     await page.waitForTimeout(3500);
