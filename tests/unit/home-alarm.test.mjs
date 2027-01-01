@@ -1,0 +1,62 @@
+// Lane home, 1 Jan 2027 (T3 chapter 12): PN.alarm = the ONE box for "a person can get hurt" (js/alarm.js). Real files, home-rig.mjs.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { phone } from "./home-rig.mjs";
+import { DOCS, loadFunctions } from "./load.mjs";
+
+const src = (f) => fs.readFileSync(DOCS + "/js/" + f, "utf8");
+const card = (p, title, kind) => p.PN.alarm.card({ kind, icon: "bell", title, btns: [{ t: "Stäng", fn() {} }] });
+
+test("one at a time, the most dangerous first, and it says that more wait", () => {
+  const p = phone(), A = p.PN.alarm; const q = A(card(p, "vän tyst", "quiet"), { key: "q", kind: "quiet" }); A(card(p, "vän SOS", "help"), { key: "h", kind: "help" });
+  assert.match(p.card().textContent, /vän SOS/); assert.match(p.text(), /1 larm till väntar/);
+  const a = A(card(p, "Är du hemma?", "ask"), { key: "a", kind: "ask" }); assert.match(p.card().textContent, /Är du hemma/); assert.match(p.text(), /2 larm till väntar/);
+  const s = A(card(p, "Mitt SOS", "sos"), { key: "s", kind: "sos" }); assert.match(p.card().textContent, /Mitt SOS/);
+  s(); assert.match(p.card().textContent, /Är du hemma/); a(); q(); assert.match(p.card().textContent, /vän SOS/); assert.doesNotMatch(p.text(), /väntar/);
+});
+test("the same alarm again takes the place of the old card", () => {
+  const p = phone(); p.PN.alarm(card(p, "ett", "quiet"), { key: "x", kind: "quiet" }); const off = p.PN.alarm(card(p, "två", "quiet"), { key: "x", kind: "quiet" });
+  assert.equal(p.PN.alarm._state().n, 1); assert.match(p.card().textContent, /två/); off(); assert.equal(p.PN.alarm._state().n, 0);
+});
+test("'seen' only when it was really in sight for a second", async () => {
+  const p = phone(); let seen = 0; p.S.cover = true;
+  p.PN.alarm(card(p, "vän tyst", "quiet"), { key: "q", kind: "quiet", seen: () => seen++ });
+  await p.run(5000); assert.equal(seen, 0, "something lies over it");
+  p.S.cover = false; p.doc.visibilityState = "hidden"; await p.run(5000); assert.equal(seen, 0, "the phone is in the pocket");
+  p.doc.visibilityState = "visible"; await p.run(600); assert.equal(seen, 0); await p.run(1200); assert.equal(seen, 1); await p.run(5000); assert.equal(seen, 1);
+});
+test("an alarm under an other alarm is not seen", async () => {
+  const p = phone(); let seen = 0; p.PN.alarm(card(p, "Är du hemma?", "ask"), { key: "a", kind: "ask" }); p.PN.alarm(card(p, "vän tyst", "quiet"), { key: "q", kind: "quiet", seen: () => seen++ });
+  await p.run(5000); assert.equal(seen, 0);
+});
+test("buzz and tones: 3 times, 10 s between, and quiet when a hand touches the card", async () => {
+  const buzz = (p) => p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length;
+  const p = phone(); p.PN.alarm(card(p, "x", "ask"), { key: "a", kind: "ask", tones: true }); assert.equal(buzz(p), 1); await p.run(60000); assert.equal(buzz(p), 3);
+  const t = phone(); t.PN.alarm(card(t, "x", "ask"), { key: "a", kind: "ask", tones: true }); (t.doc.body.all().find((e) => e.cls.has("al-host")).on.pointerdown || []).forEach((f) => f({})); await t.run(60000); assert.equal(buzz(t), 1);
+});
+test("Escape closes nothing, and no button has the focus when it opens", () => {
+  const p = phone(); p.PN.alarm(card(p, "Är du hemma?", "ask"), { key: "a", kind: "ask" }); const host = p.doc.body.all().find((e) => e.cls.has("al-host")); let stop = 0;
+  host.on.keydown.forEach((f) => f({ key: "Escape", preventDefault() { stop++; }, stopPropagation() {} })); assert.equal(stop, 1); assert.equal(p.PN.alarm._state().n, 1); assert.ok(p.doc.activeElement.cls.has("al-card"));
+});
+test("a friend's alarm is stored as 'seen' by the card, not before it (gw.js)", () => {
+  const scope = { wt: { alerts: [{ walk_id: 3, name: "Oskar", alert_at: "x", ok_at: null }], seenAlert: {} }, frOpen: {}, lsSet() {}, toast: (t) => said.push(t), I18N: { L: (s) => s }, PN: { sos: { silent: (a, seen) => { given = seen; opened++; return () => { closed++; }; } } }, Date, JSON, Object }; let given = null, opened = 0, closed = 0; const said = [];
+  const { friendAlarms } = loadFunctions(["friendAlarms"], scope);
+  friendAlarms(); friendAlarms(); assert.equal(opened, 1); assert.deepEqual(Object.keys(scope.wt.seenAlert), [], "opened is not seen");
+  given(); assert.deepEqual(Object.keys(scope.wt.seenAlert), ["a3@x"]);
+  scope.wt.alerts[0].ok_at = "y"; friendAlarms(); friendAlarms(); assert.equal(closed, 1); assert.deepEqual(said, ["Oskar har svarat: allt är okej."]);
+});
+test("safety is a FLAG in the call, never a word in the text (popq.js, app-ui.js, filmcam.js)", () => {
+  const w = { addEventListener() {}, setInterval() {}, setTimeout() {}, performance: { now: () => 0 }, PN: {} }; w.window = w; w.document = { addEventListener() {}, getElementById: () => null, querySelectorAll: () => [] }; w.sessionStorage = w.localStorage = { getItem: () => null, setItem() {} }; vm.createContext(w); vm.runInContext(src("popq.js"), w);
+  const q = w.PN.popq; assert.equal(q.safe("Larm från stallet: hästen är hemma! SOS", {}), false, "a joke is no alarm"); assert.equal(q.safe("Oskar har svarat: allt är okej.", { kind: "safety" }), true);
+  for (const id of ["hf-home-3", "gw-late", "ride-1", "sos-ok", "pk-2", "home-undo"]) assert.equal(q.flagged({ id }), true, id); assert.equal(q.flagged({ id: "homecoming" }), false); assert.equal(q.flagged({ cls: "promo" }), false); assert.equal(q.flagged(null), false);
+  for (const f of ["popq.js", "app-ui.js"]) assert.doesNotMatch(src(f), /SAFE_RX/); assert.match(src("filmcam.js"), /popq\.flagged\(/, "the camera keeps the flagged lines");
+});
+test("every line of the way home, the SOS and the alarm clock has the flag", () => {
+  for (const f of ["hemfolj.js", "hemma.js", "sos.js"]) for (const m of src(f).matchAll(/\b(?:A|api\(\)|a)\.toast\(/g)) {
+    let i = m.index + m[0].length, d = 1; const s = src(f); while (d && i < s.length) { if (s[i] === "(") d++; if (s[i] === ")") d--; i++; } const call = s.slice(m.index, i);
+    assert.ok(/kind: "safety"|err:|id: "(hf|gw|ride|rd|sos|pk|ah|home)-/.test(call), f + ": " + call.slice(0, 140));
+  }
+  assert.match(src("gw.js"), /Object\.assign\(\{ kind: "safety" \}, o\)/);
+});
