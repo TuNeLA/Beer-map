@@ -118,7 +118,7 @@ test("C: the places on the group picture: 1 to 10 people, all inside the picture
 test("D: the four rooms hold every part of the editor exactly once", () => {
   const w = load(), all = w.PN.rooms.ROOMS.flatMap((r) => [...r[4]]), src = fs.readFileSync(path.join(DOCS, "js", "avatar.js"), "utf8"), tabs = src.slice(src.indexOf("var TABS = ["), src.indexOf("// avt07: ONE row of parts"));
   const keys = [...tabs.matchAll(/\["(\w\w)", "[^"]+", "[^"]+"/g)].map((m) => m[1]);
-  assert.equal(new Set(all).size, all.length, "no part is in two rooms"); assert.equal(all.length, 23);
+  const later = ["bt", "so", "bo", "ad", "al", "st", "sl"]; assert.equal(new Set(all).size, all.length, "no part is in two rooms"); assert.equal(all.filter((k) => !later.includes(k)).length, 23);
   for (const k of ["sk", "fs", "ey", "ec", "br", "ns", "mt", "ck", "fm", "fp", "er", "hr", "hc", "fh", "hw", "gl", "up", "uc", "nk", "md", "hi", "bg", "fr"]) { assert.ok(all.includes(k), "room for " + k); assert.ok(keys.includes(k) || k === "bg", "the editor has " + k); }
   for (const r of w.PN.rooms.ROOMS) assert.ok(r[4].includes(r[3]), "the first part of " + r[0] + " is in the room");
 });
@@ -198,4 +198,11 @@ test("E: a scarf over the hair hides the hair and the ears (also long hair in th
   for (const hw of [48, 49]) { const L = hair({ ...long, hw }); assert.ok(!L.hairB && !L.hairF && !L.hairM, "no hair under " + hw); }
   assert.ok(!hair({ ...long, hw: 48 }).ears && hair({ ...long, hw: 49 }).ears); const back = (x) => /<g class="fg-hb"[^>]*><g transform="[^"]*">(.*?)<\/g><\/g>/.exec(F.svg(x, {}))[1]; assert.equal(back({ ...long, hw: 48 }), "", "no long hair behind the shoulders of the figure"); assert.notEqual(back(long), "");
   for (const k of ["hijab", "turban", "kippa"]) assert.ok(w.PN.parts3.HW.some((x) => x[1][0].toLowerCase() === k) && !Object.keys(A.LOCKS).some((l) => /^hw:(48|49|50)$/.test(l)), k + " is there and is free");
+});
+test("E: with the new file the editor gets seven more parts, each with a name for each number, each in one room", () => {
+  const w = load({}, P3), A = w.AVATAR, n = load().AVATAR.TABS.length; assert.equal(n, 23); assert.equal(A.TABS.length, 30);
+  for (const t of A.TABS.slice(23)) { const k = t[3][0][0]; assert.equal(A.NAMES[k].length, A.MAX[k] + 1, "names of " + k); assert.ok(t[1] && t[2] && w.PN.rooms.roomOf(k)[4].includes(k), "room of " + k); for (const x of A.NAMES[k]) assert.ok(x[0] && x[1]); }
+  const c = A.clean({ ...BASE, bt: 3, so: 2, bo: 4, st: 1, sl: 5, ad: 6, al: 3 }); for (const [k, v] of Object.entries({ bt: 3, so: 2, bo: 4, st: 1, sl: 5, ad: 6, al: 3 })) assert.equal(c[k], v, "Spara keeps " + k);
+  const old = load().AVATAR.clean({ ...BASE, bt: 3, so: 2, bo: 4, up: 40 }); assert.ok(!("bt" in old) && !("bo" in old) && old.up === 0, "without the file nothing new is sent");
+  const d = w.PN.rooms.wear({ ...BASE, bt: 4 }, { up: 2, bt: 2, so: 3 }, { r: 1, m: [] }); assert.equal(d.bt, 2); assert.equal(d.so, 3); assert.ok(!("bt" in w.PN.rooms.wear({ ...BASE, bt: 4 }, { up: 2 }, { r: 1, m: [] })));
 });

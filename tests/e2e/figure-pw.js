@@ -6,6 +6,7 @@
 //   friend   a friend's page: the whole person, a tap = a wave; a person with no saved character keeps the old circle
 //   group    the members in a row (out = ring, not out = pale, no character = the initial), a tap = the card; Gruppbild: only I am on it at first, no place, no count
 //   editor   4 rooms, undo, dice = whole outfits, 3 saved outfits, the camera goes to the head and back
+//   later    the new parts (js/avatar-parts3.js, not loaded in the app yet) loaded by hand: the editor shows them, Spara sends them
 //   store    store build: nothing that looks like alcohol in the hand
 //   speed    one figure on a slow phone (CPU 4x slower)
 const H = require("./d2-helpers.js"), { chromium } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
@@ -144,6 +145,17 @@ const parts = {
     const t = await open(b, { vp: { width: 360, height: 640 } }); await t.page.evaluate(() => window.AVATAR.loadMe(true)); await wait(t.page, 500); await t.page.evaluate(() => window.AVATAR.openEditor({ full: true })); await settle(t.page, 1600); await shot(t.page, "15-editor-small");
     const q = await t.page.evaluate(() => { const B = document.getElementById("sheet-body"), t = [...document.querySelectorAll("#sheet-body .ave-tile")].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom <= innerHeight; }).length; return { t, side: B.scrollWidth <= B.clientWidth + 1, seg: [...document.querySelectorAll(".rm-seg button")].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height >= 44) }; });
     ok("editor at 360 x 640: one whole row of tiles can be seen, no word is cut, no sideways scroll", q.t >= 4 && q.side && q.seg, q); await t.ctx.close();
+  },
+  async later(b) {   // js/avatar-parts3.js is NOT loaded in the app (the server does not know the numbers yet). Here it is loaded by hand
+    if (OLD) return;
+    const { ctx, page, S } = await open(b); ok("later: the app does not load the new parts", await page.evaluate(() => !window.PN.parts3 && !document.querySelector('script[src*="avatar-parts3"]')));
+    await page.addScriptTag({ url: "/js/avatar-parts3.js" }); await page.evaluate(() => window.AVATAR.loadMe(true)); await wait(page, 500);
+    await page.evaluate(() => window.AVATAR.openEditor({ full: true })); await page.waitForSelector("#sheet-body .ave-tile", { timeout: 8000 }).catch(() => {}); await settle(page, 1200);
+    const go = async (t, i) => { await page.evaluate((t) => document.querySelector('#sheet-body .ave-tab[data-t="' + t + '"]').click(), t); await settle(page, 800); if (i != null) { await page.evaluate(([k, i]) => document.querySelector('.ave-tile[data-k="' + k + '"][data-i="' + i + '"]').click(), [t.split("-")[1], i]); await settle(page, 700); } };
+    await go("legs-bt", 7); await shot(page, "25-editor-trousers"); const a = await page.evaluate(() => ({ room: document.querySelector('.rm-seg [aria-checked="true"]').textContent, tabs: [...document.querySelectorAll(".ave-tab")].filter((x) => x.getClientRects().length).length, all: document.querySelectorAll(".ave-tab").length, art: document.querySelectorAll('.ave-tile[data-k="bt"] .ave-art svg').length }));
+    await go("feet-so", 7); await go("uni-up", 34); await go("body-bo", 3); await go("seat-st", 1); await shot(page, "26-editor-wheelchair"); await js(page, ".ave-save"); await wait(page, 900);
+    const sent = (S.calls.filter((c) => c[0] === "set_my_avatar").pop() || [0, {}])[1].p_spec || {};
+    ok("later: trousers, shoes, body and wheelchair are in the rooms, and Spara sends them", a.room === "Kläder" && a.tabs === 7 && a.all === 30 && a.art >= 8 && sent.bt === 7 && sent.so === 7 && sent.up === 34 && sent.bo === 3 && sent.st === 1, [a, sent]); noErr(page, "later"); await ctx.close();
   },
   async store(b) {
     if (OLD) return;

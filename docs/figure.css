@@ -108,7 +108,7 @@
 .rm .rm-seg>button.has-new::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--ds-green)}
 .rm .ave-tab[hidden]{display:none}
 .rm .ave-tab[data-t="uni-up"]{order:-1}
-.rm .ave-tile[data-k="up"] .ave-art{border-radius:0;overflow:visible}
+.rm .ave-tile:is([data-k="up"],[data-k="bt"],[data-k="so"],[data-k="bo"],[data-k="st"]) .ave-art{border-radius:0;overflow:visible}
 .rm .ave-tile[data-k="up"] .ave-art:empty{border-radius:var(--r-md)}
 .rm .ave-hd{min-height:32px;margin:0}
 .rm .ave-hd h3{margin:0}

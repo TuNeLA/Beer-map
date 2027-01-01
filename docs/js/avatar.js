@@ -1887,7 +1887,7 @@
   function reduced() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
   window.AVATAR = {
-    svg: svg, parts: layers, newId: newId, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
+    svg: svg, parts: layers, newId: newId, XH: XH, topMain: topMain, held: function (h, s, skin) { return heldSVG(h, s, skin, 1); }, defaultSpec: defaultSpec, LOCKS: LOCKS, MAX: MAX, NAMES: N, TABS: TABS, SLOTS: SLOTS, PREMIUM_LATER: PREMIUM_LATER,
     unlocked: unlocked, lockText: lockText, rarity: rarity, tileVB: tileVB, clean: clean, addPart: addPart, addPath: addPath, equip: equip,
     me: function () { return me && me.spec ? me : null; }, on: function () { return !off; },
     // v3 (avwiz.js)

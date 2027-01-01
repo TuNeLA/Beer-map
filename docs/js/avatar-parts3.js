@@ -281,6 +281,14 @@
     front: function (H) { return H.S("M84,168 V180 M116,168 V180", "#8b929c", 3) + H.R(74, 183, 22, 4.4, 2, "#23262f") + H.R(104, 183, 22, 4.4, 2, "#23262f"); }
   };
 
+  /* ---------- the new parts of the editor: [tab, key, [sv, en], names, mode]. js/avatar-rooms.js puts them in the rooms Kläder and Extra ---------- */
+  var AUTO = ["Passar till tröjan", "Goes with the top"];
+  function tabs(A) {
+    var B = PN.figure ? PN.figure.BODY.map(function (b) { return b.n; }) : [];
+    return [["legs", "bt", ["Byxor", "Trousers"], [AUTO].concat(LEGS.map(function (x) { return x[0]; }))], ["feet", "so", ["Skor", "Shoes"], [AUTO].concat(SHOES.map(function (x) { return x[0]; }))], ["body", "bo", ["Kropp", "Body"], B],
+      ["aid", "ad", ["Hörselhjälp", "Hearing aid"], [["Ingen", "None"], ["Höger öra", "Right ear"], ["Vänster öra", "Left ear"], ["Båda öronen", "Both ears"], ["Implantat, höger", "Implant, right"], ["Implantat, vänster", "Implant, left"], ["Implantat, båda", "Implant, both"]]],
+      ["aidc", "al", ["Hörselhjälpens färg", "Hearing aid colour"], A.NAMES.uc, "sw"], ["seat", "st", ["Rullstol", "Wheelchair"], [["Ingen", "None"], ["Rullstol", "Wheelchair"]]], ["seatc", "sl", ["Rullstolens färg", "Wheelchair colour"], A.NAMES.uc, "sw"]];
+  }
   /* ---------- into the lists of js/avatar.js. MAX holds the new keys, so the drawing and clean() know them ---------- */
   var KEYS = { bo: 4, bt: LEGS.length, so: SHOES.length, st: 1, sl: 19, ad: 6, al: 19, bc: 22 };
   function put(A, k, i, n, d) { d.name = n; if (A.addPart(k, i, d)) return true; if (window.console) console.warn("parts3: slot taken " + k + ":" + i); return false; }
@@ -290,6 +298,7 @@
     [["hr", HR], ["ey", EY], ["br", BR], ["mt", MT], ["fm", FM], ["hi", HI]].forEach(function (x) { all.push([x[0], x[1], function (p) { return { svg: p[2] }; }]); });
     all.forEach(function (x) { x[1].forEach(function (p) { ok = put(A, x[0], p[0], p[1], x[2](p)) && ok; }); });
     Object.keys(KEYS).forEach(function (k) { A.MAX[k] = KEYS[k]; });
+    tabs(A).forEach(function (t) { A.NAMES[t[1]] = t[3]; A.TABS.push([t[0] + "-" + t[1], t[2][0], t[2][1], [[t[1], t[2][0], t[2][1]].concat(t[4] || [])]]); });
     return ok;
   }
   PN.parts3 = { UP: UP, HW: HW, HR: HR, EY: EY, BR: BR, MT: MT, FM: FM, HI: HI, TOPS: TOPS, LEGS: LEGS.map(function (x) { return x[1]; }), SHOES: SHOES.map(function (x) { return x[1]; }), NAMES: { bt: LEGS.map(function (x) { return x[0]; }), so: SHOES.map(function (x) { return x[0]; }) },

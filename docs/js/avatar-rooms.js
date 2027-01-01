@@ -15,16 +15,16 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function btn(cls, html) { var b = el("button", cls, html); b.type = "button"; return b; }
 
-  // [id, name, what the dice says, first part, parts]
+  // [id, name, what the dice says, first part, parts]. bt so bo ad al st sl (trousers, shoes, body, aids) show only when js/avatar-parts3.js is loaded
   var ROOMS = [
     ["f", function () { return L("Ansikte", "Face"); }, function () { return L("Slumpa ansikte", "Random face"); }, "sk", Object.keys({ sk: 1, fs: 1, ey: 1, ec: 1, br: 1, ns: 1, mt: 1, ck: 1, fm: 1, fp: 1, er: 1 })],
     ["h", function () { return L("Hår", "Hair"); }, function () { return L("Slumpa hår", "Random hair"); }, "hr", ["hr", "hc", "fh"]],
-    ["k", function () { return L("Kläder", "Clothes"); }, function () { return L("Slumpa kläder", "Random clothes"); }, "up", ["up", "uc", "nk", "hw"]],
-    ["x", function () { return L("Extra", "Extra"); }, function () { return L("Slumpa extra", "Random extras"); }, "gl", ["gl", "hi", "md", "bg", "fr"]]
+    ["k", function () { return L("Kläder", "Clothes"); }, function () { return L("Slumpa kläder", "Random clothes"); }, "up", ["up", "uc", "nk", "hw", "bt", "so", "bo"]],
+    ["x", function () { return L("Extra", "Extra"); }, function () { return L("Slumpa extra", "Random extras"); }, "gl", ["gl", "hi", "ad", "al", "st", "sl", "md", "bg", "fr"]]
   ];
-  var WITH = { hc: ["hx", "h2", "ht"], uc: ["ux"], up: ["tm"], nk: ["nl"], bg: ["bx"] };   // keys that belong to a part
-  var CAM = { nk: "bust", hw: "hat", md: "ring", fr: "ring", sk: "body", up: "body", uc: "body", hi: "body", bg: "body" };   // all others: the head
-  var WEAR = ["up", "uc", "ux", "tm", "nk", "nl", "hw"], FITS = [["vardag", function () { return L("Vardag", "Everyday"); }], ["fest", function () { return L("Fest", "Party"); }], ["vinter", function () { return L("Vinter", "Winter"); }]], KEY = "olnu.outfits", MAXH = 20;
+  var WITH = { hc: ["hx", "h2", "ht"], uc: ["ux"], up: ["tm", "bt", "so"], nk: ["nl"], bg: ["bx"] };   // keys that belong to a part
+  var CAM = { nk: "bust", hw: "hat", md: "ring", fr: "ring", sk: "body", up: "body", uc: "body", hi: "body", bg: "body", bt: "body", so: "body", bo: "body", st: "body", sl: "body" };   // all others: the head
+  var WEAR = ["up", "uc", "ux", "tm", "nk", "nl", "hw", "bt", "so"], FITS = [["vardag", function () { return L("Vardag", "Everyday"); }], ["fest", function () { return L("Fest", "Party"); }], ["vinter", function () { return L("Vinter", "Winter"); }]], KEY = "olnu.outfits", MAXH = 20;
   var st = null, lastOut = [];
   function roomOf(k) { for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i][4].indexOf(k) >= 0) return ROOMS[i]; return ROOMS[0]; }
   function copy(o) { return JSON.parse(JSON.stringify(o || {})); }
@@ -125,7 +125,7 @@
   function wear(draft, fit, f) {   // put a saved outfit on. A part that is locked now stays as it is
     WEAR.forEach(function (k) {
       var v = Math.max(0, fit[k] | 0);
-      if (/^(ux|tm|nl)$/.test(k)) { if (v) draft[k] = v; else delete draft[k]; return; }
+      if (/^(ux|tm|nl|bt|so)$/.test(k)) { if (v && v <= (W.AVATAR.MAX[k] || 0)) draft[k] = v; else delete draft[k]; return; }
       if (usable(k, v, f) && v <= W.AVATAR.MAX[k]) draft[k] = v;
     });
     return draft;
@@ -159,9 +159,10 @@
   }
 
   /* ---------- a clothes tile = the body from the neck to the shoes. "" = the round picture as before ---------- */
+  var VIEW = { up: "41 76 118 118", bo: "36 66 128 128", bt: "50 102 100 100", so: "62 130 76 76", st: "24 14 152 190" };
   function tile(k, spec, f) {
-    if (k !== "up" || !U() || !U().on()) return "";
-    return PN.figure.svg(Object.assign({}, spec, { hi: 0, nk: 0, hw: 0, hr: 0, fh: 0, gl: 0 }), { shadow: false, r: f && f.r }).replace(/viewBox="[^"]*"/, 'viewBox="41 76 118 118"');
+    if (!VIEW[k] || !U() || !U().on()) return "";
+    return PN.figure.svg(Object.assign({}, spec, { hi: 0 }, k === "st" ? {} : { nk: 0, hw: 0, hr: 0, fh: 0, gl: 0, st: 0 }), { shadow: false, r: f && f.r }).replace(/viewBox="[^"]*"/, 'viewBox="' + VIEW[k] + '"');
   }
 
   /* ---------- js/avatar.js build() calls it once, when the editor is ready. x = {wrap, prev, tabs, pane, body, draft, f, k(), paint()} ---------- */
