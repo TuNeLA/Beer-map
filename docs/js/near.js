@@ -590,12 +590,7 @@
       tt.appendChild(el("small", { class: "muted", text: sub }));
     });
   }
-  function dayText(iso) {
-    var t = Date.parse(iso); if (!isFinite(t)) return "";
-    var mins = (Date.now() - t) / 60000;
-    if (mins < 12 * 60) return L("ikväll ", "tonight ") + U.timeHM(iso);
-    try { return new Date(t).toLocaleDateString(sv() ? "sv-SE" : "en-GB", { day: "numeric", month: "short" }); } catch (e) { return ""; }
-  }
+  function dayText(iso) { var S = window.PN && window.PN.since; return !S ? U.timeHM(iso) : S.nights(iso) ? S.ago(iso) : S.when(iso); }   // T14: js/sincewhen.js ("ikväll" was 12 h)
   function pickMember(g) {
     A.openSheet(L("🧭 Vem vill du hitta?", "🧭 Who do you want to find?"), function (body) {
       var el = A.el, list = el("div", { class: "nr-pick" });

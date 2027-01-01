@@ -45,13 +45,7 @@
     var d = new Date(iso); if (isNaN(d)) return "";
     return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   }
-  function ago(iso) {
-    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-    if (!isFinite(m)) return "";
-    if (m < 1) return L("nyss", "just now");
-    if (m < 60) return m + " min";
-    return hm(iso);
-  }
+  function ago(iso) { var S = window.PN && window.PN.since; return S ? S.ago(iso) : hm(iso); }   // T14: js/sincewhen.js ("21:40" yesterday said only "21:40")
 
   /* ---------- texts (dalmål "ä" for é) ---------- */
   var TX = {
