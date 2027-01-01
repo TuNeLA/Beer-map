@@ -28,6 +28,8 @@
 .lc-old i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:var(--ds-muted);border:3px solid var(--ds-text-2);
   box-shadow:0 0 0 2px var(--pn-float)}
 .lc-old b{top:15px}
+.lc-old img{position:absolute;left:-17px;top:-17px;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ds-text-2);background:var(--pn-float);box-shadow:0 0 0 2px var(--pn-float);filter:grayscale(1)}
+.lc-old img+b{top:22px}
 /* a rough place: the words hang on the edge of the circle, never in the middle (people read the middle as "I am here") */
 .lc-rough b{top:-11px;color:var(--ds-blue-t)}
 /* the direction: the cone starts outside my marker and fades out */

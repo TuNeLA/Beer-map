@@ -227,7 +227,10 @@
     st.cur = at ? { lat: lat, lng: lng, acc: acc == null ? null : +acc, at: at, k: k, m: minutes(age) } : null; st.ref = PN.s.lastLoc;
     if (extra) { try { extra.remove(); } catch (e) {} extra = null; }
     try { own = !!(PN.meMerged && PN.meMerged()) || !!(W.GLBARS && W.GLBARS._me && W.GLBARS._me().at); } catch (e) {}   // my drink pin, or the bar where I am checked in, already says where I am
-    if (m && k === "old" && !own) extra = marker(m, lat, lng, '<div class="lc-m lc-old"><i></i><b>' + tagOf(k, age) + "</b></div>");
+    if (m && k === "old" && !own) {   // my own face without its colour (else a grey dot), and how old it is
+      var face = ""; try { face = W.AVPINS && W.AVPINS.url ? W.AVPINS.url({ is_mine: true }) : ""; } catch (e) {}
+      extra = marker(m, lat, lng, '<div class="lc-m lc-old">' + (face ? '<img alt="" decoding="async" src="' + face + '">' : "<i></i>") + "<b>" + tagOf(k, age) + "</b></div>");
+    }
     if (m && k === "rough") extra = marker(m, lat + acc / 111320, lng, '<div class="lc-m lc-rough"><b>' + tagOf(k, age) + "</b></div>");
     aim();
     return k;

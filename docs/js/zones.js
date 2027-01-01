@@ -258,7 +258,7 @@
         layout: Object.assign({}, lblLay, { "icon-image": ["get", "ci"] }), paint: { "icon-emissive-strength": 1 } }, above);
       addL(m, { id: L_CT, type: "symbol", source: SCT, maxzoom: Z_CTRY - 1, layout: Object.assign({}, lblLay, { "icon-anchor": "center", "icon-offset": ["literal", [0, 0]] }),
         paint: { "icon-emissive-strength": 1 } }, above);   // a1map I-11
-      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_TOWN - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (a lantern on the same place hides it at once: GL collision)
+      addL(m, { id: L_KT, type: "symbol", source: SKL, minzoom: Z_KOM - 1 - 0.1, maxzoom: Z_TOWN - 1 + 0.35, filter: VIS, layout: lblLay,   // full to 11, gone at 11.35 (cls() takes it away when the map stands still at 11 or more)
         paint: { "icon-emissive-strength": 1, "icon-opacity": ["interpolate", ["linear"], ["zoom"], Z_KOM - 1 - 0.1, 0, Z_KOM - 1 + 0.25, 1, Z_TOWN - 1, 1, Z_TOWN - 1 + 0.35, 0] } }, above);
       // glmap.js may have added its layers after ours (style reload): keep the labels under the bars
       if (above) [L_LQ, L_LT, L_LC, L_CT, L_KT].forEach(function (id) { try { if (m.getLayer(id)) m.moveLayer(id, "olnu-place"); } catch (e) {} });
@@ -703,6 +703,8 @@
   function cls() {
     var v = ready && !!map && !!glm() && zoom() < Z_TOWN && !!(geo.l || geo.k), de = document.documentElement;   // lane locate: as long as the number shows (two numbers for one town before)
     if (v !== de.hasAttribute("data-zones")) { if (v) de.setAttribute("data-zones", ""); else de.removeAttribute("data-zones"); }
+    // lane locate: a finger that zooms in over 11 keeps the number (it fades out to 11.35); when the map stands still the lantern is there and the number goes
+    try { if (ready && gm.getLayer(L_KT) && (gm.getLayoutProperty(L_KT, "visibility") === "none") === zoom() < Z_TOWN) gm.setLayoutProperty(L_KT, "visibility", zoom() < Z_TOWN ? "visible" : "none"); } catch (e) {}
     fdSoon();   // nightmap I-78
   }
   var placeT = 0;
