@@ -74,9 +74,8 @@
     return { ok: true, n: n, id: x.id, text: savedText(n, x.k), undo: x.sent ? null : { label: L("Ångra", "Undo"), fn: function () { undo(x.id); } } };
   }
   function savedText(n, k) {
-    if (n > 1) return L(n + " drycker är sparade. De skickas när du har nät och appen är öppen.", n + " drinks saved. They go out when you have signal and the app is open.");
-    return k ? L("Drycken är sparad. Den skickas när du har nät och appen är öppen.", "Drink saved. It goes out when you have signal and the app is open.")
-      : L("Ölen är sparad. Den skickas när du har nät och appen är öppen.", "Beer saved. It goes out when you have signal and the app is open.");
+    if (n > 1) return L(n + " drycker är sparade. Öppna appen när du har nät.", n + " drinks saved. Open the app when you have signal.");   // an iPhone sends nothing while the app is closed
+    return k ? L("Drycken är sparad. Den skickas när du har nät.", "Drink saved. It goes out when you have signal.") : L("Ölen är sparad. Den skickas när du har nät.", "Beer saved. It goes out when you have signal.");
   }
   // the place came after the tap was saved (a cellar: GPS can need 15 s, or never come)
   function place(id, p) {

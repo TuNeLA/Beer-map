@@ -765,7 +765,10 @@
           ul.appendChild(li);
         });
         body.appendChild(ul);
-      } else if (A.authed && A.authed()) body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));
+      } else if (A.authed && A.authed()) {   // lane offline: with no fresh map we do not know. Never "nobody is out" from old data
+        if (window.X8 && (window.X8.off() || window.X8.stale())) window.PN.fill.say(body.appendChild(mk("div")), window.X8.off() ? "off" : "slow", { t: ["Vi vet inte vilka som är ute just nu", "We do not know who is out right now"], fn: function () { Promise.resolve(window.PN.refresh()).then(function () { if (body.isConnected) openOut(); }); } });
+        else body.appendChild(mk("p", "muted pn-un-empty", "Ingen av dina vänner är ute just nu."));
+      }
       var note = mk("p", "muted zn-out-note", "Siffran = alla som har tryckt ÖL! eller ANNAT ikväll i " + (ar.k ? ar.name : "Sverige") + ". Spöken räknas inte. " + (wanted() ? "Den uppdateras varje minut." : "Den uppdateras var 5:e minut och när du öppnar den här."));   // fixMo N-19: the true refresh (AGE_MS / AGE_IN)
       body.appendChild(note);
       if (ar.k && counts) body.appendChild(mk("p", "muted zn-out-swe", "Hela Sverige: " + countWords(counts.total, counts.some)));

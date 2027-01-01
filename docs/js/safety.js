@@ -533,13 +533,14 @@
   function blockedSheet() {
     overlay(function (c) {
       c.appendChild(h("h2", { html: icT("shield", "Blockerade") }));
-      var ul = h("ul", { class: "sf-blist" }, [h("li", { class: "muted", text: "…" })]);
+      var ul = h("ul", { class: "sf-blist" });
       c.appendChild(ul);
       c.appendChild(h("button", { type: "button", class: "btn btn-block btn-ghost", text: "Stäng", onclick: closeOverlay }));
-      rpc("my_blocks").then(function (r) {
-        ul.innerHTML = "";
-        var d = r.error ? null : data(r), list = d && Array.isArray(d.blocks) ? d.blocks : [];
-        if (!list.length) { ul.appendChild(h("li", { class: "muted", text: r.error && missing(r.error) ? "Finns inte på servern än." : "Du har inte blockerat någon." })); return; }
+      // lane offline (1 Jan 2027): on a bad network this said "Du har inte blockerat någon." Now it says what happened.
+      window.PN.fill(ul, { get: function () { return rpc("my_blocks"); }, rows: 2, t: ["Kunde inte hämta listan", "Could not get the list"],
+        s: ["De du har blockerat är fortfarande blockerade.", "The people you blocked are still blocked."], hide: function () { ul.appendChild(h("li", { class: "muted", text: "Finns inte på servern än." })); }, draw: function (x0) {
+        var d = data({ data: x0 }), list = d && Array.isArray(d.blocks) ? d.blocks : [];
+        if (!list.length) { ul.appendChild(h("li", { class: "muted", text: "Du har inte blockerat någon." })); return; }
         list.forEach(function (b) {
           var li = h("li", {}, [h("span", { html: icT("block", b.name || "?") })]);
           li.appendChild(h("button", { type: "button", class: "btn btn-small sf-unb", text: "Avblockera", "aria-label": "Avblockera " + (b.name || "personen"), onclick: function (e) {
@@ -554,7 +555,7 @@
           } }));
           ul.appendChild(li);
         });
-      });
+      } });
     }, { label: "Blockerade" });
   }
   /* ---------- ownerfix 6: ✉️ Kontakt = an in-app form (was a mailto link) ---------- */

@@ -109,7 +109,7 @@
         ph += '<div class="bi-r">' + kindEmo(k) + " " + esc(kindName(k)) + ": <b>" + (p.kr | 0) + " kr</b> " +
           '<span class="muted">· ' + esc(L("uppdaterat ", "updated ") + ago(p.at)) + (p.n > 0 ? esc(p.n === 1 ? L(" · 1 rapport", " · 1 report") : L(" · " + p.n + " rapporter", " · " + p.n + " reports")) : "")   /* ownerfix 5: "1 rapport" = thin */ + "</span></div>";
       });
-      if (!ph) ph = '<div class="bi-r muted">' + esc(d ? L("Inget pris rapporterat än.", "No price reported yet.") : L("Laddar…", "Loading…")) + "</div>";
+      if (!ph) ph = '<div class="bi-r muted">' + esc(d ? L("Inget pris rapporterat än.", "No price reported yet.") : lost[id] ? L("Kunde inte hämta priset.", "Could not get the price.") : L("Laddar…", "Loading…")) + "</div>" + (!d && lost[id] ? '<button type="button" class="bi-btn" data-bia="again">' + esc(L("Försök igen", "Try again")) + "</button>" : "");   // lane offline: the wait ends
       if (live && !off.report_bar_price) ph += '<button type="button" class="bi-btn" data-bia="price">💰 ' + esc(L("Rapportera pris", "Report price")) + "</button>";
       ph += '<div class="bi-note">' + esc(L("Användarnas egna uppgifter. Drick lagom.", "Reported by users. Drink in moderation.")) + "</div>";
       h += '<div class="bi-sec"><div class="bi-h">' + esc(L("💰 Pris", "💰 Price")) + "</div>" + ph + "</div>";
@@ -149,13 +149,15 @@
   }
   var seen = {};
   function barOf(id) { return seen[id] || (window.BARS && window.BARS.byId(id)) || null; }
+  var lost = {};   // bar id → the last answer failed
+  document.addEventListener("pn:net", function () { Object.keys(lost).forEach(function (id) { if (lost[id] && document.querySelector('[data-bi="' + id.replace(/["\\]/g, "") + '"]')) fetchExtra(id, true); }); });   // the net is back
   function fetchExtra(id, force) {
     if (off.bar_extra || busy[id]) return;
     if (!force && cache[id] && Date.now() - cache[id].at < TTL) return;
     busy[id] = true;
     call("bar_extra", { p_bar_id: id }).then(function (r) {
-      busy[id] = false;
-      if (r.error) return;
+      busy[id] = false; lost[id] = !!r.error;
+      if (r.error) { refreshDom(id); return; }
       var d = A.parseData(r.data);
       cache[id] = { d: d, at: Date.now() };
       try { if (O()) O().setOverride(id, d.close); } catch (e) {}
@@ -440,7 +442,7 @@
             return;
           }
           var a = b.getAttribute("data-bia");
-          if (a === "price") priceSheet(bar); else if (a === "close") timeSheet(bar); else if (a === "club") clubSheet(bar);
+          if (a === "price") priceSheet(bar); else if (a === "close") timeSheet(bar); else if (a === "club") clubSheet(bar); else if (a === "again") { lost[String(bar.id)] = false; refreshDom(String(bar.id)); fetchExtra(String(bar.id), true); }
         });
       });
       A.map.on("moveend", function () { clearTimeout(tagTimer); tagTimer = setTimeout(loadTags, 700); });

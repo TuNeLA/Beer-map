@@ -20,6 +20,7 @@
     var c = cfgGet(name, params);   // perf (load fix 7): config / flags from this phone (≤ 10 min old)
     if (c) return c;
     var p = window.WARM && !flyttGuard() ? window.WARM.rpc(name, params, rpcNet) : rpcNet(name, params);
+    if (PN.fill) PN.fill.watch(name, p);   // lane offline: a failed answer is never drawn as "empty" (js/pnfill.js bad)
     if (FLAGW.test(name)) p = p.then(function (r) { if (r && !r.error) flagsDirty(); return r; });   // fixP N-21
     return CFG10[name] ? p.then(function (r) { cfgPut(name, params, r); return r; }) : p;
   }

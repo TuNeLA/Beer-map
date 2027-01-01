@@ -196,6 +196,13 @@ label.fld,label.ev-l{display:block;font:600 var(--ds-fs-14)/var(--ds-lh-14) var(
   background:var(--ds-raised);color:var(--ds-text);font:600 var(--ds-fs-16)/1 var(--ds-sans);cursor:pointer}
 .ds-estate-a svg{width:20px;height:20px;flex:0 0 20px;color:var(--ds-amber-t)}
 .ds-estate-a:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:2px}
+/* js/pnfill.js (1 Jan 2027): the same card says why a list did not load; grey rows and one line while it waits */
+.ds-estate-a:disabled{opacity:.6}
+.pn-st-small{flex-direction:row;align-items:center;justify-content:space-between;gap:var(--ds-3);margin:var(--ds-2) 0;padding:var(--ds-2) var(--ds-2) var(--ds-2) var(--ds-4)}
+.pn-st-small>b{font-weight:400;color:var(--ds-text-2)}
+.pn-st-small>.ds-estate-a{margin:0}
+.pn-st-rows{background:var(--pn-skel-rows) 0 0/100% 100% no-repeat}
+.pn-st-line{margin:var(--ds-3) 0;color:var(--ds-text-2);font:400 var(--ds-fs-14)/var(--ds-lh-14) var(--ds-sans)}
 
 /* ---------- .ds-list / .ds-row (56–64 px rows with dividers) ---------- */
 .ds-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;background:var(--ds-card);border:1px solid var(--ds-border);border-radius:var(--ds-r-2);overflow:hidden}

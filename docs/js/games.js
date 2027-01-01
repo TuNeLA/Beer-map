@@ -327,7 +327,7 @@
     if (document.visibilityState === "hidden") return Promise.resolve();
     busy = true; pollAt = Date.now();
     return call("game_poll").then(function (r) {
-      if (r.error) return;
+      if (r.error) { if (!poll && !feed && openView && openView.kind === "me" && A.sheetOpen()) renderMe(true); return; }   // lane offline: the wait ends with words
       var d = A.parseData(r.data);
       if (!d || !d.me) return;
       state = "on";
@@ -473,7 +473,7 @@
       var me = (poll && poll.me) || null;
       var box = el("div", { class: "gm gm-tr" });
       body.appendChild(box);
-      if (!me && !feed) { box.appendChild(el("p", { class: "muted", text: T("loading") })); return; }
+      if (!me && !feed) { window.PN.fill.empty(box, ["game_poll"], { what: ["kvällens spår", "tonight's trail"], fn: openMe }, function () { return el("p", { class: "muted", text: T("loading") }); }); return; }
       trailCards(box);
       trailEvents(box);
       if (me) missionsBlock(box, me);

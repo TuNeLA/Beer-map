@@ -309,7 +309,7 @@
       if (!view || view.g.id !== gid || !alive()) return;
       if (r.error) {
         if (codeOf(r.error) === "not_member") { A.toast(errText(r.error), { err: true }); stopTimer(); A.showGroups(); return; }
-        if (first) { view.pane.innerHTML = ""; view.pane.appendChild(el("p", { class: "gg-note", text: T("fail") })); }
+        if (!view.d && view.tab !== "kebab") render();   // says what happened, with "Försök igen"
         return;
       }
       var d = A.parseData(r.data);
@@ -327,7 +327,7 @@
     // Keep open <details> (forms) open across re-renders: match by summary text start.
     var openD = Array.prototype.map.call(pane.querySelectorAll("details[open]>summary"), function (x) { return x.textContent.slice(0, 12); });
     pane.innerHTML = "";
-    if (!d && view.tab !== "kebab") { pane.appendChild(el("p", { class: "gg-note", text: T("loading") })); return; }
+    if (!d && view.tab !== "kebab") { window.PN.fill.empty(pane, ["gang_group"], { what: ["gruppens sidor", "the group's pages"], fn: function () { refreshGroup(true); } }, function () { return el("p", { class: "gg-note", text: T("loading") }); }); return; }   // lane offline: the wait ends with words
     try {
       ({ citat: renderQuotes, mt: renderMt, vart: renderVart, brunch: renderBrunch, skuld: renderDebts, tidning: renderPaper, kebab: renderKebab })[view.tab](pane, d);
     } catch (e) { try { console.warn("olnu gang", e); } catch (x) {} pane.appendChild(el("p", { class: "gg-note", text: T("fail") })); }
