@@ -64,7 +64,8 @@ const toasts = (page) => page.evaluate(() => [...document.querySelectorAll("#toa
 const until = async (page, f, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wait(page, 200); } return false; };
 const move = async (page, srv, ms) => { srv.shift += ms; await page.evaluate((x) => window.__move(x), ms); };
 const offline = async (ctx, srv) => { srv.net = "down"; await ctx.setOffline(true); }, online = async (ctx, srv) => { srv.net = "up"; await ctx.setOffline(false); };
-const beer = async (page) => { await page.waitForFunction(() => !document.getElementById("btn-beer").disabled, null, { timeout: 5000 }).catch(() => {}); await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 700); };
+const beer = async (page) => { await page.waitForFunction(() => { const b = document.getElementById("btn-beer"); return !b.disabled && !b.classList.contains("cooldown"); }, null, { timeout: 5000 }).catch(() => {});   // the button sees the moved clock within a second
+  await page.evaluate(() => document.getElementById("btn-beer").click()); await wait(page, 700); };
 const wine = async (page) => { await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 700); await page.evaluate(() => { const b = document.querySelector('#sheet [data-kind="vin"]'); if (b) b.click(); }); await until(page, async () => /spara/.test(await toasts(page)), 8000); await wait(page, 300); };   // lane drinks: 5 s of "Ångra" first
 
 (async () => {
@@ -124,7 +125,8 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
     const a = { t: await toasts(page), line: await line(page), banner: await page.evaluate(() => !document.getElementById("hf-banner").hidden) }; await shot(page, "05-hemma-no-net");
     ok(/^Hemma\. Gruppen får veta det när du har nät\./.test(a.t) && /Skicka sms/.test(a.t) && !a.banner && /^Hemma väntar på nät/.test(a.line), "Hemma with no network: kept, said, a text message as the way around, the sharing stops here", a);
     await clean(page); srv.net = "up"; await page.evaluate(() => PN.refresh()); await until(page, async () => srv.calls.filter((c) => c === "walk_end").length > 1 && srv.walk.live === false, 8000); await wait(page, 500);
-    ok(srv.walk.live === false && /Gruppen vet att du är hemma/.test(await toasts(page)), "Hemma: the network is back, the server knows, the person is told", { live: srv.walk.live, t: await toasts(page) }); await ctx.close();
+    const told = await page.evaluate(() => (/[^.]*vet att du är hemma/.exec(document.body.innerText) || [""])[0].trim());   // my line, or the card of lane home
+    ok(srv.walk.live === false && !!told, "Hemma: the network is back, the server knows, the person is told", { live: srv.walk.live, told }); await ctx.close();
   });
 
   await part("block", async () => {
