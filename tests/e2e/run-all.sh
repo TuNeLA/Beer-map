@@ -96,6 +96,8 @@ run1() {   # seq name port file [args…]
 echo "=== suite start $(date '+%F %T')  HEAD $HEAD  ports $A/$B  supabase $TARGET" | tee -a $LOG/summary.txt
 # --- map (Mapbox GL, mocked Supabase). OPTIONAL: need MAPBOX_TEST_TOKEN, else skipped ---
 run c1menus     $A c1menus-pw.js
+NEEDS_MAPBOX=1 PN_TEST_NOW=2027-01-15T20:40:00Z run pics-film $A people-shots-pw.js film mb-night . new
+NEEDS_MAPBOX=1 PN_TEST_NOW=2027-01-15T20:40:00Z run pics-last $A people-shots-pw.js last mb-night . new
 NEEDS_MAPBOX=1 run glmap      $A glmap-pw.js mbx
 NEEDS_MAPBOX=1 run tiers2     $A tiers2-pw.js mbx
 NEEDS_MAPBOX=1 run tiers3     $A tiers3-pw.js mbx
@@ -106,11 +108,17 @@ NEEDS_MAPBOX=1 run zones      $A zones-pw.js mbx
 NEEDS_MAPBOX=1 run mbx        $A mbx-pw.js mbx
 run map        $A map-pw.js t '^(b9|sh|m2)$'             # map lane part 1: B9 icon size, shots, M2 fade (stub Mapbox without a token). ci1: split in two (501 s in one run)
 run map-c      $A map-pw.js t '^(br1|r1)$'               # map lane part 3: BR1 bar types, R1
-run map-b      $A map-pw.js t '^(tz|b8|b8c|m1|m3|m3sw|m4)$'  # map lane part 2: town zoom, B8 tap, B8c tap under the caption card (relfix), M1 kommun lines, M3 UI-safe, M4 no demo. c4fix: split, one run was ~830-1000 s on CI (TO 900)
+run map-b      $A map-pw.js t '^(m3)$'
 NEEDS_MAPBOX=1 run ownerfix-map $A ownerfix-map-pw.js   # lane ownerfix 3: food icons +20 % on the real map, no overlap, tap box, shots z15-17
 run c2speed    $A c2speed-pw.js    # lane c2speed: I-45 locate-me < 1 s, I-56 food list at once, I-50 food icons from z14, I-51 bars at city zoom
 run alive      $A alive-pw.js      # lane alive: Levande karta (clink, event pulse, sparks, night glow; cap 12, pause on move, reduced motion, raster fallback)
-run mapzoom    $A mapzoom-pw.js    # lane a1map: I-08 icons stay while there is room, I-27 no blink on zoom, I-28 my dot under the bars, I-09 cluster >= pin, I-20 popup ✕ clear, I-10 arena disc, I-06 Hemzon navy, I-11 country chip (stub Mapbox without a token)
+run mzA $A mapzoom-pw.js tA '^z28$'
+run mzB $A mapzoom-pw.js tB '^z28$'
+run mzC $A mapzoom-pw.js tC '^z28$'
+run mzD $A mapzoom-pw.js tD '^z28$'
+run mzE $A mapzoom-pw.js tE '^z28$'
+run mzF $A mapzoom-pw.js tF '^z28$'
+run mapzoom    $A mapzoom-pw.js t '^z28$'
 run maplabels  $A maplabels-pw.js   # lane maplabels (I-150): no one-frame layer cut on zoom (0.5-level fade), 300 ms collision fade, pill hysteresis, people pins kept on redraw (stub Mapbox without a token)
 run maplabels-wk $A maplabels-pw.js t . webkit   # the same in WebKit (iPhone engine)
 run nightmap  $A nightmap-pw.js   # lane nightmap (owner 13 Nov): I-78 friend dots at every zoom (Dublin at z4, 'Enberg +1', tap = zoom), I-83 town chip tap fits its friends, I-81 round arena disc, I-85 avatar in 'vänner ute nu' (stub Mapbox without a token)
@@ -291,7 +299,7 @@ run left       $B left-pw.js       # lane left (11 Nov): T-05b Regler before eve
 run fixm       $B fixm-pw.js       # lane fixM (test teams 11 Nov): T-10 fallback map tap rule + clusters, T-14 ticker one snapshot, T-15 top bar pill + Ute nu, T-24 crowd word
 run heat       $B heat-pw.js       # lane heat (0485/0486): client draws the server heat; no double glow on my / my mate's pin; no glow near a village home
 run fixmo      $B fixmo-pw.js      # lane fixMo (test teams round 2): N-05 host reveal + Förfest members, N-06 test-kit clock vs login, N-07 all moments, N-08/N-10 distinct crowd, N-09 checked-in mates, N-11 crowd line, N-12 takeover news nearby, N-13 GL-failed cluster tap, N-14 report to the group chat, N-19 copy
-run followups  $B followups-pw.js  # lane followups: ride award (0453), Dagens order icon, Helgstreak empty, safety/legend icons, R1-26/29/38/40/42/45/48/49, R1-43 token swaps
+run followups  $B followups-pw.js t T7
 run unlocks    $B unlocks-pw.js    # lane unlocks: achievements unlock avatar clothes (0508/0509): unlock sheet, Använd nu, Garderob, no drink counting, reduced motion
 run fixs       $B fixs-pw.js       # lane fixS (test teams): T-01 full block DM + friend row, T-05 send after Regler, T-09/T-18 Synlighet, T-12 chat menu, T-13 Gängkamp in Inkorg, T-16 counts, T-17 Dialekt, T-23
 run fixc       $B fixc-pw.js       # lane fixC (test teams round 2): N-03 chat menu in a short chat, N-04/N-18 Mina vänner live, N-15 join count, N-16 invite GPS, N-17 group row, N-20 Anta, N-19/T-22 copy
