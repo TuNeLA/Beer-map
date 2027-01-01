@@ -336,8 +336,6 @@ body.pn-calm #btn-locate,#btn-locate{top:auto !important;bottom:var(--pn-loc-b, 
 #install-banner,.banner{top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + var(--pn-rail) + var(--pn-gap)) !important;
   left:calc(var(--sal) + var(--pn-edge)) !important;right:calc(var(--sar) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap)) !important;
   padding:var(--pn-gap) var(--pn-gap) var(--pn-gap) var(--sp-3) !important;border-radius:var(--r-lg) !important}
-.toasts{top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + var(--pn-rail) + var(--pn-gap) + var(--pn-ban, 0px)) !important;
-  padding:0 calc(var(--sar) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap)) 0 calc(var(--sal) + var(--pn-edge)) !important}
 .dl-cap,body:has(#install-banner:not([hidden])) .dl-cap{top:calc(var(--pn-r2, calc(var(--sat) + 96px)) + var(--pn-gap) + var(--pn-rail) + var(--pn-gap) + var(--pn-ban, 0px) + var(--pn-door, 0px)) !important;
   left:calc(var(--sal) + var(--pn-edge)) !important;transform:none !important;width:auto !important;right:calc(var(--sar) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap)) !important;max-width:none !important}
 .dl-cap.dl-in{transform:none !important}

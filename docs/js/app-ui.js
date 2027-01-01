@@ -110,52 +110,7 @@
         toastShow(el, o); return el;
       } });
   }
-  // 3. Over a sheet or a dialog a toast never lies on a button: its normal place at the bottom (js/pnui.js), else the top of the screen,
-  //    else under the sheet's title: the first place with no button under it, or the one with the fewest. Chosen once per toast, so it
-  //    does not jump while you scroll.
-  function buttonsAt(box, y, h) {
-    var r = box.getBoundingClientRect(), seen = [], a, b, e, tp;
-    if (y < 0 || y + h > innerHeight) return 99;
-    for (a = r.left + 2; a < r.right + 20; a += 20) for (b = y + 1; b < y + h + 11; b += 12) {   // the last step lands on the edge
-      e = document.elementsFromPoint(Math.min(a, r.right - 2), Math.min(b, y + h - 1)).filter(function (n) { return !box.contains(n); })[0];
-      tp = e && e.closest("button,a[href],input,textarea,select,label,summary,[role=button],[role=switch],[role=radio]");
-      if (tp && !tp.disabled && seen.indexOf(tp) < 0) seen.push(tp);
-    }
-    return seen.length;
-  }
-  function toastSide(off) {
-    var box = $("toasts"), st = box.style; st.removeProperty("top"); st.removeProperty("bottom");
-    if (off === true || !box.firstElementChild) return;
-    var card = document.body.classList.contains("barsheet-open");   // the bar card is a pop-up of the map, not #sheet (r-last fault 2)
-    if (!sheetIsOpen() && !card) {   // on the map: above a card that stands at the bottom (the quiet card, a question)
-      var b0 = box.getBoundingClientRect(), up = innerHeight;
-      document.querySelectorAll(".pn-me-card,.pn-ask,.pn-loc,.gi-ban,.bh-sug").forEach(function (c) { var q = c.getBoundingClientRect(); if (q.height && q.top < b0.bottom && q.bottom > b0.top) up = Math.min(up, q.top); });
-      if (up < innerHeight) { st.setProperty("bottom", Math.round(innerHeight - up + 8) + "px", "important"); return; }
-    }
-    if (!(sheetIsOpen() || card || document.body.classList.contains("pn-modal-on"))) return;
-    var h = 0, low = box.getBoundingClientRect().bottom, best = null, hd = sheetIsOpen() && document.querySelector("#sheet .sheet-head");
-    Array.prototype.forEach.call(box.children, function (x) { h += x.offsetHeight + 8; }); h -= 8;
-    var pr = document.createElement("i"); pr.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)"; document.body.appendChild(pr);
-    var ys = [low - h, pr.offsetHeight + 8]; pr.remove(); if (hd) ys.push(hd.getBoundingClientRect().bottom + 8);
-    ys.some(function (y, i) { var n = buttonsAt(box, y, h); if (!best || n < best.n) best = { n: n, i: i, y: y }; return !n; });
-    for (var y = low - h - 28; best.n && y > 0; y -= 28) { var m = buttonsAt(box, y, h); if (m < best.n) best = { n: m, i: 9, y: y }; }   // a full screen: the lowest free strip
-    if (best.i) { st.setProperty("top", Math.round(best.y) + "px", "important"); st.setProperty("bottom", "auto", "important"); }
-  }
-  // The first pass is before the paint, but a sheet or a card slides in (--m-6) and its rows can come later. So look again: when the pop-up
-  // lies on a button by then, it gets a new place (r-last fault 2). At most 3 times, so it does not jump while you scroll.
-  var sideT = [];
-  function toastPlace() {
-    requestAnimationFrame(toastSide); sideT.forEach(clearTimeout);
-    sideT = [500, 1200, 2500].map(function (ms) { return setTimeout(function () {
-      var box = $("toasts"), r = box.firstElementChild && box.getBoundingClientRect();
-      if (r && (sheetIsOpen() || /barsheet-open|pn-modal-on/.test(document.body.className)) && buttonsAt(box, r.top, r.height)) toastSide();
-    }, ms); });
-  }
-  var cardWas = false;
-  if (window.MutationObserver) new MutationObserver(function () {
-    var c = document.body.classList.contains("barsheet-open"); if (c === cardWas) return; cardWas = c;
-    if ($("toasts").firstElementChild) toastPlace();
-  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  // 3. The place of a toast (never on a button): js/msgs.js.
   function ownGone() {   // openSheet: the thing itself is on screen now
     toastsVisible().forEach(function (x) { var d = x._olnuT; if (d && d.opts.action && !d.opts.err && ownSheet(x, d.opts)) x.remove(); });
     held = held.filter(function (x) { if (!ownSheet(x, x._olnuT.opts)) return true; window.PN.popq.drop(x._olnuT.news); return false; });
@@ -180,7 +135,6 @@
   function toastsVisible() { return Array.prototype.filter.call($("toasts").children, function (x) { return !x.hasAttribute("data-keep"); }); }
   function toastShow(el, opts) {
     $("toasts").appendChild(el);
-    toastPlace();   // after js/pnui.js set the place at the bottom, before the paint
     if (opts.ms === 0) return;
     // calm2 (POPUP-RULES 6): 4 s without a button, 7 s with one (when the caller gives no time); the timer pauses while touched
     var left = opts.ms || (opts.action ? 7000 : 4000), t0 = Date.now(), tm = setTimeout(function () { el.remove(); }, left);
@@ -262,7 +216,7 @@
     document.documentElement.classList.add("sheet-open");   // motion19a fix 11: ambient loops pause under a sheet (smooth.css)
     if (fresh) body.scrollTop = 0;   // ds22: again once shown (a hidden scroller ignores scrollTop and keeps its old place)
     if (window.SHEETNAV) { try { window.SHEETNAV.didOpen(title, build, opts); } catch (e) {} }
-    ownGone(); toastPlace();   // R-20
+    ownGone();   // R-20
     try { if (window.WARM && !turn) window.WARM.endSheet(body, $("sheet-title").textContent); } catch (e) {}   // inst: a cache hit shows at once; data on its way = skeleton rows (a turn: no hold, the rows stay in sight)
     if (wasHidden) { try { if (window.SMOOTH && window.SMOOTH.stagger) window.SMOOTH.stagger(body, title); } catch (e) {} }   // motion19a fix 3
     return true;
@@ -287,7 +241,7 @@
     if (window.SHEETNAV) { try { window.SHEETNAV.didClose(); } catch (e) {} }
     if (cur && cur.onClose) { try { cur.onClose(typeof reason === "string" ? reason : "cancel"); } catch (e) {} }
     setTimeout(drainSheets, 80);
-    toastSide(true); setTimeout(toastPump, 300);   // a calm toast that waited for the sheet
+    setTimeout(toastPump, 300);   // a calm toast that waited for the sheet
   }
   function drainSheets() {
     if (!sheetQueue.length || PN.s.busy || !$("sheet").hidden || !$("intro").hidden) return;
