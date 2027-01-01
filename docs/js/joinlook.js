@@ -50,6 +50,9 @@
   function watch(root) {
     var act = root.querySelector(".jn-act"); if (!act || act._jl || !W.MutationObserver) return; act._jl = 1;
     new MutationObserver(function () { var c = W.JOIN && W.JOIN._look && W.JOIN._look(); if (c && c[1].gid) paint(c[0], c[1]); }).observe(act, { childList: true });
+    // js/join.js moves the focus to the next button. No Tab key did it: no ring on a touch screen (.sf-auto, safety.css)
+    var tab = false; D.addEventListener("keydown", function (e) { tab = e.key === "Tab"; }, true);
+    act.addEventListener("focusin", function (e) { var b = e.target; if (tab || b.tagName !== "BUTTON") return; b.classList.add("sf-auto"); b.addEventListener("blur", function () { b.classList.remove("sf-auto"); }, { once: true }); });
   }
   W.JOINLOOK = { paint: paint, people: people };
   if (W.PN) PN.mod("JOINLOOK");

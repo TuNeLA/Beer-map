@@ -114,8 +114,8 @@
 .jn-wel:not(.jn-join) .jn-ev-n{font:600 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
 .jn-join .jn-18{display:none}   /* the question about your age comes next: no limit on the screen before it */
 .jn-donebox{margin:0;padding:var(--sp-4);border-radius:var(--r-lg)}
-.jn-donebox .jn-done-h svg{margin-right:var(--sp-1)}
-.jn-donebox .jn-done-h{margin:0;font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-green-t)}
+.jn-donebox .jn-done-h svg{flex:none;margin:2px 0 0}
+.jn-donebox .jn-done-h{display:flex;align-items:flex-start;gap:var(--sp-2);margin:0;font:600 var(--fs-18)/24px var(--ds-sans);color:var(--ds-green-t)}
 .jn-donebox .jn-code{display:block;width:100%;margin:var(--sp-3) 0 0;padding:var(--sp-3) 0 0;border:0;border-top:1px solid var(--ds-border);border-radius:0;text-align:left;line-height:20px;color:var(--ds-text-2)}
 .jn-join .jn-card:has(.jn-donebox)>.jn-sub{display:none}   /* "Du är med i Ludvika Lager!" says it */
 
