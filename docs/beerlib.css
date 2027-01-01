@@ -154,8 +154,9 @@
 .bl-credit a{color:var(--ds-text-2);display:inline-flex;align-items:center;min-height:32px}
 .bl-acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-top:var(--sp-4)}
 .bl-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans);border:1px solid var(--ds-border-2);background:transparent;color:var(--ds-text);padding:0 var(--sp-3);cursor:pointer}
+#sheet #sheet-body :is(.bl-btn,.bl-write,.bl-more){min-height:48px}   /* DESIGN: a button is 48 px. pnds.css gives every button in a sheet 44 px with more weight */
 .bl-btn svg{width:20px;height:20px;flex:none}
-.bl-btn.p{background:var(--ds-amber);border-color:var(--ds-amber);color:var(--bl-ink)}
+.bl-btn.p{background:var(--ds-amber) linear-gradient(180deg,var(--ds-amber-t),var(--ds-amber));border-color:transparent;color:var(--bl-ink)}
 .bl-btn.on{color:var(--bl-coral);border-color:var(--bl-coral)}
 .bl-btn.on svg path{fill:currentColor}
 .bl-btn.full{width:100%}
