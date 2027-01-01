@@ -30,10 +30,11 @@
   /* ---------- a bubble opens WHILE the map zooms (T6 S5) ---------- */
   // Before: the flight, then the faces. Now the groups of the zoom we fly to are made at the tap (js/mbx.js _run with zt): the faces come out
   // of the bubble, and the zoom itself pulls them apart. No second drawing at the end (the same zoom = the same groups). Tilted map: as before.
-  // They land in the free part of the map (not under the top bar, the rail or the dock: _boundsView), as large as they fit (steps of 1/4 zoom).
+  // They land in the free part of the map, a whole face away from the chips, the rail and the dock, as large as they fit (steps of 1/4 zoom).
   L.ClusterMarker.include({
-    zoomToBounds: function (o) {
-      var g = this._group, m = g._map, b = this.getBounds(), v = m && m._boundsView(b, { padding: (o && o.padding) || [40, 40] }), z = m && m.getZoom(); if (!v) return;
+    zoomToBounds: function () {
+      var g = this._group, m = g._map, b = this.getBounds(), u = m && m._pad(), f = 34, z = m && m.getZoom(), v; if (!m) return;
+      v = m._boundsView(b, { paddingTopLeft: [u.left + f, Math.max(u.top + f, 150 + f)], paddingBottomRight: [u.right + f, u.bottom + f] }); if (!v) return;
       if (v.z <= z) v = { c: b.getCenter(), z: Math.min(m.getMaxZoom(), z + 1) };
       if (m._gl && !(W.PNTILT && W.PNTILT.pitched(m))) g._run(false, v.z);
       m.flyTo(v.c, v.z);
