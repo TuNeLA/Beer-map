@@ -73,6 +73,8 @@ async function main() {
   const { tiles, dropped } = build(src, houseGrid(rings)), keys = Object.keys(tiles).sort(); let n = 0, bytes = 0, biggest = 0;
   const ixf = join(out, "index.json"), ix = existsSync(ixf) ? JSON.parse(await readFile(ixf, "utf8")) : { v: 1, d: D, crown: CROWN, towns: {}, t: {} };
   const old = ix.towns[town] ? ix.towns[town].tiles || [] : [];
+  const clash = keys.find((k) => Object.entries(ix.towns).some(([t, o]) => t !== town && (o.tiles || []).includes(k)));
+  if (clash) { console.error(`tile ${clash} belongs to another town already: put both towns in one list`); process.exit(1); }
   if (!a.includes("--dry")) { await mkdir(out, { recursive: true }); for (const k of old) if (!tiles[k]) { await unlink(join(out, k + ".bin")).catch(() => {}); delete ix.t[k]; } }
   for (const k of keys) { const b = Buffer.alloc(tiles[k].length * 4); tiles[k].forEach((v, i) => b.writeUInt32LE(v, i * 4)); n += tiles[k].length; bytes += b.length; biggest = Math.max(biggest, b.length); ix.t[k] = tiles[k].length; if (!a.includes("--dry")) await writeFile(join(out, k + ".bin"), b); }
   ix.towns[town] = { box: box.map((v) => +v.toFixed(4)), n, tiles: keys }; ix.src = "Boverket (trädtäckning), Naturvårdsverket NMD2023 (CC0)";
