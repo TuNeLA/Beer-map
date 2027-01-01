@@ -337,7 +337,7 @@
   }
   var chaosLine = null;        // {lang, ix} of the headline on screen
   var chaosLastIx = -1;        // last headline index, never the same twice in a row
-  var CHAOS_BACK_MS = 60 * 60 * 1000;
+  var CHAOS_BACK_MS = 60 * 60 * 1000, CHAOS_ROOM = 50;   // the row has two lines of about 25 letters
   function chaosCenter() {
     if (PN.s.lastLoc) return PN.s.lastLoc;
     var m = myBeer();
@@ -353,6 +353,7 @@
   function pickChaosLine(r) {
     var lines = t("chaosLines") || [], ok = [];
     lines.forEach(function (l, i) { if (chaosFits(l, r)) ok.push(i); });
+    var whole = ok.filter(function (i) { return chaosFill(lines[i], r).length <= CHAOS_ROOM; }); if (whole.length) ok = whole;   // lane messages: a headline that the row can show to its end
     if (ok.length > 1) ok = ok.filter(function (i) { return i !== chaosLastIx; });
     var ix = ok.length ? ok[Math.floor(Math.random() * ok.length)] : 0;
     chaosLastIx = ix;
@@ -361,8 +362,10 @@
   function chaosHeadline(r) {
     var lines = t("chaosLines") || [];
     if (!chaosLine || chaosLine.lang !== I.lang || !lines[chaosLine.ix] || !chaosFits(lines[chaosLine.ix], r)) pickChaosLine(r);
-    var town = r.city || t("chaosTown");
-    return String(lines[chaosLine.ix] || "").replace(/\{stad\}/g, town).replace(/\{n\}/g, String(r.out))
+    return chaosFill(lines[chaosLine.ix], r);
+  }
+  function chaosFill(line, r) {
+    return String(line || "").replace(TK_EMOJI_RX, "").replace(/\{stad\}/g, r.city || t("chaosTown")).replace(/\{n\}/g, String(r.out))
       .replace(/\{hot\}/g, String(r.hot)).replace(/\{bar\}/g, r.bar || "");
   }
   function chaosFacts(r) {
@@ -395,6 +398,7 @@
     // sweepB T-20 / DR-10 (iPhone start: an amber KAOS tag over an EMPTY bar): the texts come from the lazy text file, so in the
     // first seconds the headline can be "". KAOS shows only with its text; it tries again a few times (1.5 s apart).
     var head = show ? String(chaosHeadline(r) || "").replace(TK_EMOJI_RX, "") : "", facts = show ? chaosFacts(r) : "";   // T-50: the KAOS tag is the icon, no emoji
+    if ((head + facts).length + 3 > CHAOS_ROOM) facts = "";   // no room: the number stands in the header already ("24 ute ikväll")
     if (show && !String(head).trim()) {
       show = false;
       if (chaosRetry < 8) { chaosRetry++; clearTimeout(renderChaos._rt); renderChaos._rt = setTimeout(renderChaos, 1500); }

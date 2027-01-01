@@ -60,8 +60,12 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
     const tg = "[" + vp.width + " sheet] ";
     ok(r && Math.abs((r.l + r.r) / 2 - r.vw / 2) <= 1.5, tg + "toast centred", r && [r.l, r.r, r.vw]);
     ok(r && r.w <= 420.5, tg + "max 420 px", r && r.w);
-    ok(r && r.t > r.hdB + 60, tg + "never over the header (bottom place)", r && [r.t, r.hdB]);
-    ok(r && r.b <= r.vh - 8 && r.b >= r.vh - 120, tg + "16 px over the bottom edge", r && [r.b, r.vh]);
+    // R-20 (I-167): never on a button. Bottom when it is free there, else the top of the screen (over the dimmed map, not over the sheet's title).
+    const un = await page.evaluate(() => { const bx = document.getElementById("toasts"), q = bx.getBoundingClientRect(), hd = document.querySelector("#sheet .sheet-head").getBoundingClientRect(); let on = 0;
+      for (let x = q.left + 4; x < q.right; x += 16) for (let y = q.top + 3; y < q.bottom; y += 8) { const e = document.elementsFromPoint(x, y).filter((n) => !bx.contains(n))[0]; if (e && e.closest("button,input,textarea,[role=button]")) on++; }
+      return { on, title: q.top < hd.bottom && q.bottom > hd.top }; });
+    ok(un.on === 0 && !un.title, tg + "on no button and not over the sheet's title", un);
+    ok(r && ((r.b <= r.vh - 8 && r.b >= r.vh - 120) || (r.t >= 8 && r.t <= 60)), tg + "at the bottom edge, or at the top when buttons are at the bottom", r && [r.t, r.b, r.vh]);
     // composer: a text field low in the sheet; the toast keeps above it
     await page.evaluate(() => { const i = document.createElement("input"); i.id = "a2-comp"; i.type = "text"; i.style.cssText = "position:fixed;left:16px;right:16px;bottom:12px;height:48px;z-index:3000"; document.getElementById("sheet").appendChild(i); });
     await wait(page, 1000);

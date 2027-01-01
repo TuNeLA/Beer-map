@@ -13,14 +13,46 @@ html.msg-top body #toasts>.toast{padding:var(--sp-2,8px) var(--sp-2,8px) var(--s
 @keyframes msgSlide{from{translate:0 var(--msg-dy,0)}}
 @keyframes msgFade{from{opacity:0}}
 
-/* the face: who it is before you read. In the code it is the last child (other files read the first <span> as the text) */
-#toasts>.toast>.msg-face,body>.toast.pn-toast-out>.msg-face{order:-1;flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
-  background:var(--pnav-bg,var(--ds-raised));color:var(--ds-on-amber);font:700 var(--fs-18)/1 var(--ds-sans);font-style:normal;box-shadow:0 0 0 2px var(--ds-amber)}
+/* the face: who it is before you read. In the code of a message it is the last child (other files read the first <span> as the text) */
+.msg-face{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--pnav-bg,var(--ds-raised));color:var(--ds-on-amber);
+  font:700 var(--fs-18)/1 var(--ds-sans);font-style:normal;box-shadow:0 0 0 2px var(--ds-amber)}
 .msg-face::before{content:attr(data-i)}
 .msg-face.has{background:var(--ds-raised)}
 .msg-face.has::before{content:none}
 .msg-face>.bm-av{display:block;width:40px;height:40px;object-fit:cover}
-#toasts>.toast.msg-who>.pn-toast-i,body>.toast.pn-toast-out.msg-who>.pn-toast-i,#toasts>.toast.t-face>.pn-toast-i,#toasts>.toast.t-face>.msg-face{display:none}
+.toast>.msg-face{order:-1}
+.toast.msg-who>.pn-toast-i,.toast.t-face>.pn-toast-i,.toast.t-face>.msg-face{display:none !important}
 html.msg-top body #toasts>.toast.msg-who{padding-left:var(--sp-3,12px) !important}
+
+/* ---------- the other places for news: one event = one place ---------- */
+/* the chip next to "Ute" says a new question itself for 7 s (js/moments.js chipSays), then it is the short word again */
+.hud-left .hud-x .hx-chip.mo-say{white-space:normal !important;text-align:left;height:auto;min-height:44px;max-width:232px;padding:var(--sp-1) var(--sp-4) var(--sp-1) var(--sp-3);font:600 var(--fs-14)/18px var(--ds-sans)}
+.hx-chip.mo-say>span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-wrap:balance}
+/* the report of the chief (js/chief.js): the same box as a message, over the dock. It lay on Annat, 3D and the position button. */
+.chief-banner{bottom:var(--pn-ban-b) !important;left:calc(var(--sal,0px) + var(--pn-edge,12px)) !important;right:calc(var(--sar,0px) + var(--pn-edge,12px)) !important;align-items:center;gap:var(--sp-2);min-height:64px;
+  padding:var(--sp-2) 0 var(--sp-2) var(--sp-3);border:1px solid var(--ds-border-2) !important;border-radius:var(--r-lg) !important;background:var(--ds-card) !important;box-shadow:0 8px 24px rgba(0,0,0,.45) !important}
+.chief-banner .cb-txt{gap:2px;padding:0 var(--sp-1);min-height:44px}
+.chief-banner .cb-txt b{font:600 var(--fs-14)/18px var(--ds-sans)}
+.chief-banner .cb-sub{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted)}
+.chief-banner .cb-go{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-3);border-radius:var(--r-md)}
+.chief-banner .cb-go svg{width:22px;height:22px;flex:0 0 auto}
+.chief-banner .cb-go span{display:grid;text-align:left;font:600 var(--fs-14)/18px var(--ds-sans)}
+.chief-banner .cb-go .cb-cd,.chief-banner .cb-go .cb-cd.cb-low{padding:0;font:600 var(--fs-14)/18px var(--ds-sans);font-variant-numeric:tabular-nums;color:inherit}
+.chief-banner .cb-x{display:grid;place-items:center;height:48px;border:0;background:none;color:var(--ds-muted)}
+.chief-banner .cb-x svg{width:20px;height:20px}
+/* a call-out from a friend (js/rally.js renderBanner): face, what he says in two lines at most, one small line with the place. No third line that is cut in the middle. */
+#rally.rally{align-items:center;gap:var(--sp-2);padding:6px 0 6px var(--sp-2) !important}
+#rally .rl-txt{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:0;-webkit-line-clamp:unset}
+#rally .rl-txt b{font:600 var(--fs-14)/18px var(--ds-sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#rally .rl-txt small{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rally .rl-btns{align-self:stretch}
+#rally .rl-a{align-items:center;gap:var(--sp-1);border:0;border-left:1px solid var(--ds-border-2);background:none;font:600 var(--fs-14)/18px var(--ds-sans)}
+#rally .rl-yes,#rally .rl-btns:has(.on) .rl-a.on{display:inline-flex}
+#rally .rl-btns:has(.on) .rl-a:not(.on){display:none}
+#rally .rl-a svg{width:18px;height:18px}
+#rally .rl-x{display:grid;place-items:center;align-self:stretch;border-left:1px solid var(--ds-border-2);background:none}
+#rally .rl-x svg{width:18px;height:18px}
+/* Skåltimmen: the small line may use two lines, it was cut in the middle of a word */
+.sk-b-sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 
 @media (prefers-reduced-motion:reduce){html.msg-top body #toasts>.toast,#toasts.msg-slide,#toasts.msg-fade{animation:none !important}}

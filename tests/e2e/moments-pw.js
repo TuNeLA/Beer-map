@@ -44,7 +44,8 @@ async function setup(browser, w, rounds, o = {}) {
   });
   return { ctx, page, S };
 }
-const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentLoaded", () => { const t = document.getElementById("toasts"); if (t) new MutationObserver(() => window.__t.push(t.textContent)).observe(t, { childList: true, subtree: true }); }); };
+const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentLoaded", () => { const t = document.getElementById("toasts"); if (t) new MutationObserver(() => window.__t.push(t.textContent)).observe(t, { childList: true, subtree: true }); });
+  setInterval(() => { const c = document.querySelector(".mo-chip"); if (c && (window.__chip || "").indexOf(c.textContent) < 0) window.__chip = (window.__chip || "") + " | " + c.textContent; }, 100); };
 
 (async () => {
   const browser = await chromium.launch({ executablePath: require("./env.js").CHROME });
@@ -58,15 +59,17 @@ const toastSpy = () => { window.__t = []; document.addEventListener("DOMContentL
       ok("GM7 flag off: no moments_poll, no chip, module off", r.M && r.off && !r.chip && !calls.includes("moments_poll"), { r, calls });
       await ctx.close();
     }
-    /* Kvällens vad: toast + chip (closed pill), the card = the answer buttons, pick → the others' picks */
+    /* Kvällens vad: the chip (closed pill) says the question for 7 s, no message beside it (lane messages, 1 Jan 2027: the message lay on the answers, gallery
+       game-53 and 54), the card = the answer buttons, pick → the others' picks */
     for (const w of W3) {
       const { ctx, page, S } = await setup(browser, w, [VAD()]);
       await page.addInitScript(toastSpy);
       await boot(page); await wait(page, 4500);
-      const r = await page.evaluate(() => ({ toasts: (window.__t || []).join(" | "), pill: !!document.querySelector(".hud-left:not(.open) .mo-chip.hx-urgent"),
+      await page.waitForFunction(() => /^\s*Kvällens vad\s*$/.test((document.querySelector(".mo-chip") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+      const r = await page.evaluate(() => ({ toasts: (window.__t || []).join(" | "), said: window.__chip || "", pill: !!document.querySelector(".hud-left:not(.open) .mo-chip.hx-urgent"),
         chip: (document.querySelector(".mo-chip") || {}).textContent || "" }));
-      ok(`GM7 vad: toast "Kvällens vad: Vem går hem först?" + Svara @${w}`, /Vem går hem först\?/.test(r.toasts) && /Svara/.test(r.toasts), r);
-      ok(`GM7 vad: the chip shows on the closed Ikväll pill @${w}`, r.pill && /Kvällens vad/.test(r.chip), r);
+      ok(`GM7 vad: the chip asks "Vem går hem först?", and no message says the same @${w}`, /Vem går hem först\?/.test(r.said) && !/Vem går hem först/.test(r.toasts), r);
+      ok(`GM7 vad: the chip shows on the closed Ikväll pill, after 7 s with its short word @${w}`, r.pill && /^\s*Kvällens vad\s*$/.test(r.chip), r);
       if (w === 390) await shot(page, "vad-chip-390");
       await page.evaluate(() => document.querySelector(".mo-chip").click()); await wait(page, 800);
       const c = await page.evaluate(() => ({ title: document.getElementById("sheet-title").textContent, q: (document.querySelector(".mo-q") || {}).textContent,

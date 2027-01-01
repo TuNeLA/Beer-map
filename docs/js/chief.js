@@ -213,8 +213,8 @@
       var ic = function (n) { return window.PNI ? window.PNI.svg(n) : ""; }, M = window.PN && window.PN.msgs;
       b.innerHTML = (M && r.by ? M.face(r.by).outerHTML : "") + '<button type="button" class="cb-txt" data-open="1"><b>' + esc(bannerLine[r.id]) + "</b>" +
         '<span class="cb-sub">' + esc((r.by || "") + " · " + (r.group_name || "")) + "</span></button>" +
-        '<b class="cb-cd" data-cd="' + esc(String(Date.parse(r.ends_at))) + '">' + U.mmss(msLeft(r)) + "</b>" +
-        '<button type="button" class="btn btn-amber cb-go" data-shoot="1">' + ic("camera") + "<span>" + esc(L("Foto", "Photo")) + "</span></button>" +
+        '<button type="button" class="btn btn-amber cb-go" data-shoot="1">' + ic("camera") + "<span>" + esc(L("Foto", "Photo")) +
+        '<b class="cb-cd" data-cd="' + esc(String(Date.parse(r.ends_at))) + '">' + U.mmss(msLeft(r)) + "</b></span></button>" +   // the time stands on the button: one thing to look at
         '<button type="button" class="cb-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">' + ic("x") + "</button>";
     }
     startTick();

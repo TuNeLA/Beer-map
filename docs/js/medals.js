@@ -456,7 +456,7 @@
     if (window.OLNU_STRIP && window.OLNU_STRIP.up()) { popQ.unshift(o); window.OLNU_STRIP.after(nextPop); return; }
     // lane messages (T3 rule 6): nobody tapped for this card, so it goes through the one gate (js/popq.js): a calm map, not while you type or walk home
     var gate = window.PN && window.PN.popq;
-    if (gate && !gate.take({ key: "rank", prio: "social", what: o.title, ms: o.ms || 9000, toasts: false })) { popQ.unshift(o); setTimeout(nextPop, 2000); return; }
+    if (gate && !gate.take({ key: "rank", prio: "social", cap: false, what: o.title, ms: o.ms || 9000 })) { popQ.unshift(o); setTimeout(nextPop, 1500); return; }
     popOpen = true;
     var wrap = document.createElement("div");
     wrap.className = "mx-pop " + (o.cls || "");

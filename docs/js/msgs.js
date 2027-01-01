@@ -50,8 +50,8 @@
   }
 
   /* ---------- 3. who ---------- */
-  var VERB = "är|ä|går|gick|vill|har|klev|behöver|undrar|knuffar|bjöd|letar|startade|frågar|kan|kommer|skålar|skickade|svarade|hämtar|kör|is|wants|has|needs|asks|can|comes|cheers|sent|started|invited|walks|nudges";
-  var ACTS = new RegExp("^(:| (" + VERB + ")(?=[\\s:,.!?]|$))");
+  // what a person does, in both languages: "Oskar går hem", "Lisa wants to …"
+  var ACTS = /^(:| (är|ä|går|gick|vill|har|klev|behöver|undrar|knuffar|bjöd|letar|startade|frågar|kan|kommer|skålar|skickade|svarade|hämtar|kör|is|wants|has|needs|asks|can|comes|cheers|sent|started|invited|walks|nudges)(?=[\s:,.!?]|$))/;
   // the friend that a text is about: "Oskar: var är ni?", "Oskar går hem". Only a name that I know, and only before ":" or a thing that a person does ("Max 5 bilder" is nobody).
   function whoIn(text, names) {
     var s = plain(text);
