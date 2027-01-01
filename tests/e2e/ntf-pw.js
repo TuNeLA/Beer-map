@@ -205,7 +205,7 @@ const sheetTitle = (page) => page.evaluate(() => { const s = document.getElement
         r.clicked = c === true;
         r.q = await step("queue", () => caches.open("olnu-pending").then((cc) => cc.match("./__pnq")).then((x) => x ? x.text() : "[]").then((t) => JSON.parse(t)));
         if (!Array.isArray(r.q)) r.q = [];
-        ok("F: two friends in one night = ONE notice '2 vänner ute ikväll 🍻'", r.fold && r.fold.length === 1 && r.fold[0].t === "2 vänner ute ikväll 🍻" && r.fold[0].u === "/", r);
+        ok("F: two friends in one night = ONE notice '2 vänner ute ikväll 🍻'", r.fold && r.fold.length === 1 && r.fold[0].t === "2 vänner ute ikväll 🍻" && r.fold[0].u === "/?ute=1", r);   // lane card: it opens the list "Ute nu" (Skål in each row), not the empty map
         ok("F: Ikväll? shows the buttons 🍺 Jag kommer / 🤔 Kanske", JSON.stringify(r.acts) === '["🍺 Jag kommer","🤔 Kanske"]', r.acts);
         ok("F: SW queued push.shown + push.action", r.q && r.q.some((x) => x.n === "push.shown") && r.q.some((x) => x.n === "push.action" && x.a === "ute"), r.q);
         for (let i = 0; i < 16 && !log.some((x) => x[0] === "ikvall_set"); i++) await wait(page, 500);
