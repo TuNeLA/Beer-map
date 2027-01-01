@@ -54,15 +54,18 @@
   // map. Same hues as before (violet = Skymning, blue = Natt), only darker. Order of the lines: main road > street > footpath.
   // path = footpaths, steps, cycle tracks (the style has no setting for them). Water and parks: the calm R-23 idea, one step further.
   // The snow / autumn / spring colours that belong to these: js/seasonmap.js PAL. Test: tests/unit/mapcolours.test.mjs.
+  // The four loud colours (Industrial, Commercial, Education, Medical) are NOT what you see: at dusk and night the Standard style takes colour and light
+  // away from these areas (school -40 % colour -23 % light, hospital -20 -20, shops hue -24 -78 -20, industry -5 -12). With the wanted colour itself the
+  // schools of Ludvika were black patches (1 January, seen on the real map). These values END as #4b4365 and #353a51. The test does the same sum.
   var LOOK_DUSK = { water: 1, amber: ["#9590b5", "#8580a6"], thin: 0.8, path: "#595479", ambient: { intensity: 0.32, color: "hsl(235, 30%, 55%)" } };
   var LOOK_NIGHT = { water: 1, amber: ["#7481a2", "#657193"], thin: 0.8, path: "#414b65", ambient: { intensity: 0.35, color: "hsl(225, 35%, 45%)" } };
   var LIST = [
     { id: "mb-dusk", light: 1, mb: STD, look: LOOK_DUSK, cfg: stdCfg("dusk", "", { colorWater: "#122750", colorGreenspace: "#2f5146", colorLand: "#443f66",
-      colorIndustrial: "#4b4365", colorCommercial: "#4b4365", colorEducation: "#4b4365", colorMedical: "#4b4365",
+      colorIndustrial: "#635690", colorCommercial: "#a711fd", colorEducation: "#6b4bd2", colorMedical: "#6d57b7",
       colorMotorways: "#a8a3c4", colorTrunks: "#a8a3c4", colorRoads: "#726d94", colorPlaceLabels: "#fff3df", colorRoadLabels: "#e1def3", colorBuildings: "#5f5a84" }),
       chip: ["#443f66", "#9590b5"], sv: "Skymning", en: "Dusk" },
     { id: "mb-night", mb: STD, look: LOOK_NIGHT, cfg: stdCfg("night", "", { colorWater: "#0f2341", colorGreenspace: "#29463e", colorLand: "#2e3750",
-      colorIndustrial: "#353a51", colorCommercial: "#353a51", colorEducation: "#353a51", colorMedical: "#353a51",
+      colorIndustrial: "#48517b", colorCommercial: "#3501eb", colorEducation: "#314cca", colorMedical: "#4657a6",
       colorMotorways: "#8693b3", colorTrunks: "#8693b3", colorRoads: "#576380", colorPlaceLabels: "#f2e9d3", colorRoadLabels: "#cdd4e6", colorBuildings: "#454f6d" }),
       chip: ["#2e3750", "#7481a2"], sv: "Natt", en: "Night" },
     { id: "classic", hidden: 1, chip: ["#22252b", "#e6e0d2"], sv: "Reserv", en: "Fallback" }

@@ -13,6 +13,11 @@ const PAL = vm.runInNewContext(cut("seasonmap.js", "var PAL =", "function palett
 const HOUSE = vm.runInNewContext(cut("map3d.js", "var HOUSE =", "var DARKISH") + ";HOUSE");
 const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+// What the Standard style draws at dusk and night (its own rule, read from the style on 1 Jan 2027): [hue, colour, light] is taken away from our setting.
+const CUT = { colorIndustrial: [0, 5, 12], colorCommercial: [24, 78, 20], colorEducation: [0, 40, 23], colorMedical: [0, 20, 20] };
+const hsl = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255), x = Math.max(r, g, b), n = Math.min(r, g, b), d = x - n, l = (x + n) / 2; return [d ? 60 * (x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0, d ? 100 * d / (1 - Math.abs(2 * l - 1)) : 0, 100 * l]; };
+const hex = ([h, s, l]) => { s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+const drawn = (k, c) => { const q = hsl(c), d = CUT[k]; return hex([Math.max(0, q[0] - d[0]), Math.max(0, q[1] - d[1]), Math.max(0, q[2] - d[2])]); };
 const AMBER = "#f5a623", GREEN = "#3ddc84";
 
 const looks = [];
@@ -27,7 +32,7 @@ for (const [name, look, c] of looks) test(name + ": dark ground for the amber, s
   assert.ok(con(c.colorPlaceLabels, c.colorLand) >= 7, "town name on land");
   const main = con(look.amber[0], c.colorLand), street = con(c.colorRoads, c.colorLand), path = con(look.path, c.colorLand);
   assert.ok(main > street && street >= path && path > 1.12, `main road ${main.toFixed(2)} > street ${street.toFixed(2)} >= footpath ${path.toFixed(2)}`);
-  for (const k of ["colorIndustrial", "colorCommercial", "colorEducation", "colorMedical"]) assert.ok(con(c[k], c.colorLand) <= 1.16, k + " " + con(c[k], c.colorLand).toFixed(2));
+  for (const k of Object.keys(CUT)) { const see = drawn(k, c[k]); assert.ok(con(see, c.colorLand) <= 1.16, k + " is drawn as " + see + ": " + con(see, c.colorLand).toFixed(2) + " against the land"); }
 });
 test("our houses have the same colour as the map's own houses, a little lighter than the land", () => {
   for (const s of LIST) { assert.equal(HOUSE[s.id], s.cfg.colorBuildings); const x = con(HOUSE[s.id], s.cfg.colorLand); assert.ok(x > 1.3 && x < 2, s.id + " " + x.toFixed(2)); }

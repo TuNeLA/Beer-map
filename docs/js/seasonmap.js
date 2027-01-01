@@ -45,10 +45,11 @@
 
   /* ---------- palettes (Standard config) ---------- */
   var PAL = {
+    // Industrial, Commercial, Education, Medical: the style darkens them by itself (js/basemap.js), these values end as #3b4054 and #4f4968
     // lane ground (1 Jan 2027): snow lies on roofs, parks and land, never on the water, and the amber still has its dark ground
     // (amber on snow land 2.0-2.3:1 before, 4.5-5.3 now). Roofs: js/houses3d.js. Values: research T9-maps, test mapcolours.test.mjs.
-    snow: { "mb-night": { colorLand: "#343d53", colorGreenspace: "#4f5b72", colorWater: "#0f2341", colorBuildings: "#6c7790", colorRoads: "#4a536b", colorIndustrial: "#3b4054", colorCommercial: "#3b4054", colorEducation: "#3b4054", colorMedical: "#3b4054" },
-      "mb-dusk": { colorLand: "#484568", colorGreenspace: "#606383", colorWater: "#122750", colorBuildings: "#7c7d9b", colorRoads: "#5f5c7e", colorIndustrial: "#4f4968", colorCommercial: "#4f4968", colorEducation: "#4f4968", colorMedical: "#4f4968" } },
+    snow: { "mb-night": { colorLand: "#343d53", colorGreenspace: "#4f5b72", colorWater: "#0f2341", colorBuildings: "#6c7790", colorRoads: "#4a536b", colorIndustrial: "#4f587d", colorCommercial: "#3406ef", colorEducation: "#3a57ca", colorMedical: "#4d5fa8" },
+      "mb-dusk": { colorLand: "#484568", colorGreenspace: "#606383", colorWater: "#122750", colorBuildings: "#7c7d9b", colorRoads: "#5f5c7e", colorIndustrial: "#675c92", colorCommercial: "#a01dfa", colorEducation: "#6d55d1", colorMedical: "#7160b7" } },
     autumn: { "mb-night": { colorGreenspace: "#5d3e29" }, "mb-dusk": { colorGreenspace: "#684734" } },
     spring: { "mb-night": { colorGreenspace: "#305238" }, "mb-dusk": { colorGreenspace: "#385c42" } }
   };
