@@ -111,7 +111,7 @@ const P = {
     ok("main: after 3 ciders the sheet asks one time, in the sheet (no pop-up)", await page.evaluate(() => /Ska stora knappen säga CIDER/.test((document.querySelector(".mk-card") || {}).textContent || "")));
     await js(page, ".mk-yes"); await wait(page, 900); let g = await big(page);
     ok("main: 'Ja, byt' = the button says CIDER! (name 'Logga en cider')", g.t === "CIDER!" && g.aria === "Logga en cider", g); await clean(page); await wait(page, 200); await shot(page, "12-knapp-cider", DOCK);
-    await js(page, "#btn-beer"); await wait(page, 420); await shot(page, "13a-cider-tryck"); await wait(page, 1300); g = await big(page); await shot(page, "13b-cider-angra", DOCK);
+    await page.click("#btn-beer"); await wait(page, 420); await shot(page, "13a-cider-tryck"); await wait(page, 1300); g = await big(page); await shot(page, "13b-cider-angra", DOCK);
     ok("main: one press = the number at once + 'Ångra' on the big button, no beer, no pop-up", await chip(page) === "2" && g.t === "Ångra" && /^Ångra cidern, 0:0\d kvar$/.test(g.aria) && n(calls, "post_beer_v2") === 0 && (await toasts(page)).length === 0, { g, c: await chip(page), t: await toasts(page) });
     await wait(page, 5000); g = await big(page); ok("main: then 1 post_other_v2 {cider} and the pause in the colour of cider", n(calls, "post_other_v2") === 1 && calls.find((c) => c[0] === "post_other_v2")[1].p_kind === "cider" && /^9:5\d$/.test(g.t), { g, calls }); await shot(page, "13c-cider-paus", DOCK);
     ok("main: Annat shows no second clock", (await small(page)).t === "Annat", await small(page));
@@ -171,7 +171,7 @@ const P = {
   },
   async store(b) {
     const { ctx, page, errs, calls } = await open(b, { beers: 1, store: true, ls: { "olnu.mainkind": "cider" } });
-    await js(page, "#btn-beer"); await wait(page, 600); const t = await toasts(page), burst = await page.evaluate(() => document.querySelectorAll(".pm-burst, .jc-cv").length); await shot(page, "30-store-cider");
+    await page.click("#btn-beer"); await wait(page, 600); const t = await toasts(page), burst = await page.evaluate(() => document.querySelectorAll(".pm-burst, .jc-cv").length); await shot(page, "30-store-cider");
     ok("store: one plain fact 'Cider loggad.', no number that flies, no bubbles", t.join("|") === "Cider loggad." && burst === 0, { t, burst });
     await wait(page, 6000); ok("store: one call", n(calls, "post_other_v2") === 1, calls); await clock(page, 1200); await page.evaluate(() => window.MAINKIND && window.MAINKIND.choose("ol")); await wait(page, 300);
     await page.evaluate(() => { window.__c = []; const w = document.querySelector(".beer-wrap"); new MutationObserver(() => window.__c.push(w.className)).observe(w, { attributes: true }); }); await wait(page, 2000);

@@ -68,6 +68,7 @@ export function world(o = {}) {
   w.go = async (ms) => { const end = w.now + ms; await w.settle(); for (;;) { const t = w.timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; w.now = Math.max(w.now, t.at); if (t.every) t.at += t.every; else drop(t.id); t.f(); await w.settle(); } w.now = end; await w.settle(); };
   w.hide = async () => { document.visibilityState = "hidden"; (L.visibilitychange || []).forEach((f) => f()); await w.settle(); };
   w.press = async (down) => { const e = { target: btn, isTrusted: true, stopImmediatePropagation() { this.stopped = true; } }; if (down !== false) (L.pointerdown || []).forEach((f) => f(e)); for (const f of L.click || []) { f(e); if (e.stopped) break; } await w.settle(); return !!e.stopped; };
+  w.click = (e) => { for (const f of L.click || []) { f(e); if (e.stopped) break; } };
   w.down = () => (L.pointerdown || []).forEach((f) => f({ target: btn }));
   w.n = (fn) => w.calls.filter((c) => c[0] === fn).length;
   return w;

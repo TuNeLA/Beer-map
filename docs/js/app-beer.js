@@ -438,13 +438,14 @@
     window.FX.unlock();
     if (window.FX.juice) window.FX.juice.press($("btn-beer")); else { window.FX.splash($("btn-beer")); window.FX.vibrate(20); }
     clearUndo();   // a new beer: an "Ångra" still waiting for a card is over
+    if (window.DRINKS) window.DRINKS.flush();   // the "Ångra" of a cider, wine … too
     tapAt = Date.now();
     setBusy(true);
     tapPos().then(askWhere, noGpsSpot).then(function (spot) {
       if (!spot || spot._skip) { if (!spot) toast(t("whereCancel"), { id: "where" }); return; }
       tapAt = Date.now();   // after "Var dricker du?" the pick is the tap that counts
       var ghost = !!spot._nopin || !!(window.EXTRAS && window.EXTRAS.ghostOn && window.EXTRAS.ghostOn());
-      var before = U.drinks(PN.s.meState || myBeer() || {});
+      var before = U.drinks(PN.s.meState || myBeer() || {}) + (window.DRINKS ? window.DRINKS.held() : 0);
       beerPending();
       try { if (window.MYCOUNT && window.MYCOUNT.early) window.MYCOUNT.early(before + 1); } catch (e) {}   // I-104: the count + burst at once
       var sentAt = Date.now();

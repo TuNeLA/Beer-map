@@ -64,10 +64,11 @@
       if (s._ciBar) PN.moveCheckin(s._ciBar, false, !!s._ciPick);
     }, log);   // no position: the soda counts all the same
   }
-  // Before app-beer.js (capture, like js/lask.js): a press on my button never logs a beer.
+  // Before app-beer.js (capture, like js/lask.js): a press on my button never logs a beer. A press by our own code ("ÖL!" on the group page,
+  // "Logga som öl?" of the beer glass) is not trusted = it means a beer, and it goes on to app-beer.js.
   D.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("#btn-beer") : null;
-    if (!b || b.disabled || !PN || !PN.LIVE) return;
+    if (!b || !e.isTrusted || b.disabled || !PN || !PN.LIVE) return;
     var f = face(); if (!f || (PN.beerUndo && PN.beerUndo.state())) return;   // "Ångra" of a beer that I logged in Annat: app-beer.js
     e.stopImmediatePropagation();
     if (f.undo) { W.DRINKS.undo(); return; }

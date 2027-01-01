@@ -150,6 +150,8 @@
   function undoOf(via) { return undoable() && (hold.via === "main") === (via === "main") ? { on: true, busy: false, end: hold.until, at: hold.at, kind: hold.kind, the: two(THE, hold.kind) } : null; }
   // drinks that my phone counts and the server does not know yet (a poll between the send and the answer can already have it)
   function held() { return hold && hold.at && !(hold.sent && me() && (me().other_count | 0) > hold.oc) ? 1 : 0; }
+  // a beer right after it (js/app-beer.js beerTap): a new drink ends the "Ångra" of the one before
+  function flush() { if (undoable()) deliver(false); }
   function undo() {
     if (!undoable() || Date.now() - hold.at < GUARD_MS) return false;
     var h = hold; drop(); back(h);
@@ -200,7 +202,7 @@
   function answer(h, r) {
     if (hold !== h) return;
     if (r.error) {
-      if (isNet(r)) { keep(h); return; }
+      if (isNet(r) || r.status === 401) { keep(h); return; }   // 401: the locked phone sent it with an old token
       drop(); back(h);
       if (U.missing(r.error)) X().gone();
       toast(U.errCode(r.error) === "invalid_kind" ? I.t("invalidKind") : PN.errMsg(r.error, L("Det gick inte att spara. Försök igen.", "Not saved. Try again.")), { err: true, ms: 6000 });
@@ -223,7 +225,7 @@
     drop();
     if ((d.wait_seconds | 0) > 0) X().set(Date.now() + (d.wait_seconds | 0) * 1000);
     var big = !!(total > 0 && PN.drinkFx(total, total - 1));
-    try { W.MYCOUNT.onBeerAccepted(d, { total: total, big: big }); } catch (e) {}
+    if (!PN.s.busy) try { W.MYCOUNT.onBeerAccepted(d, { total: total, big: big }); } catch (e) {}   // busy = an ÖL! is on its way: the number is its answer
     if (store() && W.EXTRAS.storeCare) { var c = W.EXTRAS.storeCare(total, total - 1); if (c) toast(c.text, c.opts); }   // 5 / 10 / 15: the care line of the store build
     try { W.EXTRAS.award("side"); if (W.MEDALS && W.MEDALS.noteBeer) W.MEDALS.noteBeer(); } catch (e) {}
     // friends hear about a level (the server decides which); never in Spökläge
@@ -395,7 +397,7 @@
     init: function (a) { A = a; },
     onPoll: function () { resume(); pump(); },
     onBeerAccepted: function () {},
-    open: open, take: take, undo: undo, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose,
+    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose,
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },
     _: { order: order, merge: merge, note: note, queue: queue, deliver: deliver, state: function () { return { hold: hold, soft: sh, off: softOff }; } }   // tests
   };

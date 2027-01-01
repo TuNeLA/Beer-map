@@ -117,6 +117,12 @@ test("CIDER!: one press = one cider, no beer; 'Ångra' stands on the big button;
   assert.ok(w.W.MAINKIND.face().undo); assert.equal(w.W.MAINKIND.face().undo.the, "cidern"); assert.equal(w.W.DRINKS.undoOf("annat"), null); await w.go(5000); assert.equal(w.n("post_other_v2"), 1); assert.equal(w.n("post_beer_v2"), 0);
   assert.ok(w.W.MAINKIND.face().left > 590000); await w.press(); assert.match(w.toasts.at(-1), /^Paus till \d\d:\d\d\./); await w.go(8000); assert.equal(w.n("post_other_v2"), 1);
 });
+test("our own code presses the button for a beer ('ÖL!' on the group page): that stays a beer", () => {
+  const w = world(); w.W.MAINKIND.choose("cider"); const e = { target: w.btn, isTrusted: false, stopImmediatePropagation() { this.stopped = true; } }; w.click(e); assert.ok(!e.stopped); assert.equal(w.W.DRINKS.held(), 0);
+});
+test("a beer right after a cider: the cider goes out at once, both count", async () => {
+  const w = world({ beers: 1 }); w.W.DRINKS.take("cider"); await w.go(1000); w.PN.s.busy = true; w.W.DRINKS.flush(); await w.go(100); assert.equal(w.n("post_other_v2"), 1); assert.deepEqual(w.count, ["early 2"], "the number belongs to the beer now"); assert.equal(w.W.DRINKS.undo(), false);
+});
 test("0,0! and LÄSK!: no pause, never alcohol; the first press of the night asks for the place and a picked bar checks me in", async () => {
   const w = world(); w.spot = { lat: 1, lng: 2, precise: true, _ciBar: { id: "p" }, _ciPick: true }; w.W.MAINKIND.choose("ol0"); await w.press(); await w.go(30000);
   assert.equal(w.n("post_soft"), 1); assert.equal(w.checkins.length, 1); assert.deepEqual(w.count, []); assert.equal(w.W.MAINKIND.face().left, 0); await w.press(); await w.go(30000); assert.equal(w.n("post_soft"), 2); assert.equal(w.checkins.length, 1, "asked one time a night");
