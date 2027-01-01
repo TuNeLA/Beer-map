@@ -264,11 +264,19 @@
     var li = mk("li"); li.appendChild(b); ui.list.appendChild(li);
     if (!st.own.length && !st.placeErr) say(tl("Ingen krog i appen med det namnet.", "No bar in the app with that name."));
   }
+  // lane bars (1 Jan 2027): js/barsense.js draws the answers (a need, a town, names, a typing error); these are its tools
+  function kit() {
+    return { ui: ui, st: st, norm: norm, score: score, town: town, origin: origin, dist: dist, km: km, row: row, ownRow: ownRow, head: head, say: say, crowd: crowd, people: peopleNow, places: paintPlaces, again: again, close: close, goTo: goTo,
+      away: typeof away === "function" ? away : null, beer: function (t) { ui.input.value = t; setTab("beer", true); } };
+  }
+  function again() { if (ui && st.tab === "bars" && st.q) { var y = ui.list.scrollTop; paint(); ui.list.scrollTop = y; } }   // the same words, more answers: the list stays where it is
+  function sense(q, loose) { var S = W.PN && W.PN.barsense; return S && q ? S.knows(q, norm, loose) : false; }
   function paint() {
     if (!ui) return;
     ui.list.innerHTML = ""; say("");
     ui.clear.hidden = !ui.input.value;
     if (!st.q) { paintRecent(); fit(); return; }
+    if (W.PN && W.PN.barsense && W.PN.barsense.paint(kit())) { fit(); return; }
     var cr = crowd(), o = origin();
     st.own.forEach(function (x) { ui.list.appendChild(ownRow(x, cr, o)); });
     if (st.own.length < FEW) paintPlaces();
@@ -283,15 +291,16 @@
       if (q === st.q && st.own) return;
       st.q = q; st.own = q ? ownHits(q) : []; st.places = null; st.placeErr = false; st.placeBusy = false; seq++;
       paint();
-      if (q.length >= 3 && st.own.length < FEW && liveEngine() && online()) tPlace = setTimeout(function () { runPlaces(q); }, PLACE_MS);
+      if (q.length >= 3 && st.own.length < FEW && !sense(q) && liveEngine() && online()) tPlace = setTimeout(function () { runPlaces(q); }, PLACE_MS);
     }, TYPE_MS);
   }
   function onEnter() {
     clearTimeout(tType);
     if (st.tab === "beer") { clearTimeout(tBeer); paintBeer(); try { ui.input.blur(); } catch (e) {} return; }
     var q = String(ui.input.value || "").trim(); if (!q) return;
-    if (q !== st.q) { st.q = q; st.own = ownHits(q); st.places = null; }
-    var first = st.own[0] ? { bar: st.own[0].bar, title: st.own[0].bar.name, lat: st.own[0].bar.lat, lng: st.own[0].bar.lng } : null;
+    if (q !== st.q) { st.q = q; st.own = ownHits(q); st.places = null; paint(); }
+    if (sense(q, !st.own.length)) { try { ui.input.blur(); } catch (e) {} return; }   // "pizza" + Enter = show the list, not the first place in it
+    var t = st.top || (st.own[0] && st.own[0].bar), first = t ? { bar: t, title: t.name, lat: t.lat, lng: t.lng } : null;
     if (!first && st.places && st.places[0]) first = { title: st.places[0].title, lat: st.places[0].lat, lng: st.places[0].lng };
     if (first) { pick(first); return; }
     runPlaces(q);

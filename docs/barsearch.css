@@ -57,7 +57,7 @@ body.mn-rail-lbl #pn-search::after{content:"";position:absolute;left:0;right:0;t
 .bs-ic{flex:0 0 40px;width:40px;height:40px;display:grid;place-items:center;border-radius:var(--r-md);background:var(--ds-amber-soft);color:var(--ds-amber-t)}
 .bs-ic .pi{width:20px;height:20px}
 .bs-tx{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:var(--sp-0)}
-.bs-t{font:600 var(--fs-16)/22px var(--ds-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-t{font:600 var(--fs-16)/22px var(--ds-sans);overflow-wrap:break-word}   /* lane bars: a long name takes a second line, it is never cut */
 .bs-s{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-2);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
 .bs-tag{padding:0 var(--sp-1);border-radius:var(--r-xs);background:var(--ds-blue-soft);color:var(--ds-blue-t);font:600 var(--fs-12)/16px var(--ds-sans)}
 .bs-now{display:inline-flex;align-items:center;gap:var(--sp-1);color:var(--ds-green-t);font-weight:600}
@@ -66,6 +66,14 @@ body.mn-rail-lbl #pn-search::after{content:"";position:absolute;left:0;right:0;t
   border:1px dashed var(--ds-border-2);border-radius:var(--r-md);background:transparent;color:var(--ds-amber-t);text-align:left;font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
 .bs-more .pi{width:18px;height:18px;flex:0 0 auto}
 .bs-more:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
+/* lane bars (js/barsense.js): open / closed in a row, "Visa 8 till", a plain sentence in the list */
+.bs-on-now{color:var(--ds-green-t);font-weight:600}
+.bs-shut{color:var(--ds-red-t)}
+.bs-rest{display:flex;align-items:center;justify-content:center;gap:var(--sp-1);width:100%;min-height:44px;margin:0;padding:0 var(--sp-3);border:0;border-radius:var(--r-md);background:transparent;color:var(--ds-amber-t);font:600 var(--fs-14)/20px var(--ds-sans);cursor:pointer}
+.bs-rest .pi{width:18px;height:18px}
+.bs-rest:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-2px}
+.bs-load{padding:var(--sp-2);font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
+.bs-hit.bs-slim{min-height:48px;color:var(--ds-amber-t)}
 
 /* a "plats" pick: a short-lived amber pin (8 s), a ring that pulses 3 times (none with reduced motion) */
 .bs-mark{pointer-events:none}
