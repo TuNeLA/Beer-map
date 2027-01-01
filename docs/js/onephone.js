@@ -112,14 +112,14 @@
   function noShake(e) { e.stopImmediatePropagation(); }
   // our step in the back stack: sheetnav.js layer() owns the history in the next release; today's app has no layer yet, so there the
   // game makes its own step like js/forfest.js does
-  var back = false, again = false;   // back = our own history.back() is on its way; a game that opens in that moment waits for it
+  var back = false, again = false, late = false;   // back = our own history.back() is on its way; a game that opens in that moment waits for it
   function pushNav() {
     if (nav || !st) return;
     if (back) { again = true; return; }
     if (W.SHEETNAV && W.SHEETNAV.layer) { nav = W.SHEETNAV.layer(onBack, "onephone"); return; }
     var H = W.history, id = Date.now() + "-" + Math.random(); try { H.pushState({ op: id }, ""); nav = { own: id }; } catch (e) {}   // id: a page that reloads in a game leaves an old step behind, and Back must not stop at that one
   }
-  function landed() { back = false; if (again) { again = false; pushNav(); } }
+  function landed() { back = false; if (late) { late = false; if (!st && root) root.hidden = true; } if (again) { again = false; pushNav(); } }
   W.addEventListener("popstate", function () {
     if (back) { landed(); return; }
     if (!nav || !nav.own) return;
@@ -165,7 +165,8 @@
     if (PN.wakelock) PN.wakelock.off("onephone");
     W.removeEventListener("devicemotion", noShake, true);
     document.documentElement.classList.remove("op-on");
-    if (root) { root.hidden = true; root.innerHTML = ""; root.className = "op"; }
+    // hidden = the app opens the sheet again that the game came from (pnds.js watchOverlay: back is ONE step). So: only when our own step back has landed
+    if (root) { root.innerHTML = ""; root.className = "op op-gone"; if (back) late = true; else root.hidden = true; }
   }
   function game(id) { id = id || st.id; return made[id] || (made[id] = defs[id].make(K)); }
   document.addEventListener("visibilitychange", function () {
