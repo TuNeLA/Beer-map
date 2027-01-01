@@ -146,7 +146,7 @@ function bars(page) {
       await page.evaluate(() => { if (PN.locate) PN.locate({}); });
       await wait(page, 2500); await idle(page, 600);
       // lane people (1 Jan 2027): the locate flight can be longer than that on a slow runner: wait until the map and my marker rest
-      await page.waitForFunction(() => !__mz.gm().isMoving() && !document.documentElement.classList.contains("map-moving") && !GLBARS._me().busy && __map.getZoom() >= 15, null, { timeout: 20000 }).catch(() => console.log("map still moves")); await idle(page, 600);
+      await page.waitForFunction(() => !__mz.gm().isMoving() && !document.documentElement.classList.contains("map-moving") && !GLBARS._me().busy && __map.getZoom() >= 15 && !/^cr:/.test(GLBARS._me().row || ""), null, { timeout: 20000 }).catch(() => console.log("map still moves")); await idle(page, 600);
       const state = () => page.evaluate(() => {
         const g = __mz.gm(), ids = (g.getStyle().layers || []).map((l) => l.id), ix = (id) => ids.indexOf(id);
         const barIx = ids.filter((id) => /^olnu-(bar-|place$)/.test(id) && id !== "olnu-bar-blk").map(ix), pin = ix("olnu-me-pin");

@@ -341,7 +341,8 @@ The main thing on the map is where my friends are. Code: `js/bordet.js` (who, or
 - Friends and I group only within 44 px, and then as the same row of faces. A friend never melts into a number.
 - A stranger is a dot, 18 px, 44 px to tap. No face, no name, no number. Strangers group within 80 px.
 - No sign from a friend for 3 hours (and we are sure): a pale face.
-- Since when: only what we know. `PN.since.map / line / list`. The first drink of the night is "ute sen", never "här sen".
+- Since when: only what we know. `PN.since.map / line / list`. The first drink of the night is "ute sedan 19:10", never "här sedan". The map has
+  little room: "ute sen 19:10", "20 min".
 - Motion: a friend comes = falls in 300 ms + one tag for 4 s ("Lisa på Pitchers"). The third friend at a table = the lamp takes one breath.
   A friend moves = glides 400-1200 ms. A friend goes = gone in 200 ms. At most 3 at a time, never in the first 10 s, over a sheet or a card,
   while the map moves, or when somebody walks home. Rough place: never falls, never glides. Reduced motion and store: only the tag.

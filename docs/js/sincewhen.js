@@ -41,22 +41,22 @@
     if (m < 60) return (step ? Math.floor(m / 10) * 10 : m) + " min";
     var h = Math.floor(m / 30) / 2; return Math.floor(h) + (h % 1 ? "½" : "") + " h";
   }
-  function out(t) { return T("ute sen ", "out since ") + hm(t); }
+  function out(t, short) { return T(short ? "ute sen " : "ute sedan ", "out since ") + hm(t); }   // the map has little room: "sen"; a card and a list write "sedan"
   function last(t) { return T("sist ", "last ") + hm(t); }
   // the map: under the name, from zoom 16
   function map(x, now) {
     now = now || Date.now(); var s = of(x, now);
-    return s.kind === "place" ? dur(now - s.at, true) : s.kind === "night" ? out(s.at) : s.kind === "last" ? last(s.at) : s.kind === "rough" ? T("ungefär här", "roughly here") : "";
+    return s.kind === "place" ? dur(now - s.at, true) : s.kind === "night" ? out(s.at, true) : s.kind === "last" ? last(s.at) : s.kind === "rough" ? T("ungefär här", "roughly here") : "";
   }
-  // a card or a list row that already says the place: "här sen 21:35" only when we know it
+  // a card or a list row that already says the place: "här sedan 21:35" only when we know it
   function line(x, now) {
     var s = of(x, now);
-    return s.kind === "place" ? T("här sen ", "here since ") + hm(s.at) : s.kind === "night" ? out(s.at) : s.kind === "last" ? last(s.at) : s.kind === "rough" ? T("ungefär här", "roughly here") + (s.at ? " · " + out(s.at) : "") : "";
+    return s.kind === "place" ? T("här sedan ", "here since ") + hm(s.at) : s.kind === "night" ? out(s.at) : s.kind === "last" ? last(s.at) : s.kind === "rough" ? T("ungefär här", "roughly here") + (s.at ? " · " + out(s.at) : "") : "";
   }
-  // a list row with the place: "La Parma · sen 21:35"
+  // a list row with the place: "La Parma · sedan 21:35"
   function list(x, place, now) {
     var s = of(x, now); if (!place || s.kind === "rough") return line(x, now);
-    return place + (s.kind === "place" ? " · " + T("sen ", "since ") + hm(s.at) : s.at ? " · " + line(x, now) : "");
+    return place + (s.kind === "place" ? " · " + T("sedan ", "since ") + hm(s.at) : s.at ? " · " + line(x, now) : "");
   }
   // js/bordet.js saw the friend's pin come to a place between two polls (now = the time of the poll)
   function saw(name, id, now) { seen[key(name)] = { id: String(id), at: now || Date.now() }; }

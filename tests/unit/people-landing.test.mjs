@@ -34,9 +34,13 @@ test("from one bar to an other = a landing at the new bar; from a bar to the str
   const w = world(); w.poll([w.pin("Ida", BARS.pit), w.pin("Oskar", BARS.pit)]); assert.deepEqual(w.poll([w.pin("Ida", BARS.par), w.pin("Oskar", BARS.pit)]), ["Ida@par"]);
   assert.equal(w.held(), "par|ida"); assert.deepEqual(w.poll([w.pin("Ida", FREE), w.pin("Oskar", BARS.pit)]), []); assert.equal(w.held(), "", "a landing that never started does not keep her out of the row");
 });
-test("a pin that one poll missed is no news (back within 60 s at the same place); after that it is", () => {
-  const w = world(), a = () => [w.pin("Ida", BARS.pit), w.pin("Oskar", BARS.pit)]; w.poll(a()); w.poll([w.pin("Oskar", BARS.pit)]); assert.deepEqual(w.poll(a()), []);
-  w.poll([w.pin("Oskar", BARS.pit)]); assert.deepEqual(w.poll(a(), [], 70e3), ["Ida@pit"]);
+test("a pin that some polls missed is no news (back within 10 min at the same place); after that it is", () => {
+  const w = world(), a = () => [w.pin("Ida", BARS.pit), w.pin("Oskar", BARS.pit)], alone = () => [w.pin("Oskar", BARS.pit)]; w.poll(a()); w.poll(alone()); assert.deepEqual(w.poll(a()), []);
+  for (let i = 0; i < 6; i++) w.poll(alone(), [], 2 * MIN); assert.deepEqual(w.poll(a()), ["Ida@pit"]);
+  w.poll(alone()); assert.deepEqual(w.poll([w.pin("Ida", BARS.par), ...alone()]), ["Ida@par"], "back at an other bar = she came there");
+});
+test("a pin of 19:10 that shows up for the first time (a new friend, or she was hidden) is not an arrival, and we do not claim a time at the place", () => {
+  const w = world(); w.poll([]); assert.deepEqual(w.poll([w.pin("Ida", BARS.pit, 70)]), []); assert.equal(w.PN.since.of({ b: w.PN.s.beers[0], name: "Ida", ci: null }, w.st.clock).kind, "night");
 });
 test("a rough place (over 100 m) never lands: a fall says 'exactly here'", () => {
   const w = world(); w.poll([]); assert.deepEqual(w.poll([w.pin("Ida", FREE, 0.2, { precise: false })]), []); assert.equal(w.held(), "");

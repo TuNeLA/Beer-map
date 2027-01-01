@@ -10,12 +10,12 @@
    When: the friend was not there in the last poll, and this phone saw the change (two polls close together) or the time at the place is
    15 min at most. Never in the first 10 s, over a sheet or a pop-up, while the map moves, with Följ mig hem or a pickup on the map.
    One landing for each bar and poll, 3 on the map, 450 ms apart; the others are simply there. A rough place never lands and never glides
-   (a fall says "exactly here"). Back within 60 s = no arrival. Reduced motion and store build: no fall, no light; the tag stays (it says
+   (a fall says "exactly here"). Back within 10 min at the same place = no arrival. Reduced motion and store build: no fall, no light; the tag stays (it says
    who, not what). The tag asks PN.popq: no = a landing with no text. */
 (function () {
   "use strict";
   var W = window, D = document, PN = W.PN = W.PN || {};
-  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 60e3, QUIET = 10e3, GAP = 450, MAX = 3, LAND = 630, TAG = 620, TAG_MS = 4000, DONE = 1150;
+  var AGE = 15 * 60e3, BOOT_AGE = 3 * 60e3, SAW_MS = 3 * 60e3, BACK_MS = 10 * 60e3, QUIET = 10e3, GAP = 450, MAX = 3, LAND = 630, TAG = 620, TAG_MS = 4000, DONE = 1150;
   var beers0 = null, cis0 = null, last = null, gone = {}, queue = [], live = [], did = {}, stats = { landed: 0, tags: 0, lamps: 0, glides: 0, left: 0, skip: "" };
   function T(sv, en) { return W.I18N && W.I18N.lang === "en" ? en : sv; }
   function esc(x) { return String(x == null ? "" : x).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -70,11 +70,14 @@
     Object.keys(prev.map).forEach(function (k) { var o = prev.map[k], c = cur[k]; if (!c) gone[k] = { at: t, pl: o.pl }; if (o.pl && !o.two && (!c || c.pl !== o.pl)) leaveBar(o); });
     Object.keys(cur).forEach(function (k) {
       var c = cur[k], o = prev.map[k], g = gone[k]; if (c.two || (o && (o.two || o.pl === c.pl))) return;
-      if (!o && g) { delete gone[k]; if (t - g.at < BACK_MS && g.pl === c.pl) return; }   // a poll missed the pin: no news
+      if (!o && g) { delete gone[k]; if (t - g.at < BACK_MS && g.pl === c.pl) return; }   // a poll missed the pin, or she was hidden for a moment: no news
       if (c.b && !c.b.precise && !c.pl) return;   // a rough place: the map's own fade
-      if (saw && c.b && (c.pl || !o)) PN.since.saw(c.name, c.b.id, o ? t : Math.min(t, Date.parse(c.b.created_at) || t));   // now we know the time at this place, also with no check-in
+      // did it happen now? She was at another place in the last poll, or came back, or her pin is new since then. A pin of 19:10 that shows up
+      // for the first time (we are friends since a minute, she was hidden) says nothing about now
+      var t0 = c.b ? Date.parse(c.b.created_at) : NaN, now1 = saw && (!!o || !!g || t0 >= prev.at - 60e3);
+      if (now1 && c.b && (c.pl || !o)) PN.since.saw(c.name, c.b.id, o || g ? t : Math.min(t, t0 || t));   // now we know the time at this place, also with no check-in
       if (o && !c.pl) return;   // out of a bar to a free spot: fade
-      if (!fresh(c, saw)) return;
+      if (!fresh(c, now1)) return;
       came.push(c);
     });
     if (!came.length) return;
@@ -192,12 +195,12 @@
   // a friend's pin has a new place: glide (slow in, slow out, by distance), or a fade when it is far, rough or not to be seen
   function glide(m, ll, b) {
     var a = m.getLatLng(), map = PN.map, p, q, d, t0 = 0, ms, step;
-    if (m._ldG) { cancelAnimationFrame(m._ldG); m._ldG = 0; }
+    if (m._ldG) { if (m._ldTo === ll[0] + "," + ll[1]) return; cancelAnimationFrame(m._ldG); m._ldG = 0; }   // the next poll says the same place: she goes on walking
     var el = m.getElement && m.getElement(), fade = function () { m.setLatLng(ll); if (el && inView(ll)) { el.classList.add("mbx-in"); setTimeout(function () { el.classList.remove("mbx-in"); }, 200); } };
     if (!b.friend_name || !el || mq("(prefers-reduced-motion: reduce)") || off() || busy() || !(inView(a) || inView(ll))) { m.setLatLng(ll); return; }
     p = map.latLngToContainerPoint(a); q = map.latLngToContainerPoint(ll); d = Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y));
     if (!b.precise || d < 6 || d > 300) { if (d < 6) m.setLatLng(ll); else fade(); return; }
-    ms = Math.max(400, Math.min(1200, d * 6)); stats.glides++;
+    ms = Math.max(400, Math.min(1200, d * 6)); stats.glides++; m._ldTo = ll[0] + "," + ll[1];
     step = function (t) {
       if (!t0) t0 = t;
       var k = D.documentElement.classList.contains("map-moving") ? 1 : Math.min(1, (t - t0) / ms), e = 0.5 - 0.5 * Math.cos(Math.PI * k);

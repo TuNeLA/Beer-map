@@ -48,9 +48,9 @@ async function open(b, vp, o = {}) {
         // maplight I-115: below Leaflet zoom 14.5 a bar with people can be inside ONE town-crowd lantern (no pin of its own)
         const cr = GLBARS._crowds ? Object.values(GLBARS._crowds()).find((c) => c.ids.indexOf(String(id)) >= 0) : null;
         if (cr) return { kind: "crowd", d: cr.r * 2, n: cr.n, x: p.x, y: p.y };
-        const lays = GLBARS._layers().filter((l) => /bar-(full|dot|dote|cdot|cdote|cdotf)$/.test(l) && g.getLayer(l));
+        const lays = GLBARS._layers().filter((l) => /bar-(full|fri|dot|dote|cdot|cdote|cdotf)$/.test(l) && g.getLayer(l));   // fri (lane people): the full pill of a bar where a friend is
         const fs = g.queryRenderedFeatures([[p.x - 2, p.y - 2], [p.x + 2, p.y + 2]], { layers: lays }).filter((f) => String(f.properties.id) === String(id));
-        const full = fs.find((f) => /bar-full$/.test(f.layer.id)), dot = fs.find((f) => !/bar-full$/.test(f.layer.id));
+        const full = fs.find((f) => /bar-(full|fri)$/.test(f.layer.id)), dot = fs.find((f) => !/bar-(full|fri)$/.test(f.layer.id));
         if (full) { const im = GLBARS._img(id), ico = im && im.parts.find((q) => q.sel === ".bar-ico"), fz = full.layer.layout && full.layer.layout["icon-size"];
           return { kind: "full", d: ico ? +((ico.bb[2] - ico.bb[0]) * (typeof fz === "number" ? fz : (+full.properties.sz || 1))).toFixed(2) : -1, x: p.x, y: p.y }; }
         if (dot) {
