@@ -196,6 +196,7 @@ run cln        $B cln-pw.js        # clean-up: vitals only with the log on, Nytt
 run dm         $B dm-pw.js         # dm B1: DM from Vänner → Meddelanden loads, sends, no not_member toast; not_member cache levels
 run messages    $B messages-pw.js             # lane messages (1 Jan 2027): a message never lies on a button (sheet, chat, game, card of a bar, question), one event = one place, a face, the clock stands while the app is hidden
 run messages-wk $B messages-pw.js webkit      # the same in the iPhone engine
+run dbgwk $B dbgwk-pw.js webkit 12
 run s1speed    $B s1speed-pw.js    # s1speed: CHATLIVE nudge reads the chat at once, optimistic bubble, dm_seen 4 s -> 30 s, flag off = old
 run dialekt    $B dialekt-pw.js    # dialect-core D2: DIALEKT lookup order, B→A, off, vars, variant per night, 290 kommuner, settings row
 run games2     $B games2-pw.js     # games lane: GM1 host handover, GM2 host-only switch, GM3 close confirm, GM5 list, GM6 hidden games
