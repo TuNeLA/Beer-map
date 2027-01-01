@@ -381,33 +381,39 @@
     ask(); f.iv = setInterval(ask, 6000);
   }
   // "Ring Lisa": only a number that Lisa has saved for this group and that the group already sees in the shared tab (rundan.js).
-  function phone(f) {
-    api().rpc("rnd_group", { p_group_id: f.gid }).then(function (r) {
-      var d = r && !r.error ? api().parseData(r.data) : null, m = d && (d.members || []).filter(function (x) { return !x.is_me && x.name === f.name && /^0\d{6,}$/.test(String(x.swish || "")); })[0];
-      if (!m || fr !== f) return;
-      f.tel = String(m.swish); f.telText = f.tel.slice(0, 3) + "-" + f.tel.slice(3, 6) + " " + f.tel.slice(6, 8) + " " + f.tel.slice(8); paintFr();
+  function numberOf(gid, name, cb) {   // cb("0701234567", "070-123 45 67")
+    api().rpc("rnd_group", { p_group_id: gid }).then(function (r) {
+      var d = r && !r.error ? api().parseData(r.data) : null, m = d && (d.members || []).filter(function (x) { return !x.is_me && (x.name === name || String(x.name).indexOf(name + " ") === 0) && /^0\d{6,}$/.test(String(x.swish || "")); }), n = m && m.length === 1 ? String(m[0].swish) : "";
+      if (n) cb(n, n.slice(0, 3) + "-" + n.slice(3, 6) + " " + n.slice(6, 8) + " " + n.slice(8));   // two people with that name = no number: never call the wrong one
     }, function () {});
   }
+  function phone(f) { numberOf(f.gid, f.name, function (n, t) { if (fr === f) { f.tel = n; f.telText = t; paintFr(); } }); }
 
   /* ---------- "Oskar har inte svarat" (Följ mig hem): gw.js paintAlerts hands each new alarm over ---------- */
   // a = { walk_id, name, due_at, alert_at, last_lat, last_lng, last_at }; seen() stores it, only after it was in sight.
   function silent(a, seen) {
     var nm = a.name || L("Din kompis", "Your friend"), off, m = mine(), has = a.last_lat != null && num(+a.last_lat), p = { lat: +a.last_lat, lng: +a.last_lng, r: 0 }, body = [];
-    var close = function () { seen(); off(); }, w = walkOf(a), q = has && w && num(w.acc) ? (w.acc > EXACT_M ? { kind: "area", r: gridOf(w.acc)[2] } : null) : has ? read(p.lat + "," + p.lng) : null;
+    var w = walkOf(a), q = has && w && num(w.acc) ? (w.acc > EXACT_M ? { kind: "area", r: gridOf(w.acc)[2] } : null) : has ? read(p.lat + "," + p.lng) : null;
     if (q && q.kind === "area") p.r = q.r;   // never an exact point for a rough reading
     var at = has && !p.r ? words(p.lat, p.lng) : "";
     body.push(has ? row("pin", [m ? (p.r ? L("Ungefär ", "About ") : "") + how(dist(m, p)) + L(" från dig", " from you") : "", at, L("kl ", "at ") + hhmm(Date.parse(a.last_at))].filter(Boolean).join(" · "), "so-big") : row("help", L("Vi har ingen plats.", "We have no place."), "so-big"));
     if (p.r) body.push(row("area", wrongBy(p.r), ""));
+    var gone = false, shown = false, gid = groupOf(a);
     var go = { t: L("Jag kollar till ", "I check on ") + nm, s: L("Gruppen får veta.", "Your group is told."), icon: "walk", cls: "pri big", fn: function () {
-      groupOf(a).then(function (g) { if (g) say(g, L("Jag kollar till " + nm + " nu.", "I am checking on " + nm + " now.")); }); close();
+      gid.then(function (g) { if (g) say(g, L("Jag kollar till " + nm + " nu.", "I am checking on " + nm + " now.")); }); close();
       if (has) show(p, nm); } };
-    var btns = [go];
-    if (has) btns.push({ t: L("Visa senaste plats", "Show the last place"), icon: "map", fn: function () { close(); show(p, nm); } });
-    btns.push({ t: L("Skriv till ", "Write to ") + nm, icon: "chat", fn: function () { close(); groupOf(a).then(function (g) { if (g) safe(function () { W.SOCIAL.openChatLink(g); }); else safe(function () { api().showGroups(); }); }); } });
-    btns.push(c112()); btns.push({ t: L("Stäng", "Close"), cls: "txt", fn: close });
-    var c = PN.alarm.card({ kind: "quiet", icon: "bell", title: nm + L(" har inte svarat", " has not answered"), sub: L("Skulle vara hemma kl ", "Should be home at ") + hhmm(Date.parse(a.due_at)) + L(". Ring först.", ". Call first."), body: body, btns: btns });
-    off = PN.alarm(c, { key: "silent-" + a.walk_id, kind: "quiet", tones: true, seen: seen });
-    return off;
+    var draw = function (tel, telText) {
+      var b = tel ? [{ t: L("Ring ", "Call ") + nm, s: telText, icon: "phone", cls: "pri big", href: "tel:" + tel }] : []; if (tel) go.cls = "";
+      b.push(go);
+      if (has) b.push({ t: L("Visa senaste plats", "Show the last place"), icon: "map", fn: function () { close(); show(p, nm); } });
+      b.push({ t: L("Skriv till ", "Write to ") + nm, icon: "chat", fn: function () { close(); gid.then(function (g) { if (g) safe(function () { W.SOCIAL.openChatLink(g); }); else safe(function () { api().showGroups(); }); }); } }, c112(), { t: L("Stäng", "Close"), cls: "txt", fn: close });
+      var c = PN.alarm.card({ kind: "quiet", icon: "bell", title: nm + L(" har inte svarat", " has not answered"), sub: L("Skulle vara hemma kl ", "Should be home at ") + hhmm(Date.parse(a.due_at)) + ".", body: body, btns: b });
+      off = PN.alarm(c, { key: "silent-" + a.walk_id, kind: "quiet", tones: !tel, seen: shown ? null : function () { shown = true; seen(); } });
+    };
+    var close = function () { gone = true; seen(); off(); };
+    draw();
+    gid.then(function (g) { if (g && a.name) numberOf(g, a.name, function (n, t) { if (!gone) draw(n, t); }); });
+    return function () { gone = true; off(); };
   }
   function show(p, nm) { safe(function () { var a = api(); if (a.sheetOpen()) a.closeSheet(); a.map.setView([p.lat, p.lng], p.r > 2000 ? 11 : p.r ? 14 : 17, { animate: false }); W.L.circle([p.lat, p.lng], { radius: p.r || 40, className: "so-ring", weight: 3, interactive: false }).addTo(a.map).bindTooltip(nm); }); }
   function walkOf(a) { return safe(function () { return W.HEMFOLJ._poll().watching.filter(function (x) { return String(x.id) === String(a.walk_id); })[0]; }, null) || null; }
@@ -415,7 +421,7 @@
     var w = walkOf(a);
     return PN.home.groups(12).then(function (gs) {
       var g = w && w.group_name && (gs || []).filter(function (x) { return x.name === w.group_name; })[0]; if (g) return g.id;
-      return api().rpc("home_status", { p_last: false }).then(function (r) { var h = ((r && r.data) || []).filter(function (x) { return !x.is_me && a.name && (x.name === a.name || String(x.name).indexOf(a.name + " ") === 0); })[0]; return h ? h.group_id : null; }, function () { return null; });
+      return api().rpc("home_status", { p_last: false }).then(function (r) { var d = r && !r.error ? api().parseData(r.data) : null, h = (Array.isArray(d) ? d : []).filter(function (x) { return !x.is_me && a.name && (x.name === a.name || String(x.name).indexOf(a.name + " ") === 0); })[0]; return h ? h.group_id : null; }, function () { return null; });
     });
   }
 

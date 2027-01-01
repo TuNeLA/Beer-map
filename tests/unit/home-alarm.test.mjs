@@ -78,3 +78,17 @@ test("no answer in time: the card stays and says it; 'Jag är okej' tells the gr
   a.p.btn(/^Jag är okej/).click(); await a.p.settle(); assert.ok(a.rpc.some((x) => x.startsWith("walk_timer_ok"))); assert.deepEqual(a.p.lines(), ["Jag är okej. Larmet var falskt."]); a.q({ alert_at: "y" }); assert.equal(a.p.card(), null);
 });
 test("'Jag behöver hjälp' on that card opens the SOS at once", async () => { const a = asked(); a.q(); a.p.btn(/^Jag behöver hjälp/).click(); await a.p.settle(); assert.match(a.p.card().textContent, /Skicka SOS\?/); });
+// ---------- "Oskar har inte svarat" (js/sos.js silent) ----------
+const quiet = async (o = {}) => {
+  const p = phone({ fix: { lat: 60.148, lng: 15.185, acc: 10 }, rpc: { home_status: { data: [{ is_me: false, name: "Oskar Ek", group_id: "g1" }] }, rnd_group: { data: { members: o.members || [] } } } }); let seen = 0;
+  const off = p.PN.sos.silent({ walk_id: 3, name: "Oskar", due_at: "2026-11-21T00:20:00Z", alert_at: "x", last_at: "2026-11-21T00:25:00Z", last_lat: 60.1511, last_lng: 15.1876 }, () => seen++); await p.settle(); return { p, off, seen: () => seen };
+};
+test("a friend does not answer: when, where, and clear buttons; 'Jag kollar till Oskar' tells the group", async () => {
+  const a = await quiet(), t = a.p.card().textContent; assert.match(t, /Oskar har inte svaratSkulle vara hemma kl 01:20\./); assert.match(t, /från dig · vid La Parma, Ludvika · kl 01:25/); for (const b of [/^Jag kollar till Oskar/, /^Visa senaste plats/, /^Skriv till Oskar/, /^Ring 112/]) assert.ok(a.p.btn(b), String(b)); assert.equal(a.p.btn(/^Ring Oskar/), null);
+  a.p.btn(/^Jag kollar till Oskar/).click(); await a.p.settle(); assert.deepEqual(a.p.lines(), ["Jag kollar till Oskar nu."]); assert.equal(a.seen(), 1); assert.equal(a.p.card(), null);
+});
+test("Ring Oskar comes first when the group has his number, and never when two people have that name", async () => {
+  const one = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }] }); assert.match(one.p.card().textContent, /Ring Oskar070-123 45 67Jag kollar till Oskar/); assert.equal(one.p.PN.alarm._state().n, 1); assert.equal(one.p.log.filter((x) => x[0] === "vibrate" && Array.isArray(x[1])).length, 1, "the new card does not buzz again");
+  const two = await quiet({ members: [{ name: "Oskar Ek", swish: "0701234567" }, { name: "Oskar Alm", swish: "0707654321" }] }); assert.equal(two.p.btn(/^Ring Oskar/), null);
+  one.off(); assert.equal(one.p.card(), null);
+});
