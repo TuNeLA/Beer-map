@@ -388,7 +388,7 @@
     var inTime = posts.filter(function (p) { return p.in_time; }), late = posts.filter(function (p) { return !p.in_time; });
     body.appendChild(el("div", { class: "sk-hero" + (live ? " live" : " done") }, [
       el("div", { class: "sk-hero-k", text: headOf(h) }),
-      el("div", { class: "sk-hero-t", text: live ? L("Skåltimmen!", "Cheers hour!") : spick("r" + h.id, T.resHead).replace(/^\S+ (?=\p{L})/u, "") }),   // no emoji in a title
+      el("div", { class: "sk-hero-t", text: live ? L("Skåltimmen!", "Cheers hour!") : L(spick("r" + h.id, T.resHead).replace(/^\S+ (?=\p{L})/u, ""), "The group's photos") }),   // no emoji in a title
       live ? el("div", { class: "sk-hero-cd" }, [el("b", { class: "sk-cd", "data-skcd": String(Date.parse(h.ends_at)), text: U.mmss(msLeft(h)) })])
         : el("div", { class: "sk-hero-s", text: (h.group_name || "") + " · " + U.timeHM(h.created_at) }),
       el("div", { class: "sk-hero-n", text: (h.posted | 0) + "/" + (h.needed | 0) + L(" i tid", " in time") })
