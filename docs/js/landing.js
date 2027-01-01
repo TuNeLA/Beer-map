@@ -107,10 +107,18 @@
     if (!m.getPane(pane)) { m.createPane(pane); m.getPane(pane).style.zIndex = z; m.getPane(pane).style.pointerEvents = "none"; }
     return L.marker(ll, { pane: pane, interactive: false, keyboard: false, icon: L.divIcon({ className: "ld-fx", html: html, iconSize: [0, 0], iconAnchor: [0, 0] }) }).addTo(m);
   }
-  function scene(x, marks, ms, land) {   // keeps the parts together; ends by itself, or at once when the map moves (drop)
+  // keeps the parts together; ends by itself, or at once when the map moves (drop). shows(fix) = is the new row really on the map? Until then the
+  // face that fell stays (a slow phone); else a friend would blink away for a moment
+  function scene(x, marks, ms, land, shows) {
     var hs = [], s = { x: x, end: function () { hs.forEach(clearTimeout); marks.forEach(function (k) { try { PN.map.removeLayer(k); } catch (e) {} }); } };
-    if (land) hs.push(setTimeout(land, LAND));
-    hs.push(setTimeout(function () { s.end(); live = live.filter(function (y) { return y !== s; }); }, ms));
+    var later = function (fn, t) { hs.push(setTimeout(fn, t)); };
+    var finish = function (n) {
+      if (shows && n < 10 && !shows(n > 1)) { later(function () { finish(n + 1); }, 250); return; }
+      marks.forEach(function (k) { var e = k.getElement && k.getElement(); if (e) e.classList.add("ld-go"); });
+      later(function () { s.end(); live = live.filter(function (y) { return y !== s; }); }, 110);
+    };
+    if (land) later(land, LAND);
+    later(function () { finish(0); }, ms - 110);
     live.push(s); return s;
   }
   function face(c, d) { return '<span class="ld-f" style="--d:' + Math.round(d) + 'px">' + (PN.bordet.avHTML(c.b || { friend_name: c.name, precise: true }) || "") + "</span>"; }
@@ -134,7 +142,7 @@
       marks.push(fx(at.ll, 598, '<span class="ld-at" style="left:' + at.x.toFixed(1) + "px;top:" + at.y.toFixed(1) + 'px">' + rings(at.d) + "</span>"));
       marks.push(fx(at.ll, 704, '<span class="ld-at" style="left:' + at.x.toFixed(1) + "px;top:" + at.y.toFixed(1) + 'px">' + face(c, at.d) + "</span>"));
       if (lamp && !at.town) { stats.lamps++; marks.push(fx(at.ll, 703, '<i class="ld-lamp" style="top:' + (at.y + at.d / 2).toFixed(1) + 'px"></i>')); }
-      stats.landed++; scene(x, marks, DONE, function () { release(x); });
+      stats.landed++; scene(x, marks, DONE, function () { release(x); }, function (fix) { var G = W.GLBARS; return !(G && G.on() && G.shows) || G.shows(x.id, fix); });
     }
     say(x, at, lamp, calm);
   }
