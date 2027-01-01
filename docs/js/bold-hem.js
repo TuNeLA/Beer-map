@@ -261,7 +261,7 @@
     if (!on() || typeof rowFn !== "function") return null;
     var m = wall().min;
     if (!(m >= 23 * 60 || m < 300)) return null;   // after 23:00 only
-    return rowFn("home", "Hem-läge", "Taxi, skjuts och hemvägen", function () { try { closeMenu(); } catch (e) {} open({ via: "ikv" }); });
+    return rowFn("home", "Hem-läge", I18N.L("Taxi, skjuts och hemvägen", "Taxi, a lift and the way home"), function () { try { closeMenu(); } catch (e) {} open({ via: "ikv" }); });
   }
 
   var feat = {

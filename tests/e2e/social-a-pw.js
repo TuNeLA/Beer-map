@@ -249,7 +249,7 @@ const close = (page) => page.evaluate(() => { const c = document.getElementById(
     ok(`[${w}] G2 Profil: no card inside a card`, pf.nested.length === 0, pf.nested);
     ok(`[${w}] G2 Profil: Tidigare event = one row in Mitt (not a card in Kompisar)`, !!pf.past && /3 event/.test(pf.past) && !pf.evInFold, pf);
     ok(`[${w}] G2 Profil: the sticky tabs end in a fade (labels never cut under them)`, !!pf.fade && pf.fade.c !== "none" && /gradient/.test(pf.fade.bg) && parseFloat(pf.fade.h) >= 12, pf.fade);
-    ok(`[${w}] G5 pen badge: 32–36 px circle, glyph is the PNI edit mask (no text)`, !!pf.pen && pf.pen.w >= 32 && pf.pen.w <= 36 && pf.pen.w === pf.pen.h && /rgba\(0, 0, 0, 0\)|transparent/.test(pf.pen.fs) && /svg/.test(pf.pen.glyph || ""), pf.pen);
+    ok(`[${w}] G5 pen badge: a 44 px button (the disc in it is 36 px), glyph is the PNI edit mask (no text)`, !!pf.pen && pf.pen.w === 44 && pf.pen.w === pf.pen.h && /rgba\(0, 0, 0, 0\)|transparent/.test(pf.pen.fs) && /svg/.test(pf.pen.glyph || ""), pf.pen);
     // figure (1 Jan 2027, owner): the round face became the whole person on a plate, so the pen sits on the lower right CORNER of the plate (was: 45 degrees on a circle)
     ok(`[${w}] G5 pen badge: on the lower right corner of the plate (within 12 px)`, !!pf.pen && pf.pen.corner.every((d) => Math.abs(d) <= 12), pf.pen);
     // the Tidigare event list sheet: one list, no emoji, place once
