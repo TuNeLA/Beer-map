@@ -39,9 +39,10 @@
     return c;
   }
   // The server row wins (e.g. checked in on another phone, or the night ended).
+  var ciGone = null;   // { id, t } after "Ångra": an answer that was already on its way does not check me in again (15 s)
   function syncMyCheckin() {
-    var mine = null;
-    PN.s.checkins.forEach(function (c) { if (c.is_mine) mine = c; });
+    var mine = null, old = ciGone && Date.now() < ciGone.t ? ciGone.id : "";
+    PN.s.checkins.forEach(function (c) { if (c.is_mine && String(c.bar_id) !== old) mine = c; });
     var loc = myCheckin();
     if (!mine) { if (loc && (Date.now() - loc.at) > 120e3) U.ls.del(CI_KEY); return; }
     var at = Date.parse(mine.created_at) || Date.now();
@@ -97,7 +98,7 @@
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ciTell(); });
   function ciOut() {   // after "Ångra": the server forgets it too
     rpc("check_out").then(function (r) {
-      if (r.error) toast(tl("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "ci" });
+      if (r.error) { ciGone = null; toast(tl("Kunde inte ångra. Försök igen.", "Could not undo. Try again."), { err: true, id: "ci" }); }
       refresh();
     }, function () { refresh(); });
   }
@@ -116,7 +117,7 @@
       // the sound come AT THE TAP. The server answers in the background; an error or its cool-down (ok:false) takes it all back
       // with one calm line. The group push goes out only after the server said yes.
       var id = String(bar.id), prev = U.ls.getJSON(CI_KEY, null), shown = [], par = button.parentNode, eta = null;
-      button.disabled = true;
+      button.disabled = true; ciGone = null;
       U.ls.setJSON(CI_KEY, { id: id, name: name, lat: +bar.lat, lng: +bar.lng, at: Date.now(), until: nightEnd() });
       ciPend = id;
       try {   // ds51: the checked-in state (status + Checka ut), not a dead "Du ä incheckad här" button
@@ -133,6 +134,7 @@
       toast(lines.length ? lines[Math.floor(Math.random() * lines.length)](name) : t("ciDone"), { ms: CI_UNDO_MS, cls: "skal", id: "ci", action: { label: tl("Ångra", "Undo"), fn: function () {
         if (cut || Date.now() - t0 > CI_UNDO_MS + 2000) return;
         cut = true; if (ciWait) { clearTimeout(ciWait.tm); ciWait = null; }
+        ciGone = { id: id, t: Date.now() + 15000 };
         undo(); U.ls.del(CI_KEY); updateCounts();   // the server knows one place at a time: the one before is gone too
         toast(tl("Ångrat. Du är inte incheckad.", "Undone. You are not checked in."), { id: "ci", ms: 4000, upd: 1 });
         if (sent) ciOut();

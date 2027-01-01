@@ -190,7 +190,9 @@ async function voice(b) {
 
 /* ---------- checkin: Ångra for 10 s, then the group hears of it ---------- */
 async function checkin(b) {
-  let nr = 0; const { ctx, page, errs, calls } = await open(b, { map: false, rpc: { check_in: (a) => ({ ok: true, bar_name: a.p_bar_name }), check_out: () => ({ ok: true }) } }), sent = [];
+  let nr = 0, mine = null, late = null;   // late = an answer of the server that was already on its way at "Ångra"
+  const { ctx, page, errs, calls } = await open(b, { map: false, rpc: { check_out: () => { late = mine; mine = null; return { ok: true }; }, live_checkins: () => { const x = late || mine; late = null; return x ? [x] : []; },
+    check_in: (a) => { mine = { bar_id: a.p_bar_id, bar_name: a.p_bar_name, lat: a.p_lat, lng: a.p_lng, name: "Anton", is_mine: true, is_friend: false, created_at: new Date().toISOString() }; return { ok: true, bar_name: a.p_bar_name }; } } }), sent = [];
   await page.route(/functions\/v1\/notify-group/, (r) => { let a = {}; try { a = JSON.parse(r.request().postData() || "{}"); } catch (e) {} if (a.event === "checkin") sent.push({ bar: a.bar, at: Date.now() }); return J(r, {}); });
   await page.waitForFunction(() => window.PN && PN.s && PN.s.authed && PN.doCheckin && window.__pnCalm === true && PN.s.client && PN.s.client.functions, null, { timeout: 45000 }).catch(() => console.log("late"));
   await page.evaluate(() => { PN.PUSH_ON = true; });   // the link of app-checkin.js was read at start: see pushOn below
@@ -199,8 +201,9 @@ async function checkin(b) {
   const st = () => page.evaluate(() => ({ here: !!localStorage.getItem("olnu.checkin"), toast: [...document.querySelectorAll("#toasts .toast")].map((x) => x.textContent.replace(/\s+/g, " ").trim()).join(" | "), undo: [...document.querySelectorAll("#toasts .toast .btn")].map((x) => x.textContent).join() }));
   const undo = () => page.evaluate(() => { const x = [...document.querySelectorAll("#toasts .toast .btn")].find((e) => e.textContent === "Ångra"); if (x) x.click(); return !!x; });
   await press(); const c0 = await st(); ok("Checka in: checked in at once, one line with 'Ångra'", c0.here && c0.undo === "Ångra", c0);
-  await wait(page, 4500); const hit = await undo(); await wait(page, 700); const c1 = await st();
-  ok("Ångra after 5 s: not checked in any more, the server hears it, one calm line", hit && !c1.here && (calls.check_out || []).length === 1 && /Ångrat\. Du är inte incheckad\./.test(c1.toast), { c1, out: calls.check_out });
+  await wait(page, 4500); const asks = () => (calls.live_checkins || []).length, a0 = asks(), hit = await undo(); await wait(page, 700); const c1 = await st();
+  for (let i = 0; i < 30 && asks() === a0; i++) await wait(page, 200); await wait(page, 400); c1.here = c1.here || (await st()).here; c1.asks = asks() - a0;
+  ok("Ångra after 5 s: not checked in any more (also when an old answer of the server comes in after it), the server hears it, one calm line", hit && !c1.here && c1.asks > 0 && (calls.check_out || []).length === 1 && /Ångrat\. Du är inte incheckad\./.test(c1.toast), { c1, out: calls.check_out });
   await wait(page, 6500); ok("… and the group never hears of it", sent.length === 0, sent);
   const t1 = await press(); await wait(page, 7000); const early = sent.length, c2 = await st(); await wait(page, 5500);
   ok("no Ångra: the line stays for 10 s and the group hears of it once, after about 10 s (not at once)", early === 0 && c2.undo === "Ångra" && (pushOn ? sent.length === 1 && sent[0].at - t1 > 8000 && sent[0].bar === "Pitchers" : true), { pushOn, early, sent: sent.map((x) => x.at - t1), c2 });
