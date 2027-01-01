@@ -16,7 +16,8 @@ async function open(browser, vp, o = {}) {
   const { ctx, page } = await ctxFor(browser, vp, {}); const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   // the two answers of this test are given in the page: in WebKit the service worker takes the requests before page.route sees them
   await ctx.addInitScript((ev) => { const f = window.fetch, J = (b) => Promise.resolve(new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } })); window.__sent = [];
-    window.fetch = function (u, o) { const url = String(u && u.url || u); if (ev && /\/rpc\/events_near/.test(url)) return J(ev); if (!/\/rpc\/set_eta/.test(url)) return f.apply(this, arguments);
+    window.fetch = function (u, o) { const url = String(u && u.url || u); if (ev && /\/rpc\/events_near/.test(url)) return J(ev); if (/\/rpc\/cancel_eta/.test(url)) return J({ ok: true }); if (/\/rpc\/group_etas/.test(url)) return J([]);
+      if (!/\/rpc\/set_eta/.test(url)) return f.apply(this, arguments);
       const b = JSON.parse((o && o.body) || "{}"), n = Date.now(); window.__sent.push(b); return J({ ok: true, id: 9, bar_id: b.p_bar_id, bar_name: b.p_bar_name, lat: b.p_lat, lng: b.p_lng, minutes: b.p_minutes, eta_at: new Date(n + b.p_minutes * 60e3).toISOString(), created_at: new Date(n).toISOString(), is_me: true }); }; }, o.events || null);
   await boot(page); await page.waitForFunction(() => window.PNDS && PNDS.barSheet && PNDS._A && PNDS._A() && window.BARSEARCH && window.EVSHEET && window.BARS && BARS.byId("x-la-parma-ludvika"), null, { timeout: 20000 }).catch(() => console.log("app not ready"));
   await calm(page); return { ctx, page, errs };
@@ -53,6 +54,7 @@ async function cards(browser, vp) {
     ok(`"Annan tid" opens the five times (44 px) and closes them again`, open5.length === 5 && open5.every((h) => h >= 44) && shut0.length === 0, { open5, shut0 });
     const min = +/(\d+) min/.exec(c.amber[0])[1]; await page.evaluate(() => document.querySelector('.leaflet-popup [data-bh="eta"]').click()); await page.waitForFunction(() => window.__sent.length > 0, null, { timeout: 5000 }).catch(() => {}); await wait(page, 600); await calm(page); const t = await page.evaluate(() => document.querySelector(".leaflet-popup .pp-act").innerText), sent = await page.evaluate(() => window.__sent); await shot(page, w + "-card-told");
     ok(`one tap tells the group the same minutes as the button says`, sent.length === 1 && sent[0].p_minutes === min && sent[0].p_bar_id === PARMA, sent); ok(`the card answers: when I am there, and no second "På väg" button`, /framme om \d+ min/i.test(t) && !/På väg · \d+ min/.test(t), t);
+    await page.evaluate(() => { const x = [...document.querySelectorAll(".leaflet-popup .eta-x")].filter((e) => e.getClientRects().length)[0]; if (x) x.click(); }); await wait(page, 700); await calm(page); c = await box(page); ok("Avbryt brings the button back", c && /^På väg · \d+ min$/.test(c.amber[0] || ""), c && c.t);
   }
   await both(OPEN); await me(page, AT.far); await card(page, PARMA); c = await box(page); await shot(page, w + "-card-far");
   ok(`${w} 57 km away: the amber button is Visa vägen, no Checka in`, c && c.near === "far" && c.amber.join() === "Visa vägen" && !c.t.some((t) => /^Checka in/.test(t)), c); ok(`${w} 57 km away: 44 px, nothing cut, one amber button`, fine(c), c);
@@ -66,7 +68,7 @@ async function cards(browser, vp) {
     await both(OPEN); await me(page, AT.m140); await card(page, PARMA); const a = await box(page); await me(page, AT.m160);
     const again = await page.evaluate((id) => { const d = document.createElement("div"); d.innerHTML = PNDS._A().barPopup(BARS.byId(id), []); const e = d.querySelector(".pp-act"); return e && e.getAttribute("data-near"); }, PARMA);
     ok("140 m, then 160 m with the card open: the buttons stay", a && a.near === "in" && again === "in", { a: a && a.near, again }); await card(page, PARMA); const b = await box(page); ok("the next card knows the new distance", b && b.near === "out", b && b.near);
-    await both(OPEN); await me(page, AT.out); await page.evaluate(() => { const x = [...document.querySelectorAll(".leaflet-popup .eta-x")].filter((e) => e.getClientRects().length)[0]; if (x) x.click(); }); await card(page, PARMA);
+    await both(OPEN); await me(page, AT.out); await card(page, PARMA);
     await page.evaluate(() => { const b = document.querySelector('.leaflet-popup .bh-low [data-bh="ci"]'); if (b) b.click(); }); await page.waitForFunction(() => document.querySelector(".leaflet-popup .pp-act .ci-out"), null, { timeout: 6000 }).catch(() => {}); await wait(page, 500); await calm(page); const i = await box(page);
     ok(`"Checka in ändå" checks me in: Checka ut + Bjud in hit, no "På väg"`, i && i.t.some((t) => /Checka ut/.test(t)) && i.t.includes("Bjud in hit") && !i.t.some((t) => /På väg|Visa vägen/.test(t)), i && i.t);
   }

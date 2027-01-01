@@ -178,7 +178,7 @@
   function row(h, sub, icon, tag) {
     var b = mk("button", "bs-hit"); b.type = "button"; b.setAttribute("role", "option");
     var t = mk("span", "bs-ic"); t.innerHTML = ic(icon); t.setAttribute("aria-hidden", "true"); b.appendChild(t);
-    var tx = mk("span", "bs-tx"), nm = mk("b", "bs-t", h.title);
+    var tx = mk("span", "bs-tx"), nm = mk("b", "bs-t", h.title); if (h.bar) nm.setAttribute("lang", "sv");   // a name is Swedish, also in the English app (screen readers, the language test)
     tx.appendChild(nm);
     if (sub || tag) {
       var s = mk("small", "bs-s");

@@ -251,7 +251,9 @@ async function openUi(browser, o = {}) {
       await page.goto("https://tunela.github.io/Beer-map/", { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForFunction(() => window.GLBARS && GLBARS.on() && window.BASEMAP && BASEMAP.isMapbox() && window.SYSTEMET && SYSTEMET._stores() && SYSTEMET._gl().sig, null, { timeout: 45000 }).catch(() => console.log("GL / stores not ready"));
       await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
-      await page.evaluate(([w, a, b]) => { OPPET._set(null, { stores: [["Systembolaget", a[0], a[1], w, 0, "Storgatan 1, Testby"], ["Systembolaget", b[0], b[1], w, 0, "Bygatan 2, Testby"]] }); }, [WK, A1, A2]);
+      await page.evaluate(([w, a, b]) => { OPPET._set(null, { stores: [["Systembolaget", a[0], a[1], w, 0, "Storgatan 1, Testby"], ["Systembolaget", b[0], b[1], w, 0, "Bygatan 2, Testby"]] });
+        // lane bars (R10 item 18): a closed shop has no pin, and the test clock is Thursday 20:00: today gets its own hours
+        SYSTEMET.setDeviations([{ date: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()), open: "00:00", close: "23:59" }]); }, [WK, A1, A2]);
       await wait(page, 600);
       await page.evaluate(([ll]) => { __map.closePopup(); __map.setView(ll, 16, { animate: false }); }, [[60.2, 15.35175]]);
       await page.waitForFunction(() => { const g = BASEMAP.mapbox().getMapboxMap(); return g.loaded() && !g.isMoving(); }, null, { timeout: 20000 }).catch(() => {});
