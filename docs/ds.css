@@ -212,6 +212,7 @@ label.fld,label.ev-l{display:block;font:600 var(--ds-fs-14)/var(--ds-lh-14) var(
 html.pn-ts :is(#sheet-body:not(:has(.chat-list)),#intro-body,.sf-card,.mm-card,.pn-prime,#toasts>.toast){zoom:var(--pn-ts,1);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.pn-ts body .leaflet-popup.olnu-sheet .leaflet-popup-content{zoom:var(--pn-ts,1);-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* the bar card; its height stays as in barcard.css */
 html.pn-ts body .leaflet-popup.olnu-sheet.pn-bs7-root:has(.pn-bc) .leaflet-popup-content{max-height:calc(min(72dvh + 25px,100dvh - 135px)/var(--pn-ts,1)) !important}
+html.pn-ts .leaflet-popup.olnu-sheet .pn-bs-act{grid-template-columns:1fr !important}   /* "Checka in" and "Jag är på väg" one below the other: side by side the second one was cut */
 html.pn-ts #sheet-body{min-height:0 !important}   /* js/warm.js remembers heights in screen px */
 html.pn-ts :is(#intro-body,.sf-card){max-height:calc((100vh - 40px)/var(--pn-ts,1))}   /* vh grows with the zoom too: the card would be taller than the screen */
 html.pn-ts #sheet-body :is(small,.top-name){white-space:normal !important}   /* a second line in place of "…" */
