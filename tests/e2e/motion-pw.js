@@ -175,21 +175,25 @@ async function partTap(b) {
 // two fingers, the first one ON a bubble (that is where a person zooms in). Old code: the bubble stays shut until the fingers let go.
 async function partPinch(b) {
   const o = await open(b, { z: 13.2 }), p = o.page, cdp = await o.ctx.newCDPSession(p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
-  const at = await p.evaluate(() => { const s = __map.getSize(), c = []; __map.eachLayer((l) => { if (l.getChildCount && l._group && l._mounted) { const q = __map.latLngToContainerPoint(l.getLatLng()); if (q.x > 90 && q.x < 300 && q.y > 260 && q.y < 560) c.push({ l, n: l.getChildCount(), x: q.x, y: q.y }); } });
-    c.sort((a, b) => b.n - a.n); const f = c[0]; if (!f) return null; window.__g = f.l._group; window.__bub = f.l._icon; window.__n = () => ({ faces: Object.keys(__g._shown).length, bubbles: Object.keys(__g._clusters).length, z: +__map.getZoom().toFixed(2) });
-    const r = f.l._icon.querySelector("*") ? [...f.l._icon.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0] : f.l._icon.getBoundingClientRect(); return { n: f.n, x: r.left + r.width / 2, y: r.top + r.height / 2, h: s.y }; });
+  // the largest bubble with room for the second finger: 60 to 260 px away, on the map the whole way (not on a button, a chip or the dock)
+  const at = await p.evaluate(() => { const c = [], free = (x, y) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(".mapboxgl-canvas-container") && !e.closest(".leaflet-popup")); };
+    window.__cam = []; const g = gm(); ["easeTo", "flyTo", "jumpTo"].forEach((k) => { const f = g[k]; g[k] = function (a) { __cam.push(k + " " + (a && a.zoom != null ? "z " + (a.zoom + 1).toFixed(2) : "") + " " + ((new Error().stack || "").split("\n")[2] || "").replace(/.*\/js\//, "").trim()); return f.apply(this, arguments); }; });
+    __map.eachLayer((l) => { if (!l.getChildCount || !l._group || !l._mounted) return; const r = [...l._icon.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; if (!r) return; const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      for (let a = 0; a < 16; a++) { const dx = Math.cos(a * Math.PI / 8), dy = Math.sin(a * Math.PI / 8); let good = free(x, y); for (let d = 60; good && d <= 260; d += 20) good = free(x + dx * d, y + dy * d); if (good) { c.push({ l, n: l.getChildCount(), x, y, dx, dy }); break; } } });
+    c.sort((a, b) => b.n - a.n); const f = c[0]; if (!f) return null; window.__g = f.l._group; window.__bub = f.l._icon; window.__n = () => ({ faces: Object.keys(__g._shown).length, bubbles: Object.keys(__g._clusters).length, z: +__map.getZoom().toFixed(2) }); return { n: f.n, x: f.x, y: f.y, dx: f.dx, dy: f.dy }; });
   if (!at) { ok("a bubble to pinch", false, at); return o.ctx.close(); }
-  const n = () => p.evaluate(() => __n()), d0 = 60, far = (d) => [[at.x, at.y], [at.x, at.y + d]], a = await n(), seen = [];
-  await touch("touchStart", [far(d0)[0]]); await touch("touchStart", far(d0)); const on = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && __bub.contains(e)); }, [at.x, at.y]);
+  const n = () => p.evaluate(() => __n()), far = (d) => [[at.x, at.y], [at.x + at.dx * d, at.y + at.dy * d]], a = await n(), seen = [], rest = () => p.waitForFunction(() => !gm().isMoving() && !document.querySelector(".mbx-out,.mbx-join"), null, { timeout: 5000 }).catch(() => {});
+  await touch("touchStart", [far(60)[0]]); await touch("touchStart", far(60)); const on = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && __bub.contains(e)); }, [at.x, at.y]);
   for (let d = 80; d <= 260; d += 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); seen.push(await n()); }
   const last = seen[seen.length - 1], first = seen.find((q) => q.faces > a.faces), late = first && seen.slice(seen.indexOf(first) + 1), gone = await p.evaluate(() => ({ inPage: __bub.isConnected, hidden: __bub.style.visibility }));
   ok("two fingers on a bubble: faces come out while the fingers still move (was: when they let go)", on && !!first, { on, n: at.n, a, seen });
   ok("and the map follows the fingers to the last move, also after the bubble under the finger is gone", !!late && late.length > 2 && late.every((q, i) => !i || q.z > late[i - 1].z) && last.z - a.z > 1.5, { last, gone });
-  await touch("touchEnd", []); await p.waitForTimeout(900); const e = await p.evaluate(() => ({ ...__n(), old: __bub.isConnected, left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
+  await touch("touchEnd", []); await p.waitForTimeout(600); await rest(); const e = await p.evaluate(() => ({ ...__n(), old: __bub.isConnected, left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
   ok("fingers up: the same faces stay, nothing of the old bubble is left in the page", e.faces >= last.faces && !e.old && e.left === 0, e);
-  const out = []; await touch("touchStart", [far(260)[0]]); await touch("touchStart", far(260)); for (let d = 245; d >= 60; d -= 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); out.push(await p.evaluate(() => ({ ...__n(), go: document.querySelectorAll(".mbx-join").length }))); }
-  const back = out[out.length - 1]; await touch("touchEnd", []); await p.waitForTimeout(900); const end = await p.evaluate(() => ({ ...__n(), left: document.querySelectorAll(".mbx-out,.mbx-join").length }));
-  ok("fingers together: the faces go into the bubbles while the fingers still move, and no copy stays", back.faces < e.faces && back.bubbles >= 1 && out.some((q) => q.go > 0) && end.left === 0, { e, back, end, go: out.map((q) => q.go) });
+  const out = []; await p.evaluate(() => { __cam.length = 0; }); await touch("touchStart", [far(260)[0]]); await touch("touchStart", far(260)); for (let d = 245; d >= 60; d -= 15) { await touch("touchMove", far(d)); await p.waitForTimeout(60); out.push(await p.evaluate(() => ({ ...__n(), go: document.querySelectorAll(".mbx-join").length }))); }
+  const back = out[out.length - 1]; await touch("touchEnd", []); await p.waitForTimeout(600); await rest(); const end = await p.evaluate(() => ({ ...__n(), left: document.querySelectorAll(".mbx-out,.mbx-join").length, cam: __cam.slice(0, 6) }));
+  ok("fingers together: the faces go into the bubbles while the fingers still move, and no copy stays", back.faces < e.faces && back.bubbles >= 1 && out.some((q) => q.go > 0) && end.left === 0, { at, e, back, end, go: out.map((q) => q.go) });
+  ok("and the map stays where the fingers left it", end.z <= back.z + 0.05 && end.z > back.z - 0.6, { back, end });
   ok("pinch: no page error", o.errs.length === 0, o.errs); await o.ctx.close();
 }
 

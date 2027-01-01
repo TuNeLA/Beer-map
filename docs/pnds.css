@@ -837,8 +837,8 @@ body.chief-on.sk-on .fm-banner,body.sk-on.chief-on .hf-banner{bottom:calc(var(--
 .pn-seg-anim>:is([aria-selected="true"],.on,.active,[aria-pressed="true"],[aria-checked="true"]){background:transparent !important;box-shadow:none !important}
 /* the bar card comes up as ONE piece (1 Jan 2027: only the inner box moved, its round X hung in the air over the map). `translate`, because the
    frame holds transform:none !important; time and curve = the map under it (js/app-pins.js openBar) */
-.leaflet-popup.olnu-sheet{animation:pnCardIn var(--m-6) var(--e-in) backwards !important}
-@keyframes pnCardIn{from{translate:0 100%}}
+.leaflet-popup.olnu-sheet:not([data-pn-reopen]){animation:pnCardSheetIn var(--m-6) var(--e-in) backwards !important}   /* not when a redraw puts the open card back (mapfix I-109) */
+@keyframes pnCardSheetIn{from{translate:0 100%}}
 .bf-sh{background:#1a2338 !important;animation:pnBreath 1.1s var(--e-io) infinite alternate !important}
 .ph-frame.loading{background:var(--night-3,#1f2a44) !important;animation:pnBreath 1.1s var(--e-io) infinite alternate !important}
 @keyframes pnBreath{from{opacity:.55}to{opacity:1}}
