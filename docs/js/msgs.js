@@ -100,7 +100,7 @@
      their own each. js/skal.js and js/film.js build the row as before (text button, time, button, cross) and call sign(row, icon, icon of the button). */
   function bare(s) { return String(s || "").replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim(); }
   function sign(row, pic, act, grp) {   // grp: the title "Skåltimmen! 3 min – visa var ni är" is two lines: the words after the dash stand under it with the name of the group
-    var I = window.PNI, ic = function (n) { return I && I.has(n) ? I.svg(n) : ""; };
+    var I = window.PNI, ic = function (n) { return n && I && I.has(n) ? I.svg(n) : ""; };
     var t = row.firstElementChild, b = t && t.querySelector("b"), x = row.lastElementChild, go = x && x.previousElementSibling, cd = row.querySelector("[data-skcd]"), d = D.createElement("i"), w;
     if (!b || !go || go === t) return;
     row.classList.add("msg-sign"); t.classList.add("sg-t"); go.classList.add("btn", "btn-amber", "sg-go"); x.classList.add("sg-x");
@@ -150,9 +150,9 @@
     for (var x = l + 4; x < r + COL - 4; x += COL) {
       var e = under(box, Math.min(x, r - 4), y); if (!e || e.id === "backdrop" || e.id === "sheet") continue;
       var m = e.closest("#map"), p = m && e.closest(".olnu-sheet,.leaflet-popup,.mapboxgl-popup"); if (m && !p) continue;   // the map itself: a pin under a message is fine
-      var b = e.closest(CTRL);
-      if (b && !b.disabled) o.c++;
-      else if (getComputedStyle(e).cursor === "pointer" && !e.closest(".chat-list")) o.s++;   // the lines of a chat are text here: the message stands over the oldest ones
+      var b = e.closest(CTRL), chat = e.closest(".chat-list");   // the lines and the faces of a chat are text here: the message stands over the oldest ones, not in the middle
+      if (b && !b.disabled && !(chat && e.closest(".av-pic"))) o.c++;
+      else if (!chat && getComputedStyle(e).cursor === "pointer") o.s++;
       else if (/^(IMG|CANVAS|VIDEO|svg|path)$/.test(e.tagName) || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.nodeValue.trim(); })) o.t++;
     }
     return o;
