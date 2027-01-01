@@ -271,9 +271,19 @@
     if (d <= 60000) return L("🍻 Nu: ", "🍻 Now: ") + nm;
     return "⏳ " + untilText(d) + L(" till ", " to ") + nm;
   }
-  function chipKey() { var x = nextInvite(); return x ? x.id + ":" + chipText(x) + ":" + (Date.parse(x.starts_at) - Date.now() < 3600e3) : ""; }
+  // lane chat F8 (R5 part 4): a friend's question for tonight that I have not answered stays as the ONE chip until I answer or it is over.
+  // Before: a line for 10 s, then only an envelope at the bar and a number on Grupper. At 10 drinks the taxi chip comes first (app-hud.js).
+  function asked() {
+    var now = Date.now(), n = U.ls.getJSON("olnu.night", null);
+    if (n && n.expires > now && n.count >= 10) return null;
+    return INV.filter(function (x) { var d = Date.parse(x.starts_at) - now; return x.live && x.status === "open" && !x.mine && x.my_answer === "none" && d > -3600e3 && d < 18 * 3600e3; })
+      .sort(function (a, b) { return Date.parse(a.starts_at) - Date.parse(b.starts_at); })[0] || null;
+  }
+  function chipKey() { var q = asked(), x = nextInvite(); return (q ? "q" + q.id : "") + (x ? x.id + ":" + chipText(x) + ":" + (Date.parse(x.starts_at) - Date.now() < 3600e3) : ""); }
   function chipHTML() {
-    var x = nextInvite(); if (!x) return "";
+    var q = asked(), x = nextInvite();
+    if (q) return '<button type="button" class="hx-chip inv-chip inv-q hx-urgent" data-hx="inv" data-inv="' + esc(String(q.id)) + '">' + saIc("calendar", "pi-lead") + esc(L("Svara ", "Answer ") + (String(q.creator_name || "").split(" ")[0] || L("din kompis", "your friend")) + " · " + hhmm(q.starts_at)) + "</button>";
+    if (!x) return "";
     var urgent = Date.parse(x.starts_at) - Date.now() <= 3600e3;
     return '<button type="button" class="hx-chip inv-chip' + (urgent ? " hx-urgent" : "") + '" data-hx="inv" data-inv="' + esc(String(x.id)) + '">' + esc(chipText(x)) + "</button>";
   }

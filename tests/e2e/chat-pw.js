@@ -211,8 +211,9 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
 
     await sect("small", async () => {
       const S = makeServer(), { ctx, page, errs } = await open(browser, S, { rally: true });
-      await page.waitForSelector('#rally [data-ans="no"]', { timeout: 15000 }); await noToasts(page);
-      await page.click('#rally [data-ans="no"]'); await wait(page, 900);
+      const ral = await until(page, () => !!document.querySelector('#rally [data-ans="no"]'), null, 15000); await noToasts(page);
+      if (!ral) console.log("     no call-out banner:", await page.evaluate(() => [window.RALLY && window.RALLY.list().length, document.getElementById("rally").outerHTML.slice(0, 300)]), S.calls.map((c) => c[0]).filter((c) => /rall/.test(c)));
+      await page.evaluate(() => { const b = document.querySelector('#rally [data-ans="no"]'); if (b) b.click(); }); await wait(page, 900);
       const T = await text(page, "#toasts"); ok("small: no to a call-out = a warm no, nobody is a deserter", /vi ses nästa gång/i.test(T || "") && !/desert/i.test(T || ""), T);
       await pic(page, "07-kan-inte"); await noToasts(page);
       await grupper(page); await groupPage(page); await page.evaluate(() => document.querySelector(".gpg-plus").click()); await wait(page, 900);
@@ -230,16 +231,22 @@ const sect = async (k, fn) => { if (!want(k)) return; try { await fn(); } catch 
       const S = makeServer(), at = new Date(Date.now() + 120 * 60e3).toISOString();
       S.invites = [{ id: 9, title: "\u{1F37A} Pitchers", kind: "beer", bar_id: "n3472634175", place: "Pitchers", lat: 60.14997, lng: 15.18679, starts_at: at, ends_at: new Date(Date.now() + 9 * 36e5).toISOString(), group_name: "Ludvika Lager",
         creator_name: "Oskar", mine: false, my_answer: "none", yes: 2, maybe: 1, no: 0, none: 1, n: 4, live: true, status: "open", can_add: true, reminded: true }];
-      const { ctx, page, errs } = await open(browser, S); await grupper(page); await groupPage(page); await wait(page, 700);
-      const P = await page.evaluate(() => { const c = document.querySelector(".gpg-plan"), n = document.querySelector(".gpg-now"), q = document.querySelector(".gpg-chat"); if (!c) return null; const r = (e) => e.getBoundingClientRect(); return { t: c.querySelector(".gpl-h").textContent, top: r(c).top >= r(n).bottom && r(c).bottom <= r(q).top, h: [...c.querySelectorAll("button")].map((b) => Math.round(r(b).height)), send: c.querySelector(".gpl-s").textContent.trim(), w: [...c.querySelectorAll(".gpl-a button")].every((b) => b.scrollWidth <= b.clientWidth + 1) }; });
-      ok("plan: the plan of tonight stands on the group page, between who is out and the chat", !!P && /Pitchers.*ikväll 22:00 · om 2 tim.*2 kommer, 1 kanske/.test(P.t) && P.top && P.w, P);
+      const { ctx, page, errs } = await open(browser, S);
+      await until(page, () => !!document.querySelector(".inv-chip"), null, 9000); await wait(page, 300);
+      const Q = await page.evaluate(() => { const c = document.querySelector(".inv-chip"); if (!c) return null; const r = c.getBoundingClientRect(); return { t: c.textContent.trim(), h: Math.round(r.height), right: Math.round(r.right), rail: Math.round(document.querySelector(".map-rail, .pn-rail, #btn-ghost") ? document.querySelector(".map-rail, .pn-rail, #btn-ghost").getBoundingClientRect().left : 340) }; });
+      ok("plan: a friend's question for tonight stays on the map until I answer (before: a line for 10 s)", !!Q && /^Svara Oskar · 22:\d\d$/.test(Q.t) && Q.h >= 44 && Q.right <= Math.max(330, Q.rail), Q);
+      await noToasts(page); await pic(page, "12-fragan");
+      await grupper(page); await groupPage(page); await wait(page, 700);
+      const P = await page.evaluate(() => { const c = document.querySelector(".gpg-plan"), n = document.querySelector(".gpg-now"), q = document.querySelector(".gpg-chat"); if (!c) return null; const r = (e) => e.getBoundingClientRect(); return { t: c.querySelector(".gpl-h").textContent, top: r(c).top >= r(n).bottom && r(c).bottom <= r(q).top, h: [...c.querySelectorAll("button")].map((b) => Math.round(r(b).height)), send: c.querySelector(".gpl-i,.gpl-s").getAttribute("aria-label") || c.querySelector(".gpl-s").textContent.trim(), w: [...c.querySelectorAll(".gpl-ask button,.gpl-a button")].every((b) => b.scrollWidth <= b.clientWidth + 1) }; });
+      ok("plan: the plan of tonight stands on the group page, between who is out and the chat", !!P && /Pitchers.*ikväll 22:\d\d · om 2 tim.*2 kommer, 1 kanske/.test(P.t) && P.top && P.w, P);
       ok("plan: every button is at least 44 px high", !!P && P.h.every((x) => x >= 44), P && P.h);
       await pic(page, "10-planen");
-      await page.evaluate(() => { const b = document.querySelector('.gpl-a [data-a="yes"]'); if (b) b.click(); }); await wait(page, 500);
+      await page.evaluate(() => { const b = document.querySelector('.gpg-plan [data-a="yes"]'); if (b) b.click(); }); await wait(page, 500);
       ok('plan: "Jag kommer" is saved there, the others see it', (S.calls.find((c) => c[0] === "invite_answer") || [0, {}])[1].p_answer === "yes" && S.fns.some((f) => f.event === "invite_yes") && /3 kommer/.test(await text(page, ".gpl-w") || ""), await text(page, ".gpg-plan"));
+      await pic(page, "11-planen-svarat");
       await page.evaluate(() => { const b = document.querySelector(".gpl-s"); if (b) b.click(); }); await wait(page, 300);
       const sh = await page.evaluate(() => window.__shares);
-      ok("plan: ONE tap on the group page opens the phone's share list (the 2nd tap is Messenger or Snap) with the link that works without the app", sh.length === 1 && /ABC234/.test(sh[0].url) && /Pitchers, ikväll 22:00\. Kommer du\?/.test(sh[0].text), sh);
+      ok("plan: ONE tap on the group page opens the phone's share list (the 2nd tap is Messenger or Snap) with the link that works without the app", sh.length === 1 && /ABC234/.test(sh[0].url) && /Pitchers, ikväll 22:\d\d\. Kommer du\?/.test(sh[0].text), sh);
       await page.evaluate(() => { delete navigator.share; Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); window.__cp = []; Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__cp.push(t); return Promise.resolve(); } }, configurable: true }); document.querySelector(".gpl-s").click(); }); await wait(page, 500);
       ok("plan: no share list on the device = the link is copied, and the app says it", /Länken är kopierad/.test(await text(page, "#toasts") || ""), await text(page, "#toasts"));
       await page.evaluate(() => document.querySelector(".gpl-h").click()); await wait(page, 900);

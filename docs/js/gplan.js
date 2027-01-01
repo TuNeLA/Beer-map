@@ -71,15 +71,18 @@
     if (!box) { box = h("section", { class: "gpg-plan", "aria-label": L("Gruppens plan", "The group's plan") }); wrap.appendChild(box); }
     var tok = box.__tok && box.__id === x.id ? box.__tok : ""; box.setAttribute("data-k", key); box.__id = x.id; box.textContent = "";
     var bar = x.bar_id && W.BARS && W.BARS.byId ? W.BARS.byId(x.bar_id) : null, place = (bar && bar.name) || x.place || "", t = title(x);
-    box.appendChild(h("button", { type: "button", class: "gpl-h", "aria-label": t + ", " + when(x) + ", " + who(x) + L(". Visa planen", ". Show the plan"), onclick: function () { W.INVITE.open(x.id); } }, [
+    // I have not answered: "Jag kommer" is the one big button and sending is the round button in the corner. Then the other way round.
+    var asks = !x.mine && !/^(yes|maybe|no)$/.test(x.my_answer), words = L("Skicka i Messenger, Snap …", "Send in Messenger, Snap …");
+    var b = h("button", { type: "button", class: asks ? "gpl-i" : "btn gpl-s", "aria-label": asks ? words : null, html: ic("share") + (asks ? "" : "<span>" + words + "</span>"), onclick: function () { share(x, b); } });
+    b.__tok = tok;
+    box.appendChild(h("div", { class: "gpl-top" }, [h("button", { type: "button", class: "gpl-h", "aria-label": t + ", " + when(x) + ", " + who(x) + L(". Visa planen", ". Show the plan"), onclick: function () { W.INVITE.open(x.id); } }, [
       h("span", { class: "pn-gp-ti pn-acc-live", "aria-hidden": "true", html: ic("calendar") }),
       h("span", { class: "gpl-t" }, [h("b", { text: t }), h("small", { text: when(x) + " · " + left(x) + (place && t.toLowerCase().indexOf(place.toLowerCase()) < 0 ? " · " + place : "") }), h("small", { class: "gpl-w", text: who(x) })]),
-      h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]));
-    if (!x.mine) box.appendChild(h("div", { class: "ds-seg gpl-a", role: "radiogroup", "aria-label": L("Kommer du?", "Are you coming?") }, [["yes", L("Jag kommer", "I'm coming")], ["maybe", L("Kanske", "Maybe")], ["no", L("Kan inte", "Can't")]].map(function (a) {
-      return h("button", { type: "button", role: "radio", "data-a": a[0], "aria-checked": String(x.my_answer === a[0]), text: a[1], onclick: function () { answer(wrap, x, a[0]); } });
+      asks ? null : h("span", { class: "pn-gp-chev", "aria-hidden": "true", html: ic("chev-right") })]), asks ? b : null]));
+    if (!x.mine) box.appendChild(h("div", { class: asks ? "gpl-ask" : "ds-seg gpl-a", role: "radiogroup", "aria-label": L("Kommer du?", "Are you coming?") }, [["yes", L("Jag kommer", "I'm coming")], ["maybe", L("Kanske", "Maybe")], ["no", L("Kan inte", "Can't")]].map(function (a) {
+      return h("button", { type: "button", role: "radio", class: asks ? "btn" + (a[0] === "yes" ? " btn-amber" : "") : null, "data-a": a[0], "aria-checked": String(x.my_answer === a[0]), text: a[1], onclick: function () { answer(wrap, x, a[0]); } });
     })));
-    var b = h("button", { type: "button", class: "btn gpl-s", html: ic("share") + "<span>" + L("Skicka i Messenger, Snap …", "Send in Messenger, Snap …") + "</span>", onclick: function () { share(x, b); } });
-    b.__tok = tok; box.appendChild(b);
+    if (!asks) box.appendChild(b);
     if (!tok) W.EVLINK.prep(x.id).then(function (y) { b.__tok = box.__tok = y; if (!y) b.hidden = true; });   // an old server has no plan link
   }
   function paint(wrap) { var g = wrap.__g; if (g && !g.evg && !g.ev) draw(wrap, pick(W.INVITE && W.INVITE._list ? W.INVITE._list() : [], g.name, Date.now())); }

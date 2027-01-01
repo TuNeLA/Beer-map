@@ -91,6 +91,7 @@
   function askAll(max, age) {
     if (!on() || document.hidden) return;
     myGroups().then(function (gs) {
+      if (gs.length) Object.keys(G).forEach(function (k) { if (!gs.some(function (x) { return String(x.id) === k; })) delete G[k]; });   // a group that I have left
       byUse(gs).slice(0, max).forEach(function (x) { var id = String(x.id), g = G[id]; if ((!g || Date.now() - g.at > age) && !isOpen(id)) ask(id); });
     });
   }
@@ -178,7 +179,7 @@
     if (li) {
       var at = li.previousElementSibling && li.previousElementSibling.classList.contains("ux-day") ? li.previousElementSibling : li;
       st.list.insertBefore(st.line = newLine(), at);
-      var top = st.line.getBoundingClientRect().top - st.list.getBoundingClientRect().top + st.list.scrollTop - 12;
+      var top = st.line.getBoundingClientRect().top - st.list.getBoundingClientRect().top + st.list.scrollTop - 4;
       if (st.list.scrollHeight - top > st.list.clientHeight) { st.ctx.unstick(); st.list.scrollTop = top; }   // they do not fit: start at the first new one
     }
     look(st);
@@ -188,6 +189,7 @@
     var rs = rowsOf(list), end = list.getBoundingClientRect().bottom - 8, id = 0;
     for (var i = rs.length - 1; i >= 0 && !id; i--) if (rs[i].getBoundingClientRect().top < end) id = idOf(rs[i]);
     st.max = Math.max(st.max, id);
+    if (st.line && rs.some(function (x) { return x.classList.contains("me") && st.line.compareDocumentPosition(x) & 4; })) { st.line.remove(); st.line = null; }   // I have answered: nothing above is new any more
     if (!st.g.dm && !st.g.ev) { if (G[st.gid]) { G[st.gid].n = 0; G[st.gid].at = Date.now(); } mark(st.gid, st.max); }
     var below = rs.filter(function (x) { return idOf(x) > st.max && !x.classList.contains("me"); }).length;
     downButton(st, below, list.scrollHeight - list.scrollTop - list.clientHeight > 240 || below > 0);

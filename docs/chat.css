@@ -4,7 +4,7 @@
 
 /* ---------- links ---------- */
 .cl-off{display:none}   /* the exact text of the server stays in the page (live.js, beerlib.js … read it), the eye does not see it */
-.cl-a{color:var(--ds-blue-t);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;padding-block:11px;overflow-wrap:anywhere}   /* 22 px line + 2 x 11 = a 44 px target, the line height stays */
+.cl-a{color:var(--ds-blue-t);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;padding-block:12px;overflow-wrap:anywhere}   /* the line (21 px) + 2 x 12 = a 44 px target, the line height stays */
 .cl-av::after{content:attr(data-t)}
 .cl-a:focus-visible{outline:2px solid var(--ds-amber-t);outline-offset:-8px;border-radius:var(--r-sm)}
 
@@ -29,10 +29,12 @@
 #sheet-body .cl-x{flex:none;display:grid;place-items:center;width:44px;height:52px;padding:0;border:0;background:none;color:var(--ds-text-2);cursor:pointer}
 .cl-x .pi{width:20px;height:20px}
 
+.chat-input[data-left]::before{content:attr(data-left);position:absolute;right:56px;top:-14px;padding:0 var(--sp-2);border-radius:var(--r-pill);background:var(--ds-sheet);color:var(--ds-amber-t);font:600 var(--fs-12)/18px var(--ds-sans);pointer-events:none}
+
 /* ---------- the menu of a line: "Svara" and "Citat" first, then "Anmäl" and "Blockera" ---------- */
 .chat-list .cm-picker .cmx-acts.cl-acts{order:5}
 .chat-list .cm-picker .cl-acts>.cm-pick.gg-pickq{flex:1 1 0;min-width:0;height:auto;min-height:44px;margin:0;border:0;border-radius:var(--r-pill);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-14)/20px var(--ds-sans)}
-.chat-list .cm-picker .cl-ans{color:var(--ds-amber-t)}
+.chat-list .cm-picker .cmx-acts .cmx-act.cl-ans{color:var(--ds-amber-t)}
 
 /* ---------- swipe a line to the right = answer ---------- */
 .chat-list>.chat-msg[data-mid]{touch-action:pan-y}
@@ -48,6 +50,7 @@
 .cn-row.cn-has .gname{display:flex;align-items:center}
 .cn-row .gname>.cn-nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cn-tabn{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:var(--r-sm);background:var(--ds-red);color:var(--ds-text);font:700 var(--fs-12)/18px var(--ds-sans);vertical-align:1px}
+.inv-tabs .cn-tabn{margin-left:-2px}   /* the tab has its own gap */
 .cn-tabn[hidden]{display:none}
 .cn-say{margin-top:var(--sp-0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-muted);font:400 var(--fs-14)/20px var(--ds-sans)}
 .cn-say b{font-weight:400 !important}
@@ -71,12 +74,18 @@
 /* ---------- the plan of tonight on the group page (js/gplan.js) ---------- */
 .gpg-plan{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4) var(--sp-4);border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card)}
 #sheet .gitem:not(.gcard)>div.gp.gpg[data-gv="home"]>.gpg-plan{order:-2 !important;grid-column:1 / -1;margin:0 !important}
-#sheet .gpl-h{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:56px;padding:0;border:0;background:none;color:var(--ds-text);text-align:left;font:400 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
+#sheet .gpl-top{display:flex;align-items:center;gap:var(--sp-2)}
+#sheet .gpl-h{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:var(--sp-3);min-height:56px;padding:0;border:0;background:none;color:var(--ds-text);text-align:left;font:400 var(--fs-16)/22px var(--ds-sans);cursor:pointer}
 .gpl-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .gpl-t>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gpl-t>b{font-weight:600}
 .gpl-t>small{font:400 var(--fs-14)/20px var(--ds-sans);color:var(--ds-text-2)}
 .gpl-t>.gpl-w{color:var(--ds-green-t)}
 #sheet .gpl-s{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:48px;margin:0;border:0;border-radius:var(--r-md);background:var(--ds-raised);color:var(--ds-text);font:600 var(--fs-16)/22px var(--ds-sans)}
-#sheet .gpl-s[hidden]{display:none}
-.gpl-s .pi{width:20px;height:20px;color:var(--ds-amber-t)}
+#sheet .gpl-i{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--ds-raised);color:var(--ds-amber-t);cursor:pointer}
+#sheet .gpl-s[hidden],#sheet .gpl-i[hidden]{display:none}
+.gpl-s .pi,.gpl-i .pi{width:20px;height:20px;color:var(--ds-amber-t)}
+#sheet .gpl-ask{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
+#sheet .gpl-ask>.btn{width:auto;min-width:0;min-height:48px;margin:0;border-radius:var(--r-md);font:600 var(--fs-16)/22px var(--ds-sans)}
+#sheet .gpl-ask>.btn:not(.btn-amber){border:0;background:var(--ds-raised);color:var(--ds-text)}
+#sheet .gpl-ask>.btn-amber{grid-column:1 / -1}

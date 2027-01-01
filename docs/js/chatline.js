@@ -151,6 +151,11 @@
     st.inp.focus({ preventScroll: true });   // in the tap itself: the iPhone opens the keyboard only then
     return true;
   }
+  // the server takes 140 signs (group_msgs_body_check): the last 20 are counted down, so the field does not just stop
+  function left(st) {
+    var n = st.inp.maxLength - st.inp.value.length;
+    if (n <= 20) st.row.setAttribute("data-left", n + L(" tecken kvar", " left")); else st.row.removeAttribute("data-left");
+  }
   function clear(st) {
     if (!st || !st.to) return;
     var low = atEnd(st.list);
@@ -207,12 +212,13 @@
   // social.js openChat: one open chat
   function chat(g, ctx) {
     var row = ctx.input, st = cur = { g: g, list: ctx.list, row: row, inp: row && row.querySelector("#chat-inp"), to: 0, bar: null, alive: ctx.alive };
-    swipe(st);
+    if (!st.inp) return st;
+    swipe(st); ["input", "change", "blur", "focus"].forEach(function (ev) { st.inp.addEventListener(ev, function () { left(st); }); });
     new MutationObserver(function () {   // the old line can be drawn after its answer (the cached page first, older lines later)
       [].forEach.call(st.list.querySelectorAll(".cl-q.cl-gone"), function (b) { if (findLi(st.list, b.getAttribute("data-to"))) paintQuote(b, st.list); });
     }).observe(st.list, { childList: true });
     return st;
   }
 
-  PN.chatline = { enc: enc, dec: dec, plain: plain, parts: parts, inApp: inApp, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); } };
+  PN.chatline = { enc: enc, dec: dec, plain: plain, parts: parts, inApp: inApp, fill: fill, quote: quote, jump: jump, chat: chat, menu: menu, out: out, sent: function () { clear(cur); var st = cur; if (st && st.inp) setTimeout(function () { left(st); }, 90); } };
 })();

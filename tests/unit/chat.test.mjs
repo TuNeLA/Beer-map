@@ -113,12 +113,22 @@ test("new = lines of others after the last line I saw; my own line means that I 
   assert.deepEqual(ids([line(1), line(2), line(3, true)], 0), []);
   assert.deepEqual(ids([line(4, false, "\u2063Lisa gick med")], 0), []);
 });
-async function polled(rowsBy, ls) {
+async function polled(rowsBy, ls, push) {
   const t = newLines(ls), asked = [];
   const A = { LIVE: true, authed: () => true, toast: () => {}, rpc: (fn, p) => { asked.push([fn, p]); return Promise.resolve({ data: fn === "my_groups" ? Object.keys(rowsBy).map((id) => ({ id, name: id })) : rowsBy[p.p_group_id].filter((m) => m.id > p.p_after_id) }); } };
-  t.C.init ? t.C.init(A) : 0; t.w.CHATNEW.onPoll(); await new Promise((r) => setTimeout(r, 20));
-  return Object.assign(t, { asked });
+  const offers = []; t.w.PN.popq = { offer: (o) => offers.push(o) }; t.w.Notification = { permission: push ? "granted" : "default" };
+  t.C.init(A); t.w.CHATNEW.onPoll(); await new Promise((r) => setTimeout(r, 20));
+  return Object.assign(t, { asked, offers });
 }
+test("one calm line on the map: only for a fresh line, and never when the phone itself shows chat lines (push) or I turned them off", async () => {
+  const rows = { g1: [line(5), line(6)] }, seen = { "olnu.chSeen": JSON.stringify({ u: "aaaaaaaa", s: { g1: 5 } }) };
+  const a = await polled(rows, seen); assert.equal(a.offers.length, 1); assert.equal(a.offers[0].prio, "social", "it waits for the calm map like every other line (popq.js)");
+  a.C.mark("g1", 6); assert.equal(a.offers[0].show(), false, "read in the meantime = it does not show");
+  assert.equal((await polled(rows, seen, true)).offers.length, 0, "push is on");
+  assert.equal((await polled(rows, Object.assign({ "olnu.pushPrefs": JSON.stringify({ off: ["chat"] }) }, seen))).offers.length, 0, "chat notices are off");
+  assert.equal((await polled({ g1: [line(5), Object.assign(line(6), { created_at: new Date(Date.now() - 11 * 6e4).toISOString() })] }, seen)).offers.length, 0, "older than 10 minutes");
+  assert.equal((await polled(rows)).offers.length, 0, "the first time");
+});
 test("the first time for a group nothing is new; later lines count; the mark is stored without any text", async () => {
   const a = await polled({ g1: [line(5), line(6)] });
   assert.equal(a.C.total(), 0); assert.equal(JSON.parse(a.store["olnu.chSeen"]).s.g1, 6); assert.doesNotMatch(a.store["olnu.chSeen"], /rad|Oskar/);
