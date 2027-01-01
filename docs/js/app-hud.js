@@ -75,6 +75,7 @@
       try { if (window.EXTRAS && window.EXTRAS.otherTonight) oc = Math.max(oc, window.EXTRAS.otherTonight() | 0); } catch (e) {}
       if (!mine) n += oc;
     }
+    if (window.DRINKS) n += window.DRINKS.held();   // a cider, wine … of the last 5 s (it can still be undone): a poll must not take the number back
     // Design pass 2: ONE compact "Ikväll" pill ("🍺 6 Nu brinner byn ▾"). Tap = small panel with all HUD chips.
     // Closed, only the most urgent chip (🚑 a friend at 10+, or 🚕 Taxi at 10+) shows next to the pill.
     var st = $("my-streak"), head = "";

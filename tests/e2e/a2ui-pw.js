@@ -204,6 +204,7 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
   {
     const { ctx, page } = await open(browser, { width: 390, height: 844 });
     await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 1500);
+    await page.evaluate(() => { const m = document.querySelector(".dk-more"); if (m) m.click(); }); await wait(page, 200);   // lane drinks: six kinds stand behind "Fler"
     const d = await page.evaluate(async () => {
       const bs = [...document.querySelectorAll(".kind-btn[data-kind]")];
       const kinds = bs.map((b) => b.getAttribute("data-kind"));
@@ -227,7 +228,7 @@ const fire = (page, msg, o) => page.evaluate(([m, o]) => { PN.popq._reset(); PN.
       }
       return { kinds, sizes, emoji, minD, pair, html: new Set(svgs.map((s) => s && s.innerHTML)).size };
     });
-    ok(d.kinds.length === 9, "Sidospår shows 9 kinds", d.kinds);
+    ok(d.kinds.length === 9, "Annan dryck shows 9 kinds", d.kinds);
     ok(d.sizes.every((s) => s === 28), "each icon 28 px", d.sizes);
     ok(!d.emoji && d.html === 9, "own PNI icons, no emoji, 9 different drawings", [d.emoji, d.html]);
     ok(d.minD >= 0.3, "icons clearly different at 28 px (min pixel difference)", [d.minD, d.pair]);

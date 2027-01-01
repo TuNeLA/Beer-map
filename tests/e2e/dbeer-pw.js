@@ -223,21 +223,21 @@ const timer = (page) => page.evaluate(() => {
       for (const [left, re, name] of [[598000, /^9:5\d$/, "9:59 (empty glass)"], [30000, /^0:[23]\d$/, "0:30 (full glass)"]]) {
         await cooldownAt(page, left); await wait(page, 200);
         const t = await timer(page);
-        ok("wait " + name + ": only the time in the button (no 'Nästa öl', no sub line)", re.test(t.label) && t.text === t.label && !/Nästa|Next/i.test(t.text + t.aria) && !t.subShown && t.cd && t.dis, t);
+        ok("wait " + name + ": only the time in the button (no 'Nästa öl', no sub line)", re.test(t.label) && t.text === t.label && !/Nästa|Next/i.test(t.text + t.aria) && !t.subShown && t.cd && !t.dis, t);   // lane drinks 1 Jan 2027: not disabled any more, a tap has an answer (js/waterglass.js)
         ok("wait " + name + ": no box around the time (no background, no border)", t.box === false, t);
         ok("wait " + name + ": in the middle of the glass, display font, ≥ 28 px, same width for every figure", t.mid && t.inside && /Black Ops One/.test(t.font) && t.size >= 28 && t.cells.length === 3 && new Set(t.cells).size === 1, t);
         ok("wait " + name + ": cream figures with a dark outline ≥ 4.5:1 (reads on the empty and on the filled glass)", t.strokeW >= 4 && /stroke/.test(t.paint) && contrast(t.color, t.stroke) >= 4.5, { c: contrast(t.color, t.stroke), w: t.strokeW, paint: t.paint, fill: t.fill });
         ok("wait " + name + ": aria-label 'Paus, m:ss kvar'", /^Paus, \d:\d\d kvar$/.test(t.aria), t.aria);
       }
       const f = await page.evaluate(() => document.getElementById("btn-beer").style.getPropertyValue("--fill"));
-      ok("wait: the glass still fills (near full at 0:30)", parseFloat(f) > 80, f);
+      ok("wait: the glass stands still: my drink, not the next one (62 % at 0:30 too; lane drinks, R6 6A)", parseFloat(f) === 62, f);
       await cooldownAt(page, 600000 + 5000); await wait(page, 200);
       const long = await timer(page);
       ok("wait 10:0x: five figures still fit inside the button", /^10:0\d$/.test(long.label) && long.inside, long);
-      // the wait ends → ÖL! is back with the ready effect
+      // the wait ends → ÖL! is back, in silence (lane drinks, R6 6A: the foam over the rim said "your next beer is ready")
       await page.evaluate(() => { const m = JSON.parse(localStorage.getItem("olnu.night")); m.lastTap = Date.now() - window.U.COOLDOWN_MS - 1000; localStorage.setItem("olnu.night", JSON.stringify(m)); window.PN.tickCooldown(); });
       const back = await page.evaluate(() => { const b = document.getElementById("btn-beer"); return { label: document.getElementById("beer-label").textContent, cd: b.classList.contains("cooldown"), dis: b.disabled, pop: b.classList.contains("ready-pop"), spill: b.parentNode.classList.contains("spill"), aria: b.getAttribute("aria-label") }; });
-      ok("wait over: ÖL! is back, enabled, with the ready effect", back.label === "ÖL!" && !back.cd && !back.dis && back.pop && back.spill, back);
+      ok("wait over: ÖL! is back, enabled, no foam and no jump", back.label === "ÖL!" && !back.cd && !back.dis && !back.pop && !back.spill, back);
       ok("wait: no page errors", errs.length === 0, errs);
       // the words are gone from the texts, Swedish and English (the app runs in Swedish only for now: i18n.js "SAFE: always sv",
       // so the English twins are checked in the source)

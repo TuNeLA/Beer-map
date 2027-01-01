@@ -180,7 +180,7 @@
     var M = W.MYBEER, n = null;
     try { if (M) n = M.pick({ id: b.id, n: b.n, t: b.s || "annan", br: b.b || "", look: b.look || null }); } catch (e) {}
     if (o && typeof o.onPick === "function") { try { o.onPick(b); } catch (e) {} return; }
-    var sn = n && n.look && n.look.sn;
+    var sn = !(W.MAINKIND && W.MAINKIND.owns()) && n && n.look && n.look.sn;   // my big button says CIDER! …: it does not show my beer (lane drinks)
     toast(b.queued ? L("Sparad i telefonen. Den skickas när du har nät.", "Saved on the phone. It is sent when you have a signal.")
       : b.dupe ? (sn ? L("Den fanns redan. ÖL!-knappen visar nu " + sn + ".", "It was there already. The BEER! button now shows " + sn + ".")
         : L("Den fanns redan. Vald som din öl nu.", "It was there already. Chosen as your beer now."))

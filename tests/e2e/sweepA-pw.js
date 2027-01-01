@@ -292,7 +292,7 @@ function backStep(f) { let prev = null; for (const x of f) { if (prev !== null &
           if (!ok1 || st.title !== name || st.cut) bad.push({ name, st });
           await tapText(page, "#sheet-body .g-back, #pn-back", "."); await wait(page, 500);
           const back = await page.evaluate(() => !!document.querySelector(".set-hub:not([hidden])"));
-          if (!back) { await page.evaluate(() => { const b = document.querySelector("#sheet-body .g-back:not([hidden])"); if (b) b.click(); }); await wait(page, 400); }
+          if (!back) { await page.evaluate(() => { const b = document.querySelector("#sheet-body .g-back:not([hidden])") || document.querySelector("#pn-back:not([hidden])"); if (b) b.click(); }); await wait(page, 900); }   // lane drinks: "Stora knappen" is a sheet of its own, its ‹ is in the header (an icon)
         }
         ok("DR-13 every Inställningar page title = its row name, on one line (" + rows.length + " rows)", rows.length >= 6 && bad.length === 0, { bad, rows });
       }
