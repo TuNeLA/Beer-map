@@ -1,7 +1,7 @@
 /* PintsNow — PN.draft: what you have written stays for 24 h when the box closes by mistake (lane messages, 1 Jan 2027; research T3 rule 12: never
    lose a text because a box closed). Only on this phone, only in four fields: Rapportera fel, Något knas?, Önska, Kontakt.
    PN.draft(field, "bug") = put the last text back into the empty field, and keep what is written from now on.
-   PN.draft(null, "bug")  = it was sent: forget it. Older than 24 h: forgotten at the next start. Test: tests/unit/messages.test.mjs. */
+   PN.draft(null, "bug")  = it was sent: forget it. Older than 24 h: forgotten at the next start. Logout: PN.draft.wipe() (js/x8.js). Test: tests/unit/messages.test.mjs. */
 (function () {
   "use strict";
   var PN = window.PN = window.PN || {}, PRE = "olnu.draft.", DAY = 24 * 3600e3;
@@ -13,6 +13,8 @@
     field.addEventListener("input", function () { keep(key, String(field.value || "")); });
     if (t && !field.value) { field.value = t; field.dispatchEvent(new Event("input", { bubbles: true })); }   // the field counts its letters again
   };
-  ["bug", "knas", "wish", "kontakt"].forEach(read);   // an old text goes at the start
+  var KEYS = ["bug", "knas", "wish", "kontakt"];
+  PN.draft.wipe = function () { KEYS.forEach(function (k) { keep(k, ""); }); };   // logout: the next person on this phone never sees it
+  KEYS.forEach(read);   // an old text goes at the start
   if (PN.mod) PN.mod("DRAFT");
 })();
