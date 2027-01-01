@@ -202,7 +202,7 @@ function barInView(page, k) {
     /* ---------- guards: bars never hide on zoom, my dot under the bars, clusters as c2speed set them ---------- */
     if (ONLY.test("guard")) {
       await view(page, LUD, 15, 1500);
-      await page.evaluate(() => { window.__zf = []; const g = __gm(), lays = GLBARS._layers().filter((l) => /olnu-bar-(full|dot|dote|cdot|cdote|cdotf|cl)$/.test(l) && g.getLayer(l));
+      await page.evaluate(() => { window.__zf = []; const g = __gm(), lays = GLBARS._layers().filter((l) => /olnu-bar-(full|fri|dot|dote|cdot|cdote|cdotf|cl)$/.test(l) && g.getLayer(l));
         const f = () => { try { __zf.push(g.queryRenderedFeatures({ layers: lays }).length); } catch (e) {} if (__zf.length < 120) requestAnimationFrame(f); }; f();
         __map.flyTo(__map.getCenter(), 16.5, { duration: 0.9 }); });
       await wait(page, 1500); await idle(page, 300);

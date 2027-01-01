@@ -90,9 +90,10 @@ const calls = (srv, fn) => srv.calls.filter((c) => c.fn === fn);
       // ---------- 3. friends' totals on the bar marker (DOM fallback reads the same .pft) ----------
       const ft = await p.evaluate(() => { const out = {}; window.__map.eachLayer((l) => { const c = l.options && l.options.olnuC; if (c && c.bar && l.options.icon) { const m = /class="pft"[^>]*>([^<]*)</.exec(l.options.icon.options.html || ""); out[c.bar.id] = m ? m[1] : null; } }); return out; });
       ok(ft["x-la-parma-ludvika"] === "11 · 2" && ft["n3472634175"] === "3" && ft["x-lobbybaren-ludvika"] == null, "map label: friends' night totals (La Parma '11 · 2', Pitchers '3'), none at a bar with only strangers " + JSON.stringify({ p: ft["x-la-parma-ludvika"], pi: ft["n3472634175"], l: ft["x-lobbybaren-ludvika"] }));
-      const art = await p.evaluate(() => { const P = window.PNPINS; const a = P.barOps({ k: "pub", p: { l: 0, f: true, n: "5", ft: "15" } }, "f", false), b = P.barOps({ k: "pub", p: { l: 0, n: "5" } }, "f", false);
-        const pl = a.parts.filter((x) => x.sel === ".pill"); return { a: a.ops.length, b: b.ops.length, chipBelow: pl.some((x) => x.bb[1] > 10) }; });
-      ok(art.a > art.b && art.chipBelow, "GL art: a bar with friends gets the chip under its disc, tappable as 'Folk här' (.pill part) " + JSON.stringify(art));
+      // lane people (1 Jan 2027, R1 6.1): in GL the chip with the night totals is gone. The friend's face stands under the disc, and a tap on it is that friend
+      const art = await p.evaluate(() => { const P = window.PNPINS; const a = P.barOps({ k: "pub", p: { l: 0, f: true, n: "5", ft: "15" } }, "f", false, { faces: [{ fi: 0 }] }), b = P.barOps({ k: "pub", p: { l: 0, n: "5" } }, "f", false);
+        const f = a.parts.filter((x) => /data-fi="0"/.test(x.sel)); return { a: a.ops.length, b: b.ops.length, faceBelow: f.some((x) => x.bb[1] > 10 && x.bb[2] - x.bb[0] >= 40), txt: a.ops.some((o) => o.o === "t" && o.t === "15") }; });
+      ok(art.a > art.b && art.faceBelow && !art.txt, "GL art: a bar with a friend gets his face under its disc, tappable as that friend, and no number of drinks " + JSON.stringify(art));
     }
     await t.ctx.close();
   }

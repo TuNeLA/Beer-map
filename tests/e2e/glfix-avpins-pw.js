@@ -37,7 +37,7 @@ const people = [
   await page.goto("https://tunela.github.io/Beer-map/");
   await page.waitForFunction(() => window.__map && window.AVPINS && document.querySelectorAll(".pn-p, .pn-cl, .pill").length >= 3, null, { timeout: 60000 }).catch(() => console.log("no pills"));
   await page.addStyleTag({ content: "#toasts{display:none !important}" }).catch(() => {});
-  await page.waitForFunction(() => document.querySelectorAll(".pn-p .bm-av, .pn-cl > .bm-av").length >= 2, null, { timeout: 90000 }).catch(() => console.log("no avatars yet"));
+  await page.waitForFunction(() => document.querySelectorAll(".pn-p .bm-av, .pn-cl .bm-av").length >= 2, null, { timeout: 90000 }).catch(() => console.log("no avatars yet"));
   for (const z of [13, 16]) {
     await page.evaluate((z) => __map.setView([60.1492, 15.1912], z, { animate: false }), z);
     await page.waitForFunction(() => !BASEMAP.isMapbox() || (BASEMAP.loaded() && BASEMAP.mapbox().getMapboxMap().areTilesLoaded()), null, { timeout: 40000 }).catch(() => {});
@@ -51,7 +51,7 @@ const people = [
     } else {
       const cl = await page.evaluate(() => [...document.querySelectorAll(".leaflet-marker-pane .pn-cl")].map((p) => ({ n: p.textContent.trim(), faces: p.querySelectorAll(".bm-av").length })));
       console.log("clusters", JSON.stringify(cl));
-      ok(cl.some((c) => c.faces >= 1 && c.faces <= 2) || r.some((x) => x.av), "z" + z + ": the cluster chip shows up to 2 characters " + JSON.stringify(cl));
+      ok(cl.some((c) => c.faces >= 1 && c.faces <= 4) || r.some((x) => x.av), "z" + z + ": friends close together are a row with their characters (lane people: up to 4 faces, before 2 in a number chip) " + JSON.stringify(cl));
     }
     await page.screenshot({ path: SP + "glfix-avpins-" + TAG + "-z" + z + ".png", timeout: 120000 }).catch((e) => console.log("shot failed", e.message.slice(0, 60)));
   }
