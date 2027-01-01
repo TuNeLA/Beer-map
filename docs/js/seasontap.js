@@ -353,7 +353,7 @@
   var MARK = { xmas: ["snowflake", {}], newyear: ["twinkle", {}], midsummer: ["flower", { n: 9, c: "#ffffff" }], valborg: ["tussilago", {}], spring: ["tussilago", {}], autumn: ["maple", {}], normal: ["star", {}] };
 
   /* ---------- engine ---------- */
-  var last = {}, running = [], stats = { plays: 0, frames: 0, last: "", fam: "", marks: 0 };
+  var last = {}, running = [], stats = { plays: 0, frames: 0, bad: 0, last: "", fam: "", marks: 0 };
   function killed() {
     try { if (/[?&]tapfx=0(&|$)/.test(W.location.search)) return true; var c = (W.PN && W.PN.CFG) || W.OLNU_CONFIG || {}; if (c.tapfx === false || c.tapfx === 0) return true; } catch (e) {}
     return !W.PNArt || !S() || S().off();
@@ -410,7 +410,7 @@
       var t = Math.max(0, (now - t0) / 1000); if (t > dur || !c.isConnected) { stop(); return; }   // swfix B9: a frame stamp from before play() = 0
       stats.frames++;
       g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, vw, vh); g.translate(ox, oy);
-      try { if (fx.fx) fx.fx(g, t); for (var i = 0; i < fx.ps.length; i++) drawP(g, fx.ps[i], t, 1); } catch (x) { stop(); return; }
+      try { if (fx.fx) fx.fx(g, t); for (var i = 0; i < fx.ps.length; i++) drawP(g, fx.ps[i], t, 1); } catch (x) { stats.bad++; stop(); return; }   // bad: swfix-pw counts them
       raf = W.requestAnimationFrame(frame);
     }
     raf = W.requestAnimationFrame(frame);

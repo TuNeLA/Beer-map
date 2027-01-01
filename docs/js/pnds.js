@@ -1103,9 +1103,9 @@
   function start() {
     beer(); axis(); ticker(); watchCounts();
     if (W.MutationObserver) {
-      var t = 0;
+      var t = 0, note = 0;
       new MutationObserver(function (ms) {
-        var add = [];
+        var add = []; if (!note) note = setTimeout(function () { note = 0; noteToasts(); }, 200);   // T16: the timer below starts again at each change: on a busy page it never came, and a toast vanished with no fade
         ms.forEach(function (m) {
           m.addedNodes.forEach(function (n) { add.push(n); });
           m.removedNodes.forEach(function (n) {

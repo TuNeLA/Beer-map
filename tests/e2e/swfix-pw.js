@@ -253,19 +253,17 @@ async function fxRun(browser, vp, zero) {
   if (zero) await page.evaluate(() => window.__zero());
   // 1) every tap effect (seasontap.js), 3 seeds, all ids at once after a 250 ms tap
   const tap = await page.evaluate(async () => {
-    const ids = PNTapFx.ids(), out = { ids: ids.length, started: 0, alive: 0, frames0: PNTapFx.stats.frames };
+    const ids = PNTapFx.ids(), out = { ids: ids.length, started: 0, frames0: PNTapFx.stats.frames }, bad0 = PNTapFx.stats.bad;
     for (const seed of [11, 222, 3333]) {
       window.__seed(seed); PNTapFx._reset();
       await window.__slowTap(250, () => { ids.forEach((id) => { window.__PN_TAPFX = id; const host = document.createElement("div"); document.body.appendChild(host); if (PNTapFx.play(host, false)) out.started++; }); });
-      await new Promise((r) => setTimeout(r, 400));
-      out.alive += PNTapFx.running();   // an effect that hit a bad radius was stopped by its own try/catch
-      await new Promise((r) => setTimeout(r, 2400));
+      await new Promise((r) => setTimeout(r, 2800));
     }
-    window.__PN_TAPFX = ""; out.frames = PNTapFx.stats.frames - out.frames0;
+    window.__PN_TAPFX = ""; out.frames = PNTapFx.stats.frames - out.frames0; out.threw = PNTapFx.stats.bad - bad0;   // an effect that hit a bad radius is stopped by its own try/catch, which counts it ("still running after 0.4 s" was red by chance: a busy machine was past the end of the effects, 1 Jan 2027)
     return out;
   });
   const badTap = await page.evaluate(() => window.__bad.splice(0));
-  ok("F1 " + tag + ": all " + tap.ids + " tap effects x 3 seeds after a slow tap: no negative / NaN radius, none stopped early", on && tap.started === tap.ids * 3 && tap.alive === tap.started && badTap.length === 0, { on, tap, bad: badTap.slice(0, 6) });
+  ok("F1 " + tag + ": all " + tap.ids + " tap effects x 3 seeds after a slow tap: no negative / NaN radius, none stopped early", on && tap.started === tap.ids * 3 && tap.frames > 0 && tap.threw === 0 && badTap.length === 0, { on, tap, bad: badTap.slice(0, 6) });
   // 2) the ÖL! press burst (juice.js) after a slow tap, 6 seeds
   await page.evaluate(async () => {
     const b = document.getElementById("btn-beer");
