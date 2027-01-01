@@ -9,6 +9,7 @@ const DRINKS = { "ÖL!": { tap: (w) => w.BEER(), n: (s) => s.beers, kind: "beer"
 const both = (name, f) => { for (const [who, d] of Object.entries(DRINKS)) test(who + ": " + name, () => f(d)); };
 // Min kväll shows the time of the tap: js/outbox.js times() knows it for a drink that came afterwards
 const shownAt = (s, w) => { const d = w.OUTBOX.times({ items: s.log.map((x) => ({ ...x })), stats: {} }); return d.items.map((i) => Math.round((Date.parse(i.at) - T0) / 1000)); };
+const told = (w, ms) => { const d = new Date(ms), t = [d.getHours(), d.getMinutes()].map((x) => ("0" + x).slice(-2)).join(":"); assert.ok(w.toasts.some((x) => x.includes("från " + t + " räknades inte")), "told (" + t + "): " + w.toasts); };   // the text has the clock of the phone: this machine can stand in UTC
 const NOPIN = "Räknad utan plats. Ingen pin på kartan.";
 
 both("net and GPS: one drink, one request, a pin at the bar", async (d) => {
@@ -106,10 +107,10 @@ both("log-out with a drink on paper: it never goes out on the next account", asy
   await again(s, b.kill(), 15); assert.equal(s.log.length, 0, "an other person's drink");
 });
 both("tapped at 04:59:58: it never counts as the first drink of the next night; the person is told", async (d) => {
-  const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); assert.ok(w.toasts.some((t) => /från 05:59 räknades inte|från 04:59 räknades inte/.test(t)), String(w.toasts));
+  const five = Date.parse("2027-01-09T04:00:00Z"), s = server(), w = life(s, { at: five - 2000, gps: { ms: 4000 } }); w.poll(); d.tap(w); await w.tick(60e3); await w.use(2); assert.equal(s.log.length, 0); told(w, five - 2000);
 });
 both("never opened again that night: the person is told the next day, and nothing counts in the new night", async (d) => {
-  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const store = w.kill(); const b = await again(s, store, 14 * 60); assert.equal(s.log.length, 0); assert.ok(b.toasts.some((t) => /från 22:04 räknades inte/.test(t)), "told: " + b.toasts);
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const store = w.kill(); const b = await again(s, store, 14 * 60); assert.equal(s.log.length, 0); told(b, T0);
 });
 
 /* ---------- random nights: taps of both sorts; at random moments no net, lost answers, a slow, silent or refused GPS, lock, sleep, kill, restart ---------- */
