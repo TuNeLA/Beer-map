@@ -3244,3 +3244,21 @@ runs the code of the beta build. No other URL, no handover ticket, no "you are i
 - `js/seasonshow.js` (`window.PNSeasonShow`): two quiet moments in the sky (`PNSky`), once a day (`localStorage pn.show`): the first star over the star on the lake at real dusk (5-7 January), paper lanterns on the Lantern Festival.
 - `js/nycount.js`: countdown to the next `mid` of this phone. `js/seasonfw.js` starts the fireworks from `map.fireworks`.
 - Rules: no drink in a holiday text, no flag, no cross, no letter that nobody checked. Tests: seasoncal, seasonwx, seasoncard, seasons, mapobj (unit); seasoncard, seasons, btndress (browser); mapobj-map (real map).
+## 🌲 TREES + LANDMARKS · every real tree, and the buildings you know the town by (owner 1 Jan 2027; client only, no migration)
+- **Data**: `docs/trees/index.json` + `<ty>_<tx>.bin` (tile 0.01 x 0.02 degrees, 4 bytes for a tree: place, height, kind, crown; format in the head of `scripts/trees.mjs`).
+  Made in two steps: `scripts/trees-tops.py` (Boverket tree height map 1 m + NMD land cover, CC0 -> a list of tree tops) and `scripts/trees.mjs <list> --town <name>` (-> tiles; no tree
+  on a house or within 1.5 m of a wall of `docs/buildings3d`). New house outlines = run step 2 again. The rasters and the list stay out of git. Another town = the same two commands.
+- **Drawing**: `js/trees3d.js` (`window.TREES3D`) is ONE Mapbox custom layer, `olnu-trees` (slot "middle", after the houses, same depth), with its own shader: our map has no 3D light and a `model`
+  layer needs it. Only the trees in the view, from GL zoom 14.2 (full size at 15), at most 3 200 and 52 000 triangles. A new set is picked only when the view leaves the ground of the last one.
+- **Rules**: no tree within 20 m of a bar or restaurant, no tall tree right south of one. Weak phone (`PNSeason.light()`) = fewer and simpler. `saveData`, "Levande karta: av", `localStorage pn_trees = "0"`
+  or `PN.CFG.trees === false` = none. Nothing moves, nothing can be tapped, nothing is sent.
+- **Landmarks**: `docs/landmarks.json` + `js/landmarks3d.js` (`window.LANDMARKS3D`, layer `olnu-landmarks`, same tools: `TREES3D.kit`). Each item names what is measured and what is a guess (`src`).
+  `LANDMARKS3D.owns([lng, lat])`: js/map3d.js leaves out the plain house under it.
+- **Ski tracks**: `docs/skitracks.json` (OpenStreetMap, ODbL, own file) + `js/skitracks.js` (`window.SKITRACKS`, layers `olnu-ski-*` under the houses): only 1 December - 15 April with snow on the
+  ground; lamps on the lit ones 15-22 h. Never a word that a track is open.
+- Credit: `BASEMAP.setExtraAttribution(..., "trees")`, `"ski"`. Debug: `TREES3D._state()`, `TREES3D._drawn()`, `LANDMARKS3D._state()`. Tests: trees3d, landmarks3d, skitracks (unit), trees-pw (stub map + the real map).
+
+## ✨ YEARSIGN · the golden year on the lake, 1-3 January (owner 1 Jan 2027; client only)
+- `js/yearsign.js` (`window.PNYearSign`) + `docs/season/digits.json`. Finds the nearest free water (then park) within 1.5 km of the bars in the loaded map tiles and lays the year
+  there as lying prisms. Tap = one bounce, one text, a small salute (`PNSkyFx.fireworks({ from })`). Seasons off or reduced motion: none / still. Nothing is sent or stored.
+- New Year's Day: the whole of 1 January has the New Year look; fireworks 00-03 and 17-24 (the evening show at most once per 45 minutes). Tests: seasons, yearsign, yearsign-map-pw.
