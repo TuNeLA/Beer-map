@@ -225,7 +225,9 @@ const R = {};   // numbers for DONE.md
       for (let i = 0; i < 12; i++) { await page.focus("#chat-inp").catch(() => {}); await page.keyboard.type("a"); await wait(page, 3000); }
       const ty = since(log, tt, Date.now()), tyAlone = ty.filter((x) => !x.inner && OLD.includes(x.name));
       console.log("typing 36 s:", JSON.stringify(mix(ty)));
-      ok("typing in the chat: the map-poll fan-out still rides a bundle (≤ 1 poll call alone in 36 s; old code: the whole fan-out)", ty.some((x) => x.inner && x.inner.includes("poll_v2")) && tyAlone.length <= 1, mix(ty));
+      // old code: none of them rode a bundle. On a busy machine the own timer of a module can miss the bundle by some ms (2 of about 40, red one time on 1 January): at least 9 of 10 must ride
+      const rode = ty.reduce((n, x) => n + (x.inner ? x.inner.filter((q) => OLD.includes(q)).length : 0), 0);
+      ok("typing in the chat: the map-poll fan-out still rides a bundle (≤ 1 poll call alone in 36 s, or 9 of 10 ride; old code: the whole fan-out went alone)", ty.some((x) => x.inner && x.inner.includes("poll_v2")) && rode >= 5 && (tyAlone.length <= 1 || tyAlone.length * 9 <= rode), { rode, alone: tyAlone.length, mix: mix(ty) });
       await page.fill("#chat-inp", "").catch(() => {});
       // hidden: nothing; back → a tick at once
       const th = Date.now();

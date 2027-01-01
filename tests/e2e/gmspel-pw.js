@@ -157,7 +157,7 @@ const acts = (S, a) => S.calls.filter((c) => c[0] === "spel_act" && (!a || c[1].
       let n = 0;
       const S = St({ spel_state: () => (++n < 2 ? sview({ v: 2, phase: "end", host_k: "l", creator_k: "l" }) : sview({ v: 3 + n, phase: "end", host_k: "o", creator_k: "o" })) });
       const { ctx, page } = await open(browser, S);
-      await roomIn(page); await wait(page, 6500);
+      await roomIn(page); await page.waitForFunction(() => (window.__toasts || []).some((x) => /är värd nu/.test(x)), null, { timeout: 25000, polling: 200 }).catch(() => {});   // the next poll of the game brings it (a fixed 6.5 s was too short on a busy machine)
       const ts = await page.evaluate(() => window.__toasts || []);
       ok("GR-07 the host role passed: toast 'Oskar är värd nu' (not only to the new host)", ts.some((x) => /Oskar är värd nu/.test(x)), ts);
       await ctx.close();

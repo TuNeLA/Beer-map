@@ -160,6 +160,8 @@ const calls = (page, re) => page.__calls.filter((c) => re.test(c.fn));
     const g0 = await gaps(page);
     ok(g0.worst <= 40, "4a 2000 px belt: no gap between headlines at start", g0);
     // an old quiet line on screen + a new snapshot with people (fixM freshBelt) → the line goes; no gap stays
+    const inMid = () => { const tr = document.getElementById("ticker-track"), vr = tr.parentNode.getBoundingClientRect(); return [...tr.children].some((e) => { const r = e.getBoundingClientRect(); return e.classList.contains("tk-item") && r.left > vr.left + 100 && r.right < vr.left + vr.width * 0.6; }); };
+    await page.waitForFunction(inMid, null, { timeout: 15000, polling: 100 }).catch(() => {});   // the belt moves: wait until a headline stands whole in the left half
     const ins = await page.evaluate(() => {
       const tr = document.getElementById("ticker-track"), vr = tr.parentNode.getBoundingClientRect();
       const mid = [...tr.children].find((e) => { const r = e.getBoundingClientRect(); return e.classList.contains("tk-item") && r.left > vr.left + 100 && r.right < vr.left + vr.width * 0.6; });
