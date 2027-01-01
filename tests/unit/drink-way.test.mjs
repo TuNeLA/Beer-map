@@ -55,7 +55,7 @@ both("the request went out and the app was killed: not two, not none", async (d)
   }
 });
 both("in the pocket with a slow GPS, the page lives: with its pin when the place comes in time, else it counts with no pin a few seconds later", async (d) => {
-  for (const [ms, seen] of [[2500, true], [Infinity, false]]) { const s = server(), w = life(s, { gps: { ms } }); w.poll(); d.tap(w); await w.tick(300); await w.lock(); await w.tick(12e3); if (d.kind === "beer" && !seen) { assert.equal(w.paper(), 1, "ÖL! waits for the GPS (it gives up after 15 s) or the next start: it stands on paper"); continue; }
+  for (const [ms, seen] of [[2500, true], [Infinity, false]]) { const s = server(), w = life(s, { gps: { ms } }); w.poll(); d.tap(w); await w.tick(300); await w.lock(); await w.tick(12e3); if (d.kind === "beer" && !seen) { assert.equal(w.paper(), 1, "ÖL! waits 20 s for its place: it stands on paper"); await w.tick(12e3); }
     assert.equal(d.n(s), 1, "ms " + ms); assert.equal(!!(s.pin && s.pin.seen), seen); assert.equal(w.paper(), 0); await w.open(); await w.use(3); assert.equal(s.log.length, 1); }
 });
 both("the GPS is slow (12 s) and the phone is in the hand: one drink, with its pin", async (d) => {
@@ -71,6 +71,9 @@ both("the queue is full (10 drinks wait): the person is told", async (d) => {
 test("Annat: 'Ångra' while the GPS still looks: nothing counts, now and after the next start; a new drink can start at once", async () => {
   const s = server(), w = life(s, { gps: { ms: 9000 } }); w.poll(); w.DRINKS.take("vin"); await w.tick(2000); assert.equal(w.DRINKS.undo(), true); await w.tick(15e3); assert.equal(s.log.length, 0); assert.equal(w.paper(), 0);
   w.DRINKS.take("cider"); await w.tick(16e3); assert.equal(s.kinds(), "cider"); await again(s, w.kill(), 15); assert.equal(s.log.length, 1);
+});
+test("ÖL!: a GPS that never answers: the beer counts after 20 s, the button is free, and the queue does not wait behind it", async () => {
+  const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); w.OUTBOX.add({ kind: "vin", noPlace: true, at: w.now() }); w.BEER(); await w.tick(30e3); await w.use(2); assert.equal(w.PN.s.busy, false); assert.equal(s.kinds(), "beer,vin"); assert.ok(w.toasts.includes(NOPIN));
 });
 test("Annat: a GPS that never answers does not block the next drink", async () => {
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); w.DRINKS.take("vin"); await w.tick(40e3); assert.equal(s.others, 1); assert.equal(w.toasts.at(-1), NOPIN); await w.tick(10 * 60e3); assert.equal(w.DRINKS.take("cider"), true); await w.tick(40e3); assert.equal(s.kinds(), "vin,cider");
@@ -107,4 +110,29 @@ both("tapped at 04:59:58: it never counts as the first drink of the next night; 
 });
 both("never opened again that night: the person is told the next day, and nothing counts in the new night", async (d) => {
   const s = server(), w = life(s, { gps: { ms: Infinity } }); w.poll(); d.tap(w); await w.tick(1000); const store = w.kill(); const b = await again(s, store, 14 * 60); assert.equal(s.log.length, 0); assert.ok(b.toasts.some((t) => /från 22:04 räknades inte/.test(t)), "told: " + b.toasts);
+});
+
+/* ---------- random nights: taps of both sorts; at random moments no net, lost answers, a slow, silent or refused GPS, lock, sleep, kill, restart ---------- */
+function rnd(seed) { let a = seed >>> 0; const f = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.of = (l) => l[Math.floor(f() * l.length)]; return f; }
+async function night(seed) {
+  const r = rnd(seed), s = server(), taps = [], story = []; const opt = () => ({ gps: r.of([{ fresh: true }, { ms: 300 }, { ms: 2500 }, { ms: 9000 }, { ms: Infinity }, { err: 1, ms: 30 }, { err: 3, ms: 14500 }]), ghost: r() < 0.15, ci: r() < 0.3, ask: false });
+  let o = opt(), w = life(s, o); w.poll(); const say = (x) => story.push(Math.round((s.now - T0) / 1000) + "s " + x);
+  const open = async (store, min) => { o = opt(); w = life(s, { ...o, store, at: s.now + min * 60e3, online: s.net !== "down" }); say("open " + JSON.stringify(o.gps) + (o.ghost ? " ghost" : "") + " net " + s.net); await w.tick(1500); w.poll(); };
+  for (let i = 0; i < 4; i++) {
+    const net = r.of(["up", "up", "down", "lost"]); if ((net === "down") !== (s.net === "down")) w.net(net !== "down"); s.net = net; say("net " + net);
+    for (const who of r() < 0.5 ? ["ÖL!"] : r() < 0.6 ? ["Annat"] : ["Annat", "ÖL!"]) {
+      const yes = who === "ÖL!" ? !w.PN.s.busy && w.beerLeft() === 0 : true, was = s.now, got = DRINKS[who].tap(w); if (who === "ÖL!" ? yes : got) { taps.push([DRINKS[who].kind, was]); say("TAP " + who); } await w.tick(r.of([0, 400, 3000]));
+    }
+    const what = r.of(["stay", "stay", "lock", "sleep", "kill", "lock+kill"]); await w.tick(r.of([0, 50, 1000, 4000, 7000, 20000])); say(what);
+    if (/lock|sleep/.test(what)) { await w.lock(); await w.tick(r.of([0, 1000, 5000])); } if (what === "sleep") { await w.sleep(r.of([20, 300, 3000]) * 1000); await w.open(); }
+    if (/kill/.test(what)) await open(w.kill(), r.of([0.2, 2, 12, 40])); else if (what === "lock") await w.open();
+    for (let m = 0; m < 24; m++) { w.poll(); await w.tick(30e3); }
+  }
+  if (s.net !== "up") w.net(true); s.net = "up"; w._store["olnu.ghostMode"] = "0"; for (let m = 0; m < 50; m++) { w.poll(); await w.tick(30e3); }
+  return { s, w, taps, story };
+}
+test("random nights: every accepted tap counts exactly one time, as the right sort, and nothing is left behind", async () => {
+  const from = +process.env.SEED || 1, n = process.env.SEED ? 1 : +process.env.NIGHTS || 12; let all = 0;   // NIGHTS=1000 for a long run on a free machine, SEED=17 for one night
+  for (let seed = from; seed < from + n; seed++) { const { s, w, taps, story } = await night(seed), want = taps.map((t) => t[0]).sort().join(), have = s.log.map((x) => x.kind).sort().join(); all += taps.length; assert.equal(have, want, "night " + seed + "\n" + story.join("\n")); assert.equal(w.paper() + w.OUTBOX.count(), 0, "night " + seed); }
+  assert.ok(all > n * 2, String(all));
 });

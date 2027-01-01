@@ -428,7 +428,13 @@
     return true;
   }
   // I-104: a recent position at once (js/fastpos.js), else a quick network fix; the old exact GPS wait only as the last way
-  function tapPos() { return window.FASTPOS && window.FASTPOS.forTap ? window.FASTPOS.forTap(function () { return getPosition(); }) : getPosition(); }
+  // 20 s: the phone gives up by itself after about 15 s, but not when its question about the place stands open, and some iPhones never answer after a long sleep.
+  // Then ÖL! said "Skickar…" for ever, and the queue waited behind it.
+  function tapPos() {
+    return new Promise(function (ok, no) {
+      (window.FASTPOS && window.FASTPOS.forTap ? window.FASTPOS.forTap(function () { return getPosition(); }) : getPosition()).then(ok, no); setTimeout(function () { no({ code: 3 }); }, 20e3);
+    });
+  }
   function beerTap() {
     if (!LIVE) { toast(t("soonToast"), { id: "soon" }); return; }
     if (PN.s.busy || cooldownLeft() > 0) return;

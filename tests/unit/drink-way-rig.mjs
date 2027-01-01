@@ -42,7 +42,7 @@ const BEER = ["cooldownLeft", "beerSay", "beerSayClear", "x8Kept", "queueBeer", 
 export function life(s, o = {}) {
   let t = o.at || s.now, q = [], id = 0, dead = false; const set = (v) => { t = v; s.now = v; }; set(t);
   class FD extends Date { constructor(...a) { a.length ? super(...a) : super(t); } static now() { return t; } }
-  const timer = (every) => (f, ms) => { q.push({ id: ++id, at: t + (ms || 0), f, every: every ? Math.max(ms || 0, 250) : 0 }); return id; }, clear = (i) => { q = q.filter((x) => x.id !== i); };
+  const timer = (every) => (f, ms) => { q.push({ id: ++id, at: t + (ms || 0), f, every: every ? Math.max(ms || 0, 10e3) : 0 }); return id; }, clear = (i) => { q = q.filter((x) => x.id !== i); };
   const w = makeWin({ Date: FD, Intl, crypto: globalThis.crypto, setTimeout: timer(false), clearTimeout: clear, setInterval: timer(true), clearInterval: clear });
   const gps = Object.assign({ ms: 300, acc: 10 }, o.gps), here = () => o.where || BAR;
   Object.assign(w._store, o.store || {}); if (o.ghost) w._store["olnu.ghostMode"] = "1"; if (o.ci) w._store["olnu.checkin"] = JSON.stringify({ id: "p", name: "Pitchers", ...BAR, at: t, until: t + 5 * 36e5 }); w._store["olnu.auth"] = JSON.stringify({ access_token: "tok", user: { id: "u-1" } });
@@ -67,7 +67,7 @@ export function life(s, o = {}) {
   w.EXTRAS = { ghostOn: () => w._store["olnu.ghostMode"] === "1", otherTonight: () => 0, award() {}, applyText() {}, _other: { left: () => Math.max(0, (+w._store["olnu.otherCd"] || 0) - t), set: (e) => { if (e > t) w._store["olnu.otherCd"] = String(e); else delete w._store["olnu.otherCd"]; }, paint() {}, gone() {}, log() {} } };
   w.OLNU_CONFIG = { SUPABASE_URL: "https://x.supabase.test", SUPABASE_ANON_KEY: "k" };
   w.fetch = (u, x) => { const m = /\/rpc\/(\w+)/.exec(String(u)); if (!m) return Promise.reject(new Error("no page")); return s.rpc(m[1], JSON.parse(x.body)).then((r) => { if (dead) return new Promise(() => {}); if (r.error) throw new Error("Failed to fetch"); return { ok: true, status: 200, json: () => Promise.resolve(r.data) }; }); };   // keepalive: it arrives, also when the page dies
-  const micro = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
+  const micro = () => new Promise((r) => setImmediate(r));   // one turn of the real event loop = every promise that can go on has gone on
   for (const f of ["x8", "outbox", "drinks"]) run(src(f + ".js"), f + ".js");
   // ÖL!: the real functions of app-beer.js, with the screen around them left out
   const S = src("app-beer.js"), have = BEER.filter((n) => functionSource(S, n));
@@ -75,7 +75,7 @@ export function life(s, o = {}) {
     "function setBusy(v) { PN.s.busy = v; } function beerPending() {}" +
     "function beerDone(d, res, spot, ghost, before, q) { saveNight(d, true); if (PN.s.meState) { PN.s.meState.beer_count = d.beer_count; } W.done.push({ q: !!q }); var np = spot._noGps; if (np) toast(np.text, { action: np.err && np.err.code === 1 ? { label: 'Slå på plats' } : null }); }" +
     have.map((n) => functionSource(S, n)).join("\n") + (have.includes("noGpsSpot") ? "PN.noGpsSpot = noGpsSpot;" : "") +
-    "W.BEER = beerTap; X8.bind({ send: x8Send, live: true }); })();", "app-beer.js");
+    "W.BEER = beerTap; W.beerLeft = cooldownLeft; X8.bind({ send: x8Send, live: true }); })();", "app-beer.js");
   const fire = (e) => (w.document._l[e] || []).forEach((f) => f({ type: e }));
   Object.assign(w, {
     now: () => t, ls, micro, paper: () => ["olnu.otherHold", "olnu.beerHold"].filter((k) => w._store[k]).length,
