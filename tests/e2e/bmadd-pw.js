@@ -190,7 +190,7 @@ async function main(browser) {
   const nOff = calls.filter((c) => c.fn === "beer_add").length;
   await page.evaluate(() => PN.beeradd.open({ q: "Offline Lager" })); await wait(page, 150);
   await fillAdd(page, { kind: "lager", cc: "SE" }); await go(page); await gone(page);
-  await page.waitForFunction(() => /^u_/.test((window.MYBEER.current() || {}).id || ""), null, { timeout: 5000, polling: 50 }).catch(() => {});   // the form leaves first, then the beer is picked (WebKit: now and then later than 0.3 s)
+  await page.waitForFunction(() => { const c = window.MYBEER.current(); return !!c && /^u_/.test(c.id || ""); }, null, { timeout: 5000 }).catch(() => {});
   const o1 = await page.evaluate(() => ({ q: PN.beeradd._state().q, cur: window.MYBEER.current(), t: window.__toasts.slice(-1)[0], on: navigator.onLine }));
   ok("offline: no server call, 1 beer in the queue, picked at once with a phone id u_…", calls.filter((c) => c.fn === "beer_add").length === nOff && o1.q.length === 1 && o1.cur && /^u_/.test(o1.cur.id) && o1.cur.n === "Offline Lager", o1);
   ok("offline: the toast says it is sent later", /Sparad i telefonen/.test(o1.t || ""), o1.t);
