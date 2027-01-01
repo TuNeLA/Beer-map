@@ -164,7 +164,7 @@ function bars(page) {
       ok(r.old.length === 0, "I-28 " + W + ": no dot under the icons and no ring round an icon any more (" + r.old.join() + ")");
       ok(r.dom === 0, "I-28 " + W + ": no DOM me-dot on top of the GL bars (" + r.dom + " visible)");
       if (!ci) {
-        const at = async (ll) => { await page.evaluate((ll) => { __map.closePopup(); GLBARS.me(ll[0], ll[1]); __map.setView(ll, 16.5, { animate: false }); }, ll); await idle(page, 1200); return state(); };
+        const at = async (ll) => { await page.evaluate((ll) => { __map.closePopup(); GLBARS.me(ll[0], ll[1]); __map.setView(ll, 16.5, { animate: false }); }, ll); await idle(page, 1200); await mine(); return state(); };
         const pit = await page.evaluate((id) => { const m = GLBARS._marker(id); return m ? [m.getLatLng().lat, m.getLatLng().lng] : null; }, PIT);
         // lane people: where my friend Ida is (Pitchers) I am one of the faces in the row (one me). Beside the icon = on a bar with no friend (Lobbybaren)
         const sit = pit ? await at(pit) : {}, lob = await page.evaluate(() => { const m = GLBARS._marker("x-lobbybaren-ludvika"); return m ? [m.getLatLng().lat, m.getLatLng().lng] : null; });
