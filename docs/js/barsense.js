@@ -1,12 +1,12 @@
 /* PintsNow — BARSENSE (lane bars, 1 Jan 2027; research R10 6.2 "Sök som förstår"): the search under Sök › Krogar understands a need, a town
    and a typing error. Before: "pizza" in Ludvika showed Fagersta, 37 km, and "quiz", "taxi", "smedjebacken", "picthers" gave nothing.
    js/barsearch.js owns the panel and the field; it gives this file its tools (kit) and this file draws the answers, in this order:
+   0. Nothing typed: a few words to tap (Öppet nu, Mat, and Quiz / Match / Livemusik when there is one this week), so one sees what it can do.
    1. NEED   "Pizza nära dig · 7": open places first, then distance, 15 km. Food (also by kind), open now, quiz / karaoke / live / match (the
              events of 7 days, then the bars of that kind), uteservering, games, wine, cocktails, beer, Systembolaget, the way home.
              Nothing within 15 km = one plain sentence + the nearest one as a row. Never an empty list.
    2. TOWN   "Krogar i Falun · 6": the fullest first, then open ones, "På gång i Falun" (events and matches), then "Visa Falun på kartan".
              A town with no bar shows its food places.
-   0. Nothing typed: a few words to tap (Öppet nu, Mat, and Quiz / Match / Livemusik when there is one this week), so one sees what it can do.
    3. NAMES  by match, then distance; over 60 km under "Längre bort"; a chain shows its 3 nearest and "Visa 7 till".
    4. TYPO   only when 1-3 are empty (1 wrong letter in 4-6, 2 from 7; two swapped letters count as 1): "piza" answers as "pizza" and says
              so; "picthers" = "Menade du Pitchers?" with the bars under it.
@@ -113,7 +113,7 @@
     hits.forEach(function (h) { var k = h.key; if (k) n[k] = (n[k] || 0) + 1; });
     hits.slice().sort(function (a, b) { return a.d - b.d; }).forEach(function (h) { var k = h.key; if (k && n[k] > CHAIN) { seen[k] = (seen[k] || 0) + 1; h.cut = seen[k] > CHAIN; } else h.cut = false; });
     hits.forEach(function (h) { if (h.cut && !openAll) { out.hidden++; return; } (h.d > FAR ? out.far : out.near).push(h); });
-    if (!openAll) { var a = out.near.splice(TOP), b = out.far.splice(out.near.length ? 3 : TOP); out.hidden = Math.min(40, out.hidden + a.length + b.length); } else out.far.splice(Math.max(8, 48 - out.near.splice(48).length - out.near.length));
+    if (!openAll) { var a = out.near.splice(TOP), b = out.far.splice(out.near.length ? 3 : TOP); out.hidden = Math.min(40, out.hidden + a.length + b.length); if (out.hidden && out.hidden <= 2) return shape(hits, true); } else out.far.splice(Math.max(8, 48 - out.near.splice(48).length - out.near.length));
     return out;
   }
   // the match first, but a word in the name of a bar here beats the start of a name in another town ("bar": Grekiska Grill & Bar 480 m, not Barbros 38 km)
