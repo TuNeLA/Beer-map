@@ -47,18 +47,25 @@ html body.sk-on .sk-banner.msg-sign{bottom:var(--pn-ban-b) !important}
 .sg-x>svg{width:20px;height:20px}
 /* "Jag är på väg hem" and a game invite stand over the one banner of the moment (skal.css shows one). The banners are 64-88 px high now, the step was 64 px: they touched. */
 html body.sk-on .hf-banner,html body.chief-on .hf-banner,html body.fm-on .hf-banner,html body.sk-on .gi-ban,html body.chief-on .gi-ban,html body.fm-on .gi-ban{bottom:calc(var(--pn-ban-b) + 96px) !important}
-/* a call-out from a friend (js/rally.js renderBanner): face, what he says in two lines at most, one small line with the place. No third line that is cut in the middle. */
-#rally.rally{align-items:center;gap:var(--sp-2);padding:6px 0 6px var(--sp-2) !important}
-#rally .rl-txt{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:0;-webkit-line-clamp:unset}
-#rally .rl-txt b{font:600 var(--fs-14)/18px var(--ds-sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-#rally .rl-txt small{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rally .rl-btns{align-self:stretch}
-#rally .rl-a{align-items:center;gap:var(--sp-1);border:0;border-left:1px solid var(--ds-border-2);background:none;font:600 var(--fs-14)/18px var(--ds-sans)}
+/* a call-out from a friend (js/rally.js renderBanner), in the place of LIVE: the same card. Face, what he says (two lines, three when it is long: people write the time last), who · where · how many come. One button, a cross. */
+#rally.rally{align-items:center;gap:var(--sp-2);padding:6px 0 6px var(--sp-2) !important;border:1px solid var(--ds-border-2) !important;background:var(--ds-card) !important}
+#rally.rl-lv2,#rally.rl-lv3{border-color:var(--ds-amber) !important}
+#rally.rl-lv4{border-color:var(--ds-red-t) !important}
+#rally .rl-txt{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:44px;padding:0;-webkit-line-clamp:unset;color:var(--ds-text)}
+#rally .rl-txt b{font:600 var(--fs-14)/18px var(--ds-sans);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#rally .rl-txt small{font:400 var(--fs-12)/16px var(--ds-sans);color:var(--ds-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rally .rl-a{align-items:center;gap:var(--sp-1);padding:0 var(--sp-3);border:0;border-radius:var(--r-md) !important;background:var(--ds-amber-soft);color:var(--ds-amber-t);font:600 var(--fs-14)/18px var(--ds-sans)}
+#rally .rl-a.on{background:var(--ds-green-soft);color:var(--ds-green-t)}
 #rally .rl-yes,#rally .rl-btns:has(.on) .rl-a.on{display:inline-flex}
-#rally .rl-btns:has(.on) .rl-a:not(.on){display:none}
+#rally .rl-btns:has(.on) .rl-a:not(.on),#rally .rl-a:not(.on)>svg{display:none}
 #rally .rl-a svg{width:18px;height:18px}
-#rally .rl-x{display:grid;place-items:center;align-self:stretch;border-left:1px solid var(--ds-border-2);background:none}
-#rally .rl-x svg{width:18px;height:18px}
+#rally .rl-x{display:grid;place-items:center;align-self:stretch;height:auto;border:0;background:none;color:var(--ds-muted)}
+#rally .rl-x svg{width:20px;height:20px}
+/* "Kolla till Oskar" is care, not fun: a row over the dock never hides it (polish2.css hides every card while Skåltimmen or the film is up) */
+#dl-cap.dl-cap.af-med-cap.dl-in{opacity:1 !important;pointer-events:auto}
+/* Kvällens vad: the face of the friend */
+.mo-av.has{overflow:hidden;background:var(--ds-raised)}
+.mo-av>.bm-av{display:block;width:36px;height:36px;object-fit:cover}
 /* Flocken, the second tap ("Visa ändå (1 saknas)"): it was pink on amber and hard to read */
 .pt-go.pt-warn{color:var(--ds-on-amber)}
 /* red = a person waits for you. An event that you have not seen is a quiet amber dot (js/evsheet.js badge) */

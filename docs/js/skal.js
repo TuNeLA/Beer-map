@@ -209,7 +209,7 @@
         '<b class="sk-cd" data-skcd="' + esc(String(Date.parse(h.ends_at))) + '">' + U.mmss(msLeft(h)) + "</b>" +
         '<button type="button" class="sk-b-go" data-shoot="1">' + esc(L("📸 Visa", "📸 Show")) + "</button>" +
         '<button type="button" class="sk-b-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">✕</button>';
-      if (window.PN && PN.msgs) PN.msgs.sign(b, "cheers", "camera");   // lane messages: one look for the rows over the dock, drawn icons, the time on the button
+      if (window.PN && PN.msgs) PN.msgs.sign(b, "cheers", "camera", h.group_name);   // lane messages: one look for the rows over the dock, drawn icons, the time on the button
     }
     startTick();
   }

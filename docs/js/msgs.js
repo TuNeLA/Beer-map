@@ -81,12 +81,14 @@
   }
   // The round face of a person: the character, else the first letter on the colour of the person (css, so nobody hears or copies "O").
   function face(who) {
-    var P = PN.pnav, f = D.createElement("i"), img = ""; f.className = "msg-face" + (P && P.col ? " pnav-c" + P.col(who) : ""); f.setAttribute("aria-hidden", "true");
-    f.setAttribute("data-i", P && P.initial ? P.initial(who) : who.charAt(0).toUpperCase());
-    try { img = window.AVPINS.img({ friend_name: who }); } catch (e) {}
-    if (img) { f.innerHTML = img; f.className += " has"; }
+    var P = PN.pnav, f = D.createElement("i"); f.className = "msg-face" + (P && P.col ? " pnav-c" + P.col(who) : ""); f.setAttribute("aria-hidden", "true");
+    f.setAttribute("data-i", P && P.initial ? P.initial(who) : who.charAt(0).toUpperCase()); f.setAttribute("data-who", who);
+    if (!draw(f)) { tries = 0; if (!faceT) faceT = setTimeout(again, 600); }   // the characters are still on their way: look again (20 times at most)
     return f;
   }
+  var faceT = 0, tries = 0;
+  function draw(f) { var img = ""; try { img = window.AVPINS.img({ friend_name: f.getAttribute("data-who") }); } catch (e) {} if (img) { f.innerHTML = img; f.className += " has"; } return !!img; }
+  function again() { var l = D.querySelectorAll(".msg-face:not(.has)"), left = 0; faceT = 0; Array.prototype.forEach.call(l, function (f) { if (!draw(f)) left++; }); if (left && ++tries < 20) faceT = setTimeout(again, tries < 5 ? 600 : 2000); }
   // In a message the face stands first (css order) but is last in the code: other files read the first <span> as the text.
   function dress(el, span, o) {
     var who = ""; try { who = whoOf(span.textContent, o); } catch (e) {}
@@ -97,12 +99,13 @@
      A disc with a drawn icon · two lines · ONE amber button with the time in it · a cross. They had emoji, a clock beside the button and a colour of
      their own each. js/skal.js and js/film.js build the row as before (text button, time, button, cross) and call sign(row, icon, icon of the button). */
   function bare(s) { return String(s || "").replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, "").replace(/\s+/g, " ").trim(); }
-  function sign(row, pic, act) {
+  function sign(row, pic, act, grp) {   // grp: the title "Skåltimmen! 3 min – visa var ni är" is two lines: the words after the dash stand under it with the name of the group
     var I = window.PNI, ic = function (n) { return I && I.has(n) ? I.svg(n) : ""; };
     var t = row.firstElementChild, b = t && t.querySelector("b"), x = row.lastElementChild, go = x && x.previousElementSibling, cd = row.querySelector("[data-skcd]"), d = D.createElement("i"), w;
     if (!b || !go || go === t) return;
     row.classList.add("msg-sign"); t.classList.add("sg-t"); go.classList.add("btn", "btn-amber", "sg-go"); x.classList.add("sg-x");
-    b.textContent = bare(b.textContent); d.className = "sg-i"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ic(pic); row.insertBefore(d, t);
+    b.textContent = bare(b.textContent); w = grp && b.textContent.split(" – "); if (w && w[1]) { b.textContent = w[0]; t.lastElementChild.textContent = w[1] + " · " + grp; }
+    d.className = "sg-i"; d.setAttribute("aria-hidden", "true"); d.innerHTML = ic(pic); row.insertBefore(d, t);
     w = bare(go.textContent); go.innerHTML = ic(act) + "<span></span>"; go.lastChild.textContent = w; if (cd) go.lastChild.appendChild(cd);
     x.innerHTML = ic("x") || "&times;";
   }

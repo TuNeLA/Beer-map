@@ -245,7 +245,8 @@
   }
   function av(r, k) {
     var n = (r.names && r.names[k]) || "?", c = ["--ds-amber", "--ds-green", "--ds-blue", "--ds-red-t", "--ds-amber-t"][parseInt(String(k).slice(0, 6), 16) % 5 | 0];
-    return '<span class="mo-av" style="--mo-c:var(' + c + ')" aria-hidden="true">' + esc(String(n).charAt(0).toUpperCase()) + "</span>";
+    var img = ""; try { img = window.AVPINS.img(k === r.me ? { is_mine: true } : { friend_name: n }); } catch (e) {}   // lane messages (gallery game-54): the character, a letter only when there is none
+    return '<span class="mo-av' + (img ? " has" : "") + '" style="--mo-c:var(' + c + ')" aria-hidden="true">' + (img || esc(String(n).charAt(0).toUpperCase())) + "</span>";
   }
   function paint(box, r) {
     var h = '<div class="mo-kick">' + esc(r.group_name || "") + (r.closes_at && r.phase === "open" && r.kind !== "agent" ? " · " + esc(T("mom.closes", { t: hm(r.closes_at) })) : "") + "</div>";

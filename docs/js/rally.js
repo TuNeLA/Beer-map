@@ -208,10 +208,12 @@
           pic(a === "yes" ? "check" : a === "maybe" ? "help" : "x") + "<span>" + esc(wordsOf(t(a === "yes" ? "rallyYes" : a === "maybe" ? "rallyMaybe" : "rallyNo"))) + "</span></button>";
       }).join("");
       box.setAttribute("data-id", String(c.id));
-      // lane messages (gallery map-18): the face of the friend, what he says, and one small line with the place. Nothing is cut in the middle, no emoji beside drawn icons.
-      var r0 = c.rallies[0], M = window.PN && window.PN.msgs, sub = [c.placeText, (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : ""].filter(Boolean).join(" · ");
+      // lane messages (gallery map-18): the face, what he says (two lines), then who · where · how many come. The place stands there only when his words do not
+      // say it. No emoji beside drawn icons. ("Alla till La Parma, quizen börjar …" was cut before the time.)
+      var r0 = c.rallies[0], M = window.PN && window.PN.msgs, say = c.n > 1 ? wordsOf(c.head) : r0.body || t("rallyDefault"), pl = String(c.placeText || "");
+      var sub = [c.n > 1 ? sendersText(c) : senderName(r0), pl && say.toLowerCase().indexOf(pl.toLowerCase().split(/\s+/).slice(0, 2).join(" ")) < 0 ? pl : "", (c.yes | 0) ? t("rallyOnWay", c.yes | 0) : ""].filter(Boolean).join(" · ");
       box.innerHTML = (M ? M.face(r0.is_mine ? t("you") : r0.name || t("someone")).outerHTML : "") + '<button type="button" class="rl-txt" data-open="1"><b>' +
-        esc(c.n > 1 ? sendersText(c) + ": " + wordsOf(c.head) : senderName(r0) + ": " + (r0.body || t("rallyDefault"))) + "</b>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</button>" +
+        esc(say) + "</b><small>" + esc(sub) + "</small></button>" +
         '<button type="button" class="rl-x" data-hide="1" aria-label="' + esc(t("rallyHide")) + '">' + pic("x") + "</button>" +
         (btns ? '<div class="rl-btns">' + btns + "</div>" : "");
     }

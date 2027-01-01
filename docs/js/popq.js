@@ -66,7 +66,7 @@
   function cardUp() { return Array.prototype.some.call(document.querySelectorAll(".leaflet-popup, .mapboxgl-popup, [role=dialog]:not(#sheet), [role=alertdialog]"), shown); }
   // The map is idle: nothing open, nothing typed, no tap in the last IDLE_MS.
   function idle() {
-    return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !cardUp() && now() - lastUser >= IDLE_MS;
+    return !document.hidden && !sheetUp() && !stripUp() && !introUp() && !typing() && !cardUp() && !/\b(sk-on|chief-on)\b/.test(document.body.className) && now() - lastUser >= IDLE_MS;   // sk-on, chief-on: a friend asks for something
   }
   function capOk() {
     var t = now(); autoAt = autoAt.filter(function (x) { return t - x < WIN_MS; });

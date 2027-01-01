@@ -172,7 +172,7 @@
       // gallery map-20: a chip, a message and the banner said it at the same time): the banner on the map; a message only when a window lies over it.
       if (!r.by_me && !r.mine && msLeft(r) > 0 && !seenOnce("req:" + r.id)) {
         fx();
-        A.toast("📸 " + (r.by || L("Gruppchefen", "The chief")) + ": " + (sv() ? pick("b", T.banner) : pick("be", T.bannerEn)),
+        A.toast(wants(r) + L(". Ta en bild.", ". Take a photo."),
           { ms: 8000, who: r.by, see: "#chief-banner", action: { label: L("Foto", "Photo"), fn: function () { shoot(r); } } });
       }
       // The report is ready: once per request for everyone in the group.
@@ -201,18 +201,18 @@
     return box;
   }
   function reqById(id) { for (var i = 0; i < reqs.length; i++) if (String(reqs[i].id) === String(id)) return reqs[i]; return null; }
-  var bannerLine = {};
+  // Who wants what, in one line each (lane messages; it was a joke of three lines, different each time)
+  function wants(r) { return (r.by || L("Gruppchefen", "The chief")) + L(" vill se läget", " wants to see the scene"); }
   function render() {
     if (!A) return;
     var b = ensureBox(), r = state === "on" ? todo() : null;
     b.hidden = !r;
     document.body.classList.toggle("chief-on", !!r);
     if (r) {
-      if (!bannerLine[r.id]) bannerLine[r.id] = sv() ? spick("b" + r.id, T.banner) : spick("b" + r.id, T.bannerEn);
       b.setAttribute("data-id", String(r.id));
       var ic = function (n) { return window.PNI ? window.PNI.svg(n) : ""; }, M = window.PN && window.PN.msgs;
-      b.innerHTML = (M && r.by ? M.face(r.by).outerHTML : "") + '<button type="button" class="cb-txt sg-t" data-open="1"><b>' + esc(bannerLine[r.id]) + "</b>" +
-        '<span class="cb-sub">' + esc((r.by || "") + " · " + (r.group_name || "")) + "</span></button>" +
+      b.innerHTML = (M && r.by ? M.face(r.by).outerHTML : "") + '<button type="button" class="cb-txt sg-t" data-open="1"><b>' + esc(wants(r)) + "</b>" +
+        '<span class="cb-sub">' + esc([L("Ta en bild", "Take a photo"), r.group_name].filter(Boolean).join(" · ")) + "</span></button>" +
         '<button type="button" class="btn btn-amber cb-go sg-go" data-shoot="1">' + ic("camera") + "<span>" + esc(L("Foto", "Photo")) +
         '<b class="cb-cd" data-cd="' + esc(String(Date.parse(r.ends_at))) + '">' + U.mmss(msLeft(r)) + "</b></span></button>" +   // the time stands on the button: one thing to look at
         '<button type="button" class="cb-x sg-x" data-hide="1" aria-label="' + esc(L("Dölj", "Hide")) + '">' + ic("x") + "</button>";
@@ -672,7 +672,7 @@
       return "";
     },
     onPoll: function () { load(false); },
-    applyText: function () { bannerLine = {}; render(); },
+    applyText: function () { render(); },
     hudChipsHTML: function () { return chipHTML(); },
     hudClick: function (action) {
       if (action !== "chief") return;
