@@ -1,0 +1,24 @@
+/* PintsNow — HANDS (lane hands, 1 Jan 2027): how the app sits in the hand. See docs/js/hands.js. Tokens only. */
+
+/* 1 · the real screen of an iPhone: the page ends 47 px too early (an iOS fault), and that band is the room for the home bar.
+   While a sheet is open the band takes the colour of the sheet, so the sheet goes down to the glass edge. */
+html.ios-short{--sab:0px}
+html.ios-short:has(#sheet:not([hidden])),html.ios-short:has(body.barsheet-open){background:var(--ds-sheet)}
+
+/* 2 · the round map buttons: you see 44 px, you can press 52 px. The area is a square, it has no gap to the next button (a miss hit
+   the map and opened a bar) and it goes out to the edge of the glass. Nothing looks different. */
+.pn-rail::before,#btn-more.pn-more::before,#btn-locate::before{content:"";position:absolute;
+  inset:-5px calc(-1px - var(--pn-edge) - var(--sar,0px)) -5px -5px}
+body.mn-rail-lbl :is(#pn-ghost,#pn-evs,#pn-search,#btn-more.pn-more)::before{bottom:-23px}   /* the first 3 nights a word stands under the button */
+body #btn-locate{z-index:1001}   /* over the empty top strip of the dock (1000): it took the taps on the lowest 10 px of this button */
+
+/* 3 · left hand: the column, 3D and Hitta mig at the left edge; the chips, notices and the map credits make room */
+html.pn-lh body :is(.pn-rail,#btn-more.pn-more,#btn-locate){right:auto !important;left:calc(var(--sal) + var(--pn-edge)) !important}
+html.pn-lh body :is(.pn-rail,#btn-more.pn-more,#btn-locate)::before{inset:-5px -5px -5px calc(-1px - var(--pn-edge) - var(--sal,0px))}
+html.pn-lh body.mn-rail-lbl :is(#pn-ghost,#pn-evs,#pn-search,#btn-more.pn-more)::before{bottom:-23px}
+html.pn-lh body :is(.hud-left,.hud-left.open,#install-banner,.banner,.dl-cap,.mn-note){left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap)) !important;
+  right:calc(var(--sar) + var(--pn-edge)) !important}
+html.pn-lh body .x8-stale{left:calc(var(--sal) + var(--pn-edge) + var(--pn-rail) + var(--pn-gap))}
+html.pn-lh body .bm-mblogo{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
+html.pn-lh body #btn-attrib{left:auto !important;right:calc(var(--sar) + var(--pn-edge) + 67px) !important;width:44px !important;bottom:calc(var(--pn-logo-b, 172px) - 12px) !important}
+html.pn-lh body .attrib-pop{left:auto !important;right:calc(var(--sar) + var(--pn-edge)) !important}
