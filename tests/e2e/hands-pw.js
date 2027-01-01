@@ -104,12 +104,16 @@ async function iphone(b) {
 async function start(b) {
   const look = (page, sel) => page.evaluate((s) => { const g = [...document.querySelectorAll(s)].find((x) => /Kör|Fortsätt/.test(x.textContent)), m = document.querySelector(".sf-age-msg"), y = document.getElementById("sf-age-year"), q = m && m.getBoundingClientRect(), f = y && y.getBoundingClientRect();
     return { grey: !!g && g.getAttribute("aria-disabled") === "true", dead: !!g && g.disabled, line: m ? m.textContent : "", under: !!(q && f && q.top >= f.bottom && q.top - f.bottom < 30), frame: y ? getComputedStyle(y).outlineStyle : "", age: localStorage.getItem("olnu.age18"), toast: document.querySelectorAll("#toasts .toast").length, year: !!y }; }, sel);
-  // page.click() waits for a button that is not grey, so: a real touch in the middle, when the button stands still (a sheet slides in first)
+  // page.click() waits for a button that is not grey, so: a real touch in the middle, when the button stands still and nothing lies on it
+  // (a sheet slides in first, a pop-up text can lie over the lowest button for some seconds)
   const tap = async (page, q) => {
-    const at = () => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, q);
-    await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: "center" }); }, q);
-    let r = await at(); for (let i = 0; i < 25; i++) { await wait(page, 120); const n = await at(); const still = !!r && !!n && Math.abs(r[0] - n[0]) + Math.abs(r[1] - n[1]) < 1; r = n; if (still) break; }
-    if (r) await page.touchscreen.tap(r[0], r[1]); else console.log("  not there: " + q);
+    const at = () => page.evaluate((q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return { x, y, free: !!h && e.contains(h), on: h ? h.tagName + "." + h.className : "" }; }, q);
+    let r = null, t = 0;
+    for (; t < 90; t++) {
+      await page.evaluate((q) => { const e = document.querySelector(q); if (e) e.scrollIntoView({ block: "center" }); }, q); await wait(page, 130);
+      const n = await at(), still = !!r && !!n && n.free && Math.abs(r.x - n.x) + Math.abs(r.y - n.y) < 1; if (n && !n.free && t % 20 === 0) console.log("  over " + q + ": " + n.on); r = n; if (still) break;
+    }
+    if (r) await page.touchscreen.tap(r.x, r.y); else console.log("  not there: " + q);
   };
   const skip = (page) => page.evaluate(() => { const x = [...document.querySelectorAll("button, a")].find((e) => /utan att installera/i.test(e.textContent)); if (x) x.click(); });
   let { ctx, page, errs } = await open(b, { clean: true, map: false, rpc: { safety_state: () => ({ v: 1, age_ok: null, terms_ver: 1, terms_at: null, store: "off", blocks: 0, notices: [] }), set_age_ok: () => ({ age_ok: true }) } });

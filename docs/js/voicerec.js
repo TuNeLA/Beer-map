@@ -35,6 +35,7 @@
         [["vr-no", L("Släng", "Delete"), "throw"], ["vr-yes", L("Skicka", "Send"), "send"]].forEach(function (x) {
           var b = D.createElement("button"); b.type = "button"; b.className = "btn " + x[0]; b.textContent = x[1]; b.addEventListener("click", function () { decide(x[2]); }); bar.appendChild(b);
         });
+        bar.style.setProperty("--vr-r", Math.max(0, bar.clientWidth - bar.querySelector(".vr-no").offsetLeft + 8) + "px");   // the red line ends before the buttons
         var now = bar; now.classList.add("pn-arm"); setTimeout(function () { now.classList.remove("pn-arm"); }, 350);   // they come right under the finger: the click at the end of this same tap must not press one (hands.css)
       }
       tick();

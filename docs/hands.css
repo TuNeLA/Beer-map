@@ -38,7 +38,7 @@ html body .btn.hd-need[aria-disabled="true"]{background:rgba(255,255,255,.05) !i
 @keyframes vrDot{to{opacity:.35}}
 .vr-s{flex:0 0 auto;font-variant-numeric:tabular-nums}
 .vr-t{flex:1 1 auto;min-width:0;color:var(--ds-muted)}
-.vr-bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--ds-red);transform-origin:left;animation:vrLeft 5s var(--e-lin) forwards}   /* 5 s = VOICE_MAX_MS */
+.vr-bar::after{content:"";position:absolute;left:0;right:var(--vr-r,0px);bottom:0;height:3px;background:var(--ds-red);transform-origin:left;animation:vrLeft 5s var(--e-lin) forwards}   /* 5 s = VOICE_MAX_MS */
 @keyframes vrLeft{to{transform:scaleX(0)}}
 .vr-bar.vr-full .vr-dot,.vr-bar.vr-away .vr-dot{animation:none;background:var(--ds-muted)}
 .vr-bar.vr-away .vr-t{color:var(--ds-text)}
