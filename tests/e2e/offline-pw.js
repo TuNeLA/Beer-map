@@ -192,6 +192,10 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
       ok(f1 === 1.21 && Math.abs(a.cw / b.cw - f1) < 0.03 && b.side <= 1 && b.out.length === 0 && b.end <= 1, "big text: '" + n + "' grows, nothing is cut, the last row can be reached", { f: f1, wide: [a.cw, b.cw], side: b.side, end: [a.end, b.end], out: b.out });
       ok(a.all === c.all, "the normal size: '" + n + "' is the same to the pixel", a.all === c.all ? undefined : [a.all.slice(0, 120), c.all.slice(0, 120)]);
     }
+    await clean(page); await page.evaluate(() => PNDS._A().openBar(BARS.byId("n3472634175"))); await wait(page, 2400);   // the bar card: the same height, bigger words, the last row can be reached
+    const card = () => page.evaluate(() => { const p = document.querySelector(".leaflet-popup"), c = p.querySelector(".leaflet-popup-content"), m = c.querySelector("details[data-fold=mer]>summary"), b = p.getBoundingClientRect(); c.scrollTop = 1e6; const r = { wide: c.clientWidth, top: Math.round(b.top), side: c.scrollWidth - c.clientWidth, end: m ? Math.round(m.getBoundingClientRect().bottom - b.bottom) : null }; c.scrollTop = 0; return r; });
+    const a = await card(), f1 = await set(1.35); await wait(page, 300); const b = await card(); await shot(page, "15-large-text-bar-card"); await set(1); await wait(page, 300); const c = await card();
+    ok(f1 === 1.21 && Math.abs(a.wide / b.wide - f1) < 0.03 && b.side <= 1 && Math.abs(b.top - a.top) <= 2 && b.end <= 0, "big text: the bar card grows inside its height", { a, b }); ok(JSON.stringify(a) === JSON.stringify(c), "the normal size: the bar card is the same", c);
     await ctx.close();
   });
 

@@ -5,7 +5,7 @@
    The normal size = no class, no zoom, not one pixel is different. Smaller than normal = the normal size.
      iPhone   font:-apple-system-body is 17 px at the normal setting and bigger when the person wants bigger text
      Android  env(preferred-text-scale) (Chrome 138 and later). Older phones say nothing: 1.
-   CSS: docs/ds.css "lane offline: text size". Not zoomed: the map and its buttons (round, fixed places), the chat (its own heights), games.
+   CSS: docs/ds.css "lane offline: text size". The bar card too. Not zoomed: the map and its buttons (round, fixed places), the chat (its own heights), games.
    Code that measures in a zoomed sheet and writes px: divide by PN.textsize.z(element).
    Public: PN.textsize = { apply(), value(), z(el) }; _pick and _set are for tests. */
 (function () {
