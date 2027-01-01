@@ -50,7 +50,7 @@ async function open(browser, o = {}) {
   if (o.expired) await ctx.addInitScript(() => { if (sessionStorage.getItem("__exp")) return; sessionStorage.setItem("__exp", "1"); const a = JSON.parse(localStorage.getItem("olnu.auth")); a.expires_at = 1; a.expires_in = 0; localStorage.setItem("olnu.auth", JSON.stringify(a)); });   // opened after some hours: the key must be renewed first
   if (o.noGps) await ctx.addInitScript(() => { navigator.geolocation.getCurrentPosition = (a, e) => setTimeout(() => e && e({ code: 2, message: "no fix" }), 40); navigator.geolocation.watchPosition = () => 1; });
   const srv = await server(page, o), errs = []; page.on("pageerror", (e) => errs.push(e.message));
-  if (o.noPlaces) await page.route(/127\.0\.0\.1:\d+\/places\//, (r) => r.abort());
+  if (o.noPlaces) await page.route(/127\.0\.0\.1:\d+\/places(\/|\.json)/, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${PORT}/`);
   await page.waitForFunction((dead) => window.__map && window.PN && PN.s && (dead || PN.s.firstLoadDone) && window.PNDS && PNDS._A && PNDS._A(), !!o.expired, { timeout: 30000 }).catch(() => console.log("slow start"));
   await page.evaluate(() => { window.__map.setView([60.1505, 15.1872], 15, { animate: false }); return window.OLNU_LAZY_NOW ? OLNU_LAZY_NOW() : null; });
@@ -134,7 +134,7 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
   await part("empty", async () => {   // every call fails (502), the map poll works: no sheet may say "nothing here", none may say "Laddar…" for ever
     const { ctx, page, srv } = await open(browser, { keep: ["poll_v2"], net: "fail", noPlaces: true });
     const LIST = [["blockerade", () => SAFETY.blocked(), /Du har inte blockerat någon/, ".sf-card"], ["inkorg", () => INBOX.open(), /Inget väntar på dig/, "#inv-pane-i"], ["event", () => EVSHEET.open(), /Inga event|Inget på gång/, "#sheet-body"],
-      ["vänner", () => INVITE.openCreate({}), /Inga vänner än/, "#sheet-body"], ["tidigare", () => EVGROUP.allPast(), /Inga tidigare|inga event/i, "#sheet-body"], ["ställen", () => NEARPLACES.open({}), /Inga ställen inom/, "#sheet-body"],
+      ["vänner", () => INVITE.openCreate({}), /Inga vänner än/, "#sheet-body"], ["tidigare", () => EVGROUP.allPast(), /Inga tidigare|inga event/i, "#sheet-body"], ["ställen", () => { PNDS._A().setLastLoc(61.9, 13.2); NEARPLACES.open({}); }, /Inga ställen inom/, "#sheet-body"],
       ["spår", () => GAMES.openMe(), /Laddar|Hämtar/, "#sheet-body"], ["helg", () => HELG.open(), /^…$/, "#hs-root"], ["gäng", (g) => GANG.openGang({ id: g, name: "Torsdagsgänget" }, "citat"), /Laddar|Hämtar/, "#sheet-body .gg"]];
     for (const [n, f, lie, sel] of LIST) {
       await clean(page); await wait(page, 450); await page.evaluate("(" + f.toString() + ")(" + JSON.stringify(G) + ")").catch((e) => console.log(n, String(e.message).slice(0, 160)));

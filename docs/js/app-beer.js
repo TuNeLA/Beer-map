@@ -399,7 +399,7 @@
     if (!res.ok) { beerSay(res.text || t("postFail"), { ms: 6000 }); return; }
     var m = myNight() || {}; m.lastTap = at; if (!m.expires) m.expires = nightEnd();
     U.ls.setJSON("olnu.night", m);
-    beerSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo });
+    beerSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo, urgent: 1 });   // urgent: the answer to a tap, also 15 s later (a slow server)
     window.FX.vibrate(20);
   }
   // no network: safe on this phone at once, no question (lane offline, 1 Jan 2027: a cellar has no GPS either, and the tap was

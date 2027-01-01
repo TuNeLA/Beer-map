@@ -56,6 +56,7 @@ function scan(f) {
   // 3. the page and the pop-up texts (js/say.js is the only voice)
   const html = f.html["index.html"], ui = f.js["js/app-ui.js"];
   if (/id="toasts"[^>]*aria-live/.test(html)) hit("pop-up texts interrupt", "index.html", "#toasts has aria-live: js/say.js reads the texts, in their turn");
+  for (const [name, s] of Object.entries(f.js)) if (/getElementById\("toasts"\)[^]{0,120}setAttribute\("aria-live"/.test(s)) hit("pop-up texts interrupt", name, "#toasts gets aria-live by code");
   if (/el\.setAttribute\("role", opts\.err/.test(ui)) hit("pop-up texts interrupt", "js/app-ui.js", "toast(): a role on each text = read twice");
   if (/name="viewport"[^>]*(user-scalable=no|maximum-scale=1)/.test(html)) hit("pinch zoom is blocked", "index.html", "viewport");
   if (!/<html[^>]*\blang=/.test(html)) hit("page without a language", "index.html", "<html>");

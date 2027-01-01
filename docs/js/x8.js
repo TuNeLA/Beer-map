@@ -111,6 +111,7 @@
     var msg = String((err && (err.message || err.details)) || err), code = String((err && err.code) || "");
     if (/timeout|failed to fetch|fetch|network|load failed|abort|internet|disconnected|ERR_/i.test(msg)) return true;
     if (status === 0 && !code) return true;
+    if (status === 502 || status === 503 || status === 504 || /^PGRST00[0-3]$/.test(code)) return true;   // lane offline: the gateway or a full database ("timed out" in two words): the tap was lost with a red text
     if (status >= 500 && !/^(P0|22|23|42|PGRST)/.test(code)) return true;   // gateway / paused project, not a PG error
     return false;
   }

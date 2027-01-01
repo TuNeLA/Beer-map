@@ -1011,7 +1011,7 @@
   }
   function start() {
     var box = document.getElementById("toasts"); if (!box) return;
-    box.setAttribute("aria-live", "polite");
+    // no aria-live here: js/say.js reads the texts once, in their turn
     swipe(box);
     new MutationObserver(function (ms) {
       ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.classList.contains("toast")) decorate(n); }); });

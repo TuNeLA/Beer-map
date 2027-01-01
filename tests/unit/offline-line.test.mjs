@@ -69,4 +69,9 @@ test("app-account.js: an account on this phone and no answer = no red box; a new
   assert.equal(await run("{}", "{ status: 504, message: 'x' }"), "start,again"); assert.equal(await run("{}", "{ name: 'AuthRetryableFetchError' }"), "start,again"); assert.equal(await run("null", "{ message: 'Failed to fetch' }"), "again,authFail", "no account: the line does not say 'Servern är nere' while a question is open");
   assert.equal(await run("{}", "{ status: 400, message: 'bad' }"), "start,authFail", "a real no of the server is still told");
 });
+test("which answer means 'not now' (the tap is kept) and which one is a real no", () => {
+  const X = phone(json({})).X8, E = (message, code) => ({ message, code });
+  for (const [e, st] of [[E("timed out", "PGRST003"), 504], [E("Could not query the database", "PGRST002"), 503], [E("upstream connect error", ""), 502], [E("timeout"), undefined], [E("TypeError: Failed to fetch", ""), 0], [E("canceling statement", "57014"), 500], [E("Load failed"), 0]]) assert.equal(X.isNet(e, st), true, e.message + " " + st);
+  for (const [e, st] of [[E("outside_sweden", "P0001"), 400], [E("duplicate key", "23505"), 409], [E("permission denied", "42501"), 403], [E("Could not find the function", "PGRST202"), 404], [null, 200]]) assert.equal(!!X.isNet(e, st), false, e && e.message);
+});
 test("log out: what waits on this phone goes with the account", async () => { const w = phone(json({})); ["olnu.outbox", "olnu.outbox.tap", "olnu.outbox.times", "olnu.later"].forEach((k) => { w._store[k] = "[1]"; }); w.caches = undefined; try { await w.X8.wipe("signout"); } catch (e) {} assert.deepEqual(Object.keys(w._store).filter((k) => /outbox|later/.test(k)), []); });

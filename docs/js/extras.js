@@ -406,7 +406,7 @@
     }
     otherKept(res);
   }
-  function otherKept(res) { if (res) otherSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo }); else otherSayClear(); }
+  function otherKept(res) { if (res) otherSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo, urgent: 1 }); else otherSayClear(); }
   // lane offline (1 Jan 2027): "Annat" waits in the one queue for drinks (js/outbox.js). What the version before kept goes there once.
   function flushOtherQueue() {
     var q = otherQueued(); if (U.ls.getJSON(OTHERQ_KEY, null)) U.ls.del(OTHERQ_KEY);
