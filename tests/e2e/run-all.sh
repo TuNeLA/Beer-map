@@ -232,6 +232,7 @@ run bradar     $B bradar-pw.js     # lane bradar (I-164 Wave B, T10): Radarn tea
 run bradar-wk  $B bradar-pw.js wk  # the same in WebKit (iPhone engine, iPhone UA)
 run blek       $B blek-pw.js       # lane blek (games Wave B): Kvällens spår (lek_feed), bingo claims + Stämmer?, Hemlig agent back (auto, faces, Uppdrag klart), no drink missions, Ikväll row
 run blek-wk    $B blek-pw.js wk    # the same in WebKit (iPhone engine, iPhone UA)
+run r-ci        $B r-ci-pw.js        # lane r-ci (I-167 R-64): one owner of Back: close + open 50 times with 80 ms, panels over a sheet, never out of the app
 run bforfest    $B bforfest-pw.js    # lane bforfest (games Wave B): Förfest = one pass-the-phone game (Mix / Armé / Kungen), levels, honest counts, no repeats, pass, end summary, Kungen rules strip
 run bforfest-wk $B bforfest-pw.js wk # the same in WebKit (iPhone engine, iPhone UA)
 run bkort      $B bkort-pw.js      # lane bkort (I-164 Wave B): Skämskort judge reveal one by one + reactions, Vem skrev vad?, Skriv egna kort (moderation, report), Swedish in the filled sentence, Kvällens bästa svar

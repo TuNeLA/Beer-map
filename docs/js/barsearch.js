@@ -24,7 +24,7 @@
   "use strict";
   var W = window, D = document;
   var KEY = "olnu.barsearch.recent", TAB_KEY = "olnu.barsearch.tab", BEER_MS = 150, MAX_RECENT = 6, TYPE_MS = 200, PLACE_MS = 350, FEW = 3, MAX_OWN = 12, MARK_MS = 8000, NEAR_M = 150;
-  var A = null, btn = null, ui = null, seq = 0, tType = 0, tPlace = 0, tBtn = 0, hist = 0, selfBack = null, mark = null, sheetMo = null;
+  var A = null, btn = null, ui = null, seq = 0, tType = 0, tPlace = 0, tBtn = 0, nav = null, mark = null, sheetMo = null;
   var st = { q: "", own: [], places: null, placeQ: "", placeBusy: false, placeErr: false, tab: "bars" }, tBeer = 0, beerP = null;
 
   function tl(sv, en) { return W.I18N && W.I18N.lang === "en" ? en : sv; }
@@ -373,10 +373,6 @@
   }
   function onKey(e) { if (e.key === "Escape" && ui) { e.preventDefault(); close(); } }
   function onVV() { fit(); }
-  function onPop(e) {
-    if (selfBack) { var f = selfBack; selfBack = null; f(); return; }
-    if (ui && !(e.state && e.state.pnBs)) { hist = 0; close(); }
-  }
   function open(tab, q, o) {   // q: the words to put back in the field (I-139 back from a beer page); o: { pick: slot, done() } (fixC P-14)
     if (ui) { if (tab) setTab(tab, false); return; }
     if (!A) return;
@@ -392,7 +388,7 @@
     if (t0 === "bars") { try { ui.input.focus({ preventScroll: true }); } catch (e) { try { ui.input.focus(); } catch (x) {} } }   // in the tap: the keyboard opens at once
     D.addEventListener("keydown", onKey, true);
     if (W.visualViewport) W.visualViewport.addEventListener("resize", onVV);
-    try { var hs = history.state || {}; hist = Date.now(); history.pushState({ pnBs: hist, olnuNav: typeof hs.olnuNav === "number" ? hs.olnuNav : 0 }, ""); } catch (e) { hist = 0; }
+    if (W.SHEETNAV && W.SHEETNAV.layer) nav = W.SHEETNAV.layer(function () { nav = null; close(); }, "search");
     if (W.MutationObserver) {   // the app opens a sheet on its own: the panel gives way
       var sh = D.getElementById("sheet");
       if (sh) { sheetMo = new MutationObserver(function () { if (!sh.hidden) close(); }); sheetMo.observe(sh, { attributes: true, attributeFilter: ["hidden"] }); }
@@ -407,14 +403,8 @@
     D.removeEventListener("keydown", onKey, true);
     if (W.visualViewport) W.visualViewport.removeEventListener("resize", onVV);
     if (btn) btn.setAttribute("aria-expanded", "false");
-    var hs = null; try { hs = history.state; } catch (e) {}
-    var then = after || function () { try { if (btn) btn.focus({ preventScroll: true }); } catch (e) {} };
-    if (hist && hs && hs.pnBs === hist) {   // our own history step goes first (a new sheet's step must not be undone by it)
-      hist = 0;
-      var done = false, fin = function () { if (done) return; done = true; selfBack = null; then(); };
-      selfBack = fin; setTimeout(fin, 450);
-      try { history.back(); } catch (e) { fin(); }
-    } else { hist = 0; then(); }
+    if (nav) { nav.done(); nav = null; }
+    if (after) after(); else try { if (btn) btn.focus({ preventScroll: true }); } catch (e) {}
   }
   function pick(h) {
     remember(h);
@@ -539,7 +529,7 @@
   }
 
   W.BARSEARCH = {
-    init: function (api) { A = api; start(); W.addEventListener("popstate", onPop); },
+    init: function (api) { A = api; start(); },
     open: open, close: close,
     // tests
     _norm: norm, _own: function (q) { return ownHits(q).map(function (h) { return { name: h.bar.name, s: h.s, d: Math.round(h.d), id: String(h.bar.id), here: !!h.here }; }); },

@@ -204,16 +204,11 @@
     });
     return root;
   }
-  window.addEventListener("popstate", function () {
-    if (!root || root.hidden || !st) return;
-    if (st.closing) { close(true); return; }
-    if (st.view !== "hub") {
-      try { history.pushState({ sp: 1 }, ""); } catch (e) {}
-      var a = root.querySelector(".sp-ask"); if (a) { a.remove(); return; }
-      guard(toHub)();
-    }
-    else close(true);
-  });
+  var nav = null;   // our step in the back stack (sheetnav.js); true = stay
+  function onBack() {
+    if (st && st.view !== "hub") { var a = root.querySelector(".sp-ask"); if (a) a.remove(); else guard(toHub)(); return true; }
+    nav = null; close();
+  }
   // perf (load fix 5): no timer while the page is hidden; back → one poll at once, then the timer again
   document.addEventListener("visibilitychange", function () {
     if (!st || st.view !== "room") return;
@@ -236,7 +231,7 @@
     document.documentElement.classList.add("sp-on");
     var fresh = !st;
     st = { g: g || null, view: "hub", room: null, d: null, v: 0, sel: [], win: null, busy: false, timer: null, off: !!(opts && opts.off), live: st && st.live || null };
-    if (fresh) { try { history.pushState({ sp: 1 }, ""); } catch (e) {} }
+    if (fresh && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "spel");
     if (what && what.room) { enterRoom(what.room, what.game); return; }
     if (what && what.open) { renderHub(); launch(what.game || "kort", true, true); return; }   // PN.spel.openRoom: join the live room (lobby = a seat, running = a request)
     if (what && what.join) { renderHub(); launch(what.join, true, true); return; }
@@ -248,8 +243,8 @@
     if (!st || !st.room || !A || !A.rpc) return;
     try { A.rpc("spel_act", { p_room: st.room, p_act: "leave", p_val: null, p_data: null }); } catch (e) {}
   }
-  function close(fromPop) {
-    if (!fromPop && st) { try { if (history.state && history.state.sp) { st.closing = true; var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 500); return; } } catch (e) {} }
+  function close() {
+    if (nav) { nav.done(); nav = null; }
     stopPoll(); hubStop(); lockOff(); if (st && st.view === "room" && st.d) inMark(st.d, true); else inMark(null);
     st = null;
     if (root) { root.hidden = true; root.innerHTML = ""; }

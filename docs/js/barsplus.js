@@ -391,12 +391,8 @@
   window.OLNU_STRIP = { up: stripUp, after: afterStrip, close: function () { if (stripUp()) hideStrip(); } };   // close: lateadd.js (the pick belongs to the newest beer)
   // uxfix P1-3: back (Android gesture / button), Escape and a map tap close the strip. The strip owns ONE history entry
   // (like bold-hem.js); a close by ✕ / a pick / the timer takes it back only when it is still on top.
-  var stripHist = false, stripOwnBack = 0, stripKeysOn = false;
+  var stripNav = null, stripKeysOn = false;
   function stripKey(e) { if (e.key === "Escape" && strip && !strip.hidden) hideStrip(); }
-  function stripPop(e) {
-    if (stripOwnBack > 0) { stripOwnBack--; return; }
-    if (strip && !strip.hidden && !(e.state && e.state.bpStrip)) { stripHist = false; hideStrip(); }
-  }
   function stripMapTap() { if (strip && !strip.hidden) hideStrip(); }
   // fixB P-02 (polish sweep 24 Nov): "Ångra" took the beer away, but "Vilken sort?" stayed open (or opened 900 ms later) and
   // asked the kind of a beer that is gone. Undo (app-beer.js doUndo → mods "onBeerUndone") cancels a strip that is on its way
@@ -404,12 +400,11 @@
   var stripGen = 0;
   function stripCancel() { stripGen++; hideStrip(); }
   function stripOpened() {
-    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); window.addEventListener("popstate", stripPop); try { A.map.on("click", stripMapTap); } catch (e) {} }
-    if (stripHist) return;
-    try { var st = history.state || {}; history.pushState({ bpStrip: 1, olnuNav: typeof st.olnuNav === "number" ? st.olnuNav : 0 }, ""); stripHist = true; } catch (e) {}
+    if (!stripKeysOn) { stripKeysOn = true; document.addEventListener("keydown", stripKey); try { A.map.on("click", stripMapTap); } catch (e) {} }
+    if (!stripNav && window.SHEETNAV && window.SHEETNAV.layer) stripNav = window.SHEETNAV.layer(function () { stripNav = null; hideStrip(); }, "strip");
   }
   function hideStrip() {
-    if (stripHist) { stripHist = false; try { if (history.state && history.state.bpStrip) { stripOwnBack++; history.back(); } } catch (e) { stripOwnBack = 0; } }
+    if (stripNav) { stripNav.done(); stripNav = null; }
     if (strip) { strip.hidden = true; strip.innerHTML = ""; strip.style.transform = ""; }
     gateUntil = 0;
     if (gateTimer) clearTimeout(gateTimer);

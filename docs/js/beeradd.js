@@ -239,7 +239,7 @@
   }
 
   /* ---------- the form ---------- */
-  var ui = null, hist = 0, selfBack = null;
+  var ui = null, nav = null;
   function css() {
     var n = D.querySelector('link[rel="x-lazy-css"][href*="beeradd.css"],link[rel="stylesheet"][href*="beeradd.css"]');
     var href = n ? n.getAttribute("href") : "./beeradd.css";
@@ -351,10 +351,6 @@
 
   /* ---------- open / close (own sheet: Esc, Android back) ---------- */
   function onKey(e) { if (e.key === "Escape" && ui && ui.own) { e.preventDefault(); e.stopPropagation(); close(); } }
-  function onPop(e) {
-    if (selfBack) { var f = selfBack; selfBack = null; f(); return; }
-    if (ui && ui.own && !(e.state && e.state.pnBad === hist)) { hist = 0; close(); }
-  }
   function open(o) {
     o = o || {};
     if (ui) close();
@@ -362,8 +358,8 @@
     ui = build(o);
     if (ui.own) {
       D.body.appendChild(ui.root); D.body.classList.add("bad-open");
-      W.addEventListener("keydown", onKey, true); W.addEventListener("popstate", onPop);
-      try { var hs = history.state || {}, s = {}; for (var k in hs) s[k] = hs[k]; hist = Date.now(); s.pnBad = hist; history.pushState(s, ""); } catch (e) { hist = 0; }
+      W.addEventListener("keydown", onKey, true);
+      if (W.SHEETNAV && W.SHEETNAV.layer) nav = W.SHEETNAV.layer(function () { nav = null; close(); }, "beeradd");
     } else { o.mount.innerHTML = ""; o.mount.appendChild(ui.root); }
     var inp = ui.form.elements.name;
     try { if (!inp.value) inp.focus({ preventScroll: true }); else ui.root.querySelector("[data-bad-kind]").focus({ preventScroll: true }); } catch (e) {}
@@ -377,14 +373,8 @@
     if (!u.own) { if (after) after(); else if (u.o.onClose) try { u.o.onClose(); } catch (e) {} return; }
     D.body.classList.remove("bad-open");
     W.removeEventListener("keydown", onKey, true);
-    var then = function () { W.removeEventListener("popstate", onPop); if (after) after(); else if (u.o.onClose) try { u.o.onClose(); } catch (e) {} };
-    var hs = null; try { hs = history.state; } catch (e) {}
-    if (hist && hs && hs.pnBad === hist) {
-      hist = 0;
-      var done = false, fin = function () { if (done) return; done = true; selfBack = null; then(); };
-      selfBack = fin; setTimeout(fin, 450);
-      try { history.back(); } catch (e) { fin(); }
-    } else { hist = 0; then(); }
+    if (nav) { nav.done(); nav = null; }
+    if (after) after(); else if (u.o.onClose) try { u.o.onClose(); } catch (e) {}
   }
 
   /* ---------- for BM-ui: search, my list, report ---------- */

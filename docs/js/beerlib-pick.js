@@ -162,11 +162,7 @@
   }
   function pickLib(B, b) { pickBeer({ id: b.id, n: b.name, t: B.kindOf(b), look: B.lookOf(b), br: b.brewery, p: b.photo ? 1 : 0 }); }
   function pickId(id) { lib().then(function (B) { var b = B.data().byId[id]; if (b) pickLib(B, b); }, function () {}); }
-  // after barsplus's own history step went back: then the next screen may push its own
-  function afterBack(fn) {
-    var done = false, go = function () { if (done) return; done = true; W.removeEventListener("popstate", go); setTimeout(fn, 0); };
-    W.addEventListener("popstate", go); setTimeout(go, 450);
-  }
+  function afterBack(fn) { setTimeout(fn, 0); }   // the strip closes first (the history order is sheetnav.js' job since R-64)
   // the beer page from a result row: pick mode ("Jag dricker den här" = the one amber button); back (‹) = this panel again
   function openBeer(id) {
     var q = lastQ, h = host;

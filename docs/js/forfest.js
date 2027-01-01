@@ -442,11 +442,11 @@
     box.appendChild(card); root.appendChild(box);
     try { card.querySelector(".ff-ask-stay").focus(); } catch (e) {}
   }
-  window.addEventListener("popstate", function () {
-    if (!root || root.hidden || !st) return;
-    if (st.playing && !st.closing) { try { history.pushState({ ff: 1 }, ""); } catch (e) {} var a = root.querySelector(".ff-ask"); if (a) { a.remove(); return; } ffAsk(toStart); }
-    else close(true);
-  });
+  var nav = null;   // our step in the back stack (sheetnav.js); true = stay
+  function onBack() {
+    if (st && st.playing) { var a = root.querySelector(".ff-ask"); if (a) a.remove(); else ffAsk(toStart); return true; }
+    nav = null; close();
+  }
   // o = { mode: "kung" } (the Spel hub's Kungaleken mode)
   function open(g, o) {
     if (window.OLNU_STRIP && window.OLNU_STRIP.up && window.OLNU_STRIP.up()) { window.OLNU_STRIP.after(function () { open(g, o); }); return; }
@@ -463,13 +463,13 @@
     try { if (A && A.sheetOpen && A.sheetOpen()) A.closeSheet("forfest"); } catch (e) {}
     ensureRoot().hidden = false;
     document.documentElement.classList.add("ff-on");
-    try { history.pushState({ ff: 1 }, ""); } catch (e) {}
+    if (!nav && window.SHEETNAV && window.SHEETNAV.layer) nav = window.SHEETNAV.layer(onBack, "forfest");
     renderStart();
     loadMembers(gid);
     ensureContent().then(function () { if (st && !st.playing && !(o && o.now && seatNow(o.now))) renderStart(); }, function () { if (st && !st.playing) renderStart(); });
   }
-  function close(fromPop) {
-    if (!fromPop && st) { try { if (history.state && history.state.ff) { st.closing = true; var s0 = st; history.back(); setTimeout(function () { if (st === s0) close(true); }, 500); return; } } catch (e) {} }
+  function close() {
+    if (nav) { nav.done(); nav = null; }
     lockOff();
     if (st) savePrefs();
     st = null;
