@@ -115,7 +115,7 @@
   function town(m) {   // read the loaded tiles; only a still map at town zoom, with a bar near
     var z = m.getZoom(), b = z >= 11.5 && z <= 14.6 && !m.isMoving() ? bars(m) : []; if (!b.length) return null;
     return { c: [0, 1].map(function (i) { return b.reduce(function (a, q) { return a + q[i]; }, 0) / b.length; }), bars: b, water: tiles(m), parks: tiles(m, "landuse", ["park", "pitch", "grass"]), houses: houses(m),
-      taken: Object.keys(on).map(function (id) { return on[id].spot; }).filter(function (q) { return q && q.w; }) };
+      taken: Object.keys(on).filter(function (id) { return !on[id].gone; }).map(function (id) { return on[id].spot; }).filter(function (q) { return q && q.w; }) };   // a sign that sinks now leaves its place to the next one
   }
 
   /* ---------- draw ---------- */
@@ -125,6 +125,9 @@
   function back(t) { var c = 1.25; t -= 1; return Math.max(0.05, 1 + (c + 1) * t * t * t + c * t * t); }
   function places(o) { if (o.many) return o.many; var p = o.spot ? o.spot.p : o.at; return [{ p: [p[0], p[1] + (o.north || 0) / KY], a: o.turn || 0 }]; }
   function size(o, m) { var s = o.spot ? o.spot.s : o.scale || 1; if (o.keepPx) s = Math.max(s, o.keepPx * res(m, o.at[1]) / (o.len || o.box[0])); return s; }   // keepPx: a car (one place)
+  // a style without slots (our stub and raster styles): right under the first bar layer, so bars, names and people are above it there too
+  var BARS1 = ["olnu-place", "olnu-bar-dote", "olnu-bar-dot", "olnu-bar-dotb1", "olnu-bar-dotb2", "olnu-bar-lbl", "olnu-bar-full"];
+  function under(m) { try { if (m.getSlots && m.getSlots().length) return undefined; } catch (e) {} return BARS1.filter(function (l) { return m.getLayer(l); })[0]; }
   function paint(o, m) {
     var I = ids(o.id), s = size(o, m), P = places(o), fc = geo(o, P, s), w = o.box[0] * s, lat = P[0].p[1]; o.s = s;
     if (m.getSource(I.src)) { m.getSource(I.src).setData(fc); return; }
@@ -132,7 +135,7 @@
     var mz = o.minz || (o.keepPx ? 10 : Math.max(9, Math.min(16, Math.log(78271.517 * Math.cos(lat * PI / 180) * 22 / w) / Math.LN2)));   // from 22 px wide
     [[I.a, ["==", ["get", "x"], 0]], [I.fx, [">", ["get", "x"], 0]]].forEach(function (l, k) { m.addLayer({ id: l[0], type: "fill-extrusion", source: I.src, slot: "middle", minzoom: mz, filter: l[1], paint: { "fill-extrusion-color": ["to-color", ["get", "c"]], "fill-extrusion-base": ["get", "b"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": 1,
       "fill-extrusion-emissive-strength": ["get", "e"], "fill-extrusion-vertical-scale": seen[o.id] || still() ? 1 : 0.05, "fill-extrusion-vertical-scale-transition": { duration: 0 }, "fill-extrusion-flood-light-color": "#ffb347", "fill-extrusion-flood-light-intensity": k || o.keepPx ? 0 : 0.7,
-      "fill-extrusion-flood-light-ground-radius": ["get", "fg"], "fill-extrusion-flood-light-wall-radius": ["get", "fw"] } }); });
+      "fill-extrusion-flood-light-ground-radius": ["get", "fg"], "fill-extrusion-flood-light-wall-radius": ["get", "fw"] } }, under(m)); });
     if (seen[o.id]) return; seen[o.id] = 1; if (still()) return;
     W.setTimeout(function () { run(o, 900, function (u, mm) { setScale(mm, o.id, back(u)); }, function () { idle(o); }); }, 400);
   }
@@ -147,7 +150,7 @@
   /* ---------- the public part ---------- */
   function show(spec) {
     if (off() || (spec.noStore && S().store())) return W.Promise.resolve(false);
-    var o = on[spec.id]; if (o && o.sig === JSON.stringify(spec.items)) { ["at", "many", "scale", "turn", "tap"].forEach(function (k) { if (spec[k] !== undefined) o[k] = spec[k]; }); if (o.data) build(o); return W.Promise.resolve(true); }
+    var o = on[spec.id]; if (o && o.gone) { drop(spec.id); o = null; } if (o && o.sig === JSON.stringify(spec.items)) { ["at", "many", "scale", "turn", "tap"].forEach(function (k) { if (spec[k] !== undefined) o[k] = spec[k]; }); if (o.data) build(o); return W.Promise.resolve(true); }
     if (o) drop(spec.id); o = {}; Object.keys(spec).forEach(function (k) { o[k] = spec[k]; }); o.sig = JSON.stringify(spec.items); on[o.id] = o;
     return W.Promise.all(o.items.map(function (i) { return load(i[0]); })).then(function (d) { if (on[o.id] !== o) return false; o.data = d; hook(); build(o); return true; }).catch(function () { if (on[o.id] === o) delete on[o.id]; return false; });
   }
@@ -156,7 +159,7 @@
     if (o.widths) { o.spot = spotFor(o, m) || o.spot; if (!o.spot) return; }
     try { stats.builds++; paint(o, m); } catch (e) { try { console.warn("pn mapobj", o.id, e && e.message); } catch (x) {} }
   }
-  function hide(id) { var o = on[id], m = glm(); if (!o) return; if (!m || still() || !m.getLayer(ids(id).a)) { drop(id); return; } run(o, 450, function (u, mm) { setScale(mm, id, Math.max(0.05, 1 - u * u)); }, function () { drop(id); }); }
+  function hide(id) { var o = on[id], m = glm(); if (!o || o.gone) return; o.gone = true; if (!m || still() || !m.getLayer(ids(id).a)) { drop(id); return; } run(o, 450, function (u, mm) { setScale(mm, id, Math.max(0.05, 1 - u * u)); }, function () { drop(id); }); }
   // a car drives to the next known point and looks where it goes; 10 steps in a second, then it stands still
   function move(id, to, ms) {
     var o = on[id], m = glm(); if (!o || !o.at || !m) return; var a = o.at.slice(), X = kx(a[1]), dx = (to[0] - a[0]) * X, dy = (to[1] - a[1]) * KY, d = Math.hypot(dx, dy), n = Math.max(1, Math.round((ms || 1500) / 100)), i = 0; if (d < 4) return;
@@ -175,7 +178,7 @@
     if (o.burst && W.PNSky && W.PNSkyFx) { c = m.project(places(o)[0].p); W.PNSky.add(W.PNSkyFx.fireworks({ from: { x: c.x, y: c.y } })); }   // four small rockets (js/seasonfw.js)
     if (typeof o.tap === "function") o.tap(o); else if (o.tap && A && A.toast) A.toast(o.tap, { ms: 4000 });
   }
-  function where(id) { var o = on[id]; return !o ? null : o.many ? o.many[Math.floor(o.many.length / 2)].p : o.spot ? o.spot.p : o.at || null; }   // [lng, lat] of a sign, for "Visa på kartan"
+  function where(id) { var o = on[id]; return !o || o.gone ? null : o.many ? o.many[Math.floor(o.many.length / 2)].p : o.spot ? o.spot.p : o.at || null; }   // [lng, lat] of a sign, for "Visa på kartan"
   function today() {   // the calendar: take away what is over, show what is on
     if (!A) return; var s = S().now(), want = off() || !s.env ? [] : plan(s, view), keep = {}; want.forEach(function (q) { keep[q.id] = 1; });
     Object.keys(on).forEach(function (id) { if (off()) drop(id); else if (on[id].cal && !keep[id]) hide(id); }); want.forEach(show); live();

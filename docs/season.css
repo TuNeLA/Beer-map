@@ -125,8 +125,8 @@ body.ss-glogg .beer-btn.cooldown:not(.undo){background:
 .hol p{margin:0}
 .hol .hol-li{font:400 var(--fs-16)/24px var(--ds-sans);color:var(--ds-text)}
 .hol .hol-h{margin-top:var(--sp-2);font:600 var(--fs-14)/20px var(--ds-sans);color:var(--ds-muted)}
+.hol-hi{--pn-div-inset:16px}
 .hol-hi li{display:block}
-.hol-hi li+li{border-top:1px solid var(--ds-border)}
 .hol-hi .ds-row{text-align:left;cursor:pointer}
 .hol-hi-t{display:grid;flex:1 1 auto;min-width:0}
 .hol-hi-t b{font:600 var(--fs-18)/26px var(--ds-sans);color:var(--ds-text);overflow-wrap:anywhere}
@@ -138,10 +138,10 @@ body.ss-glogg .beer-btn.cooldown:not(.undo){background:
 /* the red envelope: the flap opens, the wish of the day comes up and stands in front */
 .hol-env{position:relative;display:block;width:100%;height:236px;padding:0;border:0;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;color:var(--hol-ink);background:radial-gradient(circle at 50% 38%,var(--hol-red-1),var(--hol-red-2) 46%,var(--hol-red-3) 100%)}
 .hol-env>span{position:absolute;left:50%}
-.hol-env-body{top:30px;width:124px;height:160px;margin-left:-62px;z-index:2;border-radius:var(--r-sm);background:linear-gradient(160deg,var(--hol-red-1),var(--hol-red-2));box-shadow:0 0 0 2px var(--hol-gold),0 10px 24px rgba(0,0,0,.4)}
-.hol-env-flap{top:30px;width:124px;height:58px;margin-left:-62px;z-index:3;border-radius:var(--r-sm) var(--r-sm) 0 0;background:linear-gradient(180deg,var(--hol-red-2),var(--hol-red-1));clip-path:polygon(0 0,100% 0,62% 92%,50% 100%,38% 92%);transform-origin:50% 0;transition:transform var(--m-5) var(--e-std)}
-.hol-env-coin{top:78px;width:56px;height:56px;margin-left:-28px;z-index:4;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--hol-gold-2),var(--hol-gold));box-shadow:0 2px 6px rgba(0,0,0,.35);transition:opacity var(--m-3) var(--e-std)}
-.hol-env-card{top:44px;width:176px;min-height:128px;margin-left:-88px;box-sizing:border-box;padding:14px 10px;z-index:1;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;border-radius:var(--r-md);background:var(--hol-paper);box-shadow:0 0 0 2px var(--hol-gold),0 12px 26px rgba(0,0,0,.45);transform:scale(.62);opacity:0}
+.hol-env-body{top:46px;width:124px;height:148px;margin-left:-62px;z-index:2;border-radius:var(--r-sm);background:linear-gradient(160deg,var(--hol-red-1),var(--hol-red-2));box-shadow:0 0 0 2px var(--hol-gold),0 10px 24px rgba(0,0,0,.4)}
+.hol-env-flap{top:46px;width:124px;height:56px;margin-left:-62px;z-index:3;border-radius:var(--r-sm) var(--r-sm) 0 0;background:linear-gradient(180deg,var(--hol-red-2),var(--hol-red-1));clip-path:polygon(0 0,100% 0,62% 92%,50% 100%,38% 92%);transform-origin:50% 0;transition:transform var(--m-5) var(--e-std)}
+.hol-env-coin{top:90px;width:56px;height:56px;margin-left:-28px;z-index:4;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--hol-gold-2),var(--hol-gold));box-shadow:0 2px 6px rgba(0,0,0,.35);transition:opacity var(--m-3) var(--e-std)}
+.hol-env-card{top:56px;width:176px;min-height:128px;margin-left:-88px;box-sizing:border-box;padding:14px 10px;z-index:1;display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;border-radius:var(--r-md);background:var(--hol-paper);box-shadow:0 0 0 2px var(--hol-gold),0 12px 26px rgba(0,0,0,.45);transform:scale(.62);opacity:0}
 .hol-env-card b{font:700 var(--fs-34)/42px system-ui,sans-serif;color:var(--hol-red-2)}
 .hol-env-card i{font:400 var(--fs-14)/20px var(--ds-sans)}
 .hol-env-card span{font:600 var(--fs-16)/22px var(--ds-sans)}
