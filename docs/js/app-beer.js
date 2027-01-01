@@ -382,6 +382,7 @@
   function x8Kept(res, at) {
     if (!res) { beerSayClear(); return; }   // the phone slept and the queue has done it already
     if (!res.ok) { beerSay(res.text || t("postFail"), { ms: 6000 }); return; }
+    if (window.MYCOUNT && window.MYCOUNT.stays) window.MYCOUNT.stays();
     var m = myNight() || {}; m.lastTap = at; if (!m.expires) m.expires = nightEnd();
     U.ls.setJSON("olnu.night", m);
     beerSay(res.text, { ms: 7000, cls: "x8-q", action: res.undo, urgent: 1 });   // urgent: the answer to a tap, also 15 s later (a slow server)
@@ -457,15 +458,16 @@
       if (!spot || spot._skip) { if (!spot) toast(t("whereCancel"), { id: "where" }); return; }
       tapAt = Date.now();   // after "Var dricker du?" the pick is the tap that counts
       var ghost = !!spot._nopin || spoke();
-      var before = U.drinks(PN.s.meState || myBeer() || {}) + (window.DRINKS ? window.DRINKS.held() : 0);
+      var before = U.drinks(PN.s.meState || myBeer() || {}) + (window.DRINKS ? window.DRINKS.held() : 0), wait = window.DRINKS ? window.DRINKS.waiting() : 0;
       beerPending();
       try { if (window.MYCOUNT && window.MYCOUNT.early) window.MYCOUNT.early(before + 1); } catch (e) {}   // I-104: the count + burst at once
       var sentAt = Date.now(), wrote = window.OUTBOX.begin({ lat: spot.lat, lng: spot.lng, precise: spot.precise, home: spot.home, noPlace: spot._nopin, ghost: ghost, at: sentAt });   // on paper before it goes out
+      if (window.DRINKS) window.DRINKS.sentAs(wrote, (PN.s.meState || {}).beer_count | 0);
       return postBeer(spot, ghost)
         .then(function (res) {
           var r = res.r;
           if (r.error) {
-            if (X8 && X8.isNet(r.error, r.status)) { x8Kept(window.OUTBOX.keep(wrote), sentAt); return; }   // x8: no signal → the outbox, not a red toast
+            if (X8 && X8.isNet(r.error, r.status)) { X8.sick(r.status); x8Kept(window.OUTBOX.keep(wrote), sentAt); return; }   // x8: no signal → the outbox, not a red toast
             window.OUTBOX.end(wrote);
             beerSay(U.errCode(r.error) === "outside_sweden" ? t("outsideServer") : errMsg(r.error, t("postFail")), { err: true, ms: 6000 });
             return;
@@ -477,7 +479,7 @@
             beerSay(t("cooldownToast", U.mmss((d.wait_seconds | 0) * 1000)));
             return;
           }
-          beerDone(d, res, spot, ghost, before, null);
+          beerDone(d, res, spot, ghost, before - wait, null);   // the server does not know the drinks that wait: the care card at 5 / 10 / 15 goes by its number
         });
     }, locError).catch(function () { beerSay(t("postFail"), { err: true }); })
       .then(function () { paper(0); try { if (window.MYCOUNT && window.MYCOUNT.settle) window.MYCOUNT.settle(); } catch (e) {} setBusy(false); tickCooldown(); updateCounts(); });

@@ -30,8 +30,8 @@ export function server() {
     my_night_log: () => ({ items: s.log.map((x) => ({ ...x })), stats: {} }),
   };
   // s.slow = ms until the answer of a drink comes (the server has it at once)
-  // net: "up" | "down" (an error at once) | "hang" (it never arrives and nobody says so) | "lost" (the server has it, the answer never comes)
-  s.rpc = (name, a) => { s.calls.push([name, a || {}, s.now]); if (s.net === "hang") return new Promise(() => {}); if (s.net === "down") return Promise.resolve(lost); const r = ok(fn[name] ? fn[name](a || {}) : {}); return Promise.resolve(s.net === "lost" ? lost : r); };
+  // net: "up" | "down" (an error at once) | "sick" (the net works, the server answers 500) | "hang" (it never arrives and nobody says so) | "lost" (the server has it, the answer never comes)
+  s.rpc = (name, a) => { s.calls.push([name, a || {}, s.now]); if (s.net === "hang") return new Promise(() => {}); if (s.net === "down") return Promise.resolve(lost); if (s.net === "sick") return Promise.resolve({ data: null, error: { code: "XX000", message: "boom" }, status: 500 }); const r = ok(fn[name] ? fn[name](a || {}) : {}); return Promise.resolve(s.net === "lost" ? lost : r); };
   s.n = (name) => s.calls.filter((c) => c[0] === name).length;
   s.kinds = () => s.log.map((x) => x.kind).join();
   return s;

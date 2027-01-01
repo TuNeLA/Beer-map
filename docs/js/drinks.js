@@ -57,7 +57,7 @@
   ];
 
   /* ---------- small helpers ---------- */
-  var A = null, hold = null, way = "", holdT = 0, tickT = 0, sh = null, shT = 0, pumping = false, pumpT = 0, softOff = false, syncAt = 0;
+  var A = null, hold = null, holdT = 0, tickT = 0, sh = null, shT = 0, pumping = false, pumpT = 0, softOff = false, syncAt = 0;
   function api() { if (A) return A; try { return W.PNDS && W.PNDS._A ? W.PNDS._A() : null; } catch (e) { return null; } }
   function X() { return W.EXTRAS && W.EXTRAS._other; }   // the clock and the small button of Annat (js/extras.js)
   function night(ms) { return +U.next5am(new Date(ms || Date.now())); }
@@ -169,11 +169,11 @@
     });
   }
   function start(h) {   // the number, "Ångra" and the 5 s. After "Var dricker du?" the pick is the tap that counts, as for ÖL!
-    var now = Date.now(), n = drinksNow(), x = X(), was = use();
+    var now = Date.now(), n = drinksNow(), w0 = waiting(), x = X(), was = use();
     h.on = 1; h.at = h.from = now; h.until = now + HOLD_MS; h.oc = othersNow(); h.cd = x.left() ? now + x.left() : 0; h.was = { last: was.last, at: was.at };
     used(h.kind); save();
     x.set(now + HOLD_MS + OTHER_MS);
-    if (n == null) n = othersNow();
+    n = (n == null ? othersNow() : n) + w0;
     try { if (!store()) W.FX.sound.ok(); } catch (e) {}
     try { if (W.MYCOUNT && W.MYCOUNT.early) W.MYCOUNT.early(n + 1); } catch (e) {}
     if (store()) toast(two(DONE, h.kind) + ".", { id: "dk", ms: HOLD_MS });   // store build: no number that flies, one plain fact
@@ -186,8 +186,12 @@
   function undoable() { return !!(hold && hold.on && !hold.sent && Date.now() < hold.until); }
   // for the painters: { end, kind, the } while "Ångra" stands on the button `via`
   function undoOf(via) { return undoable() && (hold.via === "main") === (via === "main") ? { on: true, busy: false, end: hold.until, at: hold.from, kind: hold.kind, the: two(THE, hold.kind) } : null; }
-  // drinks that my phone counts and the server does not know yet (a poll between the send and the answer can already have it)
-  function held() { return (hold && hold.on && !(hold.sent && me() && (me().other_count | 0) > hold.oc) ? 1 : 0) + (way && waits(way) ? 1 : 0); }
+  // Drinks that my phone counts and the server does not know yet: the one with "Ångra" or on its way, and all that wait in the queue (js/outbox.js). So my number,
+  // the ring (10 minutes from the tap) and the line "sparad" say the same: the drink counts (1 Jan 2027; before, the number went back). has = the server has it already.
+  function held() { return (hold && hold.on && !(hold.sent && has(hold.oc, "other_count")) ? 1 : 0) + waiting(); }
+  function waiting() { return W.OUTBOX.list().filter(function (x) { return !(x.sent && has(base[x.id], x.k ? "other_count" : "beer_count")); }).length; }
+  function has(was, k) { return was != null && !!me() && (me()[k] | 0) > was; }
+  var base = {};   // id of a drink that went out and got no answer → how many of its sort the server had before it
   function waits(id) { return W.OUTBOX.list().some(function (x) { return x.id === id; }); }
   // a beer right after it (js/app-beer.js beerTap): a new drink ends the "Ångra" of the one before
   function flush() { if (undoable()) deliver(false); }
@@ -244,22 +248,23 @@
       return;
     }
     // in the queue before it goes out, as ÖL! (begin / end / keep): a page that dies now loses nothing, and the queue looks up if it arrived
-    clearInterval(tickT); h.sent = Date.now(); h.wrote = W.OUTBOX.begin(Object.assign(item(h), { at: h.sent })); U.ls.del(HKEY); repaint();
+    clearInterval(tickT); h.sent = Date.now(); h.wrote = W.OUTBOX.begin(Object.assign(item(h), { at: h.sent })); base[h.wrote] = h.oc; U.ls.del(HKEY); repaint();
     (hidden ? raw("post_other_v2", args(h)) : post(h)).then(function (r) { answer(h, r || {}); }, function () { answer(h, { error: { message: "network" } }); })
       .catch(function () { drop(); repaint(); });
   }
+  function stays() { try { W.MYCOUNT.stays(); } catch (e) {} }   // the drink is kept: the number at the tap stands
   function settle() { try { W.MYCOUNT.settle(); } catch (e) {} try { PN.updateCounts(); } catch (e) {} }
   function item(h) { return { kind: h.kind, lat: h.lat, lng: h.lng, precise: !!h.precise, home: !!h.home, noPlace: !!h.np || h.lat == null, ghost: !!h.ghost || ghostNow(), at: h.at }; }
   // The one queue for drinks (js/outbox.js) takes it: all of them, until 05:00, never twice. With a good net it goes at once: the number stays, and one line says
   // what was special (no place, Spökläge). Else the number goes back to what the server has, and the line says that it is saved.
   function keep(h) {
-    var r = W.OUTBOX.add(item(h)), x = { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }; drop();
+    drop(); var r = W.OUTBOX.add(item(h)), x = { ms: 7000, id: "dk", cls: "x8-q", action: r.undo || null }; if (r.ok) stays();
     if (!r.ok) { if (h.on) back(h); late(r.text, { ms: 7000, id: "dk" }); repaint(); return; }
     X().set(h.at + OTHER_MS); if (!h.on) used(h.kind);
     if (offline()) { settle(); late(r.text, x); repaint(); return; }
-    way = r.id; repaint();
+    repaint();
     var end = function () {
-      var w = waits(r.id); way = ""; settle(); repaint();
+      var w = waits(r.id); settle(); repaint();
       if (w) late(r.text, x);
       else if (h.ghost) late(I.t("ghostToast"), { id: "ghost" });
       else if (h.line) lineOf(h);
@@ -270,7 +275,7 @@
   function answer(h, r) {
     if (hold !== h) return;
     if (r.error && (isNet(r) || r.status === 401)) {   // no answer (401: the locked phone sent it with an old token). k = null: the phone slept, and the queue has done it already
-      var k = W.OUTBOX.keep(h.wrote); drop(); settle(); if (k) { X().set(h.at + OTHER_MS); late(k.text, { ms: 7000, id: "dk", cls: "x8-q" }); } repaint(); return;
+      drop(); if (W.X8.sick) W.X8.sick(r.status); var k = W.OUTBOX.keep(h.wrote); if (k) stays(); settle(); if (k) { X().set(h.at + OTHER_MS); late(k.text, { ms: 7000, id: "dk", cls: "x8-q" }); } repaint(); return;
     }
     W.OUTBOX.end(h.wrote);
     if (r.error) {
@@ -479,7 +484,7 @@
     init: function (a) { A = a; left(); setTimeout(left, OLD_MS + 1000); },
     onPoll: function () { left(); pump(); rideWords(); },
     onBeerAccepted: function () {},
-    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); }, onPaper: onPaper, forget: forget,
+    open: open, take: take, undo: undo, flush: flush, soft: soft, held: held, beerWasFree: beerWasFree, softParts: softParts, undoOf: undoOf, choose: choose, taken: function (at) { return taken({ tap: at }); }, onPaper: onPaper, forget: forget, sentAs: function (id, n) { base[id] = n; }, waiting: waiting,
     icon: icon, name: name, the: function (k) { return two(THE, k); }, news: NEWS, uses: use, waterAt: function () { return note().w; }, waters: function () { return note().vatten; }, softOff: function () { return softOff; },
     _: { order: order, merge: merge, note: note, queue: queue, deliver: deliver, state: function () { return { hold: hold, soft: sh, off: softOff }; } }   // tests
   };

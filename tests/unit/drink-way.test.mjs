@@ -75,6 +75,16 @@ test("a wine and an ÖL! in the same sleeping page, both taken by an other page:
   const b = life(s, { store: a._store, at: s.now + 3 * 60e3 }); b.poll(); await b.tick(3000); b.poll(); await b.tick(3000); assert.equal(s.kinds().split(",").sort().join(), "beer,vin");
   Object.keys(a._store).forEach((k) => delete a._store[k]); Object.assign(a._store, b._store); await a.sleep(4 * 60e3); await a.open(); await a.tick(30e3); await a.use(12); assert.equal(s.kinds().split(",").sort().join(), "beer,vin");
 });
+both("a drink that waits: my number, the ring and the line say the same (it counts), with no net and with a server that is down; then it arrives and nothing jumps", async (d) => {
+  for (const net of ["down", "sick", "off"]) {
+    const s = server(), w = life(s, { gps: { fresh: true } }); s.beers = 2; s.others = 1; w.poll(); assert.equal(w.shown, 3); if (net === "off") w.net(false); else s.net = net; const seen = [], f = w.PN.updateCounts; w.PN.updateCounts = () => { f(); seen.push(w.shown); };
+    d.tap(w); await w.tick(9000); w.PN.updateCounts(); assert.equal(w.shown, 4, net + ": the number keeps it"); assert.ok(d.kind === "beer" ? w.beerLeft() > 580e3 : w.EXTRAS._other.left() > 580e3, net + ": the ring runs from the tap");
+    const line = w.toasts.find((x) => /sparad/.test(x)); assert.equal(line, (d.kind === "beer" ? "Ölen" : "Drycken") + " är sparad. " + (net === "sick" ? "Servern är nere, den skickas sen." : "Den skickas när du har nät."), net);
+    if (net === "off") w.net(true); s.net = "up"; seen.length = 0; await w.use(3); assert.equal(s.log.length, 1); assert.deepEqual([...new Set(seen)], [4], net + ": " + seen); }
+});
+both("the server had it and the answer got lost: the number never says one too many", async (d) => {
+  const s = server(), w = life(s, { gps: { fresh: true } }); s.beers = 2; w.poll(); s.net = "lost"; d.tap(w); await w.tick(9000); s.net = "up"; const seen = [], f = w.PN.updateCounts; w.PN.updateCounts = () => { f(); seen.push(w.shown); }; for (let i = 0; i < 12; i++) { w.poll(); await w.tick(10e3); } assert.deepEqual([...new Set(seen)], [3]); assert.equal(s.log.length, 1);
+});
 both("the queue is full (10 drinks wait): the person is told", async (d) => {
   const s = server(), w = life(s, { online: false }); s.net = "down"; for (let i = 0; i < 10; i++) w.OUTBOX.add({ kind: "", noPlace: true, at: w.now() }); delete w._store["olnu.outbox.tap"]; d.tap(w); await w.tick(9000); assert.ok(w.toasts.some((t) => /10 drycker väntar redan/.test(t)), String(w.toasts)); assert.equal(w.paper(), 0);
 });

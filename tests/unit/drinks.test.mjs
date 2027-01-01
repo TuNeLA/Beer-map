@@ -50,8 +50,8 @@ test("killed in the 5 s: the next page gives the drink to the one queue, with it
   const c = world({ server: () => new Promise(() => {}) }); c.W.DRINKS.take("cider"); await c.go(5100); assert.equal(c.sent.length, 1); assert.equal(c.sent[0].open, true, "in the queue before it goes out"); assert.equal(c.ls["olnu.otherHold"], undefined, "on one paper, not on two");
   const y = world({ ls: kept, now: on(20e3) }); y.W.DRINKS.onPoll(); await y.go(1000); assert.equal(y.box.length, 0, "20 s old: an other open page may still have it");
 });
-test("no signal: the drink goes into the queue one time, the number goes back to what the server has, the text says so", async () => {
-  const w = world({ stuck: true, server: () => "down" }); w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.toasts.at(-1), "Drycken är sparad."); assert.equal(w.count.at(-1), "settle"); assert.equal(w.W.DRINKS.held(), 0); assert.ok(w.box[0].sentAt > 0);
+test("no signal: the drink goes into the queue one time, the number keeps it, the text says so", async () => {
+  const w = world({ stuck: true, server: () => "down" }); w.W.DRINKS.take("cider"); await w.go(6000); assert.equal(w.toasts.at(-1), "Drycken är sparad."); assert.ok(w.count.includes("stays")); assert.equal(w.W.DRINKS.held(), 1); assert.ok(w.box[0].sentAt > 0);
   assert.equal(w.ls["olnu.otherHold"], undefined, "it has left the paper"); for (let i = 0; i < 4; i++) { w.W.DRINKS.onPoll(); await w.go(30000); } assert.equal(w.box.length, 1);
 });
 test("no signal with the one queue of lane offline: the drink goes in there, also from a cellar with no GPS; the clock counts from the tap", async () => {

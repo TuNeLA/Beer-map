@@ -171,8 +171,10 @@ const timed = (page, body) => page.evaluate(`(async () => { const t0 = performan
       r = await run("refused (10-min rule)", (q) => J(q, { accepted: false, wait_seconds: 400 }));
       ok("S2 refused: the count goes back, one calm line with the wait, the ring stays (server rule)", r.b.want === r.before && !r.b.burst && r.b.toasts.length === 1 && /6:\d\d|vänta|Vänta/i.test(r.b.toasts[0].t) && !r.b.toasts[0].err && r.b.cd, r);
       r = await run("server error", (q) => J(q, { code: "XX000", message: "boom" }, 500));
-      // the drink waits in the one queue (js/outbox.js) and counts from the tap: so the 10 minutes run, as for ÖL! and as with no net (fixdrinks, 1 Jan 2027; before the queue the ring went back)
-      ok("S2 error (the server is down): the count goes back to what the server has, one line says that the drink is kept, and it is in the queue one time; the ring runs from the tap", r.b.want === r.before && !r.b.burst && r.b.cd && r.b.ls && r.b.q === 1 && r.b.toasts.length === 1 && !r.b.toasts[0].err && /sparad/.test(r.b.toasts[0].t), r);
+      // The drink waits in the one queue (js/outbox.js) and counts from its tap. So the number, the ring (10 minutes) and the line say the same thing, and the line says whose
+      // fault it is: the phone has net, our server is down (coordinator 1 Jan 2027; before, the number went back, the ring stayed and the line said "när du har nät")
+      ok("S2 error (the server is down): the count keeps the drink, the ring runs from the tap, one line: 'Drycken är sparad. Servern är nere, den skickas sen.', one drink in the queue",
+        r.b.want === r.before + 1 && !r.b.burst && r.b.cd && r.b.ls && r.b.q === 1 && r.b.toasts.length === 1 && !r.b.toasts[0].err && /^Drycken är sparad\. Servern är nere, den skickas sen\./.test(r.b.toasts[0].t), r);
     }
 
     /* ---------- S3: ticker ---------- */

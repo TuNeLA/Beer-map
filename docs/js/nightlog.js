@@ -123,7 +123,7 @@
   // dbhealth B6 (blind test 3: "the toast says 7, the button 6, the sheet 0"): the server gives one number in all three places
   // (supabase/tests/counts-b6.test.sql), but this 30 s cache could show the count from before the last ÖL! / other drink /
   // undo. Tonight's cache is now kept only while the app's count (MYCOUNT, the rail button) is the same as when it was read.
-  function liveN() { try { var s = window.MYCOUNT && window.MYCOUNT._state ? window.MYCOUNT._state() : null; return s ? s.want | 0 : -1; } catch (e) { return -1; } }
+  function liveN() { try { var s = window.MYCOUNT && window.MYCOUNT._state ? window.MYCOUNT._state() : null; return s ? (s.want | 0) + "/" + (window.OUTBOX ? window.OUTBOX.count() : 0) : -1; } catch (e) { return -1; } }   // + the drinks that wait: one that arrives does not change the count
   function load(night) {
     var key = night || "now", c = cache[key], n0 = liveN();
     if (c && Date.now() - c.at < 30000 && (night || c.n === n0)) return Promise.resolve(c.d);
@@ -197,6 +197,8 @@
       });
       root.appendChild(grid);
       if (d.tonight) softLine(root, grid);
+      var wt = d.tonight && window.DRINKS ? window.DRINKS.waiting() : 0;   // my number on the map has them, the server does not know them yet
+      if (wt) root.appendChild(el("p", { class: "muted nl-wait", text: wt === 1 ? L("1 dryck till är sparad på telefonen. Den skickas sen.", "1 more drink is saved on this phone. It goes out later.") : L(wt + " drycker till är sparade på telefonen. De skickas sen.", wt + " more drinks are saved on this phone. They go out later.") }));
       if (d.tonight && window.LATEADD) root.appendChild(el("button", { type: "button", class: "btn btn-ghost nl-late", text: L("Glömt en dryck? Lägg till", "Forgot a drink? Add it"), onclick: window.LATEADD.open }));
       // kinds
       var kinds = s.kinds || {}, kk = Object.keys(kinds).sort(function (a, b) { return kinds[b] - kinds[a]; });
