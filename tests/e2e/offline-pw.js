@@ -1,10 +1,11 @@
 // lane offline (1 Jan 2027): nothing gets lost on a bad network. Real app, a small server that can be up, gone, overloaded or slow.
-// usage: node offline-pw.js <port> [part,part…]    parts: cellar, slow, hemma, block, empty, down, voice, text
+// usage: node offline-pw.js <port> [wk] [part,part…]    parts: cellar, slow, hemma, block, empty, down, voice, text
 // Pictures of a pair: SHOTS=<dir> TAG=before|after (before = the same script against a server on the old code).
 // The proven fault: 4 drinks logged in a cellar with no network: 1 arrives, 3 vanish without a word.
-const H = require("./ds-helpers.js"), { chromium } = require("playwright"), fs = require("fs"), { wait } = H;
-const PORT = process.argv[2] || 8871, PARTS = (process.argv[3] || "cellar,slow,hemma,block,empty,down,voice,text").split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
-let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
+const H = require("./ds-helpers.js"), pw = require("playwright"), fs = require("fs"), { wait } = H;
+const WK = process.argv.includes("wk"), ARG = process.argv.slice(2).filter((x) => x !== "wk");   // wk = WebKit, the engine of the iPhone
+const PORT = ARG[0] || 8871, PARTS = (ARG[1] || (WK ? "voice,text" : "cellar,slow,hemma,block,empty,down,voice,text")).split(","), SHOTS = process.env.SHOTS || "", TAG = process.env.TAG || "after";
+let pass = 0, fail = 0; const ok = (c, m, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (x === undefined ? "" : " " + JSON.stringify(x).slice(0, 420))); c ? pass++ : fail++; };
 const shot = async (p, n) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.screenshot({ path: SHOTS + "/" + n + "-" + TAG + ".png" }); } };
 const MIN = 60e3, J = (r, b, status) => r.fulfill({ status: status || 200, contentType: "application/json", body: JSON.stringify(b) });
 const G = "11111111-2222-3333-4444-555555555555";
@@ -66,7 +67,7 @@ const beer = async (page) => { await page.waitForFunction(() => !document.getEle
 const wine = async (page) => { await page.evaluate(() => document.getElementById("btn-other").click()); await wait(page, 700); await page.evaluate(() => { const b = document.querySelector('#sheet [data-kind="vin"]'); if (b) b.click(); }); await wait(page, 900); };
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
+  const browser = WK ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: require("./env.js").CHROME, args: ["--ignore-certificate-errors"] });
   const part = async (n, f) => { if (!PARTS.includes(n)) return; try { await f(); } catch (e) { ok(false, n + ": crash " + String(e && e.message).slice(0, 300)); } };
 
   await part("cellar", async () => {   // ÖL!, wine, ÖL!, ÖL! in a cellar: no network and no GPS. 15 minutes between two drinks. Then up the stairs for a minute.
@@ -163,15 +164,15 @@ const wine = async (page) => { await page.evaluate(() => document.getElementById
 
   await part("text", async () => {   // the phone has bigger text: the sheets grow, nothing is cut. The normal size = today's app, to the pixel.
     const { ctx, page } = await open(browser); const set = (f) => page.evaluate((x) => (window.PN.textsize ? PN.textsize._set(x) : 1), f);
-    const look = () => page.evaluate(() => { const b = document.getElementById("sheet-body"), sh = document.getElementById("sheet").getBoundingClientRect(), fs = (e) => parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom || 1); b.scrollTop = 1e6; const last = [...b.children].filter((e) => e.getClientRects().length).pop(), end = last.getBoundingClientRect().bottom; b.scrollTop = 0;
+    const look = () => page.evaluate(() => { const b = document.getElementById("sheet-body"), sh = document.getElementById("sheet").getBoundingClientRect(); b.scrollTop = 1e6; const last = [...b.children].filter((e) => e.getClientRects().length).pop(), end = last.getBoundingClientRect().bottom; b.scrollTop = 0;
       const t = [...b.querySelectorAll("*")].filter((e) => e.children.length === 0 && e.textContent.trim() && e.getClientRects().length), out = t.filter((e) => { const r = e.getBoundingClientRect(); return r.right > sh.right + 1 && !e.closest("[class*=scroll],.chips,.hscroll"); }).map((e) => e.textContent.trim().slice(0, 20));
-      return { side: b.scrollWidth - b.clientWidth, end: Math.round(end - sh.bottom), px: Math.round(Math.max(...t.slice(0, 12).map(fs)) * 10) / 10, out: out.slice(0, 4), all: t.slice(0, 40).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)].join(); }).join("|") }; });
+      return { side: b.scrollWidth - b.clientWidth, end: Math.round(end - sh.bottom), cw: b.clientWidth, out: out.slice(0, 4), all: t.slice(0, 40).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)].join(); }).join("|") }; });
     const SHEETS = [["Min kväll", () => NIGHTLOG.open()], ["Grupper", () => document.getElementById("btn-groups").click()], ["Inställningar", () => document.getElementById("btn-settings").click()], ["Event", () => EVSHEET.open()], ["Ute nu", () => document.getElementById("live-count").click()]];
     for (const [n, f] of SHEETS) {
       await set(1); await clean(page); await wait(page, 500); await page.evaluate("(" + f.toString() + ")()"); await wait(page, 1900);
       const a = await look(), f1 = await set(1.35); await wait(page, 300); const b = await look(); if (n === "Min kväll") await shot(page, "12-large-text-min-kvall"); if (n === "Inställningar") await shot(page, "13-large-text-profil");
       await set(1); await wait(page, 300); const c = await look();
-      ok(f1 === 1.21 && b.px > a.px * 1.15 && b.side <= 1 && b.out.length === 0 && b.end <= 1, "big text: '" + n + "' grows, nothing is cut, the last row can be reached", { f: f1, px: [a.px, b.px], side: b.side, end: [a.end, b.end], out: b.out });
+      ok(f1 === 1.21 && Math.abs(a.cw / b.cw - f1) < 0.03 && b.side <= 1 && b.out.length === 0 && b.end <= 1, "big text: '" + n + "' grows, nothing is cut, the last row can be reached", { f: f1, wide: [a.cw, b.cw], side: b.side, end: [a.end, b.end], out: b.out });
       ok(a.all === c.all, "the normal size: '" + n + "' is the same to the pixel", a.all === c.all ? undefined : [a.all.slice(0, 120), c.all.slice(0, 120)]);
     }
     await ctx.close();
