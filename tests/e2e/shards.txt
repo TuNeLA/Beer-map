@@ -1,10 +1,10 @@
 # E2E shards.   <name> <regex for run-all.sh> [options]        or a GROUP:   <name>* <regex | rest> [options] split=N
 #   options: chromium | webkit (browsers, default chromium) · par=N (tests at once, default 2) · site=bundled (serve the BUILT
 #            site: scripts/build-site.mjs --bundle on) · gate (the shard also runs before every live deploy, pages-bundle.yml)
-#   GROUP: the computer packs its tests into N shards of the same length (names ui-01, ui-02 …), with tests/e2e/durations.txt.
-# A NEW TEST: only `run <name> $B <file>` in run-all.sh. Nothing here: a test that no line names goes to the group `ui* rest`.
-#   A test with NEEDS_MAPBOX=1 goes to `map*` by itself. Name a test below only when it is a heavy map test without that flag, or when
-#   it must run alone because it checks times (timing*).
+#   GROUP: the computer packs its tests into N shards of the same length (names all-01, all-02 …), with tests/e2e/durations.txt.
+# A NEW TEST: only `run <name> $B <file>` in run-all.sh. Nothing here: a test that no line names goes to the group `all* rest`.
+#   A test with NEEDS_MAPBOX=1 or a name that ends with -wk is heavy by itself. Name a test below only when it is a heavy map test without that
+#   flag, or when it must run alone because it checks times (timing*).
 # One wave: all shards together max 20 (GitHub runs max 20 jobs at once). Look at the plan: node scripts/ci/plan.mjs . --times
 # On a ci/ branch the file .ci-only names the TESTS to run (one per line, e.g. `mapfix`): only those run, in 1-3 minutes.
 
@@ -13,8 +13,6 @@ gate-a     ^(bundle-smoke|main|sec|ux3|social2|pack)$           site=bundled gat
 gate-b     ^(start1|x8|mycount|takeover|ci1)$                   site=bundled gate par=1   # service-worker cycles and a tap-timing check: one at a time
 # checks of times (taps < 100 ms, frame budgets): one test at a time
 timing*    ^(speed1|d4map|c2speed|inst|s1speed|mapfix|d3smooth|alive|alive2|juice|hotfix1|hemzon)$   par=1 split=2
-# map drawing in software: heavy, 2 at once. All tests with NEEDS_MAPBOX=1 + these (they draw the stub map the same way). Not beside the others:
-# a heavy map test took the frames of its neighbour (sweepA-wk was red two times beside popfix-gl, trial 1)
-map*       ^(map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl|mapzoom|maplabels|maplight|nightmap|seasons|systemet|bugsnet|townfix)$   mapbox par=2 split=4
-# everything else
-ui*        rest                                                 chromium webkit par=2 split=12
+# everything else, 3 at once on each machine: ONE heavy test and two others. Heavy = it draws the map in software (all tests with NEEDS_MAPBOX=1 + the
+# names here) or runs in WebKit (-wk): 2-4 CPUs each. Two heavy ones at once took two times as long, and sweepA-wk lost its frames beside popfix-gl.
+all*       rest   chromium webkit mapbox par=3 split=16 heavy=^(.*-wk|map(-[a-z0-9]+)?|mapcrowd|telem3-gl|sweepG|tilt|mapfix5|roofs|popfix-gl2?|mapzoom|maplabels|maplight|nightmap|seasons|systemet|bugsnet|townfix|trees)$

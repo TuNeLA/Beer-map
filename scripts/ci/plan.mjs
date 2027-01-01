@@ -2,10 +2,13 @@
 //   one line per shard:  <name> <regex for run-all.sh> [options]
 //   options: chromium|webkit|firefox (browsers to install, default chromium) · par=N (tests at once inside the shard, default 2)
 //            site=bundled (the shard serves the BUILT site: scripts/build-site.mjs --bundle on) · gate (also runs before a live deploy)
-//   a GROUP = a name that ends with * : `ui* rest par=2 split=12`. The computer packs the tests of the group into `split` shards of
-//            the same length (ui-01, ui-02 …) with the times of durations.txt. `rest` = every test that no other line takes.
+//   a GROUP = a name that ends with * : `all* rest par=3 split=15`. The computer packs the tests of the group into `split` shards of
+//            the same length (all-01, all-02 …) with the times of durations.txt. `rest` = every test that no other line takes.
 //            So a new test needs ONE line in run-all.sh and no line here: no merge conflict and no shard that is too long.
-//            option `mapbox` of a group: every test with NEEDS_MAPBOX=1 in run-all.sh belongs to it by itself.
+//            option `mapbox` of a group: every test with NEEDS_MAPBOX=1 in run-all.sh belongs to it by itself, and is heavy.
+//            option `heavy=<regex>` of a group: these tests need 2-4 CPUs (map drawing in software, WebKit). With par=N a machine runs
+//            1 heavy test and N-1 others at the same time, never two heavy ones (run-all.sh, env HEAVY). Each machine gets the same
+//            time of heavy tests and the same time of the others.
 //   node scripts/ci/plan.mjs [root]            normal run: every shard
 //   node scripts/ci/plan.mjs [root] --gate     only the `gate` shards (.github/workflows/pages-bundle.yml: the deploy gate)
 //   node scripts/ci/plan.mjs [root] --count    only the number of shards of a full run (release.sh: did EVERY shard run?)
@@ -50,10 +53,11 @@ export function parseShards(text) {
       else if (o === "gate") s.gate = true;
       else if (group && /^split=([1-9]|1[0-9]|20)$/.test(o)) s.split = Number(o.slice(6));
       else if (group && o === "mapbox") s.mapbox = true;
+      else if (group && /^heavy=\S+$/.test(o)) { s.heavy = o.slice(6); try { new RegExp(s.heavy); } catch (e) { throw new Error(at + "bad heavy regex for " + name); } }
       else throw new Error(at + "unknown option " + JSON.stringify(o) + " for " + name);
     }
     if (br.length) s.browsers = br.join(" ");
-    if (group) { s.name = name.slice(0, -1); s.group = true; if (!s.split) throw new Error(at + "group " + name + " needs split=N"); }
+    if (group) { s.name = name.slice(0, -1); s.group = true; if (!s.split) throw new Error(at + "group " + name + " needs split=N"); if (s.heavy && s.par < 2) throw new Error(at + "heavy= needs par=2 or more"); }
     out.push(s);
   });
   if (!out.length) throw new Error("shards.txt has no shards");
@@ -89,14 +93,24 @@ export function pack(names, dur, par, n) {
   return bins.map((b) => [...b].sort((a, c) => at.get(a) - at.get(c))).filter((b) => b.length);
 }
 const rx = (names) => "^(" + names.join("|") + ")$";
+// the heavy tests of a group; the wall time of a list with 1 place for heavy tests and par-1 for the others
+const heavyIn = (s, names, need = new Set()) => (s.heavy ? names.filter((n) => new RegExp(s.heavy).test(n) || (s.mapbox && need.has(n))) : []);
+export const wallOf2 = (names, dur, par, heavy) => (heavy.length ? Math.max(wallOf(heavy, dur, 1), wallOf(names.filter((n) => !heavy.includes(n)), dur, par - 1)) : wallOf(names, dur, par));
+// one shard of a group: p = its tests. heavy = the list for run-all.sh
+function shardOf(s, name, p, heavy) { const { group, split, filter, name: n0, mapbox, heavy: h0, ...keep } = s, h = p.filter((x) => heavy.includes(x)); return { name, filter: rx(p), ...keep, ...(s.heavy ? { heavy: h.length ? rx(h) : "" } : {}) }; }
 // groups -> real shards. The longest shard comes first: GitHub starts the jobs in this order, so a shard that must wait is a short one.
 export function expand(shards, names, dur, need) {
   if (!shards.some((s) => s.group)) return shards;
   const mine = members(shards, names, need), out = [];
   shards.forEach((s, i) => {
     if (!s.group) { out.push({ s, sec: wallOf(mine[i], dur, s.par) }); return; }
-    const { group, split, filter, name, mapbox, ...keep } = s;
-    pack(mine[i], dur, s.par, split).forEach((p, k) => out.push({ s: { name: name + "-" + String(k + 1).padStart(2, "0"), filter: rx(p), ...keep }, sec: wallOf(p, dur, s.par) }));
+    const H = heavyIn(s, mine[i], need), at = new Map(mine[i].map((x, k) => [x, k]));
+    let bins = H.length ? null : pack(mine[i], dur, s.heavy ? s.par - 1 : s.par, s.split);
+    if (!bins) {   // the same time of heavy tests for each machine, and the same time of the others: two packings, the longest of one goes with the shortest of the other
+      const W = (b, q) => wallOf(b, dur, q), a = pack(H, dur, 1, s.split).sort((x, y) => W(y, 1) - W(x, 1)), b = pack(mine[i].filter((x) => !H.includes(x)), dur, s.par - 1, s.split).sort((x, y) => W(x, s.par - 1) - W(y, s.par - 1));
+      bins = Array.from({ length: Math.max(a.length, b.length) }, (_, k) => (a[k] || []).concat(b[k] || []).sort((x, y) => at.get(x) - at.get(y)));
+    }
+    bins.forEach((p, k) => out.push({ s: shardOf(s, s.name + "-" + String(k + 1).padStart(2, "0"), p, H), sec: wallOf2(p, dur, s.par, p.filter((x) => H.includes(x))) }));
   });
   return out.sort((a, b) => b.sec - a.sec).map((x) => x.s);
 }
@@ -104,10 +118,10 @@ export function expand(shards, names, dur, need) {
 export function onlyTests(shards, names, dur, want, need, n = 4) {
   const mine = members(shards, names, need), out = [];
   shards.forEach((s, i) => {
-    const w = mine[i].filter((x) => want.includes(x)); if (!w.length) return;
+    const w = mine[i].filter((x) => want.includes(x)), H = heavyIn(s, w, need); if (!w.length) return;
     const sum = w.reduce((a, x) => a + (dur[x] === undefined ? 60 : dur[x]), 0), k = Math.max(1, Math.min(n, w.length, Math.ceil(sum / s.par / 180)));
-    const { group, split, filter, name, gate, mapbox, ...keep } = s;
-    pack(w, dur, s.par, k).forEach((p, j) => out.push({ name: "own-" + name + (k > 1 ? "-" + (j + 1) : ""), filter: rx(p), ...keep }));
+    const { gate, ...t } = s;
+    pack(w, dur, s.par, k).forEach((p, j) => out.push(shardOf(t, "own-" + s.name + (k > 1 ? "-" + (j + 1) : ""), p, H)));
   });
   return out;
 }
@@ -164,12 +178,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     if (args.includes("--count")) { console.log(shards.length); process.exit(0); }
     if (args.includes("--times")) {
       let worst = 0, sum = 0;
-      console.log("shard         par  tests  sum s  wall s  (+ ~45 s setup)");
+      console.log("shard         par  tests  sum s  heavy  wall s  (+ ~45 s setup)");
       for (const s of shards) {
         const re = new RegExp(s.filter), names = all.filter((x) => re.test(x.name)).map((x) => x.name);
-        const tot = names.reduce((a, n) => a + (dur[n] === undefined ? 60 : dur[n]), 0), wall = wallOf(names, dur, s.par);
+        const hv = s.heavy ? names.filter((n) => new RegExp(s.heavy).test(n)) : [], tot = names.reduce((a, n) => a + (dur[n] === undefined ? 60 : dur[n]), 0), wall = wallOf2(names, dur, s.par, hv);
         worst = Math.max(worst, wall); sum += tot;
-        console.log(s.name.padEnd(13) + String(s.par).padStart(4) + String(names.length).padStart(7) + String(tot).padStart(7) + String(wall).padStart(8) + (wall > 480 ? "  OVER 8 min" : "") + (names.some((n) => dur[n] === undefined) ? "  (no time for: " + names.filter((n) => dur[n] === undefined).join(", ") + ")" : ""));
+        console.log(s.name.padEnd(13) + String(s.par).padStart(4) + String(names.length).padStart(7) + String(tot).padStart(7) + String(wallOf(hv, dur, 1)).padStart(7) + String(wall).padStart(8) + (wall > 480 ? "  OVER 8 min" : "") + (names.some((n) => dur[n] === undefined) ? "  (no time for: " + names.filter((n) => dur[n] === undefined).join(", ") + ")" : ""));
       }
       console.log(shards.length + " shards, " + Math.round(sum / 60) + " test minutes, longest shard " + Math.round((worst + 45) / 60 * 10) / 10 + " min with setup");
       process.exit(0);
@@ -189,7 +203,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       } else p = plan(shards, only);
       if (only === null && process.env.CHANGED_FILES !== undefined && canSkipE2e(process.env.CHANGED_FILES.split(/\r?\n/))) p = { include: [], note: "e2e skipped: only docs / ops files changed" };
     }
-    const include = p.include.map((s) => ({ name: s.name, filter: s.filter, par: s.par, browsers: s.browsers || "chromium", bkey: (s.browsers || "chromium").replace(/\s+/g, "-"), site: s.site || "plain" }));   // bkey: the browser list for a cache key (no spaces)
+    const include = p.include.map((s) => ({ name: s.name, filter: s.filter, par: s.par, browsers: s.browsers || "chromium", bkey: (s.browsers || "chromium").replace(/\s+/g, "-"), site: s.site || "plain", heavy: s.heavy || "" }));   // bkey: the browser list for a cache key (no spaces)
     console.log("plan: " + include.length + " of " + shards.length + " e2e shards (" + p.note + ")");
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify({ include }) + "\ncount=" + include.length + "\n");
     else console.log(JSON.stringify({ include }));

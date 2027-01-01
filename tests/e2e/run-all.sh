@@ -42,13 +42,19 @@ flake_known() {   # ledger text for suite $1, or nothing
 }
 # ci1: PAR tests at once. Each test writes its result to $LOG/res/<seq> (line 1 = status, line 2 = the table row); the rows are
 # read back in list order after the last test (collect), so the table and the exit code are the same as with PAR=1.
-PAR=${PAR:-1}; SEQ=0; mkdir -p $LOG/res; rm -f $LOG/res/[0-9]*; : > $LOG/durations.txt
+# T16 (1 Jan 2027): HEAVY = regex of the tests that need 2-4 CPUs (map drawing in software, WebKit). Two of them at once took two times as long and
+# took the frames of each other. So: 1 place for them, PAR-1 places for the others. Empty = PAR places for all. Each kind runs in list order.
+PAR=${PAR:-1}; HEAVY=${HEAVY:-}; SEQ=0; mkdir -p $LOG/res; rm -f $LOG/res/[0-9]* $LOG/res/done.*; : > $LOG/durations.txt; declare -A TURN=()
 run() {   # name port file [args…]
   [[ "$1" =~ $FILTER ]] || return 0
   SEQ=$((SEQ+1)); local seq; seq=$(printf '%03d' $SEQ)
   if [ "$PAR" -le 1 ]; then run1 $seq "$@"; return 0; fi
-  while [ "$(jobs -rp | wc -l)" -ge "$PAR" ]; do wait -n; done
-  run1 $seq "$@" &
+  local kind=light places=$PAR turn
+  if [ -n "$HEAVY" ]; then places=$((PAR-1)); [[ "$1" =~ $HEAVY ]] && { kind=heavy; places=1; }; fi
+  turn=${TURN[$kind]:-0}; TURN[$kind]=$((turn+1))
+  # every test starts as its own waiting process at once (so it keeps its ENV=… prefix) and begins when enough tests of its kind are done
+  ( while [ "$(stat -c %s $LOG/res/done.$kind 2>/dev/null || echo 0)" -le $((turn-places)) ]; do sleep 0.3; done
+    run1 $seq "$@"; printf x >> $LOG/res/done.$kind ) &
 }
 skip() {   # name reason  (a test that cannot run here: shown in the table, not a fail)
   [[ "$1" =~ $FILTER ]] || return 0
@@ -304,8 +310,10 @@ run start1     $B start1-pw.js     # lane start1 (I-107 "the app opened twice"):
 run swfix      $B swfix-pw.js      # lane swfix (A4b part 2 + B9): a new version takes over within 6 s at a restart and after 31 min in the background (no-DevTools Chromium, two stamped builds, slow old worker), Supabase/Mapbox calls bypass the worker; canvas effects never draw a negative radius after a slow tap (all tap effects x seeds, ÖL! burst, sky scenes, small and 0-size screens)
 run iosperf    $B iosperf-pw.js    # lane iosperf (logs2 item 5, iPhone start): the Supabase client + session restore start early (js/authearly.js, before DOMContentLoaded), one client, the account-move flows keep the old order, a refused session still wipes
 run iosperf-wk $B iosperf-pw.js wk   # the same in WebKit (iPhone engine)
-run perfchat   $B perf-pw.js --part chat   # lane fixP: sign-in burst ≤ 12 / 15 s, chat tick = 1 request (7 → 15 → 30 s), hidden 0, old server (no 0466), flag cache
-run perf       $B perf-pw.js       # lane perf (load X10): ≤ 3 requests/min open, cold start ≤ 12, reopen, game 2.5 s + 0 while hidden, busy back-off, old server (no 0465)
+run perfchat   $B perf-pw.js --part chat   # lane fixP: chat tick = 1 request (7 → 15 → 30 s), hidden 0, flag cache
+run perfchat-b $B perf-pw.js --part sign   # sign-in burst ≤ 12 / 15 s, the chat on an old server (no 0466)
+run perf       $B perf-pw.js --part open   # lane perf (load X10): ≤ 3 requests/min open, cold start ≤ 12, reopen
+run perf-b     $B perf-pw.js --part rest   # game 2.5 s + 0 while hidden, busy back-off, old server (no 0465), no account
 run srvsync    $B srvsync-pw.js    # lane srvsync: A7 pn_sync (versions, fallback to rpc_bundle2, hidden = 0), A8 draw only on change, B3 real errors (not "no network"), C6 medals not from the poll
 run selftest   $B selftest-pw.js   # lane ciwork E10 (I-111): the test build's ▶ Självtest (testenv/testbar.js): one tap = staging check, ÖL!, 5 main sheets, page errors, failed calls; stops when not staging; not in docs/
 run left       $B left-pw.js       # lane left (11 Nov): T-05b Regler before every post RPC (photo, voice, invite, event, wish …), Z1 zone_counts in the poll bundle
@@ -342,7 +350,8 @@ run a2deliv-wk $B a2deliv-pw.js wk   # the same in WebKit (iPhone UA)
 run ownerfix   $B ownerfix-pw.js   # lane ownerfix (owner live test 11 Nov): Event sheet after Visa, Göm min pin = hide only, food icons, ticker gaps / one speed controller / reduced motion, price confirm + 1 rapport, Kontakt form
 run kpi        $B kpi-pw.js        # lane kpi: X9 Nyckeltal owner panel (owner_kpi 0460, "<3" masks, wrong key) + no emoji in safety.js UI chrome (ds12)
 run popfix     $B popfix-pw.js fb  # (ciwork G6: split by path, one run was 540 s) lane popfix: the bar popup on a PC: one card width (320-380 px) at every map position, no word broken mid-word, one-line buttons, the close button inside the card, no overflow (fallback + GL path, 360-2560 px)
-run popfix-gl  $B popfix-pw.js gl  # lane popfix: the same checks on the GL path (real Mapbox in CI)
+run popfix-gl  $B popfix-pw.js gl '^(390|1280|1920)x'  # lane popfix: the same checks on the GL path (real Mapbox in CI)
+run popfix-gl2 $B popfix-pw.js gl '^(2543|2560)x'  # the two big screens (one run was 360-510 s: the machine draws 4 million points)
 run hooks-order $B hooks-order-pw.js   # lane w1-hooks: PN.hookList() order = the old app.js mods() list (85 names), every hooked module reached
 run polish3    $B polish3-pw.js    # lane polish3: I-65 film photo tap = big view / hold = react (no emoji row), I-66 toast exit without the amber border, I-68 Grupper button = Grupper tab, I-69 Mina förslag + owner badge
 run bump       $B bump-pw.js       # lane bump: Skåla med telefonen (flag pn_bump): shake fills, knock on 2 phones = ÖL! for both, tap fallback, pause text, iPhone permission

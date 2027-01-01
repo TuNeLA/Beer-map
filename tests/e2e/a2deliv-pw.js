@@ -177,6 +177,7 @@ const popInfo = (page) => page.evaluate(() => { const e = document.querySelector
       const n0 = calls(S, "spel_open").length;
       await page.evaluate(([g, r]) => window.PN.gameinvite.route("/?mgame=" + g + "&room=" + r), [GID, RID]);
       await until(page, () => window.SPEL_UI && window.SPEL_UI.isOpen && window.SPEL_UI.isOpen(), null, 25000);
+      for (let i = 0; i < 60 && calls(S, "spel_open").length <= n0; i++) await wait(page, 50);   // the screen opens first, its question to the server follows (3 s at most)
       ok("T15-07: a live room still opens straight in", calls(S, "spel_open").length > n0, { calls: calls(S, "spel_open"), open: await page.evaluate(() => !!(window.SPEL_UI && window.SPEL_UI.isOpen())), h: await page.evaluate(() => history.state) });
       ok("no page errors (3)", errs.length === 0, errs);
       await ctx.close();

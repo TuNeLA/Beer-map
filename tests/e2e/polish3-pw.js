@@ -125,7 +125,7 @@ async function filmRoutes(page, log) {
         const live = pick(el);
         el.remove();
         await new Promise((ok) => setTimeout(ok, 20));
-        const g = document.querySelector("body > .toast.pn-toast-out");
+        const g = [...document.querySelectorAll("body > .toast.pn-toast-out")].find((x) => x.textContent.includes("Katten har koll"));   // by its words: another toast can leave at the same moment
         if (!g) return { live, ghost: null };
         const ghost = pick(g);
         // a frozen copy of the exit frame for the screenshot (the real copy is gone after 200 ms)
@@ -142,9 +142,20 @@ async function filmRoutes(page, log) {
       const e = await page.evaluate(async () => {
         const el = window.PN.toast("Dä gick int'.", { err: true, ms: 0 }); await new Promise((ok) => setTimeout(ok, 900));
         const lc = getComputedStyle(el).borderTopColor; el.remove(); await new Promise((ok) => setTimeout(ok, 20));
-        const g = document.querySelector("body > .toast.pn-toast-out"); return { live: lc, ghost: g && getComputedStyle(g).borderTopColor, gl: g && getComputedStyle(g).borderLeftColor };
+        const g = [...document.querySelectorAll("body > .toast.pn-toast-out")].find((x) => x.textContent.includes("gick int'")); return { live: lc, ghost: g && getComputedStyle(g).borderTopColor, gl: g && getComputedStyle(g).borderLeftColor };
       });
       ok("[new] I-66 error toast: the exit copy keeps the red border on every side", e.ghost === e.live && e.gl === e.live, e);
+      // a page that changes all the time (belt, pins, counters): the toast leaves softly there too (1 Jan 2027: it vanished at once, ui1 / a2ui / this file red by chance)
+      const busy = await page.evaluate(async () => {
+        const d = document.createElement("i"); d.hidden = true; document.body.appendChild(d); const iv = setInterval(() => { d.hidden = !d.hidden; }, 60);
+        PN.popq._reset(); PN.popq._idle(60000); const el = window.PN.toast("Skål från Lisa.", { ms: 0 }); await new Promise((ok) => setTimeout(ok, 900));
+        const on = el.isConnected; el.remove(); await new Promise((ok) => setTimeout(ok, 20));
+        const g = [...document.querySelectorAll("body > .toast.pn-toast-out")].some((x) => x.textContent.includes("Skål från Lisa"));
+        await new Promise((ok) => setTimeout(ok, 900)); const left = [...document.querySelectorAll(".toast")].filter((x) => x.textContent.includes("Skål från Lisa")).length;
+        clearInterval(iv); d.remove(); return { on, g, left };
+      });
+      ok("[new] I-66 the exit copy comes on a busy page too (a change every 60 ms)", busy.on && busy.g, busy);
+      ok("[new] I-66 and the copy goes away: 0.9 s later nothing of the toast is left (no copy of the copy)", busy.left === 0, busy);
       await ctx.close();
     }
 
