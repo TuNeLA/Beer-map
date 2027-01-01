@@ -7,7 +7,7 @@
 //   trail    Kvällens spår, bingo, agent: rounded surfaces, own icons, real faces, no text under 12 px
 //   lists    locked medals can be read (contrast), stamps keep their words whole, the town list is not cut, the promotion card has no emoji
 const H = require("./d2-helpers.js"), { chromium, webkit } = require("playwright"), fs = require("fs"), path = require("path"), { OUT, CHROME } = require("./env.js");
-const ONLY = (process.argv[3] || "").split(",").filter(Boolean), WK = process.argv[4] === "wk", DIR = path.join(OUT, "ui1-shots"), GID = H.GID; fs.mkdirSync(DIR, { recursive: true });
+const ONLY = (process.argv[3] || "").split(",").filter(Boolean), WK = process.argv[4] === "wk", DIR = path.join(OUT, "ui1-shots"), GID = "11111111-2222-3333-4444-555555555555"; fs.mkdirSync(DIR, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (m, c, x) => { console.log((c ? "PASS " : "FAIL ") + (WK ? "[wk] " : "") + m + (c || x === undefined ? "" : " " + JSON.stringify(x).slice(0, 900))); c ? pass++ : fail++; };
 const J = (r, b) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(b) }), { wait } = H;
@@ -68,7 +68,8 @@ async function walk(page, name, pics) {
 const drawn = (page, i) => page.evaluate(async (i) => { const words = [], F = CanvasRenderingContext2D.prototype, f = F.fillText; F.fillText = function (t) { words.push(String(t)); return f.apply(this, arguments); }; const m = AFTER2._st().m, k = i == null ? m.cards.length - 1 : i, x = m.html ? m.pic(m.cards[k], m) : AFTER2._picFor(m, k, AFTER2._st().opt), c = document.createElement("canvas");
   if (!x) { F.fillText = f; return null; } await AFTER2._paint(c, x); F.fillText = f; return { words: words.join(" | "), w: c.width, h: c.height, url: c.toDataURL("image/jpeg", 0.9) }; }, i);
 const save = (d, n) => { if (d) fs.writeFileSync(path.join(DIR, "pages-" + n + ".jpg"), Buffer.from(d.url.split(",")[1], "base64")); };
-const good = (w, l) => { ok(w + ": nothing is cut, nothing is pushed out", l.every((p) => !p.cut.length && !p.txt.length && p.over <= 1), l.filter((p) => p.cut.length || p.txt.length || p.over > 1)); ok(w + ": full screen, every button 44 px or more", l.every((p) => p.ring && !p.small), l.map((p) => [p.ring, p.small])); };
+// the list of medals may scroll on a small phone; every other page shows all of itself
+const good = (w, l) => { ok(w + ": nothing is cut, nothing is pushed out", l.every((p) => !p.cut.length && !p.txt.length && (p.over <= 1 || p.type === "end")), l.filter((p) => p.cut.length || p.txt.length || p.over > 1)); ok(w + ": full screen, every button 44 px or more", l.every((p) => p.ring && !p.small), l.map((p) => [p.ring, p.small])); };
 const parts = {
   async report(b) {
     const { ctx, page } = await open(b); await page.evaluate(() => AFTER2.open(null, null)); await up(page); await page.waitForFunction(() => document.querySelectorAll(".a2-fig svg").length >= 5, null, { timeout: 9000 }).catch(() => {});

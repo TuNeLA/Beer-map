@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var W = window, PN = W.PN = W.PN || {};
-  var TYPE = { lager: "Lager", pilsner: "Pilsner", ipa: "IPA", apa: "APA", stout: "Stout", vete: "Veteöl", ale: "Ale", sour: "Sour", alkfri: "Alkoholfri" };
+  var TYPE = { lager: "Lager", pilsner: "Pilsner", ipa: "IPA", apa: "APA", stout: "Stout", ale: "Ale", sour: "Sour" };
   function en() { return !!(W.I18N && W.I18N.lang === "en"); }
   function L(s, e) { return en() ? e : s; }
   function esc(s) { return W.U && W.U.esc ? W.U.esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -29,13 +29,13 @@
     var year = d.kind === "year", nights = d.nights | 0, skal = (d.skal_given | 0) + (d.skal_got | 0), home = String(d.from || "") < "2027" ? 0 : d.home_nights | 0, bars = d.bars | 0;   // "Jag är hemma" had no button from 12 Nov 2026 to 1 Jan 2027: that number of 2026 is wrong
     var per = year ? String(d.from || "").slice(0, 4) : cap(date(d.from, { month: "long" }));
     var best = d.best_evening ? cap(date(d.best_evening, year ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "long", day: "numeric" })) : "";
-    var v = { nights: nights, favBar: d.fav_bar_name || "", bestNight: best.toLowerCase(), rank: d.title || "", topType: TYPE[d.top_type] || "" };
+    var v = { nights: nights, favBar: d.fav_bar_name || "", bestNight: best.toLowerCase(), rank: d.title || "", topType: TYPE[d.top_type] || (d.top_type === "vete" ? L("Veteöl", "Wheat beer") : d.top_type === "alkfri" ? L("Alkoholfri", "Alcohol-free") : "") };
     var c = [{ type: "cover", sky: "dawn", pose: "vinka", mood: "jubel", kick: year ? L("Ditt år", "Your year") : L("Din månad", "Your month"), title: per, sub: year ? L("Så här blev kvällarna", "This is how your nights were") : L("Så här blev din månad ute", "This is how your month was"), big: 1 }];
     c.push({ type: "one", sky: "night", pose: "ga", mood: "glad", icon: "moon", kick: L("Kvällarna", "The nights"), title: n1(nights, L("kväll ute", "night out"), L("kvällar ute", "nights out")),
       sub: home ? L(n1(home, "gång", "gånger") + " sa du: jag är hemma", n1(home, "time", "times") + " you said: I am home") : "", punch: nights === 1 ? L("En kväll. Alla börjar någonstans.", "One night. Everybody starts somewhere.") : line(["nights"], v) });
     if (d.fav_bar_id && d.fav_bar_name && (d.fav_bar_nights | 0) > 1) c.push({ type: "one", sky: "lamp", pose: "hoft", mood: "glad", crowd: 4, icon: "pin", kick: L("Stamkrogen", "Your regular"), title: d.fav_bar_name,
       sub: L(n1(d.fav_bar_nights | 0, "kväll där", "kvällar där"), n1(d.fav_bar_nights | 0, "night there", "nights there")), punch: line(["favBar"], v) });
-    if (skal) c.push({ type: "one", sky: "gold", pose: "skal", mood: "jubel", crowd: 4, icon: "cheers", kick: L("Skålarna", "The cheers"), title: skal + " " + L("skål", "cheers"),
+    if (skal) c.push({ type: "one", sky: "ember", pose: "skal", mood: "jubel", crowd: 4, icon: "cheers", kick: L("Skålarna", "The cheers"), title: skal + " " + L("skål", "cheers"),
       sub: L((d.skal_given | 0) + " du gav · " + (d.skal_got | 0) + " du fick", (d.skal_given | 0) + " you gave · " + (d.skal_got | 0) + " you got"), punch: L("Det är folket som gör kvällen.", "People make the night.") });
     if (best && nights > 2) c.push({ type: "one", sky: "plum", pose: "dansa", mood: "jubel", icon: "star", kick: L("Bästa kvällen", "The best night"), title: best,
       sub: (d.best_bars | 0) > 1 ? L((d.best_bars | 0) + " ställen på en kväll", (d.best_bars | 0) + " places in one night") : "", punch: line(["bestNight"], v) });

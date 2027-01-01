@@ -52,8 +52,8 @@
 /* 1. Kom hem säkert */
 .af-home{display:inline-block;margin-top:2px;font-family:var(--hud);font-size:var(--fs-12);color:var(--muted)}
 .af-home.ok{color:var(--green)}
-.af-missing{margin:0 0 12px;padding:12px 12px;border:1px solid rgba(61,220,132,.45);background:rgba(31,164,92,.12)}
-.af-missing-t{font-weight:700;margin-bottom:4px}
+.af-missing{margin:0 0 var(--sp-3);padding:var(--sp-4);border:1px solid transparent;border-radius:var(--r-lg);background:var(--ds-green-soft)}
+.af-missing-t{font-weight:700;font-size:var(--fs-18);line-height:24px;margin-bottom:var(--sp-1)}
 
 /* 2. Jag kollar (popup) */
 .af-med{margin-top:6px;font-size:var(--fs-14);color:var(--green);font-weight:700}

@@ -498,7 +498,7 @@
     var list = el("ul", { class: "gm-ms" });
     ms.forEach(function (m) {
       var li = el("li", { class: "gm-m" + (m.done ? " done" : "") }, [
-        el("span", { class: "gm-m-e", "aria-hidden": "true", text: m.done ? "✅" : (kindIcon(m.kind) || "🎯") }),
+        el("span", { class: "gm-m-e", "aria-hidden": "true", html: own(m.done ? "✅" : kindIcon(m.kind) || "🎯") }),
         el("div", { class: "gm-m-b" }, [
           el("div", { class: "gm-m-t", text: missionText(m.id) || m.kind }),
           el("div", { class: "gm-m-p" }, [progressBar(m.progress, m.goal), el("span", { class: "gm-m-n", text: (m.progress | 0) + "/" + (m.goal | 0) })])
@@ -896,7 +896,8 @@
 
   // the texts of the squares start with an emoji. On the screen: our own icon over the words
   function plain(t) { return String(t || "").replace(/^[^\p{L}\p{N}"”'(]+/u, ""); }
-  function squareIcon(sq) { var P = window.PNI, m = /^(\S+)\s/.exec(squareText(sq) || ""), n = P && m && (P.EMOJI[m[1]] || P.EMOJI[m[1].replace(/\uFE0F/g, "")]); return n ? P.svg(n) : ""; }
+  function own(e) { var P = window.PNI, n = P && e && (P.EMOJI[e] || P.EMOJI[e.replace(/\uFE0F/g, "")]); return n ? P.svg(n) : P && P.has("star") ? P.svg("star") : ""; }   // an emoji → our own icon
+  function squareIcon(sq) { var m = /^(\S+)\s/.exec(squareText(sq) || ""); return m && /^[^\p{L}\p{N}]+$/u.test(m[1]) ? own(m[1]) : ""; }
   function tabBingo(view, d, pane) {
     var b = d.bingo, fb = view.feed && view.feed.bingo, g = view.feed || view.g;
     pane.appendChild(el("h3", { text: T("bingoHead") }));

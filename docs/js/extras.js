@@ -190,77 +190,28 @@
     return { key: l.key, beers: l.beers | 0, others: l.others | 0, bars: (l.bars || []).length, skal: l.skal | 0, best: l.best | 0,
       badges: (l.badges || []).map(badgeEmoji), title: st ? st.title : "" };
   }
-  function fontsReady() {
-    if (!document.fonts || !document.fonts.load) return Promise.resolve();
-    var p = Promise.all(['64px "Black Ops One"', '600 40px "Chakra Petch"', '700 40px "Chakra Petch"'].map(function (f) { return document.fonts.load(f).catch(function () {}); }));
-    return Promise.race([p, new Promise(function (r) { setTimeout(r, 1500); })]);
-  }
+  // the picture of my night (lane pages, 1 Jan 2027, research T18 "Remove or simplify" 1): my own character, how many places and skål, the look of the
+  // night report (js/after2.js). Before: the number of beers, 330 px high. A number of drinks never leaves the app
   function drawCard(cv, s) {
-    var W = 1080, H = 1350, c = cv.getContext("2d");
-    cv.width = W; cv.height = H;
-    c.fillStyle = "#0a0f1c"; c.fillRect(0, 0, W, H);
-    var g = c.createRadialGradient(W / 2, 420, 50, W / 2, 420, 700);
-    g.addColorStop(0, "rgba(245,166,35,.22)"); g.addColorStop(1, "rgba(245,166,35,0)");
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.strokeStyle = "rgba(245,166,35,.07)"; c.lineWidth = 2;
-    for (var x = 0; x <= W; x += 54) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-    for (var y = 0; y <= H; y += 54) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-    // Corner brackets
-    c.strokeStyle = "#f5a623"; c.lineWidth = 8;
-    [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]].forEach(function (k) {
-      c.beginPath(); c.moveTo(k[0], k[1] + 70 * k[3]); c.lineTo(k[0], k[1]); c.lineTo(k[0] + 70 * k[2], k[1]); c.stroke();
-    });
-    c.textBaseline = "alphabetic";
-    c.fillStyle = "#f5a623"; c.font = '64px "Black Ops One", Impact, sans-serif'; c.textAlign = "left";
-    c.fillText("PINTSNOW", 90, 150, W - 180);
-    c.fillStyle = "#ffe08a"; c.font = '112px "Black Ops One", Impact, sans-serif';
-    c.fillText(t("nightHead"), 90, 280, W - 180);
-    c.fillStyle = "#9aa3a0"; c.font = '600 40px "Chakra Petch", sans-serif';
-    c.fillText(nightDateLabel(s.key).toUpperCase(), 94, 340, W - 184);
-    // Big number
-    c.textAlign = "center"; c.fillStyle = "#ffc24d"; c.font = '330px "Black Ops One", Impact, sans-serif';
-    c.fillText(String(s.beers), W / 2 - 90, 690);
-    c.font = '190px sans-serif'; c.fillText("🍺", W / 2 + 190, 660);
-    // Stat boxes
-    var stats = [[t("nightBars"), String(s.bars)], [t("nightSkal"), String(s.skal)]];   // E2 (design2 small fix 5): no "Bästa streak" box
-    if (s.others) stats.push([t("nightOther"), s.others + " 🥃"]);
-    var bw = (W - 180 - (stats.length - 1) * 24) / stats.length;
-    stats.forEach(function (st, i) {
-      var bx = 90 + i * (bw + 24), by = 760;
-      c.fillStyle = "rgba(16,24,38,.92)"; c.fillRect(bx, by, bw, 170);
-      c.strokeStyle = "rgba(245,166,35,.45)"; c.lineWidth = 3; c.strokeRect(bx, by, bw, 170);
-      c.fillStyle = "#9aa3a0"; c.font = '600 30px "Chakra Petch", sans-serif'; c.textAlign = "center";
-      c.fillText(String(st[0]).toUpperCase(), bx + bw / 2, by + 55, bw - 24);
-      // Step the font down until the value fits its box ("🔥 HOT STREAK" used to run out of it).
-      var fs = st[1].length > 6 ? 38 : 64;
-      c.fillStyle = "#ece6d6"; c.font = "700 " + fs + 'px "Chakra Petch", sans-serif';
-      while (fs > 22 && c.measureText(st[1]).width > bw - 24) { fs -= 2; c.font = "700 " + fs + 'px "Chakra Petch", sans-serif'; }
-      c.fillText(st[1], bx + bw / 2, by + 135, bw - 24);
-    });
-    // Badges + title
-    c.textAlign = "center";
-    if (s.badges.length) {
-      c.fillStyle = "#9aa3a0"; c.font = '600 32px "Chakra Petch", sans-serif';
-      c.fillText(t("nightBadges").toUpperCase(), W / 2, 1010, W - 180);
-      c.font = "80px sans-serif"; c.fillText(s.badges.slice(0, 8).join(" "), W / 2, 1100, W - 180);
-    }
-    if (s.title) { c.fillStyle = "#ffe08a"; c.font = '56px "Black Ops One", Impact, sans-serif'; c.fillText("🎖️ " + s.title, W / 2, s.badges.length ? 1200 : 1080, W - 180); }
-    c.fillStyle = "#9aa66e"; c.font = '600 30px "Chakra Petch", sans-serif';
-    c.fillText("💧 " + t("care"), W / 2, H - 80, W - 180);
+    var A2 = window.AFTER2, L = window.I18N.L, d = new Date(Date.parse(String(s.key || "").slice(0, 10) + "T12:00:00Z")).getUTCDay(), rows = [];
+    if (!A2 || !A2.picture) return Promise.resolve(cv);
+    if (s.bars) rows.push([String(s.bars), s.bars === 1 ? L("ställe", "place") : L("ställen", "places"), ""]);
+    if (s.skal) rows.push([String(s.skal), L("skål", "cheers"), ""]);
+    return A2.picture(cv, { title: isFinite(d) ? L("Min ", "My ") + L(["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"][d], ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]) : L("Min kväll", "My night"),
+      sub: nightDateLabel(s.key), rows: rows, figs: [A2.art.mine({ pose: "vinka", mood: "jubel" })], solo: 1, sky: "dawn" });
   }
   function showNight(l) {
     var s = summaryOf(l);
     A.openSheet(t("nightTitle"), function (body) {
       var el = A.el;
       if (!s.beers && !s.others) { body.appendChild(el("p", { class: "muted", text: t("nightNone") })); return; }
-      var cv = el("canvas", { class: "night-card", width: "1080", height: "1350", role: "img", "aria-label": t("nightText", s) });
+      var cv = el("canvas", { class: "night-card", width: "1080", height: "1920", role: "img", "aria-label": t("nightText", s) });
       body.appendChild(cv);
       try { if (window.BOLD_KROG) window.BOLD_KROG.nightLine(body); } catch (e) {}   // bold: Kvällens krog
       var row = el("div", { class: "row", style: "margin-top:10px" });
       body.appendChild(row);
       var text = t("nightText", s);
-      fontsReady().then(function () {
-        try { drawCard(cv, s); } catch (e) {}
+      drawCard(cv, s).catch(function () {}).then(function () {
         var blobP = new Promise(function (res) { try { cv.toBlob(function (b) { res(b); }, "image/png"); } catch (e) { res(null); } });
         blobP.then(function (blob) {
           if (!document.body.contains(row)) return;

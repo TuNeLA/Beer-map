@@ -542,7 +542,7 @@
     popup({
       cls: "mx-level", iconHTML: R2 ? '<span class="mx-me">' + R2.mine({ pose: "vinka", mood: "jubel" }) + (at >= 0 ? RK.plate(at, 44) : "") + "</span>" : at >= 0 ? RK.plate(at, 64) : "", delay: 2600, ms: 10000,
       title: L("Befordrad!", "Promoted!"),   // R1-15: no ALL CAPS
-      html: '<div class="mx-ranks">' + (oldTitle ? '<span class="mx-old">' + esc(oldTitle) + '</span><span class="mx-arrow" aria-hidden="true">➜</span>' : "") +
+      html: '<div class="mx-ranks">' + (oldTitle ? '<span class="mx-old">' + esc(oldTitle) + '</span><span class="mx-arrow" aria-hidden="true">→</span>' : "") +
         '<span class="mx-new">' + esc(newTitle) + "</span></div>" +
         (r.next && r.nextAt ? '<div class="mx-sub">' + esc(L("Nästa: " + r.next + ". Du har " + (total | 0) + " av " + r.nextAt + " meriter.", "Next: " + r.next + ". You have " + (total | 0) + " of " + r.nextAt + " merits.")) + "</div>" : "") +
         (ht ? '<div class="mx-ht">' + (window.PNI && PNI.svg ? PNI.svg("pin", "mx-ht-i") : "") + '<span class="mx-ht-t">' +

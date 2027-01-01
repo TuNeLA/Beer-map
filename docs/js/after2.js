@@ -289,14 +289,14 @@
   }
   // up to 5 = one row. More = two rows, like a team picture
   function rowOf(list, cls) {
-    function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, l.length) + '">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
+    function row(l, c) { return '<div class="a2-figs' + c + '" style="--n:' + Math.max(1, Math.ceil(list.length / (list.length > 5 ? 2 : 1))) + '">' + l.map(function (h) { return '<span class="a2-fig">' + h.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"') + "</span>"; }).join("") + "</div>"; }
     var back = list.length > 5 ? Math.floor(list.length / 2) : 0;
     return (back ? row(list.slice(0, back), " a2-back" + (cls || "")) : "") + row(list.slice(back), cls || "");
   }
   function badge(ic) { return '<span class="a2-medal"><i></i><b>' + pni(ic) + "</b></span>"; }
   function tiles(l) { return '<div class="a2-stats" data-n="' + l.length + '">' + l.map(function (s) { return '<div class="a2-stat">' + pni(s[2]) + "<b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></div>"; }).join("") + "</div>"; }
   function picHTML(c, m) {
-    if (c.type === "intro") return rowOf(m.people.slice(0, 7).map(function (p, i) { return figure(p, m, { pose: ["sta", "vinka", "ficka", "hoft", "sta", "ficka", "sta"][i], mood: i % 2 ? "glad" : undefined }); }));
+    if (c.type === "intro") return rowOf(m.people.slice(0, 10).map(function (p, i) { return figure(p, m, { pose: ["sta", "vinka", "ficka", "hoft", "sta"][i % 5], mood: i % 2 ? "glad" : undefined }); }));
     if (c.type === "we") return rowOf(crowd(Math.max.apply(null, c.items.map(function (x) { return x.n; }))), " a2-dark");
     if (c.type === "hero") { var z = POSE[c.p.aw.id] || POSE.lugn; return '<div class="a2-solo">' + figure(c.p, m, { pose: z[0], mood: z[1], prop: z[2] }) + "</div>" + badge(c.icon); }
     return "";
@@ -426,9 +426,9 @@
       figs: crowd(m.nOut) };
   }
   function paintPic(cv, x) {
-    var n = Math.max(1, x.figs.length), cw = x.solo ? 720 : Math.min(300, 1180 / (n + 0.4)), step = x.solo ? 0 : Math.min(230, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
+    var n = Math.max(1, x.figs.length), low = Math.min(1210, END - 200 - (x.rows || []).length * 104), cw = x.solo ? Math.min(720, (low - 500) / 1.03) : Math.min(300, 1180 / (n + 0.4)), step = x.solo ? 0 : Math.min(230, 940 / n), ch = Math.round(cw * (x.solo ? 1.07 : 214 / 120));
     return Promise.all([fontsReady()].concat(x.figs.map(function (f) { return img(x.solo ? f : f.replace(/viewBox="[^"]*"/, 'viewBox="40 -14 120 214"'), Math.round(cw), ch); }))).then(function (r) {
-      var c = cv.getContext("2d"), ims = r.slice(1), rows = x.rows || [], base = Math.min(1210, END - 200 - rows.length * 104), i, K = colours(x.sky || "lamp");
+      var c = cv.getContext("2d"), ims = r.slice(1), rows = x.rows || [], base = low, i, K = colours(x.sky || "lamp");
       cv.width = W; cv.height = H;
       var g = c.createLinearGradient(0, 0, 0, base + 40);
       g.addColorStop(0, K.s1); g.addColorStop(0.55, K.s2); g.addColorStop(1, K.s3);
@@ -446,9 +446,10 @@
       c.textAlign = "center"; c.textBaseline = "alphabetic";
       line(c, "PintsNow", W / 2, TOP + 40, 64, F_ST, K.amber, 800); line(c, "pintsnow.com", W / 2, TOP + 90, 36, F_UI, K.text, 800, 600);
       line(c, x.title, W / 2, base + 120, 108, F_ST, K.text, W - 120); line(c, x.sub, W / 2, base + 184, 44, F_UI, K.text2, W - 120, 600);
+      c.font = "600 48px " + F_UI;
+      var wide = Math.min(760, Math.max.apply(null, [0].concat(rows.map(function (q) { return c.measureText(q[1] + (q[2] ? " " + q[2] : "")).width; })))), x0 = (W - wide - 116) / 2;   // all discs stand under each other
       rows.forEach(function (q, k) {
         var y = base + 262 + k * 104, t = q[1] + (q[2] ? " " + q[2] : "");
-        c.font = "600 48px " + F_UI; var tw = Math.min(c.measureText(t).width, 760), x0 = (W - tw - 116) / 2;
         c.fillStyle = K.amber; c.beginPath(); c.arc(x0 + 42, y, 42, 0, 7); c.fill();
         line(c, q[0], x0 + 42, y + 17, 48, F_ST, K.on, 74);
         c.textAlign = "left"; line(c, t, x0 + 112, y + 16, 48, F_UI, K.text, 780, 600); c.textAlign = "center";
@@ -636,7 +637,7 @@
     // test hooks
     when: clock,
     // the same full-screen pages for an other story (js/yearstory.js, js/morningpaper.js): open(m) above, and the drawing
-    story: open, closeStory: close, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, crowd: crowd, medal: badge, tiles: tiles, ic: pni },
+    story: open, closeStory: close, picture: paintPic, art: { mine: function (o) { return figure({ name: window.PN && PN.getName ? PN.getName() : "", me: true, k: "me" }, { gid: "" }, o); }, row: rowOf, crowd: crowd, medal: badge, tiles: tiles, ic: pni },
     _model: model, _awards: function (ps) { return awards(people({ people: ps })).map(function (p) { return { k: p.k, id: p.aw.id, name: p.aw.name }; }); },
     _card: cardHTML, _picFor: picFor, _paint: paintPic, _st: function () { return st; }
   };

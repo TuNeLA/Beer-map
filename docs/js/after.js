@@ -331,8 +331,8 @@
     window.PN.morningPaper.show(d);
   }
   function missingBox(names) {
-    var line = fill(pick((C().safeHome || {}).missing), { names: joinNames(names) });
-    return A.el("div", { class: "af-missing hud-panel" }, [
+    var line = fill(pick((C().safeHome || {}).missing), { names: joinNames(names) }).replace(/^[^\p{L}\p{N}"”'(]+/u, "");
+    return A.el("div", { class: "af-missing" }, [
       A.el("div", { class: "af-missing-t", text: line }),
       A.el("div", { class: "muted", text: L("Skicka ett sms eller ring. Bättre en gång för mycket.", "Send a text or call. Better once too often.") })
     ]);

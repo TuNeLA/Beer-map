@@ -17,7 +17,7 @@
   background:rgba(245,236,214,.92);font:700 var(--fs-14)/1 var(--hud,monospace);transform:rotate(var(--rot));box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .ps-h{margin:14px 0 6px;font-size:var(--fs-14)}
 .ps-miles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.ps-mile{border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text-2);padding:var(--sp-3) var(--sp-2);text-align:center}
+.ps-mile{border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-card);color:var(--ds-text-2);padding:var(--sp-3) var(--sp-1);text-align:center}
 .ps-mile.ok{color:var(--ds-text);border-color:var(--ds-amber);background:var(--ds-amber-soft)}
 .ps-mile .ps-me{display:block;line-height:0;margin-bottom:var(--sp-1);color:var(--ds-muted)}
 .ps-mile.ok .ps-me{color:var(--ds-amber-t)}

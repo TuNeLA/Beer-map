@@ -565,7 +565,7 @@ body.ghost-chip-on .locate-btn{top:calc(var(--sat) + 192px + var(--chaos-h,0px))
 .bd-n{font-weight:700;font-size:var(--fs-14);line-height:1.2}
 .badge.on .bd-n{color:var(--gold)}
 .bd-d{font-size:var(--fs-14);color:var(--muted);line-height:1.25}
-.night-card{display:block;width:100%;max-width:340px;height:auto;margin:4px auto 0;border:1px solid var(--line);background:var(--night)}
+.night-card{display:block;width:auto;height:min(54vh,480px);max-width:100%;aspect-ratio:9/16;margin:var(--sp-1) auto 0;border:1px solid var(--ds-border);border-radius:var(--r-lg);background:var(--ds-bg)}
 .taxi-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .taxi-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--text);flex:1 1 auto}
 .taxi-btn.taxi-local{background:var(--gold);border-color:var(--gold);color:var(--on-amber)}
