@@ -140,7 +140,7 @@
       snurrTips: DIALEKT.list("crew.snurrTips", [
         "💧 Ett stort glas vatten nu, ett till om en kvart.",
         "🍞 Ät nåt — kebab, macka, pizza. Allt räknas.",
-        "🪑 Sätt dig en stund, gärna ute i friska luften.",
+        "🪑 Sätt dig inne i värmen, där någon ser dig.",
         "🚕 Ta taxi hem om det är långt. Gå inte ensam.",
         "📞 Säg till en kompis var du är."
       ], {n: 5}),
@@ -261,7 +261,7 @@
         hem: ["🏠 {n} heading home soon. Go together?"],
         mixed: ["📋 Mixed report. Look after each other."]
       },
-      snurrTips: ["💧 A big glass of water now, another in 15 min.", "🍞 Eat something.", "🪑 Sit down for a while, fresh air helps.", "🚕 Take a taxi if it's far. Don't walk alone.", "📞 Tell a friend where you are."],
+      snurrTips: ["💧 A big glass of water now, another in 15 min.", "🍞 Eat something.", "🪑 Sit inside where it is warm and somebody sees you.", "🚕 Take a taxi if it's far. Don't walk alone.", "📞 Tell a friend where you are."],
       danceLv: ["Empty", "Some moves", "Packed"],
       danceEmoji: ["🪑", "💃", "🪩"],
       danceThanks: ["🕺 Report received. The dance floor thanks you."],
