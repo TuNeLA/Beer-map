@@ -3162,7 +3162,9 @@ Owner 2026-11-07: "We have to move everything to Mapbox on this release." + decl
   caller is ignored on the GL map. Too far (about 20 km) or "reduce motion" on the phone = no flight: dark, the new place, light (async:
   `moveend` comes about 110 ms later). `{ sync: ms, easing: "--e-in" }` = move with a card (a short way takes its time and curve).
   `map.showAt(ll, minZoom)` = show a place, move nothing when it is in the free part of the map. `panBy` / `setView` take `easing` too.
-  Never `essential: true`. A tapped cluster makes the groups of its target zoom at the tap (`_run(false, z)`).
+  Never `essential: true`. A tapped cluster makes the groups of its target zoom at the tap (`_run(false, z)`). While a person zooms (events
+  with `originalEvent`) the groups are made again at each half zoom step (`_live`); a flight from code does it once, at its end.
+  A marker element under a finger stays in the page, hidden, until the fingers are gone (`MBX.held`): out of the page = the zoom stops dead.
 - `MBX.domStats()`, `MBX.stats` (moves, posMs, mounted, markers, clusterRuns …) for tests and vitals.
 - GLBARS: `shown(id)` (is the bar drawn in GL now), `open(id, sel)` (open its sheet like a tap). mypins.js / barlit.js use them.
 

@@ -233,7 +233,8 @@ Rules:
 5. Sub-screen: shared axis X (24 px + fade, 300 ms; back = from the left). Tabs: marker slides 200 ms; the new pane fades through.
 6. Sheets: open 450 ms `--e-in`, no overshoot (owner I-152); close 200 ms down (`--e-out`), backdrop fades. The bar sheet too, and the map under
    it moves with the same time and curve (T6 S6).
-7. Toast: in 200 ms, out 150 ms. People pins pop in once (`pnPop`, 300 ms). Bars are map layers.
+7. Toast: in 200 ms, out 150 ms. People pins pop in once (`pnPop`, 300 ms). Bars are map layers. A bubble of people opens WHILE you zoom (a tap
+   or two fingers): it goes out in 150 ms, its faces pop out of it. Zoom out: the faces go a part of the way into the bubble and fade, 150 ms.
 8. LIVE ticker: tap = stop / go, hold = pause. With reduced motion it is a still list you scroll.
 9. Reduced motion: nothing moves; colour and opacity changes stay ≤ 100 ms; no loops. The map does not fly: dark, the new place, light.
    Never `essential: true` in a camera call (it switches the phone's setting off).
