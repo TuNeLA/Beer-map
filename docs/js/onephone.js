@@ -119,8 +119,9 @@
     if (W.SHEETNAV && W.SHEETNAV.layer) { nav = W.SHEETNAV.layer(onBack, "onephone"); return; }
     var H = W.history; try { H.pushState({ op: 1 }, ""); nav = { own: true }; } catch (e) {}
   }
+  function landed() { back = false; if (again) { again = false; pushNav(); } }
   W.addEventListener("popstate", function () {
-    if (back) { back = false; if (again) { again = false; pushNav(); } return; }
+    if (back) { landed(); return; }
     if (!nav || !nav.own) return;
     var H = W.history; if (H.state && H.state.op) return;
     nav = null;
@@ -129,7 +130,7 @@
   function popNav() {
     var n = nav; nav = null; if (!n) return;
     if (n.done) { n.done(); return; }
-    var H = W.history; try { if (H.state && H.state.op) { back = true; H.back(); } } catch (e) { back = false; }
+    var H = W.history; try { if (H.state && H.state.op) { back = true; H.back(); setTimeout(function () { if (back) landed(); }, 1000); } } catch (e) { back = false; }
   }
   // true = stay open
   function onBack() {
