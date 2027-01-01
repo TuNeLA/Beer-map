@@ -474,9 +474,8 @@
   function two(k) { return L(T[k][0], T[k][1]); }
   var listBox = null, bodyEl = null, segEl = null, chipsEl = null, toolsEl = null, frEl = null, tipEl = null, detailEl = null, detailId = null, detailTimer = 0;
   var tvOpen = {}, jumpedOnce = false, jumpNote = "", userTime = false, emptyAsked = false;   // fixD P-21: userTime = the user picked a range
-  function open() {
+  function open() { evSeen(tonightRows()); badge();
     if (!A) return;
-    evSeen(tonightRows()); badge();
     A.openSheet(two("title"), function (body) {
       bodyEl = body; detailEl = null; detailId = null; tvOpen = {}; emptyAsked = false;
       sq.q = ""; sq.rows = []; sq.done = false; sq.busy = false;   // evsearch: a new sheet starts without a search
